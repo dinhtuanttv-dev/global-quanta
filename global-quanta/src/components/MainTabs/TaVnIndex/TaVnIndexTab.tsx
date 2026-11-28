@@ -9,6 +9,11 @@ import ConvergencePanelV2 from "./ConvergencePanelV2";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import PatternScannerPanel from "./PatternScannerPanel";
 import SubTabNavigation, { SubTabKey } from "./SubTabNavigation";
+import type { NoteFocus } from "./smartnote/PatternNotesBlock";
+import type { NoteSource } from "../../../hooks/usePatternNotes";
+
+/** Smart Note v2 (N3): bộ lọc -> nguồn mô hình. AI Chart Vision không phải bộ lọc mô hình. */
+const SUBTAB_SOURCE: Partial<Record<SubTabKey, NoteSource>> = { pattern: "patterns", convergence: "convergence", golden: "sepa", camslim: "camslim", "base-breakout": "base-breakout", sepa: "sepa" };
 import AIChartVisionTab from "./AIChartVision";
 import TechnicalFilterPanel from "./TechnicalFilterPanel";
 import SepaPanel from "./SepaPanel";
@@ -21,6 +26,8 @@ export default function TaVnIndexTab() {
   const [suggestedTicker, setSuggestedTicker] = useState<string | null>(null);
   // Super Chart SC4: mẫu hình chọn ở Pattern Scanner v2 -> khoanh vùng trên biểu đồ (nối lại đường đã đứt từ khi thay bộ lọc cũ).
   const [highlight, setHighlight] = useState<ChartHighlight | null>(null);
+  // Smart Note v2 (N3): bộ lọc nào vừa chọn mã -> Smart Note mở sẵn nhóm mô hình của bộ lọc đó (Golden SEPA -> SEPA). Không tự vẽ (Q2).
+  const [noteFocus, setNoteFocus] = useState<NoteFocus | null>(null);
   useEffect(() => {
     if (globalSelectedTicker) setTicker(globalSelectedTicker);
   }, [globalSelectedTicker]);
@@ -29,6 +36,8 @@ export default function TaVnIndexTab() {
     setTicker(symbol);
     setSuggestedTicker(symbol);
     setHighlight(h ? { ...h, n: Date.now() } : null);
+    const src = SUBTAB_SOURCE[activeSubTab];
+    if (src) setNoteFocus({ source: src, n: Date.now() });
   };
 
   const handleTabChange = (tab: SubTabKey) => {
@@ -53,7 +62,7 @@ export default function TaVnIndexTab() {
           thường, tự nhiên hơn. */}
       <div style={{ display: activeSubTab === "aichart" ? "none" : undefined }}>
         {/* Phần A — Chart + bảng điều khiển (Super Chart). Ô chọn mã nằm trong thanh đầu của workspace. */}
-        <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} tickerSlot={<TickerSelector ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />} /></PanelBoundary>
+        <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} noteFocus={noteFocus} tickerSlot={<TickerSelector ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />} /></PanelBoundary>
       </div>
 
       {activeSubTab === "aichart" && (

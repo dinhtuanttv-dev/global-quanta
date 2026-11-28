@@ -47,6 +47,8 @@ export interface SceneInput {
   shapeDraft?: { kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null;
   digits?: 0 | 2;
   sessionBreaks?: boolean;
+  /** Smart Note v2 (N3): phần tử của mô hình bộ lọc đang "Vẽ lên chart" (noteSceneItems). */
+  noteOverlay?: SceneItem[] | null;
 }
 
 /** Số phiên vẽ histogram trên khung intraday (POC còn "naked" của các phiên cũ hơn vẫn vẽ thành đường). */
@@ -271,6 +273,8 @@ export function buildScene(inp: SceneInput): Scene {
   if (inp.elliott && (layers?.elliottAuto || layers?.elliottFib || layers?.elliottProj || layers?.elliottGuide || layers?.elliottSub || layers?.elliottMine || inp.elliott.mine?.editing))
     items.push(...elliottSceneItems({ bars, ...inp.elliott, show: { count: !!layers?.elliottAuto, fib: !!layers?.elliottFib, proj: !!layers?.elliottProj, guide: !!layers?.elliottGuide, sub: !!layers?.elliottSub, mine: !!layers?.elliottMine } }));
   if (layers?.pring && inp.pring?.length) items.push(...pringSceneItems(bars, inp.pring));
+  // Smart Note v2 (N3): mô hình bộ lọc người dùng bấm "Vẽ lên chart" — lớp tạm, không phụ thuộc công tắc lớp (mặc định không vẽ).
+  if (inp.noteOverlay?.length) items.push(...inp.noteOverlay);
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));
     return { items, labelBudget: ELLIOTT_PRO_LABEL_BUDGET[inp.elliottPro.mode] };

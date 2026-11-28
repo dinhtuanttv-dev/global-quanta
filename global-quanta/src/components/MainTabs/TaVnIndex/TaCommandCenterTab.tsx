@@ -1,4 +1,5 @@
 "use client";
+import type { NoteFocus } from "./smartnote/PatternNotesBlock";
 import type { ReactNode } from "react";
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { useTaSeries, PRICE_BASIS_LABEL, SeriesLoadError } from "../../../hooks/useTaSeries";
@@ -18,9 +19,11 @@ interface Props {
   highlight?: ChartHighlight | null;
   /** Super Chart SC1: ô chọn mã nằm trong thanh đầu của workspace (cả khi đang tải / lỗi). */
   tickerSlot?: ReactNode;
+  /** Smart Note v2 (N3): bộ lọc vừa chọn mã -> mở Smart Note ở nhóm mô hình của bộ lọc đó. */
+  noteFocus?: NoteFocus | null;
 }
 
-export default function TaCommandCenterTab({ ticker, onRequestTickerChange, highlightPattern, highlight, tickerSlot }: Props) {
+export default function TaCommandCenterTab({ ticker, onRequestTickerChange, highlightPattern, highlight, tickerSlot, noteFocus = null }: Props) {
   const { bars, isLoading, error, priceBasis, corporateActions, warnings, provenance, quality, retry } = useTaSeries(ticker);
   // VN-Index cho so sánh sức mạnh tương đối (Wyckoff W2); SWR dùng chung cache khi đã xem VN-Index.
   const benchmark = useTaSeries(TA_INDICES.some((x) => x.symbol === ticker) ? null : "VNINDEX");
@@ -41,7 +44,7 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
   );
 
   return (
-    <TVChartPanel bars={bars} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight}
+    <TVChartPanel bars={bars} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
       corporateActions={corporateActions} benchmarkBars={benchmark.bars.length ? benchmark.bars : null} tickerSlot={tickerSlot}
       dataContext={{ priceBasis, label: PRICE_BASIS_LABEL[priceBasis], warnings, provenance, quality }} />
   );

@@ -1,0 +1,114 @@
+// Smart Note v2 (N2 + N3, 28/11/2026) — "MÔ HÌNH BỘ LỌC PHÁT HIỆN": bộ lọc nào đang chứa mã (dải chip), mỗi mô hình một thẻ gồm
+// "Mô hình mẫu" (sơ đồ chuẩn) + "Trên mã" (số liệu thật), tỷ lệ so chuẩn, điều kiện, mức giá; nút "Vẽ lên chart" (bấm lại để tắt —
+// Q2: không tự vẽ) và "Lưu thành hình vẽ". Chọn mã từ một bộ lọc -> `focus` mở sẵn nhóm của bộ lọc đó.
+import { useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Save, X } from "lucide-react";
+import { usePatternNotes, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
+import { templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
+import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/noteScene";
+import { ActualSvg, TemplateSvg } from "./PatternSketches";
+
+export interface NoteFocus { source: NoteSource; n: number }
+interface Props {
+  ticker: string;
+  focus?: NoteFocus | null;
+  drawnId: string | null;
+  onDraw: (m: NoteModel | null) => void;
+  onSave: (m: NoteModel) => void;
+}
+
+const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", camslim: "CAMSLIM", "base-breakout": "Base Breakout", sepa: "SEPA", convergence: "Hợp lưu" };
+const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
+const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
+
+function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave }: {
+  m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
+}) {
+  const t = templateFor(m.template);
+  const sketch = useMemo(() => (open ? actualSketch(m, bars) : null), [open, m, bars]);
+  return (
+    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template}>
+      <button type="button" className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left" onClick={onToggle} aria-expanded={open}>
+        {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-semibold text-slate-100 truncate">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"}</span></span>
+          <span className="block text-[11px] text-slate-400 truncate">{SOURCE_SHORT[m.source]} · {m.statusLabel}</span>
+        </span>
+        {m.evidence && <span className="shrink-0 text-[10.5px] px-1 rounded text-slate-300" style={{ background: "var(--q-surface-3)" }} title="Nhãn kiểm định của bộ lọc">{m.evidence}</span>}
+      </button>
+      {open && (
+        <div className="px-2 pb-2 space-y-2">
+          {t && (
+            <figure>
+              <figcaption className="text-[11px] text-slate-400 mb-0.5">Mô hình mẫu — {t.name}</figcaption>
+              <TemplateSvg t={t} dir={m.dir} />
+              <p className="text-[11px] text-slate-400 leading-snug">{t.rule}</p>
+            </figure>
+          )}
+          <figure>
+            <figcaption className="text-[11px] text-slate-400 mb-0.5">Trên {ticker} — số liệu bộ lọc</figcaption>
+            {sketch ? <ActualSvg s={sketch} dir={m.dir} ticker={ticker} /> : <p className="text-[11px] text-slate-500">Chưa đủ nến để vẽ.</p>}
+          </figure>
+          {m.points.length > 0 && (
+            <p className="text-[11px] text-slate-300 leading-snug" data-testid="note-points">{m.points.map((p) => `${p.label} ${f(p.price)} (${p.date})`).join(" · ")}</p>
+          )}
+          {m.ratios.length > 0 && (
+            <table className="w-full text-[11px]" data-testid="note-ratios">
+              <tbody>{m.ratios.map((r, i) => (
+                <tr key={i}><td className="text-slate-400 pr-1">{r.label}</td><td className="text-slate-100 font-mono text-right whitespace-nowrap">{r.value.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}{r.unit === "%" ? "%" : ` ${r.unit}`}</td>
+                  <td className="text-slate-500 whitespace-nowrap" style={{ paddingLeft: 10 }}>{r.norm ?? ""}</td><td className="w-4 text-right"><Mark ok={r.ok} /></td></tr>
+              ))}</tbody>
+            </table>
+          )}
+          {m.checks.length > 0 && <ul className="space-y-0.5">{m.checks.map((c, i) => <li key={i} className="text-[11px] text-slate-300 flex gap-1"><Mark ok={c.ok} /><span>{c.label}</span></li>)}</ul>}
+          {m.levels.length > 0 && <p className="text-[11px] text-slate-300">{m.levels.map((l) => `${l.label} ${f(l.price)}`).join(" · ")}</p>}
+          <div className="flex gap-1.5">
+            <button type="button" className="ws-btn flex-1 justify-center" aria-pressed={drawn} onClick={onDraw} data-testid="note-draw">
+              {drawn ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}<span>{drawn ? "Tắt trên chart" : "Vẽ lên chart"}</span>
+            </button>
+            <button type="button" className="ws-btn flex-1 justify-center" onClick={onSave} data-testid="note-save" title="Thêm vào hình vẽ của bạn (sửa / kéo / đặt cảnh báo được)">
+              <Save className="w-3.5 h-3.5" /><span>Lưu thành hình vẽ</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave }: Props) {
+  const { data, error, isLoading } = usePatternNotes(ticker);
+  const [source, setSource] = useState<NoteSource | "all">("all");
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Đổi mã -> về "Tất cả", mở thẻ đầu; chọn từ bộ lọc (focus) -> lọc theo bộ lọc đó, mở thẻ đầu của nó.
+  useEffect(() => { setSource("all"); setOpenId(null); }, [ticker]);
+  useEffect(() => { if (focus) { setSource(focus.source); setOpenId(null); } }, [focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const models = useMemo(() => (data?.models ?? []).filter((m) => source === "all" || m.source === source), [data, source]);
+  const shownOpen = openId ?? models[0]?.id ?? null;
+
+  return (
+    <section aria-label="Mô hình bộ lọc phát hiện" className="space-y-1.5" data-testid="pattern-notes">
+      <p className="text-[12px] font-semibold text-slate-100">Bộ lọc đang phát hiện {ticker}</p>
+      {isLoading && <p className="text-[11px] text-slate-500">Đang tải mô hình…</p>}
+      {error && <p className="text-[11px] text-rose-300">Chưa tải được mô hình ({error.message}).</p>}
+      {data && data.hits.length === 0 && <p className="text-[11px] text-slate-400" data-testid="pattern-notes-empty">Chưa bộ lọc nào phát hiện mô hình cho {ticker} ở lần quét gần nhất{data.dataAsOf ? ` (${data.dataAsOf})` : ""}.</p>}
+      {data && data.hits.length > 0 && (
+        <>
+          <div className="q-seg" role="tablist" aria-label="Lọc theo bộ lọc" data-testid="pattern-notes-hits">
+            <button type="button" role="tab" aria-selected={source === "all"} onClick={() => { setSource("all"); setOpenId(null); }}>Tất cả ({data.models.length})</button>
+            {data.hits.map((h) => (
+              <button key={h.source} type="button" role="tab" aria-selected={source === h.source} data-hit={h.source} onClick={() => { setSource(h.source); setOpenId(null); }}>{SOURCE_SHORT[h.source]} ({h.count})</button>
+            ))}
+          </div>
+          <ul className="space-y-1.5">
+            {models.map((m) => (
+              <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data.bars.weekly : data.bars.daily} open={shownOpen === m.id}
+                onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)} />
+            ))}
+          </ul>
+          <p className="text-[11px] text-slate-500">{data.disclaimer}</p>
+        </>
+      )}
+    </section>
+  );
+}

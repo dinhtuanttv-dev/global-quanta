@@ -279,6 +279,19 @@ export class DrawingManager {
     this.emitter.emit("primitive:created", shape);
     return shape;
   }
+  /**
+   * Smart Note v2 (N3): thêm nhiều hình một lúc (mô hình bộ lọc "Lưu thành hình vẽ") — MỘT bước hoàn tác, id mới, qua kiểm dữ liệu
+   * như hình đã lưu; phát "primitives:replaced" (giao diện vẽ lại + lưu theo tài khoản như các thao tác cả nhóm khác).
+   */
+  addPrimitives(list: DrawnPrimitive[]): DrawnPrimitive[] {
+    const now = Date.now();
+    const fresh = sanitizePrimitives(list.map((p, k) => ({ ...p, id: `prim-${++this.idCounter}-${now}-${k}`, createdAt: now })));
+    if (!fresh.length) return [];
+    this.record();
+    this.primitives = [...this.primitives, ...fresh];
+    this.emitter.emit("primitives:replaced", this.primitives);
+    return fresh;
+  }
   /** TA-T6a: khoá / ẩn TẤT CẢ hình vẽ (một bước hoàn tác). */
   setAll(patch: { hidden?: boolean; locked?: boolean }): void {
     if (!this.primitives.length) return;
