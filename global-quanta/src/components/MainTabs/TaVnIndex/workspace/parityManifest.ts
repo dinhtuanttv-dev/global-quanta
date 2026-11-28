@@ -18,7 +18,7 @@ export type ParityCheck =
   | { kind: "tabs"; sel: string; min: number }
   | { kind: "custom"; name: "ticker" | "pin" | "structureEvent" | "drawSaved" | "clearAll" | "countSave" | "preset" | "palette" | "range" | "undoRedo" | "selectDelete" | "dragMove" | "objectHide" | "png" | "classic" | "inspector" | "paneClose" | "patternHighlight" };
 
-export interface ParityItem { id: string; group: ParityGroup; feature: string; now: string; target: ParityTarget; check: ParityCheck; since?: "SC0" | "SC1" | "SC2" | "SC3" | "SC4" | "T3" | "T4" | "T5" | "T6a" | "T6b" | "C11" }
+export interface ParityItem { id: string; group: ParityGroup; feature: string; now: string; target: ParityTarget; check: ParityCheck; since?: "SC0" | "SC1" | "SC2" | "SC3" | "SC4" | "T3" | "T4" | "T5" | "T6a" | "T6b" | "C11" | "SN2" }
 
 /** Bố cục khi kiểm: "docked" (bảng chi tiết cố định), "drawer" / "off" (ngăn kéo), "mobile" (thanh hành động + bảng trượt). */
 export type LayoutMode = "docked" | "drawer" | "off" | "mobile";
@@ -48,7 +48,7 @@ export const REVEAL: { match: RegExp; by: Partial<Record<LayoutMode | "any", str
   { match: /^\[data-range=|png-btn/, by: { mobile: [["[data-testid=mobile-more]"]] } },
   { match: /^\[data-preset=|layout-classic|preset-save-mine/, by: { docked: [["[data-testid=preset-menu-btn]"]], drawer: [["[data-testid=preset-menu-btn]"]], off: [["[data-testid=preset-menu-btn]"]], mobile: [["[data-testid=mobile-more]"]] } },
   { match: /tf-note|data-testid=data-context\]/, by: { any: [["[data-testid=data-context-btn]"]] } },
-  { match: /smart-note/, by: { ...INSPECTOR("notes"), mobile: [["[data-testid=mobile-more]"]] } },
+  { match: /smart-note|pattern-notes/, by: { ...INSPECTOR("notes"), mobile: [["[data-testid=mobile-more]"]] } },
   { match: /object-|drawings-saved-state|drawings-clear-all/, by: { ...INSPECTOR("objects"), mobile: [["[data-testid=mobile-objects]"]] } },
   { match: /smc-panel|vsa-panel|wyckoff/, by: DOCK("methods") },
   { match: /backtest-panel|backtest-intraday/, by: DOCK("backtest") },
@@ -102,6 +102,8 @@ export const PARITY_MANIFEST = [
   { id: "draw-clear", group: "drawing", feature: "Xoá tất cả hình vẽ (có xác nhận, hoàn tác được)", now: "Nút đỏ trên chart", target: "Đối tượng", check: { kind: "custom", name: "clearAll" } },
   // ---- Bảng phân tích
   { id: "smart-note", group: "analysis", feature: "Smart Note (tóm tắt + hỏi AI)", now: "Nút đè góc phải chart", target: "Inspector", check: { kind: "visible", sel: "[data-testid=smart-note]" } },
+  // Smart Note v2 (N2): khối "Bộ lọc đang phát hiện" + thẻ mô hình mẫu / trên mã trong Smart Note.
+  { id: "pattern-notes", group: "analysis", feature: "Smart Note — mô hình bộ lọc phát hiện (mẫu + trên mã)", now: "(mới)", target: "Inspector", check: { kind: "visible", sel: "[data-testid=pattern-notes]" }, since: "SN2" } as ParityItem,
   { id: "smc-panel", group: "analysis", feature: "Thẻ SMC", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=smc-panel]" } },
   { id: "vsa-panel", group: "analysis", feature: "Thẻ VSA", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=vsa-panel]" } },
   { id: "backtest", group: "analysis", feature: "Event study CHoCH (khung D/W/M)", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=backtest-panel]" } },

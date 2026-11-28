@@ -45,6 +45,9 @@ import AISignalLogPanel from "./AISignalLogPanel";
 import TimeframeSelector from "./TimeframeSelector";
 import OscillatorPanel from "./OscillatorPanel";
 import SmartNotePanel from "./SmartNotePanel";
+import PatternNotesBlock, { type NoteFocus } from "./smartnote/PatternNotesBlock";
+import { noteSceneItems, notePrimitives } from "../../../lib/ta-command-center/patternNotes/noteScene";
+import type { NoteModel } from "../../../hooks/usePatternNotes";
 import BacktestPanel from "./BacktestPanel";
 import { SMCPanel, VSAPanel, WyckoffPanel } from "./MethodPanels";
 import ElliottWavePanel, { ElliottDeepPanel } from "./ElliottWavePanel";
@@ -117,6 +120,8 @@ interface Props {
   dataContext?: { priceBasis: PriceBasis; label: string; warnings: string[]; provenance?: SeriesProvenance | null; quality?: SeriesQuality } | null;
   /** Super Chart SC4: khoanh vùng mẫu hình được chọn ở bộ lọc (Pattern Scanner v2). */
   highlight?: ChartHighlight | null;
+  /** Smart Note v2 (N3): chọn mã từ một bộ lọc -> mở Smart Note ở nhóm mô hình của bộ lọc đó (không tự vẽ lên chart — Q2). */
+  noteFocus?: NoteFocus | null;
 }
 
 /** Kết quả MSG-prereg.md, xem backend/src/market/volatility/MSG-results.md. */
@@ -173,7 +178,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -186,6 +191,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // TA-T6a: công cụ hình chung đang chọn + bản nháp (các điểm đã bấm + điểm theo con trỏ) + menu chuột phải.
   const [activeShape, setActiveShape] = useState<ShapeKind | null>(null);
   const shapeDragRef = useRef<number | null>(null);
+  // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
+  const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
+  const noteItems = useMemo(() => (noteDrawn ? noteSceneItems(noteDrawn) : null), [noteDrawn]);
+  useEffect(() => { setNoteDrawn(null); }, [ticker]);
   // TA-T8: ô gõ chữ đang mở (id null = chữ mới) — toạ độ màn hình của điểm neo.
   const [textEdit, setTextEdit] = useState<{ id: string | null; kind: ShapeKind; point: DomainPoint; value: string; left: number; top: number } | null>(null);
   const [shapeDraft, setShapeDraft] = useState<{ kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null>(null);
@@ -760,8 +769,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
     profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput,
-    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe),
-  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, shapeDraft, priceDigits, timeframe]);
+    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems,
+  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, shapeDraft, priceDigits, timeframe, noteItems]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -806,6 +815,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const structureTfa = structure.data?.structure?.context ? structure.data.structure.context[structure3TfFor(timeframe) ?? "D"] : undefined;
   const structureHeadline = structure.data?.decision?.headline ?? "";
 
+  // Smart Note v2 (N3): mở Smart Note khi chọn mã từ bộ lọc (bảng chi tiết hoặc ngăn kéo; điện thoại: trong bảng "Thêm").
+  useEffect(() => {
+    if (!noteFocus) return;
+    setWs({ inspectorTab: "notes", inspectorOpen: true });
+    setDrawerOpen(true);
+    // Bộ lọc nằm dưới chart: cuộn lên để thấy chart + Smart Note của mã vừa chọn.
+    wsRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [noteFocus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!highlight) return;
     setHighlightRange({ start: highlight.start, end: highlight.end });
@@ -1327,11 +1344,23 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         {ws.inspectorTab === "objects" && objectList}
         {ws.inspectorTab === "notes" && (wyckoffResult
-          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult} />
+          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}</SmartNotePanel>
           : <p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p>)}
       </div>
     </aside>
   );
+  const onDrawNote = (m: NoteModel | null) => {
+    setNoteDrawn(m);
+    if (!m) return;
+    const i = currentBars.findIndex((b) => b.date >= m.window.from);
+    if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
+    toasts.push(`Đang vẽ ${m.title} (${m.sourceLabel}) — bấm "Tắt trên chart" hoặc chip trên chart để tắt.`);
+  };
+  const onSaveNote = (m: NoteModel) => {
+    const made = controllerRef.current?.drawing.addPrimitives(notePrimitives(m, currentBars[currentBars.length - 1]?.date ?? m.window.to)) ?? [];
+    toasts.push(made.length ? `Đã lưu ${m.title} thành ${made.length} hình vẽ — Ctrl+Z để hoàn tác.` : "Không lưu được mô hình này.", made.length ? { label: "Hoàn tác", run: () => controllerRef.current?.drawing.undo() } : undefined);
+  };
+  const patternNotes = <PatternNotesBlock ticker={ticker} focus={noteFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} />;
   const objectList = (
     <ObjectList primitives={primitives} selectedId={selectedId} onSelect={setSelectedId} ticker={ticker} saveState={saveState}
       onRename={(id, name) => ctlNow()?.drawing.updatePrimitive(id, { name })}
@@ -1517,6 +1546,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <ChartLegend tv={tvApi} bars={currentBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
             onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings)} />
           <div className="ws-chips">
+            {noteDrawn && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">
+                Mô hình: {noteDrawn.sourceLabel} · {noteDrawn.title}
+                <button type="button" className="underline" onClick={() => setNoteDrawn(null)} aria-label="Tắt mô hình trên chart">tắt</button>
+              </span>
+            )}
             {/* TA-T7 (D5): điện thoại tối đa 2 pane chỉ báo mở — chạm chip để mở pane đang gập (pane mở lâu nhất gập lại). */}
             {mobilePanes && (
               <span className="ws-pane-pick" role="group" aria-label="Pane chỉ báo đang mở" data-testid="mobile-pane-pick">
@@ -1569,7 +1604,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
           </div>
-          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult} />}
+          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}</SmartNotePanel>}
           {anchorPick && (
             <div className="ws-hint" data-testid="anchor-hint" role="status">
               Bấm vào nến để neo AVWAP cho {ticker}
@@ -1731,7 +1766,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           </div>
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
-          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult} />}
+          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}</SmartNotePanel>}
         </div>
       </Modal>
       {/* A6: trình đọc màn hình — bối cảnh chart, trạng thái dữ liệu, công cụ đang chọn, bảng đang mở (đọc khi thay đổi). */}
