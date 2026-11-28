@@ -1,0 +1,48 @@
+// Smart Note v2 (28/11/2026) — mô hình mà các bộ lọc tab Kỹ thuật đang phát hiện cho một mã (Gateway /api/market/pattern-notes/:symbol)
+// + tóm tắt AI 3 câu bằng Gemini trên Gateway (Q4). Chỉ đọc kết quả bộ lọc; dạng dữ liệu khớp backend/src/market/strategies/patternNotes.js.
+import useSWR from "swr";
+import { fetchMarketJson, isMarketGatewayEnabled, MarketApiError } from "../services/marketDataClient";
+import { getAccessToken } from "../services/api";
+
+export type NoteSource = "patterns" | "camslim" | "base-breakout" | "sepa" | "convergence";
+export interface NotePoint { label: string; date: string; price: number }
+export interface NoteLine { label: string; a: { date: string; price: number }; b: { date: string; price: number } }
+export interface NoteZone { label: string; from: string; to: string | null; low: number; high: number }
+export interface NoteLevel { label: string; kind: "pivot" | "stop" | "target" | "entry" | "invalid"; price: number }
+export interface NoteRatio { label: string; value: number; unit: string; norm: string | null; ok: boolean | null }
+export interface NoteModel {
+  id: string; source: NoteSource; sourceLabel: string; template: string; title: string; family: string | null; timeframe: "D" | "W";
+  dir: "bull" | "bear"; status: string | null; statusLabel: string; score: number | null; window: { from: string; to: string };
+  points: NotePoint[]; lines: NoteLine[]; zones: NoteZone[]; levels: NoteLevel[]; ratios: NoteRatio[];
+  checks: { label: string; ok: boolean | null }[]; plan: { entry: number | null; stop: number | null; target: number | null; rr: number | null } | null;
+  footprint?: string | null; evidence: string | null;
+}
+/** Nến gọn [ngày, mở, cao, thấp, đóng, KL] (khung tuần thêm ngày đầu tuần). */
+export type NoteBar = [string, number, number, number, number, number, string?];
+export interface PatternNotesDoc {
+  symbol: string; engine: string; dataAsOf: string | null; priceBasis: string | null;
+  hits: { source: NoteSource; label: string; count: number }[]; models: NoteModel[];
+  bars: { daily: NoteBar[]; weekly: NoteBar[] }; disclaimer: string;
+}
+
+export function usePatternNotes(symbol: string | null) {
+  const key = symbol && isMarketGatewayEnabled() ? `pattern-notes:${symbol.toUpperCase()}` : null;
+  const { data, error, isLoading } = useSWR<PatternNotesDoc>(key, () => fetchMarketJson<PatternNotesDoc>(`/api/market/pattern-notes/${encodeURIComponent(symbol!.toUpperCase())}`),
+    { revalidateOnFocus: false, dedupingInterval: 2 * 60_000 });
+  return { data: data ?? null, error: error as Error | undefined, isLoading };
+}
+
+export interface NarrateResult { sentences: string[]; model: string; dataAsOf: string | null; at: string; cached?: boolean }
+/** Tóm tắt 3 câu bằng AI trên Gateway (cần đăng nhập). `facts` = dữ kiện đã tính phía giao diện (Wyckoff / SMC / VSA / động lượng). */
+export async function narratePatternNotes(symbol: string, facts: string[]): Promise<NarrateResult> {
+  if (!isMarketGatewayEnabled()) throw new Error("Chưa kết nối Gateway.");
+  const token = await getAccessToken().catch(() => null);
+  if (!token) throw new Error("Đăng nhập để dùng tóm tắt AI.");
+  try {
+    return await fetchMarketJson<NarrateResult>(`/api/market/pattern-notes/${encodeURIComponent(symbol.toUpperCase())}/narrate`, {},
+      { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ facts }) });
+  } catch (e) {
+    if (e instanceof MarketApiError && e.status === 401) throw new Error("Phiên đăng nhập hết hạn — đăng nhập lại để dùng tóm tắt AI.");
+    throw e;
+  }
+}

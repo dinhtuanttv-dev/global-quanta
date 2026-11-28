@@ -1,0 +1,206 @@
+// SMART NOTE v2 — N1 (28/11/2026): "MÔ HÌNH BỘ LỌC PHÁT HIỆN" cho một mã — gom kết quả của 5 bộ lọc tab Kỹ thuật
+// (Pattern Scanner v2 · CAN SLIM cốc tay cầm · Base Breakout · SEPA Minervini · Hợp lưu v2) về MỘT dạng chung để Smart Note
+// vẽ "mô hình mẫu" cạnh "mô hình trên mã" và vẽ lên chart khi người dùng bấm.
+// CHỈ ĐỌC kết quả đã quét (KV strategies:<id>) + chi tiết Pring (patternDetail) — không chạy lại, không đổi bộ lọc nào,
+// không tạo tín hiệu mới. Nhãn kiểm định của từng bộ lọc giữ nguyên. Hàm thuần: kiểm thử độc lập.
+
+export const PATTERN_NOTES_ENGINE = "pattern-notes-1.0.0";
+export const NOTE_SOURCES = Object.freeze({
+  patterns: "Pattern Scanner v2", camslim: "CAMSLIM Cup & Handle", "base-breakout": "Base Breakout", sepa: "SEPA Minervini", convergence: "Hợp lưu v2",
+});
+export const NOTES_DISCLAIMER = "Mô phỏng hình học từ kết quả bộ lọc — minh hoạ, không phải tín hiệu mới hay khuyến nghị mua / bán.";
+
+const r2 = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+const pt = (label, date, price) => (date && Number.isFinite(price) ? { label, date, price: r2(price) } : null);
+const lvl = (label, kind, price) => (Number.isFinite(price) && price > 0 ? { label, kind, price: r2(price) } : null);
+const clean = (a) => a.filter(Boolean);
+const ratio = (label, value, unit, norm, ok) => (Number.isFinite(value) ? { label, value: r2(value), unit, norm, ok } : null);
+
+/** SEPA: tên mô hình -> khuôn mẫu. */
+export function sepaTemplate(name = "") {
+  if (name === "VCP") return "VCP";
+  if (/cốc/i.test(name)) return "CUP_HANDLE";
+  if (/phẳng/i.test(name)) return "FLAT_BASE";
+  if (/3-C|cheat/i.test(name)) return "THREE_C";
+  if (/cờ cao|tổng lực/i.test(name)) return "HIGH_TIGHT_FLAG";
+  return "BASE_BOX";
+}
+
+/** Pattern Scanner v2 (Pring): điểm có tên, đường biên, phá vỡ, mục tiêu, kế hoạch — đủ hình học nhất. */
+export function fromPring(p, evidence) {
+  return {
+    id: `patterns:${p.timeframe}:${p.type}:${p.startDate}`, source: "patterns", sourceLabel: NOTE_SOURCES.patterns,
+    template: p.type, title: p.label, family: p.familyLabel ?? null, timeframe: p.timeframe === "W" ? "W" : "D",
+    dir: p.dir === "bear" ? "bear" : "bull", status: p.state, statusLabel: p.stateLabel, score: r2(p.score),
+    window: { from: p.startDate, to: p.endDate },
+    points: clean((p.points ?? []).map((x) => pt(x.name, x.date, x.price))),
+    lines: (p.lines ?? []).filter((l) => l.d0 && l.d1).map((l) => ({ label: l.name, a: { date: l.d0, price: r2(l.p0) }, b: { date: l.d1, price: r2(l.p1) } })),
+    zones: [],
+    levels: clean([
+      p.breakout ? lvl("Phá vỡ", "pivot", p.breakout.price) : lvl("Mức phá vỡ", "pivot", p.levelNow),
+      lvl("Vô hiệu", "invalid", p.invalidation),
+      ...(p.targets ?? []).slice(0, 2).map((t, k) => lvl(`Mục tiêu ${k + 1}`, "target", t)),
+      p.plan ? lvl("Dừng lỗ", "stop", p.plan.stop) : null,
+    ]),
+    ratios: clean([
+      ratio("Chiều cao mô hình", p.heightPct, "%", null, null),
+      ratio("Độ rộng", p.width, "nến", null, null),
+      p.breakout?.volRatio != null ? ratio("KL phiên phá vỡ / TB", p.breakout.volRatio, "×", "≥ 1,5×", p.breakout.volRatio >= 1.5) : null,
+    ]),
+    checks: (p.checks ?? []).map((c) => ({ label: c.label, ok: c.ok })),
+    plan: p.plan ? { entry: r2(p.plan.entry), stop: r2(p.plan.stop), target: r2(p.plan.target), rr: r2(p.plan.rr) } : null,
+    evidence: evidence ?? "EXPERIMENTAL",
+  };
+}
+
+/** CAN SLIM: cốc tay cầm 4 điểm + pivot (O'Neil: cốc sâu 12–33%, tay cầm ≤ 12%, cốc ≥ 7 tuần, tay cầm ≥ 1 tuần). */
+export function fromCamslim(r, evidence) {
+  const c = r.pattern;
+  if (!c) return null;
+  return {
+    id: `camslim:${c.leftLipDate}`, source: "camslim", sourceLabel: NOTE_SOURCES.camslim, template: "CUP_HANDLE", title: "Cốc tay cầm", family: "CAN SLIM",
+    timeframe: "D", dir: "bull", status: r.status, statusLabel: r.status === "BREAKOUT" ? "Đã phá vỡ pivot" : "Đang hình thành (chờ phá vỡ)", score: r2(r.metrics?.score ?? null),
+    window: { from: c.leftLipDate, to: c.handleLowDate },
+    points: clean([pt("Môi trái", c.leftLipDate, c.leftLip), pt("Đáy cốc", c.cupLowDate, c.cupLow), pt("Môi phải", c.rightLipDate, c.rightLip), pt("Đáy tay cầm", c.handleLowDate, c.handleLow)]),
+    lines: [], zones: r.plan?.buyZoneTop ? [{ label: "Vùng mua", from: c.handleLowDate, to: null, low: r2(c.pivot), high: r2(r.plan.buyZoneTop) }] : [],
+    levels: clean([lvl("Pivot (điểm mua)", "pivot", c.pivot), lvl("Dừng lỗ", "stop", r.plan?.stop), lvl("Mục tiêu", "target", r.plan?.target)]),
+    ratios: clean([
+      ratio("Độ sâu cốc", c.depthPct, "%", "12–33%", c.depthPct >= 12 && c.depthPct <= 33),
+      ratio("Độ sâu tay cầm", c.handleDepthPct, "%", "≤ 12%", c.handleDepthPct <= 12),
+      ratio("Độ dài cốc", c.cupBars / 5, "tuần", "≥ 7 tuần", c.cupBars / 5 >= 7),
+      ratio("Độ dài tay cầm", c.handleBars, "phiên", "≥ 5 phiên", c.handleBars >= 5),
+      ratio("Cách pivot", c.belowPivotPct, "%", null, null),
+    ]),
+    checks: [{ label: "Đáy cốc hình chữ U (không phải chữ V)", ok: !!c.uShape }, { label: "Khối lượng cạn kiệt ở tay cầm", ok: !!c.handleVolDry }],
+    plan: r.plan ? { entry: r2(r.plan.entry), stop: r2(r.plan.stop), target: r2(r.plan.target), rr: r2(r.plan.rr) } : null,
+    evidence: evidence ?? null,
+  };
+}
+
+const BB_CHECK = { tightBase: "Nền chặt", breakout: "Phá vỡ đỉnh nền", volumeSurge: "Khối lượng bùng nổ", closeStrength: "Đóng cửa mạnh", trend: "Xu hướng tăng", notExtended: "Chưa chạy xa", riskOK: "Rủi ro trong ngưỡng" };
+/** Base Breakout: hộp nền 10 phiên + phá vỡ. */
+export function fromBaseBreakout(r, evidence) {
+  const b = r.base;
+  if (!b) return null;
+  const width = b.low > 0 ? (b.high / b.low - 1) * 100 : null;
+  return {
+    id: `base-breakout:${b.fromDate}`, source: "base-breakout", sourceLabel: NOTE_SOURCES["base-breakout"], template: "BASE_BOX", title: "Nền giá chặt + phá vỡ", family: "Base Breakout",
+    timeframe: "D", dir: "bull", status: r.status, statusLabel: r.status === "BREAKOUT" ? "Đã phá vỡ nền" : "Đang tích luỹ trong nền", score: r2(r.metrics?.score ?? null),
+    window: { from: b.fromDate, to: b.toDate }, points: [], lines: [],
+    zones: [{ label: "Hộp nền", from: b.fromDate, to: b.toDate, low: r2(b.low), high: r2(b.high) }],
+    levels: clean([lvl("Đỉnh nền (phá vỡ)", "pivot", b.high), lvl("Dừng lỗ", "stop", r.plan?.stop), lvl("Mục tiêu", "target", r.plan?.target)]),
+    ratios: clean([ratio("Biên độ nền", width, "%", "≤ 10%", width != null ? width <= 10 : null)]),
+    checks: Object.entries(BB_CHECK).filter(([k]) => k in (r.checks ?? {})).map(([k, label]) => ({ label, ok: !!r.checks[k] })),
+    plan: r.plan ? { entry: r2(r.plan.entry), stop: r2(r.plan.stop), target: r2(r.plan.target), rr: r2(r.plan.rr) } : null,
+    evidence: evidence ?? null,
+  };
+}
+
+/** SEPA: VCP (các lần thu hẹp đỉnh -> đáy), nền phẳng / cốc / 3-C / cờ cao (hộp nền + pivot). Bỏ dòng "LOẠI". */
+export function fromSepa(r, evidence) {
+  const p = r.pattern;
+  if (!p?.detected || r.list === "LOẠI") return null;
+  const contractions = Array.isArray(p.details?.thu_hep_chi_tiet) ? p.details.thu_hep_chi_tiet : [];
+  const points = [];
+  contractions.forEach((c, k) => { points.push(pt(`Đỉnh T${k + 1}`, c.ngay_dinh, c.dinh), pt(`Đáy T${k + 1}`, c.ngay_day, c.day)); });
+  const highs = contractions.map((c) => c.dinh), lows = contractions.map((c) => c.day);
+  const pcts = Array.isArray(p.details?.cac_lan_thu_hep_pct) ? p.details.cac_lan_thu_hep_pct : [];
+  const shrinking = pcts.length >= 2 ? pcts.every((v, i) => i === 0 || v < pcts[i - 1]) : null;
+  const top = highs.length ? Math.max(...highs) : p.pivot, bottom = lows.length ? Math.min(...lows) : (p.pivot && p.depth ? p.pivot * (1 - p.depth) : null);
+  return {
+    id: `sepa:${p.name}:${p.baseStart}`, source: "sepa", sourceLabel: NOTE_SOURCES.sepa, template: sepaTemplate(p.name), title: p.name, family: "SEPA",
+    timeframe: "D", dir: "bull", status: p.status, statusLabel: `${r.list}${p.status ? ` · ${p.status}` : ""}`, score: r2(p.score),
+    window: { from: p.baseStart, to: p.baseEnd }, points: clean(points), lines: [],
+    zones: p.baseStart && p.baseEnd && top && bottom ? [{ label: "Nền giá", from: p.baseStart, to: p.baseEnd, low: r2(bottom), high: r2(top) }] : [],
+    levels: clean([lvl("Pivot (điểm mua)", "pivot", p.pivot), lvl("Dừng lỗ tham chiếu", "stop", p.stopRef), lvl("Mục tiêu 2R", "target", r.plan?.target2r)]),
+    ratios: clean([
+      ratio("Độ sâu nền", p.depth != null ? p.depth * 100 : null, "%", "≤ 35%", p.depth != null ? p.depth <= 0.35 : null),
+      ratio("Độ dài nền", p.baseWeeks, "tuần", null, null),
+      ...pcts.map((v, k) => ratio(`Lần thu hẹp T${k + 1}`, v, "%", k ? "nhỏ dần" : null, k ? v < pcts[k - 1] : null)),
+    ]),
+    checks: clean([
+      shrinking == null ? null : { label: "Biên độ thu hẹp dần", ok: shrinking },
+      typeof p.details?.KL_giam_dan === "boolean" ? { label: "Khối lượng giảm dần qua các nhịp", ok: p.details.KL_giam_dan } : null,
+      ...(p.reasonsFailed ?? []).slice(0, 3).map((x) => ({ label: x, ok: false })),
+    ]),
+    plan: r.plan ? { entry: r2(r.plan.entry), stop: r2(r.plan.stop), target: r2(r.plan.target2r), rr: 2 } : null,
+    footprint: p.footprint ?? null,
+    evidence: evidence ?? null,
+  };
+}
+
+/** Hợp lưu v2: khung Wyckoff (đỉnh / đáy, ngày) + vùng hợp lưu + kế hoạch. */
+export function fromConvergence(r, evidence) {
+  const w = r.wyckoff ?? {};
+  const hasRange = w.rangeHigh && w.rangeLow && w.rangeStartDate && w.rangeEndDate;
+  if (!hasRange && !r.zone) return null;
+  const buy = r.side !== "sell";
+  return {
+    id: `convergence:${w.rangeStartDate ?? r.date}`, source: "convergence", sourceLabel: NOTE_SOURCES.convergence, template: buy ? "WYCKOFF_ACC" : "WYCKOFF_DIST",
+    title: buy ? "Vùng hợp lưu mua (Wyckoff)" : "Vùng hợp lưu bán (Wyckoff)", family: `Wyckoff · ${w.phase ?? "?"}`, timeframe: "D", dir: buy ? "bull" : "bear",
+    status: r.status, statusLabel: `${r.status === "READY" ? "Sẵn sàng" : "Theo dõi"} · hạng ${r.grade}`, score: r2(r.metrics?.score ?? null),
+    window: { from: w.rangeStartDate ?? r.date, to: w.rangeEndDate ?? r.date }, points: [], lines: [],
+    zones: clean([
+      hasRange ? { label: "Khung Wyckoff", from: w.rangeStartDate, to: w.rangeEndDate, low: r2(w.rangeLow), high: r2(w.rangeHigh) } : null,
+      r.zone ? { label: `Vùng hợp lưu (${(r.zone.sources ?? []).join(", ")})`, from: w.rangeEndDate ?? r.date, to: null, low: r2(r.zone.low), high: r2(r.zone.high) } : null,
+    ]),
+    levels: clean([lvl("Vào lệnh", "entry", r.plan?.entry), lvl("Dừng lỗ", "stop", r.plan?.stop), lvl("Mục tiêu", "target", r.plan?.target)]),
+    ratios: clean([r.zone?.distancePct != null ? ratio("Cách vùng hợp lưu", r.zone.distancePct, "%", null, null) : null]),
+    checks: (r.components ?? []).slice(0, 6).map((c) => ({ label: `${c.label ?? c.key ?? ""}${c.value ? `: ${c.value}` : ""}`, ok: typeof c.ok === "boolean" ? c.ok : null })).filter((c) => c.label),
+    plan: r.plan ? { entry: r2(r.plan.entry), stop: r2(r.plan.stop), target: r2(r.plan.target), rr: r2(r.plan.rr) } : null,
+    evidence: evidence ?? null,
+  };
+}
+
+/**
+ * Gom mô hình của một mã: `detail` = patternDetail (Pring, có nến gọn), `docs` = { camslim, base-breakout, sepa, convergence } (KV).
+ * Thứ tự: Pring (điểm cao trước, tối đa `maxPring`), rồi CAN SLIM, SEPA, Base Breakout, Hợp lưu.
+ */
+export function buildPatternNotes(symbol, { detail = null, docs = {}, maxPring = 4 } = {}) {
+  const sym = String(symbol).toUpperCase();
+  const row = (id) => (docs[id]?.results ?? []).find((x) => x?.ticker === sym) ?? null;
+  const ev = (id) => docs[id]?.evidence?.label ?? null;
+  const pring = detail ? [...(detail.daily ?? []), ...(detail.weekly ?? [])].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, maxPring)
+    .map((p) => fromPring(p, detail.evidence?.label)) : [];
+  const models = [
+    ...pring,
+    row("camslim") ? fromCamslim(row("camslim"), ev("camslim")) : null,
+    row("sepa") ? fromSepa(row("sepa"), ev("sepa")) : null,
+    row("base-breakout") ? fromBaseBreakout(row("base-breakout"), ev("base-breakout")) : null,
+    row("convergence") ? fromConvergence(row("convergence"), ev("convergence")) : null,
+  ].filter(Boolean);
+  const hits = Object.keys(NOTE_SOURCES).filter((id) => (id === "patterns" ? pring.length > 0 : row(id) && models.some((m) => m.source === id)))
+    .map((id) => ({ source: id, label: NOTE_SOURCES[id], count: models.filter((m) => m.source === id).length }));
+  return {
+    symbol: sym, engine: PATTERN_NOTES_ENGINE, dataAsOf: detail?.dataAsOf ?? null, priceBasis: detail?.priceBasis ?? null,
+    hits, models, bars: detail?.bars ?? { daily: [], weekly: [] }, disclaimer: NOTES_DISCLAIMER,
+  };
+}
+
+// ---- Q4: tóm tắt bằng AI (Gemini trên Gateway) — CHỈ từ số liệu đã tính, bộ đệm theo mã + ngày dữ liệu ----
+
+/** Câu dữ kiện (đã tính) của các mô hình — đưa vào lời nhắc AI; không có số nào ngoài danh sách. */
+export function noteFacts(notes) {
+  const f = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString("vi-VN") : "—");
+  return notes.models.slice(0, 6).map((m) => {
+    const lv = m.levels.map((l) => `${l.label} ${f(l.price)}`).join(", ");
+    const rt = m.ratios.map((x) => `${x.label} ${x.value}${x.unit === "%" ? "%" : ` ${x.unit}`}`).join(", ");
+    return `- ${m.sourceLabel} (${m.evidence ?? "chưa kiểm định"}): ${m.title}, khung ${m.timeframe === "W" ? "tuần" : "ngày"}, ${m.statusLabel}${lv ? `; ${lv}` : ""}${rt ? `; ${rt}` : ""}.`;
+  });
+}
+
+/** Lời nhắc tóm tắt: dữ kiện máy chủ (mô hình) + dữ kiện giao diện (Wyckoff / SMC / VSA / động lượng, đã làm sạch). */
+export function narratePrompt(symbol, facts, clientFacts = []) {
+  return [
+    `Mã ${symbol}. Dữ liệu ĐÃ TÍNH (chỉ dùng đúng các số này, không tự thêm giá mục tiêu hay xác suất):`,
+    ...facts, ...clientFacts.map((x) => `- ${x}`),
+    "",
+    'Trả JSON {"cau":["…","…","…"]}: đúng 3 câu tiếng Việt. Câu 1: mô hình / cấu trúc mà các bộ lọc đang phát hiện. Câu 2: điểm xác nhận hoặc mâu thuẫn giữa các nguồn. Câu 3: mức giá quan trọng (pivot / dừng lỗ / vô hiệu) và rủi ro. KHÔNG khuyến nghị mua / bán.',
+  ].join("\n");
+}
+
+/** Làm sạch dữ kiện gửi từ giao diện: ≤ 12 dòng, ≤ 240 ký tự / dòng, bỏ ký tự điều khiển. */
+export function sanitizeClientFacts(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((x) => typeof x === "string").slice(0, 12).map((x) => x.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 240)).filter(Boolean);
+}
