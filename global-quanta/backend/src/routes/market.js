@@ -31,6 +31,8 @@ import { MsGarchBusyError } from "../market/volatility/msGarchService.js";
 import { runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyKvKey } from "../market/strategies/technicalFilters.js";
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
 import { patternDetail } from "../market/strategies/patternScan.js";
+import { buildPatternNotes, narratePrompt, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
+import { callGeminiJSON } from "../services/geminiClient.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
 import { SECTOR_RRG_ENGINE, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "../market/sectors/sectorRotation.js";
@@ -336,6 +338,62 @@ router.get("/chart-vision/:symbol", handle(async (req, res) => {
   if (!data) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 60 phiên).` }); return; }
   res.set("Cache-Control", "private, max-age=120");
   res.json(data);
+}));
+
+// Smart Note v2 (N1, 28/11): mô hình mà các bộ lọc tab Kỹ thuật đang phát hiện cho một mã — Pring (chi tiết, chung bộ đệm với
+// /strategies/patterns/:symbol) + CAN SLIM / Base Breakout / SEPA / Hợp lưu (đọc KV, chỉ mục 5 phút). Chỉ đọc, không quét lại.
+const NOTE_DOC_IDS = ["camslim", "base-breakout", "sepa", "convergence"];
+async function patternNotesFor(rt, symbol) {
+  const docs = await rt.service.cache.wrap("pattern-notes:docs", 5 * 60_000, async () => {
+    const out = {};
+    for (const id of NOTE_DOC_IDS) out[id] = (await rt.store.getKv(strategyKvKey(id)))?.value ?? null;
+    return out;
+  });
+  const detail = await rt.service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => {
+    const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
+    return patternDetail(symbol, await loadSeries(symbol));
+  });
+  return buildPatternNotes(symbol, { detail, docs });
+}
+router.get("/pattern-notes/:symbol", handle(async (req, res) => {
+  const symbol = String(req.params.symbol || "").toUpperCase();
+  if (!/^[A-Z0-9]{2,10}$/.test(symbol)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
+  const data = await patternNotesFor(getMarketRuntime(), symbol);
+  res.set("Cache-Control", "private, max-age=120");
+  res.json(data);
+}));
+
+// Smart Note v2 (Q4): tóm tắt 3 câu bằng Gemini trên Gateway — chỉ từ số liệu đã tính; cần đăng nhập; bộ đệm 6 giờ theo
+// mã + ngày dữ liệu + dữ kiện; mỗi tài khoản tối đa 1 lần gọi mới / 20 giây (giữ hạn mức miễn phí).
+const narrateCache = new Map();
+const narrateLast = new Map();
+router.post("/pattern-notes/:symbol/narrate", handle(async (req, res) => {
+  const userId = await verifyUser(req.headers.authorization);
+  const symbol = String(req.params.symbol || "").toUpperCase();
+  if (!/^[A-Z0-9]{2,10}$/.test(symbol)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
+  if (!process.env.GEMINI_API_KEY) { res.status(503).json({ error: "Chưa cấu hình AI trên Gateway." }); return; }
+  const notes = await patternNotesFor(getMarketRuntime(), symbol);
+  const clientFacts = sanitizeClientFacts(req.body?.facts);
+  const key = `${symbol}:${notes.dataAsOf}:${JSON.stringify(clientFacts)}`;
+  const hit = narrateCache.get(key);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) { res.json({ ...hit.data, cached: true }); return; }
+  const last = narrateLast.get(userId) ?? 0;
+  if (Date.now() - last < 20_000) { res.status(429).json({ error: "Vừa tóm tắt — thử lại sau 20 giây." }); return; }
+  narrateLast.set(userId, Date.now());
+  try {
+    const { json, modelUsed } = await callGeminiJSON({
+      systemPrompt: "Bạn là chuyên gia phân tích kỹ thuật chứng khoán Việt Nam. Chỉ dùng số liệu được cung cấp, không bịa số, không khuyến nghị mua / bán.",
+      parts: [{ text: narratePrompt(symbol, noteFacts(notes), clientFacts) }], timeoutMs: 45_000,
+    });
+    const sentences = (Array.isArray(json?.cau) ? json.cau : []).filter((x) => typeof x === "string").slice(0, 3).map((x) => x.slice(0, 400));
+    if (!sentences.length) { res.status(502).json({ error: "AI trả lời không đúng dạng." }); return; }
+    const data = { symbol, sentences, model: modelUsed, dataAsOf: notes.dataAsOf, at: new Date().toISOString() };
+    if (narrateCache.size > 300) narrateCache.clear();
+    narrateCache.set(key, { at: Date.now(), data });
+    res.json(data);
+  } catch (e) {
+    res.status(502).json({ error: `AI chưa trả lời được (${String(e.message).slice(0, 120)}).` });
+  }
 }));
 
 // Lọc ngành (L1): xoay vòng ngành ICB (VNDirect cấp 2/3) — RRG tuần JdK so VN-Index, chỉ số ngành tổng hợp. Job buildSectorRotation
