@@ -23,7 +23,7 @@ describe("Smart Note N0 — tóm tắt từ số liệu", () => {
   });
 
   it("thiếu dữ liệu -> nói rõ, không bịa số", () => {
-    const s = dataSummary({ ...base, rsi: { latest: null } as never, macd: { latest: { histogram: null } } as never, adx: { latest: null } as never, smc: { ...base.smc, obs: [] } as never, vsa: [] });
+    const s = dataSummary({ ...base, rsi: { latest: null } as never, macd: { latest: { histogram: null } } as never, adx: { latest: null } as never, smc: { obs: [], fvgs: [], bos: [], choch: [], totals: { obs: 0, fvgs: 0, bos: 0, choch: 0, liquidity: 0, sweeps: 0 } } as never, vsa: [] });
     expect(s[1]).toBe("Động lượng: RSI 14 chưa đủ dữ liệu; MACD chưa đủ dữ liệu; ADX chưa đủ dữ liệu.");
     expect(s[2]).toMatch(/Chưa có Order Block; chưa có tín hiệu VSA/);
   });
