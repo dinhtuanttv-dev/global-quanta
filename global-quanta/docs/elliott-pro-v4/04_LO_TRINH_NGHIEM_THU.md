@@ -1,0 +1,136 @@
+# 04 · Lộ trình và tiêu chí nghiệm thu
+
+Mỗi bước là **1 PR**. Trước khi commit:
+- chạy `npx vitest run`, `node --test backend/test/*.test.js`, `npm run build`;
+- khôi phục snapshot CoTuc;
+- kiểm bản đóng gói `quantCore.mjs` khớp mã nguồn (kiểm thử mới `quantCoreBundleParity`, thêm ở EW4).
+
+Merge và `railway up` chỉ khi có câu cho phép đích danh.
+
+## EW0 · Thước đo (làm ngay)
+
+- **Thêm:**
+  - `src/lib/quant-core/elliott/eval/` gồm `synthetic.ts` (bộ sinh sóng giả), `score.ts` (M1–M7), `runBaseline.ts`.
+  - `src/lib/quant-core/elliott/gold/vnindex.gold.json` (bản nháp, `approvedBy: null`).
+  - Trang xem nhãn `?elliottGold=1`, không vào menu.
+- **Kiểm thử:**
+  - Bộ sinh tái lập được theo hạt giống.
+  - Hàm chấm đúng trên ví dụ tay.
+  - Engine hiện tại chạy hết 600 chuỗi giả không lỗi.
+- **Kết quả bàn giao:** bảng số mốc M1–M7 cho engine hiện tại ở cấu hình 750 nến và cấu hình chuỗi dài (chạy cục bộ bằng tệp chuỗi dài dựng tay trước khi EW1 lên Gateway). Báo cáo `eval/EW0-baseline.md`.
+- **Nghiệm thu:** có số mốc; anh duyệt bản nháp nhãn; mã băm được khoá vào tệp.
+- **Railway:** không.
+
+## EW1 · Dữ liệu dài (làm ngay, song song với EW0)
+
+- **Thêm:**
+  - Gateway `backend/src/market/elliott/history.js`: ghép DNSE / VNDirect / kho hiện có, cổng chất lượng, lưu `/data/elliott/history`.
+  - Route `GET /api/market/elliott/history`.
+  - Job nối phiên lúc 15:45.
+  - Phía máy khách: `src/hooks/useElliottHistory.ts`. `ElliottProPanel` dựng khung Tuần / Tháng từ chuỗi dài; không có chuỗi dài thì quay về cách cũ và hiện dòng cảnh báo.
+- **Kiểm thử node:**
+  - Ghép đúng ở mối nối.
+  - Cổng 0,5% chặn đúng.
+  - Nến Tuần / Tháng gộp đúng.
+  - Cờ `closeOnly` đúng.
+  - Lỗi mạng thì trả bản đã lưu.
+- **Nghiệm thu:**
+  - VNINDEX Tuần ≥ 1.300 nến, Tháng ≥ 300 nến.
+  - Đối chiếu chồng ≥ 99% phiên lệch ≤ 0,5% (khảo sát hiện tại: 99,52%).
+  - RAM Gateway tăng < 15 MB.
+  - Chart chính không đổi (`TA_SERIES_LIMIT` giữ 750).
+- **Railway:** **có**.
+- **Thay đổi người dùng thấy:** khung Tuần trong Elliott Pro dùng lịch sử từ 2000. Cách đếm Tuần sẽ đổi so với hôm nay, vì giờ thấy đáy 2009 / 2020 / 2022. Chỉ bật nếu số đo EW0 ở cấu hình chuỗi dài không kém cấu hình 750 nến (M1, M2, M4).
+
+## EW2 · Pivot đa thang và neo
+
+- **Sửa:** `v3/waveTree.ts` (thêm chế độ `v4`, giữ nguyên `v3.1` cho sổ cũ). Thêm `v4/pivots.ts`:
+  - zigzag ATR ×1 / ×2 / ×4 / ×8 thành cây pivot;
+  - neo vào cực trị lớn nhất của chuỗi dài;
+  - pivot đã xác nhận không tính lại.
+- **Nghiệm thu:**
+  - M5 (đổi cách đếm) giảm ≥ 50% so với EW0.
+  - M1 ngoài mẫu không giảm.
+
+## EW3 · Bậc tuyệt đối và lồng Tháng → Tuần → Ngày
+
+- **Thêm:**
+  - `v4/degree.ts`: bảng bậc theo thời lượng và biên độ, có vùng chuyển tiếp.
+  - `v4/jointParse.ts`: phân tích Tháng trước. Mỗi sóng Tuần phải nằm trong một sóng Tháng, mỗi sóng Ngày trong một sóng Tuần. Cách đếm Ngày nào không lồng được bị phạt hoặc loại.
+- **Nghiệm thu:**
+  - M6 = 100%.
+  - M2 ngoài mẫu tăng ≥ 10 điểm % so với EW0 (Tuần).
+  - M7 = 0.
+
+## EW4 · Điểm theo hướng dẫn
+
+- **Thêm:** `v4/guidelines.ts`. Các đặc trưng:
+  - EWO / MACD đỉnh ở sóng 3, phân kỳ ở sóng 5;
+  - khối lượng sóng 3 > sóng 1;
+  - xen kẽ sóng 2 / sóng 4;
+  - kênh 0-2 / 2-4;
+  - sóng 1 ≈ sóng 5 khi sóng 3 kéo dài;
+  - sóng 4 về vùng sóng 4 bậc dưới;
+  - đếm nhịp 3-7-11;
+  - tỉ lệ thời gian Fibonacci (trọng số thấp).
+- **Trọng số:** chốt trong tệp cấu hình **trước** khi chấm ngoài mẫu. Chỉ hiệu chỉnh trên phần trong mẫu của nhãn và trên dữ liệu giả.
+- **Đóng gói lại** `quantCore.mjs` và thêm kiểm thử khớp bản đóng gói.
+- **Nghiệm thu:**
+  - M2 và M4 ngoài mẫu tăng ≥ 10 điểm % so với EW0.
+  - Trên dữ liệu giả nhiễu thấp, M2 ≥ 90%.
+- **Railway:** có (Gateway dùng bản đóng gói).
+
+## EW5 · Giao diện mới
+
+- **Sửa:**
+  - `ElliottProPanel.tsx` theo [03_GIAO_DIEN.md](03_GIAO_DIEN.md).
+  - `ElliottWavePanel.tsx` và engine cũ chuyển vào thẻ "Theo sách".
+  - Lớp chart mới trong `TVChartPanel.tsx`, mặc định tắt.
+- **Kiểm thử:**
+  - vitest cho panel (giữ toàn bộ `data-testid` cũ).
+  - Chụp Playwright ở 1920 và 390px.
+  - Bản kê `parityManifest` thêm dòng cho các lớp mới.
+- **Nghiệm thu:**
+  - Không còn cờ "không nhất quán" do lệch giữa các engine.
+  - Không còn lỗi trang.
+  - Lớp mới mặc định tắt.
+
+## EW6 · Ổn định và sổ
+
+- Ảnh chụp cách đếm hằng ngày trên Gateway (`/data/elliott/snapshots`), đo M5 trên dữ liệu thật theo thời gian.
+- Sổ kịch bản thêm khung Tuần với khoá `ew-v4`. Sổ `ew-scn-1.0` tiếp tục chạy.
+- Thẻ "Của tôi": so cách đếm tay với cách đếm của máy.
+- **Nghiệm thu:** sổ `ew-v4` khung Ngày không kém MT1 hiện tại (75,1%) sau ≥ 60 kịch bản.
+- **Railway:** có.
+
+## EW7 · Kiểm định đặt trước EW-r1
+
+- Tệp `backend/src/market/elliott/EW-r1-prereg.md` được commit **trước** khi chạy, khoá mã băm của nhãn và của cấu hình trọng số.
+- **Cổng:**
+
+  | Cổng | Điều kiện |
+  |---|---|
+  | G1 | M7 = 0 |
+  | G2 | M6 = 100% |
+  | G3 | M2 ngoài mẫu (Tuần) ≥ số mốc + 10 điểm % và ≥ 60% |
+  | G4 | M4 ngoài mẫu ≥ số mốc + 10 điểm % |
+  | G5 | M5 ≤ 1 lần / 20 phiên |
+
+- **Đạt cả 5 cổng:** engine v4 thành mặc định trong Elliott Pro. Cột Elliott ở các bộ lọc chỉ đổi khi có cho phép riêng.
+- **Không đạt:** v4 vẫn hiện, gắn nhãn "mô tả"; báo cáo ghi rõ cổng nào trượt.
+- **Không công bố lợi thế giao dịch** từ EW-r1. Đây là kiểm định độ đúng của cách đếm, không phải kiểm định lợi nhuận.
+
+## Ước lượng
+
+| Bước | Khối lượng |
+|---|---|
+| EW0 | lớn (bộ sinh, bộ chấm, bản nháp nhãn) |
+| EW1 | vừa |
+| EW2 | vừa |
+| EW3 | lớn |
+| EW4 | vừa |
+| EW5 | vừa |
+| EW6 | nhỏ–vừa |
+| EW7 | nhỏ |
+
+Bản nháp nhãn cần anh duyệt trước khi chạy EW2. Đây là điểm chờ duy nhất phụ thuộc vào anh.
