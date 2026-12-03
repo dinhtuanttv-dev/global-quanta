@@ -23,6 +23,8 @@ export const PRIMARY_KEYS = {
   market_user_elliott_alerts: ["user_id", "id"],
   market_user_elliott_alert_events: ["user_id", "id"],
   market_elliott_ledger: ["id"], // EP2: sổ theo dõi kịch bản Elliott (local-only)
+  market_elliott_v4_snapshots: ["id"], // EW6: ảnh chụp cách đếm v4 (local-only)
+  market_elliott_v4_ledger: ["id"], // EW6: sổ kịch bản ew-v4 (local-only)
   market_user_workspace: ["user_id"], // Super Chart SC1: bố cục tab TA theo tài khoản (local-only)
   market_user_screener: ["user_id"], // BL4: bộ lọc cổ tức đã lưu + cột theo tài khoản (local-only)
   market_flow_daily: ["symbol", "trading_date"],

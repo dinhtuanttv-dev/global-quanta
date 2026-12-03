@@ -9,5 +9,8 @@ export type { MtfStructure, TfAnalysis as StructureTfAnalysis, Annotation as Str
 export { buildWaveTree, WAVE_TREE_VERSION } from "./elliott/v3/waveTree";
 export { scenariosFromTree, evaluateLifecycle, scoreLedger, randomWalkHitProb, EP2_PREREG, SCENARIO_ENGINE_VERSION, STATE_LABEL as EW_STATE_LABEL, TEMPLATE_TITLE as EW_TEMPLATE_TITLE } from "./elliott/v3/scenarios";
 export type { EwScenario, ScenarioLifecycle, ScenarioState } from "./elliott/v3/scenarios";
+// EW6 (03/12/2026): Elliott Pro v4 — ảnh chụp cách đếm ew-v4.2 hằng ngày, độ ổn định thật, sổ kịch bản ew-v4.
+export { snapshotFromDaily, liveStability, scenarioOf as v4ScenarioOf, outcomeOf as v4OutcomeOf, scoreV4Ledger, EW6_PREREG, V4_LEDGER_VERSION } from "./elliott/v4/liveLedger";
+export type { V4Snapshot, V4Scenario } from "./elliott/v4/liveLedger";
 // MTF v3 (30/10/2026): cấu trúc Ngày · Tuần · Tháng — S1 dải EMA21/50/100 + MA200, S2 sóng / Dow / giai đoạn S1–S4, S3 hợp lưu Elliott × EMA, S4 nền giá / VCP + mức hỗ trợ–kháng cự, S5 lớp quyết định (mô tả).
 export { MTF3_VERSION, ribbon3, contextAt as ribbonContextAt, compactRibbon3, ribbonSeries, analyze3 as analyzeMtf3, context3At, compactStructure3, elliott3, compactBases3, decisionAt as decision3At, buildStructure3, mtfTriggerAt as mtf3TriggerAt, baseAt as base3At } from "./mtf3";

@@ -22,7 +22,7 @@ import { ElliottLedgerSummary, ElliottScenarioList } from "./ElliottScenarioList
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 import { EP5_BACKTEST } from "../../../lib/quant-core/elliott/v3/backtestResults";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
-import { V4_EVIDENCE_LINE, V4Metrics, V4Overview, V4Rules } from "./ElliottV4Views";
+import { V4_EVIDENCE_LINE, V4LiveBlock, V4Metrics, V4MineCompare, V4Overview, V4Rules } from "./ElliottV4Views";
 import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
 
 const CARD = { background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.1)", padding: 12 } as const;
@@ -137,6 +137,8 @@ interface Props {
   /** EW5: lớp chart Elliott v4 (mặc định tắt). */
   v4LayerOn?: boolean;
   onToggleV4Layer?: () => void;
+  /** EW6: cách đếm tay đang dùng (để so với máy v4 ở thẻ Của tôi). */
+  minePoints?: { date: string; label: string }[] | null;
 }
 
 /** Khung v3 (Tuần / Ngày / khung trong ngày) — chỉ còn để đối chiếu ở tab Theo sách. */
@@ -157,7 +159,7 @@ function V3Frames({ frames }: { frames: { tag: string; t: WaveTree | null }[] })
   );
 }
 
-export default function ElliottProPanel({ ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer }: Props) {
+export default function ElliottProPanel({ ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, minePoints = null }: Props) {
   const [tab, setTab] = useState<Tab>("overview");
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   // Super Chart: thanh công cụ yêu cầu mở một tab (VD "Chỉnh tay cách đếm" -> tab Của tôi); n đổi mỗi lần yêu cầu.
@@ -247,6 +249,7 @@ export default function ElliottProPanel({ ticker, timeframe, tree, scenarios, da
       {tab === "performance" && (
         <div className="space-y-2" data-testid="elliott-pro-performance">
           <V4Metrics />
+          <V4LiveBlock ticker={ticker} />
           <p className="text-[11px] font-semibold text-slate-300 pt-1">Sổ kịch bản v3 (ew-scn-1.0)</p>
           <ElliottLedgerSummary />
           <SymbolLedger ticker={ticker} />
@@ -254,7 +257,7 @@ export default function ElliottProPanel({ ticker, timeframe, tree, scenarios, da
         </div>
       )}
 
-      {tab === "mine" && <div className="space-y-2" data-testid="elliott-pro-mine">{mine}</div>}
+      {tab === "mine" && <div className="space-y-2" data-testid="elliott-pro-mine"><V4MineCompare m={v4.model} points={minePoints} />{mine}</div>}
       {tab === "book" && (
         <div className="space-y-2" data-testid="elliott-pro-book">
           <p className="text-[11px] font-semibold text-slate-300">Engine cũ, chỉ để so sánh</p>

@@ -63,8 +63,10 @@ describe("EP4 — bảng Elliott Pro", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
     await act(async () => { (el.querySelector("[data-testid=elliott-pro-tab-performance]") as HTMLButtonElement).click(); });
     expect(el.querySelector("[data-testid=elliott-backtest]")!.textContent).toMatch(/ĐẠT/);
+    expect(el.querySelector("[data-testid=elliott-v4-live]")).not.toBeNull(); // EW6: sổ ew-v4 (Gateway cũ / thiếu dữ liệu -> dòng chờ, không lỗi)
     await act(async () => { (el.querySelector("[data-testid=elliott-pro-tab-mine]") as HTMLButtonElement).click(); });
     expect(el.querySelector("[data-testid=mine-slot]")).not.toBeNull();
+    expect(el.querySelector("[data-testid=elliott-v4-mine]")!.textContent).toMatch(/Chưa có cách đếm tay/);
     await act(async () => { (el.querySelector("[data-testid=elliott-pro-tab-book]") as HTMLButtonElement).click(); });
     expect(el.querySelector("[data-testid=book-slot]")).not.toBeNull();
     expect(el.querySelector("[data-testid=elliott-v3-frames]")!.textContent).toMatch(/Tuần[\s\S]*Ngày/);

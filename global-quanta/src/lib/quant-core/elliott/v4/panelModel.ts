@@ -30,7 +30,7 @@ export interface V4Row {
   targets: V4Target[];
 }
 export interface V4Card { id: "primary" | "alt1" | "alt2"; weight: number; text: string; invalidation: V4Level | null }
-export interface V4Label { time: string; price: number; type: "H" | "L"; degree: Degree; level: number; text: string }
+export interface V4Label { time: string; price: number; type: "H" | "L"; degree: Degree; level: number; token: Token; text: string }
 export interface V4Model {
   version: string;
   asOf: string;
@@ -175,7 +175,7 @@ export function buildV4Model(daily: ElliottCandle[]): V4Model | null {
     const deg = degreeAt(t, lv - 1);
     n.children.forEach((ch, k) => {
       const tok = tokenOf(n.childLabels[k] ?? "");
-      if (tok) labels.push({ time: String(ch.end.time).slice(0, 10), price: ch.end.price, type: ch.end.type, degree: deg, level: lv - 1, text: degreeNotation(deg, tok) });
+      if (tok) labels.push({ time: String(ch.end.time).slice(0, 10), price: ch.end.price, type: ch.end.type, degree: deg, level: lv - 1, token: tok, text: degreeNotation(deg, tok) });
     });
   }
   return { version: WAVE_TREE_V42_VERSION, asOf: String(t.asOf).slice(0, 10), startDate: String(t.levels[0][0].start.time).slice(0, 10), barCount: t.barCount, rows, cards, nested, guide, labels };

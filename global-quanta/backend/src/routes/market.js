@@ -851,6 +851,17 @@ router.get("/elliott/ledger", handle(async (req, res) => {
   res.json({ symbol, rows: await getMarketRuntime().elliottLedger.forSymbol(symbol) });
 }));
 
+// EW6: Elliott Pro v4 — sổ kịch bản ew-v4 + ảnh chụp cách đếm hằng ngày (công khai, chỉ đọc):
+//   GET /elliott/v4/summary · GET /elliott/v4/snapshots?symbol=VNINDEX&limit=60
+router.get("/elliott/v4/summary", handle(async (req, res) => {
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(await getMarketRuntime().elliottV4.summary());
+}));
+router.get("/elliott/v4/snapshots", handle(async (req, res) => {
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(await getMarketRuntime().elliottV4.snapshots(normalizeChartSymbol(req.query.symbol ?? "VNINDEX"), req.query.limit));
+}));
+
 // DW10: cảnh báo Elliott khi giá chạm mốc (người dùng tự bật): GET /elliott/alerts (cảnh báo + 50 lần báo gần nhất) ·
 //   PUT /elliott/alerts { alerts } (thay cả danh sách) · POST /elliott/alerts/read { ids? } (đánh dấu đã đọc).
 //   Telegram chỉ cho tài khoản quản trị (bot gửi về chat vận hành của chủ hệ thống).
