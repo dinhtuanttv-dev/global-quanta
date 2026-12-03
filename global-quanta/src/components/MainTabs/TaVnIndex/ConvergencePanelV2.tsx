@@ -142,7 +142,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
       {rows.length > 0 && (
         <>
         <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} /></div>
-        <div ref={scrollRef} className={open ? "overflow-x-auto" : "max-h-80 overflow-auto"}>
+        <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
