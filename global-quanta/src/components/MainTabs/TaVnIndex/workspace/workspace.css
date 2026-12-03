@@ -34,11 +34,18 @@
 .ws-pop:popover-open { display: block; }
 
 .ws-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; position: relative; }
-.ws-body[data-inspector="docked"] { grid-template-columns: minmax(0, 1fr) 292px; }
+.ws-body[data-inspector="docked"] { grid-template-columns: minmax(0, 1fr) var(--ws-insp-w, 292px); }
 .ws-stage { position: relative; min-width: 0; height: clamp(360px, calc(100dvh - 300px), 900px); }
 .ws:fullscreen .ws-stage { height: calc(100dvh - 150px); }
-.ws-inspector { min-width: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border); overflow: hidden; }
-.ws-inspector[data-mode="drawer"] { position: absolute; top: 0; right: 0; bottom: 0; width: min(320px, 92%); z-index: 30; box-shadow: -12px 0 40px rgba(0, 0, 0, .5); }
+.ws-inspector { min-width: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border); overflow: hidden; position: relative; }
+/* Cố định: cao đúng bằng hàng chart (height 0 + min-height 100% — không kéo giãn hàng), nội dung dài cuộn bên trong bảng. */
+.ws-inspector[data-mode="docked"] { align-self: stretch; height: 0; min-height: 100%; }
+/* Tay nắm co giãn ở mép trái (kéo / ← → / bấm đúp về mặc định). */
+.ws-insp-resize { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; z-index: 5; cursor: col-resize; touch-action: none; }
+.ws-insp-resize::after { content: ""; position: absolute; left: 2px; top: 50%; width: 3px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--q-line-3, rgba(255,255,255,.16)); opacity: 0; transition: opacity .15s; }
+.ws-insp-resize:hover::after, .ws-insp-resize:focus-visible::after, .ws-insp-resize:active::after { opacity: 1; background: var(--q-accent, #4f8ef7); }
+.ws-insp-resize:focus-visible { outline: none; }
+.ws-inspector[data-mode="drawer"] { position: absolute; top: 0; right: 0; bottom: 0; width: min(var(--ws-insp-w, 320px), 92%); z-index: 30; box-shadow: -12px 0 40px rgba(0, 0, 0, .5); }
 .ws-inspector-body { padding: 8px; overflow: auto; flex: 1; }
 .ws-tabs { display: flex; gap: 2px; padding: 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.1); overflow-x: auto; scrollbar-width: thin; }
 .ws-tab { flex: none; height: 26px; padding: 0 9px; border-radius: 7px; font-size: 10.5px; font-weight: 700; color: #94a3b8; white-space: nowrap; }
@@ -192,7 +199,7 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 
 /* TA-T6a (28/11/2026): thanh vẽ DỌC bên trái (như TradingView) + menu chuột phải. Chỉ biểu tượng; chữ hiện ở tooltip / menu con. */
 .ws-body:has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr); }
-.ws-body[data-inspector="docked"]:has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr) 292px; }
+.ws-body[data-inspector="docked"]:has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr) var(--ws-insp-w, 292px); }
 .ws-drawbar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border-radius: 10px;
   background: var(--q-surface); border: 1px solid var(--q-line-2, rgba(255,255,255,.1)); align-self: start; position: sticky; top: 0;
   align-self: stretch; height: 0; min-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; } /* TA-T6b: 10 nhóm — cao đúng bằng hàng chart (height 0 + min-height 100%: không kéo giãn hàng), màn thấp thì cuộn trong thanh */
