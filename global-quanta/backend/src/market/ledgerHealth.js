@@ -60,6 +60,7 @@ export const LEDGER_SPECS = [
   { id: "world", name: "Truyền dẫn chiến lược thế giới", tab: "Kết nối thế giới", what: "điểm ngành thuận / ngược gió ngắn hạn", cadence: "session", writeAt: "16:00", storage: "KV worldstrategy:ledger", note: "Ghi khi trang được mở trong ngày; không có job riêng." },
   { id: "matrix", name: "Trạng thái thị trường M3 / M4", tab: "Tổng quan", what: "tín hiệu kịch bản thị trường", cadence: "signal", writeAt: "16:50", storage: "bảng market_matrix_signal(_m4)", job: "matrixSnapshot" },
   { id: "elliott", name: "Kịch bản Elliott", tab: "Phân tích kỹ thuật", what: "kịch bản sóng mới và vòng đời của chúng", cadence: "signal", writeAt: "16:10", storage: "bảng market_elliott_ledger", job: "elliottLedger" },
+  { id: "elliottV4", name: "Elliott v4 (ảnh chụp + sổ ew-v4)", tab: "Phân tích kỹ thuật", what: "ảnh chụp cách đếm v4 và kịch bản sóng Tuần", cadence: "session", writeAt: "16:15", storage: "bảng market_elliott_v4_snapshots / _ledger", job: "elliottV4Ledger" },
 ];
 
 /** Đọc ngày đã ghi của từng sổ từ kho; lỗi một sổ không làm hỏng cả trang. */
@@ -83,6 +84,7 @@ export function createLedgerHealth({ store, structure = null, scheduler = null, 
       return { dates: [...datesOf(a, "signal_date"), ...datesOf(b, "signal_date")] };
     },
     elliott: async () => ({ dates: datesOf(await store.selectRows("market_elliott_ledger", { select: "doc" }), (r) => r.doc?.loggedAt) }),
+    elliottV4: async () => ({ dates: datesOf(await store.selectRows("market_elliott_v4_snapshots", { select: "doc" }), (r) => r.doc?.asOf) }),
   };
   return {
     async report() {

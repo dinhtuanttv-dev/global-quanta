@@ -553,13 +553,13 @@ var avgBefore = (xs, i, w) => {
   }
   return c ? s / c : 0;
 };
-function classifySpringBar(bars, k, ci, level, side, atr3, forcedKind) {
+function classifySpringBar(bars, k, ci, level, side2, atr3, forcedKind) {
   const E = WYCKOFF_EVIDENCE;
   const A = atr3 ?? atrSeries(bars, 14);
   const vols = bars.map((b) => b.volume);
   const av = avgBefore(vols, k, E.avgWindow) || 1;
   const a = A[k] || 1;
-  const extreme = side === "spring" ? bars[k].low : bars[k].high;
+  const extreme = side2 === "spring" ? bars[k].low : bars[k].high;
   const depthATR = Math.abs(level - extreme) / a;
   const volRatio = bars[k].volume / av;
   const kind = forcedKind ?? (volRatio >= E.climaxVol || depthATR >= E.deepATR ? 1 : volRatio < E.quietVol && depthATR <= E.shallowATR ? 3 : 2);
@@ -567,22 +567,22 @@ function classifySpringBar(bars, k, ci, level, side, atr3, forcedKind) {
   if (kind !== 3) {
     for (let j = ci + 1; j <= Math.min(bars.length - 1, ci + E.testBars); j++) {
       const b = bars[j];
-      const broke = side === "spring" ? b.close < extreme : b.close > extreme;
+      const broke = side2 === "spring" ? b.close < extreme : b.close > extreme;
       if (broke) break;
-      const retracing = j >= ci + 2 && (side === "spring" ? b.low < bars[j - 1].low : b.high > bars[j - 1].high);
+      const retracing = j >= ci + 2 && (side2 === "spring" ? b.low < bars[j - 1].low : b.high > bars[j - 1].high);
       if (!retracing) continue;
-      const near2 = side === "spring" ? b.low <= level + E.testNearATR * (A[j] || a) : b.high >= level - E.testNearATR * (A[j] || a);
-      const holds = side === "spring" ? b.low >= extreme : b.high <= extreme;
+      const near2 = side2 === "spring" ? b.low <= level + E.testNearATR * (A[j] || a) : b.high >= level - E.testNearATR * (A[j] || a);
+      const holds = side2 === "spring" ? b.low >= extreme : b.high <= extreme;
       if (near2 && holds && b.volume < avgBefore(vols, j, E.avgWindow) && b.volume < E.testVolVsSpring * bars[k].volume) {
-        test = { index: j, date: b.date, price: side === "spring" ? b.low : b.high };
+        test = { index: j, date: b.date, price: side2 === "spring" ? b.low : b.high };
         break;
       }
     }
   }
-  const name = side === "spring" ? "Spring" : "UT";
+  const name = side2 === "spring" ? "Spring" : "UT";
   const actionable = kind === 3 || test != null;
-  const note = kind === 1 ? `${name} #1: KL ${volRatio.toFixed(1)}\xD7 TB20, ${side === "spring" ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} ${depthATR.toFixed(1)} ATR \u2014 ${side === "spring" ? "cung" : "c\u1EA7u"} c\xF2n l\u1EDBn, KH\xD4NG ${side === "spring" ? "mua" : "b\xE1n"} ngay; ${test ? `\u0111\xE3 c\xF3 Test ${test.date}` : "ch\u1EDD Test KL th\u1EA5p"}.` : kind === 2 ? `${name} #2: KL ${volRatio.toFixed(1)}\xD7 TB20 \u2014 c\u1EA7n Test KL th\u1EA5p${test ? `: \u0111\xE3 c\xF3 ${test.date}` : " (ch\u01B0a c\xF3)"}.` : `${name} #3: ${side === "spring" ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} n\xF4ng ${depthATR.toFixed(1)} ATR, KL ${volRatio.toFixed(1)}\xD7 TB20 \u2014 ${side === "spring" ? "cung \u0111\xE3 c\u1EA1n" : "c\u1EA7u \u0111\xE3 c\u1EA1n"}.`;
-  return { side, kind, index: k, date: bars[k].date, price: extreme, confirmedIndex: ci, volRatio, depthATR, test, actionable, knownIndex: test ? test.index : ci, note };
+  const note = kind === 1 ? `${name} #1: KL ${volRatio.toFixed(1)}\xD7 TB20, ${side2 === "spring" ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} ${depthATR.toFixed(1)} ATR \u2014 ${side2 === "spring" ? "cung" : "c\u1EA7u"} c\xF2n l\u1EDBn, KH\xD4NG ${side2 === "spring" ? "mua" : "b\xE1n"} ngay; ${test ? `\u0111\xE3 c\xF3 Test ${test.date}` : "ch\u1EDD Test KL th\u1EA5p"}.` : kind === 2 ? `${name} #2: KL ${volRatio.toFixed(1)}\xD7 TB20 \u2014 c\u1EA7n Test KL th\u1EA5p${test ? `: \u0111\xE3 c\xF3 ${test.date}` : " (ch\u01B0a c\xF3)"}.` : `${name} #3: ${side2 === "spring" ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} n\xF4ng ${depthATR.toFixed(1)} ATR, KL ${volRatio.toFixed(1)}\xD7 TB20 \u2014 ${side2 === "spring" ? "cung \u0111\xE3 c\u1EA1n" : "c\u1EA7u \u0111\xE3 c\u1EA1n"}.`;
+  return { side: side2, kind, index: k, date: bars[k].date, price: extreme, confirmedIndex: ci, volRatio, depthATR, test, actionable, knownIndex: test ? test.index : ci, note };
 }
 function nextBarConfirmation(bars, k, dir, event) {
   const E = WYCKOFF_EVIDENCE;
@@ -610,28 +610,28 @@ function nextBarConfirmation(bars, k, dir, event) {
   if (narrow && loVol && !against) return { ...base, verdict: "confirmed", at, reason: up ? "N\u1EBFn sau bi\xEAn h\u1EB9p, KL th\u1EA5p, gi\u1EEF tr\xEAn gi\u1EEFa n\u1EBFn SOS \u2014 kh\xF4ng c\xF3 cung (No Supply)." : "N\u1EBFn sau bi\xEAn h\u1EB9p, KL th\u1EA5p, gi\u1EEF d\u01B0\u1EDBi gi\u1EEFa n\u1EBFn SOW \u2014 kh\xF4ng c\xF3 c\u1EA7u (No Demand)." };
   return { ...base, verdict: "unclear", at, reason: "N\u1EBFn sau kh\xF4ng r\xF5 r\xE0ng \u2014 ch\u1EDD th\xEAm." };
 }
-function pivots(bars, from, to, side, k = WYCKOFF_EVIDENCE.pivotK) {
+function pivots(bars, from, to, side2, k = WYCKOFF_EVIDENCE.pivotK) {
   const out = [];
   for (let p = Math.max(from, k); p <= Math.min(to, bars.length - 1 - k); p++) {
-    const v = side === "high" ? bars[p].high : bars[p].low;
+    const v = side2 === "high" ? bars[p].high : bars[p].low;
     let ok = true;
     for (let d = 1; d <= k && ok; d++) {
-      const l = side === "high" ? bars[p - d].high : bars[p - d].low;
-      const r = side === "high" ? bars[p + d].high : bars[p + d].low;
-      ok = side === "high" ? v >= l && v > r : v <= l && v < r;
+      const l = side2 === "high" ? bars[p - d].high : bars[p - d].low;
+      const r = side2 === "high" ? bars[p + d].high : bars[p + d].low;
+      ok = side2 === "high" ? v >= l && v > r : v <= l && v < r;
     }
     if (ok) out.push({ index: p, ci: p + k, price: v });
   }
   return out;
 }
-function levelAt(pts2, x, dir) {
-  const known = pts2.filter((p) => p.ci < x);
+function levelAt(pts3, x, dir) {
+  const known = pts3.filter((p) => p.ci < x);
   if (known.length < 2 || x <= known[known.length - 1].index) return null;
   const a = known[known.length - 2].price, b = known[known.length - 1].price;
   return dir === 1 ? Math.max(a, b) : Math.min(a, b);
 }
 var BREAK_HORIZON = 40;
-function lineBreak(bars, range, pts2, dir, atr3) {
+function lineBreak(bars, range, pts3, dir, atr3) {
   const E = WYCKOFF_EVIDENCE;
   const spreads2 = bars.map((x) => x.high - x.low);
   const vols = bars.map((x) => x.volume);
@@ -639,7 +639,7 @@ function lineBreak(bars, range, pts2, dir, atr3) {
   const mid = (range.high + range.low) / 2;
   let weak = null;
   for (let x = range.start + 2 * E.pivotK + 1; x < Math.min(n, range.end + BREAK_HORIZON + 1); x++) {
-    const L = levelAt(pts2, x, dir);
+    const L = levelAt(pts3, x, dir);
     if (L == null) continue;
     const crossed = dir === 1 ? bars[x].close > L && bars[x - 1].close <= L : bars[x].close < L && bars[x - 1].close >= L;
     if (!crossed) continue;
@@ -681,17 +681,17 @@ function lineBreak(bars, range, pts2, dir, atr3) {
   return weak;
 }
 function rangeLean(bars, range) {
-  const len2 = range.end - range.start + 1;
-  if (len2 < 20) return null;
+  const len3 = range.end - range.start + 1;
+  if (len3 < 20) return null;
   const seg = bars.slice(range.start, range.end + 1);
-  const half = Math.floor(len2 / 2);
+  const half = Math.floor(len3 / 2);
   const f = [];
   let li = 0, hi = 0;
   seg.forEach((b, i) => {
     if (b.low < seg[li].low) li = i;
     if (b.high > seg[hi].high) hi = i;
   });
-  const lp = li / (len2 - 1), hp = hi / (len2 - 1);
+  const lp = li / (len3 - 1), hp = hi / (len3 - 1);
   f.push({
     key: "extremes",
     label: "V\u1ECB tr\xED \u0111\xE1y / \u0111\u1EC9nh th\u1EA5p nh\u1EA5t \u2013 cao nh\u1EA5t trong range",
@@ -960,9 +960,9 @@ var WYCKOFF_RANGE = { maxWidthATR: 8, minBars: 30, maxBars: 80, recentBars: 120 
 function findTradingRange2(bars) {
   const n = bars.length;
   if (n < WYCKOFF_RANGE.minBars + 20) return null;
-  for (let len2 = WYCKOFF_RANGE.maxBars; len2 >= WYCKOFF_RANGE.minBars; len2 -= 5) {
+  for (let len3 = WYCKOFF_RANGE.maxBars; len3 >= WYCKOFF_RANGE.minBars; len3 -= 5) {
     for (let end = n - 1; end >= Math.max(WYCKOFF_RANGE.minBars, n - 1 - WYCKOFF_RANGE.recentBars); end--) {
-      const start = end - len2 + 1;
+      const start = end - len3 + 1;
       if (start < 20) continue;
       let hh = -Infinity;
       let ll = Infinity;
@@ -1021,13 +1021,13 @@ function classifyWyckoffV2(bars) {
     return push(event, k, price, strength);
   };
   const a = (k) => atr3[k] || 1;
-  const backInsideAt = (k, side) => {
+  const backInsideAt = (k, side2) => {
     for (let j = k; j <= Math.min(n - 1, k + 3); j++) {
-      if (side === "low" ? bars[j].close > range.low : bars[j].close < range.high) return j;
+      if (side2 === "low" ? bars[j].close > range.low : bars[j].close < range.high) return j;
     }
     return -1;
   };
-  const closesBackInside = (k, side) => backInsideAt(k, side) >= 0;
+  const closesBackInside = (k, side2) => backInsideAt(k, side2) >= 0;
   let ps = -1, sc = -1, st = -1, spring = -1, sos = -1, lps = -1;
   for (let k = Math.max(1, range.start - 10); k < n; k++) {
     const b = bars[k];
@@ -1555,43 +1555,43 @@ function runB2E(c, m, tr, o, endI) {
       add("SOS_FAIL", k, c[k].close, { note: "SOS th\u1EA5t b\u1EA1i: quay s\xE2u v\xE0o TR \u2192 Spring/SOS kh\xF4ng th\xE0nh (SOW), h\u01B0\u1EDBng t\xEDch l\u0169y b\u1ECB v\xF4 hi\u1EC7u" });
       return fin2({ phase, status: "failed", endIndex: k, spring, springType, sos });
     }
-    let iPeak = sos, peak = c[sos].high;
+    let iPeak = sos, peak2 = c[sos].high;
     for (let k = sos + 1; k <= endI; k++) {
       if (c[k].close < sup + o.sosFailFrac * h) {
         add("STRUCTURE_FAIL", k, c[k].close, { note: "\u0111\xF3ng c\u1EEDa s\xE2u v\xE0o TR (d\u01B0\u1EDBi gi\u1EEFa TR) sau SOS \u2192 ph\xE1 v\u1EE1 th\u1EA5t b\u1EA1i, c\u1EA5u tr\xFAc t\xEDch l\u0169y b\u1ECB v\xF4 hi\u1EC7u" });
         return fin2({ phase, status: "failed", endIndex: k, spring, springType, sos });
       }
-      if (c[k].close > peak) {
+      if (c[k].close > peak2) {
         if (k - iPeak >= 2) {
-          const w = buaStats(c, m, iPeak + 1, k - 1, peak, res, o);
+          const w = buaStats(c, m, iPeak + 1, k - 1, peak2, res, o);
           buaInfo = { ...w, i0: iPeak + 1, i1: k - 1 };
-          add("BUA", w.iLow, w.low, { ci: k, buaType: w.type, bars: w.n, high: peak, volMean: R(w.volMean), expectedDuration: w.duration, rangeATR: R(w.rangeATR) });
+          add("BUA", w.iLow, w.low, { ci: k, buaType: w.type, bars: w.n, high: peak2, volMean: R(w.volMean), expectedDuration: w.duration, rangeATR: R(w.rangeATR) });
           const refLow = test != null && test >= 0 ? c[test].low : spring ? spring.low : sup;
-          if (w.low > refLow && m.volRel[w.iLow] < 1 && peak - w.low <= o.lpsMaxRetraceFrac * (peak - sup)) add("LPS", w.iLow, w.low, { ci: k, note: "\u0111\xE1y sau cao h\u01A1n, KLGD th\u1EA5p" });
+          if (w.low > refLow && m.volRel[w.iLow] < 1 && peak2 - w.low <= o.lpsMaxRetraceFrac * (peak2 - sup)) add("LPS", w.iLow, w.low, { ci: k, note: "\u0111\xE1y sau cao h\u01A1n, KLGD th\u1EA5p" });
           add("E_BREAKOUT", k, c[k].close, { note: "ph\xE1 kh\u1ECFi BUA \u2192 xu h\u01B0\u1EDBng t\u0103ng \u0111\u01B0\u1EE3c x\xE1c nh\u1EADn (Phase E)" });
           poe(3, k, c[k].close, w.low - buf(k, w.low), "POE#3: breakout kh\u1ECFi BUA; d\u1EDDi to\xE0n b\u1ED9 SL l\xEAn \u0111\xE1y BUA");
           e5 = k;
           phase = "E";
           break;
         }
-        peak = c[k].high;
+        peak2 = c[k].high;
         iPeak = k;
-      } else if (c[k].high > peak) {
-        peak = c[k].high;
+      } else if (c[k].high > peak2) {
+        peak2 = c[k].high;
         iPeak = k;
       }
     }
     if (e5 < 0 && endI - iPeak >= 1) {
-      const w = buaStats(c, m, iPeak + 1, endI, peak, res, o);
+      const w = buaStats(c, m, iPeak + 1, endI, peak2, res, o);
       buaInfo = { ...w, i0: iPeak + 1, i1: endI, forming: true };
-      add("BUA_FORMING", w.iLow, w.low, { ci: null, buaType: w.type, bars: w.n, high: peak, volMean: R(w.volMean), expectedDuration: w.duration, note: "BUA \u0111ang h\xECnh th\xE0nh; POE#3 khi gi\xE1 ph\xE1 l\xEAn kh\u1ECFi \u0111\u1EC9nh BUA" });
+      add("BUA_FORMING", w.iLow, w.low, { ci: null, buaType: w.type, bars: w.n, high: peak2, volMean: R(w.volMean), expectedDuration: w.duration, note: "BUA \u0111ang h\xECnh th\xE0nh; POE#3 khi gi\xE1 ph\xE1 l\xEAn kh\u1ECFi \u0111\u1EC9nh BUA" });
     }
   }
   const out = { phase, status: e5 >= 0 ? "completed" : status, endIndex: e5 >= 0 ? e5 : endI, spring, springType, test, sos: sos >= 0 ? sos : null, bua: buaInfo, e5, noSpringPath };
   ev.sort((a, b) => a.i - b.i);
   return fin2(out);
 }
-function buaStats(c, m, i0, i1, peak, res, o) {
+function buaStats(c, m, i0, i1, peak2, res, o) {
   let lo = Infinity, iLow = i0, vs = 0;
   for (let k = i0; k <= i1; k++) {
     if (c[k].low < lo) {
@@ -1600,7 +1600,7 @@ function buaStats(c, m, i0, i1, peak, res, o) {
     }
     vs += m.volRel[k];
   }
-  const n = i1 - i0 + 1, atr3 = m.atr[i1] || 1, volMean = vs / n, range = peak - lo;
+  const n = i1 - i0 + 1, atr3 = m.atr[i1] || 1, volMean = vs / n, range = peak2 - lo;
   const type = lo < res ? "deep-into-TR" : n >= o.buaMinBars && range <= o.buaMaxRangeATR * atr3 ? "mini-TR" : "shallow-pullback";
   return { n, low: lo, iLow, volMean, type, rangeATR: range / atr3, duration: volMean < 1 ? "ng\u1EAFn (KLGD th\u1EA5p)" : volMean >= o.highVol ? "d\xE0i (KLGD l\u1EDBn)" : "trung b\xECnh" };
 }
@@ -2067,8 +2067,8 @@ function trendChannel(bars, start, kind, atr3) {
   const A = atr3 ?? atrSeries(bars, 14);
   const n = bars.length, last = n - 1;
   const from = Math.max(3, start - WYCKOFF_TESTS.priorBars);
-  const side = kind === "down" ? "high" : "low";
-  const ps = pivots(bars, from, last, side).filter((p) => p.ci <= last);
+  const side2 = kind === "down" ? "high" : "low";
+  const ps = pivots(bars, from, last, side2).filter((p) => p.ci <= last);
   const before = ps.filter((p) => p.index <= start);
   if (!before.length) return null;
   const p1 = before.reduce((m, p) => kind === "down" ? p.price > m.price ? p : m : p.price < m.price ? p : m);
@@ -2143,7 +2143,7 @@ function wyckoffNineTests(bars, w, benchmark) {
   const start = idxOf(bars, w.rangeStartDate), endR = w.rangeEndDate ? idxOf(bars, w.rangeEndDate) : bars.length - 1;
   if (start < 0 || endR < 0) return null;
   const buy = w.phase === "accumulation" || w.phase === "spring" || w.phase === "test" || w.phase === "markup";
-  const side = buy ? "buy" : "sell";
+  const side2 = buy ? "buy" : "sell";
   const n = bars.length, last = n - 1;
   const atr3 = atrSeries(bars, 14);
   const H = w.rangeHigh, Lo = w.rangeLow, height = Math.max(1e-9, H - Lo);
@@ -2215,8 +2215,8 @@ function wyckoffNineTests(bars, w, benchmark) {
     ch == null ? null : buy ? ch > 0 : ch < 0,
     highs.length >= 2 ? `${fmt(highs[highs.length - 2].price)} \u2192 ${fmt(highs[highs.length - 1].price)}` : "ch\u01B0a \u0111\u1EE7 \u0111\u1EC9nh"
   );
-  const len2 = endR - start + 1;
-  add("base", buy ? "\u0110\xE3 h\xECnh th\xE0nh n\u1EC1n \u0111i ngang (\u2265 20 n\u1EBFn)" : "\u0110\xE3 h\xECnh th\xE0nh v\xF9ng \u0111\u1EC9nh \u0111i ngang (\u2265 20 n\u1EBFn)", len2 >= 20, `${len2} n\u1EBFn`);
+  const len3 = endR - start + 1;
+  add("base", buy ? "\u0110\xE3 h\xECnh th\xE0nh n\u1EC1n \u0111i ngang (\u2265 20 n\u1EBFn)" : "\u0110\xE3 h\xECnh th\xE0nh v\xF9ng \u0111\u1EC9nh \u0111i ngang (\u2265 20 n\u1EBFn)", len3 >= 20, `${len3} n\u1EBFn`);
   const a = atr3[last] || 1;
   const spring = w.events.filter((e) => e.event === (buy ? "Spring" : "UT")).pop();
   const stop = buy ? Math.min(Lo, spring?.price ?? Lo) - 0.5 * a : Math.max(H, spring?.price ?? H) + 0.5 * a;
@@ -2234,7 +2234,7 @@ function wyckoffNineTests(bars, w, benchmark) {
   for (let j = start; j <= last; j++) extreme = buy ? Math.max(extreme, bars[j].high) : Math.min(extreme, bars[j].low);
   const leg = buy ? extreme - Lo : H - extreme;
   return {
-    side,
+    side: side2,
     items,
     passed,
     avail,
@@ -2461,10 +2461,10 @@ function wyckoffSignals(bars, w) {
   const last = bars.length - 1;
   const at = (d) => bars.findIndex((b) => b.date === d);
   const out = [];
-  const push = (key, side, date, knownIdx) => {
+  const push = (key, side2, date, knownIdx) => {
     if (knownIdx < 0) return;
     const age = last - knownIdx;
-    out.push({ key, side, label: LABEL[key], date, knownDate: bars[knownIdx].date, ageBars: age, fresh: age <= WYCKOFF_SIGNAL_FRESH_BARS, validation: WYCKOFF_SIGNAL_VALIDATION[key] });
+    out.push({ key, side: side2, label: LABEL[key], date, knownDate: bars[knownIdx].date, ageBars: age, fresh: age <= WYCKOFF_SIGNAL_FRESH_BARS, validation: WYCKOFF_SIGNAL_VALIDATION[key] });
   };
   const p = w.tranches;
   if (p && p.side === "buy") {
@@ -2558,7 +2558,7 @@ function convergenceAt(bars, benchmark, opts = {}) {
   const w = wyckoffFor(bars, WYCKOFF_DEFAULT_ENGINE, "D", false, benchmark ?? null);
   if (w.status !== "active" || w.phase === "undetermined") return null;
   const buy = isBuyPhase(w);
-  const side = buy ? "buy" : "sell";
+  const side2 = buy ? "buy" : "sell";
   const dir = buy ? "bullish" : "bearish";
   const last = bars.length - 1;
   const close = bars[last].close;
@@ -2606,8 +2606,8 @@ function convergenceAt(bars, benchmark, opts = {}) {
   const dr = computeDealingRange(bars, st.pivots);
   if (dr) {
     const anchor = dr.highIndex < dr.lowIndex ? dr.highIndex : dr.lowIndex;
-    const pts2 = anchoredVwap(bars, anchor);
-    const lastV = pts2[pts2.length - 1];
+    const pts3 = anchoredVwap(bars, anchor);
+    const lastV = pts3[pts3.length - 1];
     if (lastV) lv("avwap", "AVWAP swing", lastV.vwap, 0.7);
   }
   const clusters = clusterLevels(levels).filter((c2) => (buy ? c2.price <= close + 0.25 * a : c2.price >= close - 0.25 * a) && Math.abs(close - c2.price) <= CONVERGENCE.zoneATR * a);
@@ -2666,7 +2666,7 @@ function convergenceAt(bars, benchmark, opts = {}) {
   const ready = signals.some((x) => x.fresh && /^T[123]$/.test(x.key)) || w.tranches?.side === "sell" && signals.some((x) => x.fresh);
   return {
     version: CONVERGENCE_VERSION,
-    side,
+    side: side2,
     status: ready ? "READY" : "WATCH",
     score,
     grade,
@@ -2712,19 +2712,19 @@ function detectPatterns(bars, atr3, mid, x, dow, p) {
     const tol = p.patternTol * a;
     let pat = null;
     if (seq.length === 5 && seq[0].kind === last.kind && seq[2].kind === last.kind) {
-      const [s1, n1, hd, n2, s2] = seq;
+      const [s1, n12, hd, n22, s2] = seq;
       if (dir * (s1.price - hd.price) > tol * 0.5 && dir * (s2.price - hd.price) > tol * 0.5) {
-        const steep = Math.abs(n2.price - n1.price) > p.neckMaxSlopeAtr * a;
-        const neck = steep ? { i0: n2.index, p0: n2.price, i1: n2.index, p1: n2.price } : { i0: n1.index, p0: n1.price, i1: n2.index, p1: n2.price };
+        const steep = Math.abs(n22.price - n12.price) > p.neckMaxSlopeAtr * a;
+        const neck = steep ? { i0: n22.index, p0: n22.price, i1: n22.index, p1: n22.price } : { i0: n12.index, p0: n12.price, i1: n22.index, p1: n22.price };
         pat = {
           type: dir === 1 ? "IHS" : "HS",
           dir,
           context: "reversal",
           points: [
             { index: s1.index, price: s1.price, label: "Vai tr\xE1i" },
-            { index: n1.index, price: n1.price, label: "C\u1ED5" },
+            { index: n12.index, price: n12.price, label: "C\u1ED5" },
             { index: hd.index, price: hd.price, label: "\u0110\u1EA7u" },
-            { index: n2.index, price: n2.price, label: "C\u1ED5" },
+            { index: n22.index, price: n22.price, label: "C\u1ED5" },
             { index: s2.index, price: s2.price, label: "Vai ph\u1EA3i" }
           ],
           neck,
@@ -3457,10 +3457,10 @@ var SIGNAL_TEXT = {
 function granville(bars, ind, small, p) {
   const out = [];
   const last = {};
-  const add = (i, code, side, price) => {
+  const add = (i, code, side2, price) => {
     if (i - (last[code] ?? -1e9) < p.cooldown) return;
     last[code] = i;
-    out.push({ index: i, confirmedIndex: i, code, side, price, note: SIGNAL_TEXT[code] });
+    out.push({ index: i, confirmedIndex: i, code, side: side2, price, note: SIGNAL_TEXT[code] });
   };
   const sw = [...small].sort((a, b) => a.confirmedIndex - b.confirmedIndex);
   let k = 0;
@@ -3980,11 +3980,11 @@ function medianAtrPct(c, n = 14, lookback = 200) {
 var PT = (p) => ({ i: p.i, price: p.price, time: p.time });
 var ROLE_H = /* @__PURE__ */ new Set();
 var ROLE_L = /* @__PURE__ */ new Set();
-function extremesOk(c, pts2, roleH = ROLE_H, roleL = ROLE_L) {
-  for (let k = 1; k < pts2.length - 1; k++) {
-    const up = pts2[k].price > pts2[k - 1].price;
-    for (let i = pts2[k - 1].i + 1; i < pts2[k + 1].i; i++) {
-      if (up ? !roleL.has(i) && c[i].high > pts2[k].price * (1 + 1e-9) : !roleH.has(i) && c[i].low < pts2[k].price * (1 - 1e-9)) return false;
+function extremesOk(c, pts3, roleH = ROLE_H, roleL = ROLE_L) {
+  for (let k = 1; k < pts3.length - 1; k++) {
+    const up = pts3[k].price > pts3[k - 1].price;
+    for (let i = pts3[k - 1].i + 1; i < pts3[k + 1].i; i++) {
+      if (up ? !roleL.has(i) && c[i].high > pts3[k].price * (1 + 1e-9) : !roleH.has(i) && c[i].low < pts3[k].price * (1 - 1e-9)) return false;
     }
   }
   return true;
@@ -4004,8 +4004,8 @@ var CFG = CFG_OFF;
 var RANK_BONUS = 0.15;
 var rankBonus = (a, b) => CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0;
 var PATTERN_PRIOR = { IM: 0.3, LD: -0.3, ED: -0.2, ZZ: 0.2, FL: 0.1, "EX-FL": 0, RFL: -2, TR: 0, RTR: -1.2, ETR: -1, D3: -0.2 };
-var structScore = (len2, fitScore, sig, tag) => len2 * (0.45 + 0.55 * fitScore) + sig + (PATTERN_PRIOR[tag] ?? 0);
-var partialScore = (len2, sig, tag) => len2 * 0.35 + 0.6 * sig + (PATTERN_PRIOR[tag] ?? 0);
+var structScore = (len3, fitScore, sig, tag) => len3 * (0.45 + 0.55 * fitScore) + sig + (PATTERN_PRIOR[tag] ?? 0);
+var partialScore = (len3, sig, tag) => len3 * 0.35 + 0.6 * sig + (PATTERN_PRIOR[tag] ?? 0);
 var ORPHAN_COST = -0.6;
 var ORPHAN_EDGE_COST = -0.25;
 function makeNode(level, kind, pattern, children, complete, score, fit2) {
@@ -4029,9 +4029,9 @@ function makeNode(level, kind, pattern, children, complete, score, fit2) {
 function candidatesAt(c, nodes2, j, level) {
   const out = [];
   const m = nodes2.length;
-  const pts2 = (len2) => [nodes2[j].start, ...nodes2.slice(j, j + len2).map((n) => n.end)];
+  const pts3 = (len3) => [nodes2[j].start, ...nodes2.slice(j, j + len3).map((n) => n.end)];
   if (j + 5 <= m) {
-    const p = pts2(5), seg = nodes2.slice(j, j + 5);
+    const p = pts3(5), seg = nodes2.slice(j, j + 5);
     if (extremesOk(c, p)) {
       const pp = p.map(PT);
       const progress = Math.sign(p[5].price - p[0].price) === Math.sign(p[1].price - p[0].price);
@@ -4044,7 +4044,7 @@ function candidatesAt(c, nodes2, j, level) {
     }
   }
   if (j + 3 <= m) {
-    const p = pts2(3), seg = nodes2.slice(j, j + 3);
+    const p = pts3(3), seg = nodes2.slice(j, j + 3);
     if (extremesOk(c, p)) {
       const [o, A, B, C] = p.map(PT);
       for (const f of classifyThreeLeg(o, A, B, C, { aWaves: role(seg[0]) === 1 ? null : role(seg[0]), cWaves: role(seg[2]) === 1 ? null : role(seg[2]) })) if (f.valid) {
@@ -4055,7 +4055,7 @@ function candidatesAt(c, nodes2, j, level) {
   }
   const rest = m - j;
   if (!CFG.noEdge && rest >= 1 && rest <= 4) {
-    const p = pts2(rest), seg = nodes2.slice(j);
+    const p = pts3(rest), seg = nodes2.slice(j);
     if (extremesOk(c, p)) {
       const L = (a, b) => Math.abs(b.price - a.price);
       const s = Math.sign(p[1].price - p[0].price);
@@ -4114,6 +4114,38 @@ function parseLevel(c, nodes2, level, K = 2) {
   }
   return best[m];
 }
+function withParseContext(ctx, fn) {
+  const saved = { cfg: CFG, h: ROLE_H, l: ROLE_L };
+  CFG = { rankOf: null, strictMotive: !!ctx.strictMotive, edgeStart: !!ctx.edgeStart, noEdge: false, extra: ctx.extra ?? null };
+  ROLE_H = ctx.roleH;
+  ROLE_L = ctx.roleL;
+  try {
+    return fn();
+  } finally {
+    CFG = saved.cfg;
+    ROLE_H = saved.h;
+    ROLE_L = saved.l;
+  }
+}
+function wholeSpanCandidates(c, nodes2, level, edge) {
+  const prev = CFG;
+  CFG = { ...CFG, noEdge: !edge };
+  try {
+    return candidatesAt(c, nodes2, 0, level).filter((cd) => cd.len === nodes2.length && (edge || cd.node.complete)).map((cd) => cd.node);
+  } finally {
+    CFG = prev;
+  }
+}
+function parseNodes(c, nodes2, level, edge) {
+  const prev = CFG;
+  CFG = { ...CFG, noEdge: !edge };
+  try {
+    return parseLevel(c, nodes2, level);
+  } finally {
+    CFG = prev;
+  }
+}
+var labelNode = (n) => assignLabels(n);
 function assignLabels(n) {
   if (n.kind !== "motive" && n.kind !== "corrective") return;
   n.childLabels = n.children.map((_, k) => waveLabel(n.level, k, n.pattern));
@@ -4292,7 +4324,7 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
       }, p.slice(0, 5), symbol);
     }
     if (n.complete && k === 5) {
-      const len2 = L(p[0], p[5]);
+      const len3 = L(p[0], p[5]);
       return finish({
         template: "afterImpulse",
         role: role2,
@@ -4301,7 +4333,7 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
         title: TEMPLATE_TITLE.afterImpulse,
         anchors: anchors(5),
         trigger: { price: p[4].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s > 0 ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 4 ${fmt5(p[4].price)}` },
-        targets: [{ price: p[5].price - s * 0.382 * len2, label: "h\u1ED3i 38,2% c\u1EE7a 0\u21925" }, { price: p[5].price - s * 0.618 * len2, label: "h\u1ED3i 61,8% c\u1EE7a 0\u21925" }],
+        targets: [{ price: p[5].price - s * 0.382 * len3, label: "h\u1ED3i 38,2% c\u1EE7a 0\u21925" }, { price: p[5].price - s * 0.618 * len3, label: "h\u1ED3i 61,8% c\u1EE7a 0\u21925" }],
         invalidation: { price: p[5].price, text: `${s > 0 ? "V\u01B0\u1EE3t" : "Th\u1EE7ng"} \u0111\u1EC9nh s\xF3ng 5 ${fmt5(p[5].price)}` }
       }, p, symbol);
     }
@@ -4463,6 +4495,765 @@ var EP2_PREREG = {
   zPass: 1.96,
   note: "Ch\u01B0a \u0111\u1EE7 100 k\u1ECBch b\u1EA3n k\u1EBFt th\xFAc th\xEC ghi 'ch\u01B0a \u0111\u1EE7 m\u1EABu'; kh\xF4ng \u0111\u1ED5i ti\xEAu ch\xED sau khi xem d\u1EEF li\u1EC7u."
 };
+
+// src/lib/quant-core/elliott/eval/gold.ts
+var CIRCLED_NUM = ["\u24EA", "\u2460", "\u2461", "\u2462", "\u2463", "\u2464"];
+var CIRCLED_LET = { A: "\u24B6", B: "\u24B7", C: "\u24B8", D: "\u24B9", E: "\u24BA", W: "\u24CC", X: "\u24CD", Y: "\u24CE" };
+var ROMAN_UP = ["0", "I", "II", "III", "IV", "V"];
+function degreeNotation(degree, token) {
+  const num = /^[0-5]$/.test(token) ? Number(token) : null;
+  switch (degree) {
+    case "supercycle":
+      return num != null ? `(${ROMAN_UP[num]})` : `(${token.toLowerCase()})`;
+    case "cycle":
+      return num != null ? ROMAN_UP[num] : token.toLowerCase();
+    case "primary":
+      return num != null ? CIRCLED_NUM[num] : CIRCLED_LET[token] ?? token;
+    case "intermediate":
+      return `(${token})`;
+    case "minor":
+      return token;
+    case "minute":
+      return num != null ? ["0", "i", "ii", "iii", "iv", "v"][num] : token.toLowerCase();
+    default:
+      return `(${num != null ? ["0", "i", "ii", "iii", "iv", "v"][num] : token.toLowerCase()})`;
+  }
+}
+
+// src/lib/quant-core/elliott/v4/degree.ts
+var RUNG_MAX = 7;
+var rungPct = (k) => 0.01 * 2 ** k;
+var rungOf = (pct3) => Math.max(0, Math.min(RUNG_MAX, Math.round(Math.log2(pct3 / 0.01))));
+var RUNG_DEGREE = ["minuette", "minuette", "minute", "minor", "intermediate", "primary", "cycle", "supercycle"];
+var degreeOfRung = (k) => RUNG_DEGREE[Math.max(0, Math.min(RUNG_MAX, k))];
+
+// src/lib/quant-core/elliott/v4/guidelines.ts
+var GUIDE_WEIGHTS_V1 = {
+  momentumPeak3: 0.4,
+  divergence5: 0.2,
+  volume3: 0.3,
+  alternation: 0.3,
+  channel: 0.25,
+  equality15: 0.3,
+  fibTime: 0.1,
+  fourthOfLesser: 0.3,
+  zigzagEquality: 0.3
+};
+var ewoCache = /* @__PURE__ */ new WeakMap();
+function ewoSeries(c) {
+  const hit = ewoCache.get(c);
+  if (hit) return hit;
+  const n = c.length, out = new Float64Array(n).fill(NaN);
+  let s5 = 0, s35 = 0;
+  const mid = (i) => (c[i].high + c[i].low) / 2;
+  for (let i = 0; i < n; i++) {
+    s5 += mid(i);
+    s35 += mid(i);
+    if (i >= 5) s5 -= mid(i - 5);
+    if (i >= 35) s35 -= mid(i - 35);
+    if (i >= 34 && c[i].close > 0) out[i] = (s5 / 5 - s35 / 35) / c[i].close;
+  }
+  ewoCache.set(c, out);
+  return out;
+}
+var peak = (e, a, b, d) => {
+  let m = -Infinity, seen = false;
+  for (let i = Math.max(0, a); i <= b && i < e.length; i++) if (!Number.isNaN(e[i])) {
+    m = Math.max(m, d * e[i]);
+    seen = true;
+  }
+  return seen ? m : null;
+};
+var meanVol = (c, a, b) => {
+  let s = 0, n = 0;
+  for (let i = a + 1; i <= b && i < c.length; i++) {
+    s += c[i].volume ?? 0;
+    n++;
+  }
+  return n ? s / n : 0;
+};
+var lg = (p) => Math.log(Math.max(p.price, 1e-9));
+var len2 = (a, b) => Math.abs(lg(b) - lg(a));
+var FIB_T = [0.618, 1, 1.618, 2.618];
+var fibNear = (r) => FIB_T.some((f) => Math.abs(r / f - 1) <= 0.12);
+var family = (n) => n.pattern === "ZZ" || n.pattern === "DZ" ? "sharp" : n.pattern ? "side" : null;
+function guidelineFeatures(c, n) {
+  const P = [n.children[0].start, ...n.children.map((ch) => ch.end)];
+  const f = {};
+  if (n.kind === "motive" && n.children.length === 5) {
+    const d = P[1].price >= P[0].price ? 1 : -1;
+    const e = ewoSeries(c);
+    const p1 = peak(e, P[0].i, P[1].i, d), p3 = peak(e, P[2].i, P[3].i, d), p5 = peak(e, P[4].i, P[5].i, d);
+    if (p1 != null && p3 != null && p5 != null) {
+      f.momentumPeak3 = p3 >= Math.max(p1, p5) ? 1 : -1;
+      f.divergence5 = p5 < p3 ? 1 : -1;
+    }
+    const v1 = meanVol(c, P[0].i, P[1].i), v3 = meanVol(c, P[2].i, P[3].i);
+    if (v1 > 0 && v3 > 0 && Math.abs(v3 / v1 - 1) > 1e-6) f.volume3 = v3 > v1 ? 1 : -1;
+    const [L1, L2, L3, L4, L5] = [1, 2, 3, 4, 5].map((k) => len2(P[k - 1], P[k]));
+    const [t1, t2, t3, t4, t5] = [1, 2, 3, 4, 5].map((k) => Math.max(1, P[k].i - P[k - 1].i));
+    const fam2 = family(n.children[1]), fam4 = family(n.children[3]);
+    const r24 = L2 / L1, r4 = L4 / L3;
+    f.alternation = fam2 && fam4 && fam2 !== fam4 || Math.abs(r24 - r4) >= 0.2 || Math.max(t2, t4) / Math.min(t2, t4) >= 1.6 ? 1 : -1;
+    if (P[4].i > P[2].i) {
+      const slope2 = (lg(P[4]) - lg(P[2])) / (P[4].i - P[2].i);
+      const target = lg(P[3]) + slope2 * (P[5].i - P[3].i);
+      const dev = Math.abs(lg(P[5]) - target) / Math.max(1e-9, Math.abs(lg(P[5]) - lg(P[0])));
+      f.channel = dev <= 0.1 ? 1 : dev <= 0.25 ? 0 : -1;
+    }
+    if (L3 > 1.618 * Math.max(L1, L5)) {
+      const r = L5 / L1;
+      f.equality15 = r >= 0.618 && r <= 1.618 ? 1 : -1;
+    }
+    f.fibTime = fibNear(t3 / t1) || fibNear(t5 / t1) ? 1 : 0;
+    const w3 = n.children[2];
+    if (w3.kind === "motive" && w3.children.length === 5) {
+      const s4 = w3.children[3];
+      const lo = Math.min(s4.start.price, s4.end.price), hi = Math.max(s4.start.price, s4.end.price);
+      const pad = (hi - lo) * 0.25;
+      f.fourthOfLesser = P[4].price >= lo - pad && P[4].price <= hi + pad ? 1 : -1;
+    }
+  } else if (n.kind === "corrective" && n.children.length === 3 && (n.pattern === "ZZ" || n.pattern === "DZ")) {
+    const r = len2(P[2], P[3]) / Math.max(1e-9, len2(P[0], P[1]));
+    f.zigzagEquality = r >= 0.618 && r <= 1.618 ? 1 : -1;
+  }
+  return f;
+}
+function guidelineScorer(weights = GUIDE_WEIGHTS_V1, lambda = 1) {
+  return (c, n) => {
+    const f = guidelineFeatures(c, n);
+    let s = 0;
+    for (const k of Object.keys(f)) s += weights[k] * (f[k] ?? 0);
+    return lambda * s;
+  };
+}
+var GUIDELINE_LABEL = {
+  momentumPeak3: "\u0110\u1ED9ng l\u01B0\u1EE3ng EWO \u0111\u1EC9nh \u1EDF s\xF3ng 3",
+  divergence5: "Ph\xE2n k\u1EF3 \u0111\u1ED9ng l\u01B0\u1EE3ng \u1EDF s\xF3ng 5",
+  volume3: "Kh\u1ED1i l\u01B0\u1EE3ng s\xF3ng 3 > s\xF3ng 1",
+  alternation: "Xen k\u1EBD s\xF3ng 2 / s\xF3ng 4",
+  channel: "S\xF3ng 5 k\u1EBFt th\xFAc g\u1EA7n k\xEAnh 2-4",
+  equality15: "S\xF3ng 3 k\xE9o d\xE0i \u2192 s\xF3ng 1 \u2248 s\xF3ng 5",
+  fibTime: "T\u1EC9 l\u1EC7 th\u1EDDi gian Fibonacci",
+  fourthOfLesser: "S\xF3ng 4 v\u1EC1 v\xF9ng s\xF3ng 4 b\u1EADc d\u01B0\u1EDBi",
+  zigzagEquality: "Zigzag: C \u2248 A"
+};
+var n1 = (v) => v.toFixed(1).replace(".", ",");
+var n2 = (v) => v.toFixed(2).replace(".", ",");
+function guidelineDetails(c, n, weights = GUIDE_WEIGHTS_V1) {
+  const f = guidelineFeatures(c, n);
+  const keys = Object.keys(f);
+  if (!keys.length) return [];
+  const P = [n.children[0].start, ...n.children.map((ch) => ch.end)];
+  const d = P[1].price >= P[0].price ? 1 : -1;
+  const e = ewoSeries(c);
+  const pk = (a, b) => {
+    const v = peak(e, a, b, d);
+    return v == null ? "\u2014" : n2(v * 100);
+  };
+  const L = (k) => len2(P[k - 1], P[k]);
+  const T = (k) => Math.max(1, P[k].i - P[k - 1].i);
+  const text = {};
+  if (n.kind === "motive") {
+    text.momentumPeak3 = `EWO \u0111\u1EC9nh (% gi\xE1): s\xF3ng 1 ${pk(P[0].i, P[1].i)} \xB7 s\xF3ng 3 ${pk(P[2].i, P[3].i)} \xB7 s\xF3ng 5 ${pk(P[4].i, P[5].i)}`;
+    text.divergence5 = `EWO s\xF3ng 5 ${pk(P[4].i, P[5].i)} so v\u1EDBi s\xF3ng 3 ${pk(P[2].i, P[3].i)}`;
+    const v1 = meanVol(c, P[0].i, P[1].i), v3 = meanVol(c, P[2].i, P[3].i);
+    text.volume3 = v1 > 0 ? `KL trung b\xECnh s\xF3ng 3 / s\xF3ng 1 = ${n2(v3 / v1)}` : "Kh\xF4ng c\xF3 kh\u1ED1i l\u01B0\u1EE3ng";
+    text.alternation = `S\xF3ng 2 h\u1ED3i ${n1(L(2) / L(1) * 100)}% s\xF3ng 1 trong ${T(2)} n\u1EBFn \xB7 s\xF3ng 4 h\u1ED3i ${n1(L(4) / L(3) * 100)}% s\xF3ng 3 trong ${T(4)} n\u1EBFn`;
+    text.channel = "K\xEAnh v\u1EBD qua \u0111\xE1y 2-4 (thang log), song song qua \u0111\u1EC9nh 3";
+    text.equality15 = `S\xF3ng 5 / s\xF3ng 1 = ${n2(L(5) / L(1))} (thang log); s\xF3ng 3 / max(1, 5) = ${n2(L(3) / Math.max(L(1), L(5)))}`;
+    text.fibTime = `Th\u1EDDi gian s\xF3ng 3 / s\xF3ng 1 = ${n2(T(3) / T(1))} \xB7 s\xF3ng 5 / s\xF3ng 1 = ${n2(T(5) / T(1))}`;
+    text.fourthOfLesser = "\u0110\xE1y s\xF3ng 4 so v\u1EDBi v\xF9ng s\xF3ng 4 b\xEAn trong s\xF3ng 3";
+  } else {
+    text.zigzagEquality = `C / A = ${n2(len2(P[2], P[3]) / Math.max(1e-9, len2(P[0], P[1])))} (thang log)`;
+  }
+  return keys.map((k) => ({ key: k, label: GUIDELINE_LABEL[k], value: f[k] ?? 0, weight: weights[k], detail: text[k] ?? "" }));
+}
+
+// src/lib/quant-core/elliott/v4/waveTreeV4.ts
+var V4_LOOKBACK = 1e3;
+var V4_SCALES = [2, 4, 8];
+var V4_MIN_WINDOW = 120;
+function stickyBasePct(c) {
+  const raw = medianAtrPct(c, 14, V4_LOOKBACK);
+  if (!(raw > 0)) return 0.03;
+  const q = 2 ** (Math.round(4 * Math.log2(raw)) / 4);
+  return Math.min(0.08, Math.max(8e-3, Math.round(q * 1e5) / 1e5));
+}
+function findAnchor(c, basePct) {
+  const from = Math.max(0, c.length - V4_LOOKBACK);
+  const zz = zigzag(c, { pct: basePct * V4_SCALES[V4_SCALES.length - 1] }).filter((p) => p.i >= from);
+  if (!zz.length) return null;
+  let lo = null, hi = null;
+  for (const p of zz) {
+    if (p.type === "L" && (lo == null || c[p.i].low < c[lo].low)) lo = p.i;
+    if (p.type === "H" && (hi == null || c[p.i].high > c[hi].high)) hi = p.i;
+  }
+  const cand = [lo, hi].filter((x) => x != null).sort((a, b) => a - b);
+  for (const a of cand) if (c.length - a >= V4_MIN_WINDOW) return a;
+  return null;
+}
+
+// src/lib/quant-core/elliott/v4/scaleTree.ts
+var WAVE_TREE_V41_VERSION = "ew-v4.1";
+var SWEEP_START = 2 ** -0.5;
+var SWEEP_STEP = 2 ** -0.25;
+var MAX_FINE_LEGS = 13;
+var EXPECT_BONUS = 0.8;
+var TOP_MIN_PIVOTS = 4;
+var PT2 = (p) => ({ i: p.i, price: p.price, time: p.time });
+var isStruct = (n) => n.kind === "motive" || n.kind === "corrective";
+function nodeBuilder(c, kMin, roleH, roleL) {
+  const floor = rungPct(kMin) * 0.999;
+  const basePct = rungPct(kMin);
+  const addRole = (p) => (p.type === "H" ? roleH : roleL).add(p.i);
+  const toPivot = (p, prev, confirmed = true) => ({ i: p.i, price: p.price, time: String(p.time ?? c[p.i].time), type: p.price >= prev.price ? "H" : "L", confirmed, ci: null });
+  function innerPts(a, b, pct3) {
+    const pts3 = innerPivots(c, PT2(a), PT2(b), pct3);
+    const out = [a];
+    for (let k = 1; k < pts3.length - 1; k++) out.push(toPivot(pts3[k], out[out.length - 1]));
+    out.push(b);
+    return out;
+  }
+  function edgePts(a, pct3) {
+    const zz = zigzag(c.slice(a.i), { pct: pct3 });
+    const out = [a];
+    for (const z of zz) {
+      if (z.i === 0) continue;
+      const p = { i: z.i + a.i, price: z.price, time: String(z.time), type: z.type, confirmed: z.confirmed, ci: null };
+      const last = out[out.length - 1];
+      if (p.type === last.type) {
+        if (last === a) continue;
+        if (p.type === "H" ? p.price >= last.price : p.price <= last.price) out[out.length - 1] = p;
+        continue;
+      }
+      out.push(p);
+    }
+    if (out.length === 1) {
+      let j = a.i;
+      for (let i = a.i + 1; i < c.length; i++) if (a.type === "H" ? c[i].low < c[j].low || j === a.i : c[i].high > c[j].high || j === a.i) j = i;
+      if (j === a.i) return out;
+      out.push({ i: j, price: a.type === "H" ? c[j].low : c[j].high, time: String(c[j].time), type: a.type === "H" ? "L" : "H", confirmed: false, ci: null });
+    }
+    return out;
+  }
+  function leaf(a, b, level) {
+    const sig = innerPivots(c, PT2(a), PT2(b), basePct * 0.45).length - 1;
+    const bottom = {
+      level: 0,
+      kind: "leg",
+      pattern: null,
+      complete: b.confirmed,
+      provisional: !b.confirmed,
+      dir: b.price >= a.price ? 1 : -1,
+      start: a,
+      end: b,
+      children: [],
+      childLabels: [],
+      sig,
+      score: 0,
+      fit: null
+    };
+    let n = bottom;
+    for (let l = 1; l <= level; l++) n = { ...bottom, level: l, children: [n] };
+    return n;
+  }
+  const looseNode = (a, children, level) => {
+    const b = children[children.length - 1].end;
+    return {
+      level,
+      kind: "leg",
+      pattern: null,
+      complete: b.confirmed,
+      provisional: !b.confirmed,
+      dir: b.price >= a.price ? 1 : -1,
+      start: a,
+      end: b,
+      children,
+      childLabels: [],
+      sig: children.length,
+      score: 0,
+      fit: null
+    };
+  };
+  function finePts(a, b, pct3) {
+    let pick = null;
+    for (let q = pct3 * SWEEP_START; q >= floor; q *= SWEEP_STEP) {
+      const pts3 = b == null ? edgePts(a, q) : innerPts(a, b, q);
+      if (pts3.length - 1 > MAX_FINE_LEGS) break;
+      pick = pts3;
+    }
+    return pick ?? (b == null ? edgePts(a, Math.max(floor, pct3 * SWEEP_START)) : [a, b]);
+  }
+  function bestSplit(F, level, edge, expect) {
+    const a = F[0], end = F[F.length - 1], inner = F.slice(1, -1);
+    const sizes = edge ? [0, 1, 2, 3, 4] : [2, 4];
+    let best = null;
+    const pick = [];
+    const evalPick = () => {
+      const pts3 = [a, ...pick, end];
+      if (pts3.length === 2) return;
+      const legs = pts3.slice(1).map((p, k) => leaf(pts3[k], p, 0));
+      for (const cd of wholeSpanCandidates(c, legs, level, edge)) {
+        const sc = cd.score + (expect && cd.kind === expect ? EXPECT_BONUS : 0);
+        if (!best || sc > best.score) best = { pts: pts3, node: cd, score: sc };
+      }
+    };
+    const rec = (from, need, lastType) => {
+      if (need === 0) {
+        if (end.type !== lastType) evalPick();
+        return;
+      }
+      for (let k = from; k <= inner.length - need; k++) {
+        if (inner[k].type === lastType) continue;
+        pick.push(inner[k]);
+        rec(k + 1, need - 1, inner[k].type);
+        pick.pop();
+      }
+    };
+    for (const n of sizes) if (n <= inner.length) rec(0, n, a.type);
+    return best;
+  }
+  const expectChild = (parent, k) => {
+    const p = parent.pattern;
+    if (parent.kind === "motive") return p === "ED" ? "corrective" : k % 2 === 0 ? "motive" : "corrective";
+    if (p === "ZZ" || p === "DZ") return k === 1 ? "corrective" : "motive";
+    if (p === "FL" || p === "EX-FL" || p === "RFL") return k === 2 ? "motive" : "corrective";
+    if (p === "TR" || p === "RTR" || p === "ETR") return "corrective";
+    return null;
+  };
+  function build(a, b, level, pct3, prevKind, expect = null) {
+    const edge = b == null;
+    const F = level === 0 || pct3 * SWEEP_START < floor ? null : finePts(a, b, pct3);
+    if (!F || F.length < 2) {
+      const end = b ?? edgePts(a, Math.max(floor, pct3))[1] ?? a;
+      return leaf(a, end, level);
+    }
+    const split = bestSplit(F, level, edge, expect);
+    if (!split) {
+      if (!edge) return leaf(a, b, level);
+      const end = F[F.length - 1];
+      const child = build(a, null, level - 1, pct3 * 0.5, null, null);
+      const corr = prevKind === "motive";
+      const n3 = makeNode(level, corr ? "corrective" : "motive", corr ? "ZZ" : "IM", [child], false, 0, null);
+      labelNode(n3);
+      return n3;
+    }
+    const pts3 = split.pts;
+    pts3.forEach(addRole);
+    const shape = split.node;
+    const children = [];
+    for (let k = 1; k < pts3.length; k++) {
+      const last = k === pts3.length - 1;
+      const prev = children[children.length - 1];
+      children.push(build(pts3[k - 1], edge && last ? null : pts3[k], level - 1, pct3 * 0.5, prev ? prev.kind : null, expectChild(shape, k - 1)));
+    }
+    const cands = wholeSpanCandidates(c, children, level, edge);
+    const n = cands.find((x) => x.pattern === shape.pattern && x.kind === shape.kind) ?? cands.sort((x, y) => y.score - x.score)[0];
+    if (!n) return looseNode(a, children, level);
+    labelNode(n);
+    return n;
+  }
+  return { build, edgePts, innerPts, leaf, addRole, expectChild };
+}
+function assembleTree(top, topLevel, alternates, c, kMin, kTop, basePct, version) {
+  const levels = Array.from({ length: topLevel + 1 }, () => []);
+  const walk = (n) => {
+    levels[n.level].push(n);
+    n.children.forEach(walk);
+  };
+  top.forEach(walk);
+  const lv = levels;
+  const leaves = lv[0];
+  const pivots2 = leaves.length ? [leaves[0].start, ...leaves.map((n) => n.end)] : [];
+  const position = lv.slice(1).map((l) => l[l.length - 1]).reverse();
+  return { version, basePct, pivots: pivots2, levels: lv, position, alternates, dualLabel: null, asOf: String(c[c.length - 1].time), barCount: c.length, kMin, kTop };
+}
+function buildScaleTree(candles, opts = {}) {
+  if (candles.length < 60) return null;
+  const base = stickyBasePct(candles);
+  const start = opts.windowStart ?? findAnchor(candles, base) ?? Math.max(0, candles.length - 500);
+  const c = candles.slice(start);
+  if (c.length < 20) return null;
+  const kMin = opts.kMin ?? rungOf(base);
+  let kTop = -1;
+  let P = [];
+  for (let k = RUNG_MAX; k > kMin; k--) {
+    const zz = zigzag(c, { pct: rungPct(k) });
+    if (zz.length >= TOP_MIN_PIVOTS) {
+      kTop = k;
+      P = zz;
+      break;
+    }
+  }
+  if (kTop < 0) return null;
+  const roleH = /* @__PURE__ */ new Set(), roleL = /* @__PURE__ */ new Set();
+  for (const p of zigzag(c, { pct: rungPct(kMin) })) (p.type === "H" ? roleH : roleL).add(p.i);
+  return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true, extra: opts.extra ?? null }, () => {
+    const B = nodeBuilder(c, kMin, roleH, roleL);
+    const piv = P.map((p) => ({ i: p.i, price: p.price, time: String(p.time), type: p.type, confirmed: p.confirmed, ci: p.ci }));
+    piv.forEach(B.addRole);
+    const L = kTop - kMin;
+    const last = piv[piv.length - 1];
+    let counter = last.price;
+    for (let i = last.i + 1; i < c.length; i++) counter = last.type === "H" ? Math.min(counter, c[i].low) : Math.max(counter, c[i].high);
+    const hasTail = Math.abs(counter / last.price - 1) >= rungPct(kTop) * 0.5;
+    const ends = piv.slice(1).map((p, k) => k === piv.length - 2 && !hasTail ? null : { ...p, confirmed: true });
+    const starts = piv.slice(0, -1);
+    if (hasTail) {
+      starts.push({ ...last, confirmed: true });
+      ends.push(null);
+    }
+    const buildLegs = (expect2) => {
+      const legs2 = [];
+      for (let k = 0; k < starts.length; k++) legs2.push(B.build(starts[k], ends[k], L, rungPct(kTop), legs2[legs2.length - 1]?.kind ?? null, expect2[k] ?? null));
+      return legs2;
+    };
+    let legs = buildLegs([]);
+    const first = parseNodes(c, legs, L + 1, true)[0]?.nodes ?? [];
+    const expect = [];
+    for (const n of first) n.children.forEach((_, k) => expect.push(isStruct(n) ? B.expectChild(n, k) : null));
+    legs = buildLegs(expect);
+    const paths = parseNodes(c, legs, L + 1, true);
+    const topNodes = paths[0]?.nodes ?? [];
+    const hasStruct = topNodes.some(isStruct);
+    topNodes.forEach(labelNode);
+    const alternates = [];
+    const alt = paths[1]?.nodes[paths[1].nodes.length - 1];
+    if (hasStruct && alt && isStruct(alt)) {
+      labelNode(alt);
+      alternates.push({ level: L + 1, node: alt });
+    }
+    return assembleTree(hasStruct ? topNodes : legs, hasStruct ? L + 1 : L, alternates, c, kMin, kTop, rungPct(kMin), opts.version ?? WAVE_TREE_V41_VERSION);
+  });
+}
+
+// src/lib/quant-core/elliott/v4/jointParse.ts
+var isStruct2 = (n) => n.kind === "motive" || n.kind === "corrective";
+function weeklyFromDaily(daily) {
+  const weekly = [], ranges = [];
+  let key = "";
+  daily.forEach((b, i) => {
+    const d = /* @__PURE__ */ new Date(`${String(b.time).slice(0, 10)}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    const k = d.toISOString().slice(0, 10);
+    if (k !== key) {
+      weekly.push({ ...b });
+      ranges.push([i, i]);
+      key = k;
+      return;
+    }
+    const w = weekly[weekly.length - 1];
+    w.time = b.time;
+    w.high = Math.max(w.high, b.high);
+    w.low = Math.min(w.low, b.low);
+    w.close = b.close;
+    w.volume = (w.volume ?? 0) + (b.volume ?? 0);
+    ranges[ranges.length - 1][1] = i;
+  });
+  return { weekly, ranges };
+}
+function buildJoint(daily, opts = {}) {
+  const none = { weekly: null, daily: null, dailyOnly: null };
+  const { weekly: wc, ranges } = weeklyFromDaily(daily);
+  const weekly = buildScaleTree(wc, { extra: opts.extra, version: opts.version });
+  if (!weekly || !weekly.levels[0]?.length) return { ...none, weekly };
+  const wStart = wc.length - weekly.barCount;
+  const toAbs = (p) => {
+    const [s, e] = ranges[wStart + p.i];
+    let best = s;
+    for (let i = s; i <= e; i++) if (p.type === "H" ? daily[i].high > daily[best].high : daily[i].low < daily[best].low) best = i;
+    return best;
+  };
+  const dStart = toAbs(weekly.levels[0][0].start);
+  const c = daily.slice(dStart);
+  if (c.length < 20) return { ...none, weekly };
+  const map = (p) => {
+    const i = toAbs(p) - dStart;
+    return { i, price: p.type === "H" ? c[i].high : c[i].low, time: String(c[i].time), type: p.type, confirmed: p.confirmed, ci: null };
+  };
+  const kMinD = Math.min(weekly.kMin, rungOf(stickyBasePct(daily)));
+  const off = weekly.kMin - kMinD;
+  const roleH = /* @__PURE__ */ new Set(), roleL = /* @__PURE__ */ new Set();
+  for (const p of zigzag(c, { pct: rungPct(kMinD) })) (p.type === "H" ? roleH : roleL).add(p.i);
+  const lastLeaf = weekly.levels[0][weekly.levels[0].length - 1];
+  return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true, extra: opts.extra ?? null }, () => {
+    const B = nodeBuilder(c, kMinD, roleH, roleL);
+    const memo = /* @__PURE__ */ new Map();
+    let prevLeafKind = null;
+    const conv = (n, expect) => {
+      const hit = memo.get(n);
+      if (hit) return hit;
+      let out;
+      if (n.level === 0) {
+        const a = map(n.start);
+        B.addRole(a);
+        const edge = n === lastLeaf;
+        const b = edge ? null : map(n.end);
+        if (b) B.addRole(b);
+        out = off > 0 && (edge || b.i > a.i) ? B.build(a, b, off, rungPct(weekly.kMin), prevLeafKind, expect) : { ...n, start: a, end: b ?? map(n.end), children: [] };
+        prevLeafKind = out.kind;
+      } else {
+        const children = n.children.map((ch, k) => conv(ch, isStruct2(n) ? B.expectChild(n, k) : n.children.length === 1 ? expect : null));
+        const start = children[0]?.start ?? map(n.start), end = children[children.length - 1]?.end ?? map(n.end);
+        out = { ...n, level: n.level + off, start, end, children, dir: end.price >= start.price ? 1 : -1 };
+      }
+      memo.set(n, out);
+      return out;
+    };
+    const topLevel = weekly.levels.length - 1;
+    const top = weekly.levels[topLevel].map((n) => conv(n, null));
+    const alternates = weekly.alternates.map((a) => ({ level: a.level + off, node: conv(a.node, null) }));
+    const full = assembleTree(top, topLevel + off, alternates, c, kMinD, weekly.kTop, rungPct(kMinD), opts.version ?? WAVE_TREE_V41_VERSION);
+    const dl = full.levels.slice(0, off + 1);
+    const dailyOnly = off > 0 ? { ...full, levels: dl, position: dl.slice(1).map((l) => l[l.length - 1]).reverse(), alternates: [], dualLabel: null } : null;
+    return { weekly, daily: full, dailyOnly };
+  });
+}
+
+// src/lib/quant-core/elliott/v4/engineV42.ts
+var WAVE_TREE_V42_VERSION = "ew-v4.2";
+var GUIDE_LAMBDA = 0.5;
+var buildJointV42 = (daily, lambda = GUIDE_LAMBDA) => buildJoint(daily, { extra: guidelineScorer(GUIDE_WEIGHTS_V1, lambda), version: WAVE_TREE_V42_VERSION });
+
+// src/lib/quant-core/elliott/v4/panelModel.ts
+var DEGREE_VI = {
+  supercycle: "Supercycle",
+  cycle: "Cycle",
+  primary: "Primary",
+  intermediate: "Intermediate",
+  minor: "Minor",
+  minute: "Minute",
+  minuette: "Minuette"
+};
+var isStruct3 = (n) => n.kind === "motive" || n.kind === "corrective";
+var ROMAN = { i: "1", ii: "2", iii: "3", iv: "4", v: "5" };
+function tokenOf(label) {
+  const s = label.replace(/[^0-9A-Za-z]/g, "");
+  if (!s) return null;
+  if (/^[0-5]$/.test(s)) return s;
+  if (ROMAN[s]) return ROMAN[s];
+  const u = s.toUpperCase();
+  return /^[A-EWXY]$/.test(u) ? u : null;
+}
+var pts2 = (n) => [n.children[0].start, ...n.children.map((ch) => ch.end)];
+var side = (d) => d > 0 ? "below" : "above";
+function invalidationOf(n) {
+  if (!isStruct3(n) || !n.children.length) return null;
+  const P = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
+  const lb = n.childLabels;
+  if (n.kind === "motive") {
+    const diag = n.pattern === "LD" || n.pattern === "ED";
+    if (k <= 1) return { price: P[0].price, side: side(d), text: `s\xF3ng 2 kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng 1` };
+    if (k === 2) return { price: P[2].price, side: side(d), text: `s\xF3ng 3 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` };
+    if (k === 3) return diag ? { price: P[2].price, side: side(d), text: `s\xF3ng 4 (n\xEAm) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` } : { price: P[1].price, side: side(d), text: `s\xF3ng 4 kh\xF4ng l\u1EA5n v\xF9ng gi\xE1 s\xF3ng 1` };
+    return { price: P[4].price, side: side(d), text: `s\xF3ng 5 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 4` };
+  }
+  const tri = n.pattern === "TR" || n.pattern === "RTR" || n.pattern === "ETR";
+  if (tri && k >= 3) {
+    const cd = n.children[k].dir;
+    return { price: P[k - 1].price, side: cd > 0 ? "above" : "below", text: `s\xF3ng ${lb[k] ?? ""} (tam gi\xE1c) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng ${lb[k - 2] ?? ""}` };
+  }
+  if (k <= 1) {
+    if (n.pattern === "FL" || n.pattern === "EX-FL" || n.pattern === "RFL") {
+      const a = Math.abs(P[1].price - P[0].price);
+      return { price: P[1].price - d * a * DW_FIB.flatB.expandedMax, side: side(d), text: `s\xF3ng B (flat) kh\xF4ng v\u01B0\u1EE3t 138,2% s\xF3ng A` };
+    }
+    return { price: P[0].price, side: side(d), text: `s\xF3ng B kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng A` };
+  }
+  return { price: P[2].price, side: side(d), text: `s\xF3ng C kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng B` };
+}
+function targetsOf(n) {
+  if (!isStruct3(n) || !n.children.length) return [];
+  const P = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
+  const L = (a, b) => Math.abs(P[b].price - P[a].price);
+  const pct3 = (r) => `${(r * 100).toFixed(1).replace(".", ",").replace(",0", "")}%`;
+  if (n.kind === "motive") {
+    if (k === 1) return DW_FIB.zzB.typical.map((r) => ({ price: P[1].price - d * r * L(0, 1), label: `s\xF3ng 2 = ${pct3(r)} s\xF3ng 1` }));
+    if (k === 2) return DW_FIB.w3.slice(0, 2).map((r) => ({ price: P[2].price + d * r * L(0, 1), label: `s\xF3ng 3 = ${pct3(r)} s\xF3ng 1` }));
+    if (k === 3) return DW_FIB.w4.map((r) => ({ price: P[3].price - d * r * L(2, 3), label: `s\xF3ng 4 = ${pct3(r)} s\xF3ng 3` }));
+    if (k === 4) return [{ price: P[4].price + d * L(0, 1), label: "s\xF3ng 5 = s\xF3ng 1" }, { price: P[4].price + d * 0.618 * L(0, 3), label: "s\xF3ng 5 = 61,8% s\xF3ng 0\u21923" }];
+    return [];
+  }
+  if (k === 1) {
+    const flat = n.pattern === "FL" || n.pattern === "EX-FL" || n.pattern === "RFL";
+    return (flat ? [DW_FIB.flatB.min, 1] : DW_FIB.zzB.typical).map((r) => ({ price: P[1].price - d * r * L(0, 1), label: `s\xF3ng B = ${pct3(r)} s\xF3ng A` }));
+  }
+  if (k === 2) return DW_FIB.c.map((r) => ({ price: P[2].price + d * r * L(0, 1), label: `s\xF3ng C = ${pct3(r)} s\xF3ng A` }));
+  return [];
+}
+var degreeAt = (t, level) => degreeOfRung(t.kMin + level);
+var arrow = (d) => d > 0 ? "\u2191" : "\u2193";
+function rowOf(t, n, off) {
+  const deg = degreeAt(t, n.level), childDeg = degreeAt(t, n.level - 1);
+  const k = n.children.length - 1;
+  const tok = k >= 0 ? tokenOf(n.childLabels[k] ?? "") : null;
+  const last = n.children[k];
+  return {
+    level: n.level,
+    frame: n.level > off ? "Tu\u1EA7n" : "Ng\xE0y",
+    degree: deg,
+    node: n,
+    title: `${n.pattern ? PATTERN_NAME2[n.pattern] : n.kind === "motive" ? "S\xF3ng \u0111\u1EA9y" : "S\xF3ng \u0111i\u1EC1u ch\u1EC9nh"} ${arrow(n.children[0]?.dir ?? n.dir)}`,
+    current: tok && last ? { degree: childDeg, token: tok, text: `${DEGREE_VI[childDeg]} ${degreeNotation(childDeg, tok)}`, dir: last.dir } : null,
+    invalidation: invalidationOf(n),
+    targets: targetsOf(n)
+  };
+}
+var cardText = (r) => `${DEGREE_VI[r.degree]} \xB7 ${r.title}${r.current ? ` \xB7 \u0111ang ${r.current.text} ${arrow(r.current.dir)}` : ""}`;
+function relativeWeights(scores) {
+  const pos = scores.map((s) => Math.max(0, s));
+  const sum = pos.reduce((a, b) => a + b, 0);
+  return sum > 0 ? pos.map((s) => s / sum) : scores.map(() => 1 / scores.length);
+}
+function buildV4Model(daily) {
+  if (daily.length < 120) return null;
+  const j = buildJointV42(daily);
+  const t = j.daily;
+  if (!t || !j.weekly || !t.levels[0]?.length) return null;
+  const off = j.weekly.kMin - t.kMin;
+  const rows = t.position.filter((n) => n.level >= 1 && isStruct3(n) && n.children.length).map((n) => rowOf(t, n, off));
+  const close = daily[daily.length - 1].close;
+  for (const r of rows) r.targets = r.targets.filter((x) => r.current && (x.price - close) * r.current.dir > 0);
+  const cards = [];
+  if (rows[0]) {
+    const alts = t.alternates.filter((a) => a.level === rows[0].level && isStruct3(a.node)).slice(0, 2);
+    const w = relativeWeights([rows[0].node.score, ...alts.map((a) => a.node.score)]);
+    cards.push({ id: "primary", weight: w[0], text: cardText(rows[0]), invalidation: rows[0].invalidation });
+    alts.forEach((a, i) => {
+      const r = rowOf(t, a.node, off);
+      cards.push({ id: i ? "alt2" : "alt1", weight: w[i + 1], text: cardText(r), invalidation: r.invalidation });
+    });
+  }
+  const wLeaf = t.levels[off]?.[t.levels[off].length - 1];
+  const nested = !!wLeaf && t.levels.slice(0, off).every((l) => {
+    const x = l[l.length - 1];
+    return !x || x.start.i >= wLeaf.start.i;
+  });
+  let guide = null;
+  let best = null;
+  for (let lv = t.levels.length - 1; lv >= 1; lv--) for (const n of t.levels[lv]) {
+    if (!isStruct3(n) || !n.complete || n.children.length < 3) continue;
+    if (!best || n.end.i > best.end.i) best = n;
+  }
+  if (best) {
+    const items = guidelineDetails(daily.slice(daily.length - t.barCount), best);
+    if (items.length) {
+      const deg = degreeAt(t, best.level);
+      guide = {
+        title: `${DEGREE_VI[deg]} \xB7 ${best.pattern ? PATTERN_NAME2[best.pattern] : best.kind} ${String(best.start.time).slice(0, 10)} \u2192 ${String(best.end.time).slice(0, 10)}`,
+        items,
+        ok: items.filter((x) => x.value > 0).length,
+        total: items.filter((x) => x.value !== 0).length
+      };
+    }
+  }
+  const labels = [];
+  for (let lv = 1; lv < t.levels.length; lv++) for (const n of t.levels[lv]) {
+    if (!isStruct3(n)) continue;
+    const deg = degreeAt(t, lv - 1);
+    n.children.forEach((ch, k) => {
+      const tok = tokenOf(n.childLabels[k] ?? "");
+      if (tok) labels.push({ time: String(ch.end.time).slice(0, 10), price: ch.end.price, type: ch.end.type, degree: deg, level: lv - 1, token: tok, text: degreeNotation(deg, tok) });
+    });
+  }
+  return { version: WAVE_TREE_V42_VERSION, asOf: String(t.asOf).slice(0, 10), startDate: String(t.levels[0][0].start.time).slice(0, 10), barCount: t.barCount, rows, cards, nested, guide, labels };
+}
+
+// src/lib/quant-core/elliott/v4/liveLedger.ts
+var V4_LEDGER_VERSION = "ew-v4-ledger-1";
+var EW6_PREREG = { minClosed: 60, minHitRate: 0.751, note: "\u0110\u1EA1t MT1 tr\u01B0\u1EDBc v\xF4 hi\u1EC7u; n\u1EBFn c\xF9ng phi\xEAn ch\u1EA1m c\u1EA3 hai t\xEDnh l\xE0 v\xF4 hi\u1EC7u." };
+function v4Snapshot(symbol, m, close) {
+  return {
+    symbol,
+    asOf: m.asOf,
+    version: m.version,
+    close,
+    rows: m.rows.map((r) => {
+      const last = r.node.children[r.node.children.length - 1];
+      return {
+        level: r.level,
+        degree: r.degree,
+        frame: r.frame,
+        token: r.current?.token ?? null,
+        text: r.current?.text ?? null,
+        dir: r.current?.dir ?? null,
+        start: String(last?.start.time ?? r.node.start.time).slice(0, 10),
+        startPrice: last?.start.price ?? r.node.start.price,
+        invalidation: r.invalidation?.price ?? null,
+        target1: r.targets[0]?.price ?? null
+      };
+    }),
+    cards: m.cards.map((c) => ({ id: c.id, weight: Math.round(c.weight * 1e3) / 1e3, text: c.text })),
+    guide: m.guide ? { ok: m.guide.ok, total: m.guide.total } : null,
+    nested: m.nested
+  };
+}
+function snapshotFromDaily(symbol, daily) {
+  const m = buildV4Model(daily);
+  return m ? v4Snapshot(symbol, m, daily[daily.length - 1].close) : null;
+}
+var NEXT = { "1": "2", "2": "3", "3": "4", "4": "5", A: "B", B: "C", C: "D", D: "E", W: "X", X: "Y" };
+function liveStability(snaps) {
+  const s = [...snaps].sort((a, b) => a.asOf < b.asOf ? -1 : 1);
+  let flips = 0, pairs = 0;
+  for (let k = 1; k < s.length; k++) {
+    if (s[k].asOf === s[k - 1].asOf) continue;
+    pairs++;
+    for (const a of s[k - 1].rows.filter((r) => r.frame === "Tu\u1EA7n")) {
+      const b = s[k].rows.find((r) => r.degree === a.degree);
+      if (!b) {
+        flips++;
+        continue;
+      }
+      if (b.start === a.start) {
+        if (b.token !== a.token) flips++;
+        continue;
+      }
+      const natural = a.token && NEXT[a.token] === b.token || b.start > a.start;
+      if (!natural) flips++;
+    }
+  }
+  return { pairs, flips, per20: pairs ? Math.round(flips / pairs * 20 * 1e3) / 1e3 : null };
+}
+function scenarioOf(s) {
+  const r = [...s.rows].reverse().find((x) => x.frame === "Tu\u1EA7n" && x.token && x.dir && x.target1 != null && (x.invalidation != null || x.startPrice != null));
+  if (!r) return null;
+  const up = r.dir > 0;
+  const opposite = (p) => p != null && (up ? p < s.close : p > s.close);
+  const stop = opposite(r.invalidation) ? r.invalidation : opposite(r.startPrice) ? r.startPrice : null;
+  if (stop == null || !(up ? r.target1 > s.close : r.target1 < s.close)) return null;
+  return {
+    id: `${s.symbol}|${V4_LEDGER_VERSION}|${r.degree}|${r.start}|${r.token}`,
+    symbol: s.symbol,
+    loggedAt: s.asOf,
+    degree: r.degree,
+    token: r.token,
+    text: r.text ?? "",
+    dir: r.dir,
+    start: r.start,
+    entry: s.close,
+    target1: r.target1,
+    invalidation: stop
+  };
+}
+function outcomeOf(sc, bars) {
+  for (const b of bars) {
+    if (b.date <= sc.loggedAt) continue;
+    const hitT = sc.dir > 0 ? b.high >= sc.target1 : b.low <= sc.target1;
+    const hitI = sc.dir > 0 ? b.low <= sc.invalidation : b.high >= sc.invalidation;
+    if (hitI) return { outcome: "miss", at: b.date };
+    if (hitT) return { outcome: "hit", at: b.date };
+  }
+  return { outcome: null, at: null };
+}
+function scoreV4Ledger(rows) {
+  const closed = rows.filter((r) => r.outcome);
+  const hits = closed.filter((r) => r.outcome === "hit").length;
+  const hitRate = closed.length ? hits / closed.length : null;
+  const verdict = closed.length < EW6_PREREG.minClosed ? "ch\u01B0a \u0111\u1EE7 m\u1EABu" : hitRate >= EW6_PREREG.minHitRate ? "\u0110\u1EA0T" : "KH\xD4NG \u0110\u1EA0T";
+  return { total: rows.length, closed: closed.length, hits, hitRate, verdict, prereg: EW6_PREREG };
+}
 
 // src/lib/quant-core/mtf3/version.ts
 var MTF3_VERSION = "3.1.0-s6";
@@ -4937,11 +5728,11 @@ function mtfTriggerAt(a, t) {
     if (up == null && D.dow.event[j] === "CHOCH_UP") up = t - j;
     if (dn == null && D.dow.event[j] === "CHOCH_DOWN") dn = t - j;
   }
-  const side = wUp && up != null ? "L" : wDn && dn != null ? "S" : null;
-  const lookUp = side !== "S";
+  const side2 = wUp && up != null ? "L" : wDn && dn != null ? "S" : null;
+  const lookUp = side2 !== "S";
   return {
-    side,
-    ago: side === "L" ? up : side === "S" ? dn : null,
+    side: side2,
+    ago: side2 === "L" ? up : side2 === "S" ? dn : null,
     steps: lookUp ? [
       { key: "w", ok: wUp, text: "Ch\xE2n tr\xEAn (Tu\u1EA7n) t\u0103ng: Dow tu\u1EA7n t\u0103ng, gi\xE1 tr\xEAn EMA50 tu\u1EA7n, EMA21 > EMA50 tu\u1EA7n" },
       { key: "d", ok: up != null, text: "Ch\xE2n d\u01B0\u1EDBi (Ng\xE0y) \u0111\u1ED5i t\xEDnh ch\u1EA5t \u2191 trong 5 phi\xEAn: \u0111\xE1y cao h\u01A1n + \u0111\xF3ng c\u1EEDa v\u01B0\u1EE3t \u0111\u1EC9nh h\u1ED3i" }
@@ -5075,13 +5866,13 @@ function levelsAt(a, t) {
   if (!(atr3 > 0)) return [];
   const fromD = D.r.bars[Math.max(0, t - LEVELS.lookbackD)].date;
   const wi = a.ribbon.wIdx[t] ?? -1, mi = a.ribbon.mIdx[t] ?? -1;
-  const pts2 = [
+  const pts3 = [
     ...points(D, t, fromD),
     ...wi >= 0 ? points(a.W, wi, null) : [],
     ...mi >= 0 ? points(a.M, mi, null) : []
   ].sort((x, y) => x.price - y.price);
   const tol = LEVELS.tolAtr * atr3, clusters = [];
-  for (const p of pts2) {
+  for (const p of pts3) {
     const c = clusters[clusters.length - 1];
     if (c && Math.abs(p.price - avg(c.map((x) => x.price))) <= tol) c.push(p);
     else clusters.push([p]);
@@ -5106,7 +5897,7 @@ function levelsAt(a, t) {
     });
   }
   const half = LEVELS.maxLevels / 2;
-  const pickSide = (side) => out.filter((l) => l.role === side).sort((x, y) => y.strength - x.strength || Math.abs(x.price - close) - Math.abs(y.price - close)).slice(0, half);
+  const pickSide = (side2) => out.filter((l) => l.role === side2).sort((x, y) => y.strength - x.strength || Math.abs(x.price - close) - Math.abs(y.price - close)).slice(0, half);
   return [...pickSide("resistance"), ...pickSide("support")].sort((x, y) => y.price - x.price);
 }
 function htfResistanceNear(levels, close, atr3, atrs = 1) {
@@ -5390,6 +6181,7 @@ export {
   CONVERGENCE_VERSION,
   ENGINE_VERSION,
   EP2_PREREG,
+  EW6_PREREG,
   STATE_LABEL as EW_STATE_LABEL,
   TEMPLATE_TITLE as EW_TEMPLATE_TITLE,
   MTF3_VERSION,
@@ -5400,6 +6192,7 @@ export {
   SIGNAL_TEXT,
   STAGE_LABEL,
   STAGE_TEXT,
+  V4_LEDGER_VERSION,
   VERDICT_DESCRIPTIVE,
   WAVE_TREE_VERSION,
   WYCKOFF_DEFAULT_ENGINE,
@@ -5421,6 +6214,7 @@ export {
   decisionAt as decision3At,
   elliott3,
   evaluateLifecycle,
+  liveStability,
   minutesToH1,
   mtfTriggerAt as mtf3TriggerAt,
   patternStatusAt,
@@ -5431,7 +6225,11 @@ export {
   ribbonSeries,
   scenariosFromTree,
   scoreLedger,
+  scoreV4Ledger,
+  snapshotFromDaily,
   rrNowAt as structureRrNowAt,
   toWeekly,
+  outcomeOf as v4OutcomeOf,
+  scenarioOf as v4ScenarioOf,
   verdictLabel
 };

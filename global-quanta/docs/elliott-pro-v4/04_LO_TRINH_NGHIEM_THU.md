@@ -156,6 +156,20 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
 - **Nghiệm thu:** sổ `ew-v4` khung Ngày không kém MT1 hiện tại (75,1%) sau ≥ 60 kịch bản.
 - **Railway:** có.
 
+## Kết quả EW6 (03/12/2026 — dựng xong, chờ dữ liệu)
+
+- **Gateway** (`backend/src/market/elliott/v4Ledger.js`, job `elliottV4Ledger` 16:15 ngày giao dịch, sau sổ v3 16:10): VNINDEX + mã đầu universe Siêu Quét, tối đa 30 mã, chạy tuần tự (~0,1 giây / mã). Mỗi mã:
+  - dựng mô hình v4 trên lịch sử dài;
+  - lưu **ảnh chụp gọn** vào bảng `market_elliott_v4_snapshots` (id = mã|ngày; chỉ kho cục bộ Railway Volume — thay cho thư mục `/data/elliott/snapshots` trong kế hoạch, cùng ổ đĩa, có sẵn sao lưu / sức khoẻ sổ);
+  - ghi **kịch bản mới** vào `market_elliott_v4_ledger` (khoá `ew-v4-ledger-1`): sóng đang chạy ở bậc Tuần nhỏ nhất, mục tiêu Fibonacci 1, mức dừng = mức vô hiệu nếu nằm phía ngược mục tiêu, nếu không thì điểm bắt đầu sóng đang chạy (VD sóng B đi lên);
+  - chấm **chỉ bằng nến sau ngày ghi sổ**; cùng nến chạm cả hai tính là vô hiệu.
+- **Đo M5 trên dữ liệu thật:** `liveStability` giữa các ảnh chụp liên tiếp (lật = đổi nhãn cùng điểm bắt đầu, lùi điểm bắt đầu, mất bậc; sóng kế tiếp là tự nhiên), / 20 phiên.
+- **API công khai, chỉ đọc:** `GET /api/market/elliott/v4/summary`, `GET /api/market/elliott/v4/snapshots?symbol=`. Trang sức khoẻ sổ thêm dòng "Elliott v4".
+- **Giao diện:** thẻ Hiệu quả có khối sổ ew-v4 (cổng, tỉ lệ, độ ổn định VNINDEX + mã đang xem); thẻ Của tôi có dòng "So với máy (v4): x/y điểm cùng nhãn" (±5 ngày, mọi bậc).
+- Sổ `ew-scn-1.0` không đổi. Cổng đặt trước trong mã (`EW6_PREREG`: ≥ 60 kịch bản đã kết thúc, ≥ 75,1%).
+- Chạy thử trên dữ liệu thật VNINDEX 03/12: ghi 1 kịch bản "Intermediate (B) ↑", vào 1.649,7, mục tiêu 1.778, dừng 1.622,1.
+- **Chưa đánh giá được:** cần ≥ 60 kịch bản đã kết thúc — nhiều tuần / tháng dữ liệu thật sau khi Gateway chạy bản này (`railway up`).
+
 ## EW7 · Kiểm định đặt trước EW-r1
 
 - Tệp `backend/src/market/elliott/EW-r1-prereg.md` được commit **trước** khi chạy, khoá mã băm của nhãn và của cấu hình trọng số.

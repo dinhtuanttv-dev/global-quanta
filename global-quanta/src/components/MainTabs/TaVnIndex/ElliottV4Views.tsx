@@ -1,6 +1,9 @@
 // Elliott Pro v4 · EW5 — các khối giao diện của engine ew-v4.2 trong bảng Elliott Pro (docs/elliott-pro-v4/03 §2).
 //   Màu theo QUANTA UI v2: xanh nhấn chỉ cho vạch / nút đang bật, vàng chỉ cho cảnh báo, ĐẠT xanh lá, KHÔNG ĐẠT đỏ; chữ ≥ 11px.
 import { useState } from "react";
+import useSWR from "swr";
+import { fetchMarketJson, isMarketGatewayEnabled } from "../../../services/marketDataClient";
+import { compareManual } from "../../../lib/quant-core/elliott/v4/liveLedger";
 import { BellPlus, BellRing } from "lucide-react";
 import type { V4Model, V4Row } from "../../../lib/quant-core/elliott/v4/panelModel";
 import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
@@ -193,5 +196,36 @@ export function V4Metrics() {
       </ul>
       <p className="text-[11px] text-slate-500">EW-r1 (kiểm định đặt trước 5 cổng) chưa chạy — v4 chưa thành mặc định. Đây là kiểm độ đúng của cách đếm, không phải lợi thế giao dịch.</p>
     </div>
+  );
+}
+
+interface V4Summary { total: number; closed: number; hits: number; hitRate: number | null; verdict: string; firstLogged: string | null; vnindexStability: { pairs: number; per20: number | null }; prereg: { minClosed: number; minHitRate: number } }
+
+/** EW6: sổ kịch bản ew-v4 + độ ổn định thật (ảnh chụp hằng ngày trên Gateway). */
+export function V4LiveBlock({ ticker }: { ticker: string }) {
+  const on = isMarketGatewayEnabled();
+  const { data: sum } = useSWR<V4Summary | null>(on ? "elliott-v4-summary" : null, () => fetchMarketJson<V4Summary>("/api/market/elliott/v4/summary").catch(() => null), { revalidateOnFocus: false });
+  const { data: snaps } = useSWR<{ stability: { pairs: number; per20: number | null } } | null>(on ? ["elliott-v4-snaps", ticker] : null,
+    () => fetchMarketJson<{ stability: { pairs: number; per20: number | null } }>("/api/market/elliott/v4/snapshots", { symbol: ticker, limit: "1" }).catch(() => null), { revalidateOnFocus: false });
+  if (!sum || typeof sum.total !== "number" || !sum.vnindexStability || !sum.prereg) return <p className="text-[11px] text-slate-500" data-testid="elliott-v4-live">Sổ ew-v4 chưa có dữ liệu (Gateway ghi mỗi phiên sau 16:15).</p>;
+  const st = snaps?.stability && typeof snaps.stability.pairs === "number" ? snaps.stability : null;
+  return (
+    <div className="space-y-0.5" data-testid="elliott-v4-live">
+      <p className="text-[11px] font-semibold text-slate-300">Sổ kịch bản ew-v4 (thời gian thực{sum.firstLogged ? `, từ ${sum.firstLogged}` : ""})</p>
+      <p className="text-[11px] text-slate-400">{sum.total} kịch bản · {sum.closed} đã kết thúc · đạt MT1 trước vô hiệu {pct(sum.hitRate)} — cổng: ≥ {sum.prereg.minClosed} kịch bản và ≥ {pct(sum.prereg.minHitRate)}: <b className={sum.verdict === "ĐẠT" ? "text-emerald-300" : sum.verdict === "KHÔNG ĐẠT" ? "text-rose-300" : "text-slate-300"}>{sum.verdict}</b></p>
+      <p className="text-[11px] text-slate-400">Độ ổn định thật (lật nhãn / 20 phiên, ảnh chụp hằng ngày): VNINDEX {n2(sum.vnindexStability.per20)} ({sum.vnindexStability.pairs} cặp){ticker !== "VNINDEX" && st ? ` · ${ticker} ${n2(st.per20)} (${st.pairs} cặp)` : ""}</p>
+    </div>
+  );
+}
+
+/** EW6: thẻ "Của tôi" — so cách đếm tay với nhãn máy v4 (cùng ký hiệu trong ±5 ngày, mọi bậc). */
+export function V4MineCompare({ m, points }: { m: V4Model | null; points: { date: string; label: string }[] | null }) {
+  if (!points?.length) return <p className="text-[11px] text-slate-500" data-testid="elliott-v4-mine">Chưa có cách đếm tay để so với máy (v4).</p>;
+  if (!m) return null;
+  const r = compareManual(points, m.labels);
+  return (
+    <p className="text-[11px] text-slate-300" data-testid="elliott-v4-mine">
+      So với máy (v4): <b>{r.matched}/{r.total}</b> điểm cùng nhãn (±5 ngày, mọi bậc){r.total && r.matched / r.total < 0.5 ? " — cách đếm của bạn khác máy ở phần lớn điểm" : ""}.
+    </p>
   );
 }
