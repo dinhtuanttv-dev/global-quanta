@@ -30,16 +30,18 @@ export function createElliottV4Ledger({ store, history, log = console, maxSymbol
     await store.upsertRows(V4_SNAP_TABLE, [{ id: `${symbol}|${snap.asOf}`, symbol, doc: snap }], "id");
     const rows = [];
     const sc = v4ScenarioOf(snap);
-    if (sc && !(await store.selectRows(V4_LEDGER_TABLE, { eq: { id: sc.id }, limit: 1 }))[0]) {
+    // T-003 #1: lịch sử cũ (stale, Gateway giữ bản đã lưu khi tải lỗi) -> vẫn chụp + chấm, nhưng KHÔNG mở kịch bản mới trên dữ liệu cũ.
+    const fresh = !h.stale;
+    if (sc && fresh && !(await store.selectRows(V4_LEDGER_TABLE, { eq: { id: sc.id }, limit: 1 }))[0]) {
       rows.push({ id: sc.id, symbol, doc: { scenario: sc, loggedAt: sc.loggedAt, version: V4_LEDGER_VERSION, outcome: null, closedAt: null, updatedAt: snap.asOf } });
     }
     const open = (await store.selectRows(V4_LEDGER_TABLE, { eq: { symbol } })).filter((r) => r.doc && !r.doc.outcome);
     for (const r of open) {
       const o = v4OutcomeOf(r.doc.scenario, bars);
-      if (o.outcome) rows.push({ ...r, doc: { ...r.doc, outcome: o.outcome, closedAt: o.at, updatedAt: snap.asOf } });
+      if (o.outcome) rows.push({ ...r, doc: { ...r.doc, outcome: o.outcome, closedAt: o.at, updatedAt: snap.asOf, ...(o.adj ? { adj: o.adj } : {}) } });
     }
     if (rows.length) await store.upsertRows(V4_LEDGER_TABLE, rows, "id");
-    return { symbol, asOf: snap.asOf, logged: sc ? 1 : 0, closed: rows.filter((r) => r.doc.outcome).length };
+    return { symbol, asOf: snap.asOf, logged: sc && fresh ? 1 : 0, stale: !fresh, closed: rows.filter((r) => r.doc.outcome).length };
   }
 
   async function run() {
