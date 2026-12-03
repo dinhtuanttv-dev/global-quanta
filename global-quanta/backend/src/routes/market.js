@@ -827,6 +827,15 @@ router.delete("/elliott/counts", handle(async (req, res) => {
   res.json(await deleteUserElliottCounts(getMarketRuntime().store, userId, normalizeCountKey(req.query.symbol, req.query.tf)));
 }));
 
+// Elliott Pro v4 · EW1: lịch sử dài cho đếm sóng (VNINDEX từ 2000: DNSE + VNDirect; cổ phiếu giá điều chỉnh từ 2013).
+//   GET /elliott/history?symbol=VNINDEX&tf=D|W|M&limit=N — công khai, chỉ đọc.
+router.get("/elliott/history", handle(async (req, res) => {
+  const symbol = normalizeChartSymbol(req.query.symbol ?? "VNINDEX");
+  const tf = String(req.query.tf ?? "W").toUpperCase();
+  res.set("Cache-Control", "public, max-age=3600");
+  res.json(await getMarketRuntime().elliottHistory.get({ symbol, tf, limit: req.query.limit }));
+}));
+
 // EP2: sổ theo dõi kịch bản Elliott (công khai, chỉ đọc): GET /elliott/ledger/summary · GET /elliott/ledger?symbol=FPT
 router.get("/elliott/ledger/summary", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");

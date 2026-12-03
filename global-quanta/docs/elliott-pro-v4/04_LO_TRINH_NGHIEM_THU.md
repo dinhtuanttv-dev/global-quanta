@@ -42,6 +42,13 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
 - **Railway:** **có**.
 - **Thay đổi người dùng thấy:** khung Tuần trong Elliott Pro dùng lịch sử từ 2000. Cách đếm Tuần sẽ đổi so với hôm nay, vì giờ thấy đáy 2009 / 2020 / 2022. Chỉ bật nếu số đo EW0 ở cấu hình chuỗi dài không kém cấu hình 750 nến (M1, M2, M4).
 
+## Kết quả EW0 + EW1 (03/12/2026)
+
+- Số mốc: [05_EW0_SO_MOC.md](05_EW0_SO_MOC.md), dữ liệu máy đọc `src/lib/quant-core/elliott/eval/ew0-baseline.json`. Chạy lại: `npx vite-node scripts/elliott-ew0-baseline.ts`.
+- Bản nháp nhãn: `src/lib/quant-core/elliott/gold/vnindex.gold.json`; trang duyệt `?tab=phan-tich-ky-thuat&elliottGold=1`.
+- **Quy tắc EW1 áp dụng:** với engine hiện tại, lịch sử dài kém cấu hình 750 phiên ở M1 F1 và M4, nên khung Tuần của panel **chưa đổi**. Lịch sử dài dùng cho trang duyệt nhãn và cho engine mới ở EW2–EW3.
+- Phát hiện mới L10 (nêm mở rộng không tiến) đưa vào EW2.
+
 ## EW2 · Pivot đa thang và neo
 
 - **Sửa:** `v3/waveTree.ts` (thêm chế độ `v4`, giữ nguyên `v3.1` cho sổ cũ). Thêm `v4/pivots.ts`:

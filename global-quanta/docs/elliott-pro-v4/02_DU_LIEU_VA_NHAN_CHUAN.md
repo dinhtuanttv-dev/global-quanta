@@ -29,7 +29,8 @@
 | 2020-02 → nay | Kho Gateway hiện tại (SSI + bù O/H/L VNDirect), không đổi | Kho giá điều chỉnh hiện tại (`elite/adjustedCloses.js`) |
 
 - **Cổng chất lượng khi ghép:** ở mỗi mối nối, giá đóng cửa của 20 phiên chồng nhau phải lệch ≤ 0,5%. Không đạt thì **không ghép**, và trả về `gaps: [...]` để giao diện ghi rõ.
-- **Lưu trữ:** `/data/elliott/history/<SYMBOL>.json` trên ổ Railway. Đoạn đóng băng chỉ nạp một lần. Đoạn mới nối thêm hằng ngày sau phiên (15:45) từ kho hiện có, **không gọi DNSE mỗi ngày**.
+- **Lưu trữ:** `<ổ Railway>/elliott/history/<SYMBOL>.json.gz` (nén). Đoạn DNSE chỉ nạp một lần. Khi có người mở và tệp cũ hơn 3 giờ, Gateway nối đuôi 20 phiên cuối từ VNDirect (cổ phiếu: nếu giá điều chỉnh của đoạn chồng đổi do sự kiện quyền thì dựng lại cả chuỗi). **Không có job định kỳ, không gọi DNSE lại.** Nguồn lỗi thì trả bản đã lưu kèm `stale: true`.
+- **Thay đổi so với bản đầu (03/12, lúc làm EW1):** đoạn 2017-08 → nay của VNINDEX lấy thẳng từ VNDirect (một nguồn liền mạch, có O/H/L thật), thay vì ghép kho SSI — SSI có nhiều phiên chỉ có giá đóng cửa.
 - **API:** `GET /api/market/elliott/history?symbol=VNINDEX&tf=D|W|M`. Trả về `{ symbol, tf, bars, sources: [{from, to, source}], closeOnlyUntil, gaps, asOf }`. Giới hạn: D tối đa 6.500 phiên, W 1.400, M 330. Cache CDN 1 giờ.
 - **Nến Tuần:** tuần giao dịch Thứ Hai → Thứ Sáu, ngày đại diện là phiên cuối tuần. **Nến Tháng:** theo tháng dương lịch.
 - **Không đổi** `TA_SERIES_LIMIT = 750` và chart chính. Chỉ Elliott dùng chuỗi dài.
