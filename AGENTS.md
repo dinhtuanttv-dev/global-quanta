@@ -11,7 +11,7 @@ Vai trò chi tiết của Claude và cách gọi từng model: xem [CLAUDE.md](C
   - `docs/` là tài liệu; `scripts/` là script dự án.
 - Test frontend: `cd global-quanta && npx vitest run <đường dẫn>`. Vitest nhận mọi `**/*.test.*`, kể cả `global-quanta/tests/`.
 - Test backend: `cd global-quanta && node --test backend/test/<tệp>.test.js`.
-- Kiểm kiểu: `cd global-quanta && npx tsc --noEmit -p tsconfig.app.json`.
+- Kiểm kiểu: `cd global-quanta && npx tsc --noEmit` (cùng bước `tsc` trong `npm run build`).
 
 ## 2. Phân vai
 

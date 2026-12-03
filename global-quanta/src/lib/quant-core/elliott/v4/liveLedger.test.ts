@@ -1,6 +1,6 @@
 // Elliott Pro v4 · EW6: ảnh chụp, độ ổn định thật, kịch bản ew-v4 + chấm không nhìn trước, so cách đếm tay.
 import { describe, expect, it } from "vitest";
-import { compareManual, liveStability, outcomeOf, scenarioOf, scoreV4Ledger, type V4SnapRow, type V4Snapshot } from "./liveLedger";
+import { basisFactor, compareManual, liveStability, outcomeOf, scenarioOf, scoreV4Ledger, type V4SnapRow, type V4Snapshot } from "./liveLedger";
 
 const row = (o: Partial<V4SnapRow>): V4SnapRow => ({ level: 3, degree: "primary", frame: "Tuần", token: "3", text: "Primary ③", dir: 1, start: "2026-01-05", invalidation: 90, target1: 130, ...o });
 const snap = (asOf: string, rows: V4SnapRow[], close = 100): V4Snapshot => ({ symbol: "X", asOf, version: "ew-v4.2", close, rows, cards: [], guide: null, nested: true });
@@ -39,6 +39,31 @@ describe("sổ ew-v4", () => {
     expect(outcomeOf(sc, [b("2026-02-02", 200, 50), b("2026-02-03", 120, 95)])).toEqual({ outcome: null, at: null });
     expect(outcomeOf(sc, [b("2026-02-03", 131, 95)])).toEqual({ outcome: "hit", at: "2026-02-03" });
     expect(outcomeOf(sc, [b("2026-02-03", 131, 89)])).toEqual({ outcome: "miss", at: "2026-02-03" });
+  });
+
+  it("T-003 #2: chuỗi giá điều chỉnh bị dựng lại sau sự kiện quyền -> MT1 / mức dừng quy về cơ sở giá mới", () => {
+    const sc = scenarioOf(snap("2026-02-02", [row({})]))!; // entry 100 · MT1 130 · dừng 90
+    const c = (date: string, high: number, low: number, close: number) => ({ date, high, low, close });
+    // Chia tách 2:1 sau ngày ghi sổ: cả chuỗi (kể cả nến ngày ghi sổ) giờ ở cơ sở 1/2 -> trước đây bị chấm "miss" sai.
+    const split = [c("2026-01-30", 51, 49, 50), c("2026-02-02", 51, 49, 50), c("2026-02-03", 52, 48, 50)];
+    expect(basisFactor(sc, split)).toBe(0.5);
+    expect(outcomeOf(sc, split)).toEqual({ outcome: null, at: null, adj: 0.5 }); // dừng 45, MT1 65 -> vẫn mở
+    expect(outcomeOf(sc, [...split, c("2026-02-04", 66, 50, 65)])).toEqual({ outcome: "hit", at: "2026-02-04", adj: 0.5 });
+    expect(outcomeOf(sc, [...split, c("2026-02-04", 50, 44, 45)])).toEqual({ outcome: "miss", at: "2026-02-04", adj: 0.5 });
+    // Cổ tức tiền 3%: chuỗi điều chỉnh giảm 3% -> dừng 87,3; nến thấp nhất 88 không còn là vô hiệu.
+    const div = [c("2026-02-02", 98, 96, 97), c("2026-02-03", 100, 88, 95)];
+    expect(outcomeOf(sc, div)).toEqual({ outcome: null, at: null, adj: 0.97 });
+    // Làm tròn giá (≤ 0,2%) hoặc thiếu nến ngày ghi sổ / thiếu close -> giữ nguyên cơ sở.
+    expect(basisFactor(sc, [c("2026-02-02", 101, 99, 100.01)])).toBe(1);
+    expect(basisFactor(sc, [c("2026-02-03", 101, 99, 50)])).toBe(1);
+    expect(basisFactor(sc, [{ date: "2026-02-02" }])).toBe(1);
+    // Nến ngày ghi sổ thiếu (nghỉ lễ / khoảng trống) -> dùng nến cuối trước đó.
+    expect(basisFactor(sc, [c("2026-01-30", 51, 49, 50), c("2026-02-05", 52, 48, 50)])).toBe(0.5);
+  });
+
+  it("T-003 #9: chỉ 'hit' / 'miss' được tính là đã kết thúc", () => {
+    const rows = [...Array(46).fill({ outcome: "hit" }), ...Array(13).fill({ outcome: "miss" }), { outcome: "pending" }] as { outcome: "hit" | "miss" | null }[];
+    expect(scoreV4Ledger(rows)).toMatchObject({ closed: 59, verdict: "chưa đủ mẫu" });
   });
 
   it("cổng EW6: < 60 kịch bản đã xong -> chưa đủ mẫu; ≥ 75,1% -> ĐẠT", () => {

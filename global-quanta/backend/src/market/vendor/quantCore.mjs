@@ -5237,18 +5237,32 @@ function scenarioOf(s) {
     invalidation: stop
   };
 }
+var ADJ_TOLERANCE = 2e-3;
+function basisFactor(sc, bars) {
+  let ref;
+  for (const b of bars) {
+    if (b.date > sc.loggedAt) break;
+    ref = b.close;
+  }
+  if (!(ref != null && Number.isFinite(ref) && ref > 0 && sc.entry > 0)) return 1;
+  const k = ref / sc.entry;
+  return Math.abs(k - 1) < ADJ_TOLERANCE ? 1 : k;
+}
 function outcomeOf(sc, bars) {
+  const k = basisFactor(sc, bars);
+  const target = sc.target1 * k, stop = sc.invalidation * k;
+  const tag = k === 1 ? {} : { adj: Math.round(k * 1e6) / 1e6 };
   for (const b of bars) {
     if (b.date <= sc.loggedAt) continue;
-    const hitT = sc.dir > 0 ? b.high >= sc.target1 : b.low <= sc.target1;
-    const hitI = sc.dir > 0 ? b.low <= sc.invalidation : b.high >= sc.invalidation;
-    if (hitI) return { outcome: "miss", at: b.date };
-    if (hitT) return { outcome: "hit", at: b.date };
+    const hitT = sc.dir > 0 ? b.high >= target : b.low <= target;
+    const hitI = sc.dir > 0 ? b.low <= stop : b.high >= stop;
+    if (hitI) return { outcome: "miss", at: b.date, ...tag };
+    if (hitT) return { outcome: "hit", at: b.date, ...tag };
   }
-  return { outcome: null, at: null };
+  return { outcome: null, at: null, ...tag };
 }
 function scoreV4Ledger(rows) {
-  const closed = rows.filter((r) => r.outcome);
+  const closed = rows.filter((r) => r.outcome === "hit" || r.outcome === "miss");
   const hits = closed.filter((r) => r.outcome === "hit").length;
   const hitRate = closed.length ? hits / closed.length : null;
   const verdict = closed.length < EW6_PREREG.minClosed ? "ch\u01B0a \u0111\u1EE7 m\u1EABu" : hitRate >= EW6_PREREG.minHitRate ? "\u0110\u1EA0T" : "KH\xD4NG \u0110\u1EA0T";

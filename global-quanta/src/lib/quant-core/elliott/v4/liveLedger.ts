@@ -85,21 +85,44 @@ export function scenarioOf(s: V4Snapshot): V4Scenario | null {
     dir: r.dir!, start: r.start, entry: s.close, target1: r.target1!, invalidation: stop };
 }
 
-/** Kết quả chỉ bằng nến SAU ngày ghi sổ: "hit" đạt MT1 trước vô hiệu; "miss" vô hiệu trước (cùng nến chạm cả hai = miss); null = chưa xong. */
-export function outcomeOf(sc: V4Scenario, bars: { date: string; high: number; low: number }[]): { outcome: "hit" | "miss" | null; at: string | null } {
-  for (const b of bars) {
-    if (b.date <= sc.loggedAt) continue;
-    const hitT = sc.dir > 0 ? b.high >= sc.target1 : b.low <= sc.target1;
-    const hitI = sc.dir > 0 ? b.low <= sc.invalidation : b.high >= sc.invalidation;
-    if (hitI) return { outcome: "miss", at: b.date };
-    if (hitT) return { outcome: "hit", at: b.date };
-  }
-  return { outcome: null, at: null };
+/** Bỏ qua chênh lệch do làm tròn giá (r4) khi so cơ sở giá; sự kiện quyền thật (cổ tức tiền ≥ 0,2%, chia tách…) vượt ngưỡng này. */
+export const ADJ_TOLERANCE = 0.002;
+
+/**
+ * Hệ số đưa giá đã lưu của kịch bản về CƠ SỞ GIÁ của chuỗi nến hiện tại (T-003 #2, 04/12/2026).
+ * Cổ phiếu dùng giá điều chỉnh: sau sự kiện quyền Gateway dựng lại cả chuỗi, các nến cũ đổi giá nhưng kịch bản vẫn giữ giá lúc ghi sổ.
+ * k = giá đóng cửa của nến ngày ghi sổ (nến cuối ≤ loggedAt) trong chuỗi hiện tại / entry. Không có nến / giá đóng cửa -> 1.
+ */
+export function basisFactor(sc: V4Scenario, bars: { date: string; close?: number }[]): number {
+  let ref: number | undefined;
+  for (const b of bars) { if (b.date > sc.loggedAt) break; ref = b.close; }
+  if (!(ref != null && Number.isFinite(ref) && ref > 0 && sc.entry > 0)) return 1;
+  const k = ref / sc.entry;
+  return Math.abs(k - 1) < ADJ_TOLERANCE ? 1 : k;
 }
 
-/** Tóm tắt sổ theo cổng EW6. */
+/**
+ * Kết quả chỉ bằng nến SAU ngày ghi sổ: "hit" đạt MT1 trước vô hiệu; "miss" vô hiệu trước (cùng nến chạm cả hai = miss); null = chưa xong.
+ * MT1 và mức dừng được nhân với basisFactor để cùng cơ sở giá với nến (nến phải sắp ngày tăng dần, như elliottHistory trả về).
+ * `adj` chỉ có khi đã quy đổi cơ sở giá (≠ 1).
+ */
+export function outcomeOf(sc: V4Scenario, bars: { date: string; high: number; low: number; close?: number }[]): { outcome: "hit" | "miss" | null; at: string | null; adj?: number } {
+  const k = basisFactor(sc, bars);
+  const target = sc.target1 * k, stop = sc.invalidation * k;
+  const tag = k === 1 ? {} : { adj: Math.round(k * 1e6) / 1e6 };
+  for (const b of bars) {
+    if (b.date <= sc.loggedAt) continue;
+    const hitT = sc.dir > 0 ? b.high >= target : b.low <= target;
+    const hitI = sc.dir > 0 ? b.low <= stop : b.high >= stop;
+    if (hitI) return { outcome: "miss", at: b.date, ...tag };
+    if (hitT) return { outcome: "hit", at: b.date, ...tag };
+  }
+  return { outcome: null, at: null, ...tag };
+}
+
+/** Tóm tắt sổ theo cổng EW6 (chỉ "hit"/"miss" là đã kết thúc). */
 export function scoreV4Ledger(rows: { outcome: "hit" | "miss" | null }[]) {
-  const closed = rows.filter((r) => r.outcome);
+  const closed = rows.filter((r) => r.outcome === "hit" || r.outcome === "miss");
   const hits = closed.filter((r) => r.outcome === "hit").length;
   const hitRate = closed.length ? hits / closed.length : null;
   const verdict = closed.length < EW6_PREREG.minClosed ? "chưa đủ mẫu" : hitRate! >= EW6_PREREG.minHitRate ? "ĐẠT" : "KHÔNG ĐẠT";
