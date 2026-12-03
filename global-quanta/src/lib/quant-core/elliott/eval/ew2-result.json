@@ -1,0 +1,477 @@
+{
+  "version": "EW2-compare-1",
+  "mode": "oos",
+  "engines": {
+    "v3": "ew-v3.1",
+    "v4": "ew-v4.0"
+  },
+  "generatedAt": "2026-12-03T14:42:20.389Z",
+  "data": {
+    "asOf": "2026-12-03",
+    "dailyBars": 6410
+  },
+  "gold": {
+    "version": "gold-1-draft",
+    "status": "draft",
+    "sha256Frames": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76"
+  },
+  "weekly": {
+    "v4_long": {
+      "tf": "W",
+      "config": "long",
+      "degrees": [
+        "primary",
+        "intermediate"
+      ],
+      "bars": 1357,
+      "staticAll": {
+        "windowFrom": "2009-02-27",
+        "m0Coverage": 0.692,
+        "m1Recall": 1,
+        "m1Precision": 0.333,
+        "m1F1": 0.5,
+        "m2Label": 0.095,
+        "m2LabelHigh": 0.25,
+        "m3Top3": 0.095,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 1
+        },
+        "counted": 21
+      },
+      "staticIS": {
+        "windowFrom": "2009-02-27",
+        "m0Coverage": 0.429,
+        "m1Recall": 1,
+        "m1Precision": 0.167,
+        "m1F1": 0.286,
+        "m2Label": 0,
+        "m2LabelHigh": 0,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 6
+      },
+      "staticOOS": {
+        "windowFrom": "2009-02-27",
+        "m0Coverage": 1,
+        "m1Recall": 1,
+        "m1Precision": 0.5,
+        "m1F1": 0.667,
+        "m2Label": 0.133,
+        "m2LabelHigh": 0.5,
+        "m3Top3": 0.133,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 1
+        },
+        "counted": 15
+      },
+      "walkOOS": {
+        "steps": 410,
+        "m4Position": 0.087,
+        "m4ByDegree": {
+          "primary": 0.083,
+          "intermediate": 0.092
+        },
+        "m5FlipsPer20": 2.103,
+        "m7StepsWithViolation": 0,
+        "mapping": {
+          "primary": 2,
+          "intermediate": 2
+        }
+      }
+    }
+  },
+  "daily": {
+    "v4": {
+      "tf": "D",
+      "config": "long",
+      "degrees": [
+        "intermediate",
+        "minor"
+      ],
+      "bars": 6410,
+      "staticAll": {
+        "windowFrom": "2023-11-01",
+        "m0Coverage": 0.5,
+        "m1Recall": 1,
+        "m1Precision": 0.538,
+        "m1F1": 0.7,
+        "m2Label": 0.083,
+        "m2LabelHigh": null,
+        "m3Top3": 0.083,
+        "m7Violations": 0,
+        "mapping": {
+          "minor": 2
+        },
+        "counted": 12
+      },
+      "staticIS": {
+        "windowFrom": "2023-11-01",
+        "m0Coverage": 0.091,
+        "m1Recall": 1,
+        "m1Precision": null,
+        "m1F1": null,
+        "m2Label": 0,
+        "m2LabelHigh": null,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 1
+      },
+      "staticOOS": {
+        "windowFrom": "2023-11-01",
+        "m0Coverage": 1,
+        "m1Recall": 1,
+        "m1Precision": 0.538,
+        "m1F1": 0.7,
+        "m2Label": 0.091,
+        "m2LabelHigh": null,
+        "m3Top3": 0.091,
+        "m7Violations": 0,
+        "mapping": {
+          "minor": 2
+        },
+        "counted": 11
+      },
+      "walkOOS": {
+        "steps": 726,
+        "m4Position": 0.076,
+        "m4ByDegree": {
+          "intermediate": 0.043,
+          "minor": 0.111
+        },
+        "m5FlipsPer20": 1.186,
+        "m7StepsWithViolation": 0,
+        "mapping": {
+          "intermediate": 3,
+          "minor": 3
+        }
+      }
+    }
+  },
+  "nesting": {
+    "v4": {
+      "m6": 0.317,
+      "steps": 726
+    }
+  },
+  "synthetic": {
+    "v4": [
+      {
+        "noise": 0.005,
+        "series": 200,
+        "m0": 1,
+        "m1F1": 0.999,
+        "m1Recall": 0.999,
+        "m2": 0.651,
+        "m3": 0.655,
+        "m7": 0
+      },
+      {
+        "noise": 0.01,
+        "series": 200,
+        "m0": 1,
+        "m1F1": 0.99,
+        "m1Recall": 0.987,
+        "m2": 0.4,
+        "m3": 0.402,
+        "m7": 0
+      },
+      {
+        "noise": 0.02,
+        "series": 200,
+        "m0": 1,
+        "m1F1": 0.948,
+        "m1Recall": 0.943,
+        "m2": 0.203,
+        "m3": 0.204,
+        "m7": 0
+      }
+    ]
+  },
+  "ew0": {
+    "weekly750": {
+      "tf": "W",
+      "config": "750",
+      "degrees": [
+        "primary",
+        "intermediate"
+      ],
+      "bars": 156,
+      "staticAll": {
+        "windowFrom": "2023-12-01",
+        "m0Coverage": 0.192,
+        "m1Recall": 1,
+        "m1Precision": 0.5,
+        "m1F1": 0.667,
+        "m2Label": 0,
+        "m2LabelHigh": null,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 6
+      },
+      "staticIS": {
+        "windowFrom": "2023-12-01",
+        "m0Coverage": 0,
+        "m1Recall": null,
+        "m1Precision": null,
+        "m1F1": null,
+        "m2Label": null,
+        "m2LabelHigh": null,
+        "m3Top3": null,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 0
+      },
+      "staticOOS": {
+        "windowFrom": "2023-12-01",
+        "m0Coverage": 0.417,
+        "m1Recall": 1,
+        "m1Precision": 0.5,
+        "m1F1": 0.667,
+        "m2Label": 0,
+        "m2LabelHigh": null,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 6
+      },
+      "walkOOS": {
+        "steps": 410,
+        "m4Position": 0.062,
+        "m4ByDegree": {
+          "primary": 0.083,
+          "intermediate": 0.039
+        },
+        "m5FlipsPer20": 4.792,
+        "m7StepsWithViolation": 0.005,
+        "mapping": {
+          "primary": 1,
+          "intermediate": 1
+        }
+      }
+    },
+    "weeklyLong": {
+      "tf": "W",
+      "config": "long",
+      "degrees": [
+        "primary",
+        "intermediate"
+      ],
+      "bars": 1357,
+      "staticAll": {
+        "windowFrom": "2017-02-24",
+        "m0Coverage": 0.5,
+        "m1Recall": 1,
+        "m1Precision": 0.256,
+        "m1F1": 0.408,
+        "m2Label": 0.063,
+        "m2LabelHigh": 0.2,
+        "m3Top3": 0.063,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 1
+        },
+        "counted": 16
+      },
+      "staticIS": {
+        "windowFrom": "2017-02-24",
+        "m0Coverage": 0.071,
+        "m1Recall": 1,
+        "m1Precision": 0.167,
+        "m1F1": 0.286,
+        "m2Label": 0,
+        "m2LabelHigh": 0,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 1
+      },
+      "staticOOS": {
+        "windowFrom": "2017-02-24",
+        "m0Coverage": 1,
+        "m1Recall": 1,
+        "m1Precision": 0.273,
+        "m1F1": 0.429,
+        "m2Label": 0.067,
+        "m2LabelHigh": 0.25,
+        "m3Top3": 0.067,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 1
+        },
+        "counted": 15
+      },
+      "walkOOS": {
+        "steps": 410,
+        "m4Position": 0.057,
+        "m4ByDegree": {
+          "primary": 0.076,
+          "intermediate": 0.037
+        },
+        "m5FlipsPer20": 4.694,
+        "m7StepsWithViolation": 0.007,
+        "mapping": {
+          "primary": 1,
+          "intermediate": 1
+        }
+      }
+    },
+    "daily": {
+      "tf": "D",
+      "config": "long",
+      "degrees": [
+        "intermediate",
+        "minor"
+      ],
+      "bars": 750,
+      "staticAll": {
+        "windowFrom": "2024-12-05",
+        "m0Coverage": 0.4,
+        "m1Recall": 1,
+        "m1Precision": 0.219,
+        "m1F1": 0.359,
+        "m2Label": 0.1,
+        "m2LabelHigh": null,
+        "m3Top3": 0.1,
+        "m7Violations": 0,
+        "mapping": {
+          "minor": 2
+        },
+        "counted": 10
+      },
+      "staticIS": {
+        "windowFrom": "2024-12-05",
+        "m0Coverage": 0,
+        "m1Recall": null,
+        "m1Precision": null,
+        "m1F1": null,
+        "m2Label": null,
+        "m2LabelHigh": null,
+        "m3Top3": null,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 0
+      },
+      "staticOOS": {
+        "windowFrom": "2024-12-05",
+        "m0Coverage": 0.889,
+        "m1Recall": 1,
+        "m1Precision": 0.219,
+        "m1F1": 0.359,
+        "m2Label": 0.1,
+        "m2LabelHigh": null,
+        "m3Top3": 0.1,
+        "m7Violations": 0,
+        "mapping": {
+          "minor": 2
+        },
+        "counted": 10
+      },
+      "walkOOS": {
+        "steps": 726,
+        "m4Position": 0.066,
+        "m4ByDegree": {
+          "intermediate": 0.032,
+          "minor": 0.102
+        },
+        "m5FlipsPer20": 2.524,
+        "m7StepsWithViolation": 0.003,
+        "mapping": {
+          "intermediate": 3,
+          "minor": 1
+        }
+      }
+    },
+    "nesting": {
+      "750": {
+        "m6": 0.379,
+        "steps": 581
+      },
+      "long": {
+        "m6": 0.385,
+        "steps": 576
+      }
+    },
+    "synthetic": [
+      {
+        "noise": 0.005,
+        "series": 200,
+        "m0": 0.998,
+        "m1F1": 0.998,
+        "m1Recall": 0.999,
+        "m2": 0.678,
+        "m3": 0.681,
+        "m7": 2
+      },
+      {
+        "noise": 0.01,
+        "series": 200,
+        "m0": 0.998,
+        "m1F1": 0.987,
+        "m1Recall": 0.987,
+        "m2": 0.376,
+        "m3": 0.38,
+        "m7": 13
+      },
+      {
+        "noise": 0.02,
+        "series": 200,
+        "m0": 0.998,
+        "m1F1": 0.949,
+        "m1Recall": 0.945,
+        "m2": 0.203,
+        "m3": 0.204,
+        "m7": 14
+      }
+    ]
+  },
+  "gates": [
+    {
+      "name": "M5 Tuần (so cấu hình panel 750 phiên)",
+      "baseline": 4.792,
+      "value": 2.103,
+      "pass": true,
+      "rule": "≤ 50% số mốc EW0"
+    },
+    {
+      "name": "M5 Tuần (so lịch sử dài v3)",
+      "baseline": 4.694,
+      "value": 2.103,
+      "pass": true,
+      "rule": "≤ 50% số mốc EW0"
+    },
+    {
+      "name": "M5 Ngày",
+      "baseline": 2.524,
+      "value": 1.186,
+      "pass": true,
+      "rule": "≤ 50% số mốc EW0"
+    },
+    {
+      "name": "M1 F1 ngoài mẫu Tuần (so 750 phiên)",
+      "baseline": 0.667,
+      "value": 0.667,
+      "pass": true,
+      "rule": "≥ số mốc EW0"
+    },
+    {
+      "name": "M1 F1 ngoài mẫu Tuần (so lịch sử dài v3)",
+      "baseline": 0.429,
+      "value": 0.667,
+      "pass": true,
+      "rule": "≥ số mốc EW0"
+    },
+    {
+      "name": "M1 F1 ngoài mẫu Ngày",
+      "baseline": 0.359,
+      "value": 0.7,
+      "pass": true,
+      "rule": "≥ số mốc EW0"
+    }
+  ],
+  "runtimeSec": 20.9
+}
