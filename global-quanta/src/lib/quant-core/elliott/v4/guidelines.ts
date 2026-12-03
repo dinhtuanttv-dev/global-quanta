@@ -117,3 +117,43 @@ export function guidelineScorer(weights: GuidelineWeights = GUIDE_WEIGHTS_V1, la
     return lambda * s;
   };
 }
+
+/** Tên hiển thị của từng hướng dẫn (giao diện EW5). */
+export const GUIDELINE_LABEL: Record<keyof GuidelineWeights, string> = {
+  momentumPeak3: "Động lượng EWO đỉnh ở sóng 3", divergence5: "Phân kỳ động lượng ở sóng 5", volume3: "Khối lượng sóng 3 > sóng 1",
+  alternation: "Xen kẽ sóng 2 / sóng 4", channel: "Sóng 5 kết thúc gần kênh 2-4", equality15: "Sóng 3 kéo dài → sóng 1 ≈ sóng 5",
+  fibTime: "Tỉ lệ thời gian Fibonacci", fourthOfLesser: "Sóng 4 về vùng sóng 4 bậc dưới", zigzagEquality: "Zigzag: C ≈ A",
+};
+
+export interface GuidelineItem { key: keyof GuidelineWeights; label: string; value: number; weight: number; detail: string }
+
+const n1 = (v: number) => v.toFixed(1).replace(".", ",");
+const n2 = (v: number) => v.toFixed(2).replace(".", ",");
+
+/** Danh sách kiểm cho giao diện: giá trị lấy NGUYÊN từ guidelineFeatures (không đổi điểm engine), kèm số đo thật để người xem tự kiểm. */
+export function guidelineDetails(c: ElliottCandle[], n: WaveNode, weights: GuidelineWeights = GUIDE_WEIGHTS_V1): GuidelineItem[] {
+  const f = guidelineFeatures(c, n);
+  const keys = Object.keys(f) as (keyof GuidelineWeights)[];
+  if (!keys.length) return [];
+  const P = [n.children[0].start, ...n.children.map((ch) => ch.end)];
+  const d = P[1].price >= P[0].price ? 1 : -1;
+  const e = ewoSeries(c);
+  const pk = (a: number, b: number) => { const v = peak(e, a, b, d); return v == null ? "—" : n2(v * 100); };
+  const L = (k: number) => len(P[k - 1], P[k]);
+  const T = (k: number) => Math.max(1, P[k].i - P[k - 1].i);
+  const text: Partial<Record<keyof GuidelineWeights, string>> = {};
+  if (n.kind === "motive") {
+    text.momentumPeak3 = `EWO đỉnh (% giá): sóng 1 ${pk(P[0].i, P[1].i)} · sóng 3 ${pk(P[2].i, P[3].i)} · sóng 5 ${pk(P[4].i, P[5].i)}`;
+    text.divergence5 = `EWO sóng 5 ${pk(P[4].i, P[5].i)} so với sóng 3 ${pk(P[2].i, P[3].i)}`;
+    const v1 = meanVol(c, P[0].i, P[1].i), v3 = meanVol(c, P[2].i, P[3].i);
+    text.volume3 = v1 > 0 ? `KL trung bình sóng 3 / sóng 1 = ${n2(v3 / v1)}` : "Không có khối lượng";
+    text.alternation = `Sóng 2 hồi ${n1((L(2) / L(1)) * 100)}% sóng 1 trong ${T(2)} nến · sóng 4 hồi ${n1((L(4) / L(3)) * 100)}% sóng 3 trong ${T(4)} nến`;
+    text.channel = "Kênh vẽ qua đáy 2-4 (thang log), song song qua đỉnh 3";
+    text.equality15 = `Sóng 5 / sóng 1 = ${n2(L(5) / L(1))} (thang log); sóng 3 / max(1, 5) = ${n2(L(3) / Math.max(L(1), L(5)))}`;
+    text.fibTime = `Thời gian sóng 3 / sóng 1 = ${n2(T(3) / T(1))} · sóng 5 / sóng 1 = ${n2(T(5) / T(1))}`;
+    text.fourthOfLesser = "Đáy sóng 4 so với vùng sóng 4 bên trong sóng 3";
+  } else {
+    text.zigzagEquality = `C / A = ${n2(len(P[2], P[3]) / Math.max(1e-9, len(P[0], P[1])))} (thang log)`;
+  }
+  return keys.map((k) => ({ key: k, label: GUIDELINE_LABEL[k], value: f[k] ?? 0, weight: weights[k], detail: text[k] ?? "" }));
+}

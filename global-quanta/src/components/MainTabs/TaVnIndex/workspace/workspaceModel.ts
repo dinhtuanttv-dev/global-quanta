@@ -75,7 +75,7 @@ export const PRESETS: readonly Preset[] = [
   { id: "priceVolume", label: "Giá + KL", hint: "Nến + pane khối lượng", layers: ["volume"], dockTab: "flow" },
   { id: "structure", label: "Cấu trúc", hint: "Cấu trúc MTF + SMC + Wyckoff", layers: ["structure", "smc", "wyckoff"], dockTab: "structure" },
   { id: "momentum", label: "Động lượng", hint: "Khối lượng + RSI; bật thêm pane MACD / ADX trong menu Lớp", layers: ["volume", "rsi"], dockTab: "indicators" },
-  { id: "elliott", label: "Elliott", hint: "Elliott Pro (+ cách đếm của tôi)", layers: ["elliottPro", "elliottMine"], dockTab: "elliott" },
+  { id: "elliott", label: "Elliott", hint: "Elliott Pro (+ cách đếm của tôi)", layers: ["elliottPro", "elliottV4", "elliottMine"], dockTab: "elliott" },
   { id: "manual", label: "Vẽ tay", hint: "Hiện mọi hình vẽ tay + danh sách đối tượng", layers: ["trendline", "demandzone", "elliott"], dockTab: "methods", inspectorTab: "objects" },
 ] as const;
 

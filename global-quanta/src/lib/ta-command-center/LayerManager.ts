@@ -1,6 +1,6 @@
 ﻿import { EventEmitter } from "./EventEmitter";
 
-export type LayerKey = "volume" | "rsi" | "macd" | "adx" | "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "psar" | "maSet" | "ichimoku" | "bollinger" | "supertrend" | "msgarch" | "vprofile" | "avwap" | "orderflow" | "foreign" | "smc" | "vsa" | "wyckoff" | "corporate" | "trendline" | "demandzone" | "elliott" | "elliottAuto" | "elliottOsc" | "elliottFib" | "elliottProj" | "elliottGuide" | "elliottSub" | "elliottMine" | "elliottPro" | "pring" | "structure" | "cci" | "willr" | "volMa";
+export type LayerKey = "volume" | "rsi" | "macd" | "adx" | "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "psar" | "maSet" | "ichimoku" | "bollinger" | "supertrend" | "msgarch" | "vprofile" | "avwap" | "orderflow" | "foreign" | "smc" | "vsa" | "wyckoff" | "corporate" | "trendline" | "demandzone" | "elliott" | "elliottAuto" | "elliottOsc" | "elliottFib" | "elliottProj" | "elliottGuide" | "elliottSub" | "elliottMine" | "elliottPro" | "elliottV4" | "pring" | "structure" | "cci" | "willr" | "volMa";
 
 export interface LayerState {
   volume: boolean; rsi: boolean;
@@ -26,6 +26,8 @@ export interface LayerState {
   elliottMine: boolean;
   /** EP3: chỉ báo tổng hợp "Elliott Pro" (cây sóng v3 + kịch bản có vòng đời), 3 chế độ. */
   elliottPro: boolean;
+  /** EW5 (Elliott Pro v4): nhãn sóng theo bậc tuyệt đối + vô hiệu + vùng mục tiêu của engine ew-v4.2 (lịch sử dài Gateway). */
+  elliottV4: boolean;
   /** P5: mô hình giá Pring của Pattern Scanner v2 (Gateway), ghim vào nến. */
   pring: boolean;
   /** T5: Cấu trúc thị trường đa khung (Gateway /api/market/structure, SSI) — giai đoạn, vùng giá, kịch bản, nón dự báo. */
@@ -44,7 +46,7 @@ interface LayerEvents extends Record<string, unknown> { "layers:changed": LayerS
 export const DEFAULT_LAYER_STATE: LayerState = {
   volume: false, rsi: false, macd: false, adx: false, maSet: false, ichimoku: false, bollinger: false, supertrend: false, msgarch: false, vprofile: false, avwap: false, orderflow: false, foreign: false, smc: false, vsa: false, wyckoff: false, corporate: false,
   trendline: false, demandzone: false, elliott: false,
-  elliottAuto: false, elliottOsc: false, elliottFib: false, elliottProj: false, elliottGuide: false, elliottSub: false, elliottMine: false, elliottPro: false, pring: false, structure: false,
+  elliottAuto: false, elliottOsc: false, elliottFib: false, elliottProj: false, elliottGuide: false, elliottSub: false, elliottMine: false, elliottPro: false, elliottV4: false, pring: false, structure: false,
   stoch: false, stochRsi: false, atr: false, obv: false, mfi: false, psar: false,
   cci: false, willr: false, volMa: false,
   aiDetectionMaster: false,
