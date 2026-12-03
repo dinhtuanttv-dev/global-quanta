@@ -140,6 +140,8 @@ const TOOLS: { id: DrawingToolType; label: string; short: string; icon: typeof S
 ];
 
 const NO_ACTIONS: CorporateActionMark[] = [];
+/** Bề rộng bảng chi tiết (px): mặc định 292 như cũ; kéo trong [240, 720] (không quá 60% workspace). */
+const INSP_W_KEY = "gq.ta.inspectorW.v1", INSP_W_DEFAULT = 292, INSP_W_MIN = 240, INSP_W_MAX = 720;
 const VSA_LABEL: Record<string, string> = {
   "Selling Climax": "SC", "Buying Climax": "BC", "Stopping Volume": "SV", "No Demand": "ND", "No Supply": "NS",
   Upthrust: "UT", Shakeout: "SO", Absorption: "ABS",
@@ -246,6 +248,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [sheet, setSheet] = useState<null | "draw" | "layers" | "objects" | "more">(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Bảng chi tiết co giãn: kéo mép trái (hoặc ← → khi đang chọn tay nắm), bấm đúp để về mặc định. Nhớ theo máy (localStorage).
+  const [inspW, setInspW] = useState<number>(() => { try { const v = Number(window.localStorage.getItem(INSP_W_KEY)); return v >= INSP_W_MIN && v <= INSP_W_MAX ? v : INSP_W_DEFAULT; } catch { return INSP_W_DEFAULT; } });
+  const setInspWidth = (w: number) => {
+    const max = Math.min(INSP_W_MAX, Math.max(INSP_W_MIN, Math.round((wsRef.current?.getBoundingClientRect().width ?? 1600) * 0.6)));
+    const v = Math.round(Math.min(max, Math.max(INSP_W_MIN, w)));
+    setInspW(v);
+    try { window.localStorage.setItem(INSP_W_KEY, String(v)); } catch { /* chế độ riêng tư */ }
+  };
+  const inspDrag = useRef<{ x: number; w: number; id: number } | null>(null);
   const [mobilePaneOpen, setMobilePaneOpen] = useState<PaneKind[]>([]);
   const [mobilePanes, setMobilePanes] = useState<{ kind: PaneKind; open: boolean }[] | null>(null);
   // TA-T7 (Q5): bề rộng cửa sổ — dưới 1700px bảng chi tiết thu gọn thành ngăn kéo (mặc định đóng, nút ☰ mở) để chart rộng như TradingView.
@@ -1331,6 +1342,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   );
   const inspector = (mode: "docked" | "drawer") => (
     <aside className="ws-inspector" data-mode={mode} data-testid="ws-inspector" aria-label="Bảng chi tiết">
+      <div className="ws-insp-resize" role="separator" aria-orientation="vertical" aria-label="Kéo để co giãn bảng chi tiết" aria-valuenow={inspW} aria-valuemin={INSP_W_MIN} aria-valuemax={INSP_W_MAX}
+        tabIndex={0} title="Kéo để co giãn bảng · bấm đúp để về mặc định" data-testid="inspector-resize"
+        onPointerDown={(e) => { e.preventDefault(); inspDrag.current = { x: e.clientX, w: inspW, id: e.pointerId }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ } }}
+        onPointerMove={(e) => { const d = inspDrag.current; if (d && d.id === e.pointerId) setInspWidth(d.w + (d.x - e.clientX)); }}
+        onPointerUp={(e) => { if (inspDrag.current?.id === e.pointerId) inspDrag.current = null; }}
+        onPointerCancel={() => { inspDrag.current = null; }}
+        onDoubleClick={() => setInspWidth(INSP_W_DEFAULT)}
+        onKeyDown={(e) => { if (e.key === "ArrowLeft") { e.preventDefault(); setInspWidth(inspW + 16); } if (e.key === "ArrowRight") { e.preventDefault(); setInspWidth(inspW - 16); } }} />
       <div className="ws-tabs" role="tablist" aria-label="Bảng chi tiết">
         {([["overview", "Tổng quan"], ["objects", `Đối tượng (${primitives.length})`], ["notes", "Smart Note"]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={ws.inspectorTab === id} data-inspector-tab={id} className="ws-tab" onClick={() => setWs({ inspectorTab: id })}>{label}</button>
@@ -1487,7 +1506,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </header>
 
       {/* 3. Thân: chart (+ bảng chi tiết) */}
-      <div className="ws-body" data-inspector={inspectorMode}>
+      <div className="ws-body" data-inspector={inspectorMode} style={{ "--ws-insp-w": `${inspW}px` } as React.CSSProperties}>
         {/* TA-T6a: thanh vẽ DỌC bên trái như TradingView — công cụ cũ (cùng data-tool) + nhóm hình mới + khoá / ẩn tất cả. */}
         {!isMobile && (
           <nav className="ws-drawbar" aria-label="Công cụ vẽ" data-testid="ws-drawbar">
