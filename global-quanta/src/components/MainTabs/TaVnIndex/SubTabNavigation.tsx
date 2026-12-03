@@ -8,7 +8,7 @@ interface SubTabNavigationProps {
   onTabChange: (tab: SubTabKey) => void;
 }
 
-const TABS: { key: SubTabKey; label: string; icon: React.ReactNode }[] = [
+export const TABS: { key: SubTabKey; label: string; icon: React.ReactNode }[] = [
   { key: "pattern", label: "Pattern Scanner", icon: <Search className="w-3.5 h-3.5" /> },
   { key: "convergence", label: "Bộ lọc Hợp lưu Nâng Cao", icon: <GitMerge className="w-3.5 h-3.5" /> },
   { key: "golden", label: "Golden SEPA", icon: <Star className="w-3.5 h-3.5" /> },
