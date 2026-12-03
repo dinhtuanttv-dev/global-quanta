@@ -4,10 +4,13 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_INDICATORS, INDICATOR_LIMITS, isDefaultSection, sanitizeIndicators, type IndicatorSettings } from "./indicatorSettings";
 
-export type Section = "rsi" | "macd" | "adx" | "bollinger" | "supertrend" | "vprofile" | "avwap" | "ma" | "stoch" | "stochRsi" | "atr" | "mfi";
+export type Section = "rsi" | "macd" | "adx" | "bollinger" | "supertrend" | "vprofile" | "avwap" | "ma" | "stoch" | "stochRsi" | "atr" | "mfi"
+  | "volMa" | "ichimoku" | "psar" | "cci" | "willr";
 const SECTIONS: { id: Section; label: string }[] = [
   { id: "ma", label: "Đường TB" }, { id: "stoch", label: "Stoch" }, { id: "stochRsi", label: "Stoch RSI" }, { id: "atr", label: "ATR" }, { id: "mfi", label: "MFI" },
   { id: "rsi", label: "RSI" }, { id: "macd", label: "MACD" }, { id: "adx", label: "ADX" }, { id: "bollinger", label: "Bollinger" }, { id: "supertrend", label: "SuperTrend" }, { id: "vprofile", label: "Profile" }, { id: "avwap", label: "AVWAP" },
+  // Pha B (03/12/2026)
+  { id: "ichimoku", label: "Ichimoku" }, { id: "psar", label: "PSAR" }, { id: "cci", label: "CCI" }, { id: "willr", label: "Williams %R" }, { id: "volMa", label: "TB KL" },
 ];
 
 function NumField({ label, value, range, onCommit, testid, step }: { step?: number; label: string; value: number; range: readonly [number, number]; onCommit: (v: number) => void; testid: string }) {
@@ -69,15 +72,17 @@ export default function IndicatorSettingsForm({ value, onChange, ticker, anchor,
               <div key={k} className="grid grid-cols-[1fr_auto] items-center gap-2">
                 <NumField label={`Đường ${k} · chu kỳ`} value={value.ma[`p${k}`]} range={L.ma[`p${k}`]} onCommit={(v) => set("ma", { [`p${k}`]: v } as Partial<IndicatorSettings["ma"]>)} testid={`set-ma-p${k}`} />
                 <Choice label="" value={value.ma[`t${k}`]} onChange={(v) => set("ma", { [`t${k}`]: v } as Partial<IndicatorSettings["ma"]>)} testid={`set-ma-t${k}`}
-                  options={[{ id: "ema", label: "EMA" }, { id: "sma", label: "SMA" }]} />
+                  options={[{ id: "ema", label: "EMA" }, { id: "sma", label: "SMA" }, { id: "wma", label: "WMA" }]} />
               </div>
             ))}
-            <p className="text-[11px] text-slate-500">Mặc định EMA 21 · EMA 50 · EMA 100 · SMA 200 (như trước).</p>
+            <p className="text-[11px] text-slate-500">Mặc định EMA 21 · EMA 50 · EMA 100 · SMA 200 (như trước). WMA = trung bình trọng số tuyến tính.</p>
           </>}
           {open === "stoch" && <>
             <NumField label="%K độ dài" value={value.stoch.length} range={L.stoch.length} onCommit={(v) => set("stoch", { length: v })} testid="set-stoch-length" />
             <NumField label="%K làm mượt" value={value.stoch.smoothK} range={L.stoch.smoothK} onCommit={(v) => set("stoch", { smoothK: v })} testid="set-stoch-smoothk" />
             <NumField label="%D làm mượt" value={value.stoch.smoothD} range={L.stoch.smoothD} onCommit={(v) => set("stoch", { smoothD: v })} testid="set-stoch-smoothd" />
+            <NumField label="Ngưỡng trên" value={value.stoch.upper} range={L.stoch.upper} onCommit={(v) => set("stoch", { upper: v })} testid="set-stoch-upper" />
+            <NumField label="Ngưỡng dưới" value={value.stoch.lower} range={L.stoch.lower} onCommit={(v) => set("stoch", { lower: v })} testid="set-stoch-lower" />
           </>}
           {open === "stochRsi" && <>
             <NumField label="RSI độ dài" value={value.stochRsi.rsiLength} range={L.stochRsi.rsiLength} onCommit={(v) => set("stochRsi", { rsiLength: v })} testid="set-srsi-rsi" />
@@ -86,7 +91,25 @@ export default function IndicatorSettingsForm({ value, onChange, ticker, anchor,
             <NumField label="%D làm mượt" value={value.stochRsi.smoothD} range={L.stochRsi.smoothD} onCommit={(v) => set("stochRsi", { smoothD: v })} testid="set-srsi-d" />
           </>}
           {open === "atr" && <NumField label="Chu kỳ (RMA)" value={value.atr.period} range={L.atr.period} onCommit={(v) => set("atr", { period: v })} testid="set-atr-period" />}
-          {open === "mfi" && <NumField label="Chu kỳ" value={value.mfi.period} range={L.mfi.period} onCommit={(v) => set("mfi", { period: v })} testid="set-mfi-period" />}
+          {open === "mfi" && <>
+            <NumField label="Chu kỳ" value={value.mfi.period} range={L.mfi.period} onCommit={(v) => set("mfi", { period: v })} testid="set-mfi-period" />
+            <NumField label="Ngưỡng trên" value={value.mfi.upper} range={L.mfi.upper} onCommit={(v) => set("mfi", { upper: v })} testid="set-mfi-upper" />
+            <NumField label="Ngưỡng dưới" value={value.mfi.lower} range={L.mfi.lower} onCommit={(v) => set("mfi", { lower: v })} testid="set-mfi-lower" />
+          </>}
+          {open === "volMa" && <NumField label="Chu kỳ (SMA khối lượng)" value={value.volMa.period} range={L.volMa.period} onCommit={(v) => set("volMa", { period: v })} testid="set-volma-period" />}
+          {open === "ichimoku" && <>
+            <NumField label="Tenkan" value={value.ichimoku.tenkan} range={L.ichimoku.tenkan} onCommit={(v) => set("ichimoku", { tenkan: v })} testid="set-ichi-tenkan" />
+            <NumField label="Kijun" value={value.ichimoku.kijun} range={L.ichimoku.kijun} onCommit={(v) => set("ichimoku", { kijun: v })} testid="set-ichi-kijun" />
+            <NumField label="Senkou B" value={value.ichimoku.senkouB} range={L.ichimoku.senkouB} onCommit={(v) => set("ichimoku", { senkouB: v })} testid="set-ichi-senkoub" />
+            <NumField label="Dịch mây / Chikou" value={value.ichimoku.shift} range={L.ichimoku.shift} onCommit={(v) => set("ichimoku", { shift: v })} testid="set-ichi-shift" />
+          </>}
+          {open === "psar" && <>
+            <NumField label="Bước (khởi đầu = mức tăng)" step={0.001} value={value.psar.step} range={L.psar.step} onCommit={(v) => set("psar", { step: v })} testid="set-psar-step" />
+            <NumField label="Tối đa" step={0.01} value={value.psar.max} range={L.psar.max} onCommit={(v) => set("psar", { max: v })} testid="set-psar-max" />
+            <p className="text-[10px] text-slate-500">Tối đa phải ≥ bước (sai -&gt; về 0,02 / 0,2).</p>
+          </>}
+          {open === "cci" && <NumField label="Chu kỳ" value={value.cci.period} range={L.cci.period} onCommit={(v) => set("cci", { period: v })} testid="set-cci-period" />}
+          {open === "willr" && <NumField label="Chu kỳ" value={value.willr.period} range={L.willr.period} onCommit={(v) => set("willr", { period: v })} testid="set-willr-period" />}
           {open === "rsi" && <>
             <NumField label="Chu kỳ" value={value.rsi.period} range={L.rsi.period} onCommit={(v) => set("rsi", { period: v })} testid="set-rsi-period" />
             <NumField label="Ngưỡng trên" value={value.rsi.upper} range={L.rsi.upper} onCommit={(v) => set("rsi", { upper: v })} testid="set-rsi-upper" />

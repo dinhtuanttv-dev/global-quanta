@@ -27,6 +27,18 @@ export function sma(values: number[], period: number): (number | null)[] {
   return out;
 }
 
+/** Pha B (03/12/2026): WMA (TradingView "WMA") — trọng số tuyến tính 1…n, nến gần nhất nặng nhất. */
+export function wma(values: number[], period: number): (number | null)[] {
+  const out: (number | null)[] = new Array(values.length).fill(null);
+  const den = (period * (period + 1)) / 2;
+  for (let i = period - 1; i < values.length; i++) {
+    let s = 0;
+    for (let j = 0; j < period; j++) s += values[i - period + 1 + j] * (j + 1);
+    out[i] = s / den;
+  }
+  return out;
+}
+
 export const MA_SET = [
   { id: "ema21", label: "EMA 21", kind: "ema", period: 21, color: "#3b82f6" },   // xanh dương
   { id: "ema50", label: "EMA 50", kind: "ema", period: 50, color: "#facc15" },   // vàng

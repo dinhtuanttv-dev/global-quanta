@@ -37,7 +37,7 @@ import type { SceneItem } from "../../../lib/ta-command-center/chart/scene";
 import { TVChartManager, MIN_RIGHT_OFFSET, type ChartMarkerInput, type PaneKind } from "../../../lib/ta-command-center/TVChartManager";
 /** TA-T7 (D5): tên ngắn của pane chỉ báo trên thanh chip điện thoại. */
 const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI", macd: "MACD", adx: "ADX", flow: "Dòng tiền", foreign: "Khối ngoại", eosc: "Dao động Elliott",
-  stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI" };
+  stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI", cci: "CCI", willr: "%R" };
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS } from "../../../lib/ta-command-center/chart/scene";
@@ -91,10 +91,10 @@ import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
-import { atr as atrOf, mfi as mfiOf, obv as obvOf, parabolicSar, stochRsi as stochRsiOf, stochastic as stochOf } from "../../../lib/ta-command-center/detectors/extraIndicators";
+import { atr as atrOf, cci as cciOf, mfi as mfiOf, obv as obvOf, parabolicSar, stochRsi as stochRsiOf, stochastic as stochOf, williamsR as willrOf } from "../../../lib/ta-command-center/detectors/extraIndicators";
 import type { SeriesProvenance, SeriesQuality } from "../../../hooks/useTaSeries";
 import PanelBoundary from "./workspace/PanelBoundary";
-import { ICHIMOKU_DEFAULT, MA_SET, ema, ichimoku, sma } from "../../../lib/ta-command-center/detectors/movingAverages";
+import { MA_SET, ema, ichimoku, sma, wma } from "../../../lib/ta-command-center/detectors/movingAverages";
 import { BB_COLORS, ST_COLORS, bollingerBands, superTrend, type BollingerResult, type SuperTrendResult } from "../../../lib/ta-command-center/detectors/bandsTrend";
 import { anchoredVwap, anchorIndexOf, buildVolumeProfile } from "../../../lib/quant-core";
 import type { CorporateActionMark, PriceBasis } from "../../../hooks/useTaSeries";
@@ -647,13 +647,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // ---- 25/10: bộ EMA 21/50/100 · MA 200 và Ichimoku (lớp phủ giá, mặc định tắt) ----
   // TA-T5: 4 đường TB theo chu kỳ / kiểu người dùng chọn (mặc định EMA 21 · 50 · 100 · SMA 200 = đúng như trước). Mã đường (ema21…) giữ làm khoá nội bộ.
-  const maLabel = useMemo(() => Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; return [m.id, `${ind.ma[`t${k}`] === "ema" ? "EMA" : "MA"} ${ind.ma[`p${k}`]}`]; })) as Record<string, string>, [ind.ma]);
+  const maLabel = useMemo(() => Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; const t = ind.ma[`t${k}`]; return [m.id, `${t === "ema" ? "EMA" : t === "wma" ? "WMA" : "MA"} ${ind.ma[`p${k}`]}`]; })) as Record<string, string>, [ind.ma]);
   const maValues = useMemo(() => {
     if (!layerState?.maSet) return null;
     const c = currentBars.map((b) => b.close);
-    return Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; return [m.id, (ind.ma[`t${k}`] === "ema" ? ema : sma)(c, ind.ma[`p${k}`])]; })) as Record<(typeof MA_SET)[number]["id"], (number | null)[]>;
+    return Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; const t = ind.ma[`t${k}`]; return [m.id, (t === "ema" ? ema : t === "wma" ? wma : sma)(c, ind.ma[`p${k}`])]; })) as Record<(typeof MA_SET)[number]["id"], (number | null)[]>;
   }, [layerState?.maSet, currentBars, ind.ma]);
-  const ichiValues = useMemo(() => (layerState?.ichimoku ? ichimoku(currentBars) : null), [layerState?.ichimoku, currentBars]);
+  // Pha B: tham số Ichimoku chỉnh được (mặc định 9 / 26 / 52, dịch 26 — như trước).
+  const ichiValues = useMemo(() => (layerState?.ichimoku ? ichimoku(currentBars, ind.ichimoku) : null), [layerState?.ichimoku, currentBars, ind.ichimoku]);
   useEffect(() => {
     tvApi?.setOverlayLines("ma", maValues ? MA_SET.map((m) => ({ id: m.id, color: TV_STYLE.ma[m.id] ?? m.color, width: m.id === "ma200" ? 2 as const : 1 as const, values: maValues[m.id] })) : null);
   }, [tvApi, maValues]);
@@ -675,7 +676,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     ] : null);
   }, [tvApi, bbValues]);
   const priceDigits = useMemo(() => priceDigitsFor(currentBars), [currentBars]);
-  const psarV = useMemo(() => (layerState?.psar ? parabolicSar(currentBars) : null), [layerState?.psar, currentBars]);
+  // Pha B: bước / tối đa PSAR chỉnh được (bước = điểm khởi đầu = mức tăng; mặc định 0,02 / 0,2 như trước).
+  const psarV = useMemo(() => (layerState?.psar ? parabolicSar(currentBars, { start: ind.psar.step, increment: ind.psar.step, maximum: ind.psar.max }) : null), [layerState?.psar, currentBars, ind.psar]);
   const priceExtras = useMemo(() => priceExtrasReader(maValues, ichiValues, bbValues, stValues, priceDigits, psarV, maLabel), [maValues, ichiValues, bbValues, stValues, priceDigits, psarV, maLabel]);
   // MS-GARCH là dải từ hiện tại nên chỉ có ở khung ngày, không vẽ khi đang xem lại lịch sử.
   const msgarchOn = Boolean(layerState?.msgarch);
@@ -700,22 +702,34 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const atrV = useMemo(() => (layerState?.atr ? atrOf(currentBars, ind.atr.period) : null), [layerState?.atr, currentBars, ind.atr.period]);
   const obvV = useMemo(() => (layerState?.obv ? obvOf(currentBars) : null), [layerState?.obv, currentBars]);
   const mfiV = useMemo(() => (layerState?.mfi ? mfiOf(currentBars, ind.mfi.period) : null), [layerState?.mfi, currentBars, ind.mfi.period]);
+  // Pha B (03/12/2026): CCI · Williams %R (pane) và TB khối lượng (trên pane KL) — chỉ tính khi bật lớp.
+  const cciV = useMemo(() => (layerState?.cci ? cciOf(currentBars, ind.cci.period) : null), [layerState?.cci, currentBars, ind.cci.period]);
+  const willrV = useMemo(() => (layerState?.willr ? willrOf(currentBars, ind.willr.period) : null), [layerState?.willr, currentBars, ind.willr.period]);
+  const volMaV = useMemo(() => (layerState?.volMa ? sma(currentBars.map((b) => b.volume), ind.volMa.period) : null), [layerState?.volMa, currentBars, ind.volMa.period]);
+  useEffect(() => {
+    tvManagerRef.current?.setVolumeMa(volMaV ? currentBars.map((b, i) => ({ date: b.date, value: volMaV[i] })) : null);
+  }, [volMaV, layerState?.volume, chartPrefs.volOverlay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const tv = tvManagerRef.current;
     if (!tv) return;
     const dates = currentBars.map((b) => b.date);
     const lv8020 = [{ price: 80 }, { price: 50, dotted: true }, { price: 20 }];
-    tv.setOscPane("stoch", stochV ? { dates, lines: [{ values: stochV.k, color: TV_STYLE.stoch.k }, { values: stochV.d, color: TV_STYLE.stoch.d }], levels: lv8020, band: { lo: 20, hi: 80, color: TV_STYLE.stoch.band } } : null);
+    // Pha B: ngưỡng Stoch / MFI chỉnh được (mặc định 80 / 20 = như trước).
+    const lvOf = (hi: number, lo: number) => [{ price: hi }, { price: 50, dotted: true }, { price: lo }];
+    const sLv = ind.stoch, mLv = ind.mfi;
+    tv.setOscPane("stoch", stochV ? { dates, lines: [{ values: stochV.k, color: TV_STYLE.stoch.k }, { values: stochV.d, color: TV_STYLE.stoch.d }], levels: lvOf(sLv.upper, sLv.lower), band: { lo: sLv.lower, hi: sLv.upper, color: TV_STYLE.stoch.band } } : null);
     tv.setOscPane("stochRsi", stochRsiV ? { dates, lines: [{ values: stochRsiV.k, color: TV_STYLE.stoch.k }, { values: stochRsiV.d, color: TV_STYLE.stoch.d }], levels: lv8020, band: { lo: 20, hi: 80, color: TV_STYLE.stoch.band } } : null);
     tv.setOscPane("atr", atrV ? { dates, lines: [{ values: atrV, color: TV_STYLE.atr }], format: "price" } : null);
     tv.setOscPane("obv", obvV ? { dates, lines: [{ values: obvV, color: TV_STYLE.obv }], format: "volume" } : null);
-    tv.setOscPane("mfi", mfiV ? { dates, lines: [{ values: mfiV, color: TV_STYLE.mfi.line }], levels: lv8020, band: { lo: 20, hi: 80, color: TV_STYLE.mfi.band } } : null);
+    tv.setOscPane("mfi", mfiV ? { dates, lines: [{ values: mfiV, color: TV_STYLE.mfi.line }], levels: lvOf(mLv.upper, mLv.lower), band: { lo: mLv.lower, hi: mLv.upper, color: TV_STYLE.mfi.band } } : null);
+    tv.setOscPane("cci", cciV ? { dates, lines: [{ values: cciV, color: TV_STYLE.cci.line }], levels: [{ price: 100 }, { price: 0, dotted: true }, { price: -100 }], band: { lo: -100, hi: 100, color: TV_STYLE.cci.band } } : null);
+    tv.setOscPane("willr", willrV ? { dates, lines: [{ values: willrV, color: TV_STYLE.willr.line }], levels: [{ price: -20 }, { price: -50, dotted: true }, { price: -80 }], band: { lo: -80, hi: -20, color: TV_STYLE.willr.band } } : null);
     tv.setPsar(psarV ? currentBars.map((b, i) => ({ date: b.date, value: psarV.sar[i] })) : null);
-  }, [currentBars, stochV, stochRsiV, atrV, obvV, mfiV, psarV]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentBars, stochV, stochRsiV, atrV, obvV, mfiV, psarV, cciV, willrV, ind.stoch.upper, ind.stoch.lower, ind.mfi.upper, ind.mfi.lower]); // eslint-disable-line react-hooks/exhaustive-deps
   // R4: giá trị từng pane tại nến dưới crosshair.
-  const paneValue = useMemo(() => paneValueReader({ bars: currentBars, rsi: rsiResult, macd: macdResult, adx: adxResult, flow: orderFlow?.bars ?? null, extra: { stoch: stochV, stochRsi: stochRsiV, atr: atrV, obv: obvV, mfi: mfiV },
+  const paneValue = useMemo(() => paneValueReader({ bars: currentBars, rsi: rsiResult, macd: macdResult, adx: adxResult, flow: orderFlow?.bars ?? null, extra: { stoch: stochV, stochRsi: stochRsiV, atr: atrV, obv: obvV, mfi: mfiV, cci: cciV, willr: willrV },
     foreign: layerState?.foreign && !isIntradayTf(timeframe) && flow.data?.foreign.length ? foreignByBar(currentBars, flow.data.foreign) : null }),
-  [currentBars, rsiResult, macdResult, adxResult, orderFlow, layerState?.foreign, timeframe, flow.data, stochV, stochRsiV, atrV, obvV, mfiV]);
+  [currentBars, rsiResult, macdResult, adxResult, orderFlow, layerState?.foreign, timeframe, flow.data, stochV, stochRsiV, atrV, obvV, mfiV, cciV, willrV]);
 
   // ---- Elliott Oscillator (khung phụ, bật/tắt bằng lớp elliottOsc) ----
   useEffect(() => {
@@ -1264,7 +1278,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // TA-T7 (D5): điện thoại (< 760px) — tối đa 2 pane chỉ báo mở, pane khác gập thành dải mỏng; thanh chip chọn pane mở.
   const compactMode = wsWidth > 0 && wsWidth < 760;
-  const paneSig = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${chartPrefs.volOverlay}`;
+  const paneSig = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${chartPrefs.volOverlay}`;
   useEffect(() => {
     const tv = tvManagerRef.current;
     if (!tv) return;
@@ -1695,7 +1709,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           />
         )}
         <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
-          <ChartLegend tv={tvApi} bars={currentBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
+          <ChartLegend tv={tvApi} bars={currentBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
             onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings)} />
           <div className="ws-chips">
             {noteDrawn && (
@@ -1947,7 +1961,7 @@ export function priceExtrasReader(ma: Record<(typeof MA_SET)[number]["id"], (num
     const out: { label: string; color: string; value: string; group: LayerKey }[] = [];
     if (ma) for (const m of MA_SET) out.push({ label: maLabel[m.id] ?? m.label, color: TV_STYLE.ma[m.id] ?? m.color, value: f(ma[m.id][i]), group: "maSet" });
     if (ichi) {
-      const j = i - ICHIMOKU_DEFAULT.shift;
+      const j = i - ichi.shift;
       out.push({ label: "Tenkan", color: ICHI_COLORS.tenkan, value: f(ichi.tenkan[i]), group: "ichimoku" }, { label: "Kijun", color: ICHI_COLORS.kijun, value: f(ichi.kijun[i]), group: "ichimoku" },
         { label: "Mây A/B", color: "#94a3b8", value: j >= 0 ? `${f(ichi.spanA[j])} / ${f(ichi.spanB[j])}` : "—", group: "ichimoku" });
     }
@@ -1971,7 +1985,9 @@ export function paneValueReader(src: {
   adx: { series: (number | null)[]; plusDI: (number | null)[]; minusDI: (number | null)[] };
   flow: { date: string; delta: number; cvd: number; source: string }[] | null; foreign: { date: string; net: number; cum: number }[] | null;
   /** TA-T4: giá trị các pane chỉ báo mới (null = lớp tắt). */
-  extra?: { stoch: { k: (number | null)[]; d: (number | null)[] } | null; stochRsi: { k: (number | null)[]; d: (number | null)[] } | null; atr: (number | null)[] | null; obv: number[] | null; mfi: (number | null)[] | null };
+  extra?: { stoch: { k: (number | null)[]; d: (number | null)[] } | null; stochRsi: { k: (number | null)[]; d: (number | null)[] } | null; atr: (number | null)[] | null; obv: number[] | null; mfi: (number | null)[] | null;
+    /** Pha B (tuỳ chọn — nơi gọi cũ không truyền vẫn đúng). */
+    cci?: (number | null)[] | null; willr?: (number | null)[] | null };
 }): (kind: string, i: number) => string | null {
   const flowAt = new Map((src.flow ?? []).map((f) => [f.date, f]));
   const forAt = new Map((src.foreign ?? []).map((f) => [f.date, f]));
@@ -1990,6 +2006,7 @@ export function paneValueReader(src: {
       case "atr": { const v = src.extra?.atr?.[i]; return v == null ? "chưa đủ dữ liệu" : n(v); }
       case "obv": { const v = src.extra?.obv?.[i]; return v == null ? null : fmtBig(v); }
       case "mfi": { const v = src.extra?.mfi?.[i]; return v == null ? "chưa đủ dữ liệu" : n(v, 1); }
+      case "cci": case "willr": { const v = src.extra?.[kind]?.[i]; return v == null ? "chưa đủ dữ liệu" : n(v, 1); }
       default: return null;
     }
   };
