@@ -124,8 +124,8 @@ interface Cand { len: number; node: WaveNode; edgeStart?: boolean }
  *   strictMotive: loại cấu trúc đẩy không TIẾN (P5 không vượt P0 theo chiều sóng 1) — lỗi L10 tìm thấy ở EW0;
  *   edgeStart: chặng đơn ở mép phải mang nhãn 1 / A của cấu trúc kế tiếp, chọn theo xen kẽ với cấu trúc liền trước.
  */
-interface ParseCfg { rankOf: ((i: number) => number) | null; strictMotive: boolean; edgeStart: boolean }
-const CFG_OFF: ParseCfg = { rankOf: null, strictMotive: false, edgeStart: false };
+interface ParseCfg { rankOf: ((i: number) => number) | null; strictMotive: boolean; edgeStart: boolean; noEdge: boolean }
+const CFG_OFF: ParseCfg = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false };
 let CFG: ParseCfg = CFG_OFF;
 export const RANK_BONUS = 0.15;
 const rankBonus = (a: TreePivot, b: TreePivot) => (CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0);
@@ -141,7 +141,7 @@ const partialScore = (len: number, sig: number, tag: PatternTag) => len * 0.35 +
 /** Chặng không thuộc cấu trúc nào ("mồ côi"): phạt mỗi chặng; chặng cuối đang chạy phạt nhẹ hơn. */
 export const ORPHAN_COST = -0.6, ORPHAN_EDGE_COST = -0.25;
 
-function makeNode(level: number, kind: NodeKind, pattern: PatternTag | null, children: WaveNode[], complete: boolean, score: number, fit: PatternFit | null): WaveNode {
+export function makeNode(level: number, kind: NodeKind, pattern: PatternTag | null, children: WaveNode[], complete: boolean, score: number, fit: PatternFit | null): WaveNode {
   const start = children[0].start, end = children[children.length - 1].end;
   return { level, kind, pattern, complete, provisional: children.some((c) => c.provisional), dir: end.price >= start.price ? 1 : -1,
     start, end, children, childLabels: [], sig: kind === "motive" ? 5 : kind === "corrective" ? 3 : 1, score, fit };
@@ -179,7 +179,7 @@ export function candidatesAt(c: ElliottCandle[], nodes: WaveNode[], j: number, l
   }
   // Dở dang ở mép phải
   const rest = m - j;
-  if (rest >= 1 && rest <= 4) {
+  if (!CFG.noEdge && rest >= 1 && rest <= 4) {
     const p = pts(rest), seg = nodes.slice(j);
     if (extremesOk(c, p)) {
       const L = (a: TreePivot, b: TreePivot) => Math.abs(b.price - a.price);
@@ -239,12 +239,36 @@ export function parseLevel(c: ElliottCandle[], nodes: WaveNode[], level: number,
     const cands = candidatesAt(c, nodes, j, level);
     for (const prev of best[j]) {
       const orphan: WaveNode = { ...nodes[j], level, kind: "orphan", pattern: null, children: [nodes[j]], complete: true, childLabels: [], sig: 1, score: 0, fit: null };
-      push(j + 1, { score: prev.score + (j === m - 1 ? ORPHAN_EDGE_COST : ORPHAN_COST), nodes: [...prev.nodes, orphan] });
+      push(j + 1, { score: prev.score + (j === m - 1 && !CFG.noEdge ? ORPHAN_EDGE_COST : ORPHAN_COST), nodes: [...prev.nodes, orphan] });
       for (const cd of cands) push(j + cd.len, { score: prev.score + cd.node.score + edgeBonus(prev, cd), nodes: [...prev.nodes, cd.node] });
     }
   }
   return best[m];
 }
+
+/**
+ * v4.1 (EW3): chạy bộ phân tích trên một đoạn nút với ngữ cảnh do nơi gọi cung cấp (vai trò pivot cho extremesOk + cờ v4).
+ * edge = false: đoạn đã KẾT THÚC (không có ứng viên dở dang ở mép phải). Khôi phục trạng thái module sau khi chạy.
+ */
+export function withParseContext<T>(ctx: { roleH: Set<number>; roleL: Set<number>; strictMotive?: boolean; edgeStart?: boolean }, fn: () => T): T {
+  const saved = { cfg: CFG, h: ROLE_H, l: ROLE_L };
+  CFG = { rankOf: null, strictMotive: !!ctx.strictMotive, edgeStart: !!ctx.edgeStart, noEdge: false };
+  ROLE_H = ctx.roleH; ROLE_L = ctx.roleL;
+  try { return fn(); } finally { CFG = saved.cfg; ROLE_H = saved.h; ROLE_L = saved.l; }
+}
+/** Trong withParseContext: ứng viên cho đúng một cấu trúc phủ TOÀN BỘ dãy nút (đoạn đã xong hoặc đang chạy ở mép phải). */
+export function wholeSpanCandidates(c: ElliottCandle[], nodes: WaveNode[], level: number, edge: boolean): WaveNode[] {
+  const prev = CFG;
+  CFG = { ...CFG, noEdge: !edge };
+  try { return candidatesAt(c, nodes, 0, level).filter((cd) => cd.len === nodes.length && (edge || cd.node.complete)).map((cd) => cd.node); } finally { CFG = prev; }
+}
+/** Trong withParseContext: quy hoạch động như v3 trên dãy nút (edge = có mép phải đang chạy). */
+export function parseNodes(c: ElliottCandle[], nodes: WaveNode[], level: number, edge: boolean) {
+  const prev = CFG;
+  CFG = { ...CFG, noEdge: !edge };
+  try { return parseLevel(c, nodes, level); } finally { CFG = prev; }
+}
+export const labelNode = (n: WaveNode) => assignLabels(n);
 
 function assignLabels(n: WaveNode) {
   if (n.kind !== "motive" && n.kind !== "corrective") return;
@@ -269,7 +293,7 @@ export interface BuildTreeOptions {
 }
 
 export function buildWaveTree(candles: ElliottCandle[], opts: BuildTreeOptions = {}): WaveTree | null {
-  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart };
+  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart, noEdge: false };
   try { return buildWaveTreeInner(candles, opts); } finally { CFG = CFG_OFF; }
 }
 

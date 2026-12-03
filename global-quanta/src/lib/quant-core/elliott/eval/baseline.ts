@@ -138,3 +138,21 @@ function nextDay(d: string) {
   x.setUTCDate(x.getUTCDate() + 1);
   return x.toISOString().slice(0, 10);
 }
+
+/**
+ * M6 cho engine phân tích CHUNG (EW3): mỗi phiên dựng cây Tuần + cây chỉ-bậc-Ngày từ cùng chuỗi tới phiên đó.
+ * Trả kèm tỉ lệ phủ (phiên có đủ cả hai cách đếm / tổng phiên) — M6 = 100% chỉ có nghĩa khi tỉ lệ phủ cũng cao.
+ */
+export function runNestingJoint(daily: Bar[], fromDate: string, joint: (c: ElliottCandle[]) => { weekly: WaveTree | null; dailyOnly: WaveTree | null }, step = 1, toDate?: string): { m6: number | null; steps: number; total: number; coverage: number | null } {
+  const dayIdx = indexOf(daily);
+  let ok = 0, n = 0, total = 0;
+  for (let i = 0; i < daily.length; i++) {
+    if (daily[i].date < fromDate || (toDate && daily[i].date > toDate) || (i % step !== 0 && i !== daily.length - 1)) continue;
+    total++;
+    const j = joint(toCandles(daily.slice(0, i + 1)));
+    const r = nestedOk(j.dailyOnly, j.weekly, dayIdx);
+    if (r == null) continue;
+    n++; if (r) ok++;
+  }
+  return { m6: n ? Math.round((ok / n) * 1000) / 1000 : null, steps: n, total, coverage: total ? Math.round((n / total) * 1000) / 1000 : null };
+}
