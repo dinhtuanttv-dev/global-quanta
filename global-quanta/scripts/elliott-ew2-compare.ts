@@ -18,6 +18,8 @@ import ew0 from "../src/lib/quant-core/elliott/eval/ew0-baseline.json";
 const mode = process.argv[2] === "oos" ? "oos" : "is";
 const dir = path.resolve(process.argv[3] ?? path.join(os.tmpdir(), "gq-elliott-history"));
 const g = gold as unknown as GoldSet;
+// Nhãn đã duyệt phải khớp mã băm đã khoá — không chấm trên nhãn bị sửa ngoài quy trình duyệt.
+if (g.status === "approved" && createHash("sha256").update(JSON.stringify(g.frames)).digest("hex") !== g.sha256) throw new Error("Nhãn chuẩn không khớp mã băm đã khoá");
 const v4: Engine = (c) => buildWaveTreeV4(c);
 // Khoảng cuốn chiếu TRONG MẪU (thiết kế): Tuần 2010→2018 (sau neo đáy 2009), Ngày 2021→2023.
 const IS = { W: { walkFrom: "2010-01-01", walkTo: g.frames.W.inSampleUntil }, D: { walkFrom: "2021-01-01", walkTo: g.frames.D.inSampleUntil } };
@@ -29,7 +31,7 @@ async function main() {
   const synthNoise = [0.005, 0.01, 0.02];
   const synth = (e: Engine) => synthNoise.map((n) => runSynthetic(200, n, e));
   const out: any = { version: "EW2-compare-1", mode, engines: { v3: WAVE_TREE_VERSION, v4: WAVE_TREE_V4_VERSION }, generatedAt: new Date().toISOString(),
-    data: { asOf: res.asOf, dailyBars: daily.length }, gold: { version: g.version, status: g.status, sha256Frames: createHash("sha256").update(JSON.stringify(g.frames)).digest("hex") } };
+    data: { asOf: res.asOf, dailyBars: daily.length }, gold: { version: g.version, status: g.status, approvedAt: g.approvedAt, sha256Locked: g.sha256, sha256Frames: createHash("sha256").update(JSON.stringify(g.frames)).digest("hex") } };
   if (mode === "is") {
     out.weekly = {
       v3_750: runWeekly(daily, g.frames.W, "750", v3Engine, IS.W), v3_long: runWeekly(daily, g.frames.W, "long", v3Engine, IS.W),
@@ -117,7 +119,7 @@ function renderMd(o: any) {
   return `# 06 · Kết quả EW2 — pivot đa thang và neo (${o.engines.v4})
 
 *Sinh tự động bởi \`scripts/elliott-ew2-compare.ts oos\` · ${o.generatedAt.slice(0, 10)} · VNINDEX tới ${o.data.asOf} (${o.data.dailyBars} phiên).*
-*Nhãn chuẩn \`${o.gold.version}\` (${o.gold.status === "draft" ? "BẢN NHÁP — chờ anh duyệt" : "đã duyệt"}), mã băm \`${o.gold.sha256Frames.slice(0, 16)}…\` — cùng bản EW0.*
+*Nhãn chuẩn \`${o.gold.version}\` (${o.gold.status === "draft" ? "BẢN NHÁP — chờ anh duyệt" : `ĐÃ DUYỆT ${o.gold.approvedAt ?? ""}, khoá mã băm`}), mã băm \`${o.gold.sha256Frames.slice(0, 16)}…\` — cùng bản EW0.*
 
 ## 1. Engine v4.0 làm gì
 
@@ -158,7 +160,7 @@ ${notes(o)}
 
 ## 5. Kết luận
 
-**${passAll ? "EW2 ĐẠT cả các cổng." : "EW2 KHÔNG ĐẠT đủ cổng."}** — ${passAll ? "v4.0 là nền cho EW3 (bậc tuyệt đối + lồng Tháng → Tuần → Ngày)." : "ghi rõ cổng trượt ở bảng trên; v4.0 vẫn là nền cho EW3 nhưng không được nói là ổn định hơn ở các cổng trượt."} Đây là kiểm độ đúng / độ ổn định của cách đếm, **không** phải lợi thế giao dịch. Số đo trên nhãn **bản nháp**; chạy lại khi anh duyệt nhãn.
+**${passAll ? "EW2 ĐẠT cả các cổng." : "EW2 KHÔNG ĐẠT đủ cổng."}** — ${passAll ? "v4.0 là nền cho EW3 (bậc tuyệt đối + lồng Tháng → Tuần → Ngày)." : "ghi rõ cổng trượt ở bảng trên; v4.0 vẫn là nền cho EW3 nhưng không được nói là ổn định hơn ở các cổng trượt."} Đây là kiểm độ đúng / độ ổn định của cách đếm, **không** phải lợi thế giao dịch. ${o.gold.status === "draft" ? "Số đo trên nhãn **bản nháp**; chạy lại khi anh duyệt nhãn." : "Số đo trên nhãn **đã duyệt** (khoá mã băm)."}
 `;
 }
 
