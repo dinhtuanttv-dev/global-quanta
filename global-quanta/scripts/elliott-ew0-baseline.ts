@@ -16,6 +16,8 @@ import { WAVE_TREE_VERSION } from "../src/lib/quant-core/elliott/v3/waveTree";
 
 const dir = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), "gq-elliott-history"));
 const g = gold as unknown as GoldSet;
+// Nhãn đã duyệt phải khớp mã băm đã khoá — không chấm trên nhãn bị sửa ngoài quy trình duyệt.
+if (g.status === "approved" && createHash("sha256").update(JSON.stringify(g.frames)).digest("hex") !== g.sha256) throw new Error("Nhãn chuẩn không khớp mã băm đã khoá");
 
 async function main() {
   const t0 = Date.now();
@@ -36,7 +38,7 @@ async function main() {
   const report = {
     version: "EW0-baseline-1", engine: WAVE_TREE_VERSION, generatedAt: new Date().toISOString(),
     data: { symbol: "VNINDEX", asOf: res.asOf, dailyBars: daily.length, sources: res.sources, gaps: res.gaps, closeOnlyUntil: res.closeOnlyUntil },
-    gold: { version: g.version, status: g.status, sha256Frames: goldHash, ruleViolations: violations },
+    gold: { version: g.version, status: g.status, approvedAt: g.approvedAt, sha256Locked: g.sha256, sha256Frames: goldHash, ruleViolations: violations },
     weekly: { "750": w750, long: wLong }, daily: d, nesting: { "750": n750, long: nLong }, synthetic: synth,
     runtimeSec: Math.round((Date.now() - t0) / 100) / 10,
   };
@@ -82,9 +84,9 @@ function renderMd(r: any) {
 
 *Sinh tự động bởi \`scripts/elliott-ew0-baseline.ts\` · ${r.generatedAt.slice(0, 10)} · dữ liệu VNINDEX tới ${r.data.asOf} (${r.data.dailyBars} phiên; ${r.data.sources.map((s: any) => `${s.source} ${s.from}→${s.to}`).join(", ")}).*
 
-**Nhãn chuẩn:** \`${r.gold.version}\` (${r.gold.status === "draft" ? "BẢN NHÁP — chờ anh duyệt" : "đã duyệt"}), mã băm khối nhãn \`${r.gold.sha256Frames.slice(0, 16)}…\`. Kiểm luật cứng của nhãn: Tuần ${r.gold.ruleViolations.W.length} vi phạm, Ngày ${r.gold.ruleViolations.D.length} vi phạm.
+**Nhãn chuẩn:** \`${r.gold.version}\` (${r.gold.status === "draft" ? "BẢN NHÁP — chờ anh duyệt" : `ĐÃ DUYỆT ${r.gold.approvedAt ?? ""}, khoá mã băm`}), mã băm khối nhãn \`${r.gold.sha256Frames.slice(0, 16)}…\`. Kiểm luật cứng của nhãn: Tuần ${r.gold.ruleViolations.W.length} vi phạm, Ngày ${r.gold.ruleViolations.D.length} vi phạm.
 
-> Số mốc tính trên **bản nháp**. Khi anh sửa nhãn, chạy lại script để có số mốc chính thức (khoá mã băm) trước EW2.
+> ${r.gold.status === "draft" ? "Số mốc tính trên **bản nháp**. Khi anh sửa nhãn, chạy lại script để có số mốc chính thức (khoá mã băm) trước EW2." : "Số mốc **chính thức**: nhãn đã duyệt, khoá mã băm."}
 
 ## 1. VNINDEX
 

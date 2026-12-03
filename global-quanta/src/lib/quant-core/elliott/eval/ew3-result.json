@@ -2,14 +2,16 @@
   "version": "EW3-compare-1",
   "mode": "oos",
   "engine": "ew-v4.1",
-  "generatedAt": "2026-12-03T15:14:00.477Z",
+  "generatedAt": "2026-12-03T15:25:44.734Z",
   "data": {
     "asOf": "2026-12-03",
     "dailyBars": 6410
   },
   "gold": {
-    "version": "gold-1-draft",
-    "status": "draft",
+    "version": "gold-1",
+    "status": "approved",
+    "approvedAt": "2026-12-03",
+    "sha256Locked": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76",
     "sha256Frames": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76"
   },
   "weekly": {
@@ -323,7 +325,7 @@
     },
     "daily": {
       "tf": "D",
-      "config": "long",
+      "config": "750",
       "degrees": [
         "intermediate",
         "minor"
@@ -630,5 +632,5 @@
       "rule": "= 0"
     }
   ],
-  "runtimeSec": 92
+  "runtimeSec": 101.1
 }

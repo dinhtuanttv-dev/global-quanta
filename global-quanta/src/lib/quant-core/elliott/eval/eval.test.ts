@@ -1,4 +1,5 @@
 // Elliott Pro v4 · EW0: kiểm thử thước đo (nhãn chuẩn, bộ sinh sóng giả, hàm chấm).
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import gold from "../gold/vnindex.gold.json";
 import { DEGREES, degreeNotation, goldRuleViolations, naturalStep, normalizeToken, type GoldFrame, type GoldSet } from "./gold";
@@ -11,9 +12,10 @@ const G = gold as unknown as GoldSet;
 
 describe("nhãn chuẩn VNINDEX (bản nháp)", () => {
   it("là bản nháp chưa duyệt, chưa khoá mã băm", () => {
-    expect(G.status).toBe("draft");
-    expect(G.approvedBy).toBeNull();
-    expect(G.sha256).toBeNull();
+    // Đã duyệt 03/12/2026: khối nhãn khoá bằng mã băm — sửa nhãn mà không duyệt lại / cập nhật mã băm -> test đỏ.
+    expect(G.status).toBe("approved");
+    expect(G.approvedBy).toBe("dinhtuanttv-dev");
+    expect(G.sha256).toBe(createHash("sha256").update(JSON.stringify(G.frames)).digest("hex"));
   });
   it.each(["W", "D"] as const)("khung %s: ngày tăng dần, giá dương, bậc + nhãn hợp lệ, không vi phạm luật cứng", (tf) => {
     const f = G.frames[tf];

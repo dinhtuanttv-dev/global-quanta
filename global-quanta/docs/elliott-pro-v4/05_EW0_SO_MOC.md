@@ -2,9 +2,9 @@
 
 *Sinh tự động bởi `scripts/elliott-ew0-baseline.ts` · 2026-12-03 · dữ liệu VNINDEX tới 2026-12-03 (6410 phiên; DNSE 2000-07-28→2017-08-23, VNDIRECT_FINFO 2017-08-24→2026-12-03).*
 
-**Nhãn chuẩn:** `gold-1-draft` (BẢN NHÁP — chờ anh duyệt), mã băm khối nhãn `df3df696e01b6504…`. Kiểm luật cứng của nhãn: Tuần 0 vi phạm, Ngày 0 vi phạm.
+**Nhãn chuẩn:** `gold-1` (ĐÃ DUYỆT 2026-12-03, khoá mã băm), mã băm khối nhãn `df3df696e01b6504…`. Kiểm luật cứng của nhãn: Tuần 0 vi phạm, Ngày 0 vi phạm.
 
-> Số mốc tính trên **bản nháp**. Khi anh sửa nhãn, chạy lại script để có số mốc chính thức (khoá mã băm) trước EW2.
+> Số mốc **chính thức**: nhãn đã duyệt, khoá mã băm.
 
 ## 1. VNINDEX
 

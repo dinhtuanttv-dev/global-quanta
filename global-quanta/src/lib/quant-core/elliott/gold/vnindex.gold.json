@@ -1,10 +1,10 @@
 {
-  "version": "gold-1-draft",
+  "version": "gold-1",
   "symbol": "VNINDEX",
-  "status": "draft",
-  "approvedBy": null,
-  "approvedAt": null,
-  "sha256": null,
+  "status": "approved",
+  "approvedBy": "dinhtuanttv-dev",
+  "approvedAt": "2026-12-03",
+  "sha256": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76",
   "rubric": "docs/elliott-pro-v4/02_DU_LIEU_VA_NHAN_CHUAN.md §2.3",
   "frames": {
     "W": {

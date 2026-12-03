@@ -1,7 +1,7 @@
 # 06 · Kết quả EW2 — pivot đa thang và neo (ew-v4.0)
 
 *Sinh tự động bởi `scripts/elliott-ew2-compare.ts oos` · 2026-12-03 · VNINDEX tới 2026-12-03 (6410 phiên).*
-*Nhãn chuẩn `gold-1-draft` (BẢN NHÁP — chờ anh duyệt), mã băm `df3df696e01b6504…` — cùng bản EW0.*
+*Nhãn chuẩn `gold-1` (ĐÃ DUYỆT 2026-12-03, khoá mã băm), mã băm `df3df696e01b6504…` — cùng bản EW0.*
 
 ## 1. Engine v4.0 làm gì
 
@@ -71,4 +71,4 @@ Cuốn chiếu trong mẫu: Tuần 2010→2018, Ngày 2021→2023; dữ liệu g
 
 ## 5. Kết luận
 
-**EW2 ĐẠT cả các cổng.** — v4.0 là nền cho EW3 (bậc tuyệt đối + lồng Tháng → Tuần → Ngày). Đây là kiểm độ đúng / độ ổn định của cách đếm, **không** phải lợi thế giao dịch. Số đo trên nhãn **bản nháp**; chạy lại khi anh duyệt nhãn.
+**EW2 ĐẠT cả các cổng.** — v4.0 là nền cho EW3 (bậc tuyệt đối + lồng Tháng → Tuần → Ngày). Đây là kiểm độ đúng / độ ổn định của cách đếm, **không** phải lợi thế giao dịch. Số đo trên nhãn **đã duyệt** (khoá mã băm).

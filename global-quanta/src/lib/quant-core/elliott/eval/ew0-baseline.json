@@ -1,7 +1,7 @@
 {
   "version": "EW0-baseline-1",
   "engine": "ew-v3.1",
-  "generatedAt": "2026-12-03T14:04:18.317Z",
+  "generatedAt": "2026-12-03T15:25:18.274Z",
   "data": {
     "symbol": "VNINDEX",
     "asOf": "2026-12-03",
@@ -22,8 +22,10 @@
     "closeOnlyUntil": "2006-04-10"
   },
   "gold": {
-    "version": "gold-1-draft",
-    "status": "draft",
+    "version": "gold-1",
+    "status": "approved",
+    "approvedAt": "2026-12-03",
+    "sha256Locked": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76",
     "sha256Frames": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76",
     "ruleViolations": {
       "W": [],
@@ -162,7 +164,7 @@
   },
   "daily": {
     "tf": "D",
-    "config": "long",
+    "config": "750",
     "degrees": [
       "intermediate",
       "minor"
@@ -268,5 +270,5 @@
       "m7": 14
     }
   ],
-  "runtimeSec": 17.6
+  "runtimeSec": 19.2
 }

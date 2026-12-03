@@ -48,6 +48,7 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
 - Bản nháp nhãn: `src/lib/quant-core/elliott/gold/vnindex.gold.json`; trang duyệt `?tab=phan-tich-ky-thuat&elliottGold=1`.
 - **Quy tắc EW1 áp dụng:** với engine hiện tại, lịch sử dài kém cấu hình 750 phiên ở M1 F1 và M4, nên khung Tuần của panel **chưa đổi**. Lịch sử dài dùng cho trang duyệt nhãn và cho engine mới ở EW2–EW3.
 - Phát hiện mới L10 (nêm mở rộng không tiến) đưa vào EW2.
+- **Nhãn chuẩn đã duyệt 03/12/2026** (`gold-1`, người duyệt `dinhtuanttv-dev`), khoá mã băm khối nhãn `df3df696e01b6504…` trong tệp; kiểm thử và cả ba script chấm từ chối nhãn không khớp mã băm. Chạy lại EW0 / EW2 / EW3 trên nhãn đã duyệt: mọi số đo giữ nguyên (khối nhãn không đổi so với bản nháp).
 
 ## EW2 · Pivot đa thang và neo
 

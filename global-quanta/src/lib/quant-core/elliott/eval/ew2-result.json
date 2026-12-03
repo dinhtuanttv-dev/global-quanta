@@ -5,14 +5,16 @@
     "v3": "ew-v3.1",
     "v4": "ew-v4.0"
   },
-  "generatedAt": "2026-12-03T14:42:20.389Z",
+  "generatedAt": "2026-12-03T15:25:20.500Z",
   "data": {
     "asOf": "2026-12-03",
     "dailyBars": 6410
   },
   "gold": {
-    "version": "gold-1-draft",
-    "status": "draft",
+    "version": "gold-1",
+    "status": "approved",
+    "approvedAt": "2026-12-03",
+    "sha256Locked": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76",
     "sha256Frames": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76"
   },
   "weekly": {
@@ -322,7 +324,7 @@
     },
     "daily": {
       "tf": "D",
-      "config": "long",
+      "config": "750",
       "degrees": [
         "intermediate",
         "minor"
@@ -473,5 +475,5 @@
       "rule": "≥ số mốc EW0"
     }
   ],
-  "runtimeSec": 20.9
+  "runtimeSec": 22.1
 }
