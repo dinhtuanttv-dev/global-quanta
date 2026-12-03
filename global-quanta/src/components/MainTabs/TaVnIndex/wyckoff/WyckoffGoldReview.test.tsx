@@ -8,7 +8,7 @@ import type { WyGoldSet } from "../../../../lib/quant-core/wyckoffPro/eval/gold"
 const G = gold as unknown as WyGoldSet;
 const { setMarkers } = vi.hoisted(() => ({ setMarkers: vi.fn() }));
 vi.mock("lightweight-charts-v5", () => ({
-  createChart: () => ({ addSeries: () => ({ setData: vi.fn() }), applyOptions: vi.fn(), priceScale: () => ({ applyOptions: vi.fn() }), timeScale: () => ({ fitContent: vi.fn(), setVisibleRange: vi.fn() }), remove: vi.fn() }),
+  createChart: () => ({ addSeries: () => ({ setData: vi.fn() }), removeSeries: vi.fn(), applyOptions: vi.fn(), priceScale: () => ({ applyOptions: vi.fn() }), timeScale: () => ({ fitContent: vi.fn(), setVisibleRange: vi.fn() }), remove: vi.fn() }),
   createSeriesMarkers: () => ({ setMarkers }),
   CandlestickSeries: {}, HistogramSeries: {}, LineSeries: {},
 }));

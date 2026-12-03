@@ -4,7 +4,7 @@
 //   bảng sửa cấu trúc / pha / sự kiện (lưu trên máy này), kiểm bảng tiêu chí trực tiếp, xuất JSON để khoá bản duyệt.
 //   Engine KHÔNG đọc bản sửa trên máy.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CandlestickSeries, HistogramSeries, LineSeries, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type SeriesMarker, type Time, type WhitespaceData, type LineData } from "lightweight-charts-v5";
+import { CandlestickSeries, HistogramSeries, LineSeries, createChart, createSeriesMarkers, type IChartApi, type ISeriesApi, type SeriesMarker, type Time, type LineData } from "lightweight-charts-v5";
 import goldDraft from "../../../../lib/quant-core/wyckoffPro/gold/wp0.gold.json";
 import { goldViolations, WY_EVENTS, WY_PHASES, type GoldFrame, type GoldStructure, type GoldSymbol, type WyEventType, type WyGoldSet, type WyKind, type WyPhase } from "../../../../lib/quant-core/wyckoffPro/eval/gold";
 import { useElliottHistory } from "../../../../hooks/useElliottHistory";
@@ -47,8 +47,8 @@ function GoldChart({ symbol, tf, frame, focus }: { symbol: string; tf: "D" | "W"
   const chart = useRef<IChartApi | null>(null);
   const candles = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const vol = useRef<ISeriesApi<"Histogram"> | null>(null);
-  const sup = useRef<ISeriesApi<"Line"> | null>(null);
-  const res = useRef<ISeriesApi<"Line"> | null>(null);
+  /** Mỗi cấu trúc một cặp đường hỗ trợ / kháng cự riêng (đường liền không nối qua khoảng trống giữa hai cấu trúc). */
+  const lines = useRef<ISeriesApi<"Line">[]>([]);
   const markers = useRef<ReturnType<typeof createSeriesMarkers<Time>> | null>(null);
   const { data, error, isLoading } = useElliottHistory(symbol, tf);
   const bars = useMemo(() => (data?.bars ?? []).filter((b) => b.date >= (tf === "W" ? "2012-06-01" : "2020-09-01")), [data, tf]);
@@ -64,13 +64,11 @@ function GoldChart({ symbol, tf, frame, focus }: { symbol: string; tf: "D" | "W"
     candles.current = c.addSeries(CandlestickSeries, { upColor: "#34d399", downColor: "#fb7185", borderVisible: false, wickUpColor: "#34d399", wickDownColor: "#fb7185" });
     vol.current = c.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, color: "rgba(148,163,184,0.35)" });
     c.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-    sup.current = c.addSeries(LineSeries, { color: "#79a8ff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
-    res.current = c.addSeries(LineSeries, { color: "#f8fafc", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
     markers.current = createSeriesMarkers(candles.current, []);
     chart.current = c;
     const ro = new ResizeObserver(() => c.applyOptions({ width: box.current?.clientWidth ?? 600 }));
     ro.observe(box.current);
-    return () => { ro.disconnect(); c.remove(); chart.current = null; candles.current = null; vol.current = null; sup.current = null; res.current = null; markers.current = null; };
+    return () => { ro.disconnect(); c.remove(); chart.current = null; candles.current = null; vol.current = null; lines.current = []; markers.current = null; };
   }, []);
 
   useEffect(() => {
@@ -82,14 +80,22 @@ function GoldChart({ symbol, tf, frame, focus }: { symbol: string; tf: "D" | "W"
 
   // Biên range (đường hỗ trợ / kháng cự theo từng cấu trúc) + dấu sự kiện + mốc pha.
   useEffect(() => {
-    if (!sup.current || !res.current || !markers.current || !bars.length) return;
+    const c = chart.current;
+    if (!c || !markers.current || !bars.length) return;
     const ss = [...frame.structures].sort((a, b) => a.start.localeCompare(b.start));
-    const line = (pick: (s: GoldStructure) => number): (LineData<Time> | WhitespaceData<Time>)[] => bars.map((b) => {
-      const s = ss.find((x) => b.date >= x.start && b.date <= (x.end ?? "9999"));
-      return s ? { time: b.date as Time, value: pick(s), color: colorOf(s) } : { time: b.date as Time };
-    });
-    sup.current.setData(line((s) => s.support));
-    res.current.setData(line((s) => s.resistance));
+    // Range chỉ vẽ qua Phase A–D (Phase E là lúc giá đã rời range); giữa hai cấu trúc là khoảng trống, không nối nét.
+    const rangeEnd = (s: GoldStructure) => s.phases.find((p) => p.phase === "E")?.from ?? s.end ?? "9999";
+    for (const l of lines.current) c.removeSeries(l);
+    lines.current = [];
+    for (const s of ss) {
+      const inRange = bars.filter((b) => b.date >= s.start && b.date < rangeEnd(s));
+      if (inRange.length < 2) continue;
+      for (const [v, color] of [[s.support, "#79a8ff"], [s.resistance, "#f8fafc"]] as const) {
+        const l = c.addSeries(LineSeries, { color, lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+        l.setData(inRange.map((b): LineData<Time> => ({ time: b.date as Time, value: v })));
+        lines.current.push(l);
+      }
+    }
     const m: SeriesMarker<Time>[] = [];
     for (const s of ss) {
       for (const p of s.phases) { const b = barOn(bars, p.from); if (b) m.push({ time: b.date as Time, position: "aboveBar", shape: "square", size: 0.4, color: colorOf(s), text: p.phase }); }
@@ -224,7 +230,7 @@ export default function WyckoffGoldReview() {
       </header>
       <p className="text-[11px] text-slate-400 leading-relaxed">
         Bản nháp do quy tắc đơn giản dựng ({DRAFT.draftMethod.split(":")[0]}), <b className="text-slate-200">khác engine sẽ được chấm</b>; mọi cấu trúc để tin cậy "thấp" tới khi anh duyệt.
-        Biên range theo SC/BC và AR (không theo râu climax). Đường xanh = hỗ trợ, trắng = kháng cự; chữ A–E = mốc pha; màu xanh lá = phía mua, đỏ = phía bán.
+        Biên range theo SC/BC và AR (không theo râu climax). Đường xanh dương = hỗ trợ, trắng = kháng cự (vẽ qua Phase A–D); chữ A–E = mốc pha; màu xanh lá = phía mua, đỏ = phía bán.
         Bản sửa chỉ lưu trên máy này; bấm <b className="text-slate-200">Tải JSON</b> hoặc <b className="text-slate-200">Sao chép JSON</b> rồi gửi lại để khoá bản duyệt (mã băm).
         Trong mẫu: {tf === "W" ? "tới hết 2021" : "tới hết 2023"} · ngoài mẫu: sau đó.
       </p>
