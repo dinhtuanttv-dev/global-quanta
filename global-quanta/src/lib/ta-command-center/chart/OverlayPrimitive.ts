@@ -12,6 +12,10 @@ import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQua
 export const toTime = chartTime;
 
 const FONT = "600 9px 'IBM Plex Mono', monospace";
+/** Smart Note Blueprint v2: hình học chuông cảnh báo trên vòng (dùng chung cho vẽ và bấm chọn). */
+export const BELL_STEM = 18, BELL_BOX = 22;
+/** Vùng bấm của chuông (toạ độ pixel chart) cho vòng tại (x, y) bán kính r. */
+export const bellHitBox = (x: number, y: number, r = 5) => ({ x0: x - BELL_BOX / 2, x1: x + BELL_BOX / 2, y0: y - r - BELL_STEM - BELL_BOX, y1: y - r - BELL_STEM });
 
 class Renderer implements IPrimitivePaneRenderer {
   constructor(private owner: OverlayPrimitive) {}
@@ -214,6 +218,35 @@ class Renderer implements IPrimitivePaneRenderer {
       }
       const last = pts[pts.length - 1];
       addLabel(it.label, last[0] + 4, last[1]);
+    } else if (it.kind === "ring" && (it.glow || it.bell || it.dashed || it.emphasis)) {
+      // Smart Note Blueprint v2: vòng phát sáng / nét đứt / chuông cảnh báo (vòng thường đi nhánh cũ bên dưới, không đổi).
+      const x = o.x(it.t), y = o.y(it.price);
+      if (x === null || y === null) return;
+      const r = (Number.isFinite(it.r) ? it.r! : 5) * (it.emphasis ? 1.5 : 1);
+      if (it.glow || it.emphasis) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, it.emphasis ? 22 : 16);
+        g.addColorStop(0, rgbaOf(it.color, 0.45)); g.addColorStop(1, rgbaOf(it.color, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, it.emphasis ? 22 : 16, 0, Math.PI * 2); ctx.fill();
+        if (it.glow) { ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, r * 0.55), 0, Math.PI * 2); ctx.fill(); }
+      }
+      dash(it.dashed ? [3, 3] : []); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1.5;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); ctx.stroke();
+      if (it.bell) {
+        // Nét đứt 18px lên trên tới khung chuông 22×22 (tâm cách vòng 18 + 11 px) — khớp vùng bấm bellHitBox.
+        const top = y - r - BELL_STEM, cy = top - BELL_BOX / 2, bx = x - BELL_BOX / 2;
+        dash([2, 2]); ctx.strokeStyle = rgbaOf(it.color, 0.8); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x, top); ctx.stroke();
+        dash([]); ctx.fillStyle = "rgba(10,14,23,0.92)"; ctx.strokeStyle = it.color; ctx.lineWidth = it.bell === "triggered" ? 1.5 : 1;
+        ctx.beginPath(); ctx.roundRect?.(bx, top - BELL_BOX, BELL_BOX, BELL_BOX, 5); if (!ctx.roundRect) ctx.rect(bx, top - BELL_BOX, BELL_BOX, BELL_BOX); ctx.fill(); ctx.stroke();
+        if (it.bell === "triggered") { ctx.save(); ctx.shadowColor = it.color; ctx.shadowBlur = 8; ctx.stroke(); ctx.restore(); }
+        // Chuông: vòm + vành + quả lắc.
+        ctx.beginPath(); ctx.moveTo(x - 5, cy + 3); ctx.quadraticCurveTo(x - 5, cy - 6, x, cy - 6); ctx.quadraticCurveTo(x + 5, cy - 6, x + 5, cy + 3);
+        ctx.lineTo(x + 6.5, cy + 4.5); ctx.lineTo(x - 6.5, cy + 4.5); ctx.closePath();
+        if (it.bell === "triggered") { ctx.fillStyle = it.color; ctx.fill(); } else { ctx.strokeStyle = it.color; ctx.lineWidth = 1.2; ctx.stroke(); }
+        ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(x, cy + 6.3, 1.4, 0, Math.PI * 2); ctx.fill();
+        if (it.bell === "triggered") { ctx.fillStyle = "#FF0055"; ctx.beginPath(); ctx.arc(bx + BELL_BOX - 2, top - BELL_BOX + 2, 3, 0, Math.PI * 2); ctx.fill(); }
+      }
+      if (y >= 0 && y <= H) addLabel(it.label, x + r + 3, y + 3);
     } else if (it.kind === "ring") {
       const x = o.x(it.t), y = o.y(it.price);
       if (x === null || y === null) return;

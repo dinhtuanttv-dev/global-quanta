@@ -38,7 +38,18 @@ export type SceneItem =
   // DW5: vòng tròn đánh dấu điểm kích hoạt (nến phá kênh / đường xu hướng) — neo (ngày, giá).
   // 25/10: mây Ichimoku — điểm theo chỉ số nến tính từ `from` (k có thể vượt nến cuối: vùng tương lai); tô xanh khi A ≥ B, đỏ khi A < B.
   | { kind: "cloud"; from: string; points: { k: number; a: number; b: number }[]; up: string; down: string; lineA: string; lineB: string }
-  | { kind: "ring"; t: string; price: number; color: string; r?: number; width?: number; label?: SceneLabel }
+  | { kind: "ring"; t: string; price: number; color: string; r?: number; width?: number; label?: SceneLabel;
+      // Smart Note Blueprint v2 (03/12/2026) — mở rộng TUỲ CHỌN (caller cũ không đổi hành vi):
+      /** Hào quang phát sáng (radial gradient ~16px) + lõi tô đặc. */
+      glow?: boolean;
+      /** Chuông cảnh báo nổi phía trên vòng (nối nét đứt): armed = viền mảnh, triggered = tô đặc + chấm báo. */
+      bell?: "armed" | "triggered";
+      /** Vòng nét đứt (điểm dự kiến kích hoạt — Top-Fit đang phát triển). */
+      dashed?: boolean;
+      /** Id liên kết (cảnh báo / thẻ Smart Note) để bấm / rê chuột trên chart. */
+      interactiveId?: string;
+      /** Đang được chọn / rê chuột từ Smart Note — vẽ to và sáng hơn. */
+      emphasis?: boolean }
   // DW5: chữ neo tại điểm (giá đỉnh/đáy, thẻ mô hình "ZZ" / "Sharp"…); dy = lệch dọc theo pixel (âm = lên trên).
   | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number }
   // TA-T6a: tia (từ a qua b tới mép khung; both = kéo dài cả hai phía) và đa giác tô màu (kênh song song, hình học).

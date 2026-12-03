@@ -1,43 +1,57 @@
 // Smart Note v2 (N2 + N3, 28/11/2026) — "MÔ HÌNH BỘ LỌC PHÁT HIỆN": bộ lọc nào đang chứa mã (dải chip), mỗi mô hình một thẻ gồm
 // "Mô hình mẫu" (sơ đồ chuẩn) + "Trên mã" (số liệu thật), tỷ lệ so chuẩn, điều kiện, mức giá; nút "Vẽ lên chart" (bấm lại để tắt —
 // Q2: không tự vẽ) và "Lưu thành hình vẽ". Chọn mã từ một bộ lọc -> `focus` mở sẵn nhóm của bộ lọc đó.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Save, X } from "lucide-react";
 import { usePatternNotes, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
 import { templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
 import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/noteScene";
 import { ActualSvg, TemplateSvg } from "./PatternSketches";
 
-export interface NoteFocus { source: NoteSource; n: number }
+/** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
+export interface NoteFocus { source: NoteSource; n: number; modelId?: string }
 interface Props {
   ticker: string;
   focus?: NoteFocus | null;
   drawnId: string | null;
   onDraw: (m: NoteModel | null) => void;
   onSave: (m: NoteModel) => void;
+  // Smart Note Blueprint v2 (03/12/2026) — TUỲ CHỌN, không truyền thì thẻ y như trước:
+  /** Phần thêm ở dòng tiêu đề thẻ (sao, Form-Fit) — không tương tác. */
+  headerFor?: (m: NoteModel) => ReactNode;
+  /** Phần thêm ở đầu thân thẻ khi mở (chi tiết sao, thanh gắn cảnh báo). */
+  extraFor?: (m: NoteModel) => ReactNode;
+  /** Thứ hạng sắp xếp (nhỏ trước) — VD Top-Fit lên đầu; bằng nhau giữ thứ tự Gateway. */
+  rankOf?: (m: NoteModel) => number;
+  /** Rê chuột vào thẻ (null khi rời) — chart làm nổi các điểm của mô hình đó. */
+  onHover?: (m: NoteModel | null) => void;
 }
 
 const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", camslim: "CAMSLIM", "base-breakout": "Base Breakout", sepa: "SEPA", convergence: "Hợp lưu" };
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 
-function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave }: {
+function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover }: {
   m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
+  header?: ReactNode; extra?: ReactNode; onHover?: (m: NoteModel | null) => void;
 }) {
   const t = templateFor(m.template);
   const sketch = useMemo(() => (open ? actualSketch(m, bars) : null), [open, m, bars]);
   return (
-    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template}>
+    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template}
+      onMouseEnter={onHover ? () => onHover(m) : undefined} onMouseLeave={onHover ? () => onHover(null) : undefined}>
       <button type="button" className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left" onClick={onToggle} aria-expanded={open}>
         {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold text-slate-100 truncate">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"}</span></span>
           <span className="block text-[11px] text-slate-400 truncate">{SOURCE_SHORT[m.source]} · {m.statusLabel}</span>
+          {header}
         </span>
         {m.evidence && <span className="shrink-0 text-[10.5px] px-1 rounded text-slate-300" style={{ background: "var(--q-surface-3)" }} title="Nhãn kiểm định của bộ lọc">{m.evidence}</span>}
       </button>
       {open && (
         <div className="px-2 pb-2 space-y-2">
+          {extra}
           {t && (
             <figure>
               <figcaption className="text-[11px] text-slate-400 mb-0.5">Mô hình mẫu — {t.name}</figcaption>
@@ -76,14 +90,23 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave }: {
   );
 }
 
-export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave }: Props) {
+export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover }: Props) {
   const { data, error, isLoading } = usePatternNotes(ticker);
   const [source, setSource] = useState<NoteSource | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   // Đổi mã -> về "Tất cả", mở thẻ đầu; chọn từ bộ lọc (focus) -> lọc theo bộ lọc đó, mở thẻ đầu của nó.
   useEffect(() => { setSource("all"); setOpenId(null); }, [ticker]);
-  useEffect(() => { if (focus) { setSource(focus.source); setOpenId(null); } }, [focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const models = useMemo(() => (data?.models ?? []).filter((m) => source === "all" || m.source === source), [data, source]);
+  useEffect(() => {
+    if (!focus) return;
+    // Blueprint v2: focus có modelId -> mở đúng thẻ (nhóm "Tất cả") và cuộn tới thẻ.
+    setSource(focus.modelId ? "all" : focus.source); setOpenId(focus.modelId ?? null);
+    if (focus.modelId) setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(focus.modelId!)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 120);
+  }, [focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const models = useMemo(() => {
+    const list = (data?.models ?? []).filter((m) => source === "all" || m.source === source);
+    if (!rankOf) return list;
+    return list.map((m, i) => ({ m, i, r: rankOf(m) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
+  }, [data, source, rankOf]);
   const shownOpen = openId ?? models[0]?.id ?? null;
 
   return (
@@ -103,7 +126,8 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
           <ul className="space-y-1.5">
             {models.map((m) => (
               <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data.bars.weekly : data.bars.daily} open={shownOpen === m.id}
-                onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)} />
+                onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
+                header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} />
             ))}
           </ul>
           <p className="text-[11px] text-slate-500">{data.disclaimer}</p>
