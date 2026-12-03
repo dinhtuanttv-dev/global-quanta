@@ -37,7 +37,7 @@
 | L7 | **Điểm bắt đầu theo cửa sổ** | `waveTree.ts:233` cửa sổ 500–525 nến dịch mỗi 25 phiên. | Cứ mỗi 25 phiên cách đếm có thể nhảy, kể cả khi giá chưa phá mức vô hiệu. WaveBasis cũng tự nhận đây là điểm yếu của cửa sổ trượt. | EW2 |
 | L8 | **Không có thước đo độ đúng** | Không có bộ nhãn chuẩn, không đo tỉ lệ đổi cách đếm, không có dữ liệu giả có đáp án. | Không chứng minh được thay đổi nào làm cách đếm tốt hơn. Mọi tinh chỉnh dễ thành khớp quá mức. | EW0 |
 | L9 | **Bản đóng gói backend** | `quantCore.mjs` là bản copy đóng gói. | Sửa v3 mà quên đóng gói lại thì sổ Gateway lệch với chart. Đã xảy ra với price-action (vá ở #391). | EW4, EW6 (bước kiểm bắt buộc) |
-| L10 | **Nêm mở rộng không tiến** (phát hiện ở EW0, 03/12) | Trên 600 chuỗi giả, engine nhận 29 cấu trúc ED có sóng 4 vượt điểm gốc, nên cấu trúc đẩy kết thúc ngược phía điểm đầu. Xem [05_EW0_SO_MOC.md](05_EW0_SO_MOC.md). | Cách đếm hiện ra vi phạm luật "sóng đẩy phải tiến". | EW2 |
+| L10 | **Nêm mở rộng không tiến** (phát hiện ở EW0, 03/12) | Trên 600 chuỗi giả, engine nhận 29 cấu trúc ED có sóng 4 vượt điểm gốc, nên cấu trúc đẩy kết thúc ngược phía điểm đầu. Xem [05_EW0_SO_MOC.md](05_EW0_SO_MOC.md). | Cách đếm hiện ra vi phạm luật "sóng đẩy phải tiến". | EW2 — đã sửa trong engine v4.0 (M7 = 0 trên 600 chuỗi giả, [06](06_EW2_KET_QUA.md)); v3.1 giữ nguyên cho sổ cũ |
 
 ## 3. Nền tảng quốc tế
 

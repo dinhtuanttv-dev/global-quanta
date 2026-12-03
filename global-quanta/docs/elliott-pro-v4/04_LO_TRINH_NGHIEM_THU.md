@@ -59,6 +59,15 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
   - M5 (đổi cách đếm) giảm ≥ 50% so với EW0.
   - M1 ngoài mẫu không giảm.
 
+## Kết quả EW2 (03/12/2026)
+
+- Chi tiết: [06_EW2_KET_QUA.md](06_EW2_KET_QUA.md), dữ liệu máy đọc `src/lib/quant-core/elliott/eval/ew2-result.json`. Chạy lại: `npx vite-node scripts/elliott-ew2-compare.ts oos` (thiết kế: `… is`).
+- Engine mới `src/lib/quant-core/elliott/v4/waveTreeV4.ts` (`ew-v4.0`): neo cực trị lớn trên chuỗi dài, ngưỡng nền lượng tử log, hạng pivot ×2 / ×4 / ×8, nhãn mở đầu 1 / A theo xen kẽ, luật "sóng đẩy phải tiến" (L10). Các tuỳ chọn thêm vào `v3/waveTree.ts` mặc định tắt — v3.1 khớp từng cây với bản trước (1.208 cây đối chiếu, khoá bằng kiểm thử dấu vân tay).
+- **Nghiệm thu ĐẠT** (ngoài mẫu, chạy một lần): M5 Tuần 4,79 → 2,10 (−56%), M5 Ngày 2,52 → 1,19 (−53%); M1 ngoài mẫu Tuần 66,7% → 66,7%, Ngày 35,9% → 70,0%.
+- Điểm yếu ghi trong 06 §4: M4 ngoài mẫu chỉ tăng ít (Tuần 8,7%, Ngày 7,6%), M6 giảm (37,9% → 31,7%), M2 Ngày giảm nhẹ.
+- Bỏ so với kế hoạch: tệp `v4/pivots.ts` riêng (gộp vào `waveTreeV4.ts`); "chốt cấu trúc theo tiền tố" đã thử trong mẫu, không giúp, không đưa vào.
+- Giao diện, panel và sổ `ew-scn-1.0` không đổi. `quantCore.mjs` được đóng gói lại vì có tuỳ chọn mới trong `v3/waveTree.ts`, nhưng kết quả v3.1 trên Gateway giữ nguyên — `railway up` chỉ để đồng bộ tệp, không bắt buộc.
+
 ## EW3 · Bậc tuyệt đối và lồng Tháng → Tuần → Ngày
 
 - **Thêm:**

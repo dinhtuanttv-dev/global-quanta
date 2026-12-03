@@ -3999,6 +3999,10 @@ var sigScore = (nodes2, expect) => {
   });
   return s;
 };
+var CFG_OFF = { rankOf: null, strictMotive: false, edgeStart: false };
+var CFG = CFG_OFF;
+var RANK_BONUS = 0.15;
+var rankBonus = (a, b) => CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0;
 var PATTERN_PRIOR = { IM: 0.3, LD: -0.3, ED: -0.2, ZZ: 0.2, FL: 0.1, "EX-FL": 0, RFL: -2, TR: 0, RTR: -1.2, ETR: -1, D3: -0.2 };
 var structScore = (len2, fitScore, sig, tag) => len2 * (0.45 + 0.55 * fitScore) + sig + (PATTERN_PRIOR[tag] ?? 0);
 var partialScore = (len2, sig, tag) => len2 * 0.35 + 0.6 * sig + (PATTERN_PRIOR[tag] ?? 0);
@@ -4030,12 +4034,13 @@ function candidatesAt(c, nodes2, j, level) {
     const p = pts2(5), seg = nodes2.slice(j, j + 5);
     if (extremesOk(c, p)) {
       const pp = p.map(PT);
-      for (const f of classifyMotive(pp, "unknown")) if (f.valid) {
+      const progress = Math.sign(p[5].price - p[0].price) === Math.sign(p[1].price - p[0].price);
+      for (const f of classifyMotive(pp, "unknown")) if (f.valid && (!CFG.strictMotive || progress)) {
         const exp = f.tag === "IM" ? [[5], [3, 1], [5], [3, 1], [5]] : [[5, 3], [3], [5, 3], [3], [5, 3]];
-        out.push({ len: 5, node: makeNode(level, "motive", f.tag, seg, true, structScore(5, f.score, sigScore(seg, exp), f.tag), f) });
+        out.push({ len: 5, node: makeNode(level, "motive", f.tag, seg, true, structScore(5, f.score, sigScore(seg, exp), f.tag) + rankBonus(p[0], p[5]), f) });
       }
       for (const f of classifyTriangle(pp)) if (f.valid)
-        out.push({ len: 5, node: makeNode(level, "corrective", f.tag, seg, true, structScore(5, f.score, sigScore(seg, [[3], [3], [3], [3], [3]]), f.tag), f) });
+        out.push({ len: 5, node: makeNode(level, "corrective", f.tag, seg, true, structScore(5, f.score, sigScore(seg, [[3], [3], [3], [3], [3]]), f.tag) + rankBonus(p[0], p[5]), f) });
     }
   }
   if (j + 3 <= m) {
@@ -4044,7 +4049,7 @@ function candidatesAt(c, nodes2, j, level) {
       const [o, A, B, C] = p.map(PT);
       for (const f of classifyThreeLeg(o, A, B, C, { aWaves: role(seg[0]) === 1 ? null : role(seg[0]), cWaves: role(seg[2]) === 1 ? null : role(seg[2]) })) if (f.valid) {
         const exp = f.tag === "ZZ" ? [[5], [3], [5]] : f.tag === "D3" ? [[3], [3, 5], [3]] : [[3], [3], [5]];
-        out.push({ len: 3, node: makeNode(level, "corrective", f.tag, seg, true, structScore(3, f.score, sigScore(seg, exp), f.tag), f) });
+        out.push({ len: 3, node: makeNode(level, "corrective", f.tag, seg, true, structScore(3, f.score, sigScore(seg, exp), f.tag) + rankBonus(p[0], p[3]), f) });
       }
     }
   }
@@ -4065,6 +4070,10 @@ function candidatesAt(c, nodes2, j, level) {
         const bR = L(p[1], p[2]) / L(p[0], p[1]);
         if (bR > 1 && bR <= 1.382 + 0.05) out.push({ len: 2, node: makeNode(level, "corrective", "EX-FL", seg, false, partialScore(2, sigScore(seg, [[3], [3]]), "EX-FL"), null) });
       }
+      if (rest === 1 && CFG.edgeStart) {
+        out.push({ len: 1, edgeStart: true, node: makeNode(level, "motive", "IM", seg, false, partialScore(1, 0, "IM"), null) });
+        out.push({ len: 1, edgeStart: true, node: makeNode(level, "corrective", "ZZ", seg, false, partialScore(1, 0, "ZZ"), null) });
+      }
       if (rest >= 3) {
         const legs = seg.map((n) => L(n.start, n.end));
         const shrinking = legs.slice(1).every((x, k) => k === 0 || x < legs[k]);
@@ -4074,6 +4083,13 @@ function candidatesAt(c, nodes2, j, level) {
   }
   return out;
 }
+var EDGE_CONTEXT_BONUS = 0.5;
+var edgeBonus = (prev, cd) => {
+  if (!cd.edgeStart) return 0;
+  const last = prev.nodes[prev.nodes.length - 1];
+  if (!last || !last.complete || last.kind !== "motive" && last.kind !== "corrective") return 0;
+  return last.kind !== cd.node.kind ? EDGE_CONTEXT_BONUS : 0;
+};
 function parseLevel(c, nodes2, level, K = 2) {
   const m = nodes2.length;
   const best = Array.from({ length: m + 1 }, () => []);
@@ -4090,7 +4106,7 @@ function parseLevel(c, nodes2, level, K = 2) {
     for (const prev of best[j]) {
       const orphan = { ...nodes2[j], level, kind: "orphan", pattern: null, children: [nodes2[j]], complete: true, childLabels: [], sig: 1, score: 0, fit: null };
       push(j + 1, { score: prev.score + (j === m - 1 ? ORPHAN_EDGE_COST : ORPHAN_COST), nodes: [...prev.nodes, orphan] });
-      for (const cd of cands) push(j + cd.len, { score: prev.score + cd.node.score, nodes: [...prev.nodes, cd.node] });
+      for (const cd of cands) push(j + cd.len, { score: prev.score + cd.node.score + edgeBonus(prev, cd), nodes: [...prev.nodes, cd.node] });
     }
   }
   return best[m];
@@ -4100,7 +4116,15 @@ function assignLabels(n) {
   n.childLabels = n.children.map((_, k) => waveLabel(n.level, k, n.pattern));
 }
 function buildWaveTree(candles, opts = {}) {
-  const start = Math.floor(Math.max(0, candles.length - 500) / WINDOW_ANCHOR) * WINDOW_ANCHOR;
+  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart };
+  try {
+    return buildWaveTreeInner(candles, opts);
+  } finally {
+    CFG = CFG_OFF;
+  }
+}
+function buildWaveTreeInner(candles, opts) {
+  const start = opts.windowStart ?? Math.floor(Math.max(0, candles.length - 500) / WINDOW_ANCHOR) * WINDOW_ANCHOR;
   const c = candles.slice(start);
   if (c.length < 60) return null;
   const basePct = opts.basePct ?? Math.min(0.08, Math.max(8e-3, Math.round(medianAtrPct(c) / BASE_PCT_STEP) * BASE_PCT_STEP));
@@ -4159,7 +4183,7 @@ function buildWaveTree(candles, opts = {}) {
       break;
     }
   }
-  return { version: WAVE_TREE_VERSION, basePct, pivots: pivots2, levels, position, alternates, dualLabel, asOf: String(c[c.length - 1].time), barCount: c.length };
+  return { version: opts.version ?? WAVE_TREE_VERSION, basePct, pivots: pivots2, levels, position, alternates, dualLabel, asOf: String(c[c.length - 1].time), barCount: c.length };
 }
 var treeCovers = (t) => !!t && t.position.some((n) => (n.kind === "motive" || n.kind === "corrective") && n.children.length >= 2);
 var PATTERN_VI = {

@@ -38,6 +38,11 @@ function weeklyAt(daily: Bar[], endIdx: number, cfg: DataConfig): Bar[] {
   return aggregateWeekly(slice);
 }
 
+/** Tuỳ chọn chạy (EW2): khoảng cuốn chiếu (mặc định: ngoài mẫu tới hết) và cấu hình dữ liệu khung Ngày. */
+export interface RunOptions { walkFrom?: string; walkTo?: string; dailyCfg?: DataConfig }
+const inWalk = (d: string, from: string, o: RunOptions) => d >= (o.walkFrom ?? from) && (!o.walkTo || d <= o.walkTo);
+const dailyAt = (daily: Bar[], endIdx: number, cfg: DataConfig) => daily.slice(cfg === "750" ? Math.max(0, endIdx + 1 - DAILY_LIMIT) : 0, endIdx + 1);
+
 export interface FrameReport {
   tf: "W" | "D";
   config: DataConfig;
@@ -50,7 +55,7 @@ export interface FrameReport {
 }
 
 /** Khung Tuần: tĩnh (cây dựng trên toàn chuỗi tới hôm nay) + cuốn chiếu ngoài mẫu (mỗi tuần dựng lại chỉ với dữ liệu tới tuần đó). */
-export function runWeekly(daily: Bar[], gold: GoldFrame, cfg: DataConfig, engine: Engine = v3Engine): FrameReport {
+export function runWeekly(daily: Bar[], gold: GoldFrame, cfg: DataConfig, engine: Engine = v3Engine, o: RunOptions = {}): FrameReport {
   const weeklyAll = aggregateWeekly(daily);
   const idxW = indexOf(weeklyAll);
   const lastW = weeklyAt(daily, daily.length - 1, cfg);
@@ -62,7 +67,7 @@ export function runWeekly(daily: Bar[], gold: GoldFrame, cfg: DataConfig, engine
   const dayIdx = indexOf(daily);
   const states: WalkState[] = [];
   for (const w of weeklyAll) {
-    if (w.date < oosFrom) continue;
+    if (!inWalk(w.date, oosFrom, o)) continue;
     const end = dayIdx.get(w.date)!;
     const wk = weeklyAt(daily, end, cfg);
     const t = wk.length >= 60 ? engine(toCandles(wk)) : null;
@@ -73,29 +78,30 @@ export function runWeekly(daily: Bar[], gold: GoldFrame, cfg: DataConfig, engine
 }
 
 /** Khung Ngày: engine chỉ nhìn 500 nến cuối, nên "750" và "long" cho cùng kết quả — chỉ chạy một lần. */
-export function runDaily(daily: Bar[], gold: GoldFrame, engine: Engine = v3Engine, step = 1): FrameReport {
+export function runDaily(daily: Bar[], gold: GoldFrame, engine: Engine = v3Engine, step = 1, o: RunOptions = {}): FrameReport {
+  const cfg = o.dailyCfg ?? "750";
   const idx = indexOf(daily);
   const degrees = gold.scoreDegrees ?? scoringDegrees(gold, (d) => d >= gold.from);
-  const tree = engine(toCandles(daily.slice(-DAILY_LIMIT)));
+  const tree = engine(toCandles(dailyAt(daily, daily.length - 1, cfg)));
   const oosFrom = nextDay(gold.inSampleUntil);
   const st = (from?: string, to?: string) => (tree ? scoreTree(tree, gold, idx, { tol: 3, from, to, degrees }) : null);
   const states: WalkState[] = [];
   for (let i = 0; i < daily.length; i += 1) {
-    if (daily[i].date < oosFrom || (i % step !== 0 && i !== daily.length - 1)) continue;
-    const t = engine(toCandles(daily.slice(Math.max(0, i + 1 - DAILY_LIMIT), i + 1)));
+    if (!inWalk(daily[i].date, oosFrom, o) || (i % step !== 0 && i !== daily.length - 1)) continue;
+    const t = engine(toCandles(dailyAt(daily, i, cfg)));
     states.push({ time: daily[i].date, tokens: inProgressByLevel(t), violations: t ? treeRuleViolations(t) : 0, tree: null });
   }
-  return { tf: "D", config: "long", degrees, bars: Math.min(DAILY_LIMIT, daily.length), staticAll: st(), staticIS: st(gold.from, gold.inSampleUntil), staticOOS: st(oosFrom),
+  return { tf: "D", config: cfg, degrees, bars: cfg === "750" ? Math.min(DAILY_LIMIT, daily.length) : daily.length, staticAll: st(), staticIS: st(gold.from, gold.inSampleUntil), staticOOS: st(oosFrom),
     walkOOS: states.length ? scoreWalk(states, gold, degrees) : null };
 }
 
 /** M6: tỉ lệ phiên ngoài mẫu (khung Ngày) mà sóng Ngày lồng đúng trong sóng Tuần đang chạy. */
-export function runNesting(daily: Bar[], fromDate: string, cfg: DataConfig, engine: Engine = v3Engine, step = 1): { m6: number | null; steps: number } {
+export function runNesting(daily: Bar[], fromDate: string, cfg: DataConfig, engine: Engine = v3Engine, step = 1, dailyCfg: DataConfig = "750"): { m6: number | null; steps: number } {
   const dayIdx = indexOf(daily);
   let ok = 0, n = 0;
   for (let i = 0; i < daily.length; i++) {
     if (daily[i].date < fromDate || (i % step !== 0 && i !== daily.length - 1)) continue;
-    const d = engine(toCandles(daily.slice(Math.max(0, i + 1 - DAILY_LIMIT), i + 1)));
+    const d = engine(toCandles(dailyAt(daily, i, dailyCfg)));
     const wk = weeklyAt(daily, i, cfg);
     const w = wk.length >= 60 ? engine(toCandles(wk)) : null;
     const r = nestedOk(d, w, dayIdx);

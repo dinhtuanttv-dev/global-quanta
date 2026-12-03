@@ -115,7 +115,20 @@ const sigScore = (nodes: WaveNode[], expect: number[][]) => {
   return s;
 };
 
-interface Cand { len: number; node: WaveNode }
+interface Cand { len: number; node: WaveNode; edgeStart?: boolean }
+
+/**
+ * Tuỳ chọn engine v4 (EW2, 03/12/2026) — đặt trong buildWaveTree, mặc định TẮT (ew-v3.1 giữ nguyên từng nhãn):
+ *   rankOf(i): hạng thang của pivot tại nến i (0 = chỉ ở thang nền … 3 = cả ở thang ×8) -> cộng điểm khi cấu trúc 3/5 sóng
+ *   bắt đầu và kết thúc ở pivot LỚN (cấu trúc lớn nên nằm giữa các đỉnh / đáy lớn);
+ *   strictMotive: loại cấu trúc đẩy không TIẾN (P5 không vượt P0 theo chiều sóng 1) — lỗi L10 tìm thấy ở EW0;
+ *   edgeStart: chặng đơn ở mép phải mang nhãn 1 / A của cấu trúc kế tiếp, chọn theo xen kẽ với cấu trúc liền trước.
+ */
+interface ParseCfg { rankOf: ((i: number) => number) | null; strictMotive: boolean; edgeStart: boolean }
+const CFG_OFF: ParseCfg = { rankOf: null, strictMotive: false, edgeStart: false };
+let CFG: ParseCfg = CFG_OFF;
+export const RANK_BONUS = 0.15;
+const rankBonus = (a: TreePivot, b: TreePivot) => (CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0);
 
 /**
  * Tiên nghiệm theo tần suất mô hình trong lý thuyết Elliott (Frost & Prechter): zigzag và xung lực phổ biến; flat chạy,
@@ -144,12 +157,13 @@ export function candidatesAt(c: ElliottCandle[], nodes: WaveNode[], j: number, l
     const p = pts(5), seg = nodes.slice(j, j + 5);
     if (extremesOk(c, p)) {
       const pp = p.map(PT);
-      for (const f of classifyMotive(pp, "unknown")) if (f.valid) {
+      const progress = Math.sign(p[5].price - p[0].price) === Math.sign(p[1].price - p[0].price);
+      for (const f of classifyMotive(pp, "unknown")) if (f.valid && (!CFG.strictMotive || progress)) {
         const exp = f.tag === "IM" ? [[5], [3, 1], [5], [3, 1], [5]] : [[5, 3], [3], [5, 3], [3], [5, 3]];
-        out.push({ len: 5, node: makeNode(level, "motive", f.tag, seg, true, structScore(5, f.score, sigScore(seg, exp), f.tag), f) });
+        out.push({ len: 5, node: makeNode(level, "motive", f.tag, seg, true, structScore(5, f.score, sigScore(seg, exp), f.tag) + rankBonus(p[0], p[5]), f) });
       }
       for (const f of classifyTriangle(pp)) if (f.valid)
-        out.push({ len: 5, node: makeNode(level, "corrective", f.tag, seg, true, structScore(5, f.score, sigScore(seg, [[3], [3], [3], [3], [3]]), f.tag), f) });
+        out.push({ len: 5, node: makeNode(level, "corrective", f.tag, seg, true, structScore(5, f.score, sigScore(seg, [[3], [3], [3], [3], [3]]), f.tag) + rankBonus(p[0], p[5]), f) });
     }
   }
   // 3 chặng: zigzag / flat / W-X-Y
@@ -159,7 +173,7 @@ export function candidatesAt(c: ElliottCandle[], nodes: WaveNode[], j: number, l
       const [o, A, B, C] = p.map(PT);
       for (const f of classifyThreeLeg(o, A, B, C, { aWaves: role(seg[0]) === 1 ? null : role(seg[0]), cWaves: role(seg[2]) === 1 ? null : role(seg[2]) })) if (f.valid) {
         const exp = f.tag === "ZZ" ? [[5], [3], [5]] : f.tag === "D3" ? [[3], [3, 5], [3]] : [[3], [3], [5]];
-        out.push({ len: 3, node: makeNode(level, "corrective", f.tag, seg, true, structScore(3, f.score, sigScore(seg, exp), f.tag), f) });
+        out.push({ len: 3, node: makeNode(level, "corrective", f.tag, seg, true, structScore(3, f.score, sigScore(seg, exp), f.tag) + rankBonus(p[0], p[3]), f) });
       }
     }
   }
@@ -182,6 +196,13 @@ export function candidatesAt(c: ElliottCandle[], nodes: WaveNode[], j: number, l
         const bR = L(p[1], p[2]) / L(p[0], p[1]);
         if (bR > 1 && bR <= 1.382 + 0.05) out.push({ len: 2, node: makeNode(level, "corrective", "EX-FL", seg, false, partialScore(2, sigScore(seg, [[3], [3]]), "EX-FL"), null) });
       }
+      // v4: chặng đơn cuối cùng = sóng 1 hoặc A của cấu trúc kế tiếp — không để nhãn "biến mất" sau mỗi cấu trúc xong.
+      // Chọn 1 hay A theo NGỮ CẢNH (xen kẽ với cấu trúc liền trước ở cùng bậc, xem EDGE_CONTEXT_BONUS trong parseLevel),
+      // không theo chữ ký sóng con của chặng đang chạy (chữ ký đổi liên tục khi chặng kéo dài -> nhãn lật 1 <-> A).
+      if (rest === 1 && CFG.edgeStart) {
+        out.push({ len: 1, edgeStart: true, node: makeNode(level, "motive", "IM", seg, false, partialScore(1, 0, "IM"), null) });
+        out.push({ len: 1, edgeStart: true, node: makeNode(level, "corrective", "ZZ", seg, false, partialScore(1, 0, "ZZ"), null) });
+      }
       if (rest >= 3) {
         const legs = seg.map((n) => L(n.start, n.end));
         const shrinking = legs.slice(1).every((x, k) => k === 0 || x < legs[k]);
@@ -193,6 +214,14 @@ export function candidatesAt(c: ElliottCandle[], nodes: WaveNode[], j: number, l
 }
 
 interface Path { score: number; nodes: WaveNode[] }
+/** v4: thưởng cho chặng mở đầu ở mép phải nếu xen kẽ đúng với cấu trúc đã xong liền trước (đẩy -> điều chỉnh A, điều chỉnh -> đẩy 1). */
+export const EDGE_CONTEXT_BONUS = 0.5;
+const edgeBonus = (prev: Path, cd: Cand) => {
+  if (!cd.edgeStart) return 0;
+  const last = prev.nodes[prev.nodes.length - 1];
+  if (!last || !last.complete || (last.kind !== "motive" && last.kind !== "corrective")) return 0;
+  return last.kind !== cd.node.kind ? EDGE_CONTEXT_BONUS : 0;
+};
 
 /** Quy hoạch động phân đoạn (giữ K = 2 lời giải tốt nhất cho mỗi điểm cắt); chặng mồ côi bị phạt (ORPHAN_COST). */
 export function parseLevel(c: ElliottCandle[], nodes: WaveNode[], level: number, K = 2): Path[] {
@@ -211,7 +240,7 @@ export function parseLevel(c: ElliottCandle[], nodes: WaveNode[], level: number,
     for (const prev of best[j]) {
       const orphan: WaveNode = { ...nodes[j], level, kind: "orphan", pattern: null, children: [nodes[j]], complete: true, childLabels: [], sig: 1, score: 0, fit: null };
       push(j + 1, { score: prev.score + (j === m - 1 ? ORPHAN_EDGE_COST : ORPHAN_COST), nodes: [...prev.nodes, orphan] });
-      for (const cd of cands) push(j + cd.len, { score: prev.score + cd.node.score, nodes: [...prev.nodes, cd.node] });
+      for (const cd of cands) push(j + cd.len, { score: prev.score + cd.node.score + edgeBonus(prev, cd), nodes: [...prev.nodes, cd.node] });
     }
   }
   return best[m];
@@ -227,10 +256,27 @@ function assignLabels(n: WaveNode) {
  * `confirmedOnly` (EP2): bỏ pivot cuối CHƯA xác nhận (chặng đang chạy) — "góc nhìn đã xác nhận" dùng cho sổ theo dõi kịch bản
  * (mọi điểm neo đều đã xác nhận, như khi người phân tích công bố "C đã xong" sau khi giá đảo chiều đủ ngưỡng).
  */
-export function buildWaveTree(candles: ElliottCandle[], opts: { basePct?: number; maxLevels?: number; confirmedOnly?: boolean } = {}): WaveTree | null {
+export interface BuildTreeOptions {
+  basePct?: number; maxLevels?: number; confirmedOnly?: boolean;
+  /** v4: chỉ số nến bắt đầu cửa sổ (neo) — bỏ qua quy tắc cửa sổ 500 nến neo bội 25. */
+  windowStart?: number;
+  /** v4: hạng thang của pivot, theo chỉ số nến TRONG cửa sổ. */
+  rankOf?: (i: number) => number;
+  strictMotive?: boolean;
+  /** v4: chặng đơn ở mép phải được gán sóng 1 / A của cấu trúc kế tiếp. */
+  edgeStart?: boolean;
+  version?: string;
+}
+
+export function buildWaveTree(candles: ElliottCandle[], opts: BuildTreeOptions = {}): WaveTree | null {
+  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart };
+  try { return buildWaveTreeInner(candles, opts); } finally { CFG = CFG_OFF; }
+}
+
+function buildWaveTreeInner(candles: ElliottCandle[], opts: BuildTreeOptions): WaveTree | null {
   // Cửa sổ NEO theo bội số 25 nến (dài 500–525): điểm bắt đầu zigzag chỉ đổi mỗi 25 phiên — pivot đã xác nhận không bị tính lại
   // mỗi ngày chỉ vì cửa sổ trượt (đo EP1: cửa sổ trượt từng nến làm ~2% pivot cũ đổi).
-  const start = Math.floor(Math.max(0, candles.length - 500) / WINDOW_ANCHOR) * WINDOW_ANCHOR;
+  const start = opts.windowStart ?? Math.floor(Math.max(0, candles.length - 500) / WINDOW_ANCHOR) * WINDOW_ANCHOR;
   const c = candles.slice(start);
   if (c.length < 60) return null;
   // Ngưỡng nền LƯỢNG TỬ HOÁ theo bước 0,2% (chống "vẽ lại" do ATR% dao động nhẹ từng ngày làm đổi pivot đã xác nhận).
@@ -278,7 +324,7 @@ export function buildWaveTree(candles: ElliottCandle[], opts: { basePct?: number
       break;
     }
   }
-  return { version: WAVE_TREE_VERSION, basePct, pivots, levels, position, alternates, dualLabel, asOf: String(c[c.length - 1].time), barCount: c.length };
+  return { version: opts.version ?? WAVE_TREE_VERSION, basePct, pivots, levels, position, alternates, dualLabel, asOf: String(c[c.length - 1].time), barCount: c.length };
 }
 
 /** Có "vị trí hiện tại" (ít nhất một bậc ≥ 1 mà nút cuối là cấu trúc, không mồ côi). */
