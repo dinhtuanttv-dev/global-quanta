@@ -6,7 +6,7 @@
 //   Giữ từ EW2: neo cực trị lớn, luật "sóng đẩy phải tiến" (L10), chặng mở đầu ở mép phải mang nhãn 1 / A theo xen kẽ.
 import { zigzag, type ElliottCandle } from "../elliottGet.js";
 import { innerPivots, type PatternPoint } from "../patterns";
-import { labelNode, makeNode, parseNodes, wholeSpanCandidates, withParseContext, type TreePivot, type WaveNode, type WaveTree } from "../v3/waveTree";
+import { labelNode, makeNode, parseNodes, wholeSpanCandidates, withParseContext, type StructureScorer, type TreePivot, type WaveNode, type WaveTree } from "../v3/waveTree";
 import { rungOf, rungPct, RUNG_MAX } from "./degree";
 import { findAnchor, stickyBasePct } from "./waveTreeV4";
 
@@ -186,7 +186,11 @@ export function assembleTree(top: WaveNode[], topLevel: number, alternates: { le
   return { version, basePct, pivots, levels: lv, position, alternates, dualLabel: null, asOf: String(c[c.length - 1].time), barCount: c.length, kMin, kTop };
 }
 
-export interface ScaleTreeOptions { windowStart?: number; kMin?: number; version?: string }
+export interface ScaleTreeOptions {
+  windowStart?: number; kMin?: number; version?: string;
+  /** EW4 (v4.2): điểm cộng theo hướng dẫn Elliott cho cấu trúc đã xong. Không truyền = v4.1. */
+  extra?: StructureScorer | null;
+}
 
 /** Cây v4.1 cho một khung (chuỗi DÀI; neo như v4.0). */
 export function buildScaleTree(candles: ElliottCandle[], opts: ScaleTreeOptions = {}): ScaleTree | null {
@@ -205,7 +209,7 @@ export function buildScaleTree(candles: ElliottCandle[], opts: ScaleTreeOptions 
   if (kTop < 0) return null;
   const roleH = new Set<number>(), roleL = new Set<number>();
   for (const p of zigzag(c, { pct: rungPct(kMin) })) (p.type === "H" ? roleH : roleL).add(p.i);
-  return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true }, () => {
+  return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true, extra: opts.extra ?? null }, () => {
     const B = nodeBuilder(c, kMin, roleH, roleL);
     const piv: TreePivot[] = P.map((p) => ({ i: p.i, price: p.price, time: String(p.time), type: p.type, confirmed: p.confirmed, ci: p.ci }));
     piv.forEach(B.addRole);
