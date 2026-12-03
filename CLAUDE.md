@@ -68,4 +68,5 @@ Cơ chế bên dưới:
 - Mỗi lần gọi mất từ vài chục giây đến vài phút. Chỉ giao việc khi lợi ích lớn hơn thời gian chờ.
 - Cố vấn đọc được cả repo (chỉ đọc). Prompt nên chỉ rõ tệp để tiết kiệm hạn mức.
 - Gemini CLI chỉ chạy không tương tác trong thư mục đã được "tin cậy". Nếu chưa, nó thoát mã 55 ("not running in a trusted directory"). Cách xử lý: người dùng chạy `gemini` một lần trong thư mục repo rồi chọn tin cậy. Claude không tự thêm `--skip-trust`.
+- Từ 12/2026 Gemini CLI không còn nhận đăng nhập tài khoản Google cá nhân (lỗi "no longer supported for Gemini Code Assist for individuals"). Muốn dùng lại thì người dùng đặt khoá Gemini API vào biến môi trường người dùng `GEMINI_API_KEY` (ngoài repo) và chọn xác thực "Gemini API Key" bằng `/auth` trong `gemini`. Claude không đọc hay in khoá; script bọc không cần sửa.
 - Hết hạn mức thì CLI báo lỗi: ghi trạng thái `Lỗi` vào TASKS.md và Claude tự làm việc đó.
