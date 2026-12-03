@@ -34,8 +34,9 @@
 .ws-pop:popover-open { display: block; }
 
 .ws-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; position: relative; }
-.ws-body[data-inspector="docked"] { grid-template-columns: minmax(0, 1fr) var(--ws-insp-w, 292px); }
-.ws-stage { position: relative; min-width: 0; height: clamp(360px, calc(100dvh - 300px), 900px); }
+/* Pha A (03/12/2026): bảng chi tiết mặc định 320px (TVChartPanel INSP_W_DEFAULT; tay nắm co giãn vẫn ghi --ws-insp-w); chart cao hơn 75px. */
+.ws-body[data-inspector="docked"] { grid-template-columns: minmax(0, 1fr) var(--ws-insp-w, 320px); align-items: stretch; }
+.ws-stage { position: relative; min-width: 0; height: clamp(460px, calc(100dvh - 225px), 920px); }
 .ws:fullscreen .ws-stage { height: calc(100dvh - 150px); }
 .ws-inspector { min-width: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border); overflow: hidden; position: relative; }
 /* Cố định: cao đúng bằng hàng chart (height 0 + min-height 100% — không kéo giãn hàng), nội dung dài cuộn bên trong bảng. */

@@ -26,6 +26,8 @@ const LINE_BLUE = "#2962FF"; // màu đường / vùng mặc định TradingView
 export const toTime = chartTime;
 
 const DEFAULT_VISIBLE_BARS = 250;
+/** Pha A (03/12/2026): khoảng trống tối thiểu bên phải nến cuối (nến) — trước 6; "Vừa khung" (fitContent) cũng chừa đúng số này. */
+export const MIN_RIGHT_OFFSET = 15;
 
 export interface ChartMarkerInput {
   time: string;
@@ -116,7 +118,7 @@ export class TVChartManager {
       localization: { locale: "vi-VN", timeFormatter: (t: Time) => viCrosshairTime(t, this.intraday) },
       grid: { vertLines: { color: "rgba(148,163,184,0.05)" }, horzLines: { color: "rgba(148,163,184,0.05)" } },
       rightPriceScale: { borderColor: "rgba(148,163,184,0.15)" },
-      timeScale: { borderColor: "rgba(148,163,184,0.15)", timeVisible: options?.timeVisible ?? false, rightOffset: 6, tickMarkFormatter: (t: Time, type: TickMarkType) => viTickMark(t, type) },
+      timeScale: { borderColor: "rgba(148,163,184,0.15)", timeVisible: options?.timeVisible ?? false, rightOffset: MIN_RIGHT_OFFSET, tickMarkFormatter: (t: Time, type: TickMarkType) => viTickMark(t, type) },
       // TA-T1: crosshair xám nét đứt, nhãn trục nền tối (như TradingView); bỏ xanh lơ trang trí.
       crosshair: {
         vertLine: { color: "rgba(148,163,184,0.55)", style: LineStyle.LargeDashed, labelBackgroundColor: "#1e293b" },
@@ -168,7 +170,7 @@ export class TVChartManager {
   showLast(n: number): void {
     const len = this.currentBars.length;
     if (!Number.isFinite(n) || n >= len) { this.fit(); return; }
-    const right = this.chart.timeScale().options().rightOffset ?? 6;
+    const right = this.chart.timeScale().options().rightOffset ?? MIN_RIGHT_OFFSET;
     this.chart.timeScale().setVisibleLogicalRange({ from: len - n, to: len - 1 + right });
   }
   /** Ảnh PNG của biểu đồ (gồm lớp phủ + nhãn). */
@@ -261,7 +263,8 @@ export class TVChartManager {
     }
     // Chuỗi dài (≈3 năm) -> mặc định nhìn 250 phiên gần nhất; kéo/cuộn để xem toàn bộ lịch sử.
     if (bars.length > DEFAULT_VISIBLE_BARS + 50) {
-      ts.setVisibleLogicalRange({ from: bars.length - DEFAULT_VISIBLE_BARS, to: bars.length + 3 });
+      // Pha A: chừa cùng khoảng trống bên phải như "Vừa khung" (rightOffset, tối thiểu MIN_RIGHT_OFFSET) thay vì 4 nến.
+      ts.setVisibleLogicalRange({ from: bars.length - DEFAULT_VISIBLE_BARS, to: bars.length - 1 + this.rightOffset });
     } else {
       ts.fitContent();
     }
@@ -568,7 +571,9 @@ export class TVChartManager {
     }
     delete this.container.dataset.collapsedPanes;
     // Pane giá luôn chiếm phần lớn; các pane chỉ báo chia đều phần còn lại.
-    const main = panes.length === 1 ? 1 : panes.length === 2 ? 0.78 : panes.length === 3 ? 0.66 : 0.58;
+    // Pha A (03/12/2026): tỷ trọng 4 : 1 (giá : mỗi pane chỉ báo), giá giữ tối thiểu 60% — 1 pane 80%, 2 pane 67%, từ 3 pane 60% (trước 78/66/58%).
+    const nSub = panes.length - 1;
+    const main = nSub === 0 ? 1 : Math.max(0.6, 4 / (4 + nSub));
     // SC2: tỷ lệ người dùng đã lưu (theo loại pane) thắng tỷ lệ mặc định; pane giá giữ tối thiểu 40%.
     const info = panes.length > 1 ? this.paneLayout() : [];
     const custom = info.filter((p) => p.kind !== "price").map((p) => this.savedStretch[p.kind]);
@@ -632,7 +637,7 @@ export class TVChartManager {
    * bị gọi mỗi lần nến / scene đổi nên người dùng đang xem quá khứ bị giật về. Giờ chỉ áp khi giá trị đổi, và giữ nguyên khung nhìn
    * nếu người dùng không ở mép phải.
    */
-  private rightOffset = 6;
+  private rightOffset = MIN_RIGHT_OFFSET;
   setRightOffset(bars: number): void {
     if (bars === this.rightOffset) return;
     const ts = this.chart.timeScale();
