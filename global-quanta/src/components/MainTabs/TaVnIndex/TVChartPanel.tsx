@@ -64,7 +64,12 @@ import type { AnalysisController as Controller } from "../../../lib/ta-command-c
 import type { LayerState, LayerKey } from "../../../lib/ta-command-center/LayerManager";
 import { usePatternDetail } from "../../../hooks/usePatterns";
 import { insightsOf } from "../../../lib/ta-command-center/patterns/patternInsights";
-import { alertOverlayItems } from "../../../lib/ta-command-center/chart/alertOverlayScene";
+import { alertOverlayItems, type PinAlert } from "../../../lib/ta-command-center/chart/alertOverlayScene";
+import { bellHitBox } from "../../../lib/ta-command-center/chart/OverlayPrimitive";
+import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
+import { milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
+import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
+import { InsightAlertBar, InsightHeader } from "./smartnote/PatternInsightBar";
 import { toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
 import { structure3Levels, structure3Markers, structure3SceneItems, structure3TfFor, type StructureMode } from "../../../lib/ta-command-center/chart/structure3Scene";
 import { useStructureSummary } from "../../../hooks/useStructure";
@@ -765,7 +770,26 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const pringOn = Boolean(layerState?.pring) && (timeframe === "D" || timeframe === "W") && !TA_INDICES.some((x) => x.symbol === ticker);
   const pringDetail = usePatternDetail(pringOn ? ticker : null);
   // Smart Note Blueprint v2 (Bước 2): chi tiết Pattern Scanner khi mở Smart Note hoặc đang vẽ mô hình -> sao / Form-Fit / hội tụ nến.
-  const smartDetail = usePatternDetail(ws.inspectorTab === "notes" || noteDrawn?.source === "patterns" ? ticker : null);
+  const smartDetail = usePatternDetail(ws.inspectorTab === "notes" || noteDrawn?.source === "patterns" || ws.layout === "classic" || wsWidth < 760 ? ticker : null);
+  const localAlerts = usePriceAlerts();
+  const [noteHover, setNoteHover] = useState<string | null>(null);
+  const [bellMenu, setBellMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [cardFocus, setCardFocus] = useState<NoteFocus | null>(null);
+  useEffect(() => {
+    if (!bellMenu) return;
+    const close = () => setBellMenu(null), esc = (e: KeyboardEvent) => { if (e.key === "Escape") setBellMenu(null); };
+    document.addEventListener("pointerdown", close); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [bellMenu]);
+  // Chuông của cảnh báo mô hình đã đặt cho mã đang xem (giá đường động quy về nến cuối).
+  const pinAlerts = useMemo<PinAlert[]>(() => {
+    const lastDate = currentBars[currentBars.length - 1]?.date;
+    if (!lastDate) return [];
+    return localAlerts.filter((a) => a.ticker === ticker.toUpperCase() && a.patternMeta).map((a) => ({
+      id: a.id, date: lastDate, price: Math.round(resolveAlertPrice(a, lastDate.slice(0, 10)) * 100) / 100, label: a.label ?? a.patternMeta!.role,
+      role: a.patternMeta!.role, triggered: !!a.triggeredAt,
+    }));
+  }, [localAlerts, ticker, currentBars]);
   const insights = useMemo(() => insightsOf(smartDetail.data), [smartDetail.data]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {
@@ -773,10 +797,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const items = alertOverlayItems({
       topFit: ins?.fit?.isTopFit && ins.fit.projected ? { id: `fit:${ins.id}`, ...ins.fit.projected, label: "Dự kiến kích hoạt (Top-Fit)" } : null,
       confluence: ins?.confluence ?? [],
+      alerts: pinAlerts,
       emphasisId: noteEmphasis,
+      // Rê chuột vào thẻ -> nổi bật điểm Top-Fit + mọi chuông của mô hình đó.
+      emphasisIds: noteHover ? [`fit:${noteHover}`, ...localAlerts.filter((a) => a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === noteHover).map((a) => a.id)] : [],
     });
     return items.length ? items : null;
-  }, [noteDrawn, insights, noteEmphasis]);
+  }, [noteDrawn, insights, noteEmphasis, pinAlerts, noteHover, localAlerts]);
   const pringScene = useMemo(() => (pringOn && pringDetail.data ? (timeframe === "W" ? toChartWeekly(pringDetail.data.weekly) : pringDetail.data.daily) : null), [pringOn, pringDetail.data, timeframe]);
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
@@ -913,6 +940,18 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const rect = el.getBoundingClientRect(), size = tv.pricePaneSize();
     const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     if (at.y > size.height || at.x > size.width) return;
+    // Smart Note Blueprint v2: chuông cảnh báo / Top-Fit trên chart -> menu bật / xoá / xem thẻ.
+    for (const it of alertOverlay ?? []) {
+      if (it.kind !== "ring" || !it.bell || !it.interactiveId) continue;
+      const px = tv.domainToPixel(it.t, it.price);
+      if (!px) continue;
+      const b = bellHitBox(px.x, px.y, (it.r ?? 5) * (it.emphasis ? 1.5 : 1));
+      if (at.x >= b.x0 && at.x <= b.x1 && at.y >= b.y0 && at.y <= b.y1) {
+        e.preventDefault(); e.stopPropagation();
+        setBellMenu({ id: it.interactiveId, x: e.clientX, y: e.clientY });
+        return;
+      }
+    }
     const hit = hitTest(primitives, at, (q) => tv.domainToPixel(q.date, q.price), { tol: e.pointerType === "touch" ? 14 : 7, height: size.height });
     if (!hit) { if (selectedId) setSelectedId(null); return; }
     setSelectedId(hit.id);
@@ -1394,7 +1433,25 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const made = controllerRef.current?.drawing.addPrimitives(notePrimitives(m, currentBars[currentBars.length - 1]?.date ?? m.window.to)) ?? [];
     toasts.push(made.length ? `Đã lưu ${m.title} thành ${made.length} hình vẽ — Ctrl+Z để hoàn tác.` : "Không lưu được mô hình này.", made.length ? { label: "Hoàn tác", run: () => controllerRef.current?.drawing.undo() } : undefined);
   };
-  const patternNotes = <PatternNotesBlock ticker={ticker} focus={noteFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} />;
+  // Smart Note Blueprint v2: cảnh báo mốc mô hình — Bước 3 lưu trên máy này (cảnh báo giá, kiểm bằng giá trực tiếp).
+  const addPatternAlert = (ins: PatternInsight, m: Milestone, confirm: boolean) => {
+    const made = alertActions.add(ticker, m.kind, m.price, `${m.label} · ${ins.pattern.label}`, { source: "smart-note",
+      patternMeta: { patternKey: patternKeyOf(ins), role: m.role, ...(m.trendline ? { trendline: m.trendline } : {}), ...(confirm ? { requireCandleConfirm: true } : {}), stars: ins.rating.stars } });
+    toasts.push(made ? `🔔 Đã gắn cảnh báo ${m.label} ${ticker} (${m.kind === "above" ? "≥" : "≤"} ${Math.round(m.price).toLocaleString("vi-VN")}${m.trendline ? ", đường động" : ""}) — lưu trên máy này.` : "Cảnh báo này đã có.");
+  };
+  const pinnedRolesOf = (modelId: string) => new Set(localAlerts.filter((a) => !a.triggeredAt && a.ticker === ticker.toUpperCase() && a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === modelId).map((a) => a.patternMeta!.role));
+  const openCard = (modelId: string) => {
+    setBellMenu(null);
+    setWs({ inspectorTab: "notes", inspectorOpen: true });
+    setDrawerOpen(true);
+    setCardFocus({ source: "patterns", n: Date.now(), modelId });
+  };
+  const notesFocus = cardFocus && (!noteFocus || cardFocus.n > noteFocus.n) ? cardFocus : noteFocus;
+  const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
+    headerFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
+    extraFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={false} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} /> : null; }}
+    rankOf={(m) => (insights.get(m.id)?.fit?.isTopFit ? 0 : 1)}
+    onHover={(m) => setNoteHover(m?.id ?? null)} />;
   const objectList = (
     <ObjectList primitives={primitives} selectedId={selectedId} onSelect={setSelectedId} ticker={ticker} saveState={saveState}
       onRename={(id, name) => ctlNow()?.drawing.updatePrimitive(id, { name })}
@@ -1545,6 +1602,21 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               title={allHidden ? "Hiện tất cả hình vẽ" : "Ẩn tất cả hình vẽ"} aria-label={allHidden ? "Hiện tất cả hình vẽ" : "Ẩn tất cả hình vẽ"}>{allHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button>
           </nav>
         )}
+        {bellMenu && (() => {
+          const isFit = bellMenu.id.startsWith("fit:"), modelId = isFit ? bellMenu.id.slice(4) : null;
+          const al = isFit ? null : localAlerts.find((a) => a.id === bellMenu.id) ?? null;
+          const cardId = modelId ?? (al?.patternMeta ? noteIdFromKey(al.patternMeta.patternKey) : null);
+          const ins = modelId ? insights.get(modelId) : undefined;
+          return (
+            <div className="ws-ctx" role="menu" aria-label="Cảnh báo trên chart" data-testid="bell-menu" style={{ left: bellMenu.x, top: bellMenu.y }} onPointerDown={(e) => e.stopPropagation()}>
+              <p className="px-2.5 py-1 text-[11px] text-slate-400">{al ? `${al.label ?? "Cảnh báo"}${al.triggeredAt ? " · đã báo" : " · đang chờ"}` : "Điểm dự kiến kích hoạt (Top-Fit)"}</p>
+              {isFit && ins && <button type="button" role="menuitem" data-testid="bell-menu-arm" onClick={() => { addPatternAlert(ins, milestonesOf(ins)[0], false); setBellMenu(null); }}>Gắn cảnh báo phá vỡ biên</button>}
+              {al && <button type="button" role="menuitem" data-testid="bell-menu-remove" onClick={() => { alertActions.remove(al.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
+              {cardId && <button type="button" role="menuitem" data-testid="bell-menu-card" onClick={() => openCard(cardId)}>Xem thẻ trong Smart Note</button>}
+              <button type="button" role="menuitem" onClick={() => setBellMenu(null)}>Đóng</button>
+            </div>
+          );
+        })()}
         {ctxMenu && (
           <div className="ws-ctx" role="menu" aria-label="Menu biểu đồ" data-testid="chart-context-menu" style={{ left: ctxMenu.x, top: ctxMenu.y }}
             onPointerDown={(e) => e.stopPropagation()}>

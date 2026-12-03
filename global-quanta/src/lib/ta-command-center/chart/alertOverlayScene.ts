@@ -23,26 +23,29 @@ export interface AlertOverlayInput {
   confluence?: (ConfluenceSignal & { id?: string })[];
   /** Id đang rê chuột / chọn từ Smart Note — vẽ nổi bật. */
   emphasisId?: string | null;
+  /** Nhiều id cùng nổi bật (rê chuột vào thẻ: điểm Top-Fit + mọi chuông của mô hình đó). */
+  emphasisIds?: string[];
 }
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 export const confluenceId = (s: ConfluenceSignal) => `cf:${s.date}:${s.kind}`;
 
 export function alertOverlayItems(inp: AlertOverlayInput): SceneItem[] {
-  const out: SceneItem[] = [], pr = LABEL_PRIORITY.user, em = inp.emphasisId ?? null;
+  const out: SceneItem[] = [], pr = LABEL_PRIORITY.user;
+  const ems = new Set([...(inp.emphasisIds ?? []), ...(inp.emphasisId ? [inp.emphasisId] : [])]);
   for (const s of inp.confluence ?? []) {
     const id = s.id ?? confluenceId(s), color = s.direction === "bull" ? PIN_COLOR.bull : PIN_COLOR.bear;
-    out.push({ kind: "ring", t: s.date, price: s.price, color, r: 5, glow: true, interactiveId: id, emphasis: em === id,
+    out.push({ kind: "ring", t: s.date, price: s.price, color, r: 5, glow: true, interactiveId: id, emphasis: ems.has(id),
       label: { text: `${s.label} @ ${s.level}`, color, priority: pr - 5 } });
   }
   if (inp.topFit) {
     const f = inp.topFit;
-    out.push({ kind: "ring", t: f.date, price: f.price, color: PIN_COLOR.alert, r: 6, dashed: true, bell: "armed", interactiveId: f.id, emphasis: em === f.id,
+    out.push({ kind: "ring", t: f.date, price: f.price, color: PIN_COLOR.alert, r: 6, dashed: true, bell: "armed", interactiveId: f.id, emphasis: ems.has(f.id),
       label: { text: `${f.label} ~${fmt(f.price)}`, color: PIN_COLOR.alert, priority: pr } });
   }
   for (const a of inp.alerts ?? []) {
     const color = a.role === "fail" ? PIN_COLOR.bear : PIN_COLOR.alert;
-    out.push({ kind: "ring", t: a.date, price: a.price, color, r: 5, glow: a.triggered, bell: a.triggered ? "triggered" : "armed", interactiveId: a.id, emphasis: em === a.id,
+    out.push({ kind: "ring", t: a.date, price: a.price, color, r: 5, glow: a.triggered, bell: a.triggered ? "triggered" : "armed", interactiveId: a.id, emphasis: ems.has(a.id),
       label: { text: `🔔 ${a.label} ${fmt(a.price)}`, color, priority: pr } });
   }
   return out;

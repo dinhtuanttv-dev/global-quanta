@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { makeVnTradingCalendar } from "./cotuc/vn-trading-calendar";
 
 // Cảnh báo giá thật: theo dõi bằng giá realtime (MarketFeed), báo bằng toast + thông báo trình duyệt.
 // Lưu trong trình duyệt (localStorage, đồng bộ giữa các tab); mỗi cảnh báo kích hoạt MỘT lần rồi chuyển sang "đã kích hoạt".
@@ -11,6 +12,49 @@ export interface PriceAlert {
   createdAt: string;
   triggeredAt: string | null;
   triggeredPrice: number | null;
+  // Smart Note Blueprint v2 (03/12/2026) — trường TUỲ CHỌN: cảnh báo cũ (gq.priceAlerts.v1) không có -> hành vi y như trước.
+  source?: "manual" | "smart-note";
+  patternMeta?: PatternAlertMeta;
+}
+export type PatternAlertRole = "breakout" | "pullback" | "fail" | "target1" | "developing";
+export interface PatternAlertMeta {
+  /** `${khung}|${loại}|${ngày bắt đầu}` của mô hình Pattern Scanner. */
+  patternKey: string;
+  role: PatternAlertRole;
+  /** Đường biên động: giá cảnh báo hôm nay = nội suy tuyến tính theo SỐ PHIÊN giao dịch (lịch VN). */
+  trendline?: { d0: string; p0: number; d1: string; p1: number };
+  /** Chỉ báo khi có nến xác nhận & KL ≥ 1,5× (Gateway kiểm cuối phiên; cảnh báo trên máy này không kiểm được). */
+  requireCandleConfirm?: boolean;
+  /** Số sao lúc đặt. */
+  stars?: number;
+}
+
+// ---------- Giá cảnh báo động (đường xu hướng) ----------
+const vnCal = makeVnTradingCalendar(null);
+const isSession = (iso: string) => { const w = new Date(`${iso}T00:00:00Z`).getUTCDay(); return w !== 0 && w !== 6 && !vnCal.isHolidayIso(iso); };
+/** Số phiên giao dịch từ ngày a tới ngày b (a < b: dương). */
+export function sessionsBetween(a: string, b: string): number {
+  if (a === b) return 0;
+  const sign = a < b ? 1 : -1, [from, to] = a < b ? [a, b] : [b, a];
+  const d = new Date(`${from}T00:00:00Z`);
+  let n = 0;
+  for (let guard = 0; guard < 4000; guard++) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const s = d.toISOString().slice(0, 10);
+    if (s > to) break;
+    if (isSession(s)) n++;
+  }
+  return sign * n;
+}
+/** Ngày hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
+export const vnToday = (now = new Date()) => new Date(now.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+/** Giá cảnh báo tại ngày `nowDate`: đường động -> nội suy theo số phiên; còn lại -> mức cố định (như cũ). */
+export function resolveAlertPrice(alert: Pick<PriceAlert, "price" | "patternMeta">, nowDate: string = vnToday()): number {
+  const t = alert.patternMeta?.trendline;
+  if (!t) return alert.price;
+  const span = sessionsBetween(t.d0, t.d1);
+  if (!span) return t.p1;
+  return t.p0 + ((t.p1 - t.p0) * sessionsBetween(t.d0, nowDate)) / span;
 }
 
 const KEY = "gq.priceAlerts.v1";
@@ -50,13 +94,18 @@ function subscribe(cb: () => void) {
 }
 
 export const alertActions = {
-  add(ticker: string, kind: AlertKind, price: number, label: string | null = null): PriceAlert | null {
+  /** `extra` (tuỳ chọn, Smart Note v2): nguồn + thông tin mô hình. Không truyền -> y như trước. */
+  add(ticker: string, kind: AlertKind, price: number, label: string | null = null, extra?: { source?: PriceAlert["source"]; patternMeta?: PatternAlertMeta }): PriceAlert | null {
     if (!(price > 0)) return null;
     const list = read();
     const t = ticker.toUpperCase();
     const p = Math.round(price);
     if (list.some((a) => !a.triggeredAt && a.ticker === t && a.kind === kind && a.price === p)) return null;
-    const alert: PriceAlert = { id: `${t}-${kind}-${p}-${Date.now().toString(36)}`, ticker: t, kind, price: p, label, createdAt: new Date().toISOString(), triggeredAt: null, triggeredPrice: null };
+    // Cảnh báo mô hình: một mốc (vai trò) của một mô hình chỉ đặt một lần khi còn chờ.
+    const pm = extra?.patternMeta;
+    if (pm && list.some((a) => !a.triggeredAt && a.ticker === t && a.patternMeta?.patternKey === pm.patternKey && a.patternMeta?.role === pm.role)) return null;
+    const alert: PriceAlert = { id: `${t}-${kind}-${p}-${Date.now().toString(36)}`, ticker: t, kind, price: p, label, createdAt: new Date().toISOString(), triggeredAt: null, triggeredPrice: null,
+      ...(extra?.source ? { source: extra.source } : {}), ...(pm ? { patternMeta: pm } : {}) };
     write([...list, alert].slice(-MAX_ALERTS));
     return alert;
   },
@@ -76,13 +125,15 @@ export function usePriceAlerts(): PriceAlert[] {
 export function readAlerts(): PriceAlert[] { return read(); }
 
 /** Cảnh báo đang chờ bị chạm bởi giá hiện tại (hàm thuần). */
-export function checkAlerts(alerts: PriceAlert[], prices: Record<string, { price: number } | undefined>): { alert: PriceAlert; price: number }[] {
+export function checkAlerts(alerts: PriceAlert[], prices: Record<string, { price: number } | undefined>, nowDate: string = vnToday()): { alert: PriceAlert; price: number }[] {
   const out: { alert: PriceAlert; price: number }[] = [];
   for (const a of alerts) {
     if (a.triggeredAt) continue;
     const price = prices[a.ticker]?.price;
     if (!price || !(price > 0)) continue;
-    if ((a.kind === "above" && price >= a.price) || (a.kind === "below" && price <= a.price)) out.push({ alert: a, price });
+    // Smart Note v2: đường động -> mức hôm nay; cảnh báo thường -> a.price (không đổi).
+    const level = resolveAlertPrice(a, nowDate);
+    if ((a.kind === "above" && price >= level) || (a.kind === "below" && price <= level)) out.push({ alert: a, price });
   }
   return out;
 }
