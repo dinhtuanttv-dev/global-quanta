@@ -1,0 +1,7774 @@
+{
+ "version": "wp0-gold-draft-1",
+ "stage": 1,
+ "status": "draft",
+ "approvedBy": null,
+ "approvedAt": null,
+ "sha256": null,
+ "rubric": "docs/wyckoff-pro/02_NHAN_CHUAN.md §3",
+ "draftMethod": "wp0-draft-1: zigzag k×ATR14 (D 3, W 2); điểm dừng sau nhịp ≥ 15% (D) / 25% (W); climax = KL ≥ 1,8× trung vị 50; range [climax, AR] ± 15%; kiểu theo xu hướng trước × hướng phá; sự kiện theo quy tắc cố định. KHÁC engine được chấm; mọi cấu trúc confidence = low tới khi duyệt.",
+ "asOf": "2026-12-03",
+ "symbols": [
+  {
+   "symbol": "VNINDEX",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-29",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-29",
+       "end": "2021-07-12",
+       "support": 998.33,
+       "resistance": 1200.94,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-29"
+        },
+        {
+         "phase": "B",
+         "from": "2021-03-19"
+        },
+        {
+         "phase": "E",
+         "from": "2021-04-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-03-18",
+         "price": 1200.94
+        },
+        {
+         "type": "SOS",
+         "date": "2021-04-05",
+         "price": 1236.05
+        },
+        {
+         "type": "LPS",
+         "date": "2021-04-27",
+         "price": 1204.14
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2021-11-26",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-11-26",
+       "end": "2022-04-21",
+       "support": 1400.87,
+       "resistance": 1511.68,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-11-26"
+        },
+        {
+         "phase": "B",
+         "from": "2021-12-07"
+        },
+        {
+         "phase": "D",
+         "from": "2021-12-09"
+        },
+        {
+         "phase": "E",
+         "from": "2022-01-06"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-12-06",
+         "price": 1400.87
+        },
+        {
+         "type": "SOS",
+         "date": "2022-01-06",
+         "price": 1528.57
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-05-17",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-05-17",
+       "end": "2022-11-29",
+       "support": 1156.54,
+       "resistance": 1316.78,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-05-17"
+        },
+        {
+         "phase": "B",
+         "from": "2022-07-07"
+        },
+        {
+         "phase": "D",
+         "from": "2022-09-16"
+        },
+        {
+         "phase": "E",
+         "from": "2022-09-29"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-06-08",
+         "price": 1316.78
+        },
+        {
+         "type": "ST",
+         "date": "2022-07-07",
+         "price": 1142.8
+        },
+        {
+         "type": "SOW",
+         "date": "2022-09-29",
+         "price": 1126.07
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-12-05",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-12-05",
+       "end": "2023-08-23",
+       "support": 983.67,
+       "resistance": 1099.45,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-12-05"
+        },
+        {
+         "phase": "B",
+         "from": "2023-01-27"
+        },
+        {
+         "phase": "D",
+         "from": "2023-05-08"
+        },
+        {
+         "phase": "E",
+         "from": "2023-06-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-12-27",
+         "price": 983.67
+        },
+        {
+         "type": "ST",
+         "date": "2023-01-27",
+         "price": 1124.3
+        },
+        {
+         "type": "SOS",
+         "date": "2023-06-13",
+         "price": 1122.46
+        },
+        {
+         "type": "LPS",
+         "date": "2023-08-22",
+         "price": 1149.13
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2023-11-01",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-01",
+       "end": "2024-04-17",
+       "support": 1020.01,
+       "resistance": 1132.75,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-01"
+        },
+        {
+         "phase": "B",
+         "from": "2023-11-16"
+        },
+        {
+         "phase": "E",
+         "from": "2024-01-04"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-11-15",
+         "price": 1132.75
+        },
+        {
+         "type": "SOS",
+         "date": "2024-01-04",
+         "price": 1150.72
+        },
+        {
+         "type": "LPS",
+         "date": "2024-03-18",
+         "price": 1221.67
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-04-09",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-04-09",
+       "end": null,
+       "support": 1073.61,
+       "resistance": 1246.21,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-04-09"
+        },
+        {
+         "phase": "B",
+         "from": "2025-04-16"
+        },
+        {
+         "phase": "E",
+         "from": "2025-05-12"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2025-04-09",
+         "price": 1073.61
+        },
+        {
+         "type": "AR",
+         "date": "2025-04-15",
+         "price": 1246.21
+        },
+        {
+         "type": "SOS",
+         "date": "2025-05-12",
+         "price": 1283.26
+        },
+        {
+         "type": "LPS",
+         "date": "2025-08-01",
+         "price": 1479.98
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2013-02-22",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2013-02-22",
+       "end": "2013-06-14",
+       "support": 459.64,
+       "resistance": 497.87,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2013-02-22"
+        },
+        {
+         "phase": "B",
+         "from": "2013-04-12"
+        },
+        {
+         "phase": "D",
+         "from": "2013-05-10"
+        },
+        {
+         "phase": "E",
+         "from": "2013-05-31"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2013-03-01",
+         "price": 459.64
+        },
+        {
+         "type": "ST",
+         "date": "2013-04-12",
+         "price": 518.46
+        },
+        {
+         "type": "SOS",
+         "date": "2013-05-31",
+         "price": 518.39
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2014-09-05",
+       "kind": "re-accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2014-09-05",
+       "end": "2018-07-06",
+       "support": 513.06,
+       "resistance": 644.56,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-09-05"
+        },
+        {
+         "phase": "B",
+         "from": "2015-03-06"
+        },
+        {
+         "phase": "C",
+         "from": "2015-08-28"
+        },
+        {
+         "phase": "D",
+         "from": "2016-04-15"
+        },
+        {
+         "phase": "E",
+         "from": "2016-07-15"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-12-19",
+         "price": 513.06
+        },
+        {
+         "type": "ST",
+         "date": "2015-03-06",
+         "price": 602.4
+        },
+        {
+         "type": "Spring",
+         "date": "2015-08-28",
+         "price": 511.13
+        },
+        {
+         "type": "Test",
+         "date": "2016-01-22",
+         "price": 513.82
+        },
+        {
+         "type": "SOS",
+         "date": "2016-07-15",
+         "price": 664.56
+        },
+        {
+         "type": "LPS",
+         "date": "2016-08-12",
+         "price": 622.14
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2020-04-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-04-03",
+       "end": "2022-05-13",
+       "support": 649.1,
+       "resistance": 905.65,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-04-03"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-19"
+        },
+        {
+         "phase": "E",
+         "from": "2020-10-23"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2020-04-03",
+         "price": 649.1
+        },
+        {
+         "type": "AR",
+         "date": "2020-06-12",
+         "price": 905.65
+        },
+        {
+         "type": "SOS",
+         "date": "2020-10-23",
+         "price": 961.26
+        },
+        {
+         "type": "LPS",
+         "date": "2021-01-29",
+         "price": 998.33
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-11-18",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-11-18",
+       "end": "2023-09-29",
+       "support": 873.78,
+       "resistance": 1124.3,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-18"
+        },
+        {
+         "phase": "B",
+         "from": "2023-02-03"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-14"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-01-27",
+         "price": 1124.3
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-14",
+         "price": 1168.4
+        },
+        {
+         "type": "LPS",
+         "date": "2023-08-25",
+         "price": 1149.13
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2024-03-29",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-03-29",
+       "end": null,
+       "support": 1165.99,
+       "resistance": 1293.9,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-03-29"
+        },
+        {
+         "phase": "B",
+         "from": "2024-06-14"
+        },
+        {
+         "phase": "D",
+         "from": "2024-11-29"
+        },
+        {
+         "phase": "E",
+         "from": "2025-03-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-04-19",
+         "price": 1165.99
+        },
+        {
+         "type": "ST",
+         "date": "2024-06-14",
+         "price": 1306.01
+        },
+        {
+         "type": "SOS",
+         "date": "2025-03-07",
+         "price": 1326.05
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "FPT",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-13",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-13",
+       "end": "2022-10-11",
+       "support": 22.81,
+       "resistance": 25.54,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-13"
+        },
+        {
+         "phase": "B",
+         "from": "2021-01-25"
+        },
+        {
+         "phase": "D",
+         "from": "2021-02-02"
+        },
+        {
+         "phase": "E",
+         "from": "2021-02-03"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-01-20",
+         "price": 22.81
+        },
+        {
+         "type": "ST",
+         "date": "2021-01-25",
+         "price": 25.84
+        },
+        {
+         "type": "SOS",
+         "date": "2021-02-03",
+         "price": 26.53
+        },
+        {
+         "type": "LPS",
+         "date": "2021-03-26",
+         "price": 28.23
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-10-12",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-10-12",
+       "end": "2022-11-16",
+       "support": 38.7,
+       "resistance": 42.79,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-10-12"
+        },
+        {
+         "phase": "B",
+         "from": "2022-10-21"
+        },
+        {
+         "phase": "D",
+         "from": "2022-11-02"
+        },
+        {
+         "phase": "E",
+         "from": "2022-11-15"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-10-20",
+         "price": 42.79
+        },
+        {
+         "type": "SOW",
+         "date": "2022-11-15",
+         "price": 35.92
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2023-01-27",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-01-27",
+       "end": "2023-06-27",
+       "support": 43.44,
+       "resistance": 46.6,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-01-27"
+        },
+        {
+         "phase": "B",
+         "from": "2023-02-21"
+        },
+        {
+         "phase": "D",
+         "from": "2023-02-22"
+        },
+        {
+         "phase": "E",
+         "from": "2023-03-03"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-02-06",
+         "price": 43.44
+        },
+        {
+         "type": "ST",
+         "date": "2023-02-21",
+         "price": 45.62
+        },
+        {
+         "type": "SOW",
+         "date": "2023-03-03",
+         "price": 42.79
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2023-08-01",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-08-01",
+       "end": "2023-09-29",
+       "support": 51.68,
+       "resistance": 54.72,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-08-01"
+        },
+        {
+         "phase": "B",
+         "from": "2023-08-16"
+        },
+        {
+         "phase": "E",
+         "from": "2023-08-24"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-08-15",
+         "price": 51.68
+        },
+        {
+         "type": "SOS",
+         "date": "2023-08-24",
+         "price": 57.74
+        },
+        {
+         "type": "LPS",
+         "date": "2023-09-27",
+         "price": 57.99
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2023-11-01",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-01",
+       "end": "2025-04-03",
+       "support": 52.99,
+       "resistance": 63.25,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-01"
+        },
+        {
+         "phase": "B",
+         "from": "2023-12-27"
+        },
+        {
+         "phase": "E",
+         "from": "2024-02-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2023-11-01",
+         "price": 52.99
+        },
+        {
+         "type": "AR",
+         "date": "2023-12-26",
+         "price": 63.25
+        },
+        {
+         "type": "SOS",
+         "date": "2024-02-02",
+         "price": 65.43
+        },
+        {
+         "type": "LPS",
+         "date": "2024-04-22",
+         "price": 69.86
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2025-04-09",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-04-09",
+       "end": "2026-03-09",
+       "support": 73.15,
+       "resistance": 89.76,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-04-09"
+        },
+        {
+         "phase": "B",
+         "from": "2025-04-22"
+        },
+        {
+         "phase": "D",
+         "from": "2025-05-06"
+        },
+        {
+         "phase": "E",
+         "from": "2025-05-14"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2025-04-09",
+         "price": 73.15
+        },
+        {
+         "type": "AR",
+         "date": "2025-04-14",
+         "price": 89.76
+        },
+        {
+         "type": "ST",
+         "date": "2025-04-22",
+         "price": 77.79
+        },
+        {
+         "type": "SOS",
+         "date": "2025-05-14",
+         "price": 94.47
+        },
+        {
+         "type": "LPS",
+         "date": "2025-06-09",
+         "price": 86.02
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-03-23",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-03-23",
+       "end": "2026-07-16",
+       "support": 62.76,
+       "resistance": 69.42,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-03-23"
+        },
+        {
+         "phase": "B",
+         "from": "2026-05-13"
+        },
+        {
+         "phase": "D",
+         "from": "2026-06-08"
+        },
+        {
+         "phase": "E",
+         "from": "2026-07-15"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-04-09",
+         "price": 69.42
+        },
+        {
+         "type": "ST",
+         "date": "2026-05-13",
+         "price": 61.36
+        },
+        {
+         "type": "SOW",
+         "date": "2026-07-15",
+         "price": 59.36
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-07-28",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-07-28",
+       "end": "2026-11-04",
+       "support": 54.65,
+       "resistance": 66.47,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-07-28"
+        },
+        {
+         "phase": "B",
+         "from": "2026-09-21"
+        },
+        {
+         "phase": "D",
+         "from": "2026-10-05"
+        },
+        {
+         "phase": "E",
+         "from": "2026-10-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-09-18",
+         "price": 66.47
+        },
+        {
+         "type": "SOW",
+         "date": "2026-10-28",
+         "price": 52.79
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2014-03-21",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-03-21",
+       "end": "2015-11-27",
+       "support": 5.22,
+       "resistance": 7.43,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-03-21"
+        },
+        {
+         "phase": "B",
+         "from": "2014-09-12"
+        },
+        {
+         "phase": "D",
+         "from": "2015-02-13"
+        },
+        {
+         "phase": "E",
+         "from": "2015-10-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-05-16",
+         "price": 5.22
+        },
+        {
+         "type": "ST",
+         "date": "2014-09-12",
+         "price": 7.9
+        },
+        {
+         "type": "SOS",
+         "date": "2015-10-30",
+         "price": 7.84
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2017-12-01",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2017-12-01",
+       "end": "2018-04-13",
+       "support": 11.65,
+       "resistance": 13.76,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2017-12-01"
+        },
+        {
+         "phase": "B",
+         "from": "2018-02-02"
+        },
+        {
+         "phase": "D",
+         "from": "2018-02-13"
+        },
+        {
+         "phase": "E",
+         "from": "2018-03-09"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2017-12-15",
+         "price": 11.65
+        },
+        {
+         "type": "ST",
+         "date": "2018-02-02",
+         "price": 15.02
+        },
+        {
+         "type": "SOS",
+         "date": "2018-03-09",
+         "price": 14.12
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2018-07-13",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-07-13",
+       "end": "2020-03-13",
+       "support": 10.41,
+       "resistance": 12.95,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-07-13"
+        },
+        {
+         "phase": "B",
+         "from": "2018-10-26"
+        },
+        {
+         "phase": "D",
+         "from": "2019-01-25"
+        },
+        {
+         "phase": "E",
+         "from": "2019-04-12"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2018-09-28",
+         "price": 12.95
+        },
+        {
+         "type": "ST",
+         "date": "2018-10-26",
+         "price": 11.07
+        },
+        {
+         "type": "SOS",
+         "date": "2019-04-12",
+         "price": 13.34
+        },
+        {
+         "type": "LPS",
+         "date": "2019-12-06",
+         "price": 16.88
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2020-04-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-04-03",
+       "end": "2026-03-13",
+       "support": 12.7,
+       "resistance": 18.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-04-03"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-19"
+        },
+        {
+         "phase": "E",
+         "from": "2020-10-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2020-06-12",
+         "price": 18.55
+        },
+        {
+         "type": "SOS",
+         "date": "2020-10-16",
+         "price": 20.16
+        },
+        {
+         "type": "LPS",
+         "date": "2021-06-11",
+         "price": 34.78
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2026-07-31",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-07-31",
+       "end": null,
+       "support": 54.65,
+       "resistance": 66.47,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-07-31"
+        },
+        {
+         "phase": "B",
+         "from": "2026-09-25"
+        },
+        {
+         "phase": "D",
+         "from": "2026-10-09"
+        },
+        {
+         "phase": "E",
+         "from": "2026-10-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-09-18",
+         "price": 66.47
+        },
+        {
+         "type": "SOW",
+         "date": "2026-10-30",
+         "price": 51.51
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "HPG",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-29",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-29",
+       "end": null,
+       "support": 13.92,
+       "resistance": 28.82,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-29"
+        },
+        {
+         "phase": "B",
+         "from": "2022-06-21"
+        },
+        {
+         "phase": "E",
+         "from": "2022-10-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-06-01",
+         "price": 28.82
+        },
+        {
+         "type": "ST",
+         "date": "2022-06-21",
+         "price": 13.86
+        },
+        {
+         "type": "SOW",
+         "date": "2022-10-21",
+         "price": 11.43
+        },
+        {
+         "type": "LPSY",
+         "date": "2022-12-19",
+         "price": 14.37
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2013-02-22",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2013-02-22",
+       "end": "2013-06-21",
+       "support": 1.02,
+       "resistance": 1.28,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2013-02-22"
+        },
+        {
+         "phase": "B",
+         "from": "2013-03-15"
+        },
+        {
+         "phase": "E",
+         "from": "2013-04-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2013-03-08",
+         "price": 1.02
+        },
+        {
+         "type": "SOS",
+         "date": "2013-04-05",
+         "price": 1.36
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2014-01-24",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-01-24",
+       "end": "2014-05-09",
+       "support": 2.21,
+       "resistance": 2.65,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-01-24"
+        },
+        {
+         "phase": "B",
+         "from": "2014-02-14"
+        },
+        {
+         "phase": "D",
+         "from": "2014-03-14"
+        },
+        {
+         "phase": "E",
+         "from": "2014-04-04"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-02-07",
+         "price": 2.21
+        },
+        {
+         "type": "SOS",
+         "date": "2014-04-04",
+         "price": 2.72
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2014-09-05",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-09-05",
+       "end": "2015-02-13",
+       "support": 2.99,
+       "resistance": 3.59,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-09-05"
+        },
+        {
+         "phase": "B",
+         "from": "2014-10-24"
+        },
+        {
+         "phase": "D",
+         "from": "2014-11-21"
+        },
+        {
+         "phase": "E",
+         "from": "2014-12-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2014-09-05",
+         "price": 3.59
+        },
+        {
+         "type": "AR",
+         "date": "2014-10-17",
+         "price": 2.99
+        },
+        {
+         "type": "SOW",
+         "date": "2014-12-19",
+         "price": 2.8
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2015-05-22",
+       "kind": "accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2015-05-22",
+       "end": "2018-12-21",
+       "support": 2.19,
+       "resistance": 3.2,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-05-22"
+        },
+        {
+         "phase": "B",
+         "from": "2015-08-28"
+        },
+        {
+         "phase": "C",
+         "from": "2016-01-22"
+        },
+        {
+         "phase": "D",
+         "from": "2016-04-08"
+        },
+        {
+         "phase": "E",
+         "from": "2016-06-24"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2015-05-22",
+         "price": 2.19
+        },
+        {
+         "type": "AR",
+         "date": "2015-07-31",
+         "price": 3.2
+        },
+        {
+         "type": "ST",
+         "date": "2015-08-28",
+         "price": 2.46
+        },
+        {
+         "type": "Spring",
+         "date": "2016-01-22",
+         "price": 2.13
+        },
+        {
+         "type": "Test",
+         "date": "2016-05-20",
+         "price": 2.93
+        },
+        {
+         "type": "SOS",
+         "date": "2016-06-24",
+         "price": 3.45
+        },
+        {
+         "type": "LPS",
+         "date": "2016-11-04",
+         "price": 4.1
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2019-02-01",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2019-02-01",
+       "end": "2020-04-10",
+       "support": 6.39,
+       "resistance": 8.43,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2019-02-01"
+        },
+        {
+         "phase": "B",
+         "from": "2019-07-26"
+        },
+        {
+         "phase": "D",
+         "from": "2020-02-14"
+        },
+        {
+         "phase": "E",
+         "from": "2020-03-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2019-03-08",
+         "price": 8.43
+        },
+        {
+         "type": "ST",
+         "date": "2019-07-26",
+         "price": 6.25
+        },
+        {
+         "type": "SOW",
+         "date": "2020-03-13",
+         "price": 5.86
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2020-05-29",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-05-29",
+       "end": "2022-05-13",
+       "support": 7.54,
+       "resistance": 8.8,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-05-29"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-19"
+        },
+        {
+         "phase": "E",
+         "from": "2020-08-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2020-06-12",
+         "price": 7.54
+        },
+        {
+         "type": "SOS",
+         "date": "2020-08-07",
+         "price": 9.11
+        },
+        {
+         "type": "LPS",
+         "date": "2020-12-04",
+         "price": 13
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-06-24",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-06-24",
+       "end": "2022-10-14",
+       "support": 13.86,
+       "resistance": 16.7,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-06-24"
+        },
+        {
+         "phase": "B",
+         "from": "2022-08-26"
+        },
+        {
+         "phase": "D",
+         "from": "2022-09-30"
+        },
+        {
+         "phase": "E",
+         "from": "2022-10-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-08-19",
+         "price": 16.7
+        },
+        {
+         "type": "SOW",
+         "date": "2022-10-07",
+         "price": 11.9
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2022-11-18",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-11-18",
+       "end": "2025-11-07",
+       "support": 7.98,
+       "resistance": 19.41,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-18"
+        },
+        {
+         "phase": "B",
+         "from": "2023-08-25"
+        },
+        {
+         "phase": "E",
+         "from": "2024-05-17"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2022-11-18",
+         "price": 7.98
+        },
+        {
+         "type": "AR",
+         "date": "2023-08-18",
+         "price": 19.41
+        },
+        {
+         "type": "SOS",
+         "date": "2024-05-17",
+         "price": 21.37
+        },
+        {
+         "type": "LPS",
+         "date": "2024-09-06",
+         "price": 18.41
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "VCB",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-07",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-07",
+       "end": "2021-01-29",
+       "support": 41.49,
+       "resistance": 46.84,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-07"
+        },
+        {
+         "phase": "B",
+         "from": "2021-01-20"
+        },
+        {
+         "phase": "D",
+         "from": "2021-01-26"
+        },
+        {
+         "phase": "E",
+         "from": "2021-01-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2021-01-07",
+         "price": 46.84
+        },
+        {
+         "type": "AR",
+         "date": "2021-01-19",
+         "price": 41.49
+        },
+        {
+         "type": "ST",
+         "date": "2021-01-20",
+         "price": 45.72
+        },
+        {
+         "type": "SOW",
+         "date": "2021-01-28",
+         "price": 39.11
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2021-02-22",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-02-22",
+       "end": "2021-06-04",
+       "support": 40.36,
+       "resistance": 44.03,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-02-22"
+        },
+        {
+         "phase": "B",
+         "from": "2021-04-22"
+        },
+        {
+         "phase": "D",
+         "from": "2021-05-25"
+        },
+        {
+         "phase": "E",
+         "from": "2021-06-01"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-03-29",
+         "price": 40.36
+        },
+        {
+         "type": "ST",
+         "date": "2021-04-22",
+         "price": 45.59
+        },
+        {
+         "type": "SOS",
+         "date": "2021-06-01",
+         "price": 44.77
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2021-06-30",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-06-30",
+       "end": "2022-10-07",
+       "support": 40.36,
+       "resistance": 50.6,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-06-30"
+        },
+        {
+         "phase": "B",
+         "from": "2021-07-21"
+        },
+        {
+         "phase": "D",
+         "from": "2022-01-13"
+        },
+        {
+         "phase": "E",
+         "from": "2022-01-25"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-07-20",
+         "price": 40.36
+        },
+        {
+         "type": "SOS",
+         "date": "2022-01-25",
+         "price": 53.42
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-10-11",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-10-11",
+       "end": "2023-12-15",
+       "support": 34.57,
+       "resistance": 48.51,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-10-11"
+        },
+        {
+         "phase": "B",
+         "from": "2022-12-06"
+        },
+        {
+         "phase": "E",
+         "from": "2023-01-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2022-10-11",
+         "price": 34.57
+        },
+        {
+         "type": "AR",
+         "date": "2022-12-05",
+         "price": 48.51
+        },
+        {
+         "type": "SOS",
+         "date": "2023-01-19",
+         "price": 51.86
+        },
+        {
+         "type": "LPS",
+         "date": "2023-03-20",
+         "price": 47.45
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-01-22",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-01-22",
+       "end": "2024-03-04",
+       "support": 57.95,
+       "resistance": 61.58,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-01-22"
+        },
+        {
+         "phase": "B",
+         "from": "2024-02-02"
+        },
+        {
+         "phase": "D",
+         "from": "2024-02-27"
+        },
+        {
+         "phase": "E",
+         "from": "2024-02-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-02-01",
+         "price": 57.95
+        },
+        {
+         "type": "SOS",
+         "date": "2024-02-28",
+         "price": 64.15
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2024-06-28",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-06-28",
+       "end": "2024-11-04",
+       "support": 55.98,
+       "resistance": 60.19,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-06-28"
+        },
+        {
+         "phase": "B",
+         "from": "2024-08-06"
+        },
+        {
+         "phase": "D",
+         "from": "2024-08-19"
+        },
+        {
+         "phase": "E",
+         "from": "2024-08-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-08-01",
+         "price": 60.19
+        },
+        {
+         "type": "ST",
+         "date": "2024-08-06",
+         "price": 57.1
+        },
+        {
+         "type": "SOS",
+         "date": "2024-08-21",
+         "price": 61.12
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-04-09",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-04-09",
+       "end": "2025-08-20",
+       "support": 51.2,
+       "resistance": 59.96,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-04-09"
+        },
+        {
+         "phase": "B",
+         "from": "2025-04-16"
+        },
+        {
+         "phase": "D",
+         "from": "2025-06-27"
+        },
+        {
+         "phase": "E",
+         "from": "2025-07-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2025-04-09",
+         "price": 51.2
+        },
+        {
+         "type": "AR",
+         "date": "2025-04-15",
+         "price": 59.96
+        },
+        {
+         "type": "SOS",
+         "date": "2025-07-11",
+         "price": 61.73
+        },
+        {
+         "type": "LPS",
+         "date": "2025-08-01",
+         "price": 58.78
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-01-14",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-01-14",
+       "end": null,
+       "support": 56.03,
+       "resistance": 78.15,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-01-14"
+        },
+        {
+         "phase": "B",
+         "from": "2026-03-24"
+        },
+        {
+         "phase": "E",
+         "from": "2026-11-17"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2026-01-14",
+         "price": 78.15
+        },
+        {
+         "type": "AR",
+         "date": "2026-03-23",
+         "price": 56.03
+        },
+        {
+         "type": "SOW",
+         "date": "2026-11-17",
+         "price": 52.1
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2013-03-01",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2013-03-01",
+       "end": "2014-09-05",
+       "support": 6.38,
+       "resistance": 8.15,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2013-03-01"
+        },
+        {
+         "phase": "B",
+         "from": "2013-06-14"
+        },
+        {
+         "phase": "D",
+         "from": "2013-06-28"
+        },
+        {
+         "phase": "E",
+         "from": "2013-08-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2013-04-18",
+         "price": 6.38
+        },
+        {
+         "type": "ST",
+         "date": "2013-06-14",
+         "price": 7.93
+        },
+        {
+         "type": "SOW",
+         "date": "2013-08-30",
+         "price": 6.01
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2014-09-12",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-09-12",
+       "end": "2014-12-19",
+       "support": 7.58,
+       "resistance": 8.57,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-09-12"
+        },
+        {
+         "phase": "B",
+         "from": "2014-11-07"
+        },
+        {
+         "phase": "D",
+         "from": "2014-11-28"
+        },
+        {
+         "phase": "E",
+         "from": "2014-12-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-10-31",
+         "price": 7.58
+        },
+        {
+         "type": "SOS",
+         "date": "2014-12-05",
+         "price": 8.83
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2015-01-16",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2015-01-16",
+       "end": "2015-08-07",
+       "support": 9.3,
+       "resistance": 11.11,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-01-16"
+        },
+        {
+         "phase": "B",
+         "from": "2015-02-27"
+        },
+        {
+         "phase": "E",
+         "from": "2015-05-22"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2015-02-06",
+         "price": 9.3
+        },
+        {
+         "type": "ST",
+         "date": "2015-02-27",
+         "price": 11.63
+        },
+        {
+         "type": "SOS",
+         "date": "2015-05-22",
+         "price": 12.3
+        },
+        {
+         "type": "LPS",
+         "date": "2015-06-12",
+         "price": 12.48
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2015-08-28",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2015-08-28",
+       "end": "2016-07-22",
+       "support": 11.32,
+       "resistance": 14.68,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-08-28"
+        },
+        {
+         "phase": "B",
+         "from": "2016-01-22"
+        },
+        {
+         "phase": "D",
+         "from": "2016-04-22"
+        },
+        {
+         "phase": "E",
+         "from": "2016-07-08"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2015-08-28",
+         "price": 11.32
+        },
+        {
+         "type": "AR",
+         "date": "2015-11-13",
+         "price": 14.68
+        },
+        {
+         "type": "ST",
+         "date": "2016-01-22",
+         "price": 11.32
+        },
+        {
+         "type": "SOS",
+         "date": "2016-07-08",
+         "price": 15.19
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2018-02-02",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-02-02",
+       "end": "2018-05-25",
+       "support": 24.47,
+       "resistance": 29.96,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-02-02"
+        },
+        {
+         "phase": "B",
+         "from": "2018-02-13"
+        },
+        {
+         "phase": "D",
+         "from": "2018-02-23"
+        },
+        {
+         "phase": "E",
+         "from": "2018-03-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2018-02-09",
+         "price": 24.47
+        },
+        {
+         "type": "SOS",
+         "date": "2018-03-16",
+         "price": 31.3
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2018-06-01",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-06-01",
+       "end": "2020-03-13",
+       "support": 19.61,
+       "resistance": 27.53,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-06-01"
+        },
+        {
+         "phase": "B",
+         "from": "2018-12-28"
+        },
+        {
+         "phase": "D",
+         "from": "2019-01-25"
+        },
+        {
+         "phase": "E",
+         "from": "2019-04-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2018-06-01",
+         "price": 19.61
+        },
+        {
+         "type": "AR",
+         "date": "2018-09-28",
+         "price": 27.53
+        },
+        {
+         "type": "ST",
+         "date": "2018-12-28",
+         "price": 21.65
+        },
+        {
+         "type": "SOS",
+         "date": "2019-04-05",
+         "price": 28.9
+        },
+        {
+         "type": "LPS",
+         "date": "2019-06-07",
+         "price": 27.16
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2020-03-27",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-03-27",
+       "end": "2021-01-29",
+       "support": 24.24,
+       "resistance": 38.62,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-03-27"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-19"
+        },
+        {
+         "phase": "E",
+         "from": "2020-12-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2020-03-27",
+         "price": 24.24
+        },
+        {
+         "type": "AR",
+         "date": "2020-06-12",
+         "price": 38.62
+        },
+        {
+         "type": "SOS",
+         "date": "2020-12-11",
+         "price": 41.62
+        },
+        {
+         "type": "LPS",
+         "date": "2021-01-29",
+         "price": 36.91
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-01-28",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-01-28",
+       "end": "2023-06-09",
+       "support": 40.71,
+       "resistance": 53.53,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-01-28"
+        },
+        {
+         "phase": "B",
+         "from": "2022-05-20"
+        },
+        {
+         "phase": "E",
+         "from": "2022-10-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-05-13",
+         "price": 40.71
+        },
+        {
+         "type": "SOW",
+         "date": "2022-10-07",
+         "price": 37.19
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2023-07-28",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-07-28",
+       "end": "2025-03-28",
+       "support": 52.75,
+       "resistance": 61.71,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-07-28"
+        },
+        {
+         "phase": "B",
+         "from": "2023-12-29"
+        },
+        {
+         "phase": "D",
+         "from": "2024-01-12"
+        },
+        {
+         "phase": "E",
+         "from": "2024-03-01"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-12-22",
+         "price": 52.75
+        },
+        {
+         "type": "SOS",
+         "date": "2024-03-01",
+         "price": 64.08
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2025-08-29",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-08-29",
+       "end": "2026-11-20",
+       "support": 55.54,
+       "resistance": 69.51,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-08-29"
+        },
+        {
+         "phase": "B",
+         "from": "2025-12-26"
+        },
+        {
+         "phase": "D",
+         "from": "2026-01-09"
+        },
+        {
+         "phase": "E",
+         "from": "2026-01-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-12-19",
+         "price": 55.54
+        },
+        {
+         "type": "SOS",
+         "date": "2026-01-16",
+         "price": 72.39
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "SSI",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-15",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-15",
+       "end": "2022-04-15",
+       "support": 8.32,
+       "resistance": 12.06,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-15"
+        },
+        {
+         "phase": "B",
+         "from": "2021-03-02"
+        },
+        {
+         "phase": "D",
+         "from": "2021-03-30"
+        },
+        {
+         "phase": "E",
+         "from": "2021-05-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-02-02",
+         "price": 8.32
+        },
+        {
+         "type": "ST",
+         "date": "2021-03-02",
+         "price": 11.5
+        },
+        {
+         "type": "SOS",
+         "date": "2021-05-21",
+         "price": 12.63
+        },
+        {
+         "type": "LPS",
+         "date": "2021-06-09",
+         "price": 13.93
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2022-05-13",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-05-13",
+       "end": "2022-06-27",
+       "support": 12.07,
+       "resistance": 14.79,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-05-13"
+        },
+        {
+         "phase": "B",
+         "from": "2022-05-31"
+        },
+        {
+         "phase": "D",
+         "from": "2022-06-10"
+        },
+        {
+         "phase": "E",
+         "from": "2022-06-15"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-05-30",
+         "price": 14.79
+        },
+        {
+         "type": "SOW",
+         "date": "2022-06-15",
+         "price": 10.91
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2022-08-25",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-08-25",
+       "end": "2023-09-25",
+       "support": 6.96,
+       "resistance": 13.87,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-08-25"
+        },
+        {
+         "phase": "B",
+         "from": "2022-12-19"
+        },
+        {
+         "phase": "D",
+         "from": "2023-03-21"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-10"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-11-16",
+         "price": 6.96
+        },
+        {
+         "type": "ST",
+         "date": "2022-12-19",
+         "price": 11.65
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-10",
+         "price": 15.24
+        },
+        {
+         "type": "LPS",
+         "date": "2023-08-11",
+         "price": 15.33
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2023-10-04",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-10-04",
+       "end": "2023-11-02",
+       "support": 16.44,
+       "resistance": 18.9,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-10-04"
+        },
+        {
+         "phase": "B",
+         "from": "2023-10-16"
+        },
+        {
+         "phase": "D",
+         "from": "2023-10-17"
+        },
+        {
+         "phase": "E",
+         "from": "2023-10-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-10-13",
+         "price": 18.9
+        },
+        {
+         "type": "SOW",
+         "date": "2023-10-30",
+         "price": 15.24
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2024-03-14",
+       "kind": "distribution",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2024-03-14",
+       "end": "2024-04-22",
+       "support": 19.73,
+       "resistance": 21.62,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-03-14"
+        },
+        {
+         "phase": "B",
+         "from": "2024-03-28"
+        },
+        {
+         "phase": "C",
+         "from": "2024-04-03"
+        },
+        {
+         "phase": "D",
+         "from": "2024-04-15"
+        },
+        {
+         "phase": "E",
+         "from": "2024-04-17"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2024-03-14",
+         "price": 21.62
+        },
+        {
+         "type": "AR",
+         "date": "2024-03-18",
+         "price": 19.73
+        },
+        {
+         "type": "ST",
+         "date": "2024-03-28",
+         "price": 21.76
+        },
+        {
+         "type": "UTAD",
+         "date": "2024-04-03",
+         "price": 21.73
+        },
+        {
+         "type": "SOW",
+         "date": "2024-04-17",
+         "price": 19.07
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-08-05",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-08-05",
+       "end": "2025-04-08",
+       "support": 16.41,
+       "resistance": 19.01,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-08-05"
+        },
+        {
+         "phase": "B",
+         "from": "2024-08-27"
+        },
+        {
+         "phase": "E",
+         "from": "2024-09-25"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2024-08-05",
+         "price": 16.41
+        },
+        {
+         "type": "AR",
+         "date": "2024-08-26",
+         "price": 19.01
+        },
+        {
+         "type": "SOS",
+         "date": "2024-09-25",
+         "price": 19.49
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2025-04-09",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-04-09",
+       "end": "2025-11-03",
+       "support": 14.63,
+       "resistance": 17.11,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-04-09"
+        },
+        {
+         "phase": "B",
+         "from": "2025-04-22"
+        },
+        {
+         "phase": "D",
+         "from": "2025-04-23"
+        },
+        {
+         "phase": "E",
+         "from": "2025-06-27"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2025-04-09",
+         "price": 14.63
+        },
+        {
+         "type": "AR",
+         "date": "2025-04-14",
+         "price": 17.11
+        },
+        {
+         "type": "ST",
+         "date": "2025-04-22",
+         "price": 15.12
+        },
+        {
+         "type": "SOS",
+         "date": "2025-06-27",
+         "price": 17.5
+        },
+        {
+         "type": "LPS",
+         "date": "2025-10-03",
+         "price": 27.09
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2025-12-16",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-12-16",
+       "end": "2026-08-10",
+       "support": 22.38,
+       "resistance": 27.1,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-12-16"
+        },
+        {
+         "phase": "B",
+         "from": "2026-02-10"
+        },
+        {
+         "phase": "D",
+         "from": "2026-03-09"
+        },
+        {
+         "phase": "E",
+         "from": "2026-03-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-01-13",
+         "price": 27.1
+        },
+        {
+         "type": "ST",
+         "date": "2026-02-10",
+         "price": 23.58
+        },
+        {
+         "type": "SOW",
+         "date": "2026-03-19",
+         "price": 21.58
+        },
+        {
+         "type": "LPSY",
+         "date": "2026-04-08",
+         "price": 23.5
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2026-08-27",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-08-27",
+       "end": "2026-10-15",
+       "support": 19.7,
+       "resistance": 21.75,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-08-27"
+        },
+        {
+         "phase": "B",
+         "from": "2026-09-18"
+        },
+        {
+         "phase": "D",
+         "from": "2026-09-25"
+        },
+        {
+         "phase": "E",
+         "from": "2026-10-08"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-09-14",
+         "price": 19.7
+        },
+        {
+         "type": "ST",
+         "date": "2026-09-18",
+         "price": 21.65
+        },
+        {
+         "type": "SOW",
+         "date": "2026-10-08",
+         "price": 19.05
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2014-04-11",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-04-11",
+       "end": "2017-07-21",
+       "support": 3.22,
+       "resistance": 5.12,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-04-11"
+        },
+        {
+         "phase": "B",
+         "from": "2014-10-03"
+        },
+        {
+         "phase": "D",
+         "from": "2015-05-22"
+        },
+        {
+         "phase": "E",
+         "from": "2015-07-24"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-05-16",
+         "price": 3.22
+        },
+        {
+         "type": "ST",
+         "date": "2014-10-03",
+         "price": 5.49
+        },
+        {
+         "type": "SOS",
+         "date": "2015-07-24",
+         "price": 5.53
+        },
+        {
+         "type": "LPS",
+         "date": "2015-08-28",
+         "price": 5.03
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2018-04-13",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-04-13",
+       "end": "2020-07-10",
+       "support": 6.69,
+       "resistance": 10.82,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-04-13"
+        },
+        {
+         "phase": "B",
+         "from": "2018-06-08"
+        },
+        {
+         "phase": "E",
+         "from": "2019-08-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2018-06-01",
+         "price": 6.69
+        },
+        {
+         "type": "SOW",
+         "date": "2019-08-02",
+         "price": 5.79
+        },
+        {
+         "type": "LPSY",
+         "date": "2019-10-04",
+         "price": 5.98
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2020-07-24",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-07-24",
+       "end": "2020-10-30",
+       "support": 4.29,
+       "resistance": 5.18,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-07-24"
+        },
+        {
+         "phase": "B",
+         "from": "2020-08-07"
+        },
+        {
+         "phase": "D",
+         "from": "2020-08-21"
+        },
+        {
+         "phase": "E",
+         "from": "2020-09-25"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2020-07-31",
+         "price": 4.29
+        },
+        {
+         "type": "SOS",
+         "date": "2020-09-25",
+         "price": 5.33
+        },
+        {
+         "type": "LPS",
+         "date": "2020-10-30",
+         "price": 5.33
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2021-01-15",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-15",
+       "end": "2022-04-15",
+       "support": 8.32,
+       "resistance": 12.06,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-15"
+        },
+        {
+         "phase": "B",
+         "from": "2021-03-05"
+        },
+        {
+         "phase": "D",
+         "from": "2021-04-02"
+        },
+        {
+         "phase": "E",
+         "from": "2021-05-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-02-05",
+         "price": 8.32
+        },
+        {
+         "type": "ST",
+         "date": "2021-03-05",
+         "price": 11.5
+        },
+        {
+         "type": "SOS",
+         "date": "2021-05-21",
+         "price": 12.63
+        },
+        {
+         "type": "LPS",
+         "date": "2021-07-23",
+         "price": 16.11
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-06-24",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-06-24",
+       "end": "2023-07-07",
+       "support": 8.7,
+       "resistance": 13.87,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-06-24"
+        },
+        {
+         "phase": "B",
+         "from": "2022-08-31"
+        },
+        {
+         "phase": "D",
+         "from": "2022-09-16"
+        },
+        {
+         "phase": "E",
+         "from": "2022-11-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-08-26",
+         "price": 13.87
+        },
+        {
+         "type": "SOW",
+         "date": "2022-11-11",
+         "price": 7.52
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2023-09-22",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-09-22",
+       "end": "2025-10-31",
+       "support": 14.22,
+       "resistance": 20.51,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-09-22"
+        },
+        {
+         "phase": "B",
+         "from": "2024-03-29"
+        },
+        {
+         "phase": "D",
+         "from": "2025-06-27"
+        },
+        {
+         "phase": "E",
+         "from": "2025-07-18"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-11-03",
+         "price": 14.22
+        },
+        {
+         "type": "ST",
+         "date": "2024-03-29",
+         "price": 21.76
+        },
+        {
+         "type": "SOS",
+         "date": "2025-07-18",
+         "price": 22.58
+        },
+        {
+         "type": "LPS",
+         "date": "2025-10-03",
+         "price": 27.09
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2025-12-19",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-12-19",
+       "end": "2026-08-21",
+       "support": 22.38,
+       "resistance": 27.98,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-12-19"
+        },
+        {
+         "phase": "B",
+         "from": "2026-03-13"
+        },
+        {
+         "phase": "E",
+         "from": "2026-06-12"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-03-06",
+         "price": 27.98
+        },
+        {
+         "type": "SOW",
+         "date": "2026-06-12",
+         "price": 20.9
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "MWG",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-02-18",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-02-18",
+       "end": "2021-04-22",
+       "support": 38.85,
+       "resistance": 43.48,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-02-18"
+        },
+        {
+         "phase": "B",
+         "from": "2021-03-29"
+        },
+        {
+         "phase": "D",
+         "from": "2021-04-01"
+        },
+        {
+         "phase": "E",
+         "from": "2021-04-20"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-03-26",
+         "price": 38.85
+        },
+        {
+         "type": "SOS",
+         "date": "2021-04-20",
+         "price": 44.28
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2021-07-09",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-07-09",
+       "end": "2021-09-27",
+       "support": 48.48,
+       "resistance": 55.91,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-07-09"
+        },
+        {
+         "phase": "B",
+         "from": "2021-08-11"
+        },
+        {
+         "phase": "D",
+         "from": "2021-09-09"
+        },
+        {
+         "phase": "E",
+         "from": "2021-09-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-07-29",
+         "price": 48.48
+        },
+        {
+         "type": "ST",
+         "date": "2021-08-11",
+         "price": 55.72
+        },
+        {
+         "type": "SOS",
+         "date": "2021-09-13",
+         "price": 58.45
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2022-04-06",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-04-06",
+       "end": "2022-05-10",
+       "support": 68.27,
+       "resistance": 75.75,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-04-06"
+        },
+        {
+         "phase": "B",
+         "from": "2022-04-14"
+        },
+        {
+         "phase": "D",
+         "from": "2022-04-25"
+        },
+        {
+         "phase": "E",
+         "from": "2022-05-09"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2022-04-06",
+         "price": 75.75
+        },
+        {
+         "type": "AR",
+         "date": "2022-04-12",
+         "price": 68.27
+        },
+        {
+         "type": "ST",
+         "date": "2022-04-14",
+         "price": 76.12
+        },
+        {
+         "type": "SOW",
+         "date": "2022-05-09",
+         "price": 63.78
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2022-05-16",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-05-16",
+       "end": "2022-12-16",
+       "support": 56.67,
+       "resistance": 74.32,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-05-16"
+        },
+        {
+         "phase": "B",
+         "from": "2022-07-20"
+        },
+        {
+         "phase": "D",
+         "from": "2022-09-23"
+        },
+        {
+         "phase": "E",
+         "from": "2022-10-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-06-08",
+         "price": 74.32
+        },
+        {
+         "type": "ST",
+         "date": "2022-07-20",
+         "price": 54.78
+        },
+        {
+         "type": "SOW",
+         "date": "2022-10-07",
+         "price": 50.83
+        },
+        {
+         "type": "LPSY",
+         "date": "2022-12-05",
+         "price": 45.98
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-12-27",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-12-27",
+       "end": "2023-07-21",
+       "support": 39.06,
+       "resistance": 46.97,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-12-27"
+        },
+        {
+         "phase": "B",
+         "from": "2023-02-03"
+        },
+        {
+         "phase": "D",
+         "from": "2023-02-08"
+        },
+        {
+         "phase": "E",
+         "from": "2023-03-03"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-02-02",
+         "price": 46.97
+        },
+        {
+         "type": "SOW",
+         "date": "2023-03-03",
+         "price": 37.09
+        },
+        {
+         "type": "LPSY",
+         "date": "2023-04-12",
+         "price": 39.25
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2023-08-15",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-08-15",
+       "end": "2023-10-18",
+       "support": 45,
+       "resistance": 53.12,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-08-15"
+        },
+        {
+         "phase": "B",
+         "from": "2023-08-23"
+        },
+        {
+         "phase": "D",
+         "from": "2023-08-28"
+        },
+        {
+         "phase": "E",
+         "from": "2023-09-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-08-22",
+         "price": 45
+        },
+        {
+         "type": "SOS",
+         "date": "2023-09-13",
+         "price": 54.64
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2023-11-02",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-02",
+       "end": "2024-02-23",
+       "support": 31.93,
+       "resistance": 40.39,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-02"
+        },
+        {
+         "phase": "B",
+         "from": "2023-11-20"
+        },
+        {
+         "phase": "D",
+         "from": "2023-11-29"
+        },
+        {
+         "phase": "E",
+         "from": "2024-01-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2023-11-02",
+         "price": 31.93
+        },
+        {
+         "type": "AR",
+         "date": "2023-11-17",
+         "price": 40.39
+        },
+        {
+         "type": "SOS",
+         "date": "2024-01-16",
+         "price": 42.1
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-03-06",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-03-06",
+       "end": "2024-04-15",
+       "support": 43.1,
+       "resistance": 47.8,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-03-06"
+        },
+        {
+         "phase": "B",
+         "from": "2024-03-20"
+        },
+        {
+         "phase": "E",
+         "from": "2024-03-29"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-03-19",
+         "price": 43.1
+        },
+        {
+         "type": "SOS",
+         "date": "2024-03-29",
+         "price": 48.56
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-07-08",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-07-08",
+       "end": "2024-11-20",
+       "support": 56.13,
+       "resistance": 64.56,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-07-08"
+        },
+        {
+         "phase": "B",
+         "from": "2024-07-25"
+        },
+        {
+         "phase": "D",
+         "from": "2024-08-09"
+        },
+        {
+         "phase": "E",
+         "from": "2024-08-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-07-24",
+         "price": 56.13
+        },
+        {
+         "type": "SOS",
+         "date": "2024-08-16",
+         "price": 66.1
+        },
+        {
+         "type": "LPS",
+         "date": "2024-09-17",
+         "price": 62.74
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-03-11",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-03-11",
+       "end": "2025-07-29",
+       "support": 43.82,
+       "resistance": 60.54,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-03-11"
+        },
+        {
+         "phase": "B",
+         "from": "2025-05-28"
+        },
+        {
+         "phase": "E",
+         "from": "2025-07-04"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-04-09",
+         "price": 43.82
+        },
+        {
+         "type": "ST",
+         "date": "2025-05-28",
+         "price": 62.74
+        },
+        {
+         "type": "SOS",
+         "date": "2025-07-04",
+         "price": 63.51
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-09-16",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-09-16",
+       "end": "2025-10-20",
+       "support": 73.27,
+       "resistance": 79.1,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-09-16"
+        },
+        {
+         "phase": "B",
+         "from": "2025-10-06"
+        },
+        {
+         "phase": "D",
+         "from": "2025-10-08"
+        },
+        {
+         "phase": "E",
+         "from": "2025-10-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-10-03",
+         "price": 73.27
+        },
+        {
+         "type": "SOS",
+         "date": "2025-10-13",
+         "price": 80.65
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-12-25",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-12-25",
+       "end": "2026-02-03",
+       "support": 80.26,
+       "resistance": 87.45,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-12-25"
+        },
+        {
+         "phase": "B",
+         "from": "2025-12-29"
+        },
+        {
+         "phase": "D",
+         "from": "2026-01-29"
+        },
+        {
+         "phase": "E",
+         "from": "2026-01-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-12-26",
+         "price": 80.26
+        },
+        {
+         "type": "SOS",
+         "date": "2026-01-30",
+         "price": 90.27
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-03-23",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-03-23",
+       "end": "2026-07-30",
+       "support": 72.1,
+       "resistance": 86,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-03-23"
+        },
+        {
+         "phase": "B",
+         "from": "2026-05-20"
+        },
+        {
+         "phase": "E",
+         "from": "2026-07-22"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-04-20",
+         "price": 86
+        },
+        {
+         "type": "ST",
+         "date": "2026-05-20",
+         "price": 72.1
+        },
+        {
+         "type": "SOW",
+         "date": "2026-07-22",
+         "price": 68.6
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-08-27",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-08-27",
+       "end": null,
+       "support": 67.69,
+       "resistance": 74.9,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-08-27"
+        },
+        {
+         "phase": "B",
+         "from": "2026-09-15"
+        },
+        {
+         "phase": "D",
+         "from": "2026-09-30"
+        },
+        {
+         "phase": "E",
+         "from": "2026-10-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-09-14",
+         "price": 67.69
+        },
+        {
+         "type": "SOS",
+         "date": "2026-10-07",
+         "price": 76.9
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2014-10-10",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-10-10",
+       "end": "2015-03-06",
+       "support": 7.2,
+       "resistance": 10.23,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-10-10"
+        },
+        {
+         "phase": "B",
+         "from": "2014-12-12"
+        },
+        {
+         "phase": "D",
+         "from": "2014-12-19"
+        },
+        {
+         "phase": "E",
+         "from": "2015-01-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-12-05",
+         "price": 7.2
+        },
+        {
+         "type": "SOS",
+         "date": "2015-01-30",
+         "price": 10.75
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2015-09-18",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2015-09-18",
+       "end": "2020-03-13",
+       "support": 6.34,
+       "resistance": 9,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-09-18"
+        },
+        {
+         "phase": "B",
+         "from": "2015-12-04"
+        },
+        {
+         "phase": "D",
+         "from": "2016-01-29"
+        },
+        {
+         "phase": "E",
+         "from": "2016-06-03"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2015-11-27",
+         "price": 9
+        },
+        {
+         "type": "SOS",
+         "date": "2016-06-03",
+         "price": 9.72
+        },
+        {
+         "type": "LPS",
+         "date": "2016-08-05",
+         "price": 13.48
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2020-04-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-04-03",
+       "end": "2022-10-07",
+       "support": 17.26,
+       "resistance": 27.98,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-04-03"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-19"
+        },
+        {
+         "phase": "E",
+         "from": "2020-09-25"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2020-04-03",
+         "price": 17.26
+        },
+        {
+         "type": "AR",
+         "date": "2020-06-12",
+         "price": 27.98
+        },
+        {
+         "type": "SOS",
+         "date": "2020-09-25",
+         "price": 30.8
+        },
+        {
+         "type": "LPS",
+         "date": "2021-01-22",
+         "price": 36.05
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-11-18",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-11-18",
+       "end": "2023-09-22",
+       "support": 33.18,
+       "resistance": 46.97,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-18"
+        },
+        {
+         "phase": "B",
+         "from": "2023-04-28"
+        },
+        {
+         "phase": "D",
+         "from": "2023-06-23"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2022-11-18",
+         "price": 33.18
+        },
+        {
+         "type": "AR",
+         "date": "2023-02-03",
+         "price": 46.97
+        },
+        {
+         "type": "ST",
+         "date": "2023-04-28",
+         "price": 35.3
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-21",
+         "price": 49.42
+        },
+        {
+         "type": "LPS",
+         "date": "2023-08-25",
+         "price": 45
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2023-11-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-03",
+       "end": "2025-11-07",
+       "support": 31.93,
+       "resistance": 64.56,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-03"
+        },
+        {
+         "phase": "B",
+         "from": "2024-07-19"
+        },
+        {
+         "phase": "E",
+         "from": "2025-08-08"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2023-11-03",
+         "price": 31.93
+        },
+        {
+         "type": "AR",
+         "date": "2024-07-12",
+         "price": 64.56
+        },
+        {
+         "type": "SOS",
+         "date": "2025-08-08",
+         "price": 69.96
+        },
+        {
+         "type": "LPS",
+         "date": "2025-11-07",
+         "price": 73.36
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2026-02-06",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-02-06",
+       "end": "2026-07-31",
+       "support": 72.1,
+       "resistance": 91.73,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-02-06"
+        },
+        {
+         "phase": "B",
+         "from": "2026-04-24"
+        },
+        {
+         "phase": "D",
+         "from": "2026-05-15"
+        },
+        {
+         "phase": "E",
+         "from": "2026-07-24"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-03-27",
+         "price": 72.1
+        },
+        {
+         "type": "ST",
+         "date": "2026-04-24",
+         "price": 86
+        },
+        {
+         "type": "SOW",
+         "date": "2026-07-24",
+         "price": 66.08
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "DGC",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-18",
+       "kind": "re-accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2021-01-18",
+       "end": "2022-09-28",
+       "support": 13.84,
+       "resistance": 15.37,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-18"
+        },
+        {
+         "phase": "B",
+         "from": "2021-01-25"
+        },
+        {
+         "phase": "C",
+         "from": "2021-02-03"
+        },
+        {
+         "phase": "D",
+         "from": "2021-02-05"
+        },
+        {
+         "phase": "E",
+         "from": "2021-02-17"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-01-20",
+         "price": 13.84
+        },
+        {
+         "type": "ST",
+         "date": "2021-01-25",
+         "price": 15.51
+        },
+        {
+         "type": "Spring",
+         "date": "2021-02-03",
+         "price": 13.78
+        },
+        {
+         "type": "SOS",
+         "date": "2021-02-17",
+         "price": 16.35
+        },
+        {
+         "type": "LPS",
+         "date": "2021-03-26",
+         "price": 18.17
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2022-10-10",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-10-10",
+       "end": "2022-11-17",
+       "support": 46.46,
+       "resistance": 59.59,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-10-10"
+        },
+        {
+         "phase": "B",
+         "from": "2022-10-19"
+        },
+        {
+         "phase": "D",
+         "from": "2022-11-01"
+        },
+        {
+         "phase": "E",
+         "from": "2022-11-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-10-18",
+         "price": 59.59
+        },
+        {
+         "type": "SOW",
+         "date": "2022-11-11",
+         "price": 43.09
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-11-22",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-11-22",
+       "end": "2023-08-18",
+       "support": 33.76,
+       "resistance": 48.78,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-22"
+        },
+        {
+         "phase": "B",
+         "from": "2023-02-28"
+        },
+        {
+         "phase": "D",
+         "from": "2023-06-02"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2022-11-22",
+         "price": 33.76
+        },
+        {
+         "type": "AR",
+         "date": "2022-12-14",
+         "price": 48.78
+        },
+        {
+         "type": "ST",
+         "date": "2023-02-28",
+         "price": 35.68
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-13",
+         "price": 53.29
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2023-09-22",
+       "kind": "distribution",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2023-09-22",
+       "end": "2023-11-02",
+       "support": 64.36,
+       "resistance": 74.54,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-09-22"
+        },
+        {
+         "phase": "B",
+         "from": "2023-10-12"
+        },
+        {
+         "phase": "C",
+         "from": "2023-10-16"
+        },
+        {
+         "phase": "D",
+         "from": "2023-10-17"
+        },
+        {
+         "phase": "E",
+         "from": "2023-10-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2023-09-22",
+         "price": 74.54
+        },
+        {
+         "type": "AR",
+         "date": "2023-09-27",
+         "price": 64.36
+        },
+        {
+         "type": "ST",
+         "date": "2023-10-12",
+         "price": 75.59
+        },
+        {
+         "type": "UTAD",
+         "date": "2023-10-16",
+         "price": 74.69
+        },
+        {
+         "type": "SOW",
+         "date": "2023-10-30",
+         "price": 60.99
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-01-04",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-01-04",
+       "end": "2024-04-15",
+       "support": 67.88,
+       "resistance": 76.54,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-01-04"
+        },
+        {
+         "phase": "B",
+         "from": "2024-01-29"
+        },
+        {
+         "phase": "D",
+         "from": "2024-02-06"
+        },
+        {
+         "phase": "E",
+         "from": "2024-02-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-01-26",
+         "price": 67.88
+        },
+        {
+         "type": "SOS",
+         "date": "2024-02-21",
+         "price": 78.63
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-04-19",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-04-19",
+       "end": "2025-04-14",
+       "support": 82.72,
+       "resistance": 101.67,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-04-19"
+        },
+        {
+         "phase": "B",
+         "from": "2024-08-06"
+        },
+        {
+         "phase": "D",
+         "from": "2025-01-03"
+        },
+        {
+         "phase": "E",
+         "from": "2025-03-31"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-05-24",
+         "price": 101.67
+        },
+        {
+         "type": "ST",
+         "date": "2024-08-06",
+         "price": 77.31
+        },
+        {
+         "type": "SOW",
+         "date": "2025-03-31",
+         "price": 79.1
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-05-06",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-05-06",
+       "end": "2025-06-20",
+       "support": 69.33,
+       "resistance": 75.21,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-05-06"
+        },
+        {
+         "phase": "B",
+         "from": "2025-05-27"
+        },
+        {
+         "phase": "D",
+         "from": "2025-06-10"
+        },
+        {
+         "phase": "E",
+         "from": "2025-06-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-05-26",
+         "price": 69.33
+        },
+        {
+         "type": "SOS",
+         "date": "2025-06-16",
+         "price": 77.83
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-08-12",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-08-12",
+       "end": "2026-02-24",
+       "support": 74.65,
+       "resistance": 88.07,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-08-12"
+        },
+        {
+         "phase": "B",
+         "from": "2025-09-12"
+        },
+        {
+         "phase": "E",
+         "from": "2025-10-20"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2025-08-12",
+         "price": 88.07
+        },
+        {
+         "type": "AR",
+         "date": "2025-09-11",
+         "price": 74.65
+        },
+        {
+         "type": "SOW",
+         "date": "2025-10-20",
+         "price": 69.09
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-03-12",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-03-12",
+       "end": null,
+       "support": 39.99,
+       "resistance": 67.97,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-03-12"
+        },
+        {
+         "phase": "B",
+         "from": "2026-03-31"
+        },
+        {
+         "phase": "E",
+         "from": "2026-07-20"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2026-03-12",
+         "price": 67.97
+        },
+        {
+         "type": "AR",
+         "date": "2026-03-30",
+         "price": 39.99
+        },
+        {
+         "type": "SOW",
+         "date": "2026-07-20",
+         "price": 35.64
+        },
+        {
+         "type": "LPSY",
+         "date": "2026-08-07",
+         "price": 37.96
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2015-01-30",
+       "kind": "accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2015-01-30",
+       "end": "2016-12-09",
+       "support": 3.54,
+       "resistance": 4.39,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-01-30"
+        },
+        {
+         "phase": "B",
+         "from": "2015-03-20"
+        },
+        {
+         "phase": "C",
+         "from": "2015-05-22"
+        },
+        {
+         "phase": "D",
+         "from": "2015-07-17"
+        },
+        {
+         "phase": "E",
+         "from": "2015-09-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2015-02-06",
+         "price": 4.39
+        },
+        {
+         "type": "ST",
+         "date": "2015-03-20",
+         "price": 3.42
+        },
+        {
+         "type": "Spring",
+         "date": "2015-05-22",
+         "price": 3.51
+        },
+        {
+         "type": "SOS",
+         "date": "2015-09-11",
+         "price": 4.85
+        },
+        {
+         "type": "LPS",
+         "date": "2016-02-05",
+         "price": 6.69
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2017-02-10",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2017-02-10",
+       "end": "2017-05-05",
+       "support": 5.98,
+       "resistance": 7.28,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2017-02-10"
+        },
+        {
+         "phase": "B",
+         "from": "2017-03-31"
+        },
+        {
+         "phase": "D",
+         "from": "2017-04-14"
+        },
+        {
+         "phase": "E",
+         "from": "2017-04-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2017-03-24",
+         "price": 7.28
+        },
+        {
+         "type": "SOW",
+         "date": "2017-04-28",
+         "price": 5.4
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2017-08-18",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2017-08-18",
+       "end": "2019-01-04",
+       "support": 5.26,
+       "resistance": 6.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2017-08-18"
+        },
+        {
+         "phase": "B",
+         "from": "2017-10-27"
+        },
+        {
+         "phase": "D",
+         "from": "2018-07-20"
+        },
+        {
+         "phase": "E",
+         "from": "2018-08-03"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2017-09-22",
+         "price": 5.26
+        },
+        {
+         "type": "ST",
+         "date": "2017-10-27",
+         "price": 6.25
+        },
+        {
+         "type": "SOS",
+         "date": "2018-08-03",
+         "price": 6.88
+        },
+        {
+         "type": "LPS",
+         "date": "2018-11-02",
+         "price": 8.05
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2019-06-21",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2019-06-21",
+       "end": "2020-04-10",
+       "support": 5.89,
+       "resistance": 7.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2019-06-21"
+        },
+        {
+         "phase": "B",
+         "from": "2019-10-25"
+        },
+        {
+         "phase": "E",
+         "from": "2020-01-10"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2019-08-02",
+         "price": 7.55
+        },
+        {
+         "type": "ST",
+         "date": "2019-10-25",
+         "price": 5.67
+        },
+        {
+         "type": "SOW",
+         "date": "2020-01-10",
+         "price": 5.58
+        },
+        {
+         "type": "LPSY",
+         "date": "2020-03-20",
+         "price": 5.58
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2020-06-12",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-06-12",
+       "end": "2022-10-07",
+       "support": 7.79,
+       "resistance": 9.76,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-06-12"
+        },
+        {
+         "phase": "B",
+         "from": "2020-08-07"
+        },
+        {
+         "phase": "E",
+         "from": "2020-08-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2020-07-31",
+         "price": 7.79
+        },
+        {
+         "type": "SOS",
+         "date": "2020-08-28",
+         "price": 10.7
+        },
+        {
+         "type": "LPS",
+         "date": "2021-02-05",
+         "price": 13.47
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-11-25",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-11-25",
+       "end": "2023-08-18",
+       "support": 33.76,
+       "resistance": 48.78,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-25"
+        },
+        {
+         "phase": "B",
+         "from": "2023-03-03"
+        },
+        {
+         "phase": "D",
+         "from": "2023-06-02"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-14"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2022-11-25",
+         "price": 33.76
+        },
+        {
+         "type": "AR",
+         "date": "2022-12-16",
+         "price": 48.78
+        },
+        {
+         "type": "ST",
+         "date": "2023-03-03",
+         "price": 35.68
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-14",
+         "price": 53.58
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2023-09-22",
+       "kind": "re-accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2023-09-22",
+       "end": "2024-04-19",
+       "support": 64.36,
+       "resistance": 74.54,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-09-22"
+        },
+        {
+         "phase": "B",
+         "from": "2023-10-13"
+        },
+        {
+         "phase": "C",
+         "from": "2023-11-10"
+        },
+        {
+         "phase": "D",
+         "from": "2024-02-02"
+        },
+        {
+         "phase": "E",
+         "from": "2024-02-23"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-09-29",
+         "price": 64.36
+        },
+        {
+         "type": "ST",
+         "date": "2023-10-13",
+         "price": 75.59
+        },
+        {
+         "type": "Spring",
+         "date": "2023-11-10",
+         "price": 64.06
+        },
+        {
+         "type": "SOS",
+         "date": "2024-02-23",
+         "price": 77.31
+        },
+        {
+         "type": "LPS",
+         "date": "2024-04-19",
+         "price": 82.72
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2024-06-21",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-06-21",
+       "end": "2025-04-18",
+       "support": 77.31,
+       "resistance": 103.6,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-06-21"
+        },
+        {
+         "phase": "B",
+         "from": "2024-08-16"
+        },
+        {
+         "phase": "D",
+         "from": "2025-01-10"
+        },
+        {
+         "phase": "E",
+         "from": "2025-04-04"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2024-06-21",
+         "price": 103.6
+        },
+        {
+         "type": "AR",
+         "date": "2024-08-09",
+         "price": 77.31
+        },
+        {
+         "type": "SOW",
+         "date": "2025-04-04",
+         "price": 67.11
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2025-08-15",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-08-15",
+       "end": "2026-01-23",
+       "support": 69.09,
+       "resistance": 88.07,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-08-15"
+        },
+        {
+         "phase": "B",
+         "from": "2025-11-14"
+        },
+        {
+         "phase": "D",
+         "from": "2025-11-21"
+        },
+        {
+         "phase": "E",
+         "from": "2025-12-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2025-08-15",
+         "price": 88.07
+        },
+        {
+         "type": "AR",
+         "date": "2025-10-24",
+         "price": 69.09
+        },
+        {
+         "type": "ST",
+         "date": "2025-11-14",
+         "price": 81.8
+        },
+        {
+         "type": "SOW",
+         "date": "2025-12-19",
+         "price": 55.75
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2026-03-13",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-03-13",
+       "end": null,
+       "support": 29.72,
+       "resistance": 67.97,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-03-13"
+        },
+        {
+         "phase": "B",
+         "from": "2026-08-07"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2026-03-13",
+         "price": 67.97
+        },
+        {
+         "type": "AR",
+         "date": "2026-07-31",
+         "price": 29.72
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "VHM",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-12",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-01-12",
+       "end": "2021-07-06",
+       "support": 29.8,
+       "resistance": 37.22,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-12"
+        },
+        {
+         "phase": "B",
+         "from": "2021-02-23"
+        },
+        {
+         "phase": "E",
+         "from": "2021-06-14"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-01-29",
+         "price": 29.8
+        },
+        {
+         "type": "ST",
+         "date": "2021-02-23",
+         "price": 37.75
+        },
+        {
+         "type": "SOS",
+         "date": "2021-06-14",
+         "price": 38.99
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2021-08-16",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-08-16",
+       "end": "2022-05-05",
+       "support": 35.56,
+       "resistance": 43.25,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-08-16"
+        },
+        {
+         "phase": "B",
+         "from": "2021-12-22"
+        },
+        {
+         "phase": "D",
+         "from": "2022-01-11"
+        },
+        {
+         "phase": "E",
+         "from": "2022-04-12"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2021-08-16",
+         "price": 43.25
+        },
+        {
+         "type": "AR",
+         "date": "2021-09-22",
+         "price": 35.56
+        },
+        {
+         "type": "ST",
+         "date": "2021-12-22",
+         "price": 40.94
+        },
+        {
+         "type": "SOW",
+         "date": "2022-04-12",
+         "price": 34.15
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2022-06-01",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-06-01",
+       "end": "2022-10-05",
+       "support": 28.07,
+       "resistance": 33.85,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-06-01"
+        },
+        {
+         "phase": "B",
+         "from": "2022-07-08"
+        },
+        {
+         "phase": "E",
+         "from": "2022-09-26"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-07-07",
+         "price": 28.07
+        },
+        {
+         "type": "SOW",
+         "date": "2022-09-26",
+         "price": 26.92
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-11-08",
+       "kind": "accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2022-11-08",
+       "end": "2023-11-01",
+       "support": 19.86,
+       "resistance": 28.07,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-08"
+        },
+        {
+         "phase": "B",
+         "from": "2022-12-27"
+        },
+        {
+         "phase": "C",
+         "from": "2023-03-03"
+        },
+        {
+         "phase": "D",
+         "from": "2023-05-12"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-31"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2022-11-08",
+         "price": 19.86
+        },
+        {
+         "type": "AR",
+         "date": "2022-12-06",
+         "price": 28.07
+        },
+        {
+         "type": "ST",
+         "date": "2022-12-27",
+         "price": 21.74
+        },
+        {
+         "type": "Spring",
+         "date": "2023-03-03",
+         "price": 19.52
+        },
+        {
+         "type": "Test",
+         "date": "2023-04-27",
+         "price": 22.56
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-31",
+         "price": 30.34
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2023-11-10",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-10",
+       "end": "2024-02-22",
+       "support": 18.32,
+       "resistance": 20.8,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-10"
+        },
+        {
+         "phase": "B",
+         "from": "2023-12-29"
+        },
+        {
+         "phase": "E",
+         "from": "2024-02-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-11-24",
+         "price": 18.32
+        },
+        {
+         "type": "ST",
+         "date": "2023-12-29",
+         "price": 21.23
+        },
+        {
+         "type": "SOS",
+         "date": "2024-02-19",
+         "price": 21.93
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-08-06",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-08-06",
+       "end": "2025-04-03",
+       "support": 16.37,
+       "resistance": 21.74,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-08-06"
+        },
+        {
+         "phase": "B",
+         "from": "2024-09-19"
+        },
+        {
+         "phase": "E",
+         "from": "2024-10-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2024-08-06",
+         "price": 16.37
+        },
+        {
+         "type": "AR",
+         "date": "2024-09-18",
+         "price": 21.74
+        },
+        {
+         "type": "SOS",
+         "date": "2024-10-21",
+         "price": 23.02
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2025-05-30",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-05-30",
+       "end": "2025-10-29",
+       "support": 31.92,
+       "resistance": 37.7,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-05-30"
+        },
+        {
+         "phase": "B",
+         "from": "2025-06-16"
+        },
+        {
+         "phase": "D",
+         "from": "2025-06-23"
+        },
+        {
+         "phase": "E",
+         "from": "2025-07-09"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-06-13",
+         "price": 31.92
+        },
+        {
+         "type": "SOS",
+         "date": "2025-07-09",
+         "price": 39.39
+        },
+        {
+         "type": "LPS",
+         "date": "2025-09-22",
+         "price": 45.55
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-11-11",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-11-11",
+       "end": "2026-01-12",
+       "support": 41.84,
+       "resistance": 53.64,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-11-11"
+        },
+        {
+         "phase": "B",
+         "from": "2025-12-16"
+        },
+        {
+         "phase": "D",
+         "from": "2025-12-19"
+        },
+        {
+         "phase": "E",
+         "from": "2025-12-29"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-12-09",
+         "price": 53.64
+        },
+        {
+         "type": "ST",
+         "date": "2025-12-16",
+         "price": 43.58
+        },
+        {
+         "type": "SOS",
+         "date": "2025-12-29",
+         "price": 56.67
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2026-02-04",
+       "kind": "accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2026-02-04",
+       "end": "2026-04-06",
+       "support": 43.72,
+       "resistance": 54.36,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-02-04"
+        },
+        {
+         "phase": "B",
+         "from": "2026-03-04"
+        },
+        {
+         "phase": "C",
+         "from": "2026-03-11"
+        },
+        {
+         "phase": "D",
+         "from": "2026-03-27"
+        },
+        {
+         "phase": "E",
+         "from": "2026-04-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2026-02-04",
+         "price": 43.72
+        },
+        {
+         "type": "AR",
+         "date": "2026-02-26",
+         "price": 54.36
+        },
+        {
+         "type": "ST",
+         "date": "2026-03-04",
+         "price": 41.89
+        },
+        {
+         "type": "Spring",
+         "date": "2026-03-11",
+         "price": 42.95
+        },
+        {
+         "type": "SOS",
+         "date": "2026-04-02",
+         "price": 56.77
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-05-11",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-05-11",
+       "end": null,
+       "support": 62.11,
+       "resistance": 83.44,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-05-11"
+        },
+        {
+         "phase": "B",
+         "from": "2026-07-06"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2026-05-11",
+         "price": 83.44
+        },
+        {
+         "type": "AR",
+         "date": "2026-06-15",
+         "price": 62.11
+        },
+        {
+         "type": "ST",
+         "date": "2026-07-06",
+         "price": 79.35
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2018-11-02",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-11-02",
+       "end": "2019-04-19",
+       "support": 21.04,
+       "resistance": 29.1,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-11-02"
+        },
+        {
+         "phase": "B",
+         "from": "2018-12-14"
+        },
+        {
+         "phase": "E",
+         "from": "2019-02-22"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2018-12-07",
+         "price": 29.1
+        },
+        {
+         "type": "SOS",
+         "date": "2019-02-22",
+         "price": 32.64
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2019-11-08",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2019-11-08",
+       "end": "2025-10-31",
+       "support": 18.45,
+       "resistance": 36.3,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2019-11-08"
+        },
+        {
+         "phase": "B",
+         "from": "2021-01-15"
+        },
+        {
+         "phase": "E",
+         "from": "2021-06-18"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2020-04-03",
+         "price": 18.45
+        },
+        {
+         "type": "ST",
+         "date": "2021-01-15",
+         "price": 37.22
+        },
+        {
+         "type": "SOS",
+         "date": "2021-06-18",
+         "price": 39.92
+        },
+        {
+         "type": "LPS",
+         "date": "2021-07-23",
+         "price": 36.54
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2025-11-14",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-11-14",
+       "end": "2026-01-16",
+       "support": 41.84,
+       "resistance": 53.64,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-11-14"
+        },
+        {
+         "phase": "B",
+         "from": "2025-12-19"
+        },
+        {
+         "phase": "E",
+         "from": "2025-12-31"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-12-12",
+         "price": 53.64
+        },
+        {
+         "type": "ST",
+         "date": "2025-12-19",
+         "price": 43.58
+        },
+        {
+         "type": "SOS",
+         "date": "2025-12-31",
+         "price": 59.71
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2026-03-06",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-03-06",
+       "end": null,
+       "support": 41.89,
+       "resistance": 83.44,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-03-06"
+        },
+        {
+         "phase": "B",
+         "from": "2026-05-22"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-05-15",
+         "price": 83.44
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-01-18",
+       "kind": "re-accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2021-01-18",
+       "end": "2021-03-30",
+       "support": 34.87,
+       "resistance": 37.77,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-01-18"
+        },
+        {
+         "phase": "B",
+         "from": "2021-01-26"
+        },
+        {
+         "phase": "C",
+         "from": "2021-02-02"
+        },
+        {
+         "phase": "D",
+         "from": "2021-02-09"
+        },
+        {
+         "phase": "E",
+         "from": "2021-02-17"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-01-20",
+         "price": 34.87
+        },
+        {
+         "type": "ST",
+         "date": "2021-01-26",
+         "price": 38.89
+        },
+        {
+         "type": "Spring",
+         "date": "2021-02-02",
+         "price": 34.78
+        },
+        {
+         "type": "SOS",
+         "date": "2021-02-17",
+         "price": 38.67
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2021-05-21",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-05-21",
+       "end": "2021-07-20",
+       "support": 42.7,
+       "resistance": 47.35,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-05-21"
+        },
+        {
+         "phase": "B",
+         "from": "2021-07-09"
+        },
+        {
+         "phase": "D",
+         "from": "2021-07-13"
+        },
+        {
+         "phase": "E",
+         "from": "2021-07-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2021-05-21",
+         "price": 47.35
+        },
+        {
+         "type": "AR",
+         "date": "2021-06-17",
+         "price": 42.7
+        },
+        {
+         "type": "ST",
+         "date": "2021-07-09",
+         "price": 49.24
+        },
+        {
+         "type": "SOW",
+         "date": "2021-07-19",
+         "price": 41.34
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2021-11-15",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-11-15",
+       "end": "2022-04-22",
+       "support": 41.16,
+       "resistance": 50.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-11-15"
+        },
+        {
+         "phase": "B",
+         "from": "2022-02-23"
+        },
+        {
+         "phase": "D",
+         "from": "2022-03-15"
+        },
+        {
+         "phase": "E",
+         "from": "2022-04-01"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-12-06",
+         "price": 41.16
+        },
+        {
+         "type": "ST",
+         "date": "2022-02-23",
+         "price": 51.55
+        },
+        {
+         "type": "SOS",
+         "date": "2022-04-01",
+         "price": 53.53
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-05-10",
+       "kind": "accumulation",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2022-05-10",
+       "end": "2024-08-28",
+       "support": 42.7,
+       "resistance": 59.88,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-05-10"
+        },
+        {
+         "phase": "B",
+         "from": "2022-10-10"
+        },
+        {
+         "phase": "C",
+         "from": "2022-11-16"
+        },
+        {
+         "phase": "D",
+         "from": "2023-12-21"
+        },
+        {
+         "phase": "E",
+         "from": "2024-03-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-06-08",
+         "price": 59.88
+        },
+        {
+         "type": "ST",
+         "date": "2022-10-10",
+         "price": 44.62
+        },
+        {
+         "type": "Spring",
+         "date": "2022-11-16",
+         "price": 41.64
+        },
+        {
+         "type": "Test",
+         "date": "2022-12-23",
+         "price": 49.04
+        },
+        {
+         "type": "SOS",
+         "date": "2024-03-11",
+         "price": 62.64
+        },
+        {
+         "type": "LPS",
+         "date": "2024-03-18",
+         "price": 59.07
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-04-09",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-04-09",
+       "end": "2025-05-16",
+       "support": 40.8,
+       "resistance": 49.24,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-04-09"
+        },
+        {
+         "phase": "B",
+         "from": "2025-04-22"
+        },
+        {
+         "phase": "D",
+         "from": "2025-04-24"
+        },
+        {
+         "phase": "E",
+         "from": "2025-05-12"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2025-04-09",
+         "price": 40.8
+        },
+        {
+         "type": "AR",
+         "date": "2025-04-14",
+         "price": 49.24
+        },
+        {
+         "type": "ST",
+         "date": "2025-04-22",
+         "price": 42.03
+        },
+        {
+         "type": "SOS",
+         "date": "2025-05-12",
+         "price": 51.06
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2025-08-01",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-08-01",
+       "end": "2025-11-04",
+       "support": 53.85,
+       "resistance": 58.66,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-08-01"
+        },
+        {
+         "phase": "B",
+         "from": "2025-09-17"
+        },
+        {
+         "phase": "D",
+         "from": "2025-10-15"
+        },
+        {
+         "phase": "E",
+         "from": "2025-10-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-08-26",
+         "price": 53.85
+        },
+        {
+         "type": "ST",
+         "date": "2025-09-17",
+         "price": 58.79
+        },
+        {
+         "type": "SOS",
+         "date": "2025-10-16",
+         "price": 60.81
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2026-01-30",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-01-30",
+       "end": "2026-06-16",
+       "support": 70,
+       "resistance": 84.67,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-01-30"
+        },
+        {
+         "phase": "B",
+         "from": "2026-03-02"
+        },
+        {
+         "phase": "D",
+         "from": "2026-03-18"
+        },
+        {
+         "phase": "E",
+         "from": "2026-04-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2026-01-30",
+         "price": 84.67
+        },
+        {
+         "type": "AR",
+         "date": "2026-02-10",
+         "price": 70
+        },
+        {
+         "type": "ST",
+         "date": "2026-03-02",
+         "price": 84.6
+        },
+        {
+         "type": "SOW",
+         "date": "2026-04-28",
+         "price": 67
+        },
+        {
+         "type": "LPSY",
+         "date": "2026-06-16",
+         "price": 68.5
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2026-07-31",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-07-31",
+       "end": null,
+       "support": 30.25,
+       "resistance": 45.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-07-31"
+        },
+        {
+         "phase": "B",
+         "from": "2026-08-26"
+        },
+        {
+         "phase": "D",
+         "from": "2026-09-11"
+        },
+        {
+         "phase": "E",
+         "from": "2026-09-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-08-25",
+         "price": 45.55
+        },
+        {
+         "type": "SOW",
+         "date": "2026-09-30",
+         "price": 26.6
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2015-06-19",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2015-06-19",
+       "end": "2016-08-05",
+       "support": 5.9,
+       "resistance": 8.46,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-06-19"
+        },
+        {
+         "phase": "B",
+         "from": "2015-12-25"
+        },
+        {
+         "phase": "E",
+         "from": "2016-01-29"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2015-08-28",
+         "price": 5.9
+        },
+        {
+         "type": "ST",
+         "date": "2015-12-25",
+         "price": 8.75
+        },
+        {
+         "type": "SOS",
+         "date": "2016-01-29",
+         "price": 8.93
+        },
+        {
+         "type": "LPS",
+         "date": "2016-08-05",
+         "price": 12.53
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2016-10-07",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2016-10-07",
+       "end": "2018-06-29",
+       "support": 13.37,
+       "resistance": 15.72,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2016-10-07"
+        },
+        {
+         "phase": "B",
+         "from": "2016-12-23"
+        },
+        {
+         "phase": "D",
+         "from": "2017-02-10"
+        },
+        {
+         "phase": "E",
+         "from": "2017-03-10"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2016-12-16",
+         "price": 13.37
+        },
+        {
+         "type": "SOS",
+         "date": "2017-03-10",
+         "price": 16.11
+        },
+        {
+         "type": "LPS",
+         "date": "2017-07-14",
+         "price": 19.57
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2018-07-06",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-07-06",
+       "end": "2021-07-23",
+       "support": 23.66,
+       "resistance": 34.99,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-07-06"
+        },
+        {
+         "phase": "B",
+         "from": "2018-10-19"
+        },
+        {
+         "phase": "D",
+         "from": "2019-01-25"
+        },
+        {
+         "phase": "E",
+         "from": "2019-08-16"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2018-07-06",
+         "price": 23.66
+        },
+        {
+         "type": "AR",
+         "date": "2018-10-12",
+         "price": 34.99
+        },
+        {
+         "type": "SOS",
+         "date": "2019-08-16",
+         "price": 37.34
+        },
+        {
+         "type": "LPS",
+         "date": "2019-09-13",
+         "price": 33.86
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2021-11-19",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-11-19",
+       "end": "2022-04-22",
+       "support": 41.16,
+       "resistance": 50.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-11-19"
+        },
+        {
+         "phase": "B",
+         "from": "2022-02-25"
+        },
+        {
+         "phase": "E",
+         "from": "2022-04-01"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-12-10",
+         "price": 41.16
+        },
+        {
+         "type": "ST",
+         "date": "2022-02-25",
+         "price": 51.55
+        },
+        {
+         "type": "SOS",
+         "date": "2022-04-01",
+         "price": 53.53
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2022-06-10",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-06-10",
+       "end": "2022-10-14",
+       "support": 50.79,
+       "resistance": 59.88,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-06-10"
+        },
+        {
+         "phase": "B",
+         "from": "2022-07-01"
+        },
+        {
+         "phase": "D",
+         "from": "2022-07-08"
+        },
+        {
+         "phase": "E",
+         "from": "2022-09-30"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2022-06-10",
+         "price": 59.88
+        },
+        {
+         "type": "AR",
+         "date": "2022-06-17",
+         "price": 50.79
+        },
+        {
+         "type": "ST",
+         "date": "2022-07-01",
+         "price": 59.68
+        },
+        {
+         "type": "SOW",
+         "date": "2022-09-30",
+         "price": 49.12
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-11-18",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-11-18",
+       "end": "2024-09-06",
+       "support": 41.64,
+       "resistance": 59.05,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-11-18"
+        },
+        {
+         "phase": "B",
+         "from": "2023-06-02"
+        },
+        {
+         "phase": "D",
+         "from": "2023-12-22"
+        },
+        {
+         "phase": "E",
+         "from": "2024-03-15"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-01-27",
+         "price": 59.05
+        },
+        {
+         "type": "ST",
+         "date": "2023-06-02",
+         "price": 43.52
+        },
+        {
+         "type": "SOS",
+         "date": "2024-03-15",
+         "price": 63.33
+        },
+        {
+         "type": "LPS",
+         "date": "2024-03-22",
+         "price": 59.07
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2025-05-16",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-05-16",
+       "end": "2025-11-07",
+       "support": 48.2,
+       "resistance": 56.52,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-05-16"
+        },
+        {
+         "phase": "B",
+         "from": "2025-06-20"
+        },
+        {
+         "phase": "D",
+         "from": "2025-06-27"
+        },
+        {
+         "phase": "E",
+         "from": "2025-08-01"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-06-13",
+         "price": 48.2
+        },
+        {
+         "type": "SOS",
+         "date": "2025-08-01",
+         "price": 58.66
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2026-01-30",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-01-30",
+       "end": "2026-06-19",
+       "support": 70,
+       "resistance": 84.67,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-01-30"
+        },
+        {
+         "phase": "B",
+         "from": "2026-03-06"
+        },
+        {
+         "phase": "D",
+         "from": "2026-03-20"
+        },
+        {
+         "phase": "E",
+         "from": "2026-04-29"
+        }
+       ],
+       "events": [
+        {
+         "type": "BC",
+         "date": "2026-01-30",
+         "price": 84.67
+        },
+        {
+         "type": "AR",
+         "date": "2026-02-13",
+         "price": 70
+        },
+        {
+         "type": "ST",
+         "date": "2026-03-06",
+         "price": 84.6
+        },
+        {
+         "type": "SOW",
+         "date": "2026-04-29",
+         "price": 67.3
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2026-07-31",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-07-31",
+       "end": null,
+       "support": 30.25,
+       "resistance": 45.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-07-31"
+        },
+        {
+         "phase": "B",
+         "from": "2026-09-04"
+        },
+        {
+         "phase": "D",
+         "from": "2026-09-11"
+        },
+        {
+         "phase": "E",
+         "from": "2026-10-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-08-28",
+         "price": 45.55
+        },
+        {
+         "type": "SOW",
+         "date": "2026-10-02",
+         "price": 23.05
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "symbol": "DXG",
+   "frames": {
+    "D": {
+     "tf": "D",
+     "from": "2021-01-01",
+     "inSampleUntil": "2023-12-31",
+     "structures": [
+      {
+       "id": "D-2021-02-02",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-02-02",
+       "end": "2021-06-08",
+       "support": 10.54,
+       "resistance": 15.04,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-02-02"
+        },
+        {
+         "phase": "B",
+         "from": "2021-02-25"
+        },
+        {
+         "phase": "E",
+         "from": "2021-05-27"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-02-24",
+         "price": 15.04
+        },
+        {
+         "type": "SOS",
+         "date": "2021-05-27",
+         "price": 15.99
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2021-07-20",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-07-20",
+       "end": "2021-11-03",
+       "support": 11.25,
+       "resistance": 14.45,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-07-20"
+        },
+        {
+         "phase": "B",
+         "from": "2021-08-25"
+        },
+        {
+         "phase": "D",
+         "from": "2021-10-04"
+        },
+        {
+         "phase": "E",
+         "from": "2021-10-22"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2021-08-17",
+         "price": 14.45
+        },
+        {
+         "type": "ST",
+         "date": "2021-08-25",
+         "price": 12.14
+        },
+        {
+         "type": "SOS",
+         "date": "2021-10-22",
+         "price": 15.33
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2021-12-06",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2021-12-06",
+       "end": "2022-04-04",
+       "support": 19.72,
+       "resistance": 27.93,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2021-12-06"
+        },
+        {
+         "phase": "B",
+         "from": "2022-01-19"
+        },
+        {
+         "phase": "D",
+         "from": "2022-02-08"
+        },
+        {
+         "phase": "E",
+         "from": "2022-02-24"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-01-10",
+         "price": 27.93
+        },
+        {
+         "type": "ST",
+         "date": "2022-01-19",
+         "price": 19.41
+        },
+        {
+         "type": "SOS",
+         "date": "2022-02-24",
+         "price": 29.42
+        },
+        {
+         "type": "LPS",
+         "date": "2022-03-09",
+         "price": 26.12
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-06-21",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-06-21",
+       "end": "2022-11-30",
+       "support": 11.72,
+       "resistance": 20.2,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-06-21"
+        },
+        {
+         "phase": "B",
+         "from": "2022-08-22"
+        },
+        {
+         "phase": "D",
+         "from": "2022-09-26"
+        },
+        {
+         "phase": "E",
+         "from": "2022-10-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-08-19",
+         "price": 20.2
+        },
+        {
+         "type": "SOW",
+         "date": "2022-10-21",
+         "price": 10.15
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2022-12-16",
+       "kind": "distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-12-16",
+       "end": "2023-03-06",
+       "support": 8.11,
+       "resistance": 10.69,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-12-16"
+        },
+        {
+         "phase": "B",
+         "from": "2023-02-01"
+        },
+        {
+         "phase": "D",
+         "from": "2023-02-02"
+        },
+        {
+         "phase": "E",
+         "from": "2023-02-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-12-30",
+         "price": 8.11
+        },
+        {
+         "type": "ST",
+         "date": "2023-02-01",
+         "price": 10.32
+        },
+        {
+         "type": "SOW",
+         "date": "2023-02-13",
+         "price": 7.36
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2023-04-06",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-04-06",
+       "end": "2023-06-05",
+       "support": 8.45,
+       "resistance": 9.67,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-04-06"
+        },
+        {
+         "phase": "B",
+         "from": "2023-04-27"
+        },
+        {
+         "phase": "D",
+         "from": "2023-05-08"
+        },
+        {
+         "phase": "E",
+         "from": "2023-05-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-04-26",
+         "price": 8.45
+        },
+        {
+         "type": "SOS",
+         "date": "2023-05-11",
+         "price": 9.88
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2023-06-28",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-06-28",
+       "end": "2023-07-25",
+       "support": 9.71,
+       "resistance": 10.97,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-06-28"
+        },
+        {
+         "phase": "B",
+         "from": "2023-07-10"
+        },
+        {
+         "phase": "D",
+         "from": "2023-07-13"
+        },
+        {
+         "phase": "E",
+         "from": "2023-07-21"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-07-07",
+         "price": 9.71
+        },
+        {
+         "type": "SOS",
+         "date": "2023-07-21",
+         "price": 11.2
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2023-08-22",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-08-22",
+       "end": "2024-08-19",
+       "support": 12.19,
+       "resistance": 15.8,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-08-22"
+        },
+        {
+         "phase": "B",
+         "from": "2023-09-22"
+        },
+        {
+         "phase": "D",
+         "from": "2023-09-25"
+        },
+        {
+         "phase": "E",
+         "from": "2023-10-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2023-09-21",
+         "price": 15.8
+        },
+        {
+         "type": "SOW",
+         "date": "2023-10-05",
+         "price": 11.31
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-09-05",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-09-05",
+       "end": "2024-10-29",
+       "support": 10.36,
+       "resistance": 11.62,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-09-05"
+        },
+        {
+         "phase": "B",
+         "from": "2024-09-12"
+        },
+        {
+         "phase": "D",
+         "from": "2024-09-17"
+        },
+        {
+         "phase": "E",
+         "from": "2024-09-27"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-09-11",
+         "price": 10.36
+        },
+        {
+         "type": "SOS",
+         "date": "2024-09-27",
+         "price": 11.9
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "D-2024-11-07",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2024-11-07",
+       "end": "2024-12-23",
+       "support": 11.29,
+       "resistance": 12.48,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2024-11-07"
+        },
+        {
+         "phase": "B",
+         "from": "2024-11-18"
+        },
+        {
+         "phase": "D",
+         "from": "2024-11-20"
+        },
+        {
+         "phase": "E",
+         "from": "2024-12-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2024-11-15",
+         "price": 11.29
+        },
+        {
+         "type": "SOS",
+         "date": "2024-12-05",
+         "price": 12.91
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-01-07",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-01-07",
+       "end": "2025-03-13",
+       "support": 10.53,
+       "resistance": 11.85,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-01-07"
+        },
+        {
+         "phase": "B",
+         "from": "2025-02-13"
+        },
+        {
+         "phase": "D",
+         "from": "2025-02-19"
+        },
+        {
+         "phase": "E",
+         "from": "2025-02-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-02-05",
+         "price": 11.85
+        },
+        {
+         "type": "ST",
+         "date": "2025-02-13",
+         "price": 10.8
+        },
+        {
+         "type": "SOS",
+         "date": "2025-02-28",
+         "price": 12.22
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-03-18",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-03-18",
+       "end": "2025-11-03",
+       "support": 9.22,
+       "resistance": 12.9,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-03-18"
+        },
+        {
+         "phase": "B",
+         "from": "2025-04-10"
+        },
+        {
+         "phase": "D",
+         "from": "2025-04-29"
+        },
+        {
+         "phase": "E",
+         "from": "2025-05-28"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-04-09",
+         "price": 9.22
+        },
+        {
+         "type": "SOS",
+         "date": "2025-05-28",
+         "price": 13.53
+        },
+        {
+         "type": "LPS",
+         "date": "2025-07-30",
+         "price": 16.23
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2025-12-16",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2025-12-16",
+       "end": "2026-01-22",
+       "support": 14.08,
+       "resistance": 16.01,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2025-12-16"
+        },
+        {
+         "phase": "B",
+         "from": "2025-12-25"
+        },
+        {
+         "phase": "D",
+         "from": "2025-12-31"
+        },
+        {
+         "phase": "E",
+         "from": "2026-01-19"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2025-12-24",
+         "price": 16.01
+        },
+        {
+         "type": "SOW",
+         "date": "2026-01-19",
+         "price": 13.77
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "D-2026-03-10",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2026-03-10",
+       "end": "2026-10-21",
+       "support": 11.23,
+       "resistance": 14.47,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2026-03-10"
+        },
+        {
+         "phase": "B",
+         "from": "2026-05-13"
+        },
+        {
+         "phase": "D",
+         "from": "2026-06-23"
+        },
+        {
+         "phase": "E",
+         "from": "2026-07-23"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2026-05-12",
+         "price": 14.47
+        },
+        {
+         "type": "SOW",
+         "date": "2026-07-23",
+         "price": 10.55
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      }
+     ]
+    },
+    "W": {
+     "tf": "W",
+     "from": "2013-01-01",
+     "inSampleUntil": "2021-12-31",
+     "structures": [
+      {
+       "id": "W-2013-02-22",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2013-02-22",
+       "end": "2014-05-09",
+       "support": 1.63,
+       "resistance": 2.57,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2013-02-22"
+        },
+        {
+         "phase": "B",
+         "from": "2013-05-10"
+        },
+        {
+         "phase": "D",
+         "from": "2013-10-18"
+        },
+        {
+         "phase": "E",
+         "from": "2013-12-20"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2013-05-03",
+         "price": 1.63
+        },
+        {
+         "type": "SOS",
+         "date": "2013-12-20",
+         "price": 2.92
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2014-05-16",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2014-05-16",
+       "end": "2015-03-20",
+       "support": 2.72,
+       "resistance": 3.77,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2014-05-16"
+        },
+        {
+         "phase": "B",
+         "from": "2014-12-31"
+        },
+        {
+         "phase": "D",
+         "from": "2015-01-16"
+        },
+        {
+         "phase": "E",
+         "from": "2015-02-13"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2014-09-05",
+         "price": 3.77
+        },
+        {
+         "type": "ST",
+         "date": "2014-12-31",
+         "price": 2.76
+        },
+        {
+         "type": "SOS",
+         "date": "2015-02-13",
+         "price": 4.03
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2015-05-22",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2015-05-22",
+       "end": "2017-06-09",
+       "support": 3.1,
+       "resistance": 5.11,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2015-05-22"
+        },
+        {
+         "phase": "B",
+         "from": "2015-08-28"
+        },
+        {
+         "phase": "D",
+         "from": "2016-12-30"
+        },
+        {
+         "phase": "E",
+         "from": "2017-02-24"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2015-05-22",
+         "price": 3.1
+        },
+        {
+         "type": "AR",
+         "date": "2015-08-14",
+         "price": 5.11
+        },
+        {
+         "type": "ST",
+         "date": "2015-08-28",
+         "price": 3.75
+        },
+        {
+         "type": "SOS",
+         "date": "2017-02-24",
+         "price": 5.8
+        },
+        {
+         "type": "LPS",
+         "date": "2017-04-21",
+         "price": 6.6
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2017-07-14",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2017-07-14",
+       "end": "2018-07-06",
+       "support": 6.16,
+       "resistance": 8.55,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2017-07-14"
+        },
+        {
+         "phase": "B",
+         "from": "2017-11-03"
+        },
+        {
+         "phase": "D",
+         "from": "2017-11-10"
+        },
+        {
+         "phase": "E",
+         "from": "2018-01-05"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2017-07-14",
+         "price": 6.16
+        },
+        {
+         "type": "AR",
+         "date": "2017-09-29",
+         "price": 8.55
+        },
+        {
+         "type": "ST",
+         "date": "2017-11-03",
+         "price": 6.78
+        },
+        {
+         "type": "SOS",
+         "date": "2018-01-05",
+         "price": 8.96
+        },
+        {
+         "type": "LPS",
+         "date": "2018-02-09",
+         "price": 10.63
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2018-07-13",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2018-07-13",
+       "end": "2020-02-14",
+       "support": 9.15,
+       "resistance": 14.25,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2018-07-13"
+        },
+        {
+         "phase": "B",
+         "from": "2019-01-04"
+        },
+        {
+         "phase": "E",
+         "from": "2019-08-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2018-09-28",
+         "price": 14.25
+        },
+        {
+         "type": "ST",
+         "date": "2019-01-04",
+         "price": 10.06
+        },
+        {
+         "type": "SOW",
+         "date": "2019-08-02",
+         "price": 8.2
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      },
+      {
+       "id": "W-2020-03-06",
+       "kind": "re-accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-03-06",
+       "end": "2021-07-23",
+       "support": 4.27,
+       "resistance": 8.11,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-03-06"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-12"
+        },
+        {
+         "phase": "D",
+         "from": "2020-10-09"
+        },
+        {
+         "phase": "E",
+         "from": "2020-12-04"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2020-04-03",
+         "price": 4.27
+        },
+        {
+         "type": "ST",
+         "date": "2020-06-12",
+         "price": 7.73
+        },
+        {
+         "type": "SOS",
+         "date": "2020-12-04",
+         "price": 8.8
+        },
+        {
+         "type": "LPS",
+         "date": "2021-02-05",
+         "price": 10.54
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-01-21",
+       "kind": "re-distribution",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2022-01-21",
+       "end": "2022-07-29",
+       "support": 19.41,
+       "resistance": 32.32,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-01-21"
+        },
+        {
+         "phase": "B",
+         "from": "2022-04-01"
+        },
+        {
+         "phase": "D",
+         "from": "2022-04-15"
+        },
+        {
+         "phase": "E",
+         "from": "2022-06-03"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-03-25",
+         "price": 32.32
+        },
+        {
+         "type": "SOW",
+         "date": "2022-06-03",
+         "price": 17.03
+        }
+       ],
+       "outcome": "down",
+       "confidence": "low"
+      },
+      {
+       "id": "W-2022-08-19",
+       "kind": "distribution",
+       "schematic": 1,
+       "slope": "flat",
+       "start": "2022-08-19",
+       "end": null,
+       "support": 5.41,
+       "resistance": 20.2,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2022-08-19"
+        },
+        {
+         "phase": "B",
+         "from": "2023-09-22"
+        },
+        {
+         "phase": "C",
+         "from": "2025-10-17"
+        }
+       ],
+       "events": [
+        {
+         "type": "AR",
+         "date": "2022-11-18",
+         "price": 5.41
+        },
+        {
+         "type": "ST",
+         "date": "2023-09-22",
+         "price": 15.8
+        },
+        {
+         "type": "UTAD",
+         "date": "2025-10-17",
+         "price": 20.61
+        },
+        {
+         "type": "Test",
+         "date": "2026-05-15",
+         "price": 14.47
+        }
+       ],
+       "outcome": "open",
+       "confidence": "low",
+       "note": "Không có KL climax — điểm dừng xu hướng thường (kiểm tra lại Phase A)."
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
