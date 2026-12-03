@@ -55,6 +55,7 @@ import ElliottWavePanel, { ElliottDeepPanel } from "./ElliottWavePanel";
 import { ElliottCountEditor, ElliottCountHistory, useElliottUserCounts, useUndo } from "./ElliottCountEditor";
 import ElliottAlertsPanel from "./ElliottAlertsPanel";
 import ElliottProPanel from "./ElliottProPanel";
+import { useElliottV4 } from "../../../hooks/useElliottV4";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
 import { TA_INDICES } from "./TickerSelector";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -765,6 +766,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const setProMode = (m: ElliottProMode) => { setProModeState(m); try { window.localStorage.setItem("gq.ta.elliottProMode", m); } catch { /* riêng tư */ } };
   const elliottProInput = useMemo(() => (waveTree ? { tree: waveTree, scenarios: v3Scenarios, mode: proMode } : null), [waveTree, v3Scenarios, proMode]);
   const elliottProText = useMemo(() => (elliottProInput ? elliottProSummary(elliottProInput) : null), [elliottProInput]);
+  // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
+  const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
+  const elliottV4Model = timeframe === "D" || timeframe === "W" ? v4Chart.model : null;
   const elliottScene = useMemo(() => {
     if (intradayElliott) {
       const p = elliottPick > 0 ? intradayElliott.alternates?.[elliottPick - 1] ?? intradayElliott : intradayElliott;
@@ -862,9 +866,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
-    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput,
+    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput, elliottV4: elliottV4Model,
     shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems, alertOverlay,
-  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
+  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, elliottV4Model, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -1538,6 +1542,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     elliott: (
       <ElliottProPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
+        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")}
         mine={<>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startCountEdit} aria-pressed={countEditing} data-testid="elliott-edit"

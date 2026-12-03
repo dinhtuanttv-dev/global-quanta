@@ -130,6 +130,24 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
   - Không còn lỗi trang.
   - Lớp mới mặc định tắt.
 
+## Kết quả EW5 (03/12/2026)
+
+- **Một cây cho panel:** `v4/panelModel.ts` dựng từ lịch sử dài Gateway (`useElliottV4`, ~0,1 giây cho 6.410 phiên VNINDEX, đệm theo bộ dữ liệu) một mô hình duy nhất:
+  - thang vị trí theo bậc tuyệt đối (Supercycle → Minute), mỗi dòng có khung (Tuần / Ngày), mô hình, sóng đang chạy, mức vô hiệu theo luật cứng;
+  - dòng "Sóng Ngày lồng đúng trong sóng Tuần" (thay cờ lệch giữa hai cây v3 Tuần / Ngày);
+  - ô kịch bản Chính / Thay thế với **tỉ trọng điểm** (ghi rõ không phải xác suất);
+  - danh sách kiểm hướng dẫn kèm số đo thật (`guidelineDetails`; giá trị lấy nguyên từ `guidelineFeatures`, điểm engine không đổi);
+  - vùng mục tiêu Fibonacci của sóng đang chạy (tỉ lệ sách, ghi "chưa kiểm định");
+  - nút "Gắn cảnh báo vô hiệu" (dùng kho cảnh báo Elliott sẵn có) + nút bật lớp v4.
+- **Bảng Elliott Pro:** giữ 6 thẻ và mọi `data-testid` cũ; thêm dòng nguồn, khối bằng chứng gập được (số đo EW4 ngoài mẫu, cổng ĐẠT / KHÔNG ĐẠT, "EW-r1 chưa chạy"); ← → chuyển thẻ; chữ ≥ 11px; khung xương khi tải (đứng yên khi `prefers-reduced-motion`); cảnh báo vàng khi lịch sử bắt đầu sau 2015.
+  - Kịch bản: vẫn từ cây v3 (sổ `ew-scn-1.0` không đứt chuỗi); ghi rõ nguồn.
+  - Quy tắc / Hiệu quả: đọc cây v4 (luật cứng từng bậc, hướng dẫn, bảng M1–M7); sổ v3 + kiểm định EP5 giữ bên dưới.
+  - Theo sách: bảng so sánh v4 / v3, hai cây v3 Tuần / Ngày, quy tắc v3 và engine GET cũ — "Engine cũ, chỉ để so sánh".
+- **Lớp chart `elliottV4`** (mặc định TẮT; bảng kê `parityManifest`, menu lớp, bộ chọn chỉ báo, nhóm Elliott): nhãn sóng theo bậc tuyệt đối (3 bậc lớn nhất có trong vùng nến, bậc lớn sáng hơn), đường "Vô hiệu (chính)" + vô hiệu bậc gần giá, vùng mục tiêu. Chỉ vẽ ở khung Ngày / Tuần; điểm neo vào nến chứa ngày pivot (nến Tuần gắn Thứ Hai vẫn đúng).
+- **Chưa làm (ghi rõ):** khung Tháng không tách riêng (các bậc Cycle / Supercycle của cùng cây thay thế); vùng cực 3-7-11 (không có định nghĩa rõ ở cây này — như EW4); kênh 0-2 / 2-4 trên lớp v4 (để sau, `channels.ts` vẫn ở lớp cũ).
+- **Kiểm:** vitest panel + mô hình + lớp (λ, mức vô hiệu, mục tiêu, tỉ trọng, lồng khung, ghim nến, mặc định tắt); Playwright `scripts/e2e/elliott-v4.e2e.mjs` ở 1920 và 390px trên bản dựng cục bộ (phiên giả, dữ liệu Gateway thật): ĐẠT 13/13 mỗi khổ — 0 lỗi trang, 0 tràn ngang, 0 chữ < 11px, lớp v4 mặc định tắt và bật được.
+- Gateway không đổi (không cần `railway up`).
+
 ## EW6 · Ổn định và sổ
 
 - Ảnh chụp cách đếm hằng ngày trên Gateway (`/data/elliott/snapshots`), đo M5 trên dữ liệu thật theo thời gian.

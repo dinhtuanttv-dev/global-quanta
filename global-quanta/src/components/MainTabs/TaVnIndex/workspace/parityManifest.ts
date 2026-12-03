@@ -84,6 +84,7 @@ export const PARITY_MANIFEST = [
   LAYER("pring", "Mô hình giá (Pring)", "Lớp & pane"),
   LAYER("structure", "Cấu trúc MTF (lớp + bảng)", "Lớp & pane", false, "[data-testid=structure-panel]"),
   LAYER("elliottPro", "Elliott Pro (lớp + chip 3 chế độ)", "Lớp & pane", false, "[data-testid=elliott-pro-chip]"),
+  LAYER("elliottV4", "Elliott v4 (nhãn bậc tuyệt đối · vô hiệu · vùng mục tiêu)", "Lớp & pane"),
   LAYER("elliottMine", "Elliott của tôi (cách đếm chỉnh tay)", "Lớp & pane"),
   LAYER("trendline", "Lớp hình vẽ Trendline", "Lớp & pane"), LAYER("demandzone", "Lớp hình vẽ Demand Zone", "Lớp & pane"),
   LAYER("elliott", "Elliott vẽ tay cũ (chỉ đọc)", "Lớp & pane"),

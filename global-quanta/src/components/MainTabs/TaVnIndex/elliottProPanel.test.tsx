@@ -38,13 +38,26 @@ function fixture() {
 
 describe("EP4 — bảng Elliott Pro", () => {
   it("6 tab; Tổng quan có Tuần + Ngày; Hiệu quả có bảng kiểm định lịch sử + kết luận; Của tôi / Theo sách hiển thị nội dung truyền vào", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ alerts: [], events: [], unread: 0, disclaimer: "", rows: [], total: 0, byState: {}, verdict: "chưa đủ mẫu", firstLogged: null, score: { n: 0, hits: 0, hitRate: null, expectedRate: null, z: null }, prereg: { minN: 100, zPass: 1.96, hypothesis: "" } }) })));
     const { bars, tree, scenarios } = fixture();
+    const history = { symbol: "SIM", tf: "D", asOf: bars[bars.length - 1].date, fetchedAt: "", stale: false, sources: [{ source: "VNDIRECT", from: bars[0].date, to: bars[bars.length - 1].date }], gaps: [], closeOnlyUntil: null, total: bars.length,
+      cols: ["date", "open", "high", "low", "close", "volume"], rows: bars.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume]) };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => (String(url).includes("/elliott/history") ? history
+      : { alerts: [], events: [], unread: 0, disclaimer: "", rows: [], total: 0, byState: {}, verdict: "chưa đủ mẫu", firstLogged: null, score: { n: 0, hits: 0, hitRate: null, expectedRate: null, z: null }, prereg: { minN: 100, zPass: 1.96, hypothesis: "" } }) })));
     const onToggle = vi.fn();
     const el = await mount(<ElliottProPanel ticker="SIM" timeframe="D" tree={tree} scenarios={scenarios} dailyBars={bars} layerOn={false} onToggleLayer={onToggle} mode="chart" onMode={() => {}}
       mine={<p data-testid="mine-slot">mine</p>} book={<p data-testid="book-slot">book</p>} />);
     expect(el.querySelectorAll("[data-testid^=elliott-pro-tab-]")).toHaveLength(6);
-    expect(el.querySelector("[data-testid=elliott-pro-overview]")!.textContent).toMatch(/Tuần[\s\S]*Ngày/);
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    // EW5: Tổng quan đọc MỘT cây v4 (thang vị trí + ô kịch bản + lồng khung); không còn hai cây v3 cạnh nhau.
+    expect(el.querySelector("[data-testid=elliott-v4-ladder]")).not.toBeNull();
+    expect(el.querySelectorAll("[data-testid=elliott-v4-row]").length).toBeGreaterThan(0);
+    expect(el.querySelector("[data-testid=elliott-v4-card-primary]")!.textContent).toMatch(/Chính/);
+    expect(el.querySelector("[data-testid=elliott-v4-nested]")!.textContent).toMatch(/✓/);
+    expect(el.querySelector("[data-testid=elliott-v3-frames]")).toBeNull();
+    expect(el.textContent).toMatch(/THỬ NGHIỆM · ew-v4\.2/);
+    // Bàn phím: → sang thẻ kế tiếp.
+    await act(async () => { el.querySelector("[role=tablist]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); });
+    expect(el.querySelector("[data-testid=elliott-pro-scenarios]")).not.toBeNull();
     expect(el.textContent).toMatch(new RegExp(EP5_BACKTEST.label));
     act(() => (el.querySelector("[data-testid=elliott-pro-toggle]") as HTMLButtonElement).click());
     expect(onToggle).toHaveBeenCalledTimes(1);
@@ -54,8 +67,11 @@ describe("EP4 — bảng Elliott Pro", () => {
     expect(el.querySelector("[data-testid=mine-slot]")).not.toBeNull();
     await act(async () => { (el.querySelector("[data-testid=elliott-pro-tab-book]") as HTMLButtonElement).click(); });
     expect(el.querySelector("[data-testid=book-slot]")).not.toBeNull();
+    expect(el.querySelector("[data-testid=elliott-v3-frames]")!.textContent).toMatch(/Tuần[\s\S]*Ngày/);
+    expect(el.querySelector("[data-testid=elliott-compare]")).not.toBeNull();
     await act(async () => { (el.querySelector("[data-testid=elliott-pro-tab-rules]") as HTMLButtonElement).click(); });
     expect(el.querySelector("[data-testid=elliott-pro-rules]")).not.toBeNull();
+    expect(el.querySelector("[data-testid=elliott-v4-rules]")).not.toBeNull();
   });
 
   it("'Theo dõi kịch bản' tạo đúng 3 cảnh báo: kích hoạt · mục tiêu 1 · vô hiệu (đúng phía); đường B–D chuyển sang điều kiện đường của khung D", () => {

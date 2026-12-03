@@ -47,6 +47,7 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
   { key: "structure", group: "method", desc: "Cấu trúc thị trường đa khung", kw: "mtf structure cấu trúc" },
   { key: "corporate", group: "method", desc: "Sự kiện quyền trên chart", kw: "corporate sự kiện quyền cổ tức" },
   { key: "elliottPro", group: "elliott", desc: "Elliott Pro (cây sóng + kịch bản)", kw: "elliott pro wave sóng" },
+  { key: "elliottV4", group: "elliott", desc: "Elliott v4 — nhãn theo bậc, vô hiệu, vùng mục tiêu (thử nghiệm)", kw: "elliott v4 bậc degree wave sóng" },
   { key: "elliottMine", group: "elliott", desc: "Cách đếm sóng của tôi", kw: "elliott mine của tôi" },
   { key: "elliottOsc", group: "elliott", desc: "Elliott Oscillator 5 / 35", kw: "elliott oscillator eo" },
   { key: "trendline", group: "drawing", desc: "Hiện / ẩn trendline đã vẽ", kw: "trendline đường xu hướng" },
