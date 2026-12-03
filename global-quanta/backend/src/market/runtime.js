@@ -67,6 +67,7 @@ import { createAuthService } from "../auth/authService.js";
 import { importSupabaseUserData, listSupabaseUsers } from "../auth/importSupabaseUserData.js";
 import { createElliottAlertEvaluator } from "./watchlists/userElliottAlerts.js";
 import { createElliottLedger } from "./elliott/scenarioLedger.js";
+import { createElliottHistory } from "./elliott/history.js";
 import { tradingDatesBack } from "./scanner/scannerJobs.js";
 import { marketConfig } from "./config.js";
 import { createEventRadar } from "./news/eventRadar.js";
@@ -171,6 +172,8 @@ export function getMarketRuntime() {
   jobs.elliottAlertsTick = () => elliottAlerts.tick({ force: true });
   // EP2: sổ theo dõi kịch bản Elliott — ghi kịch bản mới + cập nhật vòng đời sau giờ đóng cửa.
   const elliottLedger = createElliottLedger({ store, taSeries });
+  // Elliott Pro v4 · EW1: lịch sử dài (tệp nén trên ổ Railway, nạp khi có yêu cầu — không có job, không gọi nguồn khi không ai mở).
+  const elliottHistory = createElliottHistory();
   jobs.elliottLedger = () => elliottLedger.run();
   // Khi Supabase mở lại: nhập một lần danh mục / hình vẽ / radar cũ, ghép người dùng theo email (chạy tay qua admin).
   jobs.importSupabaseUserData = async () => {
@@ -298,7 +301,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, matrix, topbar, auth, elliottAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, matrix, topbar, auth, elliottAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 

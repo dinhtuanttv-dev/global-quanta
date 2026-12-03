@@ -1,0 +1,85 @@
+{
+  "version": "gold-1-draft",
+  "symbol": "VNINDEX",
+  "status": "draft",
+  "approvedBy": null,
+  "approvedAt": null,
+  "sha256": null,
+  "rubric": "docs/elliott-pro-v4/02_DU_LIEU_VA_NHAN_CHUAN.md §2.3",
+  "frames": {
+    "W": {
+      "tf": "W",
+      "from": "2003-10-31",
+      "inSampleUntil": "2018-12-31",
+      "scoreDegrees": ["primary", "intermediate"],
+      "pivots": [
+        { "date": "2003-10-31", "price": 131, "type": "L", "labels": [{ "degree": "cycle", "label": "0", "confidence": "medium" }, { "degree": "primary", "label": "0", "confidence": "medium" }], "note": "Gốc Cycle I. Đoạn 2000–2003 (100 → 571 → 131) thời khớp lệnh định kỳ, không gán nhãn." },
+        { "date": "2004-04-02", "price": 280, "type": "H", "labels": [{ "degree": "primary", "label": "1", "confidence": "medium" }] },
+        { "date": "2004-08-13", "price": 214, "type": "L", "labels": [{ "degree": "primary", "label": "2", "confidence": "medium" }] },
+        { "date": "2006-04-28", "price": 639, "type": "H", "labels": [{ "degree": "primary", "label": "3", "confidence": "medium" }] },
+        { "date": "2006-08-04", "price": 389, "type": "L", "labels": [{ "degree": "primary", "label": "4", "confidence": "medium" }] },
+        { "date": "2007-03-16", "price": 1179, "type": "H", "labels": [{ "degree": "cycle", "label": "1", "confidence": "high" }, { "degree": "primary", "label": "5", "confidence": "high" }], "note": "Sóng ⑤ kéo dài (790 điểm so với ① 149, ③ 425)." },
+        { "date": "2008-06-20", "price": 364, "type": "L", "labels": [{ "degree": "primary", "label": "A", "confidence": "medium" }], "note": "Ⓐ bên trong chồng lấn (1179→904→1128→875→1111) nên Ⓐ có thể là zigzag — Cycle II khi đó là flat / W-X-Y." },
+        { "date": "2008-08-29", "price": 576, "type": "H", "labels": [{ "degree": "primary", "label": "B", "confidence": "medium" }] },
+        { "date": "2009-02-27", "price": 234.7, "type": "L", "labels": [{ "degree": "cycle", "label": "2", "confidence": "high" }, { "degree": "primary", "label": "C", "confidence": "high" }], "note": "Đáy khủng hoảng; II thoái lui 90% của I, không thủng gốc 131." },
+        { "date": "2009-10-23", "price": 633.2, "type": "H", "labels": [{ "degree": "primary", "label": "1", "confidence": "high" }] },
+        { "date": "2012-01-13", "price": 332.3, "type": "L", "labels": [{ "degree": "primary", "label": "2", "confidence": "high" }] },
+        { "date": "2014-09-05", "price": 644.6, "type": "H", "labels": [{ "degree": "intermediate", "label": "1", "confidence": "medium" }] },
+        { "date": "2015-08-28", "price": 511.1, "type": "L", "labels": [{ "degree": "intermediate", "label": "2", "confidence": "medium" }], "note": "(2) dạng flat: 644,6 → 513,1 (12/2014) → 641,1 (07/2015) → 511,1." },
+        { "date": "2018-04-13", "price": 1211.3, "type": "H", "labels": [{ "degree": "intermediate", "label": "3", "confidence": "high" }] },
+        { "date": "2020-04-03", "price": 649.1, "type": "L", "labels": [{ "degree": "intermediate", "label": "4", "confidence": "medium" }], "note": "Đáy (4) 649,1 chỉ cao hơn đỉnh (1) 644,6 khoảng 0,7% — sát luật không chồng." },
+        { "date": "2022-01-14", "price": 1536.5, "type": "H", "labels": [{ "degree": "primary", "label": "3", "confidence": "high" }, { "degree": "intermediate", "label": "5", "confidence": "high" }] },
+        { "date": "2022-05-20", "price": 1156.5, "type": "L", "labels": [{ "degree": "intermediate", "label": "A", "confidence": "medium" }] },
+        { "date": "2022-08-26", "price": 1295.1, "type": "H", "labels": [{ "degree": "intermediate", "label": "B", "confidence": "medium" }], "note": "(B) phức tạp: 1316,8 (06/2022) → 1142,8 (07/2022) → 1295,1." },
+        { "date": "2022-11-18", "price": 873.8, "type": "L", "labels": [{ "degree": "primary", "label": "4", "confidence": "high" }, { "degree": "intermediate", "label": "C", "confidence": "high" }] },
+        { "date": "2023-09-08", "price": 1255.1, "type": "H", "labels": [{ "degree": "intermediate", "label": "1", "confidence": "medium" }] },
+        { "date": "2023-11-03", "price": 1020, "type": "L", "labels": [{ "degree": "intermediate", "label": "2", "confidence": "medium" }] },
+        { "date": "2026-01-16", "price": 1918.5, "type": "H", "labels": [{ "degree": "intermediate", "label": "3", "confidence": "medium" }] },
+        { "date": "2026-03-27", "price": 1582.3, "type": "L", "labels": [{ "degree": "intermediate", "label": "4", "confidence": "medium" }] },
+        { "date": "2026-05-22", "price": 1933.1, "type": "H", "labels": [{ "degree": "cycle", "label": "3", "confidence": "low" }, { "degree": "primary", "label": "5", "confidence": "low" }, { "degree": "intermediate", "label": "5", "confidence": "low" }], "note": "(5) ngắn (351 điểm), chỉ vượt (3) 0,8%. Phương án thay thế: (5) chưa xong." },
+        { "date": "2026-07-31", "price": 1651.2, "type": "L", "labels": [{ "degree": "primary", "label": "A", "confidence": "low" }] },
+        { "date": "2026-09-11", "price": 1874.5, "type": "H", "labels": [{ "degree": "primary", "label": "B", "confidence": "low" }] }
+      ],
+      "inProgress": [{ "degree": "cycle", "label": "4", "confidence": "low" }, { "degree": "primary", "label": "C", "confidence": "low" }],
+      "alternates": [
+        { "date": "2026-05-22", "degree": "intermediate", "label": "3", "note": "Thay thế: 1933 là đỉnh sóng 3 của (5) kéo dài; 1651 là 4; (5) còn chạy." },
+        { "date": "2026-07-31", "degree": "intermediate", "label": "4", "note": "Đi cùng phương án thay thế ở trên." }
+      ]
+    },
+    "D": {
+      "tf": "D",
+      "from": "2020-03-31",
+      "inSampleUntil": "2023-12-31",
+      "scoreDegrees": ["intermediate", "minor"],
+      "pivots": [
+        { "date": "2020-03-31", "price": 649.1, "type": "L", "labels": [{ "degree": "intermediate", "label": "4", "confidence": "medium" }] },
+        { "date": "2020-06-08", "price": 905.7, "type": "H", "labels": [{ "degree": "minor", "label": "1", "confidence": "high" }] },
+        { "date": "2020-07-29", "price": 779.8, "type": "L", "labels": [{ "degree": "minor", "label": "2", "confidence": "high" }] },
+        { "date": "2021-07-02", "price": 1424.3, "type": "H", "labels": [{ "degree": "minor", "label": "3", "confidence": "medium" }], "note": "Sóng 3 kéo dài; nhịp giảm 01/2021 (1200,9 → 998,3) là sóng 4 bên trong 3." },
+        { "date": "2021-07-20", "price": 1225.5, "type": "L", "labels": [{ "degree": "minor", "label": "4", "confidence": "medium" }] },
+        { "date": "2022-01-10", "price": 1536.5, "type": "H", "labels": [{ "degree": "primary", "label": "3", "confidence": "high" }, { "degree": "intermediate", "label": "5", "confidence": "high" }, { "degree": "minor", "label": "5", "confidence": "high" }] },
+        { "date": "2022-05-17", "price": 1156.5, "type": "L", "labels": [{ "degree": "intermediate", "label": "A", "confidence": "medium" }] },
+        { "date": "2022-08-26", "price": 1295.1, "type": "H", "labels": [{ "degree": "intermediate", "label": "B", "confidence": "medium" }] },
+        { "date": "2022-11-16", "price": 873.8, "type": "L", "labels": [{ "degree": "primary", "label": "4", "confidence": "high" }, { "degree": "intermediate", "label": "C", "confidence": "high" }] },
+        { "date": "2023-09-07", "price": 1255.1, "type": "H", "labels": [{ "degree": "intermediate", "label": "1", "confidence": "medium" }] },
+        { "date": "2023-11-01", "price": 1020, "type": "L", "labels": [{ "degree": "intermediate", "label": "2", "confidence": "medium" }] },
+        { "date": "2024-03-28", "price": 1293.9, "type": "H", "labels": [{ "degree": "minor", "label": "1", "confidence": "medium" }] },
+        { "date": "2025-04-09", "price": 1073.6, "type": "L", "labels": [{ "degree": "minor", "label": "2", "confidence": "medium" }], "note": "Sóng 2 dạng flat mở rộng: A 1166 (04/2024) · B 1342,9 (03/2025, vượt đỉnh 1) · C 1073,6." },
+        { "date": "2025-10-14", "price": 1794.6, "type": "H", "labels": [{ "degree": "minor", "label": "3", "confidence": "medium" }] },
+        { "date": "2025-11-11", "price": 1578.4, "type": "L", "labels": [{ "degree": "minor", "label": "4", "confidence": "medium" }] },
+        { "date": "2026-01-14", "price": 1918.5, "type": "H", "labels": [{ "degree": "intermediate", "label": "3", "confidence": "medium" }, { "degree": "minor", "label": "5", "confidence": "medium" }] },
+        { "date": "2026-02-10", "price": 1741.4, "type": "L", "labels": [{ "degree": "minor", "label": "A", "confidence": "medium" }] },
+        { "date": "2026-02-27", "price": 1899.4, "type": "H", "labels": [{ "degree": "minor", "label": "B", "confidence": "medium" }] },
+        { "date": "2026-03-23", "price": 1582.3, "type": "L", "labels": [{ "degree": "intermediate", "label": "4", "confidence": "medium" }, { "degree": "minor", "label": "C", "confidence": "medium" }] },
+        { "date": "2026-05-19", "price": 1933.1, "type": "H", "labels": [{ "degree": "cycle", "label": "3", "confidence": "low" }, { "degree": "primary", "label": "5", "confidence": "low" }, { "degree": "intermediate", "label": "5", "confidence": "low" }] },
+        { "date": "2026-07-28", "price": 1651.2, "type": "L", "labels": [{ "degree": "primary", "label": "A", "confidence": "low" }] },
+        { "date": "2026-09-07", "price": 1874.5, "type": "H", "labels": [{ "degree": "primary", "label": "B", "confidence": "low" }] }
+      ],
+      "inProgress": [{ "degree": "cycle", "label": "4", "confidence": "low" }, { "degree": "primary", "label": "C", "confidence": "low" }],
+      "alternates": [
+        { "date": "2021-01-18", "degree": "minor", "label": "3", "note": "Thay thế: 3 kết thúc 1200,9, sóng 4 = 998,3 (29/01/2021), sóng 5 = 998,3 → 1536,5." },
+        { "date": "2021-01-29", "degree": "minor", "label": "4", "note": "Đi cùng phương án thay thế ở trên." }
+      ]
+    }
+  }
+}
