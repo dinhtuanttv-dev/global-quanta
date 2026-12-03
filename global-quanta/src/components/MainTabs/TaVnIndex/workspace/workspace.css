@@ -235,3 +235,17 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 /* C11: ô nhập trong bảng (trung tâm cảnh báo). */
 .ws-input { height: 28px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--q-line-2); background: var(--q-surface); color: var(--q-text); font-size: 12px; }
 .ws-input:focus { outline: none; border-color: var(--q-accent); }
+
+/* Pha A (03/12/2026): khung cuộn bảng 7 bộ lọc ở tab con "2. Bộ Lọc" — cao theo màn hình thay max-h cố định (bảng không còn nằm dưới chart). */
+.ta-screener-scroll {
+  overflow: auto;
+  min-height: 420px;
+  max-height: calc(100dvh - 255px);
+}
+.ta-screener-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-surface-2, #0f172a);
+  backdrop-filter: blur(6px);
+}

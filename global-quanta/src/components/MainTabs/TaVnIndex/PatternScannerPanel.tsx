@@ -44,10 +44,15 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   );
 }
 
+const EV_FOLD_KEY = "gq.patternScanner.evidenceFolded.v1";
+
 export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { onSelectTicker: (ticker: string, highlight?: { start: string; end: string; label: string } | null) => void; onOpenVision?: (ticker: string) => void }) {
   const { data, error, isLoading, refresh } = usePatterns();
   const [dir, setDir] = useState<DirF>("bull");
   const [state, setState] = useState<StateF>("active");
+  // Pha A (03/12/2026): gập khối kiểm định G1–G4 để bảng có thêm chỗ — mặc định MỞ như cũ, nhớ lựa chọn trên máy này.
+  const [evFolded, setEvFolded] = useState(() => { try { return window.localStorage.getItem(EV_FOLD_KEY) === "1"; } catch { return false; } });
+  const toggleEv = () => setEvFolded((f) => { try { window.localStorage.setItem(EV_FOLD_KEY, f ? "0" : "1"); } catch { /* chế độ riêng tư */ } return !f; });
   const [tf, setTf] = useState<TfF>("all");
   const [family, setFamily] = useState<string>("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -110,7 +115,11 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
           <div className="flex flex-wrap items-center gap-2 text-[10px]">
             <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/15 text-amber-300">{v.label}</span>
             <span className="text-slate-300">Kiểm định đặt trước P3 · {v.period.symbols} mã · {v.period.from} → {v.period.to} · ngoài mẫu từ {v.period.oosFrom}</span>
+            <button type="button" className="ml-auto text-slate-400 hover:text-slate-200 underline" onClick={toggleEv} aria-expanded={!evFolded} data-testid="pattern-evidence-toggle">
+              {evFolded ? "Xem chi tiết G1–G4" : "Thu gọn"}
+            </button>
           </div>
+          {!evFolded && <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-1 text-[10px]">
             {Object.entries(v.H1).map(([k, g]) => (
               <div key={k} className="rounded border border-slate-800 px-1.5 py-1">
@@ -120,6 +129,7 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
             ))}
           </div>
           <p className="text-[10px] text-slate-400">{v.conclusion}</p>
+          </>}
         </div>
       )}
       {data && (
@@ -153,7 +163,7 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
       {rows.length > 0 && data && (
         <>
         <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} /></div>
-        <div ref={scrollRef} className={open ? "overflow-x-auto" : "max-h-96 overflow-auto"}>
+        <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">

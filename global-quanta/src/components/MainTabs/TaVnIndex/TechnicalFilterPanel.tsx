@@ -172,7 +172,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
         </div>
       )}
       {!!data?.results.length && (
-        <div ref={scrollRef} className={open ? "overflow-x-auto" : "max-h-64 overflow-auto"}>
+        <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
