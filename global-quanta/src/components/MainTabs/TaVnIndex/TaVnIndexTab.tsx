@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAppStore } from "../../../store/useAppStore";
 import TickerSelector, { DEFAULT_TA_SYMBOL } from "./TickerSelector";
 import TaCommandCenterTab from "./TaCommandCenterTab";
@@ -8,22 +8,61 @@ import GoldenSepaPanel from "./GoldenSepaPanel";
 import ConvergencePanelV2 from "./ConvergencePanelV2";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import PatternScannerPanel from "./PatternScannerPanel";
-import SubTabNavigation, { SubTabKey } from "./SubTabNavigation";
+import SubTabNavigation, { TABS, type SubTabKey } from "./SubTabNavigation";
 import type { NoteFocus } from "./smartnote/PatternNotesBlock";
 import type { NoteSource } from "../../../hooks/usePatternNotes";
-
-/** Smart Note v2 (N3): bộ lọc -> nguồn mô hình. AI Chart Vision không phải bộ lọc mô hình. */
-const SUBTAB_SOURCE: Partial<Record<SubTabKey, NoteSource>> = { pattern: "patterns", convergence: "convergence", golden: "sepa", camslim: "camslim", "base-breakout": "base-breakout", sepa: "sepa" };
 import AIChartVisionTab from "./AIChartVision";
 import TechnicalFilterPanel from "./TechnicalFilterPanel";
 import SepaPanel from "./SepaPanel";
+
+/** Smart Note v2 (N3): bộ lọc -> nguồn mô hình. AI Chart Vision không phải bộ lọc mô hình. */
+const SUBTAB_SOURCE: Partial<Record<SubTabKey, NoteSource>> = { pattern: "patterns", convergence: "convergence", golden: "sepa", camslim: "camslim", "base-breakout": "base-breakout", sepa: "sepa" };
+
+/**
+ * Blueprint "2 tab con" (03/12/2026): tab Kỹ thuật tách thành
+ *   1. Phân tích kỹ thuật — Super Chart + Smart Note (TaCommandCenterTab, giữ nguyên);
+ *   2. Bộ Lọc — 7 bộ lọc (kể cả AI Chart Vision), dựng khi mở lần đầu rồi GIỮ trong cây (như Phòng họp AI ở Elite10Hub).
+ * URL: ?sub=analysis|filters & ?screener=<khoá bộ lọc>; link cũ ?tab=phan-tich-ky-thuat (không có sub) mở tab 1.
+ */
+export type TaMainSubTab = "analysis" | "filters";
+const MAIN_SUBS: readonly { id: TaMainSubTab; label: string }[] = [
+  { id: "analysis", label: "1. Phân tích kỹ thuật" },
+  { id: "filters", label: "2. Bộ Lọc" },
+];
+const SUB_PARAM = "sub";
+const SCREENER_PARAM = "screener";
+const isSubTabKey = (v: unknown): v is SubTabKey => TABS.some((t) => t.key === v);
+const labelOf = (k: SubTabKey) => TABS.find((t) => t.key === k)?.label ?? k;
+
+function readUrl(): { sub: TaMainSubTab; screener: SubTabKey } {
+  const q = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  const s = q.get(SCREENER_PARAM);
+  return { sub: q.get(SUB_PARAM) === "filters" ? "filters" : "analysis", screener: isSubTabKey(s) ? s : "pattern" };
+}
+
+/** Ghi tab con lên URL bằng replaceState (không thêm mục lịch sử; giữ ?tab=… và các tham số khác). */
+function writeUrl(sub: TaMainSubTab, screener: SubTabKey) {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get(SUB_PARAM) === sub && url.searchParams.get(SCREENER_PARAM) === screener) return;
+    url.searchParams.set(SUB_PARAM, sub);
+    url.searchParams.set(SCREENER_PARAM, screener);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  } catch { /* môi trường không có history */ }
+}
 
 export default function TaVnIndexTab() {
   const globalSelectedTicker = useAppStore((s) => s.selectedTicker);
   // Mặc định VN-Index (TA_VNINDEX_UPGRADE_SPEC §2.1.1) — mã đang chọn ở nơi khác vẫn được ưu tiên.
   const [ticker, setTicker] = useState(globalSelectedTicker ?? DEFAULT_TA_SYMBOL);
-  const [activeSubTab, setActiveSubTab] = useState<SubTabKey>("pattern");
-  const [suggestedTicker, setSuggestedTicker] = useState<string | null>(null);
+  const [initial] = useState(readUrl);
+  const [mainSub, setMainSub] = useState<TaMainSubTab>(initial.sub);
+  const [activeSubTab, setActiveSubTab] = useState<SubTabKey>(initial.screener);
+  // Lazy mount + keep-alive: tab Bộ Lọc chỉ dựng khi mở lần đầu, sau đó ẩn (display:none) chứ không huỷ — giữ kết quả quét / cuộn.
+  const [filtersOpened, setFiltersOpened] = useState(mainSub === "filters");
+  useEffect(() => { if (mainSub === "filters") setFiltersOpened(true); }, [mainSub]);
+  // Bộ lọc vừa đưa người dùng sang chart -> thanh "← Quay lại Bộ Lọc".
+  const [returnFromFilter, setReturnFromFilter] = useState<SubTabKey | null>(null);
   // Super Chart SC4: mẫu hình chọn ở Pattern Scanner v2 -> khoanh vùng trên biểu đồ (nối lại đường đã đứt từ khi thay bộ lọc cũ).
   const [highlight, setHighlight] = useState<ChartHighlight | null>(null);
   // Smart Note v2 (N3): bộ lọc nào vừa chọn mã -> Smart Note mở sẵn nhóm mô hình của bộ lọc đó (Golden SEPA -> SEPA). Không tự vẽ (Q2).
@@ -32,136 +71,133 @@ export default function TaVnIndexTab() {
     if (globalSelectedTicker) setTicker(globalSelectedTicker);
   }, [globalSelectedTicker]);
 
+  // Đồng bộ URL khi người dùng chuyển tab (bỏ lần dựng đầu: link cũ không bị ghi thêm tham số).
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    writeUrl(mainSub, activeSubTab);
+  }, [mainSub, activeSubTab]);
+
+  // TVChartPanel tự cuộn khung chart lên đầu khi nhận noteFocus (từ thời bộ lọc nằm dưới chart; chart dựng lại khi đổi mã nên cuộn
+  // đến muộn ~1 giây) -> thanh "Quay lại Bộ Lọc" bị khuất. Trong 2,5 giây sau khi chọn mã: khi trang dừng cuộn mà thanh tab con
+  // đã bị đẩy khuất thì cuộn trả về một lần. Người dùng tự cuộn / gõ phím -> huỷ.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const revealUntil = useRef(0);
+  useEffect(() => {
+    let t: number | undefined;
+    const onScroll = () => {
+      if (Date.now() > revealUntil.current) return;
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        const el = rootRef.current;
+        if (!el || Date.now() > revealUntil.current || el.getBoundingClientRect().top >= 0) return;
+        revealUntil.current = 0;
+        el.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      }, 200);
+    };
+    const cancel = () => { revealUntil.current = 0; };
+    document.addEventListener("scroll", onScroll, true);
+    for (const ev of ["wheel", "touchstart", "keydown"] as const) window.addEventListener(ev, cancel, { passive: true });
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("scroll", onScroll, true);
+      for (const ev of ["wheel", "touchstart", "keydown"] as const) window.removeEventListener(ev, cancel);
+    };
+  }, []);
+
   const handleCandidateSelect = (symbol: string, h?: Omit<ChartHighlight, "n"> | null) => {
     setTicker(symbol);
-    setSuggestedTicker(symbol);
     setHighlight(h ? { ...h, n: Date.now() } : null);
     const src = SUBTAB_SOURCE[activeSubTab];
     if (src) setNoteFocus({ source: src, n: Date.now() });
+    setReturnFromFilter(activeSubTab);
+    setMainSub("analysis");
+    revealUntil.current = Date.now() + 2500;
   };
 
-  const handleTabChange = (tab: SubTabKey) => {
-    setActiveSubTab(tab);
-    if (tab === "aichart") setSuggestedTicker(null);
-  };
-  // Bảng phụ của các bộ lọc -> mở thẳng AI Chart Vision cho mã đó.
+  const handleTabChange = (tab: SubTabKey) => setActiveSubTab(tab);
+  // Bảng phụ của các bộ lọc -> mở thẳng AI Chart Vision cho mã đó (vẫn ở tab Bộ Lọc).
   const openVision = (symbol: string) => {
     setTicker(symbol);
-    setSuggestedTicker(null);
     setActiveSubTab("aichart");
+    setMainSub("filters");
   };
 
-  const showSuggestionBanner = suggestedTicker !== null && activeSubTab !== "aichart";
+  const subRefs = useRef<Record<TaMainSubTab, HTMLButtonElement | null>>({ analysis: null, filters: null });
+  const onSubKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const i = MAIN_SUBS.findIndex((s) => s.id === mainSub);
+    const n = e.key === "ArrowRight" ? (i + 1) % MAIN_SUBS.length : e.key === "ArrowLeft" ? (i - 1 + MAIN_SUBS.length) % MAIN_SUBS.length : -1;
+    if (n < 0) return;
+    e.preventDefault();
+    setMainSub(MAIN_SUBS[n].id);
+    subRefs.current[MAIN_SUBS[n].id]?.focus();
+  };
+
+  const gw = isMarketGatewayEnabled();
+  const needGw = (name: string) => <p className="text-[10px] text-slate-500 italic py-4 text-center">{name} cần Market Gateway (chưa bật cho môi trường này).</p>;
 
   return (
-    <div className="ta-vnindex-tab">
-      {/* ĐÃ SỬA: bỏ khung cuộn 70vh từng bọc ở đây (bọc nhầm cả khối lớn
-          gồm chart + SMC/VSA/Wyckoff/Backtest) — chiều cao 70% màn hình
-          giờ áp dụng ĐÚNG vào khung chart nến bên trong TVChartPanel.tsx,
-          không phải toàn bộ khối này. Quay về luồng cuộn trang bình
-          thường, tự nhiên hơn. */}
-      <div style={{ display: activeSubTab === "aichart" ? "none" : undefined }}>
-        {/* Phần A — Chart + bảng điều khiển (Super Chart). Ô chọn mã nằm trong thanh đầu của workspace. */}
+    <div className="ta-vnindex-tab" ref={rootRef} style={{ scrollMarginTop: 64 }}>
+      {/* Thanh tab con cấp 1 — chuẩn dự án .q-subtabs (như Elite10Hub / Tổng quan); phím ← → chuyển tab. */}
+      <div role="tablist" aria-label="Kỹ thuật" className="q-subtabs" style={{ flexWrap: "nowrap", overflowX: "auto", marginBottom: 8 }}>
+        {MAIN_SUBS.map((s) => (
+          <button
+            key={s.id} type="button" role="tab" id={`ta-${s.id}-tab`} aria-selected={mainSub === s.id} aria-controls={`ta-${s.id}-pane`}
+            tabIndex={mainSub === s.id ? 0 : -1} ref={(el) => { subRefs.current[s.id] = el; }} onKeyDown={onSubKey} onClick={() => setMainSub(s.id)}
+            className="q-subtab" style={{ flexShrink: 0 }} data-testid={`ta-subtab-${s.id}`}
+          >
+            {s.label}
+            {s.id === "filters" && <span className="num q-subtab-badge">{TABS.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab con 1 — Chart + bảng điều khiển (Super Chart). Ẩn chứ không huỷ: TVChartPanel tự đo lại kích thước khi hiện lại (ResizeObserver). */}
+      <div id="ta-analysis-pane" role="tabpanel" aria-labelledby="ta-analysis-tab" data-testid="ta-analysis-pane" style={{ display: mainSub === "analysis" ? undefined : "none" }}>
+        {returnFromFilter !== null && (
+          <div
+            role="status"
+            data-testid="ta-return-filter"
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", borderRadius: 8, padding: "6px 10px", marginBottom: 8 }}
+          >
+            <span style={{ fontSize: 13, color: "var(--q-text-2)" }}>
+              Đang xem mã <b style={{ color: "var(--q-text)", fontWeight: 600 }}>{ticker}</b> từ bộ lọc <b style={{ color: "var(--q-text)", fontWeight: 600 }}>{labelOf(returnFromFilter)}</b>
+            </span>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="ws-btn" data-testid="ta-return-filter-back" onClick={() => setMainSub("filters")}>← Quay lại Bộ Lọc</button>
+              <button type="button" className="ws-btn" data-testid="ta-return-filter-close" aria-label="Đóng" title="Đóng" onClick={() => setReturnFromFilter(null)}>✕</button>
+            </div>
+          </div>
+        )}
+        {/* Ô chọn mã nằm trong thanh đầu của workspace. */}
         <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} noteFocus={noteFocus} tickerSlot={<TickerSelector ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />} /></PanelBoundary>
       </div>
 
-      {activeSubTab === "aichart" && (
-        <>
-          {/* thanh tab con vẫn hiện ở AI Chart Vision để quay lại các bộ lọc */}
-          <SubTabNavigation activeTab={activeSubTab} onTabChange={handleTabChange} />
-          <div className="mt-2">
-            <PanelBoundary label="AI Chart Vision" resetKey={ticker}><AIChartVisionTab ticker={ticker} onRequestTickerChange={setTicker} onOpenScreener={(tab) => handleTabChange(tab as SubTabKey)} /></PanelBoundary>
+      {/* Tab con 2 — 7 bộ lọc. Dựng khi mở lần đầu, sau đó giữ trong cây. Đây vẫn là nơi DUY NHẤT render các bộ lọc. */}
+      {filtersOpened && (
+        <div id="ta-filters-pane" role="tabpanel" aria-labelledby="ta-filters-tab" data-testid="ta-filters-pane" style={{ display: mainSub === "filters" ? undefined : "none" }}>
+          <div className="sticky top-0 z-20 backdrop-blur-md" style={{ background: "color-mix(in srgb, var(--q-bg) 85%, transparent)" }}>
+            <SubTabNavigation activeTab={activeSubTab} onTabChange={handleTabChange} />
           </div>
-        </>
-      )}
-
-      {/* TA-T7 (D2): băng gợi ý trung tính theo chuẩn dự án (vàng chỉ dành cho cảnh báo); nội dung + 2 nút giữ nguyên. */}
-      {showSuggestionBanner && (
-        <div
-          role="status"
-          data-testid="ta-suggest-banner"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            background: "var(--q-surface-2)",
-            border: "1px solid var(--q-line-2)",
-            borderRadius: 8,
-            padding: "8px 12px",
-            marginTop: 8,
-          }}
-        >
-          <span style={{ fontSize: 13, color: "var(--q-text-2)" }}>
-            Vừa chọn <b style={{ color: "var(--q-text)", fontWeight: 600 }}>{suggestedTicker}</b> — xem AI Chart Vision cho mã này?
-          </span>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button
-              type="button"
-              onClick={() => handleTabChange("aichart")}
-              style={{
-                fontSize: 12,
-                padding: "5px 12px",
-                background: "var(--q-surface-3)",
-                color: "var(--q-text)",
-                border: "1px solid var(--q-line-3)",
-                borderRadius: 6,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              Xem ngay →
-            </button>
-            <button
-              type="button"
-              onClick={() => setSuggestedTicker(null)}
-              style={{
-                fontSize: 12,
-                padding: "5px 10px",
-                background: "transparent",
-                color: "var(--q-text-3)",
-                border: "1px solid var(--q-line-2)",
-                borderRadius: 6,
-                cursor: "pointer",
-              }}
-            >
-              Bỏ qua
-            </button>
+          <div style={{ marginTop: 8 }}>
+            {activeSubTab === "aichart" ? (
+              <PanelBoundary label="AI Chart Vision" resetKey={ticker}><AIChartVisionTab ticker={ticker} onRequestTickerChange={setTicker} onOpenScreener={(tab) => handleTabChange(tab as SubTabKey)} /></PanelBoundary>
+            ) : (
+              <PanelBoundary label="bộ lọc" resetKey={activeSubTab} testid="panel-error-filter">
+                {/* Pattern Scanner v2 (Pring, P4) thay Pattern Scanner cũ của Project A (/api/pattern-scan, chỉ 4 mẫu, báo mô hình cũ). */}
+                {activeSubTab === "pattern" && (gw ? <PatternScannerPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Pattern Scanner v2"))}
+                {/* Hợp lưu v2 chạy trên Gateway (bộ lọc cũ của Project A đã gỡ khỏi tab — H4). */}
+                {activeSubTab === "convergence" && (gw ? <ConvergencePanelV2 onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Bộ lọc Hợp lưu v2"))}
+                {activeSubTab === "camslim" && <TechnicalFilterPanel strategy="camslim" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />}
+                {activeSubTab === "base-breakout" && <TechnicalFilterPanel strategy="base-breakout" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />}
+                {/* SEPA Minervini (SP4) — chiến lược "sepa" của Gateway; bảng phụ phân tích chuyên sâu theo sách. */}
+                {activeSubTab === "sepa" && (gw ? <SepaPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Bộ lọc SEPA"))}
+                {/* SP5: Golden SEPA thay hoàn toàn Golden Filter × Top 20 Kỹ thuật + TA Consensus (Project A). */}
+                {activeSubTab === "golden" && (gw ? <GoldenSepaPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Golden SEPA"))}
+              </PanelBoundary>
+            )}
           </div>
         </div>
-      )}
-
-      {activeSubTab !== "aichart" && (
-        <>
-          <SubTabNavigation activeTab={activeSubTab} onTabChange={handleTabChange} />
-          {/* ĐÃ SỬA — LỖI NHÂN BẢN: đây vẫn là nơi DUY NHẤT render
-              các bộ lọc — TVChartPanel.tsx không
-              còn tự gắn thêm bản sao thứ 2 của 2 component này nữa. */}
-          <div className="mt-2"><PanelBoundary label="bộ lọc" resetKey={activeSubTab} testid="panel-error-filter">
-            {/* Pattern Scanner v2 (Pring, P4) thay Pattern Scanner cũ của Project A (/api/pattern-scan, chỉ 4 mẫu, báo mô hình cũ). */}
-            {activeSubTab === "pattern" && (isMarketGatewayEnabled()
-              ? <PatternScannerPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />
-              : <p className="text-[10px] text-slate-500 italic py-4 text-center">Pattern Scanner v2 cần Market Gateway (chưa bật cho môi trường này).</p>)}
-            {/* Hợp lưu v2 chạy trên Gateway (bộ lọc cũ của Project A đã gỡ khỏi tab — H4). */}
-            {activeSubTab === "convergence" && (isMarketGatewayEnabled()
-              ? <ConvergencePanelV2 onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />
-              : <p className="text-[10px] text-slate-500 italic py-4 text-center">Bộ lọc Hợp lưu v2 cần Market Gateway (chưa bật cho môi trường này).</p>)}
-            {activeSubTab === "camslim" && (
-              <TechnicalFilterPanel strategy="camslim" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />
-            )}
-            {activeSubTab === "base-breakout" && (
-              <TechnicalFilterPanel strategy="base-breakout" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />
-            )}
-            {/* SEPA Minervini (SP4) — chiến lược "sepa" của Gateway; bảng phụ phân tích chuyên sâu theo sách. */}
-            {activeSubTab === "sepa" && (isMarketGatewayEnabled()
-              ? <SepaPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />
-              : <p className="text-[10px] text-slate-500 italic py-4 text-center">Bộ lọc SEPA cần Market Gateway (chưa bật cho môi trường này).</p>)}
-            {/* SP5: Golden SEPA thay hoàn toàn Golden Filter × Top 20 Kỹ thuật + TA Consensus (Project A). */}
-            {activeSubTab === "golden" && (isMarketGatewayEnabled()
-              ? <GoldenSepaPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />
-              : <p className="text-[10px] text-slate-500 italic py-4 text-center">Golden SEPA cần Market Gateway (chưa bật cho môi trường này).</p>)}
-          </PanelBoundary></div>
-        </>
       )}
     </div>
   );
