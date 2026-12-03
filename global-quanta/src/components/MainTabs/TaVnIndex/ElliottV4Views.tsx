@@ -8,6 +8,7 @@ import { BellPlus, BellRing } from "lucide-react";
 import type { V4Model, V4Row } from "../../../lib/quant-core/elliott/v4/panelModel";
 import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
 import ew4 from "../../../lib/quant-core/elliott/eval/ew4-result.json";
+import ewr1 from "../../../lib/quant-core/elliott/eval/ewr1-result.json";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
@@ -29,7 +30,9 @@ export const V4_EVIDENCE = {
   gates: R.gates as { name: string; baseline: string; value: string; pass: boolean; rule: string }[],
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
-export const V4_EVIDENCE_LINE = `THỬ NGHIỆM · ${V4_EVIDENCE.engine} · ngoài mẫu Tuần: nhãn đúng ${pct(V4_EVIDENCE.weekly.m2)}, vị trí ${pct(V4_EVIDENCE.weekly.m4)} · EW-r1 chưa chạy`;
+/** EW7: kết quả kiểm định đặt trước EW-r1 (chạy một lần). */
+export const EWR1 = ewr1 as { verdict: string; label: string; failed: string[]; ranAt: string; gates: { id: string; name: string; value: string; rule: string; pass: boolean }[] };
+export const V4_EVIDENCE_LINE = `${EWR1.verdict === "ĐẠT" ? "ĐÃ KIỂM ĐỊNH" : "MÔ TẢ"} · ${V4_EVIDENCE.engine} · ngoài mẫu Tuần: nhãn đúng ${pct(V4_EVIDENCE.weekly.m2)}, vị trí ${pct(V4_EVIDENCE.weekly.m4)} · EW-r1 ${EWR1.verdict}${EWR1.failed.length ? ` (trượt ${EWR1.failed.join(", ")})` : ""}`;
 
 const sideText = (s: "below" | "above") => (s === "below" ? "<" : ">");
 
@@ -138,7 +141,7 @@ export function V4Overview({ st, ticker, layerOn, onToggleLayer }: { st: V4State
       {shortHistory && <p className="text-[11px] text-amber-300">⚠ Chỉ có dữ liệu từ {st.startDate!.slice(0, 4)} — cách đếm bậc Cycle / Primary không tin cậy.</p>}
       <Ladder m={m} />
       <Cards m={m} pick={pick} onPick={setPick} />
-      <p className="text-[11px] text-slate-500">Phần trăm là tỉ trọng điểm giữa các cách đếm, không phải xác suất (chưa hiệu chỉnh — chờ EW-r1).</p>
+      <p className="text-[11px] text-slate-500">Phần trăm là tỉ trọng điểm giữa các cách đếm, không phải xác suất (chưa hiệu chỉnh).</p>
       <GuideChecklist m={m} />
       {target?.current && (
         <p className="text-[11px] text-slate-300" data-testid="elliott-v4-targets">
@@ -194,7 +197,11 @@ export function V4Metrics() {
       <ul className="space-y-0.5">{e.gates.map((g) => (
         <li key={g.name} className="text-[11px] text-slate-400">{g.name}: {g.value} ({g.rule}) <b className={g.pass ? "text-emerald-300" : "text-rose-300"}>{g.pass ? "ĐẠT" : "KHÔNG ĐẠT"}</b></li>))}
       </ul>
-      <p className="text-[11px] text-slate-500">EW-r1 (kiểm định đặt trước 5 cổng) chưa chạy — v4 chưa thành mặc định. Đây là kiểm độ đúng của cách đếm, không phải lợi thế giao dịch.</p>
+      <p className="text-[11px] font-semibold text-slate-300 pt-1">EW-r1 · kiểm định đặt trước ({EWR1.ranAt.slice(0, 10)})</p>
+      <ul className="space-y-0.5" data-testid="elliott-ewr1">{EWR1.gates.map((g) => (
+        <li key={g.id} className="text-[11px] text-slate-400">{g.id} {g.name}: {g.value} ({g.rule}) <b className={g.pass ? "text-emerald-300" : "text-rose-300"}>{g.pass ? "ĐẠT" : "KHÔNG ĐẠT"}</b></li>))}
+      </ul>
+      <p className="text-[11px] text-slate-500">{EWR1.verdict === "ĐẠT" ? "Đạt cả 5 cổng: v4 là mặc định." : "Không đạt đủ 5 cổng: cách đếm v4 hiển thị với nhãn MÔ TẢ (không phải tín hiệu đã kiểm định)."} Đây là kiểm độ đúng của cách đếm so với nhãn chuẩn, không phải lợi thế giao dịch.</p>
     </div>
   );
 }

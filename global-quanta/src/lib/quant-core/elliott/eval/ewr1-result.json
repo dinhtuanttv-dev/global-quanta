@@ -1,0 +1,61 @@
+{
+  "version": "EW-r1",
+  "engine": "ew-v4.2",
+  "ranAt": "2026-12-03T16:25:20.380Z",
+  "preregCommit": "440eaffe394b7f2ddb0986bcf494f26c13b53bc3",
+  "goldSha256": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76",
+  "configSha256": "7344a9feb9dbc2a917e17c9456f308aca015f1ad136198cbba5ebe412f728c04",
+  "data": {
+    "asOf": "2026-12-03",
+    "dailyBars": 6410
+  },
+  "baseline": {
+    "m2W": 0.067,
+    "m4W": 0.062,
+    "m4D": 0.066
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "name": "M7 vi phạm luật cứng (Tuần · Ngày)",
+      "value": "0,0% · 0,0%",
+      "rule": "= 0",
+      "pass": true
+    },
+    {
+      "id": "G2",
+      "name": "M6 Ngày lồng trong Tuần",
+      "value": "100,0% (phủ 100,0%)",
+      "rule": "= 100%, phủ ≥ 90%",
+      "pass": true
+    },
+    {
+      "id": "G3",
+      "name": "M2 nhãn đúng ngoài mẫu, Tuần",
+      "value": "33,3% (15 nhãn)",
+      "rule": "≥ 16,7% và ≥ 60%",
+      "pass": false
+    },
+    {
+      "id": "G4",
+      "name": "M4 vị trí ngoài mẫu (Tuần · Ngày)",
+      "value": "21,4% · 19,8%",
+      "rule": "Tuần ≥ 16,2%; Ngày ≥ 16,6%",
+      "pass": true
+    },
+    {
+      "id": "G5",
+      "name": "M5 lật / 20 bước (Tuần · Ngày)",
+      "value": "1,687 · 2,166",
+      "rule": "≤ 1",
+      "pass": false
+    }
+  ],
+  "verdict": "KHÔNG ĐẠT",
+  "label": "mô tả",
+  "failed": [
+    "G3",
+    "G5"
+  ],
+  "runtimeSec": 91.4
+}
