@@ -29,7 +29,9 @@ import { createDividendScreener } from "./events/dividendScreener.js";
 import { createDivRunup } from "./events/divRunupService.js";
 import { createSharesEps } from "./fundamentals/sharesEps.js";
 import { createEliteToShadow } from "./elite/eliteToShadow.js";
-import { setNominalFallback, vndNominalMap } from "./strategies/screenerSeries.js";
+import { createScreenerSeries, setNominalFallback, vndNominalMap } from "./strategies/screenerSeries.js";
+import { strategyKvKey } from "./strategies/technicalFilters.js";
+import { patternDetail } from "./strategies/patternScan.js";
 import { createHlLedger } from "./elite/confluence.js";
 import { ELITE_KV } from "./elite/elitePanel.js";
 import { DECISION_KV } from "./elite/decisionService.js";
@@ -157,7 +159,15 @@ export function getMarketRuntime() {
   const auth = createAuthService({ store });
   jobs.authBackup = () => auth.backup();
   // DW10: cảnh báo Elliott theo mốc giá (người dùng tự bật) — kiểm mỗi 60 giây trong phiên; Telegram qua bot vận hành.
-  const elliottAlerts = createElliottAlertEvaluator({ store, service, send: (text, id) => notifyOps(`elliott-alert:${id}`, text) });
+  // Blueprint v2 Bước 4: nguồn mô hình cho cảnh báo đổi trạng thái / đúng mẫu nhất (đọc KV quét + chi tiết Pring, chung bộ đệm với route).
+  const alertPatterns = {
+    doc: () => service.cache.wrap("alerts:patterns-doc", 5 * 60_000, async () => (await store.getKv(strategyKvKey("patterns")))?.value ?? null),
+    detail: (symbol) => service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => {
+      const load = await createScreenerSeries({ store, corporateActions }).prepare([symbol]);
+      return patternDetail(symbol, await load(symbol));
+    }),
+  };
+  const elliottAlerts = createElliottAlertEvaluator({ store, service, patterns: alertPatterns, send: (text, id) => notifyOps(`elliott-alert:${id}`, text) });
   jobs.elliottAlertsTick = () => elliottAlerts.tick({ force: true });
   // EP2: sổ theo dõi kịch bản Elliott — ghi kịch bản mới + cập nhật vòng đời sau giờ đóng cửa.
   const elliottLedger = createElliottLedger({ store, taSeries });

@@ -28,13 +28,15 @@ export function InsightHeader({ ins, evidence }: { ins: PatternInsight; evidence
   );
 }
 
-export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd }: {
+export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd, onWatchState }: {
   ins: PatternInsight;
   /** Vai trò đã có cảnh báo đang chờ cho mô hình này. */
   pinnedRoles: Set<string>;
   /** Đăng nhập (Gateway kiểm được nến / KL cuối phiên). */
   canConfirm: boolean;
   onAdd: (m: Milestone, confirm: boolean) => void;
+  /** Bước 4 (cần đăng nhập): báo khi mô hình đổi trạng thái (Gateway, báo lặp). Không truyền -> không hiện nút. */
+  onWatchState?: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
   const ms = milestonesOf(ins);
@@ -55,6 +57,12 @@ export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd }: {
           );
         })}
       </div>
+      {onWatchState && (
+        <button type="button" className="ws-btn w-full justify-start" aria-pressed={pinnedRoles.has("state")} disabled={pinnedRoles.has("state")} data-alert-role="state" onClick={onWatchState}
+          title={`Báo mỗi khi mô hình đổi trạng thái (hiện: ${ins.pattern.stateLabel}) — Hình thành → Phá vỡ → Xác nhận → Pullback → Mục tiêu / Thất bại`}>
+          {pinnedRoles.has("state") ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}<span className="truncate">Báo khi đổi trạng thái (hiện: {ins.pattern.stateLabel})</span>
+        </button>
+      )}
       <label className="flex items-center gap-1 text-[11px] text-slate-400" title={canConfirm ? "Máy chủ kiểm lúc cuối phiên: giá đóng cửa vượt mức và KL ≥ 1,5× trung bình 20 phiên" : "Cần đăng nhập — chỉ máy chủ kiểm được nến / khối lượng cuối phiên"}>
         <input type="checkbox" checked={confirm && canConfirm} disabled={!canConfirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="note-alert-confirm" />
         Chỉ báo khi kèm nến xác nhận &amp; KL ≥ 1,5×{canConfirm ? "" : " (cần đăng nhập)"}

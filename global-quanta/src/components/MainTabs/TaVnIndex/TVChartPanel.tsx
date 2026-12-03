@@ -27,8 +27,9 @@ import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiago
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight } from "lucide-react";
 import InspectorOverview from "./workspace/InspectorOverview";
 import { Modal, Popover, useToasts, useWidth } from "./workspace/ui";
-import AlertsCenter, { ADD_MESSAGE, useAlertCenter } from "./workspace/AlertsCenter";
-import { drawingAlert, priceAlert, type CenterAlertDraft } from "../../../lib/ta-command-center/alerts/alertCenter";
+import AlertsCenter, { ADD_MESSAGE, useAlertCenter, type OpenAlertEvent } from "./workspace/AlertsCenter";
+import type { ElliottAlert } from "./ElliottAlertsPanel";
+import { drawingAlert, priceAlert, type CenterAlertDraft, type PatternAlertMetaLite } from "../../../lib/ta-command-center/alerts/alertCenter";
 import ProvenanceBadge from "./ProvenanceBadge";
 import { hitTest, type HitPart } from "../../../lib/ta-command-center/chart/drawingHit";
 import { shiftPrimitive, type PrimitivePatch } from "../../../lib/ta-command-center/DrawingManager";
@@ -772,9 +773,26 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Smart Note Blueprint v2 (Bước 2): chi tiết Pattern Scanner khi mở Smart Note hoặc đang vẽ mô hình -> sao / Form-Fit / hội tụ nến.
   const smartDetail = usePatternDetail(ws.inspectorTab === "notes" || noteDrawn?.source === "patterns" || ws.layout === "classic" || wsWidth < 760 ? ticker : null);
   const localAlerts = usePriceAlerts();
+  // Bước 4: cảnh báo loại "pattern" của tài khoản (kho chung — cùng nút 🔔 Cảnh báo).
+  const serverPatternAlerts = useMemo(() => (alertApi.data?.alerts ?? []).filter((a) => a.kind === "pattern") as (ElliottAlert & { meta?: PatternAlertMetaLite })[], [alertApi.data]);
   const [noteHover, setNoteHover] = useState<string | null>(null);
   const [bellMenu, setBellMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [cardFocus, setCardFocus] = useState<NoteFocus | null>(null);
+  // Bước 4: lần báo được bấm -> đổi mã (nếu khác) + khung của cảnh báo, rồi đưa nến kích hoạt vào giữa và khoanh nến đó.
+  const [eventFocus, setEventFocus] = useState<{ symbol: string; date: string; n: number } | null>(null);
+  const openAlertEvent = (e: OpenAlertEvent) => {
+    if (e.symbol !== ticker.toUpperCase()) onRequestTickerChange?.(e.symbol);
+    if ((e.timeframe === "D" || e.timeframe === "W") && e.timeframe !== timeframe) handleTimeframeChange(e.timeframe);
+    setEventFocus({ symbol: e.symbol, date: e.date, n: Date.now() });
+  };
+  useEffect(() => {
+    if (!eventFocus || eventFocus.symbol !== ticker.toUpperCase() || !currentBars.length) return;
+    let i = currentBars.findIndex((b) => b.date.slice(0, 10) >= eventFocus.date);
+    if (i < 0) i = currentBars.length - 1;
+    setHighlightRange({ start: currentBars[i].date, end: currentBars[i].date });
+    tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 30));
+    setEventFocus(null);
+  }, [eventFocus, ticker, currentBars]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!bellMenu) return;
     const close = () => setBellMenu(null), esc = (e: KeyboardEvent) => { if (e.key === "Escape") setBellMenu(null); };
@@ -785,11 +803,19 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const pinAlerts = useMemo<PinAlert[]>(() => {
     const lastDate = currentBars[currentBars.length - 1]?.date;
     if (!lastDate) return [];
-    return localAlerts.filter((a) => a.ticker === ticker.toUpperCase() && a.patternMeta).map((a) => ({
-      id: a.id, date: lastDate, price: Math.round(resolveAlertPrice(a, lastDate.slice(0, 10)) * 100) / 100, label: a.label ?? a.patternMeta!.role,
+    const day = lastDate.slice(0, 10), sym = ticker.toUpperCase();
+    const local = localAlerts.filter((a) => a.ticker === sym && a.patternMeta).map((a) => ({
+      id: a.id, date: lastDate, price: Math.round(resolveAlertPrice(a, day) * 100) / 100, label: a.label ?? a.patternMeta!.role,
       role: a.patternMeta!.role, triggered: !!a.triggeredAt,
     }));
-  }, [localAlerts, ticker, currentBars]);
+    // Bước 4: cảnh báo mô hình theo tài khoản (mức / đường động) — giá quy về nến cuối như cảnh báo trên máy này.
+    const server = serverPatternAlerts.filter((a) => a.symbol === sym && (a.condition.type === "level" || a.condition.type === "line")).map((a) => {
+      const c = a.condition;
+      const price = c.type === "level" ? c.price : c.type === "line" ? resolveAlertPrice({ price: c.b.price, patternMeta: { patternKey: "", role: "breakout", trendline: { d0: c.a.date, p0: c.a.price, d1: c.b.date, p1: c.b.price } } }, day) : 0;
+      return { id: a.id, date: lastDate, price: Math.round(price * 100) / 100, label: a.label || "Mô hình", role: (a.meta?.role ?? "breakout") as PinAlert["role"], triggered: !a.enabled && !!a.lastFiredAt };
+    });
+    return [...local, ...server];
+  }, [localAlerts, serverPatternAlerts, ticker, currentBars]);
   const insights = useMemo(() => insightsOf(smartDetail.data), [smartDetail.data]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {
@@ -800,10 +826,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       alerts: pinAlerts,
       emphasisId: noteEmphasis,
       // Rê chuột vào thẻ -> nổi bật điểm Top-Fit + mọi chuông của mô hình đó.
-      emphasisIds: noteHover ? [`fit:${noteHover}`, ...localAlerts.filter((a) => a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === noteHover).map((a) => a.id)] : [],
+      emphasisIds: noteHover ? [`fit:${noteHover}`, ...localAlerts.filter((a) => a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === noteHover).map((a) => a.id),
+        ...serverPatternAlerts.filter((a) => a.meta && noteIdFromKey(a.meta.patternKey) === noteHover).map((a) => a.id)] : [],
     });
     return items.length ? items : null;
-  }, [noteDrawn, insights, noteEmphasis, pinAlerts, noteHover, localAlerts]);
+  }, [noteDrawn, insights, noteEmphasis, pinAlerts, noteHover, localAlerts, serverPatternAlerts]);
   const pringScene = useMemo(() => (pringOn && pringDetail.data ? (timeframe === "W" ? toChartWeekly(pringDetail.data.weekly) : pringDetail.data.daily) : null), [pringOn, pringDetail.data, timeframe]);
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
@@ -1435,11 +1462,27 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   };
   // Smart Note Blueprint v2: cảnh báo mốc mô hình — Bước 3 lưu trên máy này (cảnh báo giá, kiểm bằng giá trực tiếp).
   const addPatternAlert = (ins: PatternInsight, m: Milestone, confirm: boolean) => {
+    const meta = { patternKey: patternKeyOf(ins), role: m.role, stars: ins.rating.stars };
+    if (alertApi.data) {
+      const condition: CenterAlertDraft["condition"] = m.trendline
+        ? { type: "line", a: { date: m.trendline.d0, price: m.trendline.p0 }, b: { date: m.trendline.d1, price: m.trendline.p1 }, side: m.kind, ...(confirm ? { confirm: true } : {}) }
+        : { type: "level", price: m.price, side: m.kind, ...(confirm ? { confirm: true } : {}) };
+      void alertApi.add(ticker, { kind: "pattern", timeframe: ins.pattern.timeframe === "W" ? "W" : "D", label: `${m.label} · ${ins.pattern.label}`, condition, meta })
+        .then((r) => toasts.push(r === "server" ? `🔔 Đã gắn cảnh báo ${m.label} ${ticker}${m.trendline ? " (đường động)" : ""}${confirm ? " · kèm nến + KL cuối phiên" : ""} — theo tài khoản, máy chủ kiểm mỗi phút.` : ADD_MESSAGE[r]));
+      return;
+    }
     const made = alertActions.add(ticker, m.kind, m.price, `${m.label} · ${ins.pattern.label}`, { source: "smart-note",
       patternMeta: { patternKey: patternKeyOf(ins), role: m.role, ...(m.trendline ? { trendline: m.trendline } : {}), ...(confirm ? { requireCandleConfirm: true } : {}), stars: ins.rating.stars } });
     toasts.push(made ? `🔔 Đã gắn cảnh báo ${m.label} ${ticker} (${m.kind === "above" ? "≥" : "≤"} ${Math.round(m.price).toLocaleString("vi-VN")}${m.trendline ? ", đường động" : ""}) — lưu trên máy này.` : "Cảnh báo này đã có.");
   };
-  const pinnedRolesOf = (modelId: string) => new Set(localAlerts.filter((a) => !a.triggeredAt && a.ticker === ticker.toUpperCase() && a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === modelId).map((a) => a.patternMeta!.role));
+  const pinnedRolesOf = (modelId: string) => new Set<string>([
+    ...localAlerts.filter((a) => !a.triggeredAt && a.ticker === ticker.toUpperCase() && a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === modelId).map((a) => a.patternMeta!.role),
+    ...serverPatternAlerts.filter((a) => a.enabled && a.symbol === ticker.toUpperCase() && a.meta && noteIdFromKey(a.meta.patternKey) === modelId).map((a) => a.meta!.role),
+  ]);
+  // Bước 4: báo khi mô hình đổi trạng thái (Gateway, báo lặp).
+  const watchState = (ins: PatternInsight) => void alertApi.add(ticker, { kind: "pattern", timeframe: ins.pattern.timeframe === "W" ? "W" : "D", repeat: true,
+    label: ins.pattern.label, condition: { type: "pattern_state", key: patternKeyOf(ins), lastState: ins.pattern.state }, meta: { patternKey: patternKeyOf(ins), role: "state", stars: ins.rating.stars } })
+    .then((r) => toasts.push(r === "server" ? `🔔 Sẽ báo khi ${ins.pattern.label} ${ticker} đổi trạng thái (hiện: ${ins.pattern.stateLabel}).` : ADD_MESSAGE[r]));
   const openCard = (modelId: string) => {
     setBellMenu(null);
     setWs({ inspectorTab: "notes", inspectorOpen: true });
@@ -1449,7 +1492,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const notesFocus = cardFocus && (!noteFocus || cardFocus.n > noteFocus.n) ? cardFocus : noteFocus;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
     headerFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
-    extraFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={false} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} /> : null; }}
+    extraFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} onWatchState={alertApi.data ? () => watchState(ins) : undefined} /> : null; }}
     rankOf={(m) => (insights.get(m.id)?.fit?.isTopFit ? 0 : 1)}
     onHover={(m) => setNoteHover(m?.id ?? null)} />;
   const objectList = (
@@ -1567,7 +1610,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {dataChip}
         {!isMobile && rightTools}
         {/* C11: một nơi quản lý mọi cảnh báo (giá chạm, giá cắt hình vẽ, giá cắt EMA / SMA, mốc Elliott). */}
-        <AlertsCenter ticker={ticker} last={currentBars[currentBars.length - 1]?.close ?? null} api={alertApi} onAdded={(m) => toasts.push(m)} />
+        <AlertsCenter ticker={ticker} last={currentBars[currentBars.length - 1]?.close ?? null} api={alertApi} onAdded={(m) => toasts.push(m)} onOpenEvent={openAlertEvent} />
         {!isMobile && (
           <div className="ws-group" role="group" aria-label="Khác" data-testid="ws-toolbar">
             <button type="button" className="ws-btn" onClick={exportPng} data-testid="png-btn" aria-label="Xuất ảnh PNG" title="Xuất ảnh PNG"><Camera className="w-3.5 h-3.5" /></button>
@@ -1605,11 +1648,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {bellMenu && (() => {
           const isFit = bellMenu.id.startsWith("fit:"), modelId = isFit ? bellMenu.id.slice(4) : null;
           const al = isFit ? null : localAlerts.find((a) => a.id === bellMenu.id) ?? null;
-          const cardId = modelId ?? (al?.patternMeta ? noteIdFromKey(al.patternMeta.patternKey) : null);
+          const sv = isFit || al ? null : serverPatternAlerts.find((a) => a.id === bellMenu.id) ?? null;
+          const cardId = modelId ?? (al?.patternMeta ? noteIdFromKey(al.patternMeta.patternKey) : sv?.meta ? noteIdFromKey(sv.meta.patternKey) : null);
           const ins = modelId ? insights.get(modelId) : undefined;
           return (
             <div className="ws-ctx" role="menu" aria-label="Cảnh báo trên chart" data-testid="bell-menu" style={{ left: bellMenu.x, top: bellMenu.y }} onPointerDown={(e) => e.stopPropagation()}>
-              <p className="px-2.5 py-1 text-[11px] text-slate-400">{al ? `${al.label ?? "Cảnh báo"}${al.triggeredAt ? " · đã báo" : " · đang chờ"}` : "Điểm dự kiến kích hoạt (Top-Fit)"}</p>
+              <p className="px-2.5 py-1 text-[11px] text-slate-400">{al ? `${al.label ?? "Cảnh báo"}${al.triggeredAt ? " · đã báo" : " · đang chờ"} · trên máy này` : sv ? `${sv.label || "Cảnh báo"} · ${sv.enabled ? "đang bật" : "đang tắt"} · theo tài khoản` : "Điểm dự kiến kích hoạt (Top-Fit)"}</p>
+              {sv && <button type="button" role="menuitem" data-testid="bell-menu-toggle" onClick={() => { alertApi.toggle(sv.id); setBellMenu(null); }}>{sv.enabled ? "Tắt cảnh báo" : "Bật lại cảnh báo"}</button>}
+              {sv && <button type="button" role="menuitem" onClick={() => { alertApi.remove(sv.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
               {isFit && ins && <button type="button" role="menuitem" data-testid="bell-menu-arm" onClick={() => { addPatternAlert(ins, milestonesOf(ins)[0], false); setBellMenu(null); }}>Gắn cảnh báo phá vỡ biên</button>}
               {al && <button type="button" role="menuitem" data-testid="bell-menu-remove" onClick={() => { alertActions.remove(al.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
               {cardId && <button type="button" role="menuitem" data-testid="bell-menu-card" onClick={() => openCard(cardId)}>Xem thẻ trong Smart Note</button>}

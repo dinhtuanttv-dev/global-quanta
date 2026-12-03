@@ -7,6 +7,7 @@ import { getUserWorkspace, saveUserWorkspace } from "../market/watchlists/userWo
 import { getUserScreenerPrefs, saveUserScreenerPrefs } from "../market/watchlists/userScreenerPrefs.js";
 import { deleteUserElliottCounts, getUserElliottCounts, normalizeCountKey, saveUserElliottCounts } from "../market/watchlists/userElliottCounts.js";
 import { listUserAlerts, markEventsRead, saveUserAlerts } from "../market/watchlists/userElliottAlerts.js";
+import { mergeTaAlerts, taView } from "../market/watchlists/taAlerts.js";
 import { Router } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { getMarketRuntime } from "../market/runtime.js";
@@ -848,6 +849,30 @@ router.get("/elliott/alerts", handle(async (req, res) => {
   const userId = await verifyUser(req.headers.authorization);
   res.set("Cache-Control", "no-store");
   res.json(await listUserAlerts(getMarketRuntime().store, userId));
+}));
+// Blueprint v2 Bước 4: /ta/alerts — KHUNG NHÌN loại "pattern" (cảnh báo mô hình từ Smart Note) của CÙNG kho cảnh báo theo tài khoản
+// (nút 🔔 Cảnh báo vẫn là một nơi; /elliott/alerts giữ nguyên). PUT chỉ thay cảnh báo loại "pattern", giữ mọi cảnh báo khác.
+router.get("/ta/alerts", handle(async (req, res) => {
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  res.json(taView(await listUserAlerts(getMarketRuntime().store, userId), req.query.symbol));
+}));
+router.put("/ta/alerts", handle(async (req, res) => {
+  const who = await getMarketRuntime().auth.verifyAccess(req.headers.authorization);
+  const rt = getMarketRuntime();
+  const cur = await listUserAlerts(rt.store, who.userId);
+  if (!Array.isArray(req.body?.alerts)) { res.status(400).json({ error: "alerts phải là mảng." }); return; }
+  const merged = mergeTaAlerts(cur.alerts, req.body.alerts);
+  res.set("Cache-Control", "no-store");
+  res.json(taView(await saveUserAlerts(rt.store, who.userId, { alerts: merged }, { allowTelegram: !!who.admin }), req.query.symbol));
+}));
+router.post("/ta/alerts/read", handle(async (req, res) => {
+  const userId = await verifyUser(req.headers.authorization);
+  const rt = getMarketRuntime();
+  const cur = taView(await listUserAlerts(rt.store, userId));
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : cur.events.map((e) => e.id);
+  res.set("Cache-Control", "no-store");
+  res.json(taView(await markEventsRead(rt.store, userId, ids.filter((id) => cur.events.some((e) => e.id === id)))));
 }));
 router.put("/elliott/alerts", handle(async (req, res) => {
   const who = await getMarketRuntime().auth.verifyAccess(req.headers.authorization);

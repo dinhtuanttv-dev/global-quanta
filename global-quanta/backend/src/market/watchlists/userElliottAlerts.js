@@ -11,7 +11,11 @@
 //   đường ngang = level, hình chữ nhật = zone, đường xu hướng / tia = line, khung ngày hoặc tuần), "indicator" (giá cắt EMA / SMA khung ngày):
 //   ma    — giá vượt lên / thủng xuống đường trung bình { ma: "ema" | "sma", period } tính trên giá đóng cửa đã điều chỉnh các phiên TRƯỚC
 //           hôm nay + giá hiện tại làm điểm hôm nay (cùng công thức với chart).
-import { expectsLiveTicks, isTradingDay, vnDate } from "../calendar.js";
+import { expectsLiveTicks, isTradingDay, vnDate, vnParts } from "../calendar.js";
+import { topFitPatterns } from "../strategies/patternQuality.js";
+// Blueprint v2 Bước 4 (03/12/2026): + loại "pattern" (cảnh báo mô hình từ Smart Note): mức / đường xu hướng động (có thể kèm
+//   xác nhận nến + KL ≥ 1,5× — chỉ kiểm SAU phiên 14:45–15:30 bằng giá khớp ATC + tổng KL), đổi trạng thái mô hình (pattern_state),
+//   mô hình đang phát triển đúng mẫu nhất (top_fit, cùng công thức chấm sao / Form-Fit với giao diện — patternQuality.js).
 
 export const ALERTS_TABLE = "market_user_elliott_alerts";
 export const ALERT_EVENTS_TABLE = "market_user_elliott_alert_events";
@@ -19,9 +23,13 @@ export const MAX_ALERTS = 100; // C11: 50 -> 100 (giá + hình vẽ + chỉ báo
 export const MAX_EVENTS = 200;
 const SYMBOL_RE = /^[A-Z][A-Z0-9]{2,9}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const KINDS = new Set(["invalidation", "target", "channel", "custom", "price", "drawing", "indicator"]);
-/** C11: loại do người dùng tự đặt (không phải mốc Elliott) — lời báo / ghi chú trung tính chung. */
-export const USER_KINDS = new Set(["price", "drawing", "indicator"]);
+const KINDS = new Set(["invalidation", "target", "channel", "custom", "price", "drawing", "indicator", "pattern"]);
+/** C11: loại do người dùng tự đặt (không phải mốc Elliott) — lời báo / ghi chú trung tính chung. Blueprint v2: + "pattern". */
+export const USER_KINDS = new Set(["price", "drawing", "indicator", "pattern"]);
+const PATTERN_KEY_RE = /^(D|W)\|[A-Z0-9_]{2,30}\|\d{4}-\d{2}-\d{2}$/;
+const PATTERN_STATES = new Set(["FORMING", "BREAKOUT", "CONFIRMED", "PULLBACK", "TARGET1", "TARGET2", "TARGET3", "FAILED", "EXPIRED"]);
+export const STATE_VI = { FORMING: "Đang hình thành", BREAKOUT: "Phá vỡ", CONFIRMED: "Xác nhận", PULLBACK: "Pullback", TARGET1: "Đạt mục tiêu 1", TARGET2: "Đạt mục tiêu 2", TARGET3: "Đạt mục tiêu 3", FAILED: "Thất bại", EXPIRED: "Hết hiệu lực" };
+const META_ROLES = new Set(["breakout", "pullback", "fail", "target1", "developing", "state"]);
 export const ALERT_DISCLAIMER = "Mốc phân tích Elliott (EXPERIMENTAL) — không phải khuyến nghị mua / bán.";
 export const USER_ALERT_DISCLAIMER = "Cảnh báo do bạn đặt — chỉ báo tin khi giá chạm điều kiện, không phải khuyến nghị mua / bán.";
 
@@ -37,7 +45,7 @@ function sanitizeCondition(c) {
   if (!c || typeof c !== "object") return null;
   if (c.type === "level") {
     const price = num(c.price);
-    return price && (c.side === "above" || c.side === "below") ? { type: "level", price, side: c.side } : null;
+    return price && (c.side === "above" || c.side === "below") ? { type: "level", price, side: c.side, ...(c.confirm === true ? { confirm: true } : {}) } : null;
   }
   if (c.type === "zone") {
     const a = num(c.low), b = num(c.high);
@@ -46,14 +54,31 @@ function sanitizeCondition(c) {
   if (c.type === "line") {
     const p = (x) => (x && DATE_RE.test(String(x.date ?? "")) && num(x.price) ? { date: String(x.date), price: Number(x.price) } : null);
     const a = p(c.a), b = p(c.b);
-    return a && b && a.date < b.date && (c.side === "above" || c.side === "below") ? { type: "line", a, b, side: c.side } : null;
+    return a && b && a.date < b.date && (c.side === "above" || c.side === "below") ? { type: "line", a, b, side: c.side, ...(c.confirm === true ? { confirm: true } : {}) } : null;
   }
   if (c.type === "ma") {
     const period = Number(c.period);
     return (c.ma === "ema" || c.ma === "sma") && Number.isInteger(period) && period >= 2 && period <= 400 && (c.side === "above" || c.side === "below")
       ? { type: "ma", ma: c.ma, period, side: c.side } : null;
   }
+  if (c.type === "pattern_state") {
+    const key = String(c.key ?? "");
+    if (!PATTERN_KEY_RE.test(key)) return null;
+    return { type: "pattern_state", key, ...(PATTERN_STATES.has(c.lastState) ? { lastState: c.lastState } : {}) };
+  }
+  if (c.type === "top_fit") {
+    const fired = Array.isArray(c.firedKeys) ? c.firedKeys.filter((k) => typeof k === "string" && PATTERN_KEY_RE.test(k)).slice(-50) : [];
+    return { type: "top_fit", firedKeys: fired };
+  }
   return null;
+}
+/** Thông tin mô hình kèm cảnh báo (để giao diện gắn chuông đúng thẻ Smart Note). */
+function sanitizeMeta(m) {
+  if (!m || typeof m !== "object") return null;
+  const key = String(m.patternKey ?? "");
+  if (!PATTERN_KEY_RE.test(key) || !META_ROLES.has(m.role)) return null;
+  const stars = Number(m.stars);
+  return { patternKey: key, role: m.role, ...(Number.isInteger(stars) && stars >= 1 && stars <= 5 ? { stars } : {}) };
 }
 
 /** Chuẩn hoá danh sách cảnh báo của một tài khoản. `allowTelegram` = tài khoản quản trị (bot gửi về chat của chủ hệ thống). */
@@ -71,6 +96,7 @@ export function sanitizeAlerts(raw, { allowTelegram = false, now = new Date() } 
     if (condition.type === "line" && a.timeframe && a.timeframe !== "D" && a.timeframe !== "W") continue;
     if (condition.type === "ma" && a.timeframe && a.timeframe !== "D") continue;
     ids.add(id);
+    const meta = sanitizeMeta(a.meta);
     out.push({
       id, symbol, timeframe: ["D", "W", "1H", "15m"].includes(a.timeframe) ? a.timeframe : "D",
       kind: KINDS.has(a.kind) ? a.kind : "custom", label: str(a.label, 120), condition,
@@ -81,6 +107,7 @@ export function sanitizeAlerts(raw, { allowTelegram = false, now = new Date() } 
       createdAt: typeof a.createdAt === "string" ? a.createdAt.slice(0, 30) : now.toISOString(),
       lastFiredAt: typeof a.lastFiredAt === "string" ? a.lastFiredAt.slice(0, 30) : null,
       firedCount: Number.isInteger(a.firedCount) && a.firedCount >= 0 ? a.firedCount : 0,
+      ...(meta ? { meta } : {}),
     });
   }
   return out;
@@ -175,7 +202,18 @@ export async function markEventsRead(store, userId, ids = null) {
  * Bộ kiểm tra: mỗi lượt đọc mọi cảnh báo đang bật, lấy giá (≤ 200 mã / lượt), ghi lần báo + Telegram (nếu bật), cập nhật
  * lastFiredAt / tự tắt (oneShot). Chỉ chạy trong phiên. `send(text)` = gửi Telegram (mặc định notifyOps).
  */
-export function createElliottAlertEvaluator({ store, service, send, now = () => new Date(), log = console }) {
+/** Sau phiên (14:45–15:30 ngày giao dịch): giá khớp ATC đã có — chỉ kiểm điều kiện "kèm xác nhận nến + KL". */
+export function isPostClose(t) {
+  if (!isTradingDay(t)) return false;
+  const m = vnParts(t).minutes;
+  return m >= 14 * 60 + 45 && m < 15 * 60 + 30;
+}
+const isPatternCond = (c) => c.type === "pattern_state" || c.type === "top_fit";
+
+/**
+ * `patterns` (tuỳ chọn, Blueprint v2): { doc(): tài liệu KV strategies:patterns, detail(symbol): patternDetail } — cho pattern_state / top_fit.
+ */
+export function createElliottAlertEvaluator({ store, service, send, patterns = null, now = () => new Date(), log = console }) {
   let timer = null;
   let running = false;
   // C11: giá đóng cửa điều chỉnh các phiên TRƯỚC hôm nay (≤ 450 phiên) — bộ đệm theo mã + ngày, lỗi nguồn -> bỏ qua cảnh báo lượt này.
@@ -192,9 +230,48 @@ export function createElliottAlertEvaluator({ store, service, send, now = () => 
     closeCache.set(key, closes);
     return closes;
   }
+  // Blueprint v2: KL trung bình 20 phiên TRƯỚC hôm nay (xác nhận nến / KL cuối phiên).
+  const volCache = new Map();
+  async function avgVol20(symbol, today) {
+    const key = `${symbol}:${today}`;
+    if (volCache.has(key)) return volCache.get(key);
+    let avg = null;
+    try {
+      const r = await service.getOhlcv({ symbol, resolution: "1D", limit: 40 });
+      const vols = (r?.bars ?? []).filter((b) => b.date < today).map((b) => Number(b.volume)).filter((v) => v > 0).slice(-20);
+      avg = vols.length >= 10 ? vols.reduce((x, y) => x + y, 0) / vols.length : null;
+    } catch (e) { log.warn?.(`[alerts] ${symbol}: ${e.message}`); }
+    if (volCache.size > 300) volCache.clear();
+    volCache.set(key, avg);
+    return avg;
+  }
+  /** Đánh giá điều kiện mô hình -> { message, next } khi cần báo; { next } khi chỉ cập nhật trạng thái; null nếu không làm gì. */
+  async function evalPattern(a) {
+    if (!patterns) return null;
+    const c = a.condition;
+    if (c.type === "pattern_state") {
+      const doc = await patterns.doc();
+      if (!doc) return null;
+      const row = (doc.results ?? []).find((x) => x?.ticker === a.symbol);
+      const hit = (row?.patterns ?? []).find((x) => `${x.timeframe}|${x.type}|${x.startDate}` === c.key);
+      const state = hit?.state ?? "EXPIRED";
+      if (!c.lastState) return { next: { ...c, lastState: state } };
+      if (state === c.lastState) return null;
+      return { next: { ...c, lastState: state }, message: `Mô hình ${a.symbol}: ${a.label || c.key} chuyển ${STATE_VI[c.lastState] ?? c.lastState} → ${STATE_VI[state] ?? state}.` };
+    }
+    if (c.type === "top_fit") {
+      const fresh = topFitPatterns(await patterns.detail(a.symbol)).filter((x) => !c.firedKeys.includes(x.key));
+      if (!fresh.length) return null;
+      const f = fresh[0];
+      return { next: { ...c, firedKeys: [...c.firedKeys, ...fresh.map((x) => x.key)].slice(-50) },
+        message: `Mô hình ${a.symbol}: ĐÚNG MẪU NHẤT — ${f.label} (khung ${f.timeframe === "W" ? "tuần" : "ngày"}) Form-Fit ${f.fit}% · ${f.stars}★${f.projected ? ` · dự kiến kích hoạt ≈ ${Math.round(f.projected.price).toLocaleString("vi-VN")}` : ""}${fresh.length > 1 ? ` (+${fresh.length - 1} mô hình)` : ""}.` };
+    }
+    return null;
+  }
   async function tick({ force = false } = {}) {
     const t = now();
-    if (running || (!force && !expectsLiveTicks(t))) return { skipped: true };
+    const live = expectsLiveTicks(t), post = isPostClose(t);
+    if (running || (!force && !live && !post)) return { skipped: true };
     running = true;
     try {
       const rows = (await store.selectRows(ALERTS_TABLE, {})).filter((r) => r.doc?.enabled);
@@ -203,8 +280,33 @@ export function createElliottAlertEvaluator({ store, service, send, now = () => 
       const { quotes } = await service.getQuotes(symbols);
       const today = vnDate(t);
       let fired = 0;
+      // Ghi một lần báo: sự kiện + cập nhật cảnh báo (oneShot tự tắt) + Telegram (nếu bật) + giữ tối đa MAX_EVENTS lần báo / tài khoản.
+      async function fire(r, a, message, price, at) {
+        const firedAt = at.toISOString();
+        const userKind = USER_KINDS.has(a.kind);
+        const evId = `${a.id}-${at.getTime().toString(36)}`;
+        await store.upsertRows(ALERT_EVENTS_TABLE, [{ user_id: r.user_id, id: evId, doc: { id: evId, alertId: a.id, symbol: a.symbol, kind: a.kind, price, message, firedAt, read: false } }], "user_id,id");
+        const next = { ...a, lastFiredAt: firedAt, firedCount: a.firedCount + 1, enabled: a.oneShot ? false : a.enabled };
+        await store.upsertRows(ALERTS_TABLE, [{ ...r, doc: next, updated_at: firedAt }], "user_id,id");
+        if (a.channels?.telegram && send) await Promise.resolve(send(`${message} ${userKind ? USER_ALERT_DISCLAIMER : ALERT_DISCLAIMER}`, a.id)).catch(() => {});
+        const evs = await store.selectRows(ALERT_EVENTS_TABLE, { eq: { user_id: r.user_id } });
+        if (evs.length > MAX_EVENTS) for (const x of evs.sort((p, q2) => (p.doc.firedAt < q2.doc.firedAt ? -1 : 1)).slice(0, evs.length - MAX_EVENTS)) await store.deleteRows(ALERT_EVENTS_TABLE, { eq: { user_id: r.user_id, id: x.id } });
+      }
       for (const r of rows) {
         const a = r.doc, q = quotes[a.symbol];
+        // Blueprint v2: mô hình (đổi trạng thái / đúng mẫu nhất) — không cần giá; trong phiên hoặc sau phiên.
+        if (isPatternCond(a.condition)) {
+          if (a.lastFiredAt && t.getTime() - Date.parse(a.lastFiredAt) < a.cooldownMin * 60_000) continue;
+          const res = await evalPattern(a);
+          if (!res) continue;
+          if (!res.message) { await store.upsertRows(ALERTS_TABLE, [{ ...r, doc: { ...a, condition: res.next }, updated_at: t.toISOString() }], "user_id,id"); continue; }
+          fired++;
+          await fire(r, { ...a, condition: res.next }, res.message, Number(q?.price ?? q?.close) || 0, t);
+          continue;
+        }
+        const confirm = a.condition.confirm === true;
+        // Kèm xác nhận nến + KL: chỉ kiểm sau phiên (giá ATC); không xác nhận: chỉ trong phiên.
+        if (!force && (confirm ? !post : !live)) continue;
         const price = Number(q?.price ?? q?.close);
         if (!Number.isFinite(price) || price <= 0) continue;
         if (a.lastFiredAt && t.getTime() - Date.parse(a.lastFiredAt) < a.cooldownMin * 60_000) continue;
@@ -215,18 +317,17 @@ export function createElliottAlertEvaluator({ store, service, send, now = () => 
         }
         const m = conditionMet(a.condition, price, today, { maValue });
         if (!m.met) continue;
+        let confirmText = "";
+        if (confirm) {
+          const avg = await avgVol20(a.symbol, today), vol = Number(q?.totalVolume);
+          if (!(avg > 0) || !(vol >= 1.5 * avg)) continue;
+          confirmText = ` · đóng cửa xác nhận, KL ${(vol / avg).toFixed(1).replace(".", ",")}× TB20`;
+        }
         fired++;
-        const firedAt = t.toISOString();
         const userKind = USER_KINDS.has(a.kind);
-        const message = `${userKind ? "Cảnh báo" : "Elliott"} ${a.symbol}: giá ${Math.round(price).toLocaleString("vi-VN")} ${m.text}${a.label ? ` — ${a.label}` : ""}.`;
-        const evId = `${a.id}-${t.getTime().toString(36)}`;
-        await store.upsertRows(ALERT_EVENTS_TABLE, [{ user_id: r.user_id, id: evId, doc: { id: evId, alertId: a.id, symbol: a.symbol, kind: a.kind, price, message, firedAt, read: false } }], "user_id,id");
-        const next = { ...a, lastFiredAt: firedAt, firedCount: a.firedCount + 1, enabled: a.oneShot ? false : a.enabled };
-        await store.upsertRows(ALERTS_TABLE, [{ ...r, doc: next, updated_at: firedAt }], "user_id,id");
-        if (a.channels?.telegram && send) await Promise.resolve(send(`${message} ${userKind ? USER_ALERT_DISCLAIMER : ALERT_DISCLAIMER}`, a.id)).catch(() => {});
-        // giữ tối đa MAX_EVENTS lần báo / tài khoản
-        const evs = await store.selectRows(ALERT_EVENTS_TABLE, { eq: { user_id: r.user_id } });
-        if (evs.length > MAX_EVENTS) for (const x of evs.sort((p, q2) => (p.doc.firedAt < q2.doc.firedAt ? -1 : 1)).slice(0, evs.length - MAX_EVENTS)) await store.deleteRows(ALERT_EVENTS_TABLE, { eq: { user_id: r.user_id, id: x.id } });
+        const label = a.kind === "pattern" ? "Mô hình" : userKind ? "Cảnh báo" : "Elliott";
+        const message = `${label} ${a.symbol}: giá ${Math.round(price).toLocaleString("vi-VN")} ${m.text}${confirmText}${a.label ? ` — ${a.label}` : ""}.`;
+        await fire(r, a, message, price, t);
       }
       return { checked: rows.length, fired };
     } catch (e) {
