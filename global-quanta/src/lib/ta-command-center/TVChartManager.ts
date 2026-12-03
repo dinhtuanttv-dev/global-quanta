@@ -41,8 +41,8 @@ export interface TVChartManagerOptions { timeVisible?: boolean }
 
 /** Pane đang có trên biểu đồ (SC2: tiêu đề + nút đóng + nhớ tỷ lệ chiều cao). */
 export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | OscKind;
-/** TA-T4: pane chỉ báo dạng đường dùng chung (Stochastic, Stoch RSI, ATR, OBV, MFI). */
-export type OscKind = "stoch" | "stochRsi" | "atr" | "obv" | "mfi";
+/** TA-T4: pane chỉ báo dạng đường dùng chung (Stochastic, Stoch RSI, ATR, OBV, MFI). Pha B: thêm CCI, Williams %R. */
+export type OscKind = "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "cci" | "willr";
 export interface OscSpec {
   dates: string[];
   lines: { values: (number | null)[]; color: string; width?: 1 | 2 }[];
@@ -297,10 +297,34 @@ export class TVChartManager {
       if (this.volumeOverlay) this.volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false });
       this.fillVolume();
     } else if (!on && this.volumeSeries) {
+      if (this.volMaSeries) { this.chart.removeSeries(this.volMaSeries); this.volMaSeries = null; }
       this.chart.removeSeries(this.volumeSeries); // pane rỗng tự bị xoá (v5)
       this.volumeSeries = null;
     }
+    this.syncVolumeMa();
     this.layoutPanes();
+  }
+
+  // ---- Pha B (03/12/2026): đường TB khối lượng — cùng pane + cùng thang với histogram KL (cả khi KL chồng lên giá) ----
+  private volMaSeries: ISeriesApi<"Line"> | null = null;
+  private volMaData: { date: string; value: number | null }[] | null = null;
+  /** null = gỡ. Chỉ hiện khi lớp KL đang bật (đi theo pane KL). */
+  setVolumeMa(data: { date: string; value: number | null }[] | null): void {
+    this.volMaData = data;
+    if (this.volMaSeries && data) { this.fillVolumeMa(); return; }
+    this.syncVolumeMa();
+  }
+  private syncVolumeMa(): void {
+    if (this.volMaSeries) { this.chart.removeSeries(this.volMaSeries); this.volMaSeries = null; }
+    if (!this.volMaData || !this.volumeSeries) return;
+    const pane = this.volumeSeries.getPane().paneIndex();
+    this.volMaSeries = this.chart.addSeries(LineSeries, { priceFormat: VOLUME_FMT, color: TV_STYLE.volMa, lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
+      crosshairMarkerVisible: false, ...(this.volumeOverlay ? { priceScaleId: "vol" } : {}) }, pane);
+    this.fillVolumeMa();
+  }
+  private fillVolumeMa(): void {
+    if (!this.volMaSeries || !this.volMaData) return;
+    this.volMaSeries.setData(this.onCandles(this.volMaData).map((d) => (d.value == null ? { time: toTime(d.date) } : { time: toTime(d.date), value: d.value })));
   }
 
   /** Pane RSI14 — chỉ tồn tại khi người dùng bật lớp "RSI 14". */

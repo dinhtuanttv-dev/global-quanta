@@ -26,16 +26,26 @@ const IND_LIMITS = {
   supertrend: { period: [2, 100, 10], mult: [0.5, 10, 3] },
   // TA-T5 (28/11): 4 đường MA (chu kỳ + kiểu), Stochastic, Stoch RSI, ATR, MFI — mặc định = chỉ báo dựng sẵn TradingView.
   ma: { p1: [2, 400, 21], p2: [2, 400, 50], p3: [2, 400, 100], p4: [2, 400, 200] },
-  stoch: { length: [2, 100, 14], smoothK: [1, 20, 1], smoothD: [1, 20, 3] },
+  stoch: { length: [2, 100, 14], smoothK: [1, 20, 1], smoothD: [1, 20, 3], upper: [51, 95, 80], lower: [5, 49, 20] },
   stochRsi: { rsiLength: [2, 100, 14], stochLength: [2, 100, 14], smoothK: [1, 20, 3], smoothD: [1, 20, 3] },
   atr: { period: [1, 100, 14] },
-  mfi: { period: [2, 100, 14] },
+  mfi: { period: [2, 100, 14], upper: [51, 95, 80], lower: [5, 49, 20] },
+  // Pha B (03/12/2026): TB khối lượng, Ichimoku, Parabolic SAR, CCI, Williams %R — bố cục cũ chưa có -> mặc định.
+  volMa: { period: [2, 200, 20] },
+  ichimoku: { tenkan: [2, 100, 9], kijun: [2, 200, 26], senkouB: [2, 300, 52], shift: [1, 100, 26] },
+  psar: { step: [0.001, 0.2, 0.02], max: [0.05, 1, 0.2] },
+  cci: { period: [2, 200, 20] },
+  willr: { period: [2, 200, 14] },
 };
 /** Hệ số cho phép một chữ số thập phân. */
 const IND_DECIMAL = new Set(["mult"]);
+/** Ba chữ số thập phân (bước / tối đa PSAR). */
+const IND_DEC3 = new Set(["step", "max"]);
+const roundField = (f, v) => (IND_DEC3.has(f) ? Math.round(v * 1000) / 1000 : IND_DECIMAL.has(f) ? Math.round(v * 10) / 10 : Math.round(v));
 const IND_ENUMS = { rsi: { method: ["wilder", "cutler"] }, vprofile: { method: ["triangular", "uniform"] },
   // phần tử đầu = mặc định khi giá trị lạ (đường 4 mặc định SMA = MA 200).
-  ma: { t1: ["ema", "sma"], t2: ["ema", "sma"], t3: ["ema", "sma"], t4: ["sma", "ema"] } };
+  // Pha B: thêm WMA.
+  ma: { t1: ["ema", "sma", "wma"], t2: ["ema", "sma", "wma"], t3: ["ema", "sma", "wma"], t4: ["sma", "ema", "wma"] } };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}(T[0-9:.+Z-]{4,20})?$/;
 const TICKER_RE = /^[A-Z0-9]{2,12}$/;
 
@@ -45,10 +55,11 @@ export function sanitizeIndicators(raw) {
   for (const [sec, fields] of Object.entries(IND_LIMITS)) {
     const src = raw[sec] && typeof raw[sec] === "object" ? raw[sec] : {};
     out[sec] = {};
-    for (const [f, [lo, hi, d]] of Object.entries(fields)) out[sec][f] = Number.isFinite(Number(src[f])) ? Math.min(hi, Math.max(lo, IND_DECIMAL.has(f) ? Math.round(Number(src[f]) * 10) / 10 : Math.round(Number(src[f])))) : d;
+    for (const [f, [lo, hi, d]] of Object.entries(fields)) out[sec][f] = Number.isFinite(Number(src[f])) ? Math.min(hi, Math.max(lo, roundField(f, Number(src[f])))) : d;
     for (const [f, allowed] of Object.entries(IND_ENUMS[sec] ?? {})) out[sec][f] = allowed.includes(src[f]) ? src[f] : allowed[0];
   }
   if (out.macd.fast >= out.macd.slow) { out.macd.fast = 12; out.macd.slow = 26; }
+  if (out.psar.max < out.psar.step) out.psar = { step: 0.02, max: 0.2 };
   const anchors = raw.avwap?.anchors && typeof raw.avwap.anchors === "object" ? Object.entries(raw.avwap.anchors) : [];
   out.avwap = { anchors: {} };
   for (const [t, d] of anchors.slice(-30)) if (TICKER_RE.test(t) && typeof d === "string" && DATE_RE.test(d)) out.avwap.anchors[t] = d;

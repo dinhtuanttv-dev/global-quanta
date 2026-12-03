@@ -18,7 +18,7 @@ export type ParityCheck =
   | { kind: "tabs"; sel: string; min: number }
   | { kind: "custom"; name: "ticker" | "pin" | "structureEvent" | "drawSaved" | "clearAll" | "countSave" | "preset" | "palette" | "range" | "undoRedo" | "selectDelete" | "dragMove" | "objectHide" | "png" | "classic" | "inspector" | "paneClose" | "patternHighlight" };
 
-export interface ParityItem { id: string; group: ParityGroup; feature: string; now: string; target: ParityTarget; check: ParityCheck; since?: "SC0" | "SC1" | "SC2" | "SC3" | "SC4" | "T3" | "T4" | "T5" | "T6a" | "T6b" | "C11" | "SN2" }
+export interface ParityItem { id: string; group: ParityGroup; feature: string; now: string; target: ParityTarget; check: ParityCheck; since?: "SC0" | "SC1" | "SC2" | "SC3" | "SC4" | "T3" | "T4" | "T5" | "T6a" | "T6b" | "C11" | "SN2" | "PhaB" }
 
 /** Bố cục khi kiểm: "docked" (bảng chi tiết cố định), "drawer" / "off" (ngăn kéo), "mobile" (thanh hành động + bảng trượt). */
 export type LayoutMode = "docked" | "drawer" | "off" | "mobile";
@@ -131,6 +131,9 @@ export const PARITY_MANIFEST = [
   { id: "ws-range", group: "workspace", feature: "Mốc khoảng nhìn 5N/1T/3T/6T/Đầu năm/1Năm/3Năm/5Năm/Tất cả (T3: dưới trục thời gian)", now: "(mới)", target: "Chart", check: { kind: "custom", name: "range" }, since: "SC2" },
   ...(["stoch", "stochRsi", "atr", "obv", "mfi"] as const).map((key): ParityItem => ({ id: `layer-${key}`, group: "pane", feature: `Pane ${key} (T4, công thức TradingView)`, now: "(mới)", target: "Lớp & pane", check: { kind: "layer", key, pane: true }, since: "T4" })),
   { id: "layer-psar", group: "overlay", feature: "Parabolic SAR (T4)", now: "(mới)", target: "Lớp & pane", check: { kind: "layer", key: "psar" }, since: "T4" } as ParityItem,
+  // Pha B (03/12/2026): pane CCI · Williams %R; TB khối lượng vẽ trên pane KL (không tạo pane riêng).
+  ...(["cci", "willr"] as const).map((key): ParityItem => ({ id: `layer-${key}`, group: "pane", feature: `Pane ${key} (Pha B, công thức TradingView)`, now: "(mới)", target: "Lớp & pane", check: { kind: "layer", key, pane: true }, since: "PhaB" })),
+  { id: "layer-volMa", group: "overlay", feature: "TB khối lượng trên pane KL (Pha B)", now: "(mới)", target: "Lớp & pane", check: { kind: "layer", key: "volMa" }, since: "PhaB" } as ParityItem,
   ...(["hline", "ray", "channel", "measure", "long", "text"] as const).map((k) => ({ id: `draw-shape-${k}`, group: "drawing", feature: `Công cụ vẽ ${k} (T6a, thanh vẽ dọc)`, now: "(mới)", target: "Toolbar", check: { kind: "click", sel: `[data-shape=${k}]`, expect: `[data-shape=${k}][aria-pressed=true]` }, since: "T6a" }) as ParityItem),
   ...(["xabcd", "impulse", "sineLine", "brush", "arrowUp", "ellipse"] as const).map((k) => ({ id: `draw-shape-${k}`, group: "drawing", feature: `Công cụ vẽ ${k} (T6b, thanh vẽ dọc)`, now: "(mới)", target: "Toolbar", check: { kind: "click", sel: `[data-shape=${k}]`, expect: `[data-shape=${k}][aria-pressed=true]` }, since: "T6b" }) as ParityItem),
   // C11: trung tâm cảnh báo trên thanh trên (giá chạm · giá cắt hình vẽ · giá cắt EMA / SMA · Elliott).

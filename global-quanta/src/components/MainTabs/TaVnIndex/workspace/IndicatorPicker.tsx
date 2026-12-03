@@ -18,17 +18,20 @@ const GROUPS: { id: Group | "all"; label: string }[] = [
 
 /** Danh mục: nhóm · mô tả ngắn · từ khoá tìm (có cả tên tiếng Anh như TradingView) · mục tham số (nếu có). */
 export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: string; kw: string; settings?: Section }[] = [
-  { key: "maSet", group: "trend", desc: "Bốn đường trung bình động, chỉnh chu kỳ / EMA–SMA", kw: "ma ema sma moving average đường trung bình", settings: "ma" },
-  { key: "ichimoku", group: "trend", desc: "Mây Ichimoku 9 / 26 / 52", kw: "ichimoku cloud mây kinko hyo" },
+  { key: "maSet", group: "trend", desc: "Bốn đường trung bình động, chỉnh chu kỳ / EMA–SMA–WMA", kw: "ma ema sma wma moving average weighted đường trung bình", settings: "ma" },
+  { key: "ichimoku", group: "trend", desc: "Mây Ichimoku (mặc định 9 / 26 / 52, dịch 26)", kw: "ichimoku cloud mây kinko hyo", settings: "ichimoku" },
   { key: "supertrend", group: "trend", desc: "Xu hướng theo ATR", kw: "supertrend", settings: "supertrend" },
-  { key: "psar", group: "trend", desc: "Điểm dừng và đảo chiều", kw: "parabolic sar psar" },
+  { key: "psar", group: "trend", desc: "Điểm dừng và đảo chiều", kw: "parabolic sar psar", settings: "psar" },
   { key: "adx", group: "trend", desc: "Sức mạnh xu hướng + DI±", kw: "adx dmi directional movement", settings: "adx" },
   { key: "rsi", group: "momentum", desc: "Chỉ số sức mạnh tương đối", kw: "rsi relative strength", settings: "rsi" },
   { key: "macd", group: "momentum", desc: "Hội tụ / phân kỳ trung bình động", kw: "macd convergence divergence", settings: "macd" },
   { key: "stoch", group: "momentum", desc: "Dao động ngẫu nhiên %K / %D", kw: "stochastic stoch oscillator", settings: "stoch" },
   { key: "stochRsi", group: "momentum", desc: "Stochastic của RSI", kw: "stoch rsi stochastic", settings: "stochRsi" },
+  { key: "cci", group: "momentum", desc: "Chỉ số kênh hàng hoá (±100)", kw: "cci commodity channel index", settings: "cci" },
+  { key: "willr", group: "momentum", desc: "Williams %R (−20 / −80)", kw: "williams %r willr percent range", settings: "willr" },
   { key: "mfi", group: "volume", desc: "Chỉ số dòng tiền (RSI có khối lượng)", kw: "mfi money flow dòng tiền", settings: "mfi" },
   { key: "volume", group: "volume", desc: "Khối lượng (pane riêng / chồng giá)", kw: "volume khối lượng kl vol" },
+  { key: "volMa", group: "volume", desc: "Đường TB khối lượng trên pane KL (cần bật Khối lượng)", kw: "volume ma vol ma20 trung bình khối lượng", settings: "volMa" },
   { key: "obv", group: "volume", desc: "Khối lượng cân bằng", kw: "obv on balance volume" },
   { key: "vprofile", group: "volume", desc: "Phân bổ khối lượng theo giá", kw: "volume profile vpvr poc", settings: "vprofile" },
   { key: "avwap", group: "volume", desc: "VWAP neo theo mốc", kw: "vwap anchored avwap", settings: "avwap" },

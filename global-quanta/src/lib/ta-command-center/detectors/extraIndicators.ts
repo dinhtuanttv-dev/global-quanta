@@ -114,3 +114,32 @@ export function parabolicSar(bars: OhlcvBar[], { start = 0.02, increment = 0.02,
   }
   return { sar, up };
 }
+
+// ---- Pha B (03/12/2026): CCI · Williams %R — công thức chỉ báo dựng sẵn TradingView (tệp này chỉ THÊM hàm, hàm cũ giữ nguyên) ----
+
+/** CCI 20 (TradingView): giá điển hình hlc3; CCI = (hlc3 − SMA) / (0,015 · độ lệch tuyệt đối trung bình). Độ lệch 0 -> 0. */
+export function cci(bars: OhlcvBar[], length = 20): S {
+  const out: S = new Array(bars.length).fill(null);
+  const tp = bars.map((b) => (b.high + b.low + b.close) / 3);
+  for (let i = length - 1; i < bars.length; i++) {
+    let sum = 0;
+    for (let j = i - length + 1; j <= i; j++) sum += tp[j];
+    const mean = sum / length;
+    let dev = 0;
+    for (let j = i - length + 1; j <= i; j++) dev += Math.abs(tp[j] - mean);
+    dev /= length;
+    out[i] = dev === 0 ? 0 : (tp[i] - mean) / (0.015 * dev);
+  }
+  return out;
+}
+
+/** Williams %R 14 (TradingView): −100 · (cao nhất N − đóng cửa) / (cao nhất N − thấp nhất N); biên độ 0 -> −50. Miền [−100, 0]. */
+export function williamsR(bars: OhlcvBar[], length = 14): S {
+  const out: S = new Array(bars.length).fill(null);
+  for (let i = length - 1; i < bars.length; i++) {
+    let h = -Infinity, l = Infinity;
+    for (let j = i - length + 1; j <= i; j++) { if (bars[j].high > h) h = bars[j].high; if (bars[j].low < l) l = bars[j].low; }
+    out[i] = h === l ? -50 : (-100 * (h - bars[i].close)) / (h - l);
+  }
+  return out;
+}
