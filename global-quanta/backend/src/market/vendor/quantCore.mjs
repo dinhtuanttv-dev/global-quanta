@@ -3999,7 +3999,7 @@ var sigScore = (nodes2, expect) => {
   });
   return s;
 };
-var CFG_OFF = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false };
+var CFG_OFF = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false, extra: null };
 var CFG = CFG_OFF;
 var RANK_BONUS = 0.15;
 var rankBonus = (a, b) => CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0;
@@ -4081,6 +4081,9 @@ function candidatesAt(c, nodes2, j, level) {
       }
     }
   }
+  if (CFG.extra) {
+    for (const cd of out) if (cd.node.complete) cd.node.score += CFG.extra(c, cd.node);
+  }
   return out;
 }
 var EDGE_CONTEXT_BONUS = 0.5;
@@ -4116,7 +4119,7 @@ function assignLabels(n) {
   n.childLabels = n.children.map((_, k) => waveLabel(n.level, k, n.pattern));
 }
 function buildWaveTree(candles, opts = {}) {
-  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart, noEdge: false };
+  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart, noEdge: false, extra: null };
   try {
     return buildWaveTreeInner(candles, opts);
   } finally {

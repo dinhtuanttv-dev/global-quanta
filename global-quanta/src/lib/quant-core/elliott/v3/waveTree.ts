@@ -124,8 +124,10 @@ interface Cand { len: number; node: WaveNode; edgeStart?: boolean }
  *   strictMotive: loại cấu trúc đẩy không TIẾN (P5 không vượt P0 theo chiều sóng 1) — lỗi L10 tìm thấy ở EW0;
  *   edgeStart: chặng đơn ở mép phải mang nhãn 1 / A của cấu trúc kế tiếp, chọn theo xen kẽ với cấu trúc liền trước.
  */
-interface ParseCfg { rankOf: ((i: number) => number) | null; strictMotive: boolean; edgeStart: boolean; noEdge: boolean }
-const CFG_OFF: ParseCfg = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false };
+/** v4.2 (EW4): điểm cộng theo hướng dẫn Elliott cho cấu trúc ĐÃ XONG (xem v4/guidelines.ts). */
+export type StructureScorer = (c: ElliottCandle[], node: WaveNode) => number;
+interface ParseCfg { rankOf: ((i: number) => number) | null; strictMotive: boolean; edgeStart: boolean; noEdge: boolean; extra: StructureScorer | null }
+const CFG_OFF: ParseCfg = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false, extra: null };
 let CFG: ParseCfg = CFG_OFF;
 export const RANK_BONUS = 0.15;
 const rankBonus = (a: TreePivot, b: TreePivot) => (CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0);
@@ -210,6 +212,7 @@ export function candidatesAt(c: ElliottCandle[], nodes: WaveNode[], j: number, l
       }
     }
   }
+  if (CFG.extra) for (const cd of out) if (cd.node.complete) cd.node.score += CFG.extra(c, cd.node);
   return out;
 }
 
@@ -250,9 +253,9 @@ export function parseLevel(c: ElliottCandle[], nodes: WaveNode[], level: number,
  * v4.1 (EW3): chạy bộ phân tích trên một đoạn nút với ngữ cảnh do nơi gọi cung cấp (vai trò pivot cho extremesOk + cờ v4).
  * edge = false: đoạn đã KẾT THÚC (không có ứng viên dở dang ở mép phải). Khôi phục trạng thái module sau khi chạy.
  */
-export function withParseContext<T>(ctx: { roleH: Set<number>; roleL: Set<number>; strictMotive?: boolean; edgeStart?: boolean }, fn: () => T): T {
+export function withParseContext<T>(ctx: { roleH: Set<number>; roleL: Set<number>; strictMotive?: boolean; edgeStart?: boolean; extra?: StructureScorer | null }, fn: () => T): T {
   const saved = { cfg: CFG, h: ROLE_H, l: ROLE_L };
-  CFG = { rankOf: null, strictMotive: !!ctx.strictMotive, edgeStart: !!ctx.edgeStart, noEdge: false };
+  CFG = { rankOf: null, strictMotive: !!ctx.strictMotive, edgeStart: !!ctx.edgeStart, noEdge: false, extra: ctx.extra ?? null };
   ROLE_H = ctx.roleH; ROLE_L = ctx.roleL;
   try { return fn(); } finally { CFG = saved.cfg; ROLE_H = saved.h; ROLE_L = saved.l; }
 }
@@ -293,7 +296,7 @@ export interface BuildTreeOptions {
 }
 
 export function buildWaveTree(candles: ElliottCandle[], opts: BuildTreeOptions = {}): WaveTree | null {
-  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart, noEdge: false };
+  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart, noEdge: false, extra: null };
   try { return buildWaveTreeInner(candles, opts); } finally { CFG = CFG_OFF; }
 }
 

@@ -5,7 +5,7 @@
 //   (Khung Tháng: gộp từ cùng chuỗi theo cùng cách khi cần; EW3 đo Tuần -> Ngày — hai khung có nhãn chuẩn.)
 import type { ElliottCandle } from "../elliottGet.js";
 import { zigzag } from "../elliottGet.js";
-import { withParseContext, type TreePivot, type WaveNode, type WaveTree } from "../v3/waveTree";
+import { withParseContext, type StructureScorer, type TreePivot, type WaveNode, type WaveTree } from "../v3/waveTree";
 import { rungOf, rungPct } from "./degree";
 import { assembleTree, buildScaleTree, nodeBuilder, WAVE_TREE_V41_VERSION, type ScaleTree } from "./scaleTree";
 import { stickyBasePct } from "./waveTreeV4";
@@ -36,10 +36,10 @@ export interface JointResult {
   dailyOnly: WaveTree | null;
 }
 
-export function buildJoint(daily: ElliottCandle[]): JointResult {
+export function buildJoint(daily: ElliottCandle[], opts: { extra?: StructureScorer | null; version?: string } = {}): JointResult {
   const none: JointResult = { weekly: null, daily: null, dailyOnly: null };
   const { weekly: wc, ranges } = weeklyFromDaily(daily);
-  const weekly = buildScaleTree(wc);
+  const weekly = buildScaleTree(wc, { extra: opts.extra, version: opts.version });
   if (!weekly || !weekly.levels[0]?.length) return { ...none, weekly };
   const wStart = wc.length - weekly.barCount;
   const toAbs = (p: TreePivot): number => {
@@ -61,7 +61,7 @@ export function buildJoint(daily: ElliottCandle[]): JointResult {
   for (const p of zigzag(c, { pct: rungPct(kMinD) })) (p.type === "H" ? roleH : roleL).add(p.i);
   const lastLeaf = weekly.levels[0][weekly.levels[0].length - 1];
 
-  return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true }, () => {
+  return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true, extra: opts.extra ?? null }, () => {
     const B = nodeBuilder(c, kMinD, roleH, roleL);
     const memo = new Map<WaveNode, WaveNode>();
     let prevLeafKind: WaveNode["kind"] | null = null;
@@ -88,7 +88,7 @@ export function buildJoint(daily: ElliottCandle[]): JointResult {
     const topLevel = weekly.levels.length - 1;
     const top = weekly.levels[topLevel].map((n) => conv(n, null));
     const alternates = weekly.alternates.map((a) => ({ level: a.level + off, node: conv(a.node, null) }));
-    const full = assembleTree(top, topLevel + off, alternates, c, kMinD, weekly.kTop, rungPct(kMinD), WAVE_TREE_V41_VERSION);
+    const full = assembleTree(top, topLevel + off, alternates, c, kMinD, weekly.kTop, rungPct(kMinD), opts.version ?? WAVE_TREE_V41_VERSION);
     const dl = full.levels.slice(0, off + 1);
     const dailyOnly: WaveTree | null = off > 0
       ? { ...full, levels: dl, position: dl.slice(1).map((l) => l[l.length - 1]).reverse(), alternates: [], dualLabel: null }

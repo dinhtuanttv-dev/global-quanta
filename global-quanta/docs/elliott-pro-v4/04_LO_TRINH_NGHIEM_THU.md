@@ -106,6 +106,15 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
   - Trên dữ liệu giả nhiễu thấp, M2 ≥ 90%.
 - **Railway:** có (Gateway dùng bản đóng gói).
 
+## Kết quả EW4 (03/12/2026)
+
+- Chi tiết: [08_EW4_KET_QUA.md](08_EW4_KET_QUA.md), dữ liệu máy đọc `src/lib/quant-core/elliott/eval/ew4-result.json`. Chạy lại: `npx vite-node scripts/elliott-ew4-compare.ts oos`.
+- Engine `ew-v4.2` = v4.1 + `v4/guidelines.ts` (`gl-1`, 9 hướng dẫn, trọng số đặt trước), λ = 0,5 chọn trên phần trong mẫu + dữ liệu giả (`v4/engineV42.ts`). λ = 0 cho đúng cây v4.1 (kiểm thử). Không dùng 3-7-11 (không có định nghĩa rõ ở cây này).
+- **Nghiệm thu KHÔNG ĐẠT đủ:** M2 ngoài mẫu Tuần 33,3% (EW0 0% / 6,7%) và M4 Tuần 21,4% (EW0 6,2% / 5,7%) ĐẠT; M2 dữ liệu giả nhiễu 0,5% 48,4% < 90% — KHÔNG ĐẠT.
+- **Phần do hướng dẫn mang lại (so với EW3):** M2 +0; M4 Tuần +3,1 / Ngày +0,1 điểm %; M5 Tuần 2,005 → 1,687, Ngày 2,207 → 2,166; M6 100% (phủ 100%). Nhỏ.
+- **Chẩn đoán:** ~37% nhãn giả sai cấu trúc ở mọi tầng; ~16% đúng nhưng nằm sai tầng (bậc theo biên độ). Việc tiếp theo nếu cần cổng này: chuẩn hoá bậc — không chỉnh trọng số để ép số.
+- Giao diện, panel, sổ `ew-scn-1.0`, v3.1 / v4.0 / v4.1 không đổi. `quantCore.mjs` đóng gói lại (móc `extra` trong `v3/waveTree.ts`, mặc định tắt); Gateway không xuất v4 nên hành vi Gateway không đổi — `railway up` không bắt buộc.
+
 ## EW5 · Giao diện mới
 
 - **Sửa:**

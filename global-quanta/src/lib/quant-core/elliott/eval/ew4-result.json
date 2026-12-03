@@ -1,0 +1,659 @@
+{
+  "version": "EW4-compare-1",
+  "engine": "ew-v4.2",
+  "generatedAt": "2026-12-03T15:34:54.261Z",
+  "data": {
+    "asOf": "2026-12-03",
+    "dailyBars": 6410
+  },
+  "gold": {
+    "version": "gold-1",
+    "status": "approved",
+    "approvedAt": "2026-12-03",
+    "sha256Locked": "df3df696e01b6504344fcc832a146c49652815317d00efd96cc41f7cf4f92d76"
+  },
+  "config": {
+    "guidelines": "gl-1",
+    "weights": {
+      "momentumPeak3": 0.4,
+      "divergence5": 0.2,
+      "volume3": 0.3,
+      "alternation": 0.3,
+      "channel": 0.25,
+      "equality15": 0.3,
+      "fibTime": 0.1,
+      "fourthOfLesser": 0.3,
+      "zigzagEquality": 0.3
+    },
+    "lambda": 0.5,
+    "sha256": "7344a9feb9dbc2a917e17c9456f308aca015f1ad136198cbba5ebe412f728c04"
+  },
+  "weekly": {
+    "tf": "W",
+    "config": "long",
+    "degrees": [
+      "primary",
+      "intermediate"
+    ],
+    "bars": 1357,
+    "staticAll": {
+      "windowFrom": "2009-02-27",
+      "m0Coverage": 0.692,
+      "m1Recall": 1,
+      "m1Precision": 0.45,
+      "m1F1": 0.621,
+      "m2Label": 0.286,
+      "m2LabelHigh": 0.375,
+      "m3Top3": 0.286,
+      "m7Violations": 0,
+      "mapping": {
+        "primary": 5,
+        "intermediate": 2
+      },
+      "counted": 21
+    },
+    "staticIS": {
+      "windowFrom": "2009-02-27",
+      "m0Coverage": 0.429,
+      "m1Recall": 1,
+      "m1Precision": 0.385,
+      "m1F1": 0.556,
+      "m2Label": 0.5,
+      "m2LabelHigh": 0.75,
+      "m3Top3": 0.5,
+      "m7Violations": 0,
+      "mapping": {
+        "primary": 5,
+        "intermediate": 5
+      },
+      "counted": 6
+    },
+    "staticOOS": {
+      "windowFrom": "2009-02-27",
+      "m0Coverage": 1,
+      "m1Recall": 1,
+      "m1Precision": 0.571,
+      "m1F1": 0.727,
+      "m2Label": 0.333,
+      "m2LabelHigh": 0.25,
+      "m3Top3": 0.333,
+      "m7Violations": 0,
+      "mapping": {
+        "primary": 3,
+        "intermediate": 2
+      },
+      "counted": 15
+    },
+    "walkOOS": {
+      "steps": 410,
+      "m4Position": 0.214,
+      "m4ByDegree": {
+        "primary": 0.129,
+        "intermediate": 0.304
+      },
+      "m5FlipsPer20": 1.687,
+      "m7StepsWithViolation": 0,
+      "mapping": {
+        "primary": 5,
+        "intermediate": 4
+      }
+    }
+  },
+  "daily": {
+    "tf": "D",
+    "config": "long",
+    "degrees": [
+      "intermediate",
+      "minor"
+    ],
+    "bars": 6410,
+    "staticAll": {
+      "windowFrom": "2009-02-24",
+      "m0Coverage": 1,
+      "m1Recall": 0.95,
+      "m1Precision": 0.8,
+      "m1F1": 0.869,
+      "m2Label": 0.348,
+      "m2LabelHigh": 0.4,
+      "m3Top3": 0.348,
+      "m7Violations": 0,
+      "mapping": {
+        "intermediate": 4,
+        "minor": 4
+      },
+      "counted": 23
+    },
+    "staticIS": {
+      "windowFrom": "2009-02-24",
+      "m0Coverage": 1,
+      "m1Recall": 1,
+      "m1Precision": 1,
+      "m1F1": 1,
+      "m2Label": 0.333,
+      "m2LabelHigh": 0.2,
+      "m3Top3": 0.333,
+      "m7Violations": 0,
+      "mapping": {
+        "intermediate": 6,
+        "minor": 4
+      },
+      "counted": 12
+    },
+    "staticOOS": {
+      "windowFrom": "2009-02-24",
+      "m0Coverage": 1,
+      "m1Recall": 0.889,
+      "m1Precision": 0.5,
+      "m1F1": 0.64,
+      "m2Label": 0.545,
+      "m2LabelHigh": null,
+      "m3Top3": 0.545,
+      "m7Violations": 0,
+      "mapping": {
+        "intermediate": 3,
+        "minor": 2
+      },
+      "counted": 11
+    },
+    "walkOOS": {
+      "steps": 726,
+      "m4Position": 0.198,
+      "m4ByDegree": {
+        "intermediate": 0.283,
+        "minor": 0.107
+      },
+      "m5FlipsPer20": 2.166,
+      "m7StepsWithViolation": 0,
+      "mapping": {
+        "intermediate": 5,
+        "minor": 2
+      }
+    }
+  },
+  "nesting": {
+    "m6": 1,
+    "steps": 726,
+    "total": 726,
+    "coverage": 1
+  },
+  "synthetic": [
+    {
+      "noise": 0.005,
+      "series": 200,
+      "m0": 1,
+      "m1F1": 0.99,
+      "m1Recall": 0.981,
+      "m2": 0.484,
+      "m3": 0.485,
+      "m7": 0
+    },
+    {
+      "noise": 0.01,
+      "series": 200,
+      "m0": 1,
+      "m1F1": 0.974,
+      "m1Recall": 0.962,
+      "m2": 0.463,
+      "m3": 0.464,
+      "m7": 0
+    },
+    {
+      "noise": 0.02,
+      "series": 200,
+      "m0": 1,
+      "m1F1": 0.918,
+      "m1Recall": 0.886,
+      "m2": 0.416,
+      "m3": 0.417,
+      "m7": 0
+    }
+  ],
+  "ew0": {
+    "weekly750": {
+      "tf": "W",
+      "config": "750",
+      "degrees": [
+        "primary",
+        "intermediate"
+      ],
+      "bars": 156,
+      "staticAll": {
+        "windowFrom": "2023-12-01",
+        "m0Coverage": 0.192,
+        "m1Recall": 1,
+        "m1Precision": 0.5,
+        "m1F1": 0.667,
+        "m2Label": 0,
+        "m2LabelHigh": null,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 6
+      },
+      "staticIS": {
+        "windowFrom": "2023-12-01",
+        "m0Coverage": 0,
+        "m1Recall": null,
+        "m1Precision": null,
+        "m1F1": null,
+        "m2Label": null,
+        "m2LabelHigh": null,
+        "m3Top3": null,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 0
+      },
+      "staticOOS": {
+        "windowFrom": "2023-12-01",
+        "m0Coverage": 0.417,
+        "m1Recall": 1,
+        "m1Precision": 0.5,
+        "m1F1": 0.667,
+        "m2Label": 0,
+        "m2LabelHigh": null,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 6
+      },
+      "walkOOS": {
+        "steps": 410,
+        "m4Position": 0.062,
+        "m4ByDegree": {
+          "primary": 0.083,
+          "intermediate": 0.039
+        },
+        "m5FlipsPer20": 4.792,
+        "m7StepsWithViolation": 0.005,
+        "mapping": {
+          "primary": 1,
+          "intermediate": 1
+        }
+      }
+    },
+    "weeklyLong": {
+      "tf": "W",
+      "config": "long",
+      "degrees": [
+        "primary",
+        "intermediate"
+      ],
+      "bars": 1357,
+      "staticAll": {
+        "windowFrom": "2017-02-24",
+        "m0Coverage": 0.5,
+        "m1Recall": 1,
+        "m1Precision": 0.256,
+        "m1F1": 0.408,
+        "m2Label": 0.063,
+        "m2LabelHigh": 0.2,
+        "m3Top3": 0.063,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 1
+        },
+        "counted": 16
+      },
+      "staticIS": {
+        "windowFrom": "2017-02-24",
+        "m0Coverage": 0.071,
+        "m1Recall": 1,
+        "m1Precision": 0.167,
+        "m1F1": 0.286,
+        "m2Label": 0,
+        "m2LabelHigh": 0,
+        "m3Top3": 0,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 1
+      },
+      "staticOOS": {
+        "windowFrom": "2017-02-24",
+        "m0Coverage": 1,
+        "m1Recall": 1,
+        "m1Precision": 0.273,
+        "m1F1": 0.429,
+        "m2Label": 0.067,
+        "m2LabelHigh": 0.25,
+        "m3Top3": 0.067,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 1
+        },
+        "counted": 15
+      },
+      "walkOOS": {
+        "steps": 410,
+        "m4Position": 0.057,
+        "m4ByDegree": {
+          "primary": 0.076,
+          "intermediate": 0.037
+        },
+        "m5FlipsPer20": 4.694,
+        "m7StepsWithViolation": 0.007,
+        "mapping": {
+          "primary": 1,
+          "intermediate": 1
+        }
+      }
+    },
+    "daily": {
+      "tf": "D",
+      "config": "750",
+      "degrees": [
+        "intermediate",
+        "minor"
+      ],
+      "bars": 750,
+      "staticAll": {
+        "windowFrom": "2024-12-05",
+        "m0Coverage": 0.4,
+        "m1Recall": 1,
+        "m1Precision": 0.219,
+        "m1F1": 0.359,
+        "m2Label": 0.1,
+        "m2LabelHigh": null,
+        "m3Top3": 0.1,
+        "m7Violations": 0,
+        "mapping": {
+          "minor": 2
+        },
+        "counted": 10
+      },
+      "staticIS": {
+        "windowFrom": "2024-12-05",
+        "m0Coverage": 0,
+        "m1Recall": null,
+        "m1Precision": null,
+        "m1F1": null,
+        "m2Label": null,
+        "m2LabelHigh": null,
+        "m3Top3": null,
+        "m7Violations": 0,
+        "mapping": {},
+        "counted": 0
+      },
+      "staticOOS": {
+        "windowFrom": "2024-12-05",
+        "m0Coverage": 0.889,
+        "m1Recall": 1,
+        "m1Precision": 0.219,
+        "m1F1": 0.359,
+        "m2Label": 0.1,
+        "m2LabelHigh": null,
+        "m3Top3": 0.1,
+        "m7Violations": 0,
+        "mapping": {
+          "minor": 2
+        },
+        "counted": 10
+      },
+      "walkOOS": {
+        "steps": 726,
+        "m4Position": 0.066,
+        "m4ByDegree": {
+          "intermediate": 0.032,
+          "minor": 0.102
+        },
+        "m5FlipsPer20": 2.524,
+        "m7StepsWithViolation": 0.003,
+        "mapping": {
+          "intermediate": 3,
+          "minor": 1
+        }
+      }
+    },
+    "synthetic": [
+      {
+        "noise": 0.005,
+        "series": 200,
+        "m0": 0.998,
+        "m1F1": 0.998,
+        "m1Recall": 0.999,
+        "m2": 0.678,
+        "m3": 0.681,
+        "m7": 2
+      },
+      {
+        "noise": 0.01,
+        "series": 200,
+        "m0": 0.998,
+        "m1F1": 0.987,
+        "m1Recall": 0.987,
+        "m2": 0.376,
+        "m3": 0.38,
+        "m7": 13
+      },
+      {
+        "noise": 0.02,
+        "series": 200,
+        "m0": 0.998,
+        "m1F1": 0.949,
+        "m1Recall": 0.945,
+        "m2": 0.203,
+        "m3": 0.204,
+        "m7": 14
+      }
+    ]
+  },
+  "ew3": {
+    "weekly": {
+      "tf": "W",
+      "config": "long",
+      "degrees": [
+        "primary",
+        "intermediate"
+      ],
+      "bars": 1357,
+      "staticAll": {
+        "windowFrom": "2009-02-27",
+        "m0Coverage": 0.692,
+        "m1Recall": 1,
+        "m1Precision": 0.35,
+        "m1F1": 0.519,
+        "m2Label": 0.286,
+        "m2LabelHigh": 0.375,
+        "m3Top3": 0.286,
+        "m7Violations": 0,
+        "mapping": {
+          "primary": 5,
+          "intermediate": 3
+        },
+        "counted": 21
+      },
+      "staticIS": {
+        "windowFrom": "2009-02-27",
+        "m0Coverage": 0.429,
+        "m1Recall": 1,
+        "m1Precision": 0.231,
+        "m1F1": 0.375,
+        "m2Label": 0.667,
+        "m2LabelHigh": 0.5,
+        "m3Top3": 0.667,
+        "m7Violations": 0,
+        "mapping": {
+          "primary": 5,
+          "intermediate": 3
+        },
+        "counted": 6
+      },
+      "staticOOS": {
+        "windowFrom": "2009-02-27",
+        "m0Coverage": 1,
+        "m1Recall": 1,
+        "m1Precision": 0.571,
+        "m1F1": 0.727,
+        "m2Label": 0.333,
+        "m2LabelHigh": 0.25,
+        "m3Top3": 0.333,
+        "m7Violations": 0,
+        "mapping": {
+          "primary": 3,
+          "intermediate": 2
+        },
+        "counted": 15
+      },
+      "walkOOS": {
+        "steps": 410,
+        "m4Position": 0.183,
+        "m4ByDegree": {
+          "primary": 0.1,
+          "intermediate": 0.273
+        },
+        "m5FlipsPer20": 2.005,
+        "m7StepsWithViolation": 0,
+        "mapping": {
+          "primary": 4,
+          "intermediate": 4
+        }
+      }
+    },
+    "daily": {
+      "tf": "D",
+      "config": "long",
+      "degrees": [
+        "intermediate",
+        "minor"
+      ],
+      "bars": 6410,
+      "staticAll": {
+        "windowFrom": "2009-02-24",
+        "m0Coverage": 1,
+        "m1Recall": 0.95,
+        "m1Precision": 0.8,
+        "m1F1": 0.869,
+        "m2Label": 0.348,
+        "m2LabelHigh": 0.4,
+        "m3Top3": 0.348,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 4,
+          "minor": 4
+        },
+        "counted": 23
+      },
+      "staticIS": {
+        "windowFrom": "2009-02-24",
+        "m0Coverage": 1,
+        "m1Recall": 1,
+        "m1Precision": 1,
+        "m1F1": 1,
+        "m2Label": 0.333,
+        "m2LabelHigh": 0.2,
+        "m3Top3": 0.333,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 6,
+          "minor": 4
+        },
+        "counted": 12
+      },
+      "staticOOS": {
+        "windowFrom": "2009-02-24",
+        "m0Coverage": 1,
+        "m1Recall": 0.889,
+        "m1Precision": 0.5,
+        "m1F1": 0.64,
+        "m2Label": 0.545,
+        "m2LabelHigh": null,
+        "m3Top3": 0.545,
+        "m7Violations": 0,
+        "mapping": {
+          "intermediate": 3,
+          "minor": 2
+        },
+        "counted": 11
+      },
+      "walkOOS": {
+        "steps": 726,
+        "m4Position": 0.197,
+        "m4ByDegree": {
+          "intermediate": 0.284,
+          "minor": 0.104
+        },
+        "m5FlipsPer20": 2.207,
+        "m7StepsWithViolation": 0,
+        "mapping": {
+          "intermediate": 5,
+          "minor": 2
+        }
+      }
+    },
+    "nesting": {
+      "m6": 1,
+      "steps": 713,
+      "total": 726,
+      "coverage": 0.982
+    },
+    "synthetic": [
+      {
+        "noise": 0.005,
+        "series": 200,
+        "m0": 1,
+        "m1F1": 0.99,
+        "m1Recall": 0.981,
+        "m2": 0.478,
+        "m3": 0.479,
+        "m7": 0
+      },
+      {
+        "noise": 0.01,
+        "series": 200,
+        "m0": 1,
+        "m1F1": 0.973,
+        "m1Recall": 0.96,
+        "m2": 0.452,
+        "m3": 0.453,
+        "m7": 0
+      },
+      {
+        "noise": 0.02,
+        "series": 200,
+        "m0": 1,
+        "m1F1": 0.919,
+        "m1Recall": 0.886,
+        "m2": 0.403,
+        "m3": 0.405,
+        "m7": 0
+      }
+    ]
+  },
+  "gates": [
+    {
+      "name": "M2 ngoài mẫu Tuần (so panel 750 phiên)",
+      "baseline": "0,0%",
+      "value": "33,3%",
+      "pass": true,
+      "rule": "≥ EW0 + 10 điểm %"
+    },
+    {
+      "name": "M2 ngoài mẫu Tuần (so lịch sử dài v3)",
+      "baseline": "6,7%",
+      "value": "33,3%",
+      "pass": true,
+      "rule": "≥ EW0 + 10 điểm %"
+    },
+    {
+      "name": "M4 ngoài mẫu Tuần (so panel 750 phiên)",
+      "baseline": "6,2%",
+      "value": "21,4%",
+      "pass": true,
+      "rule": "≥ EW0 + 10 điểm %"
+    },
+    {
+      "name": "M4 ngoài mẫu Tuần (so lịch sử dài v3)",
+      "baseline": "5,7%",
+      "value": "21,4%",
+      "pass": true,
+      "rule": "≥ EW0 + 10 điểm %"
+    },
+    {
+      "name": "M2 dữ liệu giả nhiễu 0,5%",
+      "baseline": "67,8%",
+      "value": "48,4%",
+      "pass": false,
+      "rule": "≥ 90%"
+    }
+  ],
+  "runtimeSec": 105.8
+}
