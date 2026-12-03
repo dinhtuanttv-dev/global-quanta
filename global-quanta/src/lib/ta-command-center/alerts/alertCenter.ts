@@ -4,21 +4,25 @@
 import type { DrawnPrimitive } from "../DrawingManager";
 import type { AlertCondition } from "../../quant-core/elliott/alertSuggestions";
 
-export type AlertGroup = "price" | "drawing" | "indicator" | "elliott";
-export const GROUP_LABEL: Record<AlertGroup, string> = { price: "Giá", drawing: "Hình vẽ", indicator: "Chỉ báo", elliott: "Elliott" };
-export interface CenterAlertDraft { kind: "price" | "drawing" | "indicator"; label: string; condition: AlertCondition; timeframe: "D" | "W" }
+export type AlertGroup = "price" | "drawing" | "indicator" | "pattern" | "elliott";
+export const GROUP_LABEL: Record<AlertGroup, string> = { price: "Giá", drawing: "Hình vẽ", indicator: "Chỉ báo", pattern: "Mô hình", elliott: "Elliott" };
+/** Smart Note Blueprint v2: meta = mô hình Pattern Scanner gắn cảnh báo (khoá, vai trò, số sao lúc đặt). */
+export interface PatternAlertMetaLite { patternKey: string; role: string; stars?: number }
+export interface CenterAlertDraft { kind: "price" | "drawing" | "indicator" | "pattern"; label: string; condition: AlertCondition; timeframe: "D" | "W"; meta?: PatternAlertMetaLite; repeat?: boolean }
 
-export const alertGroup = (kind: string): AlertGroup => (kind === "price" || kind === "drawing" || kind === "indicator" ? kind : "elliott");
+export const alertGroup = (kind: string): AlertGroup => (kind === "price" || kind === "drawing" || kind === "indicator" || kind === "pattern" ? kind : "elliott");
 const f = (v: number) => Math.round(v).toLocaleString("vi-VN");
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Mô tả điều kiện bằng lời (trung tính). */
 export function conditionText(c: AlertCondition): string {
   switch (c.type) {
-    case "level": return `Giá ${c.side === "above" ? "≥" : "≤"} ${f(c.price)}`;
+    case "level": return `Giá ${c.side === "above" ? "≥" : "≤"} ${f(c.price)}${c.confirm ? " · kèm nến + KL ≥ 1,5× (cuối phiên)" : ""}`;
     case "zone": return `Giá vào vùng ${f(c.low)}–${f(c.high)}`;
-    case "line": return `Giá ${c.side === "above" ? "vượt lên trên" : "thủng xuống dưới"} đường ${f(c.a.price)} (${c.a.date}) → ${f(c.b.price)} (${c.b.date})`;
+    case "line": return `Giá ${c.side === "above" ? "vượt lên trên" : "thủng xuống dưới"} đường ${f(c.a.price)} (${c.a.date}) → ${f(c.b.price)} (${c.b.date})${c.confirm ? " · kèm nến + KL ≥ 1,5× (cuối phiên)" : ""}`;
     case "ma": return `Giá ${c.side === "above" ? "vượt lên trên" : "thủng xuống dưới"} ${c.ma === "ema" ? "EMA" : "SMA"} ${c.period}`;
+    case "pattern_state": return `Mô hình ${c.key.split("|").slice(0, 2).join(" ")} đổi trạng thái${c.lastState ? ` (hiện: ${c.lastState})` : ""}`;
+    case "top_fit": return "Có mô hình đang phát triển ĐÚNG MẪU NHẤT (Form-Fit ≥ 80% · ≥ 4★)";
   }
 }
 

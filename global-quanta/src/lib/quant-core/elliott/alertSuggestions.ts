@@ -4,11 +4,15 @@ import { elliottChannels, lineAt } from "./channels";
 import { userInvalidation, type UserCountPoint } from "./userCount";
 
 export type AlertCondition =
-  | { type: "level"; price: number; side: "above" | "below" }
+  | { type: "level"; price: number; side: "above" | "below"; confirm?: boolean }
   | { type: "zone"; low: number; high: number }
-  | { type: "line"; a: { date: string; price: number }; b: { date: string; price: number }; side: "above" | "below" }
+  | { type: "line"; a: { date: string; price: number }; b: { date: string; price: number }; side: "above" | "below"; confirm?: boolean }
   // C11: giá cắt đường trung bình (khung ngày) — Gateway tính EMA / SMA trên giá đóng cửa điều chỉnh, cùng công thức chart.
-  | { type: "ma"; ma: "ema" | "sma"; period: number; side: "above" | "below" };
+  | { type: "ma"; ma: "ema" | "sma"; period: number; side: "above" | "below" }
+  // Smart Note Blueprint v2 (Bước 4): đổi trạng thái mô hình Pattern Scanner / mã có mô hình đúng mẫu nhất. `confirm` (level / line):
+  // chỉ báo khi đóng cửa xác nhận + KL ≥ 1,5× TB20 — Gateway kiểm sau phiên.
+  | { type: "pattern_state"; key: string; lastState?: string }
+  | { type: "top_fit"; firedKeys?: string[] };
 export interface AlertSuggestion { key: string; kind: "invalidation" | "target" | "channel"; label: string; condition: AlertCondition }
 
 const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");

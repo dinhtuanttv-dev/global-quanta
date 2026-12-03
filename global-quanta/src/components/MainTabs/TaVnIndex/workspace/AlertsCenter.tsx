@@ -22,8 +22,10 @@ export function useAlertCenter(onEvent?: (e: ElliottAlertEvent) => void) {
       const same = (a: ElliottAlert) => a.symbol === ticker && a.enabled && JSON.stringify(a.condition) === JSON.stringify(d.condition);
       if (data.alerts.some(same)) return "duplicate";
       if (data.alerts.length >= (data.maxAlerts ?? 50)) return "full";
-      const a: ElliottAlert = { id: newId(), symbol: ticker, timeframe: d.timeframe, kind: d.kind, label: d.label, condition: d.condition, source: "mine",
-        channels: { telegram }, enabled: true, oneShot: true, cooldownMin: 240, createdAt: new Date().toISOString(), lastFiredAt: null, firedCount: 0 };
+      // Blueprint v2: meta (mô hình gắn cảnh báo) + báo lặp cho đổi trạng thái / đúng mẫu nhất. Kiểu ElliottAlert giữ nguyên (trường thêm qua giao kiểu).
+      const a = { id: newId(), symbol: ticker, timeframe: d.timeframe, kind: d.kind, label: d.label, condition: d.condition, source: "mine",
+        channels: { telegram }, enabled: true, oneShot: !d.repeat, cooldownMin: d.repeat ? 30 : 240, createdAt: new Date().toISOString(), lastFiredAt: null, firedCount: 0,
+        ...(d.meta ? { meta: d.meta } : {}) } as ElliottAlert;
       return (await save([...data.alerts, a])) ? "server" : "unsupported";
     }
     if (d.condition.type === "level") return alertActions.add(ticker, d.condition.side, d.condition.price, d.label) ? "local" : "duplicate";
@@ -43,6 +45,13 @@ export function useAlertCenter(onEvent?: (e: ElliottAlertEvent) => void) {
 }
 export type AlertCenterApi = ReturnType<typeof useAlertCenter>;
 
+/** Lần đọc cuối của cảnh báo trên máy này (badge hợp nhất). */
+const SEEN_KEY = "gq.alerts.seenAt.v1";
+const readSeen = () => { try { return window.localStorage.getItem(SEEN_KEY) ?? ""; } catch { return ""; } };
+const writeSeen = (v: string) => { try { window.localStorage.setItem(SEEN_KEY, v); } catch { /* chế độ riêng tư */ } };
+/** Mở lại một lần báo: mã + ngày (giờ VN) + khung của cảnh báo. */
+export interface OpenAlertEvent { symbol: string; date: string; timeframe: string | null }
+
 export const ADD_MESSAGE: Record<AddResult, string> = {
   server: "Đã thêm cảnh báo (theo tài khoản, máy chủ kiểm mỗi phút trong phiên).",
   local: "Đã thêm cảnh báo giá trên máy này (đăng nhập để lưu theo tài khoản).",
@@ -53,9 +62,9 @@ export const ADD_MESSAGE: Record<AddResult, string> = {
 
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-interface Props { ticker: string; last: number | null; api: AlertCenterApi; onAdded: (msg: string) => void }
+interface Props { ticker: string; last: number | null; api: AlertCenterApi; onAdded: (msg: string) => void; onOpenEvent?: (e: OpenAlertEvent) => void }
 
-export default function AlertsCenter({ ticker, last, api, onAdded }: Props) {
+export default function AlertsCenter({ ticker, last, api, onAdded, onOpenEvent }: Props) {
   const { data, local } = api;
   const [all, setAll] = useState(false);
   const [price, setPrice] = useState("");
@@ -66,8 +75,14 @@ export default function AlertsCenter({ ticker, last, api, onAdded }: Props) {
   const server = (data?.alerts ?? []).filter((a) => all || a.symbol === ticker);
   const localList = local.filter((a) => all || a.ticker === ticker);
   const active = (data?.alerts ?? []).filter((a) => a.enabled).length + local.filter((a) => !a.triggeredAt).length;
-  const unread = data?.unread ?? 0;
+  // Blueprint v2: badge hợp nhất = lần báo chưa đọc của tài khoản (Elliott · giá · hình vẽ · chỉ báo · mô hình) + cảnh báo đã báo trên máy này từ lần đọc cuối.
+  const [seen, setSeen] = useState(readSeen);
+  const localUnread = local.filter((a) => a.triggeredAt && a.triggeredAt > seen).length;
+  const unread = (data?.unread ?? 0) + localUnread;
+  const markAllRead = () => { void api.markRead(); const v = new Date().toISOString(); writeSeen(v); setSeen(v); };
   const events = (data?.events ?? []).filter((e) => all || e.symbol === ticker).slice(0, 10);
+  const vnDay = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+  const openEvent = (e: { symbol: string; firedAt: string; alertId?: string }) => onOpenEvent?.({ symbol: e.symbol, date: vnDay(e.firedAt), timeframe: data?.alerts.find((a) => a.id === e.alertId)?.timeframe ?? null });
   const run = async (d: CenterAlertDraft) => onAdded(ADD_MESSAGE[await api.add(ticker, d, admin && telegram)]);
   const addPrice = () => {
     const v = Number(price.replace(/\./g, "").replace(",", "."));
@@ -107,6 +122,11 @@ export default function AlertsCenter({ ticker, last, api, onAdded }: Props) {
             <button type="button" className="ws-btn" disabled={!data || !ok} onClick={() => void run(maAlert(ma, period, "below"))} data-testid="alerts-add-ma-down">cắt xuống</button>
           </div>
           <p className="text-[11px] text-slate-500">Giá cắt hình vẽ: chọn đường ngang / đường xu hướng / vùng rồi bấm chuột phải → “Cảnh báo khi giá cắt hình này”.</p>
+          <button type="button" className="ws-btn w-full justify-center" disabled={!data} data-testid="alerts-add-topfit"
+            title={data ? "Gateway báo khi mã này có mô hình Pattern Scanner đang phát triển ĐÚNG MẪU NHẤT (Form-Fit ≥ 80% · ≥ 4★ · cách phá vỡ ≤ 3,5%) — mô tả, chưa kiểm định" : "Cần đăng nhập"}
+            onClick={() => void run({ kind: "pattern", timeframe: "D", label: `${ticker} — mô hình đúng mẫu nhất`, condition: { type: "top_fit", firedKeys: [] }, repeat: true })}>
+            ⚡ Báo khi {ticker} có mô hình ĐÚNG MẪU NHẤT
+          </button>
           {admin && data && <label className="flex items-center gap-1 text-[11px] text-slate-400"><input type="checkbox" checked={telegram} onChange={(e) => setTelegram(e.target.checked)} />Gửi cả Telegram cho cảnh báo thêm mới</label>}
         </div>
 
@@ -132,7 +152,9 @@ export default function AlertsCenter({ ticker, last, api, onAdded }: Props) {
               <span className="shrink-0 px-1.5 rounded text-[11px] text-slate-300" style={{ background: "var(--q-surface-3)" }}>Máy này</span>
               <span className="min-w-0 flex-1">
                 <span className="text-slate-100">{alertText(a)}</span>
-                <span className="block text-[11px] text-slate-500">{a.triggeredAt ? `đã báo ${when(a.triggeredAt)}` : "đang chờ · kiểm bằng giá trực tiếp khi trang mở"}</span>
+                <span className="block text-[11px] text-slate-500">{a.triggeredAt
+                  ? <button type="button" className="hover:underline" onClick={() => openEvent({ symbol: a.ticker, firedAt: a.triggeredAt! })}>đã báo {when(a.triggeredAt)}{a.triggeredAt > seen ? " · mới" : ""}</button>
+                  : "đang chờ · kiểm bằng giá trực tiếp khi trang mở"}</span>
               </span>
               <button type="button" className="ws-btn" onClick={() => alertActions.remove(a.id)} title="Xoá cảnh báo" aria-label="Xoá cảnh báo"><Trash2 className="w-3.5 h-3.5" /></button>
             </li>
@@ -143,10 +165,15 @@ export default function AlertsCenter({ ticker, last, api, onAdded }: Props) {
           <div>
             <div className="flex items-center gap-2 text-slate-400">
               <span>Lần báo gần đây</span>
-              {unread > 0 && <button type="button" className="ml-auto underline text-[11px]" onClick={() => void api.markRead()} data-testid="alerts-mark-read">{unread} chưa đọc · đánh dấu đã đọc</button>}
+              {unread > 0 && <button type="button" className="ml-auto underline text-[11px]" onClick={markAllRead} data-testid="alerts-mark-read">{unread} chưa đọc · đánh dấu đã đọc</button>}
             </div>
             <ul className="space-y-0.5 mt-1" data-testid="alerts-events">
-              {events.map((e) => <li key={e.id} className={`text-[11px] ${e.read ? "text-slate-500" : "text-slate-100"}`}>{when(e.firedAt)} · {e.message}</li>)}
+              {events.map((e) => (
+                <li key={e.id}>
+                  <button type="button" className={`text-left text-[11px] hover:underline ${e.read ? "text-slate-500" : "text-slate-100"}`} data-testid="alerts-event" onClick={() => openEvent(e)}
+                    title={`Mở ${e.symbol} tại nến ${vnDay(e.firedAt)}`}>{when(e.firedAt)} · {e.message}</button>
+                </li>
+              ))}
             </ul>
           </div>
         )}
