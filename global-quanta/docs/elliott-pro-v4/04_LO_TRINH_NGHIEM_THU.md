@@ -187,6 +187,19 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
 - **Không đạt:** v4 vẫn hiện, gắn nhãn "mô tả"; báo cáo ghi rõ cổng nào trượt.
 - **Không công bố lợi thế giao dịch** từ EW-r1. Đây là kiểm định độ đúng của cách đếm, không phải kiểm định lợi nhuận.
 
+## Kết quả EW7 · EW-r1 (03/12/2026)
+
+- Tệp đặt trước `backend/src/market/elliott/EW-r1-prereg.md` commit **trước** lần chạy (commit `440eaffe`); script `scripts/elliott-ewr1.ts` từ chối chạy nếu tệp chưa commit hoặc mã băm nhãn / cấu hình khác. Chạy một lần; chi tiết [09_EWR1_KET_QUA.md](09_EWR1_KET_QUA.md), dữ liệu `src/lib/quant-core/elliott/eval/ewr1-result.json`.
+- **EW-r1 KHÔNG ĐẠT (trượt G3, G5):**
+  - G1 M7 = 0 — ĐẠT;
+  - G2 M6 100% (phủ 100%) — ĐẠT;
+  - G3 M2 Tuần ngoài mẫu 33,3% (15 nhãn) < 60% — KHÔNG ĐẠT;
+  - G4 M4 Tuần 21,4% / Ngày 19,8% (mốc + 10: 16,2% / 16,6%) — ĐẠT;
+  - G5 M5 Tuần 1,687 / Ngày 2,166 > 1 — KHÔNG ĐẠT.
+- **Quyết định theo tệp đặt trước:** v4 vẫn hiện trong Elliott Pro (Tổng quan / Quy tắc / Hiệu quả từ EW5) với nhãn **MÔ TẢ**; dòng bằng chứng và thẻ Hiệu quả hiện từng cổng. Cột Elliott ở các bộ lọc không đổi. Không chỉnh engine rồi chạy lại dưới tên EW-r1; lần thử mới cần tệp EW-r2.
+- Phần ngoài mẫu đã dùng để báo cáo EW2–EW4 nên không phải dữ liệu chưa thấy; dữ liệu chưa thấy là sổ `ew-v4` thời gian thực (EW6, cần `railway up`).
+- Hướng cải thiện nếu muốn thử EW-r2: chuẩn hoá bậc (chẩn đoán EW4 §4) cho G3; giảm lật nhãn bậc lớn cho G5.
+
 ## Ước lượng
 
 | Bước | Khối lượng |

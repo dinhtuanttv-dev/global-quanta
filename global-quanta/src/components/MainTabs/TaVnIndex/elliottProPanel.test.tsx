@@ -54,7 +54,7 @@ describe("EP4 — bảng Elliott Pro", () => {
     expect(el.querySelector("[data-testid=elliott-v4-card-primary]")!.textContent).toMatch(/Chính/);
     expect(el.querySelector("[data-testid=elliott-v4-nested]")!.textContent).toMatch(/✓/);
     expect(el.querySelector("[data-testid=elliott-v3-frames]")).toBeNull();
-    expect(el.textContent).toMatch(/THỬ NGHIỆM · ew-v4\.2/);
+    expect(el.textContent).toMatch(/MÔ TẢ · ew-v4\.2 · .* EW-r1 KHÔNG ĐẠT \(trượt G3, G5\)/);
     // Bàn phím: → sang thẻ kế tiếp.
     await act(async () => { el.querySelector("[role=tablist]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); });
     expect(el.querySelector("[data-testid=elliott-pro-scenarios]")).not.toBeNull();
