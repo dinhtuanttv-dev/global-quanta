@@ -63,6 +63,8 @@ import type { DrawingToolType, DrawnPrimitive, DomainPoint } from "../../../lib/
 import type { AnalysisController as Controller } from "../../../lib/ta-command-center/AnalysisController";
 import type { LayerState, LayerKey } from "../../../lib/ta-command-center/LayerManager";
 import { usePatternDetail } from "../../../hooks/usePatterns";
+import { insightsOf } from "../../../lib/ta-command-center/patterns/patternInsights";
+import { alertOverlayItems } from "../../../lib/ta-command-center/chart/alertOverlayScene";
 import { toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
 import { structure3Levels, structure3Markers, structure3SceneItems, structure3TfFor, type StructureMode } from "../../../lib/ta-command-center/chart/structure3Scene";
 import { useStructureSummary } from "../../../hooks/useStructure";
@@ -762,6 +764,19 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // P5: mô hình giá Pring (Pattern Scanner v2) — chỉ tải khi bật lớp, khung D / W.
   const pringOn = Boolean(layerState?.pring) && (timeframe === "D" || timeframe === "W") && !TA_INDICES.some((x) => x.symbol === ticker);
   const pringDetail = usePatternDetail(pringOn ? ticker : null);
+  // Smart Note Blueprint v2 (Bước 2): chi tiết Pattern Scanner khi mở Smart Note hoặc đang vẽ mô hình -> sao / Form-Fit / hội tụ nến.
+  const smartDetail = usePatternDetail(ws.inspectorTab === "notes" || noteDrawn?.source === "patterns" ? ticker : null);
+  const insights = useMemo(() => insightsOf(smartDetail.data), [smartDetail.data]);
+  const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
+  const alertOverlay = useMemo(() => {
+    const ins = noteDrawn?.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
+    const items = alertOverlayItems({
+      topFit: ins?.fit?.isTopFit && ins.fit.projected ? { id: `fit:${ins.id}`, ...ins.fit.projected, label: "Dự kiến kích hoạt (Top-Fit)" } : null,
+      confluence: ins?.confluence ?? [],
+      emphasisId: noteEmphasis,
+    });
+    return items.length ? items : null;
+  }, [noteDrawn, insights, noteEmphasis]);
   const pringScene = useMemo(() => (pringOn && pringDetail.data ? (timeframe === "W" ? toChartWeekly(pringDetail.data.weekly) : pringDetail.data.daily) : null), [pringOn, pringDetail.data, timeframe]);
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
@@ -780,8 +795,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
     profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput,
-    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems,
-  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, shapeDraft, priceDigits, timeframe, noteItems]);
+    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems, alertOverlay,
+  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);

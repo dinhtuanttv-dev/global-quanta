@@ -49,6 +49,8 @@ export interface SceneInput {
   sessionBreaks?: boolean;
   /** Smart Note v2 (N3): phần tử của mô hình bộ lọc đang "Vẽ lên chart" (noteSceneItems). */
   noteOverlay?: SceneItem[] | null;
+  /** Smart Note Blueprint v2 (Bước 2): alertOverlayItems — chuông cảnh báo, điểm dự kiến Top-Fit, nến hội tụ. */
+  alertOverlay?: SceneItem[] | null;
 }
 
 /** Số phiên vẽ histogram trên khung intraday (POC còn "naked" của các phiên cũ hơn vẫn vẽ thành đường). */
@@ -275,6 +277,8 @@ export function buildScene(inp: SceneInput): Scene {
   if (layers?.pring && inp.pring?.length) items.push(...pringSceneItems(bars, inp.pring));
   // Smart Note v2 (N3): mô hình bộ lọc người dùng bấm "Vẽ lên chart" — lớp tạm, không phụ thuộc công tắc lớp (mặc định không vẽ).
   if (inp.noteOverlay?.length) items.push(...inp.noteOverlay);
+  // Smart Note Blueprint v2 (Bước 2): lớp cảnh báo / Top-Fit / hội tụ nến — song song với lớp Pring.
+  if (inp.alertOverlay?.length) items.push(...inp.alertOverlay);
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));
     return { items, labelBudget: ELLIOTT_PRO_LABEL_BUDGET[inp.elliottPro.mode] };
