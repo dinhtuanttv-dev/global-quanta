@@ -34,7 +34,7 @@ import ProvenanceBadge from "./ProvenanceBadge";
 import { hitTest, type HitPart } from "../../../lib/ta-command-center/chart/drawingHit";
 import { shiftPrimitive, type PrimitivePatch } from "../../../lib/ta-command-center/DrawingManager";
 import type { SceneItem } from "../../../lib/ta-command-center/chart/scene";
-import { TVChartManager, type ChartMarkerInput, type PaneKind } from "../../../lib/ta-command-center/TVChartManager";
+import { TVChartManager, MIN_RIGHT_OFFSET, type ChartMarkerInput, type PaneKind } from "../../../lib/ta-command-center/TVChartManager";
 /** TA-T7 (D5): tên ngắn của pane chỉ báo trên thanh chip điện thoại. */
 const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI", macd: "MACD", adx: "ADX", flow: "Dòng tiền", foreign: "Khối ngoại", eosc: "Dao động Elliott",
   stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI" };
@@ -148,8 +148,8 @@ const TOOLS: { id: DrawingToolType; label: string; short: string; icon: typeof S
 ];
 
 const NO_ACTIONS: CorporateActionMark[] = [];
-/** Bề rộng bảng chi tiết (px): mặc định 292 như cũ; kéo trong [240, 720] (không quá 60% workspace). */
-const INSP_W_KEY = "gq.ta.inspectorW.v1", INSP_W_DEFAULT = 292, INSP_W_MIN = 240, INSP_W_MAX = 720;
+/** Bề rộng bảng chi tiết (px): mặc định 320 (Pha A, trước 292); kéo trong [240, 720] (không quá 60% workspace). */
+const INSP_W_KEY = "gq.ta.inspectorW.v1", INSP_W_DEFAULT = 320, INSP_W_MIN = 240, INSP_W_MAX = 720;
 const VSA_LABEL: Record<string, string> = {
   "Selling Climax": "SC", "Buying Climax": "BC", "Stopping Volume": "SV", "No Demand": "ND", "No Supply": "NS",
   Upthrust: "UT", Shakeout: "SO", Absorption: "ABS",
@@ -866,7 +866,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (!tv) return;
     const close = currentBars[currentBars.length - 1]?.close ?? 0;
     tv.setPriceLevels(structureOn && !replayed ? structure3Levels(structure.data, structureMode, close) : []);
-    const structureRoom = structureOn && structureMode !== "overview" && timeframe === "D" ? 18 : 6;
+    const structureRoom = structureOn && structureMode !== "overview" && timeframe === "D" ? 18 : MIN_RIGHT_OFFSET;
     // DW3: chừa đủ chỗ cho đường kịch bản Elliott (nến xa nhất + 4, tối đa 60) khi lớp đang bật.
     const proj = layerState?.elliottProj && elliottScene?.primary ? elliottProjection(elliottScene.primary, close) : null;
     // EP3: mọi đường tương lai của scene (Elliott Pro, kịch bản cũ…) — chừa đủ chỗ (≤ 60 nến).
