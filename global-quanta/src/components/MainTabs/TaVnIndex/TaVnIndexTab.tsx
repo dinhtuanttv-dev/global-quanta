@@ -18,6 +18,9 @@ import SepaPanel from "./SepaPanel";
 /** Elliott Pro v4 · EW0: trang duyệt nhãn chuẩn — chỉ khi có ?elliottGold=1 (không vào menu, tải riêng khi cần). */
 const ElliottGoldReview = lazy(() => import("./elliott/ElliottGoldReview"));
 const showGoldReview = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("elliottGold") === "1";
+/** Wyckoff Pro · WP0: trang duyệt nhãn chuẩn Wyckoff — chỉ khi có ?wyckoffGold=1. */
+const WyckoffGoldReview = lazy(() => import("./wyckoff/WyckoffGoldReview"));
+const showWyckoffGold = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("wyckoffGold") === "1";
 
 /** Smart Note v2 (N3): bộ lọc -> nguồn mô hình. AI Chart Vision không phải bộ lọc mô hình. */
 const SUBTAB_SOURCE: Partial<Record<SubTabKey, NoteSource>> = { pattern: "patterns", convergence: "convergence", golden: "sepa", camslim: "camslim", "base-breakout": "base-breakout", sepa: "sepa" };
@@ -145,6 +148,11 @@ export default function TaVnIndexTab() {
       {showGoldReview() && (
         <Suspense fallback={<p className="text-[11px] text-slate-400">Đang mở trang duyệt nhãn Elliott…</p>}>
           <PanelBoundary label="Duyệt nhãn chuẩn Elliott"><ElliottGoldReview /></PanelBoundary>
+        </Suspense>
+      )}
+      {showWyckoffGold() && (
+        <Suspense fallback={<p className="text-[11px] text-slate-400">Đang mở trang duyệt nhãn Wyckoff…</p>}>
+          <PanelBoundary label="Duyệt nhãn chuẩn Wyckoff"><WyckoffGoldReview /></PanelBoundary>
         </Suspense>
       )}
       {/* Thanh tab con cấp 1 — chuẩn dự án .q-subtabs (như Elite10Hub / Tổng quan); phím ← → chuyển tab. */}
