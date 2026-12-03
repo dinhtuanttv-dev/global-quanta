@@ -3999,7 +3999,7 @@ var sigScore = (nodes2, expect) => {
   });
   return s;
 };
-var CFG_OFF = { rankOf: null, strictMotive: false, edgeStart: false };
+var CFG_OFF = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false };
 var CFG = CFG_OFF;
 var RANK_BONUS = 0.15;
 var rankBonus = (a, b) => CFG.rankOf ? RANK_BONUS * (CFG.rankOf(a.i) + CFG.rankOf(b.i)) : 0;
@@ -4054,7 +4054,7 @@ function candidatesAt(c, nodes2, j, level) {
     }
   }
   const rest = m - j;
-  if (rest >= 1 && rest <= 4) {
+  if (!CFG.noEdge && rest >= 1 && rest <= 4) {
     const p = pts2(rest), seg = nodes2.slice(j);
     if (extremesOk(c, p)) {
       const L = (a, b) => Math.abs(b.price - a.price);
@@ -4105,7 +4105,7 @@ function parseLevel(c, nodes2, level, K = 2) {
     const cands = candidatesAt(c, nodes2, j, level);
     for (const prev of best[j]) {
       const orphan = { ...nodes2[j], level, kind: "orphan", pattern: null, children: [nodes2[j]], complete: true, childLabels: [], sig: 1, score: 0, fit: null };
-      push(j + 1, { score: prev.score + (j === m - 1 ? ORPHAN_EDGE_COST : ORPHAN_COST), nodes: [...prev.nodes, orphan] });
+      push(j + 1, { score: prev.score + (j === m - 1 && !CFG.noEdge ? ORPHAN_EDGE_COST : ORPHAN_COST), nodes: [...prev.nodes, orphan] });
       for (const cd of cands) push(j + cd.len, { score: prev.score + cd.node.score + edgeBonus(prev, cd), nodes: [...prev.nodes, cd.node] });
     }
   }
@@ -4116,7 +4116,7 @@ function assignLabels(n) {
   n.childLabels = n.children.map((_, k) => waveLabel(n.level, k, n.pattern));
 }
 function buildWaveTree(candles, opts = {}) {
-  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart };
+  CFG = { rankOf: opts.rankOf ?? null, strictMotive: !!opts.strictMotive, edgeStart: !!opts.edgeStart, noEdge: false };
   try {
     return buildWaveTreeInner(candles, opts);
   } finally {

@@ -78,6 +78,15 @@ Merge và `railway up` chỉ khi có câu cho phép đích danh.
   - M2 ngoài mẫu tăng ≥ 10 điểm % so với EW0 (Tuần).
   - M7 = 0.
 
+## Kết quả EW3 (03/12/2026)
+
+- Chi tiết: [07_EW3_KET_QUA.md](07_EW3_KET_QUA.md), dữ liệu máy đọc `src/lib/quant-core/elliott/eval/ew3-result.json`. Chạy lại: `npx vite-node scripts/elliott-ew3-compare.ts oos` (thiết kế: `… is`).
+- Engine `ew-v4.1`: `v4/degree.ts` (thang biên độ 1% · 2^k chung mọi khung), `v4/scaleTree.ts` (cây từ trên xuống, chọn điểm chia theo cấu trúc hợp lệ + loại sóng bậc trên chờ), `v4/jointParse.ts` (Tuần đếm trước, Ngày giữ nguyên bậc / nhãn Tuần và chỉ chia tiếp). v3.1 khớp từng cây với bản trước (kiểm thử dấu vân tay); v4.0 giữ nguyên.
+- **Nghiệm thu ĐẠT** (ngoài mẫu, chạy một lần): M6 100% (phủ 98,2%); M2 ngoài mẫu Tuần 33,3% (EW0 0% / 6,7%); M7 = 0. Thêm: M4 Tuần 18,3%, Ngày 19,7% (EW2 8,7% / 7,6%).
+- **Điểm yếu:** M5 Ngày 2,21 (EW2 1,19) — cổng EW2 ở khung Ngày không còn đạt; dữ liệu giả nhiễu 0,5% M2 47,8% (v4.0 65,1%); M2 Tuần chỉ 15 nhãn chấm; khung Tháng và bậc theo thời lượng chưa làm.
+- Khác kế hoạch: bậc theo **biên độ** (chưa dùng thời lượng — nhãn nháp không theo bảng thời lượng sách).
+- Giao diện, panel, sổ `ew-scn-1.0` không đổi. `quantCore.mjs` đóng gói lại vì `v3/waveTree.ts` có thêm móc (mặc định tắt); hành vi Gateway không đổi.
+
 ## EW4 · Điểm theo hướng dẫn
 
 - **Thêm:** `v4/guidelines.ts`. Các đặc trưng:
