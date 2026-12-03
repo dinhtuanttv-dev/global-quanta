@@ -21,3 +21,11 @@ Thumbs.db
 *.log
 .vercel
 .env*
+
+# Multi-AI (Claude/GPT/Gemini): khong commit khoa hay cau hinh dang nhap CLI
+!.env.example
+*.key
+*.pem
+credentials*.json
+.gemini/
+.codex/
