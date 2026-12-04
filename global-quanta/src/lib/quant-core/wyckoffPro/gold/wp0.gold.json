@@ -1,11 +1,11 @@
 {
- "version": "wp0-gold-ai-2",
+ "version": "wp0-gold-ai-3",
  "stage": 1,
  "status": "approved",
- "approvedBy": "AI (Claude duyệt lại sau kiểm toán GPT T-005, người dùng cho phép 04/12/2026 — docs/wyckoff-pro/12_GOLD_AI_2.md)",
+ "approvedBy": "AI (Claude duyệt lại sau kiểm toán GPT T-005 và kiểm mù T-006, người dùng cho phép 04/12/2026 — docs/wyckoff-pro/12_GOLD_AI_2.md, 17_GOLD_AI_3.md)",
  "approvedAt": "2026-12-04",
- "sha256": "b93882e88c5d7673aa3c1c5980985edd37c6316a78565002f45444f257962efa",
- "rubric": "docs/wyckoff-pro/02_NHAN_CHUAN.md §3 + quy ước docs/wyckoff-pro/10_DUYET_AI.md + quy tắc gold-ai-2 docs/wyckoff-pro/12_GOLD_AI_2.md",
+ "sha256": "587aa06dd7bf3fe6177b47171999f1417bb09a67070dea00c71f60544d8b5ec7",
+ "rubric": "docs/wyckoff-pro/02_NHAN_CHUAN.md §3 + quy ước docs/wyckoff-pro/10_DUYET_AI.md + quy tắc gold-ai-2 docs/wyckoff-pro/12_GOLD_AI_2.md + sửa sau kiểm mù GPT T-006 docs/wyckoff-pro/17_GOLD_AI_3.md",
  "draftMethod": "wp0-draft-1: zigzag k×ATR14 (D 3, W 2); điểm dừng sau nhịp ≥ 15% (D) / 25% (W); climax = KL ≥ 1,8× trung vị 50; range [climax, AR] ± 15%; kiểu theo xu hướng trước × hướng phá; sự kiện theo quy tắc cố định. KHÁC engine được chấm; mọi cấu trúc confidence = low tới khi duyệt.",
  "asOf": "2026-12-03",
  "symbols": [
@@ -2857,7 +2857,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2019-08-02",
-       "end": "2021-05-28",
+       "end": "2020-03-27",
        "support": 6.249,
        "resistance": 8.43,
        "creek": null,
@@ -2900,6 +2900,66 @@
        "outcome": "down",
        "confidence": "low",
        "note": "range 2019 phá xuống cùng cú sốc COVID · src:new"
+      },
+      {
+       "id": "W-2020-04-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-04-03",
+       "end": "2021-01-15",
+       "support": 4.7,
+       "resistance": 8.9,
+       "creek": null,
+       "ice": null,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-04-03"
+        },
+        {
+         "phase": "B",
+         "from": "2020-06-12"
+        },
+        {
+         "phase": "D",
+         "from": "2020-08-07"
+        },
+        {
+         "phase": "E",
+         "from": "2020-10-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2020-04-03",
+         "price": 4.695
+        },
+        {
+         "type": "AR",
+         "date": "2020-05-29",
+         "price": 8.804
+        },
+        {
+         "type": "ST",
+         "date": "2020-06-12",
+         "price": 7.542
+        },
+        {
+         "type": "ST",
+         "date": "2020-07-31",
+         "price": 7.942
+        },
+        {
+         "type": "SOS",
+         "date": "2020-08-07",
+         "price": 9.181
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "gold-ai-3 (T-006): tích luỹ sau đáy COVID — trước đây cấu trúc tái phân phối 2019 kéo dài tới 05/2021 · src:new"
       },
       {
        "id": "W-2021-06-04",
@@ -3028,7 +3088,7 @@
       {
        "id": "W-2023-09-15",
        "kind": "re-accumulation",
-       "schematic": 1,
+       "schematic": 2,
        "slope": "flat",
        "start": "2023-09-15",
        "end": "2025-09-12",
@@ -3044,10 +3104,6 @@
         {
          "phase": "B",
          "from": "2023-11-24"
-        },
-        {
-         "phase": "C",
-         "from": "2025-04-11"
         },
         {
          "phase": "D",
@@ -3080,7 +3136,7 @@
          "price": 18.412
         },
         {
-         "type": "Shakeout",
+         "type": "ST-B",
          "date": "2025-04-11",
          "price": 15.845
         },
@@ -3298,7 +3354,7 @@
       },
       {
        "id": "D-2022-05-13",
-       "kind": "re-accumulation",
+       "kind": "accumulation",
        "schematic": 1,
        "slope": "flat",
        "start": "2022-05-13",
@@ -4683,7 +4739,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2018-04-13",
-       "end": "2021-01-08",
+       "end": "2020-03-27",
        "support": 6.142,
        "resistance": 10.821,
        "creek": null,
@@ -4746,6 +4802,71 @@
        "outcome": "down",
        "confidence": "medium",
        "note": "src:new"
+      },
+      {
+       "id": "W-2020-04-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2020-04-03",
+       "end": "2021-01-08",
+       "support": 2.91,
+       "resistance": 5.18,
+       "creek": null,
+       "ice": null,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2020-04-03"
+        },
+        {
+         "phase": "B",
+         "from": "2020-04-24"
+        },
+        {
+         "phase": "D",
+         "from": "2020-09-18"
+        },
+        {
+         "phase": "E",
+         "from": "2020-10-02"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
+         "date": "2020-04-03",
+         "price": 2.913
+        },
+        {
+         "type": "AR",
+         "date": "2020-04-17",
+         "price": 4.201
+        },
+        {
+         "type": "ST",
+         "date": "2020-04-24",
+         "price": 3.805
+        },
+        {
+         "type": "UA",
+         "date": "2020-07-24",
+         "price": 5.181
+        },
+        {
+         "type": "ST",
+         "date": "2020-07-31",
+         "price": 4.291
+        },
+        {
+         "type": "SOS",
+         "date": "2020-09-18",
+         "price": 5.327
+        }
+       ],
+       "outcome": "up",
+       "confidence": "low",
+       "note": "gold-ai-3 (T-006): tích luỹ sau đáy COVID — trước đây cấu trúc phân phối 2018 kéo dài tới 01/2021 · src:new"
       },
       {
        "id": "W-2021-01-15",
@@ -5364,7 +5485,7 @@
         },
         {
          "phase": "D",
-         "from": "2024-01-05"
+         "from": "2023-12-21"
         },
         {
          "phase": "E",
@@ -5394,8 +5515,8 @@
         },
         {
          "type": "SOS",
-         "date": "2024-01-05",
-         "price": 41.91
+         "date": "2023-12-21",
+         "price": 40.579
         },
         {
          "type": "LPS",
@@ -6977,10 +7098,10 @@
       {
        "id": "D-2022-10-25",
        "kind": "accumulation",
-       "schematic": 1,
+       "schematic": 2,
        "slope": "flat",
        "start": "2022-10-25",
-       "end": "2025-05-30",
+       "end": "2023-10-27",
        "support": 19.982,
        "resistance": 28.071,
        "creek": null,
@@ -6995,16 +7116,12 @@
          "from": "2022-12-27"
         },
         {
-         "phase": "C",
-         "from": "2024-08-05"
-        },
-        {
          "phase": "D",
-         "from": "2025-04-23"
+         "from": "2023-07-17"
         },
         {
          "phase": "E",
-         "from": "2025-05-20"
+         "from": "2023-07-31"
         }
        ],
        "events": [
@@ -7029,34 +7146,89 @@
          "price": 18.971
         },
         {
-         "type": "UA",
-         "date": "2023-08-01",
-         "price": 31.875
+         "type": "SOS",
+         "date": "2023-07-17",
+         "price": 28.409
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "gold-ai-3 (T-006): phá lên 17/07/2023 rồi đóng cửa thủng sàn 27/10/2023 (thất bại) · src:edit"
+      },
+      {
+       "id": "D-2023-11-01",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-01",
+       "end": "2025-05-26",
+       "support": 16.371,
+       "resistance": 23.377,
+       "creek": null,
+       "ice": null,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-01"
         },
         {
-         "type": "ST-B",
+         "phase": "B",
+         "from": "2023-11-24"
+        },
+        {
+         "phase": "D",
+         "from": "2025-03-24"
+        },
+        {
+         "phase": "E",
+         "from": "2025-04-01"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
          "date": "2023-11-01",
          "price": 17.695
         },
         {
-         "type": "Spring",
+         "type": "AR",
+         "date": "2023-11-10",
+         "price": 20.801
+        },
+        {
+         "type": "ST",
+         "date": "2023-11-24",
+         "price": 18.321
+        },
+        {
+         "type": "UA",
+         "date": "2024-02-20",
+         "price": 22.486
+        },
+        {
+         "type": "ST",
          "date": "2024-08-05",
          "price": 16.371
         },
         {
-         "type": "Test",
+         "type": "UA",
+         "date": "2024-10-22",
+         "price": 23.377
+        },
+        {
+         "type": "ST",
          "date": "2025-02-11",
          "price": 18.104
         },
         {
          "type": "SOS",
-         "date": "2025-04-23",
-         "price": 28.168
+         "date": "2025-03-24",
+         "price": 24.749
         }
        ],
        "outcome": "up",
        "confidence": "low",
-       "note": "Spring 06/08/2024 KL 5,9× · src:edit"
+       "note": "gold-ai-3 (T-006): nền mới sau thất bại 10/2023; SOS 24/03/2025 · src:edit"
       },
       {
        "id": "D-2025-07-21",
@@ -7393,10 +7565,10 @@
       {
        "id": "W-2022-11-11",
        "kind": "accumulation",
-       "schematic": 1,
+       "schematic": 2,
        "slope": "flat",
        "start": "2022-11-11",
-       "end": "2025-05-30",
+       "end": "2023-10-27",
        "support": 19.862,
        "resistance": 28.071,
        "creek": null,
@@ -7411,16 +7583,12 @@
          "from": "2022-12-30"
         },
         {
-         "phase": "C",
-         "from": "2024-08-09"
-        },
-        {
          "phase": "D",
-         "from": "2025-04-25"
+         "from": "2023-07-21"
         },
         {
          "phase": "E",
-         "from": "2025-05-23"
+         "from": "2023-08-04"
         }
        ],
        "events": [
@@ -7445,34 +7613,94 @@
          "price": 18.971
         },
         {
-         "type": "UA",
-         "date": "2023-08-04",
-         "price": 31.875
+         "type": "SOS",
+         "date": "2023-07-21",
+         "price": 28.601
+        }
+       ],
+       "outcome": "failed",
+       "confidence": "low",
+       "note": "gold-ai-3 (T-006): phá lên 21/07/2023 rồi đóng cửa thủng sàn 27/10/2023 (thất bại); trước đây gộp với nền sau thành một nền 2,5 năm · src:edit"
+      },
+      {
+       "id": "W-2023-11-03",
+       "kind": "accumulation",
+       "schematic": 2,
+       "slope": "flat",
+       "start": "2023-11-03",
+       "end": "2025-05-23",
+       "support": 16.37,
+       "resistance": 23.38,
+       "creek": null,
+       "ice": null,
+       "phases": [
+        {
+         "phase": "A",
+         "from": "2023-11-03"
         },
         {
-         "type": "ST-B",
+         "phase": "B",
+         "from": "2023-11-24"
+        },
+        {
+         "phase": "D",
+         "from": "2025-03-28"
+        },
+        {
+         "phase": "E",
+         "from": "2025-04-11"
+        }
+       ],
+       "events": [
+        {
+         "type": "SC",
          "date": "2023-11-03",
          "price": 17.695
         },
         {
-         "type": "Spring",
+         "type": "AR",
+         "date": "2023-11-10",
+         "price": 20.801
+        },
+        {
+         "type": "ST",
+         "date": "2023-11-24",
+         "price": 18.321
+        },
+        {
+         "type": "UA",
+         "date": "2024-02-23",
+         "price": 22.486
+        },
+        {
+         "type": "ST",
+         "date": "2024-06-28",
+         "price": 17.864
+        },
+        {
+         "type": "ST",
          "date": "2024-08-09",
          "price": 16.371
         },
         {
-         "type": "Test",
+         "type": "UA",
+         "date": "2024-10-25",
+         "price": 23.377
+        },
+        {
+         "type": "ST",
          "date": "2025-02-14",
          "price": 18.104
         },
         {
          "type": "SOS",
-         "date": "2025-04-25",
-         "price": 30.094
+         "date": "2025-03-28",
+         "price": 25.279
         }
        ],
        "outcome": "up",
        "confidence": "low",
-       "note": "nền 2,5 năm, đáy thấp dần; Spring 08/2024 · src:edit"
+       "note": "gold-ai-3 (T-006): nền mới sau thất bại 10/2023; đáy 08/2024 đóng cửa tuần dưới SC (17,33 < 17,70) → ST, không gọi Spring · src:edit"
       },
       {
        "id": "W-2025-10-17",
@@ -8759,11 +8987,11 @@
         },
         {
          "phase": "D",
-         "from": "2025-10-03"
+         "from": "2025-09-29"
         },
         {
          "phase": "E",
-         "from": "2025-10-06"
+         "from": "2025-09-30"
         }
        ],
        "events": [
@@ -8783,9 +9011,9 @@
          "price": 21.491
         },
         {
-         "type": "SOW-minor",
-         "date": "2025-10-03",
-         "price": 17.281
+         "type": "SOW",
+         "date": "2025-09-29",
+         "price": 18.948
         },
         {
          "type": "LPSY",
@@ -9432,8 +9660,8 @@
   }
  ],
  "previous": {
-  "version": "wp0-gold-ai-1",
-  "sha256": "d989d1f08eee7002e0900562002a385b796962c5075b910ac27f5d5b05d9b9d2",
+  "version": "wp0-gold-ai-2",
+  "sha256": "b93882e88c5d7673aa3c1c5980985edd37c6316a78565002f45444f257962efa",
   "approvedAt": "2026-12-04"
  }
 }

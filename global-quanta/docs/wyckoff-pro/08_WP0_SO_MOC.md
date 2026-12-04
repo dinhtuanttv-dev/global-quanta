@@ -2,6 +2,7 @@
 
 > **Trạng thái 04/12/2026: CHÍNH THỨC** trên bộ nhãn đã khoá `wp0-gold-ai-2` (giai đoạn 1, 10 mã, 141 cấu trúc, SHA-256 `b93882e8…`).
 > Bản 2 thay bản `wp0-gold-ai-1` sau kiểm toán GPT (tệp 09, 12). Số mốc trên bản 1 nằm trong lịch sử git của tệp này.
+> **Cập nhật 04/12/2026:** bộ nhãn giai đoạn 1 nay là `wp0-gold-ai-3` (145 cấu trúc, sha `587aa06d…`, tệp 17). `wp0-baseline.json` đã chạy lại trên ai-3. Bảng dưới đây là số trên ai-2; số v2 trên ai-3 nằm ở tệp 17 §4, chênh không quá 0,03. Cổng WY-r1 (a) so với v2 trên cùng tập trong cùng lần chạy.
 
 **Cách đo:**
 - Tiến theo thời gian: bước 5 phiên (Ngày) / 2 tuần (Tuần), mỗi bước engine thấy tối đa 750 nến.
