@@ -229,7 +229,9 @@ export default function WyckoffGoldReview() {
         </div>
       </header>
       <p className="text-[11px] text-slate-400 leading-relaxed">
-        Bản nháp do quy tắc đơn giản dựng ({DRAFT.draftMethod.split(":")[0]}), <b className="text-slate-200">khác engine sẽ được chấm</b>; mọi cấu trúc để tin cậy "thấp" tới khi anh duyệt.
+        {DRAFT.status === "approved"
+          ? <>Bộ nhãn <b className="text-slate-200">đã khoá</b> (mã băm {DRAFT.sha256?.slice(0, 8)}…, {DRAFT.approvedAt}): {DRAFT.approvedBy}. Sửa trên trang này chỉ để đề xuất bản sau, không đổi bộ nhãn đang dùng để chấm.</>
+          : <>Bản nháp do quy tắc đơn giản dựng ({DRAFT.draftMethod.split(":")[0]}), <b className="text-slate-200">khác engine sẽ được chấm</b>; mọi cấu trúc để tin cậy "thấp" tới khi anh duyệt.</>}
         Biên range theo SC/BC và AR (không theo râu climax). Đường xanh dương = hỗ trợ, trắng = kháng cự (vẽ qua Phase A–D); chữ A–E = mốc pha; màu xanh lá = phía mua, đỏ = phía bán.
         Bản sửa chỉ lưu trên máy này; bấm <b className="text-slate-200">Tải JSON</b> hoặc <b className="text-slate-200">Sao chép JSON</b> rồi gửi lại để khoá bản duyệt (mã băm).
         Trong mẫu: {tf === "W" ? "tới hết 2021" : "tới hết 2023"} · ngoài mẫu: sau đó.

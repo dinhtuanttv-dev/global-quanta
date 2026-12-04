@@ -36,15 +36,17 @@ async function render() {
 const q = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; localStorage.clear(); setMarkers.mockClear(); });
 
-describe("WP0 — bản nháp nhãn chuẩn", () => {
-  it("giai đoạn 1 = 10 mã × Ngày + Tuần, mọi cấu trúc tin cậy thấp, không vi phạm tiêu chí", async () => {
+describe("WP0 — bộ nhãn chuẩn đã khoá", () => {
+  it("giai đoạn 1 = 10 mã × Ngày + Tuần, đã khoá đúng mã băm, không vi phạm tiêu chí", async () => {
     const { goldViolations } = await import("../../../../lib/quant-core/wyckoffPro/eval/gold");
+    const { createHash } = await import("node:crypto");
     expect(G.stage).toBe(1);
-    expect(G.status).toBe("draft");
+    expect(G.status).toBe("approved");
+    expect(createHash("sha256").update(JSON.stringify(G.symbols)).digest("hex")).toBe(G.sha256);
     expect(G.symbols.map((s) => s.symbol)).toHaveLength(10);
     for (const s of G.symbols) for (const f of [s.frames.D, s.frames.W]) {
       expect(goldViolations(f)).toEqual([]);
-      for (const x of f.structures) expect(x.confidence).toBe("low");
+      expect(f.structures.length).toBeGreaterThan(0);
     }
   });
 });
