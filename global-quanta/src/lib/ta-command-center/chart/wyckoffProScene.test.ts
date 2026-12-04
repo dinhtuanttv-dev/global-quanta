@@ -96,4 +96,19 @@ describe("Lớp chart Wyckoff Pro", () => {
     expect(texts).toHaveLength(1);
     expect(texts[0]).toMatchObject({ t: "2026-01-26", price: 26, label: { text: "UA ×3" } });
   });
+
+  it("G2: vẽ Creek + JAC/LPS của cấu trúc hiện tại (nhạt, có dấu ·); không vẽ PS/Test", () => {
+    const s = st({ side: "long" });
+    const ann = {
+      levels: [{ structureId: "x", kind: "creek" as const, price: 11, fromIndex: 2, from: "2026-01-23", points: [] }],
+      events: [
+        { structureId: "x", type: "JAC" as const, index: 3, date: "2026-01-30", price: 11.5, confirmedIndex: 3, confirmedDate: "2026-01-30" },
+        { structureId: "x", type: "PS" as const, index: 0, date: "2026-01-09", price: 9, confirmedIndex: 1, confirmedDate: "2026-01-16" },
+      ],
+    };
+    const items = wyckoffProItems({ result: res([s], s), hist, ann }, chart);
+    expect(items.find((i) => i.kind === "hline" && i.label?.text === "Creek (chú thích)")).toMatchObject({ price: 22, t1: "2026-01-19" });
+    expect(items.some((i) => i.kind === "text" && i.label.text === "JAC·")).toBe(true);
+    expect(items.some((i) => i.kind === "text" && i.label.text === "PS·")).toBe(false);
+  });
 });

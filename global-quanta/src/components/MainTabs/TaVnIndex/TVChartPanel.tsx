@@ -58,6 +58,7 @@ import ElliottProPanel from "./ElliottProPanel";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
+import { wyckoffAnnotate } from "../../../lib/quant-core/wyckoffPro/annotate";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
 import { TA_INDICES } from "./TickerSelector";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -778,7 +779,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const b = wyProHist.data?.bars;
     if (!wyProTf || !b || wyProHist.data?.tf !== wyProTf || b.length < (wyProTf === "D" ? 60 : 30)) return null;
     const win = b.slice(-750);
-    return { result: wyckoffPro(win, wyProTf), hist: win.map((x) => ({ date: x.date, close: x.close })) };
+    const result = wyckoffPro(win, wyProTf); return { result, hist: win.map((x) => ({ date: x.date, close: x.close })), ann: wyckoffAnnotate(win, result, wyProTf) };
   }, [wyProHist.data, wyProTf]);
   const elliottScene = useMemo(() => {
     if (intradayElliott) {
