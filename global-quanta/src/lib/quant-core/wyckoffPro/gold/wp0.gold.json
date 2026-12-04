@@ -1,11 +1,11 @@
 {
- "version": "wp0-gold-ai-1",
+ "version": "wp0-gold-ai-2",
  "stage": 1,
  "status": "approved",
- "approvedBy": "AI (Claude duyệt, người dùng uỷ quyền 04/12/2026; GPT kiểm toán sau khoá — docs/wyckoff-pro/10_DUYET_AI.md)",
+ "approvedBy": "AI (Claude duyệt lại sau kiểm toán GPT T-005, người dùng cho phép 04/12/2026 — docs/wyckoff-pro/12_GOLD_AI_2.md)",
  "approvedAt": "2026-12-04",
- "sha256": "d989d1f08eee7002e0900562002a385b796962c5075b910ac27f5d5b05d9b9d2",
- "rubric": "docs/wyckoff-pro/02_NHAN_CHUAN.md §3 + quy ước docs/wyckoff-pro/10_DUYET_AI.md",
+ "sha256": "b93882e88c5d7673aa3c1c5980985edd37c6316a78565002f45444f257962efa",
+ "rubric": "docs/wyckoff-pro/02_NHAN_CHUAN.md §3 + quy ước docs/wyckoff-pro/10_DUYET_AI.md + quy tắc gold-ai-2 docs/wyckoff-pro/12_GOLD_AI_2.md",
  "draftMethod": "wp0-draft-1: zigzag k×ATR14 (D 3, W 2); điểm dừng sau nhịp ≥ 15% (D) / 25% (W); climax = KL ≥ 1,8× trung vị 50; range [climax, AR] ± 15%; kiểu theo xu hướng trước × hướng phá; sự kiện theo quy tắc cố định. KHÁC engine được chấm; mọi cấu trúc confidence = low tới khi duyệt.",
  "asOf": "2026-12-03",
  "symbols": [
@@ -23,7 +23,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2021-01-18",
-       "end": "2021-06-07",
+       "end": "2021-07-01",
        "support": 998.33,
        "resistance": 1178.18,
        "creek": null,
@@ -39,11 +39,11 @@
         },
         {
          "phase": "D",
-         "from": "2021-04-20"
+         "from": "2021-03-01"
         },
         {
          "phase": "E",
-         "from": "2021-05-04"
+         "from": "2021-04-02"
         }
        ],
        "events": [
@@ -64,8 +64,8 @@
         },
         {
          "type": "SOS",
-         "date": "2021-04-20",
-         "price": 1286.32
+         "date": "2021-03-01",
+         "price": 1186.82
         },
         {
          "type": "LPS",
@@ -99,11 +99,11 @@
         },
         {
          "phase": "D",
-         "from": "2021-11-09"
+         "from": "2021-10-11"
         },
         {
          "phase": "E",
-         "from": "2021-11-11"
+         "from": "2021-10-27"
         }
        ],
        "events": [
@@ -129,8 +129,8 @@
         },
         {
          "type": "SOS",
-         "date": "2021-11-09",
-         "price": 1474.2
+         "date": "2021-10-11",
+         "price": 1394.64
         }
        ],
        "outcome": "up",
@@ -140,10 +140,10 @@
       {
        "id": "D-2021-11-26",
        "kind": "distribution",
-       "schematic": 1,
+       "schematic": 2,
        "slope": "flat",
        "start": "2021-11-26",
-       "end": "2022-05-16",
+       "end": "2022-04-26",
        "support": 1400.87,
        "resistance": 1536.45,
        "creek": null,
@@ -158,16 +158,12 @@
          "from": "2022-01-10"
         },
         {
-         "phase": "C",
-         "from": "2022-04-04"
-        },
-        {
          "phase": "D",
-         "from": "2022-04-12"
+         "from": "2022-04-20"
         },
         {
          "phase": "E",
-         "from": "2022-05-04"
+         "from": "2022-04-25"
         }
        ],
        "events": [
@@ -192,19 +188,19 @@
          "price": 1520.78
         },
         {
-         "type": "UTAD",
+         "type": "ST",
          "date": "2022-04-04",
          "price": 1530.95
+        },
+        {
+         "type": "SOW",
+         "date": "2022-04-20",
+         "price": 1384.72
         },
         {
          "type": "LPSY",
          "date": "2022-04-25",
          "price": 1382.13
-        },
-        {
-         "type": "SOW",
-         "date": "2022-04-26",
-         "price": 1261.4
         }
        ],
        "outcome": "down",
@@ -237,7 +233,7 @@
         },
         {
          "phase": "E",
-         "from": "2022-10-04"
+         "from": "2022-10-03"
         }
        ],
        "events": [
@@ -263,8 +259,8 @@
         },
         {
          "type": "SOW",
-         "date": "2022-09-30",
-         "price": 1099.44
+         "date": "2022-09-29",
+         "price": 1126.07
         },
         {
          "type": "LPSY",
@@ -282,7 +278,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-11-16",
-       "end": "2023-08-08",
+       "end": "2023-10-31",
        "support": 873.78,
        "resistance": 1124.3,
        "creek": null,
@@ -298,11 +294,11 @@
         },
         {
          "phase": "D",
-         "from": "2023-06-12"
+         "from": "2023-06-22"
         },
         {
          "phase": "E",
-         "from": "2023-07-10"
+         "from": "2023-07-24"
         }
        ],
        "events": [
@@ -332,9 +328,14 @@
          "price": 1029.19
         },
         {
-         "type": "SOS",
+         "type": "SOS-minor",
          "date": "2023-06-12",
          "price": 1116.02
+        },
+        {
+         "type": "SOS",
+         "date": "2023-06-22",
+         "price": 1127.54
         },
         {
          "type": "LPS",
@@ -352,7 +353,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2023-11-01",
-       "end": "2024-03-06",
+       "end": "2024-03-27",
        "support": 1020.01,
        "resistance": 1132.75,
        "creek": null,
@@ -368,11 +369,11 @@
         },
         {
          "phase": "D",
-         "from": "2024-01-22"
+         "from": "2024-01-03"
         },
         {
          "phase": "E",
-         "from": "2024-02-01"
+         "from": "2024-01-10"
         }
        ],
        "events": [
@@ -398,8 +399,8 @@
         },
         {
          "type": "SOS",
-         "date": "2024-01-22",
-         "price": 1186.96
+         "date": "2024-01-03",
+         "price": 1144.17
         }
        ],
        "outcome": "up",
@@ -436,7 +437,7 @@
         },
         {
          "phase": "E",
-         "from": "2025-07-08"
+         "from": "2025-05-28"
         }
        ],
        "events": [
@@ -477,8 +478,8 @@
         },
         {
          "type": "SOS",
-         "date": "2025-07-03",
-         "price": 1392.39
+         "date": "2025-05-14",
+         "price": 1310.57
         },
         {
          "type": "LPS",
@@ -516,7 +517,7 @@
         },
         {
          "phase": "E",
-         "from": "2025-10-14"
+         "from": "2025-10-10"
         }
        ],
        "events": [
@@ -542,8 +543,8 @@
         },
         {
          "type": "SOS",
-         "date": "2025-10-14",
-         "price": 1794.58
+         "date": "2025-10-09",
+         "price": 1717.65
         }
        ],
        "outcome": "failed",
@@ -631,11 +632,11 @@
         },
         {
          "phase": "D",
-         "from": "2013-12-13"
+         "from": "2014-01-17"
         },
         {
          "phase": "E",
-         "from": "2014-01-10"
+         "from": "2014-01-24"
         }
        ],
        "events": [
@@ -655,9 +656,14 @@
          "price": 462.13
         },
         {
-         "type": "SOS",
+         "type": "SOS-minor",
          "date": "2013-12-13",
          "price": 514.13
+        },
+        {
+         "type": "SOS",
+         "date": "2014-01-17",
+         "price": 549.88
         }
        ],
        "outcome": "up",
@@ -694,7 +700,7 @@
         },
         {
          "phase": "E",
-         "from": "2016-09-09"
+         "from": "2016-09-23"
         }
        ],
        "events": [
@@ -725,8 +731,8 @@
         },
         {
          "type": "SOS",
-         "date": "2016-07-15",
-         "price": 681.75
+         "date": "2016-07-08",
+         "price": 665.53
         },
         {
          "type": "LPS",
@@ -744,7 +750,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2018-04-13",
-       "end": "2020-03-27",
+       "end": "2020-03-13",
        "support": 884.75,
        "resistance": 1045.6,
        "creek": null,
@@ -764,7 +770,7 @@
         },
         {
          "phase": "E",
-         "from": "2020-02-28"
+         "from": "2020-03-13"
         }
        ],
        "events": [
@@ -789,7 +795,7 @@
          "price": 1028.97
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2020-02-07",
          "price": 891.85
         },
@@ -797,6 +803,11 @@
          "type": "LPSY",
          "date": "2020-02-14",
          "price": 943.11
+        },
+        {
+         "type": "SOW",
+         "date": "2020-02-28",
+         "price": 872.46
         }
        ],
        "outcome": "down",
@@ -825,11 +836,11 @@
         },
         {
          "phase": "D",
-         "from": "2020-11-27"
+         "from": "2020-09-25"
         },
         {
          "phase": "E",
-         "from": "2020-12-18"
+         "from": "2020-11-20"
         }
        ],
        "events": [
@@ -850,8 +861,8 @@
         },
         {
          "type": "SOS",
-         "date": "2020-11-27",
-         "price": 1010.22
+         "date": "2020-09-25",
+         "price": 914.51
         },
         {
          "type": "LPS",
@@ -885,11 +896,11 @@
         },
         {
          "phase": "D",
-         "from": "2021-10-29"
+         "from": "2021-10-15"
         },
         {
          "phase": "E",
-         "from": "2021-11-12"
+         "from": "2021-10-29"
         }
        ],
        "events": [
@@ -910,8 +921,8 @@
         },
         {
          "type": "SOS",
-         "date": "2021-11-12",
-         "price": 1474.98
+         "date": "2021-10-15",
+         "price": 1400.78
         }
        ],
        "outcome": "up",
@@ -921,10 +932,10 @@
       {
        "id": "W-2021-11-26",
        "kind": "distribution",
-       "schematic": 1,
+       "schematic": 2,
        "slope": "flat",
        "start": "2021-11-26",
-       "end": "2022-05-20",
+       "end": "2022-04-29",
        "support": 1400.87,
        "resistance": 1536.45,
        "creek": null,
@@ -939,16 +950,12 @@
          "from": "2022-02-25"
         },
         {
-         "phase": "C",
-         "from": "2022-04-08"
-        },
-        {
          "phase": "D",
          "from": "2022-04-22"
         },
         {
          "phase": "E",
-         "from": "2022-05-13"
+         "from": "2022-04-29"
         }
        ],
        "events": [
@@ -968,7 +975,7 @@
          "price": 1520.78
         },
         {
-         "type": "UTAD",
+         "type": "ST",
          "date": "2022-04-08",
          "price": 1530.95
         },
@@ -979,8 +986,8 @@
         },
         {
          "type": "SOW",
-         "date": "2022-04-29",
-         "price": 1261.4
+         "date": "2022-04-22",
+         "price": 1352.43
         }
        ],
        "outcome": "down",
@@ -993,7 +1000,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-11-18",
-       "end": "2023-09-08",
+       "end": "2024-03-22",
        "support": 873.78,
        "resistance": 1099.45,
        "creek": null,
@@ -1009,7 +1016,7 @@
         },
         {
          "phase": "D",
-         "from": "2023-06-30"
+         "from": "2023-06-09"
         },
         {
          "phase": "E",
@@ -1039,8 +1046,8 @@
         },
         {
          "type": "SOS",
-         "date": "2023-06-30",
-         "price": 1140.56
+         "date": "2023-06-09",
+         "price": 1115.14
         },
         {
          "type": "LPS",
@@ -1058,7 +1065,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2024-03-29",
-       "end": "2025-10-10",
+       "end": "2025-07-11",
        "support": 1165.99,
        "resistance": 1306.01,
        "creek": null,
@@ -1082,7 +1089,7 @@
         },
         {
          "phase": "E",
-         "from": "2025-07-04"
+         "from": "2025-06-20"
         }
        ],
        "events": [
@@ -1118,13 +1125,13 @@
         },
         {
          "type": "Test",
-         "date": "2025-04-11",
-         "price": 1073.61
+         "date": "2025-04-25",
+         "price": 1136.98
         },
         {
          "type": "SOS",
-         "date": "2025-07-25",
-         "price": 1534.51
+         "date": "2025-05-23",
+         "price": 1331.93
         }
        ],
        "outcome": "up",
@@ -1196,7 +1203,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2021-01-13",
-       "end": "2021-03-17",
+       "end": "2021-02-17",
        "support": 22.811,
        "resistance": 25.843,
        "creek": null,
@@ -1212,11 +1219,11 @@
         },
         {
          "phase": "D",
-         "from": "2021-02-17"
+         "from": "2021-02-03"
         },
         {
          "phase": "E",
-         "from": "2021-03-01"
+         "from": "2021-02-04"
         }
        ],
        "events": [
@@ -1237,8 +1244,8 @@
         },
         {
          "type": "SOS",
-         "date": "2021-02-17",
-         "price": 29.935
+         "date": "2021-02-03",
+         "price": 26.752
         }
        ],
        "outcome": "up",
@@ -1271,7 +1278,7 @@
         },
         {
          "phase": "E",
-         "from": "2022-03-25"
+         "from": "2022-03-31"
         }
        ],
        "events": [
@@ -1307,8 +1314,8 @@
         },
         {
          "type": "SOS",
-         "date": "2022-03-31",
-         "price": 49.208
+         "date": "2022-03-29",
+         "price": 46.672
         }
        ],
        "outcome": "up",
@@ -1341,7 +1348,7 @@
         },
         {
          "phase": "E",
-         "from": "2022-10-21"
+         "from": "2022-11-15"
         }
        ],
        "events": [
@@ -1367,8 +1374,8 @@
         },
         {
          "type": "SOW",
-         "date": "2022-10-11",
-         "price": 38.698
+         "date": "2022-10-07",
+         "price": 40.333
         },
         {
          "type": "LPSY",
@@ -1432,8 +1439,8 @@
         },
         {
          "type": "SOS",
-         "date": "2023-07-14",
-         "price": 49.648
+         "date": "2023-06-21",
+         "price": 47.092
         }
        ],
        "outcome": "up",
@@ -1466,7 +1473,7 @@
         },
         {
          "phase": "E",
-         "from": "2024-02-29"
+         "from": "2024-02-02"
         }
        ],
        "events": [
@@ -1487,8 +1494,8 @@
         },
         {
          "type": "SOS",
-         "date": "2024-02-27",
-         "price": 70.245
+         "date": "2024-02-01",
+         "price": 64.087
         }
        ],
        "outcome": "up",
@@ -1525,7 +1532,7 @@
         },
         {
          "phase": "E",
-         "from": "2025-04-01"
+         "from": "2025-04-08"
         }
        ],
        "events": [
@@ -1555,7 +1562,7 @@
          "price": 116.687
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2025-03-14",
          "price": 97.837
         },
@@ -1563,6 +1570,11 @@
          "type": "LPSY",
          "date": "2025-03-18",
          "price": 98.885
+        },
+        {
+         "type": "SOW",
+         "date": "2025-04-03",
+         "price": 84.897
         }
        ],
        "outcome": "down",
@@ -1599,7 +1611,7 @@
         },
         {
          "phase": "E",
-         "from": "2026-03-18"
+         "from": "2026-03-09"
         }
        ],
        "events": [
@@ -1646,7 +1658,7 @@
        "start": "2026-03-24",
        "end": "2026-11-03",
        "support": 61.359,
-       "resistance": 71.264,
+       "resistance": 69.424,
        "creek": null,
        "ice": null,
        "phases": [
@@ -1660,11 +1672,11 @@
         },
         {
          "phase": "D",
-         "from": "2026-07-20"
+         "from": "2026-07-15"
         },
         {
          "phase": "E",
-         "from": "2026-10-01"
+         "from": "2026-07-21"
         }
        ],
        "events": [
@@ -1685,8 +1697,8 @@
         },
         {
          "type": "SOW",
-         "date": "2026-07-28",
-         "price": 54.652
+         "date": "2026-07-15",
+         "price": 59.362
         },
         {
          "type": "LPSY",
@@ -1711,7 +1723,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2014-03-21",
-       "end": "2016-09-30",
+       "end": "2017-11-17",
        "support": 5.221,
        "resistance": 7.896,
        "creek": null,
@@ -1727,11 +1739,11 @@
         },
         {
          "phase": "D",
-         "from": "2015-11-20"
+         "from": "2015-11-06"
         },
         {
          "phase": "E",
-         "from": "2016-02-26"
+         "from": "2015-11-13"
         }
        ],
        "events": [
@@ -1757,8 +1769,8 @@
         },
         {
          "type": "SOS",
-         "date": "2015-11-20",
-         "price": 8.745
+         "date": "2015-11-06",
+         "price": 8.666
         },
         {
          "type": "LPS",
@@ -1796,11 +1808,11 @@
         },
         {
          "phase": "D",
-         "from": "2019-05-24"
+         "from": "2019-06-07"
         },
         {
          "phase": "E",
-         "from": "2019-07-12"
+         "from": "2019-08-09"
         }
        ],
        "events": [
@@ -1835,7 +1847,7 @@
          "price": 11.072
         },
         {
-         "type": "SOS",
+         "type": "SOS-minor",
          "date": "2019-05-24",
          "price": 14.34
         },
@@ -1843,6 +1855,11 @@
          "type": "LPS",
          "date": "2019-06-07",
          "price": 13.439
+        },
+        {
+         "type": "SOS",
+         "date": "2019-07-26",
+         "price": 15.35
         }
        ],
        "outcome": "up",
@@ -1855,7 +1872,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2019-11-15",
-       "end": "2021-07-02",
+       "end": "2021-02-05",
        "support": 12.699,
        "resistance": 19.413,
        "creek": null,
@@ -1871,11 +1888,11 @@
         },
         {
          "phase": "D",
-         "from": "2020-12-04"
+         "from": "2020-10-16"
         },
         {
          "phase": "E",
-         "from": "2021-02-05"
+         "from": "2020-11-27"
         }
        ],
        "events": [
@@ -1896,8 +1913,8 @@
         },
         {
          "type": "SOS",
-         "date": "2020-12-04",
-         "price": 21.485
+         "date": "2020-10-16",
+         "price": 20.424
         },
         {
          "type": "LPS",
@@ -1961,8 +1978,8 @@
         },
         {
          "type": "SOS",
-         "date": "2022-04-08",
-         "price": 52.011
+         "date": "2022-04-01",
+         "price": 49.386
         }
        ],
        "outcome": "up",
@@ -1991,11 +2008,7 @@
         },
         {
          "phase": "D",
-         "from": "2022-10-14"
-        },
-        {
-         "phase": "E",
-         "from": "2022-10-28"
+         "from": "2022-10-07"
         }
        ],
        "events": [
@@ -2016,8 +2029,8 @@
         },
         {
          "type": "SOW",
-         "date": "2022-10-14",
-         "price": 38.698
+         "date": "2022-10-07",
+         "price": 40.333
         },
         {
          "type": "LPSY",
@@ -2055,7 +2068,7 @@
         },
         {
          "phase": "E",
-         "from": "2023-07-28"
+         "from": "2023-07-21"
         }
        ],
        "events": [
@@ -2076,8 +2089,8 @@
         },
         {
          "type": "SOS",
-         "date": "2023-07-21",
-         "price": 51.55
+         "date": "2023-06-30",
+         "price": 47.855
         }
        ],
        "outcome": "up",
@@ -2111,10 +2124,6 @@
         {
          "phase": "D",
          "from": "2025-02-28"
-        },
-        {
-         "phase": "E",
-         "from": "2025-04-04"
         }
        ],
        "events": [
@@ -2139,7 +2148,7 @@
          "price": 116.687
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2025-03-28",
          "price": 90.582
         },
@@ -2147,6 +2156,11 @@
          "type": "LPSY",
          "date": "2025-03-28",
          "price": 97.164
+        },
+        {
+         "type": "SOW",
+         "date": "2025-04-04",
+         "price": 78.988
         }
        ],
        "outcome": "down",
@@ -2159,7 +2173,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2025-04-11",
-       "end": "2026-07-31",
+       "end": null,
        "support": 73.154,
        "resistance": 97.858,
        "creek": null,
@@ -2183,7 +2197,7 @@
         },
         {
          "phase": "E",
-         "from": "2026-04-17"
+         "from": "2026-03-20"
         }
        ],
        "events": [
@@ -2209,8 +2223,8 @@
         },
         {
          "type": "SOW",
-         "date": "2026-03-13",
-         "price": 66.531
+         "date": "2026-03-06",
+         "price": 71.44
         },
         {
          "type": "LPSY",
@@ -2240,7 +2254,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2021-01-13",
-       "end": "2021-05-31",
+       "end": "2021-04-14",
        "support": 15.052,
        "resistance": 17.102,
        "creek": null,
@@ -2264,7 +2278,7 @@
         },
         {
          "phase": "E",
-         "from": "2021-03-01"
+         "from": "2021-03-19"
         }
        ],
        "events": [
@@ -2299,7 +2313,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2021-06-01",
-       "end": "2022-06-15",
+       "end": "2022-06-20",
        "support": 22.52,
        "resistance": 28.815,
        "creek": null,
@@ -2323,7 +2337,7 @@
         },
         {
          "phase": "E",
-         "from": "2022-04-12"
+         "from": "2022-01-24"
         }
        ],
        "events": [
@@ -2388,7 +2402,7 @@
         },
         {
          "phase": "E",
-         "from": "2022-10-17"
+         "from": "2022-10-04"
         }
        ],
        "events": [
@@ -2428,7 +2442,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-11-16",
-       "end": "2023-08-17",
+       "end": "2023-09-12",
        "support": 7.98,
        "resistance": 15.318,
        "creek": null,
@@ -2448,7 +2462,7 @@
         },
         {
          "phase": "E",
-         "from": "2023-06-12"
+         "from": "2023-06-23"
         }
        ],
        "events": [
@@ -2505,10 +2519,6 @@
         {
          "phase": "D",
          "from": "2024-02-27"
-        },
-        {
-         "phase": "E",
-         "from": "2024-02-29"
         }
        ],
        "events": [
@@ -2567,7 +2577,7 @@
         },
         {
          "phase": "E",
-         "from": "2025-08-01"
+         "from": "2025-07-16"
         }
        ],
        "events": [
@@ -2732,7 +2742,7 @@
         },
         {
          "phase": "E",
-         "from": "2016-06-17"
+         "from": "2016-06-24"
         }
        ],
        "events": [
@@ -2797,7 +2807,7 @@
         },
         {
          "phase": "E",
-         "from": "2019-03-15"
+         "from": "2019-01-11"
         }
        ],
        "events": [
@@ -2847,7 +2857,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2019-08-02",
-       "end": "2020-03-27",
+       "end": "2021-05-28",
        "support": 6.249,
        "resistance": 8.43,
        "creek": null,
@@ -2897,7 +2907,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2021-06-04",
-       "end": "2022-06-24",
+       "end": "2022-11-11",
        "support": 22.52,
        "resistance": 28.815,
        "creek": null,
@@ -2921,7 +2931,7 @@
         },
         {
          "phase": "E",
-         "from": "2022-04-08"
+         "from": "2022-05-13"
         }
        ],
        "events": [
@@ -2981,7 +2991,7 @@
         },
         {
          "phase": "E",
-         "from": "2023-06-16"
+         "from": "2023-06-23"
         }
        ],
        "events": [
@@ -3045,7 +3055,7 @@
         },
         {
          "phase": "E",
-         "from": "2025-07-25"
+         "from": "2025-08-08"
         }
        ],
        "events": [
@@ -3102,7 +3112,7 @@
         },
         {
          "phase": "B",
-         "from": "2026-02-27"
+         "from": "2025-10-10"
         },
         {
          "phase": "D",
@@ -3121,13 +3131,18 @@
         },
         {
          "type": "AR",
-         "date": "2026-01-09",
-         "price": 22.631
+         "date": "2025-10-03",
+         "price": 24.416
         },
         {
          "type": "ST",
-         "date": "2026-02-27",
-         "price": 26.514
+         "date": "2025-10-10",
+         "price": 26.559
+        },
+        {
+         "type": "ST-B",
+         "date": "2026-01-09",
+         "price": 22.631
         },
         {
          "type": "SOW",
@@ -3224,7 +3239,7 @@
        "start": "2021-07-01",
        "end": "2022-01-25",
        "support": 40.364,
-       "resistance": 50.596,
+       "resistance": 46.71,
        "creek": null,
        "ice": null,
        "phases": [
@@ -3234,15 +3249,15 @@
         },
         {
          "phase": "B",
-         "from": "2021-10-26"
+         "from": "2021-10-04"
         },
         {
          "phase": "D",
-         "from": "2022-01-24"
+         "from": "2022-01-17"
         },
         {
          "phase": "E",
-         "from": "2022-01-25"
+         "from": "2022-01-18"
         }
        ],
        "events": [
@@ -3258,8 +3273,8 @@
         },
         {
          "type": "ST",
-         "date": "2021-10-26",
-         "price": 40.407
+         "date": "2021-10-04",
+         "price": 40.753
         },
         {
          "type": "UA",
@@ -3273,13 +3288,13 @@
         },
         {
          "type": "SOS",
-         "date": "2022-01-24",
-         "price": 52.137
+         "date": "2022-01-17",
+         "price": 49.07
         }
        ],
-       "outcome": "failed",
+       "outcome": "up",
        "confidence": "low",
-       "note": "phá lên 01/2022 rồi rơi về 40 · src:new"
+       "note": "gold-ai-2: biên trên = UA 46,71, B từ lần test 04/10, chưa quy thất bại riêng (T-005) · src:new"
       },
       {
        "id": "D-2022-05-13",
@@ -3511,7 +3526,7 @@
         },
         {
          "phase": "D",
-         "from": "2026-03-09"
+         "from": "2026-05-21"
         },
         {
          "phase": "E",
@@ -3535,7 +3550,7 @@
          "price": 78.146
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2026-03-09",
          "price": 56.824
         },
@@ -3545,9 +3560,9 @@
          "price": 65.651
         },
         {
-         "type": "SOW-minor",
-         "date": "2026-07-23",
-         "price": 52.6
+         "type": "SOW",
+         "date": "2026-07-22",
+         "price": 54.048
         },
         {
          "type": "LPSY",
@@ -3572,7 +3587,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2013-04-18",
-       "end": "2014-12-12",
+       "end": "2014-12-05",
        "support": 5.669,
        "resistance": 7.348,
        "creek": null,
@@ -3702,7 +3717,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2016-09-09",
-       "end": "2017-12-08",
+       "end": "2018-01-12",
        "support": 13.946,
        "resistance": 18.018,
        "creek": null,
@@ -3757,7 +3772,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2018-03-23",
-       "end": "2020-01-22",
+       "end": "2020-03-20",
        "support": 19.611,
        "resistance": 32.057,
        "creek": null,
@@ -3819,7 +3834,7 @@
        "start": "2020-03-27",
        "end": "2020-12-31",
        "support": 24.237,
-       "resistance": 40.68,
+       "resistance": 38.624,
        "creek": null,
        "ice": null,
        "phases": [
@@ -3833,11 +3848,11 @@
         },
         {
          "phase": "D",
-         "from": "2020-12-11"
+         "from": "2020-11-20"
         },
         {
          "phase": "E",
-         "from": "2021-01-08"
+         "from": "2020-12-18"
         }
        ],
        "events": [
@@ -3858,13 +3873,13 @@
         },
         {
          "type": "SOS",
-         "date": "2020-12-11",
-         "price": 41.836
+         "date": "2020-11-20",
+         "price": 39.609
         }
        ],
        "outcome": "up",
        "confidence": "high",
-       "note": "src:edit"
+       "note": "gold-ai-2: biên trên = AR 38,624 (T-005) · src:edit"
       },
       {
        "id": "W-2021-01-08",
@@ -3966,7 +3981,7 @@
         },
         {
          "phase": "D",
-         "from": "2026-03-27"
+         "from": "2026-05-22"
         }
        ],
        "events": [
@@ -4011,7 +4026,7 @@
          "price": 78.146
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2026-03-27",
          "price": 56.031
         },
@@ -4519,7 +4534,7 @@
         },
         {
          "phase": "B",
-         "from": "2025-11-05"
+         "from": "2025-10-14"
         },
         {
          "phase": "C",
@@ -4541,12 +4556,17 @@
          "price": 31.348
         },
         {
+         "type": "AR",
+         "date": "2025-09-29",
+         "price": 27.085
+        },
+        {
          "type": "ST",
          "date": "2025-10-14",
          "price": 31.526
         },
         {
-         "type": "AR",
+         "type": "ST-B",
          "date": "2025-11-04",
          "price": 23.371
         },
@@ -4663,7 +4683,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2018-04-13",
-       "end": "2020-03-27",
+       "end": "2021-01-08",
        "support": 6.142,
        "resistance": 10.821,
        "creek": null,
@@ -4788,7 +4808,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2021-12-03",
-       "end": "2022-05-13",
+       "end": "2022-06-24",
        "support": 19.705,
        "resistance": 27.799,
        "creek": null,
@@ -4843,7 +4863,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-11-18",
-       "end": "2023-09-15",
+       "end": "2023-08-25",
        "support": 6.96,
        "resistance": 11.653,
        "creek": null,
@@ -4984,7 +5004,7 @@
         },
         {
          "phase": "B",
-         "from": "2025-11-14"
+         "from": "2025-10-17"
         },
         {
          "phase": "C",
@@ -5006,12 +5026,17 @@
          "price": 31.348
         },
         {
+         "type": "AR",
+         "date": "2025-10-03",
+         "price": 27.085
+        },
+        {
          "type": "ST",
          "date": "2025-10-17",
          "price": 31.526
         },
         {
-         "type": "AR",
+         "type": "ST-B",
          "date": "2025-11-07",
          "price": 23.371
         },
@@ -5070,7 +5095,7 @@
         },
         {
          "phase": "B",
-         "from": "2021-03-26"
+         "from": "2021-01-29"
         },
         {
          "phase": "D",
@@ -5089,11 +5114,21 @@
         },
         {
          "type": "AR",
+         "date": "2021-01-27",
+         "price": 41.922
+        },
+        {
+         "type": "ST",
+         "date": "2021-01-29",
+         "price": 36.981
+        },
+        {
+         "type": "UA",
          "date": "2021-02-18",
          "price": 43.476
         },
         {
-         "type": "ST",
+         "type": "ST-B",
          "date": "2021-03-26",
          "price": 38.845
         },
@@ -5180,7 +5215,7 @@
         },
         {
          "phase": "B",
-         "from": "2022-05-17"
+         "from": "2022-04-14"
         },
         {
          "phase": "D",
@@ -5198,12 +5233,17 @@
          "price": 75.75
         },
         {
+         "type": "AR",
+         "date": "2022-04-12",
+         "price": 68.269
+        },
+        {
          "type": "ST",
          "date": "2022-04-14",
          "price": 76.124
         },
         {
-         "type": "AR",
+         "type": "ST-B",
          "date": "2022-05-16",
          "price": 56.672
         },
@@ -5298,9 +5338,9 @@
          "price": 49.419
         }
        ],
-       "outcome": "failed",
+       "outcome": "up",
        "confidence": "medium",
-       "note": "phá lên 07–09/2023 rồi thủng SC 02/11/2023 → thất bại · src:edit"
+       "note": "phá lên 07/2023; 02/11/2023 quay sâu (L thủng SC nhưng đóng cửa trên) — gold-ai-2: không phải thất bại (T-005) · src:edit"
       },
       {
        "id": "D-2023-11-02",
@@ -5373,7 +5413,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2024-08-26",
-       "end": "2025-10-17",
+       "end": "2025-07-25",
        "support": 53.643,
        "resistance": 60.54,
        "creek": null,
@@ -5467,7 +5507,7 @@
         },
         {
          "phase": "D",
-         "from": "2026-03-09"
+         "from": "2026-04-20"
         },
         {
          "phase": "E",
@@ -5501,7 +5541,7 @@
          "price": 91.729
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2026-03-09",
          "price": 74.821
         },
@@ -5540,7 +5580,7 @@
        "start": "2017-11-24",
        "end": "2019-10-04",
        "support": 21.835,
-       "resistance": 30.881,
+       "resistance": 29.602,
        "creek": null,
        "ice": null,
        "phases": [
@@ -5554,11 +5594,11 @@
         },
         {
          "phase": "D",
-         "from": "2019-07-19"
+         "from": "2019-07-12"
         },
         {
          "phase": "E",
-         "from": "2019-08-09"
+         "from": "2019-07-19"
         }
        ],
        "events": [
@@ -5583,14 +5623,19 @@
          "price": 29.602
         },
         {
+         "type": "SOS-minor",
+         "date": "2018-10-26",
+         "price": 28.563
+        },
+        {
          "type": "ST-B",
          "date": "2018-11-02",
          "price": 23.637
         },
         {
          "type": "SOS",
-         "date": "2019-07-19",
-         "price": 32.486
+         "date": "2019-07-12",
+         "price": 30.494
         }
        ],
        "outcome": "up",
@@ -5603,7 +5648,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2020-04-03",
-       "end": "2021-01-15",
+       "end": "2021-07-09",
        "support": 17.255,
        "resistance": 27.981,
        "creek": null,
@@ -5723,7 +5768,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2022-11-18",
-       "end": "2024-08-30",
+       "end": "2024-07-12",
        "support": 33.181,
        "resistance": 46.971,
        "creek": null,
@@ -5797,7 +5842,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2024-09-06",
-       "end": "2025-10-17",
+       "end": "2025-07-18",
        "support": 53.643,
        "resistance": 60.54,
        "creek": null,
@@ -5886,7 +5931,7 @@
         },
         {
          "phase": "D",
-         "from": "2026-03-27"
+         "from": "2026-04-24"
         },
         {
          "phase": "E",
@@ -5915,7 +5960,7 @@
          "price": 91.729
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2026-03-27",
          "price": 72.1
         },
@@ -5957,7 +6002,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2021-09-23",
-       "end": "2022-03-29",
+       "end": "2022-03-08",
        "support": 45.994,
        "resistance": 52.551,
        "creek": null,
@@ -5969,7 +6014,7 @@
         },
         {
          "phase": "B",
-         "from": "2021-10-05"
+         "from": "2021-10-06"
         },
         {
          "phase": "C",
@@ -5991,14 +6036,14 @@
          "price": 45.994
         },
         {
-         "type": "ST",
-         "date": "2021-09-30",
-         "price": 46.026
-        },
-        {
          "type": "AR",
          "date": "2021-10-04",
          "price": 52.551
+        },
+        {
+         "type": "ST",
+         "date": "2021-10-06",
+         "price": 47.28
         },
         {
          "type": "UA",
@@ -6031,7 +6076,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-04-19",
-       "end": "2022-11-15",
+       "end": "2022-11-21",
        "support": 56.275,
        "resistance": 84.768,
        "creek": null,
@@ -6232,7 +6277,7 @@
        "slope": "flat",
        "start": "2024-03-14",
        "end": "2025-12-29",
-       "support": 77.312,
+       "support": 58.054,
        "resistance": 101.666,
        "creek": null,
        "ice": null,
@@ -6247,11 +6292,7 @@
         },
         {
          "phase": "D",
-         "from": "2025-04-09"
-        },
-        {
-         "phase": "E",
-         "from": "2025-12-22"
+         "from": "2025-08-12"
         }
        ],
        "events": [
@@ -6281,7 +6322,7 @@
          "price": 94.665
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2025-04-09",
          "price": 58.054
         },
@@ -6425,8 +6466,8 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2019-06-21",
-       "end": "2020-11-27",
-       "support": 5.889,
+       "end": "2020-08-28",
+       "support": 5.324,
        "resistance": 7.546,
        "creek": null,
        "ice": null,
@@ -6469,6 +6510,11 @@
          "price": 5.665
         },
         {
+         "type": "ST-B",
+         "date": "2020-01-10",
+         "price": 5.324
+        },
+        {
          "type": "Spring",
          "date": "2020-04-03",
          "price": 4.277
@@ -6486,7 +6532,7 @@
        ],
        "outcome": "up",
        "confidence": "low",
-       "note": "Spring = đáy COVID 04/2020 · src:new"
+       "note": "gold-ai-2: sàn hạ về ST-B 5,324 (01/2020) — 12/2019–03/2020 vẫn đi ngang 5,3–6,0; Spring = đáy COVID 04/2020 thủng sàn mới. GPT (T-005) đề xuất tách nền — bất đồng còn lại, độ tin thấp · src:new"
       },
       {
        "id": "W-2022-04-22",
@@ -6564,7 +6610,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-11-25",
-       "end": "2023-10-13",
+       "end": "2023-09-22",
        "support": 33.759,
        "resistance": 48.779,
        "creek": null,
@@ -6619,8 +6665,8 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2024-06-21",
-       "end": "2025-12-26",
-       "support": 77.312,
+       "end": "2025-12-31",
+       "support": 58.054,
        "resistance": 103.599,
        "creek": null,
        "ice": null,
@@ -6635,11 +6681,7 @@
         },
         {
          "phase": "D",
-         "from": "2025-04-11"
-        },
-        {
-         "phase": "E",
-         "from": "2025-12-26"
+         "from": "2025-08-15"
         }
        ],
        "events": [
@@ -6659,7 +6701,7 @@
          "price": 94.665
         },
         {
-         "type": "SOW",
+         "type": "SOW-minor",
          "date": "2025-04-11",
          "price": 58.054
         },
@@ -6751,12 +6793,22 @@
         },
         {
          "phase": "B",
-         "from": "2026-09-18"
+         "from": "2026-08-21"
         }
        ],
        "events": [
         {
          "type": "AR",
+         "date": "2026-08-07",
+         "price": 37.964
+        },
+        {
+         "type": "ST-B",
+         "date": "2026-08-21",
+         "price": 33.736
+        },
+        {
+         "type": "UA",
          "date": "2026-09-11",
          "price": 39.746
         },
@@ -6928,7 +6980,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2022-10-25",
-       "end": "2025-07-18",
+       "end": "2025-05-30",
        "support": 19.982,
        "resistance": 28.071,
        "creek": null,
@@ -7012,7 +7064,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2025-07-21",
-       "end": "2025-10-14",
+       "end": "2025-09-18",
        "support": 42.324,
        "resistance": 47.187,
        "creek": null,
@@ -7231,7 +7283,7 @@
         },
         {
          "phase": "B",
-         "from": "2021-12-24"
+         "from": "2021-11-05"
         },
         {
          "phase": "D",
@@ -7252,6 +7304,11 @@
          "type": "AR",
          "date": "2021-09-24",
          "price": 35.555
+        },
+        {
+         "type": "ST",
+         "date": "2021-11-05",
+         "price": 40.654
         },
         {
          "type": "ST",
@@ -7284,7 +7341,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2022-05-06",
-       "end": "2022-11-04",
+       "end": "2022-10-28",
        "support": 27.695,
        "resistance": 33.849,
        "creek": null,
@@ -7339,7 +7396,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2022-11-11",
-       "end": "2025-07-18",
+       "end": "2025-05-30",
        "support": 19.862,
        "resistance": 28.071,
        "creek": null,
@@ -7863,7 +7920,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2026-01-30",
-       "end": "2026-07-08",
+       "end": "2026-07-31",
        "support": 66.67,
        "resistance": 84.671,
        "creek": null,
@@ -8256,7 +8313,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2026-01-30",
-       "end": "2026-07-31",
+       "end": "2026-07-24",
        "support": 66.67,
        "resistance": 84.671,
        "creek": null,
@@ -8333,7 +8390,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2021-02-24",
-       "end": "2021-12-01",
+       "end": "2021-11-15",
        "support": 12.733,
        "resistance": 15.605,
        "creek": null,
@@ -8686,7 +8743,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2025-09-04",
-       "end": "2026-03-10",
+       "end": "2025-10-22",
        "support": 19.255,
        "resistance": 21.491,
        "creek": null,
@@ -8734,11 +8791,6 @@
          "type": "LPSY",
          "date": "2025-10-17",
          "price": 20.614
-        },
-        {
-         "type": "SOW",
-         "date": "2025-11-03",
-         "price": 16.535
         }
        ],
        "outcome": "down",
@@ -8815,7 +8867,7 @@
        "schematic": 1,
        "slope": "flat",
        "start": "2015-08-14",
-       "end": "2017-05-19",
+       "end": "2017-03-31",
        "support": 3.749,
        "resistance": 5.322,
        "creek": null,
@@ -8874,7 +8926,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2018-04-13",
-       "end": "2019-08-09",
+       "end": "2020-03-27",
        "support": 9.149,
        "resistance": 16.563,
        "creek": null,
@@ -8891,6 +8943,10 @@
         {
          "phase": "D",
          "from": "2018-07-13"
+        },
+        {
+         "phase": "E",
+         "from": "2020-01-31"
         }
        ],
        "events": [
@@ -8940,7 +8996,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2020-04-03",
-       "end": "2021-01-29",
+       "end": "2021-01-22",
        "support": 4.27,
        "resistance": 7.729,
        "creek": null,
@@ -8995,7 +9051,7 @@
        "schematic": 2,
        "slope": "flat",
        "start": "2021-06-04",
-       "end": "2022-01-07",
+       "end": "2021-12-03",
        "support": 11.252,
        "resistance": 17.441,
        "creek": null,
@@ -9374,5 +9430,10 @@
     }
    }
   }
- ]
+ ],
+ "previous": {
+  "version": "wp0-gold-ai-1",
+  "sha256": "d989d1f08eee7002e0900562002a385b796962c5075b910ac27f5d5b05d9b9d2",
+  "approvedAt": "2026-12-04"
+ }
 }

@@ -1,10 +1,10 @@
 {
  "version": "WP0-baseline-1",
- "generatedAt": "2026-12-04T05:27:11.441Z",
+ "generatedAt": "2026-12-04T06:06:55.486Z",
  "gold": {
-  "version": "wp0-gold-ai-1",
+  "version": "wp0-gold-ai-2",
   "status": "approved",
-  "sha256": "d989d1f08eee7002e0900562002a385b796962c5075b910ac27f5d5b05d9b9d2",
+  "sha256": "b93882e88c5d7673aa3c1c5980985edd37c6316a78565002f45444f257962efa",
   "stage": 1
  },
  "method": {
@@ -19,193 +19,193 @@
   "v2|D|in": {
    "frames": 10,
    "steps": 1493,
-   "goldSteps": 1315,
-   "phaseAcc": 0.294,
-   "falseActive": 0.5,
-   "staleRange": 0.173,
-   "sideAcc": 0.52,
-   "sideN": 402,
-   "sideCommittedN": 296,
-   "sideCommitted": 0.726,
-   "sideCoverage": 0.736,
-   "rangeIoU": 0.287,
-   "eventF1": 0.052,
+   "goldSteps": 1319,
+   "phaseAcc": 0.291,
+   "falseActive": 0.523,
+   "staleRange": 0.171,
+   "sideAcc": 0.524,
+   "sideN": 415,
+   "sideCommittedN": 299,
+   "sideCommitted": 0.723,
+   "sideCoverage": 0.721,
+   "rangeIoU": 0.294,
+   "eventF1": 0.055,
    "repaint": 0.046
   },
   "v2|D|out": {
    "frames": 10,
    "steps": 1460,
-   "goldSteps": 1393,
-   "phaseAcc": 0.2,
-   "falseActive": 0.403,
-   "staleRange": 0.118,
-   "sideAcc": 0.447,
-   "sideN": 521,
-   "sideCommittedN": 386,
-   "sideCommitted": 0.586,
-   "sideCoverage": 0.741,
-   "rangeIoU": 0.218,
-   "eventF1": 0.056,
+   "goldSteps": 1360,
+   "phaseAcc": 0.208,
+   "falseActive": 0.48,
+   "staleRange": 0.121,
+   "sideAcc": 0.467,
+   "sideN": 474,
+   "sideCommittedN": 363,
+   "sideCommitted": 0.581,
+   "sideCoverage": 0.766,
+   "rangeIoU": 0.211,
+   "eventF1": 0.059,
    "repaint": 0.046
   },
   "v2|D|all": {
    "frames": 20,
    "steps": 2953,
-   "goldSteps": 2708,
-   "phaseAcc": 0.246,
-   "falseActive": 0.473,
-   "staleRange": 0.144,
-   "sideAcc": 0.482,
-   "sideN": 923,
-   "sideCommittedN": 682,
-   "sideCommitted": 0.647,
-   "sideCoverage": 0.739,
-   "rangeIoU": 0.253,
-   "eventF1": 0.054,
+   "goldSteps": 2679,
+   "phaseAcc": 0.249,
+   "falseActive": 0.507,
+   "staleRange": 0.146,
+   "sideAcc": 0.495,
+   "sideN": 889,
+   "sideCommittedN": 662,
+   "sideCommitted": 0.645,
+   "sideCoverage": 0.745,
+   "rangeIoU": 0.252,
+   "eventF1": 0.057,
    "repaint": 0.046
   },
   "v2|W|in": {
    "frames": 10,
    "steps": 2110,
-   "goldSteps": 1185,
-   "phaseAcc": 0.245,
-   "falseActive": 0.581,
-   "staleRange": 0.309,
-   "sideAcc": 0.49,
-   "sideN": 386,
-   "sideCommittedN": 292,
-   "sideCommitted": 0.64,
-   "sideCoverage": 0.756,
-   "rangeIoU": 0.263,
-   "eventF1": 0.054,
+   "goldSteps": 1276,
+   "phaseAcc": 0.256,
+   "falseActive": 0.573,
+   "staleRange": 0.272,
+   "sideAcc": 0.448,
+   "sideN": 487,
+   "sideCommittedN": 360,
+   "sideCommitted": 0.581,
+   "sideCoverage": 0.739,
+   "rangeIoU": 0.251,
+   "eventF1": 0.067,
    "repaint": 0.019
   },
   "v2|W|out": {
    "frames": 10,
    "steps": 1277,
-   "goldSteps": 1148,
-   "phaseAcc": 0.227,
-   "falseActive": 0.752,
-   "staleRange": 0.376,
-   "sideAcc": 0.475,
-   "sideN": 392,
-   "sideCommittedN": 310,
-   "sideCommitted": 0.645,
-   "sideCoverage": 0.791,
-   "rangeIoU": 0.255,
-   "eventF1": 0.061,
+   "goldSteps": 1162,
+   "phaseAcc": 0.221,
+   "falseActive": 0.722,
+   "staleRange": 0.371,
+   "sideAcc": 0.472,
+   "sideN": 399,
+   "sideCommittedN": 314,
+   "sideCommitted": 0.611,
+   "sideCoverage": 0.787,
+   "rangeIoU": 0.252,
+   "eventF1": 0.051,
    "repaint": 0.019
   },
   "v2|W|all": {
    "frames": 20,
    "steps": 3387,
-   "goldSteps": 2333,
-   "phaseAcc": 0.236,
-   "falseActive": 0.602,
-   "staleRange": 0.342,
-   "sideAcc": 0.483,
-   "sideN": 778,
-   "sideCommittedN": 602,
-   "sideCommitted": 0.643,
-   "sideCoverage": 0.774,
-   "rangeIoU": 0.259,
-   "eventF1": 0.057,
+   "goldSteps": 2438,
+   "phaseAcc": 0.24,
+   "falseActive": 0.591,
+   "staleRange": 0.319,
+   "sideAcc": 0.459,
+   "sideN": 886,
+   "sideCommittedN": 674,
+   "sideCommitted": 0.595,
+   "sideCoverage": 0.761,
+   "rangeIoU": 0.252,
+   "eventF1": 0.059,
    "repaint": 0.019
   },
   "v3|D|in": {
    "frames": 10,
    "steps": 1493,
-   "goldSteps": 1315,
-   "phaseAcc": 0.091,
-   "falseActive": 0.371,
+   "goldSteps": 1319,
+   "phaseAcc": 0.093,
+   "falseActive": 0.391,
    "staleRange": 0.017,
-   "sideAcc": 0.296,
-   "sideN": 402,
-   "sideCommittedN": 214,
-   "sideCommitted": 0.542,
-   "sideCoverage": 0.532,
+   "sideAcc": 0.265,
+   "sideN": 415,
+   "sideCommittedN": 215,
+   "sideCommitted": 0.512,
+   "sideCoverage": 0.518,
    "rangeIoU": 0.157,
-   "eventF1": 0.085,
+   "eventF1": 0.087,
    "repaint": 0.011
   },
   "v3|D|out": {
    "frames": 10,
    "steps": 1460,
-   "goldSteps": 1393,
-   "phaseAcc": 0.09,
-   "falseActive": 0.537,
+   "goldSteps": 1360,
+   "phaseAcc": 0.095,
+   "falseActive": 0.49,
    "staleRange": 0.012,
-   "sideAcc": 0.311,
-   "sideN": 521,
-   "sideCommittedN": 279,
-   "sideCommitted": 0.531,
-   "sideCoverage": 0.536,
-   "rangeIoU": 0.217,
-   "eventF1": 0.054,
+   "sideAcc": 0.296,
+   "sideN": 474,
+   "sideCommittedN": 253,
+   "sideCommitted": 0.553,
+   "sideCoverage": 0.534,
+   "rangeIoU": 0.207,
+   "eventF1": 0.057,
    "repaint": 0.011
   },
   "v3|D|all": {
    "frames": 20,
    "steps": 2953,
-   "goldSteps": 2708,
-   "phaseAcc": 0.09,
-   "falseActive": 0.416,
+   "goldSteps": 2679,
+   "phaseAcc": 0.094,
+   "falseActive": 0.427,
    "staleRange": 0.014,
-   "sideAcc": 0.304,
-   "sideN": 923,
-   "sideCommittedN": 493,
-   "sideCommitted": 0.536,
-   "sideCoverage": 0.534,
-   "rangeIoU": 0.187,
-   "eventF1": 0.07,
+   "sideAcc": 0.28,
+   "sideN": 889,
+   "sideCommittedN": 468,
+   "sideCommitted": 0.534,
+   "sideCoverage": 0.527,
+   "rangeIoU": 0.182,
+   "eventF1": 0.072,
    "repaint": 0.011
   },
   "v3|W|in": {
    "frames": 10,
    "steps": 2110,
-   "goldSteps": 1185,
-   "phaseAcc": 0.12,
-   "falseActive": 0.426,
-   "staleRange": 0.029,
-   "sideAcc": 0.22,
-   "sideN": 386,
-   "sideCommittedN": 151,
-   "sideCommitted": 0.483,
-   "sideCoverage": 0.391,
-   "rangeIoU": 0.191,
+   "goldSteps": 1276,
+   "phaseAcc": 0.124,
+   "falseActive": 0.414,
+   "staleRange": 0.027,
+   "sideAcc": 0.252,
+   "sideN": 487,
+   "sideCommittedN": 205,
+   "sideCommitted": 0.512,
+   "sideCoverage": 0.421,
+   "rangeIoU": 0.166,
    "eventF1": 0.057,
    "repaint": 0.003
   },
   "v3|W|out": {
    "frames": 10,
    "steps": 1277,
-   "goldSteps": 1148,
-   "phaseAcc": 0.138,
-   "falseActive": 0.395,
-   "staleRange": 0.085,
-   "sideAcc": 0.248,
-   "sideN": 392,
-   "sideCommittedN": 175,
-   "sideCommitted": 0.577,
-   "sideCoverage": 0.446,
-   "rangeIoU": 0.222,
-   "eventF1": 0.15,
+   "goldSteps": 1162,
+   "phaseAcc": 0.151,
+   "falseActive": 0.469,
+   "staleRange": 0.084,
+   "sideAcc": 0.254,
+   "sideN": 399,
+   "sideCommittedN": 172,
+   "sideCommitted": 0.61,
+   "sideCoverage": 0.431,
+   "rangeIoU": 0.219,
+   "eventF1": 0.144,
    "repaint": 0.003
   },
   "v3|W|all": {
    "frames": 20,
    "steps": 3387,
-   "goldSteps": 2333,
-   "phaseAcc": 0.129,
-   "falseActive": 0.422,
-   "staleRange": 0.057,
-   "sideAcc": 0.234,
-   "sideN": 778,
-   "sideCommittedN": 326,
-   "sideCommitted": 0.534,
-   "sideCoverage": 0.419,
-   "rangeIoU": 0.207,
-   "eventF1": 0.098,
+   "goldSteps": 2438,
+   "phaseAcc": 0.137,
+   "falseActive": 0.42,
+   "staleRange": 0.054,
+   "sideAcc": 0.253,
+   "sideN": 886,
+   "sideCommittedN": 377,
+   "sideCommitted": 0.557,
+   "sideCoverage": 0.425,
+   "rangeIoU": 0.193,
+   "eventF1": 0.095,
    "repaint": 0.003
   }
  },
@@ -217,23 +217,22 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 131,
-    "phaseAcc": 0.198,
+    "goldSteps": 145,
+    "phaseAcc": 0.159,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.371,
+     "B": 0.365,
      "D": 0,
-     "E": 0,
-     "C": 0
+     "E": 0
     },
-    "falseActive": 0.167,
-    "staleRange": 0.084,
-    "sideAcc": 0.1,
-    "sideN": 30,
-    "sideCommittedN": 6,
+    "falseActive": 0,
+    "staleRange": 0.076,
+    "sideAcc": 0.118,
+    "sideN": 51,
+    "sideCommittedN": 12,
     "sideCommitted": 0.5,
-    "sideCoverage": 0.2,
-    "rangeIoU": 0.25,
+    "sideCoverage": 0.235,
+    "rangeIoU": 0.249,
     "eventF1": 0,
     "eventBy": {
      "climax": {
@@ -244,7 +243,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 12
+      "fn": 13
      },
      "AR": {
       "tp": 0,
@@ -264,7 +263,12 @@
      "C": {
       "tp": 0,
       "fp": 15,
-      "fn": 2
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -282,23 +286,23 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 139,
-    "phaseAcc": 0.151,
+    "goldSteps": 142,
+    "phaseAcc": 0.134,
     "phaseAccBy": {
-     "B": 0.181,
      "D": 0,
      "E": 0,
      "A": 0,
+     "B": 0.165,
      "C": 1
     },
-    "falseActive": 0.143,
+    "falseActive": 0.25,
     "staleRange": 0.007,
-    "sideAcc": 0.636,
-    "sideN": 22,
-    "sideCommittedN": 15,
-    "sideCommitted": 0.933,
-    "sideCoverage": 0.682,
-    "rangeIoU": 0.226,
+    "sideAcc": 0.571,
+    "sideN": 28,
+    "sideCommittedN": 18,
+    "sideCommitted": 0.889,
+    "sideCoverage": 0.643,
+    "rangeIoU": 0.217,
     "eventF1": 0.034,
     "eventBy": {
      "breakout": {
@@ -352,24 +356,23 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 131,
-    "phaseAcc": 0.092,
+    "goldSteps": 145,
+    "phaseAcc": 0.152,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
      "D": 0,
-     "E": 0.632,
-     "C": 0
+     "E": 0.564
     },
-    "falseActive": 0.667,
-    "staleRange": 0.023,
-    "sideAcc": 0.567,
-    "sideN": 30,
-    "sideCommittedN": 18,
-    "sideCommitted": 0.944,
-    "sideCoverage": 0.6,
-    "rangeIoU": 0.191,
-    "eventF1": 0.124,
+    "falseActive": 0.5,
+    "staleRange": 0.021,
+    "sideAcc": 0.431,
+    "sideN": 51,
+    "sideCommittedN": 29,
+    "sideCommitted": 0.759,
+    "sideCoverage": 0.569,
+    "rangeIoU": 0.168,
+    "eventF1": 0.102,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -379,7 +382,7 @@
      "ST": {
       "tp": 3,
       "fp": 17,
-      "fn": 9
+      "fn": 10
      },
      "AR": {
       "tp": 0,
@@ -387,9 +390,9 @@
       "fn": 6
      },
      "breakout": {
-      "tp": 2,
-      "fp": 13,
-      "fn": 3
+      "tp": 1,
+      "fp": 14,
+      "fn": 4
      },
      "LPS": {
       "tp": 1,
@@ -399,12 +402,12 @@
      "C": {
       "tp": 0,
       "fp": 3,
-      "fn": 2
+      "fn": 1
      },
      "minorBreak": {
       "tp": 0,
       "fp": 9,
-      "fn": 0
+      "fn": 1
      },
      "fail": {
       "tp": 0,
@@ -427,23 +430,23 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 139,
-    "phaseAcc": 0.058,
+    "goldSteps": 142,
+    "phaseAcc": 0.12,
     "phaseAccBy": {
-     "B": 0,
-     "D": 0.091,
-     "E": 1,
+     "D": 0.333,
+     "E": 0.762,
      "A": 0,
+     "B": 0,
      "C": 0
     },
-    "falseActive": 0.429,
+    "falseActive": 0.75,
     "staleRange": 0,
-    "sideAcc": 0.909,
-    "sideN": 22,
-    "sideCommittedN": 20,
+    "sideAcc": 0.786,
+    "sideN": 28,
+    "sideCommittedN": 22,
     "sideCommitted": 1,
-    "sideCoverage": 0.909,
-    "rangeIoU": 0.167,
+    "sideCoverage": 0.786,
+    "rangeIoU": 0.153,
     "eventF1": 0.063,
     "eventBy": {
      "breakout": {
@@ -502,23 +505,23 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 196,
-    "phaseAcc": 0.26,
+    "goldSteps": 195,
+    "phaseAcc": 0.256,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.343,
+     "B": 0.365,
      "D": 0,
-     "E": 0.239,
+     "E": 0.222,
      "C": 1
     },
-    "falseActive": 0.757,
-    "staleRange": 0.342,
-    "sideAcc": 0.397,
-    "sideN": 78,
-    "sideCommittedN": 42,
-    "sideCommitted": 0.738,
-    "sideCoverage": 0.538,
-    "rangeIoU": 0.199,
+    "falseActive": 0.763,
+    "staleRange": 0.344,
+    "sideAcc": 0.42,
+    "sideN": 81,
+    "sideCommittedN": 45,
+    "sideCommitted": 0.756,
+    "sideCoverage": 0.556,
+    "rangeIoU": 0.201,
     "eventF1": 0,
     "eventBy": {
      "climax": {
@@ -535,6 +538,11 @@
       "tp": 0,
       "fp": 0,
       "fn": 5
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
      },
      "breakout": {
       "tp": 0,
@@ -572,23 +580,23 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 100,
-    "phaseAcc": 0.14,
+    "goldSteps": 107,
+    "phaseAcc": 0.206,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.22,
-     "C": 0,
+     "B": 0.224,
+     "E": 0.429,
      "D": 0,
-     "E": 0.083
+     "C": 0
     },
-    "falseActive": 0.778,
-    "staleRange": 0.26,
-    "sideAcc": 0.048,
-    "sideN": 21,
-    "sideCommittedN": 6,
-    "sideCommitted": 0.167,
-    "sideCoverage": 0.286,
-    "rangeIoU": 0.234,
+    "falseActive": 0.4,
+    "staleRange": 0.318,
+    "sideAcc": 0.207,
+    "sideN": 29,
+    "sideCommittedN": 18,
+    "sideCommitted": 0.333,
+    "sideCoverage": 0.621,
+    "rangeIoU": 0.246,
     "eventF1": 0,
     "eventBy": {
      "climax": {
@@ -604,12 +612,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 9
-     },
-     "C": {
-      "tp": 0,
-      "fp": 14,
-      "fn": 2
+      "fn": 10
      },
      "LPS": {
       "tp": 0,
@@ -620,6 +623,11 @@
       "tp": 0,
       "fp": 2,
       "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 14,
+      "fn": 1
      },
      "test": {
       "tp": 0,
@@ -642,24 +650,24 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 196,
-    "phaseAcc": 0.173,
+    "goldSteps": 195,
+    "phaseAcc": 0.169,
     "phaseAccBy": {
      "A": 0.157,
-     "B": 0.03,
-     "D": 0,
-     "E": 0.522,
+     "B": 0,
+     "D": 0.105,
+     "E": 0.511,
      "C": 0
     },
-    "falseActive": 0.622,
+    "falseActive": 0.632,
     "staleRange": 0.005,
-    "sideAcc": 0.308,
-    "sideN": 78,
-    "sideCommittedN": 32,
-    "sideCommitted": 0.75,
-    "sideCoverage": 0.41,
+    "sideAcc": 0.346,
+    "sideN": 81,
+    "sideCommittedN": 35,
+    "sideCommitted": 0.8,
+    "sideCoverage": 0.432,
     "rangeIoU": 0.242,
-    "eventF1": 0.116,
+    "eventF1": 0.141,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -676,10 +684,15 @@
       "fp": 16,
       "fn": 4
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 2
+     },
      "breakout": {
-      "tp": 2,
-      "fp": 9,
-      "fn": 3
+      "tp": 3,
+      "fp": 8,
+      "fn": 2
      },
      "C": {
       "tp": 0,
@@ -695,11 +708,6 @@
       "tp": 1,
       "fp": 6,
       "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
      },
      "fail": {
       "tp": 0,
@@ -722,23 +730,23 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 100,
-    "phaseAcc": 0,
+    "goldSteps": 107,
+    "phaseAcc": 0.009,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
-     "C": 0,
+     "E": 0.048,
      "D": 0,
-     "E": 0
+     "C": 0
     },
-    "falseActive": 0,
-    "staleRange": 0.12,
+    "falseActive": 0.25,
+    "staleRange": 0.112,
     "sideAcc": 0,
-    "sideN": 21,
-    "sideCommittedN": 7,
+    "sideN": 29,
+    "sideCommittedN": 1,
     "sideCommitted": 0,
-    "sideCoverage": 0.333,
-    "rangeIoU": 0.07,
+    "sideCoverage": 0.034,
+    "rangeIoU": 0.086,
     "eventF1": 0.056,
     "eventBy": {
      "climax": {
@@ -754,12 +762,7 @@
      "ST": {
       "tp": 1,
       "fp": 7,
-      "fn": 8
-     },
-     "C": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
+      "fn": 9
      },
      "LPS": {
       "tp": 0,
@@ -770,6 +773,11 @@
       "tp": 0,
       "fp": 3,
       "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "test": {
       "tp": 0,
@@ -787,21 +795,21 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 133,
-    "phaseAcc": 0.12,
+    "goldSteps": 129,
+    "phaseAcc": 0.14,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.206,
-     "D": 0.071,
-     "E": 0.067
+     "B": 0.209,
+     "E": 0.222,
+     "D": 0.118
     },
-    "falseActive": 0.375,
-    "staleRange": 0.18,
-    "sideAcc": 0.207,
-    "sideN": 29,
+    "falseActive": 0.35,
+    "staleRange": 0.178,
+    "sideAcc": 0.231,
+    "sideN": 26,
     "sideCommittedN": 11,
     "sideCommitted": 0.545,
-    "sideCoverage": 0.379,
+    "sideCoverage": 0.423,
     "rangeIoU": 0.284,
     "eventF1": 0.053,
     "eventBy": {
@@ -852,13 +860,13 @@
    "score": {
     "steps": 146,
     "goldSteps": 126,
-    "phaseAcc": 0.151,
+    "phaseAcc": 0.175,
     "phaseAccBy": {
      "B": 0.182,
-     "D": 0.045,
-     "E": 0.444,
+     "E": 0.333,
      "A": 0,
-     "C": 0.286
+     "C": 0.286,
+     "D": 0.1
     },
     "falseActive": 0.45,
     "staleRange": 0.135,
@@ -867,13 +875,13 @@
     "sideCommittedN": 30,
     "sideCommitted": 0.433,
     "sideCoverage": 0.789,
-    "rangeIoU": 0.334,
-    "eventF1": 0.08,
+    "rangeIoU": 0.315,
+    "eventF1": 0.118,
     "eventBy": {
      "breakout": {
-      "tp": 1,
-      "fp": 7,
-      "fn": 3
+      "tp": 2,
+      "fp": 6,
+      "fn": 2
      },
      "climax": {
       "tp": 0,
@@ -894,6 +902,11 @@
       "tp": 0,
       "fp": 13,
       "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "LPS": {
       "tp": 1,
@@ -916,23 +929,23 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 133,
-    "phaseAcc": 0.068,
+    "goldSteps": 129,
+    "phaseAcc": 0.031,
     "phaseAccBy": {
      "A": 0.083,
      "B": 0,
-     "D": 0,
-     "E": 0.4
+     "E": 0.111,
+     "D": 0
     },
-    "falseActive": 0.5,
+    "falseActive": 0.6,
     "staleRange": 0,
-    "sideAcc": 0.345,
-    "sideN": 29,
-    "sideCommittedN": 18,
-    "sideCommitted": 0.556,
-    "sideCoverage": 0.621,
+    "sideAcc": 0.269,
+    "sideN": 26,
+    "sideCommittedN": 15,
+    "sideCommitted": 0.467,
+    "sideCoverage": 0.577,
     "rangeIoU": 0.074,
-    "eventF1": 0.04,
+    "eventF1": 0.059,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -950,9 +963,9 @@
       "fn": 10
      },
      "breakout": {
-      "tp": 2,
-      "fp": 16,
-      "fn": 2
+      "tp": 3,
+      "fp": 15,
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
@@ -991,13 +1004,13 @@
    "score": {
     "steps": 146,
     "goldSteps": 126,
-    "phaseAcc": 0.151,
+    "phaseAcc": 0.143,
     "phaseAccBy": {
      "B": 0.136,
-     "D": 0.182,
-     "E": 0.111,
+     "E": 0.19,
      "A": 0.227,
-     "C": 0
+     "C": 0,
+     "D": 0
     },
     "falseActive": 0.75,
     "staleRange": 0,
@@ -1007,7 +1020,7 @@
     "sideCommitted": 0.321,
     "sideCoverage": 0.737,
     "rangeIoU": 0.076,
-    "eventF1": 0.04,
+    "eventF1": 0.039,
     "eventBy": {
      "breakout": {
       "tp": 0,
@@ -1034,6 +1047,11 @@
       "fp": 2,
       "fn": 0
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 13,
+      "fn": 1
+     },
      "LPS": {
       "tp": 0,
       "fp": 7,
@@ -1047,11 +1065,6 @@
      "prelim": {
       "tp": 0,
       "fp": 5,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 13,
       "fn": 0
      },
      "test": {
@@ -1070,24 +1083,24 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 172,
-    "phaseAcc": 0.291,
+    "goldSteps": 191,
+    "phaseAcc": 0.361,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.407,
-     "D": 0,
-     "E": 0.583,
-     "C": 0.304
+     "B": 0.449,
+     "D": 0.25,
+     "E": 0.569,
+     "C": 0.333
     },
-    "falseActive": 0.525,
-    "staleRange": 0.477,
-    "sideAcc": 0.63,
-    "sideN": 73,
-    "sideCommittedN": 73,
-    "sideCommitted": 0.63,
-    "sideCoverage": 1,
-    "rangeIoU": 0.322,
-    "eventF1": 0,
+    "falseActive": 0.405,
+    "staleRange": 0.377,
+    "sideAcc": 0.639,
+    "sideN": 97,
+    "sideCommittedN": 93,
+    "sideCommitted": 0.667,
+    "sideCoverage": 0.959,
+    "rangeIoU": 0.311,
+    "eventF1": 0.1,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -1105,9 +1118,9 @@
       "fn": 6
      },
      "breakout": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 3
+      "tp": 3,
+      "fp": 5,
+      "fn": 0
      },
      "LPS": {
       "tp": 0,
@@ -1120,6 +1133,11 @@
       "fn": 1
      },
      "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "minorBreak": {
       "tp": 0,
       "fp": 0,
       "fn": 1
@@ -1140,24 +1158,24 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 97,
-    "phaseAcc": 0.124,
+    "goldSteps": 107,
+    "phaseAcc": 0.131,
     "phaseAccBy": {
-     "B": 0.205,
+     "B": 0.209,
      "D": 0,
-     "E": 0.214,
+     "E": 0.2,
      "A": 0,
      "C": 0
     },
-    "falseActive": 0.839,
-    "staleRange": 0.402,
-    "sideAcc": 0.4,
-    "sideN": 30,
-    "sideCommittedN": 28,
-    "sideCommitted": 0.429,
-    "sideCoverage": 0.933,
-    "rangeIoU": 0.309,
-    "eventF1": 0.154,
+    "falseActive": 1,
+    "staleRange": 0.364,
+    "sideAcc": 0.293,
+    "sideN": 41,
+    "sideCommittedN": 33,
+    "sideCommitted": 0.364,
+    "sideCoverage": 0.805,
+    "rangeIoU": 0.284,
+    "eventF1": 0.1,
     "eventBy": {
      "ST": {
       "tp": 0,
@@ -1165,9 +1183,9 @@
       "fn": 6
      },
      "breakout": {
-      "tp": 2,
-      "fp": 1,
-      "fn": 3
+      "tp": 1,
+      "fp": 2,
+      "fn": 4
      },
      "climax": {
       "tp": 0,
@@ -1189,6 +1207,11 @@
       "fp": 5,
       "fn": 2
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
      "prelim": {
       "tp": 0,
       "fp": 3,
@@ -1205,23 +1228,23 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 172,
-    "phaseAcc": 0.11,
+    "goldSteps": 191,
+    "phaseAcc": 0.099,
     "phaseAccBy": {
      "A": 0.311,
-     "B": 0.074,
+     "B": 0.082,
      "D": 0,
-     "E": 0.028,
+     "E": 0.015,
      "C": 0
     },
-    "falseActive": 0.295,
+    "falseActive": 0.119,
     "staleRange": 0,
-    "sideAcc": 0.014,
-    "sideN": 73,
-    "sideCommittedN": 19,
-    "sideCommitted": 0.053,
-    "sideCoverage": 0.26,
-    "rangeIoU": 0.182,
+    "sideAcc": 0.01,
+    "sideN": 97,
+    "sideCommittedN": 33,
+    "sideCommitted": 0.03,
+    "sideCoverage": 0.34,
+    "rangeIoU": 0.174,
     "eventF1": 0,
     "eventBy": {
      "climax": {
@@ -1259,6 +1282,11 @@
       "fp": 0,
       "fn": 1
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+     },
      "prelim": {
       "tp": 0,
       "fp": 9,
@@ -1267,11 +1295,6 @@
      "fail": {
       "tp": 0,
       "fp": 4,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 5,
       "fn": 0
      }
     },
@@ -1285,24 +1308,24 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 97,
-    "phaseAcc": 0.237,
+    "goldSteps": 107,
+    "phaseAcc": 0.215,
     "phaseAccBy": {
-     "B": 0.341,
-     "D": 0,
+     "B": 0.326,
+     "D": 0.083,
      "E": 0,
      "A": 0.348,
      "C": 0
     },
-    "falseActive": 0.484,
+    "falseActive": 0.714,
     "staleRange": 0,
-    "sideAcc": 0.067,
-    "sideN": 30,
-    "sideCommittedN": 9,
-    "sideCommitted": 0.222,
-    "sideCoverage": 0.3,
-    "rangeIoU": 0.252,
-    "eventF1": 0.226,
+    "sideAcc": 0.073,
+    "sideN": 41,
+    "sideCommittedN": 10,
+    "sideCommitted": 0.3,
+    "sideCoverage": 0.244,
+    "rangeIoU": 0.243,
+    "eventF1": 0.222,
     "eventBy": {
      "ST": {
       "tp": 3,
@@ -1337,7 +1360,7 @@
      "minorBreak": {
       "tp": 0,
       "fp": 8,
-      "fn": 0
+      "fn": 1
      },
      "fail": {
       "tp": 0,
@@ -1360,23 +1383,23 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 143,
-    "phaseAcc": 0.392,
+    "goldSteps": 142,
+    "phaseAcc": 0.387,
     "phaseAccBy": {
      "A": 0,
      "C": 0.563,
-     "D": 0.071,
-     "E": 0.743,
+     "D": 0.167,
+     "E": 0.595,
      "B": 0.426
     },
-    "falseActive": 0.833,
-    "staleRange": 0.196,
-    "sideAcc": 0.708,
-    "sideN": 65,
-    "sideCommittedN": 61,
-    "sideCommitted": 0.754,
+    "falseActive": 0.857,
+    "staleRange": 0.197,
+    "sideAcc": 0.703,
+    "sideN": 64,
+    "sideCommittedN": 60,
+    "sideCommitted": 0.75,
     "sideCoverage": 0.938,
-    "rangeIoU": 0.279,
+    "rangeIoU": 0.284,
     "eventF1": 0.097,
     "eventBy": {
      "climax": {
@@ -1426,13 +1449,13 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.329,
+    "phaseAcc": 0.349,
     "phaseAccBy": {
      "B": 0.258,
-     "D": 0.167,
+     "D": 0.333,
      "A": 0,
      "C": 0.783,
-     "E": 0.52
+     "E": 0.571
     },
     "falseActive": null,
     "staleRange": 0.055,
@@ -1495,23 +1518,23 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 143,
-    "phaseAcc": 0.189,
+    "goldSteps": 142,
+    "phaseAcc": 0.176,
     "phaseAccBy": {
      "A": 0.032,
      "C": 0,
      "D": 0,
-     "E": 0.743,
+     "E": 0.571,
      "B": 0
     },
-    "falseActive": 0,
+    "falseActive": 0.857,
     "staleRange": 0.007,
-    "sideAcc": 0.585,
-    "sideN": 65,
-    "sideCommittedN": 42,
-    "sideCommitted": 0.905,
-    "sideCoverage": 0.646,
-    "rangeIoU": 0.192,
+    "sideAcc": 0.5,
+    "sideN": 64,
+    "sideCommittedN": 36,
+    "sideCommitted": 0.889,
+    "sideCoverage": 0.563,
+    "rangeIoU": 0.214,
     "eventF1": 0.101,
     "eventBy": {
      "climax": {
@@ -1572,7 +1595,7 @@
      "D": 0,
      "A": 0.067,
      "C": 0,
-     "E": 0.16
+     "E": 0.143
     },
     "falseActive": null,
     "staleRange": 0,
@@ -1645,23 +1668,23 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 125,
-    "phaseAcc": 0.168,
+    "goldSteps": 156,
+    "phaseAcc": 0.276,
     "phaseAccBy": {
      "A": 0,
      "B": 0.216,
      "C": 0.143,
      "D": 0,
-     "E": 0.444
+     "E": 0.566
     },
-    "falseActive": 0.639,
-    "staleRange": 0.216,
-    "sideAcc": 0.525,
-    "sideN": 40,
-    "sideCommittedN": 31,
-    "sideCommitted": 0.677,
-    "sideCoverage": 0.775,
-    "rangeIoU": 0.399,
+    "falseActive": 0.494,
+    "staleRange": 0.173,
+    "sideAcc": 0.423,
+    "sideN": 71,
+    "sideCommittedN": 62,
+    "sideCommitted": 0.484,
+    "sideCoverage": 0.873,
+    "rangeIoU": 0.344,
     "eventF1": 0.1,
     "eventBy": {
      "climax": {
@@ -1710,24 +1733,24 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 118,
-    "phaseAcc": 0.246,
+    "goldSteps": 128,
+    "phaseAcc": 0.273,
     "phaseAccBy": {
      "C": 0,
      "D": 0,
-     "E": 0.214,
+     "E": 0.364,
      "A": 0,
-     "B": 0.404
+     "B": 0.343
     },
-    "falseActive": 0.8,
-    "staleRange": 0.475,
-    "sideAcc": 0.452,
-    "sideN": 42,
-    "sideCommittedN": 28,
-    "sideCommitted": 0.679,
-    "sideCoverage": 0.667,
-    "rangeIoU": 0.28,
-    "eventF1": 0.054,
+    "falseActive": null,
+    "staleRange": 0.438,
+    "sideAcc": 0.519,
+    "sideN": 52,
+    "sideCommittedN": 36,
+    "sideCommitted": 0.75,
+    "sideCoverage": 0.692,
+    "rangeIoU": 0.254,
+    "eventF1": 0.053,
     "eventBy": {
      "breakout": {
       "tp": 1,
@@ -1752,7 +1775,7 @@
      "ST": {
       "tp": 0,
       "fp": 1,
-      "fn": 5
+      "fn": 6
      },
      "C": {
       "tp": 0,
@@ -1775,23 +1798,23 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 125,
-    "phaseAcc": 0.136,
+    "goldSteps": 156,
+    "phaseAcc": 0.147,
     "phaseAccBy": {
      "A": 0.176,
      "B": 0.02,
      "C": 0,
      "D": 0,
-     "E": 0.556
+     "E": 0.302
     },
-    "falseActive": 0.324,
-    "staleRange": 0.064,
-    "sideAcc": 0.325,
-    "sideN": 40,
-    "sideCommittedN": 21,
-    "sideCommitted": 0.619,
-    "sideCoverage": 0.525,
-    "rangeIoU": 0.249,
+    "falseActive": 0.26,
+    "staleRange": 0.051,
+    "sideAcc": 0.394,
+    "sideN": 71,
+    "sideCommittedN": 36,
+    "sideCommitted": 0.778,
+    "sideCoverage": 0.507,
+    "rangeIoU": 0.162,
     "eventF1": 0.08,
     "eventBy": {
      "climax": {
@@ -1850,24 +1873,24 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 118,
-    "phaseAcc": 0.314,
+    "goldSteps": 128,
+    "phaseAcc": 0.367,
     "phaseAccBy": {
      "C": 0.25,
-     "D": 0.167,
-     "E": 0.464,
-     "A": 0.158,
-     "B": 0.316
+     "D": 0.182,
+     "E": 0.364,
+     "A": 0.333,
+     "B": 0.418
     },
-    "falseActive": 0,
-    "staleRange": 0.034,
-    "sideAcc": 0.524,
-    "sideN": 42,
+    "falseActive": null,
+    "staleRange": 0.031,
+    "sideAcc": 0.423,
+    "sideN": 52,
     "sideCommittedN": 25,
     "sideCommitted": 0.88,
-    "sideCoverage": 0.595,
+    "sideCoverage": 0.481,
     "rangeIoU": 0.329,
-    "eventF1": 0.189,
+    "eventF1": 0.148,
     "eventBy": {
      "breakout": {
       "tp": 2,
@@ -1890,9 +1913,9 @@
       "fn": 3
      },
      "ST": {
-      "tp": 2,
-      "fp": 12,
-      "fn": 3
+      "tp": 1,
+      "fp": 13,
+      "fn": 5
      },
      "C": {
       "tp": 1,
@@ -1926,23 +1949,23 @@
    "score": {
     "steps": 149,
     "goldSteps": 135,
-    "phaseAcc": 0.274,
+    "phaseAcc": 0.281,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.345,
+     "B": 0.333,
      "D": 0,
-     "E": 0.875,
+     "E": 0.889,
      "C": 0.917
     },
     "falseActive": 1,
     "staleRange": 0.274,
-    "sideAcc": 0.625,
-    "sideN": 24,
-    "sideCommittedN": 20,
-    "sideCommitted": 0.75,
-    "sideCoverage": 0.833,
-    "rangeIoU": 0.394,
-    "eventF1": 0.027,
+    "sideAcc": 0.64,
+    "sideN": 25,
+    "sideCommittedN": 21,
+    "sideCommitted": 0.762,
+    "sideCoverage": 0.84,
+    "rangeIoU": 0.446,
+    "eventF1": 0.053,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -1960,9 +1983,9 @@
       "fn": 10
      },
      "breakout": {
-      "tp": 1,
-      "fp": 7,
-      "fn": 3
+      "tp": 2,
+      "fp": 6,
+      "fn": 2
      },
      "C": {
       "tp": 0,
@@ -1996,11 +2019,11 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.171,
+    "phaseAcc": 0.199,
     "phaseAccBy": {
      "A": 0,
      "B": 0.119,
-     "C": 0.385,
+     "C": 0.444,
      "D": 0.2,
      "E": 1
     },
@@ -2044,14 +2067,14 @@
       "fp": 4,
       "fn": 1
      },
-     "LPS": {
-      "tp": 1,
-      "fp": 12,
-      "fn": 1
-     },
      "minorBreak": {
       "tp": 0,
       "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 12,
       "fn": 1
      },
      "prelim": {
@@ -2073,7 +2096,7 @@
     "goldSteps": 135,
     "phaseAcc": 0.022,
     "phaseAccBy": {
-     "A": 0.036,
+     "A": 0.038,
      "B": 0.018,
      "D": 0,
      "E": 0,
@@ -2081,11 +2104,11 @@
     },
     "falseActive": 0,
     "staleRange": 0.03,
-    "sideAcc": 0.083,
-    "sideN": 24,
-    "sideCommittedN": 11,
-    "sideCommitted": 0.182,
-    "sideCoverage": 0.458,
+    "sideAcc": 0.08,
+    "sideN": 25,
+    "sideCommittedN": 12,
+    "sideCommitted": 0.167,
+    "sideCoverage": 0.48,
     "rangeIoU": 0.121,
     "eventF1": 0.032,
     "eventBy": {
@@ -2155,8 +2178,8 @@
     "phaseAccBy": {
      "A": 0.075,
      "B": 0.024,
-     "C": 0.038,
-     "D": 0.057,
+     "C": 0.028,
+     "D": 0.08,
      "E": 0
     },
     "falseActive": null,
@@ -2167,7 +2190,7 @@
     "sideCommitted": 0.75,
     "sideCoverage": 0.5,
     "rangeIoU": 0.1,
-    "eventF1": 0,
+    "eventF1": 0.035,
     "eventBy": {
      "AR": {
       "tp": 0,
@@ -2190,24 +2213,24 @@
       "fn": 1
      },
      "breakout": {
-      "tp": 0,
-      "fp": 12,
-      "fn": 2
+      "tp": 1,
+      "fp": 11,
+      "fn": 1
      },
      "climax": {
       "tp": 0,
       "fp": 2,
       "fn": 1
      },
-     "LPS": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 2
-     },
      "minorBreak": {
       "tp": 0,
       "fp": 9,
       "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -2230,22 +2253,22 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 201,
-    "phaseAcc": 0.224,
+    "goldSteps": 206,
+    "phaseAcc": 0.243,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.348,
+     "B": 0.352,
      "D": 0.1,
-     "E": 0.522
+     "E": 0.586
     },
-    "falseActive": 0.344,
-    "staleRange": 0.174,
-    "sideAcc": 0.606,
-    "sideN": 33,
-    "sideCommittedN": 22,
-    "sideCommitted": 0.909,
-    "sideCoverage": 0.667,
-    "rangeIoU": 0.424,
+    "falseActive": 0.185,
+    "staleRange": 0.17,
+    "sideAcc": 0.641,
+    "sideN": 39,
+    "sideCommittedN": 28,
+    "sideCommitted": 0.893,
+    "sideCoverage": 0.718,
+    "rangeIoU": 0.41,
     "eventF1": 0.13,
     "eventBy": {
      "prelim": {
@@ -2295,13 +2318,13 @@
    "score": {
     "steps": 128,
     "goldSteps": 128,
-    "phaseAcc": 0.305,
+    "phaseAcc": 0.273,
     "phaseAccBy": {
      "B": 0.292,
-     "C": 0.583,
+     "C": 0.438,
      "E": 0.231,
      "A": 0,
-     "D": 0.421
+     "D": 0.267
     },
     "falseActive": null,
     "staleRange": 0.094,
@@ -2326,7 +2349,7 @@
      "breakout": {
       "tp": 0,
       "fp": 3,
-      "fn": 3
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -2338,15 +2361,15 @@
       "fp": 0,
       "fn": 1
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
      "LPS": {
       "tp": 0,
       "fp": 1,
       "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
      }
     },
     "repaint": 0.012
@@ -2359,23 +2382,23 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 201,
-    "phaseAcc": 0.005,
+    "goldSteps": 206,
+    "phaseAcc": 0.034,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
      "D": 0,
-     "E": 0.043
+     "E": 0.241
     },
-    "falseActive": 0.656,
-    "staleRange": 0.065,
-    "sideAcc": 0.03,
-    "sideN": 33,
-    "sideCommittedN": 1,
+    "falseActive": 0.556,
+    "staleRange": 0.063,
+    "sideAcc": 0.179,
+    "sideN": 39,
+    "sideCommittedN": 7,
     "sideCommitted": 1,
-    "sideCoverage": 0.03,
-    "rangeIoU": 0.229,
-    "eventF1": 0.203,
+    "sideCoverage": 0.179,
+    "rangeIoU": 0.219,
+    "eventF1": 0.169,
     "eventBy": {
      "prelim": {
       "tp": 0,
@@ -2398,9 +2421,9 @@
       "fn": 6
      },
      "breakout": {
-      "tp": 2,
-      "fp": 3,
-      "fn": 3
+      "tp": 1,
+      "fp": 4,
+      "fn": 4
      },
      "C": {
       "tp": 0,
@@ -2434,10 +2457,10 @@
    "score": {
     "steps": 128,
     "goldSteps": 128,
-    "phaseAcc": 0.188,
+    "phaseAcc": 0.219,
     "phaseAccBy": {
      "B": 0.222,
-     "C": 0.417,
+     "C": 0.563,
      "E": 0.231,
      "A": 0,
      "D": 0
@@ -2465,7 +2488,7 @@
      "breakout": {
       "tp": 0,
       "fp": 2,
-      "fn": 3
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -2477,15 +2500,15 @@
       "fp": 0,
       "fn": 1
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 2
+     },
      "LPS": {
       "tp": 0,
       "fp": 2,
       "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 1
      },
      "test": {
       "tp": 0,
@@ -2573,9 +2596,9 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.13,
+    "phaseAcc": 0.151,
     "phaseAccBy": {
-     "B": 0.127,
+     "B": 0.159,
      "C": 0.267,
      "D": 0,
      "E": 0.2,
@@ -2594,7 +2617,7 @@
      "ST": {
       "tp": 1,
       "fp": 2,
-      "fn": 5
+      "fn": 6
      },
      "C": {
       "tp": 0,
@@ -2719,7 +2742,7 @@
     "goldSteps": 146,
     "phaseAcc": 0.068,
     "phaseAccBy": {
-     "B": 0.076,
+     "B": 0.073,
      "C": 0,
      "D": 0,
      "E": 0.16,
@@ -2733,12 +2756,12 @@
     "sideCommitted": 0.348,
     "sideCoverage": 0.397,
     "rangeIoU": 0.046,
-    "eventF1": 0.045,
+    "eventF1": 0.044,
     "eventBy": {
      "ST": {
       "tp": 2,
       "fp": 25,
-      "fn": 4
+      "fn": 5
      },
      "C": {
       "tp": 0,
@@ -2796,22 +2819,22 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 162,
-    "phaseAcc": 0.278,
+    "goldSteps": 183,
+    "phaseAcc": 0.246,
     "phaseAccBy": {
      "A": 0,
      "B": 0.587,
      "D": 0,
-     "E": 0.077
+     "E": 0.029
     },
-    "falseActive": 0.423,
-    "staleRange": 0.08,
-    "sideAcc": 0.319,
-    "sideN": 47,
-    "sideCommittedN": 31,
-    "sideCommitted": 0.484,
-    "sideCoverage": 0.66,
-    "rangeIoU": 0.184,
+    "falseActive": 0.4,
+    "staleRange": 0.071,
+    "sideAcc": 0.221,
+    "sideN": 68,
+    "sideCommittedN": 41,
+    "sideCommitted": 0.366,
+    "sideCoverage": 0.603,
+    "rangeIoU": 0.16,
     "eventF1": 0.07,
     "eventBy": {
      "climax": {
@@ -2860,24 +2883,24 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 115,
-    "phaseAcc": 0.287,
+    "goldSteps": 117,
+    "phaseAcc": 0.282,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.588,
-     "E": 0.087,
+     "B": 0.566,
+     "E": 0.08,
      "D": 0.071,
      "C": 0
     },
-    "falseActive": 1,
-    "staleRange": 0.374,
-    "sideAcc": 0.644,
-    "sideN": 45,
-    "sideCommittedN": 38,
-    "sideCommitted": 0.763,
-    "sideCoverage": 0.844,
-    "rangeIoU": 0.314,
-    "eventF1": 0.143,
+    "falseActive": 0.909,
+    "staleRange": 0.368,
+    "sideAcc": 0.681,
+    "sideN": 47,
+    "sideCommittedN": 41,
+    "sideCommitted": 0.78,
+    "sideCoverage": 0.872,
+    "rangeIoU": 0.309,
+    "eventF1": 0.138,
     "eventBy": {
      "AR": {
       "tp": 0,
@@ -2887,7 +2910,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 7
+      "fn": 8
      },
      "breakout": {
       "tp": 1,
@@ -2925,22 +2948,22 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 162,
-    "phaseAcc": 0.185,
+    "goldSteps": 183,
+    "phaseAcc": 0.169,
     "phaseAccBy": {
      "A": 0.55,
      "B": 0.093,
      "D": 0,
-     "E": 0.077
+     "E": 0.059
     },
-    "falseActive": 0.451,
+    "falseActive": 0.22,
     "staleRange": 0,
-    "sideAcc": 0.34,
-    "sideN": 47,
-    "sideCommittedN": 35,
-    "sideCommitted": 0.457,
-    "sideCoverage": 0.745,
-    "rangeIoU": 0.372,
+    "sideAcc": 0.279,
+    "sideN": 68,
+    "sideCommittedN": 56,
+    "sideCommitted": 0.339,
+    "sideCoverage": 0.824,
+    "rangeIoU": 0.342,
     "eventF1": 0.026,
     "eventBy": {
      "climax": {
@@ -2999,24 +3022,24 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 115,
-    "phaseAcc": 0.174,
+    "goldSteps": 117,
+    "phaseAcc": 0.205,
     "phaseAccBy": {
-     "A": 0.316,
-     "B": 0.118,
-     "E": 0.348,
+     "A": 0.353,
+     "B": 0.132,
+     "E": 0.44,
      "D": 0,
      "C": 0
     },
-    "falseActive": 0.615,
+    "falseActive": 0.545,
     "staleRange": 0,
-    "sideAcc": 0.4,
-    "sideN": 45,
-    "sideCommittedN": 22,
-    "sideCommitted": 0.818,
-    "sideCoverage": 0.489,
-    "rangeIoU": 0.182,
-    "eventF1": 0.205,
+    "sideAcc": 0.447,
+    "sideN": 47,
+    "sideCommittedN": 24,
+    "sideCommitted": 0.875,
+    "sideCoverage": 0.511,
+    "rangeIoU": 0.16,
+    "eventF1": 0.2,
     "eventBy": {
      "AR": {
       "tp": 0,
@@ -3026,7 +3049,7 @@
      "ST": {
       "tp": 2,
       "fp": 3,
-      "fn": 5
+      "fn": 6
      },
      "breakout": {
       "tp": 2,
@@ -3073,7 +3096,7 @@
     "phaseAcc": 0.31,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.39,
+     "B": 0.329,
      "E": 0.436,
      "D": 0
     },
@@ -3085,7 +3108,7 @@
     "sideCommitted": 0.643,
     "sideCoverage": 0.667,
     "rangeIoU": 0.141,
-    "eventF1": 0.028,
+    "eventF1": 0.027,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -3100,7 +3123,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 10
+      "fn": 13
      },
      "breakout": {
       "tp": 0,
@@ -3133,29 +3156,29 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 127,
-    "phaseAcc": 0.205,
+    "goldSteps": 116,
+    "phaseAcc": 0.207,
     "phaseAccBy": {
      "B": 0.529,
-     "D": 0.308,
-     "E": 0.109,
+     "D": 0.2,
+     "E": 0.143,
      "A": 0,
-     "C": 0.5
+     "C": 0.429
     },
-    "falseActive": 0.895,
-    "staleRange": 0.307,
-    "sideAcc": 0.413,
-    "sideN": 80,
-    "sideCommittedN": 63,
-    "sideCommitted": 0.524,
-    "sideCoverage": 0.788,
-    "rangeIoU": 0.165,
+    "falseActive": 0.767,
+    "staleRange": 0.336,
+    "sideAcc": 0.391,
+    "sideN": 69,
+    "sideCommittedN": 57,
+    "sideCommitted": 0.474,
+    "sideCoverage": 0.826,
+    "rangeIoU": 0.181,
     "eventF1": 0.079,
     "eventBy": {
      "breakout": {
       "tp": 2,
       "fp": 9,
-      "fn": 2
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
@@ -3187,6 +3210,11 @@
       "fp": 0,
       "fn": 1
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
      "prelim": {
       "tp": 0,
       "fp": 4,
@@ -3204,10 +3232,10 @@
    "score": {
     "steps": 150,
     "goldSteps": 129,
-    "phaseAcc": 0.078,
+    "phaseAcc": 0.101,
     "phaseAccBy": {
-     "A": 0.179,
-     "B": 0.085,
+     "A": 0.294,
+     "B": 0.114,
      "E": 0,
      "D": 0
     },
@@ -3219,7 +3247,7 @@
     "sideCommitted": 0.042,
     "sideCoverage": 0.571,
     "rangeIoU": 0.133,
-    "eventF1": 0.113,
+    "eventF1": 0.128,
     "eventBy": {
      "climax": {
       "tp": 1,
@@ -3227,14 +3255,14 @@
       "fn": 4
      },
      "AR": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 5
+      "tp": 1,
+      "fp": 4,
+      "fn": 4
      },
      "ST": {
       "tp": 4,
       "fp": 22,
-      "fn": 6
+      "fn": 9
      },
      "breakout": {
       "tp": 1,
@@ -3277,29 +3305,29 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 127,
-    "phaseAcc": 0.15,
+    "goldSteps": 116,
+    "phaseAcc": 0.155,
     "phaseAccBy": {
      "B": 0.176,
-     "D": 0.154,
-     "E": 0.239,
+     "D": 0.2,
+     "E": 0.286,
      "A": 0.033,
      "C": 0
     },
-    "falseActive": 0.368,
-    "staleRange": 0.016,
-    "sideAcc": 0.288,
-    "sideN": 80,
-    "sideCommittedN": 39,
-    "sideCommitted": 0.59,
-    "sideCoverage": 0.488,
-    "rangeIoU": 0.252,
+    "falseActive": 0.367,
+    "staleRange": 0.017,
+    "sideAcc": 0.319,
+    "sideN": 69,
+    "sideCommittedN": 35,
+    "sideCommitted": 0.629,
+    "sideCoverage": 0.507,
+    "rangeIoU": 0.256,
     "eventF1": 0.045,
     "eventBy": {
      "breakout": {
       "tp": 2,
       "fp": 12,
-      "fn": 2
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
@@ -3334,7 +3362,7 @@
      "minorBreak": {
       "tp": 0,
       "fp": 9,
-      "fn": 0
+      "fn": 1
      },
      "fail": {
       "tp": 0,
@@ -3352,23 +3380,23 @@
    "sample": "in",
    "score": {
     "steps": 194,
-    "goldSteps": 69,
-    "phaseAcc": 0.449,
+    "goldSteps": 81,
+    "phaseAcc": 0.383,
     "phaseAccBy": {
      "A": 0,
      "B": 0.857,
-     "D": 0.75,
-     "E": 0.308
+     "E": 0.185,
+     "D": 1
     },
-    "falseActive": 0.48,
-    "staleRange": 0.29,
-    "sideAcc": 0.353,
-    "sideN": 17,
+    "falseActive": 0.531,
+    "staleRange": 0.247,
+    "sideAcc": 0.207,
+    "sideN": 29,
     "sideCommittedN": 16,
     "sideCommitted": 0.375,
-    "sideCoverage": 0.941,
-    "rangeIoU": 0.394,
-    "eventF1": 0.065,
+    "sideCoverage": 0.552,
+    "rangeIoU": 0.399,
+    "eventF1": 0.063,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -3384,6 +3412,11 @@
       "tp": 0,
       "fp": 0,
       "fn": 4
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "breakout": {
       "tp": 1,
@@ -3416,23 +3449,23 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 121,
-    "phaseAcc": 0.174,
+    "goldSteps": 110,
+    "phaseAcc": 0.127,
     "phaseAccBy": {
      "A": 0,
      "B": 0.233,
      "D": 0,
-     "E": 0.433,
-     "C": 0.067
+     "E": 0.316,
+     "C": 0.059
     },
-    "falseActive": 0,
-    "staleRange": 0.446,
-    "sideAcc": 0.59,
-    "sideN": 61,
-    "sideCommittedN": 54,
-    "sideCommitted": 0.667,
-    "sideCoverage": 0.885,
-    "rangeIoU": 0.27,
+    "falseActive": 0.647,
+    "staleRange": 0.427,
+    "sideAcc": 0.5,
+    "sideN": 50,
+    "sideCommittedN": 43,
+    "sideCommitted": 0.581,
+    "sideCoverage": 0.86,
+    "rangeIoU": 0.278,
     "eventF1": 0,
     "eventBy": {
      "climax": {
@@ -3458,9 +3491,14 @@
      "breakout": {
       "tp": 0,
       "fp": 2,
-      "fn": 5
+      "fn": 4
      },
      "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "minorBreak": {
       "tp": 0,
       "fp": 0,
       "fn": 1
@@ -3486,23 +3524,23 @@
    "sample": "in",
    "score": {
     "steps": 194,
-    "goldSteps": 69,
-    "phaseAcc": 0.188,
+    "goldSteps": 81,
+    "phaseAcc": 0.21,
     "phaseAccBy": {
      "A": 0.375,
      "B": 0,
-     "D": 0,
-     "E": 0.308
+     "E": 0.296,
+     "D": 0
     },
-    "falseActive": 0.288,
+    "falseActive": 0.283,
     "staleRange": 0,
-    "sideAcc": 0.235,
-    "sideN": 17,
-    "sideCommittedN": 4,
+    "sideAcc": 0.276,
+    "sideN": 29,
+    "sideCommittedN": 8,
     "sideCommitted": 1,
-    "sideCoverage": 0.235,
-    "rangeIoU": 0.347,
-    "eventF1": 0.053,
+    "sideCoverage": 0.276,
+    "rangeIoU": 0.231,
+    "eventF1": 0.051,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -3518,6 +3556,11 @@
       "tp": 0,
       "fp": 6,
       "fn": 4
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
      },
      "breakout": {
       "tp": 1,
@@ -3539,11 +3582,6 @@
       "fp": 1,
       "fn": 0
      },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
      "LPS": {
       "tp": 0,
       "fp": 4,
@@ -3560,22 +3598,22 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 121,
-    "phaseAcc": 0.05,
+    "goldSteps": 110,
+    "phaseAcc": 0.055,
     "phaseAccBy": {
      "A": 0.067,
      "B": 0.1,
      "D": 0,
-     "E": 0.033,
+     "E": 0.053,
      "C": 0
     },
-    "falseActive": 0.833,
-    "staleRange": 0.083,
-    "sideAcc": 0.049,
-    "sideN": 61,
+    "falseActive": 0.294,
+    "staleRange": 0.091,
+    "sideAcc": 0.06,
+    "sideN": 50,
     "sideCommittedN": 3,
     "sideCommitted": 1,
-    "sideCoverage": 0.049,
+    "sideCoverage": 0.06,
     "rangeIoU": 0.109,
     "eventF1": 0.048,
     "eventBy": {
@@ -3602,22 +3640,22 @@
      "breakout": {
       "tp": 1,
       "fp": 2,
-      "fn": 4
+      "fn": 3
      },
      "test": {
       "tp": 0,
       "fp": 0,
       "fn": 1
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
      "LPS": {
       "tp": 0,
       "fp": 1,
       "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
      }
     },
     "repaint": 0
@@ -3630,23 +3668,23 @@
    "sample": "in",
    "score": {
     "steps": 150,
-    "goldSteps": 112,
-    "phaseAcc": 0.357,
+    "goldSteps": 109,
+    "phaseAcc": 0.367,
     "phaseAccBy": {
      "A": 0,
      "B": 0.49,
      "C": 0.833,
-     "E": 0.55,
+     "E": 0.647,
      "D": 0
     },
-    "falseActive": 0.263,
+    "falseActive": 0.268,
     "staleRange": 0.009,
-    "sideAcc": 0.711,
-    "sideN": 38,
-    "sideCommittedN": 32,
-    "sideCommitted": 0.844,
-    "sideCoverage": 0.842,
-    "rangeIoU": 0.325,
+    "sideAcc": 0.771,
+    "sideN": 35,
+    "sideCommittedN": 31,
+    "sideCommitted": 0.871,
+    "sideCoverage": 0.886,
+    "rangeIoU": 0.333,
     "eventF1": 0.043,
     "eventBy": {
      "climax": {
@@ -3654,15 +3692,15 @@
       "fp": 2,
       "fn": 4
      },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 6
-     },
      "AR": {
       "tp": 0,
       "fp": 0,
       "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
      },
      "C": {
       "tp": 0,
@@ -3706,21 +3744,21 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.075,
+    "phaseAcc": 0.068,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.08,
+     "B": 0.065,
      "D": 0,
-     "E": 0.25
+     "E": 0.211
     },
     "falseActive": null,
     "staleRange": 0.301,
-    "sideAcc": 0.268,
-    "sideN": 56,
-    "sideCommittedN": 29,
-    "sideCommitted": 0.517,
-    "sideCoverage": 0.518,
-    "rangeIoU": 0.149,
+    "sideAcc": 0.333,
+    "sideN": 39,
+    "sideCommittedN": 24,
+    "sideCommitted": 0.542,
+    "sideCoverage": 0.615,
+    "rangeIoU": 0.136,
     "eventF1": 0.062,
     "eventBy": {
      "AR": {
@@ -3736,7 +3774,7 @@
      "breakout": {
       "tp": 2,
       "fp": 5,
-      "fn": 2
+      "fn": 1
      },
      "climax": {
       "tp": 0,
@@ -3748,15 +3786,15 @@
       "fp": 24,
       "fn": 2
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
      "LPS": {
       "tp": 0,
       "fp": 7,
       "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -3774,23 +3812,23 @@
    "sample": "in",
    "score": {
     "steps": 150,
-    "goldSteps": 112,
-    "phaseAcc": 0.143,
+    "goldSteps": 109,
+    "phaseAcc": 0.147,
     "phaseAccBy": {
      "A": 0.08,
      "B": 0.061,
      "C": 1,
-     "E": 0.05,
+     "E": 0.059,
      "D": 0.333
     },
-    "falseActive": 0.474,
-    "staleRange": 0.036,
-    "sideAcc": 0.026,
-    "sideN": 38,
+    "falseActive": 0.439,
+    "staleRange": 0.037,
+    "sideAcc": 0.029,
+    "sideN": 35,
     "sideCommittedN": 14,
     "sideCommitted": 0.071,
-    "sideCoverage": 0.368,
-    "rangeIoU": 0.09,
+    "sideCoverage": 0.4,
+    "rangeIoU": 0.085,
     "eventF1": 0.056,
     "eventBy": {
      "climax": {
@@ -3798,15 +3836,15 @@
       "fp": 4,
       "fn": 4
      },
-     "ST": {
-      "tp": 1,
-      "fp": 14,
-      "fn": 5
-     },
      "AR": {
       "tp": 1,
       "fp": 3,
       "fn": 2
+     },
+     "ST": {
+      "tp": 1,
+      "fp": 14,
+      "fn": 5
      },
      "C": {
       "tp": 0,
@@ -3855,21 +3893,21 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.151,
+    "phaseAcc": 0.192,
     "phaseAccBy": {
      "A": 0.333,
-     "B": 0.147,
+     "B": 0.185,
      "D": 0,
-     "E": 0.3
+     "E": 0.316
     },
     "falseActive": null,
     "staleRange": 0.048,
-    "sideAcc": 0.214,
-    "sideN": 56,
-    "sideCommittedN": 30,
-    "sideCommitted": 0.4,
-    "sideCoverage": 0.536,
-    "rangeIoU": 0.322,
+    "sideAcc": 0.308,
+    "sideN": 39,
+    "sideCommittedN": 15,
+    "sideCommitted": 0.8,
+    "sideCoverage": 0.385,
+    "rangeIoU": 0.308,
     "eventF1": 0.088,
     "eventBy": {
      "AR": {
@@ -3885,7 +3923,7 @@
      "breakout": {
       "tp": 1,
       "fp": 18,
-      "fn": 3
+      "fn": 2
      },
      "climax": {
       "tp": 0,
@@ -3897,15 +3935,15 @@
       "fp": 1,
       "fn": 2
      },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 2
+     },
      "LPS": {
       "tp": 0,
       "fp": 14,
       "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 1
      }
     },
     "repaint": 0.006
@@ -3918,8 +3956,8 @@
    "sample": "in",
    "score": {
     "steps": 190,
-    "goldSteps": 38,
-    "phaseAcc": 0.395,
+    "goldSteps": 31,
+    "phaseAcc": 0.258,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
@@ -3927,15 +3965,15 @@
      "D": 0,
      "E": 1
     },
-    "falseActive": 0.572,
-    "staleRange": 0.974,
-    "sideAcc": 0.882,
-    "sideN": 17,
-    "sideCommittedN": 16,
-    "sideCommitted": 0.938,
-    "sideCoverage": 0.941,
-    "rangeIoU": 0.03,
-    "eventF1": 0.1,
+    "falseActive": 0.591,
+    "staleRange": 0.968,
+    "sideAcc": 0.8,
+    "sideN": 10,
+    "sideCommittedN": 9,
+    "sideCommitted": 0.889,
+    "sideCoverage": 0.9,
+    "rangeIoU": 0.029,
+    "eventF1": 0.098,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -3950,7 +3988,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 1
+      "fn": 2
      },
      "C": {
       "tp": 1,
@@ -3984,22 +4022,22 @@
    "score": {
     "steps": 128,
     "goldSteps": 102,
-    "phaseAcc": 0.353,
+    "phaseAcc": 0.275,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.281,
-     "D": 0.783,
-     "E": 0.45
+     "B": 0.209,
+     "D": 0.667,
+     "E": 0.474
     },
     "falseActive": 0.731,
     "staleRange": 0.314,
-    "sideAcc": 0.977,
-    "sideN": 43,
-    "sideCommittedN": 42,
+    "sideAcc": 0.971,
+    "sideN": 34,
+    "sideCommittedN": 33,
     "sideCommitted": 1,
-    "sideCoverage": 0.977,
-    "rangeIoU": 0.212,
-    "eventF1": 0.108,
+    "sideCoverage": 0.971,
+    "rangeIoU": 0.218,
+    "eventF1": 0.051,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -4019,7 +4057,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 5
+      "fn": 7
      },
      "LPS": {
       "tp": 0,
@@ -4027,9 +4065,14 @@
       "fn": 3
      },
      "breakout": {
-      "tp": 2,
-      "fp": 1,
+      "tp": 1,
+      "fp": 2,
       "fn": 3
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -4047,7 +4090,7 @@
    "sample": "in",
    "score": {
     "steps": 190,
-    "goldSteps": 38,
+    "goldSteps": 31,
     "phaseAcc": 0,
     "phaseAccBy": {
      "A": 0,
@@ -4056,13 +4099,13 @@
      "D": 0,
      "E": 0
     },
-    "falseActive": 0.684,
+    "falseActive": 0.692,
     "staleRange": 0,
     "sideAcc": 0,
-    "sideN": 17,
-    "sideCommittedN": 12,
+    "sideN": 10,
+    "sideCommittedN": 6,
     "sideCommitted": 0,
-    "sideCoverage": 0.706,
+    "sideCoverage": 0.6,
     "rangeIoU": 0,
     "eventF1": 0,
     "eventBy": {
@@ -4079,7 +4122,7 @@
      "ST": {
       "tp": 0,
       "fp": 9,
-      "fn": 1
+      "fn": 2
      },
      "C": {
       "tp": 0,
@@ -4123,22 +4166,22 @@
    "score": {
     "steps": 128,
     "goldSteps": 102,
-    "phaseAcc": 0.137,
+    "phaseAcc": 0.127,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
      "D": 0,
-     "E": 0.7
+     "E": 0.684
     },
     "falseActive": 0.538,
     "staleRange": 0.245,
-    "sideAcc": 0.349,
-    "sideN": 43,
+    "sideAcc": 0.441,
+    "sideN": 34,
     "sideCommittedN": 17,
     "sideCommitted": 0.882,
-    "sideCoverage": 0.395,
-    "rangeIoU": 0.442,
-    "eventF1": 0.217,
+    "sideCoverage": 0.5,
+    "rangeIoU": 0.381,
+    "eventF1": 0.208,
     "eventBy": {
      "climax": {
       "tp": 0,
@@ -4156,9 +4199,9 @@
       "fn": 2
      },
      "ST": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 5
+      "tp": 1,
+      "fp": 5,
+      "fn": 6
      },
      "LPS": {
       "tp": 2,
@@ -4166,14 +4209,14 @@
       "fn": 1
      },
      "breakout": {
-      "tp": 3,
-      "fp": 5,
+      "tp": 2,
+      "fp": 6,
       "fn": 2
      },
      "minorBreak": {
       "tp": 0,
       "fp": 3,
-      "fn": 0
+      "fn": 1
      },
      "fail": {
       "tp": 0,
@@ -4206,7 +4249,7 @@
     "sideCommittedN": 12,
     "sideCommitted": 1,
     "sideCoverage": 0.75,
-    "rangeIoU": 0.356,
+    "rangeIoU": 0.358,
     "eventF1": 0.043,
     "eventBy": {
      "prelim": {
@@ -4260,23 +4303,23 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 146,
-    "phaseAcc": 0.288,
+    "goldSteps": 136,
+    "phaseAcc": 0.294,
     "phaseAccBy": {
      "B": 0.29,
      "C": 0.486,
      "D": 0,
-     "E": 0.35,
+     "E": 0.5,
      "A": 0
     },
-    "falseActive": null,
-    "staleRange": 0.199,
-    "sideAcc": 0.369,
-    "sideN": 65,
-    "sideCommittedN": 50,
-    "sideCommitted": 0.48,
-    "sideCoverage": 0.769,
-    "rangeIoU": 0.372,
+    "falseActive": 0.5,
+    "staleRange": 0.213,
+    "sideAcc": 0.382,
+    "sideN": 55,
+    "sideCommittedN": 45,
+    "sideCommitted": 0.467,
+    "sideCoverage": 0.818,
+    "rangeIoU": 0.352,
     "eventF1": 0.053,
     "eventBy": {
      "C": {
@@ -4409,8 +4452,8 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 146,
-    "phaseAcc": 0.089,
+    "goldSteps": 136,
+    "phaseAcc": 0.059,
     "phaseAccBy": {
      "B": 0.016,
      "C": 0,
@@ -4418,14 +4461,14 @@
      "E": 0.5,
      "A": 0.105
     },
-    "falseActive": null,
-    "staleRange": 0.048,
-    "sideAcc": 0.262,
-    "sideN": 65,
-    "sideCommittedN": 28,
-    "sideCommitted": 0.607,
-    "sideCoverage": 0.431,
-    "rangeIoU": 0.42,
+    "falseActive": 0.5,
+    "staleRange": 0.051,
+    "sideAcc": 0.218,
+    "sideN": 55,
+    "sideCommittedN": 23,
+    "sideCommitted": 0.522,
+    "sideCoverage": 0.418,
+    "rangeIoU": 0.376,
     "eventF1": 0.152,
     "eventBy": {
      "C": {
@@ -4490,7 +4533,7 @@
    "score": {
     "steps": 95,
     "goldSteps": 10,
-    "phaseAcc": 0.1,
+    "phaseAcc": 0.5,
     "phaseAccBy": {
      "A": 0,
      "B": 1
@@ -4518,7 +4561,7 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 1
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -4546,8 +4589,8 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 121,
-    "phaseAcc": 0.116,
+    "goldSteps": 118,
+    "phaseAcc": 0.119,
     "phaseAccBy": {
      "B": 0.2,
      "D": 0,
@@ -4556,13 +4599,13 @@
      "C": 0.056
     },
     "falseActive": 1,
-    "staleRange": 0.653,
-    "sideAcc": 0.55,
-    "sideN": 40,
-    "sideCommittedN": 33,
-    "sideCommitted": 0.667,
-    "sideCoverage": 0.825,
-    "rangeIoU": 0.091,
+    "staleRange": 0.669,
+    "sideAcc": 0.514,
+    "sideN": 37,
+    "sideCommittedN": 30,
+    "sideCommitted": 0.633,
+    "sideCoverage": 0.811,
+    "rangeIoU": 0.092,
     "eventF1": 0,
     "eventBy": {
      "minorBreak": {
@@ -4650,7 +4693,7 @@
      "ST": {
       "tp": 0,
       "fp": 3,
-      "fn": 1
+      "fn": 2
      },
      "C": {
       "tp": 0,
@@ -4688,7 +4731,7 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 121,
+    "goldSteps": 118,
     "phaseAcc": 0,
     "phaseAccBy": {
      "B": 0,
@@ -4700,11 +4743,11 @@
     "falseActive": 0,
     "staleRange": 0,
     "sideAcc": 0,
-    "sideN": 40,
+    "sideN": 37,
     "sideCommittedN": 17,
     "sideCommitted": 0,
-    "sideCoverage": 0.425,
-    "rangeIoU": 0.091,
+    "sideCoverage": 0.459,
+    "rangeIoU": 0.094,
     "eventF1": 0.19,
     "eventBy": {
      "minorBreak": {
@@ -4828,23 +4871,23 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 125,
-    "phaseAcc": 0.16,
+    "goldSteps": 128,
+    "phaseAcc": 0.156,
     "phaseAccBy": {
      "D": 0.057,
-     "E": 0.444,
+     "E": 0.333,
      "A": 0,
      "B": 0.06,
      "C": 0.917
     },
     "falseActive": 0,
-    "staleRange": 0.144,
-    "sideAcc": 0.661,
-    "sideN": 56,
+    "staleRange": 0.141,
+    "sideAcc": 0.627,
+    "sideN": 59,
     "sideCommittedN": 40,
     "sideCommitted": 0.925,
-    "sideCoverage": 0.714,
-    "rangeIoU": 0.237,
+    "sideCoverage": 0.678,
+    "rangeIoU": 0.222,
     "eventF1": 0,
     "eventBy": {
      "breakout": {
@@ -4978,23 +5021,23 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 125,
-    "phaseAcc": 0.056,
+    "goldSteps": 128,
+    "phaseAcc": 0.055,
     "phaseAccBy": {
      "D": 0.029,
-     "E": 0.444,
+     "E": 0.333,
      "A": 0.105,
      "B": 0,
      "C": 0
     },
-    "falseActive": 0.524,
+    "falseActive": 0.444,
     "staleRange": 0,
-    "sideAcc": 0.321,
-    "sideN": 56,
-    "sideCommittedN": 42,
-    "sideCommitted": 0.429,
-    "sideCoverage": 0.75,
-    "rangeIoU": 0.159,
+    "sideAcc": 0.305,
+    "sideN": 59,
+    "sideCommittedN": 45,
+    "sideCommitted": 0.4,
+    "sideCoverage": 0.763,
+    "rangeIoU": 0.144,
     "eventF1": 0.043,
     "eventBy": {
      "breakout": {
@@ -5270,7 +5313,7 @@
     "sideCommittedN": 30,
     "sideCommitted": 0.333,
     "sideCoverage": 0.882,
-    "rangeIoU": 0.307,
+    "rangeIoU": 0.313,
     "eventF1": 0.161,
     "eventBy": {
      "ST": {
@@ -5334,23 +5377,23 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 138,
-    "phaseAcc": 0.42,
+    "goldSteps": 136,
+    "phaseAcc": 0.412,
     "phaseAccBy": {
      "A": 0,
      "B": 0.661,
      "C": 0.389,
      "D": 0.1,
-     "E": 0.591
+     "E": 0.55
     },
-    "falseActive": 0.545,
-    "staleRange": 0.159,
-    "sideAcc": 0.46,
-    "sideN": 50,
-    "sideCommittedN": 39,
-    "sideCommitted": 0.59,
-    "sideCoverage": 0.78,
-    "rangeIoU": 0.268,
+    "falseActive": 0.615,
+    "staleRange": 0.162,
+    "sideAcc": 0.438,
+    "sideN": 48,
+    "sideCommittedN": 37,
+    "sideCommitted": 0.568,
+    "sideCoverage": 0.771,
+    "rangeIoU": 0.271,
     "eventF1": 0.056,
     "eventBy": {
      "climax": {
@@ -5404,22 +5447,22 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 146,
-    "phaseAcc": 0.322,
+    "goldSteps": 128,
+    "phaseAcc": 0.359,
     "phaseAccBy": {
      "A": 0,
      "B": 0.394,
      "D": 0,
-     "E": 0.231
+     "E": 0.625
     },
-    "falseActive": null,
-    "staleRange": 0.014,
-    "sideAcc": 0.464,
-    "sideN": 28,
-    "sideCommittedN": 20,
-    "sideCommitted": 0.65,
-    "sideCoverage": 0.714,
-    "rangeIoU": 0.179,
+    "falseActive": 0.556,
+    "staleRange": 0.016,
+    "sideAcc": 0.7,
+    "sideN": 10,
+    "sideCommittedN": 10,
+    "sideCommitted": 0.7,
+    "sideCoverage": 1,
+    "rangeIoU": 0.165,
     "eventF1": 0,
     "eventBy": {
      "ST": {
@@ -5430,7 +5473,7 @@
      "breakout": {
       "tp": 0,
       "fp": 5,
-      "fn": 2
+      "fn": 1
      },
      "climax": {
       "tp": 0,
@@ -5473,23 +5516,23 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 138,
-    "phaseAcc": 0.058,
+    "goldSteps": 136,
+    "phaseAcc": 0.044,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
      "C": 0,
      "D": 0,
-     "E": 0.364
+     "E": 0.3
     },
-    "falseActive": 0.818,
+    "falseActive": 0.846,
     "staleRange": 0,
-    "sideAcc": 0.36,
-    "sideN": 50,
-    "sideCommittedN": 23,
-    "sideCommitted": 0.783,
-    "sideCoverage": 0.46,
-    "rangeIoU": 0.222,
+    "sideAcc": 0.333,
+    "sideN": 48,
+    "sideCommittedN": 21,
+    "sideCommitted": 0.762,
+    "sideCoverage": 0.438,
+    "rangeIoU": 0.225,
     "eventF1": 0.113,
     "eventBy": {
      "climax": {
@@ -5553,22 +5596,22 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 146,
-    "phaseAcc": 0.089,
+    "goldSteps": 128,
+    "phaseAcc": 0.07,
     "phaseAccBy": {
      "A": 0,
      "B": 0.087,
      "D": 0,
-     "E": 0.154
+     "E": 0
     },
-    "falseActive": null,
+    "falseActive": 0.389,
     "staleRange": 0,
-    "sideAcc": 0.143,
-    "sideN": 28,
-    "sideCommittedN": 11,
-    "sideCommitted": 0.364,
-    "sideCoverage": 0.393,
-    "rangeIoU": 0.27,
+    "sideAcc": 0,
+    "sideN": 10,
+    "sideCommittedN": 4,
+    "sideCommitted": 0,
+    "sideCoverage": 0.4,
+    "rangeIoU": 0.253,
     "eventF1": 0.022,
     "eventBy": {
      "ST": {
@@ -5579,7 +5622,7 @@
      "breakout": {
       "tp": 0,
       "fp": 10,
-      "fn": 2
+      "fn": 1
      },
      "climax": {
       "tp": 0,
@@ -5632,23 +5675,23 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 118,
-    "phaseAcc": 0.136,
+    "goldSteps": 129,
+    "phaseAcc": 0.085,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
      "C": 0.286,
-     "E": 0.692,
-     "D": 0.032
+     "E": 0.333,
+     "D": 0.023
     },
-    "falseActive": 0.73,
-    "staleRange": 0.415,
-    "sideAcc": 0.385,
-    "sideN": 65,
-    "sideCommittedN": 49,
-    "sideCommitted": 0.51,
-    "sideCoverage": 0.754,
-    "rangeIoU": 0.435,
+    "falseActive": 0.76,
+    "staleRange": 0.364,
+    "sideAcc": 0.276,
+    "sideN": 76,
+    "sideCommittedN": 54,
+    "sideCommitted": 0.389,
+    "sideCoverage": 0.711,
+    "rangeIoU": 0.407,
     "eventF1": 0.044,
     "eventBy": {
      "climax": {
@@ -5702,23 +5745,23 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 128,
-    "phaseAcc": 0.273,
+    "goldSteps": 127,
+    "phaseAcc": 0.268,
     "phaseAccBy": {
-     "E": 0.059,
      "A": 0,
      "B": 0.442,
      "C": 0,
-     "D": 0
+     "D": 0,
+     "E": 0
     },
-    "falseActive": null,
-    "staleRange": 0.445,
-    "sideAcc": 0.531,
-    "sideN": 32,
-    "sideCommittedN": 21,
-    "sideCommitted": 0.81,
-    "sideCoverage": 0.656,
-    "rangeIoU": 0.155,
+    "falseActive": 1,
+    "staleRange": 0.441,
+    "sideAcc": 0.516,
+    "sideN": 31,
+    "sideCommittedN": 20,
+    "sideCommitted": 0.8,
+    "sideCoverage": 0.645,
+    "rangeIoU": 0.163,
     "eventF1": 0,
     "eventBy": {
      "climax": {
@@ -5767,7 +5810,7 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 118,
+    "goldSteps": 129,
     "phaseAcc": 0.008,
     "phaseAccBy": {
      "A": 0,
@@ -5776,14 +5819,14 @@
      "E": 0,
      "D": 0
     },
-    "falseActive": 0.226,
-    "staleRange": 0.093,
-    "sideAcc": 0.015,
-    "sideN": 65,
-    "sideCommittedN": 12,
-    "sideCommitted": 0.083,
-    "sideCoverage": 0.185,
-    "rangeIoU": 0.045,
+    "falseActive": 0.279,
+    "staleRange": 0.085,
+    "sideAcc": 0.013,
+    "sideN": 76,
+    "sideCommittedN": 9,
+    "sideCommitted": 0.111,
+    "sideCoverage": 0.118,
+    "rangeIoU": 0.05,
     "eventF1": 0.031,
     "eventBy": {
      "climax": {
@@ -5842,23 +5885,23 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 128,
-    "phaseAcc": 0.078,
+    "goldSteps": 127,
+    "phaseAcc": 0.079,
     "phaseAccBy": {
-     "E": 0.176,
      "A": 0.316,
      "B": 0.013,
      "C": 0,
-     "D": 0
+     "D": 0,
+     "E": 0.188
     },
-    "falseActive": null,
-    "staleRange": 0.141,
-    "sideAcc": 0.125,
-    "sideN": 32,
+    "falseActive": 0,
+    "staleRange": 0.142,
+    "sideAcc": 0.129,
+    "sideN": 31,
     "sideCommittedN": 18,
     "sideCommitted": 0.222,
-    "sideCoverage": 0.563,
-    "rangeIoU": 0.213,
+    "sideCoverage": 0.581,
+    "rangeIoU": 0.248,
     "eventF1": 0.091,
     "eventBy": {
      "climax": {

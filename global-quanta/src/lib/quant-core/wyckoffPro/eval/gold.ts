@@ -81,6 +81,8 @@ export interface WyGoldSet {
   /** Cách dựng bản nháp (khác engine được chấm, để tránh vòng lặp). */
   draftMethod: string;
   asOf: string;
+  /** Phiên bản bị thay thế (khi duyệt lại sau kiểm toán), kèm mã băm của nó. */
+  previous?: { version: string; sha256: string | null; approvedAt: string | null };
   symbols: GoldSymbol[];
 }
 
@@ -116,6 +118,11 @@ export function goldViolations(f: GoldFrame): string[] {
       const allowed = PHASE_OF[e.type];
       const ph = phaseAt(s, e.date);
       if (allowed && ph && !allowed.includes(ph)) out.push(`${tag}: ${e.type} ${e.date} ở pha ${ph}, phải thuộc ${allowed.join("/")}`);
+    }
+    for (const p of s.phases) if (s.end != null && p.from > s.end) out.push(`${tag}: pha ${p.phase} bắt đầu ${p.from} sau ngày kết thúc ${s.end}`);
+    for (const e of s.events) {
+      if ((e.type === "Spring" || e.type === "Spring-fail") && e.price >= s.support) out.push(`${tag}: Spring ${e.date} (${e.price}) không thủng hỗ trợ ${s.support}`);
+      if (e.type === "UTAD" && e.price <= s.resistance) out.push(`${tag}: UTAD ${e.date} (${e.price}) không vượt kháng cự ${s.resistance}`);
     }
     if (s.outcome === "open" && s.end != null) out.push(`${tag}: cấu trúc còn mở thì end = null`);
     const next = ss[i + 1];
