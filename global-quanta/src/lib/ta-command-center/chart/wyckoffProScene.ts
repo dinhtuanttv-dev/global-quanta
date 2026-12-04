@@ -9,6 +9,7 @@ import type { ProKind, ProResult, ProStructure } from "../../quant-core/wyckoffP
 import { ANN_DISPLAY, type ProAnnotations } from "../../quant-core/wyckoffPro/annotate";
 import type { DWLink } from "../../quant-core/wyckoffPro/dw";
 import { matchSchematic } from "../../quant-core/wyckoffPro/schematics";
+import { structureShape } from "../../quant-core/wyckoffPro/shape";
 import type { OhlcvBar } from "../types";
 import { barDateAt } from "./elliottV4Scene";
 import { rgba, type SceneItem } from "./scene";
@@ -109,6 +110,17 @@ export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar
       out.push({ kind: "text", t, price, dy: below ? 14 : -14, label: { text: e.n > 1 ? `${e.type} ×${e.n}` : e.type, color: ec, priority: current ? 44 : 30 } });
     }
     if (!current) continue;
+
+    // G6: độ giống hình (đường giá so với đường lý tưởng của mẫu) — người dùng yêu cầu hiện dù đo trên bộ nhãn là âm tính
+    //   (tệp 23: trước Phase D đoán phía kém cả đoán theo phía đa số) → nhãn luôn ghi "không dự báo phía".
+    const sh = structureShape(s, inp.hist);
+    if (sh) {
+      const pct = (m: { short: string; similarity: number } | null) => (m ? `${m.short} ${Math.round(m.similarity * 100)}%` : null);
+      const parts = sh.side ? [pct(sh.side === "long" ? sh.long : sh.short)] : [pct(sh.long), pct(sh.short)];
+      const txt = parts.filter(Boolean).join(" · ");
+      if (txt) out.push({ kind: "text", t: t1, price: top, dy: -16,
+        label: { text: `Giống hình: ${txt} (chỉ hình dạng, không dự báo phía)`, color: rgba(col, 0.75), priority: 29 } });
+    }
 
     // Ngày ↔ Tuần: range của cấu trúc Tuần chứa cấu trúc Ngày hiện tại — vùng rất mờ, nét chấm, nhãn pha Tuần hiện tại.
     if (link?.week) {
