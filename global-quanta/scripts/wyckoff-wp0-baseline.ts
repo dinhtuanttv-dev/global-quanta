@@ -37,7 +37,7 @@ async function history(symbol: string, tf: "D" | "W"): Promise<Bar[]> {
   return j.rows.map((x: (string | number)[]) => ({ date: x[0] as string, open: x[1] as number, high: x[2] as number, low: x[3] as number, close: x[4] as number, volume: x[5] as number }));
 }
 
-function stepOf(r: WyckoffResult, date: string): PredStep {
+export function stepOf(r: WyckoffResult, date: string): PredStep {
   const active = (r.status ?? "active") === "active" && r.phase !== "undetermined";
   const seg = r.phases?.find((s) => s.current);
   const phase = (active ? (seg?.phase ?? r.wyckoffPhase ?? null) : null) as WyPhase | null;
@@ -47,7 +47,7 @@ function stepOf(r: WyckoffResult, date: string): PredStep {
   return { date, active, phase, side, range };
 }
 
-function walk(bars: Bar[], from: string, tf: "D" | "W", engine: "v2" | "v3", isIndex: boolean): Prediction {
+export function walk(bars: Bar[], from: string, tf: "D" | "W", engine: "v2" | "v3", isIndex: boolean): Prediction {
   const steps: PredStep[] = [];
   const evs = new Map<string, PredEvent>();
   let checked = 0, changed = 0;
@@ -104,4 +104,4 @@ async function main() {
   console.log(`Đã ghi ${path.relative(process.cwd(), OUT)} · ${Math.round((Date.now() - t0) / 1000)} giây`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (!process.env.WY_WP0_IMPORT) main().catch((e) => { console.error(e); process.exit(1); });
