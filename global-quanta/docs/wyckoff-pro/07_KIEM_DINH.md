@@ -15,11 +15,22 @@ Chấm trên bộ nhãn đã duyệt (30 mã), **phần ngoài mẫu**. So engin
 | W2 dương tính giả | ≤ v2 |
 | W6 F1 sự kiện | ≥ v2 + 0,10 |
 | W7 vẽ lại | ≤ 1% |
-| W4 đúng hướng | ≥ 60% |
+| ~~W4 đúng hướng~~ | ~~≥ 60%~~ → thay bằng W4a + W4b (sửa 04/12/2026, xem dưới) |
+| W4a đúng hướng khi đã chốt | ≥ 75% **và** ≥ v2 + 15 điểm % |
+| W4b độ phủ hướng | ≥ 40% số bước nhãn chuẩn ở C/D/E có phía |
 
 - Đạt **tất cả** thì engine mới thành mặc định, và Hợp lưu v2, Smart Note, `signalTracking` chuyển sang engine mới.
 - Trượt bất kỳ điều kiện nào thì v2 vẫn là mặc định, engine mới hiển thị với nhãn "thử nghiệm".
 - Engine v3 bị gỡ khi engine mới đạt (a). Nếu (a) trượt thì giữ v3.
+
+**Sửa đổi 04/12/2026 (người dùng chọn phương án (b))**, ghi **trước** mọi lần chạy wy-pro trên phần ngoài mẫu:
+
+- **Vì sao sửa:** W4 cũ tính bước "engine chưa chốt hướng" là sai. Như vậy W4 cũ thưởng cho engine đoán hướng sớm, kể cả đoán bừa. Ví dụ, ngoài mẫu v2 chốt hướng ở 74–79% số bước nhưng chỉ đúng 59–65% (tệp 08).
+- **Thay thế:**
+  - W4a: trong số bước engine đã chốt hướng, tỉ lệ đúng.
+  - W4b: độ phủ, để chặn trường hợp engine né bằng cách gần như không bao giờ chốt hướng.
+- **Minh bạch:** ngưỡng 75% / v2 + 15 điểm % / 40% được chọn **sau khi** thấy số trong mẫu của wy-pro (W4a 0,935 / 0,973; W4b 0,50 / 0,48; tệp 11), **trước khi** chạy ngoài mẫu.
+- W4 cũ vẫn được báo cáo như thước đo mô tả. Mã: `scoreFrame` → `sideCommitted`, `sideCoverage`.
 
 ### (b) Cổng lợi suất, quyết định có được chấm điểm hay chỉ MÔ TẢ
 

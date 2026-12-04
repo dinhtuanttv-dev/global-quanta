@@ -100,7 +100,7 @@ async function main() {
     pooled, rows,
   };
   fs.writeFileSync(OUT, JSON.stringify(report, null, 1) + "\n");
-  console.table(Object.fromEntries(Object.entries(pooled).map(([k, v]) => [k, { phaseAcc: v.phaseAcc, falseActive: v.falseActive, staleRange: v.staleRange, sideAcc: v.sideAcc, rangeIoU: v.rangeIoU, eventF1: v.eventF1, repaint: v.repaint }])));
+  console.table(Object.fromEntries(Object.entries(pooled).map(([k, v]) => [k, { phaseAcc: v.phaseAcc, falseActive: v.falseActive, staleRange: v.staleRange, sideAcc: v.sideAcc, sideCommitted: v.sideCommitted, sideCoverage: v.sideCoverage, rangeIoU: v.rangeIoU, eventF1: v.eventF1, repaint: v.repaint }])));
   console.log(`Đã ghi ${path.relative(process.cwd(), OUT)} · ${Math.round((Date.now() - t0) / 1000)} giây`);
 }
 

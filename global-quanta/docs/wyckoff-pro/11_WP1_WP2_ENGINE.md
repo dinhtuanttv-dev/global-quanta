@@ -97,6 +97,6 @@ Tham số còn lại giữ như thiết kế:
 
 ## 5. Việc tiếp theo
 
-1. **Quyết định của người dùng về W4.** Tệp 07 định nghĩa W4 trên mọi bước nhãn chuẩn ở C/D/E, tính cả bước engine chưa chốt hướng là sai. Có hai hướng: (a) giữ nguyên, tiếp tục tìm cách chốt hướng sớm hơn; (b) bổ sung "đúng hướng khi đã chốt" kèm độ phủ tối thiểu. Phải quyết **trước** khi chạy ngoài mẫu. Không đổi cổng sau khi đã thấy kết quả ngoài mẫu.
+1. ~~**Quyết định của người dùng về W4.**~~ **Đã chốt 04/12/2026: phương án (b), W4a ≥ 75% và ≥ v2 + 15 điểm %, W4b ≥ 40% (tệp 07).** Ghi chú cũ: Tệp 07 định nghĩa W4 trên mọi bước nhãn chuẩn ở C/D/E, tính cả bước engine chưa chốt hướng là sai. Có hai hướng: (a) giữ nguyên, tiếp tục tìm cách chốt hướng sớm hơn; (b) bổ sung "đúng hướng khi đã chốt" kèm độ phủ tối thiểu. Phải quyết **trước** khi chạy ngoài mẫu. Không đổi cổng sau khi đã thấy kết quả ngoài mẫu.
 2. Nhãn chuẩn giai đoạn 2 (20 mã) và kiểm toán GPT (T-005), trước WY-r1.
 3. Commit prereg WY-r1 kèm mã băm tham số `PRO_PARAMS`, rồi mới chạy ngoài mẫu **một lần**.
