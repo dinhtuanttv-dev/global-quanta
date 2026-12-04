@@ -3,7 +3,8 @@
 //   Quy tắc R8–R13 dưới đây được phép NHÌN CẢ KẾT CỤC (nhãn, không phải engine) và cố ý KHÁC cách dò nhân quả của engine / G2.
 //   Đầu vào: gold/wp0.gold.json (ai-3) + gold/wp0s2.gold.json (s2-ai-1) — KHÔNG sửa (WY-r1 vẫn chạy lại được).
 //   Đầu ra: gold/wp0.g4.gold.json + gold/wp0s2.g4.gold.json (tệp MỚI, trường `previous` = bản gốc).
-//   npx vite-node scripts/wyckoff-wp0-review/enrich-g4.ts [histDir] [--write [--lock]] [--log=tệp]
+//   Giai đoạn 3 (docs/wyckoff-pro/24): --set=s3 → gold/wp0s3.gold.json → gold/wp0s3.g4.gold.json (mặc định chỉ chạy giai đoạn 1–2 như cũ).
+//   npx vite-node scripts/wyckoff-wp0-review/enrich-g4.ts [histDir] [--set=s3] [--write [--lock]] [--log=tệp]
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,10 +15,13 @@ const args = process.argv.slice(2);
 const HIST = args.find((a) => !a.startsWith("--"));
 const BASE = "https://gateway-production-1da0.up.railway.app";
 const GOLD_DIR = path.resolve(__dirname, "../../src/lib/quant-core/wyckoffPro/gold");
-const SETS = [
-  { src: "wp0.gold.json", out: "wp0.g4.gold.json", version: "wp0-gold-ai-4" },
-  { src: "wp0s2.gold.json", out: "wp0s2.g4.gold.json", version: "wp0s2-gold-ai-2" },
+const ALL_SETS = [
+  { key: "s1", src: "wp0.gold.json", out: "wp0.g4.gold.json", version: "wp0-gold-ai-4" },
+  { key: "s2", src: "wp0s2.gold.json", out: "wp0s2.g4.gold.json", version: "wp0s2-gold-ai-2" },
+  { key: "s3", src: "wp0s3.gold.json", out: "wp0s3.g4.gold.json", version: "wp0s3-gold-ai-2" },
 ];
+const SET_ARG = args.find((a) => a.startsWith("--set="))?.slice(6).split(",");
+const SETS = ALL_SETS.filter((S) => (SET_ARG ? SET_ARG.includes(S.key) : S.key !== "s3"));
 export const G4_RULES = {
   /** Zigzag phụ (nhìn cả kết cục): đảo chiều ≥ k × ATR14. */
   minorK: { D: 1.5, W: 1.5 },

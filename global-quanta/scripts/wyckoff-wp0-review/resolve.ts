@@ -3,6 +3,7 @@
 // suy ra pha A–E, biên range (SC/BC + AR), rồi kiểm tiêu chí bằng goldViolations.
 //   npx vite-node scripts/wyckoff-wp0-review/resolve.ts [histDir] [--stage=2] [--only=MÃ,..] [--dump=tệp.json] [--write [--lock]]
 //   --stage=2: bộ nhãn giai đoạn 2 (20 mã, spec-s2.ts → gold/wp0s2.gold.json, tệp riêng — mã băm giai đoạn 1 không đổi).
+//   --stage=3: bộ nhãn giai đoạn 3 (20 mã MỚI cho WY-r2, spec-s3.ts → gold/wp0s3.gold.json; engine không chạy trên các mã này trước khi khoá).
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,14 +11,15 @@ import { EVENT_GROUP, goldViolations, sideOf, type GoldEvent, type GoldFrame, ty
 import { DRAFT_PARAMS } from "../../src/lib/quant-core/wyckoffPro/eval/draft";
 import { REVIEW as REVIEW_S1, REVIEW_APPROVED_BY as BY_S1, REVIEW_META as META_S1, type SpecStructure } from "./spec";
 import { REVIEW_S2, REVIEW_APPROVED_BY_S2, REVIEW_META_S2 } from "./spec-s2";
+import { REVIEW_S3, REVIEW_APPROVED_BY_S3, REVIEW_META_S3 } from "./spec-s3";
 
 type Row = [string, number, number, number, number, number];
 const args = process.argv.slice(2);
-const STAGE2 = args.includes("--stage=2");
-const GOLD = path.resolve(__dirname, `../../src/lib/quant-core/wyckoffPro/gold/${STAGE2 ? "wp0s2" : "wp0"}.gold.json`);
-const REVIEW = STAGE2 ? REVIEW_S2 : REVIEW_S1;
-const REVIEW_META = STAGE2 ? REVIEW_META_S2 : META_S1;
-const REVIEW_APPROVED_BY = STAGE2 ? REVIEW_APPROVED_BY_S2 : BY_S1;
+const STAGE = args.includes("--stage=3") ? 3 : args.includes("--stage=2") ? 2 : 1;
+const GOLD = path.resolve(__dirname, `../../src/lib/quant-core/wyckoffPro/gold/${STAGE === 3 ? "wp0s3" : STAGE === 2 ? "wp0s2" : "wp0"}.gold.json`);
+const REVIEW = STAGE === 3 ? REVIEW_S3 : STAGE === 2 ? REVIEW_S2 : REVIEW_S1;
+const REVIEW_META = STAGE === 3 ? REVIEW_META_S3 : STAGE === 2 ? REVIEW_META_S2 : META_S1;
+const REVIEW_APPROVED_BY = STAGE === 3 ? REVIEW_APPROVED_BY_S3 : STAGE === 2 ? REVIEW_APPROVED_BY_S2 : BY_S1;
 const HIST = args.find((a) => !a.startsWith("--"));
 const ONLY = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 const BASE = "https://gateway-production-1da0.up.railway.app";
@@ -150,7 +152,7 @@ export function resolveStructure(r: Row[], tf: "D" | "W", s: SpecStructure): Gol
 
 async function main() {
   const prev: WyGoldSet = fs.existsSync(GOLD) ? JSON.parse(fs.readFileSync(GOLD, "utf8"))
-    : { stage: 2, draftMethod: "không dùng bản nháp tự động làm đầu vào ghi nhãn; nhãn viết trực tiếp từ zigzag + bản nháp wp0-draft-1 để tham khảo" } as unknown as WyGoldSet;
+    : { stage: STAGE, draftMethod: "không dùng bản nháp tự động làm đầu vào ghi nhãn; nhãn viết trực tiếp từ zigzag + bản nháp wp0-draft-1 để tham khảo" } as unknown as WyGoldSet;
   // Bộ nhãn đã khoá chỉ được THAY bằng phiên bản mới (--supersede, version khác), ghi lại phiên bản trước + mã băm.
   const locked = prev.status === "approved" && !(args.includes("--supersede") && prev.version !== REVIEW_META.version);
   if (locked && args.includes("--write")) throw new Error("Bộ nhãn đã khoá — không ghi đè (dùng --supersede với version mới).");
