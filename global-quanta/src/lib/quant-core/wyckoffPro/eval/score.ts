@@ -20,7 +20,10 @@ export interface FrameScore {
   /** W1 theo từng pha (độ phủ đúng). */ phaseAccBy: Partial<Record<WyPhase, number | null>>;
   /** W2 */ falseActive: number | null;
   /** W3 */ staleRange: number | null;
-  /** W4 */ sideAcc: number | null;
+  /** W4 (mô tả từ 04/12/2026): bước chưa chốt hướng tính là sai. */ sideAcc: number | null;
+  /** Số bước nhãn chuẩn ở C/D/E có phía; số bước engine đã chốt hướng trong đó. */ sideN?: number; sideCommittedN?: number;
+  /** W4a (cổng, tệp 07 sửa 04/12/2026): đúng hướng trong số bước engine ĐÃ chốt hướng. */ sideCommitted?: number | null;
+  /** W4b (cổng): độ phủ = bước engine đã chốt hướng / bước nhãn chuẩn ở C/D/E có phía. */ sideCoverage?: number | null;
   /** W5 */ rangeIoU: number | null;
   /** W6 */ eventF1: number | null; eventBy: Record<string, { tp: number; fp: number; fn: number }>;
   /** W7 */ repaint: number | null;
@@ -52,7 +55,7 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
   const inWin = (d: string) => d >= from && d <= until;
   const steps = pred.steps.filter((s) => inWin(s.date));
 
-  let gSteps = 0, phaseOk = 0, noneSteps = 0, falseAct = 0, stale = 0, sideN = 0, sideOk = 0;
+  let gSteps = 0, phaseOk = 0, noneSteps = 0, falseAct = 0, stale = 0, sideN = 0, sideOk = 0, commN = 0;
   const byN: Partial<Record<WyPhase, number>> = {}, byOk: Partial<Record<WyPhase, number>> = {};
   for (const st of steps) {
     const g = goldStructureAt(gold, st.date);
@@ -68,7 +71,7 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
     if (st.active && st.range && st.range.end < g.start) stale++;
     if (gp === "C" || gp === "D" || gp === "E") {
       const gs = sideOf(g.kind);
-      if (gs) { sideN++; if (st.active && st.side === gs) sideOk++; }
+      if (gs) { sideN++; if (st.active && st.side === gs) sideOk++; if (st.active && st.side) commN++; }
     }
   }
   const phaseAccBy: FrameScore["phaseAccBy"] = {};
@@ -116,6 +119,7 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
     falseActive: ratio(falseAct, noneSteps),
     staleRange: ratio(stale, gSteps),
     sideAcc: ratio(sideOk, sideN),
+    sideN, sideCommittedN: commN, sideCommitted: ratio(sideOk, commN), sideCoverage: ratio(commN, sideN),
     rangeIoU: ious.length ? Math.round((ious.reduce((a, b) => a + b, 0) / ious.length) * 1000) / 1000 : null,
     eventF1: f1, eventBy,
     repaint: pred.repaint ? ratio(pred.repaint.changed, pred.repaint.checked) : null,
@@ -137,6 +141,9 @@ export function poolScores(xs: FrameScore[]): Omit<FrameScore, "phaseAccBy" | "e
     falseActive: w((x) => x.falseActive, (x) => x.steps - x.goldSteps),
     staleRange: w((x) => x.staleRange, (x) => x.goldSteps),
     sideAcc: w((x) => x.sideAcc, (x) => x.goldSteps),
+    sideN: xs.reduce((a, x) => a + (x.sideN ?? 0), 0), sideCommittedN: xs.reduce((a, x) => a + (x.sideCommittedN ?? 0), 0),
+    sideCommitted: w((x) => x.sideCommitted ?? null, (x) => x.sideCommittedN ?? 0),
+    sideCoverage: w((x) => x.sideCoverage ?? null, (x) => x.sideN ?? 0),
     rangeIoU: w((x) => x.rangeIoU, () => 1),
     eventF1: w((x) => x.eventF1, evTot),
     repaint: w((x) => x.repaint, () => 1),

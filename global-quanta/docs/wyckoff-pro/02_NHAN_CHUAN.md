@@ -93,7 +93,9 @@ Engine chạy **tiến theo thời gian**. Mỗi bước (Ngày: 5 phiên, Tuầ
 | W1 | Độ đúng pha | Ở các bước có cấu trúc gold: engine đang hoạt động và đúng chữ pha A–E. Kèm độ đúng theo từng pha. |
 | W2 | Dương tính giả | Ở các bước không có cấu trúc gold: engine vẫn báo đang hoạt động. |
 | W3 | Range cũ | Ở các bước có cấu trúc gold: range của engine kết thúc **trước** khi cấu trúc gold bắt đầu (đo trực tiếp lỗi L1). |
-| W4 | Đúng hướng | Từ Phase C trở đi: phía long/short của engine khớp kiểu gold. Phase A/B không chấm hướng, vì chưa thể biết trước. |
+| W4 | Đúng hướng | Từ Phase C trở đi: phía long/short của engine khớp kiểu gold. Phase A/B không chấm hướng, vì chưa thể biết trước. Từ 04/12/2026 chỉ để mô tả; cổng dùng W4a / W4b. |
+| W4a | Đúng hướng khi đã chốt | Như W4 nhưng chỉ tính các bước engine **đã** chốt hướng. |
+| W4b | Độ phủ hướng | Số bước engine đã chốt hướng / số bước gold ở C/D/E có phía. |
 | W5 | Độ trùng range | Với mỗi cấu trúc gold: độ trùng lớn nhất (thời gian × giá) với các range engine đã báo. |
 | W6 | F1 sự kiện | Theo nhóm vai trò (climax, AR, ST, C, test, phá vỡ, LPS, thất bại), sai lệch ± 3 phiên (Ngày) hoặc ± 1 tuần (Tuần). Chỉ tính sự kiện **đã xác nhận** tại thời điểm đó. |
 | W7 | Vẽ lại | Trong cùng một range, sự kiện đã xác nhận ở bước trước mà biến mất ở bước sau. |
