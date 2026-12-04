@@ -6,7 +6,7 @@ import { WYCKOFF_SCHEMATICS } from "../../../../lib/quant-core/wyckoffPro/schema
 export const WY_KIND_VI: Record<string, string> = {
   accumulation: "Tích luỹ", "re-accumulation": "Tái tích luỹ", distribution: "Phân phối", "re-distribution": "Tái phân phối", undetermined: "Chưa rõ phía",
 };
-const DW_VI: Record<WyScreen["dw"], string> = { same: "Tuần cùng phía", opposite: "Tuần NGƯỢC phía", open: "Tuần chưa rõ phía", none: "không có cấu trúc Tuần chứa" };
+const DW_VI: Record<WyScreen["dw"], string> = { same: "Tuần cùng phía", opposite: "Tuần NGƯỢC phía", open: "Ngày hoặc Tuần chưa rõ phía", none: "không có cấu trúc Tuần chứa" };
 const STATUS_VI: Record<string, string> = { active: "", done: " · vừa xong", failed: " · vừa thất bại" };
 
 export interface WyProFilter {
@@ -16,7 +16,7 @@ export interface WyProFilter {
   schematic: string;
   /** "all" | A–E. */
   phase: string;
-  /** "all" | same | opposite | open | none (chỉ áp cho khung Ngày). */
+  /** "all" | same | opposite | open | none — quan hệ cấu trúc Ngày ↔ Tuần chứa nó; không phụ thuộc "Khung" đang chọn. */
   dw: string;
   /** Tỉ lệ khớp tối thiểu (0 = không lọc). */
   minFit: number;
@@ -27,12 +27,14 @@ export const wyFilterActive = (f: WyProFilter) => f.schematic !== "all" || f.pha
 /** Lọc thuần (không đổi thứ tự, không chấm điểm). Dòng không có dữ liệu Wyckoff Pro bị loại khi bộ lọc đang bật. */
 export function wyProMatches(s: WyScreen | null | undefined, f: WyProFilter): boolean {
   if (!wyFilterActive(f)) return true;
-  const fr = s?.[f.tf];
-  if (!s || !fr) return false;
-  if (f.phase !== "all" && fr.phase !== f.phase) return false;
-  if (f.schematic === "any" && !fr.match) return false;
-  if (f.schematic !== "all" && f.schematic !== "any" && fr.match?.id !== f.schematic) return false;
-  if (f.minFit > 0 && (!fr.match || fr.match.matched / fr.match.total < f.minFit)) return false;
+  if (!s) return false;
+  const fr = s[f.tf];
+  // Chỉ đòi có cấu trúc ở khung đang chọn khi lọc theo pha / mẫu / độ khớp; lọc Ngày↔Tuần đứng riêng (sửa T-010: khung Tuần + "Không có").
+  if (!fr && (f.phase !== "all" || f.schematic !== "all" || f.minFit > 0)) return false;
+  if (f.phase !== "all" && fr!.phase !== f.phase) return false;
+  if (f.schematic === "any" && !fr!.match) return false;
+  if (f.schematic !== "all" && f.schematic !== "any" && fr!.match?.id !== f.schematic) return false;
+  if (f.minFit > 0 && (!fr!.match || fr!.match.matched / fr!.match.total < f.minFit)) return false;
   if (f.dw !== "all" && s.dw !== f.dw) return false;
   return true;
 }
@@ -84,7 +86,7 @@ export function WyProFilterBar({ f, onChange, count }: { f: WyProFilter; onChang
         <option value="all">Mọi pha</option>{["A", "B", "C", "D", "E"].map((p) => <option key={p} value={p}>Phase {p}</option>)}
       </Sel>
       <Sel label="Ngày↔Tuần" value={f.dw} onChange={set("dw")} testId="wypro-dw">
-        <option value="all">Tất cả</option><option value="same">Cùng phía</option><option value="opposite">Ngược phía</option><option value="open">Chưa rõ phía</option><option value="none">Không có</option>
+        <option value="all">Tất cả</option><option value="same">Cùng phía</option><option value="opposite">Ngược phía</option><option value="open">Một bên chưa rõ phía</option><option value="none">Không có</option>
       </Sel>
       <Sel label="Khớp ≥" value={String(f.minFit)} onChange={set("minFit")} testId="wypro-fit">
         <option value="0">—</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
@@ -106,7 +108,7 @@ function FrameBlock({ name, fr }: { name: string; fr: WyScreenFrame | null }) {
       <p><span className="text-slate-500">{name}:</span> <span className={sideCls(fr)}>{WY_KIND_VI[fr.kind] ?? fr.kind}</span> · Phase {fr.phase}{STATUS_VI[fr.status]} · từ {fr.start.split("-").reverse().join("/")}
         {" "}· range {Math.round(fr.support).toLocaleString("vi-VN")}–{Math.round(fr.resistance).toLocaleString("vi-VN")}</p>
       {fr.match
-        ? <p>Gần mẫu <b>{fr.match.short}</b>, khớp {fr.match.matched}/{fr.match.total} bước{fr.match.next ? <> · bước tiếp theo trong sơ đồ: <b>{fr.match.next}</b></> : " · đã đủ các bước bắt buộc"}</p>
+        ? <p>Gần mẫu <b>{fr.match.short}</b>, khớp {fr.match.matched}/{fr.match.total} bước{fr.match.next ? <> · bước tiếp theo trong sơ đồ: <b>{fr.match.next}</b></> : fr.match.matched < fr.match.total ? ` · đã qua bước bắt buộc cuối của sơ đồ (bỏ qua ${fr.match.total - fr.match.matched} bước giữa)` : " · đã đủ các bước bắt buộc"}</p>
         : <p className="text-slate-500">Chưa gán mẫu: cấu trúc còn ở Phase A/B (chưa có bước Phase C/D để phân biệt tích luỹ hay phân phối).</p>}
       {fr.last && <p className="text-slate-500">Sự kiện gần nhất: {fr.last.type} ({fr.last.date.split("-").reverse().join("/")})</p>}
     </div>

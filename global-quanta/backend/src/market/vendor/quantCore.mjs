@@ -6847,10 +6847,10 @@ var lcs = (a, b) => {
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
   return dp[a.length][b.length];
 };
-function rankSchematics(st) {
+function eventSeq(events) {
   const UNDO = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
   const seq = [];
-  for (const e of [...st.events].sort((x, y) => x.index - y.index)) {
+  for (const e of [...events].sort((x, y) => x.index - y.index)) {
     const undo = UNDO[e.type];
     if (undo) {
       const j = seq.lastIndexOf(undo);
@@ -6859,6 +6859,10 @@ function rankSchematics(st) {
     }
     if (!e.type.endsWith("-fail")) seq.push(e.type);
   }
+  return seq;
+}
+function rankSchematics(st) {
+  const seq = eventSeq(st.events);
   return WYCKOFF_SCHEMATICS.filter((t) => t.stopped === st.stopped && (!st.side || t.side === st.side) && (!st.schematic || t.schematic === st.schematic)).map((t) => {
     const reqSteps = t.steps.filter((x) => !x.optional && isEngineStep(x));
     const req = reqSteps.map((x) => x.type);
@@ -6874,31 +6878,26 @@ var WY_SCREEN_VERSION = "wy-screen-1";
 var LIMIT = 750;
 var RECENT = { D: 10, W: 4 };
 var MIN_SCORE = 0.5;
+function nextRequiredIndex(req, seq) {
+  const n = req.length, m = seq.length;
+  const f = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  const g = Array.from({ length: n + 2 }, () => new Array(m + 2).fill(0));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) f[i][j] = req[i - 1] === seq[j - 1] ? f[i - 1][j - 1] + 1 : Math.max(f[i - 1][j], f[i][j - 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) g[i][j] = req[i] === seq[j] ? g[i + 1][j + 1] + 1 : Math.max(g[i + 1][j], g[i][j + 1]);
+  const L = f[n][m];
+  let far = -1;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (req[i] === seq[j] && f[i][j] + 1 + g[i + 1][j + 1] === L) {
+    far = Math.max(far, i);
+    break;
+  }
+  return far + 1 < n ? far + 1 : null;
+}
 function bestMatch(s2) {
   const m = rankSchematics(s2).filter((x) => x.decisive > 0)[0];
   if (!m || m.score < MIN_SCORE) return null;
-  const t = WYCKOFF_SCHEMATICS.find((x) => x.id === m.id);
-  const UNDO = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
-  const seq = [];
-  for (const e of [...s2.events].sort((x, y) => x.index - y.index)) {
-    const u = UNDO[e.type];
-    if (u) {
-      const j = seq.lastIndexOf(u);
-      if (j >= 0) seq.splice(j, 1);
-      continue;
-    }
-    if (!e.type.endsWith("-fail")) seq.push(e.type);
-  }
-  let k = 0, next = null;
-  for (const st of t.steps.filter((x) => !x.optional && isEngineStep(x))) {
-    const j = seq.indexOf(st.type, k);
-    if (j < 0) {
-      next = st.label;
-      break;
-    }
-    k = j + 1;
-  }
-  return { id: m.id, short: m.short, matched: m.matched, total: m.total, next };
+  const steps = WYCKOFF_SCHEMATICS.find((x) => x.id === m.id).steps.filter((x) => !x.optional && isEngineStep(x));
+  const k = nextRequiredIndex(steps.map((x) => x.type), eventSeq(s2.events));
+  return { id: m.id, short: m.short, matched: m.matched, total: m.total, next: k == null ? null : steps[k].label };
 }
 function frameOf2(r, n, tf) {
   const s2 = r.current ?? [...r.structures].reverse().find((x) => (x.closedIndex ?? x.endIndex ?? -1) >= n - 1 - RECENT[tf]) ?? null;

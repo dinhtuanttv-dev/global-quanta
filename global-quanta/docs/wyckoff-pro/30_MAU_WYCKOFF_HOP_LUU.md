@@ -72,3 +72,17 @@ Ngày 05/12/2026. Người dùng yêu cầu tích hợp bộ lọc "Mẫu Wyckof
 - **Chỉ 5/30 mã thử có mẫu ở khung Ngày.** Mẫu chỉ gán khi đã có bước Phase C/D. Phần lớn cấu trúc đang ở Phase A/B, lúc đó chưa phân biệt được tích luỹ hay phân phối (tệp 19, 23).
 - **Danh sách vẫn là danh sách Hợp lưu**, tức các mã có cấu trúc Wyckoff v2 đang hoạt động. Mã có cấu trúc Wyckoff Pro nhưng không có v2 sẽ không xuất hiện ở đây.
 - **Cần `railway up`** thì bản quét thật mới có trường `wyckoffPro`. Trước đó, thanh lọc sẽ không hiện. Khối Smart Note thì tính ngay trên trình duyệt, không cần chờ.
+
+## 5. Sửa sau rà soát T-010 (Antigravity, 05/12)
+
+Báo cáo: `docs/reviews/T-010-mau-wyckoff-agy.md`. Claude kiểm và chấp nhận 4 lỗi; người dùng duyệt sửa.
+
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 | "Bước tiếp theo" tìm bằng quét tham lam, còn "khớp m/n" dùng LCS → `reacc-4` với BC·AR·SOS·LPS báo nhầm "SoS" | `nextRequiredIndex` dùng đúng LCS (bước nằm trong ít nhất một nghiệm tối ưu); chuỗi sự kiện lấy từ `eventSeq` dùng chung với `rankSchematics` |
+| 2 | Bước Phase A/B bị bỏ qua (vd. ST) vẫn hiện là "bước tiếp theo" khi đã ở Phase D | Bước tiếp theo = bước ngay sau bước khớp xa nhất. Nếu đã qua bước cuối mà còn thiếu bước giữa: ghi "đã qua bước bắt buộc cuối của sơ đồ (bỏ qua n bước giữa)" |
+| 3 | Lọc Ngày↔Tuần áp theo khung đang chọn; khung Tuần + "Không có" loại đúng các mã cần tìm | Lọc Ngày↔Tuần đứng riêng; chỉ đòi có cấu trúc ở khung đang chọn khi lọc pha / mẫu / độ khớp |
+| 4 | Nhãn `open` = "Tuần chưa rõ phía" sai khi chính khung Ngày chưa rõ phía | "Ngày hoặc Tuần chưa rõ phía"; lựa chọn lọc "Một bên chưa rõ phía" |
+
+Không đổi: điểm khớp m/n, việc gán mẫu, engine, điểm Hợp lưu. Lỗi 1–2 nằm trong `screen.ts` (Gateway dùng chung) → cần `railway up` để bản quét thật có hiệu lực; lỗi 3–4 chỉ ở giao diện.
+

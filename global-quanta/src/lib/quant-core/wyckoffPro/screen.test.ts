@@ -2,8 +2,8 @@
 // "Mẫu Wyckoff" (docs/wyckoff-pro/30): tóm tắt nhân quả, chỉ tuần đã đóng, 1.0 mặc định, đổi bằng một hằng số.
 import { describe, expect, it } from "vitest";
 import type { Bar } from "../math";
-import { WY_SCREEN_ENGINE, wyckoffProScreen } from "./screen";
-import { WYCKOFF_SCHEMATICS } from "./schematics";
+import { WY_SCREEN_ENGINE, nextRequiredIndex, wyckoffProScreen } from "./screen";
+import { WYCKOFF_SCHEMATICS, isEngineStep } from "./schematics";
 
 function series(n: number, seed = 11): Bar[] {
   let x = seed, p = 50;
@@ -58,3 +58,20 @@ describe("wyckoffProScreen", () => {
     }
   });
 });
+
+describe("nextRequiredIndex (T-010: cùng phép khớp LCS với điểm khớp m/n)", () => {
+  const req4 = WYCKOFF_SCHEMATICS.find((t) => t.id === "reacc-4")!.steps.filter((x) => !x.optional && isEngineStep(x)).map((x) => x.type as string);
+  it("reacc-4 BC·AR·SOS·LPS: khớp 4/5 và đã qua bước cuối — không báo nhầm \"SoS\" như quét tham lam", () => {
+    expect(req4).toEqual(["BC", "AR", "LPS", "SOS", "LPS"]);
+    expect(nextRequiredIndex(req4, ["BC", "AR", "SOS", "LPS"])).toBeNull();
+    expect(nextRequiredIndex(req4, ["BC", "AR", "LPS", "SOS"])).toBe(4);
+  });
+  it("bước Phase A/B bị bỏ qua (ST) không phải là bước tiếp theo khi đã tới Phase D", () => {
+    const req = ["SC", "AR", "ST", "Spring", "SOS", "LPS"];
+    expect(nextRequiredIndex(req, ["SC", "AR", "Spring", "SOS"])).toBe(5);
+    expect(nextRequiredIndex(req, ["SC", "AR"])).toBe(2);
+    expect(nextRequiredIndex(req, [])).toBe(0);
+    expect(nextRequiredIndex(req, req)).toBeNull();
+  });
+});
+

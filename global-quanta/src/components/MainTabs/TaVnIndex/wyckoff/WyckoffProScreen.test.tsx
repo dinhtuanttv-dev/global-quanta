@@ -59,6 +59,12 @@ describe("wyProMatches", () => {
     expect(wyProMatches(null, { ...WY_FILTER_ALL, phase: "B" })).toBe(false);
     expect(wyProMatches(ACC1, { ...WY_FILTER_ALL, tf: "W", phase: "D" })).toBe(false);
   });
+  it("T-010: lọc Ngày↔Tuần không phụ thuộc khung đang chọn (khung Tuần + \"Không có\" giữ mã không có cấu trúc Tuần)", () => {
+    const noW = scr({ W: null, dw: "none" });
+    expect(wyProMatches(noW, { ...WY_FILTER_ALL, tf: "W", dw: "none" })).toBe(true);
+    expect(wyProMatches(noW, { ...WY_FILTER_ALL, tf: "W", dw: "none", phase: "B" })).toBe(false);
+    expect(wyProMatches(ACC1, { ...WY_FILTER_ALL, tf: "W", dw: "same" })).toBe(true);
+  });
 });
 
 describe("Bộ lọc Hợp lưu × Mẫu Wyckoff", () => {
@@ -85,5 +91,10 @@ describe("Bộ lọc Hợp lưu × Mẫu Wyckoff", () => {
     expect(deep).toContain("LPS");
     expect(deep).toContain("WY-r1 KHÔNG ĐẠT");
     expect(deep).toContain("Wyckoff v2 (vùng nén)");
+  });
+  it("T-010: nhãn \"open\" nói một trong hai khung chưa rõ phía", () => {
+    const el = render(<ConvergencePanelV2 onSelectTicker={() => {}} />);
+    act(() => (el.querySelector('[aria-label="Phân tích chuyên sâu CCC"]') as HTMLElement).click());
+    expect(el.querySelector('[data-testid="wypro-deep"]')!.textContent).toContain("Ngày hoặc Tuần chưa rõ phía");
   });
 });
