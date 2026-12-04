@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import gold from "../src/lib/quant-core/wyckoffPro/gold/wp0.gold.json";
 import { EVENT_GROUP, type WyEventType, type WyGoldSet, type WyPhase } from "../src/lib/quant-core/wyckoffPro/eval/gold";
 import { poolScores, scoreFrame, type PredEvent, type PredStep, type Prediction } from "../src/lib/quant-core/wyckoffPro/eval/score";
-import { wyckoffPro, type ProParams, type ProResult } from "../src/lib/quant-core/wyckoffPro/engine";
+import { wyckoffPro, wyDWConfirm, type ProParams, type ProResult } from "../src/lib/quant-core/wyckoffPro/engine";
 import type { Bar } from "../src/lib/quant-core/math";
 
 const args = process.argv.slice(2);
@@ -34,7 +34,15 @@ export function stepOf(r: ProResult, date: string): PredStep {
   return { date, active: true, phase: c.phase as WyPhase, side: sideKnown ? c.side : null, range: { start: c.start, end: date, support: c.support, resistance: c.resistance } };
 }
 
-export function walkPro(bars: Bar[], from: string, until: string, tf: "D" | "W", params: Partial<ProParams>): Prediction {
+/** U4: kết quả khung Tuần chỉ từ nến tuần đã đóng (ngày nến ≤ ngày − 7). */
+function weekAt(wBars: Bar[], date: string, params: Partial<ProParams>): ProResult | null {
+  const lim = new Date(Date.parse(date) - 7 * 86400000).toISOString().slice(0, 10);
+  let k = wBars.length;
+  while (k > 0 && wBars[k - 1].date > lim) k--;
+  return k > 30 ? wyckoffPro(wBars.slice(Math.max(0, k - SERIES_LIMIT), k), "W", params) : null;
+}
+
+export function walkPro(bars: Bar[], from: string, until: string, tf: "D" | "W", params: Partial<ProParams>, u4?: { wBars: Bar[]; wParams: Partial<ProParams> }): Prediction {
   const steps: PredStep[] = [];
   const evs = new Map<string, PredEvent>();
   let checked = 0, changed = 0;
@@ -43,7 +51,9 @@ export function walkPro(bars: Bar[], from: string, until: string, tf: "D" | "W",
     if (bars[t].date < from || bars[t].date > until || (t % STEP[tf] !== 0 && t !== bars.length - 1)) continue;
     const win = bars.slice(Math.max(0, t - SERIES_LIMIT + 1), t + 1);
     const r = wyckoffPro(win, tf, params);
-    steps.push(stepOf(r, bars[t].date));
+    const st = stepOf(r, bars[t].date);
+    if (u4 && st.side) st.side = wyDWConfirm(st.side, weekAt(u4.wBars, bars[t].date, u4.wParams));
+    steps.push(st);
     const keys = new Set<string>();
     for (const s of r.structures) for (const e of s.events) {
       if (e.confirmedDate > bars[t].date) continue;
@@ -59,20 +69,26 @@ export function walkPro(bars: Bar[], from: string, until: string, tf: "D" | "W",
 }
 
 const cache = new Map<string, Bar[]>();
-async function evalParams(params: { D?: Partial<ProParams>; W?: Partial<ProParams> }, tfs: ("D" | "W")[] = ["D", "W"]) {
+export async function evalParams(params: { D?: Partial<ProParams>; W?: Partial<ProParams>; u4?: boolean }, tfs: ("D" | "W")[] = ["D", "W"]) {
   const rows = [];
   for (const s of g.symbols) for (const tf of tfs) {
     const key = `${s.symbol}_${tf}`;
     if (!cache.has(key)) cache.set(key, await history(s.symbol, tf));
     const bars = cache.get(key)!;
     const f = s.frames[tf];
-    const pred = walkPro(bars, f.from, f.inSampleUntil, tf, params[tf] ?? {});
+    let u4: { wBars: Bar[]; wParams: Partial<ProParams> } | undefined;
+    if (params.u4 && tf === "D") {
+      const wk = `${s.symbol}_W`;
+      if (!cache.has(wk)) cache.set(wk, await history(s.symbol, "W"));
+      u4 = { wBars: cache.get(wk)!, wParams: params.W ?? {} };
+    }
+    const pred = walkPro(bars, f.from, f.inSampleUntil, tf, params[tf] ?? {}, u4);
     rows.push({ symbol: s.symbol, tf, score: scoreFrame(f, pred, bars.map((b) => b.date), { until: f.inSampleUntil, bars }) });
   }
   return { rows, D: poolScores(rows.filter((r) => r.tf === "D").map((r) => r.score)), W: poolScores(rows.filter((r) => r.tf === "W").map((r) => r.score)) };
 }
 
-const fmt = (x: ReturnType<typeof poolScores>) => ({ phaseAcc: x.phaseAcc, falseActive: x.falseActive, staleRange: x.staleRange, sideAcc: x.sideAcc, sideCommitted: x.sideCommitted, sideCoverage: x.sideCoverage, rangeIoU: x.rangeIoU, rangeIoUStep: x.rangeIoUStep, rangeIoUKnown: x.rangeIoUKnown, eventF1: x.eventF1, repaint: x.repaint });
+export const fmt = (x: ReturnType<typeof poolScores>) => ({ phaseAcc: x.phaseAcc, falseActive: x.falseActive, staleRange: x.staleRange, sideAcc: x.sideAcc, sideCommitted: x.sideCommitted, sideCoverage: x.sideCoverage, rangeIoU: x.rangeIoU, rangeIoUStep: x.rangeIoUStep, rangeIoUKnown: x.rangeIoUKnown, eventF1: x.eventF1, repaint: x.repaint });
 
 /** Điểm gộp để so bộ tham số (chỉ trong mẫu): W1 + W4 + W5 + W6 − W2 − 2·W3. */
 const objective = (x: ReturnType<typeof poolScores>) => (x.phaseAcc ?? 0) + (x.sideAcc ?? 0) + (x.rangeIoU ?? 0) + (x.eventF1 ?? 0) - (x.falseActive ?? 0) - 2 * (x.staleRange ?? 0);
