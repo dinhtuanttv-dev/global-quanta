@@ -8,15 +8,15 @@ Luật chung, bảng chủ sở hữu và 5 luật chống chồng chéo nằm �
   - chia việc và giao việc;
   - sửa mã nguồn (`global-quanta/src/`, `global-quanta/backend/`, `scripts/`, cấu hình);
   - tích hợp kết quả và ra quyết định cuối.
-- GPT và Gemini là **cố vấn chỉ đọc**. Đầu ra của họ là ý kiến, không phải sự thật. Claude kiểm lại từng dòng trước khi áp dụng.
+- GPT, Antigravity (`agy`) và Gemini là **cố vấn chỉ đọc**. Đầu ra của họ là ý kiến, không phải sự thật. Claude kiểm lại từng dòng trước khi áp dụng.
 - Merge PR và deploy (`railway up`) chỉ làm khi người dùng nói câu cho phép đích danh, ví dụ "merge #N" hoặc "merge #N và railway up".
 
 ## Khi nào gọi model nào
 
 | Tình huống | Gọi |
 |---|---|
-| Cần góc nhìn thứ hai về kiến trúc, bảo mật, hiệu năng của một thay đổi lớn | Gemini |
-| Cần tóm tắt một vùng mã lớn trước khi sửa (nhiều thư mục, nhiều tệp) | Gemini |
+| Cần góc nhìn thứ hai về kiến trúc, bảo mật, hiệu năng của một thay đổi lớn | Antigravity (thay Gemini) |
+| Cần tóm tắt một vùng mã lớn trước khi sửa (nhiều thư mục, nhiều tệp) | Antigravity (thay Gemini) |
 | Cần thêm test, liệt kê edge case cho một hàm/module | GPT |
 | Cần bản nháp tài liệu (hướng dẫn, mô tả API) | GPT |
 | Sửa lỗi nhỏ, thay đổi một tệp, việc Claude tự làm nhanh hơn | Không gọi ai |
@@ -31,7 +31,7 @@ Luật chung, bảng chủ sở hữu và 5 luật chống chồng chéo nằm �
    - tái hiện hoặc chạy test;
    - với test do GPT viết: chạy `npx vitest run tests/<tệp>`, đọc từng assertion, sửa hoặc bỏ assertion sai.
 4. **Ghi kết quả:** cập nhật cột Trạng thái (`Xong` / `Bác bỏ` / `Một phần` / `Lỗi`) và cột Kết quả (chấp nhận gì, bác bỏ gì, vì sao).
-5. **Mâu thuẫn** (luật 5): khi Gemini, GPT và Claude bất đồng, ghi rõ ý nào được chọn và lý do.
+5. **Mâu thuẫn** (luật 5): khi Antigravity/Gemini, GPT và Claude bất đồng, ghi rõ ý nào được chọn và lý do.
 
 ## Cách gọi
 
@@ -41,7 +41,11 @@ Chạy từ gốc repo (`C:\Users\HP\gq-pa` hoặc worktree tương ứng). Prom
 - stdin.
 
 ```bash
-# Gemini — review, báo cáo vào docs/reviews/ (không có --out thì in ra màn hình)
+# Antigravity (agy) — review, báo cáo vào docs/reviews/ (không có --out thì in ra màn hình)
+node tools/ask_agy.mjs --task T-010 --out global-quanta/docs/reviews/T-010-<ten>.md --file prompt.md
+#   thêm: -m <model trong `agy models`>  --effort low|medium|high|xhigh|max
+
+# Gemini (đang mất xác thực, xem Giới hạn) — review, báo cáo vào docs/reviews/ (không có --out thì in ra màn hình)
 node tools/ask_gemini.mjs --task T-001 --out global-quanta/docs/reviews/T-001-<ten>.md \
   "Review global-quanta/src/.../file.ts về đúng đắn, bảo mật, hiệu năng."
 
@@ -59,6 +63,7 @@ Những gì script bọc tự làm:
 - gắn mẫu trả lời `Vấn đề | Mức độ | File:dòng | Đề xuất`.
 
 Cơ chế bên dưới:
+- **Antigravity:** `agy -p … --mode plan --sandbox --output-format json`, chạy trong repo. `agy` không đọc prompt từ stdin, nên script ghi prompt ra tệp tạm ngoài repo, đưa vào bằng `--add-dir`, rồi xoá. Ở chế độ không tương tác, công cụ cần duyệt (ghi tệp, chạy lệnh) bị từ chối tự động. Script so `git status` trước/sau: repo đổi thì báo lỗi, không ghi kết quả. Đăng nhập: phiên tài khoản Google đã lưu của `agy` (dùng chung với ứng dụng Antigravity), hạn mức theo tài khoản. Cài ở `%LOCALAPPDATA%gyingy.exe` (05/12, lệnh cài chính thức, người dùng cho phép).
 - **Gemini:** `gemini --approval-mode plan -o text -p …`. Chế độ plan chỉ cho đọc tệp. Đăng nhập OAuth tài khoản Google, hạn mức miễn phí theo ngày.
 - **GPT:** `codex exec --sandbox read-only --ephemeral -C <repo> -o <tệp tạm> -`. Đăng nhập tài khoản ChatGPT, dùng hạn mức gói. Model mặc định lấy từ `~/.codex/config.toml`.
 - Không dùng biến môi trường khoá API. Không tệp nào trong repo chứa khoá.
@@ -69,4 +74,5 @@ Cơ chế bên dưới:
 - Cố vấn đọc được cả repo (chỉ đọc). Prompt nên chỉ rõ tệp để tiết kiệm hạn mức.
 - Gemini CLI chỉ chạy không tương tác trong thư mục đã được "tin cậy". Nếu chưa, nó thoát mã 55 ("not running in a trusted directory"). Cách xử lý: người dùng chạy `gemini` một lần trong thư mục repo rồi chọn tin cậy. Claude không tự thêm `--skip-trust`.
 - Từ 12/2026 Gemini CLI không còn nhận đăng nhập tài khoản Google cá nhân (lỗi "no longer supported for Gemini Code Assist for individuals"). Muốn dùng lại thì người dùng đặt khoá Gemini API vào biến môi trường người dùng `GEMINI_API_KEY` (ngoài repo) và chọn xác thực "Gemini API Key" bằng `/auth` trong `gemini`. Claude không đọc hay in khoá; script bọc không cần sửa.
+- Antigravity: FAQ chính thức cho phép gọi `agy -p` nguyên bản như công cụ/trợ lý từ harness khác; cấm dùng làm proxy model thô và dùng chung tài khoản. Không thêm `--dangerously-skip-permissions`. Trả lời rỗng kèm cảnh báo "auto-denied" nghĩa là model đã thử chạy lệnh/ghi tệp và bị chặn: viết lại prompt, không nới quyền.
 - Hết hạn mức thì CLI báo lỗi: ghi trạng thái `Lỗi` vào TASKS.md và Claude tự làm việc đó.

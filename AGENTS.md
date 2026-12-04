@@ -1,6 +1,6 @@
 # AGENTS.md — Luật chung cho mọi AI làm việc trong repo này
 
-Áp dụng cho Claude (Claude Code), GPT (Codex CLI), Gemini (Gemini CLI) và bất kỳ trợ lý AI nào khác (kể cả Grok).
+Áp dụng cho Claude (Claude Code), GPT (Codex CLI), Antigravity (`agy` CLI), Gemini (Gemini CLI) và bất kỳ trợ lý AI nào khác (kể cả Grok).
 Vai trò chi tiết của Claude và cách gọi từng model: xem [CLAUDE.md](CLAUDE.md).
 
 ## 1. Dự án
@@ -18,7 +18,7 @@ Vai trò chi tiết của Claude và cách gọi từng model: xem [CLAUDE.md](C
 | Vai | Được làm | Không được làm |
 |---|---|---|
 | **Claude** (điều phối duy nhất) | Chia việc, giao việc, kiểm lại mọi đề xuất, sửa mã nguồn, tích hợp, quyết định cuối, commit/PR | Merge hay deploy khi chưa có câu cho phép đích danh của người dùng |
-| **Gemini** (cố vấn) | Review kiến trúc, bảo mật, hiệu năng; đọc và tóm tắt codebase lớn | Sửa bất kỳ tệp nào. Chỉ trả báo cáo, Claude lưu vào `global-quanta/docs/reviews/` |
+| **Antigravity / Gemini** (cố vấn) | Review kiến trúc, bảo mật, hiệu năng; đọc và tóm tắt codebase lớn | Sửa bất kỳ tệp nào. Chỉ trả báo cáo, Claude lưu vào `global-quanta/docs/reviews/` |
 | **GPT** (cố vấn) | Viết test, liệt kê edge case, viết tài liệu | Sửa `src/`, `backend/src/` hay cấu hình. Chỉ ghi vào `global-quanta/tests/` và `global-quanta/docs/` |
 
 ## 3. Bảng chủ sở hữu (mỗi tệp/thư mục chỉ có MỘT chủ)
@@ -28,11 +28,11 @@ Vai trò chi tiết của Claude và cách gọi từng model: xem [CLAUDE.md](C
 | `global-quanta/src/`, `global-quanta/backend/` (trừ `backend/test/` khi Claude giao), `global-quanta/scripts/` | Claude |
 | Tệp cấu hình (`package.json`, `vite.config.*`, `tsconfig*`, `vercel.json`, `.github/`, `.gitignore`, `railway*`) | Claude |
 | `AGENTS.md`, `CLAUDE.md`, `tools/`, `global-quanta/docs/TASKS.md` | Claude |
-| `global-quanta/docs/reviews/` | Gemini (qua `tools/ask_gemini.mjs`) |
+| `global-quanta/docs/reviews/` | Antigravity (qua `tools/ask_agy.mjs`) / Gemini (qua `tools/ask_gemini.mjs`) |
 | `global-quanta/tests/` | GPT (qua `tools/ask_gpt.mjs`) |
 | `global-quanta/docs/` còn lại (tài liệu mới do Claude giao) | GPT. Tài liệu kế hoạch/đặc tả sẵn có vẫn thuộc Claude |
 
-- Cố vấn chạy **chỉ đọc**: Gemini `--approval-mode plan`, Codex `--sandbox read-only`.
+- Cố vấn chạy **chỉ đọc**: Antigravity `--mode plan --sandbox` (+ script so `git status` trước/sau), Gemini `--approval-mode plan`, Codex `--sandbox read-only`.
 - Tệp kết quả do script bọc ghi, và script từ chối đường dẫn ngoài vùng của model.
 - Script bọc không bao giờ ghi đè tệp đã có.
 
@@ -77,4 +77,4 @@ Vai trò chi tiết của Claude và cách gọi từng model: xem [CLAUDE.md](C
 - Không tắt xác thực, TLS hay sandbox cho tiện.
 - Không xoá tệp có sẵn khi chưa được người dùng cho phép.
 - Không gửi email người dùng hay dữ liệu riêng ra dịch vụ ngoài.
-- Cố vấn (GPT, Gemini) chỉ nhận phần mã cần cho việc được giao.
+- Cố vấn (GPT, Antigravity, Gemini) chỉ nhận phần mã cần cho việc được giao.
