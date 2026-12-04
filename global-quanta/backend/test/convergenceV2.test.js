@@ -45,6 +45,22 @@ test("scanConvergenceV2: cấu trúc Wyckoff đang hoạt động -> phía mua, 
   for (const l of r.levels.filter((x) => x.kind === "ob" || x.kind === "fvg")) assert.match(l.label, /tăng/, "phía mua chỉ dùng OB/FVG tăng");
 });
 
+test("Mẫu Wyckoff (docs/wyckoff-pro/30): dòng Hợp lưu có khối wyckoffPro mô tả, KHÔNG ảnh hưởng điểm / hạng / trạng thái / kế hoạch", async () => {
+  const bars = springSeries();
+  const r = scanConvergenceV2(bars);
+  assert.ok(r.wyckoffPro, "có khối wyckoffPro");
+  assert.equal(r.wyckoffPro.engine, "wy-pro-1.0");
+  assert.equal(r.wyckoffPro.asOf, bars.at(-1).date);
+  assert.ok(["same", "opposite", "open", "none"].includes(r.wyckoffPro.dw));
+  // Điểm / hạng / trạng thái / kế hoạch giống hệt khi tính lại trực tiếp bằng convergenceAt (không có Wyckoff Pro).
+  const { convergenceAt } = await import("../src/market/vendor/quantCore.mjs");
+  const ref = convergenceAt(bars.slice(-400), [], {});
+  assert.equal(r.metrics.score, ref.score);
+  assert.equal(r.grade, ref.grade);
+  assert.equal(r.status, ref.status);
+  assert.ok(!r.components.some((c) => /pro/i.test(c.key)), "không thêm thành phần điểm Wyckoff Pro");
+});
+
 test("runTechnicalFilters: có doc Hợp lưu v2; bằng chứng chờ job đêm khi KV trống, đọc KV khi còn hiệu lực", async () => {
   const store = createMemoryStore();
   await store.setKv("scanner:universe", { tickers: [{ ticker: "AAA", sector: "Test", name: "AAA Corp" }] });

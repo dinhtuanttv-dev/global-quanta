@@ -35,14 +35,14 @@ function emaSeries(values, period) {
 }
 function trailingZ(values, i, window) {
   if (i < window) return null;
-  let s = 0;
   let s2 = 0;
+  let s22 = 0;
   for (let j = i - window; j < i; j++) {
-    s += values[j];
-    s2 += values[j] * values[j];
+    s2 += values[j];
+    s22 += values[j] * values[j];
   }
-  const mean = s / window;
-  const variance = s2 / window - mean * mean;
+  const mean = s2 / window;
+  const variance = s22 / window - mean * mean;
   if (!(variance > 1e-12)) return null;
   return (values[i] - mean) / Math.sqrt(variance);
 }
@@ -421,11 +421,11 @@ function buildVolumeProfile(bars, opts = {}) {
       });
     }
   }
-  const total = vol.reduce((s, v) => s + v, 0);
+  const total = vol.reduce((s2, v) => s2 + v, 0);
   if (!(total > 0)) return null;
   let pv = 0;
   for (const b of src) pv += (b.high + b.low + b.close) / 3 * b.volume;
-  const vwap = pv / src.reduce((s, b) => s + b.volume, 0);
+  const vwap = pv / src.reduce((s2, b) => s2 + b.volume, 0);
   let poc = 0;
   for (let i = 1; i < count; i++) {
     const better = vol[i] > vol[poc] + 1e-9;
@@ -452,7 +452,7 @@ function buildVolumeProfile(bars, opts = {}) {
   };
 }
 function valueArea(vol, poc, pct3 = 0.7) {
-  const total = vol.reduce((s, v) => s + v, 0);
+  const total = vol.reduce((s2, v) => s2 + v, 0);
   let lo = poc;
   let hi = poc;
   let acc = vol[poc];
@@ -480,15 +480,15 @@ function nodes(vol, poc, sigma = 2) {
   const r = Math.ceil(sigma * 3);
   const kernel = Array.from({ length: 2 * r + 1 }, (_, k) => Math.exp(-((k - r) ** 2) / (2 * sigma * sigma)));
   const sm = vol.map((_, i) => {
-    let s = 0;
+    let s2 = 0;
     let w = 0;
     for (let k = -r; k <= r; k++) {
       const j = i + k;
       if (j < 0 || j >= vol.length) continue;
-      s += vol[j] * kernel[k + r];
+      s2 += vol[j] * kernel[k + r];
       w += kernel[k + r];
     }
-    return w ? s / w : 0;
+    return w ? s2 / w : 0;
   });
   const ref = sm[poc] || Math.max(...sm);
   const hvn = [];
@@ -546,12 +546,12 @@ var WYCKOFF_EVIDENCE = {
 var WYCKOFF_EVIDENCE_NOTE = "Ch\u1EC9 hi\u1EC3n th\u1ECB, ch\u01B0a t\xEDnh v\xE0o pha. Ki\u1EC3m \u0111\u1ECBnh 225 m\xE3 (10/2024\u201310/2026): ch\u01B0a b\u1EB1ng ch\u1EE9ng n\xE0o \u0111\u1EA1t ti\xEAu ch\xED \u0111\u1EB7t tr\u01B0\u1EDBc; '\u0111\u1EB7c \u0111i\u1EC3m range' trong m\u1EABu c\xF2n cho k\u1EBFt qu\u1EA3 NG\u01AF\u1EE2C s\xE1ch (nghi\xEAng t\xEDch lu\u1EF9 k\xE9m h\u01A1n nghi\xEAng ph\xE2n ph\u1ED1i). Ng\u01B0\u1EE1ng l\xE0 gi\xE1 tr\u1ECB kh\u1EDFi \u0111i\u1EC3m, ch\u01B0a hi\u1EC7u ch\u1EC9nh cho VN.";
 var LINE_POINTS = 4;
 var avgBefore = (xs, i, w) => {
-  let s = 0, c = 0;
+  let s2 = 0, c = 0;
   for (let j = Math.max(0, i - w); j < i; j++) {
-    s += xs[j];
+    s2 += xs[j];
     c++;
   }
-  return c ? s / c : 0;
+  return c ? s2 / c : 0;
 };
 function classifySpringBar(bars, k, ci, level, side2, atr3, forcedKind) {
   const E = WYCKOFF_EVIDENCE;
@@ -725,10 +725,10 @@ function rangeLean(bars, range) {
     value: ratio == null ? "\u2014" : `${ratio.toFixed(2)}\xD7`,
     vote: ratio == null ? 0 : ratio < 0.85 ? 1 : ratio > 1.15 ? -1 : 0
   });
-  const avgSpread = (xs) => xs.reduce((s, b) => s + (b.high - b.low), 0) / Math.max(1, xs.length);
+  const avgSpread = (xs) => xs.reduce((s2, b) => s2 + (b.high - b.low), 0) / Math.max(1, xs.length);
   const vr = avgSpread(seg.slice(half)) / (avgSpread(seg.slice(0, half)) || 1);
   f.push({ key: "volatility", label: "Bi\xEAn \u0111\u1ED9 TB n\u1EEDa sau \xF7 n\u1EEDa \u0111\u1EA7u", value: `${vr.toFixed(2)}\xD7`, vote: vr < 0.85 ? 1 : vr > 1.15 ? -1 : 0 });
-  const score = f.reduce((s, x) => s + x.vote, 0);
+  const score = f.reduce((s2, x) => s2 + x.vote, 0);
   return { score, label: score >= 2 ? "t\xEDch lu\u1EF9" : score <= -2 ? "ph\xE2n ph\u1ED1i" : "ch\u01B0a r\xF5", features: f };
 }
 var V3_KIND = { SPRING_3: 3, UT_3: 3, SPRING_2: 2, UT_2: 2, SHAKEOUT: 1, UTAD: 1 };
@@ -796,14 +796,14 @@ function findTradingRange(bars) {
   const searchStart = Math.floor(bars.length * 0.4);
   const scan = (from) => {
     let best = null;
-    for (let s = from; s < bars.length - windowSize; s += 5) {
-      const window = bars.slice(s, s + windowSize);
+    for (let s2 = from; s2 < bars.length - windowSize; s2 += 5) {
+      const window = bars.slice(s2, s2 + windowSize);
       const high = Math.max(...window.map((x) => x.high));
       const low = Math.min(...window.map((x) => x.low));
       const width = (high - low) / low;
       if (width > RANGE_MAX_WIDTH) continue;
-      if (!best || s + windowSize > best.endIdx) {
-        best = { high, low, startIdx: s, endIdx: s + windowSize - 1, width };
+      if (!best || s2 + windowSize > best.endIdx) {
+        best = { high, low, startIdx: s2, endIdx: s2 + windowSize - 1, width };
       }
     }
     return best;
@@ -977,21 +977,21 @@ function findTradingRange2(bars) {
       let displaced = false;
       for (let k = start; k <= end && !displaced; k++) if (Math.abs(bars[k].close - bars[k - 1].close) > 3 * unit) displaced = true;
       if (displaced) continue;
-      let s = start;
-      while (s - 1 >= 20 && bars[s - 1].high <= hh + 0.5 * unit && bars[s - 1].low >= ll - 0.5 * unit) s--;
-      return { start: s, end, high: hh, low: ll };
+      let s2 = start;
+      while (s2 - 1 >= 20 && bars[s2 - 1].high <= hh + 0.5 * unit && bars[s2 - 1].low >= ll - 0.5 * unit) s2--;
+      return { start: s2, end, high: hh, low: ll };
     }
   }
   return null;
 }
 var avgVolBefore = (bars, i, w = 20) => {
-  let s = 0;
+  let s2 = 0;
   let c = 0;
   for (let j = Math.max(0, i - w); j < i; j++) {
-    s += bars[j].volume;
+    s2 += bars[j].volume;
     c++;
   }
-  return c ? s / c : 0;
+  return c ? s2 / c : 0;
 };
 function classifyWyckoffV2(bars) {
   const base = { ...classifyWyckoffPhase([]), engine: "v2", asOf: bars.length ? bars[bars.length - 1].date : null };
@@ -1746,39 +1746,39 @@ function scanRanges(c, m, mc, mm, o, endI, claimed) {
     const tr = { sup: lo, res: hi, iStart: b, iSC: null };
     const runL = runB2E(c, m, tr, o, endI);
     const runS = runB2E(mc, mm, { sup: -hi, res: -lo, iStart: b }, o, endI);
-    const score = (r) => r.events.reduce((s, e) => s + ({ SPRING_3: 3, SPRING_2: 3, SHAKEOUT: 3, TEST: 2, SOS: 3, LPS: 1, BUA: 1, E_BREAKOUT: 3 }[e.type] || 0), 0);
+    const score = (r) => r.events.reduce((s2, e) => s2 + ({ SPRING_3: 3, SPRING_2: 3, SHAKEOUT: 3, TEST: 2, SOS: 3, LPS: 1, BUA: 1, E_BREAKOUT: 3 }[e.type] || 0), 0);
     const sL = score(runL), sS = score(runS);
     const long = sL >= sS, run = long ? runL : runS, best = Math.max(sL, sS);
     if (best >= 5 || run.status === "active") {
       const kind = best < 5 ? "range-undetermined" : long ? pt.dir > 0 ? "re-accumulation" : "accumulation" : pt.dir < 0 ? "re-distribution" : "distribution";
       const st = long ? tr : { sup: -hi, res: -lo, iStart: b };
-      const s = assemble(kind, long, long ? c : mc, long ? m : mm, o, st, run, { generic: true, priorTrend: pt.dir, evidence: { long: sL, short: sS } });
-      s.support = lo;
-      s.resistance = hi;
-      s.height = hi - lo;
-      s.startI = a;
-      if (!long) s.events.forEach((e) => {
+      const s2 = assemble(kind, long, long ? c : mc, long ? m : mm, o, st, run, { generic: true, priorTrend: pt.dir, evidence: { long: sL, short: sS } });
+      s2.support = lo;
+      s2.resistance = hi;
+      s2.height = hi - lo;
+      s2.startI = a;
+      if (!long) s2.events.forEach((e) => {
         e.time = c[e.i].time;
       });
-      out.push(s);
+      out.push(s2);
     }
     a = Math.max(run.endIndex + 1, b + 1);
     if (run.status === "active") break;
   }
   return out;
 }
-function freshness(s, c, o = DEFAULTS) {
+function freshness(s2, c, o = DEFAULTS) {
   const endI = c.length - 1;
-  const confirmed = s.events.filter((e) => e.ci != null && e.ci <= endI);
-  const lastCi = confirmed.length ? Math.max(...confirmed.map((e) => e.ci)) : s.startI;
-  const span = Math.max(1, lastCi - s.startI);
+  const confirmed = s2.events.filter((e) => e.ci != null && e.ci <= endI);
+  const lastCi = confirmed.length ? Math.max(...confirmed.map((e) => e.ci)) : s2.startI;
+  const span = Math.max(1, lastCi - s2.startI);
   const limit = Math.max(o.staleMinBars, Math.round(o.staleFactor * span));
   const since = endI - lastCi;
-  const close = c[endI].close, h = Math.max(1e-9, s.resistance - s.support);
-  const away = close > s.resistance + o.awayHeights * h ? "above" : close < s.support - o.awayHeights * h ? "below" : null;
+  const close = c[endI].close, h = Math.max(1e-9, s2.resistance - s2.support);
+  const away = close > s2.resistance + o.awayHeights * h ? "above" : close < s2.support - o.awayHeights * h ? "below" : null;
   const reasons = [];
   if (since > limit) reasons.push(`${since} n\u1EBFn kh\xF4ng c\xF3 s\u1EF1 ki\u1EC7n x\xE1c nh\u1EADn m\u1EDBi (ng\u01B0\u1EE1ng ${limit} = \u0111\u1ED9 d\xE0i c\u1EA5u tr\xFAc)`);
-  if (away && !["D", "E"].includes(s.phase)) reasons.push(`gi\xE1 \u0111\xE3 r\u1EDDi ${away === "above" ? "l\xEAn tr\xEAn" : "xu\u1ED1ng d\u01B0\u1EDBi"} TR qu\xE1 1 l\u1EA7n \u0111\u1ED9 r\u1ED9ng TR`);
+  if (away && !["D", "E"].includes(s2.phase)) reasons.push(`gi\xE1 \u0111\xE3 r\u1EDDi ${away === "above" ? "l\xEAn tr\xEAn" : "xu\u1ED1ng d\u01B0\u1EDBi"} TR qu\xE1 1 l\u1EA7n \u0111\u1ED9 r\u1ED9ng TR`);
   return { lastConfirmedIndex: lastCi, barsSinceLastEvent: since, limit, away, stale: reasons.length > 0, reasons };
 }
 function analyzeWyckoff(candles, userOpts = {}) {
@@ -1790,26 +1790,26 @@ function analyzeWyckoff(candles, userOpts = {}) {
   const structures = [];
   scanSC(c, m, o, endI).forEach(({ st, run }) => structures.push(assemble("accumulation", true, c, m, o, st, run)));
   scanSC(mc, mm, o, endI).forEach(({ st, run }) => {
-    const s = assemble("distribution", false, mc, mm, o, st, run);
-    s.events.forEach((e) => {
+    const s2 = assemble("distribution", false, mc, mm, o, st, run);
+    s2.events.forEach((e) => {
       e.time = c[e.i].time;
     });
-    structures.push(s);
+    structures.push(s2);
   });
-  const claimed = (a, b) => structures.some((s) => s.startI <= b && s.endI >= a);
-  scanRanges(c, m, mc, mm, o, endI, claimed).forEach((s) => structures.push(s));
+  const claimed = (a, b) => structures.some((s2) => s2.startI <= b && s2.endI >= a);
+  scanRanges(c, m, mc, mm, o, endI, claimed).forEach((s2) => structures.push(s2));
   structures.sort((a, b) => a.startI - b.startI);
-  structures.forEach((s) => {
-    s.freshness = freshness(s, c, o);
-    if (s.status === "active" && s.freshness.stale) s.status = "stale";
+  structures.forEach((s2) => {
+    s2.freshness = freshness(s2, c, o);
+    if (s2.status === "active" && s2.freshness.stale) s2.status = "stale";
   });
   const rank = { A: 1, B: 2, C: 3, D: 4, E: 5 };
-  const active = structures.filter((s) => s.status === "active").sort((x, y) => y.freshness.lastConfirmedIndex - x.freshness.lastConfirmedIndex || (rank[y.phase] || 0) - (rank[x.phase] || 0));
+  const active = structures.filter((s2) => s2.status === "active").sort((x, y) => y.freshness.lastConfirmedIndex - x.freshness.lastConfirmedIndex || (rank[y.phase] || 0) - (rank[x.phase] || 0));
   const current = active[0] || null;
-  const signals = structures.flatMap((s) => s.poes.map((p) => ({ ...p, structure: s.key, kind: s.kind }))).sort((a, b) => a.i - b.i);
+  const signals = structures.flatMap((s2) => s2.poes.map((p) => ({ ...p, structure: s2.key, kind: s2.kind }))).sort((a, b) => a.i - b.i);
   const alerts = [];
-  structures.forEach((s) => s.events.forEach((e) => {
-    if (["SOS_FAIL", "SOW_FAIL", "UT_FAIL", "SPRING_FAIL", "BREAKDOWN", "BREAKOUT_UP", "STRUCTURE_FAIL"].includes(e.type)) alerts.push({ i: e.i, time: e.time, type: e.type, structure: s.key, note: e.note });
+  structures.forEach((s2) => s2.events.forEach((e) => {
+    if (["SOS_FAIL", "SOW_FAIL", "UT_FAIL", "SPRING_FAIL", "BREAKDOWN", "BREAKOUT_UP", "STRUCTURE_FAIL"].includes(e.type)) alerts.push({ i: e.i, time: e.time, type: e.type, structure: s2.key, note: e.note });
   }));
   return {
     options: o,
@@ -1876,11 +1876,11 @@ var CANON = {
   SPRING_PENDING: "PENDING",
   UT_PENDING: "PENDING"
 };
-function uiPhaseOf(s) {
-  if (s.kind === "range-undetermined") return "undetermined";
-  const long = s.direction === "long";
-  const hasTest = s.events.some((e) => e.type === "TEST");
-  switch (s.phase) {
+function uiPhaseOf(s2) {
+  if (s2.kind === "range-undetermined") return "undetermined";
+  const long = s2.direction === "long";
+  const hasTest = s2.events.some((e) => e.type === "TEST");
+  switch (s2.phase) {
     case "A":
     case "B":
       return long ? "accumulation" : "distribution";
@@ -1926,7 +1926,7 @@ function classifyWyckoffV3(bars, opts = {}) {
   const res = analyzeWyckoff(candles);
   if (res.error) return { ...base, status: "insufficient", statusReason: res.error, caveats };
   const date = (i) => bars[Math.min(Math.max(0, i), bars.length - 1)].date;
-  const mapEvents = (s) => s.events.map((e) => ({
+  const mapEvents = (s2) => s2.events.map((e) => ({
     event: CANON[e.type] ?? "PENDING",
     label: e.type,
     date: date(e.i),
@@ -1937,21 +1937,21 @@ function classifyWyckoffV3(bars, opts = {}) {
     confirmedIndex: e.ci,
     confirmedDate: e.ci == null ? null : date(e.ci)
   }));
-  const evidenceOf = (s, ev) => wyckoffEvidence(bars, { start: s.startI, end: s.endI, high: s.resistance, low: s.support }, ev);
+  const evidenceOf = (s2, ev) => wyckoffEvidence(bars, { start: s2.startI, end: s2.endI, high: s2.resistance, low: s2.support }, ev);
   const current = res.current;
-  const structures = res.structures.map((s) => ({
-    kind: s.kind,
-    direction: s.direction,
-    wyckoffPhase: s.phase,
-    status: s.status,
-    current: s === current,
-    rangeHigh: s.resistance,
-    rangeLow: s.support,
-    startDate: date(s.startI),
-    endDate: date(s.endI)
+  const structures = res.structures.map((s2) => ({
+    kind: s2.kind,
+    direction: s2.direction,
+    wyckoffPhase: s2.phase,
+    status: s2.status,
+    current: s2 === current,
+    rangeHigh: s2.resistance,
+    rangeLow: s2.support,
+    startDate: date(s2.startI),
+    endDate: date(s2.endI)
   }));
   if (!current) {
-    const lastEnded = [...res.structures].filter((s) => s.status !== "active").sort((a, b) => b.endI - a.endI)[0] ?? null;
+    const lastEnded = [...res.structures].filter((s2) => s2.status !== "active").sort((a, b) => b.endI - a.endI)[0] ?? null;
     if (lastEnded && lastEnded.status === "completed" && !lastEnded.freshness.stale) {
       const last = bars[bars.length - 1].close;
       const mid = (lastEnded.support + lastEnded.resistance) / 2;
@@ -2629,9 +2629,9 @@ function convergenceAt(bars, benchmark, opts = {}) {
     zone ? `${zone.kinds.length} lo\u1EA1i m\u1EE9c \xB7 ${Math.round(zone.low).toLocaleString("vi-VN")}\u2013${Math.round(zone.high).toLocaleString("vi-VN")} \xB7 c\xE1ch gi\xE1 ${zone.distancePct.toFixed(1)}%` : "kh\xF4ng c\xF3 c\u1EE5m trong 1,5 ATR"
   );
   const from = Math.max(0, last - CONVERGENCE.effortBars + 1);
-  const vsa = detectVsa(bars).filter((s2) => s2.confirmedIndex >= from && s2.confirmedIndex <= last);
-  const good = vsa.filter((s2) => (buy ? BULL_VSA : BEAR_VSA).has(s2.type)).length;
-  const bad = vsa.filter((s2) => (buy ? BEAR_VSA : BULL_VSA).has(s2.type)).length;
+  const vsa = detectVsa(bars).filter((s3) => s3.confirmedIndex >= from && s3.confirmedIndex <= last);
+  const good = vsa.filter((s3) => (buy ? BULL_VSA : BEAR_VSA).has(s3.type)).length;
+  const bad = vsa.filter((s3) => (buy ? BEAR_VSA : BULL_VSA).has(s3.type)).length;
   const act = w.tests?.items.find((x) => x.key === "activity") ?? null;
   add(
     "effort",
@@ -2650,13 +2650,13 @@ function convergenceAt(bars, benchmark, opts = {}) {
   );
   const t9 = w.tests ?? null;
   add("tests", `9 ph\xE9p th\u1EED ${buy ? "mua" : "b\xE1n"}`, W2.tests, t9 && t9.avail ? t9.passed / t9.avail : 0, t9 ? `${t9.passed}/${t9.avail} \u0111\u1EA1t` : "\u2014");
-  let s = 0, c = 0;
+  let s2 = 0, c = 0;
   for (let j = from; j <= last; j++) {
     const b = bars[j];
-    s += Number(b.value) > 0 ? Number(b.value) : b.close * b.volume;
+    s2 += Number(b.value) > 0 ? Number(b.value) : b.close * b.volume;
     c++;
   }
-  const avgValue20 = opts.avgValue20 ?? (c ? s / c : 0);
+  const avgValue20 = opts.avgValue20 ?? (c ? s2 / c : 0);
   const cap = avgValue20 * CONVERGENCE.liquidityPct;
   add("liquidity", "S\u1EE9c ch\u1EE9a m\u1ED7i l\u1EC7nh (15% GTGD TB20)", W2.liquidity, cap >= CONVERGENCE.liquidityFull ? 1 : cap >= CONVERGENCE.liquidityHalf ? 0.5 : 0, `${(cap / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} t\u1EF7 \u0111\u1ED3ng`);
   const score = Math.round(comp.reduce((x, y) => x + y.points, 0));
@@ -2854,7 +2854,7 @@ function closedHtfIndex(ltf, htf, htfIsWeekly) {
   }
   return out;
 }
-var stageBias = (s) => s === "UP" || s === "B" ? 1 : s === "DOWN" || s === "D" || s === "Bp" || s === "C" ? -1 : 0;
+var stageBias = (s2) => s2 === "UP" || s2 === "B" ? 1 : s2 === "DOWN" || s2 === "D" || s2 === "Bp" || s2 === "C" ? -1 : 0;
 var BUY_CODES = /* @__PURE__ */ new Set(["M1", "M2", "M3", "G3", "L"]);
 var VERDICT_DESCRIPTIVE = {
   "MUA": "C\u1EA5u tr\xFAc thu\u1EADn t\u0103ng",
@@ -2962,8 +2962,8 @@ function scenarios(a, extraZones = []) {
   const above = zones.filter((z) => z.lo > c).sort((x, y) => x.mid - y.mid);
   const below = zones.filter((z) => z.hi < c).sort((x, y) => y.mid - x.mid);
   const pats = a.patterns.filter((p) => {
-    const s = patternStatusAt(p, t);
-    return s === "forming" || s === "confirmed" && t - p.breakIndex <= 20;
+    const s2 = patternStatusAt(p, t);
+    return s2 === "forming" || s2 === "confirmed" && t - p.breakIndex <= 20;
   });
   const bull = pats.filter((p) => p.dir === 1).pop();
   const bear = pats.filter((p) => p.dir === -1).pop();
@@ -3006,16 +3006,16 @@ function scenarios(a, extraZones = []) {
   });
   return out;
 }
-var recentBuy = (signals, t, within = 5) => signals.some((s) => BUY_CODES.has(s.code) && s.confirmedIndex <= t && t - s.confirmedIndex < within);
+var recentBuy = (signals, t, within = 5) => signals.some((s2) => BUY_CODES.has(s2.code) && s2.confirmedIndex <= t && t - s2.confirmedIndex < within);
 
 // src/lib/quant-core/mtf/core.ts
 function smaSeries(values, period) {
   const out = new Array(values.length).fill(NaN);
-  let s = 0;
+  let s2 = 0;
   for (let i = 0; i < values.length; i++) {
-    s += values[i];
-    if (i >= period) s -= values[i - period];
-    if (i >= period - 1) out[i] = s / period;
+    s2 += values[i];
+    if (i >= period) s2 -= values[i - period];
+    if (i >= period - 1) out[i] = s2 / period;
   }
   return out;
 }
@@ -3094,8 +3094,8 @@ function dowSeries(bars, sw) {
   for (let i = 0; i < n; i++) {
     let changed = false;
     while (k < sw.length && sw[k].confirmedIndex === i) {
-      const s = sw[k++];
-      (s.kind === "H" ? highs : lows).push(s.price);
+      const s2 = sw[k++];
+      (s2.kind === "H" ? highs : lows).push(s2.price);
       changed = true;
     }
     if (changed && highs.length >= 2 && lows.length >= 2) {
@@ -3137,7 +3137,7 @@ function stageMachine(bars, ind, patterns, large, p) {
     bearBrk[i] = Math.max(bearBrk[i], bearBrk[i - 1]);
   }
   const lowerHigh4h = new Array(n).fill(false);
-  const bigH = large.filter((s) => s.kind === "H").sort((x, y) => x.confirmedIndex - y.confirmedIndex);
+  const bigH = large.filter((s2) => s2.kind === "H").sort((x, y) => x.confirmedIndex - y.confirmedIndex);
   for (let k = 2; k < bigH.length; k++) {
     const flag = bigH[k - 1].price > bigH[k - 2].price && bigH[k].price < bigH[k - 1].price;
     for (let i = bigH[k].confirmedIndex; i < n; i++) lowerHigh4h[i] = flag;
@@ -3154,21 +3154,21 @@ function stageMachine(bars, ind, patterns, large, p) {
       const recentBear = i - bearBrk[i] <= horizon, recentBull = i - bullBrk[i] <= horizon;
       const nearMa = Lo[i] <= ma4[i] + t && C[i] >= ma4[i] - t;
       const climax = dev[i] > p.overAtr * 0.5 && slopeFast[i] < 0 && lowerHigh4h[i];
-      let s;
-      if (recentBear && C[i] < ma4[i]) s = "D";
-      else if (prev === "C" && C[i] < ma4[i]) s = "D";
-      else if (prev === "D" && C[i] < ma4[i] && !down) s = "D";
-      else if (slope2[i] > 0 && C[i] > ma4[i] && (climax || topForming[i])) s = "C";
-      else if (prev === "C" && C[i] > ma4[i] + t) s = "C";
-      else if (recentBull && C[i] > ma4[i] && (prev === "" || prev === "A" || prev === "DOWN" || prev === "RANGE" || prev === "D")) s = "A";
-      else if (prev === "A" && C[i] > ma4[i] && !up) s = "A";
-      else if (slope2[i] > 0 && nearMa && (prev === "A" || prev === "UP" || prev === "B" || prev === "RANGE" || prev === "C")) s = "B";
-      else if (up) s = "UP";
-      else if (down) s = "DOWN";
-      else s = war || prev === "RANGE" || prev === "" ? "RANGE" : prev;
-      prev = s;
-      const bp = (s === "DOWN" || s === "RANGE") && slope2[i] < 0 && Hi[i] >= ma4[i] - t && C[i] <= ma4[i] + t;
-      const out = bp ? "Bp" : s;
+      let s2;
+      if (recentBear && C[i] < ma4[i]) s2 = "D";
+      else if (prev === "C" && C[i] < ma4[i]) s2 = "D";
+      else if (prev === "D" && C[i] < ma4[i] && !down) s2 = "D";
+      else if (slope2[i] > 0 && C[i] > ma4[i] && (climax || topForming[i])) s2 = "C";
+      else if (prev === "C" && C[i] > ma4[i] + t) s2 = "C";
+      else if (recentBull && C[i] > ma4[i] && (prev === "" || prev === "A" || prev === "DOWN" || prev === "RANGE" || prev === "D")) s2 = "A";
+      else if (prev === "A" && C[i] > ma4[i] && !up) s2 = "A";
+      else if (slope2[i] > 0 && nearMa && (prev === "A" || prev === "UP" || prev === "B" || prev === "RANGE" || prev === "C")) s2 = "B";
+      else if (up) s2 = "UP";
+      else if (down) s2 = "DOWN";
+      else s2 = war || prev === "RANGE" || prev === "" ? "RANGE" : prev;
+      prev = s2;
+      const bp = (s2 === "DOWN" || s2 === "RANGE") && slope2[i] < 0 && Hi[i] >= ma4[i] - t && C[i] <= ma4[i] + t;
+      const out = bp ? "Bp" : s2;
       if (out !== cur) {
         cur = out;
         age = 0;
@@ -3209,14 +3209,14 @@ var fmt3 = (x) => Math.abs(x) >= 100 ? x.toLocaleString("vi-VN", { maximumFracti
 function stageSegments(a) {
   const out = [];
   for (let i = 0; i < a.stage.length; i++) {
-    const s = a.stage[i];
+    const s2 = a.stage[i];
     const cur = out[out.length - 1];
-    if (cur && cur.stage === s) {
+    if (cur && cur.stage === s2) {
       cur.i1 = i;
       cur.to = a.bars[i].date;
       continue;
     }
-    out.push({ stage: s, label: STAGE_LABEL[s], from: a.bars[i].date, to: a.bars[i].date, i0: i, i1: i });
+    out.push({ stage: s2, label: STAGE_LABEL[s2], from: a.bars[i].date, to: a.bars[i].date, i0: i, i1: i });
   }
   return out;
 }
@@ -3263,18 +3263,18 @@ function annotations(a, maxSignals = 12, maxStages = 8) {
       out.push({ tf: a.tf, kind: "swing", date: pb.date, index: pt.index, price: pt.price, text: pt.label, detail: `${name}: ${pt.label} ${fmt3(pt.price)}`, tone: p.dir === 1 ? "bull" : "bear", confirmedIndex: p.confirmedIndex });
     }
   }
-  for (const s of a.signals.slice(-maxSignals)) {
-    const b = at(s.index);
+  for (const s2 of a.signals.slice(-maxSignals)) {
+    const b = at(s2.index);
     out.push({
       tf: a.tf,
       kind: "signal",
       date: b.date,
-      index: s.index,
-      price: s.side === "MUA" ? b.low : b.high,
-      text: s.code,
-      detail: s.note,
-      tone: s.side === "MUA" ? "bull" : "bear",
-      confirmedIndex: s.confirmedIndex
+      index: s2.index,
+      price: s2.side === "MUA" ? b.low : b.high,
+      text: s2.code,
+      detail: s2.note,
+      tone: s2.side === "MUA" ? "bull" : "bear",
+      confirmedIndex: s2.confirmedIndex
     });
   }
   return out.sort((x, y) => x.index - y.index);
@@ -3324,9 +3324,9 @@ function zonesAt(bars, ind, swings, patterns, t, p, maxZones = 8) {
     return Number.isFinite(va) && va > 0 ? Math.min(2, Math.max(0.5, bars[idx2].volume / va)) : 1;
   };
   for (const lv of ["small", "mid", "large"]) {
-    for (const s of swings[lv]) {
-      if (s.confirmedIndex > t || s.index < from) continue;
-      cands.push({ price: s.price, w: LEVEL_W[lv] * recency(s.index) * vol(s.index), src: "Dow", kind: s.kind });
+    for (const s2 of swings[lv]) {
+      if (s2.confirmedIndex > t || s2.index < from) continue;
+      cands.push({ price: s2.price, w: LEVEL_W[lv] * recency(s2.index) * vol(s2.index), src: "Dow", kind: s2.kind });
     }
   }
   for (const pt of patterns) {
@@ -3346,12 +3346,12 @@ function zonesAt(bars, ind, swings, patterns, t, p, maxZones = 8) {
   const dens = new Float64Array(steps);
   for (let g = 0; g < steps; g++) {
     const x = lo + g * step;
-    let s = 0;
+    let s2 = 0;
     for (const c of cands) {
       const z = (x - c.price) / h;
-      if (z > -4 && z < 4) s += c.w * Math.exp(-0.5 * z * z);
+      if (z > -4 && z < 4) s2 += c.w * Math.exp(-0.5 * z * z);
     }
-    dens[g] = s;
+    dens[g] = s2;
   }
   const peaks = [];
   for (let g = 1; g < steps - 1; g++) if (dens[g] > dens[g - 1] && dens[g] >= dens[g + 1]) peaks.push({ x: lo + g * step, d: dens[g] });
@@ -3378,13 +3378,13 @@ function zonesAt(bars, ind, swings, patterns, t, p, maxZones = 8) {
 function bbwPercentile(bars, t, look = 250) {
   const bbw = (i) => {
     if (i < 19) return NaN;
-    let s = 0, s2 = 0;
+    let s2 = 0, s22 = 0;
     for (let j = i - 19; j <= i; j++) {
-      s += bars[j].close;
-      s2 += bars[j].close * bars[j].close;
+      s2 += bars[j].close;
+      s22 += bars[j].close * bars[j].close;
     }
-    const m = s / 20;
-    const v = Math.max(0, s2 / 20 - m * m);
+    const m = s2 / 20;
+    const v = Math.max(0, s22 / 20 - m * m);
     return m > 0 ? 4 * Math.sqrt(v) / m : NaN;
   };
   const cur = bbw(t);
@@ -3403,11 +3403,11 @@ function baseAt(bars, ind, small, t, p, maxRangeAtr = 6) {
   const atr3 = Math.max(ind.atr[t], 1e-9);
   let best = null;
   let lo = Infinity, hi = -Infinity;
-  for (let s = t; s >= Math.max(0, t - 120); s--) {
-    lo = Math.min(lo, bars[s].low);
-    hi = Math.max(hi, bars[s].high);
+  for (let s2 = t; s2 >= Math.max(0, t - 120); s2--) {
+    lo = Math.min(lo, bars[s2].low);
+    hi = Math.max(hi, bars[s2].high);
     if ((hi - lo) / atr3 > maxRangeAtr) break;
-    if (t - s + 1 >= 15) best = { s, lo, hi };
+    if (t - s2 + 1 >= 15) best = { s: s2, lo, hi };
   }
   if (!best) return null;
   const sw = small.filter((x) => x.confirmedIndex <= t && x.index >= best.s);
@@ -3469,13 +3469,13 @@ function granville(bars, ind, small, p) {
   const win = 3 * p.slopeLen;
   for (let i = 1; i < bars.length; i++) {
     while (k < sw.length && sw[k].confirmedIndex <= i) {
-      const s = sw[k++];
-      if (s.kind === "H") {
+      const s2 = sw[k++];
+      if (s2.kind === "H") {
         prevH = lastH;
-        lastH = s;
+        lastH = s2;
       } else {
         prevL = lastL;
-        lastL = s;
+        lastL = s2;
       }
     }
     const ma = ind.maSlow[i], maP = ind.maSlow[i - 1], sl = ind.slope[i], a = ind.atr[i];
@@ -3515,11 +3515,11 @@ function granville(bars, ind, small, p) {
 function rrNowAt(bars, ind, small, large, t) {
   const c = bars[t]?.close, ma = ind.maSlow[t], a = ind.atr[t];
   if (!(c > 0) || !Number.isFinite(ma) || !Number.isFinite(a) || c <= ma) return null;
-  const lows = small.filter((s) => s.kind === "L" && s.confirmedIndex <= t);
+  const lows = small.filter((s2) => s2.kind === "L" && s2.confirmedIndex <= t);
   if (!lows.length) return null;
   const stop = lows[lows.length - 1].price - 0.2 * a;
   if (!(c > stop)) return null;
-  const above = large.filter((s) => s.kind === "H" && s.confirmedIndex <= t && s.price > c).map((s) => s.price);
+  const above = large.filter((s2) => s2.kind === "H" && s2.confirmedIndex <= t && s2.price > c).map((s2) => s2.price);
   const target = above.length ? Math.min(...above) : c + 3 * (c - stop);
   const rr = (target - c) / (c - stop);
   return { entry: c, stop, target, targetBasis: above.length ? "swing4h" : "3R", rr, ok: rr >= 1 };
@@ -3817,13 +3817,13 @@ function rankFits(fits) {
 }
 function classifyMotive(p, position = "unknown") {
   if (p.length < 6) return [];
-  const s = dirOf(p[0], p[1]);
+  const s2 = dirOf(p[0], p[1]);
   const w = [len(p[0], p[1]), len(p[1], p[2]), len(p[2], p[3]), len(p[3], p[4]), len(p[4], p[5])];
   const r24 = w[1] / w[0], r4 = w[3] / w[2];
   const w3Shortest = w[2] < w[0] && w[2] < w[4];
-  const overlap = s * (p[4].price - p[1].price) <= 0;
-  const w3Beyond = s * (p[3].price - p[1].price) > 0;
-  const w5Beyond = s * (p[5].price - p[3].price) > 0;
+  const overlap = s2 * (p[4].price - p[1].price) <= 0;
+  const w3Beyond = s2 * (p[3].price - p[1].price) > 0;
+  const w5Beyond = s2 * (p[5].price - p[3].price) > 0;
   const base = [
     { id: "w2-origin", severity: "hard", pass: r24 < 1, text: `S\xF3ng 2 kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng 1 (h\u1ED3i ${pct2(r24)})` },
     { id: "w3-not-shortest", severity: "hard", pass: !w3Shortest, text: "S\xF3ng 3 kh\xF4ng ph\u1EA3i s\xF3ng ng\u1EAFn nh\u1EA5t trong 1-3-5" },
@@ -3838,8 +3838,8 @@ function classifyMotive(p, position = "unknown") {
     { id: "w4-depth", severity: "soft", pass: near(r4, DW_FIB.w4, 0.12) || r4 < 0.5, text: `S\xF3ng 4 h\u1ED3i 38,2\u201350% s\xF3ng 3 (th\u1EF1c t\u1EBF ${pct2(r4)})` }
   ], ["0", "1", "2", "3", "4", "5"]));
   const s13 = slope(p[1], p[3]), s24 = slope(p[2], p[4]);
-  const contracting = w[2] < w[0] && w[4] < w[2] && w[3] < w[1] && s * (s13 - s24) < 0;
-  const expanding = w[2] > w[0] && w[4] > w[2] && w[3] > w[1] && s * (s13 - s24) > 0;
+  const contracting = w[2] < w[0] && w[4] < w[2] && w[3] < w[1] && s2 * (s13 - s24) < 0;
+  const expanding = w[2] > w[0] && w[4] > w[2] && w[3] > w[1] && s2 * (s13 - s24) > 0;
   const wedge = [
     ...base,
     { id: "diag-overlap", severity: "hard", pass: overlap, text: "S\xF3ng 4 l\u1EA5n v\xE0o v\xF9ng gi\xE1 s\xF3ng 1 (\u0111\u1EB7c tr\u01B0ng c\u1EE7a n\xEAm)" },
@@ -3854,10 +3854,10 @@ function classifyMotive(p, position = "unknown") {
   return rankFits(out);
 }
 function classifyThreeLeg(start, A, B, C, sub = {}) {
-  const s = dirOf(start, A), lenA = len(start, A);
+  const s2 = dirOf(start, A), lenA = len(start, A);
   if (!(lenA > 0)) return [];
-  const bR = s * (A.price - B.price) / lenA;
-  const cBeyond = C ? s * (C.price - A.price) > 0 : null;
+  const bR = s2 * (A.price - B.price) / lenA;
+  const cBeyond = C ? s2 * (C.price - A.price) > 0 : null;
   const cR = C ? len(B, C) / lenA : null;
   const L = ["0", "A", "B", "C"];
   const known = (n) => n === 3 || n === 5 ? n : null;
@@ -3901,7 +3901,7 @@ function classifyTriangle(p) {
   const L = [len(o, a), len(a, b), len(b, c), len(c, d), len(d, e)];
   const beyondPrevStart = (k) => L[k] > L[k - 1];
   const sAC = slope(a, c), sBD = slope(b, d);
-  const s = dirOf(o, a);
+  const s2 = dirOf(o, a);
   const gapStart = Math.abs(a.price - b.price), gapEnd = Math.abs(a.price + sAC * (e.i - a.i) - (b.price + sBD * (e.i - b.i)));
   const converge = gapEnd < gapStart, diverge = gapEnd > gapStart;
   const labels = ["0", "A", "B", "C", "D", "E"];
@@ -3924,7 +3924,7 @@ function classifyTriangle(p) {
     fit("ETR", [
       { id: "etr-grow", severity: "hard", pass: [2, 3, 4].every(beyondPrevStart), text: "M\u1ED7i s\xF3ng C, D, E v\u01B0\u1EE3t \u0111i\u1EC3m \u0111\u1EA7u s\xF3ng tr\u01B0\u1EDBc" },
       { id: "etr-diverge", severity: "hard", pass: diverge, text: "Hai \u0111\u01B0\u1EDDng A-C v\xE0 B-D ph\xE2n k\u1EF3" },
-      { id: "etr-dir", severity: "soft", pass: s * (e.price - c.price) > 0 === s * (a.price - o.price) > 0, text: "E c\xF9ng h\u01B0\u1EDBng A" }
+      { id: "etr-dir", severity: "soft", pass: s2 * (e.price - c.price) > 0 === s2 * (a.price - o.price) > 0, text: "E c\xF9ng h\u01B0\u1EDBng A" }
     ], labels)
   ]);
 }
@@ -3991,13 +3991,13 @@ function extremesOk(c, pts3, roleH = ROLE_H, roleL = ROLE_L) {
 }
 var role = (n) => n.kind === "motive" ? 5 : n.kind === "corrective" ? 3 : n.kind === "leg" ? n.sig >= 5 ? 5 : n.sig === 3 ? 3 : 1 : 1;
 var sigScore = (nodes2, expect) => {
-  let s = 0;
+  let s2 = 0;
   nodes2.forEach((n, k) => {
     const r = role(n);
     if (r === 1) return;
-    s += expect[k]?.includes(r) ? 0.4 : -0.4;
+    s2 += expect[k]?.includes(r) ? 0.4 : -0.4;
   });
-  return s;
+  return s2;
 };
 var CFG_OFF = { rankOf: null, strictMotive: false, edgeStart: false, noEdge: false, extra: null };
 var CFG = CFG_OFF;
@@ -4058,10 +4058,10 @@ function candidatesAt(c, nodes2, j, level) {
     const p = pts3(rest), seg = nodes2.slice(j);
     if (extremesOk(c, p)) {
       const L = (a, b) => Math.abs(b.price - a.price);
-      const s = Math.sign(p[1].price - p[0].price);
+      const s2 = Math.sign(p[1].price - p[0].price);
       const w2ok = rest < 2 || L(p[1], p[2]) < L(p[0], p[1]);
-      const w3ok = rest < 3 || s * (p[3].price - p[1].price) > 0 || !p[3].confirmed;
-      const w4ok = rest < 4 || s * (p[4].price - p[1].price) > 0;
+      const w3ok = rest < 3 || s2 * (p[3].price - p[1].price) > 0 || !p[3].confirmed;
+      const w4ok = rest < 4 || s2 * (p[4].price - p[1].price) > 0;
       if (w2ok && w3ok && w4ok && rest >= 2)
         out.push({ len: rest, node: makeNode(level, "motive", "IM", seg, false, partialScore(rest, sigScore(seg, [[5], [3, 1], [5], [3, 1]]), "IM"), null) });
       if (rest <= 2 && w2ok && rest === 2)
@@ -4284,7 +4284,7 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
   if (n.kind !== "motive" && n.kind !== "corrective") return null;
   const p = pts(n);
   const k = n.children.length;
-  const s = p[1].price >= p[0].price ? 1 : -1;
+  const s2 = p[1].price >= p[0].price ? 1 : -1;
   const L = (a, b) => Math.abs(b.price - a.price);
   const lab = n.childLabels;
   const anchors = (k2) => p.slice(0, k2 + 1).map((x, j) => ({ time: x.time, price: x.price, label: j === 0 ? "0" : lab[j - 1] ?? String(j) }));
@@ -4296,31 +4296,31 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
         template: "wave3",
         role: role2,
         level: n.level,
-        dir: s,
+        dir: s2,
         title: TEMPLATE_TITLE.wave3,
         anchors: anchors(2),
-        trigger: { price: p[1].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} ${lab[0]} ${fmt5(p[1].price)}` },
-        targets: [{ price: p[2].price + s * 1.618 * w1, label: "161,8% s\xF3ng 1" }, { price: p[2].price + s * 2.618 * w1, label: "261,8% s\xF3ng 1" }],
-        invalidation: { price: p[2].price, text: `${s > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 2 ${fmt5(p[2].price)}` }
+        trigger: { price: p[1].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s2 > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} ${lab[0]} ${fmt5(p[1].price)}` },
+        targets: [{ price: p[2].price + s2 * 1.618 * w1, label: "161,8% s\xF3ng 1" }, { price: p[2].price + s2 * 2.618 * w1, label: "261,8% s\xF3ng 1" }],
+        invalidation: { price: p[2].price, text: `${s2 > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 2 ${fmt5(p[2].price)}` }
       }, p.slice(0, 3), symbol);
     }
     if ((k === 4 || k === 5) && !n.complete) {
       const len03 = L(p[0], p[3]);
-      let t = [0.618, 1], t1 = p[4].price + s * t[0] * len03;
-      if (s * (t1 - p[3].price) <= 0) {
+      let t = [0.618, 1], t1 = p[4].price + s2 * t[0] * len03;
+      if (s2 * (t1 - p[3].price) <= 0) {
         t = [1, 1.618];
-        t1 = p[4].price + s * t[0] * len03;
+        t1 = p[4].price + s2 * t[0] * len03;
       }
       return finish({
         template: "wave5",
         role: role2,
         level: n.level,
-        dir: s,
+        dir: s2,
         title: TEMPLATE_TITLE.wave5,
         anchors: anchors(4),
-        trigger: { price: p[3].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} cu\u1ED1i s\xF3ng 3 ${fmt5(p[3].price)}` },
-        targets: t.map((r) => ({ price: p[4].price + s * r * len03, label: `${String(r * 100).replace(".", ",")}% c\u1EE7a 0\u21923` })),
-        invalidation: { price: p[4].price, text: `${s > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 4 ${fmt5(p[4].price)}` }
+        trigger: { price: p[3].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s2 > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} cu\u1ED1i s\xF3ng 3 ${fmt5(p[3].price)}` },
+        targets: t.map((r) => ({ price: p[4].price + s2 * r * len03, label: `${String(r * 100).replace(".", ",")}% c\u1EE7a 0\u21923` })),
+        invalidation: { price: p[4].price, text: `${s2 > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 4 ${fmt5(p[4].price)}` }
       }, p.slice(0, 5), symbol);
     }
     if (n.complete && k === 5) {
@@ -4329,18 +4329,18 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
         template: "afterImpulse",
         role: role2,
         level: n.level,
-        dir: -s,
+        dir: -s2,
         title: TEMPLATE_TITLE.afterImpulse,
         anchors: anchors(5),
-        trigger: { price: p[4].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s > 0 ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 4 ${fmt5(p[4].price)}` },
-        targets: [{ price: p[5].price - s * 0.382 * len3, label: "h\u1ED3i 38,2% c\u1EE7a 0\u21925" }, { price: p[5].price - s * 0.618 * len3, label: "h\u1ED3i 61,8% c\u1EE7a 0\u21925" }],
-        invalidation: { price: p[5].price, text: `${s > 0 ? "V\u01B0\u1EE3t" : "Th\u1EE7ng"} \u0111\u1EC9nh s\xF3ng 5 ${fmt5(p[5].price)}` }
+        trigger: { price: p[4].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s2 > 0 ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 4 ${fmt5(p[4].price)}` },
+        targets: [{ price: p[5].price - s2 * 0.382 * len3, label: "h\u1ED3i 38,2% c\u1EE7a 0\u21925" }, { price: p[5].price - s2 * 0.618 * len3, label: "h\u1ED3i 61,8% c\u1EE7a 0\u21925" }],
+        invalidation: { price: p[5].price, text: `${s2 > 0 ? "V\u01B0\u1EE3t" : "Th\u1EE7ng"} \u0111\u1EC9nh s\xF3ng 5 ${fmt5(p[5].price)}` }
       }, p, symbol);
     }
     return null;
   }
   if (tri && k >= 4) {
-    const A = L(p[0], p[1]), thrust = -s;
+    const A = L(p[0], p[1]), thrust = -s2;
     const B = p[2], D = p[4], last = p[Math.min(k, 5)];
     const opp = [p[3], p[5]].filter(Boolean).map((x) => x.price);
     const inv = thrust > 0 ? Math.min(...opp) : Math.max(...opp);
@@ -4362,16 +4362,16 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
       template: "waveC",
       role: role2,
       level: n.level,
-      dir: s,
+      dir: s2,
       title: TEMPLATE_TITLE.waveC,
       anchors: anchors(2),
-      trigger: { price: p[1].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} cu\u1ED1i ${lab[0]} ${fmt5(p[1].price)}` },
-      targets: [{ price: p[2].price + s * lenA, label: "C = 100% A" }, { price: p[2].price + s * 1.618 * lenA, label: "C = 161,8% A" }],
-      invalidation: { price: p[2].price, text: `${s > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i ${lab[1]} ${fmt5(p[2].price)}` }
+      trigger: { price: p[1].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s2 > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} cu\u1ED1i ${lab[0]} ${fmt5(p[1].price)}` },
+      targets: [{ price: p[2].price + s2 * lenA, label: "C = 100% A" }, { price: p[2].price + s2 * 1.618 * lenA, label: "C = 161,8% A" }],
+      invalidation: { price: p[2].price, text: `${s2 > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i ${lab[1]} ${fmt5(p[2].price)}` }
     }, p.slice(0, 3), symbol);
   }
   if (!tri && n.complete && k === 3) {
-    const nd = -s;
+    const nd = -s2;
     const base = prev && prev.kind === "motive" ? L(prev.start, prev.end) : L(p[0], p[1]);
     return finish({
       template: "afterCorrection",
@@ -4565,12 +4565,12 @@ var peak = (e, a, b, d) => {
   return seen ? m : null;
 };
 var meanVol = (c, a, b) => {
-  let s = 0, n = 0;
+  let s2 = 0, n = 0;
   for (let i = a + 1; i <= b && i < c.length; i++) {
-    s += c[i].volume ?? 0;
+    s2 += c[i].volume ?? 0;
     n++;
   }
-  return n ? s / n : 0;
+  return n ? s2 / n : 0;
 };
 var lg = (p) => Math.log(Math.max(p.price, 1e-9));
 var len2 = (a, b) => Math.abs(lg(b) - lg(a));
@@ -4622,9 +4622,9 @@ function guidelineFeatures(c, n) {
 function guidelineScorer(weights = GUIDE_WEIGHTS_V1, lambda = 1) {
   return (c, n) => {
     const f = guidelineFeatures(c, n);
-    let s = 0;
-    for (const k of Object.keys(f)) s += weights[k] * (f[k] ?? 0);
-    return lambda * s;
+    let s2 = 0;
+    for (const k of Object.keys(f)) s2 += weights[k] * (f[k] ?? 0);
+    return lambda * s2;
   };
 }
 var GUIDELINE_LABEL = {
@@ -4960,9 +4960,9 @@ function buildJoint(daily, opts = {}) {
   if (!weekly || !weekly.levels[0]?.length) return { ...none, weekly };
   const wStart = wc.length - weekly.barCount;
   const toAbs = (p) => {
-    const [s, e] = ranges[wStart + p.i];
-    let best = s;
-    for (let i = s; i <= e; i++) if (p.type === "H" ? daily[i].high > daily[best].high : daily[i].low < daily[best].low) best = i;
+    const [s2, e] = ranges[wStart + p.i];
+    let best = s2;
+    for (let i = s2; i <= e; i++) if (p.type === "H" ? daily[i].high > daily[best].high : daily[i].low < daily[best].low) best = i;
     return best;
   };
   const dStart = toAbs(weekly.levels[0][0].start);
@@ -5029,11 +5029,11 @@ var DEGREE_VI = {
 var isStruct3 = (n) => n.kind === "motive" || n.kind === "corrective";
 var ROMAN = { i: "1", ii: "2", iii: "3", iv: "4", v: "5" };
 function tokenOf(label) {
-  const s = label.replace(/[^0-9A-Za-z]/g, "");
-  if (!s) return null;
-  if (/^[0-5]$/.test(s)) return s;
-  if (ROMAN[s]) return ROMAN[s];
-  const u = s.toUpperCase();
+  const s2 = label.replace(/[^0-9A-Za-z]/g, "");
+  if (!s2) return null;
+  if (/^[0-5]$/.test(s2)) return s2;
+  if (ROMAN[s2]) return ROMAN[s2];
+  const u = s2.toUpperCase();
   return /^[A-EWXY]$/.test(u) ? u : null;
 }
 var pts2 = (n) => [n.children[0].start, ...n.children.map((ch) => ch.end)];
@@ -5102,9 +5102,9 @@ function rowOf(t, n, off) {
 }
 var cardText = (r) => `${DEGREE_VI[r.degree]} \xB7 ${r.title}${r.current ? ` \xB7 \u0111ang ${r.current.text} ${arrow(r.current.dir)}` : ""}`;
 function relativeWeights(scores) {
-  const pos = scores.map((s) => Math.max(0, s));
+  const pos = scores.map((s2) => Math.max(0, s2));
   const sum = pos.reduce((a, b) => a + b, 0);
-  return sum > 0 ? pos.map((s) => s / sum) : scores.map(() => 1 / scores.length);
+  return sum > 0 ? pos.map((s2) => s2 / sum) : scores.map(() => 1 / scores.length);
 }
 function buildV4Model(daily) {
   if (daily.length < 120) return null;
@@ -5195,13 +5195,13 @@ function snapshotFromDaily(symbol, daily) {
 }
 var NEXT = { "1": "2", "2": "3", "3": "4", "4": "5", A: "B", B: "C", C: "D", D: "E", W: "X", X: "Y" };
 function liveStability(snaps) {
-  const s = [...snaps].sort((a, b) => a.asOf < b.asOf ? -1 : 1);
+  const s2 = [...snaps].sort((a, b) => a.asOf < b.asOf ? -1 : 1);
   let flips = 0, pairs = 0;
-  for (let k = 1; k < s.length; k++) {
-    if (s[k].asOf === s[k - 1].asOf) continue;
+  for (let k = 1; k < s2.length; k++) {
+    if (s2[k].asOf === s2[k - 1].asOf) continue;
     pairs++;
-    for (const a of s[k - 1].rows.filter((r) => r.frame === "Tu\u1EA7n")) {
-      const b = s[k].rows.find((r) => r.degree === a.degree);
+    for (const a of s2[k - 1].rows.filter((r) => r.frame === "Tu\u1EA7n")) {
+      const b = s2[k].rows.find((r) => r.degree === a.degree);
       if (!b) {
         flips++;
         continue;
@@ -5216,23 +5216,23 @@ function liveStability(snaps) {
   }
   return { pairs, flips, per20: pairs ? Math.round(flips / pairs * 20 * 1e3) / 1e3 : null };
 }
-function scenarioOf(s) {
-  const r = [...s.rows].reverse().find((x) => x.frame === "Tu\u1EA7n" && x.token && x.dir && x.target1 != null && (x.invalidation != null || x.startPrice != null));
+function scenarioOf(s2) {
+  const r = [...s2.rows].reverse().find((x) => x.frame === "Tu\u1EA7n" && x.token && x.dir && x.target1 != null && (x.invalidation != null || x.startPrice != null));
   if (!r) return null;
   const up = r.dir > 0;
-  const opposite = (p) => p != null && (up ? p < s.close : p > s.close);
+  const opposite = (p) => p != null && (up ? p < s2.close : p > s2.close);
   const stop = opposite(r.invalidation) ? r.invalidation : opposite(r.startPrice) ? r.startPrice : null;
-  if (stop == null || !(up ? r.target1 > s.close : r.target1 < s.close)) return null;
+  if (stop == null || !(up ? r.target1 > s2.close : r.target1 < s2.close)) return null;
   return {
-    id: `${s.symbol}|${V4_LEDGER_VERSION}|${r.degree}|${r.start}|${r.token}`,
-    symbol: s.symbol,
-    loggedAt: s.asOf,
+    id: `${s2.symbol}|${V4_LEDGER_VERSION}|${r.degree}|${r.start}|${r.token}`,
+    symbol: s2.symbol,
+    loggedAt: s2.asOf,
     degree: r.degree,
     token: r.token,
     text: r.text ?? "",
     dir: r.dir,
     start: r.start,
-    entry: s.close,
+    entry: s2.close,
     target1: r.target1,
     invalidation: stop
   };
@@ -5289,11 +5289,11 @@ function ema(values, period) {
 }
 function sma(values, period) {
   const out = new Array(values.length).fill(NaN);
-  let s = 0;
+  let s2 = 0;
   for (let i = 0; i < values.length; i++) {
-    s += values[i];
-    if (i >= period) s -= values[i - period];
-    if (i >= period - 1) out[i] = s / period;
+    s2 += values[i];
+    if (i >= period) s2 -= values[i - period];
+    if (i >= period - 1) out[i] = s2 / period;
   }
   return out;
 }
@@ -5418,35 +5418,35 @@ function ribbonSeries(bars, tf) {
 }
 var fin = (x) => Number.isFinite(x) ? Math.round(x * 1e3) / 1e3 : null;
 var px = (x) => Number.isFinite(x) ? Math.round(x * 100) / 100 : null;
-function snapshotAt(s, i) {
+function snapshotAt(s2, i) {
   const empty = { e21: null, e50: null, e100: null, ma200: null };
-  if (i < 0 || i >= s.bars.length) {
-    return { tf: s.tf, date: null, bars: 0, close: null, ema21: null, ema50: null, ema100: null, ma200: null, order: null, orderAge: 0, width: null, widthPct: null, dev50: null, gap: null, slope: empty, phase: "na", over: 0, lastExpand: null, inBand: null };
+  if (i < 0 || i >= s2.bars.length) {
+    return { tf: s2.tf, date: null, bars: 0, close: null, ema21: null, ema50: null, ema100: null, ma200: null, order: null, orderAge: 0, width: null, widthPct: null, dev50: null, gap: null, slope: empty, phase: "na", over: 0, lastExpand: null, inBand: null };
   }
   let lastExpand = null;
-  for (let j = i; j >= Math.max(0, i - 60); j--) if (s.expand[j] !== 0) {
-    lastExpand = { ago: i - j, dir: s.expand[j] };
+  for (let j = i; j >= Math.max(0, i - 60); j--) if (s2.expand[j] !== 0) {
+    lastExpand = { ago: i - j, dir: s2.expand[j] };
     break;
   }
-  const c = s.bars[i].close, lo = Math.min(s.ema21[i], s.ema50[i]), hi = Math.max(s.ema21[i], s.ema50[i]);
+  const c = s2.bars[i].close, lo = Math.min(s2.ema21[i], s2.ema50[i]), hi = Math.max(s2.ema21[i], s2.ema50[i]);
   return {
-    tf: s.tf,
-    date: s.bars[i].date,
+    tf: s2.tf,
+    date: s2.bars[i].date,
     bars: i + 1,
     close: px(c),
-    ema21: px(s.ema21[i]),
-    ema50: px(s.ema50[i]),
-    ema100: px(s.ema100[i]),
-    ma200: px(s.ma200[i]),
-    order: fin(s.order[i]),
-    orderAge: s.orderAge[i],
-    width: fin(s.width[i]),
-    widthPct: s.widthPct[i] == null ? null : Math.round(s.widthPct[i]),
-    dev50: fin(s.dev50[i]),
-    gap: fin(s.gap[i]),
-    slope: { e21: fin(s.slope.e21[i]), e50: fin(s.slope.e50[i]), e100: fin(s.slope.e100[i]), ma200: fin(s.slope.ma200[i]) },
-    phase: s.phase[i],
-    over: s.over[i],
+    ema21: px(s2.ema21[i]),
+    ema50: px(s2.ema50[i]),
+    ema100: px(s2.ema100[i]),
+    ma200: px(s2.ma200[i]),
+    order: fin(s2.order[i]),
+    orderAge: s2.orderAge[i],
+    width: fin(s2.width[i]),
+    widthPct: s2.widthPct[i] == null ? null : Math.round(s2.widthPct[i]),
+    dev50: fin(s2.dev50[i]),
+    gap: fin(s2.gap[i]),
+    slope: { e21: fin(s2.slope.e21[i]), e50: fin(s2.slope.e50[i]), e100: fin(s2.slope.e100[i]), ma200: fin(s2.slope.ma200[i]) },
+    phase: s2.phase[i],
+    over: s2.over[i],
     lastExpand,
     inBand: Number.isFinite(lo) && Number.isFinite(hi) ? c >= lo && c <= hi : null
   };
@@ -5466,10 +5466,10 @@ function contextAt(r, t) {
 }
 function compactRibbon3(r, opts = {}) {
   const t = r.D.bars.length - 1, win = opts.window ?? 260;
-  const lines = (s) => {
-    const from = Math.max(0, s.bars.length - win);
+  const lines = (s2) => {
+    const from = Math.max(0, s2.bars.length - win);
     const pick = (x) => x.slice(from).map(px);
-    return { dates: s.bars.slice(from).map((b) => b.date), ema21: pick(s.ema21), ema50: pick(s.ema50), ema100: pick(s.ema100), ma200: pick(s.ma200) };
+    return { dates: s2.bars.slice(from).map((b) => b.date), ema21: pick(s2.ema21), ema50: pick(s2.ema50), ema100: pick(s2.ema100), ma200: pick(s2.ma200) };
   };
   return { context: t >= 0 ? contextAt(r, t) : null, lines: { D: lines(r.D), W: lines(r.W), M: lines(r.M) } };
 }
@@ -5517,8 +5517,8 @@ function swings3(bars, atr3, k) {
   }
   return out;
 }
-var isUp = (s) => s === "UP" || s === "UP_WEAK";
-var isDown = (s) => s === "DOWN" || s === "DOWN_WEAK";
+var isUp = (s2) => s2 === "UP" || s2 === "UP_WEAK";
+var isDown = (s2) => s2 === "DOWN" || s2 === "DOWN_WEAK";
 function dowSeries3(bars, sw) {
   const n = bars.length;
   const state = new Array(n).fill("RANGE"), event = new Array(n).fill(null);
@@ -5529,13 +5529,13 @@ function dowSeries3(bars, sw) {
   let crossedH = -1, crossedL = -1;
   for (let i = 0; i < n; i++) {
     while (k < sw.length && sw[k].confirmedIndex === i) {
-      const s = sw[k++];
-      if (s.kind === "H") {
+      const s2 = sw[k++];
+      if (s2.kind === "H") {
         const prev = H[H.length - 1];
-        H.push(s);
+        H.push(s2);
         if (prev) {
-          if (s.price > prev.price) {
-            const lb = L.filter((x) => x.index < s.index).pop();
+          if (s2.price > prev.price) {
+            const lb = L.filter((x) => x.index < s2.index).pop();
             if (lb) pLow = lb.price;
             const lPrev = L.length >= 2 ? L[L.length - 2] : null, lLast = L[L.length - 1];
             if (lLast && lPrev && lLast.price > lPrev.price) st = "UP";
@@ -5548,10 +5548,10 @@ function dowSeries3(bars, sw) {
         }
       } else {
         const prev = L[L.length - 1];
-        L.push(s);
+        L.push(s2);
         if (prev) {
-          if (s.price < prev.price) {
-            const hb = H.filter((x) => x.index < s.index).pop();
+          if (s2.price < prev.price) {
+            const hb = H.filter((x) => x.index < s2.index).pop();
             if (hb) pHigh = hb.price;
             const hPrev = H.length >= 2 ? H[H.length - 2] : null, hLast = H[H.length - 1];
             if (hLast && hPrev && hLast.price < hPrev.price) st = "DOWN";
@@ -5768,11 +5768,11 @@ function context3At(a, t) {
 function stageSegments3(f, from) {
   const out = [];
   for (let i = Math.max(0, from); i < f.r.bars.length; i++) {
-    const s = f.stage.stage[i], last = out[out.length - 1];
-    if (last && last.stage === s) {
+    const s2 = f.stage.stage[i], last = out[out.length - 1];
+    if (last && last.stage === s2) {
       last.to = f.r.bars[i].date;
       last.bars++;
-    } else out.push({ stage: s, from: f.r.bars[i].date, to: f.r.bars[i].date, bars: 1 });
+    } else out.push({ stage: s2, from: f.r.bars[i].date, to: f.r.bars[i].date, bars: 1 });
   }
   return out;
 }
@@ -5780,7 +5780,7 @@ function compactStructure3(a, opts = {}) {
   const t = a.D.r.bars.length - 1, win = opts.window ?? 260;
   const frame = (f) => {
     const from = Math.max(0, f.r.bars.length - win);
-    const sw = (x) => x.filter((s) => s.index >= from).map((s) => ({ kind: s.kind, date: f.r.bars[s.index].date, price: px2(s.price), confirmedDate: f.r.bars[s.confirmedIndex].date }));
+    const sw = (x) => x.filter((s2) => s2.index >= from).map((s2) => ({ kind: s2.kind, date: f.r.bars[s2.index].date, price: px2(s2.price), confirmedDate: f.r.bars[s2.confirmedIndex].date }));
     const events = [];
     for (let i = from; i < f.r.bars.length; i++) {
       const e = f.dow.event[i];
@@ -5799,7 +5799,7 @@ function primaryOf(bars) {
   if (bars.length < ELLIOTT3.minBars) return null;
   const candles = candlesOf(bars), tree = buildWaveTree(candles);
   const scs = scenariosFromTree(tree, candles);
-  return { sc: scs.find((s) => s.role === "primary") ?? scs[0] ?? null, position: describePosition(tree) };
+  return { sc: scs.find((s2) => s2.role === "primary") ?? scs[0] ?? null, position: describePosition(tree) };
 }
 function viewOf(p) {
   if (!p) return null;
@@ -5867,11 +5867,11 @@ function elliott3(daily, a) {
 var LEVELS = { tolAtr: 0.6, weight: { D: 1, W: 2, M: 3 }, maxLevels: 8, lookbackD: 500 };
 function points(f, upTo, fromDate) {
   const out = [];
-  for (const s of f.minor) {
-    if (s.confirmedIndex > upTo) continue;
-    const date = f.r.bars[s.index].date;
+  for (const s2 of f.minor) {
+    if (s2.confirmedIndex > upTo) continue;
+    const date = f.r.bars[s2.index].date;
     if (fromDate && date < fromDate) continue;
-    out.push({ price: s.price, kind: s.kind, tf: f.tf, date });
+    out.push({ price: s2.price, kind: s2.kind, tf: f.tf, date });
   }
   return out;
 }
@@ -5893,7 +5893,7 @@ function levelsAt(a, t) {
   }
   const out = [];
   for (const c of clusters) {
-    const strength = c.reduce((s, p) => s + LEVELS.weight[p.tf], 0);
+    const strength = c.reduce((s2, p) => s2 + LEVELS.weight[p.tf], 0);
     if (c.length < 2 && !c.some((p) => p.tf === "M")) continue;
     const price = avg(c.map((p) => p.price)), role2 = price < close ? "support" : "resistance";
     const highs = c.filter((p) => p.kind === "H").length, lows = c.length - highs;
@@ -5917,7 +5917,7 @@ function levelsAt(a, t) {
 function htfResistanceNear(levels, close, atr3, atrs = 1) {
   return levels.filter((l) => l.role === "resistance" && (l.frames.includes("W") || l.frames.includes("M")) && l.touches >= 2 && l.lo > close && l.lo <= close + atrs * atr3).sort((x, y) => x.lo - y.lo)[0] ?? null;
 }
-var avg = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+var avg = (xs) => xs.reduce((s2, x) => s2 + x, 0) / xs.length;
 var r22 = (x) => Math.round(x * 100) / 100;
 
 // src/lib/quant-core/mtf3/bases.ts
@@ -5947,20 +5947,20 @@ var BASE_PATTERN_LABEL = {
   RECTANGLE: "H\u1ED9p ch\u1EEF nh\u1EADt",
   GENERIC: "N\u1EC1n gi\xE1"
 };
-var avg2 = (xs) => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
+var avg2 = (xs) => xs.length ? xs.reduce((s2, x) => s2 + x, 0) / xs.length : NaN;
 function volAvgAt(bars, i, n) {
   const from = Math.max(0, i - n + 1);
   return avg2(bars.slice(from, i + 1).map((b) => b.volume));
 }
 function leftHighAt(bars, minor, t) {
   let best = null, maxAfter = -Infinity;
-  const hs = minor.filter((s) => s.kind === "H" && s.confirmedIndex <= t);
+  const hs = minor.filter((s2) => s2.kind === "H" && s2.confirmedIndex <= t);
   let k = t;
   for (let h = hs.length - 1; h >= 0; h--) {
-    const s = hs[h];
-    if (t - s.index + 1 > BASE.maxBars) break;
-    for (; k > s.index; k--) maxAfter = Math.max(maxAfter, bars[k].high);
-    if (s.price >= maxAfter && (!best || s.price > best.price)) best = s;
+    const s2 = hs[h];
+    if (t - s2.index + 1 > BASE.maxBars) break;
+    for (; k > s2.index; k--) maxAfter = Math.max(maxAfter, bars[k].high);
+    if (s2.price >= maxAfter && (!best || s2.price > best.price)) best = s2;
   }
   return best;
 }
@@ -6003,7 +6003,7 @@ function baseCore(f, lh, end, scanTo) {
     lowIndex = i;
   }
   const depth = (lh.price - low) / lh.price;
-  const sw = f.minor.filter((s) => s.index >= start && s.confirmedIndex <= t);
+  const sw = f.minor.filter((s2) => s2.index >= start && s2.confirmedIndex <= t);
   const contractions = [];
   for (let k = 0; k < sw.length - 1; k++) {
     if (sw[k].kind === "H" && sw[k + 1].kind === "L") contractions.push({ hiIndex: sw[k].index, hi: sw[k].price, loIndex: sw[k + 1].index, lo: sw[k + 1].price, depth: (sw[k].price - sw[k + 1].price) / sw[k].price });
@@ -6014,7 +6014,7 @@ function baseCore(f, lh, end, scanTo) {
   const v50 = volAvgAt(bars, end, BASE.volAvg), v10 = volAvgAt(bars, end, BASE.dryWindow);
   const dryUp = v50 > 0 ? v10 / v50 : null;
   const undercuts = [];
-  const lowsIn = sw.filter((s) => s.kind === "L");
+  const lowsIn = sw.filter((s2) => s2.kind === "L");
   for (const L of lowsIn) {
     for (let i = L.confirmedIndex + 1; i <= end; i++) {
       if (bars[i].low < L.price) {
@@ -6135,8 +6135,8 @@ function decisionAt(a, t, elliottTarget = null) {
     { key: "breakout", on: breakout, why: !base ? "Ch\u01B0a c\xF3 n\u1EC1n" : freshBreak ? D.stage.stage[t] !== "S2" ? "Ph\xE1 v\u1EE1 nh\u01B0ng kh\xF4ng \u1EDF giai \u0111o\u1EA1n 2" : base.valid ? `Ph\xE1 v\u1EE1 ${base.footprint}` : `N\u1EC1n ch\u01B0a \u0111\u1EA1t: ${base.reasons.join(", ")}` : `\u0110ang trong n\u1EC1n \u2014 pivot ${r23(base.pivot)}` },
     { key: "expansion", on: expansion, why: exp ? "D\u1EA3i EMA v\u1EEBa tho\xE1t n\xE9n v\xE0 m\u1EDF r\u1ED9ng theo x\u1EBFp l\u1EDBp t\u0103ng" : `D\u1EA3i ${R2.phase[t] === "squeeze" ? "\u0111ang n\xE9n \u2014 ch\u1EDD bung" : "ch\u01B0a c\xF3 s\u1EF1 ki\u1EC7n m\u1EDF r\u1ED9ng"}` },
     { key: "reversal", on: reversal, why: choch ? `\u0110\u1ED5i t\xEDnh ch\u1EA5t \u2191 khi giai \u0111o\u1EA1n ${D.stage.stage[t]}` : "Ch\u01B0a \u0111\u1ED5i t\xEDnh ch\u1EA5t \u2191" }
-  ].map((s) => ({ ...s, label: SETUP_LABEL[s.key] }));
-  const active = setups.find((s) => s.on)?.key ?? null;
+  ].map((s2) => ({ ...s2, label: SETUP_LABEL[s2.key] }));
+  const active = setups.find((s2) => s2.on)?.key ?? null;
   const lv = levelsAt(a, t), res = Number.isFinite(atr3) ? htfResistanceNear(lv, c, atr3, DECISION.htfAtr) : null;
   const gates = [
     { key: "over", hit: R2.dev50[t] >= DECISION.overAtr, detail: Number.isFinite(R2.dev50[t]) ? `l\u1EC7ch ${r23(R2.dev50[t])} ATR` : null },
@@ -6190,6 +6190,752 @@ function buildStructure3(daily, opts = {}) {
     decision: decisionAt(a, t, target)
   };
 }
+
+// src/lib/quant-core/wyckoffPro/engine.ts
+var WY_PRO_VERSION = "wy-pro-1.0";
+var PRO_PARAMS = {
+  D: { zigK: 3.5, lookback: 40, minLegAtr: 4, arMinShare: 0.25, climaxVol: 1.8, breakAtr: 0, confirmBars: 1, reclaimBars: 3, minBBars: 15, failBars: 10, eShare: 0.25, bRetrace: 0.5, earlyA: 1, eExitAtr: 1.5 },
+  W: { zigK: 3.5, lookback: 26, minLegAtr: 4, arMinShare: 0.25, climaxVol: 1.6, breakAtr: 0, confirmBars: 1, reclaimBars: 2, minBBars: 6, failBars: 4, eShare: 0.25, bRetrace: 0.5, earlyA: 0, eExitAtr: 2 }
+};
+var WY_PRO_V11_VERSION = "wy-pro-1.1";
+var PRO_PARAMS_V11 = { D: { ...PRO_PARAMS.D, g3Week: 2 }, W: { ...PRO_PARAMS.W } };
+var kindOf = (stopped, side2) => side2 === "long" ? stopped === "down" ? "accumulation" : "re-accumulation" : side2 === "short" ? stopped === "up" ? "distribution" : "re-distribution" : "undetermined";
+function wyckoffPro(bars, tf, params = {}, ctx = {}) {
+  const p = { ...PRO_PARAMS[tf], ...params };
+  const n = bars.length;
+  const atr3 = atrSeries(bars, 14);
+  const out = [];
+  const at = (i) => atr3[i] || bars[i].high - bars[i].low || 1;
+  const medVol = (i) => {
+    const w = bars.slice(Math.max(0, i - 50), i).map((b) => b.volume).sort((x, y) => x - y);
+    return w.length ? w[w.length >> 1] : 0;
+  };
+  const makeZig = (kMul) => {
+    let dir = 0, hiI = 0, loI = 0;
+    return (i) => {
+      const b = bars[i];
+      if (b.high >= bars[hiI].high && dir >= 0) hiI = i;
+      if (b.low <= bars[loI].low && dir <= 0) loI = i;
+      const k = kMul * at(i);
+      if (dir >= 0 && hiI < i && bars[hiI].high - b.low >= k && (dir === 1 || hiI > loI)) {
+        const pv = { kind: "H", index: hiI, price: bars[hiI].high };
+        dir = -1;
+        loI = hiI + 1;
+        for (let j = hiI + 1; j <= i; j++) if (bars[j].low <= bars[loI].low) loI = j;
+        return pv;
+      }
+      if (dir <= 0 && loI < i && b.high - bars[loI].low >= k && (dir === -1 || loI > hiI)) {
+        const pv = { kind: "L", index: loI, price: bars[loI].low };
+        dir = 1;
+        hiI = loI + 1;
+        for (let j = loI + 1; j <= i; j++) if (bars[j].high >= bars[hiI].high) hiI = j;
+        return pv;
+      }
+      return null;
+    };
+  };
+  const zig = makeZig(p.zigK);
+  const u1 = (p.u1MinorK ?? 0) > 0 && (p.u1MinorK ?? 0) < p.zigK;
+  const zigMinor = u1 ? makeZig(p.u1MinorK) : null;
+  const g3j = p.g3Jac ?? 0;
+  const zigCreek = g3j ? makeZig(p.g3MinorK ?? 1.5) : null;
+  const counter = (i, side2) => {
+    if (!p.g3Week || !ctx.weekSide) return false;
+    const w = ctx.weekSide(i);
+    return !!w && w !== side2;
+  };
+  let cand = null;
+  let S = null;
+  let arIdx = -1, bFrom = -1, cType = null, sosIdx = -1, eMax = 0, eMaxIdx = -1, reached = false;
+  let arProv = null, stDone = false;
+  let exc = null;
+  let brk = null;
+  let lastEnd = -1, lastStart = -1;
+  let cExt = -1, testDone = false;
+  let creekPts = [], icePts = [];
+  const ev = (type, index, price, conf) => S.events.push({ type, index, date: bars[index].date, price, confirmedIndex: conf, confirmedDate: bars[conf].date });
+  const setPhase = (ph, idx2) => {
+    if (S.phase === ph) return;
+    S.phase = ph;
+    S.phases.push({ phase: ph, fromIndex: idx2, from: bars[idx2].date });
+  };
+  let cur = 0;
+  const close = (status, idx2) => {
+    S.status = status;
+    S.endIndex = idx2;
+    S.end = bars[idx2].date;
+    S.closedIndex = cur;
+    lastEnd = idx2;
+    lastStart = S.startIndex;
+    S = null;
+    exc = null;
+    brk = null;
+  };
+  const qualify = (pv) => {
+    if (pv.index < lastEnd) return null;
+    const from = Math.max(0, pv.index - p.lookback, lastStart + 1);
+    let ext = pv.price;
+    for (let j = from; j <= pv.index; j++) {
+      if (pv.kind === "L") {
+        if (bars[j].low < pv.price) return null;
+        ext = Math.max(ext, bars[j].high);
+      } else {
+        if (bars[j].high > pv.price) return null;
+        ext = Math.min(ext, bars[j].low);
+      }
+    }
+    const leg = Math.abs(ext - pv.price);
+    if (leg < p.minLegAtr * at(pv.index)) return null;
+    const vEnd = Math.min(pv.index + 2, cur + 1);
+    const vmax = Math.max(...bars.slice(Math.max(0, pv.index - 1), vEnd).map((b) => b.volume));
+    let climax = vmax >= p.climaxVol * medVol(pv.index);
+    if (!climax && p.u6Vn && tf === "D") {
+      const lo = Math.max(1, pv.index - 3);
+      let limit = 0;
+      for (let j = lo; j <= pv.index; j++) if (Math.abs(bars[j].close / bars[j - 1].close - 1) >= 0.065) limit++;
+      const v3 = bars.slice(Math.max(0, pv.index - 1), vEnd).reduce((a, b) => a + b.volume, 0);
+      climax = limit >= 2 || v3 >= 1.5 * p.climaxVol * medVol(pv.index);
+    }
+    return { pv, leg, climax };
+  };
+  const open = (c, arPv, i) => {
+    const down = c.pv.kind === "L";
+    let arPrice = arPv?.price ?? c.pv.price;
+    if (!arPv) for (let j = c.pv.index + 1; j <= i; j++) arPrice = down ? Math.max(arPrice, bars[j].high) : Math.min(arPrice, bars[j].low);
+    S = {
+      id: `${tf}-${bars[c.pv.index].date}`,
+      stopped: down ? "down" : "up",
+      climax: c.climax,
+      kind: "undetermined",
+      side: null,
+      schematic: null,
+      startIndex: c.pv.index,
+      start: bars[c.pv.index].date,
+      createdIndex: i,
+      endIndex: null,
+      end: null,
+      closedIndex: null,
+      status: "active",
+      support: down ? c.pv.price : arPrice,
+      resistance: down ? arPrice : c.pv.price,
+      phase: "A",
+      phases: [{ phase: "A", fromIndex: c.pv.index, from: bars[c.pv.index].date }],
+      events: []
+    };
+    out.push(S);
+    ev(down ? "SC" : "BC", c.pv.index, c.pv.price, i);
+    if (arPv) ev("AR", arPv.index, arPv.price, i);
+    arIdx = arPv ? arPv.index : -1;
+    arProv = arPv ? null : { leg: c.leg };
+    bFrom = -1;
+    stDone = false;
+    cExt = -1;
+    testDone = false;
+    creekPts = [];
+    icePts = [];
+    cType = null;
+    sosIdx = -1;
+    eMax = 0;
+    eMaxIdx = -1;
+    reached = false;
+    exc = null;
+    brk = null;
+    cand = null;
+  };
+  if (p.g3Week && !ctx.weekSide) throw new Error("wyckoffPro: g3Week c\u1EA7n ctx.weekSide (b\u1ED1i c\u1EA3nh Tu\u1EA7n) \u2014 kh\xF4ng ch\u1EA1y \xE2m th\u1EA7m nh\u01B0 1.0.");
+  for (let i = 0; i < n; i++) {
+    cur = i;
+    const b = bars[i];
+    const pv = zig(i);
+    const pm = zigMinor ? zigMinor(i) : null;
+    const pvs = u1 ? pm : pv;
+    const pc = zigCreek ? zigCreek(i) : null;
+    const a = at(i);
+    if (!S) {
+      if (cand && pv && pv.kind !== cand.pv.kind && pv.index > cand.pv.index && Math.abs(pv.price - cand.pv.price) >= p.arMinShare * cand.leg) {
+        open(cand, pv, i);
+        continue;
+      }
+      if (u1 && cand && pm && pm.kind !== cand.pv.kind && pm.index > cand.pv.index && Math.abs(pm.price - cand.pv.price) >= p.arMinShare * cand.leg) {
+        open(cand, pm, i);
+        continue;
+      }
+      if (pv) cand = qualify(pv);
+      if (cand && cand.climax && p.earlyA && pv === cand.pv) open(cand, null, i);
+      continue;
+    }
+    const s2 = S;
+    const down = s2.stopped === "down";
+    if (arProv) {
+      if (down) s2.resistance = Math.max(s2.resistance, b.high);
+      else s2.support = Math.min(s2.support, b.low);
+      if (down ? b.close < s2.support : b.close > s2.resistance) {
+        close("failed", i);
+        arProv = null;
+        if (pv) cand = qualify(pv);
+        continue;
+      }
+      const arPv = pv && pv.kind === (down ? "H" : "L") && pv.index > s2.startIndex ? pv : u1 && pm && pm.kind === (down ? "H" : "L") && pm.index > s2.startIndex ? pm : null;
+      if (arPv) {
+        if (Math.abs(arPv.price - (down ? s2.support : s2.resistance)) < p.arMinShare * arProv.leg) {
+          if (arPv === pv) {
+            close("failed", i);
+            arProv = null;
+            cand = qualify(pv);
+            continue;
+          }
+        } else {
+          if (down) s2.resistance = arPv.price;
+          else s2.support = arPv.price;
+          ev("AR", arPv.index, arPv.price, i);
+          arIdx = arPv.index;
+          arProv = null;
+        }
+      }
+      continue;
+    }
+    const sup = s2.support, res = s2.resistance, h = res - sup;
+    if (s2.phase === "E") {
+      const long = s2.side === "long";
+      if (long ? b.high > eMax : b.low < eMax) {
+        eMax = long ? b.high : b.low;
+        eMaxIdx = i;
+      }
+      if (long ? eMax >= res + h : eMax <= sup - h) reached = true;
+      if (reached && p.eExitAtr > 0 && (long ? b.close <= eMax - p.eExitAtr * a : b.close >= eMax + p.eExitAtr * a)) {
+        const top = { kind: long ? "H" : "L", index: eMaxIdx, price: eMax };
+        close("done", eMaxIdx);
+        cand = qualify(top);
+        if (cand && cand.climax && p.earlyA) open(cand, null, i);
+        continue;
+      }
+      if (long ? b.close < res : b.close > sup) {
+        if (reached) close("done", i);
+        else if (p.g3NoFrag) {
+          ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i);
+          if (!cType) {
+            s2.side = null;
+            s2.kind = "undetermined";
+            s2.schematic = null;
+            bFrom = i;
+          }
+          setPhase(cType ? "C" : "B", i);
+          sosIdx = -1;
+          eMax = 0;
+          eMaxIdx = -1;
+        } else {
+          ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i);
+          close("failed", i);
+        }
+        continue;
+      }
+      if (pv && pv.kind === (long ? "H" : "L") && pv.index > sosIdx) {
+        const q = qualify(pv);
+        if (reached || q) {
+          close("done", pv.index);
+          cand = q;
+        }
+      }
+      continue;
+    }
+    if (!stDone && (s2.phase === "A" || s2.phase === "B") && pvs && pvs.kind === (down ? "L" : "H") && pvs.index > arIdx) {
+      ev("ST", pvs.index, pvs.price, i);
+      stDone = true;
+      if (s2.phase === "A") {
+        bFrom = pvs.index;
+        setPhase("B", pvs.index);
+      }
+    }
+    if (s2.phase === "A" && p.bRetrace > 0 && (down ? b.low <= res - p.bRetrace * h : b.high >= sup + p.bRetrace * h)) {
+      bFrom = i;
+      setPhase("B", i);
+    }
+    const ctrUp = !s2.side && counter(i, "long"), ctrDn = !s2.side && counter(i, "short");
+    const upOut = b.close > res + (p.breakAtr + (ctrUp ? 0.5 : 0)) * a, dnOut = b.close < sup - (p.breakAtr + (ctrDn ? 0.5 : 0)) * a;
+    if (upOut || dnOut) {
+      if (brk && brk.up === upOut) brk.count++;
+      else brk = { up: upOut, first: i, count: 1 };
+    } else brk = null;
+    if (brk && brk.count >= p.confirmBars + ((brk.up ? ctrUp : ctrDn) ? 1 : 0)) {
+      const up = brk.up, first = brk.first;
+      brk = null;
+      exc = null;
+      if (s2.phase === "D" && s2.side === (up ? "long" : "short")) {
+        if (sosIdx < 0) {
+          ev(up ? "SOS" : "SOW", first, up ? bars[first].high : bars[first].low, i);
+          sosIdx = first;
+        }
+      } else if (s2.side === (up ? "short" : "long")) {
+        ev(cType && s2.phase === "C" ? up ? "UT-fail" : "Spring-fail" : up ? "SOW-fail" : "SOS-fail", first, up ? bars[first].high : bars[first].low, i);
+        close("failed", i);
+        continue;
+      } else {
+        s2.side = up ? "long" : "short";
+        s2.kind = kindOf(s2.stopped, s2.side);
+        s2.schematic = cType ? 1 : 2;
+        if (s2.phase === "A" && bFrom < 0) setPhase("B", first);
+        ev(up ? "SOS" : "SOW", first, up ? bars[first].high : bars[first].low, i);
+        sosIdx = first;
+        setPhase("D", first);
+      }
+    }
+    if (!S) continue;
+    if (s2.phase === "D") {
+      const long = s2.side === "long";
+      if (i - sosIdx <= p.failBars && (long ? b.close < res - p.breakAtr * a : b.close > sup + p.breakAtr * a)) {
+        ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i);
+        if (!cType) {
+          s2.side = null;
+          s2.kind = "undetermined";
+          s2.schematic = null;
+        }
+        setPhase(cType ? "C" : "B", i);
+        sosIdx = -1;
+        continue;
+      }
+      if (pvs && pvs.kind === (long ? "L" : "H") && pvs.index > sosIdx && (long ? pvs.price >= res - 0.5 * h : pvs.price <= sup + 0.5 * h)) ev(long ? "LPS" : "LPSY", pvs.index, pvs.price, i);
+      if (sosIdx >= 0 && (long ? b.close >= res + p.eShare * h : b.close <= sup - p.eShare * h)) {
+        setPhase("E", i);
+        eMax = long ? b.high : b.low;
+        eMaxIdx = i;
+        reached = false;
+      }
+      continue;
+    }
+    if (g3j && (s2.phase === "B" || s2.phase === "C")) {
+      if (pc && pc.index > Math.max(s2.startIndex, bFrom)) {
+        if (pc.kind === "H" && pc.price <= res && pc.price >= sup + 0.5 * h) creekPts = [...creekPts, pc.price].slice(-3);
+        if (pc.kind === "L" && pc.price >= sup && pc.price <= sup + 0.5 * h) icePts = [...icePts, pc.price].slice(-3);
+      }
+      const med = (xs) => {
+        const t = [...xs].sort((x, y) => x - y);
+        return t[t.length >> 1];
+      };
+      const volOk = b.volume >= (p.g3JacVol ?? 1.2) * medVol(i);
+      const canLong = s2.phase === "C" ? s2.side === "long" : g3j >= 2 && !s2.side && !counter(i, "long");
+      const canShort = s2.phase === "C" ? s2.side === "short" : g3j >= 2 && !s2.side && !counter(i, "short");
+      const pc0 = bars[i - 1]?.close ?? b.close;
+      const jac = creekPts.length >= 2 && canLong && volOk && b.close > med(creekPts) && pc0 <= med(creekPts) && b.close <= res;
+      const ice = !jac && icePts.length >= 2 && canShort && volOk && b.close < med(icePts) && pc0 >= med(icePts) && b.close >= sup;
+      if (jac || ice) {
+        if (!s2.side) {
+          s2.side = jac ? "long" : "short";
+          s2.kind = kindOf(s2.stopped, s2.side);
+        }
+        s2.schematic = cType ? 1 : 2;
+        ev(jac ? "JAC" : "ICE-break", i, b.close, i);
+        setPhase("D", i);
+        sosIdx = -1;
+        exc = null;
+        continue;
+      }
+    }
+    if (s2.phase === "C" && cType) {
+      const long = s2.side === "long";
+      if (p.u5SpringVol && !testDone && pvs && pvs.kind === (long ? "L" : "H") && pvs.index > cExt && (long ? pvs.price > bars[cExt].low : pvs.price < bars[cExt].high) && bars[pvs.index].volume < medVol(pvs.index)) {
+        ev("Test", pvs.index, pvs.price, i);
+        testDone = true;
+      }
+      if (p.u2DShare && (long ? b.close >= sup + p.u2DShare * h : b.close <= res - p.u2DShare * h)) {
+        setPhase("D", i);
+        sosIdx = -1;
+        continue;
+      }
+    }
+    if (s2.phase === "B" || s2.phase === "C") {
+      if (!exc) {
+        if (b.low < sup) exc = { up: false, ext: i };
+        else if (b.high > res) exc = { up: true, ext: i };
+      } else if (exc.up ? b.high > bars[exc.ext].high : b.low < bars[exc.ext].low) exc.ext = i;
+      if (exc && (exc.up ? b.close <= res : b.close >= sup)) {
+        const x = exc.ext, up = exc.up;
+        exc = null;
+        const volOk = !p.u5SpringVol || bars[x].volume <= p.u5SpringVol * medVol(x);
+        const asC = !cType && s2.phase === "B" && i - x <= p.reclaimBars && x - bFrom >= p.minBBars && volOk && !((p.g3Week ?? 0) >= 2 && counter(i, up ? "short" : "long"));
+        if (up) {
+          if (asC && s2.stopped === "up") {
+            cType = "UTAD";
+            cExt = x;
+            ev("UTAD", x, bars[x].high, i);
+            s2.side = "short";
+            s2.kind = kindOf(s2.stopped, "short");
+            setPhase("C", x);
+          } else {
+            ev(s2.stopped === "up" ? "UT" : "UA", x, bars[x].high, i);
+            if (p.u3Expand && s2.phase === "B" && !cType) s2.resistance = Math.max(s2.resistance, bars[x].high);
+          }
+        } else if (asC) {
+          cType = "Spring";
+          cExt = x;
+          ev("Spring", x, bars[x].low, i);
+          s2.side = "long";
+          s2.kind = kindOf(s2.stopped, "long");
+          setPhase("C", x);
+        } else {
+          ev("ST-B", x, bars[x].low, i);
+          if (p.u3Expand && s2.phase === "B" && !cType) s2.support = Math.min(s2.support, bars[x].low);
+        }
+      }
+    }
+  }
+  const current = out.length && out[out.length - 1].status === "active" ? out[out.length - 1] : null;
+  const g3 = !!(p.g3NoFrag || p.g3Jac || p.g3Week);
+  return { version: !g3 ? WY_PRO_VERSION : p.g3Week && !p.g3NoFrag && !p.g3Jac ? WY_PRO_V11_VERSION : "wy-pro-g3-thu", tf, params: p, structures: out, current };
+}
+
+// src/lib/quant-core/wyckoffPro/dw.ts
+function weekKey2(d) {
+  const t = /* @__PURE__ */ new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7);
+  return t.toISOString().slice(0, 10);
+}
+function closedWeeks(week, lastDay) {
+  const last = week[week.length - 1];
+  return last && weekKey2(last.date) === weekKey2(lastDay) && (/* @__PURE__ */ new Date(`${lastDay}T00:00:00Z`)).getUTCDay() !== 5 ? week.slice(0, -1) : week;
+}
+function linkDayWeek(day, week, weekBars) {
+  const wk = weekBars.map((b) => weekKey2(b.date));
+  return day.structures.map((d) => {
+    const k = weekKey2(d.start);
+    const w = [...week.structures].reverse().find((s2) => wk[s2.startIndex] <= k && (s2.endIndex == null || k <= wk[s2.endIndex]));
+    if (!w) return { dayId: d.id, week: null, relation: "none", knownFrom: null };
+    let phaseAtStart = "A";
+    for (const p of w.phases) if (wk[p.fromIndex] <= k) phaseAtStart = p.phase;
+    const relation = !d.side || !w.side ? "open" : d.side === w.side ? "same" : "opposite";
+    return {
+      dayId: d.id,
+      relation,
+      knownFrom: weekBars[w.createdIndex].date > d.start ? weekBars[w.createdIndex].date : d.start,
+      week: { id: w.id, kind: w.kind, side: w.side, phaseAtStart, phaseNow: w.phase, status: w.status, support: w.support, resistance: w.resistance, start: w.start, end: w.end }
+    };
+  });
+}
+function weekSideFn(week, weekBars, dayBars) {
+  const wk = weekBars.map((b) => weekKey2(b.date));
+  const memo = /* @__PURE__ */ new Map();
+  const atWeek = (k2) => {
+    if (memo.has(k2)) return memo.get(k2);
+    let side2 = null;
+    const closedAt = (x) => x.closedIndex ?? x.endIndex;
+    const s2 = [...week.structures].reverse().find((x) => x.createdIndex <= k2 && x.startIndex <= k2 && (closedAt(x) == null || closedAt(x) > k2));
+    if (s2) {
+      let hadC = false;
+      for (const e of [...s2.events].filter((x) => x.confirmedIndex <= k2).sort((a, b) => a.confirmedIndex - b.confirmedIndex)) {
+        if (e.type === "Spring" || e.type === "UTAD") {
+          hadC = true;
+          side2 = e.type === "Spring" ? "long" : "short";
+        } else if (e.type === "SOS" || e.type === "JAC") side2 = "long";
+        else if (e.type === "SOW" || e.type === "ICE-break") side2 = "short";
+        else if (e.type === "Spring-fail" || e.type === "UT-fail") side2 = null;
+        else if ((e.type === "SOS-fail" || e.type === "SOW-fail") && !hadC) side2 = null;
+      }
+    }
+    memo.set(k2, side2);
+    return side2;
+  };
+  const kOf = [];
+  let k = -1;
+  for (const d of dayBars) {
+    const dk = weekKey2(d.date);
+    while (k + 1 < wk.length && wk[k + 1] < dk) k++;
+    kOf.push(k);
+  }
+  return (i) => kOf[i] != null && kOf[i] >= 0 ? atWeek(kOf[i]) : null;
+}
+
+// src/lib/quant-core/wyckoffPro/schematics.ts
+var s = (type, label, phase, level, optional) => ({ type, label, phase, level, ...optional ? { optional } : {} });
+var WYCKOFF_SCHEMATICS = [
+  {
+    id: "acc-1",
+    name: "T\xEDch lu\u1EF9 #1 (c\xF3 Spring)",
+    short: "T\xEDch lu\u1EF9 #1",
+    kind: "accumulation",
+    side: "long",
+    schematic: 1,
+    stopped: "down",
+    steps: [
+      s("PS", "PS", "A", 0.15),
+      s("SC", "SC", "A", 0),
+      s("AR", "AR", "A", 1),
+      s("ST", "ST", "A", 0.08),
+      s("UA", "UA trong B", "B", 1.05, true),
+      s("ST-B", "ST trong B", "B", -0.04, true),
+      s("Spring", "Spring", "C", -0.12),
+      s("Test", "Test", "C", 0.05, true),
+      s("Creek", "Creek", "D", 0.85),
+      s("SOS", "SOS", "D", 1.12),
+      s("LPS", "LPS", "D", 0.9),
+      s("BU", "BU/LPS", "E", 1.02, true)
+    ],
+    note: "Sau nh\u1ECBp gi\u1EA3m: SC \u2192 AR \u2192 ST t\u1EA1o range; Phase B k\xE9o d\xE0i; Spring th\u1EE7ng h\u1ED7 tr\u1EE3 r\u1ED3i \u0111\xF3ng c\u1EEDa l\u1EA1i trong range; SOS v\u01B0\u1EE3t kh\xE1ng c\u1EF1, LPS ki\u1EC3m l\u1EA1i."
+  },
+  {
+    id: "acc-2",
+    name: "T\xEDch lu\u1EF9 #2 (kh\xF4ng Spring)",
+    short: "T\xEDch lu\u1EF9 #2",
+    kind: "accumulation",
+    side: "long",
+    schematic: 2,
+    stopped: "down",
+    steps: [
+      s("PS", "PS", "A", 0.2),
+      s("SC", "SC", "A", 0),
+      s("AR", "AR", "A", 1),
+      s("ST", "ST", "A", 0.1),
+      s("ST-B", "ST trong B (\u0111\xE1y th\u1EA5p h\u01A1n)", "B", -0.08, true),
+      s("UA", "UA trong B", "B", 1.06, true),
+      s("LPS", "LPS (Phase C, \u0111\xE1y cao d\u1EA7n)", "C", 0.25, true),
+      s("SOS", "SOS", "D", 1.1),
+      s("LPS", "BU/LPS", "D", 0.95)
+    ],
+    note: "Kh\xF4ng c\xF3 Spring: Phase C l\xE0 LPS v\u1EDBi \u0111\xE1y cao d\u1EA7n; SOS v\u01B0\u1EE3t kh\xE1ng c\u1EF1, BU/LPS ki\u1EC3m l\u1EA1i bi\xEAn tr\xEAn."
+  },
+  {
+    id: "dist-1",
+    name: "Ph\xE2n ph\u1ED1i #1 (c\xF3 UTAD)",
+    short: "Ph\xE2n ph\u1ED1i #1",
+    kind: "distribution",
+    side: "short",
+    schematic: 1,
+    stopped: "up",
+    steps: [
+      s("PSY", "PSY", "A", 0.85),
+      s("BC", "BC", "A", 1),
+      s("AR", "AR", "A", 0),
+      s("ST", "ST", "A", 0.92),
+      s("ST-B", "SOW trong B", "B", -0.05, true),
+      s("UT", "UT trong B", "B", 1.06, true),
+      s("UTAD", "UTAD", "C", 1.12),
+      s("LPSY", "LPSY", "D", 0.45, true),
+      s("SOW", "SOW", "D", -0.1),
+      s("LPSY", "LPSY", "D", 0.05)
+    ],
+    note: "Sau nh\u1ECBp t\u0103ng: BC \u2192 AR \u2192 ST t\u1EA1o range; UTAD v\u01B0\u1EE3t kh\xE1ng c\u1EF1 r\u1ED3i \u0111\xF3ng c\u1EEDa l\u1EA1i trong range; SOW th\u1EE7ng h\u1ED7 tr\u1EE3, LPSY h\u1ED3i y\u1EBFu."
+  },
+  {
+    id: "dist-2",
+    name: "Ph\xE2n ph\u1ED1i #2 (kh\xF4ng UTAD)",
+    short: "Ph\xE2n ph\u1ED1i #2",
+    kind: "distribution",
+    side: "short",
+    schematic: 2,
+    stopped: "up",
+    steps: [
+      s("PSY", "PSY", "A", 0.85),
+      s("BC", "BC", "A", 1),
+      s("AR", "AR", "A", 0),
+      s("ST", "ST", "A", 0.92),
+      s("ST-B", "SOW trong B", "B", -0.05, true),
+      s("UT", "UT trong B", "B", 1.08, true),
+      s("LPSY", "LPSY (Phase C, \u0111\u1EC9nh th\u1EA5p d\u1EA7n)", "C", 0.95, true),
+      s("SOW", "SOW", "D", -0.1),
+      s("LPSY", "LPSY", "D", 0.05)
+    ],
+    note: "Kh\xF4ng c\xF3 UTAD: Phase C l\xE0 LPSY \u0111\u1EC9nh th\u1EA5p d\u1EA7n s\xE1t kh\xE1ng c\u1EF1; SOW th\u1EE7ng h\u1ED7 tr\u1EE3, LPSY h\u1ED3i y\u1EBFu d\u01B0\u1EDBi bi\xEAn d\u01B0\u1EDBi."
+  },
+  {
+    id: "reacc-1",
+    name: "T\xE1i t\xEDch lu\u1EF9 \xB7 sau ph\xE2n ph\u1ED1i nh\u1ECF (SC \u0111\u1ECBa ph\u01B0\u01A1ng)",
+    short: "T\xE1i t\xEDch lu\u1EF9 (SC \u0111\u1ECBa ph\u01B0\u01A1ng)",
+    kind: "re-accumulation",
+    side: "long",
+    schematic: 2,
+    stopped: "up",
+    steps: [
+      s("PSY", "PSY", "A", 0.7),
+      s("BC", "BC", "A", 1),
+      s("AR", "AR", "A", 0.55),
+      s("ST", "ST", "A", 0.95),
+      s("Local-SC", "SC \u0111\u1ECBa ph\u01B0\u01A1ng", "B", -0.6),
+      s("ST-B", "V\xF9ng ST", "B", -0.55, true),
+      s("Creek", "Creek", "C", -0.1),
+      s("SOS", "Nh\u1EA3y qua Creek (SOS)", "D", 0.05),
+      s("LPS", "LPS", "D", -0.05),
+      s("SOS", "SOS", "E", 0.6, true)
+    ],
+    note: "\u0110\u1EC9nh ph\xE2n ph\u1ED1i nh\u1ECF r\u1ED3i r\u01A1i v\xE0o SC \u0111\u1ECBa ph\u01B0\u01A1ng, t\xEDch lu\u1EF9 \u1EDF m\u1EE9c th\u1EA5p h\u01A1n r\u1ED3i v\u01B0\u1EE3t l\xEAn. wy-pro-1.0 t\xE1ch th\xE0nh 2 c\u1EA5u tr\xFAc (ph\xE2n ph\u1ED1i nh\u1ECF \u2192 t\xEDch lu\u1EF9)."
+  },
+  {
+    id: "reacc-2",
+    name: "T\xE1i t\xEDch lu\u1EF9 \xB7 Shakeout + Spring",
+    short: "T\xE1i t\xEDch lu\u1EF9 (Spring)",
+    kind: "re-accumulation",
+    side: "long",
+    schematic: 1,
+    stopped: "up",
+    steps: [
+      s("PSY", "PSY", "A", 0.3),
+      s("BC", "BC", "A", 1),
+      s("AR", "AR", "A", 0.35),
+      s("ST-B", "Shakeout", "B", -0.05),
+      s("ST", "V\xF9ng ST", "B", 0.1, true),
+      s("Creek", "Creek", "C", 0.75),
+      s("Spring", "Spring", "C", -0.05),
+      s("SOS", "Nh\u1EA3y qua Creek (SOS)", "D", 1.05),
+      s("LPS", "LPS", "D", 0.95),
+      s("SOS", "SoS", "E", 1.5, true)
+    ],
+    note: "Nh\u1ECBp t\u0103ng d\u1EEBng \u1EDF BC, r\u0169 b\u1ECF (Shakeout) d\u01B0\u1EDBi PSY, \u0111i ngang; Spring cu\u1ED1i range r\u1ED3i v\u01B0\u1EE3t Creek."
+  },
+  {
+    id: "reacc-3",
+    name: "T\xE1i t\xEDch lu\u1EF9 \xB7 Shakeout, kh\xF4ng Spring",
+    short: "T\xE1i t\xEDch lu\u1EF9 (kh\xF4ng Spring)",
+    kind: "re-accumulation",
+    side: "long",
+    schematic: 2,
+    stopped: "up",
+    steps: [
+      s("PSY", "PSY", "A", 0.2),
+      s("BC", "BC", "A", 1),
+      s("AR", "AR", "A", 0.3),
+      s("ST-B", "Shakeout", "B", -0.05, true),
+      s("ST", "V\xF9ng ST", "B", 0.1, true),
+      s("Creek", "Creek", "C", 0.7),
+      s("SOS", "Nh\u1EA3y qua Creek (SOS)", "D", 1.05),
+      s("LPS", "LPS", "D", 0.95),
+      s("SOS", "SoS", "E", 1.5, true)
+    ],
+    note: "Nh\u01B0 d\u1EA1ng Spring nh\u01B0ng kh\xF4ng th\u1EE7ng \u0111\xE1y cu\u1ED1i range: \u0111\xE1y cao d\u1EA7n r\u1ED3i nh\u1EA3y qua Creek."
+  },
+  {
+    id: "reacc-4",
+    name: "T\xE1i t\xEDch lu\u1EF9 \xB7 SOS trong range, hai b\u1EADc",
+    short: "T\xE1i t\xEDch lu\u1EF9 (hai b\u1EADc)",
+    kind: "re-accumulation",
+    side: "long",
+    schematic: 2,
+    stopped: "up",
+    steps: [
+      s("PSY", "PSY", "A", 0.2),
+      s("BC", "BC", "A", 1),
+      s("AR", "AR", "A", 0.3),
+      s("ST-B", "Shakeout", "B", -0.05, true),
+      s("LPS", "LPS", "C", 0.35),
+      s("SOS", "SoS", "D", 1.25),
+      s("LPS", "LPS", "D", 1.05),
+      s("SOS", "SoS", "E", 1.6, true)
+    ],
+    note: "SOS \u0111\u1EA7u ti\xEAn t\u1EA1o b\u1EADc ngh\u1EC9 th\u1EE9 hai ngay tr\xEAn kh\xE1ng c\u1EF1; LPS b\u1EADc hai r\u1ED3i \u0111i ti\u1EBFp."
+  },
+  {
+    id: "redist-1",
+    name: "T\xE1i ph\xE2n ph\u1ED1i (sau nh\u1ECBp gi\u1EA3m)",
+    short: "T\xE1i ph\xE2n ph\u1ED1i",
+    kind: "re-distribution",
+    side: "short",
+    schematic: 2,
+    stopped: "down",
+    steps: [
+      s("PS", "PS", "A", 0.4),
+      s("SC", "SC", "A", 0),
+      s("AR", "AR", "A", 1),
+      s("ST", "ST", "B", 0.3),
+      s("UA", "UT trong B", "B", 1.03, true),
+      s("LPSY", "LPSY", "C", 0.95, true),
+      s("SOW", "SOW (ph\xE1 Ice)", "D", -0.1),
+      s("LPSY", "LPSY", "D", 0.05, true)
+    ],
+    note: "Nh\u1ECBp gi\u1EA3m d\u1EEBng \u1EDF SC, h\u1ED3i ngang v\u1EDBi \u0111\u1EC9nh th\u1EA5p d\u1EA7n r\u1ED3i ph\xE1 Ice (\u0111\u01B0\u1EDDng h\u1ED7 tr\u1EE3) \u0111i ti\u1EBFp xu\u1ED1ng."
+  }
+];
+var ENGINE_EVENTS = /* @__PURE__ */ new Set(["SC", "BC", "AR", "ST", "ST-B", "UA", "UT", "Spring", "UTAD", "SOS", "SOW", "LPS", "LPSY", "Test"]);
+var isEngineStep = (st) => ENGINE_EVENTS.has(st.type);
+var lcs = (a, b) => {
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length][b.length];
+};
+function rankSchematics(st) {
+  const UNDO = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
+  const seq = [];
+  for (const e of [...st.events].sort((x, y) => x.index - y.index)) {
+    const undo = UNDO[e.type];
+    if (undo) {
+      const j = seq.lastIndexOf(undo);
+      if (j >= 0) seq.splice(j, 1);
+      continue;
+    }
+    if (!e.type.endsWith("-fail")) seq.push(e.type);
+  }
+  return WYCKOFF_SCHEMATICS.filter((t) => t.stopped === st.stopped && (!st.side || t.side === st.side) && (!st.schematic || t.schematic === st.schematic)).map((t) => {
+    const reqSteps = t.steps.filter((x) => !x.optional && isEngineStep(x));
+    const req = reqSteps.map((x) => x.type);
+    const matched = lcs(req, seq);
+    const decisive = lcs(reqSteps.filter((x) => x.phase !== "A" && x.phase !== "B").map((x) => x.type), seq);
+    return { id: t.id, name: t.name, short: t.short, matched, total: req.length, score: req.length ? matched / req.length : 0, decisive };
+  }).sort((x, y) => y.score - x.score || y.matched - x.matched);
+}
+
+// src/lib/quant-core/wyckoffPro/screen.ts
+var WY_SCREEN_ENGINE = "1.0";
+var WY_SCREEN_VERSION = "wy-screen-1";
+var LIMIT = 750;
+var RECENT = { D: 10, W: 4 };
+var MIN_SCORE = 0.5;
+function bestMatch(s2) {
+  const m = rankSchematics(s2).filter((x) => x.decisive > 0)[0];
+  if (!m || m.score < MIN_SCORE) return null;
+  const t = WYCKOFF_SCHEMATICS.find((x) => x.id === m.id);
+  const UNDO = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
+  const seq = [];
+  for (const e of [...s2.events].sort((x, y) => x.index - y.index)) {
+    const u = UNDO[e.type];
+    if (u) {
+      const j = seq.lastIndexOf(u);
+      if (j >= 0) seq.splice(j, 1);
+      continue;
+    }
+    if (!e.type.endsWith("-fail")) seq.push(e.type);
+  }
+  let k = 0, next = null;
+  for (const st of t.steps.filter((x) => !x.optional && isEngineStep(x))) {
+    const j = seq.indexOf(st.type, k);
+    if (j < 0) {
+      next = st.label;
+      break;
+    }
+    k = j + 1;
+  }
+  return { id: m.id, short: m.short, matched: m.matched, total: m.total, next };
+}
+function frameOf2(r, n, tf) {
+  const s2 = r.current ?? [...r.structures].reverse().find((x) => (x.closedIndex ?? x.endIndex ?? -1) >= n - 1 - RECENT[tf]) ?? null;
+  if (!s2) return null;
+  const evs = s2.events.filter((e) => e.confirmedIndex <= n - 1).sort((a, b) => a.index - b.index);
+  const ev = evs[evs.length - 1];
+  return {
+    s: s2,
+    f: {
+      kind: s2.kind,
+      side: s2.side,
+      phase: s2.phase,
+      status: s2.status,
+      start: s2.start,
+      end: s2.end,
+      support: s2.support,
+      resistance: s2.resistance,
+      last: ev ? { type: ev.type, date: ev.date } : null,
+      match: bestMatch(s2)
+    }
+  };
+}
+function wyckoffProScreen(daily, engine = WY_SCREEN_ENGINE) {
+  if (daily.length < 60) return null;
+  const d = daily.slice(-LIMIT);
+  const asOf = d[d.length - 1].date;
+  const wAll = closedWeeks(toWeekly(daily), asOf).slice(-LIMIT);
+  const wr = wAll.length >= 30 ? wyckoffPro(wAll, "W", PRO_PARAMS.W) : null;
+  const dr = engine === "1.1" ? wyckoffPro(d, "D", PRO_PARAMS_V11.D, { weekSide: wr ? weekSideFn(wr, wAll, d) : () => null }) : wyckoffPro(d, "D", PRO_PARAMS.D);
+  const D = frameOf2(dr, d.length, "D"), W2 = wr ? frameOf2(wr, wAll.length, "W") : null;
+  let dw = "none";
+  if (D && wr) {
+    const l = linkDayWeek({ ...dr, structures: [D.s] }, wr, wAll)[0];
+    dw = l?.relation ?? "none";
+  }
+  return { version: WY_SCREEN_VERSION, engine: dr.version, asOf, D: D?.f ?? null, W: W2?.f ?? null, dw, weeks: wAll.length };
+}
 export {
   CONVERGENCE,
   CONVERGENCE_VERSION,
@@ -6210,6 +6956,8 @@ export {
   VERDICT_DESCRIPTIVE,
   WAVE_TREE_VERSION,
   WYCKOFF_DEFAULT_ENGINE,
+  WY_SCREEN_ENGINE,
+  WY_SCREEN_VERSION,
   alignMatrix,
   analyze3 as analyzeMtf3,
   analyzeStructureMtf,
@@ -6245,5 +6993,6 @@ export {
   toWeekly,
   outcomeOf as v4OutcomeOf,
   scenarioOf as v4ScenarioOf,
-  verdictLabel
+  verdictLabel,
+  wyckoffProScreen
 };

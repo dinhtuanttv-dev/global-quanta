@@ -58,6 +58,8 @@ import ElliottProPanel from "./ElliottProPanel";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
+import { wyckoffProScreen } from "../../../lib/quant-core/wyckoffPro/screen";
+import { WyProDeepBlock } from "./wyckoff/WyckoffProScreen";
 import { wyckoffAnnotate } from "../../../lib/quant-core/wyckoffPro/annotate";
 import { dayWeekLinks } from "../../../lib/quant-core/wyckoffPro/dw";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
@@ -787,6 +789,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const links = wb && wb.length >= 30 ? dayWeekLinks(result, wb, win[win.length - 1].date).links : null;
     return { result, hist: win.map((x) => ({ date: x.date, close: x.close })), ann: wyckoffAnnotate(win, result, wyProTf), links };
   }, [wyProHist.data, wyProWeek.data, wyProTf]);
+  // "Mẫu Wyckoff" trong Smart Note (docs/wyckoff-pro/30): cùng hàm + cùng loại dữ liệu (nến Ngày điều chỉnh, Tuần gộp, tuần đã đóng)
+  // như cột của Bộ lọc Hợp lưu → cùng kết luận. Chỉ khung Ngày. Thử nghiệm · mô tả.
+  const wyScreen = useMemo(() => {
+    if (timeframe !== "D" || bars.length < 60) return null;
+    try { return wyckoffProScreen(bars); } catch { return null; }
+  }, [timeframe, bars]);
   const elliottScene = useMemo(() => {
     if (intradayElliott) {
       const p = elliottPick > 0 ? intradayElliott.alternates?.[elliottPick - 1] ?? intradayElliott : intradayElliott;
@@ -1480,7 +1488,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         {ws.inspectorTab === "objects" && objectList}
         {ws.inspectorTab === "notes" && (wyckoffResult
-          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}</SmartNotePanel>
+          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
           : <p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p>)}
       </div>
     </aside>
@@ -1793,7 +1801,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
           </div>
-          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}</SmartNotePanel>}
+          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
           {anchorPick && (
             <div className="ws-hint" data-testid="anchor-hint" role="status">
               Bấm vào nến để neo AVWAP cho {ticker}
@@ -1955,7 +1963,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           </div>
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
-          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}</SmartNotePanel>}
+          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
         </div>
       </Modal>
       {/* A6: trình đọc màn hình — bối cảnh chart, trạng thái dữ liệu, công cụ đang chọn, bảng đang mở (đọc khi thay đổi). */}

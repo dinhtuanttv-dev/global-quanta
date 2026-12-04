@@ -14,6 +14,7 @@ import ConvergenceDeepPanel from "./ConvergenceDeepPanel";
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, StructureDeepBlock, alignRowClass } from "./StructureCells";
+import { WY_FILTER_ALL, WyProCell, WyProDeepBlock, WyProFilterBar, wyProMatches, type WyProFilter } from "./wyckoff/WyckoffProScreen";
 const GRADE_STYLE: Record<string, string> = {
   A: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
   B: "bg-sky-500/15 text-sky-300 border-sky-500/30",
@@ -46,7 +47,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   }, []);
   return (
     <tr ref={ref} className="border-b border-cyan-900/40" data-testid="convergence-deep-row">
-      <td colSpan={9} className="p-0">
+      <td colSpan={10} className="p-0">
         <div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div>
       </td>
     </tr>
@@ -58,6 +59,8 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
   const [side, setSide] = useState<Side>("all");
   const [status, setStatus] = useState<Status>("all");
   const [phase, setPhase] = useState<string>("all");
+  // "Mẫu Wyckoff" (docs/wyckoff-pro/30): lọc thêm theo Wyckoff Pro — không đổi điểm / thứ tự.
+  const [wyf, setWyf] = useState<WyProFilter>(WY_FILTER_ALL);
   const [open, setOpen] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [frameW, setFrameW] = useState<number | null>(null);
@@ -82,7 +85,9 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
   }, [open]);
 
   const rows = useMemo(() => (data?.results ?? []).filter((r) =>
-    (side === "all" || r.side === side) && (status === "all" || r.status === status) && (phase === "all" || r.wyckoff.cyclePhase === phase)), [data, side, status, phase]);
+    (side === "all" || r.side === side) && (status === "all" || r.status === status) && (phase === "all" || r.wyckoff.cyclePhase === phase)
+    && wyProMatches(r.wyckoffPro, wyf)), [data, side, status, phase, wyf]);
+  const hasWyPro = useMemo(() => (data?.results ?? []).some((r) => r.wyckoffPro !== undefined), [data]);
   const counts = useMemo(() => {
     const all = data?.results ?? [];
     return { buy: all.filter((r) => r.side === "buy").length, sell: all.filter((r) => r.side === "sell").length, ready: all.filter((r) => r.status === "READY").length };
@@ -93,7 +98,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[10px] font-bold text-slate-300 uppercase flex items-center gap-1.5">
           <GitMerge className="w-3 h-3 text-cyan-400" /> Bộ lọc Hợp lưu v2
-          <span className="hidden sm:inline normal-case font-normal text-slate-500">· Wyckoff · vùng giá · effort · RS · 9 phép thử · thanh khoản</span>
+          <span className="hidden sm:inline normal-case font-normal text-slate-500">· Wyckoff v2 · vùng giá · effort · RS · 9 phép thử · thanh khoản · lọc thêm Mẫu Wyckoff Pro (không tính điểm)</span>
         </h2>
         <button type="button" onClick={() => void refresh()} aria-label="Làm mới bộ lọc Hợp lưu" className="text-slate-400 hover:text-slate-200">
           <RefreshCw className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`} />
@@ -122,10 +127,11 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
           <Chip value="READY" current={status} onChange={setStatus} testId="filter-ready">READY {counts.ready}</Chip>
           <Chip value="WATCH" current={status} onChange={setStatus}>Theo dõi</Chip>
           <span className="w-px h-3 bg-slate-700 mx-1" />
-          <Chip value="all" current={phase} onChange={setPhase}>Mọi pha</Chip>
+          <Chip value="all" current={phase} onChange={setPhase}>Mọi pha v2</Chip>
           {PHASES.map((p) => <Chip key={p} value={p} current={phase} onChange={setPhase} testId={`filter-phase-${p}`}>Phase {p}</Chip>)}
         </div>
       )}
+      {data && hasWyPro && <WyProFilterBar f={wyf} onChange={setWyf} count={rows.length} />}
 
       {error && (
         <div role="alert" className="flex items-center gap-1.5 text-[10px] text-red-300 py-2">
@@ -149,8 +155,9 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5 hidden sm:table-cell">Cấu trúc</th>
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
-                <th className="py-1.5">Phía · pha</th>
-                <th className="py-1.5 text-right pr-1">Điểm</th>
+                <th className="py-1.5" title="Wyckoff v2 (vùng nén) — phần Wyckoff mà điểm Hợp lưu đang dùng">Phía · pha (v2)</th>
+                <th className="py-1.5 hidden md:table-cell" title="Wyckoff Pro — thử nghiệm · mô tả, không tính điểm">Mẫu Wyckoff Pro</th>
+                <th className="py-1.5 text-right pr-1 pl-2">Điểm</th>
                 <th className="py-1.5 pl-3">Hợp lưu vùng giá</th>
                 <th className="py-1.5 text-right hidden sm:table-cell">9 phép thử</th>
                 <th className="py-1.5 text-right hidden sm:table-cell">Giá</th>
@@ -177,6 +184,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                       <span className="text-violet-300"> · Phase {r.wyckoff.cyclePhase ?? "?"}</span>
                       {r.wyckoff.tranche && <span className="block text-[10px] text-slate-500">lần {r.wyckoff.tranche.n} khớp {r.wyckoff.tranche.date?.slice(5).split("-").reverse().join("/")}</span>}
                     </td>
+                    <td className="py-1.5 pr-2 hidden md:table-cell max-w-[13rem]"><WyProCell s={r.wyckoffPro} /></td>
                     <td className="py-1.5 text-right" title={r.components.map((c) => `${c.label}: ${c.points}/${c.max}`).join("\n")}>
                       <span className="font-mono font-bold text-slate-200">{r.metrics.score}</span>
                       <span className={`ml-1 text-[10px] px-1 py-0.5 rounded border font-black ${GRADE_STYLE[r.grade]}`}>{r.grade}</span>
@@ -206,6 +214,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                     <DeepRow width={frameW}>
                       <StructureDeepBlock ticker={r.ticker} row={structureRows.byTicker.get(r.ticker)} onOpenChart={onSelectTicker} />
                       <ConvergenceDeepPanel row={r} doc={data} onClose={() => setOpen(null)} onOpenChart={onSelectTicker} onOpenVision={onOpenVision} />
+                      {r.wyckoffPro !== undefined && <div className="px-2 pb-2"><WyProDeepBlock s={r.wyckoffPro} where="hopluu" /></div>}
                     </DeepRow>
                   )}
                 </Fragment>

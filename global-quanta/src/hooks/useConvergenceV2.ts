@@ -2,6 +2,7 @@
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
 import type { ConvergenceComponent, ConvergenceLevel, ConvergenceZone } from "../lib/quant-core/convergence";
+import type { WyScreen } from "../lib/quant-core/wyckoffPro/screen";
 import type { LiveTracking, TechnicalFilterCriteria, TechnicalFilterEvidence } from "./useTechnicalFilter";
 
 export interface ConvergenceRow {
@@ -28,6 +29,8 @@ export interface ConvergenceRow {
   liquidity?: { price: number; avgValue20: number };
   priceBasis?: string;
   version: string;
+  /** "Mẫu Wyckoff" (docs/wyckoff-pro/30): Wyckoff Pro Ngày + Tuần — chỉ lọc / mô tả, không vào điểm. Thiếu ở bản quét cũ. */
+  wyckoffPro?: WyScreen | null;
 }
 
 /** Bằng chứng: như các bộ lọc khác, thêm PENDING (job đêm chưa tính xong). */
