@@ -1,0 +1,54 @@
+# 26 · G3: engine wy-pro-1.1
+
+Ngày 05/12/2026. Quy trình theo tệp 25. Mục 1–2 được commit **trước** khi chạy bất kỳ biến thể nào.
+
+## 1. Dữ liệu dùng để chỉnh
+
+- **Bộ nhãn:** G4 giai đoạn 1 + 2, gồm `wp0.g4` (sha `8afd6b99…`) và `wp0s2.g4` (sha `352e7c47…`). Tổng 30 mã, chấm **toàn bộ thời gian có nhãn**.
+- **Dữ liệu tới:** 03/12/2026.
+- **Giai đoạn 3 không dùng ở bước này.** Engine không chạy trên 20 mã đó.
+- **Cách chạy:** tiến theo thời gian như WY-r1. Mỗi bước 5 phiên (Ngày) hoặc 2 tuần (Tuần), mỗi bước chỉ thấy tối đa 750 nến.
+
+**Điểm gộp J:**
+
+    J = W1 + W6 + ½(W4a + W4b) − W2 − 2·W3 (+ ½·DW, chỉ khung Ngày)
+
+- **W1–W7** giữ đúng định nghĩa ở tệp 02/08.
+- **DW (thước đo mới):** tỉ lệ cấu trúc Ngày cùng phía với cấu trúc Tuần cha, trong các cặp đã rõ phía.
+  - Engine chạy một lượt trên toàn bộ dữ liệu, rồi nối Ngày với Tuần bằng `linkDayWeek` (tệp 22).
+  - Bộ nhãn đạt 96%.
+- **Mô tả thêm, không vào J:**
+  - tỉ số số cấu trúc engine / số cấu trúc nhãn;
+  - tỉ lệ cấu trúc thất bại (nhãn: Ngày 4%, Tuần 2%).
+
+## 2. Luật giữ hay bỏ (giống tệp 15 §2)
+
+**Một hướng thay đổi được GIỮ khi đạt cả ba điều kiện:**
+1. ΔJ ≥ 0,01.
+2. Bỏ từng mã ra (LOSO) mà ΔJ vẫn dương ở ít nhất 80% số mã.
+3. Không thước đo nào xấu đi quá 0,02:
+   - W1, W6, W4a, W4b không giảm quá 0,02;
+   - W2 không tăng quá 0,02;
+   - W3 phải bằng 0;
+   - W7 ≤ 0,01.
+
+**Thứ tự:**
+- Thêm từng hướng riêng lẻ. Mỗi hướng chọn mức có ΔJ tốt nhất.
+- Bật các hướng được giữ cùng lúc.
+- Bớt từng hướng; hướng nào bớt đi mà J giảm dưới 0,005 thì bỏ.
+- Không có vòng thử thứ hai trên cùng dữ liệu, trừ khi sửa lỗi code. Nếu có sửa lỗi code, phải ghi lại ở đây.
+
+**Các hướng thử:**
+
+| Mã | Nội dung | Các mức |
+|---|---|---|
+| G3a | **Chống vỡ vụn.** SOS/SOW quay lại range ở Phase E, khi chưa đi đủ 1× chiều cao, thì lùi về Phase C/B. Không đóng cấu trúc thành "thất bại" nữa. | tắt / bật |
+| G3b | **Phase D trong range bằng JAC / phá ICE.** Mức Creek (ICE) là trung vị ≤ 3 đỉnh (đáy) phụ cuối ở nửa trên (dưới) range trong Phase B–C, giống G2. JAC xảy ra khi giá đóng cửa vượt Creek mà vẫn trong range, với KL ≥ 1,2 × trung vị. | tắt / chỉ sau Phase C / cả Phase B |
+| G3c | **Xác nhận phá vỡ chặt hơn.** | breakAtr ∈ {0; 0,25; 0,5} × confirmBars ∈ {1; 2} |
+| G3d | **Bối cảnh Tuần** (chỉ khung Ngày). Lấy phía của cấu trúc Tuần đang hoạt động, chỉ từ nến Tuần đã đóng. Khi khung Ngày định chốt phía NGƯỢC với Tuần: mức 1 đòi phá vỡ chặt hơn (confirmBars + 1, breakAtr + 0,5); mức 2 vừa làm như mức 1 vừa không nhận Spring/UTAD ngược phía (chỉ ghi ST-B/UT). | tắt / 1 / 2 |
+
+Engine 1.0 giữ nguyên làm mặc định, cho tới khi WY-r2 có kết quả (tệp 25 §4).
+
+## 3. Kết quả
+
+(điền sau khi chạy)
