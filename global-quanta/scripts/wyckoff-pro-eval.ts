@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import gold from "../src/lib/quant-core/wyckoffPro/gold/wp0.gold.json";
-import { EVENT_GROUP, type WyEventType, type WyGoldSet, type WyPhase } from "../src/lib/quant-core/wyckoffPro/eval/gold";
+import { EVENT_GROUP, phaseAt, sideOf, type GoldFrame, type WyEventType, type WyGoldSet, type WyPhase } from "../src/lib/quant-core/wyckoffPro/eval/gold";
 import { poolScores, scoreFrame, type PredEvent, type PredStep, type Prediction } from "../src/lib/quant-core/wyckoffPro/eval/score";
 import { wyckoffPro, type ProParams, type ProResult } from "../src/lib/quant-core/wyckoffPro/engine";
 import type { Bar } from "../src/lib/quant-core/math";
@@ -58,6 +58,20 @@ export function walkPro(bars: Bar[], from: string, until: string, tf: "D" | "W",
   return { steps, events: [...evs.values()], repaint: { checked, changed } };
 }
 
+/** Mô tả (không phải cổng): ở các bước nhãn chuẩn đang C/D/E, trong số bước engine ĐÃ chốt hướng, tỉ lệ đúng hướng. */
+function sideCommitted(f: GoldFrame, pred: Prediction) {
+  let n = 0, ok = 0;
+  for (const st of pred.steps) {
+    if (!st.active || !st.side || st.date < f.from || st.date > f.inSampleUntil) continue;
+    const g = f.structures.find((x) => st.date >= x.start && (x.end == null || st.date <= x.end));
+    const gp = g ? phaseAt(g, st.date) : null;
+    const gs = g ? sideOf(g.kind) : null;
+    if (!gp || !gs || !"CDE".includes(gp)) continue;
+    n++; if (st.side === gs) ok++;
+  }
+  return { n, ok };
+}
+
 const cache = new Map<string, Bar[]>();
 async function evalParams(params: { D?: Partial<ProParams>; W?: Partial<ProParams> }, tfs: ("D" | "W")[] = ["D", "W"]) {
   const rows = [];
@@ -67,9 +81,10 @@ async function evalParams(params: { D?: Partial<ProParams>; W?: Partial<ProParam
     const bars = cache.get(key)!;
     const f = s.frames[tf];
     const pred = walkPro(bars, f.from, f.inSampleUntil, tf, params[tf] ?? {});
-    rows.push({ symbol: s.symbol, tf, score: scoreFrame(f, pred, bars.map((b) => b.date), { until: f.inSampleUntil }) });
+    rows.push({ symbol: s.symbol, tf, score: scoreFrame(f, pred, bars.map((b) => b.date), { until: f.inSampleUntil }), committed: sideCommitted(f, pred) });
   }
-  return { rows, D: poolScores(rows.filter((r) => r.tf === "D").map((r) => r.score)), W: poolScores(rows.filter((r) => r.tf === "W").map((r) => r.score)) };
+  const comm = (tf: "D" | "W") => { const xs = rows.filter((r) => r.tf === tf); const n = xs.reduce((t, r) => t + r.committed.n, 0); return n ? Math.round((xs.reduce((t, r) => t + r.committed.ok, 0) / n) * 1000) / 1000 : null; };
+  return { rows, committed: { D: comm("D"), W: comm("W") }, D: poolScores(rows.filter((r) => r.tf === "D").map((r) => r.score)), W: poolScores(rows.filter((r) => r.tf === "W").map((r) => r.score)) };
 }
 
 const fmt = (x: ReturnType<typeof poolScores>) => ({ phaseAcc: x.phaseAcc, falseActive: x.falseActive, staleRange: x.staleRange, sideAcc: x.sideAcc, rangeIoU: x.rangeIoU, eventF1: x.eventF1, repaint: x.repaint });
@@ -96,7 +111,7 @@ async function main() {
   const base = JSON.parse(opt("params") ?? "{}");
   const r = await evalParams(base);
   console.log("TRONG MẪU · wy-pro", JSON.stringify(base));
-  console.table({ "pro|D|in": fmt(r.D), "pro|W|in": fmt(r.W) });
+  console.table({ "pro|D|in": { ...fmt(r.D), sideCommitted: r.committed.D }, "pro|W|in": { ...fmt(r.W), sideCommitted: r.committed.W } });
   if (!args.includes("--quiet")) for (const x of r.rows) console.log(x.symbol, x.tf, JSON.stringify(fmt(x.score as never)));
 }
 

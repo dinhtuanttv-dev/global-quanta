@@ -49,8 +49,8 @@
 
 | | zigK | lookback | minLegAtr | breakAtr | confirmBars | bRetrace | earlyA | eExitAtr |
 |---|---|---|---|---|---|---|---|---|
-| Ngày | 3,5 | 40 | 4 | 0 | 1 | 0,5 | 1 | 3 |
-| Tuần | 3,5 | 26 | 4 | 0 | 1 | 0,5 | 0 | 2,5 |
+| Ngày | 3,5 | 40 | 4 | 0 | 1 | 0,5 | 1 | 1,5 |
+| Tuần | 3,5 | 26 | 4 | 0 | 1 | 0,5 | 0 | 2 |
 
 Tham số còn lại giữ như thiết kế:
 - arMinShare 0,25;
@@ -66,31 +66,37 @@ Tham số còn lại giữ như thiết kế:
 |---|---|---|---|---|---|---|---|
 | v2 · Ngày | 0,294 | **0,500** | 0,173 | **0,520** | 0,287 | 0,052 | 0,046 |
 | v3 · Ngày | 0,091 | 0,371 | 0,017 | 0,296 | 0,157 | 0,085 | 0,011 |
-| **wy-pro · Ngày** | **0,427** | 0,601 | **0** | 0,483 | **0,533** | **0,173** | **0** |
+| **wy-pro · Ngày** | **0,418** | **0,438** | **0** | 0,437 | **0,527** | **0,174** | **0** |
 | v2 · Tuần | 0,245 | 0,581 | 0,309 | 0,490 | 0,263 | 0,054 | 0,019 |
 | v3 · Tuần | 0,120 | 0,426 | 0,029 | 0,220 | 0,191 | 0,057 | 0,003 |
-| **wy-pro · Tuần** | **0,381** | **0,383** | **0** | **0,516** | **0,422** | **0,176** | **0** |
+| **wy-pro · Tuần** | **0,381** | **0,347** | **0** | **0,516** | **0,430** | **0,176** | **0** |
 
-**Đọc kết quả:**
+**Đọc kết quả** (sau WP2.1):
 - **Lỗi gốc L1 (range cũ) đã hết ở cả hai khung**, và không còn vẽ lại.
 - **Khung Tuần** tốt hơn v2 ở cả 7 thước đo.
-- **Khung Ngày:**
-  - đúng pha, trùng range và F1 sự kiện tăng mạnh;
-  - **dương tính giả cao hơn v2** (0,60 so với 0,50);
-  - **đúng hướng thấp hơn một chút** (0,48 so với 0,52).
-- **Theo mức cổng WY-r1 (a), áp vào trong mẫu để tham khảo:**
-  - Ngày còn thiếu W2 và W4;
-  - Tuần còn thiếu W4 (cần ≥ 0,60).
-  - Chưa thể kết luận engine qua cổng.
+- **Khung Ngày** tốt hơn v2 ở 6/7 thước đo, kể cả dương tính giả (0,44 so với 0,50). Riêng **đúng hướng W4 thấp hơn** (0,44 so với 0,52).
+- **Theo mức cổng WY-r1 (a), áp vào trong mẫu để tham khảo:** cả hai khung còn thiếu **W4 ≥ 0,60**.
 
-**Nguồn sai còn lại** (chẩn đoán khung Ngày, theo bước):
-- **Bỏ sót Phase A** (khoảng 170 bước): engine nhân quả phải đợi AR được xác nhận. Một phần lỗi này không tránh được.
-- **Phase B còn hoạt động khi nhãn chuẩn không có cấu trúc** (khoảng 35 bước), và **E còn hoạt động** khi nhãn chuẩn đã kết thúc (khoảng 36 bước).
-- **Nhãn chuẩn ở C/D/E mà engine còn ở A/B** (khoảng 100 bước): engine chưa thấy phá vỡ, vì biên của engine khác biên ghi đè trong nhãn chuẩn.
-- **Sai phía thật sự:** chỉ khoảng 20 bước.
+**Đúng hướng khi đã chốt** (mô tả, không phải cổng): ở các bước nhãn chuẩn đang C/D/E, trong số bước engine **đã chốt hướng**, tỉ lệ đúng là **0,935 (Ngày)** và **0,973 (Tuần)**.
+- W4 thấp **không phải vì đoán sai hướng**. Engine chưa chốt hướng (còn A/B, đợi phá biên) hoặc đã đóng cấu trúc trong khi nhãn chuẩn còn C/D/E.
+- Nhãn chuẩn thường vào Phase D ở LPS/LPSY **trong range**, trước phá vỡ. Engine nhân quả chỉ chốt hướng khi có Spring/UTAD hoặc phá biên.
+
+**Nguồn sai còn lại** (khung Ngày, theo bước):
+- Bỏ sót Phase A do phải đợi AR được xác nhận.
+- Khoảng 94 bước chưa có hướng và 107 bước không hoạt động khi nhãn chuẩn ở C/D/E.
+- Sai hướng thật sự chỉ 13 bước.
+
+## 4b. WP2.1 · các thử nghiệm (trong mẫu, 04/12/2026)
+
+| Thử | Kết quả | Quyết định |
+|---|---|---|
+| Thoát E sớm hơn (`eExitAtr` Ngày 3 → 1,5, Tuần 2,5 → 2) | W2 Ngày 0,60 → 0,44; Tuần 0,38 → 0,35. W4 Ngày 0,48 → 0,44 | **Giữ** |
+| E kết thúc ngay khi đạt 1× chiều cao | W4 giảm (Ngày 0,44 → 0,40; Tuần 0,49 → 0,42) | Bỏ |
+| Phase D trong range sau Spring/UTAD (qua giữa range) | W1 Ngày giảm 0,03, W4 không đổi | Bỏ |
+| Giới hạn độ dài Phase A/B (150–250 nến Ngày, 40–60 tuần) | Không đổi | Bỏ |
 
 ## 5. Việc tiếp theo
 
-1. **WP2.1** (vẫn chỉ trong mẫu): huỷ Phase B khi range trôi (giá đi một chiều nhiều nến mà không phá biên). Mở rộng biên khi ST-B / UA vượt biên rõ, giống quy ước ghi đè biên trong nhãn chuẩn. Mục tiêu: hạ W2 khung Ngày và nâng W4.
+1. **Quyết định của người dùng về W4.** Tệp 07 định nghĩa W4 trên mọi bước nhãn chuẩn ở C/D/E, tính cả bước engine chưa chốt hướng là sai. Có hai hướng: (a) giữ nguyên, tiếp tục tìm cách chốt hướng sớm hơn; (b) bổ sung "đúng hướng khi đã chốt" kèm độ phủ tối thiểu. Phải quyết **trước** khi chạy ngoài mẫu. Không đổi cổng sau khi đã thấy kết quả ngoài mẫu.
 2. Nhãn chuẩn giai đoạn 2 (20 mã) và kiểm toán GPT (T-005), trước WY-r1.
 3. Commit prereg WY-r1 kèm mã băm tham số `PRO_PARAMS`, rồi mới chạy ngoài mẫu **một lần**.
