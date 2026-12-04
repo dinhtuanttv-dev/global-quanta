@@ -16,12 +16,15 @@ import { elliottSceneItems, type ElliottSceneInput } from "./elliottScene";
 import { ELLIOTT_V4_LABEL_BUDGET, elliottV4Items } from "./elliottV4Scene";
 import type { V4Model } from "../../quant-core/elliott/v4/panelModel";
 import { pringSceneItems, type PringScenePattern } from "./pringScene";
+import { wyckoffProItems, type WyckoffProSceneInput } from "./wyckoffProScene";
 
 export interface SceneInput {
   /** EP3: dữ liệu lớp Elliott Pro (cây v3 + kịch bản + chế độ) — vẽ khi bật lớp elliottPro. */
   elliottPro?: ElliottProInput | null;
   /** EW5: mô hình Elliott v4 (ew-v4.2) — vẽ khi bật lớp elliottV4. */
   elliottV4?: V4Model | null;
+  /** Wyckoff Pro (wy-pro) — vẽ khi bật lớp wyckoffPro. */
+  wyckoffPro?: WyckoffProSceneInput | null;
   bars: OhlcvBar[];
   smc: SmcState;
   wyckoff: WyckoffResult | null;
@@ -283,6 +286,7 @@ export function buildScene(inp: SceneInput): Scene {
   if (inp.noteOverlay?.length) items.push(...inp.noteOverlay);
   // Smart Note Blueprint v2 (Bước 2): lớp cảnh báo / Top-Fit / hội tụ nến — song song với lớp Pring.
   if (inp.alertOverlay?.length) items.push(...inp.alertOverlay);
+  if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars));
   if (layers?.elliottV4 && inp.elliottV4) items.push(...elliottV4Items(inp.elliottV4, bars));
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));

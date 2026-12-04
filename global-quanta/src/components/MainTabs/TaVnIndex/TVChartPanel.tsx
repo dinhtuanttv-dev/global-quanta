@@ -56,6 +56,8 @@ import { ElliottCountEditor, ElliottCountHistory, useElliottUserCounts, useUndo 
 import ElliottAlertsPanel from "./ElliottAlertsPanel";
 import ElliottProPanel from "./ElliottProPanel";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
+import { useElliottHistory } from "../../../hooks/useElliottHistory";
+import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
 import { TA_INDICES } from "./TickerSelector";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -769,6 +771,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
   const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
   const elliottV4Model = timeframe === "D" || timeframe === "W" ? v4Chart.model : null;
+  // Wyckoff Pro (thử nghiệm · mô tả): chỉ tải lịch sử dài khi bật lớp, chỉ khung Ngày / Tuần; engine thấy 750 nến cuối như dòng trong thẻ Wyckoff.
+  const wyProTf: "D" | "W" | null = layerState?.wyckoffPro && (timeframe === "D" || timeframe === "W") ? timeframe : null;
+  const wyProHist = useElliottHistory(wyProTf ? ticker : null, wyProTf ?? "D");
+  const wyckoffProScene = useMemo(() => {
+    const b = wyProHist.data?.bars;
+    if (!wyProTf || !b || wyProHist.data?.tf !== wyProTf || b.length < (wyProTf === "D" ? 60 : 30)) return null;
+    const win = b.slice(-750);
+    return { result: wyckoffPro(win, wyProTf), hist: win.map((x) => ({ date: x.date, close: x.close })) };
+  }, [wyProHist.data, wyProTf]);
   const elliottScene = useMemo(() => {
     if (intradayElliott) {
       const p = elliottPick > 0 ? intradayElliott.alternates?.[elliottPick - 1] ?? intradayElliott : intradayElliott;
@@ -866,9 +877,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
-    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput, elliottV4: elliottV4Model,
+    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput, elliottV4: elliottV4Model, wyckoffPro: wyckoffProScene,
     shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems, alertOverlay,
-  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, elliottV4Model, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
+  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, elliottV4Model, wyckoffProScene, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
