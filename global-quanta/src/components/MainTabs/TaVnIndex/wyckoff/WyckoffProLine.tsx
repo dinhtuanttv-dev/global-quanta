@@ -1,4 +1,4 @@
-// Wyckoff Pro (wy-pro) · dòng THỬ NGHIỆM trong ô Wyckoff Cycle (tệp 07: chưa qua cổng WY-r1 → chỉ hiển thị kèm nhãn "thử nghiệm",
+// Wyckoff Pro (wy-pro) · dòng THỬ NGHIỆM trong ô Wyckoff Cycle (tệp 18: WY-r1 KHÔNG ĐẠT (a) và (b) → chỉ hiển thị kèm nhãn "thử nghiệm · mô tả",
 // v2 vẫn là mặc định). Dữ liệu: lịch sử dài Gateway (Ngày + Tuần), engine thấy 750 nến cuối như khi chấm.
 import { useMemo } from "react";
 import { useElliottHistory } from "../../../../hooks/useElliottHistory";
@@ -40,7 +40,7 @@ export default function WyckoffProLine({ symbol }: { symbol: string }) {
       <p>
         <span className="text-violet-300 font-semibold">Wyckoff Pro</span>{" "}
         <span className="px-1 rounded bg-amber-500/15 text-amber-300">thử nghiệm</span>{" "}
-        <span title="Chưa qua cổng WY-r1 (tệp docs/wyckoff-pro/07). Không phải tín hiệu giao dịch.">chưa qua kiểm định, không phải tín hiệu</span>
+        <span title="Kiểm định đặt trước WY-r1 (04/12/2026, docs/wyckoff-pro/18): không đạt cổng mô tả, không có lợi suất vượt VN-Index. Không phải tín hiệu giao dịch.">WY-r1 không đạt · chỉ mô tả, không phải tín hiệu</span>
       </p>
       {err ? (
         <p className="text-slate-600">Không tải được lịch sử dài: {err.message}</p>
@@ -50,7 +50,7 @@ export default function WyckoffProLine({ symbol }: { symbol: string }) {
           <p data-testid="wyckoff-pro-W">Tuần: <span className="text-slate-300">{describePro(rW)}</span></p>
         </>
       )}
-      <p className="text-slate-600">Engine {rD?.version ?? "wy-pro"} · dữ liệu tới {d.data?.asOf ?? "—"} · so với nhãn chuẩn (trong mẫu): khi đã chốt phía, khớp 93,5% Ngày / 97,3% Tuần; chốt phía ở ~50% số phiên</p>
+      <p className="text-slate-600">Engine {rD?.version ?? "wy-pro"} · dữ liệu tới {d.data?.asOf ?? "—"} · ngoài mẫu (30 mã, WY-r1): khi đã chốt phía, khớp nhãn chuẩn 82% Ngày / 89% Tuần, nhưng chỉ chốt phía ở ~30% số phiên</p>
     </div>
   );
 }
