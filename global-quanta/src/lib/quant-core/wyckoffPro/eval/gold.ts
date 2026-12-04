@@ -58,6 +58,8 @@ export interface GoldStructure {
   outcome: "up" | "down" | "failed" | "open";
   confidence: Confidence;
   note?: string;
+  /** G4 (R13, chỉ khung Ngày): cấu trúc Tuần chứa tuần bắt đầu của cấu trúc này + pha Tuần lúc đó; null = không nằm trong cấu trúc Tuần nào. */
+  parentW?: { id: string; kind: WyKind; phase: WyPhase } | null;
 }
 export interface GoldFrame {
   tf: "D" | "W";
