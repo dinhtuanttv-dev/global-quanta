@@ -7,7 +7,7 @@ import type { Bar } from "../math";
 import { toWeekly } from "../mtf/align";
 import { PRO_PARAMS, PRO_PARAMS_V11, wyckoffPro, type ProKind, type ProPhase, type ProResult, type ProSide, type ProStructure } from "./engine";
 import { closedWeeks, linkDayWeek, weekSideFn } from "./dw";
-import { WYCKOFF_SCHEMATICS, isEngineStep, rankSchematics, type SchematicId } from "./schematics";
+import { WYCKOFF_SCHEMATICS, eventSeq, isEngineStep, rankSchematics, type SchematicId } from "./schematics";
 
 /** Đổi "1.0" → "1.1" khi (và chỉ khi) WY-r2 đạt — không sửa gì khác. */
 export const WY_SCREEN_ENGINE: "1.0" | "1.1" = "1.0";
@@ -19,7 +19,7 @@ const RECENT = { D: 10, W: 4 } as const;
 /** Ngưỡng gán mẫu như matchSchematic. */
 const MIN_SCORE = 0.5;
 
-export interface WyScreenMatch { id: SchematicId; short: string; matched: number; total: number; /** Bước bắt buộc tiếp theo chưa thấy (nhãn như sơ đồ), null = đủ. */ next: string | null }
+export interface WyScreenMatch { id: SchematicId; short: string; matched: number; total: number; /** Bước bắt buộc kế sau bước xa nhất đã khớp (nhãn như sơ đồ); null = đã qua bước bắt buộc cuối. Bước bị bỏ qua phía trước không tính là "tiếp theo". */ next: string | null }
 export interface WyScreenFrame {
   kind: ProKind;
   side: ProSide;
@@ -46,25 +46,31 @@ export interface WyScreen {
   weeks: number;
 }
 
-/** Mẫu gần nhất + bước tiếp theo (khớp tham lam theo thứ tự, như rankSchematics). */
+/**
+ * Bước bắt buộc tiếp theo theo ĐÚNG phép khớp LCS mà rankSchematics dùng để chấm "khớp m/n" (sửa T-010):
+ *   • i "khớp được" nếu req[i] nằm trong ÍT NHẤT MỘT nghiệm LCS tối ưu (f[i][j] + 1 + g[i+1][j+1] = L);
+ *   • tiếp theo = bước ngay sau bước khớp được xa nhất; bước bị bỏ qua phía trước (vd. ST khi đã ở Phase D) không tính.
+ * Trả chỉ số trong req, hoặc null nếu đã qua bước cuối.
+ */
+export function nextRequiredIndex(req: string[], seq: string[]): number | null {
+  const n = req.length, m = seq.length;
+  const f = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  const g = Array.from({ length: n + 2 }, () => new Array<number>(m + 2).fill(0));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) f[i][j] = req[i - 1] === seq[j - 1] ? f[i - 1][j - 1] + 1 : Math.max(f[i - 1][j], f[i][j - 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) g[i][j] = req[i] === seq[j] ? g[i + 1][j + 1] + 1 : Math.max(g[i + 1][j], g[i][j + 1]);
+  const L = f[n][m];
+  let far = -1;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (req[i] === seq[j] && f[i][j] + 1 + g[i + 1][j + 1] === L) { far = Math.max(far, i); break; }
+  return far + 1 < n ? far + 1 : null;
+}
+
+/** Mẫu gần nhất + bước tiếp theo (cùng chuỗi sự kiện và cùng phép khớp LCS với rankSchematics). */
 function bestMatch(s: ProStructure): WyScreenMatch | null {
   const m = rankSchematics(s).filter((x) => x.decisive > 0)[0];
   if (!m || m.score < MIN_SCORE) return null;
-  const t = WYCKOFF_SCHEMATICS.find((x) => x.id === m.id)!;
-  const UNDO: Record<string, string> = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
-  const seq: string[] = [];
-  for (const e of [...s.events].sort((x, y) => x.index - y.index)) {
-    const u = UNDO[e.type];
-    if (u) { const j = seq.lastIndexOf(u); if (j >= 0) seq.splice(j, 1); continue; }
-    if (!e.type.endsWith("-fail")) seq.push(e.type);
-  }
-  let k = 0, next: string | null = null;
-  for (const st of t.steps.filter((x) => !x.optional && isEngineStep(x))) {
-    const j = seq.indexOf(st.type as string, k);
-    if (j < 0) { next = st.label; break; }
-    k = j + 1;
-  }
-  return { id: m.id, short: m.short, matched: m.matched, total: m.total, next };
+  const steps = WYCKOFF_SCHEMATICS.find((x) => x.id === m.id)!.steps.filter((x) => !x.optional && isEngineStep(x));
+  const k = nextRequiredIndex(steps.map((x) => x.type as string), eventSeq(s.events));
+  return { id: m.id, short: m.short, matched: m.matched, total: m.total, next: k == null ? null : steps[k].label };
 }
 
 function frameOf(r: ProResult, n: number, tf: "D" | "W"): { s: ProStructure; f: WyScreenFrame } | null {

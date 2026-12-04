@@ -138,19 +138,27 @@ const lcs = (a: string[], b: string[]) => {
 };
 
 /**
+ * Chuỗi loại sự kiện theo thứ tự nến, sau khi áp sự kiện thất bại: SOS-fail huỷ SOS gần nhất (tương tự SOW / Spring / UTAD),
+ * rồi bỏ chính sự kiện thất bại. Dùng chung cho rankSchematics và "Mẫu Wyckoff" (screen.ts) để hai bên luôn khớp nhau.
+ */
+export function eventSeq(events: ProStructure["events"]): string[] {
+  const UNDO: Record<string, string> = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
+  const seq: string[] = [];
+  for (const e of [...events].sort((x, y) => x.index - y.index)) {
+    const undo = UNDO[e.type];
+    if (undo) { const j = seq.lastIndexOf(undo); if (j >= 0) seq.splice(j, 1); continue; }
+    if (!e.type.endsWith("-fail")) seq.push(e.type);
+  }
+  return seq;
+}
+
+/**
  * Xếp hạng mẫu cho một cấu trúc wy-pro (chỉ dùng sự kiện ĐÃ xác nhận, bỏ sự kiện thất bại).
  * Lọc cứng: cùng chiều điểm dừng; nếu cấu trúc đã khẳng định phía / sơ đồ #1-#2 thì mẫu phải cùng phía / cùng số.
  * Điểm = số bước bắt buộc (engine nhận ra được) xuất hiện ĐÚNG THỨ TỰ / tổng số bước đó. Mô tả, không phải xác suất.
  */
 export function rankSchematics(st: Pick<ProStructure, "stopped" | "side" | "schematic" | "events">): SchematicMatch[] {
-  // Sự kiện thất bại huỷ sự kiện quyết định ngay trước nó (SOS-fail huỷ SOS gần nhất…), rồi bỏ chính nó.
-  const UNDO: Record<string, string> = { "SOS-fail": "SOS", "SOW-fail": "SOW", "Spring-fail": "Spring", "UT-fail": "UTAD" };
-  const seq: string[] = [];
-  for (const e of [...st.events].sort((x, y) => x.index - y.index)) {
-    const undo = UNDO[e.type];
-    if (undo) { const j = seq.lastIndexOf(undo); if (j >= 0) seq.splice(j, 1); continue; }
-    if (!e.type.endsWith("-fail")) seq.push(e.type);
-  }
+  const seq = eventSeq(st.events);
   return WYCKOFF_SCHEMATICS
     .filter((t) => t.stopped === st.stopped && (!st.side || t.side === st.side) && (!st.schematic || t.schematic === st.schematic))
     .map((t) => {
