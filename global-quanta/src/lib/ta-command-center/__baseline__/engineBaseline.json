@@ -10,7 +10,7 @@
     "ring": 1,
     "segment": 4,
     "text": 15,
-    "vline": 5,
+    "vline": 3,
     "zone": 12
    },
    "smc": {
@@ -39,7 +39,7 @@
    "waveTree": "bb1e866e0b13e0cb",
    "scenarios": "4f53cda18c2baa0c",
    "elliottProSummary": "cfeebd3730d782cc",
-   "scene": "c1bc1c834cce0379",
+   "scene": "1f07de2804568482",
    "structureDoc": "b95d811d40c63170",
    "structureScene": {
     "overview": "2dde3ff2dfe06c4f",
@@ -89,7 +89,7 @@
    "waveTree": "2992a84b23010ee4",
    "scenarios": "6929e398bc84611b",
    "elliottProSummary": "a195392fe77c21ae",
-   "scene": "79ab2c1bb0231cda",
+   "scene": "cbdd3c9402d221ea",
    "structureDoc": "b95d811d40c63170",
    "structureScene": {
     "overview": "e10b06eb45f849b2",
@@ -110,7 +110,7 @@
     "ring": 3,
     "segment": 6,
     "text": 13,
-    "vline": 2,
+    "vline": 1,
     "zone": 30
    },
    "smc": {
@@ -139,7 +139,7 @@
    "waveTree": "e40c430634957387",
    "scenarios": "92a0abc6cde9cc10",
    "elliottProSummary": "d36b5bba35fbc75c",
-   "scene": "78f71780efe99b4b",
+   "scene": "64a51923cf10efdc",
    "structureDoc": "5bcfbd40bfacc492",
    "structureScene": {
     "overview": "3389d0ee8341bb16",
@@ -190,7 +190,7 @@
    "waveTree": "5b7257eae90a9356",
    "scenarios": "6d32012f42c86381",
    "elliottProSummary": "4aeb5cf4c7956d5b",
-   "scene": "241d8b6bc3d30fb2",
+   "scene": "39c5c8acbc1a8774",
    "structureDoc": "5bcfbd40bfacc492",
    "structureScene": {
     "overview": "c5e343d6f893b42d",

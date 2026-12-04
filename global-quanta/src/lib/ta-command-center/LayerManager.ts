@@ -1,6 +1,6 @@
 ﻿import { EventEmitter } from "./EventEmitter";
 
-export type LayerKey = "volume" | "rsi" | "macd" | "adx" | "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "psar" | "maSet" | "ichimoku" | "bollinger" | "supertrend" | "msgarch" | "vprofile" | "avwap" | "orderflow" | "foreign" | "smc" | "vsa" | "wyckoff" | "corporate" | "trendline" | "demandzone" | "elliott" | "elliottAuto" | "elliottOsc" | "elliottFib" | "elliottProj" | "elliottGuide" | "elliottSub" | "elliottMine" | "elliottPro" | "elliottV4" | "wyckoffPro" | "pring" | "structure" | "cci" | "willr" | "volMa";
+export type LayerKey = "volume" | "rsi" | "macd" | "adx" | "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "psar" | "maSet" | "ichimoku" | "bollinger" | "supertrend" | "msgarch" | "vprofile" | "avwap" | "orderflow" | "foreign" | "smc" | "vsa" | "wyckoff" | "corporate" | "trendline" | "demandzone" | "elliott" | "elliottAuto" | "elliottOsc" | "elliottFib" | "elliottProj" | "elliottGuide" | "elliottSub" | "elliottMine" | "elliottPro" | "elliottV4" | "wyckoffPro" | "wyckoffProFailed" | "pring" | "structure" | "cci" | "willr" | "volMa";
 
 export interface LayerState {
   volume: boolean; rsi: boolean;
@@ -30,6 +30,8 @@ export interface LayerState {
   elliottV4: boolean;
   /** Wyckoff Pro (wy-pro, lịch sử dài Gateway) — range, sự kiện, dải pha A–E; THỬ NGHIỆM · MÔ TẢ (WY-r1 không đạt), chỉ khung Ngày / Tuần. */
   wyckoffPro: boolean;
+  /** Wyckoff Pro: hiện cả cấu trúc đã thất bại (mặc định ẩn, cần bật lớp wyckoffPro). */
+  wyckoffProFailed: boolean;
   /** P5: mô hình giá Pring của Pattern Scanner v2 (Gateway), ghim vào nến. */
   pring: boolean;
   /** T5: Cấu trúc thị trường đa khung (Gateway /api/market/structure, SSI) — giai đoạn, vùng giá, kịch bản, nón dự báo. */
@@ -48,7 +50,7 @@ interface LayerEvents extends Record<string, unknown> { "layers:changed": LayerS
 export const DEFAULT_LAYER_STATE: LayerState = {
   volume: false, rsi: false, macd: false, adx: false, maSet: false, ichimoku: false, bollinger: false, supertrend: false, msgarch: false, vprofile: false, avwap: false, orderflow: false, foreign: false, smc: false, vsa: false, wyckoff: false, corporate: false,
   trendline: false, demandzone: false, elliott: false,
-  elliottAuto: false, elliottOsc: false, elliottFib: false, elliottProj: false, elliottGuide: false, elliottSub: false, elliottMine: false, elliottPro: false, elliottV4: false, wyckoffPro: false, pring: false, structure: false,
+  elliottAuto: false, elliottOsc: false, elliottFib: false, elliottProj: false, elliottGuide: false, elliottSub: false, elliottMine: false, elliottPro: false, elliottV4: false, wyckoffPro: false, wyckoffProFailed: false, pring: false, structure: false,
   stoch: false, stochRsi: false, atr: false, obv: false, mfi: false, psar: false,
   cci: false, willr: false, volMa: false,
   aiDetectionMaster: false,

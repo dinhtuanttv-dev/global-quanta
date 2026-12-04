@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { WyckoffPanel } from "./MethodPanels";
 import { buildPrompt } from "./SmartNotePanel";
 import { analyze, classifyWyckoffV2, wyckoffTimeframePolicy } from "../../../lib/quant-core";
-import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
+import { buildScene, wyckoffBranch, WY_ACC_EVENTS, WY_DIS_EVENTS } from "../../../lib/ta-command-center/chart/buildScene";
 import { DEFAULT_LAYER_STATE } from "../../../lib/ta-command-center/LayerManager";
 import { classicAccumulationSeries, staleSpringSeries } from "../../../lib/quant-core/__fixtures__/wyckoffSeries";
 
@@ -67,11 +67,25 @@ describe("Wyckoff — khung thời gian, chỉ số, lớp vẽ", () => {
     const layers = { ...DEFAULT_LAYER_STATE, wyckoff: true };
     const stale = staleSpringSeries(90);
     const s1 = buildScene({ bars: stale, smc: null, wyckoff: analyze(stale).wyckoff, layers, primitives: [], draft: null, elliottDraft: [], fibExtension: false, highlight: null } as never);
-    expect(s1.items.some((i) => i.kind === "zone" && i.label?.text === "Wyckoff range (lịch sử)")).toBe(true);
+    expect(s1.items.some((i) => i.kind === "zone" && i.label?.text === "Wyckoff vùng nén (v2) (lịch sử)")).toBe(true);
     const bars = classicAccumulationSeries();
     const s2 = buildScene({ bars, smc: null, wyckoff: analyze(bars).wyckoffAlt, layers, primitives: [], draft: null, elliottDraft: [], fibExtension: false, highlight: null } as never);
-    expect(s2.items.some((i) => i.kind === "zone" && i.label?.text === "Wyckoff range")).toBe(true);
+    expect(s2.items.some((i) => i.kind === "zone" && i.label?.text === "Wyckoff range (v3)")).toBe(true);
     expect(s2.items.some((i) => i.kind === "vline" && /✓\d\d\/\d\d/.test(i.label?.text ?? ""))).toBe(true);
+  });
+
+  it("G5: lớp v2 chỉ vẽ nhánh sự kiện khớp pha (tích luỹ không lẫn UT/SOW…)", () => {
+    const layers = { ...DEFAULT_LAYER_STATE, wyckoff: true };
+    const bars = classicAccumulationSeries();
+    const w = analyze(bars).wyckoff;
+    const branch = wyckoffBranch(w);
+    const sc = buildScene({ bars, smc: null, wyckoff: w, layers, primitives: [], draft: null, elliottDraft: [], fibExtension: false, highlight: null } as never);
+    const drawn = sc.items.filter((i) => i.kind === "vline").map((i) => ("label" in i ? i.label?.text ?? "" : "").replace(/[?#✓].*$/, "").trim());
+    if (branch === "acc") expect(drawn.some((t) => WY_DIS_EVENTS.has(t))).toBe(false);
+    if (branch === "dis") expect(drawn.some((t) => WY_ACC_EVENTS.has(t))).toBe(false);
+    expect(wyckoffBranch({ ...w, phase: "markup" })).toBe("acc");
+    expect(wyckoffBranch({ ...w, phase: "decline" })).toBe("dis");
+    expect(wyckoffBranch({ ...w, phase: "undetermined", historical: null })).toBeNull();
   });
 
   it("v2: Spring có ngày xác nhận = phiên đóng cửa trở lại trong range", () => {
