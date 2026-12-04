@@ -14,3 +14,6 @@ export { snapshotFromDaily, liveStability, scenarioOf as v4ScenarioOf, outcomeOf
 export type { V4Snapshot, V4Scenario } from "./elliott/v4/liveLedger";
 // MTF v3 (30/10/2026): cấu trúc Ngày · Tuần · Tháng — S1 dải EMA21/50/100 + MA200, S2 sóng / Dow / giai đoạn S1–S4, S3 hợp lưu Elliott × EMA, S4 nền giá / VCP + mức hỗ trợ–kháng cự, S5 lớp quyết định (mô tả).
 export { MTF3_VERSION, ribbon3, contextAt as ribbonContextAt, compactRibbon3, ribbonSeries, analyze3 as analyzeMtf3, context3At, compactStructure3, elliott3, compactBases3, decisionAt as decision3At, buildStructure3, mtfTriggerAt as mtf3TriggerAt, baseAt as base3At } from "./mtf3";
+// "Mẫu Wyckoff" (05/12/2026, docs/wyckoff-pro/30): tóm tắt Wyckoff Pro cho Bộ lọc Hợp lưu — THỬ NGHIỆM · MÔ TẢ, không vào điểm.
+export { wyckoffProScreen, WY_SCREEN_ENGINE, WY_SCREEN_VERSION } from "./wyckoffPro/screen";
+export type { WyScreen, WyScreenFrame, WyScreenMatch } from "./wyckoffPro/screen";

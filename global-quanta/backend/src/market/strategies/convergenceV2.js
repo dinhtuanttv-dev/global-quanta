@@ -6,7 +6,7 @@
 // tiêu chí đặt trước (PR H1). Tốn ~4 phút cho ~225 mã -> KHÔNG tính trong request: job đêm buildConvergenceEvidence lưu KV,
 // lần quét đọc lại; nhả event loop sau mỗi mã để Gateway vẫn phục vụ API.
 
-import { convergenceAt, CONVERGENCE_VERSION } from "../vendor/quantCore.mjs";
+import { convergenceAt, CONVERGENCE_VERSION, wyckoffProScreen } from "../vendor/quantCore.mjs";
 import { baselineReturns, evidenceFromTrades, simulateVnTrade } from "./vnBacktest.js";
 import { liquidityAt } from "./baseBreakoutV2.js";
 import { Worker } from "node:worker_threads";
@@ -36,6 +36,10 @@ export function convergencePlan(r) {
   return { entry: r.close, stop, target, rr: (target - r.close) / (r.close - stop) };
 }
 
+function safeScreen(bars) {
+  try { return wyckoffProScreen(bars); } catch { return null; }
+}
+
 /** Quét phiên cuối: null khi không có cấu trúc Wyckoff đang hoạt động. */
 export function scanConvergenceV2(bars, { indexBars = [], avgValue20 } = {}) {
   const window = bars.slice(-CONVERGENCE_WINDOW);
@@ -47,6 +51,9 @@ export function scanConvergenceV2(bars, { indexBars = [], avgValue20 } = {}) {
     metrics: { score: r.score, close: r.close, side: r.side },
     components: r.components, zone: r.zone, levels: r.levels, wyckoff: r.wyckoff,
     liquidityCapacity: r.liquidity.capacity, plan: convergencePlan(r), version: r.version,
+    // "Mẫu Wyckoff" (docs/wyckoff-pro/30): Wyckoff Pro Ngày + Tuần (gộp từ nến Ngày, chỉ tuần đã đóng) — CHỈ để lọc / mô tả,
+    // KHÔNG đi vào score / grade / status / plan (WY-r1 không đạt). Lỗi engine không được làm hỏng dòng Hợp lưu.
+    wyckoffPro: safeScreen(bars),
   };
 }
 
