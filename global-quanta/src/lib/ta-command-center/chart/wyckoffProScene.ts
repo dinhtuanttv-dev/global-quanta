@@ -2,12 +2,17 @@
 //   (docs/wyckoff-pro/18) → không phải tín hiệu. Engine chạy trên lịch sử dài Gateway (giá điều chỉnh, nến Tuần mang ngày
 //   phiên cuối tuần); lớp này quy về nến của chart: ngày → nến chart chứa ngày đó, giá → nhân hệ số close_chart / close_lịch_sử
 //   tại đúng nến đó (chart và lịch sử dài có thể điều chỉnh giá khác nhau).
+// G1 (docs/wyckoff-pro/19) — vẽ KIỂU SƠ ĐỒ cho cấu trúc hiện tại: đường dọc nét đứt chia pha A|B|C|D|E + nhãn pha bên dưới,
+//   đường Kháng cự / Hỗ trợ, đường biên mở rộng (ST trong B / UT trong B vượt biên), điểm đánh dấu tại đỉnh/đáy sự kiện,
+//   nhãn sơ đồ #1/#2 + mẫu gần nhất (thư viện cấu trúc mẫu). Cấu trúc THẤT BẠI ẩn mặc định (lớp "wyckoffProFailed").
 import type { ProKind, ProResult, ProStructure } from "../../quant-core/wyckoffPro/engine";
+import { matchSchematic } from "../../quant-core/wyckoffPro/schematics";
 import type { OhlcvBar } from "../types";
 import { barDateAt } from "./elliottV4Scene";
 import { rgba, type SceneItem } from "./scene";
 
 export interface WyckoffProSceneInput { result: ProResult; hist: { date: string; close: number }[] }
+export interface WyckoffProSceneOptions { /** Hiện cả cấu trúc đã thất bại (mặc định ẩn). */ showFailed?: boolean }
 
 const KIND_VI: Record<ProKind, string> = {
   accumulation: "Tích luỹ", "re-accumulation": "Tái tích luỹ", distribution: "Phân phối", "re-distribution": "Tái phân phối", undetermined: "Range chưa rõ phía",
@@ -15,6 +20,8 @@ const KIND_VI: Record<ProKind, string> = {
 const COLOR = { long: "#34d399", short: "#f87171", none: "#a78bfa" } as const;
 /** Số cấu trúc tối đa vẽ (cấu trúc hiện tại + gần nhất), tránh rối chart. */
 export const WYCKOFF_PRO_MAX_STRUCTURES = 3;
+/** Sự kiện nằm DƯỚI giá (nhãn đặt dưới điểm). */
+const BELOW = new Set(["SC", "ST", "Spring", "LPS", "Test", "ST-B", "SOW", "Spring-fail", "SOS-fail"]);
 
 function scaler(bars: OhlcvBar[], hist: { date: string; close: number }[]) {
   const hd = hist.map((h) => h.date);
@@ -26,12 +33,44 @@ function scaler(bars: OhlcvBar[], hist: { date: string; close: number }[]) {
   return (d: string) => { const dd = d < bars[0].date ? bars[0].date : d; const a = chartAt(dd), b = histAt(dd); return a && b ? a / b : lastK; };
 }
 
-export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar[]): SceneItem[] {
+/** Vị trí nến (chỉ số) của ngày `t` trên chart; -1 nếu không có. */
+const idxOf = (bars: OhlcvBar[], t: string) => { let lo = 0, hi = bars.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].date === t) return m; if (bars[m].date < t) lo = m + 1; else hi = m - 1; } return -1; };
+
+const ORDER = "ABCDE";
+/**
+ * Ranh giới pha kiểu sơ đồ: chỉ giữ lần ĐẦU vào mỗi pha mới (A → B → C → D → E, không lùi). Nếu engine đã lùi pha
+ * (VD SOS thất bại → về B), thêm một mốc cuối là pha hiện tại, đánh dấu `back`.
+ */
+export function schematicPhases(s: Pick<ProStructure, "phases" | "phase">): { phase: string; from: string; back?: boolean }[] {
+  const out: { phase: string; from: string; back?: boolean }[] = [];
+  for (const p of s.phases) if (!out.length || ORDER.indexOf(p.phase) > ORDER.indexOf(out[out.length - 1].phase)) out.push({ phase: p.phase, from: p.from });
+  const lastMark = s.phases[s.phases.length - 1];
+  if (lastMark && out.length && lastMark.phase !== out[out.length - 1].phase) out.push({ phase: lastMark.phase, from: lastMark.from, back: true });
+  return out;
+}
+
+/** Gộp sự kiện CÙNG LOẠI liền nhau (VD UA ×7): giữ điểm cực trị (cao nhất với UA/UT/SOS/BC/AR-đỉnh, thấp nhất với loại còn lại). */
+function collapseRuns(events: ProStructure["events"]): (ProStructure["events"][number] & { n: number })[] {
+  const out: (ProStructure["events"][number] & { n: number })[] = [];
+  const HIGH = new Set(["UA", "UT", "UTAD", "SOS", "BC", "LPSY"]);
+  for (const e of [...events].sort((x, y) => x.index - y.index)) {
+    const prev = out[out.length - 1];
+    if (prev && prev.type === e.type) {
+      const better = HIGH.has(e.type) ? e.price > prev.price : e.price < prev.price;
+      out[out.length - 1] = { ...(better ? e : prev), n: prev.n + 1 };
+    } else out.push({ ...e, n: 1 });
+  }
+  return out;
+}
+
+export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar[], opts: WyckoffProSceneOptions = {}): SceneItem[] {
   if (!inp || bars.length < 2) return [];
   const first = bars[0].date, last = bars[bars.length - 1].date;
   const k = scaler(bars, inp.hist);
   const { result } = inp;
-  const shown: ProStructure[] = result.structures.filter((s) => (s.end ?? "9999") >= first).slice(-WYCKOFF_PRO_MAX_STRUCTURES);
+  const shown: ProStructure[] = result.structures
+    .filter((s) => (s.end ?? "9999") >= first && (opts.showFailed || s.status !== "failed" || s === result.current))
+    .slice(-WYCKOFF_PRO_MAX_STRUCTURES);
   const out: SceneItem[] = [];
   for (const s of shown) {
     const current = s === result.current;
@@ -40,29 +79,47 @@ export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar
     const t1 = barDateAt(bars, s.start) ?? first;
     const t2 = current ? null : s.end ? barDateAt(bars, s.end) ?? last : last;
     const f = k(s.start);
-    const top = s.resistance * f, bottom = s.support * f;
+    const top = s.resistance * f, bottom = s.support * f, h = top - bottom;
+    const schem = s.schematic ? ` #${s.schematic}` : "";
     const tag = s.status === "failed" ? " · thất bại" : current ? ` · Phase ${s.phase}` : "";
-    out.push({ kind: "zone", t1, t2, top, bottom, fill: rgba(col, 0.05 * a), stroke: rgba(col, 0.7 * a), dash: current ? [5, 3] : [2, 4],
-      label: { text: `Wyckoff Pro · ${KIND_VI[s.kind]}${tag} (thử nghiệm)`, color: col, priority: 46 } });
-    for (const e of s.events) {
+    const m = current ? matchSchematic(s) : null;
+    const mt = m ? ` · gần mẫu ${m.short} ${m.matched}/${m.total}` : "";
+    out.push({ kind: "zone", t1, t2, top, bottom, fill: rgba(col, 0.04 * a), stroke: rgba(col, 0.55 * a), dash: current ? [5, 3] : [2, 4],
+      label: { text: `Wyckoff Pro · ${KIND_VI[s.kind]}${schem}${tag}${mt} (thử nghiệm)`, color: col, priority: 46 } });
+    for (const e of collapseRuns(s.events)) {
       if (e.date < first) continue;
       const t = barDateAt(bars, e.date);
       if (!t) continue;
-      const below = ["SC", "ST", "Spring", "LPS", "Test", "ST-B", "SOW", "Spring-fail", "SOS-fail"].includes(e.type) && !(s.side === "short" && (e.type === "ST" || e.type === "Test"));
-      out.push({ kind: "text", t, price: e.price * k(e.date), dy: below ? 14 : -14, label: { text: e.type, color: rgba(col, current ? 1 : 0.6), priority: current ? 44 : 30 } });
+      const below = BELOW.has(e.type) && !(s.side === "short" && (e.type === "ST" || e.type === "Test"));
+      const price = e.price * k(e.date);
+      const ec = rgba(col, current ? 1 : 0.6);
+      if (current) out.push({ kind: "ring", t, price, color: ec, r: 3, width: 1.5 });
+      out.push({ kind: "text", t, price, dy: below ? 14 : -14, label: { text: e.n > 1 ? `${e.type} ×${e.n}` : e.type, color: ec, priority: current ? 44 : 30 } });
     }
-    // Dải pha A–E ngay dưới đáy range (chỉ cấu trúc hiện tại), mỗi pha một đoạn ghim theo nến.
-    if (current && s.phases.length) {
-      const h = top - bottom;
-      for (const [i, p] of s.phases.entries()) {
-        const from = barDateAt(bars, p.from) ?? (p.from < first ? first : null);
-        if (!from) continue;
-        const next = s.phases[i + 1];
-        const to = next ? barDateAt(bars, next.from) ?? last : null;
-        const isNow = !next;
-        out.push({ kind: "zone", t1: from, t2: to, top: bottom - 0.03 * h, bottom: bottom - 0.09 * h, fill: rgba(col, isNow ? 0.35 : 0.15), stroke: rgba(col, 0.5),
-          label: { text: `Phase ${p.phase}`, color: col, priority: isNow ? 43 : 25 } });
-      }
+    if (!current) continue;
+
+    // Kháng cự / Hỗ trợ (biên gốc của range) — như hai đường ngang của sơ đồ.
+    out.push({ kind: "hline", t1, t2: null, price: top, color: rgba(col, 0.55), width: 1, label: { text: "Kháng cự", color: col, priority: 28 } });
+    out.push({ kind: "hline", t1, t2: null, price: bottom, color: rgba(col, 0.55), width: 1, label: { text: "Hỗ trợ", color: col, priority: 28 } });
+    // Biên mở rộng: ST trong B / UT (UA) trong B vượt biên gốc → đường thứ hai nét đứt (như sơ đồ #2).
+    const lowB = s.events.filter((e) => e.type === "ST-B").reduce<{ p: number; d: string } | null>((acc, e) => (e.price * k(e.date) < (acc?.p ?? bottom) ? { p: e.price * k(e.date), d: e.date } : acc), null);
+    const highB = s.events.filter((e) => e.type === "UA" || e.type === "UT").reduce<{ p: number; d: string } | null>((acc, e) => (e.price * k(e.date) > (acc?.p ?? top) ? { p: e.price * k(e.date), d: e.date } : acc), null);
+    if (lowB) out.push({ kind: "hline", t1: barDateAt(bars, lowB.d) ?? t1, t2: null, price: lowB.p, color: rgba(col, 0.45), dash: [3, 3], width: 1, label: { text: "biên mở rộng (ST trong B)", color: col, priority: 26 } });
+    if (highB) out.push({ kind: "hline", t1: barDateAt(bars, highB.d) ?? t1, t2: null, price: highB.p, color: rgba(col, 0.45), dash: [3, 3], width: 1, label: { text: s.stopped === "up" ? "biên mở rộng (UT trong B)" : "biên mở rộng (UA trong B)", color: col, priority: 26 } });
+
+    // Ranh giới pha: đường dọc nét đứt (cao hơn range một chút) + nhãn "Phase X" ở giữa mỗi pha, bên dưới range.
+    const hi = Math.max(top, highB?.p ?? top) + 0.12 * h, lo = Math.min(bottom, lowB?.p ?? bottom) - 0.12 * h;
+    const marks = schematicPhases(s);
+    for (const [i, p] of marks.entries()) {
+      const from = barDateAt(bars, p.from) ?? (p.from < first ? first : null);
+      if (!from) continue;
+      const next = marks[i + 1];
+      const to = next ? barDateAt(bars, next.from) ?? last : last;
+      if (i > 0) out.push({ kind: "segment", a: { t: from, price: hi }, b: { t: from, price: lo - 0.1 * h }, color: rgba(col, 0.5), width: 1, dash: [4, 4] });
+      const i1 = idxOf(bars, from), i2 = idxOf(bars, to);
+      const mid = i1 >= 0 && i2 >= 0 ? bars[Math.floor((i1 + i2) / 2)].date : from;
+      const text = next ? `Phase ${p.phase}` : p.back ? `Phase ${p.phase} (hiện tại · quay lại sau phá vỡ thất bại)` : `Phase ${p.phase} (hiện tại)`;
+      out.push({ kind: "text", t: mid, price: lo, dy: 10, label: { text, color: rgba(col, next ? 0.75 : 1), priority: next ? 25 : 43 } });
     }
   }
   return out;

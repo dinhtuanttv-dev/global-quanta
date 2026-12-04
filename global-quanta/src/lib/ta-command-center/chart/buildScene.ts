@@ -18,6 +18,19 @@ import type { V4Model } from "../../quant-core/elliott/v4/panelModel";
 import { pringSceneItems, type PringScenePattern } from "./pringScene";
 import { wyckoffProItems, type WyckoffProSceneInput } from "./wyckoffProScene";
 
+/** G5: sự kiện riêng của từng nhánh trong engine Wyckoff v2 (AR / sự kiện v3 không thuộc nhánh nào → luôn vẽ). */
+export const WY_ACC_EVENTS: ReadonlySet<string> = new Set(["PS", "SC", "ST", "Spring", "Test", "SOS", "LPS"]);
+export const WY_DIS_EVENTS: ReadonlySet<string> = new Set(["PSY", "BC", "UT", "UTAD", "SOW", "LPSY"]);
+/** Nhánh khớp pha: pha tăng → tích luỹ; pha giảm → phân phối; hết hiệu lực → theo kiểu cấu trúc lịch sử; không rõ → null (vẽ cả hai). */
+export function wyckoffBranch(w: WyckoffResult): "acc" | "dis" | null {
+  if (w.phase === "accumulation" || w.phase === "spring" || w.phase === "test" || w.phase === "markup") return "acc";
+  if (w.phase === "distribution" || w.phase === "decline") return "dis";
+  if (w.historical) return w.historical.kind === "distribution" ? "dis" : "acc";
+  return null;
+}
+/** Tên vùng của lớp Wyckoff mặc định: v2 là vùng NÉN giá (không theo chuỗi SC → AR → ST). */
+export const wyckoffRangeName = (w: WyckoffResult) => (w.engine === "v3" ? "Wyckoff range (v3)" : "Wyckoff vùng nén (v2)");
+
 export interface SceneInput {
   /** EP3: dữ liệu lớp Elliott Pro (cây v3 + kịch bản + chế độ) — vẽ khi bật lớp elliottPro. */
   elliottPro?: ElliottProInput | null;
@@ -125,10 +138,14 @@ export function buildScene(inp: SceneInput): Scene {
     const current = (w.status ?? "active") === "active" && w.phase !== "undetermined";
     const a = current ? 1 : 0.45;
     items.push({ kind: "zone", t1: w.rangeStartDate, t2: w.rangeEndDate ?? last, top: w.rangeHigh, bottom: w.rangeLow, fill: rgba(GQ_COLORS.uv, 0.05 * a), stroke: rgba(GQ_COLORS.uv, 0.6 * a), dash: current ? [4, 3] : [2, 4],
-      label: { text: current ? "Wyckoff range" : "Wyckoff range (lịch sử)", color: GQ_COLORS.uv, priority: LABEL_PRIORITY.wyckoff } });
+      label: { text: `${wyckoffRangeName(w)}${current ? "" : " (lịch sử)"}`, color: GQ_COLORS.uv, priority: LABEL_PRIORITY.wyckoff } });
     const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
     const ev = w.evidence ?? null;
+    // G5 (docs/wyckoff-pro/19): engine v2 chạy song song nhánh tích luỹ + phân phối trên cùng range → chỉ vẽ nhánh khớp pha.
+    const branch = wyckoffBranch(w);
     for (const e of w.events) {
+      if (branch === "acc" && WY_DIS_EVENTS.has(e.event)) continue;
+      if (branch === "dis" && WY_ACC_EVENTS.has(e.event)) continue;
       // Sự kiện ghi ở ngày XẢY RA; chưa xác nhận -> "?"; xác nhận muộn hơn -> thêm "✓dd/mm" (ngày biết được).
       // Spring/UT kèm loại #1/#2/#3 theo tài liệu VSA.
       const sp = ev?.springs.find((x) => x.index === e.index);
@@ -286,7 +303,7 @@ export function buildScene(inp: SceneInput): Scene {
   if (inp.noteOverlay?.length) items.push(...inp.noteOverlay);
   // Smart Note Blueprint v2 (Bước 2): lớp cảnh báo / Top-Fit / hội tụ nến — song song với lớp Pring.
   if (inp.alertOverlay?.length) items.push(...inp.alertOverlay);
-  if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars));
+  if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars, { showFailed: Boolean(layers.wyckoffProFailed) }));
   if (layers?.elliottV4 && inp.elliottV4) items.push(...elliottV4Items(inp.elliottV4, bars));
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));
