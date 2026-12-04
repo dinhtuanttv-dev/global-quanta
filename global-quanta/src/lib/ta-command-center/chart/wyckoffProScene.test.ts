@@ -12,7 +12,7 @@ const hist = ["2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30", "2026-02-0
 
 const st = (o: Partial<ProStructure>): ProStructure => ({
   id: "x", stopped: "down", climax: true, kind: "accumulation", side: "long", schematic: null, startIndex: 0, start: "2026-01-09", createdIndex: 1,
-  endIndex: null, end: null, status: "active", support: 8, resistance: 12, phase: "B",
+  endIndex: null, end: null, closedIndex: null, status: "active", support: 8, resistance: 12, phase: "B",
   phases: [{ phase: "A", fromIndex: 0, from: "2026-01-09" }, { phase: "B", fromIndex: 2, from: "2026-01-23" }],
   events: [{ type: "SC", index: 0, date: "2026-01-09", price: 8, confirmedIndex: 1, confirmedDate: "2026-01-16" }, { type: "AR", index: 1, date: "2026-01-16", price: 12, confirmedIndex: 2, confirmedDate: "2026-01-23" }],
   ...o,

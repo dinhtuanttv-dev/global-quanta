@@ -57,7 +57,7 @@ export function dayWeekLinks(day: ProResult, weekBars: Bar[], lastDay: string): 
  * G3d (tệp 26): phía cấu trúc Tuần tại mỗi nến Ngày, CHỈ từ nến Tuần đã đóng trước tuần của nến Ngày đó.
  * Phát lại sự kiện theo nến xác nhận (engine không vẽ lại — W7 = 0), nên một lượt chạy Tuần là đủ:
  *   Spring / SOS / JAC → mua; UTAD / SOW / ICE-break → bán; Spring-fail / UT-fail → bỏ; SOS-fail / SOW-fail → bỏ nếu chưa có Phase C.
- * Giới hạn: ngày kết thúc cấu trúc Tuần có thể là nến đỉnh (trước nến phát hiện) → bỏ phía sớm hơn một chút (thận trọng, không nhìn trước phía).
+ * Kết thúc theo closedIndex (nến PHÁT HIỆN), không theo endIndex (có thể ghi lùi về nến đỉnh) — sửa nhìn trước T-008 #1.
  */
 export function weekSideFn(week: ProResult, weekBars: Pick<Bar, "date">[], dayBars: Pick<Bar, "date">[]): (i: number) => ProSide {
   const wk = weekBars.map((b) => weekKey(b.date));
@@ -65,7 +65,9 @@ export function weekSideFn(week: ProResult, weekBars: Pick<Bar, "date">[], dayBa
   const atWeek = (k: number): ProSide => {
     if (memo.has(k)) return memo.get(k)!;
     let side: ProSide = null;
-    const s = [...week.structures].reverse().find((x) => x.createdIndex <= k && x.startIndex <= k && (x.endIndex == null || x.endIndex >= k));
+    // Còn hoạt động tại tuần k = chưa bị PHÁT HIỆN kết thúc tới hết tuần k (closedIndex), không theo endIndex ghi lùi (T-008 #1).
+    const closedAt = (x: ProStructure) => x.closedIndex ?? x.endIndex;
+    const s = [...week.structures].reverse().find((x) => x.createdIndex <= k && x.startIndex <= k && (closedAt(x) == null || closedAt(x)! > k));
     if (s) {
       let hadC = false;
       for (const e of [...s.events].filter((x) => x.confirmedIndex <= k).sort((a, b) => a.confirmedIndex - b.confirmedIndex)) {

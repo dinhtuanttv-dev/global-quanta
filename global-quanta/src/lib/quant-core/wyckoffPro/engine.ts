@@ -45,6 +45,8 @@ export interface ProStructure {
   createdIndex: number;
   endIndex: number | null;
   end: string | null;
+  /** Nến mà engine PHÁT HIỆN kết thúc (≥ endIndex; endIndex có thể ghi lùi về nến đỉnh). Dùng cho tính nhân quả (T-008 #1). */
+  closedIndex: number | null;
   status: "active" | "done" | "failed";
   support: number;
   resistance: number;
@@ -189,8 +191,9 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     S!.phase = ph;
     S!.phases.push({ phase: ph, fromIndex: idx, from: bars[idx].date });
   };
+  let cur = 0; // nến đang xử lý (để không đọc dữ liệu sau nến này)
   const close = (status: "done" | "failed", idx: number) => {
-    S!.status = status; S!.endIndex = idx; S!.end = bars[idx].date; lastEnd = idx; lastStart = S!.startIndex;
+    S!.status = status; S!.endIndex = idx; S!.end = bars[idx].date; S!.closedIndex = cur; lastEnd = idx; lastStart = S!.startIndex;
     S = null; exc = null; brk = null;
   };
 
@@ -205,14 +208,16 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     }
     const leg = Math.abs(ext - pv.price);
     if (leg < p.minLegAtr * at(pv.index)) return null;
-    const vmax = Math.max(...bars.slice(Math.max(0, pv.index - 1), pv.index + 2).map((b) => b.volume));
+    // T-008 #3: không đọc KL nến sau nến đang xử lý (pivot đỉnh pha E có thể là chính nến hiện tại).
+    const vEnd = Math.min(pv.index + 2, cur + 1);
+    const vmax = Math.max(...bars.slice(Math.max(0, pv.index - 1), vEnd).map((b) => b.volume));
     let climax = vmax >= p.climaxVol * medVol(pv.index);
     if (!climax && p.u6Vn && tf === "D") {
       // U6: sàn/trần liên tiếp làm KL thấp giả (không có bên đối ứng) → nhận climax theo chuỗi nến biên độ lớn hoặc KL cộng 3 nến.
       const lo = Math.max(1, pv.index - 3);
       let limit = 0;
       for (let j = lo; j <= pv.index; j++) if (Math.abs(bars[j].close / bars[j - 1].close - 1) >= 0.065) limit++;
-      const v3 = bars.slice(Math.max(0, pv.index - 1), pv.index + 2).reduce((a, b) => a + b.volume, 0);
+      const v3 = bars.slice(Math.max(0, pv.index - 1), vEnd).reduce((a, b) => a + b.volume, 0);
       climax = limit >= 2 || v3 >= 1.5 * p.climaxVol * medVol(pv.index);
     }
     return { pv, leg, climax };
@@ -227,7 +232,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     S = {
       id: `${tf}-${bars[c.pv.index].date}`, stopped: down ? "down" : "up", climax: c.climax,
       kind: "undetermined", side: null, schematic: null,
-      startIndex: c.pv.index, start: bars[c.pv.index].date, createdIndex: i, endIndex: null, end: null, status: "active",
+      startIndex: c.pv.index, start: bars[c.pv.index].date, createdIndex: i, endIndex: null, end: null, closedIndex: null, status: "active",
       support: down ? c.pv.price : arPrice, resistance: down ? arPrice : c.pv.price,
       phase: "A", phases: [{ phase: "A", fromIndex: c.pv.index, from: bars[c.pv.index].date }], events: [],
     };
@@ -239,7 +244,9 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     cand = null;
   };
 
+  if (p.g3Week && !ctx.weekSide) throw new Error("wyckoffPro: g3Week cần ctx.weekSide (bối cảnh Tuần) — không chạy âm thầm như 1.0.");
   for (let i = 0; i < n; i++) {
+    cur = i;
     const b = bars[i];
     const pv = zig(i);
     const pm = zigMinor ? zigMinor(i) : null;
@@ -302,7 +309,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
         else if (p.g3NoFrag) {
           // G3a: lùi về range thay vì đóng cấu trúc (bộ nhãn chỉ 2–4% cấu trúc thất bại).
           ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i);
-          if (!cType) { s.side = null; s.kind = "undetermined"; s.schematic = null; }
+          if (!cType) { s.side = null; s.kind = "undetermined"; s.schematic = null; bFrom = i; } // T-008: mốc B nhất quán
           setPhase(cType ? "C" : "B", i);
           sosIdx = -1; eMax = 0; eMaxIdx = -1;
         } else { ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i); close("failed", i); }
@@ -376,7 +383,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     //     reclaimBars nến) hoặc ST-B / UA / UT (Phase B). UTAD chỉ ở cấu trúc sau nhịp tăng; sau nhịp giảm, vượt đỉnh rồi quay lại = UA.
     if (g3j && (s.phase === "B" || s.phase === "C")) {
       // G3b: Creek = trung vị ≤ 3 đỉnh phụ cuối ở nửa trên range; ICE = trung vị ≤ 3 đáy phụ cuối ở nửa dưới (cần ≥ 2 điểm, như G2).
-      if (pc && pc.index > s.startIndex) {
+      if (pc && pc.index > Math.max(s.startIndex, bFrom)) { // T-008: chỉ đỉnh/đáy phụ hình thành từ Phase B
         if (pc.kind === "H" && pc.price <= res && pc.price >= sup + 0.5 * h) creekPts = [...creekPts, pc.price].slice(-3);
         if (pc.kind === "L" && pc.price >= sup && pc.price <= sup + 0.5 * h) icePts = [...icePts, pc.price].slice(-3);
       }
@@ -384,8 +391,10 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
       const volOk = b.volume >= (p.g3JacVol ?? 1.2) * medVol(i);
       const canLong = s.phase === "C" ? s.side === "long" : g3j >= 2 && !s.side && !counter(i, "long");
       const canShort = s.phase === "C" ? s.side === "short" : g3j >= 2 && !s.side && !counter(i, "short");
-      const jac = creekPts.length >= 2 && canLong && volOk && b.close > med(creekPts) && b.close <= res;
-      const ice = !jac && icePts.length >= 2 && canShort && volOk && b.close < med(icePts) && b.close >= sup;
+      // T-008: phải CẮT QUA mức (nến trước còn ở phía bên kia), như G2.
+      const pc0 = bars[i - 1]?.close ?? b.close;
+      const jac = creekPts.length >= 2 && canLong && volOk && b.close > med(creekPts) && pc0 <= med(creekPts) && b.close <= res;
+      const ice = !jac && icePts.length >= 2 && canShort && volOk && b.close < med(icePts) && pc0 >= med(icePts) && b.close >= sup;
       if (jac || ice) {
         if (!s.side) { s.side = jac ? "long" : "short"; s.kind = kindOf(s.stopped, s.side); }
         s.schematic = cType ? 1 : 2;
@@ -431,7 +440,8 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
   }
 
   const current = out.length && out[out.length - 1].status === "active" ? out[out.length - 1] : null;
-  return { version: WY_PRO_VERSION, tf, params: p, structures: out, current };
+  const g3 = !!(p.g3NoFrag || p.g3Jac || p.g3Week);
+  return { version: !g3 ? WY_PRO_VERSION : p.g3Week && !p.g3NoFrag && !p.g3Jac ? WY_PRO_V11_VERSION : "wy-pro-g3-thu", tf, params: p, structures: out, current };
 }
 
 /**

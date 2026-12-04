@@ -167,11 +167,12 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
 }
 
 /** Gộp nhiều khung (trung bình có trọng số theo số bước / số mẫu của từng thước đo). */
-export function poolScores(xs: FrameScore[]): Omit<FrameScore, "phaseAccBy" | "eventBy"> & { frames: number } {
+/** round = false: không làm tròn (dùng khi so ngưỡng — T-008). Mặc định làm tròn 3 chữ số như WY-r1. */
+export function poolScores(xs: FrameScore[], round = true): Omit<FrameScore, "phaseAccBy" | "eventBy"> & { frames: number } {
   const w = (get: (x: FrameScore) => number | null, weight: (x: FrameScore) => number) => {
     let s = 0, n = 0;
     for (const x of xs) { const v = get(x); const k = weight(x); if (v != null && k > 0) { s += v * k; n += k; } }
-    return n ? Math.round((s / n) * 1000) / 1000 : null;
+    return n ? (round ? Math.round((s / n) * 1000) / 1000 : s / n) : null;
   };
   const evTot = (x: FrameScore) => Object.values(x.eventBy).reduce((a, e) => a + e.tp + e.fp + e.fn, 0);
   return {

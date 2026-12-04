@@ -54,4 +54,24 @@ Ngày 05/12/2026. Thực hiện bước 2 của tệp 25 §3. Mục 1–2 đư�
 
 ## 3. Kết quả
 
-(điền sau khi có kết quả)
+### T-008: rà soát code G3 (báo cáo GPT ở tệp 28), Claude kiểm chứng
+
+| # | Phát hiện của GPT | Mức | Claude kiểm | Xử lý |
+|---|---|---|---|---|
+| 1 | Bối cảnh Tuần nhìn trước, do `endIndex` ghi lùi | Cao | **Đúng.** `close("done", eMaxIdx)` và `close("done", pv.index)` ghi ngày kết thúc trước nến phát hiện | Sửa: thêm `closedIndex` (tệp 26 §4) |
+| 2 | Cửa sổ Tuần khi chấm khác chart; có tuần dở dang | Cao | **Đúng.** VNINDEX có 1.357 tuần > 750; giai đoạn 1 có nến tuần 03/12, ngày Thứ Năm | Sửa |
+| 3 | Đọc KL nến i+1 khi xét climax (lỗi có từ 1.0) | Cao | **Đúng.** `slice(pv.index − 1, pv.index + 2)` khi pivot là nến hiện tại | Sửa cho cả hai phiên bản; J của 1.0 đổi 0,001 |
+| 4 | DW là thước đo hồi cứu | Ghi chú | Đúng | Ghi vào tệp 26 §4 và vào prereg |
+| 5 | So ngưỡng bằng số đã làm tròn | Trung bình | Đúng | Sửa |
+| 6 | W3 = 0 do cách dựng; W7 phạm vi hẹp | Trung bình | Đúng | Ghi chú; công bố số sự kiện W7 đã kiểm (khung Ngày 28.742, khung Tuần 23.588) |
+| 7 | G3a lùi về B mà `bFrom = −1` | Trung bình | Đúng | Sửa |
+| 8 | G3b thiếu điều kiện "cắt qua"; pivot trước Phase B | Trung bình | Đúng | Sửa; G3b vẫn bị BỎ |
+| 9 | `sosIdx = −1` sau JAC; phá ngược ghi SOS-fail | Trung bình | Đúng, nhưng chỉ ảnh hưởng G3b (đã tắt) | Để sau |
+| 10 | `PRO_PARAMS_V11` thiếu bối cảnh thì chạy âm thầm như 1.0 | Ghi chú | Đúng | Sửa: báo lỗi + phiên bản `wy-pro-1.1` + test đường gọi thật |
+| 11 | Tệp 26 §3 đọc kết quả quá mức | Trung bình | Đúng | Thu hẹp lời đọc ở tệp 26 §4 |
+
+Không có phát hiện nào bị bác. Sau khi sửa và chạy lại một lần, mọi quyết định giữ/bỏ không đổi (tệp 26 §4).
+
+### T-007: gán nhãn mù
+
+**05/12, lần 1:** GPT chạm hạn mức sử dụng giữa chừng (mở lại 10:12), chưa có nhãn. Sẽ chạy lại cùng lời giao việc, trên cùng bản checkout mù.

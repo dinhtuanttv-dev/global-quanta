@@ -9,7 +9,7 @@ import g4b from "../src/lib/quant-core/wyckoffPro/gold/wp0s2.g4.gold.json";
 import type { WyGoldSet } from "../src/lib/quant-core/wyckoffPro/eval/gold";
 import { poolScores, scoreFrame, type FrameScore } from "../src/lib/quant-core/wyckoffPro/eval/score";
 import { wyckoffPro, type ProContext, type ProParams, type ProResult } from "../src/lib/quant-core/wyckoffPro/engine";
-import { closedWeeks, linkDayWeek, weekSideFn } from "../src/lib/quant-core/wyckoffPro/dw";
+import { closedWeeks, linkDayWeek, weekKey, weekSideFn } from "../src/lib/quant-core/wyckoffPro/dw";
 import { EVENT_GROUP, type WyEventType } from "../src/lib/quant-core/wyckoffPro/eval/gold";
 import type { Bar } from "../src/lib/quant-core/math";
 import type { PredEvent, PredStep, Prediction } from "../src/lib/quant-core/wyckoffPro/eval/score";
@@ -49,13 +49,24 @@ function walk(b: Bar[], from: string, until: string, tf: Tf, params: Partial<Pro
   const evs = new Map<string, PredEvent>();
   let checked = 0, changed = 0;
   let prev: { start: string | null; keys: Set<string> } | null = null;
-  const wRes = wk && params.g3Week ? wyckoffPro(wk.bars.slice(-SERIES_LIMIT * 2), "W", wk.params) : null;
-  const wBars = wk ? wk.bars.slice(-SERIES_LIMIT * 2) : [];
+  // T-008 #2: mỗi bước chỉ dùng ≤ 750 nến Tuần ĐÃ ĐÓNG trước tuần của bước (như chart), cache theo tuần.
+  const wCache = new Map<string, { res: ProResult; bars: Bar[] }>();
+  const weekCtx = (d: string) => {
+    const key = weekKey(d);
+    if (!wCache.has(key)) {
+      let k = wk!.bars.length;
+      while (k > 0 && weekKey(wk!.bars[k - 1].date) >= key) k--;
+      const wb = wk!.bars.slice(Math.max(0, k - SERIES_LIMIT), k);
+      wCache.set(key, { res: wyckoffPro(wb, "W", wk!.params), bars: wb });
+    }
+    return wCache.get(key)!;
+  };
   for (let t = 0; t < b.length; t++) {
     if (b[t].date < from || b[t].date > until || (t % STEP[tf] !== 0 && t !== b.length - 1)) continue;
     const lo = Math.max(0, t - SERIES_LIMIT + 1);
     const win = b.slice(lo, t + 1);
-    const ctx: ProContext = wRes ? { weekSide: weekSideFn(wRes, wBars, win) } : {};
+    const wc = wk && params.g3Week ? weekCtx(b[t].date) : null;
+    const ctx: ProContext = wc ? { weekSide: weekSideFn(wc.res, wc.bars, win) } : {};
     const r = wyckoffPro(win, tf, params, ctx);
     steps.push(stepOf(r, b[t].date));
     const keys = new Set<string>();
@@ -72,21 +83,22 @@ function walk(b: Bar[], from: string, until: string, tf: Tf, params: Partial<Pro
   return { steps, events: [...evs.values()], repaint: { checked, changed } };
 }
 
-export interface Row { symbol: string; tf: Tf; score: FrameScore; dwSame: number; dwOpp: number; nEng: number; nGold: number; nFail: number }
+export interface Row { symbol: string; tf: Tf; score: FrameScore; dwSame: number; dwOpp: number; nEng: number; nGold: number; nFail: number; w7c: number }
 
 export function evalCfg(cfg: Cfg, tfs: Tf[] = ["D", "W"]): Row[] {
   const rows: Row[] = [];
   SETS.forEach((g, gi) => {
     for (const s of g.symbols) {
-      const wAll = bars(HIST[gi], s.symbol, "W", g.asOf), dAll = bars(HIST[gi], s.symbol, "D", g.asOf);
+      // T-008 #2: bỏ nến Tuần dở dang cuối kỳ (asOf không phải thứ Sáu).
+      const wAll = closedWeeks(bars(HIST[gi], s.symbol, "W", g.asOf), g.asOf), dAll = bars(HIST[gi], s.symbol, "D", g.asOf);
       for (const tf of tfs) {
         const f = s.frames[tf];
         const b = tf === "D" ? dAll : wAll;
         // Tuần cho bối cảnh: chỉ tuần đã đóng tính tới cuối dữ liệu; walk() dùng phía theo nến xác nhận nên vẫn nhân quả.
-        const pred = walk(b, f.from, g.asOf, tf, cfg[tf] ?? {}, tf === "D" ? { bars: closedWeeks(wAll, g.asOf), params: cfg.W ?? {} } : undefined);
+        const pred = walk(b, f.from, g.asOf, tf, cfg[tf] ?? {}, tf === "D" ? { bars: wAll, params: cfg.W ?? {} } : undefined);
         const score = scoreFrame(f, pred, b.map((x) => x.date), { until: g.asOf, bars: b });
         // Mô tả cấu trúc + DW: một lượt chạy trên toàn chuỗi.
-        const wb = closedWeeks(wAll, g.asOf);
+        const wb = wAll;
         const wr = wyckoffPro(wb, "W", cfg.W ?? {});
         const full = tf === "D" ? wyckoffPro(b, "D", cfg.D ?? {}, cfg.D?.g3Week ? { weekSide: weekSideFn(wr, wb, b) } : {}) : wr;
         const inS = full.structures.filter((x) => x.start >= f.from);
@@ -96,7 +108,7 @@ export function evalCfg(cfg: Cfg, tfs: Tf[] = ["D", "W"]): Row[] {
           if (st.start < f.from) continue;
           if (l.relation === "same") dwSame++; else if (l.relation === "opposite") dwOpp++;
         }
-        rows.push({ symbol: s.symbol, tf, score, dwSame, dwOpp, nEng: inS.length, nGold: f.structures.length, nFail: inS.filter((x) => x.status === "failed").length });
+        rows.push({ symbol: s.symbol, tf, score, dwSame, dwOpp, nEng: inS.length, nGold: f.structures.length, nFail: inS.filter((x) => x.status === "failed").length, w7c: pred.repaint?.checked ?? 0 });
       }
     }
   });
@@ -105,13 +117,15 @@ export function evalCfg(cfg: Cfg, tfs: Tf[] = ["D", "W"]): Row[] {
 
 export function pooled(rows: Row[], tf: Tf, skip?: string) {
   const r = rows.filter((x) => x.tf === tf && x.symbol !== skip);
-  const p = poolScores(r.map((x) => x.score));
+  const p = poolScores(r.map((x) => x.score), false); // T-008: so ngưỡng bằng số chưa làm tròn
+  const Jraw = (p.phaseAcc ?? 0) + (p.eventF1 ?? 0) + 0.5 * ((p.sideCommitted ?? 0) + (p.sideCoverage ?? 0)) - (p.falseActive ?? 0) - 2 * (p.staleRange ?? 0);
   const same = r.reduce((a, x) => a + x.dwSame, 0), opp = r.reduce((a, x) => a + x.dwOpp, 0);
   const nEng = r.reduce((a, x) => a + x.nEng, 0), nGold = r.reduce((a, x) => a + x.nGold, 0), nFail = r.reduce((a, x) => a + x.nFail, 0);
   const DW = tf === "D" && same + opp ? same / (same + opp) : null;
-  const J = (p.phaseAcc ?? 0) + (p.eventF1 ?? 0) + 0.5 * ((p.sideCommitted ?? 0) + (p.sideCoverage ?? 0)) - (p.falseActive ?? 0) - 2 * (p.staleRange ?? 0) + (DW != null ? 0.5 * DW : 0);
-  const r3 = (x: number | null) => (x == null ? null : Math.round(x * 1000) / 1000);
-  return { J: r3(J)!, W1: p.phaseAcc, W2: p.falseActive, W3: p.staleRange, W4a: p.sideCommitted, W4b: p.sideCoverage, W5k: p.rangeIoUKnown, W6: p.eventF1, W7: p.repaint, DW: r3(DW), dwPairs: same + opp, cấuTrúc: r3(nEng / nGold), thấtBại: r3(nFail / Math.max(1, nEng)) };
+  const J = Jraw + (DW != null ? 0.5 * DW : 0);
+  const r3 = (x: number | null | undefined) => (x == null ? null : Math.round(x * 1000) / 1000);
+  return { J, W1: p.phaseAcc, W2: p.falseActive, W3: p.staleRange, W4a: p.sideCommitted, W4b: p.sideCoverage, W5k: p.rangeIoUKnown, W6: p.eventF1, W7: p.repaint, DW,
+    w7KiemTra: r.reduce((a, x) => a + x.w7c, 0), dwPairs: same + opp, cấuTrúc: r3(nEng / nGold), thấtBại: r3(nFail / Math.max(1, nEng)) };
 }
 
 if (!process.env.WY_G3_IMPORT && !args.includes("--ablate")) {
@@ -134,8 +148,9 @@ if (!process.env.WY_G3_IMPORT && args.includes("--ablate")) {
     const pos = loso.filter((x) => x > 0).length;
     const d = (k: "W1" | "W6" | "W4a" | "W4b") => (b[k] ?? 0) - (c[k] ?? 0);
     const worse = d("W1") > 0.02 || d("W6") > 0.02 || d("W4a") > 0.02 || d("W4b") > 0.02 || (c.W2 ?? 0) - (b.W2 ?? 0) > 0.02 || (c.W3 ?? 0) > 0 || (c.W7 ?? 0) > 0.01;
-    const dJ = Math.round((c.J - b.J) * 1000) / 1000;
-    return { dJ, loso: `${pos}/${syms.length}`, worse, keep: dJ >= 0.01 && pos >= Math.ceil(0.8 * syms.length) && !worse, ...c };
+    const dJ = c.J - b.J; // chưa làm tròn (T-008)
+    const R = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? Math.round(v * 1000) / 1000 : v]));
+    return R({ dJ, loso: `${pos}/${syms.length}`, worse, keep: dJ >= 0.01 && pos >= Math.ceil(0.8 * syms.length) && !worse, ...c }) as { dJ: number; keep: boolean } & Record<string, unknown>;
   };
   for (const tf of ["D", "W"] as Tf[]) out(`NỀN ${tf}: ${JSON.stringify(pooled(base, tf))}`);
   const grid: { u: string; tfs: Tf[]; levels: [string, Partial<ProParams>][] }[] = [
@@ -175,5 +190,5 @@ if (!process.env.WY_G3_IMPORT && args.includes("--ablate")) {
   const fin = evalCfg(final);
   out(`CUỐI ${JSON.stringify(final)}`);
   for (const tf of ["D", "W"] as Tf[]) out(`CUỐI ${tf}: ${JSON.stringify(compare(fin, tf))}`);
-  fs.writeFileSync("docs/wyckoff-pro/g3-log.txt", log.join("\n") + "\n");
+  fs.writeFileSync(opt("log") ?? "docs/wyckoff-pro/g3-log.txt", log.join("\n") + "\n");
 }

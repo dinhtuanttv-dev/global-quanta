@@ -87,3 +87,42 @@ Khung Ngày, giai đoạn 1+2, toàn thời gian:
 - G3d mức 2 có ích chính vì nó chặn bớt Spring/UTAD ngược phía Tuần.
 - **Theo luật ở §2, không chạy vòng thử thứ hai trên cùng dữ liệu.** Hướng "Spring/UTAD chặt hơn" chỉ được ghi làm ứng viên. Nếu WY-r2 không đạt, quy tắc dừng ở tệp 25 vẫn áp dụng.
 - 1.1 **chưa** là mặc định và chưa đưa lên UI. Bước tiếp: GPT kiểm định (tệp 25 §3).
+
+## 4. Sửa lỗi sau T-008 và chạy lại một lần (05/12/2026)
+
+GPT rà soát code (tệp 28). Claude đã kiểm từng phát hiện trong code và dữ liệu (tệp 27 §3). Các lỗi có thật đã được sửa:
+
+1. **Nhìn trước ở bối cảnh Tuần.**
+   - `endIndex` của cấu trúc Tuần có thể ghi lùi về nến đỉnh, trước nến mà engine phát hiện kết thúc.
+   - Sửa: thêm trường `closedIndex` (nến phát hiện); `weekSideFn` dùng trường này.
+2. **Cửa sổ Tuần khi chấm khác chart.**
+   - Lúc chấm dùng tới 1.357 tuần (VNINDEX), cố định tới asOf. Production chỉ dùng 750 tuần.
+   - Sửa: mỗi bước chỉ dùng tối đa 750 tuần **đã đóng trước tuần của bước**.
+   - Khung Tuần bỏ nến tuần dở dang (giai đoạn 1 có nến 03/12, ngày Thứ Năm).
+3. **Đọc trước KL nến i+1 khi xét climax.** Lỗi này có **từ 1.0**. Sửa: không đọc quá nến đang xử lý.
+   - Mốc 1.0 công bố ở WY-r1 giữ nguyên qua tag `wy-r1-prereg`.
+   - Trên giai đoạn 1–2, J của 1.0 chỉ đổi 0,967 → 0,966.
+4. **Lỗi nhỏ ở các hướng bị bỏ:**
+   - G3a: đặt mốc `bFrom` khi lùi về Phase B.
+   - G3b: giá phải **cắt qua** Creek/ICE (nến trước còn ở phía bên kia), và chỉ dùng đỉnh/đáy phụ từ Phase B, như G2.
+5. **So ngưỡng bằng số chưa làm tròn** (`poolScores(…, false)`).
+6. **Không còn chạy âm thầm như 1.0:**
+   - `g3Week` mà thiếu `ctx.weekSide` thì báo lỗi.
+   - Phiên bản ghi `wy-pro-1.1`.
+
+**Chạy lại luật §2 một lần.** Nhật ký: `g3-log-sua-loi.txt`. Mọi quyết định **giữ nguyên**:
+- Chỉ giữ G3d mức 2 cho khung Ngày: ΔJ +0,025, LOSO 30/30.
+- DW 0,663 → 0,705. Tỉ lệ thất bại 0,56 → 0,54.
+- G3a, G3b, G3c đều vẫn bị bỏ.
+- Như vậy, lỗi nhìn trước gần như không ảnh hưởng tới kết quả. Dù vậy, nó vẫn phải được sửa trước WY-r2.
+
+**Lời đọc kết quả được thu hẹp lại, theo T-008:**
+- Kết luận chỉ là **"G3d mức 2 đạt luật trên tập chỉnh"**.
+  - Khoảng +0,021 trong ΔJ +0,025 đến từ DW.
+  - W2 xấu thêm 0,006.
+  - LOSO 30/30 nghĩa là bỏ bất kỳ một mã nào thì ΔJ gộp vẫn dương. Điều đó **không** có nghĩa cả 30 mã đều tốt lên.
+- **DW là thước đo hồi cứu.** Nó so phía cuối cùng của cấu trúc Ngày với cấu trúc Tuần cha, không so tại thời điểm ra quyết định. Mốc 96% của bộ nhãn tính trên tập cặp khác.
+- **141/289 là tỉ trọng trong các cấu trúc đã thất bại.** Không suy ra "phần lớn cấu trúc vào Phase C đều thất bại".
+- **Kết luận BỎ của G3a/G3b chỉ đúng cho biến thể đã đo.** Câu "không phải lỗi code" ở §3 được rút lại. Bản G3b đầu thiếu điều kiện cắt qua; sau khi sửa, kết luận vẫn là BỎ.
+- **W3 = 0 là hệ quả của cách biểu diễn**: range đang hoạt động luôn kết thúc ở ngày chấm. Vì vậy W3 không phải bằng chứng cho tính nhân quả.
+
