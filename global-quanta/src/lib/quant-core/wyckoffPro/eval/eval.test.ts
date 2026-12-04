@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { goldViolations, phaseAt, type GoldFrame, type GoldStructure } from "./gold";
-import { scoreFrame, poolScores, type Prediction } from "./score";
+import { knownBoundsFn, scoreFrame, poolScores, type Prediction } from "./score";
 import { draftFrame, zigzag } from "./draft";
 import type { Bar } from "../../math";
 
@@ -84,5 +84,21 @@ describe("WP0 — bộ nhãn Wyckoff", () => {
     for (const t of ["SC", "AR", "Spring", "SOS"]) expect(types).toContain(t);
     expect(s!.phases.map((p) => p.phase).join("")).toMatch(/^AB.*E$/);
     expect(s!.confidence).toBe("low");
+  });
+});
+
+describe("biên đã biết (known-at, 04/12/2026)", () => {
+  // Range 10–20; nến 0 là SC râu 8 (dưới biên), AR đỉnh 15 ở nến 2, UA 20 mới xác lập ở nến 6.
+  const hl = [[12, 8], [14, 11], [15, 12], [14, 12], [13, 11], [16, 12], [20, 13], [17, 12]].map(([high, low], i) => ({ date: day(i), high, low }));
+  const f = knownBoundsFn({ start: day(0), support: 10, resistance: 20 }, hl);
+  it("trước UA: kháng cự đã biết = đỉnh chạy (15), không phải biên cuối 20", () => {
+    expect(f(3)).toEqual({ support: 10, resistance: 15 });
+  });
+  it("râu climax dưới biên bị kẹp về biên cuối; từ nến UA biên đã biết = biên cuối", () => {
+    expect(f(0)!.support).toBe(10);
+    expect(f(6)).toEqual({ support: 10, resistance: 20 });
+  });
+  it("trước nến đầu cấu trúc: không có biên", () => {
+    expect(knownBoundsFn({ start: day(2), support: 10, resistance: 20 }, hl)(1)).toBeNull();
   });
 });
