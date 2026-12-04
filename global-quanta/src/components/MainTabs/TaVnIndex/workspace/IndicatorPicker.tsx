@@ -43,6 +43,7 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
   { key: "smc", group: "method", desc: "Smart Money Concepts", kw: "smc order block fvg bos choch" },
   { key: "vsa", group: "method", desc: "Phân tích giá – khối lượng", kw: "vsa volume spread" },
   { key: "wyckoff", group: "method", desc: "Pha Wyckoff", kw: "wyckoff" },
+  { key: "wyckoffPro", group: "method", desc: "Wyckoff Pro — range, sự kiện, pha A–E · khung Ngày/Tuần (thử nghiệm · mô tả, WY-r1 không đạt)", kw: "wyckoff pro range spring sos phase pha" },
   { key: "pring", group: "method", desc: "Mô hình giá (Pattern Scanner v2)", kw: "pring pattern mô hình" },
   { key: "structure", group: "method", desc: "Cấu trúc thị trường đa khung", kw: "mtf structure cấu trúc" },
   { key: "corporate", group: "method", desc: "Sự kiện quyền trên chart", kw: "corporate sự kiện quyền cổ tức" },
