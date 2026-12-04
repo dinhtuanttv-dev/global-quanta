@@ -49,6 +49,41 @@ Ngày 05/12/2026. Quy trình theo tệp 25. Mục 1–2 được commit **trư�
 
 Engine 1.0 giữ nguyên làm mặc định, cho tới khi WY-r2 có kết quả (tệp 25 §4).
 
-## 3. Kết quả
+## 3. Kết quả (chạy một lượt, 05/12/2026)
 
-(điền sau khi chạy)
+Script: `scripts/wyckoff-g3-eval.ts --ablate`. Nhật ký đầy đủ ở `g3-log.txt`.
+
+| Hướng | Ngày | Tuần |
+|---|---|---|
+| G3a chống vỡ vụn | **BỎ**: ΔJ −0,113, W2 tăng 0,48 → 0,57 | **BỎ**: ΔJ −0,002 |
+| G3b JAC sau Phase C | **BỎ**: ΔJ +0,004, dưới ngưỡng 0,01 | **BỎ**: ΔJ +0,004 |
+| G3b JAC cả Phase B | **BỎ**: ΔJ −0,057, W4a 0,87 → 0,75 | **BỎ**: ΔJ −0,026 |
+| G3c phá vỡ chặt hơn (5 mức) | **BỎ**: ΔJ tốt nhất +0,002 | **BỎ**: mọi mức đều ΔJ âm |
+| G3d bối cảnh Tuần mức 1 | ΔJ +0,011 | (không áp dụng) |
+| G3d bối cảnh Tuần mức 2 | **GIỮ**: ΔJ +0,025; LOSO 30/30; không thước đo nào xấu quá 0,02 | (không áp dụng) |
+
+**wy-pro-1.1 = khung Ngày `g3Week: 2`, khung Tuần giữ như 1.0** (`PRO_PARAMS_V11` trong engine.ts).
+
+Khung Ngày, giai đoạn 1+2, toàn thời gian:
+
+| | 1.0 | 1.1 |
+|---|---|---|
+| W1 độ đúng pha | 0,348 | 0,353 |
+| W2 báo nhầm cấu trúc | 0,480 | 0,486 |
+| W4a đúng phía (khi đã chốt) | 0,874 | 0,884 |
+| W4b độ phủ phía | 0,343 | 0,341 |
+| W6 F1 sự kiện | 0,159 | 0,160 |
+| **DW cùng phía Tuần** | **0,663** | **0,705** (bộ nhãn: 0,96) |
+| Số cấu trúc / số nhãn | 1,88 | 1,86 |
+| Tỉ lệ thất bại | 56% | 54% (bộ nhãn: 4%) |
+
+**Đọc kết quả, nói thẳng:**
+- Cải thiện **nhỏ**. DW tăng 4 điểm nhưng vẫn cách xa 96% của bộ nhãn. Engine vẫn tạo gần gấp đôi số cấu trúc so với nhãn, và hơn một nửa trong số đó thất bại.
+- **Lý do G3b gần như không có tác dụng.** JAC sau Phase C chỉ kích hoạt 14 lần trên 30 mã, vì phần lớn cấu trúc vào Phase C rồi thất bại. Đây không phải lỗi code: đã kiểm số lần kích hoạt.
+- **Nguồn thất bại chính.** Chạy mô tả trên khung Ngày từ 2019, có 289 cấu trúc thất bại:
+  - **Spring-fail 89 + UT-fail 52 = 141, gần một nửa.** Engine nhận Spring/UTAD quá dễ, chốt sai phía, rồi giá phá ngược.
+  - SOS-fail 64, SOW-fail 35.
+  - Huỷ sớm ở bước AR 49.
+- G3d mức 2 có ích chính vì nó chặn bớt Spring/UTAD ngược phía Tuần.
+- **Theo luật ở §2, không chạy vòng thử thứ hai trên cùng dữ liệu.** Hướng "Spring/UTAD chặt hơn" chỉ được ghi làm ứng viên. Nếu WY-r2 không đạt, quy tắc dừng ở tệp 25 vẫn áp dụng.
+- 1.1 **chưa** là mặc định và chưa đưa lên UI. Bước tiếp: GPT kiểm định (tệp 25 §3).

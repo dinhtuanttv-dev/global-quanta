@@ -16,7 +16,8 @@ export type ProSide = "long" | "short" | null;
 export type ProKind = "accumulation" | "re-accumulation" | "distribution" | "re-distribution" | "undetermined";
 export type ProEventType =
   | "SC" | "BC" | "AR" | "ST" | "ST-B" | "UA" | "UT" | "Spring" | "UTAD"
-  | "SOS" | "SOW" | "LPS" | "LPSY" | "Test" | "Spring-fail" | "UT-fail" | "SOS-fail" | "SOW-fail";
+  | "SOS" | "SOW" | "LPS" | "LPSY" | "Test" | "Spring-fail" | "UT-fail" | "SOS-fail" | "SOW-fail"
+  | "JAC" | "ICE-break";
 
 export interface ProEvent {
   type: ProEventType;
@@ -91,12 +92,31 @@ export interface ProParams {
   u5SpringVol?: number;
   /** U6 (chỉ khung Ngày): climax tính cả chuỗi nến biên độ ≥ 6,5% (trần/sàn HOSE) và KL cộng 3 nến (1 = bật). */
   u6Vn?: number;
+  // ── G3 (05/12/2026, tệp 26, CHỈ chỉnh trên giai đoạn 1–2). 0 / không đặt = hành vi wy-pro-1.0. ──
+  /** G3a: SOS/SOW quay lại range ở Phase E khi chưa đi đủ 1× chiều cao → lùi về Phase C/B, KHÔNG đóng cấu trúc thất bại. */
+  g3NoFrag?: number;
+  /** G3b: Phase D trong range bằng JAC / phá ICE. 1 = chỉ sau Phase C (cùng phía C), 2 = cả Phase B (JAC chốt phía, sơ đồ #2). */
+  g3Jac?: number;
+  /** G3b: zigzag phụ k × ATR cho đỉnh/đáy Creek/ICE (mặc định 1,5 như G2). */
+  g3MinorK?: number;
+  /** G3b: KL nến JAC ≥ … × trung vị 50 nến (mặc định 1,2 như G2). */
+  g3JacVol?: number;
+  /** G3d (cần ctx.weekSide): chốt phía NGƯỢC khung Tuần → 1 = phá vỡ chặt hơn (confirmBars + 1, breakAtr + 0,5); 2 = thêm: không nhận Spring/UTAD ngược. */
+  g3Week?: number;
 }
+/** Bối cảnh ngoài khung (G3d): phía của cấu trúc Tuần đang hoạt động tại nến i (chỉ từ nến Tuần đã đóng), null = chưa rõ / không có. */
+export interface ProContext { weekSide?: (i: number) => ProSide }
 /** Tham số chốt 04/12/2026 (WP2.1: eExitAtr Ngày 1,5 / Tuần 2) theo lưới CHỈ TRÊN PHẦN TRONG MẪU của bộ nhãn wp0-gold-ai-1 (scripts/wyckoff-pro-eval.ts --grid). Khoá trước WY-r1. */
 export const PRO_PARAMS: Record<"D" | "W", ProParams> = {
   D: { zigK: 3.5, lookback: 40, minLegAtr: 4, arMinShare: 0.25, climaxVol: 1.8, breakAtr: 0, confirmBars: 1, reclaimBars: 3, minBBars: 15, failBars: 10, eShare: 0.25, bRetrace: 0.5, earlyA: 1, eExitAtr: 1.5 },
   W: { zigK: 3.5, lookback: 26, minLegAtr: 4, arMinShare: 0.25, climaxVol: 1.6, breakAtr: 0, confirmBars: 1, reclaimBars: 2, minBBars: 6, failBars: 4, eShare: 0.25, bRetrace: 0.5, earlyA: 0, eExitAtr: 2 },
 };
+/**
+ * wy-pro-1.1 (G3, tệp 26 §3, 05/12/2026): luật giữ / bỏ một lượt trên giai đoạn 1–2 chỉ giữ G3d mức 2 cho khung Ngày
+ * (cần ctx.weekSide từ weekSideFn trong dw.ts). Khung Tuần = 1.0. CHƯA là mặc định: chờ WY-r2 trên giai đoạn 3 (tệp 25 §4).
+ */
+export const WY_PRO_V11_VERSION = "wy-pro-1.1";
+export const PRO_PARAMS_V11: Record<"D" | "W", ProParams> = { D: { ...PRO_PARAMS.D, g3Week: 2 }, W: { ...PRO_PARAMS.W } };
 export interface ProResult { version: string; tf: "D" | "W"; params: ProParams; structures: ProStructure[]; current: ProStructure | null }
 
 interface Pivot { kind: "H" | "L"; index: number; price: number }
@@ -105,7 +125,7 @@ export const kindOf = (stopped: "down" | "up", side: ProSide): ProKind =>
   side === "long" ? (stopped === "down" ? "accumulation" : "re-accumulation")
     : side === "short" ? (stopped === "up" ? "distribution" : "re-distribution") : "undetermined";
 
-export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams> = {}): ProResult {
+export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams> = {}, ctx: ProContext = {}): ProResult {
   const p: ProParams = { ...PRO_PARAMS[tf], ...params };
   const n = bars.length;
   const atr = atrSeries(bars, 14);
@@ -142,6 +162,14 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
   const zig = makeZig(p.zigK);
   const u1 = (p.u1MinorK ?? 0) > 0 && (p.u1MinorK ?? 0) < p.zigK;
   const zigMinor = u1 ? makeZig(p.u1MinorK!) : null;
+  const g3j = p.g3Jac ?? 0;
+  const zigCreek = g3j ? makeZig(p.g3MinorK ?? 1.5) : null;
+  /** G3d: chốt phía `side` ở nến i có ngược phía cấu trúc Tuần không. */
+  const counter = (i: number, side: "long" | "short") => {
+    if (!p.g3Week || !ctx.weekSide) return false;
+    const w = ctx.weekSide(i);
+    return !!w && w !== side;
+  };
 
   // ── Trạng thái cấu trúc ──
   let cand: { pv: Pivot; leg: number; climax: boolean } | null = null;
@@ -152,6 +180,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
   let brk: { up: boolean; first: number; count: number } | null = null;
   let lastEnd = -1, lastStart = -1;
   let cExt = -1, testDone = false; // U5: nến cực trị Spring/UTAD; đã có Test
+  let creekPts: number[] = [], icePts: number[] = []; // G3b: giá đỉnh / đáy phụ trong range ở Phase B–C
 
   const ev = (type: ProEventType, index: number, price: number, conf: number) =>
     S!.events.push({ type, index, date: bars[index].date, price, confirmedIndex: conf, confirmedDate: bars[conf].date });
@@ -206,7 +235,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     ev(down ? "SC" : "BC", c.pv.index, c.pv.price, i);
     if (arPv) ev("AR", arPv.index, arPv.price, i);
     arIdx = arPv ? arPv.index : -1; arProv = arPv ? null : { leg: c.leg };
-    bFrom = -1; stDone = false; cExt = -1; testDone = false; cType = null; sosIdx = -1; eMax = 0; eMaxIdx = -1; reached = false; exc = null; brk = null;
+    bFrom = -1; stDone = false; cExt = -1; testDone = false; creekPts = []; icePts = []; cType = null; sosIdx = -1; eMax = 0; eMaxIdx = -1; reached = false; exc = null; brk = null;
     cand = null;
   };
 
@@ -216,6 +245,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     const pm = zigMinor ? zigMinor(i) : null;
     /** Pivot dùng cho AR / ST / LPS / Test: zigzag phụ khi bật U1, ngược lại zigzag chính. */
     const pvs = u1 ? pm : pv;
+    const pc = zigCreek ? zigCreek(i) : null;
     const a = at(i);
 
     // 1) Ứng viên điểm dừng → chờ AR.
@@ -269,7 +299,13 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
       }
       if (long ? b.close < res : b.close > sup) {
         if (reached) close("done", i);
-        else { ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i); close("failed", i); }
+        else if (p.g3NoFrag) {
+          // G3a: lùi về range thay vì đóng cấu trúc (bộ nhãn chỉ 2–4% cấu trúc thất bại).
+          ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i);
+          if (!cType) { s.side = null; s.kind = "undetermined"; s.schematic = null; }
+          setPhase(cType ? "C" : "B", i);
+          sosIdx = -1; eMax = 0; eMaxIdx = -1;
+        } else { ev(long ? "SOS-fail" : "SOW-fail", i, b.close, i); close("failed", i); }
         continue;
       }
       if (pv && pv.kind === (long ? "H" : "L") && pv.index > sosIdx) {
@@ -289,13 +325,15 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     if (s.phase === "A" && p.bRetrace > 0 && (down ? b.low <= res - p.bRetrace * h : b.high >= sup + p.bRetrace * h)) { bFrom = i; setPhase("B", i); }
 
     // 2c) Phá vỡ: đóng cửa ngoài biên ≥ breakAtr × ATR trong confirmBars nến liên tiếp.
-    const upOut = b.close > res + p.breakAtr * a, dnOut = b.close < sup - p.breakAtr * a;
+    // G3d: phá vỡ sẽ CHỐT phía ngược khung Tuần → đòi chặt hơn.
+    const ctrUp = !s.side && counter(i, "long"), ctrDn = !s.side && counter(i, "short");
+    const upOut = b.close > res + (p.breakAtr + (ctrUp ? 0.5 : 0)) * a, dnOut = b.close < sup - (p.breakAtr + (ctrDn ? 0.5 : 0)) * a;
     if (upOut || dnOut) {
       if (brk && brk.up === upOut) brk.count++;
       else brk = { up: upOut, first: i, count: 1 };
     } else brk = null;
 
-    if (brk && brk.count >= p.confirmBars) {
+    if (brk && brk.count >= p.confirmBars + ((brk.up ? ctrUp : ctrDn) ? 1 : 0)) {
       const up = brk.up, first = brk.first;
       brk = null; exc = null;
       if (s.phase === "D" && s.side === (up ? "long" : "short")) {
@@ -336,6 +374,26 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
 
     // 2e) Phase B/C: đi ra ngoài biên rồi đóng cửa lại trong range → Spring / UTAD (Phase C, nếu Phase B đủ dài và đóng lại trong
     //     reclaimBars nến) hoặc ST-B / UA / UT (Phase B). UTAD chỉ ở cấu trúc sau nhịp tăng; sau nhịp giảm, vượt đỉnh rồi quay lại = UA.
+    if (g3j && (s.phase === "B" || s.phase === "C")) {
+      // G3b: Creek = trung vị ≤ 3 đỉnh phụ cuối ở nửa trên range; ICE = trung vị ≤ 3 đáy phụ cuối ở nửa dưới (cần ≥ 2 điểm, như G2).
+      if (pc && pc.index > s.startIndex) {
+        if (pc.kind === "H" && pc.price <= res && pc.price >= sup + 0.5 * h) creekPts = [...creekPts, pc.price].slice(-3);
+        if (pc.kind === "L" && pc.price >= sup && pc.price <= sup + 0.5 * h) icePts = [...icePts, pc.price].slice(-3);
+      }
+      const med = (xs: number[]) => { const t = [...xs].sort((x, y) => x - y); return t[t.length >> 1]; };
+      const volOk = b.volume >= (p.g3JacVol ?? 1.2) * medVol(i);
+      const canLong = s.phase === "C" ? s.side === "long" : g3j >= 2 && !s.side && !counter(i, "long");
+      const canShort = s.phase === "C" ? s.side === "short" : g3j >= 2 && !s.side && !counter(i, "short");
+      const jac = creekPts.length >= 2 && canLong && volOk && b.close > med(creekPts) && b.close <= res;
+      const ice = !jac && icePts.length >= 2 && canShort && volOk && b.close < med(icePts) && b.close >= sup;
+      if (jac || ice) {
+        if (!s.side) { s.side = jac ? "long" : "short"; s.kind = kindOf(s.stopped, s.side); }
+        s.schematic = cType ? 1 : 2;
+        ev(jac ? "JAC" : "ICE-break", i, b.close, i);
+        setPhase("D", i); sosIdx = -1; exc = null;
+        continue;
+      }
+    }
     if (s.phase === "C" && cType) {
       const long = s.side === "long";
       // U5: Test = pivot cùng phía Spring/UTAD, không vượt cực trị C, KL < trung vị.
@@ -355,7 +413,8 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
         const x = exc.ext, up = exc.up;
         exc = null;
         const volOk = !p.u5SpringVol || bars[x].volume <= p.u5SpringVol * medVol(x);
-        const asC = !cType && s.phase === "B" && i - x <= p.reclaimBars && x - bFrom >= p.minBBars && volOk;
+        const asC = !cType && s.phase === "B" && i - x <= p.reclaimBars && x - bFrom >= p.minBBars && volOk
+          && !((p.g3Week ?? 0) >= 2 && counter(i, up ? "short" : "long"));
         if (up) {
           if (asC && s.stopped === "up") { cType = "UTAD"; cExt = x; ev("UTAD", x, bars[x].high, i); s.side = "short"; s.kind = kindOf(s.stopped, "short"); setPhase("C", x); }
           else {

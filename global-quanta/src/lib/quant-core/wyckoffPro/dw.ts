@@ -52,3 +52,39 @@ export function dayWeekLinks(day: ProResult, weekBars: Bar[], lastDay: string): 
   const week = wyckoffPro(wb, "W");
   return { week, links: linkDayWeek(day, week, wb) };
 }
+
+/**
+ * G3d (tệp 26): phía cấu trúc Tuần tại mỗi nến Ngày, CHỈ từ nến Tuần đã đóng trước tuần của nến Ngày đó.
+ * Phát lại sự kiện theo nến xác nhận (engine không vẽ lại — W7 = 0), nên một lượt chạy Tuần là đủ:
+ *   Spring / SOS / JAC → mua; UTAD / SOW / ICE-break → bán; Spring-fail / UT-fail → bỏ; SOS-fail / SOW-fail → bỏ nếu chưa có Phase C.
+ * Giới hạn: ngày kết thúc cấu trúc Tuần có thể là nến đỉnh (trước nến phát hiện) → bỏ phía sớm hơn một chút (thận trọng, không nhìn trước phía).
+ */
+export function weekSideFn(week: ProResult, weekBars: Pick<Bar, "date">[], dayBars: Pick<Bar, "date">[]): (i: number) => ProSide {
+  const wk = weekBars.map((b) => weekKey(b.date));
+  const memo = new Map<number, ProSide>();
+  const atWeek = (k: number): ProSide => {
+    if (memo.has(k)) return memo.get(k)!;
+    let side: ProSide = null;
+    const s = [...week.structures].reverse().find((x) => x.createdIndex <= k && x.startIndex <= k && (x.endIndex == null || x.endIndex >= k));
+    if (s) {
+      let hadC = false;
+      for (const e of [...s.events].filter((x) => x.confirmedIndex <= k).sort((a, b) => a.confirmedIndex - b.confirmedIndex)) {
+        if (e.type === "Spring" || e.type === "UTAD") { hadC = true; side = e.type === "Spring" ? "long" : "short"; }
+        else if (e.type === "SOS" || e.type === "JAC") side = "long";
+        else if (e.type === "SOW" || e.type === "ICE-break") side = "short";
+        else if (e.type === "Spring-fail" || e.type === "UT-fail") side = null;
+        else if ((e.type === "SOS-fail" || e.type === "SOW-fail") && !hadC) side = null;
+      }
+    }
+    memo.set(k, side);
+    return side;
+  };
+  const kOf: number[] = [];
+  let k = -1;
+  for (const d of dayBars) {
+    const dk = weekKey(d.date);
+    while (k + 1 < wk.length && wk[k + 1] < dk) k++;
+    kOf.push(k);
+  }
+  return (i: number) => (kOf[i] != null && kOf[i] >= 0 ? atWeek(kOf[i]) : null);
+}
