@@ -2,7 +2,9 @@
 //   Đường giá trong cấu trúc chuẩn hoá: giá → (giá − hỗ trợ) / (kháng cự − hỗ trợ), thời gian → 0..1, lấy mẫu lại N điểm.
 //   So với đường lý tưởng của mẫu (schematicPath, chỉ phần tới pha hiện tại) bằng DTW (co giãn thời gian); độ giống = 1 / (1 + d̄ / 0,25),
 //   d̄ = khoảng cách DTW trung bình mỗi bước. CHỈ MÔ TẢ — không phải xác suất; xem độ đúng trên bộ nhãn ở tệp 23.
-import type { ProPhase } from "./engine";
+//   Hiển thị theo yêu cầu người dùng (04/12/2026) dù kết quả đo âm tính: chưa rõ phía → hiện mẫu giống nhất CỦA MỖI PHÍA
+//   (không chọn phía hộ); đã rõ phía → chỉ so trong mẫu cùng phía. Nhãn luôn ghi "không dự báo phía".
+import type { ProPhase, ProStructure } from "./engine";
 import { WYCKOFF_SCHEMATICS, type SchematicId, type SchematicTemplate } from "./schematics";
 
 export const SHAPE_N = 48;
@@ -63,4 +65,20 @@ export function rankShapes(inp: ShapeInput): ShapeMatch[] {
     })
     .filter((x): x is ShapeMatch => x != null)
     .sort((a, b) => b.similarity - a.similarity);
+}
+
+export interface StructureShape { side: "long" | "short" | null; long: ShapeMatch | null; short: ShapeMatch | null }
+
+/**
+ * Độ giống hình của một cấu trúc engine (đường đóng cửa từ ngày bắt đầu tới ngày kết thúc / nến cuối của `hist`).
+ * Chưa rõ phía → mẫu giống nhất của MỖI phía; đã rõ phía → chỉ phía đó (phía kia null).
+ */
+export function structureShape(s: Pick<ProStructure, "start" | "end" | "support" | "resistance" | "phase" | "status" | "stopped" | "side" | "schematic">,
+  hist: { date: string; close: number }[]): StructureShape | null {
+  const closes = hist.filter((h) => h.date >= s.start && (!s.end || h.date <= s.end)).map((h) => h.close);
+  const all = rankShapes({ closes, support: s.support, resistance: s.resistance, phase: s.phase, done: s.status !== "active", stopped: s.stopped,
+    side: s.side, schematic: s.side ? s.schematic : null });
+  if (!all.length) return null;
+  const sideOf = (id: SchematicId) => WYCKOFF_SCHEMATICS.find((t) => t.id === id)!.side;
+  return { side: s.side, long: all.find((m) => sideOf(m.id) === "long") ?? null, short: all.find((m) => sideOf(m.id) === "short") ?? null };
 }

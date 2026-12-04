@@ -1,4 +1,4 @@
-# 23 · G6: độ giống sơ đồ theo đường giá. Kết quả âm tính, không đưa lên giao diện
+# 23 · G6: độ giống sơ đồ theo đường giá. Kết quả âm tính, hiển thị theo yêu cầu kèm cảnh báo
 
 Ngày 04/12/2026. Đây là bước 4/5 (tệp 19 §4).
 
@@ -34,7 +34,17 @@ Chỉ các cấu trúc nhãn đã xong, thuộc phần trong mẫu. Script: `scr
 
 ## 3. Quyết định
 
-- **Không hiển thị** "độ giống hình" trên chart hay trong thẻ, vì sẽ gây hiểu sai.
-- Giữ module và script đo để làm mốc, ví dụ nếu sau này thêm khối lượng vào phép so.
-- Phần nhận dạng mẫu đang hiển thị vẫn là `matchSchematic` theo **chuỗi sự kiện**. Nó chỉ gán mẫu khi đã có sự kiện Phase C/D (tệp 19).
+**Bản đầu (04/12):** không hiển thị.
+
+**Sửa ngày 04/12, theo yêu cầu người dùng** ("G6: độ giống hình vẫn hiển thị"): hiện trên chart trong lớp Wyckoff Pro, chỉ cho cấu trúc hiện tại, ở một dòng chữ nhạt phía trên range. Cách hiện được thiết kế để không gây hiểu sai:
+
+- **Chưa rõ phía:** hiện mẫu giống nhất **của mỗi phía**, ví dụ HPG khung Ngày: `Giống hình: Tích luỹ #1 70% · Tái phân phối 73%`. Không chọn phía hộ người xem, vì trước Phase D hình dạng đoán phía kém cả đoán theo phía đa số (§2).
+- **Đã rõ phía** (engine đã khẳng định): chỉ so trong các mẫu cùng phía, ví dụ GMD khung Ngày: `Tái tích luỹ (Spring) 70%`.
+- Dòng chữ luôn kèm **"(chỉ hình dạng, không dự báo phía)"**.
+- % là độ giống hình (1 / (1 + d̄ / 0,25)), **không phải xác suất**.
+- Mã nguồn: `structureShape()` trong `shape.ts`; vẽ ở `wyckoffProScene.ts`.
+
+Những điều không đổi:
+- Phần nhận dạng mẫu "gần mẫu …" trên nhãn range vẫn là `matchSchematic` theo **chuỗi sự kiện**. Nó chỉ gán mẫu khi đã có sự kiện Phase C/D (tệp 19).
 - Không chạy thêm biến thể để "cứu" kết quả trên cùng bộ nhãn. Làm vậy là tinh chỉnh tới khi đẹp.
+- Độ giống hình **không** đi vào engine, Smart Note hay điểm số nào.
