@@ -5,7 +5,7 @@ import { closedWeeks, linkDayWeek, weekKey } from "./dw";
 
 const st = (o: Partial<ProStructure>): ProStructure => ({
   id: "x", stopped: "down", climax: true, kind: "accumulation", side: "long", schematic: null, startIndex: 0, start: "2026-01-09", createdIndex: 1,
-  endIndex: null, end: null, status: "active", support: 8, resistance: 12, phase: "B", phases: [{ phase: "A", fromIndex: 0, from: "2026-01-09" }], events: [], ...o,
+  endIndex: null, end: null, closedIndex: null, status: "active", support: 8, resistance: 12, phase: "B", phases: [{ phase: "A", fromIndex: 0, from: "2026-01-09" }], events: [], ...o,
 });
 const res = (structures: ProStructure[], tf: "D" | "W"): ProResult => ({ version: "wy-pro-1.0", tf, params: {} as ProResult["params"], structures, current: structures.find((s) => s.status === "active") ?? null });
 const weeks = ["2026-01-09", "2026-01-16", "2026-01-23", "2026-01-30", "2026-02-06", "2026-02-13"].map((date) => ({ date }));
