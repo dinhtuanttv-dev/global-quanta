@@ -59,6 +59,7 @@ import { useElliottV4 } from "../../../hooks/useElliottV4";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
 import { wyckoffAnnotate } from "../../../lib/quant-core/wyckoffPro/annotate";
+import { dayWeekLinks } from "../../../lib/quant-core/wyckoffPro/dw";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
 import { TA_INDICES } from "./TickerSelector";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -775,12 +776,17 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Wyckoff Pro (thử nghiệm · mô tả): chỉ tải lịch sử dài khi bật lớp, chỉ khung Ngày / Tuần; engine thấy 750 nến cuối như dòng trong thẻ Wyckoff.
   const wyProTf: "D" | "W" | null = layerState?.wyckoffPro && (timeframe === "D" || timeframe === "W") ? timeframe : null;
   const wyProHist = useElliottHistory(wyProTf ? ticker : null, wyProTf ?? "D");
+  // Ngày ↔ Tuần: khi chart khung Ngày, tải thêm lịch sử Tuần để gắn mỗi cấu trúc Ngày với cấu trúc Tuần chứa nó (docs/wyckoff-pro/22).
+  const wyProWeek = useElliottHistory(wyProTf === "D" ? ticker : null, "W");
   const wyckoffProScene = useMemo(() => {
     const b = wyProHist.data?.bars;
     if (!wyProTf || !b || wyProHist.data?.tf !== wyProTf || b.length < (wyProTf === "D" ? 60 : 30)) return null;
     const win = b.slice(-750);
-    const result = wyckoffPro(win, wyProTf); return { result, hist: win.map((x) => ({ date: x.date, close: x.close })), ann: wyckoffAnnotate(win, result, wyProTf) };
-  }, [wyProHist.data, wyProTf]);
+    const result = wyckoffPro(win, wyProTf);
+    const wb = wyProTf === "D" && wyProWeek.data?.tf === "W" ? wyProWeek.data.bars.slice(-750) : null;
+    const links = wb && wb.length >= 30 ? dayWeekLinks(result, wb, win[win.length - 1].date).links : null;
+    return { result, hist: win.map((x) => ({ date: x.date, close: x.close })), ann: wyckoffAnnotate(win, result, wyProTf), links };
+  }, [wyProHist.data, wyProWeek.data, wyProTf]);
   const elliottScene = useMemo(() => {
     if (intradayElliott) {
       const p = elliottPick > 0 ? intradayElliott.alternates?.[elliottPick - 1] ?? intradayElliott : intradayElliott;

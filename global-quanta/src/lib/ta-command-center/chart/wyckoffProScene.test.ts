@@ -111,4 +111,14 @@ describe("Lớp chart Wyckoff Pro", () => {
     expect(items.some((i) => i.kind === "text" && i.label.text === "JAC·")).toBe(true);
     expect(items.some((i) => i.kind === "text" && i.label.text === "PS·")).toBe(false);
   });
+
+  it("Ngày ↔ Tuần: vẽ mờ range Tuần chứa cấu trúc hiện tại + ghi quan hệ phía trong nhãn", () => {
+    const s = st({ side: "long" });
+    const links = [{ dayId: "x", relation: "opposite" as const, knownFrom: "2026-01-09",
+      week: { id: "W1", kind: "distribution" as const, side: "short" as const, phaseAtStart: "B" as const, phaseNow: "D" as const, status: "active" as const, support: 9, resistance: 13, start: "2026-01-09", end: null } }];
+    const items = wyckoffProItems({ result: res([s], s), hist, links }, chart);
+    expect(items.find((i) => i.kind === "zone" && i.label?.text.startsWith("Tuần:"))).toMatchObject({ top: 26, bottom: 18, label: { text: "Tuần: Phân phối · Phase D" } });
+    const z = items.find((i) => i.kind === "zone" && i.label?.text.startsWith("Wyckoff Pro"));
+    expect(z && "label" in z && z.label?.text).toContain("Tuần NGƯỢC phía");
+  });
 });
