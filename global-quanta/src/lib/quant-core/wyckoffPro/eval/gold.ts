@@ -73,7 +73,7 @@ export interface GoldSymbol { symbol: string; frames: { D: GoldFrame; W: GoldFra
 export interface WyGoldSet {
   version: string;
   /** Giai đoạn 1: 10 mã; giai đoạn 2: thêm 20 mã (docs/wyckoff-pro/02 §2). */
-  stage: 1 | 2;
+  stage: 1 | 2 | 3;
   status: "draft" | "approved";
   approvedBy: string | null;
   approvedAt: string | null;
