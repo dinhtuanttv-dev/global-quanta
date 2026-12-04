@@ -24,9 +24,36 @@ export interface FrameScore {
   /** Số bước nhãn chuẩn ở C/D/E có phía; số bước engine đã chốt hướng trong đó. */ sideN?: number; sideCommittedN?: number;
   /** W4a (cổng, tệp 07 sửa 04/12/2026): đúng hướng trong số bước engine ĐÃ chốt hướng. */ sideCommitted?: number | null;
   /** W4b (cổng): độ phủ = bước engine đã chốt hướng / bước nhãn chuẩn ở C/D/E có phía. */ sideCoverage?: number | null;
-  /** W5 */ rangeIoU: number | null;
+  /** W5 (hồi cứu): mỗi cấu trúc gold so với range dự báo trùng nhiều nhất, dùng biên CUỐI của gold. */ rangeIoU: number | null;
+  /** W5s (mô tả, 04/12/2026): theo từng bước gold có cấu trúc, độ trùng GIÁ giữa biên cuối gold và range engine đang báo (0 nếu engine không báo). */
+  rangeIoUStep?: number | null;
+  /** W5k (mô tả, 04/12/2026): như W5s nhưng dùng biên gold ĐÃ BIẾT tới ngày đó (knownBoundsAt) — không phạt engine vì biên mở rộng về sau (UA / ST-B). */
+  rangeIoUKnown?: number | null;
   /** W6 */ eventF1: number | null; eventBy: Record<string, { tp: number; fp: number; fn: number }>;
   /** W7 */ repaint: number | null;
+}
+
+/** Nến tối thiểu cho biên known-at. */
+export interface HLBar { date: string; high: number; low: number }
+
+/**
+ * Biên gold ĐÃ BIẾT tại nến `i` (04/12/2026, T-005 §4): biên cuối (support/resistance) có thể chỉ được xác lập ở UA / ST-B nhiều tháng
+ * sau Phase A. Tại nến i, biên đã biết = cực trị chạy từ nến đầu cấu trúc tới i, kẹp trong biên cuối:
+ *   support_i = max(support, min low[start..i]),  resistance_i = min(resistance, max high[start..i]).
+ * Râu climax / Spring / UTAD vượt biên cuối bị kẹp lại, nên không làm rộng biên. Trả về hàm theo chỉ số nến.
+ */
+export function knownBoundsFn(g: Pick<GoldStructure, "start" | "support" | "resistance">, bars: HLBar[]): (i: number) => { support: number; resistance: number } | null {
+  const i0 = bars.findIndex((b) => b.date >= g.start);
+  if (i0 < 0) return () => null;
+  const lo: number[] = [], hi: number[] = [];
+  let mn = Infinity, mx = -Infinity;
+  for (let i = i0; i < bars.length; i++) { mn = Math.min(mn, bars[i].low); mx = Math.max(mx, bars[i].high); lo.push(mn); hi.push(mx); }
+  return (i: number) => {
+    if (i < i0) return null;
+    const k = i - i0;
+    const support = Math.max(g.support, lo[k]), resistance = Math.min(g.resistance, hi[k]);
+    return resistance > support ? { support, resistance } : { support: g.support, resistance: g.resistance };
+  };
 }
 
 const ratio = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 1000 : null);
@@ -47,7 +74,7 @@ function iou1(a0: number, a1: number, b0: number, b1: number) {
  * Chấm một khung. `dates` = các ngày nến của khung (để quy đổi sai lệch ngày ra số nến), `from`..`until` giới hạn đoạn chấm
  * (VD chỉ ngoài mẫu). tol = sai lệch cho phép khi khớp sự kiện (nến).
  */
-export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], opts: { from?: string; until?: string; tol?: number } = {}): FrameScore {
+export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], opts: { from?: string; until?: string; tol?: number; bars?: HLBar[] } = {}): FrameScore {
   const from = opts.from ?? gold.from;
   const until = opts.until ?? "9999-12-31";
   const tol = opts.tol ?? (gold.tf === "W" ? 1 : 3);
@@ -56,6 +83,9 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
   const steps = pred.steps.filter((s) => inWin(s.date));
 
   let gSteps = 0, phaseOk = 0, noneSteps = 0, falseAct = 0, stale = 0, sideN = 0, sideOk = 0, commN = 0;
+  let iouStep = 0, iouKnown = 0;
+  const kb = new Map<string, ReturnType<typeof knownBoundsFn>>();
+  const barIdx = opts.bars ? new Map(opts.bars.map((b, i) => [b.date, i] as const)) : null;
   const byN: Partial<Record<WyPhase, number>> = {}, byOk: Partial<Record<WyPhase, number>> = {};
   for (const st of steps) {
     const g = goldStructureAt(gold, st.date);
@@ -69,6 +99,14 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
     byN[gp] = (byN[gp] ?? 0) + 1;
     if (st.active && st.phase === gp) { phaseOk++; byOk[gp] = (byOk[gp] ?? 0) + 1; }
     if (st.active && st.range && st.range.end < g.start) stale++;
+    if (st.active && st.range) {
+      iouStep += iou1(g.support, g.resistance, st.range.support, st.range.resistance);
+      if (opts.bars && barIdx) {
+        if (!kb.has(g.id)) kb.set(g.id, knownBoundsFn(g, opts.bars));
+        const k = kb.get(g.id)!(barIdx.get(st.date) ?? -1) ?? { support: g.support, resistance: g.resistance };
+        iouKnown += iou1(k.support, k.resistance, st.range.support, st.range.resistance);
+      }
+    }
     if (gp === "C" || gp === "D" || gp === "E") {
       const gs = sideOf(g.kind);
       if (gs) { sideN++; if (st.active && st.side === gs) sideOk++; if (st.active && st.side) commN++; }
@@ -121,6 +159,8 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
     sideAcc: ratio(sideOk, sideN),
     sideN, sideCommittedN: commN, sideCommitted: ratio(sideOk, commN), sideCoverage: ratio(commN, sideN),
     rangeIoU: ious.length ? Math.round((ious.reduce((a, b) => a + b, 0) / ious.length) * 1000) / 1000 : null,
+    rangeIoUStep: ratio(iouStep, gSteps),
+    rangeIoUKnown: opts.bars ? ratio(iouKnown, gSteps) : null,
     eventF1: f1, eventBy,
     repaint: pred.repaint ? ratio(pred.repaint.changed, pred.repaint.checked) : null,
   };
@@ -145,6 +185,8 @@ export function poolScores(xs: FrameScore[]): Omit<FrameScore, "phaseAccBy" | "e
     sideCommitted: w((x) => x.sideCommitted ?? null, (x) => x.sideCommittedN ?? 0),
     sideCoverage: w((x) => x.sideCoverage ?? null, (x) => x.sideN ?? 0),
     rangeIoU: w((x) => x.rangeIoU, () => 1),
+    rangeIoUStep: w((x) => x.rangeIoUStep ?? null, (x) => x.goldSteps),
+    rangeIoUKnown: w((x) => x.rangeIoUKnown ?? null, (x) => x.goldSteps),
     eventF1: w((x) => x.eventF1, evTot),
     repaint: w((x) => x.repaint, () => 1),
   };

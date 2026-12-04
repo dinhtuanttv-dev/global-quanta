@@ -97,6 +97,7 @@ Engine chạy **tiến theo thời gian**. Mỗi bước (Ngày: 5 phiên, Tuầ
 | W4a | Đúng hướng khi đã chốt | Như W4 nhưng chỉ tính các bước engine **đã** chốt hướng. |
 | W4b | Độ phủ hướng | Số bước engine đã chốt hướng / số bước gold ở C/D/E có phía. |
 | W5 | Độ trùng range | Với mỗi cấu trúc gold: độ trùng lớn nhất (thời gian × giá) với các range engine đã báo. |
+| W5s, W5k | Độ trùng giá theo bước (mô tả, từ 04/12/2026) | Mỗi bước gold có cấu trúc: độ trùng giá giữa biên gold và range engine đang báo (0 nếu engine không báo). W5s dùng biên cuối; W5k dùng **biên đã biết** tới ngày đó (tệp 14). Không thuộc cổng. |
 | W6 | F1 sự kiện | Theo nhóm vai trò (climax, AR, ST, C, test, phá vỡ, LPS, thất bại), sai lệch ± 3 phiên (Ngày) hoặc ± 1 tuần (Tuần). Chỉ tính sự kiện **đã xác nhận** tại thời điểm đó. |
 | W7 | Vẽ lại | Trong cùng một range, sự kiện đã xác nhận ở bước trước mà biến mất ở bước sau. |
 

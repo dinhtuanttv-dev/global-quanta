@@ -82,9 +82,9 @@ async function main() {
       const dates = bars.map((b) => b.date);
       for (const engine of ["v2", "v3"] as const) {
         const pred = walk(bars, f.from, tf, engine, s.symbol === "VNINDEX");
-        rows.push({ symbol: s.symbol, tf, engine, sample: "in", score: scoreFrame(f, pred, dates, { until: f.inSampleUntil }) });
+        rows.push({ symbol: s.symbol, tf, engine, sample: "in", score: scoreFrame(f, pred, dates, { until: f.inSampleUntil, bars }) });
         const next = dates.find((d) => d > f.inSampleUntil) ?? "9999-12-31";
-        rows.push({ symbol: s.symbol, tf, engine, sample: "out", score: scoreFrame(f, pred, dates, { from: next }) });
+        rows.push({ symbol: s.symbol, tf, engine, sample: "out", score: scoreFrame(f, pred, dates, { from: next, bars }) });
       }
       console.log(`${s.symbol} ${tf} xong (${Math.round((Date.now() - t0) / 1000)} giây)`);
     }
@@ -100,7 +100,7 @@ async function main() {
     pooled, rows,
   };
   fs.writeFileSync(OUT, JSON.stringify(report, null, 1) + "\n");
-  console.table(Object.fromEntries(Object.entries(pooled).map(([k, v]) => [k, { phaseAcc: v.phaseAcc, falseActive: v.falseActive, staleRange: v.staleRange, sideAcc: v.sideAcc, sideCommitted: v.sideCommitted, sideCoverage: v.sideCoverage, rangeIoU: v.rangeIoU, eventF1: v.eventF1, repaint: v.repaint }])));
+  console.table(Object.fromEntries(Object.entries(pooled).map(([k, v]) => [k, { phaseAcc: v.phaseAcc, falseActive: v.falseActive, staleRange: v.staleRange, sideAcc: v.sideAcc, sideCommitted: v.sideCommitted, sideCoverage: v.sideCoverage, rangeIoU: v.rangeIoU, rangeIoUStep: v.rangeIoUStep, rangeIoUKnown: v.rangeIoUKnown, eventF1: v.eventF1, repaint: v.repaint }])));
   console.log(`Đã ghi ${path.relative(process.cwd(), OUT)} · ${Math.round((Date.now() - t0) / 1000)} giây`);
 }
 

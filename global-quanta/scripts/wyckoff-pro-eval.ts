@@ -67,12 +67,12 @@ async function evalParams(params: { D?: Partial<ProParams>; W?: Partial<ProParam
     const bars = cache.get(key)!;
     const f = s.frames[tf];
     const pred = walkPro(bars, f.from, f.inSampleUntil, tf, params[tf] ?? {});
-    rows.push({ symbol: s.symbol, tf, score: scoreFrame(f, pred, bars.map((b) => b.date), { until: f.inSampleUntil }) });
+    rows.push({ symbol: s.symbol, tf, score: scoreFrame(f, pred, bars.map((b) => b.date), { until: f.inSampleUntil, bars }) });
   }
   return { rows, D: poolScores(rows.filter((r) => r.tf === "D").map((r) => r.score)), W: poolScores(rows.filter((r) => r.tf === "W").map((r) => r.score)) };
 }
 
-const fmt = (x: ReturnType<typeof poolScores>) => ({ phaseAcc: x.phaseAcc, falseActive: x.falseActive, staleRange: x.staleRange, sideAcc: x.sideAcc, sideCommitted: x.sideCommitted, sideCoverage: x.sideCoverage, rangeIoU: x.rangeIoU, eventF1: x.eventF1, repaint: x.repaint });
+const fmt = (x: ReturnType<typeof poolScores>) => ({ phaseAcc: x.phaseAcc, falseActive: x.falseActive, staleRange: x.staleRange, sideAcc: x.sideAcc, sideCommitted: x.sideCommitted, sideCoverage: x.sideCoverage, rangeIoU: x.rangeIoU, rangeIoUStep: x.rangeIoUStep, rangeIoUKnown: x.rangeIoUKnown, eventF1: x.eventF1, repaint: x.repaint });
 
 /** Điểm gộp để so bộ tham số (chỉ trong mẫu): W1 + W4 + W5 + W6 − W2 − 2·W3. */
 const objective = (x: ReturnType<typeof poolScores>) => (x.phaseAcc ?? 0) + (x.sideAcc ?? 0) + (x.rangeIoU ?? 0) + (x.eventF1 ?? 0) - (x.falseActive ?? 0) - 2 * (x.staleRange ?? 0);
