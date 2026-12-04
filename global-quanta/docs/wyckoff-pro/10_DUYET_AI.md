@@ -69,6 +69,7 @@
 ## 5. GPT kiểm toán (T-005)
 
 - 04/12, 06:50: giao GPT duyệt mù bản nháp. Lần 1 lỗi do tham số thời gian; lần 2 GPT chạm hạn mức sử dụng (mở lại 10:20), **chưa có kết quả**.
-- **Việc còn lại:** sau 10:20, GPT kiểm toán độc lập bộ nhãn đã khoá trên một mẫu cấu trúc, báo tỉ lệ đồng ý từng trường (kiểu, phía, biên, pha, kết cục).
+- **04/12, 12:30–13:30: đã chạy xong** trên 58/141 cấu trúc (tệp 09). Kết quả và các sửa đổi: tệp 12, bộ nhãn `wp0-gold-ai-2`.
+- **Việc còn lại (cũ):** sau 10:20, GPT kiểm toán độc lập bộ nhãn đã khoá trên một mẫu cấu trúc, báo tỉ lệ đồng ý từng trường (kiểu, phía, biên, pha, kết cục).
   - Bất đồng được Claude chấp nhận thì gom vào bản `wp0-gold-ai-2`, có nhật ký từng thay đổi, chốt **trước** WY-r1.
   - Số mốc v2/v3 được đo lại trên bản đó.

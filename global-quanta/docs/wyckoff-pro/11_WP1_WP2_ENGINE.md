@@ -1,6 +1,7 @@
 # 11 · WP1 + WP2: engine `wy-pro-1.0` (range cấu trúc + máy trạng thái A→E)
 
 > **Trạng thái 04/12/2026: bản nháp nghiên cứu, CHƯA dùng trên giao diện.** v3 vẫn là engine hiển thị cho tới khi engine mới qua cổng WY-r1 (tệp 07).
+> **Bộ nhãn đã thay bằng `wp0-gold-ai-2`** (tệp 12). Số của engine trên bản 2 ở tệp 12 §5; các bảng dưới đây là số trên bản 1.
 > Mọi con số dưới đây chỉ tính trên phần **trong mẫu** của bộ nhãn `wp0-gold-ai-1`: Ngày tới 31/12/2023, Tuần tới 31/12/2021. Phần ngoài mẫu **chưa chạy**, để dành cho WY-r1 sau khi prereg được commit.
 
 ## 1. Mã

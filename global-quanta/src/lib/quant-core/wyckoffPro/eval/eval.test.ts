@@ -42,6 +42,10 @@ describe("WP0 — bộ nhãn Wyckoff", () => {
     expect(goldViolations(F([S({ events: [{ type: "SOS", date: "2021-03-02", price: 81 }] })])).join()).toMatch(/SOS .* ở pha A/);
     expect(goldViolations(F([s, S({ id: "y", start: "2021-06-15", phases: [{ phase: "A", from: "2021-06-15" }] })])).join()).toMatch(/chồng lên/);
     expect(goldViolations(F([S({ phases: [{ phase: "B", from: "2021-03-01" }] })])).join()).toMatch(/pha đầu phải là A/);
+    // gold-ai-2 (T-005): pha sau ngày kết thúc; Spring không thủng hỗ trợ; UTAD không vượt kháng cự.
+    expect(goldViolations(F([S({ end: "2021-05-20" , events: S().events.slice(0, 3) })])).join()).toMatch(/pha E bắt đầu 2021-06-01 sau ngày kết thúc/);
+    expect(goldViolations(F([S({ events: [...S().events.slice(0, 2), { type: "Spring", date: "2021-05-01", price: 71 }, S().events[3]] })])).join()).toMatch(/Spring 2021-05-01 \(71\) không thủng hỗ trợ/);
+    expect(goldViolations(F([S({ kind: "distribution", events: [{ type: "BC", date: "2021-03-01", price: 80 }, { type: "AR", date: "2021-03-08", price: 70 }, { type: "UTAD", date: "2021-05-01", price: 79.5 }, { type: "SOW", date: "2021-06-01", price: 69 }] })])).join()).toMatch(/UTAD 2021-05-01 \(79.5\) không vượt kháng cự/);
   });
 
   it("chấm: dự báo trùng gold -> điểm tối đa; range CŨ (kết thúc trước cấu trúc gold) bị đếm; ngoài cấu trúc mà báo hoạt động = dương tính giả", () => {
