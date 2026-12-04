@@ -1,17 +1,23 @@
 // Wyckoff Pro · WP0 — dựng bộ nhãn từ BẢN MÔ TẢ DUYỆT (spec.ts) + lịch sử dài Gateway.
 // Mỗi sự kiện ghi ngày gần đúng (hoặc cửa sổ "a..b"); resolver lấy đúng nến cực trị trong cửa sổ (đáy/đỉnh theo vai trò),
 // suy ra pha A–E, biên range (SC/BC + AR), rồi kiểm tiêu chí bằng goldViolations.
-//   npx vite-node scripts/wyckoff-wp0-review/resolve.ts [histDir] [--only=MÃ,..] [--dump=tệp.json] [--write [--lock]]
+//   npx vite-node scripts/wyckoff-wp0-review/resolve.ts [histDir] [--stage=2] [--only=MÃ,..] [--dump=tệp.json] [--write [--lock]]
+//   --stage=2: bộ nhãn giai đoạn 2 (20 mã, spec-s2.ts → gold/wp0s2.gold.json, tệp riêng — mã băm giai đoạn 1 không đổi).
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { EVENT_GROUP, goldViolations, sideOf, type GoldEvent, type GoldFrame, type GoldStructure, type WyEventType, type WyGoldSet, type WyPhase } from "../../src/lib/quant-core/wyckoffPro/eval/gold";
 import { DRAFT_PARAMS } from "../../src/lib/quant-core/wyckoffPro/eval/draft";
-import { REVIEW, REVIEW_APPROVED_BY, REVIEW_META, type SpecStructure } from "./spec";
+import { REVIEW as REVIEW_S1, REVIEW_APPROVED_BY as BY_S1, REVIEW_META as META_S1, type SpecStructure } from "./spec";
+import { REVIEW_S2, REVIEW_APPROVED_BY_S2, REVIEW_META_S2 } from "./spec-s2";
 
 type Row = [string, number, number, number, number, number];
-const GOLD = path.resolve(__dirname, "../../src/lib/quant-core/wyckoffPro/gold/wp0.gold.json");
 const args = process.argv.slice(2);
+const STAGE2 = args.includes("--stage=2");
+const GOLD = path.resolve(__dirname, `../../src/lib/quant-core/wyckoffPro/gold/${STAGE2 ? "wp0s2" : "wp0"}.gold.json`);
+const REVIEW = STAGE2 ? REVIEW_S2 : REVIEW_S1;
+const REVIEW_META = STAGE2 ? REVIEW_META_S2 : META_S1;
+const REVIEW_APPROVED_BY = STAGE2 ? REVIEW_APPROVED_BY_S2 : BY_S1;
 const HIST = args.find((a) => !a.startsWith("--"));
 const ONLY = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 const BASE = "https://gateway-production-1da0.up.railway.app";
@@ -143,7 +149,8 @@ export function resolveStructure(r: Row[], tf: "D" | "W", s: SpecStructure): Gol
 }
 
 async function main() {
-  const prev: WyGoldSet = JSON.parse(fs.readFileSync(GOLD, "utf8"));
+  const prev: WyGoldSet = fs.existsSync(GOLD) ? JSON.parse(fs.readFileSync(GOLD, "utf8"))
+    : { stage: 2, draftMethod: "không dùng bản nháp tự động làm đầu vào ghi nhãn; nhãn viết trực tiếp từ zigzag + bản nháp wp0-draft-1 để tham khảo" } as unknown as WyGoldSet;
   // Bộ nhãn đã khoá chỉ được THAY bằng phiên bản mới (--supersede, version khác), ghi lại phiên bản trước + mã băm.
   const locked = prev.status === "approved" && !(args.includes("--supersede") && prev.version !== REVIEW_META.version);
   if (locked && args.includes("--write")) throw new Error("Bộ nhãn đã khoá — không ghi đè (dùng --supersede với version mới).");
@@ -178,7 +185,7 @@ async function main() {
   if (args.includes("--write")) {
     if (bad) throw new Error(`${bad} vi phạm — không ghi.`);
     const set: WyGoldSet = { ...prev, ...REVIEW_META, asOf, symbols };
-    if (prev.status === "approved") set.previous = { version: prev.version, sha256: prev.sha256, approvedAt: prev.approvedAt };
+    if (prev.status === "approved" && prev.sha256) set.previous = { version: prev.version, sha256: prev.sha256, approvedAt: prev.approvedAt };
     if (args.includes("--lock")) {
       // Khoá: mã băm SHA-256 của khối symbols (cùng cách tính với scripts/wyckoff-wp0-baseline.ts). Từ đây không ghi đè được nữa.
       set.status = "approved";
