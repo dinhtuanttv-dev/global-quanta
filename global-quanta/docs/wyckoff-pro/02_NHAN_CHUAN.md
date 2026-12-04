@@ -38,6 +38,7 @@ Danh sách trộn đủ loại: chỉ số, ngân hàng, bất động sản, th
    - Script đo từ chối chạy nếu mã băm không khớp.
    - Từ đó engine không được nhìn bộ nhãn khi chạy.
 4. Báo cáo kèm **tỉ lệ cấu trúc bị người dùng sửa**, để biết bản nháp tốt hay xấu.
+5. **04/12/2026:** người dùng giao Claude duyệt thay (có GPT kiểm toán). Quy trình, quy ước bổ sung và kết quả: tệp 10.
 
 ### 2.3 Định dạng (`wyckoffPro/eval/gold.ts`)
 

@@ -1,26 +1,38 @@
 # 08 · Số mốc WP0: engine v2 / v3 trên bộ nhãn
 
-> **Trạng thái 04/12/2026: tính trên BẢN NHÁP** (`wp0-gold-draft-1`, giai đoạn 1, 10 mã, 159 cấu trúc, chưa duyệt).
-> Số dưới đây chỉ để kiểm đường ống và xem trước, **không dùng để kết luận**. Sau khi người dùng duyệt và khoá mã băm, chạy lại `npx vite-node scripts/wyckoff-wp0-baseline.ts` và thay bảng này.
+> **Trạng thái 04/12/2026: CHÍNH THỨC** trên bộ nhãn đã khoá `wp0-gold-ai-1` (giai đoạn 1, 10 mã, 141 cấu trúc, SHA-256 `d989d1f0…`).
+> Bộ nhãn do AI duyệt theo uỷ quyền của người dùng, xem tệp 10. Nếu có bản `wp0-gold-ai-2` sau kiểm toán GPT, chạy lại `npx vite-node scripts/wyckoff-wp0-baseline.ts` và thay bảng này.
 
 **Cách đo:**
 - Tiến theo thời gian: bước 5 phiên (Ngày) / 2 tuần (Tuần), mỗi bước engine thấy tối đa 750 nến.
 - Thước đo W1–W7 như tệp 02 §4.
-- Kết quả đầy đủ theo từng mã nằm ở `src/lib/quant-core/wyckoffPro/eval/wp0-baseline.json`.
+- Kết quả theo từng mã nằm ở `src/lib/quant-core/wyckoffPro/eval/wp0-baseline.json`.
 
 | Engine · khung · mẫu | W1 độ đúng pha | W2 dương tính giả | W3 range cũ | W4 đúng hướng | W5 trùng range | W6 F1 sự kiện | W7 vẽ lại |
 |---|---|---|---|---|---|---|---|
-| v2 · Ngày · trong mẫu | 0,201 | 0,669 | 0,146 | 0,387 | 0,194 | 0,026 | 0,046 |
-| v2 · Ngày · ngoài mẫu | 0,187 | 0,741 | **0,276** | 0,458 | 0,187 | 0,052 | 0,046 |
-| v2 · Tuần · trong mẫu | 0,275 | 0,591 | 0,260 | 0,525 | 0,171 | 0,075 | 0,019 |
-| v2 · Tuần · ngoài mẫu | 0,262 | 0,802 | 0,258 | 0,431 | 0,142 | 0,032 | 0,019 |
-| v3 · Ngày · trong mẫu | 0,125 | 0,460 | 0,027 | 0,218 | 0,170 | 0,065 | 0,011 |
-| v3 · Ngày · ngoài mẫu | 0,133 | 0,384 | 0,030 | 0,197 | 0,205 | 0,068 | 0,011 |
-| v3 · Tuần · trong mẫu | 0,128 | 0,320 | 0,020 | 0,118 | 0,168 | 0,082 | 0,003 |
-| v3 · Tuần · ngoài mẫu | 0,100 | 0,500 | 0,068 | 0,197 | 0,141 | 0,087 | 0,003 |
+| v2 · Ngày · trong mẫu | 0,294 | 0,500 | 0,173 | 0,520 | 0,287 | 0,052 | 0,046 |
+| v2 · Ngày · ngoài mẫu | 0,200 | 0,403 | 0,118 | 0,447 | 0,218 | 0,056 | 0,046 |
+| v2 · Tuần · trong mẫu | 0,245 | 0,581 | 0,309 | 0,490 | 0,263 | 0,054 | 0,019 |
+| v2 · Tuần · ngoài mẫu | 0,227 | 0,752 | **0,376** | 0,475 | 0,255 | 0,061 | 0,019 |
+| v3 · Ngày · trong mẫu | 0,091 | 0,371 | 0,017 | 0,296 | 0,157 | 0,085 | 0,011 |
+| v3 · Ngày · ngoài mẫu | 0,090 | 0,537 | 0,012 | 0,311 | 0,218 | 0,055 | 0,011 |
+| v3 · Tuần · trong mẫu | 0,120 | 0,426 | 0,029 | 0,220 | 0,191 | 0,057 | 0,003 |
+| v3 · Tuần · ngoài mẫu | 0,138 | 0,395 | 0,085 | 0,248 | 0,222 | 0,150 | 0,003 |
 
-**Đọc sơ bộ (chờ bộ nhãn duyệt):**
-- **v2, W3 range cũ:** khoảng 15–28% số bước có cấu trúc, v2 đang báo một range đã kết thúc **trước** khi cấu trúc hiện tại bắt đầu. Đây là đo trực tiếp lỗi L1, cùng hiện tượng trong ảnh người dùng gửi.
-- **v2, W2 dương tính giả:** khoảng 60–80% số bước không có cấu trúc mà v2 vẫn báo đang hoạt động, vì v2 gần như luôn tìm được một vùng nén trong 120 nến.
-- **v3:** ít range cũ và ít dương tính giả hơn v2, nhưng đúng pha và đúng hướng thấp hơn.
-- **Cả hai engine:** F1 sự kiện rất thấp (< 0,1). Chưa có engine nào đạt mức mô tả tin được.
+**Đọc:**
+- **v2, W3 range cũ:** 12–38% số bước có cấu trúc, v2 báo một range đã kết thúc **trước** khi cấu trúc hiện tại bắt đầu. Tệ nhất ở khung Tuần (31–38%). Đây là lỗi L1, cùng hiện tượng trong ảnh người dùng gửi.
+- **v2, W1 độ đúng pha:** chỉ 20–29%. **W4 đúng hướng** từ Phase C trở đi khoảng 45–52%, ngang tung đồng xu.
+- **v2, W2 dương tính giả:** 40–75%. Ở các đoạn không có cấu trúc, v2 vẫn thường báo "đang hoạt động".
+- **v3:** ít range cũ (1–9%) nhưng đúng pha (9–14%) và đúng hướng (22–31%) còn kém hơn v2.
+- **Cả hai engine:** F1 sự kiện < 0,15. Chưa engine nào đạt mức mô tả tin được.
+
+**Mốc cổng WY-r1 (a)** cho engine mới, theo tệp 07, tính trên phần ngoài mẫu:
+
+| Thước đo | Điều kiện (tệp 07) | Mức cần đạt · Ngày | Mức cần đạt · Tuần |
+|---|---|---|---|
+| W1 | ≥ v2 + 15 điểm % | ≥ 0,350 | ≥ 0,377 |
+| W3 | ≤ 5% và ≤ ½ v2 | ≤ 0,050 | ≤ 0,050 |
+| W2 | ≤ v2 | ≤ 0,403 | ≤ 0,752 |
+| W6 | ≥ v2 + 0,10 | ≥ 0,156 | ≥ 0,161 |
+| W7 | ≤ 1% | ≤ 0,010 | ≤ 0,010 |
+| W4 | ≥ 60% | ≥ 0,60 | ≥ 0,60 |

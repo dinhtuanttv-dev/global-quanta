@@ -1,10 +1,10 @@
 {
  "version": "WP0-baseline-1",
- "generatedAt": "2026-12-03T23:12:22.684Z",
+ "generatedAt": "2026-12-04T00:06:36.050Z",
  "gold": {
-  "version": "wp0-gold-draft-1",
-  "status": "draft",
-  "sha256": "c1a759b9190b41f1e154f190f9937c8d89158925d56ffb474e02c08a4d9e130f",
+  "version": "wp0-gold-ai-1",
+  "status": "approved",
+  "sha256": "d989d1f08eee7002e0900562002a385b796962c5075b910ac27f5d5b05d9b9d2",
   "stage": 1
  },
  "method": {
@@ -13,151 +13,151 @@
    "D": 5,
    "W": 2
   },
-  "note": "BẢN NHÁP — chỉ kiểm đường ống, không dùng kết luận."
+  "note": "Bộ nhãn đã duyệt."
  },
  "pooled": {
   "v2|D|in": {
    "frames": 10,
    "steps": 1493,
-   "goldSteps": 1254,
-   "phaseAcc": 0.201,
-   "falseActive": 0.669,
-   "staleRange": 0.146,
-   "sideAcc": 0.387,
-   "rangeIoU": 0.194,
-   "eventF1": 0.026,
+   "goldSteps": 1315,
+   "phaseAcc": 0.294,
+   "falseActive": 0.5,
+   "staleRange": 0.173,
+   "sideAcc": 0.52,
+   "rangeIoU": 0.287,
+   "eventF1": 0.052,
    "repaint": 0.046
   },
   "v2|D|out": {
    "frames": 10,
    "steps": 1460,
-   "goldSteps": 1116,
-   "phaseAcc": 0.187,
-   "falseActive": 0.741,
-   "staleRange": 0.276,
-   "sideAcc": 0.458,
-   "rangeIoU": 0.187,
-   "eventF1": 0.052,
+   "goldSteps": 1393,
+   "phaseAcc": 0.2,
+   "falseActive": 0.403,
+   "staleRange": 0.118,
+   "sideAcc": 0.447,
+   "rangeIoU": 0.218,
+   "eventF1": 0.056,
    "repaint": 0.046
   },
   "v2|D|all": {
    "frames": 20,
    "steps": 2953,
-   "goldSteps": 2370,
-   "phaseAcc": 0.195,
-   "falseActive": 0.712,
-   "staleRange": 0.207,
-   "sideAcc": 0.421,
-   "rangeIoU": 0.19,
-   "eventF1": 0.04,
+   "goldSteps": 2708,
+   "phaseAcc": 0.246,
+   "falseActive": 0.473,
+   "staleRange": 0.144,
+   "sideAcc": 0.482,
+   "rangeIoU": 0.253,
+   "eventF1": 0.054,
    "repaint": 0.046
   },
   "v2|W|in": {
    "frames": 10,
    "steps": 2110,
-   "goldSteps": 1597,
-   "phaseAcc": 0.275,
-   "falseActive": 0.591,
-   "staleRange": 0.26,
-   "sideAcc": 0.525,
-   "rangeIoU": 0.171,
-   "eventF1": 0.075,
+   "goldSteps": 1185,
+   "phaseAcc": 0.245,
+   "falseActive": 0.581,
+   "staleRange": 0.309,
+   "sideAcc": 0.49,
+   "rangeIoU": 0.263,
+   "eventF1": 0.054,
    "repaint": 0.019
   },
   "v2|W|out": {
    "frames": 10,
    "steps": 1277,
-   "goldSteps": 1095,
-   "phaseAcc": 0.262,
-   "falseActive": 0.802,
-   "staleRange": 0.258,
-   "sideAcc": 0.431,
-   "rangeIoU": 0.142,
-   "eventF1": 0.032,
+   "goldSteps": 1148,
+   "phaseAcc": 0.227,
+   "falseActive": 0.752,
+   "staleRange": 0.376,
+   "sideAcc": 0.475,
+   "rangeIoU": 0.255,
+   "eventF1": 0.061,
    "repaint": 0.019
   },
   "v2|W|all": {
    "frames": 20,
    "steps": 3387,
-   "goldSteps": 2692,
-   "phaseAcc": 0.27,
-   "falseActive": 0.646,
-   "staleRange": 0.259,
-   "sideAcc": 0.487,
-   "rangeIoU": 0.156,
-   "eventF1": 0.059,
+   "goldSteps": 2333,
+   "phaseAcc": 0.236,
+   "falseActive": 0.602,
+   "staleRange": 0.342,
+   "sideAcc": 0.483,
+   "rangeIoU": 0.259,
+   "eventF1": 0.057,
    "repaint": 0.019
   },
   "v3|D|in": {
    "frames": 10,
    "steps": 1493,
-   "goldSteps": 1254,
-   "phaseAcc": 0.125,
-   "falseActive": 0.46,
-   "staleRange": 0.027,
-   "sideAcc": 0.218,
-   "rangeIoU": 0.17,
-   "eventF1": 0.065,
+   "goldSteps": 1315,
+   "phaseAcc": 0.091,
+   "falseActive": 0.371,
+   "staleRange": 0.017,
+   "sideAcc": 0.296,
+   "rangeIoU": 0.157,
+   "eventF1": 0.085,
    "repaint": 0.011
   },
   "v3|D|out": {
    "frames": 10,
    "steps": 1460,
-   "goldSteps": 1116,
-   "phaseAcc": 0.133,
-   "falseActive": 0.384,
-   "staleRange": 0.03,
-   "sideAcc": 0.197,
-   "rangeIoU": 0.205,
-   "eventF1": 0.068,
+   "goldSteps": 1393,
+   "phaseAcc": 0.09,
+   "falseActive": 0.537,
+   "staleRange": 0.012,
+   "sideAcc": 0.311,
+   "rangeIoU": 0.218,
+   "eventF1": 0.055,
    "repaint": 0.011
   },
   "v3|D|all": {
    "frames": 20,
    "steps": 2953,
-   "goldSteps": 2370,
-   "phaseAcc": 0.129,
-   "falseActive": 0.415,
-   "staleRange": 0.028,
-   "sideAcc": 0.208,
-   "rangeIoU": 0.188,
-   "eventF1": 0.066,
+   "goldSteps": 2708,
+   "phaseAcc": 0.09,
+   "falseActive": 0.416,
+   "staleRange": 0.014,
+   "sideAcc": 0.304,
+   "rangeIoU": 0.187,
+   "eventF1": 0.07,
    "repaint": 0.011
   },
   "v3|W|in": {
    "frames": 10,
    "steps": 2110,
-   "goldSteps": 1597,
-   "phaseAcc": 0.128,
-   "falseActive": 0.32,
-   "staleRange": 0.02,
-   "sideAcc": 0.118,
-   "rangeIoU": 0.168,
-   "eventF1": 0.082,
+   "goldSteps": 1185,
+   "phaseAcc": 0.12,
+   "falseActive": 0.426,
+   "staleRange": 0.029,
+   "sideAcc": 0.22,
+   "rangeIoU": 0.191,
+   "eventF1": 0.057,
    "repaint": 0.003
   },
   "v3|W|out": {
    "frames": 10,
    "steps": 1277,
-   "goldSteps": 1095,
-   "phaseAcc": 0.1,
-   "falseActive": 0.5,
-   "staleRange": 0.068,
-   "sideAcc": 0.197,
-   "rangeIoU": 0.141,
-   "eventF1": 0.087,
+   "goldSteps": 1148,
+   "phaseAcc": 0.138,
+   "falseActive": 0.395,
+   "staleRange": 0.085,
+   "sideAcc": 0.248,
+   "rangeIoU": 0.222,
+   "eventF1": 0.15,
    "repaint": 0.003
   },
   "v3|W|all": {
    "frames": 20,
    "steps": 3387,
-   "goldSteps": 2692,
-   "phaseAcc": 0.117,
-   "falseActive": 0.367,
-   "staleRange": 0.04,
-   "sideAcc": 0.151,
-   "rangeIoU": 0.155,
-   "eventF1": 0.084,
+   "goldSteps": 2333,
+   "phaseAcc": 0.129,
+   "falseActive": 0.422,
+   "staleRange": 0.057,
+   "sideAcc": 0.234,
+   "rangeIoU": 0.207,
+   "eventF1": 0.098,
    "repaint": 0.003
   }
  },
@@ -169,44 +169,50 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 114,
-    "phaseAcc": 0.044,
+    "goldSteps": 131,
+    "phaseAcc": 0.198,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.152,
+     "B": 0.371,
+     "D": 0,
      "E": 0,
-     "D": 0
+     "C": 0
     },
-    "falseActive": 0.543,
-    "staleRange": 0.053,
-    "sideAcc": 0.035,
-    "rangeIoU": 0.238,
+    "falseActive": 0.167,
+    "staleRange": 0.084,
+    "sideAcc": 0.1,
+    "rangeIoU": 0.25,
     "eventF1": 0,
     "eventBy": {
-     "AR": {
+     "climax": {
       "tp": 0,
       "fp": 0,
       "fn": 5
      },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 12
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
+     },
      "breakout": {
       "tp": 0,
       "fp": 2,
-      "fn": 4
+      "fn": 5
      },
      "LPS": {
       "tp": 0,
       "fp": 1,
-      "fn": 2
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
+      "fn": 4
      },
      "C": {
       "tp": 0,
       "fp": 15,
-      "fn": 0
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -224,43 +230,55 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 98,
-    "phaseAcc": 0.031,
+    "goldSteps": 139,
+    "phaseAcc": 0.151,
     "phaseAccBy": {
-     "B": 0.25,
-     "E": 0.022,
-     "A": 0
+     "B": 0.181,
+     "D": 0,
+     "E": 0,
+     "A": 0,
+     "C": 1
     },
-    "falseActive": 0.771,
-    "staleRange": 0.143,
-    "sideAcc": 0.312,
-    "rangeIoU": 0.092,
-    "eventF1": 0,
+    "falseActive": 0.143,
+    "staleRange": 0.007,
+    "sideAcc": 0.636,
+    "rangeIoU": 0.227,
+    "eventF1": 0.034,
     "eventBy": {
      "breakout": {
       "tp": 0,
       "fp": 9,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 2
+      "fn": 3
      },
      "climax": {
       "tp": 0,
       "fp": 0,
-      "fn": 1
+      "fn": 2
      },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 1
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 9
      },
      "C": {
-      "tp": 0,
-      "fp": 22,
+      "tp": 1,
+      "fp": 21,
       "fn": 0
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -278,53 +296,54 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 114,
-    "phaseAcc": 0.211,
+    "goldSteps": 131,
+    "phaseAcc": 0.092,
     "phaseAccBy": {
      "A": 0,
      "B": 0,
-     "E": 0.522,
-     "D": 0
+     "D": 0,
+     "E": 0.632,
+     "C": 0
     },
-    "falseActive": 0.429,
-    "staleRange": 0.018,
-    "sideAcc": 0.421,
-    "rangeIoU": 0.196,
-    "eventF1": 0.105,
+    "falseActive": 0.667,
+    "staleRange": 0.023,
+    "sideAcc": 0.567,
+    "rangeIoU": 0.191,
+    "eventF1": 0.124,
     "eventBy": {
-     "AR": {
+     "climax": {
       "tp": 0,
       "fp": 1,
       "fn": 5
      },
+     "ST": {
+      "tp": 3,
+      "fp": 17,
+      "fn": 9
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 6
+     },
      "breakout": {
-      "tp": 4,
-      "fp": 11,
-      "fn": 0
+      "tp": 2,
+      "fp": 13,
+      "fn": 3
      },
      "LPS": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 2
+      "tp": 1,
+      "fp": 10,
+      "fn": 3
      },
-     "ST": {
+     "C": {
       "tp": 0,
-      "fp": 20,
+      "fp": 3,
       "fn": 2
      },
      "minorBreak": {
       "tp": 0,
       "fp": 9,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
       "fn": 0
      },
      "fail": {
@@ -348,42 +367,54 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 98,
-    "phaseAcc": 0.214,
+    "goldSteps": 139,
+    "phaseAcc": 0.058,
     "phaseAccBy": {
-     "B": 0.25,
-     "E": 0.204,
-     "A": 1
+     "B": 0,
+     "D": 0.091,
+     "E": 1,
+     "A": 0,
+     "C": 0
     },
-    "falseActive": 0.021,
+    "falseActive": 0.429,
     "staleRange": 0,
-    "sideAcc": 0.194,
-    "rangeIoU": 0.202,
-    "eventF1": 0.082,
+    "sideAcc": 0.909,
+    "rangeIoU": 0.168,
+    "eventF1": 0.063,
     "eventBy": {
      "breakout": {
-      "tp": 2,
-      "fp": 9,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
+      "tp": 1,
+      "fp": 10,
       "fn": 2
      },
      "climax": {
       "tp": 0,
       "fp": 1,
-      "fn": 1
+      "fn": 2
      },
      "AR": {
       "tp": 0,
       "fp": 1,
-      "fn": 1
+      "fn": 3
      },
      "ST": {
       "tp": 0,
       "fp": 10,
+      "fn": 9
+     },
+     "C": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 4,
       "fn": 0
      },
      "minorBreak": {
@@ -392,11 +423,6 @@
       "fn": 0
      },
      "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "C": {
       "tp": 0,
       "fp": 1,
       "fn": 0
@@ -412,40 +438,45 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 153,
-    "phaseAcc": 0.288,
+    "goldSteps": 196,
+    "phaseAcc": 0.26,
     "phaseAccBy": {
      "A": 0,
-     "B": 0,
+     "B": 0.343,
      "D": 0,
-     "E": 0.329,
+     "E": 0.239,
      "C": 1
     },
-    "falseActive": 0.9,
-    "staleRange": 0.392,
-    "sideAcc": 0.459,
-    "rangeIoU": 0.14,
-    "eventF1": 0.05,
+    "falseActive": 0.757,
+    "staleRange": 0.342,
+    "sideAcc": 0.397,
+    "rangeIoU": 0.199,
+    "eventF1": 0,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 3
+      "fn": 5
      },
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
+      "fn": 5
      },
      "breakout": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 2
+      "tp": 0,
+      "fp": 5,
+      "fn": 5
      },
      "C": {
       "tp": 0,
       "fp": 15,
-      "fn": 1
+      "fn": 2
      },
      "test": {
       "tp": 0,
@@ -455,12 +486,7 @@
      "LPS": {
       "tp": 0,
       "fp": 5,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
+      "fn": 3
      },
      "prelim": {
       "tp": 0,
@@ -478,44 +504,55 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 102,
-    "phaseAcc": 0.098,
+    "goldSteps": 100,
+    "phaseAcc": 0.14,
     "phaseAccBy": {
-     "E": 0.164,
      "A": 0,
-     "B": 0,
-     "D": 0
+     "B": 0.22,
+     "C": 0,
+     "D": 0,
+     "E": 0.083
     },
-    "falseActive": 0.76,
-    "staleRange": 0.275,
-    "sideAcc": 0.149,
-    "rangeIoU": 0.062,
+    "falseActive": 0.778,
+    "staleRange": 0.26,
+    "sideAcc": 0.048,
+    "rangeIoU": 0.234,
     "eventF1": 0,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
+      "fn": 4
      },
-     "breakout": {
+     "ST": {
       "tp": 0,
-      "fp": 2,
+      "fp": 0,
+      "fn": 9
+     },
+     "C": {
+      "tp": 0,
+      "fp": 14,
       "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 2,
-      "fn": 1
+      "fn": 2
      },
-     "ST": {
+     "breakout": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "test": {
       "tp": 0,
       "fp": 0,
       "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 14,
-      "fn": 0
      },
      "prelim": {
       "tp": 0,
@@ -533,40 +570,45 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 153,
-    "phaseAcc": 0.255,
+    "goldSteps": 196,
+    "phaseAcc": 0.173,
     "phaseAccBy": {
-     "A": 0.25,
-     "B": 0.083,
+     "A": 0.157,
+     "B": 0.03,
      "D": 0,
-     "E": 0.376,
+     "E": 0.522,
      "C": 0
     },
-    "falseActive": 0.188,
-    "staleRange": 0,
-    "sideAcc": 0.312,
-    "rangeIoU": 0.292,
-    "eventF1": 0.107,
+    "falseActive": 0.622,
+    "staleRange": 0.005,
+    "sideAcc": 0.308,
+    "rangeIoU": 0.242,
+    "eventF1": 0.116,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 5
+     },
      "AR": {
       "tp": 0,
       "fp": 1,
-      "fn": 3
+      "fn": 5
      },
      "ST": {
       "tp": 1,
       "fp": 16,
-      "fn": 1
+      "fn": 4
      },
      "breakout": {
-      "tp": 1,
-      "fp": 10,
-      "fn": 2
+      "tp": 2,
+      "fp": 9,
+      "fn": 3
      },
      "C": {
       "tp": 0,
       "fp": 1,
-      "fn": 1
+      "fn": 2
      },
      "test": {
       "tp": 0,
@@ -576,12 +618,7 @@
      "LPS": {
       "tp": 1,
       "fp": 6,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
+      "fn": 2
      },
      "minorBreak": {
       "tp": 0,
@@ -609,39 +646,55 @@
    "sample": "out",
    "score": {
     "steps": 127,
-    "goldSteps": 102,
-    "phaseAcc": 0.196,
+    "goldSteps": 100,
+    "phaseAcc": 0,
     "phaseAccBy": {
-     "E": 0.328,
      "A": 0,
      "B": 0,
-     "D": 0
+     "C": 0,
+     "D": 0,
+     "E": 0
     },
     "falseActive": 0,
-    "staleRange": 0,
-    "sideAcc": 0.299,
-    "rangeIoU": 0.088,
-    "eventF1": 0.111,
+    "staleRange": 0.12,
+    "sideAcc": 0,
+    "rangeIoU": 0.07,
+    "eventF1": 0.056,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
+      "fn": 4
      },
-     "breakout": {
+     "ST": {
+      "tp": 1,
+      "fp": 7,
+      "fn": 8
+     },
+     "C": {
       "tp": 0,
-      "fp": 3,
+      "fp": 0,
       "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 1,
-      "fn": 1
+      "fn": 2
      },
-     "ST": {
-      "tp": 1,
-      "fp": 7,
-      "fn": 0
+     "breakout": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      }
     },
     "repaint": 0
@@ -654,20 +707,25 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 129,
-    "phaseAcc": 0.085,
+    "goldSteps": 133,
+    "phaseAcc": 0.12,
     "phaseAccBy": {
      "A": 0,
-     "B": 0,
-     "E": 0.105,
-     "D": 0
+     "B": 0.206,
+     "D": 0.071,
+     "E": 0.067
     },
-    "falseActive": 0.4,
-    "staleRange": 0.085,
-    "sideAcc": 0.296,
-    "rangeIoU": 0.131,
-    "eventF1": 0,
+    "falseActive": 0.375,
+    "staleRange": 0.18,
+    "sideAcc": 0.207,
+    "rangeIoU": 0.284,
+    "eventF1": 0.053,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 5
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
@@ -676,21 +734,16 @@
      "ST": {
       "tp": 0,
       "fp": 1,
-      "fn": 2
+      "fn": 10
      },
      "breakout": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 4
+      "tp": 2,
+      "fp": 6,
+      "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 8,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
       "fn": 1
      },
      "prelim": {
@@ -714,29 +767,25 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 136,
-    "phaseAcc": 0.228,
+    "goldSteps": 126,
+    "phaseAcc": 0.151,
     "phaseAccBy": {
-     "B": 0,
-     "E": 0.313,
+     "B": 0.182,
+     "D": 0.045,
+     "E": 0.444,
      "A": 0,
-     "D": 0
+     "C": 0.286
     },
-    "falseActive": 0.3,
-    "staleRange": 0.176,
-    "sideAcc": 0.468,
-    "rangeIoU": 0.183,
-    "eventF1": 0.093,
+    "falseActive": 0.45,
+    "staleRange": 0.135,
+    "sideAcc": 0.342,
+    "rangeIoU": 0.334,
+    "eventF1": 0.08,
     "eventBy": {
      "breakout": {
-      "tp": 2,
-      "fp": 6,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 2
+      "tp": 1,
+      "fp": 7,
+      "fn": 3
      },
      "climax": {
       "tp": 0,
@@ -751,12 +800,17 @@
      "ST": {
       "tp": 0,
       "fp": 1,
-      "fn": 2
+      "fn": 6
      },
      "C": {
       "tp": 0,
       "fp": 13,
-      "fn": 0
+      "fn": 2
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -774,20 +828,25 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 129,
-    "phaseAcc": 0.24,
+    "goldSteps": 133,
+    "phaseAcc": 0.068,
     "phaseAccBy": {
-     "A": 0,
+     "A": 0.083,
      "B": 0,
-     "E": 0.295,
-     "D": 0
+     "D": 0,
+     "E": 0.4
     },
-    "falseActive": 0.45,
-    "staleRange": 0.109,
-    "sideAcc": 0.259,
-    "rangeIoU": 0.125,
-    "eventF1": 0.022,
+    "falseActive": 0.5,
+    "staleRange": 0,
+    "sideAcc": 0.345,
+    "rangeIoU": 0.074,
+    "eventF1": 0.04,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 5
+     },
      "AR": {
       "tp": 0,
       "fp": 2,
@@ -796,21 +855,16 @@
      "ST": {
       "tp": 0,
       "fp": 25,
-      "fn": 2
+      "fn": 10
      },
      "breakout": {
-      "tp": 1,
-      "fp": 17,
-      "fn": 3
+      "tp": 2,
+      "fp": 16,
+      "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 14,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
       "fn": 1
      },
      "C": {
@@ -844,29 +898,25 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 136,
-    "phaseAcc": 0.154,
+    "goldSteps": 126,
+    "phaseAcc": 0.151,
     "phaseAccBy": {
-     "B": 0,
-     "E": 0.131,
-     "A": 0.125,
-     "D": 0.6
+     "B": 0.136,
+     "D": 0.182,
+     "E": 0.111,
+     "A": 0.227,
+     "C": 0
     },
-    "falseActive": 0.9,
+    "falseActive": 0.75,
     "staleRange": 0,
-    "sideAcc": 0.22,
-    "rangeIoU": 0.099,
-    "eventF1": 0,
+    "sideAcc": 0.237,
+    "rangeIoU": 0.076,
+    "eventF1": 0.04,
     "eventBy": {
      "breakout": {
       "tp": 0,
       "fp": 10,
       "fn": 4
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 2
      },
      "climax": {
       "tp": 0,
@@ -881,7 +931,17 @@
      "ST": {
       "tp": 0,
       "fp": 24,
-      "fn": 2
+      "fn": 6
+     },
+     "C": {
+      "tp": 2,
+      "fp": 2,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 3
      },
      "fail": {
       "tp": 0,
@@ -896,11 +956,6 @@
      "minorBreak": {
       "tp": 0,
       "fp": 13,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 4,
       "fn": 0
      },
      "test": {
@@ -919,20 +974,26 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 143,
-    "phaseAcc": 0.469,
+    "goldSteps": 172,
+    "phaseAcc": 0.291,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.556,
+     "B": 0.407,
      "D": 0,
-     "E": 0.852
+     "E": 0.583,
+     "C": 0.304
     },
-    "falseActive": 0.678,
-    "staleRange": 0.434,
-    "sideAcc": 0.779,
-    "rangeIoU": 0.213,
-    "eventF1": 0.08,
+    "falseActive": 0.525,
+    "staleRange": 0.477,
+    "sideAcc": 0.63,
+    "rangeIoU": 0.322,
+    "eventF1": 0,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 4
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
@@ -941,31 +1002,31 @@
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 3
+      "fn": 6
      },
      "breakout": {
-      "tp": 2,
-      "fp": 6,
-      "fn": 2
+      "tp": 0,
+      "fp": 8,
+      "fn": 3
      },
      "LPS": {
       "tp": 0,
       "fp": 6,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
+      "fn": 3
      },
      "C": {
       "tp": 0,
       "fp": 12,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 6,
       "fn": 0
      }
     },
@@ -979,53 +1040,54 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 118,
-    "phaseAcc": 0.432,
+    "goldSteps": 97,
+    "phaseAcc": 0.124,
     "phaseAccBy": {
-     "E": 0.455,
+     "B": 0.205,
+     "D": 0,
+     "E": 0.214,
      "A": 0,
-     "B": 0,
-     "D": 0
+     "C": 0
     },
-    "falseActive": 1,
-    "staleRange": 0.042,
-    "sideAcc": 0.531,
-    "rangeIoU": 0.03,
-    "eventF1": 0,
+    "falseActive": 0.839,
+    "staleRange": 0.402,
+    "sideAcc": 0.4,
+    "rangeIoU": 0.309,
+    "eventF1": 0.154,
     "eventBy": {
-     "AR": {
+     "ST": {
       "tp": 0,
-      "fp": 0,
-      "fn": 1
+      "fp": 1,
+      "fn": 6
      },
      "breakout": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
+      "tp": 2,
+      "fp": 1,
+      "fn": 3
      },
      "climax": {
       "tp": 0,
       "fp": 2,
-      "fn": 0
+      "fn": 3
      },
-     "ST": {
+     "AR": {
       "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "LPS": {
+      "tp": 1,
       "fp": 1,
+      "fn": 2
+     },
+     "C": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
       "fn": 0
      }
     },
@@ -1039,53 +1101,59 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 143,
-    "phaseAcc": 0.14,
+    "goldSteps": 172,
+    "phaseAcc": 0.11,
     "phaseAccBy": {
-     "A": 0.267,
-     "B": 0.148,
-     "D": 0.28,
-     "E": 0.016
+     "A": 0.311,
+     "B": 0.074,
+     "D": 0,
+     "E": 0.028,
+     "C": 0
     },
-    "falseActive": 0.333,
-    "staleRange": 0.077,
-    "sideAcc": 0.012,
-    "rangeIoU": 0.321,
-    "eventF1": 0.061,
+    "falseActive": 0.295,
+    "staleRange": 0,
+    "sideAcc": 0.014,
+    "rangeIoU": 0.182,
+    "eventF1": 0,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 4
+     },
      "AR": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 3
+      "tp": 0,
+      "fp": 5,
+      "fn": 4
      },
      "ST": {
-      "tp": 1,
-      "fp": 12,
-      "fn": 2
+      "tp": 0,
+      "fp": 13,
+      "fn": 6
      },
      "breakout": {
       "tp": 0,
       "fp": 6,
-      "fn": 4
+      "fn": 3
      },
      "LPS": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
+      "fn": 3
      },
      "C": {
       "tp": 0,
       "fp": 4,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 9,
       "fn": 0
      },
      "fail": {
@@ -1109,34 +1177,50 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 118,
-    "phaseAcc": 0,
+    "goldSteps": 97,
+    "phaseAcc": 0.237,
     "phaseAccBy": {
+     "B": 0.341,
+     "D": 0,
      "E": 0,
-     "A": 0,
-     "B": 0,
-     "D": 0
+     "A": 0.348,
+     "C": 0
     },
-    "falseActive": 0.1,
+    "falseActive": 0.484,
     "staleRange": 0,
-    "sideAcc": 0.097,
-    "rangeIoU": 0,
-    "eventF1": 0,
+    "sideAcc": 0.067,
+    "rangeIoU": 0.252,
+    "eventF1": 0.226,
     "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
+     "ST": {
+      "tp": 3,
+      "fp": 5,
+      "fn": 3
      },
      "breakout": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
+      "tp": 1,
+      "fp": 1,
+      "fn": 4
      },
-     "ST": {
+     "climax": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 3
+     },
+     "LPS": {
       "tp": 0,
-      "fp": 8,
-      "fn": 0
+      "fp": 0,
+      "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
      },
      "minorBreak": {
       "tp": 0,
@@ -1152,11 +1236,6 @@
       "tp": 0,
       "fp": 3,
       "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
      }
     },
     "repaint": 0
@@ -1169,48 +1248,50 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 146,
-    "phaseAcc": 0.24,
+    "goldSteps": 143,
+    "phaseAcc": 0.392,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.294,
-     "E": 0.5
+     "C": 0.563,
+     "D": 0.071,
+     "E": 0.743,
+     "B": 0.426
     },
-    "falseActive": 0,
-    "staleRange": 0,
-    "sideAcc": 0.433,
-    "rangeIoU": 0.017,
-    "eventF1": 0,
+    "falseActive": 0.833,
+    "staleRange": 0.196,
+    "sideAcc": 0.708,
+    "rangeIoU": 0.279,
+    "eventF1": 0.097,
     "eventBy": {
+     "climax": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 3
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 1
+      "fn": 5
      },
      "C": {
       "tp": 0,
       "fp": 19,
-      "fn": 0
+      "fn": 3
      },
-     "climax": {
+     "breakout": {
+      "tp": 2,
+      "fp": 7,
+      "fn": 2
+     },
+     "ST": {
       "tp": 0,
-      "fp": 2,
-      "fn": 0
+      "fp": 1,
+      "fn": 5
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -1229,40 +1310,54 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.178,
+    "phaseAcc": 0.329,
     "phaseAccBy": {
-     "E": 0.178
+     "B": 0.258,
+     "D": 0.167,
+     "A": 0,
+     "C": 0.783,
+     "E": 0.52
     },
     "falseActive": null,
-    "staleRange": 0,
-    "sideAcc": 0.486,
-    "rangeIoU": 0.029,
-    "eventF1": 0,
+    "staleRange": 0.055,
+    "sideAcc": 0.704,
+    "rangeIoU": 0.278,
+    "eventF1": 0.172,
     "eventBy": {
      "breakout": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
+      "tp": 3,
       "fp": 5,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 16,
       "fn": 0
      },
      "climax": {
       "tp": 0,
       "fp": 6,
-      "fn": 0
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
      },
      "ST": {
       "tp": 0,
       "fp": 3,
-      "fn": 0
+      "fn": 4
+     },
+     "C": {
+      "tp": 1,
+      "fp": 15,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -1280,47 +1375,54 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 146,
-    "phaseAcc": 0.178,
+    "goldSteps": 143,
+    "phaseAcc": 0.189,
     "phaseAccBy": {
-     "A": 0.087,
-     "B": 0,
-     "E": 0.333
+     "A": 0.032,
+     "C": 0,
+     "D": 0,
+     "E": 0.743,
+     "B": 0
     },
     "falseActive": 0,
-    "staleRange": 0,
-    "sideAcc": 0.233,
-    "rangeIoU": 0.023,
-    "eventF1": 0,
+    "staleRange": 0.007,
+    "sideAcc": 0.585,
+    "rangeIoU": 0.192,
+    "eventF1": 0.101,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 39,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 15,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 10,
-      "fn": 1
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
+      "fn": 5
      },
      "C": {
       "tp": 0,
       "fp": 5,
+      "fn": 3
+     },
+     "breakout": {
+      "tp": 4,
+      "fp": 11,
+      "fn": 0
+     },
+     "ST": {
+      "tp": 1,
+      "fp": 38,
+      "fn": 4
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 10,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 6,
       "fn": 0
      },
      "test": {
@@ -1340,44 +1442,58 @@
    "score": {
     "steps": 146,
     "goldSteps": 146,
-    "phaseAcc": 0.123,
+    "phaseAcc": 0.048,
     "phaseAccBy": {
-     "E": 0.123
+     "B": 0.016,
+     "D": 0,
+     "A": 0.067,
+     "C": 0,
+     "E": 0.16
     },
     "falseActive": null,
     "staleRange": 0,
-    "sideAcc": 0.205,
-    "rangeIoU": 0.048,
-    "eventF1": 0,
+    "sideAcc": 0.241,
+    "rangeIoU": 0.362,
+    "eventF1": 0.051,
     "eventBy": {
-     "ST": {
-      "tp": 0,
-      "fp": 44,
-      "fn": 0
-     },
      "breakout": {
-      "tp": 0,
-      "fp": 15,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
+      "tp": 1,
+      "fp": 14,
+      "fn": 2
      },
      "climax": {
       "tp": 0,
       "fp": 2,
-      "fn": 0
+      "fn": 2
      },
      "AR": {
       "tp": 0,
       "fp": 2,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 2,
+      "fp": 42,
+      "fn": 2
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
       "fn": 0
      },
      "minorBreak": {
@@ -1389,16 +1505,6 @@
       "tp": 0,
       "fp": 1,
       "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
      }
     },
     "repaint": 0.011
@@ -1411,55 +1517,50 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 196,
-    "phaseAcc": 0.403,
+    "goldSteps": 125,
+    "phaseAcc": 0.168,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.059,
-     "E": 0.636,
+     "B": 0.216,
+     "C": 0.143,
      "D": 0,
-     "C": 0.4
+     "E": 0.444
     },
-    "falseActive": 0.459,
-    "staleRange": 0.332,
-    "sideAcc": 0.632,
-    "rangeIoU": 0.219,
-    "eventF1": 0.146,
+    "falseActive": 0.639,
+    "staleRange": 0.216,
+    "sideAcc": 0.525,
+    "rangeIoU": 0.399,
+    "eventF1": 0.1,
     "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 6
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 2,
-      "fn": 4
-     },
      "climax": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
      },
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
+      "fn": 5
      },
      "C": {
       "tp": 1,
       "fp": 8,
-      "fn": 0
+      "fn": 2
      },
-     "test": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
+     "breakout": {
+      "tp": 1,
+      "fp": 3,
+      "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -1477,50 +1578,52 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 95,
-    "phaseAcc": 0.137,
+    "goldSteps": 118,
+    "phaseAcc": 0.246,
     "phaseAccBy": {
-     "E": 0.204,
+     "C": 0,
+     "D": 0,
+     "E": 0.214,
      "A": 0,
-     "B": 0.136
+     "B": 0.404
     },
-    "falseActive": 0.909,
-    "staleRange": 0.316,
-    "sideAcc": 0.204,
-    "rangeIoU": 0.065,
-    "eventF1": 0,
+    "falseActive": 0.8,
+    "staleRange": 0.475,
+    "sideAcc": 0.452,
+    "rangeIoU": 0.28,
+    "eventF1": 0.054,
     "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
      "breakout": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
+      "tp": 1,
+      "fp": 3,
+      "fn": 3
      },
      "LPS": {
       "tp": 0,
       "fp": 4,
       "fn": 1
      },
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 5
+     },
      "C": {
       "tp": 0,
       "fp": 9,
-      "fn": 0
+      "fn": 1
      },
      "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "ST": {
       "tp": 0,
       "fp": 1,
       "fn": 0
@@ -1536,55 +1639,50 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 196,
-    "phaseAcc": 0.005,
+    "goldSteps": 125,
+    "phaseAcc": 0.136,
     "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "E": 0.008,
+     "A": 0.176,
+     "B": 0.02,
+     "C": 0,
      "D": 0,
-     "C": 0
+     "E": 0.556
     },
-    "falseActive": 0.108,
-    "staleRange": 0,
-    "sideAcc": 0.008,
-    "rangeIoU": 0.07,
-    "eventF1": 0.039,
+    "falseActive": 0.324,
+    "staleRange": 0.064,
+    "sideAcc": 0.325,
+    "rangeIoU": 0.249,
+    "eventF1": 0.08,
     "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 6
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 5,
-      "fn": 5
-     },
      "climax": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 4
      },
      "ST": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 2
+      "tp": 1,
+      "fp": 10,
+      "fn": 4
      },
      "C": {
       "tp": 0,
       "fp": 1,
-      "fn": 1
+      "fn": 3
      },
-     "test": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
+     "breakout": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 3,
-      "fn": 2
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -1612,47 +1710,49 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 95,
-    "phaseAcc": 0.189,
+    "goldSteps": 118,
+    "phaseAcc": 0.314,
     "phaseAccBy": {
-     "E": 0.265,
-     "A": 0.208,
-     "B": 0
+     "C": 0.25,
+     "D": 0.167,
+     "E": 0.464,
+     "A": 0.158,
+     "B": 0.316
     },
-    "falseActive": 0.848,
-    "staleRange": 0,
-    "sideAcc": 0.347,
-    "rangeIoU": 0.048,
-    "eventF1": 0.048,
+    "falseActive": 0,
+    "staleRange": 0.034,
+    "sideAcc": 0.524,
+    "rangeIoU": 0.329,
+    "eventF1": 0.189,
     "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
      "breakout": {
-      "tp": 1,
-      "fp": 6,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
+      "tp": 2,
+      "fp": 5,
+      "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 6,
       "fn": 1
      },
-     "ST": {
+     "climax": {
       "tp": 0,
-      "fp": 14,
-      "fn": 0
+      "fp": 1,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 2,
+      "fp": 12,
+      "fn": 3
      },
      "C": {
-      "tp": 0,
-      "fp": 2,
+      "tp": 1,
+      "fp": 1,
       "fn": 0
      },
      "test": {
@@ -1681,24 +1781,25 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 141,
-    "phaseAcc": 0.234,
+    "goldSteps": 135,
+    "phaseAcc": 0.274,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.083,
-     "E": 0.37,
-     "D": 0
+     "B": 0.345,
+     "D": 0,
+     "E": 0.875,
+     "C": 0.917
     },
-    "falseActive": 0.625,
-    "staleRange": 0.255,
-    "sideAcc": 0.512,
-    "rangeIoU": 0.2,
-    "eventF1": 0,
+    "falseActive": 1,
+    "staleRange": 0.274,
+    "sideAcc": 0.625,
+    "rangeIoU": 0.394,
+    "eventF1": 0.027,
     "eventBy": {
      "climax": {
       "tp": 0,
       "fp": 4,
-      "fn": 2
+      "fn": 5
      },
      "AR": {
       "tp": 0,
@@ -1708,16 +1809,21 @@
      "ST": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
+      "fn": 10
      },
      "breakout": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 4
+      "tp": 1,
+      "fp": 7,
+      "fn": 3
      },
-     "LPS": {
+     "C": {
       "tp": 0,
-      "fp": 5,
+      "fp": 25,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
       "fn": 1
      },
      "prelim": {
@@ -1725,9 +1831,9 @@
       "fp": 6,
       "fn": 0
      },
-     "C": {
+     "LPS": {
       "tp": 0,
-      "fp": 25,
+      "fp": 5,
       "fn": 0
      }
     },
@@ -1741,49 +1847,60 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 86,
-    "phaseAcc": 0.07,
+    "goldSteps": 146,
+    "phaseAcc": 0.171,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.043,
-     "E": 0.211,
-     "D": 0
+     "B": 0.119,
+     "C": 0.385,
+     "D": 0.2,
+     "E": 1
     },
-    "falseActive": 0.55,
-    "staleRange": 0.512,
-    "sideAcc": 0.682,
-    "rangeIoU": 0.237,
-    "eventF1": 0.069,
+    "falseActive": null,
+    "staleRange": 0.021,
+    "sideAcc": 0.391,
+    "rangeIoU": 0.105,
+    "eventF1": 0.068,
     "eventBy": {
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 4
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 14,
       "fn": 2
      },
      "ST": {
       "tp": 0,
       "fp": 3,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 1,
-      "fp": 3,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 13,
-      "fn": 1
+      "fn": 2
      },
      "C": {
       "tp": 0,
       "fp": 35,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 14,
       "fn": 0
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 12,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -1801,24 +1918,25 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 141,
-    "phaseAcc": 0.092,
+    "goldSteps": 135,
+    "phaseAcc": 0.022,
     "phaseAccBy": {
-     "A": 0.048,
-     "B": 0,
-     "E": 0.148,
-     "D": 0
+     "A": 0.036,
+     "B": 0.018,
+     "D": 0,
+     "E": 0,
+     "C": 0
     },
-    "falseActive": 0.5,
-    "staleRange": 0.014,
-    "sideAcc": 0.167,
-    "rangeIoU": 0.102,
-    "eventF1": 0,
+    "falseActive": 0,
+    "staleRange": 0.03,
+    "sideAcc": 0.083,
+    "rangeIoU": 0.121,
+    "eventF1": 0.032,
     "eventBy": {
      "climax": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
+      "fn": 5
      },
      "AR": {
       "tp": 0,
@@ -1828,21 +1946,31 @@
      "ST": {
       "tp": 0,
       "fp": 8,
-      "fn": 2
+      "fn": 10
      },
      "breakout": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 4
+      "tp": 1,
+      "fp": 8,
+      "fn": 3
      },
-     "LPS": {
+     "C": {
       "tp": 0,
-      "fp": 6,
+      "fp": 1,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
       "fn": 1
      },
      "minorBreak": {
       "tp": 0,
       "fp": 3,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 6,
       "fn": 0
      },
      "prelim": {
@@ -1853,16 +1981,6 @@
      "fail": {
       "tp": 0,
       "fp": 2,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
       "fn": 0
      }
     },
@@ -1876,49 +1994,60 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 86,
-    "phaseAcc": 0.093,
+    "goldSteps": 146,
+    "phaseAcc": 0.048,
     "phaseAccBy": {
-     "A": 0.294,
-     "B": 0.064,
-     "E": 0,
-     "D": 0
+     "A": 0.075,
+     "B": 0.024,
+     "C": 0.038,
+     "D": 0.057,
+     "E": 0
     },
-    "falseActive": 0.383,
-    "staleRange": 0.047,
-    "sideAcc": 0,
-    "rangeIoU": 0.088,
-    "eventF1": 0.107,
+    "falseActive": null,
+    "staleRange": 0,
+    "sideAcc": 0.375,
+    "rangeIoU": 0.1,
+    "eventF1": 0,
     "eventBy": {
      "AR": {
       "tp": 0,
       "fp": 2,
-      "fn": 4
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 10,
       "fn": 2
      },
      "ST": {
-      "tp": 1,
-      "fp": 6,
-      "fn": 0
+      "tp": 0,
+      "fp": 7,
+      "fn": 2
+     },
+     "C": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 12,
+      "fn": 2
      },
      "climax": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
       "fp": 6,
-      "fn": 1
+      "fn": 2
      },
      "minorBreak": {
       "tp": 0,
       "fp": 9,
-      "fn": 0
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -1928,16 +2057,6 @@
      "fail": {
       "tp": 0,
       "fp": 3,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
       "fn": 0
      }
     },
@@ -1951,53 +2070,53 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 162,
-    "phaseAcc": 0.179,
+    "goldSteps": 201,
+    "phaseAcc": 0.224,
     "phaseAccBy": {
      "A": 0,
-     "B": 0,
-     "D": 0,
-     "E": 0.408
+     "B": 0.348,
+     "D": 0.1,
+     "E": 0.522
     },
-    "falseActive": 0.549,
-    "staleRange": 0.259,
-    "sideAcc": 0.494,
-    "rangeIoU": 0.179,
-    "eventF1": 0,
+    "falseActive": 0.344,
+    "staleRange": 0.174,
+    "sideAcc": 0.606,
+    "rangeIoU": 0.424,
+    "eventF1": 0.13,
     "eventBy": {
-     "AR": {
+     "prelim": {
       "tp": 0,
-      "fp": 0,
-      "fn": 7
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 7
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 3
+      "fp": 3,
+      "fn": 1
      },
      "climax": {
       "tp": 0,
       "fp": 1,
-      "fn": 3
+      "fn": 6
      },
-     "prelim": {
+     "AR": {
       "tp": 0,
-      "fp": 3,
-      "fn": 0
+      "fp": 0,
+      "fn": 6
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 10
+     },
+     "breakout": {
+      "tp": 3,
+      "fp": 1,
+      "fn": 2
      },
      "C": {
       "tp": 0,
       "fp": 6,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
       "fn": 0
      }
     },
@@ -2011,39 +2130,55 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 111,
-    "phaseAcc": 0.099,
+    "goldSteps": 128,
+    "phaseAcc": 0.305,
     "phaseAccBy": {
+     "B": 0.292,
+     "C": 0.583,
+     "E": 0.231,
      "A": 0,
-     "B": 0.75,
-     "E": 0.029,
-     "D": 0
+     "D": 0.421
     },
-    "falseActive": 0.882,
-    "staleRange": 0.423,
-    "sideAcc": 0.403,
-    "rangeIoU": 0.288,
-    "eventF1": 0.105,
+    "falseActive": null,
+    "staleRange": 0.094,
+    "sideAcc": 0.295,
+    "rangeIoU": 0.398,
+    "eventF1": 0.067,
     "eventBy": {
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
+     },
+     "C": {
+      "tp": 1,
+      "fp": 8,
+      "fn": 2
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 2,
-      "fn": 2
-     },
-     "C": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
       "fp": 1,
-      "fn": 0
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      }
     },
     "repaint": 0.012
@@ -2056,43 +2191,43 @@
    "sample": "in",
    "score": {
     "steps": 233,
-    "goldSteps": 162,
-    "phaseAcc": 0.105,
+    "goldSteps": 201,
+    "phaseAcc": 0.005,
     "phaseAccBy": {
-     "A": 0.043,
-     "B": 0.172,
+     "A": 0,
+     "B": 0,
      "D": 0,
-     "E": 0.141
+     "E": 0.043
     },
-    "falseActive": 0.451,
-    "staleRange": 0.105,
-    "sideAcc": 0.149,
-    "rangeIoU": 0.198,
-    "eventF1": 0.182,
+    "falseActive": 0.656,
+    "staleRange": 0.065,
+    "sideAcc": 0.03,
+    "rangeIoU": 0.229,
+    "eventF1": 0.203,
     "eventBy": {
-     "AR": {
-      "tp": 1,
-      "fp": 0,
-      "fn": 6
-     },
-     "ST": {
-      "tp": 3,
-      "fp": 14,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 6
-     },
-     "LPS": {
+     "prelim": {
       "tp": 0,
-      "fp": 2,
-      "fn": 3
+      "fp": 0,
+      "fn": 1
      },
      "climax": {
       "tp": 0,
       "fp": 1,
+      "fn": 6
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 6
+     },
+     "ST": {
+      "tp": 4,
+      "fp": 13,
+      "fn": 6
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 3,
       "fn": 3
      },
      "C": {
@@ -2109,6 +2244,11 @@
       "tp": 0,
       "fp": 1,
       "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
      }
     },
     "repaint": 0.009
@@ -2121,49 +2261,55 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 111,
-    "phaseAcc": 0.189,
+    "goldSteps": 128,
+    "phaseAcc": 0.188,
     "phaseAccBy": {
+     "B": 0.222,
+     "C": 0.417,
+     "E": 0.231,
      "A": 0,
-     "B": 0.083,
-     "E": 0.294,
      "D": 0
     },
-    "falseActive": 0.882,
-    "staleRange": 0.261,
-    "sideAcc": 0.278,
-    "rangeIoU": 0.203,
-    "eventF1": 0.105,
+    "falseActive": null,
+    "staleRange": 0.227,
+    "sideAcc": 0.614,
+    "rangeIoU": 0.227,
+    "eventF1": 0.067,
     "eventBy": {
+     "ST": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 6
+     },
+     "C": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 2
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 1,
-      "fn": 2
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
       "fp": 2,
-      "fn": 0
+      "fn": 2
      },
      "minorBreak": {
       "tp": 0,
       "fp": 5,
-      "fn": 0
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
+      "fn": 1
      },
      "test": {
       "tp": 0,
@@ -2181,49 +2327,54 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 126,
-    "phaseAcc": 0.381,
+    "goldSteps": 144,
+    "phaseAcc": 0.347,
     "phaseAccBy": {
      "A": 0,
-     "B": 0.722,
-     "D": 0.04,
-     "E": 0.586
+     "B": 0.5,
+     "E": 0.821,
+     "D": 0.045
     },
-    "falseActive": 0.652,
-    "staleRange": 0.063,
-    "sideAcc": 0.53,
-    "rangeIoU": 0.125,
-    "eventF1": 0.089,
+    "falseActive": 1,
+    "staleRange": 0.278,
+    "sideAcc": 0.68,
+    "rangeIoU": 0.245,
+    "eventF1": 0.152,
     "eventBy": {
+     "climax": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 4
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 4
+      "fn": 7
      },
      "ST": {
       "tp": 0,
       "fp": 2,
-      "fn": 2
+      "fn": 10
      },
      "breakout": {
-      "tp": 2,
-      "fp": 5,
-      "fn": 2
+      "tp": 3,
+      "fp": 4,
+      "fn": 3
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 2
+      "tp": 1,
+      "fp": 4,
+      "fn": 1
      },
      "C": {
       "tp": 0,
       "fp": 11,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
+      "fn": 2
      },
      "prelim": {
       "tp": 0,
@@ -2241,50 +2392,55 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 107,
-    "phaseAcc": 0.206,
+    "goldSteps": 146,
+    "phaseAcc": 0.13,
     "phaseAccBy": {
-     "A": 0,
-     "C": 0,
-     "E": 0.25,
-     "B": 0.375,
-     "D": 0.167
+     "B": 0.127,
+     "C": 0.267,
+     "D": 0,
+     "E": 0.2,
+     "A": 0
     },
-    "falseActive": 0.846,
-    "staleRange": 0.43,
-    "sideAcc": 0.439,
-    "rangeIoU": 0.243,
-    "eventF1": 0.068,
+    "falseActive": null,
+    "staleRange": 0.021,
+    "sideAcc": 0.241,
+    "rangeIoU": 0.136,
+    "eventF1": 0.024,
     "eventBy": {
-     "climax": {
-      "tp": 2,
-      "fp": 2,
-      "fn": 1
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
      "ST": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 4
+      "tp": 1,
+      "fp": 2,
+      "fn": 5
      },
      "C": {
       "tp": 0,
       "fp": 36,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
       "fn": 1
      },
      "breakout": {
-      "tp": 1,
-      "fp": 9,
-      "fn": 4
+      "tp": 0,
+      "fp": 10,
+      "fn": 2
      },
      "LPS": {
       "tp": 0,
       "fp": 8,
       "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
      },
      "prelim": {
       "tp": 0,
@@ -2302,38 +2458,53 @@
    "sample": "in",
    "score": {
     "steps": 149,
-    "goldSteps": 126,
-    "phaseAcc": 0.151,
+    "goldSteps": 144,
+    "phaseAcc": 0.125,
     "phaseAccBy": {
-     "A": 0.08,
+     "A": 0.048,
      "B": 0,
-     "D": 0,
-     "E": 0.293
+     "E": 0.571,
+     "D": 0
     },
-    "falseActive": 0.261,
-    "staleRange": 0.016,
-    "sideAcc": 0.289,
-    "rangeIoU": 0.09,
-    "eventF1": 0.092,
+    "falseActive": 0.8,
+    "staleRange": 0.035,
+    "sideAcc": 0.44,
+    "rangeIoU": 0.201,
+    "eventF1": 0.163,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 5
+     },
      "AR": {
       "tp": 0,
       "fp": 1,
-      "fn": 4
+      "fn": 7
      },
      "ST": {
-      "tp": 0,
-      "fp": 19,
-      "fn": 2
+      "tp": 2,
+      "fp": 17,
+      "fn": 8
      },
      "breakout": {
-      "tp": 3,
-      "fp": 14,
+      "tp": 4,
+      "fp": 13,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 4,
       "fn": 1
      },
      "LPS": {
+      "tp": 1,
+      "fp": 7,
+      "fn": 1
+     },
+     "C": {
       "tp": 0,
-      "fp": 8,
+      "fp": 1,
       "fn": 2
      },
      "fail": {
@@ -2341,22 +2512,7 @@
       "fp": 1,
       "fn": 0
      },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
      "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "climax": {
       "tp": 0,
       "fp": 1,
       "fn": 0
@@ -2372,847 +2528,894 @@
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 107,
-    "phaseAcc": 0.112,
+    "goldSteps": 146,
+    "phaseAcc": 0.068,
     "phaseAccBy": {
-     "A": 0.176,
+     "B": 0.076,
      "C": 0,
-     "E": 0.132,
-     "B": 0,
+     "D": 0,
+     "E": 0.16,
+     "A": 0
+    },
+    "falseActive": null,
+    "staleRange": 0,
+    "sideAcc": 0.138,
+    "rangeIoU": 0.046,
+    "eventF1": 0.045,
+    "eventBy": {
+     "ST": {
+      "tp": 2,
+      "fp": 25,
+      "fn": 4
+     },
+     "C": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 16,
+      "fn": 2
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     }
+    },
+    "repaint": 0.006
+   }
+  },
+  {
+   "symbol": "SSI",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 233,
+    "goldSteps": 162,
+    "phaseAcc": 0.278,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.587,
+     "D": 0,
+     "E": 0.077
+    },
+    "falseActive": 0.423,
+    "staleRange": 0.08,
+    "sideAcc": 0.319,
+    "rangeIoU": 0.184,
+    "eventF1": 0.07,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 7
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 6,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 16,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0
+     }
+    },
+    "repaint": 0.019
+   }
+  },
+  {
+   "symbol": "SSI",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 115,
+    "phaseAcc": 0.287,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.588,
+     "E": 0.087,
+     "D": 0.071,
+     "C": 0
+    },
+    "falseActive": 1,
+    "staleRange": 0.374,
+    "sideAcc": 0.644,
+    "rangeIoU": 0.314,
+    "eventF1": 0.143,
+    "eventBy": {
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 7
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "C": {
+      "tp": 1,
+      "fp": 3,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.019
+   }
+  },
+  {
+   "symbol": "SSI",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 233,
+    "goldSteps": 162,
+    "phaseAcc": 0.185,
+    "phaseAccBy": {
+     "A": 0.55,
+     "B": 0.093,
+     "D": 0,
+     "E": 0.077
+    },
+    "falseActive": 0.451,
+    "staleRange": 0,
+    "sideAcc": 0.34,
+    "rangeIoU": 0.372,
+    "eventF1": 0.026,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 1,
+      "fp": 18,
+      "fn": 6
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 12,
+      "fn": 0
+     }
+    },
+    "repaint": 0.006
+   }
+  },
+  {
+   "symbol": "SSI",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 115,
+    "phaseAcc": 0.174,
+    "phaseAccBy": {
+     "A": 0.316,
+     "B": 0.118,
+     "E": 0.348,
+     "D": 0,
+     "C": 0
+    },
+    "falseActive": 0.615,
+    "staleRange": 0,
+    "sideAcc": 0.4,
+    "rangeIoU": 0.182,
+    "eventF1": 0.205,
+    "eventBy": {
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 5
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.006
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 150,
+    "goldSteps": 129,
+    "phaseAcc": 0.31,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.39,
+     "E": 0.436,
      "D": 0
     },
-    "falseActive": 0.462,
-    "staleRange": 0.075,
-    "sideAcc": 0.183,
-    "rangeIoU": 0.217,
+    "falseActive": 0.762,
+    "staleRange": 0.302,
+    "sideAcc": 0.429,
+    "rangeIoU": 0.141,
+    "eventF1": 0.028,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 5
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 10
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 4
+     },
+     "C": {
+      "tp": 1,
+      "fp": 17,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0
+     }
+    },
+    "repaint": 0.053
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 127,
+    "phaseAcc": 0.205,
+    "phaseAccBy": {
+     "B": 0.529,
+     "D": 0.308,
+     "E": 0.109,
+     "A": 0,
+     "C": 0.5
+    },
+    "falseActive": 0.895,
+    "staleRange": 0.307,
+    "sideAcc": 0.413,
+    "rangeIoU": 0.166,
+    "eventF1": 0.079,
+    "eventBy": {
+     "breakout": {
+      "tp": 2,
+      "fp": 9,
+      "fn": 2
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 4
+     },
+     "C": {
+      "tp": 1,
+      "fp": 32,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     }
+    },
+    "repaint": 0.053
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 150,
+    "goldSteps": 129,
+    "phaseAcc": 0.078,
+    "phaseAccBy": {
+     "A": 0.179,
+     "B": 0.085,
+     "E": 0,
+     "D": 0
+    },
+    "falseActive": 0.143,
+    "staleRange": 0,
+    "sideAcc": 0.024,
+    "rangeIoU": 0.133,
+    "eventF1": 0.113,
+    "eventBy": {
+     "climax": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 5
+     },
+     "ST": {
+      "tp": 4,
+      "fp": 22,
+      "fn": 6
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 9,
+      "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 16,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0
+     }
+    },
+    "repaint": 0.014
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 127,
+    "phaseAcc": 0.15,
+    "phaseAccBy": {
+     "B": 0.176,
+     "D": 0.154,
+     "E": 0.239,
+     "A": 0.033,
+     "C": 0
+    },
+    "falseActive": 0.368,
+    "staleRange": 0.016,
+    "sideAcc": 0.288,
+    "rangeIoU": 0.252,
+    "eventF1": 0.045,
+    "eventBy": {
+     "breakout": {
+      "tp": 2,
+      "fp": 12,
+      "fn": 2
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 26,
+      "fn": 4
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     }
+    },
+    "repaint": 0.014
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 194,
+    "goldSteps": 69,
+    "phaseAcc": 0.449,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.857,
+     "D": 0.75,
+     "E": 0.308
+    },
+    "falseActive": 0.48,
+    "staleRange": 0.29,
+    "sideAcc": 0.353,
+    "rangeIoU": 0.394,
+    "eventF1": 0.065,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "C": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0
+     }
+    },
+    "repaint": 0.012
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 127,
+    "goldSteps": 121,
+    "phaseAcc": 0.174,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.233,
+     "D": 0,
+     "E": 0.433,
+     "C": 0.067
+    },
+    "falseActive": 0,
+    "staleRange": 0.446,
+    "sideAcc": 0.59,
+    "rangeIoU": 0.27,
+    "eventF1": 0,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 7
+     },
+     "C": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 4
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 5
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.012
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 194,
+    "goldSteps": 69,
+    "phaseAcc": 0.188,
+    "phaseAccBy": {
+     "A": 0.375,
+     "B": 0,
+     "D": 0,
+     "E": 0.308
+    },
+    "falseActive": 0.288,
+    "staleRange": 0,
+    "sideAcc": 0.235,
+    "rangeIoU": 0.347,
+    "eventF1": 0.053,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 4
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "C": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     }
+    },
+    "repaint": 0
+   }
+  },
+  {
+   "symbol": "MWG",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 127,
+    "goldSteps": 121,
+    "phaseAcc": 0.05,
+    "phaseAccBy": {
+     "A": 0.067,
+     "B": 0.1,
+     "D": 0,
+     "E": 0.033,
+     "C": 0
+    },
+    "falseActive": 0.833,
+    "staleRange": 0.083,
+    "sideAcc": 0.049,
+    "rangeIoU": 0.109,
+    "eventF1": 0.048,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 7
+     },
+     "C": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 4
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 4
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     }
+    },
+    "repaint": 0
+   }
+  },
+  {
+   "symbol": "DGC",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 150,
+    "goldSteps": 112,
+    "phaseAcc": 0.357,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.49,
+     "C": 0.833,
+     "E": 0.55,
+     "D": 0
+    },
+    "falseActive": 0.263,
+    "staleRange": 0.009,
+    "sideAcc": 0.711,
+    "rangeIoU": 0.325,
     "eventF1": 0.043,
     "eventBy": {
      "climax": {
       "tp": 0,
-      "fp": 4,
-      "fn": 3
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 1,
-      "fp": 26,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 15,
-      "fn": 4
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
       "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.006
-   }
-  },
-  {
-   "symbol": "SSI",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 233,
-    "goldSteps": 177,
-    "phaseAcc": 0.169,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.224,
-     "D": 0.083,
-     "E": 0.188
-    },
-    "falseActive": 0.357,
-    "staleRange": 0.141,
-    "sideAcc": 0.296,
-    "rangeIoU": 0.149,
-    "eventF1": 0.115,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
       "fn": 4
      },
      "ST": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 6,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 1,
-      "fp": 5,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 16,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.019
-   }
-  },
-  {
-   "symbol": "SSI",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 107,
-    "phaseAcc": 0.336,
-    "phaseAccBy": {
-     "E": 0.184,
-     "A": 0,
-     "B": 0.744,
-     "D": 0
-    },
-    "falseActive": 0.762,
-    "staleRange": 0.346,
-    "sideAcc": 0.651,
-    "rangeIoU": 0.294,
-    "eventF1": 0.133,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 0,
-      "fn": 2
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     }
-    },
-    "repaint": 0.019
-   }
-  },
-  {
-   "symbol": "SSI",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 233,
-    "goldSteps": 177,
-    "phaseAcc": 0.237,
-    "phaseAccBy": {
-     "A": 0.85,
-     "B": 0.388,
-     "D": 0,
-     "E": 0.063
-    },
-    "falseActive": 0.482,
-    "staleRange": 0,
-    "sideAcc": 0.111,
-    "rangeIoU": 0.293,
-    "eventF1": 0.111,
-    "eventBy": {
-     "AR": {
-      "tp": 2,
-      "fp": 1,
-      "fn": 2
-     },
-     "ST": {
-      "tp": 1,
-      "fp": 18,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 4
-     },
-     "LPS": {
-      "tp": 1,
-      "fp": 3,
-      "fn": 3
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 12,
-      "fn": 0
-     }
-    },
-    "repaint": 0.006
-   }
-  },
-  {
-   "symbol": "SSI",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 107,
-    "phaseAcc": 0.084,
-    "phaseAccBy": {
-     "E": 0.158,
-     "A": 0.12,
-     "B": 0,
-     "D": 0
-    },
-    "falseActive": 0.571,
-    "staleRange": 0.047,
-    "sideAcc": 0.14,
-    "rangeIoU": 0.037,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 3
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.006
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 150,
-    "goldSteps": 99,
-    "phaseAcc": 0.111,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "D": 0,
-     "E": 0.289
-    },
-    "falseActive": 0.647,
-    "staleRange": 0.465,
-    "sideAcc": 0.268,
-    "rangeIoU": 0.166,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 7
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 6
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 2
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 18,
-      "fn": 0
-     }
-    },
-    "repaint": 0.053
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 93,
-    "phaseAcc": 0.118,
-    "phaseAccBy": {
-     "D": 0,
-     "E": 0.086,
-     "A": 0,
-     "B": 0.32
-    },
-    "falseActive": 0.83,
-    "staleRange": 0.613,
-    "sideAcc": 0.4,
-    "rangeIoU": 0.242,
-    "eventF1": 0.053,
-    "eventBy": {
-     "breakout": {
-      "tp": 2,
-      "fp": 9,
       "fn": 6
      },
      "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 7
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
-     "C": {
-      "tp": 0,
-      "fp": 33,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     }
-    },
-    "repaint": 0.053
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 150,
-    "goldSteps": 99,
-    "phaseAcc": 0.111,
-    "phaseAccBy": {
-     "A": 0.111,
-     "B": 0.125,
-     "D": 0.111,
-     "E": 0.105
-    },
-    "falseActive": 0.49,
-    "staleRange": 0.04,
-    "sideAcc": 0.179,
-    "rangeIoU": 0.243,
-    "eventF1": 0.1,
-    "eventBy": {
-     "AR": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 6
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 8,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 1,
-      "fp": 25,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 2
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 16,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     }
-    },
-    "repaint": 0.014
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 93,
-    "phaseAcc": 0.258,
-    "phaseAccBy": {
-     "D": 0.4,
-     "E": 0.257,
-     "A": 0.321,
-     "B": 0.16
-    },
-    "falseActive": 0.283,
-    "staleRange": 0,
-    "sideAcc": 0.425,
-    "rangeIoU": 0.387,
-    "eventF1": 0.091,
-    "eventBy": {
-     "breakout": {
-      "tp": 3,
-      "fp": 11,
-      "fn": 5
-     },
-     "AR": {
-      "tp": 1,
-      "fp": 0,
-      "fn": 6
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 26,
-      "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.014
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 194,
-    "goldSteps": 174,
-    "phaseAcc": 0.31,
-    "phaseAccBy": {
-     "A": 0,
-     "D": 0,
-     "E": 0.368,
-     "B": 0.364
-    },
-    "falseActive": 0.05,
-    "staleRange": 0.132,
-    "sideAcc": 0.415,
-    "rangeIoU": 0.047,
-    "eventF1": 0.133,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 5,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 1,
-      "fp": 3,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     }
-    },
-    "repaint": 0.012
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 127,
-    "goldSteps": 106,
-    "phaseAcc": 0.16,
-    "phaseAccBy": {
-     "E": 0.25,
-     "A": 0,
-     "B": 0.273,
-     "D": 0
-    },
-    "falseActive": 0.762,
-    "staleRange": 0.17,
-    "sideAcc": 0.231,
-    "rangeIoU": 0.169,
-    "eventF1": 0,
-    "eventBy": {
-     "climax": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 3
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 2
-     },
-     "C": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.012
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 194,
-    "goldSteps": 174,
-    "phaseAcc": 0.19,
-    "phaseAccBy": {
-     "A": 0.313,
-     "D": 0,
-     "E": 0.206,
-     "B": 0
-    },
-    "falseActive": 0.05,
-    "staleRange": 0,
-    "sideAcc": 0.116,
-    "rangeIoU": 0.066,
-    "eventF1": 0.054,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 6,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0
-   }
-  },
-  {
-   "symbol": "MWG",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 127,
-    "goldSteps": 106,
-    "phaseAcc": 0.038,
-    "phaseAccBy": {
-     "E": 0.125,
-     "A": 0,
-     "B": 0,
-     "D": 0
-    },
-    "falseActive": 0.143,
-    "staleRange": 0.094,
-    "sideAcc": 0.103,
-    "rangeIoU": 0,
-    "eventF1": 0.074,
-    "eventBy": {
-     "climax": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 2,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 150,
-    "goldSteps": 134,
-    "phaseAcc": 0.157,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.813,
-     "D": 0.091,
-     "E": 0.08
-    },
-    "falseActive": 0.75,
-    "staleRange": 0.03,
-    "sideAcc": 0.182,
-    "rangeIoU": 0.129,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "ST": {
       "tp": 0,
       "fp": 0,
       "fn": 3
@@ -3222,1964 +3425,1544 @@
       "fp": 10,
       "fn": 2
      },
-     "breakout": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 4
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 2
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     }
-    },
-    "repaint": 0.036
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 134,
-    "phaseAcc": 0.276,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.205,
-     "D": 0,
-     "E": 0.583
-    },
-    "falseActive": 0.583,
-    "staleRange": 0.209,
-    "sideAcc": 0.623,
-    "rangeIoU": 0.101,
-    "eventF1": 0.069,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 5,
-      "fn": 3
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 24,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     }
-    },
-    "repaint": 0.036
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 150,
-    "goldSteps": 134,
-    "phaseAcc": 0.097,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "D": 0.545,
-     "E": 0.08
-    },
-    "falseActive": 0.25,
-    "staleRange": 0.067,
-    "sideAcc": 0.121,
-    "rangeIoU": 0.234,
-    "eventF1": 0.063,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 15,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 9,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 2
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.006
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 134,
-    "phaseAcc": 0.09,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.045,
-     "D": 0,
-     "E": 0.208
-    },
-    "falseActive": 0.833,
-    "staleRange": 0.03,
-    "sideAcc": 0.18,
-    "rangeIoU": 0.17,
-    "eventF1": 0.095,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "breakout": {
-      "tp": 4,
-      "fp": 15,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 30,
-      "fn": 1
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 14,
-      "fn": 1
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.006
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 190,
-    "goldSteps": 153,
-    "phaseAcc": 0.359,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.03,
-     "C": 0,
-     "D": 0,
-     "E": 0.628
-    },
-    "falseActive": 0.514,
-    "staleRange": 0.412,
-    "sideAcc": 0.708,
-    "rangeIoU": 0.138,
-    "eventF1": 0.077,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 6,
-      "fn": 3
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 4
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     }
-    },
-    "repaint": 0.026
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 108,
-    "phaseAcc": 0.139,
-    "phaseAccBy": {
-     "E": 0.094,
-     "A": 0,
-     "B": 0.357,
-     "D": 0.167,
-     "C": 0
-    },
-    "falseActive": 1,
-    "staleRange": 0.519,
-    "sideAcc": 0.58,
-    "rangeIoU": 0.169,
-    "eventF1": 0.125,
-    "eventBy": {
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 4
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 1,
-      "fn": 2
-     },
-     "C": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.026
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 190,
-    "goldSteps": 153,
-    "phaseAcc": 0.118,
-    "phaseAccBy": {
-     "A": 0.042,
-     "B": 0,
-     "C": 0,
-     "D": 0,
-     "E": 0.198
-    },
-    "falseActive": 0.703,
-    "staleRange": 0,
-    "sideAcc": 0.198,
-    "rangeIoU": 0.064,
-    "eventF1": 0.033,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 8,
-      "fn": 4
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 4
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0
-   }
-  },
-  {
-   "symbol": "DGC",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 108,
-    "phaseAcc": 0.056,
-    "phaseAccBy": {
-     "E": 0.125,
-     "A": 0.067,
-     "B": 0,
-     "D": 0,
-     "C": 0
-    },
-    "falseActive": 0.3,
-    "staleRange": 0.287,
-    "sideAcc": 0.2,
-    "rangeIoU": 0.288,
-    "eventF1": 0.244,
-    "eventBy": {
-     "climax": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 3
-     },
-     "breakout": {
-      "tp": 4,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 150,
-    "goldSteps": 134,
-    "phaseAcc": 0.254,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.342,
-     "E": 0.524,
-     "D": 0,
-     "C": 1
-    },
-    "falseActive": 0.625,
-    "staleRange": 0.149,
-    "sideAcc": 0.741,
-    "rangeIoU": 0.269,
-    "eventF1": 0.093,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 4
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 3
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
-     "C": {
-      "tp": 1,
-      "fp": 11,
-      "fn": 0
-     },
      "test": {
       "tp": 0,
       "fp": 0,
       "fn": 1
      },
-     "prelim": {
+     "breakout": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 2
+     },
+     "minorBreak": {
       "tp": 0,
-      "fp": 3,
-      "fn": 0
+      "fp": 0,
+      "fn": 1
      },
      "LPS": {
       "tp": 0,
-      "fp": 4,
+      "fp": 3,
+      "fn": 3
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 5,
       "fn": 0
      }
     },
-    "repaint": 0.04
+    "repaint": 0.036
    }
   },
   {
-   "symbol": "VHM",
+   "symbol": "DGC",
    "tf": "D",
    "engine": "v2",
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 107,
-    "phaseAcc": 0.271,
+    "goldSteps": 146,
+    "phaseAcc": 0.075,
     "phaseAccBy": {
-     "B": 0.5,
-     "E": 0.238,
      "A": 0,
+     "B": 0.08,
      "D": 0,
-     "C": 1
+     "E": 0.25
     },
-    "falseActive": 0.974,
-    "staleRange": 0.421,
-    "sideAcc": 0.245,
-    "rangeIoU": 0.334,
+    "falseActive": null,
+    "staleRange": 0.301,
+    "sideAcc": 0.268,
+    "rangeIoU": 0.149,
+    "eventF1": 0.062,
+    "eventBy": {
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 7
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 24,
+      "fn": 2
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     }
+    },
+    "repaint": 0.036
+   }
+  },
+  {
+   "symbol": "DGC",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 150,
+    "goldSteps": 112,
+    "phaseAcc": 0.143,
+    "phaseAccBy": {
+     "A": 0.08,
+     "B": 0.061,
+     "C": 1,
+     "E": 0.05,
+     "D": 0.333
+    },
+    "falseActive": 0.474,
+    "staleRange": 0.036,
+    "sideAcc": 0.026,
+    "rangeIoU": 0.09,
     "eventF1": 0.056,
     "eventBy": {
-     "breakout": {
-      "tp": 2,
-      "fp": 11,
-      "fn": 3
-     },
      "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 3
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 24,
-      "fn": 1
-     },
-     "prelim": {
       "tp": 0,
       "fp": 4,
-      "fn": 0
-     }
-    },
-    "repaint": 0.04
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 150,
-    "goldSteps": 134,
-    "phaseAcc": 0.022,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "E": 0.143,
-     "D": 0,
-     "C": 0
-    },
-    "falseActive": 0.625,
-    "staleRange": 0.007,
-    "sideAcc": 0.185,
-    "rangeIoU": 0.342,
-    "eventF1": 0.089,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 5
+      "fn": 4
      },
      "ST": {
-      "tp": 2,
-      "fp": 31,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 6,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 2
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 1
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 13,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.018
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 107,
-    "phaseAcc": 0.131,
-    "phaseAccBy": {
-     "B": 0.059,
-     "E": 0.238,
-     "A": 0.083,
-     "D": 0,
-     "C": 0
-    },
-    "falseActive": 0.231,
-    "staleRange": 0.093,
-    "sideAcc": 0.143,
-    "rangeIoU": 0.343,
-    "eventF1": 0.107,
-    "eventBy": {
-     "breakout": {
-      "tp": 2,
+      "tp": 1,
       "fp": 14,
-      "fn": 3
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 3
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 1,
       "fn": 5
      },
-     "LPS": {
+     "AR": {
       "tp": 1,
-      "fp": 11,
-      "fn": 0
-     },
-     "ST": {
-      "tp": 1,
-      "fp": 16,
-      "fn": 2
-     },
-     "C": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 0
-     }
-    },
-    "repaint": 0.018
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 95,
-    "goldSteps": 69,
-    "phaseAcc": 0.072,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "E": 0.263
-    },
-    "falseActive": 0.5,
-    "staleRange": 0.014,
-    "sideAcc": 0.263,
-    "rangeIoU": 0.21,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 2
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
-     }
-    },
-    "repaint": 0.022
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 127,
-    "goldSteps": 124,
-    "phaseAcc": 0.492,
-    "phaseAccBy": {
-     "E": 0.51,
-     "A": 0,
-     "B": 0.625
-    },
-    "falseActive": 1,
-    "staleRange": 0.153,
-    "sideAcc": 0.26,
-    "rangeIoU": 0.057,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.022
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 95,
-    "goldSteps": 69,
-    "phaseAcc": 0.145,
-    "phaseAccBy": {
-     "A": 0.088,
-     "B": 0.438,
-     "E": 0
-    },
-    "falseActive": 0,
-    "staleRange": 0,
-    "sideAcc": 0,
-    "rangeIoU": 0.062,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
-     "ST": {
-      "tp": 0,
       "fp": 3,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
+      "fn": 2
      },
      "C": {
       "tp": 0,
       "fp": 2,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.005
-   }
-  },
-  {
-   "symbol": "VHM",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 127,
-    "goldSteps": 124,
-    "phaseAcc": 0.145,
-    "phaseAccBy": {
-     "E": 0.18,
-     "A": 0,
-     "B": 0
-    },
-    "falseActive": 0,
-    "staleRange": 0,
-    "sideAcc": 0,
-    "rangeIoU": 0.075,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
       "fn": 2
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 1
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.005
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 149,
-    "goldSteps": 121,
-    "phaseAcc": 0.289,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "C": 0.589,
-     "E": 0.111,
-     "D": 0.25
-    },
-    "falseActive": 0.857,
-    "staleRange": 0.066,
-    "sideAcc": 0.464,
-    "rangeIoU": 0.307,
-    "eventF1": 0.027,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "C": {
-      "tp": 0,
-      "fp": 32,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 10,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 1
      },
      "test": {
       "tp": 0,
       "fp": 0,
       "fn": 1
      },
-     "LPS": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     }
-    },
-    "repaint": 0.046
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 87,
-    "phaseAcc": 0.034,
-    "phaseAccBy": {
-     "D": 0,
-     "E": 0.067,
-     "A": 0,
-     "B": 0
-    },
-    "falseActive": 0.746,
-    "staleRange": 0.218,
-    "sideAcc": 0.219,
-    "rangeIoU": 0.139,
-    "eventF1": 0.039,
-    "eventBy": {
      "breakout": {
-      "tp": 1,
-      "fp": 7,
-      "fn": 4
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 2
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 13,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     }
-    },
-    "repaint": 0.046
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 149,
-    "goldSteps": 121,
-    "phaseAcc": 0.033,
-    "phaseAccBy": {
-     "A": 0.048,
-     "B": 0.2,
-     "C": 0,
-     "E": 0,
-     "D": 0
-    },
-    "falseActive": 0.464,
-    "staleRange": 0,
-    "sideAcc": 0,
-    "rangeIoU": 0.142,
-    "eventF1": 0.025,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 1,
-      "fp": 15,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 12,
-      "fn": 3
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 1
-     },
-     "test": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 9,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "minorBreak": {
       "tp": 0,
       "fp": 11,
+      "fn": 3
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 3
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 2,
       "fn": 0
      }
     },
-    "repaint": 0.012
+    "repaint": 0.006
    }
   },
   {
-   "symbol": "PNJ",
+   "symbol": "DGC",
    "tf": "D",
    "engine": "v3",
    "sample": "out",
    "score": {
     "steps": 146,
-    "goldSteps": 87,
-    "phaseAcc": 0.103,
+    "goldSteps": 146,
+    "phaseAcc": 0.151,
     "phaseAccBy": {
-     "D": 0.053,
-     "E": 0.111,
-     "A": 0.2,
-     "B": 0
-    },
-    "falseActive": 0.627,
-    "staleRange": 0.023,
-    "sideAcc": 0.156,
-    "rangeIoU": 0.22,
-    "eventF1": 0.135,
-    "eventBy": {
-     "breakout": {
-      "tp": 2,
-      "fp": 11,
-      "fn": 3
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 1
-     },
-     "AR": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 3
-     },
-     "ST": {
-      "tp": 2,
-      "fp": 27,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     }
-    },
-    "repaint": 0.012
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 233,
-    "goldSteps": 158,
-    "phaseAcc": 0.234,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0,
-     "E": 0.374,
-     "D": 0
-    },
-    "falseActive": 0.587,
-    "staleRange": 0.127,
-    "sideAcc": 0.443,
-    "rangeIoU": 0.088,
-    "eventF1": 0.047,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 3
-     },
-     "LPS": {
-      "tp": 1,
-      "fp": 6,
-      "fn": 2
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 0
-     }
-    },
-    "repaint": 0.018
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 98,
-    "phaseAcc": 0.082,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.182,
-     "E": 0.118,
-     "D": 0
-    },
-    "falseActive": 0.533,
-    "staleRange": 0.265,
-    "sideAcc": 0.423,
-    "rangeIoU": 0.111,
-    "eventF1": 0,
-    "eventBy": {
-     "ST": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 4
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 6
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 2
-     },
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 13,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.018
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 233,
-    "goldSteps": 158,
-    "phaseAcc": 0.152,
-    "phaseAccBy": {
-     "A": 0.133,
-     "B": 0,
-     "E": 0.202,
-     "D": 0
-    },
-    "falseActive": 0.267,
-    "staleRange": 0.025,
-    "sideAcc": 0.278,
-    "rangeIoU": 0.179,
-    "eventF1": 0.091,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 1,
-      "fp": 9,
-      "fn": 0
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 6,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 3
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.002
-   }
-  },
-  {
-   "symbol": "PNJ",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 98,
-    "phaseAcc": 0.082,
-    "phaseAccBy": {
-     "A": 0.125,
-     "B": 0.091,
-     "E": 0.029,
-     "D": 0.111
-    },
-    "falseActive": 0.867,
-    "staleRange": 0,
-    "sideAcc": 0.269,
-    "rangeIoU": 0.291,
-    "eventF1": 0.169,
-    "eventBy": {
-     "ST": {
-      "tp": 2,
-      "fp": 10,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 3,
-      "fn": 5
-     },
-     "climax": {
-      "tp": 1,
-      "fp": 2,
-      "fn": 1
-     },
-     "AR": {
-      "tp": 1,
-      "fp": 2,
-      "fn": 4
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 8,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.002
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 149,
-    "goldSteps": 110,
-    "phaseAcc": 0.173,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.462,
-     "E": 0.2,
-     "D": 0
-    },
-    "falseActive": 0.872,
-    "staleRange": 0.4,
-    "sideAcc": 0.319,
-    "rangeIoU": 0.357,
-    "eventF1": 0.065,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 8
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 7,
-      "fn": 6
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 3
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 13,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 10,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.024
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "D",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 122,
-    "phaseAcc": 0.336,
-    "phaseAccBy": {
-     "E": 0.447,
-     "A": 0,
-     "B": 0.583,
-     "D": 0
-    },
-    "falseActive": 0.667,
-    "staleRange": 0.254,
-    "sideAcc": 0.611,
-    "rangeIoU": 0.265,
-    "eventF1": 0.038,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 6
-     },
-     "breakout": {
-      "tp": 1,
-      "fp": 4,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 16,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     }
-    },
-    "repaint": 0.024
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 149,
-    "goldSteps": 110,
-    "phaseAcc": 0.118,
-    "phaseAccBy": {
-     "A": 0.054,
-     "B": 0,
-     "E": 0.314,
-     "D": 0
-    },
-    "falseActive": 0.615,
-    "staleRange": 0,
-    "sideAcc": 0.362,
-    "rangeIoU": 0.203,
-    "eventF1": 0.124,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 8
-     },
-     "breakout": {
-      "tp": 4,
-      "fp": 10,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 2,
-      "fp": 26,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 10,
-      "fn": 1
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.022
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "D",
-   "engine": "v3",
-   "sample": "out",
-   "score": {
-    "steps": 146,
-    "goldSteps": 122,
-    "phaseAcc": 0.074,
-    "phaseAccBy": {
-     "E": 0.066,
-     "A": 0,
-     "B": 0.083,
-     "D": 0.214
-    },
-    "falseActive": 0.417,
-    "staleRange": 0.041,
-    "sideAcc": 0.233,
-    "rangeIoU": 0.281,
-    "eventF1": 0.068,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 6
-     },
-     "breakout": {
-      "tp": 3,
-      "fp": 7,
-      "fn": 3
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 33,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 1
-     },
-     "minorBreak": {
-      "tp": 0,
-      "fp": 6,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "C": {
-      "tp": 0,
-      "fp": 3,
-      "fn": 0
-     },
-     "fail": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 0
-     },
-     "test": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     }
-    },
-    "repaint": 0.022
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "in",
-   "score": {
-    "steps": 233,
-    "goldSteps": 212,
-    "phaseAcc": 0.189,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.169,
+     "A": 0.333,
+     "B": 0.147,
      "D": 0,
-     "E": 0.431
+     "E": 0.3
     },
-    "falseActive": 0.81,
-    "staleRange": 0.255,
-    "sideAcc": 0.619,
-    "rangeIoU": 0.323,
-    "eventF1": 0.083,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 6
-     },
-     "breakout": {
-      "tp": 2,
-      "fp": 3,
-      "fn": 4
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 5
-     },
-     "climax": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 2
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 4,
-      "fn": 3
-     },
-     "C": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 5,
-      "fn": 0
-     }
-    },
-    "repaint": 0.028
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "W",
-   "engine": "v2",
-   "sample": "out",
-   "score": {
-    "steps": 128,
-    "goldSteps": 126,
-    "phaseAcc": 0.516,
-    "phaseAccBy": {
-     "A": 0,
-     "B": 0.745,
-     "D": 0,
-     "E": 0,
-     "C": 0.8
-    },
-    "falseActive": 0.5,
-    "staleRange": 0.127,
-    "sideAcc": 0.789,
-    "rangeIoU": 0.172,
-    "eventF1": 0,
-    "eventBy": {
-     "AR": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "C": {
-      "tp": 0,
-      "fp": 11,
-      "fn": 1
-     },
-     "test": {
-      "tp": 0,
-      "fp": 0,
-      "fn": 1
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 1,
-      "fn": 0
-     },
-     "prelim": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 0
-     }
-    },
-    "repaint": 0.028
-   }
-  },
-  {
-   "symbol": "DXG",
-   "tf": "W",
-   "engine": "v3",
-   "sample": "in",
-   "score": {
-    "steps": 233,
-    "goldSteps": 212,
-    "phaseAcc": 0.005,
-    "phaseAccBy": {
-     "A": 0.018,
-     "B": 0,
-     "D": 0,
-     "E": 0
-    },
-    "falseActive": 0.429,
-    "staleRange": 0,
-    "sideAcc": 0,
-    "rangeIoU": 0.131,
+    "falseActive": null,
+    "staleRange": 0.048,
+    "sideAcc": 0.214,
+    "rangeIoU": 0.322,
     "eventF1": 0.088,
     "eventBy": {
      "AR": {
       "tp": 0,
-      "fp": 3,
-      "fn": 6
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 3,
+      "fp": 27,
+      "fn": 4
      },
      "breakout": {
       "tp": 1,
-      "fp": 2,
-      "fn": 5
-     },
-     "ST": {
-      "tp": 2,
-      "fp": 12,
+      "fp": 18,
       "fn": 3
      },
      "climax": {
       "tp": 0,
-      "fp": 3,
+      "fp": 0,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 1,
       "fn": 2
      },
      "LPS": {
       "tp": 0,
+      "fp": 14,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 1
+     }
+    },
+    "repaint": 0.006
+   }
+  },
+  {
+   "symbol": "DGC",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 190,
+    "goldSteps": 38,
+    "phaseAcc": 0.395,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0,
+     "C": 0.667,
+     "D": 0,
+     "E": 1
+    },
+    "falseActive": 0.572,
+    "staleRange": 0.974,
+    "sideAcc": 0.882,
+    "rangeIoU": 0.03,
+    "eventF1": 0.1,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "C": {
+      "tp": 1,
+      "fp": 10,
+      "fn": 0
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 7,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0
+     }
+    },
+    "repaint": 0.026
+   }
+  },
+  {
+   "symbol": "DGC",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 102,
+    "phaseAcc": 0.353,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.281,
+     "D": 0.783,
+     "E": 0.45
+    },
+    "falseActive": 0.731,
+    "staleRange": 0.314,
+    "sideAcc": 0.977,
+    "rangeIoU": 0.212,
+    "eventF1": 0.108,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
+     "C": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "breakout": {
+      "tp": 2,
       "fp": 1,
       "fn": 3
      },
      "prelim": {
       "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.026
+   }
+  },
+  {
+   "symbol": "DGC",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 190,
+    "goldSteps": 38,
+    "phaseAcc": 0,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0,
+     "C": 0,
+     "D": 0,
+     "E": 0
+    },
+    "falseActive": 0.684,
+    "staleRange": 0,
+    "sideAcc": 0,
+    "rangeIoU": 0,
+    "eventF1": 0,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0
+   }
+  },
+  {
+   "symbol": "DGC",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 102,
+    "phaseAcc": 0.137,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0,
+     "D": 0,
+     "E": 0.7
+    },
+    "falseActive": 0.538,
+    "staleRange": 0.245,
+    "sideAcc": 0.349,
+    "rangeIoU": 0.442,
+    "eventF1": 0.217,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
+     "C": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 5
+     },
+     "LPS": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 3,
+      "fp": 5,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
       "fp": 3,
       "fn": 0
      },
      "fail": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 150,
+    "goldSteps": 126,
+    "phaseAcc": 0.222,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.341,
+     "D": 0,
+     "E": 0
+    },
+    "falseActive": 0.125,
+    "staleRange": 0.175,
+    "sideAcc": 0.75,
+    "rangeIoU": 0.356,
+    "eventF1": 0.043,
+    "eventBy": {
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 7
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 2
+     },
+     "C": {
+      "tp": 0,
+      "fp": 12,
+      "fn": 2
+     }
+    },
+    "repaint": 0.04
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 146,
+    "phaseAcc": 0.288,
+    "phaseAccBy": {
+     "B": 0.29,
+     "C": 0.486,
+     "D": 0,
+     "E": 0.35,
+     "A": 0
+    },
+    "falseActive": null,
+    "staleRange": 0.199,
+    "sideAcc": 0.369,
+    "rangeIoU": 0.373,
+    "eventF1": 0.053,
+    "eventBy": {
+     "C": {
+      "tp": 0,
+      "fp": 24,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 11,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 8
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     }
+    },
+    "repaint": 0.04
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 150,
+    "goldSteps": 126,
+    "phaseAcc": 0.079,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.098,
+     "D": 0,
+     "E": 0.333
+    },
+    "falseActive": 0.25,
+    "staleRange": 0.04,
+    "sideAcc": 0.438,
+    "rangeIoU": 0.268,
+    "eventF1": 0.086,
+    "eventBy": {
+     "prelim": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 1,
+      "fp": 32,
+      "fn": 7
+     },
+     "minorBreak": {
+      "tp": 1,
+      "fp": 12,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 6,
+      "fn": 0
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     }
+    },
+    "repaint": 0.018
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 146,
+    "phaseAcc": 0.089,
+    "phaseAccBy": {
+     "B": 0.016,
+     "C": 0,
+     "D": 0,
+     "E": 0.5,
+     "A": 0.105
+    },
+    "falseActive": null,
+    "staleRange": 0.048,
+    "sideAcc": 0.262,
+    "rangeIoU": 0.421,
+    "eventF1": 0.152,
+    "eventBy": {
+     "C": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 14,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 3,
+      "fp": 14,
+      "fn": 5
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 11,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 0
+     }
+    },
+    "repaint": 0.018
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 95,
+    "goldSteps": 10,
+    "phaseAcc": 0.1,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 1
+    },
+    "falseActive": 0.706,
+    "staleRange": 0,
+    "sideAcc": null,
+    "rangeIoU": 0.104,
+    "eventF1": 0,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "C": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 0
+     }
+    },
+    "repaint": 0.022
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 127,
+    "goldSteps": 121,
+    "phaseAcc": 0.116,
+    "phaseAccBy": {
+     "B": 0.2,
+     "D": 0,
+     "E": 0,
+     "A": 0,
+     "C": 0.056
+    },
+    "falseActive": 1,
+    "staleRange": 0.653,
+    "sideAcc": 0.55,
+    "rangeIoU": 0.091,
+    "eventF1": 0,
+    "eventBy": {
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 5
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 11
+     },
+     "C": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.022
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 95,
+    "goldSteps": 10,
+    "phaseAcc": 0,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0
+    },
+    "falseActive": 0.424,
+    "staleRange": 0,
+    "sideAcc": null,
+    "rangeIoU": 0,
+    "eventF1": 0,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.005
+   }
+  },
+  {
+   "symbol": "VHM",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 127,
+    "goldSteps": 121,
+    "phaseAcc": 0,
+    "phaseAccBy": {
+     "B": 0,
+     "D": 0,
+     "E": 0,
+     "A": 0,
+     "C": 0
+    },
+    "falseActive": 0,
+    "staleRange": 0,
+    "sideAcc": 0,
+    "rangeIoU": 0.091,
+    "eventF1": 0.19,
+    "eventBy": {
+     "minorBreak": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 3,
+      "fp": 2,
+      "fn": 8
+     },
+     "C": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     }
+    },
+    "repaint": 0.005
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 149,
+    "goldSteps": 124,
+    "phaseAcc": 0.29,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.176,
+     "D": 0.111,
+     "E": 0,
+     "C": 0.542
+    },
+    "falseActive": 0.84,
+    "staleRange": 0.024,
+    "sideAcc": 0.534,
+    "rangeIoU": 0.33,
+    "eventF1": 0.027,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 10,
+      "fn": 0
+     },
+     "C": {
+      "tp": 0,
+      "fp": 32,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     }
+    },
+    "repaint": 0.046
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 125,
+    "phaseAcc": 0.16,
+    "phaseAccBy": {
+     "D": 0.057,
+     "E": 0.444,
+     "A": 0,
+     "B": 0.06,
+     "C": 0.917
+    },
+    "falseActive": 0,
+    "staleRange": 0.144,
+    "sideAcc": 0.661,
+    "rangeIoU": 0.237,
+    "eventF1": 0,
+    "eventBy": {
+     "breakout": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 4
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 7
+     },
+     "C": {
+      "tp": 0,
+      "fp": 13,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     }
+    },
+    "repaint": 0.046
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 149,
+    "goldSteps": 124,
+    "phaseAcc": 0.048,
+    "phaseAccBy": {
+     "A": 0.2,
+     "B": 0.059,
+     "D": 0,
+     "E": 0,
+     "C": 0
+    },
+    "falseActive": 0.24,
+    "staleRange": 0,
+    "sideAcc": 0,
+    "rangeIoU": 0.081,
+    "eventF1": 0,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 2
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 16,
+      "fn": 6
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 12,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 9,
+      "fn": 1
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 0
+     }
+    },
+    "repaint": 0.012
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 125,
+    "phaseAcc": 0.056,
+    "phaseAccBy": {
+     "D": 0.029,
+     "E": 0.444,
+     "A": 0.105,
+     "B": 0,
+     "C": 0
+    },
+    "falseActive": 0.524,
+    "staleRange": 0,
+    "sideAcc": 0.321,
+    "rangeIoU": 0.159,
+    "eventF1": 0.043,
+    "eventBy": {
+     "breakout": {
+      "tp": 1,
+      "fp": 12,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 29,
+      "fn": 7
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 1
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     }
+    },
+    "repaint": 0.012
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 233,
+    "goldSteps": 94,
+    "phaseAcc": 0.16,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.278,
+     "D": 0,
+     "E": 0
+    },
+    "falseActive": 0.547,
+    "staleRange": 0.383,
+    "sideAcc": 0.5,
+    "rangeIoU": 0.141,
+    "eventF1": 0.043,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
+     },
+     "C": {
+      "tp": 1,
+      "fp": 10,
+      "fn": 0
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 0
+     }
+    },
+    "repaint": 0.018
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 118,
+    "phaseAcc": 0.237,
+    "phaseAccBy": {
+     "B": 0.4,
+     "D": 0,
+     "E": 0,
+     "A": 0
+    },
+    "falseActive": 0.4,
+    "staleRange": 0.28,
+    "sideAcc": 0.265,
+    "rangeIoU": 0.283,
+    "eventF1": 0.128,
+    "eventBy": {
+     "ST": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 8
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 3
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "C": {
+      "tp": 0,
+      "fp": 13,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.018
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 233,
+    "goldSteps": 94,
+    "phaseAcc": 0.298,
+    "phaseAccBy": {
+     "A": 0.542,
+     "B": 0.037,
+     "D": 0,
+     "E": 0.929
+    },
+    "falseActive": 0.453,
+    "staleRange": 0.011,
+    "sideAcc": 0.813,
+    "rangeIoU": 0.243,
+    "eventF1": 0.043,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 10,
+      "fn": 6
+     },
+     "C": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.002
+   }
+  },
+  {
+   "symbol": "PNJ",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 118,
+    "phaseAcc": 0.203,
+    "phaseAccBy": {
+     "B": 0.271,
+     "D": 0,
+     "E": 0.2,
+     "A": 0.143
+    },
+    "falseActive": 0.9,
+    "staleRange": 0,
+    "sideAcc": 0.294,
+    "rangeIoU": 0.307,
+    "eventF1": 0.161,
+    "eventBy": {
+     "ST": {
+      "tp": 2,
+      "fp": 10,
+      "fn": 6
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 3
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 3,
+      "fn": 3
+     },
+     "climax": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 2
+     },
+     "AR": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 2
+     },
+     "prelim": {
       "tp": 0,
       "fp": 3,
       "fn": 0
@@ -5191,7 +4974,497 @@
      },
      "minorBreak": {
       "tp": 0,
+      "fp": 8,
+      "fn": 0
+     },
+     "test": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.002
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 149,
+    "goldSteps": 138,
+    "phaseAcc": 0.42,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.661,
+     "C": 0.389,
+     "D": 0.1,
+     "E": 0.591
+    },
+    "falseActive": 0.545,
+    "staleRange": 0.159,
+    "sideAcc": 0.46,
+    "rangeIoU": 0.268,
+    "eventF1": 0.056,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 10
+     },
+     "C": {
+      "tp": 0,
       "fp": 13,
+      "fn": 3
+     },
+     "test": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 2
+     },
+     "breakout": {
+      "tp": 2,
+      "fp": 7,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 10,
+      "fn": 0
+     }
+    },
+    "repaint": 0.024
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "D",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 146,
+    "phaseAcc": 0.322,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.394,
+     "D": 0,
+     "E": 0.231
+    },
+    "falseActive": null,
+    "staleRange": 0.014,
+    "sideAcc": 0.464,
+    "rangeIoU": 0.179,
+    "eventF1": 0,
+    "eventBy": {
+     "ST": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 10
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+     },
+     "C": {
+      "tp": 0,
+      "fp": 16,
+      "fn": 0
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0
+     }
+    },
+    "repaint": 0.024
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 149,
+    "goldSteps": 138,
+    "phaseAcc": 0.058,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0,
+     "C": 0,
+     "D": 0,
+     "E": 0.364
+    },
+    "falseActive": 0.818,
+    "staleRange": 0,
+    "sideAcc": 0.36,
+    "rangeIoU": 0.222,
+    "eventF1": 0.113,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 5
+     },
+     "ST": {
+      "tp": 2,
+      "fp": 26,
+      "fn": 8
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 3
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 1,
+      "fp": 9,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 3,
+      "fp": 11,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     }
+    },
+    "repaint": 0.022
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "D",
+   "engine": "v3",
+   "sample": "out",
+   "score": {
+    "steps": 146,
+    "goldSteps": 146,
+    "phaseAcc": 0.089,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.087,
+     "D": 0,
+     "E": 0.154
+    },
+    "falseActive": null,
+    "staleRange": 0,
+    "sideAcc": 0.143,
+    "rangeIoU": 0.27,
+    "eventF1": 0.022,
+    "eventBy": {
+     "ST": {
+      "tp": 1,
+      "fp": 32,
+      "fn": 9
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 10,
+      "fn": 2
+     },
+     "climax": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 1
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 2
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 6,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     },
+     "C": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 0
+     },
+     "test": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+     }
+    },
+    "repaint": 0.022
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "in",
+   "score": {
+    "steps": 233,
+    "goldSteps": 118,
+    "phaseAcc": 0.136,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0,
+     "C": 0.286,
+     "E": 0.692,
+     "D": 0.032
+    },
+    "falseActive": 0.73,
+    "staleRange": 0.415,
+    "sideAcc": 0.385,
+    "rangeIoU": 0.435,
+    "eventF1": 0.044,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "C": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 1,
+      "fp": 4,
+      "fn": 3
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 4,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 0
+     }
+    },
+    "repaint": 0.028
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "W",
+   "engine": "v2",
+   "sample": "out",
+   "score": {
+    "steps": 128,
+    "goldSteps": 128,
+    "phaseAcc": 0.273,
+    "phaseAccBy": {
+     "E": 0.059,
+     "A": 0,
+     "B": 0.442,
+     "C": 0,
+     "D": 0
+    },
+    "falseActive": null,
+    "staleRange": 0.445,
+    "sideAcc": 0.531,
+    "rangeIoU": 0.155,
+    "eventF1": 0,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 5
+     },
+     "C": {
+      "tp": 0,
+      "fp": 11,
+      "fn": 1
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 5
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 8
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 0
+     }
+    },
+    "repaint": 0.028
+   }
+  },
+  {
+   "symbol": "DXG",
+   "tf": "W",
+   "engine": "v3",
+   "sample": "in",
+   "score": {
+    "steps": 233,
+    "goldSteps": 118,
+    "phaseAcc": 0.008,
+    "phaseAccBy": {
+     "A": 0,
+     "B": 0.04,
+     "C": 0,
+     "E": 0,
+     "D": 0
+    },
+    "falseActive": 0.226,
+    "staleRange": 0.093,
+    "sideAcc": 0.015,
+    "rangeIoU": 0.045,
+    "eventF1": 0.031,
+    "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 4
+     },
+     "AR": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 4
+     },
+     "C": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 0
+     },
+     "breakout": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 4
+     },
+     "ST": {
+      "tp": 0,
+      "fp": 14,
+      "fn": 3
+     },
+     "minorBreak": {
+      "tp": 0,
+      "fp": 13,
+      "fn": 1
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 2
+     },
+     "prelim": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+     },
+     "fail": {
+      "tp": 0,
+      "fp": 3,
       "fn": 0
      }
     },
@@ -5205,54 +5478,54 @@
    "sample": "out",
    "score": {
     "steps": 128,
-    "goldSteps": 126,
-    "phaseAcc": 0.04,
+    "goldSteps": 128,
+    "phaseAcc": 0.078,
     "phaseAccBy": {
-     "A": 0.121,
-     "B": 0.018,
-     "D": 0,
-     "E": 0,
-     "C": 0
+     "E": 0.176,
+     "A": 0.316,
+     "B": 0.013,
+     "C": 0,
+     "D": 0
     },
-    "falseActive": 0,
-    "staleRange": 0,
-    "sideAcc": 0.289,
-    "rangeIoU": 0.384,
-    "eventF1": 0,
+    "falseActive": null,
+    "staleRange": 0.141,
+    "sideAcc": 0.125,
+    "rangeIoU": 0.213,
+    "eventF1": 0.091,
     "eventBy": {
+     "climax": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 4
+     },
      "AR": {
       "tp": 0,
       "fp": 0,
-      "fn": 2
-     },
-     "breakout": {
-      "tp": 0,
-      "fp": 7,
-      "fn": 1
-     },
-     "ST": {
-      "tp": 0,
-      "fp": 2,
-      "fn": 1
+      "fn": 5
      },
      "C": {
       "tp": 0,
       "fp": 0,
       "fn": 1
      },
-     "test": {
+     "breakout": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 3
+     },
+     "ST": {
       "tp": 0,
-      "fp": 0,
+      "fp": 2,
+      "fn": 8
+     },
+     "LPS": {
+      "tp": 0,
+      "fp": 5,
       "fn": 1
      },
      "minorBreak": {
       "tp": 0,
       "fp": 6,
-      "fn": 0
-     },
-     "LPS": {
-      "tp": 0,
-      "fp": 5,
       "fn": 0
      }
     },
