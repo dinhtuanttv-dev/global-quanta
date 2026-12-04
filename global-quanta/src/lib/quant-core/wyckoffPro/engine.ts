@@ -16,7 +16,7 @@ export type ProSide = "long" | "short" | null;
 export type ProKind = "accumulation" | "re-accumulation" | "distribution" | "re-distribution" | "undetermined";
 export type ProEventType =
   | "SC" | "BC" | "AR" | "ST" | "ST-B" | "UA" | "UT" | "Spring" | "UTAD"
-  | "SOS" | "SOW" | "LPS" | "LPSY" | "Spring-fail" | "UT-fail" | "SOS-fail" | "SOW-fail";
+  | "SOS" | "SOW" | "LPS" | "LPSY" | "Test" | "Spring-fail" | "UT-fail" | "SOS-fail" | "SOW-fail";
 
 export interface ProEvent {
   type: ProEventType;
@@ -80,6 +80,17 @@ export interface ProParams {
   earlyA: number;
   /** Phase E đã đạt 1× chiều cao: đóng cửa lùi khỏi cực trị ≥ … × ATR → kết thúc (0 = đợi pivot zigzag). */
   eExitAtr: number;
+  // ── Nâng cấp U1–U6 (04/12/2026, thử thêm/bớt CHỈ TRONG MẪU, tệp 15). 0 = tắt (hành vi wy-pro-1.0). ──
+  /** U1: zigzag phụ k × ATR (nhỏ hơn zigK) để nhận AR / ST / LPS sớm hơn; climax vẫn theo zigzag chính. */
+  u1MinorK?: number;
+  /** U2: sau Phase C, đóng cửa vượt sup + u2DShare × h (mua) / dưới res − … (bán) → Phase D ngay trong range. */
+  u2DShare?: number;
+  /** U3: ST-B / UA nới biên tới cực trị của nhịp vượt biên (1 = bật). */
+  u3Expand?: number;
+  /** U5: Spring / UTAD chỉ nhận khi KL nến cực trị ≤ u5SpringVol × trung vị; thêm sự kiện Test sau Spring/UTAD (KL < trung vị). */
+  u5SpringVol?: number;
+  /** U6 (chỉ khung Ngày): climax tính cả chuỗi nến biên độ ≥ 6,5% (trần/sàn HOSE) và KL cộng 3 nến (1 = bật). */
+  u6Vn?: number;
 }
 /** Tham số chốt 04/12/2026 (WP2.1: eExitAtr Ngày 1,5 / Tuần 2) theo lưới CHỈ TRÊN PHẦN TRONG MẪU của bộ nhãn wp0-gold-ai-1 (scripts/wyckoff-pro-eval.ts --grid). Khoá trước WY-r1. */
 export const PRO_PARAMS: Record<"D" | "W", ProParams> = {
@@ -105,27 +116,32 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     return w.length ? w[w.length >> 1] : 0;
   };
 
-  // ── Zigzag nhân quả ──
-  let dir = 0, hiI = 0, loI = 0;
-  const zig = (i: number): Pivot | null => {
-    const b = bars[i];
-    if (b.high >= bars[hiI].high && dir >= 0) hiI = i;
-    if (b.low <= bars[loI].low && dir <= 0) loI = i;
-    const k = p.zigK * at(i);
-    if (dir >= 0 && hiI < i && bars[hiI].high - b.low >= k && (dir === 1 || hiI > loI)) {
-      const pv: Pivot = { kind: "H", index: hiI, price: bars[hiI].high };
-      dir = -1; loI = hiI + 1;
-      for (let j = hiI + 1; j <= i; j++) if (bars[j].low <= bars[loI].low) loI = j;
-      return pv;
-    }
-    if (dir <= 0 && loI < i && b.high - bars[loI].low >= k && (dir === -1 || loI > hiI)) {
-      const pv: Pivot = { kind: "L", index: loI, price: bars[loI].low };
-      dir = 1; hiI = loI + 1;
-      for (let j = loI + 1; j <= i; j++) if (bars[j].high >= bars[hiI].high) hiI = j;
-      return pv;
-    }
-    return null;
+  // ── Zigzag nhân quả (chính: zigK; phụ U1: u1MinorK) ──
+  const makeZig = (kMul: number) => {
+    let dir = 0, hiI = 0, loI = 0;
+    return (i: number): Pivot | null => {
+      const b = bars[i];
+      if (b.high >= bars[hiI].high && dir >= 0) hiI = i;
+      if (b.low <= bars[loI].low && dir <= 0) loI = i;
+      const k = kMul * at(i);
+      if (dir >= 0 && hiI < i && bars[hiI].high - b.low >= k && (dir === 1 || hiI > loI)) {
+        const pv: Pivot = { kind: "H", index: hiI, price: bars[hiI].high };
+        dir = -1; loI = hiI + 1;
+        for (let j = hiI + 1; j <= i; j++) if (bars[j].low <= bars[loI].low) loI = j;
+        return pv;
+      }
+      if (dir <= 0 && loI < i && b.high - bars[loI].low >= k && (dir === -1 || loI > hiI)) {
+        const pv: Pivot = { kind: "L", index: loI, price: bars[loI].low };
+        dir = 1; hiI = loI + 1;
+        for (let j = loI + 1; j <= i; j++) if (bars[j].high >= bars[hiI].high) hiI = j;
+        return pv;
+      }
+      return null;
+    };
   };
+  const zig = makeZig(p.zigK);
+  const u1 = (p.u1MinorK ?? 0) > 0 && (p.u1MinorK ?? 0) < p.zigK;
+  const zigMinor = u1 ? makeZig(p.u1MinorK!) : null;
 
   // ── Trạng thái cấu trúc ──
   let cand: { pv: Pivot; leg: number; climax: boolean } | null = null;
@@ -135,6 +151,7 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
   let exc: { up: boolean; ext: number } | null = null;
   let brk: { up: boolean; first: number; count: number } | null = null;
   let lastEnd = -1, lastStart = -1;
+  let cExt = -1, testDone = false; // U5: nến cực trị Spring/UTAD; đã có Test
 
   const ev = (type: ProEventType, index: number, price: number, conf: number) =>
     S!.events.push({ type, index, date: bars[index].date, price, confirmedIndex: conf, confirmedDate: bars[conf].date });
@@ -160,7 +177,16 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     const leg = Math.abs(ext - pv.price);
     if (leg < p.minLegAtr * at(pv.index)) return null;
     const vmax = Math.max(...bars.slice(Math.max(0, pv.index - 1), pv.index + 2).map((b) => b.volume));
-    return { pv, leg, climax: vmax >= p.climaxVol * medVol(pv.index) };
+    let climax = vmax >= p.climaxVol * medVol(pv.index);
+    if (!climax && p.u6Vn && tf === "D") {
+      // U6: sàn/trần liên tiếp làm KL thấp giả (không có bên đối ứng) → nhận climax theo chuỗi nến biên độ lớn hoặc KL cộng 3 nến.
+      const lo = Math.max(1, pv.index - 3);
+      let limit = 0;
+      for (let j = lo; j <= pv.index; j++) if (Math.abs(bars[j].close / bars[j - 1].close - 1) >= 0.065) limit++;
+      const v3 = bars.slice(Math.max(0, pv.index - 1), pv.index + 2).reduce((a, b) => a + b.volume, 0);
+      climax = limit >= 2 || v3 >= 1.5 * p.climaxVol * medVol(pv.index);
+    }
+    return { pv, leg, climax };
   };
 
   /** Mở cấu trúc ở nến i từ điểm dừng c; arPv = pivot AR đã xác nhận, null = AR tạm (earlyA). */
@@ -180,19 +206,26 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     ev(down ? "SC" : "BC", c.pv.index, c.pv.price, i);
     if (arPv) ev("AR", arPv.index, arPv.price, i);
     arIdx = arPv ? arPv.index : -1; arProv = arPv ? null : { leg: c.leg };
-    bFrom = -1; stDone = false; cType = null; sosIdx = -1; eMax = 0; eMaxIdx = -1; reached = false; exc = null; brk = null;
+    bFrom = -1; stDone = false; cExt = -1; testDone = false; cType = null; sosIdx = -1; eMax = 0; eMaxIdx = -1; reached = false; exc = null; brk = null;
     cand = null;
   };
 
   for (let i = 0; i < n; i++) {
     const b = bars[i];
     const pv = zig(i);
+    const pm = zigMinor ? zigMinor(i) : null;
+    /** Pivot dùng cho AR / ST / LPS / Test: zigzag phụ khi bật U1, ngược lại zigzag chính. */
+    const pvs = u1 ? pm : pv;
     const a = at(i);
 
     // 1) Ứng viên điểm dừng → chờ AR.
     if (!S) {
       if (cand && pv && pv.kind !== cand.pv.kind && pv.index > cand.pv.index && Math.abs(pv.price - cand.pv.price) >= p.arMinShare * cand.leg) {
         open(cand, pv, i); // AR xác nhận và hồi đủ sâu → lập cấu trúc.
+        continue;
+      }
+      if (u1 && cand && pm && pm.kind !== cand.pv.kind && pm.index > cand.pv.index && Math.abs(pm.price - cand.pv.price) >= p.arMinShare * cand.leg) {
+        open(cand, pm, i); // U1: AR theo zigzag phụ.
         continue;
       }
       if (pv) cand = qualify(pv); // AR không đủ sâu → bỏ ứng viên; pivot mới có thể là điểm dừng mới
@@ -208,11 +241,16 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     if (arProv) {
       if (down) s.resistance = Math.max(s.resistance, b.high); else s.support = Math.min(s.support, b.low);
       if (down ? b.close < s.support : b.close > s.resistance) { close("failed", i); arProv = null; if (pv) cand = qualify(pv); continue; }
-      if (pv && pv.kind === (down ? "H" : "L") && pv.index > s.startIndex) {
-        if (Math.abs(pv.price - (down ? s.support : s.resistance)) < p.arMinShare * arProv.leg) { close("failed", i); arProv = null; cand = qualify(pv); continue; }
-        if (down) s.resistance = pv.price; else s.support = pv.price;
-        ev("AR", pv.index, pv.price, i);
-        arIdx = pv.index; arProv = null;
+      const arPv = pv && pv.kind === (down ? "H" : "L") && pv.index > s.startIndex ? pv
+        : u1 && pm && pm.kind === (down ? "H" : "L") && pm.index > s.startIndex ? pm : null;
+      if (arPv) {
+        if (Math.abs(arPv.price - (down ? s.support : s.resistance)) < p.arMinShare * arProv.leg) {
+          if (arPv === pv) { close("failed", i); arProv = null; cand = qualify(pv); continue; }
+        } else {
+          if (down) s.resistance = arPv.price; else s.support = arPv.price;
+          ev("AR", arPv.index, arPv.price, i);
+          arIdx = arPv.index; arProv = null;
+        }
       }
       continue;
     }
@@ -243,10 +281,10 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
     }
 
     // 2b) Phase A: chờ ST (pivot cùng phía điểm dừng, sau AR) → Phase B.
-    if (!stDone && (s.phase === "A" || s.phase === "B") && pv && pv.kind === (down ? "L" : "H") && pv.index > arIdx) {
-      ev("ST", pv.index, pv.price, i);
+    if (!stDone && (s.phase === "A" || s.phase === "B") && pvs && pvs.kind === (down ? "L" : "H") && pvs.index > arIdx) {
+      ev("ST", pvs.index, pvs.price, i);
       stDone = true;
-      if (s.phase === "A") { bFrom = pv.index; setPhase("B", pv.index); }
+      if (s.phase === "A") { bFrom = pvs.index; setPhase("B", pvs.index); }
     }
     if (s.phase === "A" && p.bRetrace > 0 && (down ? b.low <= res - p.bRetrace * h : b.high >= sup + p.bRetrace * h)) { bFrom = i; setPhase("B", i); }
 
@@ -261,7 +299,8 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
       const up = brk.up, first = brk.first;
       brk = null; exc = null;
       if (s.phase === "D" && s.side === (up ? "long" : "short")) {
-        // đã ở Phase D cùng hướng: không lặp sự kiện
+        // đã ở Phase D cùng hướng: không lặp sự kiện — trừ khi vào D trong range (U2) và đây là lần phá biên đầu tiên.
+        if (sosIdx < 0) { ev(up ? "SOS" : "SOW", first, up ? bars[first].high : bars[first].low, i); sosIdx = first; }
       } else if (s.side === (up ? "short" : "long")) {
         // Phá ngược hướng đã khẳng định → thất bại.
         ev(cType && s.phase === "C" ? (up ? "UT-fail" : "Spring-fail") : (up ? "SOW-fail" : "SOS-fail"), first, up ? bars[first].high : bars[first].low, i);
@@ -290,13 +329,23 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
         sosIdx = -1;
         continue;
       }
-      if (pv && pv.kind === (long ? "L" : "H") && pv.index > sosIdx && (long ? pv.price >= res - 0.5 * h : pv.price <= sup + 0.5 * h)) ev(long ? "LPS" : "LPSY", pv.index, pv.price, i);
-      if (long ? b.close >= res + p.eShare * h : b.close <= sup - p.eShare * h) { setPhase("E", i); eMax = long ? b.high : b.low; eMaxIdx = i; reached = false; }
+      if (pvs && pvs.kind === (long ? "L" : "H") && pvs.index > sosIdx && (long ? pvs.price >= res - 0.5 * h : pvs.price <= sup + 0.5 * h)) ev(long ? "LPS" : "LPSY", pvs.index, pvs.price, i);
+      if (sosIdx >= 0 && (long ? b.close >= res + p.eShare * h : b.close <= sup - p.eShare * h)) { setPhase("E", i); eMax = long ? b.high : b.low; eMaxIdx = i; reached = false; }
       continue;
     }
 
     // 2e) Phase B/C: đi ra ngoài biên rồi đóng cửa lại trong range → Spring / UTAD (Phase C, nếu Phase B đủ dài và đóng lại trong
     //     reclaimBars nến) hoặc ST-B / UA / UT (Phase B). UTAD chỉ ở cấu trúc sau nhịp tăng; sau nhịp giảm, vượt đỉnh rồi quay lại = UA.
+    if (s.phase === "C" && cType) {
+      const long = s.side === "long";
+      // U5: Test = pivot cùng phía Spring/UTAD, không vượt cực trị C, KL < trung vị.
+      if (p.u5SpringVol && !testDone && pvs && pvs.kind === (long ? "L" : "H") && pvs.index > cExt
+        && (long ? pvs.price > bars[cExt].low : pvs.price < bars[cExt].high) && bars[pvs.index].volume < medVol(pvs.index)) {
+        ev("Test", pvs.index, pvs.price, i); testDone = true;
+      }
+      // U2: vào Phase D trong range khi giá đóng cửa qua u2DShare chiều cao (theo hướng đã khẳng định ở C).
+      if (p.u2DShare && (long ? b.close >= sup + p.u2DShare * h : b.close <= res - p.u2DShare * h)) { setPhase("D", i); sosIdx = -1; continue; }
+    }
     if (s.phase === "B" || s.phase === "C") {
       if (!exc) {
         if (b.low < sup) exc = { up: false, ext: i };
@@ -305,16 +354,34 @@ export function wyckoffPro(bars: Bar[], tf: "D" | "W", params: Partial<ProParams
       if (exc && (exc.up ? b.close <= res : b.close >= sup)) {
         const x = exc.ext, up = exc.up;
         exc = null;
-        const asC = !cType && s.phase === "B" && i - x <= p.reclaimBars && x - bFrom >= p.minBBars;
+        const volOk = !p.u5SpringVol || bars[x].volume <= p.u5SpringVol * medVol(x);
+        const asC = !cType && s.phase === "B" && i - x <= p.reclaimBars && x - bFrom >= p.minBBars && volOk;
         if (up) {
-          if (asC && s.stopped === "up") { cType = "UTAD"; ev("UTAD", x, bars[x].high, i); s.side = "short"; s.kind = kindOf(s.stopped, "short"); setPhase("C", x); }
-          else ev(s.stopped === "up" ? "UT" : "UA", x, bars[x].high, i);
-        } else if (asC) { cType = "Spring"; ev("Spring", x, bars[x].low, i); s.side = "long"; s.kind = kindOf(s.stopped, "long"); setPhase("C", x); }
-        else ev("ST-B", x, bars[x].low, i);
+          if (asC && s.stopped === "up") { cType = "UTAD"; cExt = x; ev("UTAD", x, bars[x].high, i); s.side = "short"; s.kind = kindOf(s.stopped, "short"); setPhase("C", x); }
+          else {
+            ev(s.stopped === "up" ? "UT" : "UA", x, bars[x].high, i);
+            if (p.u3Expand && s.phase === "B" && !cType) s.resistance = Math.max(s.resistance, bars[x].high); // U3
+          }
+        } else if (asC) { cType = "Spring"; cExt = x; ev("Spring", x, bars[x].low, i); s.side = "long"; s.kind = kindOf(s.stopped, "long"); setPhase("C", x); }
+        else {
+          ev("ST-B", x, bars[x].low, i);
+          if (p.u3Expand && s.phase === "B" && !cType) s.support = Math.min(s.support, bars[x].low); // U3
+        }
       }
     }
   }
 
   const current = out.length && out[out.length - 1].status === "active" ? out[out.length - 1] : null;
   return { version: WY_PRO_VERSION, tf, params: p, structures: out, current };
+}
+
+/**
+ * U4 (04/12/2026): đối chiếu Ngày × Tuần. Khung Ngày chỉ giữ phía đã chốt khi khung Tuần (chỉ dùng các nến tuần ĐÃ ĐÓNG)
+ * không khẳng định phía ngược lại. Trả về phía sau đối chiếu (null = bỏ chốt).
+ */
+export function wyDWConfirm(daySide: ProSide, week: ProResult | null): ProSide {
+  if (!daySide || !week?.current) return daySide;
+  const w = week.current;
+  const wSide = w.phase === "C" || w.phase === "D" || w.phase === "E" ? w.side : null;
+  return wSide && wSide !== daySide ? null : daySide;
 }
