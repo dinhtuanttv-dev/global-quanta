@@ -6,12 +6,18 @@
 //   đường Kháng cự / Hỗ trợ, đường biên mở rộng (ST trong B / UT trong B vượt biên), điểm đánh dấu tại đỉnh/đáy sự kiện,
 //   nhãn sơ đồ #1/#2 + mẫu gần nhất (thư viện cấu trúc mẫu). Cấu trúc THẤT BẠI ẩn mặc định (lớp "wyckoffProFailed").
 import type { ProKind, ProResult, ProStructure } from "../../quant-core/wyckoffPro/engine";
+import { ANN_DISPLAY, type ProAnnotations } from "../../quant-core/wyckoffPro/annotate";
 import { matchSchematic } from "../../quant-core/wyckoffPro/schematics";
 import type { OhlcvBar } from "../types";
 import { barDateAt } from "./elliottV4Scene";
 import { rgba, type SceneItem } from "./scene";
 
-export interface WyckoffProSceneInput { result: ProResult; hist: { date: string; close: number }[] }
+export interface WyckoffProSceneInput {
+  result: ProResult;
+  hist: { date: string; close: number }[];
+  /** G2: chú thích nhân quả (Creek/ICE, JAC/phá ICE, LPS/LPSY) — vẽ nhạt hơn sự kiện engine, chỉ cấu trúc hiện tại. */
+  ann?: ProAnnotations | null;
+}
 export interface WyckoffProSceneOptions { /** Hiện cả cấu trúc đã thất bại (mặc định ẩn). */ showFailed?: boolean }
 
 const KIND_VI: Record<ProKind, string> = {
@@ -106,6 +112,26 @@ export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar
     const highB = s.events.filter((e) => e.type === "UA" || e.type === "UT").reduce<{ p: number; d: string } | null>((acc, e) => (e.price * k(e.date) > (acc?.p ?? top) ? { p: e.price * k(e.date), d: e.date } : acc), null);
     if (lowB) out.push({ kind: "hline", t1: barDateAt(bars, lowB.d) ?? t1, t2: null, price: lowB.p, color: rgba(col, 0.45), dash: [3, 3], width: 1, label: { text: "biên mở rộng (ST trong B)", color: col, priority: 26 } });
     if (highB) out.push({ kind: "hline", t1: barDateAt(bars, highB.d) ?? t1, t2: null, price: highB.p, color: rgba(col, 0.45), dash: [3, 3], width: 1, label: { text: s.stopped === "up" ? "biên mở rộng (UT trong B)" : "biên mở rộng (UA trong B)", color: col, priority: 26 } });
+
+    // G2: chú thích nhân quả (nhạt hơn, nét chấm) — Creek / ICE theo phía (chưa rõ phía → cả hai), JAC / phá ICE, LPS / LPSY.
+    if (inp.ann) {
+      for (const L of inp.ann.levels) {
+        if (L.structureId !== s.id || (L.kind === "creek" && s.side === "short") || (L.kind === "ice" && s.side === "long")) continue;
+        const from = barDateAt(bars, L.from) ?? (L.from < first ? first : null);
+        if (!from) continue;
+        out.push({ kind: "hline", t1: from, t2: null, price: L.price * k(L.from), color: rgba(col, 0.6), dash: [1, 3], width: 1,
+          label: { text: L.kind === "creek" ? "Creek (chú thích)" : "ICE (chú thích)", color: col, priority: 27 } });
+      }
+      for (const e of inp.ann.events) {
+        if (e.structureId !== s.id || !ANN_DISPLAY.has(e.type) || e.date < first) continue;
+        const t = barDateAt(bars, e.date);
+        if (!t) continue;
+        const below = e.type === "LPS" || e.type === "ICE-break";
+        const price = e.price * k(e.date);
+        out.push({ kind: "ring", t, price, color: rgba(col, 0.6), r: 2.5, width: 1 });
+        out.push({ kind: "text", t, price, dy: below ? 14 : -14, label: { text: `${e.type}·`, color: rgba(col, 0.7), priority: 35 } });
+      }
+    }
 
     // Ranh giới pha: đường dọc nét đứt (cao hơn range một chút) + nhãn "Phase X" ở giữa mỗi pha, bên dưới range.
     const hi = Math.max(top, highB?.p ?? top) + 0.12 * h, lo = Math.min(bottom, lowB?.p ?? bottom) - 0.12 * h;
