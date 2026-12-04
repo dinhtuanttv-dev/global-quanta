@@ -9,6 +9,7 @@ import { PHASE_VI, type PhaseLetter, type TradePlan3 } from "../../../lib/quant-
 import type { WyckoffSignal } from "../../../lib/quant-core/wyckoffSignals";
 import { WYCKOFF_SIGNAL_NOTE } from "../../../lib/quant-core/wyckoffSignalValidation";
 import ProvenanceBadge from "./ProvenanceBadge";
+import WyckoffProLine from "./wyckoff/WyckoffProLine";
 
 const CARD = { background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.1)" } as const;
 const fmt = (v: number) => v.toLocaleString("vi-VN");
@@ -262,7 +263,7 @@ export function WyckoffSignalsBlock({ signals }: { signals: WyckoffSignal[] }) {
  * Thẻ Wyckoff Cycle: phân biệt pha HIỆN TẠI (cấu trúc còn hiệu lực) với cấu trúc LỊCH SỬ đã hết hiệu lực; mỗi sự kiện
  * có ngày xảy ra và ngày xác nhận; tiêu chí đạt / chưa đạt; lý do kết luận có thể sai. Không hiển thị "độ tin cậy %".
  */
-export function WyckoffPanel({ result, barCount, compare, timeframe }: { result: WyckoffResult; barCount: number; compare?: WyckoffResult | null; timeframe?: string }) {
+export function WyckoffPanel({ result, barCount, compare, timeframe, symbol }: { result: WyckoffResult; barCount: number; compare?: WyckoffResult | null; timeframe?: string; /** Có thì hiện dòng Wyckoff Pro (thử nghiệm). */ symbol?: string }) {
   // Kết quả kiểu cũ (không có status): coi là đang hoạt động nếu đã có pha.
   const status = result.status ?? (result.phase === "undetermined" ? "insufficient" : "active");
   const ui = STATUS_UI[status];
@@ -351,6 +352,7 @@ export function WyckoffPanel({ result, barCount, compare, timeframe }: { result:
           </span>
         </p>
       )}
+      {symbol && <WyckoffProLine symbol={symbol} />}
       <p className="text-[10px] text-slate-600">
         Engine {result.engine ?? "v1"} · dữ liệu tới {result.asOf ?? "—"} · {barCount} nến{timeframe ? ` · khung ${timeframe}` : ""} · kiểm định 10/2024–10/2026: nhãn pha chưa có lợi thế dự báo nhất quán
       </p>
