@@ -7,6 +7,7 @@
 //   nhãn sơ đồ #1/#2 + mẫu gần nhất (thư viện cấu trúc mẫu). Cấu trúc THẤT BẠI ẩn mặc định (lớp "wyckoffProFailed").
 import type { ProKind, ProResult, ProStructure } from "../../quant-core/wyckoffPro/engine";
 import { ANN_DISPLAY, type ProAnnotations } from "../../quant-core/wyckoffPro/annotate";
+import type { DWLink } from "../../quant-core/wyckoffPro/dw";
 import { matchSchematic } from "../../quant-core/wyckoffPro/schematics";
 import type { OhlcvBar } from "../types";
 import { barDateAt } from "./elliottV4Scene";
@@ -17,7 +18,10 @@ export interface WyckoffProSceneInput {
   hist: { date: string; close: number }[];
   /** G2: chú thích nhân quả (Creek/ICE, JAC/phá ICE, LPS/LPSY) — vẽ nhạt hơn sự kiện engine, chỉ cấu trúc hiện tại. */
   ann?: ProAnnotations | null;
+  /** Liên hệ Ngày ↔ Tuần (chỉ khi chart khung Ngày): cấu trúc Tuần chứa mỗi cấu trúc Ngày (docs/wyckoff-pro/22). */
+  links?: DWLink[] | null;
 }
+const REL_VI: Record<DWLink["relation"], string> = { same: "cùng phía", opposite: "NGƯỢC phía", open: "chưa rõ phía", none: "" };
 export interface WyckoffProSceneOptions { /** Hiện cả cấu trúc đã thất bại (mặc định ẩn). */ showFailed?: boolean }
 
 const KIND_VI: Record<ProKind, string> = {
@@ -90,8 +94,10 @@ export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar
     const tag = s.status === "failed" ? " · thất bại" : current ? ` · Phase ${s.phase}` : "";
     const m = current ? matchSchematic(s) : null;
     const mt = m ? ` · gần mẫu ${m.short} ${m.matched}/${m.total}` : "";
+    const link = current ? inp.links?.find((l) => l.dayId === s.id) ?? null : null;
+    const wt = link?.week ? ` · Tuần ${REL_VI[link.relation]}` : "";
     out.push({ kind: "zone", t1, t2, top, bottom, fill: rgba(col, 0.04 * a), stroke: rgba(col, 0.55 * a), dash: current ? [5, 3] : [2, 4],
-      label: { text: `Wyckoff Pro · ${KIND_VI[s.kind]}${schem}${tag}${mt} (thử nghiệm)`, color: col, priority: 46 } });
+      label: { text: `Wyckoff Pro · ${KIND_VI[s.kind]}${schem}${tag}${mt}${wt} (thử nghiệm)`, color: col, priority: 46 } });
     for (const e of collapseRuns(s.events)) {
       if (e.date < first) continue;
       const t = barDateAt(bars, e.date);
@@ -103,6 +109,16 @@ export function wyckoffProItems(inp: WyckoffProSceneInput | null, bars: OhlcvBar
       out.push({ kind: "text", t, price, dy: below ? 14 : -14, label: { text: e.n > 1 ? `${e.type} ×${e.n}` : e.type, color: ec, priority: current ? 44 : 30 } });
     }
     if (!current) continue;
+
+    // Ngày ↔ Tuần: range của cấu trúc Tuần chứa cấu trúc Ngày hiện tại — vùng rất mờ, nét chấm, nhãn pha Tuần hiện tại.
+    if (link?.week) {
+      const w = link.week;
+      const wc = w.side === "long" ? COLOR.long : w.side === "short" ? COLOR.short : COLOR.none;
+      const kw = k(w.start);
+      out.push({ kind: "zone", t1: barDateAt(bars, w.start) ?? first, t2: w.end ? barDateAt(bars, w.end) ?? last : null, top: w.resistance * kw, bottom: w.support * kw,
+        fill: rgba(wc, 0.025), stroke: rgba(wc, 0.35), dash: [1, 4],
+        label: { text: `Tuần: ${KIND_VI[w.kind]} · Phase ${w.phaseNow}${w.status === "active" ? "" : w.status === "failed" ? " · thất bại" : " · đã xong"}`, color: wc, priority: 24 } });
+    }
 
     // Kháng cự / Hỗ trợ (biên gốc của range) — như hai đường ngang của sơ đồ.
     out.push({ kind: "hline", t1, t2: null, price: top, color: rgba(col, 0.55), width: 1, label: { text: "Kháng cự", color: col, priority: 28 } });
