@@ -12,7 +12,7 @@ import { useSectorLadder } from "../../../../hooks/useSectorRotation";
 import type { SectorLadderRow } from "../../../../lib/locnganh/types";
 import NotableMovers from "./NotableMovers";
 import { HEALTH_VI, TONE, bn, vn, when } from "./MatrixCards";
-import { IndexWaterfall, ScenarioStrip, SignedBars, Spark, StateMap, ZONE_VI } from "./StateCharts";
+import { ScenarioStrip, SignedBars, Spark, StateMap, ZONE_VI } from "./StateCharts";
 import { OPEN_LABELS_EVENT, StaleNotice } from "../marketQuality";
 
 /** Chữ trạng thái nguồn: dữ liệu ngày đủ phiên gần nhất là "Đã chốt phiên", không gọi là "Trực tiếp". Mã trạng thái API giữ nguyên. */
@@ -114,7 +114,6 @@ function IndexTab({ onSelect, onIndustry }: { onSelect: (t: string) => void; onI
       </div>
       {impact.isLoading && !impact.data && <p className="text-[12px] text-slate-400">Đang tải…</p>}
       {impact.error && !impact.data && <p className="text-[12px] text-rose-300" role="alert">Không khả dụng: {impact.error.message}</p>}
-      {impact.data && <IndexWaterfall data={impact.data} onSelect={onSelect} />}
       {impact.data && <IndexImpactTable data={impact.data} onSelect={onSelect} onIndustry={onIndustry} />}
     </div>
   );
@@ -281,7 +280,7 @@ export default function TradingMatrixPanel({ onIndustry = NOOP, onSelectTicker =
               <div role="tablist" aria-label="Chi tiết trạng thái thị trường" className="flex gap-1 overflow-x-auto border-b border-white/10">
                 {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} data-mx-tab={t.id} className={`shrink-0 whitespace-nowrap border-b-2 px-2.5 py-1 text-[12px] font-semibold ${tab === t.id ? "border-q-accent text-slate-50" : "border-transparent text-slate-400 hover:text-slate-200"}`}>{t.label}</button>)}
               </div>
-              <div role="tabpanel" className={`relative max-h-[420px] overflow-y-auto pt-2 pr-1 ${tab === "sectors" ? "sm:max-h-none" : ""}`} data-testid="mx-tabpanel">
+              <div role="tabpanel" className={`relative max-h-[420px] overflow-y-auto pt-2 pr-1 ${tab === "sectors" || tab === "index" ? "sm:max-h-none" : ""}`} data-testid="mx-tabpanel">
                 {tab === "change" && <ChangeTab d={data} onSector={onSector} onSelect={onSelectTicker} />}
                 {tab === "index" && <IndexTab onSelect={onSelectTicker} onIndustry={onIndustry} />}
                 {tab === "sectors" && <SectorsTab active={activeSector} onSector={onSector} onOpenSector={onOpenSector} />}

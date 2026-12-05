@@ -51,7 +51,9 @@ export function indexImpact({ date, rows, shares, eventsOf = () => null, indexPr
     items.push({ symbol: r.symbol, close: r.close, ref, n, value: r.value ?? null, adjusted });
   }
   const capCoverage = { symbols: items.length, of: hose.length, missing: missing.slice(0, 20) };
-  if (!den || !(indexPrev > 0)) return { date, items: [], coverage: capCoverage, check: null, sectors: [] };
+  // IM1 (05/12/2026): mức VN-Index (đóng cửa trước / hiện tại) cho cầu nối theo ngành tính bằng điểm chỉ số.
+  const levels = { prev: indexPrev > 0 ? indexPrev : null, close: indexClose > 0 ? indexClose : null };
+  if (!den || !(indexPrev > 0)) return { date, items: [], coverage: capCoverage, check: null, sectors: [], levels };
 
   let predicted = 0;
   const out = items.map((x) => {
@@ -76,7 +78,8 @@ export function indexImpact({ date, rows, shares, eventsOf = () => null, indexPr
   }
   const r2 = (v) => Math.round(v * 100) / 100;
   return {
-    date, items: out,
+    date, items: out, levels,
+    breadth: { up: out.filter((x) => x.changePct > 0).length, down: out.filter((x) => x.changePct < 0).length, flat: out.filter((x) => x.changePct === 0).length },
     coverage: capCoverage,
     check: {
       predictedPoints: r2(predicted), actualPoints: actual === null ? null : r2(actual),

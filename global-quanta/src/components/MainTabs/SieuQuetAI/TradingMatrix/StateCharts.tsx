@@ -1,5 +1,5 @@
 // Biểu đồ 2D của Trạng thái thị trường. Mọi điểm đều vẽ từ dữ liệu Gateway; thiếu số thì không vẽ.
-import type { ImpactItem, IndexImpactDoc, MatrixScope, StatePoint } from "../../../../hooks/useTradingMatrix";
+import type { MatrixScope, StatePoint } from "../../../../hooks/useTradingMatrix";
 import { vn, when } from "./MatrixCards";
 
 const AXIS = "rgba(148,163,184,0.35)", GRID = "rgba(148,163,184,0.12)", TXT = "#94a3b8", INK = "#e2e8f0", UP = "#34d399", DOWN = "#fb7185", GOLD = "#fbbf24";
@@ -86,54 +86,6 @@ export function sparkSegments(values: (number | null)[], w: number, h: number, l
   });
   if (cur.length) out.push(cur);
   return out;
-}
-
-/** Thác nước điểm VN-Index: các trụ kéo, các trụ đè, phần còn lại, đến tổng điểm. */
-export function buildWaterfall(items: ImpactItem[], top = 7, exactTotal?: number | null) {
-  const up = [...items].filter((x) => x.points > 0).sort((a, b) => b.points - a.points).slice(0, top);
-  const down = [...items].filter((x) => x.points < 0).sort((a, b) => a.points - b.points).slice(0, top);
-  const shown = new Set([...up, ...down].map((x) => x.symbol));
-  const shownSum = [...up, ...down].reduce((a, x) => a + x.points, 0);
-  // Điểm từng mã đã làm tròn; có tổng chính xác thì phần còn lại lấy theo tổng đó để khớp dòng đối chiếu.
-  const rest = exactTotal != null ? exactTotal - shownSum : items.filter((x) => !shown.has(x.symbol)).reduce((a, x) => a + x.points, 0);
-  const bars: { key: string; label: string; v: number; from: number; to: number; ticker: boolean }[] = [];
-  let run = 0;
-  for (const x of [...up, ...down]) { bars.push({ key: x.symbol, label: x.symbol, v: x.points, from: run, to: run + x.points, ticker: true }); run += x.points; }
-  bars.push({ key: "__rest", label: "Còn lại", v: rest, from: run, to: run + rest, ticker: false });
-  run += rest;
-  return { bars, total: run };
-}
-
-export function IndexWaterfall({ data, onSelect }: { data: IndexImpactDoc; onSelect: (t: string) => void }) {
-  if (!data.items?.length) return null;
-  const { bars, total } = buildWaterfall(data.items, 7, data.check?.predictedPoints);
-  const W = 720, H = 190, L = 34, R = 8, T = 10, B = 28;
-  const all = bars.flatMap((b) => [b.from, b.to]).concat(0, total);
-  const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
-  const Y = (v: number) => T + ((hi - v) / span) * (H - T - B);
-  const n = bars.length + 1, bw = (W - L - R) / n;
-  const ticks = [lo, 0, hi].filter((v, i, a) => a.indexOf(v) === i);
-  return (
-    <div className="overflow-x-auto" data-testid="mx-waterfall">
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" style={{ minWidth: 720, maxWidth: 860, margin: "0 auto" }} role="img" aria-label={`Thác nước đóng góp vào VN-Index phiên ${data.date}, tổng ${vn(total, 2)} điểm`}>
-        {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? AXIS : GRID} /><text x={L - 4} y={Y(v) + 3} fontSize={11} fill={TXT} textAnchor="end">{sign(v, 1)}</text></g>)}
-        {bars.map((b, i) => {
-          const x = L + i * bw, y = Y(Math.max(b.from, b.to)), h = Math.max(1, Math.abs(Y(b.from) - Y(b.to)));
-          const body = <>
-            <rect x={x + 2} y={y} width={bw - 4} height={h} rx={1.5} fill={b.v >= 0 ? UP : DOWN} fillOpacity={b.ticker ? 0.85 : 0.45}><title>{`${b.label}: ${sign(b.v)} điểm`}</title></rect>
-            <text x={x + bw / 2} y={H - 15} fontSize={11} fill={b.ticker ? "#fcd34d" : TXT} textAnchor="middle">{b.label}</text>
-            <text x={x + bw / 2} y={H - 3} fontSize={11} fill={TXT} textAnchor="middle">{sign(b.v, 2)}</text>
-          </>;
-          return b.ticker
-            ? <g key={b.key} role="button" tabIndex={0} aria-label={`Chọn ${b.label}, ${sign(b.v)} điểm`} style={{ cursor: "pointer" }} data-testid={`mx-wf-${b.key}`} onClick={() => onSelect(b.label)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(b.label); } }}>{body}</g>
-            : <g key={b.key}>{body}</g>;
-        })}
-        <rect x={L + bars.length * bw + 2} y={Y(Math.max(0, total))} width={bw - 4} height={Math.max(1, Math.abs(Y(0) - Y(total)))} rx={1.5} fill={GOLD} fillOpacity={0.8}><title>{`Tổng ${sign(total)} điểm`}</title></rect>
-        <text x={L + bars.length * bw + bw / 2} y={H - 15} fontSize={11} fontWeight={700} fill={INK} textAnchor="middle">Tổng</text>
-        <text x={L + bars.length * bw + bw / 2} y={H - 3} fontSize={11} fill={INK} textAnchor="middle">{sign(total, 2)}</text>
-      </svg>
-    </div>
-  );
 }
 
 const CELL: Record<string, { fill: string; glyph: string; vi: string }> = {
