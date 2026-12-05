@@ -119,6 +119,17 @@ test("Index Impact trong phiên: ngoài giờ -> live=false; trong giờ: lần 
   assert.equal(doc.horizon, "intraday");
   assert.deepEqual(doc.coverage, { symbols: 3, of: 3, missing: [] }, "C chưa khớp lệnh vẫn trong mẫu số");
   assert.equal(doc.check.status, "MATCH", "A +10% × 1/3 tỷ trọng = +3,33% = 1000 -> 1033,3");
+  // IM1/IM4: mức chỉ số + chuỗi ảnh chụp trong phiên (1 điểm sau lượt tải đầu, lưu KV).
+  assert.equal(doc.levels.prev, 1000);
+  assert.ok(Math.abs(doc.levels.close - 1033.33) < 0.01);
+  assert.deepEqual(doc.breadth, { up: 1, down: 0, flat: 2 });
+  assert.equal(doc.path.length, 1);
+  assert.equal(doc.path[0].top.A, 33.33);
+  assert.equal(doc.vn30, null, "dịch vụ không có getIndexComponents -> null");
+  const saved = (await store.getKv("matrix:impactPath")).value;
+  assert.equal(saved.points.length, 1);
+  t += 6 * 60_000; await mx.impactLive(); await new Promise((r) => setTimeout(r, 20));
+  assert.equal((await mx.impactLive()).path.length, 2, "mỗi lượt làm mới thêm 1 điểm");
   t = Date.parse("2026-10-23T09:00:00Z"); // 16:00 VN
   assert.equal((await mx.impactLive()).live, false);
 });

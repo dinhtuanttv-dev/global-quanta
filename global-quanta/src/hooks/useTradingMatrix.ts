@@ -106,6 +106,10 @@ export interface IndexImpactDoc {
   sectors: { industry: string; group: string; points: number; up: number; down: number; n: number }[];
   sharesSource: string; sharesAsOf: string | null; sharesWarning: string | null; method: string; vn30Note: string;
   /** Trong phiên (?live=1): asOf = lúc lấy giá toàn sàn; ageSec tuổi bản đệm; pending khi đang tải lần đầu; live=false ngoài giờ. */
+  /** IM1–IM4 (05/12/2026): mức VN-Index, số mã tăng/giảm, thành phần VN30 hiện tại, chuỗi ảnh chụp trong phiên. */
+  levels?: { prev: number | null; close: number | null }; breadth?: { up: number; down: number; flat: number };
+  vn30?: { symbols: string[]; source: string } | null; path?: { t: string; total: number; actual: number | null; top: Record<string, number> }[];
+  indexSource?: string; indexDerived?: boolean;
   horizon?: "intraday"; live?: boolean; pending?: boolean; refreshing?: boolean; ageSec?: number; lastError?: string | null; reason?: string; asOf?: string; indexAsOf?: string | null; prevSession?: string | null;
 }
 type ImpactLite = { symbol: string; points: number; changePct: number; industry: string };

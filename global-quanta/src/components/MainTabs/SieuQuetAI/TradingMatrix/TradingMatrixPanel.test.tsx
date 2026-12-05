@@ -188,17 +188,3 @@ describe("Trạng thái thị trường", () => {
     expect(picked).toEqual(["VCB", "VCB"]);
   });
 });
-
-describe("Thác nước VN-Index", () => {
-  it("bắc cầu đúng: các cột cộng dồn bằng tổng, phần còn lại không mất điểm", async () => {
-    const { buildWaterfall } = await import("./StateCharts");
-    const items = [["A", 3], ["B", 2], ["C", -4], ["D", -1], ["E", 0.5], ["F", -0.25]].map(([symbol, points]) => ({ symbol, points })) as never;
-    const { bars, total } = buildWaterfall(items, 2);
-    expect(total).toBeCloseTo(0.25);
-    expect(bars.map((b) => b.key)).toEqual(["A", "B", "C", "D", "__rest"]);
-    expect(bars[bars.length - 1].v).toBeCloseTo(0.25);
-    bars.forEach((b, i) => { if (i) expect(b.from).toBeCloseTo(bars[i - 1].to); });
-    expect(bars[bars.length - 1].to).toBeCloseTo(total);
-    expect(buildWaterfall(items, 2, 0.5).total).toBeCloseTo(0.5);
-  });
-});

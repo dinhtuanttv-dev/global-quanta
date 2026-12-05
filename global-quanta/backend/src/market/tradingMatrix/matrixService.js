@@ -118,6 +118,16 @@ export function createMatrixService({ service, store, getStructure = () => null,
   }
 
   /** Index Impact một phiên đã chốt (mặc định phiên gần nhất trong kho). */
+  // IM3 (05/12/2026): thành phần VN30 HIỆN TẠI (SSI IndexComponents) để tách điểm VN30 / ngoài VN30. Không phải thành phần lịch sử.
+  async function vn30Members() {
+    if (typeof service.getIndexComponents !== "function") return null;
+    try {
+      const r = await service.cache.wrap("matrix:vn30members", 6 * 3600_000, () => service.getIndexComponents("VN30"));
+      const symbols = (r?.data ?? r?.symbols ?? []).map((x) => (typeof x === "string" ? x : x?.symbol ?? x?.StockSymbol)).filter(Boolean);
+      return symbols.length ? { symbols, source: "SSI IndexComponents (thành phần hiện tại)" } : null;
+    } catch { return null; }
+  }
+
   async function impactFor(date = null) {
     const expected = lastCompletedSessionDate(new Date(now()));
     const dates = (await store.getMarketDailyDates()).filter((d) => d <= expected);
@@ -138,7 +148,7 @@ export function createMatrixService({ service, store, getStructure = () => null,
       for (const s of hose) { const ca = await corporateActions.get(s).catch(() => null); if (ca?.events?.length) events.set(s, ca.events); }
     }
     const r = indexImpact({ date: day, rows, shares: sh.map, eventsOf: (s) => events.get(s) ?? null, indexPrev: i > 0 ? idx[i - 1].close : null, indexClose: i >= 0 ? idx[i].close : null, taxonomy: tax });
-    const doc = { version: MATRIX_VERSION, index: "VNINDEX", ...r, sharesSource: sh.source, sharesAsOf: sh.fetchedAt, sharesWarning: sh.warning ?? null,
+    const doc = { version: MATRIX_VERSION, index: "VNINDEX", ...r, vn30: await vn30Members(), sharesSource: sh.source, sharesAsOf: sh.fetchedAt, sharesWarning: sh.warning ?? null,
       eventsSource: corporateActions ? "Project A / VNDirect finfo" : null,
       method: "c_i = I(t−1)·(P_t − R̃)·N_i / Σ R̃·N; R̃ = giá tham chiếu điều chỉnh sự kiện quyền; N = cổ phiếu lưu hành (VNDirect). Kiểm chứng 20 phiên 24/09–21/10/2026: RMSE 0,020 điểm %, R² 0,9995.",
       vn30Note: "VN30 tính theo free-float + giới hạn tỷ trọng — chưa có dữ liệu free-float có nguồn nên không tính tác động VN30." };
@@ -150,6 +160,25 @@ export function createMatrixService({ service, store, getStructure = () => null,
   // Index Impact TRONG PHIÊN: SSI DailyStockPrice của hôm nay (giá khớp hiện tại toàn sàn, ~6 lượt gọi, ~1 phút) làm mới nền mỗi
   // 5 phút trong giờ giao dịch; trả bản gần nhất kèm thời điểm (không chặn chờ). Chỉ số hiện tại = snapshot SSI; mốc = đóng cửa phiên trước.
   let live = { at: 0, doc: null, inflight: null, error: null };
+  // IM4 (05/12/2026): chuỗi ảnh chụp trong phiên (mỗi lượt làm mới ~5 phút): tổng đóng góp + 15 mã tác động lớn nhất.
+  // Lưu KV để Gateway khởi động lại trong phiên không mất đường; sang ngày mới thì bắt đầu lại.
+  const PATH_KV = "matrix:impactPath";
+  let path = null;
+  async function loadPath(today) {
+    if (path?.date === today) return path;
+    const kv = (await store.getKv?.(PATH_KV).catch(() => null))?.value ?? null;
+    path = kv?.date === today && Array.isArray(kv.points) ? kv : { date: today, points: [] };
+    return path;
+  }
+  async function pushPath(doc) {
+    if (!doc?.check || !doc.items?.length) return;
+    const p = await loadPath(doc.date);
+    if (p.points.at(-1)?.t === doc.asOf) return;
+    const top = [...doc.items].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 15);
+    p.points.push({ t: doc.asOf, total: doc.check.predictedPoints, actual: doc.check.actualPoints, top: Object.fromEntries(top.map((x) => [x.symbol, x.points])) });
+    if (p.points.length > 120) p.points.splice(0, p.points.length - 120);
+    await store.setKv?.(PATH_KV, p).catch(() => {});
+  }
   async function buildLive() {
     const nowDate = new Date(now());
     const today = vnDate(nowDate);
@@ -181,7 +210,7 @@ export function createMatrixService({ service, store, getStructure = () => null,
     // Trong giờ SSI DailyIndex trả điểm = 0 -> lấy điểm hiện tại như thanh trên (nến phút SSI).
     const ix = await resolveIndexNow({ service, snap, today, prevClose: idx.at(-1)?.close ?? null, intraday: true });
     const r = indexImpact({ date: today, rows, shares: sh.map, eventsOf: (s) => events.get(s) ?? null, indexPrev: idx.at(-1)?.close ?? null, indexClose: ix.value, taxonomy: tax });
-    return { version: MATRIX_VERSION, index: "VNINDEX", horizon: "intraday", ...r, asOf: new Date(now()).toISOString(), indexAsOf: ix.asOf ?? null, indexSource: ix.source, indexDerived: ix.derived, prevSession: idx.at(-1)?.date ?? null,
+    return { version: MATRIX_VERSION, index: "VNINDEX", horizon: "intraday", ...r, vn30: await vn30Members(), asOf: new Date(now()).toISOString(), indexAsOf: ix.asOf ?? null, indexSource: ix.source, indexDerived: ix.derived, prevSession: idx.at(-1)?.date ?? null,
       sharesSource: sh.source, sharesAsOf: sh.fetchedAt, sharesWarning: sh.warning ?? null,
       method: "Trong phiên: giá khớp hiện tại (SSI DailyStockPrice, làm mới 5 phút) so giá tham chiếu; VN-Index hiện tại (snapshot SSI) so đóng cửa phiên trước. Cùng công thức phiên đã chốt.",
       vn30Note: "VN30 tính theo free-float + giới hạn tỷ trọng — chưa có dữ liệu free-float có nguồn nên không tính tác động VN30." };
@@ -196,12 +225,12 @@ export function createMatrixService({ service, store, getStructure = () => null,
       let timer;
       const deadline = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`quá ${LIVE_IMPACT_DEADLINE_MS / 60_000} phút`)), LIVE_IMPACT_DEADLINE_MS); });
       live.inflight = Promise.race([buildLive(), deadline]).finally(() => clearTimeout(timer))
-        .then((doc) => { live = { at: now(), doc, inflight: null, error: null, tried: now() }; log.info?.(`[matrix] impact trong phiên: ${Math.round((Date.now() - t0) / 1000)} giây`); })
+        .then(async (doc) => { live = { at: now(), doc, inflight: null, error: null, tried: now() }; await pushPath(doc).catch(() => {}); log.info?.(`[matrix] impact trong phiên: ${Math.round((Date.now() - t0) / 1000)} giây`); })
         .catch((e) => { live.inflight = null; live.error = e.message; live.tried = now(); log.warn?.(`[matrix] impact trong phiên: ${e.message}`); });
     }
     const todays = live.doc && vnDate(new Date(live.at)) === vnDate(new Date(now())) ? live.doc : null;
     // Lượt làm mới lỗi -> giữ bản đúng gần nhất trong ngày, kèm tuổi + lý do (không công bố số thiếu dữ liệu).
-    if (todays) return { live: true, session, refreshing: Boolean(live.inflight), ageSec: Math.round((now() - live.at) / 1000), lastError: live.error, ...todays };
+    if (todays) return { live: true, session, refreshing: Boolean(live.inflight), ageSec: Math.round((now() - live.at) / 1000), lastError: live.error, ...todays, path: (await loadPath(todays.date).catch(() => null))?.points ?? [] };
     return { live: true, session, pending: true, reason: live.error ? `Lỗi lần tải trước: ${live.error}` : "Đang tải giá trong phiên toàn sàn từ SSI (khoảng 1 phút)…", refreshing: Boolean(live.inflight) };
   }
 
