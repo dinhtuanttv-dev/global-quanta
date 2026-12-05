@@ -1667,8 +1667,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         <span className="sr-only" data-testid="price-basis">{dataContext?.label} · {bars.length} phiên</span>
       </header>
-      {/* T-011 P4: dải 4 chỉ số của nến gần nhất (số liệu thật từ chính các nến đang vẽ). */}
-      {!classic && <SessionKpiStrip bars={currentBars} timeframe={timeframe} />}
+      {/* T-011 P4: dải 4 chỉ số của nến gần nhất (số liệu thật từ chính các nến đang vẽ).
+          05/12: căn đúng cột chart — trừ thanh vẽ dọc (40px + khe 6px) và bảng chi tiết khi gắn (rộng inspW + khe 6px). */}
+      {!classic && <SessionKpiStrip bars={currentBars} timeframe={timeframe}
+        style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : 0 }} />}
 
       {/* 3. Thân: chart (+ bảng chi tiết) */}
       <div className="ws-body" data-inspector={inspectorMode} style={{ "--ws-insp-w": `${inspW}px` } as React.CSSProperties}>

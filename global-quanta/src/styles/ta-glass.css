@@ -232,16 +232,26 @@
 .ta-glass .ws-card { padding: 10px 12px; border-radius: 14px; background: var(--ta-glass-2); border: 1px solid var(--q-line); transition: border-color 180ms var(--ta-ease); }
 .ta-glass .ws-card:hover { border-color: var(--q-line-3); }
 
-/* Chú giải nổi trên chart: hộp kính nhỏ (giá giữ IBM Plex Mono — hàng rào 3). */
+/* Chú giải trên chart — 05/12/2026 chuẩn TradingView: chữ nổi TRỰC TIẾP trên canvas từng pane, không nền / viền / blur,
+   không bắt chuột (nến và đường chạy xuyên bên dưới). Bóng chữ mảnh chỉ để đọc được khi đè lên nến (giá giữ Plex Mono — hàng rào 3).
+   Nút ⚙ / × chỉ bắt chuột và chỉ hiện khi rê vào chart (thiết bị có chuột); màn chạm giữ hiện sẵn. */
 .ta-glass .ws-legend {
-  top: 10px; left: 12px; padding: 5px 11px; border-radius: 12px; text-shadow: none; color: var(--q-text-3);
-  background: var(--ta-float-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: var(--ta-specular), 0 10px 28px rgba(0, 0, 0, 0.4);
+  top: 6px; left: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
+  color: var(--q-text-3); text-shadow: 0 0 3px rgba(5, 8, 12, 0.95), 0 1px 2px rgba(5, 8, 12, 0.9);
 }
 .ta-glass .ws-legend b { color: var(--q-text); }
 .ta-glass .ws-chips { top: 44px; left: 12px; }
-.ta-glass .ws-pane-title { padding: 2px 8px; border-radius: 999px; color: var(--q-text-3); background: var(--ta-float-bg); border: 1px solid rgba(255, 255, 255, 0.1); }
-.ta-glass .ws-legend-row button, .ta-glass .ws-pane-title button { color: var(--q-text-4); }
+.ta-glass .ws-pane-title {
+  left: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; pointer-events: none;
+  color: var(--q-text-3); text-shadow: 0 0 3px rgba(5, 8, 12, 0.95), 0 1px 2px rgba(5, 8, 12, 0.9);
+}
+.ta-glass .ws-legend-row button, .ta-glass .ws-pane-title button, .ta-glass .ws-pane-note { pointer-events: auto; color: var(--q-text-4); }
+@media (hover: hover) {
+  .ta-glass .ws-legend-row button, .ta-glass .ws-pane-title button { opacity: 0; transition: opacity 120ms var(--ta-ease); }
+  .ta-glass .ws-stage:hover .ws-legend-row button, .ta-glass .ws-stage:hover .ws-pane-title button,
+  .ta-glass .ws-legend-row button:focus-visible, .ta-glass .ws-pane-title button:focus-visible { opacity: 1; }
+}
 .ta-glass .ws-fresh { font-size: 11px; }
 .ta-glass .ws-fresh-live { color: #6ed8be; text-shadow: 0 0 8px rgba(110, 216, 190, 0.6); }
 .ta-glass .ws-hint { font-size: 11.5px; color: var(--q-text); border-radius: 999px; background: var(--ta-float-bg); border-color: var(--q-line-3);
@@ -279,17 +289,27 @@
   margin-bottom: 8px; /* tw-scope: thẻ dùng tiện ích Tailwind (reset toàn cục App.css xoá đệm ngoài .tw-scope) */
 }
 .ta-glass .ta-brief .ta-btn-metal { height: 38px; }
-/* Dải KPI trong workspace: số 22px nét mảnh (hàng rào 2), ánh viền trên như thẻ kính, không blur (bề mặt cố định). */
-.ta-glass [data-testid="session-kpis"] { box-shadow: var(--ta-specular); }
-.ta-glass [data-testid="session-kpis"] .ta-kpi-cell { padding: 7px 16px 8px; line-height: 14px; }
-.ta-glass [data-testid="session-kpis"] .ta-kpi-val { margin-top: 1px; line-height: 26px; }
-@container ws (max-width: 759px) {
-  .ta-glass [data-testid="session-kpis"] .ta-kpi-cell:nth-child(-n+2) { border-bottom: 1px solid var(--q-line); }
-  .ta-glass [data-testid="session-kpis"] .ta-kpi-cell { padding: 8px 12px; }
+/* Dải KPI trong workspace — 05/12/2026 chuẩn TradingView: MỘT dòng mảnh 34px (nhãn · số · %/× · chữ phụ),
+   căn đúng cột chart (lề trái/phải đặt inline trong TVChartPanel). Số 13px → nét 500 (hàng rào 2: 300 chỉ ≥ 20px),
+   số dùng Plex Mono như chú giải chart. Chữ phụ co trước, tự ẩn khi ô hẹp; tooltip ô luôn có đủ nội dung. */
+.ta-glass .ta-kpi-slim {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 34px; border-radius: 12px; box-shadow: var(--ta-specular);
+  container-type: inline-size; container-name: kpi;
 }
-/* Dải KPI ~72px + khe 6px → chart bớt 78px để đáy chart giữ nguyên như trước P4. */
-.ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(460px, calc(100dvh - 303px), 920px); }
-@container ws (max-width: 759px) { .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(320px, 56dvh, 600px); } }
+.ta-glass .ta-kpi-slim .ta-kpi-cell { display: flex; align-items: baseline; gap: 8px; padding: 0 12px; line-height: 32px; white-space: nowrap; overflow: hidden; cursor: default; }
+.ta-glass .ta-kpi-slim .ta-kpi-label { flex: none; font-size: 11px; font-weight: 500; letter-spacing: 0.04em; color: var(--q-text-3); }
+.ta-glass .ta-kpi-slim .ta-kpi-val { flex: none; margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 32px; }
+.ta-glass .ta-kpi-slim .ta-kpi-val small { font-size: 12px; font-weight: 500; margin-left: 5px; }
+.ta-glass .ta-kpi-slim .ta-kpi-sub { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--q-text-4); }
+@container kpi (max-width: 900px) { .ta-glass .ta-kpi-slim .ta-kpi-sub { display: none; } }
+@container ws (max-width: 759px) {
+  .ta-glass .ta-kpi-slim { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ta-glass .ta-kpi-slim .ta-kpi-cell { padding: 0 10px; line-height: 30px; }
+  .ta-glass .ta-kpi-slim .ta-kpi-cell:nth-child(-n+2) { border-bottom: 1px solid var(--q-line); }
+}
+/* Dải KPI 34px + khe 6px → chart bớt 40px (trước 05/12: 78px). */
+.ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(460px, calc(100dvh - 265px), 920px); }
+@container ws (max-width: 759px) { .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(320px, 58dvh, 620px); } }
 
 /* ───────────── P5 (05/12/2026): thống nhất vỏ 7 bảng bộ lọc ─────────────
    Bỏ viền màu riêng từng bảng (tím / cyan / cam / xanh trời / xanh lá) → một vỏ kính tối chung.

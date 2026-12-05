@@ -66,15 +66,32 @@ for (const W of [1920, 390]) {
     const blue = /79, 142, 247|121, 168, 255/;
     return {
       canvasR: canvas?.borderTopLeftRadius, canvasBg: canvas?.backgroundImage.slice(0, 15) ?? "", canvasShadow: !!canvas && canvas.boxShadow.includes("inset"),
-      legendBlur: legend ? (legend.backdropFilter || legend.webkitBackdropFilter || "") : "", legendFont: legend?.fontFamily ?? "",
+      legendBlur: legend ? (legend.backdropFilter || legend.webkitBackdropFilter || "none") : "", legendFont: legend?.fontFamily ?? "",
+      legendBox: legend ? `${legend.backgroundColor} | viền ${legend.borderTopWidth} | đệm ${legend.paddingLeft} | chuột ${legend.pointerEvents}` : "",
+      legendBare: !!legend && /rgba\(0, 0, 0, 0\)|transparent/.test(legend.backgroundColor) && legend.borderTopWidth === "0px" && legend.pointerEvents === "none" && legend.paddingLeft === "0px",
+      paneBare: [...document.querySelectorAll(".ws-pane-title")].every((e) => { const c = getComputedStyle(e); return /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor) && c.borderTopWidth === "0px" && c.pointerEvents === "none"; }),
+      paneCount: document.querySelectorAll(".ws-pane-title").length,
       onColor: on ? getComputedStyle(on).color + " / " + getComputedStyle(on).backgroundColor : "(không có nút bật)", onBlue: on ? blue.test(getComputedStyle(on).color + getComputedStyle(on).backgroundColor) : false,
       label: lbl ? `${lbl.textTransform} ${lbl.letterSpacing} ${lbl.fontSize}` : "(không thấy)",
     };
   });
   check(W, f2.canvasR === "22px" && f2.canvasBg.startsWith("linear-gradient") && f2.canvasShadow, `khung chart là thẻ kính (bo ${f2.canvasR}, ${f2.canvasBg})`);
-  check(W, /blur/.test(f2.legendBlur) && /IBM Plex Mono/.test(f2.legendFont), `chú giải nổi kính, giá mono (${f2.legendBlur})`);
+  // 05/12: chú giải kiểu TradingView — chữ nổi thẳng trên canvas, không nền / viền / blur, không bắt chuột; giá vẫn mono.
+  check(W, f2.legendBare && !/blur/.test(f2.legendBlur) && /IBM Plex Mono/.test(f2.legendFont), `chú giải không hộp, giá mono (${f2.legendBox}, blur ${f2.legendBlur})`);
+  check(W, f2.paneBare, `tiêu đề ${f2.paneCount} pane chỉ báo không nền / viền, không bắt chuột`);
   check(W, !f2.onBlue, `nút đang bật không còn xanh (${f2.onColor})`);
   if (W >= 1100) check(W, /uppercase/.test(f2.label), `nhãn thẻ chi tiết IN HOA giãn chữ (${f2.label})`);
+  if (W >= 1100) {
+    const btn = p.locator(".ws-pane-title button, .ws-legend-row button").first();
+    if (await btn.count()) {
+      await p.mouse.move(5, 5); await p.waitForTimeout(250);
+      const o0 = await btn.evaluate((e) => getComputedStyle(e).opacity);
+      const sb = await p.locator(".ws-stage").boundingBox();
+      await p.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await p.waitForTimeout(250);
+      const o1 = await btn.evaluate((e) => getComputedStyle(e).opacity);
+      check(W, o0 === "0" && o1 === "1", `nút ⚙ / × trên chú giải chỉ hiện khi rê vào chart (${o0} → ${o1})`);
+    } else console.log(`  · [${W}] không có pane / chỉ báo mở — bỏ qua kiểm nút hiện khi rê`);
+  }
   if (OUT) await p.screenshot({ path: path.join(OUT, `ta-glass-analysis-${W}.png`), fullPage: false });
 
   // P3: đếm điểm ảnh thật trên canvas chart. Nến: còn xanh lá + đỏ (hàng rào 1). Kiểu đường: có trắng sáng, KHÔNG còn xanh TradingView #2962FF.
@@ -116,10 +133,12 @@ for (const W of [1920, 390]) {
     if (!strip) return null;
     const v = (id) => strip.querySelector(`[data-kpi="${id}"] .ta-kpi-val`)?.textContent ?? "";
     const val = strip.querySelector(".ta-kpi-val"), cs = val ? getComputedStyle(val) : null;
-    const r = strip.getBoundingClientRect(), stage = document.querySelector(".ws-stage")?.getBoundingClientRect();
+    const r = strip.getBoundingClientRect(), stage = document.querySelector(".ws-stage")?.getBoundingClientRect(), insp = document.querySelector('[data-testid="ws-inspector"]')?.getBoundingClientRect();
     return { cells: strip.querySelectorAll("[data-kpi]").length, close: v("close"), vol: v("vol"), atr: v("atr"), quote: document.querySelector('[data-testid="ws-quote"]')?.textContent ?? "",
       font: cs ? `${cs.fontSize} ${cs.fontWeight} ${cs.fontFamily.split(",")[0]}` : "", cols: getComputedStyle(strip).gridTemplateColumns.split(" ").length,
-      stageBottom: stage ? Math.round(stage.bottom) : 0, h: Math.round(r.height), gap: parseFloat(getComputedStyle(strip.parentElement).rowGap) || 0 };
+      stageBottom: stage ? Math.round(stage.bottom) : 0, h: Math.round(r.height), gap: parseFloat(getComputedStyle(strip.parentElement).rowGap) || 0,
+      dl: stage ? Math.round(r.left - stage.left) : 99, dr: stage ? Math.round(r.right - stage.right) : 99, inspL: insp && insp.width ? Math.round(insp.left) : null, right: Math.round(r.right),
+      sub: (strip.querySelector('[data-kpi="vol"]')?.getAttribute("title") ?? "") };
   });
   check(W, !!k4 && k4.cells === 4, `dải KPI 4 ô (${k4 ? k4.cells : "không thấy"})`);
   if (k4) {
@@ -127,10 +146,14 @@ for (const W of [1920, 390]) {
     const qc = num(k4.quote), kc = num(k4.close);
     check(W, qc > 0 && Math.abs(kc - qc) / qc < 0.001, `giá đóng cửa khớp thanh đầu (${k4.close} ~ ${k4.quote.split(" ")[0]})`);
     check(W, /[\d]/.test(k4.vol) && /%/.test(k4.atr), `KL/TB20 + ATR có số thật (${k4.vol} · ${k4.atr})`);
-    check(W, /^2[0-4]px 300/.test(k4.font), `số KPI nét mảnh ≥ 20px (${k4.font})`);
+    // 05/12 chuẩn TradingView: một dòng mảnh, số 13px mono nét 500 (hàng rào 2), căn đúng cột chart, chi tiết phụ trong tooltip.
+    check(W, /^13px 500 "?IBM Plex Mono/.test(k4.font), `số KPI 13px mono nét 500 (${k4.font})`);
     check(W, k4.cols === (W >= 760 ? 4 : 2), `${k4.cols} cột ở khổ ${W}`);
-    // Chart bớt 78px (ta-glass.css P4) để bù dải KPI → đáy chart giữ nguyên như trước P4 (±8px).
-    if (W >= 1100) check(W, Math.abs(k4.h + k4.gap - 78) <= 8, `dải KPI không đẩy chart xuống (cao ${k4.h} + khe ${k4.gap} ≈ 78px bù; đáy chart ${k4.stageBottom}px)`);
+    if (W >= 760) check(W, k4.h >= 32 && k4.h <= 38, `dải KPI một dòng cao ${k4.h}px (32–38)`);
+    check(W, Math.abs(k4.dl) <= 1 && Math.abs(k4.dr) <= 1, `dải KPI thẳng mép chart (lệch trái ${k4.dl}px, phải ${k4.dr}px)`);
+    if (k4.inspL != null) check(W, k4.right <= k4.inspL, `dải KPI không tràn sang bảng chi tiết (phải ${k4.right} ≤ ${k4.inspL})`);
+    check(W, /KL .*TB20/.test(k4.sub), `tooltip giữ chi tiết KL / TB20 (${k4.sub.split("\n")[1] ?? ""})`);
+    console.log(`  · [${W}] đáy chart ${k4.stageBottom}px (trước 05/12 ≈ 1088 ở 1920×1200)`);
   }
   const brief = p.locator('[data-testid="session-brief"]');
   if (await brief.isVisible().catch(() => false)) {
