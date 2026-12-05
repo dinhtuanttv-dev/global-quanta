@@ -31,6 +31,7 @@ import { createTaFlow } from "../market/adjusted/taFlow.js";
 import { MsGarchBusyError } from "../market/volatility/msGarchService.js";
 import { runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyKvKey } from "../market/strategies/technicalFilters.js";
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
+import { OBP_R1_KV } from "../market/strategies/obpR1.js";
 import { patternDetail } from "../market/strategies/patternScan.js";
 import { buildPatternNotes, narratePrompt, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
@@ -297,6 +298,12 @@ async function quotesInBatches(service, symbols, size = 200) {
   }
   return { quotes, missing };
 }
+// SM2 · OBP-r1: kết quả kiểm định đặt trước (chỉ đọc; job chạy một lần trên Gateway, xem strategies/obpR1.js).
+router.get("/research/obp-r1", handle(async (_req, res) => {
+  const result = (await getMarketRuntime().store.getKv(OBP_R1_KV))?.value ?? null;
+  res.json(result ?? { rule: "OBP-r1", status: "PENDING" });
+}));
+
 router.get("/strategies/sepa/intraday", handle(async (req, res) => {
   const rt = getMarketRuntime();
   const data = await rt.service.cache.wrap("sepa-intraday", 30_000, async () => {
