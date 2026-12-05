@@ -196,7 +196,7 @@ export default function ScreenerDeepPanel({ strategy, result, doc, onClose, onOp
         <ScoreRing score={result.metrics.score} grade={result.grade} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-lg font-black text-amber-400 tracking-wide">{result.ticker}</span>
+            <span className="text-lg font-semibold text-slate-50 tracking-wide">{result.ticker}</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${result.status === "BREAKOUT" ? "bg-emerald-500/15 text-emerald-300" : "bg-sky-500/15 text-sky-300"}`}>
               {result.status === "BREAKOUT" ? "BREAKOUT" : `SETUP · cách pivot ${fmtPct(result.metrics.belowPivotPct)}`.replace("+", "")}
             </span>

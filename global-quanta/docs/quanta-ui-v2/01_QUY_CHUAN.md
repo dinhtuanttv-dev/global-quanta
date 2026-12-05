@@ -163,10 +163,13 @@ Người dùng chọn phương án **"A có hàng rào"** từ T-011 (`docs/revi
 
 - **Lộ trình:**
 
-  | PR | Nội dung |
-  |---|---|
-  | P1 | Token + chữ + tab con viên thuốc |
-  | P2 | Khung chart |
-  | P3 | Đường phát sáng + vòng cung |
-  | P4 | Thẻ "Tóm tắt phiên" + dải KPI 4 cột (chỉ số liệu thật) |
-  | P5 | Đồng bộ 7 bảng bộ lọc |
+  | PR | Nội dung | Trạng thái |
+  |---|---|---|
+  | P1 | Token + chữ + tab con viên thuốc | #475 |
+  | P2 | Khung chart | #476 |
+  | P3 | Đường phát sáng + vòng cung | #477 |
+  | P4 | Thẻ "Tóm tắt phiên" + dải KPI 4 cột (chỉ số liệu thật) | #478 |
+  | P5 | Đồng bộ 7 bảng bộ lọc | PR này |
+
+- **Bảng bộ lọc (P5):** mọi vỏ bảng dùng `.ta-filter-panel` (kính tối, viền trắng mờ, bo 22px / 18px trên máy nhỏ, không blur). Mã cổ phiếu chữ trắng. **Giữ màu mang nghĩa:** hạng A/B, trạng thái (Sẵn sàng / Cảnh báo / Theo dõi…), nhãn THỬ NGHIỆM / EXPERIMENTAL, cảnh báo, màu PF, tăng/giảm.
+- **Lưu ý kỹ thuật:** reset toàn cục ở `App.css` xoá đệm / khe ngoài `.tw-scope` → trong tab Kỹ thuật, đệm của khối mới đặt bằng lớp CSS (hoặc thêm `tw-scope` cho khối dùng tiện ích Tailwind); bo góc phải dùng `.q-ui .ta-glass …` để thắng `.q-ui .rounded-xl`.

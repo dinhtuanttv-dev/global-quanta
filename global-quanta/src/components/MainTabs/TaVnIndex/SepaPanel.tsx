@@ -32,7 +32,7 @@ function Chip<T extends string>({ value, current, onChange, children, testId }: 
   const on = value === current;
   return (
     <button type="button" onClick={() => onChange(value)} aria-pressed={on} data-testid={testId}
-      className={`text-[10px] px-2 py-0.5 rounded-full border transition ${on ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>
+      className={`text-[10px] px-2 py-0.5 rounded-full border transition ${on ? "border-white/30 bg-white/10 text-slate-100" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>
       {children}
     </button>
   );
@@ -45,7 +45,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
     return () => cancelAnimationFrame(id);
   }, []);
   return (
-    <tr ref={ref} className="border-b border-emerald-900/40" data-testid="sepa-deep-row">
+    <tr ref={ref} className="border-b border-white/5" data-testid="sepa-deep-row">
       <td colSpan={10} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
     </tr>
   );
@@ -90,7 +90,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
   const sectors = (data?.sectors ?? []).filter((s) => s.count >= 2).slice(0, 5);
 
   return (
-    <section style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(5,150,105,0.28)" }} className="rounded-xl p-3 space-y-2.5" aria-label="Bộ lọc SEPA Minervini" data-testid="sepa-panel">
+    <section className="ta-filter-panel rounded-xl p-3 space-y-2.5" aria-label="Bộ lọc SEPA Minervini" data-testid="sepa-panel">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[10px] font-bold text-slate-300 uppercase flex items-center gap-1.5">
           <Trophy className="w-3 h-3 text-emerald-400" /> SEPA Minervini
@@ -179,7 +179,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
                     onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="sepa-row">
                     <td className="py-1.5">
                       <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-0.5 font-black text-amber-400 hover:text-amber-300"
+                        className="inline-flex items-center gap-0.5 font-semibold text-slate-100 hover:text-white"
                         title={`Phân tích chuyên sâu ${r.ticker} (bấm lại hoặc Esc để đóng)`} aria-label={`Phân tích chuyên sâu ${r.ticker}`}>
                         <ChevronRight className={`w-3 h-3 transition-transform ${open === r.ticker ? "rotate-90" : ""}`} />{r.ticker}
                       </button>

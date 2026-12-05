@@ -151,7 +151,7 @@ export default function SepaDeepPanel({ row, doc, onClose, onOpenChart, onOpenVi
         <Ring score={row.score} list={row.list} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-lg font-black text-amber-400 tracking-wide">{row.ticker}</span>
+            <span className="text-lg font-semibold text-slate-50 tracking-wide">{row.ticker}</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold border ${LIST_STYLE[row.list]}`} data-testid="sepa-deep-list">{row.list}</span>
             {p && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-violet-500/15 text-violet-200">{p.name} · {STATUS_VI[p.status] ?? p.status}</span>}
             {st && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-slate-500/15 text-slate-200">{st.label}{st.stage === 2 ? ` · nền thứ ${st.baseCount + 1}` : ""}</span>}

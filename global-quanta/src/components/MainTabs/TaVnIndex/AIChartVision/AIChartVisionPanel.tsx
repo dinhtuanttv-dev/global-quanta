@@ -123,7 +123,7 @@ export default function AIChartVisionPanel({ ticker, onRequestTickerChange, onOp
     : syn?.alignment.key === "CONFLICT" ? "bg-amber-500/15 text-amber-200 border-amber-500/40" : "bg-slate-500/15 text-slate-200 border-slate-500/30";
 
   return (
-    <div className="rounded-xl p-3 space-y-2 font-sans" style={{ background: "linear-gradient(180deg, rgba(56,189,248,0.06), rgba(2,6,15,0.25))", border: "1px solid rgba(148,163,184,0.12)" }} data-testid="cv-panel">
+    <div className="ta-filter-panel rounded-xl p-3 space-y-2 font-sans" data-testid="cv-panel">
       <header className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="p-1.5 rounded-md bg-sky-500/15 text-sky-300"><Cpu className="w-4 h-4" /></span>
@@ -134,8 +134,8 @@ export default function AIChartVisionPanel({ ticker, onRequestTickerChange, onOp
         </div>
         <form className="flex items-center gap-1.5 ml-auto" onSubmit={(e) => { e.preventDefault(); apply(); }}>
           <input value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} onBlur={apply} aria-label="Mã cổ phiếu" data-testid="cv-input"
-            className="w-24 text-[11px] font-mono font-bold px-2 py-1 rounded-md bg-slate-900/80 border border-slate-700 text-amber-300 focus:outline-none focus:border-sky-500/60" />
-          <button type="submit" className="text-[10px] px-2 py-1 rounded-md border border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20">Phân tích</button>
+            className="w-24 text-[11px] font-mono font-bold px-2 py-1 rounded-md bg-slate-900/80 border border-slate-700 text-slate-100 focus:outline-none focus:border-sky-500/60" />
+          <button type="submit" className="text-[10px] px-2 py-1 rounded-md border border-white/20 bg-white/10 text-slate-100 hover:bg-white/15">Phân tích</button>
           <button type="button" onClick={() => refresh()} aria-label="Tải lại" className="p-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-800/60">
             <RefreshCw className={`w-3.5 h-3.5 ${isValidating ? "animate-spin" : ""}`} />
           </button>
@@ -156,7 +156,7 @@ export default function AIChartVisionPanel({ ticker, onRequestTickerChange, onOp
             <Gauge score={syn.score} label={syn.bias.label} />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-lg font-black text-amber-400 tracking-wide">{data.symbol}</span>
+                <span className="text-lg font-semibold text-slate-50 tracking-wide">{data.symbol}</span>
                 <span className={`text-[11px] font-bold ${toneOf(syn.score)}`} data-testid="cv-bias">{syn.bias.label}</span>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold border ${alignTone}`}>{syn.alignment.label}</span>
                 <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/10 text-amber-300" title={data.method.note}>{data.method.label}</span>
@@ -204,7 +204,7 @@ export default function AIChartVisionPanel({ ticker, onRequestTickerChange, onOp
               {LAYER_VI.map((l) => (
                 <button key={l.key} type="button" onClick={() => setLayers((s) => ({ ...s, [l.key]: !s[l.key] }))} aria-pressed={layers[l.key]} data-testid={`cv-layer-${l.key}`}
                   disabled={l.key === "patterns" && (tf === "M" || data.isIndex)}
-                  className={`text-[10px] px-2 py-0.5 rounded-full border disabled:opacity-40 ${layers[l.key] ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>{l.label}</button>
+                  className={`text-[10px] px-2 py-0.5 rounded-full border disabled:opacity-40 ${layers[l.key] ? "border-white/30 bg-white/10 text-slate-100" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>{l.label}</button>
               ))}
               <span className="text-[10px] text-slate-500 sm:ml-auto">Mặc định chỉ hiện vùng hỗ trợ/kháng cự gần nhất</span>
             </div>
@@ -249,7 +249,7 @@ export default function AIChartVisionPanel({ ticker, onRequestTickerChange, onOp
                   {data.screeners.map((s) => (
                     <li key={`${s.strategy}${s.side ?? ""}`}>
                       <button type="button" onClick={() => onOpenScreener?.(STRATEGY_TAB[s.strategy] ?? s.strategy)} disabled={!onOpenScreener}
-                        className="w-full flex items-center gap-2 rounded-md px-2 py-1 text-left border border-slate-800 hover:border-sky-500/40 hover:bg-sky-500/5">
+                        className="w-full flex items-center gap-2 rounded-md px-2 py-1 text-left border border-slate-800 hover:border-white/25 hover:bg-white/5">
                         <span className="font-bold text-slate-100 shrink-0">{s.label}</span>
                         <span className="text-slate-300 truncate">{s.status ?? "—"}{s.grade ? ` · ${s.grade}` : ""}{s.side === "sell" ? " · phía bán" : ""}</span>
                         {s.score != null && <span className="ml-auto font-mono text-slate-400">{Math.round(s.score)}</span>}

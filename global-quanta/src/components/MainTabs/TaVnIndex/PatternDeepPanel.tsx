@@ -55,7 +55,7 @@ export default function PatternDeepPanel({ row, doc, onClose, onOpenChart, onOpe
       <header className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-lg font-black text-amber-400 tracking-wide">{row.ticker}</span>
+            <span className="text-lg font-semibold text-slate-50 tracking-wide">{row.ticker}</span>
             {p && <>
               <span className={`text-[11px] font-bold ${bull ? "text-emerald-300" : "text-rose-300"}`} data-testid="pattern-deep-label">{p.label}{p.subLabel && p.timeframe === "D" ? ` · ${p.subLabel}` : ""}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-slate-500/15 text-slate-200">{p.timeframe === "W" ? "Khung tuần" : "Khung ngày"} · {p.role === "continuation" ? "tiếp diễn" : "đảo chiều"}</span>

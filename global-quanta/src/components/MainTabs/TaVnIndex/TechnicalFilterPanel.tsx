@@ -65,7 +65,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
     return () => cancelAnimationFrame(id);
   }, []);
   return (
-    <tr ref={ref} className="border-b border-cyan-900/40" data-testid="deep-row">
+    <tr ref={ref} className="border-b border-white/5" data-testid="deep-row">
       <td colSpan={9} className="p-0">
         {/* Bảng có thể rộng hơn khung nhìn (cuộn ngang) -> bảng phụ bám theo bề rộng khung, dính mép trái. */}
         <div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div>
@@ -103,8 +103,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
 
   return (
     <section
-      style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(56,189,248,0.2)" }}
-      className="rounded-xl p-3 space-y-2.5"
+      className="ta-filter-panel rounded-xl p-3 space-y-2.5"
       aria-label={LABELS[strategy]}
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -213,7 +212,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                       type="button"
                       onClick={() => toggle(result.ticker)}
                       onDoubleClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-0.5 font-black text-amber-400 hover:text-amber-300"
+                      className="inline-flex items-center gap-0.5 font-semibold text-slate-100 hover:text-white"
                       title={`Phân tích chuyên sâu ${result.ticker} (nhấn đúp dòng hoặc Esc để đóng)`}
                       aria-label={`Phân tích chuyên sâu ${result.ticker}`}
                     >

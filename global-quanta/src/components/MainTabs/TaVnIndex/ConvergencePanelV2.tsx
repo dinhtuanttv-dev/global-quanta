@@ -46,7 +46,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
     return () => cancelAnimationFrame(id);
   }, []);
   return (
-    <tr ref={ref} className="border-b border-cyan-900/40" data-testid="convergence-deep-row">
+    <tr ref={ref} className="border-b border-white/5" data-testid="convergence-deep-row">
       <td colSpan={10} className="p-0">
         <div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div>
       </td>
@@ -94,7 +94,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
   }, [data]);
 
   return (
-    <section style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(6,182,212,0.25)" }} className="rounded-xl p-3 space-y-2.5" aria-label="Bộ lọc Hợp lưu v2" data-testid="convergence-v2">
+    <section className="ta-filter-panel rounded-xl p-3 space-y-2.5" aria-label="Bộ lọc Hợp lưu v2" data-testid="convergence-v2">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[10px] font-bold text-slate-300 uppercase flex items-center gap-1.5">
           <GitMerge className="w-3 h-3 text-cyan-400" /> Bộ lọc Hợp lưu v2
@@ -171,7 +171,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                     onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="convergence-row">
                     <td className="py-1.5">
                       <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-0.5 font-black text-amber-400 hover:text-amber-300"
+                        className="inline-flex items-center gap-0.5 font-semibold text-slate-100 hover:text-white"
                         title={`Phân tích chuyên sâu ${r.ticker} (bấm lại hoặc Esc để đóng)`} aria-label={`Phân tích chuyên sâu ${r.ticker}`}>
                         <ChevronRight className={`w-3 h-3 transition-transform ${open === r.ticker ? "rotate-90" : ""}`} />{r.ticker}
                       </button>
