@@ -1,6 +1,12 @@
 "use client";
 import type { NoteFocus } from "./smartnote/PatternNotesBlock";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTaLive } from "../../../hooks/useTaLive";
+import { mergeLiveDaily, vnDay } from "../../../lib/ta-command-center/liveBar";
+import type { OhlcvBar } from "../../../lib/ta-command-center/types";
+
+/** Nhịp gộp nến hôm nay vào chuỗi để tính lại phân tích (nến + giá vẫn cập nhật mỗi giây). */
+const ANALYSIS_LIVE_MS = 60_000;
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { useTaSeries, PRICE_BASIS_LABEL, SeriesLoadError } from "../../../hooks/useTaSeries";
 import TVChartPanel, { type ChartHighlight } from "./TVChartPanel";
@@ -27,6 +33,23 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
   const { bars, isLoading, error, priceBasis, corporateActions, warnings, provenance, quality, retry } = useTaSeries(ticker);
   // VN-Index cho so sánh sức mạnh tương đối (Wyckoff W2); SWR dùng chung cache khi đã xem VN-Index.
   const benchmark = useTaSeries(TA_INDICES.some((x) => x.symbol === ticker) ? null : "VNINDEX");
+  // Giá trực tiếp (05/12/2026): luồng SSI -> nến hôm nay. Chart vẽ nến cuối mỗi giây (liveBar); phân tích (SMC, Elliott…) chỉ tính lại
+  // khi nến hôm nay được gộp vào chuỗi — tối đa mỗi 60 giây, để chart không nặng.
+  const isIndex = TA_INDICES.some((x) => x.symbol === ticker);
+  const lastBar = bars.length ? bars[bars.length - 1] : null;
+  const live = useTaLive(ticker, isIndex, lastBar && lastBar.date === vnDay() ? lastBar : null);
+  const [analysisLive, setAnalysisLive] = useState<{ ticker: string; bar: OhlcvBar } | null>(null);
+  const appliedAt = useRef(0);
+  useEffect(() => {
+    if (!live.bar) return;
+    const now = Date.now();
+    const cur = analysisLive?.ticker === ticker ? analysisLive.bar : null;
+    if (cur && cur.date === live.bar.date && now - appliedAt.current < ANALYSIS_LIVE_MS) return;
+    appliedAt.current = now;
+    setAnalysisLive({ ticker, bar: live.bar });
+  }, [live.bar, ticker]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Chỉ gộp nến của ĐÚNG mã đang xem (lần vẽ ngay sau khi đổi mã, state còn của mã cũ).
+  const chartBars = useMemo(() => mergeLiveDaily(bars, analysisLive?.ticker === ticker ? analysisLive.bar : null), [bars, analysisLive, ticker]);
 
   if (isLoading || error) return (
     <div className="space-y-2">
@@ -44,7 +67,7 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
   );
 
   return (
-    <TVChartPanel bars={bars} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
+    <TVChartPanel bars={chartBars} liveBar={live.bar} liveAt={live.receivedAt} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
       corporateActions={corporateActions} benchmarkBars={benchmark.bars.length ? benchmark.bars : null} tickerSlot={tickerSlot}
       dataContext={{ priceBasis, label: PRICE_BASIS_LABEL[priceBasis], warnings, provenance, quality }} />
   );

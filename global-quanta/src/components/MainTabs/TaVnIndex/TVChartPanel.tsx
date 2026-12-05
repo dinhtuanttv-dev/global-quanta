@@ -102,6 +102,7 @@ import type { Timeframe } from "../../../lib/ta-command-center/TimeframeControll
 import { isDefaultSection, paneTitles, type IndicatorSettings } from "./workspace/indicatorSettings";
 import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
+import { applyLiveToFrame } from "../../../lib/ta-command-center/liveBar";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
 import { atr as atrOf, cci as cciOf, mfi as mfiOf, obv as obvOf, parabolicSar, stochRsi as stochRsiOf, stochastic as stochOf, williamsR as willrOf } from "../../../lib/ta-command-center/detectors/extraIndicators";
@@ -143,6 +144,10 @@ interface Props {
   highlight?: ChartHighlight | null;
   /** Smart Note v2 (N3): chọn mã từ một bộ lọc -> mở Smart Note ở nhóm mô hình của bộ lọc đó (không tự vẽ lên chart — Q2). */
   noteFocus?: NoteFocus | null;
+  /** Nến ngày HÔM NAY từ luồng giá SSI (nhịp 1 giây) — chỉ vẽ nến cuối + giá, không tính lại phân tích (xem TaCommandCenterTab). */
+  liveBar?: OhlcvBar | null;
+  /** Thời điểm nhận bản tin giá gần nhất (ms). */
+  liveAt?: number | null;
 }
 
 /** Kết quả MSG-prereg.md, xem backend/src/market/volatility/MSG-results.md. */
@@ -201,7 +206,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -596,9 +601,23 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60_000); return () => clearInterval(id); }, []);
   const provenance = dataContext?.provenance ?? null;
-  const freshness = useMemo(() => seriesFreshness(provenance, bars[bars.length - 1]?.date ?? null, nowTick), [provenance, bars, nowTick]);
-  const forming = lastBarForming(timeframe, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday), intraday.live, nowTick);
-  useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars]);
+  // Giá trực tiếp (05/12/2026): nến cuối của khung đang xem cập nhật theo luồng giá SSI mỗi giây — trước đây chuỗi nến chỉ tải một lần.
+  const liveFresh = Boolean(liveBar && liveAt != null && nowTick - liveAt < 3 * 60_000);
+  const displayBars = useMemo(() => applyLiveToFrame(timeframe, currentBars, bars, liveBar), [timeframe, currentBars, bars, liveBar]);
+  useEffect(() => {
+    if (!tvApi || displayBars === currentBars || !displayBars.length) return;
+    tvApi.setData(displayBars, undefined, { keepView: true });
+  }, [tvApi, displayBars, currentBars]);
+  const freshness = useMemo(() => {
+    const base = seriesFreshness(provenance, bars[bars.length - 1]?.date ?? null, nowTick);
+    if (!liveBar || liveAt == null) return base;
+    const t = new Date(liveAt + 7 * 3600_000).toISOString().slice(11, 19);
+    return liveFresh
+      ? { state: "live" as const, label: "Giá trực tiếp", detail: `Luồng giá SSI · nến ${liveBar.date} đang hình thành · bản tin lúc ${t}.` }
+      : { state: "stale" as const, label: "Luồng giá ngắt", detail: `Luồng giá SSI không có bản tin mới từ ${t} — giá có thể chưa cập nhật.` };
+  }, [provenance, bars, nowTick, liveBar, liveAt, liveFresh]);
+  const forming = lastBarForming(timeframe, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), intraday.live || Boolean(liveBar), nowTick);
+  useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars, displayBars]);
   const iq = intraday.quality;
   const minIntraday = iq?.coarse && iq.effectiveResolution ? iq.effectiveResolution : null;
   useEffect(() => {
@@ -1722,7 +1741,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </header>
       {/* T-011 P4: dải 4 chỉ số của nến gần nhất (số liệu thật từ chính các nến đang vẽ).
           05/12: căn đúng cột chart — trừ thanh vẽ dọc (40px + khe 6px) và bảng chi tiết khi gắn (rộng inspW + khe 6px). */}
-      {!classic && <SessionKpiStrip bars={currentBars} timeframe={timeframe}
+      {!classic && <SessionKpiStrip bars={displayBars} timeframe={timeframe}
         style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : 0 }} />}
 
       {/* 3. Thân: chart (+ bảng chi tiết) */}
@@ -1810,7 +1829,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           />
         )}
         <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
-          <ChartLegend tv={tvApi} bars={currentBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
+          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
             onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings)} />
           <div className="ws-chips">
             {noteDrawn && (
