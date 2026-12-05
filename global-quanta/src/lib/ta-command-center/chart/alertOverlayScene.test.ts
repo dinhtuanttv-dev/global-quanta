@@ -12,7 +12,7 @@ describe("lớp phủ cảnh báo trên chart", () => {
   it("SN2: cảnh báo = đường mức giá + thẻ chuông (không chồng ở nến cuối); trùng mức gộp ×n; mức thất bại màu đỏ", () => {
     const items = alertOverlayItems({ alerts: [
       { id: "a1", date: "2026-11-27", price: 13250, label: "Phá vỡ biên", role: "breakout", triggered: false },
-      { id: "a3", date: "2026-11-27", price: 13252, label: "Pullback", role: "pullback", triggered: true },
+      { id: "a3", date: "2026-11-27", price: 13280, label: "Pullback", role: "pullback", triggered: true },
       { id: "a2", date: "2026-11-27", price: 11725, label: "Thất bại 50%", role: "fail", triggered: true },
     ], emphasisIds: ["a2"] }) as Extract<SceneItem, { kind: "alertLine" }>[];
     expect(items.map((x) => [x.kind, x.ids, x.text, x.triggered, x.color, !!x.emphasis])).toEqual([

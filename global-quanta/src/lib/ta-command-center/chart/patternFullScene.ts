@@ -23,7 +23,7 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   const bull = p.dir === "bull", c = bull ? GQ_COLORS.bull : GQ_COLORS.bear, pr = LABEL_PRIORITY.user, INK = "#e2e8f0";
   const bo = p.breakout && has(p.breakout.date) ? I(p.breakout.date) : null;
 
-  if (has(p.startDate) && has(p.endDate)) out.push({ kind: "band", t1: md(p.startDate), t2: md(p.endDate), fill: rgba(c, 0.05) });
+  if (has(p.startDate) && has(p.endDate)) out.push({ kind: "band", t1: md(p.startDate), t2: md(p.endDate), fill: rgba(c, 0.035) });
   for (const l of p.lines ?? []) {
     if (!has(l.d0) || !has(l.d1)) continue;
     const i0 = I(l.d0), i1 = I(l.d1);

@@ -2,7 +2,7 @@
 // Đổi (1) cảnh báo đang bật gắn mô hình (chuông), (2) điểm dự kiến kích hoạt của mô hình Top-Fit đang phát triển (vòng nét đứt + chuông chờ),
 // (3) nến hội tụ với mức của mô hình (vòng phát sáng) thành SceneItem "ring". Hàm thuần.
 // SN2 (05/12/2026): cảnh báo (1) không còn là chuông chồng nhau ở nến cuối — mỗi MỨC GIÁ một "alertLine" kiểu TradingView
-// (đường nét đứt + thẻ chuông mép phải); cảnh báo trùng mức (±0,05%) gộp một thẻ "×n".
+// (đường nét đứt + thẻ chuông mép phải); cảnh báo gần trùng mức (±0,3% — hai đường không tách được bằng mắt) gộp một thẻ "×n".
 import { LABEL_PRIORITY, type SceneItem } from "./scene";
 import type { ConfluenceSignal } from "../patterns/candleConfluence";
 
@@ -49,7 +49,7 @@ export function alertOverlayItems(inp: AlertOverlayInput): SceneItem[] {
   for (const a of inp.alerts ?? []) {
     if (!(a.price > 0)) continue;
     const color = a.role === "fail" ? PIN_COLOR.bear : PIN_COLOR.alert;
-    const g = groups.find((x) => Math.abs(x.price - a.price) / a.price <= 0.0005 && x.color === color);
+    const g = groups.find((x) => Math.abs(x.price - a.price) / a.price <= 0.003 && x.color === color);
     if (g) { g.ids.push(a.id); g.labels.push(a.label); g.triggered ||= a.triggered; }
     else groups.push({ price: a.price, color, triggered: a.triggered, ids: [a.id], labels: [a.label] });
   }
