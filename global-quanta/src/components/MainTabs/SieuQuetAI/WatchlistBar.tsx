@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { MoreHorizontal, PencilLine, Pin, X } from "lucide-react";
 import { watchlistSyncStatus } from "../../../lib/watchlistSync";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
 import { MAX_WATCHLIST_TICKERS, parseTickerInput, useWatchlists } from "../../../hooks/useWatchlists";
@@ -26,13 +27,30 @@ export function BasketSummary({ items, title }: { items: SieuQuetStockItem[]; ti
   );
 }
 
-/** Quản lý danh mục tự chọn ngay trên bảng: chọn/tạo/đổi tên/xoá danh mục, thêm mã, bỏ mã. */
+/**
+ * Quản lý danh mục tự chọn ngay trên bảng (OG2 05/12/2026, docs/overview-glass/00 §2 B9 — chuẩn kính):
+ * hàng 1 = chọn danh mục + menu "⋯" (tạo / đổi tên / xoá) · ô thêm mã; hàng 2 = chip CHỈ có mã (ghim = chấm vàng, có ghi chú = chấm trắng,
+ * lỗi dữ liệu = viền đỏ ⚠). Bấm chip mở menu nhỏ: ghim / ghi chú / bỏ khỏi danh mục — thay 3 biểu tượng trên mỗi chip trước đây.
+ */
 export default function WatchlistBar({ notFound, insufficient, loading, gatewayReady }: { notFound: string[]; insufficient: string[]; loading: boolean; gatewayReady: boolean }) {
   const wl = useWatchlists();
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [openChip, setOpenChip] = useState<string | null>(null);
   const pinned = new Set(wl.active.pinned ?? []);
+
+  // Đóng menu khi bấm ra ngoài / Esc.
+  useEffect(() => {
+    if (!menu && !openChip) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element)?.closest?.(".wl-pop, .wl-menu-btn, .wl-chip")) { setMenu(false); setOpenChip(null); }
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [menu, openChip]);
 
   const submit = () => {
     const { valid, invalid } = parseTickerInput(text);
@@ -46,57 +64,72 @@ export default function WatchlistBar({ notFound, insufficient, loading, gatewayR
     setText("");
   };
 
+  const tickers = [...wl.active.tickers].sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a)));
   return (
-    <div className="mb-2 px-2 py-1.5 rounded" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.08)" }}>
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="wl-bar" data-testid="watchlist-bar">
+      <div className="wl-head">
         {renaming ? (
-          <input autoFocus defaultValue={wl.active.name} aria-label="Tên danh mục"
+          <input autoFocus defaultValue={wl.active.name} aria-label="Tên danh mục" className="wl-input wl-name"
             onBlur={(e) => { wl.rename(e.target.value); setRenaming(false); }}
-            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(false); }}
-            className="text-[10px] bg-black/40 border border-q-accent/50 rounded px-2 py-1 text-slate-200 w-36 outline-none" />
+            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(false); }} />
         ) : (
-          <select value={wl.active.id} onChange={(e) => wl.setActive(e.target.value)} aria-label="Chọn danh mục"
-            className="text-[10px] bg-black/40 border border-white/10 rounded px-1.5 py-1 text-slate-200 max-w-[160px]">
+          <select value={wl.active.id} onChange={(e) => wl.setActive(e.target.value)} aria-label="Chọn danh mục" className="wl-select scan-select">
             {wl.lists.map((l) => <option key={l.id} value={l.id}>★ {l.name} ({l.tickers.length})</option>)}
           </select>
         )}
-        <button type="button" className="text-[10px] px-1.5 py-1 rounded bg-white/5 text-slate-300 hover:bg-white/10" onClick={() => wl.create(`Danh mục ${wl.lists.length + 1}`)} title="Tạo danh mục mới">＋ Mới</button>
-        <button type="button" className="text-[10px] px-1.5 py-1 rounded bg-white/5 text-slate-300 hover:bg-white/10" onClick={() => setRenaming(true)} title="Đổi tên danh mục">Đổi tên</button>
-        <button type="button" className="text-[10px] px-1.5 py-1 rounded bg-white/5 text-slate-400 hover:bg-rose-500/20 hover:text-rose-300"
-          onClick={() => { if (window.confirm(`Xoá danh mục "${wl.active.name}"?`)) wl.remove(); }} title="Xoá danh mục">Xoá</button>
-        <form className="flex items-center gap-1 ml-auto" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Thêm mã: FPT, HPG, VNM…" aria-label="Thêm mã vào danh mục"
-            className="text-[10px] bg-black/40 border border-white/10 rounded px-2 py-1 text-slate-200 w-44 outline-none focus:border-q-accent/60" />
-          <button type="submit" className="text-[11px] px-2 py-1 rounded bg-q-accent/20 text-q-accent-strong hover:bg-q-accent/30">Thêm</button>
+        <div className="wl-menu-wrap">
+          <button type="button" className="wl-menu-btn" aria-haspopup="menu" aria-expanded={menu} aria-label="Thao tác danh mục" title="Tạo / đổi tên / xoá danh mục"
+            onClick={() => { setMenu((v) => !v); setOpenChip(null); }}><MoreHorizontal aria-hidden /></button>
+          {menu && (
+            <div className="wl-pop scan-pop" role="menu" data-testid="watchlist-menu">
+              <button type="button" role="menuitem" onClick={() => { wl.create(`Danh mục ${wl.lists.length + 1}`); setMenu(false); }}>＋ Mới</button>
+              <button type="button" role="menuitem" onClick={() => { setRenaming(true); setMenu(false); }}>Đổi tên</button>
+              <button type="button" role="menuitem" className="is-danger" onClick={() => { setMenu(false); if (window.confirm(`Xoá danh mục "${wl.active.name}"?`)) wl.remove(); }}>Xoá danh mục</button>
+            </div>
+          )}
+        </div>
+        <form className="wl-add" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Thêm mã: FPT, HPG, VNM…" aria-label="Thêm mã vào danh mục" className="wl-input" />
+          <button type="submit" className="wl-add-btn">Thêm</button>
         </form>
       </div>
-      {wl.active.tickers.length > 0 ? (
-        <div className="flex flex-wrap gap-1 mt-1.5">
-          {[...wl.active.tickers].sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a))).map((t) => {
+      {tickers.length > 0 ? (
+        <div className="wl-chips">
+          {tickers.map((t) => {
             const bad = notFound.includes(t) ? "không tìm thấy" : insufficient.includes(t) ? "chưa đủ 50 phiên dữ liệu" : null;
             const note = wl.active.notes?.[t] ?? null;
             const isPinned = pinned.has(t);
+            const open = openChip === t;
             return (
-              <span key={t} className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border ${bad ? "border-rose-700/60 text-rose-300" : isPinned ? "border-amber-500/40 text-slate-200" : "border-white/10 text-slate-300"}`}
-                title={[bad, note ? `Ghi chú: ${note}` : null].filter(Boolean).join(" · ") || undefined}>
-                <button type="button" aria-pressed={isPinned} aria-label={isPinned ? `Bỏ ghim ${t}` : `Ghim ${t} lên đầu`} onClick={() => wl.togglePin(t)}
-                  className={isPinned ? "text-amber-400" : "text-slate-600 hover:text-amber-300"}>📌</button>
-                {t}{bad ? " ⚠" : ""}
-                {note && <span className="text-slate-500 max-w-[90px] truncate">· {note}</span>}
-                <button type="button" aria-label={`Ghi chú cho ${t}`} title="Ghi chú / lý do theo dõi"
-                  onClick={() => { const v = window.prompt(`Ghi chú / lý do theo dõi mã ${t}:`, note ?? ""); if (v !== null) wl.setNote(t, v); }}
-                  className="text-slate-500 hover:text-q-accent-strong">✎</button>
-                <button type="button" aria-label={`Bỏ ${t} khỏi danh mục`} onClick={() => wl.removeTicker(t)} className="text-slate-500 hover:text-rose-300">×</button>
+              <span key={t} className="wl-chip-wrap">
+                <button type="button" className={`wl-chip${bad ? " is-bad" : ""}${open ? " is-open" : ""}`} aria-haspopup="menu" aria-expanded={open} data-testid={`wl-chip-${t}`}
+                  title={[isPinned ? "Đã ghim" : null, bad, note ? `Ghi chú: ${note}` : null, "Bấm để ghim / ghi chú / bỏ mã"].filter(Boolean).join(" · ")}
+                  onClick={() => { setOpenChip(open ? null : t); setMenu(false); }}>
+                  {isPinned && <i className="wl-dot is-pin" aria-label="đã ghim" />}
+                  {t}{bad ? " ⚠" : ""}
+                  {note && <i className="wl-dot is-note" aria-label="có ghi chú" />}
+                </button>
+                {open && (
+                  <span className="wl-pop scan-pop" role="menu" data-testid={`wl-chip-menu-${t}`}>
+                    {note && <span className="wl-note">{note}</span>}
+                    <button type="button" role="menuitem" aria-pressed={isPinned} aria-label={isPinned ? `Bỏ ghim ${t}` : `Ghim ${t} lên đầu`}
+                      onClick={() => { wl.togglePin(t); setOpenChip(null); }}><Pin aria-hidden />{isPinned ? "Bỏ ghim" : "Ghim lên đầu"}</button>
+                    <button type="button" role="menuitem" aria-label={`Ghi chú cho ${t}`}
+                      onClick={() => { setOpenChip(null); const v = window.prompt(`Ghi chú / lý do theo dõi mã ${t}:`, note ?? ""); if (v !== null) wl.setNote(t, v); }}><PencilLine aria-hidden />Ghi chú</button>
+                    <button type="button" role="menuitem" className="is-danger" aria-label={`Bỏ ${t} khỏi danh mục`}
+                      onClick={() => { wl.removeTicker(t); setOpenChip(null); }}><X aria-hidden />Bỏ khỏi danh mục</button>
+                  </span>
+                )}
               </span>
             );
           })}
-          {loading && <span className="text-[10px] text-slate-500">Đang chấm điểm mã ngoài universe…</span>}
+          {loading && <span className="wl-muted">Đang chấm điểm mã ngoài universe…</span>}
         </div>
       ) : (
-        <div className="text-[10px] text-slate-500 mt-1">Danh mục trống — nhập mã ở ô bên phải, hoặc bấm ☆ cạnh mã bất kỳ trong bảng (tab Tất cả / VN30).</div>
+        <div className="wl-muted">Danh mục trống — nhập mã ở ô bên phải, hoặc bấm ☆ cạnh mã bất kỳ trong bảng (tab Tất cả / VN30).</div>
       )}
-      {msg && <div className="text-[10px] text-slate-400 mt-1">{msg}</div>}
-      {!gatewayReady && <div className="text-[10px] text-amber-400 mt-1">Mã ngoài universe cần Market Gateway để được chấm điểm.</div>}
+      {msg && <div className="wl-muted">{msg}</div>}
+      {!gatewayReady && <div className="wl-warn">Mã ngoài universe cần Market Gateway để được chấm điểm.</div>}
       <SyncLine />
     </div>
   );
@@ -111,5 +144,5 @@ function SyncLine() {
     : st.mode === 'syncing' ? "☁ Đang đồng bộ danh mục…"
     : st.mode === 'signed-out' ? "Chưa đăng nhập: danh mục chỉ lưu trên máy này"
     : `☁ Chưa đồng bộ được (${st.error ?? "lỗi"}) — sẽ thử lại`;
-  return <div data-testid="watchlist-sync" className={`text-[10px] mt-1 ${st.mode === 'error' ? "text-amber-400" : "text-slate-500"}`}>{text}</div>;
+  return <div data-testid="watchlist-sync" className={st.mode === 'error' ? "wl-warn" : "wl-muted"}>{text}</div>;
 }

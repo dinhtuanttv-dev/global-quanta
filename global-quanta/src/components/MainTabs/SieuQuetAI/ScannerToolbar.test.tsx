@@ -116,9 +116,18 @@ describe("Bảng Siêu Quét — rổ, lọc ngành, danh mục tự chọn", ()
     expect(el.textContent).toContain("Đã thêm 3 mã.");
     expect(el.textContent).toContain("Sai định dạng: 1.");
     expect(el.textContent).toContain("ZZZ ⚠");
+    // OG2: chip chỉ có mã; thao tác nằm trong menu mở khi bấm chip.
+    expect(el.querySelector('button[aria-label="Bỏ HPG khỏi danh mục"]')).toBeNull();
+    await act(async () => { (el.querySelector('[data-testid="wl-chip-HPG"]') as HTMLButtonElement).click(); });
+    expect(el.querySelector('[data-testid="wl-chip-menu-HPG"]')).not.toBeNull();
+    await act(async () => { (el.querySelector('button[aria-label="Ghim HPG lên đầu"]') as HTMLButtonElement).click(); });
+    expect(el.querySelector('[data-testid="wl-chip-HPG"] .wl-dot.is-pin')).not.toBeNull();
+    expect([...el.querySelectorAll(".wl-chip")].map((c) => c.getAttribute("data-testid"))[0]).toBe("wl-chip-HPG"); // ghim -> lên đầu
+    await act(async () => { (el.querySelector('[data-testid="wl-chip-HPG"]') as HTMLButtonElement).click(); });
     await act(async () => { (el.querySelector('button[aria-label="Bỏ HPG khỏi danh mục"]') as HTMLButtonElement).click(); });
     expect(active).toEqual(["FPT", "ZZZ"]);
     expect(JSON.parse(window.localStorage.getItem("gq.watchlists.v1")!).lists[0].tickers).toEqual(["FPT", "ZZZ"]);
+    await act(async () => { (el.querySelector('button[aria-label="Thao tác danh mục"]') as HTMLButtonElement).click(); });
     await act(async () => { ([...el.querySelectorAll("button")].find((b) => b.textContent === "＋ Mới") as HTMLButtonElement).click(); });
     expect(active).toEqual([]);
     expect(el.querySelector("[data-name]")!.getAttribute("data-name")).toBe("Danh mục 2");

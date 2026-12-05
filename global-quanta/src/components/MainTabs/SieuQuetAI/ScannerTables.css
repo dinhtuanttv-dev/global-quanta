@@ -247,3 +247,37 @@
 .q-glass .scan-table thead th, .q-glass .scan-ticker b, .q-glass .scan-sub, .q-glass .scan-section td, .q-glass .scan-empty,
 .q-glass .scan-conf, .q-glass .scan-signals, .q-glass .scan-trend, .q-glass .scan-narrow-detail dt { font-family: var(--q-font-sans); }
 
+/* ───────────── OG2 (05/12/2026, docs/overview-glass/00 §2 B9): thanh ★ Danh mục — chip chỉ có mã, thao tác trong menu nhỏ ───────────── */
+.wl-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 10px 12px; border-radius: 16px; background: var(--ta-glass-2, rgba(9, 13, 17, 0.56)); border: 1px solid var(--ov-line-2); box-shadow: var(--ta-specular, none); font-family: var(--q-font-sans); }
+.wl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wl-select, .wl-input { height: 30px; border-radius: 999px; border: 1px solid var(--ov-line-2); background: rgba(255, 255, 255, 0.04); color: var(--ov-text); font: 500 var(--ov-fs-md) var(--q-font-sans); }
+.wl-select { padding-left: 12px; max-width: 240px; }
+.wl-input { padding: 0 12px; width: 220px; outline: none; }
+.wl-input::placeholder { color: var(--ov-text-4); }
+.wl-input:focus, .wl-select:focus-visible { border-color: var(--ov-line-3); outline: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.wl-name { width: 200px; }
+.wl-menu-wrap, .wl-chip-wrap { position: relative; display: inline-flex; }
+.wl-menu-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; color: var(--ov-text-3); border: 1px solid var(--ov-line-2); background: transparent; }
+.wl-menu-btn svg { width: 15px; height: 15px; }
+.wl-menu-btn:hover, .wl-menu-btn[aria-expanded="true"] { color: var(--ov-text); border-color: var(--ov-line-3); background: rgba(255, 255, 255, 0.06); }
+.wl-add { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.wl-add-btn { height: 30px; padding: 0 14px; border-radius: 999px; font: 600 var(--ov-fs-md) var(--q-font-sans); color: #0b1014; background: linear-gradient(180deg, #f6f8fa, #c9d1d8); border: 1px solid rgba(255, 255, 255, 0.5); }
+.wl-add-btn:hover { filter: brightness(1.06); }
+.wl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wl-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; border-radius: 999px; font: 600 var(--ov-fs-md) var(--q-font-sans); letter-spacing: 0.02em; color: var(--ov-text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--ov-line-2); transition: border-color 150ms, background-color 150ms; }
+.wl-chip:hover, .wl-chip.is-open { border-color: var(--ov-line-3); background: rgba(255, 255, 255, 0.1); }
+.wl-chip.is-bad { color: #fda4af; border-color: rgba(251, 113, 133, 0.55); }
+.wl-chip:focus-visible, .wl-menu-btn:focus-visible, .wl-add-btn:focus-visible, .wl-pop button:focus-visible { outline: 2px solid var(--ov-text); outline-offset: 1px; }
+.wl-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.wl-dot.is-pin { background: #fbbf24; }
+.wl-dot.is-note { background: var(--ov-text-3); }
+.wl-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; display: flex; flex-direction: column; min-width: 190px; padding: 6px; gap: 2px; }
+.wl-pop button { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 8px; text-align: left; font: 500 var(--ov-fs-md) var(--q-font-sans); color: var(--ov-text-2); white-space: nowrap; }
+.wl-pop button svg { width: 14px; height: 14px; flex: none; }
+.wl-pop button:hover { color: var(--ov-text); background: rgba(255, 255, 255, 0.07); }
+.wl-pop button.is-danger:hover { color: #fda4af; background: rgba(251, 113, 133, 0.12); }
+.wl-note { max-width: 240px; padding: 4px 10px 6px; font-size: var(--ov-fs-xs); color: var(--ov-text-3); white-space: normal; border-bottom: 1px solid var(--ov-line); margin-bottom: 2px; }
+.wl-muted { font-size: var(--ov-fs-xs); color: var(--ov-text-3); }
+.wl-warn { font-size: var(--ov-fs-xs); color: var(--ov-warn); }
+@media (max-width: 640px) { .wl-add { margin-left: 0; width: 100%; } .wl-add .wl-input { flex: 1; width: auto; } .wl-pop { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; min-width: 0; z-index: 60; } .wl-pop button { height: 40px; } }
+
