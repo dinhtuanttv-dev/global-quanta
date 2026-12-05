@@ -95,6 +95,7 @@ Mốc chia **C = 2025-07-01**.
 - **Nến**: nến Ngày điều chỉnh SSI, từ đầu lịch sử có (06/2023) tới phiên cuối trước ngày chạy L.
 - **Khởi động**: bỏ OB có t < 30.
 - **Tập chấm ngoài mẫu**: OB có t ≥ C VÀ **t + 159 ≤ L**, tức đủ 120 + 40 nến theo dõi bất kể phân định sớm hay muộn. Như vậy OB phân định nhanh và OB còn chờ cùng ngày được đối xử như nhau. Trong tập này, chỉ OB có nhãn mới vào (a)–(d).
+- Cơ chế chạy (SM2, `backend/src/market/strategies/obpR1.js`): job tự chạy 15 phút sau khi Gateway khởi động. Kết quả ghi KV `prereg:obp-r1`; đã có kết quả thì không bao giờ chạy lại. Nến lấy từ kho nến điều chỉnh của các bộ lọc (`screenerSeries`, 1.500 ngày lịch), chỉ các phiên đã đóng trước ngày chạy. Kết quả xem ở `GET /api/market/research/obp-r1`.
 - Chạy **MỘT lần** (trials = 1) trên Gateway. Ghi vào §9:
   - mã băm engine, ngày L, danh sách mã, mã băm ảnh chụp dữ liệu;
   - hạt giống bootstrap = 20261205.

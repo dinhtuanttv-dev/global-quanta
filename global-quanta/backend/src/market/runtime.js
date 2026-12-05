@@ -77,6 +77,7 @@ import { createEventArchive } from "./news/eventArchive.js";
 import { getEsaSessions } from "./scanner/intradayService.js";
 import { eliteWarmTickers } from "./elite/decisionService.js";
 import { createSessionCatchUp } from "./sessionCatchUp.js";
+import { runObpR1Once, OBP_R1_HISTORY_DAYS } from "./strategies/obpR1.js";
 
 let runtime;
 
@@ -332,6 +333,16 @@ export function startMarketIngestor() {
       .catch((e) => console.warn(`[catalysts] quét bù lỗi: ${e.message}`));
   }, 120_000).unref?.();
   rt.elliottAlerts.start();
+  // SM2 · OBP-r1 (docs/smc-ob-probability/01): kiểm định đặt trước chạy MỘT lần sau 15 phút; đã có kết quả trong KV -> không chạy nữa.
+  setTimeout(() => {
+    runObpR1Once({
+      store: rt.store,
+      today: vnDateOf(new Date()),
+      tickersOf: async () => ((await rt.store.getKv("scanner:universe"))?.value?.tickers ?? []).map((t) => t.ticker),
+      prepareSeries: (tickers) => createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions, historyDays: OBP_R1_HISTORY_DAYS }).prepare(tickers),
+    }).then((r) => { if (r.ran === false) console.log(`[obp-r1] bỏ qua: ${r.reason}`); })
+      .catch((e) => console.warn(`[obp-r1] lỗi: ${e.message}`));
+  }, 900_000).unref?.();
   // K0: kho KQKD chưa có (lần đầu triển khai / volume mới) -> nạp sau 3 phút (bỏ qua mã đã nạp trong 20 giờ).
   // S2: chưa có bản đồ mùa vụ -> dựng sau 20 phút (tuần tự, ~1.420 lần gọi Project A).
   if (!rt.seasonMap.hasData()) setTimeout(() => { rt.seasonMap.build().then(() => rt.seasonMap.ledgerTick()).catch((e) => console.warn(`[season-map] dựng lần đầu lỗi: ${e.message}`)); }, 1_200_000).unref?.();
