@@ -303,9 +303,18 @@ async function quotesInBatches(service, symbols, size = 200) {
 router.get("/strategies/intraday", handle(async (req, res) => {
   const rt = getMarketRuntime();
   const q = req.query ?? {};
-  const source = ["sepa", "camslim", "base-breakout"].includes(String(q.source)) ? String(q.source) : null;
-  const since = typeof q.since === "string" && !Number.isNaN(Date.parse(q.since)) ? new Date(q.since).toISOString() : null;
-  const date = typeof q.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(q.date) ? q.date : null;
+  // Tham số có mặt mà sai -> 400 (không lặng lẽ trả cả ngày — T-015 #13).
+  const bad = (msg) => res.status(400).json({ error: msg });
+  if (q.source != null && !["sepa", "camslim", "base-breakout"].includes(String(q.source))) return bad("source phải là sepa | camslim | base-breakout");
+  if (q.since != null && (typeof q.since !== "string" || Number.isNaN(Date.parse(q.since)))) return bad("since phải là thời điểm ISO");
+  if (q.date != null) {
+    const d = String(q.date), ms = Date.parse(`${d}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== d) return bad("date phải là ngày YYYY-MM-DD hợp lệ");
+    if (Date.now() - ms > 31 * 86_400_000 || ms - Date.now() > 86_400_000) return bad("date ngoài cửa sổ 30 ngày của sổ sự kiện");
+  }
+  const source = q.source != null ? String(q.source) : null;
+  const since = q.since != null ? new Date(q.since).toISOString() : null;
+  const date = q.date != null ? String(q.date) : null;
   if (rt.intradayAlerts.snapshotAge() > 60_000) await rt.service.cache.wrap("intraday-alerts:tick", 30_000, () => rt.intradayAlerts.tick({ force: true }));
   res.set("Cache-Control", "private, max-age=20");
   res.json(rt.intradayAlerts.read({ source, since, date }));

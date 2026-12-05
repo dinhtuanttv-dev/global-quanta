@@ -94,7 +94,7 @@ test("sổ sự kiện: chỉ ghi LẦN CHUYỂN vào trạng thái cảnh báo;
   const day = log.load("2026-10-12");
   assert.equal(day.events.length, 2);
   assert.equal(day.events[0].confirms.length, 0);
-  assert.equal(day.states["sepa|AAA|up"], "BREAKOUT");
+  assert.equal(day.states["sepa|AAA|up@100"], "BREAKOUT", "trạng thái theo setup = trigger + mức bản quét");
 });
 
 test("thủng đáy nền (Base Breakout) = sự kiện rủi ro; ngoài giờ khớp không ghi sự kiện", () => {
@@ -190,4 +190,111 @@ test("sàn của mã lấy từ danh sách Siêu Quét (quote REST không có s�
   const r = evaluateRound({ triggers, docs, quotes: { AAA: q(101, 3e6, "14:49"), BBB: q(51, 6e6, "14:49") }, day, now: at("14:50") });
   assert.deepEqual(r.events.map((e) => [e.symbol, e.exchange]), [["AAA", "UPCOM"]]);
   assert.equal(r.rows.find((x) => x.symbol === "AAA").phase, "LO");
+});
+
+// ---- T-015 (GPT rà soát IA2, Claude kiểm lại trên mã 955d44b3): mỗi lỗi một ca ----
+const aaa = () => sepaTriggers(sepa).filter((t) => t.symbol === "AAA");
+
+test("T-015 #1: nghỉ trưa không ghi sự kiện từ quote 11:29, buổi chiều vẫn báo", () => {
+  const day = createIntradayEventLog().load("2026-10-12");
+  const noon = evaluateRound({ triggers: aaa(), docs, quotes: { AAA: q(101, 900_000, "11:29") }, day, now: at("12:00") });
+  assert.equal(noon.events.length, 0);
+  assert.equal(day.states["sepa|AAA|up@100"], undefined, "không chiếm trạng thái / khoá");
+  assert.deepEqual(evaluateRound({ triggers: aaa(), docs, quotes: { AAA: q(101, 1_400_000, "13:05") }, day, now: at("13:05") }).events.map((e) => e.state), ["BREAKOUT"]);
+});
+
+test("T-015 #2: quote cũ không chiếm khoá; quote chỉ có ngày -> reliable=false; CAN SLIM thiếu TB50 -> reliable=false", () => {
+  const day = createIntradayEventLog().load("2026-10-12");
+  const old = evaluateRound({ triggers: aaa(), docs, quotes: { AAA: q(101, 600_000, "09:20") }, day, now: at("10:00") });
+  assert.equal(old.events.length, 0, "quote 09:20 lúc 10:00 = cũ");
+  assert.equal(old.rows[0].staleQuote, true);
+  const fresh = evaluateRound({ triggers: aaa(), docs, quotes: { AAA: q(101, 700_000, "10:01") }, day, now: at("10:01") });
+  assert.equal(fresh.events.length, 1, "quote mới cùng trạng thái vẫn báo");
+  assert.equal(fresh.events[0].reliable, true);
+  const d2 = createIntradayEventLog().load("2026-10-12");
+  const dateOnly = evaluateRound({ triggers: aaa(), docs, quotes: { AAA: { price: 101, totalVolume: 700_000, time: "2026-10-12" } }, day: d2, now: at("10:01") });
+  assert.equal(dateOnly.rows[0].reliable, false);
+  const cs = evaluateRound({ triggers: camslimTriggers(camslim), docs, quotes: { FFF: q(71, 1e6, "10:30") }, day: d2, now: at("10:31") });
+  assert.equal(cs.rows.find((r) => r.symbol === "FFF").reliable, false);
+});
+
+test("T-015 #3: ngày GDKHQ — mức, trần vùng mua, mức dừng cùng nhân hệ số; mức gốc giữ ở scan*", () => {
+  const corpEvents = new Map([["AAA", [{ exDate: "2026-10-12", cash: 0, ratio: 1, label: "chia 2:1" }]]]);
+  const t = camslimTriggers(camslim).filter((x) => x.symbol === "AAA");
+  const r = evaluateRound({ triggers: t, docs, quotes: { AAA: q(50.5, 1e6, "10:00", { refPrice: 49 }) }, corpEvents, day: createIntradayEventLog().load("2026-10-12"), now: at("10:00") }).rows[0];
+  assert.deepEqual([r.level, r.buyZoneTop, r.stop], [50, 52.5, 46]);
+  assert.deepEqual([r.scanLevel, r.scanBuyZoneTop, r.scanStop], [100, 105, 92]);
+});
+
+test("T-015 #5: ghi sổ lỗi -> giữ cờ chờ ghi, lượt sau ghi lại dù không có thay đổi mới", async () => {
+  const store = createMemoryStore();
+  await store.setKv("strategies:sepa", sepa);
+  let fail = true, saves = 0;
+  const base = createIntradayEventLog();
+  const eventLog = { ...base, save: (d) => { saves++; if (fail) throw new Error("đĩa đầy"); return base.save(d); } };
+  const service = { async getQuotes() { return { quotes: { AAA: q(101, 900_000, "09:59") } }; } };
+  const engine = createIntradayEngine({ store, service, eventLog, now: () => at("10:00"), log: { warn() {} } });
+  assert.equal((await engine.tick()).pendingSave, true);
+  fail = false;
+  const r2 = await engine.tick();
+  assert.equal(r2.pendingSave, false);
+  assert.equal(saves, 2, "lượt 2 ghi lại");
+});
+
+test("T-015 #6: bản quét đổi pivot giữa phiên = setup mới (báo lại, mốc since mới); lần quan sát đầu đã vượt được đánh dấu", () => {
+  const day = createIntradayEventLog().load("2026-10-12");
+  const e1 = evaluateRound({ triggers: aaa(), docs, quotes: { AAA: q(101, 900_000, "10:00") }, day, now: at("10:00") }).events;
+  assert.equal(e1[0].firstObserved, true, "lần đầu thấy setup đã ở trạng thái vượt");
+  const s2 = { ...sepa, results: sepa.results.map((r) => (r.ticker === "AAA" ? { ...r, metrics: { ...r.metrics, pivot: 102 } } : r)) };
+  const t2 = sepaTriggers(s2).filter((t) => t.symbol === "AAA");
+  assert.equal(evaluateRound({ triggers: t2, docs: { ...docs, sepa: s2 }, quotes: { AAA: q(101, 1e6, "10:05") }, day, now: at("10:05") }).events.length, 0);
+  const r = evaluateRound({ triggers: t2, docs: { ...docs, sepa: s2 }, quotes: { AAA: q(103, 1.2e6, "10:10") }, day, now: at("10:10") });
+  assert.equal(r.events.length, 1);
+  assert.equal(r.events[0].firstObserved, false);
+  assert.equal(r.rows[0].since, r.events[0].at);
+});
+
+test("T-015 #7: Base Breakout dùng giới hạn 6% của bộ quét nền, nhãn không nói 'đạt KL'", () => {
+  const r = evaluateRound({ triggers: baseBreakoutTriggers(base), docs, quotes: { HHH: q(44 * 1.055, 1e4, "10:30") }, day: createIntradayEventLog().load("2026-10-12"), now: at("10:31") });
+  const up = r.rows.find((x) => x.id === "base-breakout|HHH|up");
+  assert.equal(up.state, "BREAKOUT", "5,5% < 6% -> chưa quá vùng mua");
+  assert.equal(up.label, "Vượt mức (KL chỉ tham khảo)");
+  assert.equal(up.volumeMet, false);
+});
+
+test("T-015 #8/#9: universe đổi builtAt -> dựng lại trigger; TB50 / sự kiện quyền lỗi -> thử lại sau 10 phút", async () => {
+  const store = createMemoryStore();
+  await store.setKv("strategies:camslim", camslim);
+  await store.setKv("scanner:universe", { builtAt: "a", tickers: [{ ticker: "AAA", exchange: "HOSE" }, { ticker: "FFF", exchange: "HOSE" }] });
+  let nowT = at("10:00"), volCalls = 0, corpCalls = 0;
+  const service = { async getQuotes(part) { return { quotes: Object.fromEntries(part.map((s) => [s, q(60, 1e5, "09:59")])) }; } };
+  const engine = createIntradayEngine({ store, service, eventLog: createIntradayEventLog(), now: () => nowT,
+    loadVol50: async () => { volCalls++; if (volCalls === 1) throw new Error("kho chưa sẵn"); return new Map([["AAA", 1], ["FFF", 1]]); },
+    corporateActions: { get: async () => { corpCalls++; return corpCalls <= 2 ? { events: [], covered: false } : { events: [], covered: true }; } }, log: { warn() {} } });
+  await engine.tick();
+  assert.equal(engine.read().rows.find((x) => x.symbol === "FFF").exchange, "HOSE");
+  nowT = at("10:05"); await engine.tick();
+  assert.deepEqual([volCalls, corpCalls], [1, 2], "chưa tới 10 phút: không tải lại");
+  nowT = at("10:11"); await engine.tick();
+  assert.deepEqual([volCalls, corpCalls], [2, 4], "sau 10 phút: tải lại TB50 + sự kiện quyền");
+  await store.setKv("scanner:universe", { builtAt: "b", tickers: [{ ticker: "AAA", exchange: "HOSE" }, { ticker: "FFF", exchange: "UPCOM" }] });
+  nowT = at("10:12"); await engine.tick();
+  assert.equal(engine.read().rows.find((x) => x.symbol === "FFF").exchange, "UPCOM", "cùng số mã nhưng builtAt mới");
+});
+
+test("T-015 #10/#11: GET giữa lượt nhận cùng kết quả (không ảnh rỗng); mã nguồn không trả = thiếu giá", async () => {
+  const store = createMemoryStore();
+  await store.setKv("strategies:sepa", sepa);
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const service = { async getQuotes() { await gate; return { quotes: { AAA: q(101, 900_000, "09:59") }, missing: ["BBB"] }; } };
+  const engine = createIntradayEngine({ store, service, eventLog: createIntradayEventLog(), now: () => at("10:00") });
+  const p1 = engine.tick(), p2 = engine.tick({ force: true });
+  assert.equal(p1, p2, "cùng một lượt");
+  release();
+  await p1;
+  const snap = engine.read();
+  assert.ok(snap.rows.length > 0);
+  assert.deepEqual(snap.missing.sort(), ["BBB", "EEE"]);
+  assert.equal(snap.rows.find((x) => x.symbol === "EEE").reason, "NO_QUOTE");
 });

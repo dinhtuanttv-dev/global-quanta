@@ -179,7 +179,8 @@ export function getMarketRuntime() {
   const intradayAlerts = createIntradayEngine({
     store, service, corporateActions, eventLog: createIntradayEventLog({ dir: intradayEventsDirFromEnv() }),
     loadVol50: async (symbols, scanDate) => {
-      const load = await createScreenerSeries({ store, corporateActions, historyDays: 150 }).prepare(symbols);
+      // Cắt chuỗi tại ngày bản quét (asOf): không lấy KL đã điều chỉnh theo đợt quyền SAU bản quét rồi engine nhân thêm lần nữa (T-015 #4).
+      const load = await createScreenerSeries({ store, corporateActions, historyDays: 150 }).prepare(symbols, scanDate ? { asOf: scanDate } : {});
       const out = new Map();
       for (const s of symbols) { try { const v = vol50From((await load(s))?.bars, scanDate); if (v) out.set(s, v); } catch { /* thiếu chuỗi -> KL không xác định */ } }
       return out;
@@ -384,6 +385,7 @@ export function startMarketIngestor() {
 export function stopMarketRuntime() {
   if (!runtime) return;
   runtime.scheduler.stop();
+  runtime.intradayAlerts?.stop?.();
   runtime.cycles?.close?.();
   runtime.cotucScanner.stop();
   runtime.eventRadar.stop();

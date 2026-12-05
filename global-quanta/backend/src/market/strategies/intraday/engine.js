@@ -4,12 +4,13 @@
 //   • Mọi kiểm tra IA0 dùng chung với SEPA (quoteContext): đồng hồ theo sàn, giờ của quote, quote cũ, GDKHQ, trần, bản quét quá hạn.
 //   • Chỉ ghi LẦN CHUYỂN vào trạng thái cảnh báo; khoá "ngày|trigger|trạng thái" chống trùng (cả sau khởi động lại).
 //   • Sự kiện chỉ ghi khi sàn của mã đang khớp và quote thuộc hôm nay. Lời báo trung tính — không phải khuyến nghị mua / bán.
-import { LIVE_PHASES } from "../sepa/intraday.js";
 import { quoteContext, sessionContext } from "../sepaIntraday.js";
 import { strategyKvKey } from "../technicalFilters.js";
 import { ALERT_STATES, SOURCE_VI, TRIGGER_VERSION, baseBreakoutTriggers, camslimTriggers, evaluateTrigger, sepaTriggers } from "./triggers.js";
 
-export const INTRADAY_ENGINE_VERSION = "ia2-engine-1";
+export const INTRADAY_ENGINE_VERSION = "ia2-engine-2";
+/** Lỗi tải TB50 / sự kiện quyền: thử lại sau 10 phút thay vì giữ cả ngày (T-015 #9). */
+export const RETRY_MS = 10 * 60_000;
 export const QUOTE_BATCH = 200;
 const DOC_IDS = ["sepa", "camslim", "base-breakout", "convergence"];
 const MATCHING = new Set(["ATO", "LO", "ATC", "PLO"]);
@@ -22,10 +23,15 @@ export async function quotesInBatches(service, symbols, size = QUOTE_BATCH) {
   const quotes = {}, missing = [];
   for (let i = 0; i < symbols.length; i += size) {
     const part = symbols.slice(i, i + size);
-    try { const q = await service.getQuotes(part); Object.assign(quotes, q?.quotes ?? q); }
-    catch { missing.push(...part); }
+    try {
+      const q = await service.getQuotes(part);
+      const got = q?.quotes ?? q ?? {};
+      Object.assign(quotes, got);
+      // Nguồn chỉ trả một phần lô (service ghi `missing`, không ném lỗi) -> vẫn tính là thiếu (T-015 #11).
+      for (const s of part) if (!got[s] || (q?.missing ?? []).includes(s)) missing.push(s);
+    } catch { missing.push(...part); }
   }
-  return { quotes, missing };
+  return { quotes, missing: [...new Set(missing)] };
 }
 
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -60,38 +66,49 @@ export function evaluateRound({ triggers, docs, quotes, missing = [], corpEvents
   const missingSet = new Set(missing);
   const ctxOf = new Map();
   const rows = [], events = [];
+  let changed = false;
+  // Mốc "từ lúc" theo (setup, trạng thái) — lập chỉ mục một lần thay vì tìm tuyến tính từng trigger (T-015 #12).
+  const sinceOf = new Map();
+  for (const x of day.events) { const k = `${x.setup ?? x.id}|${x.state}`; if (!sinceOf.has(k)) sinceOf.set(k, x.at); }
   for (const t of triggers) {
     const doc = docs[t.source];
     if (!ctxOf.has(t.source)) ctxOf.set(t.source, sessionContext(now, doc?.dataAsOf ?? null));
     const ctx = ctxOf.get(t.source);
-    const head = { id: t.id, symbol: t.symbol, source: t.source, sourceLabel: SOURCE_VI[t.source], kind: t.kind, label: t.label, scanLevel: t.level, buyZoneTop: t.buyZoneTop, stop: t.stop, meta: t.meta, scanDate: t.scanDate };
+    // Setup = trigger + mức của bản quét: bản quét đổi giữa phiên (pivot mới) là setup mới, không dùng lại khoá / mốc cũ (T-015 #6).
+    const setup = `${t.id}@${t.level}`;
+    const head = { id: t.id, setup, symbol: t.symbol, source: t.source, sourceLabel: SOURCE_VI[t.source], kind: t.kind, label: t.label, scanLevel: t.level, scanBuyZoneTop: t.buyZoneTop, scanStop: t.stop, meta: t.meta, scanDate: t.scanDate };
     if (ctx.scanMode === "STALE") { rows.push({ ...head, state: null, reason: "SCAN_STALE" }); continue; }
     const c = quoteContext({ q: quotes?.[t.symbol], exchangeHint: t.exchange ?? null, missing: missingSet.has(t.symbol), ctx, prevClose: Number(t.prevClose), events: corpEvents.get(t.symbol) });
     if (c.reason) { rows.push({ ...head, state: null, reason: c.reason, quoteTime: c.quoteTime ?? null }); continue; }
     const e = evaluateTrigger(t, c);
     if (!e) continue;
-    const exLive = c.quoteToday && LIVE_PHASES.includes(ctx.phases[c.exchange]);
+    // Chỉ ghi khi sàn của mã ĐANG KHỚP (không tính nghỉ trưa — T-015 #1), quote của hôm nay và KHÔNG cũ (quote cũ không chiếm khoá — T-015 #2).
+    const exLive = c.quoteToday && MATCHING.has(ctx.phases[c.exchange]) && !c.staleQuote;
     const row = { ...head, ...e, exchange: c.exchange, phase: ctx.phases[c.exchange], price: c.price, totalVolume: c.totalVolume || 0, quoteTime: c.quoteTime, staleQuote: c.staleQuote, corpAction: c.corpAction, since: null };
     if (exLive) {
-      const prev = day.states[t.id] ?? null;
-      day.states[t.id] = e.state;
-      const key = `${ctx.today}|${t.id}|${e.state}`;
+      const seen = Object.prototype.hasOwnProperty.call(day.states, setup);
+      const prev = seen ? day.states[setup] : null;
+      if (prev !== e.state) { day.states[setup] = e.state; changed = true; }
+      const key = `${ctx.today}|${setup}|${e.state}`;
       if (e.state !== prev && ALERT_STATES.has(e.state) && !day.fired[key]) {
         day.fired[key] = true;
         const ev = {
-          at: now.toISOString(), date: ctx.today, key, id: t.id, symbol: t.symbol, source: t.source, kind: t.kind, state: e.state, label: e.label, title: t.label,
+          at: now.toISOString(), date: ctx.today, key, id: t.id, setup, symbol: t.symbol, source: t.source, kind: t.kind, state: e.state, label: e.label, title: t.label,
+          // Lần quan sát đầu của setup trong ngày đã ở trạng thái cảnh báo (Gateway vừa bật / bản quét mới) — không phải lúc vượt thật (T-012).
+          firstObserved: !seen,
           price: c.price, level: e.level, distPct: e.distPct, projRatio: e.projRatio, volumeMet: e.volumeMet, reliable: e.reliable, ceilingFlag: e.ceilingFlag,
           quoteTime: c.quoteTime, exchange: c.exchange, confirms: t.meta?.golden?.confirms ?? [], risk: Boolean(t.meta?.risk),
         };
         day.events.push(ev);
         events.push(ev);
+        changed = true;
+        sinceOf.set(`${setup}|${e.state}`, ev.at);
       }
     }
-    const first = day.events.find((x) => x.id === t.id && x.state === e.state);
-    row.since = first?.at ?? null;
+    row.since = sinceOf.get(`${setup}|${e.state}`) ?? null;
     rows.push(row);
   }
-  return { rows, events };
+  return { rows, events, changed };
 }
 
 /**
@@ -99,10 +116,10 @@ export function evaluateRound({ triggers, docs, quotes, missing = [], corpEvents
  * @param eventLog   createIntradayEventLog(...)
  */
 export function createIntradayEngine({ store, service, corporateActions, loadVol50 = async () => new Map(), eventLog, now = () => new Date(), log = console }) {
-  let cache = { key: null, triggers: [], docs: {} };
+  let cache = { key: null, triggers: [], docs: {}, retryAt: null };
   let snapshot = null;
-  let running = false, timer = null, prunedFor = null;
-  const corpCache = { date: null, map: new Map() };
+  let inflight = null, timer = null, prunedFor = null, pendingSave = false;
+  const corpCache = { date: null, map: new Map(), failedAt: new Map() };
 
   async function loadDocs() {
     const docs = {};
@@ -112,41 +129,55 @@ export function createIntradayEngine({ store, service, corporateActions, loadVol
   }
 
   async function triggersFor(docs) {
-    const key = [...DOC_IDS.map((id) => `${id}:${docs[id]?.generatedAt ?? docs[id]?.dataAsOf ?? "-"}`), `universe:${docs.universe?.generatedAt ?? docs.universe?.tickers?.length ?? "-"}`].join("|");
-    if (key === cache.key) return cache;
+    // Danh sách sàn: scanner ghi builtAt (T-015 #8) — sửa sàn mà giữ nguyên số mã vẫn dựng lại trigger.
+    const key = [...DOC_IDS.map((id) => `${id}:${docs[id]?.generatedAt ?? docs[id]?.dataAsOf ?? "-"}`), `universe:${docs.universe?.builtAt ?? docs.universe?.generatedAt ?? docs.universe?.tickers?.length ?? "-"}`].join("|");
+    if (key === cache.key && !(cache.retryAt && now().getTime() >= cache.retryAt)) return cache;
     const csSymbols = (docs.camslim?.results ?? []).filter((r) => r.status === "SETUP" || r.status === "FORMING").map((r) => r.ticker);
-    let vol50 = new Map();
-    if (csSymbols.length) { try { vol50 = await loadVol50(csSymbols, docs.camslim?.dataAsOf ?? null); } catch (e) { log.warn?.(`[intraday] TB50 CAN SLIM lỗi: ${e.message}`); } }
-    cache = { key, docs, triggers: buildTriggers(docs, vol50) };
+    let vol50 = new Map(), failed = false;
+    if (csSymbols.length) { try { vol50 = await loadVol50(csSymbols, docs.camslim?.dataAsOf ?? null); } catch (e) { failed = true; log.warn?.(`[intraday] TB50 CAN SLIM lỗi: ${e.message}`); } }
+    const short = failed || csSymbols.some((s) => !vol50.has(s));
+    cache = { key, docs, triggers: buildTriggers(docs, vol50), retryAt: short ? now().getTime() + RETRY_MS : null };
     return cache;
   }
 
   async function corpFor(symbols, today) {
-    if (corpCache.date !== today) { corpCache.date = today; corpCache.map = new Map(); }
-    const need = symbols.filter((s) => !corpCache.map.has(s));
+    if (corpCache.date !== today) { corpCache.date = today; corpCache.map = new Map(); corpCache.failedAt = new Map(); }
+    const t = now().getTime();
+    // Lỗi / thiếu sự kiện quyền: thử lại sau RETRY_MS (nguồn phục hồi giữa phiên — T-015 #9), gộp lượt tải dự phòng.
+    const need = symbols.filter((s) => !corpCache.map.has(s) || (corpCache.failedAt.has(s) && t - corpCache.failedAt.get(s) >= RETRY_MS));
+    if (need.length > 1) await corporateActions.prefetch?.(need).catch(() => {});
     await Promise.all(need.map(async (s) => {
-      try { corpCache.map.set(s, (await corporateActions.get(s)).events); } catch { corpCache.map.set(s, null); }
+      try {
+        const r = await corporateActions.get(s);
+        corpCache.map.set(s, r?.events ?? null);
+        if (r && r.covered !== false) corpCache.failedAt.delete(s); else corpCache.failedAt.set(s, t); // covered=false -> thử lại sau
+      } catch { corpCache.map.set(s, null); corpCache.failedAt.set(s, t); }
     }));
     return corpCache.map;
   }
 
-  async function tick({ force = false } = {}) {
+  /** Một lượt. Đang có lượt chạy -> trả CHÍNH lượt đó (GET chờ kết quả thay vì nhận ảnh rỗng — T-015 #10). */
+  function tick(opts = {}) {
+    if (inflight) return inflight;
+    inflight = runTick(opts).finally(() => { inflight = null; });
+    return inflight;
+  }
+
+  async function runTick({ force = false } = {}) {
     const t = now();
-    if (running) return { skipped: "running" };
     if (!force && !anyExchangeMatching(t)) return { skipped: "closed" };
-    running = true;
     const t0 = Date.now();
-    try {
+    {
       const { docs, triggers } = await triggersFor(await loadDocs());
       const symbols = [...new Set(triggers.map((x) => x.symbol))];
       const { quotes, missing } = symbols.length ? await quotesInBatches(service, symbols) : { quotes: {}, missing: [] };
       const ctx = sessionContext(t, docs.sepa?.dataAsOf ?? null);
       const corpEvents = corporateActions ? await corpFor(symbols, ctx.today) : new Map();
       const day = eventLog.load(ctx.today);
-      const before = JSON.stringify(day.states);
-      const { rows, events } = evaluateRound({ triggers, docs, quotes, missing, corpEvents, day, now: t });
-      if (events.length || JSON.stringify(day.states) !== before) {
-        try { eventLog.save(day); } catch (e) { log.warn?.(`[intraday] ghi sổ lỗi: ${e.message}`); }
+      const { rows, events, changed } = evaluateRound({ triggers, docs, quotes, missing, corpEvents, day, now: t });
+      // Ghi lỗi -> giữ cờ chờ ghi, thử lại ở lượt sau (T-015 #5).
+      if (changed || pendingSave) {
+        try { eventLog.save(day); pendingSave = false; } catch (e) { pendingSave = true; log.warn?.(`[intraday] ghi sổ lỗi (thử lại lượt sau): ${e.message}`); }
       }
       if (prunedFor !== ctx.today) { prunedFor = ctx.today; try { eventLog.prune(ctx.today); } catch { /* bỏ qua */ } } // mỗi ngày 1 lần, kể cả sau khởi động lại
       snapshot = {
@@ -154,9 +185,7 @@ export function createIntradayEngine({ store, service, corporateActions, loadVol
         scans: Object.fromEntries(DOC_IDS.map((id) => [id, docs[id]?.dataAsOf ?? null])),
         triggers: triggers.length, symbols: symbols.length, missing, rows, tookMs: Date.now() - t0, persistent: eventLog.persistent,
       };
-      return { checked: triggers.length, symbols: symbols.length, events: events.length, tookMs: snapshot.tookMs };
-    } finally {
-      running = false;
+      return { checked: triggers.length, symbols: symbols.length, events: events.length, tookMs: snapshot.tookMs, pendingSave };
     }
   }
 
