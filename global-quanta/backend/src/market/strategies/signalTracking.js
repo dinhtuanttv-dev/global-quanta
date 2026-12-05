@@ -13,6 +13,7 @@
 // Bảng hiệu suất của Siêu Quét chỉ hiện danh sách tín hiệu cố định của nó -> SCR_* không lẫn vào đó.
 
 import { groupOf } from "./pring/validate.js";
+import { isCupSignal } from "./cupHandleV2.js";
 
 export const LEDGER_TABLE = "market_signal_ledger";
 export const PERFORMANCE_KV = "research:performance";
@@ -39,7 +40,7 @@ export function ledgerRows(docs) {
     if (strategy === "patterns") { rows.push(...patternLedgerRows(doc)); continue; }
     for (const r of doc.results ?? []) {
       // CH1: CAN SLIM v2 trả thêm trạng thái chỉ hiển thị (đang hình thành, sau phá vỡ …) — sổ chỉ ghi phá vỡ / chờ phá vỡ.
-      if (strategy === "camslim" && r.status !== "BREAKOUT" && r.status !== "SETUP") continue;
+      if (strategy === "camslim" && !isCupSignal(r)) continue; // CH-r2: bậc Mở rộng chỉ hiển thị
       const plan = r.plan ?? r.metrics?.plan ?? null;
       rows.push({
         symbol: r.ticker, signal_date: r.date, signal: signalId(strategy, r.status, r.side), direction: r.side === "sell" ? -1 : 1,

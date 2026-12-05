@@ -88,7 +88,7 @@ test("CH0: CAN SLIM v2 -> Smart Note đủ 6 điểm, kênh tay cầm, mức th�
   assert.equal(m.ratios.find((x) => x.label === "Độ sâu cốc").norm, "12–40% (chuẩn 15–35%)");
   assert.equal(m.ratios.find((x) => x.label === "Độ sâu tay cầm").norm, "≤ 15% (chuẩn ≤ 12%)");
   assert.equal(m.checks.length, 10);
-  assert.equal(m.cup.engine, "cup-handle-2.0.0");
+  assert.equal(m.cup.engine, "cup-handle-2.1.0");
   assert.equal(m.statusLabel, "Phá vỡ pivot kèm KL ≥ 1,5× TB50");
   assert.equal(m.window.from, m.cup.priorLow.date);
   assert.equal(r.v1Status, "BREAKOUT");

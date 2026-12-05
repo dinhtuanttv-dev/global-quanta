@@ -31,7 +31,7 @@ export function CupNoteHeader({ m }: { m: NoteModel }) {
   if (!cup) return null;
   return (
     <span className="flex flex-wrap items-center gap-1 mt-0.5" data-testid="note-cup-header">
-      <CupStatusBadge status={cup.status} title={cup.statusLabel} />
+      <CupStatusBadge status={cup.status} title={cup.statusLabel} tier={cup.tier} />
       {cup.std != null && (
         <span className="text-[11px] text-slate-400" title={cup.checklist.map((c) => `${c.ok == null ? "–" : c.ok ? "✓" : "✗"} ${c.label} (${c.norm})`).join("\n") + "\nĐộ chuẩn mẫu: mô tả hình học, chưa kiểm định thống kê"}>
           chuẩn mẫu {cup.std}%

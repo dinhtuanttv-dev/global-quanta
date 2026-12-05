@@ -87,7 +87,7 @@ function fromCupV2(r, c, g, evidence) {
   const forming = g.status === "FORMING";
   const to = g.breakout?.date ?? g.stages.at(-1)?.to ?? c.rightLipDate;
   return {
-    id: `camslim:${c.leftLipDate}`, source: "camslim", sourceLabel: NOTE_SOURCES.camslim, template: "CUP_HANDLE", title: forming ? "Cốc đang hình thành" : "Cốc tay cầm", family: "CAN SLIM",
+    id: `camslim:${c.leftLipDate}`, source: "camslim", sourceLabel: NOTE_SOURCES.camslim, template: "CUP_HANDLE", title: `${forming ? "Cốc đang hình thành" : "Cốc tay cầm"}${g.tier === "extended" ? " (Mở rộng)" : ""}`, family: "CAN SLIM",
     timeframe: "D", dir: "bull", status: g.status, statusLabel: g.statusLabel, score: r2(r.metrics?.score ?? null),
     window: { from: g.priorLow.date, to },
     points: clean([

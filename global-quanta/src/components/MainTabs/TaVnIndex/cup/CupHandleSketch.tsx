@@ -249,6 +249,8 @@ export default function CupHandleSketch({ bars, cup, ticker, plan }: { bars: Ohl
       )}
       <p className="text-[10.5px] text-slate-300" data-testid="cup-status-line">
         <b className="text-slate-100">{cup.statusLabel}</b>
+        {cup.tier && <> · <span data-testid="cup-tier-line" className={cup.tier === "extended" ? "text-amber-200" : "text-sky-200"}>bậc {cup.tierLabel ?? cup.tier}</span>
+          {cup.tier === "extended" && cup.midFracPct != null && <> (đáy tròn nới: {cup.midFracPct.toLocaleString("vi-VN", { maximumFractionDigits: 0 })}% phiên dưới giữa nền; chỉ hiển thị, không vào sổ)</>}</>}
         {forming && cup.recoveryPct != null && <> · đã hồi {cup.recoveryPct.toLocaleString("vi-VN", { maximumFractionDigits: 0 })}% chiều sâu, chờ tay cầm</>}
         {cup.daysSinceBreakout != null && <> · phá vỡ {cup.daysSinceBreakout} phiên trước</>}
         <span className="text-slate-500"> · pivot = {forming ? "môi trái" : "đỉnh tay cầm"} + {fmt(cup.tick)} (1 bước giá) · engine {cup.engine} · EXPERIMENTAL</span>

@@ -1,4 +1,4 @@
-// CAN SLIM cốc tay cầm v2 (CH4, 05/12/2026): Bộ lọc → phân tích chuyên sâu (mô phỏng 1–5 + KL + checklist) → "Mở biểu đồ TA"
+// CAN SLIM cốc tay cầm v2 (CH4, 05/12/2026; + bậc Mở rộng CH-r2): Bộ lọc → phân tích chuyên sâu (mô phỏng 1–5 + KL + checklist) → "Mở biểu đồ TA"
 // → Smart Note (sơ đồ sách, trạng thái, thanh cảnh báo) → "Vẽ lên chart". Trước khi Gateway có engine v2, kết quả CAN SLIM và
 // Smart Note của các mã trong fixture được THAY bằng kết quả engine v2 tính trên máy từ nến thật (CUP_FIXTURE); mọi thứ khác lấy Gateway thật.
 // Chạy: E2E_FAKE_SESSION=1 CUP_FIXTURE=<json> node scripts/e2e/cup-handle.e2e.mjs <URL bản dựng> [thư mục ảnh]
@@ -54,6 +54,9 @@ await p.locator('[aria-label="Phân tích chuyên sâu VHM"]').waitFor({ timeout
 const badges = await p.evaluate(() => [...document.querySelectorAll('[data-testid="cup-status"]')].map((e) => `${e.closest("tr")?.querySelector("button")?.textContent?.trim()}:${e.getAttribute("data-status")}`));
 check(badges.includes("VHM:BREAKOUT") && badges.includes("HNM:FORMING"), `bảng có huy hiệu trạng thái v2 (${badges.join(", ")})`);
 check(await p.getByText(/chuẩn mẫu \d+%/).first().isVisible(), "bảng hiện độ chuẩn mẫu");
+// CH-r2: nhãn bậc mẫu hình
+const tiers = await p.evaluate(() => [...document.querySelectorAll('[data-testid="cup-tier"]')].map((e) => `${e.closest("tr")?.querySelector("button")?.textContent?.trim()}:${e.getAttribute("data-tier")}`));
+check(tiers.includes("VHM:oneil") && tiers.includes("BAF:extended"), `bảng có nhãn bậc Chuẩn O'Neil / Mở rộng (${tiers.join(", ")})`);
 
 // 2) Phân tích chuyên sâu VHM: mô phỏng đúng sơ đồ
 await p.locator('[aria-label="Phân tích chuyên sâu VHM"]').click();
@@ -106,6 +109,15 @@ const f = await sk2.evaluate((el) => ({
 check(f.stages === "123" && f.step === "3" && !f.handle && f.pivot, `cốc đang hình thành: giai đoạn ${f.stages}, sơ đồ tô ${f.step}, pivot dự kiến, chưa có tay cầm`);
 check(/đã hồi \d+% chiều sâu/.test(f.line), `dòng trạng thái: ${f.line.slice(0, 70)}`);
 if (OUT) await sk2.screenshot({ path: path.join(OUT, "cup-sketch-HNM.png") });
+
+// 5) CH-r2: cốc bậc Mở rộng (BAF) — dòng trạng thái ghi bậc + % dưới giữa nền, không vào sổ
+await p.goto(`${BASE}/?tab=phan-tich-ky-thuat&sub=filters&screener=camslim`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+await p.locator('[aria-label="Phân tích chuyên sâu BAF"]').click({ timeout: 90_000 });
+const sk3 = p.locator('[data-testid="cup-sketch"]');
+await sk3.waitFor({ timeout: 60_000 });
+const tl = (await sk3.locator('[data-testid="cup-status-line"]').textContent()) ?? "";
+check(/bậc Mở rộng/.test(tl) && /% phiên dưới giữa nền/.test(tl) && /không vào sổ/.test(tl), `bậc Mở rộng ghi rõ trong mô phỏng: ${tl.slice(0, 120)}`);
+if (OUT) await sk3.screenshot({ path: path.join(OUT, "cup-sketch-BAF-extended.png") });
 
 check(errs.length === 0, `0 lỗi trang${errs.length ? `: ${errs.slice(0, 3).join(" | ")}` : ""}`);
 await browser.close();

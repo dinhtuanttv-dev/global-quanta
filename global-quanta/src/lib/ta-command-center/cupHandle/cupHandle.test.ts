@@ -82,3 +82,13 @@ describe("mốc cảnh báo + khoá cảnh báo", () => {
     expect(noteIdFromKey("D|SYM_TRIANGLE|2026-01-02")).toBe("patterns:D:SYM_TRIANGLE:2026-01-02");
   });
 });
+
+describe("CH-r2 — nhãn bậc mẫu hình trên chart", () => {
+  it("bậc Chuẩn O'Neil / Mở rộng hiện trong ghi chú; dữ liệu cũ không có bậc -> không nhãn", () => {
+    const note = (c: NonNullable<NoteModel["cup"]>) => cupHandleSceneItems(c, dates(bo.bars), null).find((i) => i.kind === "note") as { text: string };
+    expect(bo.note.cup!.tier).toBe("oneil");
+    expect(note(bo.note.cup!).text).toContain("Cốc tay cầm (Chuẩn O'Neil)");
+    expect(note({ ...bo.note.cup!, tier: "extended", tierLabel: "Mở rộng" }).text).toContain("Cốc tay cầm (Mở rộng)");
+    expect(note({ ...bo.note.cup!, tier: undefined, tierLabel: undefined }).text).toMatch(/Cốc tay cầm · /);
+  });
+});

@@ -224,7 +224,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                   </td>
                   <td className="py-1.5">
                     {isCamSlim && result.pattern?.cup ? (
-                      <CupStatusBadge status={result.pattern.cup.status} title={result.pattern.cup.statusLabel} />
+                      <CupStatusBadge status={result.pattern.cup.status} title={result.pattern.cup.statusLabel} tier={result.pattern.cup.tier} />
                     ) : (
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                         result.status === "BREAKOUT"
