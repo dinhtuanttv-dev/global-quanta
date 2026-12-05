@@ -28,6 +28,7 @@ export * from "./eventStudy";
 export * from "./volumeProfile";
 export * from "./vwap";
 export * from "./orderFlow";
+export * from "./obProbability";
 
 export const ENGINE_VERSION = "2.3.0";
 
