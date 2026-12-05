@@ -125,9 +125,11 @@ export function resolveLifecycle(d: EliteDecision): Lifecycle {
   type Cand = { ticker: string; rank: number | null; cls: HlClassCode | null; rrg: number | null; sectorKey: string | null; why: string | null; pz: PzState | null; w?: PzWatchRow; inQueue?: string | null; ill?: string | null };
   const pool = new Map<string, Cand>();
   const put = (c: Cand) => { const o = pool.get(c.ticker); pool.set(c.ticker, o ? { ...o, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v != null)) } as Cand : c); };
-  for (const q of hl.queueIlliquid ?? []) put({ ticker: q.ticker, rank: q.hlRank, cls: q.cls, rrg: q.rrg, sectorKey: q.sectorKey, why: null, pz: q.pz?.state ?? null, ill: q.reasonVi.replace(/^Chưa giao dịch được:\s*/, "") });
+  // Lý do có giá trị cụ thể (vd "GTGD TB20 1,26 tỷ < 5 tỷ") khi có bảng điểm; không thì giữ nguyên lý do Gateway.
+  const illWhy = (t: string, reasonVi: string) => (scBy.get(t) ? tradableWhy(scBy.get(t), rule) : null) ?? reasonVi.replace(/^Chưa giao dịch được:\s*/, "");
+  for (const q of hl.queueIlliquid ?? []) put({ ticker: q.ticker, rank: q.hlRank, cls: q.cls, rrg: q.rrg, sectorKey: q.sectorKey, why: null, pz: q.pz?.state ?? null, ill: illWhy(q.ticker, q.reasonVi) });
   for (const q of hl.queue) {
-    if (q.code === "illiquid") put({ ticker: q.ticker, rank: q.hlRank, cls: q.cls, rrg: q.rrg, sectorKey: q.sectorKey, why: null, pz: q.pz?.state ?? null, ill: q.reasonVi.replace(/^Chưa giao dịch được:\s*/, "") });
+    if (q.code === "illiquid") put({ ticker: q.ticker, rank: q.hlRank, cls: q.cls, rrg: q.rrg, sectorKey: q.sectorKey, why: null, pz: q.pz?.state ?? null, ill: illWhy(q.ticker, q.reasonVi) });
     else put({ ticker: q.ticker, rank: q.hlRank, cls: q.cls, rrg: q.rrg, sectorKey: q.sectorKey, why: null, pz: q.pz?.state ?? null, inQueue: q.reasonVi });
   }
   for (const a of hl.against) put({ ticker: a.ticker, rank: a.hlRank, cls: "T1_SECTOR_AGAINST", rrg: a.rrg, sectorKey: scBy.get(a.ticker)?.sectorKey ?? null, why: null, pz: null });
@@ -218,8 +220,9 @@ export type LcEdgeEnd = LcNode | "BASE" | "ENDED" | "START";
 export interface LcEdge { key: string; from: LcEdgeEnd; to: LcEdgeEnd; n: number; tickers: string[]; tone: TrTone }
 const pzEnd = (s: string | null, held: boolean): LcEdgeEnd => {
   if (!s || s === "UNKNOWN") return "START";
+  // Mã đang giữ: Gateway xếp FAILED vào nhánh Chạy lãi (annotatePz) — không phải "kết thúc đợt chờ nền".
+  if (held) return s === "EXTENDED" || s === "COOLING" || s === "REBASING" || s === "FAILED" ? "HELD_RUNNER" : "HELD_CORE";
   if (s === "FAILED") return "ENDED";
-  if (held) return s === "EXTENDED" || s === "COOLING" || s === "REBASING" ? "HELD_RUNNER" : "HELD_CORE";
   return WAIT_NODE[s as PzState] ?? "BASE";
 };
 /**

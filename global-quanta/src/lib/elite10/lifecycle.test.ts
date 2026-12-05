@@ -34,6 +34,7 @@ describe("resolveLifecycle — phiên 04/12 (TC1, TC2)", () => {
   });
   it("PET ở Hàng chờ; VSF chưa giao dịch được; Chờ nền chỉ còn mã Hợp lưu ∩ giao dịch được (ở 04/12: không mã nào)", () => {
     expect(nodeOf(lc, "PET")).toBe("QUEUE"); expect(nodeOf(lc, "VSF")).toBe("ILLIQUID");
+    expect(lc.items.get("VSF")!.reason).toBe("GTGD TB20 1,26 tỷ < 5 tỷ");
     expect([...lc.byNode.WAIT_EXT, ...lc.byNode.WAIT_COOL, ...lc.byNode.WAIT_REBASE]).toEqual([]);
   });
   it("mỗi mã đúng một nút; tổng các nút = số mã; Gateway cũ chưa gửi tổng trước cắt -> hidden null", () => {

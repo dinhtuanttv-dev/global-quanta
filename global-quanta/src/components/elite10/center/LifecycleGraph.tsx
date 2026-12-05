@@ -34,14 +34,18 @@ interface Rect { x: number; y: number; w: number; h: number }
 function edgePath(a: Rect, b: Rect, sameCol: boolean, lane: number) {
   if (sameCol) {
     // Cùng cột: cung vòng ra bên phải hai khối.
-    const x = Math.max(a.x + a.w, b.x + b.w), y0 = a.y + a.h / 2 + lane, y1 = b.y + b.h / 2 + lane, bulge = 22 + Math.abs(y1 - y0) * 0.12;
+    const x = Math.max(a.x + a.w, b.x + b.w), y0 = a.y + a.h / 2 + lane, y1 = b.y + b.h / 2 + lane, bulge = 20 + Math.abs(y1 - y0) * 0.12 + (y1 < y0 ? 22 : 0); // chiều lên vòng rộng hơn -> hai cung ngược chiều không trùng
     return { d: `M${x} ${y0} C${x + bulge} ${y0} ${x + bulge} ${y1} ${x} ${y1}`, mx: x + bulge * 0.75, my: (y0 + y1) / 2 };
   }
   const fwd = a.x < b.x;
   const x0 = fwd ? a.x + a.w : a.x, x1 = fwd ? b.x : b.x + b.w;
   const y0 = a.y + a.h / 2 + lane, y1 = b.y + b.h / 2 + lane;
   const bend = Math.max(28, Math.min(90, Math.abs(x1 - x0) * 0.55)) * (fwd ? 1 : -1);
-  return { d: `M${x0} ${y0} C${x0 + bend} ${y0} ${x1 - bend} ${y1} ${x1} ${y1}`, mx: (x0 + x1) / 2, my: (y0 + y1) / 2 };
+  // Nhãn số lượt: cạnh nối hai cột kề nhau -> giữa đường; cạnh vượt qua cột khác -> gần đầu đi (nằm trong khe giữa hai cột, không đè lên khối).
+  const t = Math.abs(x1 - x0) > 260 ? 0.12 : 0.5, u = 1 - t;
+  const mx = u ** 3 * x0 + 3 * u * u * t * (x0 + bend) + 3 * u * t * t * (x1 - bend) + t ** 3 * x1;
+  const my = u ** 3 * y0 + 3 * u * u * t * y0 + 3 * u * t * t * y1 + t ** 3 * y1;
+  return { d: `M${x0} ${y0} C${x0 + bend} ${y0} ${x1 - bend} ${y1} ${x1} ${y1}`, mx, my };
 }
 
 export default function LifecycleGraph({ lc, sessions, log, highlight, today, onOpenTicker }: {
@@ -52,7 +56,8 @@ export default function LifecycleGraph({ lc, sessions, log, highlight, today, on
   const wrap = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<{ w: number; h: number; rects: Record<string, Rect> } | null>(null);
   const { edges, from, sessions: nSess } = useMemo(() => lifecycleEdges(sessions, log, lc.date, EDGE_WINDOW), [sessions, log, lc.date]);
-  const usedPseudo = useMemo(() => new Set(edges.flatMap((e) => [e.from, e.to]).filter((x) => x === "BASE")), [edges]);
+  const edgeEnds = useMemo(() => new Set<string>(edges.flatMap((e) => [e.from, e.to])), [edges]);
+  const usedPseudo = useMemo(() => new Set([...edgeEnds].filter((x) => x === "BASE")), [edgeEnds]);
   const sel = open ? lc.items.get(open) ?? null : null;
   const selTr = useMemo(() => (open ? transitionsFrom(open, sessions, log, 6, lc.date) : []), [open, sessions, log, lc.date]);
   const todayEdge = (e: LcEdge) => e.tickers.some((t) => today.has(t));
@@ -84,7 +89,7 @@ export default function LifecycleGraph({ lc, sessions, log, highlight, today, on
 
   const nodeBlock = (id: LcNode) => {
     const n = LC_META[id], items = lc.byNode[id], hid = hiddenOf(lc, id);
-    if (!items.length && !hid && n.stage !== "PREP" && n.stage !== "HELD") return null;
+    if (!items.length && !hid && n.stage !== "PREP" && n.stage !== "HELD" && !edgeEnds.has(id)) return null;
     const dim = anyLit && !nodeLit(id);
     return (
       <div key={id} data-lc-node={id} data-testid={`cockpit-node-${id}`} tabIndex={0} title={n.hint}
