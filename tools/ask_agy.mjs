@@ -4,7 +4,8 @@
 //
 //   node tools/ask_agy.mjs --task T-010 --out global-quanta/docs/reviews/T-010-ten.md --file prompt.md
 //   node tools/ask_agy.mjs --task T-010 "Review tệp ..."            # in ra màn hình, không ghi tệp
-//   ... [-m gemini-4-hydrogen-high] [--effort high] [--timeout 900]
+//   ... [-m gemini-4-hydrogen-high] [--effort high] [--timeout 900] [--attach anh1.jpg --attach anh2.png]
+//   --attach: chép tệp (ảnh tham chiếu, …) vào thư mục tạm cùng prompt để agy đọc được; tệp gốc không bị đụng tới.
 //
 // Chỉ đọc, 3 lớp:
 //   1. `--mode plan` + `--sandbox`: ở chế độ không tương tác, mọi công cụ cần duyệt (ghi tệp, chạy lệnh) bị từ chối tự động.
@@ -15,13 +16,22 @@
 // Xác thực: phiên đăng nhập tài khoản Google đã lưu của agy (dùng chung với ứng dụng Antigravity). Không đọc khoá nào.
 // Điều khoản: FAQ Antigravity cho phép gọi agy -p nguyên bản như công cụ/trợ lý từ harness khác; không dùng làm proxy model thô, không dùng chung tài khoản.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { checkModel, checkOut, parseArgs, readPrompt, REPO, REPORT_TEMPLATE, requireTask, stamp, writeResult } from "./_ai_common.mjs";
 
 const ALLOWED = ["global-quanta/docs/reviews"];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+/** --raw: báo cáo tự do (vd. đề xuất thiết kế) thay cho bảng 4 cột; luật chỉ đọc giữ nguyên. */
+const RAW_RULES = [
+  "",
+  "---",
+  "QUY ĐỊNH TRẢ LỜI (bắt buộc):",
+  "- Bạn là CỐ VẤN chỉ đọc. KHÔNG sửa, tạo hay xoá tệp nào. Trả toàn bộ kết quả bằng văn bản Markdown trong câu trả lời.",
+  "- Mọi nhận định về mã hiện có phải kèm File:dòng (đường dẫn tương đối từ gốc repo); không chắc thì ghi \"chưa chắc\".",
+  "- Không in, không đọc, không đoán giá trị khoá API / biến môi trường bí mật.",
+].join("\n");
 
 function agyBin() {
   const local = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, "agy", "bin", "agy.exe") : "";
@@ -51,8 +61,10 @@ const argv = process.argv.slice(2);
 let effort = null;
 const ei = argv.indexOf("--effort");
 if (ei >= 0) { effort = argv[ei + 1]; argv.splice(ei, 2); }
+const attach = [];
+for (let ai = argv.indexOf("--attach"); ai >= 0; ai = argv.indexOf("--attach")) { attach.push(argv[ai + 1]); argv.splice(ai, 2); }
 const o = parseArgs(argv);
-if (o.help) { console.log("node tools/ask_agy.mjs --task T-xxx [--out global-quanta/docs/reviews/x.md] [-m model] [--effort high] [--timeout 600] [--file p.md | \"prompt\" | stdin]"); process.exit(0); }
+if (o.help) { console.log("node tools/ask_agy.mjs --task T-xxx [--out global-quanta/docs/reviews/x.md] [-m model] [--effort high] [--timeout 600] [--attach f]... [--file p.md | \"prompt\" | stdin]"); process.exit(0); }
 
 let promptDir = null;
 try {
@@ -65,7 +77,16 @@ try {
   promptDir = join(tmpdir(), "ask-agy", `${o.task}-${Date.now()}`);
   mkdirSync(promptDir, { recursive: true });
   const promptFile = join(promptDir, "prompt.md");
-  writeFileSync(promptFile, `[${o.task}] ${prompt}\n${REPORT_TEMPLATE}\n- Chỉ dùng công cụ ĐỌC tệp / tìm kiếm. Không chạy lệnh shell, không sửa / tạo / xoá tệp.\n`, "utf8");
+  const attached = attach.map((f, i) => {
+    const src = resolve(f ?? "");
+    if (!f || !existsSync(src) || !statSync(src).isFile()) throw new Error(`--attach không phải tệp: ${f}`);
+    if (statSync(src).size > 20 * 1024 * 1024) throw new Error(`--attach quá lớn (> 20 MB): ${f}`);
+    const dst = join(promptDir, `dinh-kem-${i + 1}-${basename(src)}`);
+    copyFileSync(src, dst);
+    return dst;
+  });
+  const attachNote = attached.length ? `\nTệp đính kèm (mở bằng công cụ xem tệp; là ảnh thì xem ảnh):\n${attached.map((a) => `- ${a}`).join("\n")}\n` : "";
+  writeFileSync(promptFile, `[${o.task}] ${prompt}\n${attachNote}${o.raw ? RAW_RULES : REPORT_TEMPLATE}\n- Chỉ dùng công cụ ĐỌC tệp / tìm kiếm. Không chạy lệnh shell, không sửa / tạo / xoá tệp.\n`, "utf8");
 
   const args = [
     "-p", `Thực hiện việc ${o.task}: đọc tệp ${promptFile} và làm đúng theo nội dung đó. Workspace là repo hiện tại. Chỉ dùng công cụ đọc tệp; không chạy lệnh, không sửa tệp. Trả lời bằng tiếng Việt.`,
