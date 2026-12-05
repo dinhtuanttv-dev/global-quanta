@@ -46,7 +46,7 @@ export default function MarketView({ activeSector, onSector, onIndustry }: {
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
 
   return (
-    <div className="flex flex-col gap-4" data-testid="overview-market">
+    <div className="ov-market flex flex-col gap-4" data-testid="overview-market">
       <nav className="ov-anchors" aria-label="Các khối của tab Thị trường" data-testid="ov-anchors">
         {SECTIONS.map((s, i) => <button key={s.id} type="button" onClick={() => jump(s.id)}><span aria-hidden>{i + 1}</span>{s.label}</button>)}
       </nav>

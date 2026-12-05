@@ -9,20 +9,22 @@ export const SCANNER_COLUMNS = 11;
 export const NARROW_COLUMNS = 3;
 
 // U1 (27/11/2026): Đồng Thuận = badge viền trung tính + chấm màu theo statusCode (cùng 9 trạng thái, cùng nhãn; chỉ đổi trình bày).
-const CONF_DOT: Record<string, string> = {
-  THUAN_XU_HUONG_MANH: "#34d399",
-  THUAN_XU_HUONG: "#6ee7b7",
-  DONG_THUAN_TICH_LUY: "#5eead4",
-  PHONG_THU_CHUAN: "#79a8ff",
-  THUAN_PHONG_THU: "#a5c4ff",
-  DAN_DAT_NGUOC_DONG: "#c4b5fd",
-  TRUNG_LAP: "#64748b",
-  NGHICH_XU_HUONG: "#fb7185",
-  DANG_TANG_CHUA_DAN_DAT: "#fbbf24",
+// OG3 (05/12/2026): 9 màu chấm -> 5 tông theo nghĩa (tăng / phòng thủ / trung lập / cảnh báo / giảm); nhãn chữ vẫn phân biệt đủ 9 trạng thái.
+export type ConfTone = "up" | "defensive" | "neutral" | "caution" | "down";
+export const CONF_TONE: Record<string, ConfTone> = {
+  THUAN_XU_HUONG_MANH: "up",
+  THUAN_XU_HUONG: "up",
+  DONG_THUAN_TICH_LUY: "up",
+  DAN_DAT_NGUOC_DONG: "up",
+  PHONG_THU_CHUAN: "defensive",
+  THUAN_PHONG_THU: "defensive",
+  TRUNG_LAP: "neutral",
+  DANG_TANG_CHUA_DAN_DAT: "caution",
+  NGHICH_XU_HUONG: "down",
 };
-const confStyle = (code: string | null | undefined) => ({ "--dot": (code && CONF_DOT[code]) || "#64748b" }) as React.CSSProperties;
 function Conf({ item }: { item: SieuQuetStockItem }) {
-  return <span className="scan-conf" style={confStyle(item.confluenceStatusCode)} title={item.confluenceStatusLabel ?? undefined}><span>{item.confluenceStatusLabel ?? "—"}</span></span>;
+  const tone = (item.confluenceStatusCode && CONF_TONE[item.confluenceStatusCode]) || "neutral";
+  return <span className="scan-conf" data-tone={tone} title={item.confluenceStatusLabel ?? undefined}><span>{item.confluenceStatusLabel ?? "—"}</span></span>;
 }
 
 function fmt(n: number | null | undefined, d = 1): string {
@@ -51,7 +53,7 @@ function FPips({ item }: { item: SieuQuetStockItem }) {
 function Trend({ tag }: { tag: string | null }) {
   const m = tag ? TREND_META[tag] : null;
   if (!tag) return <>—</>;
-  return <span className="whitespace-nowrap" title={m?.title}><span aria-hidden style={{ color: m?.color }}>{m?.glyph} </span>{tag}</span>;
+  return <span className="whitespace-nowrap" title={m?.title}><span aria-hidden className="scan-trend-glyph" style={{ color: m?.color }}>{m?.glyph} </span>{tag}</span>;
 }
 function Signals({ item }: { item: SieuQuetStockItem }) {
   return <span className="scan-signals">
