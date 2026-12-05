@@ -169,7 +169,9 @@ Người dùng chọn phương án **"A có hàng rào"** từ T-011 (`docs/revi
   | P2 | Khung chart | #476 |
   | P3 | Đường phát sáng + vòng cung | #477 |
   | P4 | Thẻ "Tóm tắt phiên" + dải KPI 4 cột (chỉ số liệu thật) | #478 |
-  | P5 | Đồng bộ 7 bảng bộ lọc | PR này |
+  | P5 | Đồng bộ 7 bảng bộ lọc | #479 |
+  | P6 | Dải KPI một dòng + chú giải chart không hộp (chuẩn TradingView) | PR này |
 
 - **Bảng bộ lọc (P5):** mọi vỏ bảng dùng `.ta-filter-panel` (kính tối, viền trắng mờ, bo 22px / 18px trên máy nhỏ, không blur). Mã cổ phiếu chữ trắng. **Giữ màu mang nghĩa:** hạng A/B, trạng thái (Sẵn sàng / Cảnh báo / Theo dõi…), nhãn THỬ NGHIỆM / EXPERIMENTAL, cảnh báo, màu PF, tăng/giảm.
+- **Dải KPI + chú giải chart (P6):** dải KPI một dòng 34px (nhãn 11px · số Plex Mono 13px nét 500 · %/× · chữ phụ tự ẩn khi hẹp, đủ chi tiết trong tooltip), căn đúng cột chart — không tràn trên thanh vẽ trái hay bảng chi tiết phải. Chú giải OHLC / đường trung bình / tiêu đề pane chỉ báo là chữ nổi thẳng trên canvas: không nền, không viền, không blur, không bắt chuột; nút ⚙ / × chỉ hiện khi rê chuột vào chart (màn chạm hiện sẵn).
 - **Lưu ý kỹ thuật:** reset toàn cục ở `App.css` xoá đệm / khe ngoài `.tw-scope` → trong tab Kỹ thuật, đệm của khối mới đặt bằng lớp CSS (hoặc thêm `tw-scope` cho khối dùng tiện ích Tailwind); bo góc phải dùng `.q-ui .ta-glass …` để thắng `.q-ui .rounded-xl`.
