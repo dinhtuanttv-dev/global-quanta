@@ -63,7 +63,7 @@ function Sel({ label, value, onChange, children, testId }: { label: string; valu
     <label className="inline-flex items-center gap-1 text-[10px] text-slate-400">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId}
-        className="bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-[10px] text-slate-200">
+        className="border rounded px-1 py-0.5 text-[10px] text-slate-200" style={{ background: "var(--q-surface-2)", borderColor: "var(--q-line-2)" }}>
         {children}
       </select>
     </label>
@@ -118,7 +118,7 @@ function FrameBlock({ name, fr }: { name: string; fr: WyScreenFrame | null }) {
 /** Khối mô tả cho bảng chuyên sâu Hợp lưu và Smart Note. */
 export function WyProDeepBlock({ s, where }: { s: WyScreen | null | undefined; where: "hopluu" | "smartnote" }) {
   return (
-    <section className="rounded-lg border border-violet-900/40 bg-slate-950/40 p-2 space-y-1" data-testid="wypro-deep">
+    <section className="rounded-lg border border-violet-900/40 p-2 space-y-1" style={{ background: "var(--q-surface-2)" }} data-testid="wypro-deep">
       <h4 className="text-[10px] font-bold text-violet-300">Mẫu Wyckoff (Wyckoff Pro) <span className="font-normal text-slate-500">· thử nghiệm · mô tả</span></h4>
       {!s ? <p className="text-[10px] text-slate-500">Chưa có dữ liệu (cần ≥ 60 phiên).</p> : (
         <>
