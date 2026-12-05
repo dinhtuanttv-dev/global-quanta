@@ -1,6 +1,8 @@
 // Smart Note Blueprint v2 — Bước 2 (03/12/2026): LỚP PHỦ CẢNH BÁO TRÊN CHART — song song với pringSceneItems (không sửa pringScene.ts).
 // Đổi (1) cảnh báo đang bật gắn mô hình (chuông), (2) điểm dự kiến kích hoạt của mô hình Top-Fit đang phát triển (vòng nét đứt + chuông chờ),
 // (3) nến hội tụ với mức của mô hình (vòng phát sáng) thành SceneItem "ring". Hàm thuần.
+// SN2 (05/12/2026): cảnh báo (1) không còn là chuông chồng nhau ở nến cuối — mỗi MỨC GIÁ một "alertLine" kiểu TradingView
+// (đường nét đứt + thẻ chuông mép phải); cảnh báo gần trùng mức (±0,3% — hai đường không tách được bằng mắt) gộp một thẻ "×n".
 import { LABEL_PRIORITY, type SceneItem } from "./scene";
 import type { ConfluenceSignal } from "../patterns/candleConfluence";
 
@@ -43,10 +45,18 @@ export function alertOverlayItems(inp: AlertOverlayInput): SceneItem[] {
     out.push({ kind: "ring", t: f.date, price: f.price, color: PIN_COLOR.alert, r: 6, dashed: true, bell: "armed", interactiveId: f.id, emphasis: ems.has(f.id),
       label: { text: `${f.label} ~${fmt(f.price)}`, color: PIN_COLOR.alert, priority: pr } });
   }
+  const groups: { price: number; color: string; triggered: boolean; ids: string[]; labels: string[] }[] = [];
   for (const a of inp.alerts ?? []) {
+    if (!(a.price > 0)) continue;
     const color = a.role === "fail" ? PIN_COLOR.bear : PIN_COLOR.alert;
-    out.push({ kind: "ring", t: a.date, price: a.price, color, r: 5, glow: a.triggered, bell: a.triggered ? "triggered" : "armed", interactiveId: a.id, emphasis: ems.has(a.id),
-      label: { text: `🔔 ${a.label} ${fmt(a.price)}`, color, priority: pr } });
+    const g = groups.find((x) => Math.abs(x.price - a.price) / a.price <= 0.003 && x.color === color);
+    if (g) { g.ids.push(a.id); g.labels.push(a.label); g.triggered ||= a.triggered; }
+    else groups.push({ price: a.price, color, triggered: a.triggered, ids: [a.id], labels: [a.label] });
+  }
+  for (const g of groups) {
+    const n = g.ids.length;
+    out.push({ kind: "alertLine", price: g.price, color: g.color, triggered: g.triggered, ids: g.ids, text: `${fmt(g.price)}${n > 1 ? ` ×${n}` : ""}`,
+      title: n > 1 ? `${g.labels[0]} +${n - 1}` : g.labels[0], emphasis: g.ids.some((id) => ems.has(id)) });
   }
   return out;
 }

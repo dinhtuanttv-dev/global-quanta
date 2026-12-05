@@ -8,6 +8,7 @@ import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { chartTime } from "./time";
 import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
+import { futureDates } from "./futureDates";
 
 export const toTime = chartTime;
 
@@ -16,6 +17,25 @@ const FONT = "600 9px 'IBM Plex Mono', monospace";
 export const BELL_STEM = 18, BELL_BOX = 22;
 /** Vùng bấm của chuông (toạ độ pixel chart) cho vòng tại (x, y) bán kính r. */
 export const bellHitBox = (x: number, y: number, r = 5) => ({ x0: x - BELL_BOX / 2, x1: x + BELL_BOX / 2, y0: y - r - BELL_STEM - BELL_BOX, y1: y - r - BELL_STEM });
+/** SN2: thẻ cảnh báo mép phải (cao 18px) — bề rộng theo số ký tự (font mono cố định) để vẽ và bấm chọn khớp nhau mà không cần đo chữ. */
+export const ALERT_TAG_H = 18;
+export function alertTagRect(W: number, H: number, y: number, text: string) {
+  const w = 26 + Math.ceil(text.length * 6.1), cy = Math.min(Math.max(y, ALERT_TAG_H / 2 + 1), H - ALERT_TAG_H / 2 - 1);
+  return { x0: W - w - 4, x1: W - 4, y0: cy - ALERT_TAG_H / 2, y1: cy + ALERT_TAG_H / 2, cy, w };
+}
+/** Hình chuông lucide "bell" (lưới 24×24) — nét sắc thay cho chuông tự vẽ vài nét. */
+const BELL_PATHS = typeof Path2D === "function"
+  ? [new Path2D("M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"), new Path2D("M10.268 21a2 2 0 0 0 3.464 0")]
+  : [];
+function drawBellIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, color: string, filled: boolean) {
+  if (!BELL_PATHS.length) return;
+  const k = size / 24;
+  ctx.save(); ctx.translate(cx - size / 2, cy - size / 2); ctx.scale(k, k);
+  ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = color; ctx.setLineDash([]);
+  if (filled) { ctx.fillStyle = color; ctx.fill(BELL_PATHS[0]); }
+  ctx.stroke(BELL_PATHS[0]); ctx.stroke(BELL_PATHS[1]);
+  ctx.restore();
+}
 
 class Renderer implements IPrimitivePaneRenderer {
   constructor(private owner: OverlayPrimitive) {}
@@ -239,14 +259,37 @@ class Renderer implements IPrimitivePaneRenderer {
         dash([]); ctx.fillStyle = "rgba(10,14,23,0.92)"; ctx.strokeStyle = it.color; ctx.lineWidth = it.bell === "triggered" ? 1.5 : 1;
         ctx.beginPath(); ctx.roundRect?.(bx, top - BELL_BOX, BELL_BOX, BELL_BOX, 5); if (!ctx.roundRect) ctx.rect(bx, top - BELL_BOX, BELL_BOX, BELL_BOX); ctx.fill(); ctx.stroke();
         if (it.bell === "triggered") { ctx.save(); ctx.shadowColor = it.color; ctx.shadowBlur = 8; ctx.stroke(); ctx.restore(); }
-        // Chuông: vòm + vành + quả lắc.
-        ctx.beginPath(); ctx.moveTo(x - 5, cy + 3); ctx.quadraticCurveTo(x - 5, cy - 6, x, cy - 6); ctx.quadraticCurveTo(x + 5, cy - 6, x + 5, cy + 3);
-        ctx.lineTo(x + 6.5, cy + 4.5); ctx.lineTo(x - 6.5, cy + 4.5); ctx.closePath();
-        if (it.bell === "triggered") { ctx.fillStyle = it.color; ctx.fill(); } else { ctx.strokeStyle = it.color; ctx.lineWidth = 1.2; ctx.stroke(); }
-        ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(x, cy + 6.3, 1.4, 0, Math.PI * 2); ctx.fill();
+        drawBellIcon(ctx, x, cy, 14, it.color, it.bell === "triggered");
         if (it.bell === "triggered") { ctx.fillStyle = "#FF0055"; ctx.beginPath(); ctx.arc(bx + BELL_BOX - 2, top - BELL_BOX + 2, 3, 0, Math.PI * 2); ctx.fill(); }
       }
       if (y >= 0 && y <= H) addLabel(it.label, x + r + 3, y + 3);
+    } else if (it.kind === "alertLine") {
+      // SN2: đường cảnh báo kiểu TradingView — nét đứt ngang khung + thẻ chuông mép phải (bám mép khi mức ra ngoài khung nhìn).
+      const y = o.y(it.price);
+      if (y === null) return;
+      const t = alertTagRect(W, H, y, it.text), inView = y >= 0 && y <= H;
+      if (inView) {
+        dash(it.triggered ? [] : [5, 4]); ctx.strokeStyle = rgbaOf(it.color, it.emphasis ? 1 : 0.75); ctx.lineWidth = it.emphasis ? 1.6 : 1;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(t.x0, y); ctx.stroke(); dash([]);
+        if (it.title) {
+          ctx.save(); ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "right"; ctx.fillStyle = rgbaOf(it.color, 0.9);
+          ctx.shadowColor = "rgba(5,8,12,0.95)"; ctx.shadowBlur = 3; ctx.fillText(it.title.slice(0, 40), t.x0 - 6, y - 4); ctx.restore();
+        }
+      }
+      ctx.save();
+      if (it.triggered || it.emphasis) { ctx.shadowColor = it.color; ctx.shadowBlur = 10; }
+      ctx.beginPath(); ctx.roundRect?.(t.x0, t.y0, t.w, ALERT_TAG_H, 9); if (!ctx.roundRect) ctx.rect(t.x0, t.y0, t.w, ALERT_TAG_H);
+      ctx.fillStyle = it.triggered ? it.color : "rgba(12,17,21,0.94)"; ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = it.color; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+      const ink = it.triggered ? "#0c1115" : it.color;
+      drawBellIcon(ctx, t.x0 + 11, t.cy, 11, ink, false);
+      ctx.save(); ctx.font = "600 10px 'IBM Plex Mono', monospace"; ctx.fillStyle = ink; ctx.textBaseline = "middle";
+      ctx.fillText(it.text, t.x0 + 20, t.cy + 0.5); ctx.restore();
+      if (!inView) { // mũi tên nhỏ chỉ hướng mức đang ở ngoài khung
+        ctx.fillStyle = it.color; ctx.beginPath(); const up = y < 0, ax = t.x0 - 7;
+        ctx.moveTo(ax - 4, t.cy + (up ? 2 : -2)); ctx.lineTo(ax + 4, t.cy + (up ? 2 : -2)); ctx.lineTo(ax, t.cy + (up ? -4 : 4)); ctx.closePath(); ctx.fill();
+      }
     } else if (it.kind === "ring") {
       const x = o.x(it.t), y = o.y(it.price);
       if (x === null || y === null) return;
@@ -369,7 +412,10 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   detached() { this.chart = null; this.series = null; this.requestUpdate = null; }
   paneViews() { return this.views; }
 
-  setDates(dates: string[]) { this.dates = dates; }
+  setDates(dates: string[]) { this.dates = dates; this.future = futureDates(dates); }
+  /** SN3: ngày tương lai sau nến cuối (theo nhịp chuỗi, bỏ ngày nghỉ) — hình vẽ có điểm neo vượt nến cuối. */
+  private future: string[] = [];
+  futureDates(): readonly string[] { return this.future; }
   setScene(scene: Scene) { this.scene = scene; this.requestUpdate?.(); }
 
   /** Nến mà một ngày/thời điểm neo vào: chính nó nếu có nến, ngược lại nến gần nhất TRƯỚC đó (VD khung W, 15m, ngày nghỉ). */
@@ -389,6 +435,13 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     const direct = ts.timeToCoordinate(toTime(date));
     if (direct !== null) return direct;
     if (!this.dates.length) return null;
+    const last = this.dates[this.dates.length - 1];
+    if (date > last && this.future.length) {
+      // SN3: ngày sau nến cuối -> chỉ số logic (nến cuối + k), vẫn ghim theo trục thời gian khi kéo / zoom.
+      let lo = 0, hi = this.future.length - 1, k = -1;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (this.future[m] <= date) { k = m; lo = m + 1; } else hi = m - 1; }
+      if (k >= 0) return ts.logicalToCoordinate((this.dates.length + k) as Logical) ?? null;
+    }
     return ts.timeToCoordinate(toTime(this.resolveDate(date)));
   }
   y(price: number): number | null { return this.series?.priceToCoordinate(price) ?? null; }

@@ -789,13 +789,17 @@ export class TVChartManager {
   pixelToPrice(y: number): number | null { return this.candleSeries.coordinateToPrice(y); }
   timeToPixel(dateStr: string): number | null { return this.overlay.x(dateStr); }
 
-  /** x -> ngày của nến gần nhất (kể cả ngoài vùng dữ liệu: kẹp về nến đầu/cuối). */
+  /** x -> ngày của nến gần nhất. Bên trái dữ liệu: kẹp về nến đầu. SN3: bên phải nến cuối -> ngày tương lai (khung ngày / tuần / tháng;
+   *  nến trong ngày vẫn kẹp về nến cuối). */
   pixelToDate(x: number): string | null {
     const logical = this.chart.timeScale().coordinateToLogical(x);
     if (logical === null || !this.currentBars.length) return null;
-    const i = Math.min(this.currentBars.length - 1, Math.max(0, Math.round(logical)));
-    return this.currentBars[i].date;
+    const n = this.currentBars.length, i = Math.max(0, Math.round(logical));
+    if (i >= n) { const f = this.overlay.futureDates(); if (f.length) return f[Math.min(f.length - 1, i - n)]; }
+    return this.currentBars[Math.min(n - 1, i)].date;
   }
+  /** SN3: ngày tương lai sau nến cuối (để dời cả hình sang vùng trống bên phải). */
+  futureDates(): readonly string[] { return this.overlay.futureDates(); }
 
   onVisibleRangeChange(cb: () => void): () => void {
     this.chart.timeScale().subscribeVisibleTimeRangeChange(cb);

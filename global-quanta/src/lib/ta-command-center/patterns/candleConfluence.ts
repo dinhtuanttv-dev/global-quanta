@@ -1,17 +1,24 @@
 // Smart Note Blueprint v2 — Bước 1: HỘI TỤ NẾN TỰ ĐỘNG (Auto Candlestick Confluence) — CÓ CHỌN LỌC.
-// Chỉ quét mẫu nến 1–3 thanh tại các nến nằm trong ±1,5% quanh mức nhạy cảm của mô hình: đường biên (nội suy theo nến),
-// mức phá vỡ, mức thất bại 50%, mục tiêu 1× — không rải nhãn nến khắp chart. Hàm thuần; mô tả, chưa kiểm định thống kê.
+// SN1 (05/12/2026): chỉ giữ nến ở VỊ TRÍ QUAN TRỌNG của mô hình — (1) nến phá vỡ ±1, (2) kiểm định lại mức phá vỡ sau phá vỡ,
+// (3) điểm đỉnh / đáy của mô hình ±1, (4) chạm mức thất bại 50% / mục tiêu 1× sau phá vỡ. Trước đây quét MỌI nến trong ±1,5% của
+// bất kỳ mức nào (kể cả biên nội suy từng nến) → tam giác hẹp ra cả chục nhãn.
+// Lọc thêm: nến đúng chiều với mức (tăng ở hỗ trợ / giảm ở kháng cự; phá vỡ cùng chiều mô hình), búa / sao băng cần đợt giảm / tăng
+// trước đó, KL ≥ 1,2× TB20 (trừ nến tại đỉnh / đáy), "chạm mức" theo 0,5 × ATR14 (sàn 0,5% giá), cách nhau ≥ 5 nến, tối đa 3 / mô hình.
+// Hàm thuần; mô tả, chưa kiểm định thống kê.
 import type { CompactBar, PatternFull } from "../../../hooks/usePatterns";
-import { barIdx, lineAtIdx } from "./developingFit";
+import { barIdx } from "./developingFit";
 
 export type CandleKind = "engulfing" | "hammer" | "shootingStar" | "marubozu" | "morningStar" | "eveningStar";
 export interface ConfluenceSignal {
   date: string; price: number; kind: CandleKind; direction: "bull" | "bear"; label: string;
   /** Mức của mô hình mà nến chạm (tên + giá). */
   level: string; levelPrice: number;
+  /** Vị trí quan trọng: phá vỡ / kiểm định lại / đỉnh-đáy mô hình / mức thất bại / mục tiêu. */
+  where: ConfluenceWhere;
 }
+export type ConfluenceWhere = "breakout" | "retest" | "pivot" | "fail" | "target";
 export const CANDLE_LABEL: Record<CandleKind, [bull: string, bear: string]> = {
-  engulfing: ["Nhấn chìm tăng", "Nhấn chìm giảm"], hammer: ["Búa / Pinbar tăng", "Búa / Pinbar tăng"], shootingStar: ["Sao băng / Pinbar giảm", "Sao băng / Pinbar giảm"],
+  engulfing: ["Nhấn chìm tăng", "Nhấn chìm giảm"], hammer: ["Búa / Pinbar tăng", "Người treo cổ"], shootingStar: ["Búa ngược", "Sao băng / Pinbar giảm"],
   marubozu: ["Marubozu tăng", "Marubozu giảm"], morningStar: ["Sao mai", "Sao mai"], eveningStar: ["Sao hôm", "Sao hôm"],
 };
 
@@ -45,23 +52,69 @@ export function candleAt(bars: readonly B[], k: number): { kind: CandleKind; dir
   return null;
 }
 
-/** Nến hội tụ với mức của mô hình, từ đầu mô hình tới nến cuối; mới nhất trước, tối đa `max`. */
-export function candleConfluence(p: PatternFull, bars: readonly B[], { tol = 0.015, max = 8 } = {}): ConfluenceSignal[] {
+/** ATR 14 đơn giản (trung bình TR) tại nến k. */
+function atrAt(bars: readonly B[], k: number, n = 14): number {
+  let s = 0, m = 0;
+  for (let j = Math.max(1, k - n + 1); j <= k; j++) { const pc = c(bars[j - 1]); s += Math.max(h(bars[j]) - l(bars[j]), Math.abs(h(bars[j]) - pc), Math.abs(l(bars[j]) - pc)); m++; }
+  return m ? s / m : range(bars[k]);
+}
+const volAvg = (bars: readonly B[], k: number, n = 20) => { const w = bars.slice(Math.max(0, k - n), k); return w.length ? w.reduce((a, x) => a + v(x), 0) / w.length : 0; };
+/** Búa cần đợt giảm trước đó, sao băng cần đợt tăng (đóng cửa nến trước thấp / cao hơn 3 nến trước nữa). */
+function contextOk(bars: readonly B[], k: number, kind: CandleKind): boolean {
+  if (kind !== "hammer" && kind !== "shootingStar") return true;
+  const a = bars[k - 4], b = bars[k - 1];
+  if (!a || !b) return false;
+  return kind === "hammer" ? c(b) < c(a) : c(b) > c(a);
+}
+
+interface Spot { k: number; where: ConfluenceWhere; name: string; price: number; dir: "bull" | "bear" | "auto"; needVol: boolean; rank: number }
+const RANK: Record<ConfluenceWhere, number> = { breakout: 0, retest: 1, pivot: 2, fail: 3, target: 3 };
+
+/** Nến hội tụ tại các vị trí quan trọng của mô hình (xem đầu tệp); mới nhất trước, tối đa `max`, cách nhau ≥ `gap` nến. */
+export function candleConfluence(p: PatternFull, bars: readonly B[], { max = 3, gap = 5, volMin = 1.2 } = {}): ConfluenceSignal[] {
   if (bars.length < 3) return [];
-  const start = Math.max(2, barIdx(bars, p.startDate));
-  const fixed: { name: string; price: number }[] = [];
-  if (p.levelAtBreakout != null) fixed.push({ name: "Mức phá vỡ", price: p.levelAtBreakout });
-  if (p.failLevel != null) fixed.push({ name: "Thất bại 50%", price: p.failLevel });
-  if (p.targets?.[0] != null) fixed.push({ name: "Mục tiêu 1×", price: p.targets[0] });
-  const out: ConfluenceSignal[] = [];
-  for (let k = bars.length - 1; k >= start && out.length < max; k--) {
-    const b = bars[k];
-    const levels = [...fixed, ...(p.lines ?? []).map((ln) => ({ name: ln.name, price: lineAtIdx(ln, bars, k) ?? NaN }))].filter((x) => Number.isFinite(x.price) && x.price > 0);
-    const near = levels.find((x) => [c(b), l(b), h(b)].some((px) => Math.abs(px - x.price) / x.price <= tol));
-    if (!near) continue;
-    const cd = candleAt(bars, k);
-    if (!cd) continue;
-    out.push({ date: b[0], price: c(b), kind: cd.kind, direction: cd.direction, label: CANDLE_LABEL[cd.kind][cd.direction === "bull" ? 0 : 1], level: near.name, levelPrice: Math.round(near.price * 100) / 100 });
+  const last = bars.length - 1, start = Math.max(2, barIdx(bars, p.startDate));
+  const spots: Spot[] = [];
+  const bo = p.breakout ? barIdx(bars, p.breakout.date) : -1;
+  const boLevel = p.levelAtBreakout ?? p.breakout?.price ?? null;
+  // (1) nến phá vỡ ±1 — cùng chiều mô hình.
+  if (bo >= 0 && boLevel != null) for (let k = bo - 1; k <= bo + 1; k++) spots.push({ k, where: "breakout", name: "Phá vỡ", price: boLevel, dir: p.dir, needVol: true, rank: RANK.breakout });
+  // (2) kiểm định lại mức phá vỡ sau phá vỡ — nến chạm mức, chiều tự xác định theo phía của giá.
+  if (bo >= 0 && boLevel != null) for (let k = bo + 2; k <= last; k++) spots.push({ k, where: "retest", name: "Kiểm định lại", price: boLevel, dir: "auto", needVol: true, rank: RANK.retest });
+  // (3) điểm đỉnh / đáy của mô hình ±1 — đáy: nến tăng, đỉnh: nến giảm (theo vị trí điểm so với giá nến).
+  for (const pt of p.points ?? []) {
+    const i = barIdx(bars, pt.date);
+    if (i < 0 || bars[i][0] !== pt.date) continue;
+    const low = Math.abs(l(bars[i]) - pt.price) <= Math.abs(h(bars[i]) - pt.price);
+    for (let k = i - 1; k <= i + 1; k++) spots.push({ k, where: "pivot", name: pt.name, price: pt.price, dir: low ? "bull" : "bear", needVol: false, rank: RANK.pivot });
   }
-  return out;
+  // (4) chạm mức thất bại 50% / mục tiêu 1× — chỉ sau phá vỡ.
+  if (bo >= 0) for (let k = bo + 2; k <= last; k++) {
+    if (p.failLevel != null) spots.push({ k, where: "fail", name: "Thất bại 50%", price: p.failLevel, dir: "auto", needVol: true, rank: RANK.fail });
+    if (p.targets?.[0] != null) spots.push({ k, where: "target", name: "Mục tiêu 1×", price: p.targets[0], dir: "auto", needVol: true, rank: RANK.target });
+  }
+  const cands: (ConfluenceSignal & { k: number; rank: number })[] = [];
+  const seen = new Set<number>();
+  for (const s of spots.sort((a, b) => a.rank - b.rank || b.k - a.k)) {
+    const k = s.k;
+    if (k < start || k > last || seen.has(k) || !(s.price > 0)) continue;
+    const b = bars[k], tol = Math.max(0.5 * atrAt(bars, k), 0.005 * s.price);
+    if (![c(b), l(b), h(b)].some((px) => Math.abs(px - s.price) <= tol) && s.where !== "breakout") continue;
+    const cd = candleAt(bars, k);
+    if (!cd || !contextOk(bars, k, cd.kind)) continue;
+    const want = s.dir === "auto" ? (c(b) >= s.price ? "bull" : "bear") : s.dir;
+    if (cd.direction !== want) continue;
+    if (s.needVol) { const avg = volAvg(bars, k); if (!(avg > 0 && v(b) >= volMin * avg)) continue; }
+    seen.add(k);
+    cands.push({ k, rank: s.rank, date: b[0], price: c(b), kind: cd.kind, direction: cd.direction, label: CANDLE_LABEL[cd.kind][cd.direction === "bull" ? 0 : 1],
+      level: s.name, levelPrice: Math.round(s.price * 100) / 100, where: s.where });
+  }
+  // Ưu tiên vị trí (phá vỡ > kiểm định lại > đỉnh/đáy > thất bại/mục tiêu), rồi mới nhất; giữ khoảng cách ≥ gap nến.
+  const picked: typeof cands = [];
+  for (const x of cands.sort((a, b) => a.rank - b.rank || b.k - a.k)) {
+    if (picked.length >= max) break;
+    if (picked.some((y) => Math.abs(y.k - x.k) < gap)) continue;
+    picked.push(x);
+  }
+  return picked.sort((a, b) => b.k - a.k).map(({ k: _k, rank: _r, ...rest }) => rest);
 }
