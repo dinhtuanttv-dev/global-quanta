@@ -4,8 +4,7 @@
 //  - CockpitStatusBar (C1): phiên, khoá, phiên bản, chế độ PZ, chốt dữ liệu, nguồn phụ lệch phiên, đếm theo trạng thái chính,
 //    số chuyển trạng thái trong phiên (cảnh báo một lần cho mỗi bản dựng).
 //  - FunnelNotes (C2) đã gỡ 27/11/2026 theo chủ dự án (ít tác dụng, chật giao diện); cảnh báo phễu không nhất quán chuyển vào bảng chính.
-//  - StateMap (C3–C4 -> HL-C1 PR2 06/12/2026): SƠ ĐỒ CHU TRÌNH theo docs/hl-state-cycle/01 — 4 giai đoạn, mỗi mã một nút (lib/elite10/lifecycle),
-//    bấm mã -> lý do, điều kiện bước kế, chuỗi chuyển trạng thái đến hết phiên đang xem + mở Hồ sơ.
+//  - StateMap (C3–C4) -> thay bằng SƠ ĐỒ CHU TRÌNH ./LifecycleGraph (HL-C1 PR2–PR3, 06/12/2026, docs/hl-state-cycle/01).
 //  - HlBreadcrumb (C4): hai bước chuyển gần nhất ngay dưới mã ở bảng danh mục.
 //  - QueueMatrix (C5): hàng chờ dạng ma trận (mở khi cần); dạng thẻ hiện có giữ nguyên.
 import { useEffect, useMemo, useState } from "react";
@@ -17,7 +16,7 @@ import {
   QUEUE_CODE_VI, PZ_VI, transitionsFrom,
   type BoardStates, type HistSessionLite, type SessionSeal, type Transition, type WatchLogEntry,
 } from "../../../lib/elite10/cockpit";
-import { LC_META, LC_NODES, LC_STAGE_VI, TR_TONE_VI, transitionTone, type LcNode, type LcStage, type LcTone, type Lifecycle, type TrTone } from "../../../lib/elite10/lifecycle";
+import { LC_NODES, TR_TONE_VI, transitionTone, type LcTone, type Lifecycle, type TrTone } from "../../../lib/elite10/lifecycle";
 
 const dm = (iso: string | null | undefined) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—");
 const hm = (iso: string | null | undefined) => { if (!iso) return "—"; const v = new Date(Date.parse(iso) + 7 * 3_600_000).toISOString(); return v.slice(11, 16); };
@@ -111,88 +110,6 @@ export function TransitionList({ tr, testId }: { tr: Transition[]; testId?: stri
     <ol className="space-y-0.5 text-[11px]" data-testid={testId}>
       {tr.map((x, i) => <li key={i}><span className="font-mono text-slate-500">{dm(x.date)}</span> <b className={TR_TONE_CLS[transitionTone(x)]}>{x.label}</b>{x.reason ? <span className="text-slate-400"> — {x.reason}</span> : null}</li>)}
     </ol>
-  );
-}
-
-const STAGES: LcStage[] = ["SOURCE", "PREP", "HELD", "OUT"];
-const hiddenOf = (lc: Lifecycle, n: LcNode): number => {
-  const h = lc.hidden; if (!h) return 0;
-  return n === "QUEUE" ? h.queue : n === "ILLIQUID" ? h.illiquid : n === "CANDIDATE" ? h.candidates : n === "SECTOR_NA" ? h.sectorNa : 0;
-};
-
-/** HL-C1 PR2: sơ đồ chu trình — 4 giai đoạn (Nguồn → Chuẩn bị → Đang giữ → Ra), mỗi mã một nút. Đồ thị có đường nối: PR3. */
-export function StateMap({ lc, sessions, log, highlight, today, onOpenTicker }: {
-  lc: Lifecycle; sessions: HistSessionLite[] | undefined; log: WatchLogEntry[] | undefined; highlight: Set<string>; today: Set<string>; onOpenTicker: (t: string) => void;
-}) {
-  const [open, setOpen] = useState<string | null>(null);
-  const sel = open ? lc.items.get(open) ?? null : null;
-  const againstHidden = lc.hidden?.against ?? 0;
-  return (
-    <section className="rounded-lg border border-white/10 bg-q-surface p-3" data-hl-layer="cockpit" data-testid="cockpit-map">
-      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-[12px] font-bold uppercase tracking-wide text-slate-100">Sơ đồ chu trình cổ phiếu</h4>
-        <span className="text-[11px] text-slate-500">mỗi mã một trạng thái · Đang giữ &gt; Vừa ra &gt; Chưa giao dịch được &gt; Ngoài Hợp lưu &gt; Hàng chờ &gt; Chờ nền &gt; Ứng viên · MÔ TẢ</span>
-      </div>
-      {lc.frozen && <p className="mb-1.5 text-[11px] text-rose-300" data-testid="cockpit-map-frozen">● Chốt dữ liệu phiên này: danh mục giữ nguyên, chưa dựng hàng chờ — {lc.frozenWhy.join(" · ")}</p>}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {STAGES.map((stage) => {
-          const nodes = LC_NODES.filter((n) => n.stage === stage);
-          return (
-            <div key={stage} className="space-y-1.5" data-testid={`cockpit-stage-${stage}`}>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{LC_STAGE_VI[stage]}</p>
-              {nodes.map((n) => {
-                const items = lc.byNode[n.id], hid = hiddenOf(lc, n.id);
-                if (!items.length && !hid && stage !== "PREP" && stage !== "HELD") return null;
-                return (
-                  <div key={n.id} className={`rounded-md border bg-white/[0.02] p-1.5 ${LC_TONE[n.tone].split(" ")[0]}`} data-testid={`cockpit-node-${n.id}`} title={n.hint}>
-                    <p className={`text-[11px] font-semibold ${LC_TONE[n.tone].split(" ")[1]}`}>{n.vi} · <b>{items.length}</b>{hid > 0 && <span className="font-normal text-slate-400" data-testid={`cockpit-hidden-${n.id}`}> (+{hid} chưa hiện)</span>}</p>
-                    {items.length > 0 ? (
-                      <ul className="mt-1 flex flex-wrap gap-1">
-                        {items.map((x) => (
-                          <li key={x.ticker}>
-                            <button type="button" aria-expanded={open === x.ticker} onClick={() => setOpen(open === x.ticker ? null : x.ticker)} data-testid={`cockpit-cell-${x.ticker}`}
-                              title={[x.reason, ...x.flags].filter(Boolean).join(" · ")}
-                              className={`min-h-[28px] rounded border px-1.5 text-left text-[11px] ${LC_TONE[n.tone]} ${highlight.has(x.ticker) ? "bg-q-accent/20 ring-1 ring-q-accent/70" : ""} ${today.has(x.ticker) ? "border-dashed" : ""}`}>
-                              <b className="font-mono">{x.ticker}</b>{x.rank != null && <span className="ml-1 text-slate-500">#{x.rank}</span>}
-                              {x.flags.length > 0 && <span className="ml-1 text-slate-400">· {x.flags[0]}{x.flags.length > 1 ? ` +${x.flags.length - 1}` : ""}</span>}
-                              {today.has(x.ticker) && <span className="ml-1 text-q-text" title="Có chuyển trạng thái trong phiên đang xem">· đổi phiên này</span>}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : <p className="mt-0.5 text-[11px] text-slate-500">—</p>}
-                  </div>
-                );
-              })}
-              {stage === "SOURCE" && againstHidden > 0 && <p className="text-[11px] text-slate-500" data-testid="cockpit-hidden-against">+{againstHidden} mã đạt tầng 1 nhưng ngành phản đối chưa hiện</p>}
-              {stage === "OUT" && (
-                <div className="rounded-md border border-white/10 bg-white/[0.02] p-1.5" data-testid="cockpit-node-ENDED">
-                  <p className="text-[11px] font-semibold text-slate-200">Kết thúc đợt chờ nền (≤ 5 phiên) · <b>{lc.ended.length}</b></p>
-                  {lc.ended.length > 0 ? (
-                    <ul className="mt-0.5 space-y-0.5 text-[11px]">
-                      {lc.ended.map((e) => <li key={`${e.ticker}-${e.date}`}><b className="font-mono text-slate-100">{e.ticker}</b> <span className={e.to === "FAILED" ? "text-rose-300" : "text-emerald-300"}>{e.kindVi}</span> <span className="text-slate-500">{dm(e.date)}</span></li>)}
-                    </ul>
-                  ) : <p className="mt-0.5 text-[11px] text-slate-500">—</p>}
-                  {lc.gaps.length > 0 && <p className="mt-0.5 text-[11px] text-slate-500" data-testid="cockpit-gaps">Gián đoạn dữ liệu vị trí giá: {lc.gaps.join(", ")}</p>}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {sel && (
-        <div className="mt-2 rounded-md border border-white/10 bg-white/[0.02] p-2" data-testid="cockpit-detail">
-          <p className="flex flex-wrap items-center gap-2 text-[12px]"><b className="font-mono text-slate-100">{sel.ticker}</b>
-            <span className={`rounded border px-1 text-[11px] ${LC_TONE[LC_META[sel.node].tone]}`}>{LC_META[sel.node].vi}</span>
-            {sel.reason && <span className="text-slate-300">{sel.reason}</span>}
-            {sel.flags.length > 0 && <span className="text-slate-400">· {sel.flags.join(" · ")}</span>}
-            <button type="button" onClick={() => onOpenTicker(sel.ticker)} className="ml-auto min-h-[28px] rounded border border-white/15 px-2 text-[11px] text-slate-300 hover:text-q-text">Mở Hồ sơ 360° →</button>
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-400" data-testid="cockpit-detail-next"><span className="text-slate-500">Điều kiện bước kế:</span> {LC_META[sel.node].hint}</p>
-          <div className="mt-1"><TransitionList tr={transitionsFrom(sel.ticker, sessions, log, 6, lc.date)} testId="cockpit-detail-tr" /></div>
-        </div>
-      )}
-    </section>
   );
 }
 
