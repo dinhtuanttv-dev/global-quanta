@@ -4,6 +4,9 @@ import type { LayerKey, LayerState } from "../../../lib/ta-command-center/LayerM
 import type { SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import type { Timeframe } from "../../../lib/ta-command-center/TimeframeController";
 import { useObpR1 } from "../../../hooks/useObpR1";
+import type { ObMapView } from "../../../lib/ta-command-center/AnalysisController";
+import type { OhlcvBar } from "../../../lib/ta-command-center/types";
+import { nearestActiveOb } from "../../../lib/ta-command-center/obNote";
 
 const pct = (x: number | null) => (x == null ? "—" : `${(x * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`);
 const num = (x: number | null) => (x == null ? "—" : x.toLocaleString("vi-VN"));
@@ -68,5 +71,45 @@ export default function SmcObOverlay({ layers, smc, timeframe, onToggle }: { lay
       {layers.smcObStats && <SmcObStatsCard smc={smc} timeframe={timeframe} />}
       <SmcObLegend layers={layers} onToggle={onToggle} />
     </>
+  );
+}
+
+const dmy = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
+const px = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const atrTxt = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+/**
+ * SM4a (05/12/2026): khối "Order Block gần giá" trong Smart Note — OB còn hiệu lực gần giá nhất, vị trí + khoảng cách theo ATR.
+ * Không có % (OBP-r1 KHÔNG ĐẠT); nút "Vẽ lên chart" bật lớp Order Block và cuộn tới nến gốc.
+ */
+export function SmcObNote({ smc, bars, timeframe, onDraw }: { smc: SmcState; bars: OhlcvBar[]; timeframe: Timeframe; onDraw: (ob: ObMapView) => void }) {
+  const n = nearestActiveOb(smc.obMap, bars);
+  const c = smc.obCounts;
+  return (
+    <section aria-label="Order Block gần giá" data-testid="smart-note-ob" className="pt-1" style={{ borderTop: "1px solid var(--q-line-2)" }}>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <span className="text-[12px] font-semibold text-slate-100">Order Block gần giá</span>
+        <span className="px-1.5 rounded text-[10px] font-semibold" style={{ background: "rgba(148,163,184,0.16)", color: "#cbd5e1" }}>MÔ TẢ</span>
+      </div>
+      {n ? (
+        <div className="space-y-0.5 text-[12px] leading-relaxed text-slate-200" data-testid="smart-note-ob-body">
+          <p>
+            <b style={{ color: n.ob.type === "bullish" ? "var(--q-up, #22c55e)" : "var(--q-down, #ef4444)" }}>{n.ob.type === "bullish" ? "OB tăng" : "OB giảm"}</b>
+            {" "}vùng {px(n.ob.bottom)}–{px(n.ob.top)} · nến gốc {dmy(n.ob.date)}{n.ob.confirmedDate ? ` (xác nhận ${dmy(n.ob.confirmedDate)})` : ""}
+          </p>
+          <p data-testid="smart-note-ob-position">
+            {n.position === "inside" ? "Giá hiện tại đang nằm trong vùng" : `Vùng nằm ${n.position === "below" ? "dưới" : "trên"} giá ${atrTxt(n.distAtr)} ATR (ATR 14 ≈ ${px(n.atr)})`}
+            {" · "}{n.ob.status === "MITIGATED" ? `đã chạm${n.ob.mitigatedAt ? ` ${dmy(n.ob.mitigatedAt)}` : ""}` : "chưa chạm"}
+          </p>
+        </div>
+      ) : <p className="text-[12px] text-slate-400" data-testid="smart-note-ob-empty">Không có Order Block còn hiệu lực trong khung {timeframe}.</p>}
+      <p className="text-[11px] text-slate-400 mt-1">Mã này: {c.active + c.mitigated} OB còn hiệu lực · {c.breaker} đã thủng · {c.expired} hết hạn.</p>
+      <p className="text-[11px] text-slate-500 mt-0.5">OBP-r1 KHÔNG ĐẠT: OB giữ vùng ≈ 50%, không hơn tỉ lệ nền — chỉ là vùng tham chiếu, không phải tín hiệu mua / bán.</p>
+      {n && (
+        <button type="button" className="ws-btn w-full justify-center mt-1.5" data-testid="smart-note-ob-draw" onClick={() => onDraw(n.ob)}>
+          Vẽ lên chart
+        </button>
+      )}
+    </section>
   );
 }
