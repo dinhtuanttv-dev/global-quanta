@@ -22,6 +22,7 @@ function flagsOf(r: SepaIntradayRow): string[] {
   else if (r.ceilingFlag === "AT_CEILING") f.push("chạm trần");
   if (r.corpAction) f.push(`GDKHQ ×${r.corpAction.priceFactor.toLocaleString("vi-VN", { maximumFractionDigits: 3 })}`);
   if (r.staleQuote) f.push("giá cũ");
+  if (r.volumeMet && r.state?.startsWith("BREAKOUT")) f.push("KL đã đủ thật");
   return f;
 }
 const NOTIFY_KEY = "gq_sepa_intraday_notify";
@@ -104,7 +105,7 @@ export default function SepaIntradayStrip({ onOpen }: { onOpen?: (ticker: string
           Tạm ngừng: {paused.map((r) => `${r.ticker} (${REASON_VI[r.reason!] ?? r.reason})`).join(", ")}
         </p>
       )}
-      <p className="text-[10px] text-slate-500">{data.rule}. KL dự phóng = KL hiện tại × 255 / số phút đã giao dịch (s.270); * = dưới 15 phút, kém tin cậy. Chỉ báo hiệu để xem xét — không phải lệnh mua.</p>
+      <p className="text-[10px] text-slate-500">{data.rule}. KL dự phóng = KL hiện tại × số phút cả phiên / số phút đã giao dịch (s.270; HOSE 255, HNX/UPCoM 270); * = dưới 15 phút, kém tin cậy; "KL đã đủ thật" = KL đã khớp ≥ ngưỡng, không cần ngoại suy. Chỉ báo hiệu để xem xét — không phải lệnh mua.</p>
     </div>
   );
 }
