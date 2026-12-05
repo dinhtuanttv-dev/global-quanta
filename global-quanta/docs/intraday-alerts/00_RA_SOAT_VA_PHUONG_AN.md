@@ -103,3 +103,9 @@ Mọi cảnh báo mang nhãn **MÔ TẢ — chưa kiểm định ngoài mẫu** 
 1. Duyệt lộ trình IA0–IA5 (hoặc chọn thứ tự khác).
 2. Chuông khi đã đóng trình duyệt (Web Push): cần service worker và khoá VAPID, không tốn phí nhưng là hạ tầng mới. Làm ở IA4 hay để sau?
 3. Trigger chiều giảm (thủng hỗ trợ / mất nền / mô hình giảm): hiện như cảnh báo rủi ro cho mã đang có trong bộ lọc (đề xuất CÓ), hay chỉ chiều tăng?
+
+## 7. Quyết định của người dùng (05/12/2026)
+
+1. Duyệt lộ trình IA0–IA5.
+2. CÓ chuông khi đã đóng trình duyệt (Web Push), làm ở IA4. Khoá VAPID do người dùng đặt vào biến môi trường Gateway; Claude không in, không đọc giá trị khoá.
+3. CÓ cảnh báo chiều giảm (thủng hỗ trợ, mất nền, mô hình giảm), hiện như cảnh báo rủi ro.
