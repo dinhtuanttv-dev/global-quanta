@@ -74,7 +74,7 @@ import type { LayerState, LayerKey } from "../../../lib/ta-command-center/LayerM
 import { usePatternDetail } from "../../../hooks/usePatterns";
 import { insightsOf } from "../../../lib/ta-command-center/patterns/patternInsights";
 import { alertOverlayItems, type PinAlert } from "../../../lib/ta-command-center/chart/alertOverlayScene";
-import { bellHitBox } from "../../../lib/ta-command-center/chart/OverlayPrimitive";
+import { alertTagRect, bellHitBox } from "../../../lib/ta-command-center/chart/OverlayPrimitive";
 import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
 import { milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
@@ -821,7 +821,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Bước 4: cảnh báo loại "pattern" của tài khoản (kho chung — cùng nút 🔔 Cảnh báo).
   const serverPatternAlerts = useMemo(() => (alertApi.data?.alerts ?? []).filter((a) => a.kind === "pattern") as (ElliottAlert & { meta?: PatternAlertMetaLite })[], [alertApi.data]);
   const [noteHover, setNoteHover] = useState<string | null>(null);
-  const [bellMenu, setBellMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [bellMenu, setBellMenu] = useState<{ id: string; ids?: string[]; x: number; y: number } | null>(null);
   const [cardFocus, setCardFocus] = useState<NoteFocus | null>(null);
   // Bước 4: lần báo được bấm -> đổi mã (nếu khác) + khung của cảnh báo, rồi đưa nến kích hoạt vào giữa và khoanh nến đó.
   const [eventFocus, setEventFocus] = useState<{ symbol: string; date: string; n: number } | null>(null);
@@ -1014,6 +1014,18 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (at.y > size.height || at.x > size.width) return;
     // Smart Note Blueprint v2: chuông cảnh báo / Top-Fit trên chart -> menu bật / xoá / xem thẻ.
     for (const it of alertOverlay ?? []) {
+      // SN2: thẻ chuông mép phải của đường cảnh báo (nhiều cảnh báo trùng mức -> menu chọn từng cái).
+      if (it.kind === "alertLine") {
+        const y = tv.priceToPixel(it.price);
+        if (y === null) continue;
+        const r = alertTagRect(size.width, size.height, y, it.text);
+        if (at.x >= r.x0 && at.x <= r.x1 && at.y >= r.y0 && at.y <= r.y1) {
+          e.preventDefault(); e.stopPropagation();
+          setBellMenu({ id: it.ids[0], ids: it.ids.length > 1 ? it.ids : undefined, x: e.clientX, y: e.clientY });
+          return;
+        }
+        continue;
+      }
       if (it.kind !== "ring" || !it.bell || !it.interactiveId) continue;
       const px = tv.domainToPixel(it.t, it.price);
       if (!px) continue;
@@ -1705,6 +1717,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           const ins = modelId ? insights.get(modelId) : undefined;
           return (
             <div className="ws-ctx" role="menu" aria-label="Cảnh báo trên chart" data-testid="bell-menu" style={{ left: bellMenu.x, top: bellMenu.y }} onPointerDown={(e) => e.stopPropagation()}>
+              {bellMenu.ids && (<>
+                <p className="px-2.5 py-1 text-[11px] text-slate-400">{bellMenu.ids.length} cảnh báo cùng mức — chọn một:</p>
+                {bellMenu.ids.map((id) => { const a = localAlerts.find((x) => x.id === id), b = serverPatternAlerts.find((x) => x.id === id); return (
+                  <button key={id} type="button" role="menuitem" data-testid="bell-menu-pick" onClick={() => setBellMenu({ id, x: bellMenu.x, y: bellMenu.y })}>{a?.label ?? b?.label ?? "Cảnh báo"}</button>); })}
+                <button type="button" role="menuitem" onClick={() => setBellMenu(null)}>Đóng</button>
+              </>)}
+              {!bellMenu.ids && <>
               <p className="px-2.5 py-1 text-[11px] text-slate-400">{al ? `${al.label ?? "Cảnh báo"}${al.triggeredAt ? " · đã báo" : " · đang chờ"} · trên máy này` : sv ? `${sv.label || "Cảnh báo"} · ${sv.enabled ? "đang bật" : "đang tắt"} · theo tài khoản` : "Điểm dự kiến kích hoạt (Top-Fit)"}</p>
               {sv && <button type="button" role="menuitem" data-testid="bell-menu-toggle" onClick={() => { alertApi.toggle(sv.id); setBellMenu(null); }}>{sv.enabled ? "Tắt cảnh báo" : "Bật lại cảnh báo"}</button>}
               {sv && <button type="button" role="menuitem" onClick={() => { alertApi.remove(sv.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
@@ -1712,6 +1731,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               {al && <button type="button" role="menuitem" data-testid="bell-menu-remove" onClick={() => { alertActions.remove(al.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
               {cardId && <button type="button" role="menuitem" data-testid="bell-menu-card" onClick={() => openCard(cardId)}>Xem thẻ trong Smart Note</button>}
               <button type="button" role="menuitem" onClick={() => setBellMenu(null)}>Đóng</button>
+              </>}
             </div>
           );
         })()}

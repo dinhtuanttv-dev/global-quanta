@@ -50,6 +50,9 @@ export type SceneItem =
       interactiveId?: string;
       /** Đang được chọn / rê chuột từ Smart Note — vẽ to và sáng hơn. */
       emphasis?: boolean }
+  // SN2 (05/12/2026): cảnh báo giá kiểu TradingView — đường ngang nét đứt tại mức + thẻ chuông ở mép phải (giá, ×n khi trùng mức).
+  // Không neo theo nến (cảnh báo là mức giá); ra ngoài khung nhìn thì thẻ bám mép trên / dưới.
+  | { kind: "alertLine"; price: number; color: string; triggered: boolean; ids: string[]; text: string; title?: string; emphasis?: boolean }
   // DW5: chữ neo tại điểm (giá đỉnh/đáy, thẻ mô hình "ZZ" / "Sharp"…); dy = lệch dọc theo pixel (âm = lên trên).
   | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number }
   // TA-T6a: tia (từ a qua b tới mép khung; both = kéo dài cả hai phía) và đa giác tô màu (kênh song song, hình học).

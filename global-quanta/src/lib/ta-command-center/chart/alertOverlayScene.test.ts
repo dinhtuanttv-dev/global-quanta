@@ -3,19 +3,30 @@
 // vùng bấm chuông khớp hình vẽ; vòng cũ (không trường mới) giữ nguyên dạng.
 import { describe, expect, it } from "vitest";
 import { alertOverlayItems, PIN_COLOR } from "./alertOverlayScene";
-import { BELL_BOX, BELL_STEM, bellHitBox } from "./OverlayPrimitive";
+import { ALERT_TAG_H, BELL_BOX, BELL_STEM, alertTagRect, bellHitBox } from "./OverlayPrimitive";
 import type { SceneItem } from "./scene";
 
 type Ring = Extract<SceneItem, { kind: "ring" }>;
 
 describe("lớp phủ cảnh báo trên chart", () => {
-  it("cảnh báo: chuông armed khi chờ, triggered + phát sáng khi đã báo; mức thất bại màu đỏ", () => {
+  it("SN2: cảnh báo = đường mức giá + thẻ chuông (không chồng ở nến cuối); trùng mức gộp ×n; mức thất bại màu đỏ", () => {
     const items = alertOverlayItems({ alerts: [
       { id: "a1", date: "2026-11-27", price: 13250, label: "Phá vỡ biên", role: "breakout", triggered: false },
+      { id: "a3", date: "2026-11-27", price: 13252, label: "Pullback", role: "pullback", triggered: true },
       { id: "a2", date: "2026-11-27", price: 11725, label: "Thất bại 50%", role: "fail", triggered: true },
-    ] }) as Ring[];
-    expect(items.map((x) => [x.interactiveId, x.bell, !!x.glow, x.color])).toEqual([["a1", "armed", false, PIN_COLOR.alert], ["a2", "triggered", true, PIN_COLOR.bear]]);
-    expect(items[0].label?.text).toBe("🔔 Phá vỡ biên 13.250");
+    ], emphasisIds: ["a2"] }) as Extract<SceneItem, { kind: "alertLine" }>[];
+    expect(items.map((x) => [x.kind, x.ids, x.text, x.triggered, x.color, !!x.emphasis])).toEqual([
+      ["alertLine", ["a1", "a3"], "13.250 ×2", true, PIN_COLOR.alert, false],
+      ["alertLine", ["a2"], "11.725", true, PIN_COLOR.bear, true],
+    ]);
+    expect(items[0].title).toBe("Phá vỡ biên +1");
+  });
+
+  it("SN2: thẻ mép phải — vẽ và bấm cùng một hình chữ nhật, bám mép khi mức ra ngoài khung", () => {
+    const r = alertTagRect(800, 400, 120, "13.250");
+    expect(r.x1).toBe(796); expect(r.y1 - r.y0).toBe(ALERT_TAG_H); expect(r.cy).toBe(120);
+    expect(alertTagRect(800, 400, -50, "1").y0).toBeGreaterThanOrEqual(0);
+    expect(alertTagRect(800, 400, 900, "1").y1).toBeLessThanOrEqual(400);
   });
 
   it("Top-Fit: vòng nét đứt + chuông chờ; hội tụ nến: vòng phát sáng theo chiều; rê chuột -> emphasis", () => {
