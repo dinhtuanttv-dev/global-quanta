@@ -19,6 +19,7 @@ import VnIndexBand from "./VnIndexBand";
 import type { OverviewFilters } from "./overviewNav";
 import ScannerTable, { SCANNER_COLUMNS } from "./ScannerTable";
 import { boardSession, nextSort, sortItems, useIsNarrow, useTableFit, useViewPrefs, type SortKey, type SortState } from "./scannerView";
+import "../../../styles/q-glass.css";
 import "./ScannerTables.css";
 
 

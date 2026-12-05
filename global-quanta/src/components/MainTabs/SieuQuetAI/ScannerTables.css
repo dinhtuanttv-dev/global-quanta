@@ -203,3 +203,47 @@
 .scan-pop { background: var(--ov-surface-2, #131a29); border: 1px solid var(--ov-line-3, rgba(255,255,255,0.16)); border-radius: 10px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55); }
 
 /* U2–U5: lớp chữ và tương tác chung đã chuyển thành chuẩn dự án .q-ui (src/styles/quanta-ui.css, 27/11/2026). */
+
+/* ───────────── OG0 (05/12/2026, docs/overview-glass/00 §3 phương án C): Tổng quan trên chủ đề kính dùng chung ─────────────
+   Gốc tab có .q-glass (styles/q-glass.css, cùng token tab Kỹ thuật). Ở đây chỉ trỏ --ov-* về bảng màu kính + đổi dáng viên thuốc / thẻ kính.
+   - Màu giá bảng điện VN (tím trần, xanh lơ sàn, vàng TC, xanh lá tăng, đỏ giảm) và --ov-up / --ov-down GIỮ NGUYÊN (hàng rào 1).
+   - Bề mặt dính (tiêu đề bảng, cột mã) dùng màu ĐẶC để dòng cuộn không lộ qua; số giữ IBM Plex Mono (hàng rào 3).
+   - Không backdrop-filter trên bảng 271 dòng cập nhật trực tiếp (hàng rào 4) — thẻ chỉ gradient + viền sáng mép trên. */
+.q-glass.ov-root, .q-glass .ov-root, .q-glass .scan-panel {
+  --ov-accent: #f2f5f7; --ov-accent-strong: #f2f5f7; --ov-accent-soft: rgba(255, 255, 255, 0.1); --ov-accent-line: rgba(255, 255, 255, 0.32);
+  --ov-bg: #070b0e; --ov-surface: #0e1418; --ov-surface-2: #141b20; --ov-surface-3: #1c252b;
+  --ov-line: rgba(255, 255, 255, 0.06); --ov-line-2: rgba(255, 255, 255, 0.11); --ov-line-3: rgba(255, 255, 255, 0.18);
+  --ov-text: #f2f5f7; --ov-text-2: #c9d1d8; --ov-text-3: #9aa5ae; --ov-text-4: #84909a;
+}
+/* Gốc tab: không lề ngang — bảng giá 23 cột cần trọn bề rộng (lề 14px của khung kính làm cột cuối bị cắt ở 1920). */
+.q-ui .q-glass.ov-root { padding: 8px 0 16px; border-radius: 0; }
+/* Tab con: viên thuốc kính như tab Kỹ thuật (thay gạch chân xanh). */
+.q-glass .ov-tabs { width: fit-content; max-width: 100%; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--q-line-2); border-radius: 18px; background: var(--ta-glass-2); box-shadow: var(--ta-specular); }
+.q-glass .ov-tab { height: 32px; margin: 0; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; font-family: var(--q-font-sans); font-size: 13px; font-weight: 500; transition: background-color 180ms var(--ta-ease), color 180ms, border-color 180ms; }
+.q-glass .ov-tab.is-active { font-weight: 500; background: var(--ta-glass-3); border-color: var(--q-line-2); box-shadow: var(--ta-specular); }
+.q-glass .ov-tab:focus-visible { outline-color: var(--q-text); border-radius: 999px; }
+.q-glass .ov-badge { border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.q-glass .ov-tab.is-active .ov-badge { background: rgba(255, 255, 255, 0.12); color: var(--q-text); }
+.q-glass .ov-note { color: var(--q-text-2); padding: 0 10px; }
+@media (max-width: 640px) {
+  .q-glass .ov-tabs { width: 100%; flex-wrap: nowrap; }
+  .q-glass .ov-tab { min-width: 0; padding: 0 8px; gap: 6px; font-size: 12.5px; }
+  .q-glass .ov-tab > span { overflow: hidden; text-overflow: ellipsis; }
+}
+/* Thẻ cấp 1: kính (gradient + viền sáng mép trên + bóng), không blur. */
+.q-glass .scan-panel { background: var(--ta-glass-1) !important; border-color: var(--q-line-2) !important; border-radius: 22px; box-shadow: var(--ta-specular), var(--ta-shadow); }
+.q-glass .ov-card { background: var(--ta-glass-1); border-color: var(--q-line-2); border-radius: 18px; box-shadow: var(--ta-specular); }
+/* Nút phân đoạn / công cụ / chip: viên thuốc; đang bật = kính sáng (không xanh dương). */
+.q-glass .scan-seg { border-radius: 999px; padding: 3px; background: var(--ta-glass-2); border-color: var(--q-line-2); }
+.q-glass .scan-seg button { border-radius: 999px; font-family: var(--q-font-sans); }
+.q-glass .scan-seg button[aria-selected="true"], .q-glass .scan-seg button[aria-pressed="true"] { background: var(--ta-glass-3); box-shadow: var(--ta-specular); font-weight: 500; }
+.q-glass .scan-tool, .q-glass .ov-btn, .q-glass .ov-anchors button { border-radius: 999px; font-family: var(--q-font-sans); }
+.q-glass .scan-tool[aria-pressed="true"], .q-glass .scan-tool.is-on { color: var(--q-text); border-color: var(--q-line-3); background: var(--ta-glass-3); }
+.q-glass .scan-chip, .q-glass .ov-chip { border-radius: 999px; }
+.q-glass .ov-chip { color: var(--q-text); border-color: var(--q-line-3); background: rgba(255, 255, 255, 0.06); }
+.q-glass .scan-chip.live { color: var(--ta-mint); background: var(--ta-mint-soft); }
+.q-glass .ov-anchors { background: transparent; }
+/* Chữ nhãn: Outfit như tab Kỹ thuật (số trong bảng vẫn mono). */
+.q-glass .scan-table thead th, .q-glass .scan-ticker b, .q-glass .scan-sub, .q-glass .scan-section td, .q-glass .scan-empty,
+.q-glass .scan-conf, .q-glass .scan-signals, .q-glass .scan-trend, .q-glass .scan-narrow-detail dt { font-family: var(--q-font-sans); }
+
