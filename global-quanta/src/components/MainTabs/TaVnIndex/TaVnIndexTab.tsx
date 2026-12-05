@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 
 import "../../../styles/ta-glass.css"; // chuẩn kính tối của tab Kỹ thuật (T-011, docs/quanta-ui-v2/01 §7)
 import { useAppStore } from "../../../store/useAppStore";
 import TickerSelector, { DEFAULT_TA_SYMBOL } from "./TickerSelector";
+import EliteHlStrip from "./EliteHlStrip";
 import TaCommandCenterTab from "./TaCommandCenterTab";
 import PanelBoundary from "./workspace/PanelBoundary";
 import type { ChartHighlight } from "./TVChartPanel";
@@ -157,7 +158,9 @@ export default function TaVnIndexTab() {
         </Suspense>
       )}
       {/* Thanh tab con cấp 1 — chuẩn dự án .q-subtabs (như Elite10Hub / Tổng quan); phím ← → chuyển tab. */}
-      <div role="tablist" aria-label="Kỹ thuật" className="q-subtabs" style={{ flexWrap: "nowrap", overflowX: "auto", marginBottom: 8 }}>
+      {/* 05/12: dải Danh mục Elite HL + cổ phiếu chờ nằm CÙNG HÀNG thanh tab con (khoảng trống bên phải) — màn hẹp tự xuống dòng. */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
+      <div role="tablist" aria-label="Kỹ thuật" className="q-subtabs" style={{ flexWrap: "nowrap", overflowX: "auto", marginBottom: 0, flexShrink: 0 }}>
         {MAIN_SUBS.map((s) => (
           <button
             key={s.id} type="button" role="tab" id={`ta-${s.id}-tab`} aria-selected={mainSub === s.id} aria-controls={`ta-${s.id}-pane`}
@@ -168,6 +171,12 @@ export default function TaVnIndexTab() {
             {s.id === "filters" && <span className="num q-subtab-badge">{TABS.length}</span>}
           </button>
         ))}
+      </div>
+      {mainSub === "analysis" && (
+        <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", justifyContent: "flex-end" }}>
+          <EliteHlStrip enabled={mainSub === "analysis"} current={ticker} onPick={(t) => { setTicker(t); setHighlight(null); }} />
+        </div>
+      )}
       </div>
 
       {/* Tab con 1 — Chart + bảng điều khiển (Super Chart). Ẩn chứ không huỷ: TVChartPanel tự đo lại kích thước khi hiện lại (ResizeObserver). */}
