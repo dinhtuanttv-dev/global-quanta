@@ -66,3 +66,11 @@ Kèm báo cáo: xoay vòng, số lệnh mua bị chặn, số tuần không có 
 - Lần chạy đầu (cùng ngày) dùng tệp VN-Index có 126 phiên 16/07/2019 → 09/01/2020 bị nhân 100 lần (xem HL-r2-prereg.md, S2). Lỗi lộ ra ở chính kết quả (mốc VN-Index 140,8%/năm), tức là kết quả lần chạy đầu ĐÃ được xem.
 - Sửa dữ liệu và dựng lại bảng 16/07/2019 → 29/01/2021, rồi chạy lại. Không đổi PZ_RULES, phương án, tiêu chí hay giai đoạn.
 - Cả hai lần chạy được công bố (`PZ-r1-results.run1-index-bug.json` và `PZ-r1-results.json`); quyết định theo lần chạy trên dữ liệu đã sửa.
+
+### S2 — 06/12/2026 · lỗi tuổi đợt sau Hỏng nền trong máy trạng thái PZ-v2 (sửa trên production; KHÔNG chạy lại PZ-r1)
+
+- **Lỗi** (GPT T-019, Claude xác minh; docs/hl-state-cycle/01 nhóm C): bản ghi `FAILED` giữ `watchSince` của đợt cũ, và `enterHot` dùng `watchSince ??= date`. Mã vào lại Tăng nóng NGAY phiên kế sau Hỏng nền / Hết hạn vì thế mang ngày bắt đầu của đợt cũ → phiên sau đó có thể bị "Hết hạn" ngay. Lỗi chỉ xảy ra khi phiên kế sau FAILED đã nóng; các trường hợp khác đi qua nhánh phân loại lại và ngày đợt được xoá đúng.
+- **Sửa** (`pricePosition.js` `enterHot`): vào Tăng nóng từ ngoài bảng theo dõi = đợt mới, `watchSince = ngày hôm đó`; vượt đỉnh lại trong cùng đợt giữ ngày cũ như trước. Không đổi `PZ_RULES`, không đổi ngưỡng.
+- **Ảnh hưởng tới PZ-r1:** kết luận giữ nguyên, không chạy lại. Lớp 1 (điều kiện quyết định) chỉ dùng X2–X4 tại phiên tín hiệu, không phụ thuộc `watchSince`; lớp 1 đã KHÔNG ĐẠT nên lớp 2 (có dùng `pzStep`) chỉ là số tham khảo. `PZ_GATE` giữ `false`.
+- **Ảnh hưởng trên production:** chỉ ảnh chụp PZ dựng từ ngày deploy bản sửa trở đi (ảnh chụp đã khoá không sửa). Trường hợp hiếm nêu trên có thể đổi thời điểm "Hết hạn", qua đó đổi nhóm `pzHot` / `pzZone` của sổ theo dõi tiến HL-L1 ở các phiên sau. Danh mục, hàng chờ, lệnh và tỷ trọng G2r không đổi (cổng PZ tắt).
+- Ghi TRƯỚC khi commit bản sửa mã (PR HL-C1 PR4).
