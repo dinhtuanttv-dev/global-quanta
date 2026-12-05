@@ -8,6 +8,7 @@ import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { chartTime } from "./time";
 import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
+import { futureDates } from "./futureDates";
 
 export const toTime = chartTime;
 
@@ -411,7 +412,10 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   detached() { this.chart = null; this.series = null; this.requestUpdate = null; }
   paneViews() { return this.views; }
 
-  setDates(dates: string[]) { this.dates = dates; }
+  setDates(dates: string[]) { this.dates = dates; this.future = futureDates(dates); }
+  /** SN3: ngày tương lai sau nến cuối (theo nhịp chuỗi, bỏ ngày nghỉ) — hình vẽ có điểm neo vượt nến cuối. */
+  private future: string[] = [];
+  futureDates(): readonly string[] { return this.future; }
   setScene(scene: Scene) { this.scene = scene; this.requestUpdate?.(); }
 
   /** Nến mà một ngày/thời điểm neo vào: chính nó nếu có nến, ngược lại nến gần nhất TRƯỚC đó (VD khung W, 15m, ngày nghỉ). */
@@ -431,6 +435,13 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     const direct = ts.timeToCoordinate(toTime(date));
     if (direct !== null) return direct;
     if (!this.dates.length) return null;
+    const last = this.dates[this.dates.length - 1];
+    if (date > last && this.future.length) {
+      // SN3: ngày sau nến cuối -> chỉ số logic (nến cuối + k), vẫn ghim theo trục thời gian khi kéo / zoom.
+      let lo = 0, hi = this.future.length - 1, k = -1;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (this.future[m] <= date) { k = m; lo = m + 1; } else hi = m - 1; }
+      if (k >= 0) return ts.logicalToCoordinate((this.dates.length + k) as Logical) ?? null;
+    }
     return ts.timeToCoordinate(toTime(this.resolveDate(date)));
   }
   y(price: number): number | null { return this.series?.priceToCoordinate(price) ?? null; }

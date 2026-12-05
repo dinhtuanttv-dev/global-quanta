@@ -75,6 +75,7 @@ import { usePatternDetail } from "../../../hooks/usePatterns";
 import { insightsOf } from "../../../lib/ta-command-center/patterns/patternInsights";
 import { alertOverlayItems, type PinAlert } from "../../../lib/ta-command-center/chart/alertOverlayScene";
 import { alertTagRect, bellHitBox } from "../../../lib/ta-command-center/chart/OverlayPrimitive";
+import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
 import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
 import { milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
@@ -1003,7 +1004,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // ---- Pointer Events (chuột · cảm ứng · bút) ----
   const toDomain = (e: React.PointerEvent) => tvManagerRef.current?.clientToDomain(e.clientX, e.clientY) ?? null;
-  const barDates = useMemo(() => currentBars.map((b) => b.date), [currentBars]);
+  // SN3: kèm ngày tương lai (lịch phiên, bỏ ngày nghỉ) để kéo cả hình sang vùng trống bên phải nến cuối.
+  const barDates = useMemo(() => { const d = currentBars.map((b) => b.date); return [...d, ...futureDates(d)]; }, [currentBars]);
   // SC3: bấm vào hình vẽ -> chọn; kéo điểm neo -> sửa, kéo thân -> dời (pha capture: khoá cuộn biểu đồ TRƯỚC khi thư viện nhận).
   const onSelectPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (anchorPick || activeTool || activeShape || (countEditing && countPlacing != null) || e.button > 0) return;
