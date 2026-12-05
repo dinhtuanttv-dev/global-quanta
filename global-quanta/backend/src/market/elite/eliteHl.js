@@ -144,7 +144,8 @@ export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = tru
   const secOf = (t) => scBy.get(t)?.sectorKey ?? "?";
   const secN = {}, secW = {}; let used = 0;
   for (const x of picks) { const s = secOf(x.ticker); secN[s] = (secN[s] ?? 0) + 1; secW[s] = (secW[s] ?? 0) + x.weight; used += x.weight; }
-  const push = (x, code, reasonVi) => { const ill = code === "illiquid", list = ill ? queueIlliquid : queue; if (list.length < (ill ? cfg.queueIlliquid ?? 5 : cfg.queue)) list.push({ ticker: x.ticker, hlRank: x.rank, cls: x.cls, t1: x.t1, t2: x.t2, t3: x.t3, lsPct: r4(x.lsPct), taCount: x.taCount, rrg: x.rrg, sectorKey: secOf(x.ticker), advBn: r4(scBy.get(x.ticker)?.advBn), code, reasonVi }); };
+  const raw = { queue: 0, queueIlliquid: 0 };
+  const push = (x, code, reasonVi) => { const ill = code === "illiquid", list = ill ? queueIlliquid : queue; raw[ill ? "queueIlliquid" : "queue"]++; if (list.length < (ill ? cfg.queueIlliquid ?? 5 : cfg.queue)) list.push({ ticker: x.ticker, hlRank: x.rank, cls: x.cls, t1: x.t1, t2: x.t2, t3: x.t3, lsPct: r4(x.lsPct), taCount: x.taCount, rrg: x.rrg, sectorKey: secOf(x.ticker), advBn: r4(scBy.get(x.ticker)?.advBn), code, reasonVi }); };
   for (const x of frozen ? [] : selected) {
     if (inSet.has(x.ticker)) continue;
     const sc = scBy.get(x.ticker), bad = hlTradable(sc, cfg), s = secOf(x.ticker);
@@ -182,6 +183,13 @@ export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = tru
   const invested = portfolio.reduce((a, x) => a + x.weight, 0);
   const prevW = new Map(prev.map((p) => [p.ticker, p.weight]));
   const buys = picks.filter((x) => x.status === "NEW").reduce((a, x) => a + x.weight, 0), sells = exits.reduce((a, x) => a + (prevW.get(x.ticker) ?? 0), 0);
+  // HL-C1 (06/12/2026, docs/hl-state-cycle/01 B2): chỉ THÊM trường cho sơ đồ chu trình — tổng TRƯỚC khi cắt danh sách (12 / 5 / 8)
+  // và ứng viên Hợp lưu giao dịch được nằm ngoài danh mục + ngoài hàng chờ hiển thị. Không đổi danh mục, thứ tự hay tỷ trọng.
+  const inQueue = new Set([...queue, ...queueIlliquid].map((q) => q.ticker));
+  const candAll = selected.filter((x) => !inSet.has(x.ticker) && !inQueue.has(x.ticker) && !hlTradable(scBy.get(x.ticker), cfg));
+  const candidates = candAll.slice(0, cfg.candidatesShown ?? 40).map((x) => ({ ticker: x.ticker, hlRank: x.rank, cls: x.cls, rrg: x.rrg, sectorKey: secOf(x.ticker), advBn: r4(scBy.get(x.ticker)?.advBn) }));
+  const countsRaw = { queue: raw.queue, queueIlliquid: raw.queueIlliquid, against: hl.filter((x) => x.cls === "T1_SECTOR_AGAINST").length,
+    sectorNa: hl.filter((x) => x.cls === "T1_SECTOR_NA").length, candidates: candAll.length };
   const sectors = Object.entries(secW).map(([sectorKey, w]) => ({ sectorKey, weight: r4(w), names: secN[sectorKey] })).sort((a, b) => b.weight - a.weight);
   return {
     portfolio,
@@ -191,7 +199,7 @@ export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = tru
       funnel: { panel: panelRows.length, tradable: tradable.length, tier1: hl.filter((x) => x.pass1).length, selected: selected.length, selectedTradable: selected.filter((x) => !hlTradable(scBy.get(x.ticker), cfg)).length, held: portfolio.length },
       invested: r4(invested), cash: r4(1 - invested), sigmaMedian: r4(sigMed),
       changes: { added: picks.filter((x) => x.status === "NEW").map((x) => x.ticker), exits, kept: held.length, turnover: r4((buys + sells) / 2), costEst: r4(buys * cfg.costBuy + sells * cfg.costSell) },
-      sectors, queue, queueIlliquid,
+      sectors, queue, queueIlliquid, candidates, countsRaw,
       against: hl.filter((x) => x.cls === "T1_SECTOR_AGAINST").slice(0, 8).map((x) => ({ ticker: x.ticker, hlRank: x.rank, t1: x.t1, rrg: x.rrg, rrgVi: RRG_VI[x.rrg] ?? null })),
       labelVi: "THĂM DÒ — quy tắc chọn do chủ dự án đặt; K0 cho kết quả ngang thị trường; hiệu quả thật đo bằng sổ theo dõi tiến.",
     },

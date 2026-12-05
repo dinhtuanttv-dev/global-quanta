@@ -67,8 +67,10 @@ export interface PzPosition {
   hotReasons: PzHotReason[] | string[]; missingVi: string[]; rebase?: { key: "depth" | "tight" | "dry" | "rs"; ok: boolean; vi: string }[] | null;
   climax?: boolean; boughtOutsideZone?: boolean; hStar?: number | null; reasonVi?: string | null;
 }
-export interface PzWatchRow { ticker: string; hlRank: number | null; cls: HlClassCode | null; sectorKey: string | null; held: boolean; weight: number | null; sinceRet: number | null; pz: PzPosition }
-export interface PzExit { ticker: string; date: string; to: "BUY_ZONE" | "FAILED"; kindVi: string; reasonVi: string | null; held: boolean }
+export interface PzWatchRow { ticker: string; hlRank: number | null; cls: HlClassCode | null; sectorKey: string | null; held: boolean; weight: number | null; sinceRet: number | null; pz: PzPosition;
+  /** HL-C1 (06/12/2026, docs/hl-state-cycle/01 B1) — chỉ dòng chưa giữ; Gateway cũ không gửi. advBn / tradableWhy = ngưỡng hlTradable (null = giao dịch được). */
+  inPanel?: boolean; pass1?: boolean | null; rrg?: number | null; advBn?: number | null; tradableWhy?: string | null; offT1?: number; episodeSince?: string | null }
+export interface PzExit { ticker: string; date: string; to: "BUY_ZONE" | "IN_BASE" | "FAILED"; kindVi: string; reasonVi: string | null; held: boolean }
 export interface PzRules {
   zoneLow: number; zoneHigh: number; maxRisk: number; x2Hot: number; x2Cool: number; x2CoolSessions: number; x3Min: number; x3Pct: number; x4Ret5: number; x4LimitDays: number;
   coolPullMin: number; rebaseMaxDepth: number; rebaseAtrRatio: number; rebaseVolDry: number; rebaseMinSessions: number; expireSessions: number; heldHotSessions: number; climaxX2: number;
@@ -76,8 +78,10 @@ export interface PzRules {
 export interface PzMeta {
   version: string; gate: boolean; rules: PzRules; stateVi?: Record<PzState, string>; counts: Record<PzState, number>; date: string;
   baseDates?: { sepa: string | null; baseBreakout: string | null }; sameSession?: { sepa: boolean; baseBreakout: boolean };
-  coverage?: { tracked: number; priced: number; withBase: number; bySource: Record<string, number> };
+  coverage?: { tracked: number; trackedRaw?: number; priced: number; withBase: number; bySource: Record<string, number> };
   coreWeight: number | null; runnerWeight: number | null; coreNames: number; runnerNames: number; modeVi: string;
+  /** HL-C1 B3/B4: mã vừa mất vị trí giá phiên này (gián đoạn dữ liệu) và giới hạn của lớp PZ. */
+  gaps?: string[]; limits?: { maxTickers: number; trackedRaw: number | null; logApiEntries: number; keepSessions: number; exitShowSessions: number };
 }
 /**
  * Vị thế của danh mục Elite HL. Khác PortfolioPick (danh mục dòng tiền): Z / rank / pOutperform / giá CÓ THỂ null — mã đang giữ nhưng vắng
@@ -109,6 +113,9 @@ export interface EliteHlMeta {
   /** LQ1: mã Hợp lưu chưa giao dịch được — danh sách riêng, không chiếm suất hàng chờ (Gateway cũ: nằm trong `queue` với code "illiquid"). */
   queueIlliquid?: HlQueueItem[];
   against: { ticker: string; hlRank: number; t1: number; rrg: number | null; rrgVi: string | null }[];
+  /** HL-C1 (06/12/2026) B2: ứng viên Hợp lưu giao dịch được, ngoài danh mục và ngoài hàng chờ hiển thị; tổng TRƯỚC khi cắt danh sách. Gateway cũ không gửi. */
+  candidates?: { ticker: string; hlRank: number; cls: HlClassCode; rrg: number | null; sectorKey: string | null; advBn: number | null; legal?: unknown }[];
+  countsRaw?: { queue: number; queueIlliquid: number; against: number; sectorNa: number; candidates: number };
   market: { regime: string; regimeVi: string | null; bias: string | null; breadth: number | null; guard: boolean } | null;
   labelVi: string;
   /** E4-HL v1.1 (21/11/2026): lớp nâng cấp U0–U4 (Gateway cũ không gửi). */

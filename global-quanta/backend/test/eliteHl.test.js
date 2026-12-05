@@ -160,3 +160,33 @@ test("LQ1: mã kém thanh khoản không chiếm 12 suất hàng chờ; danh sá
   assert.ok(hl.queueIlliquid.length <= HL_PF.queueIlliquid && hl.queueIlliquid.every((q) => q.code === "illiquid"));
   assert.ok(hl.queue.length > 0);
 });
+
+test("HL-C1: tổng trước khi cắt (12 / 5 / 8) và ứng viên ngoài hàng chờ — chỉ thêm trường, đếm đúng", () => {
+  const n = 30, rows = [], scores = [];
+  for (let i = 0; i < n; i++) {
+    const t = `Q${String(i).padStart(2, "0")}`;
+    rows.push({ ticker: t, icb: { l2: `S${i}` }, values: { ls_v1: 99 - i * 0.1, sepa_state: 1, base_breakout: 1, convergence: 1, pattern_state: 1, structure_score: 1, structure_stage: 2, structure_verdict: 1, rrg_quadrant: 2, sepa_s2: 1 } });
+    scores.push({ ticker: t, Z: 1, rank: i + 1, close: 20000, advBn: i % 2 ? 2 : 50, sigma20: 0.02, sectorKey: `S${i}` });
+  }
+  // 6 mã đạt tầng 1 (Q00–Q05): 3 giao dịch được, 3 kém thanh khoản. Thu nhỏ trần hiển thị để thấy phần bị cắt.
+  const { hl } = buildRaw({ cfg: { ...HL_PF, guardMinShare: 0, queue: 2, queueIlliquid: 1 }, panelRows: rows, scores, prev: [], rebalance: false, date: "2026-11-18" });
+  assert.equal(hl.countsRaw.queueIlliquid, 3, "3 mã kém thanh khoản, chỉ hiện 1");
+  assert.equal(hl.queueIlliquid.length, 1);
+  assert.equal(hl.countsRaw.queue, 3); assert.equal(hl.queue.length, 2);
+  assert.equal(hl.countsRaw.candidates, 1, "mã giao dịch được bị cắt khỏi hàng chờ hiển thị -> ứng viên ngoài hàng chờ");
+  assert.deepEqual(hl.candidates.map((x) => x.ticker), ["Q04"]);
+  assert.ok(hl.candidates.every((c) => c.advBn === 50 && c.cls && c.rrg === 2));
+  const shown = new Set([...hl.queue, ...hl.queueIlliquid, ...hl.candidates].map((x) => x.ticker));
+  assert.equal(shown.size, hl.queue.length + hl.queueIlliquid.length + hl.candidates.length, "không mã nào ở hai nhóm");
+});
+
+test("HL-C1: tổng ngành phản đối / ngành chưa rõ; phiên đóng băng -> ứng viên = mọi mã Hợp lưu giao dịch được chưa giữ", () => {
+  const w = world({ rrg: (i) => (i >= 36 ? 2 : i >= 33 ? -1 : 0) });
+  const { hl } = buildHlPortfolio({ ...w, prev: [], rebalance: true, date: "2026-11-16" });
+  assert.equal(hl.countsRaw.against, 3); assert.equal(hl.countsRaw.sectorNa, 1);
+  assert.equal(hl.against.length, 3);
+  const fz = buildRaw({ ...w, prev: [], rebalance: true, date: "2026-11-16", missingSources: ["ls_v1"] });
+  assert.equal(fz.hl.dataGuard.frozen, true);
+  assert.equal(fz.hl.queue.length, 0, "đóng băng: không dựng hàng chờ");
+  assert.equal(fz.hl.countsRaw.candidates, 4); assert.deepEqual(fz.hl.candidates.map((x) => x.ticker).sort(), ["T36", "T37", "T38", "T39"]);
+});
