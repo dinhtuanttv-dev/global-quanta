@@ -40,7 +40,7 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
           setState((prev) => {
             const quotes = { ...prev.quotes };
             // Không ghi đè quote stream mới hơn bằng ảnh chụp.
-            for (const [s, q] of Object.entries(res.quotes ?? {})) if (!quotes[s]) quotes[s] = q;
+            for (const [s, q] of Object.entries(res.quotes ?? {})) if (!quotes[s]) quotes[s] = stampForeign(q);
             return { ...prev, quotes };
           });
         } catch { /* bỏ qua: stream vẫn cập nhật */ }
@@ -74,12 +74,17 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
     }, flushMs);
     const stop = subscribeMarket({
       symbols: key.split(","),
-      onQuote: (q: MarketQuote) => { pending[q.symbol] = pending[q.symbol] ? mergeQuote(pending[q.symbol], q) : q; },
+      onQuote: (q: MarketQuote) => { const s = stampForeign(q); pending[q.symbol] = pending[q.symbol] ? mergeQuote(pending[q.symbol], s) : s; },
     });
     return () => { clearInterval(timer); stop(); };
   }, [key, enabled, flushMs]);
 
   return { ...state, now, enabled: isMarketGatewayEnabled() };
+}
+
+/** OG1: ghi thời điểm nhận số khối ngoại (chỉ khi bản tin có trường này) để bảng giá biết số NN cũ hay mới. */
+export function stampForeign(q: MarketQuote, at: number = Date.now()): MarketQuote {
+  return q.foreignBuyVolume != null || q.foreignSellVolume != null ? { ...q, foreignAt: at } : q;
 }
 
 /** Bản tin stream có thể thiếu trường (VD chỉ đổi bước giá) -> giữ giá trị cũ cho trường rỗng. */

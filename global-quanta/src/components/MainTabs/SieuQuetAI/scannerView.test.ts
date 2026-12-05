@@ -72,12 +72,14 @@ describe("Tuỳ chọn và bề rộng", () => {
   it("mặc định gọn, đủ 3 bước giá; dữ liệu hỏng về mặc định", () => {
     expect(parseViewPrefs(null)).toEqual(DEFAULT_VIEW);
     expect(parseViewPrefs("{hỏng")).toEqual(DEFAULT_VIEW);
-    expect(parseViewPrefs(JSON.stringify({ focus: true, density: "comfortable", levels: 1 }))).toEqual({ focus: true, density: "comfortable", levels: 1 });
+    expect(parseViewPrefs(JSON.stringify({ focus: true, density: "comfortable", levels: 1 }))).toEqual({ focus: true, density: "comfortable", levels: 1, depth: false });
+    expect(parseViewPrefs(JSON.stringify({ depth: true })).depth).toBe(true);
     expect(parseViewPrefs(JSON.stringify({ levels: 7, density: "x" }))).toEqual(DEFAULT_VIEW);
   });
   it("mức chữ theo bề rộng", () => {
-    expect(fitOf(1450, "board")).toBe("wide");
-    expect(fitOf(1250, "board")).toBe("mid");
+    expect(fitOf(1700, "board")).toBe("wide");
+    expect(fitOf(1450, "board")).toBe("mid");
+    expect(fitOf(1250, "board")).toBe("tight");
     expect(fitOf(956, "board")).toBe("tight");
     expect(fitOf(1450, "scanner")).toBe("wide");
     expect(fitOf(1100, "scanner")).toBe("mid");

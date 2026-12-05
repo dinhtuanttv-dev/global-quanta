@@ -47,6 +47,8 @@ export interface MarketQuote {
   session?: string | null;
   foreignBuyVolume?: number | null;
   foreignSellVolume?: number | null;
+  /** Chỉ phía trình duyệt (useBoardQuotes): thời điểm (ms) nhận số khối ngoại — luồng giá trực tiếp không mang khối ngoại. */
+  foreignAt?: number;
 }
 
 export interface IndexSnapshot {

@@ -1,4 +1,5 @@
-// OG0 (05/12/2026, docs/overview-glass/00 §3 phương án C): tab Tổng quan trên chủ đề kính dùng chung (.q-glass) — 2 khổ (1920, 390).
+// OG0 + OG1 (05/12/2026, docs/overview-glass/00 §2–3 phương án C): tab Tổng quan trên chủ đề kính dùng chung (.q-glass) + bảng giá chuẩn bảng điện VN — 2 khổ (1920, 390).
+// OG1: thứ tự TC · Trần · Sàn; có Tổng GT + ĐTNN Mua/Bán; KL bước giá cùng màu giá; ghi đơn vị; không còn chấm biên cao–thấp.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/overview-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
 // Kiểm: gốc có .q-glass + nền than; tab con viên thuốc 1 hàng; bảng giá đủ cột (Smart không bị cắt ở 1920); màu bảng điện giữ nguyên
 //       (TC vàng, trần tím, sàn xanh lơ); tiêu đề bảng nền đặc; số mono; 0 tràn ngang; 0 lỗi trang. Dữ liệu thật qua Gateway (chỉ GET), phiên giả.
@@ -46,12 +47,17 @@ for (const W of [1920, 390]) {
     const head = document.querySelector(".board-table thead th"), row = document.querySelector(".board-table tbody tr[data-ticker]");
     const refTh = ths.find((t) => t.textContent.trim() === "TC");
     const num = row?.querySelector("td.num");
+    const heads = ths.map((t) => t.textContent.trim());
+    const rowsWithBid = [...document.querySelectorAll(".board-table tbody tr[data-ticker]")].map((r) => [...r.querySelectorAll("td")]).filter((c) => c.length >= 20 && c[9].textContent.trim());
+    const volColorOk = rowsWithBid.slice(0, 10).every((c) => c[9].style.color === c[8].style.color && c[14].style.color === c[13].style.color);
     return {
       glass: root.classList.contains("q-glass"), bg: cs.backgroundColor, font: cs.fontFamily.split(",")[0],
       tabsRows: new Set(tabBtns.map((b) => Math.round(b.getBoundingClientRect().top))).size, activeRadius: active ? getComputedStyle(active).borderRadius : "",
       narrow: document.querySelector(".board-table thead th:nth-child(2)")?.textContent.trim() === "Giá",
       lastRight: Math.round(lastR), frameRight: Math.round(frame.right), scrollW: document.querySelector('[data-testid="scan-frame"]').scrollWidth - document.querySelector('[data-testid="scan-frame"]').clientWidth,
       headBg: head ? getComputedStyle(head).backgroundColor : "", refColor: refTh ? getComputedStyle(refTh).color : "",
+      order: heads.slice(1, 4).join("·"), hasGt: heads.includes("Tổng GT"), hasNn: heads.includes("ĐTNN") && heads.includes("Mua") && heads.includes("Bán"),
+      volColorOk, bidRows: rowsWithBid.length, units: document.querySelector('[data-testid="board-units"]')?.textContent ?? "", hlTrack: document.querySelectorAll(".hl-track").length,
       numFont: num ? getComputedStyle(num).fontFamily.split(",")[0] : "", overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
@@ -66,7 +72,12 @@ for (const W of [1920, 390]) {
   if (!m.narrow) {
     check(W, m.lastRight <= m.frameRight + 1 && m.scrollW <= 1, `bảng giá đủ cột, cột cuối không bị cắt (phải ${m.lastRight} ≤ ${m.frameRight}, cuộn ${m.scrollW}px)`);
     check(W, m.refColor === "rgb(250, 204, 21)", `màu bảng điện giữ nguyên: TC vàng (${m.refColor})`);
+    check(W, m.order === "TC·Trần·Sàn", `OG1 thứ tự cột TC · Trần · Sàn (${m.order})`);
+    check(W, m.hasGt && m.hasNn, `OG1 có Tổng GT + ĐTNN Mua / Bán`);
+    check(W, m.bidRows > 0 && m.volColorOk, `OG1 KL bước giá cùng màu giá (${m.bidRows} dòng có sổ lệnh)`);
+    check(W, m.hlTrack === 0, "OG1 bỏ chấm biên cao–thấp");
   }
+  check(W, /nghìn đ/.test(m.units) && /cổ phiếu/.test(m.units) && /tỷ đ/.test(m.units), `OG1 ghi đơn vị (${m.units})`);
   check(W, m.overflow <= 0, `không tràn ngang (${m.overflow}px)`);
   check(W, errs.length === 0, `0 lỗi trang (${errs.length})`);
   await ctx.close();
