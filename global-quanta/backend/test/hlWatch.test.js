@@ -100,6 +100,7 @@ test("dịch vụ: khoá ảnh chụp theo phiên, nhật ký chuyển trạng t
   assert.deepEqual(again, s1, "ảnh chụp đã khoá: chạy lại cùng phiên trả nguyên bản");
   const s2 = await svc.run({ date: d2, tier1: new Set(["T01", "T02", "T03"]), held: new Set(["T01"]) });
   assert.equal(s2.prevDate, d1);
+  assert.equal(s1.coverage.trackedRaw, 3, "HL-C1: tổng mã cần theo dõi trước giới hạn 150");
   assert.equal(s2.records.T03.state, "UNKNOWN", "nến giá 0 bị loại -> giá mới tới phiên trước -> Chưa xác định");
   const log = (await store.getKv(PZ_KV.log)).value.entries;
   // Lần chạy đầu phát lại 40 phiên: T02 đã vào Tăng nóng TRƯỚC phiên d1 (trong phần phát lại) nên d1 không phải phiên chuyển trạng thái.
@@ -123,4 +124,45 @@ test("route /hl/watch: tham số ngày hợp lệ được dùng; ngày sai dạ
     assert.equal((await (await fetch(`${base}/hl/watch?date=12-11-2026`)).json()).date, "latest");
     assert.deepEqual((await (await fetch(`${base}/hl/watch/log?date=2026-11-13`)).json()).entries, [{ date: "2026-11-13" }]);
   } finally { server.close(); }
+});
+
+test("HL-C1: dòng Chờ nền có thanh khoản / Hợp lưu / ngành / số phiên rớt tầng 1 / ngày bắt đầu đợt; gián đoạn dữ liệu tách riêng; không đổi danh mục", () => {
+  const w = world();
+  const H = buildHlPortfolio({ ...w, prev: [], rebalance: false, date: "2026-11-16" });
+  const records = {
+    T37: rec("COOLING", { from: "EXTENDED", watchSince: "2026-11-02", counters: { offT1: 0 } }),
+    T05: rec("REBASING", { from: "COOLING", watchSince: "2026-10-01", counters: { offT1: 4 } }),
+    LLM: rec("EXTENDED", { from: "EXTENDED", watchSince: "2026-11-10" }),
+    T20: rec("UNKNOWN", { from: "EXTENDED" }),
+  };
+  const sc = new Map([...w.scores.map((x) => [x.ticker, x]), ["LLM", { ticker: "LLM", close: 12000, advBn: 1.7, sigma20: 0.03 }]]);
+  const rows = hlScores(w.panelRows);
+  const opts = { tradable: new Set(w.scores.map((x) => x.ticker)) };
+  const a = annotatePz(H, { version: "PZ-v2", date: "2026-11-16", records, coverage: { trackedRaw: 171 } }, rows, { ...opts, scoreOf: (t) => sc.get(t) ?? null });
+  const b = annotatePz(H, { version: "PZ-v2", date: "2026-11-16", records, coverage: { trackedRaw: 171 } }, rows, opts);
+  assert.deepEqual(a.portfolio, b.portfolio); assert.deepEqual(a.hl.queue, b.hl.queue); assert.deepEqual(a.hl.changes, b.hl.changes);
+  const by = Object.fromEntries(a.hl.watch.map((x) => [x.ticker, x]));
+  assert.equal(by.LLM.inPanel, false); assert.equal(by.LLM.pass1, null); assert.equal(by.LLM.advBn, 1.7); assert.match(by.LLM.tradableWhy, /GTGD TB20 < 5 tỷ/);
+  assert.equal(by.T37.inPanel, true); assert.equal(by.T37.pass1, true); assert.equal(by.T37.rrg, 2); assert.equal(by.T37.tradableWhy, null);
+  assert.equal(by.T37.episodeSince, "2026-11-02"); assert.equal(by.T37.offT1, 0);
+  assert.equal(by.T05.pass1, false, "T05 không đạt tầng 1 (rớt Hợp lưu)"); assert.equal(by.T05.offT1, 4);
+  assert.ok(!("advBn" in b.hl.watch[0]), "không truyền scoreOf -> không có trường thanh khoản (tài liệu cũ)");
+  assert.deepEqual(a.hl.pz.gaps, ["T20"]);
+  assert.equal(a.hl.pz.limits.maxTickers, 150); assert.equal(a.hl.pz.limits.trackedRaw, 171); assert.equal(a.hl.pz.limits.logApiEntries, 200);
+});
+
+test("HL-C1: mã vừa rời Chờ nền gồm cả lượt về Trong nền", async () => {
+  const store = createMemoryStore();
+  const d = "2026-12-04";
+  await store.setKv(PZ_KV.index, { dates: ["2026-12-02", "2026-12-03", d] });
+  await store.setKv(PZ_KV.log, { entries: [
+    { ticker: "AAA", date: "2026-12-03", from: "COOLING", to: "IN_BASE", reasonVi: "Kiểm lại nền cũ", held: false },
+    { ticker: "BBB", date: d, from: "EXTENDED", to: "BUY_ZONE", reasonVi: null, held: false },
+    { ticker: "CCC", date: d, from: "REBASING", to: "FAILED", reasonVi: "Hết hạn: 60 phiên chưa về vùng mua", held: false },
+    { ticker: "DDD", date: d, from: "COOLING", to: "FAILED", reasonVi: "Sâu 27%", held: false },
+    { ticker: "EEE", date: d, from: "BUY_ZONE", to: "EXTENDED", reasonVi: null, held: false },
+  ] });
+  const svc = createHlWatch({ store, ohlcBars: async () => new Map(), log: { warn() {} } });
+  const ex = Object.fromEntries((await svc.recentExits(d)).map((e) => [e.ticker, e.kindVi]));
+  assert.deepEqual(ex, { AAA: "Về trong nền", BBB: "Về vùng mua", CCC: "Hết hạn", DDD: "Hỏng nền" });
 });

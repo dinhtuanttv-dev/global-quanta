@@ -104,7 +104,8 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
     if (!pz?.snap || !doc?.hl) return doc;
     const tradable = new Set((doc.scores ?? []).filter((x) => !hlTradable(x)).map((x) => x.ticker));
     const sec = new Map((doc.scores ?? []).map((x) => [x.ticker, x.sectorKey ?? null]));
-    const a = annotatePz({ portfolio: doc.portfolio, hl: doc.hl }, pz.snap, pz.rows, { exits: pz.exits, gate: PZ_GATE, tradable, sectorOf: (t) => sec.get(t) ?? null });
+    const scBy = new Map((doc.scores ?? []).map((x) => [x.ticker, x]));
+    const a = annotatePz({ portfolio: doc.portfolio, hl: doc.hl }, pz.snap, pz.rows, { exits: pz.exits, gate: PZ_GATE, tradable, sectorOf: (t) => sec.get(t) ?? null, scoreOf: (t) => scBy.get(t) ?? null });
     return { ...doc, portfolio: a.portfolio, hl: a.hl };
   };
   /** Tài liệu đã khoá trước khi có PZ: CHỈ THÊM trường hiển thị (danh mục, tỷ trọng, lệnh và sổ không đổi), một lần. */

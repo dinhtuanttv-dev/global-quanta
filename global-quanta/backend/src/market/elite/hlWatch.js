@@ -3,12 +3,14 @@
 //   2. chạy máy trạng thái pzStep cho mọi mã đạt tầng 1 của HL + mã đang giữ + mã còn trong bảng theo dõi,
 //   3. KHOÁ ảnh chụp phiên này (không sửa về sau) và nối nhật ký chuyển trạng thái (elite:hl:watch:log, 400 phiên).
 // Giai đoạn hiện tại CHỈ HIỂN THỊ: PZ_GATE = false -> danh mục chính thức, lệnh mua và sổ theo dõi tiến không đổi một dòng.
+import { hlTradable } from "./eliteHl.js";
 import { detectBox, PZ_RULES, PZ_STATES, PZ_STATE_VI, PZ_VERSION, PZ_WATCH, pzPublic, pzStep } from "./pricePosition.js";
 
 /** Cổng chặn mua ngoài Vùng mua. CHỈ bật sau khi qua kiểm định PZ-r1 (đặc tả mục "Kiểm định trước khi bật cổng"). */
 export const PZ_GATE = false;
 export const PZ_KV = { snapshot: (d) => `elite:hl:watch:${d}`, index: "elite:hl:watch:index", log: "elite:hl:watch:log" };
-const KEEP_SESSIONS = 400, MAX_TICKERS = 150, EXIT_SHOW_SESSIONS = 5, WARMUP_SESSIONS = 40;
+const KEEP_SESSIONS = 400, MAX_TICKERS = 150, EXIT_SHOW_SESSIONS = 5, WARMUP_SESSIONS = 40, LOG_API_ENTRIES = 200;
+const EXIT_TO_VI = { BUY_ZONE: "Về vùng mua", IN_BASE: "Về trong nền", FAILED: "Hỏng nền" };
 const r4 = (x) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : null);
 
 /** Nền cùng phiên từ tài liệu chiến lược: SEPA trước, Base Breakout v2 sau. Tài liệu khác ngày của bảng -> bỏ (không trộn hai phiên). */
@@ -52,7 +54,8 @@ export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({})
     const prevSnap = await previous(date);
     const prevRecs = prevSnap?.snap?.records ?? {};
     // Theo dõi: tầng 1 + đang giữ + mã còn ở bảng theo dõi phiên trước (để đếm phiên rớt tầng 1 / hết hạn).
-    const tracked = [...new Set([...held, ...tier1, ...Object.entries(prevRecs).filter(([, r]) => PZ_WATCH.has(r.state) || PZ_WATCH.has(r.resume?.state)).map(([t]) => t)])].slice(0, MAX_TICKERS);
+    const trackedAll = [...new Set([...held, ...tier1, ...Object.entries(prevRecs).filter(([, r]) => PZ_WATCH.has(r.state) || PZ_WATCH.has(r.resume?.state)).map(([t]) => t)])];
+    const tracked = trackedAll.slice(0, MAX_TICKERS);
     let bars = new Map();
     try { bars = (await ohlcBars(tracked, date)) ?? new Map(); } catch (e) { log.warn?.(`[elite] PZ: không tải được giá OHLC (${e.message})`); }
     let docs = {};
@@ -84,7 +87,7 @@ export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({})
       .map(([ticker, r]) => ({ ticker, date, from: r.from ?? null, to: r.state, reasonVi: r.reasonVi ?? null, held: r.held,
         measures: { x1: r.measures?.x1 ?? null, risk: r.measures?.risk ?? null, x2: r.measures?.x2 ?? null, x3: r.measures?.x3 ?? null, depth: r.measures?.depth ?? null } }));
     const snap = { version: PZ_VERSION, date, builtAt: new Date(now()).toISOString(), prevDate: prevSnap?.date ?? null, warmupSessions: prevSnap ? 0 : WARMUP_SESSIONS, baseDates, sameSession, gate: PZ_GATE,
-      coverage: { tracked: tracked.length, priced: Object.values(records).filter((r) => r.state !== "UNKNOWN").length, withBase: Object.values(records).filter((r) => r.base).length,
+      coverage: { tracked: tracked.length, trackedRaw: trackedAll.length, priced: Object.values(records).filter((r) => r.state !== "UNKNOWN").length, withBase: Object.values(records).filter((r) => r.base).length,
         bySource: Object.values(records).reduce((a, r) => { const k = r.base?.source ?? "NONE"; a[k] = (a[k] ?? 0) + 1; return a; }, {}) },
       records };
     try {
@@ -99,17 +102,18 @@ export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({})
     return snap;
   }
 
-  /** Mã vừa rời bảng theo dõi trong `n` phiên gần nhất (về vùng mua / hỏng nền / hết hạn). */
+  /** Mã vừa rời bảng theo dõi trong `n` phiên gần nhất (về vùng mua / về trong nền / hỏng nền / hết hạn).
+   *  HL-C1 (06/12/2026): thêm đích IN_BASE — trước đây lượt Chờ nền -> Trong nền (25 lượt 13/11–04/12) bị bỏ khỏi danh sách. */
   async function recentExits(date, n = EXIT_SHOW_SESSIONS) {
     const dates = ((await kv(PZ_KV.index))?.dates ?? []).filter((d) => d <= date).slice(-n);
     const from = dates[0] ?? date;
     const lg = (await kv(PZ_KV.log))?.entries ?? [];
-    return lg.filter((e) => e.date >= from && e.date <= date && PZ_WATCH.has(e.from) && (e.to === "BUY_ZONE" || e.to === "FAILED"))
+    return lg.filter((e) => e.date >= from && e.date <= date && PZ_WATCH.has(e.from) && EXIT_TO_VI[e.to])
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12)
-      .map((e) => ({ ticker: e.ticker, date: e.date, to: e.to, kindVi: e.to === "BUY_ZONE" ? "Về vùng mua" : /Hết hạn/.test(e.reasonVi ?? "") ? "Hết hạn" : "Hỏng nền", reasonVi: e.reasonVi, held: e.held }));
+      .map((e) => ({ ticker: e.ticker, date: e.date, to: e.to, kindVi: e.to === "FAILED" && /Hết hạn/.test(e.reasonVi ?? "") ? "Hết hạn" : EXIT_TO_VI[e.to], reasonVi: e.reasonVi, held: e.held }));
   }
 
-  async function log_(date) { const lg = (await kv(PZ_KV.log))?.entries ?? []; return date ? lg.filter((e) => e.date === date) : lg.slice(-200); }
+  async function log_(date) { const lg = (await kv(PZ_KV.log))?.entries ?? []; return date ? lg.filter((e) => e.date === date) : lg.slice(-LOG_API_ENTRIES); }
   async function snapshot(date) { if (date) return kv(PZ_KV.snapshot(date)); const d = ((await kv(PZ_KV.index))?.dates ?? []).at(-1); return d ? kv(PZ_KV.snapshot(d)) : null; }
   return { run, recentExits, log: log_, snapshot };
 }
@@ -118,7 +122,7 @@ export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({})
  * Gắn vị trí giá vào kết quả buildHlPortfolio (HÀM THUẦN — không đổi danh mục, tỷ trọng, lệnh mua hay hàng chờ; chỉ THÊM trường).
  * Ngăn của mã trong danh mục được tính lại sau khi biết lệnh mua phiên này: mã vừa mua mà đang nóng -> Chạy lãi + cờ "mua ngoài vùng mua".
  */
-export function annotatePz({ portfolio, hl }, snap, hlRows, { exits = [], gate = PZ_GATE, tradable = null, sectorOf = () => null } = {}) {
+export function annotatePz({ portfolio, hl }, snap, hlRows, { exits = [], gate = PZ_GATE, tradable = null, sectorOf = () => null, scoreOf = null } = {}) {
   if (!snap?.records) return { portfolio, hl };
   const recs = snap.records, byHl = new Map(hlRows.map((x) => [x.ticker, x]));
   const inPf = new Set(portfolio.map((x) => x.ticker));
@@ -137,11 +141,19 @@ export function annotatePz({ portfolio, hl }, snap, hlRows, { exits = [], gate =
   const queue = (hl.queue ?? []).map((q) => { const p = pub(q.ticker, false, false); return p ? { ...q, pz: p } : q; });
   const queueIlliquid = (hl.queueIlliquid ?? []).map((q) => { const p = pub(q.ticker, false, false); return p ? { ...q, pz: p } : q; });
   const order = { REBASING: 0, COOLING: 1, EXTENDED: 2, FAILED: 3 };
+  // HL-C1 (06/12/2026, docs/hl-state-cycle/01 B1): trường cho sơ đồ chu trình — mã có trong bảng không, đạt tầng 1 không, góc RRG ngành,
+  // thanh khoản theo đúng ngưỡng hlTradable, số phiên rớt tầng 1 liên tiếp, ngày bắt đầu đợt theo dõi. CHỈ THÊM trường (không lọc ở đây).
+  const cycleOf = (t, h) => {
+    const sc = scoreOf ? scoreOf(t) : undefined, r = recs[t];
+    return { inPanel: Boolean(h), pass1: h ? Boolean(h.pass1) : null, rrg: h?.rrg ?? null,
+      ...(scoreOf ? { advBn: r4(sc?.advBn), tradableWhy: hlTradable(sc) } : {}),
+      offT1: r?.counters?.offT1 ?? 0, episodeSince: r?.watchSince ?? null };
+  };
   const watch = [
     ...portfolio2.filter((x) => x.hl.pz.lane === "RUNNER").map((x) => ({ ticker: x.ticker, hlRank: x.hl.rank, cls: x.hl.cls, sectorKey: x.sectorKey, held: true, weight: x.weight, sinceRet: x.hl.sinceRet ?? null, pz: x.hl.pz })),
     ...Object.keys(recs).filter((t) => !inPf.has(t) && PZ_WATCH.has(recs[t].state)).map((t) => {
       const h = byHl.get(t);
-      return { ticker: t, hlRank: h?.rank ?? null, cls: h?.cls ?? null, sectorKey: sectorOf(t), held: false, weight: null, sinceRet: null, pz: pub(t, false, false) };
+      return { ticker: t, hlRank: h?.rank ?? null, cls: h?.cls ?? null, sectorKey: sectorOf(t), held: false, weight: null, sinceRet: null, pz: pub(t, false, false), ...cycleOf(t, h) };
     }),
   ].sort((a, b) => Number(b.held) - Number(a.held) || (order[a.pz.state] ?? 9) - (order[b.pz.state] ?? 9) || (a.hlRank ?? 9999) - (b.hlRank ?? 9999));
   const counts = Object.fromEntries(PZ_STATES.map((s) => [s, 0]));
@@ -160,6 +172,9 @@ export function annotatePz({ portfolio, hl }, snap, hlRows, { exits = [], gate =
         version: snap.version, gate, rules: PZ_RULES, stateVi: PZ_STATE_VI, counts, date: snap.date, baseDates: snap.baseDates, sameSession: snap.sameSession, coverage: snap.coverage,
         coreWeight: sum("CORE"), runnerWeight: sum("RUNNER"),
         coreNames: portfolio2.filter((x) => x.hl.pz.lane === "CORE").length, runnerNames: portfolio2.filter((x) => x.hl.pz.lane === "RUNNER").length,
+        // HL-C1 B3/B4: mã vừa mất vị trí giá phiên này (thiếu nến / lệch phiên — không phải chuyển trạng thái thật) và các giới hạn của lớp PZ.
+        gaps: Object.entries(recs).filter(([, r]) => r.state === "UNKNOWN" && r.from && r.from !== "UNKNOWN").map(([t]) => t).sort(),
+        limits: { maxTickers: MAX_TICKERS, trackedRaw: snap.coverage?.trackedRaw ?? null, logApiEntries: LOG_API_ENTRIES, keepSessions: KEEP_SESSIONS, exitShowSessions: EXIT_SHOW_SESSIONS },
         modeVi: gate ? "Cổng vị trí giá: đang bật — chỉ mua mới mã ở Vùng mua." : "Vị trí giá: chỉ hiển thị, chưa ảnh hưởng lệnh mua (chờ kiểm định PZ-r1).",
       },
     },

@@ -213,7 +213,7 @@ export function HlWatchPanel({ rows, exits, meta, onOpenTicker, secName, liqBadg
       {exits.length > 0 && (
         <div className="mt-2 rounded border border-white/10 bg-white/[0.02] px-2 py-1.5 text-[10.5px]" data-testid="hl-watch-exits">
           <b className="text-slate-300">Vừa rời bảng:</b>{" "}
-          {exits.map((e, i) => <span key={`${e.ticker}-${e.date}`}>{i ? " · " : ""}<b className={e.to === "BUY_ZONE" ? "text-emerald-300" : "text-rose-300"}>{e.ticker}</b> <span className="text-slate-400">{e.kindVi} {fmtDate(e.date).slice(0, 5)}</span></span>)}
+          {exits.map((e, i) => <span key={`${e.ticker}-${e.date}`}>{i ? " · " : ""}<b className={e.to === "FAILED" ? "text-rose-300" : "text-emerald-300"}>{e.ticker}</b> <span className="text-slate-400">{e.kindVi} {fmtDate(e.date).slice(0, 5)}</span></span>)}
         </div>
       )}
       <p className="mt-1.5 text-[10px] text-slate-500" data-testid="hl-watch-mode">{meta.modeVi} Ngưỡng ghi là khởi điểm, chưa kiểm định trên dữ liệu Việt Nam.</p>

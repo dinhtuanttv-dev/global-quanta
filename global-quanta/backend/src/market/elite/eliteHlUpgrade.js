@@ -157,6 +157,7 @@ export function buildHlPortfolioV11(args, ctx = {}, opts = HL_V11) {
     else if (legal.get(q.ticker)) q.legal = legal.get(q.ticker);
   }
   for (const a of H.hl.against ?? []) if (pending.has(a.ticker)) { a.rrg = -2; a.rrgVi = "Tụt hậu (chưa xác nhận)"; }
+  for (const c of H.hl.candidates ?? []) if (legal.get(c.ticker)) c.legal = legal.get(c.ticker); // HL-C1: lưu ý pháp lý (mức đỏ đã vào hàng chờ qua cổng)
 
   // Dòng đối chiếu v1 (không phải sổ): cùng danh mục phiên trước, luật E4-HL v1 nguyên bản hôm nay khác gì.
   let v1Diff = null;
