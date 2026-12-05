@@ -21,7 +21,7 @@ describe("lớp phủ cảnh báo trên chart", () => {
   it("Top-Fit: vòng nét đứt + chuông chờ; hội tụ nến: vòng phát sáng theo chiều; rê chuột -> emphasis", () => {
     const items = alertOverlayItems({
       topFit: { id: "fit:x", date: "2026-11-27", price: 1725.4, label: "Dự kiến phá vỡ" },
-      confluence: [{ date: "2026-11-20", price: 1660, kind: "hammer", direction: "bull", label: "Búa / Pinbar tăng", level: "Thất bại 50%", levelPrice: 1660 }],
+      confluence: [{ date: "2026-11-20", price: 1660, kind: "hammer", direction: "bull", label: "Búa / Pinbar tăng", level: "Thất bại 50%", levelPrice: 1660, where: "fail" }],
       emphasisId: "fit:x",
     }) as Ring[];
     expect(items.map((x) => [x.interactiveId, !!x.dashed, x.bell ?? null, !!x.glow, !!x.emphasis])).toEqual([
