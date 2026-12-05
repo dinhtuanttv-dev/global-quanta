@@ -79,6 +79,8 @@ export const PARITY_MANIFEST = [
   LAYER("maSet", "EMA 21 · 50 · 100 + MA 200 (25/10)", "Lớp & pane"), LAYER("ichimoku", "Mây Ichimoku 9/26/52 (25/10)", "Lớp & pane"), LAYER("bollinger", "Bollinger Bands", "Lớp & pane"), LAYER("supertrend", "SuperTrend", "Lớp & pane"), LAYER("msgarch", "Dải rủi ro MS-GARCH", "Lớp & pane"), LAYER("adx", "Pane ADX · DI± (R4)", "Lớp & pane", true),
   LAYER("orderflow", "Pane Order Flow (delta / CVD)", "Lớp & pane"), LAYER("foreign", "Pane Khối ngoại", "Lớp & pane"),
   LAYER("vprofile", "Volume Profile", "Lớp & pane"), LAYER("avwap", "Anchored VWAP", "Lớp & pane"),
+  LAYER("smcMsb", "Cấu trúc MSB (SM3, 05/12)", "Lớp & pane"), LAYER("smcOb", "Order Block (SM3, 05/12)", "Lớp & pane"),
+  LAYER("smcObHist", "OB đã thủng · mờ (SM3, 05/12)", "Lớp & pane"), LAYER("smcObStats", "Thẻ Thống kê OB (SM3, 05/12)", "Lớp & pane", false, "[data-testid=smc-ob-stats]"),
   LAYER("smc", "SMC (OB, FVG, BOS/CHoCH, thanh khoản, premium/discount)", "Lớp & pane"), LAYER("vsa", "VSA", "Lớp & pane"),
   LAYER("wyckoff", "Wyckoff · vùng nén (v2)", "Lớp & pane"), LAYER("corporate", "Sự kiện quyền ■", "Lớp & pane"),
   LAYER("pring", "Mô hình giá (Pring)", "Lớp & pane"), LAYER("wyckoffPro", "Wyckoff Pro (thử nghiệm · mô tả, 04/12)", "Lớp & pane"), LAYER("wyckoffProFailed", "Wyckoff Pro · cấu trúc thất bại (04/12)", "Lớp & pane"),

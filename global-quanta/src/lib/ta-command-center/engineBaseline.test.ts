@@ -35,7 +35,11 @@ function canon(v: unknown): unknown {
   return v;
 }
 const fp = (v: unknown) => createHash("sha256").update(JSON.stringify(canon(v))).digest("hex").slice(0, 16);
-const ALL_ON = Object.fromEntries(Object.keys(DEFAULT_LAYER_STATE).map((k) => [k, true])) as unknown as LayerState;
+// 05/12/2026 (SM3): lớp MSB / Order Block mới chỉ cộng thêm -> giữ tắt ở đây và bỏ 3 trường SmcState mới khỏi vân tay,
+// để bản ghi nền chứng minh đầu ra CŨ không đổi (cảnh SM3 có test riêng trong chart/smcSm3.test.ts).
+const SM3_KEYS = new Set(["smcMsb", "smcOb", "smcObHist", "smcObStats"]);
+const smcPreSm3 = ({ msb: _m, obMap: _o, obCounts: _c, ...rest }: ReturnType<AnalysisController["getSmc"]>) => rest;
+const ALL_ON = Object.fromEntries(Object.keys(DEFAULT_LAYER_STATE).map((k) => [k, !SM3_KEYS.has(k)])) as unknown as LayerState;
 const countBy = <T,>(xs: T[], f: (x: T) => string) => Object.fromEntries(Object.entries(xs.reduce<Record<string, number>>((m, x) => ({ ...m, [f(x)]: (m[f(x)] ?? 0) + 1 }), {})).sort());
 
 function fingerprint(symbol: "FPT" | "VNINDEX", tf: "D" | "W") {
@@ -69,7 +73,7 @@ function fingerprint(symbol: "FPT" | "VNINDEX", tf: "D" | "W") {
       elliottDayPoints: mtf.day?.scenario?.points?.length ?? 0, chochN: a.backtest.chochBull.n + a.backtest.chochBear.n, v3Scenarios: scenarios.length, structureStage: doc.structure?.context?.[tf === "W" ? "W" : "D"]?.stage ?? null,
     },
     hash: {
-      analyze: fp(a), smc: fp(smc), vsa: fp(vsa), wyckoff: fp(wy), backtest: fp(a.backtest), oscillators: fp([rsi, macd, adx]),
+      analyze: fp(a), smc: fp(smcPreSm3(smc)), vsa: fp(vsa), wyckoff: fp(wy), backtest: fp(a.backtest), oscillators: fp([rsi, macd, adx]),
       elliottMtf: fp(mtf), waveTree: fp(tree), scenarios: fp(scenarios), elliottProSummary: fp(elliottProSummary(pro)),
       scene: fp(scene), structureDoc: fp(doc), structureScene: st, structureMarkers: fp(structureMarkers(bars, tf, doc, "deep")), structureLevels: fp(structureLevels(doc, "trade", bars[bars.length - 1].close)),
     },

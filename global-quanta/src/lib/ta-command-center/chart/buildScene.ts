@@ -91,6 +91,35 @@ export function preConfirm(items: SceneItem[], origin: string, confirmed: string
   return confirmed;
 }
 
+/**
+ * SM3 (05/12/2026, docs/smc-ob-probability/00 §3.3): MSB = đoạn ngang từ đỉnh / đáy bị phá tới nến phá + nhãn "MSB" / "CHoCH"
+ * (nét đậm khi có displacement). OB = vùng tới khi thủng / hết hạn + vòng tròn ở nến gốc + nhãn "OB tăng / giảm".
+ * KHÔNG ghi % trên OB: OBP-r1 KHÔNG ĐẠT (tỉ lệ giữ vùng ≈ 50% cho mọi OB). OB đã thủng / hết hạn chỉ vẽ (mờ) khi bật "lịch sử".
+ */
+export function smcSm3Items(smc: SmcState, layers: LayerState | null): SceneItem[] {
+  const out: SceneItem[] = [];
+  if (layers?.smcMsb) {
+    for (const m of smc.msb) {
+      const c = dirColor(m.type);
+      out.push({ kind: "hline", t1: m.pivotDate, t2: m.date, price: m.level, color: rgba(c, m.displaced ? 0.95 : 0.6), width: m.displaced ? 2 : 1, dash: m.displaced ? undefined : [4, 3],
+        label: { text: m.kind === "CHoCH" ? "CHoCH" : "MSB", color: c, priority: m.kind === "CHoCH" ? LABEL_PRIORITY.choch : LABEL_PRIORITY.bos } });
+    }
+  }
+  if (layers?.smcOb) {
+    for (const ob of smc.obMap) {
+      const ended = ob.endDate != null;
+      if (ended && !layers.smcObHist) continue;
+      const c = dirColor(ob.type);
+      const a = ended ? 0.35 : 1;
+      const from = ended ? ob.date : preConfirm(out, ob.date, ob.confirmedDate, { top: ob.top, bottom: ob.bottom }, c);
+      out.push({ kind: "zone", t1: from, t2: ob.endDate, top: ob.top, bottom: ob.bottom, fill: rgba(c, 0.13 * a), stroke: rgba(c, 0.45 * a), dash: ob.status === "MITIGATED" ? [3, 3] : ended ? [1, 3] : undefined,
+        label: { text: `${ob.type === "bullish" ? "OB tăng" : "OB giảm"}${ob.broken ? " · đã thủng" : ob.status === "EXPIRED" ? " · hết hạn" : ob.status === "MITIGATED" ? " · đã chạm" : ""}`, color: rgba(c, ended ? 0.6 : 1), priority: ended ? LABEL_PRIORITY.other : LABEL_PRIORITY.obActive } });
+      out.push({ kind: "ring", t: ob.date, price: (ob.top + ob.bottom) / 2, color: rgba(c, ended ? 0.4 : 0.9), r: 5, width: 1.5 });
+    }
+  }
+  return out;
+}
+
 export function buildScene(inp: SceneInput): Scene {
   const items: SceneItem[] = [];
   const { bars, smc, layers } = inp;
@@ -112,7 +141,8 @@ export function buildScene(inp: SceneInput): Scene {
         label: { text: `OTE ${pd.legDir === "bullish" ? "▲" : "▼"} · ${pd.currentZone === "premium" ? "Premium" : pd.currentZone === "discount" ? "Discount" : "EQ"}`, color: GQ_COLORS.amber, priority: LABEL_PRIORITY.other } });
     }
     // R2 point-in-time: phần từ nến gốc tới nến XÁC NHẬN vẽ mờ, nét đứt (lúc đó chưa ai biết vùng này); từ nến xác nhận vẽ đậm.
-    for (const ob of smc.obs) {
+    // SM3: bật lớp "Order Block" thì OB do lớp đó vẽ (tránh trùng); lớp SMC cũ giữ FVG / thanh khoản / PD.
+    for (const ob of layers.smcOb ? [] : smc.obs) {
       const c = dirColor(ob.type);
       const from = preConfirm(items, ob.date, ob.confirmedDate, { top: ob.top, bottom: ob.bottom }, c);
       items.push({ kind: "zone", t1: from, t2: null, top: ob.top, bottom: ob.bottom, fill: rgba(c, 0.13), stroke: rgba(c, 0.45),
@@ -131,6 +161,8 @@ export function buildScene(inp: SceneInput): Scene {
         label: { text: l.type === "EQH" ? "BSL" : "SSL", color: c, priority: LABEL_PRIORITY.liquidity } });
     }
   }
+
+  items.push(...smcSm3Items(smc, layers));
 
   const w = inp.wyckoff;
   if (layers?.wyckoff && w && w.rangeHigh !== null && w.rangeLow !== null && w.rangeStartDate) {

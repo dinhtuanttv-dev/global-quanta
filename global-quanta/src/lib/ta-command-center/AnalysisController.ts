@@ -16,6 +16,12 @@ import type { OhlcvBar } from "./types";
 export interface OrderBlock { date: string; confirmedDate?: string | null; type: Dir; top: number; bottom: number; mitigated: boolean; mitigatedAt: string | null; status: ObStatus; kind: "BOS" | "CHoCH" }
 export interface FairValueGap { startDate: string; endDate: string; type: Dir; top: number; bottom: number; filled: boolean; filledAt: string | null; state: FvgState; filledPct: number }
 export interface BreakOfStructure { date: string; type: Dir; brokenLevel: number; displaced: boolean }
+/** SM3: phá vỡ cấu trúc để vẽ đoạn MSB — từ đỉnh / đáy bị phá (pivotDate) tới nến phá (date). */
+export interface MsbView { date: string; pivotDate: string; type: Dir; level: number; kind: "BOS" | "CHoCH"; displaced: boolean }
+/** SM3: OB mọi trạng thái để vẽ — endDate = ngày thủng / hết hạn (null = còn hiệu lực, kéo tới mép phải). */
+export interface ObMapView extends OrderBlock { endDate: string | null; broken: boolean }
+export const SMC_MSB_LIMIT = 6;
+export const SMC_OBMAP_LIMIT = 12;
 export interface LiquidityPool { date: string; confirmedDate?: string | null; price: number; type: "EQH" | "EQL"; touches: number; state: PoolState; stateDate: string | null }
 export interface PremiumDiscountZone { swingHigh: number; swingLow: number; midpoint: number; oteLow: number; oteHigh: number; currentZone: "premium" | "discount" | "equilibrium"; legDir: Dir; startDate: string }
 export interface SmcTotals { obs: number; fvgs: number; bos: number; choch: number; liquidity: number; sweeps: number }
@@ -41,6 +47,10 @@ export interface SmcState {
   sweeps: LiquidityPool[];
   /** Tổng số thật trên toàn bộ nến — các mảng trên chỉ là vài đối tượng CÒN HIỆU LỰC gần nhất để vẽ. */
   totals: SmcTotals;
+  /** SM3: MSB gần nhất (BOS + CHoCH, tối đa 6) · OB gần nhất mọi trạng thái (tối đa 12) · đếm OB theo trạng thái trên toàn chuỗi. */
+  msb: MsbView[];
+  obMap: ObMapView[];
+  obCounts: { active: number; mitigated: number; breaker: number; expired: number };
 }
 
 /** Danh sách đầy đủ (mọi trạng thái) cho Confluence Log — trendline/zone vẽ ở giai đoạn cũ vẫn đối chiếu được. */
@@ -49,6 +59,7 @@ export interface SmcFull { obs: OrderBlock[]; fvgs: FairValueGap[]; bos: BreakOf
 export const EMPTY_SMC: SmcState = {
   obs: [], fvgs: [], bos: [], choch: [], liquidity: [], premiumDiscount: null, sweeps: [],
   totals: { obs: 0, fvgs: 0, bos: 0, choch: 0, liquidity: 0, sweeps: 0 },
+  msb: [], obMap: [], obCounts: { active: 0, mitigated: 0, breaker: 0, expired: 0 },
 };
 
 export interface ChochBacktest { bullish: EventStudyResult; bearish: EventStudyResult; engineVersion: string }
@@ -100,6 +111,21 @@ export function toSmcState(a: Analysis, dateAt: DateAt = noDate): SmcState {
       startDate: dr.highIndex < dr.lowIndex ? dr.highDate : dr.lowDate,
     } : null,
     totals: { obs: a.counts.orderBlocks, fvgs: a.counts.fvgs, bos: a.counts.bos, choch: a.counts.choch, liquidity: a.counts.liquidity, sweeps: a.counts.sweeps },
+    msb: a.structure.slice(-SMC_MSB_LIMIT).flatMap((e) => {
+      const pivotDate = dateAt(e.pivotIndex);
+      return pivotDate ? [{ date: e.date, pivotDate, type: e.dir, level: e.level, kind: e.kind, displaced: e.displaced }] : [];
+    }),
+    obMap: a.orderBlocks.slice(-SMC_OBMAP_LIMIT).map((z) => ({
+      ...obView(z, dateAt),
+      endDate: z.status === "BREAKER" || z.status === "EXPIRED" ? z.statusDate : null,
+      broken: z.status === "BREAKER",
+    })),
+    obCounts: {
+      active: a.orderBlocks.filter((z) => z.status === "ACTIVE").length,
+      mitigated: a.orderBlocks.filter((z) => z.status === "MITIGATED").length,
+      breaker: a.orderBlocks.filter((z) => z.status === "BREAKER").length,
+      expired: a.orderBlocks.filter((z) => z.status === "EXPIRED").length,
+    },
   };
 }
 
