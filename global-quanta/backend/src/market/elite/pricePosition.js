@@ -166,7 +166,10 @@ export function pzStep({ bars, base, prev: prev0 = null, ctx, cfg = PZ_RULES }) 
   const prevState = prev?.state ?? null;
   let state, missing = [], reasonVi = null;
 
-  const enterHot = () => { state = "EXTENDED"; hStar = m.C; hStarDate = date; watchSince ??= date; reasonVi = `Tăng nóng: ${why.map((k) => HOT_VI[k]).join(", ")}`; };
+  // HL-C1 C1 (06/12/2026, sửa đổi S2 của PZ-r1): vào Tăng nóng từ NGOÀI bảng theo dõi (kể cả ngay sau Hỏng nền / Hết hạn) là ĐỢT MỚI ->
+  // tuổi đợt tính từ hôm nay. Trước đây `??=` giữ ngày của đợt cũ còn lưu trong bản ghi FAILED -> đợt mới có thể "Hết hạn" ngay phiên sau.
+  // Vượt đỉnh lại TRONG cùng đợt (Hạ nhiệt / Dựng nền mới -> Tăng nóng) vẫn giữ ngày bắt đầu đợt.
+  const enterHot = () => { state = "EXTENDED"; hStar = m.C; hStarDate = date; watchSince = PZ_WATCH.has(prevState) ? watchSince ?? date : date; reasonVi = `Tăng nóng: ${why.map((k) => HOT_VI[k]).join(", ")}`; };
   const depth = hStar > 0 ? 1 - m.C / hStar : null;
   const rsHolds = (() => {
     const rs = ctx.rs; if (!rs?.length || !hStarDate) return null;

@@ -160,3 +160,29 @@ test("Tăng nóng -> về lại nền cũ: hết mọi độ đo nóng 2 phiên 
   assert.ok(iBack > iHot, `phải về vùng mua của nền cũ: ${states.join(",")}`);
   assert.match(seq[iBack].reasonVi, /nền cũ/);
 });
+
+test("HL-C1 C1: Hỏng nền (Hết hạn) rồi tăng nóng NGAY phiên kế -> đợt mới bắt đầu từ ngày vào lại, không 'Hết hạn' tức thì vì mang ngày đợt cũ", () => {
+  const up = rise(100, 8, 0.045), top = up.at(-1);
+  const tail = Array.from({ length: 70 }, (_, i) => top * 0.93 * (1 + 0.03 * Math.sin(i * 1.7)));
+  const base = mk([...flat(70, 100), ...up, ...tail]);
+  const seq = run(base, { start: 76 });
+  const iF = seq.findIndex((r) => r.state === "FAILED" && /Hết hạn/.test(r.reasonVi ?? ""));
+  assert.ok(iF > 0, seq.map((r) => r.state).slice(-8).join(","));
+  const kF = 76 + iF, failed = seq[iF];
+  assert.ok(failed.watchSince, "bản ghi Hỏng nền còn giữ ngày bắt đầu đợt cũ (để giải trình)");
+  // Giá bật mạnh ngay từ phiên kế sau Hỏng nền.
+  const closes = base.slice(0, kF + 1).map((b) => b.close);
+  const bars = mk([...closes, closes.at(-1) * 1.25, ...rise(closes.at(-1) * 1.25, 7, 0.03)]);
+  let prev = failed; const out = [];
+  for (let k = kF + 1; k < bars.length; k++) {
+    const b = bars.slice(0, k + 1);
+    prev = pzStep({ bars: b, base: null, prev, ctx: { date: b.at(-1).date, held: false, tier1: true, exchange: "HOSE", rs: null } });
+    out.push(prev);
+  }
+  const iHot = out.findIndex((r) => r.state === "EXTENDED");
+  assert.ok(iHot >= 0 && out.slice(0, iHot).every((r) => r.state === "FAILED" || !["NO_SETUP", "IN_BASE", "BUY_ZONE"].includes(r.state)), `vào lại Tăng nóng trực tiếp từ Hỏng nền: ${out.map((r) => r.state).join(",")}`);
+  const hot = out[iHot];
+  assert.equal(hot.from, "FAILED");
+  assert.equal(hot.watchSince, hot.since, "đợt mới: watchSince = ngày vào lại Tăng nóng");
+  assert.ok(!out.slice(iHot + 1).some((r) => /Hết hạn/.test(r.reasonVi ?? "")), `không hết hạn tức thì: ${out.map((r) => `${r.state}${/Hết hạn/.test(r.reasonVi ?? "") ? "(hết hạn)" : ""}`).join(",")}`);
+});
