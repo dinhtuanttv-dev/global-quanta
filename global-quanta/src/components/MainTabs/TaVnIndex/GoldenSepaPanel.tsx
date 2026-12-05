@@ -65,7 +65,7 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
   const n1 = rows.filter((r) => r.confirms.length >= 1).length, n2 = rows.filter((r) => r.confirms.length >= 2).length;
 
   return (
-    <section style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(245,158,11,0.25)" }} className="rounded-xl p-3 space-y-2.5" aria-label="Golden SEPA" data-testid="golden-sepa">
+    <section className="ta-filter-panel rounded-xl p-3 space-y-2.5" aria-label="Golden SEPA" data-testid="golden-sepa">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[10px] font-bold text-slate-300 uppercase flex items-center gap-1.5">
           <Star className="w-3 h-3 text-amber-400" /> Golden SEPA
@@ -117,7 +117,7 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
                 <Fragment key={r.ticker}>
                   <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))}`} onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="golden-sepa-row">
                     <td className="py-1.5">
-                      <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-0.5 font-black text-amber-400 hover:text-amber-300" aria-label={`Phân tích chuyên sâu ${r.ticker}`}>
+                      <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-0.5 font-semibold text-slate-100 hover:text-white" aria-label={`Phân tích chuyên sâu ${r.ticker}`}>
                         <ChevronRight className={`w-3 h-3 transition-transform ${open === r.ticker ? "rotate-90" : ""}`} />{r.ticker}
                       </button>
                       <span className="block text-[10px] text-slate-600 truncate max-w-[9rem]">{r.sector ?? "—"}</span>
@@ -128,7 +128,7 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
                     <td className="py-1.5 text-right font-mono font-bold text-slate-200 whitespace-nowrap" style={{ paddingRight: 12 }}>{r.score.toFixed(1).replace(".", ",")}</td>
                     <td className="py-1.5" data-testid="golden-sepa-confirms">
                       <span className="font-mono text-slate-300 mr-1">{confirms.length}/{GOLDEN_SOURCES}</span>
-                      {confirms.map((c) => <span key={c.key} title={`${c.label}: ${c.detail}`} className="inline-block mr-0.5 text-[10px] px-1 py-0.5 rounded border border-amber-500/40 text-amber-200">{CONFIRM_SHORT[c.key]}</span>)}
+                      {confirms.map((c) => <span key={c.key} title={`${c.label}: ${c.detail}`} className="inline-block mr-0.5 text-[10px] px-1 py-0.5 rounded border border-white/15 text-slate-200">{CONFIRM_SHORT[c.key]}</span>)}
                     </td>
                     <td className="py-1.5 hidden sm:table-cell">{r.metrics.pattern ? <><span className="text-slate-200">{r.metrics.pattern}</span><span className="block text-[10px] font-mono text-amber-200/90">{r.metrics.footprint}</span></> : <span className="text-slate-600">—</span>}</td>
                     <td className="py-1.5 text-right"><span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-slate-500/10 text-slate-300 whitespace-nowrap">{r.status ? STATUS_VI[r.status] ?? r.status : "—"}</span></td>
@@ -137,7 +137,7 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
                     <DeepRow width={frameW}>
                       <div className="px-3 pt-2 flex flex-wrap gap-1.5 text-[10px]" data-testid="golden-sepa-confirm-strip">
                         <span className="text-slate-500">Xác nhận chéo:</span>
-                        {confirms.length ? confirms.map((c) => <span key={c.key} className="px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-200">{c.label} · {c.detail}</span>) : <span className="text-slate-400">chưa có bộ lọc nào khác xác nhận</span>}
+                        {confirms.length ? confirms.map((c) => <span key={c.key} className="px-1.5 py-0.5 rounded border border-white/15 text-slate-200">{c.label} · {c.detail}</span>) : <span className="text-slate-400">chưa có bộ lọc nào khác xác nhận</span>}
                       </div>
                       <StructureDeepBlock ticker={r.ticker} row={structureRows.byTicker.get(r.ticker)} onOpenChart={onSelectTicker} />
                       <SepaDeepPanel row={r} doc={doc} onClose={() => setOpen(null)} onOpenChart={onSelectTicker} onOpenVision={onOpenVision} />

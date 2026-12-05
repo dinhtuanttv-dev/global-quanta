@@ -290,3 +290,21 @@
 /* Dải KPI ~72px + khe 6px → chart bớt 78px để đáy chart giữ nguyên như trước P4. */
 .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(460px, calc(100dvh - 303px), 920px); }
 @container ws (max-width: 759px) { .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(320px, 56dvh, 600px); } }
+
+/* ───────────── P5 (05/12/2026): thống nhất vỏ 7 bảng bộ lọc ─────────────
+   Bỏ viền màu riêng từng bảng (tím / cyan / cam / xanh trời / xanh lá) → một vỏ kính tối chung.
+   Bề mặt cố định → không blur (hàng rào 4). Màu MANG NGHĨA (hạng, trạng thái, THỬ NGHIỆM, cảnh báo, tăng/giảm) giữ nguyên.
+   Reset toàn cục (App.css) xoá đệm/khe ngoài .tw-scope → đặt đệm vỏ + khe giữa khối con bằng CSS ở đây. */
+.ta-glass .ta-filter-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0.01) 100%), var(--ta-glass-2);
+  border: 1px solid var(--q-line-2); border-radius: 22px; box-shadow: var(--ta-specular);
+  padding: 14px 16px;
+}
+.q-ui .ta-glass .ta-filter-panel { border-radius: 22px; } /* thắng .q-ui .rounded-xl (bo 10px) */
+.ta-glass .ta-filter-panel > * + * { margin-top: 10px; }
+/* Đầu bảng dính: nền đặc tông than (không còn slate-950 xanh), chữ nhãn xám. */
+.ta-glass .ta-filter-panel thead.sticky { background: rgba(12, 17, 21, 0.97); }
+.ta-glass .ta-filter-panel thead th { color: var(--q-text-3); }
+/* Dòng bảng: phân cách trắng mờ thay slate. */
+.ta-glass .ta-filter-panel tbody tr { border-color: rgba(255, 255, 255, 0.06); }
+@media (max-width: 759px) { .q-ui .ta-glass .ta-filter-panel { padding: 12px; border-radius: 18px; } }

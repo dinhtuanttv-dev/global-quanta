@@ -86,7 +86,7 @@ export default function ConvergenceDeepPanel({ row, doc, onClose, onOpenChart, o
         <ScoreRing score={conv?.score ?? row.metrics.score} grade={grade} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-lg font-black text-amber-400 tracking-wide">{row.ticker}</span>
+            <span className="text-lg font-semibold text-slate-50 tracking-wide">{row.ticker}</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${buy ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>
               {buy ? "▲ Tích luỹ · phía mua" : "▼ Phân phối · phía bán"}
             </span>

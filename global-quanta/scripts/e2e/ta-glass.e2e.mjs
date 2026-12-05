@@ -1,6 +1,6 @@
 // Tab Kỹ thuật — chuẩn "kính tối" (T-011, docs/quanta-ui-v2/01 §7), 2 khổ (1920, 390), cả 2 tab con.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/ta-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
-// P1 + P2 + P3 + P4. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
+// P1–P5. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
 //       số trong bảng vẫn IBM Plex Mono; menu chính KHÔNG đổi phông / nền; 0 lỗi trang; 0 tràn ngang. Đếm chữ < 11px (báo, chưa chặn — P2–P5).
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -171,6 +171,32 @@ for (const W of [1920, 390]) {
     if (OUT) await ring.screenshot({ path: path.join(OUT, `ta-glass-ring-${W}.png`) }).catch(() => {});
   }
   if (OUT) await p.screenshot({ path: path.join(OUT, `ta-glass-filters-${W}.png`), fullPage: false });
+
+  // P5: cả 7 bộ lọc — một vỏ kính chung (viền trung tính, không xanh / cam), mã cổ phiếu chữ trắng.
+  for (const key of ["pattern", "convergence", "golden", "camslim", "base-breakout", "sepa", "aichart"]) {
+    await p.locator(`[data-subtab="${key}"]`).click();
+    const panel = p.locator('[data-testid="ta-filters-pane"] .ta-filter-panel').first();
+    await panel.waitFor({ timeout: 60_000 }).catch(() => {});
+    await p.locator('[data-testid="ta-filters-pane"] .ta-filter-panel tbody tr, [data-testid="cv-hero"]').first().waitFor({ timeout: 45_000 }).catch(() => {});
+    const r = await p.evaluate(() => {
+      const el = document.querySelector('[data-testid="ta-filters-pane"] .ta-filter-panel');
+      if (!el) return null;
+      const cs = getComputedStyle(el), rgb = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const [r, g, b] = rgb(cs.borderTopColor);
+      const tick = el.querySelector('button[aria-label^="Phân tích chuyên sâu"], [data-testid="cv-hero"] .text-lg');
+      const [tr, tg, tb] = tick ? rgb(getComputedStyle(tick).color) : [];
+      return { border: cs.borderTopColor, neutral: Math.max(Math.abs(r - g), Math.abs(g - b)) <= 12, radius: cs.borderTopLeftRadius, pad: cs.paddingLeft,
+        tick: tick ? `${tick.textContent.trim().slice(0, 8)} ${getComputedStyle(tick).color}` : "", tickWhite: tick ? (/^oklch/.test(getComputedStyle(tick).color) ? tr >= 0.9 && tg <= 0.03 : Math.min(tr, tg, tb) >= 215 && Math.max(Math.abs(tr - tg), Math.abs(tg - tb)) <= 12) : null };
+    });
+    check(W, !!r && r.neutral && /^(22|18)px$/.test(r.radius) && parseFloat(r.pad) >= 12, `[${key}] vỏ kính chung (viền ${r?.border}, bo ${r?.radius}, đệm ${r?.pad})`);
+    if (r && r.tickWhite !== null) check(W, r.tickWhite, `[${key}] mã cổ phiếu chữ trắng (${r.tick})`);
+    else console.log(`  · [${W}] [${key}] chưa có dòng dữ liệu để kiểm màu mã`);
+    await p.waitForTimeout(1000);
+    const sel = await p.evaluate(() => [...document.querySelectorAll('[data-testid="ta-filter-tabs"] [aria-selected="true"]')].map((e) => e.getAttribute("data-subtab")).join(","));
+    const lit = await p.evaluate(() => [...document.querySelectorAll('[data-testid="ta-filter-tabs"] [data-subtab]')].filter((e) => !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor)).map((e) => e.getAttribute("data-subtab")).join(","));
+    check(W, sel === key && lit === key, `[${key}] đúng tab đang chọn, chỉ tab đó có nền (aria-selected: ${sel}; có nền: ${lit})`);
+    if (OUT && W >= 1100) await p.screenshot({ path: path.join(OUT, `ta-glass-p5-${key}.png`), fullPage: false });
+  }
   check(W, errs.length === 0, `0 lỗi trang${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);
   await ctx.close();
 }
