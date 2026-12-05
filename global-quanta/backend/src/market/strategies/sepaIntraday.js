@@ -64,13 +64,10 @@ export function corpFactor(events, { scanDate, quoteDate, prevClose }) {
 }
 
 /**
- * @param doc        KV strategies:sepa
- * @param quotes     { [symbol]: Quote } (getQuotes)
- * @param firstSeen  Map<"date|symbol|state", ISO> — thời điểm đầu tiên thấy trạng thái phá vỡ trong ngày (route lưu bền vào KV)
- * @param corpEvents Map<symbol, event[]> — sự kiện quyền đã chuẩn hoá (corporateActions); thiếu -> chỉ phát hiện qua giá tham chiếu
- * @param missing    mã không lấy được giá (lô lỗi) -> reason NO_QUOTE
+ * IA2: bối cảnh phiên dùng chung cho mọi bộ lọc (SEPA và engine trigger) — pha từng sàn, chế độ bản quét.
+ * NEXT: bản quét đã gồm phiên hôm nay (sau ATC) -> mức dành cho phiên kế tiếp; STALE: thiếu phiên liền trước -> tạm ngừng.
  */
-export function buildSepaIntraday({ doc, quotes, now = new Date(), firstSeen = new Map(), corpEvents = new Map(), missing = [] }) {
+export function sessionContext(now, scanDate) {
   const today = vnDate(now);
   const nowMin = vnParts(now).minutes;
   const tradingToday = isTradingDay(now);
@@ -78,59 +75,83 @@ export function buildSepaIntraday({ doc, quotes, now = new Date(), firstSeen = n
   const session = phases.HOSE === "CLOSED" && LIVE_PHASES.includes(phases.UPCOM) ? "PT" : phases.HOSE;
   const live = Object.values(phases).some((p) => LIVE_PHASES.includes(p));
   const minutes = LIVE_PHASES.includes(phases.HOSE) ? hoseMinutesElapsed(nowMin) : session === "PRE_OPEN" ? 0 : 255;
-  const scanDate = doc?.dataAsOf ?? null;
   const expected = expectedScanDate(now);
-  // NEXT: bản quét đã gồm phiên hôm nay (sau ATC) -> pivot dành cho phiên kế tiếp; STALE: thiếu phiên liền trước -> tạm ngừng.
   const scanMode = !scanDate ? "STALE" : tradingToday && scanDate >= today ? "NEXT" : scanDate >= expected ? "LIVE" : "STALE";
+  return { today, nowMin, tradingToday, phases, session, live, minutes, scanDate: scanDate ?? null, expected, scanMode };
+}
+
+/**
+ * IA2: đánh giá một quote so với bản quét (IA0) — dùng chung SEPA và engine trigger.
+ * Trả { reason, ... } khi KHÔNG được đánh giá (NO_QUOTE / NO_NEW_QUOTE / CORP_ACTION_UNKNOWN), ngược lại bối cảnh đầy đủ:
+ * sàn, số phút theo GIỜ CỦA QUOTE, quote cũ, hệ số quyền (priceFactor nhân vào mức giá, volumeFactor nhân vào KL nền), KL thiếu, trần.
+ */
+export function quoteContext({ q, exchangeHint = null, missing = false, ctx, prevClose, events = null }) {
+  const price = Number(q?.price);
+  if (missing || !q || !(price > 0)) return { reason: "NO_QUOTE" };
+  const quoteDate = String(q.time ?? "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(quoteDate) || (ctx.scanDate && quoteDate <= ctx.scanDate)) return { reason: "NO_NEW_QUOTE", quoteTime: q.time ?? null };
+  const exchange = exchangeOf(q.exchange ?? exchangeHint);
+  const sessionMinutes = SESSION_MINUTES[exchange];
+  const quoteToday = quoteDate === ctx.today;
+  // Số phút theo GIỜ CỦA QUOTE; nguồn chỉ có ngày -> hôm nay dùng giờ hiện tại, phiên cũ coi như đủ phiên.
+  const qMin = quoteMinutes(q.time);
+  const elapsed = minutesElapsedAt(exchange, qMin ?? (quoteToday ? ctx.nowMin : 24 * 60));
+  const exLive = quoteToday && LIVE_PHASES.includes(ctx.phases[exchange]);
+  const staleQuote = Boolean(exLive && qMin != null && minutesElapsedAt(exchange, ctx.nowMin) - elapsed > STALE_QUOTE_MINUTES);
+  // Sự kiện quyền giữa ngày quét và ngày của quote.
+  let priceFactor = 1, volumeFactor = 1, corpAction = null;
+  const f = corpFactor(events, { scanDate: ctx.scanDate, quoteDate, prevClose });
+  if (f) {
+    priceFactor = f.price; volumeFactor = f.volume;
+    corpAction = { label: f.label, priceFactor: Math.round(f.price * 1e6) / 1e6, volumeFactor: f.volume, source: "EVENTS" };
+  } else if (exchange !== "UPCOM" && prevClose > 0 && Number(q.refPrice) > 0 && Math.abs(Number(q.refPrice) / prevClose - 1) > REF_GAP) {
+    // HOSE/HNX: giá tham chiếu = giá đóng cửa phiên trước, trừ ngày GDKHQ. Lệch mà không có sự kiện -> không đoán hệ số.
+    return { reason: "CORP_ACTION_UNKNOWN", exchange, price, refPrice: Number(q.refPrice), quoteTime: q.time ?? null };
+  }
+  // Giá đã khớp hôm nay (khác tham chiếu hoặc có biên độ) mà KL = 0 -> nguồn thiếu KL, không phải "không ai giao dịch".
+  const traded = quoteToday && (Number(q.price) !== Number(q.refPrice) || Number(q.high) > Number(q.low));
+  const volumeMissing = Boolean(traded && !(Number(q.totalVolume) > 0));
+  // Trắng bên bán: chỉ kết luận khi nguồn có sổ lệnh (có bên mua) mà bên bán không còn khối lượng.
+  const hasDepth = Array.isArray(q.bid) && q.bid.length > 0;
+  const askEmpty = hasDepth ? !(q.ask ?? []).some((x) => Number(x?.volume) > 0) : null;
+  return {
+    reason: null, price, quoteDate, quoteTime: q.time ?? null, exchange, sessionMinutes, quoteToday, quoteTimeKnown: qMin != null, elapsed, staleQuote,
+    priceFactor, volumeFactor, corpAction, volumeMissing, askEmpty, ceiling: Number(q.ceiling) || null, totalVolume: Number(q.totalVolume),
+  };
+}
+
+/**
+ * @param doc        KV strategies:sepa
+ * @param quotes     { [symbol]: Quote } (getQuotes)
+ * @param firstSeen  Map<"date|symbol|state", ISO> — thời điểm đầu tiên thấy trạng thái phá vỡ trong ngày (route lưu bền vào KV)
+ * @param corpEvents Map<symbol, event[]> — sự kiện quyền đã chuẩn hoá (corporateActions); thiếu -> chỉ phát hiện qua giá tham chiếu
+ * @param missing    mã không lấy được giá (lô lỗi) -> reason NO_QUOTE
+ */
+export function buildSepaIntraday({ doc, quotes, now = new Date(), firstSeen = new Map(), corpEvents = new Map(), missing = [] }) {
+  const ctx = sessionContext(now, doc?.dataAsOf ?? null);
+  const { today, session, phases, live, minutes, scanMode, expected } = ctx;
+  const scanDate = ctx.scanDate;
   const missingSet = new Set(missing);
   const rows = [];
   for (const r of sepaIntradayCandidates(doc)) {
     const head = { ticker: r.ticker, name: r.name ?? null, sector: r.sector ?? null, list: r.list, pattern: r.metrics.pattern, footprint: r.metrics.footprint, scanStatus: r.status, pivot: r.metrics.pivot, stopPct: r.metrics.stopPct, vol50: r.metrics.vol50 };
-    const q = quotes?.[r.ticker];
-    const price = Number(q?.price);
     if (scanMode === "STALE") { rows.push({ ...head, state: null, reason: "SCAN_STALE" }); continue; }
-    if (missingSet.has(r.ticker) || !q || !(price > 0)) { rows.push({ ...head, state: null, reason: "NO_QUOTE" }); continue; }
-    const quoteDate = String(q.time ?? "").slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(quoteDate) || (scanDate && quoteDate <= scanDate)) {
-      rows.push({ ...head, state: null, reason: "NO_NEW_QUOTE", quoteTime: q.time ?? null }); continue;
-    }
-    const exchange = exchangeOf(q.exchange ?? r.exchange);
-    const sessionMinutes = SESSION_MINUTES[exchange];
-    const quoteToday = quoteDate === today;
-    // Số phút theo GIỜ CỦA QUOTE; nguồn chỉ có ngày -> hôm nay dùng giờ hiện tại, phiên cũ coi như đủ phiên.
-    const qMin = quoteMinutes(q.time);
-    const elapsed = minutesElapsedAt(exchange, qMin ?? (quoteToday ? nowMin : 24 * 60));
-    const exLive = quoteToday && LIVE_PHASES.includes(phases[exchange]);
-    const staleQuote = Boolean(exLive && qMin != null && minutesElapsedAt(exchange, nowMin) - elapsed > STALE_QUOTE_MINUTES);
-    // Sự kiện quyền giữa ngày quét và ngày của quote.
-    let pivot = r.metrics.pivot, vol50 = r.metrics.vol50, corpAction = null;
-    const prevClose = Number(r.metrics.close);
-    const f = corpFactor(corpEvents.get(r.ticker), { scanDate, quoteDate, prevClose });
-    if (f) {
-      pivot *= f.price; vol50 *= f.volume;
-      corpAction = { label: f.label, priceFactor: Math.round(f.price * 1e6) / 1e6, volumeFactor: f.volume, source: "EVENTS" };
-    } else if (exchange !== "UPCOM" && prevClose > 0 && Number(q.refPrice) > 0 && Math.abs(Number(q.refPrice) / prevClose - 1) > REF_GAP) {
-      // HOSE/HNX: giá tham chiếu = giá đóng cửa phiên trước, trừ ngày GDKHQ. Lệch mà không có sự kiện -> không đoán hệ số.
-      rows.push({ ...head, state: null, reason: "CORP_ACTION_UNKNOWN", exchange, price, refPrice: Number(q.refPrice), quoteTime: q.time ?? null }); continue;
-    }
-    // Giá đã khớp hôm nay (khác tham chiếu hoặc có biên độ) mà KL = 0 -> nguồn thiếu KL, không phải "không ai giao dịch".
-    const traded = quoteToday && (Number(q.price) !== Number(q.refPrice) || Number(q.high) > Number(q.low));
-    const volumeMissing = Boolean(traded && !(Number(q.totalVolume) > 0));
-    // Trắng bên bán: chỉ kết luận khi nguồn có sổ lệnh (có bên mua) mà bên bán không còn khối lượng.
-    const hasDepth = Array.isArray(q.bid) && q.bid.length > 0;
-    const askEmpty = hasDepth ? !(q.ask ?? []).some((x) => Number(x?.volume) > 0) : null;
-    const b = intradayBreakout({ pivot, vol50, price, totalVolume: Number(q.totalVolume), minutesElapsed: elapsed, volumeMissing, sessionMinutes, ceiling: Number(q.ceiling) || null, askEmpty });
+    const c = quoteContext({ q: quotes?.[r.ticker], exchangeHint: r.exchange, missing: missingSet.has(r.ticker), ctx, prevClose: Number(r.metrics.close), events: corpEvents.get(r.ticker) });
+    if (c.reason === "NO_QUOTE") { rows.push({ ...head, state: null, reason: "NO_QUOTE" }); continue; }
+    if (c.reason) { const { reason, ...extra } = c; rows.push({ ...head, state: null, reason, ...extra }); continue; }
+    const pivot = r.metrics.pivot * c.priceFactor, vol50 = r.metrics.vol50 * c.volumeFactor;
+    const b = intradayBreakout({ pivot, vol50, price: c.price, totalVolume: c.totalVolume, minutesElapsed: c.elapsed, volumeMissing: c.volumeMissing, sessionMinutes: c.sessionMinutes, ceiling: c.ceiling, askEmpty: c.askEmpty });
     if (!b) continue;
-    if (staleQuote) b.reliable = false;
+    if (c.staleQuote) b.reliable = false;
     let since = null;
     if (b.state === "BREAKOUT" || b.state === "BREAKOUT_LOW_VOL" || b.state === "BREAKOUT_NO_VOL") {
-      const key = `${quoteDate}|${r.ticker}|${b.state}`;
+      const key = `${c.quoteDate}|${r.ticker}|${b.state}`;
       if (!firstSeen.has(key)) firstSeen.set(key, now.toISOString());
       since = firstSeen.get(key);
     }
     rows.push({
       ...head, pivot, vol50, scanPivot: r.metrics.pivot,
-      exchange, phase: phases[exchange], price, totalVolume: Number(q.totalVolume) || 0, quoteTime: q.time ?? null, quoteToday, quoteTimeKnown: qMin != null, staleQuote, corpAction,
+      exchange: c.exchange, phase: phases[c.exchange], price: c.price, totalVolume: c.totalVolume || 0, quoteTime: c.quoteTime, quoteToday: c.quoteToday, quoteTimeKnown: c.quoteTimeKnown, staleQuote: c.staleQuote, corpAction: c.corpAction,
       ...b, since,
     });
   }

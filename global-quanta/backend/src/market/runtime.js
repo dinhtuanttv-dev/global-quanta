@@ -66,6 +66,8 @@ import { createTopbarService, TOPBAR_SCHEDULE } from "./topbar/topbarService.js"
 import { createAuthService } from "../auth/authService.js";
 import { importSupabaseUserData, listSupabaseUsers } from "../auth/importSupabaseUserData.js";
 import { createElliottAlertEvaluator } from "./watchlists/userElliottAlerts.js";
+import { createIntradayEngine, vol50From } from "./strategies/intraday/engine.js";
+import { createIntradayEventLog, intradayEventsDirFromEnv } from "./strategies/intraday/eventLog.js";
 import { createElliottLedger } from "./elliott/scenarioLedger.js";
 import { createElliottHistory } from "./elliott/history.js";
 import { createElliottV4Ledger } from "./elliott/v4Ledger.js";
@@ -172,6 +174,17 @@ export function getMarketRuntime() {
   };
   const elliottAlerts = createElliottAlertEvaluator({ store, service, patterns: alertPatterns, send: (text, id) => notifyOps(`elliott-alert:${id}`, text) });
   jobs.elliottAlertsTick = () => elliottAlerts.tick({ force: true });
+  // IA2 (docs/intraday-alerts/00 §3): engine trigger trong phiên cho SEPA / Golden SEPA / CAN SLIM / Base Breakout — chạy trên Gateway,
+  // sổ sự kiện là tệp trên volume Railway (không KV). TB50 của CAN SLIM tính từ chuỗi giá điều chỉnh (bản quét không lưu).
+  const intradayAlerts = createIntradayEngine({
+    store, service, corporateActions, eventLog: createIntradayEventLog({ dir: intradayEventsDirFromEnv() }),
+    loadVol50: async (symbols, scanDate) => {
+      const load = await createScreenerSeries({ store, corporateActions, historyDays: 150 }).prepare(symbols);
+      const out = new Map();
+      for (const s of symbols) { try { const v = vol50From((await load(s))?.bars, scanDate); if (v) out.set(s, v); } catch { /* thiếu chuỗi -> KL không xác định */ } }
+      return out;
+    },
+  });
   // EP2: sổ theo dõi kịch bản Elliott — ghi kịch bản mới + cập nhật vòng đời sau giờ đóng cửa.
   const elliottLedger = createElliottLedger({ store, taSeries });
   // Elliott Pro v4 · EW1: lịch sử dài (tệp nén trên ổ Railway, nạp khi có yêu cầu — không có job, không gọi nguồn khi không ai mở).
@@ -306,7 +319,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, matrix, topbar, auth, elliottAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 
@@ -333,6 +346,7 @@ export function startMarketIngestor() {
       .catch((e) => console.warn(`[catalysts] quét bù lỗi: ${e.message}`));
   }, 120_000).unref?.();
   rt.elliottAlerts.start();
+  rt.intradayAlerts.start();
   // SM2 · OBP-r1 (docs/smc-ob-probability/01): kiểm định đặt trước chạy MỘT lần sau 15 phút; đã có kết quả trong KV -> không chạy nữa.
   setTimeout(() => {
     runObpR1Once({

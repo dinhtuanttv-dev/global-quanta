@@ -298,6 +298,18 @@ async function quotesInBatches(service, symbols, size = 200) {
   }
   return { quotes, missing };
 }
+// IA2: cảnh báo trong phiên gộp các bộ lọc (engine chạy nền trên Gateway). ?source=sepa|camslim|base-breakout, ?since=ISO, ?date=YYYY-MM-DD.
+// Bản chụp cũ hơn 60 giây (ngoài phiên vòng nền không chạy) -> đánh giá một lượt, chung khoá cache 30 giây.
+router.get("/strategies/intraday", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  const q = req.query ?? {};
+  const source = ["sepa", "camslim", "base-breakout"].includes(String(q.source)) ? String(q.source) : null;
+  const since = typeof q.since === "string" && !Number.isNaN(Date.parse(q.since)) ? new Date(q.since).toISOString() : null;
+  const date = typeof q.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(q.date) ? q.date : null;
+  if (rt.intradayAlerts.snapshotAge() > 60_000) await rt.service.cache.wrap("intraday-alerts:tick", 30_000, () => rt.intradayAlerts.tick({ force: true }));
+  res.set("Cache-Control", "private, max-age=20");
+  res.json(rt.intradayAlerts.read({ source, since, date }));
+}));
 // SM2 · OBP-r1: kết quả kiểm định đặt trước (chỉ đọc; job chạy một lần trên Gateway, xem strategies/obpR1.js).
 router.get("/research/obp-r1", handle(async (_req, res) => {
   const result = (await getMarketRuntime().store.getKv(OBP_R1_KV))?.value ?? null;
@@ -315,12 +327,15 @@ router.get("/strategies/sepa/intraday", handle(async (req, res) => {
       sepaFirstSeen = new Map(saved?.date === today ? Object.entries(saved.seen ?? {}) : []);
     }
     for (const k of sepaFirstSeen.keys()) if (!k.startsWith(today)) sepaFirstSeen.delete(k);
-    const symbols = sepaIntradayCandidates(doc).map((r) => r.ticker);
+    // IA2: quote REST và bản quét không có sàn -> lấy từ danh sách Siêu Quét (HNX / UPCoM khớp tới 15:00, phiên 270 phút).
+    const exch = new Map(((await rt.store.getKv("scanner:universe").catch(() => null))?.value?.tickers ?? []).map((x) => [x.ticker, x.exchange]));
+    const docEx = { ...doc, results: (doc.results ?? []).map((r) => (r.exchange || !exch.get(r.ticker) ? r : { ...r, exchange: exch.get(r.ticker) })) };
+    const symbols = sepaIntradayCandidates(docEx).map((r) => r.ticker);
     const { quotes, missing } = await quotesInBatches(rt.service, symbols);
     const corpEvents = new Map();
     await Promise.all(symbols.map(async (s) => { try { corpEvents.set(s, (await rt.corporateActions.get(s)).events); } catch { /* không có sự kiện -> phát hiện qua giá tham chiếu */ } }));
     const before = sepaFirstSeen.size;
-    const out = buildSepaIntraday({ doc, quotes, now, firstSeen: sepaFirstSeen, corpEvents, missing });
+    const out = buildSepaIntraday({ doc: docEx, quotes, now, firstSeen: sepaFirstSeen, corpEvents, missing });
     if (sepaFirstSeen.size !== before) await rt.store.setKv(SEPA_FIRST_SEEN_KV, { date: today, seen: Object.fromEntries(sepaFirstSeen) }).catch(() => {});
     return out;
   });
