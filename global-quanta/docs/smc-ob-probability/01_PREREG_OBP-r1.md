@@ -108,6 +108,13 @@ Mốc chia **C = 2025-07-01**.
 - (c) Độ dốc hiệu chuẩn: hồi quy logistic y ~ a + b·logit(p), yêu cầu 0,7 ≤ b ≤ 1,3.
 - (d) HP-OB: n ≥ 100 và tỉ lệ GIỮ của HP-OB ≥ tỉ lệ GIỮ của toàn tập chấm + 8 điểm %.
 
+**Chi tiết tính toán** (khoá thêm ở SM1 theo GPT T-014, vẫn trước khi đo):
+
+- Phân vị bootstrap theo hạng: phần tử thứ ⌈f·n⌉ của dãy đã sắp. Với 2.000 lượt là thứ 50 và thứ 1.950.
+- Có bất kỳ lượt bootstrap nào mà Brier đối chứng = 0 thì (b) KHÔNG ĐẠT.
+- So HP (p ≥ 0,70) và chênh 8 điểm % ở (d) bằng phép nhân chéo số nguyên, không dùng số thực.
+- n ở (a) đếm mọi OB đủ điều kiện có nhãn, kể cả khi không tính được p.
+
 Bất kỳ chỉ số bắt buộc nào không xác định được thì KHÔNG ĐẠT. Ví dụ: mẫu số Brier = 0, p hằng, p = 0/1, hoặc hồi quy logistic không hội tụ / phân tách hoàn toàn.
 
 **ĐẠT** →

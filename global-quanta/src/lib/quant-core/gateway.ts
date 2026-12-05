@@ -17,3 +17,6 @@ export { MTF3_VERSION, ribbon3, contextAt as ribbonContextAt, compactRibbon3, ri
 // "Mẫu Wyckoff" (05/12/2026, docs/wyckoff-pro/30): tóm tắt Wyckoff Pro cho Bộ lọc Hợp lưu — THỬ NGHIỆM · MÔ TẢ, không vào điểm.
 export { wyckoffProScreen, WY_SCREEN_ENGINE, WY_SCREEN_VERSION } from "./wyckoffPro/screen";
 export type { WyScreen, WyScreenFrame, WyScreenMatch } from "./wyckoffPro/screen";
+// OBP-r1 (05/12/2026, docs/smc-ob-probability/01): kết cục + xác suất GIỮ vùng của Order Block — MÔ TẢ tới khi OBP-r1 ĐẠT.
+export { buildObRecords, baseRates, priorRate, obProbability, obOutcome, scoreObp, OBP_ENGINE, OBP_SPLIT, OBP_HP } from "./obProbability";
+export type { ObRecord, ObOutcome, BaseRates, ObProbability, ObpVerdict } from "./obProbability";
