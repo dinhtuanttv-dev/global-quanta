@@ -217,7 +217,7 @@ export function transitionTone(t: Transition): TrTone {
 export type LcEdgeEnd = LcNode | "BASE" | "ENDED" | "START";
 export interface LcEdge { key: string; from: LcEdgeEnd; to: LcEdgeEnd; n: number; tickers: string[]; tone: TrTone }
 const pzEnd = (s: string | null, held: boolean): LcEdgeEnd => {
-  if (!s) return "START";
+  if (!s || s === "UNKNOWN") return "START";
   if (s === "FAILED") return "ENDED";
   if (held) return s === "EXTENDED" || s === "COOLING" || s === "REBASING" ? "HELD_RUNNER" : "HELD_CORE";
   return WAIT_NODE[s as PzState] ?? "BASE";
@@ -239,6 +239,7 @@ export function lifecycleEdges(sessions: HistSessionLite[] | null | undefined, l
     for (const e of log ?? []) {
       if (e.date < from || e.date > asOf) continue;
       const a = pzEnd(e.from, Boolean(e.held)), b = pzEnd(e.to, Boolean(e.held));
+      if (a === "START" || b === "START") continue; // bắt đầu theo dõi / dữ liệu nối lại: không phải cạnh của chu trình
       const tone: TrTone = b === "ENDED" ? "bad" : e.to === "EXTENDED" ? "hot" : e.to === "COOLING" || e.to === "REBASING" ? "cool" : b === "BASE" || b === "HELD_CORE" ? "good" : "neutral";
       bump(a, b, e.ticker, tone);
     }
