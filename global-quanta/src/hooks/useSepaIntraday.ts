@@ -14,6 +14,8 @@ export interface SepaIntradayRow {
   // IA0 (05/12/2026)
   exchange?: "HOSE" | "HNX" | "UPCOM"; phase?: string; sessionMinutes?: number; scanPivot?: number;
   staleQuote?: boolean; quoteTimeKnown?: boolean; refPrice?: number;
+  /** IA1: KL đã khớp thật ≥ ngưỡng × TB50 (không cần ngoại suy). */
+  volumeMet?: boolean;
   ceilingFlag?: "AT_CEILING" | "NO_ASK" | null;
   corpAction?: { label: string; priceFactor: number; volumeFactor: number; source: string } | null;
 }

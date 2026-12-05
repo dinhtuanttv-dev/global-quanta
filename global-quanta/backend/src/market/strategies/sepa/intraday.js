@@ -85,6 +85,8 @@ export function intradayBreakout({ pivot, vol50, price, totalVolume, minutesElap
     state, label: INTRADAY_STATE_VI[state], distPct, projectedVolume: projected, projRatio,
     volRatioReq: cfg.breakoutVolRatio, buyZoneTop: pivot * (1 + cfg.maxChasePct),
     reliable: !volumeMissing && minutes >= INTRADAY_MIN_RELIABLE, minutesElapsed: minutes, volumeMissing, sessionMinutes,
+    // IA1: KL ĐÃ KHỚP thật ≥ ngưỡng (không cần ngoại suy) — đo 05/12/2026 (docs/intraday-alerts/01): khi báo, đúng 100% trong mẫu.
+    volumeMet: !volumeMissing && vol50 > 0 && Number.isFinite(totalVolume) && totalVolume >= cfg.breakoutVolRatio * vol50,
     // IA0: chạm trần — chỉ gắn cờ, không đổi trạng thái (chạm trần tự nó chưa chứng minh không mua được). NO_ASK = trắng bên bán.
     ceilingFlag: ceiling > 0 && price >= ceiling ? (askEmpty === true ? "NO_ASK" : "AT_CEILING") : null,
   };
