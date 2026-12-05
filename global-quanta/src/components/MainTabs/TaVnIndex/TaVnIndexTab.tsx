@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import "../../../styles/ta-glass.css"; // chuẩn kính tối của tab Kỹ thuật (T-011, docs/quanta-ui-v2/01 §7)
 import { useAppStore } from "../../../store/useAppStore";
 import TickerSelector, { DEFAULT_TA_SYMBOL } from "./TickerSelector";
 import TaCommandCenterTab from "./TaCommandCenterTab";
@@ -144,7 +145,7 @@ export default function TaVnIndexTab() {
   const needGw = (name: string) => <p className="text-[10px] text-slate-500 italic py-4 text-center">{name} cần Market Gateway (chưa bật cho môi trường này).</p>;
 
   return (
-    <div className="ta-vnindex-tab" ref={rootRef} style={{ scrollMarginTop: 64 }}>
+    <div className="ta-vnindex-tab ta-glass" data-testid="ta-glass-root" ref={rootRef} style={{ scrollMarginTop: 64 }}>
       {showGoldReview() && (
         <Suspense fallback={<p className="text-[11px] text-slate-400">Đang mở trang duyệt nhãn Elliott…</p>}>
           <PanelBoundary label="Duyệt nhãn chuẩn Elliott"><ElliottGoldReview /></PanelBoundary>

@@ -132,3 +132,41 @@ Nhãn **không in hoa, không giãn chữ** (`uppercase`, `tracking-*` bị trun
 | Lưới số dày | bảng giá, ma trận giao dịch, bảng tín hiệu 7+ cột | lớp `q-dense` (cho phép 10px) |
 | Màu bảng điện VN | ô giá trong bảng giá / sổ lệnh | biến `--vn-*` |
 | Menu chính | thanh menu | giữ nguyên tuyệt đối; giá trị màu hiện tại chốt bằng token `--q-nav-*` |
+
+## 7. Ngoại lệ: tab Kỹ thuật dùng chuẩn "kính tối" (05/12/2026)
+
+Người dùng chọn phương án **"A có hàng rào"** từ T-011 (`docs/reviews/T-011-giao-dien-ky-thuat-agy.md`). Trong gốc tab Kỹ thuật (`.ta-glass`), chuẩn này **thay** §1, §2 và §4. Các tab khác và menu chính vẫn giữ QUANTA UI v2.
+
+- **Nơi định nghĩa:** chỉ ở `src/styles/ta-glass.css`, miễn trừ ui-lint toàn tệp. Thành phần TSX dùng lớp `ta-*`, không viết cứng gradient hay `uppercase`.
+- **Ngôn ngữ thị giác:**
+  - nền xám than `#070B0E` có vệt sáng loang;
+  - thẻ kính mờ (`.ta-card`): blur 22px, viền trắng 11%, ánh sáng mép trên, bo góc 22px; thẻ lồng (`.ta-card-2`) bo 14px, không blur;
+  - chữ Outfit; nhãn IN HOA giãn 0,1em (`.ta-label`);
+  - đơn sắc trắng–xám, nên "màu nhấn" là trắng; xanh ngọc `#8CE0CD` chỉ cho trạng thái tốt / trực tiếp;
+  - nút: viên thuốc (`.q-subtabs`, `.q-seg`, `.ta-pill-seg`), kim loại (`.ta-btn-metal`), tròn (`.ta-btn-round`).
+- **Hàng rào (không được phá):**
+  1. Nến và giá tăng/giảm giữ xanh lá / đỏ.
+  2. Chữ tối thiểu 11px. Nét 300 chỉ cho số từ 20px trở lên.
+  3. Số trong bảng dày giữ IBM Plex Mono đều cột.
+  4. `backdrop-filter` chỉ ở bề mặt cấp 1, không ở dòng bảng; tắt dưới 760px.
+  5. Không có đường "dự báo". Nhãn "thử nghiệm · mô tả" giữ nguyên. Lớp chỉ báo mặc định tắt. Menu chính không đổi.
+- **Tương phản (đo 05/12, WCAG):**
+
+  | Màu chữ | Trên thẻ kính | Trên nút đang chọn |
+  |---|---|---|
+  | chữ chính | 14,5 | 11,4 |
+  | `text-2` | 10,3 | 8,1 |
+  | `text-3` | 6,3 | 5,0 |
+  | `text-4` | 4,9 | 3,8 (không dùng trên nút chọn) |
+  | tăng | 8,3 | — |
+  | giảm | 5,9 | — |
+
+- **Lộ trình:**
+
+  | PR | Nội dung |
+  |---|---|
+  | P1 | Token + chữ + tab con viên thuốc |
+  | P2 | Khung chart |
+  | P3 | Đường phát sáng + vòng cung |
+  | P4 | Thẻ "Tóm tắt phiên" + dải KPI 4 cột (chỉ số liệu thật) |
+  | P5 | Đồng bộ 7 bảng bộ lọc |

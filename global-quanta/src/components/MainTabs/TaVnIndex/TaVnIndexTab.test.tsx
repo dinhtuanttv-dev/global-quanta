@@ -50,6 +50,13 @@ beforeEach(() => { window.history.replaceState(null, "", "/?tab=phan-tich-ky-thu
 afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; });
 
 describe("TaVnIndexTab — 2 tab con", () => {
+  it("chuẩn kính tối (T-011, 01 §7): gốc tab có .ta-glass; tab con vẫn là .q-subtab (CSS đổi dáng, không đổi cấu trúc / aria)", async () => {
+    const el = await render();
+    const root = el.querySelector('[data-testid="ta-glass-root"]')!;
+    expect(root.classList.contains("ta-glass")).toBe(true);
+    expect(root.classList.contains("ta-vnindex-tab")).toBe(true);
+    expect(root.querySelectorAll('.q-subtabs [role="tab"].q-subtab').length).toBe(2);
+  });
   it("mặc định mở 1. Phân tích kỹ thuật; tab Bộ Lọc chưa dựng (lazy mount); link cũ không bị ghi thêm tham số", async () => {
     const el = await render();
     expect(q(el, "ta-subtab-analysis")!.getAttribute("aria-selected")).toBe("true");
