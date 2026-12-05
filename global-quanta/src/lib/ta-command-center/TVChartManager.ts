@@ -192,6 +192,12 @@ export class TVChartManager {
     const right = this.chart.timeScale().options().rightOffset ?? MIN_RIGHT_OFFSET;
     this.chart.timeScale().setVisibleLogicalRange({ from: len - n, to: len - 1 + right });
   }
+  /** Xem đúng khoảng nến [from, to] (chỉ số nến) — VD thu khung về một mô hình đã kết thúc từ lâu. */
+  showRange(from: number, to: number): void {
+    const len = this.currentBars.length;
+    if (!len) return;
+    this.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, from), to: Math.min(len - 1, Math.max(from + 10, to)) });
+  }
   /** Ảnh PNG của biểu đồ (gồm lớp phủ + nhãn). */
   screenshot(): HTMLCanvasElement { return this.chart.takeScreenshot(true); }
   /** Crosshair bám giá đóng cửa của nến (Magnet) hay tự do. */

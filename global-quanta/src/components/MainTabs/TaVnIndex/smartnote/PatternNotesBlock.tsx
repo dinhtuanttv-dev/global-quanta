@@ -7,6 +7,7 @@ import { usePatternNotes, type NoteModel, type NoteSource } from "../../../../ho
 import { templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
 import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/noteScene";
 import { ActualSvg, TemplateSvg } from "./PatternSketches";
+import CupBookSchematic from "../cup/CupBookSchematic";
 
 /** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
 export interface NoteFocus { source: NoteSource; n: number; modelId?: string }
@@ -52,7 +53,12 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
       {open && (
         <div className="px-2 pb-2 space-y-2">
           {extra}
-          {t && (
+          {m.cup ? (
+            <figure>
+              <figcaption className="text-[11px] text-slate-400 mb-0.5">Mô hình mẫu — cốc tay cầm O'Neil (đang ở giai đoạn tô vàng)</figcaption>
+              <CupBookSchematic status={m.cup.status} />
+            </figure>
+          ) : t && (
             <figure>
               <figcaption className="text-[11px] text-slate-400 mb-0.5">Mô hình mẫu — {t.name}</figcaption>
               <TemplateSvg t={t} dir={m.dir} />

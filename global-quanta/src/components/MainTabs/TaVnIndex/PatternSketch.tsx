@@ -109,7 +109,7 @@ export default function PatternSketch({ bars, result, strategy }: { bars: OhlcvB
             y={y(l.band![1])} height={Math.max(2, y(l.band![0]) - y(l.band![1]))} fill={l.color} opacity={l.color === AMBER ? 0.22 : 0.1} />
         ))}
         {/* tay cầm */}
-        {p && xR != null && (
+        {p && xR != null && p.handleLow != null && (
           <rect x={xR} width={Math.max(2, xEnd - xR)} y={y(p.rightLip)} height={Math.max(2, y(p.handleLow) - y(p.rightLip))}
             fill="none" stroke={ACCENT} strokeWidth={1} strokeDasharray="3 2" rx={3} />
         )}

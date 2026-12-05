@@ -49,7 +49,7 @@ import OscillatorPanel from "./OscillatorPanel";
 import SmartNotePanel from "./SmartNotePanel";
 import PatternNotesBlock, { type NoteFocus } from "./smartnote/PatternNotesBlock";
 import { noteSceneItems, notePrimitives } from "../../../lib/ta-command-center/patternNotes/noteScene";
-import type { NoteModel } from "../../../hooks/usePatternNotes";
+import { usePatternNotes, type NoteModel } from "../../../hooks/usePatternNotes";
 import BacktestPanel from "./BacktestPanel";
 import { SMCPanel, VSAPanel, WyckoffPanel } from "./MethodPanels";
 import ElliottWavePanel, { ElliottDeepPanel } from "./ElliottWavePanel";
@@ -77,8 +77,11 @@ import { alertOverlayItems, type PinAlert } from "../../../lib/ta-command-center
 import { alertTagRect, bellHitBox } from "../../../lib/ta-command-center/chart/OverlayPrimitive";
 import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
 import { patternFullSceneItems } from "../../../lib/ta-command-center/chart/patternFullScene";
+import { cupHandleSceneItems } from "../../../lib/ta-command-center/chart/cupHandleScene";
+import { cupConfluence } from "../../../lib/ta-command-center/cupHandle/cupConfluence";
+import { CupAlertBar, CupNoteHeader, cupMilestones } from "./smartnote/CupAlertBar";
 import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
-import { milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
+import { cupKeyOf, milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
 import { InsightAlertBar, InsightHeader } from "./smartnote/PatternInsightBar";
 import { toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
@@ -863,18 +866,28 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     return [...local, ...server];
   }, [localAlerts, serverPatternAlerts, ticker, currentBars]);
   const insights = useMemo(() => insightsOf(smartDetail.data), [smartDetail.data]);
-  // SN4: mô hình Pattern Scanner -> vẽ đủ lớp như "Mô phỏng trên giá thật" ở Bộ lọc (PatternFull); nguồn khác giữ NoteModel.
+  // SN4: mô hình Pattern Scanner -> vẽ đủ lớp như "Mô phỏng trên giá thật" ở Bộ lọc (PatternFull);
+  // CH3: CAN SLIM cốc tay cầm v2 -> đủ lớp như CupHandleSketch của Bộ lọc; nguồn khác giữ NoteModel.
+  const notesDaily = usePatternNotes(ticker).data?.bars.daily ?? null;
   const noteItems = useMemo(() => {
     if (!noteDrawn) return null;
     const ins = noteDrawn.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
-    return ins ? patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date)) : noteSceneItems(noteDrawn);
+    if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date));
+    if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
+      { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
+    return noteSceneItems(noteDrawn);
   }, [noteDrawn, insights, currentBars]);
+  const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {
     const ins = noteDrawn?.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
+    // CH3: cốc tay cầm chưa phá vỡ -> vòng "Dự kiến phá vỡ" ở pivot, nến cuối (bấm để gắn cảnh báo).
+    const cup = noteDrawn?.cup && (noteDrawn.cup.status === "SETUP" || noteDrawn.cup.status === "FORMING" || noteDrawn.cup.status === "WEAK_BREAKOUT") ? noteDrawn.cup : null;
+    const lastD = currentBars[currentBars.length - 1]?.date;
     const items = alertOverlayItems({
-      topFit: ins?.fit?.isTopFit && ins.fit.projected ? { id: `fit:${ins.id}`, ...ins.fit.projected, label: "Dự kiến kích hoạt (Top-Fit)" } : null,
-      confluence: ins?.confluence ?? [],
+      topFit: ins?.fit?.isTopFit && ins.fit.projected ? { id: `fit:${ins.id}`, ...ins.fit.projected, label: "Dự kiến kích hoạt (Top-Fit)" }
+        : cup && lastD && timeframe === "D" ? { id: `fit:${noteDrawn!.id}`, date: lastD, price: cup.pivot, label: cup.status === "FORMING" ? "Dự kiến phá vỡ (pivot dự kiến)" : "Dự kiến phá vỡ (pivot)" } : null,
+      confluence: ins?.confluence ?? (timeframe === "D" ? cupCf : []),
       alerts: pinAlerts,
       emphasisId: noteEmphasis,
       // Rê chuột vào thẻ -> nổi bật điểm Top-Fit + mọi chuông của mô hình đó.
@@ -882,7 +895,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         ...serverPatternAlerts.filter((a) => a.meta && noteIdFromKey(a.meta.patternKey) === noteHover).map((a) => a.id)] : [],
     });
     return items.length ? items : null;
-  }, [noteDrawn, insights, noteEmphasis, pinAlerts, noteHover, localAlerts, serverPatternAlerts]);
+  }, [noteDrawn, insights, noteEmphasis, pinAlerts, noteHover, localAlerts, serverPatternAlerts, cupCf, currentBars, timeframe]);
   const pringScene = useMemo(() => (pringOn && pringDetail.data ? (timeframe === "W" ? toChartWeekly(pringDetail.data.weekly) : pringDetail.data.daily) : null), [pringOn, pringDetail.data, timeframe]);
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
@@ -1522,7 +1535,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     // SN4: mô hình khung tuần / ngày vẽ trên đúng khung của nó (trước đây mô hình tuần chồng lên chart ngày -> lệch).
     if ((m.timeframe === "D" || m.timeframe === "W") && m.timeframe !== timeframe) { handleTimeframeChange(m.timeframe); toasts.push(`Chuyển sang khung ${m.timeframe === "W" ? "tuần" : "ngày"} để vẽ ${m.title} đúng khung của mô hình.`); return; }
     const i = currentBars.findIndex((b) => b.date >= m.window.from);
-    if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
+    const j = currentBars.findIndex((b) => b.date >= m.window.to);
+    // CH3: mô hình đã kết thúc > 30 nến trước -> thu khung về mô hình (+~25% sau mốc cuối) để không bị diễn biến sau đó ép thang giá.
+    if (i >= 0 && j >= 0 && currentBars.length - 1 - j > 30) tvManagerRef.current?.showRange(i - 10, j + Math.max(20, Math.round((j - i) * 0.25)));
+    else if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
     toasts.push(`Đang vẽ ${m.title} (${m.sourceLabel}) — bấm "Tắt trên chart" hoặc chip trên chart để tắt.`);
   };
   const onSaveNote = (m: NoteModel) => {
@@ -1544,6 +1560,17 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       patternMeta: { patternKey: patternKeyOf(ins), role: m.role, ...(m.trendline ? { trendline: m.trendline } : {}), ...(confirm ? { requireCandleConfirm: true } : {}), stars: ins.rating.stars } });
     toasts.push(made ? `🔔 Đã gắn cảnh báo ${m.label} ${ticker} (${m.kind === "above" ? "≥" : "≤"} ${Math.round(m.price).toLocaleString("vi-VN")}${m.trendline ? ", đường động" : ""}) — lưu trên máy này.` : "Cảnh báo này đã có.");
   };
+  // CH3: cảnh báo mốc cốc tay cầm CAN SLIM (khoá D|CAMSLIM_CUP|<ngày môi trái>) — cùng đường đi với cảnh báo mô hình.
+  const addCupAlert = (m: NoteModel, ms: Milestone, confirm: boolean) => {
+    const key = cupKeyOf(m), label = `${ms.label} · Cốc tay cầm`;
+    if (alertApi.data) {
+      void alertApi.add(ticker, { kind: "pattern", timeframe: "D", label, condition: { type: "level", price: ms.price, side: ms.kind, ...(confirm ? { confirm: true } : {}) }, meta: { patternKey: key, role: ms.role } })
+        .then((r) => toasts.push(r === "server" ? `🔔 Đã gắn cảnh báo ${ms.label} ${ticker}${confirm ? " · kèm nến + KL cuối phiên" : ""} — theo tài khoản, máy chủ kiểm mỗi phút.` : ADD_MESSAGE[r]));
+      return;
+    }
+    const made = alertActions.add(ticker, ms.kind, ms.price, label, { source: "smart-note", patternMeta: { patternKey: key, role: ms.role, ...(confirm ? { requireCandleConfirm: true } : {}) } });
+    toasts.push(made ? `🔔 Đã gắn cảnh báo ${ms.label} ${ticker} (${ms.kind === "above" ? "≥" : "≤"} ${Math.round(ms.price).toLocaleString("vi-VN")}) — lưu trên máy này.` : "Cảnh báo này đã có.");
+  };
   const pinnedRolesOf = (modelId: string) => new Set<string>([
     ...localAlerts.filter((a) => !a.triggeredAt && a.ticker === ticker.toUpperCase() && a.patternMeta && noteIdFromKey(a.patternMeta.patternKey) === modelId).map((a) => a.patternMeta!.role),
     ...serverPatternAlerts.filter((a) => a.enabled && a.symbol === ticker.toUpperCase() && a.meta && noteIdFromKey(a.meta.patternKey) === modelId).map((a) => a.meta!.role),
@@ -1556,12 +1583,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setBellMenu(null);
     setWs({ inspectorTab: "notes", inspectorOpen: true });
     setDrawerOpen(true);
-    setCardFocus({ source: "patterns", n: Date.now(), modelId });
+    setCardFocus({ source: modelId.startsWith("camslim:") ? "camslim" : "patterns", n: Date.now(), modelId });
   };
   const notesFocus = cardFocus && (!noteFocus || cardFocus.n > noteFocus.n) ? cardFocus : noteFocus;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
-    headerFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
-    extraFor={(m) => { const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} onWatchState={alertApi.data ? () => watchState(ins) : undefined} /> : null; }}
+    headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
+    extraFor={(m) => {
+      if (m.cup) return <CupAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addCupAlert(m, ms, c)} confluence={notesDaily ? cupConfluence(m.cup, notesDaily) : []} />;
+      const ins = m.source === "patterns" ? insights.get(m.id) : undefined;
+      return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} onWatchState={alertApi.data ? () => watchState(ins) : undefined} /> : null;
+    }}
     rankOf={(m) => (insights.get(m.id)?.fit?.isTopFit ? 0 : 1)}
     onHover={(m) => setNoteHover(m?.id ?? null)} />;
   const objectList = (
@@ -1725,6 +1756,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           const sv = isFit || al ? null : serverPatternAlerts.find((a) => a.id === bellMenu.id) ?? null;
           const cardId = modelId ?? (al?.patternMeta ? noteIdFromKey(al.patternMeta.patternKey) : sv?.meta ? noteIdFromKey(sv.meta.patternKey) : null);
           const ins = modelId ? insights.get(modelId) : undefined;
+          const cupModel = modelId && noteDrawn?.id === modelId && noteDrawn.cup ? noteDrawn : null;
           return (
             <div className="ws-ctx" role="menu" aria-label="Cảnh báo trên chart" data-testid="bell-menu" style={{ left: bellMenu.x, top: bellMenu.y }} onPointerDown={(e) => e.stopPropagation()}>
               {bellMenu.ids && (<>
@@ -1738,6 +1770,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               {sv && <button type="button" role="menuitem" data-testid="bell-menu-toggle" onClick={() => { alertApi.toggle(sv.id); setBellMenu(null); }}>{sv.enabled ? "Tắt cảnh báo" : "Bật lại cảnh báo"}</button>}
               {sv && <button type="button" role="menuitem" onClick={() => { alertApi.remove(sv.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
               {isFit && ins && <button type="button" role="menuitem" data-testid="bell-menu-arm" onClick={() => { addPatternAlert(ins, milestonesOf(ins)[0], false); setBellMenu(null); }}>Gắn cảnh báo phá vỡ biên</button>}
+              {isFit && !ins && cupModel && <button type="button" role="menuitem" data-testid="bell-menu-arm" onClick={() => { addCupAlert(cupModel, cupMilestones(cupModel)[0], false); setBellMenu(null); }}>Gắn cảnh báo phá vỡ pivot</button>}
               {al && <button type="button" role="menuitem" data-testid="bell-menu-remove" onClick={() => { alertActions.remove(al.id); setBellMenu(null); toasts.push("Đã xoá cảnh báo."); }}>Xoá cảnh báo</button>}
               {cardId && <button type="button" role="menuitem" data-testid="bell-menu-card" onClick={() => openCard(cardId)}>Xem thẻ trong Smart Note</button>}
               <button type="button" role="menuitem" onClick={() => setBellMenu(null)}>Đóng</button>

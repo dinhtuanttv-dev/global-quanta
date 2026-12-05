@@ -77,8 +77,9 @@ export function actualSketch(m: NoteModel, bars: NoteBar[]): Sketch | null {
   if ((win.length - 1) % step) closes.push([1, Y(win[win.length - 1][4])]);
   return {
     closes,
-    points: m.points.map((p) => ({ x: X(p.date), y: Y(p.price), label: p.label })),
-    lines: m.lines.map((l) => [X(l.a.date), Y(l.a.price), X(l.b.date), Y(l.b.price)]),
+    // CH3: điểm / đường trước nến đầu tiên Gateway gửi (VD đáy trước đà tăng của cốc dài) -> bỏ, không dồn về mép trái.
+    points: m.points.filter((p) => p.date >= bars[0][0]).map((p) => ({ x: X(p.date), y: Y(p.price), label: p.label })),
+    lines: m.lines.filter((l) => l.a.date >= bars[0][0]).map((l) => [X(l.a.date), Y(l.a.price), X(l.b.date), Y(l.b.price)]),
     zones: m.zones.map((z) => ({ x0: X(z.from), x1: z.to ? X(z.to) : 1, y0: Math.max(0, Y(z.low)), y1: Math.min(1, Y(z.high)), label: z.label })),
     levels: m.levels.map((l) => ({ y: Y(l.price), label: `${l.label} ${fmt(l.price)}`, kind: l.kind })).filter((l) => inY(l.y)),
     from: win[0][0], to: win[win.length - 1][0],

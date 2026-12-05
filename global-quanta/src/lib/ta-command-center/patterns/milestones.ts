@@ -19,7 +19,13 @@ export const ROLE_LABEL: Record<Milestone["role"], string> = { breakout: "Phá v
 
 /** `${khung}|${loại}|${ngày bắt đầu}` — khoá mô hình lưu trong cảnh báo; đổi qua lại với id thẻ Smart Note. */
 export const patternKeyOf = (ins: Pick<PatternInsight, "pattern">) => `${ins.pattern.timeframe}|${ins.pattern.type}|${ins.pattern.startDate}`;
-export const noteIdFromKey = (key: string) => `patterns:${key.split("|").join(":")}`;
+/** CH3: cảnh báo của cốc tay cầm CAN SLIM dùng khoá `D|CAMSLIM_CUP|<ngày môi trái>` (khớp định dạng khoá Gateway) ↔ thẻ `camslim:<ngày>`. */
+export const CUP_KEY_TYPE = "CAMSLIM_CUP";
+export const cupKeyOf = (m: { id: string }) => `D|${CUP_KEY_TYPE}|${m.id.slice("camslim:".length)}`;
+export const noteIdFromKey = (key: string) => {
+  const [tf, type, date] = key.split("|");
+  return type === CUP_KEY_TYPE ? `camslim:${date}` : `patterns:${tf}:${type}:${date}`;
+};
 
 export function milestonesOf(ins: PatternInsight): Milestone[] {
   const p = ins.pattern, bull = p.dir === "bull", up = bull ? "above" : "below", down = bull ? "below" : "above";

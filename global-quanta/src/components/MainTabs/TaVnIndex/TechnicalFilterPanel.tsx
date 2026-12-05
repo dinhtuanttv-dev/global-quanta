@@ -5,6 +5,7 @@ import { useTechnicalFilter, type TechnicalFilterResult, type TechnicalFilterStr
 import EvidenceCard from "./EvidenceCard";
 import CanSlimDots from "./CanSlimDots";
 import ScreenerDeepPanel from "./ScreenerDeepPanel";
+import CupStatusBadge from "./cup/CupStatusBadge";
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, alignRowClass, isDayAligned } from "./StructureCells";
@@ -222,20 +223,27 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                     <span className="block text-[10px] text-slate-600">{result.date}</span>
                   </td>
                   <td className="py-1.5">
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                      result.status === "BREAKOUT"
-                        ? "bg-emerald-500/10 text-emerald-400"
-                        : "bg-sky-500/10 text-sky-400"
-                    }`}>
-                      {result.status === "BREAKOUT" ? "Breakout" : "Setup"}
-                    </span>
+                    {isCamSlim && result.pattern?.cup ? (
+                      <CupStatusBadge status={result.pattern.cup.status} title={result.pattern.cup.statusLabel} />
+                    ) : (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                        result.status === "BREAKOUT"
+                          ? "bg-emerald-500/10 text-emerald-400"
+                          : "bg-sky-500/10 text-sky-400"
+                      }`}>
+                        {result.status === "BREAKOUT" ? "Breakout" : "Setup"}
+                      </span>
+                    )}
                     {result.grade && (
                       <span className={`ml-1 text-[10px] px-1 py-0.5 rounded border font-black ${GRADE_STYLE[result.grade]}`} data-testid="grade">
                         {result.grade}
                       </span>
                     )}
-                    {result.status === "SETUP" && result.metrics.belowPivotPct != null && (
-                      <span className="block text-[10px] text-slate-500">cách pivot {formatPct(result.metrics.belowPivotPct)}</span>
+                    {(result.status === "SETUP" || result.status === "FORMING") && result.metrics.belowPivotPct != null && (
+                      <span className="block text-[10px] text-slate-500">cách pivot{result.status === "FORMING" ? " dự kiến" : ""} {formatPct(result.metrics.belowPivotPct)}</span>
+                    )}
+                    {result.pattern?.cup?.std != null && (
+                      <span className="block text-[10px] text-slate-500" title="Độ chuẩn mẫu: % tiêu chí mềm O'Neil đạt (chỉ mô tả, chưa kiểm định)">chuẩn mẫu {result.pattern.cup.std}%</span>
                     )}
                   </td>
                   <td className="py-1.5 text-[10px]"><StructureCell row={structure.byTicker.get(result.ticker)} /></td>
@@ -246,7 +254,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                       <td className="py-1.5 pl-3">{result.components ? <CanSlimDots components={result.components} /> : "—"}</td>
                       <td className="py-1.5 text-right text-slate-300 hidden sm:table-cell">
                         {result.pattern ? `${result.pattern.depthPct.toFixed(0)}% · ${result.pattern.cupBars}p` : formatPct(result.metrics.depthPct)}
-                        {result.pattern && <span className="block text-[10px] text-slate-500">tay cầm {result.pattern.handleBars}p · {result.pattern.handleDepthPct.toFixed(0)}%</span>}
+                        {result.pattern && <span className="block text-[10px] text-slate-500">{result.pattern.handleDepthPct != null ? `tay cầm ${result.pattern.handleBars}p · ${result.pattern.handleDepthPct.toFixed(0)}%` : "chưa có tay cầm"}</span>}
                       </td>
                       <td className="py-1.5 text-right font-mono text-slate-300">{formatPrice(result.metrics.pivot)}</td>
                       <td className={`py-1.5 text-right font-mono ${(result.metrics.rs ?? 0) >= 80 ? "text-emerald-400" : "text-slate-300"}`}>{result.metrics.rs ?? "—"}</td>

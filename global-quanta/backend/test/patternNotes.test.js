@@ -68,3 +68,28 @@ test("tóm tắt AI: dữ kiện chỉ từ số đã tính; dữ kiện giao di
   assert.equal(clean.length, 12); assert.equal(clean[0], "RSI 35"); assert.equal(clean[1].length, 240);
   assert.match(narratePrompt("NAB", facts, clean.slice(0, 1)), /đúng 3 câu[\s\S]*KHÔNG khuyến nghị/);
 });
+
+test("CH0: CAN SLIM v2 -> Smart Note đủ 6 điểm, kênh tay cầm, mức thất bại, chuẩn khớp engine, checklist + hình học cup", async () => {
+  const { prepareCs, scanCanSlimV2 } = await import("../src/market/strategies/canSlimV2.js");
+  const day = (i) => new Date(Date.UTC(2024, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
+  const closes = [];
+  for (let i = 0; i < 160; i++) closes.push(100_000 + (40_000 * i) / 159);
+  for (let i = 1; i <= 120; i++) closes.push(140_000 - 35_000 * Math.sin((Math.PI * i) / 120) - (i === 120 ? 1_000 : 0));
+  for (let i = 1; i <= 10; i++) closes.push(139_000 - 8_000 * Math.sin((Math.PI * i) / 11));
+  closes.push(141_000);
+  const bars = closes.map((c, i) => ({ date: day(i), open: c, high: c * 1.002, low: c * 0.998, close: c, volume: i === closes.length - 1 ? 3e6 : i > 280 ? 6e5 : 1e6 }));
+  assert.ok(prepareCs(bars).n >= 260);
+  const r = scanCanSlimV2(bars, {});
+  assert.equal(r.status, "BREAKOUT");
+  const m = fromCamslim({ ticker: "XYZ", ...r }, "EXPERIMENTAL");
+  assert.deepEqual(m.points.map((p) => p.label), ["Đáy trước đà tăng", "Môi trái", "Đáy cốc", "Môi phải", "Đáy tay cầm", "Phá vỡ"]);
+  assert.equal(m.lines.length, 2);
+  assert.ok(m.levels.some((l) => l.kind === "invalid" && /tay cầm/.test(l.label)));
+  assert.equal(m.ratios.find((x) => x.label === "Độ sâu cốc").norm, "12–40% (chuẩn 15–35%)");
+  assert.equal(m.ratios.find((x) => x.label === "Độ sâu tay cầm").norm, "≤ 15% (chuẩn ≤ 12%)");
+  assert.equal(m.checks.length, 10);
+  assert.equal(m.cup.engine, "cup-handle-2.0.0");
+  assert.equal(m.statusLabel, "Phá vỡ pivot kèm KL ≥ 1,5× TB50");
+  assert.equal(m.window.from, m.cup.priorLow.date);
+  assert.equal(r.v1Status, "BREAKOUT");
+});

@@ -294,6 +294,8 @@ export function screenerIndex(docs) {
   for (const [strategy, doc] of Object.entries(docs)) {
     for (const r of doc?.results ?? []) {
       if (strategy === "sepa" && r.list === "LOẠI") continue;
+      // CH1: CAN SLIM v2 có thêm trạng thái chỉ hiển thị — "bộ lọc chứa mã" giữ như v1 (phá vỡ / chờ phá vỡ).
+      if (strategy === "camslim" && r.status !== "BREAKOUT" && r.status !== "SETUP") continue;
       const hit = {
         strategy, label: SCREENER_LABEL[strategy] ?? strategy,
         status: strategy === "sepa" ? r.list : strategy === "patterns" ? `${r.patterns?.[0]?.label ?? r.type} · ${r.patterns?.[0]?.stateLabel ?? r.status}` : r.status ?? null,
