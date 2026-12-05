@@ -32,6 +32,7 @@ import { HlImpactBlock, HlImpactRow, HlImpactToggle } from "./HlImpactLayer";
 import { HlLsTrend, HlReplay, useHlHistory } from "./HlHistoryLayers";
 // BUỒNG LÁI C1–C5 (20/11/2026, docs/elite-hl-cockpit): thanh trạng thái, đọc phễu, bản đồ trạng thái (D1), breadcrumb, ma trận hàng chờ.
 import { funnelModel, resolveBoardState, sessionSeal, type HistSessionLite } from "../../../lib/elite10/cockpit";
+import { resolveLifecycle } from "../../../lib/elite10/lifecycle";
 import { CockpitStatusBar, HlBreadcrumb, QueueMatrix, StateMap, todayTransitions, useHlWatchLog } from "./CockpitLayers";
 import { CommandBar, MissionMeters, TodayRibbon } from "../deck/DeckTop";
 // NHỊP QUYẾT ĐỊNH (20/11/2026, docs/elite-hl-pulse): lớp "pulse" bật -> một panel thay TodayRibbon + "Thay đổi hôm nay"; tắt -> như cũ.
@@ -155,8 +156,11 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
   const cockpitStates = useMemo(() => resolveBoardState(d), [d]);
   const cockpitFunnel = useMemo(() => funnelModel(d), [d]);
   const cockpitSeal = useMemo(() => sessionSeal(d, [{ key: "panel", label: "Bảng tín hiệu", date: panel?.date }, { key: "risk", label: "Rủi ro", date: risk?.date }, { key: "hist", label: "Lịch sử theo phiên", date: hist?.dates?.[hist.dates.length - 1] }]), [d, panel?.date, risk?.date, hist]);
-  const cockpitSessions = hist?.sessions as HistSessionLite[] | undefined, cockpitLog = wlog?.entries;
-  const cockpitToday = useMemo(() => (layers.cockpit ? todayTransitions(cockpitStates, d, cockpitSessions, cockpitLog) : []), [layers.cockpit, cockpitStates, d, cockpitSessions, cockpitLog]);
+  // HL-C1 G1 (06/12/2026): lịch sử và nhật ký chỉ đến hết phiên đang xem — không nhìn trước khi xem lại phiên cũ.
+  const cockpitSessions = useMemo(() => (hist?.sessions as HistSessionLite[] | undefined)?.filter((s) => s.date <= d.date), [hist, d.date]);
+  const cockpitLog = useMemo(() => wlog?.entries?.filter((e) => e.date <= d.date), [wlog, d.date]);
+  const cockpitLc = useMemo(() => resolveLifecycle(d), [d]);
+  const cockpitToday = useMemo(() => (layers.cockpit ? todayTransitions(cockpitLc.items.keys(), d, cockpitSessions, cockpitLog) : []), [layers.cockpit, cockpitLc, d, cockpitSessions, cockpitLog]);
   const impactBtn = (t: string, mobile = false) => (layers.impact ? <HlImpactToggle ticker={t} open={impactOpen === t} onToggle={() => setImpactOpen(impactOpen === t ? null : t)} mobile={mobile} /> : null);
   // PZ-v2: bảng chính chỉ còn mã trong nền / vùng mua; mã đang giữ đã tăng nóng chuyển sang bảng Theo dõi chờ nền (vẫn trong vốn).
   const pz = hl.pz ?? null, pzRules = { ...DEFAULT_PZ_RULES, ...(pz?.rules ?? {}) };
@@ -185,7 +189,7 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
   return (
     <div className="tw-scope space-y-3 text-slate-200" data-testid="elite-hl-board">
       <CommandBar d={d} />
-      {layers.cockpit && <CockpitStatusBar seal={cockpitSeal} states={cockpitStates} today={cockpitToday} />}
+      {layers.cockpit && <CockpitStatusBar seal={cockpitSeal} lc={cockpitLc} today={cockpitToday} />}
       {layers.cockpit && layers.pulse && <p className="-mt-2 text-right text-[10px]" data-hl-layer="pulse"><a href="#decision-pulse" className="text-slate-400 underline hover:text-q-text" data-testid="pulse-link">Lịch xét và thay đổi phiên này → Nhịp quyết định</a></p>}
       {switcher}
 
@@ -335,7 +339,7 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
         {layers.trend && <HlReplay h={hist} today={{ date: d.date, held: heldTickers }} onOpenTicker={onOpenTicker} />}
       </Panel>
 
-      {layers.cockpit && <StateMap states={cockpitStates} sessions={cockpitSessions} log={cockpitLog} highlight={NO_HIGHLIGHT} today={new Set(cockpitToday.map((x) => x.ticker))} onOpenTicker={onOpenTicker} />}
+      {layers.cockpit && <StateMap lc={cockpitLc} sessions={cockpitSessions} log={cockpitLog} highlight={NO_HIGHLIGHT} today={new Set(cockpitToday.map((x) => x.ticker))} onOpenTicker={onOpenTicker} />}
       <RuleSpace rows={panel?.rows} panelDate={panel?.date ? fmtDate(panel.date) : null} held={heldSet} queued={queuedSet} rule={r} tier1={t1} funnel={f} />
 
       {pz && <HlWatchPanel rows={hl.watch ?? []} exits={hl.watchExits ?? []} meta={pz} onOpenTicker={onOpenTicker} secName={secName}
