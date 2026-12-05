@@ -116,18 +116,18 @@
 .board-table thead .head-ask { color: var(--ov-text-2); background: rgba(251, 113, 133, 0.05); box-shadow: inset 0 2px 0 rgba(251, 113, 133, 0.55); }
 .board-table tbody td { height: 28px; padding: 0 6px; }
 .scan-panel[data-density="comfortable"] .board-table tbody td { height: 36px; }
-.board-table .tint-ref { background-color: rgba(148, 163, 184, 0.025); }
-.board-table .tint-bid { background-color: rgba(34, 197, 94, 0.025); }
-.board-table .tint-ask { background-color: rgba(244, 63, 94, 0.025); }
+/* OG1 (05/12/2026): bỏ ô nền xanh / đỏ hai bên (khối màu loang); KL cùng màu giá bước (đặt inline trong PricingBoard). Chỉ cột khớp lệnh có nền nhẹ. */
 .board-table .tint-match { background-color: rgba(255, 255, 255, 0.025); }
-.board-table .board-vol { color: var(--ov-text-2); }
+.board-table .board-total { color: var(--ov-text); }
+.board-table .board-foreign { color: var(--ov-text-2); }
+.board-table .board-foreign.is-stale { opacity: 0.55; }
+.board-table .board-smart { color: var(--ov-text-2); font-weight: 500; }
+.board-table thead .head-foreign { color: var(--ov-text-2); }
+.scan-unit { font-size: var(--ov-fs-xs); color: var(--ov-text-2); white-space: nowrap; }
 .board-table .board-match { font-weight: 600; font-size: 13px; background-color: rgba(255, 255, 255, 0.04); }
 .board-table .board-match[data-dir="up"]::before { content: "▲"; margin-right: 3px; font-size: 10px; vertical-align: 1px; }
 .board-table .board-match[data-dir="down"]::before { content: "▼"; margin-right: 3px; font-size: 10px; vertical-align: 1px; }
 .board-table .board-ticker { padding-left: 0; }
-.board-hl { position: relative; }
-.hl-track { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; background: var(--ov-surface-3); border-radius: 1px; }
-.hl-track i { position: absolute; top: -1px; width: 3px; height: 4px; margin-left: -1.5px; border-radius: 1px; background: var(--ov-text-2); }
 
 /* Mức chữ theo bề rộng */
 .scan-frame[data-fit="mid"] .scan-table { font-size: 11.5px; }

@@ -93,13 +93,13 @@ export function boardSession(quotes: Record<string, Pick<MarketQuote, "session" 
 
 // ── Tuỳ chọn hiển thị theo tài khoản ─────────────────────────────────────
 export type Density = "compact" | "comfortable";
-export interface ViewPrefs { focus: boolean; density: Density; levels: 1 | 3 }
+export interface ViewPrefs { focus: boolean; density: Density; levels: 1 | 3; /** OG1: thanh độ sâu trong ô KL bảng giá (mặc định tắt). */ depth: boolean }
 const PREFS_KEY = "gq.overview.view.v1";
-export const DEFAULT_VIEW: ViewPrefs = { focus: false, density: "compact", levels: 3 };
+export const DEFAULT_VIEW: ViewPrefs = { focus: false, density: "compact", levels: 3, depth: false };
 export function parseViewPrefs(raw: string | null): ViewPrefs {
   try {
     const v = JSON.parse(raw ?? "null") as Partial<ViewPrefs> | null;
-    return { focus: v?.focus === true, density: v?.density === "comfortable" ? "comfortable" : "compact", levels: v?.levels === 1 ? 1 : 3 };
+    return { focus: v?.focus === true, density: v?.density === "comfortable" ? "comfortable" : "compact", levels: v?.levels === 1 ? 1 : 3, depth: v?.depth === true };
   } catch { return DEFAULT_VIEW; }
 }
 export function useViewPrefs() {
@@ -129,10 +129,10 @@ export function useIsNarrow(): boolean {
 }
 
 export type Fit = "wide" | "mid" | "tight";
-/** Mức chữ theo bề rộng bảng. Bảng giá 23 cột cần nhiều chỗ hơn nên ngưỡng cao hơn. */
+/** Mức chữ theo bề rộng bảng. Bảng giá 26 cột (OG1: thêm Tổng GT + ĐTNN mua / bán) cần nhiều chỗ hơn nên ngưỡng cao hơn. */
 export function fitOf(width: number, mode: "scanner" | "board"): Fit {
   if (!width) return "wide";
-  if (mode === "board") return width >= 1400 ? "wide" : width >= 1180 ? "mid" : "tight";
+  if (mode === "board") return width >= 1640 ? "wide" : width >= 1300 ? "mid" : "tight";
   return width >= 1240 ? "wide" : width >= 1040 ? "mid" : "tight";
 }
 /** Đo khung bảng. Bảng vừa khung thì dùng chung thanh cuộn của trang; chưa vừa mới bật khung cuộn riêng để giữ được tiêu đề và cột Mã. */

@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PricingBoard, { BOARD_COLUMNS, fmtPrice, fmtVol, priceColor } from "./PricingBoard";
-import { mergeQuote, useBoardQuotes } from "../../../hooks/useBoardQuotes";
+import { mergeQuote, stampForeign, useBoardQuotes } from "../../../hooks/useBoardQuotes";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
 
@@ -49,7 +49,31 @@ describe("Bảng giá trực tuyến (kiểu SSI)", () => {
     expect(fmtPrice(0)).toBe("");
   });
 
-  it("hiển thị 23 cột: trần/sàn/TC, 3 bước mua, khớp lệnh, 3 bước bán, tổng KL, cao/thấp, Smart; ATC; nháy ô khi giá đổi; gom nhóm; mở dòng phụ", async () => {
+  it("OG1: mốc khối ngoại chỉ ghi khi bản tin có khối ngoại; tick luồng trực tiếp (không có NN) giữ mốc cũ", () => {
+    const snap = stampForeign(quote("FPT", 62_800, { foreignBuyVolume: 10, foreignSellVolume: 5 }), 1_000);
+    expect(snap.foreignAt).toBe(1_000);
+    const tick = stampForeign(quote("FPT", 63_000), 9_000);
+    expect(tick.foreignAt).toBeUndefined();
+    const merged = mergeQuote(snap, tick);
+    expect([merged.price, merged.foreignBuyVolume, merged.foreignAt]).toEqual([63_000, 10, 1_000]);
+  });
+
+  it("OG1: +/- = 0 hiện 0.00; thanh độ sâu khi bật; khối ngoại mờ khi trong phiên mà số đã cũ", async () => {
+    const flat = quote("VPL", 62_700, { change: 0, changePct: 0, foreignBuyVolume: 18_304, foreignSellVolume: 368_300, foreignAt: 1_000 });
+    const { el } = await render(
+      <PricingBoard sections={[["", [item("VPL")]]]} grouped={false} quotes={{ VPL: flat }} flash={{}} now={1_000 + 6 * 60_000}
+        expandedTicker={null} starred={new Set()} onToggle={() => {}} onStar={() => {}} observe={() => {}} renderDetail={() => null} emptyText="" depth sessionLive />,
+    );
+    const td = [...el.querySelectorAll("tbody tr[data-ticker] td")] as HTMLElement[];
+    expect(td[11].textContent).toBe("0.00");
+    expect(td[12].textContent).toBe("0.00%");
+    expect(td[9].style.backgroundImage).toContain("linear-gradient");
+    expect([td[23].textContent, td[24].textContent]).toEqual(["18,304", "368,300"]);
+    expect(td[23].className).toContain("is-stale");
+    expect(td[23].title).toContain("lần tải trước");
+  });
+
+  it("hiển thị 26 cột chuẩn bảng điện: TC/trần/sàn, 3 bước mua, khớp lệnh, 3 bước bán, tổng KL, tổng GT, cao/thấp, ĐTNN mua/bán, Smart; ATC; nháy ô; gom nhóm; mở dòng phụ", async () => {
     const onToggle = vi.fn(), onStar = vi.fn();
     const { el } = await render(
       <PricingBoard sections={[["Tài chính", [item("FPT"), item("SSI", 61)]]]} grouped
@@ -61,11 +85,18 @@ describe("Bảng giá trực tuyến (kiểu SSI)", () => {
     expect(rows.map((r) => r.getAttribute("data-ticker"))).toEqual(["FPT", "SSI"]);
     const cells = [...rows[0].querySelectorAll("td")].map((c) => c.textContent);
     expect(cells.length).toBe(BOARD_COLUMNS);
-    expect(cells.slice(1, 4)).toEqual(["67.00", "58.40", "62.70"]);
+    expect(cells.slice(1, 4)).toEqual(["62.70", "67.00", "58.40"]);
     expect(cells.slice(4, 10)).toEqual(["62.60", "101,300", "62.70", "99,500", "62.80", "53,000"]);
     expect(cells.slice(10, 13)).toEqual(["62.80", "+0.10", "+0.16%"]);
     expect(cells.slice(13, 19)).toEqual(["62.90", "100,000", "67.00", "69,400", "ATC", "5,000"]);
-    expect(cells.slice(19, 23)).toEqual(["1,485,200", "63.20", "62.60", "55.5"]);
+    expect(cells.slice(19, 26)).toEqual(["1,485,200", "93.0", "63.20", "62.60", "", "", "55.5"]);
+    const td = (i: number) => rows[0].querySelectorAll("td")[i] as HTMLElement;
+    expect(td(9).style.color).toBe(td(8).style.color); // KL mua 1 cùng màu giá mua 1
+    expect(td(8).style.color).toBe("#22c55e"); // 62.80 > TC -> xanh lá
+    expect(td(16).style.color).toBe("#e879f9"); // KL bán 2 cùng màu giá trần (tím)
+    expect(td(18).style.color).toBe("#facc15"); // KL lệnh ATC theo màu TC
+    expect(td(9).style.backgroundImage).toBe(""); // mặc định không thanh độ sâu
+    expect(el.querySelector(".hl-track")).toBeNull();
     const matchCell = rows[0].querySelectorAll("td")[10] as HTMLElement;
     expect(matchCell.style.background).toContain("34, 197, 94");
     expect((rows[0].querySelectorAll("td")[15] as HTMLElement).style.color).toBe("#e879f9"); // giá bán 2 = trần -> tím

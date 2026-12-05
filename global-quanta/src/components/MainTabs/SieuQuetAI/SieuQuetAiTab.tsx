@@ -224,6 +224,8 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
                 <button type="button" aria-pressed={view.levels === 3} onClick={() => setView({ levels: 3 })} title="Hiện đủ 3 bước giá mua và bán">3 bước</button>
                 <button type="button" aria-pressed={view.levels === 1} onClick={() => setView({ levels: 1 })} title="Chỉ hiện bước giá tốt nhất">1 bước</button>
               </div>}
+              {mode === "board" && !narrow && <button type="button" className="scan-tool" aria-pressed={view.depth} onClick={() => setView({ depth: !view.depth })} data-testid="board-depth"
+                title="Thanh nền trong ô KL so sánh độ sâu các bước giá trong cùng một dòng (bảng điện chuẩn không có — mặc định tắt)">Độ sâu</button>}
               <button type="button" className="scan-tool" aria-pressed={view.focus} onClick={() => setView({ focus: !view.focus })} data-testid="scan-focus"
                 title={view.focus ? "Hiện lại dải VN-Index" : "Thu dải VN-Index để bảng chiếm gần hết màn hình"}>
                 {view.focus ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{view.focus ? "Thoát tập trung" : "Tập trung"}
@@ -233,6 +235,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
           <div className="scan-status" data-testid="scan-status">
             {mode === "board" && session && <span className={`scan-chip ${session.live ? "live" : "off"}`} data-testid="board-session">{session.label}</span>}
             {(dataAsOf || generatedAt) && <span>{usedSource === "gateway" ? <>SSI · điểm số phiên {dataAsOf} · cập nhật {generatedAt ? new Date(generatedAt).toLocaleString("vi-VN") : "—"}</> : <>Điểm số từ Project A, thời điểm tính theo từng mã</>}</span>}
+            {mode === "board" && <span className="scan-unit" data-testid="board-units" title="Đơn vị bảng giá">Giá: nghìn đ · KL: cổ phiếu · GT: tỷ đ</span>}
             {mode === "board" && !narrow && <span className="scan-legend" aria-label="Chú giải màu">
               <span><i style={{ background: "#e879f9" }} />Trần</span><span><i style={{ background: "#22d3ee" }} />Sàn</span><span><i style={{ background: "#facc15" }} />TC</span><span><i style={{ background: "#22c55e" }} />Tăng</span><span><i style={{ background: "#f43f5e" }} />Giảm</span>
             </span>}
@@ -245,7 +248,8 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
               : <>Dữ liệu: VN-Index thật (VNDirect), TA/FA thật (Yahoo + VCI) cho {items.length} mã theo dõi.</>}
               {" "}Sự kiện đã xác nhận (AI Discovery trên Project A) vẫn vào Smart Score. Nghiên cứu sự kiện, ESA và tin vĩ mô: tab Vĩ mô › Event Radar.</p>
             <p>Giá hiển thị theo nghìn đồng (148.70 = 148.700đ), khối lượng theo cổ phiếu. Bấm một dòng để chọn mã; bấm › hoặc nhấn đúp để xem phân tích khối lượng; ↑↓ chuyển dòng. Bấm tiêu đề cột để sắp xếp, bấm lần ba để về thứ tự mặc định.{mode === "board" ? " Bảng giá sắp xếp theo mã hoặc Smart vì giá realtime chỉ tải cho các dòng đang hiển thị." : " Điểm số không đổi khi giá realtime nhảy, nên thứ tự theo giá dùng giá lúc quét."}</p>
-            <p>Khối lượng có thể rút gọn trên màn hình hẹp (1.13M); rê chuột vào ô để xem số đầy đủ. Thanh nền trong ô KL so sánh các bước giá trong cùng một dòng.</p>
+            <p>Khối lượng có thể rút gọn trên màn hình hẹp (1.13M); rê chuột vào ô để xem số đầy đủ. KL của mỗi bước giá cùng màu với giá bước đó (chuẩn bảng điện); nút "Độ sâu" bật thanh nền so sánh các bước giá trong cùng một dòng.</p>
+            {mode === "board" && <p>Tổng GT theo tỷ đồng. ĐTNN mua / bán (khối lượng) lấy từ ảnh chụp REST của SSI — luồng giá trực tiếp không mang khối ngoại, nên trong phiên số này là của lần tải trước (ô mờ, rê chuột xem giờ). Không hiện giá trung bình vì nguồn đang trả trùng giá cao.</p>}
           </div>}
           {effectiveBasket === "WATCHLIST" && (
             <WatchlistBar notFound={basketData.notFound} insufficient={basketData.insufficient} loading={basketData.loading} gatewayReady={gatewayReady} />
@@ -262,6 +266,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
                 expandedTicker={expandedTicker} starred={starredSet} onToggle={toggleRow} onStar={onStar} observe={observe}
                 selectedTicker={selectedTicker} onSelect={onSelect} renderDetail={renderDetail} emptyText={emptyText}
                 fit={fit} levels={narrow ? 3 : view.levels} narrow={narrow} sort={boardSort} onSort={onBoardSort}
+                depth={view.depth} sessionLive={Boolean(session?.live)}
               />
             ) : (
               <ScannerTable sections={sections ?? [["", filteredItems]]} grouped={Boolean(sections)} liveQuotes={liveQuotes} expandedTicker={expandedTicker}
