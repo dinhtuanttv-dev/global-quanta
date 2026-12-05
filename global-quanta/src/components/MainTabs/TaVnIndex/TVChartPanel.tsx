@@ -27,6 +27,7 @@ import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiago
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight } from "lucide-react";
 import InspectorOverview from "./workspace/InspectorOverview";
 import SessionKpiStrip from "./workspace/SessionKpiStrip";
+import { fmtPct, fmtPrice } from "./workspace/sessionKpis";
 import { Modal, Popover, useToasts, useWidth } from "./workspace/ui";
 import AlertsCenter, { ADD_MESSAGE, useAlertCenter, type OpenAlertEvent } from "./workspace/AlertsCenter";
 import type { ElliottAlert } from "./ElliottAlertsPanel";
@@ -1380,11 +1381,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Chỉ áp dụng khi đã đo được bố cục thật (môi trường kiểm thử không đo -> giữ như cũ).
   const isWide = !measured || (wsWidth >= 1100 && viewportW >= 1700);
   const inspectorMode = classic || isMobile ? "off" : isWide ? (ws.inspectorOpen ? "docked" : "off") : drawerOpen ? "drawer" : "off";
-  const last = currentBars[currentBars.length - 1], prev = currentBars[currentBars.length - 2];
-  const chgPct = last && prev ? ((last.close - prev.close) / prev.close) * 100 : null;
+  // 05/12/2026: ô giá thanh đầu là nơi DUY NHẤT hiện giá đóng cửa / giá hiện tại — dùng displayBars (đã ghép nến trực tiếp)
+  // để khớp nến cuối trên chart trong phiên; dải KPI bỏ ô "Đóng cửa" trùng lặp.
+  const last = displayBars[displayBars.length - 1], prev = displayBars[displayBars.length - 2];
+  const chg = last && prev ? last.close - prev.close : null;
+  const chgPct = chg != null && prev.close ? (chg / prev.close) * 100 : null;
   const presetLabel = ws.preset === "custom" ? "Tuỳ chỉnh" : ws.preset === "mine" ? "Bố cục của tôi" : PRESETS.find((p) => p.id === ws.preset)?.label ?? "Giá sạch";
   const briefCloses = currentBars.slice(-20).map((b) => b.close); // sau return sớm ở trên → không dùng hook
-  const fmtPx = (v: number) => (Math.abs(v) >= 1000 ? v.toLocaleString("vi-VN", { maximumFractionDigits: 0 }) : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
   const selected = primitives.find((p) => p.id === selectedId) ?? null;
   const toggleInspector = () => (isWide ? setWs({ inspectorOpen: !ws.inspectorOpen }) : setDrawerOpen((v) => !v));
   const dockShown = isMobile ? mobileDockOpen : ws.dockOpen;
@@ -1725,8 +1728,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <header className="ws-bar ws-head" data-testid="ws-header">
         {tickerSlot}
         {last && (
-          <span className="font-mono text-[12px] font-bold text-slate-100" data-testid="ws-quote">
-            {fmtPx(last.close)} {chgPct != null && <span className={chgPct >= 0 ? "text-emerald-300" : "text-rose-300"}>{chgPct >= 0 ? "+" : ""}{chgPct.toFixed(2).replace(".", ",")}%</span>}
+          <span className="font-mono text-[12px] font-bold text-slate-100 whitespace-nowrap" data-testid="ws-quote" data-live={liveFresh ? "1" : "0"}
+            title={`${liveFresh ? "Giá trực tiếp trong phiên" : "Giá đóng cửa"} · ${timeframe === "D" ? "phiên" : "nến"} ${last.date.slice(0, 16)}${chg != null ? ` · ${chg >= 0 ? "+" : ""}${fmtPrice(chg)} so với ${timeframe === "D" ? "phiên" : "nến"} trước` : ""}`}>
+            {fmtPrice(last.close)} {chgPct != null && <span className={chgPct >= 0 ? "text-emerald-300" : "text-rose-300"}>{fmtPct(chgPct, true)}</span>}
           </span>
         )}
         <TimeframeSelector compact current={pendingTf ?? timeframe} onChange={handleTimeframeChange} minIntraday={minIntraday}
@@ -1739,7 +1743,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {dataChip}
         {!isMobile && rightTools}
         {/* C11: một nơi quản lý mọi cảnh báo (giá chạm, giá cắt hình vẽ, giá cắt EMA / SMA, mốc Elliott). */}
-        <AlertsCenter ticker={ticker} last={currentBars[currentBars.length - 1]?.close ?? null} api={alertApi} onAdded={(m) => toasts.push(m)} onOpenEvent={openAlertEvent} />
+        <AlertsCenter ticker={ticker} last={last?.close ?? null} api={alertApi} onAdded={(m) => toasts.push(m)} onOpenEvent={openAlertEvent} />
         {!isMobile && (
           <div className="ws-group" role="group" aria-label="Khác" data-testid="ws-toolbar">
             <button type="button" className="ws-btn" onClick={exportPng} data-testid="png-btn" aria-label="Xuất ảnh PNG" title="Xuất ảnh PNG"><Camera className="w-3.5 h-3.5" /></button>
@@ -1748,7 +1752,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         <span className="sr-only" data-testid="price-basis">{dataContext?.label} · {bars.length} phiên</span>
       </header>
-      {/* T-011 P4: dải 4 chỉ số của nến gần nhất (số liệu thật từ chính các nến đang vẽ).
+      {/* T-011 P4: dải 3 chỉ số (05/12: bỏ ô "Đóng cửa" — giá đã ở thanh đầu) của nến gần nhất (số liệu thật từ chính các nến đang vẽ).
           05/12: căn đúng cột chart — trừ thanh vẽ dọc (40px + khe 6px) và bảng chi tiết khi gắn (rộng inspW + khe 6px). */}
       {!classic && <SessionKpiStrip bars={displayBars} timeframe={timeframe}
         style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : 0 }} />}

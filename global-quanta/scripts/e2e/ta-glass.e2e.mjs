@@ -140,15 +140,15 @@ for (const W of [1920, 390]) {
       dl: stage ? Math.round(r.left - stage.left) : 99, dr: stage ? Math.round(r.right - stage.right) : 99, inspL: insp && insp.width ? Math.round(insp.left) : null, right: Math.round(r.right),
       sub: (strip.querySelector('[data-kpi="vol"]')?.getAttribute("title") ?? "") };
   });
-  check(W, !!k4 && k4.cells === 4, `dải KPI 4 ô (${k4 ? k4.cells : "không thấy"})`);
+  check(W, !!k4 && k4.cells === 3, `dải KPI 3 ô, không còn ô Đóng cửa (${k4 ? k4.cells : "không thấy"})`);
   if (k4) {
     const num = (t) => Number((t.match(/[\d.]+(,\d+)?/)?.[0] ?? "").replace(/\./g, "").replace(",", "."));
-    const qc = num(k4.quote), kc = num(k4.close);
-    check(W, qc > 0 && Math.abs(kc - qc) / qc < 0.001, `giá đóng cửa khớp thanh đầu (${k4.close} ~ ${k4.quote.split(" ")[0]})`);
+    const qc = num(k4.quote);
+    check(W, qc > 0 && k4.close === "", `giá chỉ hiện một nơi — thanh đầu (${k4.quote})`);
     check(W, /[\d]/.test(k4.vol) && /%/.test(k4.atr), `KL/TB20 + ATR có số thật (${k4.vol} · ${k4.atr})`);
     // 05/12 chuẩn TradingView: một dòng mảnh, số 13px mono nét 500 (hàng rào 2), căn đúng cột chart, chi tiết phụ trong tooltip.
     check(W, /^13px 500 "?IBM Plex Mono/.test(k4.font), `số KPI 13px mono nét 500 (${k4.font})`);
-    check(W, k4.cols === (W >= 760 ? 4 : 2), `${k4.cols} cột ở khổ ${W}`);
+    check(W, k4.cols === (W >= 760 ? 3 : 2), `${k4.cols} cột ở khổ ${W}`);
     if (W >= 760) check(W, k4.h >= 32 && k4.h <= 38, `dải KPI một dòng cao ${k4.h}px (32–38)`);
     check(W, Math.abs(k4.dl) <= 1 && Math.abs(k4.dr) <= 1, `dải KPI thẳng mép chart (lệch trái ${k4.dl}px, phải ${k4.dr}px)`);
     if (k4.inspL != null) check(W, k4.right <= k4.inspL, `dải KPI không tràn sang bảng chi tiết (phải ${k4.right} ≤ ${k4.inspL})`);

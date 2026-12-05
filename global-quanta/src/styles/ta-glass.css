@@ -293,7 +293,7 @@
    căn đúng cột chart (lề trái/phải đặt inline trong TVChartPanel). Số 13px → nét 500 (hàng rào 2: 300 chỉ ≥ 20px),
    số dùng Plex Mono như chú giải chart. Chữ phụ co trước, tự ẩn khi ô hẹp; tooltip ô luôn có đủ nội dung. */
 .ta-glass .ta-kpi-slim {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 34px; border-radius: 12px; box-shadow: var(--ta-specular);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 34px; border-radius: 12px; box-shadow: var(--ta-specular);
   container-type: inline-size; container-name: kpi;
 }
 .ta-glass .ta-kpi-slim .ta-kpi-cell { display: flex; align-items: baseline; gap: 8px; padding: 0 12px; line-height: 32px; white-space: nowrap; overflow: hidden; cursor: default; }
@@ -306,6 +306,7 @@
   .ta-glass .ta-kpi-slim { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ta-glass .ta-kpi-slim .ta-kpi-cell { padding: 0 10px; line-height: 30px; }
   .ta-glass .ta-kpi-slim .ta-kpi-cell:nth-child(-n+2) { border-bottom: 1px solid var(--q-line); }
+  .ta-glass .ta-kpi-slim .ta-kpi-cell:nth-child(3) { grid-column: 1 / -1; }
 }
 /* Dải KPI 34px + khe 6px → chart bớt 40px (trước 05/12: 78px). */
 .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(460px, calc(100dvh - 265px), 920px); }
