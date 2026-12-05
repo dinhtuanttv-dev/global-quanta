@@ -1,5 +1,6 @@
 "use client";
-// T-011 P4 — dải KPI 4 chỉ số ("A có hàng rào"): Giá đóng cửa · Biên độ nến · KL / TB20 · ATR 14.
+// T-011 P4 — dải KPI ("A có hàng rào"): Biên độ nến · KL / TB20 · ATR 14.
+// 05/12/2026: bỏ ô "Giá đóng cửa" — trùng ô giá trên thanh đầu (thanh đầu dùng giá trực tiếp, là nơi duy nhất hiện giá).
 // Số liệu thật từ các nến đang vẽ (sessionKpis); thay đổi giá giữ xanh/đỏ (hàng rào 1); thiếu dữ liệu → "—".
 // 05/12/2026 (chuẩn TradingView): một dòng mảnh ~34px, căn đúng cột chart (không tràn trên bảng chi tiết bên phải);
 // thông tin phụ thu thành chữ nhỏ cùng hàng (tự ẩn khi hẹp) và luôn có đủ trong tooltip.
@@ -21,14 +22,7 @@ export default function SessionKpiStrip({ bars, timeframe, style }: Props) {
   const k = useMemo(() => sessionKpis(bars), [bars]);
   if (!k) return null;
   const unit = timeframe === "D" ? "phiên" : "nến";
-  const tone = k.chg == null ? "text-slate-400" : k.chg >= 0 ? "text-emerald-300" : "text-rose-300";
   const cells = [
-    {
-      id: "close", label: "Đóng cửa",
-      val: <>{fmtPrice(k.close)}{k.chgPct != null && <small className={tone}>{fmtPct(k.chgPct, true)}</small>}</>,
-      sub: `${unit} ${k.date.slice(0, 16)}${k.chg != null ? ` · ${k.chg >= 0 ? "+" : ""}${fmtPrice(k.chg)}` : ""}`,
-      title: `Giá đóng cửa ${unit} gần nhất và thay đổi so với ${unit} trước`,
-    },
     {
       id: "range", label: `Biên độ ${unit}`,
       val: <>{fmtPrice(k.range)}{k.rangePct != null && <small>{fmtPct(k.rangePct)}</small>}</>,

@@ -55,12 +55,13 @@ describe("sessionKpis (T-011 P4)", () => {
 });
 
 describe("SessionKpiStrip + SessionBrief", () => {
-  it("dải 4 ô, thay đổi dương màu xanh, thiếu dữ liệu hiện —", () => {
+  it("dải 3 ô (không còn ô Đóng cửa trùng thanh đầu), thiếu dữ liệu hiện —", () => {
     const bars = [bar(0), bar(1, { close: 101 })];
     render(<SessionKpiStrip bars={bars} timeframe="D" />);
     const strip = q("session-kpis");
-    expect(strip.querySelectorAll("[data-kpi]")).toHaveLength(4);
-    expect(strip.querySelector('[data-kpi="close"] small')?.className).toContain("emerald");
+    expect(strip.querySelectorAll("[data-kpi]")).toHaveLength(3);
+    expect(strip.querySelector('[data-kpi="close"]')).toBeNull();
+    expect(strip.textContent).not.toContain("Đóng cửa");
     expect(strip.querySelector('[data-kpi="vol"] .ta-kpi-val')?.textContent).toBe("—");
     expect(strip.querySelector('[data-kpi="atr"] .ta-kpi-val')?.textContent).toBe("—");
   });
