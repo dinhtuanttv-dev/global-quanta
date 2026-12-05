@@ -1,6 +1,6 @@
 // Tab Kỹ thuật — chuẩn "kính tối" (T-011, docs/quanta-ui-v2/01 §7), 2 khổ (1920, 390), cả 2 tab con.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/ta-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
-// Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
+// P1 + P2. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
 //       số trong bảng vẫn IBM Plex Mono; menu chính KHÔNG đổi phông / nền; 0 lỗi trang; 0 tràn ngang. Đếm chữ < 11px (báo, chưa chặn — P2–P5).
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -59,6 +59,22 @@ for (const W of [1920, 390]) {
   check(W, !/Outfit/.test(s.navFont), `menu chính giữ phông cũ (${s.navFont.slice(0, 24)})`);
   check(W, s.overflow <= 1, `không tràn ngang (${s.overflow}px)`);
   console.log(`  · [${W}] chữ < 11px còn ${s.small} phần tử (xử lý ở P2–P5): ${s.smallEx.join(" | ")}`);
+  // P2: khung chart = thẻ kính; chú giải nổi kính (giá vẫn mono); nút đang bật không còn xanh; thẻ chi tiết nhãn IN HOA.
+  const f2 = await p.evaluate(() => {
+    const cs = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
+    const canvas = cs(".ws-canvas"), legend = cs(".ws-legend"), on = document.querySelector('.ws-btn[aria-pressed="true"]'), lbl = cs(".ws-card .ta-label");
+    const blue = /79, 142, 247|121, 168, 255/;
+    return {
+      canvasR: canvas?.borderTopLeftRadius, canvasBg: canvas?.backgroundImage.slice(0, 15) ?? "", canvasShadow: !!canvas && canvas.boxShadow.includes("inset"),
+      legendBlur: legend ? (legend.backdropFilter || legend.webkitBackdropFilter || "") : "", legendFont: legend?.fontFamily ?? "",
+      onColor: on ? getComputedStyle(on).color + " / " + getComputedStyle(on).backgroundColor : "(không có nút bật)", onBlue: on ? blue.test(getComputedStyle(on).color + getComputedStyle(on).backgroundColor) : false,
+      label: lbl ? `${lbl.textTransform} ${lbl.letterSpacing} ${lbl.fontSize}` : "(không thấy)",
+    };
+  });
+  check(W, f2.canvasR === "22px" && f2.canvasBg.startsWith("linear-gradient") && f2.canvasShadow, `khung chart là thẻ kính (bo ${f2.canvasR}, ${f2.canvasBg})`);
+  check(W, /blur/.test(f2.legendBlur) && /IBM Plex Mono/.test(f2.legendFont), `chú giải nổi kính, giá mono (${f2.legendBlur})`);
+  check(W, !f2.onBlue, `nút đang bật không còn xanh (${f2.onColor})`);
+  if (W >= 1100) check(W, /uppercase/.test(f2.label), `nhãn thẻ chi tiết IN HOA giãn chữ (${f2.label})`);
   if (OUT) await p.screenshot({ path: path.join(OUT, `ta-glass-analysis-${W}.png`), fullPage: false });
 
   await p.locator('[data-testid="ta-subtab-filters"]').click();

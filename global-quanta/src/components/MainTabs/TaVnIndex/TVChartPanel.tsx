@@ -1844,10 +1844,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             }}
             onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, point: toDomain(e as unknown as React.PointerEvent) }); }}
             style={{
-              background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.1)", height: "100%",
+              height: "100%",
               cursor: activeTool || activeShape ? "crosshair" : "default", touchAction: activeTool || dragShape || dragRef.current ? "none" : "auto",
             }}
-            className="rounded-xl overflow-hidden relative w-full focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400/60"
+            className="ws-canvas rounded-xl overflow-hidden relative w-full focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
           />
           {inspectorMode === "drawer" && inspector("drawer")}
         </div>
