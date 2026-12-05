@@ -76,6 +76,7 @@ import { insightsOf } from "../../../lib/ta-command-center/patterns/patternInsig
 import { alertOverlayItems, type PinAlert } from "../../../lib/ta-command-center/chart/alertOverlayScene";
 import { alertTagRect, bellHitBox } from "../../../lib/ta-command-center/chart/OverlayPrimitive";
 import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
+import { patternFullSceneItems } from "../../../lib/ta-command-center/chart/patternFullScene";
 import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
 import { milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
@@ -212,7 +213,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const noteItems = useMemo(() => (noteDrawn ? noteSceneItems(noteDrawn) : null), [noteDrawn]);
   useEffect(() => { setNoteDrawn(null); }, [ticker]);
   // TA-T8: ô gõ chữ đang mở (id null = chữ mới) — toạ độ màn hình của điểm neo.
   const [textEdit, setTextEdit] = useState<{ id: string | null; kind: ShapeKind; point: DomainPoint; value: string; left: number; top: number } | null>(null);
@@ -863,6 +863,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     return [...local, ...server];
   }, [localAlerts, serverPatternAlerts, ticker, currentBars]);
   const insights = useMemo(() => insightsOf(smartDetail.data), [smartDetail.data]);
+  // SN4: mô hình Pattern Scanner -> vẽ đủ lớp như "Mô phỏng trên giá thật" ở Bộ lọc (PatternFull); nguồn khác giữ NoteModel.
+  const noteItems = useMemo(() => {
+    if (!noteDrawn) return null;
+    const ins = noteDrawn.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
+    return ins ? patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date)) : noteSceneItems(noteDrawn);
+  }, [noteDrawn, insights, currentBars]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {
     const ins = noteDrawn?.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
@@ -1513,6 +1519,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const onDrawNote = (m: NoteModel | null) => {
     setNoteDrawn(m);
     if (!m) return;
+    // SN4: mô hình khung tuần / ngày vẽ trên đúng khung của nó (trước đây mô hình tuần chồng lên chart ngày -> lệch).
+    if ((m.timeframe === "D" || m.timeframe === "W") && m.timeframe !== timeframe) { handleTimeframeChange(m.timeframe); toasts.push(`Chuyển sang khung ${m.timeframe === "W" ? "tuần" : "ngày"} để vẽ ${m.title} đúng khung của mô hình.`); return; }
     const i = currentBars.findIndex((b) => b.date >= m.window.from);
     if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
     toasts.push(`Đang vẽ ${m.title} (${m.sourceLabel}) — bấm "Tắt trên chart" hoặc chip trên chart để tắt.`);

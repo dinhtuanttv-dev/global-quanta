@@ -1,0 +1,63 @@
+// SN4 (05/12/2026): "Vẽ lên chart" của mô hình Pattern Scanner v2 = ĐÚNG các lớp của "Mô phỏng trên giá thật" ở Bộ lọc (PringSketch):
+// thân mô hình (dải nền), biên / viền cổ (+ đoạn nét đứt kéo tới điểm phá vỡ, hoặc tới nến cuối khi chưa phá), đường cong (đáy/đỉnh tròn),
+// các điểm mô hình (nhãn), đỉnh tam giác, phá vỡ (vòng + "▲/▼ Phá vỡ MM-DD" + vạch dọc), xác nhận (giữ 2 thanh), mức thất bại 50%,
+// mục tiêu 1× / 2× / 3× (✓ khi đã đạt). Trước đây dùng bản rút gọn NoteModel (thiếu phá vỡ, thất bại, mục tiêu 2×/3×, đỉnh, cong).
+// Toạ độ miền, ghim theo nến của khung đang xem; khung tuần: ngày Gateway (phiên cuối tuần) -> thứ Hai (khoá nến tuần của chart).
+// Hàm thuần; mô tả, EXPERIMENTAL (kiểm định P3 chưa đạt).
+import type { PatternFull } from "../../../hooks/usePatterns";
+import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
+import { mondayOf } from "./pringScene";
+import { futureDates } from "./futureDates";
+
+const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
+
+export function patternFullSceneItems(p: PatternFull, chartDates: readonly string[]): SceneItem[] {
+  const out: SceneItem[] = [];
+  if (!chartDates.length) return out;
+  const W = p.timeframe === "W", md = (d: string) => (W ? mondayOf(d) : d);
+  const all = [...chartDates, ...futureDates(chartDates, 60)];
+  const idx = new Map(all.map((d, i) => [d, i]));
+  const has = (d: string | null | undefined): d is string => !!d && idx.has(md(d));
+  const I = (d: string) => idx.get(md(d))!;
+  const lastI = chartDates.length - 1;
+  const bull = p.dir === "bull", c = bull ? GQ_COLORS.bull : GQ_COLORS.bear, pr = LABEL_PRIORITY.user, INK = "#e2e8f0";
+  const bo = p.breakout && has(p.breakout.date) ? I(p.breakout.date) : null;
+
+  if (has(p.startDate) && has(p.endDate)) out.push({ kind: "band", t1: md(p.startDate), t2: md(p.endDate), fill: rgba(c, 0.05) });
+  for (const l of p.lines ?? []) {
+    if (!has(l.d0) || !has(l.d1)) continue;
+    const i0 = I(l.d0), i1 = I(l.d1);
+    out.push({ kind: "segment", a: { t: md(l.d0), price: l.p0 }, b: { t: md(l.d1), price: l.p1 }, color: INK, width: 1.5 });
+    out.push({ kind: "text", t: md(l.d0), price: l.p0, dy: -8, label: { text: l.name, color: "#cbd5e1", priority: pr - 4 } });
+    // Kéo dài: tới điểm phá vỡ (như Bộ lọc); chưa phá vỡ -> tới nến cuối + 5 phiên tương lai (biên đang chờ phá).
+    const to = bo != null ? bo : Math.min(all.length - 1, lastI + 5);
+    if (i1 !== i0 && to > i1) out.push({ kind: "segment", a: { t: md(l.d1), price: l.p1 }, b: { t: all[to], price: l.p0 + ((l.p1 - l.p0) * (to - i0)) / (i1 - i0) }, color: rgba(INK, 0.7), width: 1, dash: [3, 3] });
+  }
+  if (p.curve && has(p.curve.startDate)) {
+    const i0 = I(p.curve.startDate), pts = [];
+    for (let k = 0; k <= p.curve.N && i0 + k < all.length; k++) { const x = k / p.curve.N; pts.push({ t: all[i0 + k], price: Math.exp(p.curve.c0 + p.curve.b1 * x + p.curve.q * x * x) }); }
+    if (pts.length >= 2) out.push({ kind: "poly", points: pts, color: "#a78bfa", width: 1.4 });
+  }
+  const pts = (p.points ?? []).filter((x) => has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
+  if (pts.length) out.push({ kind: "poly", points: pts.map((x) => ({ t: md(x.date), price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => x.name), nodeStyle: "halo" });
+  if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,
+    label: { text: "Đỉnh tam giác", color: GQ_COLORS.amber, priority: pr - 6 } });
+  const from = bo != null ? all[bo] : has(p.endDate) ? md(p.endDate) : null;
+  if (from && p.failLevel != null) out.push({ kind: "hline", t1: from, t2: null, price: p.failLevel, color: rgba("#f43f5e", 0.85), dash: [4, 3], width: 1,
+    label: { text: `Thất bại (50%) ${fmt(p.failLevel)}`, color: "#fda4af", priority: pr - 1 } });
+  if (from) (p.targets ?? []).forEach((v, k) => {
+    if (!(v > 0)) return;
+    out.push({ kind: "hline", t1: from, t2: null, price: v, color: rgba(c, 1 - k * 0.25), dash: [2, 3], width: 1,
+      label: { text: `Mục tiêu ${k + 1}× ${fmt(v)}${(p.targetsHit ?? []).some((h) => h.k === k + 1) ? " ✓" : ""}`, color: c, priority: pr - 2 - k } });
+  });
+  if (bo != null && p.breakout) {
+    out.push({ kind: "vline", t: all[bo], color: rgba(GQ_COLORS.amber, 0.45), dash: [2, 3] });
+    out.push({ kind: "ring", t: all[bo], price: p.breakout.price, color: GQ_COLORS.amber, r: 5, glow: true });
+    out.push({ kind: "text", t: all[bo], price: p.breakout.price, dy: bull ? 22 : -16, label: { text: `${bull ? "▲" : "▼"} Phá vỡ ${p.breakout.date.slice(5)}`, color: "#fbbf24", priority: pr } });
+    if (p.breakout.confirmDate && has(p.breakout.confirmDate)) out.push({ kind: "vline", t: md(p.breakout.confirmDate), color: "rgba(251,191,36,0.3)", dash: [1, 3],
+      label: { text: "Xác nhận (giữ 2 thanh)", color: "#fbbf24", priority: pr - 5 } });
+  }
+  const anchor = pts[0] ?? (has(p.startDate) ? { date: p.startDate, price: p.levelNow ?? 0 } : null);
+  if (anchor) out.push({ kind: "note", t: md(anchor.date), price: anchor.price, text: `Pattern Scanner v2 · ${p.label} · ${p.stateLabel} · EXPERIMENTAL`, color: "#f8fafc", dy: -16 });
+  return out;
+}
