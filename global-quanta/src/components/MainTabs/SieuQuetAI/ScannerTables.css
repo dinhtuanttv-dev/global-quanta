@@ -281,3 +281,37 @@
 .wl-warn { font-size: var(--ov-fs-xs); color: var(--ov-warn); }
 @media (max-width: 640px) { .wl-add { margin-left: 0; width: 100%; } .wl-add .wl-input { flex: 1; width: auto; } .wl-pop { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; min-width: 0; z-index: 60; } .wl-pop button { height: 40px; } }
 
+/* ───────────── OG3 (05/12/2026, docs/overview-glass/00 §3): bảng Siêu Quét bớt màu — đơn sắc + một chấm màu theo nghĩa ───────────── */
+.scan-conf[data-tone="up"] { --dot: var(--ov-up); }
+.scan-conf[data-tone="defensive"] { --dot: #c9d1d8; }
+.scan-conf[data-tone="neutral"] { --dot: #5b6670; }
+.scan-conf[data-tone="caution"] { --dot: var(--ov-warn); }
+.scan-conf[data-tone="down"] { --dot: var(--ov-down); }
+.q-glass .scan-conf { border-color: var(--ov-line-2); background: rgba(255, 255, 255, 0.03); color: var(--ov-text-2); }
+.q-glass .scan-sig { border-color: var(--ov-line-2); background: rgba(255, 255, 255, 0.03); }
+.q-glass .scan-sig.amber svg, .q-glass .scan-sig.cyan svg { color: var(--ov-text-3); }
+.q-glass .scan-pips i.on { background: #c9d1d8; }
+.q-glass .scan-pips i.on.bad { background: var(--ov-down); }
+.q-glass .scan-smart .scan-bar i { background: #e6ebef !important; }
+.q-glass .scan-rs .scan-bar i { background: #6b7680 !important; }
+.q-glass .scan-star[aria-pressed="true"] { color: #fbbf24; }
+.q-glass .scan-row.is-open > td { background-color: rgba(255, 255, 255, 0.06); }
+.q-glass .scan-row.is-selected > td:first-child { box-shadow: inset 2px 0 0 var(--ov-text); }
+.q-glass .th-sort.on span { color: var(--ov-text); }
+.q-glass .scan-section td { font-family: var(--q-font-sans); background: rgba(255, 255, 255, 0.04); }
+
+/* ───────────── OG4 (05/12/2026, docs/overview-glass/00 §3): tab con Thị trường — 3 khối thành thẻ kính; số liệu, nhãn, testid giữ nguyên ───────────── */
+/* Thẻ cấp 1 (Trung tâm thị trường / Trạng thái thị trường / VN-Index): cùng kiểu .scan-panel của tab Bảng giao dịch. Không blur (bảng nhiều số). */
+.q-glass .ov-market .ov-block > section { background: var(--ta-glass-1) !important; border: 1px solid var(--q-line-2) !important; border-radius: 22px !important; box-shadow: var(--ta-specular), var(--ta-shadow); }
+.q-glass .ov-market .ov-block > section[data-testid="market-center"] { padding: 16px 18px; }
+.q-glass .ov-market .ov-block > section[data-testid="trading-matrix"] { padding: 10px 14px; }
+/* Thẻ cấp 2 bên trong: nền kính mờ hơn, bo 14px, viền mảnh. Giữ màu nghĩa (viền đỏ / xanh kịch bản, màu số tăng / giảm). */
+.q-glass .ov-market .ov-block > section [style*="var(--ov-surface"] { background: rgba(255, 255, 255, 0.025) !important; border-color: var(--ov-line-2) !important; }
+.q-glass .ov-market .ov-block > section .rounded-xl, .q-glass .ov-market .ov-block > section .rounded-lg { border-radius: 14px; }
+.q-glass .ov-market .ov-block > section .rounded-lg.border { background-color: rgba(255, 255, 255, 0.025); }
+/* Dòng tóm tắt Trạng thái thị trường: bỏ viền vàng -> kính trung tính (vàng dành cho cảnh báo). */
+.q-glass .ov-market [data-testid="mx-headline"] { border-color: var(--ov-line-2); background: rgba(255, 255, 255, 0.04); border-radius: 999px; padding-left: 14px; padding-right: 14px; }
+/* Nút Thu gọn / Chi tiết trong thẻ: viên thuốc như các nút khác của Tổng quan. */
+.q-glass .ov-market .ov-block > section button.rounded[aria-expanded] { border-radius: 999px; padding-left: 10px; padding-right: 10px; }
+.q-glass .ov-market h2, .q-glass .ov-market h3 { font-family: var(--q-font-sans); }
+@media (max-width: 640px) { .q-glass .ov-market .ov-block > section { border-radius: 16px !important; } .q-glass .ov-market .ov-block > section[data-testid="market-center"] { padding: 12px; } }

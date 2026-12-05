@@ -58,8 +58,9 @@ export function rangePos(price: number | null | undefined, low: number | null | 
 export const TREND_META: Record<string, { glyph: string; color: string; title: string }> = {
   "Up-Trend": { glyph: "▲", color: "#34d399", title: "Xu hướng tăng: giá > MA20 > MA50" },
   "Down-Trend": { glyph: "▼", color: "#fb7185", title: "Xu hướng giảm: giá < MA20 < MA50" },
-  Accumulation: { glyph: "◆", color: "#67e8f9", title: "Tích luỹ: MA20 > MA50, giá chưa nằm trên MA20" },
-  Distribution: { glyph: "◇", color: "#fbbf24", title: "Phân phối: MA20 ≤ MA50, giá chưa nằm dưới MA20" },
+  // OG3: chỉ ▲ / ▼ mang màu; tích luỹ / phân phối là trạng thái chuyển tiếp -> xám, phân biệt bằng hình (◆ đặc / ◇ rỗng).
+  Accumulation: { glyph: "◆", color: "#9aa5ae", title: "Tích luỹ: MA20 > MA50, giá chưa nằm trên MA20" },
+  Distribution: { glyph: "◇", color: "#9aa5ae", title: "Phân phối: MA20 ≤ MA50, giá chưa nằm dưới MA20" },
 };
 
 /** Chú giải tiêu đề cột, viết theo đúng công thức của máy quét (backend/src/market/scanner/formulas.js). */
