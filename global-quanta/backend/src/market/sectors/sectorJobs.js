@@ -5,13 +5,14 @@ import { loadAdjustedUniverse } from "../universeSeries.js";
 import { fetchIcbTaxonomy, ICB_KV, ICB_MAX_AGE_MS } from "./icbTaxonomy.js";
 import { buildSectorRotation, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "./sectorRotation.js";
 import { SECTOR_LADDER_KV } from "./ladder.js";
+import { isCupSignal } from "../strategies/cupHandleV2.js";
 
 /** Nhãn bộ lọc Gateway đang chứa mã (đọc KV strategies:<id>) — gắn cho cổ phiếu dẫn dắt của ngành. */
 export async function screenerTags(store) {
   const tags = new Map(), add = (t, x) => { if (!tags.has(t)) tags.set(t, []); if (!tags.get(t).includes(x)) tags.get(t).push(x); };
   const kv = async (id) => (await store.getKv(`strategies:${id}`))?.value?.results ?? [];
   for (const r of await kv("sepa")) if (r.list && r.list !== "LOẠI") add(r.ticker, `SEPA · ${r.list}`);
-  for (const r of await kv("camslim")) if (r.status === "BREAKOUT" || r.status === "SETUP") add(r.ticker, "CAN SLIM");
+  for (const r of await kv("camslim")) if (isCupSignal(r)) add(r.ticker, "CAN SLIM");
   for (const r of await kv("base-breakout")) add(r.ticker, "Base Breakout");
   for (const r of await kv("convergence")) if (r.side === "buy") add(r.ticker, "Hợp lưu v2");
   for (const r of await kv("patterns")) if ((r.patterns ?? []).some((p) => p.dir === "bull" && ["BREAKOUT", "CONFIRMED", "PULLBACK"].includes(p.state))) add(r.ticker, "Mô hình giá");

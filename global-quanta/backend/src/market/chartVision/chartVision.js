@@ -10,6 +10,7 @@
 
 import { analyzePatterns, isPartialWeek, summarizePattern, weeklyBars } from "../strategies/patternScan.js";
 import { atrOf, pivotsAt, preparePattern } from "../strategies/pring/index.js";
+import { isCupSignal } from "../strategies/cupHandleV2.js";
 
 export const CHART_VISION_ENGINE = "chart-vision/V1";
 export const CV_TIMEFRAMES = Object.freeze(["D", "W", "M"]);
@@ -295,7 +296,7 @@ export function screenerIndex(docs) {
     for (const r of doc?.results ?? []) {
       if (strategy === "sepa" && r.list === "LOẠI") continue;
       // CH1: CAN SLIM v2 có thêm trạng thái chỉ hiển thị — "bộ lọc chứa mã" giữ như v1 (phá vỡ / chờ phá vỡ).
-      if (strategy === "camslim" && r.status !== "BREAKOUT" && r.status !== "SETUP") continue;
+      if (strategy === "camslim" && !isCupSignal(r)) continue;
       const hit = {
         strategy, label: SCREENER_LABEL[strategy] ?? strategy,
         status: strategy === "sepa" ? r.list : strategy === "patterns" ? `${r.patterns?.[0]?.label ?? r.type} · ${r.patterns?.[0]?.stateLabel ?? r.status}` : r.status ?? null,

@@ -16,7 +16,7 @@ import { baselineReturns, evidenceFromTrades, simulateVnTrade, smaOf } from "./v
 import { liquidityAt } from "./baseBreakoutV2.js";
 import { handleConfluence } from "./handleConfluence.js";
 import { marketContextM } from "./marketGate.js";
-import { CUP_V2_ENGINE, cupStop, detectCupHandleV2, scanCupHandleV2 } from "./cupHandleV2.js";
+import { CUP_TIERS, CUP_V2_ENGINE, cupStop, detectCupHandleV2, scanCupHandleV2 } from "./cupHandleV2.js";
 
 export const CS = Object.freeze({
   cupMin: 35, cupMax: 325, depthMin: 0.12, depthMax: 0.4, priorRise: 0.25, priorLookback: 130,
@@ -188,8 +188,10 @@ export function prepareCs(bars, indexBars = null) {
  */
 export function evaluateCs(S, t, ctx = {}, weights = WEIGHTS, { scan = false } = {}) {
   // Backtest: chỉ phiên phá vỡ hợp lệ (nhanh); quét: đủ trạng thái hiển thị (đang hình thành / sau phá vỡ …).
-  const p = scan ? scanCupHandleV2(S, t) : detectCupHandleV2(S, t, { breakoutOnly: !!ctx.breakoutOnly });
-  if (!p) return { status: null };
+  // ctx.cupTier (backtest): "oneil" = chỉ bậc Chuẩn O'Neil (CH-r1, y nguyên); "extended" = chỉ lệnh của bậc Mở rộng (CH-r2).
+  const tiers = ctx.cupTier === "oneil" ? ["oneil"] : CUP_TIERS;
+  const p = scan ? scanCupHandleV2(S, t) : detectCupHandleV2(S, t, { breakoutOnly: !!ctx.breakoutOnly, tiers });
+  if (!p || (ctx.cupTier && (p.cup?.tier ?? "oneil") !== ctx.cupTier)) return { status: null };
   const date = S.date[t];
   const f = ctx.fa ? fundamentalFactors(ctx.fa, date) : null;
   let hi52 = -Infinity; for (let i = Math.max(0, t - 251); i <= t; i++) if (S.H[i] > hi52) hi52 = S.H[i];
@@ -242,7 +244,7 @@ export function evaluateCs(S, t, ctx = {}, weights = WEIGHTS, { scan = false } =
     metrics: {
       score, close: entry, pivot: p.pivot, depthPct: p.depthPct, handleBars: p.handleBars, cupBars: p.cupBars, handleDepthPct: p.handleDepthPct,
       belowPivotPct: p.belowPivotPct, volRatio, rs, distributionDays: dist, foreignNet20: nf >= 10 ? f20 : null,
-      cupStd: p.cup?.std ?? null,
+      cupStd: p.cup?.std ?? null, cupTier: p.cup?.tier ?? null,
     },
   };
 }
@@ -271,7 +273,7 @@ export function scanCanSlimV2(bars, ctx) {
 
 export function backtestCs(bars, ctx, { eligible = () => true, startIndex = 259, weights = ctx.weights ?? WEIGHTS } = {}) {
   const S = prepareCs(bars, ctx.indexBars);
-  ctx = { ...ctx, breakoutOnly: true };
+  ctx = { cupTier: "oneil", ...ctx, breakoutOnly: true };
   const trades = [];
   let skippedLimitUp = 0;
   for (let t = Math.max(startIndex, 2); t < S.n - 1; t++) {
@@ -295,13 +297,13 @@ export function backtestCs(bars, ctx, { eligible = () => true, startIndex = 259,
  * Bằng chứng gộp toàn universe cho CAN SLIM.
  * @param items [{ symbol, bars, fa }]
  */
-export function buildCsEvidence(items, { rsTable, market, indexBars = null, minAvgValue20 = 0, weights = WEIGHTS } = {}) {
+export function buildCsEvidence(items, { rsTable, market, indexBars = null, minAvgValue20 = 0, weights = WEIGHTS, cupTier = "oneil" } = {}) {
   const all = [], baseline = [];
   let skippedLimitUp = 0, first = null, last = null;
   for (const it of items) {
     if (it.bars.length < 300) continue;
     const eligible = liquidityAt(it.bars, minAvgValue20);
-    const r = backtestCs(it.bars, { symbol: it.symbol, fa: it.fa, rsTable, market, indexBars }, { eligible, weights });
+    const r = backtestCs(it.bars, { symbol: it.symbol, fa: it.fa, rsTable, market, indexBars, cupTier }, { eligible, weights });
     skippedLimitUp += r.skippedLimitUp;
     all.push(...r.trades);
     baseline.push(...baselineReturns(it.bars, { eligible }));
@@ -310,7 +312,9 @@ export function buildCsEvidence(items, { rsTable, market, indexBars = null, minA
   }
   return evidenceFromTrades(all, baseline, {
     first, last,
-    rules: "Cốc tay cầm O'Neil v2 (đà tăng trước ≥ 30%, đáy chữ U, tay cầm nửa trên không dốc lên, trên MA200, phá vỡ KL ≥ 1,5× TB50) · vào giá mở cửa T+1 sau phiên vượt pivot · T+2,5 · phí 0,15% + trượt 0,1%/chiều + thuế bán 0,1% · bỏ phiên khoá trần · cắt lỗ 8%, chốt lời 20%, thoát khi đóng cửa dưới MA50 (sau 10 phiên), tối đa 90 phiên",
+    rules: (cupTier === "extended"
+      ? "CH-r2 · Cốc tay cầm bậc Mở rộng (chỉ cốc KHÔNG đạt đáy chữ U chuẩn: ≥ 55% phiên dưới giữa nền, 1/3 dưới ≥ max(4, 15%), độ chuẩn mẫu ≥ 50%; mọi điều kiện cứng khác như CH-r1)"
+      : "Cốc tay cầm O'Neil v2 (đà tăng trước ≥ 30%, đáy chữ U, tay cầm nửa trên không dốc lên, trên MA200, phá vỡ KL ≥ 1,5× TB50)") + " · vào giá mở cửa T+1 sau phiên vượt pivot · T+2,5 · phí 0,15% + trượt 0,1%/chiều + thuế bán 0,1% · bỏ phiên khoá trần · cắt lỗ 8%, chốt lời 20%, thoát khi đóng cửa dưới MA50 (sau 10 phiên), tối đa 90 phiên",
     trials: 1, // trọng số gốc O'Neil, không tinh chỉnh
     extra: { skippedLimitUp },
   });

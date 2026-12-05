@@ -1,4 +1,5 @@
-// CAN SLIM — CỐC TAY CẦM v2 (CH1, 05/12/2026). Đăng ký trước: docs/canslim-cup-v2/00_PREREG_CH-r1.md.
+// CAN SLIM — CỐC TAY CẦM v2 (CH1, 05/12/2026). Đăng ký trước: docs/canslim-cup-v2/00_PREREG_CH-r1.md (bậc Chuẩn O'Neil)
+// + 01_PREREG_CH-r2.md (bậc Mở rộng: nới độ tròn đáy, bù độ chuẩn mẫu ≥ 50%; chỉ hiển thị, không vào sổ / Elite).
 // Sơ đồ O'Neil: (1) đà tăng trước ≥ 30% → (2) cạnh trái + đáy chữ U (KL cạn) → (3) cạnh phải về gần môi trái (KL tăng)
 // → (4) tay cầm ở nửa trên, trôi ngang / xuống, KL cạn → (5) phá vỡ pivot (đỉnh tay cầm + 1 bước giá) với KL ≥ 1,5× TB50.
 // Điều kiện CỨNG lọc mẫu hình; tiêu chí MỀM chỉ cho điểm "độ chuẩn mẫu" (hiển thị). Không nhìn trước: chỉ dùng dữ liệu ≤ t.
@@ -6,7 +7,7 @@
 
 import { hoseTick } from "../adjusted/adjustedHistory.js";
 
-export const CUP_V2_ENGINE = "cup-handle-2.0.0";
+export const CUP_V2_ENGINE = "cup-handle-2.1.0";
 
 export const CH = Object.freeze({
   cupMin: 35, cupMax: 325, depthMin: 0.12, depthMax: 0.4, idealDepthMin: 0.15, idealDepthMax: 0.35,
@@ -17,7 +18,15 @@ export const CH = Object.freeze({
   buyZone: 0.05, setupZone: 0.05, breakoutVol: 1.5, marketDepthMult: 2.5,
   formingRecovery: 2 / 3, formingBottomAge: 10, maxCandidates: 4, postBreakoutBars: 10,
   stopPct: 0.08, targetPct: 0.2,
+  // CH-r2 (05/12/2026) — bậc "Mở rộng": CHỈ thay cách đo độ tròn đáy, mọi điều kiện cứng khác giữ nguyên; bù bằng độ chuẩn mẫu ≥ 50%.
+  extMidFrac: 0.55, extThirdFrac: 0.15, extThirdBars: 4, extUPosMin: 0.15, extUPosMax: 0.85, extStdMin: 50,
 });
+
+/** Bậc mẫu hình: "oneil" = đúng sơ đồ O'Neil (CH-r1); "extended" = nới độ tròn đáy (CH-r2, chỉ hiển thị). */
+export const CUP_TIERS = Object.freeze(["oneil", "extended"]);
+export const CUP_TIER_LABEL = Object.freeze({ oneil: "Chuẩn O'Neil", extended: "Mở rộng" });
+/** Kết quả được ghi sổ tín hiệu / nhãn ngành / chỉ mục AI Chart Vision: BREAKOUT / SETUP của bậc Chuẩn O'Neil. */
+export const isCupSignal = (r) => CUP_SIGNAL_STATUSES.includes(r?.status) && (r?.pattern?.cup?.tier ?? "oneil") === "oneil";
 
 export const CUP_STATUS_LABEL = Object.freeze({
   FORMING: "Cốc đang hình thành — chưa có tay cầm",
@@ -45,7 +54,7 @@ const at = (S, i, price) => ({ date: S.date[i], price: r2(price) });
 export const cupStop = (entry, handleLow) => Math.min(Math.max(entry * (1 - CH.stopPct), Number.isFinite(handleLow) ? handleLow * 0.99 : 0), entry * 0.97);
 
 /** Cốc giữa môi trái l và môi phải r (điều kiện cứng 1–4). null nếu không đạt. */
-function cupBetween(S, l, r, { forming = false } = {}) {
+function cupBetween(S, l, r, { forming = false, tier = "oneil" } = {}) {
   const { H, L, C } = S;
   const leftLip = H[l];
   let cupLow = Infinity, b = -1, inside = -Infinity;
@@ -65,9 +74,18 @@ function cupBetween(S, l, r, { forming = false } = {}) {
   for (let i = l; i <= r; i++) if (C[i] <= zone) { bottomBars++; if (b0 < 0) b0 = i; b1 = i; }
   if (b0 < 0) { b0 = b; b1 = b; }
   const uPos = (b - l) / cupBars;
-  if (bottomBars < Math.max(CH.bottomMinBars, CH.bottomMinFrac * cupBars)) return null;
-  if (forming ? uPos < CH.uPosMin || b > r - CH.formingBottomAge : uPos < CH.uPosMin || uPos > CH.uPosMax) return null;
-  return { l, r, b, p, b0, b1, leftLip, rightLip, cupLow, prior, height, depth, uPos, bottomBars, cupBars };
+  const mid = cupLow + 0.5 * height, third = cupLow + height / 3;
+  let midBars = 0, thirdBars = 0;
+  for (let i = l; i <= r; i++) { if (C[i] <= mid) midBars++; if (C[i] <= third) thirdBars++; }
+  if (tier === "oneil") {
+    if (bottomBars < Math.max(CH.bottomMinBars, CH.bottomMinFrac * cupBars)) return null;
+    if (forming ? uPos < CH.uPosMin || b > r - CH.formingBottomAge : uPos < CH.uPosMin || uPos > CH.uPosMax) return null;
+  } else {
+    // CH-r2: ≥ 55% phiên đóng cửa dưới giữa nền (V thẳng = 50%, U = 67%) + đáy có chỗ dừng (1/3 dưới ≥ max(4, 15%)).
+    if (midBars < CH.extMidFrac * cupBars || thirdBars < Math.max(CH.extThirdBars, CH.extThirdFrac * cupBars)) return null;
+    if (forming ? uPos < CH.extUPosMin || b > r - CH.formingBottomAge : uPos < CH.extUPosMin || uPos > CH.extUPosMax) return null;
+  }
+  return { l, r, b, p, b0, b1, leftLip, rightLip, cupLow, prior, height, depth, uPos, bottomBars, cupBars, midBars, thirdBars, tier };
 }
 
 /** Đỉnh dao động: cao nhất trong ±swingK phiên (đủ nến hai bên). */
@@ -87,9 +105,13 @@ function leftLipCandidates(S, r, end = r) {
   return out.sort((a, b) => H[b] - H[a] || b - a).slice(0, CH.maxCandidates);
 }
 
-function findCup(S, r, opts) {
-  for (const l of leftLipCandidates(S, r)) { const c = cupBetween(S, l, r, opts); if (c) return c; }
-  return null;
+/** Thử bậc Chuẩn O'Neil trên mọi ứng viên môi trái trước; chỉ khi không có mới thử bậc Mở rộng (nếu được phép). */
+function* findCups(S, r, tiers, opts) {
+  const cands = leftLipCandidates(S, r);
+  for (const tier of CUP_TIERS) {
+    if (!tiers.includes(tier)) continue;
+    for (const l of cands) { const c = cupBetween(S, l, r, { ...opts, tier }); if (c) { yield c; break; } }
+  }
 }
 
 /** Tiêu chí mềm "độ chuẩn mẫu". h = tay cầm (null khi cốc đang hình thành). */
@@ -143,6 +165,7 @@ function geometry(S, c, h, status, { pivot, tick, ...extra } = {}) {
   ].map(([key, label, a, b, v]) => ({ key, label, from: S.date[a], to: S.date[b], avgVolume: v == null ? null : Math.round(v) }));
   return {
     engine: CUP_V2_ENGINE, status, statusLabel: CUP_STATUS_LABEL[status],
+    tier: c.tier ?? "oneil", tierLabel: CUP_TIER_LABEL[c.tier ?? "oneil"], midFracPct: r2((c.midBars / c.cupBars) * 100),
     priorLow: at(S, c.p, c.prior), leftLip: at(S, c.l, c.leftLip), cupLow: at(S, c.b, c.cupLow),
     rightLip: at(S, c.r, c.rightLip), handleLow: h ? at(S, h.lowIdx, h.low) : null,
     pivot: r2(pivot), tick: r2(tick),
@@ -192,7 +215,7 @@ function handleOf(S, r, t) {
  * Cốc tay cầm tại phiên t: BREAKOUT / WEAK_BREAKOUT / SETUP, hoặc null.
  * @param opts.breakoutOnly  backtest: bỏ qua sớm khi phiên t không phải phá vỡ hợp lệ (nhanh hơn, cùng kết quả cho BREAKOUT).
  */
-export function detectCupHandleV2(S, t, { breakoutOnly = false } = {}) {
+export function detectCupHandleV2(S, t, { breakoutOnly = false, tiers = CUP_TIERS } = {}) {
   const { H, C, V } = S;
   if (t < CH.cupMin + CH.handleMin + 2) return null;
   let r = -1;
@@ -207,14 +230,17 @@ export function detectCupHandleV2(S, t, { breakoutOnly = false } = {}) {
   if (breakoutOnly ? !strong : !crossed && !near) return null;
   const h = handleOf(S, r, t);
   if (!h) return null;
-  const cup = findCup(S, r);
-  if (!cup) return null;
-  if (h.low < cup.cupLow + 0.5 * cup.height) return null; // tay cầm ở nửa trên của cốc
   const ma200 = S.ma200?.[h.to];
   if (Number.isFinite(ma200) && h.low < ma200) return null;
   const status = strong ? "BREAKOUT" : crossed ? "WEAK_BREAKOUT" : "SETUP";
   const breakout = crossed ? { date: S.date[t], close: r2(c), volRatio: r2(volRatio), idx: t } : null;
-  return legacyShape(S, cup, h, t, status, geometry(S, cup, h, status, { pivot, tick: hoseTick(H[r]), breakout }));
+  for (const cup of findCups(S, r, tiers)) {
+    if (h.low < cup.cupLow + 0.5 * cup.height) continue; // tay cầm ở nửa trên của cốc
+    const g = geometry(S, cup, h, status, { pivot, tick: hoseTick(H[r]), breakout });
+    if (cup.tier === "extended" && !(g.std >= CH.extStdMin)) continue; // CH-r2: bù chất lượng
+    return legacyShape(S, cup, h, t, status, g);
+  }
+  return null;
 }
 
 /** Giữ nguyên các trường v1 (bảng, handleConfluence, Smart Note cũ) + `cup` = hình học v2. */
@@ -233,18 +259,20 @@ function legacyShape(S, c, h, t, status, cup) {
 }
 
 /** Cốc đang hình thành (chưa có tay cầm): đã hồi ≥ 2/3 chiều sâu, giá còn dưới môi trái. Chỉ hiển thị. */
-export function detectFormingCup(S, t) {
+export function detectFormingCup(S, t, { tiers = CUP_TIERS } = {}) {
   const { H, C } = S;
   if (t < CH.cupMin + 2) return null;
-  for (const l of leftLipCandidates(S, t, t)) {
+  const cands = leftLipCandidates(S, t, t);
+  for (const tier of CUP_TIERS) for (const l of tiers.includes(tier) ? cands : []) {
     if (!(C[t] < H[l])) continue;
-    const c = cupBetween(S, l, t, { forming: true });
+    const c = cupBetween(S, l, t, { forming: true, tier });
     if (!c) continue;
     const recovery = (C[t] - c.cupLow) / c.height;
     if (recovery < CH.formingRecovery) continue;
     const pivot = c.leftLip + hoseTick(c.leftLip);
     // Đầu phải của cốc đang hình thành = giá đóng cửa hiện tại (vị trí trên cạnh phải).
     const g = geometry(S, { ...c, rightLip: C[t] }, null, "FORMING", { pivot, tick: hoseTick(c.leftLip), breakout: null, recoveryPct: r2(recovery * 100), pivotPlanned: true });
+    if (tier === "extended" && !(g.std >= CH.extStdMin)) continue;
     return {
       status: "FORMING",
       leftLipIdx: c.l, cupLowIdx: c.b, rightLipIdx: t, handleLowIdx: null,

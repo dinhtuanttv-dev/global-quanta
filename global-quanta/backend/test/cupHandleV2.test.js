@@ -59,7 +59,7 @@ test("môi trái: bỏ đỉnh cũ quá xa / quá sâu, chọn đỉnh gần hơ
 test("hình học đủ để vẽ: 4 giai đoạn, đường cốc qua 3 điểm, kênh tay cầm, pivot + 1 bước giá, KL từng đoạn, độ chuẩn mẫu", () => {
   const S = prepareCs(cupBars());
   const p = detectCupHandleV2(S, S.n - 1), g = p.cup;
-  assert.equal(g.engine, "cup-handle-2.0.0");
+  assert.equal(g.engine, "cup-handle-2.1.0");
   assert.deepEqual(g.stages.map((s) => s.n), [1, 2, 3, 4]);
   assert.ok(Math.abs(g.setupGainPct - 40.4) < 1.5, `đà tăng trước ${g.setupGainPct}`);
   assert.equal(g.curve[0].date, g.leftLip.date);
@@ -119,4 +119,49 @@ test("không nhìn trước: scanCupHandleV2 trên bars[0..t] = trên toàn chu�
     const a = scanCupHandleV2(full, t), b = scanCupHandleV2(prepareCs(bars.slice(0, t + 1)), t);
     assert.deepEqual(a && { s: a.status, std: a.cup.std, piv: a.pivot }, b && { s: b.status, std: b.cup.std, piv: b.pivot }, `t=${t}`);
   }
+});
+
+// ---------------------------------------------------------------- CH-r2: hai bậc "Chuẩn O'Neil" / "Mở rộng"
+import { CUP_TIERS, isCupSignal } from "../src/market/strategies/cupHandleV2.js";
+import { evaluateCs } from "../src/market/strategies/canSlimV2.js";
+
+test("CH-r2: cốc chữ U chuẩn -> bậc Chuẩn O'Neil (bậc chuẩn được thử trước)", () => {
+  const S = prepareCs(cupBars());
+  const p = detectCupHandleV2(S, S.n - 1);
+  assert.equal(p.cup.tier, "oneil");
+  assert.equal(p.cup.tierLabel, "Chuẩn O'Neil");
+  assert.ok(p.cup.midFracPct > 50);
+  assert.deepEqual(CUP_TIERS, ["oneil", "extended"]);
+});
+
+test("CH-r2: chữ V thẳng bị loại ở CẢ HAI bậc (50% phiên dưới giữa nền < ngưỡng 55%)", () => {
+  const S = prepareCs(cupBars({ shape: "v" }));
+  assert.equal(detectCupHandleV2(S, S.n - 1, { tiers: ["oneil"] }), null);
+  assert.equal(detectCupHandleV2(S, S.n - 1), null);
+  assert.equal(CH.extMidFrac, 0.55);
+});
+
+test("CH-r2: đáy nhọn (sập nhanh, hồi nhanh, phần lớn thời gian ở trên) bị loại ở cả hai bậc", () => {
+  // cốc 120 phiên: 100 phiên đi ngang sát môi trái, 20 phiên sập 25% rồi hồi -> < 50% phiên dưới giữa nền
+  const closes = [];
+  for (let i = 0; i < 100; i++) closes.push(100_000 + (40_000 * i) / 99);
+  for (let i = 1; i <= 120; i++) {
+    const k = i - 90, dip = k > 0 && k < 20 ? 1 - Math.abs(k - 10) / 10 : 0;
+    closes.push(140_000 - 2_000 * Math.sin((Math.PI * i) / 120) - 33_000 * dip - (i === 120 ? 1_000 : 0));
+  }
+  for (let i = 1; i <= 10; i++) closes.push(139_000 - 8_000 * Math.sin((Math.PI * i) / 11));
+  const nBase = closes.length; closes.push(141_000);
+  const S = prepareCs(closes.map((c, i) => bar(i, c, i >= nBase ? 3_000_000 : i > nBase - 11 ? 600_000 : 1_000_000)));
+  assert.equal(detectCupHandleV2(S, S.n - 1), null);
+});
+
+test("CH-r2: chỉ bậc Chuẩn vào sổ / nhãn ngành (isCupSignal); backtest CH-r1 chỉ thấy bậc Chuẩn", () => {
+  assert.equal(isCupSignal({ status: "BREAKOUT", pattern: { cup: { tier: "oneil" } } }), true);
+  assert.equal(isCupSignal({ status: "SETUP", pattern: { cup: { tier: "oneil" } } }), true);
+  assert.equal(isCupSignal({ status: "BREAKOUT", pattern: { cup: { tier: "extended" } } }), false);
+  assert.equal(isCupSignal({ status: "FORMING", pattern: { cup: { tier: "oneil" } } }), false);
+  assert.equal(isCupSignal({ status: "BREAKOUT" }), true, "dòng cũ không có bậc = chuẩn");
+  const S = prepareCs(cupBars());
+  assert.equal(evaluateCs(S, S.n - 1, { breakoutOnly: true, cupTier: "oneil" }).status, "BREAKOUT");
+  assert.equal(evaluateCs(S, S.n - 1, { breakoutOnly: true, cupTier: "extended" }).status, null, "cốc chuẩn không lọt vào mẫu CH-r2");
 });

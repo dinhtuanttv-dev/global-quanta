@@ -213,12 +213,14 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
       strategy,
       engine: STRATEGY_ENGINE[strategy],
       ...(evidence ? { evidence } : {}),
+      // CH-r2: bằng chứng RIÊNG của bậc Mở rộng (chỉ lệnh từ cốc không đạt đáy chữ U chuẩn) — không trộn vào CH-r1.
+      ...(evidence && strategy === "camslim" ? { evidenceExtended: buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars, minAvgValue20: criteria.minAvgValue20, cupTier: "extended" }) } : {}),
       market: {
         indexAsOf: market.lastDate, up: market.marketUp(dataAsOf), rule: "VN-Index đóng cửa trên EMA21", ribbon: market.ribbon?.(dataAsOf) ?? null,
         ...(strategy === "camslim" ? { distributionDays: canslim.market.distributionDays(dataAsOf) } : {}),
       },
       // CH1: trạng thái v1 (BREAKOUT / SETUP) theo mã — nguồn của tín hiệu Elite camslim_cup cho tới khi CH-r1 ĐẠT.
-      ...(strategy === "camslim" ? { v1Signals, statusCounts: results.reduce((a, r) => ({ ...a, [r.status]: (a[r.status] ?? 0) + 1 }), {}) } : {}),
+      ...(strategy === "camslim" ? { v1Signals, statusCounts: results.reduce((a, r) => ({ ...a, [r.status]: (a[r.status] ?? 0) + 1 }), {}), tierCounts: results.reduce((a, r) => { const k = r.pattern?.cup?.tier ?? "oneil"; return { ...a, [k]: (a[k] ?? 0) + 1 }; }, {}) } : {}),
       ...(strategy === "camslim" ? { fundamentalsCoverage: { withData: [...canslim.faMap.values()].filter((f) => f?.income?.quarters?.length).length, with12Quarters: [...canslim.faMap.values()].filter((f) => (f?.income?.quarters?.length ?? 0) >= 12).length } } : {}),
       generatedAt,
       dataAsOf,

@@ -74,6 +74,6 @@ export function cupHandleSceneItems(cup: CupGeometry, chartDates: readonly strin
       label: { text: `⑤ ▲ Phá vỡ ${cup.breakout.date.slice(5)} · KL ${cup.breakout.volRatio.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}×`, color: "#fbbf24", priority: pr } });
   }
   const anchor = has(cup.leftLip.date) ? cup.leftLip : null;
-  if (anchor) out.push({ kind: "note", t: anchor.date, price: anchor.price, text: `CAN SLIM · Cốc tay cầm · ${cup.statusLabel}${cup.std != null ? ` · chuẩn mẫu ${cup.std}%` : ""} · EXPERIMENTAL`, color: "#f8fafc", dy: -34 });
+  if (anchor) out.push({ kind: "note", t: anchor.date, price: anchor.price, text: `CAN SLIM · Cốc tay cầm${cup.tierLabel ? ` (${cup.tierLabel})` : ""} · ${cup.statusLabel}${cup.std != null ? ` · chuẩn mẫu ${cup.std}%` : ""} · EXPERIMENTAL`, color: "#f8fafc", dy: -34 });
   return out;
 }
