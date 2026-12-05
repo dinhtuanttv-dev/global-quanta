@@ -270,3 +270,23 @@
   .ta-glass .ws-mobile-bar .ws-btn { font-size: 11px; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .ta-glass .ws-card { transition: none; } }
+
+/* ───────────── P4 (05/12/2026): thẻ "Tóm tắt phiên" + dải KPI 4 cột (số liệu thật từ nến đang vẽ) ─────────────
+   Thẻ tóm tắt nằm TRONG bảng chi tiết (đã là kính) → không blur thêm (hàng rào 4), chỉ ánh viền + nền sáng nhẹ. */
+.ta-glass .ta-brief {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%), var(--ta-glass-2);
+  border: 1px solid var(--q-line-2); border-radius: 18px; box-shadow: var(--ta-specular);
+  margin-bottom: 8px; /* tw-scope: thẻ dùng tiện ích Tailwind (reset toàn cục App.css xoá đệm ngoài .tw-scope) */
+}
+.ta-glass .ta-brief .ta-btn-metal { height: 38px; }
+/* Dải KPI trong workspace: số 22px nét mảnh (hàng rào 2), ánh viền trên như thẻ kính, không blur (bề mặt cố định). */
+.ta-glass [data-testid="session-kpis"] { box-shadow: var(--ta-specular); }
+.ta-glass [data-testid="session-kpis"] .ta-kpi-cell { padding: 7px 16px 8px; line-height: 14px; }
+.ta-glass [data-testid="session-kpis"] .ta-kpi-val { margin-top: 1px; line-height: 26px; }
+@container ws (max-width: 759px) {
+  .ta-glass [data-testid="session-kpis"] .ta-kpi-cell:nth-child(-n+2) { border-bottom: 1px solid var(--q-line); }
+  .ta-glass [data-testid="session-kpis"] .ta-kpi-cell { padding: 8px 12px; }
+}
+/* Dải KPI ~72px + khe 6px → chart bớt 78px để đáy chart giữ nguyên như trước P4. */
+.ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(460px, calc(100dvh - 303px), 920px); }
+@container ws (max-width: 759px) { .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-stage { height: clamp(320px, 56dvh, 600px); } }

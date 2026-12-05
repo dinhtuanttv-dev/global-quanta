@@ -1,6 +1,6 @@
 // Tab Kỹ thuật — chuẩn "kính tối" (T-011, docs/quanta-ui-v2/01 §7), 2 khổ (1920, 390), cả 2 tab con.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/ta-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
-// P1 + P2 + P3. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
+// P1 + P2 + P3 + P4. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
 //       số trong bảng vẫn IBM Plex Mono; menu chính KHÔNG đổi phông / nền; 0 lỗi trang; 0 tràn ngang. Đếm chữ < 11px (báo, chưa chặn — P2–P5).
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -109,6 +109,45 @@ for (const W of [1920, 390]) {
     await p.locator('[data-charttype="candle"]').click();
     await p.waitForTimeout(600);
   } else console.log(`  · [${W}] không có nút kiểu biểu đồ ở khổ này — bỏ qua kiểm kiểu đường`);
+
+  // P4: dải 4 chỉ số = số thật của nến cuối (so với ô giá trên thanh đầu); thẻ "Tóm tắt phiên" ở tab Tổng quan (khổ rộng).
+  const k4 = await p.evaluate(() => {
+    const strip = document.querySelector('[data-testid="session-kpis"]');
+    if (!strip) return null;
+    const v = (id) => strip.querySelector(`[data-kpi="${id}"] .ta-kpi-val`)?.textContent ?? "";
+    const val = strip.querySelector(".ta-kpi-val"), cs = val ? getComputedStyle(val) : null;
+    const r = strip.getBoundingClientRect(), stage = document.querySelector(".ws-stage")?.getBoundingClientRect();
+    return { cells: strip.querySelectorAll("[data-kpi]").length, close: v("close"), vol: v("vol"), atr: v("atr"), quote: document.querySelector('[data-testid="ws-quote"]')?.textContent ?? "",
+      font: cs ? `${cs.fontSize} ${cs.fontWeight} ${cs.fontFamily.split(",")[0]}` : "", cols: getComputedStyle(strip).gridTemplateColumns.split(" ").length,
+      stageBottom: stage ? Math.round(stage.bottom) : 0, h: Math.round(r.height), gap: parseFloat(getComputedStyle(strip.parentElement).rowGap) || 0 };
+  });
+  check(W, !!k4 && k4.cells === 4, `dải KPI 4 ô (${k4 ? k4.cells : "không thấy"})`);
+  if (k4) {
+    const num = (t) => Number((t.match(/[\d.]+(,\d+)?/)?.[0] ?? "").replace(/\./g, "").replace(",", "."));
+    const qc = num(k4.quote), kc = num(k4.close);
+    check(W, qc > 0 && Math.abs(kc - qc) / qc < 0.001, `giá đóng cửa khớp thanh đầu (${k4.close} ~ ${k4.quote.split(" ")[0]})`);
+    check(W, /[\d]/.test(k4.vol) && /%/.test(k4.atr), `KL/TB20 + ATR có số thật (${k4.vol} · ${k4.atr})`);
+    check(W, /^2[0-4]px 300/.test(k4.font), `số KPI nét mảnh ≥ 20px (${k4.font})`);
+    check(W, k4.cols === (W >= 760 ? 4 : 2), `${k4.cols} cột ở khổ ${W}`);
+    // Chart bớt 78px (ta-glass.css P4) để bù dải KPI → đáy chart giữ nguyên như trước P4 (±8px).
+    if (W >= 1100) check(W, Math.abs(k4.h + k4.gap - 78) <= 8, `dải KPI không đẩy chart xuống (cao ${k4.h} + khe ${k4.gap} ≈ 78px bù; đáy chart ${k4.stageBottom}px)`);
+  }
+  const brief = p.locator('[data-testid="session-brief"]');
+  if (await brief.isVisible().catch(() => false)) {
+    const b = await brief.evaluate((el) => ({ text: el.querySelector('[data-testid="brief-text"]')?.textContent ?? "", spark: !!el.querySelector('[data-testid="brief-spark"]'),
+      metal: getComputedStyle(el.querySelector(".ta-btn-metal") ?? el).backgroundImage.includes("gradient"), blur: getComputedStyle(el).backdropFilter || "none",
+      pad: getComputedStyle(el).paddingLeft }));
+    check(W, parseFloat(b.pad) >= 12, `thẻ tóm tắt có đệm trong (${b.pad})`);
+    check(W, /Wyckoff|Động lượng/.test(b.text) && b.spark && b.metal, `thẻ Tóm tắt phiên: chữ từ số liệu, đường giá 20 nến, nút kim loại`);
+    check(W, !/blur/.test(b.blur), `thẻ tóm tắt không blur lồng (hàng rào 4: ${b.blur})`);
+    await p.locator('[data-testid="brief-ai"]').click();
+    const onNotes = await p.locator('[data-inspector-tab="notes"][aria-selected="true"]').isVisible().catch(() => false);
+    check(W, onNotes, "nút Tóm tắt bằng AI chỉ chuyển sang tab Smart Note");
+    if (OUT) await brief.screenshot({ path: path.join(OUT, `ta-glass-brief-${W}.png`) }).catch(() => {});
+    await p.locator('[data-inspector-tab="overview"]').click().catch(() => {});
+    if (OUT) await p.locator('[data-testid="session-brief"]').screenshot({ path: path.join(OUT, `ta-glass-brief-${W}.png`) }).catch(() => {});
+  } else if (W >= 1100) check(W, false, "không thấy thẻ Tóm tắt phiên ở bảng chi tiết");
+  if (OUT && k4) await p.locator('[data-testid="session-kpis"]').screenshot({ path: path.join(OUT, `ta-glass-kpis-${W}.png`) }).catch(() => {});
 
   await p.locator('[data-testid="ta-subtab-filters"]').click();
   await p.locator('[data-testid="convergence-row"], [data-testid="ta-filters-pane"]').first().waitFor({ timeout: 60_000 }).catch(() => {});
