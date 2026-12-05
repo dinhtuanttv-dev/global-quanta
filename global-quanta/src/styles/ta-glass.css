@@ -158,3 +158,115 @@
 /* Hàng rào 4: máy nhỏ không blur. Chuyển động: tôn trọng prefers-reduced-motion. */
 @media (max-width: 759px) { .ta-glass .ta-card, .ta-glass .ta-float { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 22, 27, 0.94); } }
 @media (prefers-reduced-motion: reduce) { .ta-glass .ta-live-dot { animation: none; } .ta-glass .ta-btn-metal, .ta-glass .q-subtab, .ta-glass .ta-pill-seg > button { transition: none; } }
+
+/* ───────────── P2 (05/12/2026): khung chart = thẻ kính · chú giải nổi · thanh công cụ ─────────────
+   Ghi đè workspace.css trong phạm vi .ta-glass (đặc hiệu cao hơn .ws-*). Bề mặt cố định (khung chart, thanh vẽ, bảng chi tiết, dock)
+   KHÔNG dùng backdrop-filter: nền phía sau là gradient mịn nên blur không đổi hình, mà lại tốn GPU khi kéo chart (hàng rào 4).
+   Chỉ phần NỔI trên chart (popover, menu, hộp thoại, chú giải) mới blur. */
+.q-ui .ta-glass {
+  /* Tiện ích Tailwind q-* (bg-q-accent/15, text-q-accent-strong, border-q-line…) đọc --color-q-*: trỏ về token kính. */
+  --color-q-accent: #f2f5f7;
+  --color-q-accent-strong: #f2f5f7;
+  --color-q-text: #f2f5f7;
+  --color-q-text-2: #c9d1d8;
+  --color-q-text-3: #9aa5ae;
+  --color-q-text-4: #84909a;
+  --color-q-surface: rgba(18, 24, 30, 0.72);
+  --color-q-surface-2: rgba(11, 16, 21, 0.64);
+  --color-q-surface-3: rgba(255, 255, 255, 0.1);
+  --color-q-line: rgba(255, 255, 255, 0.11);
+  --ta-float-bg: rgba(22, 29, 35, 0.8);
+}
+
+/* Bề mặt cấp 1 cố định: kính (gradient + viền sáng mép trên + bóng), không blur. */
+.ta-glass .ws-canvas,
+.ta-glass .ws-inspector,
+.ta-glass .ws-dock,
+.ta-glass .ws-drawbar {
+  background: var(--ta-glass-1); border: 1px solid var(--q-line-2); box-shadow: var(--ta-specular), var(--ta-shadow);
+}
+.q-ui .ta-glass .ws-canvas { border-radius: 22px; } /* thắng .q-ui .rounded-xl (10px) */
+.ta-glass .ws-canvas:focus-visible { outline: 1px solid var(--q-line-3); outline-offset: -1px; }
+.ta-glass .ws-inspector, .ta-glass .ws-dock { border-radius: 22px; }
+.ta-glass .ws-drawbar { border-radius: 20px; padding: 6px 0; }
+.ta-glass .ws-tools { border-radius: 999px; background: var(--ta-glass-2); border: 1px solid var(--q-line-2); box-shadow: var(--ta-specular); }
+.ta-glass .ws-group { border-right-color: var(--q-line-2); }
+.ta-glass .ws-inspector[data-mode="drawer"] { box-shadow: var(--ta-specular), -16px 0 48px rgba(0, 0, 0, 0.55); }
+.ta-glass .ws-dock-resize::after { background: rgba(255, 255, 255, 0.22); }
+.ta-glass .ws-dock-resize:hover::after, .ta-glass .ws-dock-resize:focus-visible::after, .ta-glass .ws-insp-resize:hover::after { background: rgba(255, 255, 255, 0.6); }
+
+/* Nút thanh công cụ: viên thuốc, chữ 11,5px; đang bật = kính sáng (không xanh). */
+.ta-glass .ws-btn { border-radius: 999px; font-size: 11.5px; font-weight: 500; color: var(--q-text-3); }
+.ta-glass .ws-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: var(--q-text); }
+.ta-glass .ws-btn-on, .ta-glass .ws-btn[aria-pressed="true"], .ta-glass .ws-btn-amber[aria-pressed="true"] {
+  color: var(--q-text); background: var(--ta-glass-3); border-color: var(--q-line-2); box-shadow: var(--ta-specular);
+}
+.ta-glass .ws-btn-sm { height: 26px; padding: 0 10px; font-size: 11.5px; }
+.ta-glass .ws-btn:focus-visible, .ta-glass .ws-icon-btn:focus-visible, .ta-glass .ws-toggle:focus-visible, .ta-glass .ws-tab:focus-visible { outline-color: var(--q-text); }
+.ta-glass .ws-icon-btn { border-radius: 999px; color: var(--q-text-3); }
+.ta-glass .ws-icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: var(--q-text); }
+.ta-glass .ws-drawbar .ws-btn { border-radius: 12px; }
+.ta-glass .ws-drawbar .ws-btn[aria-pressed="true"], .ta-glass .ws-drawbar .ws-btn.ws-btn-on { background: var(--ta-glass-3); box-shadow: var(--ta-specular); color: var(--q-text); }
+.ta-glass .ws-draw-sep { background: var(--q-line-2); }
+.ta-glass .ws-toggle { border-radius: 12px; font-size: 11.5px; font-weight: 500; color: var(--q-text-3); background: var(--ta-glass-2); border-color: var(--q-line); }
+.ta-glass .ws-toggle-on { color: var(--q-text); background: var(--ta-glass-3); border-color: var(--q-line-2); }
+/* Công tắc: --q-accent giờ là trắng → nút gạt tối để còn nhìn thấy. */
+.ta-glass .ws-switch { background: rgba(255, 255, 255, 0.16); }
+.ta-glass .ws-toggle-on .ws-switch { background: var(--ta-mint); }
+.ta-glass .ws-toggle-on .ws-switch > span { background: #0b1014; }
+
+/* Ô chọn mã + nút chỉ số nhanh: một viên thuốc liền. */
+.ta-glass .ws .ta-index-quick { min-height: 26px; padding: 0 10px; font-size: 11.5px; border-color: var(--q-line-2) !important; background: var(--ta-glass-2); }
+.ta-glass .ws .ta-index-quick:first-child { border-radius: 999px 0 0 999px !important; }
+.ta-glass .ws .ta-index-quick:last-child { border-radius: 0 999px 999px 0 !important; }
+.ta-glass .ws-head .ta-ticker-current { border-radius: 999px; font-family: var(--q-font-sans); font-weight: 600; letter-spacing: 0.02em; }
+.ta-glass .ws-head .ta-ticker-input { border-radius: 999px; }
+.ta-glass .ws-tf-btn { border-radius: 999px; }
+
+/* Thẻ chi tiết (Tổng quan / Đối tượng / Smart Note): tab viên thuốc, thẻ lồng bo 14px, nhãn IN HOA giãn chữ. */
+.ta-glass .ws-tabs { gap: 4px; padding: 8px; border-bottom-color: var(--q-line); }
+.ta-glass .ws-tab { height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--q-text-3); border: 1px solid transparent; }
+.ta-glass .ws-tab:hover { color: var(--q-text); }
+.ta-glass .ws-tab[aria-selected="true"] { color: var(--q-text); background: var(--ta-glass-3); border-color: var(--q-line-2); box-shadow: var(--ta-specular); }
+.ta-glass .ws-inspector-body { padding: 10px; }
+.ta-glass .ws-card { padding: 10px 12px; border-radius: 14px; background: var(--ta-glass-2); border: 1px solid var(--q-line); transition: border-color 180ms var(--ta-ease); }
+.ta-glass .ws-card:hover { border-color: var(--q-line-3); }
+
+/* Chú giải nổi trên chart: hộp kính nhỏ (giá giữ IBM Plex Mono — hàng rào 3). */
+.ta-glass .ws-legend {
+  top: 10px; left: 12px; padding: 5px 11px; border-radius: 12px; text-shadow: none; color: var(--q-text-3);
+  background: var(--ta-float-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: var(--ta-specular), 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+.ta-glass .ws-legend b { color: var(--q-text); }
+.ta-glass .ws-chips { top: 44px; left: 12px; }
+.ta-glass .ws-pane-title { padding: 2px 8px; border-radius: 999px; color: var(--q-text-3); background: var(--ta-float-bg); border: 1px solid rgba(255, 255, 255, 0.1); }
+.ta-glass .ws-legend-row button, .ta-glass .ws-pane-title button { color: var(--q-text-4); }
+.ta-glass .ws-fresh { font-size: 11px; }
+.ta-glass .ws-fresh-live { color: #6ed8be; text-shadow: 0 0 8px rgba(110, 216, 190, 0.6); }
+.ta-glass .ws-hint { font-size: 11.5px; color: var(--q-text); border-radius: 999px; background: var(--ta-float-bg); border-color: var(--q-line-3);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--ta-specular); }
+.ta-glass .ws-pane-pick { border-radius: 999px; background: var(--ta-float-bg); }
+.ta-glass .ws-pane-pick button { border-radius: 999px; }
+
+/* Phần nổi: popover, menu, menu khung thời gian, hộp thoại, thông báo — kính có blur. */
+.ta-glass .ws-pop, .ta-glass .ws-ctx, .ta-glass .ws-tf-menu, .ws-dialog:where(.ta-glass *), .ta-glass .ws-toast {
+  background: var(--ta-float-bg); -webkit-backdrop-filter: blur(18px) saturate(125%); backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: var(--ta-specular), 0 18px 48px rgba(0, 0, 0, 0.55); color: var(--q-text-2);
+}
+.ta-glass .ws-pop, .ta-glass .ws-dialog { border-radius: 18px; }
+.ta-glass .ws-ctx, .ta-glass .ws-tf-menu { border-radius: 14px; padding: 6px; }
+.ta-glass .ws-ctx button, .ta-glass .ws-tf-item { border-radius: 9px; }
+.ta-glass .ws-tf-item[aria-pressed="true"] { box-shadow: none; background: var(--ta-glass-3); }
+.ta-glass .ws-toast { border-radius: 999px; font-size: 12px; }
+.ta-glass .ws-toast button { color: var(--q-text); }
+.ta-glass .ws-dialog-head h2 { font-family: var(--q-font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--q-text-3); }
+
+/* Thanh dưới chart + thanh hành động di động. */
+.ta-glass .ws-footbar .ws-group { padding: 3px; border: 1px solid var(--q-line-2); border-right: 1px solid var(--q-line-2); border-radius: 999px; background: var(--ta-glass-2); }
+.ta-glass .ws-attribution { font-size: 11px; color: var(--q-text-4); }
+@container ws (max-width: 759px) {
+  .ta-glass .ws-mobile-bar { border-radius: 20px; background: var(--ta-glass-1); border-color: var(--q-line-2); box-shadow: var(--ta-specular); }
+  .ta-glass .ws-mobile-bar .ws-btn { font-size: 11px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .ta-glass .ws-card { transition: none; } }
