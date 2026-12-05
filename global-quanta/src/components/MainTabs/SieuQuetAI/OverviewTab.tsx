@@ -9,6 +9,7 @@ import { usePreopen } from "../../../hooks/usePreopen";
 import SieuQuetAiTab from "./SieuQuetAiTab";
 import MarketView from "./MarketView";
 import { OVERVIEW_VIEWS, overviewShortcut, readOverviewView, writeOverviewView, type OverviewFilters, type OverviewView, type SectorScope } from "./overviewNav";
+import "../../../styles/q-glass.css"; // OG0: chủ đề kính dùng chung (cùng tab Kỹ thuật)
 import "./ScannerTables.css";
 
 // Nonce của lệnh tìm mã / chọn ngành đã đưa người dùng về tab Bảng giao dịch (giữ qua các lần gắn lại tab TỔNG QUAN):
@@ -73,7 +74,7 @@ export default function OverviewTab() {
   };
 
   return (
-    <div className="ov-root q-ui tw-scope flex flex-col gap-3 py-1" data-testid="overview-tab">
+    <div className="ov-root q-ui q-glass tw-scope flex flex-col gap-3" data-testid="overview-tab">
       <div className="ov-tabs" role="tablist" aria-label="Tab con của Tổng quan" data-testid="overview-tabs">
         {OVERVIEW_VIEWS.map((v) => {
           const on = v.id === view;
