@@ -2,6 +2,7 @@
 // Thay pipeline cũ (POST /api/scan trên Vercel: chỉ phân tích khung đầu tiên, chọn 1h -> "Chưa cấu hình/nối được nguồn dữ liệu
 // lịch sử thật"; thiếu khóa AI -> lỗi tổng hợp). Mọi con số tính từ nến thật, tổng hợp theo quy tắc minh bạch (EXPERIMENTAL).
 // Kết nối bộ lọc: hiện các bộ lọc đang chứa mã (bấm để mở bộ lọc đó); các bảng phụ của bộ lọc có nút "AI Chart Vision" mở thẳng tab này.
+import GlassArc from "../GlassArc";
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, ArrowDownRight, ArrowUpRight, Check, Cpu, Layers, Minus, RefreshCw, X } from "lucide-react";
 import { isMarketGatewayEnabled } from "../../../../services/marketDataClient";
@@ -35,17 +36,9 @@ function DivBar({ value, h = 6 }: { value: number; h?: number }) {
 
 /** Đồng hồ hợp lưu −100..+100 (nửa vòng). */
 function Gauge({ score, label }: { score: number; label: string }) {
-  const r = 34, cx = 42, cy = 40, a = Math.PI * (1 - (Math.max(-100, Math.min(100, score)) + 100) / 200);
-  const px = cx + r * Math.cos(a), py = cy - r * Math.sin(a);
-  return (
-    <svg width={84} height={52} viewBox="0 0 84 52" role="img" aria-label={`Điểm hợp lưu ${score}: ${label}`}>
-      <defs><linearGradient id="cvg" x1="0" x2="1"><stop offset="0" stopColor="#f43f5e" /><stop offset="0.5" stopColor="#64748b" /><stop offset="1" stopColor="#10b981" /></linearGradient></defs>
-      <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="url(#cvg)" strokeWidth={6} strokeLinecap="round" opacity={0.85} />
-      <line x1={cx} y1={cy} x2={px} y2={py} stroke="#f8fafc" strokeWidth={2} strokeLinecap="round" />
-      <circle cx={cx} cy={cy} r={3} fill="#f8fafc" />
-      <text x={cx} y={cy + 11} textAnchor="middle" fontSize={11} fontWeight={800} fill={score >= 15 ? "#34d399" : score <= -15 ? "#fb7185" : "#e2e8f0"}>{sgn(score)}</text>
-    </svg>
-  );
+  // Vòng cung kính (T-011 P3): từ đỉnh sang phải = nghiêng tăng, sang trái = nghiêng giảm; số giữ màu có nghĩa.
+  return <GlassArc value={score / 100} mode="diverge" display={sgn(score)} caption={label} tone={score >= 15 ? "#34d399" : score <= -15 ? "#fb7185" : "#f2f5f7"}
+    ariaLabel={`Điểm hợp lưu ${score}: ${label}`} width={104} testId="cv-gauge" />;
 }
 
 function OkIcon({ ok }: { ok: boolean | null }) {

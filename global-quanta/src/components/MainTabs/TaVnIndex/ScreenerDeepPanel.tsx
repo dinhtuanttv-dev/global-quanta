@@ -2,6 +2,7 @@
 // đóng bằng nhấn đúp lại hoặc Esc (cùng cách dùng với dòng phụ "Phân tích khối lượng" của Siêu Quét AI).
 // Nội dung: mẫu hình mô phỏng, kế hoạch giao dịch, sóng Elliott (đang sóng mấy), Fibonacci + hợp lưu, chấm điểm
 // từng yếu tố, khối lượng 30 phiên, khối ngoại 20 phiên. Không mở biểu đồ — có nút riêng nếu muốn mở.
+import GlassArc from "./GlassArc";
 import { useMemo, type ReactNode } from "react";
 import { LineChart, X, Cpu } from "lucide-react";
 import { useTaSeries } from "../../../hooks/useTaSeries";
@@ -72,19 +73,9 @@ export function Tile({ label, value, sub, tone }: { label: string; value: string
   );
 }
 
-/** Vòng điểm 0–100. */
+/** Vòng điểm 0–100 — vòng cung kính (T-011 P3). */
 export function ScoreRing({ score, grade }: { score: number; grade?: string }) {
-  const r = 22, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, score / 100));
-  const color = grade === "A" ? UP : grade === "B" ? ACCENT : "#64748b";
-  return (
-    <svg viewBox="0 0 56 56" className="w-14 h-14 shrink-0" role="img" aria-label={`Điểm ${score}/100, hạng ${grade ?? "—"}`}>
-      <circle cx={28} cy={28} r={r} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth={5} />
-      <circle cx={28} cy={28} r={r} fill="none" stroke={color} strokeWidth={5} strokeLinecap="round"
-        strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 28 28)" />
-      <text x={28} y={27} textAnchor="middle" fontSize={15} fontWeight={800} fill="#e2e8f0">{score}</text>
-      <text x={28} y={39} textAnchor="middle" fontSize={8} fill="#94a3b8">hạng {grade ?? "—"}</text>
-    </svg>
-  );
+  return <GlassArc value={score / 100} display={String(score)} caption={`hạng ${grade ?? "—"}`} ariaLabel={`Điểm ${score}/100, hạng ${grade ?? "—"}`} width={92} testId="score-ring" />;
 }
 
 export function VolumeBars({ data }: { data: VolumeAnalysis["trend"] }) {

@@ -373,7 +373,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setCurrentBars(activeBars);
 
     if (!tvManagerRef.current && chartContainerRef.current) {
-      tvManagerRef.current = new TVChartManager(chartContainerRef.current, activeBars);
+      tvManagerRef.current = new TVChartManager(chartContainerRef.current, activeBars, { theme: "glass" }); // T-011 P3: chuẩn kính tối
       const saved = workspaceStore.getSnapshot();
       tvManagerRef.current.applyPaneStretch(saved.paneStretch);
       tvManagerRef.current.setMagnet(saved.magnet);
