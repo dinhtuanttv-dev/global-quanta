@@ -97,3 +97,15 @@ Tài liệu này CHỈ là rà soát và đề xuất: không sao chép mã củ
 3. OB đã thủng: ẩn hẳn (mặc định) hay hiện mờ khi bật "lịch sử"?
 4. Có mời GPT phản biện bản đăng ký OBP-r1 (SM0) không?
 5. Thứ tự: làm SM0–SM4 sau IA1 (như yêu cầu), hay xen kẽ với IA2–IA5?
+
+## 6. Lựa chọn áp dụng (05/12/2026)
+
+Người dùng bảo "tiếp tục làm" mà chưa trả lời từng câu ở §5. Claude dùng các phương án đề xuất:
+
+1. Định nghĩa GIỮ như §3.1, chi tiết khoá ở `01_PREREG_OBP-r1.md`.
+2. Ngưỡng HP-OB 70%.
+3. OB đã thủng: ẩn mặc định, hiện mờ khi bật "lịch sử".
+4. Mời GPT phản biện bản đăng ký (T-013).
+5. Làm SM0–SM4 trước, IA2 sau.
+
+Người dùng đổi được bất kỳ điểm nào trước SM2 (trước khi chạy đo).
