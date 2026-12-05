@@ -4,7 +4,7 @@
 // GHIM VÀO NẾN: mọi chỉ báo là series / marker / primitive của thư viện -> kéo chuột, cuộn, zoom, bàn phím đều di chuyển
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
 import {
-  createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
+  createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
   type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesMarker, type Time,
 } from "lightweight-charts-v5";
 import type { OhlcvBar } from "./types";
@@ -21,6 +21,20 @@ export type ChartType = "candle" | "hollow" | "heikin" | "bar" | "line" | "area"
 export type ScaleMode = "normal" | "log" | "percent" | "indexed";
 const CLEAR = "rgba(0,0,0,0)";
 const LINE_BLUE = "#2962FF"; // màu đường / vùng mặc định TradingView
+/** T-011 P3 — chuẩn "kính tối" (tab Kỹ thuật): đường trắng phát sáng, nút crosshair tâm tối viền trắng, lưới / crosshair trắng mờ.
+ *  NẾN KHÔNG ĐỔI (hàng rào 1: tăng xanh lá / giảm đỏ); baseline giữ xanh / đỏ vì là màu có nghĩa. */
+export const GLASS = {
+  line: "#f5f8fa",
+  /** Quầng sáng: 2 đường rộng mờ vẽ DƯỚI đường chính (thay ctx.shadowBlur — không tụt khung hình khi kéo). */
+  halos: [{ width: 8, color: "rgba(255,255,255,0.06)" }, { width: 4, color: "rgba(255,255,255,0.14)" }] as const,
+  areaTop: "rgba(255,255,255,0.10)",
+  areaBottom: "rgba(255,255,255,0)",
+  grid: "rgba(255,255,255,0.04)",
+  border: "rgba(255,255,255,0.10)",
+  crosshair: "rgba(255,255,255,0.38)",
+  label: "#1a2228",
+  node: { radius: 4, border: "#ffffff", fill: "#10161b", width: 2 },
+} as const;
 
 /** Ngày hoặc ISO (intraday) -> thời gian trục — dùng chung với lớp phủ (chart/time.ts). */
 export const toTime = chartTime;
@@ -37,7 +51,7 @@ export interface ChartMarkerInput {
   text: string;
 }
 
-export interface TVChartManagerOptions { timeVisible?: boolean }
+export interface TVChartManagerOptions { timeVisible?: boolean; /** "glass": chuẩn kính tối của tab Kỹ thuật (T-011 P3). */ theme?: "glass" }
 
 /** Pane đang có trên biểu đồ (SC2: tiêu đề + nút đóng + nhớ tỷ lệ chiều cao). */
 export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | OscKind;
@@ -94,6 +108,9 @@ export class TVChartManager {
   private intraday = false;
   /** TA-T3: kiểu biểu đồ, series vẽ thay nến (null khi kiểu nến / nến rỗng), thang giá, KL chồng lên giá. */
   private chartType: ChartType = "candle";
+  /** Chuẩn kính tối: quầng sáng dưới đường chính (kiểu đường / vùng). */
+  private glass = false;
+  private halos: ISeriesApi<"Line">[] = [];
   private display: ISeriesApi<"Candlestick"> | ISeriesApi<"Bar"> | ISeriesApi<"Line"> | ISeriesApi<"Area"> | ISeriesApi<"Baseline"> | null = null;
   private scaleMode: ScaleMode = "normal";
   private inverted = false;
@@ -106,23 +123,25 @@ export class TVChartManager {
     this.container = container;
     const initialHeight = container.clientHeight > 0 ? container.clientHeight : 360;
     this.intraday = options?.timeVisible ?? false;
+    this.glass = options?.theme === "glass";
+    const G = this.glass;
     this.chart = createChart(container, {
       width: container.clientWidth,
       height: initialHeight,
       // TA-T1: chữ trục 11px (chuẩn dự án ≥ 11px); ghi công TradingView đặt ở chân chart thay logo đè lên pane chỉ báo.
       layout: {
         background: { color: "transparent" }, textColor: GQ_COLORS.text2, fontSize: 11, fontFamily: "'IBM Plex Mono', monospace", attributionLogo: false,
-        panes: { separatorColor: "rgba(148,163,184,0.12)", separatorHoverColor: "rgba(79,142,247,0.35)", enableResize: true },
+        panes: { separatorColor: G ? "rgba(255,255,255,0.08)" : "rgba(148,163,184,0.12)", separatorHoverColor: G ? "rgba(255,255,255,0.3)" : "rgba(79,142,247,0.35)", enableResize: true },
       },
       // TA-T1: trục thời gian + nhãn crosshair tiếng Việt (trước: "Mar", "24 Jul '26").
       localization: { locale: "vi-VN", timeFormatter: (t: Time) => viCrosshairTime(t, this.intraday) },
-      grid: { vertLines: { color: "rgba(148,163,184,0.05)" }, horzLines: { color: "rgba(148,163,184,0.05)" } },
-      rightPriceScale: { borderColor: "rgba(148,163,184,0.15)" },
-      timeScale: { borderColor: "rgba(148,163,184,0.15)", timeVisible: options?.timeVisible ?? false, rightOffset: MIN_RIGHT_OFFSET, tickMarkFormatter: (t: Time, type: TickMarkType) => viTickMark(t, type) },
+      grid: { vertLines: { color: G ? GLASS.grid : "rgba(148,163,184,0.05)" }, horzLines: { color: G ? GLASS.grid : "rgba(148,163,184,0.05)" } },
+      rightPriceScale: { borderColor: G ? GLASS.border : "rgba(148,163,184,0.15)" },
+      timeScale: { borderColor: G ? GLASS.border : "rgba(148,163,184,0.15)", timeVisible: options?.timeVisible ?? false, rightOffset: MIN_RIGHT_OFFSET, tickMarkFormatter: (t: Time, type: TickMarkType) => viTickMark(t, type) },
       // TA-T1: crosshair xám nét đứt, nhãn trục nền tối (như TradingView); bỏ xanh lơ trang trí.
       crosshair: {
-        vertLine: { color: "rgba(148,163,184,0.55)", style: LineStyle.LargeDashed, labelBackgroundColor: "#1e293b" },
-        horzLine: { color: "rgba(148,163,184,0.55)", style: LineStyle.LargeDashed, labelBackgroundColor: "#1e293b" },
+        vertLine: { color: G ? GLASS.crosshair : "rgba(148,163,184,0.55)", style: LineStyle.LargeDashed, labelBackgroundColor: G ? GLASS.label : "#1e293b" },
+        horzLine: { color: G ? GLASS.crosshair : "rgba(148,163,184,0.55)", style: LineStyle.LargeDashed, labelBackgroundColor: G ? GLASS.label : "#1e293b" },
       },
     });
 
@@ -678,6 +697,8 @@ export class TVChartManager {
     if (t === this.chartType) return;
     this.chartType = t;
     if (this.display) { this.chart.removeSeries(this.display); this.display = null; }
+    for (const h of this.halos) this.chart.removeSeries(h);
+    this.halos = [];
     const hidden = t !== "candle" && t !== "hollow";
     this.candleSeries.applyOptions(hidden
       ? { upColor: CLEAR, downColor: CLEAR, borderUpColor: CLEAR, borderDownColor: CLEAR, wickUpColor: CLEAR, wickDownColor: CLEAR }
@@ -685,6 +706,16 @@ export class TVChartManager {
     const base = { priceFormat: this.pricePf, priceLineVisible: false, lastValueVisible: false };
     if (t === "heikin") this.display = this.chart.addSeries(CandlestickSeries, { ...base, upColor: CANDLE_UP, downColor: CANDLE_DOWN, borderUpColor: CANDLE_UP, borderDownColor: CANDLE_DOWN, wickUpColor: CANDLE_UP, wickDownColor: CANDLE_DOWN }, 0);
     else if (t === "bar") this.display = this.chart.addSeries(BarSeries, { ...base, upColor: CANDLE_UP, downColor: CANDLE_DOWN, thinBars: false }, 0);
+    else if ((t === "line" || t === "area") && this.glass) {
+      // Kính tối: quầng (thêm trước → vẽ dưới) + đường trắng; nút crosshair & điểm cuối tâm tối viền trắng, điểm cuối nhấp nháy nhẹ.
+      for (const h of GLASS.halos) this.halos.push(this.chart.addSeries(LineSeries, { ...base, color: h.color, lineWidth: h.width as never, crosshairMarkerVisible: false }, 0));
+      const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const node = { crosshairMarkerRadius: GLASS.node.radius, crosshairMarkerBorderColor: GLASS.node.border, crosshairMarkerBackgroundColor: GLASS.node.fill, crosshairMarkerBorderWidth: GLASS.node.width,
+        lastPriceAnimation: reduce ? LastPriceAnimationMode.Disabled : LastPriceAnimationMode.Continuous };
+      this.display = t === "line"
+        ? this.chart.addSeries(LineSeries, { ...base, ...node, color: GLASS.line, lineWidth: 2 }, 0)
+        : this.chart.addSeries(AreaSeries, { ...base, ...node, lineColor: GLASS.line, topColor: GLASS.areaTop, bottomColor: GLASS.areaBottom, lineWidth: 2 }, 0);
+    }
     else if (t === "line") this.display = this.chart.addSeries(LineSeries, { ...base, color: LINE_BLUE, lineWidth: 2 }, 0);
     else if (t === "area") this.display = this.chart.addSeries(AreaSeries, { ...base, lineColor: LINE_BLUE, topColor: "rgba(41,98,255,0.28)", bottomColor: "rgba(41,98,255,0.04)", lineWidth: 2 }, 0);
     else if (t === "baseline") this.display = this.chart.addSeries(BaselineSeries, { ...base, topLineColor: CANDLE_UP, bottomLineColor: CANDLE_DOWN,
@@ -712,8 +743,10 @@ export class TVChartManager {
       for (const b of bars) { if (b.high > hi) hi = b.high; if (b.low < lo) lo = b.low; }
       (d as ISeriesApi<"Baseline">).applyOptions({ baseValue: { type: "price", price: (hi + lo) / 2 } });
     }
-    if (tail) { for (let i = Math.max(0, from); i < bars.length; i++) (d as ISeriesApi<"Line">).update(point(i) as never); return; }
-    (d as ISeriesApi<"Line">).setData(bars.map((_, i) => point(i)) as never);
+    const all = [d, ...this.halos] as ISeriesApi<"Line">[];
+    if (tail) { for (let i = Math.max(0, from); i < bars.length; i++) for (const s of all) s.update(point(i) as never); return; }
+    const data = bars.map((_, i) => point(i));
+    for (const s of all) s.setData(data as never);
   }
   /** Thang giá của pane giá: thường · log · % · chỉ số 100; tuỳ chọn đảo ngược. */
   setScaleMode(mode: ScaleMode, inverted = this.inverted): void {

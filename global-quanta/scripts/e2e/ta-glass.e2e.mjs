@@ -1,6 +1,6 @@
 // Tab Kỹ thuật — chuẩn "kính tối" (T-011, docs/quanta-ui-v2/01 §7), 2 khổ (1920, 390), cả 2 tab con.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/ta-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
-// P1 + P2. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
+// P1 + P2 + P3. Kiểm: gốc .ta-glass + nền xám than; chữ Outfit đã nạp và đang dùng; tab con viên thuốc (đang chọn có nền, không gạch chân);
 //       số trong bảng vẫn IBM Plex Mono; menu chính KHÔNG đổi phông / nền; 0 lỗi trang; 0 tràn ngang. Đếm chữ < 11px (báo, chưa chặn — P2–P5).
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -77,6 +77,39 @@ for (const W of [1920, 390]) {
   if (W >= 1100) check(W, /uppercase/.test(f2.label), `nhãn thẻ chi tiết IN HOA giãn chữ (${f2.label})`);
   if (OUT) await p.screenshot({ path: path.join(OUT, `ta-glass-analysis-${W}.png`), fullPage: false });
 
+  // P3: đếm điểm ảnh thật trên canvas chart. Nến: còn xanh lá + đỏ (hàng rào 1). Kiểu đường: có trắng sáng, KHÔNG còn xanh TradingView #2962FF.
+  const px = () => p.evaluate(() => {
+    const cs = [...document.querySelectorAll('[data-testid="ta-chart"] canvas')];
+    let white = 0, green = 0, red = 0, blue = 0;
+    for (const c of cs) {
+      if (!c.width || !c.height) continue;
+      let d; try { d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; } catch { continue; }
+      for (let i = 0; i < d.length; i += 16) {
+        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        if (a < 200) continue;
+        if (r > 225 && g > 225 && b > 225) white++;
+        else if (g > 170 && r < 120 && b > 110 && b < 190) green++;
+        else if (r > 220 && g < 140 && b > 100 && b < 160) red++;
+        else if (b > 220 && r < 70 && g > 80 && g < 120) blue++;
+      }
+    }
+    return { white, green, red, blue };
+  });
+  const candle = await px();
+  check(W, candle.green > 50 && candle.red > 50, `nến vẫn xanh lá / đỏ (xanh ${candle.green}, đỏ ${candle.red})`);
+  const ct = p.locator('[data-testid="charttype-btn"]');
+  if (await ct.isVisible().catch(() => false)) {
+    await ct.click();
+    await p.locator('[data-charttype="line"]').click();
+    await p.waitForTimeout(1200);
+    const line = await px();
+    check(W, line.white > candle.white + 200 && line.blue === 0, `kiểu đường: trắng phát sáng (trắng ${candle.white} → ${line.white}), không còn xanh #2962FF (${line.blue})`);
+    if (OUT) await p.screenshot({ path: path.join(OUT, `ta-glass-line-${W}.png`), fullPage: false });
+    await ct.click();
+    await p.locator('[data-charttype="candle"]').click();
+    await p.waitForTimeout(600);
+  } else console.log(`  · [${W}] không có nút kiểu biểu đồ ở khổ này — bỏ qua kiểm kiểu đường`);
+
   await p.locator('[data-testid="ta-subtab-filters"]').click();
   await p.locator('[data-testid="convergence-row"], [data-testid="ta-filters-pane"]').first().waitFor({ timeout: 60_000 }).catch(() => {});
   await p.goto(`${BASE}/?tab=phan-tich-ky-thuat&sub=filters&screener=convergence`, { waitUntil: "domcontentloaded", timeout: 90_000 });
@@ -88,6 +121,16 @@ for (const W of [1920, 390]) {
   check(W, f.rows > 0, `bảng Hợp lưu có dòng (${f.rows})`);
   check(W, /IBM Plex Mono/.test(f.mono), `số trong bảng vẫn IBM Plex Mono (${f.mono.slice(0, 24)})`);
   check(W, f.overflow <= 1, `tab Bộ Lọc không tràn ngang (${f.overflow}px)`);
+  // P3: vòng cung kính ở bảng chuyên sâu (ScoreRing) — mở dòng đầu.
+  const deepBtn = p.locator('[data-testid="convergence-row"] button[aria-label^="Phân tích chuyên sâu"]').first();
+  if (await deepBtn.count()) {
+    await deepBtn.click();
+    const ring = p.locator('[data-testid="score-ring"]').first();
+    await ring.waitFor({ timeout: 30_000 }).catch(() => {});
+    const r = await ring.evaluate((el) => ({ label: el.getAttribute("aria-label"), value: !!el.querySelector('[data-part="value"]'), w: el.getBoundingClientRect().width })).catch(() => null);
+    check(W, !!r && /^Điểm \d+\/100, hạng/.test(r.label ?? "") && r.value && r.w > 60, `vòng cung kính điểm Hợp lưu (${r ? r.label : "không thấy"})`);
+    if (OUT) await ring.screenshot({ path: path.join(OUT, `ta-glass-ring-${W}.png`) }).catch(() => {});
+  }
   if (OUT) await p.screenshot({ path: path.join(OUT, `ta-glass-filters-${W}.png`), fullPage: false });
   check(W, errs.length === 0, `0 lỗi trang${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);
   await ctx.close();
