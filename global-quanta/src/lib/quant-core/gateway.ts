@@ -20,3 +20,6 @@ export type { WyScreen, WyScreenFrame, WyScreenMatch } from "./wyckoffPro/screen
 // OBP-r1 (05/12/2026, docs/smc-ob-probability/01): kết cục + xác suất GIỮ vùng của Order Block — MÔ TẢ tới khi OBP-r1 ĐẠT.
 export { buildObRecords, baseRates, priorRate, obProbability, obOutcome, scoreObp, OBP_ENGINE, OBP_SPLIT, OBP_HP } from "./obProbability";
 export type { ObRecord, ObOutcome, BaseRates, ObProbability, ObpVerdict } from "./obProbability";
+// SM4b (05/12/2026, docs/smc-ob-probability/00 §3.4): "OB gần nhất" cho Bộ lọc Hợp lưu — MÔ TẢ, không vào điểm (OBP-r1 KHÔNG ĐẠT).
+export { obNearScreen, OB_NEAR_VERSION } from "./obNear";
+export type { ObNear } from "./obNear";

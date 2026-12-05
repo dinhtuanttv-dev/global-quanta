@@ -6,7 +6,7 @@
 // tiêu chí đặt trước (PR H1). Tốn ~4 phút cho ~225 mã -> KHÔNG tính trong request: job đêm buildConvergenceEvidence lưu KV,
 // lần quét đọc lại; nhả event loop sau mỗi mã để Gateway vẫn phục vụ API.
 
-import { convergenceAt, CONVERGENCE_VERSION, wyckoffProScreen } from "../vendor/quantCore.mjs";
+import { convergenceAt, CONVERGENCE_VERSION, obNearScreen, wyckoffProScreen } from "../vendor/quantCore.mjs";
 import { baselineReturns, evidenceFromTrades, simulateVnTrade } from "./vnBacktest.js";
 import { liquidityAt } from "./baseBreakoutV2.js";
 import { Worker } from "node:worker_threads";
@@ -40,6 +40,10 @@ function safeScreen(bars) {
   try { return wyckoffProScreen(bars); } catch { return null; }
 }
 
+function safeObNear(bars) {
+  try { return obNearScreen(bars); } catch { return null; }
+}
+
 /** Quét phiên cuối: null khi không có cấu trúc Wyckoff đang hoạt động. */
 export function scanConvergenceV2(bars, { indexBars = [], avgValue20 } = {}) {
   const window = bars.slice(-CONVERGENCE_WINDOW);
@@ -54,6 +58,9 @@ export function scanConvergenceV2(bars, { indexBars = [], avgValue20 } = {}) {
     // "Mẫu Wyckoff" (docs/wyckoff-pro/30): Wyckoff Pro Ngày + Tuần (gộp từ nến Ngày, chỉ tuần đã đóng) — CHỈ để lọc / mô tả,
     // KHÔNG đi vào score / grade / status / plan (WY-r1 không đạt). Lỗi engine không được làm hỏng dòng Hợp lưu.
     wyckoffPro: safeScreen(bars),
+    // SM4b (docs/smc-ob-probability/00 §3.4): OB còn hiệu lực gần giá nhất — CHỈ mô tả, KHÔNG vào score / grade / status / plan
+    // (OBP-r1 KHÔNG ĐẠT). Lỗi engine -> null, không làm hỏng dòng Hợp lưu.
+    obNear: safeObNear(bars),
   };
 }
 

@@ -14,6 +14,7 @@ import ConvergenceDeepPanel from "./ConvergenceDeepPanel";
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, StructureDeepBlock, alignRowClass } from "./StructureCells";
+import { ObNearCell } from "./ObNearCell";
 import { WY_FILTER_ALL, WyProCell, WyProDeepBlock, WyProFilterBar, wyProMatches, type WyProFilter } from "./wyckoff/WyckoffProScreen";
 const GRADE_STYLE: Record<string, string> = {
   A: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
@@ -47,7 +48,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="convergence-deep-row">
-      <td colSpan={10} className="p-0">
+      <td colSpan={11} className="p-0">
         <div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div>
       </td>
     </tr>
@@ -157,6 +158,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
                 <th className="py-1.5" title="Wyckoff v2 (vùng nén) — phần Wyckoff mà điểm Hợp lưu đang dùng">Phía · pha (v2)</th>
                 <th className="py-1.5 hidden md:table-cell" title="Wyckoff Pro — thử nghiệm · mô tả, không tính điểm">Mẫu Wyckoff Pro</th>
+                <th className="py-1.5 hidden md:table-cell" title="Order Block còn hiệu lực gần giá nhất — mô tả, không tính điểm (OBP-r1 KHÔNG ĐẠT)">OB gần nhất</th>
                 <th className="py-1.5 text-right pr-1 pl-2">Điểm</th>
                 <th className="py-1.5 pl-3">Hợp lưu vùng giá</th>
                 <th className="py-1.5 text-right hidden sm:table-cell">9 phép thử</th>
@@ -185,6 +187,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                       {r.wyckoff.tranche && <span className="block text-[10px] text-slate-500">lần {r.wyckoff.tranche.n} khớp {r.wyckoff.tranche.date?.slice(5).split("-").reverse().join("/")}</span>}
                     </td>
                     <td className="py-1.5 pr-2 hidden md:table-cell max-w-[13rem]"><WyProCell s={r.wyckoffPro} /></td>
+                    <td className="py-1.5 pr-2 hidden md:table-cell whitespace-nowrap"><ObNearCell s={r.obNear} /></td>
                     <td className="py-1.5 text-right" title={r.components.map((c) => `${c.label}: ${c.points}/${c.max}`).join("\n")}>
                       <span className="font-mono font-bold text-slate-200">{r.metrics.score}</span>
                       <span className={`ml-1 text-[10px] px-1 py-0.5 rounded border font-black ${GRADE_STYLE[r.grade]}`}>{r.grade}</span>
