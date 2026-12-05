@@ -11,13 +11,22 @@ export interface SepaIntradayRow {
   volRatioReq?: number; buyZoneTop?: number; reliable?: boolean; minutesElapsed?: number; since?: string | null; reason?: string;
   /** Giá đã khớp nhưng nguồn trả KL = 0 -> không ngoại suy. */
   volumeMissing?: boolean;
+  // IA0 (05/12/2026)
+  exchange?: "HOSE" | "HNX" | "UPCOM"; phase?: string; sessionMinutes?: number; scanPivot?: number;
+  staleQuote?: boolean; quoteTimeKnown?: boolean; refPrice?: number;
+  ceilingFlag?: "AT_CEILING" | "NO_ASK" | null;
+  corpAction?: { label: string; priceFactor: number; volumeFactor: number; source: string } | null;
 }
 export interface SepaIntradayDoc {
   version: string; asOf: string; date: string; session: string; minutesElapsed: number; sessionMinutes: number;
-  scanDataAsOf: string | null; candidates: number; counts: { breakout: number; lowVol: number; near: number; extended: number };
+  scanDataAsOf: string | null; candidates: number;
+  /** IA0: LIVE = bản quét phiên liền trước; NEXT = bản quét đã gồm hôm nay (cho phiên kế tiếp); STALE = quá hạn, tạm ngừng. */
+  scanMode?: "LIVE" | "NEXT" | "STALE"; expectedScanDate?: string; live?: boolean; missing?: string[];
+  phases?: Record<"HOSE" | "HNX" | "UPCOM", string>; counts: { breakout: number; lowVol: number; near: number; extended: number };
   rule: string; rows: SepaIntradayRow[];
 }
 const LIVE = ["ATO", "LO", "BREAK", "ATC"];
+const isLive = (d?: SepaIntradayDoc) => Boolean(d && (d.live ?? LIVE.includes(d.session)));
 
 const fetcher = async (url: string): Promise<SepaIntradayDoc> => {
   const response = await fetch(url, { cache: "no-store" });
@@ -30,7 +39,7 @@ export function useSepaIntraday() {
   const { data, error, isLoading, mutate } = useSWR<SepaIntradayDoc>(
     marketUrl("/api/market/strategies/sepa/intraday"),
     fetcher,
-    { refreshInterval: (d) => (d && LIVE.includes(d.session) ? 60_000 : 10 * 60_000), revalidateOnFocus: true, dedupingInterval: 20_000 },
+    { refreshInterval: (d) => (isLive(d) ? 60_000 : 10 * 60_000), revalidateOnFocus: true, dedupingInterval: 20_000 },
   );
-  return { data, error: error as Error | undefined, isLoading, refresh: mutate, live: Boolean(data && LIVE.includes(data.session)) };
+  return { data, error: error as Error | undefined, isLoading, refresh: mutate, live: isLive(data) };
 }

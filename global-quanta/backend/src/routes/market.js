@@ -284,17 +284,38 @@ router.get("/scanner", handle(async (req, res) => {
 }));
 // Bộ lọc kỹ thuật độc lập của tab TA VN-Index (CAMSLIM Cup & Handle, Base Breakout) — xem strategies/technicalFilters.js.
 // SEPA SP6: cảnh báo phá vỡ trong phiên cho mã SEPA đang chờ pivot (KV strategies:sepa + quotes trong phiên).
-const sepaFirstSeen = new Map();
+// IA0: mốc "phá vỡ từ mấy giờ" lưu bền trong KV (sống qua khởi động lại Gateway); giá lấy theo lô ≤ 200 mã, lô lỗi không làm hỏng cả lượt;
+// sự kiện quyền (corporateActions) để quy đổi pivot / TB50 vào ngày GDKHQ.
+const SEPA_FIRST_SEEN_KV = "sepa-intraday:first-seen";
+let sepaFirstSeen = null;
+async function quotesInBatches(service, symbols, size = 200) {
+  const quotes = {}, missing = [];
+  for (let i = 0; i < symbols.length; i += size) {
+    const part = symbols.slice(i, i + size);
+    try { const q = await service.getQuotes(part); Object.assign(quotes, q?.quotes ?? q); }
+    catch { missing.push(...part); }
+  }
+  return { quotes, missing };
+}
 router.get("/strategies/sepa/intraday", handle(async (req, res) => {
   const rt = getMarketRuntime();
   const data = await rt.service.cache.wrap("sepa-intraday", 30_000, async () => {
     const doc = (await rt.store.getKv(strategyKvKey("sepa")))?.value ?? null;
     if (!doc) return { error: "Chưa có kết quả quét SEPA." };
+    const now = new Date(), today = vnDate(now);
+    if (!sepaFirstSeen) {
+      const saved = (await rt.store.getKv(SEPA_FIRST_SEEN_KV).catch(() => null))?.value;
+      sepaFirstSeen = new Map(saved?.date === today ? Object.entries(saved.seen ?? {}) : []);
+    }
+    for (const k of sepaFirstSeen.keys()) if (!k.startsWith(today)) sepaFirstSeen.delete(k);
     const symbols = sepaIntradayCandidates(doc).map((r) => r.ticker);
-    const quotes = symbols.length ? await rt.service.getQuotes(symbols) : {};
-    const now = new Date();
-    for (const k of sepaFirstSeen.keys()) if (!k.startsWith(vnDate(now))) sepaFirstSeen.delete(k);
-    return buildSepaIntraday({ doc, quotes: quotes?.quotes ?? quotes, now, firstSeen: sepaFirstSeen });
+    const { quotes, missing } = await quotesInBatches(rt.service, symbols);
+    const corpEvents = new Map();
+    await Promise.all(symbols.map(async (s) => { try { corpEvents.set(s, (await rt.corporateActions.get(s)).events); } catch { /* không có sự kiện -> phát hiện qua giá tham chiếu */ } }));
+    const before = sepaFirstSeen.size;
+    const out = buildSepaIntraday({ doc, quotes, now, firstSeen: sepaFirstSeen, corpEvents, missing });
+    if (sepaFirstSeen.size !== before) await rt.store.setKv(SEPA_FIRST_SEEN_KV, { date: today, seen: Object.fromEntries(sepaFirstSeen) }).catch(() => {});
+    return out;
   });
   if (data.error) { res.status(503).json(data); return; }
   res.set("Cache-Control", "private, max-age=20");
