@@ -134,11 +134,12 @@ export interface HistSessionLite { date: string; held: { t: string }[]; added: s
 export interface WatchLogEntry { ticker: string; date: string; from: string | null; to: string; reasonVi: string | null; held?: boolean }
 export interface Transition { date: string; kind: "ENTER" | "EXIT" | "QUEUE" | "BLOCKED" | "PZ"; label: string; reason: string | null }
 
-/** Chuỗi chuyển trạng thái của một mã (cũ -> mới), chỉ từ dữ liệu đã khoá. `queue` / `ill` có từ hl-history HL-H2. */
-export function transitionsFrom(ticker: string, sessions: HistSessionLite[] | null | undefined, log: WatchLogEntry[] | null | undefined, limit = 4): Transition[] {
+/** Chuỗi chuyển trạng thái của một mã (cũ -> mới), chỉ từ dữ liệu đã khoá. `queue` / `ill` có từ hl-history HL-H2.
+ *  `asOf` (HL-C1 G1, 06/12/2026): chỉ lấy sự kiện đến hết phiên đang xem — chặn TRƯỚC khi cắt `limit` dòng (không nhìn trước). */
+export function transitionsFrom(ticker: string, sessions: HistSessionLite[] | null | undefined, log: WatchLogEntry[] | null | undefined, limit = 4, asOf?: string): Transition[] {
   const t = ticker.toUpperCase(), out: Transition[] = [];
   let prevSlot: string | null = null;
-  for (const s of [...(sessions ?? [])].sort((a, b) => a.date.localeCompare(b.date))) {
+  for (const s of [...(sessions ?? [])].filter((x) => !asOf || x.date <= asOf).sort((a, b) => a.date.localeCompare(b.date))) {
     const ex = s.exits.find((x) => x.t === t);
     if (ex) out.push({ date: s.date, kind: "EXIT", label: "Ra khỏi danh mục", reason: ex.reasonVi });
     if (s.added.includes(t)) out.push({ date: s.date, kind: "ENTER", label: prevSlot === "QUEUE" ? "Hàng chờ → Danh mục" : "Vào danh mục", reason: null });
@@ -150,7 +151,7 @@ export function transitionsFrom(ticker: string, sessions: HistSessionLite[] | nu
     if (slot === "BLOCKED" && prevSlot !== "BLOCKED") out.push({ date: s.date, kind: "BLOCKED", label: "Chưa giao dịch được", reason: null });
     if (s.queue || s.ill || held) prevSlot = slot;
   }
-  for (const e of log ?? []) if (e.ticker === t) out.push({ date: e.date, kind: "PZ", label: `${e.from ? PZ_VI[e.from as PzState] ?? e.from : "—"} → ${PZ_VI[e.to as PzState] ?? e.to}`, reason: e.reasonVi });
+  for (const e of log ?? []) if (e.ticker === t && (!asOf || e.date <= asOf)) out.push({ date: e.date, kind: "PZ", label: `${e.from ? PZ_VI[e.from as PzState] ?? e.from : "—"} → ${PZ_VI[e.to as PzState] ?? e.to}`, reason: e.reasonVi });
   const order = { EXIT: 0, QUEUE: 1, BLOCKED: 1, PZ: 2, ENTER: 3 } as const;
   return out.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind]).slice(-limit);
 }

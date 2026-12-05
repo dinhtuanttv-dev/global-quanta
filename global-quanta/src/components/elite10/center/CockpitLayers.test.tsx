@@ -32,7 +32,7 @@ describe("Buồng lái — Bảng quyết định Elite HL (dữ liệu thật 1
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     const s = text("cockpit-status");
     expect(s).toMatch(/PHIÊN 18\/11.*E4-HL v1.*PZ-v2 CHỈ HIỂN THỊ.*THĂM DÒ/);
-    expect(text("cockpit-counts")).toMatch(/Danh mục · lõi \d+/);
+    expect(text("cockpit-counts")).toMatch(/Đang giữ · Lõi \d+/);
     expect(screen.getByTestId("cockpit-status").getAttribute("data-hl-layer")).toBe("cockpit");
     for (const bad of [/mua ngay/i, /chắc thắng/i, /tối ưu/i]) expect(s).not.toMatch(bad);
   });
@@ -49,11 +49,14 @@ describe("Buồng lái — Bảng quyết định Elite HL (dữ liệu thật 1
     const cells = screen.getByTestId("cockpit-map").querySelectorAll("[data-testid^='cockpit-cell-']");
     const ids = [...cells].map((c) => c.getAttribute("data-testid"));
     expect(new Set(ids).size).toBe(ids.length);
-    const total = [...text("cockpit-counts").matchAll(/ (\d+)/g)].slice(0, 7).map((m) => Number(m[1]));
-    expect(cells.length).toBeGreaterThan(0); expect(total.length).toBeGreaterThan(0);
+    const counts = [...screen.getByTestId("cockpit-counts").querySelectorAll("b")].map((b) => Number(b.textContent));
+    expect(cells.length).toBeGreaterThan(0);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(cells.length); // HL-C1: thanh trạng thái và sơ đồ cùng một mô hình
+    for (const st of ["SOURCE", "PREP", "HELD", "OUT"]) expect(screen.getByTestId(`cockpit-stage-${st}`)).toBeTruthy();
     const held = d.portfolio.find((p) => (p as { hl?: unknown }).hl)!.ticker;
     fireEvent.click(screen.getByTestId(`cockpit-cell-${held}`));
-    expect(text("cockpit-detail")).toMatch(new RegExp(`${held}.*Danh mục`));
+    expect(text("cockpit-detail")).toMatch(new RegExp(`${held}.*Đang giữ`));
+    expect(text("cockpit-detail-next")).toMatch(/Điều kiện bước kế:/);
     fireEvent.click([...screen.getByTestId("cockpit-detail").querySelectorAll("button")].find((b) => /Mở Hồ sơ/.test(b.textContent ?? ""))!);
     expect(open).toHaveBeenCalledWith(held);
   });

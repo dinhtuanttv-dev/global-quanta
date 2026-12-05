@@ -4,7 +4,8 @@
 //  - CockpitStatusBar (C1): phiên, khoá, phiên bản, chế độ PZ, chốt dữ liệu, nguồn phụ lệch phiên, đếm theo trạng thái chính,
 //    số chuyển trạng thái trong phiên (cảnh báo một lần cho mỗi bản dựng).
 //  - FunnelNotes (C2) đã gỡ 27/11/2026 theo chủ dự án (ít tác dụng, chật giao diện); cảnh báo phễu không nhất quán chuyển vào bảng chính.
-//  - StateMap (C3–C4): mỗi mã đúng một trạng thái chính (D1) + nhãn phụ; bấm ô -> chuỗi chuyển trạng thái + mở Hồ sơ.
+//  - StateMap (C3–C4 -> HL-C1 PR2 06/12/2026): SƠ ĐỒ CHU TRÌNH theo docs/hl-state-cycle/01 — 4 giai đoạn, mỗi mã một nút (lib/elite10/lifecycle),
+//    bấm mã -> lý do, điều kiện bước kế, chuỗi chuyển trạng thái đến hết phiên đang xem + mở Hồ sơ.
 //  - HlBreadcrumb (C4): hai bước chuyển gần nhất ngay dưới mã ở bảng danh mục.
 //  - QueueMatrix (C5): hàng chờ dạng ma trận (mở khi cần); dạng thẻ hiện có giữ nguyên.
 import { useEffect, useMemo, useState } from "react";
@@ -13,9 +14,10 @@ import { fetchMarketJson, isMarketGatewayEnabled } from "../../../services/marke
 import type { EliteDecision } from "../../../lib/elite10/decisionTypes";
 import { hlCadenceVi } from "../../../lib/elite10/hlCadence";
 import {
-  PRIMARY_ORDER, PRIMARY_VI, QUEUE_CODE_VI, PZ_VI, transitionsFrom,
-  type BoardStates, type HistSessionLite, type PrimaryState, type SessionSeal, type Transition, type WatchLogEntry,
+  QUEUE_CODE_VI, PZ_VI, transitionsFrom,
+  type BoardStates, type HistSessionLite, type SessionSeal, type Transition, type WatchLogEntry,
 } from "../../../lib/elite10/cockpit";
+import { LC_META, LC_NODES, LC_STAGE_VI, TR_TONE_VI, transitionTone, type LcNode, type LcStage, type LcTone, type Lifecycle, type TrTone } from "../../../lib/elite10/lifecycle";
 
 const dm = (iso: string | null | undefined) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—");
 const hm = (iso: string | null | undefined) => { if (!iso) return "—"; const v = new Date(Date.parse(iso) + 7 * 3_600_000).toISOString(); return v.slice(11, 16); };
@@ -27,16 +29,19 @@ export function useHlWatchLog(enabled: boolean) {
     () => fetchMarketJson<{ entries: WatchLogEntry[] }>("/api/elite/hl/watch/log"), { revalidateOnFocus: false, refreshInterval: 30 * 60_000, dedupingInterval: 5 * 60_000, errorRetryCount: 1 });
 }
 
-const TONE: Record<PrimaryState, string> = {
-  PORTFOLIO_CORE: "border-emerald-400/50 text-emerald-200", PORTFOLIO_RUNNER: "border-violet-400/50 text-violet-200", EXITED_TODAY: "border-rose-400/50 text-rose-200",
-  QUEUE: "border-white/20 text-q-text", BLOCKED: "border-slate-400/50 text-slate-300", WATCH_BASE: "border-white/15 text-q-text", SECTOR_AGAINST: "border-amber-500/40 text-amber-300",
+/** Màu theo nghĩa, cùng bộ quan hệ Evidence Brain (support / risk / context / ai) + cảnh báo + chưa đủ điều kiện. Luôn kèm chữ. */
+export const LC_TONE: Record<LcTone, string> = {
+  support: "border-emerald-400/45 text-emerald-200", risk: "border-rose-400/50 text-rose-200", context: "border-sky-400/45 text-sky-200",
+  ai: "border-violet-400/50 text-violet-200", warn: "border-amber-400/50 text-amber-200", muted: "border-slate-500/45 text-slate-300",
 };
-const KIND_TONE: Record<Transition["kind"], string> = { ENTER: "text-emerald-300", EXIT: "text-rose-300", QUEUE: "text-q-text", BLOCKED: "text-slate-300", PZ: "text-q-text" };
+export const TR_TONE_CLS: Record<TrTone, string> = {
+  enter: "text-emerald-300", exit: "text-rose-300", good: "text-emerald-300", bad: "text-rose-300", hot: "text-amber-300", cool: "text-sky-300", neutral: "text-slate-200", blocked: "text-slate-400",
+};
 
-/** Mọi chuyển trạng thái xảy ra ĐÚNG phiên đang xem (để cảnh báo). */
-export function todayTransitions(states: BoardStates, d: EliteDecision, sessions: HistSessionLite[] | undefined, log: WatchLogEntry[] | undefined) {
-  const out: { ticker: string; t: Transition }[] = [];
-  for (const tk of states.byTicker.keys()) for (const t of transitionsFrom(tk, sessions, log, 20)) if (t.date === d.date) out.push({ ticker: tk, t });
+/** Mọi chuyển trạng thái xảy ra ĐÚNG phiên đang xem (để cảnh báo); kèm loại cạnh (E9). */
+export function todayTransitions(tickers: Iterable<string>, d: EliteDecision, sessions: HistSessionLite[] | undefined, log: WatchLogEntry[] | undefined) {
+  const out: { ticker: string; t: Transition; tone: TrTone }[] = [];
+  for (const tk of tickers) for (const t of transitionsFrom(tk, sessions, log, 20, d.date)) if (t.date === d.date) out.push({ ticker: tk, t, tone: transitionTone(t) });
   return out;
 }
 
@@ -58,10 +63,10 @@ export function useFreshFlag(key: string, has: boolean): boolean {
   return fresh;
 }
 
-export function CockpitStatusBar({ seal, states, today }: { seal: SessionSeal; states: BoardStates; today: { ticker: string; t: Transition }[] }) {
+export function CockpitStatusBar({ seal, lc, today }: { seal: SessionSeal; lc: Lifecycle; today: { ticker: string; t: Transition; tone: TrTone }[] }) {
   const fresh = useFreshFlag(`${seal.date}|${seal.builtAt}`, today.length > 0);
   const lag = seal.sources.filter((s) => s.lag);
-  const c = states.counts;
+  const byTone = today.reduce<Partial<Record<TrTone, number>>>((a, x) => { a[x.tone] = (a[x.tone] ?? 0) + 1; return a; }, {});
   return (
     <section className={`rounded-lg border bg-q-surface px-3 py-2 text-[11px] transition-shadow ${fresh ? "border-white/25" : "border-white/10"}`} data-hl-layer="cockpit" data-testid="cockpit-status">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -79,12 +84,11 @@ export function CockpitStatusBar({ seal, states, today }: { seal: SessionSeal; s
         {lag.length === 0 && seal.sources.length > 0 && <span>· mọi nguồn cùng phiên</span>}
       </p>
       <p className="mt-0.5 flex flex-wrap gap-x-2" data-testid="cockpit-counts">
-        {PRIMARY_ORDER.filter((s) => c[s] > 0).map((s) => <span key={s}><span className="text-slate-400">{PRIMARY_VI[s]}</span> <b className="text-slate-100">{c[s]}</b></span>)}
-        {states.multi.length > 0 && <span className="text-slate-500" title="Mã có mặt ở nhiều danh sách: hiển thị một trạng thái chính (thứ tự D1) và nhãn phụ">· {states.multi.length} mã ở nhiều danh sách</span>}
+        {LC_NODES.filter((n) => lc.byNode[n.id].length > 0).map((n) => <span key={n.id}><span className="text-slate-400">{n.vi}</span> <b className="text-slate-100">{lc.byNode[n.id].length}</b></span>)}
       </p>
       {today.length > 0 && (
         <p className="mt-0.5 text-q-text" data-testid="cockpit-today">
-          Chuyển trạng thái phiên này ({today.length}): {today.slice(0, 6).map((x) => `${x.ticker} ${x.t.label}`).join(" · ")}{today.length > 6 ? " · …" : ""}
+          Chuyển trạng thái phiên này ({today.length}{Object.keys(byTone).length ? `: ${(Object.entries(byTone) as [TrTone, number][]).map(([k, n]) => `${TR_TONE_VI[k]} ${n}`).join(", ")}` : ""}): {today.slice(0, 6).map((x, i) => <span key={i}>{i ? " · " : ""}{x.ticker} <span className={TR_TONE_CLS[x.tone]}>{x.t.label}</span></span>)}{today.length > 6 ? " · …" : ""}
         </p>
       )}
     </section>
@@ -102,55 +106,90 @@ export function pickedTickers(d: EliteDecision, picked: string | null): Set<stri
 }
 
 export function TransitionList({ tr, testId }: { tr: Transition[]; testId?: string }) {
-  if (!tr.length) return <p className="text-[10px] text-slate-500" data-testid={testId}>Chưa có chuyển trạng thái trong các phiên đã lưu.</p>;
+  if (!tr.length) return <p className="text-[11px] text-slate-500" data-testid={testId}>Chưa có chuyển trạng thái trong các phiên đã lưu.</p>;
   return (
-    <ol className="space-y-0.5 text-[10.5px]" data-testid={testId}>
-      {tr.map((x, i) => <li key={i}><span className="font-mono text-slate-500">{dm(x.date)}</span> <b className={KIND_TONE[x.kind]}>{x.label}</b>{x.reason ? <span className="text-slate-400"> — {x.reason}</span> : null}</li>)}
+    <ol className="space-y-0.5 text-[11px]" data-testid={testId}>
+      {tr.map((x, i) => <li key={i}><span className="font-mono text-slate-500">{dm(x.date)}</span> <b className={TR_TONE_CLS[transitionTone(x)]}>{x.label}</b>{x.reason ? <span className="text-slate-400"> — {x.reason}</span> : null}</li>)}
     </ol>
   );
 }
 
-export function StateMap({ states, sessions, log, highlight, today, onOpenTicker }: {
-  states: BoardStates; sessions: HistSessionLite[] | undefined; log: WatchLogEntry[] | undefined; highlight: Set<string>; today: Set<string>; onOpenTicker: (t: string) => void;
+const STAGES: LcStage[] = ["SOURCE", "PREP", "HELD", "OUT"];
+const hiddenOf = (lc: Lifecycle, n: LcNode): number => {
+  const h = lc.hidden; if (!h) return 0;
+  return n === "QUEUE" ? h.queue : n === "ILLIQUID" ? h.illiquid : n === "CANDIDATE" ? h.candidates : n === "SECTOR_NA" ? h.sectorNa : 0;
+};
+
+/** HL-C1 PR2: sơ đồ chu trình — 4 giai đoạn (Nguồn → Chuẩn bị → Đang giữ → Ra), mỗi mã một nút. Đồ thị có đường nối: PR3. */
+export function StateMap({ lc, sessions, log, highlight, today, onOpenTicker }: {
+  lc: Lifecycle; sessions: HistSessionLite[] | undefined; log: WatchLogEntry[] | undefined; highlight: Set<string>; today: Set<string>; onOpenTicker: (t: string) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
-  const cols = useMemo(() => PRIMARY_ORDER.map((s) => ({ s, items: [...states.byTicker.values()].filter((x) => x.primary === s).sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999)) })).filter((c) => c.items.length), [states]);
-  const sel = open ? states.byTicker.get(open) ?? null : null;
+  const sel = open ? lc.items.get(open) ?? null : null;
+  const againstHidden = lc.hidden?.against ?? 0;
   return (
     <section className="rounded-lg border border-white/10 bg-q-surface p-3" data-hl-layer="cockpit" data-testid="cockpit-map">
       <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-100">Bản đồ trạng thái</h4>
-        <span className="text-[10px] text-slate-500">mỗi mã một trạng thái chính · Danh mục &gt; Vừa ra &gt; Hàng chờ &gt; Chưa giao dịch được &gt; Chờ nền &gt; Ngành phản đối · MÔ TẢ</span>
+        <h4 className="text-[12px] font-bold uppercase tracking-wide text-slate-100">Sơ đồ chu trình cổ phiếu</h4>
+        <span className="text-[11px] text-slate-500">mỗi mã một trạng thái · Đang giữ &gt; Vừa ra &gt; Chưa giao dịch được &gt; Ngoài Hợp lưu &gt; Hàng chờ &gt; Chờ nền &gt; Ứng viên · MÔ TẢ</span>
       </div>
+      {lc.frozen && <p className="mb-1.5 text-[11px] text-rose-300" data-testid="cockpit-map-frozen">● Chốt dữ liệu phiên này: danh mục giữ nguyên, chưa dựng hàng chờ — {lc.frozenWhy.join(" · ")}</p>}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {cols.map(({ s, items }) => (
-          <div key={s} data-testid={`cockpit-col-${s}`}>
-            <p className="mb-0.5 text-[10px] font-bold uppercase text-slate-500">{PRIMARY_VI[s]} · {items.length}</p>
-            <ul className="flex flex-wrap gap-1">
-              {items.map((x) => (
-                <li key={x.ticker}>
-                  <button type="button" aria-expanded={open === x.ticker} onClick={() => setOpen(open === x.ticker ? null : x.ticker)} data-testid={`cockpit-cell-${x.ticker}`}
-                    title={[x.detail, ...x.secondary.map((y) => `cũng ở: ${y}`)].filter(Boolean).join(" · ")}
-                    className={`min-h-[26px] rounded border px-1.5 text-left text-[10.5px] ${TONE[s]} ${highlight.has(x.ticker) ? "bg-q-accent/20 ring-1 ring-q-accent/70" : ""} ${today.has(x.ticker) ? "border-dashed" : ""}`}>
-                    <b className="font-mono">{x.ticker}</b>{x.rank != null && <span className="ml-1 text-[10px] text-slate-500">#{x.rank}</span>}
-                    {x.secondary.length > 0 && <span className="ml-1 text-[10px] text-slate-400">+{x.secondary.join(", ")}</span>}
-                    {today.has(x.ticker) && <span className="ml-1 text-[10px] text-q-text" title="Có chuyển trạng thái (danh mục / hàng chờ / vị trí giá) trong phiên đang xem">đổi phiên này</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {STAGES.map((stage) => {
+          const nodes = LC_NODES.filter((n) => n.stage === stage);
+          return (
+            <div key={stage} className="space-y-1.5" data-testid={`cockpit-stage-${stage}`}>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{LC_STAGE_VI[stage]}</p>
+              {nodes.map((n) => {
+                const items = lc.byNode[n.id], hid = hiddenOf(lc, n.id);
+                if (!items.length && !hid && stage !== "PREP" && stage !== "HELD") return null;
+                return (
+                  <div key={n.id} className={`rounded-md border bg-white/[0.02] p-1.5 ${LC_TONE[n.tone].split(" ")[0]}`} data-testid={`cockpit-node-${n.id}`} title={n.hint}>
+                    <p className={`text-[11px] font-semibold ${LC_TONE[n.tone].split(" ")[1]}`}>{n.vi} · <b>{items.length}</b>{hid > 0 && <span className="font-normal text-slate-400" data-testid={`cockpit-hidden-${n.id}`}> (+{hid} chưa hiện)</span>}</p>
+                    {items.length > 0 ? (
+                      <ul className="mt-1 flex flex-wrap gap-1">
+                        {items.map((x) => (
+                          <li key={x.ticker}>
+                            <button type="button" aria-expanded={open === x.ticker} onClick={() => setOpen(open === x.ticker ? null : x.ticker)} data-testid={`cockpit-cell-${x.ticker}`}
+                              title={[x.reason, ...x.flags].filter(Boolean).join(" · ")}
+                              className={`min-h-[28px] rounded border px-1.5 text-left text-[11px] ${LC_TONE[n.tone]} ${highlight.has(x.ticker) ? "bg-q-accent/20 ring-1 ring-q-accent/70" : ""} ${today.has(x.ticker) ? "border-dashed" : ""}`}>
+                              <b className="font-mono">{x.ticker}</b>{x.rank != null && <span className="ml-1 text-slate-500">#{x.rank}</span>}
+                              {x.flags.length > 0 && <span className="ml-1 text-slate-400">· {x.flags[0]}{x.flags.length > 1 ? ` +${x.flags.length - 1}` : ""}</span>}
+                              {today.has(x.ticker) && <span className="ml-1 text-q-text" title="Có chuyển trạng thái trong phiên đang xem">· đổi phiên này</span>}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="mt-0.5 text-[11px] text-slate-500">—</p>}
+                  </div>
+                );
+              })}
+              {stage === "SOURCE" && againstHidden > 0 && <p className="text-[11px] text-slate-500" data-testid="cockpit-hidden-against">+{againstHidden} mã đạt tầng 1 nhưng ngành phản đối chưa hiện</p>}
+              {stage === "OUT" && (
+                <div className="rounded-md border border-white/10 bg-white/[0.02] p-1.5" data-testid="cockpit-node-ENDED">
+                  <p className="text-[11px] font-semibold text-slate-200">Kết thúc đợt chờ nền (≤ 5 phiên) · <b>{lc.ended.length}</b></p>
+                  {lc.ended.length > 0 ? (
+                    <ul className="mt-0.5 space-y-0.5 text-[11px]">
+                      {lc.ended.map((e) => <li key={`${e.ticker}-${e.date}`}><b className="font-mono text-slate-100">{e.ticker}</b> <span className={e.to === "FAILED" ? "text-rose-300" : "text-emerald-300"}>{e.kindVi}</span> <span className="text-slate-500">{dm(e.date)}</span></li>)}
+                    </ul>
+                  ) : <p className="mt-0.5 text-[11px] text-slate-500">—</p>}
+                  {lc.gaps.length > 0 && <p className="mt-0.5 text-[11px] text-slate-500" data-testid="cockpit-gaps">Gián đoạn dữ liệu vị trí giá: {lc.gaps.join(", ")}</p>}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       {sel && (
         <div className="mt-2 rounded-md border border-white/10 bg-white/[0.02] p-2" data-testid="cockpit-detail">
-          <p className="flex flex-wrap items-center gap-2 text-[11px]"><b className="font-mono text-slate-100">{sel.ticker}</b>
-            <span className={`rounded border px-1 text-[10px] ${TONE[sel.primary]}`}>{PRIMARY_VI[sel.primary]}</span>
-            {sel.detail && <span className="text-slate-400">{sel.detail}</span>}
-            {sel.secondary.length > 0 && <span className="text-slate-500">· cũng ở: {sel.secondary.join(", ")}</span>}
-            <button type="button" onClick={() => onOpenTicker(sel.ticker)} className="ml-auto min-h-[24px] rounded border border-white/15 px-2 text-[10px] text-slate-300 hover:text-q-text">Mở Hồ sơ 360° →</button>
+          <p className="flex flex-wrap items-center gap-2 text-[12px]"><b className="font-mono text-slate-100">{sel.ticker}</b>
+            <span className={`rounded border px-1 text-[11px] ${LC_TONE[LC_META[sel.node].tone]}`}>{LC_META[sel.node].vi}</span>
+            {sel.reason && <span className="text-slate-300">{sel.reason}</span>}
+            {sel.flags.length > 0 && <span className="text-slate-400">· {sel.flags.join(" · ")}</span>}
+            <button type="button" onClick={() => onOpenTicker(sel.ticker)} className="ml-auto min-h-[28px] rounded border border-white/15 px-2 text-[11px] text-slate-300 hover:text-q-text">Mở Hồ sơ 360° →</button>
           </p>
-          <div className="mt-1"><TransitionList tr={transitionsFrom(sel.ticker, sessions, log, 6)} testId="cockpit-detail-tr" /></div>
+          <p className="mt-0.5 text-[11px] text-slate-400" data-testid="cockpit-detail-next"><span className="text-slate-500">Điều kiện bước kế:</span> {LC_META[sel.node].hint}</p>
+          <div className="mt-1"><TransitionList tr={transitionsFrom(sel.ticker, sessions, log, 6, lc.date)} testId="cockpit-detail-tr" /></div>
         </div>
       )}
     </section>
@@ -162,7 +201,7 @@ export function HlBreadcrumb({ ticker, sessions, log }: { ticker: string; sessio
   if (!tr.length) return null;
   return (
     <span className="mt-0.5 block text-[10px] text-slate-400" data-hl-layer="cockpit" data-testid={`cockpit-crumb-${ticker}`} title={tr.map((x) => `${dm(x.date)} ${x.label}${x.reason ? ` — ${x.reason}` : ""}`).join("\n")}>
-      {tr.map((x, i) => <span key={i}>{i ? " → " : ""}<span className={KIND_TONE[x.kind]}>{x.label}</span> {dm(x.date)}</span>)}
+      {tr.map((x, i) => <span key={i}>{i ? " → " : ""}<span className={TR_TONE_CLS[transitionTone(x)]}>{x.label}</span> {dm(x.date)}</span>)}
     </span>
   );
 }
