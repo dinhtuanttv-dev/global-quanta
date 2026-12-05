@@ -155,6 +155,41 @@ Bất kỳ chỉ số bắt buộc nào không xác định được thì KHÔNG
 - Chú thích: "Ước tính khả năng GIỮ vùng trong số OB đã được giá quay lại và phân định trong 40 phiên. Không phải tín hiệu mua / bán."
 - Mọi lớp TẮT mặc định.
 
-## 9. Kết quả
+## 9. Kết quả — KHÔNG ĐẠT
 
-(Để trống tới SM2.)
+Chạy MỘT lần trên Gateway lúc 05/12/2026 05:59 UTC (lần thử 1, trials = 1, job `obpR1.js`, PR #489). Kết quả gốc: `GET /api/market/research/obp-r1` (KV `prereg:obp-r1`).
+
+- **Engine**: `ob-prob-1.0.0`, mã băm bản đóng gói `cc0f92641822b14425f081c9d5dc6ba1015eda62a3cc5a7c149b51a8ccfde59e`.
+- **Dữ liệu**:
+  - 273 mã (0 mã bị bỏ), nến từ 2022-10-26 tới L = 2026-12-04, 10.958 OB;
+  - mã băm ảnh chụp `cc732bb10c5555b8394c826fe43fcf9a1f0eaf6b5f94bffe8841a5c2694326bb`;
+  - hạt giống bootstrap 20261205.
+- **Sai lệch so với văn bản §4**: §4 ghi "từ đầu lịch sử có (06/2023)". Thực tế khung 1.500 ngày lịch (chốt ở SM2, trước khi chạy) lấy nến từ 2022-10-26. Con số "06/2023" là ước lượng sai của Claude khi viết prereg. Sai lệch này chỉ làm tập nền trong mẫu dài hơn, không chọn theo kết quả.
+
+| Tiêu chí | Kết quả | |
+|---|---|---|
+| (a) n ngoài mẫu ≥ 300 | 1.902 OB có nhãn (không OB nào thiếu nền) | ĐẠT |
+| (b) Brier skill > 0, cận dưới KTC 95% > 0 | −0,0078; KTC [−0,0174; +0,0016]; 0 lượt không xác định | KHÔNG ĐẠT |
+| (c) độ dốc hiệu chuẩn 0,7–1,3 | b = 0,17 (a = 0,06) | KHÔNG ĐẠT |
+| (d) HP-OB: n ≥ 100, giữ ≥ toàn tập + 8 điểm % | 0 OB có p ≥ 0,70 | KHÔNG ĐẠT |
+
+**Phán quyết: OBP-r1 KHÔNG ĐẠT.**
+
+- Con số % của OB chỉ được hiện kèm nhãn "Ước tính mô tả · chưa đạt kiểm định".
+- Không vào điểm / bộ lọc nào.
+- Mọi định nghĩa mới là OBP-r2 với prereg mới.
+
+**Báo cáo phụ (chỉ mô tả)**:
+
+- **Tập nền** (phân định trước 2025-07-01): 5.135 nhãn, r₀ = 48,4%.
+  - Cả 8 ô đều ≥ 409 nhãn (không phải gộp), tỉ lệ GIỮ 46,4–51,2%.
+  - Đặc trưng D / V / K gần như không tách được kết cục.
+- **Ngoài mẫu**: tỉ lệ GIỮ 51,3%.
+  - p dồn vào 40–60% (1.752 / 1.902). Thùng 60–80% (n = 48) giữ 47,9%; thùng 20–40% (n = 102) giữ 50,0%.
+  - Tức lịch sử OB của chính mã không dự báo được OB sau.
+- **Skill theo quý**: 2025-Q3 −0,021 · Q4 +0,003 · 2026-Q1 −0,003 · Q2 −0,043 (n = 70).
+- **Không có HP-OB**: rủi ro đã ghi trước ở §7 xảy ra. Nền ô ≈ 0,48 nên cần ≈ 15 lần GIỮ liên tiếp mới tới 0,70.
+- **Lợi nhuận 10 phiên** mua ở lần chạm đầu của OB tăng (ròng 0,6%): n = 1.013, trung bình +0,12%. Không có nhóm HP để so.
+- **Đếm**: KHÔNG TƯƠNG TÁC ≈ 20%; HẾT HẠN 40 NẾN rất ít (< 1%); CENSORED chỉ ở ngoài mẫu (OB gần cuối dữ liệu, đã bị loại khỏi tập chấm theo t + 159 ≤ L).
+
+**Hệ quả cho SM3 (giao diện)**: vẫn có thể vẽ MSB + OB (mô tả). Nhưng % "giữ vùng" ≈ 48–52% cho mọi OB và không mang thông tin. Đề xuất KHÔNG hiện % trên nhãn OB mà chỉ ghi trong thẻ thống kê "OBP-r1 KHÔNG ĐẠT · tỉ lệ giữ vùng lịch sử ≈ 50%". Cần người dùng quyết.
