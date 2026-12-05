@@ -52,8 +52,10 @@ const PENNANT: PatternTemplate = { name: "Cờ đuôi nheo", rule: "Cột cờ r
   path: [[0, 0.08], [0.38, 0.8, "Cột cờ"], [0.48, 0.58], [0.58, 0.74], [0.66, 0.62], [0.74, 0.7], [1, 0.98]], guides: [[0.38, 0.8, 0.82, 0.68], [0.48, 0.58, 0.82, 0.66]], breakout: "up" };
 const ROUNDING_BOTTOM: PatternTemplate = { name: "Đáy tròn", rule: "Giá cong dần thành chữ U dài (khối lượng cũng hình chữ U); xác nhận khi vượt mép trái.",
   path: [[0, 0.82], [0.12, 0.5], [0.26, 0.28], [0.42, 0.16], [0.58, 0.16], [0.74, 0.28], [0.88, 0.52], [1, 0.86]], guides: [[0, 0.82, 1, 0.82]], pivot: 0.82, breakout: "up" };
-const CUP_HANDLE: PatternTemplate = { name: "Cốc tay cầm", rule: "Cốc chữ U sâu 12–33%, ≥ 7 tuần; tay cầm ≤ 12% ở nửa trên, khối lượng cạn; mua khi vượt pivot (đỉnh tay cầm) kèm khối lượng.",
-  path: [[0, 0.88, "Môi trái"], [0.1, 0.6], [0.2, 0.32], [0.34, 0.16, "Đáy cốc"], [0.5, 0.2], [0.62, 0.42], [0.72, 0.82, "Môi phải"], [0.8, 0.66, "Tay cầm"], [0.88, 0.78], [1, 0.98]], pivot: 0.84, breakout: "up" };
+// CH0 (05/12/2026): khớp engine cốc tay cầm v2 (O'Neil) — 1 đà tăng trước ≥ 30% · 2 cạnh trái + đáy U sâu 15–35% (tối đa 40%) · 3 cạnh phải về sát môi trái
+// · 4 tay cầm ≤ 12% (tối đa 15%) ở nửa trên, trôi xuống, KL cạn · 5 phá vỡ pivot (đỉnh tay cầm + 1 bước giá) với KL ≥ 1,5× TB50.
+const CUP_HANDLE: PatternTemplate = { name: "Cốc tay cầm", rule: "1 Đà tăng trước ≥ 30% · 2 cốc chữ U sâu 15–35% (tối đa 40%), 7–65 tuần · 3 cạnh phải về sát môi trái · 4 tay cầm ≤ 12% ở nửa trên, KL cạn · 5 mua khi vượt pivot (đỉnh tay cầm + 1 bước giá) với KL ≥ 1,5× TB50.",
+  path: [[0, 0.1, "1"], [0.12, 0.5], [0.2, 0.86, "Môi trái"], [0.27, 0.62], [0.34, 0.4], [0.42, 0.3, "2"], [0.5, 0.3], [0.57, 0.4], [0.64, 0.62, "3"], [0.71, 0.84, "Môi phải"], [0.76, 0.74], [0.8, 0.7, "4"], [0.85, 0.76], [0.92, 0.9, "5"], [1, 0.98]], pivot: 0.85, breakout: "up" };
 const ISLAND_BOTTOM: PatternTemplate = { name: "Đảo chiều dạng đảo (đáy)", rule: "Khoảng trống giảm rồi khoảng trống tăng ở cùng vùng giá — cụm nến bị cô lập như hòn đảo.",
   path: [[0, 0.92], [0.3, 0.52], [0.36, 0.26, "Gap ↓"], [0.48, 0.18], [0.6, 0.26], [0.66, 0.5, "Gap ↑"], [1, 0.86]], guides: [[0.3, 0.42, 0.7, 0.42]], breakout: "up" };
 const VCP: PatternTemplate = { name: "VCP — nền co hẹp biến động", rule: "2–6 nhịp điều chỉnh nhỏ dần (VD 25% → 12% → 6%), khối lượng cạn dần; mua khi vượt pivot của nhịp cuối.",

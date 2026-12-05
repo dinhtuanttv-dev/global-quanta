@@ -11,7 +11,7 @@ export async function screenerTags(store) {
   const tags = new Map(), add = (t, x) => { if (!tags.has(t)) tags.set(t, []); if (!tags.get(t).includes(x)) tags.get(t).push(x); };
   const kv = async (id) => (await store.getKv(`strategies:${id}`))?.value?.results ?? [];
   for (const r of await kv("sepa")) if (r.list && r.list !== "LOẠI") add(r.ticker, `SEPA · ${r.list}`);
-  for (const r of await kv("camslim")) add(r.ticker, "CAN SLIM");
+  for (const r of await kv("camslim")) if (r.status === "BREAKOUT" || r.status === "SETUP") add(r.ticker, "CAN SLIM");
   for (const r of await kv("base-breakout")) add(r.ticker, "Base Breakout");
   for (const r of await kv("convergence")) if (r.side === "buy") add(r.ticker, "Hợp lưu v2");
   for (const r of await kv("patterns")) if ((r.patterns ?? []).some((p) => p.dir === "bull" && ["BREAKOUT", "CONFIRMED", "PULLBACK"].includes(p.state))) add(r.ticker, "Mô hình giá");

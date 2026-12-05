@@ -1,6 +1,8 @@
 // CAN SLIM v2 (Screener Engine v2 / S3) — CAN SLIM thật của William O'Neil trên dữ liệu VN, không nhìn trước.
 //
-// Mẫu hình (điều kiện CỨNG): Cốc tay cầm theo O'Neil, dùng giá cao/thấp (không chỉ giá đóng cửa)
+// CH1 (05/12/2026): nhận dạng cốc tay cầm dùng v2 (./cupHandleV2.js — đăng ký trước docs/canslim-cup-v2/00_PREREG_CH-r1.md);
+// v1 dưới đây giữ lại (detectCupHandleV1) để so sánh và để tín hiệu Elite camslim_cup dùng v1Status cho tới khi CH-r1 ĐẠT.
+// Mẫu hình v1 (điều kiện CỨNG): Cốc tay cầm theo O'Neil, dùng giá cao/thấp (không chỉ giá đóng cửa)
 //   - Cốc 35–325 phiên (7–65 tuần), sâu 12–40%, có đà tăng trước cốc ≥ 25%, không có đỉnh nào cao hơn miệng trái trong cốc,
 //     miệng phải trong khoảng 90–105% miệng trái.
 //   - Tay cầm 5–25 phiên, sâu ≤ 15%, nằm ở NỬA TRÊN của cốc.
@@ -14,6 +16,7 @@ import { baselineReturns, evidenceFromTrades, simulateVnTrade, smaOf } from "./v
 import { liquidityAt } from "./baseBreakoutV2.js";
 import { handleConfluence } from "./handleConfluence.js";
 import { marketContextM } from "./marketGate.js";
+import { CUP_V2_ENGINE, cupStop, detectCupHandleV2, scanCupHandleV2 } from "./cupHandleV2.js";
 
 export const CS = Object.freeze({
   cupMin: 35, cupMax: 325, depthMin: 0.12, depthMax: 0.4, priorRise: 0.25, priorLookback: 130,
@@ -31,8 +34,8 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 
 // ------------------------------------------------------------------ mẫu hình
 
-/** Cốc tay cầm tại phiên t (chỉ dùng dữ liệu ≤ t). */
-export function detectCupHandle(S, t) {
+/** Cốc tay cầm v1 tại phiên t (chỉ dùng dữ liệu ≤ t). Giữ để so sánh; quét + backtest dùng v2. */
+export function detectCupHandleV1(S, t) {
   const { H, L, C, V } = S;
   if (t < CS.cupMin + CS.handleMin + 2) return null;
   // Miệng phải r: đỉnh cao nhất của [t−26, t−6]; tay cầm = (r, t−1], đỉnh tay cầm phải là r.
@@ -81,6 +84,10 @@ export function detectCupHandle(S, t) {
     belowPivotPct: (1 - c / pivot) * 100,
   };
 }
+
+/** Nhận dạng hiện hành = v2 (BREAKOUT / WEAK_BREAKOUT / SETUP). */
+export const detectCupHandle = detectCupHandleV2;
+export const CS_ENGINE = `screener-v2/S6+${CUP_V2_ENGINE}`;
 
 // ------------------------------------------------------------------ báo cáo tài chính (point-in-time)
 
@@ -159,12 +166,18 @@ export { marketContextM } from "./marketGate.js";
 
 // ------------------------------------------------------------------ chấm điểm
 
-export function prepareCs(bars) {
+/** @param indexBars VN-Index (tuỳ chọn) — căn theo ngày cho tiêu chí mềm "cốc không sâu quá so với thị trường". */
+export function prepareCs(bars, indexBars = null) {
   const n = bars.length;
   const S = { n, date: bars.map((b) => b.date), O: new Float64Array(n), H: new Float64Array(n), L: new Float64Array(n), C: new Float64Array(n), V: new Float64Array(n) };
   bars.forEach((b, i) => { S.O[i] = b.open; S.H[i] = b.high; S.L[i] = b.low; S.C[i] = b.close; S.V[i] = b.volume; });
   S.foreign = bars.map((b) => (Number.isFinite(b.foreignNet) ? b.foreignNet : null));
   S.ma50 = smaOf(S.C, 50);
+  S.ma200 = smaOf(S.C, 200);
+  if (indexBars?.length) {
+    const m = new Map(indexBars.map((b) => [b.date, b.close]));
+    S.idxC = S.date.map((d) => m.get(d) ?? null);
+  }
   return S;
 }
 
@@ -173,8 +186,9 @@ export function prepareCs(bars) {
  * Trọng số khởi điểm theo O'Neil; S3 đo lại từng yếu tố trên dữ liệu TRONG MẪU (xem PR) — yếu tố không phân tách / ngược
  * được để 0 điểm (chỉ hiển thị).
  */
-export function evaluateCs(S, t, ctx = {}, weights = WEIGHTS) {
-  const p = detectCupHandle(S, t);
+export function evaluateCs(S, t, ctx = {}, weights = WEIGHTS, { scan = false } = {}) {
+  // Backtest: chỉ phiên phá vỡ hợp lệ (nhanh); quét: đủ trạng thái hiển thị (đang hình thành / sau phá vỡ …).
+  const p = scan ? scanCupHandleV2(S, t) : detectCupHandleV2(S, t, { breakoutOnly: !!ctx.breakoutOnly });
   if (!p) return { status: null };
   const date = S.date[t];
   const f = ctx.fa ? fundamentalFactors(ctx.fa, date) : null;
@@ -209,23 +223,26 @@ export function evaluateCs(S, t, ctx = {}, weights = WEIGHTS) {
   add("market", "M", "VN-Index trên EMA21", mUp === true ? 1 : 0, mUp);
   add("mDistribution", "M", "≤ 5 ngày phân phối / 25 phiên", dist == null ? 0 : dist <= 5 ? 1 : 0, dist);
   // S4 — hợp lưu Elliott/Fibonacci của tay cầm: chỉ hiển thị (0 điểm) cho tới khi đủ mẫu kiểm định.
-  const handle = handleConfluence(S, p, t);
+  const handle = p.handleLowIdx != null ? handleConfluence(S, p, t) : null;
   add("handleConfluence", null, "Đáy tay cầm chạm vùng hợp lưu Fib/Elliott", handle?.handleAtConfluence ? 1 : 0, handle?.retracePct ?? null);
   const total = comp.reduce((a, x) => a + x.max, 0) || 1;
   const score = Math.round((comp.reduce((a, x) => a + x.points, 0) / total) * 100);
   const grade = score >= CS.gradeA ? "A" : score >= CS.gradeB ? "B" : "C";
-  const entry = S.C[t];
+  // Sau phá vỡ: kế hoạch tính từ phiên phá vỡ; còn lại từ giá hiện tại (kế hoạch tạm khi chưa phá vỡ).
+  const entry = p.cup?.breakout && p.status !== "BREAKOUT" && p.status !== "WEAK_BREAKOUT" ? p.cup.breakout.close : S.C[t];
   // Cắt lỗ 8% (O'Neil 7–8%), chặt hơn nếu đáy tay cầm cao hơn; luôn cách entry ít nhất 3%.
-  const stop = Math.min(Math.max(entry * (1 - CS.stopPct), p.handleLow * 0.99), entry * 0.97);
+  const stop = cupStop(entry, p.handleLow);
   return {
     status: p.status, grade, score, components: comp,
     pattern: p,
     handle,
     fundamentals: f,
-    plan: { entry, stop, target: entry * (1 + CS.targetPct), riskPct: ((entry - stop) / entry) * 100, rr: CS.targetPct / ((entry - stop) / entry), buyZoneTop: p.pivot * (1 + CS.buyZone) },
+    statusLabel: p.cup?.statusLabel ?? null,
+    plan: { entry, stop, target: entry * (1 + CS.targetPct), riskPct: ((entry - stop) / entry) * 100, rr: CS.targetPct / ((entry - stop) / entry), buyZoneTop: p.pivot * (1 + CS.buyZone), provisional: p.status !== "BREAKOUT" },
     metrics: {
       score, close: entry, pivot: p.pivot, depthPct: p.depthPct, handleBars: p.handleBars, cupBars: p.cupBars, handleDepthPct: p.handleDepthPct,
       belowPivotPct: p.belowPivotPct, volRatio, rs, distributionDays: dist, foreignNet20: nf >= 10 ? f20 : null,
+      cupStd: p.cup?.std ?? null,
     },
   };
 }
@@ -244,14 +261,17 @@ export const WEIGHTS = Object.freeze({
 // ------------------------------------------------------------------ quét + backtest + bằng chứng
 
 export function scanCanSlimV2(bars, ctx) {
-  const S = prepareCs(bars);
+  const S = prepareCs(bars, ctx?.indexBars);
   if (S.n < 260) return { status: null };
-  const r = evaluateCs(S, S.n - 1, ctx, ctx.weights);
-  return r.status ? { ...r, date: S.date[S.n - 1] } : r;
+  // v1 cùng phiên — để tín hiệu Elite camslim_cup giữ nguyên tới khi CH-r1 ĐẠT.
+  const v1Status = detectCupHandleV1(S, S.n - 1)?.status ?? null;
+  const r = evaluateCs(S, S.n - 1, ctx, ctx.weights, { scan: true });
+  return r.status ? { ...r, date: S.date[S.n - 1], v1Status } : { ...r, v1Status };
 }
 
 export function backtestCs(bars, ctx, { eligible = () => true, startIndex = 259, weights = ctx.weights ?? WEIGHTS } = {}) {
-  const S = prepareCs(bars);
+  const S = prepareCs(bars, ctx.indexBars);
+  ctx = { ...ctx, breakoutOnly: true };
   const trades = [];
   let skippedLimitUp = 0;
   for (let t = Math.max(startIndex, 2); t < S.n - 1; t++) {
@@ -264,7 +284,7 @@ export function backtestCs(bars, ctx, { eligible = () => true, startIndex = 259,
     if (r.skip) continue;
     trades.push({
       ...r.trade, symbol: ctx.symbol, grade: sig.grade, score: sig.score,
-      features: Object.fromEntries(sig.components.map((x) => [x.key, x.max ? x.points / x.max : x.ok ? 1 : 0])),
+      features: { ...Object.fromEntries(sig.components.map((x) => [x.key, x.max ? x.points / x.max : x.ok ? 1 : 0])), cupStd: sig.pattern?.cup?.std ?? null },
     });
     t = Math.max(r.trade.exitIdx, t);
   }
@@ -275,13 +295,13 @@ export function backtestCs(bars, ctx, { eligible = () => true, startIndex = 259,
  * Bằng chứng gộp toàn universe cho CAN SLIM.
  * @param items [{ symbol, bars, fa }]
  */
-export function buildCsEvidence(items, { rsTable, market, minAvgValue20 = 0, weights = WEIGHTS } = {}) {
+export function buildCsEvidence(items, { rsTable, market, indexBars = null, minAvgValue20 = 0, weights = WEIGHTS } = {}) {
   const all = [], baseline = [];
   let skippedLimitUp = 0, first = null, last = null;
   for (const it of items) {
     if (it.bars.length < 300) continue;
     const eligible = liquidityAt(it.bars, minAvgValue20);
-    const r = backtestCs(it.bars, { symbol: it.symbol, fa: it.fa, rsTable, market }, { eligible, weights });
+    const r = backtestCs(it.bars, { symbol: it.symbol, fa: it.fa, rsTable, market, indexBars }, { eligible, weights });
     skippedLimitUp += r.skippedLimitUp;
     all.push(...r.trades);
     baseline.push(...baselineReturns(it.bars, { eligible }));
@@ -290,7 +310,7 @@ export function buildCsEvidence(items, { rsTable, market, minAvgValue20 = 0, wei
   }
   return evidenceFromTrades(all, baseline, {
     first, last,
-    rules: "Cốc tay cầm O'Neil · vào giá mở cửa T+1 sau phiên vượt pivot · T+2,5 · phí 0,15% + trượt 0,1%/chiều + thuế bán 0,1% · bỏ phiên khoá trần · cắt lỗ 8%, chốt lời 20%, thoát khi đóng cửa dưới MA50 (sau 10 phiên), tối đa 90 phiên",
+    rules: "Cốc tay cầm O'Neil v2 (đà tăng trước ≥ 30%, đáy chữ U, tay cầm nửa trên không dốc lên, trên MA200, phá vỡ KL ≥ 1,5× TB50) · vào giá mở cửa T+1 sau phiên vượt pivot · T+2,5 · phí 0,15% + trượt 0,1%/chiều + thuế bán 0,1% · bỏ phiên khoá trần · cắt lỗ 8%, chốt lời 20%, thoát khi đóng cửa dưới MA50 (sau 10 phiên), tối đa 90 phiên",
     trials: 1, // trọng số gốc O'Neil, không tinh chỉnh
     extra: { skippedLimitUp },
   });

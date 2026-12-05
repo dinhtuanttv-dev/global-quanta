@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
+import type { CupGeometry, CupStatus } from "../lib/ta-command-center/cupHandle/cupGeometry";
 
 export type TechnicalFilterStrategy = "camslim" | "base-breakout";
 
@@ -82,12 +83,14 @@ export interface LiveTracking {
 }
 
 export interface CupHandlePattern {
-  status: "BREAKOUT" | "SETUP";
-  leftLipIdx: number; cupLowIdx: number; rightLipIdx: number; handleLowIdx: number;
-  leftLipDate: string; cupLowDate: string; rightLipDate: string; handleLowDate: string;
-  leftLip: number; cupLow: number; rightLip: number; handleLow: number; pivot: number;
-  depthPct: number; handleDepthPct: number; cupBars: number; handleBars: number;
-  uShape: boolean; handleVolDry: boolean; belowPivotPct: number;
+  status: CupStatus;
+  leftLipIdx: number; cupLowIdx: number; rightLipIdx: number; handleLowIdx: number | null;
+  leftLipDate: string; cupLowDate: string; rightLipDate: string; handleLowDate: string | null;
+  leftLip: number; cupLow: number; rightLip: number; handleLow: number | null; pivot: number;
+  depthPct: number; handleDepthPct: number | null; cupBars: number; handleBars: number;
+  uShape: boolean; handleVolDry: boolean | null; belowPivotPct: number;
+  /** CH1: hình học đầy đủ của engine cốc tay cầm v2 (Gateway trước bản v2 không có). */
+  cup?: CupGeometry;
 }
 
 export interface PricePoint { date: string; price: number }
@@ -119,10 +122,12 @@ export interface TechnicalFilterResult {
   ticker: string;
   name?: string | null;
   sector?: string | null;
-  status: "SETUP" | "BREAKOUT";
+  /** Base Breakout: SETUP | BREAKOUT; CAN SLIM v2 thêm các trạng thái chỉ hiển thị (CupStatus). */
+  status: "SETUP" | "BREAKOUT" | CupStatus;
+  statusLabel?: string | null;
   grade?: "A" | "B" | "C";
   components?: TechnicalFilterComponent[];
-  plan?: { entry: number; stop: number; target: number; riskPct: number; rr: number; buyZoneTop?: number };
+  plan?: { entry: number; stop: number; target: number; riskPct: number; rr: number; buyZoneTop?: number; provisional?: boolean };
   pattern?: CupHandlePattern;
   handle?: HandleConfluence | null;
   /** Base Breakout: hộp nền 10 phiên. */

@@ -122,7 +122,12 @@ export function buildSignalRows(src) {
   const breakout = stratMap("base-breakout", (r) => GRADE[r.grade] ?? 1);
   // E2-v1 sửa đổi 27/11/2026: CAN SLIM Cốc tay cầm — 2 = phá vỡ pivot (còn trong vùng mua), 1 = sẵn sàng (tay cầm hợp lệ, cách pivot ≤ 5%),
   // mã được quét mà không đạt mẫu hình -> 0.
-  const camslim = stratMap("camslim", (r) => (r.status === "BREAKOUT" ? 2 : r.status === "SETUP" ? 1 : 0));
+  // CH1 (05/12/2026): đọc trạng thái v1 (doc.v1Signals) — engine cốc tay cầm v2 chưa qua CH-r1 nên không đổi đầu vào Elite.
+  const csLevel = (s) => (s === "BREAKOUT" ? 2 : s === "SETUP" ? 1 : 0);
+  const csDoc = src.strategies?.camslim;
+  const camslim = csDoc?.v1Signals
+    ? new Map(Object.entries(csDoc.v1Signals).map(([t, s]) => [t.toUpperCase(), csLevel(s)]))
+    : stratMap("camslim", (r) => csLevel(r.status));
 
   const symbols = src.taxonomy?.symbols ?? null;
   if (!symbols) missingSources.push("taxonomy");

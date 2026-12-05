@@ -53,10 +53,16 @@ export function fromPring(p, evidence) {
   };
 }
 
-/** CAN SLIM: cốc tay cầm 4 điểm + pivot (O'Neil: cốc sâu 12–33%, tay cầm ≤ 12%, cốc ≥ 7 tuần, tay cầm ≥ 1 tuần). */
+/**
+ * CAN SLIM: cốc tay cầm. CH0 (05/12/2026): chuẩn khớp engine v2 (cupHandleV2.js — sâu 12–40%, chuẩn mẫu 15–35%; tay cầm ≤ 15%,
+ * chuẩn ≤ 12%; đà tăng trước ≥ 30%) + hình học đầy đủ `cup` (đường cốc, 4 giai đoạn, kênh tay cầm, KL từng đoạn, độ chuẩn mẫu).
+ * Kết quả cũ (chưa có `pattern.cup`) giữ dạng 4 điểm.
+ */
 export function fromCamslim(r, evidence) {
   const c = r.pattern;
   if (!c) return null;
+  const g = c.cup ?? null;
+  if (g) return fromCupV2(r, c, g, evidence);
   return {
     id: `camslim:${c.leftLipDate}`, source: "camslim", sourceLabel: NOTE_SOURCES.camslim, template: "CUP_HANDLE", title: "Cốc tay cầm", family: "CAN SLIM",
     timeframe: "D", dir: "bull", status: r.status, statusLabel: r.status === "BREAKOUT" ? "Đã phá vỡ pivot" : "Đang hình thành (chờ phá vỡ)", score: r2(r.metrics?.score ?? null),
@@ -74,6 +80,42 @@ export function fromCamslim(r, evidence) {
     checks: [{ label: "Đáy cốc hình chữ U (không phải chữ V)", ok: !!c.uShape }, { label: "Khối lượng cạn kiệt ở tay cầm", ok: !!c.handleVolDry }],
     plan: r.plan ? { entry: r2(r.plan.entry), stop: r2(r.plan.stop), target: r2(r.plan.target), rr: r2(r.plan.rr) } : null,
     evidence: evidence ?? null,
+  };
+}
+
+function fromCupV2(r, c, g, evidence) {
+  const forming = g.status === "FORMING";
+  const to = g.breakout?.date ?? g.stages.at(-1)?.to ?? c.rightLipDate;
+  return {
+    id: `camslim:${c.leftLipDate}`, source: "camslim", sourceLabel: NOTE_SOURCES.camslim, template: "CUP_HANDLE", title: forming ? "Cốc đang hình thành" : "Cốc tay cầm", family: "CAN SLIM",
+    timeframe: "D", dir: "bull", status: g.status, statusLabel: g.statusLabel, score: r2(r.metrics?.score ?? null),
+    window: { from: g.priorLow.date, to },
+    points: clean([
+      pt("Đáy trước đà tăng", g.priorLow.date, g.priorLow.price), pt("Môi trái", g.leftLip.date, g.leftLip.price), pt("Đáy cốc", g.cupLow.date, g.cupLow.price),
+      pt(forming ? "Hiện tại" : "Môi phải", g.rightLip.date, g.rightLip.price), g.handleLow ? pt("Đáy tay cầm", g.handleLow.date, g.handleLow.price) : null,
+      g.breakout ? pt("Phá vỡ", g.breakout.date, g.breakout.close) : null,
+    ]),
+    lines: g.handleLines ? [{ label: "Kênh tay cầm (trên)", a: g.handleLines.top.a, b: g.handleLines.top.b }, { label: "Kênh tay cầm (dưới)", a: g.handleLines.bottom.a, b: g.handleLines.bottom.b }] : [],
+    zones: !forming && r.plan?.buyZoneTop ? [{ label: "Vùng mua (pivot → +5%)", from: g.rightLip.date, to: null, low: r2(g.pivot), high: r2(r.plan.buyZoneTop) }] : [],
+    levels: clean([
+      lvl(forming ? "Pivot dự kiến (môi trái + 1 bước giá)" : "Pivot (điểm mua)", "pivot", g.pivot),
+      g.handleLow ? lvl("Đáy tay cầm (thất bại)", "invalid", g.handleLow.price) : null,
+      forming ? null : lvl("Dừng lỗ", "stop", r.plan?.stop), forming ? null : lvl("Mục tiêu +20%", "target", r.plan?.target),
+    ]),
+    ratios: clean([
+      ratio("Đà tăng trước cốc", g.setupGainPct, "%", "≥ 30%", g.setupGainPct >= 30),
+      ratio("Độ sâu cốc", g.depthPct, "%", "12–40% (chuẩn 15–35%)", g.depthPct >= 15 && g.depthPct <= 35),
+      ratio("Độ dài cốc", g.cupWeeks, "tuần", "7–65 tuần", g.cupWeeks >= 7),
+      g.handleDepthPct != null ? ratio("Độ sâu tay cầm", g.handleDepthPct, "%", "≤ 15% (chuẩn ≤ 12%)", g.handleDepthPct <= 12) : null,
+      g.handleBars != null ? ratio("Độ dài tay cầm", g.handleBars, "phiên", "5–25 phiên", g.handleBars >= 5 && g.handleBars <= 25) : null,
+      ratio(forming ? "Giá so với môi trái" : "Môi phải so với môi trái", g.offLeftPct, "%", forming ? null : "≥ −5% (chuẩn)", forming ? null : g.offLeftPct >= -5),
+      g.breakout ? ratio("KL phiên phá vỡ / TB50", g.breakout.volRatio, "×", "≥ 1,5×", g.breakout.volRatio >= 1.5) : null,
+      ratio(forming ? "Cách pivot dự kiến" : "Cách pivot", c.belowPivotPct, "%", null, null),
+    ]),
+    checks: g.checklist.map((x) => ({ label: `${x.label} (${x.norm})`, ok: x.ok })),
+    plan: !forming && r.plan ? { entry: r2(r.plan.entry), stop: r2(r.plan.stop), target: r2(r.plan.target), rr: r2(r.plan.rr) } : null,
+    evidence: evidence ?? null,
+    cup: g,
   };
 }
 

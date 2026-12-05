@@ -9,7 +9,7 @@
 
 import { mapLimit } from "../util.js";
 
-import { buildCsEvidence, buildRsTable, marketContextM, scanCanSlimV2 } from "./canSlimV2.js";
+import { CS_ENGINE, buildCsEvidence, buildRsTable, marketContextM, scanCanSlimV2 } from "./canSlimV2.js";
 import { buildEvidence, marketContext, scanBaseBreakoutV2 } from "./baseBreakoutV2.js";
 import { CONVERGENCE_EVIDENCE_KV, CONVERGENCE_VERSION, convergenceEvidenceFresh, scanConvergenceV2 } from "./convergenceV2.js";
 import { SEPA_ENGINE, scanSepa } from "./sepaScan.js";
@@ -21,7 +21,7 @@ export const STRATEGY_MIN_BARS = 260;
 export const STRATEGY_RANGE = "3y";
 export const strategyKvKey = (strategy) => `strategies:${strategy}`;
 /** Phiên bản engine của từng bộ lọc — bản lưu KV khác phiên bản (vừa deploy) thì quét lại. */
-export const STRATEGY_ENGINE = Object.freeze({ camslim: "screener-v2/S6", "base-breakout": "screener-v2/S6", convergence: CONVERGENCE_VERSION, sepa: SEPA_ENGINE, patterns: PATTERNS_ENGINE });
+export const STRATEGY_ENGINE = Object.freeze({ camslim: CS_ENGINE, "base-breakout": "screener-v2/S6", convergence: CONVERGENCE_VERSION, sepa: SEPA_ENGINE, patterns: PATTERNS_ENGINE });
 
 const DISCLAIMER = "Bộ lọc kỹ thuật để tham khảo, không phải khuyến nghị đầu tư.";
 const LIQUIDITY_SESSIONS = 20;
@@ -72,17 +72,22 @@ function commonLastDate(seriesList) {
 function runStrategy(strategy, bars, ctx) {
   if (strategy === "camslim") {
     const r = scanCanSlimV2(bars, ctx.canslim);
-    return r.status ? {
-      status: r.status, grade: r.grade, date: r.date, metrics: r.metrics, components: r.components, plan: r.plan,
-      pattern: r.pattern, handle: r.handle, fundamentals: r.fundamentals,
-    } : null;
+    // CH1: mã v2 không nhận nhưng v1 nhận -> chỉ ghi v1Signals (tín hiệu Elite), không vào danh sách kết quả.
+    if (!r.status) return r.v1Status ? { v1Only: r.v1Status } : null;
+    return {
+      status: r.status, statusLabel: r.statusLabel, grade: r.grade, date: r.date, metrics: r.metrics, components: r.components, plan: r.plan,
+      pattern: r.pattern, handle: r.handle, fundamentals: r.fundamentals, v1Status: r.v1Status ?? null,
+    };
   }
   if (strategy === "convergence") return scanConvergenceV2(bars, { indexBars: ctx.indexBars, avgValue20: ctx.gate?.avgValue20 });
   const r = scanBaseBreakoutV2(bars, ctx.market);
   return r.status ? { status: r.status, grade: r.grade, date: r.date, metrics: r.metrics, checks: r.checks, components: r.components, plan: r.plan, base: r.base } : null;
 }
 
+// CAN SLIM v2: phá vỡ → chờ phá vỡ → sau phá vỡ → vượt pivot thiếu KL → đang hình thành → quá vùng mua / mục tiêu / thất bại.
+const CS_RANK = { BREAKOUT: 0, SETUP: 1, POST_BREAKOUT: 2, WEAK_BREAKOUT: 3, FORMING: 4, EXTENDED: 5, TARGET: 6, FAILED: 7 };
 function compareResults(strategy, a, b) {
+  if (strategy === "camslim") return (CS_RANK[a.status] ?? 9) - (CS_RANK[b.status] ?? 9) || b.metrics.score - a.metrics.score;
   if (strategy === "convergence") return Number(b.status === "READY") - Number(a.status === "READY") || Number(b.side === "buy") - Number(a.side === "buy") || b.metrics.score - a.metrics.score;
   return Number(b.status === "BREAKOUT") - Number(a.status === "BREAKOUT") || b.metrics.score - a.metrics.score;
 }
@@ -128,7 +133,7 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
   }
   if (strategies.includes("camslim")) {
     const rsTable = buildRsTable(new Map(loaded.filter((s) => s.bars.length >= 253).map((s) => [s.item.ticker, { bars: s.bars, sector: s.item.sector }])));
-    canslim = { faMap, rsTable, market: marketContextM(indexBars) };
+    canslim = { faMap, rsTable, market: marketContextM(indexBars), indexBars };
   }
   if (!dataAsOf) throw failure(503, "Chưa tải được chuỗi giá của mã nào trong universe.");
 
@@ -180,10 +185,13 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
     }
     const results = [];
     const errors = [];
+    const v1Signals = {};
     for (const { item, bars, gate, priceBasis: basis } of eligible) {
       try {
-        const r = runStrategy(strategy, bars, { market, indexBars, gate, canslim: canslim && { symbol: item.ticker, fa: canslim.faMap.get(item.ticker), rsTable: canslim.rsTable, market: canslim.market } });
-        if (r) {
+        const r = runStrategy(strategy, bars, { market, indexBars, gate, canslim: canslim && { symbol: item.ticker, fa: canslim.faMap.get(item.ticker), rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars } });
+        if (r?.v1Status) v1Signals[item.ticker] = r.v1Status;
+        if (r?.v1Only) v1Signals[item.ticker] = r.v1Only;
+        else if (r) {
           results.push({
             ticker: item.ticker, name: item.name ?? null, sector: item.sector ?? null, ...r,
             liquidity: { price: gate.price, avgValue20: gate.avgValue20 }, priceBasis: basis, bars: bars.length,
@@ -200,7 +208,7 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
       ? await storedConvergenceEvidence(service.store, now())
       : strategy === "base-breakout"
       ? buildEvidence(loaded.map((s) => s.bars), { minAvgValue20: criteria.minAvgValue20, ctx: market })
-      : buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, minAvgValue20: criteria.minAvgValue20 });
+      : buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars, minAvgValue20: criteria.minAvgValue20 });
     out[strategy] = {
       strategy,
       engine: STRATEGY_ENGINE[strategy],
@@ -209,6 +217,8 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
         indexAsOf: market.lastDate, up: market.marketUp(dataAsOf), rule: "VN-Index đóng cửa trên EMA21", ribbon: market.ribbon?.(dataAsOf) ?? null,
         ...(strategy === "camslim" ? { distributionDays: canslim.market.distributionDays(dataAsOf) } : {}),
       },
+      // CH1: trạng thái v1 (BREAKOUT / SETUP) theo mã — nguồn của tín hiệu Elite camslim_cup cho tới khi CH-r1 ĐẠT.
+      ...(strategy === "camslim" ? { v1Signals, statusCounts: results.reduce((a, r) => ({ ...a, [r.status]: (a[r.status] ?? 0) + 1 }), {}) } : {}),
       ...(strategy === "camslim" ? { fundamentalsCoverage: { withData: [...canslim.faMap.values()].filter((f) => f?.income?.quarters?.length).length, with12Quarters: [...canslim.faMap.values()].filter((f) => (f?.income?.quarters?.length ?? 0) >= 12).length } } : {}),
       generatedAt,
       dataAsOf,

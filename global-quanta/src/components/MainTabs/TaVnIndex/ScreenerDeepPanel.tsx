@@ -13,6 +13,8 @@ import type {
 import { elliottMtf } from "../../../lib/quant-core/elliott/mtf";
 import { ELLIOTT_VN_NOTE } from "../../../lib/quant-core/elliott/vnValidation";
 import PatternSketch from "./PatternSketch";
+import CupHandleSketch from "./cup/CupHandleSketch";
+import CupStatusBadge from "./cup/CupStatusBadge";
 import type { StructureSummaryRow } from "../../../hooks/useStructure";
 import { StructureDeepBlock } from "./StructureCells";
 
@@ -197,9 +199,11 @@ export default function ScreenerDeepPanel({ strategy, result, doc, onClose, onOp
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-lg font-semibold text-slate-50 tracking-wide">{result.ticker}</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${result.status === "BREAKOUT" ? "bg-emerald-500/15 text-emerald-300" : "bg-sky-500/15 text-sky-300"}`}>
-              {result.status === "BREAKOUT" ? "BREAKOUT" : `SETUP · cách pivot ${fmtPct(result.metrics.belowPivotPct)}`.replace("+", "")}
-            </span>
+            {p?.cup ? <CupStatusBadge status={p.cup.status} title={p.cup.statusLabel} /> : (
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${result.status === "BREAKOUT" ? "bg-emerald-500/15 text-emerald-300" : "bg-sky-500/15 text-sky-300"}`}>
+                {result.status === "BREAKOUT" ? "BREAKOUT" : `SETUP · cách pivot ${fmtPct(result.metrics.belowPivotPct)}`.replace("+", "")}
+              </span>
+            )}
             {evidence && <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${evidence.label === "VALIDATED" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300"}`}>{evidence.label}</span>}
             {doc.market?.up === false && <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-300 font-bold">M chưa thuận</span>}
           </div>
@@ -234,12 +238,13 @@ export default function ScreenerDeepPanel({ strategy, result, doc, onClose, onOp
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
         <Card title="Mẫu hình mô phỏng" className="lg:col-span-2"
-          right={p ? `cốc ${p.cupBars} phiên · sâu ${p.depthPct.toFixed(0)}% · tay cầm ${p.handleBars} phiên · ${p.handleDepthPct.toFixed(0)}%${p.uShape ? " · đáy chữ U" : ""}${p.handleVolDry ? " · KL tay cầm cạn" : ""}` : result.base ? `nền 10 phiên · biên ${fmtPct(result.metrics.baseRangePct).replace("+", "")}` : undefined}>
+          right={p ? `cốc ${p.cupBars} phiên · sâu ${p.depthPct.toFixed(0)}% · ${p.handleDepthPct != null ? `tay cầm ${p.handleBars} phiên · ${p.handleDepthPct.toFixed(0)}%` : "chưa có tay cầm"}${p.cup?.std != null ? ` · chuẩn mẫu ${p.cup.std}%` : p.uShape ? " · đáy chữ U" : ""}${!p.cup && p.handleVolDry ? " · KL tay cầm cạn" : ""}` : result.base ? `nền 10 phiên · biên ${fmtPct(result.metrics.baseRangePct).replace("+", "")}` : undefined}>
           {series.isLoading && !series.bars.length
             ? <div className="text-[10px] text-slate-500 py-10 text-center">Đang tải nến…</div>
             : series.error && !series.bars.length
               ? <div role="alert" className="text-[10px] text-rose-300 py-10 text-center">Không tải được nến {result.ticker}: {String((series.error as Error)?.message ?? series.error)}</div>
-              : <PatternSketch bars={series.bars} result={result} strategy={strategy} />}
+              : p?.cup ? <CupHandleSketch bars={series.bars} cup={p.cup} ticker={result.ticker} plan={result.plan ?? null} />
+                : <PatternSketch bars={series.bars} result={result} strategy={strategy} />}
         </Card>
 
         <Card title="Kế hoạch giao dịch" right="tham khảo, không phải khuyến nghị">

@@ -3,6 +3,7 @@
 import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled, MarketApiError } from "../services/marketDataClient";
 import { getAccessToken } from "../services/api";
+import type { CupGeometry } from "../lib/ta-command-center/cupHandle/cupGeometry";
 
 export type NoteSource = "patterns" | "camslim" | "base-breakout" | "sepa" | "convergence";
 export interface NotePoint { label: string; date: string; price: number }
@@ -16,6 +17,8 @@ export interface NoteModel {
   points: NotePoint[]; lines: NoteLine[]; zones: NoteZone[]; levels: NoteLevel[]; ratios: NoteRatio[];
   checks: { label: string; ok: boolean | null }[]; plan: { entry: number | null; stop: number | null; target: number | null; rr: number | null } | null;
   footprint?: string | null; evidence: string | null;
+  /** CAN SLIM v2 (CH3): hình học cốc tay cầm đầy đủ để vẽ lên chart. */
+  cup?: CupGeometry;
 }
 /** Nến gọn [ngày, mở, cao, thấp, đóng, KL] (khung tuần thêm ngày đầu tuần). */
 export type NoteBar = [string, number, number, number, number, number, string?];
