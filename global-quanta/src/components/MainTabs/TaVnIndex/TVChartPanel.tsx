@@ -26,6 +26,7 @@ import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeK
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight } from "lucide-react";
 import InspectorOverview from "./workspace/InspectorOverview";
+import SessionKpiStrip from "./workspace/SessionKpiStrip";
 import { Modal, Popover, useToasts, useWidth } from "./workspace/ui";
 import AlertsCenter, { ADD_MESSAGE, useAlertCenter, type OpenAlertEvent } from "./workspace/AlertsCenter";
 import type { ElliottAlert } from "./ElliottAlertsPanel";
@@ -1329,6 +1330,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const last = currentBars[currentBars.length - 1], prev = currentBars[currentBars.length - 2];
   const chgPct = last && prev ? ((last.close - prev.close) / prev.close) * 100 : null;
   const presetLabel = ws.preset === "custom" ? "Tuỳ chỉnh" : ws.preset === "mine" ? "Bố cục của tôi" : PRESETS.find((p) => p.id === ws.preset)?.label ?? "Giá sạch";
+  const briefCloses = currentBars.slice(-20).map((b) => b.close); // sau return sớm ở trên → không dùng hook
   const fmtPx = (v: number) => (Math.abs(v) >= 1000 ? v.toLocaleString("vi-VN", { maximumFractionDigits: 0 }) : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
   const selected = primitives.find((p) => p.id === selectedId) ?? null;
   const toggleInspector = () => (isWide ? setWs({ inspectorOpen: !ws.inspectorOpen }) : setDrawerOpen((v) => !v));
@@ -1484,6 +1486,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <div className="ws-inspector-body">
         {ws.inspectorTab === "overview" && (
           <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}><InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText} onOpen={openDock}
+            ticker={ticker} closes={briefCloses} onAskAi={() => setWs({ inspectorTab: "notes" })}
             structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến · ${structureTfa.dowLabel.split(" (")[0]}` : "" } : { on: false, verdict: "", stage: "" }} /></PanelBoundary>
         )}
         {ws.inspectorTab === "objects" && objectList}
@@ -1664,6 +1667,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         <span className="sr-only" data-testid="price-basis">{dataContext?.label} · {bars.length} phiên</span>
       </header>
+      {/* T-011 P4: dải 4 chỉ số của nến gần nhất (số liệu thật từ chính các nến đang vẽ). */}
+      {!classic && <SessionKpiStrip bars={currentBars} timeframe={timeframe} />}
 
       {/* 3. Thân: chart (+ bảng chi tiết) */}
       <div className="ws-body" data-inspector={inspectorMode} style={{ "--ws-insp-w": `${inspW}px` } as React.CSSProperties}>
@@ -1962,6 +1967,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" className="ws-btn" onClick={() => { setSheet(null); toggleFullscreen(); }}><Maximize2 className="w-3.5 h-3.5" />Toàn màn hình</button>
           </div>
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
+            ticker={ticker} closes={briefCloses}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
           {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
         </div>

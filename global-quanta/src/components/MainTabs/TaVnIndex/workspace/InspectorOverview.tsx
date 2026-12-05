@@ -6,6 +6,8 @@ import type { WyckoffResult } from "../../../../lib/ta-command-center/detectors/
 import type { AdxResult, MacdResult, RsiResult } from "../../../../lib/ta-command-center/detectors/technicalOscillators";
 import type { VsaSignal } from "../../../../lib/quant-core";
 import type { DockTab } from "./workspaceModel";
+import { dataSummary } from "../SmartNotePanel";
+import SessionBrief from "./SessionBrief";
 
 const PHASE_VI: Record<string, string> = { accumulation: "Tích luỹ", spring: "Spring", test: "Test", markup: "Tăng giá", distribution: "Phân phối", decline: "Giảm giá", undetermined: "Chưa xác định" };
 const ADX_VI: Record<string, string> = { chua_du: "chưa đủ dữ liệu", yeu: "yếu", trung_binh: "trung bình", manh: "mạnh", rat_manh: "rất mạnh" };
@@ -14,6 +16,8 @@ const n1 = (v: number | null | undefined, d = 1) => (v == null ? "—" : v.toLoc
 interface Props {
   smc: SmcState; vsa: VsaSignal[]; wyckoff: WyckoffResult | null; rsi: RsiResult; macd: MacdResult; adx: AdxResult;
   structure: { verdict: string; stage: string; on: boolean } | null; elliottPro: string | null; onOpen: (t: DockTab) => void;
+  /** T-011 P4: thẻ "Tóm tắt phiên" ở đầu — mã + giá đóng cửa các nến đang vẽ; bỏ trống thì không hiện thẻ. */
+  ticker?: string; closes?: readonly number[]; onAskAi?: () => void;
 }
 
 export default function InspectorOverview(p: Props) {
@@ -26,8 +30,10 @@ export default function InspectorOverview(p: Props) {
     { tab: "methods", title: "VSA", value: lastVsa ? lastVsa.type : "Không có tín hiệu", sub: lastVsa ? `phiên ${lastVsa.date.slice(0, 16)}` : "", testid: "ov-vsa" },
     { tab: "indicators", title: "Động lượng", value: `RSI ${n1(p.rsi.latest)}${p.rsi.flat ? " (giá phẳng)" : ""}`, sub: `MACD ${n1(p.macd.latest.histogram, 2)} · ADX ${n1(p.adx.latest)} (${ADX_VI[p.adx.trendStrength] ?? p.adx.trendStrength})`, testid: "ov-momentum" },
   ];
+  const summary = p.wyckoff ? dataSummary({ ticker: p.ticker ?? "", wyckoff: p.wyckoff, smc: p.smc, vsa: p.vsa, rsi: p.rsi, macd: p.macd, adx: p.adx }) : null;
   return (
     <div className="space-y-1.5" data-testid="inspector-overview">
+      {p.closes && <SessionBrief ticker={p.ticker ?? ""} summary={summary} closes={p.closes} onAskAi={p.onAskAi} />}
       {cards.map((c) => (
         <button key={c.testid} type="button" onClick={() => p.onOpen(c.tab)} data-testid={c.testid} className="ws-card w-full text-left">
           <span className="ta-label block">{c.title}</span>
