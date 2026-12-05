@@ -61,6 +61,24 @@ test("Mẫu Wyckoff (docs/wyckoff-pro/30): dòng Hợp lưu có khối wyckoffPr
   assert.ok(!r.components.some((c) => /pro/i.test(c.key)), "không thêm thành phần điểm Wyckoff Pro");
 });
 
+test("SM4b (docs/smc-ob-probability/00 §3.4): dòng Hợp lưu có obNear mô tả, KHÔNG ảnh hưởng điểm / hạng / trạng thái", async () => {
+  const bars = springSeries();
+  const r = scanConvergenceV2(bars);
+  assert.ok("obNear" in r, "có trường obNear (null khi không có OB còn hiệu lực)");
+  if (r.obNear) {
+    assert.equal(r.obNear.version, "ob-near-1");
+    assert.ok(["inside", "below", "above"].includes(r.obNear.position));
+    assert.ok(r.obNear.distAtr >= 0);
+    assert.ok(!("p" in r.obNear) && !("probability" in r.obNear), "không có xác suất (OBP-r1 KHÔNG ĐẠT)");
+  }
+  const { convergenceAt } = await import("../src/market/vendor/quantCore.mjs");
+  const ref = convergenceAt(bars.slice(-400), [], {});
+  assert.equal(r.metrics.score, ref.score);
+  assert.equal(r.grade, ref.grade);
+  assert.equal(r.status, ref.status);
+  assert.ok(!r.components.some((c) => /ob.?near/i.test(c.key)), "không thêm thành phần điểm OB gần nhất");
+});
+
 test("runTechnicalFilters: có doc Hợp lưu v2; bằng chứng chờ job đêm khi KV trống, đọc KV khi còn hiệu lực", async () => {
   const store = createMemoryStore();
   await store.setKv("scanner:universe", { tickers: [{ ticker: "AAA", sector: "Test", name: "AAA Corp" }] });

@@ -7213,6 +7213,40 @@ function wyckoffProScreen(daily, engine = WY_SCREEN_ENGINE) {
   }
   return { version: WY_SCREEN_VERSION, engine: dr.version, asOf, D: D?.f ?? null, W: W2?.f ?? null, dw, weeks: wAll.length };
 }
+
+// src/lib/quant-core/obNear.ts
+var OB_NEAR_VERSION = "ob-near-1";
+var LIMIT2 = 750;
+function obNearScreen(input) {
+  const bars = input.slice(-LIMIT2);
+  if (bars.length < 30) return null;
+  const close = bars[bars.length - 1].close;
+  const atr3 = atrSeries(bars, 14)[bars.length - 1];
+  if (!(atr3 > 0) || !Number.isFinite(close)) return null;
+  const st = computeStructure(bars);
+  const live = detectOrderBlocks(bars, st.events, st.atr).filter((z) => z.status === "ACTIVE" || z.status === "MITIGATED");
+  let best = null;
+  let bestConfirmed = -1;
+  for (const z of live) {
+    const position = close > z.top ? "below" : close < z.bottom ? "above" : "inside";
+    const distAtr = (position === "below" ? close - z.top : position === "above" ? z.bottom - close : 0) / atr3;
+    if (best && (distAtr > best.distAtr || distAtr === best.distAtr && z.confirmedIndex <= bestConfirmed)) continue;
+    best = {
+      dir: z.dir,
+      top: z.top,
+      bottom: z.bottom,
+      date: z.date,
+      confirmedDate: bars[z.confirmedIndex].date,
+      status: z.status,
+      position,
+      distAtr,
+      activeCount: live.length,
+      version: OB_NEAR_VERSION
+    };
+    bestConfirmed = z.confirmedIndex;
+  }
+  return best;
+}
 export {
   CONVERGENCE,
   CONVERGENCE_VERSION,
@@ -7226,6 +7260,7 @@ export {
   OBP_ENGINE,
   OBP_HP,
   OBP_SPLIT,
+  OB_NEAR_VERSION,
   PATTERN_CONTEXT_TEXT,
   PATTERN_NAME,
   SCENARIO_ENGINE_VERSION,
@@ -7261,6 +7296,7 @@ export {
   liveStability,
   minutesToH1,
   mtfTriggerAt as mtf3TriggerAt,
+  obNearScreen,
   obOutcome,
   obProbability,
   patternStatusAt,
