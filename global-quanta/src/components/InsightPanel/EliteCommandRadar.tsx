@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { useRadarModel } from '../../hooks/useRadarModel';
 import { useWatchlists } from '../../hooks/useWatchlists';
 import { useSmartNews } from '../../hooks/useSmartNews';
 import { CORE_MIN, type ScoredTicker } from '../../lib/radarModel';
-import { layoutRadar, arcPath, placeRingLabels, polar, radiusForScore, CX, CY, R_MAX, VIEW_W, VIEW_H, type LayoutNode } from '../../lib/radarLayout';
+import { layoutRadar, arcPath, polar, radiusForScore, CX, CY, R_MAX, VIEW_W, VIEW_H, type LayoutNode } from '../../lib/radarLayout';
 import Card, { AiChip } from './Card';
 import { useRadarHistory } from '../../hooks/useRadarHistory';
 import { previousSnapshot, radarEvents, scoreTrails, toSnapItems, type RadarEvent, type SnapItem } from '../../lib/radarHistory';
@@ -31,27 +31,18 @@ import { ELITE_HL_LIST_ID, setRadarSource, useRadarSource } from '../../lib/rada
 // Lớp ⏱ Điểm mua (Timeline tab Cổ tức): CHỈ mã đang có trên Radar — vòng quanh chấm (xanh = trong vùng mua, vàng = ≤ 5 phiên,
 // nét đứt = gần đạt kiểm định), dòng tooltip, khối giải trình, dải "điểm mua 10 phiên tới", sự kiện + thông báo (chỉ bậc đạt
 // kiểm định), bộ lọc "chỉ mã có điểm mua". Mã trong Timeline mà không có trên Radar KHÔNG được đưa vào.
-// Màu: chuẩn kính dùng chung (.q-glass — tab Tổng quan / Kỹ thuật): nhấn trắng đơn sắc (Core, điều khiển), xanh ngọc = bứt phá,
-// xanh lá / đỏ (tăng/giảm, tin tốt/xấu), vàng CHỈ cho cảnh báo / sắp tới hạn.
-// RD-R1 (06/12/2026, docs/radar-upgrade/01): chữ trên radar là lớp HTML 11px phủ lên SVG (SVG chỉ còn hình) — trước đó chữ SVG co còn 4,5–6,4px.
+// Màu: khung quanh radar theo chuẩn kính dùng chung (.q-glass — tab Tổng quan / Kỹ thuật); hình radar SVG giữ màu cũ (biểu đồ, miễn trừ ui-lint).
+// 06/12/2026: người dùng yêu cầu KHÔI PHỤC vòng tròn radar (SVG, màu, nhãn) về bản trước RD-R1; phần quanh radar (KPI, giải trình, chú giải gập) giữ RD-R1.
 
-const UP = '#34d399', DOWN = '#fb7185', AMBER = '#f59e0b', CYAN = '#9fb4c4';
-/** Core = màu nhấn của chuẩn kính (trắng), bứt phá = xanh ngọc kính — vàng chỉ còn cho cảnh báo. */
-const CORE_C = '#f2f5f7', MINT = '#8ce0cd';
+const UP = '#34d399', DOWN = '#fb7185', AMBER = '#f59e0b', CYAN = '#38bdf8';
 const STATE_GLYPH: Record<string, string> = { stable: '🛡', breakout: '⚡', caution: '⚠' };
 const SHORT_GROUP: Record<string, string> = {
   'Xây dựng & Vật liệu': 'XD & VL', 'Công nghệ & Viễn thông': 'CN & VT', 'Nguyên vật liệu': 'Nguyên liệu',
   'Bất động sản': 'BĐS', 'Chưa phân nhóm': 'Khác',
 };
 const groupLabel = (g: string) => SHORT_GROUP[g] ?? g;
-/** Lề ngang của khung SVG cho nhãn nhóm ngành ở mép trái/phải (RD-R1: 56 -> 66 vì nhãn nay là chữ thật 11px, tên dài xuống 2 dòng). */
-const PAD_X = 66;
-const W_TOT = VIEW_W + 2 * PAD_X;
-/** Vị trí % của một điểm toạ độ radar trên lớp chữ HTML (khớp viewBox, co giãn cùng SVG). */
-const at = (x: number, y: number, anchor: 'start' | 'middle' | 'end' = 'middle', v: 'middle' | 'top' = 'middle'): CSSProperties => ({
-  left: `${((x + PAD_X) / W_TOT) * 100}%`, top: `${(y / VIEW_H) * 100}%`,
-  transform: `translate(${anchor === 'start' ? '0' : anchor === 'end' ? '-100%' : '-50%'}, ${v === 'top' ? '0' : '-50%'})`,
-});
+/** Lề ngang của khung SVG cho nhãn nhóm ngành ở mép trái/phải. */
+const PAD_X = 56;
 const pct = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`);
 
 function Evidence({ x }: { x: ScoredTicker }) {
@@ -218,22 +209,6 @@ function SnapEvidence({ v, date }: { v: SnapItem; date: string }) {
   );
 }
 
-/** Bề rộng hiển thị thật của phần tử (ResizeObserver) — để xếp nhãn 11px không đè nhau. */
-function useWidth(ref: React.RefObject<Element>, fallback: number): number {
-  const [w, setW] = useState(fallback);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const read = () => { const v = el.getBoundingClientRect().width; if (v > 0) setW(v); };
-    read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref]);
-  return w;
-}
-
 /** Phần tử đang nằm trong khung nhìn VÀ tab trình duyệt đang hiện (IntersectionObserver + Page Visibility). */
 function useOnScreen(ref: React.RefObject<Element>): boolean {
   const [inView, setInView] = useState(true);
@@ -343,8 +318,6 @@ export default function EliteCommandRadar() {
   const tip = hover ? layout.nodes.find((n) => n.ticker === hover) ?? null : null;
   const groups = new Set(layout.nodes.map((n) => n.group)).size;
   const coreR = (radiusForScore(CORE_MIN) + radiusForScore(CORE_MIN - 1)) / 2;
-  const svgW = useWidth(svgRef, 330);
-  const ringLabels = useMemo(() => placeRingLabels(layout.nodes, svgW / W_TOT, { selected: selectedTicker }), [layout, svgW, selectedTicker]);
 
   const node = (n: LayoutNode) => {
     const v = viewMap.get(n.ticker)!;
@@ -357,14 +330,11 @@ export default function EliteCommandRadar() {
     const buy = replay ? undefined : buyMap.get(n.ticker);
     const label = `${n.ticker}: ${v.s}/6 tiêu chí${n.core ? ', Core' : ''}, Smart ${smart?.toFixed(1) ?? '—'}, nhóm ${n.group}${v.sg ? `, Stealth 20 ${stealthText(v.sg)}` : ''}${buy ? `, điểm mua: ${BUY_STATUS[buy.row.status].toLowerCase()}` : ''}`;
     const ringR = n.dot + (n.core ? 9 : 5);
-    // Vùng chạm vô hình (chấm Ring chỉ 5–11px khi hiển thị) — không lớn hơn khoảng cách tối thiểu giữa hai chấm của bố cục.
-    const hitR = Math.max(n.dot + 5, 12);
     return (
       <g key={n.ticker} transform={`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`} role="button" tabIndex={0} aria-label={label} aria-pressed={isSel}
         className="cursor-pointer focus:outline-none radar-node"
         onClick={() => selectTicker(n.ticker)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectTicker(n.ticker); } }}
         onMouseEnter={() => setHover(n.ticker)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(n.ticker)} onBlur={() => setHover(null)}>
-        <circle r={hitR} fill="transparent" data-hit="1" />
         {ni?.hot && <circle r={n.dot + 4} fill="none" stroke={rim ?? AMBER} strokeWidth={1.5} className="radar-pulse" />}
         {buy && (
           <circle r={ringR} fill="none" stroke={RING_COLOR[buy.ring]} data-buy-ring={buy.ring}
@@ -384,14 +354,18 @@ export default function EliteCommandRadar() {
         ) : null}
         {n.core ? (
           <>
-            <circle r={n.dot + 6} fill={CORE_C} opacity={0.1} />
-            <circle r={n.dot} fill="#0b1014" stroke={st === 'caution' ? DOWN : CORE_C} strokeWidth={isSel ? 3 : 1.6} />
+            <circle r={n.dot + 6} fill={AMBER} opacity={0.16} />
+            <circle r={n.dot} fill="#0d111a" stroke={st === 'caution' ? DOWN : AMBER} strokeWidth={isSel ? 3 : 2} />
             {rim && <circle r={n.dot + 2.5} fill="none" stroke={rim} strokeWidth={1.2} opacity={0.9} />}
+            <text y={3.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#f8fafc" className="font-mono">{n.ticker}</text>
+            <text y={-n.dot - 4} textAnchor="middle" fontSize={10}>{STATE_GLYPH[st]}</text>
           </>
         ) : (
           <>
-            <circle r={n.dot} fill={st === 'caution' ? DOWN : st === 'breakout' ? MINT : CYAN} opacity={0.35 + Math.min(0.55, (smart ?? 40) / 160)}
+            <circle r={n.dot} fill={st === 'caution' ? DOWN : st === 'breakout' ? AMBER : CYAN} opacity={0.35 + Math.min(0.55, (smart ?? 40) / 160)}
               stroke={isSel ? '#f8fafc' : rim ?? 'none'} strokeWidth={isSel ? 2 : rim ? 1.4 : 0} />
+            {st !== 'stable' && <text x={n.dot + 1} y={-n.dot} fontSize={7}>{STATE_GLYPH[st]}</text>}
+            {n.showLabel && <text y={n.dot + 9} textAnchor="middle" fontSize={8.5} fill={isSel ? '#f8fafc' : '#94a3b8'} className="font-mono">{n.ticker}</text>}
           </>
         )}
       </g>
@@ -478,53 +452,41 @@ export default function EliteCommandRadar() {
         <svg ref={svgRef} viewBox={`${-PAD_X} 0 ${VIEW_W + 2 * PAD_X} ${VIEW_H}`} className={`w-full block ${animate ? '' : 'radar-paused'}`} role="group" aria-label="Elite Command Radar: góc theo nhóm ngành, bán kính theo điểm hội tụ">
           <defs>
             <radialGradient id="radarCore" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={CORE_C} stopOpacity={0.1} />
-              <stop offset="100%" stopColor={CORE_C} stopOpacity={0.02} />
+              <stop offset="0%" stopColor={AMBER} stopOpacity={0.16} />
+              <stop offset="100%" stopColor={AMBER} stopOpacity={0.03} />
             </radialGradient>
           </defs>
-          <circle cx={CX} cy={CY} r={R_MAX} fill="rgba(255,255,255,0.015)" stroke="rgba(255,255,255,0.14)" />
+          <circle cx={CX} cy={CY} r={R_MAX} fill="rgba(56,189,248,0.025)" stroke="rgba(56,189,248,0.18)" />
           {[0, 1, 2, 3, 5, 6].map((s) => (
-            <circle key={s} cx={CX} cy={CY} r={radiusForScore(s)} fill="none" stroke="rgba(255,255,255,0.08)" strokeDasharray="2 4" />
+            <circle key={s} cx={CX} cy={CY} r={radiusForScore(s)} fill="none" stroke="rgba(148,163,184,0.10)" strokeDasharray="2 4" />
           ))}
-          <circle cx={CX} cy={CY} r={coreR} fill="url(#radarCore)" stroke="rgba(242,245,247,0.4)" strokeDasharray="3 3" />
+          <circle cx={CX} cy={CY} r={coreR} fill="url(#radarCore)" stroke="rgba(245,158,11,0.45)" strokeDasharray="3 3" />
+          <text x={CX} y={CY - coreR + 11} textAnchor="middle" fontSize={8} letterSpacing={3} fill="rgba(245,158,11,0.7)">CORE ≥{CORE_MIN}/6</text>
+          {[6, 4, 2, 0].map((s) => (
+            <text key={s} x={CX + 3} y={CY - radiusForScore(s) - 2} fontSize={7} fill="rgba(148,163,184,0.45)">{s}/6</text>
+          ))}
           {layout.slices.length > 1 && layout.slices.map((sl) => {
             const p = polar(sl.a0, R_MAX);
+            const mid = (sl.a0 + sl.a1) / 2;
+            const lp = polar(mid, R_MAX + 9);
+            // Nhãn bên phải căn trái, bên trái căn phải (không bị cắt ở mép khung).
+            const anchor = lp.x > CX + 25 ? 'start' : lp.x < CX - 25 ? 'end' : 'middle';
+            const lx = lp.x;
             return (
               <g key={sl.group}>
-                <line x1={CX} y1={CY} x2={p.x} y2={p.y} stroke="rgba(255,255,255,0.08)" />
-                <path d={arcPath(sl.a0 + 1, sl.a1 - 1, R_MAX + 3)} fill="none" stroke="rgba(242,245,247,0.32)" strokeWidth={2} />
+                <line x1={CX} y1={CY} x2={p.x} y2={p.y} stroke="rgba(148,163,184,0.12)" />
+                <path d={arcPath(sl.a0 + 1, sl.a1 - 1, R_MAX + 3)} fill="none" stroke="rgba(56,189,248,0.35)" strokeWidth={2} />
+                <text x={lx} y={Math.max(9, Math.min(VIEW_H - 3, lp.y + 3))} textAnchor={anchor} fontSize={8.5} fill="#67e8f9">{groupLabel(sl.group)} · {sl.count}</text>
               </g>
             );
           })}
           <g className="radar-sweep" style={{ transformOrigin: `${CX}px ${CY}px` }}>
-            <line x1={CX} y1={CY} x2={CX} y2={CY - R_MAX} stroke="rgba(242,245,247,0.3)" strokeWidth={1.5} />
+            <line x1={CX} y1={CY} x2={CX} y2={CY - R_MAX} stroke="rgba(56,189,248,0.35)" strokeWidth={1.5} />
           </g>
           {layout.nodes.map(trail)}
           {layout.nodes.filter((n) => !n.core).map(node)}
           {layout.nodes.filter((n) => n.core).map(node)}
         </svg>
-        {/* Lớp chữ HTML 11px phủ lên SVG (G1) — không nhận chuột: bấm / rê vẫn vào chấm SVG bên dưới. */}
-        <div className="radar-labels" aria-hidden="true" data-testid="radar-labels">
-          <span className="radar-lbl radar-lbl-core" style={at(CX, CY - coreR + 9)}>CORE ≥{CORE_MIN}/6</span>
-          {layout.slices.length > 1 && layout.slices.map((sl) => {
-            const mid = (sl.a0 + sl.a1) / 2;
-            const lp = polar(mid, R_MAX + 10);
-            // Nhãn bên phải căn trái, bên trái căn phải (không bị cắt ở mép khung); tên dài xuống 2 dòng.
-            const anchor = lp.x > CX + 25 ? 'start' : lp.x < CX - 25 ? 'end' : 'middle';
-            return <span key={sl.group} className={`radar-lbl radar-lbl-sector is-${anchor}`} style={at(lp.x, Math.max(8, Math.min(VIEW_H - 8, lp.y)), anchor)}>{groupLabel(sl.group)} · {sl.count}</span>;
-          })}
-          {layout.nodes.map((n) => {
-            const st = viewMap.get(n.ticker)?.st ?? 'stable';
-            const sel = selectedTicker === n.ticker;
-            return (
-              <Fragment key={n.ticker}>
-                {n.core && <span className="radar-lbl radar-lbl-tk is-core" style={at(n.x, n.y)}>{n.ticker}</span>}
-                {!n.core && ringLabels.has(n.ticker) && <span className={`radar-lbl radar-lbl-tk${sel ? ' is-sel' : ''}`} style={at(n.x, n.y + n.dot + 1, 'middle', 'top')}>{n.ticker}</span>}
-                {(n.core || st !== 'stable') && <span className="radar-lbl radar-lbl-glyph" style={at(n.x + (n.core ? 0 : n.dot + 4), n.y - n.dot - (n.core ? 7 : 3))}>{STATE_GLYPH[st]}</span>}
-              </Fragment>
-            );
-          })}
-        </div>
         {filteredEmpty && (
           <div className="absolute inset-0 grid place-items-center" data-testid="radar-filter-empty">
             <div className="ta-float px-3 py-2 text-center text-[12px] text-q-text-2 max-w-[240px]">
@@ -538,11 +500,11 @@ export default function EliteCommandRadar() {
           const v = viewMap.get(tip.ticker)!;
           const price = (replay ? null : live[tip.ticker]?.price) ?? v.p ?? null;
           const chg = (replay ? null : live[tip.ticker]?.changePct) ?? v.c ?? null;
-          // Khung SVG nới PAD_X đơn vị mỗi bên (nhãn nhóm ngành) -> quy đổi theo bề rộng thật; tooltip (176px) luôn nằm trong thẻ.
+          // Khung SVG nới 56 đơn vị mỗi bên (nhãn nhóm ngành) -> quy đổi theo bề rộng thật; tooltip (176px) luôn nằm trong thẻ.
           const left = ((tip.x + PAD_X) / (VIEW_W + 2 * PAD_X)) * 100, top = (tip.y / VIEW_H) * 100;
           return (
-            <div role="tooltip" className="ta-float absolute z-20 pointer-events-none px-2.5 py-1.5 text-[11px] w-44"
-              style={{ left: `clamp(0px, calc(${left}% - 88px), calc(100% - 176px))`, top: `calc(${top}% + ${tip.dot + 6}px)` }}>
+            <div role="tooltip" className="absolute z-20 pointer-events-none rounded-lg px-2 py-1.5 text-[10px] shadow-xl w-44"
+              style={{ left: `clamp(0px, calc(${left}% - 88px), calc(100% - 176px))`, top: `calc(${top}% + ${tip.dot + 6}px)`, background: '#0f1420', border: '1px solid rgba(56,189,248,0.35)' }}>
               <div className="flex justify-between"><b className="text-slate-100 font-mono">{tip.ticker}</b><span className="text-q-text font-mono">{v.s}/6</span></div>
               <div className="text-slate-400 truncate">{x?.item?.industry ?? tip.group}{replay ? ` · ${fmtDate(replay.date)}` : ''}</div>
               <div className="flex justify-between font-mono">
@@ -582,11 +544,11 @@ export default function EliteCommandRadar() {
       <details className="radar-legend mt-2" data-testid="radar-legend">
         <summary className="ta-chip cursor-pointer select-none w-fit">ⓘ Chú giải radar</summary>
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-q-text-3 mt-1.5">
-        <span><span style={{ color: CORE_C }}>◯</span> Core ≥{CORE_MIN}/6 (vòng trắng nét đứt) <span className="rounded border border-white/15 px-1 text-slate-400" data-testid="radar-core-desc" title="Điểm hội tụ 6 tiêu chí và ngưỡng Core chưa qua kiểm định đăng ký trước — chỉ mô tả, không phải tín hiệu có lợi thế đã chứng minh">MÔ TẢ</span></span>
-        <span>Gần tâm = nhiều tiêu chí (tâm 6/6 → mép 0/6, mỗi vòng đứt = 1 tiêu chí)</span>
+        <span><span style={{ color: AMBER }}>●</span> Core ≥{CORE_MIN}/6 (vùng vàng) <span className="rounded border border-white/15 px-1 text-slate-400" data-testid="radar-core-desc" title="Điểm hội tụ 6 tiêu chí và ngưỡng Core chưa qua kiểm định đăng ký trước — chỉ mô tả, không phải tín hiệu có lợi thế đã chứng minh">MÔ TẢ</span></span>
+        <span>Gần tâm = nhiều tiêu chí</span>
         <span>Góc = nhóm ngành</span>
         <span>To = Smart cao</span>
-        <span><span style={{ color: CYAN }}>●</span> ổn định · <span style={{ color: MINT }}>●</span> ⚡ bứt phá · <span style={{ color: DOWN }}>●</span> ⚠ cảnh báo (Down-Trend / F-Score thấp)</span>
+        <span><span style={{ color: CYAN }}>●</span> ổn định · <span style={{ color: AMBER }}>●</span> ⚡ bứt phá · <span style={{ color: DOWN }}>●</span> ⚠ cảnh báo (Down-Trend / F-Score thấp)</span>
         <span>Viền <span style={{ color: UP }}>xanh</span>/<span style={{ color: DOWN }}>đỏ</span> = tin 3 ngày</span>
         {sig && <span><span style={{ color: UP }}>◆</span>/<span style={{ color: DOWN }}>◆</span> Stealth 20 tích luỹ/phân phối{stealthEdge ? ' (đã kiểm định)' : ' (rỗng = chưa đạt kiểm định)'}</span>}
         <span>⏱ vòng <span style={{ color: UP }}>xanh</span> = trong vùng mua · <span style={{ color: AMBER }}>vàng</span> = ≤ {SOON_SESSIONS} phiên · nét đứt = gần đạt kiểm định</span>

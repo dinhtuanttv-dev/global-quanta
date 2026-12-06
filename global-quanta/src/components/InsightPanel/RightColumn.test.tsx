@@ -138,13 +138,12 @@ describe("Cột phải: Radar + Action Center thế hệ mới", () => {
     expect(el.querySelector('[role="tooltip"]')?.textContent).toContain("Ngân hàng");
   });
 
-  it("RD-R1: chữ radar là lớp HTML (không còn <text> trong SVG); mã chọn giải trình ngay dưới radar; Core '—' khi thiếu nguồn; chú giải gập", async () => {
+  it("RD-R1: mã chọn giải trình ngay dưới radar; Core '—' khi thiếu nguồn; chú giải gập (vòng tròn radar khôi phục bản cũ: nhãn trong SVG)", async () => {
     const el = await mount(<EliteCommandRadar />, ["AAA", "BBB"]);
-    expect(el.querySelectorAll("svg text")).toHaveLength(0);
-    const labels = el.querySelector('[data-testid="radar-labels"]')!;
-    expect(labels.textContent).toContain("Tài chính · 1");
-    expect(labels.textContent).toContain("CORE ≥4/6");
-    expect(el.querySelectorAll("svg [data-hit]")).toHaveLength(2);
+    const svgText = [...el.querySelectorAll('[data-testid="radar-stage"] svg text')].map((t) => t.textContent).join("|");
+    expect(svgText).toContain("Tài chính · 1");
+    expect(svgText).toContain("CORE ≥4/6");
+    expect(el.querySelector('[data-testid="radar-labels"]')).toBeNull();
     // Các nguồn Project A lỗi trong bộ test -> Core chưa đủ nguồn: "—", không in "0" như số thật (G8).
     expect(el.querySelector('[data-testid="radar-kpi-core"]')!.textContent).toMatch(/Core—thiếu \d+ nguồn/);
     const legend = el.querySelector('[data-testid="radar-legend"]') as HTMLDetailsElement;

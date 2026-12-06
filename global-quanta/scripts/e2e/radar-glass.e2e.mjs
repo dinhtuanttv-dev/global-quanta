@@ -1,7 +1,8 @@
 // RD-R1 (06/12/2026, docs/radar-upgrade/01): Elite Command Radar theo chuẩn kính dùng chung — 2 khổ (1920, 390).
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/radar-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
-// Kiểm: cột phải có .q-glass; SVG radar không còn <text>; mọi chữ hiển thị trong cột ≥ 11px (trừ thân Tin tức thông minh — giữ nguyên);
-//       nhãn ngành không tràn khỏi cột; ô nguồn không cắt chữ; badge ĐÃ KIỂM ĐỊNH một dòng; bấm chấm -> khối giải trình ngay dưới radar;
+// 06/12: vòng tròn radar khôi phục bản cũ (nhãn trong SVG — biểu đồ, miễn trừ đo chữ).
+// Kiểm: cột phải có .q-glass; mọi chữ hiển thị trong cột ≥ 11px (trừ thân Tin tức thông minh — giữ nguyên);
+//       ô nguồn không cắt chữ; badge ĐÃ KIỂM ĐỊNH một dòng; bấm chấm -> khối giải trình ngay dưới radar;
 //       chú giải gập mặc định; 0 tràn ngang; 0 lỗi trang. Dữ liệu thật qua Gateway (chỉ GET), phiên giả, nguồn ◆ Danh mục Elite HL.
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -61,10 +62,8 @@ for (const W of [1920, 390]) {
   });
   console.log(W, JSON.stringify({ ...m, small: m.small.slice(0, 6) }));
   check(W, m.glass, "cột phải có .q-glass (chuẩn kính dùng chung)");
-  check(W, m.svgText === 0, `SVG radar không còn <text> (${m.svgText})`);
+  check(W, m.svgText > 0, `vòng tròn radar bản cũ: nhãn trong SVG (${m.svgText})`);
   check(W, m.small.length === 0, `chữ < 11px trong cột (trừ Tin tức): ${m.small.length} ${m.small.slice(0, 3).join(" | ")}`);
-  check(W, m.tickLbl > 0 && m.tickFont >= 11, `nhãn mã trên radar ${m.tickLbl} cái, cỡ ${m.tickFont}px`);
-  check(W, m.sectorOut === 0, `nhãn ngành nằm trong thẻ (${m.sectors} nhãn, tràn ${m.sectorOut})`);
   check(W, !m.selClip, `ô nguồn không cắt chữ (rộng ${m.selW}px)`);
   check(W, m.badgeLines === null || m.badgeLines === 1, `badge ĐÃ KIỂM ĐỊNH một dòng (${m.badgeLines})`);
   check(W, m.legendOpen === false, "chú giải gập mặc định");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSlices, layoutRadar, placeRingLabels, radiusForScore, CX, CY, R_MAX, type LayoutInput, type LayoutNode } from "./radarLayout";
+import { buildSlices, layoutRadar, radiusForScore, CX, CY, R_MAX, type LayoutInput } from "./radarLayout";
 
 const mk = (ticker: string, score: number, group: string, smart = 60): LayoutInput => ({ ticker, score, group, smart, core: score >= 4 });
 const angleOf = (x: number, y: number) => (Math.atan2(y - CY, x - CX) * 180) / Math.PI;
@@ -63,24 +63,5 @@ describe("Bố cục radar: góc = nhóm ngành, bán kính = điểm hội tụ
       if (Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y) < nodes[i].dot + nodes[j].dot) overlaps++;
     }
     expect(overlaps).toBe(0);
-  });
-});
-
-describe("placeRingLabels (RD-R1 06/12/2026) — nhãn 11px thật không đè nhau / không đè chấm", () => {
-  const node = (ticker: string, x: number, y: number, score = 2, core = false): LayoutNode =>
-    ({ ticker, x, y, score, group: "G", smart: 50, core, angle: 0, dot: core ? 15 : 5, showLabel: true });
-  it("hai mã sát nhau: chỉ mã điểm cao có nhãn; mã đang chọn được ưu tiên", () => {
-    const ns = [node("AAA", 100, 100, 3), node("BBB", 108, 100, 2)];
-    expect([...placeRingLabels(ns, 0.65)]).toEqual(["AAA"]);
-    expect([...placeRingLabels(ns, 0.65, { selected: "BBB" })]).toEqual(["BBB"]);
-  });
-  it("đủ xa: cả hai có nhãn; Core không vào danh sách (nhãn vẽ trong chấm)", () => {
-    const ns = [node("AAA", 50, 50), node("BBB", 250, 250), node("CCC", 150, 150, 5, true)];
-    expect([...placeRingLabels(ns, 0.65)].sort()).toEqual(["AAA", "BBB"]);
-  });
-  it("nhãn đè lên chấm mã khác thì bỏ", () => {
-    const ns = [node("AAA", 100, 100, 3), node("BBB", 100, 115, 1)];
-    ns[1].showLabel = false;
-    expect(placeRingLabels(ns, 1).has("AAA")).toBe(false);
   });
 });
