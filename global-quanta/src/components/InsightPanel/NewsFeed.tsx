@@ -26,8 +26,8 @@ export default function NewsFeed() {
 
   return (
     <Card id="news" title={<>Tin tức thông minh <AiChip /></>} className="news-block">
-      {!enabled && <div className="ac-hold text-[10.5px] text-slate-400">Cần Market Gateway để tải tin thật.</div>}
-      {enabled && !tickers.length && <div className="ac-hold text-[10.5px] text-slate-400">Thêm mã vào ★ {radar.listName} để nhận tin liên quan.</div>}
+      {!enabled && <div className="ac-hold text-[11px] text-slate-400">Cần Market Gateway để tải tin thật.</div>}
+      {enabled && !tickers.length && <div className="ac-hold text-[11px] text-slate-400">Thêm mã vào ★ {radar.listName} để nhận tin liên quan.</div>}
       {enabled && tickers.length > 0 && <SmartNewsBody tickers={tickers} selectedTicker={selectedTicker} onTicker={selectTicker} relevance={relevance} rank={rank} />}
     </Card>
   );

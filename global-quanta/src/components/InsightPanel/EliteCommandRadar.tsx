@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { useRadarModel } from '../../hooks/useRadarModel';
 import { useWatchlists } from '../../hooks/useWatchlists';
 import { useSmartNews } from '../../hooks/useSmartNews';
 import { CORE_MIN, type ScoredTicker } from '../../lib/radarModel';
-import { layoutRadar, arcPath, polar, radiusForScore, CX, CY, R_MAX, VIEW_W, VIEW_H, type LayoutNode } from '../../lib/radarLayout';
+import { layoutRadar, arcPath, placeRingLabels, polar, radiusForScore, CX, CY, R_MAX, VIEW_W, VIEW_H, type LayoutNode } from '../../lib/radarLayout';
 import Card, { AiChip } from './Card';
 import { useRadarHistory } from '../../hooks/useRadarHistory';
 import { previousSnapshot, radarEvents, scoreTrails, toSnapItems, type RadarEvent, type SnapItem } from '../../lib/radarHistory';
-import { browserNotify } from '../../lib/priceAlerts';
+import { browserNotify, vnToday } from '../../lib/priceAlerts';
 import { CONVERGENCE_LABELS } from '../../types';
 import { useRadarSignals } from '../../hooks/useRadarSignals';
 import type { RadarSignalItem, RadarSignals } from '../../services/marketDataClient';
@@ -31,17 +31,27 @@ import { ELITE_HL_LIST_ID, setRadarSource, useRadarSource } from '../../lib/rada
 // Lớp ⏱ Điểm mua (Timeline tab Cổ tức): CHỈ mã đang có trên Radar — vòng quanh chấm (xanh = trong vùng mua, vàng = ≤ 5 phiên,
 // nét đứt = gần đạt kiểm định), dòng tooltip, khối giải trình, dải "điểm mua 10 phiên tới", sự kiện + thông báo (chỉ bậc đạt
 // kiểm định), bộ lọc "chỉ mã có điểm mua". Mã trong Timeline mà không có trên Radar KHÔNG được đưa vào.
-// Màu (QUANTA UI v2 U2): xanh nhấn (điểm, Core, điều khiển), xanh lá / đỏ (tăng/giảm, tin tốt/xấu), vàng CHỈ cho cảnh báo. Hình radar SVG giữ màu cũ.
+// Màu: chuẩn kính dùng chung (.q-glass — tab Tổng quan / Kỹ thuật): nhấn trắng đơn sắc (Core, điều khiển), xanh ngọc = bứt phá,
+// xanh lá / đỏ (tăng/giảm, tin tốt/xấu), vàng CHỈ cho cảnh báo / sắp tới hạn.
+// RD-R1 (06/12/2026, docs/radar-upgrade/01): chữ trên radar là lớp HTML 11px phủ lên SVG (SVG chỉ còn hình) — trước đó chữ SVG co còn 4,5–6,4px.
 
-const UP = '#34d399', DOWN = '#fb7185', AMBER = '#f59e0b', CYAN = '#38bdf8';
+const UP = '#34d399', DOWN = '#fb7185', AMBER = '#f59e0b', CYAN = '#9fb4c4';
+/** Core = màu nhấn của chuẩn kính (trắng), bứt phá = xanh ngọc kính — vàng chỉ còn cho cảnh báo. */
+const CORE_C = '#f2f5f7', MINT = '#8ce0cd';
 const STATE_GLYPH: Record<string, string> = { stable: '🛡', breakout: '⚡', caution: '⚠' };
 const SHORT_GROUP: Record<string, string> = {
   'Xây dựng & Vật liệu': 'XD & VL', 'Công nghệ & Viễn thông': 'CN & VT', 'Nguyên vật liệu': 'Nguyên liệu',
   'Bất động sản': 'BĐS', 'Chưa phân nhóm': 'Khác',
 };
 const groupLabel = (g: string) => SHORT_GROUP[g] ?? g;
-/** Lề ngang của khung SVG cho nhãn nhóm ngành ở mép trái/phải. */
-const PAD_X = 56;
+/** Lề ngang của khung SVG cho nhãn nhóm ngành ở mép trái/phải (RD-R1: 56 -> 66 vì nhãn nay là chữ thật 11px, tên dài xuống 2 dòng). */
+const PAD_X = 66;
+const W_TOT = VIEW_W + 2 * PAD_X;
+/** Vị trí % của một điểm toạ độ radar trên lớp chữ HTML (khớp viewBox, co giãn cùng SVG). */
+const at = (x: number, y: number, anchor: 'start' | 'middle' | 'end' = 'middle', v: 'middle' | 'top' = 'middle'): CSSProperties => ({
+  left: `${((x + PAD_X) / W_TOT) * 100}%`, top: `${(y / VIEW_H) * 100}%`,
+  transform: `translate(${anchor === 'start' ? '0' : anchor === 'end' ? '-100%' : '-50%'}, ${v === 'top' ? '0' : '-50%'})`,
+});
 const pct = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`);
 
 function Evidence({ x }: { x: ScoredTicker }) {
@@ -49,16 +59,16 @@ function Evidence({ x }: { x: ScoredTicker }) {
   return (
     <div className="mt-2 rounded-lg p-2.5" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <div className="flex items-baseline justify-between mb-1.5">
-        <div className="text-[10px] tracking-wider text-slate-500 font-semibold">GIẢI TRÌNH HỘI TỤ — VÌ SAO TIN MÃ NÀY</div>
+        <div className="text-[11px] tracking-wider text-slate-500 font-semibold">GIẢI TRÌNH HỘI TỤ — VÌ SAO TIN MÃ NÀY</div>
         <div className="font-mono text-[11px] font-semibold text-q-text">{x.score}/6</div>
       </div>
       <div className="text-[13px] font-semibold text-slate-100 mb-1.5">
         {x.ticker}
-        <span className="ml-1.5 text-[10px] font-normal text-slate-500">{x.item?.companyName ?? ''}</span>
+        <span className="ml-1.5 text-[11px] font-normal text-slate-500">{x.item?.companyName ?? ''}</span>
       </div>
       <ul className="space-y-1">
         {x.evidence.map((e) => (
-          <li key={e.label} className="flex gap-1.5 text-[10.5px] leading-snug">
+          <li key={e.label} className="flex gap-1.5 text-[11px] leading-snug">
             <span className="w-3 shrink-0 text-center font-semibold" style={{ color: e.status === 'pass' ? UP : e.status === 'fail' ? DOWN : '#64748b' }}
               aria-label={e.status === 'pass' ? 'đạt' : e.status === 'fail' ? 'không đạt' : 'chưa có dữ liệu'}>
               {e.status === 'pass' ? '✓' : e.status === 'fail' ? '✗' : '…'}
@@ -69,7 +79,7 @@ function Evidence({ x }: { x: ScoredTicker }) {
           </li>
         ))}
       </ul>
-      <div className="mt-1.5 text-[10px] text-slate-400">
+      <div className="mt-1.5 text-[11px] text-slate-400">
         {x.score >= CORE_MIN ? <>Đang ở <b className="text-q-text">Core</b>.</> : <>Còn thiếu <b className="text-q-text">{lack}</b> tiêu chí để vào Core.</>}
       </div>
     </div>
@@ -102,7 +112,7 @@ function notifyEvents(date: string, events: RadarEvent[]) {
   try { window.localStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen, ...fresh.map((e) => `${date}|${e.kind}|${e.ticker}`)].slice(-300))); } catch { /* bỏ qua */ }
 }
 
-const VIOLET = '#a78bfa';
+const VIOLET = '#c9d1d8';
 const pctNum = (v: number | null | undefined, d = 0) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(d)}%`);
 const zTxt = (z: number | null | undefined) => (z === null || z === undefined ? '—' : `${z >= 0 ? '+' : ''}${z.toFixed(2).replace('.', ',')}`);
 const stealthText = (dir: number) => (dir > 0 ? 'tích luỹ âm thầm' : 'phân phối âm thầm');
@@ -122,9 +132,9 @@ function SignalLayer({ x, sig }: { x: RadarSignalItem | null; sig: RadarSignals 
   const edge = sig.evidence.STEALTH_20.verdict === 'edge';
   return (
     <div className="mt-2 pt-2 border-t border-white/5">
-      <div className="text-[10px] tracking-wider font-semibold mb-1" style={{ color: VIOLET }}>LỚP TÍN HIỆU DÒNG TIỀN (AI)</div>
-      {!x ? <div className="text-[10px] text-slate-500">Chưa có dữ liệu dòng tiền cho mã này (tầng nghiên cứu bổ sung dần mỗi đêm).</div> : (
-        <ul className="space-y-0.5 text-[10.5px]">
+      <div className="text-[11px] tracking-wider font-semibold mb-1" style={{ color: VIOLET }}>LỚP TÍN HIỆU DÒNG TIỀN (AI)</div>
+      {!x ? <div className="text-[11px] text-slate-500">Chưa có dữ liệu dòng tiền cho mã này (tầng nghiên cứu bổ sung dần mỗi đêm).</div> : (
+        <ul className="space-y-0.5 text-[11px]">
           <li>
             <span style={{ color: x.stealth20.on ? (x.stealth20.direction > 0 ? UP : DOWN) : '#64748b' }}>◆</span>{' '}
             <b className="font-medium text-slate-200">Stealth 20</b>{' '}
@@ -161,24 +171,24 @@ function BuyLayer({ info }: { info: RadarBuyInfo }) {
   return (
     <div className="mt-2 pt-2 border-t border-white/5" aria-label="Điểm mua tối ưu" data-testid="radar-buy-layer">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-[10px] tracking-wider font-semibold" style={{ color }}>⏱ ĐIỂM MUA TỐI ƯU · {BUY_KIND[r.kind].toUpperCase()}</div>
-        <span className="text-[10px] font-semibold" style={{ color }}>{BUY_STATUS[r.status]}</span>
+        <div className="text-[11px] tracking-wider font-semibold" style={{ color }}>⏱ ĐIỂM MUA TỐI ƯU · {BUY_KIND[r.kind].toUpperCase()}</div>
+        <span className="text-[11px] font-semibold" style={{ color }}>{BUY_STATUS[r.status]}</span>
       </div>
-      <div className="text-[10.5px] text-slate-200 mt-0.5">
+      <div className="text-[11px] text-slate-200 mt-0.5">
         {r.windowLabel} — vùng mua <b className="font-mono">{fmtDate(r.entryFromDate)} → {fmtDate(r.entryToDate)}</b>
         <span className="text-slate-500 font-mono"> ({fmtOffset(r.entryFrom)}…{fmtOffset(r.entryTo)}) · thoát {fmtDate(r.exitDate)}</span>
         {r.status === 'UPCOMING' && <span className="text-slate-400"> · còn {r.sessionsToEntry} phiên</span>}
       </div>
-      <div className="text-[10px] text-slate-400">{r.eventLabel} {fmtDate(r.eventDate)} ({BUY_BASIS[r.eventDateBasis] ?? r.eventDateBasis})</div>
-      <div className="text-[10.5px] font-mono mt-0.5">
+      <div className="text-[11px] text-slate-400">{r.eventLabel} {fmtDate(r.eventDate)} ({BUY_BASIS[r.eventDateBasis] ?? r.eventDateBasis})</div>
+      <div className="text-[11px] font-mono mt-0.5">
         <span className="text-q-text">thắng {Math.round(r.winRate * 100)}%</span> <span className="text-slate-500">/ {r.nEvents} đợt</span>
         {r.probability !== null && <span className="text-slate-400"> · xác suất {Math.round(r.probability * 100)}%</span>}
         <span style={{ color: r.netExpectancy >= 0 ? UP : DOWN }}> · kỳ vọng {fmtRatioPct(r.netExpectancy, { signed: true })}</span>
         <span className="text-slate-500"> (cận dưới {fmtRatioPct(r.netExpectancyLcb, { signed: true })})</span>
       </div>
       {r.tier === 'NEAR'
-        ? <div className="text-[10px] text-amber-300/80">Gần đạt kiểm định — còn thiếu: {r.missing.join('; ')}. Chỉ để theo dõi.</div>
-        : <div className="text-[10px] text-emerald-300/80">✓ Đạt kiểm định (≥ 8 đợt, q-value FDR, cận dưới lợi nhuận ròng &gt; 0).</div>}
+        ? <div className="text-[11px] text-amber-300/80">Gần đạt kiểm định — còn thiếu: {r.missing.join('; ')}. Chỉ để theo dõi.</div>
+        : <div className="text-[11px] text-emerald-300/80">✓ Đạt kiểm định (≥ 8 đợt, q-value FDR, cận dưới lợi nhuận ròng &gt; 0).</div>}
     </div>
   );
 }
@@ -187,7 +197,7 @@ function SnapEvidence({ v, date }: { v: SnapItem; date: string }) {
   return (
     <div className="mt-2 rounded-lg p-2.5" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <div className="flex items-baseline justify-between mb-1.5">
-        <div className="text-[10px] tracking-wider text-slate-500 font-semibold">HỘI TỤ NGÀY {fmtDate(date)}</div>
+        <div className="text-[11px] tracking-wider text-slate-500 font-semibold">HỘI TỤ NGÀY {fmtDate(date)}</div>
         <div className="font-mono text-[11px] font-semibold text-q-text">{v.s}/6</div>
       </div>
       <div className="text-[13px] font-semibold text-slate-100 mb-1">{v.t}</div>
@@ -197,7 +207,7 @@ function SnapEvidence({ v, date }: { v: SnapItem; date: string }) {
           // Ảnh chụp trước khi đổi bộ tiêu chí: tiêu chí 6 khi đó là "thuộc rổ 17 mã cổ tức".
           if (i === 5 && (v.cv ?? 1) < 2) label = 'Cổ tức (tiêu chí cũ: thuộc rổ 17 mã)';
           return (
-            <li key={label} className="flex gap-1.5 text-[10.5px]">
+            <li key={label} className="flex gap-1.5 text-[11px]">
               <span className="w-3 text-center font-semibold" style={{ color: c === '1' ? UP : c === '0' ? DOWN : '#64748b' }}>{c === '1' ? '✓' : c === '0' ? '✗' : '…'}</span>
               <span className={c === '1' ? 'text-slate-200' : 'text-slate-500'}>{label}</span>
             </li>
@@ -206,6 +216,22 @@ function SnapEvidence({ v, date }: { v: SnapItem; date: string }) {
       </ul>
     </div>
   );
+}
+
+/** Bề rộng hiển thị thật của phần tử (ResizeObserver) — để xếp nhãn 11px không đè nhau. */
+function useWidth(ref: React.RefObject<Element>, fallback: number): number {
+  const [w, setW] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => { const v = el.getBoundingClientRect().width; if (v > 0) setW(v); };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
 }
 
 /** Phần tử đang nằm trong khung nhìn VÀ tab trình duyệt đang hiện (IntersectionObserver + Page Visibility). */
@@ -274,7 +300,7 @@ export default function EliteCommandRadar() {
   useEffect(() => { setViewDate(null); setPlaying(false); }, [listName]);
   const pastDates = useMemo(() => history.snapshots.map((s) => s.date).filter((d) => d !== history.today), [history.snapshots, history.today]);
   const replay = viewDate ? history.snapshots.find((s) => s.date === viewDate) ?? null : null;
-  const curDate = replay?.date ?? history.today ?? new Date().toISOString().slice(0, 10);
+  const curDate = replay?.date ?? history.today ?? vnToday(); // N2: ngày giờ VN (trước đây UTC — lệch 1 ngày 00:00–06:59)
   const viewItems: SnapItem[] = replay ? replay.items : snapItems;
   const viewMap = useMemo(() => new Map(viewItems.map((i) => [i.t, i])), [viewItems]);
   // Bộ lọc "⏱ chỉ mã có điểm mua": chỉ ẩn bớt chấm trên Radar hiện tại; không đổi danh mục, không đổi ảnh chụp lịch sử.
@@ -317,6 +343,8 @@ export default function EliteCommandRadar() {
   const tip = hover ? layout.nodes.find((n) => n.ticker === hover) ?? null : null;
   const groups = new Set(layout.nodes.map((n) => n.group)).size;
   const coreR = (radiusForScore(CORE_MIN) + radiusForScore(CORE_MIN - 1)) / 2;
+  const svgW = useWidth(svgRef, 330);
+  const ringLabels = useMemo(() => placeRingLabels(layout.nodes, svgW / W_TOT, { selected: selectedTicker }), [layout, svgW, selectedTicker]);
 
   const node = (n: LayoutNode) => {
     const v = viewMap.get(n.ticker)!;
@@ -329,11 +357,14 @@ export default function EliteCommandRadar() {
     const buy = replay ? undefined : buyMap.get(n.ticker);
     const label = `${n.ticker}: ${v.s}/6 tiêu chí${n.core ? ', Core' : ''}, Smart ${smart?.toFixed(1) ?? '—'}, nhóm ${n.group}${v.sg ? `, Stealth 20 ${stealthText(v.sg)}` : ''}${buy ? `, điểm mua: ${BUY_STATUS[buy.row.status].toLowerCase()}` : ''}`;
     const ringR = n.dot + (n.core ? 9 : 5);
+    // Vùng chạm vô hình (chấm Ring chỉ 5–11px khi hiển thị) — không lớn hơn khoảng cách tối thiểu giữa hai chấm của bố cục.
+    const hitR = Math.max(n.dot + 5, 12);
     return (
       <g key={n.ticker} transform={`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`} role="button" tabIndex={0} aria-label={label} aria-pressed={isSel}
         className="cursor-pointer focus:outline-none radar-node"
         onClick={() => selectTicker(n.ticker)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectTicker(n.ticker); } }}
         onMouseEnter={() => setHover(n.ticker)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(n.ticker)} onBlur={() => setHover(null)}>
+        <circle r={hitR} fill="transparent" data-hit="1" />
         {ni?.hot && <circle r={n.dot + 4} fill="none" stroke={rim ?? AMBER} strokeWidth={1.5} className="radar-pulse" />}
         {buy && (
           <circle r={ringR} fill="none" stroke={RING_COLOR[buy.ring]} data-buy-ring={buy.ring}
@@ -353,18 +384,14 @@ export default function EliteCommandRadar() {
         ) : null}
         {n.core ? (
           <>
-            <circle r={n.dot + 6} fill={AMBER} opacity={0.16} />
-            <circle r={n.dot} fill="#0d111a" stroke={st === 'caution' ? DOWN : AMBER} strokeWidth={isSel ? 3 : 2} />
+            <circle r={n.dot + 6} fill={CORE_C} opacity={0.1} />
+            <circle r={n.dot} fill="#0b1014" stroke={st === 'caution' ? DOWN : CORE_C} strokeWidth={isSel ? 3 : 1.6} />
             {rim && <circle r={n.dot + 2.5} fill="none" stroke={rim} strokeWidth={1.2} opacity={0.9} />}
-            <text y={3.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#f8fafc" className="font-mono">{n.ticker}</text>
-            <text y={-n.dot - 4} textAnchor="middle" fontSize={10}>{STATE_GLYPH[st]}</text>
           </>
         ) : (
           <>
-            <circle r={n.dot} fill={st === 'caution' ? DOWN : st === 'breakout' ? AMBER : CYAN} opacity={0.35 + Math.min(0.55, (smart ?? 40) / 160)}
+            <circle r={n.dot} fill={st === 'caution' ? DOWN : st === 'breakout' ? MINT : CYAN} opacity={0.35 + Math.min(0.55, (smart ?? 40) / 160)}
               stroke={isSel ? '#f8fafc' : rim ?? 'none'} strokeWidth={isSel ? 2 : rim ? 1.4 : 0} />
-            {st !== 'stable' && <text x={n.dot + 1} y={-n.dot} fontSize={7}>{STATE_GLYPH[st]}</text>}
-            {n.showLabel && <text y={n.dot + 9} textAnchor="middle" fontSize={8.5} fill={isSel ? '#f8fafc' : '#94a3b8'} className="font-mono">{n.ticker}</text>}
           </>
         )}
       </g>
@@ -388,82 +415,134 @@ export default function EliteCommandRadar() {
 
   const header = (
     <select value={isHl ? ELITE_HL_LIST_ID : listId} onChange={(e) => { if (e.target.value === ELITE_HL_LIST_ID) setRadarSource('elite-hl'); else { setRadarSource('watchlist'); setRadarList(e.target.value); } }} aria-label="Danh mục hiển thị trên Radar" data-testid="radar-source"
-      className="text-[10px] bg-black/40 border border-white/10 rounded px-1.5 py-0.5 text-slate-300 max-w-[164px]">
+      className="w-full text-[12px] bg-black/40 border border-white/10 rounded-lg px-2 py-1 text-q-text-2">
       <option value={ELITE_HL_LIST_ID}>◆ Danh mục Elite HL (chính thức{isHl ? ` · ${tickers.length}` : ''})</option>
       {lists.map((l) => <option key={l.id} value={l.id}>★ {l.name} ({l.tickers.length})</option>)}
     </select>
   );
 
+  const coreCount = viewItems.filter((i) => i.core).length;
+  // G8: số liệu chưa đủ nguồn hiển thị "—" (không in "Core 0" như số thật).
+  const partial = !replay && (model.loading || missingSources.length > 0);
+  const hotCount = [...newsInfo.values()].filter((v) => v.hot).length;
+  const filteredEmpty = buyOnly && !replay && viewItems.length > 0 && shownItems.length === 0;
+  const kpis: { k: string; v: string; sub?: string; tid: string }[] = [
+    { k: 'Mã', v: String(tickers.length), sub: buyOnly && !replay ? `lọc ${shownItems.length}` : undefined, tid: 'radar-kpi-n' },
+    { k: 'Core', v: partial ? '—' : String(coreCount), sub: partial ? (model.loading ? 'đang tải' : `thiếu ${missingSources.length} nguồn`) : `≥${CORE_MIN}/6`, tid: 'radar-kpi-core' },
+    { k: 'Ngành', v: String(groups), tid: 'radar-kpi-groups' },
+    { k: 'Tin 24h', v: replay ? '—' : news.data ? String(hotCount) : '—', sub: !replay && !news.data ? (news.error ? 'lỗi tải' : 'đang tải') : 'quan trọng', tid: 'radar-kpi-news' },
+  ];
+
   return (
-    <Card id="radar" title={<>Elite Command Radar <AiChip /></>} right={header} className="radar-block">
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-400 mb-1">
-        {tickers.length ? (
-          <>
-            <span>{listMark} {listName}: <b className="text-slate-200">{tickers.length}</b> mã</span>
-            <span>Core <b className="text-q-text">{viewItems.filter((i) => i.core).length}</b></span>
-            {replay && <span className="text-q-text">⏮ Đang xem {fmtDate(replay.date)}</span>}
-            <span>{groups} nhóm ngành</span>
-            {!replay && newsInfo.size > 0 && <span>Tin nóng 24h <b className="text-q-text">{[...newsInfo.values()].filter((v) => v.hot).length}</b></span>}
+    <Card id="radar" title={<>Elite Command Radar <AiChip /></>} className="radar-block">
+      <div className="mb-2">{header}</div>
+      {tickers.length ? (
+        <>
+          <div className="radar-kpis" data-testid="radar-kpis" aria-label={`${listMark} ${listName}: ${tickers.length} mã`}>
+            {kpis.map((c) => (
+              <div key={c.k} className="radar-kpi" data-testid={c.tid}>
+                <div className="ta-label">{c.k}</div>
+                <div className="radar-kpi-val">{c.v}</div>
+                {c.sub && <div className="text-[11px] text-q-text-3 truncate">{c.sub}</div>}
+              </div>
+            ))}
+          </div>
+          {!replay && (risk || digest) && (
+            <div className="mt-2 text-[12px] leading-snug" data-testid="radar-summary">
+              {risk && (
+                <b style={{ color: risk.level === 'high' ? DOWN : risk.level === 'medium' ? AMBER : UP }} className="font-medium">
+                  Rủi ro tập trung: {risk.level === 'low' ? 'Thấp' : risk.level === 'medium' ? 'Trung bình' : 'Cao'}.
+                </b>
+              )}{risk && <span className="text-q-text-2"> {risk.note}</span>}
+              {digest && <div className="text-q-text-2 mt-0.5">{digest.text}</div>}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+            {replay && <span className="ta-chip">⏮ Đang xem {fmtDate(replay.date)}</span>}
             {!replay && (
               <button type="button" onClick={toggleBuyOnly} aria-pressed={buyOnly} data-testid="radar-buy-only"
                 title="Chỉ hiện các mã của danh mục này đang có vùng mua trong Timeline (tab Cổ tức)"
-                className={`rounded border px-1.5 leading-[16px] ${buyOnly ? 'border-emerald-400/50 text-emerald-300 bg-emerald-400/10' : 'border-white/10 text-slate-400 hover:text-slate-200'}`}>
+                className={`ta-chip ${buyOnly ? 'ta-chip-mint' : 'hover:text-q-text'}`}>
                 ⏱ Chỉ mã có điểm mua ({buyMap.size})
               </button>
             )}
-          </>
-        ) : isHl ? <span data-testid="radar-hl-empty">{model.sourceError ? `Không tải được ${listName} (${model.sourceError}).` : model.loading ? `Đang tải ${listName}…` : `${listName} hiện không có mã đang giữ (100% tiền mặt).`}</span> : <span>{listMark} {listName} đang trống — bấm ☆ cạnh mã trong Bảng Siêu Quét hoặc tìm mã (phím /) để thêm.</span>}
-      </div>
+          </div>
+        </>
+      ) : (
+        <div className="text-[12px] text-q-text-2 mb-1">
+          {isHl ? <span data-testid="radar-hl-empty">{model.sourceError ? `Không tải được ${listName} (${model.sourceError}).` : model.loading ? `Đang tải ${listName}…` : `${listName} hiện không có mã đang giữ (100% tiền mặt).`}</span> : <span>{listMark} {listName} đang trống — bấm ☆ cạnh mã trong Bảng Siêu Quét hoặc tìm mã (phím /) để thêm.</span>}
+        </div>
+      )}
 
-      <div className="relative">
+      <div className="relative mt-1" data-testid="radar-stage">
         <svg ref={svgRef} viewBox={`${-PAD_X} 0 ${VIEW_W + 2 * PAD_X} ${VIEW_H}`} className={`w-full block ${animate ? '' : 'radar-paused'}`} role="group" aria-label="Elite Command Radar: góc theo nhóm ngành, bán kính theo điểm hội tụ">
           <defs>
             <radialGradient id="radarCore" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={AMBER} stopOpacity={0.16} />
-              <stop offset="100%" stopColor={AMBER} stopOpacity={0.03} />
+              <stop offset="0%" stopColor={CORE_C} stopOpacity={0.1} />
+              <stop offset="100%" stopColor={CORE_C} stopOpacity={0.02} />
             </radialGradient>
           </defs>
-          <circle cx={CX} cy={CY} r={R_MAX} fill="rgba(56,189,248,0.025)" stroke="rgba(56,189,248,0.18)" />
+          <circle cx={CX} cy={CY} r={R_MAX} fill="rgba(255,255,255,0.015)" stroke="rgba(255,255,255,0.14)" />
           {[0, 1, 2, 3, 5, 6].map((s) => (
-            <circle key={s} cx={CX} cy={CY} r={radiusForScore(s)} fill="none" stroke="rgba(148,163,184,0.10)" strokeDasharray="2 4" />
+            <circle key={s} cx={CX} cy={CY} r={radiusForScore(s)} fill="none" stroke="rgba(255,255,255,0.08)" strokeDasharray="2 4" />
           ))}
-          <circle cx={CX} cy={CY} r={coreR} fill="url(#radarCore)" stroke="rgba(245,158,11,0.45)" strokeDasharray="3 3" />
-          <text x={CX} y={CY - coreR + 11} textAnchor="middle" fontSize={8} letterSpacing={3} fill="rgba(245,158,11,0.7)">CORE ≥{CORE_MIN}/6</text>
-          {[6, 4, 2, 0].map((s) => (
-            <text key={s} x={CX + 3} y={CY - radiusForScore(s) - 2} fontSize={7} fill="rgba(148,163,184,0.45)">{s}/6</text>
-          ))}
+          <circle cx={CX} cy={CY} r={coreR} fill="url(#radarCore)" stroke="rgba(242,245,247,0.4)" strokeDasharray="3 3" />
           {layout.slices.length > 1 && layout.slices.map((sl) => {
             const p = polar(sl.a0, R_MAX);
-            const mid = (sl.a0 + sl.a1) / 2;
-            const lp = polar(mid, R_MAX + 9);
-            // Nhãn bên phải căn trái, bên trái căn phải (không bị cắt ở mép khung).
-            const anchor = lp.x > CX + 25 ? 'start' : lp.x < CX - 25 ? 'end' : 'middle';
-            const lx = lp.x;
             return (
               <g key={sl.group}>
-                <line x1={CX} y1={CY} x2={p.x} y2={p.y} stroke="rgba(148,163,184,0.12)" />
-                <path d={arcPath(sl.a0 + 1, sl.a1 - 1, R_MAX + 3)} fill="none" stroke="rgba(56,189,248,0.35)" strokeWidth={2} />
-                <text x={lx} y={Math.max(9, Math.min(VIEW_H - 3, lp.y + 3))} textAnchor={anchor} fontSize={8.5} fill="#67e8f9">{groupLabel(sl.group)} · {sl.count}</text>
+                <line x1={CX} y1={CY} x2={p.x} y2={p.y} stroke="rgba(255,255,255,0.08)" />
+                <path d={arcPath(sl.a0 + 1, sl.a1 - 1, R_MAX + 3)} fill="none" stroke="rgba(242,245,247,0.32)" strokeWidth={2} />
               </g>
             );
           })}
           <g className="radar-sweep" style={{ transformOrigin: `${CX}px ${CY}px` }}>
-            <line x1={CX} y1={CY} x2={CX} y2={CY - R_MAX} stroke="rgba(56,189,248,0.35)" strokeWidth={1.5} />
+            <line x1={CX} y1={CY} x2={CX} y2={CY - R_MAX} stroke="rgba(242,245,247,0.3)" strokeWidth={1.5} />
           </g>
           {layout.nodes.map(trail)}
           {layout.nodes.filter((n) => !n.core).map(node)}
           {layout.nodes.filter((n) => n.core).map(node)}
         </svg>
+        {/* Lớp chữ HTML 11px phủ lên SVG (G1) — không nhận chuột: bấm / rê vẫn vào chấm SVG bên dưới. */}
+        <div className="radar-labels" aria-hidden="true" data-testid="radar-labels">
+          <span className="radar-lbl radar-lbl-core" style={at(CX, CY - coreR + 9)}>CORE ≥{CORE_MIN}/6</span>
+          {layout.slices.length > 1 && layout.slices.map((sl) => {
+            const mid = (sl.a0 + sl.a1) / 2;
+            const lp = polar(mid, R_MAX + 10);
+            // Nhãn bên phải căn trái, bên trái căn phải (không bị cắt ở mép khung); tên dài xuống 2 dòng.
+            const anchor = lp.x > CX + 25 ? 'start' : lp.x < CX - 25 ? 'end' : 'middle';
+            return <span key={sl.group} className={`radar-lbl radar-lbl-sector is-${anchor}`} style={at(lp.x, Math.max(8, Math.min(VIEW_H - 8, lp.y)), anchor)}>{groupLabel(sl.group)} · {sl.count}</span>;
+          })}
+          {layout.nodes.map((n) => {
+            const st = viewMap.get(n.ticker)?.st ?? 'stable';
+            const sel = selectedTicker === n.ticker;
+            return (
+              <Fragment key={n.ticker}>
+                {n.core && <span className="radar-lbl radar-lbl-tk is-core" style={at(n.x, n.y)}>{n.ticker}</span>}
+                {!n.core && ringLabels.has(n.ticker) && <span className={`radar-lbl radar-lbl-tk${sel ? ' is-sel' : ''}`} style={at(n.x, n.y + n.dot + 1, 'middle', 'top')}>{n.ticker}</span>}
+                {(n.core || st !== 'stable') && <span className="radar-lbl radar-lbl-glyph" style={at(n.x + (n.core ? 0 : n.dot + 4), n.y - n.dot - (n.core ? 7 : 3))}>{STATE_GLYPH[st]}</span>}
+              </Fragment>
+            );
+          })}
+        </div>
+        {filteredEmpty && (
+          <div className="absolute inset-0 grid place-items-center" data-testid="radar-filter-empty">
+            <div className="ta-float px-3 py-2 text-center text-[12px] text-q-text-2 max-w-[240px]">
+              Không mã nào trong {listMark} {listName} có vùng mua lúc này.
+              <button type="button" onClick={toggleBuyOnly} className="ta-chip mt-2 mx-auto">Hiện lại tất cả mã</button>
+            </div>
+          </div>
+        )}
         {tip && (() => {
           const x = replay ? null : byTicker.get(tip.ticker) ?? null;
           const v = viewMap.get(tip.ticker)!;
           const price = (replay ? null : live[tip.ticker]?.price) ?? v.p ?? null;
           const chg = (replay ? null : live[tip.ticker]?.changePct) ?? v.c ?? null;
-          // Khung SVG nới 56 đơn vị mỗi bên (nhãn nhóm ngành) -> quy đổi theo bề rộng thật; tooltip (176px) luôn nằm trong thẻ.
+          // Khung SVG nới PAD_X đơn vị mỗi bên (nhãn nhóm ngành) -> quy đổi theo bề rộng thật; tooltip (176px) luôn nằm trong thẻ.
           const left = ((tip.x + PAD_X) / (VIEW_W + 2 * PAD_X)) * 100, top = (tip.y / VIEW_H) * 100;
           return (
-            <div role="tooltip" className="absolute z-20 pointer-events-none rounded-lg px-2 py-1.5 text-[10px] shadow-xl w-44"
-              style={{ left: `clamp(0px, calc(${left}% - 88px), calc(100% - 176px))`, top: `calc(${top}% + ${tip.dot + 6}px)`, background: '#0f1420', border: '1px solid rgba(56,189,248,0.35)' }}>
+            <div role="tooltip" className="ta-float absolute z-20 pointer-events-none px-2.5 py-1.5 text-[11px] w-44"
+              style={{ left: `clamp(0px, calc(${left}% - 88px), calc(100% - 176px))`, top: `calc(${top}% + ${tip.dot + 6}px)` }}>
               <div className="flex justify-between"><b className="text-slate-100 font-mono">{tip.ticker}</b><span className="text-q-text font-mono">{v.s}/6</span></div>
               <div className="text-slate-400 truncate">{x?.item?.industry ?? tip.group}{replay ? ` · ${fmtDate(replay.date)}` : ''}</div>
               <div className="flex justify-between font-mono">
@@ -488,46 +567,92 @@ export default function EliteCommandRadar() {
         })()}
       </div>
 
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-500 mt-1">
-        <span><span style={{ color: AMBER }}>●</span> Core ≥{CORE_MIN}/6 (vùng vàng) <span className="rounded border border-white/15 px-1 text-slate-400" data-testid="radar-core-desc" title="Điểm hội tụ 6 tiêu chí và ngưỡng Core chưa qua kiểm định đăng ký trước — chỉ mô tả, không phải tín hiệu có lợi thế đã chứng minh">MÔ TẢ</span></span>
-        <span>Gần tâm = nhiều tiêu chí</span>
+      {/* D5 / G5: giải trình mã đang chọn nằm NGAY dưới radar (trước đây ở cuối thẻ, cách ~900px). */}
+      {(selectedSnap && replay) || selected ? (
+        <div className="radar-focus" data-testid="radar-focus">
+          {selectedSnap && replay && <SnapEvidence v={selectedSnap} date={replay.date} />}
+          {selected && <Evidence x={selected} />}
+          {selected && sig && <SignalLayer x={sig.items[selected.ticker] ?? null} sig={sig} />}
+          {selected && buyMap.get(selected.ticker) && <BuyLayer info={buyMap.get(selected.ticker)!} />}
+        </div>
+      ) : null}
+      {selectedTicker && !selected && !replay && tickers.length > 0 && (
+        <div className="mt-2 text-[11px] text-slate-400">{isHl ? <>{selectedTicker} không thuộc {listName} (danh mục do quy tắc HL chọn).</> : <>☆ {selectedTicker} chưa có trong {listMark} {listName} — bấm <b className="text-q-text">Quan tâm</b> ở Action Center để Radar chấm hội tụ.</>}</div>
+      )}
+      <details className="radar-legend mt-2" data-testid="radar-legend">
+        <summary className="ta-chip cursor-pointer select-none w-fit">ⓘ Chú giải radar</summary>
+        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-q-text-3 mt-1.5">
+        <span><span style={{ color: CORE_C }}>◯</span> Core ≥{CORE_MIN}/6 (vòng trắng nét đứt) <span className="rounded border border-white/15 px-1 text-slate-400" data-testid="radar-core-desc" title="Điểm hội tụ 6 tiêu chí và ngưỡng Core chưa qua kiểm định đăng ký trước — chỉ mô tả, không phải tín hiệu có lợi thế đã chứng minh">MÔ TẢ</span></span>
+        <span>Gần tâm = nhiều tiêu chí (tâm 6/6 → mép 0/6, mỗi vòng đứt = 1 tiêu chí)</span>
         <span>Góc = nhóm ngành</span>
         <span>To = Smart cao</span>
-        <span><span style={{ color: CYAN }}>●</span> ổn định · <span style={{ color: AMBER }}>●</span> ⚡ bứt phá · <span style={{ color: DOWN }}>●</span> ⚠ cảnh báo (Down-Trend / F-Score thấp)</span>
+        <span><span style={{ color: CYAN }}>●</span> ổn định · <span style={{ color: MINT }}>●</span> ⚡ bứt phá · <span style={{ color: DOWN }}>●</span> ⚠ cảnh báo (Down-Trend / F-Score thấp)</span>
         <span>Viền <span style={{ color: UP }}>xanh</span>/<span style={{ color: DOWN }}>đỏ</span> = tin 3 ngày</span>
         {sig && <span><span style={{ color: UP }}>◆</span>/<span style={{ color: DOWN }}>◆</span> Stealth 20 tích luỹ/phân phối{stealthEdge ? ' (đã kiểm định)' : ' (rỗng = chưa đạt kiểm định)'}</span>}
         <span>⏱ vòng <span style={{ color: UP }}>xanh</span> = trong vùng mua · <span style={{ color: AMBER }}>vàng</span> = ≤ {SOON_SESSIONS} phiên · nét đứt = gần đạt kiểm định</span>
         <span data-testid="radar-timeline-note">Tiêu chí 6 dùng vùng "đạt kiểm định" của Timeline — rà soát 07/11: tỷ lệ đạt ngang dữ liệu giả, chỉ tham khảo lịch.</span>
-      </div>
+        <span>Vòng chấm chấm ngoài = cửa sổ cổ tức W1–W5 (MÔ TẢ) — tiêu chí 6 chấm theo Timeline gốc (còn W1–W5), vòng điểm mua theo Timeline Elite (TO-v1) — cố ý theo quyết định Q2 20/11.</span>
+        </div>
+      </details>
+      {sig && !replay && (
+        <div className="ta-card-2 mt-2 px-2.5 py-2" aria-label="Tín hiệu dòng tiền">
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="ta-label flex flex-wrap items-center gap-x-1.5 gap-y-0.5" style={{ color: VIOLET }}>
+              <span>TÍN HIỆU DÒNG TIỀN · ◆ STEALTH 20</span>{stealthEdge && <span className="ta-chip ta-chip-mint whitespace-nowrap shrink-0" data-testid="radar-stealth-edge">ĐÃ KIỂM ĐỊNH</span>}
+            </div>
+            {sig.asOf && <span className="text-[11px] text-slate-500 font-mono shrink-0">phiên {fmtDate(sig.asOf)}</span>}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-0.5 leading-snug">{stealthProof(sig)}.</div>
+          {stealthOn.length ? (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {stealthOn.map(([t, v]) => (
+                <button key={t} type="button" onClick={() => selectTicker(t)} title={`${t}: Stealth 20 z ${zTxt(v!.stealth20.z)} — ${stealthText(v!.stealth20.direction)}`}
+                  className="text-[11px] px-1.5 py-0.5 rounded border font-mono hover:bg-white/5"
+                  style={{ color: v!.stealth20.direction > 0 ? UP : DOWN, borderColor: v!.stealth20.direction > 0 ? 'rgba(52,211,153,0.4)' : 'rgba(251,113,133,0.4)' }}>
+                  ◆ {t} {v!.stealth20.direction > 0 ? '▲' : '▼'} {zTxt(v!.stealth20.z)}
+                </button>
+              ))}
+            </div>
+          ) : <div className="text-[11px] text-slate-500 mt-1">Không mã nào trong {listMark} {listName} đang bật Stealth 20 ({sig.freshFrom ? `từ ${fmtDate(sig.freshFrom)}` : '3 phiên gần nhất'}).</div>}
+          <div className="text-[11px] text-slate-500 mt-1 leading-snug">
+            ◐ Ý đồ HMM: <span style={{ color: UP }}>Gom {intents.filter((v) => v!.intent!.direction > 0).length}</span> · <span style={{ color: DOWN }}>Xả {intents.filter((v) => v!.intent!.direction < 0).length}</span> mã — chỉ tham khảo (chưa có lợi thế thống kê).
+            {' '}✦ Mô hình thích ứng: {sig.adaptiveModels.some((m) => m.active)
+              ? `đang dùng T+${sig.adaptiveModels.filter((m) => m.active).map((m) => m.horizon).join('/')}`
+              : 'chưa đạt kiểm định ngoài mẫu (không hiển thị xác suất)'}.
+            {noFlow > 0 && ` ${noFlow} mã chưa có dữ liệu dòng tiền (bổ sung dần mỗi đêm).`}
+          </div>
+        </div>
+      )}
+      {signals.error && !replay && <div className="mt-1 text-[11px] text-slate-500">Lớp tín hiệu dòng tiền tạm thời không tải được.</div>}
 
       {!replay && tickers.length > 0 && (
-        <div className="mt-2 rounded-lg px-2 py-1.5" style={{ background: 'rgba(52,211,153,0.04)', border: '1px solid rgba(52,211,153,0.2)' }} aria-label="Điểm mua sắp tới" data-testid="radar-buy-strip">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="text-[10px] tracking-wider font-semibold text-emerald-300">⏱ ĐIỂM MUA {CHIP_SESSIONS} PHIÊN TỚI · {listMark} {listName}</div>
-            <span className="text-[10px] text-slate-500 shrink-0">Timeline tab Cổ tức · chỉ mã trên Radar</span>
+        <div className="ta-card-2 mt-2 px-2.5 py-2" aria-label="Điểm mua sắp tới" data-testid="radar-buy-strip">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="ta-label" style={{ color: VIOLET }}>⏱ ĐIỂM MUA {CHIP_SESSIONS} PHIÊN TỚI · {listMark} {listName}</div>
+            <span className="text-[11px] text-slate-500">Timeline tab Cổ tức · chỉ mã trên Radar</span>
           </div>
           {timeline.data && buyTimingFreshness(timeline.meta) && (
-            <div className={`text-[10px] mt-0.5 ${timeline.meta?.stale ? 'text-amber-300' : 'text-slate-500'}`} data-testid="radar-buy-source">{buyTimingFreshness(timeline.meta)!.text}</div>
+            <div className={`text-[11px] mt-0.5 ${timeline.meta?.stale ? 'text-amber-300' : 'text-slate-500'}`} data-testid="radar-buy-source">{buyTimingFreshness(timeline.meta)!.text}</div>
           )}
-          {timeline.loading && !timeline.data ? <div className="text-[10px] text-slate-500 mt-1">Đang tải Timeline điểm mua…</div>
-            : timeline.error && !timeline.data ? <div className="text-[10px] text-amber-300/80 mt-1" data-testid="radar-buy-error" title={timeline.error}>Timeline điểm mua tạm thời không tải được — không có nghĩa là không có điểm mua.</div>
+          {timeline.loading && !timeline.data ? <div className="text-[11px] text-slate-500 mt-1">Đang tải Timeline điểm mua…</div>
+            : timeline.error && !timeline.data ? <div className="text-[11px] text-amber-300/80 mt-1" data-testid="radar-buy-error" title={timeline.error}>Timeline điểm mua tạm thời không tải được — không có nghĩa là không có điểm mua.</div>
             : buyChips.length ? (
               <div className="flex flex-wrap gap-1 mt-1">
                 {buyChips.map(({ row: r, ring }) => (
                   <button key={r.id} type="button" onClick={() => selectTicker(r.ticker)} data-testid="radar-buy-chip"
                     title={`${r.ticker} · ${r.windowLabel} · ${fmtDate(r.entryFromDate)}→${fmtDate(r.entryToDate)} · thắng ${Math.round(r.winRate * 100)}%${r.tier === 'NEAR' ? ` · gần đạt: ${r.missing.join('; ')}` : ''}`}
-                    className="text-[10px] px-1.5 py-0.5 rounded border font-mono hover:bg-white/5"
+                    className="text-[11px] px-1.5 py-0.5 rounded border font-mono hover:bg-white/5"
                     style={{ color: RING_COLOR[ring], borderColor: `${RING_COLOR[ring]}66`, borderStyle: r.tier === 'NEAR' ? 'dashed' : 'solid' }}>
                     {r.status === 'IN_WINDOW' ? '●' : '⏱'} {r.ticker} {r.kind === 'DIVIDEND' ? 'CT' : 'KQ'} {r.status === 'IN_WINDOW' ? 'trong vùng' : `${r.sessionsToEntry}p`}
                   </button>
                 ))}
               </div>
-            ) : <div className="text-[10px] text-slate-500 mt-1">Không mã nào trong {listMark} {listName} có vùng mua trong {CHIP_SESSIONS} phiên tới{buyMap.size ? ` (${buyMap.size} mã có vùng mua xa hơn)` : ''}.</div>}
+            ) : <div className="text-[11px] text-slate-500 mt-1">Không mã nào trong {listMark} {listName} có vùng mua trong {CHIP_SESSIONS} phiên tới{buyMap.size ? ` (${buyMap.size} mã có vùng mua xa hơn)` : ''}.</div>}
           {buyEvents.length > 0 && (
             <ul className="mt-1 space-y-0.5" aria-label="Sự kiện điểm mua">
               {buyEvents.map((e) => (
                 <li key={e.notifyKey}>
-                  <button type="button" onClick={() => selectTicker(e.ticker)} className="text-left text-[10.5px] hover:underline" style={{ color: e.kind === 'enter_buy_window' ? UP : AMBER }}>
+                  <button type="button" onClick={() => selectTicker(e.ticker)} className="text-left text-[11px] hover:underline" style={{ color: e.kind === 'enter_buy_window' ? UP : AMBER }}>
                     {e.kind === 'enter_buy_window' ? '◎' : '⏳'} {e.text}
                   </button>
                 </li>
@@ -537,41 +662,10 @@ export default function EliteCommandRadar() {
         </div>
       )}
 
-      {sig && !replay && (
-        <div className="mt-2 rounded-lg px-2 py-1.5" style={{ background: 'rgba(167,139,250,0.05)', border: '1px solid rgba(167,139,250,0.22)' }} aria-label="Tín hiệu dòng tiền">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="text-[10px] tracking-wider font-semibold" style={{ color: VIOLET }}>
-              TÍN HIỆU DÒNG TIỀN · ◆ STEALTH 20 {stealthEdge && <span className="ml-1 px-1 rounded text-[10px] text-emerald-300 border border-emerald-500/40">ĐÃ KIỂM ĐỊNH</span>}
-            </div>
-            {sig.asOf && <span className="text-[10px] text-slate-500 font-mono shrink-0">phiên {fmtDate(sig.asOf)}</span>}
-          </div>
-          <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">{stealthProof(sig)}.</div>
-          {stealthOn.length ? (
-            <div className="flex flex-wrap gap-1 mt-1">
-              {stealthOn.map(([t, v]) => (
-                <button key={t} type="button" onClick={() => selectTicker(t)} title={`${t}: Stealth 20 z ${zTxt(v!.stealth20.z)} — ${stealthText(v!.stealth20.direction)}`}
-                  className="text-[10px] px-1.5 py-0.5 rounded border font-mono hover:bg-white/5"
-                  style={{ color: v!.stealth20.direction > 0 ? UP : DOWN, borderColor: v!.stealth20.direction > 0 ? 'rgba(52,211,153,0.4)' : 'rgba(251,113,133,0.4)' }}>
-                  ◆ {t} {v!.stealth20.direction > 0 ? '▲' : '▼'} {zTxt(v!.stealth20.z)}
-                </button>
-              ))}
-            </div>
-          ) : <div className="text-[10px] text-slate-500 mt-1">Không mã nào trong {listMark} {listName} đang bật Stealth 20 ({sig.freshFrom ? `từ ${fmtDate(sig.freshFrom)}` : '3 phiên gần nhất'}).</div>}
-          <div className="text-[10px] text-slate-500 mt-1 leading-snug">
-            ◐ Ý đồ HMM: <span style={{ color: UP }}>Gom {intents.filter((v) => v!.intent!.direction > 0).length}</span> · <span style={{ color: DOWN }}>Xả {intents.filter((v) => v!.intent!.direction < 0).length}</span> mã — chỉ tham khảo (chưa có lợi thế thống kê).
-            {' '}✦ Mô hình thích ứng: {sig.adaptiveModels.some((m) => m.active)
-              ? `đang dùng T+${sig.adaptiveModels.filter((m) => m.active).map((m) => m.horizon).join('/')}`
-              : 'chưa đạt kiểm định ngoài mẫu (không hiển thị xác suất)'}.
-            {noFlow > 0 && ` ${noFlow} mã chưa có dữ liệu dòng tiền (bổ sung dần mỗi đêm).`}
-          </div>
-        </div>
-      )}
-      {signals.error && !replay && <div className="mt-1 text-[10px] text-slate-500">Lớp tín hiệu dòng tiền tạm thời không tải được.</div>}
-
       {history.enabled && (
-        <div className="mt-2 rounded-lg px-2 py-1.5" style={{ background: 'rgba(56,189,248,0.04)', border: '1px solid rgba(56,189,248,0.15)' }}>
-          <div className="flex items-center gap-2 text-[10px]">
-            <span className="text-[10px] tracking-wider text-slate-500 font-semibold shrink-0">LỊCH SỬ</span>
+        <div className="ta-card-2 mt-2 px-2.5 py-2" data-testid="radar-history">
+          <div className="flex items-center gap-2 text-[11px]">
+            <span className="text-[11px] tracking-wider text-slate-500 font-semibold shrink-0">LỊCH SỬ</span>
             {pastDates.length > 0 ? (
               <>
                 <button type="button" onClick={() => { if (playing) setPlaying(false); else { setViewDate(null); setPlaying(true); } }}
@@ -585,7 +679,7 @@ export default function EliteCommandRadar() {
               </>
             ) : <span className="flex-1 text-slate-500">Lịch sử bắt đầu từ hôm nay — mỗi ngày giao dịch lưu 1 ảnh chụp.</span>}
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">
+          <div className="text-[11px] text-slate-500 mt-0.5">
             {history.error ? <span className="text-rose-300">Không tải được lịch sử: {history.error}</span>
               : history.saveError ? <span className="text-rose-300">Chưa lưu được ảnh chụp: {history.saveError}</span>
               : history.saving ? 'Đang lưu ảnh chụp hôm nay…'
@@ -600,46 +694,28 @@ export default function EliteCommandRadar() {
 
       {history.enabled && (replay || ready) && (
         <div className="mt-2">
-          <div className="text-[10px] tracking-wider text-slate-500 font-semibold mb-0.5">
+          <div className="text-[11px] tracking-wider text-slate-500 font-semibold mb-0.5">
             SỰ KIỆN RADAR {prevSnap ? <span className="font-normal tracking-normal">· {replay ? fmtDate(replay.date) : 'hiện tại'} so với {fmtDate(prevSnap.date)}</span> : null}
           </div>
           {events.length ? (
             <ul className="space-y-0.5">
               {events.slice(0, 8).map((e) => (
                 <li key={`${e.kind}-${e.ticker}`}>
-                  <button type="button" onClick={() => selectTicker(e.ticker)} className="text-left text-[10.5px] hover:underline"
+                  <button type="button" onClick={() => selectTicker(e.ticker)} className="text-left text-[11px] hover:underline"
                     style={{ color: e.tone === 'up' ? UP : e.tone === 'down' ? DOWN : '#cbd5e1' }}>
                     {e.kind === 'enter_core' ? '◎' : e.kind === 'leave_core' ? '○' : e.kind === 'stealth_on' ? '◆' : e.tone === 'up' ? '▲' : '▼'} {e.text}
                   </button>
                 </li>
               ))}
-              {events.length > 8 && <li className="text-[10px] text-slate-500">+{events.length - 8} sự kiện khác</li>}
+              {events.length > 8 && <li className="text-[11px] text-slate-500">+{events.length - 8} sự kiện khác</li>}
             </ul>
           ) : (
-            <div className="text-[10px] text-slate-500">{prevSnap ? 'Không có thay đổi đáng kể (vào/ra Core, ±2 tiêu chí, đổi trạng thái).' : 'Chưa có ảnh chụp ngày trước để so sánh.'}</div>
+            <div className="text-[11px] text-slate-500">{prevSnap ? 'Không có thay đổi đáng kể (vào/ra Core, ±2 tiêu chí, đổi trạng thái).' : 'Chưa có ảnh chụp ngày trước để so sánh.'}</div>
           )}
         </div>
       )}
 
-      {selectedSnap && replay && <SnapEvidence v={selectedSnap} date={replay.date} />}
-      {selected && <Evidence x={selected} />}
-      {selected && sig && <SignalLayer x={sig.items[selected.ticker] ?? null} sig={sig} />}
-      {selected && buyMap.get(selected.ticker) && <BuyLayer info={buyMap.get(selected.ticker)!} />}
-      {selectedTicker && !selected && !replay && tickers.length > 0 && (
-        <div className="mt-2 text-[10.5px] text-slate-400">{isHl ? <>{selectedTicker} không thuộc {listName} (danh mục do quy tắc HL chọn).</> : <>☆ {selectedTicker} chưa có trong {listMark} {listName} — bấm <b className="text-q-text">Quan tâm</b> ở Action Center để Radar chấm hội tụ.</>}</div>
-      )}
-      {risk && (
-        <div className="mt-2 rounded-lg px-2.5 py-1.5 text-[10.5px]" style={{
-          background: risk.level === 'high' ? 'rgba(244,63,94,0.08)' : risk.level === 'medium' ? 'rgba(245,158,11,0.08)' : 'rgba(52,211,153,0.07)',
-          border: `1px solid ${risk.level === 'high' ? 'rgba(244,63,94,0.35)' : risk.level === 'medium' ? 'rgba(245,158,11,0.35)' : 'rgba(52,211,153,0.3)'}`,
-        }}>
-          <b style={{ color: risk.level === 'high' ? DOWN : risk.level === 'medium' ? AMBER : UP }}>
-            Rủi ro tập trung: {risk.level === 'low' ? 'Thấp' : risk.level === 'medium' ? 'Trung bình' : 'Cao'}.
-          </b>{' '}<span className="text-slate-300">{risk.note}</span>
-        </div>
-      )}
-      {digest && <div className="mt-2 text-[10.5px] text-slate-300 leading-snug">{digest.text}</div>}
-      {missingSources.length > 0 && <div className="mt-1 text-[10px] text-slate-500">Đang chờ dữ liệu: {missingSources.join(', ')} (chưa tính là "không đạt").</div>}
+      {missingSources.length > 0 && <div className="mt-1 text-[11px] text-slate-500">Đang chờ dữ liệu: {missingSources.join(', ')} (chưa tính là "không đạt").</div>}
     </Card>
   );
 }

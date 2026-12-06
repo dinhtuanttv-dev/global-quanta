@@ -124,3 +124,34 @@ export function arcPath(a0: number, a1: number, r: number): string {
 }
 
 export const polar = toXY;
+
+/**
+ * RD-R1 (06/12/2026): chọn nhãn mã Ring hiển thị ở cỡ chữ THẬT (lớp HTML 11px phủ lên SVG) sao cho không đè nhau / đè chấm khác.
+ * Ưu tiên: mã đang chọn > điểm cao > Smart cao. Mã Core luôn có nhãn (vẽ trong chấm). Mã không được nhãn vẫn xem bằng rê chuột / chạm / bàn phím.
+ * @param pxPerUnit số px hiển thị cho 1 đơn vị toạ độ radar (bề rộng SVG thật / bề rộng viewBox).
+ */
+export function placeRingLabels(
+  nodes: LayoutNode[], pxPerUnit: number,
+  { selected = null, charPx = 7, fontPx = 11 }: { selected?: string | null; charPx?: number; fontPx?: number } = {},
+): Set<string> {
+  const k = pxPerUnit > 0 ? pxPerUnit : 1;
+  type Box = { x0: number; y0: number; x1: number; y1: number };
+  const hit = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const dotBox = (n: LayoutNode): Box => ({ x0: (n.x - n.dot) * k, y0: (n.y - n.dot) * k, x1: (n.x + n.dot) * k, y1: (n.y + n.dot) * k });
+  const labelBox = (n: LayoutNode): Box => {
+    const w = n.ticker.length * charPx + 4, cx = n.x * k, top = (n.y + n.dot) * k + 1;
+    return { x0: cx - w / 2, y0: top, x1: cx + w / 2, y1: top + fontPx + 2 };
+  };
+  const out = new Set<string>();
+  const placed: Box[] = [];
+  const cand = nodes.filter((n) => !n.core && (n.showLabel || n.ticker === selected))
+    .sort((a, b) => Number(b.ticker === selected) - Number(a.ticker === selected) || b.score - a.score || (b.smart ?? -1) - (a.smart ?? -1) || a.ticker.localeCompare(b.ticker));
+  for (const n of cand) {
+    const box = labelBox(n);
+    if (placed.some((p) => hit(p, box))) continue;
+    if (nodes.some((m) => m !== n && hit(dotBox(m), box))) continue;
+    placed.push(box);
+    out.add(n.ticker);
+  }
+  return out;
+}

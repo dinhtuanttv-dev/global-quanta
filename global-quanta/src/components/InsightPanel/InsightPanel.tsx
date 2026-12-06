@@ -1,12 +1,14 @@
 import EliteCommandRadar from './EliteCommandRadar';
 import ActionCenter from './ActionCenter';
 import NewsFeed from './NewsFeed';
+import '../../styles/q-glass.css';
+import '../../styles/insight-glass.css';
 
-/** Cột phải — QUANTA UI v2 (U2): lớp .q-ui, tiêu đề theo chuẩn nút tab, một màu nhấn xanh; vàng chỉ cho cảnh báo. */
+/** Cột phải — QUANTA UI v2 (U2) + chuẩn kính dùng chung (.q-glass, RD-R1 06/12/2026): cùng token với tab Tổng quan / Kỹ thuật; vàng chỉ cho cảnh báo. */
 export default function InsightPanel() {
   return (
     <div className="insight tw-scope q-ui">
-      <div className="flex flex-col gap-3 p-3">
+      <div className="q-glass insight-glass flex flex-col gap-3" data-testid="insight-glass">
         <EliteCommandRadar />
         <ActionCenter />
         <NewsFeed />
