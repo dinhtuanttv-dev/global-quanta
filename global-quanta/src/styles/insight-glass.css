@@ -1,0 +1,27 @@
+/* CỘT PHẢI THEO CHUẨN KÍNH (RD-R1 06/12/2026, docs/radar-upgrade/01): Radar · Action Center · Tin tức dùng chung .q-glass
+   với tab Tổng quan / Kỹ thuật (token trong q-glass.css). Hàng rào: chữ ≥ 11px; vàng chỉ cho cảnh báo; blur chỉ ở thẻ cấp 1. */
+.q-ui .q-glass.insight-glass { padding: 12px; border-radius: 0; min-height: 100%; }
+.q-ui .q-glass.insight-glass .text-\[10\.5px\] { font-size: 11px; }
+
+/* Dải số liệu đầu Radar: 4 ô một hàng. */
+.insight-glass .radar-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--ta-glass-2); border: 1px solid var(--q-line); border-radius: 14px; }
+.insight-glass .radar-kpi { padding: 7px 9px; border-right: 1px solid var(--q-line); min-width: 0; }
+.insight-glass .radar-kpi:last-child { border-right: 0; }
+.insight-glass .radar-kpi-val { margin-top: 2px; font-size: 20px; font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--q-text); }
+
+/* Lớp chữ HTML phủ lên SVG radar: cỡ chữ THẬT, không co theo viewBox. */
+.radar-labels { position: absolute; inset: 0; pointer-events: none; }
+.radar-lbl { position: absolute; white-space: nowrap; font-size: 11px; line-height: 1; }
+.radar-lbl-tk { font-family: var(--q-font-mono, ui-monospace, monospace); color: var(--q-text-3, #9aa5ae); }
+.radar-lbl-tk.is-sel { color: #f8fafc; font-weight: 600; }
+.radar-lbl-tk.is-core { color: #f8fafc; font-weight: 700; letter-spacing: -0.03em; }
+.radar-lbl-core { letter-spacing: 0.18em; color: rgba(242, 245, 247, 0.62); }
+.radar-lbl-sector { color: var(--q-text-2, #c9d1d8); white-space: normal; max-width: 62px; line-height: 1.15; }
+.radar-lbl-sector.is-start { text-align: left; }
+.radar-lbl-sector.is-end { text-align: right; }
+.radar-lbl-sector.is-middle { text-align: center; max-width: 120px; }
+
+/* Giải trình mã đang chọn — ngay dưới radar. */
+.insight-glass .radar-focus { margin-top: 8px; padding: 2px 10px 8px; background: var(--ta-glass-2); border: 1px solid var(--q-line-2); border-radius: 14px; }
+.radar-legend > summary { list-style: none; }
+.radar-legend > summary::-webkit-details-marker { display: none; }

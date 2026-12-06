@@ -36,7 +36,7 @@ function Sparkline({ closes, ma20, stop }: { closes: number[]; ma20: number | nu
   const up = closes[closes.length - 1] >= closes[0];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-14 block" role="img" aria-label={`Giá ${closes.length} phiên gần nhất`}>
-      {ma20 && <line x1={0} x2={W} y1={y(ma20)} y2={y(ma20)} stroke="rgba(56,189,248,0.5)" strokeDasharray="3 3" />}
+      {ma20 && <line x1={0} x2={W} y1={y(ma20)} y2={y(ma20)} stroke="rgba(242,245,247,0.45)" strokeDasharray="3 3" />}
       {stop && <line x1={0} x2={W} y1={y(stop)} y2={y(stop)} stroke="rgba(251,113,133,0.55)" strokeDasharray="2 3" />}
       <polyline points={pts} fill="none" stroke={up ? UP : DOWN} strokeWidth={1.6} />
     </svg>
@@ -46,7 +46,7 @@ function Sparkline({ closes, ma20, stop }: { closes: number[]; ma20: number | nu
 function Level({ label, value, hint, color }: { label: string; value: string; hint?: string; color?: string }) {
   return (
     <div className="rounded px-1.5 py-1" style={{ background: 'rgba(255,255,255,0.03)' }} title={hint}>
-      <div className="text-[10px] text-slate-500">{label}</div>
+      <div className="text-[11px] text-slate-500">{label}</div>
       <div className="font-mono text-[11px]" style={{ color: color ?? '#e2e8f0' }}>{value}</div>
     </div>
   );
@@ -67,7 +67,7 @@ export default function ActionCenter() {
   const inList = Boolean(ticker && radar.tickers.includes(ticker));
   const research = useResearchSymbol(ticker ?? null);
 
-  const { data: ohlcv } = useSWR(
+  const { data: ohlcv, error: ohlcvError, isLoading: ohlcvLoading } = useSWR(
     ticker && isMarketGatewayEnabled() ? ['ac-ohlcv', ticker] : null,
     () => getOhlcv(ticker!, { limit: 80 }),
     { revalidateOnFocus: false, dedupingInterval: 5 * 60_000 },
@@ -88,7 +88,7 @@ export default function ActionCenter() {
   if (!ticker) {
     return (
       <Card id="action" title={<>Action Center <AiChip /></>}>
-        <div className="text-[10.5px] text-slate-400">Chọn 1 mã trên Radar hoặc bấm một dòng trong Bảng Siêu Quét để xem chi tiết hành động.</div>
+        <div className="text-[11px] text-slate-400">Chọn 1 mã trên Radar hoặc bấm một dòng trong Bảng Siêu Quét để xem chi tiết hành động.</div>
       </Card>
     );
   }
@@ -104,23 +104,24 @@ export default function ActionCenter() {
     if (before) showToast(`Đã loại ${ticker} khỏi ★ ${radar.listName}`, () => restoreList(before));
   };
   const score = scored?.score ?? null;
+  // D4 (RD-R1): điểm x/6 và giải trình đã ở khối "mã đang chọn" ngay dưới Radar — ở đây chỉ còn trạng thái ngắn.
   const stateLine = core
-    ? `${core.state === 'stable' ? '🛡' : core.state === 'breakout' ? '⚡' : '⚠'} ${core.stateLabel} · Core ${score}/6`
-    : score !== null ? `Ring · ${score}/6 tiêu chí — còn ${Math.max(0, CORE_MIN - score)} để vào Core` : `Chưa có trong ★ ${radar.listName}`;
+    ? `${core.state === 'stable' ? '🛡' : core.state === 'breakout' ? '⚡' : '⚠'} ${core.stateLabel} · Core`
+    : score !== null ? `Ring — còn ${Math.max(0, CORE_MIN - score)} tiêu chí để vào Core` : `Chưa có trong ★ ${radar.listName}`;
   const vsMa = (ma: number | null) => (ma && price ? ((price / ma - 1) * 100) : null);
 
   return (
     <Card id="action" title={<>Action Center <AiChip /></>}>
       <div className="flex items-center gap-2.5">
         <div className="w-10 h-10 rounded-lg flex items-center justify-center font-mono text-[11px] font-bold text-q-text shrink-0"
-          style={{ background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.3)' }}>{ticker}</div>
+          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid var(--q-line-2)' }}>{ticker}</div>
         <div className="min-w-0">
           <div className="text-[12.5px] font-semibold text-slate-100 truncate">{item?.companyName ?? core?.name ?? ticker}</div>
-          <div className="text-[10px] text-slate-400 truncate">{stateLine}</div>
+          <div className="text-[11px] text-slate-400 truncate">{stateLine}</div>
         </div>
         <div className="ml-auto text-right">
           <div className="font-mono text-sm font-semibold text-slate-100">{fmt(price)}</div>
-          <div className="font-mono text-[10.5px]" style={{ color: (changePct ?? 0) >= 0 ? UP : DOWN }}>{pctTxt(changePct)}</div>
+          <div className="font-mono text-[11px]" style={{ color: (changePct ?? 0) >= 0 ? UP : DOWN }}>{pctTxt(changePct)}</div>
         </div>
       </div>
 
@@ -134,11 +135,16 @@ export default function ActionCenter() {
           ✕ Loại bỏ
         </button>
       </div>
-      <div className="text-[10px] text-slate-500 mt-1" data-testid="action-list-note">{hlSource ? <>Radar đang hiện {radar.listName} — danh mục do quy tắc HL chọn, không thêm / bỏ mã bằng tay. Đổi nguồn ở ô chọn của Radar để dùng ★ danh mục của anh.</> : <>Quan tâm / Loại bỏ = thêm / bỏ mã khỏi ★ {radar.listName} (Radar, tin tức, giá realtime đổi theo).</>}</div>
+      <div className="text-[11px] text-slate-500 mt-1" data-testid="action-list-note">{hlSource ? <>Radar đang hiện {radar.listName} — danh mục do quy tắc HL chọn, không thêm / bỏ mã bằng tay. Đổi nguồn ở ô chọn của Radar để dùng ★ danh mục của anh.</> : <>Quan tâm / Loại bỏ = thêm / bỏ mã khỏi ★ {radar.listName} (Radar, tin tức, giá realtime đổi theo).</>}</div>
 
+      {!levels && isMarketGatewayEnabled() && (
+        <div className="mt-2.5 text-[11px] text-q-text-3" data-testid="action-ohlcv-state">
+          {ohlcvError ? 'Không tải được 60 phiên giá — mức giá then chốt tạm ẩn.' : ohlcvLoading ? 'Đang tải 60 phiên giá…' : null}
+        </div>
+      )}
       {levels && (
         <>
-          <div className="mt-2.5 text-[10px] text-slate-500 flex justify-between">
+          <div className="mt-2.5 text-[11px] text-slate-500 flex justify-between">
             <span>60 phiên · <span className="text-q-text-2">- - MA20</span> · <span className="text-rose-400">- - dừng lỗ gợi ý</span></span>
             <button type="button" onClick={() => focusTickerInScanner(ticker)} className="text-q-text hover:text-q-text">Mở phân tích ↗</button>
           </div>
@@ -158,8 +164,8 @@ export default function ActionCenter() {
       )}
 
       <div className="mt-2.5 rounded-lg p-2" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-        <div className="text-[10px] tracking-wider text-slate-500 font-semibold mb-1">MÁY TÍNH KHỐI LƯỢNG THEO RỦI RO</div>
-        <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+        <div className="text-[11px] tracking-wider text-slate-500 font-semibold mb-1">MÁY TÍNH KHỐI LƯỢNG THEO RỦI RO</div>
+        <div className="grid grid-cols-3 gap-1.5 text-[11px]">
           <label className="flex flex-col gap-0.5 text-slate-500">Vốn (đ)
             <input inputMode="numeric" value={capital.toLocaleString('vi-VN')} aria-label="Vốn"
               onChange={(e) => { const v = Number(e.target.value.replace(/\D/g, '')) || 0; setCapital(v); save('gq.ac.capital', v); }}
@@ -176,7 +182,7 @@ export default function ActionCenter() {
               className="bg-black/40 border border-white/10 rounded px-1.5 py-0.5 text-slate-200 font-mono w-full" />
           </label>
         </div>
-        <div className="text-[10.5px] mt-1.5" aria-live="polite">
+        <div className="text-[11px] mt-1.5" aria-live="polite">
           {size ? (
             <>
               <b className="text-q-text font-mono">{size.shares.toLocaleString('vi-VN')} CP</b>
@@ -188,9 +194,9 @@ export default function ActionCenter() {
 
       <PriceAlertBox ticker={ticker} price={price} levels={levels} />
 
-      <div className="text-[10px] text-slate-400 mt-2">Gợi ý khung nắm giữ (theo quy tắc): <b className="text-slate-200 font-medium">{core ? core.holdSuggestion : 'Theo dõi — chưa đủ điều kiện Core'}</b></div>
+      <div className="text-[11px] text-slate-400 mt-2">Gợi ý khung nắm giữ (theo quy tắc): <b className="text-slate-200 font-medium">{core ? core.holdSuggestion : 'Theo dõi — chưa đủ điều kiện Core'}</b></div>
       {research.data?.asOf && (
-        <div className="mt-2 text-[10px] text-slate-400">
+        <div className="mt-2 text-[11px] text-slate-400">
           <div className="mb-1 text-q-text-2">Điểm dòng tiền thích ứng (AI tự học) — xác suất mạnh hơn trung vị thị trường:</div>
           <AdaptiveScoreBody data={research.data} compact />
         </div>

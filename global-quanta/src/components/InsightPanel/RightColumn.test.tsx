@@ -138,6 +138,38 @@ describe("Cột phải: Radar + Action Center thế hệ mới", () => {
     expect(el.querySelector('[role="tooltip"]')?.textContent).toContain("Ngân hàng");
   });
 
+  it("RD-R1: chữ radar là lớp HTML (không còn <text> trong SVG); mã chọn giải trình ngay dưới radar; Core '—' khi thiếu nguồn; chú giải gập", async () => {
+    const el = await mount(<EliteCommandRadar />, ["AAA", "BBB"]);
+    expect(el.querySelectorAll("svg text")).toHaveLength(0);
+    const labels = el.querySelector('[data-testid="radar-labels"]')!;
+    expect(labels.textContent).toContain("Tài chính · 1");
+    expect(labels.textContent).toContain("CORE ≥4/6");
+    expect(el.querySelectorAll("svg [data-hit]")).toHaveLength(2);
+    // Các nguồn Project A lỗi trong bộ test -> Core chưa đủ nguồn: "—", không in "0" như số thật (G8).
+    expect(el.querySelector('[data-testid="radar-kpi-core"]')!.textContent).toMatch(/Core—thiếu \d+ nguồn/);
+    const legend = el.querySelector('[data-testid="radar-legend"]') as HTMLDetailsElement;
+    expect(legend.open).toBe(false);
+    expect(legend.textContent).toContain("MÔ TẢ");
+    expect(legend.textContent).toMatch(/quyết định Q2 20\/11/);
+    await act(async () => { useAppStore.setState({ selectedTicker: "AAA" }); });
+    const focus = el.querySelector('[data-testid="radar-focus"]')!;
+    expect(focus.textContent).toContain("GIẢI TRÌNH HỘI TỤ");
+    // khối giải trình đứng TRƯỚC chú giải / tín hiệu / lịch sử trong thẻ
+    expect(focus.compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("RD-R1 (N1): bật lọc 'chỉ mã có điểm mua' khi không mã nào có điểm mua -> thông báo + nút hiện lại tất cả", async () => {
+    window.localStorage.setItem("gq.radar.buyOnly", "1");
+    const el = await mount(<EliteCommandRadar />, ["AAA", "BBB"]);
+    const empty = el.querySelector('[data-testid="radar-filter-empty"]')!;
+    expect(empty.textContent).toContain("Hiện lại tất cả mã");
+    expect(el.querySelectorAll('svg [role="button"]')).toHaveLength(0);
+    const btn = [...empty.querySelectorAll("button")][0] as HTMLButtonElement;
+    await act(async () => { btn.click(); });
+    expect(el.querySelector('[data-testid="radar-filter-empty"]')).toBeNull();
+    expect(el.querySelectorAll('svg [role="button"]')).toHaveLength(2);
+  });
+
   it("Radar lịch sử: tải theo tài khoản (Bearer), tua lại ngày cũ hiện sự kiện + hội tụ ngày đó; thiếu nguồn thì KHÔNG lưu ảnh chụp", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -225,7 +257,7 @@ describe("ELITE COMMAND RADAR — nhãn trung thực và nguồn danh mục Elit
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(calls.some((c) => c.url.includes("/api/elite/decision"))).toBe(true);
     expect((el.querySelector('[data-testid="radar-source"]') as HTMLSelectElement).value).toBe("__elite_hl__");
-    expect(el.textContent).toMatch(/Danh mục Elite HL: 1 mã/);
+    expect(el.querySelector('[data-testid="radar-kpis"]')!.getAttribute("aria-label")).toBe("◆ Danh mục Elite HL: 1 mã");
     expect(calls.some((c) => c.url.includes("/api/market/radar/signals") && c.url.includes("tickers=AAA") && !c.url.includes("BBB"))).toBe(true);
     await act(async () => { useAppStore.setState({ selectedTicker: "AAA" }); });
     expect(el.querySelector('[data-testid="action-list-note"]')!.textContent).toMatch(/do quy tắc HL chọn, không thêm \/ bỏ mã bằng tay/);
