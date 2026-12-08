@@ -61,3 +61,15 @@ ui-lint theo thư mục (top 60 tệp): CoTuc 406 · elite10/center 263 · ChatX
 4. Menu chính + thanh trên giữ nguyên tuyệt đối.
 5. Màu bảng điện VN (TC / trần / sàn) và xanh lá / đỏ tăng giảm giữ nguyên.
 6. Mỗi PR: vitest đạt, E2E 1920 + 390 (0 tràn ngang, 0 lỗi trang, chữ ≥ 11px ngoài biểu đồ), ui-lint không tăng.
+
+## 6. Thử nghiệm chỉ đọc: gắn `.q-glass` lên gốc 5 tab (trình duyệt, không sửa mã)
+
+| Tab | Phông sau | Chữ < 11px trước → sau | Tràn ngang |
+|---|---|---|---|
+| Thế giới | Outfit | 4 → 4 | 0 |
+| Ngành | Outfit | 105 → **105** (cỡ chữ inline `fontSize`, lớp kính không nâng được) | 0 |
+| Vĩ mô | Outfit | 18 → 18 | 0 |
+| Cơ bản | Outfit | 7 → 0 | 0 |
+| Quyết định | Outfit | 5 → 5 | 0 |
+
+Ảnh: `thu-vo-kinh-<tab>.png`. Kết luận: **vỏ kính một mình** đã đổi phông, nền, tab con viên thuốc (4 tab đã dùng `.q-subtabs`) và không gây tràn — là bước nền an toàn. Còn lại cần sửa trong từng tab: màu viết cứng (X6), kiểu thẻ / KPI (X5), nhãn trung thực (X4), chữ inline < 11px (Ngành), khung tab con lồng 2 lớp (Cơ bản), thanh tab riêng (Thế giới).
