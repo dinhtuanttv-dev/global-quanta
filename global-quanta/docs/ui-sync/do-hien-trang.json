@@ -1,0 +1,612 @@
+{
+ "tong-quan@1920": {
+  "glass": true,
+  "rootCls": "ov-root q-ui q-glass tw-scope flex flex-col gap-3",
+  "texts": 3191,
+  "small": 0,
+  "tiny": 0,
+  "fonts": [
+   [
+    "IBM Plex Mono",
+    1806
+   ],
+   [
+    "Outfit",
+    1328
+   ],
+   [
+    "Inter",
+    57
+   ]
+  ],
+  "textColors": 15,
+  "blockBgs": 1,
+  "radii": [
+   [
+    "10px",
+    1
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 3,
+  "qSubtabs": 0,
+  "tabLabels": [
+   "Bảng giao dịch257  / Thị trườngTiêu cực",
+   "Siêu Quét AI / Bảng giá"
+  ],
+  "overflow": 0,
+  "height": 9047,
+  "errors": 0
+ },
+ "phan-tich-ky-thuat@1920": {
+  "glass": true,
+  "rootCls": "ta-vnindex-tab q-glass ta-glass",
+  "texts": 176,
+  "small": 0,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Outfit",
+    128
+   ],
+   [
+    "IBM Plex Mono",
+    48
+   ]
+  ],
+  "textColors": 20,
+  "blockBgs": 7,
+  "radii": [
+   [
+    "8px",
+    13
+   ],
+   [
+    "3.35544e+07px",
+    10
+   ],
+   [
+    "14px",
+    6
+   ],
+   [
+    "10px",
+    4
+   ],
+   [
+    "22px",
+    2
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 4,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "1. Phân tích kỹ th / 2. Bộ Lọc7",
+   "Danh mục 10 / Hàng chờ 3 / Chờ nền 9"
+  ],
+  "overflow": 0,
+  "height": 1503,
+  "errors": 0
+ },
+ "ket-noi-the-gioi@1920": {
+  "glass": false,
+  "rootCls": "kntg-root q-ui rounded-xl",
+  "texts": 178,
+  "small": 4,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    164
+   ],
+   [
+    "IBM Plex Mono",
+    14
+   ]
+  ],
+  "textColors": 8,
+  "blockBgs": 8,
+  "radii": [
+   [
+    "8px",
+    11
+   ],
+   [
+    "12px",
+    4
+   ],
+   [
+    "3.35544e+07px",
+    4
+   ],
+   [
+    "10px",
+    2
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 1,
+  "qSubtabs": 0,
+  "tabLabels": [
+   "Tổng quan / Ngành Việt Nam / Thị trường & rủi r / Truyền dẫn & kịch  / Bằng chứng & nguồn"
+  ],
+  "overflow": 0,
+  "height": 2501,
+  "errors": 0
+ },
+ "phan-tich-nganh@1920": {
+  "glass": false,
+  "rootCls": "loc-nganh-tab",
+  "texts": 1010,
+  "small": 105,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    1010
+   ]
+  ],
+  "textColors": 31,
+  "blockBgs": 0,
+  "radii": [],
+  "taCards": 0,
+  "tablists": 1,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "Xoay vòng ngành &  / Cycle Fingerprint"
+  ],
+  "overflow": 0,
+  "height": 4554,
+  "errors": 0
+ },
+ "phan-tich-vi-mo@1920": {
+  "glass": false,
+  "rootCls": "",
+  "texts": 694,
+  "small": 18,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    678
+   ],
+   [
+    "IBM Plex Mono",
+    16
+   ]
+  ],
+  "textColors": 27,
+  "blockBgs": 20,
+  "radii": [
+   [
+    "3.35544e+07px",
+    84
+   ],
+   [
+    "2px",
+    24
+   ],
+   [
+    "6px",
+    14
+   ],
+   [
+    "12px",
+    13
+   ],
+   [
+    "10px",
+    5
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 1,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "1. Phân tích vĩ mô / 2. Tác động ngành  / 3. Chất xúc tác hi / 4. Event Radar / 5. Hỏi đáp xúc tác"
+  ],
+  "overflow": 0,
+  "height": 3530,
+  "errors": 0
+ },
+ "phan-tich-co-ban@1920": {
+  "glass": false,
+  "rootCls": "cf-surface-gradient rounded-2xl p-5 shadow-xl space-y-4",
+  "texts": 2924,
+  "small": 7,
+  "tiny": 0,
+  "fonts": [
+   [
+    "IBM Plex Mono",
+    1669
+   ],
+   [
+    "Inter",
+    1255
+   ]
+  ],
+  "textColors": 22,
+  "blockBgs": 13,
+  "radii": [
+   [
+    "8px",
+    493
+   ],
+   [
+    "3.35544e+07px",
+    164
+   ],
+   [
+    "10px",
+    7
+   ],
+   [
+    "12px",
+    2
+   ],
+   [
+    "16px",
+    1
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 3,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "📈 Kết quả kinh do / 💰 Cổ tức125 / ⏱ Timeline điểm mu",
+   "Chế độ cũ (neo GDK / Neo công bố (2D) ·"
+  ],
+  "overflow": 0,
+  "height": 1168,
+  "errors": 0
+ },
+ "quyet-dinh@1920": {
+  "glass": false,
+  "rootCls": "elite10-hub flex flex-col gap-3",
+  "texts": 1459,
+  "small": 5,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    1337
+   ],
+   [
+    "IBM Plex Mono",
+    122
+   ]
+  ],
+  "textColors": 27,
+  "blockBgs": 21,
+  "radii": [
+   [
+    "3.35544e+07px",
+    118
+   ],
+   [
+    "12px",
+    19
+   ],
+   [
+    "8px",
+    18
+   ],
+   [
+    "10px",
+    9
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 2,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "1. Bảng quyết định / 2. Hồ sơ 360° / 3. Phòng họp AI / 4. Bằng chứng & sổ / 5. Rủi ro danh mục",
+   "Tất cả / Công bố / Tích cực / Tiêu cực / Mã đang chọn"
+  ],
+  "overflow": 0,
+  "height": 7189,
+  "errors": 0
+ },
+ "tong-quan@390": {
+  "glass": true,
+  "rootCls": "ov-root q-ui q-glass tw-scope flex flex-col gap-3",
+  "texts": 1314,
+  "small": 257,
+  "tiny": 0,
+  "fonts": [
+   [
+    "IBM Plex Mono",
+    778
+   ],
+   [
+    "Outfit",
+    536
+   ]
+  ],
+  "textColors": 12,
+  "blockBgs": 1,
+  "radii": [
+   [
+    "10px",
+    1
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 3,
+  "qSubtabs": 0,
+  "tabLabels": [
+   "Bảng giao dịch257  / Thị trườngTiêu cực",
+   "Siêu Quét AI / Bảng giá"
+  ],
+  "overflow": 0,
+  "height": 11798,
+  "errors": 0
+ },
+ "phan-tich-ky-thuat@390": {
+  "glass": true,
+  "rootCls": "ta-vnindex-tab q-glass ta-glass",
+  "texts": 83,
+  "small": 0,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Outfit",
+    44
+   ],
+   [
+    "IBM Plex Mono",
+    39
+   ]
+  ],
+  "textColors": 10,
+  "blockBgs": 5,
+  "radii": [
+   [
+    "8px",
+    13
+   ],
+   [
+    "3.35544e+07px",
+    10
+   ],
+   [
+    "22px",
+    2
+   ],
+   [
+    "10px",
+    1
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 3,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "1. Phân tích kỹ th / 2. Bộ Lọc7",
+   "Danh mục 10 / Hàng chờ 3 / Chờ nền 9"
+  ],
+  "overflow": 0,
+  "height": 956,
+  "errors": 0
+ },
+ "ket-noi-the-gioi@390": {
+  "glass": false,
+  "rootCls": "kntg-root q-ui rounded-xl",
+  "texts": 186,
+  "small": 7,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    172
+   ],
+   [
+    "IBM Plex Mono",
+    14
+   ]
+  ],
+  "textColors": 8,
+  "blockBgs": 8,
+  "radii": [
+   [
+    "8px",
+    11
+   ],
+   [
+    "12px",
+    4
+   ],
+   [
+    "3.35544e+07px",
+    4
+   ],
+   [
+    "10px",
+    2
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 1,
+  "qSubtabs": 0,
+  "tabLabels": [
+   "Tổng quan / Ngành Việt Nam / Thị trường & rủi r / Truyền dẫn & kịch  / Bằng chứng & nguồn"
+  ],
+  "overflow": 0,
+  "height": 1317,
+  "errors": 0
+ },
+ "phan-tich-nganh@390": {
+  "glass": false,
+  "rootCls": "loc-nganh-tab",
+  "texts": 1010,
+  "small": 105,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    1010
+   ]
+  ],
+  "textColors": 31,
+  "blockBgs": 0,
+  "radii": [],
+  "taCards": 0,
+  "tablists": 1,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "Xoay vòng ngành &  / Cycle Fingerprint"
+  ],
+  "overflow": 0,
+  "height": 5903,
+  "errors": 0
+ },
+ "phan-tich-vi-mo@390": {
+  "glass": false,
+  "rootCls": "",
+  "texts": 694,
+  "small": 18,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    678
+   ],
+   [
+    "IBM Plex Mono",
+    16
+   ]
+  ],
+  "textColors": 27,
+  "blockBgs": 20,
+  "radii": [
+   [
+    "3.35544e+07px",
+    84
+   ],
+   [
+    "2px",
+    24
+   ],
+   [
+    "6px",
+    14
+   ],
+   [
+    "12px",
+    13
+   ],
+   [
+    "10px",
+    5
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 1,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "1. Phân tích vĩ mô / 2. Tác động ngành  / 3. Chất xúc tác hi / 4. Event Radar / 5. Hỏi đáp xúc tác"
+  ],
+  "overflow": 0,
+  "height": 6876,
+  "errors": 0
+ },
+ "phan-tich-co-ban@390": {
+  "glass": false,
+  "rootCls": "cf-surface-gradient rounded-2xl p-5 shadow-xl space-y-4",
+  "texts": 2917,
+  "small": 0,
+  "tiny": 0,
+  "fonts": [
+   [
+    "IBM Plex Mono",
+    1669
+   ],
+   [
+    "Inter",
+    1248
+   ]
+  ],
+  "textColors": 22,
+  "blockBgs": 13,
+  "radii": [
+   [
+    "8px",
+    493
+   ],
+   [
+    "3.35544e+07px",
+    164
+   ],
+   [
+    "10px",
+    7
+   ],
+   [
+    "12px",
+    2
+   ],
+   [
+    "16px",
+    1
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 3,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "📈 Kết quả kinh do / 💰 Cổ tức125 / ⏱ Timeline điểm mu",
+   "Chế độ cũ (neo GDK / Neo công bố (2D) ·"
+  ],
+  "overflow": 0,
+  "height": 1424,
+  "errors": 0
+ },
+ "quyet-dinh@390": {
+  "glass": false,
+  "rootCls": "elite10-hub flex flex-col gap-3",
+  "texts": 1371,
+  "small": 5,
+  "tiny": 0,
+  "fonts": [
+   [
+    "Inter",
+    1287
+   ],
+   [
+    "IBM Plex Mono",
+    84
+   ]
+  ],
+  "textColors": 27,
+  "blockBgs": 21,
+  "radii": [
+   [
+    "3.35544e+07px",
+    118
+   ],
+   [
+    "8px",
+    37
+   ],
+   [
+    "12px",
+    19
+   ],
+   [
+    "10px",
+    9
+   ]
+  ],
+  "taCards": 0,
+  "tablists": 2,
+  "qSubtabs": 1,
+  "tabLabels": [
+   "1. Bảng quyết định / 2. Hồ sơ 360° / 3. Phòng họp AI / 4. Bằng chứng & sổ / 5. Rủi ro danh mục",
+   "Tất cả / Công bố / Tích cực / Tiêu cực / Mã đang chọn"
+  ],
+  "overflow": 0,
+  "height": 15492,
+  "errors": 0
+ }
+}
