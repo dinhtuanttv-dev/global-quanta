@@ -30,3 +30,9 @@ Ba mã đứng đầu vùng mua của Elite HL (theo thứ tự R2) có hiệu s
 ## Chệch đã biết
 - Mẫu chồng lấn: một mã có thể là điều ước nhiều phiên liền, nên t bị phóng đại. Vì vậy t được tính theo **cụm phiên**: trung bình theo phiên trước, rồi mới tính t trên chuỗi đó.
 - Vào khoảng 12/2026 thị trường yếu (HL `WEAK`). Kết quả có thể chỉ phản ánh một chế độ thị trường, nên báo cáo sẽ ghi chế độ của từng phiên.
+
+## Phụ lục 10/12/2026: sổ hồi cứu không thay đổi prereg
+- Thêm sổ **WISH-r1h** (R20–R21, tệp 02). Sổ này dựng lại điều ước của 12/11–09/12 từ tài liệu Elite HL đã khoá và chấm bằng cùng phương pháp.
+- Sổ này **chỉ mô tả**. Nó **không** được cộng vào n của WISH-r1 và không được dùng cho H1–H3.
+- Phán quyết WISH-r1 vẫn chỉ dùng sổ tiến, tính từ phiên 10/12/2026.
+- Không thay đổi ngưỡng nào của prereg.
