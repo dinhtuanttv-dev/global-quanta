@@ -1,7 +1,7 @@
 // V6 (19/11/2026) — Kiểm tra giao diện tab PHÂN TÍCH VĨ MÔ trên một bản dựng thật (dinhtuan-ck hoặc vite preview).
 // Chạy: E2E_EMAIL=... E2E_PASSWORD=... [E2E_AUTH_GATEWAY=http://localhost:8787] npx -y -p playwright@1.49.1 node scripts/e2e/macro-tab.e2e.mjs https://dinhtuan-ck.vercel.app
 //       (lần đầu cần: npx -y playwright@1.49.1 install chromium). Không chứa thông tin đăng nhập trong mã.
-// Kiểm ở 2 khổ (1440, 390): đủ 5 tab con, số tab không đổi khi chuyển, 0 tràn ngang, 0 lỗi trang, 0 chữ < 10px trong tab,
+// Kiểm ở 2 khổ (1440, 390): đủ 4 tab con (PR-2 08/12 gỡ tab Chất xúc tác hiện tại), số tab không đổi khi chuyển, 0 tràn ngang, 0 lỗi trang, 0 chữ < 10px trong tab,
 // nhãn trung thực (không "liên ngân hàng" cho tỷ giá Yahoo, không "+-0,00", không "Net +…%" cho điểm ròng, không "Tỷ lệ thắng: 50%"),
 // khối nguồn có dòng hạn công bố. Thoát mã 1 nếu có điều kiện không đạt.
 import { createRequire } from "node:module";
@@ -42,14 +42,17 @@ for (const W of [1440, 390]) {
   await p.waitForTimeout(5000);
   const tabs0 = await p.locator('[role="tab"]').count();
   const sub = await p.locator('[role="tablist"][aria-label="Chất xúc tác"] [role="tab"]').count();
-  check(W, sub === 5, `5 tab con (thấy ${sub})`);
+  check(W, sub === 4, `4 tab con — đã gỡ "Chất xúc tác hiện tại" (thấy ${sub})`);
+  check(W, (await p.locator('[data-testid="world-today-strip"]').count()) === 0, "Vĩ mô không còn khối Bối cảnh thế giới (chỉ ở tab Thế giới)");
+  check(W, (await p.locator('[data-testid="domestic-brief"]').count()) === 1, "có Bản tin thị trường trong nước");
   const hub = (await p.locator('[data-testid="macro-hub"]').innerText()).replace(/\s+/g, " ");
   check(W, !/USD\/VND \(liên ngân hàng\)/.test(hub), "không còn nhãn 'liên ngân hàng' cho tỷ giá thị trường");
   check(W, !hub.includes("+-0,00"), "không có '+-0,00'");
   check(W, (await p.locator('[data-testid^="mc-release-"]').count()) > 0 || hub.includes("dự kiến"), "khối nguồn có hạn công bố");
-  // tab con 3: điểm ròng + tỷ lệ thắng
-  await p.locator("#chat-xuc-tac-catalyst-tab").click(); await p.waitForTimeout(5000);
-  const cat = (await p.locator("#chat-xuc-tac-catalyst-panel").innerText().catch(() => "")).replace(/\s+/g, " ");
+  // khối xúc tác (đã chuyển sang tab con Tác động): điểm ròng + tỷ lệ thắng
+  await p.locator("#chat-xuc-tac-impact-tab").click(); await p.waitForTimeout(5000);
+  const cat = (await p.locator('[data-testid="catalyst-impact"]').innerText().catch(() => "")).replace(/\s+/g, " ");
+  check(W, cat.length > 0, "khối Chất xúc tác theo ngành & cổ phiếu nằm trong tab con Tác động");
   check(W, !/Net [+−-]?\d[\d.,]*%/.test(cat), "điểm ròng ngành không hiển thị như phần trăm");
   check(W, !/Tỷ lệ thắng: 50%/.test(cat), "không hiện 'Tỷ lệ thắng: 50%' (giá trị mặc định)");
   for (const id of ["impact", "radar", "chat", "macro"]) { await p.locator(`#chat-xuc-tac-${id}-tab`).click(); await p.waitForTimeout(1500); }

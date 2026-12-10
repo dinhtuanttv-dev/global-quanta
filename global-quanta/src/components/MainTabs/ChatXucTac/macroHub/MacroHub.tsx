@@ -1,7 +1,8 @@
 import { MacroCenterTab } from "../../../../macro-center/src/ui/MacroCenterTab";
 import { getMarketGateway } from "../../../../config/marketGateway";
 import MacroEventsPanel from "../eventResearch/MacroEventsPanel";
-import WorldTodayStrip from "../WorldTodayStrip";
+import DomesticBrief from "./DomesticBrief";
+import { CatalystMacroCalendar } from "../CatalystSections";
 import MacroPulse from "./MacroPulse";
 import MacroUpcoming from "./MacroUpcoming";
 import BrokerConsensus from "./BrokerConsensus";
@@ -17,22 +18,25 @@ const SECTIONS: readonly [string, string][] = [
  * Trung tâm vĩ mô (Chất xúc tác › 1) — 31/10/2026. Một đầu mối: bối cảnh thế giới → nhịp số liệu → tin từ Event Radar → lịch công bố →
  * phân tích định lượng có sẵn (nhiệt kế, ma trận, chế độ, kịch bản, báo cáo). Phần phân tích giữ giao diện riêng (.mc) nên nằm ngoài tw-scope.
  */
-export default function MacroHub({ onOpenImpact, onOpenRadar }: { onOpenImpact: () => void; onOpenRadar: () => void }) {
+export default function MacroHub({ onOpenRadar }: { onOpenRadar: () => void }) {
   const go = (id: string) => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
   return (
     <div data-testid="macro-hub">
-      <WorldTodayStrip onOpenImpact={onOpenImpact} />
-      <div className="tw-scope space-y-4 py-4">
+      {/* PR-2 (08/12, docs/ui-sync/02 Q3): tab Vĩ mô chỉ phân tích TRONG NƯỚC — khối "Bối cảnh thế giới hôm nay" chỉ còn ở tab Thế giới,
+          thay bằng bản tin ngắn thị trường trong nước (quy tắc, nhãn MÔ TẢ). */}
+      <div className="tw-scope flex flex-col gap-4 pb-4">
         <header>
-          <h2 className="text-base font-semibold text-slate-50">Trung tâm vĩ mô</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 500, letterSpacing: "-0.01em", color: "var(--q-text)" }}>Trung tâm vĩ mô</h2>
           <p className="mt-0.5 text-[11px] text-slate-400">Số liệu, tin tức và lịch công bố của kinh tế Việt Nam và thế giới, cùng phân tích tác động lên chỉ số HOSE. Tham khảo — không phải khuyến nghị đầu tư.</p>
-          <nav aria-label="Mục trong Trung tâm vĩ mô" className="mt-3 flex flex-wrap gap-1.5">
-            {SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => go(id)} className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] text-slate-300 transition-colors hover:border-amber-500/50 hover:text-amber-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-amber-400">{label}</button>)}
+          {/* PR-2: thanh neo một dòng, cuộn ngang khi chật (thay 9 chip xuống dòng, bỏ màu hổ phách khi rê chuột). */}
+          <nav aria-label="Mục trong Trung tâm vĩ mô" className="q-anchor-bar mt-3" data-testid="macro-anchor-bar">
+            {SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => go(id)}>{label}</button>)}
           </nav>
         </header>
+        <DomesticBrief />
         <MacroPulse />
         <div id="mh-brief" className="min-w-0 scroll-mt-4 space-y-4">
           <AiBriefPanel />
@@ -43,7 +47,10 @@ export default function MacroHub({ onOpenImpact, onOpenRadar }: { onOpenImpact: 
             <MacroEventsPanel />
             <button type="button" onClick={onOpenRadar} className="mt-2 text-[10px] text-q-text-2 underline decoration-sky-300/30 hover:decoration-sky-300">Xem toàn bộ tin và phản ứng giá trong Event Radar →</button>
           </div>
-          <MacroUpcoming />
+          <div className="flex min-w-0 flex-col gap-3">
+            <MacroUpcoming />
+            <CatalystMacroCalendar />
+          </div>
         </div>
       </div>
       <MacroCenterTab baseUrl={getMarketGateway().baseUrl} embedded />
