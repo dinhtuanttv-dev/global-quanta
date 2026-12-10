@@ -10,6 +10,7 @@ import type { GatewaySectorRrg, SectorFlow } from "../../../../lib/locnganh/type
 import { DecisionBar as SectorDecisionBar } from "./SectorDecisionBar";
 import { SignalTrackingPanel } from "./SignalTrackingPanel";
 import { QUADRANT_VI } from "./quadrant";
+import { EvidenceBadge } from "../../../shared/glass";
 
 const pct = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "—" : `${v >= 0 ? "+" : ""}${(v * 100).toFixed(d).replace(".", ",")}%`);
 const num = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(d).replace(".", ","));
@@ -97,7 +98,7 @@ export function SectorDeepPanel({ code, sector, onClose, onFilterSector, filtere
         <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
           ICB {code} · {sector ? `${QUADRANT_VI[sector.quadrant]} (tuần đã đóng) · rổ ${sector.indexMembers} mã${sector.thin ? " · rổ mỏng" : ""} · ${sector.historyWeeks} tuần lịch sử` : ""}
         </span>
-        <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 4, background: "rgba(245,158,11,0.12)", color: "var(--q-warn)" }} title={data?.evidence.reason}>{data?.evidence.label ?? "EXPERIMENTAL"}</span>
+        <EvidenceBadge kind="exploratory" label={data?.evidence.label ?? "EXPERIMENTAL"} title={data?.evidence.reason ?? "Kiểm định đặt trước L3 không đạt — chỉ tham khảo."} />
         {onFilterSector && (
           <button type="button" onClick={() => onFilterSector(code)} data-testid="sector-filter-top20" style={{ fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 8, cursor: "pointer", border: "1px solid var(--q-line-3)", background: filtered ? "var(--q-accent)" : "transparent", color: filtered ? "#0a0a0a" : "var(--q-accent)" }}>
             {filtered ? "Đang lọc Top 20 theo ngành này" : "Lọc Top 20 theo ngành này"}

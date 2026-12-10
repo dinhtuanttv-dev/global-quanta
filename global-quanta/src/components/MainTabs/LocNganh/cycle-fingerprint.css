@@ -145,7 +145,7 @@
 .cf-es-ticker { font-size: 13px; font-weight: 600; color: var(--q-text, #f8fafc); }
 .cf-es-chip.on .cf-es-ticker { color: var(--q-text); }
 .cf-es-lane { font-size: 11px; color: var(--q-text-3, #94a3b8); }
-.cf-es-low { font-size: 10.5px; color: var(--warning, #fbbf24); }
+.cf-es-low { font-size: 11px; color: var(--warning, #fbbf24); }
 .cf-es-bottom { display: flex; align-items: center; gap: 8px; font-family: var(--q-font-mono, monospace); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .cf-es-med-txt { color: var(--q-text, #f8fafc); min-width: 48px; }
 .cf-es-p { color: var(--q-text-3, #94a3b8); }

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useAppStore } from "../../../store/useAppStore";
 import { CycleFingerprintTab } from "./CfTab";
 import SectorRotationPanel from "./timing/SectorRotationPanel";
@@ -10,6 +10,7 @@ import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import Top20V2Panel from "./Top20V2Panel";
 import { useAlphaTop20 } from "../../../hooks/useAlphaTop20";
 import { Orbit, ScanLine, type LucideIcon } from "lucide-react";
+import { GlassSubtabs, GlassTabShell } from "../../shared/glass";
 
 type SubTab = "rrg" | "fingerprint";
 const SUBTABS: { id: SubTab; label: string; icon: LucideIcon }[] = [{ id: "rrg", label: "Xoay vòng ngành & Top 20", icon: Orbit }, { id: "fingerprint", label: "Cycle Fingerprint", icon: ScanLine }];
@@ -54,31 +55,12 @@ export default function LocNganhTab() {
   }), [sectorRrg.data, ladder.data, timing.bySector, cycles.data, cycles.isLoading]);
   const focusSector = useAppStore((s) => s.focusSector);
   const openCycle = (ticker: string) => { selectTicker(ticker); setSubTab("fingerprint"); };
-  // Phím ← → / Home / End giữa các tab con (như tab con Tổng quan).
-  const tabRefs = useRef<Record<SubTab, HTMLButtonElement | null>>({ rrg: null, fingerprint: null });
-  const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const i = SUBTABS.findIndex((t) => t.id === subTab), n = SUBTABS.length;
-    const j = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
-    if (j < 0) return;
-    e.preventDefault(); setSubTab(SUBTABS[j].id); tabRefs.current[SUBTABS[j].id]?.focus();
-  };
-
   return (
-    <div className="loc-nganh-tab">
-      {/* Sub-tab: chỉ điều hướng hiển thị, không ảnh hưởng logic xoay vòng ngành / Top 20.
-          QUANTA UI v2 (28/11): thanh tab con chuẩn dự án .q-subtabs (= tab con Tổng quan) thay viên thuốc nền xanh đặc chữ đen;
-          thêm vai trò tab + phím ← → như Tổng quan. */}
-      <div className="q-subtabs" role="tablist" aria-label="Tab con của Ngành" data-testid="nganh-subtabs" style={{ marginBottom: 14, flexWrap: "nowrap", overflowX: "auto" }}>
-        {SUBTABS.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`nganh-tab-${t.id}`} aria-selected={subTab === t.id} aria-controls="nganh-panel"
-            tabIndex={subTab === t.id ? 0 : -1} ref={(el) => { tabRefs.current[t.id] = el; }} data-testid={`nganh-view-${t.id}`}
-            className="q-subtab" style={{ flexShrink: 0 }} onClick={() => setSubTab(t.id)} onKeyDown={onTabKey}>
-            <span className="q-subtab-icon" aria-hidden="true"><t.icon /></span>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div id="nganh-panel" role="tabpanel" aria-labelledby={`nganh-tab-${subTab}`}>
+    <GlassTabShell className="loc-nganh-tab" testId="nganh-root">
+      {/* Sub-tab: chỉ điều hướng hiển thị, không ảnh hưởng logic xoay vòng ngành / Top 20. PR-3 (08/12): GlassSubtabs (viên thuốc trong kính). */}
+      <GlassSubtabs ariaLabel="Tab con của Ngành" idPrefix="nganh" value={subTab} onChange={setSubTab} testId="nganh-subtabs"
+        items={SUBTABS.map((t) => ({ id: t.id, label: t.label, icon: <t.icon />, testId: `nganh-view-${t.id}` }))} />
+      <div id={`nganh-${subTab}-panel`} role="tabpanel" aria-labelledby={`nganh-${subTab}-tab`} className="min-w-0">
 
       {subTab === "rrg" && (
         <>
@@ -93,6 +75,6 @@ export default function LocNganhTab() {
 
       {subTab === "fingerprint" && <CycleFingerprintTab />}
       </div>
-    </div>
+    </GlassTabShell>
   );
 }
