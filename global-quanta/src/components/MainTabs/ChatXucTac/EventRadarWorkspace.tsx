@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import type { EventRadarEvent } from "../../../hooks/useEventRadar";
 import EventRadarPanel from "./EventRadarPanel";
 import EventResearchWorkspace from "./eventResearch/EventResearchWorkspace";
@@ -20,7 +20,7 @@ function readSection(): Section {
  *   2. Phân tích chuyên sâu — chuyển từ tab Siêu quét AI: Quant Edge H1/H2, ESA cảnh báo bất thường intraday, Sự kiện vĩ mô.
  * Nút "Phân tích chuyên sâu" trên thẻ sự kiện mở phần 2 với đúng mã + thời điểm công bố. Phần 2 chỉ tải khi mở.
  */
-export default function EventRadarWorkspace() {
+export default function EventRadarWorkspace({ radarExtra }: { radarExtra?: ReactNode } = {}) {
   const [section, setSectionState] = useState<Section>(readSection);
   const [seed, setSeed] = useState<EventSeed | null>(null);
   const setSection = (next: Section) => {
@@ -39,17 +39,18 @@ export default function EventRadarWorkspace() {
   return (
     // tw-scope: tab Chất xúc tác nằm ngoài vùng Tailwind — reset toàn cục (App.css) xoá padding/margin của mọi phần tử ngoài .tw-scope.
     <section aria-label="Event Radar và phân tích chuyên sâu" className="tw-scope space-y-3">
-      <div role="tablist" aria-label="Các phần Event Radar" className="flex flex-wrap gap-2 border-b border-white/10 pb-2">
+      {/* PR-2 (08/12): mục con cấp 2 dùng nút phân đoạn kính .ta-pill-seg (cấp 1 là thanh tab con viên thuốc). */}
+      <div role="tablist" aria-label="Các phần Event Radar" className="ta-pill-seg">
         {SECTIONS.map(([id, label, Icon]) => (
           <button key={id} id={`event-workspace-${id}-tab`} type="button" role="tab" aria-selected={section === id}
             aria-controls={`event-workspace-${id}-panel`} tabIndex={section === id ? 0 : -1} onKeyDown={onKeyDown} onClick={() => setSection(id)}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${section === id ? "border border-q-accent/60 bg-q-accent/15 text-q-accent-strong" : "border border-white/10 text-slate-400 hover:text-slate-200"}`}>
+            className="inline-flex items-center gap-1.5">
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />{label}
           </button>
         ))}
       </div>
       <div id={`event-workspace-${section}-panel`} role="tabpanel" aria-labelledby={`event-workspace-${section}-tab`}>
-        {section === "radar" ? <EventRadarPanel onAnalyzeEvent={analyze} /> : <EventResearchWorkspace seed={seed} />}
+        {section === "radar" ? <div className="flex flex-col gap-3"><EventRadarPanel onAnalyzeEvent={analyze} />{radarExtra}</div> : <EventResearchWorkspace seed={seed} />}
       </div>
     </section>
   );

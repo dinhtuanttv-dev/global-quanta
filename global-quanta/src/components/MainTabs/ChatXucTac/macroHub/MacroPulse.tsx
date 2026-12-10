@@ -11,13 +11,13 @@ function Tile({ t, l }: { t: PulseTile; l?: MacroLiveSeries }) {
   const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
   const liveY = live ? Math.min(30, Math.max(2, 32 - 2 - ((live.value - lo) / span) * 28)).toFixed(1) : null;
   return (
-    <article className={`min-w-0 rounded-lg border bg-white/[0.025] p-3 ${note?.late ? "border-amber-400/35" : "border-white/10"}`} data-testid={`pulse-${t.id}`}>
+    <article className={`ta-card-2 min-w-0 p-3 ${note?.late ? "border-amber-400/35" : ""}`} style={{ minHeight: 132 }} data-testid={`pulse-${t.id}`}>
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="truncate text-[12px] font-semibold text-slate-100">{t.label}</h4>
         {note ? <span className={`shrink-0 rounded px-1.5 text-[10.5px] ${note.late ? "bg-amber-950/60 text-amber-200" : "text-slate-500"}`} title={note.title} data-testid={`pulse-release-${t.id}`}>{note.text}</span>
           : <span className="shrink-0 text-[10px] text-slate-500">{t.sub}</span>}
       </div>
-      <p className="mt-1.5 text-lg font-semibold tabular-nums text-slate-50">{fmtValue(t.value, t.digits)}{t.unit && <span className="ml-0.5 text-xs font-normal text-slate-400">{t.unit}</span>}</p>
+      <p className="mt-1.5 tabular-nums" style={{ fontSize: 22, fontWeight: 300, letterSpacing: "-0.02em", color: "var(--q-text)" }}>{fmtValue(t.value, t.digits)}{t.unit && <span className="ml-0.5 text-xs font-normal text-slate-400">{t.unit}</span>}</p>
       <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] tabular-nums">
         <span className="text-slate-300" title="So với tháng trước">{fmtDelta(t.delta, t.deltaUnit)}</span>
         <span className={t.stale ? "rounded bg-amber-950/60 px-1 text-amber-200" : "text-slate-500"} title={`${t.sub} · tháng đã đóng`}>{t.stale ? `cũ · ${fmtPeriod(t.period)}` : fmtPeriod(t.period)}</span>
@@ -27,8 +27,8 @@ function Tile({ t, l }: { t: PulseTile; l?: MacroLiveSeries }) {
         <span className="font-mono text-slate-300">{fmtPct(live.vsClosePct)}</span>
       </p>}
       {path && <svg viewBox="0 0 120 32" preserveAspectRatio="none" className="mt-2 h-8 w-full" role="img" aria-label={`${t.label}: ${t.points.length} tháng gần nhất`}>
-        <polyline points={path} fill="none" stroke="#79a8ff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-        {liveY !== null && <circle cx="118" cy={liveY} r="2.4" fill="#f8fafc" stroke="#4f8ef7" strokeWidth="1.2" vectorEffect="non-scaling-stroke"><title>Hiện tại</title></circle>}
+        <polyline points={path} fill="none" stroke="rgba(242,245,247,0.82)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        {liveY !== null && <circle cx="118" cy={liveY} r="2.4" fill="#f8fafc" stroke="rgba(242,245,247,0.5)" strokeWidth="1.2" vectorEffect="non-scaling-stroke"><title>Hiện tại</title></circle>}
       </svg>}
     </article>
   );

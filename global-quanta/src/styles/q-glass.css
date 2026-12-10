@@ -78,7 +78,8 @@
 /* Hàng rào 2: chữ tối thiểu 11px trong tab (QUANTA v2 nâng 9→10,5px; ở đây nâng hẳn lên 11px). */
 .q-ui .q-glass .text-\[9px\],
 .q-ui .q-glass .text-\[9\.5px\],
-.q-ui .q-glass .text-\[10px\] { font-size: 11px; }
+.q-ui .q-glass .text-\[10px\],
+.q-ui .q-glass .text-\[10\.5px\] { font-size: 11px; }
 
 /* ── Tab con: viên thuốc kính (thay gạch chân xanh) ── */
 .q-ui .q-glass .q-subtabs {
@@ -237,3 +238,13 @@
 .ev-badge-wrap { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle; }
 .ev-badge-action { height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: transparent; color: #c9d1d8; font: 500 11px/1 var(--q-font-sans, inherit); cursor: pointer; white-space: nowrap; }
 .ev-badge-action:hover { color: #f2f5f7; border-color: rgba(255, 255, 255, 0.3); }
+/* PR-2: thanh neo mục (cuộn tới phần trong trang) — một dòng, cuộn ngang, viên thuốc trung tính. */
+.q-anchor-bar { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
+.q-anchor-bar::-webkit-scrollbar { display: none; }
+.q-anchor-bar > button { flex: 0 0 auto; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.11); background: rgba(255, 255, 255, 0.04); color: #c9d1d8; font: 500 12px/1 var(--q-font-sans, inherit); white-space: nowrap; cursor: pointer; transition: color 150ms, border-color 150ms, background-color 150ms; }
+.q-anchor-bar > button:hover { color: #f2f5f7; border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08); }
+.q-anchor-bar > button:focus-visible { outline: 2px solid #f2f5f7; outline-offset: 1px; }
+/* PR-2: hàng rào chữ ≥ 11px cho cỡ chữ viết INLINE (style={{ fontSize: 9…10.5 }}) trong các tab dùng GlassTabShell — lớp CSS không ghi đè được
+   style inline nên cần !important; chỉ nhắm đúng các cỡ < 11px, không đụng chữ trong SVG biểu đồ (thuộc tính font-size, không phải style). */
+.q-glass.q-tab-shell :not(svg *):is([style*="font-size: 8px"], [style*="font-size: 8.5px"], [style*="font-size: 9px"], [style*="font-size: 9.5px"], [style*="font-size: 10px"], [style*="font-size: 10.5px"]) { font-size: 11px !important; }
+.q-glass.q-tab-shell .mc :is(small, .mx-cell span) { font-size: 11px; }
