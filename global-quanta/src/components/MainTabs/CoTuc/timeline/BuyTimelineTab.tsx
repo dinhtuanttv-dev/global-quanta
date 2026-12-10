@@ -144,7 +144,7 @@ export function BuyTimelineTab({ onSelectTicker, className }: { onSelectTicker?:
                     <tr key={r.id} data-testid="timeline-row" data-status={r.status} data-tier={r.tier}
                       className={`transition-colors hover:bg-cyan-400/[0.05] ${r.status === 'PASSED' ? 'opacity-55' : ''} grid grid-cols-2 gap-x-3 gap-y-1 border-b border-white/5 px-2 py-2 @3xl:table-row @3xl:p-0`}>
                       <td className={CELL}>
-                        <button type="button" onClick={() => onSelectTicker?.(r.ticker)} className="font-mono text-[12.5px] font-semibold text-cyan-200 hover:text-cyan-100 hover:underline">{r.ticker}</button>
+                        <button type="button" onClick={() => onSelectTicker?.(r.ticker)} className="font-mono text-[12.5px] font-semibold hover:underline" style={{ color: "var(--q-text, #f2f5f7)" }}>{r.ticker}</button>
                         <span className="block text-[10px] text-slate-500 truncate max-w-[9rem]">{r.sector ?? '—'}</span>
                       </td>
                       <td className={`${CELL} col-span-2 @3xl:col-auto order-last @3xl:order-none`}>

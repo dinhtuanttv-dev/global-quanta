@@ -3,6 +3,7 @@
 // Thay thế việc đọc bảng "KQKD theo quý" cũ (vẫn giữ nguyên ngay sau) — bảng cũ bị méo bởi nền thấp (VD +41.509%).
 import { useMemo, useState } from "react";
 import { useEarningsQuality, type EarningsQualityRow, type GrowthStatus } from "../../../hooks/useEarningsQuality";
+import { EvidenceBadge } from "../../shared/glass";
 
 type Filter = "ranked" | "surprise" | "streak" | "turnaround" | "toloss" | "lowbase" | "notyet";
 const FILTERS: { id: Filter; label: string; test: (r: EarningsQualityRow) => boolean; title: string }[] = [
@@ -64,18 +65,18 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
     { label: "Đã công bố", value: `${c.reportedLatest}/${c.tickers}`, sub: `mã có BCTC ${data.latestQuarter ?? ""}` },
     { label: "Trung vị LNST YoY", value: pct(data.medianNpatYoY, 1), sub: "mã có tăng trưởng hợp lệ", cls: tone(data.medianNpatYoY) },
     { label: "Tỷ lệ LNST tăng", value: data.shareNpatUp == null ? "—" : `${Math.round(data.shareNpatUp * 100)}%`, sub: "so với cùng kỳ" },
-    { label: "Bất ngờ tích cực", value: String(c.positiveSue), sub: "SUE ≥ 2", cls: "text-emerald-300" },
+    { label: "Bất ngờ tích cực", value: String(c.positiveSue), sub: "SUE ≥ 2" },
     { label: "Lỗ → lãi / Lãi → lỗ", value: `${c.turnaround} / ${c.toLoss}`, sub: "đổi dấu so với cùng kỳ" },
-    { label: "Nền thấp", value: String(c.lowBase), sub: "không xếp hạng tăng trưởng", cls: "text-amber-300" },
+    { label: "Nền thấp", value: String(c.lowBase), sub: "không xếp hạng tăng trưởng" },
   ];
   return (
     <section className="tw-scope cf-panel space-y-3 rounded-xl p-4" aria-label="Chất lượng KQKD" data-testid="eq-panel">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-[14px] font-bold text-slate-100">🏆 Chất lượng KQKD — {data.latestQuarter ?? "—"}</h3>
+          <h3 className="text-[15px] font-semibold text-slate-100">Chất lượng KQKD — {data.latestQuarter ?? "—"}</h3>
           <p className="text-[11px] text-slate-400">Bất ngờ chuẩn hoá (SUE / SUR), tăng trưởng có kiểm soát nền thấp, biên lợi nhuận và độ bền tăng trưởng · BCTC quý VNDirect, chỉ quý đã công bố tới {data.asOf.split("-").reverse().join("/")}</p>
         </div>
-        <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[10px] font-bold text-slate-300" title={data.method.noteVi}>{data.version} · {data.label}</span>
+        <EvidenceBadge kind="descriptive" label={`${data.version} · ${data.label}`} title={data.method.noteVi} />
       </header>
       {data.stale && <p className="text-[10.5px] text-amber-300" title={data.staleReason}>Đang dùng bản gần nhất (kho dữ liệu tạm lỗi khi làm mới).</p>}
 

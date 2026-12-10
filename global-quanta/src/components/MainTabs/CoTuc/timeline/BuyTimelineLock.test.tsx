@@ -16,7 +16,9 @@ import { BuyTimelineTab } from "./BuyTimelineTab";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const LOCKED: Record<string, string> = {
-  "src/components/MainTabs/CoTuc/timeline/BuyTimelineTab.tsx": "a170a75f632579b59ee1928873b6c36ef4788b6a115bdaf2005280786108e613",
+  // 08/12/2026 — mở khoá theo quyết định chủ dự án (docs/ui-sync/02 Q2): khi bọc vỏ kính tab Cơ bản, Timeline GIỮ cách trình bày cũ, chỉ đổi màu mã
+  // cổ phiếu từ xanh cyan sang trắng --q-text (chuẩn mã của dự án). Bản chụp hiển thị không đổi. Mã băm cũ: a170a75f…786108e613.
+  "src/components/MainTabs/CoTuc/timeline/BuyTimelineTab.tsx": "1cd0f601d7b968bd0a91875e2bf8a8b15faa3884674a4afc2302d63fab4e0633",
   // 27/11/2026 — mở khoá hẹp theo quyết định của chủ dự án: chỉ thêm nguồn dự phòng Gateway (/api/cotuc-store/buy-timeline) khi Project A lỗi.
   // Giao diện, logic, bộ kiểm dữ liệu (parseBuyTimeline) và bản chụp hiển thị KHÔNG đổi. Mã băm cũ: 1811a9e5…6326fdcfa.
   "src/hooks/useBuyTimeline.ts": "65394137f3dd91568f54d1d64eedcfce8e8129ada98987d877733538eede0aaa",

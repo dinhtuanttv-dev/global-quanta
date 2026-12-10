@@ -9,6 +9,7 @@ import {
   Award, CalendarCheck, CalendarClock, CalendarDays, ChartColumn, ChartColumnIncreasing, Coins, Compass, ListFilter, Sprout, Target,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { GlassKpiStrip, GlassTabShell } from "../../shared/glass";
 
 // Đồng bộ giao diện PR-0b (08/12): biểu tượng thay emoji cho tab con (nhóm) và mục con của Cơ bản.
 const COTUC_ICONS: Record<CotucGroup | SubView, ReactNode> = {
@@ -424,7 +425,8 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
 
 
   return (
-    <div className="cf-surface-gradient rounded-2xl p-5 shadow-xl space-y-4">
+    // Đồng bộ giao diện PR-4 (08/12): vỏ kính chuẩn (GlassTabShell) thay hộp nền đặc; thanh tab con viên thuốc trong kính, mục con = nút phân đoạn kính.
+    <GlassTabShell className="cotuc-root" testId="cotuc-root">
 
       {/* QUANTA UI v2 U4 (28/11): thanh tab con lên TRÊN CÙNG theo chuẩn dự án (.q-subtabs = tab con Tổng quan; mục con = .q-seg).
           Bỏ tiêu đề "Phân Tích Cơ Bản" (trùng tên menu "Cơ bản"), đoạn chú thích "Về dữ liệu" và dòng mô tả dưới mỗi nhóm —
@@ -452,7 +454,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           </span>
         </div>
         {group !== "timeline" && (
-          <div className="q-seg" role="tablist" aria-label={`Mục trong ${GROUPS.find((g) => g.id === group)?.label ?? ""}`}>
+          <div className="ta-pill-seg" role="tablist" aria-label={`Mục trong ${GROUPS.find((g) => g.id === group)?.label ?? ""}`}>
             {VIEWS.filter((v) => GROUP_OF[v.id] === group).map((v) => (
               <button key={v.id} type="button" role="tab" aria-selected={subTab === v.id} data-testid={`cotuc-view-${v.id}`}
                 onClick={() => setSubTab(v.id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -520,20 +522,13 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
 
       <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label:"Yield TB Universe", value:fmtPct(stats.yieldAvg), color:"text-cf-positive", sub:`${allStocksWithUniverse.length} mã theo dõi` },
-          { label:"Yield > 5%", value:String(stats.highYield), color:"text-cf-gold", sub:"mã trong universe" },
-          { label:`Sắp GDKHQ (${UPCOMING_WINDOW_DAYS}n)`, value:String(stats.upcoming), color:"text-q-text-2", sub:"mã trong 30 ngày tới" },
-          { label:`Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS}n)`, value:String(stats.upcomingAGM.length), color:stats.upcomingAGM.length > 0 ? "text-purple-400" : "text-cf-secondary", sub:stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" },
-        ].map((item) => (
-          <div key={item.label} className="cf-panel rounded-xl p-3">
-            <p className="text-[10px] text-cf-tertiary font-bold uppercase mb-1">{item.label}</p>
-            <p className={`text-xl font-black num ${item.color}`}>{item.value}</p>
-            <p className="text-[10px] text-cf-tertiary mt-0.5">{item.sub}</p>
-          </div>
-        ))}
-      </div>
+      {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
+      <GlassKpiStrip testId="cotuc-kpis" items={[
+        { label: "Yield TB Universe", value: fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi` },
+        { label: "Yield > 5%", value: String(stats.highYield), sub: "mã trong universe" },
+        { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcoming), sub: "mã trong 30 ngày tới" },
+        { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcomingAGM.length), sub: stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" },
+      ]} />
 
       {subTab === "timeline" && (
         <ErrorBoundary fallbackLabel="Không hiển thị được Timeline điểm mua">
@@ -706,7 +701,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
       )}
 
       {selected && <StockModal s={selected} onClose={() => setSelectedTicker(null)} realRs={realRsMap[selected.ticker]} livePrice={livePrices[selected.ticker]} />}
-    </div>
+    </GlassTabShell>
   );
 }
 
