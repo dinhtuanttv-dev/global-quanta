@@ -34,3 +34,12 @@
 **T4. Hỏi đáp không cần LLM.**
 - Bộ định tuyến ý định trả lời bằng dữ liệu thật và mẫu câu.
 - LLM chỉ được thêm về sau để chuốt câu, và phải có chế độ chữ khi hết hạn mức (ý 10).
+
+## Bộ não Thần Đèn (11/12/2026, chi tiết ở tệp 04)
+
+| # | Quyết định của người dùng |
+|---|---|
+| **D1** | Đồng bộ kho tri thức sang Obsidian trên máy bằng repo GitHub riêng tư + plugin Obsidian Git |
+| **D2** | Bậc AI dùng Gemini miễn phí (sau nâng gói trả phí), tổ chức thành nhiều tác nhân, mỗi tác nhân một việc |
+| **D3** | Gỡ tab con Hỏi đáp xúc tác và khung Hỏi đáp Elite 10 ngay khi Thần Đèn đủ khả năng. Chỉ tích hợp vào hỏi đáp, không đổi giao diện Thần Đèn đang chạy |
+| **D4** | Hỏi đáp của người dùng vào kho chung (ẩn danh, không dùng làm nguồn cho AI) |
