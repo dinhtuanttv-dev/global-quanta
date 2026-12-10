@@ -3,9 +3,11 @@ import type { EventRadarEvent } from "../../../hooks/useEventRadar";
 import EventRadarPanel from "./EventRadarPanel";
 import EventResearchWorkspace from "./eventResearch/EventResearchWorkspace";
 import { seedFromEvent, type EventSeed } from "./eventResearch/researchFormat";
+import { Microscope, Radar, type LucideIcon } from "lucide-react";
 
 type Section = "radar" | "research";
-const SECTIONS: readonly [Section, string][] = [["radar", "1. Radar sự kiện"], ["research", "2. Phân tích chuyên sâu"]];
+// Đồng bộ giao diện PR-0b (08/12): biểu tượng thay số thứ tự.
+const SECTIONS: readonly [Section, string, LucideIcon][] = [["radar", "Radar sự kiện", Radar], ["research", "Phân tích chuyên sâu", Microscope]];
 const KEY = "gq.eventRadar.section.v1";
 
 function readSection(): Section {
@@ -38,11 +40,11 @@ export default function EventRadarWorkspace() {
     // tw-scope: tab Chất xúc tác nằm ngoài vùng Tailwind — reset toàn cục (App.css) xoá padding/margin của mọi phần tử ngoài .tw-scope.
     <section aria-label="Event Radar và phân tích chuyên sâu" className="tw-scope space-y-3">
       <div role="tablist" aria-label="Các phần Event Radar" className="flex flex-wrap gap-2 border-b border-white/10 pb-2">
-        {SECTIONS.map(([id, label]) => (
+        {SECTIONS.map(([id, label, Icon]) => (
           <button key={id} id={`event-workspace-${id}-tab`} type="button" role="tab" aria-selected={section === id}
             aria-controls={`event-workspace-${id}-panel`} tabIndex={section === id ? 0 : -1} onKeyDown={onKeyDown} onClick={() => setSection(id)}
-            className={`rounded px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${section === id ? "border border-q-accent/60 bg-q-accent/15 text-q-accent-strong" : "border border-white/10 text-slate-400 hover:text-slate-200"}`}>
-            {label}
+            className={`inline-flex items-center gap-1.5 rounded px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400 ${section === id ? "border border-q-accent/60 bg-q-accent/15 text-q-accent-strong" : "border border-white/10 text-slate-400 hover:text-slate-200"}`}>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />{label}
           </button>
         ))}
       </div>

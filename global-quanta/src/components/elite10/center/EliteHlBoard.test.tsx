@@ -342,7 +342,7 @@ describe("QĐ-R — Bảng quyết định sau khi sắp xếp lại", () => {
     cleanup();
     render(<EliteHlBoard d={decision} onOpenTicker={() => {}} />);
     expect(screen.queryByTestId("hl-goto-evidence")).toBeNull();
-    expect(text("hl-evidence-link")).toMatch(/4\. Bằng chứng & sổ theo dõi/);
+    expect(text("hl-evidence-link")).toMatch(/tab con "Bằng chứng & sổ theo dõi"/);
   });
   it("khung Mã đang chọn: mặc định mã giữ đầu tiên, đổi mã bằng chip; mô phỏng thời điểm chỉ dựng khi bấm", () => {
     const open = vi.fn();

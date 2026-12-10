@@ -21,15 +21,17 @@ import { useEliteDecision, useElitePanel } from "../../hooks/elite10/useEliteCen
 import { sortedPicks } from "./center/evidenceRoom/PortfolioRail";
 import { focusTickers } from "./center/HlFocusFrame";
 import { defaultProfileTicker } from "../../lib/elite10/profileDefault";
+import { BookCheck, BrainCircuit, Gauge, ScanSearch, ShieldAlert, type LucideIcon } from "lucide-react";
 import "./elite10.css";
 
 type Sub = "board" | "profile" | "ai" | "evidence" | "risk";
-const SUBS: { id: Sub; label: string }[] = [
-  { id: "board", label: "1. Bảng quyết định hôm nay" },
-  { id: "profile", label: "2. Hồ sơ 360°" },
-  { id: "ai", label: "3. Phòng họp AI" },
-  { id: "evidence", label: "4. Bằng chứng & sổ theo dõi" },
-  { id: "risk", label: "5. Rủi ro danh mục" },
+// Đồng bộ giao diện PR-0b (08/12): biểu tượng thay số thứ tự trên tab con.
+const SUBS: { id: Sub; label: string; icon: LucideIcon }[] = [
+  { id: "board", label: "Bảng quyết định hôm nay", icon: Gauge },
+  { id: "profile", label: "Hồ sơ 360°", icon: ScanSearch },
+  { id: "ai", label: "Phòng họp AI", icon: BrainCircuit },
+  { id: "evidence", label: "Bằng chứng & sổ theo dõi", icon: BookCheck },
+  { id: "risk", label: "Rủi ro danh mục", icon: ShieldAlert },
 ];
 
 export default function Elite10Hub() {
@@ -92,7 +94,7 @@ export default function Elite10Hub() {
             key={s.id} type="button" role="tab" id={`elite10-${s.id}-tab`} aria-selected={sub === s.id} aria-controls={`elite10-${s.id}-panel`}
             tabIndex={sub === s.id ? 0 : -1} ref={(el) => { refs.current[s.id] = el; }} onKeyDown={onKey} onClick={() => setSub(s.id)}
             className="q-subtab" style={{ flexShrink: 0 }}
-          >{s.label}</button>
+          ><span className="q-subtab-icon" aria-hidden="true"><s.icon /></span>{s.label}</button>
         ))}
       </div>
       <section id={`elite10-${sub}-panel`} role="tabpanel" aria-labelledby={`elite10-${sub}-tab`} className="flex flex-col gap-3">

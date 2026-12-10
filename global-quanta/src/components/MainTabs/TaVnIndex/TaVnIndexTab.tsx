@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import "../../../styles/q-glass.css"; // OG0: chủ đề kính dùng chung — nạp TRƯỚC ta-glass.css để luật riêng của chart thắng (cùng độ đặc hiệu)
+import { ChartCandlestick, Funnel, type LucideIcon } from "lucide-react";
 import "../../../styles/ta-glass.css"; // chuẩn kính tối của tab Kỹ thuật (T-011, docs/quanta-ui-v2/01 §7)
 import { useAppStore } from "../../../store/useAppStore";
 import TickerSelector, { DEFAULT_TA_SYMBOL } from "./TickerSelector";
@@ -35,9 +36,9 @@ const SUBTAB_SOURCE: Partial<Record<SubTabKey, NoteSource>> = { pattern: "patter
  * URL: ?sub=analysis|filters & ?screener=<khoá bộ lọc>; link cũ ?tab=phan-tich-ky-thuat (không có sub) mở tab 1.
  */
 export type TaMainSubTab = "analysis" | "filters";
-const MAIN_SUBS: readonly { id: TaMainSubTab; label: string }[] = [
-  { id: "analysis", label: "1. Phân tích kỹ thuật" },
-  { id: "filters", label: "2. Bộ Lọc" },
+const MAIN_SUBS: readonly { id: TaMainSubTab; label: string; icon: LucideIcon }[] = [
+  { id: "analysis", label: "Phân tích kỹ thuật", icon: ChartCandlestick },
+  { id: "filters", label: "Bộ Lọc", icon: Funnel },
 ];
 const SUB_PARAM = "sub";
 const SCREENER_PARAM = "screener";
@@ -168,6 +169,7 @@ export default function TaVnIndexTab() {
             tabIndex={mainSub === s.id ? 0 : -1} ref={(el) => { subRefs.current[s.id] = el; }} onKeyDown={onSubKey} onClick={() => setMainSub(s.id)}
             className="q-subtab" style={{ flexShrink: 0 }} data-testid={`ta-subtab-${s.id}`}
           >
+            <span className="q-subtab-icon" aria-hidden="true"><s.icon /></span>
             {s.label}
             {s.id === "filters" && <span className="num q-subtab-badge">{TABS.length}</span>}
           </button>

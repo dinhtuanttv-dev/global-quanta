@@ -10,6 +10,7 @@ import SieuQuetAiTab from "./SieuQuetAiTab";
 import MarketView from "./MarketView";
 import { OVERVIEW_VIEWS, overviewShortcut, readOverviewView, writeOverviewView, type OverviewFilters, type OverviewView, type SectorScope } from "./overviewNav";
 import "../../../styles/q-glass.css"; // OG0: chủ đề kính dùng chung (cùng tab Kỹ thuật)
+import { Activity, Table2 } from "lucide-react";
 import "./ScannerTables.css";
 
 // Nonce của lệnh tìm mã / chọn ngành đã đưa người dùng về tab Bảng giao dịch (giữ qua các lần gắn lại tab TỔNG QUAN):
@@ -82,6 +83,7 @@ export default function OverviewTab() {
             <button key={v.id} ref={(el) => { tabRefs.current[v.id] = el; }} type="button" role="tab" id={`overview-tab-${v.id}`} aria-selected={on}
               aria-controls="overview-panel" tabIndex={on ? 0 : -1} data-testid={`overview-view-${v.id}`} className={`ov-tab${on ? " is-active" : ""}`}
               onClick={() => setView(v.id)} onKeyDown={onTabKey} title={`${v.label} (phím ${v.key})`}>
+              <span className="q-subtab-icon" aria-hidden="true">{v.id === "bang" ? <Table2 /> : <Activity />}</span>
               <span>{v.label}</span>
               {badge[v.id] && <small className="ov-badge">{badge[v.id]}</small>}
             </button>

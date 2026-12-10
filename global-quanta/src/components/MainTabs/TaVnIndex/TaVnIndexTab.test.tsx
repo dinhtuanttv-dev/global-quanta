@@ -60,7 +60,7 @@ describe("TaVnIndexTab — 2 tab con", () => {
   it("mặc định mở 1. Phân tích kỹ thuật; tab Bộ Lọc chưa dựng (lazy mount); link cũ không bị ghi thêm tham số", async () => {
     const el = await render();
     expect(q(el, "ta-subtab-analysis")!.getAttribute("aria-selected")).toBe("true");
-    expect(q(el, "ta-subtab-filters")!.textContent).toContain("2. Bộ Lọc");
+    expect(q(el, "ta-subtab-filters")!.textContent).toContain("Bộ Lọc");
     expect(q(el, "ta-subtab-filters")!.textContent).toContain("7");
     expect(q(el, "ta-analysis-pane")!.style.display).toBe("");
     expect(q(el, "mock-chart")).not.toBeNull();

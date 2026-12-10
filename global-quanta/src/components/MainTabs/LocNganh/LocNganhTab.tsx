@@ -9,9 +9,10 @@ import type { SectorTimingSignalV2 } from "../../../lib/locnganh/types";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import Top20V2Panel from "./Top20V2Panel";
 import { useAlphaTop20 } from "../../../hooks/useAlphaTop20";
+import { Orbit, ScanLine, type LucideIcon } from "lucide-react";
 
 type SubTab = "rrg" | "fingerprint";
-const SUBTABS: { id: SubTab; label: string }[] = [{ id: "rrg", label: "Xoay vòng ngành & Top 20" }, { id: "fingerprint", label: "Cycle Fingerprint" }];
+const SUBTABS: { id: SubTab; label: string; icon: LucideIcon }[] = [{ id: "rrg", label: "Xoay vòng ngành & Top 20", icon: Orbit }, { id: "fingerprint", label: "Cycle Fingerprint", icon: ScanLine }];
 /** EC-1: nonce "Chu kỳ →" đã xử lý — để ở mức mô-đun để mở lại tab không tự nhảy sang Cycle Fingerprint lần nữa. */
 let handledCycleNonce = 0;
 
@@ -67,11 +68,12 @@ export default function LocNganhTab() {
       {/* Sub-tab: chỉ điều hướng hiển thị, không ảnh hưởng logic xoay vòng ngành / Top 20.
           QUANTA UI v2 (28/11): thanh tab con chuẩn dự án .q-subtabs (= tab con Tổng quan) thay viên thuốc nền xanh đặc chữ đen;
           thêm vai trò tab + phím ← → như Tổng quan. */}
-      <div className="q-subtabs" role="tablist" aria-label="Tab con của Ngành" data-testid="nganh-subtabs" style={{ marginBottom: 14 }}>
+      <div className="q-subtabs" role="tablist" aria-label="Tab con của Ngành" data-testid="nganh-subtabs" style={{ marginBottom: 14, flexWrap: "nowrap", overflowX: "auto" }}>
         {SUBTABS.map((t) => (
           <button key={t.id} type="button" role="tab" id={`nganh-tab-${t.id}`} aria-selected={subTab === t.id} aria-controls="nganh-panel"
             tabIndex={subTab === t.id ? 0 : -1} ref={(el) => { tabRefs.current[t.id] = el; }} data-testid={`nganh-view-${t.id}`}
-            className="q-subtab" onClick={() => setSubTab(t.id)} onKeyDown={onTabKey}>
+            className="q-subtab" style={{ flexShrink: 0 }} onClick={() => setSubTab(t.id)} onKeyDown={onTabKey}>
+            <span className="q-subtab-icon" aria-hidden="true"><t.icon /></span>
             {t.label}
           </button>
         ))}
