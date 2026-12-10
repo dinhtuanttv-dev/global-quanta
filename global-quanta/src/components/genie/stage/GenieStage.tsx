@@ -1,0 +1,204 @@
+// Sân khấu Thần Đèn (chunk tải lười). Máy trạng thái + cảnh canvas + khay điều ước + hỏi đáp dẫn đường + khói nói gì + Đèn nhớ.
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
+import { BookCheck, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
+import { EvidenceBadge } from "../../shared/glass";
+import { useTabNavigation } from "../../../lib/TabNavigationContext";
+import { tabOfSlug } from "../../../lib/mainNav";
+import { useAppStore } from "../../../store/useAppStore";
+import type { TopbarSnapshot } from "../../../hooks/useTopbar";
+import { askGenie, useGenieLedger, useGenieMood } from "../api";
+import { initial, isAwake, step, type SmEvent } from "../core/stateMachine";
+import { pickQuality, smokeParams, downgrade, type Quality } from "../core/smoke";
+import { ritualOf } from "../core/rhythm";
+import { greeting, moodLine, ddmm, TAGLINE_VI } from "../core/lines";
+import type { AskAnswer, GenieState, WishesDoc } from "../core/types";
+import { GenieScene, type TickerItem } from "./scene";
+import { WishTray } from "./WishTray";
+import { LedgerPanel, MoodPanel } from "./panels";
+
+const PREF = "gq:genie:prefs";
+interface Prefs { muted: boolean; still: boolean }
+const readPrefs = (): Prefs => { try { return { muted: true, still: false, ...JSON.parse(localStorage.getItem(PREF) ?? "{}") }; } catch { return { muted: true, still: false }; } };
+const prefersReduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+function reducer(s: ReturnType<typeof initial>, e: SmEvent) { return step(s, e, Date.now()); }
+
+export default function GenieStage({ onClose, wishes, topbar }: { onClose: () => void; wishes: WishesDoc | null; topbar: TopbarSnapshot | null }) {
+  const [sm, dispatch] = useReducer(reducer, Date.now(), initial);
+  const [prefs, setPrefs] = useState<Prefs>(readPrefs);
+  const [panel, setPanel] = useState<"wishes" | "mood" | "ledger">("wishes");
+  const [sub, setSub] = useState<{ text: string; src?: string } | null>(null);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const reduced = prefs.still || prefersReduced();
+  const { data: mood } = useGenieMood(true);
+  const { data: ledger } = useGenieLedger(panel === "ledger");
+  const go = useTabNavigation();
+  const focusTicker = useAppStore((s) => s.focusTickerInScanner);
+  const canvasRef = useRef<HTMLCanvasElement>(null), sceneRef = useRef<GenieScene | null>(null), inputRef = useRef<HTMLInputElement>(null);
+  const [quality, setQuality] = useState<Quality>(() => pickQuality(navigator as never, reduced, window.innerWidth));
+  const [noCanvas, setNoCanvas] = useState(false);
+  const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
+  const params = useMemo(() => smokeParams(mood ?? null, quality, reduced), [mood, quality, reduced]);
+  const greeted = useRef(false);
+
+  useEffect(() => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch { /* bỏ qua */ } }, [prefs]);
+
+  // Vòng đời: triệu hồi khi mở, nhịp TICK cho máy trạng thái.
+  useEffect(() => { dispatch({ type: "SUMMON" }); const id = window.setInterval(() => dispatch({ type: "TICK" }), 400); return () => window.clearInterval(id); }, []);
+  useEffect(() => { if (sm.state === "dormant" && greeted.current) onClose(); }, [sm.state, onClose]);
+  useEffect(() => { dispatch({ type: "OFFLINE", offline: mood?.state === "offline" }); }, [mood?.state]);
+
+  // Giọng nói trình duyệt vi-VN (Q6), mặc định tắt tiếng; luôn có phụ đề.
+  const say = useCallback((text: string, src?: string, state: GenieState = "speaking") => {
+    setSub({ text, src });
+    dispatch({ type: "SET", state: "speaking", user: true });
+    const ms = Math.min(9000, 1200 + text.length * 55);
+    let mouthTimer = 0;
+    const scene = sceneRef.current;
+    if (scene && !reduced) mouthTimer = window.setInterval(() => scene.setMouth(0.5 + 0.5 * Math.sin(Date.now() / 90)), 80);
+    const done = () => { window.clearInterval(mouthTimer); scene?.setMouth(0); dispatch({ type: "SET", state: state === "speaking" ? "idle" : state, user: true }); };
+    if (!prefs.muted && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.lang = "vi-VN"; u.rate = 0.95; u.pitch = 0.9;
+        const v = window.speechSynthesis.getVoices().find((x) => x.lang?.toLowerCase().startsWith("vi")); if (v) u.voice = v;
+        u.onend = done; u.onerror = done; window.speechSynthesis.speak(u); return;
+      } catch { /* trình duyệt không hỗ trợ */ }
+    }
+    window.setTimeout(done, ms);
+  }, [prefs.muted, reduced]);
+  useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } }, []);
+
+  // Sau khi thành hình: chào + trao điều ước (nghi thức phiên cho phép).
+  useEffect(() => {
+    if (sm.state !== "idle" || greeted.current) return;
+    greeted.current = true;
+    const granting = Boolean(wishes?.wishes.length && ritual.grant);
+    say(greeting(wishes), wishes?.date ? `Nguồn: Elite HL phiên ${ddmm(wishes.date)} · ${wishes.label}` : undefined, granting ? "granting" : "idle");
+  }, [sm.state, wishes, ritual.grant, say]);
+
+  // Cảnh canvas (fallback 2D thuần nếu không có canvas).
+  useEffect(() => {
+    const el = canvasRef.current; if (!el) return;
+    let scene: GenieScene;
+    try { scene = new GenieScene(el, params); } catch { setNoCanvas(true); return; }
+    sceneRef.current = scene; scene.setReduced(reduced); scene.resize(); scene.start();
+    const ro = new ResizeObserver(() => scene.resize()); ro.observe(el);
+    const vis = () => (document.hidden ? scene.stop() : scene.start());
+    document.addEventListener("visibilitychange", vis);
+    const probe = window.setTimeout(() => setQuality((q0) => downgrade(q0, scene.fps)), 2500);
+    return () => { window.clearTimeout(probe); ro.disconnect(); document.removeEventListener("visibilitychange", vis); scene.dispose(); sceneRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { sceneRef.current?.setParams(params); }, [params]);
+  useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
+  useEffect(() => { sceneRef.current?.setReduced(reduced); }, [reduced]);
+  useEffect(() => { sceneRef.current?.setFlame(ritual.flame); }, [ritual.flame]);
+  useEffect(() => { sceneRef.current?.setOil(wishes?.cash ?? null); }, [wishes?.cash]);
+  useEffect(() => {
+    const items: TickerItem[] = [];
+    const idx = topbar?.index?.data;
+    if (idx && Number.isFinite(idx.value)) items.push({ text: `VN-Index ${idx.value.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} ${(idx.changePct ?? 0) >= 0 ? "+" : ""}${(idx.changePct ?? 0).toFixed(2).replace(".", ",")}%`, tone: (idx.changePct ?? 0) > 0 ? "up" : (idx.changePct ?? 0) < 0 ? "down" : "flat" });
+    for (const w of wishes?.wishes ?? []) items.push({ text: `✦ ${w.symbol}`, tone: "info" });
+    for (const t of wishes?.baseline ?? []) if (!wishes?.wishes.some((w) => w.symbol === t)) items.push({ text: `${t} · vùng mua`, tone: "info" });
+    sceneRef.current?.setTicker(items);
+  }, [topbar, wishes]);
+
+  // Esc đóng; con trỏ -> mắt nhìn theo.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); dispatch({ type: "DISMISS" }); } };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
+  useEffect(() => { const t = window.setTimeout(() => inputRef.current?.focus(), 300); return () => window.clearTimeout(t); }, []);
+  const onPointer = (e: RPointerEvent) => {
+    const r = canvasRef.current?.getBoundingClientRect(); if (!r) return;
+    sceneRef.current?.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+    dispatch({ type: "INPUT" });
+  };
+
+  // Dẫn đường (ý 6): dải khói bay từ đèn tới nút tab, quầng sáng 2 s, rồi về đèn.
+  const guide = useCallback((tabSlug?: string, ticker?: string) => {
+    const id = tabSlug ? tabOfSlug(tabSlug) : null;
+    const target = id ? document.querySelector<HTMLElement>(`[data-tab="${CSS.escape(id)}"]`) : null;
+    // Đang đứng đúng tab đích (và không cần mở mã): chỉ khoanh sáng tab, giữ sân khấu để đọc tiếp.
+    if (!ticker && tabSlug && new URLSearchParams(window.location.search).get("tab") === tabSlug) {
+      if (target) { target.classList.add("genie-target-glow"); window.setTimeout(() => target.classList.remove("genie-target-glow"), 2000); }
+      return;
+    }
+    const finish = () => {
+      if (ticker) focusTicker(ticker); else if (id && go) go(id);
+      if (target) { target.classList.add("genie-target-glow"); window.setTimeout(() => target.classList.remove("genie-target-glow"), 2000); }
+      dispatch({ type: "DISMISS" });
+    };
+    sceneRef.current?.setPoint(1);
+    if (!target || reduced) { window.setTimeout(finish, 700); return; }
+    const from = { x: window.innerWidth - 46, y: window.innerHeight - 46 }, r = target.getBoundingClientRect(), to = { x: r.left + r.width / 2 - 7, y: r.top + r.height / 2 - 7 };
+    const dot = document.createElement("div"); dot.className = "genie-ribbon"; document.body.appendChild(dot);
+    const a = dot.animate([{ transform: `translate(${from.x}px,${from.y}px) scale(1.4)`, opacity: 0.2 }, { transform: `translate(${(from.x + to.x) / 2}px,${Math.min(from.y, to.y) - 60}px) scale(1)`, opacity: 1 }, { transform: `translate(${to.x}px,${to.y}px) scale(0.8)`, opacity: 0.9 }], { duration: 900, easing: "cubic-bezier(.3,.7,.2,1)" });
+    a.onfinish = () => { dot.remove(); finish(); };
+  }, [go, focusTicker, reduced]);
+
+  const handle = useCallback((a: AskAnswer) => {
+    const src = a.sources.length ? `Nguồn: ${a.sources.map((s) => `${s.labelVi}${s.asOf ? ` (${ddmm(s.asOf)})` : ""}`).join(" · ")}` : undefined;
+    say(a.text, src, a.genieState);
+    if (a.focus?.panel) setPanel(a.focus.panel);
+    else if (a.focus?.tab || a.focus?.ticker) window.setTimeout(() => guide(a.focus?.tab, a.focus?.ticker), Math.min(2600, 900 + a.text.length * 20));
+  }, [say, guide]);
+
+  const submit = async (e?: FormEvent, text?: string) => {
+    e?.preventDefault();
+    const question = (text ?? q).trim(); if (!question || busy) return;
+    setQ(""); setBusy(true); dispatch({ type: "SET", state: "thinking", user: true });
+    try { handle(await askGenie(question)); }
+    catch (err) { say(err instanceof Error ? err.message : "Tôi chưa trả lời được lúc này.", undefined, "idle"); }
+    finally { setBusy(false); }
+  };
+
+  const openTicker = (t: string) => guide(undefined, t);
+  const awake = isAwake(sm.state);
+
+  return (
+    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="Thần Đèn ĐĂNG" data-testid="genie-stage" onPointerMove={onPointer}>
+      <div className="genie-stage q-glass tw-scope" data-reduced={reduced} data-state={sm.state}>
+        <div className="genie-head">
+          <Sparkles aria-hidden size={16} />
+          <span className="genie-title">ĐĂNG</span>
+          <span className="genie-tagline">{TAGLINE_VI}</span>
+          <span className="sp" />
+          <button type="button" className="genie-btn" aria-pressed={panel === "mood"} onClick={() => setPanel(panel === "mood" ? "wishes" : "mood")} data-testid="genie-mood-btn"><Wind aria-hidden /><span className="gb-label">Khói nói gì?</span></button>
+          <button type="button" className="genie-btn" aria-pressed={panel === "ledger"} onClick={() => setPanel(panel === "ledger" ? "wishes" : "ledger")} data-testid="genie-ledger-btn"><BookCheck aria-hidden /><span className="gb-label">Đèn nhớ</span></button>
+          <button type="button" className="genie-btn" aria-pressed={!prefs.muted} onClick={() => setPrefs((p) => ({ ...p, muted: !p.muted }))} aria-label={prefs.muted ? "Bật tiếng" : "Tắt tiếng"}>{prefs.muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}</button>
+          <button type="button" className="genie-btn" aria-pressed={prefs.still} onClick={() => setPrefs((p) => ({ ...p, still: !p.still }))} aria-label={prefs.still ? "Bật hoạt ảnh" : "Tắt hoạt ảnh"}>{prefs.still ? <Play aria-hidden /> : <Pause aria-hidden />}</button>
+          <button type="button" className="genie-btn" onClick={() => dispatch({ type: "DISMISS" })} aria-label="Đóng, Thần Đèn trở về đèn" data-testid="genie-close"><X aria-hidden /></button>
+        </div>
+
+        <div className="genie-scene" data-offline={sm.state === "offline"}>
+          {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" />}
+          <div className="genie-ritual"><b>{ritual.labelVi}</b>{mood && <span>· {moodLine(mood.hue, mood.state)}</span>}</div>
+        </div>
+
+        <div className="genie-sub" aria-live="polite" data-testid="genie-subtitle">
+          {sub ? <>{sub.text}{sub.src && <span className="genie-src">{sub.src}</span>}</> : sm.state === "summoning" ? "Đèn đang sáng dần…" : ""}
+        </div>
+
+        {panel === "wishes" && awake && <WishTray doc={wishes} onOpen={openTicker} onDecision={() => guide("quyet-dinh")} />}
+        {panel === "mood" && <MoodPanel mood={mood ?? null} />}
+        {panel === "ledger" && <LedgerPanel doc={ledger ?? null} />}
+
+        <form className="genie-dock" onSubmit={submit}>
+          <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}
+            placeholder="Hỏi Đăng: thị trường hôm nay? FPT thế nào? điều ước?" aria-label="Câu hỏi cho Thần Đèn" maxLength={300} data-testid="genie-input" disabled={busy} />
+          <button type="submit" className="genie-btn" disabled={busy || !q.trim()}>{busy ? "Đang nghĩ…" : "Hỏi"}</button>
+        </form>
+        <div className="genie-hints">
+          {["Thị trường hôm nay?", "Điều ước hôm nay", "Tiền mặt", "Điều ước thứ tư"].map((h) => (
+            <button key={h} type="button" className="genie-btn" onClick={() => void submit(undefined, h)} disabled={busy}>{h}</button>
+          ))}
+          <EvidenceBadge kind="exploratory" label="THĂM DÒ: điều ước theo quy tắc Elite HL, chưa kiểm định; sổ WISH-r1 đang ghi" testId="genie-evidence" />
+        </div>
+        {sm.state === "alert" && <div className="genie-disclaimer"><TriangleAlert size={12} aria-hidden /> Cảnh báo</div>}
+      </div>
+    </div>
+  );
+}

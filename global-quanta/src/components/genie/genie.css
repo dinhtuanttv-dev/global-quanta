@@ -1,0 +1,121 @@
+/* Thần Đèn ĐĂNG — chuẩn QUANTA glass (X5): chữ/panel dùng token q-glass; màu ấm chỉ ở ánh sáng trong cảnh canvas.
+   Chữ tối thiểu 11px. Amber chỉ cho cảnh báo. Tôn trọng prefers-reduced-motion. */
+
+/* ---------- Đèn nổi (mọi tab) ---------- */
+.genie-lamp {
+  position: fixed; right: 18px; bottom: 18px; z-index: 60;
+  width: 56px; height: 56px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; touch-action: none;
+  background: rgba(9, 13, 17, 0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 28px -10px rgba(0, 0, 0, 0.7);
+  color: #f2f5f7; transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.genie-lamp:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); }
+.genie-lamp:focus-visible { outline: 2px solid #f2f5f7; outline-offset: 3px; }
+.genie-lamp svg { width: 34px; height: 34px; overflow: visible; }
+.genie-lamp .gl-flame { transform-origin: 50% 100%; animation: genie-flicker 2.4s ease-in-out infinite; }
+.genie-lamp .gl-gem { position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #8ce0cd; box-shadow: 0 0 8px #8ce0cd; animation: genie-gem 2s ease-in-out infinite; }
+.genie-lamp[data-rubbing="true"] { border-color: rgba(255, 255, 255, 0.45); }
+@keyframes genie-flicker { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(1.08); } 70% { transform: scaleY(0.94); } }
+@keyframes genie-gem { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* ---------- Sân khấu ---------- */
+.genie-overlay {
+  position: fixed; inset: 0; z-index: 70; display: flex; align-items: stretch; justify-content: center;
+  background: rgba(5, 8, 11, 0.9);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: genie-fade 0.35s ease;
+}
+@keyframes genie-fade { from { opacity: 0; } to { opacity: 1; } }
+.genie-stage, .genie-stage * { box-sizing: border-box; }
+.genie-stage { position: relative; width: min(1280px, 100%); display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; padding: 14px 18px 16px; color: var(--q-text); font-family: var(--q-font-sans); }
+.genie-head { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.genie-title { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+.genie-tagline { font-size: 12px; color: var(--q-text-3); }
+.genie-head .sp { flex: 1; }
+.genie-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; color: var(--q-text-2);
+  background: var(--ta-glass-2); border: 1px solid var(--q-line-2); cursor: pointer; }
+.genie-btn:hover { color: var(--q-text); border-color: var(--q-line-3); }
+.genie-btn[aria-pressed="true"] { color: var(--q-text); background: var(--q-accent-soft); border-color: var(--q-accent-line); }
+.genie-btn svg { width: 15px; height: 15px; }
+.genie-btn:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+
+.genie-scene { position: relative; min-height: 300px; border-radius: var(--q-r-lg); overflow: hidden; }
+.genie-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Flicker hologram (scanline vẽ trong canvas — scene.ts) */
+.genie-scene canvas { animation: genie-flick 7s steps(1) infinite; }
+.genie-scene[data-offline="true"] canvas { opacity: 0.55; }
+@keyframes genie-flick { 0%, 100% { opacity: 1; } 63% { opacity: 0.93; } 64% { opacity: 1; } }
+.genie-ritual { position: absolute; left: 14px; right: 14px; top: 12px; font-size: 11px; color: var(--q-text-3); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.genie-ritual b { color: var(--q-text-2); font-weight: 500; }
+
+/* Phụ đề + nguồn */
+.genie-sub { min-height: 44px; text-align: center; font-size: 15px; line-height: 1.5; color: var(--q-text); max-width: 860px; margin: 0 auto; }
+.genie-src { display: block; margin-top: 4px; font-size: 11px; color: var(--q-text-4); }
+
+/* Khay điều ước */
+.genie-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.genie-tray[data-count="1"] { grid-template-columns: minmax(0, 520px); justify-content: center; }
+.genie-tray[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 420px)); justify-content: center; }
+.genie-wish { position: relative; padding: 14px 14px 12px; border-radius: var(--q-r-md); background: var(--ta-glass-1); border: 1px solid var(--q-line-2);
+  box-shadow: var(--ta-specular), var(--ta-shadow); display: grid; gap: 8px; animation: genie-wish-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.genie-wish:nth-child(2) { animation-delay: 0.15s; } .genie-wish:nth-child(3) { animation-delay: 0.3s; }
+@keyframes genie-wish-in { from { opacity: 0; transform: translateY(26px) scale(0.96); } to { opacity: 1; transform: none; } }
+.genie-wish-top { display: flex; align-items: center; gap: 8px; }
+.genie-sym { font-size: 20px; font-weight: 600; letter-spacing: 0.02em; }
+.genie-rank { font-size: 11px; color: var(--q-text-3); }
+.genie-wish-top .sp { flex: 1; }
+.genie-thesis { font-size: 13px; line-height: 1.5; color: var(--q-text-2); }
+.genie-srcs { display: flex; flex-wrap: wrap; gap: 6px; }
+.genie-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--q-text-3); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--q-line-2); background: var(--ta-glass-2); }
+.genie-risk { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--q-text); }
+.genie-risk svg { flex: none; width: 14px; height: 14px; margin-top: 2px; color: #ffb547; }
+.genie-stop { font-size: 11px; color: var(--q-text-3); }
+.genie-open { justify-self: start; }
+.genie-zero { text-align: center; padding: 18px; display: grid; gap: 10px; justify-items: center; }
+.genie-zero p { font-size: 14px; color: var(--q-text-2); max-width: 560px; }
+.genie-disclaimer { font-size: 11px; color: var(--q-text-4); text-align: center; }
+
+/* Ô hỏi */
+.genie-dock { display: flex; gap: 8px; align-items: center; max-width: 860px; width: 100%; margin: 0 auto; }
+.genie-dock input { flex: 1; min-width: 0; height: 40px; border-radius: 999px; padding: 0 16px; font-size: 13px; color: var(--q-text); background: var(--ta-glass-2); border: 1px solid var(--q-line-2); outline: none; }
+.genie-dock input:focus { border-color: var(--q-line-3); }
+.genie-hints { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+/* Bảng phụ: khói / đèn nhớ */
+.genie-panel { max-width: 860px; width: 100%; margin: 0 auto; padding: 12px 14px; border-radius: var(--q-r-md); background: var(--ta-glass-2); border: 1px solid var(--q-line-2); display: grid; gap: 8px; font-size: 12px; color: var(--q-text-2); }
+.genie-panel h3 { font-size: 13px; font-weight: 600; color: var(--q-text); display: flex; gap: 8px; align-items: center; }
+.genie-kv { display: grid; grid-template-columns: 120px 80px 1fr; gap: 6px 10px; align-items: baseline; }
+.genie-kv b { color: var(--q-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.genie-kv span { color: var(--q-text-3); font-size: 11px; }
+.genie-ledger-rows { display: grid; gap: 4px; }
+.genie-ledger-rows div { display: grid; grid-template-columns: 60px 90px 1fr 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
+.is-up { color: #8ce0cd; } .is-down { color: #ff6b5a; }
+
+/* Dải khói dẫn đường (ý 6) + quầng sáng đích */
+.genie-ribbon { position: fixed; z-index: 80; width: 14px; height: 14px; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 246, 225, 0.95); box-shadow: 0 0 10px 4px rgba(255, 236, 200, 0.6), 0 0 26px 10px rgba(214, 178, 110, 0.35); }
+.genie-target-glow { box-shadow: 0 0 0 2px rgba(242, 245, 247, 0.85), 0 0 22px 4px rgba(214, 178, 110, 0.45) !important; border-radius: 999px; transition: box-shadow 0.3s ease; }
+
+/* Điện thoại: sân khấu thành bottom sheet, thẻ vuốt ngang */
+@media (max-width: 767px) {
+  .genie-lamp { right: 12px; bottom: 12px; width: 52px; height: 52px; }
+  .genie-overlay { align-items: flex-end; }
+  .genie-stage { height: 92vh; border-radius: 22px 22px 0 0; background: rgba(9, 13, 17, 0.94); padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; }
+  .genie-scene { flex: none; height: 300px; min-height: 0; }
+  .genie-head { gap: 6px; }
+  .genie-head .genie-btn { padding: 0 9px; }
+  .genie-head .genie-btn .gb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .genie-stage > * { flex-shrink: 0; }
+  .genie-sub { font-size: 14px; }
+  .genie-tray, .genie-tray[data-count="1"], .genie-tray[data-count="2"] { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; grid-template-columns: none; }
+  .genie-wish { flex: 0 0 86%; scroll-snap-align: center; }
+  .genie-kv { grid-template-columns: 100px 64px 1fr; }
+  .genie-tagline { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1279px) { .genie-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .genie-lamp .gl-flame, .genie-lamp .gl-gem, .genie-scene canvas, .genie-wish, .genie-overlay { animation: none !important; }
+}
+.genie-stage[data-reduced="true"] .genie-scene canvas, .genie-stage[data-reduced="true"] .genie-wish { animation: none; }
