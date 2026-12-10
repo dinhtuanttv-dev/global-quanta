@@ -58,3 +58,17 @@ Mã quy tắc (R1…) được ghi trong chú thích ở mã nguồn `backend/sr
 | **R17** | Mục 17 của đặc tả: rủi ro "điều ước bị hiểu là khuyến nghị" | Từ **cấm** trong mọi câu thoại: "chắc chắn", "đảm bảo", "chắc thắng", "nên mua", "nên bán", "lãi chắc", "x2", "cam kết". Có test quét toàn bộ mẫu câu. Mọi thẻ có câu miễn trừ cố định |
 | **R18** | Mã cổ phiếu người dùng gõ có thể sai | Mã phải khớp `^[A-Z0-9]{3}$` **và** có trong panel Elite. Không khớp thì trả "Tôi không thấy mã …", không suy diễn |
 | **R19** | Thời gian: tài liệu HL dựng sau phiên; thị trường mở 9:00–11:30 và 13:00–15:00 | Câu chào và thẻ luôn ghi "dựa trên phiên đóng cửa dd/mm". Nhịp nghi thức theo giờ VN (UTC+7) với lịch phiên của chuỗi VN-Index |
+
+## E. Sổ hồi cứu và lịch dự kiến (bổ sung 10/12, sau khi tính năng đã chạy trên prod)
+
+| # | Quan sát | Quy tắc |
+|---|---|---|
+| **R20** | Gateway lưu tài liệu Elite HL đã khoá theo từng phiên từ 12/11 (`elite:decision:<ngày>`). Vùng mua PZ được gắn khi dựng, không có `pzAddedAt` muộn. Phiên 12/11 lại được dựng lúc 11:45 ngày 13/11, giữa phiên kế tiếp | Sổ hồi cứu **WISH-r1h** dựng lại điều ước từ các tài liệu đó bằng đúng quy tắc chọn hiện hành. **Chỉ nhận** tài liệu có `builtAt` (và `pzAddedAt` nếu có) **trước 09:00 giờ VN của phiên kế tiếp**. Phiên bị loại được ghi lý do (`LATE_BUILD`, `NO_HL`). Sổ dùng KV riêng (`local:genie:wish-ledger:retro:v1`), id có tiền tố `R`, và không bao giờ trộn với sổ tiến |
+| **R21** | Quy tắc chọn điều ước (R2–R4) được viết **sau** khi đã thấy dữ liệu giai đoạn 12/11–10/12, nên có rủi ro khớp quá mức | Sổ hồi cứu **không bao giờ có phán quyết**: nhãn luôn là HỒI CỨU, kể cả khi ≥ 60 mẫu. Mỗi kỳ hạn chỉ hiện khi đủ 30 mẫu. Sổ tiến vẫn theo R14: chưa đủ 30 mẫu ở T+20 thì **không nêu kỳ hạn nào**, kể cả T+5 |
+| **R22** | Sổ tiến ghi 3 điều ước một phiên. T+20 cần 1 + 20 phiên sau phiên ghi. Lịch có Tết 2027 | Lịch dự kiến tính theo lịch phiên có nghỉ lễ, lấy số điều ước trung bình mỗi phiên đã ghi. Phải ghi rõ là **ước tính** và nêu giả định. 10/12 tính ra: đủ 30 mẫu khoảng **22/01/2027**, đủ 60 mẫu (phán quyết) khoảng **12/02/2027** |
+
+**Kết quả hồi cứu đầu tiên (prod, giá điều chỉnh, 10/12/2026):** 18 phiên được nhận, 1 phiên bị loại (12/11), 52 điều ước.
+- T+5 sau phí: n = 37 (13 phiên), trung bình **−0,05%** so với VN-Index, t (cụm phiên) **−0,13**, 22/37 lần vượt.
+- So với rổ vùng mua: **−0,08%**, t −0,35.
+- Hai nửa giai đoạn: −0,80% và +0,55%.
+- Kết luận mô tả: **chưa thấy lợi thế** ở T+5. T+20 chưa có mẫu nào được chấm.
