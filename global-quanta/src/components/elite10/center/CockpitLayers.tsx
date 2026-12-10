@@ -17,6 +17,7 @@ import {
   type BoardStates, type HistSessionLite, type SessionSeal, type Transition, type WatchLogEntry,
 } from "../../../lib/elite10/cockpit";
 import { LC_NODES, TR_TONE_VI, transitionTone, type LcTone, type Lifecycle, type TrTone } from "../../../lib/elite10/lifecycle";
+import { EvidenceBadge } from "../../shared/glass";
 
 const dm = (iso: string | null | undefined) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "—");
 const hm = (iso: string | null | undefined) => { if (!iso) return "—"; const v = new Date(Date.parse(iso) + 7 * 3_600_000).toISOString(); return v.slice(11, 16); };
@@ -73,7 +74,7 @@ export function CockpitStatusBar({ seal, lc, today }: { seal: SessionSeal; lc: L
         <span className="text-slate-300">khoá {hm(seal.builtAt)}</span>
         <span className="text-slate-400">· {seal.version}{seal.ruleVersion ? ` · ${seal.ruleVersion}` : ""}</span>
         {seal.pzMode && <span className="rounded border border-white/15 px-1 text-[10px] text-slate-300">{seal.pzMode === "GATE" ? "PZ-v2 CỔNG BẬT" : "PZ-v2 CHỈ HIỂN THỊ"}</span>}
-        <span className="rounded border border-amber-400/40 px-1 text-[10px] font-bold text-amber-200">THĂM DÒ</span>
+        <EvidenceBadge kind="exploratory" label="THĂM DÒ" />
         <span className="text-slate-400">· {seal.rebalance ? hlCadenceVi(seal.version).session : `không phải phiên vào lệnh — mua mới chờ ${hlCadenceVi(seal.version).next}`}</span>
       </p>
       <p className="mt-0.5 flex flex-wrap gap-x-2 text-slate-400" data-testid="cockpit-data">

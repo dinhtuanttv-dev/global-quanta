@@ -4,7 +4,7 @@
 //   3. Phòng họp AI — tranh luận Claude ↔ Gemini có trọng tài, bản tin phiên, hỏi đáp (E5).
 //   4. Bằng chứng & sổ theo dõi — quy tắc vào·giữ·ra, Cổng tiền mặt, sổ theo dõi tiến, trọng số tín hiệu, IC từng tín hiệu (E6).
 //   5. Rủi ro danh mục — Ledoit–Wolf, đóng góp rủi ro, VaR/CVaR, căng thẳng (E6).
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import DecisionBoard from "./center/DecisionBoard";
 import SignalProfileCard from "./center/SignalProfileCard";
 import EliteScreener from "./center/EliteScreener";
@@ -22,6 +22,7 @@ import { sortedPicks } from "./center/evidenceRoom/PortfolioRail";
 import { focusTickers } from "./center/HlFocusFrame";
 import { defaultProfileTicker } from "../../lib/elite10/profileDefault";
 import { BookCheck, BrainCircuit, Gauge, ScanSearch, ShieldAlert, type LucideIcon } from "lucide-react";
+import { GlassSubtabs, GlassTabShell, glassTabId } from "../shared/glass";
 import "./elite10.css";
 
 type Sub = "board" | "profile" | "ai" | "evidence" | "risk";
@@ -46,7 +47,7 @@ export default function Elite10Hub() {
   // và không mất kết quả đã tính vào hạn mức hỏi đáp.
   const [aiOpened, setAiOpened] = useState(false);
   useEffect(() => { if (sub === "ai") setAiOpened(true); }, [sub]);
-  const refs = useRef<Record<Sub, HTMLButtonElement | null>>({ board: null, profile: null, ai: null, evidence: null, risk: null });
+  const focusTab = (id: Sub) => { window.setTimeout(() => document.getElementById(glassTabId("elite10", id))?.focus(), 0); };
 
   // HS360-v3 H1 (Q6): mã mặc định — mã đang chọn toàn trang nếu thuộc vũ trụ bảng E1, không thì mã hạng 1 Elite HL (trước đây luôn VNINDEX).
   const { data: panelDoc } = useElitePanel();
@@ -56,7 +57,7 @@ export default function Elite10Hub() {
   const current = defaultProfileTicker({ local: ticker, global: globalTicker, universe, hlFirst });
   const open = (t: string) => { setTicker(t); setSub("profile"); setMode("profile"); };
   // QĐ-R (20/11/2026): thẻ tóm tắt ở Bảng quyết định -> tab 4 (quy tắc, sổ theo dõi, trọng số đã chuyển sang đó).
-  const goToEvidence = () => { setSub("evidence"); refs.current.evidence?.focus(); };
+  const goToEvidence = () => { setSub("evidence"); focusTab("evidence"); };
   const goTab = useTabNavigation();
   const selectGlobal = useAppStore((s) => s.selectTicker);
   const [pick, setPick] = useState("");
@@ -70,33 +71,18 @@ export default function Elite10Hub() {
   const openChart = () => { selectGlobal(current); goTab?.("TA VN-Index"); };
   // HS360-v3 H1: nút ở thanh đầu hồ sơ — Phòng họp AI đúng mã (tab 3), Chu kỳ (tab Ngành › Cycle Fingerprint, focusCycle #403).
   const focusCycle = useAppStore((s) => s.focusCycle);
-  const openAi = () => { setTicker(current); setSub("ai"); refs.current.ai?.focus(); };
+  const openAi = () => { setTicker(current); setSub("ai"); focusTab("ai"); };
   const openCycle = () => { focusCycle(current); goTab?.("Loc nganh"); };
   // HS360-v3 H5: góc Sự kiện -> khung "Mã đang chọn" của tab 1 (khung chỉ có mã đang giữ, hoặc hàng chờ khi danh mục trống).
   const focusHl = useAppStore((s) => s.focusHl);
   const inFocusList = useMemo(() => Boolean(decisionDoc && focusTickers(decisionDoc).tickers.includes(current)), [decisionDoc, current]);
-  const openFocus = () => { focusHl(current); setSub("board"); refs.current.board?.focus(); };
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = SUBS.findIndex((s) => s.id === sub);
-    const n = e.key === "ArrowRight" ? (i + 1) % SUBS.length : e.key === "ArrowLeft" ? (i - 1 + SUBS.length) % SUBS.length : -1;
-    if (n < 0) return;
-    e.preventDefault();
-    setSub(SUBS[n].id);
-    refs.current[SUBS[n].id]?.focus();
-  };
+  const openFocus = () => { focusHl(current); setSub("board"); focusTab("board"); };
 
   return (
-    <div className="elite10-hub flex flex-col gap-3" data-testid="elite10-hub">
-      {/* QUANTA UI v2 (28/11): thanh tab con chuẩn dự án .q-subtabs (= tab con Tổng quan); cuộn ngang thay vì xuống dòng (5 tab). */}
-      <div role="tablist" aria-label="Elite 10" className="q-subtabs" style={{ flexWrap: "nowrap", overflowX: "auto" }}>
-        {SUBS.map((s) => (
-          <button
-            key={s.id} type="button" role="tab" id={`elite10-${s.id}-tab`} aria-selected={sub === s.id} aria-controls={`elite10-${s.id}-panel`}
-            tabIndex={sub === s.id ? 0 : -1} ref={(el) => { refs.current[s.id] = el; }} onKeyDown={onKey} onClick={() => setSub(s.id)}
-            className="q-subtab" style={{ flexShrink: 0 }}
-          ><span className="q-subtab-icon" aria-hidden="true"><s.icon /></span>{s.label}</button>
-        ))}
-      </div>
+    // Đồng bộ giao diện PR-5 (08/12): vỏ kính chuẩn + GlassSubtabs (viên thuốc, biểu tượng, phím ←/→/Home/End; id elite10-*-tab giữ nguyên).
+    <GlassTabShell className="elite10-hub" testId="elite10-hub">
+      <GlassSubtabs ariaLabel="Elite 10" idPrefix="elite10" value={sub} onChange={setSub}
+        items={SUBS.map((x) => ({ id: x.id, label: x.label, icon: <x.icon /> }))} />
       <section id={`elite10-${sub}-panel`} role="tabpanel" aria-labelledby={`elite10-${sub}-tab`} className="flex flex-col gap-3">
         {sub === "board" && <DecisionBoard onOpenTicker={open} onNavigateToEvidence={goToEvidence} />}
         {(aiOpened || sub === "ai") && <div hidden={sub !== "ai"} data-testid="elite10-ai-keepalive">
@@ -142,6 +128,6 @@ export default function Elite10Hub() {
           </>
         )}
       </section>
-    </div>
+    </GlassTabShell>
   );
 }

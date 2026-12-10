@@ -3,13 +3,13 @@
 import "./deck.css";
 import type { ReactNode } from "react";
 import type { Seal, SealTone } from "../../../lib/elite10/deckModel";
+import { EvidenceBadge, type EvidenceKind } from "../../shared/glass";
 
-const SEAL_CLS: Record<SealTone, string> = {
-  pass: "border-emerald-400/70 text-emerald-300", partial: "border-amber-400/70 text-amber-300",
-  fail: "border-rose-400/70 text-rose-300", desc: "border-slate-400/60 text-slate-300",
-};
+// Đồng bộ giao diện PR-5 (08/12, docs/ui-sync/02 Q6): dấu bằng chứng dùng EvidenceBadge chung — thống nhất màu (đạt = bạc hà; một phần / mô tả = trung tính;
+// không đạt = đỏ), chữ giữ nguyên nhưng mặc định ẩn sau nút nhỏ; bấm để hiện. data-testid và nội dung chữ giữ nguyên (vân tay bảng quyết định).
+const SEAL_KIND: Record<SealTone, EvidenceKind> = { pass: "evidence", partial: "exploratory", fail: "failed", desc: "descriptive" };
 export function EvidenceSeal({ seal, testId }: { seal: Seal; testId?: string }) {
-  return <span title={seal.title} className={`inline-flex items-center rounded border px-2 py-0.5 text-[10.5px] font-bold tracking-wider ${SEAL_CLS[seal.tone]}`} style={{ fontFamily: "var(--q-font-sans)" }} data-testid={testId}>{seal.text}</span>;
+  return <EvidenceBadge kind={SEAL_KIND[seal.tone]} label={seal.text} title={seal.title} testId={testId} />;
 }
 
 export const DeckLabel = ({ children }: { children: ReactNode }) => (

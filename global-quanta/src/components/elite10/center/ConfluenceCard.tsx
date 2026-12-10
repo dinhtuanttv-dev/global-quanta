@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useElitePanel } from "../../../hooks/elite10/useEliteCenter";
 import HlLedgerNote from "./HlLedgerNote";
 import { HL_CLASS_VI, HL_EVIDENCE_VI, HL_RULES, HL_VERSION, hlScores, type HlClass } from "../../../lib/elite10/confluence";
+import { EvidenceBadge } from "../../shared/glass";
 
 const num = (v: number | null | undefined, d = 0) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("vi-VN", { maximumFractionDigits: d }));
 const CLS_TONE: Record<HlClass, string> = {
@@ -30,7 +31,7 @@ export default function ConfluenceCard({ ticker }: { ticker: string }) {
         <span className="flex flex-wrap items-center gap-1.5">
           <span className={`rounded border px-1.5 py-0.5 font-bold ${CLS_TONE[r.cls]}`} data-testid="elite-confluence-class">{HL_CLASS_VI[r.cls]}</span>
           <span className="rounded border border-white/15 px-1.5 py-0.5 text-slate-300" data-testid="elite-confluence-rank">Hạng hợp lưu <b>{r.rank}</b>/{all!.size}</span>
-          <span className="rounded border border-slate-500/50 px-1.5 py-0.5 text-[10px] text-slate-400">THĂM DÒ</span>
+          <EvidenceBadge kind="exploratory" label="THĂM DÒ" />
         </span>
       </div>
       <div className="mt-1.5 grid grid-cols-1 gap-2 md:grid-cols-3">

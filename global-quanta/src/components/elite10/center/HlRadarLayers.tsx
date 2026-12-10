@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { esaOf, type HlRowSignal } from "../../../lib/elite10/hlRowSignals";
 import { HL_LAYER_VI, type HlLayer, type HlLayers } from "../../../hooks/elite10/useHlRowSignals";
 import { NEWS_HOT_IMPORTANCE, NEWS_SENT_THRESHOLD } from "../../../lib/newsSignals";
+import { EvidenceBadge } from "../../shared/glass";
 
 const UP = "#34d399", DOWN = "#fb7185", AMBER = "#f59e0b", CYAN = "#38bdf8";
 const RING: Record<string, string> = { in: UP, soon: AMBER, near: "#94a3b8", later: "#64748b" };
@@ -82,7 +83,7 @@ export function HlTickerBadge({ s, layers, mobile = false }: { s: HlRowSignal | 
       </button>
       {open && (
         <span role="tooltip" className="absolute left-0 top-full z-30 mt-1 block w-72 rounded-lg border border-white/15 bg-[#0f1420] p-2 text-left text-[10.5px] font-normal leading-snug text-slate-300 shadow-xl" data-testid={`hl-tip-${mobile ? "m-" : ""}${s.ticker}`}>
-          <span className="flex items-baseline justify-between"><b className="font-mono text-slate-100">{s.ticker}</b><span className="rounded border border-white/15 px-1 text-[10px] text-slate-400">MÔ TẢ</span></span>
+          <span className="flex items-baseline justify-between"><b className="font-mono text-slate-100">{s.ticker}</b><EvidenceBadge kind="descriptive" label="MÔ TẢ" /></span>
           {live && <span className="block font-mono">Trong phiên <b className="text-slate-100">{live.price.toLocaleString("vi-VN")}</b> <span style={{ color: (live.changePct ?? 0) >= 0 ? UP : DOWN }}>{pc(live.changePct)}</span></span>}
           {layers.news && (top ? (
             <span className="mt-1 block">

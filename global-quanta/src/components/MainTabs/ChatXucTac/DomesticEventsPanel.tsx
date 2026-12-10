@@ -15,14 +15,15 @@ function EventCard({ event }: { event: DomesticEvent }) {
 
   return (
     <div style={{
-      background: "linear-gradient(135deg, var(--bg-surface-2), var(--bg-surface))",
-      border: "1px solid var(--border)", borderRadius: 10, padding: 14, marginBottom: 10,
+      // PR-5 (08/12): thẻ kính cấp 2 (nền phẳng, bo 14) thay nền gradient; thanh tiến trình trắng thay hổ phách (hổ phách chỉ cho cảnh báo).
+      background: "var(--ta-glass-2, var(--bg-surface-2))",
+      border: "1px solid var(--border)", borderRadius: 14, padding: 14, marginBottom: 10,
       position: "relative", overflow: "hidden",
     }}>
       <div style={{ position: "absolute", top: 0, left: 0, width: 3, height: "100%", background: "var(--q-accent-strong)" }} />
 
       <span style={{
-        fontSize: 10, fontWeight: 700, color: "var(--q-text)", background: "rgba(251,191,36,0.1)",
+        fontSize: 11, fontWeight: 600, color: "var(--q-text)", background: "rgba(255,255,255,0.06)",
         padding: "3px 8px", borderRadius: 5, display: "inline-block", marginBottom: 6,
       }}>{TAG_LABEL[event.tag] ?? event.tag}</span>
 
@@ -40,7 +41,7 @@ function EventCard({ event }: { event: DomesticEvent }) {
       <div style={{ height: 5, borderRadius: 3, background: "var(--bg-surface)", position: "relative", marginBottom: 10 }}>
         <div style={{
           position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, width: `${progressPct}%`,
-          background: "linear-gradient(90deg, #d97706, #fbbf24)",
+          background: "rgba(242,245,247,0.82)",
         }} />
       </div>
 
