@@ -25,6 +25,13 @@ export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger
     return wishMemo;
   }
 
+  /** Sổ hồi cứu WISH-r1h: dựng một lần từ tài liệu Elite HL đã khoá theo phiên, chấm tiếp theo nhịp sổ tiến. */
+  function retro() {
+    const svc = getDecision?.();
+    if (!ledger?.ensureRetro || !svc?.decision) return Promise.resolve(null);
+    return ledger.ensureRetro((d) => svc.decision(d));
+  }
+
   async function vnCloses() {
     if (vnMemo && now() - vnMemo.at < vnTtlMs) return vnMemo.closes;
     const closes = await getVnCloses().catch((e) => { log.warn?.(`[genie] chuỗi VN-Index: ${e.message}`); return vnMemo?.closes ?? []; });
@@ -46,13 +53,14 @@ export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger
   return {
     async wishes() { return (await wishes()).built; },
     mood,
-    async ledger() { return ledger ? ledger.read() : null; },
+    async ledger() { if (!ledger) return null; void retro(); return ledger.read(); },
     async ask(question) {
       const [{ built, doc }, m] = await Promise.all([wishes(), mood()]);
       const led = ledger ? (await ledger.read({ limit: 1 }).catch(() => null))?.summary ?? null : null;
       return answer(question, { decision: doc, built, mood: m, topbar: moodMemo?.topbar ?? null, ledger: led });
     },
     /** Vòng nền: ghi sổ đúng phiên kể cả khi không ai mở web (WISH-r1 không phụ thuộc người xem). */
-    async tick() { try { await wishes(); } catch (e) { log.warn?.(`[genie] vòng nền: ${e.message}`); } },
+    async tick() { try { await wishes(); await retro(); } catch (e) { log.warn?.(`[genie] vòng nền: ${e.message}`); } },
+    retro,
   };
 }

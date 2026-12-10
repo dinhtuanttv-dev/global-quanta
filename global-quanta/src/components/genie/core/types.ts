@@ -26,9 +26,16 @@ export interface MoodDoc {
 }
 export interface AskFocus { tab?: string; ticker?: string; panel?: "wishes" | "ledger" }
 export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: { id: string; labelVi: string; asOf: string | null }[]; genieState: GenieState }
-export interface LedgerHorizon { n: number; sessions: number; meanExcessNet: number | null; tCluster: number | null; beat: number; vsBaseline: { sessions: number; meanDiff: number | null; t: number | null } }
+export interface LedgerHorizon { show?: boolean; n: number; sessions: number; meanExcessNet: number | null; tCluster: number | null; beat: number; vsBaseline: { sessions: number; meanDiff: number | null; t: number | null } }
+export interface LedgerSummary { version: string; total: number; wishes: number; sessions?: number; horizons: Record<string, LedgerHorizon>; verdict: string; show: boolean; labelVi: string; methodVi: string }
+export interface LedgerRow { id: string; ticker: string; session: string; results: Record<string, { excess: number; limitUp?: boolean } | undefined> }
+export interface LedgerTarget { need: number; recordSessions: number; lastRecordSession: string | null; scoredOn: string | null }
 export interface LedgerDoc {
-  version: string; updatedAt: string | null;
-  summary: { version: string; total: number; wishes: number; horizons: Record<string, LedgerHorizon>; verdict: string; show: boolean; labelVi: string; methodVi: string };
-  recent: { id: string; ticker: string; session: string; results: Record<string, { excess: number; limitUp?: boolean } | undefined> }[];
+  version: string; updatedAt: string | null; forwardFrom?: string;
+  summary: LedgerSummary;
+  recent: LedgerRow[];
+  /** Lịch dự kiến sổ tiến — ƯỚC TÍNH theo lịch phiên, không phải kết quả. */
+  schedule?: { perSession: number; recordedSessions: number; firstSession: string; show: LedgerTarget; verdict: LedgerTarget; noteVi: string } | null;
+  /** WISH-r1h: hồi cứu, chỉ mô tả, không dùng cho phán quyết. */
+  retro?: { version: string; builtAt: string | null; sessions: { date: string; status: string }[]; summary: LedgerSummary; recent: LedgerRow[] } | null;
 }

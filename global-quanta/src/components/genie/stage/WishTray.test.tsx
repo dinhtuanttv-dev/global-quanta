@@ -72,3 +72,36 @@ describe("Đèn nhớ (R14) + Khói nói gì (R12–R13)", () => {
     expect(container.textContent).toMatch(/MÔ TẢ/);
   });
 });
+
+describe("LedgerPanel — sổ tiến + lịch dự kiến + hồi cứu (R20–R22)", () => {
+  const H = (n: number, show: boolean, m: number | null) => ({ show, n, sessions: n ? 13 : 0, meanExcessNet: m, tCluster: n ? -0.13 : null, beat: n ? 22 : 0, vsBaseline: { sessions: n ? 13 : 0, meanDiff: n ? -0.00075 : null, t: n ? -0.35 : null } });
+  const LED: LedgerDoc = {
+    version: "WISH-r1", updatedAt: null, forwardFrom: "2026-12-10",
+    summary: { version: "WISH-r1", total: 10, wishes: 3, horizons: { "5": H(0, false, null), "20": H(0, false, null) }, verdict: "CHƯA ĐỦ MẪU", show: false, labelVi: "CHƯA ĐỦ MẪU — cần ≥ 30 điều ước đã chấm ở T+20 (hiện 0).", methodVi: "Vào ở đóng cửa phiên kế tiếp." },
+    recent: [{ id: "W|VPL|2026-12-10", ticker: "VPL", session: "2026-12-10", results: {} }],
+    schedule: { perSession: 3, recordedSessions: 1, firstSession: "2026-12-10", show: { need: 30, recordSessions: 10, lastRecordSession: "2026-12-23", scoredOn: "2027-01-22" }, verdict: { need: 60, recordSessions: 20, lastRecordSession: "2027-01-07", scoredOn: "2027-02-12" }, noteVi: "Ước tính theo lịch phiên." },
+    retro: { version: "WISH-r1h", builtAt: null, sessions: [{ date: "2026-11-12", status: "LATE_BUILD" }, { date: "2026-11-13", status: "OK" }],
+      summary: { version: "WISH-r1h", total: 140, wishes: 52, sessions: 18, horizons: { "5": H(37, true, -0.000508), "20": H(0, false, null) }, verdict: "HỒI CỨU", show: true, labelVi: "HỒI CỨU — chỉ mô tả, không dùng cho phán quyết WISH-r1. Đủ 30 mẫu ở T+5.", methodVi: "Dựng lại từ tài liệu Elite HL đã khoá." },
+      recent: [{ id: "RW|VPI|2026-12-09", ticker: "VPI", session: "2026-12-09", results: { "5": { excess: 0.012 } } }] },
+  };
+  it("sổ tiến dưới 30 mẫu: không số liệu kết quả, có lịch dự kiến có năm và thanh tiến độ", () => {
+    const { container } = render(<LedgerPanel doc={LED} />);
+    expect(byTestId(container, "genie-ledger-forward")).toBeNull();
+    // T+5 sổ tiến đủ 30 nhưng T+20 chưa → vẫn không nêu tỷ lệ (R14)
+    const early = { ...LED, summary: { ...LED.summary, horizons: { ...LED.summary.horizons, "5": H(33, true, 0.01) } } };
+    const e2 = render(<LedgerPanel doc={early} />).container;
+    expect(byTestId(e2, "genie-ledger-forward")).toBeNull();
+    const t = container.textContent ?? "";
+    expect(t).toContain("22/01/2027"); expect(t).toContain("12/02/2027"); expect(t).toContain("Ước tính");
+    expect(byTestId(container, "genie-ledger-progress").getAttribute("aria-valuenow")).toBe("0");
+  });
+  it("hồi cứu tách riêng, nhãn HỒI CỨU, chỉ hiện kỳ hạn đủ mẫu (T+5), nêu phiên bị loại", () => {
+    const { container } = render(<LedgerPanel doc={LED} />);
+    const r = byTestId(container, "genie-ledger-retro");
+    expect(r.textContent).toContain("không dùng cho phán quyết");
+    expect(r.textContent).toContain("Loại 1 phiên");
+    const stats = byTestId(container, "genie-retro-stats").textContent ?? "";
+    expect(stats).toContain("T+5 sau phí"); expect(stats).not.toContain("T+20 sau phí"); expect(stats).toContain("-0,05%");
+    expect(count(container, /ĐẠT/)).toBe(0);
+  });
+});

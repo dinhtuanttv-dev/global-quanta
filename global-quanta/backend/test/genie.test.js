@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { buildWishes, rankCandidates, riskOf, thesisOf, WISH_RULES, ZERO_REASON_VI, DISCLAIMER_VI } from "../src/market/genie/wishRules.js";
 import { computeMood, hueOf, turbulenceOf, densityOf, MOOD_RULES } from "../src/market/genie/moodRules.js";
 import { answer, extractTicker, knownTickers, hasBanned, regimesDisagree, BANNED_VI, fold } from "../src/market/genie/askRouter.js";
-import { sessionEntries, appendEntries, summarizeWishes, WISH_LEDGER } from "../src/market/genie/wishLedger.js";
+import { sessionEntries, appendEntries, summarizeWishes, WISH_LEDGER, isPointInTime, retroEntries, forwardSchedule, sessionAfter, createWishLedger, WISH_FORWARD_FROM, WISH_RETRO_KEY } from "../src/market/genie/wishLedger.js";
 import { createRateLimiter } from "../src/routes/genie.js";
 
 const FX = JSON.parse(fs.readFileSync(new URL("./fixtures/genie-prod-2026-12-10.json", import.meta.url), "utf8"));
@@ -245,4 +245,57 @@ test("Dịch vụ: cache theo phiên, ghi sổ một lần/phiên, khói cache 5
     const a = await ask("VPL"); assert.equal(a.status, 200); assert.equal((await a.json()).intent, "TICKER");
     const b = await ask("VPI"); assert.equal(b.status, 429); assert.ok(b.headers.get("retry-after"));
   } finally { server.close(); }
+});
+
+// ---------- WISH-r1h hồi cứu + lịch dự kiến ----------
+const docAt = (date, builtAt, extra = {}) => ({ ...dec(), date, builtAt, freshness: undefined, ...extra });
+const nxt = (d) => sessionAfter(d, 1);
+
+test("R20: hồi cứu chỉ nhận tài liệu dựng trước giờ mở cửa phiên kế tiếp (prod 12/11 dựng 11:45 giờ VN ngày 13/11 → loại)", () => {
+  assert.equal(isPointInTime(docAt("2026-11-12", "2026-11-13T04:45:00Z"), "2026-11-13"), false);
+  assert.equal(isPointInTime(docAt("2026-11-13", "2026-11-14T11:54:00Z"), "2026-11-16"), true); // thứ Bảy, chưa có phiên mới
+  assert.equal(isPointInTime(docAt("2026-12-01", "2026-12-01T10:01:00Z", { pzAddedAt: "2026-12-02T03:00:00Z" }), "2026-12-02"), false);
+});
+
+test("R20: hồi cứu không lấn sổ tiến (phiên ≥ 10/12 bị bỏ), id riêng, đánh dấu retro, ghi lý do từng phiên", () => {
+  const docs = [docAt("2026-11-12", "2026-11-13T04:45:00Z"), docAt("2026-12-09", "2026-12-09T10:05:00Z"), docAt(WISH_FORWARD_FROM, "2026-12-10T10:10:00Z"), { date: "2026-11-05", builtAt: "2026-11-05T10:00:00Z" }];
+  const { entries, sessions } = retroEntries(docs, { nextSessionOf: nxt });
+  assert.deepEqual(sessions.map((s) => [s.date, s.status]), [["2026-11-05", "NO_HL"], ["2026-11-12", "LATE_BUILD"], ["2026-12-09", "OK"]]);
+  assert.ok(entries.every((e) => e.retro && e.session === "2026-12-09" && e.id.startsWith("R")));
+  assert.deepEqual(entries.filter((e) => e.group === "W").map((e) => e.ticker), ["VPL", "VPI", "NAF"]);
+});
+
+test("R21: sổ hồi cứu KHÔNG BAO GIỜ có phán quyết, kể cả khi ≥ 60 mẫu; chỉ hiện kỳ hạn đủ 30 mẫu", () => {
+  const es = [];
+  for (let i = 0; i < 70; i++) { const s = `2026-11-${String(10 + (i % 20)).padStart(2, "0")}`; es.push({ id: `RW|X${i}|${s}`, group: "W", ticker: `X${i}`, session: s, retro: true, results: { 5: { excess: 0.05 }, 20: { excess: 0.05 } } }); }
+  const s = summarizeWishes(es, WISH_LEDGER, { retro: true });
+  assert.equal(s.verdict, "HỒI CỨU"); assert.match(s.labelVi, /không dùng cho phán quyết/);
+  assert.equal(s.horizons[5].show, true);
+  const few = summarizeWishes(es.slice(0, 10), WISH_LEDGER, { retro: true });
+  assert.equal(few.show, false); assert.equal(few.horizons[5].show, false);
+});
+
+test("R22: lịch dự kiến theo lịch phiên có nghỉ lễ; 3 điều ước/phiên từ 10/12 → 30 mẫu T+20 ngày 22/01/2027, 60 mẫu 12/02/2027", () => {
+  const fwd = ["VPL", "VPI", "NAF"].map((t) => ({ group: "W", ticker: t, session: "2026-12-10" }));
+  const sc = forwardSchedule(fwd);
+  assert.equal(sc.perSession, 3);
+  assert.deepEqual([sc.show.recordSessions, sc.show.lastRecordSession, sc.show.scoredOn], [10, "2026-12-23", "2027-01-22"]);
+  assert.deepEqual([sc.verdict.recordSessions, sc.verdict.scoredOn], [20, "2027-02-12"]);
+  assert.equal(forwardSchedule([{ group: "W", session: "2026-12-10", retro: true }]), null); // bản hồi cứu không tính vào sổ tiến
+  assert.equal(sessionAfter("2026-12-10", 0), "2026-12-10");
+});
+
+test("R20: ensureRetro dựng một lần (không dựng lại khi đã có), sổ tiến giữ nguyên, read trả retro + schedule", async () => {
+  const kv = new Map(), t = Date.parse("2026-12-10T15:00:00Z");
+  const store = { getKv: async (k) => (kv.has(k) ? { value: kv.get(k) } : null), setKv: async (k, v) => { kv.set(k, v); } };
+  const led = createWishLedger({ store, vnIndex: async () => [], now: () => t, log: { warn() {} }, adjustedCloses: async () => new Map() });
+  let loads = 0;
+  const load = async (d) => { loads++; return d === "2026-12-09" ? docAt(d, "2026-12-09T10:05:00Z") : null; };
+  await led.ensureRetro(load);
+  const first = loads; assert.ok(first >= 18);
+  await led.ensureRetro(load); assert.equal(loads, first);
+  assert.equal(kv.get(WISH_RETRO_KEY).entries.filter((e) => e.group === "W").length, 3);
+  const r = await led.read();
+  assert.equal(r.summary.total, 0); assert.equal(r.retro.summary.verdict, "HỒI CỨU"); assert.equal(r.forwardFrom, WISH_FORWARD_FROM);
+  assert.equal(r.schedule, null);
 });
