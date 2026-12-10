@@ -11,6 +11,7 @@ import LocNganhTab from "./LocNganh/LocNganhTab";
 import ChatXucTacTab from "./ChatXucTac/ChatXucTacTab";
 import Elite10Tab from "../elite10/Elite10Hub";
 import { TabNavigationContext } from "../../lib/TabNavigationContext";
+import GenieLamp from "../genie/GenieLamp";
 import { canGoBack, canGoForward, fullOf, GROUP_LABEL, initialNav, isMainTab, MAIN_TABS, parseNav, pushTab, resolvePop, slugOf, tabOfSlug, type MainTabId, type NavState } from "../../lib/mainNav";
 import "./MainTabs.css";
 
@@ -159,6 +160,8 @@ export default function MainTabs() {
           </SectionBoundary>
         </div>
       </div>
+      {/* Thần Đèn ĐĂNG (docs/than-den): đèn nổi trên mọi tab, trong provider để dẫn đường được */}
+      <GenieLamp />
     </TabNavigationContext.Provider>
   );
 }

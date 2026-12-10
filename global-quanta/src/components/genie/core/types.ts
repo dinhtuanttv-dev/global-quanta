@@ -1,0 +1,34 @@
+// Hợp đồng dữ liệu Thần Đèn — khớp Gateway backend/src/market/genie/* (docs/than-den/02). KHÔNG có trường confidence (R5).
+export type GenieState =
+  | "dormant" | "summoning" | "idle" | "listening" | "thinking" | "speaking"
+  | "granting" | "bullish" | "bearish" | "alert" | "returning" | "offline";
+
+export const GENIE_STATES: readonly GenieState[] = ["dormant", "summoning", "idle", "listening", "thinking", "speaking", "granting", "bullish", "bearish", "alert", "returning", "offline"];
+
+export type EvidenceKind = "evidence" | "exploratory" | "descriptive" | "heuristic" | "failed";
+export interface WishSource { id: string; labelVi: string; kind: EvidenceKind }
+export interface Wish {
+  symbol: string; origin: "added" | "backToZone" | "inZone"; hlRank: number | null; cls: string | null; close: number | null;
+  zone: { low: number; high: number; since: string | null } | null; stop: number | null; thesisVi: string; sources: WishSource[];
+  keyRiskVi: string; riskKind: "legal" | "warning" | "stop"; stopGap: number | null; stopVi: string | null; warnings: string[];
+}
+export type WishStatus = "OK" | "LATE" | "NO_DOC" | "STALE" | "GUARD" | "NO_ZONE" | "ALL_BLOCKED";
+export interface WishesDoc {
+  version: string; status: WishStatus; date: string | null; builtAt?: string | null; reasonVi: string | null; disclaimer: string;
+  label: string; labelKind: EvidenceKind; wishes: Wish[]; baseline: string[]; sessionsBehind?: number; cash: number | null;
+  market: { source: string; regime: string | null; regimeVi: string | null; breadthAboveMa20Pct: number | null; guard: boolean } | null;
+  ledgerLabelVi?: string | null;
+}
+export interface MoodInput { value: number | null; measureVi: string; [k: string]: unknown }
+export interface MoodDoc {
+  version: string; label: string; updatedAt: string; hue: number; turbulence: number; density: number; motion: number;
+  state: "live" | "closed" | "offline"; inputs: { breadth: MoodInput & { advances: number | null; declines: number | null }; turbulence: MoodInput; density: MoodInput & { cutoff: string | null; deviationPct: number | null } };
+}
+export interface AskFocus { tab?: string; ticker?: string; panel?: "wishes" | "ledger" }
+export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: { id: string; labelVi: string; asOf: string | null }[]; genieState: GenieState }
+export interface LedgerHorizon { n: number; sessions: number; meanExcessNet: number | null; tCluster: number | null; beat: number; vsBaseline: { sessions: number; meanDiff: number | null; t: number | null } }
+export interface LedgerDoc {
+  version: string; updatedAt: string | null;
+  summary: { version: string; total: number; wishes: number; horizons: Record<string, LedgerHorizon>; verdict: string; show: boolean; labelVi: string; methodVi: string };
+  recent: { id: string; ticker: string; session: string; results: Record<string, { excess: number; limitUp?: boolean } | undefined> }[];
+}

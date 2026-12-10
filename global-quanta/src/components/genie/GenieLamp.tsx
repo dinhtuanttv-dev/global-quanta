@@ -1,0 +1,91 @@
+// Đèn nổi Thần Đèn ĐĂNG — có mặt trên mọi tab (Q4). Nhẹ: không canvas, không thư viện; ngọn lửa tô từ topbar đã tải sẵn (0 request thêm),
+// điều ước tải một lần khi trang rảnh để ngọc báo "có điều ước mới". Sân khấu chỉ tải khi triệu hồi (lazy chunk).
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useTopbar } from "../../hooks/useTopbar";
+import { useGenieWishes, isNewWishes, SEEN_KEY } from "./api";
+import { rubFeed, rubInit } from "./core/rubDetector";
+import { breadthShare, hueOfBreadth } from "./core/smoke";
+import { ritualOf } from "./core/rhythm";
+import "./genie.css";
+
+const GenieStage = lazy(() => import("./stage/GenieStage"));
+
+const readSeen = () => { try { return localStorage.getItem(SEEN_KEY); } catch { return null; } };
+const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+
+export default function GenieLamp() {
+  const [open, setOpen] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [seen, setSeen] = useState<string | null>(readSeen);
+  const [rubbing, setRubbing] = useState(false);
+  const rub = useRef(rubInit()), moved = useRef(0), btn = useRef<HTMLButtonElement>(null);
+  const { data: topbar } = useTopbar();
+
+  // Tải điều ước sau khi trang rảnh (không chen vào lượt tải đầu).
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const id = w.requestIdleCallback ? w.requestIdleCallback(() => setIdle(true), { timeout: 6000 }) : window.setTimeout(() => setIdle(true), 4000);
+    return () => { if (!w.requestIdleCallback) window.clearTimeout(id); };
+  }, []);
+  const { data: wishes } = useGenieWishes(idle || open);
+  const fresh = isNewWishes(wishes, seen);
+
+  const summon = useCallback(() => setOpen(true), []);
+  const close = useCallback(() => {
+    setOpen(false);
+    if (wishes?.date) { try { localStorage.setItem(SEEN_KEY, wishes.date); } catch { /* chế độ riêng tư */ } setSeen(wishes.date); }
+    requestAnimationFrame(() => btn.current?.focus());
+  }, [wishes?.date]);
+
+  // Phím G (không khi đang gõ, không kèm phím bổ trợ).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
+      if ((e.key === "g" || e.key === "G") && !open) { e.preventDefault(); summon(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, summon]);
+
+  const onDown = (e: RPointerEvent<HTMLButtonElement>) => { rub.current = rubInit(); moved.current = 0; rub.current = rubFeed(rub.current, e.clientX, e.timeStamp).s; setRubbing(true); e.currentTarget.setPointerCapture?.(e.pointerId); };
+  const onMove = (e: RPointerEvent<HTMLButtonElement>) => {
+    if (!rubbing) return;
+    moved.current += Math.abs(e.movementX || 0);
+    const r = rubFeed(rub.current, e.clientX, e.timeStamp); rub.current = r.s;
+    if (r.fire) { setRubbing(false); summon(); }
+  };
+  const onUp = () => setRubbing(false);
+  // Nhấn một lần (không kéo) = triệu hồi; kéo xoa đã tự kích hoạt ở onMove.
+  const onClick = () => { if (moved.current < 8) summon(); moved.current = 0; };
+
+  const b = breadthShare(topbar?.breadth?.data);
+  const hue = hueOfBreadth(b);
+  const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
+  const flameH = 9 + 5 * ritual.flame;
+  const label = `Thần Đèn ĐĂNG — ${ritual.labelVi}${fresh ? ". Có điều ước mới" : ""}. Nhấn, xoa đèn hoặc phím G để triệu hồi.`;
+
+  return (
+    <>
+      {!open && (
+        <button ref={btn} type="button" className="genie-lamp" aria-label={label} title={label} data-testid="genie-lamp" data-rubbing={rubbing}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onClick}>
+          <svg viewBox="0 0 34 34" aria-hidden>
+            {/* Đèn dầu thuỷ tinh: thông phong, ngọn lửa (màu = độ rộng thị trường), bầu dầu, chân */}
+            <ellipse cx="17" cy="31" rx="8" ry="1.6" fill="none" stroke="rgba(214,178,110,0.7)" strokeWidth="1" />
+            <path d="M14 30 q1-2.5 0.6-4 h4.8 q-0.4 1.5 0.6 4 z" fill="rgba(214,178,110,0.35)" stroke="rgba(214,178,110,0.8)" strokeWidth="0.8" />
+            <ellipse cx="17" cy="23" rx="7" ry="4" fill="rgba(214,178,110,0.18)" stroke="rgba(242,245,247,0.75)" strokeWidth="0.9" />
+            <rect x="14.2" y="17.6" width="5.6" height="2.2" rx="0.5" fill="rgba(40,36,30,1)" stroke="rgba(214,178,110,0.9)" strokeWidth="0.7" />
+            <path d="M14.8 17.6 C11 14 12 8 15.4 4.2 h3.2 C22 8 23 14 19.2 17.6 z" fill="rgba(242,245,247,0.06)" stroke="rgba(242,245,247,0.7)" strokeWidth="0.9" />
+            <path className="gl-flame" d={`M17 ${17.2 - flameH} q2.6 ${flameH * 0.62} 0 ${flameH} q-2.6 ${-flameH * 0.38} 0 ${-flameH} z`} fill={`hsl(${hue.toFixed(0)} 90% 62%)`} />
+          </svg>
+          {fresh && <span className="gl-gem" aria-hidden data-testid="genie-gem" />}
+        </button>
+      )}
+      {open && (
+        <Suspense fallback={null}>
+          <GenieStage onClose={close} wishes={wishes ?? null} topbar={topbar ?? null} />
+        </Suspense>
+      )}
+    </>
+  );
+}
