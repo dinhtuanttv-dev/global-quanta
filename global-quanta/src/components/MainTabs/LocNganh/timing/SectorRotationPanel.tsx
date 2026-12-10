@@ -13,6 +13,8 @@ import { SectorDeepPanel } from "./SectorDeepPanel";
 import { QUADRANT_COLORS, QUADRANT_VI } from "./quadrant";
 import RRG4DProjection from "./RRG4DProjection";
 import SectorLadderGrid from "./SectorLadderGrid";
+import { RefreshCw } from "lucide-react";
+import { EvidenceBadge, GlassAlert } from "../../../shared/glass";
 
 export const STATE_COLOR: Record<SectorStateKey, string> = { GROWTH: "var(--positive)", ACCUMULATION: "#E8B84B", BOTTOMING: "#38bdf8", DISTRIBUTION: "var(--warning)", DECLINE: "var(--negative)", NEUTRAL: "var(--text-tertiary)" }; // ui-exempt: bảng màu phân loại trạng thái ngành (biểu đồ)
 const STATE_RANK: Record<SectorStateKey, number> = { GROWTH: 0, ACCUMULATION: 1, BOTTOMING: 2, NEUTRAL: 3, DISTRIBUTION: 4, DECLINE: 5 };
@@ -117,18 +119,20 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
     <div className="panel-block" style={{ marginBottom: 16 }} data-testid="sector-rotation-panel">
       <div className="sb-row" style={{ marginBottom: 6, flexWrap: "wrap", gap: 8 }}>
         <b style={{ color: "var(--q-text)", fontSize: 14, fontWeight: 600 }}>Xoay vòng ngành ICB · dòng tiền · RRG tuần (JdK)</b>
-        <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 4, background: "rgba(245,158,11,0.12)", color: "var(--q-warn)" }} title={evidence?.reason}>{evidence?.label ?? "EXPERIMENTAL"}</span>
-        <div style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
+        {/* PR-3 (08/12): nhãn trung thực thống nhất (EvidenceBadge, mặc định thu gọn); nút cấp ICB = nút phân đoạn kính; tải lại = nút tròn kính. */}
+        <EvidenceBadge kind="exploratory" label={evidence?.label ?? "EXPERIMENTAL"} title={evidence?.reason ?? "Kiểm định đặt trước L3 không đạt — chỉ tham khảo."} testId="sector-evidence-badge" />
+        <div style={{ display: "flex", gap: 8, marginLeft: "auto", alignItems: "center" }}>
+          <div className="ta-pill-seg" role="group" aria-label="Cấp ngành ICB">
+            {([2, 3] as const).map((l) => (
+              <button key={l} type="button" onClick={() => { setLevel(l); setOpen(null); }} aria-pressed={level === l} data-testid={`sector-level-${l}`}>
+                ICB cấp {l}
+              </button>
+            ))}
+          </div>
           <button type="button" onClick={() => { void rrg.refresh(); }} disabled={rrg.isValidating} aria-label="Tải lại snapshot xoay vòng ngành" data-testid="sector-rrg-refresh"
-            style={{ fontSize: 10, padding: "3px 8px", borderRadius: 8, cursor: rrg.isValidating ? "wait" : "pointer", border: "1px solid var(--bg-surface-2)", background: "transparent", color: "var(--text-secondary)" }}>
-            {rrg.isValidating ? "Đang tải…" : "Tải lại snapshot"}
+            title={rrg.isValidating ? "Đang tải…" : "Tải lại snapshot"} className="ta-btn-round" style={{ width: 34, height: 34, cursor: rrg.isValidating ? "wait" : "pointer" }}>
+            <RefreshCw size={15} aria-hidden="true" className={rrg.isValidating ? "animate-spin" : undefined} />
           </button>
-          {([2, 3] as const).map((l) => (
-            <button key={l} type="button" onClick={() => { setLevel(l); setOpen(null); }} aria-pressed={level === l} data-testid={`sector-level-${l}`}
-              style={{ fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 8, cursor: "pointer", border: "none", background: level === l ? "var(--q-accent-soft)" : "var(--bg-surface-2)", color: level === l ? "var(--q-text)" : "var(--text-secondary)", boxShadow: level === l ? "inset 0 -2px 0 var(--q-accent)" : undefined }}>
-              ICB cấp {l}
-            </button>
-          ))}
         </div>
       </div>
       <p style={{ fontSize: 10, color: "var(--text-tertiary)", margin: "0 0 4px" }}>
@@ -138,7 +142,7 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
           : <> · Risk-On {data.market.riskOnScore ?? "—"} ({data.market.macroRegime})</>)}
         {" "}· Chỉ số ngành = rổ mã ICB, trọng số GTGD; RRG chuẩn hoá z (1 đơn vị = 1σ), lọc nhiễu 0,15σ.
       </p>
-      {evidence && <p style={{ fontSize: 10, color: "var(--warning)", margin: "0 0 10px" }} data-testid="sector-evidence">Kiểm định đặt trước L3: {evidence.reason}</p>}
+      {evidence && <GlassAlert tone="warn" className="mb-2.5" testId="sector-evidence" title="Kiểm định đặt trước L3 không đạt">{evidence.reason}</GlassAlert>}
       {rrg.error && <div className="t1-state-msg t1-error">Không tải được dữ liệu ngành: {rrg.error.message}</div>}
       {timing.status === "error" && <div className="t1-state-msg t1-error">Không tải được tín hiệu thời điểm ngành: {timing.error?.message}</div>}
       {sectors.length > 0 && (

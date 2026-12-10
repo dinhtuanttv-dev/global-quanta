@@ -9,6 +9,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { sortedPicks } from "../../elite10/center/evidenceRoom/PortfolioRail";
 import type { EliteDecision } from "../../../lib/elite10/decisionTypes";
 import type { CycleSummaryRow } from "../../../types/cycleFingerprintV2";
+import { EvidenceBadge } from "../../shared/glass";
 
 const LANE: Record<string, string> = { CORE: "Lõi", RUNNER: "Chạy lãi", WAIT: "Chờ nền" };
 /** Thang dải 10–90% trên chip: ±30% vượt VN-Index (giá trị ngoài thang được chặn ở mép). */
@@ -63,7 +64,7 @@ export default function EliteCycleStrip() {
       <div className="cf-es-head">
         <span className="cf-es-title">Danh mục Elite HL</span>
         <span className="cf-es-meta">{decision ? `phiên ${dm(decision.date)} · ${items.filter((i) => !i.queue).length} mã · theo hạng HL` : "Đang tải danh mục…"}</span>
-        <span className="cf-es-badge" title="Kiểm định đặt trước CF3 không đạt: số dưới đây mô tả diễn biến của các giai đoạn tương tự, không phải tín hiệu mua / bán.">EXPERIMENTAL · CF3 không đạt — mô tả, không phải tín hiệu</span>
+        <EvidenceBadge kind="exploratory" label="EXPERIMENTAL · CF3 không đạt — mô tả, không phải tín hiệu" title="Kiểm định đặt trước CF3 không đạt: số dưới đây mô tả diễn biến của các giai đoạn tương tự, không phải tín hiệu mua / bán." />
         {queueCount > 0 && (
           <button type="button" className="cf-es-toggle" aria-pressed={withQueue} onClick={() => setWithQueue((v) => !v)} data-testid="cf-es-queue">
             Hàng chờ ({queueCount})
