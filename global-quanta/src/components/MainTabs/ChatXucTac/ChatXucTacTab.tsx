@@ -23,16 +23,18 @@ import { CATALYST_EVIDENCE as EV } from "./catalystEvidence";
 import CatalystChatPanel from "./CatalystChatPanel";
 import ImpactBoard from "./ImpactBoard";
 import EventRadarWorkspace from "./EventRadarWorkspace";
+import { Crosshair, FlaskConical, Landmark, MessagesSquare, Radar, type LucideIcon } from "lucide-react";
 
 type SubTab = "macro" | "impact" | "catalyst" | "radar" | "chat";
 // Z3 (2026-10-17): thêm "Tác động ngành & cổ phiếu" (ghép chiến lược thế giới + hàng hoá + xúc tác theo ICB) — đầu mối từ vĩ mô tới mã.
 // Event Radar: tab tổng hợp sự kiện thị trường với phân tích phản ứng H1.
-const SUB_TABS: { id: SubTab; label: string }[] = [
-  { id: "macro", label: "1. Phân tích vĩ mô" },
-  { id: "impact", label: "2. Tác động ngành & cổ phiếu" },
-  { id: "catalyst", label: "3. Chất xúc tác hiện tại" },
-  { id: "radar", label: "4. Event Radar" },
-  { id: "chat", label: "5. Hỏi đáp xúc tác" },
+// Đồng bộ giao diện PR-0b (08/12): biểu tượng thay số thứ tự trên tab con.
+const SUB_TABS: { id: SubTab; label: string; icon: LucideIcon }[] = [
+  { id: "macro", label: "Phân tích vĩ mô", icon: Landmark },
+  { id: "impact", label: "Tác động ngành & cổ phiếu", icon: Crosshair },
+  { id: "catalyst", label: "Chất xúc tác hiện tại", icon: FlaskConical },
+  { id: "radar", label: "Event Radar", icon: Radar },
+  { id: "chat", label: "Hỏi đáp xúc tác", icon: MessagesSquare },
 ];
 
 export default function ChatXucTacTab() {
@@ -71,6 +73,7 @@ export default function ChatXucTacTab() {
             onClick={() => setActiveSubTab(t.id)}
             className="q-subtab" style={{ flexShrink: 0 }}
           >
+            <span className="q-subtab-icon" aria-hidden="true"><t.icon /></span>
             {t.label}
           </button>
         ))}

@@ -6,7 +6,16 @@ import { GROUP_OF, GROUPS, readView, VIEW_KEY, VIEWS, type CotucGroup, type SubV
 import {
   Search, RefreshCw,
   CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Star, Sparkles,
+  Award, CalendarCheck, CalendarClock, CalendarDays, ChartColumn, ChartColumnIncreasing, Coins, Compass, ListFilter, Sprout, Target,
 } from "lucide-react";
+import type { ReactNode } from "react";
+
+// Đồng bộ giao diện PR-0b (08/12): biểu tượng thay emoji cho tab con (nhóm) và mục con của Cơ bản.
+const COTUC_ICONS: Record<CotucGroup | SubView, ReactNode> = {
+  kqkd: <ChartColumn />, cotuc: <Coins />, timeline: <CalendarClock />,
+  quality: <Award />, earnings: <ChartColumnIncreasing />, seasonality: <Sprout />, "kqkd-calendar": <CalendarCheck />,
+  screener: <ListFilter />, "calendar-v3": <CalendarDays />, "timing-v3": <Compass />, ranking: <Target />,
+};
 import {
   DIVIDEND_STOCKS, getTradePhase,
   detectRiskFlags, riskDataReady, PRICE_TREND_LABEL, filterAndSortStocks, getDaysUntil,
@@ -422,14 +431,14 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           nội dung chuyển vào chú thích rê chuột (nhãn nguồn dữ liệu / nút nhóm). Nhãn MÔ TẢ của FM-v1 vẫn hiện trong Bộ lọc. */}
       <nav className="cotuc-nav" aria-label="Phân tích cơ bản">
         <div className="flex flex-wrap items-end gap-x-3" style={{ borderBottom: "1px solid var(--q-line-2)" }}>
-          <div className="q-subtabs" role="tablist" aria-label="Chọn tab con" style={{ borderBottom: 0, flex: "1 1 auto" }}>
+          <div className="q-subtabs" role="tablist" aria-label="Chọn tab con" style={{ borderBottom: 0, flex: "1 1 auto", minWidth: 0, flexWrap: "nowrap", overflowX: "auto" }}>
             {GROUPS.map((g) => {
               const on = group === g.id;
               const count = g.id === "timeline" ? (buyTimeline.data ? buyTimeline.data.counts.inWindow + buyTimeline.data.counts.upcoming : null) : g.id === "cotuc" ? filtered.length : null;
               return (
                 <button key={g.id} type="button" role="tab" id={`cotuc-group-${g.id}`} aria-selected={on} data-testid={`cotuc-group-${g.id}`}
-                  onClick={() => setSubTab(on ? subTab : lastOf.current[g.id])} title={g.sub} className="q-subtab">
-                  {g.label}{count !== null && <span className="num q-subtab-badge">{count}</span>}
+                  onClick={() => setSubTab(on ? subTab : lastOf.current[g.id])} title={g.sub} className="q-subtab" style={{ flexShrink: 0 }}>
+                  <span className="q-subtab-icon" aria-hidden="true">{COTUC_ICONS[g.id]}</span>{g.label}{count !== null && <span className="num q-subtab-badge">{count}</span>}
                 </button>
               );
             })}
@@ -446,7 +455,9 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           <div className="q-seg" role="tablist" aria-label={`Mục trong ${GROUPS.find((g) => g.id === group)?.label ?? ""}`}>
             {VIEWS.filter((v) => GROUP_OF[v.id] === group).map((v) => (
               <button key={v.id} type="button" role="tab" aria-selected={subTab === v.id} data-testid={`cotuc-view-${v.id}`}
-                onClick={() => setSubTab(v.id)}>{v.label}</button>
+                onClick={() => setSubTab(v.id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span className="q-subtab-icon q-seg-icon" aria-hidden="true">{COTUC_ICONS[v.id]}</span>{v.label}
+              </button>
             ))}
           </div>
         )}

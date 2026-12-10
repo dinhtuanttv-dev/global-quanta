@@ -229,3 +229,7 @@
 .ev-badge-evidence { color: #8ce0cd; background: rgba(110, 198, 178, 0.14); border-color: rgba(130, 214, 194, 0.32); }
 .ev-badge-failed { color: #fb7185; background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.32); }
 @media (prefers-reduced-motion: reduce) { .ev-badge { transition: none; } }
+/* PR-0b: biểu tượng trong nút phân đoạn (.q-seg) nhỏ hơn một bậc; .ov-tab Tổng quan dùng chung .q-subtab-icon. */
+.q-subtab-icon.q-seg-icon, .q-subtab-icon.q-seg-icon > svg { width: 14px; height: 14px; }
+.ov-tab .q-subtab-icon { opacity: 0.72; }
+.ov-tab.is-active .q-subtab-icon { opacity: 1; }

@@ -4,7 +4,7 @@ import { DEFAULT_LAST, GROUP_OF, GROUPS, readView, VIEW_KEY, VIEWS } from "./cot
 describe("F1 — điều hướng PHÂN TÍCH CƠ BẢN", () => {
   it("3 tab con theo thứ tự Kết quả kinh doanh · Cổ tức · Timeline điểm mua", () => {
     expect(GROUPS.map((g) => g.id)).toEqual(["kqkd", "cotuc", "timeline"]);
-    expect(GROUPS.map((g) => g.label)).toEqual(["📈 Kết quả kinh doanh", "💰 Cổ tức", "⏱ Timeline điểm mua"]);
+    expect(GROUPS.map((g) => g.label)).toEqual(["Kết quả kinh doanh", "Cổ tức", "Timeline điểm mua"]);
   });
 
   it("giữ đủ 7 mục cũ (không mất tính năng) và đặt đúng chỗ đã duyệt", () => {

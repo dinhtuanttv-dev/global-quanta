@@ -10,14 +10,15 @@ export const GROUP_OF: Record<SubView, CotucGroup> = {
   timeline: "timeline",
 };
 export const GROUPS: { id: CotucGroup; label: string; sub: string }[] = [
-  { id: "kqkd", label: "📈 Kết quả kinh doanh", sub: "Chất lượng KQKD · KQKD theo quý · Mùa vụ · Lịch công bố" },
-  { id: "cotuc", label: "💰 Cổ tức", sub: "Bộ lọc · Lịch sự kiện · Thời điểm tối ưu · Xếp hạng" },
-  { id: "timeline", label: "⏱ Timeline điểm mua", sub: "Vùng mua có cơ sở thống kê theo ngày" },
+  { id: "kqkd", label: "Kết quả kinh doanh", sub: "Chất lượng KQKD · KQKD theo quý · Mùa vụ · Lịch công bố" },
+  { id: "cotuc", label: "Cổ tức", sub: "Bộ lọc · Lịch sự kiện · Thời điểm tối ưu · Xếp hạng" },
+  { id: "timeline", label: "Timeline điểm mua", sub: "Vùng mua có cơ sở thống kê theo ngày" },
 ];
+// Đồng bộ giao diện PR-0b (08/12): bỏ emoji khỏi nhãn; biểu tượng (lucide) gắn ở CotucTab theo id.
 export const VIEWS: { id: SubView; label: string }[] = [
-  { id: "quality", label: "🏆 Chất lượng KQKD" }, { id: "earnings", label: "📈 KQKD theo quý" }, { id: "seasonality", label: "📊 Mùa vụ KQKD" }, { id: "kqkd-calendar", label: "📋 Lịch công bố KQKD" },
-  { id: "screener", label: "📋 Bộ lọc cổ phiếu" }, { id: "calendar-v3", label: "🗓️ Lịch sự kiện" }, { id: "timing-v3", label: "🧭 Thời điểm tối ưu" },
-  { id: "ranking", label: "🎯 Xếp hạng xác suất" },
+  { id: "quality", label: "Chất lượng KQKD" }, { id: "earnings", label: "KQKD theo quý" }, { id: "seasonality", label: "Mùa vụ KQKD" }, { id: "kqkd-calendar", label: "Lịch công bố KQKD" },
+  { id: "screener", label: "Bộ lọc cổ phiếu" }, { id: "calendar-v3", label: "Lịch sự kiện" }, { id: "timing-v3", label: "Thời điểm tối ưu" },
+  { id: "ranking", label: "Xếp hạng xác suất" },
 ];
 export const VIEW_KEY = "gq.cotuc.view.v1";
 export const DEFAULT_LAST: Record<CotucGroup, SubView> = { kqkd: "quality", cotuc: "screener", timeline: "timeline" };

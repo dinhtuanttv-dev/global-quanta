@@ -8,7 +8,7 @@ import "../../../../styles/App.css";
 
 // Vite's production entry is index.html. This separate local page contains only simulation data.
 if (import.meta.env.DEV) {
-  const tabs = ["1. Bảng quyết định hôm nay", "2. Hồ sơ 360°", "3. Phòng họp AI", "4. Bằng chứng & sổ theo dõi", "5. Rủi ro danh mục"];
+  const tabs = ["Bảng quyết định hôm nay", "Hồ sơ 360°", "Phòng họp AI", "Bằng chứng & sổ theo dõi", "Rủi ro danh mục"];
   createRoot(document.getElementById("root")!).render(
     <div className="elite10-hub eb-room-page eb-reference-page">
       <ReferenceRoomHeader />
