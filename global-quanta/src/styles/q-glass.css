@@ -233,3 +233,7 @@
 .q-subtab-icon.q-seg-icon, .q-subtab-icon.q-seg-icon > svg { width: 14px; height: 14px; }
 .ov-tab .q-subtab-icon { opacity: 0.72; }
 .ov-tab.is-active .q-subtab-icon { opacity: 1; }
+/* PR-1: nút hành động cạnh nhãn trung thực khi đã mở (ví dụ "Xem bằng chứng →"). */
+.ev-badge-wrap { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle; }
+.ev-badge-action { height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: transparent; color: #c9d1d8; font: 500 11px/1 var(--q-font-sans, inherit); cursor: pointer; white-space: nowrap; }
+.ev-badge-action:hover { color: #f2f5f7; border-color: rgba(255, 255, 255, 0.3); }

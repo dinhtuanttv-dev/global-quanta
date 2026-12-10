@@ -22,12 +22,14 @@ export interface GlassSubtabsProps<T extends string> {
   rightSlot?: ReactNode;
   className?: string;
   testId?: string;
+  /** Rê chuột / focus vào một tab (ví dụ tải trước dữ liệu). */
+  onHover?: (id: T) => void;
 }
 
 export function glassTabId(idPrefix: string, id: string) { return `${idPrefix}-${id}-tab`; }
 export function glassPanelId(idPrefix: string, id: string) { return `${idPrefix}-${id}-panel`; }
 
-export function GlassSubtabs<T extends string>({ items, value, onChange, ariaLabel, idPrefix, rightSlot, className, testId }: GlassSubtabsProps<T>) {
+export function GlassSubtabs<T extends string>({ items, value, onChange, ariaLabel, idPrefix, rightSlot, className, testId, onHover }: GlassSubtabsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const n = items.length;
@@ -60,6 +62,8 @@ export function GlassSubtabs<T extends string>({ items, value, onChange, ariaLab
             data-testid={it.testId}
             onClick={() => onChange(it.id)}
             onKeyDown={(e) => onKey(e, i)}
+            onMouseEnter={onHover ? () => onHover(it.id) : undefined}
+            onFocus={onHover ? () => onHover(it.id) : undefined}
           >
             {it.icon ? <span className="q-subtab-icon" aria-hidden="true">{it.icon}</span> : null}
             <span>{it.label}</span>

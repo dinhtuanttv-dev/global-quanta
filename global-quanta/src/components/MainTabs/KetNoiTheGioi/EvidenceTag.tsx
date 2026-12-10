@@ -5,26 +5,25 @@
  * - evidence: kết quả kiểm định ngoài mẫu của engine Truyền dẫn & bằng chứng.
  */
 import { useWorldNav } from "./worldNav";
+import { EvidenceBadge, type EvidenceKind as BadgeKind } from "../../shared/glass";
 
 export type EvidenceKind = "data" | "heuristic" | "failed" | "evidence";
 
-const STYLE: Record<EvidenceKind, { label: string; color: string; bg: string; title: string }> = {
-  data: { label: "SỐ LIỆU THẬT", color: "var(--text-secondary, #94a3b8)", bg: "rgba(148,163,184,0.1)", title: "Số liệu thị trường quan sát được — không phải tín hiệu dự báo" },
-  heuristic: { label: "HEURISTIC · CHƯA KIỂM ĐỊNH", color: "var(--q-warn)", bg: "rgba(245,158,11,0.1)", title: "Luật / ánh xạ đặt tay, chưa qua kiểm định ngoài mẫu — chỉ tham khảo" },
-  failed: { label: "HEURISTIC · KHÔNG ĐẠT KIỂM ĐỊNH", color: "var(--negative, #f87171)", bg: "rgba(248,113,113,0.1)", title: "Đã kiểm định đặt trước và KHÔNG đạt — chỉ tham khảo, không dùng trong quyết định" },
-  evidence: { label: "BẰNG CHỨNG NGOÀI MẪU", color: "var(--positive, #34d399)", bg: "rgba(52,211,153,0.1)", title: "Chỉ liên kết bậc A/B qua kiểm định ngoài mẫu mới được coi là bằng chứng" },
+// Đồng bộ giao diện PR-1 (08/12): nhãn dùng EvidenceBadge chung — thống nhất màu (bằng chứng = bạc hà; số liệu / heuristic = trung tính;
+// không đạt = đỏ), chữ giữ nguyên nhưng mặc định ẩn sau nút nhỏ; bấm để hiện. Trong tab Thế giới, nhãn mở có thêm nút "Xem bằng chứng →".
+const STYLE: Record<EvidenceKind, { label: string; badge: BadgeKind; title: string }> = {
+  data: { label: "SỐ LIỆU THẬT", badge: "descriptive", title: "Số liệu thị trường quan sát được — không phải tín hiệu dự báo" },
+  heuristic: { label: "HEURISTIC · CHƯA KIỂM ĐỊNH", badge: "heuristic", title: "Luật / ánh xạ đặt tay, chưa qua kiểm định ngoài mẫu — chỉ tham khảo" },
+  failed: { label: "HEURISTIC · KHÔNG ĐẠT KIỂM ĐỊNH", badge: "failed", title: "Đã kiểm định đặt trước và KHÔNG đạt — chỉ tham khảo, không dùng trong quyết định" },
+  evidence: { label: "BẰNG CHỨNG NGOÀI MẪU", badge: "evidence", title: "Chỉ liên kết bậc A/B qua kiểm định ngoài mẫu mới được coi là bằng chứng" },
 };
 
 export default function EvidenceTag({ kind, title }: { kind: EvidenceKind; title?: string }) {
   const s = STYLE[kind];
   const nav = useWorldNav();
-  const cls = "text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0";
-  if (nav) return <button type="button" onClick={(e) => { e.stopPropagation(); nav.openEvidence(); }} title={`${title ?? s.title} Bấm để mở Bằng chứng.`} className={cls} style={{ background: s.bg, color: s.color, cursor: "pointer" }}>{s.label}</button>;
   return (
-    <span title={title ?? s.title} className={cls}
-      style={{ background: s.bg, color: s.color }}>
-      {s.label}
-    </span>
+    <EvidenceBadge kind={s.badge} label={s.label} title={title ?? s.title} className="shrink-0"
+      action={nav ? { label: "Xem bằng chứng →", onClick: nav.openEvidence } : undefined} />
   );
 }
 

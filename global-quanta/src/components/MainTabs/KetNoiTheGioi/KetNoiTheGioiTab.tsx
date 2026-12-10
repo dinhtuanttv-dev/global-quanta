@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Globe2, Zap, WifiOff, LayoutDashboard, Factory, Package, Workflow, ShieldCheck, type LucideIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Globe2, WifiOff, LayoutDashboard, Factory, Package, Workflow, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useGlobalStream } from "../../../hooks/useGlobalStream";
 import CommodityPulseSubTab from "./CommodityPulseSubTab";
 import WorldSectorPanel from "./worldSectors/WorldSectorPanel";
@@ -30,6 +30,7 @@ function openMacroBrief() {
   window.setTimeout(() => document.getElementById("mh-brief")?.scrollIntoView({ block: "start" }), 400);
 }
 import "./world-gq.css";
+import { GlassSubtabs, GlassTabShell } from "../../shared/glass";
 import { getMarketGateway } from "../../../config/marketGateway";
 import { WorldNavContext } from "./worldNav";
 
@@ -86,18 +87,9 @@ function Engine({ only }: { only: "overview" | "matrix" | "events" | "connect" |
 export default function KetNoiTheGioiTab() {
   const { data, connected } = useGlobalStream();
   const [tab, setTabState] = useState<TabId>(readTab);
-  const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const setTab = (next: TabId) => {
     setTabState(next);
     try { window.localStorage.setItem(TAB_KEY, next); } catch { /* chỉ nhớ trong phiên */ }
-  };
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.findIndex((t) => t.id === tab);
-    const n = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
-    if (n < 0) return;
-    e.preventDefault();
-    setTab(TABS[n].id);
-    refs.current[TABS[n].id]?.focus();
   };
 
   const macro = data?.macro ?? null;
@@ -115,39 +107,30 @@ export default function KetNoiTheGioiTab() {
 
   return (
     <WorldNavContext.Provider value={nav}>
-    <div style={{ background: "var(--q-surface)", border: "1px solid var(--q-line-2)", padding: 16, display: "flex", flexDirection: "column", gap: 14 }}
-      className="kntg-root q-ui rounded-xl" data-testid="world-center">
+    <GlassTabShell className="kntg-root q-ui" testId="world-center">
 
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h3 className="text-[15px] font-semibold flex items-center gap-2" style={{ color: "var(--q-text)" }}>
-            <Globe2 className="w-4 h-4" style={{ color: "var(--q-accent-strong)" }} /> Trung tâm kinh tế thế giới
+          <h3 className="flex items-center gap-2" style={{ color: "var(--q-text)", fontSize: 18, fontWeight: 500, letterSpacing: "-0.01em" }}>
+            <Globe2 className="w-4 h-4" style={{ color: "var(--q-text-2)" }} /> Trung tâm kinh tế thế giới
           </h3>
           <p className="text-[12px]" style={{ color: "var(--q-text-3)", marginTop: 3 }}>Kinh tế thế giới tác động thế nào tới nhóm ngành và cổ phiếu Việt Nam, kèm mức bằng chứng cho từng mắt xích.</p>
         </div>
         {/* G2/L5: ghi rõ LUỒNG nào (giá thế giới của tab này) + giờ dữ liệu, để không mâu thuẫn với đèn kết nối của thanh trên cùng (luồng giá VN). */}
         {connected ? (
-          <span className="flex items-center gap-1 text-[10px]" style={{ color: T.positive }} data-testid="world-feed-status" title="Luồng giá thế giới của tab này (Gateway). Đèn kết nối ở thanh trên cùng là luồng giá Việt Nam, độc lập.">
-            <Zap className="w-3 h-3" aria-hidden /> Giá thế giới{feedTime ? ` · cập nhật ${feedTime}` : " · đã kết nối"}
+          <span className="ta-chip ta-chip-mint" data-testid="world-feed-status" title="Luồng giá thế giới của tab này (Gateway). Đèn kết nối ở thanh trên cùng là luồng giá Việt Nam, độc lập.">
+            <span className="ta-live-dot" aria-hidden /> Giá thế giới{feedTime ? ` · cập nhật ${feedTime}` : " · đã kết nối"}
           </span>
         ) : (
-          <span className="flex items-center gap-1 text-[10px]" style={{ color: T.textTertiary }} data-testid="world-feed-status">
+          <span className="ta-chip" data-testid="world-feed-status">
             <WifiOff className="w-3 h-3 animate-pulse" aria-hidden /> Giá thế giới: đang kết nối lại…
           </span>
         )}
       </div>
 
-      <div role="tablist" aria-label="Trung tâm kinh tế thế giới" className="flex gap-1 border-b overflow-x-auto" style={{ borderColor: "var(--q-line-2)" }}>
-        {TABS.map((t) => {
-          const on = tab === t.id;
-          return <button key={t.id} ref={(el) => { refs.current[t.id] = el; }} id={`world-${t.id}-tab`} type="button" role="tab" aria-selected={on} aria-controls={`world-${t.id}-panel`} tabIndex={on ? 0 : -1}
-            onClick={() => setTab(t.id)} onKeyDown={onKey}
-            onMouseEnter={() => prefetchPart(t.id)} onFocus={() => prefetchPart(t.id)} className="text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            style={{ padding: "10px 14px", marginBottom: -1, fontSize: 13, fontWeight: on ? 600 : 500, color: on ? "var(--q-text)" : "var(--q-text-3)", borderBottom: on ? "2px solid var(--q-accent)" : "2px solid transparent" }}>
-            <t.icon className="w-3.5 h-3.5" aria-hidden /> {t.label}
-          </button>;
-        })}
-      </div>
+      {/* Đồng bộ giao diện PR-1 (08/12): thanh tab con chuẩn GlassSubtabs (viên thuốc trong kính, biểu tượng, phím mũi tên, tải trước khi rê chuột). */}
+      <GlassSubtabs ariaLabel="Trung tâm kinh tế thế giới" idPrefix="world" value={tab} onChange={setTab} onHover={prefetchPart}
+        items={TABS.map((t) => ({ id: t.id, label: t.label, icon: <t.icon /> }))} />
 
       <div id={`world-${tab}-panel`} role="tabpanel" aria-labelledby={`world-${tab}-tab`} className={tab === "sectors" ? "space-y-4" : "tw-scope space-y-4"}>
       {tab === "overview" && (
@@ -227,7 +210,7 @@ export default function KetNoiTheGioiTab() {
         </div>
       )}
       </div>
-    </div>
+    </GlassTabShell>
     </WorldNavContext.Provider>
   );
 }
