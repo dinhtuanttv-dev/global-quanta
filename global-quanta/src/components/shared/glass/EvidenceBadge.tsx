@@ -17,13 +17,15 @@ export interface EvidenceBadgeProps {
   defaultOpen?: boolean;
   className?: string;
   testId?: string;
+  /** Hành động phụ hiện cạnh nhãn KHI ĐÃ MỞ (ví dụ "Xem bằng chứng →"). */
+  action?: { label: string; onClick: () => void };
 }
 
-export function EvidenceBadge({ kind, label, title, defaultOpen = false, className, testId }: EvidenceBadgeProps) {
+export function EvidenceBadge({ kind, label, title, defaultOpen = false, className, testId, action }: EvidenceBadgeProps) {
   const [open, setOpen] = useState(defaultOpen);
   const Icon = ICON[kind];
   const onClick = (e: MouseEvent<HTMLButtonElement>) => { e.stopPropagation(); e.preventDefault(); setOpen((v) => !v); };
-  return (
+  const badge = (
     <button
       type="button"
       className={["ev-badge", `ev-badge-${kind}`, className ?? ""].filter(Boolean).join(" ")}
@@ -37,5 +39,14 @@ export function EvidenceBadge({ kind, label, title, defaultOpen = false, classNa
       <span className="ev-badge-dot" aria-hidden="true"><Icon /></span>
       <span className="ev-badge-text">{label}</span>
     </button>
+  );
+  if (!action) return badge;
+  return (
+    <span className="ev-badge-wrap">
+      {badge}
+      {open ? (
+        <button type="button" className="ev-badge-action" onClick={(e) => { e.stopPropagation(); action.onClick(); }}>{action.label}</button>
+      ) : null}
+    </span>
   );
 }

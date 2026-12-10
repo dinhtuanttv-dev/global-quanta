@@ -51,7 +51,7 @@ export default function WorldStockLookup() {
           <label htmlFor="world-stock-code" className="text-[10.5px] text-slate-400">Mã</label>
           <input id="world-stock-code" value={draft} onChange={(e) => setDraft(e.target.value.toUpperCase())} maxLength={10} aria-label="Mã cổ phiếu"
             className="w-24 rounded border border-white/15 bg-slate-900 px-2 py-1 font-mono text-[11px] text-slate-100" data-testid="world-stock-input" />
-          <button type="submit" className="min-h-[28px] rounded border border-amber-400/40 px-2 text-[11px] font-bold text-amber-200 hover:bg-amber-400/10">Xem</button>
+          <button type="submit" className="min-h-[28px] rounded-full border border-white/20 bg-white/5 px-3 text-[12px] font-medium text-slate-100 hover:bg-white/10">Xem</button>
         </form>
       </div>
       <p className="text-[10px] text-slate-500" data-testid="world-stock-exposure-note">

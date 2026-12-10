@@ -105,3 +105,15 @@
 .gq-world .wd :is(svg, .spill, .sb, .tail-val, .rev, .sw) { --accent: var(--q-accent, var(--q-accent)); --accentSoft: rgba(79, 142, 247, 0.35); }
 .gq-world .wd .panel { border-top-color: var(--rule); }
 .kntg-section-title { font-size: 13px; font-weight: 600; }
+
+/* Đồng bộ giao diện PR-1 (08/12): trong vỏ kính, bo góc theo chuẩn — khối cấp 1 (section / data-kntg-block) 18px, khối lồng 14px,
+   nền khối dùng --bg-surface trong suốt của kính (mờ nền chỉ ở .ta-card). Chuẩn chữ tối thiểu 11px do q-glass.css lo. */
+.kntg-root.q-glass :is(.rounded-lg, .rounded-xl) { border-radius: 14px; }
+.kntg-root.q-glass section.rounded-xl, .kntg-root.q-glass [data-kntg-block] { border-radius: 18px; }
+.kntg-root.q-glass .kntg-section > .kntg-section-body > section,
+.kntg-root.q-glass [data-kntg-block] { box-shadow: var(--ta-specular); }
+.kntg-root.q-glass :is(.text-\[9px\], .text-\[9\.5px\], .text-\[10px\], .text-\[10\.5px\]) { font-size: 11px; }
+/* Chữ phụ của engine Truyền dẫn và thanh thu gọn trên điện thoại: tối thiểu 11px trong vỏ kính. */
+.kntg-root.q-glass .kntg-section-sub,
+.kntg-root.q-glass .gq-world .wd :is(.stats .kpi-sub, .cols-y, .cols-x, .spill-axis) { font-size: 11px; }
+.kntg-root.q-glass :is(.text-\[9px\], .text-\[9\.5px\]) { font-size: 11px; }
