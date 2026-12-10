@@ -5,6 +5,7 @@
 //    không tô màu thắng / thua, không có câu "nên chờ" / "nên vào".
 import { useEvidenceRegistry } from "../../../hooks/elite10/useDeckData";
 import type { NowVsWait } from "../../../lib/elite10/nowVsWait";
+import { EvidenceBadge } from "../../shared/glass";
 
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "—" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d).replace(".", ",")}%`);
 const p0 = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)}%`);
@@ -33,7 +34,7 @@ export function NowVsWaitCard({ r, eventWord }: { r: NowVsWait; eventWord: strin
     <div className="mt-2 rounded border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[10.5px] text-slate-300" data-testid="timing-now-vs-wait">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <b className="text-slate-200">⚖ Vào hôm nay so với chờ vùng Timeline · thoát cùng phiên {off(wait.exit)} · phí {fee(r.cost)}/vòng</b>
-        <span className="rounded border border-amber-400/40 px-1.5 text-[10px] font-bold text-amber-200">THĂM DÒ</span>
+        <EvidenceBadge kind="exploratory" label="THĂM DÒ" />
       </div>
       <p className="mt-0.5 rounded border border-amber-400/25 bg-amber-500/[0.05] px-1.5 py-1 text-amber-100" data-testid="timing-now-vs-wait-warn">
         Hai cột dùng <b>hai phương pháp khác nhau</b> trên cùng {wait.n} đợt {eventWord.toLowerCase()} lịch sử. Chênh lệch giữa hai cột <b>không phải</b> bằng chứng rằng cách nào tốt hơn — muốn biết phải có kiểm định đăng ký trước riêng.

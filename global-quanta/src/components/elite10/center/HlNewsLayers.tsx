@@ -9,6 +9,7 @@ import { esaOf, NEWS_STRIP_DAYS, type HlRowSignal } from "../../../lib/elite10/h
 import { NEWS_HOT_IMPORTANCE, NEWS_HOT_WINDOW_H } from "../../../lib/newsSignals";
 import { browserNotify, notifyPermission, requestNotifyPermission } from "../../../lib/priceAlerts";
 import type { SmartNewsItem } from "../../../hooks/useSmartNews";
+import { EvidenceBadge } from "../../shared/glass";
 
 const UP = "#34d399", DOWN = "#fb7185", AMBER = "#f59e0b", MUTED = "#94a3b8";
 const W = 150, H = 26, PAD = 4;
@@ -24,7 +25,7 @@ export function HlNewsHeader() {
   return (
     <th className="pl-2 font-normal" data-hl-layer="news-col" data-testid="hl-news-th"
       title="Mỗi chấm = một tin (màu = cảm xúc, cỡ = mức quan trọng, viền đôi = nhiều nguồn); vòng vàng = tin nổi bật. Phản ứng giá ESA và nhận định chỉ MÔ TẢ, không đổi danh mục.">
-      {NEWS_COL_TITLE} <span className="rounded border border-white/15 px-1 text-[10px] text-slate-400">MÔ TẢ</span>
+      {NEWS_COL_TITLE} <EvidenceBadge kind="descriptive" label="MÔ TẢ" />
     </th>
   );
 }

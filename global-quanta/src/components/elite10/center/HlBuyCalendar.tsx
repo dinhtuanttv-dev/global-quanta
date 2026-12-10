@@ -8,6 +8,7 @@ import { useTimingBrain } from "../../../hooks/elite10/useTimingBrain";
 import { sessionExtra, W_LANE_NOTE } from "../../../lib/timing-brain";
 import { portfolioBuyCalendar, SMALL_SAMPLE, type CalRow } from "../../../lib/elite10/portfolioBuyCalendar";
 import { num, signed } from "./boardParts";
+import { EvidenceBadge } from "../../shared/glass";
 
 const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const pc = (x: number) => `${signed(x * 100, 1)}%`;
@@ -40,7 +41,7 @@ export default function HlBuyCalendar({ tickers, picked, onPick }: { tickers: re
     <div className="rounded-md border border-white/10 bg-white/[0.02] p-2" data-testid="hl-buy-cal">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
         <p className="text-[10px] font-bold uppercase text-slate-500">Lịch vùng mua của danh mục · {cal.withZone}/{cal.lines.length} mã có vùng</p>
-        <span className="rounded border border-amber-400/40 px-1.5 text-[10px] font-bold text-amber-200">THĂM DÒ</span>
+        <EvidenceBadge kind="exploratory" label="THĂM DÒ" />
       </div>
       {!timing.data ? (
         <p className="text-[11px] text-slate-500" data-testid="hl-buy-cal-missing">{timing.loading ? "Đang tải Timeline…" : `Timeline điểm mua tạm không có${timing.error ? ` (${timing.error})` : ""}.`}</p>
