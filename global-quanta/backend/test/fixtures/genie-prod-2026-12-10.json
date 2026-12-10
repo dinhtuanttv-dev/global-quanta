@@ -1,0 +1,825 @@
+{
+ "decision": {
+  "_note": "Cắt gọn từ /api/elite/decision prod 10/12/2026 (E4-HL v1.1) — fixture cho test Thần Đèn (docs/than-den/02).",
+  "version": "E4-HL v1.1 (G2r + U0–U4, 21/11/2026)",
+  "date": "2026-12-10",
+  "builtAt": "2026-12-10T10:10:29.092Z",
+  "freshness": {
+   "latestSession": "2026-12-10",
+   "sessionsBehind": 0,
+   "overdue": false
+  },
+  "ledgerSummary": {
+   "label": "EXPERIMENTAL",
+   "labelVi": "THĂM DÒ — sổ mô tả của Elite HL (13 phiên). Chưa có tiêu chí đăng ký trước cho danh mục này; tiêu chí IC của Điểm Elite không áp dụng."
+  },
+  "scores": [
+   {
+    "ticker": "PAN"
+   },
+   {
+    "ticker": "HSG"
+   },
+   {
+    "ticker": "MCP"
+   },
+   {
+    "ticker": "TTA"
+   },
+   {
+    "ticker": "CQN"
+   },
+   {
+    "ticker": "POW"
+   },
+   {
+    "ticker": "KSV"
+   },
+   {
+    "ticker": "VSF"
+   },
+   {
+    "ticker": "BWE"
+   },
+   {
+    "ticker": "SJS"
+   },
+   {
+    "ticker": "CTI"
+   },
+   {
+    "ticker": "DHA"
+   },
+   {
+    "ticker": "FOX"
+   },
+   {
+    "ticker": "HSL"
+   },
+   {
+    "ticker": "PCH"
+   },
+   {
+    "ticker": "GVR"
+   },
+   {
+    "ticker": "TCM"
+   },
+   {
+    "ticker": "L40"
+   },
+   {
+    "ticker": "MST"
+   },
+   {
+    "ticker": "HII"
+   },
+   {
+    "ticker": "TDP"
+   },
+   {
+    "ticker": "VLB"
+   },
+   {
+    "ticker": "CDC"
+   },
+   {
+    "ticker": "VC7"
+   },
+   {
+    "ticker": "NTP"
+   },
+   {
+    "ticker": "HNG"
+   },
+   {
+    "ticker": "HDB"
+   },
+   {
+    "ticker": "C69"
+   },
+   {
+    "ticker": "BSR"
+   },
+   {
+    "ticker": "ORS"
+   },
+   {
+    "ticker": "GAS"
+   },
+   {
+    "ticker": "AAA"
+   },
+   {
+    "ticker": "HVH"
+   },
+   {
+    "ticker": "CLI"
+   },
+   {
+    "ticker": "ABB"
+   },
+   {
+    "ticker": "SCL"
+   },
+   {
+    "ticker": "DGW"
+   },
+   {
+    "ticker": "VJC"
+   },
+   {
+    "ticker": "TIN"
+   },
+   {
+    "ticker": "FIT"
+   }
+  ],
+  "portfolio": [
+   {
+    "ticker": "VPL",
+    "weight": 0.15,
+    "pOutperform": 0.5042974972494343,
+    "Z": 0.3582101950948185,
+    "close": 103100,
+    "stop": 89685.09795629833,
+    "hl": {
+     "rank": 2,
+     "cls": "T1_SECTOR_AGAINST",
+     "lsPct": 97.8175,
+     "taCount": 5,
+     "rrg": -1,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Ngành chuyển sang Suy yếu",
+      "Lưu ý: Không đủ điều kiện ký quỹ (2025-05-13, VNDirect) (U3)"
+     ],
+     "legal": {
+      "level": "yellow",
+      "labelVi": "Không đủ điều kiện ký quỹ",
+      "date": "2025-05-13",
+      "title": "Thời gian niêm yết dưới 06 tháng"
+     },
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-12-09",
+      "zoneLow": 97970,
+      "zoneHigh": 106050
+     }
+    }
+   },
+   {
+    "ticker": "VPI",
+    "weight": 0.116,
+    "pOutperform": 0.5066377497466801,
+    "Z": 0.3873049753264002,
+    "close": 59700,
+    "stop": 50608.203900303866,
+    "hl": {
+     "rank": 5,
+     "cls": "T1_SECTOR_AGAINST",
+     "lsPct": 88.2937,
+     "taCount": 4,
+     "rrg": -2,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Ngành 8600 vào Tụt hậu nhưng chưa đủ 2 tuần đã đóng liên tiếp — chưa bán theo ngành (U1)"
+     ],
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-12-03",
+      "zoneLow": 58103,
+      "zoneHigh": 62895
+     }
+    }
+   },
+   {
+    "ticker": "NAF",
+    "weight": 0.1074,
+    "pOutperform": 0.47961677920768864,
+    "Z": -1.6997180065685282,
+    "close": 52100,
+    "stop": 46862.8232418543,
+    "hl": {
+     "rank": 10,
+     "cls": "CONFLUENCE",
+     "lsPct": 95.8333,
+     "taCount": 3,
+     "rrg": 2,
+     "status": "HOLD",
+     "since": "2026-11-26",
+     "warnings": [],
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-11-04",
+      "zoneLow": 50440,
+      "zoneHigh": 54600
+     }
+    }
+   },
+   {
+    "ticker": "IDC",
+    "weight": 0.0604,
+    "pOutperform": 0.49199204047053113,
+    "Z": -0.8677779525301659,
+    "close": 36100,
+    "stop": 30847.346510581705,
+    "hl": {
+     "rank": 12,
+     "cls": "T1_SECTOR_AGAINST",
+     "lsPct": 94.6429,
+     "taCount": 3,
+     "rrg": -2,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Ngành 8600 vào Tụt hậu nhưng chưa đủ 2 tuần đã đóng liên tiếp — chưa bán theo ngành (U1)"
+     ],
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-12-07",
+      "zoneLow": 35211,
+      "zoneHigh": 38115
+     }
+    }
+   },
+   {
+    "ticker": "VJC",
+    "weight": 0.15,
+    "pOutperform": 0.508968159024628,
+    "Z": 0.7475739740235606,
+    "close": 132700,
+    "stop": 120667.65134031142,
+    "hl": {
+     "rank": 16,
+     "cls": "T1_SECTOR_AGAINST",
+     "lsPct": 91.8651,
+     "taCount": 3,
+     "rrg": -1,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Ngành chuyển sang Suy yếu"
+     ],
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-12-10",
+      "zoneLow": 131726,
+      "zoneHigh": 142590
+     }
+    }
+   },
+   {
+    "ticker": "FRT",
+    "weight": 0.0754,
+    "pOutperform": 0.5068657246181495,
+    "Z": 0.5722976446439408,
+    "close": 154200,
+    "stop": 119048.46502175012,
+    "hl": {
+     "rank": 25,
+     "cls": "STRONG",
+     "lsPct": 90.2778,
+     "taCount": 2,
+     "rrg": 1,
+     "status": "HOLD",
+     "since": "2026-12-04",
+     "warnings": [],
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-12-01",
+      "zoneLow": 150156,
+      "zoneHigh": 162540
+     }
+    }
+   },
+   {
+    "ticker": "NT2",
+    "weight": 0.107,
+    "pOutperform": 0.5029382879752463,
+    "Z": 0.2449131445540406,
+    "close": 22900,
+    "stop": 20417.862483008492,
+    "hl": {
+     "rank": 30,
+     "cls": "T1_SECTOR_AGAINST",
+     "lsPct": 95.4365,
+     "taCount": 2,
+     "rrg": -1,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Ngành chuyển sang Suy yếu",
+      "Lưu ý: Không đủ điều kiện ký quỹ (2024-08-12, VNDirect) (U3)"
+     ],
+     "legal": {
+      "level": "yellow",
+      "labelVi": "Không đủ điều kiện ký quỹ",
+      "date": "2024-08-12",
+      "title": "Lợi nhuận sau thuế trên BCTC soát xét bán niên năm 2024 là số âm"
+     },
+     "pz": {
+      "state": "IN_BASE",
+      "lane": "CORE",
+      "since": "2026-12-04",
+      "zoneLow": 23522.5,
+      "zoneHigh": 25462.5
+     }
+    }
+   },
+   {
+    "ticker": "VCP",
+    "weight": 0.05,
+    "pOutperform": 0.49602202335520323,
+    "Z": -0.3315761873626448,
+    "close": 33400,
+    "stop": 11989.61440347314,
+    "hl": {
+     "rank": 32,
+     "cls": "T1_SECTOR_AGAINST",
+     "lsPct": 94.246,
+     "taCount": 2,
+     "rrg": -1,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Ngành chuyển sang Suy yếu"
+     ],
+     "pz": {
+      "state": "EXTENDED",
+      "lane": "RUNNER",
+      "since": "2026-12-10",
+      "zoneLow": 22291.3469,
+      "zoneHigh": 24129.8085
+     }
+    }
+   },
+   {
+    "ticker": "VGS",
+    "weight": 0.0672,
+    "pOutperform": 0.48350599376632825,
+    "Z": -1.375196326807101,
+    "close": 19200,
+    "stop": 14185.076477853749,
+    "hl": {
+     "rank": 38,
+     "cls": "NOT_T1",
+     "lsPct": 91.4683,
+     "taCount": 1,
+     "rrg": 1,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Chỉ còn 1 mô hình TA đạt"
+     ],
+     "pz": {
+      "state": "BUY_ZONE",
+      "lane": "CORE",
+      "since": "2026-12-10",
+      "zoneLow": 19109,
+      "zoneHigh": 20685
+     }
+    }
+   },
+   {
+    "ticker": "AAS",
+    "weight": 0.0684,
+    "pOutperform": 0.5123267043122794,
+    "Z": 0.7193307963901316,
+    "close": 9600,
+    "stop": 6790.70612343519,
+    "hl": {
+     "rank": 45,
+     "cls": "NOT_T1",
+     "lsPct": 81.1508,
+     "taCount": 1,
+     "rrg": -2,
+     "status": "HOLD",
+     "since": "2026-11-23",
+     "warnings": [
+      "Chỉ còn 1 mô hình TA đạt",
+      "Ngành 8700 vào Tụt hậu nhưng chưa đủ 2 tuần đã đóng liên tiếp — chưa bán theo ngành (U1)"
+     ],
+     "pz": {
+      "state": "IN_BASE",
+      "lane": "CORE",
+      "since": "2026-12-10",
+      "zoneLow": 9700,
+      "zoneHigh": 10500
+     }
+    }
+   }
+  ],
+  "hl": {
+   "date": "2026-12-10",
+   "changes": {
+    "added": [],
+    "exits": [],
+    "kept": 10,
+    "turnover": 0,
+    "costEst": 0,
+    "toWatch": [],
+    "backToZone": []
+   },
+   "market": {
+    "regime": "WEAK",
+    "regimeVi": "Thị trường yếu",
+    "bias": "downtrend",
+    "breadth": 30.9,
+    "guard": false
+   },
+   "cash": 0.0482,
+   "invested": 0.9518,
+   "upgrade": {
+    "legal": {
+     "NT2": {
+      "level": "yellow",
+      "labelVi": "Không đủ điều kiện ký quỹ",
+      "date": "2024-08-12",
+      "title": "Lợi nhuận sau thuế trên BCTC soát xét bán niên năm 2024 là số âm"
+     },
+     "VPL": {
+      "level": "yellow",
+      "labelVi": "Không đủ điều kiện ký quỹ",
+      "date": "2025-05-13",
+      "title": "Thời gian niêm yết dưới 06 tháng"
+     }
+    },
+    "legalBlocked": []
+   },
+   "pz": {
+    "version": "PZ-v2 (hiển thị, 14/11/2026)",
+    "gate": false,
+    "stateVi": {
+     "BUY_ZONE": "Vùng mua",
+     "IN_BASE": "Trong nền",
+     "NO_SETUP": "Chưa có nền",
+     "UNKNOWN": "Chưa xác định",
+     "EXTENDED": "Tăng nóng",
+     "COOLING": "Hạ nhiệt",
+     "REBASING": "Dựng nền mới",
+     "FAILED": "Hỏng nền"
+    }
+   },
+   "queue": [
+    {
+     "ticker": "PET",
+     "hlRank": 9,
+     "cls": "CONFLUENCE",
+     "t1": 8,
+     "t2": 1,
+     "t3": 1,
+     "lsPct": 86.3095,
+     "taCount": 3,
+     "rrg": 1,
+     "sectorKey": "5300",
+     "advBn": 9.936,
+     "code": "full",
+     "reasonVi": "Danh mục đã đủ 10 mã"
+    },
+    {
+     "ticker": "CTF",
+     "hlRank": 26,
+     "cls": "CONFLUENCE",
+     "t1": 7,
+     "t2": 1,
+     "t3": 1,
+     "lsPct": 83.1349,
+     "taCount": 2,
+     "rrg": 1,
+     "sectorKey": "5300",
+     "advBn": 5.2022,
+     "code": "full",
+     "reasonVi": "Danh mục đã đủ 10 mã"
+    },
+    {
+     "ticker": "SAB",
+     "hlRank": 27,
+     "cls": "CONFLUENCE",
+     "t1": 7,
+     "t2": 1,
+     "t3": -1,
+     "lsPct": 80.754,
+     "taCount": 2,
+     "rrg": 2,
+     "sectorKey": "3500",
+     "advBn": 25.0821,
+     "code": "full",
+     "reasonVi": "Danh mục đã đủ 10 mã"
+    }
+   ],
+   "watch": [
+    {
+     "ticker": "VCP",
+     "hlRank": 32,
+     "cls": "T1_SECTOR_AGAINST",
+     "sectorKey": "7500",
+     "held": true,
+     "weight": 0.05,
+     "sinceRet": -0.165,
+     "pz": {
+      "state": "EXTENDED"
+     }
+    },
+    {
+     "ticker": "AMS",
+     "hlRank": 23,
+     "cls": "T1_SECTOR_AGAINST",
+     "sectorKey": "2300",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": true,
+     "rrg": -2,
+     "advBn": 3.9622,
+     "tradableWhy": "GTGD TB20 < 5 tỷ",
+     "offT1": 0,
+     "episodeSince": "2026-12-07",
+     "pz": {
+      "state": "COOLING"
+     }
+    },
+    {
+     "ticker": "HDA",
+     "hlRank": 29,
+     "cls": "T1_SECTOR_AGAINST",
+     "sectorKey": "2300",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": true,
+     "rrg": -2,
+     "advBn": 3.3452,
+     "tradableWhy": "GTGD TB20 < 5 tỷ",
+     "offT1": 0,
+     "episodeSince": "2026-09-22",
+     "pz": {
+      "state": "COOLING"
+     }
+    },
+    {
+     "ticker": "LLM",
+     "hlRank": 47,
+     "cls": "NOT_T1",
+     "sectorKey": "2300",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": false,
+     "rrg": -2,
+     "advBn": 1.9154,
+     "tradableWhy": "GTGD TB20 < 5 tỷ",
+     "offT1": 1,
+     "episodeSince": "2026-11-30",
+     "pz": {
+      "state": "COOLING"
+     }
+    },
+    {
+     "ticker": "VAB",
+     "hlRank": 54,
+     "cls": "NOT_T1",
+     "sectorKey": "8300",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": false,
+     "rrg": -2,
+     "advBn": 6.7881,
+     "tradableWhy": null,
+     "offT1": 4,
+     "episodeSince": "2026-12-03",
+     "pz": {
+      "state": "COOLING"
+     }
+    },
+    {
+     "ticker": "ABB",
+     "hlRank": 135,
+     "cls": "NOT_T1",
+     "sectorKey": "8300",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": false,
+     "rrg": -2,
+     "advBn": 13.0583,
+     "tradableWhy": null,
+     "offT1": 7,
+     "episodeSince": "2026-11-30",
+     "pz": {
+      "state": "COOLING"
+     }
+    },
+    {
+     "ticker": "KLB",
+     "hlRank": 7,
+     "cls": "T1_SECTOR_AGAINST",
+     "sectorKey": "8300",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": true,
+     "rrg": -2,
+     "advBn": 20.8466,
+     "tradableWhy": null,
+     "offT1": 0,
+     "episodeSince": "2026-11-30",
+     "pz": {
+      "state": "EXTENDED"
+     }
+    },
+    {
+     "ticker": "CST",
+     "hlRank": 24,
+     "cls": "T1_SECTOR_AGAINST",
+     "sectorKey": "1700",
+     "held": false,
+     "weight": null,
+     "sinceRet": null,
+     "inPanel": true,
+     "pass1": true,
+     "rrg": -1,
+     "advBn": 1.4644,
+     "tradableWhy": "GTGD TB20 < 5 tỷ",
+     "offT1": 0,
+     "episodeSince": "2026-12-08",
+     "pz": {
+      "state": "EXTENDED"
+     }
+    }
+   ],
+   "candidates": [],
+   "against": [
+    {
+     "ticker": "MSB",
+     "hlRank": 1,
+     "t1": 10,
+     "rrg": -2,
+     "rrgVi": "Tụt hậu"
+    },
+    {
+     "ticker": "VPL",
+     "hlRank": 2,
+     "t1": 10,
+     "rrg": -1,
+     "rrgVi": "Suy yếu"
+    },
+    {
+     "ticker": "NTP",
+     "hlRank": 3,
+     "t1": 10,
+     "rrg": -2,
+     "rrgVi": "Tụt hậu"
+    },
+    {
+     "ticker": "NVB",
+     "hlRank": 4,
+     "t1": 10,
+     "rrg": -2,
+     "rrgVi": "Tụt hậu"
+    },
+    {
+     "ticker": "VPI",
+     "hlRank": 5,
+     "t1": 9,
+     "rrg": -2,
+     "rrgVi": "Tụt hậu (chưa xác nhận)"
+    },
+    {
+     "ticker": "QNS",
+     "hlRank": 6,
+     "t1": 9,
+     "rrg": -1,
+     "rrgVi": "Suy yếu"
+    },
+    {
+     "ticker": "KLB",
+     "hlRank": 7,
+     "t1": 9,
+     "rrg": -2,
+     "rrgVi": "Tụt hậu"
+    },
+    {
+     "ticker": "BFC",
+     "hlRank": 8,
+     "t1": 9,
+     "rrg": -2,
+     "rrgVi": "Tụt hậu"
+    }
+   ],
+   "queueIlliquid": [],
+   "funnel": {
+    "panel": 257,
+    "tradable": 158,
+    "tier1": 34,
+    "selected": 5,
+    "selectedTradable": 5,
+    "held": 10,
+    "inZone": 3
+   }
+  }
+ },
+ "topbar": {
+  "generatedAt": "2026-12-10T13:30:34.100Z",
+  "index": {
+   "data": {
+    "value": 1672.03,
+    "changePct": 0.002990466393135954
+   }
+  },
+  "breadth": {
+   "data": {
+    "universe": "VNINDEX (HOSE)",
+    "advances": 132,
+    "declines": 155,
+    "unchanged": 60,
+    "ceilings": 15,
+    "floors": 6,
+    "total": 347,
+    "advanceShare": 0.3804034582132565,
+    "declineShare": 0.44668587896253603,
+    "netBreadth": -0.06628242074927954,
+    "adRatio": 0.8516129032258064
+   },
+   "meta": {
+    "source": "SSI_FC_V2",
+    "status": "closed",
+    "asOf": "2026-12-10T13:30:34.643Z",
+    "receivedAt": "2026-12-10T13:30:34.100Z",
+    "ageMs": 0,
+    "staleAfterMs": 300000,
+    "reason": "Ngoài giờ khớp lệnh — số liệu cuối phiên."
+   }
+  },
+  "liquidity": {
+   "data": {
+    "measure": "value",
+    "unit": "VND",
+    "cutoff": "10:30",
+    "date": "2026-12-10",
+    "current": 7005478096970,
+    "n": 20,
+    "mean": 8703340650919.5,
+    "std": 2838962027775.273,
+    "deviationPct": -19.50817073637262,
+    "z": -0.5980575074052733,
+    "reason": null
+   },
+   "meta": {
+    "source": "SSI VN-Index snapshot ghi lúc 10:31",
+    "status": "live",
+    "asOf": "2026-12-10T03:31:00.000Z",
+    "receivedAt": "2026-12-10T13:30:34.100Z",
+    "ageMs": null,
+    "staleAfterMs": null,
+    "reason": null
+   }
+  },
+  "regime": {
+   "data": {
+    "state": "NEUTRAL",
+    "score": null,
+    "volTerm": {
+     "vix": 21.07,
+     "vix3m": 22.08,
+     "slope": -0.0457,
+     "state": "FLAT",
+     "stateVi": "Phẳng · thận trọng",
+     "regime": "NEUTRAL"
+    },
+    "label": "MÔ TẢ",
+    "evidence": {
+     "version": "vol-term/VT1",
+     "verdict": "EXPLORATORY",
+     "label": "MÔ TẢ",
+     "note": "Khám phá trong mẫu 11/2021–11/2026 (1.255 phiên): sau phiên Mỹ contango, VN-Index phiên sau TB +0,09% (t 2,7); sau phiên phẳng −0,25% (t −2,5); backwardation chỉ 16 phiên. Chưa kiểm định đặt trước, chỉ để mô tả, không đưa vào quyết định.",
+     "history": "10 năm 2016–2026: contango 79,8% số phiên, phẳng 17,2%, backwardation 3,0%."
+    }
+   },
+   "meta": {
+    "source": "Yahoo (^VIX, ^VIX3M) — cấu trúc kỳ hạn biến động",
+    "status": "delayed",
+    "asOf": "2026-12-09T21:15:01.000Z",
+    "receivedAt": "2026-12-10T13:30:34.100Z",
+    "ageMs": null,
+    "staleAfterMs": null,
+    "reason": "Khám phá trong mẫu 11/2021–11/2026 (1.255 phiên): sau phiên Mỹ contango, VN-Index phiên sau TB +0,09% (t 2,7); sau phiên phẳng −0,25% (t −2,5); backwardation chỉ 16 phiên. Chưa kiểm định đặt trước, chỉ để mô tả, không đưa vào quyết định."
+   }
+  }
+ }
+}
