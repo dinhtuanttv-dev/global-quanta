@@ -1,6 +1,6 @@
 // DA4 — vệt dẫn đường, biến hình thẻ, nhịp miệng theo từ.
 import { describe, expect, it } from "vitest";
-import { easeTrail, flipTransform, morphCard, runTrail, trailPoint, wordTimes } from "./fx";
+import { easeTrail, flipTransform, morphCard, runTrail, trailPoint, trapTarget, wordTimes } from "./fx";
 
 describe("vệt dẫn đường", () => {
   const from = { x: 1500, y: 700 }, to = { x: 300, y: 40 };
@@ -55,5 +55,27 @@ describe("nhịp miệng theo từ", () => {
   });
   it("chuỗi rỗng / thời lượng 0 -> không nhịp", () => {
     expect(wordTimes("   ", 1000)).toEqual([]); expect(wordTimes("a b", 0)).toEqual([]);
+  });
+});
+
+describe("bẫy tiêu điểm (DA6)", () => {
+  function dialog() {
+    const root = document.createElement("div"); root.innerHTML = '<button id="a">A</button><input id="b" /><button id="c" disabled>C</button><button id="d">D</button>';
+    document.body.appendChild(root);
+    for (const e of root.querySelectorAll("*")) (e as HTMLElement).getClientRects = () => [{}] as unknown as DOMRectList; // jsdom không bố cục
+    return root;
+  }
+  it("Tab ở cuối -> về đầu; Shift+Tab ở đầu -> về cuối; giữa -> để trình duyệt", () => {
+    const r = dialog(), a = r.querySelector("#a")!, b = r.querySelector("#b")!, d = r.querySelector("#d")!;
+    expect(trapTarget(r, d, false)).toBe(a);
+    expect(trapTarget(r, a, true)).toBe(d);
+    expect(trapTarget(r, b, false)).toBeNull();
+    r.remove();
+  });
+  it("tiêu điểm đang ở ngoài hộp thoại -> kéo vào trong; nút disabled bị bỏ qua", () => {
+    const r = dialog();
+    expect(trapTarget(r, document.body, false)?.id).toBe("a");
+    expect(trapTarget(r, document.body, true)?.id).toBe("d");
+    r.remove();
   });
 });

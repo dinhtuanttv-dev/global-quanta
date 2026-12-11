@@ -2,6 +2,7 @@
 
 > Ngày 11/12/2026. Yêu cầu chủ dự án: nâng cấp toàn diện **đạo diễn và đồ hoạ** của Thần Đèn, **giữ nguyên mọi tính năng**, sáng tạo nhưng theo chuẩn dự án; dừng các việc GPT đã giao để tập trung.
 > **11/12/2026: chủ dự án chốt Q1–Q6 theo khuyến nghị** (mục 9) và cho phép cài `three` (MIT, miễn phí). Bắt đầu DA1.
+> **11/12/2026: DA1–DA5 đã LIVE (#530–#534), DA6 hoàn thiện.** Kết quả, số đo, cách tự kiểm: [06_DIEN_ANH_KET_QUA.md](06_DIEN_ANH_KET_QUA.md).
 
 ## 1. Hiện trạng (main 6ea470c5)
 

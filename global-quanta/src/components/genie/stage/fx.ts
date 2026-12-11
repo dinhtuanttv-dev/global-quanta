@@ -111,3 +111,17 @@ export function morphCard(card: HTMLElement, findTarget: () => HTMLElement | nul
   };
   window.setTimeout(poll, 120);
 }
+
+// ───────────────────────────── DA6: bẫy tiêu điểm hộp thoại ─────────────────────────────
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Phần tử cần nhận tiêu điểm khi nhấn Tab trong hộp thoại modal (null = để trình duyệt tự đi). Vòng đầu <-> cuối; ở ngoài -> về đầu. */
+export function trapTarget(root: HTMLElement, active: Element | null, shift: boolean): HTMLElement | null {
+  const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => !e.closest("[hidden],[aria-hidden='true']") && e.getClientRects().length > 0);
+  if (!items.length) return null;
+  const first = items[0], last = items[items.length - 1];
+  if (!active || !root.contains(active)) return shift ? last : first;
+  if (!shift && active === last) return first;
+  if (shift && active === first) return last;
+  return null;
+}
