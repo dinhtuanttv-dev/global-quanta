@@ -121,7 +121,7 @@ export function createLibrarian({ getVault, now = Date.now, rules = LIBRARIAN })
   }
 
   /** Tìm k đoạn liên quan nhất. tickers: mã nêu trong câu (tăng trọng số ghi chú mã đó). */
-  async function search(question, { k = 5, tickers = [], today, types = null } = {}) {
+  async function search(question, { k = 5, tickers = [], today, types = null, minCoverage = rules.minCoverage } = {}) {
     const I = await ensure();
     const dates = datesIn(question, today);
     const uni = [...new Set([...tokenize(question).filter((t) => !/^\d{1,2}$/.test(t)), ...tickers.map((t) => t.toLowerCase())])];
@@ -146,7 +146,7 @@ export function createLibrarian({ getVault, now = Date.now, rules = LIBRARIAN })
       const own = tickers.length && d.p.type === "ma" && tickers.includes(d.p.ticker);
       // R37: đoạn phải phủ đủ từ khoá câu hỏi (≥ 2/3 từ đơn), trừ ghi chú của chính mã được hỏi.
       const coverage = uni.length ? matchedUni / uni.length : 0;
-      if (!own && coverage < rules.minCoverage) continue;
+      if (!own && coverage < minCoverage) continue;
       if (own) s *= rules.tickerBoost;
       // Mục có tiêu đề khớp câu hỏi là chính câu trả lời (vd. "Sự kiện sắp tới", "Hồi cứu WISH-r1h").
       const headHits = uni.filter((t) => d.ht.has(t)).length;

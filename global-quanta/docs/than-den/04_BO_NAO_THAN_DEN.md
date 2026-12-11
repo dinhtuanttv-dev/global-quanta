@@ -156,17 +156,36 @@ Mỗi dòng có một test tích hợp: câu hỏi mẫu chạy trên fixture pr
 | **B1** | Tác nhân Ghi chép: chuyển bộ dựng ghi chú thành mã dùng chung, kho `/data/brain`, ghi chú phiên/mã/ngành/sổ/vĩ mô; `GET /api/brain/status` | `railway up` |
 | **B2** | Tác nhân Đồng bộ: đẩy lên repo GitHub riêng (cần bạn tạo repo + token, mục 10) | `railway up` |
 | **B3** | Thủ thư + Điều phối + bậc B trong `/api/genie/ask` (hợp đồng cũ, thêm `tier`) + R37–R42 | `railway up` |
-| **B4** | Phân tích (Gemini) + Kiểm chứng + Biên tập + bậc C + ngân sách + QA-r1 + lưu hỏi đáp vào kho; `api.ts` gửi token | `railway up` + Vercel |
+| **B4** | Phân tích (Gemini) + Kiểm chứng + Biên tập + bậc C + ngân sách + QA-r1 + lưu hỏi đáp vào kho; `api.ts` gửi token (làm chung PR với B2, mục 10.1) | `railway up` + Vercel |
 | **B5** | Bảng khả năng 100% → gỡ tab con Hỏi đáp xúc tác và khung Hỏi đáp Elite 10; đổi liên kết sâu cũ thành dẫn tới Thần Đèn | Vercel |
 
 Engine `/api/catalysts/chat`, `CatalystChatPanel` (`LaneView`, `laneReducer`) và phần tranh luận / bản tin / thanh Obsidian của Phòng họp AI **được giữ**.
 
 ## 10. Việc bạn cần làm (trước B2)
 
-1. Tạo repo GitHub **riêng tư**, ví dụ `global-quanta-brain` (miễn phí).
-2. Tạo **fine-grained token** chỉ cho repo đó, quyền **Contents: Read and write**, đặt hạn (ví dụ 1 năm).
-3. Đặt token vào biến Railway `BRAIN_GIT_TOKEN` của service gateway (tự đặt trên dashboard; Claude không đọc giá trị).
-4. Trên máy: clone repo vào thư mục vault Obsidian, cài plugin **Obsidian Git**, bật tự kéo (pull) mỗi 10 phút.
+1. ~~Tạo repo GitHub riêng tư~~ — **đã tạo 11/12/2026**: `dinhtuanttv-dev/global-quanta-brain` (private, nhánh `main`, có README hướng dẫn).
+2. Tạo **fine-grained token** (GitHub chỉ cho tạo trên web, không tạo được bằng lệnh):
+   GitHub → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens* → *Generate new token*:
+   - *Repository access*: **Only select repositories** → `global-quanta-brain`.
+   - *Permissions* → *Repository permissions* → **Contents: Read and write** (để nguyên các quyền khác).
+   - *Expiration*: 1 năm.
+3. Railway → project → service **gateway** → *Variables* → thêm `BRAIN_GIT_TOKEN` = token vừa tạo (tự dán; Claude không đọc giá trị). Railway tự khởi động lại; lượt đồng bộ đầu chạy ~9 phút sau khởi động, sau đó sau mỗi lượt ghi chép có thay đổi và mỗi giờ.
+4. Trên máy: `git clone https://github.com/dinhtuanttv-dev/global-quanta-brain`, mở thư mục `Global Quanta` bằng Obsidian (*Open folder as vault*), cài plugin **Obsidian Git**, đặt *Auto pull interval* 10–30 phút, **tắt auto push** (repo là bản sao chỉ đọc, R23).
+5. Kiểm tra: `GET /api/brain/status` → mục `sync` có `enabled: true`, `lastCommit`, `lastError: null`.
+
+Biến tuỳ chọn: `BRAIN_SYNC=off` (tắt đồng bộ), `BRAIN_GIT_REPO`, `BRAIN_GIT_BRANCH`; bậc C: `BRAIN_TIER_C=off`, `BRAIN_GEMINI_MODELS` (mặc định `gemini-flash-latest,gemini-flash-lite-latest`), `BRAIN_C_USER_DAILY` (15), `BRAIN_C_DAILY` (150).
+
+### 10.1 Đã làm ở B2 + B4 (11/12/2026)
+
+| Tác nhân | Tệp | Ghi chú |
+|---|---|---|
+| Đồng bộ | `brain/syncer.js` | GitHub Git Data API (không cần git trong container); chỉ gửi tệp đổi (so SHA blob); một commit mỗi lô; lỗi → lùi 5 phút ×2 tới 2 giờ; token không bao giờ vào log / trạng thái / API |
+| Phân tích | `brain/analyst.js` | Tác nhân duy nhất gọi Gemini; 1 lượt/câu, 9 giây/model, không thử lại 429 (lùi bậc ngay); JSON `claims[{text, src}]` |
+| Kiểm chứng | `brain/verifier.js` | Mỗi claim phải trỏ đúng một đoạn; số phải có trong chính đoạn đó (`auditNumbers`); từ cấm → bỏ; chốt kiểm lần cuối trên câu đã biên tập |
+| Biên tập | `brain/editor.js` | ≤ 480 ký tự, cắt theo câu; đuôi "(AI tóm tắt từ N ghi chú; nhãn …)" + câu dẫn đường của bậc A |
+| Điều phối | `brain/orchestrator.js`, `brain/deep.js`, `brain/budget.js` | Bậc C chỉ thử ở nhánh BRAIN / dẫn đường khi đã đăng nhập; mọi lỗi → lùi B; khách nhận B + "Đăng nhập để hỏi sâu hơn." |
+| Giám sát | `brain/auditor.js` | QA-r1 theo ngày (giờ VN), lưu `_state/qa-r1.json`; `GET /api/genie/health` |
+| Ghi chép hỏi đáp | `brain/qaNotes.js` | `70-Hoi-dap/Hỏi đáp YYYY-MM-DD.md` mỗi giờ; ẩn email / điện thoại / số tài khoản / chuỗi giống khoá; chỉ bậc B/C có nguồn |
 
 ## 11. Rủi ro
 

@@ -2,6 +2,7 @@
 // khói chỉ khi sân khấu mở.
 import useSWR from "swr";
 import { isMarketGatewayEnabled, marketUrl } from "../../services/marketDataClient";
+import { getAccessToken } from "../../services/api";
 import type { AskAnswer, LedgerDoc, MoodDoc, WishesDoc } from "./core/types";
 
 const getJson = async <T,>(url: string): Promise<T> => {
@@ -25,8 +26,13 @@ export function useGenieLedger(open: boolean) {
   return useSWR<LedgerDoc>(on ? marketUrl("/api/genie/ledger") : null, getJson, { revalidateOnFocus: false, dedupingInterval: 600_000 });
 }
 
+/** Token đăng nhập nếu có (mở bậc C — R30). Lỗi / chưa đăng nhập → hỏi như khách, không chặn câu hỏi. */
+async function authHeader(): Promise<Record<string, string>> {
+  try { const t = await getAccessToken(); return t ? { authorization: `Bearer ${t}` } : {}; } catch { return {}; }
+}
+
 export async function askGenie(question: string, signal?: AbortSignal): Promise<AskAnswer> {
-  const r = await fetch(marketUrl("/api/genie/ask"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }), signal });
+  const r = await fetch(marketUrl("/api/genie/ask"), { method: "POST", headers: { "content-type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question }), signal });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof body?.error === "string" ? body.error : `Gateway trả HTTP ${r.status}`);
   return body as AskAnswer;

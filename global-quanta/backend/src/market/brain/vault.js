@@ -65,8 +65,9 @@ export function createVault({ dir = null, now = Date.now } = {}) {
       await fs.writeFile(tmp, body, "utf8");
       await fs.rename(tmp, abs(p));
     }
-    if (p.endsWith(".md")) (await scan()).set(p, Buffer.byteLength(body));
-    writes++; lastWriteAt = new Date(now()).toISOString();
+    writes++;
+    // lastWriteAt chỉ đổi khi GHI CHÚ đổi (Thủ thư dùng làm khoá chỉ mục; ghi tệp trạng thái _state/ không buộc dựng lại chỉ mục).
+    if (p.endsWith(".md")) { (await scan()).set(p, Buffer.byteLength(body)); lastWriteAt = new Date(now()).toISOString(); }
     return true;
   }
 
