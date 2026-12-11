@@ -67,6 +67,7 @@ export class GenieScene {
   private reduced = false;
   private layer: ParticleLayer | null = null;
   private ritual: Ritual = "session";
+  private mouthDecay = false; private tier: string | null = null;
   private camEl: HTMLElement | null = null; private camKey = "";
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
@@ -81,7 +82,11 @@ export class GenieScene {
   setTicker(items: TickerItem[]) { this.ticker = items.slice(0, 24); }
   setOil(level: number | null) { this.oil = level == null ? 0.3 : Math.max(0.04, Math.min(1, level)); }
   setFlame(f: number) { this.flame = f; }
-  setMouth(m: number) { this.mouth = Math.max(0, Math.min(1, m)); }
+  setMouth(m: number) { this.mouth = Math.max(0, Math.min(1, m)); this.mouthDecay = false; }
+  /** DA4: một nhịp miệng cho một từ (sự kiện ranh giới từ của giọng nói / mốc ước lượng); tự khép trong ~0,2 s. */
+  pulseMouth(k = 1) { this.mouth = Math.max(this.mouth, Math.min(1, k)); this.mouthDecay = true; }
+  /** DA4: bậc câu trả lời đang nói (C = có vòng sáng thứ hai quanh ĐĂNG). */
+  setTier(t: string | null) { this.tier = t; }
   setPoint(dir: number) { this.pointDir = Math.max(-1, Math.min(1, dir)); }
   setReduced(r: boolean) { this.reduced = r; }
   /** Gắn / gỡ lớp hạt WebGL. Mất ngữ cảnh GPU -> tự gỡ, quay lại hạt 2D. */
@@ -89,6 +94,11 @@ export class GenieScene {
     if (this.layer && this.layer !== l) this.layer.dispose();
     this.layer = l;
     if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); }
+  }
+  /** Điểm xuất phát vệt dẫn đường (bàn tay phải của ĐĂNG) theo toạ độ khung nhìn. */
+  anchor(): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect(), g = this.geom();
+    return { x: r.left + g.cx + g.bodyScale * 0.55, y: r.top + g.bodyCy + g.bodyScale * 0.28 };
   }
   get renderer(): "webgl" | "2d" { return this.layer ? "webgl" : "2d"; }
   setRitual(r: Ritual) { this.ritual = r; }
@@ -167,6 +177,7 @@ export class GenieScene {
     const sp = this.params.speed, sw = this.params.swirl;
     this.t += dt; this.tickerOffset += dt * 18 * Math.max(0.3, sp);
     const g = this.geom(), f = this.formed(), t = this.t;
+    if (this.mouthDecay) this.mouth = Math.max(0, this.mouth - dt * 5);
     const breathe = Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03;
     if (this.layer?.lost) this.attachLayer(null);
     if (this.layer) return; // hạt chạy trên GPU
@@ -216,6 +227,7 @@ export class GenieScene {
       c.drawImage(spr!, p.x - sz / 2, p.y - sz / 2, sz, sz);
     }
     if (f > 0.6) this.drawFace(g, f, hue);
+    if (f > 0.6 && this.tier === "C") this.drawTierRing(g, f, t);
     if (this.state === "thinking") this.drawOrb(g, t);
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
     this.drawTicker(g, "back");
@@ -356,6 +368,24 @@ export class GenieScene {
       c.beginPath(); c.ellipse(x + this.pointer.x * r * 0.9, y + this.pointer.y * r * 0.6, r * 0.6, r * 0.6 * blink, 0, 0, TAU); c.fill();
       c.globalCompositeOperation = "lighter";
     }
+    // Khẩu hình phát sáng: mở theo nhịp từng từ (DA4).
+    if (this.mouth > 0.04) {
+      const my = hy + g.bodyScale * 0.13, mw = g.bodyScale * 0.055, mh = Math.max(1, g.bodyScale * 0.028 * this.mouth);
+      c.globalAlpha = 0.85 * f * Math.min(1, this.mouth * 1.5); c.fillStyle = `hsla(${hue},90%,82%,0.9)`;
+      c.beginPath(); c.ellipse(g.cx, my, mw, mh, 0, 0, TAU); c.fill();
+    }
+  }
+
+  /** Vòng sáng bậc C (Gemini đã kiểm chứng số): hai vành elip nghiêng quay ngược nhau quanh thân. Chỉ là nhãn mức trả lời, không phải tín hiệu. */
+  private drawTierRing(g: ReturnType<GenieScene["geom"]>, f: number, t: number) {
+    const c = this.ctx, rx = g.bodyScale * 0.78, ry = rx * 0.2, cy = g.bodyCy + g.bodyScale * 0.08, spin = this.reduced ? 0 : t;
+    c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
+    for (const [k, dir, a] of [[1, 1, 0.55], [0.86, -1, 0.32]] as const) {
+      c.globalAlpha = a * f; c.strokeStyle = "rgb(122,123,255)"; c.lineWidth = k === 1 ? 1.6 : 1;
+      c.setLineDash([g.bodyScale * 0.18, g.bodyScale * 0.07]); c.lineDashOffset = dir * spin * 40;
+      c.beginPath(); c.ellipse(g.cx, cy, rx * k, ry * k, -0.12 * dir, 0, TAU); c.stroke();
+    }
+    c.restore();
   }
 
   private drawOrb(g: ReturnType<GenieScene["geom"]>, t: number) {

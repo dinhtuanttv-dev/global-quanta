@@ -25,7 +25,9 @@ export interface MoodDoc {
   state: "live" | "closed" | "offline"; inputs: { breadth: MoodInput & { advances: number | null; declines: number | null }; turbulence: MoodInput; density: MoodInput & { cutoff: string | null; deviationPct: number | null } };
 }
 export interface AskFocus { tab?: string; ticker?: string; panel?: "wishes" | "ledger" }
-export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: { id: string; labelVi: string; asOf: string | null }[]; genieState: GenieState }
+export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: { id: string; labelVi: string; asOf: string | null }[]; genieState: GenieState;
+  /** Bậc trả lời từ Gateway (A quy tắc · B kho tri thức · B0 không đủ · C Gemini đã kiểm chứng). Bản cũ không có. */
+  tier?: "A" | "B" | "B0" | "C" }
 export interface LedgerHorizon { show?: boolean; n: number; sessions: number; meanExcessNet: number | null; tCluster: number | null; beat: number; vsBaseline: { sessions: number; meanDiff: number | null; t: number | null } }
 export interface LedgerSummary { version: string; total: number; wishes: number; sessions?: number; horizons: Record<string, LedgerHorizon>; verdict: string; show: boolean; labelVi: string; methodVi: string }
 export interface LedgerRow { id: string; ticker: string; session: string; results: Record<string, { excess: number; limitUp?: boolean } | undefined> }
