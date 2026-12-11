@@ -2,12 +2,19 @@
 // hạt khói tụ vào đám mây điểm dáng bán thân, đuôi xoáy nối vào miệng thông phong. Mọi màu/tốc độ lấy từ SmokeParams (dữ liệu thật).
 import type { GenieState } from "../core/types";
 import type { SmokeParams } from "../core/smoke";
+import { shotOf, type Shot } from "../core/director";
+import type { Ritual } from "../core/rhythm";
 
 export interface TickerItem { text: string; tone: "up" | "down" | "flat" | "info" }
 /** Một khung cho lớp hạt ngoài (DA2 WebGL): cùng hình học với cảnh 2D để thân, đèn, mặt khớp từng điểm ảnh. */
-export interface SmokeFrame { t: number; cx: number; mouthY: number; bodyScale: number; bodyCy: number; formed: number; hue: number; grey: boolean; speed: number; swirl: number; breathe: number; pointDir: number }
+export interface SmokeFrame {
+  t: number; cx: number; mouthY: number; baseY: number; lampH: number; bodyScale: number; bodyCy: number; formed: number; hue: number; grey: boolean;
+  speed: number; swirl: number; breathe: number; pointDir: number;
+  /** DA3: shot của Director (ánh sáng nghi thức, tia sáng, bụi, hạt phim) + dầu = tiền mặt, lửa = nhịp phiên, con trỏ cho parallax. */
+  shot: Shot; oil: number; flame: number; pointer: { x: number; y: number };
+}
 /** Lớp hạt ngoài; không có -> cảnh 2D tự vẽ hạt (fallback). Chỉ là kiểu, không kéo three.js vào chunk sân khấu. */
-export interface ParticleLayer { resize(W: number, H: number, dpr: number): void; setCount(count2d: number): void; render(f: SmokeFrame): void; dispose(): void; lost?: boolean }
+export interface ParticleLayer { resize(W: number, H: number, dpr: number): void; setCount(count2d: number): void; render(f: SmokeFrame): void; dispose(): void; lost?: boolean; /** lớp tự vẽ đèn 3D -> cảnh 2D chỉ vẽ lửa + núm */ lamp3d?: boolean }
 interface P { x: number; y: number; vx: number; vy: number; life: number; max: number; body: boolean; tx: number; ty: number; seed: number }
 
 const TAU = Math.PI * 2;
@@ -59,6 +66,8 @@ export class GenieScene {
   private frames = 0; private fpsAt = 0; fps = 60;
   private reduced = false;
   private layer: ParticleLayer | null = null;
+  private ritual: Ritual = "session";
+  private camEl: HTMLElement | null = null; private camKey = "";
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
     const c = canvas.getContext("2d");
@@ -82,6 +91,9 @@ export class GenieScene {
     if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); }
   }
   get renderer(): "webgl" | "2d" { return this.layer ? "webgl" : "2d"; }
+  setRitual(r: Ritual) { this.ritual = r; }
+  /** Phần tử bọc cả hai canvas: Director đẩy máy quay (dolly / parallax) bằng transform CSS -> hai lớp luôn khớp nhau. */
+  setCamera(el: HTMLElement | null) { this.camEl = el; this.camKey = ""; }
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
@@ -186,6 +198,8 @@ export class GenieScene {
 
   private draw() {
     const c = this.ctx, { W, H } = this, g = this.geom(), P = this.params, t = this.t, f = this.formed();
+    const shot = shotOf({ state: this.state, age: t - this.stateAt, t, ritual: this.ritual, pointer: this.pointer, reduced: this.reduced });
+    this.applyCamera(shot, g);
     c.clearRect(0, 0, W, H);
     const hue = this.state === "bullish" ? Math.max(P.hue, 120) : this.state === "bearish" ? Math.min(P.hue, 16) : P.hue;
     this.drawPedestal(g, t);
@@ -193,7 +207,7 @@ export class GenieScene {
     // Hạt khói (cộng sáng). Có lớp WebGL thì GPU vẽ hạt ở canvas phía dưới, cảnh 2D chỉ vẽ đèn / mặt / chữ.
     c.globalCompositeOperation = "lighter";
     const spr = this.layer ? null : this.sprite(this.state === "thinking" ? 238 : hue, P.grey);
-    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir });
+    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, baseY: g.baseY, lampH: g.lampH, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir, shot, oil: this.oil, flame: this.flame, pointer: this.pointer });
     else for (const p of this.ps) {
       const a = p.body && f > 0 ? 0.55 * f + 0.05 : Math.sin(Math.PI * Math.min(1, p.life)) * 0.45;
       if (a <= 0.01) continue;
@@ -205,7 +219,8 @@ export class GenieScene {
     if (this.state === "thinking") this.drawOrb(g, t);
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
     this.drawTicker(g, "back");
-    this.drawLamp(g, t, hue);
+    this.drawLamp(g, t, hue, !this.layer?.lamp3d);
+    if (shot.flash > 0.01) this.drawFlash(g, shot.flash);
     this.drawTicker(g, "front");
     this.drawScanlines(t);
   }
@@ -247,10 +262,28 @@ export class GenieScene {
     c.restore();
   }
 
-  private drawLamp(g: ReturnType<GenieScene["geom"]>, t: number, hue: number) {
+  private applyCamera(s: Shot, g: ReturnType<GenieScene["geom"]>) {
+    const el = this.camEl; if (!el) return;
+    const key = `${s.zoom.toFixed(4)}|${s.panX.toFixed(1)}|${s.panY.toFixed(1)}|${Math.round(g.cx)}|${Math.round(g.mouthY)}`;
+    if (key === this.camKey) return; this.camKey = key;
+    el.style.transformOrigin = `${Math.round(g.cx)}px ${Math.round(g.mouthY)}px`; // máy quay xoay quanh miệng thông phong
+    el.style.transform = s.zoom === 1 && s.panX === 0 && s.panY === 0 ? "" : `translate3d(${s.panX.toFixed(1)}px,${s.panY.toFixed(1)}px,0) scale(${s.zoom.toFixed(4)})`;
+  }
+
+  /** Chớp sáng nhỏ ở miệng thông phong khi khói bị hút về đèn (hồi 6). */
+  private drawFlash(g: ReturnType<GenieScene["geom"]>, k: number) {
+    const c = this.ctx, r = g.lampH * 0.5;
+    c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = k;
+    const gr = c.createRadialGradient(g.cx, g.mouthY, 0, g.cx, g.mouthY, r);
+    gr.addColorStop(0, "rgba(255,248,230,0.95)"); gr.addColorStop(0.3, "rgba(255,220,160,0.4)"); gr.addColorStop(1, "rgba(255,220,160,0)");
+    c.fillStyle = gr; c.fillRect(g.cx - r, g.mouthY - r, r * 2, r * 2); c.restore();
+  }
+
+  private drawLamp(g: ReturnType<GenieScene["geom"]>, t: number, hue: number, body = true) {
     const c = this.ctx, k = g.lampH, x = g.cx, b = g.baseY;
     const brass = (a: number) => `rgba(214,178,110,${a})`;
     c.save();
+    if (body) {
     // Chân đèn
     c.fillStyle = "rgba(26,30,36,0.9)"; c.strokeStyle = brass(0.55); c.lineWidth = 1.2;
     c.beginPath(); c.ellipse(x, b - k * 0.02, k * 0.26, k * 0.05, 0, 0, TAU); c.fill(); c.stroke();
@@ -269,12 +302,17 @@ export class GenieScene {
     // Cổ đèn + núm vặn bấc
     c.fillStyle = "rgba(40,36,30,0.95)"; c.strokeStyle = brass(0.8);
     c.beginPath(); c.rect(x - k * 0.09, b - k * 0.5, k * 0.18, k * 0.07); c.fill(); c.stroke();
+    }
+    // Núm vặn bấc (cả hai chế độ).
+    c.fillStyle = "rgba(40,36,30,0.95)"; c.strokeStyle = brass(0.8); c.lineWidth = 1.2;
     c.beginPath(); c.arc(x + k * 0.13, b - k * 0.465, k * 0.025, 0, TAU); c.fill(); c.stroke();
-    // Thông phong (bóng đèn thuỷ tinh): cổ hẹp, phình giữa, miệng hẹp
     const top = g.mouthY, neck = b - k * 0.5, mid = (top + neck) / 2 + k * 0.05, w0 = k * 0.07, w1 = k * 0.16, w2 = k * 0.055;
+    if (body) {
+    // Thông phong (bóng đèn thuỷ tinh): cổ hẹp, phình giữa, miệng hẹp
     const glass = () => { c.beginPath(); c.moveTo(x - w0, neck); c.bezierCurveTo(x - w1 * 1.25, mid + k * 0.08, x - w1 * 0.9, mid - k * 0.12, x - w2, top); c.lineTo(x + w2, top); c.bezierCurveTo(x + w1 * 0.9, mid - k * 0.12, x + w1 * 1.25, mid + k * 0.08, x + w0, neck); c.closePath(); };
     glass(); const gg = c.createLinearGradient(x - w1, 0, x + w1, 0); gg.addColorStop(0, "rgba(242,245,247,0.16)"); gg.addColorStop(0.5, "rgba(242,245,247,0.03)"); gg.addColorStop(1, "rgba(242,245,247,0.12)");
     c.fillStyle = gg; c.fill(); c.strokeStyle = "rgba(242,245,247,0.6)"; c.lineWidth = 1.1; c.stroke();
+    }
     // Ngọn lửa — màu theo khói, độ cao theo nghi thức phiên
     const fl = this.flame * (1 + (this.reduced ? 0 : Math.sin(t * 9) * 0.05 + Math.sin(t * 23) * 0.03));
     const fh = k * 0.16 * fl, fy = neck - k * 0.01;
@@ -340,7 +378,9 @@ export class GenieScene {
     for (const { it, a, depth } of items) {
       if ((half === "back") !== (depth < 0)) continue;
       const x = g.cx + Math.cos(a) * rx, y = g.baseY + 6 + Math.sin(a) * ry;
-      const alpha = 0.25 + 0.75 * ((depth + 1) / 2);
+      let alpha = 0.25 + 0.75 * ((depth + 1) / 2);
+      // Đèn 3D nằm ở lớp WebGL bên dưới: chữ nửa sau đi ngang sau bầu đèn thì gần như khuất (đúng chiều sâu).
+      if (half === "back" && this.layer?.lamp3d && Math.abs(x - g.cx) < g.lampH * 0.3) alpha *= 0.12;
       const col = it.tone === "up" ? "53,224,140" : it.tone === "down" ? "255,107,90" : it.tone === "flat" ? "242,209,75" : "242,245,247";
       c.globalAlpha = alpha; c.fillStyle = `rgb(${col})`;
       c.save(); c.translate(x, y); c.scale(0.8 + 0.25 * ((depth + 1) / 2), 0.8 + 0.25 * ((depth + 1) / 2)); c.fillText(it.text, 0, 0); c.restore();

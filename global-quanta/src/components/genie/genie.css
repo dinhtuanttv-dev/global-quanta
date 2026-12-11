@@ -208,3 +208,9 @@
 }
 .genie-stage[data-reduced="true"] .genie-panel, .genie-stage[data-reduced="true"] .gn-tick { animation: none; }
 .genie-stage[data-reduced="true"] .genie-wish:hover { transform: none; }
+
+/* DA3 — máy quay (Director đẩy transform) + vignette điện ảnh bằng bóng trong (không dùng gradient). */
+.genie-scene .gn-camera { position: absolute; inset: 0; will-change: transform; }
+.genie-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 140px 10px rgba(0, 0, 0, 0.55); z-index: 1; }
+.genie-stage[data-reduced="true"] .genie-scene .gn-camera { transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .genie-scene .gn-camera { transform: none !important; } }
