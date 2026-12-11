@@ -1,10 +1,13 @@
 // Bộ não Thần Đèn (B3) — tác nhân ĐIỀU PHỐI: chọn bậc trả lời. Bậc A (askRouter, số liệu tức thì) trước; bậc B (Thủ thư, trích ghi chú,
 // không LLM) khi A không hiểu câu, chỉ dẫn đường sang tab, hoặc mã không nằm trong danh mục HL. Hợp đồng trả về GIỮ NGUYÊN AskAnswer (D3).
+// B4: bậc C (deep — Phân tích Gemini → Kiểm chứng → Biên tập) thử trước bậc B ở nhánh BRAIN / dẫn đường khi người hỏi đã đăng nhập (R30);
+// hỏng thì lùi về B. Chưa đăng nhập → B kèm "Đăng nhập để hỏi sâu hơn.".
 // Bậc B chỉ TRÍCH nguyên văn dòng ghi chú (số liệu không bị diễn đạt lại), nêu nhãn bằng chứng + ngày dữ liệu (R25/R27), lọc từ cấm (R17).
 import { hasBanned } from "../genie/askRouter.js";
 import { fold, tokenize } from "./librarian.js";
 
-export const ORCH = Object.freeze({ maxChars: 480, secondRatio: 0.6, minScore: 2.2 });
+export const ORCH = Object.freeze({ maxChars: 480, secondRatio: 0.6, minScore: 2.2, cCoverage: 0.34, cPassages: 8 });
+export const LOGIN_HINT = "Đăng nhập để hỏi sâu hơn.";
 /** Bậc A đã trả lời bằng số liệu — giữ nguyên. */
 const A_FINAL = new Set(["EMPTY", "WISH4", "WISHES", "LEDGER", "CASH", "MARKET", "TICKER_UNKNOWN", "HELP"]);
 /** Bậc A chỉ dẫn đường — bổ sung nội dung từ ghi chú, giữ dẫn đường. */
@@ -85,7 +88,7 @@ export function composeB(found, { prefix = "", suffix = "", maxChars = ORCH.maxC
  * Điều phối: a = câu trả lời bậc A (askRouter.answer). Trả AskAnswer (+ tier). librarian có thể null (kho chưa sẵn) → giữ A.
  * heldHl: tập mã đang ở danh mục Elite HL (bậc A đã trả lời đủ cho các mã này).
  */
-export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console }) {
+export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null }) {
   const keepA = { ...a, tier: "A" };
   if (!librarian) return keepA;
   const f = fold(question);
@@ -155,12 +158,28 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
       }
     }
   }
+  // Bậc C: nới ngưỡng phủ từ khoá để Phân tích có đủ ngữ cảnh; vẫn giữ lọc ngày (R38) / độ cũ (R39) và trần điểm tối thiểu.
+  const cOn = Boolean(deep?.available());
+  const tryC = async (suffix) => {
+    if (!cOn || !userId) return null;
+    const rel = await librarian.search(question, { k: ORCH.cPassages, tickers: tickersIn, today, minCoverage: ORCH.cCoverage }).catch(() => null);
+    const passages = (rel?.hits ?? []).filter((h) => h.score >= ORCH.minScore);
+    if (!passages.length) return null;
+    return deep.run({ question, passages, userId, suffix }).catch((e) => { log.warn?.(`[brain] bậc C: ${e.message}`); return null; });
+  };
+  // R30: chưa đăng nhập mà bậc C đang bật → gợi ý đăng nhập (vừa phụ đề thì mới thêm).
+  const hint = (r) => (cOn && !userId && r.text.length + LOGIN_HINT.length < ORCH.maxChars + 80 ? { ...r, text: `${r.text} ${LOGIN_HINT}` } : r);
+
   if (A_GUIDE.has(intent)) {
+    const c = await tryC("Tôi đưa bạn tới đó.");
+    if (c) return { ...a, text: c.text, sources: c.sources, genieState: "speaking", tier: "C" }; // giữ dẫn đường (focus) của bậc A
     const b = composeB(found, { suffix: "Tôi đưa bạn tới đó." });
-    return b ? { ...a, text: b.text, sources: b.sources, tier: "B" } : keepA; // giữ dẫn đường của bậc A
+    return b ? hint({ ...a, text: b.text, sources: b.sources, tier: "B" }) : keepA;
   }
+  const c = await tryC("");
+  if (c) return { ...a, intent: "BRAIN", text: c.text, sources: c.sources, focus: FOCUS_BY_TYPE[c.passages[0]?.type]?.(c.passages[0]) ?? null, genieState: "speaking", tier: "C" };
   const b = composeB(found);
-  if (b) return { ...a, intent: "BRAIN", text: b.text, sources: b.sources, focus: b.focus, genieState: "speaking", tier: "B" };
+  if (b) return hint({ ...a, intent: "BRAIN", text: b.text, sources: b.sources, focus: b.focus, genieState: "speaking", tier: "B" });
   if (override) return keepA;
   return { ...a, text: `Tôi chưa có ghi chú nào nói về điều này nên không trả lời để tránh đoán. ${a.text}`, tier: "B0" };
 }

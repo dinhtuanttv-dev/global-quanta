@@ -4,7 +4,7 @@ import { computeMood } from "./moodRules.js";
 import { answer, extractTicker, knownTickers } from "./askRouter.js";
 import { orchestrate } from "../brain/orchestrator.js";
 
-export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger = null, librarian = null, now = Date.now, log = console, moodTtlMs = 5_000, vnTtlMs = 3_600_000 }) {
+export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger = null, librarian = null, deep = null, auditor = null, qa = null, now = Date.now, log = console, moodTtlMs = 5_000, vnTtlMs = 3_600_000 }) {
   let wishMemo = null, moodMemo = null, vnMemo = null, moodInflight = null;
 
   async function decisionDoc() {
@@ -55,14 +55,23 @@ export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger
     async wishes() { return (await wishes()).built; },
     mood,
     async ledger() { if (!ledger) return null; void retro(); return ledger.read(); },
-    async ask(question) {
+    /** opts.userId: chỉ có khi đã đăng nhập (route xác thực) — điều kiện của bậc C (R30). Không lưu userId ở đâu cả (R31). */
+    async ask(question, { userId = null } = {}) {
       const [{ built, doc }, m] = await Promise.all([wishes(), mood()]);
       const led = ledger ? (await ledger.read({ limit: 1 }).catch(() => null))?.summary ?? null : null;
       const a = answer(question, { decision: doc, built, mood: m, topbar: moodMemo?.topbar ?? null, ledger: led });
       // B3: Điều phối — bậc B (Thủ thư, trích ghi chú) khi bậc A không hiểu / chỉ dẫn đường / mã ngoài danh mục HL. Hợp đồng không đổi.
       const tk = extractTicker(String(question ?? ""), knownTickers(doc));
       const heldHl = new Set((doc?.portfolio ?? []).filter((p) => p.hl).map((p) => p.ticker));
-      return orchestrate({ question: String(question ?? "").slice(0, 300), a, librarian, heldHl, tickersIn: tk?.known ? [tk.ticker] : [], today: doc?.date ?? undefined, log });
+      const q = String(question ?? "").slice(0, 300);
+      const r = await orchestrate({ question: q, a, librarian, heldHl, tickersIn: tk?.known ? [tk.ticker] : [], today: doc?.date ?? undefined, log, deep, userId });
+      try { auditor?.ask(r.tier); qa?.record(q, r); } catch { /* sổ chất lượng không được làm hỏng câu trả lời */ }
+      return r;
+    },
+    /** Sức khoẻ hỏi đáp: bậc C bật/tắt, ngân sách hôm nay, sổ QA-r1 (không có dữ liệu cá nhân). */
+    async health() {
+      await auditor?.load?.();
+      return { version: "genie-health-1", tierC: deep ? deep.status() : { enabled: false, reasonVi: "chưa cấu hình" }, qa: auditor ? auditor.summary() : null, qaPending: qa?.pending() ?? 0 };
     },
     /** Vòng nền: ghi sổ đúng phiên kể cả khi không ai mở web (WISH-r1 không phụ thuộc người xem). */
     async tick() { try { await wishes(); await retro(); } catch (e) { log.warn?.(`[genie] vòng nền: ${e.message}`); } },

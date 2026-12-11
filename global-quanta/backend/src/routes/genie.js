@@ -1,4 +1,5 @@
 // /api/genie/* — Thần Đèn ĐĂNG (docs/than-den). Công khai, không dữ liệu cá nhân. Hỏi đáp giới hạn 30 lượt/giờ/IP.
+// B4: /ask nhận Authorization (tuỳ chọn) để mở bậc C cho người đã đăng nhập; GET /health = bậc C + sổ QA-r1.
 import express from "express";
 
 export const ASK_LIMIT = Object.freeze({ perHour: 30, maxKeys: 5000, maxLen: 300 });
@@ -16,7 +17,7 @@ export function createRateLimiter({ perHour = ASK_LIMIT.perHour, maxKeys = ASK_L
   };
 }
 
-export function createGenieRouter({ getService, limiter = createRateLimiter() }) {
+export function createGenieRouter({ getService, limiter = createRateLimiter(), verifyUser = null }) {
   const router = express.Router();
   const wrap = (fn) => async (req, res) => {
     try { await fn(req, res); }
@@ -29,12 +30,20 @@ export function createGenieRouter({ getService, limiter = createRateLimiter() })
     if (!doc) return res.status(404).json({ error: "Sổ điều ước chưa bật." });
     res.set("Cache-Control", "public, max-age=600"); res.json(doc);
   }));
+  router.get("/health", wrap(async (_req, res) => {
+    const svc = getService();
+    res.set("Cache-Control", "no-store");
+    res.json(svc.health ? await svc.health() : { version: "genie-health-1", tierC: { enabled: false }, qa: null });
+  }));
   router.post("/ask", wrap(async (req, res) => {
     res.set("Cache-Control", "no-store");
     const q = typeof req.body?.question === "string" ? req.body.question.slice(0, ASK_LIMIT.maxLen) : "";
     const gate = limiter(req.ip ?? "unknown");
     if (!gate.ok) { res.set("Retry-After", String(gate.retryAfterSec)); return res.status(429).json({ error: `Bạn đã hỏi ${ASK_LIMIT.perHour} câu trong một giờ. Thử lại sau ít phút.` }); }
-    res.json(await getService().ask(q));
+    // R30: có token hợp lệ → userId (mở bậc C); không có / hết hạn → vẫn trả lời bậc A/B như cũ, không báo lỗi.
+    let userId = null;
+    if (verifyUser && req.headers.authorization) { try { userId = (await verifyUser(req.headers.authorization)) ?? null; } catch { userId = null; } }
+    res.json(await getService().ask(q, { userId }));
   }));
   return router;
 }
