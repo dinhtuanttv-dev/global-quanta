@@ -15,6 +15,7 @@ import type { AskAnswer, GenieState, WishesDoc } from "../core/types";
 import { GenieScene, type TickerItem } from "./scene";
 import { WishTray } from "./WishTray";
 import { LedgerPanel, MoodPanel } from "./panels";
+import { Letterbox, LiquidDefs, Subtitle, liquidGlassSupported } from "./cine";
 
 const PREF = "gq:genie:prefs";
 interface Prefs { muted: boolean; still: boolean }
@@ -41,6 +42,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const params = useMemo(() => smokeParams(mood ?? null, quality, reduced), [mood, quality, reduced]);
   const greeted = useRef(false);
+  const liquid = useMemo(() => !reduced && liquidGlassSupported(), [reduced]);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch { /* bỏ qua */ } }, [prefs]);
 
@@ -114,6 +117,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const onPointer = (e: RPointerEvent) => {
     const r = canvasRef.current?.getBoundingClientRect(); if (!r) return;
     sceneRef.current?.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+    // Vệt sáng phản chiếu của kính đi theo con trỏ (biến CSS, không render lại React).
+    const st = stageRef.current;
+    if (st && !reduced) { st.style.setProperty("--gn-mx", `${e.clientX}px`); st.style.setProperty("--gn-my", `${e.clientY}px`); } // toạ độ khung nhìn (nền gắn cố định)
     dispatch({ type: "INPUT" });
   };
 
@@ -160,7 +166,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
 
   return (
     <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="Thần Đèn ĐĂNG" data-testid="genie-stage" onPointerMove={onPointer}>
-      <div className="genie-stage q-glass tw-scope" data-reduced={reduced} data-state={sm.state}>
+      <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state}>
+        {liquid && <LiquidDefs />}
+        {!reduced && <div className="gn-spec" aria-hidden />}
         <div className="genie-head">
           <Sparkles aria-hidden size={16} />
           <span className="genie-title">ĐĂNG</span>
@@ -175,11 +183,12 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
 
         <div className="genie-scene" data-offline={sm.state === "offline"}>
           {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" />}
+          <Letterbox on={!reduced && (sm.state === "summoning" || sm.state === "returning")} />
           <div className="genie-ritual"><b>{ritual.labelVi}</b>{mood && <span>· {moodLine(mood.hue, mood.state)}</span>}</div>
         </div>
 
         <div className="genie-sub" aria-live="polite" data-testid="genie-subtitle">
-          {sub ? <>{sub.text}{sub.src && <span className="genie-src">{sub.src}</span>}</> : sm.state === "summoning" ? "Đèn đang sáng dần…" : ""}
+          {sub ? <Subtitle text={sub.text} src={sub.src} reduced={reduced} /> : sm.state === "summoning" ? "Đèn đang sáng dần…" : ""}
         </div>
 
         {panel === "wishes" && awake && <WishTray doc={wishes} onOpen={openTicker} onDecision={() => guide("quyet-dinh")} />}

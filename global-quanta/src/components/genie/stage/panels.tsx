@@ -3,6 +3,7 @@ import { EvidenceBadge } from "../../shared/glass";
 import { Fragment } from "react";
 import type { LedgerDoc, LedgerRow, LedgerSummary, MoodDoc } from "../core/types";
 import { ddmm, moodLine } from "../core/lines";
+import { ArcGauge, Tick } from "./cine";
 
 const n3 = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? "—" : x.toLocaleString("vi-VN", { maximumFractionDigits: d, minimumFractionDigits: d }));
 const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2).replace(".", ",")}%`);
@@ -14,6 +15,12 @@ export function MoodPanel({ mood }: { mood: MoodDoc | null }) {
     <div className="genie-panel" data-testid="genie-mood">
       <h3>Khói nói gì? <EvidenceBadge kind="descriptive" label="MÔ TẢ: khói chỉ minh hoạ trạng thái, không là tín hiệu" /></h3>
       <p>{moodLine(mood.hue, mood.state)}{mood.state === "closed" ? " Ngoài giờ khớp lệnh, khói chuyển động chậm một nửa." : ""}</p>
+      {/* DA1: ba đồng hồ cung — cùng số liệu với bảng dưới, vạch giữa = mốc trung tính (độ rộng 0,5; độ xoáy / mật độ 1). */}
+      <div className="gn-gauges" data-testid="genie-mood-gauges">
+        <ArcGauge label="Màu · độ rộng" value={b.value} min={0} max={1} mid={0.5} hue={mood.hue} testId="genie-gauge-breadth" />
+        <ArcGauge label="Độ xoáy" value={t.value} min={0.5} max={2} mid={1} hue={mood.hue} testId="genie-gauge-turbulence" />
+        <ArcGauge label="Mật độ" value={d.value} min={0.4} max={1.8} mid={1} hue={mood.hue} testId="genie-gauge-density" />
+      </div>
       <div className="genie-kv">
         <span>Màu</span><b>{n3(b.value)}</b><span>{b.measureVi}{b.advances != null ? ` (${b.advances} tăng / ${b.declines} giảm)` : ""}</span>
         <span>Độ xoáy</span><b>{n3(t.value)}</b><span>{t.measureVi}{t.value == null ? " (chưa đủ 250 phiên, khói dùng 1)" : ""}</span>
@@ -33,9 +40,9 @@ function HorizonStats({ s, testid, perHorizon = false }: { s: LedgerSummary; tes
     <div className="genie-kv" data-testid={testid}>
       {hs.map(([k, h]) => (
         <Fragment key={k}>
-          <span>T+{k} sau phí</span><b className={(h.meanExcessNet ?? 0) >= 0 ? "is-up" : "is-down"}>{pct(h.meanExcessNet)}</b>
+          <span>T+{k} sau phí</span><Tick className={(h.meanExcessNet ?? 0) >= 0 ? "is-up" : "is-down"} value={pct(h.meanExcessNet)} />
           <span>{h.beat}/{h.n} điều ước vượt VN-Index · {h.sessions} phiên · t (cụm phiên) {n3(h.tCluster)}</span>
-          <span>T+{k} so với rổ vùng mua</span><b className={(h.vsBaseline.meanDiff ?? 0) >= 0 ? "is-up" : "is-down"}>{pct(h.vsBaseline.meanDiff)}</b>
+          <span>T+{k} so với rổ vùng mua</span><Tick className={(h.vsBaseline.meanDiff ?? 0) >= 0 ? "is-up" : "is-down"} value={pct(h.vsBaseline.meanDiff)} />
           <span>{h.vsBaseline.sessions} phiên · t {n3(h.vsBaseline.t)}</span>
         </Fragment>
       ))}
