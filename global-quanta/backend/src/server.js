@@ -66,6 +66,9 @@ import { createAiRoomLedger } from "./market/elite/aiRoomLedger.js";
 import { createGenieRouter } from "./routes/genie.js";
 import { createGenieService } from "./market/genie/genieService.js";
 import { createWishLedger } from "./market/genie/wishLedger.js";
+import { createBrainRouter } from "./routes/brain.js";
+import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
+import { createScribe } from "./market/brain/scribe.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -547,6 +550,18 @@ const getGenieService = () => (genieService ??= createGenieService({
 }));
 app.use("/api/genie", createGenieRouter({ getService: getGenieService }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => { void getGenieService().tick(); setInterval(() => void getGenieService().tick(), 30 * 60_000).unref?.(); }, 8 * 60_000).unref?.();
+// Bộ não Thần Đèn B1 (11/12/2026, docs/than-den/04): kho ghi chú chuẩn Obsidian trên volume, tác nhân Ghi chép (không LLM, chỉ gom dữ liệu sẵn có).
+let brainVault = null, brainScribe = null;
+const getBrainVault = () => (brainVault ??= createVault({ dir: brainDirFromEnv() }));
+const getBrainScribe = () => (brainScribe ??= createScribe({
+  vault: getBrainVault(),
+  getDecision: getEliteDecision,
+  getTopbar: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
+  getCatalysts: () => readCatalystSnapshot(getCotucStore(), Date.now()),
+  getWishLedger: () => getGenieService().ledger(),
+}));
+app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault }));
+if (process.env.NODE_ENV !== "test") setTimeout(() => { void getBrainScribe().run(); setInterval(() => void getBrainScribe().run(), 30 * 60_000).unref?.(); }, 9 * 60_000).unref?.();
 if (process.env.NODE_ENV !== "test") {
   // Từ 17:00 giờ VN ngày giao dịch: dựng một lần cho phiên hôm nay (khởi động lại giữa chừng vẫn dựng bù); ngoài khung không đọc KV.
   // Mỗi phiên dựng một lần; lần dựng LỖI (VD kho dữ liệu tạm khoá) được thử lại sau 30 phút thay vì bỏ cả ngày.
