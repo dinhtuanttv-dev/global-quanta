@@ -5,7 +5,9 @@ import { planHousingWrites, quarterRank } from "@/lib/commodity/housing-writes";
 
 // Vercel Hobby: cron tối đa 1 lần/ngày, có thể chạy BẤT KỲ lúc nào trong giờ đã hẹn (±59 phút).
 // Các bước phụ thuộc nhau phải nằm ở GIỜ KHÁC NHAU và đúng thứ tự, nếu không bước sau có thể chạy trước bước trước.
-const crons: { path: string; schedule: string }[] = JSON.parse(readFileSync(join(__dirname, "..", "vercel.json"), "utf8")).crons;
+// Gộp vào dinhtuan-ck (phần 1): cron chưa bật nằm ở vercel.crons.cho-bat.json; khi bật, chúng chuyển về vercel.json.
+const readCrons = (file: string) => JSON.parse(readFileSync(join(__dirname, "..", file), "utf8")).crons;
+const crons: { path: string; schedule: string }[] = readCrons("vercel.json") ?? readCrons("vercel.crons.cho-bat.json");
 const hourOf = (path: string) => {
   const c = crons.find((x) => x.path === path);
   if (!c) throw new Error(`thiếu cron ${path}`);

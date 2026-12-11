@@ -6,3 +6,5 @@ global-quanta/*
 global-quanta/backend/test/
 global-quanta/backend/scripts/
 global-quanta/backend/node_modules/
+# Phần 1 gộp tuan-quant-scanner (11/12/2026): mã QMS ở qms/ không thuộc Gateway.
+qms/
