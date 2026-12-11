@@ -41,6 +41,13 @@ export function normalizeTicker(t: string | null | undefined): string | null {
 /** Base URL của API (host riêng). Đặt VITE_COTUC_API_BASE, để trống nếu cùng origin. */
 export function defaultBaseUrl(): string {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  return resolveCotucApiBase(env);
+}
+
+/** Chọn base URL từ biến môi trường build (tách riêng để kiểm thử). */
+export function resolveCotucApiBase(env: Record<string, string | undefined> | undefined): string {
+  // Bản build cùng tên miền (API tuan-quant-scanner đã gộp vào dinhtuan-ck): gọi /api/... tương đối.
+  if (env?.VITE_API_SAME_ORIGIN === '1') return '';
   // MỘT nguồn Project A cho cả tab: VITE_COTUC_API_BASE (nếu đặt riêng) -> VITE_API_BASE_URL (dùng bởi hook cũ) -> production.
   // Trước đây module v3 bỏ qua VITE_API_BASE_URL nên dữ liệu cũ/mới có thể đến từ hai server khác nhau.
   return (env?.VITE_COTUC_API_BASE || env?.VITE_API_BASE_URL || 'https://tuan-quant-scanner-psi.vercel.app').replace(/\/+$/, '');

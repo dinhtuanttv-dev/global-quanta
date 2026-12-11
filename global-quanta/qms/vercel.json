@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "functions": {
+    "api/stock.py": {
+      "maxDuration": 30
+    },
+    "api/cluster.py": {
+      "maxDuration": 30
+    }
+  }
+}

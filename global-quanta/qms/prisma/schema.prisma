@@ -1,0 +1,633 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model MacroNewsRecord {
+  id              String   @id @default(cuid())
+  headline        String
+  summary         String?
+  url             String
+  type            String
+  scope           String
+  sourceId        String
+  sourceName      String
+  rawImpact       Float
+  severity        String
+  affectedSectors String[]
+  relatedTickers  String[]
+  contentHash     String   @unique
+  publishedAt     DateTime
+  fetchedAt       DateTime @default(now())
+
+  @@index([scope])
+  @@index([severity])
+  @@index([publishedAt])
+  @@index([sourceId])
+}
+
+enum CatalystCategory {
+  earnings
+  ma
+  regulatory
+  rating
+  contract
+  insider
+  macro
+}
+
+enum CatalystCredibility {
+  confirmed
+  rumor
+}
+
+enum PropagationDistance {
+  direct
+  upstream
+  downstream
+  competitor
+  commodity
+}
+
+enum ImpactDirection {
+  benefit
+  harm
+}
+
+enum TargetType {
+  sector
+  ticker
+}
+
+enum Horizon {
+  short
+  medium
+  long
+}
+
+model CatalystSource {
+  id                 String              @id @default(cuid())
+  title              String
+  category           CatalystCategory
+  sourceCredibility  CatalystCredibility
+  publishedDate      DateTime
+  executionDate      DateTime?
+  firstDetectedAt    DateTime            @default(now())
+  corroborationCount Int                 @default(1)
+  originRecordId     String?             @unique
+  sourceUrl          String?
+  targetPrice        Float?
+  sourceRefs         SourceReference[]
+  edges              ImpactEdge[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([firstDetectedAt])
+  @@index([category])
+}
+
+model SourceReference {
+  id           String          @id @default(cuid())
+  sourceId     String
+  source       CatalystSource  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  sourceName   String
+  sourceUrl    String
+  discoveredAt DateTime        @default(now())
+
+  @@index([sourceId])
+}
+
+model ImpactEdge {
+  id                  String              @id @default(cuid())
+  sourceId            String
+  source              CatalystSource      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  targetType          TargetType
+  targetId            String
+  direction           ImpactDirection
+  propagationDistance PropagationDistance
+  hopCount            Int                 @default(1)
+  baseWeight          Float
+  decayRate           Float
+  horizon             Horizon
+  createdAt           DateTime            @default(now())
+
+  @@index([targetType, targetId])
+  @@index([sourceId])
+}
+
+// P2 (Bo Loc Co Phieu toan thi truong): luu ket qua quet nen (Cron Job)
+// cho universe VN30+VN100 (100 ma, xac nhan qua /api/universe). CHỈ luu
+// ma DA CO su kien co tuc (loc so bo o tang Cron), khong luu ca 100 ma
+// neu khong co su kien gi - tranh lang phi tinh toan Dividend Quality
+// Score cho ma khong lien quan.
+model DividendUniverseEntry {
+  ticker              String    @id
+  sector              String?
+  name                String?
+
+  // Dividend Quality Score 4 tang (giong cong thuc da dung cho 17 ma)
+  tier1               Float?
+  tier2               Float?
+  tier3               Float?
+  overallScoreTier123  Float?   // Chi Tang 1-3 (Tang 4 RS+RedFlag tinh o frontend, giong 17 ma)
+
+  // Su kien co tuc GAN NHAT (da sap xep dung uu tien: sap toi truoc,
+  // qua khu gan day sau - dung logic sortEventsByRelevance)
+  latestEventType     String?   // CASH | STOCK_DIVIDEND | BONUS_ISSUE | ESOP
+  latestEventTitle    String?
+  publicDate          DateTime?
+  agmDate             DateTime?
+  exrightDate         DateTime?
+  recordDate          DateTime?
+  settlementDate      DateTime?
+  valuePerShare       Float?
+  exerciseRatio       Float?
+
+  // Fundamentals (dung cho bo loc Yield/ROE/PE/Debt/RSI)
+  price               Float?
+  pe                  Float?
+  roe                 Float?
+  debtEquity          Float?
+  rsi14               Float?
+  dividendYieldPct    Float?
+  payoutRatioPct      Float?  // DPS/EPS - da tinh noi bo Cron Job 2, bo sung luu rieng de dong bo voi 17 ma
+  profitGrowthYoY     Float?  // % tang truong LNST YoY - da tinh noi bo, bo sung luu rieng
+  fScore              Int?    // F-Score rut gon 6/9 tieu chi (Piotroski, thieu CFO + So CP luu hanh)
+
+  lastScannedAt       DateTime  @default(now()) @updatedAt
+
+  @@index([sector])
+  @@index([exrightDate])
+}
+
+// P2 (AI Nhom B) - bang DUNG CHUNG cho CA 17 ma theo doi goc VA Universe
+// (khac voi DividendUniverseEntry chi danh cho Universe). Luu KET QUA
+// AI (Gemini) cho Pros/Cons + Catalyst Score - CHI 2 truong nay, vi CAC
+// truong khac (insider/macro/global/news/agmAgenda) THIEU NGUON TIN THAT
+// de AI dua vao, se BIA neu co ep sinh - da quyet dinh BO HAN, khong
+// dua AI sinh noi dung khong co can cu.
+model DividendAiAnalysis {
+  ticker        String   @id
+  pros          String[]
+  cons          String[]
+  catalystScore Int?     // 1-10, uoc luong dua tren Dividend Quality Score da co
+  generatedAt   DateTime @default(now()) @updatedAt
+}
+
+// Buoc 2.1 (nang cap do ben cho Tab Co Tuc, 2026-09-27) - bang cache
+// DUNG CHUNG cho TAT CA ma (khong phan biet 17 ma theo doi goc hay
+// Universe - cung 1 pattern da co tien le voi DividendAiAnalysis o
+// tren). Muc dich: luu KET QUA THANH CONG GAN NHAT tu VCI Events, DOC
+// LAP voi viec VCI dang song hay dang loi luc nguoi dung tai trang -
+// khac voi cach lam hien tai (goi VCI TRUC TIEP moi request, khong luu
+// gi - 1 lan VCI 403 la lap tuc toan bo nguoi dung thay du lieu mau).
+//
+// QUAN TRONG: cron ghi bang nay (Buoc 2.2, lam sau) PHAI chi ghi de khi
+// fetch THANH CONG (available=true) - neu fetch loi, GIU NGUYEN du lieu
+// cu trong bang (KHONG xoa, KHONG ghi null) - day la diem khac biet cot
+// loi so voi cach lam hien tai, giup UI luon uu tien "du lieu THAT gan
+// nhat da biet" thay vi roi thang ve mau tinh khi VCI chap chon.
+model DividendEventCache {
+  ticker           String    @id
+
+  // Su kien GAN NHAT (da sap xep dung uu tien qua sortEventsByRelevance
+  // o vci-events-adapter.ts: sap toi truoc, qua khu gan day sau) - dung
+  // TEN FIELD giong DividendUniverseEntry de nhat quan, de merge o FE.
+  latestEventType  String?   // CASH | STOCK_DIVIDEND | BONUS_ISSUE | ESOP
+  latestEventTitle String?
+  publicDate       DateTime?
+  agmDate          DateTime?
+  exrightDate      DateTime? // Ngay GDKHQ
+  recordDate       DateTime?
+  settlementDate   DateTime? // Ngay Thanh Toan (tien/CP ve tai khoan)
+  valuePerShare    Float?
+  exerciseRatio    Float?
+
+  // Metadata de biet "do cu" cua du lieu + debug khi can (KHONG hien
+  // truc tiep len UI nguoi dung thuong, chi dung noi bo/canh bao).
+  lastSuccessAt    DateTime? // Lan GAN NHAT fetch VCI THANH CONG (available=true)
+  lastAttemptAt    DateTime? // Lan GAN NHAT THU fetch (thanh cong hay khong)
+  lastError        String?   // Loi cua lan attempt GAN NHAT - null neu lan gan nhat thanh cong
+
+  @@index([lastSuccessAt])
+}
+
+// Timing Engine (P3) - moi dong = 1 SU KIEN CO TUC LICH SU cua 1 ma, voi
+// % loi nhuan da tinh san cho 5 cua so chuan (xem lib/cotuc/dividend-
+// cycle-engine.ts). Cron Job quet TOAN BO lich su (5 nam) cho 88 ma,
+// bootstrap/xep hang tinh REAL-TIME o route doc (nhanh, du lieu da co).
+model DividendCycleWindow {
+  id            String   @id @default(cuid())
+  ticker        String
+  exDate        DateTime
+  divType       String   // CASH | STOCK_DIVIDEND | BONUS_ISSUE | ESOP
+  wM1           Float?
+  wPreAgm       Float?
+  wPreEx        Float?
+  wPostEx       Float?
+  wPostCredit   Float?
+  computedAt    DateTime @default(now()) @updatedAt
+
+  @@unique([ticker, exDate])
+  @@index([ticker])
+}
+
+// Elite 10 - Vung 2.5 Time Engine, template AGM (Dai Hoi Dong Co Dong).
+// Tuong tu DividendCycleWindow nhung 2 cua so (A1/A2), ngay su kien la
+// ngay hop DHCD THAT (eventCode AGME/AGMR/EGME tu VCI).
+model AgmCycleWindow {
+  id          String   @id @default(cuid())
+  ticker      String
+  agmDate     DateTime
+  wA1         Float?
+  wA2         Float?
+  computedAt  DateTime @default(now()) @updatedAt
+
+  @@unique([ticker, agmDate])
+  @@index([ticker])
+}
+
+// SIEU QUET AI - port tu SieuQuetAI_v2_0_full_package (Confluence
+// Engine + Scoring da vas loi), nuoi bang du lieu THAT (Yahoo OHLCV +
+// VCI FA) thay cho market_sim.py (random-walk gia lap trong ban goc).
+//
+// 1 dong duy nhat - trang thai VN-INDEX THAT (VNDirect dchart, da xac
+// nhan hoat dong tot, dung boi nhieu route khac trong du an).
+model SieuQuetIndexState {
+  id                String   @id @default("singleton")
+  asOf              DateTime
+  ma20              Float
+  ma50              Float
+  ma200             Float
+  maAlignmentScore  Float
+  trendBias         String   // uptrend | accumulation | distribution | defensive | downtrend
+  trendLabel        String
+  rsi14             Float
+  macdHistogram     Float
+  marketBreadthPct  Float
+  divergence        String   // none | bullish | bearish
+  atr14             Float
+  atrPercentile     Float
+  breakoutProbability Float
+  impulseScore      Float
+  narrative         String
+  updatedAt         DateTime @updatedAt
+}
+
+model SieuQuetStockItem {
+  ticker              String   @id
+  companyName         String?
+  sector              String?
+  price               Float?
+  changePct           Float?
+
+  faScore             Float?
+  taScore             Float?
+  eventImpactScore    Float?
+  smartScore          Float?
+
+  rsRating            Float?
+  riskAdjustedMomentum Float?
+  riskRewardRatio     Float?
+
+  trendTag            String?  // Up-Trend | Down-Trend | Accumulation | Distribution
+  qualityTag          String?  // Low Debt | High Margin | Core Cash Flow
+
+  confluenceStatusCode  String?
+  confluenceStatusLabel String?
+  confluenceBoost       Float?
+  confluenceReasonCodes String[]
+  breakoutBoostBadge    Boolean @default(false)
+
+  // B.6 Foreign Flow (DON GIAN HOA - trung thuc voi du lieu that co san):
+  // TRUE neu ma nam trong Top 5 duoc khoi ngoai mua rong manh nhat hom
+  // do (tu ban tin chinh thuc HOSE, bang hose_foreign_net_buy da co san
+  // trong du an). KHONG PHAI percentile lien tuc nhu ban goc (khong co
+  // du lieu de tinh), va CHI co tin hieu "mua", KHONG co "ban" (HOSE
+  // khong cong bo danh sach ban rong tuong ung).
+  foreignNetBuyFlag     Boolean @default(false)
+
+  piotroskiFScore     Int?     // RUT GON 6/9 (dung lai calculateFScoreLite da lam cho Tab
+                                // Co Tuc - VAN THIEU CFO/So CP luu hanh, KHONG bia them)
+  fScoreMax           Int      @default(6)
+  // Altman Z-Score: BO KHOI PHIEN BAN NAY - can retainedEarnings, ebit,
+  // marketCap (can So CP luu hanh) - CHUA CO NGUON nao xac nhan duoc
+  // (giong ly do F-Score chi lam 6/9). Se bo sung neu tim duoc nguon sau.
+
+  computedAt          DateTime @default(now()) @updatedAt
+
+  @@index([smartScore])
+}
+
+// SIEU QUET AI - GIAI DOAN 3: Multi-AI Consensus (Event System). PORT
+// pipeline logic tu events.py (cap/rate-limit/exit condition/idempotency
+// - co gia tri that), THAY 3 AI gia (_simulate_ai_vote) bang 1 Gemini
+// THAT (co Google Search Grounding qua module gemini-monitor da co san
+// trong du an). Do CHI CO 1 AI provider (khac "Multi-AI" 2-3 provider
+// doc lap cua ban goc), NGUOI DUNG la ben "doi chung" cuoi cung qua
+// Modal xac nhan (dung tinh than "Doi Chung + Xac Nhan Nguoi Dung" cua
+// ten goi thiet ke goc).
+model SieuQuetEvent {
+  id                    String   @id @default(cuid())
+  title                 String
+  category              String   // monetary_policy | geopolitical | earnings | upgrade | other
+  source                String   // ai_discovery | manual_input
+  enteredBy             String   @default("default_user")
+  severity              Int      @default(3) // 1-5
+  description           String
+  expectedDurationDays  Int?
+  sectors               String[]
+  tickers               String[] @default([])
+  magnitude             String   @default("medium") // high | medium | low - can cho computeEventImpactScore
+  direction             String   @default("positive") // positive | negative
+  sourceUrl             String?
+  sourceName            String?
+  verifiedStatus        String   @default("user_confirmed") // CHI gia tri nay moi duoc dua vao eventImpactScore
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([verifiedStatus])
+}
+
+// Candidate cho DISCOVERY (Gemini + Google Search Grounding, 3 lan/ngay:
+// 8h/13h/20h gio VN) - CHO DEN KHI nguoi dung Xac nhan/Bo qua.
+model SieuQuetEventCandidate {
+  id              String   @id @default(cuid())
+  rawTitle        String
+  category        String
+  sectors         String[]
+  magnitude       String   @default("medium") // high | medium | low
+  direction       String   @default("positive") // positive | negative
+  sourceUrl       String?  // BAT BUOC phai co URL that tu Grounding, neu khong co -> khong tao candidate (chong ao giac)
+  sourceName      String?
+  announcementDate String?
+  aiSummary       String   // Gemini tom tat NGAN vi sao day la su kien dang chu y
+  discoveredAt    DateTime @default(now())
+  decision        String?  // null (dang cho) | confirmed | skipped
+  decidedAt       DateTime?
+
+  @@index([decision])
+}
+
+// Rate-limit/skip-streak/cooldown/idempotency state - PHAI luu Database
+// (khac ban goc dung Python dict in-memory) vi Vercel serverless KHONG
+// giu state giua cac request (moi request co the chay instance khac).
+model SieuQuetRateState {
+  userId          String   @id @default("default_user")
+  skipStreak      Int      @default(0)
+  cooldownUntil   DateTime?
+  skipTimestamps  DateTime[] @default([]) // cac lan skip trong gio gan nhat (loc >1h khi doc)
+  lastIdempotencyKeys String[] @default([]) // 20 key gan nhat, chong double-submit
+  updatedAt       DateTime @updatedAt
+}
+
+// TOP 200 UNIVERSE - danh sach ma xep hang theo Score = 0.4*norm(MarketCap)
+// + 0.6*norm(Volume30D), lay tu TradingView Scanner API (cong khai, khong
+// chinh thuc). Cap nhat boi Cron Job rieng (tan suat thap hon Cron Job
+// tinh diem chinh, vi thanh phan Top 200 it doi hang ngay).
+model SieuQuetUniverseTicker {
+  ticker        String   @id
+  name          String?
+  exchange      String?
+  sector        String?
+  marketCap     Float?
+  volume        Float?
+  score         Float
+  rank          Int
+  updatedAt     DateTime @updatedAt
+
+  @@index([rank])
+}
+
+// Elite 10 - Vung 1-6 "Giai Trinh Hoi Tu v2" (Confluence Engine, package
+// global-quanta-confluence). Port tu SQLAlchemy (SQLite) sang Prisma
+// (Postgres). Thay "Event Bus in-memory pub/sub" (khong tuong thich
+// Vercel serverless - moi request la 1 instance moi, khong giu state)
+// bang bang "ConfluenceSignalCache": moi tru cot (6 tab) GHI tin hieu
+// moi nhat cua minh vao day (qua Cron Job/route da co cua tab do),
+// SnapshotWindow logic DOC LAI tu bang nay thay vi Event Bus in-memory.
+model ConfluenceSignalCache {
+  ticker         String
+  pillar         String   // ta | core | sector | catalyst | macro | dividend
+  signalValue    Float
+  rollingMean90d Float    @default(50)
+  rollingStd90d  Float    @default(10)
+  raw            Json     @default("{}")
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@id([ticker, pillar])
+  @@index([ticker])
+}
+
+model ConfluenceAuditLog {
+  id               Int      @id @default(autoincrement())
+  ticker           String
+  profileId        String   @default("default")
+  regime           String
+  weightsEffective Json
+  nAvailable       Int
+  penaltyTotal     Float
+  penaltyBreakdown Json
+  score            Float
+  ciLow            Float
+  ciHigh           Float
+  starRating       Int
+  riskFlags        Json
+  createdAt        DateTime @default(now())
+
+  @@index([ticker])
+}
+
+model ConfluenceScoreHistory {
+  id        Int      @id @default(autoincrement())
+  ticker    String
+  score     Float
+  createdAt DateTime @default(now())
+
+  @@index([ticker])
+}
+
+// Nen tang Outcome-Tracking (theo Tech Spec v2, dieu kien tien quyet cho
+// Conformal Prediction/Concept-Drift/PBO/Thompson Sampling ve sau): ghi
+// lai MOI du bao (Confluence Score tai 1 thoi diem), sau horizonDays
+// TU DONG cham dung/sai dua tren gia that. KHONG lien quan gi den cac
+// bang/logic dang hoat dong (Confluence Engine, Time Engine...).
+model InsightOutcome {
+  id                Int       @id @default(autoincrement())
+  ticker            String
+  predictedAt       DateTime  @default(now())
+  predictedScore    Float
+  starRating        Int
+  priceAtPrediction Float
+  horizonDays       Int       @default(20)
+  status            String    @default("pending") // pending | resolved | no_price_data
+  resolvedAt        DateTime?
+  priceAtResolve    Float?
+  actualReturnPct   Float?
+  wasCorrect        Boolean?
+
+  @@index([ticker])
+  @@index([status])
+}
+
+// Muc A/B (Tech Spec v2) - Multi-Agent Debate: Bull=Claude vs
+// Bear=Gemini tranh luan nhieu luot, LMSR tong hop thanh 1 xac suat,
+// Jury (Claude + Gemini doc lap) vote ket luan cuoi. MODULE HOAN TOAN
+// MOI, KHONG dong vao ConfluenceEngine/TimeEngine dang hoat dong.
+model DebateSession {
+  id                Int       @id @default(autoincrement())
+  ticker            String
+  createdAt         DateTime  @default(now())
+  status            String    @default("pending") // pending | running | completed | failed
+  triggeredBy       String    @default("on_demand") // on_demand | cron
+  rounds            Json      @default("[]") // [{round, side, model, argument, confidencePct}]
+  lmsrQYes          Float     @default(0)
+  lmsrQNo           Float     @default(0)
+  lmsrFinalPricePct Float?
+  judgeVotes        Json?     // [{judge, model, verdict, confidencePct, reasoning}]
+  finalVerdict      String?   // bullish | bearish | neutral
+  errorMessage      String?
+
+  @@index([ticker])
+  @@index([status])
+}
+
+// Giai Trinh Hoi Tu - Giai doan 1a: luu ket qua Top 20 Loc Nganh tu
+// cron dinh ky (route /api/sector-filter/top20 truoc day CHI tinh
+// realtime moi lan goi, mat ~60s vi phai fetch gia toan bo universe -
+// KHONG THE goi truc tiep trong Confluence Engine moi lan mo 1 ma).
+// Ghi de TOAN BO moi lan cron chay (khong giu lich su nhieu ngay).
+model SectorTop20Entry {
+  id              Int      @id @default(autoincrement())
+  ticker          String
+  sectorKey       String
+  sectorQuadrant  String
+  rs3m            Float?
+  confluenceScore Float
+  rank            Int // 1 = tot nhat trong Top 20
+  generatedAt     DateTime @default(now())
+
+  @@index([ticker])
+  @@index([generatedAt])
+}
+
+// FIX AN TOAN DU LIEU (2026-09-25): bang nay DA TON TAI THAT trong
+// Postgres (ghi qua $executeRaw trong lib/ingestion/hose/hose-ingest.ts,
+// KHONG qua Prisma model tu truoc) nhung CHUA TUNG duoc khai bao trong
+// schema.prisma - khi chay "prisma db push" lan dau, Prisma hieu nham
+// la model da bi xoa va DE XUAT XOA LUON BANG THAT (co du lieu khoi
+// ngoai mua rong dang dung). Model duoi day COPY CHINH XAC tu
+// "npx prisma db pull --print" (introspection tu database that) -
+// KHONG duoc tu y doi kieu du lieu bat ky field nao.
+model hose_foreign_net_buy {
+  id           String   @id @default("latest")
+  tickers      Json     @default("[]")
+  trading_date String?
+  fetched_at   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+// Tich hop Sprint 4-5 (cotuc-timing-engine.zip) - GIAI PHAP BEN VUNG
+// (sau khi giai phap "tinh real-time trong 1 request" bi
+// FUNCTION_INVOCATION_TIMEOUT that su tren Vercel Hobby plan, du da
+// giam tu 57 xuong 17-18 ma va tang maxDuration len 300): tinh 1 LAN
+// dinh ky qua cron (/api/cron/timing-signals-scan), LUU vao bang nay -
+// route /api/cotuc/timing-signals CHI DOC LAI (nhanh, khong bao gio
+// timeout vi khong tinh gi luc do), giong dung pattern SectorTop20Entry
+// da lam cho Elite 10. Ghi de TOAN BO moi lan cron chay (khong giu
+// lich su nhieu ngay, giong SectorTop20Entry).
+model TimingSignalCache {
+  ticker            String   @id
+  action            String
+  tdToEx            Int?
+  windowEntryFrom   Int?
+  windowEntryTo     Int?
+  windowExitOffset  Int?
+  expectedNetReturn Float?
+  nEvents           Int?
+  fdrQValue         Float?
+  confidence        String?
+  generatedAt       DateTime @default(now())
+
+  @@index([generatedAt])
+}
+// Mua vu KQKD theo quy (Timing Engine v3 giai doan 3) - 1 dong / ma. Cron earnings-seasonality-scan:
+// pha COLLECT ghi announceDates/samples/paths/earningsSignal; pha FINALIZE ghi stats/calendar (prior nganh x quy x cua so).
+// Route /api/cotuc/earnings-cycle-stats|paths, annual-earnings-calendar, earnings-signals CHI DOC bang nay.
+model EarningsSeasonalityCache {
+  ticker         String    @id
+  sector         String?
+  announceDates  Json      // {"1": ["2023-04-20", ...], ...}
+  samples        Json      // {"1": {"e1": EventSample[], ...}, ...}
+  paths          Json      // {"1": CyclePathsV3, ...}
+  stats          Json?     // {"1": EarningsCycleStatsV3, ...}
+  calendar       Json?     // AnnualEarningsCalendarV3
+  earningsSignal Json?     // EarningsSignal (cho "Sap KQKD")
+  priceSource    String?   // SSI_TOTAL_RETURN | YAHOO_FALLBACK
+  notes          Json?     // ghi chu minh bach (nguon, doi chieu, pham vi prior)
+  collectedAt    DateTime
+  finalizedAt    DateTime?
+
+  @@index([collectedAt])
+}
+
+// Bo may quyet dinh 3 trang thai (Timing Engine v3 giai doan 4) - 1 dong / ma, cron timing-signals-scan ghi.
+// Route /api/cotuc/decision-states CHI DOC bang nay. snapshot = DecisionSnapshot (lib/cotuc/timing-v3/decision/build-decision.ts).
+model CotucDecisionState {
+  ticker              String   @id
+  level               String   // FAVORABLE | WATCH | AVOID
+  action              String
+  combinedProbability Float
+  snapshot            Json
+  computedAt          DateTime
+
+  @@index([computedAt])
+}
+
+// Theo doi tin hieu thuc te (giai doan 4): 1 dong / lan ma vao vung mua voi FAVORABLE|WATCH; cron ghi ket qua khi toi ngay thoat.
+// learnSignalWeights / calibration CHUA BAT - bang nay chi de do hieu qua (ty le dung, Brier, CUSUM).
+model CotucSignalTrack {
+  id                   String    @id // TICKER:windowId:entryDate
+  ticker               String
+  windowId             String
+  level                String
+  predictedProbability Float
+  components           Json      // [{ name, logOdds }]
+  exDate               String
+  exDateStatus         String
+  entryDate            String
+  plannedExitDate      String
+  issuedAt             DateTime
+  outcome              Int?      // 1 = CAR > 0 tu ngay ghi toi ngay thoat, 0 = nguoc lai
+  realizedCar          Float?
+  exitDate             String?
+  outcomeRecordedAt    DateTime?
+
+  @@index([ticker])
+  @@index([issuedAt])
+}
+
+// Lọc ngành (L5) — sổ theo dõi tín hiệu NGÀNH thực tế (cron sector-timing-scan ghi, /api/locnganh/signal-tracking đọc).
+// Bảng tạo bằng raw SQL CREATE TABLE IF NOT EXISTS trong cron (cùng quy ước CotucSignalTrack, không dùng prisma migrate).
+model SectorSignalTrack {
+  id                   String    @id // SECTOR:windowId:entryDate
+  sectorCode           String
+  windowId             String
+  level                String
+  predictedProbability Float
+  components           Json
+  transitionDate       String
+  entryDate            String
+  plannedExitDate      String
+  issuedAt             DateTime
+  outcome              Int?
+  realizedCar          Float?
+  exitDate             String?
+  outcomeRecordedAt    DateTime?
+
+  @@index([sectorCode])
+  @@index([issuedAt])
+}
