@@ -1,6 +1,6 @@
 // Sân khấu Thần Đèn (chunk tải lười). Máy trạng thái + cảnh canvas + khay điều ước + hỏi đáp dẫn đường + khói nói gì + Đèn nhớ.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
-import { BookCheck, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
+import { AudioLines, BookCheck, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
 import { EvidenceBadge } from "../../shared/glass";
 import { useTabNavigation } from "../../../lib/TabNavigationContext";
 import { tabOfSlug } from "../../../lib/mainNav";
@@ -17,10 +17,14 @@ import { WishTray } from "./WishTray";
 import { LedgerPanel, MoodPanel } from "./panels";
 import { Letterbox, LiquidDefs, Subtitle, liquidGlassSupported } from "./cine";
 import { morphCard, runTrail, wordTimes } from "./fx";
+import { digitText } from "../core/digits";
+import { AmbientAudio } from "../core/audio";
 
 const PREF = "gq:genie:prefs";
-interface Prefs { muted: boolean; still: boolean }
-const readPrefs = (): Prefs => { try { return { muted: true, still: false, ...JSON.parse(localStorage.getItem(PREF) ?? "{}") }; } catch { return { muted: true, still: false }; } };
+// sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
+interface Prefs { muted: boolean; still: boolean; sound: boolean }
+const DEF: Prefs = { muted: true, still: false, sound: false };
+const readPrefs = (): Prefs => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(PREF) ?? "{}") }; } catch { return { ...DEF }; } };
 const prefersReduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 function reducer(s: ReturnType<typeof initial>, e: SmEvent) { return step(s, e, Date.now()); }
@@ -43,6 +47,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const camRef = useRef<HTMLDivElement>(null), glRef = useRef<HTMLCanvasElement>(null), glLayer = useRef<{ setBloom(on: boolean): void } | null>(null);
   const [renderer, setRenderer] = useState<"webgl" | "2d">("2d");
   const [tier, setTier] = useState<string | null>(null);
+  const audioRef = useRef<AmbientAudio | null>(null);
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const params = useMemo(() => smokeParams(mood ?? null, quality, reduced), [mood, quality, reduced]);
   const greeted = useRef(false);
@@ -118,6 +123,20 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   useEffect(() => { sceneRef.current?.setParams(params); }, [params]);
   useEffect(() => { glLayer.current?.setBloom(quality !== "low"); }, [quality, renderer]);
   useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
+  // DA5: khói chữ số từ dữ liệu thật (giá đóng cửa các mã điều ước + tiền mặt Elite HL).
+  useEffect(() => { sceneRef.current?.setGlyphText(digitText(wishes)); }, [wishes, renderer]);
+  // DA5: âm thanh nền — chỉ chạy khi người dùng bật; tắt / đóng sân khấu -> dừng êm.
+  useEffect(() => {
+    if (!prefs.sound) { audioRef.current?.stop(); audioRef.current = null; return; }
+    const a = audioRef.current ?? new AmbientAudio(); audioRef.current = a; a.start();
+    return undefined;
+  }, [prefs.sound]);
+  useEffect(() => () => { audioRef.current?.stop(); audioRef.current = null; }, []);
+  useEffect(() => { audioRef.current?.setMood(params.swirl, ritual.flame); }, [params.swirl, ritual.flame, prefs.sound]);
+  useEffect(() => {
+    const a = audioRef.current; if (!a || reduced) return;
+    if (sm.state === "summoning") a.wind(2.5, true); else if (sm.state === "returning") a.wind(1.5, false);
+  }, [sm.state, reduced]);
   useEffect(() => { sceneRef.current?.setReduced(reduced); }, [reduced]);
   useEffect(() => { sceneRef.current?.setFlame(ritual.flame); }, [ritual.flame]);
   useEffect(() => { sceneRef.current?.setRitual(ritual.ritual); }, [ritual.ritual]);
@@ -144,6 +163,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     const st = stageRef.current;
     if (st && !reduced) { st.style.setProperty("--gn-mx", `${e.clientX}px`); st.style.setProperty("--gn-my", `${e.clientY}px`); } // toạ độ khung nhìn (nền gắn cố định)
     dispatch({ type: "INPUT" });
+    audioRef.current?.resume();
   };
 
   // Dẫn đường (ý 6): dải khói bay từ đèn tới nút tab, quầng sáng 2 s, rồi về đèn.
@@ -165,6 +185,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     // DA4: vệt khói lưu ảnh rời bàn tay ĐĂNG, lượn qua màn hình, hạ đúng vào tab đích.
     const r = target.getBoundingClientRect(), to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     const from = sceneRef.current?.anchor() ?? { x: window.innerWidth - 46, y: window.innerHeight - 46 };
+    audioRef.current?.whoosh();
     void runTrail(from, to).then(finish);
   }, [go, focusTicker, reduced]);
 
@@ -206,6 +227,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           <button type="button" className="genie-btn" aria-pressed={panel === "mood"} onClick={() => setPanel(panel === "mood" ? "wishes" : "mood")} data-testid="genie-mood-btn"><Wind aria-hidden /><span className="gb-label">Khói nói gì?</span></button>
           <button type="button" className="genie-btn" aria-pressed={panel === "ledger"} onClick={() => setPanel(panel === "ledger" ? "wishes" : "ledger")} data-testid="genie-ledger-btn"><BookCheck aria-hidden /><span className="gb-label">Đèn nhớ</span></button>
           <button type="button" className="genie-btn" aria-pressed={!prefs.muted} onClick={() => setPrefs((p) => ({ ...p, muted: !p.muted }))} aria-label={prefs.muted ? "Bật tiếng" : "Tắt tiếng"}>{prefs.muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}</button>
+          <button type="button" className="genie-btn" data-testid="genie-sound-btn" aria-pressed={prefs.sound} onClick={() => setPrefs((p) => ({ ...p, sound: !p.sound }))} aria-label={prefs.sound ? "Tắt âm thanh nền" : "Bật âm thanh nền (tổng hợp, mặc định tắt)"} title={prefs.sound ? "Tắt âm thanh nền" : "Bật âm thanh nền"}><AudioLines aria-hidden /></button>
           <button type="button" className="genie-btn" aria-pressed={prefs.still} onClick={() => setPrefs((p) => ({ ...p, still: !p.still }))} aria-label={prefs.still ? "Bật hoạt ảnh" : "Tắt hoạt ảnh"}>{prefs.still ? <Play aria-hidden /> : <Pause aria-hidden />}</button>
           <button type="button" className="genie-btn" onClick={() => dispatch({ type: "DISMISS" })} aria-label="Đóng, Thần Đèn trở về đèn" data-testid="genie-close"><X aria-hidden /></button>
         </div>
