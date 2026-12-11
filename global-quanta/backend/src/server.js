@@ -69,6 +69,7 @@ import { createWishLedger } from "./market/genie/wishLedger.js";
 import { createBrainRouter } from "./routes/brain.js";
 import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
 import { createScribe } from "./market/brain/scribe.js";
+import { createLibrarian } from "./market/brain/librarian.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -547,6 +548,7 @@ const getGenieService = () => (genieService ??= createGenieService({
   getTopbar: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
   getVnCloses: async () => (await getMarketRuntime().service.getOhlcv({ symbol: "VNINDEX", range: "2y" })).bars.filter((b) => !b.partial && b.close > 0).map((b) => b.close),
   ledger: createWishLedger({ store: getMarketRuntime().store, adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses }),
+  librarian: createLibrarian({ getVault: () => getBrainVault() }), // B3: Thủ thư đọc kho Bộ não (khai báo phía dưới, gọi lười)
 }));
 app.use("/api/genie", createGenieRouter({ getService: getGenieService }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => { void getGenieService().tick(); setInterval(() => void getGenieService().tick(), 30 * 60_000).unref?.(); }, 8 * 60_000).unref?.();

@@ -1,9 +1,10 @@
 // Thần Đèn ĐĂNG — dịch vụ Gateway (T2): CHỈ GOM từ tài liệu sẵn có (Elite HL, topbar, chuỗi VN-Index), có cache, không job nặng.
 import { buildWishes } from "./wishRules.js";
 import { computeMood } from "./moodRules.js";
-import { answer } from "./askRouter.js";
+import { answer, extractTicker, knownTickers } from "./askRouter.js";
+import { orchestrate } from "../brain/orchestrator.js";
 
-export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger = null, now = Date.now, log = console, moodTtlMs = 5_000, vnTtlMs = 3_600_000 }) {
+export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger = null, librarian = null, now = Date.now, log = console, moodTtlMs = 5_000, vnTtlMs = 3_600_000 }) {
   let wishMemo = null, moodMemo = null, vnMemo = null, moodInflight = null;
 
   async function decisionDoc() {
@@ -57,7 +58,11 @@ export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger
     async ask(question) {
       const [{ built, doc }, m] = await Promise.all([wishes(), mood()]);
       const led = ledger ? (await ledger.read({ limit: 1 }).catch(() => null))?.summary ?? null : null;
-      return answer(question, { decision: doc, built, mood: m, topbar: moodMemo?.topbar ?? null, ledger: led });
+      const a = answer(question, { decision: doc, built, mood: m, topbar: moodMemo?.topbar ?? null, ledger: led });
+      // B3: Điều phối — bậc B (Thủ thư, trích ghi chú) khi bậc A không hiểu / chỉ dẫn đường / mã ngoài danh mục HL. Hợp đồng không đổi.
+      const tk = extractTicker(String(question ?? ""), knownTickers(doc));
+      const heldHl = new Set((doc?.portfolio ?? []).filter((p) => p.hl).map((p) => p.ticker));
+      return orchestrate({ question: String(question ?? "").slice(0, 300), a, librarian, heldHl, tickersIn: tk?.known ? [tk.ticker] : [], today: doc?.date ?? undefined, log });
     },
     /** Vòng nền: ghi sổ đúng phiên kể cả khi không ai mở web (WISH-r1 không phụ thuộc người xem). */
     async tick() { try { await wishes(); await retro(); } catch (e) { log.warn?.(`[genie] vòng nền: ${e.message}`); } },
