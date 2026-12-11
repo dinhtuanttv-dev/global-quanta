@@ -39,6 +39,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const canvasRef = useRef<HTMLCanvasElement>(null), sceneRef = useRef<GenieScene | null>(null), inputRef = useRef<HTMLInputElement>(null);
   const [quality, setQuality] = useState<Quality>(() => pickQuality(navigator as never, reduced, window.innerWidth));
   const [noCanvas, setNoCanvas] = useState(false);
+  const glRef = useRef<HTMLCanvasElement>(null), glLayer = useRef<{ setBloom(on: boolean): void } | null>(null);
+  const [renderer, setRenderer] = useState<"webgl" | "2d">("2d");
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const params = useMemo(() => smokeParams(mood ?? null, quality, reduced), [mood, quality, reduced]);
   const greeted = useRef(false);
@@ -91,10 +93,23 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     const vis = () => (document.hidden ? scene.stop() : scene.start());
     document.addEventListener("visibilitychange", vis);
     const probe = window.setTimeout(() => setQuality((q0) => downgrade(q0, scene.fps)), 2500);
-    return () => { window.clearTimeout(probe); ro.disconnect(); document.removeEventListener("visibilitychange", vis); scene.dispose(); sceneRef.current = null; };
+    // DA2: khói WebGL (three.js chunk riêng). Lỗi tải / không có WebGL / mất ngữ cảnh -> giữ hạt Canvas 2D.
+    let alive = true;
+    const glEl = glRef.current;
+    if (glEl) {
+      import("./glSmoke").then((m) => {
+        if (!alive) return;
+        const layer = new m.GlSmoke(glEl, { bloom: quality !== "low" });
+        scene.attachLayer(layer); glLayer.current = layer; setRenderer("webgl");
+        if (reduced) scene.renderOnce();
+      }).catch(() => { /* fallback 2D */ });
+    }
+    const lostCheck = window.setInterval(() => { if (alive && scene.renderer === "2d") { glLayer.current = null; setRenderer("2d"); } }, 2000);
+    return () => { alive = false; window.clearTimeout(probe); window.clearInterval(lostCheck); ro.disconnect(); document.removeEventListener("visibilitychange", vis); scene.dispose(); sceneRef.current = null; glLayer.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { sceneRef.current?.setParams(params); }, [params]);
+  useEffect(() => { glLayer.current?.setBloom(quality !== "low"); }, [quality, renderer]);
   useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
   useEffect(() => { sceneRef.current?.setReduced(reduced); }, [reduced]);
   useEffect(() => { sceneRef.current?.setFlame(ritual.flame); }, [ritual.flame]);
@@ -181,8 +196,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           <button type="button" className="genie-btn" onClick={() => dispatch({ type: "DISMISS" })} aria-label="Đóng, Thần Đèn trở về đèn" data-testid="genie-close"><X aria-hidden /></button>
         </div>
 
-        <div className="genie-scene" data-offline={sm.state === "offline"}>
-          {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" />}
+        <div className="genie-scene" data-offline={sm.state === "offline"} data-renderer={renderer}>
+          {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <><canvas ref={glRef} aria-hidden className="genie-gl" data-testid="genie-gl" /><canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" /></>}
           <Letterbox on={!reduced && (sm.state === "summoning" || sm.state === "returning")} />
           <div className="genie-ritual"><b>{ritual.labelVi}</b>{mood && <span>· {moodLine(mood.hue, mood.state)}</span>}</div>
         </div>
