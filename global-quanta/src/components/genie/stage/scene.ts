@@ -12,9 +12,11 @@ export interface SmokeFrame {
   speed: number; swirl: number; breathe: number; pointDir: number;
   /** DA3: shot của Director (ánh sáng nghi thức, tia sáng, bụi, hạt phim) + dầu = tiền mặt, lửa = nhịp phiên, con trỏ cho parallax. */
   shot: Shot; oil: number; flame: number; pointer: { x: number; y: number };
+  /** DA5: 0..1 độ mở "kính lúp" khói chữ số quanh con trỏ (chỉ khi đã thành hình, con trỏ vừa di chuyển, không giảm hoạt ảnh). */
+  lens: number;
 }
 /** Lớp hạt ngoài; không có -> cảnh 2D tự vẽ hạt (fallback). Chỉ là kiểu, không kéo three.js vào chunk sân khấu. */
-export interface ParticleLayer { resize(W: number, H: number, dpr: number): void; setCount(count2d: number): void; render(f: SmokeFrame): void; dispose(): void; lost?: boolean; /** lớp tự vẽ đèn 3D -> cảnh 2D chỉ vẽ lửa + núm */ lamp3d?: boolean }
+export interface ParticleLayer { resize(W: number, H: number, dpr: number): void; setCount(count2d: number): void; render(f: SmokeFrame): void; dispose(): void; lost?: boolean; /** lớp tự vẽ đèn 3D -> cảnh 2D chỉ vẽ lửa + núm */ lamp3d?: boolean; setGlyphText?(text: string): void }
 interface P { x: number; y: number; vx: number; vy: number; life: number; max: number; body: boolean; tx: number; ty: number; seed: number }
 
 const TAU = Math.PI * 2;
@@ -68,6 +70,7 @@ export class GenieScene {
   private layer: ParticleLayer | null = null;
   private ritual: Ritual = "session";
   private mouthDecay = false; private tier: string | null = null;
+  private pointerAt = -99; private glyphText = "";
   private camEl: HTMLElement | null = null; private camKey = "";
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
@@ -78,7 +81,7 @@ export class GenieScene {
 
   setParams(p: SmokeParams) { const grow = p.count !== this.params.count; this.params = p; if (grow) { this.alloc(); this.layer?.setCount(p.count); } }
   setState(s: GenieState) { if (s !== this.state) { this.state = s; this.stateAt = this.t; } }
-  setPointer(nx: number, ny: number) { this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
+  setPointer(nx: number, ny: number) { this.pointerAt = this.t; this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
   setTicker(items: TickerItem[]) { this.ticker = items.slice(0, 24); }
   setOil(level: number | null) { this.oil = level == null ? 0.3 : Math.max(0.04, Math.min(1, level)); }
   setFlame(f: number) { this.flame = f; }
@@ -93,7 +96,7 @@ export class GenieScene {
   attachLayer(l: ParticleLayer | null) {
     if (this.layer && this.layer !== l) this.layer.dispose();
     this.layer = l;
-    if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); }
+    if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); l.setGlyphText?.(this.glyphText); }
   }
   /** Điểm xuất phát vệt dẫn đường (bàn tay phải của ĐĂNG) theo toạ độ khung nhìn. */
   anchor(): { x: number; y: number } {
@@ -102,6 +105,8 @@ export class GenieScene {
   }
   get renderer(): "webgl" | "2d" { return this.layer ? "webgl" : "2d"; }
   setRitual(r: Ritual) { this.ritual = r; }
+  /** DA5: chuỗi chữ số thật cho "khói chữ số" (chỉ lớp WebGL dùng). */
+  setGlyphText(text: string) { this.glyphText = text; this.layer?.setGlyphText?.(text); }
   /** Phần tử bọc cả hai canvas: Director đẩy máy quay (dolly / parallax) bằng transform CSS -> hai lớp luôn khớp nhau. */
   setCamera(el: HTMLElement | null) { this.camEl = el; this.camKey = ""; }
 
@@ -218,7 +223,8 @@ export class GenieScene {
     // Hạt khói (cộng sáng). Có lớp WebGL thì GPU vẽ hạt ở canvas phía dưới, cảnh 2D chỉ vẽ đèn / mặt / chữ.
     c.globalCompositeOperation = "lighter";
     const spr = this.layer ? null : this.sprite(this.state === "thinking" ? 238 : hue, P.grey);
-    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, baseY: g.baseY, lampH: g.lampH, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir, shot, oil: this.oil, flame: this.flame, pointer: this.pointer });
+    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, baseY: g.baseY, lampH: g.lampH, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir, shot, oil: this.oil, flame: this.flame, pointer: this.pointer,
+      lens: this.reduced || f < 0.9 ? 0 : Math.max(0, Math.min(1, (3 - (t - this.pointerAt)) / 0.6)) });
     else for (const p of this.ps) {
       const a = p.body && f > 0 ? 0.55 * f + 0.05 : Math.sin(Math.PI * Math.min(1, p.life)) * 0.45;
       if (a <= 0.01) continue;

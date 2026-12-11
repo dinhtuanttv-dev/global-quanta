@@ -4,11 +4,12 @@
 // (2 lượt mờ tách trục) cộng lên trên. Mọi màu / tốc độ / độ xoáy vẫn đến từ SmokeParams (dữ liệu thật) qua GenieScene.
 import {
   BufferAttribute, BufferGeometry, CustomBlending, AddEquation, OneFactor, SrcAlphaFactor, HalfFloatType, LinearFilter,
-  Mesh, OrthographicCamera, PlaneGeometry, Points, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  CanvasTexture, Mesh, OrthographicCamera, PlaneGeometry, Points, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
   type IUniform,
 } from "three";
 import { bodyCloud, type ParticleLayer, type SmokeFrame } from "./scene";
 import { CineFx } from "./glCine";
+import { glyphSet, layoutGlyphs } from "../core/digits";
 
 /** Số hạt GPU theo số hạt 2D (GPU gánh gấp 3, trần 8.000 để máy yếu vẫn ≥ 50 FPS). */
 export function glCount(count2d: number): number { return Math.max(300, Math.min(8000, Math.round(count2d * 3))); }
@@ -27,6 +28,10 @@ const ADD_PM = { ...ADD, blendSrc: OneFactor } as const;
 // Hàm thế ψ(x, y, t) là tổng sóng sin; trường vận tốc = (∂ψ/∂y, −∂ψ/∂x) nên không phân kỳ: khói cuộn mà không tụ cục.
 const VERT = /* glsl */ `
 attribute vec3 aSeed; // seed 0..1, tuổi thọ (giây), pha 0..1
+attribute vec3 aGlyph; // DA5: chỉ số ký tự (−1 = không), tâm ô chữ (toạ độ thân chuẩn hoá)
+uniform float uLens, uLensR, uGlyphOn;
+uniform vec2 uPtrPx;
+varying float vGlyph, vLens;
 uniform float uNorm, uClock, uT, uCx, uMouthY, uScale, uBodyCy, uFormed, uSwirl, uBreathe, uPoint, uPx, uRise;
 uniform vec2 uRes;
 varying float vA;
@@ -49,6 +54,7 @@ void main() {
   float freeA = sin(3.14159 * life) * 0.45 * uNorm * (1.0 - 0.6 * uFormed), freeS = 6.0 + life * 26.0;
   vA = freeA;
   float size = freeS;
+  vGlyph = -1.0; vLens = 0.0;
   if (position.z > 0.5 && uFormed > 0.0) {
     vec2 n = position.xy;
     float arm = (uPoint != 0.0 && n.x > 0.3 && n.y > 0.2 && n.y < 0.38) ? uPoint * 0.45 : 0.0;
@@ -62,18 +68,33 @@ void main() {
     p = mix(p, tgt, fi);
     vA = mix(freeA, (0.55 * uFormed + 0.05) * min(1.0, uNorm * 1.8), fi);
     size = mix(freeS, 5.0, fi);
+    // DA5 khói chữ số: trong kính lúp quanh con trỏ, hạt chữ xếp vào ô và hiện ký tự thật; hạt khác lùi lại cho dễ đọc.
+    if (uLens > 0.0 && uGlyphOn > 0.5) {
+      float k = uLens * fi * (1.0 - smoothstep(uLensR * 0.55, uLensR, distance(p, uPtrPx)));
+      if (aGlyph.x >= 0.0) {
+        vec2 cellP = vec2(uCx + aGlyph.y * uScale, uBodyCy + aGlyph.z * uScale);
+        p = mix(p, cellP, k); size = mix(size, max(9.0, uScale * 0.075), k); vA = mix(vA, 0.95, k);
+        vGlyph = aGlyph.x; vLens = k;
+      } else vA *= 1.0 - 0.8 * k;
+    }
   }
   gl_PointSize = size * uPx;
   gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);
 }`;
 const FRAG = /* glsl */ `
-uniform vec3 uColor; uniform float uAlpha;
-varying float vA;
+uniform vec3 uColor; uniform float uAlpha, uCols; uniform sampler2D tAtlas;
+varying float vA, vGlyph, vLens;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
-  if (d > 1.0) discard;
-  float g = exp(-d * d * 3.6) * (1.0 - d);
-  gl_FragColor = vec4(uColor, g * vA * uAlpha);
+  float g = d > 1.0 ? 0.0 : exp(-d * d * 3.6) * (1.0 - d);
+  vec3 col = uColor;
+  if (vGlyph >= 0.0 && vLens > 0.01) {
+    float cx = mod(vGlyph, uCols), cy = floor(vGlyph / uCols);
+    float ga = texture2D(tAtlas, vec2((cx + gl_PointCoord.x) / uCols, 1.0 - (cy + gl_PointCoord.y) / uCols)).a;
+    g = mix(g, ga, vLens); col = mix(uColor, vec3(1.0, 0.97, 0.9), vLens * 0.6);
+  }
+  if (g <= 0.002) discard;
+  gl_FragColor = vec4(col, g * vA * uAlpha);
 }`;
 const QUAD_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 // Mờ Gauss 9 điểm theo một trục (trọng số chuẩn hoá tự tính).
@@ -101,6 +122,7 @@ export class GlSmoke implements ParticleLayer {
   private clock = 0; private lastT = -1;
   private bloom = true;
   private cine: CineFx;
+  private cloud: [number, number][] = []; private glyphText = ""; private atlas: CanvasTexture | null = null;
   lost = false;
   /** DA3: đèn 3D do lớp này vẽ -> cảnh 2D chỉ vẽ lửa + núm. */
   readonly lamp3d = true;
@@ -113,6 +135,7 @@ export class GlSmoke implements ParticleLayer {
       uNorm: { value: 1 / 3 }, uClock: { value: 0 }, uT: { value: 0 }, uCx: { value: 0 }, uMouthY: { value: 0 }, uScale: { value: 1 }, uBodyCy: { value: 0 },
       uFormed: { value: 0 }, uSwirl: { value: 1 }, uBreathe: { value: 0 }, uPoint: { value: 0 }, uPx: { value: 1 }, uRise: { value: 100 },
       uRes: { value: new Vector2(1, 1) }, uColor: { value: new Vector3(1, 0.8, 0.4) }, uAlpha: { value: 1 },
+      uLens: { value: 0 }, uLensR: { value: 120 }, uGlyphOn: { value: 0 }, uPtrPx: { value: new Vector2(-9999, -9999) }, uCols: { value: 1 }, tAtlas: { value: null },
     };
     this.mat = new ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, ...ADD });
     this.pts = new Points(this.geo, this.mat); this.pts.frustumCulled = false; this.scene.add(this.pts);
@@ -129,7 +152,7 @@ export class GlSmoke implements ParticleLayer {
 
   setCount(count2d: number) {
     const n = glCount(count2d); this.mat.uniforms.uNorm.value = count2d / n; if (n === this.n) return; this.n = n;
-    const cloud = bodyCloud(Math.round(n * 0.62));
+    const cloud = bodyCloud(Math.round(n * 0.62)); this.cloud = cloud;
     const pos = new Float32Array(n * 3), seed = new Float32Array(n * 3);
     let s = 1234567; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < n; i++) {
@@ -140,6 +163,26 @@ export class GlSmoke implements ParticleLayer {
     this.geo.setAttribute("position", new BufferAttribute(pos, 3));
     this.geo.setAttribute("aSeed", new BufferAttribute(seed, 3));
     this.geo.setDrawRange(0, n);
+    this.applyGlyphs();
+  }
+
+  /** DA5: chuỗi chữ số thật cho thân khói (rỗng = tắt). */
+  setGlyphText(text: string) { if (text === this.glyphText) return; this.glyphText = text; this.applyGlyphs(); }
+
+  private applyGlyphs() {
+    const n = this.n, attr = new Float32Array(Math.max(1, n) * 3).fill(-1);
+    const slots = this.glyphText ? layoutGlyphs(this.cloud, this.glyphText) : [];
+    for (const sl of slots) { attr[sl.index * 3] = sl.glyph; attr[sl.index * 3 + 1] = sl.cell[0]; attr[sl.index * 3 + 2] = sl.cell[1]; }
+    this.geo.setAttribute("aGlyph", new BufferAttribute(attr, 3));
+    const set = glyphSet(this.glyphText), u = this.mat.uniforms;
+    this.atlas?.dispose(); this.atlas = null; u.uGlyphOn.value = 0;
+    if (!slots.length || !set.length) return;
+    const cols = Math.ceil(Math.sqrt(set.length)), cell = 48, cv = document.createElement("canvas");
+    cv.width = cv.height = cols * cell;
+    const c = cv.getContext("2d"); if (!c) return;
+    c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `700 ${Math.round(cell * 0.78)}px "Be Vietnam Pro", Inter, system-ui, sans-serif`;
+    set.forEach((ch, i) => c.fillText(ch, (i % cols + 0.5) * cell, (Math.floor(i / cols) + 0.54) * cell));
+    this.atlas = new CanvasTexture(cv); u.tAtlas.value = this.atlas; u.uCols.value = cols; u.uGlyphOn.value = 1;
   }
 
   resize(W: number, H: number, dpr: number) {
@@ -167,6 +210,8 @@ export class GlSmoke implements ParticleLayer {
     u.uClock.value = this.clock; u.uT.value = f.t; u.uCx.value = f.cx; u.uMouthY.value = f.mouthY; u.uScale.value = f.bodyScale;
     u.uBodyCy.value = f.bodyCy; u.uFormed.value = f.formed; u.uSwirl.value = f.swirl; u.uBreathe.value = f.breathe;
     u.uPoint.value = f.pointDir; u.uRise.value = f.mouthY + 20;
+    u.uLens.value = f.lens; u.uLensR.value = Math.max(90, f.bodyScale * 0.7);
+    (u.uPtrPx.value as Vector2).set((f.pointer.x + 1) / 2 * this.W, (f.pointer.y + 1) / 2 * this.H);
     const [r, g, b] = f.grey ? [0.7, 0.7, 0.7] : hslToRgb(f.hue, 85, 62);
     (u.uColor.value as Vector3).set(r, g, b); u.uAlpha.value = f.grey ? 0.5 : 1;
     const R = this.r;
@@ -194,7 +239,7 @@ export class GlSmoke implements ParticleLayer {
   /** Giải phóng GPU khi đóng sân khấu (K3). */
   dispose() {
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
-    this.cine.dispose(); this.freeTargets(); this.geo.dispose(); this.mat.dispose(); this.blurMat.dispose(); this.compMat.dispose(); this.quad.geometry.dispose();
+    this.cine.dispose(); this.atlas?.dispose(); this.freeTargets(); this.geo.dispose(); this.mat.dispose(); this.blurMat.dispose(); this.compMat.dispose(); this.quad.geometry.dispose();
     this.r.dispose(); try { this.r.forceContextLoss(); } catch { /* bỏ qua */ }
   }
 }
