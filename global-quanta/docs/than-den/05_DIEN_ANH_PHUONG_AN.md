@@ -1,7 +1,7 @@
-# 05 — Thần Đèn chuẩn điện ảnh: đạo diễn + đồ hoạ (phương án, chờ duyệt)
+# 05 — Thần Đèn chuẩn điện ảnh: đạo diễn + đồ hoạ (phương án đã duyệt)
 
 > Ngày 11/12/2026. Yêu cầu chủ dự án: nâng cấp toàn diện **đạo diễn và đồ hoạ** của Thần Đèn, **giữ nguyên mọi tính năng**, sáng tạo nhưng theo chuẩn dự án; dừng các việc GPT đã giao để tập trung.
-> Tài liệu này chỉ đề xuất. Chưa sửa mã. Các câu hỏi Q1–Q6 (mục 9) cần chốt trước DA1.
+> **11/12/2026: chủ dự án chốt Q1–Q6 theo khuyến nghị** (mục 9) và cho phép cài `three` (MIT, miễn phí). Bắt đầu DA1.
 
 ## 1. Hiện trạng (main 6ea470c5)
 
@@ -123,7 +123,7 @@ Chỉ animate `transform`, `opacity`, `filter`. Chuyển cảnh thẻ → ngăn 
 
 Mỗi PR chỉ đổi frontend trong `src/components/genie/**` (+ test, tài liệu). Không cần `railway up`.
 
-## 9. Câu hỏi cần chốt
+## 9. Câu hỏi đã chốt (11/12/2026: theo cột khuyến nghị)
 
 | # | Câu hỏi | Khuyến nghị |
 |---|---|---|
