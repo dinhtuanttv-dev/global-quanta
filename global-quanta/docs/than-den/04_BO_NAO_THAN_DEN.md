@@ -107,6 +107,19 @@ Ghi chú nào cũng có frontmatter: `type`, `asOf` (ngày dữ liệu), `eviden
 | **R35** | Tránh rác commit | Đồng bộ theo lô: sau khi dựng phiên (~17:30 giờ VN), sau mỗi lần quét xúc tác, và mỗi giờ cho hỏi đáp. Một commit mỗi lô |
 | **R36** | Gỡ mục cũ không được làm mất khả năng | Chỉ gỡ khi bảng khả năng (mục 8) đạt 100% bằng test tự động trên dữ liệu prod |
 
+### 6.1 Quy tắc bậc B (thêm ở B3, 11/12/2026, rút ra khi chạy thử trên kho dựng từ prod)
+
+| # | Quan sát khi chạy thử | Quy tắc |
+|---|---|---|
+| **R37** | "lãi suất" trích nhầm tin PNJ chỉ vì trùng một từ | Đoạn trích phải chứa **≥ 2/3 từ khoá** của câu hỏi (trừ ghi chú của chính mã được hỏi). Cặp từ liền nhau ("lãi suất") được tính thêm điểm. Không đoạn nào đạt thì giữ câu bậc A, không trích bừa |
+| **R38** | "phiên 05/12" (thứ Bảy) trả về ghi chú không liên quan | Câu hỏi nêu ngày thì chỉ trích ghi chú đúng ngày đó; hỏi phiên mà không nêu mã thì chỉ dùng ghi chú phiên. Ngày không có phiên thì nói thẳng "không có ghi chú phiên dd/mm" (bậc B0) |
+| **R39** | "ngành nào đang dẫn" trích số liệu MSH ngày 25/11 như hiện tại | Câu hỏi về hiện tại bỏ ghi chú phiên / mã / ngành cũ hơn 7 ngày so với phiên mới nhất (trừ ghi chú của mã được hỏi). Ghi chú mã cũ thì nói "lần cuối có mặt là phiên dd/mm", không nói như hiện tại |
+| **R40** | "mã nào có tin bất lợi", "hồi cứu điều ước" bị bậc A trả lời bằng danh sách điều ước | Câu có từ tin / xúc tác / sự kiện / hồi cứu / lịch sử / vì sao / lý do / có lợi / bất lợi / "phiên dd/mm" thì Điều phối thử bậc B trước; bậc B không có đoạn đạt thì giữ bậc A |
+| **R41** | "giá vàng" bị bậc A trả lời bằng số VN-Index | Hàng hoá và tiền số chưa có trong kho: trả lời "kho chưa có ghi chú" và dẫn tới tab Thế giới (bậc B0), không đoán |
+| **R42** | Câu tổng hợp "ngành nào dẫn" không nằm trong một đoạn nào | Liệt kê các ngành theo góc RRG phổ biến nhất từ ghi chú ngành của phiên mới nhất, nêu rõ phạm vi (chỉ các ngành có mã Elite HL hoặc ứng viên) và nhãn bậc C, MÔ TẢ |
+
+Mọi câu bậc B mở đầu bằng "Theo ghi chú ‹tên› › ‹mục› (‹nhãn bằng chứng›, dữ liệu dd/mm)". Câu trả lời có thêm trường `tier` (`A` / `B` / `B0`); các trường cũ của hợp đồng giữ nguyên, giao diện Thần Đèn không đổi.
+
 ## 7. Sổ chất lượng hỏi đáp QA-r1 (đo, không phải tín hiệu thị trường)
 
 Tác nhân Giám sát ghi từng lượt: bậc dùng, số đoạn trích, số claim bị bỏ, lệch số, lùi bậc, thời gian trả lời, lỗi Gemini.
@@ -142,7 +155,7 @@ Mỗi dòng có một test tích hợp: câu hỏi mẫu chạy trên fixture pr
 | **B0** | Tài liệu này + R23–R36 + QA-r1 | — |
 | **B1** | Tác nhân Ghi chép: chuyển bộ dựng ghi chú thành mã dùng chung, kho `/data/brain`, ghi chú phiên/mã/ngành/sổ/vĩ mô; `GET /api/brain/status` | `railway up` |
 | **B2** | Tác nhân Đồng bộ: đẩy lên repo GitHub riêng (cần bạn tạo repo + token, mục 10) | `railway up` |
-| **B3** | Thủ thư + Điều phối + bậc B trong `/api/genie/ask` (hợp đồng cũ) | `railway up` |
+| **B3** | Thủ thư + Điều phối + bậc B trong `/api/genie/ask` (hợp đồng cũ, thêm `tier`) + R37–R42 | `railway up` |
 | **B4** | Phân tích (Gemini) + Kiểm chứng + Biên tập + bậc C + ngân sách + QA-r1 + lưu hỏi đáp vào kho; `api.ts` gửi token | `railway up` + Vercel |
 | **B5** | Bảng khả năng 100% → gỡ tab con Hỏi đáp xúc tác và khung Hỏi đáp Elite 10; đổi liên kết sâu cũ thành dẫn tới Thần Đèn | Vercel |
 
