@@ -4,6 +4,10 @@ import type { GenieState } from "../core/types";
 import type { SmokeParams } from "../core/smoke";
 
 export interface TickerItem { text: string; tone: "up" | "down" | "flat" | "info" }
+/** Một khung cho lớp hạt ngoài (DA2 WebGL): cùng hình học với cảnh 2D để thân, đèn, mặt khớp từng điểm ảnh. */
+export interface SmokeFrame { t: number; cx: number; mouthY: number; bodyScale: number; bodyCy: number; formed: number; hue: number; grey: boolean; speed: number; swirl: number; breathe: number; pointDir: number }
+/** Lớp hạt ngoài; không có -> cảnh 2D tự vẽ hạt (fallback). Chỉ là kiểu, không kéo three.js vào chunk sân khấu. */
+export interface ParticleLayer { resize(W: number, H: number, dpr: number): void; setCount(count2d: number): void; render(f: SmokeFrame): void; dispose(): void; lost?: boolean }
 interface P { x: number; y: number; vx: number; vy: number; life: number; max: number; body: boolean; tx: number; ty: number; seed: number }
 
 const TAU = Math.PI * 2;
@@ -54,6 +58,7 @@ export class GenieScene {
   private sprites = new Map<number, HTMLCanvasElement>();
   private frames = 0; private fpsAt = 0; fps = 60;
   private reduced = false;
+  private layer: ParticleLayer | null = null;
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
     const c = canvas.getContext("2d");
@@ -61,7 +66,7 @@ export class GenieScene {
     this.ctx = c; this.params = params;
   }
 
-  setParams(p: SmokeParams) { const grow = p.count !== this.params.count; this.params = p; if (grow) this.alloc(); }
+  setParams(p: SmokeParams) { const grow = p.count !== this.params.count; this.params = p; if (grow) { this.alloc(); this.layer?.setCount(p.count); } }
   setState(s: GenieState) { if (s !== this.state) { this.state = s; this.stateAt = this.t; } }
   setPointer(nx: number, ny: number) { this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
   setTicker(items: TickerItem[]) { this.ticker = items.slice(0, 24); }
@@ -70,6 +75,13 @@ export class GenieScene {
   setMouth(m: number) { this.mouth = Math.max(0, Math.min(1, m)); }
   setPoint(dir: number) { this.pointDir = Math.max(-1, Math.min(1, dir)); }
   setReduced(r: boolean) { this.reduced = r; }
+  /** Gắn / gỡ lớp hạt WebGL. Mất ngữ cảnh GPU -> tự gỡ, quay lại hạt 2D. */
+  attachLayer(l: ParticleLayer | null) {
+    if (this.layer && this.layer !== l) this.layer.dispose();
+    this.layer = l;
+    if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); }
+  }
+  get renderer(): "webgl" | "2d" { return this.layer ? "webgl" : "2d"; }
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
@@ -78,6 +90,7 @@ export class GenieScene {
     this.canvas.width = Math.round(this.W * this.dpr); this.canvas.height = Math.round(this.H * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.alloc();
+    this.layer?.resize(this.W, this.H, this.dpr);
   }
 
   private geom() {
@@ -126,7 +139,7 @@ export class GenieScene {
 
   start() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); } }
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
-  dispose() { this.stop(); this.ps = []; this.sprites.clear(); }
+  dispose() { this.stop(); this.ps = []; this.sprites.clear(); this.layer?.dispose(); this.layer = null; }
 
   /** Vẽ đúng một khung (giảm hoạt ảnh: gọi khi đổi trạng thái thay cho vòng lặp). */
   renderOnce(dt = 1 / 30) { this.update(dt); this.draw(); }
@@ -143,6 +156,8 @@ export class GenieScene {
     this.t += dt; this.tickerOffset += dt * 18 * Math.max(0.3, sp);
     const g = this.geom(), f = this.formed(), t = this.t;
     const breathe = Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03;
+    if (this.layer?.lost) this.attachLayer(null);
+    if (this.layer) return; // hạt chạy trên GPU
     let bi = 0;
     for (const p of this.ps) {
       if (p.body && f > 0 && bi < this.cloud.length) {
@@ -175,15 +190,16 @@ export class GenieScene {
     const hue = this.state === "bullish" ? Math.max(P.hue, 120) : this.state === "bearish" ? Math.min(P.hue, 16) : P.hue;
     this.drawPedestal(g, t);
     this.drawRays(g, t, hue);
-    // Hạt khói (cộng sáng).
+    // Hạt khói (cộng sáng). Có lớp WebGL thì GPU vẽ hạt ở canvas phía dưới, cảnh 2D chỉ vẽ đèn / mặt / chữ.
     c.globalCompositeOperation = "lighter";
-    const spr = this.sprite(this.state === "thinking" ? 238 : hue, P.grey);
-    for (const p of this.ps) {
+    const spr = this.layer ? null : this.sprite(this.state === "thinking" ? 238 : hue, P.grey);
+    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir });
+    else for (const p of this.ps) {
       const a = p.body && f > 0 ? 0.55 * f + 0.05 : Math.sin(Math.PI * Math.min(1, p.life)) * 0.45;
       if (a <= 0.01) continue;
       const sz = p.body && f > 0 ? 7 : 6 + p.life * 22;
       c.globalAlpha = a * (P.grey ? 0.5 : 1);
-      c.drawImage(spr, p.x - sz / 2, p.y - sz / 2, sz, sz);
+      c.drawImage(spr!, p.x - sz / 2, p.y - sz / 2, sz, sz);
     }
     if (f > 0.6) this.drawFace(g, f, hue);
     if (this.state === "thinking") this.drawOrb(g, t);
