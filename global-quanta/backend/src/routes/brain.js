@@ -4,12 +4,13 @@ import express from "express";
 import { BRAIN_ROOT } from "../market/brain/md.js";
 import { safeRel } from "../market/brain/vault.js";
 
-export function createBrainRouter({ getScribe, getVault }) {
+export function createBrainRouter({ getScribe, getVault, getSyncer = null }) {
   const router = express.Router();
   router.get("/status", async (req, res) => {
     try {
       res.set("Cache-Control", "no-store");
-      res.json(await getScribe().status());
+      const [st, sync] = await Promise.all([getScribe().status(), getSyncer ? getSyncer().status().catch(() => null) : null]);
+      res.json(getSyncer ? { ...st, sync } : st);
     } catch (e) { res.status(500).json({ error: `Lỗi đọc kho: ${e.message}` }); }
   });
   router.get("/note", async (req, res) => {

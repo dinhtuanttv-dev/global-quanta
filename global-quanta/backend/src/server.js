@@ -70,6 +70,12 @@ import { createBrainRouter } from "./routes/brain.js";
 import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
 import { createScribe } from "./market/brain/scribe.js";
 import { createLibrarian } from "./market/brain/librarian.js";
+import { createSyncer } from "./market/brain/syncer.js";
+import { createAnalyst } from "./market/brain/analyst.js";
+import { createBudget } from "./market/brain/budget.js";
+import { createAuditor } from "./market/brain/auditor.js";
+import { createDeepTier } from "./market/brain/deep.js";
+import { createQaRecorder } from "./market/brain/qaNotes.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -541,6 +547,11 @@ app.use("/api/elite/ai-room", createResearchRoomRouter({ getRoom: getResearchRoo
   } }));
 app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileFa: getEliteProfileFa, getDilution: getEliteDilution, getHlWatch: getEliteHlWatch, getPanel: getElitePanel, getLeadership: getEliteLeadership, getScannerItem: eliteScannerItem, getEvolution: () => getEliteEvolution(), getProfile: () => getEliteProfileSnapshot(), getCashGate, getEvidence: getEliteEvidence, getDecision: getEliteDecision, getChatTools: getEliteChatTools, getRisk: getEliteRisk, getRetro: getEliteRetro, getBuyTiming: getEliteBuyTiming, getEliteZones, getToShadow: () => getMarketRuntime().eliteToShadow ?? null, getHlLedger: () => getMarketRuntime().hlLedger ?? null, getUserFilters,
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId, knownSignals: new Set(SPEC_BY_ID.keys()) }));
+// Bộ não Thần Đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho Thần Đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.
+let brainVault = null, brainAuditor = null, brainQa = null;
+function getBrainVault() { return (brainVault ??= createVault({ dir: brainDirFromEnv() })); }
+function getBrainAuditor() { return (brainAuditor ??= createAuditor({ getVault: getBrainVault })); }
+function getBrainQa() { return (brainQa ??= createQaRecorder({ getVault: getBrainVault })); }
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
@@ -549,12 +560,15 @@ const getGenieService = () => (genieService ??= createGenieService({
   getVnCloses: async () => (await getMarketRuntime().service.getOhlcv({ symbol: "VNINDEX", range: "2y" })).bars.filter((b) => !b.partial && b.close > 0).map((b) => b.close),
   ledger: createWishLedger({ store: getMarketRuntime().store, adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses }),
   librarian: createLibrarian({ getVault: () => getBrainVault() }), // B3: Thủ thư đọc kho Bộ não (khai báo phía dưới, gọi lười)
+  // B4: bậc C (Gemini miễn phí, 1 lượt/câu, chỉ người đã đăng nhập) + Giám sát QA-r1 + lưu hỏi đáp ẩn danh vào 70-Hoi-dap.
+  deep: createDeepTier({ analyst: createAnalyst(), budget: createBudget(), auditor: getBrainAuditor() }),
+  auditor: getBrainAuditor(),
+  qa: getBrainQa(),
 }));
-app.use("/api/genie", createGenieRouter({ getService: getGenieService }));
+app.use("/api/genie", createGenieRouter({ getService: getGenieService, verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => { void getGenieService().tick(); setInterval(() => void getGenieService().tick(), 30 * 60_000).unref?.(); }, 8 * 60_000).unref?.();
 // Bộ não Thần Đèn B1 (11/12/2026, docs/than-den/04): kho ghi chú chuẩn Obsidian trên volume, tác nhân Ghi chép (không LLM, chỉ gom dữ liệu sẵn có).
-let brainVault = null, brainScribe = null;
-const getBrainVault = () => (brainVault ??= createVault({ dir: brainDirFromEnv() }));
+let brainScribe = null;
 const getBrainScribe = () => (brainScribe ??= createScribe({
   vault: getBrainVault(),
   getDecision: getEliteDecision,
@@ -562,8 +576,24 @@ const getBrainScribe = () => (brainScribe ??= createScribe({
   getCatalysts: () => readCatalystSnapshot(getCotucStore(), Date.now()),
   getWishLedger: () => getGenieService().ledger(),
 }));
-app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault }));
-if (process.env.NODE_ENV !== "test") setTimeout(() => { void getBrainScribe().run(); setInterval(() => void getBrainScribe().run(), 30 * 60_000).unref?.(); }, 9 * 60_000).unref?.();
+// B2: tác nhân Đồng bộ đẩy kho lên repo GitHub riêng (BRAIN_GIT_TOKEN; không có token thì tự tắt). R35: sau lượt ghi chép có ghi chú đổi + mỗi giờ.
+let brainSyncer = null;
+const getBrainSyncer = () => (brainSyncer ??= createSyncer({ getVault: getBrainVault }));
+const brainCycle = async () => {
+  const r = await getBrainScribe().run();
+  if (r?.written > 0) await getBrainSyncer().run("ghi chép");
+};
+app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer }));
+if (process.env.NODE_ENV !== "test") setTimeout(() => {
+  void getBrainAuditor().load();
+  void brainCycle().then(() => getBrainSyncer().run("khởi động"));
+  setInterval(() => void brainCycle(), 30 * 60_000).unref?.();
+  // Mỗi giờ: lô hỏi đáp (70-Hoi-dap) + sổ QA-r1 → rồi đồng bộ một commit (R35).
+  setInterval(async () => {
+    try { await getBrainQa().flush(); await getBrainAuditor().flush(); } catch (e) { console.warn(`[brain] lô hỏi đáp: ${e.message}`); }
+    void getBrainSyncer().run("mỗi giờ");
+  }, 60 * 60_000).unref?.();
+}, 9 * 60_000).unref?.();
 if (process.env.NODE_ENV !== "test") {
   // Từ 17:00 giờ VN ngày giao dịch: dựng một lần cho phiên hôm nay (khởi động lại giữa chừng vẫn dựng bù); ngoài khung không đọc KV.
   // Mỗi phiên dựng một lần; lần dựng LỖI (VD kho dữ liệu tạm khoá) được thử lại sau 30 phút thay vì bỏ cả ngày.
@@ -695,6 +725,8 @@ for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, async () => {
     try {
       await Promise.race([getMarketRuntime().tickRecorder.flush(), new Promise((r) => setTimeout(r, 8_000))]);
+      // B4: ghi nốt lô hỏi đáp + sổ QA-r1 đang đệm (đĩa local, nhanh; đồng bộ GitHub để lượt sau).
+      await Promise.race([Promise.all([brainQa?.flush(), brainAuditor?.flush()]).catch(() => null), new Promise((r) => setTimeout(r, 2_000))]);
       getMarketRuntime().store.flushWarehouse?.(); // D1: ghi nốt phân vùng đệm ra đĩa
     } finally {
       process.exit(0);
