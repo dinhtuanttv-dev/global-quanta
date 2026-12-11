@@ -126,3 +126,85 @@
   .genie-lamp .gl-flame, .genie-lamp .gl-gem, .genie-scene canvas, .genie-wish, .genie-overlay { animation: none !important; }
 }
 .genie-stage[data-reduced="true"] .genie-scene canvas, .genie-stage[data-reduced="true"] .genie-wish { animation: none; }
+
+/* =====================================================================
+   DA1 — chuẩn điện ảnh (docs/than-den/05): token chuyển động, kính lỏng, dải đen 2,35:1,
+   phụ đề lower-third hiện từng từ, panel vào/ra, số đổi mượt, đồng hồ cung.
+   Chỉ transform / opacity / filter. Tắt hết khi reduced-motion hoặc nút "Tắt hoạt ảnh".
+   ===================================================================== */
+.genie-stage, .genie-lamp {
+  --gn-ease-cine: cubic-bezier(.22, .8, .2, 1);
+  --gn-ease-out: cubic-bezier(.3, .7, .2, 1);
+  --gn-t-panel: 320ms;
+  --gn-t-letterbox: 700ms;
+  --gn-t-number: 240ms;
+}
+
+/* Đèn nổi: kính lỏng — viền hai lớp, vệt sáng trên, quầng lửa thở theo nhịp phiên (--gl-glow từ dữ liệu). */
+.genie-lamp {
+  background: rgba(9, 13, 17, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 12px 28px -10px rgba(0, 0, 0, 0.7), 0 0 22px -2px var(--gl-glow, rgba(214, 178, 110, 0.25));
+  animation: gn-lamp-breathe 4.8s ease-in-out infinite;
+}
+.genie-lamp .gl-halo { transform-origin: 50% 60%; animation: gn-halo 2.4s ease-in-out infinite; }
+.genie-lamp .gl-oil { transition: y 0.8s var(--gn-ease-cine); }
+@keyframes gn-lamp-breathe { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 12px 28px -10px rgba(0,0,0,.7), 0 0 18px -4px var(--gl-glow, rgba(214,178,110,.2)); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 12px 28px -10px rgba(0,0,0,.7), 0 0 30px 0 var(--gl-glow, rgba(214,178,110,.3)); } }
+@keyframes gn-halo { 0%, 100% { opacity: 0.75; transform: scale(1); } 45% { opacity: 1; transform: scale(1.08); } }
+
+/* Dải đen điện ảnh 2,35:1 (Q3): cao (1 − 16/9 ÷ 2,35) ÷ 2 ≈ 12% mỗi bên của khung cảnh. */
+.gn-letterbox { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.gn-letterbox i { position: absolute; left: 0; right: 0; height: 12%; background: #000; transform: scaleY(0); transition: transform var(--gn-t-letterbox) var(--gn-ease-cine); }
+.gn-letterbox i:first-child { top: 0; transform-origin: top; }
+.gn-letterbox i:last-child { bottom: 0; transform-origin: bottom; }
+.gn-letterbox[data-on="true"] i { transform: scaleY(1); }
+.genie-scene .genie-ritual { z-index: 3; }
+
+/* Phụ đề lower-third: chữ lớn hơn, bóng chữ mềm; từng từ hiện lệch nhịp 28 ms; nguồn vào sau như credit. */
+.genie-sub { font-size: 17px; letter-spacing: 0.005em; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55); }
+.gn-w { display: inline-block; opacity: 0; transform: translateY(6px); filter: blur(4px); animation: gn-word 420ms var(--gn-ease-cine) forwards; }
+@keyframes gn-word { to { opacity: 1; transform: none; filter: blur(0); } }
+.gn-credit { opacity: 0; animation: gn-fade 600ms ease forwards; letter-spacing: 0.02em; }
+@keyframes gn-fade { to { opacity: 1; } }
+
+/* Panel vào: trượt + rõ dần. */
+.genie-panel { animation: gn-panel var(--gn-t-panel) var(--gn-ease-cine) both; }
+@keyframes gn-panel { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+
+/* Số đổi mượt (Đèn nhớ). */
+.gn-tick { display: inline-block; animation: gn-tick var(--gn-t-number) var(--gn-ease-cine); }
+@keyframes gn-tick { from { opacity: 0; transform: translateY(40%); filter: blur(2px); } to { opacity: 1; transform: none; filter: blur(0); } }
+
+/* Ba đồng hồ cung (Khói nói gì?). */
+.gn-gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.gn-gauge { margin: 0; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 6px; border-radius: var(--q-r-md); background: rgba(255, 255, 255, 0.025); border: 1px solid var(--q-line-1, rgba(255,255,255,.06)); }
+.gn-gauge svg { width: 96px; height: 80px; overflow: visible; }
+.gn-gauge-val { transition: stroke-dasharray 0.9s var(--gn-ease-cine); }
+.gn-gauge figcaption { display: grid; justify-items: center; gap: 1px; }
+.gn-gauge figcaption b { font-size: 14px; color: var(--q-text); font-variant-numeric: tabular-nums; margin-top: -28px; }
+.gn-gauge figcaption span { font-size: 11px; color: var(--q-text-3); margin-top: 14px; }
+
+/* Kính lỏng khúc xạ (Q5, chỉ Chromium — lớp .gn-liquid do JS bật) + vệt sáng phản chiếu theo con trỏ. */
+.gn-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.gn-liquid .genie-wish, .gn-liquid .genie-panel, .gn-liquid .genie-dock input {
+  -webkit-backdrop-filter: url(#gn-liquid) blur(10px) saturate(140%); backdrop-filter: url(#gn-liquid) blur(10px) saturate(140%);
+}
+/* Vệt sáng phản chiếu: một đốm sáng làm mờ đi theo con trỏ (không dùng gradient — chuẩn ui-lint). */
+.gn-spec { position: fixed; left: var(--gn-mx, -999px); top: var(--gn-my, -999px); width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04); filter: blur(70px); pointer-events: none; z-index: 1; mix-blend-mode: screen; transition: left 0.12s linear, top 0.12s linear; }
+.genie-stage[data-reduced="true"] .gn-spec { display: none; }
+.genie-wish { transition: transform 0.35s var(--gn-ease-cine), border-color 0.35s ease; }
+.genie-wish:hover { transform: translateY(-3px); border-color: var(--q-line-3); }
+
+@media (max-width: 767px) {
+  .genie-sub { font-size: 15px; }
+  .gn-gauges { gap: 6px; }
+  .gn-gauge svg { width: 78px; height: 66px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genie-lamp, .genie-lamp .gl-halo, .gn-w, .gn-credit, .genie-panel, .gn-tick { animation: none !important; opacity: 1; transform: none; filter: none; }
+  .gn-letterbox i, .gn-gauge-val, .genie-lamp .gl-oil { transition: none !important; }
+}
+.genie-stage[data-reduced="true"] .genie-panel, .genie-stage[data-reduced="true"] .gn-tick { animation: none; }
+.genie-stage[data-reduced="true"] .genie-wish:hover { transform: none; }

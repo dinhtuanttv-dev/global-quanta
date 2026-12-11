@@ -62,20 +62,32 @@ export default function GenieLamp() {
   const hue = hueOfBreadth(b);
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const flameH = 9 + 5 * ritual.flame;
+  // DA1: dầu trong bầu = tỷ lệ tiền mặt danh mục Elite HL (cùng quy ước với cảnh sân khấu); chưa có → 30%.
+  const oil = Math.max(0.04, Math.min(1, wishes?.cash ?? 0.3)), oilTop = 27 - 8 * oil;
   const label = `Thần Đèn ĐĂNG — ${ritual.labelVi}${fresh ? ". Có điều ước mới" : ""}. Nhấn, xoa đèn hoặc phím G để triệu hồi.`;
+  const glow = `hsl(${hue.toFixed(0)} 90% 60% / ${(0.18 + 0.14 * ritual.flame).toFixed(2)})`;
 
   return (
     <>
       {!open && (
-        <button ref={btn} type="button" className="genie-lamp" aria-label={label} title={label} data-testid="genie-lamp" data-rubbing={rubbing}
+        <button ref={btn} type="button" className="genie-lamp" style={{ ["--gl-glow" as string]: glow }} aria-label={label} title={label} data-testid="genie-lamp" data-rubbing={rubbing}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onClick}>
           <svg viewBox="0 0 34 34" aria-hidden>
             {/* Đèn dầu thuỷ tinh: thông phong, ngọn lửa (màu = độ rộng thị trường), bầu dầu, chân */}
             <ellipse cx="17" cy="31" rx="8" ry="1.6" fill="none" stroke="rgba(214,178,110,0.7)" strokeWidth="1" />
             <path d="M14 30 q1-2.5 0.6-4 h4.8 q-0.4 1.5 0.6 4 z" fill="rgba(214,178,110,0.35)" stroke="rgba(214,178,110,0.8)" strokeWidth="0.8" />
-            <ellipse cx="17" cy="23" rx="7" ry="4" fill="rgba(214,178,110,0.18)" stroke="rgba(242,245,247,0.75)" strokeWidth="0.9" />
+            <defs>
+              <clipPath id="gl-bulb"><ellipse cx="17" cy="23" rx="7" ry="4" /></clipPath>
+              <radialGradient id="gl-halo"><stop offset="0" stopColor={`hsl(${hue.toFixed(0)} 95% 66%)`} stopOpacity="0.55" /><stop offset="1" stopColor={`hsl(${hue.toFixed(0)} 95% 60%)`} stopOpacity="0" /></radialGradient>
+            </defs>
+            <circle className="gl-halo" cx="17" cy={17.2 - flameH * 0.45} r={flameH * 0.95} fill="url(#gl-halo)" />
+            <ellipse cx="17" cy="23" rx="7" ry="4" fill="rgba(214,178,110,0.10)" />
+            <rect className="gl-oil" clipPath="url(#gl-bulb)" x="9" y={oilTop.toFixed(2)} width="16" height="9" fill="rgba(214,178,110,0.42)" data-testid="genie-lamp-oil" data-oil={oil.toFixed(2)} />
+            <ellipse cx="17" cy="23" rx="7" ry="4" fill="none" stroke="rgba(242,245,247,0.75)" strokeWidth="0.9" />
+            <path d="M12.2 21.6 q1.6-1.6 4-1.9" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="0.7" strokeLinecap="round" />
             <rect x="14.2" y="17.6" width="5.6" height="2.2" rx="0.5" fill="rgba(40,36,30,1)" stroke="rgba(214,178,110,0.9)" strokeWidth="0.7" />
             <path d="M14.8 17.6 C11 14 12 8 15.4 4.2 h3.2 C22 8 23 14 19.2 17.6 z" fill="rgba(242,245,247,0.06)" stroke="rgba(242,245,247,0.7)" strokeWidth="0.9" />
+            <path d="M14.4 15.6 C13.2 12.6 13.6 9 15.6 6" fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="0.6" strokeLinecap="round" />
             <path className="gl-flame" d={`M17 ${17.2 - flameH} q2.6 ${flameH * 0.62} 0 ${flameH} q-2.6 ${-flameH * 0.38} 0 ${-flameH} z`} fill={`hsl(${hue.toFixed(0)} 90% 62%)`} />
           </svg>
           {fresh && <span className="gl-gem" aria-hidden data-testid="genie-gem" />}
