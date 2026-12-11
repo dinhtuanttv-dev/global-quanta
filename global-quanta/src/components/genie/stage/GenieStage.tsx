@@ -39,7 +39,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const canvasRef = useRef<HTMLCanvasElement>(null), sceneRef = useRef<GenieScene | null>(null), inputRef = useRef<HTMLInputElement>(null);
   const [quality, setQuality] = useState<Quality>(() => pickQuality(navigator as never, reduced, window.innerWidth));
   const [noCanvas, setNoCanvas] = useState(false);
-  const glRef = useRef<HTMLCanvasElement>(null), glLayer = useRef<{ setBloom(on: boolean): void } | null>(null);
+  const camRef = useRef<HTMLDivElement>(null), glRef = useRef<HTMLCanvasElement>(null), glLayer = useRef<{ setBloom(on: boolean): void } | null>(null);
   const [renderer, setRenderer] = useState<"webgl" | "2d">("2d");
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const params = useMemo(() => smokeParams(mood ?? null, quality, reduced), [mood, quality, reduced]);
@@ -88,7 +88,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     const el = canvasRef.current; if (!el) return;
     let scene: GenieScene;
     try { scene = new GenieScene(el, params); } catch { setNoCanvas(true); return; }
-    sceneRef.current = scene; scene.setReduced(reduced); scene.resize(); scene.start();
+    sceneRef.current = scene; scene.setReduced(reduced); scene.setCamera(camRef.current); scene.resize(); scene.start();
     const ro = new ResizeObserver(() => scene.resize()); ro.observe(el);
     const vis = () => (document.hidden ? scene.stop() : scene.start());
     document.addEventListener("visibilitychange", vis);
@@ -113,6 +113,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
   useEffect(() => { sceneRef.current?.setReduced(reduced); }, [reduced]);
   useEffect(() => { sceneRef.current?.setFlame(ritual.flame); }, [ritual.flame]);
+  useEffect(() => { sceneRef.current?.setRitual(ritual.ritual); }, [ritual.ritual]);
   useEffect(() => { sceneRef.current?.setOil(wishes?.cash ?? null); }, [wishes?.cash]);
   useEffect(() => {
     const items: TickerItem[] = [];
@@ -197,7 +198,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         </div>
 
         <div className="genie-scene" data-offline={sm.state === "offline"} data-renderer={renderer}>
-          {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <><canvas ref={glRef} aria-hidden className="genie-gl" data-testid="genie-gl" /><canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" /></>}
+          {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <div ref={camRef} className="gn-camera" data-testid="genie-camera"><canvas ref={glRef} aria-hidden className="genie-gl" data-testid="genie-gl" /><canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" /></div>}
           <Letterbox on={!reduced && (sm.state === "summoning" || sm.state === "returning")} />
           <div className="genie-ritual"><b>{ritual.labelVi}</b>{mood && <span>· {moodLine(mood.hue, mood.state)}</span>}</div>
         </div>

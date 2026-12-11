@@ -8,6 +8,7 @@ import {
   type IUniform,
 } from "three";
 import { bodyCloud, type ParticleLayer, type SmokeFrame } from "./scene";
+import { CineFx } from "./glCine";
 
 /** Số hạt GPU theo số hạt 2D (GPU gánh gấp 3, trần 8.000 để máy yếu vẫn ≥ 50 FPS). */
 export function glCount(count2d: number): number { return Math.max(300, Math.min(8000, Math.round(count2d * 3))); }
@@ -99,10 +100,13 @@ export class GlSmoke implements ParticleLayer {
   private W = 1; private H = 1; private dpr = 1; private n = 0;
   private clock = 0; private lastT = -1;
   private bloom = true;
+  private cine: CineFx;
   lost = false;
+  /** DA3: đèn 3D do lớp này vẽ -> cảnh 2D chỉ vẽ lửa + núm. */
+  readonly lamp3d = true;
 
   constructor(private canvas: HTMLCanvasElement, opts: { bloom?: boolean } = {}) {
-    this.r = new WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" });
+    this.r = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "high-performance" });
     this.r.setClearColor(0x000000, 0); this.r.autoClear = false;
     this.bloom = opts.bloom ?? true;
     const u: U = {
@@ -115,6 +119,7 @@ export class GlSmoke implements ParticleLayer {
     this.blurMat = new ShaderMaterial({ uniforms: { tMap: { value: null }, uDir: { value: new Vector2() } }, vertexShader: QUAD_VERT, fragmentShader: BLUR_FRAG, depthTest: false, depthWrite: false });
     this.compMat = new ShaderMaterial({ uniforms: { tMap: { value: null }, uGain: { value: 0.85 } }, vertexShader: QUAD_VERT, fragmentShader: COMP_FRAG, transparent: true, depthTest: false, depthWrite: false, ...ADD_PM });
     this.quad = new Mesh(new PlaneGeometry(2, 2), this.blurMat); this.quad.frustumCulled = false; this.quadScene.add(this.quad);
+    this.cine = new CineFx(this.r);
     canvas.addEventListener("webglcontextlost", this.onLost);
   }
 
@@ -140,6 +145,7 @@ export class GlSmoke implements ParticleLayer {
   resize(W: number, H: number, dpr: number) {
     this.W = W; this.H = H; this.dpr = dpr;
     this.r.setPixelRatio(dpr); this.r.setSize(W, H, false);
+    this.cine.resize(W, H, dpr);
     (this.mat.uniforms.uRes.value as Vector2).set(W, H);
     if (this.bloom) this.allocTargets();
   }
@@ -165,6 +171,9 @@ export class GlSmoke implements ParticleLayer {
     (u.uColor.value as Vector3).set(r, g, b); u.uAlpha.value = f.grey ? 0.5 : 1;
     const R = this.r;
     R.setRenderTarget(null); R.clear();
+    // Thứ tự lớp: đèn 3D -> bụi sáng -> bloom khói -> khói -> tia sáng + hạt phim (hạt phim / tia tắt ở bậc thấp).
+    this.cine.renderLamp(f);
+    this.cine.renderDust(f);
     if (this.bloom && this.rtA && this.rtB) {
       // 1) hạt vào bộ đệm nửa độ phân giải; 2) mờ ngang A->B; 3) mờ dọc B->A; 4) cộng A lên màn hình.
       u.uPx.value = this.dpr / 2;
@@ -178,13 +187,14 @@ export class GlSmoke implements ParticleLayer {
       R.setRenderTarget(null); R.render(this.quadScene, this.cam);
     }
     u.uPx.value = this.dpr;
-    R.render(this.scene, this.cam);
+    R.setRenderTarget(null); R.render(this.scene, this.cam);
+    if (this.bloom) this.cine.renderFx(f);
   }
 
   /** Giải phóng GPU khi đóng sân khấu (K3). */
   dispose() {
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
-    this.freeTargets(); this.geo.dispose(); this.mat.dispose(); this.blurMat.dispose(); this.compMat.dispose(); this.quad.geometry.dispose();
+    this.cine.dispose(); this.freeTargets(); this.geo.dispose(); this.mat.dispose(); this.blurMat.dispose(); this.compMat.dispose(); this.quad.geometry.dispose();
     this.r.dispose(); try { this.r.forceContextLoss(); } catch { /* bỏ qua */ }
   }
 }
