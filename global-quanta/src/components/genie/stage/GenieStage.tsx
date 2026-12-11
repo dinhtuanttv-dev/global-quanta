@@ -16,6 +16,7 @@ import { GenieScene, type TickerItem } from "./scene";
 import { WishTray } from "./WishTray";
 import { LedgerPanel, MoodPanel } from "./panels";
 import { Letterbox, LiquidDefs, Subtitle, liquidGlassSupported } from "./cine";
+import { morphCard, runTrail, wordTimes } from "./fx";
 
 const PREF = "gq:genie:prefs";
 interface Prefs { muted: boolean; still: boolean }
@@ -41,6 +42,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [noCanvas, setNoCanvas] = useState(false);
   const camRef = useRef<HTMLDivElement>(null), glRef = useRef<HTMLCanvasElement>(null), glLayer = useRef<{ setBloom(on: boolean): void } | null>(null);
   const [renderer, setRenderer] = useState<"webgl" | "2d">("2d");
+  const [tier, setTier] = useState<string | null>(null);
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const params = useMemo(() => smokeParams(mood ?? null, quality, reduced), [mood, quality, reduced]);
   const greeted = useRef(false);
@@ -59,18 +61,23 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     setSub({ text, src });
     dispatch({ type: "SET", state: "speaking", user: true });
     const ms = Math.min(9000, 1200 + text.length * 55);
-    let mouthTimer = 0;
+    // DA4: miệng nhấp theo TỪNG TỪ — sự kiện ranh giới từ của giọng nói; không có (tắt tiếng / giọng không phát sự kiện) -> mốc ước lượng.
+    const timers: number[] = [];
     const scene = sceneRef.current;
-    if (scene && !reduced) mouthTimer = window.setInterval(() => scene.setMouth(0.5 + 0.5 * Math.sin(Date.now() / 90)), 80);
-    const done = () => { window.clearInterval(mouthTimer); scene?.setMouth(0); dispatch({ type: "SET", state: state === "speaking" ? "idle" : state, user: true }); };
+    const estimate = (total: number, offset = 0) => { if (reduced) return; for (const at of wordTimes(text, total)) timers.push(window.setTimeout(() => sceneRef.current?.pulseMouth(), offset + at)); };
+    const done = () => { timers.forEach((id) => window.clearTimeout(id)); scene?.setMouth(0); dispatch({ type: "SET", state: state === "speaking" ? "idle" : state, user: true }); };
     if (!prefs.muted && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text); u.lang = "vi-VN"; u.rate = 0.95; u.pitch = 0.9;
         const v = window.speechSynthesis.getVoices().find((x) => x.lang?.toLowerCase().startsWith("vi")); if (v) u.voice = v;
+        let heard = false;
+        u.onboundary = (ev) => { if (ev.name === "word" || !ev.name) { heard = true; if (!reduced) sceneRef.current?.pulseMouth(); } };
+        timers.push(window.setTimeout(() => { if (!heard) estimate(Math.max(400, ms - 600)); }, 600));
         u.onend = done; u.onerror = done; window.speechSynthesis.speak(u); return;
       } catch { /* trình duyệt không hỗ trợ */ }
     }
+    estimate(ms * 0.92);
     window.setTimeout(done, ms);
   }, [prefs.muted, reduced]);
   useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } }, []);
@@ -155,13 +162,14 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     };
     sceneRef.current?.setPoint(1);
     if (!target || reduced) { window.setTimeout(finish, 700); return; }
-    const from = { x: window.innerWidth - 46, y: window.innerHeight - 46 }, r = target.getBoundingClientRect(), to = { x: r.left + r.width / 2 - 7, y: r.top + r.height / 2 - 7 };
-    const dot = document.createElement("div"); dot.className = "genie-ribbon"; document.body.appendChild(dot);
-    const a = dot.animate([{ transform: `translate(${from.x}px,${from.y}px) scale(1.4)`, opacity: 0.2 }, { transform: `translate(${(from.x + to.x) / 2}px,${Math.min(from.y, to.y) - 60}px) scale(1)`, opacity: 1 }, { transform: `translate(${to.x}px,${to.y}px) scale(0.8)`, opacity: 0.9 }], { duration: 900, easing: "cubic-bezier(.3,.7,.2,1)" });
-    a.onfinish = () => { dot.remove(); finish(); };
+    // DA4: vệt khói lưu ảnh rời bàn tay ĐĂNG, lượn qua màn hình, hạ đúng vào tab đích.
+    const r = target.getBoundingClientRect(), to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const from = sceneRef.current?.anchor() ?? { x: window.innerWidth - 46, y: window.innerHeight - 46 };
+    void runTrail(from, to).then(finish);
   }, [go, focusTicker, reduced]);
 
   const handle = useCallback((a: AskAnswer) => {
+    setTier(a.tier ?? null); sceneRef.current?.setTier(a.tier ?? null);
     const src = a.sources.length ? `Nguồn: ${a.sources.map((s) => `${s.labelVi}${s.asOf ? ` (${ddmm(s.asOf)})` : ""}`).join(" · ")}` : undefined;
     say(a.text, src, a.genieState);
     if (a.focus?.panel) setPanel(a.focus.panel);
@@ -171,18 +179,23 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const submit = async (e?: FormEvent, text?: string) => {
     e?.preventDefault();
     const question = (text ?? q).trim(); if (!question || busy) return;
-    setQ(""); setBusy(true); dispatch({ type: "SET", state: "thinking", user: true });
+    setQ(""); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
     try { handle(await askGenie(question)); }
     catch (err) { say(err instanceof Error ? err.message : "Tôi chưa trả lời được lúc này.", undefined, "idle"); }
     finally { setBusy(false); }
   };
 
-  const openTicker = (t: string) => guide(undefined, t);
+  // DA4: thẻ điều ước biến hình thành dòng phân tích của mã ở Siêu Quét (bản sao bay tới dòng khi dòng hiện ra).
+  const openTicker = (t: string) => {
+    const card = document.querySelector<HTMLElement>(`[data-testid="genie-wish-${CSS.escape(t)}"]`);
+    if (card && !reduced) morphCard(card, () => document.querySelector<HTMLElement>(`tr[data-ticker="${CSS.escape(t)}"]`), t);
+    guide(undefined, t);
+  };
   const awake = isAwake(sm.state);
 
   return (
     <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="Thần Đèn ĐĂNG" data-testid="genie-stage" onPointerMove={onPointer}>
-      <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state}>
+      <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={tier ?? undefined}>
         {liquid && <LiquidDefs />}
         {!reduced && <div className="gn-spec" aria-hidden />}
         <div className="genie-head">
