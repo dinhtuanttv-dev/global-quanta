@@ -8,9 +8,14 @@ export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   // Chỉ áp cho `vite build`: dev cục bộ vẫn dùng proxy /api -> localhost:4000 khi để trống. Tránh lặp lại sự cố 10/2026
   // (dự án Vercel thiếu biến môi trường -> mất tính năng trên máy người dùng). Gateway mặc định: src/config/marketGateway.ts.
-  const apiBaseDefault = command === 'build' && !env.VITE_API_BASE_URL
-    ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(DEFAULT_API_BASE_URL) }
-    : {};
+  // Gộp tuan-quant-scanner (thư mục qms/ ở gốc repo): khi vercel.json bật VITE_API_SAME_ORIGIN=1 lúc build, API Project A
+  // chạy cùng tên miền với giao diện, nên mọi lời gọi dùng đường dẫn tương đối /api/... và bỏ qua địa chỉ cũ.
+  const sameOrigin = command === 'build' && (env.VITE_API_SAME_ORIGIN ?? process.env.VITE_API_SAME_ORIGIN) === '1';
+  const apiBaseDefault = sameOrigin
+    ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(''), 'import.meta.env.VITE_COTUC_API_BASE': JSON.stringify('') }
+    : command === 'build' && !env.VITE_API_BASE_URL
+      ? { 'import.meta.env.VITE_API_BASE_URL': JSON.stringify(DEFAULT_API_BASE_URL) }
+      : {};
   return {
     plugins: [react()],
     define: apiBaseDefault,
