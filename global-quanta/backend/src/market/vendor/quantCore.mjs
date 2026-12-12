@@ -5498,8 +5498,8 @@ function scenarioOf(s2) {
   const r = [...s2.rows].reverse().find((x) => x.frame === "Tu\u1EA7n" && x.token && x.dir && x.target1 != null && (x.invalidation != null || x.startPrice != null));
   if (!r) return null;
   const up = r.dir > 0;
-  const opposite = (p) => p != null && (up ? p < s2.close : p > s2.close);
-  const stop = opposite(r.invalidation) ? r.invalidation : opposite(r.startPrice) ? r.startPrice : null;
+  const opposite2 = (p) => p != null && (up ? p < s2.close : p > s2.close);
+  const stop = opposite2(r.invalidation) ? r.invalidation : opposite2(r.startPrice) ? r.startPrice : null;
   if (stop == null || !(up ? r.target1 > s2.close : r.target1 < s2.close)) return null;
   return {
     id: `${s2.symbol}|${V4_LEDGER_VERSION}|${r.degree}|${r.start}|${r.token}`,
@@ -7879,7 +7879,7 @@ function nzFlags(x, cfg) {
   if (ok2(x.devD) && x.devD > cfg.NZ_DEV) out.push("NZ-3");
   return out;
 }
-function suitability(phase, sig, stage, nz, sw) {
+function suitability(phase, sig, stage, nz2, sw) {
   const goc = baseSuit(phase, sig);
   if (!goc) return null;
   const lech = phaLech(phase, stage);
@@ -7887,11 +7887,11 @@ function suitability(phase, sig, stage, nz, sw) {
   const s4 = isBuy && stage === "S4" && (phase === "P2" || phase === "P3");
   let cuoi = goc;
   const ly = [];
-  if (isBuy && sw.NZ_MODE === "downgrade" && nz.length) {
+  if (isBuy && sw.NZ_MODE === "downgrade" && nz2.length) {
     const n = lower(cuoi, "KHONG_PHU_HOP");
     if (n !== cuoi) {
       cuoi = n;
-      ly.push(...nz);
+      ly.push(...nz2);
     }
   }
   if (isBuy && sw.PHA_LECH_MODE === "downgrade") {
@@ -7910,7 +7910,7 @@ function suitability(phase, sig, stage, nz, sw) {
       }
     }
   }
-  return { goc, cuoi, ly_do_ha_bac: ly, co_nz: isBuy ? nz : [], pha_lech: lech, pha_lech_s4: s4 };
+  return { goc, cuoi, ly_do_ha_bac: ly, co_nz: isBuy ? nz2 : [], pha_lech: lech, pha_lech_s4: s4 };
 }
 var isPositiveSuit = (s2) => s2 === "RAT_PHU_HOP" || s2 === "PHU_HOP";
 
@@ -8012,7 +8012,7 @@ function analyzeCong0(input, opts = {}) {
     if (!ev) return null;
     const w = frames.wIdx[t], wp = t > 0 ? frames.wIdx[t - 1] : -1;
     const hi = w >= 0 ? lastKnown(swingsW, w, "H") : null;
-    const nz = ev[0] === "M" ? nzFlags({
+    const nz2 = ev[0] === "M" ? nzFlags({
       close: b.close,
       atrD: d1.atr[t],
       devD: d1.dev[t],
@@ -8023,7 +8023,7 @@ function analyzeCong0(input, opts = {}) {
       maWPrev: wp >= 0 ? w1.ma[wp] : NaN,
       atrDPrev: t > 0 ? d1.atr[t - 1] : NaN
     }, cfg) : [];
-    return suitability(phaseD[t], ev, stages[t] ?? "NA", nz, sw);
+    return suitability(phaseD[t], ev, stages[t] ?? "NA", nz2, sw);
   });
   const zones = zoneSeries(frames, phaseD, granville2.event, swingsW, cfg, sw.ZONE_OPEN_MIN);
   const patterns = detectPatterns2(d1, cfg);
@@ -8169,12 +8169,676 @@ function part2FromLedger(rows) {
   }
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ma < b.ma ? -1 : a.ma > b.ma ? 1 : 0);
 }
+
+// src/lib/quant-core/cycle3d/core/config.ts
+var CYCLE3D_RULE_VERSION = "c3d-1.3.0";
+var CYCLE3D_CONFIG = Object.freeze({
+  groups: [["weinstein", "cong0"]],
+  weinsteinMedianAge: { M: 12, W: 26, D: 60 },
+  weinsteinW: "ma30",
+  timeCycle: {
+    // W: maxPeriod 40, windowMult 1,5 -> khởi động 100 tuần, vừa kho 1096 ngày của Gateway (bản nguyên mẫu 60 × 2 cần 180 tuần).
+    W: { minPeriod: 10, maxPeriod: 40, windowMult: 1.5, minStrength: 0.55, minCv: 0.1 },
+    D: { minPeriod: 8, maxPeriod: 50, windowMult: 2, minStrength: 0.55, minCv: 0.1 }
+  },
+  wyckoffZWindow: 5,
+  maLechNhieu: { lookbackW: 52, share: 0.3 },
+  tam: ["groups", "weinsteinMedianAge", "weinsteinW", "W30 (phaseCore)", "timeCycle.W", "timeCycle.D.minStrength"]
+});
+var cycle3dConfigHash = (cfg = CYCLE3D_CONFIG) => `sha256:${sha256Hex(stableStringify({ v: CYCLE3D_RULE_VERSION, cfg }))}`;
+
+// src/lib/quant-core/validation/registry.ts
+var MTF = "backend/src/market/structure/MTF-v3-prereg.md";
+var CG = "backend/src/market/cashGate/CG-prereg.md";
+var RON = "backend/src/market/riskOnValidation/RON-results.md";
+var C0 = "docs/cong0/Cong0-v0.4-prereg (ch\u01B0a commit)";
+var C3D = "docs/cycle3d/v1.3-prereg (ch\u01B0a commit; \u0111\u1EB7c t\u1EA3 v1.3 m\u1EE5c 7)";
+var HYPOTHESES = [
+  ...["H1", "H2", "H3", "H4", "H5", "H6"].map((h) => ({
+    id: `MTF3/${h}`,
+    system: "MTF v3",
+    family: "mtf3",
+    primary: false,
+    statement: `MTF v3 ${h} (xem t\u1EC7p \u0111\u0103ng k\xFD tr\u01B0\u1EDBc)`,
+    criterion: "BH q 0,1 tr\xEAn h\u1ECD H1\u2013H6, l\u1EE3i su\u1EA5t v\u01B0\u1EE3t sau ph\xED",
+    prereg: MTF
+  })),
+  ...["H1", "H1b", "H2", "H3"].map((h) => ({
+    id: `CG/${h}`,
+    system: "cashGate CG-r1",
+    family: "cashGate",
+    primary: false,
+    statement: `cashGate ${h}: gi\u1EA3m t\u1EF7 tr\u1ECDng theo quy t\u1EAFc ${h}`,
+    criterion: "nh\u01B0 CG-prereg.md",
+    prereg: CG
+  })),
+  { id: "RON/IC", system: "Risk-On Index", family: "ron", primary: true, statement: "RON d\u1EF1 b\xE1o l\u1EE3i su\u1EA5t VN-Index", criterion: "IC c\xF3 KTC95 kh\xF4ng ch\u1EE9a 0, c\xF9ng d\u1EA5u hai n\u1EEDa", prereg: RON },
+  { id: "C0/TC-1", system: "C\u1ED5ng 0 v0.4", family: "cong0", primary: true, statement: "S\u1EF1 ki\u1EC7n mua ph\xF9 h\u1EE3p c\u1EE7a C\u1ED5ng 0 c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t d\u01B0\u01A1ng sau ph\xED", criterion: "TC-1: hi\u1EC7u \u1EE9ng \u2265 0,5%, n \u2265 200, c\u1EADn d\u01B0\u1EDBi KTC90 > 0, hai n\u1EEDa c\xF9ng d\u1EA5u", prereg: C0, gates: "Nh\xE3n mua C\u1ED5ng 0 l\xEAn \u0110\xC3 KI\u1EC2M \u0110\u1ECANH" },
+  { id: "C0/TC-2", system: "C\u1ED5ng 0 v0.4", family: "cong0", primary: true, statement: "M\xE1y pha \u1ED5n \u0111\u1ECBnh: \u2264 8 l\u1EA7n \u0111\u1ED5i pha / n\u0103m, \u2264 25% h\u1EE7y, tr\u1EC5 \u2264 3 tu\u1EA7n", criterion: "TC-2", prereg: C0 },
+  { id: "C3D/H-ENS-1", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "L\u1EA7n \u0111\u1EA7u \u0111\u1ED3ng thu\u1EADn TANG (k \u2265 3) c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t 20 phi\xEAn d\u01B0\u01A1ng sau ph\xED", criterion: "TC-1", prereg: C3D, gates: "Nh\xE3n \u0111\u1ED3ng thu\u1EADn TANG l\xEAn \u0110\xC3 KI\u1EC2M \u0110\u1ECANH" },
+  { id: "C3D/H-ENS-2", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "T\xEDn hi\u1EC7u mua C\u1ED5ng 0 khi \u0111\u1ED3ng thu\u1EADn cao t\u1ED1t h\u01A1n khi \u0111\u1ED3ng thu\u1EADn th\u1EA5p", criterion: "ch\xEAnh l\u1EC7ch cao \u2212 th\u1EA5p, c\u1EADn d\u01B0\u1EDBi KTC90 > 0", prereg: C3D, gates: "B\u1EADt quy t\u1EAFc h\u1EA1 LECH_NGUOC (buyCap CO_DIEU_KIEN)" },
+  { id: "C3D/H-ENS-3", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "C\u1EEDa s\u1ED5 th\u1EDDi gian tr\xFAng \u0111\xE1y nhi\u1EC1u h\u01A1n placebo th\u1EDDi gian", criterion: "lift \u2265 1,2 v\xE0 c\u1EADn d\u01B0\u1EDBi KTC90 > 1", prereg: C3D, gates: "Hi\u1EC7n c\u1EEDa s\u1ED5 th\u1EDDi gian; kh\xF4ng \u0111\u1EA1t th\xEC \u1EA9n" },
+  { id: "C3D/H-ENS-4", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "L\u1EA7n \u0111\u1EA7u \u0111\u1ED3ng thu\u1EADn GIAM (k \u2265 3) c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t 20 phi\xEAn \xE2m", criterion: "c\u1EADn tr\xEAn KTC90 < 0", prereg: C3D, gates: "Nh\xE3n \u0111\u1ED3ng thu\u1EADn GIAM d\xF9ng l\xE0m c\u1EA3nh b\xE1o tho\xE1t" },
+  { id: "C3D/H-ENT-1", system: "cycle3d v1.3", family: "cycle3d-entry", primary: false, statement: "Mua nh\u1ECBp ki\u1EC3m tra l\u1EA1i pivot t\u1ED1t h\u01A1n mua m\u1EDF c\u1EEDa tu\u1EA7n sau", criterion: "so c\u1EB7p ITT, c\u1EADn d\u01B0\u1EDBi KTC90 > 0, t\u1EF7 l\u1EC7 kh\u1EDBp \u2265 40%, BH q 0,1", prereg: C3D },
+  { id: "C3D/H-ENT-2", system: "cycle3d v1.3", family: "cycle3d-entry", primary: false, statement: "Mua theo t\xEDn hi\u1EC7u ng\xE0y c\u1EE7a C\u1ED5ng 0 trong c\u1EEDa s\u1ED5 W phi\xEAn t\u1ED1t h\u01A1n", criterion: "so c\u1EB7p ITT, c\u1EADn d\u01B0\u1EDBi KTC90 > 0, t\u1EF7 l\u1EC7 kh\u1EDBp \u2265 40%, BH q 0,1", prereg: C3D },
+  { id: "C3D/H-REG-1", system: "cycle3d v1.3", family: "cycle3d-entry", primary: false, statement: "L\u1ECDc theo ch\u1EBF \u0111\u1ED9 HMM gi\u1EEF l\u1EA1i nh\xF3m t\u1ED1t h\u01A1n nh\xF3m b\u1ECF", criterion: "gi\u1EEF \u2212 b\u1ECF c\u1EADn d\u01B0\u1EDBi KTC90 > 0 v\xE0 TB nh\xF3m gi\u1EEF > 0, BH q 0,1", prereg: C3D, gates: "HMM thay regime.js l\xE0m c\u1ED5ng th\u1ECB tr\u01B0\u1EDDng" }
+];
+var RUNS = [
+  { id: "MTF3/H1", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.093, summary: "+1,03% [\u22120,47%; +2,64%] n 845, q 0,558", source: MTF },
+  { id: "MTF3/H2", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.857, summary: "\u22121,81% n 47, q 0,989", source: MTF },
+  { id: "MTF3/H3", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.989, summary: "\u22122,80% n 76, q 0,989", source: MTF },
+  { id: "MTF3/H4", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.405, summary: "+0,08% n 1058, q 0,989", source: MTF },
+  { id: "MTF3/H5", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: null, summary: "nh\xF3m b\u1ECB c\u1EA5m \u2212 \u0111\u01B0\u1EE3c ph\xE9p +0,86% (c\u1ED5ng c\u1EA5m kh\xF4ng gi\xFAp)", source: MTF },
+  { id: "MTF3/H6", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.962, summary: "\u22122,61% n 45, q 0,989", source: MTF },
+  ...["H1", "H1b", "H2", "H3"].map((h) => ({ id: `CG/${h}`, date: "2026-11-05", dataset: "legacy", verdict: "KHONG_DAT", universe: null, specCommit: null, p: null, summary: "pass = false (cg-r1-report.json)", source: "backend/src/market/cashGate/cg-r1-report.json" })),
+  { id: "RON/IC", date: "2026-10-16", dataset: "legacy", verdict: "KHONG_DAT", universe: null, specCommit: null, p: null, summary: "IC +0,049, KTC95 ch\u1EE9a 0, \u0111\u1ED5i d\u1EA5u gi\u1EEFa hai n\u1EEDa", source: RON }
+];
+function statusOf(id, runs = RUNS) {
+  const mine = runs.filter((r) => r.id === id).sort((a, b) => a.date.localeCompare(b.date));
+  const final = [...mine].reverse().find((r) => r.dataset === "lock" || r.dataset === "legacy");
+  if (final) {
+    if (final.dataset === "lock" && !final.specCommit) return "KHONG_KET_LUAN";
+    return final.verdict === "DAT" ? "DA_KIEM_DINH" : final.verdict === "KHONG_DAT" ? "KHONG_DAT" : "KHONG_KET_LUAN";
+  }
+  return mine.some((r) => r.dataset === "dev") ? "THU_NGHIEM" : "MO_TA";
+}
+
+// src/lib/quant-core/phaseCore/canonical.ts
+var STAGE = { S1: "TICH_LUY", S2: "TANG", S3: "PHAN_PHOI", S4: "GIAM", NA: "KHONG_RO" };
+var fromStage4 = (s2) => STAGE[s2] ?? "KHONG_RO";
+var CONG0 = {
+  P0: { state: "KHONG_RO", sub: null },
+  P1: { state: "TICH_LUY", sub: null },
+  P2: { state: "TANG", sub: null },
+  P3: { state: "TANG", sub: "DIEU_CHINH" },
+  P4: { state: "PHAN_PHOI", sub: null },
+  P5: { state: "GIAM", sub: "BAT_DAU" },
+  P6: { state: "GIAM", sub: null }
+};
+var fromCong0Phase = (p) => CONG0[p] ?? { state: "KHONG_RO", sub: null };
+var fromTrend3 = (t) => t === "TANG" ? "TANG" : t === "GIAM" ? "GIAM" : "KHONG_RO";
+function fromWyckoff(kind, phase) {
+  if (!kind || !phase) return "KHONG_RO";
+  const up = kind === "accumulation" || kind === "re-accumulation";
+  const down = kind === "distribution" || kind === "re-distribution";
+  if (!up && !down) return "KHONG_RO";
+  if (phase === "E") return up ? "TANG" : "GIAM";
+  return up ? "TICH_LUY" : "PHAN_PHOI";
+}
+var fromElliottDir = (dir) => dir === 1 ? "TANG" : dir === -1 ? "GIAM" : "KHONG_RO";
+var opposite = (a, b) => a === "TANG" && b === "GIAM" || a === "GIAM" && b === "TANG";
+
+// src/lib/quant-core/phaseCore/weinstein.ts
+function stagesOnDaily(daily, frame, r = ribbon3(daily)) {
+  if (frame === "D") {
+    const s3 = stageSeries(r.D);
+    return { stage: s3.stage, age: s3.stageAge, state: s3.stage.map(fromStage4) };
+  }
+  const s2 = stageSeries(frame === "W" ? r.W : r.M), idx2 = frame === "W" ? r.wIdx : r.mIdx;
+  const stage = idx2.map((j) => j >= 0 ? s2.stage[j] : "NA");
+  return { stage, age: idx2.map((j) => j >= 0 ? s2.stageAge[j] : 0), state: stage.map(fromStage4) };
+}
+var W30 = Object.freeze({ ma: 30, slopeLen: 4, flat: 0.01, confirm: 2, version: "w30-1.0" });
+function stagesMa30(weekly, p = W30) {
+  const n = weekly.length, ma = new Array(n).fill(NaN), stage = new Array(n).fill("NA"), age = new Array(n).fill(0);
+  let sum = 0;
+  for (let j = 0; j < n; j++) {
+    sum += weekly[j].close;
+    if (j >= p.ma) sum -= weekly[j - p.ma].close;
+    if (j >= p.ma - 1) ma[j] = sum / p.ma;
+  }
+  let cur = "NA", a = 0, cand = null, candN = 0, lastTrend = "NA";
+  for (let j = 0; j < n; j++) {
+    const m = ma[j], mp = j >= p.slopeLen ? ma[j - p.slopeLen] : NaN, c = weekly[j].close;
+    let raw = "NA";
+    if (Number.isFinite(m) && Number.isFinite(mp) && mp > 0) {
+      const slope2 = (m - mp) / mp;
+      if (slope2 > p.flat && c > m) raw = "S2";
+      else if (slope2 < -p.flat && c < m) raw = "S4";
+      else {
+        const lt2 = lastTrend;
+        raw = lt2 === "S2" || lt2 === "S3" ? "S3" : lt2 === "S4" || lt2 === "S1" ? "S1" : c >= m ? "S1" : "S3";
+      }
+    }
+    if (raw === "NA") {
+      stage[j] = cur;
+      age[j] = a;
+      continue;
+    }
+    if (cur === "NA") {
+      cur = raw;
+      a = 1;
+      cand = null;
+      candN = 0;
+    } else if (raw === cur) {
+      a++;
+      cand = null;
+      candN = 0;
+    } else {
+      if (raw === cand) candN++;
+      else {
+        cand = raw;
+        candN = 1;
+      }
+      if (candN >= p.confirm) {
+        cur = raw;
+        a = candN;
+        cand = null;
+        candN = 0;
+      } else a++;
+    }
+    if (cur === "S2" || cur === "S4") lastTrend = cur;
+    else if (cur === "S1" || cur === "S3") lastTrend = cur;
+    stage[j] = cur;
+    age[j] = a;
+  }
+  return { stage, age, ma };
+}
+
+// src/lib/quant-core/cycle3d/schools/common.ts
+var clip = (x, lo, hi) => Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : NaN;
+var nz = (x) => x == null || !Number.isFinite(x) ? null : Math.round(x * 1e6) / 1e6;
+function unclear(school, ruleVersion, frame, warning, votes = true) {
+  return {
+    school,
+    ruleVersion,
+    frame,
+    barIndex: -1,
+    barDate: null,
+    x: null,
+    y: null,
+    z: null,
+    state: "KHONG_RO",
+    nativeLabel: "\u2014",
+    window: null,
+    invalidation: null,
+    confidence: 0,
+    status: "MO_TA",
+    votes,
+    warnings: [warning]
+  };
+}
+
+// src/lib/quant-core/cycle3d/schools/weinstein.ts
+function weinsteinViews(input, cfg) {
+  const r = ribbon3(input.daily), t = input.daily.length - 1;
+  const ma30w = sma(input.weekly.map((b) => b.close), 30);
+  const inval = input.wClosed >= 0 ? nz(ma30w[input.wClosed]) : null;
+  const wk = input.weekly.slice(0, input.wClosed + 1), w30 = cfg.weinsteinW === "ma30" ? stagesMa30(wk) : null;
+  return ["M", "W", "D"].map((frame) => {
+    if (frame === "W" && w30) {
+      const j = input.wClosed, stage2 = j >= 0 ? w30.stage[j] : "NA", m = j >= 0 ? w30.ma[j] : NaN, atr4 = j >= 0 ? r.W.atr[j] : NaN;
+      const close2 = j >= 0 ? wk[j].close : NaN;
+      return {
+        school: "weinstein",
+        ruleVersion: W30.version,
+        frame,
+        barIndex: j,
+        barDate: j >= 0 ? wk[j].date : null,
+        x: stage2 === "NA" ? null : nz(clip(w30.age[j] / cfg.weinsteinMedianAge.W, 0, 1)),
+        y: Number.isFinite(close2) && Number.isFinite(m) && atr4 > 0 ? nz(clip((close2 - m) / (3 * atr4), -1, 1)) : null,
+        z: null,
+        state: fromStage4(stage2),
+        nativeLabel: stage2,
+        window: null,
+        invalidation: nz(m),
+        confidence: stage2 === "NA" ? 0 : 1,
+        status: "MO_TA",
+        votes: true,
+        warnings: stage2 === "NA" ? ["CHUA_CO_BANG_KM", "CHUA_DU_DU_LIEU"] : ["CHUA_CO_BANG_KM"]
+      };
+    }
+    const s2 = stagesOnDaily(input.daily, frame, r);
+    const stage = s2.stage[t] ?? "NA", age = s2.age[t] ?? 0;
+    const series = frame === "D" ? r.D : frame === "W" ? r.W : r.M;
+    const bi = frame === "D" ? t : frame === "W" ? r.wIdx[t] : r.mIdx[t];
+    const close = bi >= 0 ? series.bars[bi].close : NaN, ma200 = bi >= 0 ? series.ma200[bi] : NaN, atr3 = bi >= 0 ? series.atr[bi] : NaN;
+    const warnings = ["CHUA_CO_BANG_KM"];
+    if (stage === "NA") warnings.push("CHUA_DU_DU_LIEU");
+    return {
+      school: "weinstein",
+      ruleVersion: `mtf3-${MTF3_VERSION}`,
+      frame,
+      barIndex: bi,
+      barDate: bi >= 0 ? series.bars[bi].date : null,
+      x: stage === "NA" ? null : nz(clip(age / cfg.weinsteinMedianAge[frame], 0, 1)),
+      y: Number.isFinite(close) && Number.isFinite(ma200) && atr3 > 0 ? nz(clip((close - ma200) / (3 * atr3), -1, 1)) : null,
+      z: null,
+      state: s2.state[t] ?? "KHONG_RO",
+      nativeLabel: stage,
+      window: null,
+      invalidation: frame === "W" ? inval : null,
+      confidence: stage === "NA" ? 0 : 1,
+      status: "MO_TA",
+      votes: true,
+      warnings
+    };
+  });
+}
+
+// src/lib/quant-core/cycle3d/schools/cong0.ts
+function cong0Views(a, cfg) {
+  if (!a || !a.bars.length) return ["M", "W", "D"].map((f) => unclear("cong0", CONG0_RULE_VERSION, f, "KHONG_CO_DU_LIEU"));
+  const t = a.bars.length - 1, r = a.record(t);
+  const lab = r.tin_hieu.nhan;
+  const z = lab ? lab[0] === "M" ? 1 : lab[0] === "B" ? -1 : 0 : null;
+  const base = { school: "cong0", ruleVersion: CONG0_RULE_VERSION, window: null, status: "MO_TA", votes: true };
+  const w = a.frames.wIdx[t], m = a.frames.mIdx[t];
+  const c = fromCong0Phase(r.pha.ma);
+  const warnW = [];
+  if (r.pha.tam) warnW.push("PHA_TAM");
+  if (r.pha.pha_tam && r.pha.pha_tam !== r.pha.ma) warnW.push(`TUAN_DANG_CHAY:${r.pha.pha_tam}`);
+  if (r.pha.bat_thuong) warnW.push("CHUYEN_PHA_BAT_THUONG");
+  if (r.co.pha_lech_s4) warnW.push("PHA_LECH_S4");
+  if (c.sub) warnW.push(`NHAN_PHU:${c.sub}`);
+  const W2 = {
+    ...base,
+    frame: "W",
+    barIndex: w,
+    barDate: w >= 0 ? a.frames.w1.bars[w].date : null,
+    x: r.pha.ma === "P0" ? null : nz(clip(r.pha.so_nen_o_pha / cfg.weinsteinMedianAge.W, 0, 1)),
+    y: r.chi_bao.w1.do_lech == null ? null : nz(clip(r.chi_bao.w1.do_lech / 3, -1, 1)),
+    z,
+    state: c.state,
+    nativeLabel: r.pha.ma,
+    invalidation: nz(r.chi_bao.w1.ma ?? NaN),
+    confidence: r.pha.ma === "P0" ? 0 : 1,
+    warnings: warnW
+  };
+  const trendView = (frame, huong, bi, date) => ({
+    ...base,
+    frame,
+    barIndex: bi,
+    barDate: date,
+    x: null,
+    y: null,
+    z,
+    state: fromTrend3(huong),
+    nativeLabel: huong ?? "\u2014",
+    invalidation: null,
+    confidence: huong ? 1 : 0,
+    warnings: huong ? [] : ["CHUA_DU_DU_LIEU"]
+  });
+  return [
+    trendView("M", r.khung.thang.huong, m, m >= 0 ? a.frames.mn.bars[m].date : null),
+    W2,
+    trendView("D", r.khung.ngay.huong, t, a.bars[t].date.slice(0, 10))
+  ];
+}
+
+// src/lib/quant-core/cycle3d/schools/wyckoff.ts
+var VERSION = "wy-pro-1.1";
+var X_OF = { A: 0, B: 0.25, C: 0.5, D: 0.75, E: 1 };
+var SHORT = { accumulation: "acc", "re-accumulation": "reacc", distribution: "dist", "re-distribution": "redist", undetermined: "und" };
+function median(xs) {
+  const s2 = xs.filter(Number.isFinite).sort((a, b) => a - b);
+  return s2.length ? s2[Math.floor(s2.length / 2)] : NaN;
+}
+function effortResult(bars, dir, win) {
+  const n = bars.length;
+  if (n < 25) return null;
+  const vals = [];
+  for (let i = n - win; i < n; i++) {
+    const past = bars.slice(Math.max(0, i - 20), i);
+    const mr = median(past.map((b) => b.high - b.low)), mv = median(past.map((b) => b.volume));
+    const rng = bars[i].high - bars[i].low, vol = bars[i].volume;
+    if (!(mr > 0) || !(mv > 0) || !(rng > 0) || !(vol > 0)) continue;
+    vals.push(Math.log(rng / mr) - Math.log(vol / mv));
+  }
+  if (!vals.length) return null;
+  return nz(clip(dir * vals.reduce((s2, v) => s2 + v, 0) / vals.length, -1, 1));
+}
+var LIMIT3 = 750;
+function view(bars, frame, cfg, res) {
+  if (!res) return unclear("wyckoff", VERSION, frame, "CHUA_DU_DU_LIEU");
+  const s2 = res.current, i = bars.length - 1;
+  if (!s2) return { ...unclear("wyckoff", res.version, frame, "KHONG_CO_CAU_TRUC"), barIndex: i, barDate: bars[i].date };
+  const state = fromWyckoff(s2.kind, s2.phase);
+  const h = s2.resistance - s2.support, c = bars[i].close;
+  const dir = s2.side === "short" ? -1 : 1;
+  const warnings = s2.kind === "undetermined" ? ["CHUA_PHAN_LOAI"] : [];
+  return {
+    school: "wyckoff",
+    ruleVersion: res.version,
+    frame,
+    barIndex: i,
+    barDate: bars[i].date,
+    x: X_OF[s2.phase],
+    y: h > 0 ? nz(clip(2 * (c - s2.support) / h - 1, -1, 1)) : null,
+    z: effortResult(bars, dir, cfg.wyckoffZWindow),
+    state,
+    nativeLabel: `${SHORT[s2.kind] ?? s2.kind}-${s2.phase}`,
+    window: null,
+    invalidation: nz(s2.side === "short" ? s2.resistance : s2.support),
+    confidence: s2.kind === "undetermined" ? 0.3 : 1,
+    status: "MO_TA",
+    votes: true,
+    warnings
+  };
+}
+function wyckoffViews(input, cfg) {
+  const wk = input.weekly.slice(0, input.wClosed + 1).slice(-LIMIT3), d = input.daily.slice(-LIMIT3);
+  const wr = wk.length >= 30 ? wyckoffPro(wk, "W", PRO_PARAMS_V11.W) : null;
+  const dr = d.length >= 60 ? wyckoffPro(d, "D", PRO_PARAMS_V11.D, { weekSide: wr ? weekSideFn(wr, wk, d) : () => null }) : null;
+  const W2 = view(wk, "W", cfg, wr), D = view(d, "D", cfg, dr);
+  if (W2.barIndex >= 0) W2.barIndex = input.wClosed;
+  if (D.barIndex >= 0) D.barIndex = input.daily.length - 1;
+  return [unclear("wyckoff", VERSION, "M", "KHUNG_KHONG_HO_TRO"), W2, D];
+}
+
+// src/lib/quant-core/cycle3d/schools/timeCycleCore.ts
+var TIME_CYCLE_W1 = { minPeriod: 10, maxPeriod: 60, windowMult: 2, minStrength: 0.55, minCv: 0.1 };
+var TAU = Math.PI * 2;
+function highPass(x, period) {
+  const w = 0.707 * TAU / period;
+  const a = (Math.cos(w) + Math.sin(w) - 1) / Math.cos(w);
+  const out = new Array(x.length).fill(0);
+  for (let i = 2; i < x.length; i++) {
+    out[i] = (1 - a / 2) ** 2 * (x[i] - 2 * x[i - 1] + x[i - 2]) + 2 * (1 - a) * out[i - 1] - (1 - a) ** 2 * out[i - 2];
+  }
+  return out;
+}
+function superSmoother(x, period) {
+  const a1 = Math.exp(-1.414 * Math.PI / period);
+  const c2 = 2 * a1 * Math.cos(1.414 * Math.PI / period);
+  const c3 = -a1 * a1;
+  const c1 = 1 - c2 - c3;
+  const out = new Array(x.length).fill(0);
+  for (let i = 2; i < x.length; i++) out[i] = c1 * (x[i] + x[i - 1]) / 2 + c2 * out[i - 1] + c3 * out[i - 2];
+  return out;
+}
+function analyzeAt(filt, i, p, periodHist) {
+  const win = Math.round(p.windowMult * p.maxPeriod);
+  const empty = { index: i, period: null, strength: 0, phaseDeg: null, x: null, y: null, z: 0, state: "KHONG_RO", nextTrough: null };
+  const warm = win + p.maxPeriod;
+  if (i < warm) return empty;
+  const start = i - win + 1;
+  let best = -1, bestP = 0, total = 0, bestA = 0, bestB = 0;
+  const powers = [];
+  for (let P2 = p.minPeriod; P2 <= p.maxPeriod; P2++) {
+    const w = TAU / P2;
+    let re = 0, im = 0;
+    for (let k = start; k <= i; k++) {
+      const t = k - i;
+      const h = 0.5 - 0.5 * Math.cos(TAU * (k - start + 0.5) / win);
+      re += h * filt[k] * Math.cos(w * t);
+      im += h * filt[k] * Math.sin(w * t);
+    }
+    const pw = re * re + im * im;
+    powers.push(pw);
+    total += pw;
+    if (pw > best) {
+      best = pw;
+      bestP = P2;
+      bestA = re;
+      bestB = im;
+    }
+  }
+  if (total <= 0) return empty;
+  let band = 0;
+  for (let P2 = p.minPeriod; P2 <= p.maxPeriod; P2++) if (Math.abs(P2 - bestP) <= 0.15 * bestP) band += powers[P2 - p.minPeriod];
+  const strength = band / total;
+  periodHist.push(bestP);
+  const theta = Math.atan2(bestB, bestA);
+  const psi0 = -theta - filterPhase(TAU / bestP, p);
+  let phase = (psi0 + Math.PI) % TAU;
+  if (phase < 0) phase += TAU;
+  const phaseDeg = phase * 360 / TAU;
+  const state = strength < p.minStrength ? "KHONG_RO" : stateFromPhase(phaseDeg);
+  let nextTrough = null;
+  if (state !== "KHONG_RO") {
+    const recent = periodHist.slice(-Math.max(3, Math.round(3 * bestP / 1)));
+    const mean = recent.reduce((s2, v) => s2 + v, 0) / recent.length;
+    const sd = Math.sqrt(recent.reduce((s2, v) => s2 + (v - mean) ** 2, 0) / recent.length);
+    const cv = Math.max(p.minCv, sd / mean);
+    const ahead = bestP * (1 - phaseDeg / 360);
+    const half = bestP * cv;
+    nextTrough = { fromIndex: Math.max(i + 1, Math.round(i + ahead - half)), toIndex: Math.round(i + ahead + half) };
+  }
+  return { index: i, period: bestP, strength, phaseDeg, x: phaseDeg / 360, y: Math.cos(psi0), z: strength, state, nextTrough };
+}
+function filterPhase(w, p) {
+  const cx = (re, im) => ({ re, im });
+  const mul = (a2, b) => cx(a2.re * b.re - a2.im * b.im, a2.re * b.im + a2.im * b.re);
+  const zinv = cx(Math.cos(w), -Math.sin(w));
+  const zinv2 = mul(zinv, zinv);
+  const wc = 0.707 * TAU / p.maxPeriod;
+  const a = (Math.cos(wc) + Math.sin(wc) - 1) / Math.cos(wc);
+  const one = cx(1, 0);
+  const omz = cx(1 - zinv.re, -zinv.im);
+  const numHp = mul(omz, omz);
+  const denHp = cx(1 - 2 * (1 - a) * zinv.re + (1 - a) ** 2 * zinv2.re, -2 * (1 - a) * zinv.im + (1 - a) ** 2 * zinv2.im);
+  const a1 = Math.exp(-1.414 * Math.PI / p.minPeriod);
+  const c2 = 2 * a1 * Math.cos(1.414 * Math.PI / p.minPeriod), c3 = -a1 * a1;
+  const numSs = cx(one.re + zinv.re, zinv.im);
+  const denSs = cx(1 - c2 * zinv.re - c3 * zinv2.re, -c2 * zinv.im - c3 * zinv2.im);
+  const arg = (z) => Math.atan2(z.im, z.re);
+  return arg(numHp) - arg(denHp) + arg(numSs) - arg(denSs);
+}
+function stateFromPhase(deg) {
+  if (deg >= 315 || deg < 45) return "TICH_LUY";
+  if (deg < 135) return "TANG";
+  if (deg < 225) return "PHAN_PHOI";
+  return "GIAM";
+}
+function timeCycleLast(close, p = TIME_CYCLE_W1) {
+  if (!close.length) return null;
+  const lx = close.map((c) => Math.log(c));
+  const filt = superSmoother(highPass(lx, p.maxPeriod), p.minPeriod);
+  const hist = [];
+  const from = Math.max(0, close.length - 3 * p.maxPeriod - 1);
+  let last = null;
+  for (let i = from; i < close.length; i++) last = analyzeAt(filt, i, p, hist);
+  return last;
+}
+
+// src/lib/quant-core/cycle3d/schools/timeCycle.ts
+var VERSION2 = "tc-1.3.0";
+function view2(bars, frame, p, windowStatus) {
+  if (!bars.length) return unclear("timeCycle", VERSION2, frame, "CHUA_DU_DU_LIEU");
+  const i = bars.length - 1, b = timeCycleLast(bars.map((x) => x.close), p);
+  const warnings = [];
+  if (b.period == null) warnings.push("CHUA_DU_DU_LIEU");
+  else if (b.state === "KHONG_RO") warnings.push("CHU_KY_YEU");
+  let window = null;
+  if (b.nextTrough) {
+    if (windowStatus === "DA_KIEM_DINH") {
+      const step = frame === "W" ? 7 : 1.4;
+      const d0 = Date.parse(`${bars[i].date.slice(0, 10)}T00:00:00Z`);
+      const at = (k) => new Date(d0 + Math.round((k - i) * step) * 864e5).toISOString().slice(0, 10);
+      window = { from: at(b.nextTrough.fromIndex), to: at(b.nextTrough.toIndex), prob: null };
+    } else warnings.push("CUA_SO_AN_CHUA_KIEM_DINH");
+  }
+  return {
+    school: "timeCycle",
+    ruleVersion: VERSION2,
+    frame,
+    barIndex: i,
+    barDate: bars[i].date,
+    x: nz(b.x ?? NaN),
+    y: nz(b.y ?? NaN),
+    z: nz(b.z),
+    state: b.state,
+    nativeLabel: b.phaseDeg == null ? "\u2014" : `\u03C6=${Math.round(b.phaseDeg)}\xB0 P=${b.period}`,
+    window,
+    invalidation: null,
+    confidence: nz(b.strength) ?? 0,
+    status: "MO_TA",
+    votes: true,
+    warnings
+  };
+}
+function timeCycleViews(input, cfg, windowStatus) {
+  return [
+    unclear("timeCycle", VERSION2, "M", "KHUNG_KHONG_HO_TRO"),
+    view2(input.weekly.slice(0, input.wClosed + 1), "W", cfg.timeCycle.W, windowStatus),
+    view2(input.daily, "D", cfg.timeCycle.D, windowStatus)
+  ];
+}
+
+// src/lib/quant-core/cycle3d/schools/elliott.ts
+function elliottViews(symbol, daily) {
+  let snap = null;
+  try {
+    snap = snapshotFromDaily(symbol, daily.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume })));
+  } catch {
+    snap = null;
+  }
+  const ver = snap?.version ?? "ew-v4";
+  const pick = (frame) => {
+    const rows = (snap?.rows ?? []).filter((r3) => r3.frame === (frame === "W" ? "Tu\u1EA7n" : "Ng\xE0y") && r3.token);
+    const r = frame === "W" ? rows[0] : rows[rows.length - 1];
+    if (!r) return unclear("elliott", ver, frame, "KHONG_CO_DEM_SONG", false);
+    return {
+      school: "elliott",
+      ruleVersion: ver,
+      frame,
+      barIndex: daily.length - 1,
+      barDate: daily[daily.length - 1].date,
+      x: null,
+      y: null,
+      z: null,
+      state: fromElliottDir(r.dir),
+      nativeLabel: `${r.degree} ${r.token}`,
+      window: null,
+      invalidation: nz(r.invalidation ?? NaN),
+      confidence: snap?.guide ? snap.guide.ok / Math.max(1, snap.guide.total) : 0.5,
+      status: "MO_TA",
+      votes: false,
+      warnings: ["CHI_HIEN_THI"]
+    };
+  };
+  return [unclear("elliott", ver, "M", "KHUNG_KHONG_HO_TRO", false), pick("W"), pick("D")];
+}
+
+// src/lib/quant-core/cycle3d/ensemble/consensus.ts
+var isTemp = (v) => v.warnings.some((w) => w.startsWith("PHA_TAM"));
+var validBallot = (v) => v.votes && v.frame === "W" && v.state !== "KHONG_RO" && !isTemp(v);
+function mergeByGroup(valid, groups) {
+  const out = [];
+  const used = /* @__PURE__ */ new Set();
+  for (const g of groups) {
+    const members = valid.filter((v) => g.includes(v.school));
+    members.forEach((m) => used.add(m.school));
+    if (!members.length) continue;
+    const states = new Set(members.map((m) => m.state));
+    if (states.size === 1) out.push({ schools: members.map((m) => m.school), state: members[0].state });
+  }
+  for (const v of valid) if (!used.has(v.school)) out.push({ schools: [v.school], state: v.state });
+  return out;
+}
+function timeCycleDisagrees(views) {
+  const s2 = (sc) => views.find((v) => v.school === sc && v.frame === "W")?.state ?? "KHONG_RO";
+  const tc = s2("timeCycle"), wn = s2("weinstein"), c0 = s2("cong0");
+  if (tc === "KHONG_RO" || wn === "KHONG_RO" || c0 === "KHONG_RO") return false;
+  return tc !== wn && tc !== c0;
+}
+function consensus(views, groups, ctx) {
+  const voters = views.filter((v) => v.votes && v.frame === "W");
+  const valid = voters.filter(validBallot);
+  const ballots = mergeByGroup(valid, groups);
+  const n = ballots.length;
+  const counts = /* @__PURE__ */ new Map();
+  for (const b of ballots) counts.set(b.state, (counts.get(b.state) ?? 0) + 1);
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const tie = sorted.length > 1 && sorted[0][1] === sorted[1][1];
+  const majority = sorted.length && !tie ? sorted[0][0] : null;
+  const k = sorted.length ? sorted[0][1] : 0;
+  const flags = [];
+  if (ballots.some((a) => ballots.some((b) => opposite(a.state, b.state)))) flags.push("LECH_NGUOC");
+  if (timeCycleDisagrees(views)) flags.push("CK_LECH_XU_HUONG");
+  if (ctx.phaLechS4) flags.push("PHA_LECH_S4");
+  if (ctx.maLechNhieu) flags.push("MA_LECH_NHIEU");
+  const unclear2 = voters.length - valid.length;
+  const label = unclear2 >= 2 ? "THIEU_TIN_HIEU" : flags.includes("LECH_NGUOC") ? "LECH_NGUOC" : majority && k === n && n >= 3 ? n >= 4 ? "DONG_THUAN_4" : "DONG_THUAN_3" : majority && k >= 3 ? "DONG_THUAN_3" : "CHUA_RO";
+  const buyCap = flags.includes("PHA_LECH_S4") ? "CO_DIEU_KIEN" : flags.includes("LECH_NGUOC") && ctx.ens2Status === "DA_KIEM_DINH" ? "CO_DIEU_KIEN" : "KHONG_DOI";
+  return { frame: "W", majority, k, n, label, flags, buyCap };
+}
+function maLechNhieu(history, lookbackW, share) {
+  const h = history.slice(-lookbackW);
+  return h.length >= Math.min(lookbackW, 26) && h.filter(Boolean).length / h.length > share;
+}
+
+// src/lib/quant-core/cycle3d/analyze.ts
+var ENSEMBLE_HYPS = ["C3D/H-ENS-1", "C3D/H-ENS-2", "C3D/H-ENS-3", "C3D/H-ENS-4"];
+function analyzeCycle3d(input) {
+  const cfg = input.cfg ?? CYCLE3D_CONFIG, runs = input.runs ?? RUNS;
+  const on = new Set(input.schools ?? ["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"]);
+  const daily = input.asOf ? input.daily.filter((b) => b.date.slice(0, 10) <= input.asOf) : input.daily.slice();
+  const statuses = Object.fromEntries(ENSEMBLE_HYPS.map((h) => [h, statusOf(h, runs)]));
+  const cfgHash = cycle3dConfigHash(cfg);
+  const inputHash = `sha256:${sha256Hex(stableStringify({ d: daily.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume]), cfgHash, v: CYCLE3D_RULE_VERSION }))}`;
+  const empty = { M: [], W: [], D: [] };
+  if (!daily.length) return {
+    symbol: input.symbol,
+    asOf: null,
+    ruleVersion: CYCLE3D_RULE_VERSION,
+    cfgHash,
+    inputHash,
+    views: empty,
+    statuses,
+    ensemble: { frame: "W", majority: null, k: 0, n: 0, label: "THIEU_TIN_HIEU", flags: [], buyCap: "KHONG_DOI" }
+  };
+  const weekly = aggregate(daily, "W"), monthly = aggregate(daily, "M");
+  const wIdx = closedIndex(daily, weekly, "W"), mIdx = closedIndex(daily, monthly, "M");
+  const si = { symbol: input.symbol, daily, weekly, monthly, wClosed: wIdx[daily.length - 1], mClosed: mIdx[daily.length - 1] };
+  const timings = {};
+  const timed = (s2, f) => {
+    if (!on.has(s2)) return [];
+    const t0 = performance.now();
+    const r = f();
+    timings[s2] = Math.round(performance.now() - t0);
+    return r;
+  };
+  let c0 = input.cong0 ?? null;
+  const all = [
+    ...timed("weinstein", () => weinsteinViews(si, cfg)),
+    ...timed("cong0", () => {
+      if (!c0) {
+        try {
+          c0 = analyzeCong0(daily, { ma: input.symbol });
+        } catch {
+          c0 = null;
+        }
+      }
+      return cong0Views(c0, cfg);
+    }),
+    ...timed("wyckoff", () => wyckoffViews(si, cfg)),
+    ...timed("timeCycle", () => timeCycleViews(si, cfg, statuses["C3D/H-ENS-3"])),
+    ...timed("elliott", () => elliottViews(input.symbol, daily))
+  ];
+  const phaLechS4 = !!(c0 && c0.latest()?.co.pha_lech_s4);
+  const ens = consensus(all, cfg.groups, { phaLechS4, ens2Status: statuses["C3D/H-ENS-2"] });
+  if (input.lechHistory && maLechNhieu([...input.lechHistory, ens.flags.includes("LECH_NGUOC")], cfg.maLechNhieu.lookbackW, cfg.maLechNhieu.share)) ens.flags.push("MA_LECH_NHIEU");
+  if (ens.flags.includes("CK_LECH_XU_HUONG")) {
+    for (const v of all) if (v.school === "timeCycle") v.window = null;
+  }
+  const views = { M: all.filter((v) => v.frame === "M"), W: all.filter((v) => v.frame === "W"), D: all.filter((v) => v.frame === "D") };
+  return { symbol: input.symbol, asOf: daily[daily.length - 1].date.slice(0, 10), ruleVersion: CYCLE3D_RULE_VERSION, cfgHash, inputHash, views, ensemble: ens, statuses, timingsMs: timings };
+}
+function summaryRow(r) {
+  const st = r.ensemble.majority === "TANG" ? r.statuses["C3D/H-ENS-1"] : r.ensemble.majority === "GIAM" ? r.statuses["C3D/H-ENS-4"] : "MO_TA";
+  return {
+    ma: r.symbol,
+    asOf: r.asOf,
+    nhan: r.ensemble.label,
+    da_so: r.ensemble.majority,
+    k: r.ensemble.k,
+    n: r.ensemble.n,
+    co: r.ensemble.flags,
+    buyCap: r.ensemble.buyCap,
+    w: Object.fromEntries(r.views.W.map((v) => [v.school, v.nativeLabel])),
+    trang_thai_bang_chung: st ?? "MO_TA"
+  };
+}
 export {
   CAU_HINH_V04 as CONG0_CONFIG,
   CONG0_RULE_VERSION,
   TUYEN_BO as CONG0_TUYEN_BO,
   CONVERGENCE,
   CONVERGENCE_VERSION,
+  CYCLE3D_CONFIG,
+  CYCLE3D_RULE_VERSION,
   ENGINE_VERSION,
   EP2_PREREG,
   EW6_PREREG,
@@ -8200,6 +8864,7 @@ export {
   WY_SCREEN_VERSION,
   alignMatrix,
   analyzeCong0,
+  analyzeCycle3d,
   analyze3 as analyzeMtf3,
   analyzeStructureMtf,
   analyzeTf as analyzeStructureTf,
@@ -8216,6 +8881,8 @@ export {
   compactStructure3,
   context3At,
   convergenceAt,
+  cycle3dConfigHash,
+  summaryRow as cycle3dSummaryRow,
   decisionAt as decision3At,
   elliott3,
   evaluateLifecycle,
