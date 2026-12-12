@@ -42,6 +42,7 @@ import { ICB_KV } from "../market/sectors/icbTaxonomy.js";
 import { SECTOR_LADDER_KV } from "../market/sectors/ladder.js";
 import { liveTracking, PERFORMANCE_KV } from "../market/strategies/signalTracking.js";
 import { cong0SummaryHandler, cong0SymbolHandler } from "../market/cong0/cong0Service.js";
+import { featureGate } from "../market/featureFlags.js";
 import { CONVERGENCE_EVIDENCE_KV, convergenceEvidenceFresh } from "../market/strategies/convergenceV2.js";
 import { opsReport } from "../market/tradingMatrix/matrixOps.js";
 import { buildEventReactionStudy, buildLeadershipStudy } from "../market/research/quantEdgeStudies.js";
@@ -566,22 +567,22 @@ router.get("/features", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=60");
   res.json(getMarketRuntime().features ?? { cong0: true, cycle3d: false });
 }));
-const cong0Off = (res) => res.status(404).json({ error: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).", disabled: true });
+const gated = (res, rt, key) => { const g = featureGate(rt.features, key); if (g) res.status(g.status).json(g.body); return Boolean(g); };
 router.get("/cong0-summary", handle((req, res) => {
   const rt = getMarketRuntime();
-  if (rt.features && !rt.features.cong0) return cong0Off(res);
+  if (gated(res, rt, "cong0")) return;
   return cong0SummaryHandler(() => rt.cong0.summary())(req, res);
 }));
 // Cổng 0 v0.4 — một mã, khuôn JSON mục 13 (thẻ chi tiết "Đa khung" của phần 1). Đặc tả mục 3.1.
 router.get("/cong0/:symbol", handle((req, res) => {
   const rt = getMarketRuntime();
-  if (rt.features && !rt.features.cong0) return cong0Off(res);
+  if (gated(res, rt, "cong0")) return;
   return cong0SymbolHandler({ analyze: (s) => rt.cong0.analyze(s), cacheWrap: (k, ttl, fn) => rt.service.cache.wrap(k, ttl, fn), live: expectsLiveTicks })(req, res);
 }));
 
 router.get("/cycle3d-summary", handle(async (req, res) => {
   const rt = getMarketRuntime();
-  if (!rt.features?.cycle3d) { res.status(404).json({ error: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).", disabled: true }); return; }
+  if (gated(res, rt, "cycle3d")) return;
   const doc = await rt.cycle3d.summary();
   if (!doc) { res.status(404).json({ error: "Chưa có bản tóm tắt Cycle3D (job scanPhaseStack chạy 15:50 ngày giao dịch)." }); return; }
   const { lechHistory, ...pub } = doc; // lịch sử cờ chỉ để job dùng, không gửi xuống trình duyệt
@@ -592,7 +593,7 @@ router.get("/cycle3d-summary", handle(async (req, res) => {
 // Chi tiết một mã cho bảng 3D: tính theo yêu cầu (nhớ 10 phút). Cửa sổ thời gian chỉ có khi C3D/H-ENS-3 đã ĐẠT trên tập khóa.
 router.get("/cycle3d/:symbol", handle(async (req, res) => {
   const rt = getMarketRuntime();
-  if (!rt.features?.cycle3d) { res.status(404).json({ error: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).", disabled: true }); return; }
+  if (gated(res, rt, "cycle3d")) return;
   const doc = await rt.cycle3d.detail(req.params.symbol);
   if (!doc) { res.status(404).json({ error: "Mã không hợp lệ hoặc chưa đủ dữ liệu." }); return; }
   res.set("Cache-Control", "public, max-age=300");

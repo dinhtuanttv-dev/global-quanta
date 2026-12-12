@@ -133,3 +133,31 @@ describe("Bộ Lọc phần 1 · cột Kết nối phần 2", () => {
     expect(cells).toEqual(["SEPA Minervini · Golden SEPA", "Chờ mô hình", "—"]);
   });
 });
+
+describe("Bộ Lọc phần 1 · công tắc FEATURE_CONG0", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  // Trước khi /features trả lời, giao diện coi như mặc định của main (Cổng 0 bật) để Gateway cũ không làm mất bảng; có thể có MỘT lượt
+  // gọi /cong0-summary trước đó. Khi Gateway báo tắt thì bảng ẩn.
+  it("Gateway báo cong0=false (FEATURE_CONG0=0): bảng phần 1 không hiện", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => { calls.push(String(u)); return new Response(JSON.stringify({ cong0: false, cycle3d: false }), { status: 200 }); }));
+    const el = document.createElement("div"); document.body.appendChild(el);
+    const r = createRoot(el);
+    await act(async () => { r.render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}><Cong0Panel /></SWRConfig>); });
+    await act(async () => { await new Promise((res) => setTimeout(res, 20)); });
+    expect(el.querySelector('[data-testid="cong0-panel"]')).toBeNull();
+    expect(calls.some((u) => u.includes("/api/market/features"))).toBe(true);
+    expect(calls.filter((u) => u.includes("/cong0-summary")).length).toBeLessThanOrEqual(1);
+    act(() => r.unmount());
+  });
+  it("Gateway cũ chưa có /features (404) -> mặc định như main: bảng phần 1 vẫn hiện", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => String(u).includes("/features") ? new Response("{}", { status: 404 })
+      : new Response(JSON.stringify({ engine: "cong0", ruleVersion: "0.4", cfgHash: "x", generatedAt: "", asOf: "2026-12-11", evidence: "MO_TA", rows: [], skipped: [], tuyenBo: "" }), { status: 200 })));
+    const el = document.createElement("div"); document.body.appendChild(el);
+    const r = createRoot(el);
+    await act(async () => { r.render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}><Cong0Panel /></SWRConfig>); });
+    await act(async () => { await new Promise((res) => setTimeout(res, 20)); });
+    expect(el.querySelector('[data-testid="cong0-panel"]')).not.toBeNull();
+    act(() => r.unmount());
+  });
+});

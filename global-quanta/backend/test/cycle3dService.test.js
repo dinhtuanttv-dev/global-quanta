@@ -98,3 +98,30 @@ test("priorLech: bỏ ô của chính tuần đang đánh giá để cờ tuần
   assert.deepEqual(priorLech(undefined, "2026-12-11"), []);
   assert.deepEqual(priorLech(h, null), [true, false, true]);
 });
+
+test("scanPhaseStack ghi bản Cổng 0 TRÙNG scanCong0 (kể cả Kết nối phần 2 / ketNoi, part2) — Cycle3D không làm mất tính năng của main", async () => {
+  const { createCong0Service } = await import("../src/market/cong0/cong0Service.js");
+  const series = { FPT: dailySeries(3), HPG: dailySeries(5), NEW: dailySeries(9, 100) };
+  const strat = (results) => ({ value: { dataAsOf: "2026-12-11", results } });
+  const kv = new Map([
+    ["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }, { ticker: "HPG" }, { ticker: "NEW" }] } }],
+    ["strategies:camslim", strat([{ ticker: "FPT" }])], ["strategies:base-breakout", strat([])], ["strategies:convergence", strat([{ ticker: "HPG", side: "buy" }])],
+    ["strategies:sepa", strat([{ ticker: "FPT", list: "THEO DÕI" }])], ["strategies:patterns", strat([])],
+  ]);
+  const seriesSource = { async prepare() { return async (t) => ({ bars: series[t] }); } };
+  const run = async (mode) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-c0-"));
+    const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {} };
+    const disk = createStructureDisk({ dir, log: { warn() {}, info() {} } });
+    const cong0 = createCong0Service({ service: { store }, now: () => NOW, disk, seriesSource });
+    if (mode === "cong0") await cong0.jobs.scanCong0();
+    else await createCycle3dService({ service: { store }, cong0, features: { cong0: true, cycle3d: true }, now: () => NOW, disk, seriesSource, log: { warn() {} } }).jobs.scanPhaseStack();
+    return cong0.summary();
+  };
+  const a = await run("cong0"), b = await run("stack");
+  assert.deepEqual(b.part2, { used: ["camslim", "base-breakout", "convergence", "sepa", "patterns"], stale: [], complete: true });
+  assert.deepEqual(b.rows.find((r) => r.ma === "FPT").ketNoi.boLoc, ["camslim", "sepa", "golden"]);
+  assert.deepEqual(b.rows.find((r) => r.ma === "HPG").ketNoi.boLoc, ["convergence"]);
+  const strip = ({ generatedAt, ...d }) => d;
+  assert.deepEqual(strip(b), strip(a));
+});

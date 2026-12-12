@@ -61,7 +61,7 @@ import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
 import { createStructureService, STRUCTURE_SCHEDULE } from "./structure/structureService.js";
 import { createCong0Service, CONG0_SCHEDULE } from "./cong0/cong0Service.js";
 import { createCycle3dService, CYCLE3D_SCHEDULE } from "./cycle3d/cycle3dService.js";
-import { readCycle3dOps, readFeatureFlags } from "./featureFlags.js";
+import { phaseFollowUp, phaseJobs, readCycle3dOps, readFeatureFlags } from "./featureFlags.js";
 import { setHolidayProvider } from "./calendar.js";
 import { createLocalBootstrap } from "./store/localBootstrap.js";
 import { createMatrixService, MATRIX_SCHEDULE } from "./tradingMatrix/matrixService.js";
@@ -161,8 +161,7 @@ export function getMarketRuntime() {
   const c3dOps = readCycle3dOps();
   if (features.cycle3d && c3dOps.ignored.length) console.warn(`[cycle3d] FEATURE_CYCLE3D_SCHOOLS: bỏ tên không hợp lệ ${c3dOps.ignored.join(", ")}`);
   const cycle3d = createCycle3dService({ service, corporateActions, cong0, features, schools: c3dOps.schools, warnMs: c3dOps.warnMs, warnHeapMb: c3dOps.warnHeapMb });
-  const cong0Jobs = features.cycle3d ? cycle3d.jobs : features.cong0 ? cong0.jobs : {};
-  const phaseSchedule = features.cycle3d ? CYCLE3D_SCHEDULE : features.cong0 ? CONG0_SCHEDULE : [];
+  const { jobs: cong0Jobs, schedule: phaseSchedule } = phaseJobs({ features, cong0, cycle3d, cong0Schedule: CONG0_SCHEDULE, cycle3dSchedule: CYCLE3D_SCHEDULE });
   const jobs = { ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
   const localBootstrap = createLocalBootstrap({ jobs, store });
@@ -309,7 +308,8 @@ export function getMarketRuntime() {
   // Bù phiên lỡ (sự cố 13/11/2026): khi khởi động, 06:30 và 18:30 mỗi ngày (cả ngày nghỉ).
   jobs.sessionCatchUp = createSessionCatchUp({ jobs, store,
     // Cổng 0: bản tóm tắt thiếu/cũ hơn Siêu Quét (deploy mới, lỡ lượt 15:50) -> dựng ngay, không chờ ngày giao dịch kế tiếp.
-    followUps: [{ name: "scanCong0", asOf: async () => (await cong0.summary())?.asOf ?? null }],
+    // Cycle3D bật: job gộp scanPhaseStack ghi cả hai bản (Cổng 0 khi FEATURE_CONG0 bật) -> bù khi bản nào cũ hơn Siêu Quét. Tắt: như main.
+    followUps: [phaseFollowUp({ features, cong0, cycle3d })],
     // Nến VN-Index của phiên đã hợp lệ (giá > 0) — điều kiện để quét lại trạng thái chỉ số.
     indexReady: async (date) => ((await service.getOhlcv({ symbol: "VNINDEX", limit: 10 })).bars ?? []).some((b) => b.date === date && b.close > 0) });
   jobs.sessionCatchUpLate = jobs.sessionCatchUp;
