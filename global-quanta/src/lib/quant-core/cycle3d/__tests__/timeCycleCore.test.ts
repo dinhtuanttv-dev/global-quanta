@@ -30,7 +30,7 @@ describe("timeCycle", () => {
     const c = sine(400, 30);
     const full = timeCycleSeries(c, TIME_CYCLE_W1);
     for (const cut of [200, 260, 333, 399]) {
-      expect(timeCycleSeries(c.slice(0, cut + 1), TIME_CYCLE_W1).at(-1)).toEqual(full[cut]);
+      expect(timeCycleSeries(c.slice(0, cut + 1), TIME_CYCLE_W1)[cut]).toEqual(full[cut]);
     }
   });
 
@@ -45,6 +45,6 @@ describe("timeCycleLast", () => {
     let x = 100; const close: number[] = [];
     for (let i = 0; i < 900; i++) { x *= 1 + 0.01 * Math.sin(i / 7) + 0.004 * Math.sin(i / 23) + 0.002 * Math.cos(i * 1.7); close.push(x); }
     for (const p of [{ minPeriod: 10, maxPeriod: 40, windowMult: 1.5, minStrength: 0.55, minCv: 0.1 }, { minPeriod: 8, maxPeriod: 50, windowMult: 2, minStrength: 0.3, minCv: 0.1 }])
-      for (const n of [150, 300, 512, 900]) expect(JSON.stringify(timeCycleLast(close.slice(0, n), p))).toBe(JSON.stringify(fullSeries(close.slice(0, n), p).at(-1)));
+      for (const n of [150, 300, 512, 900]) expect(JSON.stringify(timeCycleLast(close.slice(0, n), p))).toBe(JSON.stringify(fullSeries(close.slice(0, n), p)[n - 1]));
   });
 });

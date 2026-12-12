@@ -35,7 +35,7 @@ describe("cycle3d · analyzeCycle3d", () => {
   it("chạy được trên dữ liệu thật FPT 800 phiên (chỉ kiểm tra vận hành, không kiểm định)", () => {
     const r = analyzeCycle3d({ symbol: "FPT", daily: real("FPT") });
     const s = summaryRow(r);
-    expect(s.ma).toBe("FPT"); expect(s.asOf).toBe(real("FPT").at(-1)!.date.slice(0, 10));
+    expect(s.ma).toBe("FPT"); expect(s.asOf).toBe(real("FPT")[real("FPT").length - 1].date.slice(0, 10));
     expect(r.views.W.filter((v) => v.votes).length).toBe(4);
     expect(JSON.stringify(s).length).toBeLessThan(1500);
   });
