@@ -60,6 +60,8 @@ import { createTop20Service, TOP20_SCHEDULE } from "./top20/top20Jobs.js";
 import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
 import { createStructureService, STRUCTURE_SCHEDULE } from "./structure/structureService.js";
 import { createCong0Service, CONG0_SCHEDULE } from "./cong0/cong0Service.js";
+import { createCycle3dService, CYCLE3D_SCHEDULE } from "./cycle3d/cycle3dService.js";
+import { phaseFollowUp, phaseJobs, readCycle3dOps, readFeatureFlags } from "./featureFlags.js";
 import { setHolidayProvider } from "./calendar.js";
 import { createLocalBootstrap } from "./store/localBootstrap.js";
 import { createMatrixService, MATRIX_SCHEDULE } from "./tradingMatrix/matrixService.js";
@@ -152,8 +154,15 @@ export function getMarketRuntime() {
   const alpha = createAlphaService({ service, corporateActions, taSeries });
   // Cấu trúc thị trường đa khung (T4): SSI /ta-series + nến phút SSI; kho nến 1 giờ trên Railway Volume.
   const structure = createStructureService({ service, taSeries, corporateActions });
-  const cong0 = createCong0Service({ service, corporateActions }); // Cổng 0 v0.4 — Bộ Lọc phần 1 (job 15:50)
-  const jobs = { ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0.jobs };
+  // Cổng 0 v0.4 — Bộ Lọc phần 1 (job 15:50). Mặc định BẬT như main (#537); FEATURE_CONG0=0 là công tắc tắt khẩn (featureFlags.js).
+  const features = readFeatureFlags();
+  const cong0 = createCong0Service({ service, corporateActions });
+  // Cycle3D bật thì job gộp scanPhaseStack thay scanCong0 (Cổng 0 chỉ tính một lần mỗi mã); tắt thì giữ nguyên như trước.
+  const c3dOps = readCycle3dOps();
+  if (features.cycle3d && c3dOps.ignored.length) console.warn(`[cycle3d] FEATURE_CYCLE3D_SCHOOLS: bỏ tên không hợp lệ ${c3dOps.ignored.join(", ")}`);
+  const cycle3d = createCycle3dService({ service, corporateActions, cong0, features, schools: c3dOps.schools, warnMs: c3dOps.warnMs, warnHeapMb: c3dOps.warnHeapMb });
+  const { jobs: cong0Jobs, schedule: phaseSchedule } = phaseJobs({ features, cong0, cycle3d, cong0Schedule: CONG0_SCHEDULE, cycle3dSchedule: CYCLE3D_SCHEDULE });
+  const jobs = { ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
   const localBootstrap = createLocalBootstrap({ jobs, store });
   // Trading Matrix (M1): snapshot trạng thái thị trường từ các nguồn sẵn có; lưu bảng cục bộ 16:50.
@@ -299,12 +308,13 @@ export function getMarketRuntime() {
   // Bù phiên lỡ (sự cố 13/11/2026): khi khởi động, 06:30 và 18:30 mỗi ngày (cả ngày nghỉ).
   jobs.sessionCatchUp = createSessionCatchUp({ jobs, store,
     // Cổng 0: bản tóm tắt thiếu/cũ hơn Siêu Quét (deploy mới, lỡ lượt 15:50) -> dựng ngay, không chờ ngày giao dịch kế tiếp.
-    followUps: [{ name: "scanCong0", asOf: async () => (await cong0.summary())?.asOf ?? null }],
+    // Cycle3D bật: job gộp scanPhaseStack ghi cả hai bản (Cổng 0 khi FEATURE_CONG0 bật) -> bù khi bản nào cũ hơn Siêu Quét. Tắt: như main.
+    followUps: [phaseFollowUp({ features, cong0, cycle3d })],
     // Nến VN-Index của phiên đã hợp lệ (giá > 0) — điều kiện để quét lại trạng thái chỉ số.
     indexReady: async (date) => ((await service.getOhlcv({ symbol: "VNINDEX", limit: 10 })).bars ?? []).some((b) => b.date === date && b.close > 0) });
   jobs.sessionCatchUpLate = jobs.sessionCatchUp;
   const closeJobs = ["syncEod", "syncMarketDaily", "publishEliteDecision"];
-  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...STRATEGY_SCHEDULE, ...SECTOR_SCHEDULE, ...CYCLE_SCHEDULE, ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...CONG0_SCHEDULE, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
+  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...STRATEGY_SCHEDULE, ...SECTOR_SCHEDULE, ...CYCLE_SCHEDULE, ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
 
   // Ghi dòng lệnh Lee–Ready theo phút vào store mỗi phút (bền vững qua khởi động lại khi MARKET_STORE=supabase).
   const tickRecorder = createTickRecorder({ hub, store });
@@ -323,7 +333,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 

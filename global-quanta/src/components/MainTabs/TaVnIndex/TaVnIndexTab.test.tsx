@@ -26,6 +26,15 @@ vi.mock("./GoldenSepaPanel", () => fakeFilter("golden"));
 vi.mock("./SepaPanel", () => fakeFilter("sepa"));
 vi.mock("./TechnicalFilterPanel", () => fakeFilter("technical"));
 vi.mock("./AIChartVision", () => ({ default: ({ ticker }: { ticker: string }) => <div data-testid="mock-aichart">vision:{ticker}</div> }));
+vi.mock("./Cong0Panel", () => ({ default: () => null }));
+// Công tắc Gateway (/api/market/features): mặc định như main (Cổng 0 bật, Cycle3D tắt); từng test bật Cycle3D khi cần.
+const { features } = vi.hoisted(() => ({ features: { cong0: true, cycle3d: false } }));
+vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => features, FEATURES_DEFAULT: { cong0: true, cycle3d: false } }));
+vi.mock("./Cycle3DPanel", () => ({
+  default: ({ onSelectTicker }: { onSelectTicker: (s: string) => void }) => (
+    <div data-testid="mock-c3d"><button type="button" data-testid="pick-c3d" onClick={() => onSelectTicker("VNM")}>chọn</button></div>
+  ),
+}));
 
 import TaVnIndexTab from "./TaVnIndexTab";
 
@@ -46,7 +55,7 @@ const key = async (node: HTMLElement | null, k: string) => {
   await act(async () => { node!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })); });
 };
 
-beforeEach(() => { window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat"); });
+beforeEach(() => { features.cycle3d = false; window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat"); });
 afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; });
 
 describe("TaVnIndexTab — 2 tab con", () => {
@@ -138,5 +147,46 @@ describe("TaVnIndexTab — 2 tab con", () => {
     window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat&sub=filters&screener=xyz");
     el = await render();
     expect(q(el, "mock-pattern")).not.toBeNull();
+  });
+});
+
+describe("TaVnIndexTab — tab Chu kỳ 3D (Cycle3D v1.3, FEATURE_CYCLE3D)", () => {
+  it("công tắc tắt: thanh tab y như main (2 tab), không có khung Chu kỳ 3D; ?sub=cycle3d rơi về tab 1", async () => {
+    window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat&sub=cycle3d");
+    const el = await render();
+    expect(el.querySelectorAll('.q-subtabs [role="tab"]').length).toBe(2);
+    expect(q(el, "ta-subtab-cycle3d")).toBeNull();
+    expect(q(el, "ta-cycle3d-pane")).toBeNull();
+    expect(q(el, "ta-subtab-analysis")!.getAttribute("aria-selected")).toBe("true");
+  });
+  it("công tắc bật: tab Chu kỳ 3D đứng CẠNH Bộ Lọc, dựng khi mở lần đầu rồi giữ; chọn mã -> chart, Quay lại về Chu kỳ 3D", async () => {
+    features.cycle3d = true;
+    const el = await render();
+    const tabs = [...el.querySelectorAll<HTMLElement>('.q-subtabs [role="tab"]')].map((b) => b.dataset.testid);
+    expect(tabs).toEqual(["ta-subtab-analysis", "ta-subtab-filters", "ta-subtab-cycle3d"]);
+    expect(q(el, "ta-cycle3d-pane")).toBeNull();
+    await click(q(el, "ta-subtab-cycle3d"));
+    const pane = q(el, "ta-cycle3d-pane")!;
+    expect(pane.style.display).toBe("");
+    expect(new URLSearchParams(window.location.search).get("sub")).toBe("cycle3d");
+    await click(q(el, "pick-c3d"));
+    expect(q(el, "mock-chart")!.textContent).toBe("chart:VNM");
+    expect(q(el, "ta-subtab-analysis")!.getAttribute("aria-selected")).toBe("true");
+    expect(q(el, "ta-cycle3d-pane")).toBe(pane);
+    expect(q(el, "ta-return-filter")!.textContent).toContain("Chu kỳ 3D");
+    await click(q(el, "ta-return-filter-back"));
+    expect(q(el, "ta-subtab-cycle3d")!.getAttribute("aria-selected")).toBe("true");
+  });
+  it("phím mũi tên đi vòng qua cả 3 tab khi bật", async () => {
+    features.cycle3d = true;
+    const el = await render();
+    await key(q(el, "ta-subtab-analysis"), "ArrowLeft");
+    expect(q(el, "ta-subtab-cycle3d")!.getAttribute("aria-selected")).toBe("true");
+  });
+  it("Bộ Lọc không còn chứa Cycle3D (chuyển sang tab riêng)", async () => {
+    features.cycle3d = true;
+    const el = await render();
+    await click(q(el, "ta-subtab-filters"));
+    expect(q(el, "ta-filters-pane")!.querySelector('[data-testid="mock-c3d"]')).toBeNull();
   });
 });

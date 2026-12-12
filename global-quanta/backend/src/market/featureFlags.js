@@ -1,0 +1,80 @@
+// Công tắc tính năng của Gateway (đọc một lần lúc khởi động từ biến môi trường của Railway).
+// Gộp mã vào nhánh chính không đổi hệ đang chạy:
+//   FEATURE_CONG0      Cổng 0 v0.4 ĐÃ chạy trên main từ #537/#538 (12/12/2026) -> mặc định BẬT, là công tắc tắt khẩn cấp.
+//                      Chỉ "0/false/off/no" mới tắt: job scanCong0 không đăng ký, route /api/market/cong0-* trả 404, giao diện ẩn Phần 1 và cột "Pha v0.4".
+//   FEATURE_CYCLE3D=1  bật lớp pha thống nhất cycle3d v1.3 (job gộp scanPhaseStack, route /api/market/cycle3d-*). Mặc định TẮT.
+//                      Bật cycle3d thì job gộp tính luôn Cổng 0 trong cùng vòng quét (Cổng 0 chỉ tính một lần mỗi mã).
+// Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D" });
+/** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false });
+
+const ON = /^(1|true|on|yes)$/i;
+const OFF = /^(0|false|off|no)$/i;
+const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
+
+/** @returns {{ cong0: boolean, cycle3d: boolean }} */
+export function readFeatureFlags(env = process.env) {
+  return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
+}
+
+// Vận hành cycle3d (giai đoạn E, tài liệu tích hợp 11.4). Không bắt buộc; sai giá trị thì bỏ qua và ghi log, không làm sập Gateway.
+//   FEATURE_CYCLE3D_SCHOOLS=weinstein,cong0,timeCycle   chỉ chạy các trường phái này (bỏ trống = cả năm). Tên sai bị bỏ.
+//   CYCLE3D_WARN_MS=60000        cảnh báo khi một vòng quét lâu hơn ngưỡng (ms)
+//   CYCLE3D_WARN_HEAP_MB=350     cảnh báo khi đỉnh heap trong vòng quét vượt ngưỡng (MB)
+export const CYCLE3D_SCHOOL_NAMES = Object.freeze(["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"]);
+
+/** @returns {{ schools: string[] | undefined, ignored: string[], warnMs: number, warnHeapMb: number }} */
+export function readCycle3dOps(env = process.env) {
+  const raw = String(env.FEATURE_CYCLE3D_SCHOOLS ?? "").trim();
+  const names = raw ? raw.split(/[\s,;]+/).filter(Boolean) : [];
+  const schools = names.filter((n) => CYCLE3D_SCHOOL_NAMES.includes(n));
+  const ignored = names.filter((n) => !CYCLE3D_SCHOOL_NAMES.includes(n));
+  const pos = (v, d) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : d; };
+  return {
+    schools: schools.length ? [...new Set(schools)] : undefined,
+    ignored,
+    warnMs: pos(env.CYCLE3D_WARN_MS, 60_000),
+    warnHeapMb: pos(env.CYCLE3D_WARN_HEAP_MB, 350),
+  };
+}
+
+/**
+ * Bù job pha sau Siêu Quét (sessionCatchUp.followUps): job nào đang đăng ký thì bù job đó.
+ *   Cycle3D bật  -> scanPhaseStack; asOf = bản CŨ NHẤT trong các bản nó ghi (cycle3d, và Cổng 0 khi FEATURE_CONG0 bật).
+ *   Chỉ Cổng 0   -> scanCong0 (đúng như main, #538).
+ *   Tắt cả hai   -> tên job không có trong bảng job nên sessionCatchUp tự bỏ qua.
+ */
+export function phaseFollowUp({ features, cong0, cycle3d }) {
+  if (features.cycle3d) {
+    return { name: "scanPhaseStack", asOf: async () => {
+      const a = (await cycle3d.summary())?.asOf ?? null;
+      if (!features.cong0) return a;
+      const b = (await cong0.summary())?.asOf ?? null;
+      return a && b ? (a < b ? a : b) : null;
+    } };
+  }
+  return { name: "scanCong0", asOf: async () => (await cong0.summary())?.asOf ?? null };
+}
+
+/**
+ * Job + lịch của lớp pha theo công tắc (runtime.js dùng đúng hàm này).
+ *   Cycle3D bật -> scanPhaseStack THAY scanCong0 (Cổng 0 tính một lần trong vòng gộp).
+ *   Chỉ Cổng 0  -> scanCong0 15:50 (y như main).
+ *   Tắt cả hai  -> không job, không lịch.
+ */
+export function phaseJobs({ features, cong0, cycle3d, cong0Schedule, cycle3dSchedule }) {
+  if (features.cycle3d) return { jobs: cycle3d.jobs, schedule: cycle3dSchedule };
+  if (features.cong0) return { jobs: cong0.jobs, schedule: cong0Schedule };
+  return { jobs: {}, schedule: [] };
+}
+
+const GATE_MSG = {
+  cong0: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).",
+  cycle3d: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).",
+};
+/** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
+export function featureGate(features, key) {
+  const on = (features ?? FEATURE_DEFAULTS)[key] ?? FEATURE_DEFAULTS[key];
+  return on ? null : { status: 404, body: { error: GATE_MSG[key], disabled: true } };
+}

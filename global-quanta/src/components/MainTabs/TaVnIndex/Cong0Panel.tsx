@@ -61,7 +61,7 @@ export function Cong0Table({ rows, onSelectTicker, focusTicker }: { rows: Cong0S
 }
 
 export default function Cong0Panel({ onSelectTicker }: { onSelectTicker?: (t: string) => void }) {
-  const { data, error, isLoading } = useCong0Summary();
+  const { enabled, data, error, isLoading } = useCong0Summary();
   const focus = useCong0Focus();
   const [open, setOpen] = useState(true);
   const [onlyEvent, setOnlyEvent] = useState(false);
@@ -74,6 +74,7 @@ export default function Cong0Panel({ onSelectTicker }: { onSelectTicker?: (t: st
   // chọn mã ở phần 2 -> mở rộng danh sách để dòng của mã có mặt
   const focusIdx = focus.ticker ? rows.findIndex((r) => r.ma === focus.ticker) : -1;
   const shown = rows.slice(0, Math.max(limit, focusIdx + 1));
+  if (!enabled) return null; // Gateway đặt FEATURE_CONG0=0 (tắt khẩn): giữ giao diện như trước tích hợp
 
   return (
     <section className="rounded-lg border border-slate-800/60 bg-q-surface p-2 mb-2" data-testid="cong0-panel" aria-label="Phần 1 · Cổng 0 v0.4">

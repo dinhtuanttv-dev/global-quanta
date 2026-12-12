@@ -1,0 +1,96 @@
+// Bộ Lọc · PHẦN 1b — Cycle3D v1.3: nhãn đồng thuận của năm trường phái (khung Tuần) toàn universe, và bảng 3D của một mã.
+// Chỉ hiện khi Gateway bật FEATURE_CYCLE3D. Mọi nhãn MÔ TẢ cho tới khi giả thuyết tương ứng ĐẠT trên tập khóa; cửa sổ thời gian chỉ hiện khi
+// C3D/H-ENS-3 ĐÃ KIỂM ĐỊNH. Không ẩn, không chặn, không đổi thứ tự mã của bộ lọc nào.
+import { lazy, Suspense, useMemo, useState } from "react";
+import { Boxes, ChevronDown } from "lucide-react";
+import { useCycle3dDetail, useCycle3dSummary, windowAllowed } from "../../../hooks/useCycle3d";
+import { C3D_FLAG_VI, C3D_LABEL_VI, C3D_SCHOOL_VI as SCHOOL_VI, C3D_STATE_VI, C3D_UNCLEAR_VI, ConsensusChip, EvidenceChip } from "./Cycle3dCells";
+
+const Cycle3DCube = lazy(() => import("./Cycle3DCube"));
+const LABELS = ["DONG_THUAN_4", "DONG_THUAN_3", "LECH_NGUOC", "CHUA_RO", "THIEU_TIN_HIEU"] as const;
+const PAGE = 60;
+
+function Detail({ symbol, onSelectTicker }: { symbol: string; onSelectTicker?: (t: string) => void }) {
+  const { data, error, isLoading } = useCycle3dDetail(symbol);
+  if (isLoading) return <p className="text-[11px] text-slate-500">Đang tính {symbol}…</p>;
+  if (error) return <p className="text-[11px] text-amber-300">Chưa tải được chi tiết {symbol} ({error.message}).</p>;
+  if (!data) return null;
+  const showWin = windowAllowed(data.statuses);
+  return (
+    <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)]" data-testid="c3d-detail">
+      <Suspense fallback={<p className="text-[11px] text-slate-500">Đang tải bảng 3D…</p>}><Cycle3DCube trajectory={data.trajectory} /></Suspense>
+      <div className="space-y-1 text-[11px]">
+        <div className="flex items-center gap-2"><button type="button" className="font-bold text-slate-100" onClick={() => onSelectTicker?.(symbol)}>{symbol}</button><ConsensusChip row={data.row} /></div>
+        <table className="w-full text-left">
+          <thead><tr className="text-slate-500"><th>Trường phái (Tuần)</th><th>Nhãn</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            {data.views.W.map((v) => (
+              <tr key={v.school} className="border-t border-slate-800/40" data-testid="c3d-school">
+                <td className="py-0.5 text-slate-300">{SCHOOL_VI[v.school] ?? v.school}</td>
+                <td className="py-0.5 font-mono text-slate-200">{v.nativeLabel}</td>
+                <td className="py-0.5 text-slate-400">{C3D_STATE_VI[v.state] ?? v.state}{v.state === "KHONG_RO" && v.votes && v.warnings?.[0] && C3D_UNCLEAR_VI[v.warnings[0]] ? <span className="block text-slate-500" data-testid="c3d-unclear-why">{C3D_UNCLEAR_VI[v.warnings[0]]}</span> : null}{v.window && showWin ? <span className="block text-teal-300" data-testid="c3d-window">cửa sổ đáy {v.window.from} → {v.window.to}{v.window.prob != null ? ` · ${(v.window.prob * 100).toFixed(0)}%` : ""}</span> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!showWin && <p className="text-slate-500" data-testid="c3d-window-hidden">Cửa sổ thời gian đang ẩn: giả thuyết C3D/H-ENS-3 chưa đạt trên tập khóa.</p>}
+        {data.ensemble.flags.length > 0 && <p className="text-amber-300/90">{data.ensemble.flags.map((f) => C3D_FLAG_VI[f] ?? f).join(" · ")}</p>}
+      </div>
+    </div>
+  );
+}
+
+export default function Cycle3DPanel({ onSelectTicker }: { onSelectTicker?: (t: string) => void }) {
+  const { enabled, data, error, isLoading } = useCycle3dSummary();
+  const [open, setOpen] = useState(true);
+  const [label, setLabel] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const rows = useMemo(() => (data?.rows ?? []).filter((r) => !label || r.nhan === label).sort((a, b) => b.k - a.k || a.ma.localeCompare(b.ma)), [data, label]);
+  if (!enabled) return null;
+  const shown = rows.slice(0, limit);
+  return (
+    <section className="rounded-lg border border-slate-800/60 bg-q-surface p-2 mb-2" data-testid="c3d-panel" aria-label="Phần 1b · Đồng thuận Cycle3D v1.3">
+      <header className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1 text-[11px] font-bold text-slate-200">
+          <ChevronDown className={`w-3 h-3 transition-transform ${open ? "" : "-rotate-90"}`} /><Boxes className="w-3 h-3 text-teal-300" /> Phần 1b · Đồng thuận năm trường phái (Cycle3D v1.3)
+        </button>
+        <EvidenceChip level="MO_TA" />
+        {data && <span className="text-[11px] text-slate-500">{data.rows.length} mã · {data.asOf?.slice(0, 10)} · quy tắc {data.ruleVersion}</span>}
+      </header>
+      {open && (
+        <div className="mt-2 space-y-2">
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Lọc theo nhãn đồng thuận">
+            {LABELS.map((l) => (
+              <button key={l} type="button" aria-pressed={label === l} onClick={() => setLabel(label === l ? null : l)}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${label === l ? "text-teal-200 border-teal-400/50 bg-teal-500/15" : "text-slate-400 border-slate-700/60"}`} data-testid={`c3d-label-${l}`}>
+                {C3D_LABEL_VI[l]}{data?.counts?.[l] ? ` · ${data.counts[l]}` : ""}
+              </button>
+            ))}
+          </div>
+          {isLoading && <p className="text-[11px] text-slate-500">Đang tải…</p>}
+          {error && <p className="text-[11px] text-amber-300">Chưa tải được bản tóm tắt ({error.message}). Các bộ lọc khác vẫn chạy bình thường.</p>}
+          {data && (
+            <div className="max-h-[300px] overflow-auto">
+              <table className="w-full text-left text-[11px] border-collapse" data-testid="c3d-table">
+                <thead className="sticky top-0 bg-q-surface/95"><tr className="border-b border-slate-800/60 text-slate-500"><th className="py-1">Mã</th><th className="py-1">Đồng thuận</th><th className="py-1">Weinstein · Cổng 0 · Wyckoff · Chu kỳ</th></tr></thead>
+                <tbody className="divide-y divide-slate-800/30">
+                  {shown.map((r) => (
+                    <tr key={r.ma} className={`hover:bg-q-accent/10 ${pick === r.ma ? "bg-teal-500/10" : ""}`} data-testid="c3d-row">
+                      <td className="py-1"><button type="button" className="font-semibold text-slate-100" onClick={() => setPick(pick === r.ma ? null : r.ma)}>{r.ma}</button></td>
+                      <td className="py-1"><ConsensusChip row={r} /></td>
+                      <td className="py-1 font-mono text-slate-400">{["weinstein", "cong0", "wyckoff", "timeCycle"].map((s) => r.w?.[s as keyof typeof r.w] ?? "—").join(" · ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {rows.length > shown.length && <button type="button" className="mt-1 text-[11px] text-indigo-300" onClick={() => setLimit(limit + PAGE)}>Xem thêm {Math.min(PAGE, rows.length - shown.length)} mã</button>}
+            </div>
+          )}
+          {pick && <Detail symbol={pick} onSelectTicker={onSelectTicker} />}
+          <p className="text-[11px] text-slate-500 leading-snug" data-testid="c3d-disclaimer">{data?.tuyenBo ?? "Nhãn đồng thuận chỉ mô tả trạng thái của năm trường phái; chưa kiểm định trên tập khóa, không phải khuyến nghị mua bán."}</p>
+        </div>
+      )}
+    </section>
+  );
+}

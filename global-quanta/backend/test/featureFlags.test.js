@@ -1,0 +1,86 @@
+// Công tắc tính năng: biến không đặt -> đúng hành vi main (Cổng 0 bật vì đã chạy từ #537, Cycle3D tắt).
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { readFeatureFlags, FEATURE_ENV, FEATURE_DEFAULTS } from "../src/market/featureFlags.js";
+
+test("không có biến môi trường -> giữ hành vi main: Cổng 0 bật, Cycle3D tắt", () => {
+  assert.deepEqual(readFeatureFlags({}), { cong0: true, cycle3d: false });
+  assert.deepEqual(FEATURE_DEFAULTS, { cong0: true, cycle3d: false });
+});
+test("FEATURE_CONG0: chỉ 0/false/off/no mới tắt; chữ lạ giữ mặc định", () => {
+  for (const v of ["0", "false", "OFF", " no "]) assert.equal(readFeatureFlags({ FEATURE_CONG0: v }).cong0, false, v);
+  for (const v of ["1", "true", "", "2", "abc", undefined]) assert.equal(readFeatureFlags({ FEATURE_CONG0: v }).cong0, true, String(v));
+});
+test("FEATURE_CYCLE3D: chỉ 1/true/on/yes mới bật; 0, rỗng, chữ lạ đều tắt", () => {
+  for (const v of ["1", "true", "TRUE", " on ", "yes"]) assert.equal(readFeatureFlags({ FEATURE_CYCLE3D: v }).cycle3d, true, v);
+  for (const v of ["0", "", "false", "off", "no", "2", undefined]) assert.equal(readFeatureFlags({ FEATURE_CYCLE3D: v }).cycle3d, false, String(v));
+  assert.deepEqual(readFeatureFlags({ FEATURE_CYCLE3D: "1", FEATURE_CONG0: "0" }), { cong0: false, cycle3d: true });
+});
+test("tên biến cố định", () => {
+  assert.deepEqual(FEATURE_ENV, { cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D" });
+});
+
+test("FEATURE_CYCLE3D_SCHOOLS: chỉ nhận tên trường phái hợp lệ, bỏ trùng, báo tên lạ; ngưỡng cảnh báo mặc định khi giá trị sai", async () => {
+  const { readCycle3dOps } = await import("../src/market/featureFlags.js");
+  assert.deepEqual(readCycle3dOps({}), { schools: undefined, ignored: [], warnMs: 60_000, warnHeapMb: 350 });
+  const o = readCycle3dOps({ FEATURE_CYCLE3D_SCHOOLS: "weinstein, cong0;cong0 elliot", CYCLE3D_WARN_MS: "90000", CYCLE3D_WARN_HEAP_MB: "-5" });
+  assert.deepEqual(o.schools, ["weinstein", "cong0"]);
+  assert.deepEqual(o.ignored, ["elliot"]);
+  assert.equal(o.warnMs, 90_000);
+  assert.equal(o.warnHeapMb, 350);
+  assert.equal(readCycle3dOps({ FEATURE_CYCLE3D_SCHOOLS: "abc" }).schools, undefined);
+});
+
+test("bù job pha: chỉ Cổng 0 -> scanCong0 (như main); Cycle3D bật -> scanPhaseStack với asOf cũ nhất", async () => {
+  const { phaseFollowUp } = await import("../src/market/featureFlags.js");
+  const cong0 = { summary: async () => ({ asOf: "2026-12-11" }) };
+  const cycle3d = { summary: async () => ({ asOf: "2026-12-10" }) };
+  const main = phaseFollowUp({ features: { cong0: true, cycle3d: false }, cong0, cycle3d });
+  assert.equal(main.name, "scanCong0");
+  assert.equal(await main.asOf(), "2026-12-11");
+  const both = phaseFollowUp({ features: { cong0: true, cycle3d: true }, cong0, cycle3d });
+  assert.equal(both.name, "scanPhaseStack");
+  assert.equal(await both.asOf(), "2026-12-10");
+  const missing = phaseFollowUp({ features: { cong0: true, cycle3d: true }, cong0: { summary: async () => null }, cycle3d });
+  assert.equal(await missing.asOf(), null);
+  const c3dOnly = phaseFollowUp({ features: { cong0: false, cycle3d: true }, cong0: { summary: async () => null }, cycle3d });
+  assert.equal(await c3dOnly.asOf(), "2026-12-10");
+});
+
+test("job + lịch theo công tắc: mặc định = scanCong0 15:50 như main; Cycle3D bật thì scanPhaseStack THAY scanCong0; tắt cả hai thì không có gì", async () => {
+  const { phaseJobs } = await import("../src/market/featureFlags.js");
+  const { CONG0_SCHEDULE } = await import("../src/market/cong0/cong0Service.js");
+  const { CYCLE3D_SCHEDULE } = await import("../src/market/cycle3d/cycle3dService.js");
+  const cong0 = { jobs: { scanCong0() {} } }, cycle3d = { jobs: { scanPhaseStack() {} } };
+  const pick = (f) => phaseJobs({ features: f, cong0, cycle3d, cong0Schedule: CONG0_SCHEDULE, cycle3dSchedule: CYCLE3D_SCHEDULE });
+  const main = pick(readFeatureFlags({}));
+  assert.deepEqual(Object.keys(main.jobs), ["scanCong0"]);
+  assert.deepEqual(main.schedule, [{ name: "scanCong0", at: "15:50", tradingDayOnly: true }]);
+  const both = pick(readFeatureFlags({ FEATURE_CYCLE3D: "1" }));
+  assert.deepEqual(Object.keys(both.jobs), ["scanPhaseStack"]);
+  assert.deepEqual(both.schedule, [{ name: "scanPhaseStack", at: "15:50", tradingDayOnly: true }]);
+  const off = pick(readFeatureFlags({ FEATURE_CONG0: "0" }));
+  assert.deepEqual(off, { jobs: {}, schedule: [] });
+});
+
+test("chặn route: Cổng 0 mặc định cho qua (như main), FEATURE_CONG0=0 -> 404 disabled; Cycle3D mặc định 404 disabled", async () => {
+  const { featureGate } = await import("../src/market/featureFlags.js");
+  assert.equal(featureGate(readFeatureFlags({}), "cong0"), null);
+  assert.equal(featureGate(undefined, "cong0"), null, "runtime cũ chưa có features -> như main");
+  assert.deepEqual(featureGate(readFeatureFlags({ FEATURE_CONG0: "off" }), "cong0"), { status: 404, body: { error: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).", disabled: true } });
+  assert.equal(featureGate(readFeatureFlags({}), "cycle3d").status, 404);
+  assert.equal(featureGate(readFeatureFlags({ FEATURE_CYCLE3D: "yes" }), "cycle3d"), null);
+});
+
+test("runtime.js và routes/market.js dùng đúng các hàm công tắc này (không tự viết lại điều kiện)", () => {
+  const rt = fs.readFileSync(new URL("../src/market/runtime.js", import.meta.url), "utf8");
+  const mk = fs.readFileSync(new URL("../src/routes/market.js", import.meta.url), "utf8");
+  assert.match(rt, /phaseJobs\(\{ features, cong0, cycle3d/);
+  assert.match(rt, /followUps: \[phaseFollowUp\(\{ features, cong0, cycle3d \}\)\]/);
+  assert.match(rt, /\.\.\.phaseSchedule/);
+  assert.doesNotMatch(rt, /\.\.\.CONG0_SCHEDULE/);
+  assert.equal((mk.match(/gated\(res, rt, "cong0"\)/g) ?? []).length, 2);
+  assert.equal((mk.match(/gated\(res, rt, "cycle3d"\)/g) ?? []).length, 2);
+  assert.match(mk, /router\.get\("\/features"/);
+});
