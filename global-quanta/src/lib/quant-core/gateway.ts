@@ -30,3 +30,8 @@ export type { Cong0Analysis, Cong0Record, Cong0SummaryRow } from "./cong0/analyz
 // H-JOIN (Cổng 1): ánh xạ sổ market_signal_ledger -> tín hiệu phía mua của bộ lọc phần 2 (chỉ dùng khi chạy Cổng 1, không trong job).
 export { part2FromLedger, filterOfSignal } from "./cong0/gate1/hjoin";
 export { part1FromSummary, waitingForPattern } from "./cong0/join";
+
+// Cycle3D v1.3 (12/12/2026, tài liệu tích hợp mục 11): năm trường phái × ba khung + đồng thuận khung W. MÔ TẢ tới khi H-ENS-* ĐẠT trên tập khóa.
+// Gateway chỉ gọi khi FEATURE_CYCLE3D bật (backend/src/market/featureFlags.js).
+export { analyzeCycle3d, summaryRow as cycle3dSummaryRow, CYCLE3D_RULE_VERSION, CYCLE3D_CONFIG, cycle3dConfigHash } from "./cycle3d";
+export type { Cycle3DRecord, Cycle3DSummaryRow } from "./cycle3d";

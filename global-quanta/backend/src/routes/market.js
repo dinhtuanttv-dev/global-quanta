@@ -579,6 +579,16 @@ router.get("/cong0/:symbol", handle((req, res) => {
   return cong0SymbolHandler({ analyze: (s) => rt.cong0.analyze(s), cacheWrap: (k, ttl, fn) => rt.service.cache.wrap(k, ttl, fn), live: expectsLiveTicks })(req, res);
 }));
 
+router.get("/cycle3d-summary", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (!rt.features?.cycle3d) { res.status(404).json({ error: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).", disabled: true }); return; }
+  const doc = await rt.cycle3d.summary();
+  if (!doc) { res.status(404).json({ error: "Chưa có bản tóm tắt Cycle3D (job scanPhaseStack chạy 15:50 ngày giao dịch)." }); return; }
+  const { lechHistory, ...pub } = doc; // lịch sử cờ chỉ để job dùng, không gửi xuống trình duyệt
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(pub);
+}));
+
 // Cấu trúc đa khung (T6) — sổ dự báo thực tế: độ phủ nón 5/10/20 phiên, α của ACI, lợi suất 10 phiên theo kết luận.
 router.get("/structure-ledger", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");

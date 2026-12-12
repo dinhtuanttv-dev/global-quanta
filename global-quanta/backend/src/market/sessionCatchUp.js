@@ -4,7 +4,7 @@
 // dựng của phiên đó theo đúng thứ tự lịch. Các job trong chuỗi đều lấy NGÀY từ dữ liệu (không từ đồng hồ) nên chạy bù không ghi sai phiên.
 import { lastCompletedSessionDate, vnDate, vnParts } from "./calendar.js";
 
-export const CATCH_UP_CHAIN = ["scanUniverse", "scanStrategies", "scanStructure", "scanCong0", "buildSectorRotation", "buildTop20Inputs"];
+export const CATCH_UP_CHAIN = ["scanUniverse", "scanStrategies", "scanStructure", "scanCong0", "scanPhaseStack", "buildSectorRotation", "buildTop20Inputs"];
 const SCAN_AT_MIN = 15 * 60 + 40; // giờ chạy Siêu Quét theo lịch
 
 /**

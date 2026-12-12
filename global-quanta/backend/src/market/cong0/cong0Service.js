@@ -15,9 +15,9 @@ import { LEDGER_TABLE } from "../strategies/signalTracking.js";
 
 export const CONG0_SUMMARY_KV = "cong0:summary";
 const SUMMARY_FILE = "cong0-summary";
-const EXCHANGES = new Set(["HOSE", "HNX", "UPCOM"]);
+export const EXCHANGES = new Set(["HOSE", "HNX", "UPCOM"]);
 /** Đủ dữ liệu tối thiểu để máy pha ra khỏi P0: MA_N = 20 nến W1 + INIT_LOOKBACK_W1 ≈ 130 phiên; lấy 260 như job cấu trúc. */
-const MIN_BARS = 260;
+export const MIN_BARS = 260;
 
 /**
  * "Kết nối phần 2" của bảng phần 1 (giao diện mẫu, mục 3.3): bộ lọc phần 2 nào đang bắt mã — đọc ĐÚNG bản quét mà các bảng phần 2 đang hiện
@@ -59,6 +59,17 @@ export function toCong0Bars(bars) {
   }));
 }
 
+/** Tài liệu tóm tắt Cổng 0 từ các dòng đã tính (dùng chung cho scanCong0 và scanPhaseStack). */
+export function cong0DocFrom({ rows, skipped, anomalies, cfgHash, now }) {
+  const asOf = rows.reduce((m, r) => (r.asOf > m ? r.asOf : m), "");
+  return {
+    engine: "cong0", ruleVersion: Q.CONG0_RULE_VERSION, cfgHash, generatedAt: new Date(now).toISOString(), asOf,
+    evidence: "MO_TA", rows, skipped, tuyenBo: Q.CONG0_TUYEN_BO,
+    // Q-13: tỷ lệ chuyển pha bị cấm (BẤT THƯỜNG) trên số nến W1; > 5% trên tập phát triển thì sửa ma trận ở phiên bản quy tắc mới.
+    batThuong: { so: anomalies.so, nenW1: anomalies.nenW1, tyLe: anomalies.nenW1 ? anomalies.so / anomalies.nenW1 : null },
+  };
+}
+
 export function createCong0Service({ service, corporateActions, now = Date.now, disk = createStructureDisk(), seriesSource = null }) {
   const store = service.store;
   let memo = null; // { value, at }
@@ -84,9 +95,35 @@ export function createCong0Service({ service, corporateActions, now = Date.now, 
     return { record: a.latest(), summary: a.summary(), evidence: "MO_TA", ruleVersion: Q.CONG0_RULE_VERSION };
   }
 
+  /** Kết nối phần 2: bộ lọc đang bắt mã + "Chờ mô hình" (có sự kiện mua Phù hợp gần đây nhưng không bộ lọc nào bắt). Chỉ mô tả, sửa doc tại chỗ. */
+  async function attachPart2(doc) {
+    const docs = {};
+    for (const id of Object.keys(PART2_PICK)) { try { docs[id] = (await store.getKv(`strategies:${id}`))?.value ?? null; } catch { docs[id] = null; } }
+    const p2 = part2Hits(docs, doc.asOf);
+    const complete = p2.used.length === Object.keys(PART2_PICK).length;
+    for (const r of doc.rows) {
+      const boLoc = r.asOf === doc.asOf ? p2.hits.get(r.ma) ?? [] : [];
+      r.ketNoi = { boLoc, choMoHinh: complete && r.asOf === doc.asOf ? Q.waitingForPattern(Q.part1FromSummary(r), boLoc.length > 0) : null };
+    }
+    doc.part2 = { used: p2.used, stale: p2.stale, complete };
+    return doc;
+  }
+
+  /** Ghép Kết nối phần 2 rồi ghi bản tóm tắt (đĩa + KV dự phòng). Job gộp scanPhaseStack của cycle3d cũng gọi hàm này để Cổng 0 chỉ tính một lần mỗi mã
+   *  và hai đường ghi ra cùng một kiểu tài liệu. */
+  async function publish(doc) {
+    await attachPart2(doc);
+    const onDisk = await disk.writeJson(SUMMARY_FILE, doc);
+    let kv = true;
+    try { await store.setKv(CONG0_SUMMARY_KV, doc); } catch { kv = false; }
+    memo = { value: doc, at: now() };
+    return { disk: onDisk, kv };
+  }
+
   return {
     summary: readSummary,
     analyze,
+    publish,
     jobs: {
       /** 15:50 — Cổng 0 v0.4 cho toàn universe, dùng chung bộ nhớ đệm chuỗi của job bộ lọc (không đọc thêm Supabase). */
       async scanCong0() {
@@ -109,28 +146,9 @@ export function createCong0Service({ service, corporateActions, now = Date.now, 
           } catch { skipped.push(u.ticker); }
           await new Promise((res) => setImmediate(res)); // nhường vòng lặp sự kiện: API vẫn phản hồi trong lúc quét
         }
-        const asOf = rows.reduce((m, r) => (r.asOf > m ? r.asOf : m), "");
-        // Kết nối phần 2: bộ lọc đang bắt mã + "Chờ mô hình" (có sự kiện mua Phù hợp gần đây nhưng không bộ lọc nào bắt). Chỉ mô tả.
-        const docs = {};
-        for (const id of Object.keys(PART2_PICK)) { try { docs[id] = (await store.getKv(`strategies:${id}`))?.value ?? null; } catch { docs[id] = null; } }
-        const p2 = part2Hits(docs, asOf);
-        const complete = p2.used.length === Object.keys(PART2_PICK).length;
-        for (const r of rows) {
-          const boLoc = r.asOf === asOf ? p2.hits.get(r.ma) ?? [] : [];
-          r.ketNoi = { boLoc, choMoHinh: complete && r.asOf === asOf ? Q.waitingForPattern(Q.part1FromSummary(r), boLoc.length > 0) : null };
-        }
-        const doc = {
-          engine: "cong0",
-          part2: { used: p2.used, stale: p2.stale, complete }, ruleVersion: Q.CONG0_RULE_VERSION, cfgHash, generatedAt: new Date(now()).toISOString(), asOf,
-          evidence: "MO_TA", rows, skipped, tuyenBo: Q.CONG0_TUYEN_BO,
-          // Q-13: tỷ lệ chuyển pha bị cấm (BẤT THƯỜNG) trên số nến W1; > 5% trên tập phát triển thì sửa ma trận ở phiên bản quy tắc mới.
-          batThuong: { so: anomalies.so, nenW1: anomalies.nenW1, tyLe: anomalies.nenW1 ? anomalies.so / anomalies.nenW1 : null },
-        };
-        const onDisk = await disk.writeJson(SUMMARY_FILE, doc);
-        let kv = true;
-        try { await store.setKv(CONG0_SUMMARY_KV, doc); } catch { kv = false; }
-        memo = { value: doc, at: now() };
-        return { symbols: rows.length, skipped: skipped.length, asOf, disk: onDisk, kv, batThuong: doc.batThuong.tyLe, ms: now() - t0 };
+        const doc = cong0DocFrom({ rows, skipped, anomalies, cfgHash, now: now() });
+        const { disk: onDisk, kv } = await publish(doc);
+        return { symbols: rows.length, skipped: skipped.length, asOf: doc.asOf, disk: onDisk, kv, batThuong: doc.batThuong.tyLe, ms: now() - t0 };
       },
     },
   };

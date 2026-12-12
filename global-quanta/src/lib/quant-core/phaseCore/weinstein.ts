@@ -19,3 +19,34 @@ export function stagesOnDaily(daily: Bar[], frame: Frame, r: Ribbon3 = ribbon3(d
   const stage = idx.map((j) => (j >= 0 ? s.stage[j] : ("NA" as Stage4)));
   return { stage, age: idx.map((j) => (j >= 0 ? s.stageAge[j] : 0)), state: stage.map(fromStage4) };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Quy tắc Weinstein cổ điển trên MA30 tuần (Weinstein 1988), "w30-1.0". Lý do có mặt: stageSeries của mtf3 cần MA200 tuần (≈ 4 năm
+// nến tuần), trong khi kho nến của Gateway chỉ nạp 1096 ngày lịch (≈ 156 tuần). Ở độ sâu đó giai đoạn mtf3 khung W luôn là NA.
+// Tham số TAM: phải chốt trên dev 2012–2020 trước khi khóa đăng ký; không chọn theo tập khóa.
+export const W30 = Object.freeze({ ma: 30, slopeLen: 4, flat: 0.01, confirm: 2, version: "w30-1.0" });
+
+/** Giai đoạn theo MA30 tuần trên chuỗi tuần (chỉ nên truyền tuần đã đóng). Kết quả tại j chỉ phụ thuộc tuần 0..j. */
+export function stagesMa30(weekly: Bar[], p = W30): { stage: Stage4[]; age: number[]; ma: number[] } {
+  const n = weekly.length, ma = new Array<number>(n).fill(NaN), stage = new Array<Stage4>(n).fill("NA"), age = new Array<number>(n).fill(0);
+  let sum = 0;
+  for (let j = 0; j < n; j++) { sum += weekly[j].close; if (j >= p.ma) sum -= weekly[j - p.ma].close; if (j >= p.ma - 1) ma[j] = sum / p.ma; }
+  let cur: Stage4 = "NA", a = 0, cand: Stage4 | null = null, candN = 0, lastTrend: Stage4 = "NA";
+  for (let j = 0; j < n; j++) {
+    const m = ma[j], mp = j >= p.slopeLen ? ma[j - p.slopeLen] : NaN, c = weekly[j].close;
+    let raw: Stage4 = "NA";
+    if (Number.isFinite(m) && Number.isFinite(mp) && mp > 0) {
+      const slope = (m - mp) / mp;
+      if (slope > p.flat && c > m) raw = "S2";
+      else if (slope < -p.flat && c < m) raw = "S4";
+      else { const lt = lastTrend as Stage4; raw = lt === "S2" || lt === "S3" ? "S3" : lt === "S4" || lt === "S1" ? "S1" : c >= m ? "S1" : "S3"; }
+    }
+    if (raw === "NA") { stage[j] = cur; age[j] = a; continue; }
+    if (cur === "NA") { cur = raw; a = 1; cand = null; candN = 0; }
+    else if (raw === cur) { a++; cand = null; candN = 0; }
+    else { if (raw === cand) candN++; else { cand = raw; candN = 1; } if (candN >= p.confirm) { cur = raw; a = candN; cand = null; candN = 0; } else a++; }
+    if (cur === "S2" || cur === "S4") lastTrend = cur; else if (cur === "S1" || cur === "S3") lastTrend = cur;
+    stage[j] = cur; age[j] = a;
+  }
+  return { stage, age, ma };
+}
