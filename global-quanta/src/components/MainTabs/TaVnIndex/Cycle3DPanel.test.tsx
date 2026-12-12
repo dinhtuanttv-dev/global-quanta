@@ -10,7 +10,8 @@ vi.mock("../../../hooks/useCycle3d", async (orig) => {
   return { ...real, useCycle3dSummary: () => state.summary, useCycle3dDetail: () => state.detail };
 });
 import Cycle3DPanel from "./Cycle3DPanel";
-import Cycle3DCube, { project } from "./Cycle3DCube";
+import Cycle3DCube from "./Cycle3DCube";
+import type { WeekState } from "../../../lib/quant-core/cycle3d";
 import { Cycle3dCell, unclearWhy } from "./Cycle3dCells";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -23,7 +24,7 @@ const row = (p: Partial<Cycle3DSummaryRow> = {}): Cycle3DSummaryRow => ({
   ma: "AAA", asOf: "2026-12-11", nhan: "DONG_THUAN_3", da_so: "TANG", k: 3, n: 4, co: [], buyCap: "KHONG_DOI", trang_thai_bang_chung: "MO_TA",
   huong: "TANG", trang_thai_huong: "MO_TA", w: { weinstein: "S2", cong0: "P3", wyckoff: "PHASE_D", timeCycle: "DAY_GAN" }, ...p,
 });
-const pts = Array.from({ length: 12 }, (_, i) => ({ date: `2026-0${1 + Math.floor(i / 4)}-${String(5 + (i % 4) * 7).padStart(2, "0")}`, close: 10000 + i * 100, ma30: 10000, y: i - 5, z: (i - 6) / 10,
+const pts = Array.from({ length: 12 }, (_, i) => ({ date: `2026-0${1 + Math.floor(i / 4)}-${String(5 + (i % 4) * 7).padStart(2, "0")}`, close: 9500 + i * 100, ma30: 10000, y: i - 5, z: (i - 6) / 10,
   q: (i > 5 ? "TREN_LEN" : "DUOI_XUONG") as "TREN_LEN" | "DUOI_XUONG" }));
 const detail = (ens3: string) => ({ data: { symbol: "AAA", asOf: "2026-12-11", ruleVersion: "c3d-1.3.0", cfgHash: "x", statuses: { "C3D/H-ENS-3": ens3 },
   views: { W: [{ school: "timeCycle", frame: "W", state: "TANG", nativeLabel: "DAY_GAN", window: { from: "2026-12-14", to: "2027-01-11", prob: 0.4 } }] },
@@ -95,21 +96,88 @@ describe("Phần 1b · bảng đồng thuận", () => {
   });
 });
 
-describe("bảng 3D theo giá", () => {
-  it("chọn tuần bằng phím và đọc đúng Y, Z của tuần đó", () => {
-    const el = mount(<Cycle3DCube trajectory={{ weeks: 12, lastClosed: pts[11].date, points: pts }} />);
-    const read = () => el.querySelector('[data-testid="c3d-cube-readout"]')!.textContent!;
-    expect(read()).toContain(pts[11].date);
-    const svg = el.querySelector("svg")!;
-    act(() => { svg.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); });
-    expect(read()).toContain(pts[10].date);
-    expect(read()).toContain("Y +5,0%");
-    expect(el.querySelectorAll("circle").length).toBe(12);
+describe("Phần 1b · chọn mã", () => {
+  it("tự vẽ mã đầu bảng; tìm mã lọc bảng và Enter vẽ mã đó", async () => {
+    const rows = [row(), row({ ma: "BBB" }), row({ ma: "CCC" })];
+    state.summary = { enabled: true, data: { asOf: "2026-12-11", ruleVersion: "c3d-1.3.0", rows, counts: { DONG_THUAN_3: 3 } }, byTicker: new Map(rows.map((r) => [r.ma, r])), error: undefined, isLoading: false };
+    state.detail = detail("MO_TA");
+    const el = mount(<Cycle3DPanel />);
+    await settle();
+    expect(el.querySelector('[data-testid="c3d-cube"]')).not.toBe(null);
+    expect(el.querySelector('[data-testid="c3d-row"][aria-selected="true"]')?.textContent).toContain("AAA");
+    const input = el.querySelector('[data-testid="c3d-search"]') as HTMLInputElement;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    act(() => { set.call(input, "bb"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(el.querySelectorAll('[data-testid="c3d-row"]').length).toBe(1);
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(el.querySelector('[data-testid="c3d-row"][aria-selected="true"]')?.textContent).toContain("BBB");
+    act(() => { set.call(input, "zz"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(el.querySelector('[data-testid="c3d-empty"]')).not.toBe(null);
   });
-  it("không có điểm thì báo chưa đủ tuần; phép chiếu giữ tâm", () => {
+});
+
+const traj = { weeks: 12, lastClosed: pts[11].date, points: pts };
+const ohlc = pts.map((p, i) => ({ ...p, open: p.close - 50, high: p.close + 80 + (i === 3 ? 900 : 0), low: p.close - 120 }));
+const hist = (labels: string[]): WeekState[] => pts.map((p, i) => ({ date: p.date, asOf: p.date, votes: { weinstein: "TANG", cong0: "TANG", wyckoff: "KHONG_RO", timeCycle: "TANG" },
+  label: labels[i] ?? "THIEU_TIN_HIEU", majority: (labels[i] ?? "").startsWith("DONG_THUAN") ? "TANG" : null, k: 3, n: 4, flags: [] }) as unknown as WeekState);
+
+describe("bảng 3D theo giá", () => {
+  it("chọn tuần bằng phím; hai hình cùng tuần; đọc đúng ngày, Y, Z", () => {
+    const el = mount(<Cycle3DCube trajectory={traj} />);
+    const read = () => el.querySelector('[data-testid="c3d-cube-readout"]')!.textContent!;
+    expect(read()).toContain("26/03/2026");
+    expect(el.querySelector('[data-testid="c3d-week-date"]')!.textContent).toContain("tuần mới nhất");
+    act(() => { el.querySelector('[data-testid="c3d-3d"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); });
+    expect(read()).toContain("19/03/2026");
+    expect(read()).toContain("Y +5,0%");
+    expect(el.querySelector('[data-testid="c3d-week-date"]')!.textContent).toContain("cách tuần mới nhất 1 tuần");
+    act(() => { el.querySelector('[data-testid="c3d-2d"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); });
+    expect(read()).toContain("05/01/2026");
+    act(() => { (el.querySelectorAll('[data-testid="c3d-hit"]')[6] as SVGElement).dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(read()).toContain(`Y ${pts[6].y > 0 ? "+" : ""}${pts[6].y},0%`);
+    expect(el.querySelectorAll('[data-testid="c3d-hit"]').length).toBe(12);
+    expect(el.querySelectorAll('[data-testid="c3d-seg"]').length).toBe(11);
+  });
+  it("không có lịch sử: chỉ tô theo vị trí giá, có ghi chú; không có giá nến tuần thì vẽ đường giá đóng cửa", () => {
+    const el = mount(<Cycle3DCube trajectory={traj} />);
+    expect(el.querySelector('[data-testid="c3d-no-history"]')).not.toBe(null);
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-close-line"]')).not.toBe(null);
+    expect(el.querySelectorAll('[data-testid="c3d-candle"]').length).toBe(0);
+    expect(el.querySelector('[data-testid="c3d-checks-badge"]')!.textContent).toBe("Khớp giá");
+  });
+  it("có giá nến tuần: mỗi tuần một nến, khớp số điểm của hình 3D", () => {
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} />);
+    expect(el.querySelectorAll('[data-testid="c3d-candle"]').length).toBe(12);
+    expect(el.querySelector('[data-testid="c3d-close-line"]')).toBe(null);
+  });
+  it("đồng thuận đủ nhiều thì mặc định tô theo đồng thuận và hiện phiếu từng trường phái của tuần chọn", () => {
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist(pts.map(() => "DONG_THUAN_3"))} />);
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')!.textContent).toContain("12/12");
+    expect(el.querySelector('[data-testid="c3d-auto-note"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-week-cons"]')!.textContent).toMatch(/tăng/i);
+    expect(el.querySelector('[data-testid="c3d-week-votes"]')!.textContent).toContain("Weinstein");
+  });
+  it("đồng thuận hiếm: tự tô theo trường phái rõ nhất, có ghi chú; bấm Đồng thuận thì đổi lại", () => {
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist([])} />);
+    expect(el.querySelector('[data-testid="c3d-color-weinstein"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(el.querySelector('[data-testid="c3d-auto-note"]')!.textContent).toContain("0/12");
+    act(() => (el.querySelector('[data-testid="c3d-color-cons"]') as HTMLButtonElement).click());
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(el.querySelector('[data-testid="c3d-auto-note"]')).toBe(null);
+  });
+  it("đổi góc nhìn: hai mặt cắt phẳng không có bóng và đường chiếu; đặt lại góc nhìn", () => {
+    const el = mount(<Cycle3DCube trajectory={traj} />);
+    expect(el.querySelector('[data-testid="c3d-shadow"]')).not.toBe(null);
+    act(() => (el.querySelector('[data-testid="c3d-view-xy"]') as HTMLButtonElement).click());
+    expect(el.querySelector('[data-testid="c3d-shadow"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-plane"]')).toBe(null);
+    act(() => (el.querySelector('[data-testid="c3d-view-3d"]') as HTMLButtonElement).click());
+    expect(el.querySelectorAll('[data-testid="c3d-drop"]').length).toBe(2);
+  });
+  it("không có điểm thì báo chưa đủ tuần", () => {
     const el = mount(<Cycle3DCube trajectory={{ weeks: 0, lastClosed: null, points: [] }} />);
     expect(el.querySelector('[data-testid="c3d-cube-empty"]')).not.toBe(null);
-    const [x, y] = project([0, 0, 0], 0.3, 0.2);
-    expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
   });
 });
