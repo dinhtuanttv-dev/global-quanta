@@ -40,6 +40,15 @@ describe("ô Đồng thuận trong bộ lọc", () => {
     expect(cells[0].querySelector('[data-testid="c3d-evidence"]')?.textContent).toBe("Mô tả, chưa kiểm định");
     expect(cells[1].textContent).toBe("—");
   });
+  it("Thiếu tín hiệu: tooltip nói trường phái nào không rõ và vì sao, tên trường phái bằng tiếng Việt", () => {
+    const el = mount(<Cycle3dCell row={row({ nhan: "THIEU_TIN_HIEU", da_so: null, huong: null,
+      khong_ro: [{ s: "wyckoff", ly_do: "KHONG_CO_CAU_TRUC" }, { s: "timeCycle", ly_do: "CHU_KY_YEU" }] })} />);
+    const t = el.querySelector('[data-testid="c3d-cell"]')!.getAttribute("title")!;
+    expect(t).toContain("không rõ — Wyckoff: chưa có vùng tích lũy / phân phối");
+    expect(t).toContain("không rõ — Chu kỳ thời gian: chu kỳ yếu, dưới ngưỡng độ mạnh");
+    expect(t).not.toMatch(/^timeCycle:/m);
+    expect(el.textContent).toContain("Thiếu tín hiệu");
+  });
 });
 
 describe("Phần 1b · bảng đồng thuận", () => {

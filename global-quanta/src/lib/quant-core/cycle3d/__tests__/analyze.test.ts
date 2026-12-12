@@ -40,3 +40,18 @@ describe("cycle3d · analyzeCycle3d", () => {
     expect(JSON.stringify(s).length).toBeLessThan(1500);
   });
 });
+
+describe("cycle3d · dòng tóm tắt giải thích phiếu không rõ", () => {
+  it("khong_ro = đúng các trường phái bỏ phiếu mà khung W KHONG_RO (Elliott không bao giờ có mặt), kèm mã lý do", async () => {
+    const { analyzeCycle3d, summaryRow } = await import("../analyze");
+    const { synthBars } = await import("../../cong0/synthetic");
+    for (const seed of [1, 4, 9]) {
+      const rec = analyzeCycle3d({ symbol: "S", daily: synthBars({ seed }) });
+      const s = summaryRow(rec);
+      const want = rec.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => v.school);
+      expect(s.khong_ro!.map((u) => u.s)).toEqual(want);
+      expect(s.khong_ro!.some((u) => u.s === "elliott")).toBe(false);
+      for (const u of s.khong_ro!) expect(u.ly_do).toBe(rec.views.W.find((v) => v.school === u.s)!.warnings?.[0] ?? null);
+    }
+  });
+});

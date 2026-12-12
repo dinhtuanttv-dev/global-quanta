@@ -99,6 +99,8 @@ export interface Cycle3DSummaryRow {
   w: Partial<Record<School, string>>; trang_thai_bang_chung: EvidenceLevel;
   /** Biến thể chỉ theo hướng (H-ENS-1B) và mức bằng chứng của nó. */
   huong: "TANG" | "GIAM" | null; trang_thai_huong: EvidenceLevel;
+  /** Trường phái bỏ phiếu nhưng khung W KHÔNG RÕ, kèm mã lý do đầu tiên — để giao diện giải thích "Thiếu tín hiệu" / "Chưa rõ". Chỉ mô tả. */
+  khong_ro?: { s: School; ly_do: string | null }[];
 }
 
 /**
@@ -117,5 +119,6 @@ export function summaryRow(r: Cycle3DRecord): Cycle3DSummaryRow {
   const huong = r.ensemble.huong ?? null;
   return { ma: r.symbol, asOf: r.asOf, nhan: r.ensemble.label, da_so: r.ensemble.majority, k: r.ensemble.k, n: r.ensemble.n, co: r.ensemble.flags,
     buyCap: r.ensemble.buyCap, w: Object.fromEntries(r.views.W.map((v) => [v.school, v.nativeLabel])), trang_thai_bang_chung: labelEvidence(r.ensemble, r.statuses),
-    huong, trang_thai_huong: huong ? (r.statuses["C3D/H-ENS-1B"] ?? "MO_TA") : "MO_TA" };
+    huong, trang_thai_huong: huong ? (r.statuses["C3D/H-ENS-1B"] ?? "MO_TA") : "MO_TA",
+    khong_ro: r.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => ({ s: v.school, ly_do: v.warnings?.[0] ?? null })) };
 }

@@ -10,6 +10,12 @@ export const C3D_STATE_VI: Record<string, string> = { TANG: "tăng", GIAM: "gi�
 export const C3D_FLAG_VI: Record<string, string> = {
   LECH_NGUOC: "trường phái lệch ngược nhau", CK_LECH_XU_HUONG: "chu kỳ thời gian ngược xu hướng (ẩn cửa sổ)", PHA_LECH_S4: "Cổng 0 lệch pha S4", MA_LECH_NHIEU: "mã hay lệch (≥ 30% số tuần trong 52 tuần)",
 };
+export const C3D_SCHOOL_VI: Record<string, string> = { weinstein: "Weinstein", cong0: "Cổng 0", wyckoff: "Wyckoff", timeCycle: "Chu kỳ thời gian", elliott: "Elliott (không bỏ phiếu)" };
+/** Lý do một trường phái KHÔNG RÕ ở khung Tuần (mã cảnh báo của trường phái). */
+export const C3D_UNCLEAR_VI: Record<string, string> = {
+  KHONG_CO_CAU_TRUC: "chưa có vùng tích lũy / phân phối", CHUA_PHAN_LOAI: "vùng giao dịch chưa phân loại được", CHU_KY_YEU: "chu kỳ yếu, dưới ngưỡng độ mạnh",
+  CHUA_DU_DU_LIEU: "chưa đủ dữ liệu", KHUNG_KHONG_HO_TRO: "khung không hỗ trợ",
+};
 export const EVIDENCE_VI: Record<EvidenceLevel, string> = {
   MO_TA: "Mô tả, chưa kiểm định", THU_NGHIEM: "Thử nghiệm trên dev", DA_KIEM_DINH: "Đã kiểm định", KHONG_DAT: "Không đạt kiểm định", KHONG_KET_LUAN: "Chưa kết luận",
 };
@@ -31,7 +37,8 @@ export function ConsensusChip({ row }: { row: Cycle3DSummaryRow | undefined }) {
   const dir = row.nhan.startsWith("DONG_THUAN") && row.da_so ? ` ${C3D_STATE_VI[row.da_so] ?? row.da_so}` : "";
   const title = [
     `${head}${dir}: ${row.k}/${row.n} phiếu hợp lệ khung Tuần`,
-    ...Object.entries(row.w ?? {}).map(([s, l]) => `${s}: ${l}`),
+    ...Object.entries(row.w ?? {}).map(([s, l]) => `${C3D_SCHOOL_VI[s] ?? s}: ${l}`),
+    ...(row.khong_ro ?? []).map((u) => `không rõ — ${C3D_SCHOOL_VI[u.s] ?? u.s}: ${(u.ly_do && C3D_UNCLEAR_VI[u.ly_do]) ?? u.ly_do ?? "không rõ lý do"}`),
     ...row.co.map((f) => `cờ: ${C3D_FLAG_VI[f] ?? f}`),
     row.buyCap === "CO_DIEU_KIEN" ? "tín hiệu mua Cổng 0 hạ tối đa xuống Có điều kiện" : "",
     row.huong ? `biến thể chỉ theo hướng: ${C3D_STATE_VI[row.huong]} (${EVIDENCE_VI[row.trang_thai_huong] ?? row.trang_thai_huong})` : "",
