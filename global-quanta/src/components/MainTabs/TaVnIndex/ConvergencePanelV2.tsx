@@ -52,7 +52,7 @@ function DeepRow({ children, width, extra = 0 }: { children: React.ReactNode; wi
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="convergence-deep-row">
-      <td colSpan={12 + extra} className="p-0">
+      <td colSpan={11 + extra} className="p-0">
         <div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div>
       </td>
     </tr>

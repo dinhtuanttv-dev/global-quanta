@@ -21,6 +21,9 @@ vi.mock("../../../hooks/useSepaIntraday", () => ({ useSepaIntraday: () => ({ liv
     { ticker: "ZZZ", list: "THEO DÕI", pivot: 50, price: 40, distPct: -20, projRatio: 0.5, state: "BELOW", label: "Dưới pivot", reliable: true },
   ] } }) }));
 vi.mock("../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: () => ({ data: undefined }) }));
+// Công tắc Gateway: mặc định như main (Cổng 0 bật, Cycle3D tắt); test cột theo công tắc đổi giá trị rồi trả lại.
+const { feat } = vi.hoisted(() => ({ feat: { cong0: true, cycle3d: false } }));
+vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => feat, FEATURES_DEFAULT: { cong0: true, cycle3d: false } }));
 
 const { default: SepaPanel } = await import("./SepaPanel");
 const { sizePosition } = await import("./SepaDeepPanel");
@@ -38,6 +41,49 @@ function render(ui: React.ReactElement) {
 }
 const click = (el: Element | null) => act(() => { (el as HTMLElement).click(); });
 const q = (el: Element, id: string) => el.querySelector(`[data-testid="${id}"]`);
+
+describe("bảng lọc × công tắc (Cổng 0 FEATURE_CONG0, Cycle3D FEATURE_CYCLE3D)", () => {
+  const heads = (el: Element) => [...el.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
+  afterEach(() => { feat.cong0 = true; feat.cycle3d = false; });
+  // Dòng mở rộng phải phủ đúng số cột tiêu đề ở mọi tổ hợp công tắc (lỗi cũ: cột Pha v0.4 bị đếm hai lần).
+  const deepSpanOk = (el: Element) => {
+    click(el.querySelector('[data-testid="sepa-row"] button'));
+    const td = el.querySelector('[data-testid="sepa-deep-row"] > td') as HTMLTableCellElement;
+    expect(td.colSpan).toBe(el.querySelectorAll("thead th").length);
+  };
+  for (const [c0, c3] of [[true, false], [false, false], [true, true], [false, true]] as const) {
+    it(`dòng mở rộng phủ đúng số cột (Cổng 0 ${c0 ? "bật" : "tắt"}, Cycle3D ${c3 ? "bật" : "tắt"})`, () => {
+      feat.cong0 = c0; feat.cycle3d = c3;
+      deepSpanOk(render(<SepaPanel onSelectTicker={() => {}} />));
+    });
+  }
+  it("mặc định = main: có cột Pha v0.4 và hai nút Thuận pha / Đồng thuận khung; KHÔNG có cột Đồng thuận Cycle3D", () => {
+    const el = render(<SepaPanel onSelectTicker={() => {}} />);
+    expect(heads(el)).toContain("Pha v0.4");
+    expect(heads(el)).not.toContain("Đồng thuận");
+    expect(q(el, "cong0-align-toggle")).not.toBeNull();
+    expect(q(el, "cong0-agree-toggle")).not.toBeNull();
+  });
+  it("FEATURE_CONG0=0: ẩn cột Pha v0.4 và hai nút; số dòng không đổi", () => {
+    const on = render(<SepaPanel onSelectTicker={() => {}} />).querySelectorAll('[data-testid="sepa-row"]').length;
+    act(() => root?.unmount()); document.body.innerHTML = "";
+    feat.cong0 = false;
+    const el = render(<SepaPanel onSelectTicker={() => {}} />);
+    expect(heads(el)).not.toContain("Pha v0.4");
+    expect(q(el, "cong0-align-toggle")).toBeNull();
+    expect(q(el, "cong0-agree-toggle")).toBeNull();
+    expect(el.querySelectorAll('[data-testid="sepa-row"]').length).toBe(on);
+  });
+  it("FEATURE_CYCLE3D=1: thêm cột Đồng thuận cạnh Pha v0.4, không bỏ hay xếp lại dòng", () => {
+    const before = [...render(<SepaPanel onSelectTicker={() => {}} />).querySelectorAll('[data-testid="sepa-row"]')].map((r) => r.textContent?.slice(0, 4));
+    act(() => root?.unmount()); document.body.innerHTML = "";
+    feat.cycle3d = true;
+    const el = render(<SepaPanel onSelectTicker={() => {}} />);
+    const h = heads(el);
+    expect(h.indexOf("Đồng thuận")).toBe(h.indexOf("Pha v0.4") + 1);
+    expect([...el.querySelectorAll('[data-testid="sepa-row"]')].map((r) => r.textContent?.slice(0, 4))).toEqual(before);
+  });
+});
 
 describe("SEPA Minervini — danh sách (SP4)", () => {
   it("có tab con SEPA Minervini", () => {

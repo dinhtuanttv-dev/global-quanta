@@ -37,7 +37,7 @@ function DeepRow({ children, width, extra = 0 }: { children: React.ReactNode; wi
     const id = requestAnimationFrame(() => ref.current?.previousElementSibling?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
     return () => cancelAnimationFrame(id);
   }, []);
-  return <tr ref={ref} data-testid="golden-sepa-deep-row"><td colSpan={9 + extra} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td></tr>;
+  return <tr ref={ref} data-testid="golden-sepa-deep-row"><td colSpan={8 + extra} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td></tr>;
 }
 
 export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSelectTicker: (ticker: string) => void; onOpenVision?: (ticker: string) => void }) {

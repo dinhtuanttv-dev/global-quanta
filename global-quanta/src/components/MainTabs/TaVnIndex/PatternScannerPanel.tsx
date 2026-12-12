@@ -43,7 +43,7 @@ function DeepRow({ children, width, extra = 0 }: { children: React.ReactNode; wi
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="pattern-deep-row">
-      <td colSpan={10 + extra} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
+      <td colSpan={9 + extra} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
     </tr>
   );
 }
