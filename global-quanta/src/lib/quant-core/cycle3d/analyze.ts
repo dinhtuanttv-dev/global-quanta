@@ -4,6 +4,7 @@
 import type { Bar } from "../math";
 import { aggregate, closedIndex } from "../mtf3/series";
 import { analyzeCong0, type Cong0Analysis } from "../cong0/analyze";
+import type { Exchange } from "../cong0/types";
 import { sha256Hex, stableStringify } from "../cong0/hash";
 import { statusOf, RUNS, type RunRecord } from "../validation/registry";
 import type { EvidenceLevel } from "../phaseCore/evidence";
@@ -22,6 +23,7 @@ export interface AnalyzeCycle3DInput {
   daily: Bar[];
   asOf?: string;                  // YYYY-MM-DD; bỏ trống = phiên cuối
   cong0?: Cong0Analysis | null;   // bản đã tính của job quét (cùng chuỗi, cùng asOf)
+  exchange?: Exchange;            // sàn của mã: Cổng 0 dùng biên độ trần/sàn theo sàn khi phải tự tính
   lechHistory?: readonly boolean[]; // LECH_NGUOC của các tuần trước (job quét giữ)
   cfg?: Cycle3DConfig;
   runs?: readonly RunRecord[];
@@ -77,7 +79,7 @@ export function analyzeCycle3d(input: AnalyzeCycle3DInput): Cycle3DRecord {
   const trace: { W?: TimeCycleBar | null } = {};
   const all: Cycle3DView[] = [
     ...timed("weinstein", () => weinsteinViews(si, cfg)),
-    ...timed("cong0", () => { if (!c0) { try { c0 = analyzeCong0(daily, { ma: input.symbol }); c0At = last; } catch { c0 = null; } } return cong0Views(c0, cfg, c0 ? c0At : undefined); }),
+    ...timed("cong0", () => { if (!c0) { try { c0 = analyzeCong0(daily, { ma: input.symbol, exchange: input.exchange }); c0At = last; } catch { c0 = null; } } return cong0Views(c0, cfg, c0 ? c0At : undefined); }),
     ...timed("wyckoff", () => wyckoffViews(si, cfg, { skipD: ev.wOnly })),
     ...timed("timeCycle", () => timeCycleViews(si, cfg, statuses["C3D/H-ENS-3"], { skipD: ev.wOnly, trace: ev.trace ? trace : undefined })),
     ...timed("elliott", () => elliottViews(input.symbol, daily)),
@@ -114,11 +116,16 @@ export function labelEvidence(e: EnsembleRow, statuses: Record<string, EvidenceL
   return "MO_TA";
 }
 
+/** Mã lý do "không rõ" có nhãn tiếng Việt (phần trước dấu ":"). Cảnh báo khác (ví dụ CHUA_CO_BANG_KM) không phải lý do. */
+export const C3D_UNCLEAR_CODES: ReadonlySet<string> = new Set(["KHONG_CO_CAU_TRUC", "CHUA_PHAN_LOAI", "CHU_KY_YEU", "CHUA_DU_DU_LIEU", "KHUNG_KHONG_HO_TRO", "TUAN_DANG_CHAY", "CHUYEN_PHA_BAT_THUONG"]);
+export const unclearReason = (warnings: readonly string[] | undefined): string | null =>
+  warnings?.find((w) => C3D_UNCLEAR_CODES.has(w.split(":")[0])) ?? null;
+
 /** Một dòng gọn cho bảng quét (vài trăm byte / mã). trang_thai_bang_chung là của nhãn đồng thuận hiện tại. */
 export function summaryRow(r: Cycle3DRecord): Cycle3DSummaryRow {
   const huong = r.ensemble.huong ?? null;
   return { ma: r.symbol, asOf: r.asOf, nhan: r.ensemble.label, da_so: r.ensemble.majority, k: r.ensemble.k, n: r.ensemble.n, co: r.ensemble.flags,
     buyCap: r.ensemble.buyCap, w: Object.fromEntries(r.views.W.map((v) => [v.school, v.nativeLabel])), trang_thai_bang_chung: labelEvidence(r.ensemble, r.statuses),
     huong, trang_thai_huong: huong ? (r.statuses["C3D/H-ENS-1B"] ?? "MO_TA") : "MO_TA",
-    khong_ro: r.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => ({ s: v.school, ly_do: v.warnings?.[0] ?? null })) };
+    khong_ro: r.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => ({ s: v.school, ly_do: unclearReason(v.warnings) })) };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analyzeCycle3d, summaryRow } from "../analyze";
+import { analyzeCycle3d, summaryRow, unclearReason } from "../analyze";
 import { synthBars } from "../../cong0/synthetic";
 import fixture from "../../../ta-command-center/__fixtures__/ssiDaily800.json";
 import type { Bar } from "../../math";
@@ -51,7 +51,18 @@ describe("cycle3d · dòng tóm tắt giải thích phiếu không rõ", () => {
       const want = rec.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => v.school);
       expect(s.khong_ro!.map((u) => u.s)).toEqual(want);
       expect(s.khong_ro!.some((u) => u.s === "elliott")).toBe(false);
-      for (const u of s.khong_ro!) expect(u.ly_do).toBe(rec.views.W.find((v) => v.school === u.s)!.warnings?.[0] ?? null);
+      for (const u of s.khong_ro!) expect(u.ly_do).toBe(unclearReason(rec.views.W.find((v) => v.school === u.s)!.warnings));
     }
+  });
+  it("lý do không rõ: bỏ qua cảnh báo không phải lý do (CHUA_CO_BANG_KM của Weinstein), giữ mã có hậu tố", () => {
+    expect(unclearReason(["CHUA_CO_BANG_KM", "CHUA_DU_DU_LIEU"])).toBe("CHUA_DU_DU_LIEU");
+    expect(unclearReason(["CHUA_CO_BANG_KM"])).toBeNull();
+    expect(unclearReason(["TUAN_DANG_CHAY:P3", "PHA_LECH_S4"])).toBe("TUAN_DANG_CHAY:P3");
+    expect(unclearReason(undefined)).toBeNull();
+    // Chuỗi ngắn: Weinstein khung W là NA → lý do phải là CHUA_DU_DU_LIEU, không phải CHUA_CO_BANG_KM.
+    const s = summaryRow(analyzeCycle3d({ symbol: "S", daily: synthBars({ seed: 2 }).slice(0, 90) }));
+    for (const u of s.khong_ro ?? []) expect(u.ly_do).not.toBe("CHUA_CO_BANG_KM");
+    const w = (s.khong_ro ?? []).find((u) => u.s === "weinstein");
+    expect(w?.ly_do).toBe("CHUA_DU_DU_LIEU");
   });
 });

@@ -125,3 +125,59 @@ test("scanPhaseStack ghi bản Cổng 0 TRÙNG scanCong0 (kể cả Kết nối 
   const strip = ({ generatedAt, ...d }) => d;
   assert.deepEqual(strip(b), strip(a));
 });
+
+test("scanPhaseStack: danh sách bỏ qua và BẤT THƯỜNG của Cổng 0 trùng scanCong0 cả khi có mã lỗi (nạp lỗi, giá đứng yên, nến NaN, sàn HNX)", async () => {
+  const { createCong0Service } = await import("../src/market/cong0/cong0Service.js");
+  const flat = tradingDays(760).map((date) => ({ date, open: 10_000, high: 10_000, low: 10_000, close: 10_000, volume: 0 }));
+  const nan = dailySeries(11).map((b, i) => (i % 97 === 5 ? { ...b, close: NaN, high: NaN } : b));
+  // BAD: một nến có ngày hỏng — Cổng 0 vẫn tính được, cycle3d ném lỗi (bản cũ để mã này vừa có dòng Cổng 0 vừa nằm trong danh sách bỏ qua).
+  const bad = dailySeries(13).map((b, i) => (i === 500 ? { ...b, date: "xx" } : b));
+  const series = { FPT: dailySeries(3), HNXA: dailySeries(21), FLAT: flat, NANV: nan, BAD: bad, NEW: dailySeries(9, 100) };
+  const universe = [{ ticker: "FPT", exchange: "HOSE" }, { ticker: "HNXA", exchange: "HNX" }, { ticker: "ERR" }, { ticker: "FLAT" }, { ticker: "NANV" }, { ticker: "BAD" }, { ticker: "NEW" }];
+  const kv = new Map([["scanner:universe", { value: { tickers: universe } }]]);
+  const seriesSource = { async prepare() { return async (t) => { if (!series[t]) throw new Error("nạp lỗi"); return { bars: series[t] }; }; } };
+  const run = async (mode) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-sk-"));
+    const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {} };
+    const disk = createStructureDisk({ dir, log: { warn() {}, info() {} } });
+    const cong0 = createCong0Service({ service: { store }, now: () => NOW, disk, seriesSource });
+    if (mode === "cong0") await cong0.jobs.scanCong0();
+    else await createCycle3dService({ service: { store }, cong0, features: { cong0: true, cycle3d: true }, now: () => NOW, disk, seriesSource, log: { warn() {} } }).jobs.scanPhaseStack();
+    return cong0.summary();
+  };
+  const a = await run("cong0"), b = await run("stack");
+  assert.ok(a.skipped.includes("ERR") && a.skipped.includes("NEW"));
+  assert.ok(a.rows.some((r) => r.ma === "BAD"), "Cổng 0 tính được mã BAD");
+  for (const t of a.skipped) assert.ok(!a.rows.some((r) => r.ma === t), `${t} không được vừa có dòng vừa bị bỏ qua`);
+  assert.deepEqual([...b.skipped].sort(), [...a.skipped].sort());
+  assert.deepEqual(b.batThuong, a.batThuong);
+  const strip = ({ generatedAt, ...d }) => d;
+  assert.deepEqual(strip(b), strip(a));
+});
+
+test("detail: Cổng 0 trong bảng 3D dùng đúng sàn của mã (biên độ trần/sàn HNX), trùng Cổng 0 /cong0/:symbol", async () => {
+  const { createCong0Service } = await import("../src/market/cong0/cong0Service.js");
+  // Cứ 10 phiên có một phiên đóng đúng +7% và đóng ở giá cao nhất, kèm giá tham chiếu: là kẹt trần theo HOSE (mặc định) nhưng không theo HNX (10%).
+  const r = rng(31); let p = 30_000;
+  const bars = tradingDays(760).map((date, i) => {
+    const ref = p, up = i % 10 === 3;
+    p = up ? ref * 1.07 : Math.max(6000, ref * (1 + Math.sin(i / 60) * 0.006 + (r() - 0.5) * 0.025));
+    const high = up ? p : Math.max(ref, p) * 1.01, low = Math.min(ref, p) * 0.99;
+    return { date, open: ref, high, low, close: p, volume: 1e6 * (1 + r()), refPrice: ref, closeNominal: p, highNominal: high, lowNominal: low };
+  });
+  const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "HNXB", exchange: "HNX" }] } }]]);
+  const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {} };
+  const seriesSource = { async prepare() { return async () => ({ bars }); } };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-ex-"));
+  const disk = createStructureDisk({ dir, log: { warn() {}, info() {} } });
+  const cong0 = createCong0Service({ service: { store }, now: () => NOW, disk, seriesSource });
+  const svc = createCycle3dService({ service: { store }, cong0, features: { cong0: true, cycle3d: true }, now: () => NOW, disk, seriesSource, log: { warn() {} } });
+  const d = await svc.detail("HNXB");
+  const Q = await import("../src/market/vendor/quantCore.mjs");
+  const { toCong0Bars } = await import("../src/market/cong0/cong0Service.js");
+  const hnx = Q.analyzeCycle3d({ symbol: "HNXB", daily: toCong0Bars(bars), exchange: "HNX" });
+  const hose = Q.analyzeCycle3d({ symbol: "HNXB", daily: toCong0Bars(bars) });
+  const pick = (x) => JSON.stringify(["M", "W", "D"].map((f) => x.views[f].filter((v) => v.school === "cong0")));
+  assert.notEqual(pick(hnx), pick(hose), "chuỗi thử phải nhạy với sàn, nếu không test không kiểm được gì");
+  assert.equal(pick(d), pick(hnx), "bảng 3D phải dùng sàn HNX của mã");
+});

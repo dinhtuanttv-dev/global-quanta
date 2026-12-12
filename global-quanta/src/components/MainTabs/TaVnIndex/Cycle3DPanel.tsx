@@ -4,7 +4,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Boxes, ChevronDown } from "lucide-react";
 import { useCycle3dDetail, useCycle3dSummary, windowAllowed } from "../../../hooks/useCycle3d";
-import { C3D_FLAG_VI, C3D_LABEL_VI, C3D_SCHOOL_VI as SCHOOL_VI, C3D_STATE_VI, C3D_UNCLEAR_VI, ConsensusChip, EvidenceChip } from "./Cycle3dCells";
+import { C3D_FLAG_VI, C3D_LABEL_VI, C3D_SCHOOL_VI as SCHOOL_VI, C3D_STATE_VI, ConsensusChip, EvidenceChip, unclearWhy } from "./Cycle3dCells";
 
 const Cycle3DCube = lazy(() => import("./Cycle3DCube"));
 const LABELS = ["DONG_THUAN_4", "DONG_THUAN_3", "LECH_NGUOC", "CHUA_RO", "THIEU_TIN_HIEU"] as const;
@@ -28,7 +28,7 @@ function Detail({ symbol, onSelectTicker }: { symbol: string; onSelectTicker?: (
               <tr key={v.school} className="border-t border-slate-800/40" data-testid="c3d-school">
                 <td className="py-0.5 text-slate-300">{SCHOOL_VI[v.school] ?? v.school}</td>
                 <td className="py-0.5 font-mono text-slate-200">{v.nativeLabel}</td>
-                <td className="py-0.5 text-slate-400">{C3D_STATE_VI[v.state] ?? v.state}{v.state === "KHONG_RO" && v.votes && v.warnings?.[0] && C3D_UNCLEAR_VI[v.warnings[0]] ? <span className="block text-slate-500" data-testid="c3d-unclear-why">{C3D_UNCLEAR_VI[v.warnings[0]]}</span> : null}{v.window && showWin ? <span className="block text-teal-300" data-testid="c3d-window">cửa sổ đáy {v.window.from} → {v.window.to}{v.window.prob != null ? ` · ${(v.window.prob * 100).toFixed(0)}%` : ""}</span> : null}</td>
+                <td className="py-0.5 text-slate-400">{C3D_STATE_VI[v.state] ?? v.state}{v.state === "KHONG_RO" && v.votes && unclearWhy(v.warnings) ? <span className="block text-slate-500" data-testid="c3d-unclear-why">{unclearWhy(v.warnings)}</span> : null}{v.window && showWin ? <span className="block text-teal-300" data-testid="c3d-window">cửa sổ đáy {v.window.from} → {v.window.to}{v.window.prob != null ? ` · ${(v.window.prob * 100).toFixed(0)}%` : ""}</span> : null}</td>
               </tr>
             ))}
           </tbody>
