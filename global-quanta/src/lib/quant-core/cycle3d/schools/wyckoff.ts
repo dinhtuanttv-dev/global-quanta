@@ -48,9 +48,14 @@ function view(bars: Bar[], frame: "D" | "W", cfg: Cycle3DConfig, res: ProResult 
     invalidation: nz(s.side === "short" ? s.resistance : s.support), confidence: s.kind === "undetermined" ? 0.3 : 1, status: "MO_TA", votes: true, warnings };
 }
 
-export function wyckoffViews(input: SchoolInput, cfg: Cycle3DConfig): Cycle3DView[] {
+export function wyckoffViews(input: SchoolInput, cfg: Cycle3DConfig, opts: { skipD?: boolean } = {}): Cycle3DView[] {
   const wk = input.weekly.slice(0, input.wClosed + 1).slice(-LIMIT), d = input.daily.slice(-LIMIT);
   const wr = wk.length >= 30 ? wyckoffPro(wk, "W", PRO_PARAMS_V11.W) : null;
+  if (opts.skipD) {
+    const W = view(wk, "W", cfg, wr);
+    if (W.barIndex >= 0) W.barIndex = input.wClosed;
+    return [unclear("wyckoff", VERSION, "M" as Frame, "KHUNG_KHONG_HO_TRO"), W, unclear("wyckoff", VERSION, "D", "BO_QUA_KHUNG_D")];
+  }
   const dr = d.length >= 60 ? wyckoffPro(d, "D", PRO_PARAMS_V11.D, { weekSide: wr ? weekSideFn(wr, wk, d) : () => null }) : null;
   const W = view(wk, "W", cfg, wr), D = view(d, "D", cfg, dr);
   if (W.barIndex >= 0) W.barIndex = input.wClosed;       // chỉ số trên chuỗi đầy đủ, không phải trên phần đã cắt 750 nến

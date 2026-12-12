@@ -51,4 +51,9 @@ export interface EnsembleRow {
   label: EnsembleLabel;
   flags: EnsembleFlag[];
   buyCap: BuyCap;               // giới hạn trên cho tín hiệu mua của Cổng 0; không bao giờ nâng
+  /**
+   * Biến thể (b) của tài liệu tích hợp 11.2, chỉ theo hướng: TICH_LUY và PHAN_PHOI coi là trung tính. TANG khi ≥ 2 phiếu TANG, không phiếu GIAM,
+   * n ≥ 3 phiếu hợp lệ (đối xứng cho GIAM). Kiểm định riêng bằng C3D/H-ENS-1B; trước đó chỉ MÔ TẢ. Không ảnh hưởng label hay buyCap.
+   */
+  huong?: "TANG" | "GIAM" | null;
 }

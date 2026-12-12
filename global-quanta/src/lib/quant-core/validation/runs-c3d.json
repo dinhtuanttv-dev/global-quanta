@@ -1,0 +1,5 @@
+{
+  "ruleVersion": "c3d-1.3.0",
+  "note": "Chưa có lần chạy. scripts/cycle3d-lock-run.ts ghi runs-c3d.json sau lần chạy tập khóa DUY NHẤT; chép tệp đó vào đây và commit. Lần chạy dev chỉ ghi dataset \"dev\" (THU_NGHIEM).",
+  "runs": []
+}

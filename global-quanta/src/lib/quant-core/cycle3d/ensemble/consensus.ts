@@ -64,7 +64,16 @@ export function consensus(views: Cycle3DView[], groups: readonly (readonly strin
   const buyCap: BuyCap =
     flags.includes("PHA_LECH_S4") ? "CO_DIEU_KIEN" :
     flags.includes("LECH_NGUOC") && ctx.ens2Status === "DA_KIEM_DINH" ? "CO_DIEU_KIEN" : "KHONG_DOI";
-  return { frame: "W", majority, k, n, label, flags, buyCap };
+  return { frame: "W", majority, k, n, label, flags, buyCap, huong: directionOnly(ballots, n) };
+}
+
+/** Biến thể (b): chỉ đếm hướng. Hàm riêng để test và để báo cáo dev so hai biến thể trên cùng phiếu. */
+export function directionOnly(ballots: readonly { state: CanonicalState }[], n = ballots.length): "TANG" | "GIAM" | null {
+  if (n < 3) return null;
+  const up = ballots.filter((b) => b.state === "TANG").length, dn = ballots.filter((b) => b.state === "GIAM").length;
+  if (up >= 2 && dn === 0) return "TANG";
+  if (dn >= 2 && up === 0) return "GIAM";
+  return null;
 }
 
 /** Áp giới hạn trên lên mức phù hợp của Cổng 0: chỉ có thể giữ nguyên hoặc hạ về "có điều kiện". */

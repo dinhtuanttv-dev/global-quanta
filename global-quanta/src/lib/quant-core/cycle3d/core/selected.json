@@ -1,0 +1,6 @@
+{
+  "ruleVersion": "c3d-1.3.0",
+  "status": "TAM",
+  "note": "Chưa chọn trên dev. Sau khi chạy scripts/cycle3d-dev-run.ts, chép selected.candidate.json vào đây rồi commit TRƯỚC khi lập tệp đăng ký trước.",
+  "values": {}
+}

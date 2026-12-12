@@ -2,6 +2,7 @@
 // nó suy ra từ các lần chạy đã ghi (runs). Chỉ lần chạy trên tập khóa, gắn mã commit của đặc tả đăng ký trước, mới lên DA_KIEM_DINH.
 // Kết quả cũ (MTF v3, cashGate, RON) ghi lại đúng như tệp kết quả trong repo, với đường dẫn nguồn.
 import { benjaminiHochberg } from "../cong0/gate1/stats";
+import c3dRunsFile from "./runs-c3d.json";
 import type { EvidenceLevel } from "../phaseCore/evidence";
 
 export type HypFamily = "mtf3" | "cashGate" | "ron" | "cong0" | "cycle3d-ens" | "cycle3d-entry";
@@ -40,7 +41,8 @@ export const HYPOTHESES: readonly HypothesisDef[] = [
   { id: "RON/IC", system: "Risk-On Index", family: "ron", primary: true, statement: "RON dự báo lợi suất VN-Index", criterion: "IC có KTC95 không chứa 0, cùng dấu hai nửa", prereg: RON },
   { id: "C0/TC-1", system: "Cổng 0 v0.4", family: "cong0", primary: true, statement: "Sự kiện mua phù hợp của Cổng 0 có lợi suất vượt dương sau phí", criterion: "TC-1: hiệu ứng ≥ 0,5%, n ≥ 200, cận dưới KTC90 > 0, hai nửa cùng dấu", prereg: C0, gates: "Nhãn mua Cổng 0 lên ĐÃ KIỂM ĐỊNH" },
   { id: "C0/TC-2", system: "Cổng 0 v0.4", family: "cong0", primary: true, statement: "Máy pha ổn định: ≤ 8 lần đổi pha / năm, ≤ 25% hủy, trễ ≤ 3 tuần", criterion: "TC-2", prereg: C0 },
-  { id: "C3D/H-ENS-1", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Lần đầu đồng thuận TANG (k ≥ 3) có lợi suất vượt 20 phiên dương sau phí", criterion: "TC-1", prereg: C3D, gates: "Nhãn đồng thuận TANG lên ĐÃ KIỂM ĐỊNH" },
+  { id: "C3D/H-ENS-1", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Lần đầu đồng thuận TANG (k ≥ 3) có lợi suất vượt 20 phiên dương sau phí", criterion: "TC-1 và BH q 0,1 cùng H-ENS-1B (hai biến thể đồng thuận)", prereg: C3D, gates: "Nhãn đồng thuận TANG lên ĐÃ KIỂM ĐỊNH" },
+  { id: "C3D/H-ENS-1B", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Biến thể chỉ theo hướng: lần đầu ≥ 2 phiếu TANG, không phiếu GIAM, n ≥ 3 có lợi suất vượt 20 phiên dương sau phí", criterion: "TC-1 và BH q 0,1 cùng H-ENS-1", prereg: C3D, gates: "Nhãn hướng TANG lên ĐÃ KIỂM ĐỊNH" },
   { id: "C3D/H-ENS-2", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Tín hiệu mua Cổng 0 khi đồng thuận cao tốt hơn khi đồng thuận thấp", criterion: "chênh lệch cao − thấp, cận dưới KTC90 > 0", prereg: C3D, gates: "Bật quy tắc hạ LECH_NGUOC (buyCap CO_DIEU_KIEN)" },
   { id: "C3D/H-ENS-3", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Cửa sổ thời gian trúng đáy nhiều hơn placebo thời gian", criterion: "lift ≥ 1,2 và cận dưới KTC90 > 1", prereg: C3D, gates: "Hiện cửa sổ thời gian; không đạt thì ẩn" },
   { id: "C3D/H-ENS-4", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Lần đầu đồng thuận GIAM (k ≥ 3) có lợi suất vượt 20 phiên âm", criterion: "cận trên KTC90 < 0", prereg: C3D, gates: "Nhãn đồng thuận GIAM dùng làm cảnh báo thoát" },
@@ -49,8 +51,22 @@ export const HYPOTHESES: readonly HypothesisDef[] = [
   { id: "C3D/H-REG-1", system: "cycle3d v1.3", family: "cycle3d-entry", primary: false, statement: "Lọc theo chế độ HMM giữ lại nhóm tốt hơn nhóm bỏ", criterion: "giữ − bỏ cận dưới KTC90 > 0 và TB nhóm giữ > 0, BH q 0,1", prereg: C3D, gates: "HMM thay regime.js làm cổng thị trường" },
 ];
 
-/** Lần chạy đã có, ghi đúng như tệp kết quả trong repo. */
-export const RUNS: readonly RunRecord[] = [
+/** Lần chạy của cycle3d (validation/runs-c3d.json, do scripts/cycle3d-lock-run.ts sinh). Kiểm khuôn khi nạp: sai thì ném lỗi, không nhận một phần. */
+export function parseRunsFile(f: unknown): RunRecord[] {
+  const o = f as { runs?: unknown };
+  if (!o || !Array.isArray(o.runs)) throw new Error("runs-c3d.json: thiếu mảng runs");
+  const ids = new Set(HYPOTHESES.map((h) => h.id));
+  return o.runs.map((r, i) => {
+    const x = r as RunRecord;
+    const bad = !x || typeof x.id !== "string" || !ids.has(x.id) || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)) || !["dev", "lock", "legacy"].includes(x.dataset)
+      || !["DAT", "KHONG_DAT", "KHONG_KET_LUAN"].includes(x.verdict) || (x.p !== null && typeof x.p !== "number") || typeof x.summary !== "string" || typeof x.source !== "string"
+      || (x.dataset === "lock" && (typeof x.specCommit !== "string" || !/^[0-9a-f]{7,40}$/.test(x.specCommit)));
+    if (bad) throw new Error(`runs-c3d.json: dòng ${i} sai khuôn (${JSON.stringify(r).slice(0, 120)})`);
+    return { id: x.id, date: x.date, dataset: x.dataset, verdict: x.verdict, universe: x.universe ?? null, specCommit: x.specCommit ?? null, p: x.p ?? null, summary: x.summary, source: x.source };
+  });
+}
+
+const LEGACY_RUNS: readonly RunRecord[] = [
   { id: "MTF3/H1", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.093, summary: "+1,03% [−0,47%; +2,64%] n 845, q 0,558", source: MTF },
   { id: "MTF3/H2", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.857, summary: "−1,81% n 47, q 0,989", source: MTF },
   { id: "MTF3/H3", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.989, summary: "−2,80% n 76, q 0,989", source: MTF },
@@ -60,6 +76,9 @@ export const RUNS: readonly RunRecord[] = [
   ...(["H1", "H1b", "H2", "H3"] as const).map((h): RunRecord => ({ id: `CG/${h}`, date: "2026-11-05", dataset: "legacy", verdict: "KHONG_DAT", universe: null, specCommit: null, p: null, summary: "pass = false (cg-r1-report.json)", source: "backend/src/market/cashGate/cg-r1-report.json" })),
   { id: "RON/IC", date: "2026-10-16", dataset: "legacy", verdict: "KHONG_DAT", universe: null, specCommit: null, p: null, summary: "IC +0,049, KTC95 chứa 0, đổi dấu giữa hai nửa", source: RON },
 ];
+
+/** Lần chạy đã có, ghi đúng như tệp kết quả trong repo (kết quả cũ + runs-c3d.json). */
+export const RUNS: readonly RunRecord[] = [...LEGACY_RUNS, ...parseRunsFile(c3dRunsFile)];
 
 export const hypothesis = (id: string) => HYPOTHESES.find((h) => h.id === id) ?? null;
 
