@@ -1,6 +1,6 @@
 // DA2 — lớp khói WebGL: hàm thuần + gắn/gỡ lớp hạt trên GenieScene (fallback 2D khi không có WebGL / mất ngữ cảnh).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { glCount, hslToRgb, GlSmoke } from "./glSmoke";
+import { bodyAlpha, bodySize, freeAlpha, glCount, hslToRgb, GlSmoke } from "./glSmoke";
 import { GenieScene, type ParticleLayer, type SmokeFrame } from "./scene";
 import { smokeParams } from "../core/smoke";
 
@@ -21,6 +21,16 @@ describe("glSmoke thuần", () => {
     expect(glCount(1400)).toBe(4200);
     expect(glCount(5000)).toBe(8000);
     expect(glCount(10)).toBe(300);
+  });
+  it("độ sáng thân theo mật độ: giữ 0,6 ở 1920 bậc cao, tối hơn khi thân nhỏ, sáng hơn khi ít hạt, trong biên", () => {
+    expect(bodyAlpha(4836, 155)).toBeCloseTo(0.6, 2);
+    expect(bodyAlpha(4836, 90)).toBeLessThan(0.25);
+    expect(bodyAlpha(930, 155)).toBe(1);
+    expect(bodyAlpha(100000, 30)).toBe(0.12);
+  });
+  it("khói tự do + cỡ hạt thân theo kích thước cảnh / mật độ; 1920 bậc cao giữ nguyên", () => {
+    expect(freeAlpha(155)).toBe(1); expect(freeAlpha(90)).toBeLessThan(0.4); expect(freeAlpha(10)).toBe(0.3);
+    expect(bodySize(4836, 155)).toBeCloseTo(5); expect(bodySize(930, 155)).toBeGreaterThan(10); expect(bodySize(4836, 60)).toBe(4);
   });
   it("hslToRgb khớp màu chuẩn", () => {
     const r = hslToRgb(0, 100, 50), g = hslToRgb(120, 100, 50), grey = hslToRgb(42, 0, 70);

@@ -16,7 +16,7 @@ import { GenieScene, type TickerItem } from "./scene";
 import { WishTray } from "./WishTray";
 import { LedgerPanel, MoodPanel } from "./panels";
 import { Letterbox, LiquidDefs, Subtitle, liquidGlassSupported } from "./cine";
-import { morphCard, runTrail, wordTimes } from "./fx";
+import { morphCard, runTrail, trapTarget, wordTimes } from "./fx";
 import { digitText } from "../core/digits";
 import { AmbientAudio } from "../core/audio";
 
@@ -152,7 +152,15 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
 
   // Esc đóng; con trỏ -> mắt nhìn theo.
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); dispatch({ type: "DISMISS" }); } };
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); dispatch({ type: "DISMISS" }); return; }
+      // DA6: hộp thoại modal giữ tiêu điểm bên trong (Tab / Shift+Tab vòng quanh), không lọt ra trang phía sau.
+      if (e.key === "Tab") {
+        const root = document.querySelector<HTMLElement>('[data-testid="genie-stage"]'); if (!root) return;
+        const to = trapTarget(root, document.activeElement, e.shiftKey);
+        if (to) { e.preventDefault(); to.focus(); }
+      }
+    };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
   useEffect(() => { const t = window.setTimeout(() => inputRef.current?.focus(), 300); return () => window.clearTimeout(t); }, []);

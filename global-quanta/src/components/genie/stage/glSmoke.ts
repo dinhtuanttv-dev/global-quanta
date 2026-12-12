@@ -14,6 +14,22 @@ import { glyphSet, layoutGlyphs } from "../core/digits";
 /** Số hạt GPU theo số hạt 2D (GPU gánh gấp 3, trần 8.000 để máy yếu vẫn ≥ 50 FPS). */
 export function glCount(count2d: number): number { return Math.max(300, Math.min(8000, Math.round(count2d * 3))); }
 
+/**
+ * DA6: độ sáng hạt thân theo MẬT ĐỘ trên diện tích (số hạt thân / bodyScale²) để thân không cháy trắng ở màn nhỏ và không
+ * thưa tối ở bậc thấp / giảm hoạt ảnh. Hiệu chỉnh: 1920 px bậc cao (≈ 4.836 hạt thân, bodyScale ≈ 155) giữ 0,6 như DA2–DA5.
+ */
+export function bodyAlpha(nBody: number, bodyScale: number): number {
+  const k = (0.6 * 4836) / (155 * 155);
+  return Math.max(0.12, Math.min(1, (k * bodyScale * bodyScale) / Math.max(1, nBody)));
+}
+
+/** DA6: khói tự do đặc lại khi cảnh thấp (đường bay ngắn) -> giảm sáng theo diện tích cảnh. */
+export function freeAlpha(bodyScale: number): number { const r = bodyScale / 155; return Math.max(0.3, Math.min(1, r * r)); }
+/** DA6: cỡ hạt thân (px) — ít hạt / thân to thì hạt to hơn để thân không thưa; 5 px ở 1920 bậc cao. */
+export function bodySize(nBody: number, bodyScale: number): number {
+  return 5 * Math.max(0.8, Math.min(2.2, Math.sqrt(4836 / Math.max(1, nBody)) * (bodyScale / 155)));
+}
+
 /** hsl (độ, %, %) -> rgb 0..1 — thuần, để test. */
 export function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const S = s / 100, L = l / 100, k = (n: number) => (n + h / 30) % 12, a = S * Math.min(L, 1 - L);
@@ -29,7 +45,7 @@ const ADD_PM = { ...ADD, blendSrc: OneFactor } as const;
 const VERT = /* glsl */ `
 attribute vec3 aSeed; // seed 0..1, tuổi thọ (giây), pha 0..1
 attribute vec3 aGlyph; // DA5: chỉ số ký tự (−1 = không), tâm ô chữ (toạ độ thân chuẩn hoá)
-uniform float uLens, uLensR, uGlyphOn;
+uniform float uLens, uLensR, uGlyphOn, uBodyK, uFreeK, uBodySize;
 uniform vec2 uPtrPx;
 varying float vGlyph, vLens;
 uniform float uNorm, uClock, uT, uCx, uMouthY, uScale, uBodyCy, uFormed, uSwirl, uBreathe, uPoint, uPx, uRise;
@@ -51,7 +67,7 @@ void main() {
   p += curl(p * 0.006 + 3.1, uClock * 0.15) * uScale * 0.22 * uSwirl * life;
   // Độ sáng chuẩn hoá theo mật độ hạt GPU (uNorm ≈ số hạt 2D / số hạt GPU) để cộng sáng không cháy trắng;
   // khi thân đã thành hình, khói tự do lùi lại làm nền (đầu ĐĂNG không bị cột khói che).
-  float freeA = sin(3.14159 * life) * 0.45 * uNorm * (1.0 - 0.6 * uFormed), freeS = 6.0 + life * 26.0;
+  float freeA = sin(3.14159 * life) * 0.45 * uNorm * uFreeK * (1.0 - 0.6 * uFormed), freeS = 6.0 + life * 26.0;
   vA = freeA;
   float size = freeS;
   vGlyph = -1.0; vLens = 0.0;
@@ -66,8 +82,8 @@ void main() {
     float order = 1.0 - (n.y + 0.86) / 1.66;
     float fi = smoothstep(0.0, 1.0, clamp(uFormed * 1.6 - order * 0.6, 0.0, 1.0));
     p = mix(p, tgt, fi);
-    vA = mix(freeA, (0.55 * uFormed + 0.05) * min(1.0, uNorm * 1.8), fi);
-    size = mix(freeS, 5.0, fi);
+    vA = mix(freeA, (0.55 * uFormed + 0.05) * uBodyK, fi);
+    size = mix(freeS, uBodySize, fi);
     // DA5 khói chữ số: trong kính lúp quanh con trỏ, hạt chữ xếp vào ô và hiện ký tự thật; hạt khác lùi lại cho dễ đọc.
     if (uLens > 0.0 && uGlyphOn > 0.5) {
       float k = uLens * fi * (1.0 - smoothstep(uLensR * 0.55, uLensR, distance(p, uPtrPx)));
@@ -122,7 +138,7 @@ export class GlSmoke implements ParticleLayer {
   private clock = 0; private lastT = -1;
   private bloom = true;
   private cine: CineFx;
-  private cloud: [number, number][] = []; private glyphText = ""; private atlas: CanvasTexture | null = null;
+  private cloud: [number, number][] = []; private nBody = 1; private glyphText = ""; private atlas: CanvasTexture | null = null;
   lost = false;
   /** DA3: đèn 3D do lớp này vẽ -> cảnh 2D chỉ vẽ lửa + núm. */
   readonly lamp3d = true;
@@ -135,7 +151,7 @@ export class GlSmoke implements ParticleLayer {
       uNorm: { value: 1 / 3 }, uClock: { value: 0 }, uT: { value: 0 }, uCx: { value: 0 }, uMouthY: { value: 0 }, uScale: { value: 1 }, uBodyCy: { value: 0 },
       uFormed: { value: 0 }, uSwirl: { value: 1 }, uBreathe: { value: 0 }, uPoint: { value: 0 }, uPx: { value: 1 }, uRise: { value: 100 },
       uRes: { value: new Vector2(1, 1) }, uColor: { value: new Vector3(1, 0.8, 0.4) }, uAlpha: { value: 1 },
-      uLens: { value: 0 }, uLensR: { value: 120 }, uGlyphOn: { value: 0 }, uPtrPx: { value: new Vector2(-9999, -9999) }, uCols: { value: 1 }, tAtlas: { value: null },
+      uBodyK: { value: 0.6 }, uFreeK: { value: 1 }, uBodySize: { value: 5 }, uLens: { value: 0 }, uLensR: { value: 120 }, uGlyphOn: { value: 0 }, uPtrPx: { value: new Vector2(-9999, -9999) }, uCols: { value: 1 }, tAtlas: { value: null },
     };
     this.mat = new ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, ...ADD });
     this.pts = new Points(this.geo, this.mat); this.pts.frustumCulled = false; this.scene.add(this.pts);
@@ -152,7 +168,7 @@ export class GlSmoke implements ParticleLayer {
 
   setCount(count2d: number) {
     const n = glCount(count2d); this.mat.uniforms.uNorm.value = count2d / n; if (n === this.n) return; this.n = n;
-    const cloud = bodyCloud(Math.round(n * 0.62)); this.cloud = cloud;
+    const cloud = bodyCloud(Math.round(n * 0.62)); this.cloud = cloud; this.nBody = cloud.length;
     const pos = new Float32Array(n * 3), seed = new Float32Array(n * 3);
     let s = 1234567; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < n; i++) {
@@ -210,6 +226,8 @@ export class GlSmoke implements ParticleLayer {
     u.uClock.value = this.clock; u.uT.value = f.t; u.uCx.value = f.cx; u.uMouthY.value = f.mouthY; u.uScale.value = f.bodyScale;
     u.uBodyCy.value = f.bodyCy; u.uFormed.value = f.formed; u.uSwirl.value = f.swirl; u.uBreathe.value = f.breathe;
     u.uPoint.value = f.pointDir; u.uRise.value = f.mouthY + 20;
+    u.uBodyK.value = bodyAlpha(this.nBody, f.bodyScale);
+    u.uFreeK.value = freeAlpha(f.bodyScale); u.uBodySize.value = bodySize(this.nBody, f.bodyScale);
     u.uLens.value = f.lens; u.uLensR.value = Math.max(90, f.bodyScale * 0.7);
     (u.uPtrPx.value as Vector2).set((f.pointer.x + 1) / 2 * this.W, (f.pointer.y + 1) / 2 * this.H);
     const [r, g, b] = f.grey ? [0.7, 0.7, 0.7] : hslToRgb(f.hue, 85, 62);
