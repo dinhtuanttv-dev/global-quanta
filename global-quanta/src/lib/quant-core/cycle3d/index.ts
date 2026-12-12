@@ -8,4 +8,4 @@ export { pairKappas, groupsByKappa } from "./ensemble/redundancy";
 export { timeCycleSeries, TIME_CYCLE_W1, TIME_CYCLE_D1 } from "./schools/timeCycleCore";
 export { trajectory3d, type Trajectory, type TrajPoint } from "./trajectory";
 // Kiểm định (validate/*) không xuất ở đây: chỉ script dev / tập khóa dùng, không vào bundle Gateway.
-export { cycle3dHistory, consensusTone, consensusEvents, swingPivots, EVENT_COOLDOWN_W, type WeekState, type ConsensusTone, type ConsensusEvent, type SwingPivot } from "./history";
+export { cycle3dHistory, cycle3dHistoryIter, consensusTone, consensusEvents, swingPivots, EVENT_COOLDOWN_W, type WeekState, type ConsensusTone, type ConsensusEvent, type SwingPivot } from "./history";

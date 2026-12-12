@@ -9036,15 +9036,15 @@ function trajectory3d(daily, o = {}) {
 
 // src/lib/quant-core/cycle3d/history.ts
 var TRAJ_FIRST_W = 39;
-function cycle3dHistory(daily, o) {
+function* cycle3dHistoryIter(daily, o) {
   const weeks = o.weeks ?? 104, cfg = o.cfg ?? CYCLE3D_CONFIG;
-  if (!daily.length) return [];
+  if (!daily.length) return;
   const d = daily;
   const wk = aggregate(d, "W"), wIdx = closedIndex(d, wk, "W");
   const first = /* @__PURE__ */ new Map();
   for (let t = 0; t < d.length; t++) if (wIdx[t] >= 0 && !first.has(wIdx[t])) first.set(wIdx[t], t);
   const last = wIdx[d.length - 1];
-  if (last < 0) return [];
+  if (last < 0) return;
   let c0 = o.cong0 ?? null;
   if (!c0) {
     try {
@@ -9054,7 +9054,6 @@ function cycle3dHistory(daily, o) {
     }
   }
   const schools = (o.schools ?? VOTERS).filter((s2) => s2 !== "elliott");
-  const out = [];
   for (let i = Math.max(TRAJ_FIRST_W, last - weeks + 1); i <= last; i++) {
     const t = first.get(i);
     if (t == null) continue;
@@ -9063,9 +9062,11 @@ function cycle3dHistory(daily, o) {
     const votes = {};
     for (const v of rec.views.W) if (v.votes) votes[v.school] = v.state;
     const e = rec.ensemble;
-    out.push({ date: wk[i].date.slice(0, 10), asOf, votes, label: e.label, majority: e.majority, k: e.k, n: e.n, flags: e.flags.slice() });
+    yield { date: wk[i].date.slice(0, 10), asOf, votes, label: e.label, majority: e.majority, k: e.k, n: e.n, flags: e.flags.slice() };
   }
-  return out;
+}
+function cycle3dHistory(daily, o) {
+  return [...cycle3dHistoryIter(daily, o)];
 }
 export {
   CAU_HINH_V04 as CONG0_CONFIG,
@@ -9119,6 +9120,7 @@ export {
   convergenceAt,
   cycle3dConfigHash,
   cycle3dHistory,
+  cycle3dHistoryIter,
   cycle3dStatuses,
   summaryRow as cycle3dSummaryRow,
   decisionAt as decision3At,

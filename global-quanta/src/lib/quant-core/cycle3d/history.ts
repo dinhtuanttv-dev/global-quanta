@@ -25,20 +25,21 @@ export interface HistoryOpts { symbol: string; weeks?: number; cong0?: Cong0Anal
 /** Trạng thái `weeks` tuần đã đóng gần nhất. Khoảng 3–4 ms mỗi tuần (đo 104 tuần ≈ 0,35 s trên chuỗi 760 phiên). */
 /** Chỉ số tuần đầu tiên có điểm quỹ đạo với tham số mặc định (MA30, dốc 10 tuần): 30 − 1 + 10. */
 const TRAJ_FIRST_W = 39;
-export function cycle3dHistory(daily: readonly Bar[], o: HistoryOpts): WeekState[] {
+/** Từng tuần một, theo thứ tự thời gian. Gateway dùng bản lặp này để nhường vòng lặp sự kiện giữa các tuần (mỗi tuần vài ms,
+ *  cả 104 tuần ~0,3 s trên máy, chậm hơn nhiều lần trên Railway): API và luồng giá trực tiếp không bị chặn trong lúc tính. */
+export function* cycle3dHistoryIter(daily: readonly Bar[], o: HistoryOpts): Generator<WeekState, void, void> {
   const weeks = o.weeks ?? 104, cfg = o.cfg ?? CYCLE3D_CONFIG;
-  if (!daily.length) return [];
+  if (!daily.length) return;
   const d = daily as Bar[];
   const wk = aggregate(d, "W"), wIdx = closedIndex(d, wk, "W");
   // Phiên đầu tiên mà tuần i được coi là đã đóng.
   const first = new Map<number, number>();
   for (let t = 0; t < d.length; t++) if (wIdx[t] >= 0 && !first.has(wIdx[t])) first.set(wIdx[t], t);
   const last = wIdx[d.length - 1];
-  if (last < 0) return [];
+  if (last < 0) return;
   let c0: Cong0Analysis | null = o.cong0 ?? null;
   if (!c0) { try { c0 = analyzeCong0(d, { ma: o.symbol, exchange: o.exchange }); } catch { c0 = null; } }
   const schools = (o.schools ?? VOTERS).filter((s) => s !== "elliott");
-  const out: WeekState[] = [];
   // Cùng cửa sổ với trajectory3d: bỏ tuần chưa đủ 40 nến tuần (MA30 + 10 tuần dốc), vì tuần đó không có điểm trên hình 3D.
   for (let i = Math.max(TRAJ_FIRST_W, last - weeks + 1); i <= last; i++) {
     const t = first.get(i);
@@ -48,9 +49,12 @@ export function cycle3dHistory(daily: readonly Bar[], o: HistoryOpts): WeekState
     const votes: Partial<Record<School, CanonicalState>> = {};
     for (const v of rec.views.W) if (v.votes) votes[v.school] = v.state;
     const e = rec.ensemble;
-    out.push({ date: wk[i].date.slice(0, 10), asOf, votes, label: e.label, majority: e.majority, k: e.k, n: e.n, flags: e.flags.slice() });
+    yield { date: wk[i].date.slice(0, 10), asOf, votes, label: e.label, majority: e.majority, k: e.k, n: e.n, flags: e.flags.slice() };
   }
-  return out;
+}
+
+export function cycle3dHistory(daily: readonly Bar[], o: HistoryOpts): WeekState[] {
+  return [...cycle3dHistoryIter(daily, o)];
 }
 
 /** Trạng thái đồng thuận để tô màu: TANG / GIAM / TICH_LUY / PHAN_PHOI khi có đồng thuận (≥ 3 phiếu), LECH khi lệch ngược, còn lại KHONG_RO. */
