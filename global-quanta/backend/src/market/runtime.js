@@ -298,6 +298,8 @@ export function getMarketRuntime() {
   jobs.restoreLedgers = () => ledgerBackup.restoreMissing();
   // Bù phiên lỡ (sự cố 13/11/2026): khi khởi động, 06:30 và 18:30 mỗi ngày (cả ngày nghỉ).
   jobs.sessionCatchUp = createSessionCatchUp({ jobs, store,
+    // Cổng 0: bản tóm tắt thiếu/cũ hơn Siêu Quét (deploy mới, lỡ lượt 15:50) -> dựng ngay, không chờ ngày giao dịch kế tiếp.
+    followUps: [{ name: "scanCong0", asOf: async () => (await cong0.summary())?.asOf ?? null }],
     // Nến VN-Index của phiên đã hợp lệ (giá > 0) — điều kiện để quét lại trạng thái chỉ số.
     indexReady: async (date) => ((await service.getOhlcv({ symbol: "VNINDEX", limit: 10 })).bars ?? []).some((b) => b.date === date && b.close > 0) });
   jobs.sessionCatchUpLate = jobs.sessionCatchUp;
