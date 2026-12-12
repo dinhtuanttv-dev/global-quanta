@@ -60,13 +60,48 @@ export function toCong0Bars(bars) {
 }
 
 /** Tài liệu tóm tắt Cổng 0 từ các dòng đã tính (dùng chung cho scanCong0 và scanPhaseStack). */
+/**
+ * BẤT THƯỜNG (Q-13) — bộ đếm dùng chung cho scanCong0 và scanPhaseStack. Ngoài tổng (so / nenW1, cách đo cũ), đếm thêm để theo dõi
+ * đúng câu hỏi của Q-13 mà không đổi quy tắc v0.4:
+ *   oCam      số nến theo từng ô cấm (P1>P4, P4>P6 …)
+ *   dot       số ĐỢT: các tuần liên tiếp khớp cùng một ô gộp thành một (một chuyển bị cấm "muốn xảy ra")
+ *   chuyen    số chuyển pha W1 thật (không tính INIT) — mẫu số của "5% số chuyển W1"
+ *   truocMocKhoa  cùng các số đó chỉ trên tuần trước 01/01/2025 (tập phát triển; tập khóa từ 2025 không dùng để sửa ma trận)
+ */
+export const CONG0_LOCK_START = "2025-01-01";
+export function newAnomalyAcc() {
+  const part = () => ({ so: 0, nenW1: 0, dot: 0, chuyen: 0 });
+  return { ...part(), oCam: {}, truocMocKhoa: part() };
+}
+export function addAnomalies(acc, a) {
+  const wb = a.frames.w1.bars, dev = (w) => String(wb[w]?.date ?? "").slice(0, 10) < CONG0_LOCK_START;
+  acc.so += a.phaseRun.anomalies.length; acc.nenW1 += wb.length;
+  for (let w = 0; w < wb.length; w++) if (dev(w)) acc.truocMocKhoa.nenW1++;
+  for (const t of a.phaseRun.transitions) {
+    if (t.kind === "INIT") continue;
+    acc.chuyen++; if (String(t.date).slice(0, 10) < CONG0_LOCK_START) acc.truocMocKhoa.chuyen++;
+  }
+  let prev = null;
+  for (const x of a.phaseRun.anomalies) {
+    acc.oCam[x.cell] = (acc.oCam[x.cell] ?? 0) + 1;
+    const d = dev(x.w);
+    if (d) acc.truocMocKhoa.so++;
+    if (!(prev && prev.cell === x.cell && x.w === prev.w + 1)) { acc.dot++; if (d) acc.truocMocKhoa.dot++; }
+    prev = x;
+  }
+  return acc;
+}
+const ratios = (p) => ({ ...p, tyLe: p.nenW1 ? p.so / p.nenW1 : null, tyLeDot: p.chuyen ? p.dot / p.chuyen : null });
+
 export function cong0DocFrom({ rows, skipped, anomalies, cfgHash, now }) {
   const asOf = rows.reduce((m, r) => (r.asOf > m ? r.asOf : m), "");
   return {
     engine: "cong0", ruleVersion: Q.CONG0_RULE_VERSION, cfgHash, generatedAt: new Date(now).toISOString(), asOf,
     evidence: "MO_TA", rows, skipped, tuyenBo: Q.CONG0_TUYEN_BO,
     // Q-13: tỷ lệ chuyển pha bị cấm (BẤT THƯỜNG) trên số nến W1; > 5% trên tập phát triển thì sửa ma trận ở phiên bản quy tắc mới.
-    batThuong: { so: anomalies.so, nenW1: anomalies.nenW1, tyLe: anomalies.nenW1 ? anomalies.so / anomalies.nenW1 : null },
+    // tyLe giữ nghĩa cũ (nến bất thường / nến W1); các trường còn lại là phân rã để đọc Q-13 (chỉ mô tả, không đổi quy tắc).
+    batThuong: { ...ratios({ so: anomalies.so, nenW1: anomalies.nenW1, dot: anomalies.dot ?? 0, chuyen: anomalies.chuyen ?? 0 }),
+      oCam: anomalies.oCam ?? {}, truocMocKhoa: anomalies.truocMocKhoa ? ratios(anomalies.truocMocKhoa) : null, mocKhoa: CONG0_LOCK_START },
   };
 }
 
@@ -131,7 +166,7 @@ export function createCong0Service({ service, corporateActions, now = Date.now, 
         const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
         if (!universe.length) throw new Error("Chưa có universe.");
         const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare(universe.map((u) => u.ticker));
-        const rows = [], skipped = [], anomalies = { so: 0, nenW1: 0 };
+        const rows = [], skipped = [], anomalies = newAnomalyAcc();
         let cfgHash = null;
         for (const u of universe) {
           try {
@@ -142,7 +177,7 @@ export function createCong0Service({ service, corporateActions, now = Date.now, 
             cfgHash = a.cfgHash;
             const row = a.summary();
             if (row) rows.push(row); else skipped.push(u.ticker);
-            anomalies.so += a.phaseRun.anomalies.length; anomalies.nenW1 += a.frames.w1.bars.length;
+            addAnomalies(anomalies, a);
           } catch { skipped.push(u.ticker); }
           await new Promise((res) => setImmediate(res)); // nhường vòng lặp sự kiện: API vẫn phản hồi trong lúc quét
         }

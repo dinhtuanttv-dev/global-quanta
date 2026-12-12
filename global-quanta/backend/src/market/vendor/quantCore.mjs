@@ -8999,7 +8999,8 @@ function summaryRow(r3) {
     w: Object.fromEntries(r3.views.W.map((v) => [v.school, v.nativeLabel])),
     trang_thai_bang_chung: labelEvidence(r3.ensemble, r3.statuses),
     huong,
-    trang_thai_huong: huong ? r3.statuses["C3D/H-ENS-1B"] ?? "MO_TA" : "MO_TA"
+    trang_thai_huong: huong ? r3.statuses["C3D/H-ENS-1B"] ?? "MO_TA" : "MO_TA",
+    khong_ro: r3.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => ({ s: v.school, ly_do: v.warnings?.[0] ?? null }))
   };
 }
 

@@ -7,7 +7,7 @@
 import * as Q from "../vendor/quantCore.mjs";
 import { createScreenerSeries } from "../strategies/screenerSeries.js";
 import { createStructureDisk } from "../structure/structureDisk.js";
-import { toCong0Bars, cong0DocFrom, EXCHANGES, MIN_BARS } from "../cong0/cong0Service.js";
+import { toCong0Bars, cong0DocFrom, addAnomalies, newAnomalyAcc, EXCHANGES, MIN_BARS } from "../cong0/cong0Service.js";
 
 export const CYCLE3D_SUMMARY_KV = "cycle3d:summary";
 const SUMMARY_FILE = "cycle3d-summary";
@@ -79,7 +79,7 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
         const prev = await readSummary();
         const prevLech = prev?.lechHistory ?? {};
         const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare(universe.map((u) => u.ticker));
-        const rows = [], c0rows = [], skipped = [], errors = [], anomalies = { so: 0, nenW1: 0 }, lechHistory = {};
+        const rows = [], c0rows = [], skipped = [], errors = [], anomalies = newAnomalyAcc(), lechHistory = {};
         const ms = { cong0: 0, weinstein: 0, wyckoff: 0, timeCycle: 0, elliott: 0 };
         let c0Hash = null, heapPeak = 0;
         for (const u of universe) {
@@ -92,7 +92,7 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
             try { a = Q.analyzeCong0(bars, { ma: u.ticker, exchange: EXCHANGES.has(u.exchange) ? u.exchange : undefined }); } catch { a = null; }
             ms.cong0 += now() - tc;
             if (a) {
-              c0Hash = a.cfgHash; anomalies.so += a.phaseRun.anomalies.length; anomalies.nenW1 += a.frames.w1.bars.length;
+              c0Hash = a.cfgHash; addAnomalies(anomalies, a);
               const row = a.summary(); if (row) c0rows.push(row);
             }
             const hist = priorLech(prevLech[u.ticker], Q.trajectory3d(bars, { weeks: 1 }).lastClosed);

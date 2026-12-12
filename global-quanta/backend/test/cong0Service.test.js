@@ -169,3 +169,23 @@ test("job scanCong0 gắn ketNoi vào từng dòng; thiếu bản quét bộ l�
   assert.equal(doc.part2.complete, false);
   for (const r of doc.rows) { assert.deepEqual(r.ketNoi.boLoc, []); assert.equal(r.ketNoi.choMoHinh, null); }
 });
+
+test("BẤT THƯỜNG (Q-13): phân rã theo ô cấm / đợt / trước mốc khóa 2025 khớp tổng; tyLe giữ nghĩa cũ (nến bất thường / nến W1)", async () => {
+  const { addAnomalies, newAnomalyAcc, cong0DocFrom, CONG0_LOCK_START } = await import("../src/market/cong0/cong0Service.js");
+  const wk = (i) => new Date(Date.UTC(2024, 9, 7) + i * 7 * 864e5).toISOString().slice(0, 10); // tuần 0 = 2024-10-07, sang 2025 từ tuần 13
+  const a = { frames: { w1: { bars: Array.from({ length: 20 }, (_, i) => ({ date: wk(i) })) } },
+    phaseRun: { transitions: [{ kind: "INIT", date: wk(0) }, { kind: "T", date: wk(3) }, { kind: "H", date: wk(15) }],
+      anomalies: [{ w: 1, cell: "P1>P4" }, { w: 2, cell: "P1>P4" }, { w: 5, cell: "P4>P6" }, { w: 14, cell: "P1>P4" }, { w: 15, cell: "P1>P4" }] } };
+  const acc = addAnomalies(newAnomalyAcc(), a);
+  assert.equal(CONG0_LOCK_START, "2025-01-01");
+  assert.deepEqual(acc.oCam, { "P1>P4": 4, "P4>P6": 1 });
+  assert.equal(acc.so, 5); assert.equal(acc.dot, 3); assert.equal(acc.chuyen, 2);
+  assert.deepEqual(acc.truocMocKhoa, { so: 3, nenW1: 13, dot: 2, chuyen: 1 });
+  const doc = cong0DocFrom({ rows: [], skipped: [], anomalies: acc, cfgHash: "x", now: 0 });
+  assert.equal(doc.batThuong.tyLe, 5 / 20);
+  assert.equal(doc.batThuong.tyLeDot, 3 / 2);
+  assert.equal(doc.batThuong.truocMocKhoa.tyLe, 3 / 13);
+  assert.equal(doc.batThuong.mocKhoa, "2025-01-01");
+  // bộ đếm cũ (chỉ so / nenW1) vẫn ra đúng tỷ lệ cũ
+  assert.equal(cong0DocFrom({ rows: [], skipped: [], anomalies: { so: 1, nenW1: 4 }, cfgHash: "x", now: 0 }).batThuong.tyLe, 0.25);
+});
