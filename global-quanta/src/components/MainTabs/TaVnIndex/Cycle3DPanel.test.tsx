@@ -4,10 +4,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Cycle3DSummaryRow } from "../../../lib/quant-core/cycle3d";
 
-const state = vi.hoisted(() => ({ summary: null as unknown, detail: null as unknown }));
+const state = vi.hoisted(() => ({ summary: null as unknown, detail: null as unknown, asked: [] as string[] }));
 vi.mock("../../../hooks/useCycle3d", async (orig) => {
   const real = await orig<typeof import("../../../hooks/useCycle3d")>();
-  return { ...real, useCycle3dSummary: () => state.summary, useCycle3dDetail: () => state.detail };
+  return { ...real, useCycle3dSummary: () => state.summary, useCycle3dDetail: (s: string) => { if (state.asked[state.asked.length - 1] !== s) state.asked.push(s); return state.detail; } };
 });
 import Cycle3DPanel from "./Cycle3DPanel";
 import Cycle3DCube from "./Cycle3DCube";
@@ -107,9 +107,14 @@ describe("Phần 1b · chọn mã", () => {
     expect(el.querySelector('[data-testid="c3d-row"][aria-selected="true"]')?.textContent).toContain("AAA");
     const input = el.querySelector('[data-testid="c3d-search"]') as HTMLInputElement;
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    state.asked.length = 0;
+    act(() => { set.call(input, "c"); input.dispatchEvent(new Event("input", { bubbles: true })); });
     act(() => { set.call(input, "bb"); input.dispatchEvent(new Event("input", { bubbles: true })); });
     expect(el.querySelectorAll('[data-testid="c3d-row"]').length).toBe(1);
+    // Gõ chưa Enter: vẫn vẽ mã cũ, không gọi Gateway cho từng chữ gõ.
+    expect(state.asked.filter((s) => s !== "AAA")).toEqual([]);
     act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(state.asked[state.asked.length - 1]).toBe("BBB");
     expect(el.querySelector('[data-testid="c3d-row"][aria-selected="true"]')?.textContent).toContain("BBB");
     act(() => { set.call(input, "zz"); input.dispatchEvent(new Event("input", { bubbles: true })); });
     expect(el.querySelector('[data-testid="c3d-empty"]')).not.toBe(null);

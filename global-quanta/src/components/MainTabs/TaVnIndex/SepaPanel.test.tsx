@@ -83,6 +83,14 @@ describe("bảng lọc × công tắc (Cổng 0 FEATURE_CONG0, Cycle3D FEATURE_C
     expect(h.indexOf("Đồng thuận")).toBe(h.indexOf("Pha v0.4") + 1);
     expect([...el.querySelectorAll('[data-testid="sepa-row"]')].map((r) => r.textContent?.slice(0, 4))).toEqual(before);
   });
+  it("có cột thêm thì bảng giữ bề ngang tối thiểu dưới khổ md (cuộn ngang, không ép cột); tắt cả hai công tắc thì bảng y như trước", () => {
+    feat.cycle3d = true;
+    const table = (el: Element) => el.querySelector("table") as HTMLTableElement;
+    expect(table(render(<SepaPanel onSelectTicker={() => {}} />)).className).toContain("min-w-[36rem] md:min-w-0");
+    act(() => root?.unmount()); document.body.innerHTML = "";
+    feat.cong0 = false; feat.cycle3d = false;
+    expect(table(render(<SepaPanel onSelectTicker={() => {}} />)).className).not.toContain("min-w-");
+  });
 });
 
 describe("SEPA Minervini — danh sách (SP4)", () => {

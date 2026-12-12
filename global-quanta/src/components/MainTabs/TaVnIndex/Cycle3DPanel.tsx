@@ -54,11 +54,13 @@ export default function Cycle3DPanel({ onSelectTicker }: { onSelectTicker?: (t: 
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const query = q.trim().toUpperCase();
-  const rows = useMemo(() => (data?.rows ?? []).filter((r) => (!label || r.nhan === label) && (!query || r.ma.startsWith(query))).sort((a, b) => b.k - a.k || a.ma.localeCompare(b.ma)), [data, label, query]);
+  const byLabel = useMemo(() => (data?.rows ?? []).filter((r) => !label || r.nhan === label).sort((a, b) => b.k - a.k || a.ma.localeCompare(b.ma)), [data, label]);
+  const rows = useMemo(() => (query ? byLabel.filter((r) => r.ma.startsWith(query)) : byLabel), [byLabel, query]);
   if (!enabled) return null;
   const shown = rows.slice(0, limit);
   // Chưa chọn mã thì mở sẵn mã đứng đầu danh sách (đồng thuận mạnh nhất), để vào tab là thấy ngay bảng 3D.
-  const active = pick ?? rows[0]?.ma ?? null;
+  // Mã tự chọn KHÔNG đi theo chữ đang gõ trong ô tìm: mỗi lần đổi mã là một lần Gateway tính chi tiết (vài giây), nên chỉ vẽ mã mới khi bấm Enter hoặc bấm hàng.
+  const active = pick ?? byLabel[0]?.ma ?? null;
   const submit = () => { if (/^[A-Z0-9]{2,10}$/.test(query)) setPick(rows.find((r) => r.ma === query)?.ma ?? rows[0]?.ma ?? query); };
   return (
     <section className="rounded-lg border border-slate-800/60 bg-q-surface p-2 mb-2" data-testid="c3d-panel" aria-label="Chu kỳ 3D · Đồng thuận năm trường phái">

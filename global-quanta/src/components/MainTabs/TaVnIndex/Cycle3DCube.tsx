@@ -4,7 +4,7 @@
 //   Mặt phẳng "giá = MA30", khung hộp có vạch số, bóng trên vách sau (= đường % so MA30), đường gióng từ điểm chọn, đỉnh đáy swing, lần đầu đồng thuận.
 // SVG chiếu trực giao (không cần WebGL). Kéo để xoay (điện thoại: vuốt ngang xoay, vuốt dọc vẫn cuộn trang); bấm điểm hoặc nến để chọn tuần;
 // phím ← → chọn tuần, Home / End về tuần đầu / mới nhất, [ ] xoay. Mọi trạng thái chỉ MÔ TẢ, không phải tín hiệu mua bán.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
 import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI } from "./Cycle3dCells";
 import {
@@ -16,6 +16,21 @@ const VOTER_IDS = ["weinstein", "cong0", "wyckoff", "timeCycle"] as const;
 const VIEWS: { id: ViewMode; vi: string }[] = [{ id: "3d", vi: "Ba chiều" }, { id: "xy", vi: "Thời gian và vị trí" }, { id: "yz", vi: "Vị trí và động lượng" }];
 const AZ0 = 35, EL0 = 20;
 const f = (n: number) => n.toFixed(1);
+/** Cỡ chữ thật tối thiểu (px) trên hai hình. SVG co theo bề ngang (khung vẽ 640 đơn vị), nên trên điện thoại chữ 11 đơn vị chỉ còn ~5–6 px:
+ *  đo bề ngang thật rồi phóng cỡ chữ lên cho đủ đọc. Máy tính (khung ≥ 640 px) giữ nguyên cỡ gốc. */
+const MIN_TEXT_PX = 9.5;
+const fsz = (base: number, k: number) => (k > 0 ? Math.max(base, MIN_TEXT_PX / k) : base);
+function useViewScale(ref: React.RefObject<SVGSVGElement | null>): number {
+  const [k, setK] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((es) => { const w = es[0]?.contentRect.width ?? 0; if (w > 0) setK(w / VIEW_W); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return k;
+}
 const BTN = "min-h-[28px] px-2 rounded-full border border-slate-700/60 text-slate-300 hover:text-slate-100";
 
 function Chips<T extends string>({ label, items, value, onPick, testid }: { label: string; items: { id: T; vi: string }[]; value: T; onPick: (v: T) => void; testid: string }) {
@@ -56,6 +71,8 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
   const sel = selRaw == null ? n - 1 : Math.max(0, Math.min(n - 1, selRaw));
   const drag = useRef<{ x: number; y: number; az: number; el: number; moved: boolean; mouse: boolean } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const svg2Ref = useRef<SVGSVGElement | null>(null);
+  const k3 = useViewScale(svgRef), k2 = useViewScale(svg2Ref);
 
   // Lịch sử tuần cùng thứ tự với điểm quỹ đạo; tuần thiếu lịch sử coi là Thiếu tín hiệu (không đoán) khi tìm lần đầu đồng thuận.
   const hist = useMemo(() => weekOf.map((w, j): WeekState => w ?? { date: pts[j].date, asOf: "", votes: {}, label: "THIEU_TIN_HIEU", majority: null, k: 0, n: 0, flags: [] }), [weekOf, pts]);
@@ -128,10 +145,10 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
             onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d && !d.moved) pickNearest(e.clientX, e.clientY); }}
             onPointerCancel={() => { drag.current = null; }}>
             {g3.plane && <polygon points={g3.plane} fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" strokeDasharray="4 4" strokeWidth={1} data-testid="c3d-plane" />}
-            {g3.planeLabel && <text x={f(g3.planeLabel[0])} y={f(g3.planeLabel[1])} fill="#9aa5ae" fontSize={11}>giá = MA30</text>}
+            {g3.planeLabel && <text x={f(g3.planeLabel[0])} y={f(g3.planeLabel[1])} fill="#9aa5ae" fontSize={fsz(11, k3)}>giá = MA30</text>}
             {g3.edges.map((s, i) => <line key={`e${i}`} x1={f(s.x1)} y1={f(s.y1)} x2={f(s.x2)} y2={f(s.y2)} stroke="rgba(255,255,255,0.14)" strokeWidth={1} />)}
-            {g3.ticks.map((t, i) => <text key={`t${i}`} x={f(t.x)} y={f(t.y)} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace" textAnchor={t.anchor}>{t.t}</text>)}
-            {g3.axes.map((t, i) => <text key={`a${i}`} x={f(t.x)} y={f(t.y)} fill="#c9d1d8" fontSize={12} textAnchor={t.anchor}>{t.t}</text>)}
+            {g3.ticks.map((t, i) => <text key={`t${i}`} x={f(t.x)} y={f(t.y)} fill="#84909a" fontSize={fsz(11, k3)} fontFamily="ui-monospace, monospace" textAnchor={t.anchor}>{t.t}</text>)}
+            {g3.axes.map((t, i) => <text key={`a${i}`} x={f(t.x)} y={f(t.y)} fill="#c9d1d8" fontSize={fsz(12, k3)} textAnchor={t.anchor}>{t.t}</text>)}
             {g3.shadow && <path d={g3.shadow} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth={1} strokeDasharray="2 3" data-testid="c3d-shadow" />}
             {g3.segs.map((s, i) => <line key={`s${i}`} x1={f(s.x1)} y1={f(s.y1)} x2={f(s.x2)} y2={f(s.y2)} stroke={s.c} strokeWidth={2.4} strokeLinecap="round" data-testid="c3d-seg" />)}
             {g3.marks.map((m, i) => <path key={`m${i}`} d={m.d} fill={m.fill} stroke={m.stroke} strokeWidth={1.2} data-testid="c3d-mark3" />)}
@@ -153,19 +170,19 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
             <span className="font-semibold text-slate-200">Biểu đồ giá tuần đồng bộ</span>
             <span className="text-slate-500">cùng {n} tuần · bấm nến để chọn</span>
           </figcaption>
-          <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="block h-auto w-full select-none rounded-md border border-slate-800/40" tabIndex={0} onKeyDown={onKey}
+          <svg ref={svg2Ref} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="block h-auto w-full select-none rounded-md border border-slate-800/40" tabIndex={0} onKeyDown={onKey}
             role="group" aria-roledescription="biểu đồ nến tuần" data-testid="c3d-2d" aria-label={`Biểu đồ giá tuần ${symbol ?? ""}, ${n} nến, MA30 tuần và phần trăm giá so MA30. Tuần đang chọn ${readout}.`}>
-            {g2.grid.map((gl, i) => <g key={`g${i}`}><line x1={40} y1={f(gl.y)} x2={590} y2={f(gl.y)} stroke="rgba(255,255,255,0.06)" strokeWidth={1} /><text x={596} y={f(gl.y + 3)} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace">{gl.t}</text></g>)}
+            {g2.grid.map((gl, i) => <g key={`g${i}`}><line x1={40} y1={f(gl.y)} x2={590} y2={f(gl.y)} stroke="rgba(255,255,255,0.06)" strokeWidth={1} /><text x={VIEW_W - 2} y={f(gl.y + 3)} textAnchor="end" fill="#84909a" fontSize={fsz(11, k2)} fontFamily="ui-monospace, monospace">{gl.t}</text></g>)}
             {g2.band.map((b, i) => <rect key={`b${i}`} x={f(b.x)} y={280} width={f(b.w)} height={10} fill={b.c} data-testid="c3d-band" />)}
-            <text x={40} y={276} fill="#84909a" fontSize={11}>Dải màu: theo {by === "cons" || by === "q" ? COLOR_BY_VI[by].toLowerCase() : COLOR_BY_VI[by]}, cùng màu với quỹ đạo 3D</text>
+            <text x={40} y={276} fill="#84909a" fontSize={fsz(11, k2)}>Dải màu: theo {by === "cons" || by === "q" ? COLOR_BY_VI[by].toLowerCase() : COLOR_BY_VI[by]}, cùng màu với quỹ đạo 3D</text>
             {g2.candles.map((c, i) => <g key={`c${i}`}><line x1={f(c.x)} y1={f(c.yh)} x2={f(c.x)} y2={f(c.yl)} stroke={c.c} strokeWidth={1} /><rect x={f(c.bx)} y={f(c.by)} width={f(c.bw)} height={f(c.bh)} fill={c.fill} stroke={c.c} strokeWidth={0.8} data-testid="c3d-candle" /></g>)}
             {g2.close && <path d={g2.close} fill="none" stroke="#c9d1d8" strokeWidth={1.4} data-testid="c3d-close-line" />}
             <path d={g2.ma} fill="none" stroke="#7fb2ff" strokeWidth={1.6} />
             <line x1={40} y1={f(g2.zeroY)} x2={590} y2={f(g2.zeroY)} stroke="rgba(255,255,255,0.22)" strokeDasharray="4 4" strokeWidth={1} />
-            {g2.pctGrid.map((p, i) => <text key={`p${i}`} x={596} y={f(p.y + 3)} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace">{p.t}</text>)}
+            {g2.pctGrid.map((p, i) => <text key={`p${i}`} x={VIEW_W - 2} y={f(p.y + 3)} textAnchor="end" fill="#84909a" fontSize={fsz(11, k2)} fontFamily="ui-monospace, monospace">{p.t}</text>)}
             <path d={g2.pct} fill="none" stroke="#c9d1d8" strokeWidth={1.4} />
-            <text x={40} y={318} fill="#84909a" fontSize={11}>% so với MA30 tuần (trục Y của hình 3D)</text>
-            {g2.xlab.map((x, i) => <text key={`x${i}`} x={f(x.x)} y={440} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace" textAnchor="middle">{x.t}</text>)}
+            <text x={40} y={318} fill="#84909a" fontSize={fsz(11, k2)}>% so với MA30 tuần (trục Y của hình 3D)</text>
+            {g2.xlab.map((x, i) => <text key={`x${i}`} x={f(x.x)} y={440} fill="#84909a" fontSize={fsz(11, k2)} fontFamily="ui-monospace, monospace" textAnchor="middle">{x.t}</text>)}
             {g2.marks.map((m, i) => <path key={`n${i}`} d={m.d} fill={m.fill} stroke={m.stroke} strokeWidth={1.2} />)}
             {g2.selX != null && <><line x1={f(g2.selX)} y1={20} x2={f(g2.selX)} y2={420} stroke="#f2f5f7" strokeWidth={1} strokeDasharray="3 3" opacity={0.8} data-testid="c3d-2d-sel" />
               <circle cx={f(g2.selX)} cy={f(g2.selY ?? 0)} r={4} fill="#f2f5f7" /><circle cx={f(g2.selX)} cy={f(g2.selPY ?? 0)} r={3} fill="#f2f5f7" /></>}

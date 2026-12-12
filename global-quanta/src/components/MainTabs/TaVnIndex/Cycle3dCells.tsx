@@ -59,6 +59,10 @@ export function ConsensusChip({ row }: { row: Cycle3DSummaryRow | undefined }) {
   );
 }
 
+/** Bảng lọc có thêm cột Pha v0.4 / Đồng thuận: dưới khổ md (768 px) giữ bề ngang tối thiểu và cuộn ngang trong khung, thay vì ép cột khác
+ *  còn vài ký tự một dòng (đo E2E: cột "Mô hình" chỉ còn 37 px ở khổ 390). Từ md trở lên giữ nguyên bố cục cũ. */
+export const SCREENER_TABLE_NARROW = "min-w-[36rem] md:min-w-0";
+
 /** Ô "Đồng thuận" trong bảng của bộ lọc. */
 export function Cycle3dCell({ row }: { row: Cycle3DSummaryRow | undefined }) {
   return <ConsensusChip row={row} />;
