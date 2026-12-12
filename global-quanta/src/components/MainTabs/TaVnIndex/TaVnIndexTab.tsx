@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import "../../../styles/q-glass.css"; // OG0: chủ đề kính dùng chung — nạp TRƯỚC ta-glass.css để luật riêng của chart thắng (cùng độ đặc hiệu)
-import { ChartCandlestick, Funnel, type LucideIcon } from "lucide-react";
+import { Boxes, ChartCandlestick, Funnel, type LucideIcon } from "lucide-react";
 import "../../../styles/ta-glass.css"; // chuẩn kính tối của tab Kỹ thuật (T-011, docs/quanta-ui-v2/01 §7)
 import { useAppStore } from "../../../store/useAppStore";
 import TickerSelector, { DEFAULT_TA_SYMBOL } from "./TickerSelector";
@@ -20,6 +20,7 @@ import TechnicalFilterPanel from "./TechnicalFilterPanel";
 import Cong0Panel from "./Cong0Panel";
 import Cycle3DPanel from "./Cycle3DPanel";
 import SepaPanel from "./SepaPanel";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 
 /** Elliott Pro v4 · EW0: trang duyệt nhãn chuẩn — chỉ khi có ?elliottGold=1 (không vào menu, tải riêng khi cần). */
 const ElliottGoldReview = lazy(() => import("./elliott/ElliottGoldReview"));
@@ -35,22 +36,29 @@ const SUBTAB_SOURCE: Partial<Record<SubTabKey, NoteSource>> = { pattern: "patter
  * Blueprint "2 tab con" (03/12/2026): tab Kỹ thuật tách thành
  *   1. Phân tích kỹ thuật — Super Chart + Smart Note (TaCommandCenterTab, giữ nguyên);
  *   2. Bộ Lọc — 7 bộ lọc (kể cả AI Chart Vision), dựng khi mở lần đầu rồi GIỮ trong cây (như Phòng họp AI ở Elite10Hub).
- * URL: ?sub=analysis|filters & ?screener=<khoá bộ lọc>; link cũ ?tab=phan-tich-ky-thuat (không có sub) mở tab 1.
+ *   3. Chu kỳ 3D — Cycle3D v1.3 (đồng thuận năm trường phái + bảng 3D một mã), CẠNH Bộ Lọc. Chỉ hiện khi Gateway bật FEATURE_CYCLE3D
+ *      (/api/market/features); tắt thì thanh tab y như trước (2 tab) và ?sub=cycle3d rơi về tab 1.
+ * URL: ?sub=analysis|filters|cycle3d & ?screener=<khoá bộ lọc>; link cũ ?tab=phan-tich-ky-thuat (không có sub) mở tab 1.
  */
-export type TaMainSubTab = "analysis" | "filters";
+export type TaMainSubTab = "analysis" | "filters" | "cycle3d";
 const MAIN_SUBS: readonly { id: TaMainSubTab; label: string; icon: LucideIcon }[] = [
   { id: "analysis", label: "Phân tích kỹ thuật", icon: ChartCandlestick },
   { id: "filters", label: "Bộ Lọc", icon: Funnel },
+  { id: "cycle3d", label: "Chu kỳ 3D", icon: Boxes },
 ];
+const isMainSub = (v: unknown): v is TaMainSubTab => MAIN_SUBS.some((s) => s.id === v);
+/** Nơi người dùng chọn mã trước khi sang chart: một bộ lọc, hoặc tab Chu kỳ 3D. */
+type ReturnFrom = SubTabKey | "cycle3d";
 const SUB_PARAM = "sub";
 const SCREENER_PARAM = "screener";
 const isSubTabKey = (v: unknown): v is SubTabKey => TABS.some((t) => t.key === v);
-const labelOf = (k: SubTabKey) => TABS.find((t) => t.key === k)?.label ?? k;
+const labelOf = (k: ReturnFrom) => (k === "cycle3d" ? "Chu kỳ 3D" : TABS.find((t) => t.key === k)?.label ?? k);
 
 function readUrl(): { sub: TaMainSubTab; screener: SubTabKey } {
   const q = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   const s = q.get(SCREENER_PARAM);
-  return { sub: q.get(SUB_PARAM) === "filters" ? "filters" : "analysis", screener: isSubTabKey(s) ? s : "pattern" };
+  const sub = q.get(SUB_PARAM);
+  return { sub: isMainSub(sub) ? sub : "analysis", screener: isSubTabKey(s) ? s : "pattern" };
 }
 
 /** Ghi tab con lên URL bằng replaceState (không thêm mục lịch sử; giữ ?tab=… và các tham số khác). */
@@ -74,8 +82,14 @@ export default function TaVnIndexTab() {
   // Lazy mount + keep-alive: tab Bộ Lọc chỉ dựng khi mở lần đầu, sau đó ẩn (display:none) chứ không huỷ — giữ kết quả quét / cuộn.
   const [filtersOpened, setFiltersOpened] = useState(mainSub === "filters");
   useEffect(() => { if (mainSub === "filters") setFiltersOpened(true); }, [mainSub]);
-  // Bộ lọc vừa đưa người dùng sang chart -> thanh "← Quay lại Bộ Lọc".
-  const [returnFromFilter, setReturnFromFilter] = useState<SubTabKey | null>(null);
+  // Tab Chu kỳ 3D: chỉ khi Gateway bật FEATURE_CYCLE3D. Dựng khi mở lần đầu rồi giữ trong cây như Bộ Lọc.
+  const features = useMarketFeatures();
+  const subs = MAIN_SUBS.filter((s) => s.id !== "cycle3d" || features.cycle3d);
+  const [c3dOpened, setC3dOpened] = useState(false);
+  useEffect(() => { if (mainSub === "cycle3d" && features.cycle3d) setC3dOpened(true); }, [mainSub, features.cycle3d]);
+  const shownSub: TaMainSubTab = mainSub === "cycle3d" && !features.cycle3d ? "analysis" : mainSub;
+  // Bộ lọc (hoặc tab Chu kỳ 3D) vừa đưa người dùng sang chart -> thanh "← Quay lại …".
+  const [returnFromFilter, setReturnFromFilter] = useState<ReturnFrom | null>(null);
   // Super Chart SC4: mẫu hình chọn ở Pattern Scanner v2 -> khoanh vùng trên biểu đồ (nối lại đường đã đứt từ khi thay bộ lọc cũ).
   const [highlight, setHighlight] = useState<ChartHighlight | null>(null);
   // Smart Note v2 (N3): bộ lọc nào vừa chọn mã -> Smart Note mở sẵn nhóm mô hình của bộ lọc đó (Golden SEPA -> SEPA). Không tự vẽ (Q2).
@@ -88,8 +102,8 @@ export default function TaVnIndexTab() {
   const firstRender = useRef(true);
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
-    writeUrl(mainSub, activeSubTab);
-  }, [mainSub, activeSubTab]);
+    writeUrl(shownSub, activeSubTab);
+  }, [shownSub, activeSubTab]);
 
   // TVChartPanel tự cuộn khung chart lên đầu khi nhận noteFocus (từ thời bộ lọc nằm dưới chart; chart dựng lại khi đổi mã nên cuộn
   // đến muộn ~1 giây) -> thanh "Quay lại Bộ Lọc" bị khuất. Trong 2,5 giây sau khi chọn mã: khi trang dừng cuộn mà thanh tab con
@@ -128,6 +142,15 @@ export default function TaVnIndexTab() {
     revealUntil.current = Date.now() + 2500;
   };
 
+  // Chọn mã ở tab Chu kỳ 3D -> sang chart, thanh "← Quay lại Chu kỳ 3D".
+  const handleCycle3dSelect = (symbol: string) => {
+    setTicker(symbol);
+    setHighlight(null);
+    setReturnFromFilter("cycle3d");
+    setMainSub("analysis");
+    revealUntil.current = Date.now() + 2500;
+  };
+
   const handleTabChange = (tab: SubTabKey) => setActiveSubTab(tab);
   // Bảng phụ của các bộ lọc -> mở thẳng AI Chart Vision cho mã đó (vẫn ở tab Bộ Lọc).
   const openVision = (symbol: string) => {
@@ -136,14 +159,14 @@ export default function TaVnIndexTab() {
     setMainSub("filters");
   };
 
-  const subRefs = useRef<Record<TaMainSubTab, HTMLButtonElement | null>>({ analysis: null, filters: null });
+  const subRefs = useRef<Record<TaMainSubTab, HTMLButtonElement | null>>({ analysis: null, filters: null, cycle3d: null });
   const onSubKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = MAIN_SUBS.findIndex((s) => s.id === mainSub);
-    const n = e.key === "ArrowRight" ? (i + 1) % MAIN_SUBS.length : e.key === "ArrowLeft" ? (i - 1 + MAIN_SUBS.length) % MAIN_SUBS.length : -1;
+    const i = subs.findIndex((s) => s.id === shownSub);
+    const n = e.key === "ArrowRight" ? (i + 1) % subs.length : e.key === "ArrowLeft" ? (i - 1 + subs.length) % subs.length : -1;
     if (n < 0) return;
     e.preventDefault();
-    setMainSub(MAIN_SUBS[n].id);
-    subRefs.current[MAIN_SUBS[n].id]?.focus();
+    setMainSub(subs[n].id);
+    subRefs.current[subs[n].id]?.focus();
   };
 
   const gw = isMarketGatewayEnabled();
@@ -165,10 +188,10 @@ export default function TaVnIndexTab() {
       {/* 05/12: dải Danh mục Elite HL + cổ phiếu chờ nằm CÙNG HÀNG thanh tab con (khoảng trống bên phải) — màn hẹp tự xuống dòng. */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 8 }}>
       <div role="tablist" aria-label="Kỹ thuật" className="q-subtabs" style={{ flexWrap: "nowrap", overflowX: "auto", marginBottom: 0, flexShrink: 0 }}>
-        {MAIN_SUBS.map((s) => (
+        {subs.map((s) => (
           <button
-            key={s.id} type="button" role="tab" id={`ta-${s.id}-tab`} aria-selected={mainSub === s.id} aria-controls={`ta-${s.id}-pane`}
-            tabIndex={mainSub === s.id ? 0 : -1} ref={(el) => { subRefs.current[s.id] = el; }} onKeyDown={onSubKey} onClick={() => setMainSub(s.id)}
+            key={s.id} type="button" role="tab" id={`ta-${s.id}-tab`} aria-selected={shownSub === s.id} aria-controls={`ta-${s.id}-pane`}
+            tabIndex={shownSub === s.id ? 0 : -1} ref={(el) => { subRefs.current[s.id] = el; }} onKeyDown={onSubKey} onClick={() => setMainSub(s.id)}
             className="q-subtab" style={{ flexShrink: 0 }} data-testid={`ta-subtab-${s.id}`}
           >
             <span className="q-subtab-icon" aria-hidden="true"><s.icon /></span>
@@ -177,15 +200,15 @@ export default function TaVnIndexTab() {
           </button>
         ))}
       </div>
-      {mainSub === "analysis" && (
+      {shownSub === "analysis" && (
         <div style={{ flex: "1 1 360px", minWidth: 0, display: "flex", justifyContent: "flex-end" }}>
-          <EliteHlStrip enabled={mainSub === "analysis"} current={ticker} onPick={(t) => { setTicker(t); setHighlight(null); }} />
+          <EliteHlStrip enabled={shownSub === "analysis"} current={ticker} onPick={(t) => { setTicker(t); setHighlight(null); }} />
         </div>
       )}
       </div>
 
       {/* Tab con 1 — Chart + bảng điều khiển (Super Chart). Ẩn chứ không huỷ: TVChartPanel tự đo lại kích thước khi hiện lại (ResizeObserver). */}
-      <div id="ta-analysis-pane" role="tabpanel" aria-labelledby="ta-analysis-tab" data-testid="ta-analysis-pane" style={{ display: mainSub === "analysis" ? undefined : "none" }}>
+      <div id="ta-analysis-pane" role="tabpanel" aria-labelledby="ta-analysis-tab" data-testid="ta-analysis-pane" style={{ display: shownSub === "analysis" ? undefined : "none" }}>
         {returnFromFilter !== null && (
           <div
             role="status"
@@ -196,7 +219,7 @@ export default function TaVnIndexTab() {
               Đang xem mã <b style={{ color: "var(--q-text)", fontWeight: 600 }}>{ticker}</b> từ bộ lọc <b style={{ color: "var(--q-text)", fontWeight: 600 }}>{labelOf(returnFromFilter)}</b>
             </span>
             <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="ws-btn" data-testid="ta-return-filter-back" onClick={() => setMainSub("filters")}>← Quay lại Bộ Lọc</button>
+              <button type="button" className="ws-btn" data-testid="ta-return-filter-back" onClick={() => setMainSub(returnFromFilter === "cycle3d" ? "cycle3d" : "filters")}>← Quay lại {returnFromFilter === "cycle3d" ? "Chu kỳ 3D" : "Bộ Lọc"}</button>
               <button type="button" className="ws-btn" data-testid="ta-return-filter-close" aria-label="Đóng" title="Đóng" onClick={() => setReturnFromFilter(null)}>✕</button>
             </div>
           </div>
@@ -207,14 +230,13 @@ export default function TaVnIndexTab() {
 
       {/* Tab con 2 — 7 bộ lọc. Dựng khi mở lần đầu, sau đó giữ trong cây. Đây vẫn là nơi DUY NHẤT render các bộ lọc. */}
       {filtersOpened && (
-        <div id="ta-filters-pane" role="tabpanel" aria-labelledby="ta-filters-tab" data-testid="ta-filters-pane" style={{ display: mainSub === "filters" ? undefined : "none" }}>
+        <div id="ta-filters-pane" role="tabpanel" aria-labelledby="ta-filters-tab" data-testid="ta-filters-pane" style={{ display: shownSub === "filters" ? undefined : "none" }}>
           <div className="sticky top-0 z-20 backdrop-blur-md" style={{ background: "color-mix(in srgb, var(--q-bg) 85%, transparent)" }}>
             <SubTabNavigation activeTab={activeSubTab} onTabChange={handleTabChange} />
           </div>
           <div style={{ marginTop: 8 }}>
             {/* Bộ Lọc phần 1 — Cổng 0 v0.4 (pha, chu kỳ, vùng điều chỉnh, đa khung). Phần 2 là các bộ lọc bên dưới; hai phần nối theo mã (mục 3.3). */}
             {gw && activeSubTab !== "aichart" && <PanelBoundary label="Cổng 0 v0.4" resetKey="cong0" testid="panel-error-cong0"><Cong0Panel onSelectTicker={handleCandidateSelect} /></PanelBoundary>}
-            {gw && activeSubTab !== "aichart" && <PanelBoundary label="Cycle3D v1.3" resetKey="cycle3d" testid="panel-error-cycle3d"><Cycle3DPanel onSelectTicker={handleCandidateSelect} /></PanelBoundary>}
             {activeSubTab === "aichart" ? (
               <PanelBoundary label="AI Chart Vision" resetKey={ticker}><AIChartVisionTab ticker={ticker} onRequestTickerChange={setTicker} onOpenScreener={(tab) => handleTabChange(tab as SubTabKey)} /></PanelBoundary>
             ) : (
@@ -232,6 +254,13 @@ export default function TaVnIndexTab() {
               </PanelBoundary>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Tab con 3 — Chu kỳ 3D (Cycle3D v1.3). Chỉ khi FEATURE_CYCLE3D bật; dựng khi mở lần đầu, sau đó giữ trong cây. */}
+      {features.cycle3d && c3dOpened && (
+        <div id="ta-cycle3d-pane" role="tabpanel" aria-labelledby="ta-cycle3d-tab" data-testid="ta-cycle3d-pane" style={{ display: shownSub === "cycle3d" ? undefined : "none" }}>
+          {gw ? <PanelBoundary label="Cycle3D v1.3" resetKey="cycle3d" testid="panel-error-cycle3d"><Cycle3DPanel onSelectTicker={handleCycle3dSelect} /></PanelBoundary> : needGw("Chu kỳ 3D")}
         </div>
       )}
     </div>
