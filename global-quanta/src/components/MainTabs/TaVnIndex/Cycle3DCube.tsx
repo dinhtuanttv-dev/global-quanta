@@ -1,60 +1,240 @@
-// Cycle3D v1.3 — bảng 3D trung thực với giá (bản sửa theo mẫu giao diện v1.3): X = tuần đã đóng, Y = % giá so MA30 tuần, Z = độ dốc MA30 (%/tuần).
-// Vẽ bằng SVG chiếu phối cảnh (không cần WebGL, chạy được trên mọi máy và trong test). Kéo chuột để xoay; phím ← → chọn tuần.
-// Mỗi điểm chỉ là ba con số đọc lại được trên biểu đồ giá; màu theo góc phần tư (giá trên / dưới MA30 × MA30 đi lên / xuống).
+// Cycle3D v1.3 — bảng 3D theo trang giao diện mẫu v1.3: quỹ đạo 3D dựng từ chuỗi giá + biểu đồ nến tuần đồng bộ + ô "Tuần đang chọn".
+//   X = tuần đã đóng, Y = % giá đóng cửa so MA30 tuần, Z = độ dốc MA30 (%/tuần trên 10 tuần). Mỗi điểm 3D là một nến tuần ở biểu đồ bên cạnh.
+//   Tô màu theo đồng thuận hoặc từng trường phái (lịch sử tuần nhân quả của Gateway), hoặc theo vị trí giá khi Gateway chưa gửi lịch sử.
+//   Mặt phẳng "giá = MA30", khung hộp có vạch số, bóng trên vách sau (= đường % so MA30), đường gióng từ điểm chọn, đỉnh đáy swing, lần đầu đồng thuận.
+// SVG chiếu trực giao (không cần WebGL). Kéo để xoay (điện thoại: vuốt ngang xoay, vuốt dọc vẫn cuộn trang); bấm điểm hoặc nến để chọn tuần;
+// phím ← → chọn tuần, Home / End về tuần đầu / mới nhất, [ ] xoay. Mọi trạng thái chỉ MÔ TẢ, không phải tín hiệu mua bán.
 import { useMemo, useRef, useState } from "react";
-import type { Trajectory, TrajPoint } from "../../../lib/quant-core/cycle3d";
+import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
+import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI } from "./Cycle3dCells";
+import {
+  COLOR_BY_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
+  type ColorBy, type ViewMode,
+} from "./cycle3dGeometry";
 
-const Q_COLOR: Record<TrajPoint["q"], string> = { TREN_LEN: "#34d399", TREN_XUONG: "#fbbf24", DUOI_LEN: "#60a5fa", DUOI_XUONG: "#f87171" };
-export const Q_VI: Record<TrajPoint["q"], string> = { TREN_LEN: "giá trên MA30, MA30 đi lên", TREN_XUONG: "giá trên MA30, MA30 đi xuống", DUOI_LEN: "giá dưới MA30, MA30 đi lên", DUOI_XUONG: "giá dưới MA30, MA30 đi xuống" };
-const W = 560, H = 360;
-const fmt = (x: number, d: number) => `${x >= 0 ? "+" : ""}${x.toFixed(d).replace(".", ",")}`;
+const VOTER_IDS = ["weinstein", "cong0", "wyckoff", "timeCycle"] as const;
+const VIEWS: { id: ViewMode; vi: string }[] = [{ id: "3d", vi: "Ba chiều" }, { id: "xy", vi: "Thời gian và vị trí" }, { id: "yz", vi: "Vị trí và động lượng" }];
+const AZ0 = 35, EL0 = 20;
+const f = (n: number) => n.toFixed(1);
+const BTN = "min-h-[28px] px-2 rounded-full border border-slate-700/60 text-slate-300 hover:text-slate-100";
 
-export function project(p: [number, number, number], yaw: number, pitch: number): [number, number, number] {
-  const [x, y, z] = p;
-  const cx = Math.cos(yaw) * x + Math.sin(yaw) * z, cz = -Math.sin(yaw) * x + Math.cos(yaw) * z;
-  const cy = Math.cos(pitch) * y - Math.sin(pitch) * cz, dz = Math.sin(pitch) * y + Math.cos(pitch) * cz;
-  const k = 3.2 / (3.2 + dz);
-  return [W / 2 + cx * k * 190, H / 2 - cy * k * 150, dz];
+function Chips<T extends string>({ label, items, value, onPick, testid }: { label: string; items: { id: T; vi: string }[]; value: T; onPick: (v: T) => void; testid: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
+      {items.map((it) => (
+        <button key={it.id} type="button" aria-pressed={value === it.id} onClick={() => onPick(it.id)} data-testid={`${testid}-${it.id}`}
+          className={`min-h-[28px] px-2.5 rounded-full text-[11px] border ${value === it.id ? "text-slate-100 border-slate-500/70 bg-white/10" : "text-slate-400 border-slate-700/60 hover:text-slate-200"}`}>
+          {it.vi}
+        </button>
+      ))}
+    </div>
+  );
 }
 
-export default function Cycle3DCube({ trajectory }: { trajectory: Trajectory }) {
+const consensusVi = (w: Pick<WeekState, "label" | "majority"> | undefined) => {
+  if (!w) return "Chưa có lịch sử";
+  const head = C3D_LABEL_VI[w.label] ?? w.label;
+  return w.label.startsWith("DONG_THUAN") && w.majority ? `${head} · ${C3D_STATE_VI[w.majority] ?? w.majority}` : head;
+};
+
+export interface Cycle3DCubeProps { trajectory: Trajectory; history?: readonly WeekState[] | null; symbol?: string; live?: Cycle3DSummaryRow | null }
+
+export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle3DCubeProps) {
   const pts = trajectory.points;
-  const [yaw, setYaw] = useState(-0.6), [pitch, setPitch] = useState(0.35);
-  const [sel, setSel] = useState<number>(Math.max(0, pts.length - 1));
-  const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
-  const scale = useMemo(() => {
-    const ym = Math.max(5, ...pts.map((p) => Math.abs(p.y))), zm = Math.max(0.2, ...pts.map((p) => Math.abs(p.z)));
-    return { ym, zm };
-  }, [pts]);
-  if (!pts.length) return <p className="text-[11px] text-slate-500" data-testid="c3d-cube-empty">Chưa đủ 40 tuần đã đóng để vẽ quỹ đạo.</p>;
-  const n = pts.length, s = Math.min(sel, n - 1);
-  const toN = (p: TrajPoint, i: number): [number, number, number] => [n > 1 ? (i / (n - 1)) * 2 - 1 : 0, p.y / scale.ym, p.z / scale.zm];
-  const P = pts.map((p, i) => project(toN(p, i), yaw, pitch));
-  const axis = (a: [number, number, number], b: [number, number, number]) => { const A = project(a, yaw, pitch), B = project(b, yaw, pitch); return `M${A[0].toFixed(1)},${A[1].toFixed(1)}L${B[0].toFixed(1)},${B[1].toFixed(1)}`; };
-  const lab = (q: [number, number, number]) => project(q, yaw, pitch);
-  const cur = pts[s];
-  const onKey = (e: React.KeyboardEvent) => { if (e.key === "ArrowLeft") setSel(Math.max(0, s - 1)); else if (e.key === "ArrowRight") setSel(Math.min(n - 1, s + 1)); };
+  const n = pts.length;
+  const byDate = useMemo(() => new Map((history ?? []).map((w) => [w.date, w])), [history]);
+  const weekOf = useMemo(() => pts.map((p) => byDate.get(p.date)), [pts, byDate]);
+  const hasHistory = weekOf.some(Boolean);
+  const modes = useMemo<ColorBy[]>(() => (hasHistory ? ["cons", ...VOTER_IDS, "q"] : ["q"]), [hasHistory]);
+  const cov = useMemo(() => toneCoverage(pts, weekOf, modes), [pts, weekOf, modes]);
+  const auto = defaultColorBy(n, cov, hasHistory);
+  const [colorBy, setColorBy] = useState<ColorBy | null>(null);
+  const by: ColorBy = colorBy && modes.includes(colorBy) ? colorBy : auto;
+  const [view, setView] = useState<ViewMode>("3d");
+  const [az, setAz] = useState(AZ0), [el, setEl] = useState(EL0);
+  const [selRaw, setSel] = useState<number | null>(null);
+  const sel = selRaw == null ? n - 1 : Math.max(0, Math.min(n - 1, selRaw));
+  const drag = useRef<{ x: number; y: number; az: number; el: number; moved: boolean; mouse: boolean } | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  // Lịch sử tuần cùng thứ tự với điểm quỹ đạo; tuần thiếu lịch sử coi là Thiếu tín hiệu (không đoán) khi tìm lần đầu đồng thuận.
+  const hist = useMemo(() => weekOf.map((w, j): WeekState => w ?? { date: pts[j].date, asOf: "", votes: {}, label: "THIEU_TIN_HIEU", majority: null, k: 0, n: 0, flags: [] }), [weekOf, pts]);
+  const events = useMemo(() => (hasHistory ? consensusEvents(hist) : []), [hist, hasHistory]);
+  const pivots = useMemo(() => swingPivots(pts), [pts]);
+  const tones = useMemo(() => pts.map((p, j) => toneAt(p, weekOf[j], by)), [pts, weekOf, by]);
+  const g3 = useMemo(() => geometry3d(pts, tones, { view, az, el, sel, pivots, events }), [pts, tones, view, az, el, sel, pivots, events]);
+  const g2 = useMemo(() => geometry2d(pts, tones, { sel, pivots, events }), [pts, tones, sel, pivots, events]);
+  const checks = useMemo(() => priceChecks(pts), [pts]);
+
+  if (!n) return <p className="text-[11px] text-slate-500" data-testid="c3d-cube-empty">Chưa đủ 40 tuần đã đóng để vẽ quỹ đạo (cần MA30 tuần và 10 tuần độ dốc).</p>;
+
+  const cur = pts[sel], w = weekOf[sel];
+  const piv = pivots.find((p) => p.i === sel), ev = events.find((e) => e.i === sel);
+  const tip = (j: number) => `${dmy(pts[j].date)}: đóng ${fmtPrice(pts[j].close)}, Y ${sgnVi(pts[j].y, 1)}%, Z ${sgnVi(pts[j].z, 2)}%/tuần`;
+  const step = (d: number) => setSel(Math.max(0, Math.min(n - 1, sel + d)));
+  const rotate = (d: number) => { if (view !== "3d") setView("3d"); setAz((a) => a + d); };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    else if (e.key === "Home") { e.preventDefault(); setSel(0); }
+    else if (e.key === "End") { e.preventDefault(); setSel(null); }
+    else if (e.key === "[") rotate(-15);
+    else if (e.key === "]") rotate(15);
+  };
+  // Bấm (không kéo) chọn điểm gần nhất trong 28 đơn vị: dễ trúng trên điện thoại hơn vòng tròn nhỏ.
+  const pickNearest = (clientX: number, clientY: number) => {
+    const r = svgRef.current?.getBoundingClientRect();
+    if (!r || !r.width || !r.height) return;
+    const vx = ((clientX - r.left) / r.width) * VIEW_W, vy = ((clientY - r.top) / r.height) * VIEW_H;
+    let best = -1, bd = 28 * 28;
+    g3.pts.forEach(([x, y], j) => { const d = (x - vx) ** 2 + (y - vy) ** 2; if (d < bd) { bd = d; best = j; } });
+    if (best >= 0) setSel(best);
+  };
+  const cbItems = modes.map((id) => ({ id, vi: id === "q" ? COLOR_BY_VI[id] : `${COLOR_BY_VI[id]} · ${cov[id]}/${n}` }));
+  // Trường phái chưa rõ ở hơn nửa số tuần: lý do đồng thuận hiếm, nêu theo dữ liệu của mã này chứ không nói chung chung.
+  const weakVoters = hasHistory ? VOTER_IDS.filter((s) => cov[s] < n / 2).map((s) => C3D_SCHOOL_VI[s] ?? s) : [];
+  const allOk = checks.every((c) => c.ok);
+  const latest = sel === n - 1;
+  const readout = `${dmy(cur.date)} · giá ${fmtPrice(cur.close)} · Y ${sgnVi(cur.y, 1)}% · Z ${sgnVi(cur.z, 2)}%/tuần`;
+
   return (
-    <div className="space-y-1" data-testid="c3d-cube">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[640px] touch-none select-none rounded border border-slate-800/60 bg-q-surface" tabIndex={0} onKeyDown={onKey}
-        role="img" aria-label={`Quỹ đạo 3D ${n} tuần: X tuần, Y phần trăm giá so MA30, Z độ dốc MA30. Tuần chọn ${cur.date}, Y ${fmt(cur.y, 1)}%, Z ${fmt(cur.z, 2)}%/tuần.`}
-        onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, yaw, pitch }; (e.target as Element).setPointerCapture?.(e.pointerId); }}
-        onPointerMove={(e) => { const d = drag.current; if (!d) return; setYaw(d.yaw + (e.clientX - d.x) / 150); setPitch(Math.max(-1.2, Math.min(1.2, d.pitch + (e.clientY - d.y) / 150))); }}
-        onPointerUp={() => { drag.current = null; }}>
-        <path d={axis([-1, 0, 0], [1, 0, 0])} stroke="#475569" strokeWidth={1} />
-        <path d={axis([-1, -1, 0], [-1, 1, 0])} stroke="#475569" strokeWidth={1} />
-        <path d={axis([-1, 0, -1], [-1, 0, 1])} stroke="#475569" strokeWidth={1} />
-        {(() => { const a = lab([1.05, 0, 0]), b = lab([-1, 1.08, 0]), c = lab([-1, 0, 1.1]); return (<g fill="#94a3b8" fontSize={11}>
-          <text x={a[0]} y={a[1]}>Tuần</text><text x={b[0]} y={b[1]}>Y % so MA30 (±{scale.ym.toFixed(0)})</text><text x={c[0]} y={c[1]}>Z dốc MA30 %/tuần (±{scale.zm.toFixed(2).replace(".", ",")})</text></g>); })()}
-        {P.slice(1).map((b, i) => { const a = P[i]; return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={Q_COLOR[pts[i + 1].q]} strokeWidth={1.6} opacity={0.85} />; })}
-        {P.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={i === s ? 5 : 2} fill={Q_COLOR[pts[i].q]} stroke={i === s ? "#fff" : "none"} onClick={() => setSel(i)} data-testid={i === s ? "c3d-cube-sel" : undefined} />)}
-      </svg>
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-        <button type="button" className="px-1.5 rounded border border-slate-700/60" onClick={() => setSel(Math.max(0, s - 1))} aria-label="Tuần trước">‹</button>
-        <span className="font-mono" data-testid="c3d-cube-readout">{cur.date} · giá {cur.close.toLocaleString("vi-VN")} · Y {fmt(cur.y, 1)}% · Z {fmt(cur.z, 2)}%/tuần</span>
-        <button type="button" className="px-1.5 rounded border border-slate-700/60" onClick={() => setSel(Math.min(n - 1, s + 1))} aria-label="Tuần sau">›</button>
-        <button type="button" className="px-1.5 rounded border border-slate-700/60" onClick={() => setSel(n - 1)}>Tuần mới nhất</button>
-        <span style={{ color: Q_COLOR[cur.q] }}>{Q_VI[cur.q]}</span>
+    <div className="space-y-3" data-testid="c3d-cube">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-slate-500">Tô màu theo</span>
+          <Chips label="Tô màu quỹ đạo theo" items={cbItems} value={by} onPick={setColorBy} testid="c3d-color" />
+        </div>
+        <Chips label="Góc nhìn" items={VIEWS} value={view} onPick={setView} testid="c3d-view" />
+      </div>
+      {hasHistory && colorBy == null && auto !== "cons" && <p className="text-[11px] text-slate-400" data-testid="c3d-auto-note">Chỉ {cov.cons}/{n} tuần có đồng thuận (từ 3 phiếu) hoặc lệch ngược, {weakVoters.length ? `vì ${weakVoters.join(" và ")} chưa rõ ở phần lớn các tuần` : "vì các trường phái ít khi cùng hướng"}. Hình đang tô theo {COLOR_BY_VI[auto]} để dễ đọc; bấm "Đồng thuận" để xem màu đồng thuận.</p>}
+      {!hasHistory && <p className="text-[11px] text-amber-300/90" data-testid="c3d-no-history">Gateway chưa gửi lịch sử trạng thái tuần nên chỉ tô màu theo vị trí giá. Cập nhật Gateway để tô theo đồng thuận.</p>}
+
+      <div className="grid gap-3 xl:grid-cols-2">
+        <figure className="m-0 space-y-2 rounded-lg border border-slate-800/60 bg-q-surface p-2">
+          <figcaption className="flex flex-wrap items-baseline justify-between gap-1 text-[11px]">
+            <span className="font-semibold text-slate-200">Quỹ đạo 3D dựng từ chuỗi giá</span>
+            <span className="text-slate-500">{symbol ? `${symbol} · ` : ""}{n} nến tuần · mỗi điểm là một nến</span>
+          </figcaption>
+          <svg ref={svgRef} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="block h-auto w-full select-none rounded-md border border-slate-800/40" style={{ touchAction: "pan-y", cursor: view === "3d" ? "grab" : "default" }}
+            tabIndex={0} onKeyDown={onKey} role="group" aria-roledescription="biểu đồ 3D" data-testid="c3d-3d"
+            aria-label={`Quỹ đạo 3D ${symbol ?? ""} gồm ${n} nến tuần: thời gian, phần trăm giá so MA30 và độ dốc MA30. Tuần đang chọn ${readout}. Phím mũi tên trái phải để đổi tuần.`}
+            onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, az, el, moved: false, mouse: e.pointerType === "mouse" }; }}
+            onPointerMove={(e) => {
+              const d = drag.current; if (!d) return;
+              const dx = e.clientX - d.x, dy = e.clientY - d.y;
+              if (!d.moved && Math.hypot(dx, dy) > 5) { d.moved = true; try { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); } catch { /* jsdom */ } }
+              if (d.moved && view === "3d") { setAz(d.az + dx * 0.5); if (d.mouse) setEl(Math.max(-10, Math.min(80, d.el - dy * 0.3))); }
+            }}
+            onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d && !d.moved) pickNearest(e.clientX, e.clientY); }}
+            onPointerCancel={() => { drag.current = null; }}>
+            {g3.plane && <polygon points={g3.plane} fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" strokeDasharray="4 4" strokeWidth={1} data-testid="c3d-plane" />}
+            {g3.planeLabel && <text x={f(g3.planeLabel[0])} y={f(g3.planeLabel[1])} fill="#9aa5ae" fontSize={11}>giá = MA30</text>}
+            {g3.edges.map((s, i) => <line key={`e${i}`} x1={f(s.x1)} y1={f(s.y1)} x2={f(s.x2)} y2={f(s.y2)} stroke="rgba(255,255,255,0.14)" strokeWidth={1} />)}
+            {g3.ticks.map((t, i) => <text key={`t${i}`} x={f(t.x)} y={f(t.y)} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace" textAnchor={t.anchor}>{t.t}</text>)}
+            {g3.axes.map((t, i) => <text key={`a${i}`} x={f(t.x)} y={f(t.y)} fill="#c9d1d8" fontSize={12} textAnchor={t.anchor}>{t.t}</text>)}
+            {g3.shadow && <path d={g3.shadow} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth={1} strokeDasharray="2 3" data-testid="c3d-shadow" />}
+            {g3.segs.map((s, i) => <line key={`s${i}`} x1={f(s.x1)} y1={f(s.y1)} x2={f(s.x2)} y2={f(s.y2)} stroke={s.c} strokeWidth={2.4} strokeLinecap="round" data-testid="c3d-seg" />)}
+            {g3.marks.map((m, i) => <path key={`m${i}`} d={m.d} fill={m.fill} stroke={m.stroke} strokeWidth={1.2} data-testid="c3d-mark3" />)}
+            {g3.drops.map((s, i) => <line key={`d${i}`} x1={f(s.x1)} y1={f(s.y1)} x2={f(s.x2)} y2={f(s.y2)} stroke="#f2f5f7" strokeWidth={1} strokeDasharray="3 3" opacity={0.7} data-testid="c3d-drop" />)}
+            {g3.sel && <><circle cx={f(g3.sel[0])} cy={f(g3.sel[1])} r={7} fill="none" stroke="#f2f5f7" strokeWidth={2} data-testid="c3d-cube-sel" /><circle cx={f(g3.sel[0])} cy={f(g3.sel[1])} r={3} fill="#f2f5f7" /></>}
+            {g3.pts.map(([x, y], j) => <circle key={`h${j}`} cx={f(x)} cy={f(y)} r={6} fill="transparent" onClick={() => setSel(j)} data-testid="c3d-hit"><title>{tip(j)}</title></circle>)}
+          </svg>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button type="button" className={BTN} onClick={() => rotate(-15)} aria-label="Xoay trái">‹ Xoay</button>
+            <button type="button" className={BTN} onClick={() => rotate(15)} aria-label="Xoay phải">Xoay ›</button>
+            <button type="button" className={BTN} onClick={() => { setView("3d"); setAz(AZ0); setEl(EL0); }} data-testid="c3d-reset">Đặt lại góc nhìn</button>
+            <span className="ml-1 text-slate-500">Màu:</span>
+            {legendOf(by).map((l) => <span key={l.tone} className="inline-flex items-center gap-1 text-slate-300" data-testid="c3d-legend"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: TONE_COLOR[l.tone] }} />{l.name}</span>)}
+          </div>
+        </figure>
+
+        <figure className="m-0 space-y-2 rounded-lg border border-slate-800/60 bg-q-surface p-2">
+          <figcaption className="flex flex-wrap items-baseline justify-between gap-1 text-[11px]">
+            <span className="font-semibold text-slate-200">Biểu đồ giá tuần đồng bộ</span>
+            <span className="text-slate-500">cùng {n} tuần · bấm nến để chọn</span>
+          </figcaption>
+          <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="block h-auto w-full select-none rounded-md border border-slate-800/40" tabIndex={0} onKeyDown={onKey}
+            role="group" aria-roledescription="biểu đồ nến tuần" data-testid="c3d-2d" aria-label={`Biểu đồ giá tuần ${symbol ?? ""}, ${n} nến, MA30 tuần và phần trăm giá so MA30. Tuần đang chọn ${readout}.`}>
+            {g2.grid.map((gl, i) => <g key={`g${i}`}><line x1={40} y1={f(gl.y)} x2={590} y2={f(gl.y)} stroke="rgba(255,255,255,0.06)" strokeWidth={1} /><text x={596} y={f(gl.y + 3)} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace">{gl.t}</text></g>)}
+            {g2.band.map((b, i) => <rect key={`b${i}`} x={f(b.x)} y={280} width={f(b.w)} height={10} fill={b.c} data-testid="c3d-band" />)}
+            <text x={40} y={276} fill="#84909a" fontSize={11}>Dải màu: theo {by === "cons" || by === "q" ? COLOR_BY_VI[by].toLowerCase() : COLOR_BY_VI[by]}, cùng màu với quỹ đạo 3D</text>
+            {g2.candles.map((c, i) => <g key={`c${i}`}><line x1={f(c.x)} y1={f(c.yh)} x2={f(c.x)} y2={f(c.yl)} stroke={c.c} strokeWidth={1} /><rect x={f(c.bx)} y={f(c.by)} width={f(c.bw)} height={f(c.bh)} fill={c.fill} stroke={c.c} strokeWidth={0.8} data-testid="c3d-candle" /></g>)}
+            {g2.close && <path d={g2.close} fill="none" stroke="#c9d1d8" strokeWidth={1.4} data-testid="c3d-close-line" />}
+            <path d={g2.ma} fill="none" stroke="#7fb2ff" strokeWidth={1.6} />
+            <line x1={40} y1={f(g2.zeroY)} x2={590} y2={f(g2.zeroY)} stroke="rgba(255,255,255,0.22)" strokeDasharray="4 4" strokeWidth={1} />
+            {g2.pctGrid.map((p, i) => <text key={`p${i}`} x={596} y={f(p.y + 3)} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace">{p.t}</text>)}
+            <path d={g2.pct} fill="none" stroke="#c9d1d8" strokeWidth={1.4} />
+            <text x={40} y={318} fill="#84909a" fontSize={11}>% so với MA30 tuần (trục Y của hình 3D)</text>
+            {g2.xlab.map((x, i) => <text key={`x${i}`} x={f(x.x)} y={440} fill="#84909a" fontSize={11} fontFamily="ui-monospace, monospace" textAnchor="middle">{x.t}</text>)}
+            {g2.marks.map((m, i) => <path key={`n${i}`} d={m.d} fill={m.fill} stroke={m.stroke} strokeWidth={1.2} />)}
+            {g2.selX != null && <><line x1={f(g2.selX)} y1={20} x2={f(g2.selX)} y2={420} stroke="#f2f5f7" strokeWidth={1} strokeDasharray="3 3" opacity={0.8} data-testid="c3d-2d-sel" />
+              <circle cx={f(g2.selX)} cy={f(g2.selY ?? 0)} r={4} fill="#f2f5f7" /><circle cx={f(g2.selX)} cy={f(g2.selPY ?? 0)} r={3} fill="#f2f5f7" /></>}
+            {g2.hits.map((h, j) => <rect key={`r${j}`} x={f(h.x)} y={20} width={f(h.w)} height={400} fill="transparent" onClick={() => setSel(j)} data-testid="c3d-2d-hit"><title>{tip(j)}</title></rect>)}
+          </svg>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+            <span className="inline-flex items-center gap-1"><span className="inline-block h-0.5 w-3.5" style={{ background: "#7fb2ff" }} />MA30 tuần</span>
+            <span className="inline-flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 10H1Z" fill="none" stroke="#f2f5f7" strokeWidth={1.2} /></svg>Đỉnh, đáy swing</span>
+            {hasHistory && <><span className="inline-flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" fill="#8ce0cd" /></svg>Lần đầu đồng thuận tăng</span>
+              <span className="inline-flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" fill="#e3a493" /></svg>Lần đầu đồng thuận giảm</span></>}
+          </div>
+          <p className="text-[11px] leading-snug text-slate-500">Đỉnh, đáy swing đánh theo đảo chiều 12% trên giá cao, thấp của nến tuần. Một đỉnh chỉ biết chắc sau khi giá đã rơi đủ 12%, nên đây là mốc đối chiếu, không phải tín hiệu.{hasHistory ? " Hình thoi là tuần đầu tiên có đồng thuận từ 3 phiếu, tính chỉ bằng dữ liệu đến tuần đó." : ""}{g2.hasOhlc ? "" : " Gateway chưa gửi giá mở, cao, thấp nên biểu đồ vẽ đường giá đóng cửa."}</p>
+        </figure>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className="space-y-1.5 rounded-lg border border-slate-800/60 bg-q-surface p-2 text-[11px]" aria-label="Tuần đang chọn" data-testid="c3d-week">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="font-semibold text-slate-200">Tuần đang chọn</span>
+            <div className="flex gap-1">
+              <button type="button" className={BTN} onClick={() => step(-1)} aria-label="Tuần trước">‹</button>
+              <button type="button" className={BTN} onClick={() => step(1)} aria-label="Tuần sau">›</button>
+              <button type="button" className={BTN} onClick={() => setSel(null)}>Tuần mới nhất</button>
+            </div>
+          </div>
+          <p className="text-slate-100" aria-live="polite" data-testid="c3d-week-date">Tuần kết thúc {dmy(cur.date)}{latest ? " · tuần mới nhất" : ` · cách tuần mới nhất ${n - 1 - sel} tuần`}</p>
+          <span className="sr-only" data-testid="c3d-cube-readout">{readout}</span>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono">
+            <dt className="text-slate-500">Mở · Cao</dt><dd className="text-slate-200">{fmtPrice(cur.open)} · {fmtPrice(cur.high)}</dd>
+            <dt className="text-slate-500">Thấp · Đóng</dt><dd className="text-slate-200">{fmtPrice(cur.low)} · {fmtPrice(cur.close)}</dd>
+            <dt className="text-slate-500">MA30 tuần</dt><dd className="text-slate-200">{fmtPrice(cur.ma30)}</dd>
+            <dt className="text-slate-500">Y · % so MA30</dt><dd className="text-slate-200" data-testid="c3d-y">{sgnVi(cur.y, 2)}%</dd>
+            <dt className="text-slate-500">Z · dốc MA30</dt><dd className="text-slate-200" data-testid="c3d-z">{sgnVi(cur.z, 2)}%/tuần</dd>
+            <dt className="text-slate-500">Vị trí giá</dt><dd style={{ color: TONE_COLOR[cur.q] }}>{TONE_VI[cur.q]}</dd>
+          </dl>
+          {hasHistory && (
+            <>
+              <div className="flex flex-wrap gap-1" data-testid="c3d-week-votes">
+                {VOTER_IDS.map((s) => { const st = w?.votes?.[s] ?? "KHONG_RO"; return (
+                  <span key={s} className="rounded-full border px-1.5 py-0.5" style={{ borderColor: `${TONE_COLOR[st]}66`, color: st === "KHONG_RO" ? "#9aa5ae" : TONE_COLOR[st] }}>
+                    {C3D_SCHOOL_VI[s] ?? s}: {TONE_VI[st]}
+                  </span>); })}
+              </div>
+              <p className="text-slate-300">Đồng thuận tuần này: <span className="font-semibold" data-testid="c3d-week-cons">{consensusVi(w)}</span>{w ? ` (${w.k}/${w.n} phiếu hợp lệ)` : ""}</p>
+              {latest && live && live.nhan !== w?.label && <p className="text-slate-400" data-testid="c3d-week-live">Tính đến phiên {live.asOf ? dmy(live.asOf) : "mới nhất"}: {C3D_LABEL_VI[live.nhan] ?? live.nhan}{live.nhan.startsWith("DONG_THUAN") && live.da_so ? ` · ${C3D_STATE_VI[live.da_so] ?? live.da_so}` : ""}. Màu của tuần tính ở phiên đầu tiên sau khi tuần đóng.</p>}
+            </>
+          )}
+          <p className="text-slate-500 leading-snug">{piv ? `Tuần này là ${piv.t === "H" ? "đỉnh" : "đáy"} swing, xác nhận ${piv.conf - piv.i} tuần sau. ` : ""}{ev ? `Tuần đầu có đồng thuận ${ev.t === "TANG" ? "tăng" : "giảm"}. ` : ""}Điểm 3D của tuần này là đúng ba con số: vị trí tuần trên trục X, Y và Z ở trên.</p>
+        </section>
+
+        <section className="space-y-1.5 rounded-lg border border-slate-800/60 bg-q-surface p-2 text-[11px]" aria-label="Kiểm tra khớp giá" data-testid="c3d-checks">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-200">Kiểm tra khớp giá</span>
+            <span className={`rounded-full border px-1.5 py-0.5 ${allOk ? "border-emerald-400/40 text-emerald-300" : "border-rose-400/40 text-rose-300"}`} data-testid="c3d-checks-badge">{allOk ? "Khớp giá" : "Có lệch"}</span>
+          </div>
+          <table className="w-full text-left">
+            <tbody>
+              {checks.map((c) => (
+                <tr key={c.name} className="border-t border-slate-800/40">
+                  <td className="py-0.5 text-slate-400">{c.name}</td>
+                  <td className="py-0.5 font-mono text-slate-200">{c.val}</td>
+                  <td className={`py-0.5 ${c.ok ? "text-emerald-300" : "text-rose-300"}`}>{c.ok ? "Đạt" : "Không đạt"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-slate-500 leading-snug">X là thời gian, mỗi nấc một tuần. Y là phần trăm giá đóng cửa so với MA30 tuần. Z là độ dốc MA30, phần trăm mỗi tuần trên 10 tuần. Không làm mượt thêm, không ép về −1 đến 1. Bóng mờ trên vách sau chính là đường % so MA30 ở biểu đồ giá.{hasHistory ? " Màu từng tuần tính chỉ bằng dữ liệu đến tuần đó, nên không đổi khi có dữ liệu mới." : ""}</p>
+          <p className="text-slate-500">Phím: ← → đổi tuần · Home, End về tuần đầu, mới nhất · [ ] xoay. Điện thoại: vuốt ngang trên hình 3D để xoay, vuốt dọc để cuộn trang.</p>
+        </section>
       </div>
     </div>
   );

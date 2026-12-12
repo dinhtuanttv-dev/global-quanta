@@ -58,11 +58,19 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     const prev = await readSummary();
     const trajectory = Q.trajectory3d(bars, { weeks: 104 });
     const hist = priorLech(prev?.lechHistory?.[ma], trajectory.lastClosed);
-    const exchange = ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).find((u) => u.ticker === ma)?.exchange;
-    const rec = Q.analyzeCycle3d({ symbol: ma, daily: bars, lechHistory: hist, schools, exchange: EXCHANGES.has(exchange) ? exchange : undefined });
-    // Chỉ gửi phần giao diện cần: không gửi nến, không gửi hash đầu vào.
+    const ex = ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).find((u) => u.ticker === ma)?.exchange;
+    const exchange = EXCHANGES.has(ex) ? ex : undefined;
+    // Cổng 0 tính MỘT lần rồi dùng chung cho bản ghi hiện tại và lịch sử tuần (nhân quả: lịch sử đọc đúng phiên của từng tuần).
+    let c0 = null;
+    try { c0 = Q.analyzeCong0(bars, { ma, exchange }); } catch { c0 = null; }
+    const rec = Q.analyzeCycle3d({ symbol: ma, daily: bars, lechHistory: hist, schools, exchange, cong0: c0 });
+    // Lịch sử trạng thái 104 tuần để tô màu bảng 3D theo đồng thuận / từng trường phái (~0,35 s mỗi mã, nhớ cùng chi tiết). Lỗi thì gửi mảng rỗng:
+    // giao diện quay về tô màu theo vị trí giá, phần còn lại vẫn chạy.
+    let history = [];
+    try { history = Q.cycle3dHistory(bars, { symbol: ma, weeks: 104, cong0: c0, exchange, schools }); } catch (e) { log.warn?.(`[cycle3d] lịch sử tuần ${ma}: ${e?.message ?? e}`); history = []; }
+    // Chỉ gửi phần giao diện cần: không gửi nến ngày, không gửi hash đầu vào. Quỹ đạo có OHLC tuần để vẽ nến đồng bộ.
     const value = { symbol: rec.symbol, asOf: rec.asOf, ruleVersion: rec.ruleVersion, cfgHash: rec.cfgHash, views: rec.views, ensemble: rec.ensemble, statuses: rec.statuses,
-      row: Q.cycle3dSummaryRow(rec), trajectory };
+      row: Q.cycle3dSummaryRow(rec), trajectory, history };
     detailMemo.set(ma, { value, at: now() });
     if (detailMemo.size > 30) detailMemo.delete(detailMemo.keys().next().value);
     return value;

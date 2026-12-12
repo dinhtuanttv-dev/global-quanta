@@ -33,5 +33,5 @@ export { part1FromSummary, waitingForPattern } from "./cong0/join";
 
 // Cycle3D v1.3 (12/12/2026, tài liệu tích hợp mục 11): năm trường phái × ba khung + đồng thuận khung W. MÔ TẢ tới khi H-ENS-* ĐẠT trên tập khóa.
 // Gateway chỉ gọi khi FEATURE_CYCLE3D bật (backend/src/market/featureFlags.js).
-export { analyzeCycle3d, summaryRow as cycle3dSummaryRow, cycle3dStatuses, trajectory3d, CYCLE3D_RULE_VERSION, CYCLE3D_CONFIG, cycle3dConfigHash } from "./cycle3d";
+export { analyzeCycle3d, summaryRow as cycle3dSummaryRow, cycle3dStatuses, trajectory3d, cycle3dHistory, CYCLE3D_RULE_VERSION, CYCLE3D_CONFIG, cycle3dConfigHash } from "./cycle3d";
 export type { Cycle3DRecord, Cycle3DSummaryRow, Trajectory } from "./cycle3d";

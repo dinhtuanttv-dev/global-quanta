@@ -8170,6 +8170,9 @@ function part2FromLedger(rows) {
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ma < b.ma ? -1 : a.ma > b.ma ? 1 : 0);
 }
 
+// src/lib/quant-core/cycle3d/core/contract.ts
+var VOTERS = ["weinstein", "cong0", "wyckoff", "timeCycle"];
+
 // src/lib/quant-core/cycle3d/core/selected.json
 var selected_default = {
   ruleVersion: "c3d-1.3.0",
@@ -9026,9 +9029,43 @@ function trajectory3d(daily, o = {}) {
     const m = ma[i], m0 = i - S >= 0 ? ma[i - S] : null;
     if (m == null || m0 == null || !(m > 0) || !(m0 > 0)) continue;
     const y = (wk[i].close / m - 1) * 100, z = (m / m0 - 1) / S * 100;
-    pts3.push({ date: wk[i].date.slice(0, 10), close: wk[i].close, ma30: r(m, 4), y: r(y, 3), z: r(z, 4), q: y >= 0 ? z >= 0 ? "TREN_LEN" : "TREN_XUONG" : z >= 0 ? "DUOI_LEN" : "DUOI_XUONG" });
+    pts3.push({ date: wk[i].date.slice(0, 10), open: wk[i].open, high: wk[i].high, low: wk[i].low, close: wk[i].close, ma30: r(m, 4), y: r(y, 3), z: r(z, 4), q: y >= 0 ? z >= 0 ? "TREN_LEN" : "TREN_XUONG" : z >= 0 ? "DUOI_LEN" : "DUOI_XUONG" });
   }
   return { weeks, lastClosed: wk[last].date.slice(0, 10), points: pts3 };
+}
+
+// src/lib/quant-core/cycle3d/history.ts
+var TRAJ_FIRST_W = 39;
+function cycle3dHistory(daily, o) {
+  const weeks = o.weeks ?? 104, cfg = o.cfg ?? CYCLE3D_CONFIG;
+  if (!daily.length) return [];
+  const d = daily;
+  const wk = aggregate(d, "W"), wIdx = closedIndex(d, wk, "W");
+  const first = /* @__PURE__ */ new Map();
+  for (let t = 0; t < d.length; t++) if (wIdx[t] >= 0 && !first.has(wIdx[t])) first.set(wIdx[t], t);
+  const last = wIdx[d.length - 1];
+  if (last < 0) return [];
+  let c0 = o.cong0 ?? null;
+  if (!c0) {
+    try {
+      c0 = analyzeCong0(d, { ma: o.symbol, exchange: o.exchange });
+    } catch {
+      c0 = null;
+    }
+  }
+  const schools = (o.schools ?? VOTERS).filter((s2) => s2 !== "elliott");
+  const out = [];
+  for (let i = Math.max(TRAJ_FIRST_W, last - weeks + 1); i <= last; i++) {
+    const t = first.get(i);
+    if (t == null) continue;
+    const asOf = d[t].date.slice(0, 10);
+    const rec = analyzeCycle3d({ symbol: o.symbol, daily: d, asOf, cong0: c0, exchange: o.exchange, cfg, runs: [], schools, evaluation: { skipHash: true, wOnly: true } });
+    const votes = {};
+    for (const v of rec.views.W) if (v.votes) votes[v.school] = v.state;
+    const e = rec.ensemble;
+    out.push({ date: wk[i].date.slice(0, 10), asOf, votes, label: e.label, majority: e.majority, k: e.k, n: e.n, flags: e.flags.slice() });
+  }
+  return out;
 }
 export {
   CAU_HINH_V04 as CONG0_CONFIG,
@@ -9081,6 +9118,7 @@ export {
   context3At,
   convergenceAt,
   cycle3dConfigHash,
+  cycle3dHistory,
   cycle3dStatuses,
   summaryRow as cycle3dSummaryRow,
   decisionAt as decision3At,

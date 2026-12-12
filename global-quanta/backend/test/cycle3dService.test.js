@@ -88,6 +88,11 @@ test("detail: mã sai hoặc thiếu lịch sử trả null; mã đủ dữ li�
   assert.equal(typeof d.statuses["C3D/H-ENS-3"], "string");
   assert.equal(d.row.ma, "FPT");
   assert.equal(d.bars, undefined);
+  // Trạng thái từng tuần cho màu của hình 3D: cùng ngày với điểm quỹ đạo, không có phiếu Elliott; quỹ đạo mang giá nến tuần.
+  assert.ok(Array.isArray(d.history) && d.history.length === d.trajectory.points.length);
+  assert.deepEqual(d.history.map((w) => w.date), d.trajectory.points.map((p) => p.date));
+  assert.ok(d.history.every((w) => typeof w.label === "string" && !("elliott" in w.votes) && w.asOf > w.date));
+  assert.ok(d.trajectory.points.every((p) => Number.isFinite(p.open) && p.high >= p.low));
   assert.equal(await svc.detail("FPT"), d);
 });
 
