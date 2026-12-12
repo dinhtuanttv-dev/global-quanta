@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createCycle3dService, CYCLE3D_SCHEDULE, pushLech } from "../src/market/cycle3d/cycle3dService.js";
+import { createCycle3dService, CYCLE3D_SCHEDULE, pushLech, priorLech } from "../src/market/cycle3d/cycle3dService.js";
 import { createStructureDisk } from "../src/market/structure/structureDisk.js";
 import { rng } from "../src/market/structure/ml.js";
 
@@ -75,4 +75,26 @@ test("lịch sử LECH_NGUOC: cùng tuần ghi đè, tuần mới thêm ô, gi�
 
 test("lịch: scanPhaseStack 15:50 ngày giao dịch", () => {
   assert.deepEqual(CYCLE3D_SCHEDULE, [{ name: "scanPhaseStack", at: "15:50", tradingDayOnly: true }]);
+});
+
+test("detail: mã sai hoặc thiếu lịch sử trả null; mã đủ dữ liệu có quỹ đạo 3D theo tuần đã đóng, và được nhớ", async () => {
+  const { svc } = fixture({ cong0: false, cycle3d: true });
+  assert.equal(await svc.detail("../etc"), null);
+  assert.equal(await svc.detail("NEW"), null);
+  const d = await svc.detail("fpt");
+  assert.equal(d.symbol, "FPT");
+  assert.ok(d.trajectory.points.length > 0 && d.trajectory.points.length <= 104);
+  assert.ok(d.trajectory.points.every((p) => Number.isFinite(p.y) && Number.isFinite(p.z)));
+  assert.equal(typeof d.statuses["C3D/H-ENS-3"], "string");
+  assert.equal(d.row.ma, "FPT");
+  assert.equal(d.bars, undefined);
+  assert.equal(await svc.detail("FPT"), d);
+});
+
+test("priorLech: bỏ ô của chính tuần đang đánh giá để cờ tuần này không bị đếm hai lần khi job chạy lại trong tuần", () => {
+  const h = [{ w: "2026-11-23", l: true }, { w: "2026-11-30", l: false }, { w: "2026-12-07", l: true }];
+  assert.deepEqual(priorLech(h, "2026-12-11"), [true, false]);
+  assert.deepEqual(priorLech(h, "2026-12-14"), [true, false, true]);
+  assert.deepEqual(priorLech(undefined, "2026-12-11"), []);
+  assert.deepEqual(priorLech(h, null), [true, false, true]);
 });

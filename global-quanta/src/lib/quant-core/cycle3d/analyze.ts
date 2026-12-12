@@ -47,11 +47,15 @@ export interface Cycle3DRecord {
 
 export const ENSEMBLE_HYPS = ["C3D/H-ENS-1", "C3D/H-ENS-1B", "C3D/H-ENS-2", "C3D/H-ENS-3", "C3D/H-ENS-4"] as const;
 
+/** Mức bằng chứng hiện hành của các giả thuyết đồng thuận (đọc sổ validation/registry). Giao diện dùng để quyết định hiện cửa sổ thời gian. */
+export const cycle3dStatuses = (runs: readonly RunRecord[] = RUNS): Record<string, EvidenceLevel> =>
+  Object.fromEntries(ENSEMBLE_HYPS.map((h) => [h, statusOf(h, runs)])) as Record<string, EvidenceLevel>;
+
 export function analyzeCycle3d(input: AnalyzeCycle3DInput): Cycle3DRecord {
   const cfg = input.cfg ?? CYCLE3D_CONFIG, runs = input.runs ?? RUNS, ev = input.evaluation ?? {};
   const on = new Set<School>(input.schools ?? ["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"]);
   const daily = input.asOf ? input.daily.filter((b) => b.date.slice(0, 10) <= input.asOf!) : input.daily.slice();
-  const statuses = Object.fromEntries(ENSEMBLE_HYPS.map((h) => [h, statusOf(h, runs)])) as Record<string, EvidenceLevel>;
+  const statuses = cycle3dStatuses(runs);
   const cfgHash = cycle3dConfigHash(cfg);
   const inputHash = ev.skipHash ? "sha256:bo-qua" : `sha256:${sha256Hex(stableStringify({ d: daily.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume]), cfgHash, v: CYCLE3D_RULE_VERSION }))}`;
   const empty: Record<Frame, Cycle3DView[]> = { M: [], W: [], D: [] };

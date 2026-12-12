@@ -49,8 +49,8 @@ function trailingZ(values, i, window) {
 var logVolumes = (bars) => bars.map((b) => Math.log(Math.max(0, b.volume) + 1));
 var spreads = (bars) => bars.map((b) => b.high - b.low);
 function clv(b) {
-  const r = b.high - b.low;
-  return r > 0 ? (b.close - b.low) / r : 0.5;
+  const r3 = b.high - b.low;
+  return r3 > 0 ? (b.close - b.low) / r3 : 0.5;
 }
 function tickSize(price, isIndex = false) {
   if (isIndex) return 0.01;
@@ -278,11 +278,11 @@ function computeDealingRange(bars, pivots2) {
   const hi = [...confirmed].reverse().find((p) => p.kind === "high");
   const lo = [...confirmed].reverse().find((p) => p.kind === "low");
   if (!hi || !lo || hi.price <= lo.price) return null;
-  const r = hi.price - lo.price;
+  const r3 = hi.price - lo.price;
   const legDir = hi.index > lo.index ? "bullish" : "bearish";
   const eq = (hi.price + lo.price) / 2;
-  const band = 0.05 * r;
-  const ote = legDir === "bullish" ? { oteLow: hi.price - 0.786 * r, oteHigh: hi.price - 0.618 * r, ote705: hi.price - 0.705 * r } : { oteLow: lo.price + 0.618 * r, oteHigh: lo.price + 0.786 * r, ote705: lo.price + 0.705 * r };
+  const band = 0.05 * r3;
+  const ote = legDir === "bullish" ? { oteLow: hi.price - 0.786 * r3, oteHigh: hi.price - 0.618 * r3, ote705: hi.price - 0.705 * r3 } : { oteLow: lo.price + 0.618 * r3, oteHigh: lo.price + 0.786 * r3, ote705: lo.price + 0.705 * r3 };
   const c = bars[last].close;
   return {
     high: hi.price,
@@ -477,16 +477,16 @@ function valueArea(vol, poc, pct3 = 0.7) {
   return [lo, hi];
 }
 function nodes(vol, poc, sigma = 2) {
-  const r = Math.ceil(sigma * 3);
-  const kernel = Array.from({ length: 2 * r + 1 }, (_, k) => Math.exp(-((k - r) ** 2) / (2 * sigma * sigma)));
+  const r3 = Math.ceil(sigma * 3);
+  const kernel = Array.from({ length: 2 * r3 + 1 }, (_, k) => Math.exp(-((k - r3) ** 2) / (2 * sigma * sigma)));
   const sm = vol.map((_, i) => {
     let s2 = 0;
     let w = 0;
-    for (let k = -r; k <= r; k++) {
+    for (let k = -r3; k <= r3; k++) {
       const j = i + k;
       if (j < 0 || j >= vol.length) continue;
-      s2 += vol[j] * kernel[k + r];
-      w += kernel[k + r];
+      s2 += vol[j] * kernel[k + r3];
+      w += kernel[k + r3];
     }
     return w ? s2 / w : 0;
   });
@@ -617,8 +617,8 @@ function pivots(bars, from, to, side2, k = WYCKOFF_EVIDENCE.pivotK) {
     let ok2 = true;
     for (let d = 1; d <= k && ok2; d++) {
       const l = side2 === "high" ? bars[p - d].high : bars[p - d].low;
-      const r = side2 === "high" ? bars[p + d].high : bars[p + d].low;
-      ok2 = side2 === "high" ? v >= l && v > r : v <= l && v < r;
+      const r3 = side2 === "high" ? bars[p + d].high : bars[p + d].low;
+      ok2 = side2 === "high" ? v >= l && v > r3 : v <= l && v < r3;
     }
     if (ok2) out.push({ index: p, ci: p + k, price: v });
   }
@@ -972,13 +972,13 @@ function findTradingRange2(bars) {
         ll = Math.min(ll, bars[k].low);
         trs.push(Math.max(bars[k].high - bars[k].low, Math.abs(bars[k].high - bars[k - 1].close), Math.abs(bars[k].low - bars[k - 1].close)));
       }
-      const unit = [...trs].sort((x, y) => x - y)[Math.floor(trs.length / 2)];
-      if (!(unit > 0) || (hh - ll) / unit > WYCKOFF_RANGE.maxWidthATR) continue;
+      const unit2 = [...trs].sort((x, y) => x - y)[Math.floor(trs.length / 2)];
+      if (!(unit2 > 0) || (hh - ll) / unit2 > WYCKOFF_RANGE.maxWidthATR) continue;
       let displaced = false;
-      for (let k = start; k <= end && !displaced; k++) if (Math.abs(bars[k].close - bars[k - 1].close) > 3 * unit) displaced = true;
+      for (let k = start; k <= end && !displaced; k++) if (Math.abs(bars[k].close - bars[k - 1].close) > 3 * unit2) displaced = true;
       if (displaced) continue;
       let s2 = start;
-      while (s2 - 1 >= 20 && bars[s2 - 1].high <= hh + 0.5 * unit && bars[s2 - 1].low >= ll - 0.5 * unit) s2--;
+      while (s2 - 1 >= 20 && bars[s2 - 1].high <= hh + 0.5 * unit2 && bars[s2 - 1].low >= ll - 0.5 * unit2) s2--;
       return { start: s2, end, high: hh, low: ll };
     }
   }
@@ -1746,7 +1746,7 @@ function scanRanges(c, m, mc, mm, o, endI, claimed) {
     const tr = { sup: lo, res: hi, iStart: b, iSC: null };
     const runL = runB2E(c, m, tr, o, endI);
     const runS = runB2E(mc, mm, { sup: -hi, res: -lo, iStart: b }, o, endI);
-    const score = (r) => r.events.reduce((s2, e) => s2 + ({ SPRING_3: 3, SPRING_2: 3, SHAKEOUT: 3, TEST: 2, SOS: 3, LPS: 1, BUA: 1, E_BREAKOUT: 3 }[e.type] || 0), 0);
+    const score = (r3) => r3.events.reduce((s2, e) => s2 + ({ SPRING_3: 3, SPRING_2: 3, SHAKEOUT: 3, TEST: 2, SOS: 3, LPS: 1, BUA: 1, E_BREAKOUT: 3 }[e.type] || 0), 0);
     const sL = score(runL), sS = score(runS);
     const long = sL >= sS, run = long ? runL : runS, best = Math.max(sL, sS);
     if (best >= 5 || run.status === "active") {
@@ -2127,7 +2127,7 @@ function relativeStrength(bars, benchmark, N = WYCKOFF_TESTS.rsBars) {
   }
   if (rows.length < 2 * N + 1) return null;
   const t = rows.length - 1;
-  const r = (k) => (rows[t][k].close / rows[t - N][k].close - 1) * 100;
+  const r3 = (k) => (rows[t][k].close / rows[t - N][k].close - 1) * 100;
   const minLow = (k, a, b) => {
     let m = Infinity;
     for (let j = a; j <= b; j++) m = Math.min(m, rows[j][k].low);
@@ -2135,7 +2135,7 @@ function relativeStrength(bars, benchmark, N = WYCKOFF_TESTS.rsBars) {
   };
   const sNow = minLow("s", t - N + 1, t), sPrev = minLow("s", t - 2 * N + 1, t - N);
   const iNow = minLow("i", t - N + 1, t), iPrev = minLow("i", t - 2 * N + 1, t - N);
-  const stockPct = r("s"), indexPct = r("i");
+  const stockPct = r3("s"), indexPct = r3("i");
   return { bars: N, stockPct, indexPct, diffPct: stockPct - indexPct, stockHigherLow: sNow > sPrev, indexLowerLow: iNow < iPrev };
 }
 function wyckoffNineTests(bars, w, benchmark) {
@@ -2566,16 +2566,16 @@ function baseRates(records, before) {
   const dv = {};
   let n = 0;
   let hold = 0;
-  for (const r of records) {
-    if (r.outcome.y == null || r.resolvedDate == null || !(r.resolvedDate < before)) continue;
+  for (const r3 of records) {
+    if (r3.outcome.y == null || r3.resolvedDate == null || !(r3.resolvedDate < before)) continue;
     n++;
-    hold += r.outcome.y;
-    const a = cells[cellKey(r.cell)] ??= { n: 0, hold: 0 };
+    hold += r3.outcome.y;
+    const a = cells[cellKey(r3.cell)] ??= { n: 0, hold: 0 };
     a.n++;
-    a.hold += r.outcome.y;
-    const b = dv[cellKeyDV(r.cell)] ??= { n: 0, hold: 0 };
+    a.hold += r3.outcome.y;
+    const b = dv[cellKeyDV(r3.cell)] ??= { n: 0, hold: 0 };
     b.n++;
-    b.hold += r.outcome.y;
+    b.hold += r3.outcome.y;
   }
   return { before, n, hold, r0: n > 0 ? hold / n : null, cells, dv };
 }
@@ -2775,20 +2775,20 @@ function wyckoffTimeframePolicy(tf) {
 }
 function wyckoffFor(bars, engine, tf, isIndex, benchmark) {
   const policy = wyckoffTimeframePolicy(tf);
-  const r = engine === "v3" ? classifyWyckoffV3(bars, { timeframe: tf, isIndex }) : classifyWyckoffV2(bars);
+  const r3 = engine === "v3" ? classifyWyckoffV3(bars, { timeframe: tf, isIndex }) : classifyWyckoffV2(bars);
   if (!policy.enabled) {
-    return { ...r, phase: "undetermined", status: "insufficient", statusReason: policy.note, events: [], structures: [], historical: null, checks: [], caveats: [policy.note] };
+    return { ...r3, phase: "undetermined", status: "insufficient", statusReason: policy.note, events: [], structures: [], historical: null, checks: [], caveats: [policy.note] };
   }
-  const caveats = [...r.caveats ?? []];
+  const caveats = [...r3.caveats ?? []];
   if (policy.note && !caveats.some((c) => c.startsWith(`Khung ${tf}`))) caveats.unshift(policy.note);
   if (isIndex && !caveats.some((c) => c.includes("kh\xF4ng giao d\u1ECBch tr\u1EF1c ti\u1EBFp"))) {
     caveats.push("VN-Index l\xE0 ch\u1EC9 s\u1ED1, kh\xF4ng giao d\u1ECBch tr\u1EF1c ti\u1EBFp; kh\u1ED1i l\u01B0\u1EE3ng l\xE0 KL to\xE0n th\u1ECB tr\u01B0\u1EDDng (kh\xF4ng ph\u1EA3i d\xF2ng ti\u1EC1n v\xE0o m\u1ED9t t\xE0i s\u1EA3n).");
   }
   const bm = !isIndex && (tf ?? "D") === "D" ? benchmark : null;
-  const tests = wyckoffNineTests(bars, r, bm);
+  const tests = wyckoffNineTests(bars, r3, bm);
   const rsItem = isIndex ? tests?.items.find((x) => x.key === "rs") : void 0;
   if (rsItem) rsItem.value = "kh\xF4ng \xE1p d\u1EE5ng cho ch\u1EC9 s\u1ED1";
-  const out = { ...r, caveats, tests, phases: phaseSegments(bars, r), tranches: isIndex ? null : tradePlan3(bars, r) };
+  const out = { ...r3, caveats, tests, phases: phaseSegments(bars, r3), tranches: isIndex ? null : tradePlan3(bars, r3) };
   out.signals = wyckoffSignals(bars, out);
   return out;
 }
@@ -4083,8 +4083,8 @@ var DW_FIB = {
 };
 var near = (v, xs, tol = 0.08) => xs.some((x) => Math.abs(v - x) <= tol * Math.max(1, x));
 var fit = (tag, rules, labels) => {
-  const hard = rules.filter((r) => r.severity === "hard"), soft = rules.filter((r) => r.severity === "soft" && r.pass !== null);
-  return { tag, name: PATTERN_NAME2[tag], labels, rules, valid: hard.every((r) => r.pass !== false), score: soft.length ? soft.filter((r) => r.pass).length / soft.length : 0.5 };
+  const hard = rules.filter((r3) => r3.severity === "hard"), soft = rules.filter((r3) => r3.severity === "soft" && r3.pass !== null);
+  return { tag, name: PATTERN_NAME2[tag], labels, rules, valid: hard.every((r3) => r3.pass !== false), score: soft.length ? soft.filter((r3) => r3.pass).length / soft.length : 0.5 };
 };
 var pct2 = (v) => `${(v * 100).toFixed(1).replace(".", ",")}%`;
 var len = (a, b) => Math.abs(b.price - a.price);
@@ -4271,9 +4271,9 @@ var role = (n) => n.kind === "motive" ? 5 : n.kind === "corrective" ? 3 : n.kind
 var sigScore = (nodes2, expect) => {
   let s2 = 0;
   nodes2.forEach((n, k) => {
-    const r = role(n);
-    if (r === 1) return;
-    s2 += expect[k]?.includes(r) ? 0.4 : -0.4;
+    const r3 = role(n);
+    if (r3 === 1) return;
+    s2 += expect[k]?.includes(r3) ? 0.4 : -0.4;
   });
   return s2;
 };
@@ -4597,7 +4597,7 @@ function scenarioFromNode(n, prev, role2, symbol = "") {
         title: TEMPLATE_TITLE.wave5,
         anchors: anchors(4),
         trigger: { price: p[3].price, line: null, text: `\u0110\xF3ng c\u1EEDa ${s2 > 0 ? "v\u01B0\u1EE3t" : "th\u1EE7ng"} cu\u1ED1i s\xF3ng 3 ${fmt5(p[3].price)}` },
-        targets: t.map((r) => ({ price: p[4].price + s2 * r * len03, label: `${String(r * 100).replace(".", ",")}% c\u1EE7a 0\u21923` })),
+        targets: t.map((r3) => ({ price: p[4].price + s2 * r3 * len03, label: `${String(r3 * 100).replace(".", ",")}% c\u1EE7a 0\u21923` })),
         invalidation: { price: p[4].price, text: `${s2 > 0 ? "Th\u1EE7ng" : "V\u01B0\u1EE3t"} cu\u1ED1i s\xF3ng 4 ${fmt5(p[4].price)}` }
       }, p.slice(0, 5), symbol);
     }
@@ -4755,13 +4755,13 @@ function randomWalkHitProb(x, target, invalid) {
 }
 function scoreLedger(rows) {
   let hits = 0, exp = 0, varSum = 0, n = 0;
-  for (const r of rows) {
-    if (r.triggerPrice == null || !r.outcome) continue;
-    const p = randomWalkHitProb(r.triggerPrice, r.target1, r.invalidation);
+  for (const r3 of rows) {
+    if (r3.triggerPrice == null || !r3.outcome) continue;
+    const p = randomWalkHitProb(r3.triggerPrice, r3.target1, r3.invalidation);
     n++;
     exp += p;
     varSum += p * (1 - p);
-    if (r.outcome === "hit") hits++;
+    if (r3.outcome === "hit") hits++;
   }
   const z = varSum > 0 ? (hits - exp) / Math.sqrt(varSum) : null;
   return { n, hits, expected: exp, hitRate: n ? hits / n : null, expectedRate: n ? exp / n : null, z, pass: n >= EP2_PREREG.minN && z != null && z >= EP2_PREREG.zPass };
@@ -4853,7 +4853,7 @@ var meanVol = (c, a, b) => {
 var lg = (p) => Math.log(Math.max(p.price, 1e-9));
 var len2 = (a, b) => Math.abs(lg(b) - lg(a));
 var FIB_T = [0.618, 1, 1.618, 2.618];
-var fibNear = (r) => FIB_T.some((f) => Math.abs(r / f - 1) <= 0.12);
+var fibNear = (r3) => FIB_T.some((f) => Math.abs(r3 / f - 1) <= 0.12);
 var family = (n) => n.pattern === "ZZ" || n.pattern === "DZ" ? "sharp" : n.pattern ? "side" : null;
 function guidelineFeatures(c, n) {
   const P2 = [n.children[0].start, ...n.children.map((ch) => ch.end)];
@@ -4880,8 +4880,8 @@ function guidelineFeatures(c, n) {
       f.channel = dev <= 0.1 ? 1 : dev <= 0.25 ? 0 : -1;
     }
     if (L3 > 1.618 * Math.max(L1, L5)) {
-      const r = L5 / L1;
-      f.equality15 = r >= 0.618 && r <= 1.618 ? 1 : -1;
+      const r3 = L5 / L1;
+      f.equality15 = r3 >= 0.618 && r3 <= 1.618 ? 1 : -1;
     }
     f.fibTime = fibNear(t3 / t1) || fibNear(t5 / t1) ? 1 : 0;
     const w3 = n.children[2];
@@ -4892,8 +4892,8 @@ function guidelineFeatures(c, n) {
       f.fourthOfLesser = P2[4].price >= lo - pad && P2[4].price <= hi + pad ? 1 : -1;
     }
   } else if (n.kind === "corrective" && n.children.length === 3 && (n.pattern === "ZZ" || n.pattern === "DZ")) {
-    const r = len2(P2[2], P2[3]) / Math.max(1e-9, len2(P2[0], P2[1]));
-    f.zigzagEquality = r >= 0.618 && r <= 1.618 ? 1 : -1;
+    const r3 = len2(P2[2], P2[3]) / Math.max(1e-9, len2(P2[0], P2[1]));
+    f.zigzagEquality = r3 >= 0.618 && r3 <= 1.618 ? 1 : -1;
   }
   return f;
 }
@@ -5345,19 +5345,19 @@ function targetsOf(n) {
   if (!isStruct3(n) || !n.children.length) return [];
   const P2 = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
   const L = (a, b) => Math.abs(P2[b].price - P2[a].price);
-  const pct3 = (r) => `${(r * 100).toFixed(1).replace(".", ",").replace(",0", "")}%`;
+  const pct3 = (r3) => `${(r3 * 100).toFixed(1).replace(".", ",").replace(",0", "")}%`;
   if (n.kind === "motive") {
-    if (k === 1) return DW_FIB.zzB.typical.map((r) => ({ price: P2[1].price - d * r * L(0, 1), label: `s\xF3ng 2 = ${pct3(r)} s\xF3ng 1` }));
-    if (k === 2) return DW_FIB.w3.slice(0, 2).map((r) => ({ price: P2[2].price + d * r * L(0, 1), label: `s\xF3ng 3 = ${pct3(r)} s\xF3ng 1` }));
-    if (k === 3) return DW_FIB.w4.map((r) => ({ price: P2[3].price - d * r * L(2, 3), label: `s\xF3ng 4 = ${pct3(r)} s\xF3ng 3` }));
+    if (k === 1) return DW_FIB.zzB.typical.map((r3) => ({ price: P2[1].price - d * r3 * L(0, 1), label: `s\xF3ng 2 = ${pct3(r3)} s\xF3ng 1` }));
+    if (k === 2) return DW_FIB.w3.slice(0, 2).map((r3) => ({ price: P2[2].price + d * r3 * L(0, 1), label: `s\xF3ng 3 = ${pct3(r3)} s\xF3ng 1` }));
+    if (k === 3) return DW_FIB.w4.map((r3) => ({ price: P2[3].price - d * r3 * L(2, 3), label: `s\xF3ng 4 = ${pct3(r3)} s\xF3ng 3` }));
     if (k === 4) return [{ price: P2[4].price + d * L(0, 1), label: "s\xF3ng 5 = s\xF3ng 1" }, { price: P2[4].price + d * 0.618 * L(0, 3), label: "s\xF3ng 5 = 61,8% s\xF3ng 0\u21923" }];
     return [];
   }
   if (k === 1) {
     const flat = n.pattern === "FL" || n.pattern === "EX-FL" || n.pattern === "RFL";
-    return (flat ? [DW_FIB.flatB.min, 1] : DW_FIB.zzB.typical).map((r) => ({ price: P2[1].price - d * r * L(0, 1), label: `s\xF3ng B = ${pct3(r)} s\xF3ng A` }));
+    return (flat ? [DW_FIB.flatB.min, 1] : DW_FIB.zzB.typical).map((r3) => ({ price: P2[1].price - d * r3 * L(0, 1), label: `s\xF3ng B = ${pct3(r3)} s\xF3ng A` }));
   }
-  if (k === 2) return DW_FIB.c.map((r) => ({ price: P2[2].price + d * r * L(0, 1), label: `s\xF3ng C = ${pct3(r)} s\xF3ng A` }));
+  if (k === 2) return DW_FIB.c.map((r3) => ({ price: P2[2].price + d * r3 * L(0, 1), label: `s\xF3ng C = ${pct3(r3)} s\xF3ng A` }));
   return [];
 }
 var degreeAt = (t, level) => degreeOfRung(t.kMin + level);
@@ -5378,7 +5378,7 @@ function rowOf(t, n, off) {
     targets: targetsOf(n)
   };
 }
-var cardText = (r) => `${DEGREE_VI[r.degree]} \xB7 ${r.title}${r.current ? ` \xB7 \u0111ang ${r.current.text} ${arrow(r.current.dir)}` : ""}`;
+var cardText = (r3) => `${DEGREE_VI[r3.degree]} \xB7 ${r3.title}${r3.current ? ` \xB7 \u0111ang ${r3.current.text} ${arrow(r3.current.dir)}` : ""}`;
 function relativeWeights(scores) {
   const pos = scores.map((s2) => Math.max(0, s2));
   const sum = pos.reduce((a, b) => a + b, 0);
@@ -5392,15 +5392,15 @@ function buildV4Model(daily) {
   const off = j.weekly.kMin - t.kMin;
   const rows = t.position.filter((n) => n.level >= 1 && isStruct3(n) && n.children.length).map((n) => rowOf(t, n, off));
   const close = daily[daily.length - 1].close;
-  for (const r of rows) r.targets = r.targets.filter((x) => r.current && (x.price - close) * r.current.dir > 0);
+  for (const r3 of rows) r3.targets = r3.targets.filter((x) => r3.current && (x.price - close) * r3.current.dir > 0);
   const cards = [];
   if (rows[0]) {
     const alts = t.alternates.filter((a) => a.level === rows[0].level && isStruct3(a.node)).slice(0, 2);
     const w = relativeWeights([rows[0].node.score, ...alts.map((a) => a.node.score)]);
     cards.push({ id: "primary", weight: w[0], text: cardText(rows[0]), invalidation: rows[0].invalidation });
     alts.forEach((a, i) => {
-      const r = rowOf(t, a.node, off);
-      cards.push({ id: i ? "alt2" : "alt1", weight: w[i + 1], text: cardText(r), invalidation: r.invalidation });
+      const r3 = rowOf(t, a.node, off);
+      cards.push({ id: i ? "alt2" : "alt1", weight: w[i + 1], text: cardText(r3), invalidation: r3.invalidation });
     });
   }
   const wLeaf = t.levels[off]?.[t.levels[off].length - 1];
@@ -5447,19 +5447,19 @@ function v4Snapshot(symbol, m, close) {
     asOf: m.asOf,
     version: m.version,
     close,
-    rows: m.rows.map((r) => {
-      const last = r.node.children[r.node.children.length - 1];
+    rows: m.rows.map((r3) => {
+      const last = r3.node.children[r3.node.children.length - 1];
       return {
-        level: r.level,
-        degree: r.degree,
-        frame: r.frame,
-        token: r.current?.token ?? null,
-        text: r.current?.text ?? null,
-        dir: r.current?.dir ?? null,
-        start: String(last?.start.time ?? r.node.start.time).slice(0, 10),
-        startPrice: last?.start.price ?? r.node.start.price,
-        invalidation: r.invalidation?.price ?? null,
-        target1: r.targets[0]?.price ?? null
+        level: r3.level,
+        degree: r3.degree,
+        frame: r3.frame,
+        token: r3.current?.token ?? null,
+        text: r3.current?.text ?? null,
+        dir: r3.current?.dir ?? null,
+        start: String(last?.start.time ?? r3.node.start.time).slice(0, 10),
+        startPrice: last?.start.price ?? r3.node.start.price,
+        invalidation: r3.invalidation?.price ?? null,
+        target1: r3.targets[0]?.price ?? null
       };
     }),
     cards: m.cards.map((c) => ({ id: c.id, weight: Math.round(c.weight * 1e3) / 1e3, text: c.text })),
@@ -5478,8 +5478,8 @@ function liveStability(snaps) {
   for (let k = 1; k < s2.length; k++) {
     if (s2[k].asOf === s2[k - 1].asOf) continue;
     pairs++;
-    for (const a of s2[k - 1].rows.filter((r) => r.frame === "Tu\u1EA7n")) {
-      const b = s2[k].rows.find((r) => r.degree === a.degree);
+    for (const a of s2[k - 1].rows.filter((r3) => r3.frame === "Tu\u1EA7n")) {
+      const b = s2[k].rows.find((r3) => r3.degree === a.degree);
       if (!b) {
         flips++;
         continue;
@@ -5495,23 +5495,23 @@ function liveStability(snaps) {
   return { pairs, flips, per20: pairs ? Math.round(flips / pairs * 20 * 1e3) / 1e3 : null };
 }
 function scenarioOf(s2) {
-  const r = [...s2.rows].reverse().find((x) => x.frame === "Tu\u1EA7n" && x.token && x.dir && x.target1 != null && (x.invalidation != null || x.startPrice != null));
-  if (!r) return null;
-  const up = r.dir > 0;
+  const r3 = [...s2.rows].reverse().find((x) => x.frame === "Tu\u1EA7n" && x.token && x.dir && x.target1 != null && (x.invalidation != null || x.startPrice != null));
+  if (!r3) return null;
+  const up = r3.dir > 0;
   const opposite2 = (p) => p != null && (up ? p < s2.close : p > s2.close);
-  const stop = opposite2(r.invalidation) ? r.invalidation : opposite2(r.startPrice) ? r.startPrice : null;
-  if (stop == null || !(up ? r.target1 > s2.close : r.target1 < s2.close)) return null;
+  const stop = opposite2(r3.invalidation) ? r3.invalidation : opposite2(r3.startPrice) ? r3.startPrice : null;
+  if (stop == null || !(up ? r3.target1 > s2.close : r3.target1 < s2.close)) return null;
   return {
-    id: `${s2.symbol}|${V4_LEDGER_VERSION}|${r.degree}|${r.start}|${r.token}`,
+    id: `${s2.symbol}|${V4_LEDGER_VERSION}|${r3.degree}|${r3.start}|${r3.token}`,
     symbol: s2.symbol,
     loggedAt: s2.asOf,
-    degree: r.degree,
-    token: r.token,
-    text: r.text ?? "",
-    dir: r.dir,
-    start: r.start,
+    degree: r3.degree,
+    token: r3.token,
+    text: r3.text ?? "",
+    dir: r3.dir,
+    start: r3.start,
     entry: s2.close,
-    target1: r.target1,
+    target1: r3.target1,
     invalidation: stop
   };
 }
@@ -5540,8 +5540,8 @@ function outcomeOf(sc, bars) {
   return { outcome: null, at: null, ...tag };
 }
 function scoreV4Ledger(rows) {
-  const closed = rows.filter((r) => r.outcome === "hit" || r.outcome === "miss");
-  const hits = closed.filter((r) => r.outcome === "hit").length;
+  const closed = rows.filter((r3) => r3.outcome === "hit" || r3.outcome === "miss");
+  const hits = closed.filter((r3) => r3.outcome === "hit").length;
   const hitRate = closed.length ? hits / closed.length : null;
   const verdict = closed.length < EW6_PREREG.minClosed ? "ch\u01B0a \u0111\u1EE7 m\u1EABu" : hitRate >= EW6_PREREG.minHitRate ? "\u0110\u1EA0T" : "KH\xD4NG \u0110\u1EA0T";
   return { total: rows.length, closed: closed.length, hits, hitRate, verdict, prereg: EW6_PREREG };
@@ -5733,8 +5733,8 @@ function ribbon3(daily) {
   const wBars = aggregate(daily, "W"), mBars = aggregate(daily, "M");
   return { D: ribbonSeries(daily, "D"), W: ribbonSeries(wBars, "W"), M: ribbonSeries(mBars, "M"), wIdx: closedIndex(daily, wBars, "W"), mIdx: closedIndex(daily, mBars, "M") };
 }
-function contextAt(r, t) {
-  const D = snapshotAt(r.D, t), W2 = snapshotAt(r.W, r.wIdx[t] ?? -1), M = snapshotAt(r.M, r.mIdx[t] ?? -1);
+function contextAt(r3, t) {
+  const D = snapshotAt(r3.D, t), W2 = snapshotAt(r3.W, r3.wIdx[t] ?? -1), M = snapshotAt(r3.M, r3.mIdx[t] ?? -1);
   const sg = (x) => x == null ? 0 : x > 0 ? 1 : x < 0 ? -1 : 0;
   const align = sg(D.order) + sg(W2.order) + sg(M.order);
   const dExp = D.lastExpand && D.lastExpand.ago <= 5 ? D.lastExpand.dir : 0;
@@ -5742,14 +5742,14 @@ function contextAt(r, t) {
   const nested = dExp > 0 && wOpen(1) ? "up" : dExp < 0 && wOpen(-1) ? "down" : null;
   return { D, W: W2, M, align, nested };
 }
-function compactRibbon3(r, opts = {}) {
-  const t = r.D.bars.length - 1, win = opts.window ?? 260;
+function compactRibbon3(r3, opts = {}) {
+  const t = r3.D.bars.length - 1, win = opts.window ?? 260;
   const lines = (s2) => {
     const from = Math.max(0, s2.bars.length - win);
     const pick = (x) => x.slice(from).map(px);
     return { dates: s2.bars.slice(from).map((b) => b.date), ema21: pick(s2.ema21), ema50: pick(s2.ema50), ema100: pick(s2.ema100), ma200: pick(s2.ma200) };
   };
-  return { context: t >= 0 ? contextAt(r, t) : null, lines: { D: lines(r.D), W: lines(r.W), M: lines(r.M) } };
+  return { context: t >= 0 ? contextAt(r3, t) : null, lines: { D: lines(r3.D), W: lines(r3.W), M: lines(r3.M) } };
 }
 
 // src/lib/quant-core/mtf3/structure.ts
@@ -5889,9 +5889,9 @@ function dowSeries3(bars, sw) {
   }
   return { state, event, protectedLow, pullbackHigh, lastHigh, lastLow };
 }
-function trendTemplateAt(r, t) {
-  const b = r.bars, c = b[t].close, e21 = r.ema21[t], e50 = r.ema50[t], e100 = r.ema100[t], m200 = r.ma200[t];
-  const m200p = t >= STRUCT.slope200Len ? r.ma200[t - STRUCT.slope200Len] : NaN;
+function trendTemplateAt(r3, t) {
+  const b = r3.bars, c = b[t].close, e21 = r3.ema21[t], e50 = r3.ema50[t], e100 = r3.ema100[t], m200 = r3.ma200[t];
+  const m200p = t >= STRUCT.slope200Len ? r3.ma200[t - STRUCT.slope200Len] : NaN;
   let hi = -Infinity, lo = Infinity;
   const from = Math.max(0, t - STRUCT.hiLoWindow + 1);
   for (let j = from; j <= t; j++) {
@@ -5911,22 +5911,22 @@ function trendTemplateAt(r, t) {
     { key: "c7", ok: enough ? c >= 0.75 * hi : null, text: "C\xE1ch \u0111\u1EC9nh 52 tu\u1EA7n \u2264 25%" }
   ];
 }
-function stageSeries(r) {
-  const n = r.bars.length;
+function stageSeries(r3) {
+  const n = r3.bars.length;
   const stage = new Array(n).fill("NA"), stageAge = new Array(n).fill(0), templateScore = new Array(n).fill(0);
   let cur = "NA", age = 0, cand = null, candN = 0, lastS2 = -1e9;
   for (let t = 0; t < n; t++) {
-    const m200 = r.ma200[t], m200p = t >= STRUCT.slope200Len ? r.ma200[t - STRUCT.slope200Len] : NaN, c = r.bars[t].close;
+    const m200 = r3.ma200[t], m200p = t >= STRUCT.slope200Len ? r3.ma200[t - STRUCT.slope200Len] : NaN, c = r3.bars[t].close;
     let raw = "NA";
-    if (Number.isFinite(m200) && Number.isFinite(m200p) && Number.isFinite(r.ema100[t])) {
-      const tpl = trendTemplateAt(r, t);
+    if (Number.isFinite(m200) && Number.isFinite(m200p) && Number.isFinite(r3.ema100[t])) {
+      const tpl = trendTemplateAt(r3, t);
       const score = tpl.filter((x) => x.ok).length;
       templateScore[t] = score;
       const slope2 = m200 / m200p - 1;
       if (tpl.every((x) => x.ok === true)) raw = "S2";
-      else if (cur === "S2" && c > m200 && slope2 > 0 && r.ema50[t] > m200) raw = "S2";
-      else if (c < m200 && slope2 < 0 && r.ema50[t] < m200) raw = "S4";
-      else if (t - lastS2 <= STRUCT.stageS3Lookback && (Math.abs(slope2) < STRUCT.ma200Flat || c < r.ema100[t])) raw = "S3";
+      else if (cur === "S2" && c > m200 && slope2 > 0 && r3.ema50[t] > m200) raw = "S2";
+      else if (c < m200 && slope2 < 0 && r3.ema50[t] < m200) raw = "S4";
+      else if (t - lastS2 <= STRUCT.stageS3Lookback && (Math.abs(slope2) < STRUCT.ma200Flat || c < r3.ema100[t])) raw = "S3";
       else raw = "S1";
     }
     if (raw === "S2") lastS2 = t;
@@ -5972,9 +5972,9 @@ var DOW_EVENT_LABEL = {
 };
 
 // src/lib/quant-core/mtf3/frame.ts
-function frameOf(r) {
-  const minor = swings3(r.bars, r.atr, STRUCT.kMinor), major = swings3(r.bars, r.atr, STRUCT.kMajor);
-  return { tf: r.tf, r, minor, major, dow: dowSeries3(r.bars, minor), stage: stageSeries(r) };
+function frameOf(r3) {
+  const minor = swings3(r3.bars, r3.atr, STRUCT.kMinor), major = swings3(r3.bars, r3.atr, STRUCT.kMajor);
+  return { tf: r3.tf, r: r3, minor, major, dow: dowSeries3(r3.bars, minor), stage: stageSeries(r3) };
 }
 function analyze3(daily) {
   const ribbon = ribbon3(daily);
@@ -6447,7 +6447,7 @@ function decisionAt(a, t, elliottTarget = null) {
 // src/lib/quant-core/mtf3/doc.ts
 function buildStructure3(daily, opts = {}) {
   const win = opts.window ?? 260;
-  const a = analyze3(daily), r = a.ribbon, t = daily.length - 1;
+  const a = analyze3(daily), r3 = a.ribbon, t = daily.length - 1;
   let ew = null;
   if (opts.elliott !== false) {
     try {
@@ -6460,8 +6460,8 @@ function buildStructure3(daily, opts = {}) {
   return {
     version: MTF3_VERSION,
     asOf: daily[t].date,
-    bars: { D: r.D.bars.length, W: r.W.bars.length, M: r.M.bars.length },
-    ribbon: compactRibbon3(r, { window: win }),
+    bars: { D: r3.D.bars.length, W: r3.W.bars.length, M: r3.M.bars.length },
+    ribbon: compactRibbon3(r3, { window: win }),
     structure: compactStructure3(a, { window: win }),
     elliott: ew,
     bases: compactBases3(a),
@@ -7177,8 +7177,8 @@ function bestMatch(s2) {
   const k = nextRequiredIndex(steps.map((x) => x.type), eventSeq(s2.events));
   return { id: m.id, short: m.short, matched: m.matched, total: m.total, next: k == null ? null : steps[k].label };
 }
-function frameOf2(r, n, tf) {
-  const s2 = r.current ?? [...r.structures].reverse().find((x) => (x.closedIndex ?? x.endIndex ?? -1) >= n - 1 - RECENT[tf]) ?? null;
+function frameOf2(r3, n, tf) {
+  const s2 = r3.current ?? [...r3.structures].reverse().find((x) => (x.closedIndex ?? x.endIndex ?? -1) >= n - 1 - RECENT[tf]) ?? null;
   if (!s2) return null;
   const evs = s2.events.filter((e) => e.confirmedIndex <= n - 1).sort((a, b) => a.index - b.index);
   const ev = evs[evs.length - 1];
@@ -7474,8 +7474,8 @@ function validateConfig(cfg) {
       out.push({ key: k, value: v, problem: "kh\xF4ng ph\u1EA3i s\u1ED1" });
       continue;
     }
-    const r = CAU_HINH_RANGE[k];
-    if (r && (v < r[0] - 1e-12 || v > r[1] + 1e-12)) out.push({ key: k, value: v, problem: `ngo\xE0i mi\u1EC1n ${r[0]}\u2013${r[1]}` });
+    const r3 = CAU_HINH_RANGE[k];
+    if (r3 && (v < r3[0] - 1e-12 || v > r3[1] + 1e-12)) out.push({ key: k, value: v, problem: `ngo\xE0i mi\u1EC1n ${r3[0]}\u2013${r3[1]}` });
   }
   const ints = ["MA_N", "ATR_N", "SLOPE_K_D1", "SLOPE_K_W1", "SLOPE_K_MN", "DIP_LOOKBACK", "L_TURN", "N_ABOVE", "COOLDOWN", "CONFIRM_BARS", "MIN_HOLD", "SWING_K", "INIT_LOOKBACK_W1", "HORIZON"];
   for (const k of ints) if (Number.isFinite(cfg[k]) && !Number.isInteger(cfg[k])) out.push({ key: k, value: cfg[k], problem: "ph\u1EA3i l\xE0 s\u1ED1 nguy\xEAn" });
@@ -7744,17 +7744,17 @@ function stepPhase(state, obs, w, cfg, rules) {
   if (o.stuck || o.trend === null) return mk(state.phase, state.entryW, null);
   const hold = w - state.entryW;
   for (const kind of ["E", "H", "T"]) {
-    for (const r of rules) {
-      if (r.from !== state.phase || r.kind !== kind) continue;
+    for (const r3 of rules) {
+      if (r3.from !== state.phase || r3.kind !== kind) continue;
       if (kind === "H" && hold < cfg.MIN_HOLD) continue;
-      const ok2 = r.bars === "D1" ? r.test(o) : heldW(obs, w, r.bars === "2CB" ? 2 * cfg.CONFIRM_BARS : cfg.CONFIRM_BARS, r.test);
-      if (ok2) return mk(r.to, w, { from: r.from, to: r.to, kind, wIndex: w, date: o.date });
+      const ok2 = r3.bars === "D1" ? r3.test(o) : heldW(obs, w, r3.bars === "2CB" ? 2 * cfg.CONFIRM_BARS : cfg.CONFIRM_BARS, r3.test);
+      if (ok2) return mk(r3.to, w, { from: r3.from, to: r3.to, kind, wIndex: w, date: o.date });
     }
   }
   const ch = barCharacter(o, state.prevNonFlat);
   if (ch && ch !== state.phase) {
     const cell = `${state.phase}>${ch}`;
-    if (!rules.some((r) => r.from === state.phase && r.to === ch)) return mk(state.phase, state.entryW, null, true, cell);
+    if (!rules.some((r3) => r3.from === state.phase && r3.to === ch)) return mk(state.phase, state.entryW, null, true, cell);
   }
   return mk(state.phase, state.entryW, null);
 }
@@ -7837,10 +7837,10 @@ function liquidityFlags(bars, cfg, window = 20) {
 // src/lib/quant-core/cong0/weinstein.ts
 var EXPECTED_STAGE = { P1: "S1", P2: "S2", P3: "S2", P4: "S3", P5: "S4", P6: "S4" };
 function weinsteinStages(daily, sw) {
-  const r = ribbon3(daily);
-  if (sw.WEINSTEIN_FRAME === "D") return stageSeries(r.D).stage;
-  const w = stageSeries(r.W).stage;
-  return r.wIdx.map((j) => j >= 0 ? w[j] : "NA");
+  const r3 = ribbon3(daily);
+  if (sw.WEINSTEIN_FRAME === "D") return stageSeries(r3.D).stage;
+  const w = stageSeries(r3.W).stage;
+  return r3.wIdx.map((j) => j >= 0 ? w[j] : "NA");
 }
 function phaLech(phase, stage) {
   if (phase === "P0" || stage === "NA") return false;
@@ -7978,7 +7978,7 @@ function zoneSeries(f, phaseD, events, swingsW, cfg, openMin = 0) {
 }
 
 // src/lib/quant-core/cong0/join.ts
-var part1FromSummary = (r) => r ? { ma: r.ma, asOf: r.asOf, pha: r.pha, vung: r.vung, suKienMuaGanDay: r.suKienMuaGanDay, suKienMuaPhuHop: r.suKienMuaPhuHop, co: { nz: r.co.nz, phaLech: r.phaLech } } : null;
+var part1FromSummary = (r3) => r3 ? { ma: r3.ma, asOf: r3.asOf, pha: r3.pha, vung: r3.vung, suKienMuaGanDay: r3.suKienMuaGanDay, suKienMuaPhuHop: r3.suKienMuaPhuHop, co: { nz: r3.co.nz, phaLech: r3.phaLech } } : null;
 function waitingForPattern(row, anyHit) {
   return !!row && row.pha !== null && row.suKienMuaPhuHop && !anyHit;
 }
@@ -8086,7 +8086,7 @@ function analyzeCong0(input, opts = {}) {
   }
   function summaryAt(t) {
     if (!bars.length || t < 0 || t >= bars.length) return null;
-    const r = record(t);
+    const r3 = record(t);
     let evT = -1;
     for (let j = t; j >= 0 && t - j < cfg.HORIZON; j--) if (granville2.event[j]) {
       evT = j;
@@ -8103,19 +8103,19 @@ function analyzeCong0(input, opts = {}) {
     const z = zones[t];
     return {
       ma,
-      asOf: r.ngay,
-      pha: r.pha.ma,
-      phaTam: r.pha.pha_tam,
-      soNen: r.pha.so_nen_o_pha,
-      batThuong: r.pha.bat_thuong,
+      asOf: r3.ngay,
+      pha: r3.pha.ma,
+      phaTam: r3.pha.pha_tam,
+      soNen: r3.pha.so_nen_o_pha,
+      batThuong: r3.pha.bat_thuong,
       giaiDoan: stages[t] ?? "NA",
-      phaLech: r.weinstein.pha_lech,
+      phaLech: r3.weinstein.pha_lech,
       vung: z ? { muc: z.muc, doSau: Math.round(z.doSau * 100) / 100, tuoi: z.tuoi, tam: z.tam } : null,
       suKien: evT >= 0 ? { nhan: granville2.event[evT], ngay: bars[evT].date.slice(0, 10), cachPhien: t - evT, goc: suit[evT] ? SUIT_VI[suit[evT].goc] : null, cuoi: suit[evT] ? SUIT_VI[suit[evT].cuoi] : null } : null,
       suKienMuaGanDay: buyRecent,
       suKienMuaPhuHop: buyPos,
-      co: { nz: evT >= 0 ? suit[evT]?.co_nz ?? [] : [], mauHinh: r.co.mau_hinh, thanhKhoanThap: r.co.thanh_khoan_thap, ketGia: !!(r.co.ket_tran || r.co.ket_san) },
-      khung: { m: r.khung.thang.huong, w: r.khung.tuan.huong, d: r.khung.ngay.huong, dongThuan: r.khung.dong_thuan }
+      co: { nz: evT >= 0 ? suit[evT]?.co_nz ?? [] : [], mauHinh: r3.co.mau_hinh, thanhKhoanThap: r3.co.thanh_khoan_thap, ketGia: !!(r3.co.ket_tran || r3.co.ket_san) },
+      khung: { m: r3.khung.thang.huong, w: r3.khung.tuan.huong, d: r3.khung.ngay.huong, dongThuan: r3.khung.dong_thuan }
     };
   }
   return {
@@ -8162,17 +8162,26 @@ function filterOfSignal(signal, direction) {
 }
 function part2FromLedger(rows) {
   const out = [];
-  for (const r of rows) {
-    const f = filterOfSignal(String(r.signal ?? ""), r.direction);
-    if (!f || !r.symbol || !r.signal_date) continue;
-    out.push({ ma: String(r.symbol).toUpperCase(), date: String(r.signal_date).slice(0, 10), filter: f, signal: r.signal });
+  for (const r3 of rows) {
+    const f = filterOfSignal(String(r3.signal ?? ""), r3.direction);
+    if (!f || !r3.symbol || !r3.signal_date) continue;
+    out.push({ ma: String(r3.symbol).toUpperCase(), date: String(r3.signal_date).slice(0, 10), filter: f, signal: r3.signal });
   }
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ma < b.ma ? -1 : a.ma > b.ma ? 1 : 0);
 }
 
+// src/lib/quant-core/cycle3d/core/selected.json
+var selected_default = {
+  ruleVersion: "c3d-1.3.0",
+  status: "TAM",
+  note: "Ch\u01B0a ch\u1ECDn tr\xEAn dev. Sau khi ch\u1EA1y scripts/cycle3d-dev-run.ts, ch\xE9p selected.candidate.json v\xE0o \u0111\xE2y r\u1ED3i commit TR\u01AF\u1EDAC khi l\u1EADp t\u1EC7p \u0111\u0103ng k\xFD tr\u01B0\u1EDBc.",
+  values: {}
+};
+
 // src/lib/quant-core/cycle3d/core/config.ts
 var CYCLE3D_RULE_VERSION = "c3d-1.3.0";
-var CYCLE3D_CONFIG = Object.freeze({
+var ENT_GRID = Object.freeze({ L: [8, 13, 20], W: [5, 10, 15], b: [0.01, 0.02, 0.03] });
+var BASE_CONFIG = Object.freeze({
   groups: [["weinstein", "cong0"]],
   weinsteinMedianAge: { M: 12, W: 26, D: 60 },
   weinsteinW: "ma30",
@@ -8183,9 +8192,94 @@ var CYCLE3D_CONFIG = Object.freeze({
   },
   wyckoffZWindow: 5,
   maLechNhieu: { lookbackW: 52, share: 0.3 },
-  tam: ["groups", "weinsteinMedianAge", "weinsteinW", "W30 (phaseCore)", "timeCycle.W", "timeCycle.D.minStrength"]
+  // weinsteinW = "ma30" và W30 (MA30, dốc 4 tuần, phẳng 1%, xác nhận 2) CỐ ĐỊNH theo quy tắc cổ điển, vì Gateway chỉ có ≈ 156 tuần (MA200 tuần
+  // của mtf3 cần ≈ 4 năm). Chu kỳ W maxPeriod 40 / windowMult 1,5 cũng cố định vì cùng lý do. Cả ba ghi vào tệp đăng ký trước như độ lệch
+  // so với đặc tả mục 5, suy từ độ sâu dữ liệu, không từ lợi suất. Chỉ các khóa dưới đây chọn trên dev (core/selected.json).
+  tam: ["groups", "weinsteinMedianAge", "cong0MedianAgeW", "timeCycle.W", "timeCycle.D.minStrength", "timeCycleWindowProb", "entry"]
 });
+var SCHOOL_NAMES = ["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"];
+var posInt = (x) => typeof x === "number" && Number.isInteger(x) && x > 0;
+var unit = (x) => typeof x === "number" && x > 0 && x < 1;
+function validateSelected(f) {
+  const out = [];
+  if (!f || typeof f !== "object") return ["t\u1EC7p ch\u1ECDn kh\xF4ng ph\u1EA3i \u0111\u1ED1i t\u01B0\u1EE3ng"];
+  if (f.status !== "TAM" && f.status !== "DA_CHON") out.push("status ph\u1EA3i l\xE0 TAM ho\u1EB7c DA_CHON");
+  if (f.ruleVersion !== CYCLE3D_RULE_VERSION) out.push(`ruleVersion ${String(f.ruleVersion)} kh\xE1c ${CYCLE3D_RULE_VERSION}`);
+  const v = f.values ?? {};
+  if (v.groups !== void 0) {
+    const flat = Array.isArray(v.groups) ? v.groups.flat() : [];
+    if (!(Array.isArray(v.groups) && v.groups.every((g) => Array.isArray(g) && g.length >= 2 && g.every((s2) => SCHOOL_NAMES.includes(s2) && s2 !== "elliott"))))
+      out.push("groups ph\u1EA3i l\xE0 danh s\xE1ch nh\xF3m \u2265 2 tr\u01B0\u1EDDng ph\xE1i b\u1ECF phi\u1EBFu");
+    else if (new Set(flat).size !== flat.length) out.push("m\u1ED9t tr\u01B0\u1EDDng ph\xE1i ch\u1EC9 \u0111\u01B0\u1EE3c n\u1EB1m trong m\u1ED9t nh\xF3m");
+  }
+  if (v.weinsteinMedianAge !== void 0 && !["M", "W", "D"].every((k) => posInt(v.weinsteinMedianAge?.[k]))) out.push("weinsteinMedianAge c\u1EA7n M, W, D nguy\xEAn d\u01B0\u01A1ng");
+  if (v.cong0MedianAgeW !== void 0 && !posInt(v.cong0MedianAgeW)) out.push("cong0MedianAgeW ph\u1EA3i nguy\xEAn d\u01B0\u01A1ng");
+  if (v.timeCycleMinStrength !== void 0 && !Object.values(v.timeCycleMinStrength).every(unit)) out.push("timeCycleMinStrength ph\u1EA3i trong (0; 1)");
+  const wp = v.timeCycleWindowProb;
+  if (wp !== void 0) {
+    const okEdges = Array.isArray(wp.edges) && wp.edges.length >= 1 && wp.edges.every((x, i) => typeof x === "number" && x >= 0 && x < 1 && (i === 0 || x > wp.edges[i - 1]));
+    const okP = Array.isArray(wp.p) && wp.p.length === (wp.edges?.length ?? -1) && wp.p.every((x) => x === null || typeof x === "number" && x >= 0 && x <= 1);
+    if (!okEdges || !okP) out.push("timeCycleWindowProb c\u1EA7n edges t\u0103ng d\u1EA7n trong [0; 1) v\xE0 p c\xF9ng \u0111\u1ED9 d\xE0i, m\u1ED7i ph\u1EA7n t\u1EED trong [0; 1] ho\u1EB7c null");
+  }
+  const en = v.entry;
+  if (en !== void 0 && !(en && ENT_GRID.L.includes(en.L) && ENT_GRID.W.includes(en.W) && ENT_GRID.b.includes(en.b) && ENT_GRID.W.includes(en.w2)))
+    out.push("entry ph\u1EA3i n\u1EB1m tr\xEAn l\u01B0\u1EDBi ENT_GRID (L 8/13/20, W 5/10/15, b 1/2/3%, w2 5/10/15)");
+  return out;
+}
+function withSelected(base, f) {
+  const issues = validateSelected(f);
+  if (issues.length) throw new Error(`core/selected.json kh\xF4ng h\u1EE3p l\u1EC7: ${issues.join("; ")}`);
+  const v = f.values ?? {};
+  const tam = new Set(base.tam);
+  const cfg = { ...base, timeCycle: { W: { ...base.timeCycle.W }, D: { ...base.timeCycle.D } }, weinsteinMedianAge: { ...base.weinsteinMedianAge }, groups: base.groups.map((g) => [...g]) };
+  if (v.groups) {
+    cfg.groups = v.groups.map((g) => [...g].sort());
+    tam.delete("groups");
+  }
+  if (v.weinsteinMedianAge) {
+    cfg.weinsteinMedianAge = { ...v.weinsteinMedianAge };
+    tam.delete("weinsteinMedianAge");
+  }
+  if (v.cong0MedianAgeW) {
+    cfg.cong0MedianAgeW = v.cong0MedianAgeW;
+    tam.delete("cong0MedianAgeW");
+  }
+  if (v.timeCycleMinStrength?.W) {
+    cfg.timeCycle.W.minStrength = v.timeCycleMinStrength.W;
+    tam.delete("timeCycle.W");
+  }
+  if (v.timeCycleMinStrength?.D) {
+    cfg.timeCycle.D.minStrength = v.timeCycleMinStrength.D;
+    tam.delete("timeCycle.D.minStrength");
+  }
+  if (v.timeCycleWindowProb) {
+    cfg.timeCycleWindowProb = { edges: [...v.timeCycleWindowProb.edges], p: [...v.timeCycleWindowProb.p] };
+    tam.delete("timeCycleWindowProb");
+  }
+  if (v.entry) {
+    cfg.entry = { ...v.entry };
+    tam.delete("entry");
+  }
+  cfg.tam = [...tam];
+  return cfg;
+}
+function windowProbOf(cfg, strength) {
+  const t = cfg.timeCycleWindowProb;
+  if (!t || strength == null || !Number.isFinite(strength)) return null;
+  let k = -1;
+  for (let i = 0; i < t.edges.length; i++) if (strength >= t.edges[i]) k = i;
+  return k < 0 ? null : t.p[k] ?? null;
+}
+var CYCLE3D_SELECTED = selected_default;
+var CYCLE3D_CONFIG = Object.freeze(withSelected(BASE_CONFIG, CYCLE3D_SELECTED));
 var cycle3dConfigHash = (cfg = CYCLE3D_CONFIG) => `sha256:${sha256Hex(stableStringify({ v: CYCLE3D_RULE_VERSION, cfg }))}`;
+
+// src/lib/quant-core/validation/runs-c3d.json
+var runs_c3d_default = {
+  ruleVersion: "c3d-1.3.0",
+  note: 'Ch\u01B0a c\xF3 l\u1EA7n ch\u1EA1y. scripts/cycle3d-lock-run.ts ghi runs-c3d.json sau l\u1EA7n ch\u1EA1y t\u1EADp kh\xF3a DUY NH\u1EA4T; ch\xE9p t\u1EC7p \u0111\xF3 v\xE0o \u0111\xE2y v\xE0 commit. L\u1EA7n ch\u1EA1y dev ch\u1EC9 ghi dataset "dev" (THU_NGHIEM).',
+  runs: []
+};
 
 // src/lib/quant-core/validation/registry.ts
 var MTF = "backend/src/market/structure/MTF-v3-prereg.md";
@@ -8215,7 +8309,8 @@ var HYPOTHESES = [
   { id: "RON/IC", system: "Risk-On Index", family: "ron", primary: true, statement: "RON d\u1EF1 b\xE1o l\u1EE3i su\u1EA5t VN-Index", criterion: "IC c\xF3 KTC95 kh\xF4ng ch\u1EE9a 0, c\xF9ng d\u1EA5u hai n\u1EEDa", prereg: RON },
   { id: "C0/TC-1", system: "C\u1ED5ng 0 v0.4", family: "cong0", primary: true, statement: "S\u1EF1 ki\u1EC7n mua ph\xF9 h\u1EE3p c\u1EE7a C\u1ED5ng 0 c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t d\u01B0\u01A1ng sau ph\xED", criterion: "TC-1: hi\u1EC7u \u1EE9ng \u2265 0,5%, n \u2265 200, c\u1EADn d\u01B0\u1EDBi KTC90 > 0, hai n\u1EEDa c\xF9ng d\u1EA5u", prereg: C0, gates: "Nh\xE3n mua C\u1ED5ng 0 l\xEAn \u0110\xC3 KI\u1EC2M \u0110\u1ECANH" },
   { id: "C0/TC-2", system: "C\u1ED5ng 0 v0.4", family: "cong0", primary: true, statement: "M\xE1y pha \u1ED5n \u0111\u1ECBnh: \u2264 8 l\u1EA7n \u0111\u1ED5i pha / n\u0103m, \u2264 25% h\u1EE7y, tr\u1EC5 \u2264 3 tu\u1EA7n", criterion: "TC-2", prereg: C0 },
-  { id: "C3D/H-ENS-1", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "L\u1EA7n \u0111\u1EA7u \u0111\u1ED3ng thu\u1EADn TANG (k \u2265 3) c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t 20 phi\xEAn d\u01B0\u01A1ng sau ph\xED", criterion: "TC-1", prereg: C3D, gates: "Nh\xE3n \u0111\u1ED3ng thu\u1EADn TANG l\xEAn \u0110\xC3 KI\u1EC2M \u0110\u1ECANH" },
+  { id: "C3D/H-ENS-1", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "L\u1EA7n \u0111\u1EA7u \u0111\u1ED3ng thu\u1EADn TANG (k \u2265 3) c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t 20 phi\xEAn d\u01B0\u01A1ng sau ph\xED", criterion: "TC-1 v\xE0 BH q 0,1 c\xF9ng H-ENS-1B (hai bi\u1EBFn th\u1EC3 \u0111\u1ED3ng thu\u1EADn)", prereg: C3D, gates: "Nh\xE3n \u0111\u1ED3ng thu\u1EADn TANG l\xEAn \u0110\xC3 KI\u1EC2M \u0110\u1ECANH" },
+  { id: "C3D/H-ENS-1B", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "Bi\u1EBFn th\u1EC3 ch\u1EC9 theo h\u01B0\u1EDBng: l\u1EA7n \u0111\u1EA7u \u2265 2 phi\u1EBFu TANG, kh\xF4ng phi\u1EBFu GIAM, n \u2265 3 c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t 20 phi\xEAn d\u01B0\u01A1ng sau ph\xED", criterion: "TC-1 v\xE0 BH q 0,1 c\xF9ng H-ENS-1", prereg: C3D, gates: "Nh\xE3n h\u01B0\u1EDBng TANG l\xEAn \u0110\xC3 KI\u1EC2M \u0110\u1ECANH" },
   { id: "C3D/H-ENS-2", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "T\xEDn hi\u1EC7u mua C\u1ED5ng 0 khi \u0111\u1ED3ng thu\u1EADn cao t\u1ED1t h\u01A1n khi \u0111\u1ED3ng thu\u1EADn th\u1EA5p", criterion: "ch\xEAnh l\u1EC7ch cao \u2212 th\u1EA5p, c\u1EADn d\u01B0\u1EDBi KTC90 > 0", prereg: C3D, gates: "B\u1EADt quy t\u1EAFc h\u1EA1 LECH_NGUOC (buyCap CO_DIEU_KIEN)" },
   { id: "C3D/H-ENS-3", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "C\u1EEDa s\u1ED5 th\u1EDDi gian tr\xFAng \u0111\xE1y nhi\u1EC1u h\u01A1n placebo th\u1EDDi gian", criterion: "lift \u2265 1,2 v\xE0 c\u1EADn d\u01B0\u1EDBi KTC90 > 1", prereg: C3D, gates: "Hi\u1EC7n c\u1EEDa s\u1ED5 th\u1EDDi gian; kh\xF4ng \u0111\u1EA1t th\xEC \u1EA9n" },
   { id: "C3D/H-ENS-4", system: "cycle3d v1.3", family: "cycle3d-ens", primary: true, statement: "L\u1EA7n \u0111\u1EA7u \u0111\u1ED3ng thu\u1EADn GIAM (k \u2265 3) c\xF3 l\u1EE3i su\u1EA5t v\u01B0\u1EE3t 20 phi\xEAn \xE2m", criterion: "c\u1EADn tr\xEAn KTC90 < 0", prereg: C3D, gates: "Nh\xE3n \u0111\u1ED3ng thu\u1EADn GIAM d\xF9ng l\xE0m c\u1EA3nh b\xE1o tho\xE1t" },
@@ -8223,7 +8318,18 @@ var HYPOTHESES = [
   { id: "C3D/H-ENT-2", system: "cycle3d v1.3", family: "cycle3d-entry", primary: false, statement: "Mua theo t\xEDn hi\u1EC7u ng\xE0y c\u1EE7a C\u1ED5ng 0 trong c\u1EEDa s\u1ED5 W phi\xEAn t\u1ED1t h\u01A1n", criterion: "so c\u1EB7p ITT, c\u1EADn d\u01B0\u1EDBi KTC90 > 0, t\u1EF7 l\u1EC7 kh\u1EDBp \u2265 40%, BH q 0,1", prereg: C3D },
   { id: "C3D/H-REG-1", system: "cycle3d v1.3", family: "cycle3d-entry", primary: false, statement: "L\u1ECDc theo ch\u1EBF \u0111\u1ED9 HMM gi\u1EEF l\u1EA1i nh\xF3m t\u1ED1t h\u01A1n nh\xF3m b\u1ECF", criterion: "gi\u1EEF \u2212 b\u1ECF c\u1EADn d\u01B0\u1EDBi KTC90 > 0 v\xE0 TB nh\xF3m gi\u1EEF > 0, BH q 0,1", prereg: C3D, gates: "HMM thay regime.js l\xE0m c\u1ED5ng th\u1ECB tr\u01B0\u1EDDng" }
 ];
-var RUNS = [
+function parseRunsFile(f) {
+  const o = f;
+  if (!o || !Array.isArray(o.runs)) throw new Error("runs-c3d.json: thi\u1EBFu m\u1EA3ng runs");
+  const ids = new Set(HYPOTHESES.map((h) => h.id));
+  return o.runs.map((r3, i) => {
+    const x = r3;
+    const bad = !x || typeof x.id !== "string" || !ids.has(x.id) || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)) || !["dev", "lock", "legacy"].includes(x.dataset) || !["DAT", "KHONG_DAT", "KHONG_KET_LUAN"].includes(x.verdict) || x.p !== null && typeof x.p !== "number" || typeof x.summary !== "string" || typeof x.source !== "string" || x.dataset === "lock" && (typeof x.specCommit !== "string" || !/^[0-9a-f]{7,40}$/.test(x.specCommit));
+    if (bad) throw new Error(`runs-c3d.json: d\xF2ng ${i} sai khu\xF4n (${JSON.stringify(r3).slice(0, 120)})`);
+    return { id: x.id, date: x.date, dataset: x.dataset, verdict: x.verdict, universe: x.universe ?? null, specCommit: x.specCommit ?? null, p: x.p ?? null, summary: x.summary, source: x.source };
+  });
+}
+var LEGACY_RUNS = [
   { id: "MTF3/H1", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.093, summary: "+1,03% [\u22120,47%; +2,64%] n 845, q 0,558", source: MTF },
   { id: "MTF3/H2", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.857, summary: "\u22121,81% n 47, q 0,989", source: MTF },
   { id: "MTF3/H3", date: "2026-10-30", dataset: "legacy", verdict: "KHONG_DAT", universe: 546, specCommit: null, p: 0.989, summary: "\u22122,80% n 76, q 0,989", source: MTF },
@@ -8233,14 +8339,15 @@ var RUNS = [
   ...["H1", "H1b", "H2", "H3"].map((h) => ({ id: `CG/${h}`, date: "2026-11-05", dataset: "legacy", verdict: "KHONG_DAT", universe: null, specCommit: null, p: null, summary: "pass = false (cg-r1-report.json)", source: "backend/src/market/cashGate/cg-r1-report.json" })),
   { id: "RON/IC", date: "2026-10-16", dataset: "legacy", verdict: "KHONG_DAT", universe: null, specCommit: null, p: null, summary: "IC +0,049, KTC95 ch\u1EE9a 0, \u0111\u1ED5i d\u1EA5u gi\u1EEFa hai n\u1EEDa", source: RON }
 ];
+var RUNS = [...LEGACY_RUNS, ...parseRunsFile(runs_c3d_default)];
 function statusOf(id, runs = RUNS) {
-  const mine = runs.filter((r) => r.id === id).sort((a, b) => a.date.localeCompare(b.date));
-  const final = [...mine].reverse().find((r) => r.dataset === "lock" || r.dataset === "legacy");
+  const mine = runs.filter((r3) => r3.id === id).sort((a, b) => a.date.localeCompare(b.date));
+  const final = [...mine].reverse().find((r3) => r3.dataset === "lock" || r3.dataset === "legacy");
   if (final) {
     if (final.dataset === "lock" && !final.specCommit) return "KHONG_KET_LUAN";
     return final.verdict === "DAT" ? "DA_KIEM_DINH" : final.verdict === "KHONG_DAT" ? "KHONG_DAT" : "KHONG_KET_LUAN";
   }
-  return mine.some((r) => r.dataset === "dev") ? "THU_NGHIEM" : "MO_TA";
+  return mine.some((r3) => r3.dataset === "dev") ? "THU_NGHIEM" : "MO_TA";
 }
 
 // src/lib/quant-core/phaseCore/canonical.ts
@@ -8269,12 +8376,12 @@ var fromElliottDir = (dir) => dir === 1 ? "TANG" : dir === -1 ? "GIAM" : "KHONG_
 var opposite = (a, b) => a === "TANG" && b === "GIAM" || a === "GIAM" && b === "TANG";
 
 // src/lib/quant-core/phaseCore/weinstein.ts
-function stagesOnDaily(daily, frame, r = ribbon3(daily)) {
+function stagesOnDaily(daily, frame, r3 = ribbon3(daily)) {
   if (frame === "D") {
-    const s3 = stageSeries(r.D);
+    const s3 = stageSeries(r3.D);
     return { stage: s3.stage, age: s3.stageAge, state: s3.stage.map(fromStage4) };
   }
-  const s2 = stageSeries(frame === "W" ? r.W : r.M), idx2 = frame === "W" ? r.wIdx : r.mIdx;
+  const s2 = stageSeries(frame === "W" ? r3.W : r3.M), idx2 = frame === "W" ? r3.wIdx : r3.mIdx;
   const stage = idx2.map((j) => j >= 0 ? s2.stage[j] : "NA");
   return { stage, age: idx2.map((j) => j >= 0 ? s2.stageAge[j] : 0), state: stage.map(fromStage4) };
 }
@@ -8361,13 +8468,13 @@ function unclear(school, ruleVersion, frame, warning, votes = true) {
 
 // src/lib/quant-core/cycle3d/schools/weinstein.ts
 function weinsteinViews(input, cfg) {
-  const r = ribbon3(input.daily), t = input.daily.length - 1;
+  const r3 = ribbon3(input.daily), t = input.daily.length - 1;
   const ma30w = sma(input.weekly.map((b) => b.close), 30);
   const inval = input.wClosed >= 0 ? nz(ma30w[input.wClosed]) : null;
   const wk = input.weekly.slice(0, input.wClosed + 1), w30 = cfg.weinsteinW === "ma30" ? stagesMa30(wk) : null;
   return ["M", "W", "D"].map((frame) => {
     if (frame === "W" && w30) {
-      const j = input.wClosed, stage2 = j >= 0 ? w30.stage[j] : "NA", m = j >= 0 ? w30.ma[j] : NaN, atr4 = j >= 0 ? r.W.atr[j] : NaN;
+      const j = input.wClosed, stage2 = j >= 0 ? w30.stage[j] : "NA", m = j >= 0 ? w30.ma[j] : NaN, atr4 = j >= 0 ? r3.W.atr[j] : NaN;
       const close2 = j >= 0 ? wk[j].close : NaN;
       return {
         school: "weinstein",
@@ -8388,10 +8495,10 @@ function weinsteinViews(input, cfg) {
         warnings: stage2 === "NA" ? ["CHUA_CO_BANG_KM", "CHUA_DU_DU_LIEU"] : ["CHUA_CO_BANG_KM"]
       };
     }
-    const s2 = stagesOnDaily(input.daily, frame, r);
+    const s2 = stagesOnDaily(input.daily, frame, r3);
     const stage = s2.stage[t] ?? "NA", age = s2.age[t] ?? 0;
-    const series = frame === "D" ? r.D : frame === "W" ? r.W : r.M;
-    const bi = frame === "D" ? t : frame === "W" ? r.wIdx[t] : r.mIdx[t];
+    const series = frame === "D" ? r3.D : frame === "W" ? r3.W : r3.M;
+    const bi = frame === "D" ? t : frame === "W" ? r3.wIdx[t] : r3.mIdx[t];
     const close = bi >= 0 ? series.bars[bi].close : NaN, ma200 = bi >= 0 ? series.ma200[bi] : NaN, atr3 = bi >= 0 ? series.atr[bi] : NaN;
     const warnings = ["CHUA_CO_BANG_KM"];
     if (stage === "NA") warnings.push("CHUA_DU_DU_LIEU");
@@ -8417,32 +8524,34 @@ function weinsteinViews(input, cfg) {
 }
 
 // src/lib/quant-core/cycle3d/schools/cong0.ts
-function cong0Views(a, cfg) {
+function cong0Views(a, cfg, at) {
   if (!a || !a.bars.length) return ["M", "W", "D"].map((f) => unclear("cong0", CONG0_RULE_VERSION, f, "KHONG_CO_DU_LIEU"));
-  const t = a.bars.length - 1, r = a.record(t);
-  const lab = r.tin_hieu.nhan;
+  const t = at ?? a.bars.length - 1;
+  if (t < 0 || t >= a.bars.length) throw new Error(`cong0Views: ch\u1EC9 s\u1ED1 ${t} ngo\xE0i chu\u1ED7i (${a.bars.length} phi\xEAn)`);
+  const r3 = a.record(t);
+  const lab = r3.tin_hieu.nhan;
   const z = lab ? lab[0] === "M" ? 1 : lab[0] === "B" ? -1 : 0 : null;
   const base = { school: "cong0", ruleVersion: CONG0_RULE_VERSION, window: null, status: "MO_TA", votes: true };
   const w = a.frames.wIdx[t], m = a.frames.mIdx[t];
-  const c = fromCong0Phase(r.pha.ma);
+  const c = fromCong0Phase(r3.pha.ma);
   const warnW = [];
-  if (r.pha.tam) warnW.push("PHA_TAM");
-  if (r.pha.pha_tam && r.pha.pha_tam !== r.pha.ma) warnW.push(`TUAN_DANG_CHAY:${r.pha.pha_tam}`);
-  if (r.pha.bat_thuong) warnW.push("CHUYEN_PHA_BAT_THUONG");
-  if (r.co.pha_lech_s4) warnW.push("PHA_LECH_S4");
+  if (r3.pha.tam) warnW.push("PHA_TAM");
+  if (r3.pha.pha_tam && r3.pha.pha_tam !== r3.pha.ma) warnW.push(`TUAN_DANG_CHAY:${r3.pha.pha_tam}`);
+  if (r3.pha.bat_thuong) warnW.push("CHUYEN_PHA_BAT_THUONG");
+  if (r3.co.pha_lech_s4) warnW.push("PHA_LECH_S4");
   if (c.sub) warnW.push(`NHAN_PHU:${c.sub}`);
   const W2 = {
     ...base,
     frame: "W",
     barIndex: w,
     barDate: w >= 0 ? a.frames.w1.bars[w].date : null,
-    x: r.pha.ma === "P0" ? null : nz(clip(r.pha.so_nen_o_pha / cfg.weinsteinMedianAge.W, 0, 1)),
-    y: r.chi_bao.w1.do_lech == null ? null : nz(clip(r.chi_bao.w1.do_lech / 3, -1, 1)),
+    x: r3.pha.ma === "P0" ? null : nz(clip(r3.pha.so_nen_o_pha / (cfg.cong0MedianAgeW ?? cfg.weinsteinMedianAge.W), 0, 1)),
+    y: r3.chi_bao.w1.do_lech == null ? null : nz(clip(r3.chi_bao.w1.do_lech / 3, -1, 1)),
     z,
     state: c.state,
-    nativeLabel: r.pha.ma,
-    invalidation: nz(r.chi_bao.w1.ma ?? NaN),
-    confidence: r.pha.ma === "P0" ? 0 : 1,
+    nativeLabel: r3.pha.ma,
+    invalidation: nz(r3.chi_bao.w1.ma ?? NaN),
+    confidence: r3.pha.ma === "P0" ? 0 : 1,
     warnings: warnW
   };
   const trendView = (frame, huong, bi, date) => ({
@@ -8460,9 +8569,9 @@ function cong0Views(a, cfg) {
     warnings: huong ? [] : ["CHUA_DU_DU_LIEU"]
   });
   return [
-    trendView("M", r.khung.thang.huong, m, m >= 0 ? a.frames.mn.bars[m].date : null),
+    trendView("M", r3.khung.thang.huong, m, m >= 0 ? a.frames.mn.bars[m].date : null),
     W2,
-    trendView("D", r.khung.ngay.huong, t, a.bars[t].date.slice(0, 10))
+    trendView("D", r3.khung.ngay.huong, t, a.bars[t].date.slice(0, 10))
   ];
 }
 
@@ -8516,9 +8625,14 @@ function view(bars, frame, cfg, res) {
     warnings
   };
 }
-function wyckoffViews(input, cfg) {
+function wyckoffViews(input, cfg, opts = {}) {
   const wk = input.weekly.slice(0, input.wClosed + 1).slice(-LIMIT3), d = input.daily.slice(-LIMIT3);
   const wr = wk.length >= 30 ? wyckoffPro(wk, "W", PRO_PARAMS_V11.W) : null;
+  if (opts.skipD) {
+    const W3 = view(wk, "W", cfg, wr);
+    if (W3.barIndex >= 0) W3.barIndex = input.wClosed;
+    return [unclear("wyckoff", VERSION, "M", "KHUNG_KHONG_HO_TRO"), W3, unclear("wyckoff", VERSION, "D", "BO_QUA_KHUNG_D")];
+  }
   const dr = d.length >= 60 ? wyckoffPro(d, "D", PRO_PARAMS_V11.D, { weekSide: wr ? weekSideFn(wr, wk, d) : () => null }) : null;
   const W2 = view(wk, "W", cfg, wr), D = view(d, "D", cfg, dr);
   if (W2.barIndex >= 0) W2.barIndex = input.wClosed;
@@ -8634,20 +8748,24 @@ function timeCycleLast(close, p = TIME_CYCLE_W1) {
 
 // src/lib/quant-core/cycle3d/schools/timeCycle.ts
 var VERSION2 = "tc-1.3.0";
-function view2(bars, frame, p, windowStatus) {
-  if (!bars.length) return unclear("timeCycle", VERSION2, frame, "CHUA_DU_DU_LIEU");
+function view2(bars, frame, p, windowStatus, cfg, trace) {
+  if (!bars.length) {
+    if (trace && frame === "W") trace.W = null;
+    return unclear("timeCycle", VERSION2, frame, "CHUA_DU_DU_LIEU");
+  }
   const i = bars.length - 1, b = timeCycleLast(bars.map((x) => x.close), p);
+  if (trace && frame === "W") trace.W = b;
   const warnings = [];
   if (b.period == null) warnings.push("CHUA_DU_DU_LIEU");
   else if (b.state === "KHONG_RO") warnings.push("CHU_KY_YEU");
   let window = null;
   if (b.nextTrough) {
-    if (windowStatus === "DA_KIEM_DINH") {
+    if (windowStatus === "DA_KIEM_DINH" && frame === "W") {
       const step = frame === "W" ? 7 : 1.4;
       const d0 = Date.parse(`${bars[i].date.slice(0, 10)}T00:00:00Z`);
       const at = (k) => new Date(d0 + Math.round((k - i) * step) * 864e5).toISOString().slice(0, 10);
-      window = { from: at(b.nextTrough.fromIndex), to: at(b.nextTrough.toIndex), prob: null };
-    } else warnings.push("CUA_SO_AN_CHUA_KIEM_DINH");
+      window = { from: at(b.nextTrough.fromIndex), to: at(b.nextTrough.toIndex), prob: windowProbOf(cfg, b.strength) };
+    } else warnings.push(frame === "W" ? "CUA_SO_AN_CHUA_KIEM_DINH" : "CUA_SO_D_KHONG_KIEM_DINH");
   }
   return {
     school: "timeCycle",
@@ -8668,11 +8786,11 @@ function view2(bars, frame, p, windowStatus) {
     warnings
   };
 }
-function timeCycleViews(input, cfg, windowStatus) {
+function timeCycleViews(input, cfg, windowStatus, opts = {}) {
   return [
     unclear("timeCycle", VERSION2, "M", "KHUNG_KHONG_HO_TRO"),
-    view2(input.weekly.slice(0, input.wClosed + 1), "W", cfg.timeCycle.W, windowStatus),
-    view2(input.daily, "D", cfg.timeCycle.D, windowStatus)
+    view2(input.weekly.slice(0, input.wClosed + 1), "W", cfg.timeCycle.W, windowStatus, cfg, opts.trace),
+    opts.skipD ? unclear("timeCycle", VERSION2, "D", "BO_QUA_KHUNG_D") : view2(input.daily, "D", cfg.timeCycle.D, windowStatus, cfg)
   ];
 }
 
@@ -8686,9 +8804,9 @@ function elliottViews(symbol, daily) {
   }
   const ver = snap?.version ?? "ew-v4";
   const pick = (frame) => {
-    const rows = (snap?.rows ?? []).filter((r3) => r3.frame === (frame === "W" ? "Tu\u1EA7n" : "Ng\xE0y") && r3.token);
-    const r = frame === "W" ? rows[0] : rows[rows.length - 1];
-    if (!r) return unclear("elliott", ver, frame, "KHONG_CO_DEM_SONG", false);
+    const rows = (snap?.rows ?? []).filter((r4) => r4.frame === (frame === "W" ? "Tu\u1EA7n" : "Ng\xE0y") && r4.token);
+    const r3 = frame === "W" ? rows[0] : rows[rows.length - 1];
+    if (!r3) return unclear("elliott", ver, frame, "KHONG_CO_DEM_SONG", false);
     return {
       school: "elliott",
       ruleVersion: ver,
@@ -8698,10 +8816,10 @@ function elliottViews(symbol, daily) {
       x: null,
       y: null,
       z: null,
-      state: fromElliottDir(r.dir),
-      nativeLabel: `${r.degree} ${r.token}`,
+      state: fromElliottDir(r3.dir),
+      nativeLabel: `${r3.degree} ${r3.token}`,
       window: null,
-      invalidation: nz(r.invalidation ?? NaN),
+      invalidation: nz(r3.invalidation ?? NaN),
       confidence: snap?.guide ? snap.guide.ok / Math.max(1, snap.guide.total) : 0.5,
       status: "MO_TA",
       votes: false,
@@ -8752,7 +8870,14 @@ function consensus(views, groups, ctx) {
   const unclear2 = voters.length - valid.length;
   const label = unclear2 >= 2 ? "THIEU_TIN_HIEU" : flags.includes("LECH_NGUOC") ? "LECH_NGUOC" : majority && k === n && n >= 3 ? n >= 4 ? "DONG_THUAN_4" : "DONG_THUAN_3" : majority && k >= 3 ? "DONG_THUAN_3" : "CHUA_RO";
   const buyCap = flags.includes("PHA_LECH_S4") ? "CO_DIEU_KIEN" : flags.includes("LECH_NGUOC") && ctx.ens2Status === "DA_KIEM_DINH" ? "CO_DIEU_KIEN" : "KHONG_DOI";
-  return { frame: "W", majority, k, n, label, flags, buyCap };
+  return { frame: "W", majority, k, n, label, flags, buyCap, huong: directionOnly(ballots, n) };
+}
+function directionOnly(ballots, n = ballots.length) {
+  if (n < 3) return null;
+  const up = ballots.filter((b) => b.state === "TANG").length, dn = ballots.filter((b) => b.state === "GIAM").length;
+  if (up >= 2 && dn === 0) return "TANG";
+  if (dn >= 2 && up === 0) return "GIAM";
+  return null;
 }
 function maLechNhieu(history, lookbackW, share) {
   const h = history.slice(-lookbackW);
@@ -8760,14 +8885,15 @@ function maLechNhieu(history, lookbackW, share) {
 }
 
 // src/lib/quant-core/cycle3d/analyze.ts
-var ENSEMBLE_HYPS = ["C3D/H-ENS-1", "C3D/H-ENS-2", "C3D/H-ENS-3", "C3D/H-ENS-4"];
+var ENSEMBLE_HYPS = ["C3D/H-ENS-1", "C3D/H-ENS-1B", "C3D/H-ENS-2", "C3D/H-ENS-3", "C3D/H-ENS-4"];
+var cycle3dStatuses = (runs = RUNS) => Object.fromEntries(ENSEMBLE_HYPS.map((h) => [h, statusOf(h, runs)]));
 function analyzeCycle3d(input) {
-  const cfg = input.cfg ?? CYCLE3D_CONFIG, runs = input.runs ?? RUNS;
+  const cfg = input.cfg ?? CYCLE3D_CONFIG, runs = input.runs ?? RUNS, ev = input.evaluation ?? {};
   const on = new Set(input.schools ?? ["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"]);
   const daily = input.asOf ? input.daily.filter((b) => b.date.slice(0, 10) <= input.asOf) : input.daily.slice();
-  const statuses = Object.fromEntries(ENSEMBLE_HYPS.map((h) => [h, statusOf(h, runs)]));
+  const statuses = cycle3dStatuses(runs);
   const cfgHash = cycle3dConfigHash(cfg);
-  const inputHash = `sha256:${sha256Hex(stableStringify({ d: daily.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume]), cfgHash, v: CYCLE3D_RULE_VERSION }))}`;
+  const inputHash = ev.skipHash ? "sha256:bo-qua" : `sha256:${sha256Hex(stableStringify({ d: daily.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume]), cfgHash, v: CYCLE3D_RULE_VERSION }))}`;
   const empty = { M: [], W: [], D: [] };
   if (!daily.length) return {
     symbol: input.symbol,
@@ -8777,59 +8903,109 @@ function analyzeCycle3d(input) {
     inputHash,
     views: empty,
     statuses,
-    ensemble: { frame: "W", majority: null, k: 0, n: 0, label: "THIEU_TIN_HIEU", flags: [], buyCap: "KHONG_DOI" }
+    ensemble: { frame: "W", majority: null, k: 0, n: 0, label: "THIEU_TIN_HIEU", flags: [], buyCap: "KHONG_DOI", huong: null }
   };
   const weekly = aggregate(daily, "W"), monthly = aggregate(daily, "M");
   const wIdx = closedIndex(daily, weekly, "W"), mIdx = closedIndex(daily, monthly, "M");
-  const si = { symbol: input.symbol, daily, weekly, monthly, wClosed: wIdx[daily.length - 1], mClosed: mIdx[daily.length - 1] };
+  const last = daily.length - 1;
+  const si = { symbol: input.symbol, daily, weekly, monthly, wClosed: wIdx[last], mClosed: mIdx[last] };
   const timings = {};
   const timed = (s2, f) => {
     if (!on.has(s2)) return [];
     const t0 = performance.now();
-    const r = f();
+    const r3 = f();
     timings[s2] = Math.round(performance.now() - t0);
-    return r;
+    return r3;
   };
   let c0 = input.cong0 ?? null;
+  let c0At = last;
+  if (c0 && (c0.bars.length <= last || c0.bars[last].date.slice(0, 10) !== daily[last].date.slice(0, 10) || c0.bars[0].date.slice(0, 10) !== daily[0].date.slice(0, 10))) c0 = null;
+  const trace = {};
   const all = [
     ...timed("weinstein", () => weinsteinViews(si, cfg)),
     ...timed("cong0", () => {
       if (!c0) {
         try {
           c0 = analyzeCong0(daily, { ma: input.symbol });
+          c0At = last;
         } catch {
           c0 = null;
         }
       }
-      return cong0Views(c0, cfg);
+      return cong0Views(c0, cfg, c0 ? c0At : void 0);
     }),
-    ...timed("wyckoff", () => wyckoffViews(si, cfg)),
-    ...timed("timeCycle", () => timeCycleViews(si, cfg, statuses["C3D/H-ENS-3"])),
+    ...timed("wyckoff", () => wyckoffViews(si, cfg, { skipD: ev.wOnly })),
+    ...timed("timeCycle", () => timeCycleViews(si, cfg, statuses["C3D/H-ENS-3"], { skipD: ev.wOnly, trace: ev.trace ? trace : void 0 })),
     ...timed("elliott", () => elliottViews(input.symbol, daily))
   ];
-  const phaLechS4 = !!(c0 && c0.latest()?.co.pha_lech_s4);
+  const c0a = c0;
+  const phaLechS4 = !!(c0a && c0a.bars.length > c0At && c0a.record(c0At)?.co.pha_lech_s4);
   const ens = consensus(all, cfg.groups, { phaLechS4, ens2Status: statuses["C3D/H-ENS-2"] });
   if (input.lechHistory && maLechNhieu([...input.lechHistory, ens.flags.includes("LECH_NGUOC")], cfg.maLechNhieu.lookbackW, cfg.maLechNhieu.share)) ens.flags.push("MA_LECH_NHIEU");
   if (ens.flags.includes("CK_LECH_XU_HUONG")) {
     for (const v of all) if (v.school === "timeCycle") v.window = null;
   }
   const views = { M: all.filter((v) => v.frame === "M"), W: all.filter((v) => v.frame === "W"), D: all.filter((v) => v.frame === "D") };
-  return { symbol: input.symbol, asOf: daily[daily.length - 1].date.slice(0, 10), ruleVersion: CYCLE3D_RULE_VERSION, cfgHash, inputHash, views, ensemble: ens, statuses, timingsMs: timings };
-}
-function summaryRow(r) {
-  const st = r.ensemble.majority === "TANG" ? r.statuses["C3D/H-ENS-1"] : r.ensemble.majority === "GIAM" ? r.statuses["C3D/H-ENS-4"] : "MO_TA";
   return {
-    ma: r.symbol,
-    asOf: r.asOf,
-    nhan: r.ensemble.label,
-    da_so: r.ensemble.majority,
-    k: r.ensemble.k,
-    n: r.ensemble.n,
-    co: r.ensemble.flags,
-    buyCap: r.ensemble.buyCap,
-    w: Object.fromEntries(r.views.W.map((v) => [v.school, v.nativeLabel])),
-    trang_thai_bang_chung: st ?? "MO_TA"
+    symbol: input.symbol,
+    asOf: daily[last].date.slice(0, 10),
+    ruleVersion: CYCLE3D_RULE_VERSION,
+    cfgHash,
+    inputHash,
+    views,
+    ensemble: ens,
+    statuses,
+    timingsMs: timings,
+    ...ev.trace ? { trace: { wClosed: si.wClosed, tcW: trace.W ?? null, phaLechS4 } } : {}
   };
+}
+function labelEvidence(e, statuses) {
+  if (!e.label.startsWith("DONG_THUAN")) return "MO_TA";
+  if (e.majority === "TANG") return statuses["C3D/H-ENS-1"] ?? "MO_TA";
+  if (e.majority === "GIAM") return statuses["C3D/H-ENS-4"] ?? "MO_TA";
+  return "MO_TA";
+}
+function summaryRow(r3) {
+  const huong = r3.ensemble.huong ?? null;
+  return {
+    ma: r3.symbol,
+    asOf: r3.asOf,
+    nhan: r3.ensemble.label,
+    da_so: r3.ensemble.majority,
+    k: r3.ensemble.k,
+    n: r3.ensemble.n,
+    co: r3.ensemble.flags,
+    buyCap: r3.ensemble.buyCap,
+    w: Object.fromEntries(r3.views.W.map((v) => [v.school, v.nativeLabel])),
+    trang_thai_bang_chung: labelEvidence(r3.ensemble, r3.statuses),
+    huong,
+    trang_thai_huong: huong ? r3.statuses["C3D/H-ENS-1B"] ?? "MO_TA" : "MO_TA"
+  };
+}
+
+// src/lib/quant-core/cycle3d/trajectory.ts
+var r = (x, k) => Math.round(x * 10 ** k) / 10 ** k;
+function trajectory3d(daily, o = {}) {
+  const weeks = o.weeks ?? 104, L = o.maLen ?? 30, S = o.slopeLen ?? 10;
+  if (!daily.length) return { weeks, lastClosed: null, points: [] };
+  const wk = aggregate(daily, "W"), wIdx = closedIndex(daily, wk, "W");
+  const last = wIdx[daily.length - 1];
+  if (last < 0) return { weeks, lastClosed: null, points: [] };
+  const ma = new Array(last + 1).fill(null);
+  let sum = 0;
+  for (let i = 0; i <= last; i++) {
+    sum += wk[i].close;
+    if (i >= L) sum -= wk[i - L].close;
+    if (i >= L - 1) ma[i] = sum / L;
+  }
+  const pts3 = [];
+  for (let i = Math.max(0, last - weeks + 1); i <= last; i++) {
+    const m = ma[i], m0 = i - S >= 0 ? ma[i - S] : null;
+    if (m == null || m0 == null || !(m > 0) || !(m0 > 0)) continue;
+    const y = (wk[i].close / m - 1) * 100, z = (m / m0 - 1) / S * 100;
+    pts3.push({ date: wk[i].date.slice(0, 10), close: wk[i].close, ma30: r(m, 4), y: r(y, 3), z: r(z, 4), q: y >= 0 ? z >= 0 ? "TREN_LEN" : "TREN_XUONG" : z >= 0 ? "DUOI_LEN" : "DUOI_XUONG" });
+  }
+  return { weeks, lastClosed: wk[last].date.slice(0, 10), points: pts3 };
 }
 export {
   CAU_HINH_V04 as CONG0_CONFIG,
@@ -8882,6 +9058,7 @@ export {
   context3At,
   convergenceAt,
   cycle3dConfigHash,
+  cycle3dStatuses,
   summaryRow as cycle3dSummaryRow,
   decisionAt as decision3At,
   elliott3,
@@ -8909,6 +9086,7 @@ export {
   snapshotFromDaily,
   rrNowAt as structureRrNowAt,
   toWeekly,
+  trajectory3d,
   outcomeOf as v4OutcomeOf,
   scenarioOf as v4ScenarioOf,
   verdictLabel,

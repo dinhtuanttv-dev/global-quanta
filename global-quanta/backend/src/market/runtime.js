@@ -61,7 +61,7 @@ import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
 import { createStructureService, STRUCTURE_SCHEDULE } from "./structure/structureService.js";
 import { createCong0Service, CONG0_SCHEDULE } from "./cong0/cong0Service.js";
 import { createCycle3dService, CYCLE3D_SCHEDULE } from "./cycle3d/cycle3dService.js";
-import { readFeatureFlags } from "./featureFlags.js";
+import { readCycle3dOps, readFeatureFlags } from "./featureFlags.js";
 import { setHolidayProvider } from "./calendar.js";
 import { createLocalBootstrap } from "./store/localBootstrap.js";
 import { createMatrixService, MATRIX_SCHEDULE } from "./tradingMatrix/matrixService.js";
@@ -158,7 +158,9 @@ export function getMarketRuntime() {
   const features = readFeatureFlags();
   const cong0 = createCong0Service({ service, corporateActions });
   // Cycle3D bật thì job gộp scanPhaseStack thay scanCong0 (Cổng 0 chỉ tính một lần mỗi mã); tắt thì giữ nguyên như trước.
-  const cycle3d = createCycle3dService({ service, corporateActions, cong0, features });
+  const c3dOps = readCycle3dOps();
+  if (features.cycle3d && c3dOps.ignored.length) console.warn(`[cycle3d] FEATURE_CYCLE3D_SCHOOLS: bỏ tên không hợp lệ ${c3dOps.ignored.join(", ")}`);
+  const cycle3d = createCycle3dService({ service, corporateActions, cong0, features, schools: c3dOps.schools, warnMs: c3dOps.warnMs, warnHeapMb: c3dOps.warnHeapMb });
   const cong0Jobs = features.cycle3d ? cycle3d.jobs : features.cong0 ? cong0.jobs : {};
   const phaseSchedule = features.cycle3d ? CYCLE3D_SCHEDULE : features.cong0 ? CONG0_SCHEDULE : [];
   const jobs = { ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };

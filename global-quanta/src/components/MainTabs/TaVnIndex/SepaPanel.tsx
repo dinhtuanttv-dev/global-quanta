@@ -13,6 +13,8 @@ import SepaDeepPanel, { LIST_STYLE, STATUS_VI } from "./SepaDeepPanel";
 
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { setCong0Focus, useCong0Summary } from "../../../hooks/useCong0";
+import { useCycle3dSummary } from "../../../hooks/useCycle3d";
+import { Cycle3dCell } from "./Cycle3dCells";
 import { Cong0JoinCell, FrameAgreeToggle, PhaseAlignToggle, useCong0Join } from "./Cong0Cells";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, StructureDeepBlock, alignRowClass } from "./StructureCells";
@@ -40,7 +42,7 @@ function Chip<T extends string>({ value, current, onChange, children, testId }: 
   );
 }
 
-function DeepRow({ children, width }: { children: React.ReactNode; width: number | null }) {
+function DeepRow({ children, width, extra = 0 }: { children: React.ReactNode; width: number | null; extra?: number }) {
   const ref = useRef<HTMLTableRowElement | null>(null);
   useEffect(() => {
     const id = requestAnimationFrame(() => ref.current?.previousElementSibling?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
@@ -48,7 +50,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="sepa-deep-row">
-      <td colSpan={11} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
+      <td colSpan={11 + extra} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
     </tr>
   );
 }
@@ -73,6 +75,9 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
   const structureRows = useStructureSummary();
   // Cổng 0 v0.4 (Bộ Lọc phần 2): cột "Pha v0.4" + nhãn kết nối, công tắc "Thuận pha v0.4" (chỉ làm nổi / làm mờ, không ẩn mã).
   const cong0 = useCong0Summary();
+  // Cycle3D v1.3: cột "Đồng thuận" (chỉ mô tả, không ẩn hay xếp lại mã). Ẩn khi Gateway chưa bật FEATURE_CYCLE3D.
+  const c3d = useCycle3dSummary();
+  const extraCols = (cong0.enabled ? 1 : 0) + (c3d.enabled ? 1 : 0);
   const [phaseOn, setPhaseOn] = useState(false);
   const [agreeOn, setAgreeOn] = useState(false); // mục 7A.7: nút Đồng thuận khung — chỉ tô nổi
   const c0 = useCong0Join("sepa", cong0.byTicker, (data?.results ?? []).map((x) => x.ticker), data?.dataAsOf);
@@ -172,6 +177,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5 hidden sm:table-cell">Cấu trúc</th>
                 {cong0.enabled && <th className="py-1.5">Pha v0.4</th>}
+                {c3d.enabled && <th className="py-1.5" title="Đồng thuận năm trường phái khung Tuần (Cycle3D v1.3), chỉ mô tả">Đồng thuận</th>}
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
                 <th className="py-1.5">Danh sách</th>
                 <th className="py-1.5 text-right" style={{ paddingRight: 12, width: 64 }}>Điểm</th>
@@ -197,6 +203,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
                     </td>
                     <td className="py-1.5 text-[10px] hidden sm:table-cell"><StructureCell row={structureRows.byTicker.get(r.ticker)} /></td>
                     {cong0.enabled && <td className="py-1.5"><Cong0JoinCell filter={"sepa"} row={cong0.byTicker.get(r.ticker)} filterAsOf={data?.dataAsOf} /></td>}
+                    {c3d.enabled && <td className="py-1.5"><Cycle3dCell row={c3d.byTicker.get(r.ticker)} /></td>}
                   <td className="py-1.5 text-[10px] hidden sm:table-cell"><ElliottCell row={elliottLatest[r.ticker]} /></td>
                     <td className="py-1.5"><span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-bold whitespace-nowrap ${LIST_STYLE[r.list]}`}>{LIST_SHORT[r.list]}</span></td>
                     <td className="py-1.5 text-right font-mono font-bold text-slate-200 whitespace-nowrap" style={{ paddingRight: 12, width: 64 }} title={r.components ? `Xu hướng ${r.components.trend.toFixed(1)} · cơ bản ${r.components.fund.toFixed(1)} · RS ${r.components.rs.toFixed(1)} · mô hình ${r.components.pattern.toFixed(1)} · dẫn dắt ${r.components.lead.toFixed(1)}${r.components.penalty ? ` · cảnh báo ${r.components.penalty}` : ""}` : undefined}>
@@ -222,7 +229,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
                     </td>
                   </tr>
                   {open === r.ticker && (
-                    <DeepRow width={frameW}><StructureDeepBlock ticker={r.ticker} row={structureRows.byTicker.get(r.ticker)} onOpenChart={onSelectTicker} /><SepaDeepPanel row={r} doc={data} onClose={() => setOpen(null)} onOpenChart={onSelectTicker} onOpenVision={onOpenVision} /></DeepRow>
+                    <DeepRow width={frameW} extra={extraCols}><StructureDeepBlock ticker={r.ticker} row={structureRows.byTicker.get(r.ticker)} onOpenChart={onSelectTicker} /><SepaDeepPanel row={r} doc={data} onClose={() => setOpen(null)} onOpenChart={onSelectTicker} onOpenVision={onOpenVision} /></DeepRow>
                   )}
                 </Fragment>
               ))}

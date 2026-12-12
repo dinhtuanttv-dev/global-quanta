@@ -17,3 +17,24 @@ const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) 
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
+
+// Vận hành cycle3d (giai đoạn E, tài liệu tích hợp 11.4). Không bắt buộc; sai giá trị thì bỏ qua và ghi log, không làm sập Gateway.
+//   FEATURE_CYCLE3D_SCHOOLS=weinstein,cong0,timeCycle   chỉ chạy các trường phái này (bỏ trống = cả năm). Tên sai bị bỏ.
+//   CYCLE3D_WARN_MS=60000        cảnh báo khi một vòng quét lâu hơn ngưỡng (ms)
+//   CYCLE3D_WARN_HEAP_MB=350     cảnh báo khi đỉnh heap trong vòng quét vượt ngưỡng (MB)
+export const CYCLE3D_SCHOOL_NAMES = Object.freeze(["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"]);
+
+/** @returns {{ schools: string[] | undefined, ignored: string[], warnMs: number, warnHeapMb: number }} */
+export function readCycle3dOps(env = process.env) {
+  const raw = String(env.FEATURE_CYCLE3D_SCHOOLS ?? "").trim();
+  const names = raw ? raw.split(/[\s,;]+/).filter(Boolean) : [];
+  const schools = names.filter((n) => CYCLE3D_SCHOOL_NAMES.includes(n));
+  const ignored = names.filter((n) => !CYCLE3D_SCHOOL_NAMES.includes(n));
+  const pos = (v, d) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : d; };
+  return {
+    schools: schools.length ? [...new Set(schools)] : undefined,
+    ignored,
+    warnMs: pos(env.CYCLE3D_WARN_MS, 60_000),
+    warnHeapMb: pos(env.CYCLE3D_WARN_HEAP_MB, 350),
+  };
+}

@@ -589,6 +589,16 @@ router.get("/cycle3d-summary", handle(async (req, res) => {
   res.json(pub);
 }));
 
+// Chi tiết một mã cho bảng 3D: tính theo yêu cầu (nhớ 10 phút). Cửa sổ thời gian chỉ có khi C3D/H-ENS-3 đã ĐẠT trên tập khóa.
+router.get("/cycle3d/:symbol", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (!rt.features?.cycle3d) { res.status(404).json({ error: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).", disabled: true }); return; }
+  const doc = await rt.cycle3d.detail(req.params.symbol);
+  if (!doc) { res.status(404).json({ error: "Mã không hợp lệ hoặc chưa đủ dữ liệu." }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(doc);
+}));
+
 // Cấu trúc đa khung (T6) — sổ dự báo thực tế: độ phủ nón 5/10/20 phiên, α của ACI, lợi suất 10 phiên theo kết luận.
 router.get("/structure-ledger", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");

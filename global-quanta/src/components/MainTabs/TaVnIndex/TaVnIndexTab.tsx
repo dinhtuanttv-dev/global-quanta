@@ -18,6 +18,7 @@ import type { NoteSource } from "../../../hooks/usePatternNotes";
 import AIChartVisionTab from "./AIChartVision";
 import TechnicalFilterPanel from "./TechnicalFilterPanel";
 import Cong0Panel from "./Cong0Panel";
+import Cycle3DPanel from "./Cycle3DPanel";
 import SepaPanel from "./SepaPanel";
 
 /** Elliott Pro v4 · EW0: trang duyệt nhãn chuẩn — chỉ khi có ?elliottGold=1 (không vào menu, tải riêng khi cần). */
@@ -213,6 +214,7 @@ export default function TaVnIndexTab() {
           <div style={{ marginTop: 8 }}>
             {/* Bộ Lọc phần 1 — Cổng 0 v0.4 (pha, chu kỳ, vùng điều chỉnh, đa khung). Phần 2 là các bộ lọc bên dưới; hai phần nối theo mã (mục 3.3). */}
             {gw && activeSubTab !== "aichart" && <PanelBoundary label="Cổng 0 v0.4" resetKey="cong0" testid="panel-error-cong0"><Cong0Panel onSelectTicker={handleCandidateSelect} /></PanelBoundary>}
+            {gw && activeSubTab !== "aichart" && <PanelBoundary label="Cycle3D v1.3" resetKey="cycle3d" testid="panel-error-cycle3d"><Cycle3DPanel onSelectTicker={handleCandidateSelect} /></PanelBoundary>}
             {activeSubTab === "aichart" ? (
               <PanelBoundary label="AI Chart Vision" resetKey={ticker}><AIChartVisionTab ticker={ticker} onRequestTickerChange={setTicker} onOpenScreener={(tab) => handleTabChange(tab as SubTabKey)} /></PanelBoundary>
             ) : (

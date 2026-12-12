@@ -19,3 +19,14 @@ test("FEATURE_CYCLE3D: chỉ 1/true/on/yes mới bật; 0, rỗng, chữ lạ đ
 test("tên biến cố định", () => {
   assert.deepEqual(FEATURE_ENV, { cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D" });
 });
+
+test("FEATURE_CYCLE3D_SCHOOLS: chỉ nhận tên trường phái hợp lệ, bỏ trùng, báo tên lạ; ngưỡng cảnh báo mặc định khi giá trị sai", async () => {
+  const { readCycle3dOps } = await import("../src/market/featureFlags.js");
+  assert.deepEqual(readCycle3dOps({}), { schools: undefined, ignored: [], warnMs: 60_000, warnHeapMb: 350 });
+  const o = readCycle3dOps({ FEATURE_CYCLE3D_SCHOOLS: "weinstein, cong0;cong0 elliot", CYCLE3D_WARN_MS: "90000", CYCLE3D_WARN_HEAP_MB: "-5" });
+  assert.deepEqual(o.schools, ["weinstein", "cong0"]);
+  assert.deepEqual(o.ignored, ["elliot"]);
+  assert.equal(o.warnMs, 90_000);
+  assert.equal(o.warnHeapMb, 350);
+  assert.equal(readCycle3dOps({ FEATURE_CYCLE3D_SCHOOLS: "abc" }).schools, undefined);
+});
