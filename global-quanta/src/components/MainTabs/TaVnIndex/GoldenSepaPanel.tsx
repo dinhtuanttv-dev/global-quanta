@@ -105,15 +105,15 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
       {doc && shown.length > 0 && (
         <>
         <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} />
-          <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />
-          <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} /></div>
+          {cong0.enabled && <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />}
+          {cong0.enabled && <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} />}</div>
         <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5 hidden sm:table-cell">Cấu trúc</th>
-                <th className="py-1.5">Pha v0.4</th>
+                {cong0.enabled && <th className="py-1.5">Pha v0.4</th>}
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
                 <th className="py-1.5">SEPA</th>
                 <th className="py-1.5 text-right" style={{ paddingRight: 12 }}>Điểm</th>
@@ -125,7 +125,7 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
             <tbody className="divide-y divide-slate-800/30">
               {shown.map(({ sepa: r, confirms }: GoldenSepaRow) => (
                 <Fragment key={r.ticker}>
-                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))} ${c0.rowClass(phaseOn, r.ticker, agreeOn)}`} onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="golden-sepa-row">
+                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))} ${c0.rowClass(cong0.enabled && phaseOn, r.ticker, cong0.enabled && agreeOn)}`} onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="golden-sepa-row">
                     <td className="py-1.5">
                       <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-0.5 font-semibold text-slate-100 hover:text-white" aria-label={`Phân tích chuyên sâu ${r.ticker}`}>
                         <ChevronRight className={`w-3 h-3 transition-transform ${open === r.ticker ? "rotate-90" : ""}`} />{r.ticker}
@@ -133,7 +133,7 @@ export default function GoldenSepaPanel({ onSelectTicker, onOpenVision }: { onSe
                       <span className="block text-[10px] text-slate-600 truncate max-w-[9rem]">{r.sector ?? "—"}</span>
                     </td>
                     <td className="py-1.5 text-[10px] hidden sm:table-cell"><StructureCell row={structureRows.byTicker.get(r.ticker)} /></td>
-                    <td className="py-1.5"><Cong0JoinCell filter={"golden"} row={cong0.byTicker.get(r.ticker)} filterAsOf={doc?.dataAsOf} /></td>
+                    {cong0.enabled && <td className="py-1.5"><Cong0JoinCell filter={"golden"} row={cong0.byTicker.get(r.ticker)} filterAsOf={doc?.dataAsOf} /></td>}
                   <td className="py-1.5 text-[10px] hidden sm:table-cell"><ElliottCell row={elliottLatest[r.ticker]} /></td>
                     <td className="py-1.5"><span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-bold whitespace-nowrap ${LIST_STYLE[r.list]}`}>{LIST_SHORT[r.list]}</span>{isS2Signal(r) && <span className="block mt-0.5 text-[10px] text-emerald-300">S2 · đạt OOS*</span>}</td>
                     <td className="py-1.5 text-right font-mono font-bold text-slate-200 whitespace-nowrap" style={{ paddingRight: 12 }}>{r.score.toFixed(1).replace(".", ",")}</td>

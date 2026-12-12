@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
+import { useMarketFeatures } from "./useMarketFeatures";
 import type { Cong0Record, Cong0SummaryRow } from "../lib/quant-core/cong0/output";
 import { part1FromSummary, type Part1Row } from "../lib/quant-core/cong0/join";
 
@@ -25,11 +26,14 @@ const fetcher = async <T,>(url: string): Promise<T> => {
   return response.json();
 };
 
-export function useCong0Summary(enabled = true) {
+/** `enabled` của kết quả = Gateway đang bật Cổng 0 (mặc định bật; FEATURE_CONG0=0 là tắt khẩn). Khi tắt: không gọi mạng, ẩn Phần 1 và cột "Pha v0.4". */
+export function useCong0Summary(want = true) {
+  const features = useMarketFeatures(); // gọi hook vô điều kiện (quy tắc hook)
+  const enabled = want && features.cong0;
   const { data, error, isLoading } = useSWR<Cong0SummaryDoc>(enabled ? marketUrl("/api/market/cong0-summary") : null, fetcher,
     { refreshInterval: 10 * 60_000, revalidateOnFocus: false, dedupingInterval: 5 * 60_000 });
   const byTicker = new Map((data?.rows ?? []).map((r) => [r.ma, r]));
-  return { data, byTicker, error: error as Error | undefined, isLoading };
+  return { enabled, data, byTicker, error: error as Error | undefined, isLoading };
 }
 
 /** Bản ghi đầy đủ một mã (mục 13) cho thẻ chi tiết "Đa khung" — /api/market/cong0/:symbol, chỉ tải khi mở thẻ. */

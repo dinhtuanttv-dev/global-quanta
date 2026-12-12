@@ -156,15 +156,15 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
       {rows.length > 0 && (
         <>
         <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} />
-          <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />
-          <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} /></div>
+          {cong0.enabled && <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />}
+          {cong0.enabled && <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} />}</div>
         <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5 hidden sm:table-cell">Cấu trúc</th>
-                <th className="py-1.5">Pha v0.4</th>
+                {cong0.enabled && <th className="py-1.5">Pha v0.4</th>}
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
                 <th className="py-1.5" title="Wyckoff v2 (vùng nén) — phần Wyckoff mà điểm Hợp lưu đang dùng">Phía · pha (v2)</th>
                 <th className="py-1.5 hidden md:table-cell" title="Wyckoff Pro — thử nghiệm · mô tả, không tính điểm">Mẫu Wyckoff Pro</th>
@@ -179,7 +179,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
             <tbody className="divide-y divide-slate-800/30">
               {rows.map((r: ConvergenceRow) => (
                 <Fragment key={r.ticker}>
-                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))} ${c0.rowClass(phaseOn, r.ticker, agreeOn)}`}
+                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))} ${c0.rowClass(cong0.enabled && phaseOn, r.ticker, cong0.enabled && agreeOn)}`}
                     onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="convergence-row">
                     <td className="py-1.5">
                       <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()}
@@ -190,7 +190,7 @@ export default function ConvergencePanelV2({ onSelectTicker, onOpenVision }: { o
                       <span className="block text-[10px] text-slate-600 truncate max-w-[9rem]">{r.sector ?? "—"}</span>
                     </td>
                     <td className="py-1.5 text-[10px] hidden sm:table-cell"><StructureCell row={structureRows.byTicker.get(r.ticker)} /></td>
-                    <td className="py-1.5"><Cong0JoinCell filter={"convergence"} row={cong0.byTicker.get(r.ticker)} filterAsOf={data?.dataAsOf} /></td>
+                    {cong0.enabled && <td className="py-1.5"><Cong0JoinCell filter={"convergence"} row={cong0.byTicker.get(r.ticker)} filterAsOf={data?.dataAsOf} /></td>}
                   <td className="py-1.5 text-[10px] hidden sm:table-cell"><ElliottCell row={elliottLatest[r.ticker]} /></td>
                     <td className="py-1.5">
                       <span className={r.side === "buy" ? "text-emerald-300" : "text-rose-300"}>{r.side === "buy" ? "▲ Mua" : "▼ Bán"}</span>

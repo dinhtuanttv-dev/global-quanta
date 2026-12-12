@@ -175,8 +175,8 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
       {!!data?.results.length && (
         <div className="flex items-center gap-2">
           <AlignToggle on={alignOn} onChange={setAlignOn} count={data.results.filter((r) => isDayAligned(structure.byTicker.get(r.ticker))).length} />
-          <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />
-          <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} />
+          {cong0.enabled && <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />}
+          {cong0.enabled && <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} />}
           {structure.data && <span className="text-[10px] text-slate-500">Cấu trúc MTF · {structure.data.asOf}</span>}
         </div>
       )}
@@ -188,7 +188,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5">Tín hiệu</th>
                 <th className="py-1.5">Cấu trúc</th>
-                <th className="py-1.5">Pha v0.4</th>
+                {cong0.enabled && <th className="py-1.5">Pha v0.4</th>}
                 <th className="py-1.5">Elliott</th>
                 {isCamSlim ? (
                   <>
@@ -213,7 +213,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
               {data.results.map((result) => (
                 <Fragment key={result.ticker}>
                 <tr
-                  className={`transition cursor-pointer select-none ${open === result.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structure.byTicker.get(result.ticker))} ${c0.rowClass(phaseOn, result.ticker, agreeOn)}`}
+                  className={`transition cursor-pointer select-none ${open === result.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structure.byTicker.get(result.ticker))} ${c0.rowClass(cong0.enabled && phaseOn, result.ticker, cong0.enabled && agreeOn)}`}
                   onDoubleClick={() => toggle(result.ticker)}
                   aria-expanded={open === result.ticker}
                   data-testid="filter-row"
@@ -257,7 +257,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                     )}
                   </td>
                   <td className="py-1.5 text-[10px]"><StructureCell row={structure.byTicker.get(result.ticker)} /></td>
-                    <td className="py-1.5"><Cong0JoinCell filter={strategy} row={cong0.byTicker.get(result.ticker)} filterAsOf={data?.dataAsOf} /></td>
+                    {cong0.enabled && <td className="py-1.5"><Cong0JoinCell filter={strategy} row={cong0.byTicker.get(result.ticker)} filterAsOf={data?.dataAsOf} /></td>}
                   <td className="py-1.5 text-[10px]"><ElliottCell row={elliottLatest[result.ticker]} /></td>
                   {isCamSlim ? (
                     <>

@@ -1,0 +1,20 @@
+// Công tắc tính năng do Gateway báo (/api/market/features). Một nguồn duy nhất: biến môi trường trên Railway.
+// Lỗi mạng, Gateway cũ chưa có route, hoặc đang tải -> MẶC ĐỊNH CỦA MAIN: Cổng 0 hiện (đã chạy từ #537), Cycle3D ẩn.
+import useSWR from "swr";
+import { marketUrl } from "../services/marketDataClient";
+
+export interface MarketFeatures { cong0: boolean; cycle3d: boolean }
+export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false });
+
+const fetchFeatures = async (url: string): Promise<MarketFeatures> => {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) return FEATURES_DEFAULT;
+  const body = (await res.json().catch(() => ({}))) as Partial<MarketFeatures>;
+  return { cong0: body.cong0 !== false, cycle3d: body.cycle3d === true };
+};
+
+export function useMarketFeatures(): MarketFeatures {
+  const { data } = useSWR<MarketFeatures>(marketUrl("/api/market/features"), fetchFeatures,
+    { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, shouldRetryOnError: false });
+  return data ?? FEATURES_DEFAULT;
+}

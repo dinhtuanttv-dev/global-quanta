@@ -561,10 +561,21 @@ router.get("/structure-summary", handle(async (req, res) => {
 }));
 
 // Cổng 0 v0.4 — Bộ Lọc phần 1: pha, chu kỳ, vùng điều chỉnh, đa khung (job scanCong0 15:50). Chỉ mô tả trước Cổng 1.
-router.get("/cong0-summary", handle((req, res) => cong0SummaryHandler(() => getMarketRuntime().cong0.summary())(req, res)));
+// Công tắc tính năng hiện hành (giao diện đọc để ẩn / hiện Phần 1, cột "Pha v0.4", tab Chu kỳ 3D). Chỉ đúng / sai, không lộ giá trị biến môi trường.
+router.get("/features", handle(async (req, res) => {
+  res.set("Cache-Control", "public, max-age=60");
+  res.json(getMarketRuntime().features ?? { cong0: true, cycle3d: false });
+}));
+const cong0Off = (res) => res.status(404).json({ error: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).", disabled: true });
+router.get("/cong0-summary", handle((req, res) => {
+  const rt = getMarketRuntime();
+  if (rt.features && !rt.features.cong0) return cong0Off(res);
+  return cong0SummaryHandler(() => rt.cong0.summary())(req, res);
+}));
 // Cổng 0 v0.4 — một mã, khuôn JSON mục 13 (thẻ chi tiết "Đa khung" của phần 1). Đặc tả mục 3.1.
 router.get("/cong0/:symbol", handle((req, res) => {
   const rt = getMarketRuntime();
+  if (rt.features && !rt.features.cong0) return cong0Off(res);
   return cong0SymbolHandler({ analyze: (s) => rt.cong0.analyze(s), cacheWrap: (k, ttl, fn) => rt.service.cache.wrap(k, ttl, fn), live: expectsLiveTicks })(req, res);
 }));
 
