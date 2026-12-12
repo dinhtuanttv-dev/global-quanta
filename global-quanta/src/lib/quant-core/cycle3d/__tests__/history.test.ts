@@ -48,6 +48,10 @@ describe("consensusTone và consensusEvents", () => {
     const seq = [X, T, T, X, T, X, X, X, X, T, G, X, G];
     expect(consensusEvents(seq).map((e) => `${e.i}${e.t[0]}`)).toEqual(["1T", "9T", "10G"]);
   });
+  it("tuần đầu cửa sổ đã có đồng thuận: không đánh dấu lần đầu (không biết tuần trước nằm ngoài cửa sổ)", () => {
+    const T = wk("DONG_THUAN_3", "TANG"), X = wk("THIEU_TIN_HIEU");
+    expect(consensusEvents([T, T, X, X, X, X, X, T]).map((e) => `${e.i}${e.t[0]}`)).toEqual(["7T"]);
+  });
 });
 
 describe("swingPivots", () => {

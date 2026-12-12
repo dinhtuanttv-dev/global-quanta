@@ -127,6 +127,23 @@ const hist = (labels: string[]): WeekState[] => pts.map((p, i) => ({ date: p.dat
   label: labels[i] ?? "THIEU_TIN_HIEU", majority: (labels[i] ?? "").startsWith("DONG_THUAN") ? "TANG" : null, k: 3, n: 4, flags: [] }) as unknown as WeekState);
 
 describe("bảng 3D theo giá", () => {
+  const ptr = (type: string, x: number, buttons: number) => {
+    const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 10, buttons });
+    Object.defineProperty(e, "pointerType", { value: "mouse" }); Object.defineProperty(e, "pointerId", { value: 1 });
+    return e;
+  };
+  it("kéo chuột xoay hình; nhả chuột ở ngoài hình rồi rê lại không xoay tiếp", () => {
+    const el = mount(<Cycle3DCube trajectory={traj} />);
+    const svg = el.querySelector('[data-testid="c3d-3d"]')!;
+    const seg = () => el.querySelector('[data-testid="c3d-seg"]')!.getAttribute("x1");
+    const s0 = seg();
+    act(() => { svg.dispatchEvent(ptr("pointerdown", 10, 1)); svg.dispatchEvent(ptr("pointermove", 60, 1)); });
+    const s1 = seg();
+    expect(s1).not.toBe(s0); // đang giữ chuột: xoay
+    // Nhả ngoài hình (không có pointerup trên hình), rồi rê chuột không giữ nút qua hình: không được xoay.
+    act(() => { svg.dispatchEvent(ptr("pointermove", 160, 0)); });
+    expect(seg()).toBe(s1);
+  });
   it("chọn tuần bằng phím; hai hình cùng tuần; đọc đúng ngày, Y, Z", () => {
     const el = mount(<Cycle3DCube trajectory={traj} />);
     const read = () => el.querySelector('[data-testid="c3d-cube-readout"]')!.textContent!;

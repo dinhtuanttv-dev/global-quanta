@@ -20,7 +20,7 @@ const f = (n: number) => n.toFixed(1);
  *  đo bề ngang thật rồi phóng cỡ chữ lên cho đủ đọc. Máy tính (khung ≥ 640 px) giữ nguyên cỡ gốc. */
 const MIN_TEXT_PX = 9.5;
 const fsz = (base: number, k: number) => (k > 0 ? Math.max(base, MIN_TEXT_PX / k) : base);
-function useViewScale(ref: React.RefObject<SVGSVGElement | null>): number {
+function useViewScale(ref: React.RefObject<SVGSVGElement | null>, ready: boolean): number {
   const [k, setK] = useState(1);
   useEffect(() => {
     const el = ref.current;
@@ -28,7 +28,7 @@ function useViewScale(ref: React.RefObject<SVGSVGElement | null>): number {
     const ro = new ResizeObserver((es) => { const w = es[0]?.contentRect.width ?? 0; if (w > 0) setK(w / VIEW_W); });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, ready]); // ready: SVG chỉ có sau khi có điểm (lần đầu có thể render rỗng)
   return k;
 }
 const BTN = "min-h-[28px] px-2 rounded-full border border-slate-700/60 text-slate-300 hover:text-slate-100";
@@ -72,7 +72,7 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
   const drag = useRef<{ x: number; y: number; az: number; el: number; moved: boolean; mouse: boolean } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const svg2Ref = useRef<SVGSVGElement | null>(null);
-  const k3 = useViewScale(svgRef), k2 = useViewScale(svg2Ref);
+  const k3 = useViewScale(svgRef, n > 0), k2 = useViewScale(svg2Ref, n > 0);
 
   // Lịch sử tuần cùng thứ tự với điểm quỹ đạo; tuần thiếu lịch sử coi là Thiếu tín hiệu (không đoán) khi tìm lần đầu đồng thuận.
   const hist = useMemo(() => weekOf.map((w, j): WeekState => w ?? { date: pts[j].date, asOf: "", votes: {}, label: "THIEU_TIN_HIEU", majority: null, k: 0, n: 0, flags: [] }), [weekOf, pts]);
@@ -138,6 +138,8 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
             onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, az, el, moved: false, mouse: e.pointerType === "mouse" }; }}
             onPointerMove={(e) => {
               const d = drag.current; if (!d) return;
+              // Chuột đã nhả ở ngoài hình (không có pointerup ở đây): bỏ trạng thái kéo, không xoay khi chỉ rê chuột.
+              if (d.mouse && e.buttons === 0) { drag.current = null; return; }
               const dx = e.clientX - d.x, dy = e.clientY - d.y;
               if (!d.moved && Math.hypot(dx, dy) > 5) { d.moved = true; try { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); } catch { /* jsdom */ } }
               if (d.moved && view === "3d") { setAz(d.az + dx * 0.5); if (d.mouse) setEl(Math.max(-10, Math.min(80, d.el - dy * 0.3))); }

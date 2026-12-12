@@ -71,7 +71,8 @@ export function consensusEvents(h: readonly WeekState[]): ConsensusEvent[] {
   const dir = (w: WeekState | undefined) => (w && w.label.startsWith("DONG_THUAN") && (w.majority === "TANG" || w.majority === "GIAM") ? w.majority : null);
   const out: ConsensusEvent[] = [];
   const lastOf: Record<"TANG" | "GIAM", number> = { TANG: -Infinity, GIAM: -Infinity };
-  for (let i = 0; i < h.length; i++) {
+  // Bắt đầu từ tuần 1: tuần đầu cửa sổ không biết tuần trước nó (ngoài cửa sổ 104 tuần), nên không đánh dấu "lần đầu" ở đó.
+  for (let i = 1; i < h.length; i++) {
     const now = dir(h[i]);
     if (!now || now === dir(h[i - 1])) continue;
     if (i - lastOf[now] <= EVENT_COOLDOWN_W) continue;
