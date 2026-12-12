@@ -142,7 +142,7 @@ export const CONG0_SCHEDULE = [{ name: "scanCong0", at: "15:50", tradingDayOnly:
 export function cong0SummaryHandler(getSummary) {
   return async (req, res) => {
     const doc = await getSummary();
-    if (!doc) { res.status(404).json({ error: "Chưa có bản tóm tắt Cổng 0 (job scanCong0 chạy 15:50 ngày giao dịch)." }); return; }
+    if (!doc) { res.status(404).json({ error: "Chưa có bản tóm tắt Cổng 0 — Gateway đang dựng (job scanCong0 15:50, hoặc lượt bù khi khởi động / 06:30 / 18:30)." }); return; }
     res.set("Cache-Control", "public, max-age=300");
     res.json(doc);
   };

@@ -60,3 +60,29 @@ test("bù phiên: kết quả đúng phiên nhưng trạng thái VN-Index cũ h�
   const ready = createSessionCatchUp({ jobs, store: st, log: {}, indexReady: async (d) => d === "2026-11-13" });
   assert.equal((await ready()).rescanned, "indexState"); assert.equal(n, 1);
 });
+
+test("bù phiên: Siêu Quét đúng phiên nhưng bản Cổng 0 thiếu/cũ -> chỉ chạy scanCong0; đã đúng phiên -> không chạy", async () => {
+  const calls = [];
+  let cong0AsOf = null;
+  const jobs = { scanUniverse: async () => calls.push("scan"), scanCong0: async () => { calls.push("cong0"); cong0AsOf = "2026-12-11"; } };
+  const run = createSessionCatchUp({ jobs, store: store(["2026-12-11"], "2026-12-11"), now: () => Date.parse("2026-12-12T05:00:00Z"), log: {},
+    followUps: [{ name: "scanCong0", asOf: async () => cong0AsOf }] });
+  const first = await run();
+  assert.match(first.skipped, /đã cập nhật/);
+  assert.deepEqual(first.followUps, [{ name: "scanCong0", ok: true, before: null }]);
+  cong0AsOf = "2026-12-10";
+  const stale = await run();
+  assert.equal(stale.followUps[0].before, "2026-12-10");
+  const fresh = await run();
+  assert.equal(fresh.followUps, undefined);
+  assert.deepEqual(calls, ["cong0", "cong0"]);
+});
+
+test("bù phiên: scanCong0 lỗi -> ghi lỗi, không ném; asOf lỗi coi như thiếu", async () => {
+  const jobs = { scanCong0: async () => { throw new Error("hết universe"); } };
+  const run = createSessionCatchUp({ jobs, store: store(["2026-12-11"], "2026-12-11"), now: () => Date.parse("2026-12-12T05:00:00Z"), log: {},
+    followUps: [{ name: "scanCong0", asOf: async () => { throw new Error("disk"); } }] });
+  const r = await run();
+  assert.equal(r.followUps[0].ok, false);
+  assert.match(r.followUps[0].error, /hết universe/);
+});

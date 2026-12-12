@@ -10,8 +10,10 @@ const SCAN_AT_MIN = 15 * 60 + 40; // giờ chạy Siêu Quét theo lịch
 /**
  * @param deps.jobs   bảng job của runtime (gọi trực tiếp — job này đã chạy trong hàng đợi, gọi qua scheduler sẽ tự khoá)
  * @param deps.store  getMarketDailyDates, getKv
+ * @param deps.followUps  [{ name, asOf }] — job dựng sau Siêu Quét có bản lưu riêng (vd. scanCong0). Khi Siêu Quét đã đúng phiên mà bản lưu
+ *                    của job này còn thiếu hoặc cũ hơn (deploy mới, job lỡ lượt 15:50) thì chạy riêng job đó, không chạy lại cả chuỗi.
  */
-export function createSessionCatchUp({ jobs, store, now = Date.now, log = console, chain = CATCH_UP_CHAIN, indexReady = null }) {
+export function createSessionCatchUp({ jobs, store, now = Date.now, log = console, chain = CATCH_UP_CHAIN, indexReady = null, followUps = [] }) {
   let unfinished = null;
   return async function sessionCatchUp() {
     const d = new Date(now());
@@ -41,7 +43,16 @@ export function createSessionCatchUp({ jobs, store, now = Date.now, log = consol
         try { await jobs.scanUniverse(); log.info?.(`[market] Quét lại Siêu Quét ${scanAsOf}: trạng thái VN-Index ${idxAsOf} -> ${scanAsOf}`); return { session: scanAsOf, rescanned: "indexState", indexBefore: idxAsOf }; }
         catch (e) { return { session: scanAsOf, rescanned: false, error: String(e?.message ?? e).slice(0, 160) }; }
       }
-      return { skipped: awaitingData ? "Chưa có phiên đóng từ nguồn dữ liệu ngày" : "Siêu Quét đã cập nhật", session: latestDaily, scanAsOf, dailyRepair, awaitingData };
+      const followed = [];
+      for (const f of followUps) {
+        if (typeof jobs[f.name] !== "function") continue;
+        const had = await Promise.resolve().then(f.asOf).catch(() => null);
+        if (had && had >= scanAsOf) continue;
+        try { await jobs[f.name](); followed.push({ name: f.name, ok: true, before: had ?? null }); }
+        catch (e) { followed.push({ name: f.name, ok: false, before: had ?? null, error: String(e?.message ?? e).slice(0, 160) }); }
+      }
+      if (followed.length) log.info?.(`[market] Bù job sau Siêu Quét ${scanAsOf}: ${followed.map((x) => (x.ok ? x.name : `${x.name} LỖI`)).join(", ")}`);
+      return { skipped: awaitingData ? "Chưa có phiên đóng từ nguồn dữ liệu ngày" : "Siêu Quét đã cập nhật", session: latestDaily, scanAsOf, dailyRepair, awaitingData, ...(followed.length ? { followUps: followed } : {}) };
     }
     // Phiên hôm nay chưa tới giờ quét theo lịch -> để lịch thường chạy, không chạy sớm.
     if (latestDaily === vnDate(d) && vnParts(d).minutes < SCAN_AT_MIN) return { skipped: "Chưa tới giờ quét của phiên hôm nay", session: latestDaily, scanAsOf };
