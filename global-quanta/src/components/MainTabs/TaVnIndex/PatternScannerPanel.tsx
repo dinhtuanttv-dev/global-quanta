@@ -8,6 +8,8 @@ import { STATE_GROUP, usePatterns, type PatternRow, type PatternSummary } from "
 import PatternDeepPanel, { STATE_STYLE } from "./PatternDeepPanel";
 
 import { useStructureSummary } from "../../../hooks/useStructure";
+import { setCong0Focus, useCong0Summary } from "../../../hooks/useCong0";
+import { Cong0JoinCell, FrameAgreeToggle, PhaseAlignToggle, useCong0Join } from "./Cong0Cells";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, StructureDeepBlock, alignRowClass } from "./StructureCells";
 const fmtN = (v?: number | null, d = 1) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -39,7 +41,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="pattern-deep-row">
-      <td colSpan={9} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
+      <td colSpan={10} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
     </tr>
   );
 }
@@ -65,9 +67,14 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
     ro.observe(el); setFrameW(el.clientWidth);
     return () => ro.disconnect();
   }, [open]);
-  const toggle = useCallback((t: string) => setOpen((cur) => (cur === t ? null : t)), []);
+  const toggle = useCallback((t: string) => { setCong0Focus({ ticker: t }); setOpen((cur) => (cur === t ? null : t)); }, []);
   // T5: cột Cấu trúc MTF + "Thuận khung Ngày" (làm nổi, không ẩn) từ bản tóm tắt của Gateway.
   const structureRows = useStructureSummary();
+  // Cổng 0 v0.4 (Bộ Lọc phần 2): cột "Pha v0.4" + nhãn kết nối, công tắc "Thuận pha v0.4" (chỉ làm nổi / làm mờ, không ẩn mã).
+  const cong0 = useCong0Summary();
+  const [phaseOn, setPhaseOn] = useState(false);
+  const [agreeOn, setAgreeOn] = useState(false); // mục 7A.7: nút Đồng thuận khung — chỉ tô nổi
+  const c0 = useCong0Join("pattern", cong0.byTicker, (data?.results ?? []).map((x) => x.ticker), data?.dataAsOf);
   const elliottLatest = useElliottLatest();
   const [alignOn, setAlignOn] = useState(false);
   useEffect(() => {
@@ -162,13 +169,16 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
 
       {rows.length > 0 && data && (
         <>
-        <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} /></div>
+        <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} />
+          <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />
+          <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} /></div>
         <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5 hidden sm:table-cell">Cấu trúc</th>
+                <th className="py-1.5">Pha v0.4</th>
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
                 <th className="py-1.5">Mô hình</th>
                 <th className="py-1.5">Trạng thái</th>
@@ -181,7 +191,7 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
             <tbody className="divide-y divide-slate-800/30">
               {rows.map(({ r, p }) => (
                 <Fragment key={r.ticker}>
-                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))}`}
+                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))} ${c0.rowClass(phaseOn, r.ticker, agreeOn)}`}
                     onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="pattern-row">
                     <td className="py-1.5">
                       <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()}
@@ -192,6 +202,7 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
                       <span className="block text-[10px] text-slate-600 truncate max-w-[9rem]">{r.sector ?? "—"}</span>
                     </td>
                     <td className="py-1.5 text-[10px] hidden sm:table-cell"><StructureCell row={structureRows.byTicker.get(r.ticker)} /></td>
+                    <td className="py-1.5"><Cong0JoinCell filter={"pattern"} row={cong0.byTicker.get(r.ticker)} filterAsOf={data?.dataAsOf} /></td>
                   <td className="py-1.5 text-[10px] hidden sm:table-cell"><ElliottCell row={elliottLatest[r.ticker]} /></td>
                     <td className="py-1.5">
                       <span className={p.dir === "bull" ? "text-emerald-300" : "text-rose-300"}>{p.label}</span>

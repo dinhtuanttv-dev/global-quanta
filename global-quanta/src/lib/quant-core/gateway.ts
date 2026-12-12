@@ -23,3 +23,10 @@ export type { ObRecord, ObOutcome, BaseRates, ObProbability, ObpVerdict } from "
 // SM4b (05/12/2026, docs/smc-ob-probability/00 §3.4): "OB gần nhất" cho Bộ lọc Hợp lưu — MÔ TẢ, không vào điểm (OBP-r1 KHÔNG ĐẠT).
 export { obNearScreen, OB_NEAR_VERSION } from "./obNear";
 export type { ObNear } from "./obNear";
+
+// Cổng 0 v0.4 (Bộ Lọc phần 1): pha W1 P0–P6, Granville v0.4, vùng điều chỉnh, đa khung Tháng · Tuần · Ngày. Chỉ mô tả trước Cổng 1.
+export { analyzeCong0, CONG0_RULE_VERSION, CAU_HINH_V04 as CONG0_CONFIG, TUYEN_BO as CONG0_TUYEN_BO } from "./cong0/analyze";
+export type { Cong0Analysis, Cong0Record, Cong0SummaryRow } from "./cong0/analyze";
+// H-JOIN (Cổng 1): ánh xạ sổ market_signal_ledger -> tín hiệu phía mua của bộ lọc phần 2 (chỉ dùng khi chạy Cổng 1, không trong job).
+export { part2FromLedger, filterOfSignal } from "./cong0/gate1/hjoin";
+export { part1FromSummary, waitingForPattern } from "./cong0/join";

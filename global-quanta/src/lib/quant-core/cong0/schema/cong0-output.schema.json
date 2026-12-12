@@ -1,0 +1,682 @@
+{
+  "$id": "https://global-quanta/quant-core/cong0-output.schema.json",
+  "title": "Cổng 0 v0.4 · bản ghi mỗi mã mỗi phiên",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ma": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ngay": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "phien_ban": {
+      "type": "object",
+      "properties": {
+        "quy_tac": {
+          "type": "string",
+          "const": "0.4"
+        },
+        "cau_hinh": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "du_lieu": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "quy_tac",
+        "cau_hinh",
+        "du_lieu"
+      ],
+      "additionalProperties": false
+    },
+    "chi_bao": {
+      "type": "object",
+      "properties": {
+        "d1": {
+          "type": "object",
+          "properties": {
+            "ma": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "atr": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "do_doc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "xu_huong": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "TANG",
+                    "GIAM",
+                    "NGANG"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "do_lech": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "ma",
+            "atr",
+            "do_doc",
+            "xu_huong",
+            "do_lech"
+          ],
+          "additionalProperties": false
+        },
+        "w1": {
+          "type": "object",
+          "properties": {
+            "ma": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "atr": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "do_doc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "xu_huong": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "TANG",
+                    "GIAM",
+                    "NGANG"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "do_lech": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "tam": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "ma",
+            "atr",
+            "do_doc",
+            "xu_huong",
+            "do_lech",
+            "tam"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "d1",
+        "w1"
+      ],
+      "additionalProperties": false
+    },
+    "tin_hieu": {
+      "type": "object",
+      "properties": {
+        "nhan": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "M1",
+                "M2",
+                "M3",
+                "M4",
+                "B1",
+                "B2",
+                "B3",
+                "B4"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "thoa": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "M1",
+              "M2",
+              "M3",
+              "M4",
+              "B1",
+              "B2",
+              "B3",
+              "B4"
+            ]
+          }
+        },
+        "su_kien": {
+          "type": "boolean"
+        },
+        "xung_dot": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "nhan",
+        "thoa",
+        "su_kien",
+        "xung_dot"
+      ],
+      "additionalProperties": false
+    },
+    "pha": {
+      "type": "object",
+      "properties": {
+        "ma": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3",
+            "P4",
+            "P5",
+            "P6"
+          ]
+        },
+        "so_nen_o_pha": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "chuyen_gan_nhat": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "tu": {
+                  "type": "string",
+                  "enum": [
+                    "P0",
+                    "P1",
+                    "P2",
+                    "P3",
+                    "P4",
+                    "P5",
+                    "P6"
+                  ]
+                },
+                "kieu": {
+                  "type": "string",
+                  "enum": [
+                    "T",
+                    "H",
+                    "E",
+                    "INIT"
+                  ]
+                },
+                "ngay": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tu",
+                "kieu",
+                "ngay"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bat_thuong": {
+          "type": "boolean"
+        },
+        "tam": {
+          "type": "boolean"
+        },
+        "pha_tam": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "P0",
+                "P1",
+                "P2",
+                "P3",
+                "P4",
+                "P5",
+                "P6"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ma",
+        "so_nen_o_pha",
+        "chuyen_gan_nhat",
+        "bat_thuong",
+        "tam",
+        "pha_tam"
+      ],
+      "additionalProperties": false
+    },
+    "weinstein": {
+      "type": "object",
+      "properties": {
+        "giai_doan": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pha_lech": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "giai_doan",
+        "pha_lech"
+      ],
+      "additionalProperties": false
+    },
+    "muc_phu_hop": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "goc": {
+              "type": "string",
+              "enum": [
+                "Rất phù hợp",
+                "Phù hợp",
+                "Có điều kiện",
+                "Chỉ để thoát",
+                "Không phù hợp"
+              ]
+            },
+            "cuoi": {
+              "type": "string",
+              "enum": [
+                "Rất phù hợp",
+                "Phù hợp",
+                "Có điều kiện",
+                "Chỉ để thoát",
+                "Không phù hợp"
+              ]
+            },
+            "ly_do_ha_bac": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "NZ-1",
+                  "NZ-2",
+                  "NZ-3",
+                  "PHA-LECH",
+                  "PHA-LECH-S4"
+                ]
+              }
+            }
+          },
+          "required": [
+            "goc",
+            "cuoi",
+            "ly_do_ha_bac"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "co": {
+      "type": "object",
+      "properties": {
+        "ket_tran": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ket_san": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "thanh_khoan_thap": {
+          "type": "boolean"
+        },
+        "mau_hinh": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "MH-VDV-DINH",
+              "MH-VDV-DAY",
+              "MH-3D-DINH",
+              "MH-3D-DAY"
+            ]
+          }
+        },
+        "nz": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "NZ-1",
+              "NZ-2",
+              "NZ-3"
+            ]
+          }
+        },
+        "pha_lech_s4": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ket_tran",
+        "ket_san",
+        "thanh_khoan_thap",
+        "mau_hinh",
+        "nz",
+        "pha_lech_s4"
+      ],
+      "additionalProperties": false
+    },
+    "vung_dieu_chinh": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "muc": {
+              "type": "string",
+              "enum": [
+                "NONG",
+                "VUA",
+                "SAU"
+              ]
+            },
+            "do_sau": {
+              "type": "number"
+            },
+            "goc": {
+              "type": "number"
+            },
+            "goc_ngay": {
+              "type": "string"
+            },
+            "tam": {
+              "type": "boolean"
+            },
+            "tuoi": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "bat_dau": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "muc",
+            "do_sau",
+            "goc",
+            "goc_ngay",
+            "tam",
+            "tuoi",
+            "bat_dau"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "khung": {
+      "type": "object",
+      "properties": {
+        "thang": {
+          "type": "object",
+          "properties": {
+            "huong": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "TANG",
+                    "GIAM",
+                    "NGANG"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "do_doc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "tren_ma": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "tam": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "huong",
+            "do_doc",
+            "tren_ma",
+            "tam"
+          ],
+          "additionalProperties": false
+        },
+        "tuan": {
+          "type": "object",
+          "properties": {
+            "huong": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "TANG",
+                    "GIAM",
+                    "NGANG"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "do_doc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "tren_ma": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "tam": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "huong",
+            "do_doc",
+            "tren_ma",
+            "tam"
+          ],
+          "additionalProperties": false
+        },
+        "ngay": {
+          "type": "object",
+          "properties": {
+            "huong": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "TANG",
+                    "GIAM",
+                    "NGANG"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "do_doc": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "tren_ma": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "tam": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "huong",
+            "do_doc",
+            "tren_ma",
+            "tam"
+          ],
+          "additionalProperties": false
+        },
+        "dong_thuan": {
+          "type": "string",
+          "enum": [
+            "DONG_THUAN_TANG",
+            "DONG_THUAN_GIAM",
+            "DIEU_CHINH_TRONG_XU_HUONG_TANG",
+            "HOI_TRONG_XU_HUONG_GIAM",
+            "NGUOC_KHUNG_TUAN_GIAM_THANG_TANG",
+            "NGUOC_KHUNG_TUAN_TANG_THANG_GIAM",
+            "TUAN_CHUNG_THANG_TANG",
+            "TUAN_CHUNG_THANG_GIAM",
+            "THANG_DI_NGANG",
+            "CHUA_DU_DU_LIEU"
+          ]
+        },
+        "tuoi_phien": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "thang",
+        "tuan",
+        "ngay",
+        "dong_thuan",
+        "tuoi_phien"
+      ],
+      "additionalProperties": false
+    },
+    "nhan_bang_chung": {
+      "type": "string",
+      "enum": [
+        "MO_TA",
+        "DA_KIEM_DINH"
+      ]
+    },
+    "tuyen_bo": {
+      "type": "string",
+      "minLength": 20
+    }
+  },
+  "required": [
+    "ma",
+    "ngay",
+    "as_of",
+    "phien_ban",
+    "chi_bao",
+    "tin_hieu",
+    "pha",
+    "weinstein",
+    "muc_phu_hop",
+    "co",
+    "vung_dieu_chinh",
+    "khung",
+    "nhan_bang_chung",
+    "tuyen_bo"
+  ],
+  "additionalProperties": false
+}

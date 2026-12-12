@@ -7,6 +7,8 @@ import CanSlimDots from "./CanSlimDots";
 import ScreenerDeepPanel from "./ScreenerDeepPanel";
 import CupStatusBadge from "./cup/CupStatusBadge";
 import { useStructureSummary } from "../../../hooks/useStructure";
+import { setCong0Focus, useCong0Summary } from "../../../hooks/useCong0";
+import { Cong0JoinCell, FrameAgreeToggle, PhaseAlignToggle, useCong0Join } from "./Cong0Cells";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, alignRowClass, isDayAligned } from "./StructureCells";
 
@@ -67,7 +69,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="deep-row">
-      <td colSpan={9} className="p-0">
+      <td colSpan={10} className="p-0">
         {/* Bảng có thể rộng hơn khung nhìn (cuộn ngang) -> bảng phụ bám theo bề rộng khung, dính mép trái. */}
         <div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div>
       </td>
@@ -90,9 +92,14 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
     setFrameW(el.clientWidth);
     return () => ro.disconnect();
   }, [open]);
-  const toggle = useCallback((ticker: string) => setOpen((cur) => (cur === ticker ? null : ticker)), []);
+  const toggle = useCallback((ticker: string) => { setCong0Focus({ ticker: ticker }); setOpen((cur) => (cur === ticker ? null : ticker)); }, []);
   // T5: cột Cấu trúc MTF + "Thuận khung Ngày" (làm nổi, không ẩn) từ bản tóm tắt của Gateway.
   const structure = useStructureSummary(Boolean(data?.results.length));
+  // Cổng 0 v0.4 (Bộ Lọc phần 2): cột "Pha v0.4" + nhãn kết nối, công tắc "Thuận pha v0.4" (chỉ làm nổi / làm mờ, không ẩn mã).
+  const cong0 = useCong0Summary();
+  const [phaseOn, setPhaseOn] = useState(false);
+  const [agreeOn, setAgreeOn] = useState(false); // mục 7A.7: nút Đồng thuận khung — chỉ tô nổi
+  const c0 = useCong0Join(strategy, cong0.byTicker, (data?.results ?? []).map((x) => x.ticker), data?.dataAsOf);
   const elliottLatest = useElliottLatest();
   const [alignOn, setAlignOn] = useState(false);
   useEffect(() => {
@@ -168,6 +175,8 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
       {!!data?.results.length && (
         <div className="flex items-center gap-2">
           <AlignToggle on={alignOn} onChange={setAlignOn} count={data.results.filter((r) => isDayAligned(structure.byTicker.get(r.ticker))).length} />
+          <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />
+          <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} />
           {structure.data && <span className="text-[10px] text-slate-500">Cấu trúc MTF · {structure.data.asOf}</span>}
         </div>
       )}
@@ -179,6 +188,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5">Tín hiệu</th>
                 <th className="py-1.5">Cấu trúc</th>
+                <th className="py-1.5">Pha v0.4</th>
                 <th className="py-1.5">Elliott</th>
                 {isCamSlim ? (
                   <>
@@ -203,7 +213,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
               {data.results.map((result) => (
                 <Fragment key={result.ticker}>
                 <tr
-                  className={`transition cursor-pointer select-none ${open === result.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structure.byTicker.get(result.ticker))}`}
+                  className={`transition cursor-pointer select-none ${open === result.ticker ? "bg-q-accent/15" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structure.byTicker.get(result.ticker))} ${c0.rowClass(phaseOn, result.ticker, agreeOn)}`}
                   onDoubleClick={() => toggle(result.ticker)}
                   aria-expanded={open === result.ticker}
                   data-testid="filter-row"
@@ -247,6 +257,7 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
                     )}
                   </td>
                   <td className="py-1.5 text-[10px]"><StructureCell row={structure.byTicker.get(result.ticker)} /></td>
+                    <td className="py-1.5"><Cong0JoinCell filter={strategy} row={cong0.byTicker.get(result.ticker)} filterAsOf={data?.dataAsOf} /></td>
                   <td className="py-1.5 text-[10px]"><ElliottCell row={elliottLatest[result.ticker]} /></td>
                   {isCamSlim ? (
                     <>

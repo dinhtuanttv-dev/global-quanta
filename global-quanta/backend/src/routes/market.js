@@ -41,6 +41,7 @@ import { SECTOR_RRG_ENGINE, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "../mark
 import { ICB_KV } from "../market/sectors/icbTaxonomy.js";
 import { SECTOR_LADDER_KV } from "../market/sectors/ladder.js";
 import { liveTracking, PERFORMANCE_KV } from "../market/strategies/signalTracking.js";
+import { cong0SummaryHandler, cong0SymbolHandler } from "../market/cong0/cong0Service.js";
 import { CONVERGENCE_EVIDENCE_KV, convergenceEvidenceFresh } from "../market/strategies/convergenceV2.js";
 import { opsReport } from "../market/tradingMatrix/matrixOps.js";
 import { buildEventReactionStudy, buildLeadershipStudy } from "../market/research/quantEdgeStudies.js";
@@ -557,6 +558,14 @@ router.get("/structure-summary", handle(async (req, res) => {
   if (!doc) { res.status(404).json({ error: "Chưa có bản tóm tắt cấu trúc (job scanStructure chạy 15:47 ngày giao dịch)." }); return; }
   res.set("Cache-Control", "public, max-age=300");
   res.json(doc);
+}));
+
+// Cổng 0 v0.4 — Bộ Lọc phần 1: pha, chu kỳ, vùng điều chỉnh, đa khung (job scanCong0 15:50). Chỉ mô tả trước Cổng 1.
+router.get("/cong0-summary", handle((req, res) => cong0SummaryHandler(() => getMarketRuntime().cong0.summary())(req, res)));
+// Cổng 0 v0.4 — một mã, khuôn JSON mục 13 (thẻ chi tiết "Đa khung" của phần 1). Đặc tả mục 3.1.
+router.get("/cong0/:symbol", handle((req, res) => {
+  const rt = getMarketRuntime();
+  return cong0SymbolHandler({ analyze: (s) => rt.cong0.analyze(s), cacheWrap: (k, ttl, fn) => rt.service.cache.wrap(k, ttl, fn), live: expectsLiveTicks })(req, res);
 }));
 
 // Cấu trúc đa khung (T6) — sổ dự báo thực tế: độ phủ nón 5/10/20 phiên, α của ACI, lợi suất 10 phiên theo kết luận.

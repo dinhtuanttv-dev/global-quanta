@@ -12,6 +12,8 @@ import SepaIntradayStrip from "./SepaIntradayStrip";
 import SepaDeepPanel, { LIST_STYLE, STATUS_VI } from "./SepaDeepPanel";
 
 import { useStructureSummary } from "../../../hooks/useStructure";
+import { setCong0Focus, useCong0Summary } from "../../../hooks/useCong0";
+import { Cong0JoinCell, FrameAgreeToggle, PhaseAlignToggle, useCong0Join } from "./Cong0Cells";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, StructureDeepBlock, alignRowClass } from "./StructureCells";
 const fmtP = (v?: number | null) => (v == null || !Number.isFinite(v) ? "—" : Math.round(v).toLocaleString("vi-VN"));
@@ -46,7 +48,7 @@ function DeepRow({ children, width }: { children: React.ReactNode; width: number
   }, []);
   return (
     <tr ref={ref} className="border-b border-white/5" data-testid="sepa-deep-row">
-      <td colSpan={10} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
+      <td colSpan={11} className="p-0"><div style={width ? { width, position: "sticky", left: 0 } : undefined}>{children}</div></td>
     </tr>
   );
 }
@@ -66,9 +68,14 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
     setFrameW(el.clientWidth);
     return () => ro.disconnect();
   }, [open]);
-  const toggle = useCallback((t: string) => setOpen((cur) => (cur === t ? null : t)), []);
+  const toggle = useCallback((t: string) => { setCong0Focus({ ticker: t }); setOpen((cur) => (cur === t ? null : t)); }, []);
   // T5: cột Cấu trúc MTF + "Thuận khung Ngày" (làm nổi, không ẩn) từ bản tóm tắt của Gateway.
   const structureRows = useStructureSummary();
+  // Cổng 0 v0.4 (Bộ Lọc phần 2): cột "Pha v0.4" + nhãn kết nối, công tắc "Thuận pha v0.4" (chỉ làm nổi / làm mờ, không ẩn mã).
+  const cong0 = useCong0Summary();
+  const [phaseOn, setPhaseOn] = useState(false);
+  const [agreeOn, setAgreeOn] = useState(false); // mục 7A.7: nút Đồng thuận khung — chỉ tô nổi
+  const c0 = useCong0Join("sepa", cong0.byTicker, (data?.results ?? []).map((x) => x.ticker), data?.dataAsOf);
   const elliottLatest = useElliottLatest();
   const [alignOn, setAlignOn] = useState(false);
   useEffect(() => {
@@ -155,13 +162,16 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
 
       {rows.length > 0 && data && (
         <>
-        <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} /></div>
+        <div className="flex items-center gap-2 pb-1"><AlignToggle on={alignOn} onChange={setAlignOn} />
+          <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />
+          <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} /></div>
         <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
           <table className="w-full text-left text-[10px] border-collapse">
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
                 <th className="py-1.5">Mã</th>
                 <th className="py-1.5 hidden sm:table-cell">Cấu trúc</th>
+                <th className="py-1.5">Pha v0.4</th>
                 <th className="py-1.5 hidden sm:table-cell">Elliott</th>
                 <th className="py-1.5">Danh sách</th>
                 <th className="py-1.5 text-right" style={{ paddingRight: 12, width: 64 }}>Điểm</th>
@@ -175,7 +185,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
             <tbody className="divide-y divide-slate-800/30">
               {rows.map((r: SepaRow) => (
                 <Fragment key={r.ticker}>
-                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-emerald-500/10" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))}`}
+                  <tr className={`transition cursor-pointer select-none ${open === r.ticker ? "bg-emerald-500/10" : "hover:bg-slate-800/30"} ${alignRowClass(alignOn, structureRows.byTicker.get(r.ticker))} ${c0.rowClass(phaseOn, r.ticker, agreeOn)}`}
                     onDoubleClick={() => toggle(r.ticker)} aria-expanded={open === r.ticker} data-testid="sepa-row">
                     <td className="py-1.5">
                       <button type="button" onClick={() => toggle(r.ticker)} onDoubleClick={(e) => e.stopPropagation()}
@@ -186,6 +196,7 @@ export default function SepaPanel({ onSelectTicker, onOpenVision }: { onSelectTi
                       <span className="block text-[10px] text-slate-600 truncate max-w-[9rem]">{r.sector ?? "—"}</span>
                     </td>
                     <td className="py-1.5 text-[10px] hidden sm:table-cell"><StructureCell row={structureRows.byTicker.get(r.ticker)} /></td>
+                    <td className="py-1.5"><Cong0JoinCell filter={"sepa"} row={cong0.byTicker.get(r.ticker)} filterAsOf={data?.dataAsOf} /></td>
                   <td className="py-1.5 text-[10px] hidden sm:table-cell"><ElliottCell row={elliottLatest[r.ticker]} /></td>
                     <td className="py-1.5"><span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-bold whitespace-nowrap ${LIST_STYLE[r.list]}`}>{LIST_SHORT[r.list]}</span></td>
                     <td className="py-1.5 text-right font-mono font-bold text-slate-200 whitespace-nowrap" style={{ paddingRight: 12, width: 64 }} title={r.components ? `Xu hướng ${r.components.trend.toFixed(1)} · cơ bản ${r.components.fund.toFixed(1)} · RS ${r.components.rs.toFixed(1)} · mô hình ${r.components.pattern.toFixed(1)} · dẫn dắt ${r.components.lead.toFixed(1)}${r.components.penalty ? ` · cảnh báo ${r.components.penalty}` : ""}` : undefined}>
