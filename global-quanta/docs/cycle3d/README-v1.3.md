@@ -12,14 +12,15 @@ Hệ thống không hứa "thời điểm chính xác": cửa sổ thời gian c
 | A | Năm trường phái (Weinstein, Cổng 0, Wyckoff, Chu kỳ thời gian, Elliott không bỏ phiếu), gộp phiếu theo nhóm, cờ, sổ giả thuyết | `src/lib/quant-core/cycle3d/` |
 | B | Chọn tham số trên DEV: minStrength chu kỳ, độ dài giai đoạn, nhóm theo kappa, lưới điểm vào 27 ô, bảng xác suất cửa sổ | `cycle3d/validate/*`, `scripts/cycle3d-dev-run.ts` |
 | C | Đăng ký trước có sha256, tệp khóa chạy MỘT lần, phán quyết 8 giả thuyết với BH q = 0,1 | `validate/prereg.ts`, `validate/lock13.ts`, `scripts/cycle3d-prereg.ts`, `scripts/cycle3d-lock-run.ts` |
-| D | Phần 1b "Đồng thuận năm trường phái", bảng 3D theo giá (X tuần, Y % so MA30, Z dốc MA30 %/tuần), cột "Đồng thuận" trong 5 bộ lọc | `src/components/MainTabs/TaVnIndex/Cycle3D*.tsx`, `Cycle3dCells.tsx`, `src/hooks/useCycle3d.ts` |
+| D | Tab con **Chu kỳ 3D** cạnh Bộ Lọc (tab Kỹ thuật, `?sub=cycle3d`): "Đồng thuận năm trường phái", bảng 3D theo giá (X tuần, Y % so MA30, Z dốc MA30 %/tuần); cột "Đồng thuận" trong 5 bảng lọc (cạnh cột "Pha v0.4") | `src/components/MainTabs/TaVnIndex/Cycle3D*.tsx`, `Cycle3dCells.tsx`, `src/hooks/useCycle3d.ts` |
 | E | Công tắc vận hành, cảnh báo vòng quét lâu và bộ nhớ cao, route chi tiết một mã | `backend/src/market/featureFlags.js`, `cycle3d/cycle3dService.js`, `routes/market.js` |
 
 ## 2. Biến môi trường (Gateway)
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `FEATURE_CYCLE3D` | tắt | Bật job `scanPhaseStack` và hai route `/api/market/cycle3d-summary`, `/api/market/cycle3d/:symbol`. Tắt thì giao diện không hiện gì. |
+| `FEATURE_CONG0` | **bật** | Cổng 0 v0.4 đã chạy trên main từ #537/#538, nên không đặt biến = bật như main. Chỉ `0/false/off/no` mới tắt: job `scanCong0` không đăng ký, route `/api/market/cong0-*` trả 404 `disabled`, giao diện ẩn Phần 1, cột "Pha v0.4" và hai nút tô nổi. |
+| `FEATURE_CYCLE3D` | tắt | Bật job `scanPhaseStack` (THAY `scanCong0`, Cổng 0 tính một lần trong cùng vòng và vẫn ghi bản Cổng 0 có "Kết nối phần 2") và hai route `/api/market/cycle3d-summary`, `/api/market/cycle3d/:symbol`. Tắt thì giao diện y như main: không có tab Chu kỳ 3D, không có cột "Đồng thuận". |
 | `FEATURE_CYCLE3D_SCHOOLS` | đủ năm | Danh sách trường phái chạy, cách nhau bởi dấu phẩy hoặc khoảng trắng (`weinstein,cong0,wyckoff,timeCycle,elliott`). Tên lạ bị bỏ và ghi cảnh báo. |
 | `CYCLE3D_WARN_MS` | 60000 | Vòng quét lâu hơn mức này thì ghi cảnh báo `VONG_QUET_LAU`. |
 | `CYCLE3D_WARN_HEAP_MB` | 350 | Đỉnh heap vượt mức này thì ghi cảnh báo `HEAP_CAO`. |

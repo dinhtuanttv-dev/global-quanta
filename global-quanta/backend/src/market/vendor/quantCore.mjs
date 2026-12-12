@@ -8661,8 +8661,29 @@ function superSmoother(x, period) {
   for (let i = 2; i < x.length; i++) out[i] = c1 * (x[i] + x[i - 1]) / 2 + c2 * out[i - 1] + c3 * out[i - 2];
   return out;
 }
+var TABLES = /* @__PURE__ */ new Map();
+function dftTables(p) {
+  const win = Math.round(p.windowMult * p.maxPeriod), key = `${win}|${p.minPeriod}|${p.maxPeriod}`;
+  const hit = TABLES.get(key);
+  if (hit) return hit;
+  const hann = new Float64Array(win), cos = [], sin = [];
+  for (let m = 0; m < win; m++) hann[m] = 0.5 - 0.5 * Math.cos(TAU * (m + 0.5) / win);
+  for (let P2 = p.minPeriod; P2 <= p.maxPeriod; P2++) {
+    const w = TAU / P2, c = new Float64Array(win), s2 = new Float64Array(win);
+    for (let m = 0; m < win; m++) {
+      const t = m - (win - 1);
+      c[m] = Math.cos(w * t);
+      s2[m] = Math.sin(w * t);
+    }
+    cos.push(c);
+    sin.push(s2);
+  }
+  const tb = { win, hann, cos, sin };
+  TABLES.set(key, tb);
+  return tb;
+}
 function analyzeAt(filt, i, p, periodHist) {
-  const win = Math.round(p.windowMult * p.maxPeriod);
+  const tb = dftTables(p), win = tb.win;
   const empty = { index: i, period: null, strength: 0, phaseDeg: null, x: null, y: null, z: 0, state: "KHONG_RO", nextTrough: null };
   const warm = win + p.maxPeriod;
   if (i < warm) return empty;
@@ -8670,13 +8691,12 @@ function analyzeAt(filt, i, p, periodHist) {
   let best = -1, bestP = 0, total = 0, bestA = 0, bestB = 0;
   const powers = [];
   for (let P2 = p.minPeriod; P2 <= p.maxPeriod; P2++) {
-    const w = TAU / P2;
+    const cs = tb.cos[P2 - p.minPeriod], sn = tb.sin[P2 - p.minPeriod];
     let re = 0, im = 0;
-    for (let k = start; k <= i; k++) {
-      const t = k - i;
-      const h = 0.5 - 0.5 * Math.cos(TAU * (k - start + 0.5) / win);
-      re += h * filt[k] * Math.cos(w * t);
-      im += h * filt[k] * Math.sin(w * t);
+    for (let m = 0; m < win; m++) {
+      const hf = tb.hann[m] * filt[start + m];
+      re += hf * cs[m];
+      im += hf * sn[m];
     }
     const pw = re * re + im * im;
     powers.push(pw);
