@@ -11,7 +11,7 @@ vi.mock("../../../hooks/useCycle3d", async (orig) => {
 });
 import Cycle3DPanel from "./Cycle3DPanel";
 import Cycle3DCube, { project } from "./Cycle3DCube";
-import { Cycle3dCell } from "./Cycle3dCells";
+import { Cycle3dCell, unclearWhy } from "./Cycle3dCells";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot> | null = null;
@@ -48,6 +48,20 @@ describe("ô Đồng thuận trong bộ lọc", () => {
     expect(t).toContain("không rõ — Chu kỳ thời gian: chu kỳ yếu, dưới ngưỡng độ mạnh");
     expect(t).not.toMatch(/^timeCycle:/m);
     expect(el.textContent).toContain("Thiếu tín hiệu");
+  });
+  it("Thiếu tín hiệu: mã không có nhãn không hiện thô; mã có hậu tố (TUAN_DANG_CHAY:P3) vẫn có nhãn", () => {
+    const el = mount(<Cycle3dCell row={row({ nhan: "THIEU_TIN_HIEU", da_so: null, huong: null,
+      khong_ro: [{ s: "weinstein", ly_do: "CHUA_CO_BANG_KM" }, { s: "cong0", ly_do: "TUAN_DANG_CHAY:P3" }, { s: "wyckoff", ly_do: null }] })} />);
+    const t = el.querySelector('[data-testid="c3d-cell"]')!.getAttribute("title")!;
+    expect(t).not.toContain("CHUA_CO_BANG_KM");
+    expect(t).not.toContain("TUAN_DANG_CHAY");
+    expect(t).toContain("không rõ — Weinstein: không rõ lý do");
+    expect(t).toContain("tuần đang chạy, chờ đóng nến tuần");
+  });
+  it("unclearWhy: lấy lý do đầu tiên có nhãn trong cảnh báo của bảng chi tiết", () => {
+    expect(unclearWhy(["CHUA_CO_BANG_KM", "CHUA_DU_DU_LIEU"])).toBe("chưa đủ dữ liệu");
+    expect(unclearWhy(["CHUA_CO_BANG_KM"])).toBeNull();
+    expect(unclearWhy(undefined)).toBeNull();
   });
 });
 

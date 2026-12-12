@@ -15,6 +15,14 @@ export const C3D_SCHOOL_VI: Record<string, string> = { weinstein: "Weinstein", c
 export const C3D_UNCLEAR_VI: Record<string, string> = {
   KHONG_CO_CAU_TRUC: "chưa có vùng tích lũy / phân phối", CHUA_PHAN_LOAI: "vùng giao dịch chưa phân loại được", CHU_KY_YEU: "chu kỳ yếu, dưới ngưỡng độ mạnh",
   CHUA_DU_DU_LIEU: "chưa đủ dữ liệu", KHUNG_KHONG_HO_TRO: "khung không hỗ trợ",
+  TUAN_DANG_CHAY: "tuần đang chạy, chờ đóng nến tuần", CHUYEN_PHA_BAT_THUONG: "chuyển pha nằm trong ô cấm (bất thường)",
+};
+/** Nhãn tiếng Việt của mã lý do (bỏ phần sau dấu ":"); null nếu không có nhãn: không hiện mã thô. */
+export const unclearVi = (code: string | null | undefined): string | null => (code ? C3D_UNCLEAR_VI[code.split(":")[0]] ?? null : null);
+/** Lý do đầu tiên có nhãn trong danh sách cảnh báo của một view (bảng chi tiết). */
+export const unclearWhy = (warnings: readonly string[] | undefined): string | null => {
+  for (const w of warnings ?? []) { const vi = unclearVi(w); if (vi) return vi; }
+  return null;
 };
 export const EVIDENCE_VI: Record<EvidenceLevel, string> = {
   MO_TA: "Mô tả, chưa kiểm định", THU_NGHIEM: "Thử nghiệm trên dev", DA_KIEM_DINH: "Đã kiểm định", KHONG_DAT: "Không đạt kiểm định", KHONG_KET_LUAN: "Chưa kết luận",
@@ -38,7 +46,7 @@ export function ConsensusChip({ row }: { row: Cycle3DSummaryRow | undefined }) {
   const title = [
     `${head}${dir}: ${row.k}/${row.n} phiếu hợp lệ khung Tuần`,
     ...Object.entries(row.w ?? {}).map(([s, l]) => `${C3D_SCHOOL_VI[s] ?? s}: ${l}`),
-    ...(row.khong_ro ?? []).map((u) => `không rõ — ${C3D_SCHOOL_VI[u.s] ?? u.s}: ${(u.ly_do && C3D_UNCLEAR_VI[u.ly_do]) ?? u.ly_do ?? "không rõ lý do"}`),
+    ...(row.khong_ro ?? []).map((u) => `không rõ — ${C3D_SCHOOL_VI[u.s] ?? u.s}: ${unclearVi(u.ly_do) ?? "không rõ lý do"}`),
     ...row.co.map((f) => `cờ: ${C3D_FLAG_VI[f] ?? f}`),
     row.buyCap === "CO_DIEU_KIEN" ? "tín hiệu mua Cổng 0 hạ tối đa xuống Có điều kiện" : "",
     row.huong ? `biến thể chỉ theo hướng: ${C3D_STATE_VI[row.huong]} (${EVIDENCE_VI[row.trang_thai_huong] ?? row.trang_thai_huong})` : "",

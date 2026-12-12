@@ -8946,7 +8946,7 @@ function analyzeCycle3d(input) {
     ...timed("cong0", () => {
       if (!c0) {
         try {
-          c0 = analyzeCong0(daily, { ma: input.symbol });
+          c0 = analyzeCong0(daily, { ma: input.symbol, exchange: input.exchange });
           c0At = last;
         } catch {
           c0 = null;
@@ -8985,6 +8985,8 @@ function labelEvidence(e, statuses) {
   if (e.majority === "GIAM") return statuses["C3D/H-ENS-4"] ?? "MO_TA";
   return "MO_TA";
 }
+var C3D_UNCLEAR_CODES = /* @__PURE__ */ new Set(["KHONG_CO_CAU_TRUC", "CHUA_PHAN_LOAI", "CHU_KY_YEU", "CHUA_DU_DU_LIEU", "KHUNG_KHONG_HO_TRO", "TUAN_DANG_CHAY", "CHUYEN_PHA_BAT_THUONG"]);
+var unclearReason = (warnings) => warnings?.find((w) => C3D_UNCLEAR_CODES.has(w.split(":")[0])) ?? null;
 function summaryRow(r3) {
   const huong = r3.ensemble.huong ?? null;
   return {
@@ -9000,7 +9002,7 @@ function summaryRow(r3) {
     trang_thai_bang_chung: labelEvidence(r3.ensemble, r3.statuses),
     huong,
     trang_thai_huong: huong ? r3.statuses["C3D/H-ENS-1B"] ?? "MO_TA" : "MO_TA",
-    khong_ro: r3.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => ({ s: v.school, ly_do: v.warnings?.[0] ?? null }))
+    khong_ro: r3.views.W.filter((v) => v.votes && v.state === "KHONG_RO").map((v) => ({ s: v.school, ly_do: unclearReason(v.warnings) }))
   };
 }
 

@@ -58,7 +58,8 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     const prev = await readSummary();
     const trajectory = Q.trajectory3d(bars, { weeks: 104 });
     const hist = priorLech(prev?.lechHistory?.[ma], trajectory.lastClosed);
-    const rec = Q.analyzeCycle3d({ symbol: ma, daily: bars, lechHistory: hist, schools });
+    const exchange = ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).find((u) => u.ticker === ma)?.exchange;
+    const rec = Q.analyzeCycle3d({ symbol: ma, daily: bars, lechHistory: hist, schools, exchange: EXCHANGES.has(exchange) ? exchange : undefined });
     // Chỉ gửi phần giao diện cần: không gửi nến, không gửi hash đầu vào.
     const value = { symbol: rec.symbol, asOf: rec.asOf, ruleVersion: rec.ruleVersion, cfgHash: rec.cfgHash, views: rec.views, ensemble: rec.ensemble, statuses: rec.statuses,
       row: Q.cycle3dSummaryRow(rec), trajectory };
@@ -79,29 +80,35 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
         const prev = await readSummary();
         const prevLech = prev?.lechHistory ?? {};
         const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare(universe.map((u) => u.ticker));
-        const rows = [], c0rows = [], skipped = [], errors = [], anomalies = newAnomalyAcc(), lechHistory = {};
+        const rows = [], c0rows = [], c0skipped = [], skipped = [], errors = [], anomalies = newAnomalyAcc(), lechHistory = {};
         const ms = { cong0: 0, weinstein: 0, wyckoff: 0, timeCycle: 0, elliott: 0 };
         let c0Hash = null, heapPeak = 0;
         for (const u of universe) {
+          let c0Done = false;
           try {
             const r = await loadSeries(u.ticker);
             const bars = toCong0Bars(r?.bars ?? []);
-            if (bars.length < MIN_BARS) { skipped.push(u.ticker); continue; }
+            if (bars.length < MIN_BARS) { skipped.push(u.ticker); c0skipped.push(u.ticker); continue; }
             const tc = now();
+            const exchange = EXCHANGES.has(u.exchange) ? u.exchange : undefined;
             let a = null;
-            try { a = Q.analyzeCong0(bars, { ma: u.ticker, exchange: EXCHANGES.has(u.exchange) ? u.exchange : undefined }); } catch { a = null; }
+            // Cùng thứ tự và cùng điều kiện bỏ qua với scanCong0, để bản Cổng 0 hai đường ghi ra trùng nhau.
+            try {
+              a = Q.analyzeCong0(bars, { ma: u.ticker, exchange });
+              c0Hash = a.cfgHash;
+              const row = a.summary();
+              if (row) c0rows.push(row); else c0skipped.push(u.ticker);
+              addAnomalies(anomalies, a);
+            } catch { c0skipped.push(u.ticker); }
+            c0Done = true;
             ms.cong0 += now() - tc;
-            if (a) {
-              c0Hash = a.cfgHash; addAnomalies(anomalies, a);
-              const row = a.summary(); if (row) c0rows.push(row);
-            }
             const hist = priorLech(prevLech[u.ticker], Q.trajectory3d(bars, { weeks: 1 }).lastClosed);
-            const rec = Q.analyzeCycle3d({ symbol: u.ticker, daily: bars, cong0: a, lechHistory: hist, schools });
+            const rec = Q.analyzeCycle3d({ symbol: u.ticker, daily: bars, cong0: a, exchange, lechHistory: hist, schools });
             for (const [k, v] of Object.entries(rec.timingsMs ?? {})) if (k !== "cong0") ms[k] = (ms[k] ?? 0) + v;
             const wDate = rec.views.W.find((v) => v.school === "cong0")?.barDate ?? rec.views.W.find((v) => v.barDate)?.barDate ?? null;
             lechHistory[u.ticker] = pushLech(prevLech[u.ticker], wDate ? weekKey(wDate) : null, rec.ensemble.flags.includes("LECH_NGUOC"));
             rows.push(Q.cycle3dSummaryRow(rec));
-          } catch (e) { skipped.push(u.ticker); if (errors.length < 5) errors.push(`${u.ticker}: ${String(e?.message ?? e).slice(0, 120)}`); }
+          } catch (e) { skipped.push(u.ticker); if (!c0Done) c0skipped.push(u.ticker); if (errors.length < 5) errors.push(`${u.ticker}: ${String(e?.message ?? e).slice(0, 120)}`); }
           const h = process.memoryUsage().heapUsed; if (h > heapPeak) heapPeak = h;
           await new Promise((res) => setImmediate(res)); // nhường vòng lặp sự kiện: API vẫn phản hồi trong lúc quét
         }
@@ -123,7 +130,7 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
         try { const { lechHistory: _drop, ...small } = doc; await store.setKv(CYCLE3D_SUMMARY_KV, small); } catch { kv = false; }
         memo = { value: doc, at: now() };
         let cong0Out = null;
-        if (features.cong0 && cong0?.publish) cong0Out = await cong0.publish(cong0DocFrom({ rows: c0rows, skipped, anomalies, cfgHash: c0Hash, now: now() }));
+        if (features.cong0 && cong0?.publish) cong0Out = await cong0.publish(cong0DocFrom({ rows: c0rows, skipped: c0skipped, anomalies, cfgHash: c0Hash, now: now() }));
         if (errors.length) log.warn?.(`[cycle3d] ${errors.length} lỗi đầu: ${errors.join(" | ")}`);
         return { symbols: rows.length, skipped: skipped.length, asOf, disk: onDisk, kv, cong0: cong0Out, counts, ms: doc.chiPhi.ms, heapPeakMb, canhBao };
       },
