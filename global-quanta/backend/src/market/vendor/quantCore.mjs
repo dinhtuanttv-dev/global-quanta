@@ -614,13 +614,13 @@ function pivots(bars, from, to, side2, k = WYCKOFF_EVIDENCE.pivotK) {
   const out = [];
   for (let p = Math.max(from, k); p <= Math.min(to, bars.length - 1 - k); p++) {
     const v = side2 === "high" ? bars[p].high : bars[p].low;
-    let ok = true;
-    for (let d = 1; d <= k && ok; d++) {
+    let ok2 = true;
+    for (let d = 1; d <= k && ok2; d++) {
       const l = side2 === "high" ? bars[p - d].high : bars[p - d].low;
       const r = side2 === "high" ? bars[p + d].high : bars[p + d].low;
-      ok = side2 === "high" ? v >= l && v > r : v <= l && v < r;
+      ok2 = side2 === "high" ? v >= l && v > r : v <= l && v < r;
     }
-    if (ok) out.push({ index: p, ci: p + k, price: v });
+    if (ok2) out.push({ index: p, ci: p + k, price: v });
   }
   return out;
 }
@@ -1432,7 +1432,7 @@ function runB2E(c, m, tr, o, endI) {
   };
   const buf = (i2, p) => stopBuf(m, o, i2, p);
   const poe = (n, i2, entry, stop, note) => poes.push({ poe: n, i: i2, time: c[i2].time, entry, stop, sizePct: o.poeSizes[n - 1], note });
-  const fin2 = (x) => ({ events: ev, poes, ...x });
+  const fin3 = (x) => ({ events: ev, poes, ...x });
   let i = tr.iStart + 1, phase = "B", spring = null, springType = null, test = null, testRev = -1, springHigh = -Infinity;
   let sos = -1, sosWeak = false, status = "active", endIndex = endI, noSpringPath = false;
   while (i <= endI) {
@@ -1447,7 +1447,7 @@ function runB2E(c, m, tr, o, endI) {
       }
       if (!ep.recovered) {
         add("BREAKDOWN", ep.iLow, ep.low, { ci: ep.at, closesBelow: ep.n, note: "kh\xF4ng quay l\u1EA1i TR \u2192 kh\xF4ng ph\u1EA3i Spring; c\u1EA5u tr\xFAc t\xEDch l\u0169y b\u1ECB ph\xE1 v\u1EE1" });
-        return fin2({ phase, status: "broken-down", endIndex: ep.at });
+        return fin3({ phase, status: "broken-down", endIndex: ep.at });
       }
       if (i - tr.iStart < o.minBarsB) {
         add("SOW_B", ep.iLow, ep.low, { ci: ep.iRec, closesBelow: ep.n, volMean: R(ep.volMean) });
@@ -1491,7 +1491,7 @@ function runB2E(c, m, tr, o, endI) {
       const bk = c[k];
       if (bk.close < sup && bk.low < spring.low) {
         add("SPRING_FAIL", k, bk.low, { note: "th\u1EE7ng \u0111\xE1y Spring \u2192 Spring th\u1EA5t b\u1EA1i (SOW)" });
-        return fin2({ phase, status: "failed", endIndex: k, spring, springType });
+        return fin3({ phase, status: "failed", endIndex: k, spring, springType });
       }
       if (bk.close > res) break;
       if (cand < 0) {
@@ -1515,7 +1515,7 @@ function runB2E(c, m, tr, o, endI) {
       if (c[q].close > res) break;
       if (c[q].close < spring.low) {
         add("SPRING_FAIL", q, c[q].low, { note: "\u0111\xF3ng c\u1EEDa d\u01B0\u1EDBi \u0111\xE1y Spring \u2192 Spring th\u1EA5t b\u1EA1i" });
-        return fin2({ phase, status: "failed", endIndex: q, spring, springType });
+        return fin3({ phase, status: "failed", endIndex: q, spring, springType });
       }
     }
     const lowRef = test != null && test >= 0 ? c[test].low : spring.low;
@@ -1553,13 +1553,13 @@ function runB2E(c, m, tr, o, endI) {
     phase = "D";
     for (let k = sos + 1; k <= Math.min(endI, sos + o.sosHold); k++) if (c[k].close < sup + o.sosFailFrac * h) {
       add("SOS_FAIL", k, c[k].close, { note: "SOS th\u1EA5t b\u1EA1i: quay s\xE2u v\xE0o TR \u2192 Spring/SOS kh\xF4ng th\xE0nh (SOW), h\u01B0\u1EDBng t\xEDch l\u0169y b\u1ECB v\xF4 hi\u1EC7u" });
-      return fin2({ phase, status: "failed", endIndex: k, spring, springType, sos });
+      return fin3({ phase, status: "failed", endIndex: k, spring, springType, sos });
     }
     let iPeak = sos, peak2 = c[sos].high;
     for (let k = sos + 1; k <= endI; k++) {
       if (c[k].close < sup + o.sosFailFrac * h) {
         add("STRUCTURE_FAIL", k, c[k].close, { note: "\u0111\xF3ng c\u1EEDa s\xE2u v\xE0o TR (d\u01B0\u1EDBi gi\u1EEFa TR) sau SOS \u2192 ph\xE1 v\u1EE1 th\u1EA5t b\u1EA1i, c\u1EA5u tr\xFAc t\xEDch l\u0169y b\u1ECB v\xF4 hi\u1EC7u" });
-        return fin2({ phase, status: "failed", endIndex: k, spring, springType, sos });
+        return fin3({ phase, status: "failed", endIndex: k, spring, springType, sos });
       }
       if (c[k].close > peak2) {
         if (k - iPeak >= 2) {
@@ -1589,7 +1589,7 @@ function runB2E(c, m, tr, o, endI) {
   }
   const out = { phase, status: e5 >= 0 ? "completed" : status, endIndex: e5 >= 0 ? e5 : endI, spring, springType, test, sos: sos >= 0 ? sos : null, bua: buaInfo, e5, noSpringPath };
   ev.sort((a, b) => a.i - b.i);
-  return fin2(out);
+  return fin3(out);
 }
 function buaStats(c, m, i0, i1, peak2, res, o) {
   let lo = Infinity, iLow = i0, vs = 0;
@@ -1824,14 +1824,14 @@ function analyzeWyckoff(candles, userOpts = {}) {
 }
 function planForPhase(phase, direction = "long") {
   const L = direction === "long";
-  const P = {
+  const P2 = {
     A: { action: "\u0110\u1EE9ng ngo\xE0i", detail: "Wyckoffian kh\xF4ng giao d\u1ECBch \u1EDF Phase A (ch\u1EDD ST x\xE1c nh\u1EADn bi\xEAn TR)." },
     B: { action: L ? "Mua k\xEAnh d\u01B0\u1EDBi, b\xE1n k\xEAnh tr\xEAn" : "B\xE1n k\xEAnh tr\xEAn, mua k\xEAnh d\u01B0\u1EDBi", detail: "Nhi\u1EC1u false break hai ph\xEDa (UTA/SOW trong B). R\u1EE7i ro cao; m\u1EE5c ti\xEAu ch\xEDnh l\xE0 quan s\xE1t c\u1EA1n cung/c\u1EA7u." },
     C: { action: L ? "Mua b\xECnh qu\xE2n xu\u1ED1ng" : "B\xE1n b\xECnh qu\xE2n l\xEAn", detail: L ? "Spring/Shakeout r\u1ED3i Test. POE#1 sau khi test th\xE0nh c\xF4ng (50% v\u1ECB th\u1EBF chu\u1EA9n)." : "Upthrust/UTAD r\u1ED3i Test. T\xECm \u0111i\u1EC3m b\xE1n sau x\xE1c nh\u1EADn." },
     D: { action: L ? "Mua b\xECnh qu\xE2n l\xEAn" : "B\xE1n b\xECnh qu\xE2n xu\u1ED1ng", detail: L ? "POE#2 (breakout, 30%), LPS, POE#3 (breakout kh\u1ECFi BUA, 20%); d\u1EDDi SL l\xEAn \u0111\xE1y BUA." : "LPSY l\xE0 \u0111i\u1EC3m v\xE0o b\xE1n t\u1ED1t; ch\u1EC9 b\xE1n th\xEAm n\u1EBFu c\xE1c v\u1ECB th\u1EBF \u0111\u1EA7u \u0111\xE3 c\xF3 l\xE3i." },
     E: { action: L ? "\u0110i theo xu h\u01B0\u1EDBng t\u0103ng" : "\u0110i theo xu h\u01B0\u1EDBng gi\u1EA3m", detail: "Theo d\xF5i h\xE0nh vi kh\u1ED1i l\u01B0\u1EE3ng (volumeBehavior): t\u0103ng s\u1ED1c = c\u1EA3nh b\xE1o \u0111\u1EA3o chi\u1EC1u ng\u1EAFn h\u1EA1n; t\u0103ng r\u1ED3i gi\u1EA3m = nh\u1ECBp s\u1EAFp k\u1EBFt th\xFAc." }
   };
-  return { phase, direction, ...P[phase] || { action: "Ch\u01B0a x\xE1c \u0111\u1ECBnh", detail: "" } };
+  return { phase, direction, ...P2[phase] || { action: "Ch\u01B0a x\xE1c \u0111\u1ECBnh", detail: "" } };
 }
 function timeframeAdvice(tf) {
   const t = String(tf).toUpperCase();
@@ -2078,9 +2078,9 @@ function trendChannel(bars, start, kind, atr3) {
   for (const c of after) {
     if (c.index > start + 10) break;
     const L2 = { ai: p1.index, ap: p1.price, bi: c.index, bp: c.price };
-    let ok = true;
-    for (let j = p1.index + 1; j < c.index && ok; j++) ok = kind === "down" ? bars[j].high <= lineAt(L2, j) + 1e-9 : bars[j].low >= lineAt(L2, j) - 1e-9;
-    if (ok) {
+    let ok2 = true;
+    for (let j = p1.index + 1; j < c.index && ok2; j++) ok2 = kind === "down" ? bars[j].high <= lineAt(L2, j) + 1e-9 : bars[j].low >= lineAt(L2, j) - 1e-9;
+    if (ok2) {
       p2 = c;
       break;
     }
@@ -2150,7 +2150,7 @@ function wyckoffNineTests(bars, w, benchmark) {
   const close = bars[last].close;
   const ev = new Set(w.events.map((e) => e.event));
   const items = [];
-  const add = (key, label, ok, value) => items.push({ n: items.length + 1, key, label, ok, value });
+  const add = (key, label, ok2, value) => items.push({ n: items.length + 1, key, label, ok: ok2, value });
   const from = Math.max(0, start - WYCKOFF_TESTS.priorBars);
   let ext = buy ? -Infinity : Infinity;
   for (let j = from; j <= start; j++) ext = buy ? Math.max(ext, bars[j].high) : Math.min(ext, bars[j].low);
@@ -3398,7 +3398,7 @@ function stageMachine(bars, ind, patterns, large, p) {
   const n = bars.length;
   const stage = new Array(n).fill("RANGE");
   const stageAge = new Array(n).fill(0);
-  const C = bars.map((b) => b.close), Lo = bars.map((b) => b.low), Hi = bars.map((b) => b.high);
+  const C2 = bars.map((b) => b.close), Lo = bars.map((b) => b.low), Hi = bars.map((b) => b.high);
   const { maFast: ma1, maSlow: ma4, atr: atr3, slope: slope2, slopeFast, dev, spread } = ind;
   const horizon = 3 * p.maFast;
   const bullBrk = new Array(n).fill(-1e9), bearBrk = new Array(n).fill(-1e9);
@@ -3426,26 +3426,26 @@ function stageMachine(bars, ind, patterns, large, p) {
     const valid = Number.isFinite(ma4[i]) && Number.isFinite(atr3[i]) && Number.isFinite(slope2[i]);
     if (valid) {
       const a = atr3[i], t = p.touchAtr * a;
-      const up = C[i] > ma4[i] && ma1[i] > ma4[i] && slope2[i] > 0;
-      const down = C[i] < ma4[i] && ma1[i] < ma4[i] && slope2[i] < 0;
+      const up = C2[i] > ma4[i] && ma1[i] > ma4[i] && slope2[i] > 0;
+      const down = C2[i] < ma4[i] && ma1[i] < ma4[i] && slope2[i] < 0;
       const war = Math.abs(spread[i]) < p.warAtr;
       const recentBear = i - bearBrk[i] <= horizon, recentBull = i - bullBrk[i] <= horizon;
-      const nearMa = Lo[i] <= ma4[i] + t && C[i] >= ma4[i] - t;
+      const nearMa = Lo[i] <= ma4[i] + t && C2[i] >= ma4[i] - t;
       const climax = dev[i] > p.overAtr * 0.5 && slopeFast[i] < 0 && lowerHigh4h[i];
       let s2;
-      if (recentBear && C[i] < ma4[i]) s2 = "D";
-      else if (prev === "C" && C[i] < ma4[i]) s2 = "D";
-      else if (prev === "D" && C[i] < ma4[i] && !down) s2 = "D";
-      else if (slope2[i] > 0 && C[i] > ma4[i] && (climax || topForming[i])) s2 = "C";
-      else if (prev === "C" && C[i] > ma4[i] + t) s2 = "C";
-      else if (recentBull && C[i] > ma4[i] && (prev === "" || prev === "A" || prev === "DOWN" || prev === "RANGE" || prev === "D")) s2 = "A";
-      else if (prev === "A" && C[i] > ma4[i] && !up) s2 = "A";
+      if (recentBear && C2[i] < ma4[i]) s2 = "D";
+      else if (prev === "C" && C2[i] < ma4[i]) s2 = "D";
+      else if (prev === "D" && C2[i] < ma4[i] && !down) s2 = "D";
+      else if (slope2[i] > 0 && C2[i] > ma4[i] && (climax || topForming[i])) s2 = "C";
+      else if (prev === "C" && C2[i] > ma4[i] + t) s2 = "C";
+      else if (recentBull && C2[i] > ma4[i] && (prev === "" || prev === "A" || prev === "DOWN" || prev === "RANGE" || prev === "D")) s2 = "A";
+      else if (prev === "A" && C2[i] > ma4[i] && !up) s2 = "A";
       else if (slope2[i] > 0 && nearMa && (prev === "A" || prev === "UP" || prev === "B" || prev === "RANGE" || prev === "C")) s2 = "B";
       else if (up) s2 = "UP";
       else if (down) s2 = "DOWN";
       else s2 = war || prev === "RANGE" || prev === "" ? "RANGE" : prev;
       prev = s2;
-      const bp = (s2 === "DOWN" || s2 === "RANGE") && slope2[i] < 0 && Hi[i] >= ma4[i] - t && C[i] <= ma4[i] + t;
+      const bp = (s2 === "DOWN" || s2 === "RANGE") && slope2[i] < 0 && Hi[i] >= ma4[i] - t && C2[i] <= ma4[i] + t;
       const out = bp ? "Bp" : s2;
       if (out !== cur) {
         cur = out;
@@ -3758,19 +3758,19 @@ function granville(bars, ind, small, p) {
     }
     const ma = ind.maSlow[i], maP = ind.maSlow[i - 1], sl = ind.slope[i], a = ind.atr[i];
     if (![ma, maP, sl, a, ind.atr[i - 1]].every(Number.isFinite)) continue;
-    const b = bars[i], pb = bars[i - 1], C = b.close, Cp = pb.close;
+    const b = bars[i], pb = bars[i - 1], C2 = b.close, Cp = pb.close;
     if (Math.abs(ind.spread[i]) <= p.warAtr) lastWar = i;
-    const crossUp = Cp <= maP && C > ma, crossDn = Cp >= maP && C < ma;
+    const crossUp = Cp <= maP && C2 > ma, crossDn = Cp >= maP && C2 < ma;
     let mn = Infinity, mx = -Infinity;
     for (let j = Math.max(0, i - win); j < i; j++) if (Number.isFinite(ind.slope[j])) {
       mn = Math.min(mn, ind.slope[j]);
       mx = Math.max(mx, ind.slope[j]);
     }
     const turnUp = sl > 0 && mn <= 0, turnDn = sl < 0 && mx >= 0;
-    const bullBar = C > b.open && C > pb.high, bearBar = C < b.open && C < pb.low;
+    const bullBar = C2 > b.open && C2 > pb.high, bearBar = C2 < b.open && C2 < pb.low;
     const t = p.touchAtr * a;
     if (crossUp && turnUp) add(i, "M1", "MUA", b.low);
-    else if (sl > 0 && b.low < ma && C > ma && bullBar && Cp > maP - a) add(i, "M2", "MUA", b.low);
+    else if (sl > 0 && b.low < ma && C2 > ma && bullBar && Cp > maP - a) add(i, "M2", "MUA", b.low);
     else if (sl > 0 && b.low >= ma && b.low - ma <= t && bullBar) {
       add(i, "M3", "MUA", b.low);
       if (i - lastWar <= G3_WINDOW && ind.spread[i] > p.warAtr && lastG3 < lastWar) {
@@ -3780,12 +3780,12 @@ function granville(bars, ind, small, p) {
     }
     if (sl < 0 && ind.dev[i] < -p.overAtr && bullBar) add(i, "M4", "MUA", b.low);
     if (crossDn && turnDn) add(i, "B1", "B\xC1N", b.high);
-    else if (sl < 0 && b.high > ma && C < ma && bearBar && Cp < maP + a) add(i, "B2", "B\xC1N", b.high);
+    else if (sl < 0 && b.high > ma && C2 < ma && bearBar && Cp < maP + a) add(i, "B2", "B\xC1N", b.high);
     else if (sl < 0 && b.high <= ma && ma - b.high <= t && bearBar) add(i, "B3", "B\xC1N", b.high);
     if (sl > 0 && ind.dev[i] > p.overAtr && bearBar) add(i, "B4", "B\xC1N", b.high);
-    if (sl > 0 && C > ma && lastL && prevL && lastH && lastL.price > prevL.price && Cp <= lastH.price && lastH.price < C && lastH.index < lastL.index)
+    if (sl > 0 && C2 > ma && lastL && prevL && lastH && lastL.price > prevL.price && Cp <= lastH.price && lastH.price < C2 && lastH.index < lastL.index)
       add(i, "L", "MUA", b.low);
-    if (sl < 0 && C < ma && lastH && prevH && lastL && lastH.price < prevH.price && Cp >= lastL.price && lastL.price > C && lastL.index < lastH.index)
+    if (sl < 0 && C2 < ma && lastH && prevH && lastL && lastH.price < prevH.price && Cp >= lastL.price && lastL.price > C2 && lastL.index < lastH.index)
       add(i, "S", "B\xC1N", b.high);
   }
   return out;
@@ -4131,19 +4131,19 @@ function classifyMotive(p, position = "unknown") {
   }
   return rankFits(out);
 }
-function classifyThreeLeg(start, A, B, C, sub = {}) {
+function classifyThreeLeg(start, A, B, C2, sub = {}) {
   const s2 = dirOf(start, A), lenA = len(start, A);
   if (!(lenA > 0)) return [];
   const bR = s2 * (A.price - B.price) / lenA;
-  const cBeyond = C ? s2 * (C.price - A.price) > 0 : null;
-  const cR = C ? len(B, C) / lenA : null;
+  const cBeyond = C2 ? s2 * (C2.price - A.price) > 0 : null;
+  const cR = C2 ? len(B, C2) / lenA : null;
   const L = ["0", "A", "B", "C"];
   const known = (n) => n === 3 || n === 5 ? n : null;
   const aw = known(sub.aWaves), cw = known(sub.cWaves);
   const out = [];
   out.push(fit("ZZ", [
     { id: "zz-b", severity: "hard", pass: bR < 1, text: `B kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m \u0111\u1EA7u A (B h\u1ED3i ${pct2(bR)})` },
-    { id: "zz-c", severity: "hard", pass: cBeyond, text: C ? cBeyond ? "C v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i A" : "C ch\u01B0a v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i A" : "C ch\u01B0a h\xECnh th\xE0nh" },
+    { id: "zz-c", severity: "hard", pass: cBeyond, text: C2 ? cBeyond ? "C v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i A" : "C ch\u01B0a v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i A" : "C ch\u01B0a h\xECnh th\xE0nh" },
     { id: "zz-b-depth", severity: "soft", pass: bR <= DW_FIB.zzB.max, text: `B h\u1ED3i 50\u201361,8% (\u2264 78,6%) c\u1EE7a A` },
     { id: "zz-c-ratio", severity: "soft", pass: cR == null ? null : near(cR, DW_FIB.c, 0.12), text: cR == null ? "C = 100 / 161,8% A (ch\u1EDD C)" : `C \u2248 100 / 161,8% A (th\u1EF1c t\u1EBF ${pct2(cR)})` },
     { id: "zz-a5", severity: "soft", pass: aw == null ? null : aw === 5, text: "A c\xF3 5 s\xF3ng con (5-3-5)" }
@@ -4155,14 +4155,14 @@ function classifyThreeLeg(start, A, B, C, sub = {}) {
   ], L));
   out.push(fit("EX-FL", [
     { id: "exfl-b", severity: "hard", pass: bR > 1, text: `B v\u01B0\u1EE3t \u0111i\u1EC3m \u0111\u1EA7u A (B = ${pct2(bR)} c\u1EE7a A)` },
-    { id: "exfl-c", severity: "hard", pass: C ? cBeyond : null, text: C ? cBeyond ? "C v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i A" : "C ch\u01B0a v\u01B0\u1EE3t cu\u1ED1i A" : "C ch\u01B0a h\xECnh th\xE0nh" },
+    { id: "exfl-c", severity: "hard", pass: C2 ? cBeyond : null, text: C2 ? cBeyond ? "C v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i A" : "C ch\u01B0a v\u01B0\u1EE3t cu\u1ED1i A" : "C ch\u01B0a h\xECnh th\xE0nh" },
     { id: "exfl-b-ratio", severity: "soft", pass: bR <= DW_FIB.flatB.expandedMax + 0.05, text: `B \u2248 127,2 / 138,2% c\u1EE7a A` },
     { id: "exfl-c-ratio", severity: "soft", pass: cR == null ? null : near(cR, [1.618], 0.15), text: cR == null ? "C \u2248 161,8% A (ch\u1EDD C)" : `C \u2248 161,8% A (th\u1EF1c t\u1EBF ${pct2(cR)})` },
     { id: "exfl-a3", severity: "soft", pass: aw == null ? null : aw === 3, text: "A c\xF3 3 s\xF3ng con" }
   ], L));
   out.push(fit("RFL", [
     { id: "rfl-b", severity: "hard", pass: bR > 1, text: `B v\u01B0\u1EE3t \u0111i\u1EC3m \u0111\u1EA7u A (B = ${pct2(bR)} c\u1EE7a A)` },
-    { id: "rfl-c", severity: "hard", pass: C ? cBeyond === false : null, text: C ? cBeyond ? "C v\u01B0\u1EE3t cu\u1ED1i A (kh\xF4ng ph\u1EA3i flat ch\u1EA1y)" : "C kh\xF4ng t\u1EDBi cu\u1ED1i A \u2014 xu h\u01B0\u1EDBng l\u1EDBn m\u1EA1nh" : "C ch\u01B0a h\xECnh th\xE0nh" },
+    { id: "rfl-c", severity: "hard", pass: C2 ? cBeyond === false : null, text: C2 ? cBeyond ? "C v\u01B0\u1EE3t cu\u1ED1i A (kh\xF4ng ph\u1EA3i flat ch\u1EA1y)" : "C kh\xF4ng t\u1EDBi cu\u1ED1i A \u2014 xu h\u01B0\u1EDBng l\u1EDBn m\u1EA1nh" : "C ch\u01B0a h\xECnh th\xE0nh" },
     { id: "rfl-a3", severity: "soft", pass: aw == null ? null : aw === 3, text: "A c\xF3 3 s\xF3ng con" }
   ], L));
   out.push(fit("D3", [
@@ -4324,8 +4324,8 @@ function candidatesAt(c, nodes2, j, level) {
   if (j + 3 <= m) {
     const p = pts3(3), seg = nodes2.slice(j, j + 3);
     if (extremesOk(c, p)) {
-      const [o, A, B, C] = p.map(PT);
-      for (const f of classifyThreeLeg(o, A, B, C, { aWaves: role(seg[0]) === 1 ? null : role(seg[0]), cWaves: role(seg[2]) === 1 ? null : role(seg[2]) })) if (f.valid) {
+      const [o, A, B, C2] = p.map(PT);
+      for (const f of classifyThreeLeg(o, A, B, C2, { aWaves: role(seg[0]) === 1 ? null : role(seg[0]), cWaves: role(seg[2]) === 1 ? null : role(seg[2]) })) if (f.valid) {
         const exp = f.tag === "ZZ" ? [[5], [3], [5]] : f.tag === "D3" ? [[3], [3, 5], [3]] : [[3], [3], [5]];
         out.push({ len: 3, node: makeNode(level, "corrective", f.tag, seg, true, structScore(3, f.score, sigScore(seg, exp), f.tag) + rankBonus(p[0], p[3]), f) });
       }
@@ -4371,7 +4371,7 @@ var edgeBonus = (prev, cd) => {
   if (!last || !last.complete || last.kind !== "motive" && last.kind !== "corrective") return 0;
   return last.kind !== cd.node.kind ? EDGE_CONTEXT_BONUS : 0;
 };
-function parseLevel(c, nodes2, level, K = 2) {
+function parseLevel(c, nodes2, level, K3 = 2) {
   const m = nodes2.length;
   const best = Array.from({ length: m + 1 }, () => []);
   best[0] = [{ score: 0, nodes: [] }];
@@ -4379,7 +4379,7 @@ function parseLevel(c, nodes2, level, K = 2) {
     const list = best[e];
     list.push(p);
     list.sort((a, b) => b.score - a.score);
-    if (list.length > K) list.length = K;
+    if (list.length > K3) list.length = K3;
   };
   for (let j = 0; j < m; j++) {
     if (!best[j].length) continue;
@@ -4856,27 +4856,27 @@ var FIB_T = [0.618, 1, 1.618, 2.618];
 var fibNear = (r) => FIB_T.some((f) => Math.abs(r / f - 1) <= 0.12);
 var family = (n) => n.pattern === "ZZ" || n.pattern === "DZ" ? "sharp" : n.pattern ? "side" : null;
 function guidelineFeatures(c, n) {
-  const P = [n.children[0].start, ...n.children.map((ch) => ch.end)];
+  const P2 = [n.children[0].start, ...n.children.map((ch) => ch.end)];
   const f = {};
   if (n.kind === "motive" && n.children.length === 5) {
-    const d = P[1].price >= P[0].price ? 1 : -1;
+    const d = P2[1].price >= P2[0].price ? 1 : -1;
     const e = ewoSeries(c);
-    const p1 = peak(e, P[0].i, P[1].i, d), p3 = peak(e, P[2].i, P[3].i, d), p5 = peak(e, P[4].i, P[5].i, d);
+    const p1 = peak(e, P2[0].i, P2[1].i, d), p3 = peak(e, P2[2].i, P2[3].i, d), p5 = peak(e, P2[4].i, P2[5].i, d);
     if (p1 != null && p3 != null && p5 != null) {
       f.momentumPeak3 = p3 >= Math.max(p1, p5) ? 1 : -1;
       f.divergence5 = p5 < p3 ? 1 : -1;
     }
-    const v1 = meanVol(c, P[0].i, P[1].i), v3 = meanVol(c, P[2].i, P[3].i);
+    const v1 = meanVol(c, P2[0].i, P2[1].i), v3 = meanVol(c, P2[2].i, P2[3].i);
     if (v1 > 0 && v3 > 0 && Math.abs(v3 / v1 - 1) > 1e-6) f.volume3 = v3 > v1 ? 1 : -1;
-    const [L1, L2, L3, L4, L5] = [1, 2, 3, 4, 5].map((k) => len2(P[k - 1], P[k]));
-    const [t1, t2, t3, t4, t5] = [1, 2, 3, 4, 5].map((k) => Math.max(1, P[k].i - P[k - 1].i));
+    const [L1, L2, L3, L4, L5] = [1, 2, 3, 4, 5].map((k) => len2(P2[k - 1], P2[k]));
+    const [t1, t2, t3, t4, t5] = [1, 2, 3, 4, 5].map((k) => Math.max(1, P2[k].i - P2[k - 1].i));
     const fam2 = family(n.children[1]), fam4 = family(n.children[3]);
     const r24 = L2 / L1, r4 = L4 / L3;
     f.alternation = fam2 && fam4 && fam2 !== fam4 || Math.abs(r24 - r4) >= 0.2 || Math.max(t2, t4) / Math.min(t2, t4) >= 1.6 ? 1 : -1;
-    if (P[4].i > P[2].i) {
-      const slope2 = (lg(P[4]) - lg(P[2])) / (P[4].i - P[2].i);
-      const target = lg(P[3]) + slope2 * (P[5].i - P[3].i);
-      const dev = Math.abs(lg(P[5]) - target) / Math.max(1e-9, Math.abs(lg(P[5]) - lg(P[0])));
+    if (P2[4].i > P2[2].i) {
+      const slope2 = (lg(P2[4]) - lg(P2[2])) / (P2[4].i - P2[2].i);
+      const target = lg(P2[3]) + slope2 * (P2[5].i - P2[3].i);
+      const dev = Math.abs(lg(P2[5]) - target) / Math.max(1e-9, Math.abs(lg(P2[5]) - lg(P2[0])));
       f.channel = dev <= 0.1 ? 1 : dev <= 0.25 ? 0 : -1;
     }
     if (L3 > 1.618 * Math.max(L1, L5)) {
@@ -4889,10 +4889,10 @@ function guidelineFeatures(c, n) {
       const s4 = w3.children[3];
       const lo = Math.min(s4.start.price, s4.end.price), hi = Math.max(s4.start.price, s4.end.price);
       const pad = (hi - lo) * 0.25;
-      f.fourthOfLesser = P[4].price >= lo - pad && P[4].price <= hi + pad ? 1 : -1;
+      f.fourthOfLesser = P2[4].price >= lo - pad && P2[4].price <= hi + pad ? 1 : -1;
     }
   } else if (n.kind === "corrective" && n.children.length === 3 && (n.pattern === "ZZ" || n.pattern === "DZ")) {
-    const r = len2(P[2], P[3]) / Math.max(1e-9, len2(P[0], P[1]));
+    const r = len2(P2[2], P2[3]) / Math.max(1e-9, len2(P2[0], P2[1]));
     f.zigzagEquality = r >= 0.618 && r <= 1.618 ? 1 : -1;
   }
   return f;
@@ -4922,20 +4922,20 @@ function guidelineDetails(c, n, weights = GUIDE_WEIGHTS_V1) {
   const f = guidelineFeatures(c, n);
   const keys = Object.keys(f);
   if (!keys.length) return [];
-  const P = [n.children[0].start, ...n.children.map((ch) => ch.end)];
-  const d = P[1].price >= P[0].price ? 1 : -1;
+  const P2 = [n.children[0].start, ...n.children.map((ch) => ch.end)];
+  const d = P2[1].price >= P2[0].price ? 1 : -1;
   const e = ewoSeries(c);
   const pk = (a, b) => {
     const v = peak(e, a, b, d);
     return v == null ? "\u2014" : n2(v * 100);
   };
-  const L = (k) => len2(P[k - 1], P[k]);
-  const T = (k) => Math.max(1, P[k].i - P[k - 1].i);
+  const L = (k) => len2(P2[k - 1], P2[k]);
+  const T = (k) => Math.max(1, P2[k].i - P2[k - 1].i);
   const text = {};
   if (n.kind === "motive") {
-    text.momentumPeak3 = `EWO \u0111\u1EC9nh (% gi\xE1): s\xF3ng 1 ${pk(P[0].i, P[1].i)} \xB7 s\xF3ng 3 ${pk(P[2].i, P[3].i)} \xB7 s\xF3ng 5 ${pk(P[4].i, P[5].i)}`;
-    text.divergence5 = `EWO s\xF3ng 5 ${pk(P[4].i, P[5].i)} so v\u1EDBi s\xF3ng 3 ${pk(P[2].i, P[3].i)}`;
-    const v1 = meanVol(c, P[0].i, P[1].i), v3 = meanVol(c, P[2].i, P[3].i);
+    text.momentumPeak3 = `EWO \u0111\u1EC9nh (% gi\xE1): s\xF3ng 1 ${pk(P2[0].i, P2[1].i)} \xB7 s\xF3ng 3 ${pk(P2[2].i, P2[3].i)} \xB7 s\xF3ng 5 ${pk(P2[4].i, P2[5].i)}`;
+    text.divergence5 = `EWO s\xF3ng 5 ${pk(P2[4].i, P2[5].i)} so v\u1EDBi s\xF3ng 3 ${pk(P2[2].i, P2[3].i)}`;
+    const v1 = meanVol(c, P2[0].i, P2[1].i), v3 = meanVol(c, P2[2].i, P2[3].i);
     text.volume3 = v1 > 0 ? `KL trung b\xECnh s\xF3ng 3 / s\xF3ng 1 = ${n2(v3 / v1)}` : "Kh\xF4ng c\xF3 kh\u1ED1i l\u01B0\u1EE3ng";
     text.alternation = `S\xF3ng 2 h\u1ED3i ${n1(L(2) / L(1) * 100)}% s\xF3ng 1 trong ${T(2)} n\u1EBFn \xB7 s\xF3ng 4 h\u1ED3i ${n1(L(4) / L(3) * 100)}% s\xF3ng 3 trong ${T(4)} n\u1EBFn`;
     text.channel = "K\xEAnh v\u1EBD qua \u0111\xE1y 2-4 (thang log), song song qua \u0111\u1EC9nh 3";
@@ -4943,7 +4943,7 @@ function guidelineDetails(c, n, weights = GUIDE_WEIGHTS_V1) {
     text.fibTime = `Th\u1EDDi gian s\xF3ng 3 / s\xF3ng 1 = ${n2(T(3) / T(1))} \xB7 s\xF3ng 5 / s\xF3ng 1 = ${n2(T(5) / T(1))}`;
     text.fourthOfLesser = "\u0110\xE1y s\xF3ng 4 so v\u1EDBi v\xF9ng s\xF3ng 4 b\xEAn trong s\xF3ng 3";
   } else {
-    text.zigzagEquality = `C / A = ${n2(len2(P[2], P[3]) / Math.max(1e-9, len2(P[0], P[1])))} (thang log)`;
+    text.zigzagEquality = `C / A = ${n2(len2(P2[2], P2[3]) / Math.max(1e-9, len2(P2[0], P2[1])))} (thang log)`;
   }
   return keys.map((k) => ({ key: k, label: GUIDELINE_LABEL[k], value: f[k] ?? 0, weight: weights[k], detail: text[k] ?? "" }));
 }
@@ -5155,12 +5155,12 @@ function buildScaleTree(candles, opts = {}) {
   if (c.length < 20) return null;
   const kMin = opts.kMin ?? rungOf(base);
   let kTop = -1;
-  let P = [];
+  let P2 = [];
   for (let k = RUNG_MAX; k > kMin; k--) {
     const zz = zigzag(c, { pct: rungPct(k) });
     if (zz.length >= TOP_MIN_PIVOTS) {
       kTop = k;
-      P = zz;
+      P2 = zz;
       break;
     }
   }
@@ -5169,7 +5169,7 @@ function buildScaleTree(candles, opts = {}) {
   for (const p of zigzag(c, { pct: rungPct(kMin) })) (p.type === "H" ? roleH : roleL).add(p.i);
   return withParseContext({ roleH, roleL, strictMotive: true, edgeStart: true, extra: opts.extra ?? null }, () => {
     const B = nodeBuilder(c, kMin, roleH, roleL);
-    const piv = P.map((p) => ({ i: p.i, price: p.price, time: String(p.time), type: p.type, confirmed: p.confirmed, ci: p.ci }));
+    const piv = P2.map((p) => ({ i: p.i, price: p.price, time: String(p.time), type: p.type, confirmed: p.confirmed, ci: p.ci }));
     piv.forEach(B.addRole);
     const L = kTop - kMin;
     const last = piv[piv.length - 1];
@@ -5318,46 +5318,46 @@ var pts2 = (n) => [n.children[0].start, ...n.children.map((ch) => ch.end)];
 var side = (d) => d > 0 ? "below" : "above";
 function invalidationOf(n) {
   if (!isStruct3(n) || !n.children.length) return null;
-  const P = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
+  const P2 = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
   const lb = n.childLabels;
   if (n.kind === "motive") {
     const diag = n.pattern === "LD" || n.pattern === "ED";
-    if (k <= 1) return { price: P[0].price, side: side(d), text: `s\xF3ng 2 kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng 1` };
-    if (k === 2) return { price: P[2].price, side: side(d), text: `s\xF3ng 3 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` };
-    if (k === 3) return diag ? { price: P[2].price, side: side(d), text: `s\xF3ng 4 (n\xEAm) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` } : { price: P[1].price, side: side(d), text: `s\xF3ng 4 kh\xF4ng l\u1EA5n v\xF9ng gi\xE1 s\xF3ng 1` };
-    return { price: P[4].price, side: side(d), text: `s\xF3ng 5 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 4` };
+    if (k <= 1) return { price: P2[0].price, side: side(d), text: `s\xF3ng 2 kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng 1` };
+    if (k === 2) return { price: P2[2].price, side: side(d), text: `s\xF3ng 3 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` };
+    if (k === 3) return diag ? { price: P2[2].price, side: side(d), text: `s\xF3ng 4 (n\xEAm) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` } : { price: P2[1].price, side: side(d), text: `s\xF3ng 4 kh\xF4ng l\u1EA5n v\xF9ng gi\xE1 s\xF3ng 1` };
+    return { price: P2[4].price, side: side(d), text: `s\xF3ng 5 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 4` };
   }
   const tri = n.pattern === "TR" || n.pattern === "RTR" || n.pattern === "ETR";
   if (tri && k >= 3) {
     const cd = n.children[k].dir;
-    return { price: P[k - 1].price, side: cd > 0 ? "above" : "below", text: `s\xF3ng ${lb[k] ?? ""} (tam gi\xE1c) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng ${lb[k - 2] ?? ""}` };
+    return { price: P2[k - 1].price, side: cd > 0 ? "above" : "below", text: `s\xF3ng ${lb[k] ?? ""} (tam gi\xE1c) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng ${lb[k - 2] ?? ""}` };
   }
   if (k <= 1) {
     if (n.pattern === "FL" || n.pattern === "EX-FL" || n.pattern === "RFL") {
-      const a = Math.abs(P[1].price - P[0].price);
-      return { price: P[1].price - d * a * DW_FIB.flatB.expandedMax, side: side(d), text: `s\xF3ng B (flat) kh\xF4ng v\u01B0\u1EE3t 138,2% s\xF3ng A` };
+      const a = Math.abs(P2[1].price - P2[0].price);
+      return { price: P2[1].price - d * a * DW_FIB.flatB.expandedMax, side: side(d), text: `s\xF3ng B (flat) kh\xF4ng v\u01B0\u1EE3t 138,2% s\xF3ng A` };
     }
-    return { price: P[0].price, side: side(d), text: `s\xF3ng B kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng A` };
+    return { price: P2[0].price, side: side(d), text: `s\xF3ng B kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng A` };
   }
-  return { price: P[2].price, side: side(d), text: `s\xF3ng C kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng B` };
+  return { price: P2[2].price, side: side(d), text: `s\xF3ng C kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng B` };
 }
 function targetsOf(n) {
   if (!isStruct3(n) || !n.children.length) return [];
-  const P = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
-  const L = (a, b) => Math.abs(P[b].price - P[a].price);
+  const P2 = pts2(n), k = n.children.length - 1, d = n.children[0].dir;
+  const L = (a, b) => Math.abs(P2[b].price - P2[a].price);
   const pct3 = (r) => `${(r * 100).toFixed(1).replace(".", ",").replace(",0", "")}%`;
   if (n.kind === "motive") {
-    if (k === 1) return DW_FIB.zzB.typical.map((r) => ({ price: P[1].price - d * r * L(0, 1), label: `s\xF3ng 2 = ${pct3(r)} s\xF3ng 1` }));
-    if (k === 2) return DW_FIB.w3.slice(0, 2).map((r) => ({ price: P[2].price + d * r * L(0, 1), label: `s\xF3ng 3 = ${pct3(r)} s\xF3ng 1` }));
-    if (k === 3) return DW_FIB.w4.map((r) => ({ price: P[3].price - d * r * L(2, 3), label: `s\xF3ng 4 = ${pct3(r)} s\xF3ng 3` }));
-    if (k === 4) return [{ price: P[4].price + d * L(0, 1), label: "s\xF3ng 5 = s\xF3ng 1" }, { price: P[4].price + d * 0.618 * L(0, 3), label: "s\xF3ng 5 = 61,8% s\xF3ng 0\u21923" }];
+    if (k === 1) return DW_FIB.zzB.typical.map((r) => ({ price: P2[1].price - d * r * L(0, 1), label: `s\xF3ng 2 = ${pct3(r)} s\xF3ng 1` }));
+    if (k === 2) return DW_FIB.w3.slice(0, 2).map((r) => ({ price: P2[2].price + d * r * L(0, 1), label: `s\xF3ng 3 = ${pct3(r)} s\xF3ng 1` }));
+    if (k === 3) return DW_FIB.w4.map((r) => ({ price: P2[3].price - d * r * L(2, 3), label: `s\xF3ng 4 = ${pct3(r)} s\xF3ng 3` }));
+    if (k === 4) return [{ price: P2[4].price + d * L(0, 1), label: "s\xF3ng 5 = s\xF3ng 1" }, { price: P2[4].price + d * 0.618 * L(0, 3), label: "s\xF3ng 5 = 61,8% s\xF3ng 0\u21923" }];
     return [];
   }
   if (k === 1) {
     const flat = n.pattern === "FL" || n.pattern === "EX-FL" || n.pattern === "RFL";
-    return (flat ? [DW_FIB.flatB.min, 1] : DW_FIB.zzB.typical).map((r) => ({ price: P[1].price - d * r * L(0, 1), label: `s\xF3ng B = ${pct3(r)} s\xF3ng A` }));
+    return (flat ? [DW_FIB.flatB.min, 1] : DW_FIB.zzB.typical).map((r) => ({ price: P2[1].price - d * r * L(0, 1), label: `s\xF3ng B = ${pct3(r)} s\xF3ng A` }));
   }
-  if (k === 2) return DW_FIB.c.map((r) => ({ price: P[2].price + d * r * L(0, 1), label: `s\xF3ng C = ${pct3(r)} s\xF3ng A` }));
+  if (k === 2) return DW_FIB.c.map((r) => ({ price: P2[2].price + d * r * L(0, 1), label: `s\xF3ng C = ${pct3(r)} s\xF3ng A` }));
   return [];
 }
 var degreeAt = (t, level) => degreeOfRung(t.kMin + level);
@@ -5645,8 +5645,8 @@ function orderTau(vals) {
   return (c - d) / (v.length * (v.length - 1) / 2);
 }
 function ribbonSeries(bars, tf) {
-  const n = bars.length, C = bars.map((b) => b.close);
-  const e21 = ema(C, 21), e50 = ema(C, 50), e100 = ema(C, 100), m200 = sma(C, RIBBON.ma), a = atr2(bars, RIBBON.atr);
+  const n = bars.length, C2 = bars.map((b) => b.close);
+  const e21 = ema(C2, 21), e50 = ema(C2, 50), e100 = ema(C2, 100), m200 = sma(C2, RIBBON.ma), a = atr2(bars, RIBBON.atr);
   const order = new Array(n).fill(NaN), orderAge = new Array(n).fill(0);
   const width = new Array(n).fill(NaN), dev50 = new Array(n).fill(NaN), gap = new Array(n).fill(NaN);
   const L = RIBBON.slopeLen, mk = () => new Array(n).fill(NaN);
@@ -5661,7 +5661,7 @@ function ribbonSeries(bars, tf) {
       const ls = [e21[i], e50[i], e100[i]].filter((x) => Number.isFinite(x));
       width[i] = (Math.max(...ls) - Math.min(...ls)) / at;
     }
-    dev50[i] = (C[i] - e50[i]) / at;
+    dev50[i] = (C2[i] - e50[i]) / at;
     gap[i] = (e21[i] - e100[i]) / at;
     if (i >= L) {
       slope2.e21[i] = (e21[i] - e21[i - L]) / (L * at);
@@ -5685,7 +5685,7 @@ function ribbonSeries(bars, tf) {
     const opening = squeezedRecently && rising && p > RIBBON.squeezePct;
     phase[i] = p <= RIBBON.squeezePct ? "squeeze" : opening ? "expanding" : p >= RIBBON.extendedPct ? "extended" : "normal";
     if (opening && width[i] >= RIBBON.minExpandWidth) {
-      const dir = order[i] === 1 && C[i] > e21[i] ? 1 : order[i] === -1 && C[i] < e21[i] ? -1 : 0;
+      const dir = order[i] === 1 && C2[i] > e21[i] ? 1 : order[i] === -1 && C2[i] < e21[i] ? -1 : 0;
       let fresh = true;
       for (let j = Math.max(0, i - RIBBON.squeezeLookback); j < i && fresh; j++) if (expand[j] === dir) fresh = false;
       if (dir !== 0 && fresh) expand[i] = dir;
@@ -5900,13 +5900,13 @@ function trendTemplateAt(r, t) {
   }
   const enough = t - from + 1 >= 120;
   const f = (x) => Number.isFinite(x);
-  const ok = (cond, ...need) => need.every(f) ? cond : null;
+  const ok2 = (cond, ...need) => need.every(f) ? cond : null;
   return [
-    { key: "c1", ok: ok(c > e100 && c > m200, e100, m200), text: "Gi\xE1 tr\xEAn EMA100 v\xE0 MA200" },
-    { key: "c2", ok: ok(e100 > m200, e100, m200), text: "EMA100 tr\xEAn MA200" },
-    { key: "c3", ok: ok(m200 > m200p, m200, m200p), text: "MA200 d\u1ED1c l\xEAn (so v\u1EDBi 20 phi\xEAn tr\u01B0\u1EDBc)" },
-    { key: "c4", ok: ok(e21 > e50 && e50 > e100 && e100 > m200, e21, e50, e100, m200), text: "X\u1EBFp l\u1EDBp EMA21 > EMA50 > EMA100 > MA200" },
-    { key: "c5", ok: ok(c > e50, e50), text: "Gi\xE1 tr\xEAn EMA50" },
+    { key: "c1", ok: ok2(c > e100 && c > m200, e100, m200), text: "Gi\xE1 tr\xEAn EMA100 v\xE0 MA200" },
+    { key: "c2", ok: ok2(e100 > m200, e100, m200), text: "EMA100 tr\xEAn MA200" },
+    { key: "c3", ok: ok2(m200 > m200p, m200, m200p), text: "MA200 d\u1ED1c l\xEAn (so v\u1EDBi 20 phi\xEAn tr\u01B0\u1EDBc)" },
+    { key: "c4", ok: ok2(e21 > e50 && e50 > e100 && e100 > m200, e21, e50, e100, m200), text: "X\u1EBFp l\u1EDBp EMA21 > EMA50 > EMA100 > MA200" },
+    { key: "c5", ok: ok2(c > e50, e50), text: "Gi\xE1 tr\xEAn EMA50" },
     { key: "c6", ok: enough ? c >= 1.3 * lo : null, text: "Cao h\u01A1n \u0111\xE1y 52 tu\u1EA7n \u2265 30%" },
     { key: "c7", ok: enough ? c >= 0.75 * hi : null, text: "C\xE1ch \u0111\u1EC9nh 52 tu\u1EA7n \u2264 25%" }
   ];
@@ -6091,7 +6091,7 @@ function viewOf(p) {
   };
 }
 function elliott3(daily, a) {
-  const t = daily.length - 1, R2 = a.D.r;
+  const t = daily.length - 1, R3 = a.D.r;
   const dp = primaryOf(daily);
   const wi = a.ribbon.wIdx[t] ?? -1;
   const wp = wi >= 0 ? primaryOf(a.W.r.bars.slice(0, wi + 1)) : null;
@@ -6105,7 +6105,7 @@ function elliott3(daily, a) {
       const ti = daily.findIndex((b) => b.date === String(e.time).slice(0, 10));
       const [lo, hi] = isW2 ? ELLIOTT3.w2Retrace : ELLIOTT3.w4Retrace;
       const i = ti >= 0 ? ti : t;
-      const e1 = isW2 ? R2.ema50[i] : R2.ema21[i], e2 = isW2 ? R2.ema100[i] : R2.ema50[i], at2 = R2.atr[i];
+      const e1 = isW2 ? R3.ema50[i] : R3.ema21[i], e2 = isW2 ? R3.ema100[i] : R3.ema50[i], at2 = R3.atr[i];
       const band = [e1, e2, at2].every(Number.isFinite) ? [Math.min(e1, e2) - ELLIOTT3.bandAtr * at2, Math.max(e1, e2) + ELLIOTT3.bandAtr * at2] : null;
       waveEnd = {
         wave: isW2 ? "2" : "4",
@@ -6124,7 +6124,7 @@ function elliott3(daily, a) {
   const relation = !day?.dir || !week?.dir ? "unclear" : day.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
   const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
   const inv = sc ? { price: r2(sc.invalidation.price), side: sc.dir > 0 ? "below" : "above", reason: sc.invalidation.text } : null;
-  const pl = a.D.dow.protectedLow[t], at = R2.atr[t];
+  const pl = a.D.dow.protectedLow[t], at = R3.atr[t];
   const stopAgreement = inv && inv.side === "below" && Number.isFinite(pl) && at > 0 ? { elliott: inv.price, dow: r2(pl), gapAtr: r2((pl - inv.price) / at) } : null;
   return {
     day,
@@ -6390,20 +6390,20 @@ var GATE_LABEL = {
 };
 var r23 = (x) => Math.round(x * 100) / 100;
 function decisionAt(a, t, elliottTarget = null) {
-  const D = a.D, R2 = D.r, c = R2.bars[t].close, atr3 = R2.atr[t];
+  const D = a.D, R3 = D.r, c = R3.bars[t].close, atr3 = R3.atr[t];
   const wi = a.ribbon.wIdx[t] ?? -1, wState = wi >= 0 ? a.W.dow.state[wi] : null;
   const trig = mtfTriggerAt(a, t);
   let touched = false;
   for (let j = Math.max(0, t - DECISION.bandLookback); j <= t && !touched; j++) {
-    const top = Math.max(R2.ema21[j], R2.ema50[j]);
-    if (Number.isFinite(top) && R2.bars[j].low <= top + DECISION.bandAtr * R2.atr[j]) touched = true;
+    const top = Math.max(R3.ema21[j], R3.ema50[j]);
+    if (Number.isFinite(top) && R3.bars[j].low <= top + DECISION.bandAtr * R3.atr[j]) touched = true;
   }
   const pullback = trig.side === "L" && touched;
   const base = baseAt2(D, t);
   const freshBreak = !!base?.breakout && t - base.breakout.index <= DECISION.breakoutFresh;
   const breakout = D.stage.stage[t] === "S2" && !!base && base.valid && (base.baseCount ?? 1) <= 3 && freshBreak && (base.vcp || base.depth <= 0.15);
   let exp = false;
-  for (let j = Math.max(0, t - 3); j <= t; j++) if (R2.expand[j] === 1) exp = true;
+  for (let j = Math.max(0, t - 3); j <= t; j++) if (R3.expand[j] === 1) exp = true;
   const expansion = exp && wState !== "DOWN" && wState !== "BROKEN_UP";
   let choch = false;
   for (let j = Math.max(0, t - 5); j <= t; j++) if (D.dow.event[j] === "CHOCH_UP") choch = true;
@@ -6411,15 +6411,15 @@ function decisionAt(a, t, elliottTarget = null) {
   const setups = [
     { key: "pullback", on: pullback, why: trig.side === "L" ? touched ? "Tu\u1EA7n t\u0103ng + Ng\xE0y \u0111\u1ED5i t\xEDnh ch\u1EA5t \u2191, v\u1EEBa ch\u1EA1m d\u1EA3i EMA21\u201350" : "C\xF3 \u0111\u1ED3ng pha nh\u01B0ng ch\u01B0a v\u1EC1 d\u1EA3i EMA21\u201350" : "Ch\u01B0a c\xF3 \u0111\u1ED3ng pha Tu\u1EA7n \xD7 Ng\xE0y" },
     { key: "breakout", on: breakout, why: !base ? "Ch\u01B0a c\xF3 n\u1EC1n" : freshBreak ? D.stage.stage[t] !== "S2" ? "Ph\xE1 v\u1EE1 nh\u01B0ng kh\xF4ng \u1EDF giai \u0111o\u1EA1n 2" : base.valid ? `Ph\xE1 v\u1EE1 ${base.footprint}` : `N\u1EC1n ch\u01B0a \u0111\u1EA1t: ${base.reasons.join(", ")}` : `\u0110ang trong n\u1EC1n \u2014 pivot ${r23(base.pivot)}` },
-    { key: "expansion", on: expansion, why: exp ? "D\u1EA3i EMA v\u1EEBa tho\xE1t n\xE9n v\xE0 m\u1EDF r\u1ED9ng theo x\u1EBFp l\u1EDBp t\u0103ng" : `D\u1EA3i ${R2.phase[t] === "squeeze" ? "\u0111ang n\xE9n \u2014 ch\u1EDD bung" : "ch\u01B0a c\xF3 s\u1EF1 ki\u1EC7n m\u1EDF r\u1ED9ng"}` },
+    { key: "expansion", on: expansion, why: exp ? "D\u1EA3i EMA v\u1EEBa tho\xE1t n\xE9n v\xE0 m\u1EDF r\u1ED9ng theo x\u1EBFp l\u1EDBp t\u0103ng" : `D\u1EA3i ${R3.phase[t] === "squeeze" ? "\u0111ang n\xE9n \u2014 ch\u1EDD bung" : "ch\u01B0a c\xF3 s\u1EF1 ki\u1EC7n m\u1EDF r\u1ED9ng"}` },
     { key: "reversal", on: reversal, why: choch ? `\u0110\u1ED5i t\xEDnh ch\u1EA5t \u2191 khi giai \u0111o\u1EA1n ${D.stage.stage[t]}` : "Ch\u01B0a \u0111\u1ED5i t\xEDnh ch\u1EA5t \u2191" }
   ].map((s2) => ({ ...s2, label: SETUP_LABEL[s2.key] }));
   const active = setups.find((s2) => s2.on)?.key ?? null;
   const lv = levelsAt(a, t), res = Number.isFinite(atr3) ? htfResistanceNear(lv, c, atr3, DECISION.htfAtr) : null;
   const gates = [
-    { key: "over", hit: R2.dev50[t] >= DECISION.overAtr, detail: Number.isFinite(R2.dev50[t]) ? `l\u1EC7ch ${r23(R2.dev50[t])} ATR` : null },
+    { key: "over", hit: R3.dev50[t] >= DECISION.overAtr, detail: Number.isFinite(R3.dev50[t]) ? `l\u1EC7ch ${r23(R3.dev50[t])} ATR` : null },
     { key: "htfResistance", hit: !!res, detail: res ? `${res.frames.join("/")} ${r23(res.price)} (${res.touches} l\u1EA7n ch\u1EA1m)` : null },
-    { key: "spent", hit: (R2.widthPct[t] ?? 0) >= DECISION.extendedPct && R2.orderAge[t] >= DECISION.extendedAge, detail: R2.widthPct[t] != null ? `d\u1EA3i ${Math.round(R2.widthPct[t])}% \xB7 x\u1EBFp l\u1EDBp ${R2.orderAge[t]} phi\xEAn` : null },
+    { key: "spent", hit: (R3.widthPct[t] ?? 0) >= DECISION.extendedPct && R3.orderAge[t] >= DECISION.extendedAge, detail: R3.widthPct[t] != null ? `d\u1EA3i ${Math.round(R3.widthPct[t])}% \xB7 x\u1EBFp l\u1EDBp ${R3.orderAge[t]} phi\xEAn` : null },
     { key: "againstWeek", hit: wState === "DOWN" || wState === "BROKEN_UP", detail: wState }
   ].map((g) => ({ ...g, label: GATE_LABEL[g.key] }));
   let plan = null;
@@ -7247,7 +7247,932 @@ function obNearScreen(input) {
   }
   return best;
 }
+
+// src/lib/quant-core/cong0/hash.ts
+var K = new Uint32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+function utf8(s2) {
+  if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(s2);
+  const out = [];
+  for (const ch of s2) {
+    let c = ch.codePointAt(0);
+    if (c < 128) out.push(c);
+    else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+    else if (c < 65536) out.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+    else {
+      out.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+      c = 0;
+    }
+  }
+  return Uint8Array.from(out);
+}
+function sha256Hex(input) {
+  const msg = utf8(input), len3 = msg.length, bitLenHi = Math.floor(len3 * 8 / 2 ** 32), bitLenLo = len3 * 8 >>> 0;
+  const padded = new Uint8Array(len3 + 9 + 63 >> 6 << 6);
+  padded.set(msg);
+  padded[len3] = 128;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 8, bitLenHi);
+  dv.setUint32(padded.length - 4, bitLenLo);
+  const H = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+  const W2 = new Uint32Array(64);
+  const rotr = (x, n) => x >>> n | x << 32 - n;
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) W2[i] = dv.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(W2[i - 15], 7) ^ rotr(W2[i - 15], 18) ^ W2[i - 15] >>> 3, s1 = rotr(W2[i - 2], 17) ^ rotr(W2[i - 2], 19) ^ W2[i - 2] >>> 10;
+      W2[i] = W2[i - 16] + s0 + W2[i - 7] + s1 >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25), ch = e & f ^ ~e & g, t1 = h + S1 + ch + K[i] + W2[i] >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22), mj = a & b ^ a & c ^ b & c, t2 = S0 + mj >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = d + t1 >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = t1 + t2 >>> 0;
+    }
+    H[0] = H[0] + a >>> 0;
+    H[1] = H[1] + b >>> 0;
+    H[2] = H[2] + c >>> 0;
+    H[3] = H[3] + d >>> 0;
+    H[4] = H[4] + e >>> 0;
+    H[5] = H[5] + f >>> 0;
+    H[6] = H[6] + g >>> 0;
+    H[7] = H[7] + h >>> 0;
+  }
+  return Array.from(H, (x) => x.toString(16).padStart(8, "0")).join("");
+}
+function stableStringify(v) {
+  if (v === null || v === void 0) return "null";
+  if (typeof v === "number") return Number.isFinite(v) ? JSON.stringify(v) : "null";
+  if (typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(stableStringify).join(",")}]`;
+  const o = v;
+  return `{${Object.keys(o).sort().filter((k) => o[k] !== void 0).map((k) => `${JSON.stringify(k)}:${stableStringify(o[k])}`).join(",")}}`;
+}
+
+// src/lib/quant-core/cong0/config.ts
+var CONG0_RULE_VERSION = "0.4";
+var CAU_HINH_V04 = Object.freeze({
+  MA_N: 20,
+  ATR_N: 14,
+  SLOPE_K_D1: 5,
+  SLOPE_K_W1: 5,
+  SLOPE_K_MN: 3,
+  SLOPE_EPS: 0.05,
+  DEV_THETA: 2,
+  TOUCH_TOL: 0.3,
+  DIP_LOOKBACK: 10,
+  TOL_TEST: 1e-6,
+  L_TURN: 10,
+  N_ABOVE: 3,
+  PEN_MAX: 0.1,
+  COOLDOWN: 5,
+  CONFIRM_BARS: 2,
+  MIN_HOLD: 3,
+  SWING_K: 2,
+  INIT_LOOKBACK_W1: 13,
+  ROOM_MIN: 1.5,
+  SPREAD_MAX: 3,
+  NZ_DEV: 2,
+  HEAD_MIN: 0.5,
+  SZ_TOL: 0.5,
+  BREAK_BUF: 0.2,
+  COST_RT: 35e-4,
+  HORIZON: 20,
+  LOCK_START: "2025-01-01",
+  ADV_MIN: 1e10,
+  PRICE_MIN: 5e3,
+  ZONE_SHALLOW: 1.5,
+  ZONE_DEEP: 3
+});
+var CAU_HINH_RANGE = {
+  MA_N: [10, 30],
+  ATR_N: [14, 14],
+  SLOPE_K_D1: [3, 10],
+  SLOPE_K_W1: [3, 10],
+  SLOPE_K_MN: [2, 6],
+  SLOPE_EPS: [0.03, 0.1],
+  DEV_THETA: [1.5, 3],
+  TOUCH_TOL: [0.2, 0.5],
+  DIP_LOOKBACK: [5, 20],
+  TOL_TEST: null,
+  L_TURN: [5, 20],
+  N_ABOVE: [2, 5],
+  PEN_MAX: [0, 0.3],
+  COOLDOWN: [3, 10],
+  CONFIRM_BARS: [1, 3],
+  MIN_HOLD: [2, 6],
+  SWING_K: [2, 3],
+  INIT_LOOKBACK_W1: [8, 26],
+  ROOM_MIN: [1, 3],
+  SPREAD_MAX: [2, 4],
+  NZ_DEV: [1.5, 3],
+  HEAD_MIN: [0.3, 1],
+  SZ_TOL: [0.2, 0.6],
+  BREAK_BUF: [0.1, 0.5],
+  COST_RT: [2e-3, 6e-3],
+  HORIZON: [10, 60],
+  LOCK_START: null,
+  ADV_MIN: [5e9, 2e10],
+  PRICE_MIN: null,
+  ZONE_SHALLOW: [1, 2],
+  ZONE_DEEP: [2.5, 4]
+};
+var SWITCHES_CONG1 = Object.freeze({
+  NZ_MODE: "flag",
+  PHA_LECH_MODE: "flag",
+  WEINSTEIN_FRAME: "D",
+  LIMIT_PCT: Object.freeze({ HOSE: 0.07, HNX: 0.1, UPCOM: 0.15 }),
+  LIMIT_ROUND_TOL: 2e-3,
+  P3_P5_KIND: "H",
+  DEFAULT_EXCHANGE: "HOSE",
+  ZONE_OPEN_MIN: 0
+});
+function validateConfig(cfg) {
+  const out = [];
+  for (const k of Object.keys(CAU_HINH_V04)) {
+    const v = cfg[k];
+    if (v === void 0 || v === null) {
+      out.push({ key: k, value: v, problem: "thi\u1EBFu" });
+      continue;
+    }
+    if (k === "LOCK_START") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) out.push({ key: k, value: v, problem: "ph\u1EA3i d\u1EA1ng YYYY-MM-DD" });
+      continue;
+    }
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      out.push({ key: k, value: v, problem: "kh\xF4ng ph\u1EA3i s\u1ED1" });
+      continue;
+    }
+    const r = CAU_HINH_RANGE[k];
+    if (r && (v < r[0] - 1e-12 || v > r[1] + 1e-12)) out.push({ key: k, value: v, problem: `ngo\xE0i mi\u1EC1n ${r[0]}\u2013${r[1]}` });
+  }
+  const ints = ["MA_N", "ATR_N", "SLOPE_K_D1", "SLOPE_K_W1", "SLOPE_K_MN", "DIP_LOOKBACK", "L_TURN", "N_ABOVE", "COOLDOWN", "CONFIRM_BARS", "MIN_HOLD", "SWING_K", "INIT_LOOKBACK_W1", "HORIZON"];
+  for (const k of ints) if (Number.isFinite(cfg[k]) && !Number.isInteger(cfg[k])) out.push({ key: k, value: cfg[k], problem: "ph\u1EA3i l\xE0 s\u1ED1 nguy\xEAn" });
+  if (cfg.ZONE_SHALLOW >= cfg.ZONE_DEEP) out.push({ key: "ZONE_SHALLOW", value: cfg.ZONE_SHALLOW, problem: "ph\u1EA3i nh\u1ECF h\u01A1n ZONE_DEEP" });
+  return out;
+}
+var configHash = (cfg, sw = SWITCHES_CONG1) => `sha256:${sha256Hex(stableStringify({ cfg, sw, rule: CONG0_RULE_VERSION }))}`;
+
+// src/lib/quant-core/cong0/types.ts
+var BUY_SIGNALS = ["M3", "M2", "M1", "M4"];
+var SELL_SIGNALS = ["B3", "B2", "B1", "B4"];
+var ALL_SIGNALS = ["M1", "M2", "M3", "M4", "B1", "B2", "B3", "B4"];
+var SUIT_ORDER = ["RAT_PHU_HOP", "PHU_HOP", "CO_DIEU_KIEN", "CHI_DE_THOAT", "KHONG_PHU_HOP"];
+
+// src/lib/quant-core/cong0/granville04.ts
+var ok = (x) => Number.isFinite(x);
+var gt = (a, b) => ok(a) && ok(b) && a > b;
+var lt = (a, b) => ok(a) && ok(b) && a < b;
+function granvilleConditions(s2, t, cfg) {
+  const C2 = (i) => s2.bars[i].close, O = (i) => s2.bars[i].open, H = (i) => s2.bars[i].high, L = (i) => s2.bars[i].low;
+  const MA = s2.ma, ATR = s2.atr, DEV = s2.dev, T = s2.trend;
+  const win = T.slice(Math.max(0, t - cfg.L_TURN), t);
+  const dip = [];
+  for (let j = Math.max(0, t - cfg.DIP_LOOKBACK); j < t; j++) dip.push(j);
+  const na = t >= cfg.N_ABOVE ? Array.from({ length: cfg.N_ABOVE }, (_, i) => t - cfg.N_ABOVE + i) : null;
+  const tt = T[t];
+  return {
+    M1: { cat_len: lt(C2(t - 1), MA[t - 1]) && gt(C2(t), MA[t]), ma_ngang_tang: tt === "NGANG" || tt === "TANG", co_giam_truoc: win.includes("GIAM") },
+    M2: { xh_tang: tt === "TANG", khong_giam_truoc: !win.includes("GIAM"), cat_len: !gt(C2(t - 1), MA[t - 1]) && gt(C2(t), MA[t]), co_dong_duoi_ma: dip.some((j) => lt(C2(j), MA[j])) },
+    M3: {
+      xh_tang: tt === "TANG",
+      n_phien_tren_ma: na !== null && na.every((j) => gt(C2(j), MA[j])),
+      dong_tren_ma: gt(C2(t), MA[t]),
+      nen_tang: C2(t) > O(t),
+      thap_cham_ma: ok(MA[t]) && MA[t] - cfg.PEN_MAX * ATR[t] <= L(t) && L(t) <= MA[t] + cfg.TOUCH_TOL * ATR[t]
+    },
+    M4: { xh_giam_ngang: tt === "GIAM" || tt === "NGANG", lech_lon: ok(DEV[t]) && DEV[t] <= -cfg.DEV_THETA, vuot_dinh_truoc: C2(t) > H(t - 1) },
+    B1: { cat_xuong: gt(C2(t - 1), MA[t - 1]) && lt(C2(t), MA[t]), ma_ngang_giam: tt === "NGANG" || tt === "GIAM", co_tang_truoc: win.includes("TANG") },
+    B2: { xh_giam: tt === "GIAM", khong_tang_truoc: !win.includes("TANG"), cat_xuong: !lt(C2(t - 1), MA[t - 1]) && lt(C2(t), MA[t]), co_dong_tren_ma: dip.some((j) => gt(C2(j), MA[j])) },
+    B3: {
+      xh_giam: tt === "GIAM",
+      n_phien_duoi_ma: na !== null && na.every((j) => lt(C2(j), MA[j])),
+      dong_duoi_ma: lt(C2(t), MA[t]),
+      nen_giam: C2(t) < O(t),
+      cao_cham_ma: ok(MA[t]) && MA[t] - cfg.TOUCH_TOL * ATR[t] <= H(t) && H(t) <= MA[t] + cfg.PEN_MAX * ATR[t]
+    },
+    B4: { xh_tang_ngang: tt === "TANG" || tt === "NGANG", lech_lon: ok(DEV[t]) && DEV[t] >= cfg.DEV_THETA, thung_day_truoc: C2(t) < L(t - 1) }
+  };
+}
+function granville04(s2, cfg, blocked) {
+  const n = s2.bars.length;
+  const thoa = Array.from({ length: n }, () => []);
+  for (let t = 1; t < n; t++) {
+    if (s2.trend[t] === null || !ok(s2.ma[t - 1])) continue;
+    if (blocked?.[t]) continue;
+    const c = granvilleConditions(s2, t, cfg);
+    for (const k of ALL_SIGNALS) if (Object.values(c[k]).every(Boolean)) thoa[t].push(k);
+  }
+  const buy = thoa.map((x) => BUY_SIGNALS.find((k) => x.includes(k)) ?? null);
+  const sell = thoa.map((x) => SELL_SIGNALS.find((k) => x.includes(k)) ?? null);
+  const label = buy.map((b, t) => b && sell[t] ? "XUNG_DOT" : b ?? sell[t]);
+  const event = new Array(n).fill(null);
+  for (let t = 0; t < n; t++) {
+    const l = label[t];
+    if (!l || l === "XUNG_DOT") continue;
+    const side2 = l[0] === "M" ? buy : sell;
+    let prior = false;
+    for (let j = Math.max(0, t - cfg.COOLDOWN); j < t; j++) if (side2[j]) {
+      prior = true;
+      break;
+    }
+    if (!prior) event[t] = l;
+  }
+  return { thoa, buy, sell, label, event };
+}
+
+// src/lib/quant-core/cong0/indicators.ts
+function slopeK(cfg, tf) {
+  return tf === "D" ? cfg.SLOPE_K_D1 : tf === "W" ? cfg.SLOPE_K_W1 : cfg.SLOPE_K_MN;
+}
+var fin2 = (x) => Number.isFinite(x);
+function frameSeries(bars, cfg, tf) {
+  const n = bars.length, k = slopeK(cfg, tf);
+  const close = bars.map((b) => b.close);
+  const ma = sma(close, cfg.MA_N), atr3 = atr2(bars, cfg.ATR_N);
+  const slope2 = new Array(n).fill(NaN), dev = new Array(n).fill(NaN);
+  const trend = new Array(n).fill(null), dir = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    if (fin2(ma[i]) && fin2(atr3[i]) && atr3[i] > 0) dev[i] = (close[i] - ma[i]) / atr3[i];
+    if (i < k || !fin2(ma[i]) || !fin2(ma[i - k]) || !fin2(atr3[i]) || !(atr3[i] > 0)) continue;
+    const s2 = (ma[i] - ma[i - k]) / k / atr3[i];
+    slope2[i] = s2;
+    const tr = s2 > cfg.SLOPE_EPS ? "TANG" : s2 < -cfg.SLOPE_EPS ? "GIAM" : "NGANG";
+    trend[i] = tr;
+    dir[i] = tr === "TANG" && close[i] > ma[i] ? "TANG" : tr === "GIAM" && close[i] < ma[i] ? "GIAM" : "NGANG";
+  }
+  return { bars, ma, atr: atr3, slope: slope2, dev, trend, dir };
+}
+function buildFrames(daily, cfg) {
+  const wBars = aggregate(daily, "W"), mBars = aggregate(daily, "M");
+  const wIdx = closedIndex(daily, wBars, "W"), mIdx = closedIndex(daily, mBars, "M");
+  const wOfD = wIdx.map((j) => j + 1);
+  const wLastD = new Array(wBars.length).fill(-1);
+  wOfD.forEach((w, t) => {
+    if (w >= 0 && w < wBars.length) wLastD[w] = t;
+  });
+  return { d1: frameSeries(daily, cfg, "D"), w1: frameSeries(wBars, cfg, "W"), mn: frameSeries(mBars, cfg, "M"), wIdx, mIdx, wLastD, wOfD };
+}
+
+// src/lib/quant-core/cong0/labels.ts
+var SUIT_VI = {
+  RAT_PHU_HOP: "R\u1EA5t ph\xF9 h\u1EE3p",
+  PHU_HOP: "Ph\xF9 h\u1EE3p",
+  CO_DIEU_KIEN: "C\xF3 \u0111i\u1EC1u ki\u1EC7n",
+  CHI_DE_THOAT: "Ch\u1EC9 \u0111\u1EC3 tho\xE1t",
+  KHONG_PHU_HOP: "Kh\xF4ng ph\xF9 h\u1EE3p"
+};
+var TUYEN_BO = "M\u1EE9c ph\xF9 h\u1EE3p c\u1EA5u tr\xFAc m\xF4 t\u1EA3 m\u1EE9c \u0111\u1ED9 t\xEDn hi\u1EC7u kh\u1EDBp v\u1EDBi c\u1EA5u tr\xFAc gi\xE1 theo quy t\u1EAFc \u0111\xE3 c\xF4ng b\u1ED1. \u0110\xE2y kh\xF4ng ph\u1EA3i khuy\u1EBFn ngh\u1ECB mua, b\xE1n hay n\u1EAFm gi\u1EEF, kh\xF4ng t\xEDnh \u0111\u1EBFn t\xECnh h\xECnh t\xE0i ch\xEDnh c\u1EE7a ng\u01B0\u1EDDi d\xF9ng, v\xE0 k\u1EBFt qu\u1EA3 qu\xE1 kh\u1EE9 kh\xF4ng b\u1EA3o \u0111\u1EA3m k\u1EBFt qu\u1EA3 t\u01B0\u01A1ng lai. Tr\u01B0\u1EDBc khi qua C\u1ED5ng 1, m\u1ECDi th\u1ED1ng k\xEA ch\u1EC9 c\xF3 t\xEDnh m\xF4 t\u1EA3.";
+
+// src/lib/quant-core/cong0/mtfAgree.ts
+function agreeLabel(m, w, d) {
+  if (!m || !w || !d) return "CHUA_DU_DU_LIEU";
+  if (m === "NGANG") return "THANG_DI_NGANG";
+  if (m === "TANG") {
+    if (w === "TANG") return d === "TANG" ? "DONG_THUAN_TANG" : "DIEU_CHINH_TRONG_XU_HUONG_TANG";
+    if (w === "NGANG") return "TUAN_CHUNG_THANG_TANG";
+    return "NGUOC_KHUNG_TUAN_GIAM_THANG_TANG";
+  }
+  if (w === "GIAM") return d === "GIAM" ? "DONG_THUAN_GIAM" : "HOI_TRONG_XU_HUONG_GIAM";
+  if (w === "NGANG") return "TUAN_CHUNG_THANG_GIAM";
+  return "NGUOC_KHUNG_TUAN_TANG_THANG_GIAM";
+}
+function agreeAt(f, t) {
+  const wIdx = f.wIdx[t], mIdx = f.mIdx[t];
+  const d = f.d1.dir[t] ?? null, w = wIdx >= 0 ? f.w1.dir[wIdx] : null, m = mIdx >= 0 ? f.mn.dir[mIdx] : null;
+  return { d, w, m, wIdx, mIdx, code: agreeLabel(m, w, d) };
+}
+function agreeSeries(f) {
+  return f.d1.bars.map((_, t) => agreeAt(f, t));
+}
+
+// src/lib/quant-core/cong0/swings.ts
+function fractalSwings(bars, k) {
+  const out = [];
+  for (let i = k; i + k < bars.length; i++) {
+    let hi = true, lo = true;
+    for (let j = 1; j <= k; j++) {
+      if (!(bars[i].high > bars[i - j].high && bars[i].high >= bars[i + j].high)) hi = false;
+      if (!(bars[i].low < bars[i - j].low && bars[i].low <= bars[i + j].low)) lo = false;
+    }
+    if (hi) out.push({ kind: "H", index: i, confirmedIndex: i + k, price: bars[i].high });
+    if (lo) out.push({ kind: "L", index: i, confirmedIndex: i + k, price: bars[i].low });
+  }
+  return out.sort((a, b) => a.confirmedIndex - b.confirmedIndex || a.index - b.index);
+}
+function lastKnown(sw, t, kind) {
+  let best = null;
+  for (const s2 of sw) {
+    if (s2.confirmedIndex > t) break;
+    if (s2.kind === kind && (!best || s2.index > best.index)) best = s2;
+  }
+  return best;
+}
+
+// src/lib/quant-core/cong0/patterns.ts
+var lineAt2 = (i1, p1, i2, p2, t) => i2 === i1 ? p2 : p1 + (p2 - p1) * (t - i1) / (i2 - i1);
+function detectPatterns2(d1, cfg, swings) {
+  const sw = swings ?? fractalSwings(d1.bars, cfg.SWING_K);
+  const hits = [];
+  const scan = (kind) => {
+    const peaks = sw.filter((s2) => s2.kind === kind).sort((a, b) => a.index - b.index);
+    const troughs = sw.filter((s2) => s2.kind !== kind).sort((a, b) => a.index - b.index);
+    const top = kind === "H";
+    for (let i = 0; i + 2 < peaks.length; i++) {
+      const [a, h, c] = [peaks[i], peaks[i + 1], peaks[i + 2]];
+      const t1 = troughs.filter((x) => x.index > a.index && x.index < h.index), t2 = troughs.filter((x) => x.index > h.index && x.index < c.index);
+      if (!t1.length || !t2.length) continue;
+      const n12 = top ? t1.reduce((m, x) => x.price < m.price ? x : m) : t1.reduce((m, x) => x.price > m.price ? x : m);
+      const n22 = top ? t2.reduce((m, x) => x.price < m.price ? x : m) : t2.reduce((m, x) => x.price > m.price ? x : m);
+      const atr3 = d1.atr[c.index];
+      if (!Number.isFinite(atr3) || !(atr3 > 0)) continue;
+      const sgn = top ? 1 : -1;
+      const head = sgn * (h.price - (top ? Math.max(a.price, c.price) : Math.min(a.price, c.price))) / atr3;
+      const shoulders = Math.abs(a.price - c.price) / atr3;
+      const equal3 = (Math.max(a.price, h.price, c.price) - Math.min(a.price, h.price, c.price)) / atr3 <= cfg.SZ_TOL;
+      const vdv = head >= cfg.HEAD_MIN && shoulders <= cfg.SZ_TOL;
+      if (!vdv && !equal3) continue;
+      const stop = peaks[i + 3]?.confirmedIndex ?? d1.bars.length;
+      for (let t = c.confirmedIndex; t < Math.min(d1.bars.length, stop); t++) {
+        const neck = lineAt2(n12.index, n12.price, n22.index, n22.price, t), at = d1.atr[t];
+        if (!Number.isFinite(at)) continue;
+        const broke = top ? d1.bars[t].close < neck - cfg.BREAK_BUF * at : d1.bars[t].close > neck + cfg.BREAK_BUF * at;
+        if (!broke) continue;
+        const base = { points: [a.index, h.index, c.index], neckAt: neck, confirmIndex: t, date: d1.bars[t].date };
+        if (vdv) hits.push({ flag: top ? "MH-VDV-DINH" : "MH-VDV-DAY", ...base });
+        if (equal3) hits.push({ flag: top ? "MH-3D-DINH" : "MH-3D-DAY", ...base });
+        break;
+      }
+    }
+  };
+  scan("H");
+  scan("L");
+  return hits.sort((x, y) => x.confirmIndex - y.confirmIndex);
+}
+function patternFlagsAt(hits, t, cfg) {
+  const s2 = /* @__PURE__ */ new Set();
+  for (const h of hits) if (h.confirmIndex <= t && t - h.confirmIndex < cfg.HORIZON) s2.add(h.flag);
+  return [...s2];
+}
+
+// src/lib/quant-core/cong0/phase.ts
+var p45 = (o) => o.belowMa && o.breakLow && o.trend !== null && o.trend !== "TANG";
+function allowedRules(sw) {
+  return [
+    { from: "P1", to: "P2", kind: "T", bars: "CB", test: (o) => o.trend === "TANG" && o.aboveMa && o.breakHigh },
+    { from: "P2", to: "P3", kind: "T", bars: "D1", test: (o) => o.trend === "TANG" && o.d1Weak },
+    { from: "P2", to: "P4", kind: "T", bars: "CB", test: (o) => o.trend === "NGANG" },
+    { from: "P3", to: "P4", kind: "T", bars: "CB", test: (o) => o.trend === "NGANG" },
+    { from: "P3", to: "P2", kind: "T", bars: "D1", test: (o) => o.d1Strong },
+    { from: "P4", to: "P5", kind: "T", bars: "CB", test: p45 },
+    { from: "P5", to: "P6", kind: "T", bars: "CB", test: (o) => o.trend === "GIAM" },
+    { from: "P6", to: "P1", kind: "T", bars: "CB", test: (o) => o.trend === "NGANG" },
+    { from: "P1", to: "P6", kind: "H", bars: "CB", test: (o) => o.trend === "GIAM" },
+    sw.P3_P5_KIND === "E" ? { from: "P3", to: "P5", kind: "E", bars: "2CB", test: p45 } : { from: "P3", to: "P5", kind: "H", bars: "CB", test: p45 },
+    { from: "P4", to: "P2", kind: "H", bars: "CB", test: (o) => o.trend === "TANG" && o.aboveMa },
+    { from: "P5", to: "P4", kind: "H", bars: "CB", test: (o) => o.aboveMa && o.trend !== null && o.trend !== "GIAM" },
+    { from: "P2", to: "P5", kind: "E", bars: "2CB", test: p45 },
+    { from: "P6", to: "P2", kind: "E", bars: "2CB", test: (o) => o.aboveMa && o.trend !== null && o.trend !== "GIAM" && o.breakHigh }
+  ];
+}
+function barCharacter(o, prevNonFlat) {
+  if (o.trend === null) return null;
+  if (o.trend === "GIAM") return "P6";
+  if (o.trend !== "TANG" && o.belowMa && o.breakLow) return "P5";
+  if (o.trend === "TANG" && o.d1Weak) return "P3";
+  if (o.trend === "TANG" && o.aboveMa) return "P2";
+  if (o.trend === "NGANG") return prevNonFlat === "GIAM" ? "P1" : prevNonFlat === "TANG" ? "P4" : null;
+  return null;
+}
+function heldW(obs, w, n, test) {
+  let got = 0;
+  for (let j = w; j >= 0 && got < n; j--) {
+    if (obs[j].stuck) continue;
+    if (!test(obs[j])) return false;
+    got++;
+  }
+  return got === n;
+}
+function initialPhase(obs, w, cfg) {
+  const o = obs[w];
+  if (o.trend === "TANG" && o.aboveMa) return "P2";
+  if (o.trend === "GIAM") return "P6";
+  const xs = [];
+  for (let j = Math.max(0, w - cfg.INIT_LOOKBACK_W1 + 1); j <= w; j++) if (Number.isFinite(obs[j].slope)) xs.push(obs[j].slope);
+  const mean = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+  return mean > 0 ? "P4" : "P1";
+}
+function stepPhase(state, obs, w, cfg, rules) {
+  const o = obs[w];
+  const mk = (phase, entryW, transition, batThuong = false, forbidden = null) => ({ w, phase, entryW, soNen: phase === "P0" ? 0 : w - entryW + 1, transition, batThuong, forbidden });
+  if (state.phase === "P0") {
+    if (o.trend === null || o.stuck) return mk("P0", -1, null);
+    const p = initialPhase(obs, w, cfg);
+    return mk(p, w, { from: "P0", to: p, kind: "INIT", wIndex: w, date: o.date });
+  }
+  if (o.stuck || o.trend === null) return mk(state.phase, state.entryW, null);
+  const hold = w - state.entryW;
+  for (const kind of ["E", "H", "T"]) {
+    for (const r of rules) {
+      if (r.from !== state.phase || r.kind !== kind) continue;
+      if (kind === "H" && hold < cfg.MIN_HOLD) continue;
+      const ok2 = r.bars === "D1" ? r.test(o) : heldW(obs, w, r.bars === "2CB" ? 2 * cfg.CONFIRM_BARS : cfg.CONFIRM_BARS, r.test);
+      if (ok2) return mk(r.to, w, { from: r.from, to: r.to, kind, wIndex: w, date: o.date });
+    }
+  }
+  const ch = barCharacter(o, state.prevNonFlat);
+  if (ch && ch !== state.phase) {
+    const cell = `${state.phase}>${ch}`;
+    if (!rules.some((r) => r.from === state.phase && r.to === ch)) return mk(state.phase, state.entryW, null, true, cell);
+  }
+  return mk(state.phase, state.entryW, null);
+}
+function runPhaseMachine(obs, cfg, sw) {
+  const rules = allowedRules(sw);
+  const steps = [], transitions = [], anomalies = [];
+  const st = { phase: "P0", entryW: -1, prevNonFlat: null };
+  for (let w = 0; w < obs.length; w++) {
+    const s2 = stepPhase(st, obs, w, cfg, rules);
+    steps.push(s2);
+    if (s2.transition) transitions.push(s2.transition);
+    if (s2.batThuong && s2.forbidden) anomalies.push({ w, cell: s2.forbidden });
+    st.phase = s2.phase;
+    st.entryW = s2.entryW;
+    const t = obs[w].trend;
+    if (!obs[w].stuck && (t === "TANG" || t === "GIAM")) st.prevNonFlat = t;
+  }
+  return { steps, transitions, anomalies };
+}
+function buildWObs(f, cfg, d1Blocked, swingsW) {
+  const w1 = f.w1, d1 = f.d1;
+  const sw = swingsW ?? fractalSwings(w1.bars, cfg.SWING_K);
+  const lastValidD = (end, n) => {
+    const out = [];
+    for (let t = end; t >= 0 && out.length < n; t--) if (!d1Blocked[t]) out.push(t);
+    return out.length === n ? out : [];
+  };
+  return w1.bars.map((b, w) => {
+    const ma = w1.ma[w];
+    const hasMa = Number.isFinite(ma);
+    const hi = lastKnown(sw, w - 1, "H"), lo = lastKnown(sw, w - 1, "L");
+    const end = f.wLastD[w];
+    const ds = end >= 0 ? lastValidD(end, cfg.CONFIRM_BARS) : [];
+    const d1Weak = ds.length > 0 && ds.every((t) => d1.trend[t] !== null && d1.trend[t] !== "TANG" && Number.isFinite(d1.ma[t]) && d1.bars[t].close < d1.ma[t]);
+    const d1Strong = ds.length > 0 && ds.every((t) => d1.trend[t] === "TANG" && Number.isFinite(d1.ma[t]) && d1.bars[t].close > d1.ma[t]);
+    return {
+      date: b.date,
+      trend: w1.trend[w],
+      slope: w1.slope[w],
+      aboveMa: hasMa && b.close > ma,
+      belowMa: hasMa && b.close < ma,
+      breakHigh: !!hi && b.close > hi.price,
+      breakLow: !!lo && b.close < lo.price,
+      d1Weak,
+      d1Strong,
+      stuck: end >= 0 && !!d1Blocked[end]
+    };
+  });
+}
+
+// src/lib/quant-core/cong0/quality.ts
+function limitFlags(bars, exchange, sw) {
+  const lim = sw.LIMIT_PCT[exchange], tol = sw.LIMIT_ROUND_TOL;
+  const ketTran = new Array(bars.length).fill(false), ketSan = new Array(bars.length).fill(false), known = new Array(bars.length).fill(false);
+  bars.forEach((b, i) => {
+    const ref = b.refPrice, c = b.closeNominal;
+    if (!(ref && ref > 0) || !(c && c > 0)) return;
+    known[i] = true;
+    const hi = b.highNominal ?? c, lo = b.lowNominal ?? c;
+    const tran = ref * (1 + lim), san = ref * (1 - lim);
+    ketTran[i] = c >= tran * (1 - tol) && Math.abs(hi - c) <= c * tol;
+    ketSan[i] = c <= san * (1 + tol) && Math.abs(lo - c) <= c * tol;
+  });
+  return { ketTran, ketSan, known };
+}
+function liquidityFlags(bars, cfg, window = 20) {
+  const out = new Array(bars.length).fill(false);
+  let s2 = 0;
+  const val = bars.map((b) => (b.closeNominal ?? b.close) * b.volume);
+  for (let i = 0; i < bars.length; i++) {
+    s2 += val[i];
+    if (i >= window) s2 -= val[i - window];
+    const n = Math.min(i + 1, window);
+    const adv = s2 / n;
+    out[i] = adv < cfg.ADV_MIN || (bars[i].closeNominal ?? bars[i].close) < cfg.PRICE_MIN;
+  }
+  return out;
+}
+
+// src/lib/quant-core/cong0/weinstein.ts
+var EXPECTED_STAGE = { P1: "S1", P2: "S2", P3: "S2", P4: "S3", P5: "S4", P6: "S4" };
+function weinsteinStages(daily, sw) {
+  const r = ribbon3(daily);
+  if (sw.WEINSTEIN_FRAME === "D") return stageSeries(r.D).stage;
+  const w = stageSeries(r.W).stage;
+  return r.wIdx.map((j) => j >= 0 ? w[j] : "NA");
+}
+function phaLech(phase, stage) {
+  if (phase === "P0" || stage === "NA") return false;
+  return EXPECTED_STAGE[phase] !== stage;
+}
+var stageNumber = (s2) => s2 === "NA" ? null : Number(s2[1]);
+
+// src/lib/quant-core/cong0/suit.ts
+var R2 = "RAT_PHU_HOP";
+var P = "PHU_HOP";
+var C = "CO_DIEU_KIEN";
+var K2 = "KHONG_PHU_HOP";
+var SUIT_TABLE = Object.freeze({
+  P1: [C, C, C, K2],
+  P2: [P, R2, R2, C],
+  P3: [R2, P, P, C],
+  P4: [K2, K2, K2, K2],
+  P5: [K2, K2, K2, K2],
+  P6: [K2, K2, K2, C]
+});
+function baseSuit(phase, sig) {
+  if (phase === "P0") return null;
+  if (sig[0] === "B") return "CHI_DE_THOAT";
+  return SUIT_TABLE[phase][Number(sig[1]) - 1];
+}
+var lower = (a, b) => SUIT_ORDER.indexOf(a) >= SUIT_ORDER.indexOf(b) ? a : b;
+var downOne = (a) => SUIT_ORDER[Math.min(SUIT_ORDER.length - 1, SUIT_ORDER.indexOf(a) + 1)];
+function nzFlags(x, cfg) {
+  const out = [];
+  const ok2 = (v) => Number.isFinite(v);
+  if (x.swingHighW !== null && ok2(x.atrD) && x.atrD > 0 && x.swingHighW > x.close && (x.swingHighW - x.close) / x.atrD < cfg.ROOM_MIN) out.push("NZ-1");
+  if ([x.maD, x.maW, x.atrD, x.maDPrev, x.maWPrev, x.atrDPrev].every(ok2) && x.atrD > 0 && x.atrDPrev > 0) {
+    const s2 = Math.abs(x.maD - x.maW) / x.atrD, sPrev = Math.abs(x.maDPrev - x.maWPrev) / x.atrDPrev;
+    if (s2 > cfg.SPREAD_MAX && s2 > sPrev) out.push("NZ-2");
+  }
+  if (ok2(x.devD) && x.devD > cfg.NZ_DEV) out.push("NZ-3");
+  return out;
+}
+function suitability(phase, sig, stage, nz, sw) {
+  const goc = baseSuit(phase, sig);
+  if (!goc) return null;
+  const lech = phaLech(phase, stage);
+  const isBuy = sig[0] === "M";
+  const s4 = isBuy && stage === "S4" && (phase === "P2" || phase === "P3");
+  let cuoi = goc;
+  const ly = [];
+  if (isBuy && sw.NZ_MODE === "downgrade" && nz.length) {
+    const n = lower(cuoi, "KHONG_PHU_HOP");
+    if (n !== cuoi) {
+      cuoi = n;
+      ly.push(...nz);
+    }
+  }
+  if (isBuy && sw.PHA_LECH_MODE === "downgrade") {
+    if (lech) {
+      const n = downOne(cuoi);
+      if (n !== cuoi) {
+        cuoi = n;
+        ly.push("PHA-LECH");
+      }
+    }
+    if (s4) {
+      const n = lower(cuoi, "CO_DIEU_KIEN");
+      if (n !== cuoi) {
+        cuoi = n;
+        ly.push("PHA-LECH-S4");
+      }
+    }
+  }
+  return { goc, cuoi, ly_do_ha_bac: ly, co_nz: isBuy ? nz : [], pha_lech: lech, pha_lech_s4: s4 };
+}
+var isPositiveSuit = (s2) => s2 === "RAT_PHU_HOP" || s2 === "PHU_HOP";
+
+// src/lib/quant-core/cong0/zone.ts
+function zoneDepthClass(depth, belowSwingLowW, cfg) {
+  if (belowSwingLowW || depth > cfg.ZONE_DEEP) return "SAU";
+  return depth < cfg.ZONE_SHALLOW ? "NONG" : "VUA";
+}
+function zoneSeries(f, phaseD, events, swingsW, cfg, openMin = 0) {
+  const d1 = f.d1, n = d1.bars.length, out = new Array(n).fill(null);
+  let epStartW = -1, runHi = -Infinity, runHiDate = "", zoneStart = -1, endedFor = NaN;
+  for (let t = 0; t < n; t++) {
+    const p = phaseD[t];
+    if (p !== "P2" && p !== "P3") {
+      epStartW = -1;
+      runHi = -Infinity;
+      zoneStart = -1;
+      endedFor = NaN;
+      continue;
+    }
+    if (epStartW < 0) {
+      epStartW = f.wIdx[t];
+      runHi = -Infinity;
+      zoneStart = -1;
+      endedFor = NaN;
+    }
+    const b = d1.bars[t];
+    let conf = null;
+    for (const s2 of swingsW) {
+      if (s2.confirmedIndex > f.wIdx[t]) break;
+      if (s2.kind === "H" && s2.index >= epStartW && (!conf || s2.index > conf.index)) conf = s2;
+    }
+    const prevHi = runHi;
+    if (b.high > runHi) {
+      runHi = b.high;
+      runHiDate = b.date;
+    }
+    const useTam = !conf || runHi > conf.price;
+    const goc = useTam ? runHi : conf.price;
+    const gocNgay = useTam ? runHiDate : f.w1.bars[conf.index].date;
+    const atr3 = d1.atr[t];
+    if (b.high > prevHi) {
+      zoneStart = -1;
+      endedFor = NaN;
+      continue;
+    }
+    if (b.close > goc || !Number.isFinite(atr3) || !(atr3 > 0)) {
+      zoneStart = -1;
+      continue;
+    }
+    if (endedFor === goc) continue;
+    if (b.close >= goc) continue;
+    if (zoneStart < 0 && (goc - b.close) / atr3 < openMin) continue;
+    if (zoneStart < 0) zoneStart = t;
+    if (events[t] === "M2" || events[t] === "M3") {
+      endedFor = goc;
+      zoneStart = -1;
+      continue;
+    }
+    const lo = lastKnown(swingsW, f.wIdx[t], "L");
+    const depth = (goc - b.close) / atr3;
+    out[t] = { goc, gocNgay, tam: useTam, doSau: depth, muc: zoneDepthClass(depth, !!lo && b.close < lo.price, cfg), tuoi: t - zoneStart + 1, batDau: d1.bars[zoneStart].date };
+  }
+  return out;
+}
+
+// src/lib/quant-core/cong0/join.ts
+var part1FromSummary = (r) => r ? { ma: r.ma, asOf: r.asOf, pha: r.pha, vung: r.vung, suKienMuaGanDay: r.suKienMuaGanDay, suKienMuaPhuHop: r.suKienMuaPhuHop, co: { nz: r.co.nz, phaLech: r.phaLech } } : null;
+function waitingForPattern(row, anyHit) {
+  return !!row && row.pha !== null && row.suKienMuaPhuHop && !anyHit;
+}
+
+// src/lib/quant-core/cong0/analyze.ts
+function dataHashOf(bars) {
+  return `sha256:${sha256Hex(bars.map((b) => `${b.date.slice(0, 10)},${b.open},${b.high},${b.low},${b.close},${b.volume}`).join("\n"))}`;
+}
+var nn = (x) => Number.isFinite(x) ? x : null;
+function analyzeCong0(input, opts = {}) {
+  const cfg = opts.cfg ?? CAU_HINH_V04, sw = opts.sw ?? SWITCHES_CONG1;
+  const issues = validateConfig(cfg);
+  if (issues.length) throw new Error(`C\u1EA5u h\xECnh C\u1ED5ng 0 kh\xF4ng h\u1EE3p l\u1EC7: ${issues.map((i) => `${i.key} ${i.problem}`).join("; ")}`);
+  const bars = input.slice();
+  const ma = opts.ma ?? "?";
+  const exchange = opts.exchange ?? sw.DEFAULT_EXCHANGE;
+  const frames = buildFrames(bars, cfg);
+  const limits = limitFlags(bars, exchange, sw);
+  const blocked = bars.map((_, t) => limits.ketTran[t] || limits.ketSan[t]);
+  const granville2 = granville04(frames.d1, cfg, blocked);
+  const lowLiq = liquidityFlags(bars, cfg);
+  const swingsW = fractalSwings(frames.w1.bars, cfg.SWING_K);
+  const wobs = buildWObs(frames, cfg, blocked, swingsW);
+  const phaseRun = runPhaseMachine(wobs, cfg, sw);
+  const phaseD = frames.wIdx.map((w) => w >= 0 ? phaseRun.steps[w].phase : "P0");
+  const agree = agreeSeries(frames);
+  const stages = opts.stages && opts.stages.length === bars.length ? opts.stages : bars.length ? weinsteinStages(bars, sw) : [];
+  const d1 = frames.d1, w1 = frames.w1;
+  const suit = bars.map((b, t) => {
+    const ev = granville2.event[t];
+    if (!ev) return null;
+    const w = frames.wIdx[t], wp = t > 0 ? frames.wIdx[t - 1] : -1;
+    const hi = w >= 0 ? lastKnown(swingsW, w, "H") : null;
+    const nz = ev[0] === "M" ? nzFlags({
+      close: b.close,
+      atrD: d1.atr[t],
+      devD: d1.dev[t],
+      swingHighW: hi ? hi.price : null,
+      maD: d1.ma[t],
+      maW: w >= 0 ? w1.ma[w] : NaN,
+      maDPrev: t > 0 ? d1.ma[t - 1] : NaN,
+      maWPrev: wp >= 0 ? w1.ma[wp] : NaN,
+      atrDPrev: t > 0 ? d1.atr[t - 1] : NaN
+    }, cfg) : [];
+    return suitability(phaseD[t], ev, stages[t] ?? "NA", nz, sw);
+  });
+  const zones = zoneSeries(frames, phaseD, granville2.event, swingsW, cfg, sw.ZONE_OPEN_MIN);
+  const patterns = detectPatterns2(d1, cfg);
+  const cfgHash = configHash(cfg, sw);
+  const dataHash = opts.dataHash === void 0 ? dataHashOf(bars) : opts.dataHash;
+  const agreeAge = [];
+  agree.forEach((a, t) => agreeAge.push(t > 0 && agree[t - 1].code === a.code ? agreeAge[t - 1] + 1 : 1));
+  const frameOut = (s2, i, tam) => ({
+    huong: i >= 0 ? s2.dir[i] : null,
+    do_doc: i >= 0 ? nn(s2.slope[i]) : null,
+    tren_ma: i >= 0 && Number.isFinite(s2.ma[i]) ? s2.bars[i].close > s2.ma[i] : null,
+    tam
+  });
+  function record(t) {
+    const b = bars[t], w = frames.wIdx[t], m = frames.mIdx[t];
+    const step = w >= 0 ? phaseRun.steps[w] : null;
+    const past = phaseRun.transitions.filter((x) => x.wIndex <= w);
+    const last = past.length ? past[past.length - 1] : null;
+    const isLast = t === bars.length - 1;
+    const runW = frames.wOfD[t];
+    const phaTam = isLast && runW > w && runW < phaseRun.steps.length ? phaseRun.steps[runW].phase : null;
+    const lab = granville2.label[t];
+    const s2 = suit[t];
+    const z = zones[t];
+    const lech = phaLech(phaseD[t], stages[t] ?? "NA");
+    const rec = {
+      ma,
+      ngay: b.date.slice(0, 10),
+      as_of: opts.asOf ?? `${b.date.slice(0, 10)}T15:00:00+07:00`,
+      phien_ban: { quy_tac: CONG0_RULE_VERSION, cau_hinh: cfgHash, du_lieu: dataHash },
+      chi_bao: {
+        d1: { ma: nn(d1.ma[t]), atr: nn(d1.atr[t]), do_doc: nn(d1.slope[t]), xu_huong: d1.trend[t], do_lech: nn(d1.dev[t]) },
+        w1: { ma: w >= 0 ? nn(w1.ma[w]) : null, atr: w >= 0 ? nn(w1.atr[w]) : null, do_doc: w >= 0 ? nn(w1.slope[w]) : null, xu_huong: w >= 0 ? w1.trend[w] : null, do_lech: w >= 0 ? nn(w1.dev[w]) : null, tam: false }
+      },
+      tin_hieu: { nhan: lab === "XUNG_DOT" ? null : lab, thoa: granville2.thoa[t], su_kien: !!granville2.event[t], xung_dot: lab === "XUNG_DOT" },
+      pha: {
+        ma: phaseD[t],
+        so_nen_o_pha: step ? step.soNen : 0,
+        chuyen_gan_nhat: last ? { tu: last.from, kieu: last.kind, ngay: last.date.slice(0, 10) } : null,
+        bat_thuong: !!step?.batThuong,
+        tam: false,
+        pha_tam: phaTam
+      },
+      weinstein: { giai_doan: stageNumber(stages[t] ?? "NA"), pha_lech: lech },
+      muc_phu_hop: s2 ? { goc: SUIT_VI[s2.goc], cuoi: SUIT_VI[s2.cuoi], ly_do_ha_bac: s2.ly_do_ha_bac } : null,
+      co: {
+        ket_tran: limits.known[t] ? limits.ketTran[t] : null,
+        ket_san: limits.known[t] ? limits.ketSan[t] : null,
+        thanh_khoan_thap: lowLiq[t],
+        mau_hinh: patternFlagsAt(patterns, t, cfg),
+        nz: s2?.co_nz ?? [],
+        pha_lech_s4: !!s2?.pha_lech_s4
+      },
+      vung_dieu_chinh: z ? { muc: z.muc, do_sau: z.doSau, goc: z.goc, goc_ngay: z.gocNgay.slice(0, 10), tam: z.tam, tuoi: z.tuoi, bat_dau: z.batDau.slice(0, 10) } : null,
+      khung: { thang: frameOut(frames.mn, m, false), tuan: frameOut(w1, w, false), ngay: frameOut(d1, t, false), dong_thuan: agree[t].code, tuoi_phien: agreeAge[t] },
+      nhan_bang_chung: "MO_TA",
+      tuyen_bo: TUYEN_BO
+    };
+    return rec;
+  }
+  function summaryAt(t) {
+    if (!bars.length || t < 0 || t >= bars.length) return null;
+    const r = record(t);
+    let evT = -1;
+    for (let j = t; j >= 0 && t - j < cfg.HORIZON; j--) if (granville2.event[j]) {
+      evT = j;
+      break;
+    }
+    let buyRecent = false, buyPos = false;
+    for (let j = t; j >= 0 && t - j < cfg.HORIZON; j--) {
+      const e = granville2.event[j];
+      if (e && e[0] === "M") {
+        buyRecent = true;
+        if (isPositiveSuit(suit[j]?.goc)) buyPos = true;
+      }
+    }
+    const z = zones[t];
+    return {
+      ma,
+      asOf: r.ngay,
+      pha: r.pha.ma,
+      phaTam: r.pha.pha_tam,
+      soNen: r.pha.so_nen_o_pha,
+      batThuong: r.pha.bat_thuong,
+      giaiDoan: stages[t] ?? "NA",
+      phaLech: r.weinstein.pha_lech,
+      vung: z ? { muc: z.muc, doSau: Math.round(z.doSau * 100) / 100, tuoi: z.tuoi, tam: z.tam } : null,
+      suKien: evT >= 0 ? { nhan: granville2.event[evT], ngay: bars[evT].date.slice(0, 10), cachPhien: t - evT, goc: suit[evT] ? SUIT_VI[suit[evT].goc] : null, cuoi: suit[evT] ? SUIT_VI[suit[evT].cuoi] : null } : null,
+      suKienMuaGanDay: buyRecent,
+      suKienMuaPhuHop: buyPos,
+      co: { nz: evT >= 0 ? suit[evT]?.co_nz ?? [] : [], mauHinh: r.co.mau_hinh, thanhKhoanThap: r.co.thanh_khoan_thap, ketGia: !!(r.co.ket_tran || r.co.ket_san) },
+      khung: { m: r.khung.thang.huong, w: r.khung.tuan.huong, d: r.khung.ngay.huong, dongThuan: r.khung.dong_thuan }
+    };
+  }
+  return {
+    ma,
+    cfg,
+    sw,
+    cfgHash,
+    dataHash,
+    bars,
+    frames,
+    granville: granville2,
+    blocked,
+    limits,
+    lowLiq,
+    swingsW,
+    wobs,
+    phaseRun,
+    phaseD,
+    agree,
+    stages,
+    suit,
+    zones,
+    patterns,
+    record,
+    latest: () => bars.length ? record(bars.length - 1) : null,
+    summary: () => summaryAt(bars.length - 1),
+    summaryAt
+  };
+}
+
+// src/lib/quant-core/cong0/gate1/hjoin.ts
+var LEDGER_PREFIX = [
+  ["SCR_CS_", "camslim"],
+  ["SCR_BB_", "base-breakout"],
+  ["SCR_CV_BUY_", "convergence"],
+  ["SCR_SEPA_", "sepa"],
+  ["SCR_PAT_BUY", "pattern"],
+  ["SCR_PAT_W_BUY", "pattern"]
+];
+function filterOfSignal(signal, direction) {
+  if (direction != null && direction < 0) return null;
+  const hit = LEDGER_PREFIX.find(([p]) => signal.startsWith(p));
+  return hit ? hit[1] : null;
+}
+function part2FromLedger(rows) {
+  const out = [];
+  for (const r of rows) {
+    const f = filterOfSignal(String(r.signal ?? ""), r.direction);
+    if (!f || !r.symbol || !r.signal_date) continue;
+    out.push({ ma: String(r.symbol).toUpperCase(), date: String(r.signal_date).slice(0, 10), filter: f, signal: r.signal });
+  }
+  return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ma < b.ma ? -1 : a.ma > b.ma ? 1 : 0);
+}
 export {
+  CAU_HINH_V04 as CONG0_CONFIG,
+  CONG0_RULE_VERSION,
+  TUYEN_BO as CONG0_TUYEN_BO,
   CONVERGENCE,
   CONVERGENCE_VERSION,
   ENGINE_VERSION,
@@ -7274,6 +8199,7 @@ export {
   WY_SCREEN_ENGINE,
   WY_SCREEN_VERSION,
   alignMatrix,
+  analyzeCong0,
   analyze3 as analyzeMtf3,
   analyzeStructureMtf,
   analyzeTf as analyzeStructureTf,
@@ -7293,12 +8219,15 @@ export {
   decisionAt as decision3At,
   elliott3,
   evaluateLifecycle,
+  filterOfSignal,
   liveStability,
   minutesToH1,
   mtfTriggerAt as mtf3TriggerAt,
   obNearScreen,
   obOutcome,
   obProbability,
+  part1FromSummary,
+  part2FromLedger,
   patternStatusAt,
   priorRate,
   randomWalkHitProb,
@@ -7316,5 +8245,6 @@ export {
   outcomeOf as v4OutcomeOf,
   scenarioOf as v4ScenarioOf,
   verdictLabel,
+  waitingForPattern,
   wyckoffProScreen
 };
