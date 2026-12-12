@@ -50,9 +50,32 @@ export function superSmoother(x: number[], period: number): number[] {
   return out;
 }
 
+/**
+ * Bảng tra cho DFT (12/12/2026, hiệu năng): cửa sổ Hann và cos/sin(ωt) chỉ phụ thuộc vị trí trong cửa sổ, không phụ thuộc thanh i,
+ * nên tính MỘT lần cho mỗi bộ tham số thay vì ~3 triệu lần gọi hàm lượng giác mỗi mã. Cùng biểu thức, cùng thứ tự cộng -> kết quả trùng
+ * từng bit với cách tính cũ (test "bảng tra trùng từng bit"). Không đổi công thức hay tham số.
+ */
+interface DftTables { win: number; hann: Float64Array; cos: Float64Array[]; sin: Float64Array[] }
+const TABLES = new Map<string, DftTables>();
+function dftTables(p: TimeCycleParams): DftTables {
+  const win = Math.round(p.windowMult * p.maxPeriod), key = `${win}|${p.minPeriod}|${p.maxPeriod}`;
+  const hit = TABLES.get(key);
+  if (hit) return hit;
+  const hann = new Float64Array(win), cos: Float64Array[] = [], sin: Float64Array[] = [];
+  for (let m = 0; m < win; m++) hann[m] = 0.5 - 0.5 * Math.cos((TAU * (m + 0.5)) / win);
+  for (let P = p.minPeriod; P <= p.maxPeriod; P++) {
+    const w = TAU / P, c = new Float64Array(win), s = new Float64Array(win);
+    for (let m = 0; m < win; m++) { const t = m - (win - 1); c[m] = Math.cos(w * t); s[m] = Math.sin(w * t); }
+    cos.push(c); sin.push(s);
+  }
+  const tb = { win, hann, cos, sin };
+  TABLES.set(key, tb);
+  return tb;
+}
+
 /** Phân tích một thanh, chỉ dùng filt[0..i]. */
 function analyzeAt(filt: number[], i: number, p: TimeCycleParams, periodHist: number[]): TimeCycleBar {
-  const win = Math.round(p.windowMult * p.maxPeriod);
+  const tb = dftTables(p), win = tb.win;
   const empty: TimeCycleBar = { index: i, period: null, strength: 0, phaseDeg: null, x: null, y: null, z: 0, state: "KHONG_RO", nextTrough: null };
   const warm = win + p.maxPeriod; // bỏ đoạn khởi động của bộ lọc
   if (i < warm) return empty;
@@ -60,13 +83,12 @@ function analyzeAt(filt: number[], i: number, p: TimeCycleParams, periodHist: nu
   let best = -1, bestP = 0, total = 0, bestA = 0, bestB = 0;
   const powers: number[] = [];
   for (let P = p.minPeriod; P <= p.maxPeriod; P++) {
-    const w = TAU / P;
+    const cs = tb.cos[P - p.minPeriod], sn = tb.sin[P - p.minPeriod];
     let re = 0, im = 0;
-    for (let k = start; k <= i; k++) {
-      const t = k - i; // t = 0 tại thanh cuối
-      const h = 0.5 - 0.5 * Math.cos((TAU * (k - start + 0.5)) / win);
-      re += h * filt[k] * Math.cos(w * t);
-      im += h * filt[k] * Math.sin(w * t);
+    for (let m = 0; m < win; m++) { // m = k − start; t = k − i = m − (win − 1), t = 0 tại thanh cuối
+      const hf = tb.hann[m] * filt[start + m];
+      re += hf * cs[m];
+      im += hf * sn[m];
     }
     const pw = re * re + im * im;
     powers.push(pw);
