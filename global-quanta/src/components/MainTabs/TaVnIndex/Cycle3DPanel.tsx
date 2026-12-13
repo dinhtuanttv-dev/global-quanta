@@ -25,7 +25,7 @@ function Detail({ symbol, onSelectTicker }: { symbol: string; onSelectTicker?: (
         <ConsensusChip row={data.row} />
         <span className="text-slate-500">phiên {data.asOf ?? "—"}</span>
       </div>
-      <Suspense fallback={<p className="text-[11px] text-slate-500">Đang tải bảng 3D…</p>}><Cycle3DCube trajectory={data.trajectory} history={data.history} symbol={symbol} live={data.row} /></Suspense>
+      <Suspense fallback={<p className="text-[11px] text-slate-500">Đang tải bảng 3D…</p>}><Cycle3DCube trajectory={data.trajectory} history={data.history} structure={data.structure} symbol={symbol} live={data.row} /></Suspense>
       <div className="space-y-1 rounded-lg border border-slate-800/60 bg-q-surface p-2 text-[11px]">
         <table className="w-full text-left">
           <thead><tr className="text-slate-500"><th>Trường phái (Tuần)</th><th>Nhãn</th><th>Trạng thái</th></tr></thead>
