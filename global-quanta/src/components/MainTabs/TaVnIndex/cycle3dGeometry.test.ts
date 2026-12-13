@@ -1,7 +1,7 @@
 // Hình học của bảng 3D (thuần, không cần DOM): biên trục, phép chiếu, số phần tử vẽ, kiểm tra khớp giá, cách tô mặc định.
 import { describe, expect, it } from "vitest";
 import type { TrajPoint } from "../../../lib/quant-core/cycle3d";
-import { axisRange, cyclePoints, defaultColorBy, geometry2d, geometry3d, priceChecks, projector, toneCoverage, xTickIdx, VIEW_W, VIEW_H } from "./cycle3dGeometry";
+import { axisRange, cyclePoints, defaultColorBy, stageRuns, wyckoffEvents, zoneSpans, geometry2d, geometry3d, priceChecks, projector, toneCoverage, xTickIdx, VIEW_W, VIEW_H } from "./cycle3dGeometry";
 
 const pt = (i: number, y: number, z: number, ohlc = true): TrajPoint => {
   const ma30 = 10000, close = ma30 * (1 + y / 100);
@@ -157,5 +157,36 @@ describe("trục Chu kỳ (lớp cấu trúc)", () => {
     expect(g.neutral).toEqual([]);
     expect(g.ticks.some((t) => t.t.endsWith("%"))).toBe(true);
     expect(g.segs.length).toBe(9);
+  });
+});
+
+describe("lớp cấu trúc trên biểu đồ giá: vùng, sự kiện Wyckoff, dải giai đoạn", () => {
+  const P = Array.from({ length: 12 }, (_, i) => ({ date: `2026-02-${String(1 + i).padStart(2, "0")}`, open: 100, high: 110 + i, low: 90 - i, close: 100, ma30: 100, y: 0, z: 0, q: "TREN_LEN" as const }));
+  const sw = (stage: 0 | 1 | 2 | 3 | 4, sub: string | null) => ({ date: "", stage, sub, conf: 1, age: 1, quad: 1, quadRaw: 1, y: 0, z: 0, rs: 0, vr: 1, s30: 0, flags: [] }) as never;
+  const st = P.map((p, j) => ({ ...(sw(j < 3 ? 4 : j < 8 ? 1 : 2, j < 3 ? "4C" : j === 3 ? "1A" : j < 8 ? "1B" : "2A") as object), date: p.date })) as never[];
+  const zone = (o: object) => ({ id: "z1", type: "A", openedDate: P[4].date, startDate: P[3].date, endDate: P[7].date, top: 112, bottom: 85, pivot: 112, springLow: null, upthrustHigh: null, status: "broke_up", exitDate: P[8].date, ...o }) as never;
+  it("vùng: chỉ số tuần đầu, cuối; vùng mở kéo tới tuần cuối; vùng ngoài cửa sổ bị bỏ", () => {
+    expect(zoneSpans(P, [zone({})]).map((s) => [s.i0, s.i1])).toEqual([[3, 8]]);
+    expect(zoneSpans(P, [zone({ status: "open", exitDate: null })]).map((s) => [s.i0, s.i1])).toEqual([[3, 11]]);
+    expect(zoneSpans(P, [zone({ startDate: "2025-01-01", endDate: "2025-02-01", exitDate: "2025-02-01" })])).toEqual([]);
+    expect(zoneSpans(P, [zone({ startDate: "2026-03-01", endDate: "2026-03-08", exitDate: null, status: "open" })])).toEqual([]);
+  });
+  it("SC ở tuần đầu 1A sau giai đoạn 4; Spring đúng tuần có đáy bằng đáy spring; SOS ở tuần phá lên; UTAD ở vùng phân phối", () => {
+    const ev = wyckoffEvents(P, st, [zone({ springLow: P[5].low }), zone({ id: "z2", type: "T", startDate: P[8].date, endDate: P[11].date, exitDate: null, status: "open", upthrustHigh: P[10].high })]);
+    expect(ev.map((e) => [e.kind, e.i])).toEqual([["SC", 3], ["Spring", 5], ["SOS", 8], ["UTAD", 10]]);
+    // Đáy spring không trùng tuần nào trong vùng: không gắn nhãn (không đoán).
+    expect(wyckoffEvents(P, st, [zone({ springLow: 12.3, status: "open", exitDate: null })]).map((e) => e.kind)).toEqual(["SC"]);
+  });
+  it("dải giai đoạn: các đoạn liên tiếp; geometry2d có dải, hộp, nhãn khi có lớp cấu trúc và không có gì khi không có", () => {
+    expect(stageRuns(st).map((r) => [r.tone, r.i0, r.i1])).toEqual([["GD4", 0, 2], ["GD1", 3, 7], ["GD2", 8, 11]]);
+    const tones = P.map(() => "GD1" as const);
+    const g = geometry2d(P, tones, { sel: 0, pivots: [], events: [], st, zones: [zone({})], wyckoff: [{ i: 8, kind: "SOS" }] });
+    expect(g.stageBand.length).toBe(12);
+    expect(g.stageLabels.map((l) => l.t)).toEqual(["GĐ1", "GĐ2"]);
+    expect(g.zones.length).toBe(1);
+    expect(g.zones[0].w).toBeCloseTo(((590 - 40) / 12) * 6, 6);
+    expect(g.wyckoff[0]).toMatchObject({ t: "SOS", above: true });
+    const g0 = geometry2d(P, tones, { sel: 0, pivots: [], events: [] });
+    expect([g0.stageBand, g0.stageLabels, g0.zones, g0.wyckoff]).toEqual([[], [], [], []]);
   });
 });
