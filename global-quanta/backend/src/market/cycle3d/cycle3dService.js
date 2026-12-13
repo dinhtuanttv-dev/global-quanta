@@ -39,7 +39,7 @@ export function pushLech(prev, wDate, lech) {
 }
 
 export function createCycle3dService({ service, corporateActions, cong0 = null, features = { cong0: false, cycle3d: true }, now = Date.now,
-  disk = createStructureDisk(), seriesSource = null, schools = undefined, warnMs = 60_000, warnHeapMb = 350, log = console }) {
+  disk = createStructureDisk(), seriesSource = null, schools = undefined, warnMs = 60_000, warnHeapMb = 350, phaSymbols = undefined, log = console }) {
   const store = service.store;
   let memo = null;
 
@@ -81,7 +81,9 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     return p;
   }
   async function computeDetail(ma) {
-    const long = !!features.cycle3dPha;
+    // Lớp cấu trúc chỉ cho mã trong FEATURE_CYCLE3D_PHA_SYMBOLS khi danh sách được đặt (bật dần); mã khác y như công tắc tắt.
+    const pha = !!features.cycle3dPha && (!phaSymbols || phaSymbols.has(ma));
+    const long = pha;
     const load = await (seriesSource ?? createScreenerSeries(long ? { store, corporateActions, historyDays: STRUCTURE_DAYS } : { store, corporateActions })).prepare([ma]);
     const r = await load(ma);
     const all = toCong0Bars(r?.bars ?? []);
@@ -119,7 +121,7 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     // Lớp cấu trúc (lõi v1.2: 11 pha con, vùng củng cố, kịch bản, trục Y cấu trúc / Z động lượng). Chỉ khi FEATURE_CYCLE3D_PHA bật;
     // tắt thì không có trường `structure` và chi tiết y như main. Lỗi thì bỏ trường, phần còn lại vẫn gửi.
     let structure;
-    if (features.cycle3dPha) {
+    if (pha) {
       try {
         structure = Q.cycle3dStructureView({ symbol: ma, daily: all, index: (await indexBars()) ?? undefined, exchange, weeks: 104, lastClosed: trajectory.lastClosed }) ?? undefined;
       } catch (e) { log.warn?.(`[cycle3d] lớp cấu trúc ${ma}: ${e?.message ?? e}`); structure = undefined; }

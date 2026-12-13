@@ -157,6 +157,28 @@ test("detail: FEATURE_CYCLE3D_PHA bật nạp 5 năm cho lớp cấu trúc, như
   assert.ok(short3.structure.weeks.filter((w) => w.y === null).length >= structure.weeks.filter((w) => w.y === null).length);
 });
 
+test("detail: FEATURE_CYCLE3D_PHA_SYMBOLS bật dần -> mã trong danh sách có lớp cấu trúc, mã ngoài danh sách y như công tắc tắt", async () => {
+  const series = { FPT: dailySeries(3), HPG: dailySeries(5) };
+  const make = (features, phaSymbols) => {
+    const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }, { ticker: "HPG", exchange: "HOSE" }] } }]]);
+    const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {} };
+    const service = { store, async getOhlcv() { return { bars: series.FPT.map((b) => ({ ...b, close: b.close / 30 })) }; } };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-sym-"));
+    return createCycle3dService({ service, features, now: () => NOW, phaSymbols, disk: createStructureDisk({ dir, log: { warn() {}, info() {} } }),
+      seriesSource: { async prepare() { return async (t) => ({ bars: series[t] }); } }, log: { warn() {} } });
+  };
+  const staged = make({ cong0: true, cycle3d: true, cycle3dPha: true }, new Set(["FPT"]));
+  const off = make({ cong0: true, cycle3d: true });
+  const fpt = await staged.detail("FPT");
+  assert.ok(fpt.structure && fpt.structure.weeks.length > 0, "FPT trong danh sách: có lớp cấu trúc");
+  const hpg = await staged.detail("HPG");
+  assert.equal("structure" in hpg, false, "HPG ngoài danh sách: không có lớp cấu trúc");
+  assert.deepEqual(hpg, await off.detail("HPG"));
+  // Không đặt danh sách: mọi mã có lớp cấu trúc như trước.
+  const all = make({ cong0: true, cycle3d: true, cycle3dPha: true });
+  assert.ok((await all.detail("HPG")).structure);
+});
+
 test("detail: VN-Index lỗi -> lớp cấu trúc vẫn có, RS bỏ (hasIndex false)", async () => {
   const series = { FPT: dailySeries(3) };
   const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }] } }]]);
