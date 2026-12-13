@@ -22,8 +22,8 @@ vi.mock("../../../hooks/useSepaIntraday", () => ({ useSepaIntraday: () => ({ liv
   ] } }) }));
 vi.mock("../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: () => ({ data: undefined }) }));
 // Công tắc Gateway: mặc định như main (Cổng 0 bật, Cycle3D tắt); test cột theo công tắc đổi giá trị rồi trả lại.
-const { feat } = vi.hoisted(() => ({ feat: { cong0: true, cycle3d: false } }));
-vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => feat, FEATURES_DEFAULT: { cong0: true, cycle3d: false } }));
+const { feat } = vi.hoisted(() => ({ feat: { cong0: true, cycle3d: false, journal: false } }));
+vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => feat, FEATURES_DEFAULT: { cong0: true, cycle3d: false, journal: false } }));
 
 const { default: SepaPanel } = await import("./SepaPanel");
 const { sizePosition } = await import("./SepaDeepPanel");

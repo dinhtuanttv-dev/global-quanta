@@ -43,6 +43,9 @@ describe("từ vựng bằng chứng", () => {
     expect(["VALIDATED", "PASS", "passed", "EXPERIMENTAL", "PENDING", "DESCRIPTIVE", "FAIL", "Failed", "MO_TA", "", "GREAT", null].map((x) => toEvidence(x)))
       .toEqual(["DA_KIEM_DINH", "DA_KIEM_DINH", "DA_KIEM_DINH", "THU_NGHIEM", "MO_TA", "MO_TA", "KHONG_DAT", "KHONG_DAT", "MO_TA", "MO_TA", "MO_TA", "MO_TA"]);
   });
+  it("K1: nhãn sổ Elite EVIDENCE / EXPLORATORY / INSUFFICIENT", () => {
+    expect(["EVIDENCE", "exploratory", "Insufficient"].map((x) => toEvidence(x))).toEqual(["DA_KIEM_DINH", "THU_NGHIEM", "KHONG_KET_LUAN"]);
+  });
   it("chỉ DA_KIEM_DINH mới được làm cổng", () => {
     expect(["MO_TA", "THU_NGHIEM", "DA_KIEM_DINH", "KHONG_DAT", "KHONG_KET_LUAN"].map((e) => mayGate(e as "MO_TA"))).toEqual([false, false, true, false, false]);
   });

@@ -80,6 +80,11 @@ import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./marke
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
 import { createAuthRouter } from "./routes/auth.js";
+import { createJournalRouter } from "./routes/journal.js";
+import { createJournalService } from "./journal/journalService.js";
+import { createPositionRisk, createSignalLedgerReader } from "./journal/journalDeps.js";
+import { parseKek } from "./journal/journalCrypto.js";
+import { burnPasswordCheck as journalBurn, hashPassword as journalHash, verifyPassword as journalVerify } from "./auth/crypto.js";
 import { createHeapProfileRouter } from "./routes/heapProfile.js";
 import { createUserFilters } from "./market/elite/userFilters.js";
 import { SPEC_BY_ID } from "./market/elite/signalRegistry.js";
@@ -545,6 +550,20 @@ app.use("/api/elite/ai-room", createResearchRoomRouter({ getRoom: getResearchRoo
     return getMarketRuntime().service.cache.wrap("ai-room:observation:" + ticker + ":" + status.publication, 30_000,
       () => selectResearchProjection(ticker, getResearchRoom().capture));
   } }));
+// J3 + JK (13/12/2026): Nhật ký giao dịch — sau công tắc FEATURE_JOURNAL (mặc định tắt -> mọi đường 404). Khoá chủ JOURNAL_KEK
+// đọc một lần; thiếu / sai độ dài thì Nhật ký báo "chưa cấu hình" (503), không ảnh hưởng phần còn lại. Gắn TRƯỚC /api/elite.
+let journalService = null;
+const getJournalService = () => (journalService ??= createJournalService({
+  store: getMarketRuntime().store, kek: parseKek(process.env.JOURNAL_KEK),
+  hashPassword: journalHash, verifyPassword: journalVerify, burnPasswordCheck: journalBurn,
+  signalLedger: createSignalLedgerReader({ store: getMarketRuntime().store }),
+  positionRisk: createPositionRisk({ store: getMarketRuntime().store, adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses }),
+}));
+app.use("/api/elite/journal", createJournalRouter({
+  getService: getJournalService, getFeatures: () => { try { return getMarketRuntime()?.features; } catch { return undefined; } },
+  verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId,
+  findUserIdByEmail: async (email) => (await getMarketRuntime().auth.listUsers()).find((u) => String(u.email).toLowerCase() === email)?.id ?? null,
+}));
 app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileFa: getEliteProfileFa, getDilution: getEliteDilution, getHlWatch: getEliteHlWatch, getPanel: getElitePanel, getLeadership: getEliteLeadership, getScannerItem: eliteScannerItem, getEvolution: () => getEliteEvolution(), getProfile: () => getEliteProfileSnapshot(), getCashGate, getEvidence: getEliteEvidence, getDecision: getEliteDecision, getChatTools: getEliteChatTools, getRisk: getEliteRisk, getRetro: getEliteRetro, getBuyTiming: getEliteBuyTiming, getEliteZones, getToShadow: () => getMarketRuntime().eliteToShadow ?? null, getHlLedger: () => getMarketRuntime().hlLedger ?? null, getUserFilters,
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId, knownSignals: new Set(SPEC_BY_ID.keys()) }));
 // Bộ não Thần Đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho Thần Đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.

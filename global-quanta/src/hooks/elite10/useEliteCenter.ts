@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { fetchMarketJson } from "../../services/marketDataClient";
+import { ELITE_PANEL_KEY, ELITE_RISK_KEY, fetchElitePanel, fetchEliteRisk, type ElitePanelDoc } from "./eliteFetchers";
 import type { DecisionTicker, EliteDecision, EliteEvidence, PanelTicker } from "../../lib/elite10/decisionTypes";
 
 // Trung tâm quyết định Elite 10 (Gateway /api/elite/*). Dữ liệu dựng 1 lần/phiên sau 17:00 giờ VN -> làm mới 30 phút/lần.
@@ -29,12 +30,13 @@ export function useEliteLeadership(ticker: string | null) {
 }
 
 /** Bảng tín hiệu đầy đủ của phiên mới nhất (để tính phân vị của một mã trong vũ trụ). */
+// J0 (13/12/2026): hàm tải dùng chung với Command Deck nằm ở eliteFetchers.ts (cùng khoá SWR thì cùng hàm tải).
 export function useElitePanel() {
-  return useSWR<{ date: string; rows: { ticker: string; icb?: { l1?: string; l2?: string; l3?: string } | null; sector?: string | null; values: Record<string, number | null> }[] }>("elite-panel", () => fetchMarketJson("/api/elite/panel"), OPTS);
+  return useSWR<ElitePanelDoc>(ELITE_PANEL_KEY, fetchElitePanel, OPTS);
 }
 
 export function useEliteRisk(enabled = true) {
-  return useSWR<import("../../lib/elite10/decisionTypes").EliteRisk>(enabled ? "elite-risk" : null, () => fetchMarketJson("/api/elite/risk"), OPTS);
+  return useSWR<import("../../lib/elite10/decisionTypes").EliteRisk>(enabled ? ELITE_RISK_KEY : null, fetchEliteRisk, OPTS);
 }
 
 /** Sổ theo dõi tiến: mặc định = sổ chính thức; book "flow" = sổ danh mục Elite dòng tiền (cũ). `enabled = false` -> không gọi. */

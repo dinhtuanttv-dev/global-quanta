@@ -565,7 +565,7 @@ router.get("/structure-summary", handle(async (req, res) => {
 // Công tắc tính năng hiện hành (giao diện đọc để ẩn / hiện Phần 1, cột "Pha v0.4", tab Chu kỳ 3D). Chỉ đúng / sai, không lộ giá trị biến môi trường.
 router.get("/features", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=60");
-  res.json(getMarketRuntime().features ?? { cong0: true, cycle3d: false });
+  res.json(getMarketRuntime().features ?? { cong0: true, cycle3d: false, journal: false });
 }));
 const gated = (res, rt, key) => { const g = featureGate(rt.features, key); if (g) res.status(g.status).json(g.body); return Boolean(g); };
 router.get("/cong0-summary", handle((req, res) => {

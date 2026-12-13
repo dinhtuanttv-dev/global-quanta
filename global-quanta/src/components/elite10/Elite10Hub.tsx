@@ -12,6 +12,8 @@ import EliteAiRoom from "./center/EliteAiRoom";
 import EvidenceLedgerTab from "./center/EvidenceLedgerTab";
 import AiBrainCard from "./center/AiBrainCard";
 import RiskTab from "./center/RiskTab";
+import JournalTab from "./journal/JournalTab";
+import { useMarketFeatures } from "../../hooks/useMarketFeatures";
 import ProfileHeader, { type ProfileView } from "./profile/ProfileHeader";
 import CompanyProfileCard from "./profile/CompanyProfileCard";
 import EventsProfileCard from "./profile/EventsProfileCard";
@@ -21,7 +23,7 @@ import { useEliteDecision, useElitePanel } from "../../hooks/elite10/useEliteCen
 import { sortedPicks } from "./center/evidenceRoom/PortfolioRail";
 import { focusTickers } from "./center/HlFocusFrame";
 import { defaultProfileTicker } from "../../lib/elite10/profileDefault";
-import { BookCheck, BrainCircuit, Gauge, ScanSearch, ShieldAlert, type LucideIcon } from "lucide-react";
+import { BookCheck, BookOpen, BrainCircuit, Gauge, ScanSearch, ShieldAlert, type LucideIcon } from "lucide-react";
 import { GlassSubtabs, GlassTabShell, glassTabId } from "../shared/glass";
 import "./elite10.css";
 
@@ -77,19 +79,22 @@ export default function Elite10Hub() {
   const focusHl = useAppStore((s) => s.focusHl);
   const inFocusList = useMemo(() => Boolean(decisionDoc && focusTickers(decisionDoc).tickers.includes(current)), [decisionDoc, current]);
   const openFocus = () => { focusHl(current); setSub("board"); focusTab("board"); };
+  // J1 (13/12/2026): bật FEATURE_JOURNAL -> tab con "Rủi ro danh mục" thành "Nhật ký" (rủi ro danh mục nằm trong Nhật ký). Tắt -> y như cũ.
+  const { journal: journalOn } = useMarketFeatures();
+  const subs = useMemo(() => (journalOn ? SUBS.map((x) => (x.id === "risk" ? { ...x, label: "Nhật ký", icon: BookOpen } : x)) : SUBS), [journalOn]);
 
   return (
     // Đồng bộ giao diện PR-5 (08/12): vỏ kính chuẩn + GlassSubtabs (viên thuốc, biểu tượng, phím ←/→/Home/End; id elite10-*-tab giữ nguyên).
     <GlassTabShell className="elite10-hub" testId="elite10-hub">
       <GlassSubtabs ariaLabel="Elite 10" idPrefix="elite10" value={sub} onChange={setSub}
-        items={SUBS.map((x) => ({ id: x.id, label: x.label, icon: <x.icon /> }))} />
+        items={subs.map((x) => ({ id: x.id, label: x.label, icon: <x.icon /> }))} />
       <section id={`elite10-${sub}-panel`} role="tabpanel" aria-labelledby={`elite10-${sub}-tab`} className="flex flex-col gap-3">
         {sub === "board" && <DecisionBoard onOpenTicker={open} onNavigateToEvidence={goToEvidence} />}
         {(aiOpened || sub === "ai") && <div hidden={sub !== "ai"} data-testid="elite10-ai-keepalive">
           <EliteAiRoom defaultTicker={ticker ?? globalTicker} active={sub === "ai"} />
         </div>}
         {sub === "evidence" && <EvidenceLedgerTab />}
-        {sub === "risk" && <RiskTab />}
+        {sub === "risk" && (journalOn ? <JournalTab /> : <RiskTab />)}
         {sub === "profile" && (
           <>
             <div className="tw-scope flex flex-wrap items-center gap-1 text-[11px]" role="group" aria-label="Chế độ hồ sơ">

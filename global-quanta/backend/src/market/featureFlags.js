@@ -4,16 +4,18 @@
 //                      Chỉ "0/false/off/no" mới tắt: job scanCong0 không đăng ký, route /api/market/cong0-* trả 404, giao diện ẩn Phần 1 và cột "Pha v0.4".
 //   FEATURE_CYCLE3D=1  bật lớp pha thống nhất cycle3d v1.3 (job gộp scanPhaseStack, route /api/market/cycle3d-*). Mặc định TẮT.
 //                      Bật cycle3d thì job gộp tính luôn Cổng 0 trong cùng vòng quét (Cổng 0 chỉ tính một lần mỗi mã).
+//   FEATURE_JOURNAL=1  bật tab Nhật ký giao dịch (J1–J9, 13/12/2026): route /api/elite/journal/* và tab con "Nhật ký" thay "Rủi ro danh mục".
+//                      Mặc định TẮT: route trả 404, giao diện giữ tab "Rủi ro danh mục" như main. Cần thêm JOURNAL_KEK (xem docs/journal/README.md).
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
@@ -72,6 +74,7 @@ export function phaseJobs({ features, cong0, cycle3d, cong0Schedule, cycle3dSche
 const GATE_MSG = {
   cong0: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).",
   cycle3d: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).",
+  journal: "Nhật ký chưa bật trên Gateway (FEATURE_JOURNAL).",
 };
 /** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
 export function featureGate(features, key) {
