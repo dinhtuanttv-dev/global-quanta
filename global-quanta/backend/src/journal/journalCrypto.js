@@ -31,7 +31,8 @@ function seal(key, plaintext, aad) {
 
 function open(key, box, aad) {
   try {
-    const d = createDecipheriv("aes-256-gcm", key, Buffer.from(box.n, "base64url"));
+    // authTagLength 16: không nhận thẻ xác thực bị cắt ngắn (Node mặc định chấp nhận thẻ ngắn hơn).
+    const d = createDecipheriv("aes-256-gcm", key, Buffer.from(box.n, "base64url"), { authTagLength: 16 });
     d.setAAD(Buffer.from(aad));
     d.setAuthTag(Buffer.from(box.t, "base64url"));
     return Buffer.concat([d.update(Buffer.from(box.c, "base64url")), d.final()]);

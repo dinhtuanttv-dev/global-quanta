@@ -20,20 +20,25 @@ Dữ liệu nằm trong các bảng `journal_*` của kho cục bộ Gateway (�
 
 - Mật khẩu Nhật ký **tách khỏi** mật khẩu đăng nhập, tối thiểu 10 ký tự, băm bằng cùng hàm băm của phần đăng nhập.
 - Mỗi người có một khoá dữ liệu riêng (AES-256-GCM), bọc bằng `JOURNAL_KEK`. Lệnh, cài đặt, báo cáo cuối ngày đều mã hoá trước khi ghi.
+  Đây là mã hoá **trên Gateway**, không phải đầu-cuối: Gateway giải mã khi bạn mở khoá; quản trị đặt lại mật khẩu thì dữ liệu vẫn đọc được.
 - Mở khoá cấp một mã phiên giữ **chỉ trong bộ nhớ trang** (không localStorage, không cookie): tự hết sau 10 phút không dùng, tối đa 2 giờ, khoá khi tab bị ẩn quá 5 phút, khoá khi tải lại trang.
 - Sai 5 lần: tạm khoá 15 phút, mỗi lần tiếp theo gấp đôi, tối đa 24 giờ. Giới hạn 30 lần thử mỗi 15 phút mỗi IP.
 - 10 mã dự phòng (dạng `XXXX-XXXX-XXXX`, mỗi mã dùng một lần) hiện một lần khi đặt mật khẩu. Khôi phục bằng mã: tắt mã 6 số, đăng xuất Nhật ký ở thiết bị khác.
 - Tuỳ chọn mã 6 số (TOTP, ứng dụng xác thực) khi mở khoá.
 - Quên cả mật khẩu và mã dự phòng: quản trị đặt lại mật khẩu (dữ liệu giữ nguyên):
   `POST /api/elite/journal/admin/reset` với `Authorization: Bearer <MARKET_ADMIN_TOKEN>` và thân `{"email": "..."}`.
-- Hoạt động bảo mật (mở khoá, sai mật khẩu, đổi mật khẩu…) ghi 200 dòng gần nhất, xem trong Cài đặt.
+- Hoạt động bảo mật (mở khoá, sai mật khẩu, đổi mật khẩu…) giữ 500 dòng gần nhất, Cài đặt hiện 100 dòng mới nhất.
+- Đăng xuất tài khoản trên trang cũng khoá Nhật ký ngay. Trang tự khoá đúng lúc phiên hết hạn (không chờ lần bấm kế tiếp).
 
 ## 3. Nhập lệnh
 
 - **CSV**: xuất "Sổ lệnh" / "Lịch sử khớp lệnh" từ công ty chứng khoán, mở bằng Excel, *Lưu thành CSV UTF-8*. Chưa đọc trực tiếp `.xlsx`.
-  Tự nhận cột theo tên tiếng Việt / tiếng Anh thường gặp; chọn lại cột nếu sai. Giá dạng nghìn đồng (27,5) tự nhân 1.000 khi trung vị giá < 1.000.
+  Dấu phân cách `,` `;` hoặc tab tự nhận theo cả bảng (kể cả khi đầu file có vài dòng thông tin). Tự nhận cột theo tên tiếng Việt / tiếng Anh
+  thường gặp; chọn lại cột nếu sai. Ngày tháng/ngày/năm (Excel tiếng Anh) tự nhận khi trong cột có ngày > 12; `yyyy-mm-dd`, `yyyy/mm/dd` đều đọc được.
+  Giá dạng nghìn đồng (27,5) tự nhân 1.000 khi trung vị giá < 1.000 — chỉ nhân các dòng có giá < 1.000, dòng đã ghi đủ đồng (27.500) giữ nguyên.
   Lệnh trùng tự bỏ qua. Tối đa 5.000 lệnh mỗi lần.
-- **Nhập tay** một lệnh. Lệnh mua nên có giá cắt lỗ (định nghĩa 1R). Nếu mã đang có trong danh mục Elite HL hôm nay, giao diện gợi ý cắt lỗ của Elite HL.
+- **Nhập tay** một lệnh. Số nhập theo cùng quy tắc với CSV (`95.500`, `95,5`). Hai lệnh giống hệt trong cùng ngày: nhập **giờ khớp** để không bị coi là trùng.
+  Lệnh mua nên có giá cắt lỗ (định nghĩa 1R). Nếu mã đang có trong danh mục Elite HL hôm nay, giao diện gợi ý cắt lỗ của Elite HL.
 - Bộ nhận cột chưa kiểm trên file thật của VPS. **Cần một file mẫu** (đã xoá số tài khoản) để chỉnh tên cột.
 
 ## 4. Thống kê và quy tắc

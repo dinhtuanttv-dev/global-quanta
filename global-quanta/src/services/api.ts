@@ -174,9 +174,13 @@ export async function getAccessToken(): Promise<string | null> {
   return readAuthSession()?.access_token ?? null;
 }
 
+/** Phát khi đăng xuất trên trang này: phần giữ bí mật trong bộ nhớ (mã phiên Nhật ký) tự xoá theo. */
+export const AUTH_SIGNOUT_EVENT = 'gq:auth-signout';
+
 export async function signOut(): Promise<void> {
   const session = readAuthSession();
   clearAuthSession();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_SIGNOUT_EVENT));
   if (!session) return;
   try {
     await fetch(marketUrl('/api/auth/logout'), {

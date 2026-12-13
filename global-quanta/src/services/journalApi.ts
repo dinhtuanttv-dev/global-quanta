@@ -1,7 +1,7 @@
 // Nhật ký giao dịch — gọi Gateway /api/elite/journal/* (J3 + JK, 13/12/2026).
 // Mã mở khoá Nhật ký CHỈ nằm trong bộ nhớ của trang (biến trong mô-đun này): không localStorage, không sessionStorage, không cookie.
 // Tải lại trang, đóng tab, bấm Khoá, ẩn tab quá 5 phút hoặc Gateway báo hết phiên -> phải nhập lại mật khẩu Nhật ký.
-import { getAccessToken } from "./api";
+import { AUTH_SIGNOUT_EVENT, getAccessToken } from "./api";
 import { MarketApiError, fetchMarketJson } from "./marketDataClient";
 import type { Fill, JournalSettings } from "../lib/quant-core/journal";
 import type { FillInput } from "../lib/quant-core/journal/csv";
@@ -25,8 +25,18 @@ export interface SignalTags { lookbackDays: number; ledgerFrom: string | null; i
 export interface ImportResult { added: number; duplicates: number; rejected: { index: number; reason: string }[]; rejectedCount: number }
 
 let session: { token: string; expiresAt: number } | null = null;
+let expiryTimer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
 const emit = () => { for (const l of listeners) l(); };
+/** Hẹn giờ khoá đúng lúc Gateway hết phiên (10 phút không dùng, tối đa 2 giờ): màn hình không còn hiện lệnh khi bỏ máy. */
+function armExpiry() {
+  if (expiryTimer) clearTimeout(expiryTimer);
+  expiryTimer = null;
+  if (!session) return;
+  const ms = session.expiresAt - Date.now();
+  if (!(ms > 0)) { forgetJournalSession(); return; }
+  expiryTimer = setTimeout(armExpiry, Math.min(ms, 2 ** 31 - 1));
+}
 
 /** Theo dõi trạng thái mở / khoá (React useSyncExternalStore). */
 export function subscribeJournal(cb: () => void): () => void { listeners.add(cb); return () => { listeners.delete(cb); }; }
@@ -34,20 +44,26 @@ export function subscribeJournal(cb: () => void): () => void { listeners.add(cb)
 export const isJournalUnlocked = () => session !== null;
 export const journalExpiresAt = () => session?.expiresAt ?? null;
 /** Xoá mã khỏi bộ nhớ ngay (không cần mạng). */
-export function forgetJournalSession() { if (session) { session = null; emit(); } }
-function remember(s: { token: string; expiresAt: string }) { session = { token: s.token, expiresAt: Date.parse(s.expiresAt) }; emit(); }
+export function forgetJournalSession() {
+  if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+  if (session) { session = null; emit(); }
+}
+function remember(s: { token: string; expiresAt: string }) { session = { token: s.token, expiresAt: Date.parse(s.expiresAt) }; emit(); armExpiry(); }
+// Đăng xuất (hoặc đổi người dùng) trên cùng trang -> khoá Nhật ký ngay; trước đây mã phiên còn trong bộ nhớ nên người đăng nhập sau thấy Nhật ký đang mở.
+if (typeof window !== "undefined") window.addEventListener(AUTH_SIGNOUT_EVENT, () => forgetJournalSession());
 
 async function call<T>(path: string, { method = "GET", body, unlocked = true }: { method?: string; body?: unknown; unlocked?: boolean } = {}): Promise<T> {
   const access = await getAccessToken().catch(() => null);
   if (!access) throw new MarketApiError("Cần đăng nhập.", 401, {});
   const headers: Record<string, string> = { authorization: `Bearer ${access}`, "content-type": "application/json" };
   if (unlocked) {
+    if (session && Date.now() >= session.expiresAt) forgetJournalSession();
     if (!session) throw new MarketApiError("Nhật ký đang khoá.", 401, { journalLocked: true });
     headers["x-journal-token"] = session.token;
   }
   try {
     const out = await fetchMarketJson<T & { sessionExpiresAt?: string }>(`${BASE}${path}`, {}, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    if (session && out && typeof out === "object" && typeof out.sessionExpiresAt === "string") session.expiresAt = Date.parse(out.sessionExpiresAt);
+    if (session && out && typeof out === "object" && typeof out.sessionExpiresAt === "string") { session.expiresAt = Date.parse(out.sessionExpiresAt); armExpiry(); }
     return out;
   } catch (e) {
     if (e instanceof MarketApiError && e.status === 401 && e.body?.journalLocked) forgetJournalSession();

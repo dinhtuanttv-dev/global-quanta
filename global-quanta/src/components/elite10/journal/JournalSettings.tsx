@@ -4,7 +4,7 @@ import useSWR from "swr";
 import { journalApi, journalErrorText, type JournalStatus } from "../../../services/journalApi";
 import type { JournalSettings as Settings } from "../../../lib/quant-core/journal";
 import { RecoveryCodes } from "./JournalLock";
-import { JOURNAL_KEYS, fmtDateVi, fmtTimeVi, fmtVnd } from "./useJournal";
+import { JOURNAL_KEYS, fmtDateVi, fmtTimeVi, fmtVnd, numVN } from "./useJournal";
 
 const input = "min-h-[30px] rounded border border-white/15 bg-black/30 px-2 text-[12px] text-slate-100 placeholder:text-slate-500 focus:border-white/40 focus:outline-none";
 const btn = "min-h-[30px] rounded border border-white/20 px-3 text-[12px] font-semibold text-slate-100 hover:border-white/40 disabled:opacity-50";
@@ -21,8 +21,10 @@ function Section({ title, children, testId }: { title: string; children: ReactNo
 const numOrNull = (v: string) => { const t = v.trim().replace(",", "."); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
 
 function TradeSettings({ settings, onSaved }: { settings: Settings; onSaved: () => void }) {
-  const [fee, setFee] = useState(settings.feeRate == null ? "" : String(settings.feeRate * 100));
-  const [tax, setTax] = useState(String(settings.taxRate * 100));
+  // Làm tròn khi hiện tỷ lệ %: 0,0035 × 100 = 0.35000000000000003 trong số thực.
+  const pct = (x: number) => String(Number((x * 100).toFixed(6)));
+  const [fee, setFee] = useState(settings.feeRate == null ? "" : pct(settings.feeRate));
+  const [tax, setTax] = useState(pct(settings.taxRate));
   const [capital, setCapital] = useState(settings.capital == null ? "" : String(settings.capital));
   const [rules, setRules] = useState(settings.rules);
   const [maxRisk, setMaxRisk] = useState(String(Math.round(settings.rules.maxRiskPct * 1000) / 10));
@@ -33,7 +35,7 @@ function TradeSettings({ settings, onSaved }: { settings: Settings; onSaved: () 
   }, [settings.rules]);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setMsg(null);
-    const f = numOrNull(fee), t = numOrNull(tax), c = numOrNull(capital.replace(/\./g, "")), r = numOrNull(maxRisk), p = Number(maxPos);
+    const f = numOrNull(fee), t = numOrNull(tax), c = numVN(capital), r = numOrNull(maxRisk), p = Number(maxPos);
     if (Number.isNaN(f) || Number.isNaN(t) || Number.isNaN(c) || t == null) { setMsg("Có ô nhập không phải số."); return; }
     if (r == null || Number.isNaN(r) || r <= 0 || r > 20) { setMsg("Rủi ro tối đa mỗi lệnh phải trong khoảng 0–20% vốn."); return; }
     if (!Number.isInteger(p) || p < 1 || p > 100) { setMsg("Số vị thế tối đa phải là số nguyên 1–100."); return; }

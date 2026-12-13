@@ -6,7 +6,7 @@ import { FIELD_VI, FILL_FIELDS, REQUIRED_FIELDS, detectMapping, findHeaderRow, p
 import type { Fill } from "../../../lib/quant-core/journal";
 import { useEliteDecision } from "../../../hooks/elite10/useEliteCenter";
 import { sortedPicks } from "../center/evidenceRoom/PortfolioRail";
-import { fmtDateVi, fmtVnd } from "./useJournal";
+import { fmtDateVi, fmtVnd, numVN } from "./useJournal";
 
 const input = "min-h-[30px] rounded border border-white/15 bg-black/30 px-2 text-[12px] text-slate-100 placeholder:text-slate-500 focus:border-white/40 focus:outline-none";
 const btn = "min-h-[30px] rounded border border-white/20 px-3 text-[12px] font-semibold text-slate-100 hover:border-white/40 disabled:opacity-50";
@@ -92,20 +92,20 @@ function CsvImport({ onImported }: { onImported: () => void }) {
 }
 
 function ManualFill({ onSaved, stopHint }: { onSaved: () => void; stopHint: (ticker: string) => number | null }) {
-  const [f, setF] = useState({ ticker: "", side: "B" as "B" | "S", date: today(), qty: "", price: "", fee: "", stop: "", setup: "", note: "" });
+  const [f, setF] = useState({ ticker: "", side: "B" as "B" | "S", date: today(), time: "", qty: "", price: "", fee: "", stop: "", setup: "", note: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const hint = f.side === "B" ? stopHint(f.ticker.trim().toUpperCase()) : null;
-  const n = (v: string) => (v.trim() === "" ? null : Number(v.replace(/\./g, "").replace(",", ".")));
+  const n = numVN;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const fill: FillInput = { ticker: f.ticker.trim().toUpperCase(), side: f.side, date: f.date, time: null, qty: Number(n(f.qty)), price: Number(n(f.price)),
+    const fill: FillInput = { ticker: f.ticker.trim().toUpperCase(), side: f.side, date: f.date, time: f.time.trim() || null, qty: Number(n(f.qty)), price: Number(n(f.price)),
       fee: n(f.fee), tax: null, stop: n(f.stop), setup: f.setup.trim() || null, note: f.note.trim() || null, source: "manual" };
     setBusy(true); setMsg(null);
     try {
       const r = await journalApi.importFills([fill]);
-      setMsg(r.added ? "Đã lưu lệnh." : r.duplicates ? "Lệnh này đã có." : r.rejected[0]?.reason ?? "Không lưu được.");
-      if (r.added) { setF({ ...f, ticker: "", qty: "", price: "", fee: "", stop: "", note: "" }); onSaved(); }
+      setMsg(r.added ? "Đã lưu lệnh." : r.duplicates ? "Đã có lệnh giống hệt (cùng ngày, mã, chiều, khối lượng, giá, giờ). Nếu là lệnh khác, nhập giờ khớp." : r.rejected[0]?.reason ?? "Không lưu được.");
+      if (r.added) { setF({ ...f, ticker: "", time: "", qty: "", price: "", fee: "", stop: "", note: "" }); onSaved(); }
     } catch (e2) { setMsg(journalErrorText(e2)); } finally { setBusy(false); }
   };
   const field = (k: keyof typeof f, label: string, props: Record<string, unknown> = {}) => (
@@ -124,6 +124,7 @@ function ManualFill({ onSaved, stopHint }: { onSaved: () => void; stopHint: (tic
           </select>
         </label>
         {field("date", "Ngày", { type: "date" })}
+        {field("time", "Giờ khớp (nếu có)", { type: "time", step: 1 })}
         {field("qty", "Khối lượng", { inputMode: "numeric" })}
         {field("price", "Giá khớp (đồng)", { inputMode: "decimal", placeholder: "95500" })}
         {field("fee", "Phí (đồng, nếu biết)", { inputMode: "decimal" })}
@@ -152,7 +153,7 @@ function FillRow({ fill, onChanged, stopHint }: { fill: Fill; onChanged: () => v
   const [err, setErr] = useState<string | null>(null);
   const save = async () => {
     setErr(null);
-    const s = stop.trim() === "" ? null : Number(stop.replace(/\./g, "").replace(",", "."));
+    const s = numVN(stop);
     try { await journalApi.updateFill(fill.id, { stop: s, setup: setup.trim() || null, note: note.trim() || null }); setEdit(false); onChanged(); } catch (e) { setErr(journalErrorText(e)); }
   };
   const remove = async () => {

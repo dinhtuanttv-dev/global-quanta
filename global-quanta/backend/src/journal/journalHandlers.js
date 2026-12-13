@@ -88,7 +88,8 @@ export function createJournalHandlers({ getService, getFeatures, verifyUser, isA
 
     intakeEod: wrap(async (req) => {
       const key = req.headers?.[INTAKE_HEADER];
-      const r = intakeLimiter.take(`k:${String(key ?? "").slice(0, 16)}|${ipOf(req)}`);
+      // Giới hạn theo KHOÁ, không theo IP: Apps Script của Google gửi từ nhiều IP khác nhau nên khoá + IP gần như không bao giờ chạm trần.
+      const r = intakeLimiter.take(`k:${String(key ?? "").slice(0, 24)}`);
       if (!r.ok) return { status: 429, body: { error: "Gửi quá nhiều thư trong một giờ.", retryAfterSec: r.retryAfterSec } };
       return ok(await s().intakeEod(typeof key === "string" ? key : null, b(req)));
     }),

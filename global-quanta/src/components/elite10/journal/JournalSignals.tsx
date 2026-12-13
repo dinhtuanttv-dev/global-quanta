@@ -18,7 +18,7 @@ export default function JournalSignals({ episodes }: { episodes: Episode[] }) {
   const load = async () => {
     setBusy(true); setErr(null);
     try {
-      const items = [...new Map(closed.slice(-500).map((e) => [`${e.ticker}|${e.entryDate}`, { ticker: e.ticker, buyDate: e.entryDate }])).values()];
+      const items = [...new Map(closed.slice(0, 500).map((e) => [`${e.ticker}|${e.entryDate}`, { ticker: e.ticker, buyDate: e.entryDate }])).values()];
       setTags(await journalApi.signals(items));
     } catch (e) { setErr(journalErrorText(e)); } finally { setBusy(false); }
   };

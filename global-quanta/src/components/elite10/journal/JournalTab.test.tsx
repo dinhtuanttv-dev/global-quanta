@@ -22,13 +22,14 @@ vi.mock("../../../services/marketDataClient", async () => {
     if (p === "/setup") { G.passwordSet = true; return { token: "tok-1", expiresAt: new Date(Date.now() + 600000).toISOString(), maxAt: "", idleMs: 600000, recoveryCodes: Array.from({ length: 10 }, (_, i) => `AAAA-BBBB-00${String(i).padStart(2, "0")}`) }; }
     if (p === "/lock") return { ok: true };
     if (G.expire) throw new real.MarketApiError("Phiên Nhật ký đã hết, mở khoá lại.", 401, { journalLocked: true });
+    if (p === "/fills/import") return { added: 1, duplicates: 0, rejected: [], rejectedCount: 0 };
     if (p === "/fills") return { fills: G.fills, sessionExpiresAt: new Date(Date.now() + 600000).toISOString() };
     if (p === "/settings") return { settings: { feeRate: 0.0015, taxRate: 0.001, capital: null, rules: { requireStop: true, maxRiskPct: 0.02, maxOpenPositions: 10, noAveragingDown: true } } };
     throw new real.MarketApiError("không có", 404, {});
   };
   return { ...real, fetchMarketJson, getOhlcv: vi.fn() };
 });
-vi.mock("../../../services/api", () => ({ getAccessToken: async () => "access-1" }));
+vi.mock("../../../services/api", () => ({ getAccessToken: async () => "access-1", AUTH_SIGNOUT_EVENT: "gq:auth-signout" }));
 vi.mock("../../../hooks/useWorldStrategy", () => ({ useWorldStrategy: () => ({ data: null }) }));
 vi.mock("../../../hooks/elite10/useEliteCenter", async () => {
   const real = await vi.importActual<typeof import("../../../hooks/elite10/useEliteCenter")>("../../../hooks/elite10/useEliteCenter");
@@ -104,6 +105,27 @@ describe("JournalTab — khoá riêng", () => {
     expect(isJournalUnlocked()).toBe(false);
     expect(screen.getByTestId("journal-tab-locked")).toBeTruthy();
     expect(screen.queryByTestId("journal-tab")).toBeNull();
+  });
+
+  it("nhập tay: giá 95.5 / 95.500 đọc như file CSV, gửi giờ khớp để hai lệnh giống nhau cùng ngày không bị coi là trùng", async () => {
+    G.passwordSet = true;
+    render(ui());
+    await tick();
+    const { journalApi } = await import("../../../services/journalApi");
+    await act(async () => { await journalApi.setup("mat-khau-rieng-1"); });
+    await tick();
+    await act(async () => { fireEvent.click(document.getElementById("journal-fills-tab")!); });
+    await tick();
+    fireEvent.change(screen.getByTestId("journal-manual-ticker"), { target: { value: "fpt" } });
+    fireEvent.change(screen.getByTestId("journal-manual-qty"), { target: { value: "1.000" } });
+    fireEvent.change(screen.getByTestId("journal-manual-price"), { target: { value: "95.500" } });
+    fireEvent.change(screen.getByTestId("journal-manual-stop"), { target: { value: "88.5" } });
+    fireEvent.change(screen.getByTestId("journal-manual-time"), { target: { value: "10:15:00" } });
+    submit(screen.getByTestId("journal-manual"));
+    await tick();
+    const sent = (G.calls.find((c) => c.path.endsWith("/fills/import"))!.body as { fills: Record<string, unknown>[] }).fills[0];
+    expect(sent).toMatchObject({ ticker: "FPT", qty: 1000, price: 95_500, stop: 88.5 });
+    expect(sent.time).toMatch(/^10:15(:00)?$/); // Gateway nhận HH:MM hoặc HH:MM:SS
   });
 
   it("nút Khoá: gửi mã để Gateway thu hồi rồi xoá khỏi bộ nhớ", async () => {

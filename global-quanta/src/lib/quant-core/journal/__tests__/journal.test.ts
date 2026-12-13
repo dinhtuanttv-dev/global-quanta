@@ -150,6 +150,28 @@ describe("đọc CSV", () => {
     expect(r.fills[0]).toMatchObject({ ticker: "HPG", qty: 2000, price: 27_500, time: "09:15:02" });
     expect(r.errors).toEqual([{ row: 3, reason: "Không đọc được ngày" }, { row: 4, reason: "Không đọc được mua / bán" }]);
   });
+  it("dấu ; nhận theo cả bảng: dòng thông tin đầu file có dấu phẩy, không có dấu ;", () => {
+    const text = "SỔ LỆNH KHỚP\nTừ ngày 01/12/2026, đến ngày 10/12/2026\nNgày GD;Mã CK;Mua/Bán;KL khớp;Giá khớp\n05/12/2026;FPT;Mua;1.000;95,5\n08/12/2026;FPT;Bán;1.000;99,2\n";
+    const rows = parseCsv(text);
+    const h = findHeaderRow(rows);
+    expect(rows[h]).toEqual(["Ngày GD", "Mã CK", "Mua/Bán", "KL khớp", "Giá khớp"]);
+    const r = rowsToFills(rows, h, detectMapping(rows[h]));
+    expect(r.errors).toEqual([]);
+    expect(r.fills.map((x) => x.price)).toEqual([95_500, 99_200]);
+  });
+  it("cột mua / bán tên chung chung không chiếm nhầm Ngày giao dịch hay Số hiệu lệnh", () => {
+    expect(detectMapping(["Ngày giao dịch", "Mã CK", "Loại", "KL khớp", "Giá khớp"])).toMatchObject({ date: 0, side: 2 });
+    expect(detectMapping(["Số hiệu lệnh", "Ngày GD", "Mã CK", "M/B", "KL khớp", "Giá khớp"])).toMatchObject({ orderNo: 0, date: 1, side: 3 });
+  });
+  it("ngày tháng/ngày/năm (Excel tiếng Anh) nhận theo cả cột; yyyy/mm/dd", () => {
+    const rows = parseCsv("Date,Symbol,Side,Quantity,Price\n12/05/2026,FPT,BUY,100,95000\n12/18/2026,FPT,SELL,100,99000\n");
+    expect(rowsToFills(rows, 0, detectMapping(rows[0])).fills.map((x) => x.date)).toEqual(["2026-12-05", "2026-12-18"]);
+    expect(parseDateTime("2026/12/13").date).toBe("2026-12-13");
+  });
+  it("giá trộn nghìn đồng và đồng: chỉ nhân dòng dưới 1.000", () => {
+    const rows = parseCsv("Ngày GD;Mã CK;Mua/Bán;KL khớp;Giá khớp\n05/12/2026;FPT;Mua;100;95,5\n06/12/2026;FPT;Mua;100;96,1\n08/12/2026;FPT;Bán;100;99.200\n");
+    expect(rowsToFills(rows, 0, detectMapping(rows[0])).fills.map((x) => x.price)).toEqual([95_500, 96_100, 99_200]);
+  });
   it("thiếu cột bắt buộc -> một lỗi rõ", () => {
     const rows = parseCsv("Mã,KL\nFPT,100");
     expect(rowsToFills(rows, 0, detectMapping(rows[0])).errors[0].reason).toMatch(/Chưa chọn cột/);

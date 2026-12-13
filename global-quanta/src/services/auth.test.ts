@@ -61,7 +61,11 @@ describe('đăng nhập qua Gateway (Railway)', () => {
     expect(await api.changePassword('sai', 'mat-khau-moi-12')).toMatch(/hiện tại/);
     const out = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { ok: true }));
     vi.stubGlobal('fetch', out);
+    const signedOut = vi.fn();
+    window.addEventListener('gq:auth-signout', signedOut);
     await api.signOut();
+    window.removeEventListener('gq:auth-signout', signedOut);
+    expect(signedOut).toHaveBeenCalledTimes(1); // Nhật ký nghe sự kiện này để xoá mã phiên khỏi bộ nhớ trang
     expect(out.mock.calls[0][0]).toBe('https://gw.test/api/auth/logout');
     expect(api.hasAuthSession()).toBe(false);
   });
