@@ -12,6 +12,7 @@ import { toCong0Bars, cong0DocFrom, addAnomalies, newAnomalyAcc, EXCHANGES, MIN_
 export const CYCLE3D_SUMMARY_KV = "cycle3d:summary";
 const SUMMARY_FILE = "cycle3d-summary";
 const LECH_WEEKS = 52;
+const HISTORY_YIELD_W = 8;
 
 const weekKey = (date) => { const t = new Date(`${date.slice(0, 10)}T00:00:00Z`); return new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
 
@@ -46,11 +47,20 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
 
   // Chi tiết một mã cho bảng 3D (GET /api/market/cycle3d/:symbol): tính theo yêu cầu, nhớ 30 mã gần nhất trong 10 phút.
   const detailMemo = new Map();
+  // Yêu cầu cùng mã đến khi bản đầu còn đang tính (nhiều người mở tab cùng lúc) dùng chung một lần tính, không tính lại song song.
+  const detailInflight = new Map();
   async function detail(symbol) {
     const ma = String(symbol ?? "").trim().toUpperCase();
     if (!/^[A-Z0-9]{2,10}$/.test(ma)) return null;
     const hit = detailMemo.get(ma);
     if (hit && now() - hit.at < 10 * 60_000) return hit.value;
+    const running = detailInflight.get(ma);
+    if (running) return running;
+    const p = computeDetail(ma).finally(() => detailInflight.delete(ma));
+    detailInflight.set(ma, p);
+    return p;
+  }
+  async function computeDetail(ma) {
     const load = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare([ma]);
     const r = await load(ma);
     const bars = toCong0Bars(r?.bars ?? []);
@@ -58,11 +68,27 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     const prev = await readSummary();
     const trajectory = Q.trajectory3d(bars, { weeks: 104 });
     const hist = priorLech(prev?.lechHistory?.[ma], trajectory.lastClosed);
-    const exchange = ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).find((u) => u.ticker === ma)?.exchange;
-    const rec = Q.analyzeCycle3d({ symbol: ma, daily: bars, lechHistory: hist, schools, exchange: EXCHANGES.has(exchange) ? exchange : undefined });
-    // Chỉ gửi phần giao diện cần: không gửi nến, không gửi hash đầu vào.
+    const ex = ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).find((u) => u.ticker === ma)?.exchange;
+    const exchange = EXCHANGES.has(ex) ? ex : undefined;
+    // Cổng 0 tính MỘT lần rồi dùng chung cho bản ghi hiện tại và lịch sử tuần (nhân quả: lịch sử đọc đúng phiên của từng tuần).
+    let c0 = null;
+    try { c0 = Q.analyzeCong0(bars, { ma, exchange }); } catch { c0 = null; }
+    const rec = Q.analyzeCycle3d({ symbol: ma, daily: bars, lechHistory: hist, schools, exchange, cong0: c0 });
+    // Lịch sử trạng thái 104 tuần để tô màu bảng 3D theo đồng thuận / từng trường phái (~0,35 s mỗi mã, nhớ cùng chi tiết). Lỗi thì gửi mảng rỗng:
+    // giao diện quay về tô màu theo vị trí giá, phần còn lại vẫn chạy.
+    // Tính từng tuần và nhường vòng lặp sự kiện sau mỗi HISTORY_YIELD_W tuần: trên Railway cả 104 tuần mất hơn 1 s CPU,
+    // nếu tính một mạch thì API và luồng giá trực tiếp phải chờ.
+    let history = [];
+    try {
+      let k = 0;
+      for (const w of Q.cycle3dHistoryIter(bars, { symbol: ma, weeks: 104, cong0: c0, exchange, schools })) {
+        history.push(w);
+        if (++k % HISTORY_YIELD_W === 0) await new Promise((res) => setImmediate(res));
+      }
+    } catch (e) { log.warn?.(`[cycle3d] lịch sử tuần ${ma}: ${e?.message ?? e}`); history = []; }
+    // Chỉ gửi phần giao diện cần: không gửi nến ngày, không gửi hash đầu vào. Quỹ đạo có OHLC tuần để vẽ nến đồng bộ.
     const value = { symbol: rec.symbol, asOf: rec.asOf, ruleVersion: rec.ruleVersion, cfgHash: rec.cfgHash, views: rec.views, ensemble: rec.ensemble, statuses: rec.statuses,
-      row: Q.cycle3dSummaryRow(rec), trajectory };
+      row: Q.cycle3dSummaryRow(rec), trajectory, history };
     detailMemo.set(ma, { value, at: now() });
     if (detailMemo.size > 30) detailMemo.delete(detailMemo.keys().next().value);
     return value;

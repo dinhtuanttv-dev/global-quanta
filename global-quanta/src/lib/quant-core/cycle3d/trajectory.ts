@@ -4,7 +4,8 @@
 import type { Bar } from "../math";
 import { aggregate, closedIndex } from "../mtf3/series";
 
-export interface TrajPoint { date: string; close: number; ma30: number; y: number; z: number; q: "TREN_LEN" | "TREN_XUONG" | "DUOI_LEN" | "DUOI_XUONG" }
+/** o, h, l: mở / cao / thấp của nến tuần (để vẽ nến đồng bộ và đánh dấu đỉnh đáy swing). Bản Gateway cũ không gửi: giao diện tự bỏ phần nến. */
+export interface TrajPoint { date: string; open?: number; high?: number; low?: number; close: number; ma30: number; y: number; z: number; q: "TREN_LEN" | "TREN_XUONG" | "DUOI_LEN" | "DUOI_XUONG" }
 export interface Trajectory { weeks: number; lastClosed: string | null; points: TrajPoint[] }
 
 const r = (x: number, k: number) => Math.round(x * 10 ** k) / 10 ** k;
@@ -24,7 +25,7 @@ export function trajectory3d(daily: readonly Bar[], o: { weeks?: number; maLen?:
     const m = ma[i], m0 = i - S >= 0 ? ma[i - S] : null;
     if (m == null || m0 == null || !(m > 0) || !(m0 > 0)) continue;
     const y = (wk[i].close / m - 1) * 100, z = ((m / m0 - 1) / S) * 100;
-    pts.push({ date: wk[i].date.slice(0, 10), close: wk[i].close, ma30: r(m, 4), y: r(y, 3), z: r(z, 4), q: y >= 0 ? (z >= 0 ? "TREN_LEN" : "TREN_XUONG") : (z >= 0 ? "DUOI_LEN" : "DUOI_XUONG") });
+    pts.push({ date: wk[i].date.slice(0, 10), open: wk[i].open, high: wk[i].high, low: wk[i].low, close: wk[i].close, ma30: r(m, 4), y: r(y, 3), z: r(z, 4), q: y >= 0 ? (z >= 0 ? "TREN_LEN" : "TREN_XUONG") : (z >= 0 ? "DUOI_LEN" : "DUOI_XUONG") });
   }
   return { weeks, lastClosed: wk[last].date.slice(0, 10), points: pts };
 }

@@ -88,7 +88,40 @@ test("detail: mã sai hoặc thiếu lịch sử trả null; mã đủ dữ li�
   assert.equal(typeof d.statuses["C3D/H-ENS-3"], "string");
   assert.equal(d.row.ma, "FPT");
   assert.equal(d.bars, undefined);
+  // Trạng thái từng tuần cho màu của hình 3D: cùng ngày với điểm quỹ đạo, không có phiếu Elliott; quỹ đạo mang giá nến tuần.
+  assert.ok(Array.isArray(d.history) && d.history.length === d.trajectory.points.length);
+  assert.deepEqual(d.history.map((w) => w.date), d.trajectory.points.map((p) => p.date));
+  assert.ok(d.history.every((w) => typeof w.label === "string" && !("elliott" in w.votes) && w.asOf > w.date));
+  assert.ok(d.trajectory.points.every((p) => Number.isFinite(p.open) && p.high >= p.low));
   assert.equal(await svc.detail("FPT"), d);
+});
+
+test("detail: lịch sử tuần tính từng phần, nhường vòng lặp sự kiện (API khác không bị chặn hơn 1 s trên Railway)", async () => {
+  const { svc } = fixture({ cong0: true, cycle3d: true });
+  let ticks = 0, stop = false;
+  const spin = () => { if (stop) return; ticks++; setImmediate(spin); };
+  spin();
+  const d = await svc.detail("HPG");
+  stop = true;
+  assert.ok(d.history.length >= 80, `đủ lịch sử tuần (${d.history.length})`);
+  // 104 tuần, nhường sau mỗi 8 tuần: vòng setImmediate song song phải chạy ít nhất ~10 lần trong lúc tính.
+  assert.ok(ticks >= 10, `vòng lặp sự kiện chỉ chạy ${ticks} lần trong lúc tính chi tiết`);
+});
+
+test("detail: hai yêu cầu cùng mã gửi cùng lúc dùng chung một lần tính", async () => {
+  const series = { FPT: dailySeries(3) };
+  let prepares = 0;
+  const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }] } }]]);
+  const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {} };
+  const seriesSource = { async prepare() { prepares++; return async (t) => ({ bars: series[t] }); } };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-inf-"));
+  const svc = createCycle3dService({ service: { store }, features: { cong0: true, cycle3d: true }, now: () => NOW,
+    disk: createStructureDisk({ dir, log: { warn() {}, info() {} } }), seriesSource, log: { warn() {} } });
+  const [a, b] = await Promise.all([svc.detail("FPT"), svc.detail("fpt")]);
+  assert.equal(prepares, 1);
+  assert.equal(a, b);
+  assert.equal(await svc.detail("FPT"), a, "lần sau lấy từ bộ nhớ đệm");
+  assert.equal(prepares, 1);
 });
 
 test("priorLech: bỏ ô của chính tuần đang đánh giá để cờ tuần này không bị đếm hai lần khi job chạy lại trong tuần", () => {

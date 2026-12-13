@@ -10,7 +10,7 @@ import PatternDeepPanel, { STATE_STYLE } from "./PatternDeepPanel";
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { setCong0Focus, useCong0Summary } from "../../../hooks/useCong0";
 import { useCycle3dSummary } from "../../../hooks/useCycle3d";
-import { Cycle3dCell } from "./Cycle3dCells";
+import { SCREENER_TABLE_NARROW, Cycle3dCell } from "./Cycle3dCells";
 import { Cong0JoinCell, FrameAgreeToggle, PhaseAlignToggle, useCong0Join } from "./Cong0Cells";
 import { ElliottCell, useElliottLatest } from "./ElliottCells";
 import { AlignToggle, StructureCell, StructureDeepBlock, alignRowClass } from "./StructureCells";
@@ -178,7 +178,7 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
           {cong0.enabled && <PhaseAlignToggle on={phaseOn} onChange={setPhaseOn} count={c0.count} />}
           {cong0.enabled && <FrameAgreeToggle on={agreeOn} onChange={setAgreeOn} count={c0.agreeCount} />}</div>
         <div ref={scrollRef} className={open ? "overflow-x-auto" : "ta-screener-scroll"}>
-          <table className="w-full text-left text-[10px] border-collapse">
+          <table className={`w-full text-left text-[10px] border-collapse ${extraCols ? SCREENER_TABLE_NARROW : ""}`}>
             <thead className="sticky top-0 bg-slate-950/95">
               <tr className="border-b border-slate-800/60 text-slate-500 uppercase">
                 <th className="py-1.5">Mã</th>
