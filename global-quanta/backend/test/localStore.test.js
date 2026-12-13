@@ -227,3 +227,26 @@ test("dòng market_daily đọc từ đĩa: đủ 20 cột theo đúng thứ t�
   assert.deepEqual(await b.getMarketDailyRange({ from: "2026-10-01", to: "2026-10-03", symbols: ["FPT"] }), [row]);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("getMarketDailyRange theo mã: cùng kết quả và thứ tự như đọc cả ngày rồi lọc; nhường vòng lặp sự kiện khi đọc nhiều ngày", async () => {
+  const loc = createLocalStore({ dir: tmp(), log: { warn() {} } });
+  const syms = Array.from({ length: 50 }, (_, i) => `S${String(i).padStart(2, "0")}`);
+  const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 8, 1) + i * 864e5).toISOString().slice(0, 10));
+  for (const date of days) await loc.upsertMarketDaily(syms.map((symbol, i) => ({ symbol, date, open: i, high: i + 1, low: i - 1, close: i + 0.5, volume: 10 * i })));
+  // Tham chiếu = cách cũ: từng ngày đọc toàn bộ (getMarketDailyByDate dùng dayMap) rồi lọc theo mã.
+  const ref = async (from, to, symbols) => {
+    const out = [];
+    for (const d of (await loc.getMarketDailyDates()).filter((x) => x >= from && x <= to)) for (const r of await loc.getMarketDailyByDate(d)) if (!symbols || symbols.includes(r.symbol)) out.push(r);
+    return out;
+  };
+  for (const q of [["S07"], ["S40", "S03", "S21"], syms, undefined]) {
+    assert.deepEqual(await loc.getMarketDailyRange({ from: days[3], to: days[30], symbols: q }), await ref(days[3], days[30], q));
+  }
+  let ticks = 0, stop = false;
+  const spin = () => { if (stop) return; ticks++; setImmediate(spin); };
+  spin();
+  const rows = await loc.getMarketDailyRange({ from: days[0], to: days.at(-1), symbols: ["S07"] });
+  stop = true;
+  assert.equal(rows.length, 40);
+  assert.ok(ticks >= 4, `vòng lặp sự kiện chỉ chạy ${ticks} lần khi đọc 40 ngày`);
+});

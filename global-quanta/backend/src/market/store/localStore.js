@@ -23,6 +23,8 @@ const DAILY_FIELDS = ["symbol", "date", "exchange", "open", "high", "low", "clos
 const dailyRow = (a) => ({ symbol: a[0], date: a[1], exchange: a[2], open: a[3], high: a[4], low: a[5], close: a[6], closeAdj: a[7], refPrice: a[8], ceiling: a[9], floor: a[10], volume: a[11],
   value: a[12], dealVolume: a[13], dealValue: a[14], foreignBuyVol: a[15], foreignSellVol: a[16], foreignBuyVal: a[17], foreignSellVal: a[18], foreignRoom: a[19] });
 
+const DAILY_YIELD_EVERY = 8;
+
 const monthsBetween = (from, to) => {
   const out = [];
   let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
@@ -91,9 +93,26 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
     async getMarketDailyRange({ from, to, symbols }) {
       const wanted = symbols ? new Set(symbols) : null;
       const out = [];
+      let k = 0;
       for (const d of [...dates()].sort()) {
         if (d < from || d > to) continue;
-        for (const r of dayMap(d).values()) if (!wanted || wanted.has(r.symbol)) out.push(r);
+        if (!wanted) { for (const r of dayMap(d).values()) out.push(r); }
+        else {
+          // 13/12/2026: chỉ dựng object cho dòng của mã cần lấy (trước đây dựng ~1.600 dòng / ngày rồi mới lọc). Cùng thứ tự và cùng
+          // ngữ nghĩa gộp trùng của dayMap: Map theo mã, dòng sau thắng nhưng giữ vị trí lần đầu.
+          const doc = seg.get(`md/${d}`);
+          if (doc?.rows) {
+            const si = doc.cols.indexOf("symbol"), std = sameCols(doc.cols), hit = new Map();
+            for (const a of doc.rows) {
+              if (!wanted.has(a[si])) continue;
+              hit.set(a[si], std ? dailyRow(a) : Object.fromEntries(doc.cols.map((c, i) => [c, a[i]])));
+            }
+            for (const r of hit.values()) out.push(r);
+          }
+        }
+        // Mỗi ngày là một lần giải nén + đọc JSON đồng bộ (~1–3 ms trên máy, chậm hơn trên Railway): nhường vòng lặp sự kiện sau mỗi
+        // DAILY_YIELD_EVERY ngày để API và luồng giá trực tiếp không bị chặn hơn một giây khi một route nạp ~750 ngày cho một mã.
+        if (++k % DAILY_YIELD_EVERY === 0) await new Promise((res) => setImmediate(res));
       }
       return out;
     },

@@ -1,6 +1,6 @@
 // Cycle3D v1.3 — ô "Đồng thuận" dùng chung cho Phần 1 và năm bộ lọc ở Phần 2: chip nhãn đồng thuận + chip mức bằng chứng.
 // Chỉ thông tin đi kèm: không ẩn, không chặn, không đổi thứ tự mã của bộ lọc nào.
-import type { Cycle3DSummaryRow } from "../../../lib/quant-core/cycle3d";
+import { CYCLE3D_CONFIG, type Cycle3DSummaryRow } from "../../../lib/quant-core/cycle3d";
 import type { EvidenceLevel } from "../../../lib/quant-core/phaseCore/evidence";
 
 export const C3D_LABEL_VI: Record<string, string> = {
@@ -24,6 +24,12 @@ export const unclearWhy = (warnings: readonly string[] | undefined): string | nu
   for (const w of warnings ?? []) { const vi = unclearVi(w); if (vi) return vi; }
   return null;
 };
+/** Nhóm trường phái gộp thành một phiếu (cfg.groups), ví dụ "Weinstein + Cổng 0". */
+export const C3D_GROUP_VI = CYCLE3D_CONFIG.groups.map((g) => g.map((s) => C3D_SCHOOL_VI[s] ?? s).join(" + "));
+/** Giải thích k/n: n là số phiếu hợp lệ SAU khi gộp nhóm, nên 4 trường phái rõ có thể chỉ là 3 phiếu. */
+export const ballotVi = (k: number, n: number): string =>
+  n <= 0 ? "chưa có phiếu hợp lệ"
+    : `${k}/${n} phiếu cùng hướng${C3D_GROUP_VI.length ? ` · ${C3D_GROUP_VI.join(", ")} tính chung một phiếu` : ""}`;
 export const EVIDENCE_VI: Record<EvidenceLevel, string> = {
   MO_TA: "Mô tả, chưa kiểm định", THU_NGHIEM: "Thử nghiệm trên dev", DA_KIEM_DINH: "Đã kiểm định", KHONG_DAT: "Không đạt kiểm định", KHONG_KET_LUAN: "Chưa kết luận",
 };
@@ -44,7 +50,7 @@ export function ConsensusChip({ row }: { row: Cycle3DSummaryRow | undefined }) {
   const head = C3D_LABEL_VI[row.nhan] ?? row.nhan;
   const dir = row.nhan.startsWith("DONG_THUAN") && row.da_so ? ` ${C3D_STATE_VI[row.da_so] ?? row.da_so}` : "";
   const title = [
-    `${head}${dir}: ${row.k}/${row.n} phiếu hợp lệ khung Tuần`,
+    `${head}${dir} khung Tuần: ${ballotVi(row.k, row.n)}`,
     ...Object.entries(row.w ?? {}).map(([s, l]) => `${C3D_SCHOOL_VI[s] ?? s}: ${l}`),
     ...(row.khong_ro ?? []).map((u) => `không rõ — ${C3D_SCHOOL_VI[u.s] ?? u.s}: ${unclearVi(u.ly_do) ?? "không rõ lý do"}`),
     ...row.co.map((f) => `cờ: ${C3D_FLAG_VI[f] ?? f}`),

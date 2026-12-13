@@ -6,7 +6,7 @@
 // phím ← → chọn tuần, Home / End về tuần đầu / mới nhất, [ ] xoay. Mọi trạng thái chỉ MÔ TẢ, không phải tín hiệu mua bán.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
-import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI } from "./Cycle3dCells";
+import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI, ballotVi } from "./Cycle3dCells";
 import {
   COLOR_BY_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
   type ColorBy, type ViewMode,
@@ -79,7 +79,9 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
   const events = useMemo(() => (hasHistory ? consensusEvents(hist) : []), [hist, hasHistory]);
   const pivots = useMemo(() => swingPivots(pts), [pts]);
   const tones = useMemo(() => pts.map((p, j) => toneAt(p, weekOf[j], by)), [pts, weekOf, by]);
-  const g3 = useMemo(() => geometry3d(pts, tones, { view, az, el, sel, pivots, events }), [pts, tones, view, az, el, sel, pivots, events]);
+  // Hệ số phóng chữ của hình 3D (làm tròn 0,1 để ResizeObserver không tính lại hình liên tục): khung hẹp thì nhãn trục gọn hơn.
+  const ts3 = Math.round((fsz(11, k3) / 11) * 10) / 10;
+  const g3 = useMemo(() => geometry3d(pts, tones, { view, az, el, sel, pivots, events, textScale: ts3 }), [pts, tones, view, az, el, sel, pivots, events, ts3]);
   const g2 = useMemo(() => geometry2d(pts, tones, { sel, pivots, events }), [pts, tones, sel, pivots, events]);
   const checks = useMemo(() => priceChecks(pts), [pts]);
 
@@ -228,7 +230,7 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
                     {C3D_SCHOOL_VI[s] ?? s}: {TONE_VI[st]}
                   </span>); })}
               </div>
-              <p className="text-slate-300">Đồng thuận tuần này: <span className="font-semibold" data-testid="c3d-week-cons">{consensusVi(w)}</span>{w ? ` (${w.k}/${w.n} phiếu hợp lệ)` : ""}</p>
+              <p className="text-slate-300">Đồng thuận tuần này: <span className="font-semibold" data-testid="c3d-week-cons">{consensusVi(w)}</span>{w ? ` (${ballotVi(w.k, w.n)})` : ""}</p>
               {latest && live && live.nhan !== w?.label && <p className="text-slate-400" data-testid="c3d-week-live">Tính đến phiên {live.asOf ? dmy(live.asOf) : "mới nhất"}: {C3D_LABEL_VI[live.nhan] ?? live.nhan}{live.nhan.startsWith("DONG_THUAN") && live.da_so ? ` · ${C3D_STATE_VI[live.da_so] ?? live.da_so}` : ""}. Màu của tuần tính ở phiên đầu tiên sau khi tuần đóng.</p>}
             </>
           )}
