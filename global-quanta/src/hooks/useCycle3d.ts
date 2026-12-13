@@ -4,7 +4,7 @@
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
 import { useMarketFeatures } from "./useMarketFeatures";
-import type { Cycle3DRecord, Cycle3DSummaryRow, Trajectory, WeekState } from "../lib/quant-core/cycle3d";
+import type { Cycle3DRecord, Cycle3DSummaryRow, StructureView, Trajectory, WeekState } from "../lib/quant-core/cycle3d";
 import type { EvidenceLevel } from "../lib/quant-core/phaseCore/evidence";
 
 export interface Cycle3dSummaryDoc {
@@ -12,8 +12,9 @@ export interface Cycle3dSummaryDoc {
   evidence: EvidenceLevel; statuses?: Record<string, EvidenceLevel>; schools?: string[] | null;
   rows: Cycle3DSummaryRow[]; skipped: string[]; counts: Record<string, number>; tuyenBo: string; canhBao?: string[];
 }
-export type Cycle3dDetail = Pick<Cycle3DRecord, "symbol" | "asOf" | "ruleVersion" | "cfgHash" | "views" | "ensemble" | "statuses"> & { row: Cycle3DSummaryRow; trajectory: Trajectory; history?: WeekState[] };
-/** history: trạng thái 104 tuần (nhân quả) để tô màu bảng 3D. Gateway cũ không gửi: giao diện tô theo vị trí giá. */
+export type Cycle3dDetail = Pick<Cycle3DRecord, "symbol" | "asOf" | "ruleVersion" | "cfgHash" | "views" | "ensemble" | "statuses"> & { row: Cycle3DSummaryRow; trajectory: Trajectory; history?: WeekState[]; structure?: StructureView };
+/** history: trạng thái 104 tuần (nhân quả) để tô màu bảng 3D. Gateway cũ không gửi: giao diện tô theo vị trí giá.
+ *  structure: lớp cấu trúc (lõi v1.2: giai đoạn, 11 pha con, vùng, kịch bản), chỉ có khi Gateway bật FEATURE_CYCLE3D_PHA. Không có thì giao diện y như trước. */
 
 const fetcher = async <T,>(url: string): Promise<T> => {
   const res = await fetch(url, { cache: "no-store" });

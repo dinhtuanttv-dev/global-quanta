@@ -5,10 +5,10 @@
 // SVG chiếu trực giao (không cần WebGL). Kéo để xoay (điện thoại: vuốt ngang xoay, vuốt dọc vẫn cuộn trang); bấm điểm hoặc nến để chọn tuần;
 // phím ← → chọn tuần, Home / End về tuần đầu / mới nhất, [ ] xoay. Mọi trạng thái chỉ MÔ TẢ, không phải tín hiệu mua bán.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
+import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type StructureView, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
 import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI, ballotVi } from "./Cycle3dCells";
 import {
-  COLOR_BY_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
+  COLOR_BY_VI, STAGE_VI, SUB_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, hasStage, stageTone, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
   type ColorBy, type ViewMode,
 } from "./cycle3dGeometry";
 
@@ -52,17 +52,21 @@ const consensusVi = (w: Pick<WeekState, "label" | "majority"> | undefined) => {
   return w.label.startsWith("DONG_THUAN") && w.majority ? `${head} · ${C3D_STATE_VI[w.majority] ?? w.majority}` : head;
 };
 
-export interface Cycle3DCubeProps { trajectory: Trajectory; history?: readonly WeekState[] | null; symbol?: string; live?: Cycle3DSummaryRow | null }
+export interface Cycle3DCubeProps { trajectory: Trajectory; history?: readonly WeekState[] | null; structure?: StructureView | null; symbol?: string; live?: Cycle3DSummaryRow | null }
 
-export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle3DCubeProps) {
+export default function Cycle3DCube({ trajectory, history, structure, symbol, live }: Cycle3DCubeProps) {
   const pts = trajectory.points;
   const n = pts.length;
   const byDate = useMemo(() => new Map((history ?? []).map((w) => [w.date, w])), [history]);
   const weekOf = useMemo(() => pts.map((p) => byDate.get(p.date)), [pts, byDate]);
   const hasHistory = weekOf.some(Boolean);
-  const modes = useMemo<ColorBy[]>(() => (hasHistory ? ["cons", ...VOTER_IDS, "q"] : ["q"]), [hasHistory]);
-  const cov = useMemo(() => toneCoverage(pts, weekOf, modes), [pts, weekOf, modes]);
-  const auto = defaultColorBy(n, cov, hasHistory);
+  // Lớp cấu trúc (lõi v1.2) ghép theo ngày tuần: cùng mốc tuần đã đóng với quỹ đạo (Gateway cắt theo trajectory.lastClosed).
+  const stByDate = useMemo(() => new Map((structure?.weeks ?? []).map((w) => [w.date, w])), [structure]);
+  const stOf = useMemo(() => pts.map((p) => stByDate.get(p.date)), [pts, stByDate]);
+  const hasStructure = stOf.some(hasStage);
+  const modes = useMemo<ColorBy[]>(() => [...(hasStructure ? (["pha", "phaCon"] as ColorBy[]) : []), ...(hasHistory ? (["cons", ...VOTER_IDS] as ColorBy[]) : []), "q"], [hasHistory, hasStructure]);
+  const cov = useMemo(() => toneCoverage(pts, weekOf, modes, stOf), [pts, weekOf, modes, stOf]);
+  const auto = defaultColorBy(n, cov, hasHistory, hasStructure);
   const [colorBy, setColorBy] = useState<ColorBy | null>(null);
   const by: ColorBy = colorBy && modes.includes(colorBy) ? colorBy : auto;
   const [view, setView] = useState<ViewMode>("3d");
@@ -78,7 +82,7 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
   const hist = useMemo(() => weekOf.map((w, j): WeekState => w ?? { date: pts[j].date, asOf: "", votes: {}, label: "THIEU_TIN_HIEU", majority: null, k: 0, n: 0, flags: [] }), [weekOf, pts]);
   const events = useMemo(() => (hasHistory ? consensusEvents(hist) : []), [hist, hasHistory]);
   const pivots = useMemo(() => swingPivots(pts), [pts]);
-  const tones = useMemo(() => pts.map((p, j) => toneAt(p, weekOf[j], by)), [pts, weekOf, by]);
+  const tones = useMemo(() => pts.map((p, j) => toneAt(p, weekOf[j], by, stOf[j])), [pts, weekOf, by, stOf]);
   // Hệ số phóng chữ của hình 3D (làm tròn 0,1 để ResizeObserver không tính lại hình liên tục): khung hẹp thì nhãn trục gọn hơn.
   const ts3 = Math.round((fsz(11, k3) / 11) * 10) / 10;
   const g3 = useMemo(() => geometry3d(pts, tones, { view, az, el, sel, pivots, events, textScale: ts3 }), [pts, tones, view, az, el, sel, pivots, events, ts3]);
@@ -87,7 +91,7 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
 
   if (!n) return <p className="text-[11px] text-slate-500" data-testid="c3d-cube-empty">Chưa đủ 40 tuần đã đóng để vẽ quỹ đạo (cần MA30 tuần và 10 tuần độ dốc).</p>;
 
-  const cur = pts[sel], w = weekOf[sel];
+  const cur = pts[sel], w = weekOf[sel], sw = stOf[sel];
   const piv = pivots.find((p) => p.i === sel), ev = events.find((e) => e.i === sel);
   const tip = (j: number) => `${dmy(pts[j].date)}: đóng ${fmtPrice(pts[j].close)}, Y ${sgnVi(pts[j].y, 1)}%, Z ${sgnVi(pts[j].z, 2)}%/tuần`;
   const step = (d: number) => setSel(Math.max(0, Math.min(n - 1, sel + d)));
@@ -125,7 +129,8 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
         </div>
         <Chips label="Góc nhìn" items={VIEWS} value={view} onPick={setView} testid="c3d-view" />
       </div>
-      {hasHistory && colorBy == null && auto !== "cons" && <p className="text-[11px] text-slate-400" data-testid="c3d-auto-note">Chỉ {cov.cons}/{n} tuần có đồng thuận (từ 3 phiếu) hoặc lệch ngược, {weakVoters.length ? `vì ${weakVoters.join(" và ")} chưa rõ ở phần lớn các tuần` : "vì các trường phái ít khi cùng hướng"}. Hình đang tô theo {COLOR_BY_VI[auto]} để dễ đọc; bấm "Đồng thuận" để xem màu đồng thuận.</p>}
+      {hasStructure && colorBy == null && auto === "pha" && <p className="text-[11px] text-slate-400" data-testid="c3d-pha-note">Màu theo giai đoạn của lớp cấu trúc (giai đoạn 1–4 và 11 pha con, xác nhận sau 2 tuần, chỉ dùng dữ liệu đến tuần đó). Mô tả, chưa kiểm định. Đồng thuận năm trường phái vẫn xem được ở nút "Đồng thuận".</p>}
+      {!hasStructure && hasHistory && colorBy == null && auto !== "cons" && <p className="text-[11px] text-slate-400" data-testid="c3d-auto-note">Chỉ {cov.cons}/{n} tuần có đồng thuận (từ 3 phiếu) hoặc lệch ngược, {weakVoters.length ? `vì ${weakVoters.join(" và ")} chưa rõ ở phần lớn các tuần` : "vì các trường phái ít khi cùng hướng"}. Hình đang tô theo {COLOR_BY_VI[auto]} để dễ đọc; bấm "Đồng thuận" để xem màu đồng thuận.</p>}
       {!hasHistory && <p className="text-[11px] text-amber-300/90" data-testid="c3d-no-history">Gateway chưa gửi lịch sử trạng thái tuần nên chỉ tô màu theo vị trí giá. Cập nhật Gateway để tô theo đồng thuận.</p>}
 
       <div className="grid gap-3 xl:grid-cols-2">
@@ -178,7 +183,7 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
             role="group" aria-roledescription="biểu đồ nến tuần" data-testid="c3d-2d" aria-label={`Biểu đồ giá tuần ${symbol ?? ""}, ${n} nến, MA30 tuần và phần trăm giá so MA30. Tuần đang chọn ${readout}.`}>
             {g2.grid.map((gl, i) => <g key={`g${i}`}><line x1={40} y1={f(gl.y)} x2={590} y2={f(gl.y)} stroke="rgba(255,255,255,0.06)" strokeWidth={1} /><text x={VIEW_W - 2} y={f(gl.y + 3)} textAnchor="end" fill="#84909a" fontSize={fsz(11, k2)} fontFamily="ui-monospace, monospace">{gl.t}</text></g>)}
             {g2.band.map((b, i) => <rect key={`b${i}`} x={f(b.x)} y={280} width={f(b.w)} height={10} fill={b.c} data-testid="c3d-band" />)}
-            <text x={40} y={276} fill="#84909a" fontSize={fsz(11, k2)}>Dải màu: theo {by === "cons" || by === "q" ? COLOR_BY_VI[by].toLowerCase() : COLOR_BY_VI[by]}, cùng màu với quỹ đạo 3D</text>
+            <text x={40} y={276} fill="#84909a" fontSize={fsz(11, k2)}>Dải màu: theo {by === "weinstein" || by === "cong0" || by === "wyckoff" ? COLOR_BY_VI[by] : COLOR_BY_VI[by].toLowerCase()}, cùng màu với quỹ đạo 3D</text>
             {g2.candles.map((c, i) => <g key={`c${i}`}><line x1={f(c.x)} y1={f(c.yh)} x2={f(c.x)} y2={f(c.yl)} stroke={c.c} strokeWidth={1} /><rect x={f(c.bx)} y={f(c.by)} width={f(c.bw)} height={f(c.bh)} fill={c.fill} stroke={c.c} strokeWidth={0.8} data-testid="c3d-candle" /></g>)}
             {g2.close && <path d={g2.close} fill="none" stroke="#c9d1d8" strokeWidth={1.4} data-testid="c3d-close-line" />}
             <path d={g2.ma} fill="none" stroke="#7fb2ff" strokeWidth={1.6} />
@@ -222,6 +227,11 @@ export default function Cycle3DCube({ trajectory, history, symbol, live }: Cycle
             <dt className="text-slate-500">Z · dốc MA30</dt><dd className="text-slate-200" data-testid="c3d-z">{sgnVi(cur.z, 2)}%/tuần</dd>
             <dt className="text-slate-500">Vị trí giá</dt><dd style={{ color: TONE_COLOR[cur.q] }}>{TONE_VI[cur.q]}</dd>
           </dl>
+          {hasStructure && (
+            <p className="text-slate-300" data-testid="c3d-week-stage">Giai đoạn: <span className="font-semibold" style={{ color: TONE_COLOR[stageTone(sw)] }}>{STAGE_VI[stageTone(sw)]}</span>
+              {hasStage(sw) && sw.sub ? <> · pha con <span className="font-semibold" style={{ color: TONE_COLOR[sw.sub] }}>{sw.sub} {SUB_VI[sw.sub]}</span> (độ tin {Math.round(sw.conf * 100)}%)</> : hasStage(sw) ? " · chưa khớp pha con nào" : ""}
+              {hasStage(sw) && sw.age > 0 ? <span className="text-slate-400"> · tuần thứ {sw.age} trong giai đoạn</span> : null}</p>
+          )}
           {hasHistory && (
             <>
               <div className="flex flex-wrap gap-1" data-testid="c3d-week-votes">

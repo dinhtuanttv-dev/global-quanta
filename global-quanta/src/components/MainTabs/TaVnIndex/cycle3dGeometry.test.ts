@@ -88,6 +88,11 @@ describe("cách tô mặc định", () => {
     expect(defaultColorBy(100, { cons: 0, weinstein: 0 }, true)).toBe("q");
     expect(defaultColorBy(100, { cons: 90 }, false)).toBe("q");
   });
+  it("có lớp cấu trúc thì mặc định tô theo giai đoạn, kể cả khi đồng thuận nhiều; không tuần nào có giai đoạn thì như cũ", () => {
+    expect(defaultColorBy(100, { pha: 80, cons: 90 }, true, true)).toBe("pha");
+    expect(defaultColorBy(100, { pha: 0, cons: 90 }, true, true)).toBe("cons");
+    expect(defaultColorBy(100, { cons: 90 }, true)).toBe("cons");
+  });
 });
 
 describe("nhãn trục khung hẹp (chữ bị phóng)", () => {

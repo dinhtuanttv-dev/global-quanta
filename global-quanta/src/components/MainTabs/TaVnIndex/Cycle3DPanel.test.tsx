@@ -198,6 +198,43 @@ describe("bảng 3D theo giá", () => {
     act(() => (el.querySelector('[data-testid="c3d-view-3d"]') as HTMLButtonElement).click());
     expect(el.querySelectorAll('[data-testid="c3d-drop"]').length).toBe(2);
   });
+  // Lớp cấu trúc giả: 4 tuần GĐ1 (1B), 4 tuần GĐ2 (2A rồi 2B), 2 tuần GĐ3 không khớp pha con, 2 tuần GĐ4 (4A).
+  const stage = (j: number) => (j < 4 ? 1 : j < 8 ? 2 : j < 10 ? 3 : 4) as 1 | 2 | 3 | 4;
+  const sub = (j: number) => (j < 4 ? "1B" : j < 6 ? "2A" : j < 8 ? "2B" : j < 10 ? null : "4A") as "1B" | "2A" | "2B" | "4A" | null;
+  const structure = { version: "c3d-st-1.2.0", evidence: "MÔ TẢ" as const, asOf: "2026-12-11", hasIndex: true, zones: [], scenario: null, warnings: [],
+    latest: null, weeks: pts.map((p, j) => ({ date: p.date, stage: stage(j), sub: sub(j), conf: 0.8, age: j < 4 ? j + 1 : j < 8 ? j - 3 : j < 10 ? j - 7 : j - 9,
+      quad: 1 as const, quadRaw: 1 as const, y: 0, z: 0, rs: 0, vr: 1, s30: 0, flags: [] })) };
+  it("có lớp cấu trúc: mặc định tô theo giai đoạn (màu từng tuần đúng giai đoạn), đồng thuận là lớp phụ; đọc giai đoạn, pha con, số tuần", () => {
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist(pts.map(() => "DONG_THUAN_3"))} structure={structure} />);
+    expect(el.querySelector('[data-testid="c3d-color-pha"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("false");
+    expect(el.querySelector('[data-testid="c3d-pha-note"]')).not.toBe(null);
+    const band = [...el.querySelectorAll('[data-testid="c3d-band"]')].map((b) => b.getAttribute("fill"));
+    expect(band).toEqual(pts.map((_, j) => ({ 1: "#b8c4ff", 2: "#8ce0cd", 3: "#fbbf24", 4: "#e3a493" })[stage(j)]));
+    const legend = [...el.querySelectorAll('[data-testid="c3d-legend"]')].map((l) => l.textContent);
+    expect(legend).toContain("GĐ2 · Tăng");
+    // Tuần mới nhất: GĐ4, pha con 4A, tuần thứ 2 trong giai đoạn.
+    const info = el.querySelector('[data-testid="c3d-week-stage"]')!.textContent!;
+    expect(info).toContain("GĐ4 · Giảm");
+    expect(info).toContain("4A Khởi đầu giảm");
+    expect(info).toContain("tuần thứ 2 trong giai đoạn");
+    act(() => (el.querySelector('[data-testid="c3d-color-phaCon"]') as HTMLButtonElement).click());
+    const band2 = [...el.querySelectorAll('[data-testid="c3d-band"]')].map((b) => b.getAttribute("fill"));
+    expect(band2[0]).toBe("#b8c4ff"); // 1B
+    expect(band2[4]).toBe("#c2f2e7"); // 2A
+    expect(band2[8]).toBe("#fbbf24"); // GĐ3 không khớp pha con: màu giai đoạn
+    expect(el.querySelector('[data-testid="c3d-color-phaCon"]')!.textContent).toContain("10/12");
+    act(() => (el.querySelector('[data-testid="c3d-color-cons"]') as HTMLButtonElement).click());
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(el.querySelector('[data-testid="c3d-pha-note"]')).toBe(null);
+  });
+  it("không có lớp cấu trúc (công tắc tắt): không có nút Giai đoạn, Pha con, giao diện như trước", () => {
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist(pts.map(() => "DONG_THUAN_3"))} />);
+    expect(el.querySelector('[data-testid="c3d-color-pha"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-color-phaCon"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-week-stage"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
+  });
   it("không có điểm thì báo chưa đủ tuần", () => {
     const el = mount(<Cycle3DCube trajectory={{ weeks: 0, lastClosed: null, points: [] }} />);
     expect(el.querySelector('[data-testid="c3d-cube-empty"]')).not.toBe(null);

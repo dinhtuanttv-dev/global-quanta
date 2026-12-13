@@ -2,11 +2,24 @@
 // để test được từng con số: mỗi điểm 3D là đúng ba con số đọc lại trên biểu đồ giá (tuần, % giá so MA30, độ dốc MA30).
 // Chiếu trực giao (không phối cảnh) để khoảng cách trên trục không bị co giãn theo độ sâu; trục giữ biên độ thật, làm tròn lên nấc đẹp.
 import type { CanonicalState } from "../../../lib/quant-core/phaseCore/canonical";
-import { consensusTone, type ConsensusEvent, type ConsensusTone, type SwingPivot, type TrajPoint, type WeekState } from "../../../lib/quant-core/cycle3d";
+import { consensusTone, type ConsensusEvent, type ConsensusTone, type StructureSubPhase, type StructureWeek, type SwingPivot, type TrajPoint, type WeekState } from "../../../lib/quant-core/cycle3d";
 
-export type ColorBy = "cons" | "weinstein" | "cong0" | "wyckoff" | "timeCycle" | "q";
+/** pha = giai đoạn 1–4 của lớp cấu trúc (lõi v1.2), phaCon = 11 pha con 1A–4C. Hai cách này chỉ có khi Gateway gửi `structure` (FEATURE_CYCLE3D_PHA). */
+export type ColorBy = "pha" | "phaCon" | "cons" | "weinstein" | "cong0" | "wyckoff" | "timeCycle" | "q";
 export type ViewMode = "3d" | "xy" | "yz";
-export type Tone = ConsensusTone | TrajPoint["q"];
+export type StageTone = "GD0" | "GD1" | "GD2" | "GD3" | "GD4";
+export type Tone = ConsensusTone | TrajPoint["q"] | StageTone | StructureSubPhase;
+
+export const SUB_PHASES: readonly StructureSubPhase[] = ["1A", "1B", "1C", "2A", "2B", "2C", "3A", "3B", "4A", "4B", "4C"];
+/** Tên giai đoạn và pha con (đặc tả v1.2, mục 4). Chỉ mô tả cấu trúc đã xảy ra, không phải tín hiệu. */
+export const STAGE_VI: Record<StageTone, string> = { GD0: "Chưa đủ dữ liệu", GD1: "GĐ1 · Tích lũy (nền)", GD2: "GĐ2 · Tăng", GD3: "GĐ3 · Phân phối", GD4: "GĐ4 · Giảm" };
+export const SUB_VI: Record<StructureSubPhase, string> = {
+  "1A": "Dừng giảm", "1B": "Xây nền", "1C": "Kiểm định cuối", "2A": "Khởi đầu tăng", "2B": "Tăng trưởng thành", "2C": "Tăng muộn",
+  "3A": "Đầu phân phối", "3B": "Cuối phân phối", "4A": "Khởi đầu giảm", "4B": "Giảm trưởng thành", "4C": "Kiệt sức",
+};
+/** Giai đoạn 1–4 (0 = khởi động, "D" = hủy niêm yết: không tô). */
+export const hasStage = (s: StructureWeek | undefined): s is StructureWeek & { stage: 1 | 2 | 3 | 4 } => !!s && (s.stage === 1 || s.stage === 2 || s.stage === 3 || s.stage === 4);
+export const stageTone = (s: StructureWeek | undefined): StageTone => (hasStage(s) ? (`GD${s.stage}` as StageTone) : "GD0");
 
 export const VIEW_W = 640, VIEW_H = 460;
 
@@ -14,15 +27,22 @@ export const VIEW_W = 640, VIEW_H = 460;
 export const TONE_COLOR: Record<Tone, string> = {
   TANG: "#8ce0cd", GIAM: "#e3a493", TICH_LUY: "#b8c4ff", PHAN_PHOI: "#fbbf24", KHONG_RO: "#5b656d", LECH: "#e879f9",
   TREN_LEN: "#34d399", TREN_XUONG: "#fbbf24", DUOI_LEN: "#60a5fa", DUOI_XUONG: "#f87171",
+  // Giai đoạn cùng họ màu với trạng thái (tích lũy tím xanh, tăng xanh ngọc, phân phối vàng, giảm cam đỏ); pha con là ba sắc độ của màu giai đoạn.
+  GD0: "#5b656d", GD1: "#b8c4ff", GD2: "#8ce0cd", GD3: "#fbbf24", GD4: "#e3a493",
+  "1A": "#8e9cf0", "1B": "#b8c4ff", "1C": "#dde3ff", "2A": "#c2f2e7", "2B": "#8ce0cd", "2C": "#45b39a",
+  "3A": "#fcd77a", "3B": "#e08e0b", "4A": "#f2c7ba", "4B": "#e3a493", "4C": "#bf6a52",
 };
 export const TONE_VI: Record<Tone, string> = {
   TANG: "Tăng", GIAM: "Giảm", TICH_LUY: "Tích lũy", PHAN_PHOI: "Phân phối", KHONG_RO: "Chưa rõ", LECH: "Lệch ngược",
   TREN_LEN: "Giá trên MA30, MA30 đi lên", TREN_XUONG: "Giá trên MA30, MA30 đi xuống", DUOI_LEN: "Giá dưới MA30, MA30 đi lên", DUOI_XUONG: "Giá dưới MA30, MA30 đi xuống",
+  ...STAGE_VI, ...(Object.fromEntries(SUB_PHASES.map((k) => [k, `${k} · ${SUB_VI[k]}`])) as Record<StructureSubPhase, string>),
 };
-export const COLOR_BY_VI: Record<ColorBy, string> = { cons: "Đồng thuận", weinstein: "Weinstein", cong0: "Cổng 0", wyckoff: "Wyckoff", timeCycle: "Chu kỳ", q: "Vị trí giá" };
+export const COLOR_BY_VI: Record<ColorBy, string> = { pha: "Giai đoạn", phaCon: "Pha con", cons: "Đồng thuận", weinstein: "Weinstein", cong0: "Cổng 0", wyckoff: "Wyckoff", timeCycle: "Chu kỳ", q: "Vị trí giá" };
 
 /** Chú giải theo cách tô màu đang chọn. */
 export function legendOf(by: ColorBy): { tone: Tone; name: string }[] {
+  if (by === "pha") return (["GD1", "GD2", "GD3", "GD4", "GD0"] as const).map((t) => ({ tone: t, name: STAGE_VI[t] }));
+  if (by === "phaCon") return [...SUB_PHASES.map((t) => ({ tone: t as Tone, name: TONE_VI[t] })), { tone: "GD0", name: "Không khớp pha con / chưa đủ dữ liệu" }];
   if (by === "q") return (["TREN_LEN", "TREN_XUONG", "DUOI_LEN", "DUOI_XUONG"] as const).map((t) => ({ tone: t, name: TONE_VI[t] }));
   if (by === "cons") return [
     { tone: "TANG", name: "Đồng thuận tăng" }, { tone: "GIAM", name: "Đồng thuận giảm" }, { tone: "TICH_LUY", name: "Đồng thuận tích lũy" },
@@ -30,9 +50,12 @@ export function legendOf(by: ColorBy): { tone: Tone; name: string }[] {
   return (["TANG", "GIAM", "TICH_LUY", "PHAN_PHOI", "KHONG_RO"] as const).map((t) => ({ tone: t, name: TONE_VI[t] }));
 }
 
-/** Trạng thái để tô màu tuần j. Thiếu lịch sử của tuần đó thì là Chưa rõ (không đoán). */
-export function toneAt(p: TrajPoint, w: WeekState | undefined, by: ColorBy): Tone {
+/** Trạng thái để tô màu tuần j. Thiếu lịch sử của tuần đó thì là Chưa rõ (không đoán). s: tuần cùng ngày của lớp cấu trúc (nếu có).
+ *  Pha con: tuần không khớp pha con nào (giai đoạn theo Weinstein lõi) tô màu giai đoạn để vẫn đọc được giai đoạn. */
+export function toneAt(p: TrajPoint, w: WeekState | undefined, by: ColorBy, s?: StructureWeek): Tone {
   if (by === "q") return p.q;
+  if (by === "pha") return stageTone(s);
+  if (by === "phaCon") return hasStage(s) && s.sub ? s.sub : stageTone(s);
   if (by === "cons") return consensusTone(w);
   return (w?.votes?.[by] as CanonicalState | undefined) ?? "KHONG_RO";
 }
@@ -194,15 +217,22 @@ export function priceChecks(pts: readonly TrajPoint[]): { name: string; val: str
 }
 
 /** Số tuần có trạng thái rõ (khác Chưa rõ) theo từng cách tô màu. Đồng thuận thường hiếm vì Wyckoff và chu kỳ thời gian hay "không rõ" ở khung tuần. */
-export function toneCoverage(pts: readonly TrajPoint[], weeks: readonly (WeekState | undefined)[], modes: readonly ColorBy[]): Record<ColorBy, number> {
+export function toneCoverage(pts: readonly TrajPoint[], weeks: readonly (WeekState | undefined)[], modes: readonly ColorBy[], st: readonly (StructureWeek | undefined)[] = []): Record<ColorBy, number> {
   const out = {} as Record<ColorBy, number>;
-  for (const m of modes) out[m] = pts.reduce((c, p, j) => c + (toneAt(p, weeks[j], m) === "KHONG_RO" ? 0 : 1), 0);
+  // Giai đoạn: số tuần đã có giai đoạn 1–4. Pha con: số tuần khớp một pha con (đủ điều kiện), không tính tuần chỉ có giai đoạn.
+  for (const m of modes) out[m] = pts.reduce((c, p, j) => {
+    if (m === "pha") return c + (hasStage(st[j]) ? 1 : 0);
+    if (m === "phaCon") return c + (hasStage(st[j]) && st[j]!.sub ? 1 : 0);
+    return c + (toneAt(p, weeks[j], m) === "KHONG_RO" ? 0 : 1);
+  }, 0);
   return out;
 }
 
-/** Cách tô mặc định: Đồng thuận nếu ít nhất 15% số tuần có đồng thuận hoặc lệch ngược; nếu không thì Weinstein (trường phái có trạng thái rõ nhiều tuần nhất
+/** Cách tô mặc định: Giai đoạn khi có lớp cấu trúc; nếu không thì Đồng thuận nếu ít nhất 15% số tuần có đồng thuận hoặc lệch ngược; nếu không thì Weinstein (trường phái có trạng thái rõ nhiều tuần nhất
  *  trong bốn trường phái bỏ phiếu), để hình không xám toàn bộ. Không có lịch sử thì Vị trí giá. */
-export function defaultColorBy(n: number, cov: Partial<Record<ColorBy, number>>, hasHistory: boolean): ColorBy {
+export function defaultColorBy(n: number, cov: Partial<Record<ColorBy, number>>, hasHistory: boolean, hasStructure = false): ColorBy {
+  // Có lớp cấu trúc: mặc định tô theo giai đoạn (ý tưởng gốc: vẽ cấu trúc, giai đoạn của từng mã); đồng thuận là lớp phụ.
+  if (hasStructure && n && (cov.pha ?? 0) > 0) return "pha";
   if (!hasHistory || !n) return "q";
   if ((cov.cons ?? 0) >= 0.15 * n) return "cons";
   const best = (["weinstein", "cong0", "wyckoff", "timeCycle"] as const).reduce((a, b) => ((cov[b] ?? 0) > (cov[a] ?? 0) ? b : a), "weinstein" as ColorBy);
