@@ -35,13 +35,22 @@ test("FEATURE_JOURNAL: mặc định tắt; chỉ 1/true/on/yes mới bật; rou
 
 test("FEATURE_CYCLE3D_SCHOOLS: chỉ nhận tên trường phái hợp lệ, bỏ trùng, báo tên lạ; ngưỡng cảnh báo mặc định khi giá trị sai", async () => {
   const { readCycle3dOps } = await import("../src/market/featureFlags.js");
-  assert.deepEqual(readCycle3dOps({}), { schools: undefined, ignored: [], warnMs: 60_000, warnHeapMb: 350 });
+  assert.deepEqual(readCycle3dOps({}), { schools: undefined, ignored: [], warnMs: 60_000, warnHeapMb: 350, phaSymbols: undefined, phaIgnored: [] });
   const o = readCycle3dOps({ FEATURE_CYCLE3D_SCHOOLS: "weinstein, cong0;cong0 elliot", CYCLE3D_WARN_MS: "90000", CYCLE3D_WARN_HEAP_MB: "-5" });
   assert.deepEqual(o.schools, ["weinstein", "cong0"]);
   assert.deepEqual(o.ignored, ["elliot"]);
   assert.equal(o.warnMs, 90_000);
   assert.equal(o.warnHeapMb, 350);
   assert.equal(readCycle3dOps({ FEATURE_CYCLE3D_SCHOOLS: "abc" }).schools, undefined);
+});
+
+test("FEATURE_CYCLE3D_PHA_SYMBOLS: danh sách mã bật dần, chữ thường được nâng, mã sai bị bỏ; rỗng hoặc toàn sai = mọi mã", async () => {
+  const { readCycle3dOps } = await import("../src/market/featureFlags.js");
+  const o = readCycle3dOps({ FEATURE_CYCLE3D_PHA_SYMBOLS: " fpt, HPG;vnm  F@T x" });
+  assert.deepEqual([...o.phaSymbols].sort(), ["FPT", "HPG", "VNM"]);
+  assert.deepEqual(o.phaIgnored, ["F@T", "X"]);
+  assert.equal(readCycle3dOps({ FEATURE_CYCLE3D_PHA_SYMBOLS: "  " }).phaSymbols, undefined);
+  assert.equal(readCycle3dOps({ FEATURE_CYCLE3D_PHA_SYMBOLS: "!!" }).phaSymbols, undefined);
 });
 
 test("bù job pha: chỉ Cổng 0 -> scanCong0 (như main); Cycle3D bật -> scanPhaseStack với asOf cũ nhất", async () => {

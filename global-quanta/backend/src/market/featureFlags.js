@@ -26,20 +26,28 @@ export function readFeatureFlags(env = process.env) {
 //   FEATURE_CYCLE3D_SCHOOLS=weinstein,cong0,timeCycle   chỉ chạy các trường phái này (bỏ trống = cả năm). Tên sai bị bỏ.
 //   CYCLE3D_WARN_MS=60000        cảnh báo khi một vòng quét lâu hơn ngưỡng (ms)
 //   CYCLE3D_WARN_HEAP_MB=350     cảnh báo khi đỉnh heap trong vòng quét vượt ngưỡng (MB)
+//   FEATURE_CYCLE3D_PHA_SYMBOLS=FPT,HPG,VNM   bật dần lớp cấu trúc: chỉ các mã này có lớp cấu trúc và nạp 5 năm (bỏ trống = mọi mã).
+//                                Chỉ có tác dụng khi FEATURE_CYCLE3D_PHA bật. Mã sai dạng bị bỏ và ghi log.
 export const CYCLE3D_SCHOOL_NAMES = Object.freeze(["weinstein", "cong0", "wyckoff", "timeCycle", "elliott"]);
 
-/** @returns {{ schools: string[] | undefined, ignored: string[], warnMs: number, warnHeapMb: number }} */
+/** @returns {{ schools: string[] | undefined, ignored: string[], warnMs: number, warnHeapMb: number, phaSymbols: Set<string> | undefined, phaIgnored: string[] }} */
 export function readCycle3dOps(env = process.env) {
   const raw = String(env.FEATURE_CYCLE3D_SCHOOLS ?? "").trim();
   const names = raw ? raw.split(/[\s,;]+/).filter(Boolean) : [];
   const schools = names.filter((n) => CYCLE3D_SCHOOL_NAMES.includes(n));
   const ignored = names.filter((n) => !CYCLE3D_SCHOOL_NAMES.includes(n));
   const pos = (v, d) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : d; };
+  const phaRaw = String(env.FEATURE_CYCLE3D_PHA_SYMBOLS ?? "").trim();
+  const phaNames = phaRaw ? phaRaw.split(/[\s,;]+/).filter(Boolean).map((x) => x.toUpperCase()) : [];
+  const phaOk = phaNames.filter((x) => /^[A-Z0-9]{2,10}$/.test(x));
   return {
     schools: schools.length ? [...new Set(schools)] : undefined,
     ignored,
     warnMs: pos(env.CYCLE3D_WARN_MS, 60_000),
     warnHeapMb: pos(env.CYCLE3D_WARN_HEAP_MB, 350),
+    // Danh sách rỗng hoặc toàn mã sai = không giới hạn (mọi mã), để một lỗi gõ không lặng lẽ tắt cả lớp cấu trúc; mã sai được ghi log.
+    phaSymbols: phaOk.length ? new Set(phaOk) : undefined,
+    phaIgnored: phaNames.filter((x) => !/^[A-Z0-9]{2,10}$/.test(x)),
   };
 }
 

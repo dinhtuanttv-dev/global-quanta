@@ -160,7 +160,10 @@ export function getMarketRuntime() {
   // Cycle3D bật thì job gộp scanPhaseStack thay scanCong0 (Cổng 0 chỉ tính một lần mỗi mã); tắt thì giữ nguyên như trước.
   const c3dOps = readCycle3dOps();
   if (features.cycle3d && c3dOps.ignored.length) console.warn(`[cycle3d] FEATURE_CYCLE3D_SCHOOLS: bỏ tên không hợp lệ ${c3dOps.ignored.join(", ")}`);
-  const cycle3d = createCycle3dService({ service, corporateActions, cong0, features, schools: c3dOps.schools, warnMs: c3dOps.warnMs, warnHeapMb: c3dOps.warnHeapMb });
+  if (features.cycle3dPha && c3dOps.phaIgnored.length) console.warn(`[cycle3d] FEATURE_CYCLE3D_PHA_SYMBOLS: bỏ mã không hợp lệ ${c3dOps.phaIgnored.join(", ")}`);
+  if (features.cycle3dPha && c3dOps.phaSymbols) console.info(`[cycle3d] lớp cấu trúc bật dần cho ${c3dOps.phaSymbols.size} mã: ${[...c3dOps.phaSymbols].join(", ")}`);
+  const cycle3d = createCycle3dService({ service, corporateActions, cong0, features, schools: c3dOps.schools, warnMs: c3dOps.warnMs, warnHeapMb: c3dOps.warnHeapMb,
+    phaSymbols: features.cycle3dPha ? c3dOps.phaSymbols : undefined });
   const { jobs: cong0Jobs, schedule: phaseSchedule } = phaseJobs({ features, cong0, cycle3d, cong0Schedule: CONG0_SCHEDULE, cycle3dSchedule: CYCLE3D_SCHEDULE });
   const jobs = { ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
