@@ -228,11 +228,30 @@ describe("bảng 3D theo giá", () => {
     expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
     expect(el.querySelector('[data-testid="c3d-pha-note"]')).toBe(null);
   });
+  it("trục Chu kỳ: chỉ có khi có lớp cấu trúc, mặc định vẫn trục Giá; đổi sang Chu kỳ thì đọc cấu trúc, động lượng, góc phần tư", () => {
+    const st2 = { ...structure, weeks: structure.weeks.map((w, j) => ({ ...w, y: (j - 6) / 10, z: j / 20, quad: (j > 6 ? 2 : 1) as 1 | 2, quadRaw: (j > 6 ? 2 : 1) as 1 | 2 })) };
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} structure={st2} />);
+    const read = () => el.querySelector('[data-testid="c3d-cube-readout"]')!.textContent!;
+    expect(el.querySelector('[data-testid="c3d-axis-gia"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(read()).toContain("%/tuần");
+    expect(el.querySelectorAll('[data-testid="c3d-neutral"]').length).toBe(0);
+    act(() => (el.querySelector('[data-testid="c3d-axis-chuky"]') as HTMLButtonElement).click());
+    expect(el.querySelector('[data-testid="c3d-axis-note"]')).not.toBe(null);
+    expect(read()).toContain("cấu trúc +0,50");
+    expect(read()).toContain("động lượng +0,55");
+    expect(el.querySelectorAll('[data-testid="c3d-neutral"]').length).toBe(6);
+    expect(el.querySelector('[data-testid="c3d-week-quad"]')!.textContent).toContain("2 · Dẫn dắt");
+    expect(el.querySelectorAll('[data-testid="c3d-candle"]').length).toBe(12); // biểu đồ giá giữ nguyên
+    act(() => (el.querySelector('[data-testid="c3d-axis-gia"]') as HTMLButtonElement).click());
+    expect(el.querySelector('[data-testid="c3d-axis-note"]')).toBe(null);
+  });
   it("không có lớp cấu trúc (công tắc tắt): không có nút Giai đoạn, Pha con, giao diện như trước", () => {
     const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist(pts.map(() => "DONG_THUAN_3"))} />);
     expect(el.querySelector('[data-testid="c3d-color-pha"]')).toBe(null);
     expect(el.querySelector('[data-testid="c3d-color-phaCon"]')).toBe(null);
     expect(el.querySelector('[data-testid="c3d-week-stage"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-axis-chuky"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-week-cycle"]')).toBe(null);
     expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
   });
   it("không có điểm thì báo chưa đủ tuần", () => {

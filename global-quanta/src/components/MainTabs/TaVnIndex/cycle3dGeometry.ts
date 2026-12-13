@@ -7,6 +7,16 @@ import { consensusTone, type ConsensusEvent, type ConsensusTone, type StructureS
 /** pha = giai đoạn 1–4 của lớp cấu trúc (lõi v1.2), phaCon = 11 pha con 1A–4C. Hai cách này chỉ có khi Gateway gửi `structure` (FEATURE_CYCLE3D_PHA). */
 export type ColorBy = "pha" | "phaCon" | "cons" | "weinstein" | "cong0" | "wyckoff" | "timeCycle" | "q";
 export type ViewMode = "3d" | "xy" | "yz";
+/** Trục của hình 3D. gia: Y = % giá so MA30 tuần, Z = dốc MA30 (như main). chuky: Y = cấu trúc, Z = động lượng của lớp cấu trúc (v1.2, −1 đến 1). */
+export type AxisMode = "gia" | "chuky";
+/** Vùng trung tính của trục Chu kỳ (đặc tả v1.2: |Y| và |Z| < 0,15 thì giữ góc cũ). Giữ cùng số với params.neutral của lõi. */
+export const CYCLE_NEUTRAL = 0.15;
+/** Góc phần tư kiểu RRG của trục Chu kỳ (v1.2): 1 = Y<0, Z≥0; 2 = Y≥0, Z≥0; 3 = Y≥0, Z<0; 4 = Y<0, Z<0. */
+export const QUAD_VI: Record<1 | 2 | 3 | 4, string> = { 1: "Cải thiện (cấu trúc yếu, động lượng lên)", 2: "Dẫn dắt (cấu trúc mạnh, động lượng lên)", 3: "Suy yếu (cấu trúc mạnh, động lượng xuống)", 4: "Tụt hậu (cấu trúc yếu, động lượng xuống)" };
+/** Điểm của trục Chu kỳ: cùng tuần, cùng giá với quỹ đạo, chỉ thay Y, Z bằng hai trục của lớp cấu trúc. Tuần thiếu Y hoặc Z (chưa đủ lịch sử) giữ NaN: không vẽ, không đoán. */
+export function cyclePoints(pts: readonly TrajPoint[], st: readonly ({ y: number | null; z: number | null } | undefined)[]): TrajPoint[] {
+  return pts.map((p, j) => ({ ...p, y: st[j]?.y ?? NaN, z: st[j]?.z ?? NaN }));
+}
 export type StageTone = "GD0" | "GD1" | "GD2" | "GD3" | "GD4";
 export type Tone = ConsensusTone | TrajPoint["q"] | StageTone | StructureSubPhase;
 
@@ -69,7 +79,7 @@ export const my = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
 
 /** Biên trục: Y làm tròn lên bội 10% (tối thiểu ±10%), Z làm tròn lên bội 0,5 %/tuần (tối thiểu ±0,5). Không ép về −1..1. */
 export function axisRange(pts: readonly TrajPoint[]): { R: number; RZ: number } {
-  const ym = Math.max(0, ...pts.map((p) => Math.abs(p.y))), zm = Math.max(0, ...pts.map((p) => Math.abs(p.z)));
+  const ym = Math.max(0, ...pts.map((p) => Math.abs(p.y)).filter(Number.isFinite)), zm = Math.max(0, ...pts.map((p) => Math.abs(p.z)).filter(Number.isFinite));
   return { R: Math.max(10, Math.ceil(ym / 10) * 10), RZ: Math.max(0.5, Math.ceil(zm * 2) / 2) };
 }
 
@@ -93,6 +103,8 @@ export interface Geo3 {
   axes: { x: number; y: number; t: string; anchor: "start" | "middle" | "end" }[];
   shadow: string; segs: (Seg & { c: string })[]; pts: [number, number][];
   marks: { d: string; fill: string; stroke: string }[]; drops: Seg[]; sel: [number, number] | null;
+  /** Đường viền vùng trung tính (chỉ ở trục Chu kỳ). ok[j]: tuần j có đủ Y, Z để vẽ. */
+  neutral: Seg[]; ok: boolean[];
 }
 
 const tri = (x: number, y: number, up: boolean, r: number) => up
@@ -108,9 +120,13 @@ export const xTickIdx = (n: number) => (n <= 0 ? [] : n === 1 ? [0] : [...new Se
 export const COMPACT_TEXT_SCALE = 1.3;
 
 /** textScale: cỡ chữ thật / cỡ chữ gốc (1 = khung rộng). Mặc định 1 cho kết quả y hệt trước đây. */
-export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o: { view: ViewMode; az: number; el: number; sel: number; pivots: readonly SwingPivot[]; events: readonly ConsensusEvent[]; textScale?: number }): Geo3 {
+export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o: { view: ViewMode; az: number; el: number; sel: number; pivots: readonly SwingPivot[]; events: readonly ConsensusEvent[]; textScale?: number; axis?: AxisMode }): Geo3 {
   const t = Math.max(1, o.textScale ?? 1), compact = t >= COMPACT_TEXT_SCALE;
-  const n = pts.length, { R, RZ } = axisRange(pts), H = 0.5;
+  const cyc = o.axis === "chuky";
+  // Trục Chu kỳ: biên cố định −1 đến 1 (hai trục của lõi v1.2 đã chuẩn hóa), không co theo dữ liệu, để so được giữa các mã.
+  const n = pts.length, { R, RZ } = cyc ? { R: 1, RZ: 1 } : axisRange(pts), H = 0.5;
+  const ok = pts.map((p) => Number.isFinite(p.y) && Number.isFinite(p.z));
+  const yLab = (v: number) => (cyc ? sgnVi(v, 1) : `${sgnVi(v, 0)}%`);
   const { az, el } = viewAngles(o.view, o.az, o.el);
   const P = projector(az, el, o.view === "3d" ? 270 : 380);
   const wx = (j: number) => (n > 1 ? j / (n - 1) - 0.5 : 0), wy = (v: number) => v / (2 * R), wz = (v: number) => v / (2 * RZ);
@@ -128,7 +144,7 @@ export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o:
   const zc = P(H, -H, H); // góc chung trục X và Z: bỏ vạch tháng quá gần góc này để không đè vạch Z
   const xIdx = compact ? [...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (n - 1))))].filter((j) => n > 0 && j >= 0) : xTickIdx(n);
   if (!compact && o.view !== "yz") xIdx.forEach((j) => { const q = P(wx(j), -H, H); if (o.view !== "3d" || Math.hypot(q[0] - zc[0], q[1] - zc[1]) > 34) tk(q, my(pts[j].date), "middle", 0, 16); });
-  (compact ? [-R, 0, R] : [-R, -R / 2, 0, R / 2, R]).forEach((v) => tk(P(-H, wy(v), H), `${sgnVi(v, 0)}%`, "end", -6 * t, 4 * t));
+  (compact ? [-R, 0, R] : [-R, -R / 2, 0, R / 2, R]).forEach((v) => tk(P(-H, wy(v), H), yLab(v), "end", -6 * t, 4 * t));
   // Vạch Z đặt bên phải cạnh (không đặt dưới) để không đè nhãn tuần cuối ở góc chung (H, −H, H).
   if (o.view !== "xy") (compact ? [-RZ, RZ] : [-RZ, 0, RZ]).forEach((v) => tk(P(H, -H, wz(v)), sgnVi(v, 1), "start", 10 * t, (o.view === "yz" ? 16 : 4) * t));
   // Khung hẹp (chữ bị phóng): đặt vạch tháng SAU vạch Y/Z và bỏ vạch nào có hộp chữ chạm nhãn đã đặt (đo theo cỡ chữ thật), thay vì
@@ -146,16 +162,24 @@ export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o:
   }
   const axes: Geo3["axes"] = [];
   if (o.view !== "yz") { const p = P(0, -H, H); axes.push({ x: p[0], y: p[1] + 46 * t, t: compact ? "X · tuần" : "X · thời gian (tuần)", anchor: "middle" }); }
-  { const p = P(-H, H, H); axes.push({ x: p[0] - 6, y: p[1] - 10 * t, t: compact ? "Y · % so MA30" : "Y · % giá so MA30", anchor: p[0] > 420 ? "end" : "start" }); }
-  if (o.view !== "xy") { const p = P(H, -H, 0); axes.push({ x: p[0], y: p[1] + 30 * t, t: compact ? "Z · dốc MA30" : "Z · dốc MA30 (%/tuần)", anchor: "middle" }); }
-  const shadow = o.view === "3d" ? pts.map((p, j) => { const q = P(wx(j), wy(p.y), -H); return `${j ? "L" : "M"}${f1(q[0])},${f1(q[1])}`; }).join(" ") : "";
-  const segs = pp.slice(1).map((b, j) => ({ ...seg(pp[j], b), c: TONE_COLOR[tones[j + 1]] ?? TONE_COLOR.KHONG_RO }));
+  { const p = P(-H, H, H); axes.push({ x: p[0] - 6, y: p[1] - 10 * t, t: cyc ? (compact ? "Y · cấu trúc" : "Y · cấu trúc (−1 đến 1)") : compact ? "Y · % so MA30" : "Y · % giá so MA30", anchor: p[0] > 420 ? "end" : "start" }); }
+  if (o.view !== "xy") { const p = P(H, -H, 0); axes.push({ x: p[0], y: p[1] + 30 * t, t: cyc ? (compact ? "Z · động lượng" : "Z · động lượng (−1 đến 1)") : compact ? "Z · dốc MA30" : "Z · dốc MA30 (%/tuần)", anchor: "middle" }); }
+  // Tuần thiếu Y hoặc Z: ngắt bóng, bỏ đoạn nối, dấu và vòng chọn (không đoán vị trí).
+  const shadow = o.view === "3d" ? pts.map((p, j) => { if (!ok[j]) return ""; const q = P(wx(j), wy(p.y), -H); return `${j && ok[j - 1] ? "L" : "M"}${f1(q[0])},${f1(q[1])}`; }).filter(Boolean).join(" ") : "";
+  const segs = pp.slice(1).flatMap((b, j) => (ok[j] && ok[j + 1] ? [{ ...seg(pp[j], b), c: TONE_COLOR[tones[j + 1]] ?? TONE_COLOR.KHONG_RO }] : []));
   const marks: Geo3["marks"] = [];
-  for (const pv of o.pivots) { const q = pp[pv.i]; if (q) marks.push({ d: tri(q[0], q[1] + (pv.t === "H" ? -9 : 9), pv.t === "H", 4.5), fill: "none", stroke: "#f2f5f7" }); }
-  for (const ev of o.events) { const q = pp[ev.i]; if (q) marks.push({ d: dia(q[0], q[1], 5), fill: EVENT_COLOR[ev.t], stroke: "#070b0e" }); }
-  const s = n ? Math.max(0, Math.min(n - 1, o.sel)) : -1, sp = s >= 0 ? pp[s] : null;
+  for (const pv of o.pivots) { const q = pp[pv.i]; if (q && ok[pv.i]) marks.push({ d: tri(q[0], q[1] + (pv.t === "H" ? -9 : 9), pv.t === "H", 4.5), fill: "none", stroke: "#f2f5f7" }); }
+  for (const ev of o.events) { const q = pp[ev.i]; if (q && ok[ev.i]) marks.push({ d: dia(q[0], q[1], 5), fill: EVENT_COLOR[ev.t], stroke: "#070b0e" }); }
+  const s = n ? Math.max(0, Math.min(n - 1, o.sel)) : -1, sp = s >= 0 && ok[s] ? pp[s] : null;
   const drops = o.view === "3d" && sp ? [P(wx(s), -H, wz(pts[s].z)), P(wx(s), wy(pts[s].y), -H)].map((q) => seg(sp, q)) : [];
-  return { plane, planeLabel: plane ? [Math.min(pl[0] + 6, VIEW_W - 70), pl[1] - 6] : null, edges, ticks, axes, shadow, segs, pts: pp, marks, drops, sel: sp };
+  // Vùng trung tính |Y|, |Z| < 0,15: hình vuông ở mặt tuần mới nhất (x = H; mặt cắt Y–Z thấy trọn), thêm hai vạch Y = ±0,15 trên vách sau.
+  const neutral: Seg[] = [];
+  if (cyc) {
+    const a = CYCLE_NEUTRAL;
+    if (o.view !== "xy") { const c = [P(H, wy(-a), wz(-a)), P(H, wy(a), wz(-a)), P(H, wy(a), wz(a)), P(H, wy(-a), wz(a))]; c.forEach((q, i) => neutral.push(seg(q, c[(i + 1) % 4]))); }
+    if (o.view !== "yz") [-a, a].forEach((v) => neutral.push(seg(P(-H, wy(v), o.view === "xy" ? 0 : -H), P(H, wy(v), o.view === "xy" ? 0 : -H))));
+  }
+  return { plane, planeLabel: plane ? [Math.min(pl[0] + 6, VIEW_W - 70), pl[1] - 6] : null, edges, ticks, axes, shadow, segs, pts: pp, marks, drops, sel: sp, neutral, ok };
 }
 
 export interface Geo2 {

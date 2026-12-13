@@ -1,7 +1,7 @@
 // Hình học của bảng 3D (thuần, không cần DOM): biên trục, phép chiếu, số phần tử vẽ, kiểm tra khớp giá, cách tô mặc định.
 import { describe, expect, it } from "vitest";
 import type { TrajPoint } from "../../../lib/quant-core/cycle3d";
-import { axisRange, defaultColorBy, geometry2d, geometry3d, priceChecks, projector, toneCoverage, xTickIdx, VIEW_W, VIEW_H } from "./cycle3dGeometry";
+import { axisRange, cyclePoints, defaultColorBy, geometry2d, geometry3d, priceChecks, projector, toneCoverage, xTickIdx, VIEW_W, VIEW_H } from "./cycle3dGeometry";
 
 const pt = (i: number, y: number, z: number, ohlc = true): TrajPoint => {
   const ma30 = 10000, close = ma30 * (1 + y / 100);
@@ -125,5 +125,37 @@ describe("nhãn trục khung hẹp (chữ bị phóng)", () => {
   it.each(["xy", "yz"] as const)("khung hẹp, mặt cắt %s: không đè nhau", (view) => {
     const g = geometry3d(wk, wk.map(() => "TANG"), { ...o3, view, sel: 103, textScale: 1.9 });
     expect(overlaps(boxes(g, 11 * 1.9))).toEqual([]);
+  });
+});
+
+describe("trục Chu kỳ (lớp cấu trúc)", () => {
+  const base = Array.from({ length: 10 }, (_, i) => ({ date: `2026-01-${String(1 + i).padStart(2, "0")}`, close: 100, ma30: 100, y: 40, z: 3, q: "TREN_LEN" as const }));
+  const st = base.map((_, i) => (i < 2 ? { y: null, z: null } : { y: (i - 5) / 5, z: (5 - i) / 10 }));
+  const cp = cyclePoints(base, st);
+  it("thay Y, Z bằng cấu trúc, động lượng; tuần thiếu giữ NaN, giá và ngày giữ nguyên", () => {
+    expect(cp.map((p) => p.date)).toEqual(base.map((p) => p.date));
+    expect(cp[0].y).toBeNaN();
+    expect(cp[5]).toMatchObject({ y: 0, z: 0, close: 100 });
+  });
+  it("biên cố định −1 đến 1 (không theo % giá), tuần thiếu không có đoạn nối hay điểm chọn, có vùng trung tính", () => {
+    const g = geometry3d(cp, cp.map(() => "GD2"), { view: "3d", az: 35, el: 20, sel: 0, pivots: [], events: [], axis: "chuky" });
+    expect(g.ticks.map((t) => t.t)).toEqual(expect.arrayContaining(["+1,0", "−1,0", "+0,5"]));
+    expect(g.ticks.some((t) => t.t.includes("%"))).toBe(false);
+    expect(g.axes.map((a) => a.t)).toEqual(expect.arrayContaining(["Y · cấu trúc (−1 đến 1)", "Z · động lượng (−1 đến 1)"]));
+    expect(g.ok).toEqual(base.map((_, i) => i >= 2));
+    expect(g.segs.length).toBe(7); // 8 tuần có dữ liệu, 7 đoạn; không nối qua tuần thiếu
+    expect(g.sel).toBe(null); // tuần 0 thiếu dữ liệu: không có vòng chọn
+    expect(g.shadow.startsWith("M")).toBe(true);
+    expect(g.shadow.includes("NaN")).toBe(false);
+    expect(g.neutral.length).toBe(6); // ô vuông 4 cạnh + 2 vạch trên vách sau
+    const yz = geometry3d(cp, cp.map(() => "GD2"), { view: "yz", az: 35, el: 20, sel: 9, pivots: [], events: [], axis: "chuky" });
+    expect(yz.neutral.length).toBe(4);
+    expect(yz.sel).not.toBe(null);
+  });
+  it("trục Giá giữ nguyên như trước: không có vùng trung tính, vạch có %", () => {
+    const g = geometry3d(base, base.map(() => "TANG"), { view: "3d", az: 35, el: 20, sel: 0, pivots: [], events: [] });
+    expect(g.neutral).toEqual([]);
+    expect(g.ticks.some((t) => t.t.endsWith("%"))).toBe(true);
+    expect(g.segs.length).toBe(9);
   });
 });
