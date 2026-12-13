@@ -245,6 +245,27 @@ describe("bảng 3D theo giá", () => {
     act(() => (el.querySelector('[data-testid="c3d-axis-gia"]') as HTMLButtonElement).click());
     expect(el.querySelector('[data-testid="c3d-axis-note"]')).toBe(null);
   });
+  it("bảng cấu trúc: mặt phẳng Y–Z với vệt tối đa 26 tuần tới tuần chọn, điều kiện pha con của tuần cuối, kịch bản không có xác suất", () => {
+    const st3 = { ...structure, weeks: structure.weeks.map((w, j) => ({ ...w, y: (j - 6) / 10, z: j / 20 })),
+      latest: { date: pts[11].date, stage: 4 as const, sub: "4A" as const, conf: 0.75, age: 2, checks: [{ name: "C < MA30w", ok: true }, { name: "S30 < 0", ok: true }, { name: "RS < 0", ok: true }, { name: "đóng dưới đáy vùng 13 tuần trước", ok: false }] },
+      scenario: { checkpoint: "Cờ giảm 4B · 2026-03-26", branches: [
+        { name: "Gãy cờ, giảm tiếp", kind: "forward" as const, transition: "Giữ 4B", trigger: ["đóng dưới đáy cờ"], invalidation: ["đóng trên đỉnh cờ"], triggerPrice: 9000, invalidationPrice: 11000, probability: 0.61 },
+        { name: "Cờ kéo dài", kind: "extend" as const, transition: "Giữ 4B", trigger: ["đi ngang thêm"], invalidation: [] },
+        { name: "Hồi chữ V", kind: "reverse" as const, transition: "4 → 1", trigger: ["vượt MA30w"], invalidation: [] }] } };
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} structure={st3} />);
+    expect(el.querySelectorAll('[data-testid="c3d-yz-pt"]').length).toBe(12);
+    expect(el.querySelector('[data-testid="c3d-yz-neutral"]')).not.toBe(null);
+    expect(el.querySelector('[data-testid="c3d-sub-score"]')!.textContent).toContain("Đạt 3/4 điều kiện của 4A");
+    expect(el.querySelectorAll('[data-testid="c3d-sub-check"]').length).toBe(4);
+    expect(el.querySelectorAll('[data-testid="c3d-branch"]').length).toBe(3);
+    const sc = el.querySelector('[data-testid="c3d-scenario"]')!.textContent!;
+    expect(sc).toContain("Gãy cờ, giảm tiếp");
+    expect(sc).not.toContain("61"); // không hiện xác suất khi chưa kiểm định
+    expect(el.querySelectorAll('[data-testid="c3d-stage-band"]').length).toBe(12);
+    // Chọn tuần đầu: vệt chỉ còn 1 tuần.
+    act(() => { el.querySelector('[data-testid="c3d-3d"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); });
+    expect(el.querySelectorAll('[data-testid="c3d-yz-pt"]').length).toBe(1);
+  });
   it("không có lớp cấu trúc (công tắc tắt): không có nút Giai đoạn, Pha con, giao diện như trước", () => {
     const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist(pts.map(() => "DONG_THUAN_3"))} />);
     expect(el.querySelector('[data-testid="c3d-color-pha"]')).toBe(null);
@@ -252,6 +273,9 @@ describe("bảng 3D theo giá", () => {
     expect(el.querySelector('[data-testid="c3d-week-stage"]')).toBe(null);
     expect(el.querySelector('[data-testid="c3d-axis-chuky"]')).toBe(null);
     expect(el.querySelector('[data-testid="c3d-week-cycle"]')).toBe(null);
+    expect(el.querySelector('[data-testid="c3d-structure"]')).toBe(null);
+    expect(el.querySelectorAll('[data-testid="c3d-stage-band"]').length).toBe(0);
+    expect(el.querySelectorAll('[data-testid="c3d-zone"]').length).toBe(0);
     expect(el.querySelector('[data-testid="c3d-color-cons"]')!.getAttribute("aria-pressed")).toBe("true");
   });
   it("không có điểm thì báo chưa đủ tuần", () => {

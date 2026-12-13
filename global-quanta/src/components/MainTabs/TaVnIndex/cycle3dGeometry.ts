@@ -2,7 +2,7 @@
 // để test được từng con số: mỗi điểm 3D là đúng ba con số đọc lại trên biểu đồ giá (tuần, % giá so MA30, độ dốc MA30).
 // Chiếu trực giao (không phối cảnh) để khoảng cách trên trục không bị co giãn theo độ sâu; trục giữ biên độ thật, làm tròn lên nấc đẹp.
 import type { CanonicalState } from "../../../lib/quant-core/phaseCore/canonical";
-import { consensusTone, type ConsensusEvent, type ConsensusTone, type StructureSubPhase, type StructureWeek, type SwingPivot, type TrajPoint, type WeekState } from "../../../lib/quant-core/cycle3d";
+import { consensusTone, type ConsensusEvent, type ConsensusTone, type StructureSubPhase, type StructureWeek, type StructureZone, type SwingPivot, type TrajPoint, type WeekState } from "../../../lib/quant-core/cycle3d";
 
 /** pha = giai đoạn 1–4 của lớp cấu trúc (lõi v1.2), phaCon = 11 pha con 1A–4C. Hai cách này chỉ có khi Gateway gửi `structure` (FEATURE_CYCLE3D_PHA). */
 export type ColorBy = "pha" | "phaCon" | "cons" | "weinstein" | "cong0" | "wyckoff" | "timeCycle" | "q";
@@ -182,7 +182,62 @@ export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o:
   return { plane, planeLabel: plane ? [Math.min(pl[0] + 6, VIEW_W - 70), pl[1] - 6] : null, edges, ticks, axes, shadow, segs, pts: pp, marks, drops, sel: sp, neutral, ok };
 }
 
+/** Vùng củng cố của lõi v1.2 (đặc tả 5): A tích lũy, R tái tích lũy (nền trong xu hướng tăng), T phân phối, F cờ giảm. */
+export const ZONE_VI: Record<StructureZone["type"], string> = { A: "Vùng tích lũy", R: "Vùng tái tích lũy", T: "Vùng phân phối", F: "Cờ giảm" };
+export const ZONE_COLOR: Record<StructureZone["type"], string> = { A: "#b8c4ff", R: "#8ce0cd", T: "#fbbf24", F: "#e3a493" };
+export type WyckoffKind = "SC" | "Spring" | "SOS" | "UTAD";
+export const WYCKOFF_VI: Record<WyckoffKind, string> = {
+  SC: "Cao trào bán: tuần nhận ra dừng giảm (1A), đã có phiên khối lượng gấp 3 lần ở đáy mới trong 4 tuần",
+  Spring: "Spring: râu nến thủng đáy vùng nền rồi tuần vẫn đóng trong vùng",
+  SOS: "Dấu hiệu sức mạnh: tuần đóng cửa phá lên khỏi vùng nền",
+  UTAD: "Upthrust: râu nến vượt đỉnh vùng phân phối rồi tuần vẫn đóng trong vùng",
+};
+export interface WyckoffEvent { i: number; kind: WyckoffKind; zoneId?: string }
+
+/** Ngày tuần → chỉ số trên quỹ đạo: tuần đầu ≥ ngày (from) hoặc tuần cuối ≤ ngày (to). -1 nếu ngoài cửa sổ. */
+const idxFrom = (pts: readonly TrajPoint[], d: string) => pts.findIndex((p) => p.date >= d);
+const idxTo = (pts: readonly TrajPoint[], d: string) => { for (let j = pts.length - 1; j >= 0; j--) if (pts[j].date <= d) return j; return -1; };
+const near = (a: number, b: number) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-4);
+
+/** Vùng củng cố chạm cửa sổ quỹ đạo: chỉ số tuần đầu, cuối (vùng còn mở kéo tới tuần cuối). */
+export function zoneSpans(pts: readonly TrajPoint[], zones: readonly StructureZone[]): { z: StructureZone; i0: number; i1: number }[] {
+  if (!pts.length) return [];
+  const out: { z: StructureZone; i0: number; i1: number }[] = [];
+  for (const z of zones) {
+    const i0 = Math.max(0, idxFrom(pts, z.startDate) < 0 ? pts.length : idxFrom(pts, z.startDate));
+    const i1 = z.status === "open" ? pts.length - 1 : idxTo(pts, z.exitDate ?? z.endDate);
+    if (i0 < pts.length && i1 >= i0) out.push({ z, i0, i1 });
+  }
+  return out;
+}
+
+/** Nhãn sự kiện kiểu Wyckoff suy từ lớp cấu trúc, chỉ dùng điều đã biết tại tuần đó (không vẽ lại):
+ *  SC = tuần đầu của pha con 1A sau giai đoạn 4; Spring / UTAD = tuần có giá thấp / cao đúng bằng đáy spring / đỉnh upthrust của vùng
+ *  (A, R / T) và nằm trong vùng; SOS = tuần vùng A, R phá lên. Mô tả, chưa kiểm định. */
+export function wyckoffEvents(pts: readonly TrajPoint[], st: readonly (StructureWeek | undefined)[], zones: readonly StructureZone[]): WyckoffEvent[] {
+  const out: WyckoffEvent[] = [];
+  for (let j = 1; j < pts.length; j++) { const a = st[j - 1], b = st[j]; if (b?.sub === "1A" && a && a.sub !== "1A" && a.stage === 4) out.push({ i: j, kind: "SC" }); }
+  for (const { z, i0, i1 } of zoneSpans(pts, zones)) {
+    const last = z.exitDate ? Math.min(i1, idxTo(pts, z.exitDate)) : i1;
+    if ((z.type === "A" || z.type === "R") && z.springLow != null) { const j = pts.findIndex((p, k) => k >= i0 && k <= last && near(p.low as number, z.springLow as number)); if (j >= 0) out.push({ i: j, kind: "Spring", zoneId: z.id }); }
+    if (z.type === "T" && z.upthrustHigh != null) { const j = pts.findIndex((p, k) => k >= i0 && k <= last && near(p.high as number, z.upthrustHigh as number)); if (j >= 0) out.push({ i: j, kind: "UTAD", zoneId: z.id }); }
+    if ((z.type === "A" || z.type === "R") && z.status === "broke_up" && z.exitDate) { const j = idxTo(pts, z.exitDate); if (j >= 0 && pts[j].date === z.exitDate) out.push({ i: j, kind: "SOS", zoneId: z.id }); }
+  }
+  return out.sort((a, b) => a.i - b.i);
+}
+
+/** Các đoạn liên tiếp cùng giai đoạn (để ghi nhãn trên dải giai đoạn). */
+export function stageRuns(st: readonly (StructureWeek | undefined)[]): { i0: number; i1: number; tone: StageTone }[] {
+  const out: { i0: number; i1: number; tone: StageTone }[] = [];
+  st.forEach((w, j) => { const t = stageTone(w), r = out[out.length - 1]; if (r && r.tone === t && r.i1 === j - 1) r.i1 = j; else out.push({ i0: j, i1: j, tone: t }); });
+  return out;
+}
+
 export interface Geo2 {
+  /** Lớp cấu trúc (chỉ khi có): dải giai đoạn cố định, nhãn đoạn giai đoạn, hộp vùng củng cố, nhãn sự kiện Wyckoff. */
+  stageBand: { x: number; w: number; c: string }[]; stageLabels: { x: number; t: string }[];
+  zones: { x: number; y: number; w: number; h: number; c: string; t: string; pivotY: number | null; open: boolean }[];
+  wyckoff: { x: number; y: number; t: WyckoffKind; above: boolean }[];
   hasOhlc: boolean;
   grid: { y: number; t: string }[]; pctGrid: { y: number; t: string }[]; zeroY: number;
   band: { x: number; w: number; c: string }[];
@@ -193,7 +248,7 @@ export interface Geo2 {
 }
 
 /** Biểu đồ giá tuần: nến (nếu có OHLC, không thì đường giá đóng cửa), MA30, dải màu trạng thái, ô dưới là % so MA30 (trục Y của hình 3D). */
-export function geometry2d(pts: readonly TrajPoint[], tones: readonly Tone[], o: { sel: number; pivots: readonly SwingPivot[]; events: readonly ConsensusEvent[] }): Geo2 {
+export function geometry2d(pts: readonly TrajPoint[], tones: readonly Tone[], o: { sel: number; pivots: readonly SwingPivot[]; events: readonly ConsensusEvent[]; st?: readonly (StructureWeek | undefined)[]; zones?: readonly StructureZone[]; wyckoff?: readonly WyckoffEvent[] }): Geo2 {
   const n = pts.length, { R } = axisRange(pts);
   const hasOhlc = n > 0 && pts.every((p) => Number.isFinite(p.open) && Number.isFinite(p.high) && Number.isFinite(p.low));
   const X0 = 40, X1 = 590, step = n ? (X1 - X0) / n : 0, bw = Math.max(1.6, step * 0.62);
@@ -218,7 +273,22 @@ export function geometry2d(pts: readonly TrajPoint[], tones: readonly Tone[], o:
   for (const ev of o.events) { const p = pts[ev.i]; if (!p) continue; const lowY = py(hasOhlc ? (p.low as number) : p.close), highY = py(hasOhlc ? (p.high as number) : p.close);
     marks.push({ d: ev.t === "TANG" ? dia(cx(ev.i), lowY + 17, 5) : dia(cx(ev.i), highY - 17, 5), fill: EVENT_COLOR[ev.t], stroke: "#070b0e" }); }
   const s = n ? Math.max(0, Math.min(n - 1, o.sel)) : -1;
+  const st = o.st ?? [], hasSt = st.some(hasStage);
+  const clampY = (v: number) => Math.max(PY0, Math.min(PY1, v));
+  const zones: Geo2["zones"] = hasSt ? zoneSpans(pts, o.zones ?? []).map(({ z, i0, i1 }) => {
+    const yt = clampY(py(z.top)), yb = clampY(py(z.bottom));
+    return { x: X0 + step * i0, y: yt, w: step * (i1 - i0 + 1), h: Math.max(1, yb - yt), c: ZONE_COLOR[z.type], t: ZONE_VI[z.type],
+      pivotY: z.type === "R" && Number.isFinite(z.pivot) && z.pivot !== z.top ? clampY(py(z.pivot)) : null, open: z.status === "open" };
+  }) : [];
+  const wyckoff: Geo2["wyckoff"] = hasSt ? (o.wyckoff ?? []).filter((e) => pts[e.i]).map((e) => {
+    const p = pts[e.i], above = e.kind === "UTAD" || e.kind === "SOS";
+    const yv = above ? py(hasOhlc ? (p.high as number) : p.close) - 28 : py(hasOhlc ? (p.low as number) : p.close) + 32;
+    return { x: cx(e.i), y: Math.max(PY0 + 8, Math.min(PY1 + 12, yv)), t: e.kind, above };
+  }) : [];
   return {
+    stageBand: hasSt ? st.map((w, j) => ({ x: X0 + step * j, w: step + 0.3, c: TONE_COLOR[stageTone(w)] })) : [],
+    stageLabels: hasSt ? stageRuns(st).filter((r) => r.tone !== "GD0" && r.i1 - r.i0 + 1 >= Math.max(4, Math.ceil(n / 14))).map((r) => ({ x: X0 + step * r.i0 + 2, t: r.tone.replace("GD", "GĐ") })) : [],
+    zones, wyckoff,
     hasOhlc, grid, pctGrid: [R, 0, -R].map((v) => ({ y: qy(v), t: `${sgnVi(v, 0)}%` })), zeroY: qy(0),
     band: pts.map((_, j) => ({ x: X0 + step * j, w: step + 0.3, c: TONE_COLOR[tones[j]] ?? TONE_COLOR.KHONG_RO })),
     candles, close: hasOhlc ? "" : path((p) => p.close, py), ma: path((p) => p.ma30, py), pct: path((p) => p.y, qy),

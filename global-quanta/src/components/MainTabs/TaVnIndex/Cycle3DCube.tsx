@@ -6,9 +6,10 @@
 // phím ← → chọn tuần, Home / End về tuần đầu / mới nhất, [ ] xoay. Mọi trạng thái chỉ MÔ TẢ, không phải tín hiệu mua bán.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type StructureView, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
+import { ScenarioPanel, SubPhasePanel, YZPlane } from "./Cycle3dStructurePanels";
 import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI, ballotVi } from "./Cycle3dCells";
 import {
-  COLOR_BY_VI, CYCLE_NEUTRAL, QUAD_VI, STAGE_VI, cyclePoints, fmtVi, SUB_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, hasStage, stageTone, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
+  COLOR_BY_VI, CYCLE_NEUTRAL, WYCKOFF_VI, ZONE_COLOR, ZONE_VI, wyckoffEvents, QUAD_VI, STAGE_VI, cyclePoints, fmtVi, SUB_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, hasStage, stageTone, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
   type AxisMode, type ColorBy, type ViewMode,
 } from "./cycle3dGeometry";
 
@@ -91,13 +92,14 @@ export default function Cycle3DCube({ trajectory, history, structure, symbol, li
   const ts3 = Math.round((fsz(11, k3) / 11) * 10) / 10;
   const pts3 = useMemo(() => (axis === "chuky" ? cyclePoints(pts, stOf) : pts), [axis, pts, stOf]);
   const g3 = useMemo(() => geometry3d(pts3, tones, { view, az, el, sel, pivots, events, textScale: ts3, axis }), [pts3, tones, view, az, el, sel, pivots, events, ts3, axis]);
-  const g2 = useMemo(() => geometry2d(pts, tones, { sel, pivots, events }), [pts, tones, sel, pivots, events]);
+  const wyck = useMemo(() => (hasStructure ? wyckoffEvents(pts, stOf, structure?.zones ?? []) : []), [hasStructure, pts, stOf, structure]);
+  const g2 = useMemo(() => geometry2d(pts, tones, { sel, pivots, events, st: stOf, zones: structure?.zones, wyckoff: wyck }), [pts, tones, sel, pivots, events, stOf, structure, wyck]);
   const checks = useMemo(() => priceChecks(pts), [pts]);
 
   if (!n) return <p className="text-[11px] text-slate-500" data-testid="c3d-cube-empty">Chưa đủ 40 tuần đã đóng để vẽ quỹ đạo (cần MA30 tuần và 10 tuần độ dốc).</p>;
 
   const cur = pts[sel], w = weekOf[sel], sw = stOf[sel];
-  const piv = pivots.find((p) => p.i === sel), ev = events.find((e) => e.i === sel);
+  const piv = pivots.find((p) => p.i === sel), ev = events.find((e) => e.i === sel), wev = wyck.filter((e) => e.i === sel);
   const cyc = axis === "chuky";
   const tip = (j: number) => (cyc
     ? `${dmy(pts[j].date)}: đóng ${fmtPrice(pts[j].close)}, cấu trúc ${sgnVi(pts3[j].y, 2)}, động lượng ${sgnVi(pts3[j].z, 2)}`
@@ -199,8 +201,13 @@ export default function Cycle3DCube({ trajectory, history, structure, symbol, li
           <svg ref={svg2Ref} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="block h-auto w-full select-none rounded-md border border-slate-800/40" tabIndex={0} onKeyDown={onKey}
             role="group" aria-roledescription="biểu đồ nến tuần" data-testid="c3d-2d" aria-label={`Biểu đồ giá tuần ${symbol ?? ""}, ${n} nến, MA30 tuần và phần trăm giá so MA30. Tuần đang chọn ${readout}.`}>
             {g2.grid.map((gl, i) => <g key={`g${i}`}><line x1={40} y1={f(gl.y)} x2={590} y2={f(gl.y)} stroke="rgba(255,255,255,0.06)" strokeWidth={1} /><text x={VIEW_W - 2} y={f(gl.y + 3)} textAnchor="end" fill="#84909a" fontSize={fsz(11, k2)} fontFamily="ui-monospace, monospace">{gl.t}</text></g>)}
+            {g2.zones.map((z, i) => <g key={`z${i}`} data-testid="c3d-zone"><rect x={f(z.x)} y={f(z.y)} width={f(z.w)} height={f(z.h)} fill={z.c} fillOpacity={0.08} stroke={z.c} strokeOpacity={0.7} strokeDasharray={z.open ? "4 3" : undefined} strokeWidth={1} />
+              {z.pivotY != null && <line x1={f(z.x)} y1={f(z.pivotY)} x2={f(z.x + z.w)} y2={f(z.pivotY)} stroke={z.c} strokeDasharray="2 2" strokeWidth={1} />}
+              {z.w >= 46 && <text x={f(z.x + 3)} y={f(z.y + 12)} fill={z.c} fontSize={fsz(11, k2)}>{z.t}</text>}</g>)}
             {g2.band.map((b, i) => <rect key={`b${i}`} x={f(b.x)} y={280} width={f(b.w)} height={10} fill={b.c} data-testid="c3d-band" />)}
             <text x={40} y={276} fill="#84909a" fontSize={fsz(11, k2)}>Dải màu: theo {by === "weinstein" || by === "cong0" || by === "wyckoff" ? COLOR_BY_VI[by] : COLOR_BY_VI[by].toLowerCase()}, cùng màu với quỹ đạo 3D</text>
+            {g2.stageBand.map((b, i) => <rect key={`gb${i}`} x={f(b.x)} y={293} width={f(b.w)} height={7} fill={b.c} data-testid="c3d-stage-band" />)}
+            {g2.stageLabels.map((l, i) => <text key={`gl${i}`} x={f(l.x)} y={309} fill="#c9d1d8" fontSize={fsz(11, k2)} data-testid="c3d-stage-label">{l.t}</text>)}
             {g2.candles.map((c, i) => <g key={`c${i}`}><line x1={f(c.x)} y1={f(c.yh)} x2={f(c.x)} y2={f(c.yl)} stroke={c.c} strokeWidth={1} /><rect x={f(c.bx)} y={f(c.by)} width={f(c.bw)} height={f(c.bh)} fill={c.fill} stroke={c.c} strokeWidth={0.8} data-testid="c3d-candle" /></g>)}
             {g2.close && <path d={g2.close} fill="none" stroke="#c9d1d8" strokeWidth={1.4} data-testid="c3d-close-line" />}
             <path d={g2.ma} fill="none" stroke="#7fb2ff" strokeWidth={1.6} />
@@ -210,6 +217,7 @@ export default function Cycle3DCube({ trajectory, history, structure, symbol, li
             <text x={40} y={318} fill="#84909a" fontSize={fsz(11, k2)}>{cyc ? "% so với MA30 tuần (trục Y của chế độ Giá)" : "% so với MA30 tuần (trục Y của hình 3D)"}</text>
             {g2.xlab.map((x, i) => <text key={`x${i}`} x={f(x.x)} y={440} fill="#84909a" fontSize={fsz(11, k2)} fontFamily="ui-monospace, monospace" textAnchor="middle">{x.t}</text>)}
             {g2.marks.map((m, i) => <path key={`n${i}`} d={m.d} fill={m.fill} stroke={m.stroke} strokeWidth={1.2} />)}
+            {g2.wyckoff.map((e, i) => <text key={`w${i}`} x={f(e.x)} y={f(e.y)} fill="#f2f5f7" fontSize={fsz(11, k2)} fontWeight={600} textAnchor="middle" data-testid="c3d-wyckoff"><title>{WYCKOFF_VI[e.t]}</title>{e.t}</text>)}
             {g2.selX != null && <><line x1={f(g2.selX)} y1={20} x2={f(g2.selX)} y2={420} stroke="#f2f5f7" strokeWidth={1} strokeDasharray="3 3" opacity={0.8} data-testid="c3d-2d-sel" />
               <circle cx={f(g2.selX)} cy={f(g2.selY ?? 0)} r={4} fill="#f2f5f7" /><circle cx={f(g2.selX)} cy={f(g2.selPY ?? 0)} r={3} fill="#f2f5f7" /></>}
             {g2.hits.map((h, j) => <rect key={`r${j}`} x={f(h.x)} y={20} width={f(h.w)} height={400} fill="transparent" onClick={() => setSel(j)} data-testid="c3d-2d-hit"><title>{tip(j)}</title></rect>)}
@@ -217,12 +225,24 @@ export default function Cycle3DCube({ trajectory, history, structure, symbol, li
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
             <span className="inline-flex items-center gap-1"><span className="inline-block h-0.5 w-3.5" style={{ background: "#7fb2ff" }} />MA30 tuần</span>
             <span className="inline-flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 10H1Z" fill="none" stroke="#f2f5f7" strokeWidth={1.2} /></svg>Đỉnh, đáy swing</span>
+            {hasStructure && <>
+              <span className="inline-flex items-center gap-1"><span className="inline-block h-1.5 w-3.5" style={{ background: TONE_COLOR.GD2 }} />Dải dưới: giai đoạn (luôn theo lớp cấu trúc)</span>
+              {(["A", "R", "T", "F"] as const).map((t) => <span key={t} className="inline-flex items-center gap-1"><span className="inline-block h-2.5 w-3.5 border" style={{ borderColor: ZONE_COLOR[t], background: `${ZONE_COLOR[t]}22` }} />{ZONE_VI[t]}</span>)}
+              <span className="text-slate-400">SC, Spring, SOS, UTAD: sự kiện kiểu Wyckoff</span></>}
             {hasHistory && <><span className="inline-flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" fill="#8ce0cd" /></svg>Lần đầu đồng thuận tăng</span>
               <span className="inline-flex items-center gap-1"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" fill="#e3a493" /></svg>Lần đầu đồng thuận giảm</span></>}
           </div>
-          <p className="text-[11px] leading-snug text-slate-500">Đỉnh, đáy swing đánh theo đảo chiều 12% trên giá cao, thấp của nến tuần. Một đỉnh chỉ biết chắc sau khi giá đã rơi đủ 12%, nên đây là mốc đối chiếu, không phải tín hiệu.{hasHistory ? " Hình thoi là tuần đầu tiên có đồng thuận từ 3 phiếu, tính chỉ bằng dữ liệu đến tuần đó." : ""}{g2.hasOhlc ? "" : " Gateway chưa gửi giá mở, cao, thấp nên biểu đồ vẽ đường giá đóng cửa."}</p>
+          <p className="text-[11px] leading-snug text-slate-500">Đỉnh, đáy swing đánh theo đảo chiều 12% trên giá cao, thấp của nến tuần. Một đỉnh chỉ biết chắc sau khi giá đã rơi đủ 12%, nên đây là mốc đối chiếu, không phải tín hiệu.{hasHistory ? " Hình thoi là tuần đầu tiên có đồng thuận từ 3 phiếu, tính chỉ bằng dữ liệu đến tuần đó." : ""}{g2.hasOhlc ? "" : " Gateway chưa gửi giá mở, cao, thấp nên biểu đồ vẽ đường giá đóng cửa."}{hasStructure ? " Hộp là vùng củng cố từ tuần đầu tới tuần thoát (nét đứt là vùng còn mở), biên giá đóng băng lúc vùng được nhận ra. Nhãn SC, Spring, SOS, UTAD suy từ pha con và vùng, chỉ dùng dữ liệu đến tuần đó; mô tả, chưa kiểm định." : ""}</p>
         </figure>
       </div>
+
+      {hasStructure && structure && (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="c3d-structure">
+          <YZPlane weeks={stOf} sel={sel} />
+          <SubPhasePanel structure={structure} />
+          <ScenarioPanel structure={structure} />
+        </div>
+      )}
 
       <div className="grid gap-3 md:grid-cols-2">
         <section className="space-y-1.5 rounded-lg border border-slate-800/60 bg-q-surface p-2 text-[11px]" aria-label="Tuần đang chọn" data-testid="c3d-week">
@@ -254,7 +274,11 @@ export default function Cycle3DCube({ trajectory, history, structure, symbol, li
           {hasStructure && (
             <p className="text-slate-300" data-testid="c3d-week-stage">Giai đoạn: <span className="font-semibold" style={{ color: TONE_COLOR[stageTone(sw)] }}>{STAGE_VI[stageTone(sw)]}</span>
               {hasStage(sw) && sw.sub ? <> · pha con <span className="font-semibold" style={{ color: TONE_COLOR[sw.sub] }}>{sw.sub} {SUB_VI[sw.sub]}</span> (độ tin {Math.round(sw.conf * 100)}%)</> : hasStage(sw) ? " · chưa khớp pha con nào" : ""}
+              {hasStage(sw) && sw.sub && sw.flags.includes("fallback") ? <span className="text-slate-400"> · chưa khớp đủ, đây là pha con gần nhất</span> : null}
               {hasStage(sw) && sw.age > 0 ? <span className="text-slate-400"> · tuần thứ {sw.age} trong giai đoạn</span> : null}</p>
+          )}
+          {wev.length > 0 && (
+            <p className="text-slate-300" data-testid="c3d-week-wyckoff">{wev.map((e) => WYCKOFF_VI[e.kind]).join(". ")}.</p>
           )}
           {hasHistory && (
             <>
