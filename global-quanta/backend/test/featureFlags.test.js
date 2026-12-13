@@ -5,8 +5,8 @@ import fs from "node:fs";
 import { readFeatureFlags, FEATURE_ENV, FEATURE_DEFAULTS } from "../src/market/featureFlags.js";
 
 test("không có biến môi trường -> giữ hành vi main: Cổng 0 bật, Cycle3D tắt", () => {
-  assert.deepEqual(readFeatureFlags({}), { cong0: true, cycle3d: false, journal: false });
-  assert.deepEqual(FEATURE_DEFAULTS, { cong0: true, cycle3d: false, journal: false });
+  assert.deepEqual(readFeatureFlags({}), { cong0: true, cycle3d: false, journal: false, cycle3dPha: false });
+  assert.deepEqual(FEATURE_DEFAULTS, { cong0: true, cycle3d: false, journal: false, cycle3dPha: false });
 });
 test("FEATURE_CONG0: chỉ 0/false/off/no mới tắt; chữ lạ giữ mặc định", () => {
   for (const v of ["0", "false", "OFF", " no "]) assert.equal(readFeatureFlags({ FEATURE_CONG0: v }).cong0, false, v);
@@ -15,10 +15,14 @@ test("FEATURE_CONG0: chỉ 0/false/off/no mới tắt; chữ lạ giữ mặc đ
 test("FEATURE_CYCLE3D: chỉ 1/true/on/yes mới bật; 0, rỗng, chữ lạ đều tắt", () => {
   for (const v of ["1", "true", "TRUE", " on ", "yes"]) assert.equal(readFeatureFlags({ FEATURE_CYCLE3D: v }).cycle3d, true, v);
   for (const v of ["0", "", "false", "off", "no", "2", undefined]) assert.equal(readFeatureFlags({ FEATURE_CYCLE3D: v }).cycle3d, false, String(v));
-  assert.deepEqual(readFeatureFlags({ FEATURE_CYCLE3D: "1", FEATURE_CONG0: "0" }), { cong0: false, cycle3d: true, journal: false });
+  assert.deepEqual(readFeatureFlags({ FEATURE_CYCLE3D: "1", FEATURE_CONG0: "0" }), { cong0: false, cycle3d: true, journal: false, cycle3dPha: false });
+});
+test("FEATURE_CYCLE3D_PHA: mặc định tắt; chỉ 1/true/on/yes mới bật", () => {
+  for (const v of ["1", "true", " on ", "YES"]) assert.equal(readFeatureFlags({ FEATURE_CYCLE3D_PHA: v }).cycle3dPha, true, v);
+  for (const v of ["0", "", "abc", undefined]) assert.equal(readFeatureFlags({ FEATURE_CYCLE3D_PHA: v }).cycle3dPha, false, String(v));
 });
 test("tên biến cố định", () => {
-  assert.deepEqual(FEATURE_ENV, { cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL" });
+  assert.deepEqual(FEATURE_ENV, { cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA" });
 });
 test("FEATURE_JOURNAL: mặc định tắt; chỉ 1/true/on/yes mới bật; route bị chặn bằng 404 khi tắt", async () => {
   const { featureGate } = await import("../src/market/featureFlags.js");

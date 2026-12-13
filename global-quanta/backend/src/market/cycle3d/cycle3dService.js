@@ -13,6 +13,8 @@ export const CYCLE3D_SUMMARY_KV = "cycle3d:summary";
 const SUMMARY_FILE = "cycle3d-summary";
 const LECH_WEEKS = 52;
 const HISTORY_YIELD_W = 8;
+/** Lớp cấu trúc (FEATURE_CYCLE3D_PHA): số phiên VN-Index nạp để tính RS Mansfield (52 tuần trung bình + 104 tuần hiển thị). */
+const INDEX_LIMIT = 1500;
 
 const weekKey = (date) => { const t = new Date(`${date.slice(0, 10)}T00:00:00Z`); return new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
 
@@ -42,6 +44,20 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     let value = await disk.readJson(SUMMARY_FILE);
     if (!value) { try { value = (await store.getKv(CYCLE3D_SUMMARY_KV))?.value ?? null; if (value) await disk.writeJson(SUMMARY_FILE, value); } catch { value = null; } }
     memo = { value, at: now() };
+    return value;
+  }
+
+  // Lớp cấu trúc cần VN-Index để tính RS. Nạp một lần mỗi 10 phút; lỗi thì RS bị bỏ (điều kiện RS không tính vào tử và mẫu).
+  let indexMemo = null;
+  async function indexBars() {
+    if (indexMemo && now() - indexMemo.at < 10 * 60_000) return indexMemo.value;
+    let value = null;
+    try {
+      const r = await service.getOhlcv?.({ symbol: "VNINDEX", limit: INDEX_LIMIT });
+      const bars = (r?.bars ?? []).filter((b) => !b.partial && b.close > 0);
+      value = bars.length ? toCong0Bars(bars) : null;
+    } catch (e) { log.warn?.(`[cycle3d] VN-Index cho lớp cấu trúc: ${e?.message ?? e}`); value = null; }
+    indexMemo = { value, at: now() };
     return value;
   }
 
@@ -86,9 +102,17 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
         if (++k % HISTORY_YIELD_W === 0) await new Promise((res) => setImmediate(res));
       }
     } catch (e) { log.warn?.(`[cycle3d] lịch sử tuần ${ma}: ${e?.message ?? e}`); history = []; }
+    // Lớp cấu trúc (lõi v1.2: 11 pha con, vùng củng cố, kịch bản, trục Y cấu trúc / Z động lượng). Chỉ khi FEATURE_CYCLE3D_PHA bật;
+    // tắt thì không có trường `structure` và chi tiết y như main. Lỗi thì bỏ trường, phần còn lại vẫn gửi.
+    let structure;
+    if (features.cycle3dPha) {
+      try {
+        structure = Q.cycle3dStructureView({ symbol: ma, daily: bars, index: (await indexBars()) ?? undefined, exchange, weeks: 104, lastClosed: trajectory.lastClosed }) ?? undefined;
+      } catch (e) { log.warn?.(`[cycle3d] lớp cấu trúc ${ma}: ${e?.message ?? e}`); structure = undefined; }
+    }
     // Chỉ gửi phần giao diện cần: không gửi nến ngày, không gửi hash đầu vào. Quỹ đạo có OHLC tuần để vẽ nến đồng bộ.
     const value = { symbol: rec.symbol, asOf: rec.asOf, ruleVersion: rec.ruleVersion, cfgHash: rec.cfgHash, views: rec.views, ensemble: rec.ensemble, statuses: rec.statuses,
-      row: Q.cycle3dSummaryRow(rec), trajectory, history };
+      row: Q.cycle3dSummaryRow(rec), trajectory, history, ...(structure ? { structure } : {}) };
     detailMemo.set(ma, { value, at: now() });
     if (detailMemo.size > 30) detailMemo.delete(detailMemo.keys().next().value);
     return value;
