@@ -6,16 +6,18 @@
 //                      Bật cycle3d thì job gộp tính luôn Cổng 0 trong cùng vòng quét (Cổng 0 chỉ tính một lần mỗi mã).
 //   FEATURE_JOURNAL=1  bật tab Nhật ký giao dịch (J1–J9, 13/12/2026): route /api/elite/journal/* và tab con "Nhật ký" thay "Rủi ro danh mục".
 //                      Mặc định TẮT: route trả 404, giao diện giữ tab "Rủi ro danh mục" như main. Cần thêm JOURNAL_KEK (xem docs/journal/README.md).
+//   FEATURE_CYCLE3D_PHA=1  (cần FEATURE_CYCLE3D bật) chi tiết một mã gửi thêm LỚP CẤU TRÚC (lõi v1.2: 11 pha con, vùng củng cố, kịch bản,
+//                      trục Y cấu trúc / Z động lượng, RS so VN-Index) và nạp 5 năm nến cho chi tiết. Mặc định TẮT: chi tiết y như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }

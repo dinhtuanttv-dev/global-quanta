@@ -35,3 +35,5 @@ export { part1FromSummary, waitingForPattern } from "./cong0/join";
 // Gateway chỉ gọi khi FEATURE_CYCLE3D bật (backend/src/market/featureFlags.js).
 export { analyzeCycle3d, summaryRow as cycle3dSummaryRow, cycle3dStatuses, trajectory3d, cycle3dHistory, cycle3dHistoryIter, CYCLE3D_RULE_VERSION, CYCLE3D_CONFIG, cycle3dConfigHash } from "./cycle3d";
 export type { Cycle3DRecord, Cycle3DSummaryRow, Trajectory } from "./cycle3d";
+export { structureView as cycle3dStructureView, STRUCTURE_VERSION as CYCLE3D_STRUCTURE_VERSION } from "./cycle3d";
+export type { StructureView as Cycle3DStructureView } from "./cycle3d";

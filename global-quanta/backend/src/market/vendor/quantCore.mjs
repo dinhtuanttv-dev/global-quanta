@@ -10,26 +10,26 @@ function trueRange(bars, i) {
 function atrSeries(bars, period = 14) {
   const out = new Array(bars.length).fill(0);
   let sum = 0;
-  let atr3 = 0;
+  let atr4 = 0;
   for (let i = 0; i < bars.length; i++) {
     const tr = trueRange(bars, i);
     if (i < period) {
       sum += tr;
-      atr3 = sum / (i + 1);
+      atr4 = sum / (i + 1);
     } else {
-      atr3 = (atr3 * (period - 1) + tr) / period;
+      atr4 = (atr4 * (period - 1) + tr) / period;
     }
-    out[i] = atr3;
+    out[i] = atr4;
   }
   return out;
 }
 function emaSeries(values, period) {
   const out = new Array(values.length).fill(NaN);
   const k = 2 / (period + 1);
-  let ema2 = NaN;
+  let ema3 = NaN;
   for (let i = 0; i < values.length; i++) {
-    ema2 = i === 0 ? values[0] : values[i] * k + ema2 * (1 - k);
-    out[i] = ema2;
+    ema3 = i === 0 ? values[0] : values[i] * k + ema3 * (1 - k);
+    out[i] = ema3;
   }
   return out;
 }
@@ -87,7 +87,7 @@ function detectPivots(bars, left = 5, right = 5) {
 }
 function computeStructure(bars, params = {}) {
   const p = { ...DEFAULT_STRUCTURE, ...params };
-  const atr3 = atrSeries(bars, p.atrPeriod);
+  const atr4 = atrSeries(bars, p.atrPeriod);
   const lv = logVolumes(bars);
   const pivots2 = detectPivots(bars, p.left, p.right);
   const events = [];
@@ -110,7 +110,7 @@ function computeStructure(bars, params = {}) {
       for (let j = pv.index; j <= i; j++) {
         if (dir === "bullish" ? bars[j].low < bars[legStart].low : bars[j].high > bars[legStart].high) legStart = j;
       }
-      const a = atr3[i] > 0 ? atr3[i] : 1;
+      const a = atr4[i] > 0 ? atr4[i] : 1;
       const body = Math.abs(b.close - b.open) / a;
       let run = 0;
       for (let j = i; j >= Math.max(0, i - 2); j--) {
@@ -137,12 +137,12 @@ function computeStructure(bars, params = {}) {
       else activeLow = null;
     }
   }
-  return { pivots: pivots2, events, trend, atr: atr3 };
+  return { pivots: pivots2, events, trend, atr: atr4 };
 }
 
 // src/lib/quant-core/zones.ts
 var OB_EXPIRY_BARS = 120;
-function detectOrderBlocks(bars, events, atr3) {
+function detectOrderBlocks(bars, events, atr4) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const ev of events) {
@@ -158,7 +158,7 @@ function detectOrderBlocks(bars, events, atr3) {
     if (seen.has(j)) continue;
     seen.add(j);
     const c = bars[j];
-    const a = atr3[ev.index] > 0 ? atr3[ev.index] : 1;
+    const a = atr4[ev.index] > 0 ? atr4[ev.index] : 1;
     let top = Math.max(c.open, c.close);
     let bottom = Math.min(c.open, c.close);
     if (top - bottom < 0.1 * a) {
@@ -210,13 +210,13 @@ function detectOrderBlocks(bars, events, atr3) {
   }
   return out.sort((a, b) => a.confirmedIndex - b.confirmedIndex);
 }
-function detectFVG(bars, atr3, params = {}) {
+function detectFVG(bars, atr4, params = {}) {
   const p = { minATR: 0.25, minTicks: 2, limitPct: 0.07, isIndex: false, ...params };
   const out = [];
   for (let i = 2; i < bars.length; i++) {
     const c1 = bars[i - 2];
     const c3 = bars[i];
-    const a = atr3[i] > 0 ? atr3[i] : 0;
+    const a = atr4[i] > 0 ? atr4[i] : 0;
     const minGap = Math.max(p.minATR * a, p.minTicks * tickSize(c3.close, p.isIndex));
     let dir = null;
     let top = 0;
@@ -316,8 +316,8 @@ var SWING_LOOKBACK = 10;
 function detectVsa(bars) {
   const lv = logVolumes(bars);
   const sp = spreads(bars);
-  const ema2 = emaSeries(bars.map((b) => b.close), 20);
-  const atr3 = atrSeries(bars, 14);
+  const ema3 = emaSeries(bars.map((b) => b.close), 20);
+  const atr4 = atrSeries(bars, 14);
   const out = [];
   for (let i = W; i < bars.length; i++) {
     const zV = trailingZ(lv, i, W);
@@ -326,7 +326,7 @@ function detectVsa(bars) {
     const b = bars[i];
     const prev = bars[i - 1];
     const c = clv(b);
-    const slope2 = i >= 6 ? ema2[i - 1] / ema2[i - 6] - 1 : 0;
+    const slope2 = i >= 6 ? ema3[i - 1] / ema3[i - 6] - 1 : 0;
     const up = slope2 > 0;
     const down = slope2 < 0;
     const isUpBar = b.close > prev.close;
@@ -346,7 +346,7 @@ function detectVsa(bars) {
     else if (b.low < swingLow && b.close > swingLow && c >= 0.65 && zV >= 1) type = "Shakeout";
     else if (isDownBar && zS <= -0.5 && lowEffort && up) type = "No Supply";
     else if (isUpBar && zS <= -0.5 && lowEffort && down) type = "No Demand";
-    else if (zV >= 1.5 && Math.abs(b.close - prev.close) <= 0.3 * (atr3[i] || Infinity)) type = "Absorption";
+    else if (zV >= 1.5 && Math.abs(b.close - prev.close) <= 0.3 * (atr4[i] || Infinity)) type = "Absorption";
     if (!type) continue;
     let v20 = 0;
     let s20 = 0;
@@ -553,9 +553,9 @@ var avgBefore = (xs, i, w) => {
   }
   return c ? s2 / c : 0;
 };
-function classifySpringBar(bars, k, ci, level, side2, atr3, forcedKind) {
+function classifySpringBar(bars, k, ci, level, side2, atr4, forcedKind) {
   const E = WYCKOFF_EVIDENCE;
-  const A = atr3 ?? atrSeries(bars, 14);
+  const A = atr4 ?? atrSeries(bars, 14);
   const vols = bars.map((b) => b.volume);
   const av = avgBefore(vols, k, E.avgWindow) || 1;
   const a = A[k] || 1;
@@ -631,7 +631,7 @@ function levelAt(pts3, x, dir) {
   return dir === 1 ? Math.max(a, b) : Math.min(a, b);
 }
 var BREAK_HORIZON = 40;
-function lineBreak(bars, range, pts3, dir, atr3) {
+function lineBreak(bars, range, pts3, dir, atr4) {
   const E = WYCKOFF_EVIDENCE;
   const spreads2 = bars.map((x) => x.high - x.low);
   const vols = bars.map((x) => x.volume);
@@ -664,7 +664,7 @@ function lineBreak(bars, range, pts3, dir, atr3) {
     }
     let backup = null, failed = null;
     for (let j = x + 1; j <= Math.min(n - 1, x + E.buecBars); j++) {
-      const b = bars[j], a = atr3[j] || 1;
+      const b = bars[j], a = atr4[j] || 1;
       if (dir === 1 ? b.close < mid : b.close > mid) {
         failed = { index: j, date: b.date, price: b.close };
         break;
@@ -733,13 +733,13 @@ function rangeLean(bars, range) {
 }
 var V3_KIND = { SPRING_3: 3, UT_3: 3, SPRING_2: 2, UT_2: 2, SHAKEOUT: 1, UTAD: 1 };
 function wyckoffEvidence(bars, range, events) {
-  const atr3 = atrSeries(bars, 14);
+  const atr4 = atrSeries(bars, 14);
   const springs = [];
   const confirmations = [];
   for (const e of events) {
     if ((e.event === "Spring" || e.event === "UT" || e.event === "UTAD") && e.confirmedIndex != null) {
       const forced = e.label ? V3_KIND[e.label] : void 0;
-      springs.push(classifySpringBar(bars, e.index, e.confirmedIndex, e.event === "Spring" ? range.low : range.high, e.event === "Spring" ? "spring" : "ut", atr3, forced));
+      springs.push(classifySpringBar(bars, e.index, e.confirmedIndex, e.event === "Spring" ? range.low : range.high, e.event === "Spring" ? "spring" : "ut", atr4, forced));
     }
     if (e.event === "SOS" || e.event === "SOW") {
       const k = Math.max(e.index, e.confirmedIndex ?? e.index);
@@ -750,8 +750,8 @@ function wyckoffEvidence(bars, range, events) {
   const hp = pivots(bars, range.start, range.end, "high").filter((p) => p.price >= mid);
   const lp = pivots(bars, range.start, range.end, "low").filter((p) => p.price <= mid);
   const breaks = [];
-  const up = hp.length >= 2 ? lineBreak(bars, range, hp, 1, atr3) : null;
-  const dn = lp.length >= 2 ? lineBreak(bars, range, lp, -1, atr3) : null;
+  const up = hp.length >= 2 ? lineBreak(bars, range, hp, 1, atr4) : null;
+  const dn = lp.length >= 2 ? lineBreak(bars, range, lp, -1, atr4) : null;
   const toLine = (ps, br) => {
     const used = (br ? ps.filter((p) => p.ci < br.index) : ps).slice(-LINE_POINTS);
     if (used.length < 2) return null;
@@ -996,7 +996,7 @@ var avgVolBefore = (bars, i, w = 20) => {
 function classifyWyckoffV2(bars) {
   const base = { ...classifyWyckoffPhase([]), engine: "v2", asOf: bars.length ? bars[bars.length - 1].date : null };
   if (bars.length < WYCKOFF_RANGE.minBars + 20) return { ...base, status: "insufficient", statusReason: `C\u1EA7n \u2265 ${WYCKOFF_RANGE.minBars + 20} n\u1EBFn, c\xF3 ${bars.length}.` };
-  const atr3 = atrSeries(bars, 14);
+  const atr4 = atrSeries(bars, 14);
   const range = findTradingRange2(bars);
   if (!range) return { ...base, status: "insufficient", statusReason: "Kh\xF4ng t\xECm th\u1EA5y trading range (bi\xEAn \u2264 8\xD7 ATR, 30\u201380 n\u1EBFn, trong 120 n\u1EBFn g\u1EA7n nh\u1EA5t)." };
   const n = bars.length;
@@ -1020,7 +1020,7 @@ function classifyWyckoffV2(bars) {
     if (at >= 0) events.splice(at, 1);
     return push(event, k, price, strength);
   };
-  const a = (k) => atr3[k] || 1;
+  const a = (k) => atr4[k] || 1;
   const backInsideAt = (k, side2) => {
     for (let j = k; j <= Math.min(n - 1, k + 3); j++) {
       if (side2 === "low" ? bars[j].close > range.low : bars[j].close < range.high) return j;
@@ -1275,7 +1275,7 @@ function atrSeries2(c, n = 14) {
 }
 var hasVolume = (c) => c.length > 0 && c.every((x) => Number.isFinite(x.volume));
 function barMetrics(c, o = DEFAULTS) {
-  const n = c.length, atr3 = atrSeries2(c, o.atrN), hv = hasVolume(c);
+  const n = c.length, atr4 = atrSeries2(c, o.atrN), hv = hasVolume(c);
   const volRel = new Array(n).fill(1), spreadRel = new Array(n).fill(1), clv2 = new Array(n).fill(0), body = new Array(n).fill(0);
   for (let i = 0; i < n; i++) {
     if (hv) {
@@ -1286,12 +1286,12 @@ function barMetrics(c, o = DEFAULTS) {
         volRel[i] = c[i].volume / (t / cnt || 1);
       }
     }
-    const rng = c[i].high - c[i].low, ref = i > 0 && isFinite(atr3[i - 1]) ? atr3[i - 1] : atr3[i];
+    const rng = c[i].high - c[i].low, ref = i > 0 && isFinite(atr4[i - 1]) ? atr4[i - 1] : atr4[i];
     spreadRel[i] = ref > 0 ? rng / ref : 1;
     clv2[i] = rng > 0 ? (2 * c[i].close - c[i].high - c[i].low) / rng : 0;
     body[i] = rng > 0 ? Math.abs(c[i].close - c[i].open) / rng : 0;
   }
-  return { atr: atr3, volRel, spreadRel, clv: clv2, body, hasVolume: hv };
+  return { atr: atr4, volRel, spreadRel, clv: clv2, body, hasVolume: hv };
 }
 var er = (c, i, L) => {
   let path = 0;
@@ -1432,7 +1432,7 @@ function runB2E(c, m, tr, o, endI) {
   };
   const buf = (i2, p) => stopBuf(m, o, i2, p);
   const poe = (n, i2, entry, stop, note) => poes.push({ poe: n, i: i2, time: c[i2].time, entry, stop, sizePct: o.poeSizes[n - 1], note });
-  const fin3 = (x) => ({ events: ev, poes, ...x });
+  const fin4 = (x) => ({ events: ev, poes, ...x });
   let i = tr.iStart + 1, phase = "B", spring = null, springType = null, test = null, testRev = -1, springHigh = -Infinity;
   let sos = -1, sosWeak = false, status = "active", endIndex = endI, noSpringPath = false;
   while (i <= endI) {
@@ -1447,7 +1447,7 @@ function runB2E(c, m, tr, o, endI) {
       }
       if (!ep.recovered) {
         add("BREAKDOWN", ep.iLow, ep.low, { ci: ep.at, closesBelow: ep.n, note: "kh\xF4ng quay l\u1EA1i TR \u2192 kh\xF4ng ph\u1EA3i Spring; c\u1EA5u tr\xFAc t\xEDch l\u0169y b\u1ECB ph\xE1 v\u1EE1" });
-        return fin3({ phase, status: "broken-down", endIndex: ep.at });
+        return fin4({ phase, status: "broken-down", endIndex: ep.at });
       }
       if (i - tr.iStart < o.minBarsB) {
         add("SOW_B", ep.iLow, ep.low, { ci: ep.iRec, closesBelow: ep.n, volMean: R(ep.volMean) });
@@ -1491,7 +1491,7 @@ function runB2E(c, m, tr, o, endI) {
       const bk = c[k];
       if (bk.close < sup && bk.low < spring.low) {
         add("SPRING_FAIL", k, bk.low, { note: "th\u1EE7ng \u0111\xE1y Spring \u2192 Spring th\u1EA5t b\u1EA1i (SOW)" });
-        return fin3({ phase, status: "failed", endIndex: k, spring, springType });
+        return fin4({ phase, status: "failed", endIndex: k, spring, springType });
       }
       if (bk.close > res) break;
       if (cand < 0) {
@@ -1515,7 +1515,7 @@ function runB2E(c, m, tr, o, endI) {
       if (c[q].close > res) break;
       if (c[q].close < spring.low) {
         add("SPRING_FAIL", q, c[q].low, { note: "\u0111\xF3ng c\u1EEDa d\u01B0\u1EDBi \u0111\xE1y Spring \u2192 Spring th\u1EA5t b\u1EA1i" });
-        return fin3({ phase, status: "failed", endIndex: q, spring, springType });
+        return fin4({ phase, status: "failed", endIndex: q, spring, springType });
       }
     }
     const lowRef = test != null && test >= 0 ? c[test].low : spring.low;
@@ -1553,13 +1553,13 @@ function runB2E(c, m, tr, o, endI) {
     phase = "D";
     for (let k = sos + 1; k <= Math.min(endI, sos + o.sosHold); k++) if (c[k].close < sup + o.sosFailFrac * h) {
       add("SOS_FAIL", k, c[k].close, { note: "SOS th\u1EA5t b\u1EA1i: quay s\xE2u v\xE0o TR \u2192 Spring/SOS kh\xF4ng th\xE0nh (SOW), h\u01B0\u1EDBng t\xEDch l\u0169y b\u1ECB v\xF4 hi\u1EC7u" });
-      return fin3({ phase, status: "failed", endIndex: k, spring, springType, sos });
+      return fin4({ phase, status: "failed", endIndex: k, spring, springType, sos });
     }
     let iPeak = sos, peak2 = c[sos].high;
     for (let k = sos + 1; k <= endI; k++) {
       if (c[k].close < sup + o.sosFailFrac * h) {
         add("STRUCTURE_FAIL", k, c[k].close, { note: "\u0111\xF3ng c\u1EEDa s\xE2u v\xE0o TR (d\u01B0\u1EDBi gi\u1EEFa TR) sau SOS \u2192 ph\xE1 v\u1EE1 th\u1EA5t b\u1EA1i, c\u1EA5u tr\xFAc t\xEDch l\u0169y b\u1ECB v\xF4 hi\u1EC7u" });
-        return fin3({ phase, status: "failed", endIndex: k, spring, springType, sos });
+        return fin4({ phase, status: "failed", endIndex: k, spring, springType, sos });
       }
       if (c[k].close > peak2) {
         if (k - iPeak >= 2) {
@@ -1589,7 +1589,7 @@ function runB2E(c, m, tr, o, endI) {
   }
   const out = { phase, status: e5 >= 0 ? "completed" : status, endIndex: e5 >= 0 ? e5 : endI, spring, springType, test, sos: sos >= 0 ? sos : null, bua: buaInfo, e5, noSpringPath };
   ev.sort((a, b) => a.i - b.i);
-  return fin3(out);
+  return fin4(out);
 }
 function buaStats(c, m, i0, i1, peak2, res, o) {
   let lo = Infinity, iLow = i0, vs = 0;
@@ -1600,9 +1600,9 @@ function buaStats(c, m, i0, i1, peak2, res, o) {
     }
     vs += m.volRel[k];
   }
-  const n = i1 - i0 + 1, atr3 = m.atr[i1] || 1, volMean = vs / n, range = peak2 - lo;
-  const type = lo < res ? "deep-into-TR" : n >= o.buaMinBars && range <= o.buaMaxRangeATR * atr3 ? "mini-TR" : "shallow-pullback";
-  return { n, low: lo, iLow, volMean, type, rangeATR: range / atr3, duration: volMean < 1 ? "ng\u1EAFn (KLGD th\u1EA5p)" : volMean >= o.highVol ? "d\xE0i (KLGD l\u1EDBn)" : "trung b\xECnh" };
+  const n = i1 - i0 + 1, atr4 = m.atr[i1] || 1, volMean = vs / n, range = peak2 - lo;
+  const type = lo < res ? "deep-into-TR" : n >= o.buaMinBars && range <= o.buaMaxRangeATR * atr4 ? "mini-TR" : "shallow-pullback";
+  return { n, low: lo, iLow, volMean, type, rangeATR: range / atr4, duration: volMean < 1 ? "ng\u1EAFn (KLGD th\u1EA5p)" : volMean >= o.highVol ? "d\xE0i (KLGD l\u1EDBn)" : "trung b\xECnh" };
 }
 function classifyVariant(c, m, tr, run, o) {
   const h = tr.res - tr.sup, a = tr.iStart, b = run.spring ? run.spring.iLow : run.sos != null ? run.sos : c.length - 1;
@@ -2063,8 +2063,8 @@ var fmt = (v) => Math.round(v).toLocaleString("vi-VN");
 var pct = (v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
 var idxOf = (bars, date) => date ? bars.findIndex((b) => b.date === date) : -1;
 var lineAt = (l, x) => l.ap + (l.bp - l.ap) * (x - l.ai) / (l.bi - l.ai);
-function trendChannel(bars, start, kind, atr3) {
-  const A = atr3 ?? atrSeries(bars, 14);
+function trendChannel(bars, start, kind, atr4) {
+  const A = atr4 ?? atrSeries(bars, 14);
   const n = bars.length, last = n - 1;
   const from = Math.max(3, start - WYCKOFF_TESTS.priorBars);
   const side2 = kind === "down" ? "high" : "low";
@@ -2128,13 +2128,13 @@ function relativeStrength(bars, benchmark, N = WYCKOFF_TESTS.rsBars) {
   if (rows.length < 2 * N + 1) return null;
   const t = rows.length - 1;
   const r3 = (k) => (rows[t][k].close / rows[t - N][k].close - 1) * 100;
-  const minLow = (k, a, b) => {
+  const minLow2 = (k, a, b) => {
     let m = Infinity;
     for (let j = a; j <= b; j++) m = Math.min(m, rows[j][k].low);
     return m;
   };
-  const sNow = minLow("s", t - N + 1, t), sPrev = minLow("s", t - 2 * N + 1, t - N);
-  const iNow = minLow("i", t - N + 1, t), iPrev = minLow("i", t - 2 * N + 1, t - N);
+  const sNow = minLow2("s", t - N + 1, t), sPrev = minLow2("s", t - 2 * N + 1, t - N);
+  const iNow = minLow2("i", t - N + 1, t), iPrev = minLow2("i", t - 2 * N + 1, t - N);
   const stockPct = r3("s"), indexPct = r3("i");
   return { bars: N, stockPct, indexPct, diffPct: stockPct - indexPct, stockHigherLow: sNow > sPrev, indexLowerLow: iNow < iPrev };
 }
@@ -2145,7 +2145,7 @@ function wyckoffNineTests(bars, w, benchmark) {
   const buy = w.phase === "accumulation" || w.phase === "spring" || w.phase === "test" || w.phase === "markup";
   const side2 = buy ? "buy" : "sell";
   const n = bars.length, last = n - 1;
-  const atr3 = atrSeries(bars, 14);
+  const atr4 = atrSeries(bars, 14);
   const H = w.rangeHigh, Lo = w.rangeLow, height = Math.max(1e-9, H - Lo);
   const close = bars[last].close;
   const ev = new Set(w.events.map((e) => e.event));
@@ -2192,7 +2192,7 @@ function wyckoffNineTests(bars, w, benchmark) {
     rs ? buy ? rs.diffPct > 0 : rs.diffPct < 0 : null,
     rs ? `${rs.bars} phi\xEAn: m\xE3 ${pct(rs.stockPct)} \xB7 VN-Index ${pct(rs.indexPct)}${rs.stockHigherLow && rs.indexLowerLow ? " \xB7 m\xE3 gi\u1EEF \u0111\xE1y cao h\u01A1n khi ch\u1EC9 s\u1ED1 t\u1EA1o \u0111\xE1y th\u1EA5p h\u01A1n" : ""}` : "ch\u01B0a c\xF3 d\u1EEF li\u1EC7u ch\u1EC9 s\u1ED1 (ch\u1EC9 khung D, m\xE3 c\u1ED5 phi\u1EBFu)"
   );
-  const channel = trendChannel(bars, start, buy ? "down" : "up", atr3);
+  const channel = trendChannel(bars, start, buy ? "down" : "up", atr4);
   add(
     "trendline",
     buy ? "\u0110\xE3 ph\xE1 \u0111\u01B0\u1EDDng cung c\u1EE7a xu h\u01B0\u1EDBng gi\u1EA3m" : "\u0110\xE3 ph\xE1 \u0111\u01B0\u1EDDng c\u1EA7u c\u1EE7a xu h\u01B0\u1EDBng t\u0103ng",
@@ -2217,7 +2217,7 @@ function wyckoffNineTests(bars, w, benchmark) {
   );
   const len3 = endR - start + 1;
   add("base", buy ? "\u0110\xE3 h\xECnh th\xE0nh n\u1EC1n \u0111i ngang (\u2265 20 n\u1EBFn)" : "\u0110\xE3 h\xECnh th\xE0nh v\xF9ng \u0111\u1EC9nh \u0111i ngang (\u2265 20 n\u1EBFn)", len3 >= 20, `${len3} n\u1EBFn`);
-  const a = atr3[last] || 1;
+  const a = atr4[last] || 1;
   const spring = w.events.filter((e) => e.event === (buy ? "Spring" : "UT")).pop();
   const stop = buy ? Math.min(Lo, spring?.price ?? Lo) - 0.5 * a : Math.max(H, spring?.price ?? H) + 0.5 * a;
   const target = buy ? H + height : Lo - height;
@@ -2307,8 +2307,8 @@ function tradePlan3(bars, w) {
   if ((w.status ?? "active") !== "active" || w.phase === "undetermined" || w.rangeHigh == null || w.rangeLow == null || !bars.length) return null;
   const long = w.phase === "accumulation" || w.phase === "spring" || w.phase === "test" || w.phase === "markup";
   const last = bars.length - 1;
-  const atr3 = atrSeries(bars, 14);
-  const a = atr3[last] || 0;
+  const atr4 = atrSeries(bars, 14);
+  const a = atr4[last] || 0;
   const H = w.rangeHigh, L = w.rangeLow;
   const ev = w.evidence ?? null;
   const tranches = [];
@@ -2499,7 +2499,7 @@ var OBP_VOLZ = 1;
 var OBP_SPLIT = "2025-07-01";
 var OBP_BOOT_N = 2e3;
 var OBP_BOOT_SEED = 20261205;
-function obOutcome(bars, atr3, z) {
+function obOutcome(bars, atr4, z) {
   const t = z.confirmedIndex;
   const last = bars.length - 1;
   const bull = z.dir === "bullish";
@@ -2514,7 +2514,7 @@ function obOutcome(bars, atr3, z) {
   if (k < 0) {
     return { kind: t + OBP_TOUCH_WINDOW <= last ? "NO_TOUCH" : "CENSORED", y: null, touchIndex: null, resolvedIndex: null };
   }
-  const a = atr3[k];
+  const a = atr4[k];
   for (let i = k; i <= Math.min(last, k + OBP_RESOLVE_WINDOW - 1); i++) {
     const c = bars[i].close;
     if (bull ? c < z.bottom : c > z.top) return { kind: "BREAK", y: 0, touchIndex: k, resolvedIndex: i };
@@ -2840,8 +2840,8 @@ function convergenceAt(bars, benchmark, opts = {}) {
   const dir = buy ? "bullish" : "bearish";
   const last = bars.length - 1;
   const close = bars[last].close;
-  const atr3 = atrSeries(bars, 14);
-  const a = atr3[last] || close * 0.02;
+  const atr4 = atrSeries(bars, 14);
+  const a = atr4[last] || close * 0.02;
   const W2 = CONVERGENCE.weights;
   const comp = [];
   const add = (key, label, max, frac, value) => comp.push({ key, label, max, points: Math.round(max * Math.max(0, Math.min(1, frac)) * 10) / 10, ok: frac >= 0.5, value });
@@ -2978,7 +2978,7 @@ function contextOf(dir, lowIdx, ready, bars, x, dow) {
   if (dir === 1) return x.slope[lowIdx] > 0 ? "reaccum" : "reversal";
   return x.slope[ready] > 0 && bars[ready].close > x.maSlow[ready] && dow[ready] === 1 ? "countertrend" : "reversal";
 }
-function detectPatterns(bars, atr3, mid, x, dow, p) {
+function detectPatterns(bars, atr4, mid, x, dow, p) {
   const n = bars.length;
   const close = bars.map((b) => b.close);
   const found = [];
@@ -2986,7 +2986,7 @@ function detectPatterns(bars, atr3, mid, x, dow, p) {
     const last = mid[j];
     const dir = last.kind === "L" ? 1 : -1;
     const seq = mid.slice(Math.max(0, j - 4), j + 1);
-    const a = Math.max(atr3[last.index], 1e-9);
+    const a = Math.max(atr4[last.index], 1e-9);
     const tol = p.patternTol * a;
     let pat = null;
     if (seq.length === 5 && seq[0].kind === last.kind && seq[2].kind === last.kind) {
@@ -3146,7 +3146,7 @@ function alignMatrix(trend, entry, week, entryBuyRecent, opts = {}) {
   const rules = [];
   const cell = `Ng\xE0y:${trend}${entry ? ` \xD7 H1:${entry}` : ""}`;
   let verdict = "\u0110\u1EE8NG NGO\xC0I";
-  let rule = "R6";
+  let rule2 = "R6";
   let text = "";
   const e = entry ?? trend;
   const eBull = e === "UP" || e === "A" || e === "B";
@@ -3156,9 +3156,9 @@ function alignMatrix(trend, entry, week, entryBuyRecent, opts = {}) {
   switch (trend) {
     case "UP":
     case "B":
-      rule = "R1";
+      rule2 = "R1";
       if ((opts.extDay ?? 0) > 0) {
-        rule = "R3";
+        rule2 = "R3";
         verdict = "CH\u1EDC MUA";
         text = "Khung ng\xE0y t\u0103ng nh\u01B0ng gi\xE1 \u0111\xE3 l\u1EC7ch xa MA ch\xE2n tr\xEAn (qu\xE1 \u0111\xE0) \u2014 kh\xF4ng mua \u0111u\u1ED5i, ch\u1EDD \u0111i\u1EC1u ch\u1EC9nh v\u1EC1 MA (giai \u0111o\u1EA1n B t\xE1i t\xEDch l\u0169y).";
         rules.push("R3: qu\xE1 \u0111\xE0 \u2014 ch\u1EC9 mua \u1EDF nh\u1ECBp \u0111i\u1EC1u ch\u1EC9nh v\u1EC1 MA, kh\xF4ng mua \u1EDF v\xF9ng l\u1EC7ch xa.");
@@ -3187,7 +3187,7 @@ function alignMatrix(trend, entry, week, entryBuyRecent, opts = {}) {
       if (verdict === "MUA" || rrNg) rules.push("C\u1ED5ng R:R: ch\u1EC9 mua khi ph\u1EA7n th\u01B0\u1EDFng l\u1EDBn h\u01A1n r\u1EE7i ro (R:R \u2265 1).");
       break;
     case "A":
-      rule = "R6";
+      rule2 = "R6";
       if (eBull && entryBuyRecent && !rrNg && !chase) {
         verdict = "MUA";
         text = "Khung ng\xE0y v\u1EEBa t\u1EA1o \u0111\xE1y (M\u1ED8T); khung v\xE0o l\u1EC7nh \u0111\xE3 t\u0103ng \u2014 ch\u1EC9 mua th\u0103m d\xF2 (n\u1EEDa t\u1EF7 tr\u1ECDng) khi gi\xE1 ki\u1EC3m tra l\u1EA1i vi\u1EC1n c\u1ED5 / MA.";
@@ -3198,26 +3198,26 @@ function alignMatrix(trend, entry, week, entryBuyRecent, opts = {}) {
       rules.push("R6: t\xEDch l\u0169y / \u0111\xE1y \u2014 ch\u1EC9 giao d\u1ECBch khi x\xE1c nh\u1EADn, t\u1EF7 tr\u1ECDng nh\u1ECF.");
       break;
     case "C":
-      rule = "R4";
+      rule2 = "R4";
       verdict = "GI\u1EA2M T\u1EF6 TR\u1ECCNG";
       text = "Khung ng\xE0y \u0111ang ph\xE2n ph\u1ED1i / t\u1EA1o \u0111\u1EC9nh \u2014 kh\xF4ng mua \u0111u\u1ED5i, ch\u1ED1t l\u1EDDi d\u1EA7n, ch\u1EDD g\xE3y vi\u1EC1n c\u1ED5.";
       rules.push("R4: khung ng\xE0y \u1EDF giai \u0111o\u1EA1n C \u2014 kh\xF4ng m\u1EDF mua m\u1EDBi \u1EDF khung nh\u1ECF.");
       break;
     case "D":
     case "DOWN":
-      rule = "R2";
+      rule2 = "R2";
       verdict = eBull ? "\u0110\u1EE8NG NGO\xC0I" : "B\xC1N";
       text = eBull ? "Khung ng\xE0y gi\u1EA3m \u2014 nh\u1ECBp t\u0103ng \u1EDF khung nh\u1ECF ch\u1EC9 l\xE0 h\u1ED3i k\u1EF9 thu\u1EADt, \u0111\u1EE9ng ngo\xE0i." : "Khung ng\xE0y gi\u1EA3m v\xE0 khung nh\u1ECF c\xF9ng chi\u1EC1u \u2014 b\xE1n / kh\xF4ng n\u1EAFm gi\u1EEF.";
       rules.push("R2: khung ng\xE0y gi\u1EA3m \u2014 kh\xF4ng mua, nh\u1ECBp h\u1ED3i khung nh\u1ECF l\xE0 c\u01A1 h\u1ED9i tho\xE1t h\xE0ng.");
       break;
     case "Bp":
-      rule = "R5";
+      rule2 = "R5";
       verdict = eBear ? "B\xC1N" : "GI\u1EA2M T\u1EF6 TR\u1ECCNG";
       text = "Khung ng\xE0y h\u1ED3i l\xEAn MA trong xu h\u01B0\u1EDBng gi\u1EA3m \u2014 v\xF9ng MA l\xE0 \u0111i\u1EC3m b\xE1n, kh\xF4ng ph\u1EA3i \u0111i\u1EC3m mua.";
       rules.push("R5: B\u2032 \u2014 h\u1ED3i l\xEAn MA trong xu h\u01B0\u1EDBng gi\u1EA3m l\xE0 \u0111i\u1EC3m b\xE1n.");
       break;
     default:
-      rule = "R6";
+      rule2 = "R6";
       verdict = e === "UP" && entryBuyRecent ? "CH\u1EDC MUA" : "\u0110\u1EE8NG NGO\xC0I";
       text = "Khung ng\xE0y \u0111i ngang \u2014 ch\u1EC9 mua g\u1EA7n bi\xEAn d\u01B0\u1EDBi v\xF9ng ho\u1EB7c khi ph\xE1 v\u1EE1 l\xEAn.";
       rules.push("R6: \u0111i ngang \u2014 giao d\u1ECBch \u1EDF bi\xEAn v\xF9ng / ch\u1EDD ph\xE1 v\u1EE1.");
@@ -3229,13 +3229,13 @@ function alignMatrix(trend, entry, week, entryBuyRecent, opts = {}) {
     rules.push("R7: khung tu\u1EA7n ng\u01B0\u1EE3c chi\u1EC1u khung ng\xE0y \u2014 gi\u1EA3m m\u1ED9t n\u1EEDa t\u1EF7 tr\u1ECDng.");
     if (verdict === "MUA") text += " Khung tu\u1EA7n ng\u01B0\u1EE3c chi\u1EC1u: ch\u1EC9 d\xF9ng n\u1EEDa t\u1EF7 tr\u1ECDng.";
   }
-  return { verdict, rule, cell, sizeMult, text, rules };
+  return { verdict, rule: rule2, cell, sizeMult, text, rules };
 }
 var fmt2 = (x) => Math.abs(x) >= 100 ? x.toLocaleString("vi-VN", { maximumFractionDigits: 0 }) : x.toFixed(2).replace(".", ",");
 function scenarios(a, extraZones = []) {
   const t = a.bars.length - 1;
   if (t < 1) return [];
-  const c = a.bars[t].close, atr3 = Math.max(a.atr[t], 1e-9);
+  const c = a.bars[t].close, atr4 = Math.max(a.atr[t], 1e-9);
   const zones = [...a.zones, ...extraZones].filter((z) => z.strength >= 0.25);
   const above = zones.filter((z) => z.lo > c).sort((x, y) => x.mid - y.mid);
   const below = zones.filter((z) => z.hi < c).sort((x, y) => y.mid - x.mid);
@@ -3246,8 +3246,8 @@ function scenarios(a, extraZones = []) {
   const bull = pats.filter((p) => p.dir === 1).pop();
   const bear = pats.filter((p) => p.dir === -1).pop();
   const out = [];
-  const trigL = above[0] ? above[0].hi : c + atr3;
-  const stopL = below[0] ? Math.min(below[0].lo - 0.5 * atr3, trigL - atr3) : trigL - 2 * atr3;
+  const trigL = above[0] ? above[0].hi : c + atr4;
+  const stopL = below[0] ? Math.min(below[0].lo - 0.5 * atr4, trigL - atr4) : trigL - 2 * atr4;
   const tgL = above.slice(1, 3).map((z) => z.mid);
   if (bull) tgL.push(bull.target);
   const targetsL = [...new Set(tgL.filter((x) => x > trigL).map((x) => +x.toFixed(4)))].sort((x, y) => x - y).slice(0, 3);
@@ -3264,8 +3264,8 @@ function scenarios(a, extraZones = []) {
     targetBasis: basisL,
     text: `N\u1EBFu gi\xE1 \u0110\xD3NG C\u1EECA tr\xEAn ${fmt2(trigL)}${bull ? ` (x\xE1c nh\u1EADn ${PATTERN_NAME[bull.type]})` : ""}: m\u1EE5c ti\xEAu ${targetsL.map(fmt2).join(" \u2192 ")}${basisL === "R-multiple" ? " (\u0111o theo 2R \u2014 ph\xEDa tr\xEAn kh\xF4ng c\xF2n v\xF9ng c\u1EA3n \u0111\xE3 bi\u1EBFt)" : ""}; c\u1EAFt l\u1ED7 d\u01B0\u1EDBi ${fmt2(stopL)}. Ch\u1ED1t m\u1ED9t n\u1EEDa \u1EDF m\u1EE5c ti\xEAu \u0111\u1EA7u.`
   });
-  const trigS = below[0] ? below[0].lo : c - atr3;
-  const stopS = above[0] ? Math.max(above[0].hi + 0.5 * atr3, trigS + atr3) : trigS + 2 * atr3;
+  const trigS = below[0] ? below[0].lo : c - atr4;
+  const stopS = above[0] ? Math.max(above[0].hi + 0.5 * atr4, trigS + atr4) : trigS + 2 * atr4;
   const tgS = below.slice(1, 3).map((z) => z.mid);
   if (bear) tgS.push(bear.target);
   const targetsS = [...new Set(tgS.filter((x) => x < trigS && x > 0).map((x) => +x.toFixed(4)))].sort((x, y) => y - x).slice(0, 3);
@@ -3301,14 +3301,14 @@ function indicators(bars, p) {
   const close = bars.map((b) => b.close);
   const maFast = smaSeries(close, p.maFast);
   const maSlow = smaSeries(close, p.maSlow);
-  const atr3 = atrSeries(bars, p.atr);
+  const atr4 = atrSeries(bars, p.atr);
   const n = bars.length;
   const slope2 = new Array(n).fill(NaN);
   const slopeFast = new Array(n).fill(NaN);
   const dev = new Array(n).fill(NaN);
   const spread = new Array(n).fill(NaN);
   for (let i = 0; i < n; i++) {
-    const a = atr3[i] > 0 ? atr3[i] : NaN;
+    const a = atr4[i] > 0 ? atr4[i] : NaN;
     if (i >= p.slopeLen) {
       slope2[i] = (maSlow[i] - maSlow[i - p.slopeLen]) / (p.slopeLen * a);
       slopeFast[i] = (maFast[i] - maFast[i - p.slopeLen]) / (p.slopeLen * a);
@@ -3317,16 +3317,16 @@ function indicators(bars, p) {
     spread[i] = (maFast[i] - maSlow[i]) / a;
   }
   const volAvg = smaSeries(bars.map((b) => b.volume), 20);
-  return { maFast, maSlow, atr: atr3, slope: slope2, slopeFast, dev, spread, volAvg };
+  return { maFast, maSlow, atr: atr4, slope: slope2, slopeFast, dev, spread, volAvg };
 }
-function zigzagSwings(bars, atr3, k, level, start = 0) {
+function zigzagSwings(bars, atr4, k, level, start = 0) {
   const out = [];
   const n = bars.length;
   if (n === 0 || start >= n) return out;
   let dir = 0;
   let extI = start, extP = bars[start].high, loI = start, loP = bars[start].low;
   for (let i = start + 1; i < n; i++) {
-    const a = Number.isFinite(atr3[i]) && atr3[i] > 0 ? atr3[i] : atr3[start];
+    const a = Number.isFinite(atr4[i]) && atr4[i] > 0 ? atr4[i] : atr4[start];
     const th = k * a, b = bars[i];
     if (dir >= 0) {
       if (b.high > extP) {
@@ -3399,7 +3399,7 @@ function stageMachine(bars, ind, patterns, large, p) {
   const stage = new Array(n).fill("RANGE");
   const stageAge = new Array(n).fill(0);
   const C2 = bars.map((b) => b.close), Lo = bars.map((b) => b.low), Hi = bars.map((b) => b.high);
-  const { maFast: ma1, maSlow: ma4, atr: atr3, slope: slope2, slopeFast, dev, spread } = ind;
+  const { maFast: ma1, maSlow: ma4, atr: atr4, slope: slope2, slopeFast, dev, spread } = ind;
   const horizon = 3 * p.maFast;
   const bullBrk = new Array(n).fill(-1e9), bearBrk = new Array(n).fill(-1e9);
   const topForming = new Array(n).fill(false);
@@ -3423,9 +3423,9 @@ function stageMachine(bars, ind, patterns, large, p) {
   let prev = "";
   let cur = "RANGE", age = 0;
   for (let i = 0; i < n; i++) {
-    const valid = Number.isFinite(ma4[i]) && Number.isFinite(atr3[i]) && Number.isFinite(slope2[i]);
+    const valid = Number.isFinite(ma4[i]) && Number.isFinite(atr4[i]) && Number.isFinite(slope2[i]);
     if (valid) {
-      const a = atr3[i], t = p.touchAtr * a;
+      const a = atr4[i], t = p.touchAtr * a;
       const up = C2[i] > ma4[i] && ma1[i] > ma4[i] && slope2[i] > 0;
       const down = C2[i] < ma4[i] && ma1[i] < ma4[i] && slope2[i] < 0;
       const war = Math.abs(spread[i]) < p.warAtr;
@@ -3592,7 +3592,7 @@ function volumePoc(bars, from, t, step) {
 }
 function zonesAt(bars, ind, swings, patterns, t, p, maxZones = 8) {
   if (t < 1) return [];
-  const atr3 = Math.max(ind.atr[t], 1e-9);
+  const atr4 = Math.max(ind.atr[t], 1e-9);
   const from = Math.max(0, t - p.levelLookback);
   const close = bars[t].close;
   const cands = [];
@@ -3613,10 +3613,10 @@ function zonesAt(bars, ind, swings, patterns, t, p, maxZones = 8) {
   }
   if (Number.isFinite(ind.maFast[t])) cands.push({ price: ind.maFast[t], w: 1.5, src: "MA" });
   if (Number.isFinite(ind.maSlow[t])) cands.push({ price: ind.maSlow[t], w: 2.5, src: "MA" });
-  const poc = volumePoc(bars, from, t, 0.25 * atr3);
+  const poc = volumePoc(bars, from, t, 0.25 * atr4);
   if (poc != null) cands.push({ price: poc, w: 2, src: "Kh\u1ED1i l\u01B0\u1EE3ng" });
   if (cands.length === 0) return [];
-  const h = 0.5 * atr3;
+  const h = 0.5 * atr4;
   const lo = Math.min(...cands.map((c) => c.price)) - 2 * h;
   const hi = Math.max(...cands.map((c) => c.price)) + 2 * h;
   const step = h / 4;
@@ -3678,13 +3678,13 @@ function bbwPercentile(bars, t, look = 250) {
   return cnt ? Math.round(below / cnt * 100) : null;
 }
 function baseAt(bars, ind, small, t, p, maxRangeAtr = 6) {
-  const atr3 = Math.max(ind.atr[t], 1e-9);
+  const atr4 = Math.max(ind.atr[t], 1e-9);
   let best = null;
   let lo = Infinity, hi = -Infinity;
   for (let s2 = t; s2 >= Math.max(0, t - 120); s2--) {
     lo = Math.min(lo, bars[s2].low);
     hi = Math.max(hi, bars[s2].high);
-    if ((hi - lo) / atr3 > maxRangeAtr) break;
+    if ((hi - lo) / atr4 > maxRangeAtr) break;
     if (t - s2 + 1 >= 15) best = { s: s2, lo, hi };
   }
   if (!best) return null;
@@ -3706,9 +3706,9 @@ function baseAt(bars, ind, small, t, p, maxRangeAtr = 6) {
     lo: best.lo,
     hi: best.hi,
     bars: t - best.s + 1,
-    rangeAtr: (best.hi - best.lo) / atr3,
+    rangeAtr: (best.hi - best.lo) / atr4,
     contractions,
-    tight: (thi - tlo) / atr3 <= 1.5,
+    tight: (thi - tlo) / atr4 <= 1.5,
     positionPct: best.hi > best.lo ? Math.round((bars[t].close - best.lo) / (best.hi - best.lo) * 100) : 50,
     bbwPct: bbwPercentile(bars, t),
     maConverged: Number.isFinite(sp) && Math.abs(sp) <= p.warAtr
@@ -3744,7 +3744,7 @@ function granville(bars, ind, small, p) {
   let k = 0;
   let lastH = null, prevH = null, lastL = null, prevL = null;
   let lastWar = -Infinity, lastG3 = -Infinity;
-  const win = 3 * p.slopeLen;
+  const win2 = 3 * p.slopeLen;
   for (let i = 1; i < bars.length; i++) {
     while (k < sw.length && sw[k].confirmedIndex <= i) {
       const s2 = sw[k++];
@@ -3762,7 +3762,7 @@ function granville(bars, ind, small, p) {
     if (Math.abs(ind.spread[i]) <= p.warAtr) lastWar = i;
     const crossUp = Cp <= maP && C2 > ma, crossDn = Cp >= maP && C2 < ma;
     let mn = Infinity, mx = -Infinity;
-    for (let j = Math.max(0, i - win); j < i; j++) if (Number.isFinite(ind.slope[j])) {
+    for (let j = Math.max(0, i - win2); j < i; j++) if (Number.isFinite(ind.slope[j])) {
       mn = Math.min(mn, ind.slope[j]);
       mx = Math.max(mx, ind.slope[j]);
     }
@@ -3973,11 +3973,11 @@ function minutesToH1(minutes) {
   const out = [];
   let key = "";
   for (const m of minutes) {
-    const day = m.date.slice(0, 10);
+    const day2 = m.date.slice(0, 10);
     const hh = Number(m.date.slice(11, 13));
     if (!Number.isFinite(hh)) continue;
     const slot = hh < 9 ? 9 : hh === 12 ? 11 : hh >= 15 ? 14 : hh;
-    const k = `${day} ${String(slot).padStart(2, "0")}:00`;
+    const k = `${day2} ${String(slot).padStart(2, "0")}:00`;
     const cur = out[out.length - 1];
     if (k !== key || !cur) {
       out.push({ date: k, open: m.open, high: m.high, low: m.low, close: m.close, volume: m.volume });
@@ -4097,13 +4097,13 @@ function classifyMotive(p, position = "unknown") {
   if (p.length < 6) return [];
   const s2 = dirOf(p[0], p[1]);
   const w = [len(p[0], p[1]), len(p[1], p[2]), len(p[2], p[3]), len(p[3], p[4]), len(p[4], p[5])];
-  const r24 = w[1] / w[0], r4 = w[3] / w[2];
+  const r25 = w[1] / w[0], r4 = w[3] / w[2];
   const w3Shortest = w[2] < w[0] && w[2] < w[4];
   const overlap = s2 * (p[4].price - p[1].price) <= 0;
   const w3Beyond = s2 * (p[3].price - p[1].price) > 0;
   const w5Beyond = s2 * (p[5].price - p[3].price) > 0;
   const base = [
-    { id: "w2-origin", severity: "hard", pass: r24 < 1, text: `S\xF3ng 2 kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng 1 (h\u1ED3i ${pct2(r24)})` },
+    { id: "w2-origin", severity: "hard", pass: r25 < 1, text: `S\xF3ng 2 kh\xF4ng v\u01B0\u1EE3t g\u1ED1c s\xF3ng 1 (h\u1ED3i ${pct2(r25)})` },
     { id: "w3-not-shortest", severity: "hard", pass: !w3Shortest, text: "S\xF3ng 3 kh\xF4ng ph\u1EA3i s\xF3ng ng\u1EAFn nh\u1EA5t trong 1-3-5" },
     { id: "w3-beyond-w1", severity: "hard", pass: w3Beyond, text: "S\xF3ng 3 v\u01B0\u1EE3t \u0111i\u1EC3m cu\u1ED1i s\xF3ng 1" }
   ];
@@ -4123,7 +4123,7 @@ function classifyMotive(p, position = "unknown") {
     { id: "diag-overlap", severity: "hard", pass: overlap, text: "S\xF3ng 4 l\u1EA5n v\xE0o v\xF9ng gi\xE1 s\xF3ng 1 (\u0111\u1EB7c tr\u01B0ng c\u1EE7a n\xEAm)" },
     { id: "diag-wedge", severity: "hard", pass: contracting || expanding, text: contracting ? "N\xEAm thu h\u1EB9p: 1 > 3 > 5, 2 > 4, hai \u0111\u01B0\u1EDDng h\u1ED9i t\u1EE5" : expanding ? "N\xEAm m\u1EDF r\u1ED9ng: 1 < 3 < 5, 2 < 4, hai \u0111\u01B0\u1EDDng ph\xE2n k\u1EF3" : "Hai \u0111\u01B0\u1EDDng 1-3 v\xE0 2-4 kh\xF4ng t\u1EA1o h\xECnh n\xEAm" },
     { id: "diag-w5", severity: "soft", pass: w5Beyond, text: w5Beyond ? "S\xF3ng 5 v\u01B0\u1EE3t s\xF3ng 3" : "S\xF3ng 5 kh\xF4ng v\u01B0\u1EE3t s\xF3ng 3 (n\xEAm h\u1EE5t)" },
-    { id: "diag-deep", severity: "soft", pass: r24 >= 0.5 && r4 >= 0.5, text: "S\xF3ng 2 v\xE0 4 h\u1ED3i s\xE2u (\u2265 50%) \u2014 \u0111i\u1EC3n h\xECnh c\u1EE7a n\xEAm" }
+    { id: "diag-deep", severity: "soft", pass: r25 >= 0.5 && r4 >= 0.5, text: "S\xF3ng 2 v\xE0 4 h\u1ED3i s\xE2u (\u2265 50%) \u2014 \u0111i\u1EC3n h\xECnh c\u1EE7a n\xEAm" }
   ];
   if (position !== "middle") {
     if (position !== "last") out.push(fit("LD", [...wedge, { id: "ld-pos", severity: "soft", pass: position === "first" ? true : null, text: "N\xEAm m\u1EDF \u0111\u1EA7u \u1EDF s\xF3ng 1 / s\xF3ng A" }], ["0", "1", "2", "3", "4", "5"]));
@@ -4871,8 +4871,8 @@ function guidelineFeatures(c, n) {
     const [L1, L2, L3, L4, L5] = [1, 2, 3, 4, 5].map((k) => len2(P2[k - 1], P2[k]));
     const [t1, t2, t3, t4, t5] = [1, 2, 3, 4, 5].map((k) => Math.max(1, P2[k].i - P2[k - 1].i));
     const fam2 = family(n.children[1]), fam4 = family(n.children[3]);
-    const r24 = L2 / L1, r4 = L4 / L3;
-    f.alternation = fam2 && fam4 && fam2 !== fam4 || Math.abs(r24 - r4) >= 0.2 || Math.max(t2, t4) / Math.min(t2, t4) >= 1.6 ? 1 : -1;
+    const r25 = L2 / L1, r4 = L4 / L3;
+    f.alternation = fam2 && fam4 && fam2 !== fam4 || Math.abs(r25 - r4) >= 0.2 || Math.max(t2, t4) / Math.min(t2, t4) >= 1.6 ? 1 : -1;
     if (P2[4].i > P2[2].i) {
       const slope2 = (lg(P2[4]) - lg(P2[2])) / (P2[4].i - P2[2].i);
       const target = lg(P2[3]) + slope2 * (P2[5].i - P2[3].i);
@@ -5743,9 +5743,9 @@ function contextAt(r3, t) {
   return { D, W: W2, M, align, nested };
 }
 function compactRibbon3(r3, opts = {}) {
-  const t = r3.D.bars.length - 1, win = opts.window ?? 260;
+  const t = r3.D.bars.length - 1, win2 = opts.window ?? 260;
   const lines = (s2) => {
-    const from = Math.max(0, s2.bars.length - win);
+    const from = Math.max(0, s2.bars.length - win2);
     const pick = (x) => x.slice(from).map(px);
     return { dates: s2.bars.slice(from).map((b) => b.date), ema21: pick(s2.ema21), ema50: pick(s2.ema50), ema100: pick(s2.ema100), ma200: pick(s2.ma200) };
   };
@@ -5754,12 +5754,12 @@ function compactRibbon3(r3, opts = {}) {
 
 // src/lib/quant-core/mtf3/structure.ts
 var STRUCT = { kMinor: 2, kMajor: 3.5, hiLoWindow: 252, stageHold: 3, stageS3Lookback: 60, ma200Flat: 5e-3, slope200Len: 20 };
-function swings3(bars, atr3, k) {
+function swings3(bars, atr4, k) {
   const out = [], n = bars.length;
   let dir = 0;
   let hiI = -1, hiP = -Infinity, loI = -1, loP = Infinity;
   for (let i = 0; i < n; i++) {
-    const a = atr3[i];
+    const a = atr4[i];
     const b = bars[i];
     if (b.high > hiP && dir >= 0) {
       hiP = b.high;
@@ -6055,9 +6055,9 @@ function stageSegments3(f, from) {
   return out;
 }
 function compactStructure3(a, opts = {}) {
-  const t = a.D.r.bars.length - 1, win = opts.window ?? 260;
+  const t = a.D.r.bars.length - 1, win2 = opts.window ?? 260;
   const frame = (f) => {
-    const from = Math.max(0, f.r.bars.length - win);
+    const from = Math.max(0, f.r.bars.length - win2);
     const sw = (x) => x.filter((s2) => s2.index >= from).map((s2) => ({ kind: s2.kind, date: f.r.bars[s2.index].date, price: px2(s2.price), confirmedDate: f.r.bars[s2.confirmedIndex].date }));
     const events = [];
     for (let i = from; i < f.r.bars.length; i++) {
@@ -6095,7 +6095,7 @@ function elliott3(daily, a) {
   const dp = primaryOf(daily);
   const wi = a.ribbon.wIdx[t] ?? -1;
   const wp = wi >= 0 ? primaryOf(a.W.r.bars.slice(0, wi + 1)) : null;
-  const day = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
+  const day2 = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
   let waveEnd = null;
   if (sc && (sc.template === "wave3" || sc.template === "wave5")) {
     const isW2 = sc.template === "wave3", an = sc.anchors;
@@ -6120,14 +6120,14 @@ function elliott3(daily, a) {
     }
   }
   const confluence = waveEnd && waveEnd.inFibZone && waveEnd.inEmaBand ? "strong" : waveEnd && (waveEnd.inFibZone || waveEnd.inEmaBand) ? "partial" : "none";
-  const nested3 = day?.template === "wave3" && week?.template === "wave3" && day.dir === week.dir ? day.dir : null;
-  const relation = !day?.dir || !week?.dir ? "unclear" : day.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
-  const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
+  const nested3 = day2?.template === "wave3" && week?.template === "wave3" && day2.dir === week.dir ? day2.dir : null;
+  const relation = !day2?.dir || !week?.dir ? "unclear" : day2.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
+  const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day2.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
   const inv = sc ? { price: r2(sc.invalidation.price), side: sc.dir > 0 ? "below" : "above", reason: sc.invalidation.text } : null;
   const pl = a.D.dow.protectedLow[t], at = R3.atr[t];
   const stopAgreement = inv && inv.side === "below" && Number.isFinite(pl) && at > 0 ? { elliott: inv.price, dow: r2(pl), gapAtr: r2((pl - inv.price) / at) } : null;
   return {
-    day,
+    day: day2,
     week,
     relation,
     relationText,
@@ -6154,8 +6154,8 @@ function points(f, upTo, fromDate) {
   return out;
 }
 function levelsAt(a, t) {
-  const D = a.D, atr3 = D.r.atr[t], close = D.r.bars[t].close;
-  if (!(atr3 > 0)) return [];
+  const D = a.D, atr4 = D.r.atr[t], close = D.r.bars[t].close;
+  if (!(atr4 > 0)) return [];
   const fromD = D.r.bars[Math.max(0, t - LEVELS.lookbackD)].date;
   const wi = a.ribbon.wIdx[t] ?? -1, mi = a.ribbon.mIdx[t] ?? -1;
   const pts3 = [
@@ -6163,7 +6163,7 @@ function levelsAt(a, t) {
     ...wi >= 0 ? points(a.W, wi, null) : [],
     ...mi >= 0 ? points(a.M, mi, null) : []
   ].sort((x, y) => x.price - y.price);
-  const tol = LEVELS.tolAtr * atr3, clusters = [];
+  const tol = LEVELS.tolAtr * atr4, clusters = [];
   for (const p of pts3) {
     const c = clusters[clusters.length - 1];
     if (c && Math.abs(p.price - avg(c.map((x) => x.price))) <= tol) c.push(p);
@@ -6192,8 +6192,8 @@ function levelsAt(a, t) {
   const pickSide = (side2) => out.filter((l) => l.role === side2).sort((x, y) => y.strength - x.strength || Math.abs(x.price - close) - Math.abs(y.price - close)).slice(0, half);
   return [...pickSide("resistance"), ...pickSide("support")].sort((x, y) => y.price - x.price);
 }
-function htfResistanceNear(levels, close, atr3, atrs = 1) {
-  return levels.filter((l) => l.role === "resistance" && (l.frames.includes("W") || l.frames.includes("M")) && l.touches >= 2 && l.lo > close && l.lo <= close + atrs * atr3).sort((x, y) => x.lo - y.lo)[0] ?? null;
+function htfResistanceNear(levels, close, atr4, atrs = 1) {
+  return levels.filter((l) => l.role === "resistance" && (l.frames.includes("W") || l.frames.includes("M")) && l.touches >= 2 && l.lo > close && l.lo <= close + atrs * atr4).sort((x, y) => x.lo - y.lo)[0] ?? null;
 }
 var avg = (xs) => xs.reduce((s2, x) => s2 + x, 0) / xs.length;
 var r22 = (x) => Math.round(x * 100) / 100;
@@ -6390,7 +6390,7 @@ var GATE_LABEL = {
 };
 var r23 = (x) => Math.round(x * 100) / 100;
 function decisionAt(a, t, elliottTarget = null) {
-  const D = a.D, R3 = D.r, c = R3.bars[t].close, atr3 = R3.atr[t];
+  const D = a.D, R3 = D.r, c = R3.bars[t].close, atr4 = R3.atr[t];
   const wi = a.ribbon.wIdx[t] ?? -1, wState = wi >= 0 ? a.W.dow.state[wi] : null;
   const trig = mtfTriggerAt(a, t);
   let touched = false;
@@ -6415,7 +6415,7 @@ function decisionAt(a, t, elliottTarget = null) {
     { key: "reversal", on: reversal, why: choch ? `\u0110\u1ED5i t\xEDnh ch\u1EA5t \u2191 khi giai \u0111o\u1EA1n ${D.stage.stage[t]}` : "Ch\u01B0a \u0111\u1ED5i t\xEDnh ch\u1EA5t \u2191" }
   ].map((s2) => ({ ...s2, label: SETUP_LABEL[s2.key] }));
   const active = setups.find((s2) => s2.on)?.key ?? null;
-  const lv = levelsAt(a, t), res = Number.isFinite(atr3) ? htfResistanceNear(lv, c, atr3, DECISION.htfAtr) : null;
+  const lv = levelsAt(a, t), res = Number.isFinite(atr4) ? htfResistanceNear(lv, c, atr4, DECISION.htfAtr) : null;
   const gates = [
     { key: "over", hit: R3.dev50[t] >= DECISION.overAtr, detail: Number.isFinite(R3.dev50[t]) ? `l\u1EC7ch ${r23(R3.dev50[t])} ATR` : null },
     { key: "htfResistance", hit: !!res, detail: res ? `${res.frames.join("/")} ${r23(res.price)} (${res.touches} l\u1EA7n ch\u1EA1m)` : null },
@@ -6423,12 +6423,12 @@ function decisionAt(a, t, elliottTarget = null) {
     { key: "againstWeek", hit: wState === "DOWN" || wState === "BROKEN_UP", detail: wState }
   ].map((g) => ({ ...g, label: GATE_LABEL[g.key] }));
   let plan = null;
-  if (Number.isFinite(atr3) && atr3 > 0) {
+  if (Number.isFinite(atr4) && atr4 > 0) {
     const pl = D.dow.protectedLow[t], lastLow = D.dow.lastLow[t];
     const baseStop = active === "breakout" && base?.contractions.length ? base.contractions[base.contractions.length - 1].lo : NaN;
     const [stopRef, stopBasis] = Number.isFinite(baseStop) ? [baseStop, "\u0111\xE1y nh\u1ECBp co cu\u1ED1i c\u1EE7a n\u1EC1n"] : Number.isFinite(pl) && pl < c ? [pl, "\u0111\xE1y b\u1EA3o v\u1EC7 (\u62BC\u3057\u5B89\u5024)"] : Number.isFinite(lastLow) && lastLow < c ? [lastLow, "\u0111\xE1y s\xF3ng g\u1EA7n nh\u1EA5t"] : [NaN, ""];
     if (Number.isFinite(stopRef)) {
-      const stop = Math.min(stopRef - DECISION.stopBufAtr * atr3, c - DECISION.minStopAtr * atr3), risk = c - stop;
+      const stop = Math.min(stopRef - DECISION.stopBufAtr * atr4, c - DECISION.minStopAtr * atr4), risk = c - stop;
       const lvT = lv.filter((l) => l.role === "resistance" && l.lo > c).sort((x, y) => x.lo - y.lo)[0] ?? null;
       const [target1, t1Basis] = lvT ? [lvT.lo, `kh\xE1ng c\u1EF1 ${lvT.frames.join("/")} ${r23(lvT.price)}`] : [c + 2 * risk, "2R (kh\xF4ng c\xF3 m\u1EE9c c\u1EA3n ph\xEDa tr\xEAn)"];
       const rr1 = r23(risk > 0 ? (target1 - c) / risk : 0);
@@ -6436,7 +6436,7 @@ function decisionAt(a, t, elliottTarget = null) {
     }
   }
   const trigPrice = active === "breakout" && base ? base.pivot : D.dow.lastHigh[t];
-  const late = !!active && Number.isFinite(trigPrice) && Number.isFinite(atr3) && c - trigPrice > DECISION.lateAtr * atr3;
+  const late = !!active && Number.isFinite(trigPrice) && Number.isFinite(atr4) && c - trigPrice > DECISION.lateAtr * atr4;
   const blocked = gates.some((g) => g.hit) || plan != null && !plan.ok || late;
   const state = active ? blocked ? "blocked" : "setup" : "wait";
   const firstGate = gates.find((g) => g.hit);
@@ -6446,7 +6446,7 @@ function decisionAt(a, t, elliottTarget = null) {
 
 // src/lib/quant-core/mtf3/doc.ts
 function buildStructure3(daily, opts = {}) {
-  const win = opts.window ?? 260;
+  const win2 = opts.window ?? 260;
   const a = analyze3(daily), r3 = a.ribbon, t = daily.length - 1;
   let ew = null;
   if (opts.elliott !== false) {
@@ -6461,8 +6461,8 @@ function buildStructure3(daily, opts = {}) {
     version: MTF3_VERSION,
     asOf: daily[t].date,
     bars: { D: r3.D.bars.length, W: r3.W.bars.length, M: r3.M.bars.length },
-    ribbon: compactRibbon3(r3, { window: win }),
-    structure: compactStructure3(a, { window: win }),
+    ribbon: compactRibbon3(r3, { window: win2 }),
+    structure: compactStructure3(a, { window: win2 }),
     elliott: ew,
     bases: compactBases3(a),
     decision: decisionAt(a, t, target)
@@ -6481,9 +6481,9 @@ var kindOf = (stopped, side2) => side2 === "long" ? stopped === "down" ? "accumu
 function wyckoffPro(bars, tf, params = {}, ctx = {}) {
   const p = { ...PRO_PARAMS[tf], ...params };
   const n = bars.length;
-  const atr3 = atrSeries(bars, 14);
+  const atr4 = atrSeries(bars, 14);
   const out = [];
-  const at = (i) => atr3[i] || bars[i].high - bars[i].low || 1;
+  const at = (i) => atr4[i] || bars[i].high - bars[i].low || 1;
   const medVol = (i) => {
     const w = bars.slice(Math.max(0, i - 50), i).map((b) => b.volume).sort((x, y) => x - y);
     return w.length ? w[w.length >> 1] : 0;
@@ -6871,9 +6871,9 @@ function closedWeeks(week, lastDay) {
   const last = week[week.length - 1];
   return last && weekKey2(last.date) === weekKey2(lastDay) && (/* @__PURE__ */ new Date(`${lastDay}T00:00:00Z`)).getUTCDay() !== 5 ? week.slice(0, -1) : week;
 }
-function linkDayWeek(day, week, weekBars) {
+function linkDayWeek(day2, week, weekBars) {
   const wk = weekBars.map((b) => weekKey2(b.date));
-  return day.structures.map((d) => {
+  return day2.structures.map((d) => {
     const k = weekKey2(d.start);
     const w = [...week.structures].reverse().find((s2) => wk[s2.startIndex] <= k && (s2.endIndex == null || k <= wk[s2.endIndex]));
     if (!w) return { dayId: d.id, week: null, relation: "none", knownFrom: null };
@@ -7221,15 +7221,15 @@ function obNearScreen(input) {
   const bars = input.slice(-LIMIT2);
   if (bars.length < 30) return null;
   const close = bars[bars.length - 1].close;
-  const atr3 = atrSeries(bars, 14)[bars.length - 1];
-  if (!(atr3 > 0) || !Number.isFinite(close)) return null;
+  const atr4 = atrSeries(bars, 14)[bars.length - 1];
+  if (!(atr4 > 0) || !Number.isFinite(close)) return null;
   const st = computeStructure(bars);
   const live = detectOrderBlocks(bars, st.events, st.atr).filter((z) => z.status === "ACTIVE" || z.status === "MITIGATED");
   let best = null;
   let bestConfirmed = -1;
   for (const z of live) {
     const position = close > z.top ? "below" : close < z.bottom ? "above" : "inside";
-    const distAtr = (position === "below" ? close - z.top : position === "above" ? z.bottom - close : 0) / atr3;
+    const distAtr = (position === "below" ? close - z.top : position === "above" ? z.bottom - close : 0) / atr4;
     if (best && (distAtr > best.distAtr || distAtr === best.distAtr && z.confirmedIndex <= bestConfirmed)) continue;
     best = {
       dir: z.dir,
@@ -7497,14 +7497,14 @@ var lt = (a, b) => ok(a) && ok(b) && a < b;
 function granvilleConditions(s2, t, cfg) {
   const C2 = (i) => s2.bars[i].close, O = (i) => s2.bars[i].open, H = (i) => s2.bars[i].high, L = (i) => s2.bars[i].low;
   const MA = s2.ma, ATR = s2.atr, DEV = s2.dev, T = s2.trend;
-  const win = T.slice(Math.max(0, t - cfg.L_TURN), t);
+  const win2 = T.slice(Math.max(0, t - cfg.L_TURN), t);
   const dip = [];
   for (let j = Math.max(0, t - cfg.DIP_LOOKBACK); j < t; j++) dip.push(j);
   const na = t >= cfg.N_ABOVE ? Array.from({ length: cfg.N_ABOVE }, (_, i) => t - cfg.N_ABOVE + i) : null;
   const tt = T[t];
   return {
-    M1: { cat_len: lt(C2(t - 1), MA[t - 1]) && gt(C2(t), MA[t]), ma_ngang_tang: tt === "NGANG" || tt === "TANG", co_giam_truoc: win.includes("GIAM") },
-    M2: { xh_tang: tt === "TANG", khong_giam_truoc: !win.includes("GIAM"), cat_len: !gt(C2(t - 1), MA[t - 1]) && gt(C2(t), MA[t]), co_dong_duoi_ma: dip.some((j) => lt(C2(j), MA[j])) },
+    M1: { cat_len: lt(C2(t - 1), MA[t - 1]) && gt(C2(t), MA[t]), ma_ngang_tang: tt === "NGANG" || tt === "TANG", co_giam_truoc: win2.includes("GIAM") },
+    M2: { xh_tang: tt === "TANG", khong_giam_truoc: !win2.includes("GIAM"), cat_len: !gt(C2(t - 1), MA[t - 1]) && gt(C2(t), MA[t]), co_dong_duoi_ma: dip.some((j) => lt(C2(j), MA[j])) },
     M3: {
       xh_tang: tt === "TANG",
       n_phien_tren_ma: na !== null && na.every((j) => gt(C2(j), MA[j])),
@@ -7513,8 +7513,8 @@ function granvilleConditions(s2, t, cfg) {
       thap_cham_ma: ok(MA[t]) && MA[t] - cfg.PEN_MAX * ATR[t] <= L(t) && L(t) <= MA[t] + cfg.TOUCH_TOL * ATR[t]
     },
     M4: { xh_giam_ngang: tt === "GIAM" || tt === "NGANG", lech_lon: ok(DEV[t]) && DEV[t] <= -cfg.DEV_THETA, vuot_dinh_truoc: C2(t) > H(t - 1) },
-    B1: { cat_xuong: gt(C2(t - 1), MA[t - 1]) && lt(C2(t), MA[t]), ma_ngang_giam: tt === "NGANG" || tt === "GIAM", co_tang_truoc: win.includes("TANG") },
-    B2: { xh_giam: tt === "GIAM", khong_tang_truoc: !win.includes("TANG"), cat_xuong: !lt(C2(t - 1), MA[t - 1]) && lt(C2(t), MA[t]), co_dong_tren_ma: dip.some((j) => gt(C2(j), MA[j])) },
+    B1: { cat_xuong: gt(C2(t - 1), MA[t - 1]) && lt(C2(t), MA[t]), ma_ngang_giam: tt === "NGANG" || tt === "GIAM", co_tang_truoc: win2.includes("TANG") },
+    B2: { xh_giam: tt === "GIAM", khong_tang_truoc: !win2.includes("TANG"), cat_xuong: !lt(C2(t - 1), MA[t - 1]) && lt(C2(t), MA[t]), co_dong_tren_ma: dip.some((j) => gt(C2(j), MA[j])) },
     B3: {
       xh_giam: tt === "GIAM",
       n_phien_duoi_ma: na !== null && na.every((j) => lt(C2(j), MA[j])),
@@ -7560,19 +7560,19 @@ var fin2 = (x) => Number.isFinite(x);
 function frameSeries(bars, cfg, tf) {
   const n = bars.length, k = slopeK(cfg, tf);
   const close = bars.map((b) => b.close);
-  const ma = sma(close, cfg.MA_N), atr3 = atr2(bars, cfg.ATR_N);
+  const ma = sma(close, cfg.MA_N), atr4 = atr2(bars, cfg.ATR_N);
   const slope2 = new Array(n).fill(NaN), dev = new Array(n).fill(NaN);
   const trend = new Array(n).fill(null), dir = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
-    if (fin2(ma[i]) && fin2(atr3[i]) && atr3[i] > 0) dev[i] = (close[i] - ma[i]) / atr3[i];
-    if (i < k || !fin2(ma[i]) || !fin2(ma[i - k]) || !fin2(atr3[i]) || !(atr3[i] > 0)) continue;
-    const s2 = (ma[i] - ma[i - k]) / k / atr3[i];
+    if (fin2(ma[i]) && fin2(atr4[i]) && atr4[i] > 0) dev[i] = (close[i] - ma[i]) / atr4[i];
+    if (i < k || !fin2(ma[i]) || !fin2(ma[i - k]) || !fin2(atr4[i]) || !(atr4[i] > 0)) continue;
+    const s2 = (ma[i] - ma[i - k]) / k / atr4[i];
     slope2[i] = s2;
     const tr = s2 > cfg.SLOPE_EPS ? "TANG" : s2 < -cfg.SLOPE_EPS ? "GIAM" : "NGANG";
     trend[i] = tr;
     dir[i] = tr === "TANG" && close[i] > ma[i] ? "TANG" : tr === "GIAM" && close[i] < ma[i] ? "GIAM" : "NGANG";
   }
-  return { bars, ma, atr: atr3, slope: slope2, dev, trend, dir };
+  return { bars, ma, atr: atr4, slope: slope2, dev, trend, dir };
 }
 function buildFrames(daily, cfg) {
   const wBars = aggregate(daily, "W"), mBars = aggregate(daily, "M");
@@ -7655,12 +7655,12 @@ function detectPatterns2(d1, cfg, swings) {
       if (!t1.length || !t2.length) continue;
       const n12 = top ? t1.reduce((m, x) => x.price < m.price ? x : m) : t1.reduce((m, x) => x.price > m.price ? x : m);
       const n22 = top ? t2.reduce((m, x) => x.price < m.price ? x : m) : t2.reduce((m, x) => x.price > m.price ? x : m);
-      const atr3 = d1.atr[c.index];
-      if (!Number.isFinite(atr3) || !(atr3 > 0)) continue;
+      const atr4 = d1.atr[c.index];
+      if (!Number.isFinite(atr4) || !(atr4 > 0)) continue;
       const sgn = top ? 1 : -1;
-      const head = sgn * (h.price - (top ? Math.max(a.price, c.price) : Math.min(a.price, c.price))) / atr3;
-      const shoulders = Math.abs(a.price - c.price) / atr3;
-      const equal3 = (Math.max(a.price, h.price, c.price) - Math.min(a.price, h.price, c.price)) / atr3 <= cfg.SZ_TOL;
+      const head = sgn * (h.price - (top ? Math.max(a.price, c.price) : Math.min(a.price, c.price))) / atr4;
+      const shoulders = Math.abs(a.price - c.price) / atr4;
+      const equal3 = (Math.max(a.price, h.price, c.price) - Math.min(a.price, h.price, c.price)) / atr4 <= cfg.SZ_TOL;
       const vdv = head >= cfg.HEAD_MIN && shoulders <= cfg.SZ_TOL;
       if (!vdv && !equal3) continue;
       const stop = peaks[i + 3]?.confirmedIndex ?? d1.bars.length;
@@ -7879,7 +7879,7 @@ function nzFlags(x, cfg) {
   if (ok2(x.devD) && x.devD > cfg.NZ_DEV) out.push("NZ-3");
   return out;
 }
-function suitability(phase, sig, stage, nz2, sw) {
+function suitability(phase, sig, stage, nz3, sw) {
   const goc = baseSuit(phase, sig);
   if (!goc) return null;
   const lech = phaLech(phase, stage);
@@ -7887,11 +7887,11 @@ function suitability(phase, sig, stage, nz2, sw) {
   const s4 = isBuy && stage === "S4" && (phase === "P2" || phase === "P3");
   let cuoi = goc;
   const ly = [];
-  if (isBuy && sw.NZ_MODE === "downgrade" && nz2.length) {
+  if (isBuy && sw.NZ_MODE === "downgrade" && nz3.length) {
     const n = lower(cuoi, "KHONG_PHU_HOP");
     if (n !== cuoi) {
       cuoi = n;
-      ly.push(...nz2);
+      ly.push(...nz3);
     }
   }
   if (isBuy && sw.PHA_LECH_MODE === "downgrade") {
@@ -7910,7 +7910,7 @@ function suitability(phase, sig, stage, nz2, sw) {
       }
     }
   }
-  return { goc, cuoi, ly_do_ha_bac: ly, co_nz: isBuy ? nz2 : [], pha_lech: lech, pha_lech_s4: s4 };
+  return { goc, cuoi, ly_do_ha_bac: ly, co_nz: isBuy ? nz3 : [], pha_lech: lech, pha_lech_s4: s4 };
 }
 var isPositiveSuit = (s2) => s2 === "RAT_PHU_HOP" || s2 === "PHU_HOP";
 
@@ -7951,19 +7951,19 @@ function zoneSeries(f, phaseD, events, swingsW, cfg, openMin = 0) {
     const useTam = !conf || runHi > conf.price;
     const goc = useTam ? runHi : conf.price;
     const gocNgay = useTam ? runHiDate : f.w1.bars[conf.index].date;
-    const atr3 = d1.atr[t];
+    const atr4 = d1.atr[t];
     if (b.high > prevHi) {
       zoneStart = -1;
       endedFor = NaN;
       continue;
     }
-    if (b.close > goc || !Number.isFinite(atr3) || !(atr3 > 0)) {
+    if (b.close > goc || !Number.isFinite(atr4) || !(atr4 > 0)) {
       zoneStart = -1;
       continue;
     }
     if (endedFor === goc) continue;
     if (b.close >= goc) continue;
-    if (zoneStart < 0 && (goc - b.close) / atr3 < openMin) continue;
+    if (zoneStart < 0 && (goc - b.close) / atr4 < openMin) continue;
     if (zoneStart < 0) zoneStart = t;
     if (events[t] === "M2" || events[t] === "M3") {
       endedFor = goc;
@@ -7971,7 +7971,7 @@ function zoneSeries(f, phaseD, events, swingsW, cfg, openMin = 0) {
       continue;
     }
     const lo = lastKnown(swingsW, f.wIdx[t], "L");
-    const depth = (goc - b.close) / atr3;
+    const depth = (goc - b.close) / atr4;
     out[t] = { goc, gocNgay, tam: useTam, doSau: depth, muc: zoneDepthClass(depth, !!lo && b.close < lo.price, cfg), tuoi: t - zoneStart + 1, batDau: d1.bars[zoneStart].date };
   }
   return out;
@@ -8012,7 +8012,7 @@ function analyzeCong0(input, opts = {}) {
     if (!ev) return null;
     const w = frames.wIdx[t], wp = t > 0 ? frames.wIdx[t - 1] : -1;
     const hi = w >= 0 ? lastKnown(swingsW, w, "H") : null;
-    const nz2 = ev[0] === "M" ? nzFlags({
+    const nz3 = ev[0] === "M" ? nzFlags({
       close: b.close,
       atrD: d1.atr[t],
       devD: d1.dev[t],
@@ -8023,7 +8023,7 @@ function analyzeCong0(input, opts = {}) {
       maWPrev: wp >= 0 ? w1.ma[wp] : NaN,
       atrDPrev: t > 0 ? d1.atr[t - 1] : NaN
     }, cfg) : [];
-    return suitability(phaseD[t], ev, stages[t] ?? "NA", nz2, sw);
+    return suitability(phaseD[t], ev, stages[t] ?? "NA", nz3, sw);
   });
   const zones = zoneSeries(frames, phaseD, granville2.event, swingsW, cfg, sw.ZONE_OPEN_MIN);
   const patterns = detectPatterns2(d1, cfg);
@@ -8477,7 +8477,7 @@ function weinsteinViews(input, cfg) {
   const wk = input.weekly.slice(0, input.wClosed + 1), w30 = cfg.weinsteinW === "ma30" ? stagesMa30(wk) : null;
   return ["M", "W", "D"].map((frame) => {
     if (frame === "W" && w30) {
-      const j = input.wClosed, stage2 = j >= 0 ? w30.stage[j] : "NA", m = j >= 0 ? w30.ma[j] : NaN, atr4 = j >= 0 ? r3.W.atr[j] : NaN;
+      const j = input.wClosed, stage2 = j >= 0 ? w30.stage[j] : "NA", m = j >= 0 ? w30.ma[j] : NaN, atr5 = j >= 0 ? r3.W.atr[j] : NaN;
       const close2 = j >= 0 ? wk[j].close : NaN;
       return {
         school: "weinstein",
@@ -8486,7 +8486,7 @@ function weinsteinViews(input, cfg) {
         barIndex: j,
         barDate: j >= 0 ? wk[j].date : null,
         x: stage2 === "NA" ? null : nz(clip(w30.age[j] / cfg.weinsteinMedianAge.W, 0, 1)),
-        y: Number.isFinite(close2) && Number.isFinite(m) && atr4 > 0 ? nz(clip((close2 - m) / (3 * atr4), -1, 1)) : null,
+        y: Number.isFinite(close2) && Number.isFinite(m) && atr5 > 0 ? nz(clip((close2 - m) / (3 * atr5), -1, 1)) : null,
         z: null,
         state: fromStage4(stage2),
         nativeLabel: stage2,
@@ -8502,7 +8502,7 @@ function weinsteinViews(input, cfg) {
     const stage = s2.stage[t] ?? "NA", age = s2.age[t] ?? 0;
     const series = frame === "D" ? r3.D : frame === "W" ? r3.W : r3.M;
     const bi = frame === "D" ? t : frame === "W" ? r3.wIdx[t] : r3.mIdx[t];
-    const close = bi >= 0 ? series.bars[bi].close : NaN, ma200 = bi >= 0 ? series.ma200[bi] : NaN, atr3 = bi >= 0 ? series.atr[bi] : NaN;
+    const close = bi >= 0 ? series.bars[bi].close : NaN, ma200 = bi >= 0 ? series.ma200[bi] : NaN, atr4 = bi >= 0 ? series.atr[bi] : NaN;
     const warnings = ["CHUA_CO_BANG_KM"];
     if (stage === "NA") warnings.push("CHUA_DU_DU_LIEU");
     return {
@@ -8512,7 +8512,7 @@ function weinsteinViews(input, cfg) {
       barIndex: bi,
       barDate: bi >= 0 ? series.bars[bi].date : null,
       x: stage === "NA" ? null : nz(clip(age / cfg.weinsteinMedianAge[frame], 0, 1)),
-      y: Number.isFinite(close) && Number.isFinite(ma200) && atr3 > 0 ? nz(clip((close - ma200) / (3 * atr3), -1, 1)) : null,
+      y: Number.isFinite(close) && Number.isFinite(ma200) && atr4 > 0 ? nz(clip((close - ma200) / (3 * atr4), -1, 1)) : null,
       z: null,
       state: s2.state[t] ?? "KHONG_RO",
       nativeLabel: stage,
@@ -8586,11 +8586,11 @@ function median(xs) {
   const s2 = xs.filter(Number.isFinite).sort((a, b) => a - b);
   return s2.length ? s2[Math.floor(s2.length / 2)] : NaN;
 }
-function effortResult(bars, dir, win) {
+function effortResult(bars, dir, win2) {
   const n = bars.length;
   if (n < 25) return null;
   const vals = [];
-  for (let i = n - win; i < n; i++) {
+  for (let i = n - win2; i < n; i++) {
     const past = bars.slice(Math.max(0, i - 20), i);
     const mr = median(past.map((b) => b.high - b.low)), mv = median(past.map((b) => b.volume));
     const rng = bars[i].high - bars[i].low, vol = bars[i].volume;
@@ -8666,37 +8666,37 @@ function superSmoother(x, period) {
 }
 var TABLES = /* @__PURE__ */ new Map();
 function dftTables(p) {
-  const win = Math.round(p.windowMult * p.maxPeriod), key = `${win}|${p.minPeriod}|${p.maxPeriod}`;
+  const win2 = Math.round(p.windowMult * p.maxPeriod), key = `${win2}|${p.minPeriod}|${p.maxPeriod}`;
   const hit = TABLES.get(key);
   if (hit) return hit;
-  const hann = new Float64Array(win), cos = [], sin = [];
-  for (let m = 0; m < win; m++) hann[m] = 0.5 - 0.5 * Math.cos(TAU * (m + 0.5) / win);
+  const hann = new Float64Array(win2), cos = [], sin = [];
+  for (let m = 0; m < win2; m++) hann[m] = 0.5 - 0.5 * Math.cos(TAU * (m + 0.5) / win2);
   for (let P2 = p.minPeriod; P2 <= p.maxPeriod; P2++) {
-    const w = TAU / P2, c = new Float64Array(win), s2 = new Float64Array(win);
-    for (let m = 0; m < win; m++) {
-      const t = m - (win - 1);
+    const w = TAU / P2, c = new Float64Array(win2), s2 = new Float64Array(win2);
+    for (let m = 0; m < win2; m++) {
+      const t = m - (win2 - 1);
       c[m] = Math.cos(w * t);
       s2[m] = Math.sin(w * t);
     }
     cos.push(c);
     sin.push(s2);
   }
-  const tb = { win, hann, cos, sin };
+  const tb = { win: win2, hann, cos, sin };
   TABLES.set(key, tb);
   return tb;
 }
 function analyzeAt(filt, i, p, periodHist) {
-  const tb = dftTables(p), win = tb.win;
+  const tb = dftTables(p), win2 = tb.win;
   const empty = { index: i, period: null, strength: 0, phaseDeg: null, x: null, y: null, z: 0, state: "KHONG_RO", nextTrough: null };
-  const warm = win + p.maxPeriod;
+  const warm = win2 + p.maxPeriod;
   if (i < warm) return empty;
-  const start = i - win + 1;
+  const start = i - win2 + 1;
   let best = -1, bestP = 0, total = 0, bestA = 0, bestB = 0;
   const powers = [];
   for (let P2 = p.minPeriod; P2 <= p.maxPeriod; P2++) {
     const cs = tb.cos[P2 - p.minPeriod], sn = tb.sin[P2 - p.minPeriod];
     let re = 0, im = 0;
-    for (let m = 0; m < win; m++) {
+    for (let m = 0; m < win2; m++) {
       const hf = tb.hann[m] * filt[start + m];
       re += hf * cs[m];
       im += hf * sn[m];
@@ -9068,6 +9068,1089 @@ function* cycle3dHistoryIter(daily, o) {
 function cycle3dHistory(daily, o) {
   return [...cycle3dHistoryIter(daily, o)];
 }
+
+// src/lib/quant-core/cycle3d/structure/version.ts
+var STRUCTURE_VERSION = "c3d-st-1.2.0";
+var STRUCTURE_EVIDENCE = "M\xD4 T\u1EA2";
+
+// src/lib/quant-core/cycle3d/structure/params.ts
+var DEFAULT_PARAMS = Object.freeze({
+  neutral: 0.15,
+  confirmWeeks: 2,
+  slopeUp: 0.5,
+  warmupDays: 200,
+  warmupWeeks: 30,
+  rankWindow: 756,
+  rankMin: 200,
+  zAtrK: 1.5,
+  zRsK: 8,
+  zShort: 6,
+  zLong: 13,
+  rsWeeks: 52,
+  zoneMaxDepth: 0.35,
+  zoneMaxDepthFirst: 0.5,
+  zoneMinWeeks: 8,
+  zoneMaxWeeks: 65,
+  zoneMaxDrift: 0.5,
+  zoneMargin: 0.03,
+  horizon: 13,
+  box3dPad: 0.05,
+  tightDays: 15,
+  tightRange: 0.12,
+  contractionRatio: 0.75,
+  suspendDays: 20
+});
+var withParams = (p) => ({ ...DEFAULT_PARAMS, ...p ?? {} });
+
+// src/lib/quant-core/cycle3d/structure/series.ts
+function sma2(values, period) {
+  const n = values.length, out = new Array(n).fill(NaN);
+  let s2 = 0, run = 0;
+  for (let i = 0; i < n; i++) {
+    const v = values[i];
+    if (!Number.isFinite(v)) {
+      s2 = 0;
+      run = 0;
+      continue;
+    }
+    s2 += v;
+    run++;
+    if (run > period) s2 -= values[i - period];
+    if (run >= period) out[i] = s2 / period;
+  }
+  return out;
+}
+function ema2(values, period) {
+  const n = values.length, out = new Array(n).fill(NaN), k = 2 / (period + 1);
+  let e = NaN, run = 0, s2 = 0;
+  for (let i = 0; i < n; i++) {
+    const v = values[i];
+    if (!Number.isFinite(v)) {
+      e = NaN;
+      run = 0;
+      s2 = 0;
+      continue;
+    }
+    if (run < period) {
+      s2 += v;
+      run++;
+      if (run === period) {
+        e = s2 / period;
+        out[i] = e;
+      }
+      continue;
+    }
+    e = v * k + e * (1 - k);
+    out[i] = e;
+  }
+  return out;
+}
+function atr3(bars, period = 14) {
+  const n = bars.length, out = new Array(n).fill(NaN);
+  if (n < period) return out;
+  const tr = bars.map((b, i) => i === 0 ? b.high - b.low : Math.max(b.high - b.low, Math.abs(b.high - bars[i - 1].close), Math.abs(b.low - bars[i - 1].close)));
+  let a = 0;
+  for (let i = 0; i < period; i++) a += tr[i];
+  a /= period;
+  out[period - 1] = a;
+  for (let i = period; i < n; i++) {
+    a = (a * (period - 1) + tr[i]) / period;
+    out[i] = a;
+  }
+  return out;
+}
+function rollingMax(values, period, minPeriods = period) {
+  return values.map((_, i) => {
+    let m = -Infinity, c = 0;
+    for (let j = Math.max(0, i - period + 1); j <= i; j++) if (Number.isFinite(values[j])) {
+      c++;
+      if (values[j] > m) m = values[j];
+    }
+    return c >= minPeriods ? m : NaN;
+  });
+}
+function rollingMin(values, period, minPeriods = period) {
+  return values.map((_, i) => {
+    let m = Infinity, c = 0;
+    for (let j = Math.max(0, i - period + 1); j <= i; j++) if (Number.isFinite(values[j])) {
+      c++;
+      if (values[j] < m) m = values[j];
+    }
+    return c >= minPeriods ? m : NaN;
+  });
+}
+function rankPct(values, window, minPeriods) {
+  return values.map((x, i) => {
+    if (!Number.isFinite(x)) return NaN;
+    let le = 0, c = 0;
+    for (let j = Math.max(0, i - window + 1); j <= i; j++) {
+      const v = values[j];
+      if (!Number.isFinite(v)) continue;
+      c++;
+      if (v <= x) le++;
+    }
+    return c >= minPeriods ? 2 * le / c - 1 : NaN;
+  });
+}
+function isoWeekKey(date) {
+  const d = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
+  const day2 = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day2 + 3);
+  const year = d.getUTCFullYear();
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const week = 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + (jan4.getUTCDay() + 6) % 7) / 7);
+  return `${year}-W${String(week).padStart(2, "0")}`;
+}
+function weeklyBars(daily) {
+  const bars = [], lastDay = [], nDays = [];
+  let cur = "";
+  daily.forEach((b, i) => {
+    const k = isoWeekKey(b.date), last = bars[bars.length - 1];
+    if (k !== cur || !last) {
+      bars.push({ ...b });
+      lastDay.push(i);
+      nDays.push(1);
+      cur = k;
+      return;
+    }
+    last.high = Math.max(last.high, b.high);
+    last.low = Math.min(last.low, b.low);
+    last.close = b.close;
+    last.volume += b.volume;
+    last.date = b.date;
+    lastDay[lastDay.length - 1] = i;
+    nDays[nDays.length - 1]++;
+  });
+  return { bars, lastDay, nDays };
+}
+function daysBetween(a, b) {
+  const t = (s2) => Date.UTC(+s2.slice(0, 4), +s2.slice(5, 7) - 1, +s2.slice(8, 10));
+  return Math.round((t(b) - t(a)) / 864e5);
+}
+var finite = (...xs) => xs.every((x) => Number.isFinite(x));
+
+// src/lib/quant-core/cycle3d/structure/indicators.ts
+function alignmentSeries(mas) {
+  const n = mas[0].length, out = new Array(n).fill(NaN);
+  for (let t = 0; t < n; t++) {
+    let s2 = 0, ok2 = true;
+    for (let a = 0; a < mas.length && ok2; a++) for (let b = a + 1; b < mas.length; b++) {
+      const x = mas[a][t], y = mas[b][t];
+      if (!finite(x, y)) {
+        ok2 = false;
+        break;
+      }
+      s2 += x > y ? 1 : x < y ? -1 : 0;
+    }
+    if (ok2) out[t] = s2 / 10;
+  }
+  return out;
+}
+function trendTemplateCount(c, ma50, ma150, ma200, ma200Prev, hi52, lo52) {
+  if (!finite(c, ma50, ma150, ma200, ma200Prev, hi52, lo52)) return NaN;
+  return [c > ma150 && c > ma200, ma150 > ma200, ma200 > ma200Prev, ma50 > ma150 && ma50 > ma200, c > ma50, c >= 1.3 * lo52, c >= 0.75 * hi52].filter(Boolean).length;
+}
+function dailySeries(bars, p) {
+  const c = bars.map((b) => b.close), v = bars.map((b) => b.volume);
+  const ema10 = ema2(c, 10), sma20 = sma2(c, 20), sma50 = sma2(c, 50), sma100 = sma2(c, 100), sma150 = sma2(c, 150), sma200 = sma2(c, 200);
+  const atr14 = atr3(bars, 14), volMa50 = sma2(v, 50);
+  const vr = v.map((x, i) => volMa50[i] > 0 ? x / volMa50[i] : NaN);
+  const alignment = alignmentSeries([ema10, sma20, sma50, sma100, sma200]);
+  const ext = c.map((x, i) => sma150[i] > 0 ? x / sma150[i] - 1 : NaN);
+  const pp = rankPct(ext, p.rankWindow, p.rankMin);
+  const y = alignment.map((a, i) => finite(a, pp[i]) ? 0.5 * a + 0.5 * pp[i] : NaN);
+  const hi52 = rollingMax(bars.map((b) => b.high), 252, 200), lo52 = rollingMin(bars.map((b) => b.low), 252, 200);
+  const tt = c.map((x, i) => trendTemplateCount(x, sma50[i], sma150[i], sma200[i], i >= 20 ? sma200[i - 20] : NaN, hi52[i], lo52[i]));
+  return { ema10, sma20, sma50, sma100, sma150, sma200, atr14, volMa50, vr, alignment, p: pp, y, hi52, lo52, tt };
+}
+function alignIndexCloses(dates, index) {
+  const out = new Array(dates.length).fill(NaN);
+  let j = -1;
+  for (let i = 0; i < dates.length; i++) {
+    while (j + 1 < index.length && index[j + 1].date.slice(0, 10) <= dates[i].slice(0, 10)) j++;
+    if (j >= 0 && index[j].close > 0) out[i] = index[j].close;
+  }
+  return out;
+}
+function signedVolume(bars, t, n) {
+  if (t - n < 0) return NaN;
+  let up = 0, dn = 0, tot = 0;
+  for (let k = t - n + 1; k <= t; k++) {
+    const d = bars[k].close - bars[k - 1].close, vol = bars[k].volume;
+    tot += vol;
+    if (d > 0) up += vol;
+    else if (d < 0) dn += vol;
+  }
+  return tot > 0 ? (up - dn) / tot : NaN;
+}
+function zComponent(wb, atr14w, rs, t, n, p) {
+  if (t - n < 0) return NaN;
+  const k = Math.sqrt(n / 6);
+  const a = atr14w[t];
+  if (!(a > 0)) return NaN;
+  const price = Math.tanh((wb[t].close - wb[t - n].close) / (p.zAtrK * k * a));
+  const vpm = signedVolume(wb, t, n);
+  if (!finite(price, vpm)) return NaN;
+  if (finite(rs[t], rs[t - n])) return (price + Math.tanh((rs[t] - rs[t - n]) / (p.zRsK * k)) + vpm) / 3;
+  return (price + vpm) / 2;
+}
+function buildWeeks(bars, daily, p, index, asOf) {
+  const { bars: wb, lastDay, nDays } = weeklyBars(bars);
+  const wc = wb.map((b) => b.close), wv = wb.map((b) => b.volume);
+  const ma10w = sma2(wc, 10), ma30w = sma2(wc, 30), ma40w = sma2(wc, 40), atr14w = atr3(wb, 14), volMa10w = sma2(wv, 10);
+  let rs = new Array(wb.length).fill(NaN);
+  if (index && index.length) {
+    const ix = alignIndexCloses(wb.map((b) => b.date), index);
+    const ratio = wc.map((x, i) => ix[i] > 0 ? x / ix[i] : NaN);
+    const rAvg = sma2(ratio, p.rsWeeks);
+    rs = ratio.map((r3, i) => finite(r3, rAvg[i]) && rAvg[i] > 0 ? (r3 / rAvg[i] - 1) * 100 : NaN);
+  }
+  const s30 = ma30w.map((m, i) => i >= 4 && finite(m, ma30w[i - 4]) && atr14w[i] > 0 ? (m - ma30w[i - 4]) / atr14w[i] : NaN);
+  const lastDate = bars.length ? bars[bars.length - 1].date : "";
+  return wb.map((b, i) => {
+    const d = lastDay[i], first = d - nDays[i] + 1;
+    let vrMaxDay = NaN, vrMaxDayRet = NaN;
+    for (let j = first; j <= d; j++) {
+      const vr = daily.vr[j];
+      if (Number.isFinite(vr) && !(vr <= vrMaxDay)) {
+        vrMaxDay = vr;
+        vrMaxDayRet = j > 0 ? bars[j].close / bars[j - 1].close - 1 : NaN;
+      }
+    }
+    const isLast = i === wb.length - 1;
+    const dow = (/* @__PURE__ */ new Date(b.date.slice(0, 10) + "T00:00:00Z")).getUTCDay();
+    const closed = !isLast || dow === 5 || (asOf ? daysBetween(lastDate.slice(0, 10), asOf.slice(0, 10)) >= 3 : false);
+    const z6 = zComponent(wb, atr14w, rs, i, p.zShort, p), z13 = zComponent(wb, atr14w, rs, i, p.zLong, p);
+    return {
+      i,
+      date: b.date,
+      closed,
+      dayIndex: d,
+      nDays: nDays[i],
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      volume: b.volume,
+      ma10w: ma10w[i],
+      ma30w: ma30w[i],
+      ma40w: ma40w[i],
+      atr14w: atr14w[i],
+      s30: s30[i],
+      rs: rs[i],
+      vrW: volMa10w[i] > 0 ? b.volume / volMa10w[i] : NaN,
+      vrMaxDay,
+      vrMaxDayRet,
+      y: daily.y[d],
+      z6,
+      z13,
+      z: finite(z6, z13) ? 0.5 * (z6 + z13) : NaN,
+      alignment: daily.alignment[d],
+      p: daily.p[d],
+      tt: daily.tt[d],
+      hi52: daily.hi52[d],
+      lo52: daily.lo52[d],
+      ma50: daily.sma50[d],
+      ma150: daily.sma150[d],
+      ma200: daily.sma200[d]
+    };
+  });
+}
+
+// src/lib/quant-core/cycle3d/structure/quadrant.ts
+function rawQuadrant(y, z) {
+  if (!Number.isFinite(y) || !Number.isFinite(z)) return 0;
+  if (y >= 0) return z >= 0 ? 2 : 3;
+  return z >= 0 ? 1 : 4;
+}
+function confirmQuadrants(ys, zs, p) {
+  const raw = [], confirmed = [];
+  let cur = 0, cand = 0, run = 0;
+  for (let t = 0; t < ys.length; t++) {
+    const y = ys[t], z = zs[t];
+    let r3 = rawQuadrant(y, z);
+    if (r3 !== 0 && Math.abs(y) < p.neutral && Math.abs(z) < p.neutral && cur !== 0) r3 = cur;
+    raw.push(r3);
+    if (r3 === 0 || r3 === cur) {
+      cand = 0;
+      run = 0;
+    } else if (cur === 0) {
+      cur = r3;
+      cand = 0;
+      run = 0;
+    } else {
+      if (r3 === cand) run++;
+      else {
+        cand = r3;
+        run = 1;
+      }
+      if (run >= p.confirmWeeks) {
+        cur = r3;
+        cand = 0;
+        run = 0;
+      }
+    }
+    confirmed.push(cur);
+  }
+  return { raw, confirmed };
+}
+
+// src/lib/quant-core/cycle3d/structure/stage.ts
+var SUB_STAGE = { "1A": 1, "1B": 1, "1C": 1, "2A": 2, "2B": 2, "2C": 2, "3A": 3, "3B": 3, "4A": 4, "4B": 4, "4C": 4 };
+var PRIORITY = { 4: 0, 2: 1, 3: 2, 1: 3 };
+var ALLOWED = /* @__PURE__ */ new Set(["1>2", "2>3", "3>4", "4>1", "3>2", "1>4"]);
+var chk = (name, v) => v === null ? null : { name, ok: v };
+var nz2 = (x) => Number.isFinite(x) ? true : null;
+function rule(sub, list) {
+  const checks = list.filter((c) => c !== null);
+  const hits = checks.filter((c) => c.ok).length;
+  return { sub, stage: SUB_STAGE[sub], ok: checks.length > 0 && hits === checks.length, confidence: checks.length ? hits / checks.length : 0, checks };
+}
+var win = (w, t, n) => w.slice(Math.max(0, t - n + 1), t + 1);
+var maxHigh = (ws) => Math.max(...ws.map((x) => x.high));
+var minLow = (ws) => Math.min(...ws.map((x) => x.low));
+function crossCount(w, t, n) {
+  let c = 0, side2 = 0;
+  for (const x of win(w, t, n + 1)) {
+    if (!finite(x.close, x.ma30w)) continue;
+    const s2 = Math.sign(x.close - x.ma30w);
+    if (s2 !== 0 && side2 !== 0 && s2 !== side2) c++;
+    if (s2 !== 0) side2 = s2;
+  }
+  return c;
+}
+function monotone(w, t, k, key, dir) {
+  if (t - k < 0) return null;
+  for (let j = t - k + 1; j <= t; j++) {
+    const a = w[j - 1][key], b = w[j][key];
+    if (!finite(a, b)) return null;
+    if (!(dir > 0 ? b > a : b < a)) return false;
+  }
+  return true;
+}
+var rangePct = (ws) => {
+  const h = maxHigh(ws), l = minLow(ws);
+  return h > 0 ? (h - l) / h : NaN;
+};
+function springAt(bars, d, look = 10, baseDays = 40) {
+  if (d - look - baseDays < 0) return false;
+  let baseLow = Infinity;
+  for (let j = d - look - baseDays + 1; j <= d - look; j++) baseLow = Math.min(baseLow, bars[j].low);
+  for (let j = d - look + 1; j <= d; j++) {
+    if (bars[j].low >= baseLow) continue;
+    for (let k = j; k <= Math.min(d, j + 3); k++) if (bars[k].close > baseLow) return true;
+  }
+  return false;
+}
+function evaluateRules(c) {
+  const { w, t, prev, prevSub, p } = c, x = w[t];
+  const C2 = x.close, s30 = x.s30, rs = x.rs, rsOk = Number.isFinite(rs);
+  const prior13 = win(w, t - 1, 13), last8 = win(w, t, 8), last4 = win(w, t, 4);
+  const rsRising = t >= 4 && rsOk && Number.isFinite(w[t - 4].rs) ? rs > w[t - 4].rs : null;
+  const climaxWk = last4.find((q) => q.vrMaxDay >= 3 && q.low <= minLow(win(w, q.i, 13)));
+  const atrD = c.daily.atr14[x.dayIndex];
+  const r1A = rule("1A", [
+    chk("tr\u01B0\u1EDBc l\xE0 giai \u0111o\u1EA1n 4", prev === 4 || prev === 1 && prevSub === "1A"),
+    chk("phi\xEAn VR \u2265 3 \u1EDF \u0111\xE1y m\u1EDBi (4 tu\u1EA7n)", !!climaxWk),
+    chk("h\u1ED3i \u2265 2 ATR t\u1EEB \u0111\xE1y cao tr\xE0o", climaxWk ? C2 - climaxWk.low >= 2 * atrD : false),
+    chk("S30 > \u22120,5", nz2(s30) && s30 > -p.slopeUp)
+  ]);
+  const volNow = last4.reduce((s2, q) => s2 + q.volume, 0) / last4.length;
+  const volBefore = win(w, t - 4, 8);
+  const volPrev = volBefore.length ? volBefore.reduce((s2, q) => s2 + q.volume, 0) / volBefore.length : NaN;
+  const after4 = prev === 4 || prev === 1;
+  const r1B = rule("1B", [
+    chk("tr\u01B0\u1EDBc l\xE0 giai \u0111o\u1EA1n 4 ho\u1EB7c 1", after4),
+    chk("bi\xEAn \u0111\u1ED9 8 tu\u1EA7n \u2264 25%", t >= 7 ? rangePct(last8) <= 0.25 : false),
+    chk("|S30| \u2264 0,5", nz2(s30) && Math.abs(s30) <= p.slopeUp),
+    chk("c\u1EAFt MA30w \u2265 2 l\u1EA7n (13 tu\u1EA7n)", crossCount(w, t, 13) >= 2),
+    chk("KL trung b\xECnh gi\u1EA3m", Number.isFinite(volPrev) ? volNow < volPrev : null)
+  ]);
+  const baseLow = t >= 12 ? minLow(w.slice(t - 12, t - 3)) : NaN;
+  const higherLow = Number.isFinite(baseLow) && minLow(last4) > baseLow && x.vrW < 0.7;
+  const r1C = rule("1C", [
+    chk("tr\u01B0\u1EDBc l\xE0 giai \u0111o\u1EA1n 4 ho\u1EB7c 1", after4),
+    chk("spring ho\u1EB7c \u0111\xE1y cao d\u1EA7n v\u1EDBi VR < 0,7", springAt(c.bars, x.dayIndex) || higherLow),
+    chk("RS t\u0103ng (4 tu\u1EA7n)", rsRising),
+    chk("v\u1EABn trong v\xF9ng n\u1EC1n (13 tu\u1EA7n \u2264 35%)", t >= 12 ? rangePct(win(w, t, 13)) <= 0.35 : false),
+    chk("C quanh/ tr\xEAn MA30w ho\u1EB7c S30 > \u22120,5", nz2(s30) && s30 > -p.slopeUp)
+  ]);
+  let breakout = false;
+  for (let b = Math.max(9, t - 12); b <= t; b++) {
+    const box = w.slice(b - 8, b);
+    if (rangePct(box) <= p.zoneMaxDepth && w[b].close > maxHigh(box) && w[b].vrW >= 2) {
+      breakout = true;
+      break;
+    }
+  }
+  const r2A = rule("2A", [
+    chk("ph\xE1 \u0111\u1EC9nh n\u1EC1n v\u1EDBi VR tu\u1EA7n \u2265 2 (\u2264 13 tu\u1EA7n)", breakout),
+    chk("C > MA30w", nz2(x.ma30w) && C2 > x.ma30w),
+    chk("S30 > 0", nz2(s30) && s30 > 0),
+    chk("RS > 0", rsOk ? rs > 0 : null)
+  ]);
+  const r2B = rule("2B", [
+    chk("Trend Template 7/7", nz2(x.tt) && x.tt >= 7),
+    chk("S30 > 0,5", nz2(s30) && s30 > p.slopeUp),
+    chk("RS > 0", rsOk ? rs > 0 : null)
+  ]);
+  const r2C = rule("2C", [
+    chk("\u0111ang giai \u0111o\u1EA1n 2", prev === 2),
+    chk("C > MA30w + 25% ho\u1EB7c + 4 ATR tu\u1EA7n", finite(x.ma30w, x.atr14w) && (C2 > 1.25 * x.ma30w || C2 - x.ma30w > 4 * x.atr14w)),
+    chk("S30 gi\u1EA3m 3 tu\u1EA7n li\u1EC1n", monotone(w, t, 3, "s30", -1))
+  ]);
+  const churn = last4.some((q) => q.vrMaxDay >= 2 && q.vrMaxDayRet < 0.01);
+  const r3A = rule("3A", [
+    chk("tr\u01B0\u1EDBc l\xE0 giai \u0111o\u1EA1n 2 ho\u1EB7c 3", prev === 2 || prev === 3),
+    chk("C < MA10w", nz2(x.ma10w) && C2 < x.ma10w),
+    chk("S30 < 0,5 v\xE0 gi\u1EA3m", t >= 1 && finite(s30, w[t - 1].s30) ? s30 < p.slopeUp && s30 < w[t - 1].s30 : null),
+    chk("phi\xEAn VR \u2265 2 m\xE0 gi\xE1 t\u0103ng < 1%", churn)
+  ]);
+  let upthrust = false;
+  for (let b = Math.max(13, t - 7); b <= t; b++) {
+    const ref = maxHigh(w.slice(b - 13, b));
+    if (w[b].high > ref && w[b].close < ref) {
+      upthrust = true;
+      break;
+    }
+  }
+  const r3B = rule("3B", [
+    chk("tr\u01B0\u1EDBc l\xE0 giai \u0111o\u1EA1n 2 ho\u1EB7c 3", prev === 2 || prev === 3),
+    chk("c\u1EAFt MA30w \u2265 2 l\u1EA7n trong 10 tu\u1EA7n", crossCount(w, t, 10) >= 2),
+    chk("RS gi\u1EA3m 4 tu\u1EA7n li\u1EC1n", monotone(w, t, 4, "rs", -1)),
+    chk("upthrust / UTAD (8 tu\u1EA7n)", upthrust)
+  ]);
+  const r4A = rule("4A", [
+    chk("\u0111\xF3ng d\u01B0\u1EDBi \u0111\xE1y v\xF9ng 13 tu\u1EA7n tr\u01B0\u1EDBc", prior13.length >= 8 && C2 < minLow(prior13)),
+    chk("C < MA30w", nz2(x.ma30w) && C2 < x.ma30w),
+    chk("S30 < 0", nz2(s30) && s30 < 0),
+    chk("RS < 0", rsOk ? rs < 0 : null)
+  ]);
+  const r4B = rule("4B", [
+    chk("C < MA10w < MA30w", finite(x.ma10w, x.ma30w) && C2 < x.ma10w && x.ma10w < x.ma30w),
+    chk("S30 < \u22120,5", nz2(s30) && s30 < -p.slopeUp),
+    chk("MA50 < MA150 < MA200", finite(x.ma50, x.ma150, x.ma200) && x.ma50 < x.ma150 && x.ma150 < x.ma200)
+  ]);
+  const r4C = rule("4C", [
+    chk("C < MA30w \u2212 25%", nz2(x.ma30w) && C2 < 0.75 * x.ma30w),
+    chk("S30 \xE2m nh\u01B0ng b\u1EDBt \xE2m 3 tu\u1EA7n", nz2(s30) ? s30 < 0 && monotone(w, t, 3, "s30", 1) === true : null),
+    chk("phi\xEAn VR \u2265 3 (2 tu\u1EA7n)", win(w, t, 2).some((q) => q.vrMaxDay >= 3))
+  ]);
+  return [r1A, r1B, r1C, r2A, r2B, r2C, r3A, r3B, r4A, r4B, r4C];
+}
+function pickCandidate(evals, x, prev) {
+  const ok2 = evals.filter((e) => e.ok).sort((a, b) => PRIORITY[a.stage] - PRIORITY[b.stage] || b.confidence - a.confidence);
+  if (ok2.length) return { stage: ok2[0].stage, best: ok2[0], fallback: false };
+  let stage;
+  if (finite(x.ma30w, x.s30) && x.close > x.ma30w && x.s30 > 0) stage = 2;
+  else if (finite(x.ma30w, x.s30) && x.close < x.ma30w && x.s30 < 0) stage = 4;
+  else stage = prev === 2 || prev === 3 ? 3 : 1;
+  return { stage, best: bestOf(evals, stage), fallback: true };
+}
+var bestOf = (evals, stage) => evals.filter((e) => e.stage === stage).sort((a, b) => b.confidence - a.confidence)[0] ?? null;
+function runStages(w, bars, daily, p, opt = {}) {
+  const rows = [], allEvals = [];
+  const q = confirmQuadrants(w.map((x) => x.y), w.map((x) => x.z), p);
+  let cur = 0, sub = null, cand = 0, run = 0;
+  for (let t = 0; t < w.length; t++) {
+    const x = w[t];
+    const warm = x.dayIndex + 1 >= p.warmupDays && t + 1 >= p.warmupWeeks && finite(x.ma30w, x.s30);
+    if (!warm) {
+      rows.push({ i: t, date: x.date, stage: 0, candidate: 0, sub: null, confidence: 0, flags: ["warmup"], quadrant: q.confirmed[t], quadrantRaw: q.raw[t] });
+      allEvals.push([]);
+      continue;
+    }
+    const evals = evaluateRules({ w, t, prev: cur, prevSub: sub, bars, daily, p });
+    allEvals.push(evals);
+    const pick = pickCandidate(evals, x, cur);
+    const flags = pick.fallback ? ["fallback"] : [];
+    if (cur === 0) {
+      cur = pick.stage;
+      cand = 0;
+      run = 0;
+    } else if (pick.stage === cur) {
+      cand = 0;
+      run = 0;
+    } else {
+      if (pick.stage === cand) run++;
+      else {
+        cand = pick.stage;
+        run = 1;
+      }
+      if (run >= p.confirmWeeks) {
+        let next = pick.stage;
+        const key = `${cur}>${next}`;
+        if (cur === 4 && next === 2) {
+          flags.push("blocked:4\u21922");
+          next = 1;
+        } else if (!ALLOWED.has(key)) flags.push(`jump:${cur}\u2192${next}`);
+        cur = next;
+        cand = 0;
+        run = 0;
+      }
+    }
+    const st = cur;
+    const keep = pick.fallback && sub !== null && SUB_STAGE[sub] === st ? evals.find((e) => e.sub === sub) ?? null : null;
+    const chosen = keep ?? (pick.stage === st && pick.best ? pick.best : bestOf(evals, st));
+    sub = chosen ? chosen.sub : null;
+    rows.push({ i: t, date: x.date, stage: cur, candidate: pick.stage, sub, confidence: chosen ? chosen.confidence : 0, flags, quadrant: q.confirmed[t], quadrantRaw: q.raw[t] });
+  }
+  const last = rows[rows.length - 1];
+  if (last && bars.length) {
+    const gap = opt.asOf ? daysBetween(bars[bars.length - 1].date.slice(0, 10), opt.asOf.slice(0, 10)) : 0;
+    if (opt.delisted || gap > p.suspendDays * 7 / 5) {
+      last.stage = "D";
+      last.sub = null;
+      last.flags.push(opt.delisted ? "delisted" : "suspended");
+    }
+  }
+  return { rows, evals: allEvals };
+}
+
+// src/lib/quant-core/cycle3d/structure/regime.ts
+function regimeAt(rows, date) {
+  const k = isoWeekKey(date);
+  let lo = 0, hi = rows.length - 1, ans = -1;
+  while (lo <= hi) {
+    const mid = lo + hi >> 1;
+    if (rows[mid].week <= k) {
+      ans = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return ans >= 0 ? rows[ans].regime : 1;
+}
+
+// src/lib/quant-core/cycle3d/structure/zones.ts
+function classifyZone(stages, start, t, s30 = NaN, z = NaN, slopeUp = 0.5) {
+  const st = stages[t];
+  const prior = stages.slice(Math.max(0, start - 26), start), last8 = prior.slice(-8);
+  if (st === 4) {
+    const longDecline = prior.filter((v) => v === 4).length >= 13;
+    return longDecline && (Number.isFinite(s30) && s30 >= -slopeUp || Number.isFinite(z) && z >= 0) ? "A" : "F";
+  }
+  if (st === 3) return "T";
+  if (st === 2) return "R";
+  if (prior.includes(4) && !last8.includes(2)) return "A";
+  if (last8.includes(2)) return "R";
+  if (prior.includes(3)) return "T";
+  return "A";
+}
+function contractionsOf(w, start, t) {
+  const peaks = [];
+  for (let j = start; j < t; j++) {
+    const left = j === start ? -Infinity : w[j - 1].high;
+    if (w[j].high >= left && w[j].high >= w[j + 1].high) peaks.push(j);
+  }
+  const depths = [];
+  let lastPeak = NaN;
+  peaks.forEach((k, idx2) => {
+    const end = idx2 + 1 < peaks.length ? peaks[idx2 + 1] : t + 1;
+    let lo = Infinity;
+    for (let j = k; j < end; j++) lo = Math.min(lo, w[j].low);
+    const d = (w[k].high - lo) / w[k].high;
+    if (d >= 0.02) {
+      depths.push(d);
+      lastPeak = w[k].high;
+    }
+  });
+  return { depths, lastPeak };
+}
+function isContracting(depths, ratio) {
+  if (depths.length < 2) return false;
+  for (let k = 1; k < depths.length; k++) if (depths[k] > ratio * depths[k - 1]) return false;
+  return true;
+}
+function tightAt(bars, d, days, range) {
+  if (d - days + 1 < 0) return false;
+  let h = -Infinity, l = Infinity;
+  for (let j = d - days + 1; j <= d; j++) {
+    h = Math.max(h, bars[j].high);
+    l = Math.min(l, bars[j].low);
+  }
+  return h > 0 && (h - l) / h <= range;
+}
+function outcomeAfter(w, t, top, bottom, p, ended) {
+  for (let k = 1; k <= p.horizon; k++) {
+    if (t + k >= w.length) return { outcome: ended ? "D" : "CENS", k };
+    const c = w[t + k].close;
+    if (c > top * (1 + p.zoneMargin)) return { outcome: "UP", k };
+    if (c < bottom * (1 - p.zoneMargin)) return { outcome: "DN", k };
+  }
+  return { outcome: "HOLD", k: p.horizon };
+}
+function detectZones(w, stageRows, bars, p, opt = {}) {
+  const n = w.length, zones = [], ledger = [];
+  const stages = stageRows.map((r3) => r3.stage);
+  const wb = w.map((x) => ({ date: x.date, open: x.open, high: x.high, low: x.low, close: x.close, volume: x.volume }));
+  const atr4 = atr3(wb, 4), atr20 = atr3(wb, 20);
+  const symbol = opt.symbol ?? "";
+  let open = null, searchFrom = 0;
+  const depthLimit = (t) => stages[t] === 1 && stages.slice(Math.max(0, t - 52), t).includes(4) ? p.zoneMaxDepthFirst : p.zoneMaxDepth;
+  const finish2 = (z, t, status) => {
+    z.status = status;
+    z.exitWeek = t;
+  };
+  const findStart = (t) => {
+    const lim = depthLimit(t), from = Math.max(searchFrom, t - p.zoneMaxWeeks + 1);
+    let hi = -Infinity, lo = Infinity, best = -1;
+    for (let s2 = t; s2 >= from; s2--) {
+      hi = Math.max(hi, w[s2].high);
+      lo = Math.min(lo, w[s2].low);
+      if ((hi - lo) / hi > lim) break;
+      if (t - s2 + 1 >= p.zoneMinWeeks && Math.abs(w[t].close - w[s2].close) <= p.zoneMaxDrift * (hi - lo)) best = s2;
+    }
+    return best;
+  };
+  for (let t = 0; t < n; t++) {
+    if (stages[t] === 0 || stages[t] === "D") {
+      if (open) {
+        finish2(open, t, "expired");
+        open = null;
+      }
+      searchFrom = t + 1;
+      continue;
+    }
+    const x = w[t];
+    if (open) {
+      if (x.close > open.top * (1 + p.zoneMargin)) {
+        finish2(open, t, "broke_up");
+        open = null;
+        searchFrom = t;
+      } else if (x.close < open.bottom * (1 - p.zoneMargin)) {
+        finish2(open, t, "broke_down");
+        open = null;
+        searchFrom = t;
+      } else if (t - open.startWeek + 1 > p.zoneMaxWeeks) {
+        finish2(open, t, "expired");
+        open = null;
+        searchFrom = t + 1;
+        continue;
+      } else {
+        if (x.low < open.bottom) open.springLow = Number.isFinite(open.springLow) ? Math.min(open.springLow, x.low) : x.low;
+        if (x.high > open.top) open.upthrustHigh = Number.isFinite(open.upthrustHigh) ? Math.max(open.upthrustHigh, x.high) : x.high;
+        if (open.type === "R" && stages[t] === 3) open.type = "T";
+        if (open.type === "F" && stages[t] === 1) open.type = "A";
+      }
+    }
+    if (!open) {
+      const s2 = findStart(t);
+      if (s2 < 0) continue;
+      let hi2 = -Infinity, lo2 = Infinity;
+      for (let j = s2; j <= t; j++) {
+        hi2 = Math.max(hi2, w[j].high);
+        lo2 = Math.min(lo2, w[j].low);
+      }
+      open = {
+        id: `${symbol}:${w[s2].date.slice(0, 10)}`,
+        type: classifyZone(stages, s2, t, x.s30, x.z, p.slopeUp),
+        openedWeek: t,
+        startWeek: s2,
+        endWeek: t,
+        startDate: w[s2].date,
+        endDate: x.date,
+        top: hi2,
+        bottom: lo2,
+        springLow: NaN,
+        upthrustHigh: NaN,
+        pivot: hi2,
+        depth: (hi2 - lo2) / hi2,
+        weeks: 0,
+        contractions: [],
+        contracting: false,
+        tight: false,
+        volDry: NaN,
+        box3d: { yMin: 0, yMax: 0, zMin: 0, zMax: 0 },
+        stageAtStart: stages[s2],
+        subAtStart: stageRows[s2].sub,
+        status: "open",
+        exitWeek: null
+      };
+      zones.push(open);
+    }
+    const z = open, start = z.startWeek, age = t - start + 1, hi = z.top, lo = z.bottom;
+    let yMin = Infinity, yMax = -Infinity, zMin = Infinity, zMax = -Infinity;
+    for (let j = start; j <= t; j++) {
+      if (Number.isFinite(w[j].y)) {
+        yMin = Math.min(yMin, w[j].y);
+        yMax = Math.max(yMax, w[j].y);
+      }
+      if (Number.isFinite(w[j].z)) {
+        zMin = Math.min(zMin, w[j].z);
+        zMax = Math.max(zMax, w[j].z);
+      }
+    }
+    const { depths, lastPeak } = contractionsOf(w, start, t);
+    const v4 = w.slice(Math.max(0, t - 3), t + 1), v26 = w.slice(Math.max(0, t - 25), t + 1);
+    const volDry = v4.reduce((s2, q) => s2 + q.volume, 0) / v4.length / Math.max(1e-9, v26.reduce((s2, q) => s2 + q.volume, 0) / v26.length);
+    const pad = p.box3dPad;
+    Object.assign(z, {
+      endWeek: t,
+      endDate: x.date,
+      pivot: z.type === "R" && Number.isFinite(lastPeak) ? Math.min(lastPeak, hi) : hi,
+      weeks: age,
+      contractions: depths,
+      contracting: isContracting(depths, p.contractionRatio),
+      tight: tightAt(bars, x.dayIndex, p.tightDays, p.tightRange),
+      volDry,
+      box3d: Number.isFinite(yMin) && Number.isFinite(zMin) ? { yMin: yMin - pad, yMax: yMax + pad, zMin: zMin - pad, zMax: zMax + pad } : z.box3d
+    });
+    const { outcome, k } = outcomeAfter(w, t, hi, lo, p, !!opt.ended);
+    ledger.push({
+      symbol,
+      zoneId: z.id,
+      type: z.type,
+      t,
+      date: x.date,
+      top: hi,
+      bottom: lo,
+      pivot: z.pivot,
+      age,
+      depth: (hi - lo) / hi,
+      pos: (x.close - lo) / Math.max(hi - lo, 1e-9),
+      contr: finite(atr4[t], atr20[t]) && atr20[t] > 0 ? atr4[t] / atr20[t] : NaN,
+      volDry,
+      rs13: t >= 13 && finite(x.rs, w[t - 13].rs) ? x.rs - w[t - 13].rs : NaN,
+      y: x.y,
+      z: x.z,
+      s30: x.s30,
+      d52h: x.hi52 > 0 ? x.close / x.hi52 - 1 : NaN,
+      regime: opt.regime ? regimeAt(opt.regime, x.date) : 1,
+      stage: stages[t],
+      quadrant: stageRows[t].quadrant,
+      outcome,
+      weeksToOutcome: k,
+      fwdRet: t + p.horizon < n ? w[t + p.horizon].close / w[t + 1].open - 1 : NaN
+    });
+  }
+  return { zones, ledger };
+}
+
+// src/lib/quant-core/cycle3d/structure/model.ts
+function featureValue(r3, f) {
+  switch (f) {
+    case "reg2":
+      return r3.regime === 2 ? 1 : 0;
+    case "reg4":
+      return r3.regime === 4 ? 1 : 0;
+    case "typeA":
+      return r3.type === "A" ? 1 : 0;
+    case "typeR":
+      return r3.type === "R" ? 1 : 0;
+    default: {
+      const v = r3[f];
+      return Number.isFinite(v) ? v : 0;
+    }
+  }
+}
+var rowsX = (rows, feats) => rows.map((r3) => feats.map((f) => featureValue(r3, f)));
+function standardize(X, mu, sd) {
+  const d = X[0]?.length ?? 0;
+  if (!mu || !sd) {
+    mu = new Array(d).fill(0);
+    sd = new Array(d).fill(0);
+    for (const x of X) x.forEach((v, j) => mu[j] += v / X.length);
+    for (const x of X) x.forEach((v, j) => sd[j] += (v - mu[j]) ** 2 / X.length);
+    sd = sd.map((s3) => Math.sqrt(s3) + 1e-9);
+  }
+  const m = mu, s2 = sd;
+  return { Z: X.map((x) => [1, ...x.map((v, j) => (v - m[j]) / s2[j])]), mu: m, sd: s2 };
+}
+function softmaxRow(z) {
+  const m = Math.max(...z), e = z.map((v) => Math.exp(v - m)), s2 = e.reduce((a, b) => a + b, 0);
+  return e.map((v) => v / s2);
+}
+function predict(model, rows) {
+  if (!rows.length) return [];
+  const { Z } = standardize(rowsX(rows, model.features), model.mu, model.sd);
+  return Z.map((z) => softmaxRow(model.classes.map((_, c) => z.reduce((s2, v, j) => s2 + v * model.W[j][c], 0))));
+}
+function predictOne(model, row) {
+  const p = predict(model, [row])[0];
+  return { UP: p[0], DN: p[1], HOLD: p[2], D: p[3], CENS: 0 };
+}
+
+// src/lib/quant-core/cycle3d/structure/scenarios.ts
+var r24 = (x) => Math.round(x * 100) / 100;
+function zoneScenario(zone, x, p, probs) {
+  const up = zone.top * (1 + p.zoneMargin), dn = zone.bottom * (1 - p.zoneMargin);
+  const pr = (o) => probs ? probs[o] : void 0;
+  let branches;
+  switch (zone.type) {
+    case "A":
+      branches = [
+        {
+          name: "Spring r\u1ED3i b\u1EE9t n\u1EC1n",
+          kind: "forward",
+          transition: "1C \u2192 2A",
+          trigger: ["\u0110\xF3ng c\u1EEDa l\u1EA1i trong n\u1EC1n \u2264 3 phi\xEAn sau khi th\u1EE7ng", "Tu\u1EA7n v\u01B0\u1EE3t \u0111\u1EC9nh n\u1EC1n v\u1EDBi VR tu\u1EA7n \u2265 2", "RS c\u1EAFt l\xEAn 0"],
+          invalidation: ["Tu\u1EA7n \u0111\xF3ng d\u01B0\u1EDBi \u0111\xE1y spring"],
+          triggerPrice: r24(up),
+          invalidationPrice: r24(dn),
+          probability: pr("UP")
+        },
+        {
+          name: "N\u1EC1n k\xE9o d\xE0i",
+          kind: "extend",
+          transition: "Gi\u1EEF 1B",
+          trigger: ["S30 trong kho\u1EA3ng \xB10,5", "Ch\u01B0a c\xF3 tu\u1EA7n VR \u2265 2"],
+          invalidation: ["M\u1ED9t nh\xE1nh kh\xE1c k\xEDch ho\u1EA1t"],
+          probability: pr("HOLD")
+        },
+        {
+          name: "N\u1EC1n th\u1EA5t b\u1EA1i",
+          kind: "reverse",
+          transition: "1 \u2192 4",
+          trigger: ["Tu\u1EA7n \u0111\xF3ng d\u01B0\u1EDBi \u0111\xE1y n\u1EC1n, kh\xF4ng l\u1EA5y l\u1EA1i trong 3 phi\xEAn", "RS l\u1EADp \u0111\xE1y m\u1EDBi"],
+          invalidation: ["\u0110\xF3ng c\u1EEDa tr\u1EDF l\u1EA1i trong n\u1EC1n v\u1EDBi VR \u2265 1,5"],
+          triggerPrice: r24(dn),
+          probability: pr("DN")
+        }
+      ];
+      break;
+    case "R":
+      branches = [
+        {
+          name: "VCP b\u1EE9t pivot",
+          kind: "forward",
+          transition: "Gi\u1EEF 2B",
+          trigger: ["M\u1ED7i nh\u1ECBp \u0111i\u1EC1u ch\u1EC9nh n\xF4ng h\u01A1n", "Tu\u1EA7n v\u01B0\u1EE3t pivot v\u1EDBi VR \u2265 1,5", "Trend Template 7/7"],
+          invalidation: ["Tu\u1EA7n \u0111\xF3ng d\u01B0\u1EDBi \u0111\xE1y nh\u1ECBp co h\u1EB9p cu\u1ED1i"],
+          triggerPrice: r24(zone.pivot),
+          invalidationPrice: r24(dn),
+          probability: pr("UP")
+        },
+        {
+          name: "C\u1ED1c tay c\u1EA7m, n\u1EC1n s\xE2u",
+          kind: "extend",
+          transition: "Gi\u1EEF 2B",
+          trigger: ["\u0110i\u1EC1u ch\u1EC9nh 12\u201320%, gi\u1EEF tr\xEAn MA30w", "Tay c\u1EA7m \u1EDF n\u1EEDa tr\xEAn c\u1ED1c, kh\u1ED1i l\u01B0\u1EE3ng th\u1EA5p"],
+          invalidation: ["\u0110\xF3ng d\u01B0\u1EDBi MA30w hai tu\u1EA7n li\u1EC1n"],
+          invalidationPrice: Number.isFinite(x.ma30w) ? r24(x.ma30w) : void 0,
+          probability: pr("HOLD")
+        },
+        {
+          name: "G\xE3y n\u1EC1n, ph\xE2n ph\u1ED1i s\u1EDBm",
+          kind: "reverse",
+          transition: "2 \u2192 3",
+          trigger: ["Tu\u1EA7n \u0111\xF3ng d\u01B0\u1EDBi MA10w", "S30 gi\u1EA3m 3 tu\u1EA7n", "RS gi\u1EA3m 4 tu\u1EA7n"],
+          invalidation: ["L\u1EA5y l\u1EA1i \u0111\u1EC9nh n\u1EC1n v\u1EDBi VR \u2265 2"],
+          triggerPrice: r24(dn),
+          probability: pr("DN")
+        }
+      ];
+      break;
+    case "T":
+      branches = [
+        {
+          name: "UTAD r\u1ED3i th\u1EE7ng v\xF9ng \u0111\u1EC9nh",
+          kind: "forward",
+          transition: "3B \u2192 4A",
+          trigger: ["V\u01B0\u1EE3t \u0111\u1EC9nh r\u1ED3i \u0111\xF3ng l\u1EA1i d\u01B0\u1EDBi \u0111\u1EC9nh", "Tu\u1EA7n \u0111\xF3ng d\u01B0\u1EDBi \u0111\xE1y v\xF9ng v\u1EDBi VR \u2265 2"],
+          invalidation: ["Tu\u1EA7n \u0111\xF3ng tr\xEAn \u0111\u1EC9nh UTAD"],
+          triggerPrice: r24(dn),
+          invalidationPrice: r24(up),
+          probability: pr("DN")
+        },
+        {
+          name: "\u0110i ngang m\u1EDF r\u1ED9ng",
+          kind: "extend",
+          transition: "Gi\u1EEF 3B",
+          trigger: ["C c\u1EAFt MA30w \u2265 2 l\u1EA7n trong 10 tu\u1EA7n", "S30 quanh 0"],
+          invalidation: ["M\u1ED9t nh\xE1nh kh\xE1c k\xEDch ho\u1EA1t"],
+          probability: pr("HOLD")
+        },
+        {
+          name: "T\xE1i t\xEDch lu\u1EF9, t\u0103ng ti\u1EBFp",
+          kind: "reverse",
+          transition: "3 \u2192 2",
+          trigger: ["Tu\u1EA7n v\u01B0\u1EE3t \u0111\u1EC9nh v\xF9ng v\u1EDBi VR \u2265 2", "S30 t\u0103ng l\u1EA1i", "RS > 0"],
+          invalidation: ["\u0110\xF3ng l\u1EA1i d\u01B0\u1EDBi \u0111\u1EC9nh v\xF9ng trong 2 tu\u1EA7n"],
+          triggerPrice: r24(up),
+          probability: pr("UP")
+        }
+      ];
+      break;
+    default:
+      branches = [
+        {
+          name: "G\xE3y c\u1EDD, gi\u1EA3m ti\u1EBFp",
+          kind: "forward",
+          transition: "Gi\u1EEF 4B",
+          trigger: ["Tu\u1EA7n \u0111\xF3ng d\u01B0\u1EDBi \u0111\xE1y c\u1EDD", "C < MA10w < MA30w"],
+          invalidation: ["Tu\u1EA7n \u0111\xF3ng tr\xEAn MA30w"],
+          triggerPrice: r24(dn),
+          invalidationPrice: Number.isFinite(x.ma30w) ? r24(x.ma30w) : void 0,
+          probability: pr("DN")
+        },
+        {
+          name: "C\u1EDD k\xE9o d\xE0i",
+          kind: "extend",
+          transition: "Gi\u1EEF 4B",
+          trigger: ["Gi\xE1 \u0111i trong k\xEAnh h\u1ED3i nh\u1EB9 d\u01B0\u1EDBi MA30w"],
+          invalidation: ["M\u1ED9t nh\xE1nh kh\xE1c k\xEDch ho\u1EA1t"],
+          probability: pr("HOLD")
+        },
+        {
+          name: "H\u1ED3i ch\u1EEF V",
+          kind: "reverse",
+          transition: "4 \u2192 1",
+          trigger: ["C v\u01B0\u1EE3t MA30w nh\u01B0ng S30 < 0 v\xE0 MA x\u1EBFp gi\u1EA3m"],
+          invalidation: ["Gi\xE1 quay l\u1EA1i d\u01B0\u1EDBi \u0111\xE1y ch\u1EEF V"],
+          triggerPrice: r24(up),
+          probability: pr("UP")
+        },
+        {
+          name: "Ki\u1EC7t s\u1EE9c, b\xE1n th\xE1o cao tr\xE0o (s\u1EF1 ki\u1EC7n, kh\xF4ng c\xF3 x\xE1c su\u1EA5t ri\xEAng)",
+          kind: "forward",
+          transition: "4C \u2192 1A",
+          trigger: ["C c\xE1ch MA30w > 25% ph\xEDa d\u01B0\u1EDBi", "Phi\xEAn VR \u2265 3", "S30 b\u1EDBt \xE2m 3 tu\u1EA7n"],
+          invalidation: ["\u0110\xE1y cao tr\xE0o b\u1ECB th\u1EE7ng v\u1EDBi kh\u1ED1i l\u01B0\u1EE3ng l\u1EDBn h\u01A1n"]
+        }
+      ];
+  }
+  return {
+    checkpoint: `${zone.type === "A" ? "N\u1EC1n t\xEDch lu\u1EF9 1B\u20131C" : zone.type === "R" ? "N\u1EC1n t\xE1i t\xEDch lu\u1EF9 2B" : zone.type === "T" ? "V\xF9ng \u0111\u1EC9nh 3A\u20133B" : "C\u1EDD gi\u1EA3m 4B"} \xB7 ${x.date.slice(0, 10)}`,
+    zoneId: zone.id,
+    branches,
+    pSuspend: probs?.D
+  };
+}
+
+// src/lib/quant-core/cycle3d/structure/engine.ts
+function sanitizeBars2(bars) {
+  const byDate = /* @__PURE__ */ new Map();
+  let dropped = 0;
+  for (const b of bars) {
+    const ok2 = b && typeof b.date === "string" && [b.open, b.high, b.low, b.close, b.volume].every(Number.isFinite) && b.close > 0 && b.high >= b.low && b.volume >= 0;
+    if (!ok2) {
+      dropped++;
+      continue;
+    }
+    const k = b.date.slice(0, 10);
+    if (byDate.has(k)) dropped++;
+    byDate.set(k, { ...b, date: k, high: Math.max(b.high, b.open, b.close), low: Math.min(b.low, b.open, b.close) });
+  }
+  return { bars: [...byDate.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), dropped };
+}
+function analyzeStructure(input) {
+  const p = withParams(input.params);
+  const warnings = [];
+  const cut = (b) => input.asOf ? b.filter((x) => x.date <= input.asOf.slice(0, 10)) : b;
+  const clean = sanitizeBars2(input.bars ?? []), dropped = clean.dropped;
+  const bars = cut(clean.bars);
+  if (dropped) warnings.push(`b\u1ECF ${dropped} n\u1EBFn kh\xF4ng h\u1EE3p l\u1EC7 ho\u1EB7c tr\xF9ng ng\xE0y`);
+  if (bars.length < clean.bars.length) warnings.push(`b\u1ECF ${clean.bars.length - bars.length} phi\xEAn sau ng\xE0y \u0111\xE1nh gi\xE1 ${input.asOf}`);
+  const index = input.index ? cut(sanitizeBars2(input.index).bars) : void 0;
+  if (!index || !index.length) warnings.push("kh\xF4ng c\xF3 ch\u1EC9 s\u1ED1 so s\xE1nh: RS b\u1ECB b\u1ECF, Z ch\u1EC9 d\xF9ng gi\xE1 v\xE0 kh\u1ED1i l\u01B0\u1EE3ng");
+  if (bars.length < p.warmupDays) warnings.push(`ch\u01B0a \u0111\u1EE7 ${p.warmupDays} phi\xEAn: giai \u0111o\u1EA1n = 0 (kh\u1EDFi \u0111\u1ED9ng)`);
+  const daily = dailySeries(bars, p);
+  const weeks = buildWeeks(bars, daily, p, index, input.asOf);
+  const { rows: stages, evals } = runStages(weeks, bars, daily, p, { asOf: input.asOf, delisted: input.delisted });
+  const ended = stages.length > 0 && stages[stages.length - 1].stage === "D";
+  const { zones, ledger } = detectZones(weeks, stages, bars, p, { symbol: input.symbol, regime: input.regime, ended });
+  const lastW = weeks.length ? weeks[weeks.length - 1] : null;
+  const lastS = stages.length ? stages[stages.length - 1] : null;
+  const openZone = zones.length && zones[zones.length - 1].status === "open" && lastW && zones[zones.length - 1].endWeek === lastW.i ? zones[zones.length - 1] : null;
+  const lastL = openZone && ledger.length && ledger[ledger.length - 1].t === lastW.i ? ledger[ledger.length - 1] : null;
+  const probabilities = input.model && lastL ? predictOne(input.model, lastL) : null;
+  if (lastW && !lastW.closed) warnings.push("tu\u1EA7n cu\u1ED1i ch\u01B0a \u0111\xF3ng: nh\xE3n tu\u1EA7n n\xE0y c\xF3 th\u1EC3 \u0111\u1ED5i");
+  const scenarios2 = openZone && lastW ? [zoneScenario(openZone, lastW, p, probabilities ?? void 0)] : [];
+  return {
+    version: STRUCTURE_VERSION,
+    evidence: STRUCTURE_EVIDENCE,
+    symbol: input.symbol,
+    exchange: input.exchange,
+    params: p,
+    bars,
+    daily,
+    weeks,
+    stages,
+    evals,
+    zones,
+    ledger,
+    latest: { week: lastW, stage: lastS, rules: evals.length ? evals[evals.length - 1] : [], openZone, ledger: lastL, probabilities },
+    scenarios: scenarios2,
+    warnings
+  };
+}
+
+// src/lib/quant-core/cycle3d/structure/compact.ts
+var fin3 = (x, k = 4) => Number.isFinite(x) ? Math.round(x * 10 ** k) / 10 ** k : null;
+var day = (s2) => s2.slice(0, 10);
+function compactStructure2(r3, o = {}) {
+  const n = o.weeks ?? 104;
+  const cut = o.lastClosed ?? null;
+  const closed = r3.weeks.filter((w) => w.closed && (cut == null || day(w.date) <= cut));
+  const ages = [];
+  r3.stages.forEach((s2, i) => {
+    const prev = i > 0 ? r3.stages[i - 1] : null;
+    ages.push(s2.stage === 0 ? 0 : prev && prev.stage === s2.stage ? ages[i - 1] + 1 : 1);
+  });
+  const keep = closed.slice(-n);
+  const weeks = keep.map((w) => {
+    const s2 = r3.stages[w.i];
+    return {
+      date: day(w.date),
+      stage: s2.stage,
+      sub: s2.sub,
+      conf: fin3(s2.confidence, 3) ?? 0,
+      age: ages[w.i],
+      quad: s2.quadrant,
+      quadRaw: s2.quadrantRaw,
+      y: fin3(w.y),
+      z: fin3(w.z),
+      rs: fin3(w.rs, 3),
+      vr: fin3(w.vrW, 3),
+      s30: fin3(w.s30, 4),
+      flags: s2.flags.slice()
+    };
+  });
+  const first = keep.length ? keep[0].i : Infinity, lastI = keep.length ? keep[keep.length - 1].i : -1;
+  const dateOf = (i) => i >= 0 && i < r3.weeks.length ? day(r3.weeks[i].date) : "";
+  const zones = r3.zones.filter((z) => z.openedWeek <= lastI && z.endWeek >= first).map((z) => ({
+    id: z.id,
+    type: z.type,
+    openedDate: dateOf(z.openedWeek),
+    startDate: day(z.startDate),
+    endDate: day(z.endDate),
+    top: fin3(z.top) ?? 0,
+    bottom: fin3(z.bottom) ?? 0,
+    pivot: fin3(z.pivot) ?? 0,
+    springLow: fin3(z.springLow),
+    upthrustHigh: fin3(z.upthrustHigh),
+    status: z.exitWeek != null && z.exitWeek > lastI ? "open" : z.status,
+    exitDate: z.exitWeek != null && z.exitWeek <= lastI ? dateOf(z.exitWeek) : null
+  }));
+  let latest = null, scenario = null;
+  const lw = keep[keep.length - 1];
+  if (lw) {
+    const s2 = r3.stages[lw.i];
+    const chosen = s2.sub ? ruleOf(r3, lw.i, s2.sub) ?? [] : [];
+    latest = { date: day(lw.date), stage: s2.stage, sub: s2.sub, conf: fin3(s2.confidence, 3) ?? 0, age: ages[lw.i], checks: chosen };
+    const last = r3.weeks[r3.weeks.length - 1];
+    if (r3.scenarios.length && last && last.i === lw.i) scenario = r3.scenarios[0];
+  }
+  return {
+    version: STRUCTURE_VERSION,
+    evidence: STRUCTURE_EVIDENCE,
+    asOf: r3.bars.length ? day(r3.bars[r3.bars.length - 1].date) : null,
+    hasIndex: r3.weeks.some((w) => Number.isFinite(w.rs)),
+    weeks,
+    zones,
+    latest,
+    scenario,
+    warnings: r3.warnings.slice()
+  };
+}
+function ruleOf(r3, i, sub) {
+  return r3.evals[i]?.find((e) => e.sub === sub)?.checks.map((c) => ({ ...c })) ?? null;
+}
+function structureView(input) {
+  const a = { symbol: input.symbol, bars: input.daily, index: input.index, exchange: input.exchange, asOf: input.asOf };
+  const r3 = analyzeStructure(a);
+  return compactStructure2(r3, { weeks: input.weeks, lastClosed: input.lastClosed });
+}
 export {
   CAU_HINH_V04 as CONG0_CONFIG,
   CONG0_RULE_VERSION,
@@ -9076,6 +10159,7 @@ export {
   CONVERGENCE_VERSION,
   CYCLE3D_CONFIG,
   CYCLE3D_RULE_VERSION,
+  STRUCTURE_VERSION as CYCLE3D_STRUCTURE_VERSION,
   ENGINE_VERSION,
   EP2_PREREG,
   EW6_PREREG,
@@ -9122,6 +10206,7 @@ export {
   cycle3dHistory,
   cycle3dHistoryIter,
   cycle3dStatuses,
+  structureView as cycle3dStructureView,
   summaryRow as cycle3dSummaryRow,
   decisionAt as decision3At,
   elliott3,

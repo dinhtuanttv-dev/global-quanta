@@ -9,3 +9,5 @@ export { timeCycleSeries, TIME_CYCLE_W1, TIME_CYCLE_D1 } from "./schools/timeCyc
 export { trajectory3d, type Trajectory, type TrajPoint } from "./trajectory";
 // Kiểm định (validate/*) không xuất ở đây: chỉ script dev / tập khóa dùng, không vào bundle Gateway.
 export { cycle3dHistory, cycle3dHistoryIter, consensusTone, consensusEvents, swingPivots, EVENT_COOLDOWN_W, type WeekState, type ConsensusTone, type ConsensusEvent, type SwingPivot } from "./history";
+// Lớp cấu trúc (lõi v1.2: 11 pha con, vùng củng cố, kịch bản). Chỉ xuất phần giao diện và Gateway cần; đủ API nằm ở ./structure.
+export { structureView, compactStructure, STRUCTURE_VERSION, STRUCTURE_EVIDENCE, type StructureView, type StructureWeek, type StructureZone, type StructureInput } from "./structure";
