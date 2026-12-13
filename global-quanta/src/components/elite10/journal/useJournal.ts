@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import useSWR from "swr";
 import { HIDDEN_LOCK_MS, isJournalUnlocked, journalApi, subscribeJournal } from "../../../services/journalApi";
-import { DEFAULT_JOURNAL_SETTINGS, buildEpisodes, checkRules, journalStats, type Fill, type JournalSettings } from "../../../lib/quant-core/journal";
+import { DEFAULT_JOURNAL_SETTINGS, buildEpisodes, checkRules, journalStats, parseNumberVN, type Fill, type JournalSettings } from "../../../lib/quant-core/journal";
 
 const OPTS = { revalidateOnFocus: false, shouldRetryOnError: false } as const;
 export const JOURNAL_KEYS = { status: "journal-status", fills: "journal-fills", settings: "journal-settings", eod: "journal-eod", events: "journal-events", intake: "journal-intake" } as const;
@@ -57,6 +57,8 @@ export function useAutoLockWhenHidden(enabled: boolean) {
   }, [enabled, lock]);
 }
 
+/** Ô số nhập tay: "95.500", "95,5", "95.5", "500,000,000" theo cùng quy tắc với file CSV; trống -> null, không đọc được -> NaN (Gateway từ chối). */
+export const numVN = (v: string): number | null => (v.trim() === "" ? null : parseNumberVN(v) ?? NaN);
 export const fmtVnd = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : `${Math.round(v).toLocaleString("vi-VN")} đ`);
 export const fmtPct = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "—" : `${(v * 100).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d })}%`);
 export const fmtNum = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }));

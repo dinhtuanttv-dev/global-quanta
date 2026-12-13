@@ -333,3 +333,32 @@ test("đọc số kiểu Việt Nam và thư báo cáo", () => {
   assert.deepEqual(p.holdings[0], { ticker: "HPG", values: [2000, 27500] });
   assert.deepEqual(p.fills[0], { ticker: "VNM", side: "S", qty: 500, price: 61.2, date: "2026-12-05" });
 });
+
+test("rà soát 13/12: hai lần gửi cùng thư song song chỉ ghi một báo cáo", async () => {
+  const { svc } = mk();
+  await svc.setup("u1", { password: PW });
+  const { key } = await svc.createIntakeKey("u1");
+  const mail = { messageId: "m-song-song", subject: "VPS 12/12/2026", text: "Tổng tài sản: 1.000.000\nFPT 100 95.500 96.000" };
+  const rs = await Promise.all([svc.intakeEod(key, mail), svc.intakeEod(key, mail), svc.intakeEod(key, mail)]);
+  assert.equal(rs.filter((r) => !r.duplicate).length, 1);
+  assert.equal((await svc.list("u1", "eod")).length, 1);
+});
+
+test("rà soát 13/12: giới hạn 60 thư/giờ tính theo khoá dù IP gửi thay đổi", async () => {
+  const svc = { intakeEod: async () => ({ ok: true, duplicate: false }) };
+  let ip = 0;
+  const h = createJournalHandlers({ getService: () => svc, getFeatures: () => ({ journal: true }), ipOf: () => `10.0.0.${++ip}`, verifyUser: async () => "u1", isAdminReq: () => false, findUserIdByEmail: async () => null });
+  const req = () => ({ headers: { "x-journal-intake": "jk_cung_mot_khoa_nhan_abcdef" }, body: { text: "x" }, params: {} });
+  const codes = [];
+  for (let i = 0; i < 61; i++) codes.push((await h.intakeEod(req())).status);
+  assert.equal(codes.filter((c) => c === 429).length, 1);
+  assert.equal(codes[60], 429);
+});
+
+test("rà soát 13/12: thẻ xác thực AES-GCM bị cắt ngắn thì không giải mã", () => {
+  const dk = newDataKey();
+  const box = encryptJson(dk, "u1", "fill", "f1", { a: 1 });
+  assert.deepEqual(decryptJson(dk, "u1", "fill", "f1", box), { a: 1 });
+  const short = { ...box, t: Buffer.from(box.t, "base64url").subarray(0, 4).toString("base64url") };
+  assert.throws(() => decryptJson(dk, "u1", "fill", "f1", short));
+});

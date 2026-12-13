@@ -445,6 +445,8 @@ export function createJournalService({ store, kek, hashPassword, verifyPassword,
       const messageId = str(p.messageId, 200);
       const receivedAt = validDate(String(p.date ?? "").slice(0, 10)) ? String(p.date).slice(0, 10) : new Date(now() + 7 * 3600_000).toISOString().slice(0, 10);
       const userId = reg.user_id;
+      // Tuần tự theo người dùng: Apps Script có thể gửi lại cùng thư song song (hết giờ chờ rồi thử lại) -> kiểm trùng rồi ghi phải là một bước.
+      return serial(userId, async () => {
       const dk = await dataKey(userId, { create: true });
       const dedup = dedupKey(dk, `eod|${messageId ?? sha256(text)}`);
       const dup = await store.selectRows(T.records, { eq: { user_id: userId, kind: "eod", dedup }, limit: 1 });
@@ -457,6 +459,7 @@ export function createJournalService({ store, kek, hashPassword, verifyPassword,
       await store.upsertRows(T.records, [{ user_id: userId, id, kind: "eod", dedup, created_at: t, updated_at: t, box: encryptJson(dk, userId, "eod", id, value) }], "user_id,id");
       await event(userId, "eod_received");
       return { ok: true, duplicate: false, fields: Object.keys(parsed.summary ?? {}).length, holdings: parsed.holdings?.length ?? 0 };
+      });
     },
     async deleteEod(userId, id) {
       const n = await store.deleteRows(T.records, { eq: { user_id: userId, kind: "eod", id: String(id) } });
