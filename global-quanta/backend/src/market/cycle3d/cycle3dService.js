@@ -5,7 +5,8 @@
 // Mọi nhãn MÔ TẢ cho tới khi các giả thuyết C3D/H-ENS-* ĐẠT trên tập khóa (validation/registry). Không job nào ở đây chặn hay hạ bậc
 // mã của bộ lọc khác; buyCap chỉ là thông tin đi kèm, không bao giờ nâng mức phù hợp của Cổng 0.
 import * as Q from "../vendor/quantCore.mjs";
-import { createScreenerSeries } from "../strategies/screenerSeries.js";
+import { createScreenerSeries, MEMO_DAYS } from "../strategies/screenerSeries.js";
+import { addDays } from "../util.js";
 import { createStructureDisk } from "../structure/structureDisk.js";
 import { toCong0Bars, cong0DocFrom, addAnomalies, newAnomalyAcc, EXCHANGES, MIN_BARS } from "../cong0/cong0Service.js";
 
@@ -15,6 +16,9 @@ const LECH_WEEKS = 52;
 const HISTORY_YIELD_W = 8;
 /** Lớp cấu trúc (FEATURE_CYCLE3D_PHA): số phiên VN-Index nạp để tính RS Mansfield (52 tuần trung bình + 104 tuần hiển thị). */
 const INDEX_LIMIT = 1500;
+// Chi tiết một mã: 1096 ngày như main. FEATURE_CYCLE3D_PHA bật thì nạp 5 năm (MEMO_DAYS) cho lớp cấu trúc: thứ hạng giá so MA150 cần 756 phiên
+// và số tuần trong giai đoạn không bị cắt ở đầu cửa sổ; phần tính của main (quỹ đạo, phiếu, lịch sử tuần) vẫn chỉ dùng 1096 ngày cuối.
+const DETAIL_DAYS = 1096, STRUCTURE_DAYS = MEMO_DAYS;
 
 const weekKey = (date) => { const t = new Date(`${date.slice(0, 10)}T00:00:00Z`); return new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
 
@@ -35,7 +39,7 @@ export function pushLech(prev, wDate, lech) {
 }
 
 export function createCycle3dService({ service, corporateActions, cong0 = null, features = { cong0: false, cycle3d: true }, now = Date.now,
-  disk = createStructureDisk(), seriesSource = null, schools = undefined, warnMs = 60_000, warnHeapMb = 350, log = console }) {
+  disk = createStructureDisk(), seriesSource = null, schools = undefined, warnMs = 60_000, warnHeapMb = 350, phaSymbols = undefined, log = console }) {
   const store = service.store;
   let memo = null;
 
@@ -77,9 +81,21 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     return p;
   }
   async function computeDetail(ma) {
-    const load = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare([ma]);
+    // Lớp cấu trúc chỉ cho mã trong FEATURE_CYCLE3D_PHA_SYMBOLS khi danh sách được đặt (bật dần); mã khác y như công tắc tắt.
+    const pha = !!features.cycle3dPha && (!phaSymbols || phaSymbols.has(ma));
+    const long = pha;
+    const load = await (seriesSource ?? createScreenerSeries(long ? { store, corporateActions, historyDays: STRUCTURE_DAYS } : { store, corporateActions })).prepare([ma]);
     const r = await load(ma);
-    const bars = toCong0Bars(r?.bars ?? []);
+    const all = toCong0Bars(r?.bars ?? []);
+    let bars = all;
+    if (long && all.length) {
+      // Cắt về đúng cửa sổ 1096 ngày của main (tính từ ngày dữ liệu cuối của thị trường, như createScreenerSeries): chuỗi điều chỉnh cắt từ bản dài
+      // trùng bản ngắn trên phần chồng lấn, nên quỹ đạo, phiếu và lịch sử tuần y như khi công tắc tắt.
+      let to = null;
+      try { to = (await store.getMarketDailyDates?.())?.at?.(-1) ?? null; } catch { to = null; }
+      const from = addDays(to ?? all[all.length - 1].date, -DETAIL_DAYS);
+      bars = all.filter((b) => b.date >= from);
+    }
     if (bars.length < MIN_BARS) return null;
     const prev = await readSummary();
     const trajectory = Q.trajectory3d(bars, { weeks: 104 });
@@ -105,9 +121,9 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     // Lớp cấu trúc (lõi v1.2: 11 pha con, vùng củng cố, kịch bản, trục Y cấu trúc / Z động lượng). Chỉ khi FEATURE_CYCLE3D_PHA bật;
     // tắt thì không có trường `structure` và chi tiết y như main. Lỗi thì bỏ trường, phần còn lại vẫn gửi.
     let structure;
-    if (features.cycle3dPha) {
+    if (pha) {
       try {
-        structure = Q.cycle3dStructureView({ symbol: ma, daily: bars, index: (await indexBars()) ?? undefined, exchange, weeks: 104, lastClosed: trajectory.lastClosed }) ?? undefined;
+        structure = Q.cycle3dStructureView({ symbol: ma, daily: all, index: (await indexBars()) ?? undefined, exchange, weeks: 104, lastClosed: trajectory.lastClosed }) ?? undefined;
       } catch (e) { log.warn?.(`[cycle3d] lớp cấu trúc ${ma}: ${e?.message ?? e}`); structure = undefined; }
     }
     // Chỉ gửi phần giao diện cần: không gửi nến ngày, không gửi hash đầu vào. Quỹ đạo có OHLC tuần để vẽ nến đồng bộ.

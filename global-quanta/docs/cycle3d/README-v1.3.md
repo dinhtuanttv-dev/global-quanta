@@ -24,6 +24,8 @@ Hệ thống không hứa "thời điểm chính xác": cửa sổ thời gian c
 | `FEATURE_CYCLE3D_SCHOOLS` | đủ năm | Danh sách trường phái chạy, cách nhau bởi dấu phẩy hoặc khoảng trắng (`weinstein,cong0,wyckoff,timeCycle,elliott`). Tên lạ bị bỏ và ghi cảnh báo. |
 | `CYCLE3D_WARN_MS` | 60000 | Vòng quét lâu hơn mức này thì ghi cảnh báo `VONG_QUET_LAU`. |
 | `CYCLE3D_WARN_HEAP_MB` | 350 | Đỉnh heap vượt mức này thì ghi cảnh báo `HEAP_CAO`. |
+| `FEATURE_CYCLE3D_PHA` | tắt | (Cần `FEATURE_CYCLE3D` bật.) Chi tiết một mã gửi thêm lớp cấu trúc v1.2 (11 pha con, vùng củng cố, kịch bản, trục Y cấu trúc / Z động lượng, RS so VN-Index) và nạp 5 năm nến cho lớp này. Tắt thì chi tiết y như main. |
+| `FEATURE_CYCLE3D_PHA_SYMBOLS` | mọi mã | Bật dần: chỉ các mã trong danh sách (`FPT,HPG,VNM`) có lớp cấu trúc; mã khác y như `FEATURE_CYCLE3D_PHA` tắt. Bỏ trống = mọi mã. Mã sai dạng bị bỏ và ghi cảnh báo. |
 
 Bản này không đổi biến môi trường, cron hay cài đặt Vercel / Railway nào. Bật tính năng là việc của người vận hành.
 

@@ -133,6 +133,52 @@ test("detail: FEATURE_CYCLE3D_PHA bật -> lớp cấu trúc cùng tuần với 
   assert.equal(indexCalls, 1);
 });
 
+test("detail: FEATURE_CYCLE3D_PHA bật nạp 5 năm cho lớp cấu trúc, nhưng quỹ đạo, phiếu, lịch sử tuần y như khi tắt (cắt về 1096 ngày)", async () => {
+  const long = dailySeries(11, 1300);
+  const from = new Date(Date.parse("2026-12-11T00:00:00Z") - 1096 * 86_400_000).toISOString().slice(0, 10);
+  const short = long.filter((b) => b.date >= from);
+  assert.ok(long.length - short.length > 400);
+  const make = (bars, features) => {
+    const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }] } }]]);
+    const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {}, async getMarketDailyDates() { return ["2026-12-10", "2026-12-11"]; } };
+    const service = { store, async getOhlcv() { return { bars: long.map((b) => ({ ...b, close: b.close / 30 })) }; } };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-5y-"));
+    return createCycle3dService({ service, features, now: () => NOW, disk: createStructureDisk({ dir, log: { warn() {}, info() {} } }),
+      seriesSource: { async prepare() { return async () => ({ bars }); } }, log: { warn() {} } });
+  };
+  const off = await make(short, { cong0: true, cycle3d: true }).detail("FPT");
+  const on = await make(long, { cong0: true, cycle3d: true, cycle3dPha: true }).detail("FPT");
+  const { structure, ...rest } = on;
+  assert.deepEqual(rest, off);
+  assert.ok(structure.weeks.length === 104 && structure.weeks.every((w) => w.y !== null && w.z !== null), "đủ 5 năm: mọi tuần có Y, Z");
+  // Số tuần trong giai đoạn tính trên 5 năm: có thể dài hơn số tuần của cửa sổ 1096 ngày chứa nó.
+  const short3 = await make(short, { cong0: true, cycle3d: true, cycle3dPha: true }).detail("FPT");
+  assert.ok(Math.max(...structure.weeks.map((w) => w.age)) >= Math.max(...short3.structure.weeks.map((w) => w.age)));
+  assert.ok(short3.structure.weeks.filter((w) => w.y === null).length >= structure.weeks.filter((w) => w.y === null).length);
+});
+
+test("detail: FEATURE_CYCLE3D_PHA_SYMBOLS bật dần -> mã trong danh sách có lớp cấu trúc, mã ngoài danh sách y như công tắc tắt", async () => {
+  const series = { FPT: dailySeries(3), HPG: dailySeries(5) };
+  const make = (features, phaSymbols) => {
+    const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }, { ticker: "HPG", exchange: "HOSE" }] } }]]);
+    const store = { async getKv(k) { return kv.get(k) ?? null; }, async setKv() {} };
+    const service = { store, async getOhlcv() { return { bars: series.FPT.map((b) => ({ ...b, close: b.close / 30 })) }; } };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-c3d-sym-"));
+    return createCycle3dService({ service, features, now: () => NOW, phaSymbols, disk: createStructureDisk({ dir, log: { warn() {}, info() {} } }),
+      seriesSource: { async prepare() { return async (t) => ({ bars: series[t] }); } }, log: { warn() {} } });
+  };
+  const staged = make({ cong0: true, cycle3d: true, cycle3dPha: true }, new Set(["FPT"]));
+  const off = make({ cong0: true, cycle3d: true });
+  const fpt = await staged.detail("FPT");
+  assert.ok(fpt.structure && fpt.structure.weeks.length > 0, "FPT trong danh sách: có lớp cấu trúc");
+  const hpg = await staged.detail("HPG");
+  assert.equal("structure" in hpg, false, "HPG ngoài danh sách: không có lớp cấu trúc");
+  assert.deepEqual(hpg, await off.detail("HPG"));
+  // Không đặt danh sách: mọi mã có lớp cấu trúc như trước.
+  const all = make({ cong0: true, cycle3d: true, cycle3dPha: true });
+  assert.ok((await all.detail("HPG")).structure);
+});
+
 test("detail: VN-Index lỗi -> lớp cấu trúc vẫn có, RS bỏ (hasIndex false)", async () => {
   const series = { FPT: dailySeries(3) };
   const kv = new Map([["scanner:universe", { value: { tickers: [{ ticker: "FPT", exchange: "HOSE" }] } }]]);

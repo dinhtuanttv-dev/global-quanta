@@ -6,7 +6,7 @@
 // phím ← → chọn tuần, Home / End về tuần đầu / mới nhất, [ ] xoay. Mọi trạng thái chỉ MÔ TẢ, không phải tín hiệu mua bán.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { consensusEvents, swingPivots, type Cycle3DSummaryRow, type StructureView, type Trajectory, type WeekState } from "../../../lib/quant-core/cycle3d";
-import { ScenarioPanel, SubPhasePanel, YZPlane } from "./Cycle3dStructurePanels";
+import { ScenarioPanel, StageTimeline, SubPhasePanel, YZPlane } from "./Cycle3dStructurePanels";
 import { C3D_LABEL_VI, C3D_SCHOOL_VI, C3D_STATE_VI, ballotVi } from "./Cycle3dCells";
 import {
   COLOR_BY_VI, CYCLE_NEUTRAL, WYCKOFF_VI, ZONE_COLOR, ZONE_VI, wyckoffEvents, QUAD_VI, STAGE_VI, cyclePoints, fmtVi, SUB_VI, TONE_COLOR, TONE_VI, VIEW_H, VIEW_W, defaultColorBy, hasStage, stageTone, dmy, fmtPrice, geometry2d, geometry3d, legendOf, priceChecks, sgnVi, toneAt, toneCoverage,
@@ -237,9 +237,10 @@ export default function Cycle3DCube({ trajectory, history, structure, symbol, li
       </div>
 
       {hasStructure && structure && (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="c3d-structure">
+        <div className="grid gap-3 md:grid-cols-2" data-testid="c3d-structure">
           <YZPlane weeks={stOf} sel={sel} />
           <SubPhasePanel structure={structure} />
+          <StageTimeline weeks={stOf} dates={pts.map((p) => p.date)} />
           <ScenarioPanel structure={structure} />
         </div>
       )}

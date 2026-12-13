@@ -13,6 +13,7 @@ import Cycle3DPanel from "./Cycle3DPanel";
 import Cycle3DCube from "./Cycle3DCube";
 import type { WeekState } from "../../../lib/quant-core/cycle3d";
 import { Cycle3dCell, unclearWhy } from "./Cycle3dCells";
+import { stageSpans } from "./Cycle3dStructurePanels";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot> | null = null;
@@ -265,6 +266,20 @@ describe("bảng 3D theo giá", () => {
     // Chọn tuần đầu: vệt chỉ còn 1 tuần.
     act(() => { el.querySelector('[data-testid="c3d-3d"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); });
     expect(el.querySelectorAll('[data-testid="c3d-yz-pt"]').length).toBe(1);
+  });
+  it("thời gian các giai đoạn: mới nhất trước, giai đoạn đang diễn ra, giai đoạn bắt đầu trước cửa sổ vẫn có độ dài thật", () => {
+    const dates = pts.map((p) => p.date);
+    const sp = stageSpans(structure.weeks, dates);
+    expect(sp.map((x) => [x.tone, x.weeks, x.ongoing])).toEqual([["GD4", 2, true], ["GD3", 2, false], ["GD2", 4, false], ["GD1", 4, false]]);
+    expect(sp[0].from).toBe(dates[10]);
+    const longer = structure.weeks.map((w, j) => (j < 4 ? { ...w, age: 30 + j } : w));
+    const sp2 = stageSpans(longer, dates);
+    expect(sp2[3]).toMatchObject({ tone: "GD1", weeks: 33, beforeWindow: true, from: null });
+    const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} structure={{ ...structure, weeks: longer }} />);
+    const t = el.querySelector('[data-testid="c3d-timeline"]')!.textContent!;
+    expect(t).toContain("33 tuần");
+    expect(t).toContain("bắt đầu trước");
+    expect(t).toContain("đang diễn ra");
   });
   it("không có lớp cấu trúc (công tắc tắt): không có nút Giai đoạn, Pha con, giao diện như trước", () => {
     const el = mount(<Cycle3DCube trajectory={{ ...traj, points: ohlc }} history={hist(pts.map(() => "DONG_THUAN_3"))} />);
