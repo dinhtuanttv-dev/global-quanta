@@ -7,7 +7,14 @@ import { cleanup, fireEvent, render, screen } from "../../../test/rtl-lite";
 const S = vi.hoisted(() => ({
   ticker: null as unknown, decision: null as unknown, risk: null as unknown,
   ledger: null as unknown, flowLedger: null as unknown, ledgerError: null as unknown, ledgerCalls: [] as [string | null, boolean][],
+  journal: false,
 }));
+// J1 (13/12/2026): công tắc FEATURE_JOURNAL — mặc định tắt như Gateway; test riêng bật lên. Tab Nhật ký thay bằng khung giả (có test riêng).
+vi.mock("../../../hooks/useMarketFeatures", async () => {
+  const real = await vi.importActual<typeof import("../../../hooks/useMarketFeatures")>("../../../hooks/useMarketFeatures");
+  return { ...real, useMarketFeatures: () => ({ ...real.FEATURES_DEFAULT, journal: S.journal }) };
+});
+vi.mock("../journal/JournalTab", () => ({ default: () => <div data-testid="stub-journal" /> }));
 
 vi.mock("../../../hooks/elite10/useEliteCenter", () => ({
   useEliteTicker: () => S.ticker,
@@ -212,6 +219,26 @@ describe("Elite10Hub — Phòng họp AI không bị huỷ khi đổi tab con", 
     await act(async () => { fireEvent.click(document.getElementById("elite10-ai-tab")!); });
     expect(aiMounts.n).toBe(1);
     expect(screen.getByTestId("elite10-ai-keepalive").hasAttribute("hidden")).toBe(false);
+  });
+});
+
+describe("Elite10Hub — J1 công tắc Nhật ký", () => {
+  afterEach(() => { cleanup(); S.journal = false; });
+  it("tắt (mặc định): tab con thứ 5 vẫn là Rủi ro danh mục như main", async () => {
+    render(<Elite10Hub />);
+    const tab = document.getElementById("elite10-risk-tab")!;
+    expect(tab.textContent).toContain("Rủi ro danh mục");
+    await act(async () => { fireEvent.click(tab); });
+    expect(screen.queryByTestId("stub-journal")).toBeNull();
+  });
+  it("bật: tab con thứ 5 thành Nhật ký và mở JournalTab", async () => {
+    S.journal = true;
+    render(<Elite10Hub />);
+    const tab = document.getElementById("elite10-risk-tab")!;
+    expect(tab.textContent).toContain("Nhật ký");
+    expect(tab.textContent).not.toContain("Rủi ro danh mục");
+    await act(async () => { fireEvent.click(tab); });
+    expect(screen.getByTestId("stub-journal")).toBeTruthy();
   });
 });
 

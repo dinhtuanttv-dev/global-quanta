@@ -28,8 +28,8 @@ vi.mock("./TechnicalFilterPanel", () => fakeFilter("technical"));
 vi.mock("./AIChartVision", () => ({ default: ({ ticker }: { ticker: string }) => <div data-testid="mock-aichart">vision:{ticker}</div> }));
 vi.mock("./Cong0Panel", () => ({ default: () => null }));
 // Công tắc Gateway (/api/market/features): mặc định như main (Cổng 0 bật, Cycle3D tắt); từng test bật Cycle3D khi cần.
-const { features } = vi.hoisted(() => ({ features: { cong0: true, cycle3d: false } }));
-vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => features, FEATURES_DEFAULT: { cong0: true, cycle3d: false } }));
+const { features } = vi.hoisted(() => ({ features: { cong0: true, cycle3d: false, journal: false } }));
+vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => features, FEATURES_DEFAULT: { cong0: true, cycle3d: false, journal: false } }));
 vi.mock("./Cycle3DPanel", () => ({
   default: ({ onSelectTicker }: { onSelectTicker: (s: string) => void }) => (
     <div data-testid="mock-c3d"><button type="button" data-testid="pick-c3d" onClick={() => onSelectTicker("VNM")}>chọn</button></div>

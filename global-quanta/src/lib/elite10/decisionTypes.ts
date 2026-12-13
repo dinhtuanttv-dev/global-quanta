@@ -192,7 +192,7 @@ export interface VarBlock { level: number; historical: { var: number; cvar: numb
 export interface EliteRisk {
   date: string; version: string; generatedAt: string; label: string; available: boolean; reasonVi?: string;
   /** E4-HL: loại danh mục đang đo, tỷ trọng cổ phiếu / tiền mặt (phân số 0–1); empty = danh mục 100% tiền mặt. */
-  kind?: "ELITE_HL" | "ELITE_FLOW"; invested?: number; cash?: number; empty?: boolean;
+  kind?: "ELITE_HL" | "ELITE_FLOW" | "JOURNAL_OPEN"; invested?: number; cash?: number; empty?: boolean;
   sessions?: number; from?: string; to?: string;
   shrinkage?: { delta: number; avgCorrelation: number; method: string };
   volatility?: { daily: number; annual: number };
