@@ -81,7 +81,12 @@ export const EVENT_COLOR = { TANG: "#8ce0cd", GIAM: "#e3a493" } as const;
 /** Năm nhãn tháng trên trục thời gian (đầu, ¼, ½, ¾, cuối). */
 export const xTickIdx = (n: number) => (n <= 0 ? [] : n === 1 ? [0] : [...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (n - 1))))]);
 
-export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o: { view: ViewMode; az: number; el: number; sel: number; pivots: readonly SwingPivot[]; events: readonly ConsensusEvent[] }): Geo3 {
+/** Từ hệ số phóng chữ này trở lên (khung hẹp, chữ bị phóng để không dưới ~9,5 px) thì rút gọn nhãn trục: ít vạch hơn, tên trục ngắn hơn. */
+export const COMPACT_TEXT_SCALE = 1.3;
+
+/** textScale: cỡ chữ thật / cỡ chữ gốc (1 = khung rộng). Mặc định 1 cho kết quả y hệt trước đây. */
+export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o: { view: ViewMode; az: number; el: number; sel: number; pivots: readonly SwingPivot[]; events: readonly ConsensusEvent[]; textScale?: number }): Geo3 {
+  const t = Math.max(1, o.textScale ?? 1), compact = t >= COMPACT_TEXT_SCALE;
   const n = pts.length, { R, RZ } = axisRange(pts), H = 0.5;
   const { az, el } = viewAngles(o.view, o.az, o.el);
   const P = projector(az, el, o.view === "3d" ? 270 : 380);
@@ -98,14 +103,28 @@ export function geometry3d(pts: readonly TrajPoint[], tones: readonly Tone[], o:
   const ticks: Geo3["ticks"] = [];
   const tk = (p: [number, number], t: string, anchor: "start" | "middle" | "end", dx: number, dy: number) => ticks.push({ x: p[0] + dx, y: p[1] + dy, t, anchor });
   const zc = P(H, -H, H); // góc chung trục X và Z: bỏ vạch tháng quá gần góc này để không đè vạch Z
-  if (o.view !== "yz") xTickIdx(n).forEach((j) => { const q = P(wx(j), -H, H); if (o.view !== "3d" || Math.hypot(q[0] - zc[0], q[1] - zc[1]) > 34) tk(q, my(pts[j].date), "middle", 0, 16); });
-  [-R, -R / 2, 0, R / 2, R].forEach((v) => tk(P(-H, wy(v), H), `${sgnVi(v, 0)}%`, "end", -6, 4));
+  const xIdx = compact ? [...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (n - 1))))].filter((j) => n > 0 && j >= 0) : xTickIdx(n);
+  if (!compact && o.view !== "yz") xIdx.forEach((j) => { const q = P(wx(j), -H, H); if (o.view !== "3d" || Math.hypot(q[0] - zc[0], q[1] - zc[1]) > 34) tk(q, my(pts[j].date), "middle", 0, 16); });
+  (compact ? [-R, 0, R] : [-R, -R / 2, 0, R / 2, R]).forEach((v) => tk(P(-H, wy(v), H), `${sgnVi(v, 0)}%`, "end", -6 * t, 4 * t));
   // Vạch Z đặt bên phải cạnh (không đặt dưới) để không đè nhãn tuần cuối ở góc chung (H, −H, H).
-  if (o.view !== "xy") [-RZ, 0, RZ].forEach((v) => tk(P(H, -H, wz(v)), sgnVi(v, 1), "start", 10, o.view === "yz" ? 16 : 4));
+  if (o.view !== "xy") (compact ? [-RZ, RZ] : [-RZ, 0, RZ]).forEach((v) => tk(P(H, -H, wz(v)), sgnVi(v, 1), "start", 10 * t, (o.view === "yz" ? 16 : 4) * t));
+  // Khung hẹp (chữ bị phóng): đặt vạch tháng SAU vạch Y/Z và bỏ vạch nào có hộp chữ chạm nhãn đã đặt (đo theo cỡ chữ thật), thay vì
+  // bán kính cố định quanh góc: giữ được nhiều mốc thời gian nhất mà không đè nhau.
+  if (compact && o.view !== "yz") {
+    const fs = 11 * t, pad = 3 * t;
+    const bx = (x: number, y: number, s: string, a: "start" | "middle" | "end") => { const w = s.length * 0.6 * fs, x0 = a === "end" ? x - w : a === "middle" ? x - w / 2 : x; return [x0 - pad, y - 0.8 * fs - pad, x0 + w + pad, y + 0.2 * fs + pad]; };
+    const hit = (a: number[], b: number[]) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const placed = ticks.map((k) => bx(k.x, k.y, k.t, k.anchor));
+    for (const j of xIdx) {
+      const q = P(wx(j), -H, H), s = my(pts[j].date), b = bx(q[0], q[1] + 16 * t, s, "middle");
+      if (placed.some((p) => hit(p, b))) continue;
+      placed.push(b); tk(q, s, "middle", 0, 16 * t);
+    }
+  }
   const axes: Geo3["axes"] = [];
-  if (o.view !== "yz") { const p = P(0, -H, H); axes.push({ x: p[0], y: p[1] + 46, t: "X · thời gian (tuần)", anchor: "middle" }); }
-  { const p = P(-H, H, H); axes.push({ x: p[0] - 6, y: p[1] - 10, t: "Y · % giá so MA30", anchor: p[0] > 420 ? "end" : "start" }); }
-  if (o.view !== "xy") { const p = P(H, -H, 0); axes.push({ x: p[0], y: p[1] + 30, t: "Z · dốc MA30 (%/tuần)", anchor: "middle" }); }
+  if (o.view !== "yz") { const p = P(0, -H, H); axes.push({ x: p[0], y: p[1] + 46 * t, t: compact ? "X · tuần" : "X · thời gian (tuần)", anchor: "middle" }); }
+  { const p = P(-H, H, H); axes.push({ x: p[0] - 6, y: p[1] - 10 * t, t: compact ? "Y · % so MA30" : "Y · % giá so MA30", anchor: p[0] > 420 ? "end" : "start" }); }
+  if (o.view !== "xy") { const p = P(H, -H, 0); axes.push({ x: p[0], y: p[1] + 30 * t, t: compact ? "Z · dốc MA30" : "Z · dốc MA30 (%/tuần)", anchor: "middle" }); }
   const shadow = o.view === "3d" ? pts.map((p, j) => { const q = P(wx(j), wy(p.y), -H); return `${j ? "L" : "M"}${f1(q[0])},${f1(q[1])}`; }).join(" ") : "";
   const segs = pp.slice(1).map((b, j) => ({ ...seg(pp[j], b), c: TONE_COLOR[tones[j + 1]] ?? TONE_COLOR.KHONG_RO }));
   const marks: Geo3["marks"] = [];

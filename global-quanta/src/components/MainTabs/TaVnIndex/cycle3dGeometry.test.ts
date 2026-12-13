@@ -89,3 +89,36 @@ describe("cách tô mặc định", () => {
     expect(defaultColorBy(100, { cons: 90 }, false)).toBe("q");
   });
 });
+
+describe("nhãn trục khung hẹp (chữ bị phóng)", () => {
+  // 104 tuần thật ngày (2 năm) như hình 3D ở khổ 390 px: chữ 11 → ~18–21 đơn vị của viewBox 640.
+  const wk = Array.from({ length: 104 }, (_, i) => {
+    const d = new Date(Date.UTC(2024, 10, 22) + i * 7 * 86400000).toISOString().slice(0, 10);
+    return { ...pt(i, 60 * Math.sin(i / 9) - 10, 3 * Math.cos(i / 7)), date: d };
+  });
+  const boxes = (g: ReturnType<typeof geometry3d>, fs: number) => [...g.ticks.map((x) => ({ ...x, w: 0.6 })), ...g.axes.map((x) => ({ ...x, w: 0.56 }))].map((l) => {
+    const w = l.t.length * l.w * fs, x0 = l.anchor === "end" ? l.x - w : l.anchor === "middle" ? l.x - w / 2 : l.x;
+    return { t: l.t, x0, x1: x0 + w, y0: l.y - 0.8 * fs, y1: l.y + 0.2 * fs };
+  });
+  const overlaps = (bs: ReturnType<typeof boxes>) => {
+    const out: string[] = [];
+    bs.forEach((a, i) => bs.slice(i + 1).forEach((b) => { if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) out.push(`${a.t} × ${b.t}`); }));
+    return out;
+  };
+  it("mặc định (textScale 1 hoặc bỏ trống) giữ y hệt bố cục khung rộng", () => {
+    const a = geometry3d(wk, wk.map(() => "TANG"), { ...o3, sel: 103 });
+    expect(geometry3d(wk, wk.map(() => "TANG"), { ...o3, sel: 103, textScale: 1 })).toEqual(a);
+    expect(a.ticks.filter((x) => x.t.endsWith("%")).length).toBe(5);
+  });
+  it.each([1.6, 1.9])("khung hẹp (chữ ×%s): nhãn trục và tên trục không đè nhau ở góc nhìn mặc định", (s) => {
+    const g = geometry3d(wk, wk.map(() => "TANG"), { ...o3, sel: 103, textScale: s });
+    expect(overlaps(boxes(g, 11 * s))).toEqual([]);
+    expect(g.ticks.filter((x) => x.t.endsWith("%")).length).toBe(3);
+    expect(g.ticks.filter((x) => /^\d\d\/\d\d$/.test(x.t)).length).toBeGreaterThanOrEqual(2); // vẫn đọc được mốc thời gian
+    expect(g.axes.map((x) => x.t)).toEqual(["X · tuần", "Y · % so MA30", "Z · dốc MA30"]);
+  });
+  it.each(["xy", "yz"] as const)("khung hẹp, mặt cắt %s: không đè nhau", (view) => {
+    const g = geometry3d(wk, wk.map(() => "TANG"), { ...o3, view, sel: 103, textScale: 1.9 });
+    expect(overlaps(boxes(g, 11 * 1.9))).toEqual([]);
+  });
+});
