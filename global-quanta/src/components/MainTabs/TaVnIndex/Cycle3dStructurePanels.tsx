@@ -2,7 +2,7 @@
 // và kịch bản ba nhánh có giá kích hoạt, giá vô hiệu. Tất cả là MÔ TẢ, chưa kiểm định: không hiện xác suất, không phải khuyến nghị.
 // Chỉ hiện khi Gateway gửi `structure` (FEATURE_CYCLE3D_PHA).
 import type { StructureView, StructureWeek } from "../../../lib/quant-core/cycle3d";
-import { CYCLE_NEUTRAL, QUAD_VI, STAGE_VI, SUB_VI, TONE_COLOR, dmy, fmtPrice, sgnVi, stageTone } from "./cycle3dGeometry";
+import { CYCLE_NEUTRAL, QUAD_VI, STAGE_VI, SUB_VI, TONE_COLOR, dmy, fmtPrice, sgnVi, stageRuns, stageTone, type StageTone } from "./cycle3dGeometry";
 
 export const TRAIL_WEEKS = 26;
 const W = 320, H = 320, PAD = 34;
@@ -112,3 +112,39 @@ export function ScenarioPanel({ structure }: { structure: StructureView }) {
   );
 }
 
+
+export interface StageSpan { tone: StageTone; weeks: number; from: string | null; to: string; ongoing: boolean; beforeWindow: boolean }
+
+/** Thời gian từng giai đoạn trong cửa sổ, mới nhất trước. Số tuần lấy từ tuổi giai đoạn của lõi (tính trên toàn bộ lịch sử đã nạp),
+ *  nên một giai đoạn bắt đầu trước cửa sổ vẫn có độ dài thật. Bỏ đoạn khởi động (GĐ0). */
+export function stageSpans(weeks: readonly (StructureWeek | undefined)[], dates: readonly string[], max = 6): StageSpan[] {
+  const runs = stageRuns(weeks).filter((r) => r.tone !== "GD0");
+  return runs.slice(-max).reverse().map((r) => {
+    const age = weeks[r.i1]?.age ?? r.i1 - r.i0 + 1, start = r.i1 - age + 1;
+    return { tone: r.tone, weeks: age, from: start >= 0 ? dates[start] ?? null : null, to: dates[r.i1], ongoing: r.i1 === weeks.length - 1, beforeWindow: start < 0 };
+  });
+}
+
+export function StageTimeline({ weeks, dates }: { weeks: readonly (StructureWeek | undefined)[]; dates: readonly string[] }) {
+  const spans = stageSpans(weeks, dates);
+  if (!spans.length) return null;
+  return (
+    <section className="space-y-1.5 rounded-lg border border-slate-800/60 bg-q-surface p-2 text-[11px]" aria-label="Thời gian các giai đoạn" data-testid="c3d-timeline">
+      <div className="flex flex-wrap items-baseline justify-between gap-1">
+        <span className="font-semibold text-slate-200">Thời gian các giai đoạn</span>
+        <span className="rounded-full border border-slate-700/60 px-1.5 py-0.5 text-slate-400">Mô tả, chưa kiểm định</span>
+      </div>
+      <ul className="space-y-0.5">
+        {spans.map((sp) => (
+          <li key={`${sp.tone}-${sp.to}`} className="flex flex-wrap items-baseline gap-x-1.5" data-testid="c3d-span">
+            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: TONE_COLOR[sp.tone] }} aria-hidden="true" />
+            <span className="text-slate-200">{STAGE_VI[sp.tone]}</span>
+            <span className="font-mono text-slate-300">{sp.weeks} tuần</span>
+            <span className="text-slate-500">{sp.beforeWindow ? `bắt đầu trước ${dmy(dates[0])}` : sp.from ? `từ ${dmy(sp.from)}` : ""}{sp.ongoing ? ", đang diễn ra" : ` đến ${dmy(sp.to)}`}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="leading-snug text-slate-500">Độ dài tính bằng tuần đã đóng, kể cả phần trước cửa sổ 104 tuần. Đây là thời gian đã qua; cửa sổ thời gian dự kiến chỉ hiện khi giả thuyết thời gian đã kiểm định.</p>
+    </section>
+  );
+}
