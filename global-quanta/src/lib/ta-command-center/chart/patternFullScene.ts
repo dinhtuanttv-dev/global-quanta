@@ -19,7 +19,6 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   const idx = new Map(all.map((d, i) => [d, i]));
   const has = (d: string | null | undefined): d is string => !!d && idx.has(md(d));
   const I = (d: string) => idx.get(md(d))!;
-  const lastI = chartDates.length - 1;
   const bull = p.dir === "bull", c = bull ? GQ_COLORS.bull : GQ_COLORS.bear, pr = LABEL_PRIORITY.user, INK = "#e2e8f0";
   const bo = p.breakout && has(p.breakout.date) ? I(p.breakout.date) : null;
 
@@ -29,9 +28,9 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
     const i0 = I(l.d0), i1 = I(l.d1);
     out.push({ kind: "segment", a: { t: md(l.d0), price: l.p0 }, b: { t: md(l.d1), price: l.p1 }, color: INK, width: 1.5 });
     out.push({ kind: "text", t: md(l.d0), price: l.p0, dy: -8, label: { text: l.name, color: "#cbd5e1", priority: pr - 4 } });
-    // Kéo dài: tới điểm phá vỡ (như Bộ lọc); chưa phá vỡ -> tới nến cuối + 5 phiên tương lai (biên đang chờ phá).
-    const to = bo != null ? bo : Math.min(all.length - 1, lastI + 5);
-    if (i1 !== i0 && to > i1) out.push({ kind: "segment", a: { t: md(l.d1), price: l.p1 }, b: { t: all[to], price: l.p0 + ((l.p1 - l.p0) * (to - i0)) / (i1 - i0) }, color: rgba(INK, 0.7), width: 1, dash: [3, 3] });
+    // Kéo dài: CHỈ tới điểm phá vỡ, như PringSketch của Bộ lọc (SN5-A / Q1 16/12/2026: bỏ đoạn kéo +5 phiên khi chưa phá vỡ).
+    const to = bo;
+    if (to != null && i1 !== i0 && to > i1) out.push({ kind: "segment", a: { t: md(l.d1), price: l.p1 }, b: { t: all[to], price: l.p0 + ((l.p1 - l.p0) * (to - i0)) / (i1 - i0) }, color: rgba(INK, 0.7), width: 1, dash: [3, 3] });
   }
   if (p.curve && has(p.curve.startDate)) {
     const i0 = I(p.curve.startDate), pts = [];

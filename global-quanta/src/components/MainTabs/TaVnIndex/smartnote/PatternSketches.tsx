@@ -50,7 +50,7 @@ export function ActualSvg({ s, dir, ticker }: { s: Sketch; dir: "bull" | "bear";
         </g>
       ))}
       {s.lines.map(([a, b, c2, d], i) => <line key={i} x1={X(a)} y1={Y(b)} x2={X(c2)} y2={Y(d)} stroke="#2962FF" strokeWidth={1.5} />)}
-      {s.points.length >= 2 && <polyline points={s.points.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} fill="none" stroke={c} strokeWidth={1.8} strokeLinejoin="round" />}
+      {s.connect && s.points.length >= 2 && <polyline points={s.points.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} fill="none" stroke={c} strokeWidth={1.8} strokeLinejoin="round" />}
       {s.points.map((p, i) => (
         <g key={i}>
           <circle cx={X(p.x)} cy={Y(p.y)} r={2.2} fill={c} />

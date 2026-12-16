@@ -26,11 +26,11 @@ describe("patternFullSceneItems", () => {
     expect(labels).toMatch(/Xác nhận/);
     expect(it.some((x) => x.kind === "poly" && x.nodeLabels?.join() === "Đỉnh 1,Đáy 1")).toBe(true);
   });
-  it("chưa phá vỡ: biên kéo nét đứt sang vùng tương lai (nến cuối + 5)", () => {
+  it("chưa phá vỡ: KHÔNG kéo dài biên (như PringSketch của Bộ lọc — SN5-A / Q1 16/12/2026)", () => {
     const p = pattern({ breakout: null, lines: [{ name: "Biên dưới", i0: 0, p0: 95, i1: 50, p1: 97, d0: day(0), d1: day(50) }] });
     const segs = patternFullSceneItems(p, dates).filter((x) => x.kind === "segment") as Extract<ReturnType<typeof patternFullSceneItems>[number], { kind: "segment" }>[];
-    expect(segs[1].dash).toEqual([3, 3]);
-    expect(segs[1].b.t > dates[dates.length - 1]).toBe(true);
+    expect(segs).toHaveLength(1);
+    expect([segs[0].a.t, segs[0].b.t]).toEqual([day(0), day(50)]);
   });
   it("khung tuần: ngày Gateway quy về thứ Hai của tuần", () => {
     const mondays = ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];

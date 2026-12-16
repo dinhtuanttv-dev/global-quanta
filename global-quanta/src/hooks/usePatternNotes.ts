@@ -9,7 +9,7 @@ export type NoteSource = "patterns" | "camslim" | "base-breakout" | "sepa" | "co
 export interface NotePoint { label: string; date: string; price: number }
 export interface NoteLine { label: string; a: { date: string; price: number }; b: { date: string; price: number } }
 export interface NoteZone { label: string; from: string; to: string | null; low: number; high: number }
-export interface NoteLevel { label: string; kind: "pivot" | "stop" | "target" | "entry" | "invalid"; price: number }
+export interface NoteLevel { label: string; kind: "pivot" | "stop" | "target" | "entry" | "invalid" | "ref"; price: number }
 export interface NoteRatio { label: string; value: number; unit: string; norm: string | null; ok: boolean | null }
 export interface NoteModel {
   id: string; source: NoteSource; sourceLabel: string; template: string; title: string; family: string | null; timeframe: "D" | "W";
@@ -19,6 +19,10 @@ export interface NoteModel {
   footprint?: string | null; evidence: string | null;
   /** CAN SLIM v2 (CH3): hình học cốc tay cầm đầy đủ để vẽ lên chart. */
   cup?: CupGeometry;
+  /** SN5-A: false = các điểm KHÔNG nối thành đường gấp khúc (VD VCP: mỗi nhịp là một đoạn riêng trong `lines`). Mặc định nối. */
+  connect?: boolean;
+  /** SN5-A: ngày quét của nguồn, cơ sở giá của dòng kết quả, và cờ "cũ hơn phiên dữ liệu của chart". */
+  asOf?: string | null; priceBasis?: string | null; stale?: boolean;
 }
 /** Nến gọn [ngày, mở, cao, thấp, đóng, KL] (khung tuần thêm ngày đầu tuần). */
 export type NoteBar = [string, number, number, number, number, number, string?];
@@ -26,6 +30,8 @@ export interface PatternNotesDoc {
   symbol: string; engine: string; dataAsOf: string | null; priceBasis: string | null;
   hits: { source: NoteSource; label: string; count: number }[]; models: NoteModel[];
   bars: { daily: NoteBar[]; weekly: NoteBar[] }; disclaimer: string;
+  /** SN5-A: nguồn bị bỏ qua vì dữ liệu quét không đọc được. */
+  warnings?: string[];
 }
 
 export function usePatternNotes(symbol: string | null) {
