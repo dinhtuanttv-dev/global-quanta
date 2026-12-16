@@ -2,6 +2,7 @@
 // Hồ sơ 360°. Mẫu chuẩn __fixtures__/priceActionCard.main.json sinh bằng mã trên main 6b2b0395 (trước PA1), cùng chuỗi nến, cùng giờ.
 // PA2 cập nhật CÓ CHỦ ĐÍCH đúng 2 ca 14:00 (sửa F1, xem PriceActionF1.test.tsx): "HOSE đã đóng|sameDay14h" (n phiên trước +1),
 // "HNX|sameDay14h" (bỏ XÁC NHẬN khi nến chưa đóng). 16 ca còn lại vẫn trùng bản của main.
+// pa-book-2.0.1 (F4) sinh lại: so với bản trên, chỉ khác chuỗi phiên bản engine (đã kiểm 18/18 ca sau khi thay 2.0.1 -> 2.0.0).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { readFileSync, writeFileSync } from "node:fs";

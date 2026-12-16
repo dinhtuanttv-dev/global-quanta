@@ -69,7 +69,7 @@ function SideBox({ title, side, unit, testid, onJump, note }: { title: string; s
       {rows.length ? <div className="space-y-1.5">{rows.map((v) => <SetupRow key={v.setup.id} v={v} unit={unit} onJump={onJump} />)}</div>
         : <p className="text-[11px] text-slate-500">Không có setup đang chờ hoặc vừa kích hoạt.</p>}
       {side.hiddenInconsistent > 0 && <p className="mt-1.5 text-[10.5px] text-amber-300" data-testid={`${testid}-hidden`}>
-        Ẩn {side.hiddenInconsistent} setup có mức kích hoạt / cắt lỗ không nhất quán (inside bar / NR7 chiều bán — lỗi engine đã ghi nhận, chờ sửa).
+        Ẩn {side.hiddenInconsistent} setup có mức kích hoạt / cắt lỗ không nhất quán (lớp bảo vệ hiển thị).
       </p>}
       {note && <p className="mt-1.5 text-[10.5px] text-slate-500">{note}</p>}
     </div>

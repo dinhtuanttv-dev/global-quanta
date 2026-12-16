@@ -54,6 +54,8 @@ describe("analyzeMarketPriceAction", () => {
   });
 });
 
+// pa-book-2.0.1 (F4) sinh lại mẫu chuẩn: bằng chứng + setup (chiều mua) trùng bản 2.0.0 ở 24/24 ca ngoài chuỗi phiên bản;
+// dấu băm kết quả đầy đủ đổi ở 20 ca vì có setup BÁN từ inside bar / NR7 (đúng phạm vi F4).
 describe("Phòng họp AI (observeResearchPrice) giữ nguyên đầu ra so với main 6b2b0395", () => {
   it("24 trường hợp (6 mã × đã đóng / 14:00 / 15:15 / nến dở) trùng mẫu chuẩn", () => {
     const FIXTURE = resolve(process.cwd(), "src/lib/price-action/__fixtures__/priceObservation.main.json");

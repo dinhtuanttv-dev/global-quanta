@@ -19,9 +19,8 @@ export interface PaSideView {
 }
 
 /**
- * F4 (PA2, 16/12/2026): inside bar / NR7 là mẫu hai chiều nhưng engine pa-book-2 đặt kích hoạt = đỉnh, cắt lỗ = đáy cho MỌI chiều;
- * setup BÁN tiếp diễn dùng nguyên hai mức đó nên bị ngược (kích hoạt trên, cắt lỗ dưới). Chiều mua đúng. Engine không sửa ở đây
- * (đổi công thức cần chủ dự án duyệt) — tab chỉ ẩn setup có mức không nhất quán và ghi số đã ẩn.
+ * F4 (PA2, 16/12/2026): ở pa-book-2.0.0, setup BÁN từ inside bar / NR7 (mẫu hai chiều) bị ngược mức (kích hoạt trên, cắt lỗ dưới).
+ * Đã sửa trong engine ở pa-book-2.0.1 (setups.ts). Hàm này giữ làm lớp bảo vệ hiển thị: ẩn setup có mức không nhất quán và ghi số đã ẩn.
  */
 export function setupLevelsConsistent(s: PASetup): boolean {
   if (s.entryReference == null || s.invalidationLevel == null) return true;
