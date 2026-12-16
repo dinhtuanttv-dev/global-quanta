@@ -87,8 +87,8 @@ Quy ước:
 
 | Bước | Nội dung | Tệp chính |
 |---|---|---|
-| **A1** | Tài liệu này, hai công tắc, hợp đồng thẻ + bảng nhãn + kiểm zod. Chưa đổi hành vi. | `backend/src/market/featureFlags.js`, `src/hooks/useMarketFeatures.ts`, `src/components/genie/core/cards.ts`, `core/types.ts` |
-| A2 | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật. | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
+| **A1** (#566, LIVE 16/12) | Tài liệu này, hai công tắc, hợp đồng thẻ + bảng nhãn + kiểm zod. Chưa đổi hành vi. | `backend/src/market/featureFlags.js`, `src/hooks/useMarketFeatures.ts`, `src/components/genie/core/cards.ts`, `core/types.ts` |
+| **A2** | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật (chi tiết §7). | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
 | A3 | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước. | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
 | A4 | Micro tiếng Việt (C8, R49). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
 | A5 | Ghim so sánh 2 thẻ, cảnh báo giá trên thẻ, gợi ý hỏi tiếp. | `stage/CompareCards.tsx`, `core/followUps.ts` (mới), `api.ts` |
@@ -104,3 +104,35 @@ Quy ước:
 - Công tắc tắt (mặc định), Gateway cũ hoặc lỗi tải công tắc thì sân khấu, hỏi đáp, giọng đọc, điều ước, dẫn đường y như main. Kiểm bằng test và E2E.
 - Mỗi PR: tsc 0 lỗi; `lint:ui` không nâng trần (gradient vẫn ở mức 55); vitest; backend test.
 - Bật công tắc trên Railway cần câu cho phép riêng của chủ dự án.
+
+## 7. A2: thẻ trên Gateway
+
+- `cardsFor` chỉ dựng thẻ cho hai ý định.
+  - `TICKER` (mã có trong dữ liệu Elite): thẻ mã.
+  - `MARKET`: thẻ thị trường.
+  - Câu khác có `cards: []`.
+- Thẻ dựng sau bước điều phối, từ cùng tài liệu Elite HL và topbar mà câu trả lời đã dùng (R43). Văn bản câu trả lời không đổi.
+- **Thẻ mã đang giữ:**
+  - các dòng:
+    - Elite HL (hạng, lớp), THĂM DÒ;
+    - vị trí giá PZ-v2 kèm vùng mua, MÔ TẢ;
+    - RRG ngành, MÔ TẢ;
+    - mức dừng kèm khoảng cách, QUY TẮC KINH NGHIỆM;
+    - lãi/lỗ từ phiên vào, DỮ KIỆN (khi có).
+  - Rủi ro chính lấy từ `riskOf`, cùng thứ tự với khay điều ước: pháp lý vàng, rồi cảnh báo, rồi mức dừng. Mức đỏ ghi pháp lý.
+- **Thẻ mã chưa giữ:** nơi đứng (hàng chờ, theo dõi, ứng viên…), hạng HL, lý do chưa vào danh mục, PZ nếu có.
+- **Thẻ thị trường:**
+  - các dòng:
+    - VN-Index, DỮ KIỆN;
+    - độ rộng trong phiên, DỮ KIỆN;
+    - thanh khoản so với 20 phiên, MÔ TẢ;
+    - chế độ Elite HL, MÔ TẢ;
+    - cấu trúc kỳ hạn VIX, MÔ TẢ.
+  - Khi hai thước đo chế độ không cùng hướng, ghi chú "không gộp" (R11).
+- **Công tắc:**
+  - `features()` lấy từ `getMarketRuntime().features`.
+  - Tắt, không truyền, lỗi hoặc giá trị lạ: `/ask` trả đúng như main, không có trường `cards`.
+  - Sổ hỏi đáp ghi trước khi gắn thẻ, nên nội dung ghi sổ không đổi.
+- **Test:**
+  - `backend/test/genieCards.test.js`: 7 test trên fixture prod ngày 10/12.
+  - `src/components/genie/core/cardsContract.test.ts`: mọi thẻ Gateway dựng từ fixture phải lọt bộ kiểm zod. Đã thử cài một loại nhãn sai: test báo lỗi.

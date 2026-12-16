@@ -3,8 +3,10 @@ import { buildWishes } from "./wishRules.js";
 import { computeMood } from "./moodRules.js";
 import { answer, extractTicker, knownTickers } from "./askRouter.js";
 import { orchestrate } from "../brain/orchestrator.js";
+import { cardsFor } from "./cards.js";
 
-export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger = null, librarian = null, deep = null, auditor = null, qa = null, now = Date.now, log = console, moodTtlMs = 5_000, vnTtlMs = 3_600_000 }) {
+// features(): công tắc Gateway (featureFlags.js). Không truyền / lỗi → mặc định của main (không có thẻ).
+export function createGenieService({ getDecision, getTopbar, getVnCloses, features = null, ledger = null, librarian = null, deep = null, auditor = null, qa = null, now = Date.now, log = console, moodTtlMs = 5_000, vnTtlMs = 3_600_000 }) {
   let wishMemo = null, moodMemo = null, vnMemo = null, moodInflight = null;
 
   async function decisionDoc() {
@@ -66,7 +68,14 @@ export function createGenieService({ getDecision, getTopbar, getVnCloses, ledger
       const q = String(question ?? "").slice(0, 300);
       const r = await orchestrate({ question: q, a, librarian, heldHl, tickersIn: tk?.known ? [tk.ticker] : [], today: doc?.date ?? undefined, log, deep, userId });
       try { auditor?.ask(r.tier); qa?.record(q, r); } catch { /* sổ chất lượng không được làm hỏng câu trả lời */ }
-      return r;
+      // A2 (docs/than-den/07): thẻ dữ liệu chỉ khi FEATURE_GENIE_CHAT_V2 bật; tắt → trả đúng như main (không có trường cards).
+      let chatV2 = false;
+      try { chatV2 = features?.()?.genieChatV2 === true; } catch { chatV2 = false; }
+      if (!chatV2) return r;
+      let cards = [];
+      try { cards = cardsFor(r, { decision: doc, built, mood: m, topbar: moodMemo?.topbar ?? null, ticker: tk?.known ? tk.ticker : null }); }
+      catch (e) { log.warn?.(`[genie] thẻ: ${e.message}`); cards = []; }
+      return { ...r, cards };
     },
     /** Sức khoẻ hỏi đáp: bậc C bật/tắt, ngân sách hôm nay, sổ QA-r1 (không có dữ liệu cá nhân). */
     async health() {

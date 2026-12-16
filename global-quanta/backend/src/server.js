@@ -577,6 +577,7 @@ const getGenieService = () => (genieService ??= createGenieService({
   getDecision: getEliteDecision,
   getTopbar: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
   getVnCloses: async () => (await getMarketRuntime().service.getOhlcv({ symbol: "VNINDEX", range: "2y" })).bars.filter((b) => !b.partial && b.close > 0).map((b) => b.close),
+  features: () => getMarketRuntime().features, // A2: FEATURE_GENIE_CHAT_V2 → thẻ dữ liệu trong /ask
   ledger: createWishLedger({ store: getMarketRuntime().store, adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses }),
   librarian: createLibrarian({ getVault: () => getBrainVault() }), // B3: Thủ thư đọc kho Bộ não (khai báo phía dưới, gọi lười)
   // B4: bậc C (Gemini miễn phí, 1 lượt/câu, chỉ người đã đăng nhập) + Giám sát QA-r1 + lưu hỏi đáp ẩn danh vào 70-Hoi-dap.
