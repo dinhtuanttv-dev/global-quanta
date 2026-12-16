@@ -266,3 +266,14 @@
   .gn-card-close { font-size: 24px; }
   .gn-act { min-height: 44px; }
 }
+
+/* A4 (docs/than-den/07 C8, R49): micro — lời báo trước lần đầu, mã nghe được để xác nhận. Không hào quang, không sóng âm giả. */
+.genie-dock { position: relative; }
+.gn-mic[data-state="listening"] { border-color: var(--q-line-3); color: var(--q-text); }
+.gn-voice-note { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 2; padding: 12px 14px; border-radius: 16px; background: var(--ta-glass-1); border: 1px solid var(--q-line-2); box-shadow: var(--ta-shadow); display: grid; gap: 8px; }
+.gn-voice-note p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--q-text-2); }
+.gn-voice-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.gn-voice-err { position: absolute; right: 0; top: calc(100% + 4px); font-size: 11px; color: #ffb547; }
+.gn-voice-heard { max-width: 860px; width: 100%; margin: -2px auto 0; font-size: 12px; color: var(--q-text-3); }
+.gn-voice-heard b { color: var(--q-text); letter-spacing: 0.04em; }
+@media (max-width: 767px) { .gn-mic { min-width: 44px; min-height: 44px; } }
