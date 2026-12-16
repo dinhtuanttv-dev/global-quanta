@@ -10,18 +10,16 @@
 //                      trục Y cấu trúc / Z động lượng, RS so VN-Index) và nạp 5 năm nến cho chi tiết. Mặc định TẮT: chi tiết y như main.
 //   FEATURE_IHS=1      bật bộ lọc Vai đầu vai ngược (IH3, 16/12/2026, docs/ihs): job scanStrategies quét thêm "ihs" (KV strategies:ihs),
 //                      route /api/market/strategies/ihs. Mặc định TẮT: route 404, danh sách bộ lọc + mọi kết quả khác y như main.
-//   FEATURE_PA_DOCK=1  tab con "Price Action" thay "Chỉ báo" dưới chart Kỹ thuật (PA2, 16/12/2026, docs/price-action-dock). Chỉ giao diện
-//                      đọc cờ này; Gateway không có job / route riêng. Mặc định TẮT: tab "Chỉ báo" y như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", paDock: "FEATURE_PA_DOCK" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, paDock: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, paDock: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }

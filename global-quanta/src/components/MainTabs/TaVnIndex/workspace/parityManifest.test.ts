@@ -37,13 +37,13 @@ describe("SC0 — bản kê bảo toàn tính năng", () => {
     }
   });
 
-  it("mọi selector có đường mở (REVEAL) hợp lệ hoặc luôn hiển thị; 57 tính năng cũ vẫn còn trong bản kê", () => {
+  it("mọi selector có đường mở (REVEAL) hợp lệ hoặc luôn hiển thị; 56 tính năng cũ vẫn còn trong bản kê (PA5 gỡ thẻ RSI / MACD / ADX của tab Chỉ báo theo Q1)", () => {
     const old = ["ticker-selector", "ticker-change", "price-basis", "tf-note", "chart-canvas", "chart-keys", "chart-pin", "confluence", "draw-trendline", "draw-zone", "draw-fib", "draw-fibtime",
-      "fib-ext", "draw-saved", "draw-clear", "smart-note", "smc-panel", "vsa-panel", "backtest", "orderflow-panel", "oscillators", "signal-log", "elliott-pro", "elliott-pro-tabs",
+      "fib-ext", "draw-saved", "draw-clear", "smart-note", "smc-panel", "vsa-panel", "backtest", "orderflow-panel", "signal-log", "elliott-pro", "elliott-pro-tabs",
       "elliott-edit", "elliott-history", "elliott-alerts", "elliott-book", "structure-open", "structure-modes", "structure-replay", "structure-chip", "handoff-structure"];
     const ids = new Set(PARITY_MANIFEST.map((x) => x.id));
     for (const id of old) expect(ids.has(id), id).toBe(true);
-    expect(PARITY_MANIFEST.filter((x) => !("since" in x) || x.since === "SC0").length).toBeGreaterThanOrEqual(57);
+    expect(PARITY_MANIFEST.filter((x) => !("since" in x) || x.since === "SC0").length).toBeGreaterThanOrEqual(56);
   });
 
   it("mọi lớp đang hiện trên thanh công tắc đều có dòng kiểm; công cụ vẽ trỏ đúng data-tool", () => {

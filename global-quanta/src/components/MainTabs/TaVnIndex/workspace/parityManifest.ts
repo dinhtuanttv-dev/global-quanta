@@ -18,7 +18,7 @@ export type ParityCheck =
   | { kind: "tabs"; sel: string; min: number }
   | { kind: "custom"; name: "ticker" | "pin" | "structureEvent" | "drawSaved" | "clearAll" | "countSave" | "preset" | "palette" | "range" | "undoRedo" | "selectDelete" | "dragMove" | "objectHide" | "png" | "classic" | "inspector" | "paneClose" | "patternHighlight" };
 
-export interface ParityItem { id: string; group: ParityGroup; feature: string; now: string; target: ParityTarget; check: ParityCheck; since?: "SC0" | "SC1" | "SC2" | "SC3" | "SC4" | "T3" | "T4" | "T5" | "T6a" | "T6b" | "C11" | "SN2" | "PhaB" }
+export interface ParityItem { id: string; group: ParityGroup; feature: string; now: string; target: ParityTarget; check: ParityCheck; since?: "SC0" | "SC1" | "SC2" | "SC3" | "SC4" | "T3" | "T4" | "T5" | "T6a" | "T6b" | "C11" | "SN2" | "PhaB" | "PA5" }
 
 /** Bố cục khi kiểm: "docked" (bảng chi tiết cố định), "drawer" / "off" (ngăn kéo), "mobile" (thanh hành động + bảng trượt). */
 export type LayoutMode = "docked" | "drawer" | "off" | "mobile";
@@ -53,7 +53,7 @@ export const REVEAL: { match: RegExp; by: Partial<Record<LayoutMode | "any", str
   { match: /smc-panel|vsa-panel|wyckoff/, by: DOCK("methods") },
   { match: /backtest-panel|backtest-intraday/, by: DOCK("backtest") },
   { match: /orderflow-panel/, by: DOCK("flow") },
-  { match: /oscillator-panel/, by: DOCK("indicators") },
+  { match: /pa-dock/, by: DOCK("priceaction") },
   { match: /signal-log/, by: DOCK("log") },
   { match: /elliott-pro-panel|elliott-pro-tab|elliott-edit|elliott-count|elliott-alerts|elliott-pro-book/, by: DOCK("elliott") },
   { match: /structure-panel|data-structure-mode|structure-replay/, by: DOCK("structure") },
@@ -85,7 +85,7 @@ export const PARITY_MANIFEST = [
   LAYER("wyckoff", "Wyckoff · vùng nén (v2)", "Lớp & pane"), LAYER("corporate", "Sự kiện quyền ■", "Lớp & pane"),
   LAYER("pring", "Mô hình giá (Pring)", "Lớp & pane"), LAYER("wyckoffPro", "Wyckoff Pro (thử nghiệm · mô tả, 04/12)", "Lớp & pane"), LAYER("wyckoffProFailed", "Wyckoff Pro · cấu trúc thất bại (04/12)", "Lớp & pane"),
   LAYER("structure", "Cấu trúc MTF (lớp + bảng)", "Lớp & pane", false, "[data-testid=structure-panel]"),
-  LAYER("priceAction", "Price Action (pa-book-2 · sau FEATURE_PA_DOCK, 16/12)", "Lớp & pane"),
+  LAYER("priceAction", "Price Action (pa-book-2, 16/12)", "Lớp & pane"),
   LAYER("elliottPro", "Elliott Pro (lớp + chip 3 chế độ)", "Lớp & pane", false, "[data-testid=elliott-pro-chip]"),
   LAYER("elliottV4", "Elliott v4 (nhãn bậc tuyệt đối · vô hiệu · vùng mục tiêu)", "Lớp & pane"),
   LAYER("elliottMine", "Elliott của tôi (cách đếm chỉnh tay)", "Lớp & pane"),
@@ -112,7 +112,9 @@ export const PARITY_MANIFEST = [
   { id: "vsa-panel", group: "analysis", feature: "Thẻ VSA", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=vsa-panel]" } },
   { id: "backtest", group: "analysis", feature: "Event study CHoCH (khung D/W/M)", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=backtest-panel]" } },
   { id: "orderflow-panel", group: "analysis", feature: "Bảng Order Flow / Khối ngoại", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=orderflow-panel]" } },
-  { id: "oscillators", group: "analysis", feature: "RSI / MACD / ADX", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=oscillator-panel]" } },
+  // PA5 (16/12/2026, docs/price-action-dock): thẻ RSI / MACD / ADX + MS-GARCH của tab "Chỉ báo" đã gỡ (pane RSI / MACD / ADX và lớp MS-GARCH vẫn còn);
+  // tab "Price Action" thay ở cùng vị trí.
+  { id: "price-action-dock", group: "analysis", feature: "Tab Price Action (pa-book-2: setup, vùng, mẫu nến, đỉnh/đáy, thống kê, cảnh báo)", now: "(mới, thay tab Chỉ báo)", target: "Dock", check: { kind: "visible", sel: "[data-testid=pa-dock]" }, since: "PA5" },
   { id: "signal-log", group: "analysis", feature: "Nhật ký tín hiệu (AI Signal Log)", now: "Cuối phần chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=signal-log]" } },
   // ---- Elliott Pro
   { id: "elliott-pro", group: "elliott", feature: "Bảng Elliott Pro", now: "Dưới chart", target: "Dock", check: { kind: "visible", sel: "[data-testid=elliott-pro-panel]" } },

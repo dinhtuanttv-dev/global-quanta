@@ -21,9 +21,8 @@ export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: Laye
   { id: "drawings", label: "Hình vẽ tay", hint: "Hiện / ẩn nhóm hình bạn đã vẽ", keys: ["trendline", "demandzone", "elliott"] },
 ];
 
-export default function LayerMenu({ state, onToggle, dense = false, settings, hidden }: {
+export default function LayerMenu({ state, onToggle, dense = false, settings }: {
   state: LayerState; onToggle: (k: LayerKey) => void; dense?: boolean;
-  /** Lớp ẩn khỏi menu (lớp sau công tắc tính năng đang tắt, VD priceAction khi FEATURE_PA_DOCK tắt). */ hidden?: ReadonlySet<LayerKey>;
   /** R5: tham số chỉ báo (chu kỳ, ngưỡng, kiểu tính, neo AVWAP). */ settings?: ComponentProps<typeof IndicatorSettingsForm>;
 }) {
   return (
@@ -35,7 +34,7 @@ export default function LayerMenu({ state, onToggle, dense = false, settings, hi
             {!dense && <span className="text-[10px] text-slate-500 truncate">{g.hint}</span>}
           </div>
           <div className="grid grid-cols-2 gap-1">
-            {g.keys.filter((key) => !hidden?.has(key)).map((key) => (
+            {g.keys.map((key) => (
               <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={state[key]} data-layer={key}
                 className={`ws-toggle ${state[key] ? "ws-toggle-on" : ""}`}>
                 <span className="ws-switch" aria-hidden><span /></span>
