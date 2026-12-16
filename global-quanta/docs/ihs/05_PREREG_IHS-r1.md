@@ -165,7 +165,13 @@ Chạy tổ hợp đã chọn **một lần** trên bộ kiểm tra. **ĐẠT** 
   - chương trình chết giữa chừng thì ghi nhận là gián đoạn; chỉ chạy lại khi lỗi thuộc hạ tầng (mạng, hết bộ nhớ) và chưa in con số nào, kèm ghi chú.
 - Bộ phát triển được chạy lại khi sửa lỗi script. Mọi lần chạy đều được ghi vào nhật ký thử nghiệm ([02_THU_VIEN_Y_TUONG.md](02_THU_VIEN_Y_TUONG.md)).
 
-**Mã băm dữ liệu chụp:** _(điền khi chụp)_
+**Mã băm dữ liệu chụp:** `0f0192ad3fd55934ddfeec69c36b21905f84a64b5e18e300372381f3f1688cd8`
+
+- Bộ `snap-2026-12-15-v2` (Phụ lục A12): chụp 16/12/2026, phiên cuối 15/12/2026, 267 mã, 269 tệp, không mã nào tải lỗi.
+- Mã băm universe: `69f8c62005b314b9840ba1aaca2e19587d4bf6d8b3df8c1b73e81212fa3c4897`.
+- Chất lượng:
+  - 691.014 dòng nguồn: 0 dòng sai, 0 ngày trùng, 72 dòng sửa H/L, 0 `nmValue` thiếu, 0 dòng bị loại khi kiểm;
+  - VN-Index thiếu 2 phiên 23/01/2018 và 24/01/2018 (136 nến cổ phiếu). Lệnh đi qua hai ngày này bị loại và đếm `noIndex` (A5).
 
 ## 12. Rủi ro đã biết
 
