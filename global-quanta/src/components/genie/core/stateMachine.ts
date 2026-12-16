@@ -19,7 +19,8 @@ export function step(s: SmSnapshot, e: SmEvent, now: number): SmSnapshot {
   const go = (state: GenieState, user = false): SmSnapshot => (state === s.state ? s : { state, since: now, lastInput: user ? now : s.lastInput });
   switch (e.type) {
     case "SUMMON": return s.state === "dormant" || s.state === "returning" || s.state === "offline" ? go("summoning", true) : { ...s, lastInput: now };
-    case "DISMISS": return isAwake(s.state) || s.state === "summoning" ? go("returning", true) : s;
+    // "offline" (khói xám khi Gateway báo dữ liệu cũ, vd ban đêm) cũng phải đóng được bằng X / Esc / dẫn đường (lỗi có từ #522, sửa 16/12).
+    case "DISMISS": return isAwake(s.state) || s.state === "summoning" || s.state === "offline" ? go("returning", true) : s;
     case "INPUT": return { ...s, lastInput: now };
     case "OFFLINE": return e.offline ? (s.state === "dormant" ? s : go("offline")) : s.state === "offline" ? go("idle") : s;
     case "SET": {

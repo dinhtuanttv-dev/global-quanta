@@ -88,8 +88,8 @@ Quy ước:
 | Bước | Nội dung | Tệp chính |
 |---|---|---|
 | **A1** (#566, LIVE 16/12) | Tài liệu này, hai công tắc, hợp đồng thẻ + bảng nhãn + kiểm zod. Chưa đổi hành vi. | `backend/src/market/featureFlags.js`, `src/hooks/useMarketFeatures.ts`, `src/components/genie/core/cards.ts`, `core/types.ts` |
-| **A2** | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật (chi tiết §7). | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
-| A3 | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước. | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
+| **A2** (#567, LIVE 16/12) | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật (chi tiết §7). | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
+| **A3** | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước (chi tiết §8). | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
 | A4 | Micro tiếng Việt (C8, R49). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
 | A5 | Ghim so sánh 2 thẻ, cảnh báo giá trên thẻ, gợi ý hỏi tiếp. | `stage/CompareCards.tsx`, `core/followUps.ts` (mới), `api.ts` |
 | A6 | Hiệu năng điện thoại, huỷ lượt cũ, kiểm thử hồi quy, E2E. | `stage/scene.ts`, `api.ts`, `scripts/e2e/genie-chat.e2e.mjs` |
@@ -136,3 +136,35 @@ Quy ước:
 - **Test:**
   - `backend/test/genieCards.test.js`: 7 test trên fixture prod ngày 10/12.
   - `src/components/genie/core/cardsContract.test.ts`: mọi thẻ Gateway dựng từ fixture phải lọt bộ kiểm zod. Đã thử cài một loại nhãn sai: test báo lỗi.
+
+## 8. A3: giao diện hội thoại
+
+- `GenieStage` đọc `genieChatV2` từ `useMarketFeatures`. Khi tắt, mọi nhánh giữ đúng mã cũ: phụ đề, khay điều ước, tự dẫn đường, vòng sáng bậc C.
+- Khi bật:
+  - Mỗi câu hỏi thêm một lượt vào `core/thread.ts`, tối đa 20 lượt, xoá khi đóng sân khấu. Lượt gồm:
+    - câu hỏi, câu trả lời;
+    - "Cách trả lời: …" bằng chữ (C5);
+    - nguồn;
+    - thẻ (`AnswerCard`);
+    - nút "Mở phân tích …" / "Xem khay điều ước" / "Mở Đèn nhớ".
+  - Không tự chuyển tab hay bảng phụ. Chỉ dẫn đường khi người dùng bấm nút (C6).
+  - Không có vòng sáng riêng cho bậc C (`data-tier` trống, `setTier(null)`).
+  - Lượt đang chờ chỉ ghi "Đang trả lời…" (R47). Câu trả lời về muộn gắn đúng lượt theo id.
+  - Đã có lượt hỏi thì cảnh thu còn 170 px (điện thoại 120 px) và hội thoại chiếm phần còn lại. Nút "Hội thoại" trên đầu sân khấu đưa về danh sách lượt hỏi.
+- **Thẻ:**
+  - giá đóng cửa chữ lớn;
+  - "Giá đóng cửa phiên dd/mm", chậm phiên thì ghi "chậm N phiên" màu hổ phách (R48);
+  - mỗi dòng một nhãn bằng chữ; "KHÔNG ĐẠT" viền hổ phách, không bao giờ xanh (R44);
+  - nền thẻ không đổi màu theo tín hiệu (R45).
+- **Khay điều ước:** nhãn nguồn dùng bảng chung `evidenceVi`. Với ba loại Gateway đang gửi, chữ không đổi.
+- **Sửa lỗi có từ #522** (không phụ thuộc công tắc):
+  - Khi khói ở trạng thái `offline` (Gateway báo dữ liệu cũ, ví dụ ban đêm), nút X, phím Esc và nút dẫn đường không đóng được sân khấu.
+  - Nguyên nhân:
+    - `DISMISS` bị bỏ qua ở `offline`;
+    - sân khấu chỉ đóng khi đã "chào", mà ở `offline` thì không bao giờ chào.
+  - Đã sửa trong `stateMachine.ts` và `GenieStage.tsx`. Test lỗi trên mã cũ. E2E chạy trên dinhtuan-ck (mã main) tái hiện được lỗi lúc khói prod đang `offline`.
+- **Kiểm tra:**
+  - `ChatThread.test.tsx`: 6 test.
+  - Thêm 1 test khay điều ước, lỗi trên mã cũ.
+  - Thêm 1 test máy trạng thái, lỗi trên mã cũ.
+  - E2E `scripts/e2e/genie-chat.e2e.mjs`, máy tính + điện thoại, hai chế độ, đều ĐẠT. `/ask` và `/features` trả cục bộ bằng chính mã Gateway trên fixture prod 10/12, để không phụ thuộc mạng hay giới hạn 30 lượt/giờ.

@@ -17,6 +17,12 @@ describe("máy trạng thái (đặc tả mục 9)", () => {
     s = step(s, { type: "DISMISS" }, 3000); expect(s.state).toBe("returning");
     s = step(s, { type: "TICK" }, 3000 + SM.returnMs); expect(s.state).toBe("dormant");
   });
+  it("khói offline (Gateway báo dữ liệu cũ, vd ban đêm): DISMISS vẫn đóng được -> returning -> dormant", () => {
+    let s = step(initial(0), { type: "SUMMON" }, 0);
+    s = step(s, { type: "OFFLINE", offline: true }, 100); expect(s.state).toBe("offline");
+    s = step(s, { type: "DISMISS" }, 200); expect(s.state).toBe("returning");
+    s = step(s, { type: "TICK" }, 200 + SM.returnMs); expect(s.state).toBe("dormant");
+  });
   it("guard 1,5 s cho sự kiện hệ thống; hành động người dùng bỏ qua guard", () => {
     let s = { state: "idle" as const, since: 0, lastInput: 0 };
     expect(step(s, { type: "SET", state: "alert" }, 1000).state).toBe("idle");
