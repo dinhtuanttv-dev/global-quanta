@@ -73,6 +73,15 @@ describe("WP0 — bộ nhãn Wyckoff", () => {
     expect(poolScores([r, b]).phaseAcc).toBeGreaterThan(0);
   });
 
+  it("exact (WY-r2, T-030): không làm tròn từng khung; mặc định vẫn làm tròn 3 chữ số như WY-r1", () => {
+    const g = F([S()]);
+    const dates = Array.from({ length: 220 }, (_, i) => day(i));
+    const pred: Prediction = { steps: dates.map((d) => ({ date: d, active: false, phase: null, side: null, range: null })), events: [], repaint: { checked: 3, changed: 1 } };
+    expect(scoreFrame(g, pred, dates).repaint).toBe(0.333);
+    expect(scoreFrame(g, pred, dates, { exact: true }).repaint).toBe(1 / 3);
+    expect(poolScores([scoreFrame(g, pred, dates, { exact: true })], false).repaint).toBe(1 / 3);
+  });
+
   it("bản nháp: chuỗi tích luỹ giả lập -> 1 cấu trúc tích luỹ có SC, AR, ST, Spring, SOS; pha A→E; không vi phạm tiêu chí", () => {
     const bars = accumulationSeries();
     expect(zigzag(bars, 3).length).toBeGreaterThan(3);

@@ -18,7 +18,9 @@ const iou = (a: S, b: S) => {
   return uni > 0 ? inter / uni : 0;
 };
 const side = (k: string) => sideOf(k as never);
-const brk = (s: S) => s.events.find(([t]) => t === "SOS" || t === "SOW");
+// 16/12: tệp nhãn ghi sự kiện dạng { type, date, price }, GPT trả [type, date] -> chuẩn hoá trước khi so (không đổi cách chấm).
+const evs = (s: S): [string, string][] => (s.events as unknown as ([string, string] | { type: string; date: string })[]).map((e) => (Array.isArray(e) ? e : [e.type, e.date]));
+const brk = (s: S) => evs(s).find(([t]) => t === "SOS" || t === "SOW");
 
 const out: Record<string, { gold: number; gpt: number; pairs: number; sideN: number; sideOk: number; kindOk: number; brkN: number; brkOk: number }> = {};
 const dis: string[] = [];

@@ -56,7 +56,9 @@ export function knownBoundsFn(g: Pick<GoldStructure, "start" | "support" | "resi
   };
 }
 
-const ratio = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 1000 : null);
+/** exact = true: không làm tròn từng khung (WY-r2, T-030). Mặc định làm tròn 3 chữ số như WY-r1 / G3. */
+const r3 = (x: number, exact?: boolean) => (exact ? x : Math.round(x * 1000) / 1000);
+const ratioX = (a: number, b: number, exact?: boolean) => (b > 0 ? r3(a / b, exact) : null);
 
 function goldStructureAt(f: GoldFrame, d: string): GoldStructure | null {
   for (const s of f.structures) if (d >= s.start && (s.end == null || d <= s.end)) return s;
@@ -74,7 +76,8 @@ function iou1(a0: number, a1: number, b0: number, b1: number) {
  * Chấm một khung. `dates` = các ngày nến của khung (để quy đổi sai lệch ngày ra số nến), `from`..`until` giới hạn đoạn chấm
  * (VD chỉ ngoài mẫu). tol = sai lệch cho phép khi khớp sự kiện (nến).
  */
-export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], opts: { from?: string; until?: string; tol?: number; bars?: HLBar[] } = {}): FrameScore {
+export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], opts: { from?: string; until?: string; tol?: number; bars?: HLBar[]; exact?: boolean } = {}): FrameScore {
+  const ratio = (a: number, b: number) => ratioX(a, b, opts.exact);
   const from = opts.from ?? gold.from;
   const until = opts.until ?? "9999-12-31";
   const tol = opts.tol ?? (gold.tf === "W" ? 1 : 3);
@@ -149,7 +152,7 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
     eventBy[g] = { tp: t, fp: ps.length - t, fn: gs.length - t };
     tp += t; fp += ps.length - t; fn += gs.length - t;
   }
-  const f1 = tp + fp + fn > 0 ? Math.round(((2 * tp) / (2 * tp + fp + fn)) * 1000) / 1000 : null;
+  const f1 = tp + fp + fn > 0 ? r3((2 * tp) / (2 * tp + fp + fn), opts.exact) : null;
 
   return {
     steps: steps.length, goldSteps: gSteps,
@@ -158,7 +161,7 @@ export function scoreFrame(gold: GoldFrame, pred: Prediction, dates: string[], o
     staleRange: ratio(stale, gSteps),
     sideAcc: ratio(sideOk, sideN),
     sideN, sideCommittedN: commN, sideCommitted: ratio(sideOk, commN), sideCoverage: ratio(commN, sideN),
-    rangeIoU: ious.length ? Math.round((ious.reduce((a, b) => a + b, 0) / ious.length) * 1000) / 1000 : null,
+    rangeIoU: ious.length ? r3(ious.reduce((a, b) => a + b, 0) / ious.length, opts.exact) : null,
     rangeIoUStep: ratio(iouStep, gSteps),
     rangeIoUKnown: opts.bars ? ratio(iouKnown, gSteps) : null,
     eventF1: f1, eventBy,

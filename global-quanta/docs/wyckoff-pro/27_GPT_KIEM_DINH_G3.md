@@ -75,3 +75,40 @@ Không có phát hiện nào bị bác. Sau khi sửa và chạy lại một l�
 ### T-007: gán nhãn mù
 
 **05/12, lần 1:** GPT chạm hạn mức sử dụng giữa chừng (mở lại 10:12), chưa có nhãn. Sẽ chạy lại cùng lời giao việc, trên cùng bản checkout mù.
+
+**16/12, lần 2:** chạy xong. Thông tin lần chạy:
+- Cùng lời giao việc (các điều cấm đọc như §1).
+- Cùng bản checkout mù `4dec3e93`. Dữ liệu giá xuất từ Gateway, cắt đúng cửa sổ ở §1.
+- GPT thoát mã 0. Repo mù không đổi.
+- Nhãn GPT: `t007-gpt-nhan-mu.json`, sha256 `330ac81f…`. Nhật ký so: `t007-log.txt`.
+
+**Sửa script so (trước khi đọc số):**
+- `scripts/wyckoff-t007-compare.ts` lỗi "object is not iterable".
+- Nguyên nhân: tệp nhãn ghi sự kiện dạng `{type, date, price}`, còn GPT trả `[type, date]`.
+- Đã thêm bước chuẩn hoá về một dạng. Cách ghép cặp và ngưỡng không đổi.
+
+| Khung | Nhãn Claude | Nhãn GPT | Độ phủ | Độ chính xác | Đồng ý phía | Đồng ý kiểu | SOS/SOW |
+|---|---|---|---|---|---|---|---|
+| Ngày | 35 | 87 | 74% (26/35) | 30% | 90% (19/21) | 58% | 46% |
+| Tuần | 50 | 72 | 88% (44/50) | 61% | 95% (39/41) | 77% | 62% |
+| **Gộp** | 85 | 159 | **82%** (70/85) | 44% | **94%** (58/62) | 70% | 56% |
+
+**Mức theo ngưỡng đặt trước ở §1: TIN ĐƯỢC** (đồng ý phía 94% ≥ 85%, độ phủ 82% ≥ 60%). Hệ quả: cổng (a) của WY-r2 được báo bình thường.
+
+**Bốn cặp ngược phía.** Chỉ ghi lại, **không sửa nhãn** (tệp 25 §3):
+
+| Mã · khung | Claude | GPT |
+|---|---|---|
+| PLX · Ngày | phân phối 11/01/2021 → 12/05/2022 | tái tích luỹ 27/04 → 17/11/2021 |
+| GVR · Ngày | tái tích luỹ 18/03/2024 → 23/03/2026 | phân phối 18/03/2024 → 01/07/2025 |
+| GVR · Tuần | tái tích luỹ 22/03/2024 → 20/03/2026 | phân phối 22/03/2024 → 18/04/2025 |
+| CTG · Tuần | tái phân phối 13/05 → 07/10/2022 | tích luỹ 24/06/2022 → 24/02/2023 |
+
+**Đọc kết quả, nói thẳng:**
+- **Hai bên đồng ý về phía**, khi cùng nhìn thấy một cấu trúc. Đây là phần quan trọng nhất cho W4a.
+- **Hai bên không đồng ý về độ dày.** GPT gán gần gấp đôi số cấu trúc: độ chính xác 44%, khung Ngày chỉ 30%.
+  - Phần lớn là các range ngắn mà nhãn Claude gộp vào một cấu trúc dài, hoặc bỏ qua.
+  - Hệ quả cho WY-r2: thước đo **W2 (báo nhầm cấu trúc)** chấm theo nhãn Claude, nên có thể **phạt engine ở những chỗ một người gán nhãn thứ hai coi là có cấu trúc**. Số W2 phải được đọc kèm ghi chú này. Ngưỡng W2 không được nới.
+- **Mốc SOS/SOW chỉ khớp 56%.** Thước đo sự kiện W6 vì vậy có nhiễu nhãn đáng kể.
+- **GVR khác nhau ở cả hai khung**, nên đây là bất đồng có hệ thống, không phải nhiễu.
+- Vẫn chỉ có **một người gán nhãn chuẩn**. GPT chỉ kiểm khoảng 33% số cấu trúc. Mức "tin được" là về phía, không phải về ranh giới hay mốc ngày.
