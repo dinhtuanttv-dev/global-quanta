@@ -9,10 +9,7 @@ import { LineChart, X, Cpu } from "lucide-react";
 import { useTaSeries } from "../../../hooks/useTaSeries";
 import { useVolumeAnalysis } from "../../../hooks/useVolumeAnalysis";
 import type { ConvergenceDoc, ConvergenceRow } from "../../../hooks/useConvergenceV2";
-import { convergenceAt } from "../../../lib/quant-core/convergence";
-import { wyckoffFor, WYCKOFF_DEFAULT_ENGINE } from "../../../lib/quant-core";
-import { computeStructure } from "../../../lib/quant-core/structure";
-import { detectFVG, detectOrderBlocks } from "../../../lib/quant-core/zones";
+import { convergenceModel } from "../../../lib/ta-command-center/convergence/convergenceModel";
 import { WYCKOFF_PHASE_LABEL } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
 import { Card, ForeignBars, ScoreRing, Tile, VolumeBars } from "./ScreenerDeepPanel";
 import { WyckoffCycleMap, WyckoffEvidenceBlock, WyckoffPlanBlock, WyckoffSignalsBlock, WyckoffTestsBlock } from "./MethodPanels";
@@ -41,21 +38,8 @@ export default function ConvergenceDeepPanel({ row, doc, onClose, onOpenChart, o
   const series = useTaSeries(row.ticker);
   const bench = useTaSeries("VNINDEX");
   const { data: vol } = useVolumeAnalysis(row.ticker);
-  // Cùng engine + cùng cửa sổ 400 nến với Gateway; bỏ nến chưa đóng phiên.
-  const model = useMemo(() => {
-    const bars = series.bars.filter((b) => !(b as { partial?: boolean }).partial);
-    if (bars.length < 60) return null;
-    const window = bars.slice(-400);
-    const bm = bench.bars.length ? bench.bars : null;
-    const conv = convergenceAt(window, bm);
-    const w = wyckoffFor(window, WYCKOFF_DEFAULT_ENGINE, "D", false, bm);
-    const buy = conv ? conv.side === "buy" : row.side === "buy";
-    const dir = buy ? "bullish" : "bearish";
-    const st = computeStructure(window);
-    const obs = detectOrderBlocks(window, st.events, st.atr).filter((z) => z.dir === dir && z.status === "ACTIVE").slice(-3);
-    const fvgs = detectFVG(window, st.atr, { limitPct: 0.07 }).filter((g) => g.dir === dir && (g.state === "OPEN" || g.state === "PARTIAL")).slice(-3);
-    return { window, conv, w, obs, fvgs, buy };
-  }, [series.bars, bench.bars, row.side]);
+  // Cùng engine + cùng cửa sổ 400 nến với Gateway; bỏ nến chưa đóng phiên. SN5-D: cùng hàm với chart (convergenceModel).
+  const model = useMemo(() => convergenceModel(series.bars, bench.bars.length ? bench.bars : null, row.side === "buy"), [series.bars, bench.bars, row.side]);
 
   // E6: bối cảnh sóng Elliott hai khung (cùng engine với tab TA) — chỉ để đối chiếu, không vào điểm Hợp lưu.
   const ew = useMemo(() => {
