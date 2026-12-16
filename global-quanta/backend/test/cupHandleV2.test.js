@@ -12,8 +12,9 @@ function cupBars({ tail = [141_000], tailVolume = 3_000_000, shape = "u", handle
   for (let i = 0; i < 100; i++) closes.push(start + ((140_000 - start) * i) / 99);
   for (let i = 1; i <= 120; i++) {
     const x = i / 120;
-    const dip = shape === "u" ? Math.sin(Math.PI * x) : 1 - Math.abs(2 * x - 1);
-    closes.push(140_000 - 35_000 * dip - (i === 120 ? 1_000 : 0));
+    // "flat": cạnh trái rơi nhanh (1/6 thời gian), đáy phẳng dài, đáy thấp nhất ở giữa, cạnh phải lên chậm (1/3) — dạng VPL 12/2026.
+    const dip = shape === "u" ? Math.sin(Math.PI * x) : shape === "flat" ? (x < 1 / 6 ? x * 6 : x > 2 / 3 ? (1 - x) * 3 : 1) : 1 - Math.abs(2 * x - 1);
+    closes.push(140_000 - 35_000 * dip - (i === 120 ? 1_000 : 0) - (shape === "flat" && i === 60 ? 500 : 0));
   }
   for (let i = 1; i <= 10; i++) closes.push(handle === "down" ? 139_000 - 8_000 * Math.sin((Math.PI * i) / 11) : 132_000 + 600 * i);
   const nBase = closes.length;
@@ -164,4 +165,22 @@ test("CH-r2: chỉ bậc Chuẩn vào sổ / nhãn ngành (isCupSignal); backtes
   const S = prepareCs(cupBars());
   assert.equal(evaluateCs(S, S.n - 1, { breakoutOnly: true, cupTier: "oneil" }).status, "BREAKOUT");
   assert.equal(evaluateCs(S, S.n - 1, { breakoutOnly: true, cupTier: "extended" }).status, null, "cốc chuẩn không lọt vào mẫu CH-r2");
+});
+
+test("SN5-A: đường cốc bám giá thật — cạnh trái rơi nhanh + đáy phẳng: lệch giá đóng cửa ≤ 15% chiều cao, dáng chữ U, qua 3 mốc", () => {
+  const S = prepareCs(cupBars({ shape: "flat" }));
+  const g = detectCupHandleV2(S, S.n - 1)?.cup;
+  assert.ok(g, "phải nhận ra cốc");
+  const close = new Map(S.date.map((d, i) => [d, S.C[i]]));
+  const h = g.leftLip.price - g.cupLow.price;
+  const devs = g.curve.map((x) => Math.abs(x.price - close.get(x.date)));
+  const worst = Math.max(...devs), at = g.curve[devs.indexOf(worst)];
+  assert.ok(worst <= 0.15 * h, `lệch ${Math.round(worst)} > 15% chiều cao ${Math.round(h)} tại ${at.date} (đường ${at.price}, đóng cửa ${close.get(at.date)})`);
+  const bi = g.curve.findIndex((x) => x.date === g.cupLow.date);
+  assert.ok(bi > 0, "đường cốc đi qua đáy");
+  for (let k = 0; k < g.curve.length - 1; k++) {
+    if (k < bi) assert.ok(g.curve[k + 1].price <= g.curve[k].price, `cạnh trái phải đi xuống: ${g.curve[k].date} → ${g.curve[k + 1].date}`);
+    else assert.ok(g.curve[k + 1].price >= g.curve[k].price, `cạnh phải phải đi lên: ${g.curve[k].date} → ${g.curve[k + 1].date}`);
+  }
+  assert.deepEqual([g.curve[0], g.curve[bi], g.curve.at(-1)].map((x) => x.price), [g.leftLip.price, g.cupLow.price, g.rightLip.price]);
 });

@@ -46,6 +46,11 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold text-slate-100 truncate">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"}</span></span>
           <span className="block text-[11px] text-slate-400 truncate">{SOURCE_SHORT[m.source]} · {m.statusLabel}</span>
+          {m.stale && m.asOf && (
+            <span className="block text-[10.5px] text-amber-300 truncate" data-testid="note-stale" title="Kết quả bộ lọc quét trước phiên dữ liệu đang hiện trên chart — hình có thể chưa cập nhật phiên mới nhất.">
+              Quét ngày {m.asOf.slice(8, 10)}/{m.asOf.slice(5, 7)} · cũ hơn chart
+            </span>
+          )}
           {header}
         </span>
         {m.evidence && <span className="shrink-0 text-[10.5px] px-1 rounded text-slate-300" style={{ background: "var(--q-surface-3)" }} title="Nhãn kiểm định của bộ lọc">{m.evidence}</span>}
@@ -136,6 +141,7 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
                 header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} />
             ))}
           </ul>
+          {(data.warnings ?? []).map((w) => <p key={w} className="text-[11px] text-amber-300" data-testid="note-warning">{w}</p>)}
           <p className="text-[11px] text-slate-500">{data.disclaimer}</p>
         </>
       )}

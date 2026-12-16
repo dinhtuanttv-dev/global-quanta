@@ -144,10 +144,40 @@ function checklist(S, c, h) {
 }
 
 /** Đường cốc chữ U lấy mẫu theo ngày (parabol hai nửa qua môi trái → đáy → môi phải). */
-function cupCurve(S, c) {
-  const pts = [], step = Math.max(1, Math.floor(c.cupBars / 40));
-  const f = (i) => (i <= c.b ? c.cupLow + (c.leftLip - c.cupLow) * ((c.b - i) / Math.max(1, c.b - c.l)) ** 2 : c.cupLow + (c.rightLip - c.cupLow) * ((i - c.b) / Math.max(1, c.r - c.b)) ** 2);
-  for (let i = c.l; i < c.r; i += step) pts.push(at(S, i, f(i)));
+/**
+ * Đường cốc chữ U BÁM GIÁ THẬT (SN5-A, 16/12/2026 — trước đây là parabol lý tưởng qua 3 mốc, lệch nến tới 20–25% ở cốc
+ * rơi nhanh / đáy phẳng, VD VPL). Chỉ để VẼ (bảng bộ lọc + chart), không vào điểm / trạng thái / kế hoạch:
+ *   1. làm mượt giá đóng cửa trong [môi trái, môi phải] (trung bình trượt, nửa cửa sổ ≈ độ dài cốc / 40);
+ *   2. kéo cục bộ về 3 mốc (môi trái = đỉnh, đáy cốc = đáy, môi phải) trong ±½ nửa cửa sổ (≥ 2 phiên);
+ *   3. dáng chữ U: cạnh trái không tăng, cạnh phải không giảm (hồi quy đơn điệu PAVA), kẹp trong [đáy, môi];
+ *   4. làm mượt nhẹ lần nữa cho tròn góc, ghim lại 3 mốc và giữ đơn điệu.
+ */
+export const CUP_CURVE_METHOD = "price-fit-1";
+const movingMean = (a, h) => a.map((_, k) => { let s = 0, m = 0; for (let j = Math.max(0, k - h); j <= Math.min(a.length - 1, k + h); j++) { s += a[j]; m++; } return s / m; });
+/** Hồi quy đơn điệu không giảm (pool-adjacent-violators). */
+function isotonicUp(y) {
+  const v = [], w = [];
+  for (const x of y) { v.push(x); w.push(1); while (v.length > 1 && v[v.length - 2] > v[v.length - 1]) { const n = w.pop() + w[w.length - 1], m = (v.pop() * (n - w[w.length - 1]) + v[v.length - 1] * w[w.length - 1]) / n; v[v.length - 1] = m; w[w.length - 1] = n; } }
+  return v.flatMap((x, i) => Array(w[i]).fill(x));
+}
+export function cupCurve(S, c) {
+  const n = c.r - c.l + 1, kb = c.b - c.l, kr = n - 1;
+  const h = Math.max(1, Math.round(n / 40)), D = Math.max(2, Math.round(0.5 * h));
+  let y = movingMean(Array.from({ length: n }, (_, k) => S.C[c.l + k]), h);
+  const pull = (k0, target) => { const d = target - y[k0]; y = y.map((v, k) => v + d * Math.max(0, 1 - Math.abs(k - k0) / D)); };
+  pull(0, c.leftLip); pull(kb, c.cupLow); pull(kr, c.rightLip);
+  const shape = (a) => {
+    const left = isotonicUp(a.slice(0, kb + 1).reverse()).reverse(), right = isotonicUp(a.slice(kb));
+    const out = [...left, ...right.slice(1)].map((v, k) => Math.min(Math.max(v, c.cupLow), k <= kb ? c.leftLip : c.rightLip));
+    out[0] = c.leftLip; out[kb] = c.cupLow; out[kr] = c.rightLip;
+    for (let k = 1; k <= kb; k++) out[k] = Math.min(out[k], out[k - 1]);
+    for (let k = kr - 1; k >= kb; k--) out[k] = Math.min(out[k], out[k + 1]);
+    for (let k = kb + 1; k <= kr; k++) out[k] = Math.max(out[k], out[k - 1]);
+    return out;
+  };
+  y = shape(movingMean(shape(y), Math.max(1, Math.round(h / 2))));
+  const step = Math.max(1, Math.floor(n / 80)), pts = [];
+  for (let k = 0; k < kr; k += step) pts.push(at(S, c.l + k, y[k]));
   if (!pts.some((x) => x.date === S.date[c.b])) pts.push(at(S, c.b, c.cupLow));
   pts.push(at(S, c.r, c.rightLip));
   return pts.sort((a, b) => a.date.localeCompare(b.date));
@@ -179,7 +209,7 @@ function geometry(S, c, h, status, { pivot, tick, ...extra } = {}) {
       { n: 3, key: "right", label: "Cạnh phải", from: S.date[c.b], to: S.date[c.r] },
       ...(h ? [{ n: 4, key: "handle", label: "Tay cầm", from: S.date[h.from], to: S.date[h.to] }] : []),
     ],
-    curve: cupCurve(S, c),
+    curve: cupCurve(S, c), curveMethod: CUP_CURVE_METHOD,
     handleLines: h ? h.lines : null,
     volume: { v50: r2(ck.vols.v50r), segments: segs },
     checklist: ck.items, std: ck.std,

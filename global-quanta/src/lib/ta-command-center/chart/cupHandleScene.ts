@@ -45,6 +45,11 @@ export function cupHandleSceneItems(cup: CupGeometry, chartDates: readonly strin
   // ④ tay cầm
   if (cup.handleLines && cup.handleLow) {
     for (const ln of [cup.handleLines.top, cup.handleLines.bottom]) if (has(ln.a.date) && has(ln.b.date)) out.push({ kind: "segment", a: { t: ln.a.date, price: ln.a.price }, b: { t: ln.b.date, price: ln.b.price }, color: GOLD, width: 1.4 });
+    // SN5-A: đường giữa tay cầm như CupHandleSketch (môi phải → đáy tay cầm + 3 phiên).
+    if (cup.handleMid != null && has(right) && has(cup.handleLow.date)) {
+      const k = chartDates.indexOf(cup.handleLow.date), end = chartDates[Math.min(chartDates.length - 1, k + 3)];
+      out.push({ kind: "hline", t1: right, t2: end, price: cup.handleMid, color: rgba(GOLD, 0.8), dash: [1, 2], width: 1 });
+    }
     if (has(cup.handleLow.date)) out.push({ kind: "text", t: cup.handleLow.date, price: cup.handleLow.price, dy: 18,
       label: { text: `④ Tay cầm ${cup.handleBars} phiên · ${cup.handleDepthPct?.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`, color: GOLD, priority: pr - 2 } });
   }
@@ -57,12 +62,14 @@ export function cupHandleSceneItems(cup: CupGeometry, chartDates: readonly strin
   const from = has(right) ? right : lastDate;
   const pivLabel = forming ? `Pivot dự kiến ${fmt(cup.pivot)} (môi trái + ${fmt(cup.tick)})` : `Pivot ${fmt(cup.pivot)} (đỉnh tay cầm + ${fmt(cup.tick)})`;
   out.push({ kind: "hline", t1: from, t2: null, price: cup.pivot, color: rgba(INK, 0.9), width: 1.2, label: { text: pivLabel, color: INK, priority: pr } });
-  if (!forming && plan?.buyZoneTop) out.push({ kind: "zone", t1: from, t2: null, top: plan.buyZoneTop, bottom: cup.pivot, fill: rgba(GQ_COLORS.bull, 0.07), stroke: rgba(GQ_COLORS.bull, 0.35), dash: [3, 3],
+  // SN5-A: như CupHandleSketch — vùng mua pivot → +5% khi kế hoạch thiếu buyZoneTop; cắt lỗ LUÔN vẽ (kể cả sát đáy tay cầm).
+  const buyTop = plan?.buyZoneTop ?? cup.pivot * 1.05;
+  if (!forming) out.push({ kind: "zone", t1: from, t2: null, top: buyTop, bottom: cup.pivot, fill: rgba(GQ_COLORS.bull, 0.07), stroke: rgba(GQ_COLORS.bull, 0.35), dash: [3, 3],
     label: { text: "Vùng mua (pivot → +5%)", color: GQ_COLORS.bull, priority: pr - 4 } });
   if (cup.handleLow && has(cup.handleLow.date)) out.push({ kind: "hline", t1: cup.handleLow.date, t2: null, price: cup.handleLow.price, color: rgba("#f43f5e", 0.85), dash: [4, 3], width: 1,
     label: { text: `Đáy tay cầm (thất bại) ${fmt(cup.handleLow.price)}`, color: "#fda4af", priority: pr - 1 } });
   const after = cup.breakout && has(cup.breakout.date) ? cup.breakout.date : from;
-  if (!forming && plan?.stop && (!cup.handleLow || Math.abs(plan.stop - cup.handleLow.price) / plan.stop > 0.003)) out.push({ kind: "hline", t1: after, t2: null, price: plan.stop, color: rgba("#f43f5e", 0.6), dash: [2, 3], width: 1,
+  if (!forming && plan?.stop) out.push({ kind: "hline", t1: after, t2: null, price: plan.stop, color: rgba("#f43f5e", 0.6), dash: [2, 3], width: 1,
     label: { text: `Cắt lỗ ${fmt(plan.stop)}`, color: "#fda4af", priority: pr - 5 } });
   if (!forming && plan?.target) out.push({ kind: "hline", t1: after, t2: null, price: plan.target, color: rgba(GQ_COLORS.bull, 0.8), dash: [2, 3], width: 1,
     label: { text: `Mục tiêu +20% ${fmt(plan.target)}${cup.status === "TARGET" ? " ✓" : ""}`, color: GQ_COLORS.bull, priority: pr - 2 } });

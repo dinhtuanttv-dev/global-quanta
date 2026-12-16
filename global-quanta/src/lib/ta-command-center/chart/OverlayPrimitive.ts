@@ -37,7 +37,8 @@ function drawBellIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, siz
   ctx.restore();
 }
 
-class Renderer implements IPrimitivePaneRenderer {
+/** Export cho kiểm thử (SN5-A: nhãn điểm theo cặp). */
+export class Renderer implements IPrimitivePaneRenderer {
   constructor(private owner: OverlayPrimitive) {}
 
   draw(target: CanvasRenderingTarget2D) {
@@ -336,7 +337,9 @@ class Renderer implements IPrimitivePaneRenderer {
       ctx.beginPath(); mid.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
       for (const l of it.labels ?? []) { const x = o.xAt(it.from, l.k), y = o.y(l.price); if (x !== null && y !== null) addLabel(l.label, x + 3, y + 3); }
     } else if (it.kind === "poly") {
-      const pts = it.points.map((p) => o.pt(p)).filter((p): p is [number, number] => p !== null);
+      // SN5-A: giữ cặp (điểm, nhãn) khi lọc điểm không chiếu được — trước đây nhãn tra theo chỉ số SAU khi lọc nên lệch một vị trí.
+      const kept = it.points.map((p, k) => ({ xy: o.pt(p), label: it.nodeLabels?.[k] ?? "" })).filter((q): q is { xy: [number, number]; label: string } => q.xy !== null);
+      const pts = kept.map((q) => q.xy);
       if (pts.length < 1) return;
       if (it.width !== 0) {
         dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1.5;
@@ -348,7 +351,7 @@ class Renderer implements IPrimitivePaneRenderer {
         ctx.setLineDash([]); ctx.textAlign = "center"; ctx.font = "600 10px 'IBM Plex Mono', monospace";
         ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(6,9,15,0.9)"; ctx.fillStyle = it.color;
         pts.forEach(([x, y], i) => {
-          const t = it.nodeLabels![i] ?? "";
+          const t = kept[i].label;
           if (!t) return;
           const prev = pts[i - 1]?.[1], next = pts[i + 1]?.[1], ref = prev ?? next ?? y, yy = y < ref ? y - 7 : y + 14;
           ctx.strokeText(t, x, yy); ctx.fillText(t, x, yy);
