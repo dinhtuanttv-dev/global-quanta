@@ -176,3 +176,64 @@ Chạy tổ hợp đã chọn **một lần** trên bộ kiểm tra. **ĐẠT** 
 - **Lệch nhỏ khi tính lợi suất chỉ số:** phiên mua lấy lợi suất chỉ số từ giá đóng cửa hôm trước, cổ phiếu tính từ giá mở cửa.
 - **Bộ khoá ngắn** (khoảng 2 năm): dễ chưa đủ mẫu.
 - **Đã thấy số đếm** của bộ phát triển trước khi đăng ký (§2). Lưới và cổng đã khai từ IH2 (đặc tả §8), không đổi theo số đếm.
+
+## Phụ lục A. Quy ước triển khai sau rà soát T-034 (16/12/2026, trước khi chạy bộ phát triển)
+
+GPT rà soát prereg và script ([T-034-ihs-r1-gpt.md](T-034-ihs-r1-gpt.md)). Claude xác minh từng điểm trên mã. Phụ lục này viết **trước** khi có bất kỳ con số lợi nhuận nào, ở mọi giai đoạn.
+
+Phụ lục chỉ làm hai việc:
+- sửa mã cho khớp chữ của §3–§8;
+- chốt những chỗ §3–§8 không nói rõ.
+
+Không quy tắc nào đã ghi ở §3–§8 bị đổi.
+
+**Sửa mã cho khớp quy tắc đã đăng ký**
+
+| # | Quy tắc | Sửa |
+|---|---|---|
+| A1 | §5 "mỗi cặp (mã, `i_hd`) tối đa một **lệnh**" | Đầu chỉ bị tiêu thụ khi có lệnh khớp. Bản trước tiêu thụ đầu ngay khi phát hiện phá vỡ, nên một tín hiệu trượt G7, EXTENDED hay đang có vị thế làm mất tín hiệu sau cùng đầu. Đếm riêng `dupHead`. |
+| A2 | §5 G7 "thiếu `nmValue` thì không có tín hiệu" | Nguồn trả `null`, rỗng hay giá trị lạ thì lưu là thiếu, không còn thành 0. Giá trị 0 thật (phiên không khớp lệnh) vẫn là 0. Vì vậy dữ liệu được chụp lại (A12). |
+| A3 | §4 kiểm tính hợp lệ, cắt giai đoạn | Cắt tới ngày cuối giai đoạn **trước** khi kiểm. Bỏ điều kiện tự thêm "≥ 60 nến". Kiểm VN-Index (ngày tăng dần, không trùng, giá dương). Đếm thêm ở nguồn: dòng sai, ngày trùng, dòng sửa H/L, `nmValue` thiếu. |
+| A4 | §5 biên độ theo `floor`, "giá trị lạ dùng 7% và đếm" | Chuẩn hoá khoảng trắng và chữ hoa. Đếm `bandUnknown`. So sánh khoá trần có dung sai số thực (giá đúng 106,5 trên nền 100 ở HOSE là khoá trần). |
+| A5 | §6 "thiếu chỉ số đúng ngày thì loại lệnh và đếm" | Áp cho **mọi** ngày nến cổ phiếu từ `e − 1` tới `x`, không chỉ hai đầu. Bản trước coi lợi suất chỉ số của ngày thiếu là 0%. |
+| A6 | §8 IHS-H3 "trên cùng tập lệnh" | Loại 2 và loại 4 dùng **đúng các lệnh vào** của loại 3, chỉ tính lại phần thoát. Bản trước chạy lại cả mô phỏng, nên tập lệnh có thể khác. |
+| A7 | §9 bộ khoá | Không tính giả thuyết phụ trên bộ khoá. Giả thuyết phụ chỉ tính ở bộ kiểm tra. |
+| A8 | §11 toàn vẹn | Xem A11 và A12. |
+
+**Chốt chỗ chưa nói rõ (chọn phương án đơn giản, không theo kết quả)**
+
+| # | Điểm | Quy ước |
+|---|---|---|
+| B1 | Đếm thời gian giữ (§5.3) | Bán ở `C[e + min(2 × (bo − i_ls), 180)]`, tức `e` là phiên 0. |
+| B2 | Hết dữ liệu giai đoạn trước mốc T+ | Bán cưỡng bức ở `C` nến cuối của giai đoạn, kể cả khi chưa tới mốc T+ (không dùng giá kỳ sau). Đếm riêng `forcedEarly`. Mã ngừng có nến trước ngày cuối thì bán cưỡng bức ở nến cuối của chính mã đó. Đếm `tickersEndedEarly`. |
+| B3 | `tplus` | Là số lệnh có giá bán bị **dời** tới mốc T+. |
+| B4 | "Phiên `e − 1`" trong `b` (§6) | Là nến trước đó **của cổ phiếu**. |
+| B5 | Danh mục theo lịch (§6) | Dùng lịch VN-Index. Ngày thị trường mở mà cổ phiếu không có nến: cổ phiếu 0% (giữ giá), chỉ số theo thực tế. Ngày vào: chỉ số từ phiên thị trường liền trước. Ngày bán ở giá mở cửa: chỉ số 0%, khớp với `b` của lệnh. |
+| B6 | Khử trùng giữa các giai đoạn | Tính riêng trong từng lần chạy, vì mỗi giai đoạn là một lần chạy độc lập trên dữ liệu đã cắt. |
+| B7 | `h` của giả dược (§6) | Quy đổi mở cửa → mở cửa: bán mở cửa thì `x − e`; bán trong phiên hoặc đóng cửa thì `x − e + 1`; tối thiểu 3. Báo cả số phiên giữ thật và `h` trung bình. |
+| B8 | Ứng viên giả dược | Ngày vào `e'` trong giai đoạn. `e' − 1` được phép thuộc giai đoạn trước (không nhìn trước). Phải có VN-Index tại `e' − 1` và `e' + h − 1`. Rút đúng 20 lượt **có hoàn lại** từ ứng viên hợp lệ. Không có ứng viên thì đếm `noCand`; lệnh thật vẫn ở mọi phép đo. |
+| B9 | Thứ tự và hạt giống | Một luồng `mulberry32(20261216)`. Lệnh sắp theo ngày vào, rồi theo mã (so mã ký tự, không theo locale). |
+| B10 | Bootstrap | Theo cụm tháng vào của **lệnh thật**; giả dược đi cùng lệnh thật của nó. Phân vị lấy theo vị trí `⌊p × số lần hữu hạn⌋`. Báo số lần thử và số lần hữu hạn. |
+| B11 | Giả thuyết phụ | p hai phía bằng `2 × min(P(≤ 0), P(≥ 0))` trên bootstrap. Holm cho 4 p; p không xác định coi là 1. "Ủng hộ" khi p Holm < 0,05 **và** hiệu > 0. H3 dùng thống kê `TB loại 3 − max(TB loại 2, TB loại 4)`, tính lại trong từng lần lấy mẫu. H8 dùng tỉ lệ KL không làm tròn trên đúng 50 phiên trước `bo`; thiếu 50 phiên thì không vào nhóm nào. |
+| B12 | Hoà ở §7 | Chênh **nhỏ hơn hẳn** 0,05 điểm %, có dung sai 10⁻¹². Không có A2 và cùng số lệnh thì chọn theo tên tổ hợp (A1 < … < B3). |
+| B13 | Newey–West | Chuỗi là các tháng có lệnh theo thứ tự thời gian; tháng trống bị bỏ, không chèn 0. |
+| B14 | Khoá trần | Tối đa 3 lần thử (`e`, `e + 1`, `e + 2`). Với 3 sàn và vùng mua 5%, nhánh này không thể xảy ra (T-034 xác nhận), nên không ảnh hưởng r1. Đếm thêm `extendedLocked`. |
+| B15 | PF | Có lãi, không có lỗ thì PF = vô hạn, ghi là `"Infinity"`, đạt cổng. Đại lượng không hữu hạn khác thì cổng trượt. |
+
+**Toàn vẹn**
+
+- **A11. Trạng thái chạy:**
+  - thư mục trạng thái **bắt buộc** là `~/ihs-r1-state`; script từ chối thư mục khác;
+  - trước khi tạo dấu, kiểm hết các điều kiện kỹ thuật (không cần tính lợi nhuận để kiểm):
+    - mã băm dữ liệu bằng mã băm **đã commit** ở dòng dưới, và tệp prereg không có thay đổi chưa commit;
+    - mã nguồn bằng mã nguồn lúc chọn tổ hợp;
+    - đủ 6 kết quả bộ phát triển, khớp mã băm từng tệp;
+    - tính lại §7 ra cùng lựa chọn;
+  - lỗi sau khi tạo dấu thì ghi tệp `interrupted-*`;
+  - bộ khoá kiểm kết quả bộ kiểm tra cùng dữ liệu, mã nguồn và tổ hợp, rồi lưu nguyên văn câu cho phép.
+- **A12. Chụp lại dữ liệu:**
+  - bộ chụp đầu (`snap-2026-12-15`) được giữ nguyên nhưng không dùng: nó lưu `nmValue` thiếu thành 0 và không ghi thống kê nguồn;
+  - bộ chụp dùng cho IHS-r1 là `snap-2026-12-15-v2`, cùng universe, cùng ngày cuối 15/12/2026;
+  - mã băm bộ dữ liệu gồm cả `asOf`;
+  - chụp chỉ đóng dấu khi đủ 267 mã, không mã nào tải lỗi, và VN-Index có phiên cuối.
+- **A13. Bộ phát triển** chạy sau khi phụ lục này và mã sửa được commit. Mỗi tổ hợp chạy một lần với mã nguồn đó.

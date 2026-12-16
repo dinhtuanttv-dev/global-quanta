@@ -159,3 +159,161 @@ test("cổng bộ kiểm tra §8 và bộ khoá §9", () => {
   assert.equal(lockedVerdict({ n: 30, meanXs: 0.001, placebo: { diff: 0.001 }, pf: 1.0 }).verdict, "ĐẠT");
   assert.equal(lockedVerdict({ n: 30, meanXs: 0.001, placebo: { diff: -0.001 }, pf: 1.5 }).verdict, "KHÔNG ĐẠT");
 });
+
+// ---------------------------------------------------------------- T-034 (rà soát GPT): sửa lỗi triển khai + quy ước Phụ lục A
+import {
+  attachIndex, bandOf, dailyExcess, placeboFor, runPhase, volRatioRaw, valueOrNull, mulberry32, exitTrade, isPhase, isConfig,
+} from "../scripts/ihs-r1/lib.mjs";
+import { cleanStockRows, checkUniverse, toJson } from "../scripts/ihs-r1.mjs";
+
+const flatIdx = (S, v = 1000) => new Map(S.date.map((d) => [d, v]));
+
+test("T-034 G7: nmValue null / chuỗi rỗng ở nguồn giữ là THIẾU (không thành 0); 0 thật vẫn là 0", () => {
+  const raw = (nmValue) => ({ date: "2020-01-02", adOpen: 10, adHigh: 11, adLow: 9, adClose: 10, nmVolume: 0, nmValue, floor: " HOSE ", close: 10 });
+  assert.equal(cleanStockRows([raw(null)]).rows[0].value, null);
+  assert.equal(cleanStockRows([raw("")]).rows[0].value, null);
+  assert.equal(cleanStockRows([raw(undefined)]).rows[0].value, null);
+  assert.equal(cleanStockRows([raw(0)]).rows[0].value, 0);
+  assert.equal(cleanStockRows([raw(null)]).stats.valueMissing, 1);
+  assert.equal(cleanStockRows([raw(null)]).rows[0].floor, "HOSE");
+  assert.equal(valueOrNull("5"), null);
+  // 19 phiên 5 tỷ + 1 phiên thiếu -> không đạt G7
+  const r = rows(); r[BO - 1].value = null;
+  assert.equal(g7Ok(prepareR1(r), BO), false);
+});
+
+test("T-034 đếm nguồn: dòng sai, ngày trùng, sửa H/L", () => {
+  const ok = { date: "2020-01-02", adOpen: 10, adHigh: 11, adLow: 9, adClose: 10, nmValue: 1 };
+  const { rows: out, stats } = cleanStockRows([ok, { ...ok }, { ...ok, date: "2020-01-03", adHigh: 9.5 }, { ...ok, date: "x" }, { ...ok, date: "2020-01-06", adClose: 0 }]);
+  assert.equal(out.length, 2);
+  assert.deepEqual({ raw: stats.raw, badRow: stats.badRow, dupDate: stats.dupDate, hlFixed: stats.hlFixed, kept: stats.kept }, { raw: 5, badRow: 2, dupDate: 1, hlFixed: 1, kept: 2 });
+});
+
+test("T-034 universe: đúng 267 mã duy nhất", () => {
+  const u = Array.from({ length: 267 }, (_, i) => `A${String(i).padStart(3, "0")}`);
+  assert.doesNotThrow(() => checkUniverse(u));
+  assert.throws(() => checkUniverse(u.slice(1)), /267/);
+  assert.throws(() => checkUniverse(u.map((x, i) => (i === 0 ? u[1] : x))), /trùng/);
+});
+
+test("T-034 khử trùng: một LỆNH mỗi (mã, i_hd) — tín hiệu đầu bị EXTENDED không tiêu thụ đầu; sau khi đã có lệnh thì bỏ (dupHead)", () => {
+  const S = prepareR1(rows({ after: [104, 104, 104, 104, 104, 104], tweak: (r) => { r[BO + 1].open = 103.5 * 1.03 * 1.06; r[BO + 1].high = r[BO + 1].open * 1.01; } }));
+  const [sig] = signalsOf(S);
+  const again = { ...sig, bo: BO + 1 }; // cùng đầu, phiên sau
+  const r = simulateTicker(S, [sig, again]);
+  assert.equal(r.drops.extended, 1);
+  assert.equal(r.trades.length, 1, "tín hiệu sau cùng đầu vẫn được vào vì tín hiệu đầu không khớp");
+  const S2 = prepareR1(rows({ after: [104, 105, 106, 108, 112, 116, 121, 124, 124, 124, 124, 124] }));
+  const [s2] = signalsOf(S2);
+  const t = simulateTicker(S2, [s2]).trades[0];
+  const later = { ...s2, bo: t.x + 1 };
+  const r2 = simulateTicker(S2, [s2, later]);
+  assert.equal(r2.trades.length, 1);
+  assert.equal(r2.drops.dupHead, 1);
+});
+
+test("T-034 sàn: chuẩn hoá khoảng trắng / chữ thường; giá trị lạ đếm bandUnknown và dùng 7%", () => {
+  assert.equal(bandOf(" hnx "), 0.1);
+  assert.equal(bandOf("UPCOM"), 0.15);
+  assert.equal(bandOf("OTC"), null);
+  assert.equal(bandOf("constructor"), null);
+  const S = prepareR1(rows({ after: [104, 104, 104], floor: "XYZ" }));
+  assert.equal(simulateTicker(S, signalsOf(S)).drops.bandUnknown, 1);
+  // biên khoá trần đúng 106,5 (HOSE: 100 × (1 + 7% − 0,5%)) phải được nhận
+  const L = { floor: [null, "HOSE"], L: [0, 106.5], H: [0, 106.5], C: [100, 106.5] };
+  assert.equal(limitLocked(L, 1), true);
+});
+
+test("T-034 hết giờ: bán C[e + min(2·(bo − i_ls), 180)]; hết dữ liệu trước mốc T+ -> cưỡng bức, forcedEarly", () => {
+  const S = prepareR1(rows({ after: Array(200).fill(104) }));
+  const t = simulateTicker(S, signalsOf(S)).trades[0];
+  assert.equal(t.reason, "TIME");
+  assert.equal(t.x, t.e + Math.min(2 * (BO - t.ls), 180));
+  assert.equal(t.exit, S.C[t.x]);
+  const S2 = prepareR1(rows({ after: [104] }));
+  const r2 = simulateTicker(S2, signalsOf(S2));
+  assert.equal(r2.trades[0].reason, "FORCED");
+  assert.equal(r2.trades[0].forcedEarly, true);
+  assert.equal(r2.drops.forcedEarly, 1);
+});
+
+test("T-034 lợi suất chỉ số: thiếu VN-Index giữa kỳ -> loại lệnh (không coi là 0%)", () => {
+  const S = prepareR1(rows({ after: Array(30).fill(104) }));
+  const { trades } = simulateTicker(S, signalsOf(S));
+  const idx = flatIdx(S);
+  assert.equal(attachIndex(S, trades, idx).trades.length, 1);
+  idx.delete(S.date[trades[0].e + 1]);
+  const a = attachIndex(S, trades, idx);
+  assert.equal(a.trades.length, 0);
+  assert.equal(a.noIndex, 1);
+});
+
+test("T-034 danh mục theo lịch dùng lịch VN-Index: ngày thị trường không có nến cổ phiếu -> cổ phiếu 0%, chỉ số thực tế; tổng khớp", () => {
+  const S = { date: ["2022-03-01", "2022-03-02", "2022-03-04", "2022-03-07"], O: [10, 10, 11, 12], C: [10, 10.5, 11.5, 12], n: 4 };
+  const idx = new Map([["2022-02-28", 100], ["2022-03-01", 100], ["2022-03-02", 101], ["2022-03-03", 102], ["2022-03-04", 101], ["2022-03-07", 103]]);
+  const cal = [...idx.keys()];
+  const t = { e: 1, x: 3, entry: 10, exit: 12, exitAtOpen: true };
+  const d = dailyExcess(S, t, idx, cal);
+  assert.deepEqual(d.map((x) => x.date), ["2022-03-02", "2022-03-03", "2022-03-04", "2022-03-07"]);
+  assert.ok(Math.abs(d[0].ex - (10.5 / (10 * 1.0025) - 1 - (101 / 100 - 1))) < 1e-12);
+  assert.ok(Math.abs(d[1].ex - (0 - (102 / 101 - 1))) < 1e-12, "ngày không có nến: cổ phiếu 0%");
+  assert.ok(Math.abs(d[2].ex - (11.5 / 10.5 - 1 - (101 / 102 - 1))) < 1e-12);
+  assert.ok(Math.abs(d[3].ex - ((12 * 0.9965) / 11.5 - 1)) < 1e-12, "bán mở cửa: chỉ số 0%");
+});
+
+test("T-034 giả dược: đúng 20 lượt mỗi lệnh từ ứng viên hợp lệ; không có ứng viên -> noCand", () => {
+  const S = prepareR1(rows({ after: Array(30).fill(104) }));
+  const idx = flatIdx(S);
+  const t = { e: BO + 1, x: BO + 6, exitAtOpen: false };
+  const p = placeboFor(S, t, idx, { from: "2000-01-01", to: null, endIdx: S.n - 1, rng: mulberry32(1) });
+  assert.equal(p.xs.length, 20);
+  assert.equal(p.h, 6);
+  for (let i = 0; i < 300; i++) idx.delete(S.date[i]); // xoá chỉ số phần lớn lịch sử -> ít ứng viên nhưng vẫn đủ 20 lượt
+  assert.equal(placeboFor(S, t, idx, { from: "2000-01-01", to: null, endIdx: S.n - 1, rng: mulberry32(1) }).xs.length, 20);
+  const none = placeboFor(S, t, new Map(), { from: "2000-01-01", to: null, endIdx: S.n - 1, rng: mulberry32(1) });
+  assert.equal(none.noCand, true);
+  assert.equal(none.xs.length, 0);
+});
+
+test("T-034 bootstrap không hữu hạn -> finite 0, p null; Holm coi p lạ là 1, không lan NaN", () => {
+  const b = clusterBootstrap([{ a: 1 }], () => NaN, { B: 50 });
+  assert.deepEqual(b, { lo: null, hi: null, p2: null, B: 50, finite: 0 });
+  const adj = holm([0.01, NaN, null, 0.02]);
+  assert.ok(adj.every((p) => Number.isFinite(p)));
+  assert.ok(Math.abs(adj[0] - 0.04) < 1e-12);
+  assert.equal(adj[1], 1);
+});
+
+test("T-034 chọn tổ hợp: biên hoà 0,05 điểm % chính xác (không sai số số thực)", () => {
+  const r = (a3) => selectConfig({ A2: { n: 150, meanXs: 0.0105 }, A3: { n: 120, meanXs: a3 } }).selected;
+  assert.equal(r(0.011), "A3", "chênh đúng 0,05 điểm % -> không hoà");
+  assert.equal(r(0.01099), "A2", "chênh < 0,05 điểm % -> hoà, ưu tiên A2");
+  assert.equal(isConfig("constructor"), false);
+  assert.equal(isPhase("toString"), false);
+});
+
+test("T-034 H8: tỉ lệ KL không làm tròn, đúng 50 phiên trước; thiếu 50 phiên -> null", () => {
+  const S = { V: [...Array(50).fill(100), 149.9], n: 51 };
+  assert.ok(Math.abs(volRatioRaw(S, 50) - 1.499) < 1e-12);
+  assert.equal(volRatioRaw(S, 49), null);
+});
+
+test("T-034 runPhase: chặn dữ liệu sau ngày cuối giai đoạn; giả thuyết phụ chỉ ở bộ kiểm tra; H3 cùng lệnh vào; giả dược 20 × n", () => {
+  const S = prepareR1(rows({ year: 2022, after: [104, 105, 106, 108, 112, 116, 121, 124, 124, 124] }));
+  const series = [{ ticker: "AAA", S, idx: flatIdx(S) }];
+  const res = runPhase(series, { phase: "check", lastDate: "2026-12-15", cfgId: "A2", full: true, secondary: true, B: 200 });
+  assert.equal(res.n, 1);
+  assert.equal(res.placebo.n, 20);
+  assert.equal(res.placebo.expected, 20);
+  assert.equal(res.secondary.H3.paired, 1);
+  assert.equal(res.secondary.H3.alt.type3.n, 1);
+  assert.ok(Object.values(res.secondary).every((s) => Number.isFinite(s.pHolm)));
+  assert.throws(() => runPhase(series, { phase: "locked", lastDate: "2026-12-15", cfgId: "A2", full: true, secondary: true }), /bộ kiểm tra/);
+  const late = prepareR1(rows({ year: 2024, after: Array(400).fill(104) }));
+  assert.throws(() => runPhase([{ ticker: "BBB", S: late, idx: flatIdx(late) }], { phase: "check", lastDate: "2026-12-15", cfgId: "A2" }), /vượt ngày cuối/);
+});
+
+test("T-034 JSON: PF vô hạn / NaN không thành null", () => {
+  assert.equal(JSON.parse(toJson({ pf: Infinity, x: NaN })).pf, "Infinity");
+  assert.equal(JSON.parse(toJson({ pf: Infinity, x: NaN })).x, "NaN");
+});
