@@ -1,0 +1,2931 @@
+{
+ "version": "WY-r2",
+ "runAt": "2026-12-16T06:07:10.025Z",
+ "preregCommit": "75e6e0756292651a911790d4a2cbc69ca302b49b",
+ "cfgHash": "6ed72c69ab04f33d01cf313d99e7c8faee23d2cbe26b77b7c8953d863dd4d8e6",
+ "srcHash": "6f60062655e1c45d5f7dea7348310c573ddcea35adfc0238db896b5395b2757a",
+ "srcFiles": [
+  "scripts/wyckoff-walk-g3.ts",
+  "scripts/wyckoff-wp0-baseline.ts",
+  "scripts/wyckoff-wyr2.ts",
+  "src/lib/quant-core/eventStudy.ts",
+  "src/lib/quant-core/index.ts",
+  "src/lib/quant-core/math.ts",
+  "src/lib/quant-core/obProbability.ts",
+  "src/lib/quant-core/orderFlow.ts",
+  "src/lib/quant-core/structure.ts",
+  "src/lib/quant-core/volumeProfile.ts",
+  "src/lib/quant-core/vsa.ts",
+  "src/lib/quant-core/vwap.ts",
+  "src/lib/quant-core/wyckoff.ts",
+  "src/lib/quant-core/wyckoffEvidence.ts",
+  "src/lib/quant-core/wyckoffPlan.ts",
+  "src/lib/quant-core/wyckoffPro/dw.ts",
+  "src/lib/quant-core/wyckoffPro/engine.ts",
+  "src/lib/quant-core/wyckoffPro/eval/gold.ts",
+  "src/lib/quant-core/wyckoffPro/eval/score.ts",
+  "src/lib/quant-core/wyckoffPro/gold/wp0.g4.gold.json",
+  "src/lib/quant-core/wyckoffPro/gold/wp0.gold.json",
+  "src/lib/quant-core/wyckoffPro/gold/wp0s3.g4.gold.json",
+  "src/lib/quant-core/wyckoffPro/gold/wp0s3.gold.json",
+  "src/lib/quant-core/wyckoffSignalValidation.ts",
+  "src/lib/quant-core/wyckoffSignals.ts",
+  "src/lib/quant-core/wyckoffTests.ts",
+  "src/lib/quant-core/wyckoffV3/index.ts",
+  "src/lib/quant-core/wyckoffV3/wyckoffGet.js",
+  "src/lib/quant-core/zones.ts",
+  "src/lib/ta-command-center/detectors/wyckoffDetector.ts"
+ ],
+ "dataHash": "ab77798ddc2e6d275b91b0fa1f44b24b74be82f577bccdb05087281dedc1318b",
+ "gold": {
+  "original": {
+   "version": "wp0s3-gold-ai-1",
+   "sha256": "29406f3d94e04be0eac88953e50117296c06f4a3831ca98517f97d878551c477"
+  },
+  "scored": {
+   "version": "wp0s3-gold-ai-2",
+   "sha256": "8f1a7450a3f8e37dcb369560b9033f686f0cab7ca35f9a2c3fc7739add02b050"
+  }
+ },
+ "engine": "wy-pro-1.1",
+ "constants": {
+  "cut": "2026-12-04",
+  "gold": {
+   "original": {
+    "version": "wp0s3-gold-ai-1",
+    "sha256": "29406f3d94e04be0eac88953e50117296c06f4a3831ca98517f97d878551c477"
+   },
+   "scored": {
+    "version": "wp0s3-gold-ai-2",
+    "sha256": "8f1a7450a3f8e37dcb369560b9033f686f0cab7ca35f9a2c3fc7739add02b050"
+   }
+  },
+  "timeSplitFrom": {
+   "D": "2024-01-01",
+   "W": "2022-01-01"
+  },
+  "horizon": {
+   "D": 20,
+   "W": 4
+  },
+  "placeboPerSignal": 20,
+  "boot": 10000,
+  "seed": 20261216,
+  "minSignals": 30,
+  "minDates": 15,
+  "placeboEdge": 0.01,
+  "alpha": 0.05,
+  "eps": 1e-9,
+  "costRoundTrip": 0.003
+ },
+ "gateA": {
+  "D": {
+   "rows": [
+    {
+     "id": "W1",
+     "rule": "≥ v2 + 0,15",
+     "value": 0.32653061224489793,
+     "need": 0.34667690084883507,
+     "pass": false
+    },
+    {
+     "id": "W3",
+     "rule": "≤ 0,05 và ≤ ½ v2",
+     "value": 0,
+     "need": 0.05,
+     "pass": true
+    },
+    {
+     "id": "W2",
+     "rule": "≤ v2",
+     "value": 0.5422343324250681,
+     "need": 0.662125340599455,
+     "pass": true
+    },
+    {
+     "id": "W6",
+     "rule": "≥ v2 + 0,10",
+     "value": 0.1427534285568091,
+     "need": 0.1593909468715753,
+     "pass": false
+    },
+    {
+     "id": "W7",
+     "rule": "≤ 0,01",
+     "value": 0,
+     "need": 0.01,
+     "pass": true
+    },
+    {
+     "id": "W4a",
+     "rule": "≥ 0,75 và ≥ v2 + 0,15",
+     "value": 0.9100817438692098,
+     "need": 0.8276061776061776,
+     "pass": true
+    },
+    {
+     "id": "W4b",
+     "rule": "≥ 0,40",
+     "value": 0.2778198334595004,
+     "need": 0.4,
+     "pass": false
+    }
+   ],
+   "pass": false
+  },
+  "W": {
+   "rows": [
+    {
+     "id": "W1",
+     "rule": "≥ v2 + 0,15",
+     "value": 0.243254128070882,
+     "need": 0.4011075312122433,
+     "pass": false
+    },
+    {
+     "id": "W3",
+     "rule": "≤ 0,05 và ≤ ½ v2",
+     "value": 0,
+     "need": 0.05,
+     "pass": true
+    },
+    {
+     "id": "W2",
+     "rule": "≤ v2",
+     "value": 0.31401869158878504,
+     "need": 0.33457943925233646,
+     "pass": true
+    },
+    {
+     "id": "W6",
+     "rule": "≥ v2 + 0,10",
+     "value": 0.13416282327027632,
+     "need": 0.15626353822965303,
+     "pass": false
+    },
+    {
+     "id": "W7",
+     "rule": "≤ 0,01",
+     "value": 0,
+     "need": 0.01,
+     "pass": true
+    },
+    {
+     "id": "W4a",
+     "rule": "≥ 0,75 và ≥ v2 + 0,15",
+     "value": 0.7940074906367042,
+     "need": 0.8212485681557846,
+     "pass": false
+    },
+    {
+     "id": "W4b",
+     "rule": "≥ 0,40",
+     "value": 0.23257839721254356,
+     "need": 0.4,
+     "pass": false
+    }
+   ],
+   "pass": false
+  },
+  "pass": false
+ },
+ "gateB": {
+  "tests": {
+   "D|long": {
+    "signals": 118,
+    "dates": 114,
+    "block": 5,
+    "meanExcess": 0.006832290487816257,
+    "meanNetOfCost": 0.0038322904878162574,
+    "p": 0.20857914208579142,
+    "placeboMean": 0.004391916207571497,
+    "vsPlacebo": 0.00244037428024476,
+    "enough": true,
+    "pass": false
+   },
+   "D|short": {
+    "signals": 68,
+    "dates": 60,
+    "block": 4,
+    "meanExcess": -0.016341338631151135,
+    "meanNetOfCost": -0.019341338631151134,
+    "p": 0.9693030696930307,
+    "placeboMean": -0.0013522896756350067,
+    "vsPlacebo": -0.01498904895551613,
+    "enough": true,
+    "pass": false
+   },
+   "W|long": {
+    "signals": 43,
+    "dates": 40,
+    "block": 4,
+    "meanExcess": 0.03738178376816267,
+    "meanNetOfCost": 0.034381783768162665,
+    "p": 0.026697330266973303,
+    "placeboMean": 0.007639452853033297,
+    "vsPlacebo": 0.02974233091512937,
+    "enough": true,
+    "pass": true
+   },
+   "W|short": {
+    "signals": 16,
+    "dates": 15,
+    "block": 3,
+    "meanExcess": -0.013052196515503519,
+    "meanNetOfCost": -0.01605219651550352,
+    "p": 0.9403059694030597,
+    "placeboMean": -0.0009104034497096856,
+    "vsPlacebo": -0.012141793065793834,
+    "enough": false,
+    "pass": false
+   }
+  },
+  "longPass": false,
+  "shortPass": false
+ },
+ "decision": "WY-r2 KHÔNG ĐẠT (cổng a) → quy tắc dừng tệp 25 §4",
+ "descriptive": {
+  "pro11|D|toàn bộ": {
+   "frames": 20,
+   "steps": 5904,
+   "goldSteps": 5537,
+   "phaseAcc": 0.32653061224489793,
+   "falseActive": 0.5422343324250681,
+   "staleRange": 0,
+   "sideAcc": 0.2818687186998027,
+   "sideN": 1321,
+   "sideCommittedN": 367,
+   "sideCommitted": 0.9100817438692098,
+   "sideCoverage": 0.2778198334595004,
+   "rangeIoU": 0.40282403665992084,
+   "rangeIoUStep": 0.41560690614608653,
+   "rangeIoUKnown": 0.450224217666705,
+   "eventF1": 0.1427534285568091,
+   "repaint": 0
+  },
+  "pro11|D|vừa+cao": {
+   "frames": 20,
+   "steps": 5904,
+   "goldSteps": 1995,
+   "phaseAcc": 0.28721804511278193,
+   "falseActive": 0.6753645433614736,
+   "staleRange": 0,
+   "sideAcc": 0.30148337154573507,
+   "sideN": 653,
+   "sideCommittedN": 182,
+   "sideCommitted": 0.9010989010989011,
+   "sideCoverage": 0.2787136294027565,
+   "rangeIoU": 0.4011919886242798,
+   "rangeIoUStep": 0.39709611153224805,
+   "rangeIoUKnown": 0.41915256382627364,
+   "eventF1": 0.06608122120065513,
+   "repaint": 0
+  },
+  "pro11|D|từ 2024-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2921,
+   "goldSteps": 2800,
+   "phaseAcc": 0.3432142857142857,
+   "falseActive": 0.5950413223140496,
+   "staleRange": 0,
+   "sideAcc": 0.3216509520899892,
+   "sideN": 705,
+   "sideCommittedN": 216,
+   "sideCommitted": 0.9259259259259259,
+   "sideCoverage": 0.30638297872340425,
+   "rangeIoU": 0.33084404592654776,
+   "rangeIoUStep": 0.37696403418221053,
+   "rangeIoUKnown": 0.4215011156354121,
+   "eventF1": 0.1014927935233493,
+   "repaint": 0
+  },
+  "pro11|D|trước 2024-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2983,
+   "goldSteps": 2737,
+   "phaseAcc": 0.309462915601023,
+   "falseActive": 0.516260162601626,
+   "staleRange": 0,
+   "sideAcc": 0.25037068587540795,
+   "sideN": 616,
+   "sideCommittedN": 151,
+   "sideCommitted": 0.8874172185430463,
+   "sideCoverage": 0.24512987012987014,
+   "rangeIoU": 0.3932169877276374,
+   "rangeIoUStep": 0.45513925598125404,
+   "rangeIoUKnown": 0.4796084652690512,
+   "eventF1": 0.1606390614538354,
+   "repaint": 0
+  },
+  "pro10|D|toàn bộ": {
+   "frames": 20,
+   "steps": 5904,
+   "goldSteps": 5537,
+   "phaseAcc": 0.3155138161459274,
+   "falseActive": 0.5395095367847411,
+   "staleRange": 0,
+   "sideAcc": 0.30027795727931866,
+   "sideN": 1321,
+   "sideCommittedN": 388,
+   "sideCommitted": 0.9149484536082474,
+   "sideCoverage": 0.2937168811506434,
+   "rangeIoU": 0.4010345540849677,
+   "rangeIoUStep": 0.4125301492558637,
+   "rangeIoUKnown": 0.447231513754379,
+   "eventF1": 0.14275648630460508,
+   "repaint": 0
+  },
+  "pro10|D|vừa+cao": {
+   "frames": 20,
+   "steps": 5904,
+   "goldSteps": 1995,
+   "phaseAcc": 0.2807017543859649,
+   "falseActive": 0.6728063443335891,
+   "staleRange": 0,
+   "sideAcc": 0.35839066535570757,
+   "sideN": 653,
+   "sideCommittedN": 202,
+   "sideCommitted": 0.9158415841584159,
+   "sideCoverage": 0.3093415007656968,
+   "rangeIoU": 0.3775800770539263,
+   "rangeIoUStep": 0.38947435937318436,
+   "rangeIoUKnown": 0.41153081166720984,
+   "eventF1": 0.06630479630140167,
+   "repaint": 0
+  },
+  "pro10|D|từ 2024-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2921,
+   "goldSteps": 2800,
+   "phaseAcc": 0.3246428571428571,
+   "falseActive": 0.5867768595041323,
+   "staleRange": 0,
+   "sideAcc": 0.31013464177940603,
+   "sideN": 705,
+   "sideCommittedN": 222,
+   "sideCommitted": 0.9234234234234234,
+   "sideCoverage": 0.3148936170212766,
+   "rangeIoU": 0.3252933602672199,
+   "rangeIoUStep": 0.3706554940462748,
+   "rangeIoUKnown": 0.4153587902632672,
+   "eventF1": 0.10380997866815236,
+   "repaint": 0
+  },
+  "pro10|D|trước 2024-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2983,
+   "goldSteps": 2737,
+   "phaseAcc": 0.3061746437705517,
+   "falseActive": 0.516260162601626,
+   "staleRange": 0,
+   "sideAcc": 0.2707596198407479,
+   "sideN": 616,
+   "sideCommittedN": 166,
+   "sideCommitted": 0.9036144578313253,
+   "sideCoverage": 0.2694805194805195,
+   "rangeIoU": 0.39576214649594577,
+   "rangeIoUStep": 0.4553686712094075,
+   "rangeIoUKnown": 0.4798378804972046,
+   "eventF1": 0.15919153002097675,
+   "repaint": 0
+  },
+  "v2|D|toàn bộ": {
+   "frames": 20,
+   "steps": 5904,
+   "goldSteps": 5537,
+   "phaseAcc": 0.1966769008488351,
+   "falseActive": 0.662125340599455,
+   "staleRange": 0.11432183492866173,
+   "sideAcc": 0.5647364215400371,
+   "sideN": 1321,
+   "sideCommittedN": 1036,
+   "sideCommitted": 0.6776061776061776,
+   "sideCoverage": 0.7842543527630583,
+   "rangeIoU": 0.2539073930817184,
+   "rangeIoUStep": 0.32136701869161327,
+   "rangeIoUKnown": 0.3352343472505269,
+   "eventF1": 0.059390946871575284,
+   "repaint": 0.05091213713892534
+  },
+  "v2|D|vừa+cao": {
+   "frames": 20,
+   "steps": 5904,
+   "goldSteps": 1995,
+   "phaseAcc": 0.21152882205513784,
+   "falseActive": 0.7421335379892555,
+   "staleRange": 0.14235588972431076,
+   "sideAcc": 0.6238562821005273,
+   "sideN": 653,
+   "sideCommittedN": 536,
+   "sideCommitted": 0.7593283582089553,
+   "sideCoverage": 0.8208269525267994,
+   "rangeIoU": 0.24077120398051877,
+   "rangeIoUStep": 0.34633416853487275,
+   "rangeIoUKnown": 0.3456592485774518,
+   "eventF1": 0.028695579527896267,
+   "repaint": 0.05091213713892534
+  },
+  "v2|D|từ 2024-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2921,
+   "goldSteps": 2800,
+   "phaseAcc": 0.19285714285714287,
+   "falseActive": 0.5950413223140496,
+   "staleRange": 0.06321428571428571,
+   "sideAcc": 0.5922070544062779,
+   "sideN": 705,
+   "sideCommittedN": 560,
+   "sideCommitted": 0.6482142857142857,
+   "sideCoverage": 0.7943262411347518,
+   "rangeIoU": 0.16648855703077475,
+   "rangeIoUStep": 0.3029494045096196,
+   "rangeIoUKnown": 0.32409912441557137,
+   "eventF1": 0.045064315456600286,
+   "repaint": 0.05091213713892534
+  },
+  "v2|D|trước 2024-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2983,
+   "goldSteps": 2737,
+   "phaseAcc": 0.20058458165875045,
+   "falseActive": 0.6951219512195121,
+   "staleRange": 0.16660577274388016,
+   "sideAcc": 0.5241011268948707,
+   "sideN": 616,
+   "sideCommittedN": 476,
+   "sideCommitted": 0.7121848739495799,
+   "sideCoverage": 0.7727272727272727,
+   "rangeIoU": 0.2497002607512405,
+   "rangeIoUStep": 0.340208567726901,
+   "rangeIoUKnown": 0.34662587956250185,
+   "eventF1": 0.072843561618387,
+   "repaint": 0.05091213713892534
+  },
+  "pro11|W|toàn bộ": {
+   "frames": 20,
+   "steps": 5501,
+   "goldSteps": 4966,
+   "phaseAcc": 0.243254128070882,
+   "falseActive": 0.31401869158878504,
+   "staleRange": 0,
+   "sideAcc": 0.19464732466593884,
+   "sideN": 1148,
+   "sideCommittedN": 267,
+   "sideCommitted": 0.7940074906367042,
+   "sideCoverage": 0.23257839721254356,
+   "rangeIoU": 0.2901491493946667,
+   "rangeIoUStep": 0.2990470942822825,
+   "rangeIoUKnown": 0.28711876834693156,
+   "eventF1": 0.13416282327027632,
+   "repaint": 0
+  },
+  "pro11|W|vừa+cao": {
+   "frames": 20,
+   "steps": 5501,
+   "goldSteps": 1308,
+   "phaseAcc": 0.21406727828746178,
+   "falseActive": 0.5103744335797759,
+   "staleRange": 0,
+   "sideAcc": 0.2815762215224014,
+   "sideN": 414,
+   "sideCommittedN": 134,
+   "sideCommitted": 0.835820895522388,
+   "sideCoverage": 0.32367149758454106,
+   "rangeIoU": 0.245353438774709,
+   "rangeIoUStep": 0.2594804807235166,
+   "rangeIoUKnown": 0.25132606752299513,
+   "eventF1": 0.07615907186527969,
+   "repaint": 0
+  },
+  "pro11|W|từ 2022-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2552,
+   "goldSteps": 2442,
+   "phaseAcc": 0.2538902538902539,
+   "falseActive": 0.4636363636363636,
+   "staleRange": 0,
+   "sideAcc": 0.19165508326771863,
+   "sideN": 594,
+   "sideCommittedN": 164,
+   "sideCommitted": 0.7378048780487805,
+   "sideCoverage": 0.2760942760942761,
+   "rangeIoU": 0.23301655705402732,
+   "rangeIoUStep": 0.31252324579007895,
+   "rangeIoUKnown": 0.2917995957554254,
+   "eventF1": 0.08022722784801842,
+   "repaint": 0
+  },
+  "pro11|W|trước 2022-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2949,
+   "goldSteps": 2524,
+   "phaseAcc": 0.2329635499207607,
+   "falseActive": 0.2752941176470588,
+   "staleRange": 0,
+   "sideAcc": 0.19187068708470192,
+   "sideN": 554,
+   "sideCommittedN": 103,
+   "sideCommitted": 0.883495145631068,
+   "sideCoverage": 0.18592057761732853,
+   "rangeIoU": 0.31080736923675156,
+   "rangeIoUStep": 0.28600875752236227,
+   "rangeIoUKnown": 0.282590012193389,
+   "eventF1": 0.17434888484584365,
+   "repaint": 0
+  },
+  "pro10|W|toàn bộ": {
+   "frames": 20,
+   "steps": 5501,
+   "goldSteps": 4966,
+   "phaseAcc": 0.243254128070882,
+   "falseActive": 0.31401869158878504,
+   "staleRange": 0,
+   "sideAcc": 0.19464732466593884,
+   "sideN": 1148,
+   "sideCommittedN": 267,
+   "sideCommitted": 0.7940074906367042,
+   "sideCoverage": 0.23257839721254356,
+   "rangeIoU": 0.2901491493946667,
+   "rangeIoUStep": 0.2990470942822825,
+   "rangeIoUKnown": 0.28711876834693156,
+   "eventF1": 0.13416282327027632,
+   "repaint": 0
+  },
+  "pro10|W|vừa+cao": {
+   "frames": 20,
+   "steps": 5501,
+   "goldSteps": 1308,
+   "phaseAcc": 0.21406727828746178,
+   "falseActive": 0.5103744335797759,
+   "staleRange": 0,
+   "sideAcc": 0.2815762215224014,
+   "sideN": 414,
+   "sideCommittedN": 134,
+   "sideCommitted": 0.835820895522388,
+   "sideCoverage": 0.32367149758454106,
+   "rangeIoU": 0.245353438774709,
+   "rangeIoUStep": 0.2594804807235166,
+   "rangeIoUKnown": 0.25132606752299513,
+   "eventF1": 0.07615907186527969,
+   "repaint": 0
+  },
+  "pro10|W|từ 2022-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2552,
+   "goldSteps": 2442,
+   "phaseAcc": 0.2538902538902539,
+   "falseActive": 0.4636363636363636,
+   "staleRange": 0,
+   "sideAcc": 0.19165508326771863,
+   "sideN": 594,
+   "sideCommittedN": 164,
+   "sideCommitted": 0.7378048780487805,
+   "sideCoverage": 0.2760942760942761,
+   "rangeIoU": 0.23301655705402732,
+   "rangeIoUStep": 0.31252324579007895,
+   "rangeIoUKnown": 0.2917995957554254,
+   "eventF1": 0.08022722784801842,
+   "repaint": 0
+  },
+  "pro10|W|trước 2022-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2949,
+   "goldSteps": 2524,
+   "phaseAcc": 0.2329635499207607,
+   "falseActive": 0.2752941176470588,
+   "staleRange": 0,
+   "sideAcc": 0.19187068708470192,
+   "sideN": 554,
+   "sideCommittedN": 103,
+   "sideCommitted": 0.883495145631068,
+   "sideCoverage": 0.18592057761732853,
+   "rangeIoU": 0.31080736923675156,
+   "rangeIoUStep": 0.28600875752236227,
+   "rangeIoUKnown": 0.282590012193389,
+   "eventF1": 0.17434888484584365,
+   "repaint": 0
+  },
+  "v2|W|toàn bộ": {
+   "frames": 20,
+   "steps": 5501,
+   "goldSteps": 4966,
+   "phaseAcc": 0.2511075312122433,
+   "falseActive": 0.33457943925233646,
+   "staleRange": 0.3493757551349174,
+   "sideAcc": 0.5418965789424139,
+   "sideN": 1148,
+   "sideCommittedN": 873,
+   "sideCommitted": 0.6712485681557846,
+   "sideCoverage": 0.7604529616724739,
+   "rangeIoU": 0.31997039293321267,
+   "rangeIoUStep": 0.36525365856071434,
+   "rangeIoUKnown": 0.3508108887536745,
+   "eventF1": 0.056263538229653014,
+   "repaint": 0.0225417461207508
+  },
+  "v2|W|vừa+cao": {
+   "frames": 20,
+   "steps": 5501,
+   "goldSteps": 1308,
+   "phaseAcc": 0.14908256880733944,
+   "falseActive": 0.6987836870975436,
+   "staleRange": 0.5474006116207951,
+   "sideAcc": 0.5369719243697383,
+   "sideN": 414,
+   "sideCommittedN": 342,
+   "sideCommitted": 0.6403508771929824,
+   "sideCoverage": 0.8260869565217391,
+   "rangeIoU": 0.25446030808554776,
+   "rangeIoUStep": 0.2334900753455402,
+   "rangeIoUKnown": 0.2194470885354452,
+   "eventF1": 0.024832362692877943,
+   "repaint": 0.0225417461207508
+  },
+  "v2|W|từ 2022-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2552,
+   "goldSteps": 2442,
+   "phaseAcc": 0.23791973791973792,
+   "falseActive": 0.7363636363636363,
+   "staleRange": 0.4004914004914005,
+   "sideAcc": 0.5221912419057806,
+   "sideN": 594,
+   "sideCommittedN": 472,
+   "sideCommitted": 0.6313559322033898,
+   "sideCoverage": 0.7946127946127947,
+   "rangeIoU": 0.3274596229883769,
+   "rangeIoUStep": 0.3844424712534238,
+   "rangeIoUKnown": 0.36175904667909753,
+   "eventF1": 0.045756856016414035,
+   "repaint": 0.0225417461207508
+  },
+  "v2|W|trước 2022-01-01 (W6 hồi cứu, W7 = toàn kỳ)": {
+   "frames": 20,
+   "steps": 2949,
+   "goldSteps": 2524,
+   "phaseAcc": 0.26386687797147385,
+   "falseActive": 0.23058823529411765,
+   "staleRange": 0.2999207606973059,
+   "sideAcc": 0.5360407134050978,
+   "sideN": 554,
+   "sideCommittedN": 401,
+   "sideCommitted": 0.7182044887780549,
+   "sideCoverage": 0.723826714801444,
+   "rangeIoU": 0.2370715493784715,
+   "rangeIoUStep": 0.3466882542042975,
+   "rangeIoUKnown": 0.34021841583216794,
+   "eventF1": 0.06450900202197173,
+   "repaint": 0.0225417461207508
+  }
+ },
+ "shape": {
+  "DW": 0.6545454545454545,
+  "dwPairs": 165,
+  "structuresPerGold": 1.374015748031496,
+  "failRate": 0.5358166189111748
+ },
+ "perSymbol": {
+  "CTG_D": {
+   "firstBar": "2013-01-02",
+   "bars": 3471,
+   "signals": 10,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "CTG_W": {
+   "firstBar": "2013-01-04",
+   "bars": 720,
+   "signals": 9,
+   "dropped": 0,
+   "placeboPool": 716
+  },
+  "BVH_D": {
+   "firstBar": "2013-01-02",
+   "bars": 3471,
+   "signals": 4,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "BVH_W": {
+   "firstBar": "2013-01-04",
+   "bars": 720,
+   "signals": 4,
+   "dropped": 0,
+   "placeboPool": 716
+  },
+  "SHB_D": {
+   "firstBar": "2013-01-02",
+   "bars": 3470,
+   "signals": 11,
+   "dropped": 0,
+   "placeboPool": 1452
+  },
+  "SHB_W": {
+   "firstBar": "2013-01-04",
+   "bars": 720,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 716
+  },
+  "GVR_D": {
+   "firstBar": "2018-03-21",
+   "bars": 2170,
+   "signals": 13,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "GVR_W": {
+   "firstBar": "2018-03-23",
+   "bars": 450,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 446
+  },
+  "HDB_D": {
+   "firstBar": "2018-01-05",
+   "bars": 2222,
+   "signals": 14,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "HDB_W": {
+   "firstBar": "2018-01-05",
+   "bars": 462,
+   "signals": 3,
+   "dropped": 0,
+   "placeboPool": 458
+  },
+  "LPB_D": {
+   "firstBar": "2017-10-05",
+   "bars": 2279,
+   "signals": 10,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "LPB_W": {
+   "firstBar": "2017-10-06",
+   "bars": 473,
+   "signals": 4,
+   "dropped": 0,
+   "placeboPool": 469
+  },
+  "PLX_D": {
+   "firstBar": "2017-04-21",
+   "bars": 2403,
+   "signals": 6,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "PLX_W": {
+   "firstBar": "2017-04-21",
+   "bars": 499,
+   "signals": 3,
+   "dropped": 0,
+   "placeboPool": 495
+  },
+  "POW_D": {
+   "firstBar": "2018-03-06",
+   "bars": 2178,
+   "signals": 8,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "POW_W": {
+   "firstBar": "2018-03-09",
+   "bars": 451,
+   "signals": 1,
+   "dropped": 0,
+   "placeboPool": 447
+  },
+  "SAB_D": {
+   "firstBar": "2016-12-06",
+   "bars": 2494,
+   "signals": 11,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "SAB_W": {
+   "firstBar": "2016-12-09",
+   "bars": 518,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 514
+  },
+  "SSB_D": {
+   "firstBar": "2021-03-24",
+   "bars": 1423,
+   "signals": 9,
+   "dropped": 0,
+   "placeboPool": 1403
+  },
+  "SSB_W": {
+   "firstBar": "2021-03-26",
+   "bars": 295,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 291
+  },
+  "TPB_D": {
+   "firstBar": "2018-04-19",
+   "bars": 2155,
+   "signals": 14,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "TPB_W": {
+   "firstBar": "2018-04-20",
+   "bars": 447,
+   "signals": 4,
+   "dropped": 0,
+   "placeboPool": 443
+  },
+  "VIB_D": {
+   "firstBar": "2017-01-09",
+   "bars": 2466,
+   "signals": 8,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "VIB_W": {
+   "firstBar": "2017-01-13",
+   "bars": 512,
+   "signals": 5,
+   "dropped": 0,
+   "placeboPool": 508
+  },
+  "VJC_D": {
+   "firstBar": "2017-02-28",
+   "bars": 2440,
+   "signals": 8,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "VJC_W": {
+   "firstBar": "2017-03-03",
+   "bars": 506,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 502
+  },
+  "VRE_D": {
+   "firstBar": "2017-11-06",
+   "bars": 2265,
+   "signals": 8,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "VRE_W": {
+   "firstBar": "2017-11-10",
+   "bars": 470,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 466
+  },
+  "BCM_D": {
+   "firstBar": "2018-02-21",
+   "bars": 2189,
+   "signals": 6,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "BCM_W": {
+   "firstBar": "2018-02-23",
+   "bars": 454,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 450
+  },
+  "NLG_D": {
+   "firstBar": "2013-04-08",
+   "bars": 3408,
+   "signals": 12,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "NLG_W": {
+   "firstBar": "2013-04-12",
+   "bars": 707,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 703
+  },
+  "HCM_D": {
+   "firstBar": "2013-01-02",
+   "bars": 3471,
+   "signals": 8,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "HCM_W": {
+   "firstBar": "2013-01-04",
+   "bars": 720,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 716
+  },
+  "DCM_D": {
+   "firstBar": "2015-03-31",
+   "bars": 2919,
+   "signals": 6,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "DCM_W": {
+   "firstBar": "2015-04-03",
+   "bars": 605,
+   "signals": 4,
+   "dropped": 0,
+   "placeboPool": 601
+  },
+  "VHC_D": {
+   "firstBar": "2013-01-02",
+   "bars": 3471,
+   "signals": 12,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "VHC_W": {
+   "firstBar": "2013-01-04",
+   "bars": 720,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 716
+  },
+  "PC1_D": {
+   "firstBar": "2016-11-16",
+   "bars": 2508,
+   "signals": 8,
+   "dropped": 0,
+   "placeboPool": 1455
+  },
+  "PC1_W": {
+   "firstBar": "2016-11-18",
+   "bars": 521,
+   "signals": 2,
+   "dropped": 0,
+   "placeboPool": 517
+  }
+ },
+ "signals": [
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-01-27",
+   "excess": 0.10222819653643511,
+   "placebo": 0.005429761815685719
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-08-26",
+   "excess": -0.024755989317290505,
+   "placebo": -0.011296438534553106
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-01-13",
+   "excess": -0.015134967823294265,
+   "placebo": -0.012158800043751184
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-06-20",
+   "excess": 0.19356205215652877,
+   "placebo": 0.005013504556383469
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-08-02",
+   "excess": -0.037361567686450825,
+   "placebo": 0.002331299349181859
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-08-07",
+   "excess": -0.0017641027111845453,
+   "placebo": -0.0008833569205431935
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-08-05",
+   "excess": 0.09694075612104003,
+   "placebo": -0.013219747868150545
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-08-21",
+   "excess": 0.06199391097331208,
+   "placebo": 0.0033382764165067413
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-12-25",
+   "excess": 0.008675022292182089,
+   "placebo": 0.002190414312745098
+  },
+  {
+   "symbol": "CTG",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-07-07",
+   "excess": -0.0618177724743294,
+   "placebo": 0.002554262393828255
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "short",
+   "date": "2016-12-09",
+   "excess": 0.0559215260724133,
+   "placebo": -0.024193203321207536
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2017-11-24",
+   "excess": -0.06493557412122997,
+   "placebo": -0.002350880722607601
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2018-01-12",
+   "excess": 0.0009784363212398395,
+   "placebo": -0.01770254102630377
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-01-10",
+   "excess": 0.17095760455083286,
+   "placebo": 0.0057774129638233475
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-03-19",
+   "excess": 0.0009408588255652717,
+   "placebo": -0.00012360099484071685
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "short",
+   "date": "2022-04-29",
+   "excess": 0.032452886640936596,
+   "placebo": 0.0025333445042050096
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-01-12",
+   "excess": 0.08903964478581416,
+   "placebo": 0.014800139754453868
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-12-27",
+   "excess": -0.012692325194142984,
+   "placebo": 0.006360897432182993
+  },
+  {
+   "symbol": "CTG",
+   "tf": "W",
+   "side": "long",
+   "date": "2025-07-11",
+   "excess": -0.017739928388965653,
+   "placebo": 0.03861893477885327
+  },
+  {
+   "symbol": "BVH",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-07-12",
+   "excess": 0.022541495791035482,
+   "placebo": -0.025330947257124897
+  },
+  {
+   "symbol": "BVH",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-05-27",
+   "excess": -0.030235499529066567,
+   "placebo": -0.001078309069774891
+  },
+  {
+   "symbol": "BVH",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-08-13",
+   "excess": -0.02403575710147554,
+   "placebo": 0.03618513495812244
+  },
+  {
+   "symbol": "BVH",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-01-07",
+   "excess": 0.28959569637102023,
+   "placebo": 0.0066972214636577265
+  },
+  {
+   "symbol": "BVH",
+   "tf": "W",
+   "side": "short",
+   "date": "2014-12-19",
+   "excess": 0.041213027580857986,
+   "placebo": -0.018558546712576174
+  },
+  {
+   "symbol": "BVH",
+   "tf": "W",
+   "side": "long",
+   "date": "2016-09-30",
+   "excess": -0.04954693064368931,
+   "placebo": -0.000824794879256413
+  },
+  {
+   "symbol": "BVH",
+   "tf": "W",
+   "side": "short",
+   "date": "2019-12-06",
+   "excess": 0.04091613024710927,
+   "placebo": 0.03025710661618792
+  },
+  {
+   "symbol": "BVH",
+   "tf": "W",
+   "side": "long",
+   "date": "2026-01-09",
+   "excess": 0.21572074256079277,
+   "placebo": 0.000523722671539012
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-01-04",
+   "excess": -0.13917911588136167,
+   "placebo": 0.021662896925277602
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-01-19",
+   "excess": 0.09400260533920113,
+   "placebo": 0.014864549736664345
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-08-15",
+   "excess": -0.08381571938642651,
+   "placebo": 0.020273897204536068
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-10-04",
+   "excess": 0.049797658786220333,
+   "placebo": -0.036875262941373416
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-11-15",
+   "excess": 0.26622546007530423,
+   "placebo": -0.01213767839933565
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-12-01",
+   "excess": -0.04439036256589546,
+   "placebo": 0.01663705833250111
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-06-05",
+   "excess": 0.023409401839050936,
+   "placebo": -0.039903804612538576
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-01-10",
+   "excess": -0.06103434543921926,
+   "placebo": 0.0014464806056704027
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-04-23",
+   "excess": -0.017014787822720256,
+   "placebo": -0.017323429243703753
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-12-17",
+   "excess": 0.0009721733154495205,
+   "placebo": -0.008992444484471724
+  },
+  {
+   "symbol": "SHB",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-05-15",
+   "excess": 0.060431692115083924,
+   "placebo": 0.0006824492920010916
+  },
+  {
+   "symbol": "SHB",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-03-06",
+   "excess": 0.2853945506445763,
+   "placebo": 0.07486379563217617
+  },
+  {
+   "symbol": "SHB",
+   "tf": "W",
+   "side": "long",
+   "date": "2025-08-01",
+   "excess": 0.09579446838318773,
+   "placebo": 0.0067052541808679585
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-01-13",
+   "excess": -0.1675566976221433,
+   "placebo": 0.006437729450076257
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-06-15",
+   "excess": -0.0055412192798196536,
+   "placebo": 0.044253270698067185
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-08-19",
+   "excess": -0.018353975392356947,
+   "placebo": 0.0186124697529439
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-01-17",
+   "excess": 0.000661495108446486,
+   "placebo": -0.021668902513633993
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-07-06",
+   "excess": 0.09752529765501161,
+   "placebo": -0.021154246841502515
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-05-29",
+   "excess": 0.02384785659662958,
+   "placebo": -0.024973185706574242
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-09-20",
+   "excess": -0.034112451128649246,
+   "placebo": -0.016592079915190305
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-10-30",
+   "excess": 0.04764526203206065,
+   "placebo": 0.027842047670074598
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-05-30",
+   "excess": 0.0057094573251627034,
+   "placebo": 0.00930515282940505
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-01-06",
+   "excess": -0.03396078940319647,
+   "placebo": 0.008892912246002738
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-01-13",
+   "excess": 0.13559253917608238,
+   "placebo": 0.004780259719117924
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-03-10",
+   "excess": -0.055966012642654106,
+   "placebo": 0.007869849849590277
+  },
+  {
+   "symbol": "GVR",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-07-20",
+   "excess": 0.13287007858040378,
+   "placebo": 0.04193629950121276
+  },
+  {
+   "symbol": "GVR",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-11-13",
+   "excess": 0.1469482846540313,
+   "placebo": 0.00343928757577201
+  },
+  {
+   "symbol": "GVR",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-06-25",
+   "excess": -0.025751977421099914,
+   "placebo": 0.003107166813550899
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-07-01",
+   "excess": 0.003511710546395319,
+   "placebo": 0.00939394024009001
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-04-25",
+   "excess": 0.12158432615320891,
+   "placebo": -0.007957118384805723
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-08-17",
+   "excess": -0.0330401543482427,
+   "placebo": 0.013033740654771708
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-01-30",
+   "excess": -0.0002517608311159991,
+   "placebo": 0.028304794840169088
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-06-06",
+   "excess": -0.055187654192798474,
+   "placebo": 0.01485181903343818
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-09-15",
+   "excess": 0.036940566665743635,
+   "placebo": 0.013022087268847288
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-03-26",
+   "excess": -0.014678405374124792,
+   "placebo": 0.006329023961133451
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-07-09",
+   "excess": 0.08909894454334744,
+   "placebo": 0.005433502618718944
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-08-16",
+   "excess": -0.022045558681427435,
+   "placebo": 0.00542775520978836
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-12-12",
+   "excess": -0.06712676136489648,
+   "placebo": 0.0108782784167481
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-04-03",
+   "excess": -0.014273092859843128,
+   "placebo": -0.027385327677195016
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-08-14",
+   "excess": -0.017249406530790434,
+   "placebo": 0.024817821647285472
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-12-22",
+   "excess": -0.0008264057979452399,
+   "placebo": 0.008080717410757077
+  },
+  {
+   "symbol": "HDB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-10-13",
+   "excess": -0.039728664165974426,
+   "placebo": 0.014607220212389305
+  },
+  {
+   "symbol": "HDB",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-05-07",
+   "excess": 0.07515921552051585,
+   "placebo": 0.018611623140101653
+  },
+  {
+   "symbol": "HDB",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-11-26",
+   "excess": -0.07388091101541716,
+   "placebo": 0.0035846127911095703
+  },
+  {
+   "symbol": "HDB",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-12-27",
+   "excess": -0.08432310526180908,
+   "placebo": 0.004563362311974811
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-03-01",
+   "excess": 0.053473993493280525,
+   "placebo": 0.052998759412456575
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-03-31",
+   "excess": 0.19881795902187904,
+   "placebo": 0.0169336437043301
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-10-01",
+   "excess": -0.08672054360008341,
+   "placebo": -0.010709341983514743
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-06-15",
+   "excess": 0.14986069838645555,
+   "placebo": -0.034919706144595795
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-07-07",
+   "excess": -0.005846549062962447,
+   "placebo": 0.015918289850367806
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-10-08",
+   "excess": -0.006440416862491749,
+   "placebo": 0.03129169590535939
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-09-30",
+   "excess": 0.05534155042533828,
+   "placebo": 0.03371466234946296
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-04-06",
+   "excess": -0.02909794651012665,
+   "placebo": 0.030077358925992826
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-06-24",
+   "excess": 0.09172851299878704,
+   "placebo": -0.02053239895918884
+  },
+  {
+   "symbol": "LPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-09-30",
+   "excess": -0.13297704630523444,
+   "placebo": 0.0014936195112877193
+  },
+  {
+   "symbol": "LPB",
+   "tf": "W",
+   "side": "short",
+   "date": "2020-03-27",
+   "excess": 0.03407157549426354,
+   "placebo": -0.015424225557958332
+  },
+  {
+   "symbol": "LPB",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-01-15",
+   "excess": 0.04961757117633525,
+   "placebo": 0.0558474726517346
+  },
+  {
+   "symbol": "LPB",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-04-12",
+   "excess": 0.05308461922817209,
+   "placebo": 0.02356132190455961
+  },
+  {
+   "symbol": "LPB",
+   "tf": "W",
+   "side": "long",
+   "date": "2026-05-22",
+   "excess": -0.06972285999395411,
+   "placebo": 0.0083727802993251
+  },
+  {
+   "symbol": "PLX",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-01-05",
+   "excess": -0.047644210672299625,
+   "placebo": -0.02883507846784525
+  },
+  {
+   "symbol": "PLX",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-11-11",
+   "excess": -0.09917356657091703,
+   "placebo": -0.03946207605609944
+  },
+  {
+   "symbol": "PLX",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-07-10",
+   "excess": -0.11150387647048299,
+   "placebo": 0.03433395059029286
+  },
+  {
+   "symbol": "PLX",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-03-13",
+   "excess": -0.18148496052339425,
+   "placebo": -0.02102851481805725
+  },
+  {
+   "symbol": "PLX",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-07-06",
+   "excess": 0.03233308362484266,
+   "placebo": 0.0011980052202021974
+  },
+  {
+   "symbol": "PLX",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-10-29",
+   "excess": -0.030301014864282272,
+   "placebo": 0.0318646747682374
+  },
+  {
+   "symbol": "PLX",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-11-12",
+   "excess": -0.10499216653204002,
+   "placebo": -0.0005864982512028549
+  },
+  {
+   "symbol": "PLX",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-05-24",
+   "excess": 0.015777896602885866,
+   "placebo": 0.03905554205182869
+  },
+  {
+   "symbol": "PLX",
+   "tf": "W",
+   "side": "short",
+   "date": "2025-04-04",
+   "excess": -0.06331802730397929,
+   "placebo": 0.0055209279075666305
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-07-09",
+   "excess": 0.022674787991757706,
+   "placebo": 0.014052469632409258
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-08-27",
+   "excess": -0.032493851807738006,
+   "placebo": 0.01672054932493332
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-04-15",
+   "excess": 0.0013591363351553865,
+   "placebo": 0.01918671984575391
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-05-16",
+   "excess": 0.26768986062385824,
+   "placebo": -0.014131402553466505
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-06-07",
+   "excess": -0.03338345418869071,
+   "placebo": 0.017571028388348658
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-06-18",
+   "excess": -0.0013130128956624354,
+   "placebo": -0.02381880293916904
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-01-14",
+   "excess": 0.011586564581606007,
+   "placebo": -0.023932590973429552
+  },
+  {
+   "symbol": "POW",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-01-08",
+   "excess": 0.05362693742050917,
+   "placebo": 0.0030235742536588285
+  },
+  {
+   "symbol": "POW",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-12-04",
+   "excess": 0.09677589204377068,
+   "placebo": -0.0013483944253353253
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-05-05",
+   "excess": -0.11951585528159958,
+   "placebo": 0.004548441395628572
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-11-03",
+   "excess": -0.12158145287182631,
+   "placebo": -0.016290796791562152
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-04-20",
+   "excess": 0.013886567915253223,
+   "placebo": -0.002575831629491032
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-06-14",
+   "excess": 0.06909717323083675,
+   "placebo": 0.03206499310607412
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-05-12",
+   "excess": -0.06493061827893742,
+   "placebo": -0.03099037075844216
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-07-06",
+   "excess": -0.022433832937629905,
+   "placebo": 0.043885005783829326
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-09-27",
+   "excess": -0.02089292730502723,
+   "placebo": -0.00008972057680528
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-04-03",
+   "excess": 0.03128754829654534,
+   "placebo": 0.0034886830262537915
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-12-02",
+   "excess": -0.08245043387076478,
+   "placebo": -0.007826159080320416
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-01-14",
+   "excess": -0.041595446897470856,
+   "placebo": -0.01157622611451407
+  },
+  {
+   "symbol": "SAB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-08-20",
+   "excess": -0.09362099942988389,
+   "placebo": 0.019593643535321004
+  },
+  {
+   "symbol": "SAB",
+   "tf": "W",
+   "side": "long",
+   "date": "2017-07-28",
+   "excess": 0.0812185016970911,
+   "placebo": -0.016202459973123286
+  },
+  {
+   "symbol": "SAB",
+   "tf": "W",
+   "side": "short",
+   "date": "2025-04-04",
+   "excess": 0.09664626580436919,
+   "placebo": 0.009849389236885258
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-11-24",
+   "excess": -0.003865454914703026,
+   "placebo": 0.0075376282982739466
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-12-30",
+   "excess": -0.11354844301527645,
+   "placebo": 0.01144665093269442
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-11-10",
+   "excess": -0.06684860021978722,
+   "placebo": -0.005542413568885146
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-06-18",
+   "excess": -0.08501823542611708,
+   "placebo": -0.034953481088382136
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-09-10",
+   "excess": -0.007459729858580788,
+   "placebo": 0.007687307777899249
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-01-21",
+   "excess": 0.016521095284193654,
+   "placebo": 0.023946873520032462
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-04-11",
+   "excess": -0.1288794981730509,
+   "placebo": 0.008074655546593479
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-08-20",
+   "excess": -0.08917481801508975,
+   "placebo": 0.001639166986697338
+  },
+  {
+   "symbol": "SSB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-05-26",
+   "excess": 0.05445057643721929,
+   "placebo": -0.00210077263086591
+  },
+  {
+   "symbol": "SSB",
+   "tf": "W",
+   "side": "short",
+   "date": "2024-09-06",
+   "excess": -0.025149631889421875,
+   "placebo": -0.02200813873632504
+  },
+  {
+   "symbol": "SSB",
+   "tf": "W",
+   "side": "long",
+   "date": "2025-08-22",
+   "excess": -0.12110245789193008,
+   "placebo": -0.0323382667681467
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-01-07",
+   "excess": -0.02694093778324469,
+   "placebo": 0.009876968660279529
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-07-14",
+   "excess": 0.06036092372507551,
+   "placebo": -0.017488078049308096
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-09-28",
+   "excess": -0.05724444514537208,
+   "placebo": -0.0042638875627787785
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-12-02",
+   "excess": -0.00917231855432532,
+   "placebo": -0.009482973477159123
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-09-26",
+   "excess": -0.022691667878204536,
+   "placebo": -0.007098067145361259
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-01-05",
+   "excess": -0.04324371083968259,
+   "placebo": -0.02176106692323578
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-04-15",
+   "excess": 0.005006426190153679,
+   "placebo": -0.013337016839322053
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-07-22",
+   "excess": -0.06469242858242841,
+   "placebo": 0.0017457549413722572
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-08-05",
+   "excess": -0.023233804717038176,
+   "placebo": -0.005078842372514397
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-03-20",
+   "excess": -0.0524549457880088,
+   "placebo": -0.009853483943146075
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-07-07",
+   "excess": 0.09382664200046253,
+   "placebo": 0.0005501984215924349
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-03-09",
+   "excess": -0.0039470470426550275,
+   "placebo": -0.008183715207382236
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-10-09",
+   "excess": 0.1147780839477236,
+   "placebo": 0.019458167946268118
+  },
+  {
+   "symbol": "TPB",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-10-26",
+   "excess": -0.0049786602472683406,
+   "placebo": 0.006434923576887236
+  },
+  {
+   "symbol": "TPB",
+   "tf": "W",
+   "side": "short",
+   "date": "2020-04-03",
+   "excess": -0.057148874739200384,
+   "placebo": -0.001563714675511374
+  },
+  {
+   "symbol": "TPB",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-12-04",
+   "excess": 0.143116102156587,
+   "placebo": 0.019248625853304703
+  },
+  {
+   "symbol": "TPB",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-10-01",
+   "excess": -0.029120152416479916,
+   "placebo": -0.00903002080061464
+  },
+  {
+   "symbol": "TPB",
+   "tf": "W",
+   "side": "long",
+   "date": "2025-08-22",
+   "excess": -0.14686122300780602,
+   "placebo": -0.008983025622363139
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-02-17",
+   "excess": 0.1923067544855428,
+   "placebo": -0.0019621503963420162
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-10-01",
+   "excess": -0.0032519378355602147,
+   "placebo": -0.013944467953431489
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-01-16",
+   "excess": 0.01226454318469572,
+   "placebo": 0.00009265864969171811
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-01-03",
+   "excess": 0.044580461735191035,
+   "placebo": 0.0024100848331206513
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-07-30",
+   "excess": 0.01082495295761654,
+   "placebo": -0.004523672916680382
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-12-27",
+   "excess": 0.019865387113174315,
+   "placebo": 0.000388647160384048
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-07-24",
+   "excess": 0.1653946397050594,
+   "placebo": 0.012410650739326767
+  },
+  {
+   "symbol": "VIB",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-02-06",
+   "excess": 0.045716126505190746,
+   "placebo": 0.005006891018791421
+  },
+  {
+   "symbol": "VIB",
+   "tf": "W",
+   "side": "long",
+   "date": "2018-01-19",
+   "excess": 0.0022032446072292045,
+   "placebo": 0.0017646678102064216
+  },
+  {
+   "symbol": "VIB",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-09-18",
+   "excess": 0.28111287370481897,
+   "placebo": 0.007958936273589633
+  },
+  {
+   "symbol": "VIB",
+   "tf": "W",
+   "side": "short",
+   "date": "2022-11-11",
+   "excess": 0.09511801789482766,
+   "placebo": 0.005270808162590207
+  },
+  {
+   "symbol": "VIB",
+   "tf": "W",
+   "side": "long",
+   "date": "2023-09-15",
+   "excess": -0.04286019290480103,
+   "placebo": 0.009772662294342187
+  },
+  {
+   "symbol": "VIB",
+   "tf": "W",
+   "side": "long",
+   "date": "2025-07-25",
+   "excess": 0.20791681263116768,
+   "placebo": 0.016546469984086286
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-01-04",
+   "excess": 0.07344843083037722,
+   "placebo": 0.002485149515786045
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-02-14",
+   "excess": 0.05318079295633049,
+   "placebo": 0.006733389762498843
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-10-12",
+   "excess": -0.02694654860137391,
+   "placebo": -0.030344173661877444
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-10-13",
+   "excess": 0.09603979344541125,
+   "placebo": 0.019831125232645373
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-08-07",
+   "excess": -0.002456149172286315,
+   "placebo": -0.015774374951331743
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-03-31",
+   "excess": -0.0330956386194623,
+   "placebo": 0.018666327707508097
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-10-14",
+   "excess": 0.24196934239283108,
+   "placebo": 0.00450939864824057
+  },
+  {
+   "symbol": "VJC",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-03-05",
+   "excess": 0.12105031718161541,
+   "placebo": 0.01192846765710629
+  },
+  {
+   "symbol": "VJC",
+   "tf": "W",
+   "side": "short",
+   "date": "2019-04-05",
+   "excess": 0.07503232353570166,
+   "placebo": 0.009623681692757374
+  },
+  {
+   "symbol": "VJC",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-05-10",
+   "excess": -0.10202199413391866,
+   "placebo": -0.0005509348054627383
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "short",
+   "date": "2021-07-09",
+   "excess": 0.002448746294029025,
+   "placebo": 0.0009098796380883623
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-01-05",
+   "excess": 0.08932059385739277,
+   "placebo": -0.009508150403589627
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-04-19",
+   "excess": 0.005350712299508009,
+   "placebo": -0.0008000023434394099
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "short",
+   "date": "2024-04-19",
+   "excess": 0.008458093421120916,
+   "placebo": 0.010699904146867755
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-01-14",
+   "excess": 0.006702296962834531,
+   "placebo": 0.0030039412386480445
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-07-10",
+   "excess": -0.022133306575667255,
+   "placebo": -0.017909374906730214
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-12-11",
+   "excess": 0.00005903453822009297,
+   "placebo": -0.027062702566319208
+  },
+  {
+   "symbol": "VRE",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-07-22",
+   "excess": 0.073188947170856,
+   "placebo": 0.010109705150443798
+  },
+  {
+   "symbol": "VRE",
+   "tf": "W",
+   "side": "short",
+   "date": "2020-03-13",
+   "excess": -0.011474663183695166,
+   "placebo": 0.001599896156046443
+  },
+  {
+   "symbol": "VRE",
+   "tf": "W",
+   "side": "short",
+   "date": "2024-04-19",
+   "excess": 0.0008475554621503179,
+   "placebo": 0.008824446087725396
+  },
+  {
+   "symbol": "BCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-01-11",
+   "excess": 0.1971662323567509,
+   "placebo": -0.004110919322807926
+  },
+  {
+   "symbol": "BCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-10-27",
+   "excess": 0.035720625456740374,
+   "placebo": 0.003603041420287689
+  },
+  {
+   "symbol": "BCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-12-15",
+   "excess": 0.22258446901417717,
+   "placebo": -0.011971691215199259
+  },
+  {
+   "symbol": "BCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-05-05",
+   "excess": -0.1086667665994494,
+   "placebo": 0.006317744057476015
+  },
+  {
+   "symbol": "BCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-02-21",
+   "excess": 0.03134945563136582,
+   "placebo": -0.00723615056002187
+  },
+  {
+   "symbol": "BCM",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-07-14",
+   "excess": -0.10701068516182055,
+   "placebo": 0.005386004000352879
+  },
+  {
+   "symbol": "BCM",
+   "tf": "W",
+   "side": "long",
+   "date": "2020-09-04",
+   "excess": -0.026322364060962333,
+   "placebo": 0.019355491312372842
+  },
+  {
+   "symbol": "BCM",
+   "tf": "W",
+   "side": "long",
+   "date": "2022-08-26",
+   "excess": 0.10822922809869506,
+   "placebo": -0.01637635987290894
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-02-18",
+   "excess": -0.09965790196230817,
+   "placebo": -0.0020082463870140454
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-07-26",
+   "excess": -0.05148097210713953,
+   "placebo": -0.004838455428897737
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-10-14",
+   "excess": 0.34975232545886814,
+   "placebo": -0.061242594410443794
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-12-16",
+   "excess": -0.14524868086961218,
+   "placebo": -0.023289552382929252
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-01-18",
+   "excess": 0.05719774931443955,
+   "placebo": -0.036625722779978526
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-06-15",
+   "excess": -0.007247831793168791,
+   "placebo": 0.01692821530087621
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-09-27",
+   "excess": -0.17808168095121846,
+   "placebo": 0.017212200643471738
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-04-28",
+   "excess": -0.06075559845360856,
+   "placebo": -0.01995404428528171
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-09-25",
+   "excess": 0.060639833412424626,
+   "placebo": -0.0002770555653406004
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-03-04",
+   "excess": 0.011000749702847479,
+   "placebo": 0.03414241537476686
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "short",
+   "date": "2025-01-06",
+   "excess": -0.04923022155265455,
+   "placebo": 0.02859392228755161
+  },
+  {
+   "symbol": "NLG",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-07-22",
+   "excess": -0.01278197465300046,
+   "placebo": 0.016992866645637483
+  },
+  {
+   "symbol": "NLG",
+   "tf": "W",
+   "side": "long",
+   "date": "2017-03-10",
+   "excess": 0.05268802688639873,
+   "placebo": -0.002355833543939717
+  },
+  {
+   "symbol": "NLG",
+   "tf": "W",
+   "side": "long",
+   "date": "2018-01-26",
+   "excess": -0.009071711508768177,
+   "placebo": 0.0005250924732612461
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-04-12",
+   "excess": 0.02669161413620902,
+   "placebo": -0.022629444563367084
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-08-20",
+   "excess": -0.07980285728921244,
+   "placebo": 0.03205972864164776
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-06-21",
+   "excess": 0.014393647960108558,
+   "placebo": 0.006992540749591219
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-08-30",
+   "excess": -0.0170610891968882,
+   "placebo": 0.013407698961192527
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-05-22",
+   "excess": -0.08069135300597885,
+   "placebo": -0.006507117926094286
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-07-25",
+   "excess": -0.037760278490073906,
+   "placebo": -0.033202971666322315
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-03-19",
+   "excess": 0.23554452430419737,
+   "placebo": 0.007005702297494204
+  },
+  {
+   "symbol": "HCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-08-11",
+   "excess": -0.05002855068792411,
+   "placebo": 0.044759341984739694
+  },
+  {
+   "symbol": "HCM",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-05-14",
+   "excess": 0.04560866251305473,
+   "placebo": -0.009666042245969125
+  },
+  {
+   "symbol": "HCM",
+   "tf": "W",
+   "side": "long",
+   "date": "2025-03-07",
+   "excess": -0.06622113311620259,
+   "placebo": 0.03574649812938113
+  },
+  {
+   "symbol": "DCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-03-03",
+   "excess": 0.09026727161364856,
+   "placebo": -0.011750887217609774
+  },
+  {
+   "symbol": "DCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-06-10",
+   "excess": -0.0762812060219008,
+   "placebo": 0.009736168932383077
+  },
+  {
+   "symbol": "DCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-08-02",
+   "excess": 0.18361781664283972,
+   "placebo": -0.018488431377938642
+  },
+  {
+   "symbol": "DCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-03-07",
+   "excess": -0.044976091181506916,
+   "placebo": 0.04561840905189519
+  },
+  {
+   "symbol": "DCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-07-09",
+   "excess": -0.05678953273502796,
+   "placebo": 0.07896027707995588
+  },
+  {
+   "symbol": "DCM",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-03-02",
+   "excess": 0.16582012869423235,
+   "placebo": 0.02828004338807074
+  },
+  {
+   "symbol": "DCM",
+   "tf": "W",
+   "side": "short",
+   "date": "2016-09-16",
+   "excess": -0.045532949586365,
+   "placebo": -0.010670327195013558
+  },
+  {
+   "symbol": "DCM",
+   "tf": "W",
+   "side": "short",
+   "date": "2019-01-25",
+   "excess": -0.08987341309713537,
+   "placebo": 0.0251067150491684
+  },
+  {
+   "symbol": "DCM",
+   "tf": "W",
+   "side": "long",
+   "date": "2021-03-05",
+   "excess": 0.026668625017669978,
+   "placebo": 0.002407306606881471
+  },
+  {
+   "symbol": "DCM",
+   "tf": "W",
+   "side": "long",
+   "date": "2024-06-07",
+   "excess": 0.014149843835812859,
+   "placebo": 0.01841988071484494
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-06-17",
+   "excess": -0.12829852569800682,
+   "placebo": -0.026805681394634184
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-12-21",
+   "excess": -0.024251327590707028,
+   "placebo": -0.012311667422568461
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "short",
+   "date": "2022-05-16",
+   "excess": 0.12253056392036665,
+   "placebo": -0.02354602202319821
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-06-01",
+   "excess": -0.08110502181670443,
+   "placebo": -0.01327609366571127
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "short",
+   "date": "2023-02-27",
+   "excess": -0.062480554976903746,
+   "placebo": 0.012150422398191274
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-06-22",
+   "excess": 0.13232872877159196,
+   "placebo": 0.0024445636341922537
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-09-07",
+   "excess": 0.11397882855540253,
+   "placebo": -0.013128127006393176
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-12-06",
+   "excess": -0.01439563976810021,
+   "placebo": -0.0044320925368076195
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2024-11-11",
+   "excess": -0.00709945901077047,
+   "placebo": -0.002629554139557633
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-06-27",
+   "excess": -0.14323212840331845,
+   "placebo": -0.03266164683774135
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-01-29",
+   "excess": -0.06259819607295003,
+   "placebo": -0.010696923398916963
+  },
+  {
+   "symbol": "VHC",
+   "tf": "D",
+   "side": "short",
+   "date": "2026-07-21",
+   "excess": -0.021016061227015048,
+   "placebo": -0.01972009524396272
+  },
+  {
+   "symbol": "VHC",
+   "tf": "W",
+   "side": "long",
+   "date": "2015-02-13",
+   "excess": -0.05824312887333705,
+   "placebo": -0.0005947654292010162
+  },
+  {
+   "symbol": "VHC",
+   "tf": "W",
+   "side": "long",
+   "date": "2018-03-23",
+   "excess": 0.2963418530495252,
+   "placebo": -0.006900046339284005
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-02-03",
+   "excess": 0.06918777858237513,
+   "placebo": 0.008620025341756344
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2021-08-09",
+   "excess": 0.2058656451046803,
+   "placebo": -0.013524033564034654
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2022-03-08",
+   "excess": 0.06312581269785,
+   "placebo": 0.03694372168645987
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2023-09-12",
+   "excess": 0.1331487766698154,
+   "placebo": 0.02350825637450938
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-02-07",
+   "excess": -0.05450808947431174,
+   "placebo": 0.025508242325666765
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-07-23",
+   "excess": 0.09333764769144226,
+   "placebo": 0.026352852284273538
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2025-08-04",
+   "excess": -0.09292940961510521,
+   "placebo": 0.019543943029796083
+  },
+  {
+   "symbol": "PC1",
+   "tf": "D",
+   "side": "long",
+   "date": "2026-02-27",
+   "excess": 0.07554552083525656,
+   "placebo": 0.06195262103246786
+  },
+  {
+   "symbol": "PC1",
+   "tf": "W",
+   "side": "short",
+   "date": "2020-02-07",
+   "excess": 0.0327253180499153,
+   "placebo": -0.012139052387959964
+  },
+  {
+   "symbol": "PC1",
+   "tf": "W",
+   "side": "long",
+   "date": "2022-03-11",
+   "excess": -0.017305630860374732,
+   "placebo": -0.014274779193423775
+  }
+ ]
+}
