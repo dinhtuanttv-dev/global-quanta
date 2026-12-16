@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IHS, IHS_ENGINE, IHS_SIGNAL_STATUSES, detectIhs, ihsLevels, prepareIhs, scanIhs, zigzag } from "../src/market/strategies/ihsV1.js";
+import { IHS, IHS_ENGINE, IHS_SIGNAL_STATUSES, detectIhs, ihsCfg, ihsLevels, prepareIhs, scanIhs, zigzag } from "../src/market/strategies/ihsV1.js";
 import { prepareCs } from "../src/market/strategies/canSlimV2.js";
 
 const day = (i) => new Date(Date.UTC(2020, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
@@ -159,4 +159,18 @@ test("đường cổ dốc xuống: giá đi ngang khi mức phá vỡ trượt 
   // cùng hình, giá thật sự tăng qua mức phá vỡ → BREAKOUT
   const up = prepareIhs(toBars([...base, 98, 99.5, 101.5]));
   assert.equal(detectIhs(up, up.n - 1)?.status, "BREAKOUT");
+});
+
+test("lưới IHS-r1 (opts.cfg): không truyền = mặc định; truyền đúng giá trị mặc định = kết quả y hệt; G3 chặt hơn loại mẫu; khoá lạ bị chặn", () => {
+  assert.equal(ihsCfg(), IHS);
+  const bars = toBars(ihsCloses(), { lastVolume: 2_000_000 });
+  const a = detectIhs(prepareIhs(bars), bars.length - 1);
+  const b = detectIhs(prepareIhs(bars), bars.length - 1, { cfg: { headDepthMin: 0.08, midBase: 0.05, midAtrK: 2.5 } });
+  assert.deepEqual(b.ihs, a.ihs);
+  // cùng S: bộ đệm zigzag theo ngưỡng không làm lẫn kết quả giữa các tổ hợp
+  const S = prepareIhs(bars);
+  assert.equal(detectIhs(S, S.n - 1, { cfg: { headDepthMin: 0.25 } }), null, "đầu sâu ~20% < 25%");
+  assert.equal(detectIhs(S, S.n - 1, { cfg: { midBase: 0.07, midAtrK: 3 } })?.status, "BREAKOUT");
+  assert.deepEqual(detectIhs(S, S.n - 1).ihs, a.ihs);
+  assert.throws(() => ihsCfg({ trigger: 1.05 }), /không thuộc lưới/);
 });

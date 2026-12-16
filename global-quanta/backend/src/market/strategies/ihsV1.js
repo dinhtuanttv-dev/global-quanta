@@ -103,10 +103,28 @@ export function zigzag(S, { base, atrK }) {
   return out;
 }
 
-function zigzagCache(S) {
+function zigzagCache(S, levels = IHS.levels) {
   S.atr ??= atrWilder(S); // S từ prepareCs (CAN SLIM) chưa có ATR
-  S._ihsZz ??= Object.fromEntries(IHS.levels.map((lv) => [lv.key, zigzag(S, lv)]));
-  return S._ihsZz;
+  S._ihsZz ??= new Map(); // khoá theo (bậc, ngưỡng) — lưới IHS-r1 dùng nhiều ngưỡng trên cùng S
+  const out = {};
+  for (const lv of levels) {
+    const k = `${lv.key}:${lv.base}:${lv.atrK}`;
+    if (!S._ihsZz.has(k)) S._ihsZz.set(k, zigzag(S, lv));
+    out[lv.key] = S._ihsZz.get(k);
+  }
+  return out;
+}
+
+/**
+ * Tham số lưới IHS-r1 (prereg §3): chỉ cho đổi G3 (`headDepthMin`) và ngưỡng zigzag bậc Trung (`midBase`, `midAtrK`).
+ * Không truyền -> đúng IHS (hành vi mặc định không đổi).
+ */
+export function ihsCfg(over = null) {
+  if (!over) return IHS;
+  const bad = Object.keys(over).filter((k) => !["headDepthMin", "midBase", "midAtrK"].includes(k));
+  if (bad.length) throw new Error(`ihsCfg: tham số không thuộc lưới IHS-r1: ${bad.join(", ")}`);
+  const levels = IHS.levels.map((lv) => (lv.key === "mid" ? { ...lv, base: over.midBase ?? lv.base, atrK: over.midAtrK ?? lv.atrK } : lv));
+  return { ...IHS, headDepthMin: over.headDepthMin ?? IHS.headDepthMin, levels };
 }
 
 const lineOf = (pA, pB) => { const b = (pB.price - pA.price) / (pB.i - pA.i); return { a: pA.price - b * pA.i, b }; };
@@ -142,7 +160,7 @@ function tryNeck(S, t, lv, piv, ls, pA, hd, pB, line, flat, opts) {
   const trig = (i) => neck(i) * IHS.trigger;
   const depth = (i) => neck(i) - L[i];
   const dHd = depth(hd);
-  if (!(dHd > 0) || dHd / neck(hd) < IHS.headDepthMin) return null; // G3
+  if (!(dHd > 0) || dHd / neck(hd) < (opts.cfgResolved ?? IHS).headDepthMin) return null; // G3
   // Vai phải §1.3: đáy thấp nhất sau pB, trước t − 1.
   const r0 = Math.max(pB.i + 1, hd + IHS.minSep), r1 = t - 2;
   if (r1 < r0) return null;
@@ -226,9 +244,11 @@ function bestAt(S, t, opts = {}) {
   const { C } = S;
   if (t < IHS.minLen + 5) return null;
   if (opts.breakoutOnly && !(C[t] > C[t - 1])) return null; // tiền lọc = đúng điều kiện "đóng cửa cao hơn phiên trước" của BREAKOUT
-  const zz = zigzagCache(S);
+  const cfg = ihsCfg(opts.cfg);
+  opts = { ...opts, cfgResolved: cfg };
+  const zz = zigzagCache(S, cfg.levels);
   let best = null;
-  for (const lv of IHS.levels) {
+  for (const lv of cfg.levels) {
     const piv = zz[lv.key].filter((p) => p.ci <= t - 1);
     for (let h = 0; h < piv.length; h++) {
       const hd = piv[h];
