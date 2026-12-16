@@ -98,7 +98,8 @@ import { structure3Levels, structure3Markers, structure3SceneItems, structure3Tf
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { useMsGarchBands } from "../../../hooks/useMsGarchBands";
 import MsGarchCard from "./MsGarchCard";
-import PriceActionPanel from "./PriceActionPanel";
+import PriceActionPanel, { type PaAlerts } from "./PriceActionPanel";
+import { paAlertDraft } from "../../../lib/price-action/alerts.ts";
 import { usePriceAction } from "../../../hooks/usePriceAction";
 import { buildPaView } from "../../../lib/price-action/view.ts";
 import { venueLimitPct } from "../../../lib/price-action/market.ts";
@@ -1675,6 +1676,20 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setCardFocus({ source: modelId.startsWith("camslim:") ? "camslim" : modelId.startsWith("ihs:") ? "ihs" : "patterns", n: Date.now(), modelId });
   };
   const notesFocus = cardFocus && (!noteFocus || cardFocus.n > noteFocus.n) ? cardFocus : noteFocus;
+  // PA4: cảnh báo từ thẻ setup Price Action — kho theo tài khoản (Gateway kiểm theo giá đóng cửa); chưa đăng nhập thì không gắn
+  // (cảnh báo trên máy chỉ kiểm giá chạm trong phiên, sai nghĩa "đóng cửa").
+  const paAlerts: PaAlerts = {
+    note: alertApi.data ? null : "Cần đăng nhập: cảnh báo theo giá đóng cửa do máy chủ kiểm theo tài khoản.",
+    armed: (s, role) => {
+      const d = paAlertDraft(s, role);
+      return Boolean(d && alertApi.data?.alerts.some((a) => a.enabled && a.symbol === ticker && JSON.stringify(a.condition) === JSON.stringify(d.condition)));
+    },
+    add: (s, role) => {
+      const d = paAlertDraft(s, role);
+      if (!d || !alertApi.data) return;
+      void alertApi.add(ticker, d).then((r) => toasts.push(r === "server" ? `🔔 Đã gắn cảnh báo ${ticker}: ${d.label.split(" · ").slice(-1)[0]} — theo tài khoản, máy chủ kiểm sau phiên theo giá đóng cửa.` : ADD_MESSAGE[r]));
+    },
+  };
   // SM4a: OB gần giá trong Smart Note — "Vẽ lên chart" bật lớp Order Block (nếu đang tắt) rồi cuộn tới nến gốc.
   const onDrawOb = (ob: { date: string }) => {
     const ctl = ctlNow();
@@ -1781,7 +1796,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <OscillatorPanel rsi={rsiResult} macd={macdResult} adx={adxResult} context={{ bars: currentBars.length, timeframe, basis: basisShort }} params={ind} />
       <MsGarchCard on={msgarchOn} onEnable={() => toggleLayer("msgarch")} doc={msgarch.doc} error={msgarch.error} loading={msgarch.isLoading} dailyOnly={!msgarchApplies} close={currentBars[currentBars.length - 1]?.close ?? null} validation={MS_GARCH_VALIDATION} />
     </div>,
-    priceaction: paDock ? <PriceActionPanel ticker={ticker} dailyBars={bars} timeframe={timeframe} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} /> : null,
+    priceaction: paDock ? <PriceActionPanel ticker={ticker} dailyBars={bars} timeframe={timeframe} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} alerts={paAlerts} /> : null,
     backtest: (<>
       <ChartSignalsValidation />
       {chochBacktest && !isIntradayTf(timeframe) && <BacktestPanel data={chochBacktest} />}

@@ -4,7 +4,8 @@ import { elliottChannels, lineAt } from "./channels";
 import { userInvalidation, type UserCountPoint } from "./userCount";
 
 export type AlertCondition =
-  | { type: "level"; price: number; side: "above" | "below"; confirm?: boolean }
+  // PA4: close = chỉ kiểm theo giá đóng cửa (sau phiên), không đòi khối lượng.
+  | { type: "level"; price: number; side: "above" | "below"; confirm?: boolean; close?: boolean }
   | { type: "zone"; low: number; high: number }
   | { type: "line"; a: { date: string; price: number }; b: { date: string; price: number }; side: "above" | "below"; confirm?: boolean }
   // C11: giá cắt đường trung bình (khung ngày) — Gateway tính EMA / SMA trên giá đóng cửa điều chỉnh, cùng công thức chart.

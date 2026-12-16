@@ -10,6 +10,7 @@ import { venueLimitPct, venueTickLabel } from "../../../lib/price-action/market.
 import { buildPaView, PA_PATTERN_WINDOW, PA_STUDY_HORIZONS, type PaSetupView, type PaSideView } from "../../../lib/price-action/view.ts";
 import { PA_VOL_R1 } from "../../../lib/price-action/validation.ts";
 import { PATTERN_SHORT } from "../../../lib/ta-command-center/chart/priceActionScene";
+import { paAlertRoles, type PaAlertRole } from "../../../lib/price-action/alerts.ts";
 
 const TREND: Record<TrendState, { text: string; cls: string }> = {
   bullish: { text: "Tăng (HH + HL)", cls: "text-emerald-300" },
@@ -35,9 +36,38 @@ interface Props {
   priceBasis: string | null;
   /** Nhảy chart tới một ngày (thu khung quanh nến đó). */
   onJump?: (date: string) => void;
+  /** PA4: cảnh báo từ thẻ setup (kho theo tài khoản, kiểm theo giá đóng cửa). `note` = lý do không gắn được (VD chưa đăng nhập). */
+  alerts?: PaAlerts;
+}
+export interface PaAlerts {
+  add: (s: PASetup, role: PaAlertRole) => void;
+  armed: (s: PASetup, role: PaAlertRole) => boolean;
+  note: string | null;
 }
 
-function SetupRow({ v, unit, onJump }: { v: PaSetupView; unit: string; onJump?: (d: string) => void }) {
+function AlertButtons({ s, alerts, daily }: { s: PASetup; alerts?: PaAlerts; daily: boolean }) {
+  const roles = paAlertRoles(s);
+  if (!alerts || !roles.length) return null;
+  if (!daily) return <p className="mt-1 text-[10.5px] text-slate-500">Cảnh báo chỉ cho khung Ngày (máy chủ kiểm giá đóng cửa ngày).</p>;
+  const bull = s.direction === "bullish";
+  const text = (r: PaAlertRole) => (r === "trigger" ? `Đóng cửa ${bull ? "vượt" : "thủng"} kích hoạt` : `Đóng cửa ${bull ? "thủng" : "vượt"} cắt lỗ`);
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1.5" data-testid="pa-dock-alerts">
+      {roles.map((r) => {
+        const on = alerts.armed(s, r);
+        return (
+          <button key={r} type="button" disabled={on || alerts.note != null} onClick={() => alerts.add(s, r)} data-testid={`pa-dock-alert-${r}`} data-armed={on ? "1" : "0"}
+            className="rounded-md border border-white/15 px-1.5 py-0.5 text-[10.5px] text-slate-200 hover:bg-white/10 disabled:opacity-60">
+            {on ? "🔔 Đã gắn · " : "🔔 "}{text(r)}
+          </button>
+        );
+      })}
+      {alerts.note && <span className="text-[10.5px] text-slate-500">{alerts.note}</span>}
+    </div>
+  );
+}
+
+function SetupRow({ v, unit, onJump, alerts, daily }: { v: PaSetupView; unit: string; onJump?: (d: string) => void; alerts?: PaAlerts; daily: boolean }) {
   const s: PASetup = v.setup, t = s.targetReferences[0];
   const vol = s.volume;
   return (
@@ -58,16 +88,17 @@ function SetupRow({ v, unit, onJump }: { v: PaSetupView; unit: string; onJump?: 
       <p className="mt-0.5 text-slate-400">
         RVOL mẫu hình {num(vol.patternRvol)}×{s.state === "triggered" && <> · phiên kích hoạt {num(vol.triggerRvol)}× · KL tăng/giảm {num(vol.upDownRatio)} → {vol.confirmed == null ? "thiếu dữ liệu khối lượng" : vol.confirmed ? "khối lượng xác nhận" : "khối lượng chưa xác nhận"}</>}
       </p>
+      <AlertButtons s={s} alerts={alerts} daily={daily} />
     </div>
   );
 }
 
-function SideBox({ title, side, unit, testid, onJump, note }: { title: string; side: PaSideView; unit: string; testid: string; onJump?: (d: string) => void; note?: string }) {
+function SideBox({ title, side, unit, testid, onJump, note, alerts, daily }: { title: string; side: PaSideView; unit: string; testid: string; onJump?: (d: string) => void; note?: string; alerts?: PaAlerts; daily: boolean }) {
   const rows = [side.recent, side.pending].filter((x): x is PaSetupView => Boolean(x));
   return (
     <div className={BOX} data-testid={testid}>
       <p className={H}>{title}</p>
-      {rows.length ? <div className="space-y-1.5">{rows.map((v) => <SetupRow key={v.setup.id} v={v} unit={unit} onJump={onJump} />)}</div>
+      {rows.length ? <div className="space-y-1.5">{rows.map((v) => <SetupRow key={v.setup.id} v={v} unit={unit} onJump={onJump} alerts={alerts} daily={daily} />)}</div>
         : <p className="text-[11px] text-slate-500">Không có setup đang chờ hoặc vừa kích hoạt.</p>}
       {side.hiddenInconsistent > 0 && <p className="mt-1.5 text-[10.5px] text-amber-300" data-testid={`${testid}-hidden`}>
         Ẩn {side.hiddenInconsistent} setup có mức kích hoạt / cắt lỗ không nhất quán (lớp bảo vệ hiển thị).
@@ -77,7 +108,7 @@ function SideBox({ title, side, unit, testid, onJump, note }: { title: string; s
   );
 }
 
-export default function PriceActionPanel({ ticker, dailyBars, timeframe, priceBasis, onJump }: Props) {
+export default function PriceActionPanel({ ticker, dailyBars, timeframe, priceBasis, onJump, alerts }: Props) {
   const applies = timeframe === "D" || timeframe === "W";
   const weekly = useMemo(() => aggregateToWeekly(dailyBars as OhlcvBar[]), [dailyBars]);
   const d = usePriceAction({ ticker, rawBars: dailyBars, priceBasis, timeframe: "D", enabled: applies });
@@ -117,8 +148,8 @@ export default function PriceActionPanel({ ticker, dailyBars, timeframe, priceBa
       </div>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        <SideBox title="Setup mua" side={view.buy} unit={unit} testid="pa-dock-buy" onJump={onJump} />
-        <SideBox title="Setup bán (thoát / tránh mua)" side={view.sell} unit={unit} testid="pa-dock-sell" onJump={onJump}
+        <SideBox title="Setup mua" side={view.buy} unit={unit} testid="pa-dock-buy" onJump={onJump} alerts={alerts} daily={timeframe === "D"} />
+        <SideBox title="Setup bán (thoát / tránh mua)" side={view.sell} unit={unit} testid="pa-dock-sell" onJump={onJump} alerts={alerts} daily={timeframe === "D"}
           note="Thị trường cơ sở không bán khống: setup bán chỉ để cân nhắc thoát vị thế hoặc chưa mua." />
       </div>
 

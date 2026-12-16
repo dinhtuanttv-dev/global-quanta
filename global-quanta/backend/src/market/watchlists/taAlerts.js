@@ -12,7 +12,7 @@ export function toStoreCondition(c) {
   const side = c.direction === "below" ? "below" : c.direction === "above" ? "above" : null;
   const confirm = c.confirm === true ? { confirm: true } : {};
   switch (c.kind) {
-    case "price_level": return side ? { type: "level", price: Number(c.price), side, ...confirm } : null;
+    case "price_level": return side ? { type: "level", price: Number(c.price), side, ...confirm, ...(c.close === true && c.confirm !== true ? { close: true } : {}) } : null;
     case "trendline_cross": return side ? { type: "line", a: { date: String(c.d0), price: Number(c.p0) }, b: { date: String(c.d1), price: Number(c.p1) }, side, ...confirm } : null;
     case "pattern_state_change": return { type: "pattern_state", key: String(c.patternKey ?? ""), ...(c.lastState ? { lastState: String(c.lastState) } : {}) };
     case "top_fit_developing": return { type: "top_fit", firedKeys: Array.isArray(c.firedKeys) ? c.firedKeys : [] };
@@ -23,7 +23,7 @@ export function toStoreCondition(c) {
 /** Dạng lưu -> dạng API. */
 export function toApiCondition(c) {
   switch (c?.type) {
-    case "level": return { kind: "price_level", price: c.price, direction: c.side, ...(c.confirm ? { confirm: true } : {}) };
+    case "level": return { kind: "price_level", price: c.price, direction: c.side, ...(c.confirm ? { confirm: true } : {}), ...(c.close ? { close: true } : {}) };
     case "line": return { kind: "trendline_cross", d0: c.a.date, p0: c.a.price, d1: c.b.date, p1: c.b.price, direction: c.side, ...(c.confirm ? { confirm: true } : {}) };
     case "pattern_state": return { kind: "pattern_state_change", patternKey: c.key, ...(c.lastState ? { lastState: c.lastState } : {}) };
     case "top_fit": return { kind: "top_fit_developing", firedKeys: c.firedKeys ?? [] };

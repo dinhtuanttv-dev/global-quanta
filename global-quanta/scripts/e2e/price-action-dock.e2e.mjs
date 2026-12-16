@@ -74,6 +74,16 @@ if (!on) {
   const nz = await p.locator('[data-testid="pa-dock-zone"]').count(), np = await p.locator('[data-testid="pa-dock-pattern"]').count(), ns = await p.locator('[data-testid="pa-dock-swing"]').count();
   check(nz > 0 && np > 0 && ns > 0, `có vùng (${nz}), mẫu nến (${np}), đỉnh/đáy (${ns}) trên dữ liệu thật`);
   check(/KHÔNG ĐẠT/.test((await p.locator('[data-testid="pa-dock-validation"]').textContent()) ?? ""), "nhãn PA-VOL-r1 KHÔNG ĐẠT");
+  // PA4: nút cảnh báo trên thẻ setup (khung Ngày). Phiên E2E giả không có tài khoản Gateway -> nút tắt + lý do "Cần đăng nhập";
+  // E2E_ALERTS_LOGGED_IN=1 (phiên thật) -> nút bật.
+  const nAl = await p.locator('[data-testid="pa-dock-alerts"]').count();
+  check(nAl > 0, `thẻ setup có nút cảnh báo (${nAl})`);
+  if (nAl) {
+    const t = (await p.locator('[data-testid="pa-dock-alerts"]').first().textContent()) ?? "";
+    check(/Đóng cửa (vượt|thủng) (kích hoạt|cắt lỗ)/.test(t), `nút cảnh báo theo giá đóng cửa (${t.replace(/\s+/g, " ").slice(0, 120)})`);
+    const dis = await p.locator('[data-testid="pa-dock-alerts"] button').first().isDisabled();
+    check(process.env.E2E_ALERTS_LOGGED_IN === "1" ? !dis : dis && /Cần đăng nhập/.test(t), process.env.E2E_ALERTS_LOGGED_IN === "1" ? "đã đăng nhập: nút bật" : "chưa có tài khoản Gateway: nút tắt + lý do");
+  }
   const pad = await p.evaluate(() => getComputedStyle(document.querySelector('[data-testid="pa-dock-context"]')).paddingLeft);
   check(pad !== "0px", `hộp có lề trong (padding ${pad})`);
   // Chỉ để chụp ảnh: bỏ chiều cao cố định của khung dock (cuộn bên trong) cho thấy đủ 6 khối.

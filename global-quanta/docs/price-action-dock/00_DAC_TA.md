@@ -83,8 +83,8 @@ Ràng buộc chung:
 | **PA0** | Tài liệu này. | Xong (cùng PR với PA1) |
 | **PA1** | Gom một nguồn (chi tiết bên dưới). | Xong, chờ merge |
 | **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Xong, chờ merge |
-| **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Xong, chờ merge |
-| **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn. | Chưa làm |
+| **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Xong, LIVE 16/12 (#562) |
+| **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn (chi tiết bên dưới). | Xong, chờ merge + `railway up` |
 | **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Sau khi chủ dự án xem bản thật |
 
 **PA1, gom một nguồn:**
@@ -157,3 +157,29 @@ Riêng PA1:
 Từ PA2 trở đi:
 - Khi công tắc tắt, tab "Chỉ báo" y như `main`.
 - E2E trên production: tab và lớp vẽ hiện đúng, dùng mã có setup thật.
+
+## PA4, cảnh báo từ thẻ setup
+
+- Engine kích hoạt / vô hiệu setup theo **giá đóng cửa**. Kho cảnh báo cũ chỉ có:
+  - "chạm trong phiên";
+  - "kèm xác nhận": sau phiên, nhưng đòi khối lượng ≥ 1,5× trung bình 20 phiên.
+
+  PA-VOL-r1 cho thấy lọc khối lượng không thêm giá trị, nên cả hai đều sai nghĩa.
+- **Gateway:** điều kiện mức giá có thêm cờ `close: true`.
+  - Chỉ kiểm sau phiên (giá ATC), không đòi khối lượng. Lời báo ghi "· giá đóng cửa".
+  - `confirm` đứng trước `close` khi cả hai cùng có.
+  - Cảnh báo không có cờ giữ nguyên hành vi.
+  - Test `backend/test/paCloseAlerts.test.js`: 2 test lỗi trên mã cũ; test hành vi cũ đạt ở cả hai bản.
+- **`src/lib/price-action/alerts.ts`:**
+  - `paAlertRoles`: setup đang chờ có kích hoạt + cắt lỗ; đã kích hoạt chỉ có cắt lỗ; vô hiệu / hết hạn không có.
+  - `paAlertDraft`:
+    - mua: đóng cửa ≥ kích hoạt, đóng cửa ≤ cắt lỗ;
+    - bán (thoát / tránh mua): đóng cửa ≤ kích hoạt, đóng cửa ≥ cắt lỗ.
+  - Kho dùng ≥ / ≤ còn engine so sánh chặt, nên chỉ chênh nhau khi giá đóng cửa đúng bằng mức.
+- **Tab:** nút "🔔 Đóng cửa vượt / thủng …" dưới mỗi setup, khung Ngày.
+  - Đã gắn thì nút ghi "Đã gắn" và bị tắt.
+  - Chưa đăng nhập thì nút tắt kèm lý do. Cảnh báo trên máy chỉ kiểm giá chạm trong phiên nên không dùng.
+  - Khung Tuần ghi "chỉ khung Ngày".
+- Cảnh báo nằm trong trung tâm cảnh báo của tab Kỹ thuật (nhóm Giá), bật / tắt / xoá như cảnh báo khác.
+- **Thứ tự triển khai:** `railway up` Gateway ngay sau khi merge. Gateway cũ bỏ cờ `close`, khiến cảnh báo thành "chạm trong phiên".
+
