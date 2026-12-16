@@ -104,9 +104,10 @@ const fetcher = async (url: string): Promise<SepaDoc> => {
   return body as SepaDoc;
 };
 
-export function useSepa() {
+/** `enabled = false` -> không tải (SN5-B: Smart Note chỉ tải dòng SEPA khi đang vẽ một mô hình SEPA lên chart). */
+export function useSepa(enabled = true) {
   const { data, error, isLoading, mutate } = useSWR<SepaDoc>(
-    marketUrl("/api/market/strategies/sepa"),
+    enabled ? marketUrl("/api/market/strategies/sepa") : null,
     fetcher,
     { refreshInterval: 5 * 60_000, revalidateOnFocus: false, dedupingInterval: 60_000 },
   );
