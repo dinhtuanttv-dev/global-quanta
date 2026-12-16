@@ -443,18 +443,37 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
       // SN3: ngày sau nến cuối -> chỉ số logic (nến cuối + k), vẫn ghim theo trục thời gian khi kéo / zoom.
       let lo = 0, hi = this.future.length - 1, k = -1;
       while (lo <= hi) { const m = (lo + hi) >> 1; if (this.future[m] <= date) { k = m; lo = m + 1; } else hi = m - 1; }
-      if (k >= 0) return ts.logicalToCoordinate((this.dates.length + k) as Logical) ?? null;
+      if (k >= 0) return this.afterLast(k + 1);
     }
     return ts.timeToCoordinate(toTime(this.resolveDate(date)));
   }
   y(price: number): number | null { return this.series?.priceToCoordinate(price) ?? null; }
-  /** x của nến neo `date` dịch thêm k nến (k > 0: vùng tương lai bên phải nến cuối) — theo chỉ số logic của thư viện. */
+  /**
+   * x của nến neo `date` dịch thêm k nến (k lẻ được; k > 0 vượt nến cuối: vùng tương lai). SN5-C: trục thời gian của thư viện là
+   * HỢP thời gian mọi series, nên chỉ số logic ≠ vị trí trong danh sách nến khi có mốc khác -> trong chuỗi nến nội suy giữa toạ độ
+   * THỜI GIAN của hai nến kề; ngoài chuỗi tính từ chỉ số logic thật của nến cuối (đầu).
+   */
   xAt(date: string, k: number): number | null {
     if (!this.chart || !this.dates.length) return null;
     const d = this.resolveDate(date);
     const i = this.dates.indexOf(d);
     if (i < 0) return null;
-    return this.chart.timeScale().logicalToCoordinate((i + k) as Logical) ?? null;
+    const ts = this.chart.timeScale(), n = this.dates.length, j = i + k;
+    if (j >= 0 && j <= n - 1) {
+      const a = Math.floor(j), b = Math.ceil(j);
+      const xa = ts.timeToCoordinate(toTime(this.dates[a])), xb = b === a ? xa : ts.timeToCoordinate(toTime(this.dates[b]));
+      if (xa !== null && xb !== null) return xa + (xb - xa) * (j - a);
+    }
+    if (j > n - 1) return this.afterLast(j - (n - 1));
+    const x0 = ts.timeToCoordinate(toTime(this.dates[0])), l0 = x0 === null ? null : ts.coordinateToLogical(x0);
+    return ts.logicalToCoordinate(((l0 ?? 0) + j) as Logical) ?? null;
+  }
+  /** x của vị trí `m` nến sau nến cuối (m có thể lẻ), theo chỉ số logic thật của nến cuối. */
+  private afterLast(m: number): number | null {
+    if (!this.chart || !this.dates.length) return null;
+    const ts = this.chart.timeScale(), n = this.dates.length;
+    const xl = ts.timeToCoordinate(toTime(this.dates[n - 1])), ll = xl === null ? null : ts.coordinateToLogical(xl);
+    return ts.logicalToCoordinate(((ll ?? n - 1) + m) as Logical) ?? null;
   }
   pt(p: ScenePoint): [number, number] | null {
     const x = this.x(p.t);
