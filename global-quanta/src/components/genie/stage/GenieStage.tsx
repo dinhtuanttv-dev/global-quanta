@@ -22,6 +22,8 @@ import { AmbientAudio } from "../core/audio";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { addTurn, settleTurn, type Turn } from "../core/thread";
 import { ChatThread } from "./ChatThread";
+import { VoiceButton } from "./VoiceButton";
+import { heardTickers } from "../core/voice";
 
 const PREF = "gq:genie:prefs";
 // sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
@@ -37,7 +39,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2 } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn } = useMarketFeatures();
+  // A4: câu trong ô hỏi đến từ micro -> hiện mã nghe được để xác nhận trước khi bấm Hỏi (R49).
+  const [fromVoice, setFromVoice] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const turnSeq = useRef(0);
   const [sub, setSub] = useState<{ text: string; src?: string } | null>(null);
@@ -219,7 +223,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const submit = async (e?: FormEvent, text?: string) => {
     e?.preventDefault();
     const question = (text ?? q).trim(); if (!question || busy) return;
-    setQ(""); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
+    setQ(""); setFromVoice(false); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
     const id = ++turnSeq.current;
     if (chatV2) { setTurns((l) => addTurn(l, id, question)); setPanel("thread"); }
     try { const a = await askGenie(question); if (chatV2) setTurns((l) => settleTurn(l, id, { answer: a })); handle(a); }
@@ -277,10 +281,17 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         {chatV2 && panel === "thread" && <ChatThread turns={turns} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)} />}
 
         <form className="genie-dock" onSubmit={submit}>
-          <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}
+          <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setFromVoice(false); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}
             placeholder="Hỏi Đăng: thị trường hôm nay? FPT thế nào? điều ước?" aria-label="Câu hỏi cho Thần Đèn" maxLength={300} data-testid="genie-input" disabled={busy} />
+          {voiceOn && <VoiceButton disabled={busy} onStart={() => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } }}
+            onDraft={(t, final) => { setQ(t.slice(0, 300)); setFromVoice(true); dispatch({ type: "INPUT" }); if (final) inputRef.current?.focus(); }} />}
           <button type="submit" className="genie-btn" disabled={busy || !q.trim()}>{busy ? "Đang nghĩ…" : "Hỏi"}</button>
         </form>
+        {voiceOn && fromVoice && q.trim() && (
+          <div className="gn-voice-heard" data-testid="genie-mic-heard" role="status">
+            {heardTickers(q).length ? <>Nghe được mã: <b>{heardTickers(q).join(", ")}</b> — kiểm lại, sửa nếu sai, rồi bấm Hỏi.</> : <>Bản nháp từ micro — kiểm lại rồi bấm Hỏi.</>}
+          </div>
+        )}
         <div className="genie-hints">
           {["Thị trường hôm nay?", "Điều ước hôm nay", "Tiền mặt", "Điều ước thứ tư"].map((h) => (
             <button key={h} type="button" className="genie-btn" onClick={() => void submit(undefined, h)} disabled={busy}>{h}</button>

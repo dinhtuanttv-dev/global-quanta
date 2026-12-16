@@ -89,8 +89,8 @@ Quy ước:
 |---|---|---|
 | **A1** (#566, LIVE 16/12) | Tài liệu này, hai công tắc, hợp đồng thẻ + bảng nhãn + kiểm zod. Chưa đổi hành vi. | `backend/src/market/featureFlags.js`, `src/hooks/useMarketFeatures.ts`, `src/components/genie/core/cards.ts`, `core/types.ts` |
 | **A2** (#567, LIVE 16/12) | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật (chi tiết §7). | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
-| **A3** | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước (chi tiết §8). | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
-| A4 | Micro tiếng Việt (C8, R49). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
+| **A3** (#568, LIVE 16/12, `FEATURE_GENIE_CHAT_V2=1`) | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước (chi tiết §8). | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
+| **A4** | Micro tiếng Việt (C8, R49), sau `FEATURE_GENIE_VOICE` (chi tiết §9). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
 | A5 | Ghim so sánh 2 thẻ, cảnh báo giá trên thẻ, gợi ý hỏi tiếp. | `stage/CompareCards.tsx`, `core/followUps.ts` (mới), `api.ts` |
 | A6 | Hiệu năng điện thoại, huỷ lượt cũ, kiểm thử hồi quy, E2E. | `stage/scene.ts`, `api.ts`, `scripts/e2e/genie-chat.e2e.mjs` |
 
@@ -168,3 +168,20 @@ Quy ước:
   - Thêm 1 test khay điều ước, lỗi trên mã cũ.
   - Thêm 1 test máy trạng thái, lỗi trên mã cũ.
   - E2E `scripts/e2e/genie-chat.e2e.mjs`, máy tính + điện thoại, hai chế độ, đều ĐẠT. `/ask` và `/features` trả cục bộ bằng chính mã Gateway trên fixture prod 10/12, để không phụ thuộc mạng hay giới hạn 30 lượt/giờ.
+
+## 9. A4: micro tiếng Việt
+
+- **Công tắc:** nút micro chỉ có khi Gateway báo cả `genieChatV2` và `genieVoice` là `true`. Thiếu một trong hai, hoặc Gateway cũ, thì sân khấu y như A3.
+- **Nhận dạng:** Web Speech API của trình duyệt (`SpeechRecognition` hoặc `webkitSpeechRecognition`), `vi-VN`, một câu mỗi lần bấm (`continuous: false`), có chữ tạm khi đang nghe. Không thêm thư viện, không gửi âm thanh qua Gateway.
+- **Lời báo trước lần đầu (C8):** lần bấm đầu tiên chưa ghi, chỉ hiện lời báo: âm thanh có thể được gửi tới dịch vụ nhận dạng của hãng trình duyệt (Chrome gửi tới Google), web không ghi, không lưu âm thanh. Bấm "Đồng ý, bật micro" mới ghi; lời đồng ý lưu ở `localStorage` (`gq:genie:voice-consent`).
+- **Bản nháp, không tự gửi (R49):**
+  - chữ nghe được vào ô hỏi; người dùng sửa rồi tự bấm Hỏi;
+  - mã đọc rời đúng 3 chữ cái được gộp ("ép pê tê" / "f p t" → "FPT"); chuỗi dài hay ngắn hơn để nguyên, không đoán;
+  - dưới ô hỏi hiện "Nghe được mã: FPT — kiểm lại, sửa nếu sai, rồi bấm Hỏi".
+- **Ẩn nút:** trình duyệt không hỗ trợ (Firefox), hoặc người dùng / trình duyệt chặn quyền micro (`not-allowed`, `service-not-allowed`). Lỗi tạm ("không nghe thấy", mất mạng) chỉ báo bằng chữ, nút vẫn còn.
+- **An toàn:** bấm micro thì dừng giọng đọc của Đăng (micro không nghe lại chính nó). Đóng sân khấu giữa chừng thì huỷ phiên nghe.
+- **Kiểm tra:**
+  - `core/voice.test.ts` 6 test, `stage/VoiceButton.test.tsx` 6 test (bộ nhận dạng giả).
+  - E2E `GENIE_VOICE=1`: bộ nhận dạng giả trong trình duyệt (đè cả hai tên, vì Chromium mới có sẵn `SpeechRecognition`). Kiểm: chưa ghi khi chưa bấm; lời báo lần đầu; bản nháp "FPT thế nào"; hiện mã; không tự gửi. `GENIE_V2=0` + `GENIE_VOICE=1`: không có nút micro.
+  - E2E `E2E_REAL=1`: chạy trên bản prod với Gateway thật (tốn 4 lượt `/ask`).
+- **Bật trên prod:** cần câu cho phép riêng để đặt `FEATURE_GENIE_VOICE=1`. Gateway không cần mã mới; sau khi đặt biến phải `railway redeploy` (không đổi mã thì `railway up` bị bỏ qua).
