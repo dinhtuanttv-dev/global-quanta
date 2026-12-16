@@ -27,8 +27,13 @@ vi.mock("./SepaPanel", () => fakeFilter("sepa"));
 vi.mock("./TechnicalFilterPanel", () => fakeFilter("technical"));
 vi.mock("./AIChartVision", () => ({ default: ({ ticker }: { ticker: string }) => <div data-testid="mock-aichart">vision:{ticker}</div> }));
 vi.mock("./Cong0Panel", () => ({ default: () => null }));
+vi.mock("./ihs/IhsFilterPanel", () => ({
+  default: ({ onSelectTicker }: { onSelectTicker: (s: string) => void }) => (
+    <div data-testid="mock-ihs"><button type="button" data-testid="pick-ihs" onClick={() => onSelectTicker("DGC")}>chọn</button></div>
+  ),
+}));
 // Công tắc Gateway (/api/market/features): mặc định như main (Cổng 0 bật, Cycle3D tắt); từng test bật Cycle3D khi cần.
-const { features } = vi.hoisted(() => ({ features: { cong0: true, cycle3d: false, journal: false } }));
+const { features } = vi.hoisted(() => ({ features: { cong0: true, cycle3d: false, journal: false, ihs: false } }));
 vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => features, FEATURES_DEFAULT: { cong0: true, cycle3d: false, journal: false } }));
 vi.mock("./Cycle3DPanel", () => ({
   default: ({ onSelectTicker }: { onSelectTicker: (s: string) => void }) => (
@@ -55,7 +60,7 @@ const key = async (node: HTMLElement | null, k: string) => {
   await act(async () => { node!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })); });
 };
 
-beforeEach(() => { features.cycle3d = false; window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat"); });
+beforeEach(() => { features.cycle3d = false; features.ihs = false; window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat"); });
 afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; });
 
 describe("TaVnIndexTab — 2 tab con", () => {
@@ -188,5 +193,40 @@ describe("TaVnIndexTab — tab Chu kỳ 3D (Cycle3D v1.3, FEATURE_CYCLE3D)", () 
     const el = await render();
     await click(q(el, "ta-subtab-filters"));
     expect(q(el, "ta-filters-pane")!.querySelector('[data-testid="mock-c3d"]')).toBeNull();
+  });
+});
+
+describe("TaVnIndexTab — Vai đầu vai ngược trong CAN SLIM (IH5, FEATURE_IHS)", () => {
+  const openCanSlim = async () => {
+    window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat&sub=filters&screener=camslim");
+    return render();
+  };
+  it("công tắc tắt: CAN SLIM y như main — không có thanh Cốc tay cầm | Vai đầu vai ngược, chỉ bảng Cốc tay cầm", async () => {
+    const el = await openCanSlim();
+    expect(q(el, "mock-technical")).not.toBeNull();
+    expect(q(el, "cs-pattern-tabs")).toBeNull();
+    expect(q(el, "mock-ihs")).toBeNull();
+  });
+  it("công tắc bật: thanh 2 tab, mặc định Cốc tay cầm; bấm Vai đầu vai ngược -> bảng IHS; chọn mã -> về chart", async () => {
+    features.ihs = true;
+    const el = await openCanSlim();
+    const bar = q(el, "cs-pattern-tabs")!;
+    expect(bar).not.toBeNull();
+    const tabs = bar.querySelectorAll<HTMLElement>('[role="tab"]');
+    expect([...tabs].map((t) => t.textContent)).toEqual(["Cốc tay cầm", "Vai đầu vai ngược"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(q(el, "mock-technical")).not.toBeNull();
+    await click(bar.querySelector<HTMLElement>('[data-cs-view="ihs"]'));
+    expect(q(el, "mock-ihs")).not.toBeNull();
+    expect(q(el, "mock-technical")).toBeNull();
+    await click(q(el, "pick-ihs"));
+    expect(q(el, "ta-subtab-analysis")!.getAttribute("aria-selected")).toBe("true");
+    expect(q(el, "mock-chart")!.textContent).toBe("chart:DGC");
+  });
+  it("công tắc bật nhưng ở bộ lọc khác: không có thanh mẫu hình", async () => {
+    features.ihs = true;
+    window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat&sub=filters&screener=sepa");
+    const el = await render();
+    expect(q(el, "cs-pattern-tabs")).toBeNull();
   });
 });

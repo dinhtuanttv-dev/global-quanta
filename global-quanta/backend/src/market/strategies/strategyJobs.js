@@ -2,7 +2,7 @@
 //   scanStrategies          15:45 ngày giao dịch — quét mọi bộ lọc (CAMSLIM, Base Breakout, Hợp lưu, SEPA, Mô hình giá) một lần sau ATC (chỉ đọc kho), lưu KV strategies:<id>
 //   backfillScreenerHistory 03:00 hằng đêm       — nạp đủ ~3 năm nến ngày cho mã universe còn thiếu (ngoài giờ, có giới hạn)
 
-import { STRATEGY_IDS, STRATEGY_RANGE, runTechnicalFilters, strategyKvKey } from "./technicalFilters.js";
+import { STRATEGY_RANGE, runTechnicalFilters, strategyIdsFor, strategyKvKey } from "./technicalFilters.js";
 import { createScreenerSeries } from "./screenerSeries.js";
 import { recordSignals } from "./signalTracking.js";
 import { buildConvergenceEvidenceInWorker, CONVERGENCE_EVIDENCE_KV, CONVERGENCE_VERSION, convergenceEvidenceFresh } from "./convergenceV2.js";
@@ -15,14 +15,16 @@ const HISTORY_DAYS = 1096; // 3 năm lịch
 const COVER_SLACK_DAYS = 10; // nghỉ lễ đầu khoảng
 const YOUNG_RECHECK_MS = 30 * 86_400_000; // mã niêm yết chưa đủ 3 năm: 30 ngày mới thử lại
 
-export function createStrategyJobs({ service, corporateActions, now = Date.now, pauseMs = 1_500 }) {
+export function createStrategyJobs({ service, corporateActions, features = null, now = Date.now, pauseMs = 1_500 }) {
   const store = service.store;
+  // FEATURE_IHS bật -> quét thêm "ihs" (KV strategies:ihs, không vào sổ tín hiệu). Tắt -> đúng 5 bộ lọc như main.
+  const STRATEGY_IDS = strategyIdsFor(features);
   const seriesSource = createScreenerSeries({ store, corporateActions });
   let convergenceRun = null; // { startedAt, task } — lượt tính bằng chứng Hợp lưu đang chạy
 
   return {
     async scanStrategies() {
-      const docs = await runTechnicalFilters(service, { seriesSource, now });
+      const docs = await runTechnicalFilters(service, { seriesSource, now, strategies: STRATEGY_IDS });
       for (const id of STRATEGY_IDS) await store.setKv(strategyKvKey(id), docs[id]);
       // S6: ghi tín hiệu vào sổ cái để theo dõi thực tế (lỗi ghi không làm hỏng kết quả quét).
       let ledger = 0;

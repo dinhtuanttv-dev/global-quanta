@@ -29,7 +29,7 @@ import { getRadarSignals, parseSignalTickers } from "../market/radar/radarSignal
 import { createTaIntraday } from "../market/adjusted/taIntraday.js";
 import { createTaFlow } from "../market/adjusted/taFlow.js";
 import { MsGarchBusyError } from "../market/volatility/msGarchService.js";
-import { runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyKvKey } from "../market/strategies/technicalFilters.js";
+import { IHS_STRATEGY_ID, runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyIdsFor, strategyKvKey } from "../market/strategies/technicalFilters.js";
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
 import { OBP_R1_KV } from "../market/strategies/obpR1.js";
 import { patternDetail } from "../market/strategies/patternScan.js";
@@ -689,11 +689,14 @@ router.get("/sectors/:code/history", handle(async (req, res) => {
 
 router.get("/strategies/:strategy", handle(async (req, res) => {
   const { strategy } = req.params;
-  if (!STRATEGY_IDS.includes(strategy)) {
+  const rt = getMarketRuntime();
+  // Vai đầu vai ngược: sau công tắc FEATURE_IHS (tắt -> 404 { disabled: true }).
+  if (strategy === IHS_STRATEGY_ID && gated(res, rt, "ihs")) return;
+  const ids = strategyIdsFor(rt.features);
+  if (!ids.includes(strategy)) {
     res.status(404).json({ error: `Unknown technical strategy: ${strategy}.` });
     return;
   }
-  const rt = getMarketRuntime();
   // Kết quả quét sau ATC (job scanStrategies, KV strategies:<id>). Chưa có -> quét ngay một lần và lưu lại.
   const stored = (await rt.store.getKv(strategyKvKey(strategy)))?.value;
   // Bản lưu cũ hơn phiên đã đóng gần nhất (job lỗi/chưa chạy) và đã quá 30 phút -> quét lại.
@@ -702,8 +705,8 @@ router.get("/strategies/:strategy", handle(async (req, res) => {
   let data = stored;
   if (!stored || outdated) {
     const docs = await rt.service.cache.wrap("technical-filters:all", 10 * 60_000, async () => {
-      const all = await runTechnicalFilters(rt.service, { seriesSource: createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }) });
-      for (const id of STRATEGY_IDS) await rt.store.setKv(strategyKvKey(id), all[id]);
+      const all = await runTechnicalFilters(rt.service, { seriesSource: createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }), strategies: ids });
+      for (const id of ids) await rt.store.setKv(strategyKvKey(id), all[id]);
       return all;
     });
     data = docs[strategy];
@@ -715,7 +718,7 @@ router.get("/strategies/:strategy", handle(async (req, res) => {
   }
   // S6: hiệu suất THỰC TẾ (ngoài mẫu, từ ngày triển khai) do researchEvaluate chấm hằng ngày.
   const perf = (await rt.store.getKv(PERFORMANCE_KV))?.value;
-  data = { ...data, liveTracking: liveTracking(perf, strategy) };
+  if (strategy !== IHS_STRATEGY_ID) data = { ...data, liveTracking: liveTracking(perf, strategy) }; // IHS chưa có sổ tín hiệu
   res.set("Cache-Control", "private, max-age=60");
   res.json(data);
 }));
