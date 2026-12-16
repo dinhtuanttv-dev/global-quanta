@@ -1,15 +1,17 @@
-# 04. Đặc tả khách quan IHS (IH2)
+# 04. Đặc tả khách quan IHS (IH2), bản 2
 
-**Trạng thái:** bản nháp để duyệt. Chưa có mã.
+**Trạng thái:** bản 2 để duyệt, đã sửa theo T-033 (bảng kiểm ở §11). Chưa có mã.
 
 **Nguồn của từng quy tắc:**
 - [01](01_QUAN_SAT_TECH_CHARTS.md): Kibar.
-- [03](03_NGUON.md): LMW, Brandt, và bảng kiểm T-032.
+- [03](03_NGUON.md): LMW, Brandt, T-032.
 
-**Ký hiệu** (chuỗi ngày, chỉ dùng dữ liệu tới phiên t):
-- `O H L C V`: giá và khối lượng.
-- `tick(p)`: bước giá HOSE, `hoseTick`.
-- `ATR%`: ATR 20 phiên chia cho giá đóng cửa.
+**Ký hiệu:**
+- Chỉ số phiên viết là `i_ls`, `i_hd`, `i_rs` (vai trái, đầu, vai phải). Giá thì viết rõ, ví dụ `L[i_hd]`.
+- Mọi phép kiểm tại phiên `t` chỉ dùng dữ liệu `[0..t]`.
+- `ATR[i]`: ATR Wilder 20 phiên. Trước phiên 20 thì dùng trung bình `H − L` của các phiên đã có.
+- `ATR%[i] = ATR[i] / C[i]`.
+- `depth(i) = neck(i) − L[i]`: độ sâu tại phiên i, đo từ đường cổ tại chính phiên đó.
 
 ## 0. Phạm vi và không đổi
 
@@ -21,167 +23,241 @@
   - `cupGeometry.ts`, `cupHandleScene.ts`;
   - các tệp `cup/*.tsx`.
 - Công tắc `FEATURE_IHS`, mặc định tắt. Khi tắt, mọi API và giao diện phải y như `main`, kiểm bằng test so ảnh chụp.
-- Khung: chỉ chart ngày (D) ở bản đầu. Mẫu dài hơn 1 năm thì đánh dấu và để dành cho khung tuần ở bản sau.
+- Bản đầu chỉ dùng chart ngày (D).
 
 ## 1. Điểm xoay nhân quả
 
-1. Mỗi mức dùng hai bậc zigzag, theo đề xuất T-032 đã kiểm.
+1. **Zigzag trên `H/L`:**
+   - Đỉnh được xác nhận khi giá thấp đã lùi ≥ `thr` từ đỉnh đó. Đáy được xác nhận khi giá cao đã vượt ≥ `thr` từ đáy đó.
+   - Phiên xác nhận là `ci`. Điểm xoay chỉ được dùng ở phiên t khi `ci ≤ t − 1`.
+2. **Hai bậc, dò trên cả hai:**
 
-   | Bậc | Ngưỡng zigzag | Dùng cho mẫu dài | Đề xuất |
-   |---|---|---|---|
-   | Trung | `max(5%, 2,5×ATR%)` | 40–200 phiên | ≈ 2–9 tháng, khớp Kibar |
-   | Lớn | `max(10%, 4×ATR%)` | 150–500 phiên | |
+   | Bậc | `thr` | Độ dài mẫu `i_rs − i_ls` |
+   |---|---|---|
+   | Trung | `max(5%, 2,5×ATR%)` | 40–220 phiên |
+   | Lớn | `max(10%, 4×ATR%)` | 180–500 phiên |
 
-2. Một điểm xoay chỉ được dùng ở phiên t khi nó **đã xác nhận**: giá đã đảo chiều đủ ngưỡng zigzag tại một phiên `ci ≤ t`.
-3. **Ngoại lệ cho vai phải đang hình thành** (trạng thái FORMING / SETUP):
-   - `rsLow = min(L[hd+minSep .. t])`;
-   - `rsLow` phải nằm ở `≤ t−2`;
-   - giá đã hồi từ `rsLow` ít nhất 50% quãng đường lên đường cổ.
-
-   Không cần zigzag xác nhận vai phải, vì Kibar vào lệnh ngay khi phá vỡ, trước khi vai phải "đủ chuẩn" trên zigzag.
+   - Độ dài mẫu tính theo `i_rs − i_ls`, không tính tới phiên t. Nhờ vậy mẫu không đổi bậc khi t trôi.
+   - Khi hai bậc cùng ra một mẫu trùng đầu (`i_hd` giống nhau), giữ mẫu của bậc Trung.
+3. **Vai phải không cần zigzag**, áp cho FORMING, SETUP và **cả BREAKOUT**:
+   - `i_rs = argmin L` trong khoảng `[i_hd + minSep .. t − 2]`, với `minSep = 10` phiên.
+   - Điều kiện: `C[t] ≥ L[i_rs] + 0,5 × depth(i_rs)`, tức giá đã hồi ít nhất nửa đường từ vai phải lên đường cổ.
+   - Vai trái, đầu và các đỉnh tạo đường cổ thì phải có zigzag xác nhận (`ci ≤ t − 1`).
 
 ## 2. Đường cổ
 
-1. **Ứng viên:** mọi cặp đỉnh phản ứng đã xác nhận `(pA, pB)`, với `pA` nằm giữa vai trái và đầu, `pB` nằm giữa đầu và vai phải.
-   - Mẫu complex có nhiều đỉnh hồi.
-   - Ứng viên **đường ngang** lấy mức bằng trung vị của cụm đỉnh hồi nằm trong dung sai.
-2. **Chạm:** đỉnh phản ứng k "chạm" khi `|H[k] − neck(k)| ≤ tol`.
-   - `tol = max(1,5% × neck, 0,75 × ATR)`. Hệ số 1,5% lấy từ LMW.
-   - Các lần chạm phải cách nhau ≥ 5 phiên.
-   - **Tối thiểu 2 lần chạm.**
-3. **Không xuyên:**
-   - từ vai trái tới phiên t−1, không phiên nào **đóng cửa** trên `neck + tol`;
-   - râu nến được vượt.
-4. **Độ dốc:** `slopeRatio = (neck(rs) − neck(ls)) / Hh`, với `Hh = neck(hd) − L[hd]`.
+1. **Ứng viên:**
+   - (a) Đường thẳng qua mọi cặp đỉnh đã xác nhận `(pA, pB)`, với `i_ls < pA < i_hd < pB < t`.
+   - (b) Với cặp có `|slopeRatio| ≤ 0,15`, tạo thêm **đường ngang** `y = trung vị H[k]`, lấy trên các đỉnh đã xác nhận trong khoảng `[i_ls, t − 1]` có `|H[k] − (H[pA] + H[pB]) / 2| ≤ tol(k)`.
+2. **Dung sai:** `tol(i) = max(0,015 × neck(i), 0,75 × ATR[i])`, tính tại từng phiên được kiểm.
+3. **Chạm:**
+   - Đỉnh đã xác nhận k chạm khi `|H[k] − neck(k)| ≤ tol(k)`. Các lần chạm cách nhau ≥ 5 phiên.
+   - Bắt buộc ≥ 2 lần chạm. Với ứng viên (a), hai lần này chính là pA và pB.
+   - **≥ 3 lần chạm** chỉ là tiêu chí độ chuẩn ("several tests" của Kibar), không bắt buộc.
+4. **Không xuyên:**
+   - Trong khoảng `[i_ls .. pB]`, không phiên nào đóng cửa trên `neck + tol`.
+   - Trong khoảng `(pB .. t − 1]`, không phiên nào đóng cửa ≥ `trigger`. Được phép đóng cửa giữa đường cổ và trigger: đó là `WEAK_BREAKOUT`.
+5. **Độ dốc:** `slopeRatio = (neck(i_rs) − neck(i_ls)) / depth(i_hd)`.
 
    | `|slopeRatio|` | Phân loại |
    |---|---|
    | ≤ 0,15 | ngang |
-   | ≤ 0,40 | dốc |
+   | ≤ 0,40 | dốc, ghi kèm dấu |
    | > 0,40 | loại |
 
-   Ghi dấu dốc lên hay dốc xuống để kiểm IHS-H5.
-5. Khi có nhiều ứng viên, chọn theo thứ tự: nhiều lần chạm nhất, rồi ngang trước dốc, rồi gần phiên t nhất.
+6. **Chọn ứng viên duy nhất cho một bộ `(i_ls, i_hd)`:** ưu tiên nhiều lần chạm hơn, rồi đường ngang trước đường dốc, rồi `pB` sớm hơn.
+   - Không dùng tiêu chí "gần t nhất", vì nó làm đường cổ trôi theo thời gian.
+   - Sau khi phá vỡ thì không chọn lại (§6).
 
 ## 3. Ràng buộc hình học (điều kiện cứng)
 
-| # | Ràng buộc | Giá trị mặc định | Nguồn |
-|---|---|---|---|
-| G1 | Đầu là đáy thấp nhất của toàn mẫu | bắt buộc | LMW (E3 < E1, E3 < E5) |
-| G2 | Đầu thấp hơn cả hai vai | `min(ls, rs) − hd ≥ max(3%, 1×ATR%) × hd` | Pring `headOver` 3%; T-032 |
-| G3 | Độ sâu đầu so với đường cổ | `Hh / neck ≥ 8%` | T-032 (giá trị ứng viên) |
-| G4 | Vai không quá nông | độ sâu vai trái và vai phải ≥ 15% của Hh | T-032; Kibar cho vai phải nông |
-| G5 | Cân đối thời gian | `(rs − hd) / (hd − ls)` trong [0,33; 3] | Pring dùng 3; T-032 dùng 2,5 |
-| G6 | Độ dài mẫu, từ vai trái tới phiên t | 40–500 phiên | Kibar 3–9 tháng, có mẫu 1–2 năm |
-| G7 | Không phải nhiễu thanh khoản | giá trị giao dịch TB20 ≥ ngưỡng của universe; phiên KL = 0 ≤ 10% | T-032 |
+| # | Ràng buộc | Mặc định |
+|---|---|---|
+| G1 | Đầu là giá thấp nhất toàn mẫu | `L[i_hd] = min L[i_ls .. t]` |
+| G2 | Đầu thấp hơn hai vai | `min(L[i_ls], L[i_rs]) − L[i_hd] ≥ max(3%, 1×ATR%[i_hd]) × L[i_hd]` |
+| G3 | Độ sâu đầu | `depth(i_hd) / neck(i_hd) ≥ 8%` |
+| G4 | Vai không quá nông | `depth(i_ls)` và `depth(i_rs)` ≥ `max(15% × depth(i_hd), 1×ATR[i], 3% × neck(i))` |
+| G5 | Cân đối thời gian | `(i_rs − i_hd) / (i_hd − i_ls)` trong [0,33; 3] |
+| G6 | Độ dài | `i_rs − i_ls` trong 40–500 phiên |
+| G7 | Thanh khoản | Trung vị của `adClose × nmVolume` trong 20 phiên ≥ 3 tỷ đồng **tính theo giá danh nghĩa** (xem §8.3). Số phiên KL = 0 trong mẫu ≤ 10% |
 
-LMW còn yêu cầu hai vai nằm trong 1,5% so với trung bình của chúng (rất chặt, cửa sổ 38 phiên). Kibar không yêu cầu cân đối giá hai vai. Ràng buộc này **không** đặt cứng, chỉ ghi vào checklist độ chuẩn.
+Cân đối giá hai vai trong 1,5% (LMW) không bắt buộc. Nó chỉ là tiêu chí độ chuẩn.
 
-**Cách chọn giá trị:**
-- Các giá trị trên là mặc định viết **trước khi** xem bất kỳ kết quả nào.
-- IH4 chỉ được thử **một lưới nhỏ đã khai trước** (tối đa 8 tổ hợp, gồm G3 ∈ {6%, 8%, 10%} và ngưỡng zigzag) trên bộ phát triển 2013–2021.
-- Số tổ hợp đã thử được ghi vào kết quả để hiệu chỉnh kiểm định bội.
+**Tiêu chí độ chuẩn** (chỉ hiển thị, không lọc), giống "độ chuẩn mẫu" của Cốc v2:
+- ≥ 3 lần chạm;
+- hai vai trong 1,5% (LMW);
+- đường cổ ngang;
+- khối lượng vai phải < khối lượng vai trái;
+- khối lượng phá vỡ ≥ 1,5× TB50;
+- vai phải dạng nền (§5);
+- RS (cổ phiếu / VN-Index) phá vỡ cùng lúc.
 
-## 4. Phân loại
+## 4. Phân loại (tính tại t; đóng băng tại phiên phá vỡ)
 
-**TIẾP DIỄN** (H&S CONTINUATION) khi đồng thời:
-- trước vai trái có nhịp tăng ≥ 25% trong 130 phiên;
-- tại phiên phá vỡ `C > MA200` và MA200 đi lên, tức `MA200[t] > MA200[t−20]`.
-
-**ĐÁY** (H&S BOTTOM) khi:
-- trước vai trái có nhịp giảm ≥ 20% trong 250 phiên;
-- MA200 tại đầu đi xuống, hoặc phần lớn thân mẫu nằm dưới MA200.
-
-Ngoài hai trường hợp trên:
-- `KHÁC`: vẫn hiển thị, nhưng tách nhóm riêng khi kiểm IHS-H2.
-- Thiếu 220 phiên thì chỉ dùng xu hướng trước và gắn cờ `ma200Available: false`.
+- Đủ dữ liệu MA200 khi `t ≥ 219`. Nếu không đủ thì `ma200Available: false` và chỉ dùng xu hướng trước.
+- **Xu hướng trước:**
+  - tăng = `(L[i_ls] / min L[i_ls−130 .. i_ls]) − 1`;
+  - giảm = `1 − L[i_ls] / max H[i_ls−250 .. i_ls]`.
+- **TIẾP DIỄN:** tăng trước ≥ 25%, `C[t] > MA200[t]` và `MA200[t] > MA200[t−20]`.
+- **ĐÁY:** chỉ xét khi không phải TIẾP DIỄN. Giảm trước ≥ 20%, và thêm một trong hai điều kiện:
+  - `MA200[i_hd] < MA200[i_hd−20]`;
+  - hơn 50% số phiên trong `[i_ls .. i_rs]` có `C < MA200`.
+- Không thuộc hai loại trên: **KHÁC**.
 
 ## 5. Biến thể
 
-- **Complex:** bên trái hoặc bên phải đầu có ≥ 2 đáy sâu ≥ 15% Hh, ngăn bởi đỉnh hồi chạm đường cổ.
-  - Gắn nhãn `variant: "COMPLEX"`.
-  - Mức phủ nhận (dừng lỗ loại 4) = **đáy thấp nhất của cụm vai phải**.
-- **Vai phải dạng nền:** biên độ vai phải ≤ 50% độ sâu vai trái và dài ≥ 5 phiên sát đường cổ. Gắn thẻ `rsShape: "flag" | "box"`.
-  - Chỉ mô tả, không phải điều kiện.
-- **Không có trong bản đầu** (ghi lại để làm sau):
-  - H&S trên đường RS: chỉ tính cờ `rsBreak` để kiểm IHS-H6;
-  - kết hợp với tam giác tăng;
-  - khung tuần.
+- **Complex:**
+  - Trong `[i_ls .. i_hd)` hoặc `(i_hd .. t − 2]`, có ≥ 2 đáy cục bộ của bậc zigzag đang dùng thoả G4, ngăn nhau bởi một đỉnh chạm đường cổ.
+  - Khi đó dùng `i_ls` là đáy ngoài cùng bên trái, `i_rs` là đáy **thấp nhất** của cụm vai phải. G5 và độ dốc dùng hai mốc này.
+  - Mức phủ nhận là `L[i_rs]` đó.
+- **Vai phải dạng nền:** `max H − min L` trong `[i_rs .. t]` ≤ 50% × `depth(i_ls)` và dài ≥ 5 phiên. Gắn thẻ `rsShape: "base"`, chỉ để mô tả.
+- **Để sau:** khung tuần, kết hợp tam giác tăng. Cờ `rsBreak` chỉ dùng để kiểm IHS-H6.
 
 ## 6. Mức giao dịch (đóng băng tại phiên phá vỡ)
 
-| Mức | Định nghĩa |
+- **`trigger(t) = neck(t) × 1,03`.** Trong backtest không làm tròn theo bước giá, vì chuỗi đã điều chỉnh (§8.3). Khi hiển thị trực tiếp thì làm tròn lên theo bước giá danh nghĩa của sàn.
+- **Phiên phá vỡ `bo`:** phiên đầu tiên có `C[bo] ≥ trigger(bo)` và `C[bo−1] < trigger(bo−1)`.
+- **Đóng băng tại `bo`:**
+  - toàn bộ đối tượng mẫu: `i_ls`, `i_hd`, `i_rs`, đường cổ (hệ số), `trigger(bo)`, vùng mua `trigger(bo) × 1,05`, độ dài mẫu `bo − i_ls`, phân loại, biến thể;
+  - ba mức dừng lỗ và mục tiêu bên dưới.
+
+  Các phiên sau `bo` lấy lại đúng đối tượng đã lưu, giống cách `scanCupHandleV2` gọi lại bộ dò tại `bo`. Không dò lại trên `[0..t]`.
+- **Dừng lỗ:**
+
+  | Loại | Mức |
+  |---|---|
+  | 2 | `neck(bo)` |
+  | 3 (LFD, theo Brandt) | `L[i]` của phiên `i` lớn nhất trong `[i_rs .. bo−1]` có `H[i] ≤ neck(i)`. Không có phiên nào thì dùng `L[i_rs]` |
+  | 4 (phủ nhận) | `L[i_rs]` |
+
+- **Mục tiêu** = `neck(bo) + depth(i_hd)`. **Ngày mục tiêu ước lượng** = `bo + (bo − i_ls)`.
+- **Khử trùng:**
+  - Mỗi bộ `(mã, i_hd)` có tối đa một lần phá vỡ.
+  - Mỗi mã có tối đa một vị thế mở.
+  - Nhiều mẫu cùng ở trạng thái BREAKOUT tại một phiên thì chọn mẫu nhiều lần chạm hơn, rồi bậc Trung, rồi `i_ls` muộn hơn.
+
+**Vào lệnh và khớp lệnh (backtest), với `e` là phiên vào lệnh:**
+
+1. `e = bo + 1`, giá vào `O[e]`, chỉ khi `O[e] ≤ trigger × 1,05`.
+2. `O[e] > trigger × 1,05`: không vào, trạng thái EXTENDED.
+3. **Khoá trần cả phiên** (`L[e] = H[e]` và `C[e] ≥ C[e−1] × (1 + biên độ sàn − 0,5%)`): không khớp được.
+   - Thử `e + 1`, **tối đa 2 phiên**. Sau đó bỏ tín hiệu.
+4. Mở cửa ở giá trần nhưng trong phiên có giao dịch dưới trần (`L < H`): coi là khớp ở `O[e]` nếu `O[e]` vẫn trong vùng mua.
+
+**Bán sớm nhất:**
+- Lệnh mua trước 29/08/2022: thoát sớm nhất ở `O[e+3]`. Hàng về sáng T+3 (trước 2016) hoặc 16h30 T+2 (2016–2022).
+- Từ 29/08/2022: thoát sớm nhất ở `C[e+2]`, tức phiên chiều T+2.
+- Dừng lỗ chạm trước mốc đó thì bán tại mốc đó.
+
+**Thoát lệnh:** lấy điều kiện đến trước.
+- Đạt mục tiêu: bán tại `max(O, mục tiêu)` của phiên chạm.
+- Dừng lỗ: đóng cửa dưới mức dừng thì bán ở mở cửa phiên sau.
+- Hết thời gian: `min(2 × độ dài mẫu, 180)` phiên.
+
+**Phí:** giống CH-r1, gồm phí 0,15%, trượt 0,1% mỗi chiều và thuế 0,1%.
+
+## 7. Vòng đời (`IhsStatus`, cùng ý nghĩa CupStatus)
+
+| Trạng thái | Điều kiện, xét theo thứ tự từ dưới lên |
 |---|---|
-| Mức phá vỡ (trigger) | `neck(t) × 1,03`, làm tròn lên theo `tick` |
-| Phiên phá vỡ `bo` | Phiên đầu tiên có `C[bo] ≥ trigger` và `C[bo−1] < trigger` |
-| Vào lệnh | Giá mở cửa phiên `bo+1`, chỉ khi `O[bo+1] ≤ trigger × 1,05` (vùng mua 5%, như Cốc v2). Quá vùng mua thì không vào, trạng thái `EXTENDED` |
-| Dừng lỗ loại 2 | `neck(bo)` |
-| Dừng lỗ loại 3 (LFD, theo Brandt) | Đáy của phiên `i < bo` gần nhất có cả cây nến nằm dưới đường cổ (`H[i] ≤ neck(i)`), trừ 1 bước giá |
-| Dừng lỗ loại 4 (phủ nhận) | Đáy vai phải (cụm vai phải nếu complex), trừ 1 bước giá |
-| Mục tiêu | `neck(bo) + Hh` |
-| Ngày mục tiêu ước lượng | `bo + độ dài mẫu` |
-
-Khi phá vỡ, các giá trị sau bị **đóng băng** và không tính lại bằng nến sau đó: đường cổ, đáy đầu, đáy vai phải, LFD, mục tiêu.
-
-**Việt Nam:**
-- **Kiểm khớp lệnh:** nếu `O[bo+1]` đã tăng trần, hoặc phiên khoá trần (`L = H` = giá trần), thì lệnh không khớp được. Chuyển sang phiên sau, vẫn trong vùng mua. Không giả định khớp ảo.
-- **T+2.5:** không bán trước phiên `bo+3`, tức chiều T+2 tính từ ngày mua `bo+1`. Dừng lỗ chạm trước đó thì bán ở giá mở cửa phiên `bo+3`.
-- **Phí:** giống CH-r1, gồm phí 0,15%, trượt 0,1% mỗi chiều và thuế 0,1%.
-
-## 7. Vòng đời (giống ý nghĩa CupStatus, kiểu riêng `IhsStatus`)
-
-| Trạng thái | Điều kiện |
-|---|---|
-| `FORMING` | Có vai trái, đầu và ≥ 1 lần chạm đường cổ sau đầu. Vai phải đang hình thành (§1.3) |
-| `SETUP` | Vai phải hợp lệ, `C` trong khoảng [đường cổ − 5%; trigger) |
-| `WEAK_BREAKOUT` | `C > neck` nhưng `< trigger` (chưa qua lọc 3%) |
-| `BREAKOUT` | Phiên `bo` (§6). Kèm `volRatio` (KL / TB50) để kiểm IHS-H8, không bắt buộc |
-| `POST_BREAKOUT` | Sau phá vỡ, chưa chạm mục tiêu hay mức phủ nhận, còn trong vùng mua |
+| `FORMING` | Có `i_ls`, `i_hd` đã xác nhận và ≥ 1 đỉnh chạm sau đầu. Vai phải chưa thoả §1.3 |
+| `SETUP` | Vai phải thoả §1.3 và `neck × 0,95 ≤ C ≤ neck` |
+| `WEAK_BREAKOUT` | `neck < C < trigger` |
+| `BREAKOUT` | `t = bo` |
+| `POST_BREAKOUT` | Sau `bo`, `C ≤ vùng mua`, chưa chạm mục tiêu hay mức phủ nhận |
 | `EXTENDED` | `C > trigger × 1,05`, chưa chạm mục tiêu |
 | `TARGET` | `H ≥ mục tiêu` |
-| `FAILED` | `C < mức phủ nhận`. Trước phá vỡ: `C < đáy đầu` thì huỷ mẫu |
+| `FAILED` | Sau `bo`: `C < L[i_rs]`. Trước `bo`: `C < L[i_hd]` thì huỷ mẫu |
 
-Sổ tín hiệu và backtest chỉ dùng `BREAKOUT`. Các trạng thái khác chỉ để hiển thị.
+Sổ tín hiệu và backtest chỉ dùng `BREAKOUT`.
 
 ## 8. Dữ liệu và chia mẫu (chuẩn bị cho IH4)
 
-**Nguồn:**
-- Giá điều chỉnh VNDirect có từ 2013, qua route Gateway `/api/market/elliott/history?tf=D`, chụp một lần và lưu ngoài repo kèm mã băm, như WY-r2.
-- VN-Index lấy từ cùng route.
+### 8.1 Nguồn
 
-**Chia mẫu:**
+- Gateway `/api/market/elliott/history?tf=D`: cổ phiếu dùng giá điều chỉnh VNDirect từ 2013, VN-Index dùng cùng route.
+- Chụp một lần, lưu ngoài repo kèm mã băm, như WY-r2.
 
-| Giai đoạn | Thời gian | Dùng để |
+### 8.2 Chia theo ngày phá vỡ `bo`
+
+| Giai đoạn | `bo` trong | Dùng để |
 |---|---|---|
-| Phát triển | 2013 → 2021 | Được xem kết quả, được chọn lưới §3 |
-| Kiểm tra | 2022 → 2024 | Chạy một lần sau khi chốt tham số. Không chỉnh nữa |
+| Phát triển | 2013-01 → 2021-12 | Xem kết quả, chọn **một** cấu hình từ lưới khai trước |
+| Kiểm tra | 2022-01 → 2024-12 | Chạy một lần với cấu hình đã chốt |
 | Khoá | 2025-01 → nến cuối đã chụp | Chạy **đúng một lần**, cần câu cho phép đích danh |
 
-**Rủi ro đã biết, ghi vào prereg:**
-- **Chệch sống sót:** universe là danh sách mã hiện tại, không có mã đã huỷ niêm yết.
-- **Giá điều chỉnh lùi:** tỉ lệ đổi giá giữ đúng, trừ ngày GDKHQ, nhưng mức giá tuyệt đối thì không.
-  - Bước giá và giá trần phải tính trên giá danh nghĩa, hoặc dùng xấp xỉ: `|C/Cprev − 1| ≥ 6,5%` và đóng cửa ở giá cao nhất.
-- **Ít mẫu:** CH-r1 chỉ có 6 lần phá vỡ trên 3,5 năm. Trước khi viết prereg phải **đếm số mẫu** trên bộ phát triển, chỉ đếm, không xem lợi nhuận.
+- Hình học được dùng dữ liệu trước mốc. Ví dụ: mẫu bắt đầu năm 2021 mà phá vỡ năm 2022 thì thuộc bộ kiểm tra.
+- Một lệnh còn mở qua mốc giai đoạn thì tính theo ngày vào lệnh.
+
+### 8.3 Giá điều chỉnh
+
+Đã kiểm `elliott/history.js:62-73`: route chỉ trả `adOpen/adHigh/adLow/adClose` (đơn vị nghìn đồng) và `nmVolume` (khối lượng chưa điều chỉnh).
+
+- Không dùng `hoseTick` trên chuỗi này.
+- Biên độ trần lấy theo sàn hiện tại của mã: HOSE 7%, HNX 10%, UPCoM 15%. Trước 15/01/2013 HOSE là 5%, nhưng nằm ngoài kỳ dữ liệu.
+- Mã đã chuyển sàn: **rủi ro đã biết**, ghi lại số mã bị ảnh hưởng.
+- G7 dùng `adClose × nmVolume`, lệch thấp với mã đã chia tách hay thưởng nhiều trong quá khứ. Ước tính mức lệch bằng tỉ số `close` danh nghĩa / `adClose` tại các ngày có cả hai nguồn (SSI từ 2020). Nếu lệch > 20% thì dùng ngưỡng xếp hạng thanh khoản theo năm thay cho ngưỡng tuyệt đối.
+
+### 8.4 Lưới khai trước (tối đa 6 tổ hợp, liệt kê tại prereg)
+
+- `G3 ∈ {6%, 8%, 10%}` × `thr` bậc Trung ∈ {`max(5%, 2,5×ATR%)`, `max(7%, 3×ATR%)`}.
+- Chọn **một** cấu hình trên bộ phát triển theo tiêu chí viết trước: n ≥ 100, rồi lợi suất vượt trung bình lớn nhất.
+- Bộ kiểm tra và bộ khoá dùng `trials = 1`. Kết quả bộ phát triển báo kèm số tổ hợp đã thử.
+
+### 8.5 Đo lường (chi tiết trong prereg)
+
+- Lợi nhuận lệnh sau phí.
+- Lợi suất vượt VN-Index cùng kỳ giữ lệnh.
+- Danh mục theo thời gian lịch (gom theo tháng), để tránh tương quan chéo khi nhiều mã phá vỡ cùng lúc.
+- So với giả dược: ngày vào lệnh ngẫu nhiên trên cùng mã, cùng thời gian giữ.
+
+### 8.6 Rủi ro đã biết
+
+- Chệch sống sót: chỉ có mã hiện còn niêm yết.
+- Chế độ thị trường khác nhau giữa các giai đoạn: 2013–2021 phần lớn là xu hướng tăng; 2022 sập mạnh; 2025 có cú sập tháng 4.
+- Bộ khoá ngắn (khoảng 2 năm) nên dễ thiếu mẫu. Nếu n < 30 thì kết luận "chưa đủ mẫu" và chỉ theo dõi tiếp.
+- **Đếm mẫu trước prereg:** chỉ đếm số phá vỡ trên bộ phát triển, không xem lợi nhuận.
 
 ## 9. Trình bày (IH5, khuôn Cốc tay cầm)
 
-- **Sketch / checklist / badge riêng:** `IhsSketch`, `IhsChecklist`, `IhsStatusBadge`.
-  - Bố cục giống các thành phần `cup/*`.
-  - Sơ đồ sách giống ảnh 231: vai trái, đầu, vai phải, đường cổ.
-- **Chart scene** dùng nguyên thuỷ có sẵn trong `scene.ts`:
-  - `band`: các giai đoạn xu hướng trước, vai trái, đầu, vai phải;
-  - `poly` qua các cực trị và các lần chạm đường cổ;
+- **Thành phần:** `IhsSketch`, `IhsChecklist`, `IhsStatusBadge` (bố cục như `cup/*`). Sơ đồ sách theo ảnh 231.
+- **Chart scene** (nguyên thuỷ có sẵn trong `scene.ts:23-70`):
+  - `band`: các giai đoạn;
+  - `poly`: qua các cực trị và các lần chạm;
   - `segment`: đường cổ;
   - `hline`: trigger, ba mức dừng lỗ, mục tiêu;
   - `zone`: vùng mua;
   - `vline` + `ring`: phiên phá vỡ;
-  - `future`: tới ngày mục tiêu ước lượng.
-- **Nhãn chart giống Kibar:** "N THÁNG · VAI ĐẦU VAI NGƯỢC TIẾP DIỄN / ĐÁY", "LAST FULL DAY", "PHỦ NHẬN MẪU".
-- **Nhãn kiểm định** "Mô tả, chưa kiểm định" hiện cố định cho tới khi IHS-r1 đạt.
-- Một hàm hình học dùng chung cho cả SVG bảng bộ lọc và chart scene. Ảnh chụp so sánh viết trước khi nối giao diện, như SN5.
+  - `future`: tới ngày mục tiêu.
+- **Nhãn:**
+  - "N THÁNG · VAI ĐẦU VAI NGƯỢC TIẾP DIỄN / ĐÁY";
+  - "LAST FULL DAY", "PHỦ NHẬN MẪU";
+  - nhãn kiểm định "Mô tả, chưa kiểm định".
+- Một hàm hình học dùng chung cho SVG bảng bộ lọc và chart. Ảnh chụp so sánh viết trước khi nối giao diện.
 
 ## 10. Câu hỏi cần người dùng quyết
 
-1. **Vị trí hiển thị:** IHS là **tab riêng** trong bộ lọc CAN SLIM (cạnh Cốc tay cầm), hay **một mục mẫu hình mới** trong 2. Bộ Lọc?
-2. **Phạm vi bản đầu:** chỉ khung ngày, hay làm luôn khung tuần cho mẫu dài hơn 1 năm?
-3. **Khối lượng phá vỡ:** giữ đúng Kibar (không bắt buộc, chỉ ghi `volRatio` để kiểm H8), hay bắt buộc ≥ 1,5× như Cốc v2?
+1. **Vị trí hiển thị:** IHS là **tab riêng trong bộ lọc CAN SLIM** (cạnh Cốc tay cầm), hay **một mục mẫu hình mới** trong 2. Bộ Lọc?
+2. **Khung:** bản đầu chỉ khung ngày, khung tuần làm sau. Anh đồng ý không?
+3. **Khối lượng phá vỡ:** giữ đúng Kibar (không bắt buộc, chỉ ghi để kiểm H8), hay bắt buộc ≥ 1,5× như Cốc v2?
+
+## 11. Kiểm lại T-033 (Antigravity, 23 dòng, [`../reviews/T-033-ihs-dac-ta-agy.md`](../reviews/T-033-ihs-dac-ta-agy.md))
+
+| Ý của Antigravity | Claude kiểm | Quyết định |
+|---|---|---|
+| §2.3 cũ (không đóng cửa trên `neck + tol` tới t−1) chặn mọi mẫu đi từ WEAK_BREAKOUT sang BREAKOUT | Đúng, lỗi logic của bản 1 | **Sửa** §2.4: tách hai khoảng |
+| Ứng viên (a) qua pA, pB luôn tự có 2 lần chạm | Đúng | **Sửa** §2.3: ghi rõ; 3 lần chạm chuyển thành tiêu chí độ chuẩn |
+| Vai ≥ 15% × 8% ≈ 1,2% giá, quá nông | Đúng về số học | **Sửa** G4: thêm sàn `1×ATR` và `3%` |
+| "Gần t nhất" làm đường cổ trôi, sinh phá vỡ lần hai | Đúng | **Sửa** §2.6 và khử trùng §6 |
+| Vai phải: BREAKOUT cũng cần ngoại lệ không dùng zigzag | Đúng | **Sửa** §1.3 |
+| LFD thiếu cận dưới | Đúng | **Sửa**: tìm trong `[i_rs .. bo−1]` |
+| Danh sách đóng băng thiếu trường; phải lấy lại đối tượng tại `bo` | Đúng, đối chiếu `cupHandleV2.js:323-340` | **Sửa** §6 |
+| Kiểm khoá trần cần tách các trường hợp và giới hạn số phiên chờ | Đúng | **Sửa** §6: tối đa 2 phiên |
+| Xấp xỉ trần 6,5% sai với HNX/UPCoM | Đúng | **Sửa**: biên độ theo sàn |
+| T+2.5: không bán được ở `O[bo+3]` (sáng T+2); trước 2022 là "T+3" | Claude tra lại: từ 01/01/2016 đã là T+2 nhưng hàng về 16h30, nên bán sớm nhất ở phiên T+3; từ 29/08/2022 bán được chiều T+2. Kết luận thực tế đúng, chỉ gọi tên sai | **Sửa** §6 theo mốc 29/08/2022 |
+| VNDirect: đơn vị, `hoseTick`, KL chưa điều chỉnh làm lệch G7 | Đúng, đã kiểm `elliott/history.js:62-73` và tệp chụp (BCM 32,45 nghìn đồng) | **Sửa** §8.3 |
+| `refreshTail` dựng lại cả chuỗi bằng hệ số mới, gọi là "hệ số tương lai" | Chuỗi điều chỉnh lùi giữ đúng tỉ lệ đổi giá, nên lợi nhuận không bị nhìn trước. Chỉ mức giá tuyệt đối bị ảnh hưởng | **Một phần**: xử lý mức giá tuyệt đối ở §8.3 |
+| Chồng lấn bậc zigzag, thiếu `minSep`, `tol` không ghi chỉ số phiên, ký hiệu lẫn chỉ số với giá | Đúng | **Sửa** §1, §2, phần ký hiệu |
+| Lưới chưa liệt kê; chưa có thời hạn giữ lệnh; chia theo `bo`; tương quan chéo; chệch sống sót | Đúng | **Sửa** §6, §8 |
+| Phân loại: thứ tự ưu tiên, MA200 cần 220 phiên | Đúng | **Sửa** §4 |
+| Bước giá HOSE trước 09/2016 khác | Đúng, nhưng không còn dùng bước giá trong backtest | **Không cần sửa thêm** |
