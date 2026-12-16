@@ -82,7 +82,7 @@
    "tickerVerified": true,
    "instrumentName": null
   },
-  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Vừa kích hoạtCấu trúc ngàyGiảm (LH + LL)Mẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 1,08× · tăng/giảm 0,55Sàn / bước giáHOSE · 10/50/100 đĐảo chiều tại hỗ trợ · Nến đảo chiều · mẫu hình 27/10/2026· kích hoạt 2 phiên trước (03/11/2026)Kích hoạt 25.406Cắt lỗ 24.633Mục tiêu 27.427Lời : lỗ 2,6 : 1Khối lượng: RVOL phiên mẫu hình 1,05× · phiên kích hoạt 0,6× · KL phiên tăng / giảm 20 phiên 0,44 → khối lượng CHƯA xác nhậnreversal-bar-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Vừa kích hoạtCấu trúc ngàyGiảm (LH + LL)Mẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 1,08× · tăng/giảm 0,55Sàn / bước giáHOSE · 10/50/100 đĐảo chiều tại hỗ trợ · Nến đảo chiều · mẫu hình 27/10/2026· kích hoạt 3 phiên trước (03/11/2026)Kích hoạt 25.406Cắt lỗ 24.633Mục tiêu 27.427Lời : lỗ 2,6 : 1Khối lượng: RVOL phiên mẫu hình 1,05× · phiên kích hoạt 0,6× · KL phiên tăng / giảm 20 phiên 0,44 → khối lượng CHƯA xác nhậnreversal-bar-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
  },
  "HOSE đã đóng|sameDay1515": {
   "evidence": {
@@ -242,13 +242,13 @@
  "HNX|sameDay14h": {
   "evidence": {
    "ticker": "SHS",
-   "state": "TRIGGERED",
+   "state": "INSUFFICIENT",
    "trend": "bullish",
    "asOf": "2026-11-05",
    "priceBasis": "ADJUSTED_CUMULATIVE",
    "venue": "HNX",
    "barClosed": false,
-   "confirmed": true,
+   "confirmed": false,
    "setup": {
     "id": "pa-setup-42",
     "kind": "CONTINUATION_IN_TREND",
@@ -280,7 +280,7 @@
    "tickerVerified": true,
    "instrumentName": null
   },
-  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0XÁC NHẬN KỸ THUẬTCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiNến đảo chiềuKhối lượng phiên cuốiRVOL 0,66× · tăng/giảm 1,13Sàn / bước giáHNX · 100 đTiếp diễn theo xu hướng · NR7 · mẫu hình 03/11/2026· kích hoạt hôm nayKích hoạt 18.976Cắt lỗ 18.449Mục tiêu 19.813Lời : lỗ 1,6 : 1Khối lượng: RVOL phiên mẫu hình 0,97× · phiên kích hoạt 0,66× · KL phiên tăng / giảm 20 phiên 1,13 → khối lượng CHƯA xác nhậnnr7-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Vừa kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiNến đảo chiềuKhối lượng phiên cuốiRVOL 0,66× · tăng/giảm 1,13Sàn / bước giáHNX · 100 đTiếp diễn theo xu hướng · NR7 · mẫu hình 03/11/2026· kích hoạt 1 phiên trước (05/11/2026)Kích hoạt 18.976Cắt lỗ 18.449Mục tiêu 19.813Lời : lỗ 1,6 : 1Khối lượng: RVOL phiên mẫu hình 0,97× · phiên kích hoạt 0,66× · KL phiên tăng / giảm 20 phiên 1,13 → khối lượng CHƯA xác nhậnnr7-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
  },
  "HNX|sameDay1515": {
   "evidence": {

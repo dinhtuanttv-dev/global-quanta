@@ -8,7 +8,24 @@ import { DEFAULT_INDICATORS, sanitizeIndicators, type IndicatorSettings } from "
 export const WORKSPACE_SCHEMA = 1;
 export type PresetId = "clean" | "priceVolume" | "structure" | "momentum" | "elliott" | "manual" | "mine" | "custom";
 export type InspectorTab = "overview" | "objects" | "notes";
-export type DockTab = "structure" | "elliott" | "methods" | "flow" | "indicators" | "backtest" | "log";
+export type DockTab = "structure" | "elliott" | "methods" | "flow" | "indicators" | "priceaction" | "backtest" | "log";
+
+/**
+ * PA2 (16/12/2026, docs/price-action-dock): công tắc FEATURE_PA_DOCK thay tab "Chỉ báo" (indicators) bằng "Price Action" (priceaction)
+ * ở CÙNG vị trí. Lựa chọn đã lưu được đọc theo công tắc, không ghi đè: bật -> "indicators" mở Price Action; tắt -> "priceaction" mở Chỉ báo
+ * (y như main). Bố cục đã lưu trên máy / đám mây vì vậy không cần chuyển đổi.
+ */
+export function resolveDockTab(tab: DockTab, paDock: boolean): DockTab {
+  if (paDock) return tab === "indicators" ? "priceaction" : tab;
+  return tab === "priceaction" ? "indicators" : tab;
+}
+const BASE_DOCK_TABS: readonly { id: DockTab; label: string }[] = Object.freeze([
+  { id: "structure", label: "Cấu trúc MTF" }, { id: "elliott", label: "Elliott Pro" }, { id: "methods", label: "SMC · VSA · Wyckoff" },
+  { id: "flow", label: "Dòng tiền" }, { id: "indicators", label: "Chỉ báo" }, { id: "backtest", label: "Backtest" }, { id: "log", label: "Nhật ký tín hiệu" },
+]);
+export function dockTabsFor(paDock: boolean): { id: DockTab; label: string }[] {
+  return BASE_DOCK_TABS.map((t) => (paDock && t.id === "indicators" ? { id: "priceaction" as const, label: "Price Action" } : { ...t }));
+}
 export type StructureModePref = "overview" | "trade" | "deep";
 
 export interface Workspace {
@@ -41,7 +58,7 @@ const ENUM = {
   preset: ["clean", "priceVolume", "structure", "momentum", "elliott", "manual", "mine", "custom"],
   layout: ["workspace", "classic"],
   inspectorTab: ["overview", "objects", "notes"],
-  dockTab: ["structure", "elliott", "methods", "flow", "indicators", "backtest", "log"],
+  dockTab: ["structure", "elliott", "methods", "flow", "indicators", "priceaction", "backtest", "log"],
   structureMode: ["overview", "trade", "deep"],
 } as const satisfies Partial<Record<keyof Workspace, readonly string[]>>;
 const PANES: PaneKind[] = ["volume", "rsi", "macd", "adx", "flow", "foreign", "eosc"];
