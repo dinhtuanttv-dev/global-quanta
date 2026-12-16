@@ -10,16 +10,19 @@
 //                      trục Y cấu trúc / Z động lượng, RS so VN-Index) và nạp 5 năm nến cho chi tiết. Mặc định TẮT: chi tiết y như main.
 //   FEATURE_IHS=1      bật bộ lọc Vai đầu vai ngược (IH3, 16/12/2026, docs/ihs): job scanStrategies quét thêm "ihs" (KV strategies:ihs),
 //                      route /api/market/strategies/ihs. Mặc định TẮT: route 404, danh sách bộ lọc + mọi kết quả khác y như main.
+//   FEATURE_GENIE_CHAT_V2=1  Thần Đèn hội thoại (A1, 16/12/2026, docs/than-den/07): /api/genie/ask gửi thêm thẻ dữ liệu `cards`, sân khấu
+//                      có lịch sử hội thoại. Mặc định TẮT: /ask và sân khấu y như main.
+//   FEATURE_GENIE_VOICE=1    nút micro hỏi bằng giọng nói (A4). Chỉ có tác dụng khi FEATURE_GENIE_CHAT_V2 bật. Mặc định TẮT.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }

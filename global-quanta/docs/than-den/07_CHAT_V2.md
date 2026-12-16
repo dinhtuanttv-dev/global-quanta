@@ -1,0 +1,106 @@
+# Thần Đèn hội thoại (phương án A, Chat v2)
+
+**Ngày:** 16/12/2026.
+
+**Căn cứ:**
+- Báo cáo GPT T-035 (hai phương án A và B), Claude đã kiểm lại từng `File:dòng`.
+- Người dùng duyệt phương án A ngày 16/12/2026.
+
+**Mục tiêu:** sân khấu thành nơi hỏi, đọc, kiểm nguồn và hỏi tiếp tại chỗ, không bị đưa sang tab khác. Nhân vật ĐĂNG và cảnh điện ảnh giữ nguyên.
+
+## 1. Hiện trạng (mã trên main, 16/12)
+
+| Điểm | File:dòng | Hệ quả |
+|---|---|---|
+| Sau khi trả lời, sân khấu tự dẫn sang tab khác rồi đóng | `src/components/genie/stage/GenieStage.tsx:205`, `guide()` gọi `DISMISS` | Không đọc lại hay hỏi tiếp được |
+| Chỉ có một dòng phụ đề, không có lịch sử | `GenieStage.tsx:249-251` | Câu trả lời cũ mất khi hỏi câu mới |
+| `extractTicker` chỉ trả **một** mã | `backend/src/market/genie/askRouter.js:37-48` | Câu so sánh hai mã bị hiểu là câu hỏi một mã |
+| `/ask` trả một JSON trọn vẹn, chưa có thẻ dữ liệu | `src/components/genie/api.ts:34-38` | Số liệu chỉ nằm trong câu văn |
+| Câu trả lời bậc C có vòng sáng riêng | `src/components/genie/stage/scene.ts:236,385-395` | Dễ bị đọc như "đáng tin hơn" |
+| Khay điều ước quy mọi loại khác `evidence` / `descriptive` thành "THĂM DÒ" | `src/components/genie/stage/WishTray.tsx:34` | Hiện chưa lộ, vì Gateway chỉ gửi ba loại (`wishRules.js:20`). Sẽ sai ngay khi có loại `heuristic` / `failed` |
+| Nhãn bằng chứng mặc định chỉ hiện biểu tượng | `src/components/shared/glass/EvidenceBadge.tsx:1-3` | Quyết định ngày 08/12, giữ cho các tab khác |
+
+## 2. Quyết định (Claude chọn mặc định, theo phương án A đã duyệt)
+
+| # | Quyết định |
+|---|---|
+| C1 | Hai công tắc Gateway: `FEATURE_GENIE_CHAT_V2` (hội thoại + thẻ) và `FEATURE_GENIE_VOICE` (micro, chỉ có tác dụng khi Chat v2 bật). Mặc định **tắt**. Khi tắt, `/api/genie/ask` trả đúng như main (không có trường `cards`) và sân khấu y như main. |
+| C2 | **Không thêm thư viện.** Dùng React, CSS, SVG, `lucide-react` và `zod` có sẵn. three.js giữ cho cảnh hiện có. |
+| C3 | Thẻ chỉ dựng ở Gateway, từ **dữ liệu có cấu trúc** (tài liệu Elite HL, topbar). Không bóc số từ câu văn, kể cả câu văn bậc C. |
+| C4 | Mỗi dòng trên thẻ mang nhãn bằng chứng **bằng chữ**, không thu thành biểu tượng: DỮ KIỆN, MÔ TẢ, THĂM DÒ, QUY TẮC KINH NGHIỆM, KHÔNG ĐẠT. Một bảng nhãn dùng chung (`core/cards.ts`). |
+| C5 | Tách ba thứ: **cách trả lời** (bậc A / B / B0 / C), **bậc bằng chứng** (từng dòng) và **độ mới dữ liệu** (phiên, số phiên chậm). Khi Chat v2 bật, bỏ vòng sáng riêng của bậc C; bậc chỉ ghi bằng chữ. |
+| C6 | Không tự chuyển tab. Thay bằng nút "Mở phân tích" (dùng lại `guide()` khi người dùng bấm). |
+| C7 | Lịch sử hội thoại chỉ giữ trong bộ nhớ khi sân khấu mở, tối đa 20 lượt. Đóng sân khấu thì xoá. Không lưu lên máy hay Gateway. Gateway vẫn chỉ ghi hỏi đáp ẩn danh như trước (`brain/qaNotes.js`). |
+| C8 | Micro (A4): Web Speech API `vi-VN`, chỉ bật khi người dùng bấm. Có bản nháp để sửa, **không tự gửi**. Trước lần đầu bật, ghi rõ trình duyệt có thể gửi âm thanh tới dịch vụ nhận dạng của hãng (Chrome gửi tới Google). Web không lưu âm thanh. Trình duyệt không hỗ trợ hoặc người dùng từ chối quyền thì ẩn nút micro. |
+| C9 | So sánh (A5): ghim tối đa 2 thẻ mã trong hội thoại, so cùng trường. Khác phiên dữ liệu thì ghi rõ và không so. Không có điểm tổng hợp "mã nào tốt hơn". |
+| C10 | Cảnh báo (A5): đặt ngưỡng giá ngay trên thẻ. Dùng kho cảnh báo theo tài khoản trên Gateway (giống PA4), nên vẫn kiểm khi đã đóng web. Chưa đăng nhập thì nút tắt kèm lý do. Có bước xem trước và xác nhận. |
+| C11 | Gợi ý hỏi tiếp: 2–3 câu dựng bằng quy tắc ở trình duyệt, theo ý định câu hỏi và mã vừa hỏi. Không tự gửi, nên không tốn lượt (giới hạn 30 lượt/giờ vẫn giữ). |
+| C12 | Đóng sân khấu thì huỷ lượt hỏi đang chạy (`AbortController`) và các bộ hẹn giờ. Câu trả lời về muộn không được hiện vào lượt khác. |
+
+## 3. Hợp đồng thẻ `genie-card-1`
+
+Trường tuỳ chọn `cards` của `AskAnswer`, chỉ có khi `FEATURE_GENIE_CHAT_V2` bật. Có tối đa 4 thẻ. Trình duyệt kiểm bằng zod (`src/components/genie/core/cards.ts`); thẻ sai dạng thì bỏ qua, không làm hỏng câu trả lời.
+
+```ts
+type EvidenceKind = "evidence" | "exploratory" | "descriptive" | "heuristic" | "failed";
+interface CardRow { id: string; labelVi: string; valueVi: string; evidence: EvidenceKind; noteVi?: string | null }
+interface CardSource { id: string; labelVi: string; asOf: string | null }
+interface TickerCard {
+  kind: "ticker"; version: "genie-card-1";
+  ticker: string;               // 3 ký tự HOA, mã có trong dữ liệu Elite
+  asOf: string | null;          // YYYY-MM-DD: phiên đóng cửa của tài liệu Elite HL
+  sessionsBehind: number | null;// số phiên tài liệu chậm so với phiên mới nhất (0 = đúng phiên)
+  placeVi: string;              // "Danh mục Elite HL" / "Hàng chờ" / ...
+  close: number | null;         // giá đóng cửa phiên asOf (đồng); null = không có
+  rows: CardRow[];              // 1–8 dòng
+  risk: { kind: "legal" | "warning" | "stop"; textVi: string } | null;
+  sources: CardSource[];        // ≥ 1
+  focus: { tab?: string; ticker?: string } | null; // đích của nút "Mở phân tích"
+}
+interface MarketCard {
+  kind: "market"; version: "genie-card-1";
+  asOf: string | null;          // thời điểm topbar (ISO)
+  rows: CardRow[]; sources: CardSource[];
+  focus: { tab?: string } | null;
+}
+```
+
+Quy ước:
+- Số đã định dạng sẵn ở Gateway (`valueVi`, kiểu Việt Nam). Trình duyệt không tính lại.
+- Giá trị thiếu ghi `—` và `noteVi` nêu lý do. Không bỏ dòng âm thầm.
+- Không có trường độ tin cậy, xác suất hay điểm tổng hợp (R5).
+
+## 4. Quy tắc mới R43–R50
+
+| # | Quy tắc |
+|---|---|
+| R43 | Thẻ chỉ dựng từ dữ liệu có cấu trúc. Câu văn và thẻ của cùng một lượt phải lấy từ cùng tài liệu (cùng `asOf`). |
+| R44 | Mỗi dòng thẻ có đúng một nhãn bằng chứng, hiện bằng chữ. "KHÔNG ĐẠT" không bao giờ bị ẩn hay đổi màu xanh. |
+| R45 | Màu tăng / giảm chỉ dùng cho biến động giá đã xảy ra, luôn kèm dấu và giá trị. Thẻ không đổi màu nền theo tín hiệu. |
+| R46 | Không hiệu ứng ăn mừng (pháo sáng, âm thanh thắng, hào quang quanh mã), không đồng hồ phần trăm tin cậy, không tiến độ giả. |
+| R47 | Trạng thái chờ chỉ nêu việc thật đang làm. Khi `/ask` chưa báo tiến trình, chỉ hiện "Đang trả lời…". |
+| R48 | Độ mới luôn hiện trên thẻ: "Đóng cửa phiên dd/mm". Chậm từ 1 phiên trở lên thì ghi "chậm N phiên" bằng màu hổ phách. |
+| R49 | Giọng nói: chỉ ghi âm khi người dùng bấm, không tự gửi. Phải xác nhận mã nghe được trước khi gửi. Không lưu âm thanh. |
+| R50 | So sánh chỉ khi hai thẻ cùng `asOf`. Không xếp hạng hai mã. |
+
+## 5. Lộ trình (mỗi bước một PR, sau công tắc)
+
+| Bước | Nội dung | Tệp chính |
+|---|---|---|
+| **A1** | Tài liệu này, hai công tắc, hợp đồng thẻ + bảng nhãn + kiểm zod. Chưa đổi hành vi. | `backend/src/market/featureFlags.js`, `src/hooks/useMarketFeatures.ts`, `src/components/genie/core/cards.ts`, `core/types.ts` |
+| A2 | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật. | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
+| A3 | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước. | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
+| A4 | Micro tiếng Việt (C8, R49). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
+| A5 | Ghim so sánh 2 thẻ, cảnh báo giá trên thẻ, gợi ý hỏi tiếp. | `stage/CompareCards.tsx`, `core/followUps.ts` (mới), `api.ts` |
+| A6 | Hiệu năng điện thoại, huỷ lượt cũ, kiểm thử hồi quy, E2E. | `stage/scene.ts`, `api.ts`, `scripts/e2e/genie-chat.e2e.mjs` |
+
+**Ngân sách (ước tính, sẽ đo ở từng PR):**
+- Gói tải đầu tăng dưới 1 KB gzip.
+- Chunk sân khấu tăng dưới 20 KB gzip.
+- Không thêm vòng vẽ `requestAnimationFrame` nào.
+
+## 6. Nghiệm thu
+
+- Công tắc tắt (mặc định), Gateway cũ hoặc lỗi tải công tắc thì sân khấu, hỏi đáp, giọng đọc, điều ước, dẫn đường y như main. Kiểm bằng test và E2E.
+- Mỗi PR: tsc 0 lỗi; `lint:ui` không nâng trần (gradient vẫn ở mức 55); vitest; backend test.
+- Bật công tắc trên Railway cần câu cho phép riêng của chủ dự án.
