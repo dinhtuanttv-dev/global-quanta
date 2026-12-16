@@ -79,6 +79,9 @@ import { alertTagRect, bellHitBox } from "../../../lib/ta-command-center/chart/O
 import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
 import { patternFullSceneItems } from "../../../lib/ta-command-center/chart/patternFullScene";
 import { cupHandleSceneItems } from "../../../lib/ta-command-center/chart/cupHandleScene";
+import { sepaSceneItems } from "../../../lib/ta-command-center/chart/sepaScene";
+import { sepaGeometry } from "../../../lib/ta-command-center/sepa/sepaGeometry";
+import { useSepa } from "../../../hooks/useSepa";
 import { cupConfluence } from "../../../lib/ta-command-center/cupHandle/cupConfluence";
 import { CupAlertBar, CupNoteHeader, cupMilestones } from "./smartnote/CupAlertBar";
 import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
@@ -890,14 +893,24 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // SN4: mô hình Pattern Scanner -> vẽ đủ lớp như "Mô phỏng trên giá thật" ở Bộ lọc (PatternFull);
   // CH3: CAN SLIM cốc tay cầm v2 -> đủ lớp như CupHandleSketch của Bộ lọc; nguồn khác giữ NoteModel.
   const notesDaily = usePatternNotes(ticker).data?.bars.daily ?? null;
+  // SN5-B: mô hình SEPA -> vẽ đủ lớp như SepaSketch của Bộ lọc, từ CÙNG hình học (sepaGeometry) trên dòng SEPA gốc;
+  // chỉ tải tài liệu SEPA khi đang vẽ một mô hình SEPA (dùng chung bộ đệm với bảng SEPA).
+  const sepaDoc = useSepa(noteDrawn?.source === "sepa").data;
   const noteItems = useMemo(() => {
     if (!noteDrawn) return null;
+    if (noteDrawn.source === "sepa") {
+      const sym = ticker.toUpperCase();
+      const row = sepaDoc?.results.find((r) => r.ticker === sym && `sepa:${r.pattern?.name}:${r.pattern?.baseStart}` === noteDrawn.id);
+      const closed = currentBars.filter((b) => !(b as { partial?: boolean }).partial);
+      const g = row ? sepaGeometry(closed, row) : null;
+      if (g) return sepaSceneItems(g, closed);
+    }
     const ins = noteDrawn.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
     if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date));
     if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
       { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
     return noteSceneItems(noteDrawn);
-  }, [noteDrawn, insights, currentBars]);
+  }, [noteDrawn, insights, currentBars, sepaDoc, ticker]);
   const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {

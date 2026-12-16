@@ -1,37 +1,19 @@
 // "Mô phỏng mẫu hình SEPA trên giá thật" — nến điều chỉnh (cùng cơ sở giá với Gateway) + hình học của bộ lọc, GHIM THEO NGÀY vào nến:
 //   VCP          các lần thu hẹp T1…Tn (đỉnh → đáy, nhãn −x%) như Hình 10.38 / 10.6, vùng pivot chặt bên phải
 //   Nền phẳng    hộp nền 4–7 tuần · Cốc–tay cầm: đường cốc + tay cầm · 3-C / low cheat: vùng tạm ngưng (cheat) trong cốc
-//   Cờ cao       pha đâm + lá cờ · Nền đầu tiên: hộp từ đỉnh sau niêm yết
+//   Cờ cao / nền đầu tiên: hộp nền (đầu nền → nến cuối, pivot → dừng tham chiếu)
 // Chung: MA50/150/200 (Trend Template), pivot, vùng mua pivot → +5% (s.265), dừng lỗ, 2R; ▲ phiên phá vỡ;
 // khung khối lượng: TB 50 phiên, phiên KL cạn kiệt (< 50% TB50) trong vùng pivot được khoanh (Hình 10.8), phiên phá vỡ tô đậm.
+// SN5-B (16/12/2026): hình học lấy từ sepaGeometry — dùng chung với chart chính (Smart Note "Vẽ lên chart"); SVG giữ nguyên.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { OhlcvBar } from "../../../lib/ta-command-center/types";
 import type { SepaRow } from "../../../hooks/useSepa";
+import { SEPA_COLORS, sepaGeometry } from "../../../lib/ta-command-center/sepa/sepaGeometry";
 
-const UP = "#059669";
-const DOWN = "#e11d48";
-const ACCENT = "#0284c7";
-const AMBER = "#d97706";
+export { sepaWindow } from "../../../lib/ta-command-center/sepa/sepaGeometry";
+const { UP, DOWN, ACCENT, AMBER, INK, MUTED } = SEPA_COLORS;
 const GRID = "rgba(148,163,184,0.14)";
-const INK = "#cbd5e1";
-const MUTED = "#94a3b8";
 const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
-
-interface Level { price: number; label: string; color: string; dash?: string; band?: [number, number] }
-
-function sma(values: number[], n: number): (number | null)[] {
-  const out: (number | null)[] = []; let s = 0;
-  for (let i = 0; i < values.length; i++) { s += values[i]; if (i >= n) s -= values[i - n]; out.push(i >= n - 1 ? s / n : null); }
-  return out;
-}
-
-export function sepaWindow(bars: OhlcvBar[], row: SepaRow): { from: number; to: number } {
-  const start = row.pattern?.baseStart ?? null;
-  const to = bars.length - 1;
-  const idx = start ? bars.findIndex((b) => b.date >= start) : -1;
-  const from = Math.max(0, Math.min(idx >= 0 ? idx - 25 : to - 120, to - 60), to - 300);
-  return { from, to };
-}
 
 export default function SepaSketch({ bars, row }: { bars: OhlcvBar[]; row: SepaRow }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -47,75 +29,57 @@ export default function SepaSketch({ bars, row }: { bars: OhlcvBar[]; row: SepaR
   }, []);
 
   const model = useMemo(() => {
-    if (bars.length < 30) return null;
-    const { from, to } = sepaWindow(bars, row);
-    const closes = bars.map((b) => b.close);
-    const ma = { 50: sma(closes, 50), 150: sma(closes, 150), 200: sma(closes, 200) };
+    const g = sepaGeometry(bars, row);
+    if (!g) return null;
+    const { from, to, levels, ma } = g;
     const view = bars.slice(from, to + 1);
-    const vols = bars.map((b) => b.volume);
-    const v50 = sma(vols, 50);
-    const p = row.pattern, plan = row.plan;
-    const levels: Level[] = [];
-    if (p?.pivot) {
-      levels.push({ price: p.pivot, label: `Pivot ${fmt(p.pivot)}`, color: INK, dash: "5 3" });
-      levels.push({ price: p.pivot * 1.05, label: "Vùng mua (pivot → +5%)", color: UP, band: [p.pivot, p.pivot * 1.05] });
-    }
-    if (plan?.stop) levels.push({ price: plan.stop, label: `Dừng lỗ ${fmt(plan.stop)} (−${(plan.stopPct * 100).toFixed(1).replace(".", ",")}%)`, color: DOWN, dash: "2 3" });
-    if (plan?.target2r) levels.push({ price: plan.target2r, label: `2R ${fmt(plan.target2r)}`, color: UP, dash: "7 3" });
     const maInView = [50, 150, 200].flatMap((n) => ma[n as 50].slice(from, to + 1).filter((v): v is number => v != null));
     const prices = [...view.flatMap((b) => [b.high, b.low]), ...levels.flatMap((l) => (l.band ? l.band : [l.price])), ...maInView].filter(Number.isFinite);
     let lo = Math.min(...prices), hi = Math.max(...prices);
     const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
-    return { from, to, view, levels, lo, hi, ma, v50, p };
+    return { g, view, lo, hi, p: row.pattern };
   }, [bars, row]);
 
   if (!model) return <div className="text-[10px] text-slate-500 py-6 text-center">Chưa đủ dữ liệu nến để dựng mô phỏng.</div>;
-  const { from, view, levels, lo, hi, ma, v50, p } = model;
+  const { g, view, lo, hi, p } = model;
+  const { from, levels, ma, v50 } = g;
   const W = compact ? 360 : 640, PH = compact ? 210 : 240, VH = 54, GAP = 8, H = PH + GAP + VH, R = compact ? 0 : 140, plotW = W - R;
   const bw = plotW / view.length;
   const x = (i: number) => i * bw + bw / 2;
   const y = (v: number) => PH - ((v - lo) / (hi - lo || 1)) * PH;
-  const idxOf = (d?: string | null) => (d ? view.findIndex((b) => b.date === d) : -1); // ghim: chỉ ngày có nến
-  const geq = (d?: string | null) => (d ? view.findIndex((b) => b.date >= d) : -1);
 
-  const det = p?.details ?? {};
-  const cons = (p?.name === "VCP" ? det.thu_hep_chi_tiet ?? [] : []);
-  const pcts = det.cac_lan_thu_hep_pct ?? [];
-  const boIdx = idxOf(p?.breakout?.ngay_pha_vo as string | undefined);
-  const baseIdx = geq(p?.baseStart);
+  const cons = g.contractions.map((c) => ({ ...c, a: c.a - from, b: c.b - from }));
+  const boIdx = g.breakout >= 0 ? g.breakout - from : -1;
   const maxV = Math.max(1, ...view.map((b) => b.volume));
   const vy = (v: number) => PH + GAP + VH - (v / maxV) * (VH - 2);
-  const pivotWin = Math.max(0, view.length - 10);
-  const dry = view.map((b, i) => {
-    const a = v50[from + i];
-    return i >= pivotWin && boIdx < 0 && a != null && b.volume < 0.5 * a;
-  });
+  const drySet = new Set(g.dry.map((i) => i - from));
+  const dry = view.map((_, i) => drySet.has(i));
   // hình học riêng của từng mô hình
   let shape: React.ReactNode = null;
-  if (p && p.name !== "VCP" && baseIdx >= 0) {
-    const x0 = x(baseIdx) - bw / 2, x1 = x(view.length - 1) + bw / 2;
-    if (p.name === "Cốc–tay cầm") {
-      const lowI = baseIdx + Number(det.so_phien_giam ?? 0), rimI = lowI + Number(det.so_phien_hoi ?? 0);
-      if (rimI < view.length) {
-        const yl = y(Number(det.dinh_trai)), yb = y(Number(det.day_coc)), yr = y(Number(det.vanh_phai));
-        shape = (
-          <g>
-            <path d={`M${x(baseIdx)},${yl} C${x(baseIdx) + (x(lowI) - x(baseIdx)) * 0.2},${yb} ${x(lowI) - (x(lowI) - x(baseIdx)) * 0.4},${yb} ${x(lowI)},${yb} C${x(lowI) + (x(rimI) - x(lowI)) * 0.4},${yb} ${x(rimI) - (x(rimI) - x(lowI)) * 0.2},${yr} ${x(rimI)},${yr}`}
-              fill="none" stroke={ACCENT} strokeWidth={2} strokeDasharray="6 4" />
-            {p.stopRef != null && <rect x={x(rimI)} width={Math.max(2, x1 - x(rimI))} y={y(Number(det.vanh_phai))} height={Math.max(2, y(p.stopRef) - y(Number(det.vanh_phai)))} fill="none" stroke={ACCENT} strokeDasharray="3 2" rx={3} />}
-          </g>
-        );
-      }
-    } else if (p.name === "3-C" || p.name === "Low cheat") {
-      const k = Number(det.so_phien_tam_ngung ?? 0), ps = Math.max(0, view.length - k);
+  const sh = g.shape;
+  if (sh) {
+    const x1 = x(view.length - 1) + bw / 2;
+    if (sh.kind === "cup") {
+      const baseIdx = sh.base - from, lowI = sh.low - from, rimI = sh.rim - from;
+      const yl = y(sh.left), yb = y(sh.bottom), yr = y(sh.right);
       shape = (
         <g>
-          {p.pivot != null && p.stopRef != null && <rect x={x(ps) - bw / 2} width={Math.max(2, x1 - x(ps) + bw / 2)} y={y(p.pivot)} height={Math.max(2, y(p.stopRef) - y(p.pivot))} fill={AMBER} opacity={0.18} stroke={AMBER} strokeWidth={1} rx={3} />}
-          <text x={x(ps)} y={Math.max(10, (p.pivot != null ? y(p.pivot) : 12) - 4)} fontSize={9} fontWeight={700} fill={INK}>{p.name === "3-C" ? "Vùng cheat 3-C" : "Low cheat"}</text>
+          <path d={`M${x(baseIdx)},${yl} C${x(baseIdx) + (x(lowI) - x(baseIdx)) * 0.2},${yb} ${x(lowI) - (x(lowI) - x(baseIdx)) * 0.4},${yb} ${x(lowI)},${yb} C${x(lowI) + (x(rimI) - x(lowI)) * 0.4},${yb} ${x(rimI) - (x(rimI) - x(lowI)) * 0.2},${yr} ${x(rimI)},${yr}`}
+            fill="none" stroke={ACCENT} strokeWidth={2} strokeDasharray="6 4" />
+          {sh.handle && <rect x={x(rimI)} width={Math.max(2, x1 - x(rimI))} y={y(sh.handle.top)} height={Math.max(2, y(sh.handle.bottom) - y(sh.handle.top))} fill="none" stroke={ACCENT} strokeDasharray="3 2" rx={3} />}
         </g>
       );
-    } else if (p.pivot != null && p.stopRef != null) {
-      shape = <rect x={x0} width={Math.max(2, x1 - x0)} y={y(p.pivot)} height={Math.max(2, y(p.stopRef) - y(p.pivot))} fill={ACCENT} opacity={0.12} stroke={ACCENT} strokeWidth={1} rx={3} />;
+    } else if (sh.kind === "cheat") {
+      const ps = sh.start - from;
+      shape = (
+        <g>
+          {Number.isFinite(sh.top) && Number.isFinite(sh.bottom) && <rect x={x(ps) - bw / 2} width={Math.max(2, x1 - x(ps) + bw / 2)} y={y(sh.top)} height={Math.max(2, y(sh.bottom) - y(sh.top))} fill={AMBER} opacity={0.18} stroke={AMBER} strokeWidth={1} rx={3} />}
+          <text x={x(ps)} y={Math.max(10, (Number.isFinite(sh.top) ? y(sh.top) : 12) - 4)} fontSize={9} fontWeight={700} fill={INK}>{sh.label}</text>
+        </g>
+      );
+    } else {
+      const x0 = x(sh.start - from) - bw / 2;
+      shape = <rect x={x0} width={Math.max(2, x1 - x0)} y={y(sh.top)} height={Math.max(2, y(sh.bottom) - y(sh.top))} fill={ACCENT} opacity={0.12} stroke={ACCENT} strokeWidth={1} rx={3} />;
     }
   }
   const labels = levels.map((l) => ({ ...l, ly: y(l.price) })).sort((a, b) => a.ly - b.ly);
@@ -147,15 +111,13 @@ export default function SepaSketch({ bars, row }: { bars: OhlcvBar[]; row: SepaR
         })}
         {/* các lần thu hẹp VCP: đỉnh -> đáy, ghim ngày */}
         {cons.map((c, k) => {
-          const a = idxOf(c.ngay_dinh), b = idxOf(c.ngay_day);
-          if (a < 0 || b < 0) return null;
-          const last = k === cons.length - 1;
+          const { a, b, last } = c;
           return (
             <g key={`t${k}`} data-testid="sepa-contraction">
-              <line x1={x(a)} y1={y(c.dinh)} x2={x(Math.max(b, a))} y2={y(c.day)} stroke={AMBER} strokeWidth={last ? 2.2 : 1.6} strokeDasharray={last ? undefined : "5 3"} />
-              <circle cx={x(a)} cy={y(c.dinh)} r={2.5} fill={AMBER} />
-              <circle cx={x(b)} cy={y(c.day)} r={2.5} fill={AMBER} />
-              <text x={x(b)} y={Math.min(PH - 2, y(c.day) + 12)} fontSize={9} fontWeight={700} fill={INK} textAnchor="middle">T{k + 1} −{String(pcts[k] ?? Math.round((1 - c.day / c.dinh) * 1000) / 10).replace(".", ",")}%</text>
+              <line x1={x(a)} y1={y(c.top)} x2={x(Math.max(b, a))} y2={y(c.bottom)} stroke={AMBER} strokeWidth={last ? 2.2 : 1.6} strokeDasharray={last ? undefined : "5 3"} />
+              <circle cx={x(a)} cy={y(c.top)} r={2.5} fill={AMBER} />
+              <circle cx={x(b)} cy={y(c.bottom)} r={2.5} fill={AMBER} />
+              <text x={x(b)} y={Math.min(PH - 2, y(c.bottom) + 12)} fontSize={9} fontWeight={700} fill={INK} textAnchor="middle">{c.label}</text>
             </g>
           );
         })}
