@@ -137,7 +137,8 @@ export default function TaVnIndexTab() {
   const handleCandidateSelect = (symbol: string, h?: Omit<ChartHighlight, "n"> | null) => {
     setTicker(symbol);
     setHighlight(h ? { ...h, n: Date.now() } : null);
-    const src = SUBTAB_SOURCE[activeSubTab];
+    // IHS: chọn mã ở tab con "Vai đầu vai ngược" của CAN SLIM -> Smart Note mở nhóm Vai đầu vai ngược.
+    const src = activeSubTab === "camslim" && features.ihs && csView === "ihs" ? "ihs" : SUBTAB_SOURCE[activeSubTab];
     if (src) setNoteFocus({ source: src, n: Date.now() });
     setReturnFromFilter(activeSubTab);
     setMainSub("analysis");

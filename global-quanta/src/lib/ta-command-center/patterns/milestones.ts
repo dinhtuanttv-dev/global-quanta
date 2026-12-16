@@ -22,9 +22,12 @@ export const patternKeyOf = (ins: Pick<PatternInsight, "pattern">) => `${ins.pat
 /** CH3: cảnh báo của cốc tay cầm CAN SLIM dùng khoá `D|CAMSLIM_CUP|<ngày môi trái>` (khớp định dạng khoá Gateway) ↔ thẻ `camslim:<ngày>`. */
 export const CUP_KEY_TYPE = "CAMSLIM_CUP";
 export const cupKeyOf = (m: { id: string }) => `D|${CUP_KEY_TYPE}|${m.id.slice("camslim:".length)}`;
+/** IHS: khoá `D|IHS|<ngày vai trái>` ↔ thẻ `ihs:<ngày>`. */
+export const IHS_KEY_TYPE = "IHS";
+export const ihsKeyOf = (m: { id: string }) => `D|${IHS_KEY_TYPE}|${m.id.slice("ihs:".length)}`;
 export const noteIdFromKey = (key: string) => {
   const [tf, type, date] = key.split("|");
-  return type === CUP_KEY_TYPE ? `camslim:${date}` : `patterns:${tf}:${type}:${date}`;
+  return type === CUP_KEY_TYPE ? `camslim:${date}` : type === IHS_KEY_TYPE ? `ihs:${date}` : `patterns:${tf}:${type}:${date}`;
 };
 
 export function milestonesOf(ins: PatternInsight): Milestone[] {

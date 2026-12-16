@@ -12,8 +12,11 @@ import { patternRank } from "./patternScan.js";
 export const PATTERN_NOTES_ENGINE = "pattern-notes-1.1.0";
 export const MAX_PRING = 6; // = trần 3 Ngày + 3 Tuần của scanPatterns (bảng bộ lọc hiển thị đủ)
 export const NOTE_SOURCES = Object.freeze({
-  patterns: "Pattern Scanner v2", camslim: "CAMSLIM Cup & Handle", "base-breakout": "Base Breakout", sepa: "SEPA Minervini", convergence: "Hợp lưu v2",
+  patterns: "Pattern Scanner v2", camslim: "CAMSLIM Cup & Handle", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout", sepa: "SEPA Minervini", convergence: "Hợp lưu v2",
 });
+/** KV mà Smart Note đọc. IHS (Vai đầu vai ngược) chỉ khi bật FEATURE_IHS — tắt thì y như trước (không đọc strategies:ihs). */
+const NOTE_DOC_IDS = Object.freeze(["camslim", "base-breakout", "sepa", "convergence"]);
+export const noteDocIds = (features) => (features?.ihs ? [...NOTE_DOC_IDS, "ihs"] : [...NOTE_DOC_IDS]);
 export const NOTES_DISCLAIMER = "Mô phỏng hình học từ kết quả bộ lọc — minh hoạ, không phải tín hiệu mới hay khuyến nghị mua / bán.";
 
 const r2 = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
@@ -125,6 +128,56 @@ function fromCupV2(r, c, g, evidence) {
   };
 }
 
+const IHS_PRE = new Set(["FORMING", "SETUP", "WEAK_BREAKOUT"]);
+const IHS_KIND = { CONTINUATION: "tiếp diễn", BOTTOM: "đáy", OTHER: "" };
+/**
+ * Vai đầu vai ngược (IHS, ihs-1.0.0 — Tech Charts / Kibar), chỉ khi Gateway bật FEATURE_IHS (route mới gửi docs.ihs).
+ * Như bảng IHS: vai trái · đỉnh cổ · đầu · đỉnh cổ · vai phải (+ phá vỡ), đường cổ qua các lần chạm, mức phá vỡ = cổ × 1,03,
+ * vùng mua +5%, dừng lỗ LAST FULL DAY (loại 3), phủ nhận mẫu (đáy vai phải, loại 4), mục tiêu = chiều cao; hình học đầy đủ `ihs`.
+ * Dòng kết quả IHS không có `plan` — kế hoạch dựng từ đúng các mức của hình học. Mô tả vĩnh viễn (IHS-r1 KHÔNG ĐẠT).
+ */
+export function fromIhs(r, evidence) {
+  const g = r.ihs;
+  if (!g?.leftShoulder?.date || !g.neckline?.from || !g.neckline?.to) return null;
+  const pre = IHS_PRE.has(g.status);
+  const kind = IHS_KIND[g.kind] ?? "";
+  const to = g.breakout?.date ?? g.stages?.at(-1)?.to ?? g.rightShoulder.date;
+  const stop = g.stops?.type3 ?? null, invalid = g.stops?.type4 ?? g.rightShoulder.price ?? null;
+  const rr = !pre && Number.isFinite(stop) && Number.isFinite(g.target) && g.trigger > stop ? (g.target - g.trigger) / (g.trigger - stop) : null;
+  const touches = g.neckline.touches?.length ?? 0;
+  return {
+    id: `ihs:${g.leftShoulder.date}`, source: "ihs", sourceLabel: NOTE_SOURCES.ihs, template: g.kind === "CONTINUATION" ? "IHS_CONT" : "IHS_BOTTOM",
+    title: `${g.status === "FORMING" ? "Vai đầu vai ngược đang hình thành" : "Vai đầu vai ngược"}${kind ? ` ${kind}` : ""}`, family: "Tech Charts",
+    timeframe: "D", dir: "bull", status: g.status, statusLabel: g.statusLabel, score: r2(g.std ?? null),
+    window: { from: g.leftShoulder.date, to },
+    points: clean([
+      pt("Vai trái", g.leftShoulder.date, g.leftShoulder.price), pt("Đỉnh cổ", g.neckA.date, g.neckA.price), pt("Đầu", g.head.date, g.head.price),
+      pt("Đỉnh cổ", g.neckB.date, g.neckB.price), pt(pre ? "Vai phải (hiện tại)" : "Vai phải", g.rightShoulder.date, g.rightShoulder.price),
+      g.breakout ? pt("Phá vỡ", g.breakout.date, g.breakout.close) : null,
+    ]),
+    lines: [{ label: "Đường cổ", a: { date: g.neckline.from.date, price: r2(g.neckline.from.price) }, b: { date: g.neckline.to.date, price: r2(g.neckline.to.price) } }],
+    zones: !pre && g.breakout && g.buyZoneTop ? [{ label: "Vùng mua (cổ +3% → +5%)", from: g.breakout.date, to: null, low: r2(g.trigger), high: r2(g.buyZoneTop) }] : [],
+    levels: clean([
+      lvl(pre ? "Mức phá vỡ dự kiến (cổ +3%)" : "Mức phá vỡ (cổ +3%)", "pivot", g.trigger),
+      pre ? null : lvl(g.stops?.type3Fallback ? "Dừng lỗ (đáy vai phải)" : "Dừng lỗ LAST FULL DAY", "stop", stop),
+      lvl("Phủ nhận mẫu (đáy vai phải)", "invalid", invalid !== stop ? invalid : null),
+      lvl("Mục tiêu chiều cao", "target", g.target),
+    ]),
+    ratios: clean([
+      ratio("Độ sâu đầu so với cổ", g.headDepthPct, "%", "≥ 8%", g.headDepthPct >= 8),
+      ratio("Tỉ lệ thời gian vai phải / vai trái", g.timeRatio, "×", "0,33–3", g.timeRatio >= 0.33 && g.timeRatio <= 3),
+      ratio("Độ dốc đường cổ", g.neckline.slopePct, "% chiều cao", g.neckline.flat ? "ngang" : null, null),
+      ratio("Số lần chạm đường cổ", touches, "lần", "≥ 2", touches >= 2),
+      ratio("Độ dài mẫu", g.patternBars, "phiên", null, null),
+      g.breakout ? ratio("KL phiên phá vỡ / TB50", g.breakout.volRatio, "×", "≥ 1,5× (không bắt buộc)", g.breakout.volRatio >= 1.5) : null,
+    ]),
+    checks: (g.checklist ?? []).map((x) => ({ label: `${x.label} (${x.norm})`, ok: x.ok })),
+    plan: !pre && Number.isFinite(stop) ? { entry: r2(g.trigger), stop: r2(stop), target: r2(g.target), rr: r2(rr) } : null,
+    evidence: evidence ?? null,
+    ihs: g,
+  };
+}
+
 const BB_CHECK = { tightBase: "Nền chặt", breakout: "Phá vỡ đỉnh nền", volumeSurge: "Khối lượng bùng nổ", closeStrength: "Đóng cửa mạnh", trend: "Xu hướng tăng", notExtended: "Chưa chạy xa", riskOK: "Rủi ro trong ngưỡng" };
 /** Base Breakout: hộp nền 10 phiên + phá vỡ — cùng các mức như PatternSketch của bảng (pivot, cắt lỗ, mục tiêu, POC, VAH). */
 export function fromBaseBreakout(r, evidence) {
@@ -232,11 +285,12 @@ export function fromConvergence(r, evidence) {
   };
 }
 
-const ADAPTERS = { camslim: fromCamslim, sepa: fromSepa, "base-breakout": fromBaseBreakout, convergence: fromConvergence };
+const ADAPTERS = { camslim: fromCamslim, ihs: fromIhs, sepa: fromSepa, "base-breakout": fromBaseBreakout, convergence: fromConvergence };
 const byRank = (a, b) => patternRank(b) - patternRank(a) || String(b.breakoutDate ?? b.endDate ?? "").localeCompare(String(a.breakoutDate ?? a.endDate ?? ""));
 
 /**
- * Gom mô hình của một mã: `detail` = patternDetail (Pring, có nến gọn), `docs` = { camslim, base-breakout, sepa, convergence } (KV).
+ * Gom mô hình của một mã: `detail` = patternDetail (Pring, có nến gọn), `docs` = { camslim, ihs?, base-breakout, sepa, convergence } (KV;
+ * `ihs` chỉ có khi Gateway bật FEATURE_IHS).
  * Thứ tự: Pring (xếp như bảng Pattern Scanner — patternRank: trạng thái trước, rồi sự kiện gần hơn; tối đa `maxPring`), rồi CAN SLIM,
  * SEPA, Base Breakout, Hợp lưu. Mỗi mô hình mang `asOf` (ngày quét của nguồn) + `priceBasis` của chính dòng đó; `stale` = ngày quét
  * cũ hơn phiên dữ liệu của chart. Một nguồn có dữ liệu hỏng (KV cũ thiếu trường) bị bỏ qua và ghi vào `warnings`, không làm hỏng cả tài liệu.
@@ -255,7 +309,7 @@ export function buildPatternNotes(symbol, { detail = null, docs = {}, maxPring =
     }
   }
   const others = [];
-  for (const id of ["camslim", "sepa", "base-breakout", "convergence"]) {
+  for (const id of ["camslim", "ihs", "sepa", "base-breakout", "convergence"]) {
     const r = row(id);
     if (!r) continue;
     try {

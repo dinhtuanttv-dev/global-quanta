@@ -4,8 +4,9 @@ import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled, MarketApiError } from "../services/marketDataClient";
 import { getAccessToken } from "../services/api";
 import type { CupGeometry } from "../lib/ta-command-center/cupHandle/cupGeometry";
+import type { IhsGeometry } from "../lib/ta-command-center/ihs/ihsTypes";
 
-export type NoteSource = "patterns" | "camslim" | "base-breakout" | "sepa" | "convergence";
+export type NoteSource = "patterns" | "camslim" | "ihs" | "base-breakout" | "sepa" | "convergence";
 export interface NotePoint { label: string; date: string; price: number }
 export interface NoteLine { label: string; a: { date: string; price: number }; b: { date: string; price: number } }
 export interface NoteZone { label: string; from: string; to: string | null; low: number; high: number }
@@ -19,6 +20,8 @@ export interface NoteModel {
   footprint?: string | null; evidence: string | null;
   /** CAN SLIM v2 (CH3): hình học cốc tay cầm đầy đủ để vẽ lên chart. */
   cup?: CupGeometry;
+  /** Vai đầu vai ngược (ihs-1.0.0, chỉ khi Gateway bật FEATURE_IHS): hình học đầy đủ để vẽ lên chart như bảng IHS. */
+  ihs?: IhsGeometry;
   /** SN5-A: false = các điểm KHÔNG nối thành đường gấp khúc (VD VCP: mỗi nhịp là một đoạn riêng trong `lines`). Mặc định nối. */
   connect?: boolean;
   /** SN5-A: ngày quét của nguồn, cơ sở giá của dòng kết quả, và cờ "cũ hơn phiên dữ liệu của chart". */

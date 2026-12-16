@@ -85,6 +85,9 @@ export const TEMPLATES: Record<string, PatternTemplate> = {
   BROAD_WEDGE_DOWN, BROAD_WEDGE_UP: mirror(BROAD_WEDGE_DOWN, "Nêm mở rộng (lên)", "Hai biên cùng dốc lên và loe rộng ra; thủng biên dưới là tín hiệu giảm."),
   FLAG, PENNANT, ROUNDING_BOTTOM, ROUNDING_TOP: mirror(ROUNDING_BOTTOM, "Đỉnh tròn", "Giá cong dần thành chữ U ngược; xác nhận khi thủng mép trái."),
   CUP_HANDLE, ISLAND_BOTTOM, ISLAND_TOP: mirror(ISLAND_BOTTOM, "Đảo chiều dạng đảo (đỉnh)", "Khoảng trống tăng rồi khoảng trống giảm ở cùng vùng giá — đảo chiều xuống."),
+  // IHS (16/12/2026): khớp engine ihs-1.0.0 (Tech Charts / Kibar) — bộ lọc "Vai đầu vai ngược" trong CAN SLIM.
+  IHS_BOTTOM: { ...HS_BOTTOM, name: "Vai đầu vai ngược — đáy (Kibar)", rule: "Đầu thấp nhất, sâu ≥ 8% dưới đường cổ; hai vai nông hơn đầu, tỉ lệ thời gian 0,33–3; đường cổ ≥ 2 lần chạm. Mua khi đóng cửa ≥ cổ × 1,03 (vùng mua tới +5%); dừng lỗ LAST FULL DAY; phủ nhận khi thủng đáy vai phải; mục tiêu = chiều cao đầu → cổ." },
+  IHS_CONT: { ...HS_BOTTOM, name: "Vai đầu vai ngược — tiếp diễn (Kibar)", rule: "Hình thành GIỮA xu hướng tăng (trên MA200 đi lên). Quy tắc như mẫu đáy: cổ ≥ 2 lần chạm, mua khi đóng cửa ≥ cổ × 1,03, dừng lỗ LAST FULL DAY, mục tiêu = chiều cao." },
   VCP, FLAT_BASE, THREE_C, HIGH_TIGHT_FLAG, BASE_BOX, WYCKOFF_ACC,
   WYCKOFF_DIST: mirror(WYCKOFF_ACC, "Phân phối Wyckoff", "BC → AR → ST trong khung, UTAD vượt đỉnh khung rồi SOW thủng Ice (đáy khung) — LPSY là điểm yếu."),
 };
