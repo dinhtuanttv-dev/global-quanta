@@ -1,5 +1,7 @@
 // PA1 (16/12/2026): gom bối cảnh thị trường về hooks/usePriceAction + lib/price-action/market KHÔNG được đổi đầu ra của thẻ
 // Hồ sơ 360°. Mẫu chuẩn __fixtures__/priceActionCard.main.json sinh bằng mã trên main 6b2b0395 (trước PA1), cùng chuỗi nến, cùng giờ.
+// PA2 cập nhật CÓ CHỦ ĐÍCH đúng 2 ca 14:00 (sửa F1, xem PriceActionF1.test.tsx): "HOSE đã đóng|sameDay14h" (n phiên trước +1),
+// "HNX|sameDay14h" (bỏ XÁC NHẬN khi nến chưa đóng). 16 ca còn lại vẫn trùng bản của main.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { readFileSync, writeFileSync } from "node:fs";

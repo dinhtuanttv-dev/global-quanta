@@ -62,3 +62,27 @@ export function analyzeMarketPriceAction({ bars, ticker, timeframe = "D", priceB
     ...(venue ? { tickSize: (price: number) => venueTickSize(venue, price) } : {}),
   }, overrides);
 }
+
+/** Nến tuần (ngày đại diện = thứ Hai, như aggregateToWeekly của chart) đã đóng khi phiên thứ Sáu của tuần đó đã đóng. */
+export function isWeeklyBarClosed(monday: string, at: Date | string = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(monday)) return false;
+  const d = new Date(`${monday}T00:00:00Z`);
+  if (!Number.isFinite(d.getTime())) return false;
+  d.setUTCDate(d.getUTCDate() + 4);
+  return isDailyBarClosed(d.toISOString().slice(0, 10), at);
+}
+
+/** Nến cuối (theo khung) đã đóng chưa. Khung khác D / W: coi như chưa đóng. */
+export function isBarClosed(timeframe: string, date: string, at: Date | string = new Date()): boolean {
+  if (timeframe === "W") return isWeeklyBarClosed(date, at);
+  if (timeframe === "D") return isDailyBarClosed(date, at);
+  return false;
+}
+
+/**
+ * Số phiên tính từ phiên kích hoạt tới phiên ĐANG XEM (F1, PA2). Khi nến cuối chưa đóng, engine bỏ nến đó nên phiên cuối của engine
+ * (trend.asOfIndex) là phiên TRƯỚC — setup kích hoạt ở phiên đó là "1 phiên trước", không phải "hôm nay".
+ */
+export function sessionsSinceTrigger(stateIndex: number, asOfIndex: number, closed: boolean): number {
+  return asOfIndex - stateIndex + (closed ? 0 : 1);
+}

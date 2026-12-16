@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import useSWR from "swr";
 import { fetchMarketJson } from "../services/marketDataClient";
 import { summarizeBuy, type Bar, type PaBuySummary, type PriceActionResult } from "../lib/price-action/index.ts";
-import { analyzeMarketPriceAction, isDailyBarClosed, isIndexTicker, normalizeVenue, type Venue } from "../lib/price-action/market.ts";
+import { analyzeMarketPriceAction, isBarClosed, isIndexTicker, normalizeVenue, type Venue } from "../lib/price-action/market.ts";
 
 export interface Instrument { ticker: string; exchange?: string | null; name?: string | null }
 export interface InstrumentList { tickers: Instrument[] }
@@ -74,7 +74,8 @@ export function usePriceAction({ ticker, rawBars, priceBasis, timeframe = "D", e
   const venue = normalizeVenue(instrument?.exchange);
   const bars = useMemo(() => cleanPaBars(rawBars), [rawBars]);
   const lastDate = bars[bars.length - 1]?.date ?? null;
-  const closed = lastDate ? isDailyBarClosed(lastDate, now ?? new Date()) : null;
+  // Khung tuần: nến mang ngày thứ Hai (aggregateToWeekly), đóng khi phiên thứ Sáu đã đóng.
+  const closed = lastDate ? isBarClosed(timeframe, lastDate, now ?? new Date()) : null;
   const isIndex = isIndexTicker(ticker);
   const result = useMemo(() => (enabled && bars.length && !isIndex
     ? analyzeMarketPriceAction({ bars, ticker, timeframe, priceBasis, venue, closed: Boolean(closed) })

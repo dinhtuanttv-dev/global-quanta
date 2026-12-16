@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import "./workspace/workspace.css";
 import { useCloudState, useWorkspace, workspaceStore } from "./workspace/workspaceStore";
-import { PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, type DockTab, type RangeId } from "./workspace/workspaceModel";
+import { PRESETS, RANGE_TITLE, dockTabsFor, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
 import ChartTypeMenu from "./workspace/ChartTypeMenu";
 import { useChartPrefs } from "./workspace/chartPrefs";
 import LayerMenu, { LAYER_GROUPS, LAYER_LABEL } from "./workspace/LayerMenu";
@@ -98,6 +98,8 @@ import { structure3Levels, structure3Markers, structure3SceneItems, structure3Tf
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { useMsGarchBands } from "../../../hooks/useMsGarchBands";
 import MsGarchCard from "./MsGarchCard";
+import PriceActionPanel from "./PriceActionPanel";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { useStructure3, type Structure3Doc } from "../../../hooks/useStructure3";
 import Mtf3Panel from "./mtf3/Mtf3Panel";
 import { STAGE_STYLE } from "./mtf3/StructureFrames";
@@ -164,10 +166,6 @@ interface Props {
 const MS_GARCH_VALIDATION = "Kiểm định đặt trước không đạt: dải phủ 81,7% giá thực tế, nhưng không thắng mô hình đơn giản (3.535 dự báo).";
 
 export interface ChartHighlight { start: string; end: string; label: string; n: number }
-const DOCK_TABS: { id: DockTab; label: string }[] = [
-  { id: "structure", label: "Cấu trúc MTF" }, { id: "elliott", label: "Elliott Pro" }, { id: "methods", label: "SMC · VSA · Wyckoff" },
-  { id: "flow", label: "Dòng tiền" }, { id: "indicators", label: "Chỉ báo" }, { id: "backtest", label: "Backtest" }, { id: "log", label: "Nhật ký tín hiệu" },
-];
 const TOOLS: { id: DrawingToolType; label: string; short: string; icon: typeof Square; key: string }[] = [
   { id: "trendline", label: "Trendline", short: "Trend", icon: TrendingUp, key: "Alt+T" },
   { id: "rectangle", label: "Zone", short: "Zone", icon: Square, key: "Alt+R" },
@@ -264,6 +262,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [saveState, setSaveState] = useState<"idle" | "local" | "cloud">("idle");
   // ---- Super Chart: bố cục (theo tài khoản), lựa chọn hình vẽ, bảng lệnh, toàn màn hình ----
   const [ws, setWs] = useWorkspace();
+  // PA2: FEATURE_PA_DOCK (Gateway) thay tab "Chỉ báo" bằng "Price Action"; tắt -> y như main.
+  const paDock = useMarketFeatures().paDock;
+  const DOCK_TABS = useMemo(() => dockTabsFor(paDock), [paDock]);
+  const dockTab = resolveDockTab(ws.dockTab, paDock);
   const cloudState = useCloudState();
   // A2: bố cục vừa đổi ở thiết bị khác (409) -> báo một lần.
   useEffect(() => { if (workspaceStore.notice) { toasts.push(workspaceStore.notice); workspaceStore.notice = null; } }, [cloudState]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -643,7 +645,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     `Biểu đồ ${ticker}, khung ${timeframe}.`, `Dữ liệu: ${freshness.label}.`, forming ? "Nến cuối đang hình thành." : "",
     activeTool ? `Đang vẽ ${TOOLS.find((t) => t.id === activeTool)?.label ?? activeTool}.` : "",
     analysisError ? "Phân tích lỗi." : "",
-    ws.dockOpen ? `Bảng ${DOCK_TABS.find((t) => t.id === ws.dockTab)?.label ?? ""} đang mở.` : "",
+    ws.dockOpen ? `Bảng ${DOCK_TABS.find((t) => t.id === dockTab)?.label ?? ""} đang mở.` : "",
   ].filter(Boolean).join(" ");
 
   // ---- P5: Order Flow (Delta/CVD, Absorption, Divergence, VPIN) + Khối ngoại — chỉ tải khi bật lớp ----
@@ -1284,7 +1286,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     tvManagerRef.current?.applyPaneStretch({});
     toasts.push("Đã khôi phục bố cục mặc định (không đụng tới hình vẽ).");
   };
-  const openDock = (t: DockTab) => {
+  const openDock = (tab: DockTab) => {
+    const t = resolveDockTab(tab, paDock);
     setWs({ dockTab: t, dockOpen: true });
     setMobileDockOpen(true);
     if (t === "structure" && !layerState?.structure) openStructure();
@@ -1680,6 +1683,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       canUndo={history.canUndo} canRedo={history.canRedo} onUndo={() => ctlNow()?.drawing.undo()} onRedo={() => ctlNow()?.drawing.redo()} onClearAll={clearAllDrawings} />
   );
 
+  // PA2: bấm mẫu nến / vùng / đỉnh đáy trong tab Price Action -> thu khung chart quanh nến đó (ngày của nến tuần là thứ Hai, như chart).
+  const jumpToDate = (date: string) => {
+    const i = currentBars.findIndex((b) => b.date === date);
+    if (i >= 0) tvManagerRef.current?.showRange(i - 40, i + 20);
+  };
   const dockPanels: Record<DockTab, ReactNode> = {
     structure: structureOn ? (
       <div ref={structurePanelRef}>
@@ -1754,6 +1762,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <OscillatorPanel rsi={rsiResult} macd={macdResult} adx={adxResult} context={{ bars: currentBars.length, timeframe, basis: basisShort }} params={ind} />
       <MsGarchCard on={msgarchOn} onEnable={() => toggleLayer("msgarch")} doc={msgarch.doc} error={msgarch.error} loading={msgarch.isLoading} dailyOnly={!msgarchApplies} close={currentBars[currentBars.length - 1]?.close ?? null} validation={MS_GARCH_VALIDATION} />
     </div>,
+    priceaction: paDock ? <PriceActionPanel ticker={ticker} dailyBars={bars} timeframe={timeframe} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} /> : null,
     backtest: (<>
       <ChartSignalsValidation />
       {chochBacktest && !isIntradayTf(timeframe) && <BacktestPanel data={chochBacktest} />}
@@ -1765,7 +1774,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     </>),
     log: <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
   };
-  const CLASSIC_ORDER: DockTab[] = ["structure", "methods", "elliott", "backtest", "flow", "indicators", "log"];
+  const CLASSIC_ORDER: DockTab[] = (["structure", "methods", "elliott", "backtest", "flow", "indicators", "log"] as DockTab[]).map((t) => resolveDockTab(t, paDock));
 
   return (
     <section ref={wsRef} className="ws" data-testid="ta-workspace" data-layout={classic ? "classic" : "workspace"} data-drawings={primitives.length} data-selected={selectedId ?? ""} data-mode={isMobile ? "mobile" : inspectorMode} aria-label={`Không gian phân tích biểu đồ ${ticker}`}>
@@ -2056,10 +2065,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             )}
             <div className="ws-tabs" role="tablist" aria-label="Bảng phân tích">
               {DOCK_TABS.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={dockShown && ws.dockTab === t.id} aria-controls={`dock-${t.id}`} data-dock-tab={t.id} className="ws-tab"
+                <button key={t.id} type="button" role="tab" aria-selected={dockShown && dockTab === t.id} aria-controls={`dock-${t.id}`} data-dock-tab={t.id} className="ws-tab"
                   onClick={() => {
-                    if (isMobile) { const same = mobileDockOpen && ws.dockTab === t.id; setMobileDockOpen(!same); setWs({ dockTab: t.id }); return; }
-                    setWs(ws.dockOpen && ws.dockTab === t.id ? { dockOpen: false } : { dockTab: t.id, dockOpen: true });
+                    if (isMobile) { const same = mobileDockOpen && dockTab === t.id; setMobileDockOpen(!same); setWs({ dockTab: t.id }); return; }
+                    setWs(ws.dockOpen && dockTab === t.id ? { dockOpen: false } : { dockTab: t.id, dockOpen: true });
                   }}>
                   {t.label}{t.id === "structure" && structureOn ? " ●" : t.id === "elliott" && layerState?.elliottPro ? " ●" : ""}
                 </button>
@@ -2071,7 +2080,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         <div className="ws-dock-body" style={classic ? undefined : isMobile ? (mobileDockOpen ? { maxHeight: "78dvh" } : { padding: 0 }) : { height: ws.dockOpen ? ws.dockHeight : 0, padding: ws.dockOpen ? undefined : 0 }}>
           {(classic ? CLASSIC_ORDER : DOCK_TABS.map((t) => t.id)).map((id) => (
-            <div key={id} id={`dock-${id}`} role={classic ? undefined : "tabpanel"} data-dock-panel={id} hidden={!classic && (!dockShown || ws.dockTab !== id)} className={classic ? "mb-3" : ""}>
+            <div key={id} id={`dock-${id}`} role={classic ? undefined : "tabpanel"} data-dock-panel={id} hidden={!classic && (!dockShown || dockTab !== id)} className={classic ? "mb-3" : ""}>
               <PanelBoundary label={DOCK_TABS.find((t) => t.id === id)?.label ?? id} resetKey={`${ticker}|${timeframe}`} testid={`panel-error-${id}`}>{dockPanels[id]}</PanelBoundary>
             </div>
           ))}

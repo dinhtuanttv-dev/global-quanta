@@ -47,9 +47,15 @@ Các thứ sau **không** thuộc tab này và giữ nguyên:
 
 - **F1.** Trong giờ giao dịch, nến cuối chưa đóng. Engine khi đó bỏ nến cuối, nên phiên cuối của engine là phiên **trước**. Thẻ Hồ sơ 360° vẫn báo "XÁC NHẬN KỸ THUẬT" và "kích hoạt hôm nay" cho setup kích hoạt ở phiên trước. Phòng họp AI thì đòi nến đã đóng nên không bị lỗi này.
   - Ví dụ ở mẫu kiểm tra: mã HNX lúc 14:00.
-  - PA1 giữ nguyên hành vi này (PA1 chỉ gom mã, không đổi đầu ra). Sửa ở PA2, kèm test lỗi trên mã cũ.
+  - PA1 giữ nguyên hành vi này (PA1 chỉ gom mã, không đổi đầu ra).
+  - **Đã sửa ở PA2:** chỉ xác nhận khi nến đã đóng, số phiên tính thêm phiên đang chạy (`sessionsSinceTrigger`). Test `PriceActionF1.test.tsx` lỗi trên mã cũ, đạt trên bản sửa. Mẫu chuẩn của thẻ đổi đúng 2 ca lúc 14:00, 16 ca còn lại giữ nguyên.
 - **F2.** Bước giá, biên độ, giờ đóng phiên và danh sách mã chỉ số được chép tay ở hai nơi (thẻ Hồ sơ 360° và Phòng họp AI). PA1 đã gom về một nơi.
 - **F3.** Thẻ Hồ sơ 360° chỉ hiện setup mua, chỉ khung ngày. Không có danh sách vùng, chuỗi đỉnh/đáy hay mẫu nến cũ.
+- **F4 (lỗi engine, phát hiện ở PA2).** Inside bar và NR7 là mẫu hai chiều, nhưng `candlePatterns.ts` luôn đặt kích hoạt = đỉnh, cắt lỗ = đáy. `setups.ts` dùng nguyên hai mức đó cho setup **bán** tiếp diễn, nên kích hoạt nằm trên, cắt lỗ nằm dưới. Hậu quả: setup bị "vô hiệu" hoặc "kích hoạt" sai ngay phiên sau.
+  - Ví dụ thật: HPG 16/12/2026, setup bán inside bar "kích hoạt 20.100 · cắt lỗ 19.850 · mục tiêu 19.789".
+  - Chiều mua đúng. Hồ sơ 360°, Phòng họp AI và PA-VOL-r1 chỉ dùng chiều mua, nên không bị ảnh hưởng.
+  - PA2 không sửa engine (theo ràng buộc không đổi công thức). Tab chỉ ẩn setup có mức không nhất quán và ghi số đã ẩn (`setupLevelsConsistent`).
+  - Sửa engine (bản `pa-book-2.0.1`: mẫu hai chiều chiều bán lấy kích hoạt = đáy, cắt lỗ = đỉnh) cần chủ dự án duyệt. Việc này đổi vân tay kết quả và bản đóng gói Gateway, nhưng không đổi chiều mua. Xem Q4.
 
 ## 2. Quyết định (16/12/2026)
 
@@ -58,6 +64,7 @@ Các thứ sau **không** thuộc tab này và giữ nguyên:
 | Q1 | Thẻ MS-GARCH | Xoá khỏi tab. Lớp MS-GARCH vẫn bật được từ menu Lớp. |
 | Q2 | Công tắc | Đặt `FEATURE_PA_DOCK` trên Gateway. Khi tắt, tab vẫn là "Chỉ báo" như `main`. PA5 xoá hẳn phần cũ sau khi chủ dự án xem bản thật. Đặt biến cần câu cho phép riêng. |
 | Q3 | Kiểm định mới | Chưa làm. Ý tưởng ghi lại để sau: PA-r3 "mua tại hỗ trợ trước khi kích hoạt" (đảo ngược ngắn hạn). Cần bản đăng ký trước mới và chỉ dùng dữ liệu trước 2025. |
+| Q4 | Sửa lỗi F4 trong engine | **Chờ chủ dự án.** Đề xuất làm một PR riêng sau PA2, có test lỗi trên mã cũ, và chứng minh chiều mua giữ nguyên trên mẫu chuẩn. |
 
 Ràng buộc chung:
 - Không đổi công thức hay tham số của engine `pa-book-2`.
@@ -70,7 +77,7 @@ Ràng buộc chung:
 |---|---|---|
 | **PA0** | Tài liệu này. | Xong (cùng PR với PA1) |
 | **PA1** | Gom một nguồn (chi tiết bên dưới). | Xong, chờ merge |
-| **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Chưa làm |
+| **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Xong, chờ merge |
 | **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Chưa làm |
 | **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn. | Chưa làm |
 | **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Sau khi chủ dự án xem bản thật |
@@ -89,6 +96,19 @@ Ràng buộc chung:
 6. Thống kê quá khứ trên chính mã đó (`eventStudy`), kèm nhãn PA-VOL-r1.
 
 Ngoài ra: sửa F1, và tab chạy trên đúng chuỗi nến của chart, nên dùng được cả khung ngày và khung tuần.
+
+Đã làm ở PA2:
+- Gateway: `FEATURE_PA_DOCK` trong `featureFlags.js`, trả qua `/api/market/features` (`paDock`). Không có job hay route mới.
+- `workspaceModel.ts`: `dockTabsFor(paDock)` và `resolveDockTab(tab, paDock)`. Lựa chọn đã lưu không bị ghi đè; tắt công tắc thì mọi thứ y như `main`.
+- `lib/price-action/view.ts`: `buildPaView` dựng dữ liệu cho 6 khối từ kết quả engine, không tính lại.
+- `PriceActionPanel.tsx`: tab mới. Khung D hoặc W; khung còn lại làm bối cảnh. Mã chỉ số và khung trong ngày báo rõ là không áp dụng.
+- Nến tuần mang ngày thứ Hai, như chart. Nến tuần đóng khi phiên thứ Sáu đã qua 15:15 (`isWeeklyBarClosed`).
+- Thống kê quá khứ: chỉ setup mua (không bán khống được). Vào ở giá mở phiên sau, phí 22,5 bps mỗi chiều (0,20% mua + 0,25% bán chia đều), bỏ phiên mở cửa sát trần (chỉ khung ngày). Xem ở 5, 10, 20 phiên.
+- Bấm mẫu nến, vùng hoặc đỉnh/đáy: chart thu khung quanh nến đó (`showRange`).
+- Khi công tắc bật, thẻ RSI/MACD/ADX và MS-GARCH không còn hiện trong tab (theo Q1). Mã của chúng giữ tới PA5.
+- Thẻ chờ danh sách mã (sàn) rồi mới tính, để không hiện kết quả tạm tính chưa có bước giá rồi đổi khi danh sách về.
+- Gốc thẻ có `tw-scope`, nếu không thì reset `padding: 0` toàn cục của `App.css` sẽ đè lên `p-*` của Tailwind.
+- E2E: `scripts/e2e/price-action-dock.e2e.mjs` (`PA_FORCE=1|0` để thử trước khi đặt biến). Đã chạy trên bản build cục bộ với dữ liệu Gateway thật của HPG: bật và tắt đều đạt.
 
 **PA3, lớp vẽ "Price Action" trên chart:** khoá `priceAction`, mặc định tắt.
 - Hộp vùng lấy biên theo từng phiên, không nhìn trước.
