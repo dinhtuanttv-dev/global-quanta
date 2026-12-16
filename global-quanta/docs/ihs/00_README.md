@@ -19,7 +19,7 @@ Nhãn hiện tại: **Mô tả, chưa kiểm định.** Nhãn này giữ nguyên
 |---|---|---|
 | IH0 | Thư viện ý tưởng (thư mục này) | Xong 16/12 |
 | IH1 | Nguồn: T-031 (GPT, lỗi hạn mức → Claude tự làm), T-032 (Antigravity), Claude kiểm từng dòng | Xong 16/12 |
-| IH2 | Đặc tả khách quan: điểm xoay, ràng buộc, biến thể, vòng đời | Chưa |
+| IH2 | Đặc tả khách quan: [04_DAC_TA_IH2.md](04_DAC_TA_IH2.md), Antigravity rà soát T-033 | Đang làm |
 | IH3 | Bộ dò + hình học dùng chung + fixtures, sau công tắc riêng | Chưa |
 | IH4 | Prereg IHS-r1 (phát triển / kiểm tra / khoá từ 2025), GPT rà soát trước khi khoá | Chưa |
 | IH5 | Giao diện theo khuôn Cốc tay cầm | Chưa |
