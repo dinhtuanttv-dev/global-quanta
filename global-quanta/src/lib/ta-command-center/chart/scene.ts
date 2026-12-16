@@ -86,8 +86,12 @@ export interface LabelBox { x: number; y: number; w: number; h: number; text: st
  * Chọn nhãn để vẽ (hàm thuần): bỏ nhãn ngoài khung, ưu tiên priority cao rồi nhãn bên phải (gần hiện tại),
  * tham lam: bỏ nhãn chồng lên nhãn đã chọn; tối đa `budget`.
  */
+/** SN5-D: nhãn có điểm neo trong khung nhưng chữ tràn mép phải -> dịch trái cho vừa (trước đây bị bỏ âm thầm). */
+export function fitLabelRight(c: LabelBox, width: number): LabelBox {
+  return c.x >= 0 && c.x < width && c.x + c.w > width ? { ...c, x: Math.max(0, width - c.w) } : c;
+}
 export function placeLabels(candidates: LabelBox[], width: number, height: number, budget = LABEL_BUDGET): LabelBox[] {
-  const inside = candidates.filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= width && c.y <= height);
+  const inside = candidates.map((c) => fitLabelRight(c, width)).filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= width && c.y <= height);
   const sorted = [...inside].sort((a, b) => b.priority - a.priority || b.x - a.x);
   const placed: LabelBox[] = [];
   const overlaps = (a: LabelBox, b: LabelBox) => a.x < b.x + b.w && b.x < a.x + a.w && a.y - a.h < b.y && b.y - b.h < a.y;

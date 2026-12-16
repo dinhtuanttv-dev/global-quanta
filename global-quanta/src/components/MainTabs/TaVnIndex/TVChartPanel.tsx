@@ -83,6 +83,9 @@ import { sepaSceneItems } from "../../../lib/ta-command-center/chart/sepaScene";
 import { patternSketchSceneItems } from "../../../lib/ta-command-center/chart/patternSketchScene";
 import { patternSketchGeometry } from "../../../lib/ta-command-center/patternSketch/patternSketchGeometry";
 import { useTechnicalFilter } from "../../../hooks/useTechnicalFilter";
+import { convergenceModel } from "../../../lib/ta-command-center/convergence/convergenceModel";
+import { wyckoffGeometry } from "../../../lib/ta-command-center/convergence/wyckoffGeometry";
+import { wyckoffConvergenceSceneItems } from "../../../lib/ta-command-center/chart/wyckoffConvergenceScene";
 import { sepaGeometry } from "../../../lib/ta-command-center/sepa/sepaGeometry";
 import { useSepa } from "../../../hooks/useSepa";
 import { cupConfluence } from "../../../lib/ta-command-center/cupHandle/cupConfluence";
@@ -902,16 +905,26 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // SN5-C: Base Breakout + CAN SLIM cũ (chưa có hình học cốc v2) -> vẽ đủ lớp như PatternSketch của Bộ lọc, từ CÙNG hình học.
   const bbDoc = useTechnicalFilter("base-breakout", noteDrawn?.source === "base-breakout").data;
   const csDoc = useTechnicalFilter("camslim", noteDrawn?.source === "camslim" && !noteDrawn.cup).data;
+  // SN5-D: Hợp lưu v2 (Wyckoff) -> vẽ đủ lớp như WyckoffSketch của bảng phụ Hợp lưu, từ CÙNG mô hình tính trên trình duyệt
+  // (convergenceModel: 400 nến đã đóng + VN-Index) như ConvergenceDeepPanel -> chart và bảng cùng một kết quả.
+  // Các hình học dựng từ nến Ngày chỉ dùng khi chart đang ở khung Ngày; khung khác về cách vẽ chung theo ngày.
+  const dailyTf = timeframe === "D";
+  const convModel = useMemo(() => (noteDrawn?.source === "convergence" && dailyTf ? convergenceModel(currentBars, benchmarkBars, noteDrawn.dir === "bull") : null),
+    [noteDrawn, dailyTf, currentBars, benchmarkBars]);
   const noteItems = useMemo(() => {
     if (!noteDrawn) return null;
-    if (noteDrawn.source === "sepa") {
+    if (convModel?.w) {
+      const g = wyckoffGeometry(convModel.window, convModel.w, convModel.conv);
+      if (g) return wyckoffConvergenceSceneItems(g, convModel);
+    }
+    if (noteDrawn.source === "sepa" && dailyTf) {
       const sym = ticker.toUpperCase();
       const row = sepaDoc?.results.find((r) => r.ticker === sym && `sepa:${r.pattern?.name}:${r.pattern?.baseStart}` === noteDrawn.id);
       const closed = currentBars.filter((b) => !(b as { partial?: boolean }).partial);
       const g = row ? sepaGeometry(closed, row) : null;
       if (g) return sepaSceneItems(g, closed);
     }
-    if (noteDrawn.source === "base-breakout" || (noteDrawn.source === "camslim" && !noteDrawn.cup)) {
+    if (dailyTf && (noteDrawn.source === "base-breakout" || (noteDrawn.source === "camslim" && !noteDrawn.cup))) {
       const sym = ticker.toUpperCase(), bb = noteDrawn.source === "base-breakout";
       const row = (bb ? bbDoc : csDoc)?.results.find((r) => r.ticker === sym && !r.pattern?.cup
         && (bb ? `base-breakout:${r.base?.fromDate}` : `camslim:${r.pattern?.leftLipDate}`) === noteDrawn.id);
@@ -924,7 +937,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
       { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
     return noteSceneItems(noteDrawn);
-  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker]);
+  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, convModel, dailyTf, ticker]);
   const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {

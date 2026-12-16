@@ -9,20 +9,15 @@ import type { OhlcvBar } from "../../../lib/ta-command-center/types";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
 import type { ConvergenceResultV2 } from "../../../lib/quant-core/convergence";
 import type { FairValueGapZone, OrderBlockZone } from "../../../lib/quant-core/zones";
+import { wyckoffGeometry, WY_COLORS } from "../../../lib/ta-command-center/convergence/wyckoffGeometry";
 
-const UP = "#059669";
-const DOWN = "#e11d48";
-const ACCENT = "#0284c7";
-const AMBER = "#d97706";
+// SN5-D: hình học dùng chung với chart (wyckoffGeometry) — bảng và chart vẽ cùng một hình.
+export { wyckoffSketchWindow } from "../../../lib/ta-command-center/convergence/wyckoffGeometry";
+const { UP, DOWN, ACCENT, AMBER, INK, MUTED } = WY_COLORS;
 const GRID = "rgba(148,163,184,0.14)";
-const INK = "#cbd5e1";
-const MUTED = "#94a3b8";
 const BG = "#02060f";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
-const LOW_EVENTS = new Set(["PS", "SC", "ST", "Spring", "Test", "LPS", "SOW", "SOW_B", "FAIL"]);
-
-interface Level { price: number; label: string; color: string; dash?: string; band?: [number, number]; from?: string }
 
 export interface WyckoffSketchProps {
   bars: OhlcvBar[];
@@ -31,14 +26,6 @@ export interface WyckoffSketchProps {
   obs: OrderBlockZone[];
   fvgs: FairValueGapZone[];
   ticker: string;
-}
-
-export function wyckoffSketchWindow(bars: OhlcvBar[], w: WyckoffResult): { from: number; to: number } {
-  const to = bars.length - 1;
-  const start = w.phases?.[0]?.startDate ?? w.rangeStartDate;
-  const idx = start ? bars.findIndex((b) => b.date >= start) : -1;
-  const from = Math.max(0, Math.min(idx >= 0 ? idx - 15 : to - 120, to - 60), to - 340);
-  return { from, to };
 }
 
 export default function WyckoffSketch({ bars, w, conv, obs, fvgs, ticker }: WyckoffSketchProps) {
@@ -55,27 +42,8 @@ export default function WyckoffSketch({ bars, w, conv, obs, fvgs, ticker }: Wyck
   }, []);
 
   const model = useMemo(() => {
-    if (bars.length < 30) return null;
-    const { from, to } = wyckoffSketchWindow(bars, w);
-    const view = bars.slice(from, to + 1);
-    const buy = conv ? conv.side === "buy" : w.phase === "accumulation" || w.phase === "spring" || w.phase === "test" || w.phase === "markup";
-    const levels: Level[] = [];
-    if (w.rangeHigh != null) levels.push({ price: w.rangeHigh, label: `Biên trên range ${fmt(w.rangeHigh)}`, color: ACCENT, dash: "5 3" });
-    if (w.rangeLow != null) levels.push({ price: w.rangeLow, label: `Biên dưới range ${fmt(w.rangeLow)}`, color: ACCENT, dash: "5 3" });
-    if (conv?.zone) levels.push({ price: conv.zone.price, label: `Hợp lưu ${fmt(conv.zone.low)}–${fmt(conv.zone.high)} (${conv.zone.kinds.length} loại)`, color: AMBER, band: [conv.zone.low * 0.997, conv.zone.high * 1.003] });
-    const done = (w.tranches?.tranches ?? []).filter((t) => t.status === "done" && t.date);
-    const lastDone = done[done.length - 1];
-    if (lastDone?.stop != null) levels.push({ price: lastDone.stop, label: `Cắt lỗ lần ${lastDone.n} ${fmt(lastDone.stop)}`, color: DOWN, dash: "2 3", from: lastDone.date! });
-    const target = w.tests?.targets?.[0]?.price;
-    if (target != null) levels.push({ price: target, label: `Mục tiêu ước lượng 1× ${fmt(target)}`, color: buy ? UP : DOWN, dash: "7 3" });
-    // Chỉ vẽ mục tiêu khi không quá xa khung giá (tránh nén biểu đồ).
-    const viewHi = Math.max(...view.map((b) => b.high)), viewLo = Math.min(...view.map((b) => b.low));
-    const span = viewHi - viewLo;
-    const shown = levels.filter((l) => l.price <= viewHi + 0.6 * span && l.price >= viewLo - 0.6 * span);
-    const prices = [...view.flatMap((b) => [b.high, b.low]), ...shown.flatMap((l) => (l.band ? l.band : [l.price]))].filter(Number.isFinite);
-    let lo = Math.min(...prices), hi = Math.max(...prices);
-    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-    return { from, view, levels: shown, hidden: levels.filter((l) => !shown.includes(l)), lo, hi, buy, done };
+    const g = wyckoffGeometry(bars, w, conv);
+    return g ? { ...g, view: bars.slice(g.from, g.to + 1) } : null;
   }, [bars, w, conv]);
 
   if (!model) return <div className="text-[10px] text-slate-500 py-6 text-center">Chưa đủ dữ liệu nến để dựng mẫu hình.</div>;
@@ -95,12 +63,9 @@ export default function WyckoffSketch({ bars, w, conv, obs, fvgs, ticker }: Wyck
   const rx0 = xStart(w.rangeStartDate), rx1 = w.rangeEndDate ? xOf(w.rangeEndDate) ?? xEnd : xEnd;
   const line = (pts: { date: string; price: number }[] | undefined) =>
     (pts ?? []).map((p) => ({ px: xOf(p.date), py: y(p.price) })).filter((p) => p.px != null).map((p) => `${p.px},${p.py}`).join(" ");
-  const creek = line(w.evidence?.creek?.points);
-  const ice = line(w.evidence?.ice?.points);
-  const spByIndex = new Map((w.evidence?.springs ?? []).map((s) => [s.index, s.kind]));
-  const events = w.events
-    .filter((e) => e.date >= view[0].date)
-    .map((e, k) => ({ e, k, px: xOf(e.date), low: LOW_EVENTS.has(e.event) || (e.event === "AR" && !buy) }));
+  const creek = line(model.creek);
+  const ice = line(model.ice);
+  const events = model.events.map((v) => ({ ...v, px: xOf(v.e.date) }));
 
   const labels = levels.map((l) => ({ ...l, ly: y(l.price) })).sort((a, b) => a.ly - b.ly);
   for (let i = 1; i < labels.length; i++) if (labels[i].ly - labels[i - 1].ly < 11) labels[i].ly = labels[i - 1].ly + 11;
@@ -151,11 +116,9 @@ export default function WyckoffSketch({ bars, w, conv, obs, fvgs, ticker }: Wyck
           return <line key={`l${l.label}`} x1={lx} x2={plotW} y1={y(l.price)} y2={y(l.price)} stroke={l.color} strokeWidth={1.3} strokeDasharray={l.dash} />;
         })}
         {/* sự kiện Wyckoff */}
-        {events.map(({ e, k, px, low }) => {
+        {events.map(({ e, k, px, low, name, pending }) => {
           if (px == null) return null;
           const py = y(e.price);
-          const name = spByIndex.has(e.index) ? `${e.event}#${spByIndex.get(e.index)}` : e.event;
-          const pending = e.confirmedIndex == null;
           const ty = low ? Math.min(PH - 2, py + 13 + (k % 2) * 9) : Math.max(9, py - 7 - (k % 2) * 9);
           return (
             <g key={`e${e.index}-${e.event}`}>
