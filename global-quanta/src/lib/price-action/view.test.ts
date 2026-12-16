@@ -70,23 +70,22 @@ describe("buildPaView", () => {
   });
 });
 
-describe("F4 — setup bán từ inside bar / NR7 có mức ngược (lỗi engine, chỉ chặn ở hiển thị)", () => {
+describe("lớp bảo vệ hiển thị: setup có mức không nhất quán bị ẩn (F4 đã sửa trong engine 2.0.1, xem setupsF4.test.ts)", () => {
   const b = paParityBars(7, 20_000);
   const r = analyzeMarketPriceAction({ bars: b, ticker: "X", priceBasis: "A", venue: "HOSE", closed: true })!;
-  it("engine: mọi setup mức ngược đều là chiều bán, mẫu INSIDE_BAR / NR7; chiều mua luôn nhất quán", async () => {
-    const { setupLevelsConsistent } = await import("./view.ts");
-    const bad = r.setups.filter((s) => !setupLevelsConsistent(s));
-    expect(bad.length).toBeGreaterThan(0);
-    expect(bad.every((s) => s.direction === "bearish" && (s.patternId === "INSIDE_BAR" || s.patternId === "NR7"))).toBe(true);
-    for (const s of bad) expect(s.entryReference!).toBeGreaterThan(s.invalidationLevel!);
-    expect(r.setups.filter((s) => s.direction === "bullish").every(setupLevelsConsistent)).toBe(true);
-  });
-  it("tab: setup ngược đang chờ bị ẩn, đếm số đã ẩn; không hiện làm setup bán đang chờ", () => {
+  it("engine 2.0.1: không còn setup ngược mức; setup bán inside bar đang chờ hiện bình thường", () => {
     const v = buildPaView(r, b, true)!;
-    const formingBad = r.setups.find((s) => s.direction === "bearish" && s.state === "forming" && s.entryReference! > s.invalidationLevel!);
-    expect(formingBad).toBeTruthy();
-    expect(v.sell.pending?.setup.id).not.toBe(formingBad!.id);
-    expect(v.sell.hiddenInconsistent).toBeGreaterThanOrEqual(1);
+    expect(v.sell.hiddenInconsistent).toBe(0);
     expect(v.buy.hiddenInconsistent).toBe(0);
+    expect(v.sell.pending?.setup.patternId).toBe("INSIDE_BAR");
+  });
+  it("nếu engine trả setup ngược mức (giả lập), tab ẩn nó và đếm", async () => {
+    const { setupLevelsConsistent } = await import("./view.ts");
+    const pend = r.setups.find((s) => s.direction === "bearish" && s.state === "forming")!;
+    const flipped = { ...pend, entryReference: pend.invalidationLevel! + 100 };
+    expect(setupLevelsConsistent(flipped)).toBe(false);
+    const v = buildPaView({ ...r, setups: r.setups.map((s) => (s.id === pend.id ? flipped : s)) }, b, true)!;
+    expect(v.sell.pending?.setup.id).not.toBe(pend.id);
+    expect(v.sell.hiddenInconsistent).toBe(1);
   });
 });

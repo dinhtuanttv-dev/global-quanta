@@ -55,7 +55,12 @@ Các thứ sau **không** thuộc tab này và giữ nguyên:
   - Ví dụ thật: HPG 16/12/2026, setup bán inside bar "kích hoạt 20.100 · cắt lỗ 19.850 · mục tiêu 19.789".
   - Chiều mua đúng. Hồ sơ 360°, Phòng họp AI và PA-VOL-r1 chỉ dùng chiều mua, nên không bị ảnh hưởng.
   - PA2 không sửa engine (theo ràng buộc không đổi công thức). Tab chỉ ẩn setup có mức không nhất quán và ghi số đã ẩn (`setupLevelsConsistent`).
-  - Sửa engine (bản `pa-book-2.0.1`: mẫu hai chiều chiều bán lấy kích hoạt = đáy, cắt lỗ = đỉnh) cần chủ dự án duyệt. Việc này đổi vân tay kết quả và bản đóng gói Gateway, nhưng không đổi chiều mua. Xem Q4.
+  - **Đã sửa ở `pa-book-2.0.1` (PR riêng sau PA2, chủ dự án duyệt Q4 ngày 16/12/2026):** trong `setups.ts`, setup bán từ mẫu hai chiều lấy kích hoạt = đáy mẫu, cắt lỗ = đỉnh mẫu. `candlePatterns.ts` giữ nguyên.
+  - Test `setupsF4.test.ts` (45 chuỗi × nến đóng/đang chạy): kiểm mọi setup có mức nhất quán và ca inside bar bán cụ thể. Hai test này lỗi trên `pa-book-2.0.0`, đạt trên 2.0.1.
+  - Vân tay chiều mua (setup mua, mẫu nến, vùng, đỉnh/đáy, xu hướng) so với mẫu sinh từ engine cũ (`paBullish.pa-book-2.0.0.json`): 90/90 trùng.
+  - Mẫu chuẩn thẻ Hồ sơ 360° (18 ca) và bằng chứng Phòng họp AI (24 ca): chỉ khác chuỗi phiên bản. Bản đóng gói Gateway: 92 ca, 0 khác ở bằng chứng / setup mua; 90 ca khác ở setup bán.
+  - Lớp bảo vệ `setupLevelsConsistent` trong tab vẫn giữ, để ẩn nếu sau này có mẫu khác sinh mức ngược.
+  - Khoá kịch bản PA_TRIGGER có chứa phiên bản engine, nên khoá đổi từ ảnh chụp đầu tiên chạy 2.0.1. PA-VOL-r1 / PA-SMC-r1 chỉ chấm chiều mua, nên kết luận KHÔNG ĐẠT giữ nguyên.
 
 ## 2. Quyết định (16/12/2026)
 
@@ -64,10 +69,10 @@ Các thứ sau **không** thuộc tab này và giữ nguyên:
 | Q1 | Thẻ MS-GARCH | Xoá khỏi tab. Lớp MS-GARCH vẫn bật được từ menu Lớp. |
 | Q2 | Công tắc | Đặt `FEATURE_PA_DOCK` trên Gateway. Khi tắt, tab vẫn là "Chỉ báo" như `main`. PA5 xoá hẳn phần cũ sau khi chủ dự án xem bản thật. Đặt biến cần câu cho phép riêng. |
 | Q3 | Kiểm định mới | Chưa làm. Ý tưởng ghi lại để sau: PA-r3 "mua tại hỗ trợ trước khi kích hoạt" (đảo ngược ngắn hạn). Cần bản đăng ký trước mới và chỉ dùng dữ liệu trước 2025. |
-| Q4 | Sửa lỗi F4 trong engine | **Chờ chủ dự án.** Đề xuất làm một PR riêng sau PA2, có test lỗi trên mã cũ, và chứng minh chiều mua giữ nguyên trên mẫu chuẩn. |
+| Q4 | Sửa lỗi F4 trong engine | **Đã duyệt 16/12/2026**, làm bằng PR riêng: `pa-book-2.0.1`, chỉ đổi chiều bán của mẫu hai chiều. |
 
 Ràng buộc chung:
-- Không đổi công thức hay tham số của engine `pa-book-2`.
+- Không đổi công thức hay tham số của engine `pa-book-2`, trừ sửa lỗi F4 đã duyệt (Q4, `pa-book-2.0.1`).
 - Lớp vẽ mặc định tắt và ghim theo ngày nến.
 - Nhãn "Mô tả, chưa kiểm định" và nhãn PA-VOL-r1 KHÔNG ĐẠT luôn hiện.
 

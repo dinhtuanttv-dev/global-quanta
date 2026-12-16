@@ -98,9 +98,15 @@ export function buildSetups(
 
       function make(ps: PAPattern[], kind: SetupKind, zoneId: string | null, where: string): PASetup {
         const p = ps[0];
-        const ticks = options.breakoutBufferTicks * tickAt(p.triggerLevel ?? bar.close, options.customTickSize);
-        const entry = direction === "bullish" ? (p.triggerLevel ?? p.priceHigh) + ticks : (p.triggerLevel ?? p.priceLow) - ticks;
-        const stop = direction === "bullish" ? (p.stopLevel ?? p.priceLow) - buffer(i) : (p.stopLevel ?? p.priceHigh) + buffer(i);
+        // pa-book-2.0.1 (F4, 16/12/2026): mẫu HAI CHIỀU (inside bar, NR7) mang kích hoạt = đỉnh / cắt lỗ = đáy của chiều mua. Chiều bán
+        // phải đối xứng: kích hoạt = đáy cụm (nến mẹ với inside bar), cắt lỗ = đỉnh cụm. Bản 2.0.0 dùng nguyên mức chiều mua cho chiều bán
+        // -> kích hoạt nằm TRÊN cắt lỗ. Chiều mua không đổi (triggerLevel/stopLevel của mẫu hai chiều = đỉnh/đáy cụm).
+        const twoSidedBear = p.direction === "two_sided" && direction === "bearish";
+        const trigLevel = twoSidedBear ? p.priceLow : p.triggerLevel;
+        const stopLevel = twoSidedBear ? p.priceHigh : p.stopLevel;
+        const ticks = options.breakoutBufferTicks * tickAt(trigLevel ?? bar.close, options.customTickSize);
+        const entry = direction === "bullish" ? (trigLevel ?? p.priceHigh) + ticks : (trigLevel ?? p.priceLow) - ticks;
+        const stop = direction === "bullish" ? (stopLevel ?? p.priceLow) - buffer(i) : (stopLevel ?? p.priceHigh) + buffer(i);
         const target = targetAt(direction, entry, zones, swings, i);
         const s: PASetup = {
           id: `pa-setup-${++sequence}`, kind, patternId: p.id, direction, state: "forming",

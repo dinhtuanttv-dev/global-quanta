@@ -33,7 +33,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -79,7 +79,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "f7fbf0f6ceb03da3575530f23bd7cf0c396f751d776079ce06629e6a6167bf6c"
+  "resultSha256": "18867b00f18bc141afc760ba9584103417b4d7ba4e8052df4015f470758b77cc"
  },
  "HOSE đã đóng|sameDay14h": {
   "evidence": {
@@ -116,7 +116,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -162,7 +162,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "1b8afa0d6f1fa4a776984e078926e5f8d99abb4ed196bdf5b9569107dc62d83e"
+  "resultSha256": "922730903e42efcd234d86616756df25144c8ec2f670a14a8b374dc7ec112ca5"
  },
  "HOSE đã đóng|sameDay1515": {
   "evidence": {
@@ -198,7 +198,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -244,7 +244,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "f7fbf0f6ceb03da3575530f23bd7cf0c396f751d776079ce06629e6a6167bf6c"
+  "resultSha256": "18867b00f18bc141afc760ba9584103417b4d7ba4e8052df4015f470758b77cc"
  },
  "HOSE đã đóng|partial": {
   "evidence": {
@@ -281,7 +281,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -327,7 +327,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "1b8afa0d6f1fa4a776984e078926e5f8d99abb4ed196bdf5b9569107dc62d83e"
+  "resultSha256": "922730903e42efcd234d86616756df25144c8ec2f670a14a8b374dc7ec112ca5"
  },
  "HOSE giá < 10.000|closed": {
   "evidence": {
@@ -345,7 +345,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -354,7 +354,7 @@
   },
   "setup": null,
   "isIndex": false,
-  "resultSha256": "4771e41d6930af281b202c81e91a1e32b13764b8c506b2ab5a6558c9287faed8"
+  "resultSha256": "625098a24f2e5c322303695c835ae8590ecdb117ab42bc2685affd930b6e9f7a"
  },
  "HOSE giá < 10.000|sameDay14h": {
   "evidence": {
@@ -372,7 +372,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -381,7 +381,7 @@
   },
   "setup": null,
   "isIndex": false,
-  "resultSha256": "f759096487a4bfbb411b13f115227060a03f64309dd33e89f3837ac7107d9414"
+  "resultSha256": "06374a7af7fabe239baed7b43a2df2095b116e6bc2f6ada1610368ec94d5d8b2"
  },
  "HOSE giá < 10.000|sameDay1515": {
   "evidence": {
@@ -399,7 +399,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -408,7 +408,7 @@
   },
   "setup": null,
   "isIndex": false,
-  "resultSha256": "4771e41d6930af281b202c81e91a1e32b13764b8c506b2ab5a6558c9287faed8"
+  "resultSha256": "625098a24f2e5c322303695c835ae8590ecdb117ab42bc2685affd930b6e9f7a"
  },
  "HOSE giá < 10.000|partial": {
   "evidence": {
@@ -426,7 +426,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -435,7 +435,7 @@
   },
   "setup": null,
   "isIndex": false,
-  "resultSha256": "f759096487a4bfbb411b13f115227060a03f64309dd33e89f3837ac7107d9414"
+  "resultSha256": "06374a7af7fabe239baed7b43a2df2095b116e6bc2f6ada1610368ec94d5d8b2"
  },
  "HNX|closed": {
   "evidence": {
@@ -470,7 +470,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -518,7 +518,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "c3441b4388bd57c8daaa639311950f301057c833a464a210be53e3ec592d806c"
+  "resultSha256": "e3b4913f91d0bc16cd9ea986d09f0f4547671ba39116ce4651a33c875b887466"
  },
  "HNX|sameDay14h": {
   "evidence": {
@@ -555,7 +555,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -601,7 +601,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "659d10ab4b17081553129fad2713832f110848c84ce4e2edf0643ddcd45bdadb"
+  "resultSha256": "333cf145dc08c06eca41446350b8c2f41738cdbed1ffa65edb62a698f5262863"
  },
  "HNX|sameDay1515": {
   "evidence": {
@@ -636,7 +636,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -684,7 +684,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "c3441b4388bd57c8daaa639311950f301057c833a464a210be53e3ec592d806c"
+  "resultSha256": "e3b4913f91d0bc16cd9ea986d09f0f4547671ba39116ce4651a33c875b887466"
  },
  "HNX|partial": {
   "evidence": {
@@ -721,7 +721,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -767,7 +767,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "659d10ab4b17081553129fad2713832f110848c84ce4e2edf0643ddcd45bdadb"
+  "resultSha256": "333cf145dc08c06eca41446350b8c2f41738cdbed1ffa65edb62a698f5262863"
  },
  "UPCoM|closed": {
   "evidence": {
@@ -803,7 +803,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -852,7 +852,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "05c7e65415d01affaed5c4cd613ccbfe3da88aee832fd57b425521de7e0ae8ac"
+  "resultSha256": "35c87a79492825ae8c8adacbf7cd7c2d9fb431579e69421f611e5eaecd5d4c80"
  },
  "UPCoM|sameDay14h": {
   "evidence": {
@@ -890,7 +890,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -939,7 +939,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "5e3e8ceb00e926bbba3976786d978c06e55d6628742299a33783a0d87f81b58d"
+  "resultSha256": "dc0abebe23fabe173dfe24ab6baae7bbb39be7a50fe92732568b32806f2cb053"
  },
  "UPCoM|sameDay1515": {
   "evidence": {
@@ -975,7 +975,7 @@
    ],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1024,7 +1024,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "05c7e65415d01affaed5c4cd613ccbfe3da88aee832fd57b425521de7e0ae8ac"
+  "resultSha256": "35c87a79492825ae8c8adacbf7cd7c2d9fb431579e69421f611e5eaecd5d4c80"
  },
  "UPCoM|partial": {
   "evidence": {
@@ -1062,7 +1062,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1111,7 +1111,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "5e3e8ceb00e926bbba3976786d978c06e55d6628742299a33783a0d87f81b58d"
+  "resultSha256": "dc0abebe23fabe173dfe24ab6baae7bbb39be7a50fe92732568b32806f2cb053"
  },
  "chưa rõ sàn|closed": {
   "evidence": {
@@ -1146,7 +1146,7 @@
     "Chưa xác định sàn và bước giá."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1192,7 +1192,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "2ed62cad4091d0d52ab98ca5f7ef1ab11a92e58dcc992afb27e134541a20b744"
+  "resultSha256": "ac7bc775f017fd89e50d3563db0d1aab6461b0d7b81cb3b64e1d78e0ca2d75ea"
  },
  "chưa rõ sàn|sameDay14h": {
   "evidence": {
@@ -1230,7 +1230,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1279,7 +1279,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "4642b51e836c6d44f4099196fd9fcd1e6d0f54af25b9ccd62b899317bd92865a"
+  "resultSha256": "65d66ff3a28a3ab5a2d8db087d534e3ce8ef9692ede94ca894e5e254a3812d03"
  },
  "chưa rõ sàn|sameDay1515": {
   "evidence": {
@@ -1314,7 +1314,7 @@
     "Chưa xác định sàn và bước giá."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1360,7 +1360,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "2ed62cad4091d0d52ab98ca5f7ef1ab11a92e58dcc992afb27e134541a20b744"
+  "resultSha256": "ac7bc775f017fd89e50d3563db0d1aab6461b0d7b81cb3b64e1d78e0ca2d75ea"
  },
  "chưa rõ sàn|partial": {
   "evidence": {
@@ -1398,7 +1398,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1447,7 +1447,7 @@
    "provenance": "INFERRED"
   },
   "isIndex": false,
-  "resultSha256": "4642b51e836c6d44f4099196fd9fcd1e6d0f54af25b9ccd62b899317bd92865a"
+  "resultSha256": "65d66ff3a28a3ab5a2d8db087d534e3ce8ef9692ede94ca894e5e254a3812d03"
  },
  "mã chỉ số|closed": {
   "evidence": {
@@ -1463,7 +1463,7 @@
    "patterns": [],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1490,7 +1490,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1515,7 +1515,7 @@
    "patterns": [],
    "blockers": [],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,
@@ -1542,7 +1542,7 @@
     "Nến ngày cuối chưa đóng."
    ],
    "source": "Market Gateway /api/market/ta-series",
-   "methodVersion": "pa-book-2.0.0",
+   "methodVersion": "pa-book-2.0.1",
    "loading": false,
    "error": null,
    "tickerVerified": true,

@@ -21,8 +21,12 @@ export * from "./backtest.ts";
 export * from "./volume.ts";
 export * from "./summary.ts";
 
-/** pa-book-2.0.0 (26/11/2026): định nghĩa mẫu hình theo sách, vùng/xu hướng không nhìn trước, lớp khối lượng, cổng lời/lỗ. */
-export const PRICE_ACTION_ENGINE_VERSION = "pa-book-2.0.0";
+/**
+ * pa-book-2.0.0 (26/11/2026): định nghĩa mẫu hình theo sách, vùng/xu hướng không nhìn trước, lớp khối lượng, cổng lời/lỗ.
+ * pa-book-2.0.1 (16/12/2026, F4): setup BÁN từ mẫu hai chiều (inside bar, NR7) lấy kích hoạt = đáy, cắt lỗ = đỉnh. Chiều mua, mẫu nến,
+ * vùng, đỉnh/đáy, xu hướng không đổi (setupsF4.test.ts). PA-VOL-r1 / PA-SMC-r1 chạy trên 2.0.0, chỉ chiều mua -> kết quả vẫn áp dụng.
+ */
+export const PRICE_ACTION_ENGINE_VERSION = "pa-book-2.0.1";
 
 function validateBars(bars: readonly Bar[]): { index: number; field: string; message: string }[] {
   const errors: { index: number; field: string; message: string }[] = [];
