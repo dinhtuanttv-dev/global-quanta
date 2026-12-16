@@ -28,7 +28,7 @@ interface Props {
   onHover?: (m: NoteModel | null) => void;
 }
 
-const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", camslim: "CAMSLIM", "base-breakout": "Base Breakout", sepa: "SEPA", convergence: "Hợp lưu" };
+const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", camslim: "CAMSLIM", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout", sepa: "SEPA", convergence: "Hợp lưu" };
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 

@@ -33,7 +33,7 @@ import { IHS_STRATEGY_ID, runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, st
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
 import { OBP_R1_KV } from "../market/strategies/obpR1.js";
 import { patternDetail } from "../market/strategies/patternScan.js";
-import { buildPatternNotes, narratePrompt, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
+import { buildPatternNotes, narratePrompt, noteDocIds, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
@@ -388,11 +388,11 @@ router.get("/chart-vision/:symbol", handle(async (req, res) => {
 
 // Smart Note v2 (N1, 28/11): mô hình mà các bộ lọc tab Kỹ thuật đang phát hiện cho một mã — Pring (chi tiết, chung bộ đệm với
 // /strategies/patterns/:symbol) + CAN SLIM / Base Breakout / SEPA / Hợp lưu (đọc KV, chỉ mục 5 phút). Chỉ đọc, không quét lại.
-const NOTE_DOC_IDS = ["camslim", "base-breakout", "sepa", "convergence"];
 async function patternNotesFor(rt, symbol) {
-  const docs = await rt.service.cache.wrap("pattern-notes:docs", 5 * 60_000, async () => {
+  const ids = noteDocIds(rt.features);
+  const docs = await rt.service.cache.wrap(`pattern-notes:docs:${ids.length}`, 5 * 60_000, async () => {
     const out = {};
-    for (const id of NOTE_DOC_IDS) out[id] = (await rt.store.getKv(strategyKvKey(id)))?.value ?? null;
+    for (const id of ids) out[id] = (await rt.store.getKv(strategyKvKey(id)))?.value ?? null;
     return out;
   });
   const detail = await rt.service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => {

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Panel nặng -> bản giả nhẹ. Bản giả bộ lọc có 2 nút để gọi onSelectTicker / onOpenVision như bảng thật.
 vi.mock("./TaCommandCenterTab", () => ({
-  default: ({ ticker }: { ticker: string }) => <div data-testid="mock-chart">chart:{ticker}</div>,
+  default: ({ ticker, noteFocus }: { ticker: string; noteFocus?: { source: string } | null }) => <div data-testid="mock-chart" data-focus={noteFocus?.source ?? ""}>chart:{ticker}</div>,
 }));
 vi.mock("./TickerSelector", () => ({ default: () => null, DEFAULT_TA_SYMBOL: "VNINDEX" }));
 vi.mock("../../../services/marketDataClient", () => ({ isMarketGatewayEnabled: () => true }));
@@ -222,6 +222,13 @@ describe("TaVnIndexTab — Vai đầu vai ngược trong CAN SLIM (IH5, FEATURE_
     await click(q(el, "pick-ihs"));
     expect(q(el, "ta-subtab-analysis")!.getAttribute("aria-selected")).toBe("true");
     expect(q(el, "mock-chart")!.textContent).toBe("chart:DGC");
+    expect(q(el, "mock-chart")!.dataset.focus).toBe("ihs");
+  });
+  it("công tắc bật, đang ở Cốc tay cầm: chọn mã -> Smart Note mở nhóm CAN SLIM như trước", async () => {
+    features.ihs = true;
+    const el = await openCanSlim();
+    await click(q(el, "pick-technical"));
+    expect(q(el, "mock-chart")!.dataset.focus).toBe("camslim");
   });
   it("công tắc bật nhưng ở bộ lọc khác: không có thanh mẫu hình", async () => {
     features.ihs = true;
