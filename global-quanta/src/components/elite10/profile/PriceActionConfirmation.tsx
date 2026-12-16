@@ -3,55 +3,16 @@
 // Sàn / bước giá tra ở danh sách đủ mã (/api/market/securities) khi mã không thuộc /api/market/universe (chỉ ~100 mã chỉ số) —
 // trước đây mọi mã ngoài 100 mã (VD NAF trong danh mục Elite HL) không bao giờ xác nhận được.
 import { useEffect, useMemo } from "react";
-import useSWR from "swr";
 import { useAdjustedDaily } from "../../../hooks/elite10/useAdjustedDaily";
-import { fetchMarketJson } from "../../../services/marketDataClient";
-import { analyzePriceAction, PATTERN_VI, SETUP_VI, summarizeBuy, PRICE_ACTION_ENGINE_VERSION, type Bar, type PASetup, type TrendState } from "../../../lib/price-action/index.ts";
+import { usePriceAction } from "../../../hooks/usePriceAction";
+import { PATTERN_VI, SETUP_VI, PRICE_ACTION_ENGINE_VERSION, type PASetup, type TrendState } from "../../../lib/price-action/index.ts";
+import { PA_SERIES_SOURCE, venueTickLabel } from "../../../lib/price-action/market.ts";
 import { PA_VOL_R1 } from "../../../lib/price-action/validation.ts";
 import type { PriceActionEvidence } from "../../../lib/evidenceBrain/snapshot";
 import { observeResearchPrice } from "../../../lib/evidenceBrain/priceObservation";
 
-interface Instrument { ticker: string; exchange?: string | null; name?: string | null }
-interface UniverseResponse { tickers: Instrument[] }
-type Venue = "HOSE" | "HNX" | "UPCOM";
-const INDICES = new Set(["VNINDEX", "VN30", "HNXINDEX", "HNX30", "UPCOMINDEX", "VN100"]);
-
-/** Danh sách mã: universe (có tên, ngành) trước, bổ sung mọi mã còn lại từ danh sách chứng khoán đầy đủ (có sàn). */
-export async function loadInstruments(): Promise<UniverseResponse> {
-  const [u, s] = await Promise.allSettled([
-    fetchMarketJson<UniverseResponse>("/api/market/universe"),
-    fetchMarketJson<{ securities?: { symbol: string; exchange?: string | null; name?: string | null }[] }>("/api/market/securities"),
-  ]);
-  const map = new Map<string, Instrument>();
-  if (s.status === "fulfilled") for (const r of s.value?.securities ?? []) map.set(r.symbol.toUpperCase(), { ticker: r.symbol, exchange: r.exchange, name: r.name });
-  if (u.status === "fulfilled") for (const r of u.value?.tickers ?? []) {
-    const k = r.ticker.toUpperCase(), prev = map.get(k);
-    map.set(k, { ...prev, ...r, exchange: r.exchange ?? prev?.exchange ?? null, name: r.name ?? prev?.name ?? null });
-  }
-  if (!map.size && u.status === "rejected" && s.status === "rejected") throw u.reason;
-  return { tickers: [...map.values()] };
-}
-
-function normalizeVenue(exchange: string | null | undefined): Venue | null {
-  const value = (exchange ?? "").trim().toUpperCase().replace(/[^A-Z]/g, "");
-  if (value === "HOSE" || value === "HSX") return "HOSE";
-  if (value === "HNX") return "HNX";
-  if (value === "UPCOM" || value === "UPCO") return "UPCOM";
-  return null;
-}
-const tickSize = (venue: Venue, price: number) => (venue === "HOSE" ? (price < 10_000 ? 10 : price < 50_000 ? 50 : 100) : 100);
-const limitPct = (venue: Venue) => (venue === "HOSE" ? 0.07 : venue === "HNX" ? 0.1 : 0.15);
-
-function isClosed(date: string): boolean {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(new Date());
-  const part = (name: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === name)?.value ?? "";
-  const today = `${part("year")}-${part("month")}-${part("day")}`;
-  if (date < today) return true;
-  if (date > today) return false;
-  return Number(part("hour")) > 15 || (Number(part("hour")) === 15 && Number(part("minute")) >= 15);
-}
+// PA1: danh sách mã, sàn, bước giá, biên độ, giờ đóng phiên chuyển về hooks/usePriceAction + lib/price-action/market (một nguồn).
+export { loadInstruments } from "../../../hooks/usePriceAction";
 
 const TREND_LABEL: Record<TrendState, string> = { bullish: "Tăng (HH + HL)", bearish: "Giảm (LH + LL)", mixed: "Hỗn hợp", undetermined: "Chưa xác định" };
 const dateLabel = (date?: string | null) => (date ? date.slice(0, 10).split("-").reverse().join("/") : "—");
@@ -93,31 +54,11 @@ export default function PriceActionConfirmation({ ticker, onEvidence, evidenceOn
   ticker: string; onEvidence?: (evidence: PriceActionEvidence) => void; evidenceOnly?: boolean;
 }) {
   const { bars: rawBars, priceBasis, isLoading, error, warnings, gapRepairs } = useAdjustedDaily(ticker, evidenceOnly);
-  const { data: universe, error: universeError, isLoading: universeLoading } = useSWR<UniverseResponse>("market-universe-price-action", loadInstruments, {
-    revalidateOnFocus: false, dedupingInterval: 300_000,
-  });
-  const instrument = useMemo(() => universe?.tickers.find((row) => row.ticker.toUpperCase() === ticker.toUpperCase()), [universe, ticker]);
-  const venue = normalizeVenue(instrument?.exchange);
-  const validBars = useMemo(() => rawBars.filter((bar): bar is typeof bar & { close: number } =>
-    [bar.open, bar.high, bar.low, bar.close].every((value) => value != null && Number.isFinite(value) && value > 0)
-      && bar.high >= Math.max(bar.open, bar.close ?? Infinity)
-      && bar.low <= Math.min(bar.open, bar.close ?? -Infinity)
-      && bar.high >= bar.low), [rawBars]);
-  const lastBar = validBars[validBars.length - 1];
-  const closed = lastBar ? isClosed(lastBar.date) : false;
-  const bars = useMemo<Bar[]>(() => validBars.map((bar) => ({ date: bar.date, open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume })), [validBars]);
-  const isIndex = INDICES.has(ticker.toUpperCase());
-  const result = useMemo(() => {
-    if (evidenceOnly || !bars.length || isIndex) return null;
-    return analyzePriceAction(bars, {
-      symbol: ticker.toUpperCase(), timeframe: "D", priceBasis: priceBasis ?? "unknown",
-      source: "Market Gateway /api/market/ta-series", asOf: lastBar?.date ?? "unknown",
-      isIndex: false, limitPct: venue ? limitPct(venue) : null, isClosed: closed,
-      ...(venue ? { tickSize: (price: number) => tickSize(venue, price) } : {}),
-    });
-  }, [bars, closed, lastBar?.date, priceBasis, ticker, venue, evidenceOnly, isIndex]);
-
-  const buy = useMemo(() => summarizeBuy(result), [result]);
+  const pa = usePriceAction({ ticker, rawBars, priceBasis, enabled: !evidenceOnly });
+  const { result, buy, venue, instrument, isIndex, instrumentsError: universeError, instrumentsLoading: universeLoading } = pa;
+  const universe = pa.instrumentsReady;
+  const lastBar = pa.bars[pa.bars.length - 1];
+  const closed = pa.closed ?? false;
   const latestDate = buy.latestDate;
   const confirmed = Boolean(buy.confirmed && venue && priceBasis && !error && !universeError);
   const patterns = result?.patterns.filter((p) => p.confirmedDate === latestDate && p.role !== "context").map((p) => PATTERN_VI[p.id]).slice(0, 3) ?? [];
@@ -142,7 +83,7 @@ export default function PriceActionConfirmation({ ticker, onEvidence, evidenceOn
       priceBasis, venue, barClosed: lastBar ? closed : null, confirmed,
       setup: setup ? { id: setup.id, kind: setup.kind, stateDate: setup.stateDate, entryReference: setup.entryReference, invalidationLevel: setup.invalidationLevel,
         target: setup.targetReferences[0]?.price ?? null, patternId: setup.patternId, state: setup.state, rewardRisk: setup.rewardRisk, rewardRiskOk: setup.rewardRiskOk, volume: setup.volume } : null,
-      patterns, blockers, source: "Market Gateway /api/market/ta-series", methodVersion: PRICE_ACTION_ENGINE_VERSION,
+      patterns, blockers, source: PA_SERIES_SOURCE, methodVersion: PRICE_ACTION_ENGINE_VERSION,
       loading: !isIndex && (isLoading || universeLoading), error: error ? String(error) : universeError ? String(universeError) : null,
       tickerVerified: Boolean(instrument), instrumentName: instrument?.name ?? null,
     };
@@ -177,7 +118,7 @@ export default function PriceActionConfirmation({ ticker, onEvidence, evidenceOn
         <div className="rounded border border-white/10 p-1.5"><p className="text-[10px] text-slate-500">Mẫu nến phiên cuối</p><p className="text-[11px] font-semibold">{patterns.length ? patterns.join(" · ") : "Không có"}</p></div>
         <div className="rounded border border-white/10 p-1.5"><p className="text-[10px] text-slate-500">Khối lượng phiên cuối</p>
           <p className="text-[11px] font-semibold" data-testid="pa-last-volume">RVOL {x2(lastVol?.rvol)}× · tăng/giảm {x2(lastVol?.upDownRatio)}</p></div>
-        <div className="rounded border border-white/10 p-1.5"><p className="text-[10px] text-slate-500">Sàn / bước giá</p><p className="text-[11px] font-semibold">{venue ? `${venue} · ${venue === "HOSE" ? "10/50/100 đ" : "100 đ"}` : "Chưa xác định"}</p></div>
+        <div className="rounded border border-white/10 p-1.5"><p className="text-[10px] text-slate-500">Sàn / bước giá</p><p className="text-[11px] font-semibold">{venue ? `${venue} · ${venueTickLabel(venue)}` : "Chưa xác định"}</p></div>
       </div>
       {buy.setup && result && <SetupCard setup={buy.setup} lastIndex={result.trend.asOfIndex} />}
       {blockers.length > 0 && <p className="mt-2 text-[10px] leading-relaxed text-amber-200/90">{blockers.join(" · ")}</p>}

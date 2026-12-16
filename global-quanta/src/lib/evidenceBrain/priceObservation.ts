@@ -1,26 +1,13 @@
-import { analyzePriceAction, PATTERN_VI, PRICE_ACTION_ENGINE_VERSION, summarizeBuy, type Bar } from "../price-action/index";
+import { PATTERN_VI, PRICE_ACTION_ENGINE_VERSION, summarizeBuy, type Bar } from "../price-action/index";
+import { analyzeMarketPriceAction, INDEX_TICKERS, isDailyBarClosed, normalizeVenue } from "../price-action/market";
 import type { PriceActionEvidence, TimelinePriceEvidence } from "./snapshot";
 
 export type PriceBars = (Omit<Bar, "close"> & { close?: number | null; partial?: boolean })[];
-type Venue = "HOSE" | "HNX" | "UPCOM";
 export type ResearchInstrument = { ticker: string; exchange?: string | null; name?: string | null };
-const INDICES = new Set(["VNINDEX", "VN30", "HNXINDEX", "HNX30", "UPCOMINDEX", "VN100"]);
-const marketClock = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-
-function venueOf(exchange: string | null | undefined): Venue | null {
-  const value = (exchange ?? "").trim().toUpperCase().replace(/[^A-Z]/g, "");
-  if (value === "HOSE" || value === "HSX") return "HOSE";
-  if (value === "HNX") return "HNX";
-  return value === "UPCOM" || value === "UPCO" ? "UPCOM" : null;
-}
-
-function isClosedBar(date: string, observedAt: string) {
-  const observation = new Date(observedAt);
-  if (!Number.isFinite(observation.getTime())) return false;
-  const parts = Object.fromEntries(marketClock.formatToParts(observation).map(({ type, value }) => [type, value]));
-  const dateObserved = `${parts.year}-${parts.month}-${parts.day}`;
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && (date < dateObserved || date === dateObserved && Number(parts.hour) * 60 + Number(parts.minute) >= 915);
-}
+// PA1: sàn, bước giá, biên độ, giờ đóng phiên lấy từ price-action/market (một nguồn với Hồ sơ 360° và tab Price Action).
+const INDICES = INDEX_TICKERS;
+const venueOf = normalizeVenue;
+const isClosedBar = isDailyBarClosed;
 
 export function closedResearchChart(bars: PriceBars, priceBasis: string | null, warnings: string[], observedAt: string): TimelinePriceEvidence | null {
   if (!priceBasis || !bars.length) return null;
@@ -41,13 +28,7 @@ export function observeResearchPrice({
     && typeof bar.close === "number" && bar.low > 0 && bar.volume >= 0 && bar.low <= Math.min(bar.open, bar.close) && bar.high >= Math.max(bar.open, bar.close));
   const lastBar = bars[bars.length - 1];
   const closed = Boolean(lastBar && !lastBar.partial && isClosedBar(lastBar.date, observedAt));
-  const result = lastBar && !isIndex ? analyzePriceAction(bars, {
-    symbol: ticker, timeframe: "D", priceBasis: priceBasis ?? "unknown",
-    source: "Market Gateway /api/market/ta-series", asOf: lastBar.date, isIndex: false,
-    limitPct: venue === "HOSE" ? .07 : venue === "HNX" ? .10 : venue === "UPCOM" ? .15 : null,
-    isClosed: closed,
-    ...(venue ? { tickSize: (price: number) => venue === "HOSE" ? price < 10_000 ? 10 : price < 50_000 ? 50 : 100 : 100 } : {}),
-  }) : null;
+  const result = lastBar && !isIndex ? analyzeMarketPriceAction({ bars, ticker, priceBasis, venue, closed }) : null;
   const latestDate = result?.trend.asOfDate ?? lastBar?.date ?? null;
   const buy = summarizeBuy(result);
   const triggered = buy.triggeredToday, pending = buy.pending, setup = buy.setup;

@@ -1,0 +1,648 @@
+{
+ "HOSE đã đóng|closed": {
+  "evidence": {
+   "ticker": "NAF",
+   "state": "INVALIDATED",
+   "trend": "bearish",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-24",
+    "kind": "REVERSAL_AT_SUPPORT",
+    "stateDate": "2026-11-03",
+    "entryReference": 25406,
+    "invalidationLevel": 24633,
+    "target": 27427,
+    "patternId": "REVERSAL_BAR",
+    "state": "triggered",
+    "rewardRisk": 2.6144890038809834,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 1.0484603620534259,
+     "triggerRvol": 0.6033940880106309,
+     "upDownRatio": 0.4411482351551124,
+     "confirmed": false
+    }
+   },
+   "patterns": [
+    "Inside bar",
+    "NR7"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Vừa kích hoạtCấu trúc ngàyGiảm (LH + LL)Mẫu nến phiên cuốiInside bar · NR7Khối lượng phiên cuốiRVOL 0,96× · tăng/giảm 0,69Sàn / bước giáHOSE · 10/50/100 đĐảo chiều tại hỗ trợ · Nến đảo chiều · mẫu hình 27/10/2026· kích hoạt 3 phiên trước (03/11/2026)Kích hoạt 25.406Cắt lỗ 24.633Mục tiêu 27.427Lời : lỗ 2,6 : 1Khối lượng: RVOL phiên mẫu hình 1,05× · phiên kích hoạt 0,6× · KL phiên tăng / giảm 20 phiên 0,44 → khối lượng CHƯA xác nhậnreversal-bar-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HOSE đã đóng|sameDay14h": {
+  "evidence": {
+   "ticker": "NAF",
+   "state": "INVALIDATED",
+   "trend": "bearish",
+   "asOf": "2026-11-05",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": false,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-24",
+    "kind": "REVERSAL_AT_SUPPORT",
+    "stateDate": "2026-11-03",
+    "entryReference": 25406,
+    "invalidationLevel": 24633,
+    "target": 27427,
+    "patternId": "REVERSAL_BAR",
+    "state": "triggered",
+    "rewardRisk": 2.6144890038809834,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 1.0484603620534259,
+     "triggerRvol": 0.6033940880106309,
+     "upDownRatio": 0.4411482351551124,
+     "confirmed": false
+    }
+   },
+   "patterns": [
+    "Inside bar"
+   ],
+   "blockers": [
+    "Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tất"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Vừa kích hoạtCấu trúc ngàyGiảm (LH + LL)Mẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 1,08× · tăng/giảm 0,55Sàn / bước giáHOSE · 10/50/100 đĐảo chiều tại hỗ trợ · Nến đảo chiều · mẫu hình 27/10/2026· kích hoạt 2 phiên trước (03/11/2026)Kích hoạt 25.406Cắt lỗ 24.633Mục tiêu 27.427Lời : lỗ 2,6 : 1Khối lượng: RVOL phiên mẫu hình 1,05× · phiên kích hoạt 0,6× · KL phiên tăng / giảm 20 phiên 0,44 → khối lượng CHƯA xác nhậnreversal-bar-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HOSE đã đóng|sameDay1515": {
+  "evidence": {
+   "ticker": "NAF",
+   "state": "INVALIDATED",
+   "trend": "bearish",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-24",
+    "kind": "REVERSAL_AT_SUPPORT",
+    "stateDate": "2026-11-03",
+    "entryReference": 25406,
+    "invalidationLevel": 24633,
+    "target": 27427,
+    "patternId": "REVERSAL_BAR",
+    "state": "triggered",
+    "rewardRisk": 2.6144890038809834,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 1.0484603620534259,
+     "triggerRvol": 0.6033940880106309,
+     "upDownRatio": 0.4411482351551124,
+     "confirmed": false
+    }
+   },
+   "patterns": [
+    "Inside bar",
+    "NR7"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Vừa kích hoạtCấu trúc ngàyGiảm (LH + LL)Mẫu nến phiên cuốiInside bar · NR7Khối lượng phiên cuốiRVOL 0,96× · tăng/giảm 0,69Sàn / bước giáHOSE · 10/50/100 đĐảo chiều tại hỗ trợ · Nến đảo chiều · mẫu hình 27/10/2026· kích hoạt 3 phiên trước (03/11/2026)Kích hoạt 25.406Cắt lỗ 24.633Mục tiêu 27.427Lời : lỗ 2,6 : 1Khối lượng: RVOL phiên mẫu hình 1,05× · phiên kích hoạt 0,6× · KL phiên tăng / giảm 20 phiên 0,44 → khối lượng CHƯA xác nhậnreversal-bar-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HOSE giá < 10.000|closed": {
+  "evidence": {
+   "ticker": "HQC",
+   "state": "INVALIDATED",
+   "trend": "mixed",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": null,
+   "patterns": [
+    "Inside bar"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Chưa có setup muaCấu trúc ngàyHỗn hợpMẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 0,74× · tăng/giảm 0,55Sàn / bước giáHOSE · 10/50/100 đPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HOSE giá < 10.000|sameDay14h": {
+  "evidence": {
+   "ticker": "HQC",
+   "state": "INVALIDATED",
+   "trend": "mixed",
+   "asOf": "2026-11-05",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": false,
+   "confirmed": false,
+   "setup": null,
+   "patterns": [],
+   "blockers": [
+    "Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tất"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Chưa có setup muaCấu trúc ngàyHỗn hợpMẫu nến phiên cuốiKhông cóKhối lượng phiên cuốiRVOL 1,05× · tăng/giảm 0,54Sàn / bước giáHOSE · 10/50/100 đNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HOSE giá < 10.000|sameDay1515": {
+  "evidence": {
+   "ticker": "HQC",
+   "state": "INVALIDATED",
+   "trend": "mixed",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": null,
+   "patterns": [
+    "Inside bar"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Chưa có setup muaCấu trúc ngàyHỗn hợpMẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 0,74× · tăng/giảm 0,55Sàn / bước giáHOSE · 10/50/100 đPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HNX|closed": {
+  "evidence": {
+   "ticker": "SHS",
+   "state": "FORMING",
+   "trend": "bullish",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HNX",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-44",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-06",
+    "entryReference": 19557,
+    "invalidationLevel": 18632,
+    "target": 19813,
+    "patternId": "INSIDE_BAR",
+    "state": "forming",
+    "rewardRisk": 0.27675675675675676,
+    "rewardRiskOk": false,
+    "volume": {
+     "patternRvol": 0.8043418997730504,
+     "triggerRvol": null,
+     "upDownRatio": null,
+     "confirmed": null
+    }
+   },
+   "patterns": [
+    "Inside bar"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Chờ kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 0,8× · tăng/giảm 1,38Sàn / bước giáHNX · 100 đTiếp diễn theo xu hướng · Inside bar · mẫu hình 06/11/2026· chờ giá đóng cửa vượt mức kích hoạtKích hoạt 19.557Cắt lỗ 18.632Mục tiêu 19.813Lời : lỗ 0,3 : 1 · dưới 1,5 — sách khuyên bỏ quaKhối lượng: RVOL phiên mẫu hình 0,8×inside-book-v2 · INSIDE_BAR tại xu hướng tăngPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HNX|sameDay14h": {
+  "evidence": {
+   "ticker": "SHS",
+   "state": "TRIGGERED",
+   "trend": "bullish",
+   "asOf": "2026-11-05",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HNX",
+   "barClosed": false,
+   "confirmed": true,
+   "setup": {
+    "id": "pa-setup-42",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-05",
+    "entryReference": 18976,
+    "invalidationLevel": 18449,
+    "target": 19813,
+    "patternId": "NR7",
+    "state": "triggered",
+    "rewardRisk": 1.588235294117647,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 0.973851901635464,
+     "triggerRvol": 0.6587162869924494,
+     "upDownRatio": 1.1333513946333857,
+     "confirmed": false
+    }
+   },
+   "patterns": [
+    "Nến đảo chiều"
+   ],
+   "blockers": [
+    "Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tất"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0XÁC NHẬN KỸ THUẬTCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiNến đảo chiềuKhối lượng phiên cuốiRVOL 0,66× · tăng/giảm 1,13Sàn / bước giáHNX · 100 đTiếp diễn theo xu hướng · NR7 · mẫu hình 03/11/2026· kích hoạt hôm nayKích hoạt 18.976Cắt lỗ 18.449Mục tiêu 19.813Lời : lỗ 1,6 : 1Khối lượng: RVOL phiên mẫu hình 0,97× · phiên kích hoạt 0,66× · KL phiên tăng / giảm 20 phiên 1,13 → khối lượng CHƯA xác nhậnnr7-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "HNX|sameDay1515": {
+  "evidence": {
+   "ticker": "SHS",
+   "state": "FORMING",
+   "trend": "bullish",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HNX",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-44",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-06",
+    "entryReference": 19557,
+    "invalidationLevel": 18632,
+    "target": 19813,
+    "patternId": "INSIDE_BAR",
+    "state": "forming",
+    "rewardRisk": 0.27675675675675676,
+    "rewardRiskOk": false,
+    "volume": {
+     "patternRvol": 0.8043418997730504,
+     "triggerRvol": null,
+     "upDownRatio": null,
+     "confirmed": null
+    }
+   },
+   "patterns": [
+    "Inside bar"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Chờ kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiInside barKhối lượng phiên cuốiRVOL 0,8× · tăng/giảm 1,38Sàn / bước giáHNX · 100 đTiếp diễn theo xu hướng · Inside bar · mẫu hình 06/11/2026· chờ giá đóng cửa vượt mức kích hoạtKích hoạt 19.557Cắt lỗ 18.632Mục tiêu 19.813Lời : lỗ 0,3 : 1 · dưới 1,5 — sách khuyên bỏ quaKhối lượng: RVOL phiên mẫu hình 0,8×inside-book-v2 · INSIDE_BAR tại xu hướng tăngPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "UPCoM|closed": {
+  "evidence": {
+   "ticker": "BSR",
+   "state": "FORMING",
+   "trend": "bullish",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "UPCOM",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-36",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-05",
+    "entryReference": 22610,
+    "invalidationLevel": 21697,
+    "target": 24689,
+    "patternId": "INSIDE_BAR",
+    "state": "forming",
+    "rewardRisk": 2.2771084337349397,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 1.0092370442142866,
+     "triggerRvol": null,
+     "upDownRatio": null,
+     "confirmed": null
+    }
+   },
+   "patterns": [
+    "Đảo chiều chủ chốt",
+    "Nến đảo chiều"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Chờ kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiĐảo chiều chủ chốt · Nến đảo chiềuKhối lượng phiên cuốiRVOL 1,1× · tăng/giảm 0,54Sàn / bước giáUPCOM · 100 đTiếp diễn theo xu hướng · Inside bar · mẫu hình 05/11/2026· chờ giá đóng cửa vượt mức kích hoạtKích hoạt 22.610Cắt lỗ 21.697Mục tiêu 24.689Lời : lỗ 2,3 : 1Khối lượng: RVOL phiên mẫu hình 1,01×inside-book-v2 · nr7-book-v2 · INSIDE_BAR tại xu hướng tăngPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "UPCoM|sameDay14h": {
+  "evidence": {
+   "ticker": "BSR",
+   "state": "FORMING",
+   "trend": "bullish",
+   "asOf": "2026-11-05",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "UPCOM",
+   "barClosed": false,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-36",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-05",
+    "entryReference": 22610,
+    "invalidationLevel": 21697,
+    "target": 24689,
+    "patternId": "INSIDE_BAR",
+    "state": "forming",
+    "rewardRisk": 2.2771084337349397,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 1.0092370442142866,
+     "triggerRvol": null,
+     "upDownRatio": null,
+     "confirmed": null
+    }
+   },
+   "patterns": [
+    "Inside bar",
+    "NR7"
+   ],
+   "blockers": [
+    "Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tất"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Chờ kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiInside bar · NR7Khối lượng phiên cuốiRVOL 1,01× · tăng/giảm 0,43Sàn / bước giáUPCOM · 100 đTiếp diễn theo xu hướng · Inside bar · mẫu hình 05/11/2026· chờ giá đóng cửa vượt mức kích hoạtKích hoạt 22.610Cắt lỗ 21.697Mục tiêu 24.689Lời : lỗ 2,3 : 1Khối lượng: RVOL phiên mẫu hình 1,01×inside-book-v2 · nr7-book-v2 · INSIDE_BAR tại xu hướng tăngNến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "UPCoM|sameDay1515": {
+  "evidence": {
+   "ticker": "BSR",
+   "state": "FORMING",
+   "trend": "bullish",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "UPCOM",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-36",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-05",
+    "entryReference": 22610,
+    "invalidationLevel": 21697,
+    "target": 24689,
+    "patternId": "INSIDE_BAR",
+    "state": "forming",
+    "rewardRisk": 2.2771084337349397,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 1.0092370442142866,
+     "triggerRvol": null,
+     "upDownRatio": null,
+     "confirmed": null
+    }
+   },
+   "patterns": [
+    "Đảo chiều chủ chốt",
+    "Nến đảo chiều"
+   ],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Chờ kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiĐảo chiều chủ chốt · Nến đảo chiềuKhối lượng phiên cuốiRVOL 1,1× · tăng/giảm 0,54Sàn / bước giáUPCOM · 100 đTiếp diễn theo xu hướng · Inside bar · mẫu hình 05/11/2026· chờ giá đóng cửa vượt mức kích hoạtKích hoạt 22.610Cắt lỗ 21.697Mục tiêu 24.689Lời : lỗ 2,3 : 1Khối lượng: RVOL phiên mẫu hình 1,01×inside-book-v2 · nr7-book-v2 · INSIDE_BAR tại xu hướng tăngPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "chưa rõ sàn|closed": {
+  "evidence": {
+   "ticker": "XYZ",
+   "state": "INSUFFICIENT",
+   "trend": "mixed",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": null,
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-44",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-06",
+    "entryReference": 32126,
+    "invalidationLevel": 31598.780366638824,
+    "target": 33129,
+    "patternId": "NR7",
+    "state": "triggered",
+    "rewardRisk": 1.9024329454606783,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 0.7169664102818853,
+     "triggerRvol": 0.9035312846117127,
+     "upDownRatio": 0.5331882417934918,
+     "confirmed": false
+    }
+   },
+   "patterns": [],
+   "blockers": [
+    "Chưa xác định sàn; không phát xác nhận theo bước giá"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": false,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Kích hoạt nhưng chưa đủ điều kiệnCấu trúc ngàyHỗn hợpMẫu nến phiên cuốiKhông cóKhối lượng phiên cuốiRVOL 0,9× · tăng/giảm 0,53Sàn / bước giáChưa xác địnhTiếp diễn theo xu hướng · NR7 · mẫu hình 04/11/2026· kích hoạt hôm nayKích hoạt 32.126Cắt lỗ 31.599Mục tiêu 33.129Lời : lỗ 1,9 : 1Khối lượng: RVOL phiên mẫu hình 0,72× · phiên kích hoạt 0,9× · KL phiên tăng / giảm 20 phiên 0,53 → khối lượng CHƯA xác nhậnnr7-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhChưa xác định sàn; không phát xác nhận theo bước giáPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "chưa rõ sàn|sameDay14h": {
+  "evidence": {
+   "ticker": "XYZ",
+   "state": "FORMING",
+   "trend": "bullish",
+   "asOf": "2026-11-05",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": null,
+   "barClosed": false,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-44",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-04",
+    "entryReference": 32126,
+    "invalidationLevel": 31598.780366638824,
+    "target": 33129,
+    "patternId": "NR7",
+    "state": "forming",
+    "rewardRisk": 1.9024329454606783,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 0.7169664102818853,
+     "triggerRvol": null,
+     "upDownRatio": null,
+     "confirmed": null
+    }
+   },
+   "patterns": [
+    "Đảo chiều chủ chốt"
+   ],
+   "blockers": [
+    "Chưa xác định sàn; không phát xác nhận theo bước giá",
+    "Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tất"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": false,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 05/11/2026 · pa-book-2.0.0Chờ kích hoạtCấu trúc ngàyTăng (HH + HL)Mẫu nến phiên cuốiĐảo chiều chủ chốtKhối lượng phiên cuốiRVOL 0,89× · tăng/giảm 0,44Sàn / bước giáChưa xác địnhTiếp diễn theo xu hướng · NR7 · mẫu hình 04/11/2026· chờ giá đóng cửa vượt mức kích hoạtKích hoạt 32.126Cắt lỗ 31.599Mục tiêu 33.129Lời : lỗ 1,9 : 1Khối lượng: RVOL phiên mẫu hình 0,72×nr7-book-v2 · NR7 tại xu hướng tăngChưa xác định sàn; không phát xác nhận theo bước giá · Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tấtPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "chưa rõ sàn|sameDay1515": {
+  "evidence": {
+   "ticker": "XYZ",
+   "state": "INSUFFICIENT",
+   "trend": "mixed",
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": null,
+   "barClosed": true,
+   "confirmed": false,
+   "setup": {
+    "id": "pa-setup-44",
+    "kind": "CONTINUATION_IN_TREND",
+    "stateDate": "2026-11-06",
+    "entryReference": 32126,
+    "invalidationLevel": 31598.780366638824,
+    "target": 33129,
+    "patternId": "NR7",
+    "state": "triggered",
+    "rewardRisk": 1.9024329454606783,
+    "rewardRiskOk": true,
+    "volume": {
+     "patternRvol": 0.7169664102818853,
+     "triggerRvol": 0.9035312846117127,
+     "upDownRatio": 0.5331882417934918,
+     "confirmed": false
+    }
+   },
+   "patterns": [],
+   "blockers": [
+    "Chưa xác định sàn; không phát xác nhận theo bước giá"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": false,
+   "instrumentName": null
+  },
+  "text": "Price Action × Khối lượng · xác nhận kỹ thuậtOHLCV ngày điều chỉnh · ADJUSTED_CUMULATIVE · đến 06/11/2026 · pa-book-2.0.0Kích hoạt nhưng chưa đủ điều kiệnCấu trúc ngàyHỗn hợpMẫu nến phiên cuốiKhông cóKhối lượng phiên cuốiRVOL 0,9× · tăng/giảm 0,53Sàn / bước giáChưa xác địnhTiếp diễn theo xu hướng · NR7 · mẫu hình 04/11/2026· kích hoạt hôm nayKích hoạt 32.126Cắt lỗ 31.599Mục tiêu 33.129Lời : lỗ 1,9 : 1Khối lượng: RVOL phiên mẫu hình 0,72× · phiên kích hoạt 0,9× · KL phiên tăng / giảm 20 phiên 0,53 → khối lượng CHƯA xác nhậnnr7-book-v2 · Đóng cửa vượt mức kích hoạt của mẫu hìnhChưa xác định sàn; không phát xác nhận theo bước giáPA-VOL-r1 · KHÔNG ĐẠT — Ngoài mẫu 2021–10/2026, mua ở giá mở phiên sau khi setup kích hoạt kém rổ cùng kỳ −0,81% sau 10 phiên (sau phí); thêm điều kiện khối lượng tăng vọt còn kém hơn: −1,06% (t −7,4, 5.473 lần), âm ở cả hai nửa và trong mẫu 2014–2020; mọi mẫu hình đều âm. Khối lượng KHÔNG cộng thêm giá trị (chênh −0,36%, p 0,97). Chỉ dùng để mô tả bối cảnh, không phải tín hiệu mua.Theo sách: xu hướng → vùng hỗ trợ/kháng cự → mẫu hình → vào khi giá đóng cửa phá mức kích hoạt → cắt lỗ dưới mẫu hình → chốt tại kháng cự gần nhất, bỏ qua nếu lời : lỗ < 1,5; khối lượng phải đồng thuận xu hướng và tăng vọt khi phá vỡ. Không cộng Điểm Elite, không thay kiểm tra thanh khoản / quản trị rủi ro, không tự đặt lệnh."
+ },
+ "mã chỉ số|closed": {
+  "evidence": {
+   "ticker": "VNINDEX",
+   "state": "NOT_APPLICABLE",
+   "trend": null,
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": null,
+   "patterns": [],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action xác nhận mua cổ phiếu không áp dụng cho chỉ số VNINDEX."
+ },
+ "mã chỉ số|sameDay14h": {
+  "evidence": {
+   "ticker": "VNINDEX",
+   "state": "NOT_APPLICABLE",
+   "trend": null,
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": false,
+   "confirmed": false,
+   "setup": null,
+   "patterns": [],
+   "blockers": [
+    "Nến ngày cuối chưa đóng; chỉ phân tích các nến hoàn tất"
+   ],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action xác nhận mua cổ phiếu không áp dụng cho chỉ số VNINDEX."
+ },
+ "mã chỉ số|sameDay1515": {
+  "evidence": {
+   "ticker": "VNINDEX",
+   "state": "NOT_APPLICABLE",
+   "trend": null,
+   "asOf": "2026-11-06",
+   "priceBasis": "ADJUSTED_CUMULATIVE",
+   "venue": "HOSE",
+   "barClosed": true,
+   "confirmed": false,
+   "setup": null,
+   "patterns": [],
+   "blockers": [],
+   "source": "Market Gateway /api/market/ta-series",
+   "methodVersion": "pa-book-2.0.0",
+   "loading": false,
+   "error": null,
+   "tickerVerified": true,
+   "instrumentName": null
+  },
+  "text": "Price Action xác nhận mua cổ phiếu không áp dụng cho chỉ số VNINDEX."
+ }
+}
