@@ -1,4 +1,4 @@
-// PA2 (16/12/2026, docs/price-action-dock): tab con "Price Action" dưới chart Kỹ thuật (sau công tắc FEATURE_PA_DOCK), thay tab "Chỉ báo".
+// PA2 → PA5 (16/12/2026, docs/price-action-dock): tab con "Price Action" dưới chart Kỹ thuật, thay hẳn tab "Chỉ báo" (PA5 bỏ công tắc).
 // Cùng engine pa-book-2 + hook usePriceAction với Hồ sơ 360° (tab Quyết định). Chạy trên chính chuỗi nến của chart: khung D hoặc W,
 // khung còn lại để làm bối cảnh. Chỉ MÔ TẢ — PA-VOL-r1 và PA-SMC-r1 KHÔNG ĐẠT; không phải tín hiệu mua.
 import { useMemo } from "react";

@@ -85,7 +85,7 @@ Ràng buộc chung:
 | **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Xong, chờ merge |
 | **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Xong, LIVE 16/12 (#562) |
 | **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn (chi tiết bên dưới). | Xong, chờ merge + `railway up` |
-| **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Sau khi chủ dự án xem bản thật |
+| **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Xong, chờ merge (sau PA4) + `railway up` |
 
 **PA1, gom một nguồn:**
 - Thêm `lib/price-action/market.ts`: sàn, bước giá, biên độ, giờ đóng phiên 15:15, mã chỉ số, `analyzeMarketPriceAction`.
@@ -183,3 +183,20 @@ Từ PA2 trở đi:
 - Cảnh báo nằm trong trung tâm cảnh báo của tab Kỹ thuật (nhóm Giá), bật / tắt / xoá như cảnh báo khác.
 - **Thứ tự triển khai:** `railway up` Gateway ngay sau khi merge. Gateway cũ bỏ cờ `close`, khiến cảnh báo thành "chạm trong phiên".
 
+## PA5, bỏ công tắc và gỡ thẻ cũ
+
+- Tab "Price Action" luôn đứng ở chỗ tab "Chỉ báo" cũ. Không còn nhánh "tắt".
+  - `DOCK_TABS` thay `dockTabsFor(on)`.
+  - Bố cục đã lưu `dockTab: "indicators"` mở Price Action (`resolveDockTab`). Giá trị này vẫn hợp lệ khi đọc bố cục, để không đặt lại bố cục của người dùng.
+- Lớp vẽ Price Action luôn có trong menu Lớp và hộp Chỉ báo, mặc định tắt. Đã bỏ tham số `hidden`.
+- Đã xoá `OscillatorPanel.tsx`, `MsGarchCard.tsx` và `MsGarchCard.test.tsx`; không còn nơi nào dùng.
+  - Pane RSI / MACD / ADX dưới chart và lớp MS-GARCH vẫn còn. Chỉ bỏ hai thẻ trong tab.
+- Gateway: bỏ cờ `paDock` khỏi `/api/market/features` (`featureFlags.js` và test trả về bản trước PA2). Frontend bỏ trường này khỏi `useMarketFeatures`.
+- Bản kê SC0 (`parityManifest`): bỏ mục "RSI / MACD / ADX" của tab Chỉ báo, thêm mục `price-action-dock`.
+- E2E `scripts/e2e/price-action-dock.e2e.mjs`: bỏ `PA_FORCE` và nhánh "công tắc tắt".
+- **Biến `FEATURE_PA_DOCK` trên Railway:** mã không còn đọc biến này, nên để nguyên cũng vô hại. Muốn xoá thì cần câu cho phép riêng.
+- **Thứ tự triển khai:**
+  1. merge PA4, rồi `railway up`;
+  2. merge PA5, rồi `railway up` (Gateway thôi trả `paDock`).
+
+  Nếu Vercel lên trước Gateway thì cũng không sao, vì frontend PA5 không còn đọc `paDock`.

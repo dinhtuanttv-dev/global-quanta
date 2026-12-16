@@ -10,7 +10,7 @@ const LABELS: Record<LayerKey, string> = {
 };
 
 const LEGACY_ELLIOTT = new Set<LayerKey>(["elliottAuto", "elliottOsc", "elliottFib", "elliottProj", "elliottGuide", "elliottSub"]);
-// PA3: lớp Price Action chỉ bật từ menu Lớp / hộp Chỉ báo (sau FEATURE_PA_DOCK), không thêm vào thanh này.
+// PA3: lớp Price Action chỉ bật từ menu Lớp / hộp Chỉ báo, không thêm vào thanh này.
 const NOT_IN_BAR = new Set<LayerKey>(["priceAction"]);
 
 interface Props { state: LayerState; onToggle: (key: LayerKey) => void; onToggleMaster: (on: boolean) => void; }

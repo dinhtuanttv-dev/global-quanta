@@ -44,7 +44,7 @@ export interface LayerState {
   /** Pha B (03/12/2026): pane CCI · Williams %R và đường TB khối lượng trên pane KL (mặc định tắt). */
   cci: boolean; willr: boolean; volMa: boolean;
   /** PA3 (16/12/2026, docs/price-action-dock): lớp Price Action (engine pa-book-2) — vùng theo biên từng phiên, HH/HL/LH/LL, mẫu nến tại vùng,
-   *  setup đang chờ / vừa kích hoạt. Chỉ hiện khi FEATURE_PA_DOCK bật; chỉ mô tả (PA-VOL-r1 KHÔNG ĐẠT). */
+   *  setup đang chờ / vừa kích hoạt. Chỉ mô tả (PA-VOL-r1 KHÔNG ĐẠT). */
   priceAction: boolean;
   aiDetectionMaster: boolean;
 }
