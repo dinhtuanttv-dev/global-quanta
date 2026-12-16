@@ -9,6 +9,7 @@ import { PATTERN_VI, PRICE_ACTION_ENGINE_VERSION, SETUP_VI, type PASetup, type T
 import { venueLimitPct, venueTickLabel } from "../../../lib/price-action/market.ts";
 import { buildPaView, PA_PATTERN_WINDOW, PA_STUDY_HORIZONS, type PaSetupView, type PaSideView } from "../../../lib/price-action/view.ts";
 import { PA_VOL_R1 } from "../../../lib/price-action/validation.ts";
+import { PATTERN_SHORT } from "../../../lib/ta-command-center/chart/priceActionScene";
 
 const TREND: Record<TrendState, { text: string; cls: string }> = {
   bullish: { text: "Tăng (HH + HL)", cls: "text-emerald-300" },
@@ -153,6 +154,10 @@ export default function PriceActionPanel({ ticker, dailyBars, timeframe, priceBa
                 </button>
               </li>))}</ul>
           ) : <p className="text-[11px] text-slate-500">Không có mẫu nến.</p>}
+          {view.patterns.length > 0 && <p className="mt-1 text-[10.5px] text-slate-500" data-testid="pa-dock-pattern-codes">
+            Mã trên chart (lớp Price Action): {[...new Set(view.patterns.slice(0, 12).map(({ pattern: p }) => p.id))].map((id) => `${PATTERN_SHORT[id]} = ${PATTERN_VI[id]}`).join(" · ")}.
+            Chart chỉ ghi mẫu nằm tại vùng cùng chiều hoặc cùng chiều xu hướng.
+          </p>}
         </div>
         <div className={BOX} data-testid="pa-dock-swings">
           <p className={H}>Đỉnh / đáy đã xác nhận gần nhất</p>

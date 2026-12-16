@@ -11,17 +11,19 @@ export const LAYER_LABEL: Record<LayerKey, string> = {
   wyckoff: "Wyckoff · vùng nén (v2)", corporate: "Sự kiện quyền", trendline: "Trendline", demandzone: "Demand Zone", elliott: "Elliott (vẽ tay)",
   elliottAuto: "Elliott tự động", elliottOsc: "Elliott Oscillator", elliottFib: "Elliott Fibonacci", elliottProj: "Elliott kịch bản", elliottGuide: "Elliott kênh & mốc",
   elliottSub: "Elliott bậc nhỏ", elliottMine: "Elliott của tôi", elliottPro: "Elliott Pro", elliottV4: "Elliott v4 (bậc)", wyckoffPro: "Wyckoff Pro (thử nghiệm)", wyckoffProFailed: "Wyckoff Pro · cấu trúc thất bại", pring: "Mô hình giá (Pring)", structure: "Cấu trúc MTF",
+  priceAction: "Price Action",
 };
 
 export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: LayerKey[] }[] = [
   { id: "panes", label: "Pane chỉ báo", hint: "Khung phụ dưới biểu đồ giá (kéo vạch ngăn để đổi chiều cao)", keys: ["volume", "volMa", "rsi", "macd", "adx", "stoch", "stochRsi", "atr", "obv", "mfi", "cci", "willr", "orderflow", "foreign"] },
   { id: "overlays", label: "Lớp phủ giá", hint: "Vẽ trên nến", keys: ["maSet", "ichimoku", "bollinger", "supertrend", "psar", "msgarch", "vprofile", "avwap", "corporate"] },
-  { id: "methods", label: "Phương pháp phân tích", hint: "Kết quả engine, ghim vào nến", keys: ["smcMsb", "smcOb", "smcObHist", "smcObStats", "smc", "vsa", "wyckoff", "wyckoffPro", "wyckoffProFailed", "pring", "structure", "elliottPro", "elliottV4", "elliottMine"] },
+  { id: "methods", label: "Phương pháp phân tích", hint: "Kết quả engine, ghim vào nến", keys: ["smcMsb", "smcOb", "smcObHist", "smcObStats", "smc", "vsa", "wyckoff", "wyckoffPro", "wyckoffProFailed", "pring", "structure", "priceAction", "elliottPro", "elliottV4", "elliottMine"] },
   { id: "drawings", label: "Hình vẽ tay", hint: "Hiện / ẩn nhóm hình bạn đã vẽ", keys: ["trendline", "demandzone", "elliott"] },
 ];
 
-export default function LayerMenu({ state, onToggle, dense = false, settings }: {
+export default function LayerMenu({ state, onToggle, dense = false, settings, hidden }: {
   state: LayerState; onToggle: (k: LayerKey) => void; dense?: boolean;
+  /** Lớp ẩn khỏi menu (lớp sau công tắc tính năng đang tắt, VD priceAction khi FEATURE_PA_DOCK tắt). */ hidden?: ReadonlySet<LayerKey>;
   /** R5: tham số chỉ báo (chu kỳ, ngưỡng, kiểu tính, neo AVWAP). */ settings?: ComponentProps<typeof IndicatorSettingsForm>;
 }) {
   return (
@@ -33,7 +35,7 @@ export default function LayerMenu({ state, onToggle, dense = false, settings }: 
             {!dense && <span className="text-[10px] text-slate-500 truncate">{g.hint}</span>}
           </div>
           <div className="grid grid-cols-2 gap-1">
-            {g.keys.map((key) => (
+            {g.keys.filter((key) => !hidden?.has(key)).map((key) => (
               <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={state[key]} data-layer={key}
                 className={`ws-toggle ${state[key] ? "ws-toggle-on" : ""}`}>
                 <span className="ws-switch" aria-hidden><span /></span>

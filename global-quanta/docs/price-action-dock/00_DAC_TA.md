@@ -83,7 +83,7 @@ Ràng buộc chung:
 | **PA0** | Tài liệu này. | Xong (cùng PR với PA1) |
 | **PA1** | Gom một nguồn (chi tiết bên dưới). | Xong, chờ merge |
 | **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Xong, chờ merge |
-| **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Chưa làm |
+| **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Xong, chờ merge |
 | **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn. | Chưa làm |
 | **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Sau khi chủ dự án xem bản thật |
 
@@ -121,6 +121,22 @@ Ngoài ra: sửa F1, và tab chạy trên đúng chuỗi nến của chart, nên
 - Dấu mẫu nến, chỉ vẽ mẫu nằm tại vùng hoặc đúng chiều xu hướng.
 - Với setup: đường kích hoạt, cắt lỗ, mục tiêu và dấu ▲/▼ tại phiên kích hoạt.
 - Thêm vào hộp Chỉ báo và menu Lớp.
+
+Đã làm ở PA3:
+- Khoá lớp `priceAction`, mặc định tắt. Có trong menu Lớp (nhóm Phương pháp), hộp Chỉ báo và bảng lệnh, chỉ khi `FEATURE_PA_DOCK` bật. Khi tắt, ba nơi này y như `main`, và lớp đã lưu cũng không vẽ.
+- Hàm vẽ thuần `src/lib/ta-command-center/chart/priceActionScene.ts`. Dùng cùng engine và cùng chọn lọc (`buildPaView`) với tab, trên chuỗi nến khung D hoặc W đang xem.
+  - **Hộp vùng:** 8 vùng tab đang liệt kê, cắt thành từng đoạn theo biên và vai trò đã biết tại mỗi phiên (`zoneSegments`), chỉ vẽ trong 250 nến gần nhất. Đoạn hiện tại tô đậm, đoạn cũ nét đứt. Có nhãn cho 4 vùng gần giá nhất.
+  - **Nhãn đỉnh/đáy:** HH / HL / LH / LL (ngang ghi EH / EL) cho 24 đỉnh/đáy gần nhất.
+  - **Mã mẫu nến** (TB, RB, KR, EX, PIN, 2B, 3B, 3P, IB, OB, NR7): trong 120 nến gần nhất, chỉ mẫu nằm tại vùng cùng chiều (mua ở hỗ trợ, bán ở kháng cự) hoặc cùng chiều xu hướng tại phiên đó. Tab ghi chú giải mã.
+  - **Setup tab đang hiện** (chờ / vừa kích hoạt): đường kích hoạt, cắt lỗ, mục tiêu, và ▲ / ▼ tại phiên kích hoạt. Kích hoạt cũ hơn chỉ là chấm tròn nhỏ.
+  - **Đặt nhãn:** renderer neo nhãn ở mép trái và bỏ nhãn tràn mép phải, nên nhãn mức giá đặt lùi về trước nến cuối, có vạch mờ nối tới đường: setup lùi 40 nến, vùng ở dải 110–150 nến. Ngân sách nhãn nâng lên 32 chỉ khi lớp có phần tử. Renderer dùng chung không đổi.
+- Test:
+  - `priceActionScene.test.ts`: biên từng phiên trên mọi phiên của mọi đoạn, 30 chuỗi; khớp vùng / setup với tab; bộ lọc mẫu nến; F4. Đã thử làm hỏng mã (dùng biên cuối của vùng; bỏ điều kiện "tại vùng") và test đều lỗi.
+  - `paLayerGate.test.tsx`: công tắc ẩn lớp trong menu Lớp và hộp Chỉ báo.
+  - Bản kê SC0 có dòng `layer-priceAction`.
+- E2E `price-action-dock.e2e.mjs` thêm bước:
+  - công tắc bật: hộp Chỉ báo có lớp, lớp mặc định tắt, bật được, ảnh chart trước / sau khác nhau;
+  - công tắc tắt: hộp Chỉ báo không có lớp.
 
 ## 4. Tiêu chí nghiệm thu
 
