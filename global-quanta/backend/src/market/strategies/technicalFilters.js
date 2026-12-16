@@ -14,14 +14,22 @@ import { buildEvidence, marketContext, scanBaseBreakoutV2 } from "./baseBreakout
 import { CONVERGENCE_EVIDENCE_KV, CONVERGENCE_VERSION, convergenceEvidenceFresh, scanConvergenceV2 } from "./convergenceV2.js";
 import { SEPA_ENGINE, scanSepa } from "./sepaScan.js";
 import { PATTERN_EVIDENCE, PATTERNS_ENGINE, scanPatternUniverse } from "./patternScan.js";
+import { IHS_ENGINE, prepareIhs, scanIhs } from "./ihsV1.js";
 
 export const STRATEGY_IDS = Object.freeze(["camslim", "base-breakout", "convergence", "sepa", "patterns"]);
+/** Vai đầu vai ngược (IH3): chỉ quét khi công tắc FEATURE_IHS bật — tắt thì danh sách bộ lọc y như main. */
+export const IHS_STRATEGY_ID = "ihs";
+const ALL_STRATEGY_IDS = Object.freeze([...STRATEGY_IDS, IHS_STRATEGY_ID]);
+/** Danh sách bộ lọc theo công tắc (job quét 15:45 + route quét lại). */
+export function strategyIdsFor(features) {
+  return features?.ihs ? ALL_STRATEGY_IDS : STRATEGY_IDS;
+}
 /** Số phiên tối thiểu: MA200 + đỉnh 250 phiên của CAMSLIM. */
 export const STRATEGY_MIN_BARS = 260;
 export const STRATEGY_RANGE = "3y";
 export const strategyKvKey = (strategy) => `strategies:${strategy}`;
 /** Phiên bản engine của từng bộ lọc — bản lưu KV khác phiên bản (vừa deploy) thì quét lại. */
-export const STRATEGY_ENGINE = Object.freeze({ camslim: CS_ENGINE, "base-breakout": "screener-v2/S6", convergence: CONVERGENCE_VERSION, sepa: SEPA_ENGINE, patterns: PATTERNS_ENGINE });
+export const STRATEGY_ENGINE = Object.freeze({ camslim: CS_ENGINE, "base-breakout": "screener-v2/S6", convergence: CONVERGENCE_VERSION, sepa: SEPA_ENGINE, patterns: PATTERNS_ENGINE, ihs: IHS_ENGINE });
 
 const DISCLAIMER = "Bộ lọc kỹ thuật để tham khảo, không phải khuyến nghị đầu tư.";
 const LIQUIDITY_SESSIONS = 20;
@@ -100,7 +108,7 @@ function compareResults(strategy, a, b) {
  * @returns {Record<strategy, doc>}
  */
 export async function runTechnicalFilters(service, { seriesSource, loadSeries, strategies = STRATEGY_IDS, concurrency = 6, criteria = screenerCriteria(), withEvidence = true, now = Date.now } = {}) {
-  for (const s of strategies) if (!STRATEGY_IDS.includes(s)) throw failure(404, `Chiến lược không hợp lệ: ${s}.`);
+  for (const s of strategies) if (!ALL_STRATEGY_IDS.includes(s)) throw failure(404, `Chiến lược không hợp lệ: ${s}.`);
   if (typeof loadSeries !== "function" && typeof seriesSource?.prepare !== "function") throw failure(503, "Chưa cấu hình nguồn chuỗi giá điều chỉnh.");
 
   const universe = (await service.store.getKv("scanner:universe"))?.value?.tickers ?? [];
@@ -183,6 +191,10 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
       };
       continue;
     }
+    if (strategy === IHS_STRATEGY_ID) {
+      out.ihs = ihsDoc({ eligible, indexBars, market, dataAsOf, generatedAt, criteria, priceBasis, universeCount: universe.length, skipped, withEvidence });
+      continue;
+    }
     const results = [];
     const errors = [];
     const v1Signals = {};
@@ -238,6 +250,48 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
   return out;
 }
 
+// Vai đầu vai ngược (IH3): thứ tự hiển thị giống CAN SLIM — phá vỡ → chờ phá vỡ → sau phá vỡ → vượt đường cổ chưa qua 3% → …
+const IHS_RANK = { BREAKOUT: 0, SETUP: 1, POST_BREAKOUT: 2, WEAK_BREAKOUT: 3, FORMING: 4, EXTENDED: 5, TARGET: 6, FAILED: 7 };
+export const IHS_EVIDENCE = Object.freeze({
+  label: "Mô tả, chưa kiểm định",
+  reason: "Prereg IHS-r1 chưa đăng ký (docs/ihs). Kết quả chỉ để quan sát; không vào sổ tín hiệu, không vào Điểm Elite.",
+});
+
+/** Quét IHS trên các mã đã qua cổng giá / thanh khoản (cổng này thay G7 của đặc tả khi quét trực tiếp). */
+export function ihsDoc({ eligible, indexBars = [], market, dataAsOf, generatedAt, criteria, priceBasis, universeCount, skipped = [], withEvidence = true }) {
+  const results = [];
+  const errors = [];
+  for (const { item, bars, gate, priceBasis: basis } of eligible) {
+    try {
+      const S = prepareIhs(bars, indexBars);
+      const r = scanIhs(S, S.n - 1);
+      if (!r) continue;
+      const g = r.ihs;
+      results.push({
+        ticker: item.ticker, name: item.name ?? null, sector: item.sector ?? null,
+        status: r.status, statusLabel: g.statusLabel, date: S.date[S.n - 1], kind: g.kind, variant: g.variant,
+        metrics: { score: g.std ?? 0, std: g.std, close: S.C[S.n - 1], neck: g.neck, trigger: g.trigger, headDepthPct: g.headDepthPct, patternBars: g.patternBars, volRatio: g.breakout?.volRatio ?? null },
+        ihs: g,
+        liquidity: { price: gate.price, avgValue20: gate.avgValue20 }, priceBasis: basis, bars: bars.length,
+      });
+    } catch (error) {
+      errors.push({ ticker: item.ticker, reason: "INVALID_DATA", message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  results.sort((a, b) => (IHS_RANK[a.status] ?? 9) - (IHS_RANK[b.status] ?? 9) || (b.metrics.std ?? 0) - (a.metrics.std ?? 0) || a.ticker.localeCompare(b.ticker));
+  return {
+    strategy: IHS_STRATEGY_ID, engine: IHS_ENGINE, ...(withEvidence ? { evidence: IHS_EVIDENCE } : {}),
+    market: market ? { indexAsOf: market.lastDate, up: market.marketUp(dataAsOf), rule: "VN-Index đóng cửa trên EMA21", ribbon: market.ribbon?.(dataAsOf) ?? null } : null,
+    statusCounts: results.reduce((a, r) => ({ ...a, [r.status]: (a[r.status] ?? 0) + 1 }), {}),
+    kindCounts: results.reduce((a, r) => ({ ...a, [r.kind]: (a[r.kind] ?? 0) + 1 }), {}),
+    generatedAt, dataAsOf, source: "SSI Market Gateway · giá điều chỉnh cộng dồn", criteria, priceBasis,
+    universeCount, scannedCount: eligible.length - errors.length, resultCount: results.length,
+    results,
+    skipped: [...skipped, ...errors].sort((a, b) => a.ticker.localeCompare(b.ticker)),
+    disclaimer: DISCLAIMER,
+  };
+}
+
 async function storedConvergenceEvidence(store, nowMs) {
   const stored = (await store.getKv(CONVERGENCE_EVIDENCE_KV))?.value ?? null;
   if (convergenceEvidenceFresh(stored, nowMs)) return { ...stored.evidence, computedAt: stored.computedAt };
@@ -245,6 +299,6 @@ async function storedConvergenceEvidence(store, nowMs) {
 }
 
 export async function runTechnicalFilter(service, strategy, options = {}) {
-  if (!STRATEGY_IDS.includes(strategy)) throw failure(404, `Chiến lược không hợp lệ: ${strategy}.`);
+  if (!ALL_STRATEGY_IDS.includes(strategy)) throw failure(404, `Chiến lược không hợp lệ: ${strategy}.`);
   return (await runTechnicalFilters(service, { ...options, strategies: [strategy] }))[strategy];
 }

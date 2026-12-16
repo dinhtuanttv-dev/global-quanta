@@ -8,16 +8,18 @@
 //                      Mặc định TẮT: route trả 404, giao diện giữ tab "Rủi ro danh mục" như main. Cần thêm JOURNAL_KEK (xem docs/journal/README.md).
 //   FEATURE_CYCLE3D_PHA=1  (cần FEATURE_CYCLE3D bật) chi tiết một mã gửi thêm LỚP CẤU TRÚC (lõi v1.2: 11 pha con, vùng củng cố, kịch bản,
 //                      trục Y cấu trúc / Z động lượng, RS so VN-Index) và nạp 5 năm nến cho chi tiết. Mặc định TẮT: chi tiết y như main.
+//   FEATURE_IHS=1      bật bộ lọc Vai đầu vai ngược (IH3, 16/12/2026, docs/ihs): job scanStrategies quét thêm "ihs" (KV strategies:ihs),
+//                      route /api/market/strategies/ihs. Mặc định TẮT: route 404, danh sách bộ lọc + mọi kết quả khác y như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
@@ -85,6 +87,7 @@ const GATE_MSG = {
   cong0: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).",
   cycle3d: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).",
   journal: "Nhật ký chưa bật trên Gateway (FEATURE_JOURNAL).",
+  ihs: "Bộ lọc Vai đầu vai ngược chưa bật trên Gateway (FEATURE_IHS).",
 };
 /** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
 export function featureGate(features, key) {
