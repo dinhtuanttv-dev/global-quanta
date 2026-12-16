@@ -5,14 +5,16 @@ import { marketUrl } from "../services/marketDataClient";
 
 // journal (J1, 13/12/2026): tab Nhật ký — chỉ hiện khi Gateway báo journal === true; mặc định tắt (giữ tab Rủi ro danh mục như main).
 // ihs (IH5, 16/12/2026): tab con "Vai đầu vai ngược" trong CAN SLIM — chỉ hiện khi Gateway báo ihs === true; mặc định tắt (giống main).
-export interface MarketFeatures { cong0: boolean; cycle3d: boolean; journal: boolean; ihs: boolean }
-export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false, journal: false, ihs: false });
+// genieChatV2 / genieVoice (A1, 16/12/2026, docs/than-den/07): Thần Đèn hội thoại + micro — chỉ khi Gateway báo === true; micro cần cả hai.
+export interface MarketFeatures { cong0: boolean; cycle3d: boolean; journal: boolean; ihs: boolean; genieChatV2: boolean; genieVoice: boolean }
+export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false, journal: false, ihs: false, genieChatV2: false, genieVoice: false });
 
 const fetchFeatures = async (url: string): Promise<MarketFeatures> => {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return FEATURES_DEFAULT;
   const body = (await res.json().catch(() => ({}))) as Partial<MarketFeatures>;
-  return { cong0: body.cong0 !== false, cycle3d: body.cycle3d === true, journal: body.journal === true, ihs: body.ihs === true };
+  return { cong0: body.cong0 !== false, cycle3d: body.cycle3d === true, journal: body.journal === true, ihs: body.ihs === true,
+    genieChatV2: body.genieChatV2 === true, genieVoice: body.genieChatV2 === true && body.genieVoice === true };
 };
 
 export function useMarketFeatures(): MarketFeatures {
