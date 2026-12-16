@@ -96,6 +96,41 @@ if (!on) {
     await fullShot(`pa-dock-${TICKER}-W.png`);
   } else check(false, "không tìm thấy nút khung W");
 }
+// PA3: lớp Price Action trong hộp Chỉ báo (chỉ khi công tắc bật); bật lớp -> chart vẽ thêm (ảnh vùng chart khác trước khi bật).
+{
+  await p.locator('[data-testid="tf-menu-btn"]').first().click().catch(() => {});
+  await p.locator('[data-testid="tf-menu"] [data-tf="D"]').first().click().catch(() => {});
+  await p.waitForTimeout(2500);
+  const chart = p.locator('[role="application"][aria-label^="Biểu đồ"]').first();
+  const openPicker = async () => { await p.locator('[data-testid="indicators-btn"]:visible').first().click(); await p.locator('[data-testid="indicator-search"]').fill("price action"); await p.waitForTimeout(400); };
+  await openPicker();
+  const item = p.locator('[data-picker-layer="priceAction"]').first();
+  const has = (await item.count()) === 1;
+  if (!on) {
+    check(!has, "công tắc tắt: hộp Chỉ báo không có lớp Price Action");
+    await p.keyboard.press("Escape");
+  } else {
+    check(has, "hộp Chỉ báo có lớp Price Action");
+    if (has) {
+      check((await item.getAttribute("aria-pressed")) === "false", "lớp Price Action mặc định tắt");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(500);
+      const before = await chart.screenshot();
+      await openPicker();
+      await item.click(); await p.waitForTimeout(300);
+      check((await item.getAttribute("aria-pressed")) === "true", "bật được lớp Price Action");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(2500);
+      const after = await chart.screenshot();
+      check(!before.equals(after), "chart vẽ thêm lớp Price Action (ảnh trước / sau khác nhau)");
+      if (OUT) await chart.screenshot({ path: path.join(OUT, `pa-layer-${TICKER}-D.png`) });
+      await p.locator('[data-testid="tf-menu-btn"]').first().click().catch(() => {});
+      await p.locator('[data-testid="tf-menu"] [data-tf="W"]').first().click().catch(() => {});
+      await p.waitForTimeout(3000);
+      if (OUT) await chart.screenshot({ path: path.join(OUT, `pa-layer-${TICKER}-W.png`) });
+      // trả lại trạng thái tắt (lớp lưu theo tài khoản / máy)
+      await openPicker(); await item.click().catch(() => {}); await p.keyboard.press("Escape");
+    }
+  }
+}
 if (OUT) await p.screenshot({ path: path.join(OUT, `pa-dock-${TICKER}-page-${on ? "on" : "off"}.png`), fullPage: false });
 check(errs.length === 0, `không lỗi trang${errs.length ? `: ${errs.slice(0, 3).join(" | ")}` : ""}`);
 await browser.close();

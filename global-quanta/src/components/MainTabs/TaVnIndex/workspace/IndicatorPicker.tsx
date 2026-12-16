@@ -51,6 +51,7 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
   { key: "wyckoffProFailed", group: "method", desc: "Wyckoff Pro — hiện cả cấu trúc đã thất bại (cần bật Wyckoff Pro)", kw: "wyckoff pro that bai failed" },
   { key: "pring", group: "method", desc: "Mô hình giá (Pattern Scanner v2)", kw: "pring pattern mô hình" },
   { key: "structure", group: "method", desc: "Cấu trúc thị trường đa khung", kw: "mtf structure cấu trúc" },
+  { key: "priceAction", group: "method", desc: "Price Action (pa-book-2) — vùng hỗ trợ / kháng cự theo biên từng phiên, HH/HL/LH/LL, mẫu nến tại vùng, setup kích hoạt / cắt lỗ / mục tiêu · khung Ngày/Tuần (mô tả, PA-VOL-r1 không đạt)", kw: "price action pa pin bar inside bar hỗ trợ kháng cự setup vùng" },
   { key: "corporate", group: "method", desc: "Sự kiện quyền trên chart", kw: "corporate sự kiện quyền cổ tức" },
   { key: "elliottPro", group: "elliott", desc: "Elliott Pro (cây sóng + kịch bản)", kw: "elliott pro wave sóng" },
   { key: "elliottV4", group: "elliott", desc: "Elliott v4 — nhãn theo bậc, vô hiệu, vùng mục tiêu (thử nghiệm)", kw: "elliott v4 bậc degree wave sóng" },
@@ -63,11 +64,13 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, hidden }: {
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
   focus?: LayerKey | null;
+  /** Lớp ẩn khỏi danh mục (lớp sau công tắc tính năng đang tắt). */
+  hidden?: ReadonlySet<LayerKey>;
 }) {
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Group | "all">("all");
@@ -82,9 +85,9 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
   });
   const rows = useMemo(() => {
     const t = norm(q.trim());
-    return CATALOG.filter((c) => (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
+    return CATALOG.filter((c) => !hidden?.has(c.key) && (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
       && (!t || norm(`${LAYER_LABEL[c.key]} ${c.desc} ${c.kw}`).includes(t)));
-  }, [q, group, fav]);
+  }, [q, group, fav, hidden]);
   const cur = CATALOG.find((c) => c.key === sel) ?? null;
   return (
     <Modal open={open} onClose={onClose} title="Chỉ báo" testid="indicator-picker" wide>

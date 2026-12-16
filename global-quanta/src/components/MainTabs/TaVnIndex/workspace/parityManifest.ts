@@ -85,6 +85,7 @@ export const PARITY_MANIFEST = [
   LAYER("wyckoff", "Wyckoff · vùng nén (v2)", "Lớp & pane"), LAYER("corporate", "Sự kiện quyền ■", "Lớp & pane"),
   LAYER("pring", "Mô hình giá (Pring)", "Lớp & pane"), LAYER("wyckoffPro", "Wyckoff Pro (thử nghiệm · mô tả, 04/12)", "Lớp & pane"), LAYER("wyckoffProFailed", "Wyckoff Pro · cấu trúc thất bại (04/12)", "Lớp & pane"),
   LAYER("structure", "Cấu trúc MTF (lớp + bảng)", "Lớp & pane", false, "[data-testid=structure-panel]"),
+  LAYER("priceAction", "Price Action (pa-book-2 · sau FEATURE_PA_DOCK, 16/12)", "Lớp & pane"),
   LAYER("elliottPro", "Elliott Pro (lớp + chip 3 chế độ)", "Lớp & pane", false, "[data-testid=elliott-pro-chip]"),
   LAYER("elliottV4", "Elliott v4 (nhãn bậc tuyệt đối · vô hiệu · vùng mục tiêu)", "Lớp & pane"),
   LAYER("elliottMine", "Elliott của tôi (cách đếm chỉnh tay)", "Lớp & pane"),

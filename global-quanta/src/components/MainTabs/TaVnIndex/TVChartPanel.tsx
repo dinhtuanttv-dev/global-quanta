@@ -42,7 +42,7 @@ const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI"
   stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI", cci: "CCI", willr: "%R" };
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
-import { GQ_COLORS } from "../../../lib/ta-command-center/chart/scene";
+import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
 import { loadCloud, loadLocal, resolveOnLoad, saveLocal, syncDrawings } from "../../../lib/ta-command-center/chartDrawingsStore";
 import AISignalLogPanel from "./AISignalLogPanel";
 import TimeframeSelector from "./TimeframeSelector";
@@ -99,6 +99,10 @@ import { useStructureSummary } from "../../../hooks/useStructure";
 import { useMsGarchBands } from "../../../hooks/useMsGarchBands";
 import MsGarchCard from "./MsGarchCard";
 import PriceActionPanel from "./PriceActionPanel";
+import { usePriceAction } from "../../../hooks/usePriceAction";
+import { buildPaView } from "../../../lib/price-action/view.ts";
+import { venueLimitPct } from "../../../lib/price-action/market.ts";
+import { PA_LAYER_LABEL_BUDGET, priceActionSceneItems } from "../../../lib/ta-command-center/chart/priceActionScene";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { useStructure3, type Structure3Doc } from "../../../hooks/useStructure3";
 import Mtf3Panel from "./mtf3/Mtf3Panel";
@@ -266,6 +270,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const paDock = useMarketFeatures().paDock;
   const DOCK_TABS = useMemo(() => dockTabsFor(paDock), [paDock]);
   const dockTab = resolveDockTab(ws.dockTab, paDock);
+  // PA3: lớp Price Action chỉ có khi FEATURE_PA_DOCK bật (tắt = menu Lớp / hộp Chỉ báo / bảng lệnh y như main).
+  const hiddenLayers = useMemo<ReadonlySet<LayerKey>>(() => new Set<LayerKey>(paDock ? [] : ["priceAction"]), [paDock]);
   const cloudState = useCloudState();
   // A2: bố cục vừa đổi ở thiết bị khác (409) -> báo một lần.
   useEffect(() => { if (workspaceStore.notice) { toasts.push(workspaceStore.notice); workspaceStore.notice = null; } }, [cloudState]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -967,6 +973,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, [volumeExtras, ind, currentBars, ticker]);
   const sceneAvwap = useMemo(() => manualAvwap(currentBars, anchorFor) ?? volumeExtras?.avwap ?? null, [currentBars, anchorFor, volumeExtras]);
 
+  // PA3: lớp Price Action — cùng engine + cùng chọn lọc (buildPaView) với tab Price Action, trên chuỗi nến của khung D / W đang xem.
+  const paLayerTf: "D" | "W" | null = paDock && layerState?.priceAction && (timeframe === "D" || timeframe === "W") ? timeframe : null;
+  const paLayer = usePriceAction({ ticker, rawBars: paLayerTf === "W" ? weeklyBars : bars, priceBasis: dataContext?.priceBasis ?? null, timeframe: paLayerTf ?? "D", enabled: paLayerTf != null });
+  const paLayerItems = useMemo((): SceneItem[] => {
+    if (!paLayerTf || !paLayer.result || (!paLayer.instrumentsReady && !paLayer.instrumentsError)) return [];
+    const view = buildPaView(paLayer.result, paLayer.bars, Boolean(paLayer.closed), paLayerTf === "D" && paLayer.venue ? venueLimitPct(paLayer.venue) : null);
+    return priceActionSceneItems(paLayer.result, paLayer.bars, view, currentBars.map((b) => b.date));
+  }, [paLayerTf, paLayer.result, paLayer.bars, paLayer.closed, paLayer.venue, paLayer.instrumentsReady, paLayer.instrumentsError, currentBars]);
+
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
@@ -980,7 +995,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const pts = p.toolType === "fibTimeZone" ? [p.anchor] : p.toolType === "elliott" || p.toolType === "shape" ? p.points : [p.p1, p.p2];
     return pts.map((q) => ({ kind: "ring", t: q.date, price: q.price, color: p.locked ? GQ_COLORS.amber : GQ_COLORS.cyan, r: 5, width: 2 }));
   }, [primitives, selectedId]);
-  const scene = useMemo(() => (structureItems.length || selectionItems.length ? { ...baseScene, items: [...structureItems, ...baseScene.items, ...selectionItems] } : baseScene), [structureItems, baseScene, selectionItems]);
+  const scene = useMemo(() => (structureItems.length || selectionItems.length || paLayerItems.length
+    ? { ...baseScene, items: [...structureItems, ...paLayerItems, ...baseScene.items, ...selectionItems],
+      // PA3: lớp Price Action cần nhiều nhãn hơn mặc định (đỉnh/đáy + vùng + setup); chỉ nâng khi lớp đang có phần tử.
+      ...(paLayerItems.length ? { labelBudget: Math.max(baseScene.labelBudget ?? LABEL_BUDGET, PA_LAYER_LABEL_BUDGET) } : {}) }
+    : baseScene), [structureItems, paLayerItems, baseScene, selectionItems]);
   useEffect(() => { tvManagerRef.current?.setScene(scene); }, [scene]);
   // Thang mức giá trục phải + khoảng trống tương lai (nón dự báo / mũi tên kịch bản).
   useEffect(() => {
@@ -1370,7 +1389,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Bảng lệnh: mọi thao tác của phần chart.
   const commands = useMemo((): Command[] => {
     const list: Command[] = [];
-    for (const g of LAYER_GROUPS) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
+    for (const g of LAYER_GROUPS) for (const k of g.keys) if (!hiddenLayers.has(k)) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
     for (const p of PRESETS) list.push({ id: `preset-${p.id}`, group: "Preset", label: p.label, hint: p.hint, run: () => applyPreset(p.id) });
     if (ws.mine) list.push({ id: "preset-mine", group: "Preset", label: "Bố cục của tôi", run: () => applyPreset("mine") });
     list.push({ id: "open-indicators", group: "Chỉ báo", label: "Mở hộp Chỉ báo (tìm, bật / tắt, tham số)", run: () => { setPickerFocus(null); setPickerOpen(true); } });
@@ -1396,7 +1415,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       { id: "shortcuts", group: "Trợ giúp", label: "Danh sách phím tắt", keys: "?", run: () => setShortcutsOpen(true) },
     );
     return list;
-  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layerState, hiddenLayers, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // TA-T7 (D5): điện thoại (< 760px) — tối đa 2 pane chỉ báo mở, pane khác gập thành dải mỏng; thanh chip chọn pane mở.
   const compactMode = wsWidth > 0 && wsWidth < 760;
@@ -1486,7 +1505,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const layerPopover = layerState && (
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
       active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster")}>
-      <LayerMenu state={layerState} onToggle={toggleLayer} settings={settingsProps} />
+      <LayerMenu state={layerState} onToggle={toggleLayer} settings={settingsProps} hidden={hiddenLayers} />
     </Popover>
   );
   const objectsButton = (
@@ -2095,11 +2114,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{SHAPE_KINDS.map((k) => shapeButton(k, true))}</div>
         <div className="flex gap-1 mt-2">{editButtons}</div>
       </Modal>
-      {layerState && <IndicatorPicker open={pickerOpen} onClose={() => setPickerOpen(false)} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus} />}
+      {layerState && <IndicatorPicker open={pickerOpen} onClose={() => setPickerOpen(false)} state={layerState} onToggle={toggleLayer} settings={settingsProps} hidden={hiddenLayers} focus={pickerFocus} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
-        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} dense settings={settingsProps} />}
+        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} dense settings={settingsProps} hidden={hiddenLayers} />}
         <div className="flex flex-wrap gap-1 mt-2">{confluenceBtn}{structureBtn}</div>
       </Modal>
       <Modal open={sheet === "objects"} onClose={() => setSheet(null)} title="Đối tượng" sheet testid="sheet-objects">{objectList}</Modal>
