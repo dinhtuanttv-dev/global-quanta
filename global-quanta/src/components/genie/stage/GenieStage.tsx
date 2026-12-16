@@ -1,6 +1,6 @@
 // Sân khấu Thần Đèn (chunk tải lười). Máy trạng thái + cảnh canvas + khay điều ước + hỏi đáp dẫn đường + khói nói gì + Đèn nhớ.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
-import { AudioLines, BookCheck, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
+import { AudioLines, BookCheck, MessagesSquare, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
 import { EvidenceBadge } from "../../shared/glass";
 import { useTabNavigation } from "../../../lib/TabNavigationContext";
 import { tabOfSlug } from "../../../lib/mainNav";
@@ -19,6 +19,9 @@ import { Letterbox, LiquidDefs, Subtitle, liquidGlassSupported } from "./cine";
 import { morphCard, runTrail, trapTarget, wordTimes } from "./fx";
 import { digitText } from "../core/digits";
 import { AmbientAudio } from "../core/audio";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
+import { addTurn, settleTurn, type Turn } from "../core/thread";
+import { ChatThread } from "./ChatThread";
 
 const PREF = "gq:genie:prefs";
 // sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
@@ -32,7 +35,11 @@ function reducer(s: ReturnType<typeof initial>, e: SmEvent) { return step(s, e, 
 export default function GenieStage({ onClose, wishes, topbar }: { onClose: () => void; wishes: WishesDoc | null; topbar: TopbarSnapshot | null }) {
   const [sm, dispatch] = useReducer(reducer, Date.now(), initial);
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
-  const [panel, setPanel] = useState<"wishes" | "mood" | "ledger">("wishes");
+  const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread">("wishes");
+  // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
+  const { genieChatV2: chatV2 } = useMarketFeatures();
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const turnSeq = useRef(0);
   const [sub, setSub] = useState<{ text: string; src?: string } | null>(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,7 +65,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
 
   // Vòng đời: triệu hồi khi mở, nhịp TICK cho máy trạng thái.
   useEffect(() => { dispatch({ type: "SUMMON" }); const id = window.setInterval(() => dispatch({ type: "TICK" }), 400); return () => window.clearInterval(id); }, []);
-  useEffect(() => { if (sm.state === "dormant" && greeted.current) onClose(); }, [sm.state, onClose]);
+  // Đóng khi về "dormant" SAU KHI đã thức. Trước đây dựa vào cờ "đã chào" — khói offline thì không bao giờ chào nên không đóng được (sửa 16/12).
+  const woke = useRef(false);
+  useEffect(() => { if (sm.state !== "dormant") woke.current = true; else if (woke.current) onClose(); }, [sm.state, onClose]);
   useEffect(() => { dispatch({ type: "OFFLINE", offline: mood?.state === "offline" }); }, [mood?.state]);
 
   // Giọng nói trình duyệt vi-VN (Q6), mặc định tắt tiếng; luôn có phụ đề.
@@ -198,19 +207,27 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   }, [go, focusTicker, reduced]);
 
   const handle = useCallback((a: AskAnswer) => {
-    setTier(a.tier ?? null); sceneRef.current?.setTier(a.tier ?? null);
+    // C5: Chat v2 bỏ vòng sáng riêng của bậc C — bậc chỉ ghi bằng chữ trong lượt hỏi.
+    setTier(a.tier ?? null); sceneRef.current?.setTier(chatV2 ? null : a.tier ?? null);
     const src = a.sources.length ? `Nguồn: ${a.sources.map((s) => `${s.labelVi}${s.asOf ? ` (${ddmm(s.asOf)})` : ""}`).join(" · ")}` : undefined;
     say(a.text, src, a.genieState);
+    if (chatV2) return; // C6: không tự chuyển tab / panel; nút trong lượt hỏi làm việc đó khi người dùng bấm.
     if (a.focus?.panel) setPanel(a.focus.panel);
     else if (a.focus?.tab || a.focus?.ticker) window.setTimeout(() => guide(a.focus?.tab, a.focus?.ticker), Math.min(2600, 900 + a.text.length * 20));
-  }, [say, guide]);
+  }, [say, guide, chatV2]);
 
   const submit = async (e?: FormEvent, text?: string) => {
     e?.preventDefault();
     const question = (text ?? q).trim(); if (!question || busy) return;
     setQ(""); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
-    try { handle(await askGenie(question)); }
-    catch (err) { say(err instanceof Error ? err.message : "Tôi chưa trả lời được lúc này.", undefined, "idle"); }
+    const id = ++turnSeq.current;
+    if (chatV2) { setTurns((l) => addTurn(l, id, question)); setPanel("thread"); }
+    try { const a = await askGenie(question); if (chatV2) setTurns((l) => settleTurn(l, id, { answer: a })); handle(a); }
+    catch (err) {
+      const msg = err instanceof Error ? err.message : "Tôi chưa trả lời được lúc này.";
+      if (chatV2) setTurns((l) => settleTurn(l, id, { error: msg }));
+      say(msg, undefined, "idle");
+    }
     finally { setBusy(false); }
   };
 
@@ -221,10 +238,13 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     guide(undefined, t);
   };
   const awake = isAwake(sm.state);
+  // Đóng bảng phụ thì về hội thoại (Chat v2, đã có lượt hỏi) hoặc về khay điều ước như main.
+  const home = chatV2 && turns.length ? "thread" : "wishes";
 
   return (
     <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="Thần Đèn ĐĂNG" data-testid="genie-stage" onPointerMove={onPointer}>
-      <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={tier ?? undefined}>
+      <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={chatV2 ? undefined : tier ?? undefined}
+        data-chat={chatV2 ? "v2" : undefined} data-compact={chatV2 && turns.length > 0 ? "true" : undefined}>
         {liquid && <LiquidDefs />}
         {!reduced && <div className="gn-spec" aria-hidden />}
         <div className="genie-head">
@@ -232,8 +252,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           <span className="genie-title">ĐĂNG</span>
           <span className="genie-tagline">{TAGLINE_VI}</span>
           <span className="sp" />
-          <button type="button" className="genie-btn" aria-pressed={panel === "mood"} onClick={() => setPanel(panel === "mood" ? "wishes" : "mood")} data-testid="genie-mood-btn"><Wind aria-hidden /><span className="gb-label">Khói nói gì?</span></button>
-          <button type="button" className="genie-btn" aria-pressed={panel === "ledger"} onClick={() => setPanel(panel === "ledger" ? "wishes" : "ledger")} data-testid="genie-ledger-btn"><BookCheck aria-hidden /><span className="gb-label">Đèn nhớ</span></button>
+          {chatV2 && turns.length > 0 && <button type="button" className="genie-btn" aria-pressed={panel === "thread"} onClick={() => setPanel("thread")} data-testid="genie-thread-btn"><MessagesSquare aria-hidden /><span className="gb-label">Hội thoại</span></button>}
+          <button type="button" className="genie-btn" aria-pressed={panel === "mood"} onClick={() => setPanel(panel === "mood" ? home : "mood")} data-testid="genie-mood-btn"><Wind aria-hidden /><span className="gb-label">Khói nói gì?</span></button>
+          <button type="button" className="genie-btn" aria-pressed={panel === "ledger"} onClick={() => setPanel(panel === "ledger" ? home : "ledger")} data-testid="genie-ledger-btn"><BookCheck aria-hidden /><span className="gb-label">Đèn nhớ</span></button>
           <button type="button" className="genie-btn" aria-pressed={!prefs.muted} onClick={() => setPrefs((p) => ({ ...p, muted: !p.muted }))} aria-label={prefs.muted ? "Bật tiếng" : "Tắt tiếng"}>{prefs.muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}</button>
           <button type="button" className="genie-btn" data-testid="genie-sound-btn" aria-pressed={prefs.sound} onClick={() => setPrefs((p) => ({ ...p, sound: !p.sound }))} aria-label={prefs.sound ? "Tắt âm thanh nền" : "Bật âm thanh nền (tổng hợp, mặc định tắt)"} title={prefs.sound ? "Tắt âm thanh nền" : "Bật âm thanh nền"}><AudioLines aria-hidden /></button>
           <button type="button" className="genie-btn" aria-pressed={prefs.still} onClick={() => setPrefs((p) => ({ ...p, still: !p.still }))} aria-label={prefs.still ? "Bật hoạt ảnh" : "Tắt hoạt ảnh"}>{prefs.still ? <Play aria-hidden /> : <Pause aria-hidden />}</button>
@@ -246,13 +267,14 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           <div className="genie-ritual"><b>{ritual.labelVi}</b>{mood && <span>· {moodLine(mood.hue, mood.state)}</span>}</div>
         </div>
 
-        <div className="genie-sub" aria-live="polite" data-testid="genie-subtitle">
+        <div className="genie-sub" aria-live="polite" data-testid="genie-subtitle" hidden={chatV2 && panel === "thread" ? true : undefined}>
           {sub ? <Subtitle text={sub.text} src={sub.src} reduced={reduced} /> : sm.state === "summoning" ? "Đèn đang sáng dần…" : ""}
         </div>
 
         {panel === "wishes" && awake && <WishTray doc={wishes} onOpen={openTicker} onDecision={() => guide("quyet-dinh")} />}
         {panel === "mood" && <MoodPanel mood={mood ?? null} />}
         {panel === "ledger" && <LedgerPanel doc={ledger ?? null} />}
+        {chatV2 && panel === "thread" && <ChatThread turns={turns} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)} />}
 
         <form className="genie-dock" onSubmit={submit}>
           <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}

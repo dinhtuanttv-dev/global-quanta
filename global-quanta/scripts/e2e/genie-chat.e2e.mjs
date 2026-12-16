@@ -1,0 +1,105 @@
+// Thần Đèn hội thoại A3 (docs/than-den/07). Hai chế độ:
+//   GENIE_V2=1: /api/market/features báo genieChatV2:true; /api/genie/ask trả lời bằng CHÍNH mã Gateway (createGenieService, công tắc bật)
+//              chạy trên fixture prod 10/12/2026 — vì Gateway prod chưa bật cờ nên không có thẻ.
+//   GENIE_V2=0: cùng mã Gateway với công tắc TẮT (trả lời như main) → sân khấu phải y như main (tự dẫn đường, không có hội thoại).
+//   /ask và /features luôn trả cục bộ: không phụ thuộc giới hạn 30 lượt/giờ hay mạng tới Gateway thật.
+// Chạy: E2E_FAKE_SESSION=1 GENIE_V2=1|0 node scripts/e2e/genie-chat.e2e.mjs <URL bản dựng> [thư mục ảnh]
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+const require = createRequire(path.resolve("backend/package.json"));
+const { chromium } = require("playwright");
+const { createGenieService } = await import(pathToFileURL(path.resolve("backend/src/market/genie/genieService.js")).href);
+
+const BASE = process.argv[2] || "http://localhost:4331";
+const OUT = process.argv[3] || null;
+const V2 = process.env.GENIE_V2 === "1";
+const GW = /gateway-production-1da0\.up\.railway\.app/;
+const USER = /\/api\/(auth\/|market\/(watchlists|chart-state|elliott\/counts|elliott\/alerts|radar(?!\/signals)|workspace|screener-prefs|notes|alerts))/;
+const fails = [];
+const check = (ok, msg) => { console.log(`${ok ? "✔" : "✖"} ${msg}`); if (!ok) fails.push(msg); };
+if (process.env.E2E_FAKE_SESSION !== "1") { console.error("Cần E2E_FAKE_SESSION=1."); process.exit(2); }
+
+const FX = JSON.parse(fs.readFileSync(path.resolve("backend/test/fixtures/genie-prod-2026-12-10.json"), "utf8"));
+const svc = createGenieService({ getDecision: () => ({ decision: async () => JSON.parse(JSON.stringify(FX.decision)) }), getTopbar: async () => FX.topbar, getVnCloses: async () => [],
+  features: () => ({ genieChatV2: V2 }), log: { warn() {} } });
+
+const browser = await chromium.launch();
+async function run(viewport, tag) {
+  const ctx = await browser.newContext({ viewport });
+  await ctx.addInitScript(() => {
+    localStorage.setItem("gq_session_v2", JSON.stringify({ access_token: "e2e", refresh_token: "e2e", expires_at: Date.now() + 3_600_000, user: { id: "e2e", email: "e2e@local", admin: false, mustChangePassword: false } }));
+    localStorage.setItem("gq:genie:prefs", JSON.stringify({ muted: true, still: true, sound: false }));
+  });
+  await ctx.route(GW, async (route) => {
+    const req = route.request(), url = req.url();
+    const cors = { "access-control-allow-origin": req.headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-allow-headers": req.headers()["access-control-request-headers"] ?? "authorization,content-type", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" };
+    const json = (body) => route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    // Công tắc cố định (không phụ thuộc mạng tới Gateway thật — SWR không thử lại khi lỗi).
+    if (/\/api\/market\/features(\?|$)/.test(url)) return json({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: V2, genieVoice: false });
+    if (/\/api\/genie\/ask$/.test(url) && req.method() === "POST") return json(await svc.ask(JSON.parse(req.postData() ?? "{}").question ?? ""));
+    if (USER.test(url) || (req.method() !== "GET" && !/\/api\/genie\/ask$/.test(url))) return route.fulfill({ status: 404, headers: { ...cors, "content-type": "application/json" }, body: "{}" });
+    try {
+      const r = await route.fetch({ headers: { ...req.headers(), origin: "https://dinhtuan-ck.vercel.app" } });
+      await route.fulfill({ response: r, headers: { ...r.headers(), ...cors } });
+    } catch { await route.abort().catch(() => {}); }
+  });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(`${BASE}/?tab=tong-quan`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await p.locator('[data-testid="genie-lamp"]').waitFor({ timeout: 90_000 });
+  await p.waitForTimeout(1500);
+  await p.locator('[data-testid="genie-lamp"]').click();
+  const stage = p.locator('[data-testid="genie-stage"]');
+  await stage.waitFor({ timeout: 30_000 });
+  await p.waitForTimeout(2500);
+  const ask = async (text) => { await p.locator('[data-testid="genie-input"]').fill(text); await p.locator('[data-testid="genie-input"]').press("Enter"); };
+
+  if (V2) {
+    // Công tắc đến từ /api/market/features (SWR): sân khấu mở trước khi có kết quả thì chuyển sang hội thoại ngay sau đó.
+    await p.locator('.genie-stage[data-chat="v2"]').waitFor({ timeout: 15_000 }).catch(() => {});
+    check((await p.locator(".genie-stage").getAttribute("data-chat")) === "v2", `${tag}: sân khấu ở chế độ hội thoại`);
+    await ask("VPL thế nào?");
+    const card = p.locator('[data-testid="genie-card-VPL"]');
+    await card.waitFor({ timeout: 20_000 }).catch(() => {});
+    check(await card.isVisible(), `${tag}: thẻ VPL hiện trong hội thoại`);
+    const t = (await card.textContent()) ?? "";
+    check(/103\.100 đ/.test(t) && /THĂM DÒ/.test(t) && /MÔ TẢ/.test(t) && /QUY TẮC KINH NGHIỆM/.test(t), `${tag}: giá + nhãn bằng chữ (${t.replace(/\s+/g, " ").slice(0, 140)})`);
+    check(/Giá đóng cửa phiên 10\/12/.test(t) && /Rủi ro chính/.test(t), `${tag}: độ mới + rủi ro chính trên thẻ`);
+    check((await p.locator('[data-testid="genie-turn-tier"]').first().textContent())?.startsWith("Cách trả lời:") === true, `${tag}: cách trả lời ghi bằng chữ`);
+    check((await p.locator(".genie-stage").getAttribute("data-tier")) === null, `${tag}: không có vòng sáng bậc riêng (data-tier trống)`);
+    await p.waitForTimeout(4000);
+    check(await stage.isVisible(), `${tag}: không tự chuyển tab sau khi trả lời (sân khấu vẫn mở sau 4 giây)`);
+    await ask("Thị trường hôm nay?");
+    await p.locator('[data-testid="genie-card-market"]').waitFor({ timeout: 20_000 }).catch(() => {});
+    check(await p.locator('[data-testid="genie-card-market"]').isVisible(), `${tag}: thẻ thị trường hiện`);
+    check((await p.locator('[data-testid="genie-turn"]').count()) === 2, `${tag}: giữ lịch sử 2 lượt`);
+    const sceneH = (await p.locator(".genie-scene").boundingBox())?.height ?? 0;
+    check(sceneH > 0 && sceneH <= (tag === "mobile" ? 130 : 180), `${tag}: cảnh thu nhỏ sau câu hỏi (${Math.round(sceneH)} px)`);
+    if (OUT) {
+      await p.locator('[data-testid="genie-card-VPL"]').scrollIntoViewIfNeeded().catch(() => {});
+      await p.screenshot({ path: path.join(OUT, `genie-chat-v2-${tag}.png`) });
+    }
+    await p.locator('[data-testid="genie-turn-open"]').first().click();
+    await stage.waitFor({ state: "detached", timeout: 15_000 }).catch(() => {});
+    check((await stage.count()) === 0, `${tag}: bấm "Mở phân tích" mới dẫn đường và đóng sân khấu`);
+  } else {
+    check((await p.locator(".genie-stage").getAttribute("data-chat")) === null, `${tag}: công tắc tắt: không có chế độ hội thoại`);
+    await ask("VPL thế nào?");
+    await p.waitForTimeout(1500);
+    check((await p.locator('[data-testid="genie-thread"]').count()) === 0, `${tag}: công tắc tắt: không có danh sách lượt hỏi`);
+    check(((await p.locator('[data-testid="genie-subtitle"]').textContent()) ?? "").includes("VPL"), `${tag}: công tắc tắt: trả lời ở phụ đề như main`);
+    await stage.waitFor({ state: "detached", timeout: 20_000 }).catch(() => {});
+    check((await stage.count()) === 0, `${tag}: công tắc tắt: tự dẫn đường rồi đóng như main`);
+  }
+  check(errs.length === 0, `${tag}: không lỗi trang${errs.length ? `: ${errs.slice(0, 3).join(" | ")}` : ""}`);
+  await ctx.close();
+}
+await run({ width: 1440, height: 900 }, "desktop");
+await run({ width: 390, height: 844 }, "mobile");
+await browser.close();
+console.log(fails.length ? `\n${fails.length} lỗi` : "\nĐẠT");
+process.exit(fails.length ? 1 : 0);

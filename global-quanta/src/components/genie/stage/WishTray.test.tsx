@@ -38,6 +38,14 @@ describe("WishTray (R2–R8)", () => {
     act(() => { buttons(container, /Xem phân tích/)[0].click(); });
     expect(onOpen).toHaveBeenCalledWith("VPL");
   });
+  it("nhãn nguồn theo bảng chung (A3, R44): heuristic / failed không bị ghi thành THĂM DÒ", () => {
+    const doc = { ...DOC, wishes: [{ ...DOC.wishes[1], sources: [{ id: "q", labelVi: "Mức dừng", kind: "heuristic" as const }, { id: "f", labelVi: "Cổng tiền mặt", kind: "failed" as const }] }] };
+    const { container } = render(<WishTray doc={doc} onOpen={() => {}} onDecision={() => {}} />);
+    const chips = [...container.querySelectorAll(".genie-chip")].map((x) => x.textContent ?? "");
+    expect(chips[0]).toContain("QUY TẮC KINH NGHIỆM");
+    expect(chips[1]).toContain("KHÔNG ĐẠT");
+    expect(chips.join(" ")).not.toContain("THĂM DÒ");
+  });
   it("ngày 0 điều ước: hiện lý do + nút mở tab Quyết định", () => {
     const onDecision = vi.fn();
     const { container } = render(<WishTray doc={{ ...DOC, status: "NO_ZONE", wishes: [], reasonVi: "Không mã nào của Elite HL đang ở vùng mua. Hôm nay điều ước tốt nhất là không ước gì." }} onOpen={() => {}} onDecision={onDecision} />);

@@ -3,6 +3,7 @@ import { ArrowRight, TriangleAlert } from "lucide-react";
 import { EvidenceBadge } from "../../shared/glass";
 import type { WishesDoc } from "../core/types";
 import { ddmm } from "../core/lines";
+import { evidenceVi } from "../core/cards";
 
 const ORIGIN_VI = { added: "Mới vào Elite HL", backToZone: "Trở lại vùng mua", inZone: "Đang ở vùng mua" } as const;
 
@@ -31,7 +32,7 @@ export function WishTray({ doc, onOpen, onDecision }: { doc: WishesDoc | null; o
             <p className="genie-thesis">{w.thesisVi}</p>
             <div className="genie-srcs">
               {w.sources.map((s) => (
-                <span key={s.id} className="genie-chip">{s.labelVi}<EvidenceBadge kind={s.kind} label={s.kind === "evidence" ? "DỮ KIỆN" : s.kind === "descriptive" ? "MÔ TẢ" : "THĂM DÒ"} /></span>
+                <span key={s.id} className="genie-chip">{s.labelVi}<EvidenceBadge kind={s.kind} label={evidenceVi(s.kind)} /></span>
               ))}
             </div>
             <div className="genie-risk"><TriangleAlert aria-hidden /><span><b>Rủi ro chính:</b> {w.keyRiskVi}</span></div>
