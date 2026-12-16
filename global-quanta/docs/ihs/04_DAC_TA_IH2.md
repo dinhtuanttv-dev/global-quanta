@@ -116,7 +116,7 @@ Cân đối giá hai vai trong 1,5% (LMW) không bắt buộc. Nó chỉ là ti�
 ## 6. Mức giao dịch (đóng băng tại phiên phá vỡ)
 
 - **`trigger(t) = neck(t) × 1,03`.** Trong backtest không làm tròn theo bước giá, vì chuỗi đã điều chỉnh (§8.3). Khi hiển thị trực tiếp thì làm tròn lên theo bước giá danh nghĩa của sàn.
-- **Phiên phá vỡ `bo`:** phiên đầu tiên có `C[bo] ≥ trigger(bo)` và `C[bo−1] < trigger(bo−1)`.
+- **Phiên phá vỡ `bo`:** phiên đầu tiên có `C[bo] ≥ trigger(bo)`, `C[bo−1] < trigger(bo−1)` **và `C[bo] > C[bo−1]`** (bổ sung 16/12, xem §12: với đường cổ dốc xuống, mức phá vỡ tự trượt xuống dưới giá đứng yên; trường hợp đó không phải phá vỡ).
 - **Đóng băng tại `bo`:**
   - toàn bộ đối tượng mẫu: `i_ls`, `i_hd`, `i_rs`, đường cổ (hệ số), `trigger(bo)`, vùng mua `trigger(bo) × 1,05`, độ dài mẫu `bo − i_ls`, phân loại, biến thể;
   - ba mức dừng lỗ và mục tiêu bên dưới.
@@ -268,7 +268,25 @@ Bộ dò `ihsV1.js` (engine `ihs-1.0.0`) cài theo §1–§7, có các điểm c
 
 - **G7 ngưỡng 3 tỷ đồng mặc định TẮT trong bộ dò** (`IHS.minMedValue20 = 0`). Lý do: đơn vị giá của chuỗi đưa vào khác nhau (nghìn đồng ở VNDirect, đồng ở nguồn khác) và §8.3 còn mở về KL chưa điều chỉnh. Ngưỡng thanh khoản sẽ áp ở lớp vũ trụ mã của backtest IHS-r1 và ghi trong prereg. Điều kiện ≤ 10% phiên KL = 0 vẫn bật.
 - **Cụm vai (§5)** giới hạn bởi lần chạm đường cổ sát đầu nhất. Đáy nằm giữa lần chạm đó và đầu thuộc vùng đầu, không tính vào vai. Một đáy được tính là dạng vai khi thoả G4 và cao hơn đầu theo G2.
-- **Tiền lọc khi backtest** (`breakoutOnly`): chỉ xét phiên đóng cửa cao hơn 2 phiên trước. Phiên phá vỡ (đóng cửa vượt mức phá vỡ, phiên trước còn dưới) thường thoả điều kiện này; trường hợp bị bỏ sót sẽ được đếm khi so với chạy không tiền lọc ở bước đếm mẫu.
+- **Tiền lọc khi backtest** (`breakoutOnly`): chỉ xét phiên đóng cửa cao hơn phiên trước, đúng bằng điều kiện của phá vỡ. Bản đầu dùng "cao hơn 2 phiên trước" và bỏ sót 9 phiên so với chạy đầy đủ; sau khi sửa, hai cách chạy khớp hoàn toàn (0 phiên lệch trên 381.960 phiên).
 - **Trạng thái hiển thị sau phá vỡ** (`scanIhs`) dùng đúng đối tượng dò tại phiên `bo` và theo dõi tối đa 20 phiên.
 - **Đếm thử (không tính lợi nhuận)** trên ảnh chụp WY-r2, 21 mã khung Ngày, 59.284 phiên: 150 lần phá vỡ (72 Đáy, 43 Tiếp diễn, 35 Khác; 58 Complex). Ước tính chưa kiểm cho cả vũ trụ khoảng 0,6 lần / mã / năm. Số đếm chính thức sẽ chỉ lấy bộ phát triển 2013–2021.
 
+### 12.1 Bổ sung luật phá vỡ (16/12)
+
+- Khi so chạy có và không có tiền lọc trên bộ phát triển, có 9 phiên "phá vỡ" mà giá đóng cửa bằng phiên trước (ví dụ ACB 12/08/2020, NVB 15/11/2018, PAN 18/09/2017). Tất cả đều có đường cổ dốc xuống (độ dốc −0,18 đến −0,34): mức phá vỡ hạ dần rồi trượt xuống dưới giá đang đứng yên.
+- Theo Kibar, phá vỡ là giá đóng cửa vượt lên trên mức phá vỡ, nên trường hợp này không phải phá vỡ. Đã thêm điều kiện `C[bo] > C[bo−1]` (§6), kèm test tái hiện lỗi trên mã cũ.
+- Đây là sửa định nghĩa hình học, không dựa trên lợi nhuận. Số phá vỡ không đổi (871), vì mẫu được ghi nhận ở phiên tăng thật sau đó.
+
+### 12.2 Đếm mẫu bộ phát triển (chỉ đếm, không tính lợi nhuận)
+
+- **Dữ liệu:** giá điều chỉnh VNDirect qua đúng hàm `fetchVndStockAdjusted` của Gateway, tải từ máy cục bộ (không qua Gateway), **chỉ tới 31/12/2021**. Universe là 267 mã của Gateway hiện nay, nên có **chệch sống sót**: mã đã huỷ niêm yết không có mặt.
+- **Quy mô:** 267/267 mã tải được, 381.960 phiên.
+- **Kết quả:** 871 lần phá vỡ, mỗi cặp (mã, đầu) chỉ đếm một lần.
+  - Theo loại: 389 Đáy, 311 Tiếp diễn, 171 Khác.
+  - Theo biến thể: 541 Simple, 330 Complex. Theo bậc: 817 bậc Trung, 54 bậc Lớn.
+  - Theo năm: 2013: 25; 2014: 83; 2015: 61; 2016: 63; 2017: 98; 2018: 81; 2019: 96; 2020: 209; 2021: 155.
+- **Áp G7 xấp xỉ** (trung vị 20 phiên `adClose × 1000 × nmVolume` ≥ 3 tỷ đồng): còn 430 (187 Đáy, 166 Tiếp diễn, 77 Khác). Con số này lệch thấp với mã từng chia tách hoặc thưởng cổ phiếu (§8.3), nên số thật nằm giữa 430 và 871.
+- **KL phá vỡ ≥ 1,5× TB50:** 691/871 (79%). Nhóm KL thấp chỉ có khoảng 180 mẫu, nên kiểm IHS-H8 sẽ có độ chính xác thấp.
+- **Kết luận cho prereg:** với cấu hình mặc định (G3 8%, ngưỡng bậc Trung `max(5%, 2,5·ATR%)`), điều kiện n ≥ 100 đạt, kể cả khi tách Đáy / Tiếp diễn và áp G7 xấp xỉ. **Chưa đếm** các ô lưới chặt hơn (G3 10%, ngưỡng `max(7%, 3·ATR%)`); việc này để cho bước chấm lưới theo §8. Rủi ro chính là cụm thời gian: 2020–2021 chiếm 42% mẫu, nên prereg phải dùng danh mục theo lịch (calendar-time) và sai số chuẩn theo cụm ngày.
+- Lưu ý: tôi đã thấy số đếm của bộ phát triển trước khi viết prereg. Ngưỡng và lưới §8 đã chốt từ IH2 và không đổi theo số đếm này.

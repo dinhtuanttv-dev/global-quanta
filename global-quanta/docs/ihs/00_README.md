@@ -20,7 +20,7 @@ Nhãn hiện tại: **Mô tả, chưa kiểm định.** Nhãn này giữ nguyên
 | IH0 | Thư viện ý tưởng (thư mục này) | Xong 16/12 |
 | IH1 | Nguồn: T-031 (GPT, lỗi hạn mức → Claude tự làm), T-032 (Antigravity), Claude kiểm từng dòng | Xong 16/12 |
 | IH2 | Đặc tả khách quan: [04_DAC_TA_IH2.md](04_DAC_TA_IH2.md), Antigravity rà soát T-033 | Xong 16/12 |
-| IH3 | Bộ dò + hình học dùng chung + fixtures, sau công tắc riêng | Đang làm: bộ dò `backend/src/market/strategies/ihsV1.js` + 11 test xong 16/12; chưa nối route / công tắc |
+| IH3 | Bộ dò + hình học dùng chung + fixtures, sau công tắc riêng | Xong phần Gateway 16/12: bộ dò `ihsV1.js` + 12 test; nối vào quét bộ lọc sau `FEATURE_IHS` (mặc định tắt); đếm bộ phát triển 871 phá vỡ (đặc tả §12.2). Phần giao diện ở IH5 |
 | IH4 | Prereg IHS-r1 (phát triển / kiểm tra / khoá từ 2025), GPT rà soát trước khi khoá | Chưa |
 | IH5 | Giao diện theo khuôn Cốc tay cầm | Chưa |
 | IH6 | Chạy bộ khoá đúng một lần, cần câu cho phép đích danh | Chưa |

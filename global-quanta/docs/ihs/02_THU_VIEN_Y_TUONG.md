@@ -24,3 +24,4 @@
 | Ngày | Mã | Bộ dữ liệu | Việc | Kết quả | Ghi chú |
 |---|---|---|---|---|---|
 | 16/12/2026 | — | — | Lập thư viện, đọc 258 chart | — | IH0 |
+| 16/12/2026 | — | Bộ phát triển 2013–2021, 267 mã | Đếm phá vỡ `ihs-1.0.0` (không tính lợi nhuận) | 871 phá vỡ (430 khi áp G7 xấp xỉ); KL ≥ 1,5× ở 79% | Đặc tả §12.2. Sửa luật phá vỡ "giá phải tăng" (§12.1) |

@@ -180,7 +180,9 @@ function tryNeck(S, t, lv, piv, ls, pA, hd, pB, line, flat, opts) {
   }
   const recovered = C[t] >= L[rs] + IHS.recovery * depth(rs);
   let status;
-  if (recovered && C[t] >= trig(t) && C[t - 1] < trig(t - 1)) status = "BREAKOUT";
+  // Phá vỡ phải là giá ĐI LÊN: đóng cửa cao hơn phiên trước. Đường cổ dốc xuống làm mức phá vỡ tự trượt xuống dưới giá đứng yên —
+  // không tính là phá vỡ (đếm bộ phát triển 16/12: 9 trường hợp như vậy, xem đặc tả §6 / §12).
+  if (recovered && C[t] >= trig(t) && C[t - 1] < trig(t - 1) && C[t] > C[t - 1]) status = "BREAKOUT";
   else if (C[t] >= trig(t)) return null; // đã ở trên mức phá vỡ từ trước: thuộc theo dõi sau phá vỡ (scanIhs)
   else if (recovered && C[t] > neck(t)) status = "WEAK_BREAKOUT";
   else if (recovered && C[t] >= neck(t) * (1 - IHS.setupBand)) status = "SETUP";
@@ -223,7 +225,7 @@ function better(x, y) {
 function bestAt(S, t, opts = {}) {
   const { C } = S;
   if (t < IHS.minLen + 5) return null;
-  if (opts.breakoutOnly && !(C[t] > C[t - 1] && C[t] > C[t - 2])) return null; // tiền lọc: phá vỡ phải đóng cửa cao hơn 2 phiên trước
+  if (opts.breakoutOnly && !(C[t] > C[t - 1])) return null; // tiền lọc = đúng điều kiện "đóng cửa cao hơn phiên trước" của BREAKOUT
   const zz = zigzagCache(S);
   let best = null;
   for (const lv of IHS.levels) {

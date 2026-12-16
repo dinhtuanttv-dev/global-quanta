@@ -146,3 +146,17 @@ test("chạy được trên S của CAN SLIM (prepareCs) với kết quả giố
   assert.equal(b.ihs.trigger, a.ihs.trigger);
   assert.deepEqual(b.ihs.stops, a.ihs.stops);
 });
+
+test("đường cổ dốc xuống: giá đi ngang khi mức phá vỡ trượt xuống dưới giá KHÔNG phải phá vỡ (phải đóng cửa cao hơn phiên trước)", () => {
+  // pA 104 → pB 100 (đường cổ giảm ~0,1/phiên); vai phải hồi lên 97 rồi đứng yên 60 phiên. Mã cũ báo BREAKOUT ở phiên đứng yên.
+  const base = path(40, [...PRE.cont, [90, 15], [104, 15], [82, 20], [100, 20], [89, 15], [97, 12]]);
+  const closes = [...base, ...Array(60).fill(97)];
+  const S = prepareIhs(toBars(closes));
+  for (let t = base.length; t < S.n; t++) {
+    assert.notEqual(detectIhs(S, t)?.status, "BREAKOUT", `phiên ${t}: giá đi ngang`);
+    assert.equal(detectIhs(S, t, { breakoutOnly: true }), null);
+  }
+  // cùng hình, giá thật sự tăng qua mức phá vỡ → BREAKOUT
+  const up = prepareIhs(toBars([...base, 98, 99.5, 101.5]));
+  assert.equal(detectIhs(up, up.n - 1)?.status, "BREAKOUT");
+});
