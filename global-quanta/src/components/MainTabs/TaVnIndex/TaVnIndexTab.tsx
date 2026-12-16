@@ -17,6 +17,7 @@ import type { NoteFocus } from "./smartnote/PatternNotesBlock";
 import type { NoteSource } from "../../../hooks/usePatternNotes";
 import AIChartVisionTab from "./AIChartVision";
 import TechnicalFilterPanel from "./TechnicalFilterPanel";
+import IhsFilterPanel from "./ihs/IhsFilterPanel";
 import Cong0Panel from "./Cong0Panel";
 import Cycle3DPanel from "./Cycle3DPanel";
 import SepaPanel from "./SepaPanel";
@@ -84,6 +85,7 @@ export default function TaVnIndexTab() {
   useEffect(() => { if (mainSub === "filters") setFiltersOpened(true); }, [mainSub]);
   // Tab Chu kỳ 3D: chỉ khi Gateway bật FEATURE_CYCLE3D. Dựng khi mở lần đầu rồi giữ trong cây như Bộ Lọc.
   const features = useMarketFeatures();
+  const [csView, setCsView] = useState<"cup" | "ihs">("cup");
   const subs = MAIN_SUBS.filter((s) => s.id !== "cycle3d" || features.cycle3d);
   const [c3dOpened, setC3dOpened] = useState(false);
   useEffect(() => { if (mainSub === "cycle3d" && features.cycle3d) setC3dOpened(true); }, [mainSub, features.cycle3d]);
@@ -245,7 +247,20 @@ export default function TaVnIndexTab() {
                 {activeSubTab === "pattern" && (gw ? <PatternScannerPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Pattern Scanner v2"))}
                 {/* Hợp lưu v2 chạy trên Gateway (bộ lọc cũ của Project A đã gỡ khỏi tab — H4). */}
                 {activeSubTab === "convergence" && (gw ? <ConvergencePanelV2 onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Bộ lọc Hợp lưu v2"))}
-                {activeSubTab === "camslim" && <TechnicalFilterPanel strategy="camslim" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />}
+                {/* IH5: khi Gateway bật FEATURE_IHS, CAN SLIM có 2 tab con "Cốc tay cầm" | "Vai đầu vai ngược"; tắt -> y như main. */}
+                {activeSubTab === "camslim" && features.ihs && (
+                  <div role="tablist" aria-label="Mẫu hình CAN SLIM" className="flex gap-1 mb-2 text-[11px]" data-testid="cs-pattern-tabs">
+                    {([["cup", "Cốc tay cầm"], ["ihs", "Vai đầu vai ngược"]] as const).map(([k, label]) => (
+                      <button key={k} type="button" role="tab" aria-selected={csView === k} onClick={() => setCsView(k)} data-cs-view={k}
+                        className={`px-2.5 py-1 rounded-full border ${csView === k ? "border-white/30 bg-white/10 text-slate-100" : "border-white/10 text-slate-400 hover:text-slate-200"}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {activeSubTab === "camslim" && features.ihs && csView === "ihs"
+                  ? <IhsFilterPanel onSelectTicker={handleCandidateSelect} />
+                  : activeSubTab === "camslim" && <TechnicalFilterPanel strategy="camslim" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />}
                 {activeSubTab === "base-breakout" && <TechnicalFilterPanel strategy="base-breakout" onSelectTicker={handleCandidateSelect} onOpenVision={openVision} />}
                 {/* SEPA Minervini (SP4) — chiến lược "sepa" của Gateway; bảng phụ phân tích chuyên sâu theo sách. */}
                 {activeSubTab === "sepa" && (gw ? <SepaPanel onSelectTicker={handleCandidateSelect} onOpenVision={openVision} /> : needGw("Bộ lọc SEPA"))}
