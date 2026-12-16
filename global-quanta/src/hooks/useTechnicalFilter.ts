@@ -179,9 +179,10 @@ const fetcher = async (url: string): Promise<TechnicalFilterResponse> => {
   return body as TechnicalFilterResponse;
 };
 
-export function useTechnicalFilter(strategy: TechnicalFilterStrategy) {
+/** `enabled = false` -> không tải (SN5-C: chart chỉ tải khi đang vẽ mô hình của bộ lọc này; dùng chung bộ đệm với bảng). */
+export function useTechnicalFilter(strategy: TechnicalFilterStrategy, enabled = true) {
   const { data, error, isLoading, mutate } = useSWR<TechnicalFilterResponse>(
-    marketUrl(`/api/market/strategies/${strategy}`),
+    enabled ? marketUrl(`/api/market/strategies/${strategy}`) : null,
     fetcher,
     { refreshInterval: 5 * 60_000, revalidateOnFocus: false, dedupingInterval: 60_000 },
   );

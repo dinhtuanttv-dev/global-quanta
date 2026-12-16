@@ -80,6 +80,9 @@ import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
 import { patternFullSceneItems } from "../../../lib/ta-command-center/chart/patternFullScene";
 import { cupHandleSceneItems } from "../../../lib/ta-command-center/chart/cupHandleScene";
 import { sepaSceneItems } from "../../../lib/ta-command-center/chart/sepaScene";
+import { patternSketchSceneItems } from "../../../lib/ta-command-center/chart/patternSketchScene";
+import { patternSketchGeometry } from "../../../lib/ta-command-center/patternSketch/patternSketchGeometry";
+import { useTechnicalFilter } from "../../../hooks/useTechnicalFilter";
 import { sepaGeometry } from "../../../lib/ta-command-center/sepa/sepaGeometry";
 import { useSepa } from "../../../hooks/useSepa";
 import { cupConfluence } from "../../../lib/ta-command-center/cupHandle/cupConfluence";
@@ -896,6 +899,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // SN5-B: mô hình SEPA -> vẽ đủ lớp như SepaSketch của Bộ lọc, từ CÙNG hình học (sepaGeometry) trên dòng SEPA gốc;
   // chỉ tải tài liệu SEPA khi đang vẽ một mô hình SEPA (dùng chung bộ đệm với bảng SEPA).
   const sepaDoc = useSepa(noteDrawn?.source === "sepa").data;
+  // SN5-C: Base Breakout + CAN SLIM cũ (chưa có hình học cốc v2) -> vẽ đủ lớp như PatternSketch của Bộ lọc, từ CÙNG hình học.
+  const bbDoc = useTechnicalFilter("base-breakout", noteDrawn?.source === "base-breakout").data;
+  const csDoc = useTechnicalFilter("camslim", noteDrawn?.source === "camslim" && !noteDrawn.cup).data;
   const noteItems = useMemo(() => {
     if (!noteDrawn) return null;
     if (noteDrawn.source === "sepa") {
@@ -905,12 +911,20 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       const g = row ? sepaGeometry(closed, row) : null;
       if (g) return sepaSceneItems(g, closed);
     }
+    if (noteDrawn.source === "base-breakout" || (noteDrawn.source === "camslim" && !noteDrawn.cup)) {
+      const sym = ticker.toUpperCase(), bb = noteDrawn.source === "base-breakout";
+      const row = (bb ? bbDoc : csDoc)?.results.find((r) => r.ticker === sym && !r.pattern?.cup
+        && (bb ? `base-breakout:${r.base?.fromDate}` : `camslim:${r.pattern?.leftLipDate}`) === noteDrawn.id);
+      const closed = currentBars.filter((b) => !(b as { partial?: boolean }).partial);
+      const g = row ? patternSketchGeometry(closed, row, bb ? "base-breakout" : "camslim") : null;
+      if (g) return patternSketchSceneItems(g, closed);
+    }
     const ins = noteDrawn.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
     if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date));
     if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
       { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
     return noteSceneItems(noteDrawn);
-  }, [noteDrawn, insights, currentBars, sepaDoc, ticker]);
+  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker]);
   const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {
