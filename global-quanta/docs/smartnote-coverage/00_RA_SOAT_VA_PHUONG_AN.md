@@ -101,3 +101,11 @@ Thứ tự: A trước (dữ liệu đúng), B–F sau và độc lập nhau. M�
 - **Q1.** Pring chưa phá vỡ: bỏ đoạn kéo dài +5 phiên để giống bộ lọc (đề xuất), hay giữ?
 - **Q2.** Công tắc: đề xuất **không** dùng `FEATURE_*`, vì chỉ đổi hiển thị và chỉ vẽ khi bấm.
 - **Q3.** Bước SN5-A cần `railway up`. Mỗi lần triển khai cần câu cho phép riêng.
+
+## 6. Quyết định của người dùng (16/12/2026)
+
+- Duyệt phương án SN5 (A → F).
+- **Q1:** bỏ đoạn kéo dài +5 phiên của Pring chưa phá vỡ, vẽ giống bộ lọc.
+- **Q2:** không dùng công tắc `FEATURE_*`.
+- **Q3:** SN5-A làm trong PR nháp, chưa merge, chưa `railway up`.
+- **Yêu cầu bổ sung:** mô hình cốc tay cầm phải vẽ đúng đường cong nối các điểm (hiện bị lệch, chưa chuẩn). Việc này gộp vào SN5-A, phần giao diện.
