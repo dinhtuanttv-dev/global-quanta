@@ -1,0 +1,118 @@
+# Tab Price Action dưới chart Kỹ thuật (thay tab "Chỉ báo")
+
+Đặc tả PA0, ngày 16/12/2026. Chủ dự án duyệt phương án PA0–PA5 và các đề xuất Q1–Q3 ngày 16/12/2026.
+
+Mục tiêu: đưa bộ Price Action đang có ở tab Quyết định (Hồ sơ 360°) sang tab con dưới chart Kỹ thuật. Tab con này đổi tên thành **Price Action** và thay hẳn nội dung của tab "Chỉ báo" cũ. Đồng thời vẽ Price Action lên chart chính.
+
+## 1. Hiện trạng
+
+### 1.1 Engine `pa-book-2.0.0`
+
+Engine nằm ở `src/lib/price-action/` và chạy trên trình duyệt.
+
+| Phần | Tệp | Nội dung |
+|---|---|---|
+| Mẫu nến | `candlePatterns.ts` | 11 mẫu theo sách: nến xu hướng, đảo chiều, đảo chiều chủ chốt, đuối sức, pin bar, đảo chiều 2 thanh, đảo chiều 3 thanh, 3 nến hồi, inside bar, outside bar, NR7. Mỗi mẫu có vai trò: đảo chiều, tiếp diễn hoặc bối cảnh. |
+| Cấu trúc | `structure.ts` | Đỉnh/đáy chỉ xác nhận sau khi đủ nến bên phải, nên không nhìn trước. Nhãn HH/HL/LH/LL. Xu hướng gồm tăng, giảm, hỗn hợp, chưa xác định, kèm cờ "cấu trúc bị phá". |
+| Vùng | `zones.ts` | Hỗ trợ/kháng cự có trạng thái: đang hình thành, hiệu lực, bị phá, đổi vai, hết hạn. Có số lần chạm, số lần từ chối, độ mạnh. Biên vùng thay đổi theo phiên qua `boundsEvents`, truy vấn bằng `zoneBoundsAt`. |
+| Setup | `setups.ts` | 3 loại: đảo chiều tại hỗ trợ, đảo chiều tại kháng cự, tiếp diễn theo xu hướng. Có cả chiều mua và bán. Mỗi setup có mức kích hoạt, cắt lỗ, mục tiêu, cổng lời:lỗ ≥ 1,5 và khối lượng (RVOL ở phiên mẫu hình và phiên kích hoạt, tỉ lệ khối lượng phiên tăng/giảm). |
+| Khung lớn | `mtf.ts` | `alignHigherTimeframeTrend` và `combineTrendStates`. **Chưa có nơi nào dùng.** |
+| Thống kê | `backtest.ts` | `eventStudy`. **Chưa có nơi nào dùng.** |
+
+### 1.2 Nơi đang hiển thị
+
+- **Hồ sơ 360°** (tab Quyết định, khối Kỹ thuật): thẻ `PriceActionConfirmation.tsx`. Thẻ có 4 ô (cấu trúc, mẫu nến phiên cuối, khối lượng phiên cuối, sàn) và **một** setup mua.
+- **Phòng họp AI**: `evidenceBrain/priceObservation.ts` lấy Price Action làm bằng chứng, không hiển thị. Gateway chạy bản đóng gói `backend/src/market/vendor/evidenceRoom.mjs`.
+- Chart chính: chưa vẽ gì.
+
+### 1.3 Kiểm định
+
+Mọi phần hiển thị chỉ là mô tả, không phát tín hiệu mua.
+
+- **PA-VOL-r1: KHÔNG ĐẠT.** Ngoài mẫu 2021–10/2026, sau 10 phiên kém rổ −0,81%. Thêm điều kiện khối lượng còn kém hơn: −1,06% (t −7,4).
+- **PA-SMC-r1: KHÔNG ĐẠT.** Kết luận: trên cổ phiếu Việt Nam, khung ngày, "mua sau tín hiệu phá vỡ là mua đắt".
+
+Nhãn đọc từ `validation.ts`. Không tự đổi nhãn.
+
+### 1.4 Tab "Chỉ báo" cũ (dưới chart)
+
+Gồm thẻ RSI/MACD/ADX (`OscillatorPanel.tsx`) và thẻ MS-GARCH (`MsGarchCard.tsx`).
+
+Các thứ sau **không** thuộc tab này và giữ nguyên:
+- pane RSI/MACD/ADX trên chart;
+- nút "Chỉ báo" trên thanh công cụ (hộp chọn chỉ báo kiểu TradingView);
+- lớp MS-GARCH trên chart.
+
+### 1.5 Lỗi và điểm yếu đã thấy
+
+- **F1.** Trong giờ giao dịch, nến cuối chưa đóng. Engine khi đó bỏ nến cuối, nên phiên cuối của engine là phiên **trước**. Thẻ Hồ sơ 360° vẫn báo "XÁC NHẬN KỸ THUẬT" và "kích hoạt hôm nay" cho setup kích hoạt ở phiên trước. Phòng họp AI thì đòi nến đã đóng nên không bị lỗi này.
+  - Ví dụ ở mẫu kiểm tra: mã HNX lúc 14:00.
+  - PA1 giữ nguyên hành vi này (PA1 chỉ gom mã, không đổi đầu ra). Sửa ở PA2, kèm test lỗi trên mã cũ.
+- **F2.** Bước giá, biên độ, giờ đóng phiên và danh sách mã chỉ số được chép tay ở hai nơi (thẻ Hồ sơ 360° và Phòng họp AI). PA1 đã gom về một nơi.
+- **F3.** Thẻ Hồ sơ 360° chỉ hiện setup mua, chỉ khung ngày. Không có danh sách vùng, chuỗi đỉnh/đáy hay mẫu nến cũ.
+
+## 2. Quyết định (16/12/2026)
+
+| # | Câu hỏi | Chốt |
+|---|---|---|
+| Q1 | Thẻ MS-GARCH | Xoá khỏi tab. Lớp MS-GARCH vẫn bật được từ menu Lớp. |
+| Q2 | Công tắc | Đặt `FEATURE_PA_DOCK` trên Gateway. Khi tắt, tab vẫn là "Chỉ báo" như `main`. PA5 xoá hẳn phần cũ sau khi chủ dự án xem bản thật. Đặt biến cần câu cho phép riêng. |
+| Q3 | Kiểm định mới | Chưa làm. Ý tưởng ghi lại để sau: PA-r3 "mua tại hỗ trợ trước khi kích hoạt" (đảo ngược ngắn hạn). Cần bản đăng ký trước mới và chỉ dùng dữ liệu trước 2025. |
+
+Ràng buộc chung:
+- Không đổi công thức hay tham số của engine `pa-book-2`.
+- Lớp vẽ mặc định tắt và ghim theo ngày nến.
+- Nhãn "Mô tả, chưa kiểm định" và nhãn PA-VOL-r1 KHÔNG ĐẠT luôn hiện.
+
+## 3. Lộ trình
+
+| Bước | Nội dung | Trạng thái |
+|---|---|---|
+| **PA0** | Tài liệu này. | Xong (cùng PR với PA1) |
+| **PA1** | Gom một nguồn (chi tiết bên dưới). | Xong, chờ merge |
+| **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Chưa làm |
+| **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Chưa làm |
+| **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn. | Chưa làm |
+| **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Sau khi chủ dự án xem bản thật |
+
+**PA1, gom một nguồn:**
+- Thêm `lib/price-action/market.ts`: sàn, bước giá, biên độ, giờ đóng phiên 15:15, mã chỉ số, `analyzeMarketPriceAction`.
+- Thêm hook `hooks/usePriceAction.ts`: danh sách mã và sàn qua SWR (khoá cũ `market-universe-price-action`), lọc nến hỏng, chạy engine.
+- Hồ sơ 360° và Phòng họp AI dùng chung hai phần trên. Đã đóng gói lại `evidenceRoom.mjs`.
+
+**PA2, tab Price Action:** tab mang mã `priceaction`. Lựa chọn tab đã lưu `indicators` tự chuyển sang tab mới khi công tắc bật. Nội dung gồm:
+1. Bối cảnh: cấu trúc khung ngày và khung tuần (dùng `mtf.ts`), cờ cấu trúc bị phá, sàn và bước giá.
+2. Setup hiện hành, cả mua lẫn bán: mức kích hoạt, cắt lỗ, mục tiêu, lời:lỗ, khối lượng; nút "Vẽ lên chart".
+3. Bảng vùng đang hiệu lực: biên vùng, số chạm, số từ chối, độ mạnh, trạng thái, khoảng cách % tới giá.
+4. Dòng mẫu nến 20 phiên gần nhất. Bấm vào để nhảy tới nến.
+5. Chuỗi đỉnh/đáy gần nhất.
+6. Thống kê quá khứ trên chính mã đó (`eventStudy`), kèm nhãn PA-VOL-r1.
+
+Ngoài ra: sửa F1, và tab chạy trên đúng chuỗi nến của chart, nên dùng được cả khung ngày và khung tuần.
+
+**PA3, lớp vẽ "Price Action" trên chart:** khoá `priceAction`, mặc định tắt.
+- Hộp vùng lấy biên theo từng phiên, không nhìn trước.
+- Nhãn HH/HL/LH/LL tại đỉnh/đáy.
+- Dấu mẫu nến, chỉ vẽ mẫu nằm tại vùng hoặc đúng chiều xu hướng.
+- Với setup: đường kích hoạt, cắt lỗ, mục tiêu và dấu ▲/▼ tại phiên kích hoạt.
+- Thêm vào hộp Chỉ báo và menu Lớp.
+
+## 4. Tiêu chí nghiệm thu
+
+Mọi PR phải đạt:
+- `npx tsc --noEmit -p .` 0 lỗi;
+- `npm run lint:ui` không nâng trần;
+- `npx vitest run` (riêng `uiLint.test.ts` lỗi sẵn trên Windows);
+- `cd backend && npm test` 0 lỗi, 0 huỷ.
+
+Riêng PA1:
+- `market.test.ts` kiểm bước giá theo mốc, biên độ, giờ 15:14 và 15:15, ngày sai định dạng.
+- `analyzeMarketPriceAction` cho kết quả bằng engine gọi với context cũ.
+- Phòng họp AI: 24 trường hợp trùng mẫu chuẩn sinh từ `main` 6b2b0395 (`__fixtures__/priceObservation.main.json`).
+- Hồ sơ 360°: 18 trường hợp, so cả bằng chứng lẫn chữ hiển thị, trùng mẫu chuẩn từ `main` (`__fixtures__/priceActionCard.main.json`).
+- Đã thử làm hỏng mã (biên độ HOSE 8%, bước giá 500 đ, đổi nguồn) và test đều lỗi.
+- Bản đóng gói Gateway cũ và mới chạy bằng Node trên 36 trường hợp: 0 khác biệt.
+
+Từ PA2 trở đi:
+- Khi công tắc tắt, tab "Chỉ báo" y như `main`.
+- E2E trên production: tab và lớp vẽ hiện đúng, dùng mã có setup thật.
