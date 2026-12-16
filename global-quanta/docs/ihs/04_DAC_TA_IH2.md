@@ -235,11 +235,11 @@ Sổ tín hiệu và backtest chỉ dùng `BREAKOUT`.
   - nhãn kiểm định "Mô tả, chưa kiểm định".
 - Một hàm hình học dùng chung cho SVG bảng bộ lọc và chart. Ảnh chụp so sánh viết trước khi nối giao diện.
 
-## 10. Câu hỏi cần người dùng quyết
+## 10. Quyết định của người dùng (16/12/2026)
 
-1. **Vị trí hiển thị:** IHS là **tab riêng trong bộ lọc CAN SLIM** (cạnh Cốc tay cầm), hay **một mục mẫu hình mới** trong 2. Bộ Lọc?
-2. **Khung:** bản đầu chỉ khung ngày, khung tuần làm sau. Anh đồng ý không?
-3. **Khối lượng phá vỡ:** giữ đúng Kibar (không bắt buộc, chỉ ghi để kiểm H8), hay bắt buộc ≥ 1,5× như Cốc v2?
+1. **Vị trí hiển thị:** tab con riêng "Vai đầu vai ngược" trong bộ lọc CAN SLIM, cạnh "Cốc tay cầm". Dùng chung khuôn bảng, sketch, checklist và chart. Không sửa Cốc tay cầm v2.
+2. **Khung:** bản đầu chỉ dùng khung Ngày. Khung Tuần làm sau khi bản Ngày đã kiểm định.
+3. **Khối lượng phá vỡ:** không bắt buộc, đúng cách của Kibar. Tỉ lệ khối lượng được ghi lại để kiểm riêng giả thuyết IHS-H8.
 
 ## 11. Kiểm lại T-033 (Antigravity, 23 dòng, [`../reviews/T-033-ihs-dac-ta-agy.md`](../reviews/T-033-ihs-dac-ta-agy.md))
 
@@ -261,3 +261,14 @@ Sổ tín hiệu và backtest chỉ dùng `BREAKOUT`.
 | Lưới chưa liệt kê; chưa có thời hạn giữ lệnh; chia theo `bo`; tương quan chéo; chệch sống sót | Đúng | **Sửa** §6, §8 |
 | Phân loại: thứ tự ưu tiên, MA200 cần 220 phiên | Đúng | **Sửa** §4 |
 | Bước giá HOSE trước 09/2016 khác | Đúng, nhưng không còn dùng bước giá trong backtest | **Không cần sửa thêm** |
+
+## 12. Ghi chú cài đặt IH3 (16/12)
+
+Bộ dò `ihsV1.js` (engine `ihs-1.0.0`) cài theo §1–§7, có các điểm cần biết:
+
+- **G7 ngưỡng 3 tỷ đồng mặc định TẮT trong bộ dò** (`IHS.minMedValue20 = 0`). Lý do: đơn vị giá của chuỗi đưa vào khác nhau (nghìn đồng ở VNDirect, đồng ở nguồn khác) và §8.3 còn mở về KL chưa điều chỉnh. Ngưỡng thanh khoản sẽ áp ở lớp vũ trụ mã của backtest IHS-r1 và ghi trong prereg. Điều kiện ≤ 10% phiên KL = 0 vẫn bật.
+- **Cụm vai (§5)** giới hạn bởi lần chạm đường cổ sát đầu nhất. Đáy nằm giữa lần chạm đó và đầu thuộc vùng đầu, không tính vào vai. Một đáy được tính là dạng vai khi thoả G4 và cao hơn đầu theo G2.
+- **Tiền lọc khi backtest** (`breakoutOnly`): chỉ xét phiên đóng cửa cao hơn 2 phiên trước. Phiên phá vỡ (đóng cửa vượt mức phá vỡ, phiên trước còn dưới) thường thoả điều kiện này; trường hợp bị bỏ sót sẽ được đếm khi so với chạy không tiền lọc ở bước đếm mẫu.
+- **Trạng thái hiển thị sau phá vỡ** (`scanIhs`) dùng đúng đối tượng dò tại phiên `bo` và theo dõi tối đa 20 phiên.
+- **Đếm thử (không tính lợi nhuận)** trên ảnh chụp WY-r2, 21 mã khung Ngày, 59.284 phiên: 150 lần phá vỡ (72 Đáy, 43 Tiếp diễn, 35 Khác; 58 Complex). Ước tính chưa kiểm cho cả vũ trụ khoảng 0,6 lần / mã / năm. Số đếm chính thức sẽ chỉ lấy bộ phát triển 2013–2021.
+
