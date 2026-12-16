@@ -21,9 +21,9 @@ Nhãn hiện tại: **Mô tả, chưa kiểm định.** Nhãn này giữ nguyên
 | IH1 | Nguồn: T-031 (GPT, lỗi hạn mức → Claude tự làm), T-032 (Antigravity), Claude kiểm từng dòng | Xong 16/12 |
 | IH2 | Đặc tả khách quan: [04_DAC_TA_IH2.md](04_DAC_TA_IH2.md), Antigravity rà soát T-033 | Xong 16/12 |
 | IH3 | Bộ dò + hình học dùng chung + fixtures, sau công tắc riêng | Xong phần Gateway 16/12: bộ dò `ihsV1.js` + 12 test; nối vào quét bộ lọc sau `FEATURE_IHS` (mặc định tắt); đếm bộ phát triển 871 phá vỡ (đặc tả §12.2). Phần giao diện ở IH5 |
-| IH4 | Prereg IHS-r1 (phát triển / kiểm tra / khoá từ 2025), GPT rà soát trước khi khoá | Đang làm: [05_PREREG_IHS-r1.md](05_PREREG_IHS-r1.md) đã đăng ký 16/12, chưa chạy. Còn: script `backend/scripts/ihs-r1.mjs`, chụp dữ liệu + mã băm, GPT rà soát (T-034) |
-| IH5 | Giao diện theo khuôn Cốc tay cầm | Chưa |
-| IH6 | Chạy bộ khoá đúng một lần, cần câu cho phép đích danh | Chưa |
+| IH4 | Prereg IHS-r1 (phát triển / kiểm tra / khoá từ 2025), GPT rà soát trước khi khoá | Xong 16/12: [05](05_PREREG_IHS-r1.md) + Phụ lục A sau T-034; bộ kiểm tra **KHÔNG ĐẠT** ([06](06_KET_QUA_IHS-r1.md)) → chỉ mô tả vĩnh viễn |
+| IH5 | Giao diện theo khuôn Cốc tay cầm | Xong 16/12: tab "Vai đầu vai ngược" cạnh "Cốc tay cầm" trong CAN SLIM, chỉ hiện khi Gateway bật `FEATURE_IHS`. Lớp vẽ trên chart chính để sau |
+| IH6 | Chạy bộ khoá đúng một lần, cần câu cho phép đích danh | Không chạy: §9 chỉ chạy khi bộ kiểm tra ĐẠT |
 
 ## Luật
 

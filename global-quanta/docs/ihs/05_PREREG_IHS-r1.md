@@ -2,7 +2,7 @@
 
 - **Ngày đăng ký:** 16/12/2026, viết **trước** khi viết script backtest và trước khi xem bất kỳ con số lợi nhuận nào.
 - **Engine:** `backend/src/market/strategies/ihsV1.js`, `ihs-1.0.0`, tại commit `9f4cad58` (nhánh `research/ihs-r1`). Đặc tả: [04_DAC_TA_IH2.md](04_DAC_TA_IH2.md) (bản 2, có §12).
-- **Trạng thái:** ĐÃ ĐĂNG KÝ, CHƯA CHẠY. Nhãn bộ lọc giữ "Mô tả, chưa kiểm định" cho tới khi §9 và §10 cho kết quả.
+- **Trạng thái:** ĐÃ CHẠY 16/12/2026. Bộ kiểm tra **KHÔNG ĐẠT** (cổng b, c), xem [06_KET_QUA_IHS-r1.md](06_KET_QUA_IHS-r1.md). Quy tắc dừng §10: `ihs-1.x` giữ nhãn mô tả vĩnh viễn; bộ khoá không chạy.
 - Sau khi tệp này được commit, mọi thay đổi quy tắc ở §3–§8 phải là bản đăng ký mới (IHS-r2), có lý do ghi trước.
 
 ## 1. Câu hỏi và giả thuyết

@@ -254,7 +254,7 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
 const IHS_RANK = { BREAKOUT: 0, SETUP: 1, POST_BREAKOUT: 2, WEAK_BREAKOUT: 3, FORMING: 4, EXTENDED: 5, TARGET: 6, FAILED: 7 };
 export const IHS_EVIDENCE = Object.freeze({
   label: "Mô tả, chưa kiểm định",
-  reason: "Prereg IHS-r1 chưa đăng ký (docs/ihs). Kết quả chỉ để quan sát; không vào sổ tín hiệu, không vào Điểm Elite.",
+  reason: "IHS-r1 KHÔNG ĐẠT bộ kiểm tra 2022–2024 (16/12/2026, docs/ihs/06): danh mục theo lịch không dương, không hơn mua ngẫu nhiên có ý nghĩa. Chỉ mô tả vĩnh viễn; không vào sổ tín hiệu, không vào Điểm Elite.",
 });
 
 /** Quét IHS trên các mã đã qua cổng giá / thanh khoản (cổng này thay G7 của đặc tả khi quét trực tiếp). */
