@@ -80,12 +80,12 @@ Ràng buộc chung:
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
-| **PA0** | Tài liệu này. | Xong (cùng PR với PA1) |
-| **PA1** | Gom một nguồn (chi tiết bên dưới). | Xong, chờ merge |
-| **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Xong, chờ merge |
+| **PA0** | Tài liệu này. | Xong, LIVE 16/12 (#559) |
+| **PA1** | Gom một nguồn (chi tiết bên dưới). | Xong, LIVE 16/12 (#559, #561 sửa F4) |
+| **PA2** | Tab Price Action sau `FEATURE_PA_DOCK` (chi tiết bên dưới). | Xong, LIVE 16/12 (#560); công tắc bỏ ở PA5 |
 | **PA3** | Lớp vẽ "Price Action" trên chart (chi tiết bên dưới). | Xong, LIVE 16/12 (#562) |
-| **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn (chi tiết bên dưới). | Xong, chờ merge + `railway up` |
-| **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Xong, chờ merge (sau PA4) + `railway up` |
+| **PA4** | Cảnh báo từ thẻ setup: "đóng cửa vượt mức kích hoạt" và "thủng cắt lỗ", dùng trung tâm cảnh báo có sẵn (chi tiết bên dưới). | Xong, LIVE 16/12 (#563 + `railway up`) |
+| **PA5** | Xoá `OscillatorPanel` và `MsGarchCard` nếu không còn nơi dùng. Bỏ công tắc. | Xong, LIVE 16/12 (#564 + `railway up`) |
 
 **PA1, gom một nguồn:**
 - Thêm `lib/price-action/market.ts`: sàn, bước giá, biên độ, giờ đóng phiên 15:15, mã chỉ số, `analyzeMarketPriceAction`.
