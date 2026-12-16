@@ -17,7 +17,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Mô tả điều kiện bằng lời (trung tính). */
 export function conditionText(c: AlertCondition): string {
   switch (c.type) {
-    case "level": return `Giá ${c.side === "above" ? "≥" : "≤"} ${f(c.price)}${c.confirm ? " · kèm nến + KL ≥ 1,5× (cuối phiên)" : ""}`;
+    case "level": return `Giá ${c.side === "above" ? "≥" : "≤"} ${f(c.price)}${c.confirm ? " · kèm nến + KL ≥ 1,5× (cuối phiên)" : c.close ? " · theo giá đóng cửa (cuối phiên)" : ""}`;
     case "zone": return `Giá vào vùng ${f(c.low)}–${f(c.high)}`;
     case "line": return `Giá ${c.side === "above" ? "vượt lên trên" : "thủng xuống dưới"} đường ${f(c.a.price)} (${c.a.date}) → ${f(c.b.price)} (${c.b.date})${c.confirm ? " · kèm nến + KL ≥ 1,5× (cuối phiên)" : ""}`;
     case "ma": return `Giá ${c.side === "above" ? "vượt lên trên" : "thủng xuống dưới"} ${c.ma === "ema" ? "EMA" : "SMA"} ${c.period}`;

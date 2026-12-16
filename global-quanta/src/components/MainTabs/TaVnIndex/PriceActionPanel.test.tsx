@@ -73,3 +73,39 @@ describe("PriceActionPanel — chờ danh sách mã", () => {
     expect(document.querySelector('[data-testid="pa-dock-context"]')).toBeNull();
   });
 });
+
+describe("PA4 — cảnh báo từ thẻ setup", () => {
+  it("không truyền alerts -> không có nút (như PA2)", async () => {
+    await show();
+    expect(document.querySelectorAll('[data-testid="pa-dock-alerts"]').length).toBe(0);
+  });
+  it("khung ngày: setup đang chờ có nút kích hoạt + cắt lỗ; bấm gọi add đúng setup / vai trò; đã gắn -> tắt nút", async () => {
+    const add = vi.fn();
+    const armed = (_s: unknown, r: string) => r === "stop";
+    await show({ alerts: { add, armed, note: null } });
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="pa-dock-setup-row"]')];
+    const forming = rows.filter((r) => r.dataset.setupState === "forming");
+    expect(forming.length).toBeGreaterThan(0);
+    const trig = forming[0].querySelector<HTMLButtonElement>('[data-testid="pa-dock-alert-trigger"]')!;
+    const stop = forming[0].querySelector<HTMLButtonElement>('[data-testid="pa-dock-alert-stop"]')!;
+    expect(trig.disabled).toBe(false);
+    expect(stop.disabled).toBe(true);
+    expect(stop.textContent).toContain("Đã gắn");
+    await act(async () => { trig.click(); });
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add.mock.calls[0][0].state).toBe("forming");
+    expect(add.mock.calls[0][1]).toBe("trigger");
+    for (const r of rows.filter((x) => x.dataset.setupState === "triggered")) expect(r.querySelector('[data-testid="pa-dock-alert-trigger"]')).toBeNull();
+  });
+  it("chưa đăng nhập: nút tắt + ghi lý do; khung tuần: chỉ ghi 'chỉ khung Ngày'", async () => {
+    await show({ alerts: { add: vi.fn(), armed: () => false, note: "Cần đăng nhập" } });
+    const b = document.querySelector<HTMLButtonElement>('[data-testid="pa-dock-alert-trigger"], [data-testid="pa-dock-alert-stop"]')!;
+    expect(b.disabled).toBe(true);
+    expect(document.querySelector('[data-testid="pa-dock-alerts"]')!.textContent).toContain("Cần đăng nhập");
+    cleanup();
+    await show({ timeframe: "W", alerts: { add: vi.fn(), armed: () => false, note: null } });
+    expect(document.querySelectorAll('[data-testid="pa-dock-alerts"]').length).toBe(0);
+    expect(q("pa-dock-buy").textContent + q("pa-dock-sell").textContent).toContain("Cảnh báo chỉ cho khung Ngày");
+  });
+});
+

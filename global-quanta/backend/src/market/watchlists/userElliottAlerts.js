@@ -45,7 +45,9 @@ function sanitizeCondition(c) {
   if (!c || typeof c !== "object") return null;
   if (c.type === "level") {
     const price = num(c.price);
-    return price && (c.side === "above" || c.side === "below") ? { type: "level", price, side: c.side, ...(c.confirm === true ? { confirm: true } : {}) } : null;
+    // PA4 (16/12/2026): close = chỉ kiểm theo giá đóng cửa (sau phiên), KHÔNG đòi khối lượng — như setup Price Action (kích hoạt / vô hiệu theo giá đóng cửa).
+    return price && (c.side === "above" || c.side === "below")
+      ? { type: "level", price, side: c.side, ...(c.confirm === true ? { confirm: true } : {}), ...(c.close === true && c.confirm !== true ? { close: true } : {}) } : null;
   }
   if (c.type === "zone") {
     const a = num(c.low), b = num(c.high);
@@ -304,9 +306,9 @@ export function createElliottAlertEvaluator({ store, service, send, patterns = n
           await fire(r, { ...a, condition: res.next }, res.message, Number(q?.price ?? q?.close) || 0, t);
           continue;
         }
-        const confirm = a.condition.confirm === true;
-        // Kèm xác nhận nến + KL: chỉ kiểm sau phiên (giá ATC); không xác nhận: chỉ trong phiên.
-        if (!force && (confirm ? !post : !live)) continue;
+        const confirm = a.condition.confirm === true, atClose = confirm || a.condition.close === true;
+        // Kèm xác nhận nến + KL, hoặc chỉ theo giá đóng cửa (PA4): chỉ kiểm sau phiên (giá ATC); còn lại: chỉ trong phiên.
+        if (!force && (atClose ? !post : !live)) continue;
         const price = Number(q?.price ?? q?.close);
         if (!Number.isFinite(price) || price <= 0) continue;
         if (a.lastFiredAt && t.getTime() - Date.parse(a.lastFiredAt) < a.cooldownMin * 60_000) continue;
@@ -317,7 +319,7 @@ export function createElliottAlertEvaluator({ store, service, send, patterns = n
         }
         const m = conditionMet(a.condition, price, today, { maValue });
         if (!m.met) continue;
-        let confirmText = "";
+        let confirmText = atClose && !confirm ? " · giá đóng cửa" : "";
         if (confirm) {
           const avg = await avgVol20(a.symbol, today), vol = Number(q?.totalVolume);
           if (!(avg > 0) || !(vol >= 1.5 * avg)) continue;
