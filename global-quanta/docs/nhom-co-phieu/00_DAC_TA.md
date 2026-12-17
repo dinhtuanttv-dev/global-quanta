@@ -55,7 +55,7 @@ Mọi số liệu gắn nhãn **"Mô tả, chưa kiểm định"**. Nhãn chỉ 
 | Thanh khoản (trung vị 20 phiên GTGD) | ≥ 50 tỷ / 10–50 / 5–10 / 1–5 / < 1 tỷ | |
 | Sàn | HOSE / HNX / UPCoM / Gốc HNX | Theo mục 4 |
 | Nhóm dẫn dắt | Ngân hàng ("nhóm vua") | ICB cấp 2 Banks |
-| Room ngoại | Hết room / Gần hết room | Hết room: `foreignRoom ≤ 0`. Gần hết room: room / số cổ phiếu < 2 % |
+| Room ngoại | Hết room / Gần hết room | Hết room: `foreignRoom ≤ 0` **và** có giao dịch khối ngoại trong 60 phiên gần nhất (sửa 17/12: SSI trả room = 0 cho mã không có số liệu; bản đầu đếm 1.532/1.809 mã là hết room). Gần hết room: room / số cổ phiếu < 2 % |
 
 ### Hai phạm vi tính
 
@@ -122,3 +122,10 @@ Giao diện hiện số bản ghi, trung bình, tỷ lệ thắng và trạng th
 - Nhóm quy mô dùng số cổ phiếu **hiện tại** cho cả lịch sử của chỉ số nhóm. Chuỗi lịch sử có thiên lệch sống sót, nên chỉ dùng để mô tả. Sổ ghi tiến không bị lỗi này vì mỗi bản ghi lấy đúng thành phần ở ngày ghi.
 - Rổ chỉ số chỉ có bản hiện tại cho tới khi kho lưu trữ hằng ngày (mục 3) đủ dài.
 - `market_daily` chỉ có từ 09/2025, nên RS130 và RRG tuần có ít điểm.
+
+## 10. Kiểm trên dữ liệu thật (17/12/2026, phiên 16/12)
+
+- 1.809 mã, 298 phiên từ 07/10/2025; rổ VNMID / VNSML lấy được từ SSI.
+- **Số cổ phiếu chỉ có cho khoảng 425 mã** (KV `matrix:shares` chỉ phủ universe Trading Matrix). Nhóm Lớn / Vừa / Nhỏ xếp hạng trên các mã đó, nên nhóm Siêu nhỏ thiếu nhiều mã. Giao diện có cảnh báo.
+- **Sửa lỗi:** nhóm rỗng từng hiện RS và RRG giả, vì chỉ số phẳng bị so với VN-Index. Nay mọi số liệu của nhóm rỗng để trống.
+- **Điểm yếu đã biết của H5 (giữ nguyên vì prereg đã chốt):** trung vị 60 phiên của tỷ lệ chạm trần thường bằng 0, nên nhóm nhỏ chỉ cần 1 mã chạm trần là đạt 5 %. Ứng viên NG-r2 có thể thêm điều kiện tối thiểu 2 mã chạm trần.

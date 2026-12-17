@@ -211,3 +211,24 @@ test("công tắc FEATURE_STOCK_GROUPS: mặc định tắt -> route 404 disable
   assert.equal(featureGate(readFeatureFlags({}), "stockGroups").body.disabled, true);
   assert.equal(featureGate(readFeatureFlags({ FEATURE_STOCK_GROUPS: "1" }), "stockGroups"), null);
 });
+
+test("dữ liệu thật 17/12: nhóm rỗng không có RS / RRG giả (chỉ số phẳng so VN-Index)", () => {
+  const m = market({ N: 60, T: 450 });
+  const P = panelOf(m), t = P.T - 1, bench = alignBench(P, m.bench);
+  const ind = groupIndicators(P, t, [], { bench, stats: classifyAt(P, t, ctxOf(m)).stats, marketValue: 1, marketValue20: 1 });
+  assert.equal(ind.n, 0);
+  assert.equal(ind.thin, true);
+  for (const h of [5, 20, 65, 130]) { assert.equal(ind.rs[h], null); assert.equal(ind.ret[h], null); }
+  assert.equal(ind.rrg, null);
+  assert.deepEqual(ind.spark, []);
+});
+
+test("dữ liệu thật 17/12: room = 0 mà không có giao dịch khối ngoại 60 phiên là THIẾU SỐ LIỆU, không phải hết room", () => {
+  const m = market({ N: 20, T: 80 });
+  // S05: room 0 + có giao dịch khối ngoại (hết room thật). S06: room 0, không bao giờ có giao dịch khối ngoại (SSI trả 0 = không có số liệu).
+  for (const rows of m.days) { const r = rows.find((x) => x.symbol === "S06"); r.foreignRoom = 0; r.foreignBuyVal = 0; r.foreignSellVal = 0; }
+  const P = panelOf(m), c = classifyAt(P, P.T - 1, ctxOf(m));
+  const het = c.all.get("ROOM_HET").map((s) => P.symbols[s]);
+  assert.ok(het.includes("S05"));
+  assert.ok(!het.includes("S06"));
+});
