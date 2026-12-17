@@ -44,6 +44,7 @@
 | PR-05 | Điều hướng 4 + 1 tab; bỏ thanh neo 10 mục | URL cũ vẫn mở đúng |
 | PR-05 (đã làm) | Tab con: Tổng quan · Sự kiện và tin · Mô hình và giả thuyết (mới, `macroView=model`, chứa `MacroCenterTab`: nhiệt kế, ma trận, chế độ, kịch bản, báo cáo tháng, nguồn) · Tác động ngành & cổ phiếu · Hỏi đáp xúc tác. Bỏ thanh neo 10 mục; Tổng quan có nút sang Mô hình. id tab giữ nguyên nên `macroView=radar/impact/chat` cũ mở đúng | `ChatXucTacTab.nav.test.tsx` (5/8 đỏ trên mã cũ, 3 còn lại là test giữ URL cũ); E2E 13/13 desktop + mobile |
 | PR-06 | Tổng quan theo A | 1920px và 390px, không tràn ngang |
+| PR-06 (đã làm) | Tầng 1: `MacroStatus` "Vĩ mô Việt Nam" + chip kỳ mới nhất / cập nhật / số cũ / nguồn chậm / giá ngày lỗi (cùng khoá SWR, không gọi thêm) + miễn trừ, rồi bản tin trong nước. Tầng 2: 6 thẻ Nhịp vĩ mô (tên không còn bị cắt "…" trên 390px). Tầng 3: AI + CTCK 8/12 cạnh mốc công bố 4/12 (điện thoại: mốc lên trước). Tin vĩ mô đóng sẵn, chỉ tải khi mở. Giữ id `mh-brief` cho tab Thế giới | `MacroOverview.test.tsx` (4/5 đỏ trên MacroHub cũ); E2E 13/13 ở 1920px + 390px |
 | PR-07 | Hồi quy, đếm lại màu và chữ | `tsc`, `vitest`, `lint:ui`, E2E hai kích thước |
 
 ## Số đếm khi bắt đầu (17/12)
