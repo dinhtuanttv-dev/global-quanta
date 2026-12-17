@@ -581,6 +581,19 @@ router.get("/groups", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=120");
   res.json(doc);
 }));
+// Radar dẫn dắt ngành A-r1 (FEATURE_SECTOR_RADAR): dựng sau job Top 20 lúc 16:10; chưa có bản -> chạy Top 20 một lần (khoá 10 phút).
+router.get("/sector-radar", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "sectorRadar")) return;
+  let doc = await rt.sectorRadar?.latest();
+  if (!doc && rt.jobs?.buildAlphaTop20) {
+    await rt.service.cache.wrap("radar:build", 10 * 60_000, () => rt.jobs.buildAlphaTop20()).catch(() => null);
+    doc = await rt.sectorRadar?.latest();
+  }
+  if (!doc) { res.status(503).json({ error: "Chưa dựng được Radar dẫn dắt ngành (chạy sau Top 20 lúc 16:10 ngày giao dịch)." }); return; }
+  res.set("Cache-Control", "public, max-age=120");
+  res.json(doc);
+}));
 router.get("/cong0-summary", handle((req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "cong0")) return;

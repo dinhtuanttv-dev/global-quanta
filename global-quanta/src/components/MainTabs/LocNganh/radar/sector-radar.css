@@ -1,0 +1,7 @@
+/* Radar dẫn dắt ngành A-r1 — bổ sung cho stock-groups.css; token QUANTA UI, không màu viết cứng. */
+.ra-bar { display: inline-block; width: 48px; height: 6px; border-radius: 999px; background: var(--q-surface-3); vertical-align: middle; overflow: hidden; }
+.ra-bar-fill { display: block; height: 100%; background: var(--q-accent); }
+.ra-role { display: inline-block; margin-right: 4px; font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--q-accent); color: var(--q-text); }
+.ra-part { display: inline-block; min-width: 72px; color: var(--q-text-2); }
+.ra-gap { margin-top: 10px; }
+.ra-more { margin-top: 8px; }
