@@ -153,21 +153,84 @@ export const watchlistActions = {
     }));
     return added;
   },
-  removeTicker: (ticker: string) => update((s) => mapActive(s, (l) => ({ ...l, tickers: l.tickers.filter((t) => t !== ticker) }))),
-  toggle: (ticker: string) => update((s) => mapActive(s, (l) => ({
-    ...l, tickers: l.tickers.includes(ticker) ? l.tickers.filter((t) => t !== ticker) : l.tickers.length < MAX_WATCHLIST_TICKERS ? [...l.tickers, ticker] : l.tickers,
-  }))),
+  /** Bỏ mã khỏi danh mục đang chọn (bỏ luôn ghim). Trả bản cũ của danh mục để hoàn tác bằng restoreTicker. */
+  removeTicker: (ticker: string): Watchlist | null => {
+    const s = read();
+    return watchlistActions.removeFrom(s.activeId, ticker);
+  },
+  /** Đưa một mã đã bỏ về đúng vị trí, ghim và ghi chú cũ, giữ nguyên các thay đổi khác từ lúc bỏ (hoàn tác). */
+  restoreTicker: (before: Watchlist, ticker: string): boolean => {
+    let restored = false;
+    update((s) => ({ ...s, lists: s.lists.map((l) => {
+      if (l.id !== before.id || l.tickers.includes(ticker) || l.tickers.length >= MAX_WATCHLIST_TICKERS || !before.tickers.includes(ticker)) return l;
+      restored = true;
+      const tickers = [...l.tickers];
+      tickers.splice(Math.min(before.tickers.indexOf(ticker), tickers.length), 0, ticker);
+      const wasPinned = (before.pinned ?? []).indexOf(ticker);
+      const pinned = [...(l.pinned ?? [])];
+      if (wasPinned >= 0 && !pinned.includes(ticker)) pinned.splice(Math.min(wasPinned, pinned.length), 0, ticker);
+      const oldNote = before.notes?.[ticker];
+      const notes = oldNote && !l.notes?.[ticker] ? { ...(l.notes ?? {}), [ticker]: oldNote } : l.notes;
+      return { ...l, tickers, pinned, ...(notes ? { notes } : {}) };
+    }) }));
+    return restored;
+  },
+  /** Thêm/bỏ một mã ở danh mục đang chọn (bỏ thì bỏ luôn ghim). Trả kết quả để giao diện báo khi đủ 60 mã. */
+  toggle: (ticker: string): "added" | "removed" | "full" => {
+    let result: "added" | "removed" | "full" = "full";
+    update((s) => mapActive(s, (l) => {
+      if (l.tickers.includes(ticker)) { result = "removed"; return { ...l, tickers: l.tickers.filter((t) => t !== ticker), pinned: (l.pinned ?? []).filter((t) => t !== ticker) }; }
+      if (l.tickers.length >= MAX_WATCHLIST_TICKERS) return l;
+      result = "added";
+      return { ...l, tickers: [...l.tickers, ticker] };
+    }));
+    return result;
+  },
   clear: () => update((s) => mapActive(s, (l) => ({ ...l, tickers: [] }))),
   setNote: (ticker: string, note: string | null) => update((s) => mapActive(s, (l) => {
     const notes = { ...(l.notes ?? {}) };
     if (note && note.trim()) notes[ticker] = note.trim(); else delete notes[ticker];
     return { ...l, notes };
   })),
+  /** Ghim / bỏ ghim (chỉ mã đang có trong danh mục; thứ tự ghim = thứ tự bấm). Dọn luôn ghim của mã đã bỏ từ trước. */
   togglePin: (ticker: string) => update((s) => mapActive(s, (l) => {
-    const pinned = new Set(l.pinned ?? []);
-    if (pinned.has(ticker)) pinned.delete(ticker); else pinned.add(ticker);
-    return { ...l, pinned: [...pinned] };
+    const pinned = (l.pinned ?? []).filter((t) => l.tickers.includes(t));
+    if (pinned.includes(ticker)) return { ...l, pinned: pinned.filter((t) => t !== ticker) };
+    if (!l.tickers.includes(ticker)) return { ...l, pinned };
+    return { ...l, pinned: [...pinned, ticker] };
   })),
+};
+
+/**
+ * Thứ tự hiển thị chung cho chip và bảng: mã ghim trước (theo thứ tự bấm ghim), rồi phần còn lại giữ nguyên thứ tự đưa vào.
+ * Bỏ qua ghim của mã không còn trong danh sách (ghim cũ do bản trước để lại).
+ */
+export function pinnedFirst<T>(items: T[], pinned: string[] | undefined, key: (item: T) => string): T[] {
+  if (!pinned?.length) return items;
+  const byKey = new Map(items.map((i) => [key(i), i]));
+  const head = pinned.filter((t, i) => byKey.has(t) && pinned.indexOf(t) === i).map((t) => byKey.get(t)!);
+  const set = new Set(pinned);
+  return [...head, ...items.filter((i) => !set.has(key(i)))];
+}
+
+/** Lần bỏ mã gần nhất, để hiện thông báo "Hoàn tác" trong vài giây. */
+export interface WatchlistUndo { ticker: string; listName: string; before: Watchlist; at: number }
+let lastUndo: WatchlistUndo | null = null;
+const undoListeners = new Set<() => void>();
+const emitUndo = () => undoListeners.forEach((cb) => cb());
+export const watchlistUndo = {
+  get: (): WatchlistUndo | null => lastUndo,
+  subscribe: (cb: () => void) => { undoListeners.add(cb); return () => { undoListeners.delete(cb); }; },
+  /** Ghi lại lần bỏ để có thể hoàn tác. */
+  push: (before: Watchlist, ticker: string) => { lastUndo = { ticker, listName: before.name, before, at: Date.now() }; emitUndo(); },
+  clear: () => { if (lastUndo) { lastUndo = null; emitUndo(); } },
+  /** Hoàn tác lần bỏ gần nhất; trả true nếu đã đưa mã về. */
+  undo: (): boolean => {
+    const u = lastUndo;
+    if (!u) return false;
+    lastUndo = null; emitUndo();
+    return watchlistActions.restoreTicker(u.before, u.ticker);
+  },
 };
 
 /** Mọi mã trong mọi danh mục (Radar dùng để giữ "xoá khỏi danh mục thì xoá khỏi Radar"). */
@@ -189,5 +252,5 @@ export function useWatchlists() {
 
 /** Chỉ dùng trong test. */
 export function resetWatchlistsForTest() {
-  memory = null; cachedRaw = null; cachedState = DEFAULT;
+  memory = null; cachedRaw = null; cachedState = DEFAULT; lastUndo = null;
 }

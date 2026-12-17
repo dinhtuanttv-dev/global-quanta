@@ -7,7 +7,9 @@ import { ScannerEvidence } from "./ScannerEvidence";
 import { useMarketQuotesStream } from "../../../hooks/useMarketQuotesStream";
 import VolumeAnalysisPanel from "./VolumeAnalysisPanel";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
-import { useWatchlists } from "../../../hooks/useWatchlists";
+import { MAX_WATCHLIST_TICKERS, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
+import WatchlistTickerMenu from "./WatchlistTickerMenu";
+import WatchlistUndoToast from "./WatchlistUndoToast";
 import { useScannerBasket, type Basket } from "../../../hooks/useScannerBasket";
 import ScannerToolbar, { type GroupBy } from "./ScannerToolbar";
 import WatchlistBar, { BasketSummary } from "./WatchlistBar";
@@ -35,7 +37,7 @@ function DetailRow({ ticker, colSpan = SCANNER_COLUMNS }: { ticker: string; colS
       <td colSpan={colSpan} className="p-0">
         {isMarketGatewayEnabled()
           ? <VolumeAnalysisPanel symbol={ticker} />
-          : <div className="p-3 text-[10px] text-slate-400 font-sans">Phân tích khối lượng cần Market Gateway (đang tắt bằng VITE_MARKET_GATEWAY_ENABLED=false).</div>}
+          : <div className="p-3 text-[11px] text-slate-400 font-sans">Phân tích khối lượng cần Market Gateway (đang tắt bằng VITE_MARKET_GATEWAY_ENABLED=false).</div>}
       </td>
     </tr>
   );
@@ -136,23 +138,35 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   }, [scanSectorFocus, ladder.data, pickSector, setBasket]);
   const [groupBy, setGroupBy] = useState<GroupBy>("none");
   const watchlists = useWatchlists();
-  const toggleStar = watchlists.toggle;
   const starredSet = useMemo(() => new Set(watchlists.active.tickers), [watchlists.active.tickers]);
-  const onStar = useCallback((ticker: string) => toggleStar(ticker), [toggleStar]);
+  // C1 (17/12/2026): bấm sao chỉ mở menu của mã; thêm / ghim / ghi chú / bỏ mã đều là lựa chọn trong menu, bỏ mã có Hoàn tác.
+  const [starMenuTicker, setStarMenuTicker] = useState<string | null>(null);
+  const onStar = useCallback((ticker: string) => setStarMenuTicker((cur) => (cur === ticker ? null : ticker)), []);
+  const closeStarMenu = useCallback(() => setStarMenuTicker(null), []);
+  const { active: activeList, add: addTickers, togglePin, setNote, removeTicker } = watchlists;
+  const renderStarMenu = useCallback((ticker: string) => {
+    const inList = activeList.tickers.includes(ticker);
+    return (
+      <WatchlistTickerMenu ticker={ticker} listName={activeList.name} inList={inList}
+        pinned={inList && (activeList.pinned ?? []).includes(ticker)} note={activeList.notes?.[ticker] ?? null}
+        full={!inList && activeList.tickers.length >= MAX_WATCHLIST_TICKERS} testId={`star-menu-${ticker}`}
+        onAdd={() => addTickers([ticker])} onTogglePin={() => togglePin(ticker)} onSaveNote={(v) => setNote(ticker, v)}
+        onRemove={() => { const before = removeTicker(ticker); if (before) watchlistUndo.push(before, ticker); }}
+        onAnalyze={() => toggleRow(ticker)} analyzeOpen={expandedTicker === ticker} onClose={closeStarMenu} />
+    );
+  }, [activeList, addTickers, togglePin, setNote, removeTicker, toggleRow, expandedTicker, closeStarMenu]);
   const gatewayReady = usedSource === "gateway";
   // Nguồn dự phòng (Project A) không có rổ VN30 -> hiển thị Tất cả.
   const effectiveBasket: Basket = !gatewayReady && basket === "VN30" ? "ALL" : basket;
   const basketData = useScannerBasket(items, effectiveBasket, watchlists.active.tickers);
-  const pinnedSet = useMemo(() => new Set(watchlists.active.pinned ?? []), [watchlists.active.pinned]);
+  const pinnedList = watchlists.active.pinned;
   const activeSort = mode === "board" ? boardSort : scanSort;
   const filteredItems = useMemo(() => {
     const list = sectorScope ? basketData.items.filter((i) => sectorScope.tickers.has(i.ticker)) : industries.size ? basketData.items.filter((i) => industries.has(industryOf(i))) : basketData.items;
     if (activeSort) return sortItems(list, activeSort);
-    // Danh mục: mã đã ghim lên đầu (giữ thứ tự Siêu Quét trong từng phần).
-    return effectiveBasket === "WATCHLIST" && pinnedSet.size
-      ? [...list.filter((i) => pinnedSet.has(i.ticker)), ...list.filter((i) => !pinnedSet.has(i.ticker))]
-      : list;
-  }, [basketData.items, industries, sectorScope, effectiveBasket, pinnedSet, activeSort]);
+    // Danh mục: mã đã ghim lên đầu theo thứ tự bấm ghim, giống hàng chip phía trên (phần còn lại giữ thứ tự Siêu Quét).
+    return effectiveBasket === "WATCHLIST" ? pinnedFirst(list, pinnedList, (i) => i.ticker) : list;
+  }, [basketData.items, industries, sectorScope, effectiveBasket, pinnedList, activeSort]);
 
   // Tìm mã trên thanh trên -> đưa mã vào tầm nhìn: nếu đang bị lọc thì về "Tất cả"; mã ngoài danh sách quét CHỈ được
   // thêm vào danh mục khi người dùng chọn rõ "＋ Thêm vào ★ Danh mục" (TOPBAR T3); rồi mở phân tích khối lượng của mã.
@@ -252,18 +266,20 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
             {mode === "board" && <p>Tổng GT theo tỷ đồng. ĐTNN mua / bán (khối lượng) lấy từ ảnh chụp REST của SSI — luồng giá trực tiếp không mang khối ngoại, nên trong phiên số này là của lần tải trước (ô mờ, rê chuột xem giờ). Không hiện giá trung bình vì nguồn đang trả trùng giá cao.</p>}
           </div>}
           {effectiveBasket === "WATCHLIST" && (
-            <WatchlistBar notFound={basketData.notFound} insufficient={basketData.insufficient} loading={basketData.loading} gatewayReady={gatewayReady} />
+            <WatchlistBar notFound={basketData.notFound} insufficient={basketData.insufficient} loading={basketData.loading} gatewayReady={gatewayReady}
+              onAnalyze={toggleRow} expandedTicker={expandedTicker} />
           )}
           {sectorScope && <button type="button" onClick={() => setSectorScope(null)} data-testid="scan-sector-chip" className="ov-chip mb-2">✕ Đang lọc ngành ICB: {sectorScope.name}</button>}
           {(effectiveBasket !== "ALL" || industries.size > 0 || sectorScope) && <BasketSummary items={filteredItems} title={basketTitle} />}
-          {effectiveBasket === "VN30" && basketData.loading && <div className="text-[10px] text-slate-500 mb-2">Đang tải rổ VN30…</div>}
-          {basketData.customError ? <div className="text-[10px] text-rose-400 mb-2">Không chấm điểm được mã ngoài universe: {basketData.customError instanceof Error ? basketData.customError.message : String(basketData.customError)}</div> : null}
+          {effectiveBasket === "VN30" && basketData.loading && <div className="text-[11px] text-slate-500 mb-2">Đang tải rổ VN30…</div>}
+          {basketData.customError ? <div className="text-[11px] text-rose-400 mb-2">Không chấm điểm được mã ngoài universe: {basketData.customError instanceof Error ? basketData.customError.message : String(basketData.customError)}</div> : null}
           <div ref={scrollRef} className={`scan-frame ${overflow ? "is-overflow" : ""}`} data-fit={fit} data-testid="scan-frame">
             {mode === "board" ? (
               <PricingBoard
                 sections={sections ?? [["", filteredItems]]} grouped={Boolean(sections)}
                 quotes={board.quotes} flash={board.flash} now={board.now}
                 expandedTicker={expandedTicker} starred={starredSet} onToggle={toggleRow} onStar={onStar} observe={observe}
+                starMenuTicker={starMenuTicker} renderStarMenu={renderStarMenu}
                 selectedTicker={selectedTicker} onSelect={onSelect} renderDetail={renderDetail} emptyText={emptyText}
                 fit={fit} levels={narrow ? 3 : view.levels} narrow={narrow} sort={boardSort} onSort={onBoardSort}
                 depth={view.depth} sessionLive={Boolean(session?.live)}
@@ -271,13 +287,14 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
             ) : (
               <ScannerTable sections={sections ?? [["", filteredItems]]} grouped={Boolean(sections)} liveQuotes={liveQuotes} expandedTicker={expandedTicker}
                 starred={starredSet} selectedTicker={selectedTicker} onToggle={toggleRow} onStar={onStar} onSelect={onSelect} observe={observe}
+                starMenuTicker={starMenuTicker} renderStarMenu={renderStarMenu}
                 sort={scanSort} onSort={onScanSort} narrow={narrow} renderDetail={renderDetail}
                 emptyText={filteredItems.length === 0 && !basketData.loading ? emptyText : null} />
             )}
           </div>
         </div>
       </section>
-
+      <WatchlistUndoToast />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { MoreHorizontal, PencilLine, Pin, X } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { watchlistSyncStatus } from "../../../lib/watchlistSync";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
-import { MAX_WATCHLIST_TICKERS, parseTickerInput, useWatchlists } from "../../../hooks/useWatchlists";
+import { MAX_WATCHLIST_TICKERS, parseTickerInput, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
+import WatchlistTickerMenu from "./WatchlistTickerMenu";
 import { basketSummary } from "./scannerTaxonomy";
 
 const fmt1 = (v: number | null) => (v === null ? "—" : v.toFixed(1));
@@ -12,7 +13,7 @@ export function BasketSummary({ items, title }: { items: SieuQuetStockItem[]; ti
   const s = basketSummary(items);
   if (!s.n) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-slate-400 mb-2 px-2 py-1 rounded" style={{ background: "rgba(34,211,238,0.05)", border: "1px solid rgba(34,211,238,0.12)" }}>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400 mb-2 px-2 py-1 rounded" style={{ background: "rgba(34,211,238,0.05)", border: "1px solid rgba(34,211,238,0.12)" }}>
       <span className="text-slate-100 font-semibold">{title}</span>
       <span>{s.n} mã{s.outside ? ` (${s.outside} ngoài universe)` : ""}</span>
       <span>Smart TB <b className="text-slate-100">{fmt1(s.avgSmart)}</b></span>
@@ -30,9 +31,14 @@ export function BasketSummary({ items, title }: { items: SieuQuetStockItem[]; ti
 /**
  * Quản lý danh mục tự chọn ngay trên bảng (OG2 05/12/2026, docs/overview-glass/00 §2 B9 — chuẩn kính):
  * hàng 1 = chọn danh mục + menu "⋯" (tạo / đổi tên / xoá) · ô thêm mã; hàng 2 = chip CHỈ có mã (ghim = chấm vàng, có ghi chú = chấm trắng,
- * lỗi dữ liệu = viền đỏ ⚠). Bấm chip mở menu nhỏ: ghim / ghi chú / bỏ khỏi danh mục — thay 3 biểu tượng trên mỗi chip trước đây.
+ * lỗi dữ liệu = viền đỏ ⚠). Bấm chip mở đúng menu như khi bấm ★ trong bảng (C1 17/12/2026): ghim / ghi chú / phân tích / bỏ khỏi
+ * danh mục kèm Hoàn tác. Thứ tự chip = thứ tự bảng: mã ghim trước theo thứ tự bấm ghim.
  */
-export default function WatchlistBar({ notFound, insufficient, loading, gatewayReady }: { notFound: string[]; insufficient: string[]; loading: boolean; gatewayReady: boolean }) {
+export default function WatchlistBar({ notFound, insufficient, loading, gatewayReady, onAnalyze, expandedTicker = null }: {
+  notFound: string[]; insufficient: string[]; loading: boolean; gatewayReady: boolean;
+  /** Mở / đóng phân tích khối lượng của mã trong bảng. */
+  onAnalyze?: (ticker: string) => void; expandedTicker?: string | null;
+}) {
   const wl = useWatchlists();
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -45,7 +51,7 @@ export default function WatchlistBar({ notFound, insufficient, loading, gatewayR
   useEffect(() => {
     if (!menu && !openChip) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element)?.closest?.(".wl-pop, .wl-menu-btn, .wl-chip")) { setMenu(false); setOpenChip(null); }
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as Element)?.closest?.(".wl-pop, .wl-menu-btn, .wl-chip")) { setMenu(false); if (e instanceof KeyboardEvent) setOpenChip(null); }
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -64,7 +70,7 @@ export default function WatchlistBar({ notFound, insufficient, loading, gatewayR
     setText("");
   };
 
-  const tickers = [...wl.active.tickers].sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a)));
+  const tickers = pinnedFirst(wl.active.tickers, wl.active.pinned, (t) => t);
   return (
     <div className="wl-bar" data-testid="watchlist-bar">
       <div className="wl-head">
@@ -105,20 +111,16 @@ export default function WatchlistBar({ notFound, insufficient, loading, gatewayR
                 <button type="button" className={`wl-chip${bad ? " is-bad" : ""}${open ? " is-open" : ""}`} aria-haspopup="menu" aria-expanded={open} data-testid={`wl-chip-${t}`}
                   title={[isPinned ? "Đã ghim" : null, bad, note ? `Ghi chú: ${note}` : null, "Bấm để ghim / ghi chú / bỏ mã"].filter(Boolean).join(" · ")}
                   onClick={() => { setOpenChip(open ? null : t); setMenu(false); }}>
-                  {isPinned && <i className="wl-dot is-pin" aria-label="đã ghim" />}
+                  {isPinned && <i className="wl-dot is-pin" role="img" aria-label="đã ghim" />}
                   {t}{bad ? " ⚠" : ""}
-                  {note && <i className="wl-dot is-note" aria-label="có ghi chú" />}
+                  {note && <i className="wl-dot is-note" role="img" aria-label="có ghi chú" />}
                 </button>
                 {open && (
-                  <span className="wl-pop scan-pop" role="menu" data-testid={`wl-chip-menu-${t}`}>
-                    {note && <span className="wl-note">{note}</span>}
-                    <button type="button" role="menuitem" aria-pressed={isPinned} aria-label={isPinned ? `Bỏ ghim ${t}` : `Ghim ${t} lên đầu`}
-                      onClick={() => { wl.togglePin(t); setOpenChip(null); }}><Pin aria-hidden />{isPinned ? "Bỏ ghim" : "Ghim lên đầu"}</button>
-                    <button type="button" role="menuitem" aria-label={`Ghi chú cho ${t}`}
-                      onClick={() => { setOpenChip(null); const v = window.prompt(`Ghi chú / lý do theo dõi mã ${t}:`, note ?? ""); if (v !== null) wl.setNote(t, v); }}><PencilLine aria-hidden />Ghi chú</button>
-                    <button type="button" role="menuitem" className="is-danger" aria-label={`Bỏ ${t} khỏi danh mục`}
-                      onClick={() => { wl.removeTicker(t); setOpenChip(null); }}><X aria-hidden />Bỏ khỏi danh mục</button>
-                  </span>
+                  <WatchlistTickerMenu ticker={t} listName={wl.active.name} inList pinned={isPinned} note={note} full={false} testId={`wl-chip-menu-${t}`}
+                    onAdd={() => {}} onTogglePin={() => wl.togglePin(t)} onSaveNote={(v) => wl.setNote(t, v)}
+                    onRemove={() => { const before = wl.removeTicker(t); if (before) watchlistUndo.push(before, t); }}
+                    onAnalyze={onAnalyze ? () => onAnalyze(t) : undefined} analyzeOpen={expandedTicker === t}
+                    onClose={() => setOpenChip(null)} />
                 )}
               </span>
             );

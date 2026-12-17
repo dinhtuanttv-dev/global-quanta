@@ -1,5 +1,6 @@
 import { Fragment, memo, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Star } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import WatchlistStarButton from "./WatchlistStarButton";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
 import type { FlashDir } from "../../../hooks/useBoardQuotes";
@@ -47,6 +48,8 @@ interface RowProps {
   starred: boolean;
   onToggle: (ticker: string) => void;
   onStar: (ticker: string) => void;
+  /** Menu danh mục của sao, chỉ khác null ở dòng đang mở menu. */
+  starMenu: ReactNode | null;
   observe: (el: HTMLTableRowElement | null, ticker: string) => void;
   selected: boolean;
   onSelect: (ticker: string) => void;
@@ -57,7 +60,7 @@ interface RowProps {
   foreignStale: boolean;
 }
 
-const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onToggle, onStar, observe, selected, onSelect, fit, levels, narrow, depth, foreignStale }: RowProps) {
+const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onToggle, onStar, starMenu, observe, selected, onSelect, fit, levels, narrow, depth, foreignStale }: RowProps) {
   const matchColor = priceColor(q?.price, q);
   const bid = q?.bid ?? [], ask = q?.ask ?? [];
   const flashBg = flash === "up" ? "rgba(34,197,94,0.28)" : flash === "down" ? "rgba(244,63,94,0.28)" : undefined;
@@ -77,9 +80,7 @@ const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onT
     </>;
   };
   const fTitle = (v: number | null | undefined, kind: string) => v != null ? `ĐTNN ${kind} ${fmtVol(v) || 0} cổ phiếu${q?.foreignAt ? ` · số lúc ${new Date(q.foreignAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : ""}${foreignStale ? " (luồng trực tiếp không có khối ngoại — số của lần tải trước)" : ""}` : undefined;
-  const star = <button type="button" aria-pressed={starred} aria-label={starred ? `Bỏ ${item.ticker} khỏi danh mục` : `Thêm ${item.ticker} vào danh mục`}
-    onClick={(e) => { e.stopPropagation(); onStar(item.ticker); }} onDoubleClick={(e) => e.stopPropagation()}
-    className="scan-star"><Star aria-hidden fill={starred ? "currentColor" : "none"} /></button>;
+  const star = <WatchlistStarButton ticker={item.ticker} starred={starred} open={starMenu !== null} onStar={onStar} menu={starMenu} />;
   const open = <button type="button" aria-expanded={expanded} aria-label={`${expanded ? "Đóng" : "Mở"} phân tích ${item.ticker}`} data-testid={`board-open-${item.ticker}`}
     title={expanded ? "Đóng phân tích khối lượng" : "Mở phân tích khối lượng"} onClick={(e) => { e.stopPropagation(); onToggle(item.ticker); }} onDoubleClick={(e) => e.stopPropagation()} className="scan-open">
     {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}</button>;
@@ -159,7 +160,11 @@ export interface PricingBoardProps {
   expandedTicker: string | null;
   starred: Set<string>;
   onToggle: (ticker: string) => void;
+  /** Bấm sao: mở / đóng menu danh mục của mã (không tự thêm hay bỏ mã). */
   onStar: (ticker: string) => void;
+  /** Mã đang mở menu sao và cách vẽ menu đó. */
+  starMenuTicker?: string | null;
+  renderStarMenu?: (ticker: string) => ReactNode;
   observe: (el: HTMLTableRowElement | null, ticker: string) => void;
   renderDetail: (ticker: string, colSpan: number) => ReactNode;
   emptyText: string;
@@ -185,7 +190,7 @@ function SortTh({ label, k, sort, onSort, className, rowSpan, title, style }: { 
   </th>;
 }
 
-export default function PricingBoard({ sections, grouped, quotes, flash, now, expandedTicker, starred, onToggle, onStar, observe, renderDetail, emptyText, selectedTicker = null, onSelect = noop, fit = "wide", levels = 3, narrow = false, sort = null, onSort = noop, depth = false, sessionLive = false }: PricingBoardProps) {
+export default function PricingBoard({ sections, grouped, quotes, flash, now, expandedTicker, starred, onToggle, onStar, starMenuTicker = null, renderStarMenu, observe, renderDetail, emptyText, selectedTicker = null, onSelect = noop, fit = "wide", levels = 3, narrow = false, sort = null, onSort = noop, depth = false, sessionLive = false }: PricingBoardProps) {
   const total = sections.reduce((n, [, l]) => n + l.length, 0);
   const span = narrow ? NARROW_SPAN : levels === 3 ? BOARD_COLUMNS : BOARD_COLUMNS_ONE_LEVEL;
   const sideHead = (kind: "b" | "a") => {
@@ -245,6 +250,7 @@ export default function PricingBoard({ sections, grouped, quotes, flash, now, ex
                   <BoardRow item={item} q={quotes[item.ticker]} flash={f && now - f.at < 1200 ? f.dir : null}
                     expanded={expandedTicker === item.ticker} starred={starred.has(item.ticker)}
                     onToggle={onToggle} onStar={onStar} observe={observe}
+                    starMenu={starMenuTicker === item.ticker && renderStarMenu ? renderStarMenu(item.ticker) : null}
                     selected={selectedTicker === item.ticker} onSelect={onSelect} fit={fit} levels={levels} narrow={narrow} depth={depth}
                     foreignStale={sessionLive && !!quotes[item.ticker]?.foreignAt && now - (quotes[item.ticker]!.foreignAt as number) > FOREIGN_STALE_MS} />
                   {expandedTicker === item.ticker && narrow && <NarrowLadder item={item} q={quotes[item.ticker]} />}
