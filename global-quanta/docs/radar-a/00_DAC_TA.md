@@ -3,7 +3,7 @@
 - **Nguồn:** GPT T-037, phương án A. Claude đã kiểm từng điểm; kết quả ghi trong `docs/TASKS.md`.
 - **Chủ dự án chọn A:** 17/12/2026.
 - **Công tắc:** `FEATURE_SECTOR_RADAR`, mặc định tắt. Khi tắt, không có tính toán, không có route, không có tab con, Top 20 M1 y như `main`.
-- **Nhãn:** "Mô tả, chưa kiểm định" cho tới khi prereg A-r1 (tệp 01) đạt.
+- **Nhãn:** "Mô tả, chưa kiểm định". **OOS A-r1 KHÔNG ĐẠT (17/12/2026, tệp 03)**: nhãn giữ vĩnh viễn với A-r1.
 
 ## 1. Vì sao cần
 

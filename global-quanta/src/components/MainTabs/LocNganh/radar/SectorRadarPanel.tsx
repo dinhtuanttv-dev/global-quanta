@@ -176,8 +176,8 @@ function LedgerCard({ doc }: { doc: SectorRadarDoc }) {
       </div>
       <p className="sg-muted sg-foot">
         Lợi suất 20 phiên sau phí 0,30 % × turnover; so universe bình quân đều, placebo 200 đường, Top 20 M1 và momentum 6-1 cùng ngày.
-        Kiểm định lịch sử trước 2025 (25 kỳ, chỉ mô tả): A1 hơn universe +0,60 %/kỳ nhưng khoảng tin cậy chứa 0, turnover 62 %.
-        Luật chốt trong docs/radar-a/01_PREREG_A-r1.md.
+        Kiểm định một lần 2025–2026 (23 kỳ): <b data-testid="ra-oos">KHÔNG ĐẠT</b> — A1 kém universe −0,12 %/kỳ, turnover 54 %; tầng ngành +0,44 %/kỳ nhưng khoảng tin cậy chứa 0.
+        Vì vậy bảng này chỉ là mô tả, không phải tín hiệu giao dịch. Chi tiết: docs/radar-a/03_OOS_KET_QUA.md.
       </p>
     </GlassCard>
   );
