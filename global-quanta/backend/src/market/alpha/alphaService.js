@@ -104,7 +104,7 @@ export function ledgerSummary(scored) {
   };
 }
 
-export function createAlphaService({ service, corporateActions, taSeries = null, fetchImpl = globalThis.fetch, now = Date.now }) {
+export function createAlphaService({ service, corporateActions, taSeries = null, fetchImpl = globalThis.fetch, now = Date.now, afterBuild = null }) {
   const store = service.store;
   let inflight = null;
   async function loadIcHistory() {
@@ -144,6 +144,8 @@ export function createAlphaService({ service, corporateActions, taSeries = null,
     const full = { ...doc, ledger: { snapshots: idx.dates.length, firstDate: idx.dates[0] ?? null, ...ledgerSummary(idx.dates.map((d) => idx.scored[d])), missingSessions: missingSessions(idx.dates, data.cal.dates) } };
     await store.setKv(ALPHA_KV.top20, full);
     alertMissingSessions("Top 20 v2", full.ledger.missingSessions);
+    // Radar A (FEATURE_SECTOR_RADAR): dùng lại dữ liệu đã nạp; lỗi chỉ ghi log, không làm hỏng Top 20.
+    if (afterBuild) await afterBuild({ data, top20Doc: full, sectorNames }).catch((e) => console.warn(`[radar] lỗi: ${e?.message ?? e}`));
     return full;
   }
   const run = () => (inflight ??= build().finally(() => { inflight = null; }));

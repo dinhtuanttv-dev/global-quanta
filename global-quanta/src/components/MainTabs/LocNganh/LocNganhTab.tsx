@@ -9,15 +9,18 @@ import type { SectorTimingSignalV2 } from "../../../lib/locnganh/types";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import Top20V2Panel from "./Top20V2Panel";
 import { useAlphaTop20 } from "../../../hooks/useAlphaTop20";
-import { Orbit, ScanLine, Boxes, type LucideIcon } from "lucide-react";
+import { Orbit, ScanLine, Boxes, Radar, type LucideIcon } from "lucide-react";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import StockGroupsPanel from "./groups/StockGroupsPanel";
+import SectorRadarPanel from "./radar/SectorRadarPanel";
 import { GlassSubtabs, GlassTabShell } from "../../shared/glass";
 
-type SubTab = "rrg" | "fingerprint" | "groups";
+type SubTab = "rrg" | "fingerprint" | "groups" | "radar";
 const SUBTABS: { id: SubTab; label: string; icon: LucideIcon }[] = [{ id: "rrg", label: "Xoay vòng ngành & Top 20", icon: Orbit }, { id: "fingerprint", label: "Cycle Fingerprint", icon: ScanLine }];
 /** NG-v1 (17/12/2026): tab con thứ ba chỉ khi Gateway bật FEATURE_STOCK_GROUPS; tắt -> hai tab như main. */
 const GROUPS_TAB: { id: SubTab; label: string; icon: LucideIcon } = { id: "groups", label: "Nhóm cổ phiếu", icon: Boxes };
+/** Radar A-r1 (17/12/2026, docs/radar-a): chỉ khi Gateway bật FEATURE_SECTOR_RADAR; tắt -> như main. */
+const RADAR_TAB: { id: SubTab; label: string; icon: LucideIcon } = { id: "radar", label: "Radar dẫn dắt", icon: Radar };
 /** EC-1: nonce "Chu kỳ →" đã xử lý — để ở mức mô-đun để mở lại tab không tự nhảy sang Cycle Fingerprint lần nữa. */
 let handledCycleNonce = 0;
 
@@ -28,9 +31,9 @@ export default function LocNganhTab() {
     if (cycleFocus && cycleFocus.nonce > handledCycleNonce) { handledCycleNonce = cycleFocus.nonce; setSubTab("fingerprint"); }
   }, [cycleFocus]);
 
-  const { stockGroups } = useMarketFeatures();
-  const subtabs = stockGroups ? [...SUBTABS, GROUPS_TAB] : SUBTABS;
-  const view: SubTab = subTab === "groups" && !stockGroups ? "rrg" : subTab;
+  const { stockGroups, sectorRadar } = useMarketFeatures();
+  const subtabs = [...SUBTABS, ...(stockGroups ? [GROUPS_TAB] : []), ...(sectorRadar ? [RADAR_TAB] : [])];
+  const view: SubTab = (subTab === "groups" && !stockGroups) || (subTab === "radar" && !sectorRadar) ? "rrg" : subTab;
 
   const selectedSectorKey = useAppStore((s) => s.selectedSectorKey);
   const setSelectedSectorKey = useAppStore((s) => s.setSelectedSectorKey);
@@ -83,6 +86,7 @@ export default function LocNganhTab() {
 
       {view === "fingerprint" && <CycleFingerprintTab />}
       {view === "groups" && <StockGroupsPanel onSelectTicker={selectTicker} />}
+      {view === "radar" && <SectorRadarPanel onSelectTicker={selectTicker} />}
       </div>
     </GlassTabShell>
   );
