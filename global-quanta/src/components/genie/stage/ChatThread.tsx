@@ -1,17 +1,29 @@
 // Lịch sử hội thoại của sân khấu (A3, docs/than-den/07 C5–C7, R47). Mỗi lượt: câu hỏi, câu trả lời, cách trả lời (chữ), nguồn, thẻ, nút.
 // Không tự dẫn đường: chỉ khi người dùng bấm nút (C6).
 import { useEffect, useRef } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CornerDownRight } from "lucide-react";
 import type { AskAnswer } from "../core/types";
 import { TIER_VI, answerActions, sourcesVi, type Turn } from "../core/thread";
 import { AnswerCard } from "./AnswerCard";
+import { CompareCards } from "./CompareCards";
+import { MAX_PINS, isPinned, type TickerCard } from "../core/compare";
 
-export function ChatThread({ turns, onOpen, onPanel }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void }) {
+/** A5: ghim so sánh (C9) + gợi ý hỏi tiếp (C11). Không truyền -> như A3. */
+export interface ThreadExtras {
+  pins: readonly TickerCard[];
+  onPin: (card: TickerCard) => void;
+  /** Câu hỏi tiếp cho lượt cuối; bấm chỉ điền ô hỏi (không tự gửi). */
+  followUps: readonly string[];
+  onFollowUp: (q: string) => void;
+}
+
+export function ChatThread({ turns, onOpen, onPanel, extras }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras }) {
   const end = useRef<HTMLDivElement>(null);
   const last = turns[turns.length - 1];
   useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [turns.length, last?.answer, last?.error]);
   return (
     <section className="gn-thread" aria-label="Hội thoại với ĐĂNG" data-testid="genie-thread">
+      {extras && <CompareCards pins={extras.pins} onUnpin={(t) => { const p = extras.pins.find((x) => x.ticker === t); if (p) extras.onPin(p); }} />}
       {turns.map((t) => {
         const a = t.answer, src = a ? sourcesVi(a.sources) : null;
         return (
@@ -26,13 +38,21 @@ export function ChatThread({ turns, onOpen, onPanel }: { turns: readonly Turn[];
                   {a.tier && <span data-testid="genie-turn-tier">Cách trả lời: {TIER_VI[a.tier]}</span>}
                   {src && <span>{src}</span>}
                 </p>
-                {t.cards.length > 0 && <div className="gn-cards" data-count={t.cards.length}>{t.cards.map((c, i) => <AnswerCard key={`${c.kind}-${i}`} card={c} />)}</div>}
+                {t.cards.length > 0 && <div className="gn-cards" data-count={t.cards.length}>{t.cards.map((c, i) => <AnswerCard key={`${c.kind}-${i}`} card={c}
+                  tools={extras && c.kind === "ticker" ? { pinned: isPinned(extras.pins, c.ticker), pinBlockedVi: extras.pins.length >= MAX_PINS ? `Đã ghim đủ ${MAX_PINS} mã; bỏ ghim một mã trước.` : null, onPin: () => extras.onPin(c) } : undefined} />)}</div>}
                 {answerActions(a).map((x) => (
                   <button key={x.labelVi} type="button" className="genie-btn gn-act" data-testid="genie-turn-open"
                     onClick={() => { if (x.kind === "panel" && a.focus?.panel) onPanel(a.focus.panel); else if (a.focus) onOpen(a.focus); }}>
                     {x.labelVi} <ArrowRight size={14} aria-hidden />
                   </button>
                 ))}
+                {extras && t === last && extras.followUps.length > 0 && (
+                  <div className="gn-follow" data-testid="genie-follow-ups" aria-label="Gợi ý hỏi tiếp (bấm để điền, chưa gửi)">
+                    {extras.followUps.map((f) => (
+                      <button key={f} type="button" className="genie-btn" onClick={() => extras.onFollowUp(f)} data-testid="genie-follow-up"><CornerDownRight aria-hidden size={12} />{f}</button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

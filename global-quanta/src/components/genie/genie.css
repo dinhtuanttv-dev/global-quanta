@@ -277,3 +277,35 @@
 .gn-voice-heard { max-width: 860px; width: 100%; margin: -2px auto 0; font-size: 12px; color: var(--q-text-3); }
 .gn-voice-heard b { color: var(--q-text); letter-spacing: 0.04em; }
 @media (max-width: 767px) { .gn-mic { min-width: 44px; min-height: 44px; } }
+
+/* A5 (docs/than-den/07 C9–C11, R50): ghim so sánh, cảnh báo giá trên thẻ, gợi ý hỏi tiếp. Không tô màu "mã tốt hơn". */
+.gn-card-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
+.gn-card-tool { display: grid; gap: 4px; justify-items: start; }
+.gn-card-tools .genie-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.gn-card-why { font-size: 11px; color: var(--q-text-4); max-width: 260px; }
+.gn-card-why[data-ok="true"] { color: var(--q-text-2); }
+.gn-alert { display: grid; gap: 6px; flex-basis: 100%; padding: 10px 12px; border-radius: 14px; background: var(--ta-glass-2); border: 1px solid var(--q-line-2); }
+.gn-alert-row { display: grid; gap: 4px; font-size: 12px; color: var(--q-text-3); }
+.gn-alert-row input { height: 36px; border-radius: 10px; padding: 0 10px; font-size: 13px; color: var(--q-text); background: var(--ta-glass-1); border: 1px solid var(--q-line-2); outline: none; font-variant-numeric: tabular-nums; }
+.gn-alert-row input:focus { border-color: var(--q-line-3); }
+.gn-alert-err { font-size: 11px; color: #ffb547; }
+.gn-alert-preview { margin: 0; font-size: 12px; line-height: 1.45; color: var(--q-text-2); }
+.gn-alert-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.gn-cmp { display: grid; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--ta-glass-1); border: 1px solid var(--q-line-2); }
+.gn-cmp-pins { display: flex; gap: 6px; flex-wrap: wrap; }
+.gn-cmp-pins .genie-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.gn-cmp-hint { margin: 0; font-size: 12px; color: var(--q-text-3); }
+.gn-cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.gn-cmp-table caption { caption-side: top; text-align: left; font-size: 11px; color: var(--q-text-4); padding-bottom: 6px; }
+.gn-cmp-table th, .gn-cmp-table td { text-align: left; vertical-align: baseline; padding: 6px 8px 6px 0; border-top: 1px solid var(--q-line-1, var(--q-line-2)); }
+.gn-cmp-table th[scope="row"] { font-weight: 400; color: var(--q-text-3); width: 30%; }
+.gn-cmp-table thead th { font-size: 13px; font-weight: 600; color: var(--q-text); border-top: 0; }
+.gn-cmp-none { color: var(--q-text-4); }
+.gn-cmp-none small { font-size: 11px; }
+.gn-follow { display: flex; gap: 6px; flex-wrap: wrap; }
+.gn-follow .genie-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+@media (max-width: 767px) {
+  .gn-card-tools .genie-btn, .gn-follow .genie-btn, .gn-alert-act .genie-btn { min-height: 44px; }
+  .gn-cmp-table { font-size: 11px; }
+  .gn-cmp-table th[scope="row"] { width: 26%; }
+}

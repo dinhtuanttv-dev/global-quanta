@@ -17,6 +17,17 @@ describe("máy trạng thái (đặc tả mục 9)", () => {
     s = step(s, { type: "DISMISS" }, 3000); expect(s.state).toBe("returning");
     s = step(s, { type: "TICK" }, 3000 + SM.returnMs); expect(s.state).toBe("dormant");
   });
+  it("đang khép lại: hẹn giờ đọc xong (SET idle, user) hay gửi câu hỏi không đánh thức lại — chỉ SUMMON (lỗi 'Mở phân tích' không đóng, 17/12)", () => {
+    let s = step(initial(0), { type: "SUMMON" }, 0);
+    s = step(s, { type: "TICK" }, SM.summonMs);
+    s = step(s, { type: "SET", state: "speaking", user: true }, 3000);
+    s = step(s, { type: "DISMISS" }, 4000); expect(s.state).toBe("returning");
+    s = step(s, { type: "SET", state: "idle", user: true }, 4500); expect(s.state).toBe("returning");
+    s = step(s, { type: "SET", state: "thinking", user: true }, 4600); expect(s.state).toBe("returning");
+    s = step(s, { type: "TICK" }, 4000 + SM.returnMs); expect(s.state).toBe("dormant");
+    expect(step(s, { type: "SET", state: "idle", user: true }, 6000).state).toBe("dormant");
+    expect(step(s, { type: "SUMMON" }, 6000).state).toBe("summoning");
+  });
   it("khói offline (Gateway báo dữ liệu cũ, vd ban đêm): DISMISS vẫn đóng được -> returning -> dormant", () => {
     let s = step(initial(0), { type: "SUMMON" }, 0);
     s = step(s, { type: "OFFLINE", offline: true }, 100); expect(s.state).toBe("offline");

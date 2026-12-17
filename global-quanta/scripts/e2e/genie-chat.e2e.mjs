@@ -6,6 +6,8 @@
 //   E2E_REAL=1: không giả gì — kiểm bản prod với Gateway thật (cần Gateway đã bật đúng GENIE_V2; tốn 4 lượt /ask mỗi lần chạy).
 //   GENIE_VOICE=1 (A4): công tắc micro bật; bộ nhận dạng giọng nói giả trong trình duyệt nói "ép pê tê thế nào" → kiểm lời báo, bản nháp, KHÔNG tự gửi.
 //              GENIE_V2=0 + GENIE_VOICE=1: micro phải ẩn (cần cả hai công tắc).
+//   A5 (khi GENIE_V2=1): ghim VPL + VPI -> bảng so; gợi ý hỏi tiếp chỉ điền ô hỏi; cảnh báo giá trên thẻ ghi vào kho cảnh báo GIẢ trong bộ nhớ
+//   (/api/market/elliott/alerts không bao giờ chạm kho thật, kể cả E2E_REAL).
 // Chạy: E2E_FAKE_SESSION=1 GENIE_V2=1|0 [GENIE_VOICE=1] node scripts/e2e/genie-chat.e2e.mjs <URL bản dựng> [thư mục ảnh]
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -33,6 +35,7 @@ const svc = createGenieService({ getDecision: () => ({ decision: async () => JSO
 const browser = await chromium.launch();
 async function run(viewport, tag) {
   const ctx = await browser.newContext({ viewport });
+  const alertStore = { alerts: [], events: [], unread: 0, disclaimer: "", maxAlerts: 50 }, alertPuts = [];
   await ctx.addInitScript(() => {
     localStorage.setItem("gq_session_v2", JSON.stringify({ access_token: "e2e", refresh_token: "e2e", expires_at: Date.now() + 3_600_000, user: { id: "e2e", email: "e2e@local", admin: false, mustChangePassword: false } }));
     localStorage.setItem("gq:genie:prefs", JSON.stringify({ muted: true, still: true, sound: false }));
@@ -54,6 +57,10 @@ async function run(viewport, tag) {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     // Công tắc cố định (không phụ thuộc mạng tới Gateway thật — SWR không thử lại khi lỗi).
     if (!REAL && /\/api\/market\/features(\?|$)/.test(url)) return json({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: V2, genieVoice: VOICE });
+    if (/\/api\/market\/elliott\/alerts(\?|$)/.test(url)) {
+      if (req.method() === "PUT") { alertPuts.push(JSON.parse(req.postData() ?? "{}")); alertStore.alerts = alertPuts.at(-1).alerts ?? []; }
+      return json(alertStore);
+    }
     if (!REAL && /\/api\/genie\/ask$/.test(url) && req.method() === "POST") return json(await svc.ask(JSON.parse(req.postData() ?? "{}").question ?? ""));
     if (USER.test(url) || (req.method() !== "GET" && !/\/api\/genie\/ask$/.test(url))) return route.fulfill({ status: 404, headers: { ...cors, "content-type": "application/json" }, body: "{}" });
     try {
@@ -108,12 +115,43 @@ async function run(viewport, tag) {
     await p.locator('[data-testid="genie-card-market"]').waitFor({ timeout: 20_000 }).catch(() => {});
     check(await p.locator('[data-testid="genie-card-market"]').isVisible(), `${tag}: thẻ thị trường hiện`);
     check((await p.locator('[data-testid="genie-turn"]').count()) === 2, `${tag}: giữ lịch sử 2 lượt`);
+    // A5: gợi ý hỏi tiếp — bấm chỉ điền ô hỏi, không tự gửi.
+    const fu = p.locator('[data-testid="genie-follow-up"]');
+    check((await fu.count()) >= 2 && (await fu.count()) <= 3, `${tag}: có 2–3 gợi ý hỏi tiếp (${await fu.count()})`);
+    const fuText = ((await fu.first().textContent()) ?? "").trim();
+    await fu.first().click();
+    await p.waitForTimeout(800);
+    check((await p.locator('[data-testid="genie-input"]').inputValue()) === fuText && (await p.locator('[data-testid="genie-turn"]').count()) === 2, `${tag}: gợi ý chỉ điền ô hỏi (${fuText}), không tự gửi`);
+    // A5: ghim VPL + VPI cùng phiên -> bảng so cùng trường.
+    await ask("VPI thế nào?");
+    await p.locator('[data-testid="genie-card-VPI"]').waitFor({ timeout: 20_000 }).catch(() => {});
+    await p.locator('[data-testid="genie-pin-VPL"]').click();
+    await p.locator('[data-testid="genie-pin-VPI"]').click();
+    const cmp = p.locator('[data-testid="genie-compare"]');
+    const cmpText = (await cmp.textContent().catch(() => "")) ?? "";
+    check((await cmp.getAttribute("data-state").catch(() => null)) === "ok" && /Không xếp hạng/.test(cmpText) && /THĂM DÒ/.test(cmpText), `${tag}: ghim 2 thẻ -> bảng so cùng trường, không xếp hạng`);
+    if (OUT) { await cmp.scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: path.join(OUT, `genie-compare-${tag}.png`) }); }
+    // A5: cảnh báo giá trên thẻ VPI: gõ mức -> xem trước -> xác nhận.
+    await p.locator('[data-testid="genie-alert-VPI"]').click();
+    const vpiClose = Number((((await p.locator('[data-testid="genie-card-VPI"] .gn-card-close').textContent()) ?? "").replace(/\D/g, "")));
+    const level = Math.round(vpiClose * 1.1 / 100) * 100;
+    await p.locator('[data-testid="genie-alert-price-VPI"]').fill(level.toLocaleString("vi-VN"));
+    await p.locator('[data-testid="genie-alert-next-VPI"]').click();
+    const prev = (await p.locator('[data-testid="genie-alert-preview-VPI"]').textContent().catch(() => "")) ?? "";
+    check(/đóng cửa ≥/.test(prev) && alertPuts.length === 0, `${tag}: xem trước cảnh báo, chưa lưu (${prev.slice(0, 70)})`);
+    if (OUT) { await p.locator('[data-testid="genie-alert-preview-VPI"]').scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: path.join(OUT, `genie-alert-${tag}.png`) }); }
+    await p.locator('[data-testid="genie-alert-confirm-VPI"]').click();
+    await p.locator('[data-testid="genie-alert-done-VPI"]').waitFor({ timeout: 10_000 }).catch(() => {});
+    const put = alertPuts.at(-1)?.alerts?.at(-1);
+    check(alertPuts.length === 1 && put?.symbol === "VPI" && put?.condition?.close === true && put?.condition?.price === level && /Đã đặt/.test((await p.locator('[data-testid="genie-alert-done-VPI"]').textContent()) ?? ""),
+      `${tag}: xác nhận -> lưu đúng 1 cảnh báo theo giá đóng cửa (${put?.label ?? "-"})`);
     const sceneH = (await p.locator(".genie-scene").boundingBox())?.height ?? 0;
     check(sceneH > 0 && sceneH <= (tag === "mobile" ? 130 : 180), `${tag}: cảnh thu nhỏ sau câu hỏi (${Math.round(sceneH)} px)`);
     if (OUT) {
       await p.locator('[data-testid="genie-card-VPL"]').scrollIntoViewIfNeeded().catch(() => {});
       await p.screenshot({ path: path.join(OUT, `genie-chat-v2-${tag}.png`) });
     }
+    await p.locator('[data-testid="genie-turn-open"]').first().scrollIntoViewIfNeeded().catch(() => {});
     await p.locator('[data-testid="genie-turn-open"]').first().click();
     await stage.waitFor({ state: "detached", timeout: 15_000 }).catch(() => {});
     check((await stage.count()) === 0, `${tag}: bấm "Mở phân tích" mới dẫn đường và đóng sân khấu`);

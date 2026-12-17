@@ -24,6 +24,9 @@ export function step(s: SmSnapshot, e: SmEvent, now: number): SmSnapshot {
     case "INPUT": return { ...s, lastInput: now };
     case "OFFLINE": return e.offline ? (s.state === "dormant" ? s : go("offline")) : s.state === "offline" ? go("idle") : s;
     case "SET": {
+      // Đang khép lại / đã ngủ: không SET nào đánh thức lại (kể cả của người dùng) — chỉ SUMMON. Trước đây hẹn giờ "đọc xong"
+      // (SET idle, user) rơi vào 1,5 s khép lại thì kéo sân khấu dậy, nên "Mở phân tích" lúc được lúc không (sửa 17/12).
+      if (s.state === "returning" || s.state === "dormant") return s;
       if (!e.user) {
         if (now - s.since < SM.guardMs) return s; // guard 1,5 s cho sự kiện hệ thống
         if (s.state === "speaking" && e.state !== "idle") return s; // speaking ưu tiên
