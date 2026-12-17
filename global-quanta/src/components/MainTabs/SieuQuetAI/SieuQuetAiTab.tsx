@@ -21,6 +21,7 @@ import VnIndexBand from "./VnIndexBand";
 import type { OverviewFilters } from "./overviewNav";
 import ScannerTable, { SCANNER_COLUMNS } from "./ScannerTable";
 import { boardSession, nextSort, sortItems, useIsNarrow, useTableFit, useViewPrefs, type SortKey, type SortState } from "./scannerView";
+import { useWatchlistPulse } from "../../../hooks/useWatchlistPulse";
 import "../../../styles/q-glass.css";
 import "./ScannerTables.css";
 
@@ -139,6 +140,8 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   const [groupBy, setGroupBy] = useState<GroupBy>("none");
   const watchlists = useWatchlists();
   const starredSet = useMemo(() => new Set(watchlists.active.tickers), [watchlists.active.tickers]);
+  // C7: sao phát sáng cho mã trong danh mục đang chọn. Cờ watchlistPulse tắt → {} và không gọi mạng (useWatchlistPulse).
+  const pulse = useWatchlistPulse(watchlists.active.tickers);
   // C1 (17/12/2026): bấm sao chỉ mở menu của mã; thêm / ghim / ghi chú / bỏ mã đều là lựa chọn trong menu, bỏ mã có Hoàn tác.
   const [starMenuTicker, setStarMenuTicker] = useState<string | null>(null);
   const onStar = useCallback((ticker: string) => setStarMenuTicker((cur) => (cur === ticker ? null : ticker)), []);
@@ -278,7 +281,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
               <PricingBoard
                 sections={sections ?? [["", filteredItems]]} grouped={Boolean(sections)}
                 quotes={board.quotes} flash={board.flash} now={board.now}
-                expandedTicker={expandedTicker} starred={starredSet} onToggle={toggleRow} onStar={onStar} observe={observe}
+                expandedTicker={expandedTicker} starred={starredSet} pulse={pulse} onToggle={toggleRow} onStar={onStar} observe={observe}
                 starMenuTicker={starMenuTicker} renderStarMenu={renderStarMenu}
                 selectedTicker={selectedTicker} onSelect={onSelect} renderDetail={renderDetail} emptyText={emptyText}
                 fit={fit} levels={narrow ? 3 : view.levels} narrow={narrow} sort={boardSort} onSort={onBoardSort}
@@ -286,7 +289,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
               />
             ) : (
               <ScannerTable sections={sections ?? [["", filteredItems]]} grouped={Boolean(sections)} liveQuotes={liveQuotes} expandedTicker={expandedTicker}
-                starred={starredSet} selectedTicker={selectedTicker} onToggle={toggleRow} onStar={onStar} onSelect={onSelect} observe={observe}
+                starred={starredSet} pulse={pulse} selectedTicker={selectedTicker} onToggle={toggleRow} onStar={onStar} onSelect={onSelect} observe={observe}
                 starMenuTicker={starMenuTicker} renderStarMenu={renderStarMenu}
                 sort={scanSort} onSort={onScanSort} narrow={narrow} renderDetail={renderDetail}
                 emptyText={filteredItems.length === 0 && !basketData.loading ? emptyText : null} />
