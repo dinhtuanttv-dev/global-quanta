@@ -20,9 +20,13 @@ function readSection(): Section {
  *   2. Phân tích chuyên sâu — chuyển từ tab Siêu quét AI: Quant Edge H1/H2, ESA cảnh báo bất thường intraday, Sự kiện vĩ mô.
  * Nút "Phân tích chuyên sâu" trên thẻ sự kiện mở phần 2 với đúng mã + thời điểm công bố. Phần 2 chỉ tải khi mở.
  */
-export default function EventRadarWorkspace({ radarExtra, initialTicker }: { radarExtra?: ReactNode; initialTicker?: string | null } = {}) {
+export default function EventRadarWorkspace({ radarExtra, initialTicker, forceRadar, extraFirst }: { radarExtra?: ReactNode; initialTicker?: string | null; forceRadar?: boolean; extraFirst?: boolean } = {}) {
   // Mở từ nút "Xem mọi tin của mã" (Tác động) luôn vào danh sách Radar đã lọc, không theo phần đã nhớ (T-039 rà soát #580).
-  const [section, setSectionState] = useState<Section>(() => (initialTicker ? "radar" : readSection()));
+  // T-040 #1: mở từ Tổng quan (forceRadar) cũng vào danh sách.
+  const [section, setSectionState] = useState<Section>(() => (initialTicker || forceRadar ? "radar" : readSection()));
+  // T-040 #2: nhớ bộ lọc mã hiện hành (người dùng xoá / đổi) để khi quay lại phần danh sách không gắn lại mã ban đầu. Chỉ khi mở có mã.
+  const [liveTicker, setLiveTicker] = useState<string | null>(initialTicker ?? null);
+  const seeded = initialTicker != null && initialTicker !== "";
   const [seed, setSeed] = useState<EventSeed | null>(null);
   const setSection = (next: Section) => {
     setSectionState(next);
@@ -51,7 +55,8 @@ export default function EventRadarWorkspace({ radarExtra, initialTicker }: { rad
         ))}
       </div>
       <div id={`event-workspace-${section}-panel`} role="tabpanel" aria-labelledby={`event-workspace-${section}-tab`}>
-        {section === "radar" ? <div className="flex flex-col gap-3"><EventRadarPanel onAnalyzeEvent={analyze} initialTicker={initialTicker} />{radarExtra}</div> : <EventResearchWorkspace seed={seed} />}
+        {/* T-040 #1: mở từ "Xem lịch đầy đủ" (extraFirst) → lịch lên đầu, không phụ thuộc thời điểm Radar tải xong. */}
+        {section === "radar" ? <div className="flex flex-col gap-3">{extraFirst && radarExtra}<EventRadarPanel onAnalyzeEvent={analyze} initialTicker={seeded ? liveTicker : initialTicker} onTickerFilterChange={seeded ? setLiveTicker : undefined} />{!extraFirst && radarExtra}</div> : <EventResearchWorkspace seed={seed} />}
       </div>
     </section>
   );

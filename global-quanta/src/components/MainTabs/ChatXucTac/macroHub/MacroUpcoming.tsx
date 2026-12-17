@@ -15,7 +15,8 @@ function Row({ e }: { e: MacroCalendarItem }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] leading-snug text-slate-100">{e.title}</p>
-        <p className={`mt-0.5 text-[11px] ${signal ? "text-rose-300/90" : e.estimated ? "text-amber-300/90" : "text-emerald-300/90"}`}>{signal ? "Tín hiệu từ số liệu" : e.estimated ? "Ngày ước tính" : "Ngày chính thức"}{e.country ? ` · ${e.country}` : ""}</p>
+        {/* T-040 #14: không dùng xanh/đỏ (tăng/giảm) cho loại mốc — tín hiệu = cảnh báo, ước tính = trung tính, chính thức = mint (đã xác nhận). */}
+        <p className="mt-0.5 text-[11px]" data-kind={signal ? "signal" : e.estimated ? "estimated" : "official"} style={{ color: signal ? "var(--q-warn)" : e.estimated ? "var(--q-text-3)" : "var(--ta-mint)" }}>{signal ? "Tín hiệu từ số liệu" : e.estimated ? "Ngày ước tính" : "Ngày chính thức"}{e.country ? ` · ${e.country}` : ""}</p>
       </div>
     </li>
   );
@@ -28,12 +29,12 @@ export default function MacroUpcoming({ limit, onMore }: { limit?: number; onMor
     revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 60 * 60_000, keepPreviousData: true,
   });
   const all = upcomingEvents(data);
-  const rows = limit ? all.slice(0, limit) : all;
+  const rows = limit != null ? all.slice(0, Math.max(0, limit)) : all;
   const preview = limit != null;
   return (
     <section aria-labelledby="mh-calendar" className="scroll-mt-4 rounded-xl border border-white/10 bg-slate-950/70 p-4" data-testid={preview ? "macro-upcoming-preview" : "macro-upcoming"}>
       <h3 id="mh-calendar" className="text-xs font-semibold text-slate-100">{preview ? "Sắp công bố" : "Lịch vĩ mô sắp tới"}</h3>
-      <p className="mb-2 text-[11px] text-slate-400">{preview ? (data ? `${rows.length}/${all.length} mốc gần nhất trong 60 ngày tới.` : "Mốc gần nhất trong 60 ngày tới.") : "Công bố số liệu và họp chính sách trong 60 ngày tới."}</p>
+      <p className="mb-2 text-[11px] text-slate-400">{preview ? (data && all.length > 0 ? `${rows.length}/${all.length} mốc gần nhất trong 60 ngày tới.` : "Mốc gần nhất trong 60 ngày tới.") : "Công bố số liệu và họp chính sách trong 60 ngày tới."}</p>
       {error && <p role="alert" className="text-[11px] text-rose-300">Không tải được lịch vĩ mô: {error.message}</p>}
       {isLoading && !data && <p className="text-[11px] text-slate-400">Đang tải…</p>}
       {data && rows.length === 0 && <p className="text-[11px] text-slate-400">Chưa có sự kiện trong 60 ngày tới.</p>}

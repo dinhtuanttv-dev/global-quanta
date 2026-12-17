@@ -50,7 +50,8 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
   const [sectorMode, setSectorMode] = useState<"table" | "heat">("table");
   const taxonomy = useSectorTaxonomy();
   const tickerIcb = useMemo(() => tickerIcbMap(taxonomy, rows.map((r) => r.icb)), [taxonomy, rows]);
-  const full = useMemo(() => (taxonomy ? catalystByIcbFull(inp.snapshot, tickerIcb) : null), [taxonomy, inp.snapshot, tickerIcb]);
+  // T-040 #8: chưa có danh sách 22 ngành (strategy) thì chưa đếm "không thuộc 22 ngành" — tránh báo sai khi tải lệch.
+  const full = useMemo(() => (taxonomy && rows.length > 0 ? catalystByIcbFull(inp.snapshot, tickerIcb) : null), [taxonomy, rows.length, inp.snapshot, tickerIcb]);
   const catSectors = inp.snapshot?.sectors ?? [];
   const heatCells = useCatalystHeatmap(catSectors);
   const top = useTopBeneficiaries(inp.snapshot?.tickerImpacts, catSectors);
@@ -129,9 +130,9 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
           </div>
         : <p className="text-[11px] rounded-lg px-3 py-2" data-testid="impact-selected-empty" style={{ ...muted, border: "1px dashed rgba(148,163,184,0.2)" }}>Chưa chọn mã — gõ một mã vào ô tìm để xem ngành, phơi nhiễm, hàng hoá và chất xúc tác của mã.</p>}
 
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chế độ bảng ngành">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chế độ bảng ngành">
         {([["table", "Bảng ngành ICB"], ["heat", "Bản đồ nhiệt xúc tác"]] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={sectorMode === id} data-testid={`impact-sector-mode-${id}`} onClick={() => setSectorMode(id)}
+          <button key={id} type="button" aria-pressed={sectorMode === id} data-testid={`impact-sector-mode-${id}`} onClick={() => setSectorMode(id)}
             className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
             style={sectorMode === id ? { background: "var(--q-accent-soft)", border: "1px solid var(--q-accent-line)", color: "var(--q-text)" } : { border: "1px solid var(--border)", color: "var(--text-secondary)" }}>{label}</button>
         ))}
