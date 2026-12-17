@@ -17,16 +17,18 @@
 //                      tab con "Nhóm cổ phiếu" trong tab Ngành, sổ ghi tiến NG-r1. Mặc định TẮT: không job, route 404, giao diện y như main.
 //   FEATURE_IMPACT_V2=1      Vĩ mô › Tác động ngành & cổ phiếu v2 (17/12/2026, docs/vi-mo-tac-dong): không gian làm việc gộp
 //                      (ô tìm chung, thanh trạng thái, bằng chứng theo lớp). Chỉ giao diện. Mặc định TẮT: tab con y như main.
+//   FEATURE_WATCHLIST_PULSE=1 Số nền cho ngôi sao phát sáng của Danh mục (C3, 17/12/2026): job buildWatchlistCurves 16:25 dựng F(m) theo sàn,
+//                      route /api/market/watchlist/baseline (KL TB20, ATR14%, F(m)). Mặc định TẮT: không job, route 404, Gateway y như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
@@ -98,6 +100,7 @@ const GATE_MSG = {
   stockGroups: "Nhóm cổ phiếu chưa bật trên Gateway (FEATURE_STOCK_GROUPS).",
   sectorRadar: "Radar dẫn dắt ngành chưa bật trên Gateway (FEATURE_SECTOR_RADAR).",
   impactV2: "Tác động ngành & cổ phiếu v2 chưa bật trên Gateway (FEATURE_IMPACT_V2).",
+  watchlistPulse: "Số nền ngôi sao Danh mục chưa bật trên Gateway (FEATURE_WATCHLIST_PULSE).",
 };
 /** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
 export function featureGate(features, key) {
