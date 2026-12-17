@@ -35,6 +35,32 @@ const ADJ_EPSILON = 0.0005;
 const HISTORY_SESSIONS = 260; // ~1 năm như bản gốc (Yahoo "1y"), đủ MA200 + RS 64 phiên
 const FA_QUARTERS = 20; // 5 năm: Siêu Quét dùng 6 quý gần nhất, CAN SLIM (A) cần 12 quý
 
+/**
+ * Lịch chuyển sàn. Từ 28/12/2026 toàn bộ cổ phiếu niêm yết HNX (~299 mã) giao dịch tại HOSE; mã chuyển giao tạm ngừng 24–25/12
+ * (theo công bố của Bộ Tài chính / VNDirect 15/12/2026). Trong cửa sổ [haltFrom, graceTo] sàn nguồn được phép vơi đi mà không bị coi là
+ * "thiếu dữ liệu". Sàn đích và các sàn khác vẫn bị kiểm như thường.
+ */
+export const EXCHANGE_TRANSITIONS = Object.freeze([
+  Object.freeze({ from: "HNX", to: "HOSE", haltFrom: "2026-12-24", haltTo: "2026-12-25", effective: "2026-12-28", graceTo: "2027-01-15" }),
+]);
+const THIN_MIN = 100, THIN_RATIO = 0.8;
+
+/**
+ * Sàn bị coi là thiếu dữ liệu ở phiên `date`: sàn có ≥ 100 mã ở phiên trước mà phiên này nhận < 80%.
+ * Mã có mặt hôm nay ở sàn KHÁC phiên trước (đổi sàn) được tính kỳ vọng cho sàn mới, không phải sàn cũ.
+ * Sàn nguồn của một đợt chuyển sàn đang trong cửa sổ thì miễn kiểm.
+ * @param {{symbol:string, exchange:string}[]} prevRows phiên trước trong kho
+ * @param {{symbol:string, exchange:string}[]} todayRows phiên này (đã gộp nguồn dự phòng)
+ */
+export function thinExchanges(prevRows, todayRows, date, transitions = EXCHANGE_TRANSITIONS) {
+  const now = new Map(todayRows.map((r) => [r.symbol, r.exchange]));
+  const expected = {}, accepted = {};
+  for (const r of prevRows) { const ex = now.get(r.symbol) ?? r.exchange; expected[ex] = (expected[ex] ?? 0) + 1; }
+  for (const r of todayRows) accepted[r.exchange] = (accepted[r.exchange] ?? 0) + 1;
+  const exempt = new Set(transitions.filter((t) => date >= t.haltFrom && date <= t.graceTo).map((t) => t.from));
+  return Object.entries(expected).filter(([ex, n]) => !exempt.has(ex) && n >= THIN_MIN && (accepted[ex] ?? 0) < n * THIN_RATIO).map(([ex]) => ex).sort();
+}
+
 /** Các ngày giao dịch (theo lịch) lùi từ `end`, tối đa `count` ngày. */
 export function tradingDatesBack(end, count) {
   const out = [];
@@ -82,7 +108,8 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
         const acceptedByExchange = {};
         for (const row of stored.values()) expectedByExchange[row.exchange] = (expectedByExchange[row.exchange] ?? 0) + 1;
         for (const row of rows) acceptedByExchange[row.exchange] = (acceptedByExchange[row.exchange] ?? 0) + 1;
-        const thin = () => Object.entries(expectedByExchange).filter(([exchange, n]) => n >= 100 && (acceptedByExchange[exchange] ?? 0) < n * .8).map(([exchange]) => exchange);
+        // Chuyển sàn (HNX -> HOSE 28/12/2026): mã đổi sàn tính cho sàn mới, sàn nguồn miễn kiểm trong cửa sổ — xem thinExchanges.
+        const thin = () => thinExchanges([...stored.values()], rows, date);
         if (fallbackDay && (!rows.length || thin().length)) {
           const symbols = new Set(rows.map((r) => r.symbol));
           for (const extra of await fallbackDay(date)) {
@@ -93,8 +120,8 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
             observation.vndirectRows = (observation.vndirectRows ?? 0) + 1;
           }
         }
-        const thinExchanges = thin();
-        if (thinExchanges.length) return { ...observation, rows: 0, awaitingData: true, expectedByExchange, acceptedByExchange, thinExchanges };
+        const thinNow = thin();
+        if (thinNow.length) return { ...observation, rows: 0, awaitingData: true, expectedByExchange, acceptedByExchange, thinExchanges: thinNow };
         let prevFresh;
         try { prevFresh = await fetchDay(prevDate); }
         catch (error) { if (!observation.vndirectRows) throw error; }

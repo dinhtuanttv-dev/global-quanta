@@ -28,9 +28,10 @@ export function universeConfig() {
 export function rankByLiquidity(rows, sessionCount) {
   const agg = new Map();
   for (const r of rows) {
-    const e = agg.get(r.symbol) ?? { symbol: r.symbol, exchange: r.exchange, total: 0 };
+    const e = agg.get(r.symbol) ?? { symbol: r.symbol, exchange: r.exchange, total: 0, last: "" };
     e.total += r.value || 0;
-    e.exchange = r.exchange;
+    // Sàn theo PHIÊN MỚI NHẤT (mã đổi sàn, vd HNX -> HOSE 28/12/2026), không phụ thuộc thứ tự dòng.
+    if (!r.date || r.date >= e.last) { e.exchange = r.exchange; e.last = r.date ?? e.last; }
     agg.set(r.symbol, e);
   }
   return [...agg.values()]
