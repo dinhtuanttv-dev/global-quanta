@@ -48,7 +48,7 @@ export default function CatalystHeatmap({ cells }: { cells: HeatmapCell[] }) {
                         background: bg, color: text, borderRadius: 6, padding: "8px 10px",
                         textAlign: "center", fontSize: 11, fontWeight: 700, minWidth: 80,
                       }}>
-                        {cell.cardCount === 0 ? "-" : `${(cell.avgImpact * 100).toFixed(1)}%`}
+                        {cell.cardCount === 0 ? "-" : (cell.avgImpact > 0 ? "+" : "") + cell.avgImpact.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                         {cell.cardCount > 0 && (
                           <div style={{ fontSize: 10, fontWeight: 400, opacity: 0.7, marginTop: 2 }}>{cell.cardCount} tin</div>
                         )}
@@ -62,7 +62,7 @@ export default function CatalystHeatmap({ cells }: { cells: HeatmapCell[] }) {
         </table>
       </div>
       <p style={{ fontSize: 10, color: "var(--text-tertiary)", marginTop: 8 }}>
-        Mau dam = tac dong manh hon (xanh: tich cuc, do: tieu cuc). So la trung binh netSignedImpact cac tin trong o.
+        Màu đậm = tác động mạnh hơn (xanh: tích cực, đỏ: tiêu cực). Số trong ô là <b>điểm</b> tác động có dấu trung bình của các thẻ (netSignedImpact), không phải % thay đổi giá.
       </p>
     </div>
   );

@@ -67,7 +67,7 @@ export default function CatalystCardRow({ card, onOpenAnalysis }: Props) {
       <p style={{ fontSize: 11, color: "var(--text-secondary)", margin: 0 }}>{card.sourceTitle}</p>
       <div style={{ display: "flex", gap: 8, fontSize: 10, color: "var(--text-tertiary)", flexWrap: "wrap", alignItems: "center" }}>
         <span>{HORIZON_LABEL[card.horizon] ?? card.horizon}</span>
-        <span>{PRICE_IN_LABEL[card.priceInStatus] ?? card.priceInStatus}</span>
+        <span title={card.priceInStatus === "not_reflected" ? "Engine cũng xếp vào mục này khi thiếu dữ liệu giá 3 tháng (RS3M) — không chắc là giá chưa phản ánh." : undefined}>{PRICE_IN_LABEL[card.priceInStatus] ?? card.priceInStatus}{card.priceInStatus === "not_reflected" ? "*" : ""}</span>
         <span>Xác nhận chéo: {card.corroborationCount} nguồn</span>
         <span title={isDefaultWinRate(card.historicalWinRate) ? "Nhóm tín hiệu này chưa có số liệu đối chiếu giá đủ để tính tỷ lệ thắng." : "Tỷ lệ tăng giá thô 5 phiên của nhóm tín hiệu cùng loại, không phải lợi suất vượt trội."} style={{
           background: wr.bg, color: wr.text, fontWeight: 700, padding: "1px 6px", borderRadius: 8,

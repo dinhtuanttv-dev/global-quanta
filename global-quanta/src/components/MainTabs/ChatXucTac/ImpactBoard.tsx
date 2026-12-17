@@ -147,10 +147,11 @@ export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => vo
   const wsRows = useMemo(() => new Map((scores?.rows ?? []).map((r) => [r.icb, r])), [scores]);
   const commodityPct = useMemo(() => new Map((commodities?.items ?? []).filter((i) => i.available && i.change).map((i) => [i.id, i.change!])), [commodities]);
   const catAge = ageDays(snapshot?.scannedAt);
-  const catalystStale = catAge != null && catAge >= 2;
+  // A1 (L5): cùng ngưỡng với Gateway (isStale = quá 13 giờ không quét lại, routes/catalysts.js) thay cho ngưỡng 2 ngày riêng.
+  const catalystStale = snapshot?.isStale ?? (catAge != null && catAge >= 2);
   const lastDaily = useMemo(() => (commodities?.items ?? []).filter((i) => i.freq === "day" && i.period).map((i) => i.period!).sort().pop() ?? null, [commodities]);
 
-  if (stErr) return <p className="text-xs" style={{ color: "var(--negative)" }}>Không tải được chiến lược ngành: {stErr.message}</p>;
+  // A1 (L6): lỗi chiến lược ngành chỉ báo trong bảng ngành; tra cứu mã và xúc tác vẫn dùng được.
   const rows = strategy?.short.rows ?? [];
   const max = Math.max(5, ...rows.map((r) => Math.abs(r.alphaBps ?? 0)));
   const drawerRow = open ? wsRows.get(open) : undefined;
@@ -185,7 +186,8 @@ export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => vo
 
       <Card title="Bảng tác động theo ngành ICB" testId="impact-sector-board"
         tag={strategy && <EvidenceTag kind={strategy.evidence.short.label === "EVIDENCE" ? "evidence" : "heuristic"} title={`Ngắn hạn: ${strategy.evidence.short.version}, IC ${strategy.evidence.short.ic}. Trung hạn: ${strategy.evidence.medium.reasonVi} Xúc tác: chiều tác động chưa kiểm chứng đủ mẫu (thử nghiệm).`} />}>
-        {!strategy ? <p className="text-xs italic py-4 text-center" style={muted}>Đang tổng hợp…</p> : (
+        {stErr ? <p className="text-xs py-4 text-center" data-testid="impact-strategy-error" style={{ color: "var(--negative)" }}>Không tải được chiến lược ngành: {stErr.message}</p>
+          : !strategy ? <p className="text-xs italic py-4 text-center" style={muted}>Đang tổng hợp…</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-[10.5px]" style={{ borderCollapse: "collapse", minWidth: 760 }}>
               <thead>
