@@ -39,18 +39,18 @@ export function TickerBoard({ snapshot, top, cardCount, tickerIcb, icb, icbName,
   const rows = icb ? all.filter((r) => tickerIcb.get(r.ticker) === icb) : all;
   return (
     <Card title="Cổ phiếu chịu tác động · chất xúc tác" testId="impact-ticker-board"
-      tag={<span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded" style={{ border: "1px solid rgba(245,158,11,0.35)", color: "var(--q-warn)" }} title='Chiều "tích cực / tiêu cực" của engine chưa kiểm chứng đủ mẫu sạch (X6).'>THỬ NGHIỆM</span>}>
+      tag={<span className="text-[11px] font-bold px-1.5 py-0.5 rounded" style={{ border: "1px solid rgba(245,158,11,0.35)", color: "var(--q-warn)" }} title='Chiều "tích cực / tiêu cực" của engine chưa kiểm chứng đủ mẫu sạch (X6).'>THỬ NGHIỆM</span>}>
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Chế độ bảng mã">
         {MODES.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} title={m.hint} data-testid={`impact-ticker-mode-${m.id}`} onClick={() => setMode(m.id)}
-            className="rounded-full px-2.5 py-0.5 text-[10.5px] font-bold"
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
             style={mode === m.id ? { background: "var(--q-accent-soft)", border: "1px solid var(--q-accent-line)", color: "var(--q-text)" } : { border: "1px solid var(--border)", color: "var(--text-secondary)" }}>{m.label}</button>
         ))}
       </div>
-      {icb && <p className="text-[10.5px]" data-testid="impact-ticker-icb-note" style={muted}>Chỉ mã thuộc ngành {icbName} (theo phân ngành ICB): {rows.length}/{all.length} mã.</p>}
-      {!rows.length ? <p className="text-[10.5px] py-2" style={muted}>{all.length ? "Không có mã nào của ngành đang chọn trong danh sách này." : "Lần quét gần nhất không có mã trong danh sách này."}</p> : (
+      {icb && <p className="text-[11px]" data-testid="impact-ticker-icb-note" style={muted}>Chỉ mã thuộc ngành {icbName} (theo phân ngành ICB): {rows.length}/{all.length} mã.</p>}
+      {!rows.length ? <p className="text-[11px] py-2" style={muted}>{all.length ? "Không có mã nào của ngành đang chọn trong danh sách này." : "Lần quét gần nhất không có mã trong danh sách này."}</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[10.5px]" style={{ borderCollapse: "collapse", minWidth: 520 }}>
+          <table className="w-full text-[11px]" style={{ borderCollapse: "collapse", minWidth: 520 }}>
             <thead><tr style={muted}>
               <th className="text-left font-normal">#</th><th className="text-left font-normal">Mã</th><th className="font-normal">Chiều</th>
               <th className="font-normal" title="Điểm tổng hợp 0–100 của engine (độ nổi bật của tín hiệu, không phải xác suất)">Điểm</th>
@@ -60,12 +60,12 @@ export function TickerBoard({ snapshot, top, cardCount, tickerIcb, icb, icbName,
               {rows.map((r, i) => (
                 <tr key={`${r.direction}-${r.ticker}`} data-testid={`impact-ticker-row-${r.ticker}`} aria-selected={selected === r.ticker} onClick={() => onPick(r.ticker)}
                   style={{ borderTop: "1px solid rgba(148,163,184,0.08)", cursor: "pointer", background: selected === r.ticker ? "var(--q-accent-soft)" : undefined }}>
-                  <td className="py-1" style={muted}>{r.rank ?? i + 1}</td>
-                  <td className="font-bold" style={{ color: "#f1f5f9" }}>{r.ticker}</td>
+                  <td className="py-1 font-mono tabular-nums" style={muted}>{r.rank ?? i + 1}</td>
+                  <td className="font-bold" style={{ color: "var(--q-text)" }}>{r.ticker}</td>
                   <td className="text-center" style={{ color: r.direction === "benefit" ? "var(--positive)" : "var(--negative)" }}>{r.direction === "benefit" ? "▲ tích cực" : "▼ tiêu cực"}</td>
-                  <td className="text-center font-bold" style={{ color: "#f1f5f9" }}>{r.score}</td>
-                  <td className="text-center" style={{ color: r.delta == null || r.delta === 0 ? "var(--text-tertiary)" : r.delta > 0 ? "var(--positive)" : "var(--negative)" }}>{r.delta == null ? "mới" : r.delta === 0 ? "=" : `${r.delta > 0 ? "+" : ""}${r.delta}`}</td>
-                  <td className="text-center" style={muted}>{r.cards ?? "—"}</td>
+                  <td className="text-center font-bold font-mono tabular-nums" style={{ color: "var(--q-text)" }}>{r.score}</td>
+                  <td className="text-center font-mono tabular-nums" style={{ color: r.delta == null || r.delta === 0 ? "var(--text-tertiary)" : r.delta > 0 ? "var(--positive)" : "var(--negative)" }}>{r.delta == null ? "mới" : r.delta === 0 ? "=" : `${r.delta > 0 ? "+" : ""}${r.delta}`}</td>
+                  <td className="text-center font-mono tabular-nums" style={muted}>{r.cards ?? "—"}</td>
                   <td style={{ color: "var(--text-secondary)", maxWidth: 360 }} className="truncate" title={r.label}>{r.label || "—"}</td>
                 </tr>
               ))}
@@ -73,7 +73,7 @@ export function TickerBoard({ snapshot, top, cardCount, tickerIcb, icb, icbName,
           </table>
         </div>
       )}
-      <p className="text-[10.5px]" style={muted}>Bấm một mã để xem tác động lên mã đó. “Thẻ” là số thẻ tin khớp mã trong snapshot — một tin có thể nằm ở nhiều ngành, nên đây không phải số sự kiện độc lập.</p>
+      <p className="text-[11px]" style={muted}>Bấm một mã để xem tác động lên mã đó. “Thẻ” là số thẻ tin khớp mã trong snapshot — một tin có thể nằm ở nhiều ngành, nên đây không phải số sự kiện độc lập.</p>
     </Card>
   );
 }
@@ -87,11 +87,11 @@ export function SectorDetail({ icb, name, data, constituents, onPickTicker, onOp
   const nb = sig.filter((s) => s.direction === "benefit").length, nh = sig.length - nb;
   return (
     <Card title={`Ngành đang chọn · ${name} (ICB ${icb})`} testId="impact-sector-detail">
-      <div className="flex flex-wrap items-center gap-2 text-[10.5px]" style={{ color: "var(--text-secondary)" }}>
+      <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ color: "var(--text-secondary)" }}>
         <span>Xúc tác: <b style={{ color: "var(--positive)" }}>▲ {nb}</b> · <b style={{ color: "var(--negative)" }}>▼ {nh}</b> mã{data?.sectors.length ? ` · nhóm engine: ${data.sectors.join(", ")}` : ""}</span>
         <span className="ml-auto flex gap-1.5">
-          {canOpenWorld && <button type="button" onClick={onOpenWorld} data-testid="impact-open-world" className="rounded px-1.5 py-0.5 text-[10.5px] font-bold" style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>Phân tích ngành thế giới</button>}
-          <button type="button" onClick={onClose} className="rounded px-1.5 py-0.5 text-[10.5px]" style={{ border: "1px solid var(--border)", color: "var(--text-secondary)" }}>Đóng</button>
+          {canOpenWorld && <button type="button" onClick={onOpenWorld} data-testid="impact-open-world" className="rounded px-1.5 py-0.5 text-[11px] font-bold" style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>Phân tích ngành thế giới</button>}
+          <button type="button" onClick={onClose} className="rounded px-1.5 py-0.5 text-[11px]" style={{ border: "1px solid var(--border)", color: "var(--text-secondary)" }}>Đóng</button>
         </span>
       </div>
       {sig.length ? (
@@ -101,15 +101,15 @@ export function SectorDetail({ icb, name, data, constituents, onPickTicker, onOp
             return (
               <button key={s.ticker} type="button" onClick={() => onPickTicker(s.ticker)} data-testid={`impact-sector-ticker-${s.ticker}`}
                 title={`${s.direction === "benefit" ? "Tích cực" : "Tiêu cực"} · điểm ${s.score}${w != null ? ` · thành phần lớn ${(w * 100).toFixed(1)}%` : " · không thuộc nhóm thành phần lớn"}`}
-                className="rounded px-1.5 py-0.5 text-[10.5px] font-bold"
+                className="rounded px-1.5 py-0.5 text-[11px] font-bold"
                 style={{ border: `1px solid ${s.direction === "benefit" ? "rgba(16,185,129,0.4)" : "rgba(244,63,94,0.4)"}`, color: s.direction === "benefit" ? "var(--positive)" : "var(--negative)" }}>
                 {s.direction === "benefit" ? "▲" : "▼"} {s.ticker} <span style={muted}>{s.score}</span>{w != null ? <span style={{ color: "var(--q-text-2)" }}> ★</span> : null}
               </button>
             );
           })}
         </div>
-      ) : <p className="text-[10.5px]" style={muted}>Lần quét gần nhất không có mã nào của ngành mang chiều tác động.</p>}
-      <p className="text-[10.5px]" style={muted}>Mã nối với ngành qua phân ngành ICB (không chỉ 5 mã lớn). ★ = thuộc nhóm thành phần lớn của bảng chiến lược. Điểm là điểm tổng hợp của engine xúc tác (THỬ NGHIỆM).</p>
+      ) : <p className="text-[11px]" style={muted}>Lần quét gần nhất không có mã nào của ngành mang chiều tác động.</p>}
+      <p className="text-[11px]" style={muted}>Mã nối với ngành qua phân ngành ICB (không chỉ 5 mã lớn). ★ = thuộc nhóm thành phần lớn của bảng chiến lược. Điểm là điểm tổng hợp của engine xúc tác (THỬ NGHIỆM).</p>
     </Card>
   );
 }
@@ -123,7 +123,7 @@ export function ConsensusStrip({ ticker }: { ticker: string }) {
   const c = consensus(data.layers);
   const tone = c.verdict === "conflict" ? "var(--q-warn)" : c.verdict === "agree-up" ? "var(--positive)" : c.verdict === "agree-down" ? "var(--negative)" : "var(--text-secondary)";
   return (
-    <div data-testid="impact-consensus" className="rounded-lg px-3 py-2 text-[10.5px]" style={{ border: "1px solid rgba(148,163,184,0.15)", background: "rgba(148,163,184,0.04)", color: "var(--text-secondary)" }}>
+    <div data-testid="impact-consensus" className="rounded-lg px-3 py-2 text-[11px]" style={{ border: "1px solid rgba(148,163,184,0.15)", background: "rgba(148,163,184,0.04)", color: "var(--text-secondary)" }}>
       <b style={{ color: tone }}>{VERDICT_VI[c.verdict]}</b>
       {" · "}▲ {c.up.length ? c.up.join(", ") : "—"} · ▼ {c.down.length ? c.down.join(", ") : "—"}
       {c.missing ? ` · ${c.missing} lớp chưa có dữ liệu` : ""}
@@ -142,12 +142,12 @@ export function ReactionPanel({ ticker }: { ticker: string }) {
   const { data, error, isLoading } = useSWR<ReactionDoc>(["impact-reaction", ticker], () => fetchMarketJson<ReactionDoc>(`/api/catalysts/reaction/${encodeURIComponent(ticker)}`), { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, shouldRetryOnError: false });
   return (
     <Card title={`Giá sau tin · ${ticker}`} testId="impact-reaction">
-      {isLoading ? <p className="text-[10.5px] italic" style={muted}>Đang tính…</p>
-        : error ? <p className="text-[10.5px]" style={muted}>Chưa tính được phản ứng giá: {String((error as Error).message ?? error)}</p>
-        : !data?.items.length ? <p className="text-[10.5px]" style={muted}>Lần quét gần nhất không có tin trực tiếp nào gắn với {ticker}.</p>
+      {isLoading ? <p className="text-[11px] italic" style={muted}>Đang tính…</p>
+        : error ? <p className="text-[11px]" style={muted}>Chưa tính được phản ứng giá: {String((error as Error).message ?? error)}</p>
+        : !data?.items.length ? <p className="text-[11px]" style={muted}>Lần quét gần nhất không có tin trực tiếp nào gắn với {ticker}.</p>
         : <ul className="space-y-1" style={{ listStyle: "none", padding: 0 }}>
             {data.items.map((it) => (
-              <li key={it.sourceId} data-testid={`impact-reaction-${it.sourceId}`} className="text-[10.5px] rounded px-2 py-1" style={{ background: "rgba(148,163,184,0.05)", color: "var(--text-secondary)" }}>
+              <li key={it.sourceId} data-testid={`impact-reaction-${it.sourceId}`} className="text-[11px] rounded px-2 py-1" style={{ background: "rgba(148,163,184,0.05)", color: "var(--text-secondary)" }}>
                 <span style={{ color: it.direction === "benefit" ? "var(--positive)" : it.direction === "harm" ? "var(--negative)" : "var(--text-tertiary)" }}>{it.direction === "benefit" ? "▲" : it.direction === "harm" ? "▼" : "•"}</span>{" "}
                 <span style={{ color: "#f1f5f9" }}>{it.title || it.sourceId}</span>
                 <br />
@@ -157,7 +157,7 @@ export function ReactionPanel({ ticker }: { ticker: string }) {
               </li>
             ))}
           </ul>}
-      <p className="text-[10.5px]" style={muted}>{data?.noteVi ?? "Biến động thô kể từ tin — không phải lợi suất vượt theo chiều tín hiệu, không phải kiểm định."} Chiều ▲/▼ là chiều engine gán (THỬ NGHIỆM).</p>
+      <p className="text-[11px]" style={muted}>{data?.noteVi ?? "Biến động thô kể từ tin — không phải lợi suất vượt theo chiều tín hiệu, không phải kiểm định."} Chiều ▲/▼ là chiều engine gán (THỬ NGHIỆM).</p>
     </Card>
   );
 }

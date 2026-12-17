@@ -20,13 +20,13 @@ const num = (v: number | null | undefined, d = 1) => (v == null || !Number.isFin
 const fmtDate = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
 const STANCE_BG: Record<ShortStance, string> = { overweight: divergingColor(2.5), underweight: divergingColor(-2.5), neutral: "rgba(148,163,184,0.25)", na: "rgba(148,163,184,0.15)" };
 const MED_TONE: Record<MediumStance, number> = { supportive: 2.5, mixed: 0, neutral: 0, adverse: -2.5 };
-const chip = "text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap";
+const chip = "text-[11px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap";
 
 export function Card({ title, tag, children, testId }: { title: string; tag?: React.ReactNode; children: React.ReactNode; testId?: string }) {
   return (
     <section className="rounded-xl p-3 space-y-2" data-testid={testId} style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h4 className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>{title}</h4>{tag}
+        <h4 className="text-[11px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>{title}</h4>{tag}
       </div>
       {children}
     </section>
@@ -35,7 +35,7 @@ export function Card({ title, tag, children, testId }: { title: string; tag?: Re
 
 function AskButton({ onClick, label = "Hỏi AI" }: { onClick: () => void; label?: string }) {
   return (
-    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap"
+    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }} className="inline-flex items-center gap-1 text-[11px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap"
       style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)", background: "var(--q-accent-soft)" }}>
       <MessageSquare className="w-3 h-3" />{label}
     </button>
@@ -99,33 +99,33 @@ export function StockLookup({ onAsk, commodityPct, catalyst, ticker: controlled,
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mã cổ phiếu, VD HPG" aria-label="Mã cổ phiếu" maxLength={5}
           className="flex-1 min-w-0 rounded-lg px-2.5 py-1.5 text-[11.5px] uppercase"
           style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", outline: "none" }} />
-        <button type="submit" disabled={state.loading} className="rounded-lg px-3 text-[11px] font-bold" style={{ background: "var(--q-accent-strong, #4f8ef7)", color: "#0b1220", opacity: state.loading ? 0.6 : 1 }}>
+        <button type="submit" disabled={state.loading} className="ta-btn-metal" style={{ height: 34, padding: "0 18px", fontSize: 12 }}>
           {state.loading ? "Đang tra…" : "Tra cứu"}
         </button>
       </form>}
-      {controlled !== undefined && state.loading && <p className="text-[10.5px]" style={muted}>Đang tra {controlled}…</p>}
-      {state.error && <p className="text-[10.5px]" style={{ color: "var(--negative)" }}>{state.error}</p>}
+      {controlled !== undefined && state.loading && <p className="text-[11px]" style={muted}>Đang tra {controlled}…</p>}
+      {state.error && <p className="text-[11px]" style={{ color: "var(--negative)" }}>{state.error}</p>}
       {d && (
         <div className="space-y-2" data-testid="impact-stock-result">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <p className="text-[12px] font-bold" style={{ color: "#f1f5f9" }}>
-              {d.ticker} <span className="font-normal text-[10.5px]" style={muted}>{d.sector ? `${d.sector.nameVi} · ICB ${d.sector.icb}` : "chưa có ngành trong bảng 22 ngành"}</span>
+              {d.ticker} <span className="font-normal text-[11px]" style={muted}>{d.sector ? `${d.sector.nameVi} · ICB ${d.sector.icb}` : "chưa có ngành trong bảng 22 ngành"}</span>
             </p>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => selectTicker(d.ticker)} className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ border: "1px solid var(--border)", color: "var(--text-secondary)" }}>Mở biểu đồ</button>
+              <button type="button" onClick={() => selectTicker(d.ticker)} className="text-[11px] font-bold px-1.5 py-0.5 rounded" style={{ border: "1px solid var(--border)", color: "var(--text-secondary)" }}>Mở biểu đồ</button>
               <AskButton onClick={() => onAsk(askTicker(d.ticker))} label="Hỏi AI về mã này" />
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10.5px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
             <div className="rounded-lg p-2 space-y-1" style={{ background: "rgba(148,163,184,0.05)" }}>
-              <p className="text-[10px] font-bold uppercase" style={muted}>Ngành — ngắn hạn (đã kiểm định, lợi thế nhỏ)</p>
+              <p className="text-[11px] font-bold uppercase" style={muted}>Ngành — ngắn hạn (đã kiểm định, lợi thế nhỏ)</p>
               {d.sectorShort ? (
                 <p style={{ color: "var(--text-secondary)" }}>
                   <span className={chip} style={{ background: STANCE_BG[d.sectorShort.stance], color: "#f1f5f9" }}>{SHORT_STANCE_VI[d.sectorShort.stance]}</span>{" "}
                   α <b style={{ color: "#f1f5f9" }}>{fmtZ(d.sectorShort.alphaBps, 1)}</b> đcb/phiên · P vượt VN-Index {d.sectorShort.pOutperform == null ? "—" : `${num(d.sectorShort.pOutperform * 100, 1)}%`}
                 </p>
               ) : <p style={muted}>—</p>}
-              <p className="text-[10px] font-bold uppercase pt-1" style={muted}>Ngành — trung hạn (bối cảnh, không dự báo)</p>
+              <p className="text-[11px] font-bold uppercase pt-1" style={muted}>Ngành — trung hạn (bối cảnh, không dự báo)</p>
               {d.sectorMedium ? (
                 <p style={{ color: "var(--text-secondary)" }}>
                   <span className={chip} style={{ background: MED_TONE[d.sectorMedium.stance] ? divergingColor(MED_TONE[d.sectorMedium.stance]) : "rgba(148,163,184,0.25)", color: "#f1f5f9" }}>{MEDIUM_STANCE_VI[d.sectorMedium.stance]}</span>{" "}
@@ -134,14 +134,14 @@ export function StockLookup({ onAsk, commodityPct, catalyst, ticker: controlled,
               ) : <p style={muted}>—</p>}
             </div>
             <div className="rounded-lg p-2 space-y-1" style={{ background: "rgba(148,163,184,0.05)" }}>
-              <p className="text-[10px] font-bold uppercase" style={muted}>Phơi nhiễm của mã (mô tả)</p>
+              <p className="text-[11px] font-bold uppercase" style={muted}>Phơi nhiễm của mã (mô tả)</p>
               {d.stockExposure ? (
                 <p style={{ color: "var(--text-secondary)" }}>
                   Tỷ trọng trong ngành {num(d.stockExposure.weightPct)}% · β với ngành thế giới {num(d.stockExposure.betaPct, 2)} · tương quan {num(d.stockExposure.corr, 2)}
                   <br />Giá: 1 phiên {fmtZ(d.stockExposure.d1Pct, 1)}% · 1 tháng {fmtZ(d.stockExposure.m1Pct, 1)}% · 3 tháng {fmtZ(d.stockExposure.m3Pct, 1)}%
                 </p>
               ) : <p style={muted}>{d.note ?? "Mã không nằm trong nhóm thành phần lớn — tác động suy từ ngành."}</p>}
-              <p className="text-[10px] font-bold uppercase pt-1" style={muted}>Hàng hoá dẫn dắt · chất xúc tác</p>
+              <p className="text-[11px] font-bold uppercase pt-1" style={muted}>Hàng hoá dẫn dắt · chất xúc tác</p>
               <p style={{ color: "var(--text-secondary)" }}>
                 {d.drivers.length ? d.drivers.map((x) => {
                   const c = commodityPct.get(x.id);
@@ -151,7 +151,7 @@ export function StockLookup({ onAsk, commodityPct, catalyst, ticker: controlled,
               </p>
             </div>
           </div>
-          {state.guidance.length > 0 && <p className="text-[10px]" style={muted}>{state.guidance.join(" ")}</p>}
+          {state.guidance.length > 0 && <p className="text-[11px]" style={muted}>{state.guidance.join(" ")}</p>}
         </div>
       )}
     </Card>
@@ -182,7 +182,7 @@ export function ImpactFreshness({ inp }: { inp: ImpactInputs }) {
   const { strategy, snapshot, catAge, catalystStale, lastDaily } = inp;
   return (
     <>
-      <div className="flex flex-wrap gap-1.5 text-[10px]" data-testid="impact-freshness">
+      <div className="flex flex-wrap gap-1.5 text-[11px]" data-testid="impact-freshness">
         <span className="px-2 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.08)", color: "var(--text-secondary)" }}>Chiến lược thế giới: phiên VN {fmtDate(strategy?.vnLast)}</span>
         <span className="px-2 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.08)", color: "var(--text-secondary)" }}>Hàng hoá: phiên {fmtDate(lastDaily)}</span>
         <span className="px-2 py-0.5 rounded" style={{ background: catalystStale ? "rgba(245,158,11,0.12)" : "rgba(148,163,184,0.08)", color: catalystStale ? "var(--q-warn)" : "var(--text-secondary)" }}>
@@ -190,13 +190,13 @@ export function ImpactFreshness({ inp }: { inp: ImpactInputs }) {
         </span>
       </div>
       {catalystStale && (
-        <p className="text-[10px] rounded-lg px-3 py-2 flex items-start gap-1.5" data-testid="impact-catalyst-stale" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", color: "var(--q-warn)" }}>
+        <p className="text-[11px] rounded-lg px-3 py-2 flex items-start gap-1.5" data-testid="impact-catalyst-stale" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", color: "var(--q-warn)" }}>
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           Engine chất xúc tác chưa quét lại từ {fmtDate(snapshot?.scannedAt)} — cột “Xúc tác” là kết quả lần quét cuối. Chiến lược thế giới, hàng hoá và vĩ mô vẫn cập nhật bình thường (Market Gateway).
         </p>
       )}
       {strategy?.regime.stressed && (
-        <p className="text-[10px] rounded-lg px-3 py-2 flex items-start gap-1.5" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", color: "var(--q-warn)" }}>
+        <p className="text-[11px] rounded-lg px-3 py-2 flex items-start gap-1.5" style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", color: "var(--q-warn)" }}>
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> VIX {num(strategy.regime.vix, 2)} ({fmtZ(strategy.regime.vixChg, 1)}% phiên {fmtDate(strategy.regime.date)}). {strategy.regime.noteVi}
         </p>
       )}
@@ -224,7 +224,7 @@ export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIc
       {stErr ? <p className="text-xs py-4 text-center" data-testid="impact-strategy-error" style={{ color: "var(--negative)" }}>Không tải được chiến lược ngành: {stErr.message}</p>
         : !strategy ? <p className="text-xs italic py-4 text-center" style={muted}>Đang tổng hợp…</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[10.5px]" style={{ borderCollapse: "collapse", minWidth: 760 }}>
+          <table className="w-full text-[11px]" style={{ borderCollapse: "collapse", minWidth: 760 }}>
             <thead>
               <tr style={muted}>
                 <th className="text-left font-normal">Ngành</th>
@@ -268,7 +268,7 @@ export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIc
                         </>
                       ) : <span style={muted}>—</span>}
                     </td>
-                    <td style={{ color: "var(--q-text)" }} className="font-bold text-[10px]">{r.constituents.slice(0, 3).map((x) => x.ticker).join(" ")}</td>
+                    <td style={{ color: "var(--q-text)" }} className="font-bold text-[11px]">{r.constituents.slice(0, 3).map((x) => x.ticker).join(" ")}</td>
                     <td className="text-right"><AskButton onClick={() => onAsk(askSector(r.nameVi, r.icb))} /></td>
                   </tr>
                 );
@@ -277,7 +277,7 @@ export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIc
           </table>
         </div>
       )}
-      <p className="text-[10px] leading-relaxed" style={muted}>
+      <p className="text-[11px] leading-relaxed" style={muted}>
         Ngắn hạn: α = IC × σ × z, xếp hạng ngành đã kiểm định đặt trước (IC ≈ {strategy?.evidence.short.ic ?? "0,02"} — lợi thế nhỏ, P vượt ≈ 50–55%). Trung hạn chỉ là bối cảnh (kiểm định không đạt).
         Hàng hoá: biến động phiên/kỳ gần nhất, màu theo chiều tác động lên ngành. Xúc tác: engine tin tức, chiều chưa kiểm chứng đủ mẫu. Tham khảo — không phải khuyến nghị đầu tư.
       </p>
@@ -293,8 +293,8 @@ export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => vo
   return (
     <div className="tw-scope space-y-3" data-testid="impact-board">
       <div>
-        <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
-        <p className="text-[10px]" style={muted}>Ghép chiến lược ngành thế giới · hàng hoá · chất xúc tác theo 22 ngành ICB. Bấm một ngành để xem phân tích chuyên sâu, hoặc “Hỏi AI” để Claude/Gemini phân tích bằng công cụ.</p>
+        <p className="text-[11px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
+        <p className="text-[11px]" style={muted}>Ghép chiến lược ngành thế giới · hàng hoá · chất xúc tác theo 22 ngành ICB. Bấm một ngành để xem phân tích chuyên sâu, hoặc “Hỏi AI” để Claude/Gemini phân tích bằng công cụ.</p>
       </div>
 
       <ImpactFreshness inp={inp} />

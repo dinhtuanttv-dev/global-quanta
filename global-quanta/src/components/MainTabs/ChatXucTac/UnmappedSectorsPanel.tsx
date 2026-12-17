@@ -9,7 +9,7 @@ export default function UnmappedSectorsPanel({ ingest }: { ingest?: CatalystInge
   return (
     <div data-testid="catalyst-unmapped" role="note" style={{
       background: "rgba(251,191,36,0.06)", border: "1px solid rgba(251,191,36,0.25)",
-      borderRadius: 8, padding: "8px 10px", marginTop: 16, fontSize: 10.5,
+      borderRadius: 8, padding: "8px 10px", marginTop: 16, fontSize: 11,
     }}>
       <p style={{ fontWeight: 700, color: "var(--q-warn)", margin: "0 0 4px" }}>
         ⚠ {n(ingest.unmappedSectorCount)} nhãn ngành trong tin chưa được ánh xạ ở lượt quét gần nhất

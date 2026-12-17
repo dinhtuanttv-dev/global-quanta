@@ -10,12 +10,12 @@ function MoverRow({ item, positive }: { item: MoverItem; positive: boolean }) {
     }}>
       {/* Dong 1: rank + ma CK + thay doi hang + diem so - can le 2 dau */}
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <span style={{ flexShrink: 0, width: 16, fontSize: 10, color: "var(--text-tertiary)", fontWeight: 700 }}>
+        <span style={{ flexShrink: 0, width: 16, fontSize: 11, color: "var(--text-tertiary)", fontWeight: 700 }}>
           #{item.rank}
         </span>
         <span style={{ flexShrink: 0, fontWeight: 700, fontSize: 12 }}>{item.ticker}</span>
         {rankChange !== 0 && (
-          <span style={{ flexShrink: 0, fontSize: 10, color: rankChange > 0 ? "var(--positive)" : "var(--negative)" }}>
+          <span style={{ flexShrink: 0, fontSize: 11, color: rankChange > 0 ? "var(--positive)" : "var(--negative)" }}>
             {rankChange > 0 ? "▲" : "▼"}{Math.abs(rankChange)}
           </span>
         )}
@@ -27,7 +27,7 @@ function MoverRow({ item, positive }: { item: MoverItem; positive: boolean }) {
 
       {/* Dong 2: tieu de tin - rieng 1 dong, du cho ellipsis hoat dong dung */}
       <p style={{
-        margin: "3px 0 0", fontSize: 10, color: "var(--text-secondary)", lineHeight: 1.3,
+        margin: "3px 0 0", fontSize: 11, color: "var(--text-secondary)", lineHeight: 1.3,
         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
       }}>
         {item.label}
@@ -40,13 +40,13 @@ export default function MoversList({ upMovers, downMovers }: { upMovers: MoverIt
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
       <div style={{ background: "var(--bg-surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 8px", minWidth: 0 }}>
-        <p style={{ fontSize: 10.5, fontWeight: 700, color: "var(--positive)", margin: "0 0 6px", paddingLeft: 4 }}>TĂNG HẠNG (tích cực)</p>
-        {upMovers.length === 0 && <p style={{ fontSize: 10, color: "var(--text-tertiary)", paddingLeft: 4 }}>Chưa có dữ liệu</p>}
+        <p style={{ fontSize: 11, fontWeight: 700, color: "var(--positive)", margin: "0 0 6px", paddingLeft: 4 }}>TĂNG HẠNG (tích cực)</p>
+        {upMovers.length === 0 && <p style={{ fontSize: 11, color: "var(--text-tertiary)", paddingLeft: 4 }}>Chưa có dữ liệu</p>}
         {upMovers.map((m) => <MoverRow key={m.ticker + m.rank} item={m} positive />)}
       </div>
       <div style={{ background: "var(--bg-surface-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 8px", minWidth: 0 }}>
-        <p style={{ fontSize: 10.5, fontWeight: 700, color: "var(--negative)", margin: "0 0 6px", paddingLeft: 4 }}>GIẢM HẠNG (tiêu cực)</p>
-        {downMovers.length === 0 && <p style={{ fontSize: 10, color: "var(--text-tertiary)", paddingLeft: 4 }}>Chưa có dữ liệu</p>}
+        <p style={{ fontSize: 11, fontWeight: 700, color: "var(--negative)", margin: "0 0 6px", paddingLeft: 4 }}>GIẢM HẠNG (tiêu cực)</p>
+        {downMovers.length === 0 && <p style={{ fontSize: 11, color: "var(--text-tertiary)", paddingLeft: 4 }}>Chưa có dữ liệu</p>}
         {downMovers.map((m) => <MoverRow key={m.ticker + m.rank} item={m} positive={false} />)}
       </div>
     </div>

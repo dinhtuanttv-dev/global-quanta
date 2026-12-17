@@ -48,7 +48,7 @@ const TIER_STYLE: Record<string, { label: string; color: string }> = {
 };
 const Tier = ({ t }: { t: string }) => {
   const s = TIER_STYLE[t] ?? { label: t, color: "var(--text-tertiary)" };
-  return <span title={t === "C" ? "Chưa đủ bằng chứng / giả thuyết — không phải \"có tác động\"" : undefined} style={{ fontSize: 10, fontWeight: 700, color: s.color, border: `1px solid ${s.color}`, borderRadius: 4, padding: "0 4px" }}>{s.label}</span>;
+  return <span title={t === "C" ? "Chưa đủ bằng chứng / giả thuyết — không phải \"có tác động\"" : undefined} style={{ fontSize: 11, fontWeight: 700, color: s.color, border: `1px solid ${s.color}`, borderRadius: 4, padding: "0 4px" }}>{s.label}</span>;
 };
 export const toolLabel = (name: string) => TOOL_LABEL[name] ?? name;
 
@@ -57,7 +57,7 @@ const STATUS_VI: Record<string, string> = { stable: "ổn định", unstable: "k
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div style={{ border: "1px solid var(--border)", borderRadius: 8, padding: "8px 10px", background: "var(--bg-surface)", marginTop: 8, minWidth: 0 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: 0.3, marginBottom: 6, textTransform: "uppercase" }}>{title}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-tertiary)", letterSpacing: 0.3, marginBottom: 6 }}>{title}</div>
       {children}
     </div>
   );
@@ -98,7 +98,7 @@ export function ToolResultCard({ name, result }: { name: string; result: ChatToo
         <div style={{ fontSize: 12, fontWeight: 700 }}>{d.thermometer.band} <span style={{ fontWeight: 400, color: "var(--text-tertiary)" }}>({fmt(d.thermometer.value)} · kỳ {d.thermometer.period})</span></div>
         <Thermometer value={d.thermometer.value} />
         {d.regime && <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>Chế độ: {d.regime.label} ({fmt(d.regime.probability * 100, 0)}%)</div>}
-        <div style={{ fontSize: 10.5, color: "var(--warning, #f59e0b)", marginTop: 4 }}>Chỉ để tham khảo — không dùng cho quyết định mua/bán.</div>
+        <div style={{ fontSize: 11, color: "var(--warning, #f59e0b)", marginTop: 4 }}>Chỉ để tham khảo — không dùng cho quyết định mua/bán.</div>
       </Shell>
     );
   }
@@ -214,7 +214,7 @@ export function ToolResultCard({ name, result }: { name: string; result: ChatToo
         <Table head={["Ngành", "Ước tính", "KTC 90%", "Kết luận"]} rows={d.sectors.map((r: Obj) => [
           r.name, `${fmt(r.estPct, 1)}%`, `[${fmt(r.ciLowPct, 1)}; ${fmt(r.ciHighPct, 1)}]`, r.conclusive ? "có hướng" : "chưa kết luận",
         ])} />
-        {Array.isArray(d.warnings) && d.warnings.length > 0 && <div style={{ fontSize: 10, color: "var(--warning, #f59e0b)", marginTop: 4 }}>{d.warnings.join(" · ")}</div>}
+        {Array.isArray(d.warnings) && d.warnings.length > 0 && <div style={{ fontSize: 11, color: "var(--warning, #f59e0b)", marginTop: 4 }}>{d.warnings.join(" · ")}</div>}
       </Shell>
     );
   }
@@ -229,7 +229,7 @@ export function ToolResultCard({ name, result }: { name: string; result: ChatToo
         {d.portfolio.length > 0 && <Table head={["Mã", "Tỷ trọng", "Trạng thái", "Lớp hợp lưu", "LS phân vị", "Mô hình TA", "Ngành (RRG)", "Cách ngưỡng ra"]} rows={d.portfolio.map((p: Obj) => [
           p.ticker, `${fmt(p.weightPct, 1)}%`, p.status ?? "—", p.hlClass ?? "—", fmt(p.lsPercentile, 0), p.taModelsPassing ?? "—", p.sectorRrg ?? "—", p.exitBufferLsPoints == null ? "—" : sgn(p.exitBufferLsPoints, 0),
         ])} />}
-        {h.k0NoteVi && <div style={{ fontSize: 10.5, color: "var(--warning, #f59e0b)", marginTop: 4, lineHeight: 1.5 }}>{h.k0NoteVi}</div>}
+        {h.k0NoteVi && <div style={{ fontSize: 11, color: "var(--warning, #f59e0b)", marginTop: 4, lineHeight: 1.5 }}>{h.k0NoteVi}</div>}
       </Shell>
     );
   }
@@ -239,7 +239,7 @@ export function ToolResultCard({ name, result }: { name: string; result: ChatToo
         <Table head={["Mã", "Tỷ trọng", "Z", "α 5 phiên", "P vượt", "Cắt lỗ", "Mục tiêu"]} rows={d.portfolio.map((p: Obj) => [
           p.ticker, `${fmt(p.weightPct, 1)}%`, fmt(p.Z, 2), `${sgn(p.alpha5Pct, 2)}%`, `${fmt(p.pOutperformPct, 1)}%`, fmt(p.stop, 0), fmt(p.target, 0),
         ])} />
-        <div style={{ fontSize: 10.5, color: "var(--text-secondary)", marginTop: 4 }}>
+        <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 4 }}>
           Tín hiệu có trọng số: {(d.weightedSignals ?? []).map((w: Obj) => `${w.labelVi} (bậc ${w.tier}, ${fmt(w.weightPct, 0)}%)`).join(" · ")}
         </div>
       </Shell>
@@ -274,7 +274,7 @@ export function ToolResultCard({ name, result }: { name: string; result: ChatToo
         <Table head={["Ngành", "Tư thế ngắn hạn", "α (đcb/phiên)", "P vượt", "Mã lớn"]} rows={rows.map((r) => [
           r.nameVi, <Stance s={r.stance} />, sgn(r.alphaBps), r.pOutperform == null ? "—" : `${fmt(r.pOutperform * 100, 1)}%`, (r.topStocks ?? []).join(" "),
         ])} />
-        {d.medium && <div style={{ fontSize: 10.5, color: "var(--text-secondary)", marginTop: 4 }}>
+        {d.medium && <div style={{ fontSize: 11, color: "var(--text-secondary)", marginTop: 4 }}>
           Trung hạn (bối cảnh, không dự báo): thuận — {(d.medium.supportive ?? []).map((m: Obj) => m.nameVi).join(", ") || "—"}; bất lợi — {(d.medium.adverse ?? []).map((m: Obj) => m.nameVi).join(", ") || "—"}
         </div>}
       </Shell>
