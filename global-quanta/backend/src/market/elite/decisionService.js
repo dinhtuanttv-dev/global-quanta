@@ -1,6 +1,7 @@
 // Elite 10 E3 (2026-10-17) — dịch vụ quyết định: Điểm Elite + danh mục Elite 10 mỗi phiên (E3-prereg.md) và SỔ THEO DÕI TIẾN.
 // Danh mục được khoá lúc dựng (sau bảng E1 + bằng chứng E2 của phiên d) và không sửa; kết quả chấm khi đủ d+1+h phiên.
 // Một lần đọc giá mỗi ngày (khoảng 95 phiên × vũ trụ, chỉ cột symbol/ngày/close_adj/value) phục vụ cả dựng lẫn chấm sổ.
+import { currentExchangeMap } from "../exchangeOf.js";
 import { PORTFOLIO, RRG_RULE, buildCandidates, buildDecision, COST_ROUND_TRIP, E3_V5, E3_VERSION, ELIGIBILITY, evaluateEntry, LEDGER_HORIZONS, summarizeLedger } from "./decisionCore.js";
 import { hlHistoryFromDocs } from "./hlHistory.js";
 import { realisticEntry, summarizeRealistic, VN_EXEC } from "./executionVN.js";
@@ -95,7 +96,7 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
     try {
       const rows = hlScores(p.rows);
       const uni = await kv("scanner:universe");
-      const exch = new Map((uni?.tickers ?? []).map((x) => [x.ticker, x.exchange]));
+      const exch = await currentExchangeMap(store, uni?.tickers);
       const snap = await priceWatch.run({ date: p.date, tier1: new Set(rows.filter((x) => x.pass1).map((x) => x.ticker)), held: new Set(prevHoldings.map((h) => h.ticker)), exchangeOf: (t) => exch.get(t) ?? "HOSE", force });
       return { snap, rows, exits: await priceWatch.recentExits(p.date).catch(() => []) };
     } catch (e) { log.warn?.(`[elite] vị trí giá (PZ) phiên ${p.date}: ${e.message}`); return null; }
@@ -219,7 +220,7 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
       try { vn = new Map(await vnIndex()); } catch (e) { log.warn?.(`[elite] vnIndex: ${e.message}`); }
       // R3: chấm thực tế kiểu Việt Nam (mô tả, song song) — sàn niêm yết theo universe Siêu Quét; thiếu -> HOSE.
       const uni = await kv("scanner:universe");
-      const exch = new Map((uni?.tickers ?? []).map((x) => [x.ticker, x.exchange]));
+      const exch = await currentExchangeMap(store, uni?.tickers);
       const exchangeOf = (t) => exch.get(t) ?? "HOSE";
       for (const [e, minW] of [...ledger.entries.map((x) => [x, HL_MIN_WEIGHT]), ...flow.entries.map((x) => [x, 0.5])]) {
         for (const h of LEDGER_HORIZONS) {
