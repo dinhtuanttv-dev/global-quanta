@@ -3,6 +3,7 @@
 
 import { getUserWatchlists, saveUserWatchlists } from "../market/watchlists/userWatchlists.js";
 import { handleBaselineRequest } from "../market/watchlists/watchlistBaseline.js";
+import { attachFlowToStream } from "../market/watchlists/watchlistFlow.js";
 import { getUserChartState, normalizeChartSymbol, saveUserChartState } from "../market/watchlists/userChartState.js";
 import { getUserWorkspace, saveUserWorkspace } from "../market/watchlists/userWorkspace.js";
 import { getUserScreenerPrefs, saveUserScreenerPrefs } from "../market/watchlists/userScreenerPrefs.js";
@@ -1159,10 +1160,12 @@ router.get("/price-limits", handle(async (req, res) => {
  * SSE: một kết nối cho mọi mã của trình duyệt (backend tự chia shard upstream).
  * Sự kiện: `quote` (Quote + provenance), `index` (IndexSnapshot + provenance),
  * `status` ({ transport, session, live[], stale[], fallback[], closed[], pending[] }).
+ * Khi bật FEATURE_WATCHLIST_PULSE và xin `flow=1`: thêm `flow` (dòng lệnh mỗi phút đã đóng, C4).
  */
 router.get("/stream", (req, res) => {
-  const hub = getMarketRuntime().hub;
-  let unsubscribe;
+  const rt = getMarketRuntime();
+  const hub = rt.hub;
+  let unsubscribe, unsubscribeFlow;
   try {
     const send = (event, data) => {
       if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -1174,14 +1177,17 @@ router.get("/stream", (req, res) => {
       "X-Accel-Buffering": "no",
     });
     unsubscribe = hub.subscribe({ symbols: splitList(req.query.symbols), indices: splitList(req.query.indices), send });
+    unsubscribeFlow = attachFlowToStream({ features: rt.features, flowService: rt.watchlistFlow, query: req.query, symbols: splitList(req.query.symbols), send });
     res.flushHeaders();
   } catch (error) {
+    unsubscribe?.();
     sendError(res, error);
     return;
   }
   const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 20_000);
   res.on("close", () => {
     clearInterval(heartbeat);
+    unsubscribeFlow?.();
     unsubscribe?.();
   });
 });

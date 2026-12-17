@@ -55,6 +55,7 @@ import { createStrategyJobs, STRATEGY_SCHEDULE } from "./strategies/strategyJobs
 import { createSectorJobs, SECTOR_SCHEDULE } from "./sectors/sectorJobs.js";
 import { createGroupService, GROUPS_SCHEDULE } from "./groups/groupService.js";
 import { createWatchlistBaselineService, WATCHLIST_CURVES_SCHEDULE } from "./watchlists/watchlistBaseline.js";
+import { createWatchlistFlowService } from "./watchlists/watchlistFlow.js";
 import { createLedgerBackup, LEDGER_BACKUP_SCHEDULE } from "./ledgerBackup.js";
 import { createLedgerHealth } from "./ledgerHealth.js";
 import { createCycleService, CYCLE_SCHEDULE } from "./cycles/cycleService.js";
@@ -174,6 +175,7 @@ export function getMarketRuntime() {
   // Nhóm cổ phiếu NG-v1 (FEATURE_STOCK_GROUPS, mặc định TẮT): tắt thì không job, không lịch — y như main.
   const stockGroups = features.stockGroups ? createGroupService({ service }) : null;
   const watchlistBaseline = features.watchlistPulse ? createWatchlistBaselineService({ service }) : null; // C3: tắt -> không job, route 404
+  const watchlistFlow = features.watchlistPulse ? createWatchlistFlowService({ service, hub }) : null; // C4: tắt -> /stream bỏ qua flow=1
   const jobs = { ...(stockGroups?.jobs ?? {}), ...(watchlistBaseline?.jobs ?? {}), ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions, features }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
   const localBootstrap = createLocalBootstrap({ jobs, store });
@@ -345,7 +347,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, sectorRadar, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 
@@ -416,6 +418,7 @@ export function stopMarketRuntime() {
   runtime.tradingCalendar.stop();
   setHolidayProvider(null);
   void runtime.tickRecorder.stop();
+  runtime.watchlistFlow?.shutdown();
   runtime.hub.shutdown();
   runtime = undefined;
 }
