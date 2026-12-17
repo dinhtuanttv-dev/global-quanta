@@ -6,10 +6,10 @@ const F = vi.hoisted(() => ({ impactV2: false, sel: null as unknown }));
 vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => ({ impactV2: F.impactV2 }) }));
 vi.mock("./macroHub/MacroHub", () => ({ default: () => <div data-testid="macro-hub" /> }));
 vi.mock("./CatalystChatPanel", () => ({ default: () => <div data-testid="chat-panel" /> }));
-vi.mock("./EventRadarWorkspace", () => ({ default: () => <div data-testid="radar-ws" /> }));
+vi.mock("./EventRadarWorkspace", () => ({ default: ({ initialTicker }: { initialTicker?: string | null }) => <div data-testid="radar-ws">{initialTicker ?? ""}</div> }));
 vi.mock("./ImpactBoard", () => ({ default: () => <div data-testid="impact-board" /> }));
 vi.mock("./CatalystSections", () => ({ CatalystImpactSection: () => <div data-testid="catalyst-impact" />, CatalystEventsSection: () => null }));
-vi.mock("./ImpactWorkspace", () => ({ default: ({ sel, onSel }: { sel: unknown; onSel: (s: unknown) => void }) => { F.sel = sel; return <button data-testid="impact-workspace" onClick={() => onSel({ ticker: "FPT", icb: null, query: "" })} />; } }));
+vi.mock("./ImpactWorkspace", () => ({ default: ({ sel, onSel, onOpenRadar }: { sel: unknown; onSel: (s: unknown) => void; onOpenRadar?: () => void }) => { F.sel = sel; return <><button data-testid="impact-workspace" onClick={() => onSel({ ticker: "FPT", icb: null, query: "" })} /><button data-testid="open-radar" onClick={onOpenRadar} /></>; } }));
 
 import ChatXucTacTab from "./ChatXucTacTab";
 
@@ -42,6 +42,17 @@ describe("ChatXucTacTab × impactV2 (A2)", () => {
     fireEvent.click(document.getElementById("chat-xuc-tac-impact-tab")!);
     expect(F.sel).toEqual({ ticker: "FPT", icb: null, query: "" });
     expect(window.location.search).toBe("?tab=phan-tich-vi-mo&macroView=impact&impactTicker=FPT");
+  });
+
+  it("bật: chỉ nút Xem mọi tin của mã mới điền sẵn mã cho Radar; mở tab Radar thường thì không", () => {
+    F.impactV2 = true;
+    setUrl("?tab=phan-tich-vi-mo&macroView=impact&impactTicker=HPG");
+    render(<ChatXucTacTab />);
+    fireEvent.click(document.getElementById("chat-xuc-tac-radar-tab")!);
+    expect(screen.getByTestId("radar-ws").textContent).toBe("");
+    fireEvent.click(document.getElementById("chat-xuc-tac-impact-tab")!);
+    fireEvent.click(screen.getByTestId("open-radar"));
+    expect(screen.getByTestId("radar-ws").textContent).toBe("HPG");
   });
 
   it("bật: tham số lạ -> tab mặc định, không lựa chọn", () => {

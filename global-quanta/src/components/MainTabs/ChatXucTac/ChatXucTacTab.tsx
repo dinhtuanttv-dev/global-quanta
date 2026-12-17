@@ -42,18 +42,21 @@ export default function ChatXucTacTab() {
     if (next !== window.location.search) window.history.replaceState(window.history.state, "", `${window.location.pathname}${next}${window.location.hash}`);
   }, [impactV2, urlRead, activeSubTab, sel]);
   const onSel = useCallback((s: ImpactSelection) => setSel(s), []);
+  // Chỉ nút "Xem mọi tin của mã" mới điền sẵn mã cho Radar; mở tab Radar thường thì như main.
+  const [radarTicker, setRadarTicker] = useState<string | null>(null);
+  const pickSubTab = (t: SubTab) => { setRadarTicker(null); setActiveSubTab(t); };
   const askAi = (question: string) => { setSeed(question); setActiveSubTab("chat"); };
 
   return (
     <GlassTabShell className="cxt-root" testId="macro-tab-root">
-      <GlassSubtabs ariaLabel="Chất xúc tác" idPrefix="chat-xuc-tac" value={activeSubTab} onChange={setActiveSubTab} items={SUB_TABS} />
+      <GlassSubtabs ariaLabel="Chất xúc tác" idPrefix="chat-xuc-tac" value={activeSubTab} onChange={pickSubTab} items={SUB_TABS} />
 
       <section id={`chat-xuc-tac-${activeSubTab}-panel`} role="tabpanel" aria-labelledby={`chat-xuc-tac-${activeSubTab}-tab`} tabIndex={0} className="flex min-w-0 flex-col gap-3">
         {/* X2: API vĩ mô chạy trên Market Gateway (/api/macro/*) */}
-        {activeSubTab === "macro" && <MacroHub onOpenRadar={() => setActiveSubTab("radar")} />}
-        {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} onOpenRadar={() => setActiveSubTab("radar")} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
+        {activeSubTab === "macro" && <MacroHub onOpenRadar={() => pickSubTab("radar")} />}
+        {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} onOpenRadar={() => { setRadarTicker(sel.ticker); setActiveSubTab("radar"); }} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
         {/* Event Radar: tổng hợp tin & công bố gắn nguồn, phân tích phản ứng H1 + sự kiện trong nước (chuyển từ tab con xúc tác cũ) */}
-        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<CatalystEventsSection />} initialTicker={impactV2 ? sel.ticker : undefined} />}
+        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<CatalystEventsSection />} initialTicker={impactV2 ? radarTicker : undefined} />}
         {/* X4/Z2: Claude hoặc Gemini + công cụ vĩ mô, thế giới, ngành ICB (Gateway) & xúc tác (snapshot engine) */}
         {activeSubTab === "chat" && <CatalystChatPanel seedQuestion={seed} onSeedConsumed={() => setSeed(null)} />}
       </section>

@@ -21,7 +21,8 @@ function readSection(): Section {
  * Nút "Phân tích chuyên sâu" trên thẻ sự kiện mở phần 2 với đúng mã + thời điểm công bố. Phần 2 chỉ tải khi mở.
  */
 export default function EventRadarWorkspace({ radarExtra, initialTicker }: { radarExtra?: ReactNode; initialTicker?: string | null } = {}) {
-  const [section, setSectionState] = useState<Section>(readSection);
+  // Mở từ nút "Xem mọi tin của mã" (Tác động) luôn vào danh sách Radar đã lọc, không theo phần đã nhớ (T-039 rà soát #580).
+  const [section, setSectionState] = useState<Section>(() => (initialTicker ? "radar" : readSection()));
   const [seed, setSeed] = useState<EventSeed | null>(null);
   const setSection = (next: Section) => {
     setSectionState(next);

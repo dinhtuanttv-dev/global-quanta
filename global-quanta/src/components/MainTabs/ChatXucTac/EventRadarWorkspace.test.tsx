@@ -76,4 +76,14 @@ describe("Event Radar 2 phần (30/10/2026 — chuyển Quant Edge / ESA / vĩ m
     const s = seedFromEvent(ev({ publishedAt: null, firstSeenAt: "2026-10-29T18:30:00.000Z" }));
     expect(s).toMatchObject({ symbol: "FPT", eventDate: "2026-10-30", eventTimeSource: "gateway_first_seen" });
   });
+
+  it("mở từ Tác động với mã (initialTicker): luôn vào danh sách Radar đã lọc mã, kể cả khi lần trước nhớ phần chuyên sâu", () => {
+    window.localStorage.setItem("gq.eventRadar.section.v1", "research");
+    render(<EventRadarWorkspace initialTicker="FPT" />);
+    expect(screen.getByText("Event Radar · Sự kiện → phản ứng → drift")).toBeTruthy();
+    expect((document.querySelector('input[aria-label="Lọc sự kiện theo mã"]') as HTMLInputElement).value).toBe("FPT");
+    cleanup();
+    render(<EventRadarWorkspace />);
+    expect(document.getElementById("event-workspace-research-tab")?.getAttribute("aria-selected")).toBe("true"); // không có mã: giữ phần đã nhớ như main
+  });
 });
