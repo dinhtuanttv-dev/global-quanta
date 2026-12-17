@@ -16,8 +16,9 @@ function Tile({ t, l, asOf, liveDown }: { t: PulseTile; l?: MacroLiveSeries; asO
   return (
     <article className={`ta-card-2 min-w-0 p-3 ${note?.late ? "border-amber-400/35" : ""}`} style={{ minHeight: 132 }} data-testid={`pulse-${t.id}`}
       onKeyDown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); setOpen(false); btn.current?.focus(); } }}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h4 className="flex min-w-0 items-center gap-1 text-[12px] font-semibold text-slate-100"><span className="truncate">{t.label}</span>
+      {/* T-039 PR-06: tên không bị cắt thành "…" trên 390px — dòng tiêu đề được xuống hàng. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <h4 className="flex min-w-0 items-center gap-1 text-[12px] font-semibold text-slate-100"><span className="break-words" data-testid={`pulse-label-${t.id}`}>{t.label}</span>
           <button ref={btn} type="button" aria-expanded={open} aria-controls={`pulse-prov-${t.id}`} aria-label={`Nguồn gốc ${t.label}`} data-testid={`pulse-prov-btn-${t.id}`}
             onClick={() => setOpen((v) => !v)} className="shrink-0 rounded-full px-1 text-[11px] font-normal text-slate-400 hover:text-q-text">ⓘ</button></h4>
         {note ? <span className={`shrink-0 rounded px-1.5 text-[11px] ${note.late ? "bg-amber-950/60 text-amber-200" : "text-slate-500"}`} title={note.title} data-testid={`pulse-release-${t.id}`}>{note.text}</span>

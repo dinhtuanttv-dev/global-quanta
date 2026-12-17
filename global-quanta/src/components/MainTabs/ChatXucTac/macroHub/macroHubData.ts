@@ -120,3 +120,14 @@ export function provenanceRows(t: PulseTile, l: MacroLiveSeries | undefined, asO
   rows.push({ k: "Giới hạn", v: "Mô tả bối cảnh. Tăng/giảm tự nó không phải tốt/xấu; không phải tín hiệu mua bán." });
   return rows;
 }
+
+// T-039 PR-06: tầng trạng thái của Tổng quan — chỉ gộp trường đã có (/api/macro/series + /api/macro/live), không gọi API mới, không chấm điểm.
+export interface OverviewStatus { tiles: number; latestPeriod: string | null; asOf: string | null; stale: string[]; overdue: string[]; liveFailed: boolean }
+export function overviewStatus(res: MacroSeriesResponse | null | undefined, live: MacroLiveResponse | null | undefined, liveFailed: boolean): OverviewStatus {
+  const t = buildPulseTiles(res);
+  const periods = t.map((x) => x.period).sort();
+  return {
+    tiles: t.length, latestPeriod: periods.length ? periods[periods.length - 1] : null, asOf: res?.asOf ?? null,
+    stale: t.filter((x) => x.stale).map((x) => x.label), overdue: Array.isArray(live?.overdue) ? live.overdue.map((o) => o.nameVi) : [], liveFailed,
+  };
+}
