@@ -60,8 +60,9 @@ Trên điện thoại hai cột xếp dọc: Ngành, rồi Cổ phiếu, rồi M
 - `ImpactSelection` = `{ ticker?: string; icb?: string; query: string; tickerMode; sectorMode }`.
 - State đặt ở `ChatXucTacTab`, không đặt trong tab con. Nhờ vậy sang Hỏi đáp hay Event Radar rồi quay lại vẫn giữ lựa chọn.
 - Khi bật công tắc, URL thêm `macroView=impact`, `impactTicker=HPG` và `impactIcb=1750`:
-  - đọc và kiểm hợp lệ khi tải trang;
-  - Back/Forward hoạt động;
+  - đọc và kiểm hợp lệ khi tải trang; giá trị lạ bị bỏ;
+  - thêm `impactQ` cho từ khoá chữ;
+  - ghi bằng `replaceState`, không thêm mục lịch sử. Back/Forward giữa các tab chính vẫn do `MainTabs` quản lý; quay lại tab Vĩ mô thì khôi phục lựa chọn từ URL của mục đó (A2, đã chốt);
   - mở URL **không tự gửi câu hỏi AI**.
 - Khi công tắc tắt, URL giữ như `main`.
 

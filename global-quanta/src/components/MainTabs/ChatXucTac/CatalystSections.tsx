@@ -28,7 +28,7 @@ const pctVi = (x: number, d = 1) => `${x >= 0 ? "+" : ""}${(x * 100).toLocaleStr
 const ageText = (m: number | null | undefined) => (m != null && m >= 120 ? `${Math.round(m / 60)} giờ` : `${m ?? "?"} phút`);
 
 /** X6: nhãn bằng chứng của chiều tác động (kiểm định đặt trước) — nhãn THỬ NGHIỆM thu gọn + giải thích trong chi tiết. */
-function EvidenceNote() {
+export function EvidenceNote() {
   return (
     <details className="text-[11px]" style={{ color: "var(--q-text-3)" }}>
       <summary style={{ cursor: "pointer" }}>Vì sao chiều "tích cực / tiêu cực" chỉ để tham khảo</summary>
@@ -60,16 +60,17 @@ function StaleAlert() {
   return <GlassAlert tone="warn">Dữ liệu xúc tác cũ ({ageText(snapshot.ageMinutes)} trước) — lần quét gần nhất có thể đã thất bại.</GlassAlert>;
 }
 
-export function CatalystImpactSection() {
+/** `query` (A2): từ khoá do ô tìm chung điều khiển — khi có, ẩn ô tìm riêng và hiện dòng "Đang lọc theo …"; để trống = y như main. */
+export function CatalystImpactSection({ query: external, hideEvidence = false }: { query?: string; hideEvidence?: boolean } = {}) {
   const { snapshot } = useCatalystData();
-  const { query, setQuery, filteredSectors } = useCatalystSearch(snapshot?.sectors ?? [], snapshot?.emerging ?? []);
+  const { query, setQuery, filteredSectors } = useCatalystSearch(snapshot?.sectors ?? [], snapshot?.emerging ?? [], external);
   const freshnessLabel = useLiveFreshness(snapshot?.scannedAt);
   const heatmapCells = useCatalystHeatmap(snapshot?.sectors ?? []);
   const topBeneficiaries = useTopBeneficiaries(snapshot?.tickerImpacts, snapshot?.sectors ?? []);
   return (
     <GlassCard testId="catalyst-impact" id="catalyst-impact" title="Chất xúc tác theo ngành & cổ phiếu" subtitle={snapshot ? `Catalyst engine · cập nhật ${freshnessLabel}` : "Catalyst engine"} right={BADGE}>
       <div className="flex flex-col gap-3">
-        <EvidenceNote />
+        {!hideEvidence && <EvidenceNote />}
         <SnapshotState />
         {snapshot && (
           <CatalystErrorBoundary>
@@ -90,9 +91,10 @@ export function CatalystImpactSection() {
             <TopBeneficiariesPanel rows={topBeneficiaries} />
             <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginTop: 6 }}>
               <p className="ta-label">Theo ngành</p>
-              <input type="search" placeholder="Tìm theo mã cổ phiếu hoặc tên ngành…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm chất xúc tác theo mã hoặc ngành"
+              {external === undefined ? <input type="search" placeholder="Tìm theo mã cổ phiếu hoặc tên ngành…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm chất xúc tác theo mã hoặc ngành"
                 data-testid="catalyst-search"
                 style={{ flex: "1 1 260px", maxWidth: 420, height: 32, padding: "0 12px", fontSize: 12, background: "var(--ta-glass-2)", border: "1px solid var(--q-line-2)", borderRadius: 999, color: "var(--q-text)", outline: "none" }} />
+                : external.trim() ? <span className="text-[11px]" data-testid="catalyst-filter-note" style={{ color: "var(--q-text-3)" }}>Đang lọc theo “{external.trim()}” ({filteredSectors.length} ngành)</span> : null}
             </div>
             {filteredSectors.length === 0 && <p className="text-[12px]" style={{ color: "var(--q-text-3)" }}>Không tìm thấy kết quả phù hợp.</p>}
             <div>{filteredSectors.map((s) => <SectorCard key={s.sector} sector={s} />)}</div>
