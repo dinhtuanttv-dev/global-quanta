@@ -39,7 +39,7 @@ export default function MacroUpcoming({ limit, onMore }: { limit?: number; onMor
       {data && rows.length === 0 && <p className="text-[11px] text-slate-400">Chưa có sự kiện trong 60 ngày tới.</p>}
       {rows.length > 0 && <ul>{rows.map((e) => <Row key={e.id} e={e} />)}</ul>}
       {!preview && data?.caveat && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{data.caveat}</p>}
-      {preview && onMore && <button type="button" onClick={onMore} data-testid="macro-upcoming-more" className="mt-2 text-[11px] text-q-text-2 underline decoration-white/20 hover:decoration-white/60">Xem lịch đầy đủ trong Event Radar →</button>}
+      {preview && onMore && <button type="button" onClick={onMore} data-testid="macro-upcoming-more" className="mt-2 text-[11px] text-q-text-2 underline decoration-white/20 hover:decoration-white/60">Xem lịch đầy đủ ở Sự kiện và tin →</button>}
     </section>
   );
 }

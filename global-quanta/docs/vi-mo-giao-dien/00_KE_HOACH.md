@@ -42,6 +42,7 @@
 | PR-04 | Còn một lịch đầy đủ ở Sự kiện và tin; Tổng quan chỉ xem trước | Không mất dữ liệu dự phòng |
 | PR-04 (đã làm) | Tổng quan: thẻ "Sắp công bố" 4 mốc gần nhất + nút "Xem lịch đầy đủ trong Event Radar →"; bỏ `CatalystMacroCalendar` khỏi Tổng quan. Event Radar: `MacroCalendarFull` = lịch 60 ngày đầy đủ + mục gập "Sự kiện chính sách theo engine xúc tác" (dữ liệu dự phòng giữ nguyên, không đổi API) | `macroHubCalendar.test.tsx` + 1 test MacroHub (3/7 đỏ trên mã cũ); E2E 4 dòng xem trước / 12 dòng + engine ở Radar, không tràn |
 | PR-05 | Điều hướng 4 + 1 tab; bỏ thanh neo 10 mục | URL cũ vẫn mở đúng |
+| PR-05 (đã làm) | Tab con: Tổng quan · Sự kiện và tin · Mô hình và giả thuyết (mới, `macroView=model`, chứa `MacroCenterTab`: nhiệt kế, ma trận, chế độ, kịch bản, báo cáo tháng, nguồn) · Tác động ngành & cổ phiếu · Hỏi đáp xúc tác. Bỏ thanh neo 10 mục; Tổng quan có nút sang Mô hình. id tab giữ nguyên nên `macroView=radar/impact/chat` cũ mở đúng | `ChatXucTacTab.nav.test.tsx` (5/8 đỏ trên mã cũ, 3 còn lại là test giữ URL cũ); E2E 13/13 desktop + mobile |
 | PR-06 | Tổng quan theo A | 1920px và 390px, không tràn ngang |
 | PR-07 | Hồi quy, đếm lại màu và chữ | `tsc`, `vitest`, `lint:ui`, E2E hai kích thước |
 

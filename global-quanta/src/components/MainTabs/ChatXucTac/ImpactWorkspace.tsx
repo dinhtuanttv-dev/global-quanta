@@ -122,7 +122,7 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
             <StockLookup onAsk={onAsk} commodityPct={inp.commodityPct} catalyst={inp.snapshot?.tickerImpacts ?? {}} ticker={sel.ticker} title={`Mã đang chọn · ${sel.ticker}`} testId="impact-selected" onResult={onResult} />
             <ConsensusStrip ticker={sel.ticker} />
             <ReactionPanel ticker={sel.ticker} />
-            {onOpenRadar && <button type="button" data-testid="impact-open-radar" onClick={onOpenRadar} className="rounded-lg px-2.5 py-1 text-[11px] font-bold" style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>Xem mọi tin của {sel.ticker} trên Event Radar →</button>}
+            {onOpenRadar && <button type="button" data-testid="impact-open-radar" onClick={onOpenRadar} className="rounded-lg px-2.5 py-1 text-[11px] font-bold" style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>Xem mọi tin của {sel.ticker} ở Sự kiện và tin →</button>}
             <section className="rounded-xl p-3" data-testid="impact-layers" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
               <StockImpactCard ticker={sel.ticker} />
             </section>

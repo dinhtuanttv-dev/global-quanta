@@ -1,7 +1,8 @@
 // A2 (17/12/2026, docs/vi-mo-tac-dong/02 §3.3) — trạng thái chọn của Vĩ mô › Tác động trên URL, chỉ khi FEATURE_IMPACT_V2 bật.
 // Tham số riêng (không đụng tab / view / sub của tab khác): macroView, impactTicker, impactIcb, impactQ.
 // Ghi bằng replaceState (không thêm mục lịch sử; Back/Forward giữa các tab chính vẫn do MainTabs quản lý). Mở URL không tự hỏi AI.
-export const MACRO_VIEWS = ["macro", "impact", "radar", "chat"] as const;
+// T-039 PR-05: thêm "model" (Mô hình và giả thuyết); 4 giá trị cũ giữ nguyên nghĩa nên URL cũ vẫn mở đúng tab.
+export const MACRO_VIEWS = ["macro", "radar", "model", "impact", "chat"] as const;
 export type MacroView = (typeof MACRO_VIEWS)[number];
 export interface ImpactSelection { ticker: string | null; icb: string | null; query: string }
 export const EMPTY_SELECTION: ImpactSelection = Object.freeze({ ticker: null, icb: null, query: "" });
