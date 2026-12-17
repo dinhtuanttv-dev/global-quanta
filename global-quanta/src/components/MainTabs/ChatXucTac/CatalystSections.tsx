@@ -94,7 +94,7 @@ export function CatalystImpactSection({ query: external, hideEvidence = false, m
             {!merged && <CatalystHeatmap cells={heatmapCells} />}
             {!merged && <TopBeneficiariesPanel rows={topBeneficiaries} />}
             <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginTop: 6 }}>
-              <p className="ta-label">Theo ngành</p>
+              <p className="text-[11px] font-medium" style={{ color: "var(--q-text-3)" }}>Theo ngành</p>
               {external === undefined ? <input type="search" placeholder="Tìm theo mã cổ phiếu hoặc tên ngành…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm chất xúc tác theo mã hoặc ngành"
                 data-testid="catalyst-search"
                 style={{ flex: "1 1 260px", maxWidth: 420, height: 32, padding: "0 12px", fontSize: 12, background: "var(--ta-glass-2)", border: "1px solid var(--q-line-2)", borderRadius: 999, color: "var(--q-text)", outline: "none" }} />
@@ -123,7 +123,7 @@ export function CatalystEventsSection() {
           <MarketAnnouncementWatchPanel />
           {emerging.length > 0 && (
             <div>
-              <p className="ta-label" style={{ marginBottom: 6 }}>Ngành mới nổi</p>
+              <p className="text-[11px] font-medium" style={{ color: "var(--q-text-3)", marginBottom: 6 }}>Ngành mới nổi</p>
               {emerging.map((s) => <EmergingSourceRow key={s.sourceId} source={s} />)}
             </div>
           )}
