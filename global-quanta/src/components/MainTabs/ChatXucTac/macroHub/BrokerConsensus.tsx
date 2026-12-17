@@ -20,9 +20,10 @@ export interface BrokerDoc {
 }
 
 const ST: Record<Stance, { vi: string; glyph: string; color: string; bg: string }> = {
-  positive: { vi: "Tích cực", glyph: "▲", color: "#7cb4f5", bg: "rgba(57,135,229,0.2)" },
-  neutral: { vi: "Trung lập", glyph: "■", color: "#cbd5e1", bg: "rgba(148,163,184,0.14)" },
-  negative: { vi: "Thận trọng", glyph: "▼", color: "#f09595", bg: "rgba(230,103,103,0.2)" },
+  // T-039 PR-01: mỗi ý nghĩa một màu — tích cực = --q-up (không còn xanh dương), thận trọng = --q-down, trung lập = chữ phụ.
+  positive: { vi: "Tích cực", glyph: "▲", color: "var(--q-up)", bg: "rgba(52,211,153,0.16)" },
+  neutral: { vi: "Trung lập", glyph: "■", color: "var(--q-text-2)", bg: "rgba(148,163,184,0.14)" },
+  negative: { vi: "Thận trọng", glyph: "▼", color: "var(--q-down)", bg: "rgba(251,113,133,0.16)" },
 };
 const nf = (v: number, d = 0) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
 const sgn = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${nf(Math.abs(v), d)}`;
@@ -41,7 +42,7 @@ export function disagreementLabel(h: number | null): string {
 
 function QuoteBox({ q, onClose }: { q: Cited & { stance?: Stance }; onClose: () => void }) {
   return (
-    <div className="rounded-lg border border-amber-400/30 bg-amber-400/[0.05] p-2.5 text-[12px]" role="region" aria-label="Câu trích từ báo cáo" data-testid="bc-quote">
+    <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5 text-[12px]" role="region" aria-label="Câu trích từ báo cáo" data-testid="bc-quote">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <b className="text-slate-100">{q.broker}{q.stance ? <span className="ml-1.5 font-normal" style={{ color: ST[q.stance].color }}>{ST[q.stance].glyph} {ST[q.stance].vi}</span> : null}</b>
         <button type="button" onClick={onClose} className="text-[11px] text-slate-400 hover:text-slate-200">Đóng</button>
@@ -66,7 +67,7 @@ function Matrix({ d, pick }: { d: BrokerDoc; pick: (q: Cited & { stance?: Stance
           const c = d.topics[`${b}|${t}`];
           if (!c) return <td key={t} className="rounded text-center text-slate-600" style={{ background: "rgba(148,163,184,0.04)" }}>·</td>;
           const s = ST[c.stance];
-          return <td key={t} className="p-0"><button type="button" onClick={() => pick(c)} title={c.quote} aria-label={`${b}, ${d.topicNames[t]}: ${s.vi}`} className="h-7 w-full rounded hover:ring-1 hover:ring-amber-400" style={{ background: s.bg, color: s.color }} data-testid={`bc-cell-${b}-${t}`}>{s.glyph}</button></td>;
+          return <td key={t} className="p-0"><button type="button" onClick={() => pick(c)} title={c.quote} aria-label={`${b}, ${d.topicNames[t]}: ${s.vi}`} className="h-7 w-full rounded hover:ring-1 hover:ring-white/40" style={{ background: s.bg, color: s.color }} data-testid={`bc-cell-${b}-${t}`}>{s.glyph}</button></td>;
         })}</tr>)}</tbody>
       </table>
     </div>
@@ -80,12 +81,13 @@ function TargetPlot({ t, pick }: { t: BrokerDoc["targets"]; pick: (q: Cited) => 
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(40, (hi - lo) * 0.1);
   const W = 560, L = 118, R = 54, RH = 24, T = 22, H = T + items.length * RH + 22;
   const X = (v: number) => L + ((v - (lo - pad)) / (hi - lo + 2 * pad)) * (W - L - R);
-  const COLOR = { base: "#fcd34d", bull: "#7cb4f5", bear: "#f09595" };
+  // Kịch bản cơ sở không có chiều -> trung tính (không dùng vàng, vàng chỉ cho cảnh báo); lạc quan / bi quan theo màu tăng / giảm.
+  const COLOR = { base: "var(--q-text-2)", bull: "var(--q-up)", bear: "var(--q-down)" };
   return (
     <div className="overflow-x-auto" data-testid="bc-targets">
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" style={{ minWidth: 500, maxWidth: 640 }} role="img" aria-label={`Mục tiêu VN-Index của các CTCK, trung vị ${t.median ?? "chưa có"}`}>
-        {t.q1 != null && t.q3 != null && <rect x={X(t.q1)} y={T - 4} width={Math.max(2, X(t.q3) - X(t.q1))} height={H - T - 14} fill="rgba(252,211,77,0.08)" />}
-        {t.median != null && <><line x1={X(t.median)} x2={X(t.median)} y1={T - 4} y2={H - 18} stroke="#fcd34d" strokeDasharray="3 3" /><text x={X(t.median)} y={12} fontSize={11} fill="#fcd34d" textAnchor="middle">Trung vị {nf(t.median)}</text></>}
+        {t.q1 != null && t.q3 != null && <rect x={X(t.q1)} y={T - 4} width={Math.max(2, X(t.q3) - X(t.q1))} height={H - T - 14} fill="rgba(203,213,225,0.07)" />}
+        {t.median != null && <><line x1={X(t.median)} x2={X(t.median)} y1={T - 4} y2={H - 18} stroke="var(--q-text-2)" strokeDasharray="3 3" /><text x={X(t.median)} y={12} fontSize={11} fill="var(--q-text-2)" textAnchor="middle">Trung vị {nf(t.median)}</text></>}
         {t.indexClose != null && <><line x1={X(t.indexClose)} x2={X(t.indexClose)} y1={T - 4} y2={H - 18} stroke="#e2e8f0" /><text x={X(t.indexClose)} y={H - 5} fontSize={11} fill="#e2e8f0" textAnchor="middle">Hiện tại {nf(t.indexClose, 1)}</text></>}
         {items.map((x, i) => {
           const y = T + i * RH + RH / 2 - 4;
@@ -116,8 +118,8 @@ function SectorBars({ rows, pick }: { rows: BrokerDoc["sectors"]; pick: (q: Cite
             <span className="truncate text-slate-200" title={s.nameVi}>{s.nameVi}</span>
             <span aria-hidden className="relative h-4 rounded bg-white/5">
               <i className="absolute left-1/2 top-0 h-full w-px bg-slate-500" />
-              <i className="absolute top-0 h-2 rounded-sm" style={{ left: s.net >= 0 ? "50%" : `${50 - w}%`, width: `${w}%`, background: s.net >= 0 ? "#7cb4f5" : "#f09595" }} />
-              {s.quantZ != null && <i className="absolute bottom-0 h-1.5 rounded-sm" style={{ left: s.quantZ >= 0 ? "50%" : `${50 - zw}%`, width: `${zw}%`, background: "#fcd34d" }} />}
+              <i className="absolute top-0 h-2 rounded-sm" style={{ left: s.net >= 0 ? "50%" : `${50 - w}%`, width: `${w}%`, background: s.net >= 0 ? "var(--q-up)" : "var(--q-down)" }} />
+              {s.quantZ != null && <i className="absolute bottom-0 h-1.5 rounded-sm" style={{ left: s.quantZ >= 0 ? "50%" : `${50 - zw}%`, width: `${zw}%`, background: "var(--q-text-3)" }} />}
             </span>
             <span className="col-span-2 whitespace-nowrap font-mono text-slate-300 sm:col-span-1">{s.n} CTCK {sgn(s.net, 2)}{s.quantZ != null ? ` · z ${sgn(s.quantZ, 2)}` : ""}{s.diverges ? <span className="ml-1 font-sans text-amber-300" data-testid="bc-diverges">Lệch</span> : null}</span>
           </button>
@@ -135,17 +137,17 @@ export default function BrokerConsensus() {
   return (
     <section className="rounded-xl p-3.5" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }} aria-label="Đồng thuận công ty chứng khoán" data-testid="broker-consensus">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="flex items-center gap-1.5 text-xs font-semibold text-slate-100"><Landmark className="h-3.5 w-3.5 text-amber-300" aria-hidden />Đồng thuận công ty chứng khoán</h4>
+        <h4 className="flex items-center gap-1.5 text-xs font-semibold text-slate-100"><Landmark className="h-3.5 w-3.5 text-slate-300" aria-hidden />Đồng thuận công ty chứng khoán</h4>
         {d && <span className="text-[11px] text-slate-400" data-testid="bc-coverage">{d.coverage.brokers}/{d.coverage.listedBrokers} CTCK · {d.coverage.reports} báo cáo · {d.coverage.verified} nhận định có câu trích{d.coverage.rejected ? `, loại ${d.coverage.rejected}` : ""}{d.lastRun ? ` · quét ${day(d.lastRun)}` : ""}{d.backlog ? ` · còn ${d.backlog} báo cáo chờ đọc` : ""}</span>}
       </div>
       {error && !d && <p role="alert" className="mt-2 text-[12px] text-rose-300">Không tải được: {error.message}</p>}
       {!d && !error && <div className="mt-2 h-24 animate-pulse rounded-lg bg-slate-800/20" aria-hidden />}
       {d && !d.coverage.reports && <p className="mt-2 text-[12px] text-slate-400" data-testid="bc-empty">{d.running || d.backlog ? "Đang đọc báo cáo, kết quả sẽ hiện dần." : "Chưa có báo cáo nào đọc xong."}</p>}
       {d && d.coverage.reports > 0 && <div className="mt-2 space-y-2.5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-amber-400/25 bg-amber-400/[0.05] px-2.5 py-1.5 text-[13px] font-semibold text-slate-100" data-testid="bc-headline">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[13px] font-semibold text-slate-100" data-testid="bc-headline">
           {d.view.n >= 2 ? <>
-            <span>{viewLabel(d.view.score)} ({sgn(d.view.score ?? 0, 2)})</span>
-            <span className="text-[12px] font-normal text-slate-300">Bất đồng {disagreementLabel(d.view.disagreement)} ({nf(d.view.disagreement ?? 0, 2)})</span>
+            <span>{viewLabel(d.view.score)}{d.view.score != null ? ` (${sgn(d.view.score, 2)})` : ""}</span>
+            <span className="text-[12px] font-normal text-slate-300">Bất đồng {disagreementLabel(d.view.disagreement)}{d.view.disagreement != null ? ` (${nf(d.view.disagreement, 2)})` : ""}</span>
           </> : <span>Chưa đủ CTCK để tính đồng thuận{d.view.items[0] ? `: mới có ${d.view.items[0].broker} nêu rõ quan điểm` : ""}</span>}
           {d.targets.median != null && <span className="text-[12px] font-normal text-slate-300">Mục tiêu trung vị {nf(d.targets.median)}{d.targets.upsidePct != null ? ` (${sgn(d.targets.upsidePct)}%)` : ""}, kỳ {horizonVi(d.targets.horizon)}</span>}
           {d.view.n >= 2 && <span className="text-[12px] font-normal text-slate-300">{d.view.n} CTCK có quan điểm</span>}

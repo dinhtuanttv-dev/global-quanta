@@ -10,7 +10,7 @@ export const MACRO_LABEL: Record<MacroType, string> = {
 };
 // Màu theo NHÓM (cố định theo nhóm, không theo thứ hạng); chữ luôn dùng màu chữ, màu chỉ ở chấm/thanh nhận diện.
 const MACRO_COLOR: Record<MacroType, string> = {
-  MACRO_NEWS: "#94a3b8", MONETARY_POLICY: "#22d3ee", FISCAL_POLICY: "#a78bfa",
+  MACRO_NEWS: "#94a3b8", MONETARY_POLICY: "#93c5fd" /* T-039 PR-01: bỏ cyan (trùng màu giá sàn) */, FISCAL_POLICY: "#a78bfa",
   MACRO_DATA: "#34d399", SYSTEMIC_STRESS: "#fb7185", MARKET_STRUCTURE: "#fbbf24",
 };
 const MACRO = new Set<string>(MACRO_EVENT_TYPES);

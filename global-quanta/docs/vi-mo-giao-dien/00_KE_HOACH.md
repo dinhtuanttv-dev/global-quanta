@@ -1,0 +1,55 @@
+# Giao diện tab Vĩ mô — kế hoạch (T-039)
+
+**17/12/2026:** người dùng duyệt khuyến nghị. Nguồn là bản đề xuất của GPT (gpt-6.3-astra, 62 hàng). Claude đã kiểm cả 138 chỗ dẫn `File:dòng`, tất cả đều có thật.
+
+## Quyết định
+
+**Tổng quan theo phương án A, Sự kiện và tin theo C, Mô hình và giả thuyết theo B.**
+
+| Tab | Phương án | Nội dung |
+|---|---|---|
+| Tổng quan | A: Trung tâm ba tầng (mẫu `MarketCenterPanel`) | Trạng thái (kỳ, ⓘ nguồn, số cũ), bản tin mô tả, dải 6 chỉ số |
+| Sự kiện và tin | C: dòng thời gian | Sắp công bố, hôm nay, tin mới; một lịch duy nhất |
+| Mô hình và giả thuyết | B: bàn phân tích chỉ số | Chọn một chuỗi, xem lịch sử và nguồn kiểm chứng |
+
+- Tác động giữ nguyên như bản đã làm (#577–#580). Đặc tả: [`../vi-mo-tac-dong/02_DAC_TA.md`](../vi-mo-tac-dong/02_DAC_TA.md).
+- Hỏi đáp là tab thứ 5.
+
+## Ràng buộc
+
+- Vĩ mô chỉ mô tả bối cảnh, không phát tín hiệu mua bán.
+- Không đổi công thức, dữ liệu hay API. Tất cả thay đổi chỉ nằm ở giao diện.
+- Mỗi ý nghĩa dùng một màu:
+  - `--q-up`: tăng hoặc tích cực;
+  - `--q-down`: giảm hoặc tiêu cực;
+  - `--q-warn`: cảnh báo; vàng không dùng để trang trí;
+  - mint: đã xác nhận hoặc qua kiểm định;
+  - `--q-text-2/3`: trung tính.
+- Không dùng cyan, vì cyan là màu giá sàn (`--vn-floor`).
+- CPI, tỷ giá, lãi suất và dầu khi tăng vẫn để chữ trung tính, kèm dấu ±. Số tăng của các chỉ số này không mặc nhiên là tốt.
+
+## Lộ trình PR
+
+| PR | Nội dung | Nghiệm thu |
+|---|---|---|
+| sửa lỗi #582 | Nút "Xem mọi tin của mã" luôn mở danh sách Radar | Test đỏ trên mã cũ |
+| **PR-01** | Màu và số thiếu: Đồng thuận CTCK, Radar | Tích cực không còn xanh dương; Radar không dùng cyan; chú giải khớp chấm; `null` không hiện thành 0 |
+| PR-02 | Chữ ≥ 11px, số dùng phông đơn cách, bề mặt kính, nút `ta-btn-metal` thay nút trắng; làm theo từng cụm | `lint:ui` giảm, không còn nút nền trắng đặc |
+| PR-03 | ⓘ nguồn gốc cho 6 chỉ số; tách lỗi ngày, lỗi tháng, chậm công bố, số cũ | Không thêm API |
+| PR-04 | Còn một lịch đầy đủ ở Sự kiện và tin; Tổng quan chỉ xem trước | Không mất dữ liệu dự phòng |
+| PR-05 | Điều hướng 4 + 1 tab; bỏ thanh neo 10 mục | URL cũ vẫn mở đúng |
+| PR-06 | Tổng quan theo A | 1920px và 390px, không tràn ngang |
+| PR-07 | Hồi quy, đếm lại màu và chữ | `tsc`, `vitest`, `lint:ui`, E2E hai kích thước |
+
+## Số đếm khi bắt đầu (17/12)
+
+Đếm trên thư mục `src/components/MainTabs/ChatXucTac/`, không tính tệp test.
+
+- **Claude, 39 tệp:**
+  - 102 mã hex;
+  - 193 chữ dưới 11px, tính cả 10.5px;
+  - 142 lớp `slate-*`.
+- **GPT, 23 tệp:**
+  - 123 màu cứng;
+  - 117 lượt biến màu cũ;
+  - 140 chữ dưới 11px.

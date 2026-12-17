@@ -99,6 +99,16 @@ function EventCard({ event, onAnalyzeEvent }: { event: EventRadarEvent; onAnalyz
   </article>;
 }
 
+// T-039 PR-01: một bảng ký hiệu chung cho chấm, chú giải và mô tả. Không dùng cyan (trùng màu giá sàn --vn-floor)
+// và không dùng xanh/đỏ (dành cho tăng/giảm). Mức 4 phân biệt với mức 3 bằng vòng viền ngoài, không chỉ bằng màu.
+export const SEVERITY_MARK: Record<1 | 2 | 3 | 4, { label: string; fill: string; ring: boolean }> = {
+  1: { label: "Theo dõi", fill: "var(--q-text-3)", ring: false },
+  2: { label: "Trọng yếu", fill: "var(--q-text)", ring: false },
+  3: { label: "Chú ý cao", fill: "var(--q-warn)", ring: false },
+  4: { label: "Cần xác minh", fill: "var(--q-warn)", ring: true },
+};
+export const severityLevel = (score: number): 1 | 2 | 3 | 4 => (score >= 4 ? 4 : score >= 3 ? 3 : score >= 2 ? 2 : 1);
+
 function RadarPlot({ events, selectedId, onSelect }: {
   events: EventRadarEvent[];
   selectedId: string | null;
@@ -107,8 +117,8 @@ function RadarPlot({ events, selectedId, onSelect }: {
   const plotted = events.slice(0, 80);
   const xFor = (count: number) => 70 + (Math.min(5, Math.max(1, count)) - 1) * 92;
   const yFor = (level: number) => 206 - (Math.min(4, Math.max(1, level)) - 1) * 48;
-  const colorFor = (event: EventRadarEvent) => event.severityScore >= 4 ? "#fb7185" : event.severityScore >= 3 ? "#fbbf24" : event.severityScore >= 2 ? "#22d3ee" : "#94a3b8";
-  return <div className="overflow-hidden rounded-xl border border-white/15 bg-[#07111f] p-3 shadow-[inset_0_0_42px_rgba(8,145,178,0.08)]">
+  const markFor = (event: EventRadarEvent) => SEVERITY_MARK[severityLevel(event.severityScore)];
+  return <div className="overflow-hidden rounded-xl border border-white/15 bg-[#07111f] p-3 shadow-[inset_0_0_42px_rgba(148,163,184,0.05)]">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div><h3 className="text-xs font-semibold tracking-wide text-slate-100">RADAR 2D · mức chú ý × đối chiếu nguồn</h3>
         <p className="mt-1 text-[10px] leading-relaxed text-slate-400">Định vị heuristic để ưu tiên rà soát; không phải xác suất tác động hay dự báo giá. Chọn điểm để mở sự kiện.</p></div>
@@ -118,18 +128,18 @@ function RadarPlot({ events, selectedId, onSelect }: {
       <svg viewBox="0 0 540 250" className="h-auto max-h-[290px] w-full" role="group" aria-labelledby="event-radar-plot-title event-radar-plot-desc">
         <title id="event-radar-plot-title">Mức chú ý heuristic theo số nguồn ghi nhận</title>
         <desc id="event-radar-plot-desc">Trục ngang là số nguồn ghi nhận, trục dọc là mức chú ý heuristic từ thấp đến cao. Kích thước điểm phản ánh độ mới tương đối.</desc>
-        <defs><linearGradient id="radar-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0e2435"/><stop offset="1" stopColor="#07111f"/></linearGradient></defs>
-        <rect x="48" y="20" width="460" height="190" rx="9" fill="url(#radar-bg)" stroke="#164e63" strokeOpacity=".5" />
+        <defs><linearGradient id="radar-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#111821"/><stop offset="1" stopColor="#07111f"/></linearGradient></defs>
+        <rect x="48" y="20" width="460" height="190" rx="9" fill="url(#radar-bg)" stroke="rgba(148,163,184,0.25)" />
         {[1, 2, 3, 4].map((level) => <g key={`y-${level}`}>
-          <line x1="48" x2="508" y1={yFor(level)} y2={yFor(level)} stroke="#164e63" strokeOpacity=".35" strokeDasharray="3 5" />
-          <text x="39" y={yFor(level) + 3} textAnchor="end" fill="#64748b" fontSize="8">{level}</text>
+          <line x1="48" x2="508" y1={yFor(level)} y2={yFor(level)} stroke="rgba(148,163,184,0.18)" strokeDasharray="3 5" />
+          <text x="39" y={yFor(level) + 3} textAnchor="end" fill="#94a3b8" fontSize="11">{level}</text>
         </g>)}
         {[1, 2, 3, 4, 5].map((count) => <g key={`x-${count}`}>
-          <line x1={xFor(count)} x2={xFor(count)} y1="20" y2="210" stroke="#164e63" strokeOpacity=".24" />
-          <text x={xFor(count)} y="226" textAnchor="middle" fill="#64748b" fontSize="8">{count}{count === 5 ? "+" : ""}</text>
+          <line x1={xFor(count)} x2={xFor(count)} y1="20" y2="210" stroke="rgba(148,163,184,0.12)" />
+          <text x={xFor(count)} y="226" textAnchor="middle" fill="#94a3b8" fontSize="11">{count}{count === 5 ? "+" : ""}</text>
         </g>)}
-        <text x="278" y="244" textAnchor="middle" fill="#94a3b8" fontSize="9">Số nguồn ghi nhận trong cụm</text>
-        <text x="10" y="118" textAnchor="middle" fill="#94a3b8" fontSize="9" transform="rotate(-90 10 118)">Mức chú ý heuristic</text>
+        <text x="278" y="244" textAnchor="middle" fill="#94a3b8" fontSize="11">Số nguồn ghi nhận trong cụm</text>
+        <text x="10" y="118" textAnchor="middle" fill="#94a3b8" fontSize="11" transform="rotate(-90 10 118)">Mức chú ý heuristic</text>
         {plotted.map((event) => {
           const parsedAt = Date.parse(event.publishedAt ?? event.firstSeenAt);
           const ageHours = Number.isFinite(parsedAt) ? Math.max(0, (Date.now() - parsedAt) / 3_600_000) : 24 * 7;
@@ -139,16 +149,14 @@ function RadarPlot({ events, selectedId, onSelect }: {
             onClick={() => onSelect(event.eventId)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(event.eventId); } }} className="group cursor-pointer outline-none">
             <title>{event.title} · {SEVERITY_LABEL[event.severity] ?? event.severity} · {event.corroborationCount} nguồn</title>
             <circle cx={xFor(event.corroborationCount)} cy={yFor(event.severityScore)} r={selected ? radius + 4 : radius + 2} fill="transparent" />
-            <circle className="group-focus-visible:stroke-white" cx={xFor(event.corroborationCount)} cy={yFor(event.severityScore)} r={radius} fill={colorFor(event)} fillOpacity={selected ? ".95" : ".68"} stroke={selected ? "#e0f2fe" : colorFor(event)} strokeWidth={selected ? 2 : 1} />
+            {markFor(event).ring && <circle cx={xFor(event.corroborationCount)} cy={yFor(event.severityScore)} r={radius + 3} fill="none" stroke={markFor(event).fill} strokeWidth={1.2} strokeOpacity=".8" data-ring="1" />}
+            <circle className="group-focus-visible:stroke-white" cx={xFor(event.corroborationCount)} cy={yFor(event.severityScore)} r={radius} fill={markFor(event).fill} fillOpacity={selected ? ".95" : ".68"} stroke={selected ? "#f8fafc" : markFor(event).fill} strokeWidth={selected ? 2 : 1} data-level={severityLevel(event.severityScore)} />
           </g>;
         })}
       </svg>
     </div>
-    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400" aria-label="Chú giải mức chú ý">
-      <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-slate-400"/>Theo dõi</span>
-      <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-white/5"/>Trọng yếu</span>
-      <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400"/>Chú ý cao</span>
-      <span><i className="mr-1 inline-block h-2 w-2 rounded-full bg-rose-400"/>Cần xác minh</span>
+    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400" aria-label="Chú giải mức chú ý" data-testid="event-radar-legend">
+      {([1, 2, 3, 4] as const).map((lv) => <span key={lv} data-testid={`event-radar-legend-${lv}`}><i className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: SEVERITY_MARK[lv].fill, boxShadow: SEVERITY_MARK[lv].ring ? `0 0 0 1.5px #07111f, 0 0 0 3px ${SEVERITY_MARK[lv].fill}` : undefined }} />{lv} · {SEVERITY_MARK[lv].label}</span>)}
       <span className="ml-auto">Kích thước = độ mới tương đối</span>
     </div>
   </div>;

@@ -86,4 +86,15 @@ describe("Event Radar 2 phần (30/10/2026 — chuyển Quant Edge / ESA / vĩ m
     render(<EventRadarWorkspace />);
     expect(document.getElementById("event-workspace-research-tab")?.getAttribute("aria-selected")).toBe("true"); // không có mã: giữ phần đã nhớ như main
   });
+
+  it("T-039 PR-01: chấm radar mức 2 không dùng cyan giá sàn; chú giải dùng đúng màu của chấm cùng mức, đủ 4 mức có số", () => {
+    render(<EventRadarWorkspace />);
+    const html = document.body.innerHTML.toLowerCase();
+    expect(html).not.toContain("#22d3ee");
+    const dot = document.querySelector('circle[data-level="2"]');
+    expect(dot?.getAttribute("fill")).toBe("var(--q-text)");
+    const legend2 = document.querySelector('[data-testid="event-radar-legend-2"] i') as HTMLElement;
+    expect(legend2.style.background).toBe("var(--q-text)");
+    expect(document.querySelector('[data-testid="event-radar-legend"]')?.textContent).toContain("4 · Cần xác minh");
+  });
 });
