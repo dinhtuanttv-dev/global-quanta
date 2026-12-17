@@ -59,29 +59,59 @@ async function run(viewport, tag) {
     check(((await p.locator('[data-testid="ra-evidence"]').textContent()) ?? "").includes("Mô tả, chưa kiểm định"), `${tag}: nhãn Mô tả, chưa kiểm định`);
     const secs = await p.locator('[data-testid="ra-sectors"] tbody tr').count();
     check(secs >= 8, `${tag}: bảng ngành có ${secs} ngành (≥ 8)`);
-    const rows = await p.locator('[data-testid="ra-rows"] tbody tr.sg-row').count();
-    check(rows === 40, `${tag}: bảng mã trang đầu 40 dòng (có ${rows})`);
-    const first = p.locator('[data-testid="ra-rows"] tbody tr.sg-row').first();
-    const t = (await first.getAttribute("data-testid")).replace("ra-row-", "");
+    const mobile = viewport.width <= 720;
+    const ITEM = mobile ? '[data-testid="ra-cards"] [data-testid^="ra-card-"]' : '[data-testid="ra-rows"] tbody tr.sg-row';
+    const idOf = async (loc) => (await loc.getAttribute("data-testid")).replace(/^ra-(row|card)-/, "");
+    check((await p.locator(mobile ? '[data-testid="ra-rows"]' : '[data-testid="ra-cards"]').count()) === 0, `${tag}: chỉ một kiểu danh sách (${mobile ? "thẻ" : "bảng"})`);
+    const rows = await p.locator(ITEM).count();
+    check(rows === 40, `${tag}: danh sách mã trang đầu 40 (có ${rows})`);
+    // v2: bản đồ dẫn dắt × vốn hoá + ai kéo ngành
+    const dots = await p.locator('[data-testid="ra-map"] [data-testid^="ra-dot-"]').count();
+    check(dots >= 100, `${tag}: bản đồ có ${dots} chấm (≥ 100, mọi mã có vốn hoá)`);
+    const flows = await p.locator('[data-testid="ra-flow"] [data-testid^="ra-flow-"]').count();
+    check(flows >= 5, `${tag}: Ai kéo ngành có ${flows} ngành có nhãn đọc`);
+    const flowTxt = (await p.locator('[data-testid="ra-flow"]').textContent()) ?? "";
+    check(/Rộng|Trụ kéo|Mã nhỏ dẫn, trụ đè|Yếu/.test(flowTxt) && flowTxt.includes("Vốn hoá"), `${tag}: nhãn đọc + RS theo vốn hoá`);
+    const first = p.locator(ITEM).first();
+    const t = await idOf(first);
     await first.click();
     const det = p.locator(`[data-testid="ra-detail-${t}"]`);
     const txt = (await det.textContent()) ?? "";
-    check(txt.includes("Thành phần điểm A1") && txt.includes("Bằng chứng ngược chiều"), `${tag}: chi tiết ${t} có thành phần + bằng chứng ngược chiều`);
+    check(txt.includes("Thành phần điểm A1") && txt.includes("Bằng chứng ngược chiều") && txt.includes("Vốn hoá và định hình giá"), `${tag}: chi tiết ${t} có thành phần, ngược chiều, vốn hoá + định hình`);
+    check(/Giai đoạn SEPA: GĐ\d/.test((await p.locator(`[data-testid="ra-shape-${t}"]`).textContent()) ?? ""), `${tag}: ${t} có giai đoạn SEPA`);
     await first.click();
+    // bấm một chấm trên bản đồ (mã ở cuối danh sách) -> mở đúng thẻ
+    const lastDot = p.locator('[data-testid="ra-map"] [data-testid^="ra-dot-"]').last();
+    const dt = (await lastDot.getAttribute("data-testid")).replace("ra-dot-", "");
+    await lastDot.locator("circle.ra-dot-core").click({ force: true });
+    check((await p.locator(`[data-testid="ra-detail-${dt}"]`).count()) === 1, `${tag}: bấm chấm ${dt} mở thẻ mã`);
+    await p.locator('[data-testid="ra-tier-Lớn"]').click();
+    const big = await p.locator(ITEM).count();
+    check(big >= 1 && big <= 40 && (await p.locator('[data-testid="ra-map"] .ra-dot.is-dim').count()) > 0, `${tag}: lọc Vốn hoá lớn còn ${big} mã, bản đồ làm mờ phần còn lại`);
+    await p.locator('[data-testid="ra-tier-all"]').click();
     const sec1 = p.locator('[data-testid="ra-sectors"] tbody tr').first();
     await sec1.click();
-    const filtered = await p.locator('[data-testid="ra-rows"] tbody tr.sg-row').count();
+    const filtered = await p.locator(ITEM).count();
     check(filtered >= 1 && filtered < rows, `${tag}: lọc ngành đầu bảng còn ${filtered} mã`);
     await p.locator('[data-testid="ra-clear-sector"]').click();
     await p.locator('[data-testid="ra-filter-leader"]').click();
-    const leaders = await p.locator('[data-testid="ra-rows"] tbody tr.sg-row').count();
+    const leaders = await p.locator(ITEM).count();
     check(leaders >= 1, `${tag}: lọc Dẫn dắt ngành còn ${leaders} mã`);
+    await p.locator('[data-testid="ra-filter-all"]').click();
     check((await p.locator('[data-testid="ra-book"] .sg-chip').count()) >= 10, `${tag}: danh mục có ≥ 10 mã`);
     check((await p.locator('[data-testid="ra-gate-G7"]').count()) === 1, `${tag}: sổ có đủ G1–G7`);
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 2, `${tag}: trang không tràn ngang (lệch ${overflow}px)`);
   }
-  if (OUT && ON) { await p.locator('[data-testid="sector-radar"]').scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollTo(0, 0)); }
+  if (OUT && ON) {
+    await p.locator('[data-testid="ra-context"]').scrollIntoViewIfNeeded();
+    await p.waitForTimeout(800);
+    await p.screenshot({ path: path.join(OUT, `sector-radar-map-${tag}.png`), fullPage: false });
+    await p.locator('[data-testid="ra-flow-card"]').scrollIntoViewIfNeeded();
+    await p.waitForTimeout(800);
+    await p.screenshot({ path: path.join(OUT, `sector-radar-flow-${tag}.png`), fullPage: false });
+    await p.locator('[data-testid="ra-stocks"]').scrollIntoViewIfNeeded();
+  }
   if (OUT) await p.screenshot({ path: path.join(OUT, `sector-radar-${ON ? "on" : "off"}-${tag}.png`), fullPage: false });
   check(errs.length === 0, `${tag}: không lỗi trang${errs.length ? ` (${errs.join(" | ").slice(0, 200)})` : ""}`);
   await ctx.close();

@@ -80,3 +80,85 @@ describe("read.ts", () => {
     expect(filterRows(rows, "all", "8300").length).toBe(2);
   });
 });
+
+// ---------------------------------------------------------------- v2: vốn hoá + định hình + giao diện
+import { capText, shapeLine, stageTone } from "../../../../lib/sectorRadar/read";
+
+const capRows = [
+  radarRow({ ticker: "VCB", rank: 3, tier: "Lớn", cap: 480_000, capRank: 1, qTier: 30, tierRank: 2, tierN: 2, stage: 4, stageLabel: "GĐ4 Giảm", spark: [100, 98, 96], d5: -1, d20: -12, pillar: true, roles: ["Trụ"], impact: { weight: 0.09, rank: 1, i1: 0.5, i5: -1.2, i20: -3 } }),
+  radarRow({ ticker: "KLB", rank: 1, tier: "Vừa", cap: 16_478, capRank: 2, qTier: 99, tierRank: 1, tierN: 1, rsz20: 6.62, stage: 2, stageLabel: "GĐ2 Tăng", rsNewHigh: true, rsLeadsPrice: true, dHi: -0.05, spark: [100, 120, 180], d5: 0, d20: null, base: { name: "VCP", status: "BREAKOUT", statusVi: "Phá nền", pivot: 21000, weeks: 12, depth: 0.18 } }),
+  radarRow({ ticker: "NAF", rank: 2, tier: "Nhỏ", cap: 3316, capRank: 3, qTier: 90, tierRank: 1, tierN: 2, sector: "3500", sectorName: "Thực phẩm", stage: 2, stageLabel: "GĐ2 Tăng", spark: [100, 104], d5: 2, d20: 19 }),
+  radarRow({ ticker: "BFC", rank: 4, tier: "Nhỏ", cap: 4059, capRank: 4, qTier: 80, tierRank: 2, tierN: 2, sector: "1300", sectorName: "Hoá chất", stage: 1, stageLabel: "GĐ1 Tích luỹ" }),
+];
+const capSectors = [
+  radarSector({ code: "8300", rs20: 0.04, rs20cw: -0.006, read: "Mã nhỏ dẫn, trụ đè", pullUp: [["KLB", 0.0054]], pullDown: [["VCB", -0.0093]], dS5: -9.2 }),
+  radarSector({ code: "3500", name: "Thực phẩm", rs20: 0.03, rs20cw: 0.004, read: "Rộng", pullUp: [["NAF", 0.002]], pullDown: [] }),
+  radarSector({ code: "1300", name: "Hoá chất", n: 4, thin: true, read: null }),
+];
+const capDoc = () => { const d = radarDoc(capRows, capSectors); d.context.leadersByTier = { "Lớn": 0, "Vừa": 1, "Nhỏ": 2 }; d.context.rsLeadsPrice = 1; d.context.breakouts = 1; return d; };
+
+describe("SectorRadarPanel v2 — vốn hoá, định hình, giao diện", () => {
+  beforeEach(() => { S.doc = capDoc(); S.error = undefined; });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+  it("KPI: dẫn dắt theo nhóm vốn hoá, RS dẫn trước giá, phá nền", () => {
+    render(<SectorRadarPanel onSelectTicker={() => {}} />);
+    const k = screen.getByTestId("ra-context").textContent ?? "";
+    expect(k).toContain("0 · 1 · 2"); expect(k).toContain("RS dẫn trước giá"); expect(k).toContain("Phá nền SEPA");
+  });
+  it("bản đồ: mỗi mã có vốn hoá một chấm; bấm chấm mở thẻ mã kể cả khi đang lọc ẩn mã đó", () => {
+    render(<SectorRadarPanel onSelectTicker={() => {}} />);
+    expect(screen.getByTestId("ra-map").querySelectorAll("[data-testid^='ra-dot-']").length).toBe(4);
+    expect(screen.getByTestId("ra-dot-KLB").querySelector(".ra-halo")).toBeTruthy(); // RS dẫn trước giá
+    expect(screen.getByTestId("ra-dot-KLB").querySelector(".ra-ring")).toBeTruthy(); // phá nền
+    expect(screen.getByTestId("ra-dot-VCB").getAttribute("class")).toContain("ra-tone-down");
+    fireEvent.click(screen.getByTestId("ra-tier-Nhỏ"));
+    expect(screen.queryByTestId("ra-row-KLB")).toBeNull();
+    expect(screen.getByTestId("ra-dot-KLB").getAttribute("class")).toContain("is-dim"); // vẫn trên bản đồ, làm mờ
+    expect(screen.getByTestId("ra-dot-NAF").getAttribute("class")).not.toContain("is-dim");
+    fireEvent.click(screen.getByTestId("ra-dot-KLB"));
+    expect(screen.getByTestId("ra-shape-KLB").textContent).toContain("RS dẫn trước giá");
+  });
+  it("Ai kéo ngành: nhãn đọc, RS đều vs vốn hoá, chip kéo / đè mở thẻ mã; ngành mỏng không hiện", () => {
+    render(<SectorRadarPanel onSelectTicker={() => {}} />);
+    const bank = screen.getByTestId("ra-flow-8300").textContent ?? "";
+    expect(bank).toContain("Mã nhỏ dẫn, trụ đè"); expect(bank).toContain("+4,0 %"); expect(bank).toContain("-0,6 %");
+    expect(bank).toContain("▼9");
+    expect(screen.queryByTestId("ra-flow-1300")).toBeNull();
+    fireEvent.click(screen.getByText("▼ VCB"));
+    expect(screen.getByTestId("ra-detail-VCB").textContent).toContain("Giai đoạn SEPA 4");
+  });
+  it("lọc theo nhóm vốn hoá; cột vốn hoá, hạng trong cỡ, Δ hạng", () => {
+    render(<SectorRadarPanel onSelectTicker={() => {}} />);
+    fireEvent.click(screen.getByTestId("ra-tier-Lớn"));
+    expect(screen.getByTestId("ra-rows").querySelectorAll("tbody tr").length).toBe(1);
+    const t = screen.getByTestId("ra-row-VCB").textContent ?? "";
+    expect(t).toContain("480 nghìn tỷ"); expect(t).toContain("2/2"); expect(t).toContain("▼12");
+    fireEvent.click(screen.getByTestId("ra-tier-all"));
+    expect(screen.getByTestId("ra-row-KLB").textContent).toContain("mới"); // chưa có hạng 20 phiên trước
+  });
+  it("điện thoại (≤ 720px): danh sách thẻ thay bảng, bấm thẻ mở chi tiết", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("720"), addEventListener: () => {}, removeEventListener: () => {} }));
+    render(<SectorRadarPanel onSelectTicker={() => {}} />);
+    expect(screen.queryByTestId("ra-rows")).toBeNull();
+    fireEvent.click(screen.getByTestId("ra-card-NAF"));
+    expect(screen.getByTestId("ra-detail-NAF")).toBeTruthy();
+  });
+  it("không có vốn hoá: ẩn bản đồ, báo rõ", () => {
+    S.doc = radarDoc(rows, sectors);
+    render(<SectorRadarPanel onSelectTicker={() => {}} />);
+    expect(screen.queryByTestId("ra-map")).toBeNull();
+    expect(screen.getByText(/Chưa có vốn hoá VNDirect/)).toBeTruthy();
+  });
+});
+
+describe("read.ts v2", () => {
+  it("capText, stageTone, shapeLine", () => {
+    expect([capText(480_000), capText(16_478), capText(820), capText(null)]).toEqual(["480 nghìn tỷ", "16,5 nghìn tỷ", "820 tỷ", "—"]);
+    expect([stageTone(2), stageTone(4), stageTone(3), stageTone(1), stageTone(null)]).toEqual(["up", "down", "warn", "flat", "flat"]);
+    const l = shapeLine(capRows[1]);
+    expect(l[0]).toBe("Giai đoạn SEPA: GĐ2 Tăng.");
+    expect(l[1]).toContain("VCP: Phá nền, pivot 21.000, nền 12 tuần, sâu 18 %");
+    expect(l[2]).toContain("dưới đỉnh 5 %");
+    expect(shapeLine(capRows[0]).some((x) => x.includes("Xuống 12 bậc"))).toBe(true);
+  });
+});
