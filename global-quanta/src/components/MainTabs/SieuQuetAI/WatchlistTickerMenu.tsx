@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { BarChart3, PencilLine, Pin, Plus, X } from "lucide-react";
-import { MAX_WATCHLIST_TICKERS } from "../../../hooks/useWatchlists";
+import { MAX_PINNED, MAX_WATCHLIST_TICKERS } from "../../../hooks/useWatchlists";
 
 /**
  * Menu thao tác danh mục cho một mã (C1, 17/12/2026): mở khi bấm ★ trong bảng hoặc bấm chip trên thanh danh mục.
@@ -15,6 +15,8 @@ export interface WatchlistTickerMenuProps {
   note: string | null;
   /** Danh mục đã đủ MAX_WATCHLIST_TICKERS mã. */
   full: boolean;
+  /** Đã ghim đủ MAX_PINNED mã (mã này chưa ghim): khoá mục Ghim, ghi lý do. */
+  pinFull?: boolean;
   onAdd: () => void;
   onTogglePin: () => void;
   onSaveNote: (note: string) => void;
@@ -28,7 +30,7 @@ export interface WatchlistTickerMenuProps {
 
 const MENU_ITEMS = '[role^="menuitem"]:not([disabled])';
 
-export default function WatchlistTickerMenu({ ticker, listName, inList, pinned, note, full, onAdd, onTogglePin, onSaveNote, onRemove, onAnalyze, analyzeOpen = false, onClose, testId }: WatchlistTickerMenuProps) {
+export default function WatchlistTickerMenu({ ticker, listName, inList, pinned, note, full, pinFull = false, onAdd, onTogglePin, onSaveNote, onRemove, onAnalyze, analyzeOpen = false, onClose, testId }: WatchlistTickerMenuProps) {
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note ?? "");
@@ -36,8 +38,25 @@ export default function WatchlistTickerMenu({ ticker, listName, inList, pinned, 
   const trigger = () => rootRef.current?.previousElementSibling as HTMLElement | null;
   const close = (refocus: boolean) => { onClose(); if (refocus) trigger()?.focus(); };
 
-  // Mở menu: đưa tiêu điểm vào mục đầu tiên để dùng được bằng bàn phím.
-  useEffect(() => { rootRef.current?.querySelector<HTMLElement>(MENU_ITEMS)?.focus(); }, []);
+  // Dòng ở sát đáy khung cuộn / màn hình: mở menu lên trên nút để không bị cắt (việc còn lại của C1).
+  // Trên điện thoại menu là tấm cố định ở đáy (CSS), không cần lật.
+  // Đặt thuộc tính lên DOM ngay rồi mới đặt tiêu điểm: nếu focus() chạy khi menu còn ở dưới, trình duyệt sẽ cuộn khung.
+  const [placeUp, setPlaceUp] = useState(false);
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    const btn = trigger();
+    if (el && btn && getComputedStyle(el).position !== "fixed") {
+      let top = 0, bottom = window.innerHeight;
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const oy = getComputedStyle(p).overflowY;
+        if (oy === "auto" || oy === "scroll" || oy === "hidden") { const r = p.getBoundingClientRect(); top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom); break; }
+      }
+      const menu = el.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      if (menu.bottom > bottom && b.top - top >= menu.height + 6) { el.dataset.place = "up"; setPlaceUp(true); }
+    }
+    // Mở menu: đưa tiêu điểm vào mục đầu tiên để dùng được bằng bàn phím.
+    el?.querySelector<HTMLElement>(MENU_ITEMS)?.focus();
+  }, []);
   // Bấm ra ngoài menu (trừ chính nút mở, nút đó tự đóng/mở) thì đóng.
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -63,7 +82,7 @@ export default function WatchlistTickerMenu({ ticker, listName, inList, pinned, 
   const saveNote = () => { onSaveNote(draft); setEditing(false); close(true); };
 
   return (
-    <span ref={rootRef} className="wl-pop scan-pop" role="menu" aria-label={`Tuỳ chọn danh mục cho ${ticker}`} data-testid={testId}
+    <span ref={rootRef} className="wl-pop scan-pop" role="menu" data-place={placeUp ? "up" : undefined} aria-label={`Tuỳ chọn danh mục cho ${ticker}`} data-testid={testId}
       onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
       <span className="wl-pop-head">{ticker} · ★ {listName}</span>
       {inList && note && !editing && <span className="wl-note">{note}</span>}
@@ -73,8 +92,9 @@ export default function WatchlistTickerMenu({ ticker, listName, inList, pinned, 
         </button>
       )}
       {inList && (
-        <button type="button" role="menuitemcheckbox" aria-checked={pinned} aria-label={pinned ? `Bỏ ghim ${ticker}` : `Ghim ${ticker} lên đầu`} onClick={act(onTogglePin)}>
-          <Pin aria-hidden />{pinned ? "Bỏ ghim" : "Ghim lên đầu"}
+        <button type="button" role="menuitemcheckbox" aria-checked={pinned} disabled={!pinned && pinFull}
+          aria-label={pinned ? `Bỏ ghim ${ticker}` : pinFull ? `Đã ghim đủ ${MAX_PINNED} mã, bỏ ghim mã khác trước` : `Ghim ${ticker} lên đầu`} onClick={act(onTogglePin)}>
+          <Pin aria-hidden />{pinned ? "Bỏ ghim" : pinFull ? `Đã ghim đủ ${MAX_PINNED} mã` : "Ghim lên đầu"}
         </button>
       )}
       {inList && (editing ? (

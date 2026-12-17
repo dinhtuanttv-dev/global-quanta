@@ -18,6 +18,8 @@ const KEY = "gq.watchlists.v1";
 export const LEGACY_LIST_NAME = "Danh sách mã (cũ)";
 const EVENT = "gq:watchlists";
 export const MAX_WATCHLIST_TICKERS = 60;
+/** Số mã ghim tối đa mỗi danh mục (việc còn lại của C1): ghim để đưa vài mã lên đầu, ghim quá nhiều thì mất ý nghĩa. */
+export const MAX_PINNED = 10;
 const TICKER_RE = /^[A-Z][A-Z0-9]{2,5}$/;
 
 const DEFAULT: State = { lists: [{ id: "default", name: "Danh mục của tôi", tickers: [] }], activeId: "default" };
@@ -197,6 +199,7 @@ export const watchlistActions = {
     const pinned = (l.pinned ?? []).filter((t) => l.tickers.includes(t));
     if (pinned.includes(ticker)) return { ...l, pinned: pinned.filter((t) => t !== ticker) };
     if (!l.tickers.includes(ticker)) return { ...l, pinned };
+    if (pinned.length >= MAX_PINNED) return { ...l, pinned };
     return { ...l, pinned: [...pinned, ticker] };
   })),
 };
@@ -205,6 +208,11 @@ export const watchlistActions = {
  * Thứ tự hiển thị chung cho chip và bảng: mã ghim trước (theo thứ tự bấm ghim), rồi phần còn lại giữ nguyên thứ tự đưa vào.
  * Bỏ qua ghim của mã không còn trong danh sách (ghim cũ do bản trước để lại).
  */
+/** Số mã đang ghim còn trong danh mục (bỏ ghim ma). */
+export function pinCount(l: { tickers: string[]; pinned?: string[] }): number {
+  return (l.pinned ?? []).filter((t) => l.tickers.includes(t)).length;
+}
+
 export function pinnedFirst<T>(items: T[], pinned: string[] | undefined, key: (item: T) => string): T[] {
   if (!pinned?.length) return items;
   const byKey = new Map(items.map((i) => [key(i), i]));
