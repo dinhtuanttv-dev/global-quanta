@@ -8,6 +8,7 @@
  * Mặc định BẬT, trỏ Gateway production (src/config/marketGateway.ts); chỉ tắt khi VITE_MARKET_GATEWAY_ENABLED=false.
  */
 import { getMarketGateway } from '../config/marketGateway';
+import type { FlowMessage } from '../lib/watchlistPulse';
 
 export function isMarketGatewayEnabled(): boolean {
   return getMarketGateway().enabled;
@@ -173,11 +174,16 @@ export function subscribeMarket(opts: {
   onIndex?: (snapshot: IndexSnapshot) => void;
   onStatus?: (status: StreamStatus) => void;
   onError?: () => void;
+  /** C5: xin thêm tin `flow` (dòng lệnh theo phút). Chỉ thêm `flow=1` vào URL khi bật, nên mặc định URL giống main. */
+  flow?: boolean;
+  onFlow?: (message: FlowMessage) => void;
 }): () => void {
   const symbols = [...new Set(opts.symbols.map((s) => s.trim().toUpperCase()).filter(Boolean))];
   const indices = [...new Set((opts.indices ?? []).map((s) => s.trim().toUpperCase()).filter(Boolean))];
   if (!symbols.length && !indices.length) return () => {};
-  const source = new EventSource(marketUrl('/api/market/stream', { symbols: symbols.join(','), indices: indices.join(',') }));
+  const source = new EventSource(marketUrl('/api/market/stream', {
+    symbols: symbols.join(','), indices: indices.join(','), ...(opts.flow ? { flow: 1 } : {}),
+  }));
   const parse = <T,>(fn?: (data: T) => void) => (event: Event) => {
     if (!fn) return;
     try {
@@ -189,6 +195,7 @@ export function subscribeMarket(opts: {
   source.addEventListener('quote', parse(opts.onQuote));
   source.addEventListener('index', parse(opts.onIndex));
   source.addEventListener('status', parse(opts.onStatus));
+  if (opts.flow) source.addEventListener('flow', parse(opts.onFlow));
   source.onerror = () => opts.onError?.();
   return () => source.close();
 }

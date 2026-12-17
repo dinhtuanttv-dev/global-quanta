@@ -55,7 +55,11 @@ test("phủ dưới 60% -> nguồn BVC; phủ từ 60% -> Lee–Ready với mua,
   assert.ok(high.coverage >= 0.6, String(high.coverage));
   const first = high.minutes[0];
   const vol = 1_000 + (M(9, 16) % 7) * 100;
-  assert.deepEqual(first, { minute: M(9, 16), buy: Math.round(vol * 0.9 * 2 / 3), sell: Math.round(vol * 0.9 / 3), unknown: 0, volume: Math.round(vol * 0.9 * 2 / 3) + Math.round(vol * 0.9 / 3) });
+  const tp0 = 20, tp1 = (20.02 + 19.98 + 20) / 3;
+  assert.deepEqual(first, {
+    minute: M(9, 16), buy: Math.round(vol * 0.9 * 2 / 3), sell: Math.round(vol * 0.9 / 3), unknown: 0,
+    volume: vol, close: 20, vwap: Math.round(((tp0 * 10_000 + tp1 * vol) / (10_000 + vol)) * 1e4) / 1e4, cumVolume: 10_000 + vol,
+  });
 
   // Lee–Ready của phiên khác không được dùng cho hôm nay.
   const stale = buildFlowState({ date: TODAY, bars: bars(), refPrice: 20, tickFlow: tickFlow(0.9, M(10, 5), "2026-12-15"), closedThrough });
@@ -76,6 +80,16 @@ test("P̄ khớp Σ(giá × KL) ÷ ΣKL của nến mẫu, chỉ tính phút đ�
   const st = buildFlowState({ date: TODAY, bars: sample, refPrice: 20, closedThrough: M(9, 17) });
   assert.ok(Math.abs(st.vwap - expected) < 1e-4, `${st.vwap} vs ${expected}`);
   assert.equal(sessionVwap([], M(9, 17)), null);
+});
+
+test("mỗi phút có giá đóng, P̄ và KL lũy kế tới cuối phút; phút cuối khớp P̄ của tin", () => {
+  const st = buildFlowState({ date: TODAY, bars: bars(), refPrice: 20, closedThrough: M(10, 4) });
+  const last = st.minutes.at(-1);
+  assert.equal(last.vwap, st.vwap);
+  const closed = bars().filter((b) => b.date <= `${TODAY}T10:04:00`);
+  assert.equal(last.cumVolume, closed.reduce((s, b) => s + b.volume, 0));
+  assert.equal(last.close, closed.at(-1).close);
+  for (let i = 1; i < st.minutes.length; i++) assert.ok(st.minutes[i].cumVolume > st.minutes[i - 1].cumVolume);
 });
 
 test("tin đầu là snapshot, tin sau là delta chỉ có phút mới; nguồn đổi -> snapshot lại; không phút mới -> không tin", () => {

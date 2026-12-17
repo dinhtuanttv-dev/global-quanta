@@ -3,7 +3,8 @@
 // Mỗi phút đã đóng, Gateway gửi sự kiện SSE `flow` cho từng mã trong danh mục của trình
 // duyệt đã xin (`/api/market/stream?flow=1`). Tin gồm mua, bán, không rõ theo từng phút liên
 // tục, phần KL đã phân loại được bằng Lee–Ready, nguồn (LEE_READY hoặc BVC) và giá bình
-// quân phiên P̄ tính từ nến phút hôm nay. Trình duyệt (C5) tự tính lực và độ bền từ đây.
+// quân phiên P̄ tính từ nến phút hôm nay. Mỗi phút còn có giá đóng, P̄ và KL lũy kế tới
+// cuối phút (C5). Trình duyệt tự tính lực và độ bền từ đây (src/lib/watchlistPulse.ts).
 //
 // - Chỉ dùng phút đã đóng: nến của phút đang chạy bị bỏ, nên tin không bao giờ chứa phút dở.
 // - Lee–Ready khi tick đã phân loại ≥ 60% KL liên tục tới phút gửi, ngược lại BVC từ nến phút.
@@ -49,7 +50,8 @@ export function sessionVwap(bars, through) {
 /**
  * Trạng thái dòng lệnh hôm nay của một mã tới phút đã đóng gần nhất có nến.
  * @param {{ date: string, bars: any[], refPrice?: number|null, tickFlow?: any|null, closedThrough: number }} p
- * @returns {{ date, through, source, coverage, vwap, minutes: { minute, buy, sell, unknown, volume }[] } | null}
+ * @returns {{ date, through, source, coverage, vwap, minutes: { minute, buy, sell, unknown, volume, close, vwap, cumVolume }[] } | null}
+ *   volume là KL nến của phút (Lee–Ready có thể phân loại ít hơn); vwap và cumVolume là lũy kế tới cuối phút đó.
  */
 export function buildFlowState({ date, bars, refPrice = null, tickFlow = null, closedThrough }) {
   const closed = (bars ?? [])
@@ -66,16 +68,30 @@ export function buildFlowState({ date, bars, refPrice = null, tickFlow = null, c
   const classified = lrMinutes.reduce((s, m) => s + m.buy + m.sell, 0);
   const coverage = contVol > 0 ? Math.min(1, classified / contVol) : 0;
 
+  // Giá đóng, P̄ lũy kế và KL lũy kế (kể cả ATO) tới cuối từng phút, để trình duyệt tính độ bền theo khung 5 phút.
+  const perMinute = new Map();
+  let pv = 0, cumVol = 0;
+  for (const b of closed) {
+    const v = Number(b.volume) || 0;
+    const tp = [b.high, b.low, b.close].every(Number.isFinite) ? (b.high + b.low + b.close) / 3 : b.close;
+    if (v > 0 && Number.isFinite(tp)) { pv += tp * v; cumVol += v; }
+    perMinute.set(minuteOf(b.date), { close: Number.isFinite(b.close) ? b.close : null, vwap: cumVol > 0 ? round(pv / cumVol, 4) : null, cumVolume: cumVol, barVolume: v });
+  }
+  const withBar = (m) => {
+    const bar = perMinute.get(m.minute);
+    return { ...m, volume: bar ? bar.barVolume : m.volume, close: bar?.close ?? null, vwap: bar?.vwap ?? null, cumVolume: bar?.cumVolume ?? null };
+  };
+
   let source, minutes;
   if (lrMinutes.length && coverage >= LR_MIN_COVERAGE) {
     source = "LEE_READY";
-    minutes = lrMinutes.map((m) => ({ minute: m.minute, buy: m.buy, sell: m.sell, unknown: m.unknown, volume: m.buy + m.sell + m.unknown }));
+    minutes = lrMinutes.map((m) => withBar({ minute: m.minute, buy: m.buy, sell: m.sell, unknown: m.unknown, volume: m.buy + m.sell + m.unknown }));
   } else {
     source = "BVC";
     minutes = bvcMinutes(closed, refPrice).map((m) => {
       // Nến thiếu giá mở hoặc tham chiếu làm delta không xác định: chia đôi, không đoán chiều.
       const delta = Number.isFinite(m.delta) ? m.delta : 0;
-      return { minute: m.minute, buy: round((m.volume + delta) / 2), sell: round((m.volume - delta) / 2), unknown: 0, volume: m.volume };
+      return withBar({ minute: m.minute, buy: round((m.volume + delta) / 2), sell: round((m.volume - delta) / 2), unknown: 0, volume: m.volume });
     });
   }
   minutes.sort((a, b) => a.minute - b.minute);
