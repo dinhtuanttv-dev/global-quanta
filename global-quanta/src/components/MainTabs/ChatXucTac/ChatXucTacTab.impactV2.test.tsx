@@ -8,7 +8,7 @@ vi.mock("./macroHub/MacroHub", () => ({ default: () => <div data-testid="macro-h
 vi.mock("./CatalystChatPanel", () => ({ default: () => <div data-testid="chat-panel" /> }));
 vi.mock("./EventRadarWorkspace", () => ({ default: ({ initialTicker }: { initialTicker?: string | null }) => <div data-testid="radar-ws">{initialTicker ?? ""}</div> }));
 vi.mock("./ImpactBoard", () => ({ default: () => <div data-testid="impact-board" /> }));
-vi.mock("./CatalystSections", () => ({ CatalystImpactSection: () => <div data-testid="catalyst-impact" />, CatalystEventsSection: () => null }));
+vi.mock("./CatalystSections", () => ({ CatalystImpactSection: () => <div data-testid="catalyst-impact" />, CatalystEventsSection: () => null, MacroCalendarFull: () => null }));
 vi.mock("./ImpactWorkspace", () => ({ default: ({ sel, onSel, onOpenRadar }: { sel: unknown; onSel: (s: unknown) => void; onOpenRadar?: () => void }) => { F.sel = sel; return <><button data-testid="impact-workspace" onClick={() => onSel({ ticker: "FPT", icb: null, query: "" })} /><button data-testid="open-radar" onClick={onOpenRadar} /></>; } }));
 
 import ChatXucTacTab from "./ChatXucTacTab";

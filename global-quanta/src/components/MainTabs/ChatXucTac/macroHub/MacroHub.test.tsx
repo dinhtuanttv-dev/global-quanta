@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "../../../../test/rtl-lite";
+import { cleanup, fireEvent, render, screen } from "../../../../test/rtl-lite";
 import { buildPulseTiles, factorCoverage, fmtDelta, sparkPath, upcomingEvents, type MacroSeriesResponse } from "./macroHubData";
 
 const pts = (vals: number[]) => vals.map((value, i) => ({ period: `2026-0${i + 1}`, value }));
@@ -60,5 +60,14 @@ describe("Trung tâm vĩ mô — giao diện", () => {
     expect(rows[0]).toContain("Tín hiệu từ số liệu");
     expect(rows[1]).toContain("Ngày ước tính");
     expect(rows[2]).toContain("Ngày chính thức");
+  });
+  it("T-039 PR-04: bản xem trước chỉ hiện N mốc gần nhất + nút sang lịch đầy đủ; không truyền limit = lịch đầy đủ như cũ", () => {
+    let more = 0;
+    render(<MacroUpcoming limit={2} onMore={() => { more++; }} />);
+    expect(screen.getAllByTestId("macro-upcoming-row")).toHaveLength(2);
+    expect(screen.getByTestId("macro-upcoming-preview").textContent).toContain("2/3 mốc");
+    expect(screen.queryByTestId("macro-upcoming")).toBeNull();
+    fireEvent.click(screen.getByTestId("macro-upcoming-more"));
+    expect(more).toBe(1);
   });
 });

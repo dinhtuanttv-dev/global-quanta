@@ -40,6 +40,7 @@
 | PR-03 | ⓘ nguồn gốc cho 6 chỉ số; tách lỗi ngày, lỗi tháng, chậm công bố, số cũ | Không thêm API |
 | PR-03 (đã làm) | Nút ⓘ trên mỗi thẻ Nhịp vĩ mô mở bảng: nguồn số tháng, kỳ đang hiện (cũ > 3 tháng tô cảnh báo), đơn vị · so sánh, kỳ tới (chậm thì cảnh báo), nguồn giá ngày hoặc lỗi giá ngày, ngày cập nhật, giới hạn diễn giải; Escape đóng và trả tiêu điểm. `liveError` hiện trên thẻ; `/api/macro/live` lỗi hẳn có dòng riêng, không lẫn với lỗi số tháng | `MacroPulseProv.test.tsx` (3/4 đỏ trên mã cũ); E2E 6 nút ⓘ |
 | PR-04 | Còn một lịch đầy đủ ở Sự kiện và tin; Tổng quan chỉ xem trước | Không mất dữ liệu dự phòng |
+| PR-04 (đã làm) | Tổng quan: thẻ "Sắp công bố" 4 mốc gần nhất + nút "Xem lịch đầy đủ trong Event Radar →"; bỏ `CatalystMacroCalendar` khỏi Tổng quan. Event Radar: `MacroCalendarFull` = lịch 60 ngày đầy đủ + mục gập "Sự kiện chính sách theo engine xúc tác" (dữ liệu dự phòng giữ nguyên, không đổi API) | `macroHubCalendar.test.tsx` + 1 test MacroHub (3/7 đỏ trên mã cũ); E2E 4 dòng xem trước / 12 dòng + engine ở Radar, không tràn |
 | PR-05 | Điều hướng 4 + 1 tab; bỏ thanh neo 10 mục | URL cũ vẫn mở đúng |
 | PR-06 | Tổng quan theo A | 1920px và 390px, không tràn ngang |
 | PR-07 | Hồi quy, đếm lại màu và chữ | `tsc`, `vitest`, `lint:ui`, E2E hai kích thước |

@@ -21,21 +21,25 @@ function Row({ e }: { e: MacroCalendarItem }) {
   );
 }
 
-/** Lịch vĩ mô sắp tới: lịch hợp nhất trên Gateway — FOMC (ngày chính thức), GSO/NHNN/PMI (ước tính, ghi rõ), cảnh báo vĩ mô. */
-export default function MacroUpcoming() {
+/** Lịch vĩ mô sắp tới: lịch hợp nhất trên Gateway — FOMC (ngày chính thức), GSO/NHNN/PMI (ước tính, ghi rõ), cảnh báo vĩ mô.
+ * T-039 PR-04: `limit` + `onMore` = bản xem trước ở Tổng quan (lịch đầy đủ chỉ ở Event Radar). Không truyền = lịch đầy đủ như cũ. */
+export default function MacroUpcoming({ limit, onMore }: { limit?: number; onMore?: () => void } = {}) {
   const { data, error, isLoading } = useSWR<MacroCalendarResponse>(["macro-upcoming"], () => fetchMarketJson<MacroCalendarResponse>("/api/macro/catalyst-events", { horizonDays: 60 }), {
     revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 60 * 60_000, keepPreviousData: true,
   });
-  const rows = upcomingEvents(data);
+  const all = upcomingEvents(data);
+  const rows = limit ? all.slice(0, limit) : all;
+  const preview = limit != null;
   return (
-    <section aria-labelledby="mh-calendar" className="scroll-mt-4 rounded-xl border border-white/10 bg-slate-950/70 p-4" data-testid="macro-upcoming">
-      <h3 id="mh-calendar" className="text-xs font-semibold text-slate-100">Lịch vĩ mô sắp tới</h3>
-      <p className="mb-2 text-[11px] text-slate-400">Công bố số liệu và họp chính sách trong 60 ngày tới.</p>
+    <section aria-labelledby="mh-calendar" className="scroll-mt-4 rounded-xl border border-white/10 bg-slate-950/70 p-4" data-testid={preview ? "macro-upcoming-preview" : "macro-upcoming"}>
+      <h3 id="mh-calendar" className="text-xs font-semibold text-slate-100">{preview ? "Sắp công bố" : "Lịch vĩ mô sắp tới"}</h3>
+      <p className="mb-2 text-[11px] text-slate-400">{preview ? (data ? `${rows.length}/${all.length} mốc gần nhất trong 60 ngày tới.` : "Mốc gần nhất trong 60 ngày tới.") : "Công bố số liệu và họp chính sách trong 60 ngày tới."}</p>
       {error && <p role="alert" className="text-[11px] text-rose-300">Không tải được lịch vĩ mô: {error.message}</p>}
       {isLoading && !data && <p className="text-[11px] text-slate-400">Đang tải…</p>}
       {data && rows.length === 0 && <p className="text-[11px] text-slate-400">Chưa có sự kiện trong 60 ngày tới.</p>}
       {rows.length > 0 && <ul>{rows.map((e) => <Row key={e.id} e={e} />)}</ul>}
-      {data?.caveat && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{data.caveat}</p>}
+      {!preview && data?.caveat && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{data.caveat}</p>}
+      {preview && onMore && <button type="button" onClick={onMore} data-testid="macro-upcoming-more" className="mt-2 text-[11px] text-q-text-2 underline decoration-white/20 hover:decoration-white/60">Xem lịch đầy đủ trong Event Radar →</button>}
     </section>
   );
 }
