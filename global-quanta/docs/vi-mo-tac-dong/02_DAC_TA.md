@@ -112,6 +112,11 @@ Trên điện thoại hai cột xếp dọc: Ngành, rồi Cổ phiếu, rồi M
 - Trường `priceInStatus` của engine vẫn hiện như cũ. Bên cạnh thêm chú thích: engine coi thiếu dữ liệu RS3M là "chưa phản ánh" (L7).
 - Ngân sách: chỉ đọc chuỗi của một mã và VN-Index; không giữ cache toàn thị trường; đo RSS trước và sau.
 
+**Bản đã làm (17/12, khác đặc tả ở 3 điểm):**
+- Route là `GET /api/catalysts/reaction/:ticker` (cùng router xúc tác, đọc cùng snapshot). Tắt `FEATURE_IMPACT_V2` thì trả 404 `disabled`; mã sai trả 400; cache 10 phút cho mỗi mã, tối đa 200 mã.
+- Chỉ trả **biến động thô**: % của mã và % VN-Index **để riêng**, không tính lợi suất vượt, không nhân theo chiều tín hiệu, không gộp nhiều tin. Lý do: sổ X6-F đang bịt mắt; một con số "vượt VNI theo chiều" trên từng tin là chính đại lượng sổ sẽ chấm, hiện ra sớm sẽ làm hỏng phép mù. Biến động thô thì người dùng cũng đọc được trên biểu đồ.
+- Mốc là đóng cửa phiên đầu tiên có ngày (giờ VN) ≥ ngày đăng tin, lấy ngày đăng từ Event Radar theo `sourceId`. Không tìm thấy ngày hoặc không có giá thì ghi lý do, không suy ra "chưa phản ánh".
+
 ### B5. Đi tiếp từ một nhận định
 
 | Từ | Đến |
@@ -120,6 +125,19 @@ Trên điện thoại hai cột xếp dọc: Ngành, rồi Cổ phiếu, rồi M
 | Dòng ngành | `WorldSectorDrawer` (như cũ) |
 | Mã | Biểu đồ (`selectTicker`); Hỏi AI (câu mồi `askTicker`, kèm chiều và lớp đang xem) |
 | Mã đang chọn | Ngăn phân tích sâu F30–F33 (như cũ). Chỉ tải phần nào người dùng mở. |
+
+**Bản đã làm (17/12):** từ Mã đang chọn có nút "Xem mọi tin của X trên Event Radar →", mở tab con Event Radar với ô lọc mã điền sẵn (chỉ khi bật công tắc). Chưa nhảy tới đúng một sự kiện: Radar chưa có tham số mở theo id; để sau.
+
+### Bảng mã (A3) — ánh xạ dữ liệu cũ
+
+| Chế độ | Nguồn (giữ nguyên tập dữ liệu cũ) |
+|---|---|
+| Hưởng lợi | `snapshot.upMovers` |
+| Bất lợi | `snapshot.downMovers` |
+| Nhiều thẻ | Top hưởng lợi (`/api/catalysts/top-beneficiaries`) |
+| Đổi hạng | movers có `prevRank`, Δ ≠ 0, xếp theo \|Δ\| |
+
+Chọn một ngành thì bảng mã lọc theo ngành đó (theo phân ngành ICB, cùng quy tắc `ws_stock`).
 
 ## 5. Thứ tự PR
 

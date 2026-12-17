@@ -20,7 +20,7 @@ function readSection(): Section {
  *   2. Phân tích chuyên sâu — chuyển từ tab Siêu quét AI: Quant Edge H1/H2, ESA cảnh báo bất thường intraday, Sự kiện vĩ mô.
  * Nút "Phân tích chuyên sâu" trên thẻ sự kiện mở phần 2 với đúng mã + thời điểm công bố. Phần 2 chỉ tải khi mở.
  */
-export default function EventRadarWorkspace({ radarExtra }: { radarExtra?: ReactNode } = {}) {
+export default function EventRadarWorkspace({ radarExtra, initialTicker }: { radarExtra?: ReactNode; initialTicker?: string | null } = {}) {
   const [section, setSectionState] = useState<Section>(readSection);
   const [seed, setSeed] = useState<EventSeed | null>(null);
   const setSection = (next: Section) => {
@@ -50,7 +50,7 @@ export default function EventRadarWorkspace({ radarExtra }: { radarExtra?: React
         ))}
       </div>
       <div id={`event-workspace-${section}-panel`} role="tabpanel" aria-labelledby={`event-workspace-${section}-tab`}>
-        {section === "radar" ? <div className="flex flex-col gap-3"><EventRadarPanel onAnalyzeEvent={analyze} />{radarExtra}</div> : <EventResearchWorkspace seed={seed} />}
+        {section === "radar" ? <div className="flex flex-col gap-3"><EventRadarPanel onAnalyzeEvent={analyze} initialTicker={initialTicker} />{radarExtra}</div> : <EventResearchWorkspace seed={seed} />}
       </div>
     </section>
   );

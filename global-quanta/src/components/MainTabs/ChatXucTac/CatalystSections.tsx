@@ -22,6 +22,7 @@ import CatalystSkeleton from "./CatalystSkeleton";
 import CatalystErrorBoundary from "./CatalystErrorBoundary";
 import RetryButton from "./RetryButton";
 import { CATALYST_EVIDENCE as EV } from "./catalystEvidence";
+import type { CatalystSector } from "../../../types/catalyst";
 import { EvidenceBadge, GlassAlert, GlassCard } from "../../shared/glass";
 
 const pctVi = (x: number, d = 1) => `${x >= 0 ? "+" : ""}${(x * 100).toLocaleString("vi-VN", { maximumFractionDigits: d })}%`;
@@ -61,9 +62,11 @@ function StaleAlert() {
 }
 
 /** `query` (A2): từ khoá do ô tìm chung điều khiển — khi có, ẩn ô tìm riêng và hiện dòng "Đang lọc theo …"; để trống = y như main. */
-export function CatalystImpactSection({ query: external, hideEvidence = false }: { query?: string; hideEvidence?: boolean } = {}) {
+/** `merged` (A3): ẩn danh sách mã, bản đồ nhiệt, Top hưởng lợi — các khối này đã có trong bảng mã / bảng ngành của ImpactWorkspace. `sectorFilter`: chỉ giữ thẻ ngành của ICB đang chọn. */
+export function CatalystImpactSection({ query: external, hideEvidence = false, merged = false, sectorFilter }: { query?: string; hideEvidence?: boolean; merged?: boolean; sectorFilter?: (s: CatalystSector) => boolean } = {}) {
   const { snapshot } = useCatalystData();
-  const { query, setQuery, filteredSectors } = useCatalystSearch(snapshot?.sectors ?? [], snapshot?.emerging ?? [], external);
+  const { query, setQuery, filteredSectors: searched } = useCatalystSearch(snapshot?.sectors ?? [], snapshot?.emerging ?? [], external);
+  const filteredSectors = sectorFilter ? searched.filter(sectorFilter) : searched;
   const freshnessLabel = useLiveFreshness(snapshot?.scannedAt);
   const heatmapCells = useCatalystHeatmap(snapshot?.sectors ?? []);
   const topBeneficiaries = useTopBeneficiaries(snapshot?.tickerImpacts, snapshot?.sectors ?? []);
@@ -86,9 +89,9 @@ export function CatalystImpactSection({ query: external, hideEvidence = false }:
                 <span>Tiêu cực: <b style={{ color: "var(--negative)" }}>{snapshot.totalHarmCount}</b></span>
               </div>
             )}
-            <MoversList upMovers={snapshot.upMovers} downMovers={snapshot.downMovers} />
-            <CatalystHeatmap cells={heatmapCells} />
-            <TopBeneficiariesPanel rows={topBeneficiaries} />
+            {!merged && <MoversList upMovers={snapshot.upMovers} downMovers={snapshot.downMovers} />}
+            {!merged && <CatalystHeatmap cells={heatmapCells} />}
+            {!merged && <TopBeneficiariesPanel rows={topBeneficiaries} />}
             <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginTop: 6 }}>
               <p className="ta-label">Theo ngành</p>
               {external === undefined ? <input type="search" placeholder="Tìm theo mã cổ phiếu hoặc tên ngành…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm chất xúc tác theo mã hoặc ngành"

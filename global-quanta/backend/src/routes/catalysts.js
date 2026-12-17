@@ -14,8 +14,23 @@ export async function readCatalystSnapshot(store, now = Date.now()) {
   return { ...snapshot, isStale: ageMinutes > CATALYST_STALE_MINUTES, ageMinutes };
 }
 
-export function createCatalystRouter({ getStore, getChat = null, getDomesticEvents = null, getLedger = null, isAdmin = () => false, now = Date.now }) {
+export function createCatalystRouter({ getStore, getChat = null, getDomesticEvents = null, getLedger = null, isAdmin = () => false, now = Date.now, getReaction = null, reactionGate = () => null }) {
   const router = express.Router();
+  // B4 (17/12/2026, docs/vi-mo-tac-dong/02 §4): biến động giá thô kể từ tin cho MỘT mã — sau FEATURE_IMPACT_V2 (tắt -> 404). Không đọc sổ bịt mắt.
+  if (getReaction) {
+    router.get("/reaction/:ticker", async (req, res) => {
+      const g = reactionGate();
+      if (g) return res.status(g.status).json(g.body);
+      try {
+        res.set("Cache-Control", "public, max-age=300");
+        res.json(await getReaction().ticker(req.params.ticker));
+      } catch (e) {
+        if (e?.statusCode === 400) return res.status(400).json({ error: e.message });
+        console.warn(`[impact-reaction] ${e?.message}`);
+        res.status(503).json({ error: "Chưa tính được phản ứng giá." });
+      }
+    });
+  }
   // I0-G1 (19/11/2026): tiến độ kiểm định tiến X6-F — SỔ BỊT MẮT: chỉ số đếm, không có lợi suất trước ngày chấm theo đăng ký trước.
   if (getLedger) {
     router.get("/ledger/progress", async (req, res) => {

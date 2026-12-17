@@ -97,6 +97,7 @@ const GATE_MSG = {
   ihs: "Bộ lọc Vai đầu vai ngược chưa bật trên Gateway (FEATURE_IHS).",
   stockGroups: "Nhóm cổ phiếu chưa bật trên Gateway (FEATURE_STOCK_GROUPS).",
   sectorRadar: "Radar dẫn dắt ngành chưa bật trên Gateway (FEATURE_SECTOR_RADAR).",
+  impactV2: "Tác động ngành & cổ phiếu v2 chưa bật trên Gateway (FEATURE_IMPACT_V2).",
 };
 /** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
 export function featureGate(features, key) {
