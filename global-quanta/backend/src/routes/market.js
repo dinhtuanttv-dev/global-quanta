@@ -568,6 +568,19 @@ router.get("/features", handle(async (req, res) => {
   res.json(getMarketRuntime().features ?? { cong0: true, cycle3d: false, journal: false });
 }));
 const gated = (res, rt, key) => { const g = featureGate(rt.features, key); if (g) res.status(g.status).json(g.body); return Boolean(g); };
+// Nhóm cổ phiếu NG-v1 (FEATURE_STOCK_GROUPS): job buildStockGroups 16:05 ghi KV; chưa có bản -> dựng một lần (khoá 10 phút). Chỉ đọc kho.
+router.get("/groups", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "stockGroups")) return;
+  let doc = await rt.stockGroups?.latest();
+  if (!doc && rt.jobs?.buildStockGroups) {
+    await rt.service.cache.wrap("groups:build", 10 * 60_000, () => rt.jobs.buildStockGroups()).catch(() => null);
+    doc = await rt.stockGroups?.latest();
+  }
+  if (!doc) { res.status(503).json({ error: "Chưa dựng được Nhóm cổ phiếu (job chạy 16:05 ngày giao dịch)." }); return; }
+  res.set("Cache-Control", "public, max-age=120");
+  res.json(doc);
+}));
 router.get("/cong0-summary", handle((req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "cong0")) return;

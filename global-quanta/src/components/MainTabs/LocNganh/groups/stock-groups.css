@@ -1,0 +1,40 @@
+/* Nhóm cổ phiếu NG-v1 — dùng token QUANTA UI (quanta-ui.css), không màu viết cứng. */
+.sg-root { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.sg-root > *, .sg-read-grid > *, .sg-detail-grid > * { min-width: 0; }
+.sg-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.sg-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.sg-seg button { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--q-line-2); background: transparent; color: var(--q-text-2); cursor: pointer; }
+.sg-seg button.sg-seg-on { border-color: var(--q-accent); color: var(--q-text); background: var(--q-surface-2); }
+.sg-icon-btn { display: inline-flex; padding: 4px; border-radius: 8px; border: 1px solid var(--q-line-2); background: transparent; color: var(--q-text-2); cursor: pointer; }
+.sg-read-grid, .sg-detail-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.sg-h { font-size: 12px; font-weight: 700; color: var(--q-text-2); margin-bottom: 4px; }
+.sg-list { overflow-wrap: anywhere; list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; color: var(--q-text); }
+.sg-notes { margin-top: 8px; }
+.sg-pros li::before { content: "＋ "; color: var(--positive); }
+.sg-cons li::before { content: "－ "; color: var(--negative); }
+.sg-muted { color: var(--q-text-3); font-size: 11px; }
+.sg-foot { margin: 8px 0 0; }
+.sg-pos { color: var(--positive); }
+.sg-neg { color: var(--negative); }
+.sg-warn { color: var(--warning); }
+.sg-link { background: none; border: 0; padding: 0; color: var(--q-text); text-decoration: underline; text-decoration-color: var(--q-accent); cursor: pointer; font: inherit; }
+.sg-table-wrap { overflow-x: auto; margin-top: 10px; }
+.sg-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sg-table th { text-align: left; font-weight: 600; color: var(--q-text-3); padding: 6px 8px; border-bottom: 1px solid var(--q-line-2); white-space: nowrap; }
+.sg-table td { padding: 6px 8px; border-bottom: 1px solid var(--q-line-2); white-space: nowrap; }
+.sg-th-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.sg-row { cursor: pointer; }
+.sg-row:hover, .sg-row-open { background: var(--q-surface-2); }
+.sg-name { font-weight: 600; color: var(--q-text); }
+.sg-flag { margin-left: 6px; font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--q-line-2); color: var(--q-text-3); }
+.sg-detail-row td { white-space: normal; background: var(--q-surface-3); }
+.sg-detail { display: grid; gap: 10px; padding: 6px 0; }
+.sg-kv { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11px; color: var(--q-text-2); }
+.sg-members { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.sg-chip { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--q-line-2); background: transparent; color: var(--q-text); cursor: pointer; }
+.sg-spark { display: block; }
+.sg-spark path { fill: none; stroke-width: 1.4; }
+.sg-spark-up { stroke: var(--positive); }
+.sg-spark-down { stroke: var(--negative); }
+.sg-spark-base { stroke: var(--q-line-2); stroke-dasharray: 2 2; }
+.sg-ledger td { white-space: normal; }

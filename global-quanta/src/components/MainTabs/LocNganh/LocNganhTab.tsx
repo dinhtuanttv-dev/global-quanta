@@ -9,11 +9,15 @@ import type { SectorTimingSignalV2 } from "../../../lib/locnganh/types";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import Top20V2Panel from "./Top20V2Panel";
 import { useAlphaTop20 } from "../../../hooks/useAlphaTop20";
-import { Orbit, ScanLine, type LucideIcon } from "lucide-react";
+import { Orbit, ScanLine, Boxes, type LucideIcon } from "lucide-react";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
+import StockGroupsPanel from "./groups/StockGroupsPanel";
 import { GlassSubtabs, GlassTabShell } from "../../shared/glass";
 
-type SubTab = "rrg" | "fingerprint";
+type SubTab = "rrg" | "fingerprint" | "groups";
 const SUBTABS: { id: SubTab; label: string; icon: LucideIcon }[] = [{ id: "rrg", label: "Xoay vòng ngành & Top 20", icon: Orbit }, { id: "fingerprint", label: "Cycle Fingerprint", icon: ScanLine }];
+/** NG-v1 (17/12/2026): tab con thứ ba chỉ khi Gateway bật FEATURE_STOCK_GROUPS; tắt -> hai tab như main. */
+const GROUPS_TAB: { id: SubTab; label: string; icon: LucideIcon } = { id: "groups", label: "Nhóm cổ phiếu", icon: Boxes };
 /** EC-1: nonce "Chu kỳ →" đã xử lý — để ở mức mô-đun để mở lại tab không tự nhảy sang Cycle Fingerprint lần nữa. */
 let handledCycleNonce = 0;
 
@@ -23,6 +27,10 @@ export default function LocNganhTab() {
   useEffect(() => {
     if (cycleFocus && cycleFocus.nonce > handledCycleNonce) { handledCycleNonce = cycleFocus.nonce; setSubTab("fingerprint"); }
   }, [cycleFocus]);
+
+  const { stockGroups } = useMarketFeatures();
+  const subtabs = stockGroups ? [...SUBTABS, GROUPS_TAB] : SUBTABS;
+  const view: SubTab = subTab === "groups" && !stockGroups ? "rrg" : subTab;
 
   const selectedSectorKey = useAppStore((s) => s.selectedSectorKey);
   const setSelectedSectorKey = useAppStore((s) => s.setSelectedSectorKey);
@@ -39,12 +47,12 @@ export default function LocNganhTab() {
     }
     return { code: selectedSectorKey, name: s?.name ?? selectedSectorKey };
   }, [selectedSectorKey, sectorRrg.data]);
-  const alpha = useAlphaTop20(subTab === "rrg");
+  const alpha = useAlphaTop20(view === "rrg");
   const gateway = isMarketGatewayEnabled();
   // Giai đoạn C: bối cảnh cho từng mã Top 20 (không cộng vào điểm).
   const ladder = useSectorLadder();
-  const timing = useSectorTimingSignals({ enabled: gateway && subTab === "rrg" });
-  const topTickers = useMemo(() => (subTab === "rrg" ? (alpha.data?.top20 ?? []).map((s) => s.ticker) : []), [alpha.data, subTab]);
+  const timing = useSectorTimingSignals({ enabled: gateway && view === "rrg" });
+  const topTickers = useMemo(() => (view === "rrg" ? (alpha.data?.top20 ?? []).map((s) => s.ticker) : []), [alpha.data, view]);
   const cycles = useCycleSummary(topTickers);
   const ctx = useMemo(() => ({
     rrgOf: new Map((sectorRrg.data?.sectors ?? []).map((s) => [s.code, s])),
@@ -58,11 +66,11 @@ export default function LocNganhTab() {
   return (
     <GlassTabShell className="loc-nganh-tab" testId="nganh-root">
       {/* Sub-tab: chỉ điều hướng hiển thị, không ảnh hưởng logic xoay vòng ngành / Top 20. PR-3 (08/12): GlassSubtabs (viên thuốc trong kính). */}
-      <GlassSubtabs ariaLabel="Tab con của Ngành" idPrefix="nganh" value={subTab} onChange={setSubTab} testId="nganh-subtabs"
-        items={SUBTABS.map((t) => ({ id: t.id, label: t.label, icon: <t.icon />, testId: `nganh-view-${t.id}` }))} />
-      <div id={`nganh-${subTab}-panel`} role="tabpanel" aria-labelledby={`nganh-${subTab}-tab`} className="min-w-0">
+      <GlassSubtabs ariaLabel="Tab con của Ngành" idPrefix="nganh" value={view} onChange={setSubTab} testId="nganh-subtabs"
+        items={subtabs.map((t) => ({ id: t.id, label: t.label, icon: <t.icon />, testId: `nganh-view-${t.id}` }))} />
+      <div id={`nganh-${view}-panel`} role="tabpanel" aria-labelledby={`nganh-${view}-tab`} className="min-w-0">
 
-      {subTab === "rrg" && (
+      {view === "rrg" && (
         <>
           {gateway && <SectorRotationPanel selectedSector={selectedSectorKey} onFilterSector={(code) => setSelectedSectorKey(code === selectedSectorKey ? null : code)} />}
           {alpha.data
@@ -73,7 +81,8 @@ export default function LocNganhTab() {
         </>
       )}
 
-      {subTab === "fingerprint" && <CycleFingerprintTab />}
+      {view === "fingerprint" && <CycleFingerprintTab />}
+      {view === "groups" && <StockGroupsPanel onSelectTicker={selectTicker} />}
       </div>
     </GlassTabShell>
   );
