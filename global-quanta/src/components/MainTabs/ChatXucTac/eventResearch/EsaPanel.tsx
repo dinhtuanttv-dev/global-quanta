@@ -68,7 +68,7 @@ export default function EliteSignalAmplifierPanel({ symbol }: { symbol: string |
   }, [refresh]);
 
   const panel = "rounded-xl border border-white/15 bg-slate-950/80 p-4";
-  const muted = "text-[10px] text-slate-400";
+  const muted = "text-[11px] text-slate-400";
   const obs = snapshot?.observation;
 
   return (
@@ -79,8 +79,8 @@ export default function EliteSignalAmplifierPanel({ symbol }: { symbol: string |
           <p className={`${muted} mt-1`}>Đối chiếu volume lũy kế với cùng thời điểm ở các phiên trước; đây chưa phải dự báo giá.</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded border border-amber-700/60 px-2 py-1 text-[10px] font-semibold text-amber-300">RESEARCH ONLY</span>
-          <button type="button" onClick={() => void refresh()} disabled={loading || !symbol} className="rounded border border-white/10 px-2 py-1 text-[10px] text-slate-300 disabled:opacity-50">
+          <span className="rounded border border-amber-700/60 px-2 py-1 text-[11px] font-semibold text-amber-300">RESEARCH ONLY</span>
+          <button type="button" onClick={() => void refresh()} disabled={loading || !symbol} className="rounded border border-white/10 px-2 py-1 text-[11px] text-slate-300 disabled:opacity-50">
             {loading ? "Đang cập nhật…" : "Cập nhật"}
           </button>
         </div>
@@ -105,22 +105,22 @@ export default function EliteSignalAmplifierPanel({ symbol }: { symbol: string |
             {snapshot.alert
               ? <div className={`rounded border px-3 py-2 ${snapshot.alert.severity === "high_anomaly" ? "border-rose-800/70 bg-rose-950/20" : "border-amber-800/70 bg-amber-950/20"}`}>
                   <p className="text-[11px] font-semibold text-slate-100">Hoạt động bất thường · {snapshot.alert.severity === "high_anomaly" ? "mức cao" : "đáng chú ý"}</p>
-                  <p className="mt-1 text-[10px] text-slate-300">{snapshot.alert.interpretation}</p>
+                  <p className="mt-1 text-[11px] text-slate-300">{snapshot.alert.interpretation}</p>
                 </div>
               : snapshot.status === "research_only"
-                ? <p className="rounded bg-slate-900 px-3 py-2 text-[10px] text-slate-400">Chưa đạt cổng bất thường của bản nghiên cứu này.</p>
+                ? <p className="rounded bg-slate-900 px-3 py-2 text-[11px] text-slate-400">Chưa đạt cổng bất thường của bản nghiên cứu này.</p>
                 : null}
           </>}
 
           {snapshot.eventContext.length > 0 && <div>
             <p className={`${muted} mb-1`}>Sự kiện liên quan trong Event Radar · tham khảo ngữ cảnh, không được dùng để nâng mức cảnh báo</p>
-            <ul className="space-y-1">{snapshot.eventContext.map((event) => <li key={event.eventId} className="text-[10px] text-slate-300">
+            <ul className="space-y-1">{snapshot.eventContext.map((event) => <li key={event.eventId} className="text-[11px] text-slate-300">
               {safeExternalHref(event.url) ? <a className="text-q-text-2 hover:underline" href={safeExternalHref(event.url) ?? undefined} target="_blank" rel="noreferrer">{event.title}</a> : event.title}
               <span className="text-slate-500"> · {event.source} · {event.verificationStatus}</span>
             </li>)}</ul>
           </div>}
 
-          <p className="border-t border-white/5 pt-2 text-[10px] text-slate-500">
+          <p className="border-t border-white/5 pt-2 text-[11px] text-slate-500">
             {snapshot.method.version} · {snapshot.observation?.source ?? "SSI FC Data qua Market Gateway"} · as-of {snapshot.asOf ?? "—"} · tuổi dữ liệu {snapshot.ageMs == null ? "—" : `${Math.round(snapshot.ageMs / 1000)} giây`} · {snapshot.disclaimer}
           </p>
         </div>
@@ -131,8 +131,8 @@ export default function EliteSignalAmplifierPanel({ symbol }: { symbol: string |
 
 function Metric({ label, value, sub }: { label: string; value: string; sub: string }) {
   return <div className="rounded-lg bg-white/[0.035] p-2.5">
-    <p className="text-[10px] text-slate-400">{label}</p>
+    <p className="text-[11px] text-slate-400">{label}</p>
     <p className="mt-1 text-sm font-semibold tabular-nums text-slate-100">{value}</p>
-    <p className="mt-1 text-[10px] text-slate-500">{sub}</p>
+    <p className="mt-1 text-[11px] text-slate-500">{sub}</p>
   </div>;
 }

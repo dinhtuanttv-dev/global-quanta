@@ -21,12 +21,12 @@ export default function WorldTodayStrip({ onOpenImpact }: { onOpenImpact: () => 
   return (
     <div className="tw-scope rounded-xl p-3 mb-3 space-y-1.5" data-testid="world-today-strip" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Bối cảnh thế giới hôm nay <span className="font-normal normal-case" style={muted}>· phiên VN {fmtDate(st.vnLast)}</span></p>
+        <p className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>Bối cảnh thế giới hôm nay <span className="font-normal normal-case" style={muted}>· phiên VN {fmtDate(st.vnLast)}</span></p>
         <button type="button" onClick={onOpenImpact} className="text-[11.5px] font-semibold px-2.5 py-1 rounded whitespace-nowrap" style={{ border: "1px solid var(--q-accent-line)", background: "var(--q-accent-soft)", color: "var(--q-text)" }}>
           Xem tác động ngành & cổ phiếu →
         </button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[10.5px]" style={{ color: "var(--text-secondary)", overflowWrap: "anywhere" }}>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]" style={{ color: "var(--text-secondary)", overflowWrap: "anywhere" }}>
         <p style={{ minWidth: 0 }}>
           <span style={muted}>Rủi ro toàn cầu: </span>
           {st.regime.stressed ? <b style={{ color: "var(--q-warn)" }}>căng thẳng</b> : <b style={{ color: "var(--text-primary)" }}>bình thường</b>}
@@ -42,7 +42,7 @@ export default function WorldTodayStrip({ onOpenImpact }: { onOpenImpact: () => 
           {movers.map((i) => <span key={i.id} className="mr-1.5 inline-block">{i.nameVi} <b style={{ color: i.change!.pct! >= 0 ? "var(--positive)" : "var(--negative)" }}>{fmtZ(i.change!.pct, 1)}%</b></span>)}
         </p>
       </div>
-      <p className="text-[10px]" style={muted}>Xếp hạng ngắn hạn đã kiểm định (lợi thế nhỏ); màu hàng hoá là chiều giá, chưa phải chiều tác động lên ngành. Tham khảo — không phải khuyến nghị đầu tư.</p>
+      <p className="text-[11px]" style={muted}>Xếp hạng ngắn hạn đã kiểm định (lợi thế nhỏ); màu hàng hoá là chiều giá, chưa phải chiều tác động lên ngành. Tham khảo — không phải khuyến nghị đầu tư.</p>
     </div>
   );
 }

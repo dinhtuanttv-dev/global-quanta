@@ -20,7 +20,7 @@ function EventCard({ event }: { event: DomesticEvent }) {
       border: "1px solid var(--border)", borderRadius: 14, padding: 14, marginBottom: 10,
       position: "relative", overflow: "hidden",
     }}>
-      <div style={{ position: "absolute", top: 0, left: 0, width: 3, height: "100%", background: "var(--q-accent-strong)" }} />
+      <div style={{ position: "absolute", top: 0, left: 0, width: 3, height: "100%", background: "var(--q-text-3)" }} />
 
       <span style={{
         fontSize: 11, fontWeight: 600, color: "var(--q-text)", background: "rgba(255,255,255,0.06)",
@@ -29,7 +29,7 @@ function EventCard({ event }: { event: DomesticEvent }) {
 
       <p style={{ fontSize: 13.5, fontWeight: 700, margin: "0 0 12px", lineHeight: 1.4 }}>{event.title}</p>
 
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--text-tertiary)", marginBottom: 6 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--text-tertiary)", marginBottom: 6 }}>
         {event.stages.map((s, i) => (
           <span key={i} style={{
             color: i === event.activeStageIndex ? "var(--q-text)" : "var(--text-tertiary)",
@@ -49,7 +49,7 @@ function EventCard({ event }: { event: DomesticEvent }) {
         display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center",
         paddingTop: 10, borderTop: "1px solid var(--border)",
       }}>
-        <span style={{ fontSize: 10.5, color: "var(--text-secondary)" }}>{event.note}</span>
+        <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{event.note}</span>
         <span style={{
           marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "var(--q-text)",
           background: "rgba(251,191,36,0.08)", padding: "4px 10px", borderRadius: 6, whiteSpace: "nowrap",
@@ -60,10 +60,10 @@ function EventCard({ event }: { event: DomesticEvent }) {
 
       {isTrustedUrl(event.sourceUrl) ? (
         <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer" style={{
-          fontSize: 10, color: "var(--text-tertiary)", display: "block", marginTop: 6, textDecoration: "underline",
+          fontSize: 11, color: "var(--text-tertiary)", display: "block", marginTop: 6, textDecoration: "underline",
         }}>Nguon: {event.sourceName}</a>
       ) : (
-        <span style={{ fontSize: 10, color: "var(--text-tertiary)", display: "block", marginTop: 6 }}>
+        <span style={{ fontSize: 11, color: "var(--text-tertiary)", display: "block", marginTop: 6 }}>
           Nguồn: {event.sourceName} (URL chưa xác thực — đã ẩn liên kết)
         </span>
       )}

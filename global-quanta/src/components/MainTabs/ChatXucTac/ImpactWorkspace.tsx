@@ -83,7 +83,7 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
   return (
     <div className="tw-scope space-y-3" data-testid="impact-workspace">
       <div>
-        <p className="text-[11px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
+        <p className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
         <p className="text-[11px]" style={muted}>Một ô tìm cho cả mã và ngành. Gõ mã (VD HPG) để xem tác động lên mã đó; gõ tên ngành (VD ngân hàng) để lọc bảng ngành và thẻ xúc tác.</p>
       </div>
 

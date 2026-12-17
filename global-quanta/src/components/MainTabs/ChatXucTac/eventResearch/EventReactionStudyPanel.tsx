@@ -54,7 +54,7 @@ export default function EventReactionStudyPanel({ symbol, onSymbolChange, seed }
           <h3 className="text-xs font-semibold text-slate-100">H1 · Sự kiện → phản ứng/hấp thụ proxy → drift</h3>
           <p className={muted}>So sánh phản ứng của mã với VN-Index quanh một sự kiện; một sự kiện chỉ là quan sát n=1.</p>
         </div>
-        <span className="text-[10px] text-amber-300">Nghiên cứu mô tả · chưa có consensus point-in-time</span>
+        <span className="text-[11px] text-amber-300">Nghiên cứu mô tả · chưa có consensus point-in-time</span>
       </div>
       <form onSubmit={run} className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <label className={muted}>Mã
@@ -69,7 +69,7 @@ export default function EventReactionStudyPanel({ symbol, onSymbolChange, seed }
         </label>
         <div className="flex items-end"><button disabled={loading} className="w-full rounded bg-white/5 px-3 py-2 text-xs font-semibold text-q-text disabled:opacity-50">{loading ? "Đang tính…" : "Phân tích sự kiện"}</button></div>
       </form>
-      {eventTimestamp && <p className="mt-2 text-[10px] text-q-text-2" data-testid="h1-seed-note">
+      {eventTimestamp && <p className="mt-2 text-[11px] text-q-text-2" data-testid="h1-seed-note">
         Từ Event Radar · thời điểm {vnDateTime(eventTimestamp)} ({eventTimeSource === "publisher_timestamp" ? "giờ đăng của nguồn" : "giờ Gateway phát hiện lần đầu"}). Nhấn "Phân tích sự kiện" để chạy H1.
       </p>}
       {error && <p role="alert" className="mt-3 text-xs text-rose-300">{error}</p>}
@@ -90,8 +90,8 @@ export default function EventReactionStudyPanel({ symbol, onSymbolChange, seed }
           </table>
         </div>
         <p className={muted}>{data.event.absorptionInterpretation}</p>
-        <p className="text-[10px] text-slate-500">Phiên đo {data.meta.eventSessionDate ?? data.meta.sourceEventDate ?? eventDate} · nguồn {data.meta.source ?? "—"} · cơ sở giá {data.meta.priceBasis ?? "chưa xác định"} · as-of {data.meta.asOf ?? "—"} · {data.meta.methodVersion}</p>
-        {data.meta.warnings.map((w) => <p key={w} className="text-[10px] text-amber-300">• {w}</p>)}
+        <p className="text-[11px] text-slate-500">Phiên đo {data.meta.eventSessionDate ?? data.meta.sourceEventDate ?? eventDate} · nguồn {data.meta.source ?? "—"} · cơ sở giá {data.meta.priceBasis ?? "chưa xác định"} · as-of {data.meta.asOf ?? "—"} · {data.meta.methodVersion}</p>
+        {data.meta.warnings.map((w) => <p key={w} className="text-[11px] text-amber-300">• {w}</p>)}
       </div>}
     </div>
   );

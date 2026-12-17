@@ -37,14 +37,14 @@ export default function LeadershipPanel() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div><h3 className="text-xs font-semibold text-slate-100">H2 · Độ bền leadership theo regime</h3>
           <p className={muted}>Tỷ lệ số phiên một ngành thuộc nhóm top 25% excess return trong horizon 20 phiên.</p></div>
-        <button type="button" onClick={() => void load()} disabled={loading} className="rounded border border-white/10 px-2 py-1 text-[10px] text-slate-300 disabled:opacity-50">{loading ? "Đang tải…" : "Làm mới"}</button>
+        <button type="button" onClick={() => void load()} disabled={loading} className="rounded border border-white/10 px-2 py-1 text-[11px] text-slate-300 disabled:opacity-50">{loading ? "Đang tải…" : "Làm mới"}</button>
       </div>
       {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
       {loading && !data && <p className={muted}>Đang tải lịch sử ngành…</p>}
       {data?.status === "insufficient_data" && <p className={muted}>{data.reason}</p>}
       {data?.sectors && <>
-        <p className="mb-2 text-[10px] text-slate-500">As-of {data.asOf} · regime {data.currentRegime} · {data.observationSessions} phiên quan sát · xếp theo excess return hiện tại</p>
-        <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-[10px]">
+        <p className="mb-2 text-[11px] text-slate-500">As-of {data.asOf} · regime {data.currentRegime} · {data.observationSessions} phiên quan sát · xếp theo excess return hiện tại</p>
+        <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-[11px]">
           <thead className="text-slate-500"><tr><th className="py-1">#</th><th>Ngành</th><th>Excess T+20</th><th>Tỷ lệ top 25%</th><th>Trong regime hiện tại</th><th>Mã dẫn đầu</th></tr></thead>
           <tbody>{data.sectors.slice(0, 12).map((s) => {
             const reg = s.byRegime[data.currentRegime ?? "UNKNOWN"];
@@ -54,7 +54,7 @@ export default function LeadershipPanel() {
               <td className="text-slate-400">{s.leaders.map((x) => x.symbol).join(", ") || "—"}</td></tr>;
           })}</tbody>
         </table></div>
-        {data.meta?.warnings?.map((w) => <p key={w} className="mt-2 text-[10px] text-amber-300">• {w}</p>)}
+        {data.meta?.warnings?.map((w) => <p key={w} className="mt-2 text-[11px] text-amber-300">• {w}</p>)}
       </>}
     </div>
   );

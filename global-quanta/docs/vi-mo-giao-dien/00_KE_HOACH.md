@@ -36,7 +36,7 @@
 | **PR-01** | Màu và số thiếu: Đồng thuận CTCK, Radar | Tích cực không còn xanh dương; Radar không dùng cyan; chú giải khớp chấm; `null` không hiện thành 0 |
 | PR-02 | Chữ ≥ 11px, số dùng phông đơn cách, bề mặt kính, nút `ta-btn-metal` thay nút trắng; làm theo từng cụm | `lint:ui` giảm, không còn nút nền trắng đặc |
 | PR-02a | Cụm Tác động + Hỏi đáp (15 tệp): 90 chỗ chữ < 11px → 11px, bỏ in hoa 2 nhãn, nút Tìm kim loại, nút Gửi kính, số bảng mã phông đơn cách | `vimoUiStandard.test.ts` quét tệp đã chuyển |
-| PR-02b | Cụm Tổng quan (`macroHub/`) + Event Radar + `eventResearch/` | thêm tệp vào `CONVERTED` |
+| PR-02b | Phần còn lại của tab (18 tệp: `macroHub/`, Event Radar, `eventResearch/`, lịch, công bố, ngăn phân tích sâu): 102 chỗ chữ → 11px, bỏ 11 nhãn in hoa, dải viền trái trung tính | test quét **mọi** `.tsx` của tab; E2E: 0 chữ hiển thị < 11px ở 4 tab con |
 | PR-03 | ⓘ nguồn gốc cho 6 chỉ số; tách lỗi ngày, lỗi tháng, chậm công bố, số cũ | Không thêm API |
 | PR-04 | Còn một lịch đầy đủ ở Sự kiện và tin; Tổng quan chỉ xem trước | Không mất dữ liệu dự phòng |
 | PR-05 | Điều hướng 4 + 1 tab; bỏ thanh neo 10 mục | URL cũ vẫn mở đúng |
