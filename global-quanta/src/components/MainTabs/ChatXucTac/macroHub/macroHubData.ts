@@ -103,3 +103,20 @@ export function releaseNote(s: MacroLiveSeries | undefined): { text: string; lat
     ? { text: `Chậm ${overdueDays} ngày`, late: true, title: `Kỳ ${period} dự kiến công bố ${fmtDay(expected)} — nguồn chưa có số. Đang hiển thị kỳ gần nhất đã có.` }
     : { text: `Kỳ tới ${fmtDay(expected)}`, late: false, title: `Kỳ ${period} dự kiến công bố ${fmtDay(expected)}` };
 }
+
+// T-039 PR-03: bảng nguồn gốc (ⓘ) của một thẻ — chỉ dựng từ trường thật đã có trong /api/macro/series + /api/macro/live, không gọi API mới.
+export interface ProvRow { k: string; v: string; warn?: boolean }
+export function provenanceRows(t: PulseTile, l: MacroLiveSeries | undefined, asOf: string | undefined): ProvRow[] {
+  const change = t.deltaUnit === "pp" ? "chênh điểm % so với tháng trước (đ%)" : "% so với tháng trước";
+  const rows: ProvRow[] = [
+    { k: "Nguồn số tháng", v: l?.last?.source ?? "Chưa có thông tin nguồn" },
+    { k: "Kỳ đang hiện", v: `tháng ${fmtPeriod(t.period)} (đã đóng)${t.stale ? ` — cũ hơn ${STALE_AFTER_MONTHS} tháng` : ""}`, warn: t.stale },
+    { k: "Đơn vị · so sánh", v: `${t.sub}${t.unit ? ` · ${t.unit}` : ""} · ${change}` },
+  ];
+  if (l?.release) rows.push({ k: "Kỳ tới", v: `${fmtPeriod(l.release.nextPeriod)} dự kiến ${fmtDay(l.release.expected)}${l.overdue ? ` — chậm ${l.release.overdueDays} ngày` : ""}`, warn: l.overdue });
+  if (l?.live) rows.push({ k: "Giá ngày", v: `${l.live.source} · ${fmtDay(l.live.date)} · so cuối tháng ${fmtPeriod(l.live.closedPeriod)}` });
+  else if (l?.liveError) rows.push({ k: "Giá ngày", v: `lỗi: ${l.liveError}`, warn: true });
+  if (asOf) rows.push({ k: "Cập nhật chuỗi", v: fmtDay(asOf.slice(0, 10)) + "/" + asOf.slice(0, 4) });
+  rows.push({ k: "Giới hạn", v: "Mô tả bối cảnh. Tăng/giảm tự nó không phải tốt/xấu; không phải tín hiệu mua bán." });
+  return rows;
+}

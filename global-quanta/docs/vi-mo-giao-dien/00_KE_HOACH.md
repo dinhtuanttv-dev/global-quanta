@@ -38,6 +38,7 @@
 | PR-02a | Cụm Tác động + Hỏi đáp (15 tệp): 90 chỗ chữ < 11px → 11px, bỏ in hoa 2 nhãn, nút Tìm kim loại, nút Gửi kính, số bảng mã phông đơn cách | `vimoUiStandard.test.ts` quét tệp đã chuyển |
 | PR-02b | Phần còn lại của tab (18 tệp: `macroHub/`, Event Radar, `eventResearch/`, lịch, công bố, ngăn phân tích sâu): 102 chỗ chữ → 11px, bỏ 11 nhãn in hoa, dải viền trái trung tính | test quét **mọi** `.tsx` của tab; E2E: 0 chữ hiển thị < 11px ở 4 tab con |
 | PR-03 | ⓘ nguồn gốc cho 6 chỉ số; tách lỗi ngày, lỗi tháng, chậm công bố, số cũ | Không thêm API |
+| PR-03 (đã làm) | Nút ⓘ trên mỗi thẻ Nhịp vĩ mô mở bảng: nguồn số tháng, kỳ đang hiện (cũ > 3 tháng tô cảnh báo), đơn vị · so sánh, kỳ tới (chậm thì cảnh báo), nguồn giá ngày hoặc lỗi giá ngày, ngày cập nhật, giới hạn diễn giải; Escape đóng và trả tiêu điểm. `liveError` hiện trên thẻ; `/api/macro/live` lỗi hẳn có dòng riêng, không lẫn với lỗi số tháng | `MacroPulseProv.test.tsx` (3/4 đỏ trên mã cũ); E2E 6 nút ⓘ |
 | PR-04 | Còn một lịch đầy đủ ở Sự kiện và tin; Tổng quan chỉ xem trước | Không mất dữ liệu dự phòng |
 | PR-05 | Điều hướng 4 + 1 tab; bỏ thanh neo 10 mục | URL cũ vẫn mở đúng |
 | PR-06 | Tổng quan theo A | 1920px và 390px, không tràn ngang |
