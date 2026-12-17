@@ -22,6 +22,10 @@ export const NG = Object.freeze({
   horizons: Object.freeze([5, 20, 65, 130]),
 });
 
+/** Luật room (sửa 17/12 sau dữ liệu thật; ngoài băm prereg vì họ room không vào sổ): SSI trả foreignRoom = 0 cho mã không có số liệu ->
+ *  chỉ tính "hết room" khi có giao dịch khối ngoại (mua − bán ≠ 0) trong `activitySessions` phiên gần nhất. */
+export const ROOM_RULE = Object.freeze({ activitySessions: 60 });
+
 /** Sáu giả thuyết prereg NG-r1 (nTrials = 6). */
 export const HYPOTHESES = Object.freeze([
   Object.freeze({ id: "H1", name: "Quán tính nhóm", rule: "RS t−130→t−5, chọn 3 nhóm cao nhất", h: 20 }),

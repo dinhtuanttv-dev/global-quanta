@@ -1,6 +1,6 @@
 // Nhóm cổ phiếu NG-v1 — phân nhóm theo thời điểm + chỉ báo nhóm + tín hiệu 6 giả thuyết (hàm thuần trên panel.js).
 // Mọi phép tính tại phiên t chỉ dùng dữ liệu ≤ t (sổ ghi tiến không nhìn trước).
-import { GROUPS, LEDGER_FAMILIES, NG, EXCHANGE_CODE } from "./groupDefs.js";
+import { GROUPS, LEDGER_FAMILIES, NG, EXCHANGE_CODE, ROOM_RULE } from "./groupDefs.js";
 import { historyAt, maAt, median } from "./panel.js";
 import { weeklyCloses, computeRrg } from "../sectors/rrg.js";
 
@@ -39,6 +39,11 @@ export function symbolStatsAt(P, t) {
   return { present, med20, traded20, hist };
 }
 
+/** Có giao dịch khối ngoại (mua − bán ≠ 0) trong n phiên tới t. */
+export function foreignActive(P, s, t, n = ROOM_RULE.activitySessions) {
+  for (let j = Math.max(0, t - n + 1); j <= t; j++) { const f = P.fnet[s * P.T + j]; if (Number.isFinite(f) && f !== 0) return true; }
+  return false;
+}
 const exchangeOrigin = (P, s) => { for (let t = 0; t < P.T; t++) { const e = P.exch[s * P.T + t]; if (e) return e; } return 0; };
 
 /**
@@ -65,7 +70,7 @@ export function classifyAt(P, t, ctx = {}) {
     if (ctx.banks?.has?.(sym)) put("BANKS", s);
     const room = P.room[k];
     if (Number.isFinite(room)) {
-      if (room <= 0) put("ROOM_HET", s);
+      if (room <= 0) { if (foreignActive(P, s, t)) put("ROOM_HET", s); }
       else if (sh > 0 && room / sh < NG.nearRoomPct) put("ROOM_GAN_HET", s);
     }
   }
@@ -126,6 +131,16 @@ export function flowBreadth(P, members, t, stats) {
 /** Bộ chỉ báo đầy đủ của một nhóm tại t (đặc tả mục 6). */
 export function groupIndicators(P, t, members, { bench, stats, marketValue, marketValue20 }) {
   const T = P.T, n = members.length;
+  // Nhóm rỗng: không có chỉ số -> mọi số liệu trống (trước 17/12: chỉ số phẳng bị so với VN-Index thành RS giả).
+  if (!n) {
+    const none = Object.fromEntries(NG.horizons.map((h) => [h, null]));
+    return { n: 0, thin: true, ret: { ...none }, rs: { ...none },
+      breadth: { ma50: null, ma200: null, nh52: 0, nl52: 0, window52: Math.min(NG.week52, t + 1), shortWindow: t + 1 < NG.week52, ceiling: 0, floor: 0 },
+      concentration: { nEff: null, top3Share: null, top3: [], rs20Ex3: null, leadershipGap: null },
+      flow: { valueBn: 0, valueShare: null, valueShare20: null, flowBreadth: null, flowGain: null, hhi: null },
+      foreign: { netBn: null, net20Bn: null, netToValue20: null, persistence10: 0, breadth: null },
+      exit: { days10Bn: null, amihud: null, dealShare20: null }, rrg: null, spark: [], leaders: [] };
+  }
   const t0 = Math.max(0, t - Math.max(...NG.horizons));
   const lvl = groupLevel(P, members, 0, t);
   const ret = {}, rs = {};
