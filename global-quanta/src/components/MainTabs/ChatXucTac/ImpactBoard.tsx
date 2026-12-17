@@ -26,7 +26,7 @@ export function Card({ title, tag, children, testId }: { title: string; tag?: Re
   return (
     <section className="rounded-xl p-3 space-y-2" data-testid={testId} style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h4 className="text-[11px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>{title}</h4>{tag}
+        <h4 className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>{title}</h4>{tag}
       </div>
       {children}
     </section>
@@ -118,14 +118,14 @@ export function StockLookup({ onAsk, commodityPct, catalyst, ticker: controlled,
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
             <div className="rounded-lg p-2 space-y-1" style={{ background: "rgba(148,163,184,0.05)" }}>
-              <p className="text-[11px] font-bold uppercase" style={muted}>Ngành — ngắn hạn (đã kiểm định, lợi thế nhỏ)</p>
+              <p className="text-[11px] font-bold" style={muted}>Ngành — ngắn hạn (đã kiểm định, lợi thế nhỏ)</p>
               {d.sectorShort ? (
                 <p style={{ color: "var(--text-secondary)" }}>
                   <span className={chip} style={{ background: STANCE_BG[d.sectorShort.stance], color: "#f1f5f9" }}>{SHORT_STANCE_VI[d.sectorShort.stance]}</span>{" "}
                   α <b style={{ color: "#f1f5f9" }}>{fmtZ(d.sectorShort.alphaBps, 1)}</b> đcb/phiên · P vượt VN-Index {d.sectorShort.pOutperform == null ? "—" : `${num(d.sectorShort.pOutperform * 100, 1)}%`}
                 </p>
               ) : <p style={muted}>—</p>}
-              <p className="text-[11px] font-bold uppercase pt-1" style={muted}>Ngành — trung hạn (bối cảnh, không dự báo)</p>
+              <p className="text-[11px] font-bold pt-1" style={muted}>Ngành — trung hạn (bối cảnh, không dự báo)</p>
               {d.sectorMedium ? (
                 <p style={{ color: "var(--text-secondary)" }}>
                   <span className={chip} style={{ background: MED_TONE[d.sectorMedium.stance] ? divergingColor(MED_TONE[d.sectorMedium.stance]) : "rgba(148,163,184,0.25)", color: "#f1f5f9" }}>{MEDIUM_STANCE_VI[d.sectorMedium.stance]}</span>{" "}
@@ -134,14 +134,14 @@ export function StockLookup({ onAsk, commodityPct, catalyst, ticker: controlled,
               ) : <p style={muted}>—</p>}
             </div>
             <div className="rounded-lg p-2 space-y-1" style={{ background: "rgba(148,163,184,0.05)" }}>
-              <p className="text-[11px] font-bold uppercase" style={muted}>Phơi nhiễm của mã (mô tả)</p>
+              <p className="text-[11px] font-bold" style={muted}>Phơi nhiễm của mã (mô tả)</p>
               {d.stockExposure ? (
                 <p style={{ color: "var(--text-secondary)" }}>
                   Tỷ trọng trong ngành {num(d.stockExposure.weightPct)}% · β với ngành thế giới {num(d.stockExposure.betaPct, 2)} · tương quan {num(d.stockExposure.corr, 2)}
                   <br />Giá: 1 phiên {fmtZ(d.stockExposure.d1Pct, 1)}% · 1 tháng {fmtZ(d.stockExposure.m1Pct, 1)}% · 3 tháng {fmtZ(d.stockExposure.m3Pct, 1)}%
                 </p>
               ) : <p style={muted}>{d.note ?? "Mã không nằm trong nhóm thành phần lớn — tác động suy từ ngành."}</p>}
-              <p className="text-[11px] font-bold uppercase pt-1" style={muted}>Hàng hoá dẫn dắt · chất xúc tác</p>
+              <p className="text-[11px] font-bold pt-1" style={muted}>Hàng hoá dẫn dắt · chất xúc tác</p>
               <p style={{ color: "var(--text-secondary)" }}>
                 {d.drivers.length ? d.drivers.map((x) => {
                   const c = commodityPct.get(x.id);
@@ -293,7 +293,7 @@ export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => vo
   return (
     <div className="tw-scope space-y-3" data-testid="impact-board">
       <div>
-        <p className="text-[11px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
+        <p className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
         <p className="text-[11px]" style={muted}>Ghép chiến lược ngành thế giới · hàng hoá · chất xúc tác theo 22 ngành ICB. Bấm một ngành để xem phân tích chuyên sâu, hoặc “Hỏi AI” để Claude/Gemini phân tích bằng công cụ.</p>
       </div>
 

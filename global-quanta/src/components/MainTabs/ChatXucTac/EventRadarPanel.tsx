@@ -45,56 +45,56 @@ function ReactionDetail({ event }: { event: EventRadarEvent }) {
 
   return <div className="min-w-0 flex-1">
     <button type="button" onClick={run} disabled={!symbol || !date || loading}
-      className="rounded border border-white/15 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold text-q-text disabled:cursor-not-allowed disabled:opacity-40">
+      className="rounded border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-q-text disabled:cursor-not-allowed disabled:opacity-40">
       {loading ? "Đang phân tích…" : `Nghiên cứu H1${symbol ? ` · ${symbol}` : ""}`}
     </button>
-    {!symbol && <span className="ml-2 text-[10px] text-slate-500">Sự kiện chưa ghép được mã cổ phiếu.</span>}
-    {error && <p role="alert" className="mt-2 text-[10px] text-rose-300">{error}</p>}
+    {!symbol && <span className="ml-2 text-[11px] text-slate-500">Sự kiện chưa ghép được mã cổ phiếu.</span>}
+    {error && <p role="alert" className="mt-2 text-[11px] text-rose-300">{error}</p>}
     {study && <div className="mt-3 space-y-2">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
         <Metric label="Lợi suất phiên đo" value={pct(study.event.stockReturn)} />
         <Metric label="Vượt VN-Index" value={pct(study.event.excessReturn)} />
         <Metric label="KL / median 20 phiên" value={ratio(study.event.abnormalVolumeRatio)} />
       </div>
-      <p className="text-[10px] text-slate-300">{study.event.absorptionInterpretation}</p>
-      <div className="flex flex-wrap gap-3 text-[10px] text-slate-400">
+      <p className="text-[11px] text-slate-300">{study.event.absorptionInterpretation}</p>
+      <div className="flex flex-wrap gap-3 text-[11px] text-slate-400">
         {study.drift.map((row) => <span key={row.horizon}>T+{row.horizon}: <b className="text-slate-200">{pct(row.excessReturn)}</b></span>)}
       </div>
-      <p className="text-[10px] text-slate-500">Phiên đo {study.meta.eventSessionDate ?? study.meta.sourceEventDate ?? date} · as-of {asOf(study.meta.asOf)} · {study.meta.methodVersion} · nghiên cứu mô tả, không phải xác suất hoặc khuyến nghị.</p>
-      {study.meta.warnings.map((warning) => <p key={warning} className="text-[10px] text-amber-300">{warning}</p>)}
+      <p className="text-[11px] text-slate-500">Phiên đo {study.meta.eventSessionDate ?? study.meta.sourceEventDate ?? date} · as-of {asOf(study.meta.asOf)} · {study.meta.methodVersion} · nghiên cứu mô tả, không phải xác suất hoặc khuyến nghị.</p>
+      {study.meta.warnings.map((warning) => <p key={warning} className="text-[11px] text-amber-300">{warning}</p>)}
     </div>}
   </div>;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="rounded bg-white/[0.035] p-2"><div className="text-[10px] text-slate-500">{label}</div><div className="mt-1 text-xs font-semibold text-slate-200">{value}</div></div>;
+  return <div className="rounded bg-white/[0.035] p-2"><div className="text-[11px] text-slate-500">{label}</div><div className="mt-1 text-xs font-semibold text-slate-200">{value}</div></div>;
 }
 
 function EventCard({ event, onAnalyzeEvent }: { event: EventRadarEvent; onAnalyzeEvent?: (event: EventRadarEvent) => void }) {
   const accent = event.severityScore >= 4 ? "border-rose-500/50" : event.severityScore >= 3 ? "border-amber-500/40" : "border-white/10";
   return <article className={`rounded-lg border ${accent} bg-slate-950/65 p-3`}>
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-q-text">{EVENT_LABEL[event.eventType] ?? event.eventLabel}</span>
-      <span className="rounded bg-amber-950/60 px-1.5 py-0.5 text-[10px] text-amber-200">{SEVERITY_LABEL[event.severity] ?? event.severity}</span>
-      <span className="text-[10px] text-slate-500">{STATUS_LABEL[event.verificationStatus] ?? event.verificationStatus}</span>
-      <span className="ml-auto text-[10px] text-slate-500">Đăng {asOf(event.publishedAt)} · phát hiện {asOf(event.firstSeenAt)}</span>
+      <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-q-text">{EVENT_LABEL[event.eventType] ?? event.eventLabel}</span>
+      <span className="rounded bg-amber-950/60 px-1.5 py-0.5 text-[11px] text-amber-200">{SEVERITY_LABEL[event.severity] ?? event.severity}</span>
+      <span className="text-[11px] text-slate-500">{STATUS_LABEL[event.verificationStatus] ?? event.verificationStatus}</span>
+      <span className="ml-auto text-[11px] text-slate-500">Đăng {asOf(event.publishedAt)} · phát hiện {asOf(event.firstSeenAt)}</span>
     </div>
     <h3 className="mt-2 text-xs font-semibold leading-relaxed text-slate-100">{event.title}</h3>
-    {event.summary && <p className="mt-1.5 text-[10px] leading-relaxed text-slate-400">{event.summary}</p>}
+    {event.summary && <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">{event.summary}</p>}
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {event.tickers.map((ticker) => <span key={ticker} className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">{ticker}</span>)}
-      <span className="text-[10px] text-slate-500">Ghép mã: {Math.round(event.entityConfidence * 100)}% · phiên bản {event.revision}</span>
-      {event.usageTermsStatus !== "approved" && <span className="text-[10px] text-amber-300">Điều khoản lưu/trích dẫn: cần rà soát</span>}
-      {event.corroborationCount > 1 && <span className="text-[10px] text-emerald-300">{event.corroborationCount} nguồn: {event.corroboratingSources.join(", ")}</span>}
-      {isTrustedUrl(event.url) && <a href={event.url!} target="_blank" rel="noopener noreferrer" className="ml-auto text-[10px] text-q-text-2 underline">Mở nguồn: {event.sourceLabel}</a>}
+      {event.tickers.map((ticker) => <span key={ticker} className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[11px] text-slate-200">{ticker}</span>)}
+      <span className="text-[11px] text-slate-500">Ghép mã: {Math.round(event.entityConfidence * 100)}% · phiên bản {event.revision}</span>
+      {event.usageTermsStatus !== "approved" && <span className="text-[11px] text-amber-300">Điều khoản lưu/trích dẫn: cần rà soát</span>}
+      {event.corroborationCount > 1 && <span className="text-[11px] text-emerald-300">{event.corroborationCount} nguồn: {event.corroboratingSources.join(", ")}</span>}
+      {isTrustedUrl(event.url) && <a href={event.url!} target="_blank" rel="noopener noreferrer" className="ml-auto text-[11px] text-q-text-2 underline">Mở nguồn: {event.sourceLabel}</a>}
     </div>
     {event.sourceDocuments.length > 1 && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-white/5 pt-2">
-      {event.sourceDocuments.slice(0, 6).map((source) => isTrustedUrl(source.url) ? <a key={source.eventId} href={source.url!} target="_blank" rel="noopener noreferrer" className="text-[10px] text-q-text-2 underline">{source.sourceLabel}</a> : null)}
+      {event.sourceDocuments.slice(0, 6).map((source) => isTrustedUrl(source.url) ? <a key={source.eventId} href={source.url!} target="_blank" rel="noopener noreferrer" className="text-[11px] text-q-text-2 underline">{source.sourceLabel}</a> : null)}
     </div>}
     <div className="mt-3 flex flex-wrap items-start gap-2 border-t border-white/10 pt-3">
       <ReactionDetail event={event} />
       {onAnalyzeEvent && event.tickers.length > 0 && <button type="button" onClick={() => onAnalyzeEvent(event)}
-        className="rounded border border-white/15 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 hover:border-white/30 hover:text-q-text">Phân tích chuyên sâu →</button>}
+        className="rounded border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-white/30 hover:text-q-text">Phân tích chuyên sâu →</button>}
     </div>
   </article>;
 }
@@ -121,8 +121,8 @@ function RadarPlot({ events, selectedId, onSelect }: {
   return <div className="overflow-hidden rounded-xl border border-white/15 bg-[#07111f] p-3 shadow-[inset_0_0_42px_rgba(148,163,184,0.05)]">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div><h3 className="text-xs font-semibold tracking-wide text-slate-100">RADAR 2D · mức chú ý × đối chiếu nguồn</h3>
-        <p className="mt-1 text-[10px] leading-relaxed text-slate-400">Định vị heuristic để ưu tiên rà soát; không phải xác suất tác động hay dự báo giá. Chọn điểm để mở sự kiện.</p></div>
-      <span className="rounded border border-white/15 bg-white/5 px-2 py-1 text-[10px] text-q-text">{plotted.length}/{events.length} sự kiện</span>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-400">Định vị heuristic để ưu tiên rà soát; không phải xác suất tác động hay dự báo giá. Chọn điểm để mở sự kiện.</p></div>
+      <span className="rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] text-q-text">{plotted.length}/{events.length} sự kiện</span>
     </div>
     <div className="mt-3 w-full" role="group" aria-label="Biểu đồ radar sự kiện hai chiều">
       <svg viewBox="0 0 540 250" className="h-auto max-h-[290px] w-full" role="group" aria-labelledby="event-radar-plot-title event-radar-plot-desc">
@@ -200,30 +200,30 @@ export default function EventRadarPanel({ onAnalyzeEvent, initialTicker }: { onA
   return <section className="space-y-3" aria-labelledby="event-radar-heading">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div><h2 id="event-radar-heading" className="text-sm font-semibold text-slate-100">Event Radar · Sự kiện → phản ứng → drift</h2>
-        <p className="mt-1 max-w-3xl text-[10px] leading-relaxed text-slate-400">Tổng hợp tin và công bố có gắn nguồn; mức độ chú ý là bộ lọc heuristic, không phải xác suất tác động hay khuyến nghị giao dịch.</p></div>
-      <button type="button" onClick={() => void refreshSources()} disabled={refreshingSources} className="rounded border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-300 disabled:opacity-50">{refreshingSources ? "Đang quét nguồn…" : "Cập nhật nguồn"}</button>
+        <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-slate-400">Tổng hợp tin và công bố có gắn nguồn; mức độ chú ý là bộ lọc heuristic, không phải xác suất tác động hay khuyến nghị giao dịch.</p></div>
+      <button type="button" onClick={() => void refreshSources()} disabled={refreshingSources} className="rounded border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-300 disabled:opacity-50">{refreshingSources ? "Đang quét nguồn…" : "Cập nhật nguồn"}</button>
     </div>
 
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(180px,1fr)_minmax(180px,1fr)_auto]">
       <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); setTickerFilter(tickerInput.trim().toUpperCase()); }}>
-        <input aria-label="Lọc sự kiện theo mã" value={tickerInput} onChange={(e) => setTickerInput(e.target.value)} placeholder="Lọc mã, ví dụ FPT" maxLength={12} className="min-w-0 flex-1 rounded border border-white/10 bg-slate-950 px-2 py-1.5 text-[10px] text-slate-100" />
-        <button className="rounded border border-white/10 px-2 text-[10px] text-slate-300">Lọc</button>
+        <input aria-label="Lọc sự kiện theo mã" value={tickerInput} onChange={(e) => setTickerInput(e.target.value)} placeholder="Lọc mã, ví dụ FPT" maxLength={12} className="min-w-0 flex-1 rounded border border-white/10 bg-slate-950 px-2 py-1.5 text-[11px] text-slate-100" />
+        <button className="rounded border border-white/10 px-2 text-[11px] text-slate-300">Lọc</button>
       </form>
-      <select aria-label="Lọc loại sự kiện" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded border border-white/10 bg-slate-950 px-2 py-1.5 text-[10px] text-slate-200">
+      <select aria-label="Lọc loại sự kiện" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded border border-white/10 bg-slate-950 px-2 py-1.5 text-[11px] text-slate-200">
         <option value="">Tất cả nhóm sự kiện</option>{categories.map((key) => <option key={key} value={key}>{EVENT_LABEL[key] ?? key}</option>)}
       </select>
-      {tickerFilter && <button type="button" onClick={() => { setTickerFilter(""); setTickerInput(""); }} className="text-left text-[10px] text-q-text-2">Xóa lọc {tickerFilter}</button>}
+      {tickerFilter && <button type="button" onClick={() => { setTickerFilter(""); setTickerInput(""); }} className="text-left text-[11px] text-q-text-2">Xóa lọc {tickerFilter}</button>}
     </div>
 
-    {data && <div className="rounded-lg border border-white/5 bg-white/[0.02] p-2.5 text-[10px] text-slate-400">
+    {data && <div className="rounded-lg border border-white/5 bg-white/[0.02] p-2.5 text-[11px] text-slate-400">
       <div className="flex flex-wrap gap-x-4 gap-y-1"><span>Cập nhật nguồn: {asOf(data.generatedAt)}</span><span>Kho: Gateway file · {data.meta.storage.durability === "persistent_volume_required" ? "cần xác nhận volume đã mount" : "đường dẫn volume chưa được xác nhận"}</span><span>{data.meta.disclosureCoverage}</span></div>
       <div className="mt-2 flex flex-wrap gap-2">{Object.entries(data.sources).map(([name, source]) => <span key={name} className={source.ok ? "text-emerald-300" : "text-rose-300"} title={source.error}>{source.ok ? "●" : "○"} {name}{source.items != null ? ` · ${source.items}` : ""}</span>)}</div>
     </div>}
 
-    {error && <div role="alert" className="rounded border border-rose-700/40 bg-rose-950/20 p-3 text-[10px] text-rose-300">Không tải được Event Radar: {error.message}.<button type="button" onClick={() => void refresh()} className="ml-2 underline">Thử lại</button></div>}
-    {refreshError && <div role="alert" className="rounded border border-amber-700/40 bg-amber-950/20 p-2.5 text-[10px] text-amber-200">{refreshError}</div>}
-    {isLoading && !data && <div className="rounded border border-white/5 p-4 text-[10px] text-slate-400">Đang lấy sự kiện và kiểm tra trạng thái nguồn…</div>}
-    {!isLoading && !error && events.length === 0 && <div className="rounded border border-white/5 p-4 text-[10px] text-slate-400">Chưa có sự kiện phù hợp. Radar chỉ ghi nhận những nội dung tìm thấy từ các nguồn hiện được cấu hình.</div>}
+    {error && <div role="alert" className="rounded border border-rose-700/40 bg-rose-950/20 p-3 text-[11px] text-rose-300">Không tải được Event Radar: {error.message}.<button type="button" onClick={() => void refresh()} className="ml-2 underline">Thử lại</button></div>}
+    {refreshError && <div role="alert" className="rounded border border-amber-700/40 bg-amber-950/20 p-2.5 text-[11px] text-amber-200">{refreshError}</div>}
+    {isLoading && !data && <div className="rounded border border-white/5 p-4 text-[11px] text-slate-400">Đang lấy sự kiện và kiểm tra trạng thái nguồn…</div>}
+    {!isLoading && !error && events.length === 0 && <div className="rounded border border-white/5 p-4 text-[11px] text-slate-400">Chưa có sự kiện phù hợp. Radar chỉ ghi nhận những nội dung tìm thấy từ các nguồn hiện được cấu hình.</div>}
     {events.length > 0 && <div className="grid gap-3 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <RadarPlot events={events} selectedId={selectedId} onSelect={setSelectedId} />
       <div className="max-h-[620px] space-y-2 overflow-y-auto pr-1" aria-label="Danh sách sự kiện Radar">
@@ -232,7 +232,7 @@ export default function EventRadarPanel({ onAnalyzeEvent, initialTicker }: { onA
         </div>)}
       </div>
     </div>}
-    {data && <p className="text-[10px] leading-relaxed text-slate-500">{data.meta.disclaimer} Việc tin xuất hiện trong Radar không xác nhận nguyên nhân biến động giá. Sự kiện không có mã ghép sẽ không có nghiên cứu H1 theo cổ phiếu.</p>}
+    {data && <p className="text-[11px] leading-relaxed text-slate-500">{data.meta.disclaimer} Việc tin xuất hiện trong Radar không xác nhận nguyên nhân biến động giá. Sự kiện không có mã ghép sẽ không có nghiên cứu H1 theo cổ phiếu.</p>}
   </section>;
 }
 

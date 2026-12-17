@@ -24,7 +24,7 @@ type SubTab = "explain" | "forensics" | "risk";
 const DEFAULT_PORTFOLIO_VALUE = 500_000_000;
 
 const Note = ({ children, warn = false }: { children: ReactNode; warn?: boolean }) => (
-  <p style={{ fontSize: 10, color: warn ? "var(--warning, #f59e0b)" : "var(--text-tertiary)", margin: "0 0 8px", lineHeight: 1.45 }}>{children}</p>
+  <p style={{ fontSize: 11, color: warn ? "var(--warning, #f59e0b)" : "var(--text-tertiary)", margin: "0 0 8px", lineHeight: 1.45 }}>{children}</p>
 );
 
 export default function DeepAnalysisDrawer({ card, onClose }: Props) {
@@ -64,7 +64,7 @@ export default function DeepAnalysisDrawer({ card, onClose }: Props) {
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
           <span style={{ fontSize: 15, fontWeight: 700 }}>{card.ticker}</span>
           <span style={{
-            fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 8,
+            fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 8,
             color: card.direction === "benefit" ? "var(--positive)" : "var(--negative)",
             background: card.direction === "benefit" ? "color-mix(in srgb, var(--positive) 12%, transparent)" : "color-mix(in srgb, var(--negative) 12%, transparent)",
           }}>
@@ -103,7 +103,7 @@ export default function DeepAnalysisDrawer({ card, onClose }: Props) {
 
         {subTab === "risk" && (
           <div>
-            <label style={{ fontSize: 10, color: "var(--text-tertiary)", display: "block", marginBottom: 8 }}>
+            <label style={{ fontSize: 11, color: "var(--text-tertiary)", display: "block", marginBottom: 8 }}>
               Giá trị danh mục của bạn (₫)
               <input type="number" min={1_000_000} step={1_000_000} value={portfolioValue}
                 onChange={(e) => setPortfolioValue(Math.max(1_000_000, Number(e.target.value) || DEFAULT_PORTFOLIO_VALUE))}
@@ -138,7 +138,7 @@ export default function DeepAnalysisDrawer({ card, onClose }: Props) {
           </div>
         )}
 
-        <p style={{ fontSize: 10, color: "var(--text-tertiary)", marginTop: 16, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 11, color: "var(--text-tertiary)", marginTop: 16, lineHeight: 1.5 }}>
           Điểm số, giải thích và các chỉ số rủi ro trên là công cụ hỗ trợ phân tích, không phải khuyến nghị đầu tư.
         </p>
       </div>
@@ -153,7 +153,7 @@ function SubTabButton({ active, onClick, children }: { active: boolean; onClick:
       aria-selected={active}
       onClick={onClick}
       style={{
-        fontSize: 10.5, fontWeight: 700, padding: "5px 10px", borderRadius: 6, cursor: "pointer",
+        fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 6, cursor: "pointer",
         border: "1px solid " + (active ? "var(--q-accent-strong)" : "var(--border)"),
         background: active ? "color-mix(in srgb, var(--q-accent-strong) 10%, transparent)" : "transparent",
         color: active ? "var(--q-text)" : "var(--text-tertiary)",
