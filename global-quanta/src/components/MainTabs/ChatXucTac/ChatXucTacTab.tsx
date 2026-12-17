@@ -51,9 +51,9 @@ export default function ChatXucTacTab() {
       <section id={`chat-xuc-tac-${activeSubTab}-panel`} role="tabpanel" aria-labelledby={`chat-xuc-tac-${activeSubTab}-tab`} tabIndex={0} className="flex min-w-0 flex-col gap-3">
         {/* X2: API vĩ mô chạy trên Market Gateway (/api/macro/*) */}
         {activeSubTab === "macro" && <MacroHub onOpenRadar={() => setActiveSubTab("radar")} />}
-        {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
+        {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} onOpenRadar={() => setActiveSubTab("radar")} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
         {/* Event Radar: tổng hợp tin & công bố gắn nguồn, phân tích phản ứng H1 + sự kiện trong nước (chuyển từ tab con xúc tác cũ) */}
-        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<CatalystEventsSection />} />}
+        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<CatalystEventsSection />} initialTicker={impactV2 ? sel.ticker : undefined} />}
         {/* X4/Z2: Claude hoặc Gemini + công cụ vĩ mô, thế giới, ngành ICB (Gateway) & xúc tác (snapshot engine) */}
         {activeSubTab === "chat" && <CatalystChatPanel seedQuestion={seed} onSeedConsumed={() => setSeed(null)} />}
       </section>

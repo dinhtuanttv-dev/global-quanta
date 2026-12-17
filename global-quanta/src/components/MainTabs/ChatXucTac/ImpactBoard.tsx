@@ -22,7 +22,7 @@ const STANCE_BG: Record<ShortStance, string> = { overweight: divergingColor(2.5)
 const MED_TONE: Record<MediumStance, number> = { supportive: 2.5, mixed: 0, neutral: 0, adverse: -2.5 };
 const chip = "text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap";
 
-function Card({ title, tag, children, testId }: { title: string; tag?: React.ReactNode; children: React.ReactNode; testId?: string }) {
+export function Card({ title, tag, children, testId }: { title: string; tag?: React.ReactNode; children: React.ReactNode; testId?: string }) {
   return (
     <section className="rounded-xl p-3 space-y-2" data-testid={testId} style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -205,11 +205,15 @@ export function ImpactFreshness({ inp }: { inp: ImpactInputs }) {
 }
 
 /** Bảng 22 ngành ICB (F10–F14). `filter` / `selectedIcb` / `onPick` chỉ dùng ở ImpactWorkspace; để trống = y như main. */
-export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIcb }: {
+export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIcb, catOf }: {
   inp: ImpactInputs; onAsk: (q: string) => void; onOpen: (icb: string) => void;
   onPick?: (icb: string) => void; filter?: (r: { icb: string; nameVi: string }) => boolean; selectedIcb?: string | null;
+  /** B1: xúc tác theo ICB đã nối mọi mã qua phân ngành (xếp theo điểm) — có thì thay cột cũ và ghi thêm số mã còn lại. */
+  catOf?: Map<string, { netScore: number; sectors: string[]; benefit: string[]; harm: string[] }>;
 }) {
-  const { strategy, stErr, cat, medium, wsRows, commodityPct } = inp;
+  const { strategy, stErr, medium, wsRows, commodityPct } = inp;
+  const cat = catOf ?? inp.cat;
+  const more = (n: number) => (catOf && n > 3 ? ` +${n - 3}` : "");
   // A1 (L6): lỗi chiến lược ngành chỉ báo trong bảng ngành; tra cứu mã và xúc tác vẫn dùng được.
   const all = strategy?.short.rows ?? [];
   const rows = filter ? all.filter(filter) : all;
@@ -259,8 +263,8 @@ export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIc
                       {c ? (
                         <>
                           {c.sectors.length > 0 && Math.abs(c.netScore) >= 0.05 && <span className="mr-1">điểm {fmtZ(c.netScore, 1)}</span>}
-                          {c.benefit.length > 0 && <span className="mr-1" style={{ color: "var(--positive)" }}>▲ {c.benefit.slice(0, 3).join(", ")}</span>}
-                          {c.harm.length > 0 && <span style={{ color: "var(--negative)" }}>▼ {c.harm.slice(0, 3).join(", ")}</span>}
+                          {c.benefit.length > 0 && <span className="mr-1" style={{ color: "var(--positive)" }}>▲ {c.benefit.slice(0, 3).join(", ")}{more(c.benefit.length)}</span>}
+                          {c.harm.length > 0 && <span style={{ color: "var(--negative)" }}>▼ {c.harm.slice(0, 3).join(", ")}{more(c.harm.length)}</span>}
                         </>
                       ) : <span style={muted}>—</span>}
                     </td>

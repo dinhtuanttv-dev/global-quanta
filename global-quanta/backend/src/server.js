@@ -7,6 +7,8 @@ import { createCatalystRouter, readCatalystSnapshot } from "./routes/catalysts.j
 import { createCatalystChat } from "./market/catalystChat/chatService.js";
 import { domesticEventsWithCountdown } from "./market/catalystChat/domesticEvents.js";
 import { createLedgerEvaluator, EVAL_META_KEY } from "./market/catalystLedger/ledgerEvaluator.js";
+import { createPriceReaction } from "./market/impact/priceReaction.js";
+import { featureGate } from "./market/featureFlags.js";
 import express from "express";
 import v8 from "node:v8";
 import cors from "cors";
@@ -482,20 +484,20 @@ const catKv = {
   get: async (key) => (await getCotucStore().list("catkv", { keys: [key], fields: ["value"] }))[0]?.value ?? null,
   set: (key, value) => getCotucStore().upsert("catkv", [{ key, value: JSON.parse(JSON.stringify(value)) }]),
 };
-const getCatalystLedger = () => (catalystLedger ??= createLedgerEvaluator({
-  kvGet: catKv.get, kvSet: catKv.set,
-  // cổ phiếu: giá điều chỉnh theo sự kiện quyền (tránh tụt giá do GDKHQ); VN-Index: điểm chỉ số
-  getBars: async (symbol, from) => (await getMarketRuntime().service.getOhlcv({ symbol, from, to: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10), ...(symbol === "VNINDEX" ? {} : { adjusted: "true" }) })).bars,
-  // ngữ cảnh: sự kiện còn trong danh sách; nếu đã rời danh sách thì lấy bản sửa SỚM NHẤT còn trong sổ (gần thời điểm tín hiệu nhất)
-  getRadarEvent: async (id) => {
-    if (!id) return null;
-    const rt = getMarketRuntime();
-    const ev = (await rt.eventRadar.getEvent(id).catch(() => null))?.event;
-    if (ev) return ev;
-    const revs = await rt.eventRadarRepository.listRevisions(id, { limit: 500 }).catch(() => null);
-    return revs?.rows?.[0]?.payload ?? null;
-  },
-}));
+// cổ phiếu: giá điều chỉnh theo sự kiện quyền (tránh tụt giá do GDKHQ); VN-Index: điểm chỉ số
+const catalystBars = async (symbol, from) => (await getMarketRuntime().service.getOhlcv({ symbol, from, to: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10), ...(symbol === "VNINDEX" ? {} : { adjusted: "true" }) })).bars;
+// ngữ cảnh: sự kiện còn trong danh sách; nếu đã rời danh sách thì lấy bản sửa SỚM NHẤT còn trong sổ (gần thời điểm tín hiệu nhất)
+const catalystRadarEvent = async (id) => {
+  if (!id) return null;
+  const rt = getMarketRuntime();
+  const ev = (await rt.eventRadar.getEvent(id).catch(() => null))?.event;
+  if (ev) return ev;
+  const revs = await rt.eventRadarRepository.listRevisions(id, { limit: 500 }).catch(() => null);
+  return revs?.rows?.[0]?.payload ?? null;
+};
+const getCatalystLedger = () => (catalystLedger ??= createLedgerEvaluator({ kvGet: catKv.get, kvSet: catKv.set, getBars: catalystBars, getRadarEvent: catalystRadarEvent }));
+let priceReaction = null;
+const getPriceReaction = () => (priceReaction ??= createPriceReaction({ readSnapshot: () => readCatalystSnapshot(getCotucStore()), getBars: catalystBars, getRadarEvent: catalystRadarEvent }));
 const ledgerTick = async () => {
   const vn = new Date(Date.now() + 7 * 3600_000);
   if (vn.getUTCHours() * 60 + vn.getUTCMinutes() < 15 * 60 + 30) return;
@@ -505,7 +507,8 @@ const ledgerTick = async () => {
 };
 setTimeout(() => { void ledgerTick(); setInterval(() => void ledgerTick(), 30 * 60_000).unref?.(); }, 4 * 60_000).unref?.();
 app.use("/api/catalysts", createCatalystRouter({ getStore: getCotucStore, getChat: getCatalystChat, getDomesticEvents: domesticEventsWithCountdown,
-  getLedger: getCatalystLedger, isAdmin: (req) => isAdmin(req, process.env.MARKET_ADMIN_TOKEN || "") }));
+  getLedger: getCatalystLedger, isAdmin: (req) => isAdmin(req, process.env.MARKET_ADMIN_TOKEN || ""),
+  getReaction: getPriceReaction, reactionGate: () => featureGate(getMarketRuntime().features, "impactV2") }));
 // F5 (06/11/2026): Chất lượng KQKD (SUE/SUR, tăng trưởng có kiểm soát) cho tab PHÂN TÍCH CƠ BẢN › Kết quả kinh doanh.
 let earningsQuality = null;
 app.get("/api/fundamentals/earnings-quality", async (req, res) => {

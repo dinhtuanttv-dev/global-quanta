@@ -154,9 +154,10 @@ function RadarPlot({ events, selectedId, onSelect }: {
   </div>;
 }
 
-export default function EventRadarPanel({ onAnalyzeEvent }: { onAnalyzeEvent?: (event: EventRadarEvent) => void } = {}) {
-  const [tickerInput, setTickerInput] = useState("");
-  const [tickerFilter, setTickerFilter] = useState("");
+/** `initialTicker` (B5, FEATURE_IMPACT_V2): mở sẵn bộ lọc theo mã đang chọn ở Tác động; để trống = y như main. */
+export default function EventRadarPanel({ onAnalyzeEvent, initialTicker }: { onAnalyzeEvent?: (event: EventRadarEvent) => void; initialTicker?: string | null } = {}) {
+  const [tickerInput, setTickerInput] = useState(initialTicker ?? "");
+  const [tickerFilter, setTickerFilter] = useState(initialTicker ?? "");
   const [category, setCategory] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [refreshingSources, setRefreshingSources] = useState(false);
