@@ -1,7 +1,7 @@
 // Z3 (2026-10-17) — "Tác động ngành & cổ phiếu": một bảng ghép chiến lược ngành thế giới (Gateway, đã kiểm định ngắn hạn),
 // bối cảnh trung hạn (không dự báo), hàng hoá dẫn dắt và chất xúc tác (engine Project A) theo 22 ngành ICB; tra cứu từng mã
 // qua công cụ ws_stock (cùng công cụ chat AI dùng). Mỗi cột ghi rõ nguồn và ngày; engine xúc tác đứng thì báo thẳng.
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, MessageSquare } from "lucide-react";
 import { useWorldStrategy } from "../../../hooks/useWorldStrategy";
 import { useWorldSectorScores } from "../../../hooks/useWorldSectorScores";
@@ -42,7 +42,7 @@ function AskButton({ onClick, label = "Hỏi AI" }: { onClick: () => void; label
   );
 }
 
-interface WsStock {
+export interface WsStock {
   ticker: string; icb: { l1: string; l2: string; l3: string } | null; sector: { icb: string; nameVi: string } | null;
   sectorShort: { stance: ShortStance; alphaBps: number | null; pOutperform: number | null; z: number | null } | null;
   sectorMedium: { stance: MediumStance; ws3m: number | null; rrg: string | null } | null;
@@ -50,36 +50,60 @@ interface WsStock {
   drivers: { id: string; nameVi: string; sign: 1 | -1 }[]; note: string | null;
 }
 
-function StockLookup({ onAsk, commodityPct, catalyst }: { onAsk: (q: string) => void; commodityPct: Map<string, { pct: number | null; basisVi: string }>; catalyst: Record<string, { direction: string; compositeScore: number }> }) {
+type LookupState = { loading: boolean; data: WsStock | null; error: string | null; guidance: string[] };
+const EMPTY_LOOKUP: LookupState = { loading: false, data: null, error: null, guidance: [] };
+
+/** Tra cứu một mã qua ws_stock. `ticker` để trống (undefined) = tự có ô nhập như main; truyền mã / null = do bên ngoài điều khiển (A2, ô tìm chung). */
+export function StockLookup({ onAsk, commodityPct, catalyst, ticker: controlled, title = "Tra cứu tác động lên một cổ phiếu", testId = "impact-stock-lookup", onResult }: {
+  onAsk: (q: string) => void; commodityPct: Map<string, { pct: number | null; basisVi: string }>; catalyst: Record<string, { direction: string; compositeScore: number }>;
+  ticker?: string | null; title?: string; testId?: string; onResult?: (d: WsStock | null) => void;
+}) {
   const selectTicker = useAppStore((s) => s.selectTicker);
   const [q, setQ] = useState("");
-  const [state, setState] = useState<{ loading: boolean; data: WsStock | null; error: string | null; guidance: string[] }>({ loading: false, data: null, error: null, guidance: [] });
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const ticker = q.trim().toUpperCase();
-    if (!/^[A-Z0-9]{3,5}$/.test(ticker)) { setState({ loading: false, data: null, error: "Nhập mã cổ phiếu 3–5 ký tự (VD HPG).", guidance: [] }); return; }
+  const [state, setState] = useState<LookupState>(EMPTY_LOOKUP);
+  const seq = useRef(0);
+  const onResultRef = useRef(onResult);
+  onResultRef.current = onResult;
+  const lookup = useCallback(async (ticker: string) => {
+    const my = ++seq.current;
     setState({ loading: true, data: null, error: null, guidance: [] });
+    let next: LookupState;
     try {
       const r = await fetchMarketJson<{ ok: boolean; data?: WsStock; error?: string; guidance?: string[] }>("/api/world-sectors/tools/ws_stock", {}, {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticker }),
       });
-      setState(r.ok && r.data ? { loading: false, data: r.data, error: null, guidance: r.guidance ?? [] } : { loading: false, data: null, error: r.error ?? "Không tra cứu được.", guidance: [] });
+      next = r.ok && r.data ? { loading: false, data: r.data, error: null, guidance: r.guidance ?? [] } : { loading: false, data: null, error: r.error ?? "Không tra cứu được.", guidance: [] };
     } catch (err) {
-      setState({ loading: false, data: null, error: err instanceof Error ? err.message : "Lỗi kết nối.", guidance: [] });
+      next = { loading: false, data: null, error: err instanceof Error ? err.message : "Lỗi kết nối.", guidance: [] };
     }
+    if (my !== seq.current) return; // một lượt tra mới hơn đã bắt đầu
+    setState(next);
+    onResultRef.current?.(next.data);
+  }, []);
+  useEffect(() => {
+    if (controlled === undefined) return;
+    if (controlled) void lookup(controlled);
+    else { seq.current++; setState(EMPTY_LOOKUP); }
+  }, [controlled, lookup]);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const ticker = q.trim().toUpperCase();
+    if (!/^[A-Z0-9]{3,5}$/.test(ticker)) { setState({ loading: false, data: null, error: "Nhập mã cổ phiếu 3–5 ký tự (VD HPG).", guidance: [] }); return; }
+    void lookup(ticker);
   };
   const d = state.data;
   const cat = d ? catalyst[d.ticker] : undefined;
   return (
-    <Card title="Tra cứu tác động lên một cổ phiếu" testId="impact-stock-lookup">
-      <form onSubmit={submit} className="flex gap-2">
+    <Card title={title} testId={testId}>
+      {controlled === undefined && <form onSubmit={submit} className="flex gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mã cổ phiếu, VD HPG" aria-label="Mã cổ phiếu" maxLength={5}
           className="flex-1 min-w-0 rounded-lg px-2.5 py-1.5 text-[11.5px] uppercase"
           style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", outline: "none" }} />
         <button type="submit" disabled={state.loading} className="rounded-lg px-3 text-[11px] font-bold" style={{ background: "var(--q-accent-strong, #4f8ef7)", color: "#0b1220", opacity: state.loading ? 0.6 : 1 }}>
           {state.loading ? "Đang tra…" : "Tra cứu"}
         </button>
-      </form>
+      </form>}
+      {controlled !== undefined && state.loading && <p className="text-[10.5px]" style={muted}>Đang tra {controlled}…</p>}
       {state.error && <p className="text-[10.5px]" style={{ color: "var(--negative)" }}>{state.error}</p>}
       {d && (
         <div className="space-y-2" data-testid="impact-stock-result">
@@ -134,13 +158,12 @@ function StockLookup({ onAsk, commodityPct, catalyst }: { onAsk: (q: string) => 
   );
 }
 
-export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => void }) {
+/** Dữ liệu chung của bảng Tác động — dùng cho ImpactBoard (main) và ImpactWorkspace (A2, FEATURE_IMPACT_V2). */
+export function useImpactInputs() {
   const { data: strategy, error: stErr } = useWorldStrategy();
   const { data: scores } = useWorldSectorScores();
   const { data: commodities } = useCommoditySnapshot();
   const { snapshot } = useCatalystData();
-  const [open, setOpen] = useState<string | null>(null);
-
   const constituents = useMemo(() => new Map((strategy?.short.rows ?? []).map((r) => [r.icb, r.constituents.map((c) => c.ticker)])), [strategy]);
   const cat = useMemo(() => catalystByIcb(snapshot, constituents), [snapshot, constituents]);
   const medium = useMemo(() => new Map((strategy?.medium ?? []).map((m) => [m.icb, m])), [strategy]);
@@ -150,19 +173,15 @@ export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => vo
   // A1 (L5): cùng ngưỡng với Gateway (isStale = quá 13 giờ không quét lại, routes/catalysts.js) thay cho ngưỡng 2 ngày riêng.
   const catalystStale = snapshot?.isStale ?? (catAge != null && catAge >= 2);
   const lastDaily = useMemo(() => (commodities?.items ?? []).filter((i) => i.freq === "day" && i.period).map((i) => i.period!).sort().pop() ?? null, [commodities]);
+  return { strategy, stErr, snapshot, cat, medium, wsRows, commodityPct, catAge, catalystStale, lastDaily };
+}
+export type ImpactInputs = ReturnType<typeof useImpactInputs>;
 
-  // A1 (L6): lỗi chiến lược ngành chỉ báo trong bảng ngành; tra cứu mã và xúc tác vẫn dùng được.
-  const rows = strategy?.short.rows ?? [];
-  const max = Math.max(5, ...rows.map((r) => Math.abs(r.alphaBps ?? 0)));
-  const drawerRow = open ? wsRows.get(open) : undefined;
-
+/** Độ tươi ba nguồn + cảnh báo xúc tác cũ + VIX (F02, F03). */
+export function ImpactFreshness({ inp }: { inp: ImpactInputs }) {
+  const { strategy, snapshot, catAge, catalystStale, lastDaily } = inp;
   return (
-    <div className="tw-scope space-y-3" data-testid="impact-board">
-      <div>
-        <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
-        <p className="text-[10px]" style={muted}>Ghép chiến lược ngành thế giới · hàng hoá · chất xúc tác theo 22 ngành ICB. Bấm một ngành để xem phân tích chuyên sâu, hoặc “Hỏi AI” để Claude/Gemini phân tích bằng công cụ.</p>
-      </div>
-
+    <>
       <div className="flex flex-wrap gap-1.5 text-[10px]" data-testid="impact-freshness">
         <span className="px-2 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.08)", color: "var(--text-secondary)" }}>Chiến lược thế giới: phiên VN {fmtDate(strategy?.vnLast)}</span>
         <span className="px-2 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.08)", color: "var(--text-secondary)" }}>Hàng hoá: phiên {fmtDate(lastDaily)}</span>
@@ -181,72 +200,104 @@ export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => vo
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> VIX {num(strategy.regime.vix, 2)} ({fmtZ(strategy.regime.vixChg, 1)}% phiên {fmtDate(strategy.regime.date)}). {strategy.regime.noteVi}
         </p>
       )}
+    </>
+  );
+}
 
-      <StockLookup onAsk={onAsk} commodityPct={commodityPct} catalyst={snapshot?.tickerImpacts ?? {}} />
+/** Bảng 22 ngành ICB (F10–F14). `filter` / `selectedIcb` / `onPick` chỉ dùng ở ImpactWorkspace; để trống = y như main. */
+export function SectorBoardCard({ inp, onAsk, onOpen, onPick, filter, selectedIcb }: {
+  inp: ImpactInputs; onAsk: (q: string) => void; onOpen: (icb: string) => void;
+  onPick?: (icb: string) => void; filter?: (r: { icb: string; nameVi: string }) => boolean; selectedIcb?: string | null;
+}) {
+  const { strategy, stErr, cat, medium, wsRows, commodityPct } = inp;
+  // A1 (L6): lỗi chiến lược ngành chỉ báo trong bảng ngành; tra cứu mã và xúc tác vẫn dùng được.
+  const all = strategy?.short.rows ?? [];
+  const rows = filter ? all.filter(filter) : all;
+  const max = Math.max(5, ...all.map((r) => Math.abs(r.alphaBps ?? 0)));
+  return (
+    <Card title="Bảng tác động theo ngành ICB" testId="impact-sector-board"
+      tag={strategy && <EvidenceTag kind={strategy.evidence.short.label === "EVIDENCE" ? "evidence" : "heuristic"} title={`Ngắn hạn: ${strategy.evidence.short.version}, IC ${strategy.evidence.short.ic}. Trung hạn: ${strategy.evidence.medium.reasonVi} Xúc tác: chiều tác động chưa kiểm chứng đủ mẫu (thử nghiệm).`} />}>
+      {stErr ? <p className="text-xs py-4 text-center" data-testid="impact-strategy-error" style={{ color: "var(--negative)" }}>Không tải được chiến lược ngành: {stErr.message}</p>
+        : !strategy ? <p className="text-xs italic py-4 text-center" style={muted}>Đang tổng hợp…</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[10.5px]" style={{ borderCollapse: "collapse", minWidth: 760 }}>
+            <thead>
+              <tr style={muted}>
+                <th className="text-left font-normal">Ngành</th>
+                <th className="font-normal" title="Đã kiểm định đặt trước — lợi thế nhỏ">Ngắn hạn · α (đcb/phiên)</th>
+                <th className="font-normal" title="Bối cảnh 1–3 tháng — không dự báo">Trung hạn</th>
+                <th className="text-left font-normal">Hàng hoá dẫn dắt</th>
+                <th className="text-left font-normal" title="Engine xúc tác — chiều chưa kiểm chứng (thử nghiệm)">Xúc tác</th>
+                <th className="text-left font-normal">Mã lớn nhất</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const m = medium.get(r.icb);
+                const c = cat.get(r.icb);
+                const drivers = wsRows.get(r.icb)?.drivers ?? [];
+                return (
+                  <tr key={r.icb} onClick={() => { onPick?.(r.icb); if (wsRows.has(r.icb)) onOpen(r.icb); }} data-testid={`impact-row-${r.icb}`} aria-selected={selectedIcb === undefined ? undefined : selectedIcb === r.icb} style={{ borderTop: "1px solid rgba(148,163,184,0.08)", cursor: wsRows.has(r.icb) || onPick ? "pointer" : "default", background: selectedIcb != null && selectedIcb === r.icb ? "var(--q-accent-soft)" : undefined }}>
+                    <td className="py-1.5" style={{ color: "#f1f5f9" }}>{r.parent ? "· " : ""}{r.nameVi} <span style={muted}>{r.icb}</span></td>
+                    <td className="text-center whitespace-nowrap">
+                      <span className={chip} style={{ background: STANCE_BG[r.stance], color: "#f1f5f9" }}>{SHORT_STANCE_VI[r.stance]}</span>{" "}
+                      <span aria-hidden="true" style={{ display: "inline-block", width: 36, height: 5, position: "relative", background: "rgba(148,163,184,0.12)", borderRadius: 3, verticalAlign: "middle" }}>
+                        {r.alphaBps != null && <span style={{ position: "absolute", top: 0, height: 5, borderRadius: 3, background: divergingColor(r.alphaBps >= 0 ? 2.5 : -2.5), left: r.alphaBps >= 0 ? "50%" : `${50 - Math.min(1, Math.abs(r.alphaBps) / max) * 50}%`, width: `${Math.min(1, Math.abs(r.alphaBps) / max) * 50}%` }} />}
+                      </span>{" "}
+                      <b style={{ color: "#f1f5f9" }}>{fmtZ(r.alphaBps, 1)}</b>
+                    </td>
+                    <td className="text-center">{m ? <span className={chip} style={{ background: MED_TONE[m.stance] ? divergingColor(MED_TONE[m.stance]) : "rgba(148,163,184,0.2)", color: "#f1f5f9" }}>{MEDIUM_STANCE_VI[m.stance]}</span> : "—"}</td>
+                    <td style={{ color: "var(--text-secondary)" }}>
+                      {drivers.length ? drivers.map((x) => {
+                        const pct = commodityPct.get(x.id)?.pct ?? x.short?.pct ?? null;
+                        const eff = pct == null ? null : pct * x.sign;
+                        return <span key={x.id} className="mr-1.5 whitespace-nowrap" title={`${commodityPct.get(x.id)?.basisVi ?? "phiên gần nhất"} · ${x.sign < 0 ? "chiều ngược: giá tăng là bất lợi cho ngành" : "cùng chiều"}`}>{x.nameVi} <b style={{ color: eff == null || eff === 0 ? "var(--text-secondary)" : eff > 0 ? "var(--positive)" : "var(--negative)" }}>{fmtZ(pct, 1)}%</b></span>;
+                      }) : <span style={muted}>—</span>}
+                    </td>
+                    <td style={{ color: "var(--text-secondary)" }}>
+                      {c ? (
+                        <>
+                          {c.sectors.length > 0 && Math.abs(c.netScore) >= 0.05 && <span className="mr-1">điểm {fmtZ(c.netScore, 1)}</span>}
+                          {c.benefit.length > 0 && <span className="mr-1" style={{ color: "var(--positive)" }}>▲ {c.benefit.slice(0, 3).join(", ")}</span>}
+                          {c.harm.length > 0 && <span style={{ color: "var(--negative)" }}>▼ {c.harm.slice(0, 3).join(", ")}</span>}
+                        </>
+                      ) : <span style={muted}>—</span>}
+                    </td>
+                    <td style={{ color: "var(--q-text)" }} className="font-bold text-[10px]">{r.constituents.slice(0, 3).map((x) => x.ticker).join(" ")}</td>
+                    <td className="text-right"><AskButton onClick={() => onAsk(askSector(r.nameVi, r.icb))} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-[10px] leading-relaxed" style={muted}>
+        Ngắn hạn: α = IC × σ × z, xếp hạng ngành đã kiểm định đặt trước (IC ≈ {strategy?.evidence.short.ic ?? "0,02"} — lợi thế nhỏ, P vượt ≈ 50–55%). Trung hạn chỉ là bối cảnh (kiểm định không đạt).
+        Hàng hoá: biến động phiên/kỳ gần nhất, màu theo chiều tác động lên ngành. Xúc tác: engine tin tức, chiều chưa kiểm chứng đủ mẫu. Tham khảo — không phải khuyến nghị đầu tư.
+      </p>
+    </Card>
+  );
+}
 
-      <Card title="Bảng tác động theo ngành ICB" testId="impact-sector-board"
-        tag={strategy && <EvidenceTag kind={strategy.evidence.short.label === "EVIDENCE" ? "evidence" : "heuristic"} title={`Ngắn hạn: ${strategy.evidence.short.version}, IC ${strategy.evidence.short.ic}. Trung hạn: ${strategy.evidence.medium.reasonVi} Xúc tác: chiều tác động chưa kiểm chứng đủ mẫu (thử nghiệm).`} />}>
-        {stErr ? <p className="text-xs py-4 text-center" data-testid="impact-strategy-error" style={{ color: "var(--negative)" }}>Không tải được chiến lược ngành: {stErr.message}</p>
-          : !strategy ? <p className="text-xs italic py-4 text-center" style={muted}>Đang tổng hợp…</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[10.5px]" style={{ borderCollapse: "collapse", minWidth: 760 }}>
-              <thead>
-                <tr style={muted}>
-                  <th className="text-left font-normal">Ngành</th>
-                  <th className="font-normal" title="Đã kiểm định đặt trước — lợi thế nhỏ">Ngắn hạn · α (đcb/phiên)</th>
-                  <th className="font-normal" title="Bối cảnh 1–3 tháng — không dự báo">Trung hạn</th>
-                  <th className="text-left font-normal">Hàng hoá dẫn dắt</th>
-                  <th className="text-left font-normal" title="Engine xúc tác — chiều chưa kiểm chứng (thử nghiệm)">Xúc tác</th>
-                  <th className="text-left font-normal">Mã lớn nhất</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const m = medium.get(r.icb);
-                  const c = cat.get(r.icb);
-                  const drivers = wsRows.get(r.icb)?.drivers ?? [];
-                  return (
-                    <tr key={r.icb} onClick={() => wsRows.has(r.icb) && setOpen(r.icb)} data-testid={`impact-row-${r.icb}`} style={{ borderTop: "1px solid rgba(148,163,184,0.08)", cursor: wsRows.has(r.icb) ? "pointer" : "default" }}>
-                      <td className="py-1.5" style={{ color: "#f1f5f9" }}>{r.parent ? "· " : ""}{r.nameVi} <span style={muted}>{r.icb}</span></td>
-                      <td className="text-center whitespace-nowrap">
-                        <span className={chip} style={{ background: STANCE_BG[r.stance], color: "#f1f5f9" }}>{SHORT_STANCE_VI[r.stance]}</span>{" "}
-                        <span aria-hidden="true" style={{ display: "inline-block", width: 36, height: 5, position: "relative", background: "rgba(148,163,184,0.12)", borderRadius: 3, verticalAlign: "middle" }}>
-                          {r.alphaBps != null && <span style={{ position: "absolute", top: 0, height: 5, borderRadius: 3, background: divergingColor(r.alphaBps >= 0 ? 2.5 : -2.5), left: r.alphaBps >= 0 ? "50%" : `${50 - Math.min(1, Math.abs(r.alphaBps) / max) * 50}%`, width: `${Math.min(1, Math.abs(r.alphaBps) / max) * 50}%` }} />}
-                        </span>{" "}
-                        <b style={{ color: "#f1f5f9" }}>{fmtZ(r.alphaBps, 1)}</b>
-                      </td>
-                      <td className="text-center">{m ? <span className={chip} style={{ background: MED_TONE[m.stance] ? divergingColor(MED_TONE[m.stance]) : "rgba(148,163,184,0.2)", color: "#f1f5f9" }}>{MEDIUM_STANCE_VI[m.stance]}</span> : "—"}</td>
-                      <td style={{ color: "var(--text-secondary)" }}>
-                        {drivers.length ? drivers.map((x) => {
-                          const pct = commodityPct.get(x.id)?.pct ?? x.short?.pct ?? null;
-                          const eff = pct == null ? null : pct * x.sign;
-                          return <span key={x.id} className="mr-1.5 whitespace-nowrap" title={`${commodityPct.get(x.id)?.basisVi ?? "phiên gần nhất"} · ${x.sign < 0 ? "chiều ngược: giá tăng là bất lợi cho ngành" : "cùng chiều"}`}>{x.nameVi} <b style={{ color: eff == null || eff === 0 ? "var(--text-secondary)" : eff > 0 ? "var(--positive)" : "var(--negative)" }}>{fmtZ(pct, 1)}%</b></span>;
-                        }) : <span style={muted}>—</span>}
-                      </td>
-                      <td style={{ color: "var(--text-secondary)" }}>
-                        {c ? (
-                          <>
-                            {c.sectors.length > 0 && Math.abs(c.netScore) >= 0.05 && <span className="mr-1">điểm {fmtZ(c.netScore, 1)}</span>}
-                            {c.benefit.length > 0 && <span className="mr-1" style={{ color: "var(--positive)" }}>▲ {c.benefit.slice(0, 3).join(", ")}</span>}
-                            {c.harm.length > 0 && <span style={{ color: "var(--negative)" }}>▼ {c.harm.slice(0, 3).join(", ")}</span>}
-                          </>
-                        ) : <span style={muted}>—</span>}
-                      </td>
-                      <td style={{ color: "var(--q-text)" }} className="font-bold text-[10px]">{r.constituents.slice(0, 3).map((x) => x.ticker).join(" ")}</td>
-                      <td className="text-right"><AskButton onClick={() => onAsk(askSector(r.nameVi, r.icb))} /></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <p className="text-[10px] leading-relaxed" style={muted}>
-          Ngắn hạn: α = IC × σ × z, xếp hạng ngành đã kiểm định đặt trước (IC ≈ {strategy?.evidence.short.ic ?? "0,02"} — lợi thế nhỏ, P vượt ≈ 50–55%). Trung hạn chỉ là bối cảnh (kiểm định không đạt).
-          Hàng hoá: biến động phiên/kỳ gần nhất, màu theo chiều tác động lên ngành. Xúc tác: engine tin tức, chiều chưa kiểm chứng đủ mẫu. Tham khảo — không phải khuyến nghị đầu tư.
-        </p>
-      </Card>
+export default function ImpactBoard({ onAsk }: { onAsk: (question: string) => void }) {
+  const inp = useImpactInputs();
+  const [open, setOpen] = useState<string | null>(null);
+  const drawerRow = open ? inp.wsRows.get(open) : undefined;
+
+  return (
+    <div className="tw-scope space-y-3" data-testid="impact-board">
+      <div>
+        <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
+        <p className="text-[10px]" style={muted}>Ghép chiến lược ngành thế giới · hàng hoá · chất xúc tác theo 22 ngành ICB. Bấm một ngành để xem phân tích chuyên sâu, hoặc “Hỏi AI” để Claude/Gemini phân tích bằng công cụ.</p>
+      </div>
+
+      <ImpactFreshness inp={inp} />
+
+      <StockLookup onAsk={onAsk} commodityPct={inp.commodityPct} catalyst={inp.snapshot?.tickerImpacts ?? {}} />
+
+      <SectorBoardCard inp={inp} onAsk={onAsk} onOpen={setOpen} />
       {open && drawerRow && <WorldSectorDrawer icb={open} row={drawerRow} onClose={() => setOpen(null)} />}
     </div>
   );
