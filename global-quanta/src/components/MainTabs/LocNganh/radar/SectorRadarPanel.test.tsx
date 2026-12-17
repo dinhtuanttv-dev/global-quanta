@@ -23,6 +23,7 @@ describe("SectorRadarPanel", () => {
     expect(screen.getByTestId("ra-context").textContent).toContain("TÍCH LUỸ");
     expect(screen.getByTestId("ra-sector-9500").textContent).toContain("mỏng");
     expect(screen.getByTestId("ra-ledger").textContent).toContain("Đang ghi, chưa kiểm định");
+    expect(screen.getByTestId("ra-oos").textContent).toBe("KHÔNG ĐẠT"); // kết quả OOS A-r1 17/12/2026
     expect(screen.getByTestId("ra-excluded").textContent).toContain("ZZZ (đủ 3 mã ngành)");
   });
   it("lọc theo ngành và theo vai trò; bỏ lọc", () => {

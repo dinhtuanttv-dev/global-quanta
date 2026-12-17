@@ -52,6 +52,7 @@ async function run(viewport, tag) {
     check((await tab.count()) === 0, `${tag}: công tắc tắt -> không có tab con Radar dẫn dắt`);
     check((await p.locator('[data-testid="nganh-subtabs"] [data-testid^="nganh-view-"]').count()) === (REAL ? 3 : 2), `${tag}: số tab con như main`);
   } else {
+    await tab.waitFor({ timeout: 30_000 }).catch(() => {});
     check((await tab.count()) === 1, `${tag}: công tắc bật -> có tab con Radar dẫn dắt`);
     await tab.click();
     await p.locator('[data-testid="sector-radar"]').waitFor({ timeout: 120_000 });
