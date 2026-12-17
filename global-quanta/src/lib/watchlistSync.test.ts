@@ -70,4 +70,84 @@ describe('startWatchlistCloudSync', () => {
     stop();
     vi.useRealTimers();
   });
+
+  // C2: hai máy giả. Máy A là máy chạy đồng bộ trong test; máy B được giả bằng cách sửa thẳng bản đám mây (như B vừa đẩy lên).
+  describe('hai máy sửa cùng lúc (trong 60 giây) không ghi đè nhau', () => {
+    const syncedPc = () => window.localStorage.setItem('gq.watchlists.sync.v1', JSON.stringify({ syncedAt: '2026-10-03T08:00:00.000Z', base: pc }));
+    const deviceB = (next: WatchlistState) => { cloud = { state: next, updatedAt: '2026-10-03T08:30:00.000Z' }; };
+    const startSynced = async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      watchlistStore.replace(pc);
+      syncedPc();
+      const stop = startWatchlistCloudSync();
+      await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());           // lượt kéo đầu đã chạy xong
+      await vi.waitFor(() => expect(watchlistSyncStatus.get().mode).toBe('synced'));
+      return () => { stop(); vi.useRealTimers(); };
+    };
+
+    it('A ghim BMP, B bỏ VCB: kết quả giữ cả hai, VCB không quay lại', async () => {
+      const stop = await startSynced();
+      deviceB({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'BMP'] }] });             // B bỏ VCB
+      watchlistStore.replace({ ...pc, lists: [{ ...pc.lists[0], pinned: ['FPT', 'BMP'] }] }); // A ghim BMP, chưa đẩy
+      await vi.advanceTimersByTimeAsync(1600);
+      await vi.waitFor(() => expect(puts).toHaveLength(1));
+      expect(puts[0].lists[0].tickers).toEqual(['FPT', 'BMP']);
+      expect(puts[0].lists[0].pinned).toEqual(['FPT', 'BMP']);
+      expect(watchlistStore.get().lists[0].tickers).toEqual(['FPT', 'BMP']);
+      expect(watchlistStore.get().lists[0].pinned).toEqual(['FPT', 'BMP']);
+      // Lượt kéo 60 giây sau: VCB vẫn không quay lại, ghim của A vẫn còn.
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(watchlistStore.get().lists[0].tickers).not.toContain('VCB');
+      expect(cloud.state?.lists[0].pinned).toEqual(['FPT', 'BMP']);
+      stop();
+    });
+
+    it('A bỏ BMP, B thêm HPG: kết quả có HPG và không có BMP', async () => {
+      const stop = await startSynced();
+      deviceB({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB', 'BMP', 'HPG'] }] });
+      watchlistStore.replace({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB'] }] });
+      await vi.advanceTimersByTimeAsync(1600);
+      await vi.waitFor(() => expect(puts).toHaveLength(1));
+      expect(puts[0].lists[0].tickers).toEqual(['FPT', 'VCB', 'HPG']);
+      expect(watchlistStore.get().lists[0].tickers).toEqual(['FPT', 'VCB', 'HPG']);
+      stop();
+    });
+
+    it('lượt kéo 60 giây gặp máy đang có thay đổi chưa đẩy: gộp, không ghi đè bản của B', async () => {
+      const stop = await startSynced();
+      deviceB({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB', 'BMP', 'MWG'] }] });
+      watchlistStore.replace({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB', 'BMP', 'HPG'] }] });
+      window.dispatchEvent(new Event('visibilitychange'));                                   // kéo ngay, trước khi hết 1,5 giây
+      await vi.waitFor(() => expect(puts.length).toBeGreaterThan(0));
+      expect(puts[0].lists[0].tickers).toEqual(['FPT', 'VCB', 'BMP', 'HPG', 'MWG']);
+      stop();
+    });
+
+    it('máy đồng bộ từ trước bản này (chưa có bản gốc): hợp hai bên một lần, không mất mã vừa thêm ở máy kia', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      watchlistStore.replace(pc);
+      window.localStorage.setItem('gq.watchlists.sync.v1', JSON.stringify({ syncedAt: '2026-10-03T08:00:00.000Z' }));
+      cloud = { state: { ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB', 'BMP', 'MWG'] }] }, updatedAt: '2026-10-03T08:30:00.000Z' };
+      const stop = startWatchlistCloudSync();
+      watchlistStore.replace({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB', 'BMP', 'HPG'] }] }); // sửa ngay khi mở
+      await vi.advanceTimersByTimeAsync(1600);
+      await vi.waitFor(() => expect(puts.length).toBeGreaterThan(0));
+      expect([...puts[0].lists[0].tickers].sort()).toEqual(['BMP', 'FPT', 'HPG', 'MWG', 'VCB']);
+      stop();
+      vi.useRealTimers();
+    });
+
+    it('đóng tab trước khi kịp đẩy: lần mở sau vẫn đẩy thay đổi đó và gộp với bản của B', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      watchlistStore.replace({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB'] }] });   // A bỏ BMP rồi đóng tab
+      syncedPc();
+      deviceB({ ...pc, lists: [{ ...pc.lists[0], tickers: ['FPT', 'VCB', 'BMP', 'MWG'] }] });       // B thêm MWG
+      const stop = startWatchlistCloudSync();
+      await vi.waitFor(() => expect(puts.length).toBeGreaterThan(0));
+      expect(puts[0].lists[0].tickers).toEqual(['FPT', 'VCB', 'MWG']);
+      expect(watchlistStore.get().lists[0].tickers).toEqual(['FPT', 'VCB', 'MWG']);
+      stop();
+      vi.useRealTimers();
+    });
+  });
 });
