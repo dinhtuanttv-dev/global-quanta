@@ -2,7 +2,6 @@ import { MacroCenterTab } from "../../../../macro-center/src/ui/MacroCenterTab";
 import { getMarketGateway } from "../../../../config/marketGateway";
 import MacroEventsPanel from "../eventResearch/MacroEventsPanel";
 import DomesticBrief from "./DomesticBrief";
-import { CatalystMacroCalendar } from "../CatalystSections";
 import MacroPulse from "./MacroPulse";
 import MacroUpcoming from "./MacroUpcoming";
 import BrokerConsensus from "./BrokerConsensus";
@@ -48,8 +47,8 @@ export default function MacroHub({ onOpenRadar }: { onOpenRadar: () => void }) {
             <button type="button" onClick={onOpenRadar} className="mt-2 text-[11px] text-q-text-2 underline decoration-sky-300/30 hover:decoration-sky-300">Xem toàn bộ tin và phản ứng giá trong Event Radar →</button>
           </div>
           <div className="flex min-w-0 flex-col gap-3">
-            <MacroUpcoming />
-            <CatalystMacroCalendar />
+            {/* T-039 PR-04: một lịch đầy đủ duy nhất ở Event Radar; ở đây chỉ xem trước 4 mốc. */}
+            <MacroUpcoming limit={4} onMore={onOpenRadar} />
           </div>
         </div>
       </div>

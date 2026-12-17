@@ -8,7 +8,7 @@ import ImpactWorkspace from "./ImpactWorkspace";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { EMPTY_SELECTION, readImpactUrl, writeImpactUrl, type ImpactSelection } from "../../../lib/catalyst/impactUrl";
 import EventRadarWorkspace from "./EventRadarWorkspace";
-import { CatalystEventsSection, CatalystImpactSection } from "./CatalystSections";
+import { CatalystEventsSection, CatalystImpactSection, MacroCalendarFull } from "./CatalystSections";
 import { GlassSubtabs, GlassTabShell, type GlassSubtabItem } from "../../shared/glass";
 
 type SubTab = "macro" | "impact" | "radar" | "chat";
@@ -56,7 +56,7 @@ export default function ChatXucTacTab() {
         {activeSubTab === "macro" && <MacroHub onOpenRadar={() => pickSubTab("radar")} />}
         {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} onOpenRadar={() => { setRadarTicker(sel.ticker); setActiveSubTab("radar"); }} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
         {/* Event Radar: tổng hợp tin & công bố gắn nguồn, phân tích phản ứng H1 + sự kiện trong nước (chuyển từ tab con xúc tác cũ) */}
-        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<CatalystEventsSection />} initialTicker={impactV2 ? radarTicker : undefined} />}
+        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<><MacroCalendarFull /><CatalystEventsSection /></>} initialTicker={impactV2 ? radarTicker : undefined} />}
         {/* X4/Z2: Claude hoặc Gemini + công cụ vĩ mô, thế giới, ngành ICB (Gateway) & xúc tác (snapshot engine) */}
         {activeSubTab === "chat" && <CatalystChatPanel seedQuestion={seed} onSeedConsumed={() => setSeed(null)} />}
       </section>

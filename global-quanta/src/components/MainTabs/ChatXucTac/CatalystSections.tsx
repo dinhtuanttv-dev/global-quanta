@@ -14,6 +14,7 @@ import EmergingSourceRow from "./EmergingSourceRow";
 import MoversList from "./MoversList";
 import UnmappedSectorsPanel from "./UnmappedSectorsPanel";
 import MacroCalendarPanel from "./MacroCalendarPanel";
+import MacroUpcoming from "./macroHub/MacroUpcoming";
 import CatalystHeatmap from "./CatalystHeatmap";
 import TopBeneficiariesPanel from "./TopBeneficiariesPanel";
 import DomesticEventsPanel from "./DomesticEventsPanel";
@@ -136,4 +137,20 @@ export function CatalystMacroCalendar() {
   const { snapshot } = useCatalystData();
   if (!snapshot?.upcomingEvents?.length) return null;
   return <CatalystErrorBoundary><MacroCalendarPanel events={snapshot.upcomingEvents} /></CatalystErrorBoundary>;
+}
+
+/** T-039 PR-04: lịch vĩ mô đầy đủ duy nhất của tab (ở Event Radar). Lịch Gateway là chính; sự kiện chính sách của engine xúc tác
+ *  giữ nguyên dữ liệu, đặt trong phần mở thêm (chưa chắc trùng từng bản ghi với lịch Gateway nên không gộp cơ học). */
+export function MacroCalendarFull() {
+  const { snapshot } = useCatalystData();
+  const n = snapshot?.upcomingEvents?.length ?? 0;
+  return (
+    <div className="flex flex-col gap-2" data-testid="macro-calendar-full">
+      <MacroUpcoming />
+      {n > 0 && <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3" data-testid="macro-calendar-engine">
+        <summary className="cursor-pointer text-[12px] font-semibold text-slate-200">Sự kiện chính sách theo engine xúc tác ({n})</summary>
+        <div className="mt-2"><CatalystMacroCalendar /></div>
+      </details>}
+    </div>
+  );
 }
