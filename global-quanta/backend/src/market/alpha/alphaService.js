@@ -145,7 +145,7 @@ export function createAlphaService({ service, corporateActions, taSeries = null,
     await store.setKv(ALPHA_KV.top20, full);
     alertMissingSessions("Top 20 v2", full.ledger.missingSessions);
     // Radar A (FEATURE_SECTOR_RADAR): dùng lại dữ liệu đã nạp; lỗi chỉ ghi log, không làm hỏng Top 20.
-    if (afterBuild) await afterBuild({ data, top20Doc: full, sectorNames }).catch((e) => console.warn(`[radar] lỗi: ${e?.message ?? e}`));
+    if (afterBuild) await afterBuild({ data, top20Doc: full, sectorNames, seriesOf }).catch((e) => console.warn(`[radar] lỗi: ${e?.message ?? e}`));
     return full;
   }
   const run = () => (inflight ??= build().finally(() => { inflight = null; }));

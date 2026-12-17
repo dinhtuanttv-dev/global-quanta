@@ -60,7 +60,18 @@ function rsexAt(members, cj, vni20) {
  * @param {number} ce
  * @param {{ impactOf?: Map<string, {weight:number, rank:number, i1:number|null, i5:number|null, i20:number|null}>, withFund?: boolean }} [opt]
  */
-export function computeRadar(data, ce, { impactOf = null, withFund = true } = {}) {
+export const TIER_LABEL = Object.freeze({ L: "Lớn", M: "Vừa", S: "Nhỏ" });
+
+/** Nhãn đọc RS ngành bình quân đều × theo vốn hoá (mô tả). */
+export function sectorRead(rsEw, rsCw) {
+  if (!fin(rsEw) || !fin(rsCw)) return null;
+  if (rsEw > 0 && rsCw > 0) return "Rộng";
+  if (rsCw > 0) return "Trụ kéo";
+  if (rsEw > 0) return "Mã nhỏ dẫn, trụ đè";
+  return "Yếu";
+}
+
+export function computeRadar(data, ce, { impactOf = null, withFund = true, shares = null } = {}) {
   const { cal } = data;
   const U = universeAt(data, ce);
   const vni = (h) => (ce - h >= 0 ? ln(cal.closes[ce] / cal.closes[ce - h]) : NaN);
@@ -164,6 +175,31 @@ export function computeRadar(data, ce, { impactOf = null, withFund = true } = {}
       u.npAccel = fundamentalFactors(it.fund, date, it.mcap[e]).npAccel;
     }
   });
+  // ---- vốn hoá (MÔ TẢ, không vào A1/A0): VNDirect MARKETCAP tại phiên (it.mcap), thiếu -> số CP × giá; nhóm 1/3 theo thời điểm
+  for (const u of U) { const m = u.it.mcap?.[u.e]; const n = shares?.get(u.it.ticker); u.cap = fin(m) && m > 0 ? m : n > 0 ? n * u.it.c[u.e] : NaN; }
+  const capped = U.filter((u) => fin(u.cap)).sort((a, b) => b.cap - a.cap || a.it.ticker.localeCompare(b.it.ticker));
+  capped.forEach((u, i) => { u.capRank = i + 1; u.tier = i < capped.length / 3 ? "L" : i < (2 * capped.length) / 3 ? "M" : "S"; });
+  for (const t of ["L", "M", "S"]) {
+    const g = capped.filter((u) => u.tier === t);
+    const x20 = g.map((u) => u.rsex20).filter(fin), m = mean(x20), sd = Math.sqrt(mean(x20.map((v) => (v - m) ** 2)));
+    const q20 = quantiles(g.map((u) => u.rsex20)), q63 = quantiles(g.map((u) => u.rsex63));
+    g.forEach((u, i) => { u.rsz20 = sd > 0 && fin(u.rsex20) ? u.rsex20 / sd : NaN; u.qTier = (nz(q20[i]) + nz(q63[i])) / 2; });
+    [...g].sort((a, b) => b.qTier - a.qTier || a.it.ticker.localeCompare(b.it.ticker)).forEach((u, i) => { u.tierRank = i + 1; u.tierN = g.length; });
+  }
+  for (const s of sectors) {
+    const mem = s.members.filter((m) => fin(m.cap));
+    const tot = mem.reduce((a, m) => a + m.cap, 0);
+    const cw = (k, v) => (tot > 0 && mem.length ? mem.filter((m) => fin(m[k])).reduce((a, m) => a + m.cap * m[k], 0) / mem.filter((m) => fin(m[k])).reduce((a, m) => a + m.cap, 0) - v : NaN);
+    s.rs20cw = cw("r20", vni20); s.rs63cw = cw("r63", vni63);
+    s.read = s.thin ? null : sectorRead(s.rs20, s.rs20cw);
+    // ai kéo ngành: đóng góp (điểm %) của mã vào RS20 theo vốn hoá = tỷ trọng × (r20 − VN-Index)
+    const contrib = tot > 0 ? mem.filter((m) => fin(m.r20)).map((m) => [m.it.ticker, (m.cap / tot) * (m.r20 - vni20)]) : [];
+    contrib.sort((a, b) => b[1] - a[1]);
+    s.pullUp = contrib.filter((x) => x[1] > 0).slice(0, 2).map(([t, v]) => [t, r4(v)]);
+    s.pullDown = contrib.filter((x) => x[1] < 0).slice(-2).reverse().map(([t, v]) => [t, r4(v)]);
+    s.capShare = tot;
+  }
+  const capAll = sectors.reduce((a, s) => a + s.capShare, 0);
   // ---- hạng nội ngành, vai trò, cảnh báo
   for (const s of sectors) {
     const ord = [...s.members].sort((a, b) => b.A1 - a.A1);
@@ -191,6 +227,8 @@ export function computeRadar(data, ce, { impactOf = null, withFund = true } = {}
       foreign20: r4(u.foreign20), npAccel: r4(u.npAccel),
       impact: imp ? { weight: r4(imp.weight), rank: imp.rank, i1: r4(imp.i1), i5: r4(imp.i5), i20: r4(imp.i20) } : null,
       leader, pillar, roles, warns,
+      cap: fin(u.cap) ? Math.round(u.cap / 1e9) : null, capRank: u.capRank ?? null, tier: u.tier ? TIER_LABEL[u.tier] : null,
+      rsz20: fin(u.rsz20) ? Math.round(u.rsz20 * 100) / 100 : null, qTier: fin(u.qTier) ? r1(u.qTier) : null, tierRank: u.tierRank ?? null, tierN: u.tierN ?? null,
     };
   }).sort((a, b) => b.A1 - a.A1 || a.ticker.localeCompare(b.ticker));
   rows.forEach((r, i) => { r.rank = i + 1; });
@@ -202,7 +240,8 @@ export function computeRadar(data, ce, { impactOf = null, withFund = true } = {}
   return {
     date, n: U.length,
     context: { regime, breadth: r1(breadth), divergence20: r4(divergence), vni20: r4(vni20) },
-    sectors: sectors.map((s) => ({ code: s.code, n: s.n, thin: s.thin, S: r1(s.S), M: r1(s.M), B: r1(s.B), D: r1(s.D), rs20: r4(s.rs20), rs63: r4(s.rs63), b50: r1(s.b50), dB: r1(s.dB), rs20ex: r4(s.rs20ex), gap: r4(s.gap) }))
+    sectors: sectors.map((s) => ({ code: s.code, n: s.n, thin: s.thin, S: r1(s.S), M: r1(s.M), B: r1(s.B), D: r1(s.D), rs20: r4(s.rs20), rs63: r4(s.rs63), b50: r1(s.b50), dB: r1(s.dB), rs20ex: r4(s.rs20ex), gap: r4(s.gap),
+      rs20cw: r4(s.rs20cw), rs63cw: r4(s.rs63cw), read: s.read, pullUp: s.pullUp, pullDown: s.pullDown, capWeight: capAll > 0 ? r4(s.capShare / capAll) : null }))
       .sort((a, b) => (b.S ?? 0) - (a.S ?? 0) || String(a.code).localeCompare(String(b.code))),
     rows,
   };

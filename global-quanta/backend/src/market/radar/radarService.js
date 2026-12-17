@@ -6,6 +6,7 @@ import { computeRadar, impactMap } from "./radarEngine.js";
 import { pickPortfolio } from "./radarPortfolio.js";
 import { appendRecord, emptyLedger, rebalanceDue, summarizeLedger } from "./radarLedger.js";
 import { momentumRanked } from "./radarSim.js";
+import { describeRows } from "./radarDescribe.js";
 
 export const SHARES_KV = "matrix:shares";
 export const PIT_MAX = 800;
@@ -40,14 +41,21 @@ export function createRadarService({ service, now = Date.now, log = console }) {
   }
 
   /** Gọi bởi alphaService sau khi dựng Top 20. Lỗi ở đây không được làm hỏng Top 20 (bên gọi bắt lỗi). */
-  async function onAlphaBuilt({ data, top20Doc, sectorNames = new Map() }) {
+  async function onAlphaBuilt({ data, top20Doc, sectorNames = new Map(), seriesOf = null }) {
     const started = now();
     const ce = data.cal.dates.length - 1, date = data.cal.dates[ce];
     const sharesDoc = (await store.getKv(SHARES_KV).catch(() => null))?.value ?? null;
     const shares = new Map(Object.entries(sharesDoc?.map ?? {}).filter(([, v]) => v > 0));
     const hose = await hoseSet().catch(() => new Set());
     const impactOf = shares.size && hose.size ? impactMap(data, ce, { shares, hose }) : new Map();
-    const rad = computeRadar(data, ce, { impactOf });
+    const rad = computeRadar(data, ce, { impactOf, shares });
+    // lớp mô tả: hạng 5 / 20 phiên trước (cùng engine), giai đoạn + nền SEPA, đường RS — không đổi A1 / sổ / danh mục
+    const past = (h) => (ce - h >= 0 ? computeRadar(data, ce - h, { withFund: false }) : null);
+    const p5 = past(5), p20 = past(20);
+    const rankMap = (r) => (r ? new Map(r.rows.map((x) => [x.ticker, x.rank])) : undefined);
+    describeRows(data, ce, rad.rows, { seriesOf, rankAt: { d5: rankMap(p5), d20: rankMap(p20) } });
+    const s5 = new Map((p5?.sectors ?? []).map((s) => [s.code, s.S]));
+    for (const s of rad.sectors) { const o = s5.get(s.code); s.dS5 = o != null && s.S != null ? Math.round((s.S - o) * 10) / 10 : null; }
     const isPillar = (t) => (impactOf.get(t)?.rank ?? Infinity) <= RA.pillarTop;
 
     let ledger = (await store.getKv(RADAR_LEDGER_KV).catch(() => null))?.value ?? emptyLedger();
@@ -80,7 +88,8 @@ export function createRadarService({ service, now = Date.now, log = console }) {
     const doc = {
       engine: RADAR_ENGINE, prereg: PREREG.id, hash: RADAR_PREREG_HASH, label: RADAR_LABEL,
       dataAsOf: date, builtAt: new Date(now()).toISOString(), universe: rad.n,
-      context: rad.context,
+      context: { ...rad.context, leadersByTier: Object.fromEntries(["Lớn", "Vừa", "Nhỏ"].map((t) => [t, rad.rows.filter((r) => r.leader && r.tier === t).length])),
+        rsLeadsPrice: rad.rows.filter((r) => r.rsLeadsPrice).length, breakouts: rad.rows.filter((r) => r.base?.status === "BREAKOUT").length },
       shares: { source: "VNDirect finfo OUTSTANDING_SHARES", fetchedAt: sharesDoc?.fetchedAt ?? null, hose: impactOf.size },
       sectors: rad.sectors.map((s) => ({ ...s, name: name(s.code) })),
       rows: rad.rows.map((r) => ({ ...r, sectorName: name(r.sector), m1Rank: m1Rank.get(r.ticker) ?? null, inBook: held.includes(r.ticker) })),

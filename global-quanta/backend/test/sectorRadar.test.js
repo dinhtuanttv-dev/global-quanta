@@ -210,8 +210,85 @@ test("dịch vụ: ghi radar:latest + sổ + pit; ngày không cân bằng giữ
   assert.equal(d2.rows.find((r) => r.ticker === "S1A").m1Rank, 1);
   assert.equal(d2.shares.hose, 2);
   assert.equal(d2.label, "Mô tả, chưa kiểm định");
+  // lớp mô tả mới: số dẫn dắt theo nhóm vốn hoá, ΔS 5 phiên, tiến triển hạng; danh mục / sổ không đổi theo lớp này
+  assert.deepEqual(Object.keys(d2.context.leadersByTier), ["Lớn", "Vừa", "Nhỏ"]);
+  assert.ok(d2.sectors.some((s) => typeof s.dS5 === "number"));
+  assert.ok(d2.rows.some((r) => typeof r.d5 === "number" && typeof r.d20 === "number"));
 });
 
 test("khoá băm prereg A-r1 (đổi luật -> phải viết A-r2)", () => {
   assert.equal(RADAR_PREREG_HASH, "302d03341bc6719e");
+});
+
+// ---------------------------------------------------------------- R1 vốn hoá + R2 định hình (mô tả, không đổi A1)
+import { sectorRead, TIER_LABEL } from "../src/market/radar/radarEngine.js";
+import { describeRows, rsLineAt, sepaShape } from "../src/market/radar/radarDescribe.js";
+
+const capFixture = () => {
+  const f = fixture(), mcapOf = new Map();
+  [...f.seriesOf.keys()].forEach((t, i) => mcapOf.set(t, [[day(0), (i + 1) * 1e12]]));
+  return { f, data: prepareAlpha({ seriesOf: f.seriesOf, benchBars: f.benchBars, sectorOf: f.sectorOf, mcapOf }) };
+};
+
+test("vốn hoá: chia 1/3 Lớn/Vừa/Nhỏ theo thời điểm, hạng trong nhóm; A1/A0/hạng KHÔNG đổi khi có vốn hoá", () => {
+  const { data } = capFixture(), plain = dataOf(), ce = data.cal.dates.length - 1;
+  const a = computeRadar(data, ce, { withFund: false }), b = computeRadar(plain, ce, { withFund: false });
+  assert.deepEqual(a.rows.map((r) => [r.ticker, r.A1, r.A0, r.rank]), b.rows.map((r) => [r.ticker, r.A1, r.A0, r.rank]));
+  const cnt = (t) => a.rows.filter((r) => r.tier === t).length;
+  assert.deepEqual([cnt("Lớn"), cnt("Vừa"), cnt("Nhỏ")], [9, 9, 8]); // 26 mã: i < 8,67 -> 9; i < 17,33 -> 9; còn lại 8
+  const big = a.rows.filter((r) => r.tier === "Lớn"), small = a.rows.filter((r) => r.tier === "Nhỏ");
+  assert.ok(Math.min(...big.map((r) => r.cap)) > Math.max(...small.map((r) => r.cap)));
+  assert.deepEqual([...big].sort((x, y) => x.tierRank - y.tierRank).map((r) => r.tierRank), big.map((_, i) => i + 1));
+  for (const r of a.rows) assert.ok(r.qTier >= 0 && r.qTier <= 100 && r.tierN === cnt(r.tier));
+  assert.ok(b.rows.every((r) => r.tier === null && r.cap === null)); // không có vốn hoá -> null, không đoán
+  assert.equal(TIER_LABEL.L, "Lớn");
+});
+
+test("vốn hoá: thiếu MARKETCAP thì dùng số cổ phiếu × giá", () => {
+  const data = dataOf(), ce = data.cal.dates.length - 1;
+  const a = computeRadar(data, ce, { withFund: false, shares: new Map([["S1A", 1e9]]) });
+  const it = data.items.find((x) => x.ticker === "S1A");
+  assert.equal(a.rows.find((r) => r.ticker === "S1A").cap, Math.round((1e9 * it.c.at(-1)) / 1e9));
+  assert.equal(a.rows.filter((r) => r.cap != null).length, 1);
+});
+
+test("RS ngành theo vốn hoá: Σ đóng góp từng mã = RS20 theo vốn hoá; nhãn đọc 4 trường hợp", () => {
+  const { data } = capFixture(), ce = data.cal.dates.length - 1, a = computeRadar(data, ce, { withFund: false });
+  const s1 = a.sectors.find((s) => s.code === "S1");
+  assert.ok(Number.isFinite(s1.rs20cw) && Number.isFinite(s1.rs63cw));
+  const rows = a.rows.filter((r) => r.sector === "S1"), tot = rows.reduce((x, r) => x + r.cap, 0);
+  const sum = rows.reduce((x, r) => x + (r.cap / tot) * (r.r20 - a.context.vni20), 0);
+  assert.ok(Math.abs(sum - s1.rs20cw) < 2e-3, `${sum} vs ${s1.rs20cw}`); // r20 làm tròn 4 chữ số
+  assert.ok(s1.pullUp.length <= 2 && s1.pullUp.every(([, v]) => v > 0));
+  assert.equal(a.sectors.find((s) => s.code === "S4").read, null); // ngành mỏng không đọc
+  assert.deepEqual([sectorRead(0.01, 0.02), sectorRead(-0.01, 0.02), sectorRead(0.01, -0.02), sectorRead(-0.01, -0.02), sectorRead(NaN, 1)],
+    ["Rộng", "Trụ kéo", "Mã nhỏ dẫn, trụ đè", "Yếu", null]);
+});
+
+test("đường RS: dẫn trước giá khi RS ở đỉnh 250 phiên mà giá còn dưới đỉnh ≥ 3 %; sparkline bắt đầu 100", () => {
+  const T = 300, dates = Array.from({ length: T }, (_, i) => day(i));
+  // giá: đỉnh 130 ở phiên 150 rồi về 110; VN-Index giảm mạnh hơn -> RS (giá / VNI) lập đỉnh mới cuối kỳ
+  const px = dates.map((_, i) => (i <= 150 ? 100 + i * 0.2 : 130 - (i - 150) * (20 / 149)));
+  const vni = dates.map((_, i) => (i <= 150 ? 1000 : 1000 - (i - 150) * 3));
+  const data = prepareAlpha({ seriesOf: new Map([["X", dates.map((d, i) => ({ date: d, close: px[i], high: px[i], low: px[i], value: 1e10 }))]]), benchBars: dates.map((d, i) => ({ date: d, close: vni[i] })), sectorOf: new Map() });
+  const it = data.items[0], e = it.c.length - 1, L = rsLineAt(data, it, e);
+  assert.equal(L.rsNewHigh, true); assert.equal(L.rsLeadsPrice, true);
+  assert.ok(L.dHi < -0.03);
+  assert.equal(L.spark[0], 100); assert.equal(L.spark.length, 21);
+  const flat = prepareAlpha({ seriesOf: new Map([["X", dates.map((d, i) => ({ date: d, close: px[i], high: px[i], low: px[i], value: 1e10 }))]]), benchBars: dates.map((d) => ({ date: d, close: 1000 })), sectorOf: new Map() });
+  assert.equal(rsLineAt(flat, flat.items[0], e).rsLeadsPrice, false); // VNI đứng yên -> RS theo giá, chưa ở đỉnh
+});
+
+test("describeRows: giai đoạn SEPA (≥ 230 phiên), tiến triển hạng dương = lên hạng; không đổi A1", () => {
+  const f = fixture(), data = dataOf(f), ce = data.cal.dates.length - 1;
+  const rad = computeRadar(data, ce, { withFund: false }), before = rad.rows.map((r) => [r.ticker, r.A1, r.rank]);
+  const t0 = rad.rows[0].ticker;
+  describeRows(data, ce, rad.rows, { seriesOf: f.seriesOf, rankAt: { d5: new Map([[t0, 4]]), d20: new Map() } });
+  assert.deepEqual(rad.rows.map((r) => [r.ticker, r.A1, r.rank]), before);
+  assert.equal(rad.rows[0].d5, 3); assert.equal(rad.rows[0].d20, null);
+  for (const r of rad.rows) assert.ok([1, 2, 3, 4].includes(r.stage), `${r.ticker} stage ${r.stage}`);
+  assert.equal(sepaShape(f.seriesOf.get("S1A").slice(0, 200)), null);
+  const nofund = computeRadar(data, ce, { withFund: false });
+  describeRows(data, ce, nofund.rows, {});
+  assert.ok(nofund.rows.every((r) => r.stage === null && Array.isArray(r.spark)));
 });
