@@ -68,7 +68,7 @@ Claude mở lại mã. Những dòng ghi **prod** đã đo trên production ngà
 
 | # | Lỗi | Bằng chứng | Mức |
 |---|---|---|---|
-| L1 | **Khối "Ngành chưa ánh xạ" hỏng.** Hook gọi `/api/catalysts/unmapped-sectors`. Route này không tồn tại trên Gateway và cũng không tồn tại trên Vercel. | `src/hooks/useUnmappedSectors.ts:8`. **prod:** cả hai trả 404. Snapshot chỉ còn **số đếm** `ingestResult.unmappedSectorCount`; danh sách khoá ngành không còn (`Q/:9874-9924`). | Cao |
+| L1 | **Khối "Ngành chưa ánh xạ" hỏng.** Hook gọi `/api/catalysts/unmapped-sectors`. Route này không tồn tại trên Gateway và cũng không tồn tại trên Vercel, nên khối **luôn bị ẩn**: lỗi bị nuốt và số đếm coi là 0. Mỗi lần mở tab vẫn tốn một yêu cầu 404. | `src/hooks/useUnmappedSectors.ts:8`. **prod:** cả hai trả 404. Snapshot chỉ còn **số đếm** `ingestResult.unmappedSectorCount`; danh sách khoá ngành không còn (`Q/:9874-9924`). | Cao |
 | L2 | **Bản đồ nhiệt ghi sai đơn vị.** Ô lấy điểm có dấu `netSignedImpact`, nhân 100 rồi gắn chữ "%". | `C/CatalystHeatmap.tsx:51`. **prod:** thẻ BVB có `netSignedImpact` = −7,92, nên ô hiện "−792%". | Cao |
 | L3 | **Gán ngành cho mã chỉ qua 5 thành phần lớn.** Ngành được xác định bằng `strategy.short.rows[].constituents.slice(0,5)`. Một mã nằm ở nhiều rổ sẽ thuộc ngành gặp đầu tiên. Mã ngoài 5 mã lớn không có ▲/▼. | `backend/src/market/worldSectors/strategy.js:56`, `src/lib/catalyst/impactBoard.ts:56-62`. **prod:** 112 trên 268 mã có chiều tác động. | Cao |
 | L4 | **▲/▼ tối đa 3 mã lấy theo thứ tự duyệt**, không theo điểm. | `impactBoard.ts:58-62`, `ImpactBoard.tsx:224-225` | Trung bình |
