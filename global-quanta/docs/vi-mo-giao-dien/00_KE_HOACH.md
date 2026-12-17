@@ -46,6 +46,7 @@
 | PR-06 | Tổng quan theo A | 1920px và 390px, không tràn ngang |
 | PR-06 (đã làm) | Tầng 1: `MacroStatus` "Vĩ mô Việt Nam" + chip kỳ mới nhất / cập nhật / số cũ / nguồn chậm / giá ngày lỗi (cùng khoá SWR, không gọi thêm) + miễn trừ, rồi bản tin trong nước. Tầng 2: 6 thẻ Nhịp vĩ mô (tên không còn bị cắt "…" trên 390px). Tầng 3: AI + CTCK 8/12 cạnh mốc công bố 4/12 (điện thoại: mốc lên trước). Tin vĩ mô đóng sẵn, chỉ tải khi mở. Giữ id `mh-brief` cho tab Thế giới | `MacroOverview.test.tsx` (4/5 đỏ trên MacroHub cũ); E2E 13/13 ở 1920px + 390px |
 | PR-07 | Hồi quy, đếm lại màu và chữ | `tsc`, `vitest`, `lint:ui`, E2E hai kích thước |
+| PR-07 (đã làm) | Đếm lại theo cách cũ: chữ < 11px 175→0, nút trắng 4→0, in hoa 13→1 (được phép), cyan 6→0; Tổng quan 38→26 yêu cầu (vĩ mô 20→8), không tab nào tăng; ESA 700ms có test; sửa sky + 2 `.ta-label` | [`01_NGHIEM_THU.md`](01_NGHIEM_THU.md) |
 
 ## Số đếm khi bắt đầu (17/12)
 
