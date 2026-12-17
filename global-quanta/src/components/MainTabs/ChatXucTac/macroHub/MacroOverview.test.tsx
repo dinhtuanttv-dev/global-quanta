@@ -22,6 +22,9 @@ const series: MacroSeriesResponse = { asOf: "2026-12-17T08:00:00Z", series: [
 ] };
 const live = { asOf: "2026-12-17", today: "2026-12-17", series: {}, overdue: [{ id: "CPI", nameVi: "CPI Việt Nam", nextPeriod: "2026-12", expected: "2026-12-06", overdueDays: 11 }] } as MacroLiveResponse;
 
+// Đủ 6 thẻ, kỳ còn mới (T-040: "đủ kỳ" chỉ khi đủ 6 thẻ).
+const full6: MacroSeriesResponse = { asOf: series.asOf, series: ["CPI", "EX", "VNINDEX", "DXY", "FED", "OIL"].map((id) => ({ id, nameVi: id, role: "factor" as const, n: 200, last: "2026-11", points: [{ period: "2026-10", value: 10 }, { period: "2026-11", value: 11 }] })) };
+
 afterEach(() => { cleanup(); M.series = undefined; M.live = undefined; M.liveErr = undefined; M.events = 0; });
 
 describe("overviewStatus (T-039 PR-06)", () => {
@@ -61,7 +64,7 @@ describe("Tổng quan phương án A (T-039 PR-06)", () => {
     expect(screen.getByTestId("macro-status-loading")).toBeTruthy();
     expect(screen.getByTestId("macro-status-live").textContent).toBe("Giá ngày chưa lấy được");
     cleanup(); M.liveErr = undefined;
-    M.series = { ...series, series: [series.series[0]] }; M.live = { ...live, overdue: [] };
+    M.series = full6; M.live = { ...live, overdue: [] };
     render(<MacroHub onOpenRadar={() => {}} />);
     expect(screen.getByTestId("macro-status-ok")).toBeTruthy();
   });

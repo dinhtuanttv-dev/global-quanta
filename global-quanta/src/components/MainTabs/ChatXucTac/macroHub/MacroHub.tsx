@@ -14,7 +14,7 @@ import AiBriefPanel from "../../KetNoiTheGioi/center/AiBriefPanel";
  *   3. bản tin AI + đồng thuận CTCK (8/12) cạnh mốc công bố gần (4/12); tin vĩ mô mở theo nhu cầu.
  * Phần định lượng ở tab con "Mô hình và giả thuyết" (PR-05), lịch đầy đủ ở "Sự kiện và tin" (PR-04). Chỉ giao diện, không đổi dữ liệu.
  */
-export default function MacroHub({ onOpenRadar, onOpenModel }: { onOpenRadar: () => void; onOpenModel?: () => void }) {
+export default function MacroHub({ onOpenRadar, onOpenCalendar, onOpenModel }: { onOpenRadar: () => void; onOpenCalendar?: () => void; onOpenModel?: () => void }) {
   const [newsOpen, setNewsOpen] = useState(false);
   return (
     <div data-testid="macro-hub" className="tw-scope flex flex-col gap-4 pb-4">
@@ -27,10 +27,10 @@ export default function MacroHub({ onOpenRadar, onOpenModel }: { onOpenRadar: ()
         {/* id mh-brief: tab Thế giới cuộn tới đây (KetNoiTheGioiTab). */}
         <div id="mh-brief" className="min-w-0 scroll-mt-4 space-y-4 xl:col-span-8"><AiBriefPanel /><BrokerConsensus /></div>
         {/* Điện thoại: mốc công bố lên trước bản tin AI (bố cục 390px của phương án A). */}
-        <div className="order-first flex min-w-0 flex-col gap-3 xl:order-none xl:col-span-4"><MacroUpcoming limit={4} onMore={onOpenRadar} /></div>
+        <div className="order-first flex min-w-0 flex-col gap-3 xl:order-none xl:col-span-4"><MacroUpcoming limit={4} onMore={onOpenCalendar ?? onOpenRadar} /></div>
       </div>
       <section id="mh-news" className="scroll-mt-4 rounded-xl border border-white/10 p-3" data-testid="macro-news">
-        <button type="button" aria-expanded={newsOpen} aria-controls="mh-news-body" onClick={() => setNewsOpen((v) => !v)} data-testid="macro-news-toggle"
+        <button type="button" aria-expanded={newsOpen} aria-controls={newsOpen ? "mh-news-body" : undefined} onClick={() => setNewsOpen((v) => !v)} data-testid="macro-news-toggle"
           className="flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-slate-100">
           <span>Tin vĩ mô gần đây</span><span aria-hidden="true" className="text-[11px] font-normal text-slate-400">{newsOpen ? "Thu gọn" : "Mở"}</span>
         </button>

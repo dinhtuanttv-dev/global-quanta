@@ -19,7 +19,7 @@ function Tile({ t, l, asOf, liveDown }: { t: PulseTile; l?: MacroLiveSeries; asO
       {/* T-039 PR-06: tên không bị cắt thành "…" trên 390px — dòng tiêu đề được xuống hàng. */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <h4 className="flex min-w-0 items-center gap-1 text-[12px] font-semibold text-slate-100"><span className="break-words" data-testid={`pulse-label-${t.id}`}>{t.label}</span>
-          <button ref={btn} type="button" aria-expanded={open} aria-controls={`pulse-prov-${t.id}`} aria-label={`Nguồn gốc ${t.label}`} data-testid={`pulse-prov-btn-${t.id}`}
+          <button ref={btn} type="button" aria-expanded={open} aria-controls={open ? `pulse-prov-${t.id}` : undefined} aria-label={`Nguồn gốc ${t.label}`} data-testid={`pulse-prov-btn-${t.id}`}
             onClick={() => setOpen((v) => !v)} className="shrink-0 rounded-full px-1 text-[11px] font-normal text-slate-400 hover:text-q-text">ⓘ</button></h4>
         {note ? <span className={`shrink-0 rounded px-1.5 text-[11px] ${note.late ? "bg-amber-950/60 text-amber-200" : "text-slate-500"}`} title={note.title} data-testid={`pulse-release-${t.id}`}>{note.text}</span>
           : <span className="shrink-0 text-[11px] text-slate-500">{t.sub}</span>}
@@ -68,7 +68,7 @@ export default function MacroPulse() {
         </span>
       </div>
       {error && <p role="alert" className="text-[11px] text-rose-300">Không tải được số liệu tháng: {error.message}</p>}
-      {liveErr && !liveDoc && <p role="status" className="mb-2 text-[11px] text-amber-200" data-testid="pulse-live-failed">Không tải được giá ngày: {liveErr.message}. Số tháng đã đóng vẫn hiện bình thường.</p>}
+      {liveErr && !liveDoc && <p role="status" className="mb-2 text-[11px] text-amber-200" data-testid="pulse-live-failed">Không tải được giá ngày: {liveErr.message}.{tiles.length > 0 ? " Số tháng đã đóng vẫn hiện bình thường." : ""}</p>}
       {isLoading && !data && <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6" aria-busy="true">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 animate-pulse rounded-lg bg-white/[0.04]" />)}</div>}
       {tiles.length > 0 && <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6">{tiles.map((t) => <Tile key={t.id} t={t} l={liveSeries?.[t.id]} asOf={data?.asOf} liveDown={!!liveErr && !liveDoc} />)}</div>}
       {cover.missing.length > 0 && <p className="mt-2 text-[11px] leading-relaxed text-slate-500" data-testid="pulse-missing">Chưa có nguồn mở cập nhật tự động: {cover.missing.join(", ")}. Các biến này không được ước lượng thay thế.</p>}

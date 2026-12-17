@@ -145,7 +145,7 @@ export function MacroCalendarFull() {
   const { snapshot } = useCatalystData();
   const n = snapshot?.upcomingEvents?.length ?? 0;
   return (
-    <div className="flex flex-col gap-2" data-testid="macro-calendar-full">
+    <div className="flex scroll-mt-4 flex-col gap-2 outline-none" data-testid="macro-calendar-full" tabIndex={-1} aria-label="Lịch vĩ mô đầy đủ">
       <MacroUpcoming />
       {n > 0 && <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3" data-testid="macro-calendar-engine">
         <summary className="cursor-pointer text-[12px] font-semibold text-slate-200">Sự kiện chính sách theo engine xúc tác ({n})</summary>

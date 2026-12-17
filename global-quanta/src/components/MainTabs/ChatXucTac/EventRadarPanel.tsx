@@ -71,11 +71,13 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function EventCard({ event, onAnalyzeEvent }: { event: EventRadarEvent; onAnalyzeEvent?: (event: EventRadarEvent) => void }) {
-  const accent = event.severityScore >= 4 ? "border-rose-500/50" : event.severityScore >= 3 ? "border-amber-500/40" : "border-white/10";
-  return <article className={`rounded-lg border ${accent} bg-slate-950/65 p-3`}>
+  // T-040 #13: viền + nhãn mức theo SEVERITY_MARK (không dùng đỏ = giảm); mức 4 thêm vòng ngoài như trên biểu đồ.
+  const lv = severityLevel(event.severityScore); const mark = SEVERITY_MARK[lv];
+  return <article className="rounded-lg border bg-slate-950/65 p-3" data-level={lv}
+    style={{ borderColor: lv >= 3 ? "rgba(251,191,36,0.4)" : "rgba(255,255,255,0.1)", boxShadow: mark.ring ? "0 0 0 1px rgba(251,191,36,0.35)" : undefined }}>
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-q-text">{EVENT_LABEL[event.eventType] ?? event.eventLabel}</span>
-      <span className="rounded bg-amber-950/60 px-1.5 py-0.5 text-[11px] text-amber-200">{SEVERITY_LABEL[event.severity] ?? event.severity}</span>
+      <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px]" data-testid="event-severity-badge" style={{ color: mark.fill }}>{SEVERITY_LABEL[event.severity] ?? event.severity}</span>
       <span className="text-[11px] text-slate-500">{STATUS_LABEL[event.verificationStatus] ?? event.verificationStatus}</span>
       <span className="ml-auto text-[11px] text-slate-500">Đăng {asOf(event.publishedAt)} · phát hiện {asOf(event.firstSeenAt)}</span>
     </div>
@@ -124,8 +126,9 @@ function RadarPlot({ events, selectedId, onSelect }: {
         <p className="mt-1 text-[11px] leading-relaxed text-slate-400">Định vị heuristic để ưu tiên rà soát; không phải xác suất tác động hay dự báo giá. Chọn điểm để mở sự kiện.</p></div>
       <span className="rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] text-q-text">{plotted.length}/{events.length} sự kiện</span>
     </div>
-    <div className="mt-3 w-full" role="group" aria-label="Biểu đồ radar sự kiện hai chiều">
-      <svg viewBox="0 0 540 250" className="h-auto max-h-[290px] w-full" role="group" aria-labelledby="event-radar-plot-title event-radar-plot-desc">
+    {/* T-040 #15: SVG co theo viewBox 540 → chữ 11 đơn vị chỉ còn ~7px ở 390px. Giữ tối thiểu 540px, cuộn ngang trong khung (trang không tràn). */}
+    <div className="mt-3 w-full overflow-x-auto" role="group" aria-label="Biểu đồ radar sự kiện hai chiều" data-testid="event-radar-plot-scroll">
+      <svg viewBox="0 0 540 250" className="h-auto max-h-[290px] w-full min-w-[540px]" role="group" aria-labelledby="event-radar-plot-title event-radar-plot-desc">
         <title id="event-radar-plot-title">Mức chú ý heuristic theo số nguồn ghi nhận</title>
         <desc id="event-radar-plot-desc">Trục ngang là số nguồn ghi nhận, trục dọc là mức chú ý heuristic từ thấp đến cao. Kích thước điểm phản ánh độ mới tương đối.</desc>
         <defs><linearGradient id="radar-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#111821"/><stop offset="1" stopColor="#07111f"/></linearGradient></defs>
@@ -163,9 +166,11 @@ function RadarPlot({ events, selectedId, onSelect }: {
 }
 
 /** `initialTicker` (B5, FEATURE_IMPACT_V2): mở sẵn bộ lọc theo mã đang chọn ở Tác động; để trống = y như main. */
-export default function EventRadarPanel({ onAnalyzeEvent, initialTicker }: { onAnalyzeEvent?: (event: EventRadarEvent) => void; initialTicker?: string | null } = {}) {
+export default function EventRadarPanel({ onAnalyzeEvent, initialTicker, onTickerFilterChange }: { onAnalyzeEvent?: (event: EventRadarEvent) => void; initialTicker?: string | null; onTickerFilterChange?: (ticker: string | null) => void } = {}) {
   const [tickerInput, setTickerInput] = useState(initialTicker ?? "");
   const [tickerFilter, setTickerFilter] = useState(initialTicker ?? "");
+  // T-040 #2: báo bộ lọc hiện hành cho EventRadarWorkspace (chỉ khi được truyền).
+  useEffect(() => { onTickerFilterChange?.(tickerFilter || null); }, [tickerFilter, onTickerFilterChange]);
   const [category, setCategory] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [refreshingSources, setRefreshingSources] = useState(false);

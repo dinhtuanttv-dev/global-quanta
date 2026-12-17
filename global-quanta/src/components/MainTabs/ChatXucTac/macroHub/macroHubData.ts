@@ -109,12 +109,16 @@ export interface ProvRow { k: string; v: string; warn?: boolean }
 export function provenanceRows(t: PulseTile, l: MacroLiveSeries | undefined, asOf: string | undefined): ProvRow[] {
   const change = t.deltaUnit === "pp" ? "chênh điểm % so với tháng trước (đ%)" : "% so với tháng trước";
   const rows: ProvRow[] = [
-    { k: "Nguồn số tháng", v: l?.last?.source ?? "Chưa có thông tin nguồn" },
+    l?.last?.source && l.last.period && l.last.period !== t.period
+      ? { k: "Nguồn số tháng", v: `${l.last.source} (nguồn ghi kỳ ${fmtPeriod(l.last.period)}, thẻ đang hiện ${fmtPeriod(t.period)} — chưa đối chiếu được)`, warn: true }
+      : { k: "Nguồn số tháng", v: l?.last?.source ?? "Chưa có thông tin nguồn" },
     { k: "Kỳ đang hiện", v: `tháng ${fmtPeriod(t.period)} (đã đóng)${t.stale ? ` — cũ hơn ${STALE_AFTER_MONTHS} tháng` : ""}`, warn: t.stale },
     { k: "Đơn vị · so sánh", v: `${t.sub}${t.unit ? ` · ${t.unit}` : ""} · ${change}` },
   ];
   if (l?.release) rows.push({ k: "Kỳ tới", v: `${fmtPeriod(l.release.nextPeriod)} dự kiến ${fmtDay(l.release.expected)}${l.overdue ? ` — chậm ${l.release.overdueDays} ngày` : ""}`, warn: l.overdue });
-  if (l?.live) rows.push({ k: "Giá ngày", v: `${l.live.source} · ${fmtDay(l.live.date)} · so cuối tháng ${fmtPeriod(l.live.closedPeriod)}` });
+  // T-040 #6: cùng điều kiện với thẻ — chỉ mô tả giá ngày khi nó so với đúng tháng thẻ đang hiện.
+  if (l?.live && l.live.closedPeriod === t.period) rows.push({ k: "Giá ngày", v: `${l.live.source} · ${fmtDay(l.live.date)} · so cuối tháng ${fmtPeriod(l.live.closedPeriod)}` });
+  else if (l?.live) rows.push({ k: "Giá ngày", v: `không hiện: giá ngày so với tháng ${fmtPeriod(l.live.closedPeriod)}, thẻ đang hiện tháng ${fmtPeriod(t.period)} — hai nguồn lệch kỳ`, warn: true });
   else if (l?.liveError) rows.push({ k: "Giá ngày", v: `lỗi: ${l.liveError}`, warn: true });
   if (asOf) rows.push({ k: "Cập nhật chuỗi", v: fmtDay(asOf.slice(0, 10)) + "/" + asOf.slice(0, 4) });
   rows.push({ k: "Giới hạn", v: "Mô tả bối cảnh. Tăng/giảm tự nó không phải tốt/xấu; không phải tín hiệu mua bán." });

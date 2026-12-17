@@ -47,7 +47,20 @@ export default function ChatXucTacTab() {
   const onSel = useCallback((s: ImpactSelection) => setSel(s), []);
   // Chỉ nút "Xem mọi tin của mã" mới điền sẵn mã cho Radar; mở tab Radar thường thì như main.
   const [radarTicker, setRadarTicker] = useState<string | null>(null);
-  const pickSubTab = (t: SubTab) => { setRadarTicker(null); setActiveSubTab(t); };
+  // T-040 #1: nút từ Tổng quan (lịch đầy đủ / mọi tin) luôn mở phần danh sách Radar, không theo phần "chuyên sâu" đã nhớ.
+  const [radarForce, setRadarForce] = useState<null | "list" | "calendar">(null);
+  const pickSubTab = (t: SubTab) => { setRadarTicker(null); setRadarForce(null); setActiveSubTab(t); };
+  const openRadar = (focus: "list" | "calendar") => { setRadarTicker(null); setRadarForce(focus); setActiveSubTab("radar"); };
+  useEffect(() => {
+    if (activeSubTab !== "radar" || radarForce !== "calendar") return;
+    // Lịch đã lên đầu (extraFirst) nên vị trí không bị nội dung tải sau đẩy lệch: cuộn tới lịch (trang có thể đang cuộn sâu từ Tổng quan) + chuyển tiêu điểm.
+    const id = window.requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>('[data-testid="macro-calendar-full"]');
+      el?.scrollIntoView?.({ block: "start" });
+      el?.focus?.({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [activeSubTab, radarForce]);
   const askAi = (question: string) => { setSeed(question); setActiveSubTab("chat"); };
 
   return (
@@ -56,11 +69,11 @@ export default function ChatXucTacTab() {
 
       <section id={`chat-xuc-tac-${activeSubTab}-panel`} role="tabpanel" aria-labelledby={`chat-xuc-tac-${activeSubTab}-tab`} tabIndex={0} className="flex min-w-0 flex-col gap-3">
         {/* X2: API vĩ mô chạy trên Market Gateway (/api/macro/*) */}
-        {activeSubTab === "macro" && <MacroHub onOpenRadar={() => pickSubTab("radar")} onOpenModel={() => pickSubTab("model")} />}
+        {activeSubTab === "macro" && <MacroHub onOpenRadar={() => openRadar("list")} onOpenCalendar={() => openRadar("calendar")} onOpenModel={() => pickSubTab("model")} />}
         {activeSubTab === "model" && <MacroModels />}
-        {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} onOpenRadar={() => { setRadarTicker(sel.ticker); setActiveSubTab("radar"); }} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
+        {activeSubTab === "impact" && (impactV2 ? <ImpactWorkspace onAsk={askAi} sel={sel} onSel={onSel} onOpenRadar={() => { setRadarForce(null); setRadarTicker(sel.ticker); setActiveSubTab("radar"); }} /> : <><ImpactBoard onAsk={askAi} /><CatalystImpactSection /></>)}
         {/* Event Radar: tổng hợp tin & công bố gắn nguồn, phân tích phản ứng H1 + sự kiện trong nước (chuyển từ tab con xúc tác cũ) */}
-        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<><MacroCalendarFull /><CatalystEventsSection /></>} initialTicker={impactV2 ? radarTicker : undefined} />}
+        {activeSubTab === "radar" && <EventRadarWorkspace radarExtra={<><MacroCalendarFull /><CatalystEventsSection /></>} initialTicker={impactV2 ? radarTicker : undefined} forceRadar={radarForce != null} extraFirst={radarForce === "calendar"} />}
         {/* X4/Z2: Claude hoặc Gemini + công cụ vĩ mô, thế giới, ngành ICB (Gateway) & xúc tác (snapshot engine) */}
         {activeSubTab === "chat" && <CatalystChatPanel seedQuestion={seed} onSeedConsumed={() => setSeed(null)} />}
       </section>
