@@ -190,6 +190,10 @@
 .q-ui .q-glass .q-subtabs.q-subtabs-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
 .q-ui .q-glass .q-subtabs.q-subtabs-scroll::-webkit-scrollbar { display: none; }
 .q-ui .q-glass .q-subtabs.q-subtabs-scroll .q-subtab { flex: 0 0 auto; }
+/* T41-1: lớp tự chọn của GlassSubtabs revealActive (chỉ tab Vĩ mô) — mép mờ báo còn tab khi thanh cuộn ngang. Không đổi quy tắc có sẵn. */
+.q-ui .q-glass .q-subtabs.q-subtabs-reveal[data-more-right="1"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.q-ui .q-glass .q-subtabs.q-subtabs-reveal[data-more-left="1"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.q-ui .q-glass .q-subtabs.q-subtabs-reveal[data-more-left="1"][data-more-right="1"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
 .q-subtab-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: 0 0 auto; opacity: 0.72; }
 .q-subtab-icon > svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .q-subtab[aria-selected="true"] .q-subtab-icon { opacity: 1; }

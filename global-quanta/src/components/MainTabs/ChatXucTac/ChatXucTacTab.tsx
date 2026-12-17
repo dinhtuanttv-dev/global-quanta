@@ -65,7 +65,8 @@ export default function ChatXucTacTab() {
 
   return (
     <GlassTabShell className="cxt-root" testId="macro-tab-root">
-      <GlassSubtabs ariaLabel="Chất xúc tác" idPrefix="chat-xuc-tac" value={activeSubTab} onChange={pickSubTab} items={SUB_TABS} />
+      {/* T41-1: chỉ tab Vĩ mô bật revealActive — 4 tab khác dùng GlassSubtabs giữ nguyên. */}
+      <GlassSubtabs ariaLabel="Chất xúc tác" idPrefix="chat-xuc-tac" value={activeSubTab} onChange={pickSubTab} items={SUB_TABS} revealActive />
 
       <section id={`chat-xuc-tac-${activeSubTab}-panel`} role="tabpanel" aria-labelledby={`chat-xuc-tac-${activeSubTab}-tab`} tabIndex={0} className="flex min-w-0 flex-col gap-3">
         {/* X2: API vĩ mô chạy trên Market Gateway (/api/macro/*) */}

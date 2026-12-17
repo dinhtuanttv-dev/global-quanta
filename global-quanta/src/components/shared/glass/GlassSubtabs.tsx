@@ -1,6 +1,6 @@
 // Thanh tab con chuẩn (PR-0): biểu tượng thay số thứ tự, viên thuốc trong .q-glass, một dòng cuộn ngang khi chật,
 // bàn phím ←/→/Home/End theo mẫu WAI-ARIA tabs (kích hoạt ngay khi chuyển).
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export interface GlassSubtabItem<T extends string> {
   id: T;
@@ -24,13 +24,49 @@ export interface GlassSubtabsProps<T extends string> {
   testId?: string;
   /** Rê chuột / focus vào một tab (ví dụ tải trước dữ liệu). */
   onHover?: (id: T) => void;
+  /**
+   * T41-1 (tự chọn, MẶC ĐỊNH TẮT): khi thanh tab chật (điện thoại), tự cuộn ngang để tab đang chọn hiện trọn + mép mờ báo còn tab.
+   * Chỉ chỉnh `scrollLeft` của thanh (không scrollIntoView → trang không cuộn dọc). Tắt = DOM/hành vi y như trước (test khoá trong glass.test.tsx).
+   */
+  revealActive?: boolean;
 }
+
+const REVEAL_PAD = 12;
 
 export function glassTabId(idPrefix: string, id: string) { return `${idPrefix}-${id}-tab`; }
 export function glassPanelId(idPrefix: string, id: string) { return `${idPrefix}-${id}-panel`; }
 
-export function GlassSubtabs<T extends string>({ items, value, onChange, ariaLabel, idPrefix, rightSlot, className, testId, onHover }: GlassSubtabsProps<T>) {
+export function GlassSubtabs<T extends string>({ items, value, onChange, ariaLabel, idPrefix, rightSlot, className, testId, onHover, revealActive }: GlassSubtabsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // Mép mờ: chỉ cập nhật thuộc tính data-more-* khi revealActive bật.
+  const syncEdges = useCallback(() => {
+    const el = listRef.current;
+    if (!revealActive || !el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    el.dataset.moreLeft = el.scrollLeft > 1 ? "1" : "0";
+    el.dataset.moreRight = el.scrollLeft < max - 1 ? "1" : "0";
+  }, [revealActive]);
+  const activeIndex = items.findIndex((it) => it.id === value);
+  useEffect(() => {
+    if (!revealActive) return; // mặc định: không làm gì
+    const el = listRef.current;
+    const btn = refs.current[activeIndex];
+    if (!el || !btn) return;
+    const reveal = () => {
+      const lr = el.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
+      const left = br.left - lr.left + el.scrollLeft;
+      const right = left + br.width;
+      if (left - REVEAL_PAD < el.scrollLeft) el.scrollLeft = Math.max(0, left - REVEAL_PAD);
+      else if (right + REVEAL_PAD > el.scrollLeft + el.clientWidth) el.scrollLeft = right + REVEAL_PAD - el.clientWidth;
+      syncEdges();
+    };
+    reveal();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reveal) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [revealActive, activeIndex, syncEdges]);
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const n = items.length;
     let next = -1;
@@ -44,7 +80,8 @@ export function GlassSubtabs<T extends string>({ items, value, onChange, ariaLab
     refs.current[next]?.focus();
   };
   const list = (
-    <div role="tablist" aria-label={ariaLabel} className={["q-subtabs", "q-subtabs-scroll", className ?? ""].filter(Boolean).join(" ")} data-testid={testId}>
+    <div role="tablist" aria-label={ariaLabel} className={["q-subtabs", "q-subtabs-scroll", revealActive ? "q-subtabs-reveal" : "", className ?? ""].filter(Boolean).join(" ")} data-testid={testId}
+      ref={revealActive ? listRef : undefined} onScroll={revealActive ? syncEdges : undefined}>
       {items.map((it, i) => {
         const sel = it.id === value;
         return (
