@@ -24,7 +24,7 @@ export default function ForensicScoreBadge({ forensic }: Props) {
     <div style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 8, padding: 10 }}>
       {forensic.fundamentalSentimentConflict && (
         <div style={{
-          fontSize: 10.5, fontWeight: 700, color: "#fbbf24", background: "rgba(251,191,36,0.1)",
+          fontSize: 11, fontWeight: 700, color: "#fbbf24", background: "rgba(251,191,36,0.1)",
           border: "1px solid rgba(251,191,36,0.3)", borderRadius: 6, padding: "5px 8px", marginBottom: 8,
         }}>
           ⚠ Tin tích cực nhưng nền tảng tài chính suy yếu

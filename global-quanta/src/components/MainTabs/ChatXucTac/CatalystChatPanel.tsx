@@ -77,7 +77,7 @@ export function LaneView({ t, showHeader, headerLabel }: { t: Lane; showHeader: 
   return (
     <div style={{ minWidth: 0 }} data-testid={`lane-${t.provider}`}>
       {showHeader && (
-        <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "var(--q-accent, #4f8ef7)", marginBottom: 4 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "var(--q-text-2)", marginBottom: 4 }}>
           {headerLabel ?? PROVIDER_VI[t.provider]}{t.model ? <span style={{ color: "var(--text-tertiary)", fontWeight: 400, textTransform: "none" }}> · {t.model}</span> : null}
         </div>
       )}
@@ -85,7 +85,7 @@ export function LaneView({ t, showHeader, headerLabel }: { t: Lane; showHeader: 
       {t.tools.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: "0 0 6px" }}>
           {t.tools.map((r) => (
-            <span key={r.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, padding: "2px 7px", borderRadius: 10, border: "1px solid var(--border)", color: r.result && !r.result.ok ? "var(--negative, #f87171)" : "var(--text-tertiary)" }}>
+            <span key={r.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, padding: "2px 7px", borderRadius: 10, border: "1px solid var(--border)", color: r.result && !r.result.ok ? "var(--negative, #f87171)" : "var(--text-tertiary)" }}>
               {r.result ? <Wrench size={10} /> : <Loader2 size={10} style={{ opacity: 0.6 }} />}
               {toolLabel(r.name)}{r.result && !r.result.ok ? " · lỗi" : ""}
             </span>
@@ -101,7 +101,7 @@ export function LaneView({ t, showHeader, headerLabel }: { t: Lane; showHeader: 
       )}
       {t.error && <Banner tone="warn">{t.error}</Banner>}
       {t.done && !t.error && (
-        <div style={{ fontSize: 10, color: "var(--text-tertiary)", marginTop: 4 }}>
+        <div style={{ fontSize: 11, color: "var(--text-tertiary)", marginTop: 4 }}>
           Thông tin tham khảo, không phải khuyến nghị đầu tư.{t.fallback ? " (Trả lời bởi mô hình dự phòng.)" : ""}
         </div>
       )}
@@ -195,7 +195,7 @@ export default function CatalystChatPanel({ seedQuestion, onSeedConsumed, sugges
         <div role="group" aria-label="Mô hình AI" style={{ display: "flex", gap: 4 }}>
           {MODES.map((m) => (
             <button key={m.id} type="button" title={m.title} aria-pressed={mode === m.id} disabled={busy} onClick={() => setMode(m.id)}
-              style={{ fontSize: 10.5, fontWeight: 700, padding: "3px 9px", borderRadius: 6, border: 0, cursor: busy ? "default" : "pointer",
+              style={{ fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 6, border: 0, cursor: busy ? "default" : "pointer",
                 background: mode === m.id ? "var(--q-accent-soft)" : "rgba(148,163,184,0.06)", color: mode === m.id ? "var(--q-text)" : "var(--text-secondary)" }}>
               {m.label}
             </button>
@@ -246,7 +246,7 @@ export default function CatalystChatPanel({ seedQuestion, onSeedConsumed, sugges
             <Square size={14} />
           </button>
         ) : (
-          <button type="button" onClick={() => void ask(input)} disabled={!input.trim()} aria-label="Gửi" style={{ height: 38, width: 38, borderRadius: 8, border: 0, background: "var(--q-accent, #4f8ef7)", color: "var(--bg-base, #0a0d12)", cursor: input.trim() ? "pointer" : "default", opacity: input.trim() ? 1 : 0.5, display: "grid", placeItems: "center" }}>
+          <button type="button" onClick={() => void ask(input)} disabled={!input.trim()} aria-label="Gửi" style={{ height: 38, width: 38, borderRadius: 8, border: 0, background: "rgba(255,255,255,0.08)", color: "var(--q-text)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.18)", outline: "1px solid var(--q-line-2, rgba(255,255,255,0.12))", cursor: input.trim() ? "pointer" : "default", opacity: input.trim() ? 1 : 0.5, display: "grid", placeItems: "center" }}>
             <Send size={14} />
           </button>
         )}

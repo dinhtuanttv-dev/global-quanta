@@ -11,7 +11,7 @@ export default function ScoreExplanationPanel({ explanation }: Props) {
       </p>
       {explanation.topContributors.map((c) => (
         <div key={c.factor} style={{ marginBottom: 8 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, marginBottom: 3 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 3 }}>
             <span style={{ color: "var(--text-secondary)" }}>{c.factor}</span>
             <span style={{ color: "var(--text-tertiary)" }}>{Math.round(c.weight * 100)}%</span>
           </div>
@@ -21,7 +21,7 @@ export default function ScoreExplanationPanel({ explanation }: Props) {
               background: c.direction === "positive" ? "var(--positive)" : "var(--negative)",
             }} />
           </div>
-          <p style={{ fontSize: 10, color: "var(--text-tertiary)", margin: 0 }}>{c.detail}</p>
+          <p style={{ fontSize: 11, color: "var(--text-tertiary)", margin: 0 }}>{c.detail}</p>
         </div>
       ))}
     </div>

@@ -33,7 +33,7 @@ export function classifyQuery(raw: string, sectorNames: string[]): { ticker: str
 
 function Chip({ label, onClear, testId }: { label: string; onClear: () => void; testId: string }) {
   return (
-    <span data-testid={testId} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px]" style={{ background: "var(--q-accent-soft)", border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>
+    <span data-testid={testId} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]" style={{ background: "var(--q-accent-soft)", border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>
       {label}
       <button type="button" aria-label={`Bỏ ${label}`} onClick={onClear} className="inline-flex" style={{ color: "var(--q-text-2)" }}><X className="w-3 h-3" /></button>
     </span>
@@ -83,8 +83,8 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
   return (
     <div className="tw-scope space-y-3" data-testid="impact-workspace">
       <div>
-        <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
-        <p className="text-[10px]" style={muted}>Một ô tìm cho cả mã và ngành. Gõ mã (VD HPG) để xem tác động lên mã đó; gõ tên ngành (VD ngân hàng) để lọc bảng ngành và thẻ xúc tác.</p>
+        <p className="text-[11px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Tác động tới ngành & cổ phiếu Việt Nam</p>
+        <p className="text-[11px]" style={muted}>Một ô tìm cho cả mã và ngành. Gõ mã (VD HPG) để xem tác động lên mã đó; gõ tên ngành (VD ngân hàng) để lọc bảng ngành và thẻ xúc tác.</p>
       </div>
 
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2" role="search">
@@ -94,8 +94,8 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
             placeholder="Mã cổ phiếu hoặc tên ngành — VD HPG, ngân hàng" aria-label="Tìm mã cổ phiếu hoặc ngành"
             className="flex-1 min-w-0 bg-transparent text-[11.5px]" style={{ color: "var(--text-primary)", outline: "none", border: 0 }} />
         </label>
-        <button type="submit" className="rounded-lg px-3 py-1.5 text-[11px] font-bold" style={{ background: "var(--q-accent-strong, #4f8ef7)", color: "#0b1220" }}>Tìm</button>
-        {(sel.ticker || sel.icb || sel.query) && <button type="button" onClick={clearAll} className="text-[10.5px] underline" style={muted}>Bỏ chọn</button>}
+        <button type="submit" className="ta-btn-metal" data-testid="impact-search-submit" style={{ height: 34, padding: "0 18px", fontSize: 12 }}>Tìm</button>
+        {(sel.ticker || sel.icb || sel.query) && <button type="button" onClick={clearAll} className="text-[11px] underline" style={muted}>Bỏ chọn</button>}
       </form>
       {(sel.ticker || sel.icb || sel.query) && (
         <div className="flex flex-wrap gap-1.5" data-testid="impact-selection">
@@ -122,27 +122,27 @@ export default function ImpactWorkspace({ onAsk, sel, onSel, onOpenRadar }: { on
             <StockLookup onAsk={onAsk} commodityPct={inp.commodityPct} catalyst={inp.snapshot?.tickerImpacts ?? {}} ticker={sel.ticker} title={`Mã đang chọn · ${sel.ticker}`} testId="impact-selected" onResult={onResult} />
             <ConsensusStrip ticker={sel.ticker} />
             <ReactionPanel ticker={sel.ticker} />
-            {onOpenRadar && <button type="button" data-testid="impact-open-radar" onClick={onOpenRadar} className="rounded-lg px-2.5 py-1 text-[10.5px] font-bold" style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>Xem mọi tin của {sel.ticker} trên Event Radar →</button>}
+            {onOpenRadar && <button type="button" data-testid="impact-open-radar" onClick={onOpenRadar} className="rounded-lg px-2.5 py-1 text-[11px] font-bold" style={{ border: "1px solid var(--q-accent-line)", color: "var(--q-text)" }}>Xem mọi tin của {sel.ticker} trên Event Radar →</button>}
             <section className="rounded-xl p-3" data-testid="impact-layers" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
               <StockImpactCard ticker={sel.ticker} />
             </section>
           </div>
-        : <p className="text-[10.5px] rounded-lg px-3 py-2" data-testid="impact-selected-empty" style={{ ...muted, border: "1px dashed rgba(148,163,184,0.2)" }}>Chưa chọn mã — gõ một mã vào ô tìm để xem ngành, phơi nhiễm, hàng hoá và chất xúc tác của mã.</p>}
+        : <p className="text-[11px] rounded-lg px-3 py-2" data-testid="impact-selected-empty" style={{ ...muted, border: "1px dashed rgba(148,163,184,0.2)" }}>Chưa chọn mã — gõ một mã vào ô tìm để xem ngành, phơi nhiễm, hàng hoá và chất xúc tác của mã.</p>}
 
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chế độ bảng ngành">
         {([["table", "Bảng ngành ICB"], ["heat", "Bản đồ nhiệt xúc tác"]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={sectorMode === id} data-testid={`impact-sector-mode-${id}`} onClick={() => setSectorMode(id)}
-            className="rounded-full px-2.5 py-0.5 text-[10.5px] font-bold"
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
             style={sectorMode === id ? { background: "var(--q-accent-soft)", border: "1px solid var(--q-accent-line)", color: "var(--q-text)" } : { border: "1px solid var(--border)", color: "var(--text-secondary)" }}>{label}</button>
         ))}
-        {!taxonomy && <span className="text-[10.5px]" style={muted}>Đang tải phân ngành — cột xúc tác tạm dùng nhóm thành phần lớn.</span>}
-        {full && full.unmatched.length > 0 && <span className="text-[10.5px]" data-testid="impact-unmatched" style={muted} title={full.unmatched.join(", ")}>{full.unmatched.length} mã có tín hiệu nhưng không thuộc 22 ngành của bảng.</span>}
+        {!taxonomy && <span className="text-[11px]" style={muted}>Đang tải phân ngành — cột xúc tác tạm dùng nhóm thành phần lớn.</span>}
+        {full && full.unmatched.length > 0 && <span className="text-[11px]" data-testid="impact-unmatched" style={muted} title={full.unmatched.join(", ")}>{full.unmatched.length} mã có tín hiệu nhưng không thuộc 22 ngành của bảng.</span>}
       </div>
       {sectorMode === "table"
         ? <SectorBoardCard inp={inp} onAsk={onAsk} onOpen={() => {}} filter={filter} selectedIcb={sel.icb} catOf={full?.byIcb}
             onPick={(icb) => onSel({ ...sel, icb: sel.icb === icb ? null : icb })} />
         : <div data-testid="impact-heatmap"><CatalystHeatmap cells={heatCells} /></div>}
-      {filter && sectorMode === "table" && <p className="text-[10.5px]" data-testid="impact-sector-filter-note" style={muted}>{shown ? `${shown}/${rows.length} ngành khớp “${sel.query}”.` : `Không có ngành ICB khớp “${sel.query}”.`}</p>}
+      {filter && sectorMode === "table" && <p className="text-[11px]" data-testid="impact-sector-filter-note" style={muted}>{shown ? `${shown}/${rows.length} ngành khớp “${sel.query}”.` : `Không có ngành ICB khớp “${sel.query}”.`}</p>}
       {sel.icb && <SectorDetail icb={sel.icb} name={icbName(sel.icb)} data={full?.byIcb.get(sel.icb)} constituents={constituentsOf(sel.icb)}
         onPickTicker={pickTicker} canOpenWorld={inp.wsRows.has(sel.icb)} onOpenWorld={() => setOpen(sel.icb)} onClose={() => onSel({ ...sel, icb: null })} />}
       {open && drawerRow && <WorldSectorDrawer icb={open} row={drawerRow} onClose={() => setOpen(null)} />}

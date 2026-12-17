@@ -28,9 +28,9 @@ export default function CatalystHeatmap({ cells }: { cells: HeatmapCell[] }) {
         <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 420 }}>
           <thead>
             <tr>
-              <th style={{ textAlign: "left", fontSize: 10, color: "var(--text-tertiary)", padding: "4px 8px" }}>Ngành</th>
+              <th style={{ textAlign: "left", fontSize: 11, color: "var(--text-tertiary)", padding: "4px 8px" }}>Ngành</th>
               {GROUPS.map((g) => (
-                <th key={g} style={{ fontSize: 10, color: "var(--text-tertiary)", padding: "4px 8px", textAlign: "center" }}>{g}</th>
+                <th key={g} style={{ fontSize: 11, color: "var(--text-tertiary)", padding: "4px 8px", textAlign: "center" }}>{g}</th>
               ))}
             </tr>
           </thead>
@@ -50,7 +50,7 @@ export default function CatalystHeatmap({ cells }: { cells: HeatmapCell[] }) {
                       }}>
                         {cell.cardCount === 0 ? "-" : (cell.avgImpact > 0 ? "+" : "") + cell.avgImpact.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                         {cell.cardCount > 0 && (
-                          <div style={{ fontSize: 10, fontWeight: 400, opacity: 0.7, marginTop: 2 }}>{cell.cardCount} tin</div>
+                          <div style={{ fontSize: 11, fontWeight: 400, opacity: 0.7, marginTop: 2 }}>{cell.cardCount} tin</div>
                         )}
                       </div>
                     </td>
@@ -61,7 +61,7 @@ export default function CatalystHeatmap({ cells }: { cells: HeatmapCell[] }) {
           </tbody>
         </table>
       </div>
-      <p style={{ fontSize: 10, color: "var(--text-tertiary)", marginTop: 8 }}>
+      <p style={{ fontSize: 11, color: "var(--text-tertiary)", marginTop: 8 }}>
         Màu đậm = tác động mạnh hơn (xanh: tích cực, đỏ: tiêu cực). Số trong ô là <b>điểm</b> tác động có dấu trung bình của các thẻ (netSignedImpact), không phải % thay đổi giá.
       </p>
     </div>

@@ -46,26 +46,26 @@ export default function CatalystCardRow({ card, onOpenAnalysis }: Props) {
             {card.ticker}
           </button>
         ) : <span style={{ fontWeight: 700, fontSize: 12.5 }}>{card.ticker}</span>}
-        <span style={{ fontSize: 10, color: isBenefit ? "var(--positive)" : "var(--negative)", fontWeight: 600 }}>
+        <span style={{ fontSize: 11, color: isBenefit ? "var(--positive)" : "var(--negative)", fontWeight: 600 }}>
           {isBenefit ? "Tích cực" : "Tiêu cực"}
         </span>
         <TrustScoreBadge trustScore={card.trustScore} />
         {card.isConflicted && (
-          <span style={{ fontSize: 10, color: "#fbbf24", fontWeight: 700 }}>⚠ Mâu thuẫn tín hiệu</span>
+          <span style={{ fontSize: 11, color: "#fbbf24", fontWeight: 700 }}>⚠ Mâu thuẫn tín hiệu</span>
         )}
         {/* MOI (2026-09-11): chi hien khi that su "buy" - du lieu that tu ban
             tin HOSE hang ngay (Top 5 CP mua rong). KHONG hien badge "sell"
             vi ban tin HOSE khong cong bo danh sach ban rong tuong ung -
             "none" nghia la KHONG CO TIN HIEU RO RANG, khong phai "dang ban". */}
         {card.foreignFlowDirection === "buy" && (
-          <span style={{ fontSize: 10, color: "#60a5fa", fontWeight: 700, background: "rgba(96,165,250,0.12)", padding: "1px 6px", borderRadius: 8 }}>
+          <span style={{ fontSize: 11, color: "#60a5fa", fontWeight: 700, background: "rgba(96,165,250,0.12)", padding: "1px 6px", borderRadius: 8 }}>
             🌐 Khối ngoại mua ròng
           </span>
         )}
         <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700 }}>{card.compositeScore}</span>
       </div>
       <p style={{ fontSize: 11, color: "var(--text-secondary)", margin: 0 }}>{card.sourceTitle}</p>
-      <div style={{ display: "flex", gap: 8, fontSize: 10, color: "var(--text-tertiary)", flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 8, fontSize: 11, color: "var(--text-tertiary)", flexWrap: "wrap", alignItems: "center" }}>
         <span>{HORIZON_LABEL[card.horizon] ?? card.horizon}</span>
         <span title={card.priceInStatus === "not_reflected" ? "Engine cũng xếp vào mục này khi thiếu dữ liệu giá 3 tháng (RS3M) — không chắc là giá chưa phản ánh." : undefined}>{PRICE_IN_LABEL[card.priceInStatus] ?? card.priceInStatus}{card.priceInStatus === "not_reflected" ? "*" : ""}</span>
         <span>Xác nhận chéo: {card.corroborationCount} nguồn</span>
@@ -79,7 +79,7 @@ export default function CatalystCardRow({ card, onOpenAnalysis }: Props) {
             onClick={() => onOpenAnalysis(card)}
             style={{
               marginLeft: "auto", display: "flex", alignItems: "center", gap: 4,
-              fontSize: 10, fontWeight: 700, color: "var(--q-text)",
+              fontSize: 11, fontWeight: 700, color: "var(--q-text)",
               background: "rgba(251,191,36,0.08)", border: "1px solid rgba(251,191,36,0.25)",
               borderRadius: 8, padding: "2px 8px", cursor: "pointer",
             }}
