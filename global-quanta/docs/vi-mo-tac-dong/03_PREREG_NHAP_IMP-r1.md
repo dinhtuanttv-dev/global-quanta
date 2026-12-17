@@ -1,6 +1,8 @@
 # 03 — IMP-r1 (BẢN NHÁP, CHƯA KHOÁ)
 
-> **Trạng thái:** bản nháp để chủ dự án đọc. Chưa có mã băm, chưa có mã chấm và chưa xem lợi suất nào. Sau khi bản này được duyệt, PR C-lite sẽ khoá các mục §2–§6: đưa vào `backend/src/market/research/impact/IMP-r1-prereg.md` kèm test khoá mã băm.
+> **17/12/2026:** bản khoá nằm ở [`backend/src/market/research/impact/IMP-r1-prereg.md`](../../backend/src/market/research/impact/IMP-r1-prereg.md) (mã băm trong `backend/test/impPrereg.test.js`). Ba câu hỏi §7 chốt theo đề xuất; bản khoá có thêm chi tiết bootstrap, hạt giống, ngành < 3 mã và biểu thức lọc. Khi bản khoá và tệp này khác nhau, **bản khoá thắng**.
+>
+> **Trạng thái cũ:** bản nháp để chủ dự án đọc. Chưa có mã băm, chưa có mã chấm và chưa xem lợi suất nào. Sau khi bản này được duyệt, PR C-lite sẽ khoá các mục §2–§6: đưa vào `backend/src/market/research/impact/IMP-r1-prereg.md` kèm test khoá mã băm.
 
 ## 1. Giả thuyết
 
