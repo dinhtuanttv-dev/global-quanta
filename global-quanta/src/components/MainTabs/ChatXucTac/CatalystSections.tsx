@@ -96,7 +96,7 @@ export function CatalystImpactSection() {
             </div>
             {filteredSectors.length === 0 && <p className="text-[12px]" style={{ color: "var(--q-text-3)" }}>Không tìm thấy kết quả phù hợp.</p>}
             <div>{filteredSectors.map((s) => <SectorCard key={s.sector} sector={s} />)}</div>
-            <UnmappedSectorsPanel />
+            <UnmappedSectorsPanel ingest={snapshot.ingestResult} />
           </CatalystErrorBoundary>
         )}
       </div>

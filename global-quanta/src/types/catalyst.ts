@@ -73,8 +73,12 @@ export interface MacroCalendarEvent {
   category: string;
 }
 
+/** Thống kê lượt chuyển Event Radar → đồ thị xúc tác (engine Q/radarEventsToGraph). Chỉ có số đếm — danh sách khoá ngành không được lưu. */
+export interface CatalystIngestResult { convertedCount: number; skippedCount: number; errorCount?: number; unmappedSectorCount: number; }
+
 export interface CatalystSnapshot {
   scannedAt: string;
+  ingestResult?: CatalystIngestResult;
   sectors: CatalystSector[];
   emerging: EmergingSourceSummary[];
   upMovers: MoverItem[];
