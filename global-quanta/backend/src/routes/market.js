@@ -2,6 +2,7 @@
 // Mọi response đều có `provenance` { source, asOf, isStale, fallbackReason }.
 
 import { getUserWatchlists, saveUserWatchlists } from "../market/watchlists/userWatchlists.js";
+import { handleBaselineRequest } from "../market/watchlists/watchlistBaseline.js";
 import { getUserChartState, normalizeChartSymbol, saveUserChartState } from "../market/watchlists/userChartState.js";
 import { getUserWorkspace, saveUserWorkspace } from "../market/watchlists/userWorkspace.js";
 import { getUserScreenerPrefs, saveUserScreenerPrefs } from "../market/watchlists/userScreenerPrefs.js";
@@ -568,6 +569,13 @@ router.get("/features", handle(async (req, res) => {
   res.json(getMarketRuntime().features ?? { cong0: true, cycle3d: false, journal: false });
 }));
 const gated = (res, rt, key) => { const g = featureGate(rt.features, key); if (g) res.status(g.status).json(g.body); return Boolean(g); };
+// C3 Số nền ngôi sao Danh mục (FEATURE_WATCHLIST_PULSE): KL TB20, ATR14%, F(m) theo sàn từ phiên đã đóng. Tắt -> 404; quá 60 mã -> 400.
+router.get("/watchlist/baseline", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  const r = await handleBaselineRequest({ features: rt.features, baselineService: rt.watchlistBaseline, query: req.query });
+  if (r.cacheControl) res.set("Cache-Control", r.cacheControl);
+  res.status(r.status).json(r.body);
+}));
 // Nhóm cổ phiếu NG-v1 (FEATURE_STOCK_GROUPS): job buildStockGroups 16:05 ghi KV; chưa có bản -> dựng một lần (khoá 10 phút). Chỉ đọc kho.
 router.get("/groups", handle(async (req, res) => {
   const rt = getMarketRuntime();
