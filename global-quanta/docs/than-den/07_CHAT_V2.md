@@ -90,8 +90,8 @@ Quy ước:
 | **A1** (#566, LIVE 16/12) | Tài liệu này, hai công tắc, hợp đồng thẻ + bảng nhãn + kiểm zod. Chưa đổi hành vi. | `backend/src/market/featureFlags.js`, `src/hooks/useMarketFeatures.ts`, `src/components/genie/core/cards.ts`, `core/types.ts` |
 | **A2** (#567, LIVE 16/12) | Gateway dựng thẻ mã và thẻ thị trường khi công tắc bật (chi tiết §7). | `backend/src/market/genie/cards.js` (mới), `genieService.js`, `server.js` |
 | **A3** (#568, LIVE 16/12, `FEATURE_GENIE_CHAT_V2=1`) | Bố cục hội thoại + thẻ + nút "Mở phân tích"; bỏ vòng sáng bậc C khi bật; sửa bảng nhãn khay điều ước (chi tiết §8). | `stage/GenieStage.tsx`, `stage/ChatThread.tsx`, `stage/AnswerCard.tsx` (mới), `genie.css` |
-| **A4** | Micro tiếng Việt (C8, R49), sau `FEATURE_GENIE_VOICE` (chi tiết §9). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
-| A5 | Ghim so sánh 2 thẻ, cảnh báo giá trên thẻ, gợi ý hỏi tiếp. | `stage/CompareCards.tsx`, `core/followUps.ts` (mới), `api.ts` |
+| **A4** (#569, LIVE 17/12, `FEATURE_GENIE_VOICE=1`) | Micro tiếng Việt (C8, R49), sau `FEATURE_GENIE_VOICE` (chi tiết §9). | `core/voice.ts`, `stage/VoiceButton.tsx` (mới) |
+| **A5** | Ghim so sánh 2 thẻ, cảnh báo giá trên thẻ, gợi ý hỏi tiếp (chi tiết §10). | `stage/CompareCards.tsx`, `stage/CardAlert.tsx`, `core/compare.ts`, `core/priceAlert.ts`, `core/followUps.ts` (mới), `api.ts` |
 | A6 | Hiệu năng điện thoại, huỷ lượt cũ, kiểm thử hồi quy, E2E. | `stage/scene.ts`, `api.ts`, `scripts/e2e/genie-chat.e2e.mjs` |
 
 **Ngân sách (ước tính, sẽ đo ở từng PR):**
@@ -185,3 +185,29 @@ Quy ước:
   - E2E `GENIE_VOICE=1`: bộ nhận dạng giả trong trình duyệt (đè cả hai tên, vì Chromium mới có sẵn `SpeechRecognition`). Kiểm: chưa ghi khi chưa bấm; lời báo lần đầu; bản nháp "FPT thế nào"; hiện mã; không tự gửi. `GENIE_V2=0` + `GENIE_VOICE=1`: không có nút micro.
   - E2E `E2E_REAL=1`: chạy trên bản prod với Gateway thật (tốn 4 lượt `/ask`).
 - **Bật trên prod:** cần câu cho phép riêng để đặt `FEATURE_GENIE_VOICE=1`. Gateway không cần mã mới; sau khi đặt biến phải `railway redeploy` (không đổi mã thì `railway up` bị bỏ qua).
+
+## 10. A5: so sánh, cảnh báo trên thẻ, gợi ý hỏi tiếp
+
+Cả ba chỉ có trong hội thoại Chat v2 (sau `FEATURE_GENIE_CHAT_V2`). Không đổi mã Gateway.
+
+- **So sánh (C9, R50):**
+  - Thẻ mã có nút "Ghim để so". Ghim theo mã, tối đa 2; bấm lại là bỏ ghim. Đủ 2 mã thì nút của mã thứ ba tắt kèm lý do.
+  - Ghim 1 mã: dòng nhắc ghim thêm. Ghim 2 mã cùng `asOf`: bảng so cùng trường ở đầu hội thoại (giá đóng cửa, vị trí, từng dòng thẻ theo `id`, rủi ro chính). Trường chỉ một thẻ có thì ô kia ghi "— không có trên thẻ này".
+  - Khác `asOf`: không có bảng, ghi rõ hai phiên và gợi ý hỏi lại.
+  - Không điểm tổng hợp, không xếp hạng, không tô màu "tốt hơn"; nhãn bằng chứng giữ bằng chữ ở từng ô.
+  - Ghim chỉ ở bộ nhớ khi sân khấu mở (C7), đóng là mất.
+- **Cảnh báo giá trên thẻ (C10):**
+  - Nút "Cảnh báo giá" trên thẻ mã. Chưa đăng nhập hoặc thẻ không có giá đóng cửa: nút tắt, ghi lý do.
+  - Gõ mức (kiểu Việt Nam: 100.000) → "Xem trước" → "Xác nhận". Chỉ bước Xác nhận mới ghi.
+  - Điều kiện `{ type: "level", side, price, close: true }`: máy chủ kiểm theo **giá đóng cửa** sau phiên, khớp với giá trên thẻ (giống PA4). Mức trên giá đóng cửa thì "đóng cửa ≥", dưới thì "đóng cửa ≤". Báo một lần.
+  - Chặn: mức trùng giá đóng cửa, cách quá ±50% (gõ nhầm chữ số), số lẻ / chữ.
+  - Lưu vào **cùng kho** với 🔔 Cảnh báo tab Kỹ thuật (`/api/market/elliott/alerts`). PUT thay cả danh sách nên đọc danh sách mới nhất ngay trước khi ghi; trùng thì không ghi; đủ số tối đa thì báo. Sau khi ghi, cập nhật bộ nhớ đệm của nút 🔔.
+- **Gợi ý hỏi tiếp (C11):**
+  - 2–3 câu dưới lượt cuối, dựng theo ý định câu vừa hỏi, mã vừa hỏi và khay điều ước. Mỗi câu khớp một ý định Gateway hiểu.
+  - Không gợi lại câu đã hỏi, không gợi lại chính mã vừa hỏi.
+  - Bấm chỉ điền vào ô hỏi, không tự gửi (không tốn lượt `/ask`).
+- **Sửa lỗi kèm (không phụ thuộc công tắc):** nút "Mở phân tích" / X / Esc đôi khi không đóng sân khấu. Nguyên nhân: hẹn giờ "đọc xong" (`SET idle`, người dùng) rơi vào 1,5 s khép lại thì kéo sân khấu dậy. Sửa: khi `returning` / `dormant`, máy trạng thái bỏ qua mọi `SET`; chỉ `SUMMON` đánh thức. Test lỗi trên mã cũ.
+- **Kiểm tra:**
+  - `core/a5.test.ts` 8 test, `stage/A5.test.tsx` 7 test, `api.alert.test.ts` 2 test, thêm 1 test máy trạng thái (lỗi trên mã cũ).
+  - Đã kiểm `sanitizeAlerts` của Gateway giữ nguyên cảnh báo do thẻ gửi (nhãn, `close: true`, id).
+  - E2E `GENIE_V2=1`: gợi ý chỉ điền ô hỏi; ghim VPL + VPI ra bảng so; cảnh báo xem trước chưa ghi, xác nhận ghi đúng 1 cảnh báo `close: true`. Kho cảnh báo trong E2E là kho giả trong bộ nhớ, kể cả `E2E_REAL=1`.

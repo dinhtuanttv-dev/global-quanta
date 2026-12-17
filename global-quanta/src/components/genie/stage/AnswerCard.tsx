@@ -1,8 +1,12 @@
 // Thẻ dữ liệu trong hội thoại (A3, docs/than-den/07 §3, R44–R48). Chỉ hiển thị số Gateway đã định dạng; không tính lại.
 // Nhãn bằng chứng luôn bằng chữ (không thu thành biểu tượng); nền thẻ không đổi màu theo tín hiệu (R45); độ mới luôn hiện (R48).
-import { TriangleAlert } from "lucide-react";
+import { Pin, PinOff, TriangleAlert } from "lucide-react";
 import { evidenceVi, freshnessVi, type CardRow, type GenieCard } from "../core/cards";
 import { ddmm } from "../core/lines";
+import { CardAlert } from "./CardAlert";
+
+/** A5: công cụ trên thẻ mã (chỉ ở hội thoại Chat v2): ghim so sánh + cảnh báo giá. */
+export interface CardTools { pinned: boolean; pinBlockedVi: string | null; onPin: () => void }
 
 const vnd = (x: number) => `${x.toLocaleString("vi-VN", { maximumFractionDigits: 0 })} đ`;
 const timeVi = (iso: string | null) => {
@@ -29,7 +33,7 @@ function Rows({ rows }: { rows: CardRow[] }) {
   );
 }
 
-export function AnswerCard({ card }: { card: GenieCard }) {
+export function AnswerCard({ card, tools }: { card: GenieCard; tools?: CardTools }) {
   const src = card.sources.map((s) => `${s.labelVi}${s.asOf ? ` (${ddmm(s.asOf)})` : ""}`).join(" · ");
   if (card.kind === "market") {
     return (
@@ -53,6 +57,18 @@ export function AnswerCard({ card }: { card: GenieCard }) {
       </div>
       <Rows rows={card.rows} />
       {card.risk && <div className="genie-risk" data-testid="genie-card-risk"><TriangleAlert aria-hidden /><span><b>Rủi ro chính:</b> {card.risk.textVi}</span></div>}
+      {tools && (
+        <div className="gn-card-tools">
+          <div className="gn-card-tool">
+            <button type="button" className="genie-btn" aria-pressed={tools.pinned} disabled={!tools.pinned && tools.pinBlockedVi != null} title={!tools.pinned ? tools.pinBlockedVi ?? undefined : undefined}
+              onClick={tools.onPin} data-testid={`genie-pin-${card.ticker}`}>
+              {tools.pinned ? <PinOff aria-hidden size={14} /> : <Pin aria-hidden size={14} />}<span>{tools.pinned ? "Bỏ ghim" : "Ghim để so"}</span>
+            </button>
+            {!tools.pinned && tools.pinBlockedVi && <small className="gn-card-why">{tools.pinBlockedVi}</small>}
+          </div>
+          <CardAlert ticker={card.ticker} close={card.close} asOf={card.asOf} />
+        </div>
+      )}
       <footer className="gn-card-src">Nguồn: {src}</footer>
     </article>
   );

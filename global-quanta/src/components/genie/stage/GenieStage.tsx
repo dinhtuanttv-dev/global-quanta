@@ -24,6 +24,8 @@ import { addTurn, settleTurn, type Turn } from "../core/thread";
 import { ChatThread } from "./ChatThread";
 import { VoiceButton } from "./VoiceButton";
 import { heardTickers } from "../core/voice";
+import { togglePin, type TickerCard } from "../core/compare";
+import { followUps } from "../core/followUps";
 
 const PREF = "gq:genie:prefs";
 // sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
@@ -44,6 +46,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [fromVoice, setFromVoice] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const turnSeq = useRef(0);
+  // A5 (C9, C11): thẻ ghim để so (tối đa 2, chỉ trong bộ nhớ khi sân khấu mở) + gợi ý hỏi tiếp cho lượt cuối.
+  const [pins, setPins] = useState<TickerCard[]>([]);
   const [sub, setSub] = useState<{ text: string; src?: string } | null>(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -244,6 +248,12 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const awake = isAwake(sm.state);
   // Đóng bảng phụ thì về hội thoại (Chat v2, đã có lượt hỏi) hoặc về khay điều ước như main.
   const home = chatV2 && turns.length ? "thread" : "wishes";
+  const lastTurn = turns[turns.length - 1];
+  const nextQs = useMemo(() => {
+    if (!lastTurn?.answer) return [];
+    const tk = lastTurn.cards.find((c) => c.kind === "ticker");
+    return followUps(lastTurn.answer, tk?.kind === "ticker" ? tk.ticker : null, turns.map((t) => t.question), wishes);
+  }, [lastTurn, turns, wishes]);
 
   return (
     <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="Thần Đèn ĐĂNG" data-testid="genie-stage" onPointerMove={onPointer}>
@@ -278,7 +288,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         {panel === "wishes" && awake && <WishTray doc={wishes} onOpen={openTicker} onDecision={() => guide("quyet-dinh")} />}
         {panel === "mood" && <MoodPanel mood={mood ?? null} />}
         {panel === "ledger" && <LedgerPanel doc={ledger ?? null} />}
-        {chatV2 && panel === "thread" && <ChatThread turns={turns} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)} />}
+        {chatV2 && panel === "thread" && <ChatThread turns={turns} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)}
+          extras={{ pins, onPin: (c) => setPins((l) => togglePin(l, c)), followUps: nextQs, onFollowUp: (f) => { setQ(f); setFromVoice(false); inputRef.current?.focus(); } }} />}
 
         <form className="genie-dock" onSubmit={submit}>
           <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setFromVoice(false); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}
