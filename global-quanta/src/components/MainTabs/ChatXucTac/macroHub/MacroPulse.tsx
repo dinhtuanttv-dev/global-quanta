@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import useSWR from "swr";
-import { fetchMarketJson } from "../../../../services/marketDataClient";
-import { buildPulseTiles, factorCoverage, fmtDay, fmtDelta, fmtPct, fmtPeriod, fmtValue, provenanceRows, releaseNote, sparkPath, type MacroLiveResponse, type MacroLiveSeries, type MacroSeriesResponse, type PulseTile } from "./macroHubData";
+import RetryAlert from "./RetryAlert";
+import { useMacroLive, useMacroSeries } from "./useMacroData";
+import { PULSE_TILES, buildPulseTiles, factorCoverage, fmtDay, fmtDelta, fmtPct, fmtPeriod, fmtValue, provenanceRows, releaseNote, sparkPath, type MacroLiveResponse, type MacroLiveSeries, type MacroSeriesResponse, type PulseTile } from "./macroHubData";
 
 function Tile({ t, l, asOf, liveDown }: { t: PulseTile; l?: MacroLiveSeries; asOf?: string; liveDown?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -46,14 +46,25 @@ function Tile({ t, l, asOf, liveDown }: { t: PulseTile; l?: MacroLiveSeries; asO
   );
 }
 
+/** T41-2: khung giữ chỗ cho chỉ số chưa có số liệu — không ước lượng, không ẩn; ghi độ phủ thật từ phản hồi. */
+function EmptyTile({ id, label, sub, row }: { id: string; label: string; sub: string; row?: MacroSeriesResponse["series"][number] }) {
+  const why = !row ? "Gateway không trả chuỗi này" : row.n === 0 ? "Nguồn chưa có số liệu tự động" : `Có ${row.n} điểm nhưng chưa có kỳ trong 25 tháng gần nhất`;
+  return (
+    <article className="ta-card-2 min-w-0 p-3" style={{ minHeight: 132 }} data-testid={`pulse-empty-${id}`} aria-label={`${label}: chưa có số liệu kỳ này`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <h4 className="text-[12px] font-semibold text-slate-100">{label}</h4>
+        <span className="text-[11px] text-slate-500">{sub}</span>
+      </div>
+      <p className="mt-3 text-[12px]" style={{ color: "var(--q-text-2)" }}>Chưa có số liệu kỳ này</p>
+      <p className="mt-1 text-[11px]" style={{ color: "var(--q-text-3)" }}>{why}. Không ước lượng thay thế.</p>
+    </article>
+  );
+}
+
 /** Nhịp vĩ mô: giá trị tháng đã đóng của các biến có số liệu thật + 24 tháng gần nhất. Tô màu trung tính: tăng/giảm tự nó không phải tốt/xấu. */
 export default function MacroPulse() {
-  const { data, error, isLoading } = useSWR<MacroSeriesResponse>(["macro-pulse"], () => fetchMarketJson<MacroSeriesResponse>("/api/macro/series", { tail: 25 }), {
-    revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 30 * 60_000, keepPreviousData: true,
-  });
-  const { data: liveDoc, error: liveErr } = useSWR<MacroLiveResponse>(["macro-live"], () => fetchMarketJson<MacroLiveResponse>("/api/macro/live"), {
-    revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 15 * 60_000, keepPreviousData: true,
-  });
+  const { data, error, isLoading, mutate } = useMacroSeries();
+  const { data: liveDoc, error: liveErr, mutate: mutateLive } = useMacroLive();
   const liveSeries = liveDoc && typeof liveDoc === "object" && "series" in liveDoc ? liveDoc.series : undefined;
   const overdue = liveDoc && Array.isArray(liveDoc.overdue) ? liveDoc.overdue : [];
   const tiles = buildPulseTiles(data);
@@ -67,10 +78,17 @@ export default function MacroPulse() {
           {data && <span className="text-[11px] text-slate-500" data-testid="pulse-coverage">Có số liệu tự động {cover.have}/{cover.total} biến · số chính là tháng đã đóng{liveSeries ? ", dòng “Hiện tại” là giá ngày mới nhất" : ""}</span>}
         </span>
       </div>
-      {error && <p role="alert" className="text-[11px] text-rose-300">Không tải được số liệu tháng: {error.message}</p>}
-      {liveErr && !liveDoc && <p role="status" className="mb-2 text-[11px] text-amber-200" data-testid="pulse-live-failed">Không tải được giá ngày: {liveErr.message}.{tiles.length > 0 ? " Số tháng đã đóng vẫn hiện bình thường." : ""}</p>}
+      {/* T41-2: lỗi = GlassAlert + Thử lại (gọi lại đúng khoá); còn bộ đệm thì nói rõ đang hiện dữ liệu lần trước. */}
+      {error && !data && <RetryAlert testId="pulse-error" title="Không tải được số liệu tháng" detail={error.message} onRetry={() => mutate?.()} />}
+      {error && data && <RetryAlert testId="pulse-refresh-error" title="Không cập nhật được số tháng — đang hiện dữ liệu lần trước" detail={error.message} onRetry={() => mutate?.()} />}
+      {liveErr && !liveDoc && <div className="mb-2"><RetryAlert testId="pulse-live-failed" title={`Không tải được giá ngày: ${liveErr.message}.${tiles.length > 0 ? " Số tháng đã đóng vẫn hiện bình thường." : ""}`} onRetry={() => mutateLive?.()} /></div>}
       {isLoading && !data && <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6" aria-busy="true">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 animate-pulse rounded-lg bg-white/[0.04]" />)}</div>}
-      {tiles.length > 0 && <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6">{tiles.map((t) => <Tile key={t.id} t={t} l={liveSeries?.[t.id]} asOf={data?.asOf} liveDown={!!liveErr && !liveDoc} />)}</div>}
+      {/* T41-2: khi đã có tài liệu, luôn giữ đủ 6 khung theo thứ tự cố định; chỉ số thiếu ghi "Chưa có số liệu kỳ này" + độ phủ. */}
+      {data && <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 2xl:grid-cols-6">{PULSE_TILES.map((def) => {
+        const t = tiles.find((x) => x.id === def.id);
+        return t ? <Tile key={def.id} t={t} l={liveSeries?.[def.id]} asOf={data.asOf} liveDown={!!liveErr && !liveDoc} />
+          : <EmptyTile key={def.id} id={def.id} label={def.label} sub={def.sub} row={data.series.find((s) => s.id === def.id)} />;
+      })}</div>}
       {cover.missing.length > 0 && <p className="mt-2 text-[11px] leading-relaxed text-slate-500" data-testid="pulse-missing">Chưa có nguồn mở cập nhật tự động: {cover.missing.join(", ")}. Các biến này không được ước lượng thay thế.</p>}
     </section>
   );
