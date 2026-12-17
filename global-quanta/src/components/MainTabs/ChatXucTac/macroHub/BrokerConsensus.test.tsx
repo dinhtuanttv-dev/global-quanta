@@ -63,6 +63,27 @@ describe("Đồng thuận công ty chứng khoán", () => {
     expect(q("bc-headline")?.textContent).not.toContain("thận trọng (");
   });
 
+  it("T-039 PR-01: ≥ 2 CTCK nhưng điểm / độ bất đồng thiếu -> không hiện thành số 0; điểm 0 thật vẫn hiện", () => {
+    state.data = { ...doc, view: { ...doc.view, score: null, disagreement: null } };
+    render(<BrokerConsensus />);
+    const h = q("bc-headline")?.textContent ?? "";
+    expect(h).toContain("Chưa đủ dữ liệu");
+    expect(h).not.toContain("0,00");
+    cleanup();
+    state.data = { ...doc, view: { ...doc.view, score: 0, disagreement: 0 } };
+    render(<BrokerConsensus />);
+    expect(q("bc-headline")?.textContent).toContain("(0,00)");
+  });
+
+  it("T-039 PR-01: tích cực dùng màu tăng (--q-up), không còn xanh dương; vàng không dùng làm viền trang trí", () => {
+    render(<BrokerConsensus />);
+    const html = q("broker-consensus")?.innerHTML ?? "";
+    expect(html).not.toContain("#7cb4f5");
+    expect(html).not.toContain("57,135,229");
+    expect(html).toContain("var(--q-up)");
+    expect(q("bc-headline")?.className).not.toContain("amber");
+  });
+
   it("nhãn đồng thuận theo ngưỡng cố định", () => {
     expect([viewLabel(0.5), viewLabel(0), viewLabel(-0.5), viewLabel(null)]).toEqual(["Nghiêng tích cực", "Trung lập", "Nghiêng thận trọng", "Chưa đủ dữ liệu"]);
     expect([disagreementLabel(0.1), disagreementLabel(0.5), disagreementLabel(0.9)]).toEqual(["thấp", "vừa", "cao"]);
