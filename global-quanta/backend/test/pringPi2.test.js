@@ -96,3 +96,12 @@ test("dự báo tuần: bỏ tuần đang dở, chuỗi ngắn -> null, có tron
   const d = pringInsightDetail("AAA", { bars: long, priceBasis: "TEST" });
   assert.equal(d.weekly.dataAsOf, w.dataAsOf);
 });
+
+test("sửa nóng 19/12: route insight không kích job pringBreadth (không nạp bộ đệm cả universe ngoài 15:45)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/routes/market.js", import.meta.url), "utf8");
+  const start = src.indexOf('router.get("/pring/insight/:symbol"');
+  const body = src.slice(start, src.indexOf("router.get(", start + 10));
+  assert.ok(start > 0);
+  assert.equal(/scheduler\.run\(/.test(body), false);
+});
