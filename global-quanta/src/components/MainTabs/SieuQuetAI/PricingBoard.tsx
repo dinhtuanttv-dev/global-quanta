@@ -93,7 +93,7 @@ const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onT
   if (narrow) return (
     <tr ref={(el) => observe(el, item.ticker)} data-ticker={item.ticker} tabIndex={0} aria-selected={selected} className={rowClass}
       onClick={() => { onSelect(item.ticker); onToggle(item.ticker); }} onKeyDown={(e) => rowKeyDown(e, item.ticker, onToggle, onSelect)}>
-      <td className="scan-ticker board-ticker" style={{ color: matchColor }}>{star}<b>{item.ticker}</b></td>
+      <td className={`scan-ticker board-ticker${starMenu !== null ? " has-menu" : ""}`} style={{ color: matchColor }}>{star}<b>{item.ticker}</b></td>
       <td className="num board-match" data-dir={dir} style={{ color: matchColor, background: flashBg }}>{fmtPrice(q?.price)}</td>
       <td className="num" style={{ color: matchColor }}>{changeText}</td>
       <td className="num text-slate-200">{fmtCompactVol(q?.totalVolume)}{open}</td>
@@ -103,7 +103,7 @@ const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onT
     <tr ref={(el) => observe(el, item.ticker)} data-ticker={item.ticker} tabIndex={0} aria-expanded={expanded} aria-selected={selected}
       title="Bấm để chọn mã (Action Center, Radar…) · bấm › hoặc nhấn đúp (Enter) để xem phân tích khối lượng · ↑↓ chuyển dòng"
       onClick={() => onSelect(item.ticker)} onDoubleClick={() => onToggle(item.ticker)} onKeyDown={(e) => rowKeyDown(e, item.ticker, onToggle, onSelect)} className={rowClass}>
-      <td className="scan-ticker board-ticker" style={{ color: matchColor }}>{star}{open}<b>{item.ticker}</b></td>
+      <td className={`scan-ticker board-ticker${starMenu !== null ? " has-menu" : ""}`} style={{ color: matchColor }}>{star}{open}<b>{item.ticker}</b></td>
       <td className="num group-start" style={{ color: COLOR.ref }}>{fmtPrice(q?.refPrice)}</td>
       <td className="num" style={{ color: COLOR.ceil }}>{fmtPrice(q?.ceiling)}</td>
       <td className="num" style={{ color: COLOR.floor }}>{fmtPrice(q?.floor)}</td>
