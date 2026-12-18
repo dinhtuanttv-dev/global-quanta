@@ -11,7 +11,7 @@ import { deleteUserElliottCounts, getUserElliottCounts, normalizeCountKey, saveU
 import { listUserAlerts, markEventsRead, saveUserAlerts } from "../market/watchlists/userElliottAlerts.js";
 import { mergeTaAlerts, taView } from "../market/watchlists/taAlerts.js";
 import { Router } from "express";
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getMarketRuntime } from "../market/runtime.js";
 import { KV } from "../market/scanner/scannerJobs.js";
 import { expectsLiveTicks, lastCompletedSessionDate, vnDate } from "../market/calendar.js";
@@ -1162,10 +1162,26 @@ router.get("/price-limits", handle(async (req, res) => {
  * `status` ({ transport, session, live[], stale[], fallback[], closed[], pending[] }).
  * Khi bật FEATURE_WATCHLIST_PULSE và xin `flow=1`: thêm `flow` (dòng lệnh mỗi phút đã đóng, C4).
  */
+// T-042 L2 (FEATURE_STREAM_SESSION): `session=1` -> sự kiện `session` { id } đầu tiên; đổi mã bằng POST /stream/session/:id/symbols
+// { add, remove } (không mở lại SSE). Mã phiên ngẫu nhiên 122 bit, chỉ đổi được danh sách mã của chính luồng đó; hết khi luồng đóng.
+// Nhịp tim là sự kiện `ping` (EventSource thấy được) để trình duyệt tự phát hiện luồng chết.
+const streamSessions = new Map(); // id -> { update }
+router.post("/stream/session/:id/symbols", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (!rt.features?.streamSession) { res.status(404).json({ error: "Phiên stream chưa bật (FEATURE_STREAM_SESSION)." }); return; }
+  const s = streamSessions.get(String(req.params.id));
+  if (!s) { res.status(410).json({ error: "Phiên stream không còn (mở lại luồng)." }); return; }
+  const list = (v) => (Array.isArray(v) ? v : splitList(typeof v === "string" ? v : "")).map(String).slice(0, 500);
+  const r = s.update({ add: list(req.body?.add), remove: list(req.body?.remove) });
+  res.set("Cache-Control", "no-store");
+  res.json(r);
+}));
+
 router.get("/stream", (req, res) => {
   const rt = getMarketRuntime();
   const hub = rt.hub;
-  let unsubscribe, unsubscribeFlow;
+  const session = rt.features?.streamSession === true && req.query.session === "1";
+  let unsubscribe, unsubscribeFlow, sessionId = null;
   try {
     const send = (event, data) => {
       if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -1176,17 +1192,23 @@ router.get("/stream", (req, res) => {
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
     });
-    unsubscribe = hub.subscribe({ symbols: splitList(req.query.symbols), indices: splitList(req.query.indices), send });
+    unsubscribe = hub.subscribe({ symbols: splitList(req.query.symbols), indices: splitList(req.query.indices), send, allowEmpty: session });
     unsubscribeFlow = attachFlowToStream({ features: rt.features, flowService: rt.watchlistFlow, query: req.query, symbols: splitList(req.query.symbols), send });
     res.flushHeaders();
+    if (session && unsubscribe.update) {
+      sessionId = randomUUID();
+      streamSessions.set(sessionId, { update: unsubscribe.update });
+      send("session", { id: sessionId });
+    }
   } catch (error) {
     unsubscribe?.();
     sendError(res, error);
     return;
   }
-  const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 20_000);
+  const heartbeat = setInterval(() => res.write(session ? `event: ping\ndata: ${Date.now()}\n\n` : ": keep-alive\n\n"), 20_000);
   res.on("close", () => {
     clearInterval(heartbeat);
+    if (sessionId) streamSessions.delete(sessionId);
     unsubscribeFlow?.();
     unsubscribe?.();
   });

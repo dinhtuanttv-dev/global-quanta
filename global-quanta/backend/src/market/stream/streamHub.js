@@ -28,6 +28,10 @@ function mergeQuote(prev, next) {
   return merged;
 }
 
+const LINGER_MS = 60_000;
+const RECONCILE_DEBOUNCE_MS = 250;
+const WATCHDOG_MS = 25_000;
+
 export class StreamHub {
   /**
    * @param {{
@@ -39,7 +43,13 @@ export class StreamHub {
    *   onTransportChange?: (state: string) => void,
    * }} deps
    */
-  constructor({ createConnection, fetchFallbackQuotes, fetchFallbackIndex, upstreamEnabled, now = Date.now, onTransportChange, monitorIntervalMs = 5_000 }) {
+  constructor({ createConnection, fetchFallbackQuotes, fetchFallbackIndex, upstreamEnabled, now = Date.now, onTransportChange, monitorIntervalMs = 5_000, sessionMode = false }) {
+    // T-042 L2 (FEATURE_STREAM_SESSION): mã bị bỏ giữ upstream LINGER_MS, gom khớp lại shard, cập nhật mã không mở lại SSE, watchdog shard.
+    this.sessionMode = Boolean(sessionMode);
+    this.linger = new Map(); // symbol -> hết hạn (ms)
+    this.reconcileTimer = null;
+    this.pollAgain = false;
+    this.lastWatchdogAt = new Map(); // shard id -> lần khởi động lại gần nhất
     this.createConnection = createConnection;
     this.fetchFallbackQuotes = fetchFallbackQuotes;
     this.fetchFallbackIndex = fetchFallbackIndex;
@@ -136,12 +146,13 @@ export class StreamHub {
    * @param {{ symbols: string[], indices?: string[], send: (event: string, data: any) => void, raw?: boolean }} sub
    * @returns {() => void} hàm huỷ đăng ký
    */
-  subscribe({ symbols = [], indices = [], send, raw = false }) {
+  subscribe({ symbols = [], indices = [], send, raw = false, allowEmpty = false }) {
     const cfg = marketConfig();
     const syms = [...new Set(symbols.map(canonicalSymbol).filter(Boolean))];
     const idx = [...new Set(indices.map(canonicalSymbol).filter(Boolean))];
-    if (!syms.length && !idx.length) throw new ValidationError("Cần ít nhất 1 mã hoặc 1 chỉ số.");
+    if (!syms.length && !idx.length && !(this.sessionMode && allowEmpty)) throw new ValidationError("Cần ít nhất 1 mã hoặc 1 chỉ số.");
     if (syms.some((s) => !isValidSymbol(s)) || idx.some((s) => !isValidSymbol(s))) throw new ValidationError("Mã chứng khoán không hợp lệ.");
+    if (this.sessionMode) this.#trimLinger(syms.length);
     const union = new Set([...this.#neededSymbols(), ...syms]);
     if (union.size > cfg.streamMaxSymbols) {
       throw new MarketDataError("Stream đang có quá nhiều mã đăng ký đồng thời.", { kind: "client", statusCode: 429 });
@@ -149,8 +160,9 @@ export class StreamHub {
 
     const sub = { symbols: new Set(syms), indices: new Set(idx), send, raw };
     this.subscribers.set(sub, sub);
+    for (const s of syms) this.linger.delete(s);
     this.#ensureMonitor();
-    this.#reconcileUpstream();
+    this.#scheduleReconcile();
 
     // Gửi ngay dữ liệu đang có, phần còn thiếu sẽ được poll snapshot.
     for (const symbol of sub.symbols) {
@@ -164,12 +176,88 @@ export class StreamHub {
     this.#sendStatus(sub);
     void this.#pollFallback();
 
-    return () => {
+    const unsubscribe = () => {
       this.subscribers.delete(sub);
       this.lastStatusKey.delete(sub); // T-042 L0: trước đây giữ mãi phiên đã đóng (kèm res) -> rò rỉ theo số lần cuộn bảng
-      this.#reconcileUpstream();
-      if (this.subscribers.size === 0) this.#stopMonitor();
+      if (this.sessionMode) this.#lingerSymbols(sub.symbols);
+      this.#scheduleReconcile();
+      if (this.subscribers.size === 0 && !this.linger.size) this.#stopMonitor();
     };
+    /** T-042 L2: đổi mã của phiên đang mở (không mở lại SSE). Mã mới nhận ngay quote đang có; mã bỏ giữ upstream LINGER_MS. */
+    unsubscribe.update = ({ add = [], remove = [] } = {}) => {
+      if (!this.subscribers.has(sub)) return { ok: false };
+      const addS = [...new Set(add.map(canonicalSymbol).filter(Boolean))].filter((x) => !sub.symbols.has(x));
+      const remS = [...new Set(remove.map(canonicalSymbol).filter(Boolean))].filter((x) => sub.symbols.has(x));
+      if (addS.some((x) => !isValidSymbol(x))) throw new ValidationError("Mã chứng khoán không hợp lệ.");
+      this.#trimLinger(addS.length);
+      if (new Set([...this.#neededSymbols(), ...addS]).size > cfg.streamMaxSymbols) {
+        throw new MarketDataError("Stream đang có quá nhiều mã đăng ký đồng thời.", { kind: "client", statusCode: 429 });
+      }
+      for (const x of remS) sub.symbols.delete(x);
+      this.#lingerSymbols(remS);
+      for (const x of addS) { sub.symbols.add(x); this.linger.delete(x); }
+      for (const x of addS) {
+        const entry = this.quotes.get(x);
+        if (entry && !raw) send("quote", this.#quotePayload(x, entry));
+      }
+      this.#scheduleReconcile();
+      this.#sendStatus(sub, true);
+      void this.#pollFallback();
+      return { ok: true, added: addS.length, removed: remS.length, symbols: sub.symbols.size };
+    };
+    return unsubscribe;
+  }
+
+  // ---------- T-042 L2: giữ mã, gom khớp lại, watchdog ----------
+  #lingerSymbols(symbols) {
+    if (!this.sessionMode) return;
+    const still = this.#activeSymbols();
+    const until = this.now() + LINGER_MS;
+    for (const x of symbols) if (!still.has(x)) this.linger.set(x, until);
+  }
+  /** Bỏ mã đang giữ (cũ nhất trước) khi cần chỗ cho `incoming` mã mới. */
+  #trimLinger(incoming) {
+    const max = marketConfig().streamMaxSymbols;
+    let total = this.#neededSymbols().size + incoming;
+    for (const x of [...this.linger.entries()].sort((a, b) => a[1] - b[1]).map(([k]) => k)) {
+      if (total <= max) break;
+      this.linger.delete(x);
+      total--;
+    }
+  }
+  #expireLinger() {
+    if (!this.linger.size) return false;
+    const t = this.now();
+    let changed = false;
+    for (const [x, until] of this.linger) if (until <= t) { this.linger.delete(x); changed = true; }
+    return changed;
+  }
+  #scheduleReconcile() {
+    if (!this.sessionMode) { this.#reconcileUpstream(); return; }
+    if (this.reconcileTimer) return;
+    this.reconcileTimer = setTimeout(() => { this.reconcileTimer = null; this.#reconcileUpstream(); }, RECONCILE_DEBOUNCE_MS);
+    this.reconcileTimer.unref?.();
+  }
+  /** Shard đã kết nối nhưng im lặng > WATCHDOG_MS trong phiên khi shard khác vẫn có tick -> kết nối lại (tối đa 1 lần / phút / shard). */
+  #watchdog() {
+    if (!this.sessionMode || !expectsLiveTicks(new Date(this.now()))) return;
+    const t = this.now();
+    const shards = [...this.shards.values()];
+    const othersAlive = (me) => shards.some((x) => x !== me && x.lastTickAt && t - x.lastTickAt < 5_000) || (this.indexShard?.lastTickAt && t - this.indexShard.lastTickAt < 5_000);
+    for (const sh of shards) {
+      if (sh.state !== "connected") continue;
+      const ref = sh.lastTickAt ?? sh.connectedAt ?? t;
+      if (t - ref < WATCHDOG_MS || !othersAlive(sh)) continue;
+      if (t - (this.lastWatchdogAt.get(sh.id) ?? 0) < 60_000) continue;
+      this.lastWatchdogAt.set(sh.id, t);
+      console.warn(`[market] shard ${sh.id} im lặng ${Math.round((t - ref) / 1000)} s trong phiên -> kết nối lại (T-042 L2).`);
+      sh.conn.stop();
+      sh.conn.start();
+    }
+  }
+  /** Đếm cho /health. */
+  sessionStats() {
+    return { sessionMode: this.sessionMode, lingering: this.linger.size, subscribers: this.subscribers.size, shards: this.shards.size };
   }
 
   /** Các mã đang có người theo dõi realtime. */
@@ -214,6 +302,8 @@ export class StreamHub {
   }
 
   shutdown() {
+    clearTimeout(this.reconcileTimer);
+    this.reconcileTimer = null;
     this.#stopMonitor();
     for (const shard of this.shards.values()) shard.conn.stop();
     this.shards.clear();
@@ -224,9 +314,15 @@ export class StreamHub {
 
   // ---------- Quản lý upstream ----------
 
-  #neededSymbols() {
+  #activeSymbols() {
     const set = new Set();
     for (const sub of this.subscribers.values()) for (const s of sub.symbols) set.add(s);
+    return set;
+  }
+
+  #neededSymbols() {
+    const set = this.#activeSymbols();
+    for (const s of this.linger.keys()) set.add(s);
     return set;
   }
 
@@ -374,7 +470,7 @@ export class StreamHub {
     const cfg = marketConfig();
     const live = expectsLiveTicks(new Date(this.now()));
     const out = [];
-    for (const symbol of this.#neededSymbols()) {
+    for (const symbol of this.#activeSymbols()) { // mã đang "giữ" (L2) không cần poll dự phòng
       const lastPoll = this.lastPollAt.get(symbol) ?? 0;
       if (this.now() - lastPoll < cfg.fallbackPollMs) continue;
       const entry = this.quotes.get(symbol);
@@ -387,6 +483,7 @@ export class StreamHub {
   }
 
   async #pollFallback() {
+    if (this.polling && this.sessionMode) { this.pollAgain = true; return; } // T-042 L2: mã mới không phải chờ vòng giám sát 5 s
     if (this.polling || !this.subscribers.size) return;
     const symbols = this.#symbolsNeedingFallback();
     const indexCodes = this.fetchFallbackIndex ? [...this.#neededIndices()].filter((code) => {
@@ -433,6 +530,7 @@ export class StreamHub {
     } finally {
       this.polling = false;
       this.#broadcastStatus();
+      if (this.pollAgain) { this.pollAgain = false; void this.#pollFallback(); }
     }
   }
 
@@ -520,6 +618,8 @@ export class StreamHub {
   #ensureMonitor() {
     if (this.monitor) return;
     this.monitor = setInterval(() => trackJob("loop:hubMonitor", () => {
+      if (this.#expireLinger()) { this.#reconcileUpstream(); if (!this.subscribers.size && !this.linger.size) { this.#stopMonitor(); return; } }
+      this.#watchdog();
       this.#emitTransportIfChanged();
       this.#broadcastStatus();
       void this.#pollFallback();
@@ -534,6 +634,8 @@ export class StreamHub {
 
   /** Dùng trong test: chạy một vòng giám sát ngay lập tức. */
   async tick() {
+    if (this.#expireLinger()) this.#reconcileUpstream();
+    this.#watchdog();
     this.#emitTransportIfChanged();
     this.#broadcastStatus();
     await this.#pollFallback();

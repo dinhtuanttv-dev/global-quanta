@@ -19,16 +19,18 @@
 //                      (ô tìm chung, thanh trạng thái, bằng chứng theo lớp). Chỉ giao diện. Mặc định TẮT: tab con y như main.
 //   FEATURE_WATCHLIST_PULSE=1 Số nền cho ngôi sao phát sáng của Danh mục (C3, 17/12/2026): job buildWatchlistCurves 16:25 dựng F(m) theo sàn,
 //                      route /api/market/watchlist/baseline (KL TB20, ATR14%, F(m)). Mặc định TẮT: không job, route 404, Gateway y như main.
+//   FEATURE_STREAM_SESSION=1 (T-042 L2, 18/12/2026): SSE một phiên lâu dài (POST đổi mã, không mở lại kết nối), mã bị bỏ giữ upstream 60 s,
+//                      gom khớp lại shard 250 ms, snapshot không bị bỏ khi đang poll, watchdog shard SSI 25 s. Tắt: y như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE", streamSession: "FEATURE_STREAM_SESSION" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean, streamSession: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
