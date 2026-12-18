@@ -8,6 +8,7 @@ import { LIVE_PHASES } from "../sepa/intraday.js";
 import { quoteContext, sessionContext } from "../sepaIntraday.js";
 import { strategyKvKey } from "../technicalFilters.js";
 import { ALERT_STATES, SOURCE_VI, TRIGGER_VERSION, baseBreakoutTriggers, camslimTriggers, evaluateTrigger, sepaTriggers } from "./triggers.js";
+import { trackJob } from "../../loopLag.js";
 
 export const INTRADAY_ENGINE_VERSION = "ia2-engine-1";
 export const QUOTE_BATCH = 200;
@@ -172,7 +173,7 @@ export function createIntradayEngine({ store, service, corporateActions, loadVol
   return {
     tick, read,
     snapshotAge: () => (snapshot ? now().getTime() - Date.parse(snapshot.asOf) : Infinity),
-    start(intervalMs = 60_000) { if (!timer) { timer = setInterval(() => void tick().catch((e) => log.warn?.(`[intraday] ${e.message}`)), intervalMs); timer.unref?.(); } },
+    start(intervalMs = 60_000) { if (!timer) { timer = setInterval(() => void trackJob("loop:intraday", tick).catch((e) => log.warn?.(`[intraday] ${e.message}`)), intervalMs); timer.unref?.(); } },
     stop() { if (timer) { clearInterval(timer); timer = null; } },
   };
 }

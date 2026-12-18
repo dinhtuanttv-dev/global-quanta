@@ -5,6 +5,7 @@ import { alignRows, classOf, trackSession } from "./preopenModel.js";
 import { buildScenariosR2, enrich, ewmaVol, msVol, RULE_R2 } from "./preopenR2.js";
 import { PREOPEN_EVIDENCE } from "./preopenEvidence.js";
 import { evaluateConfirm, leadVsBaseline, ledgerRows } from "./preopenConfirm.js";
+import { trackJob } from "../loopLag.js";
 
 export const LEDGER_KEY = "preopen:ledger:v1";
 /** preopen/3: giờ kịch bản bị vô hiệu lần đầu trong phiên (ghi phía máy chủ, không phụ thuộc người xem). Khoá riêng, không đổi định dạng sổ. */
@@ -249,6 +250,6 @@ export function createPreopenService({ getVnBars, getMsGarch = async () => null,
       const lb = await loadLedger();
       return { rule: RULE_R2, asOf: new Date(now()).toISOString(), confirm: evaluateConfirm(lb), ...leadVsBaseline(lb), rows: ledgerRows(lb, limit) };
     },
-    startTimer() { const h = setInterval(() => { void tick(); }, 60_000); h.unref?.(); return h; },
+    startTimer() { const h = setInterval(() => { void trackJob("loop:preopen", tick); }, 60_000); h.unref?.(); return h; },
   };
 }

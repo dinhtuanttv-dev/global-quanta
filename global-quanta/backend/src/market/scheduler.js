@@ -8,7 +8,7 @@
 // chạy, bảng Elite kẹt ở phiên 12/11. Nay mỗi job có thời hạn (mặc định 90 phút, `timeoutMs` riêng cho job dài): quá hạn = lỗi
 // (được thử lại như lỗi thường) và hàng đợi đi tiếp. Trạng thái tách "đang chờ" (queued) và "đang chạy" (running) để thấy job nào treo.
 
-import { isTradingDay, vnDate, vnParts } from "./calendar.js";
+import { expectsLiveTicks, isTradingDay, vnDate, vnParts } from "./calendar.js";
 import { withDbTag } from "./store/egressMeter.js";
 import { trackJob } from "./loopLag.js";
 
@@ -29,6 +29,13 @@ const RETRY_MS = 30 * 60_000;
 const DEFAULT_TIMEOUT_MS = Number(process.env.MARKET_JOB_TIMEOUT_MS) > 0 ? Number(process.env.MARKET_JOB_TIMEOUT_MS) : 90 * 60_000;
 const SLOW_LOG_MS = 120_000;
 const RETRY_MAX = 3;
+// T-042 L1 (18/12/2026): "phiên yên tĩnh". Đo production: việc nặng chạy bù trong giờ khớp lệnh (sau khởi động lại / thử lại)
+// chặn event loop 1,4–5,6 s -> tick SSI tới bảng giá trễ rồi dồn cục. Bật FEATURE_QUIET_SESSION=1: trong ATO/LO/ATC, việc trễ
+// giờ hẹn > 10 phút (chạy bù) và lượt thử lại được HOÃN tới nghỉ trưa / sau ATC. Không hoãn: hàng đóng phiên, việc gấp, chạy tay,
+// việc hẹn đúng giờ trong phiên. Tắt (mặc định) = y như trước.
+const QUIET_URGENT = new Set(["syncPriceLimits", "sessionCatchUp", "sessionCatchUpLate"]);
+const QUIET_LATE_MIN = 10;
+const quietSessionOn = () => process.env.FEATURE_QUIET_SESSION === "1";
 
 export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSchedule = [], closeJobs = [], retryMs = RETRY_MS, retryMax = RETRY_MAX, timeoutMs = DEFAULT_TIMEOUT_MS, log = console } = {}) {
   const closing = new Set(["syncEod", "syncMarketDaily", "publishEliteDecision", ...closeJobs]);
@@ -43,7 +50,9 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
   const lanes = { closing: Promise.resolve(), background: Promise.resolve() };
   const pending = new Map();
   const inProgress = new Map();
+  const deferred = new Set();
   let timer;
+  const quietHold = (name, date) => quietSessionOn() && !closing.has(name) && !QUIET_URGENT.has(name) && expectsLiveTicks(date);
 
   function scheduleRetry(name, delay) {
     const date = vnDate(new Date(now()));
@@ -107,6 +116,7 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
       if (typeof jobs[job.name] !== "function") continue;
       const r = retries.get(job.name);
       if (r && r.date === today && r.at && now() >= r.at && !history.get(job.name)?.running && !history.get(job.name)?.queued) {
+        if (quietHold(job.name, date)) { deferred.add(job.name); continue; } // giữ r.at: thử lại khi hết phiên khớp lệnh
         r.at = null; // một lần thử lại cho mỗi lần lỗi
         run(job.name, "retry").catch(() => {});
         continue;
@@ -115,6 +125,8 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
       if (job.tradingDayOnly && !isTradingDay(date)) continue;
       if (job.weekdays && !job.weekdays.includes(weekday)) continue;
       if (minutes < toMinutes(job.at)) continue;
+      if (minutes - toMinutes(job.at) > QUIET_LATE_MIN && quietHold(job.name, date)) { deferred.add(job.name); continue; }
+      deferred.delete(job.name);
       lastRunDate.set(job.name, today);
       run(job.name).catch(() => {});
     }
@@ -122,7 +134,11 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
 
   return {
     start({ runOnStart = [] } = {}) {
-      for (const name of runOnStart) run(name, "startup").catch(() => {});
+      // Khởi động lại trong giờ khớp lệnh: việc nặng để tick() chạy bù khi hết phiên (phiên yên tĩnh); việc gấp chạy ngay.
+      for (const name of runOnStart) {
+        if (quietHold(name, new Date(now()))) { deferred.add(name); continue; }
+        run(name, "startup").catch(() => {});
+      }
       timer = setInterval(tick, tickMs);
       timer.unref?.();
       tick();
@@ -133,6 +149,7 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
     run: (name) => run(name, "manual"),
     recover: (name) => run(name, "recovery"),
     tick,
+    deferred: () => [...deferred],
     status() {
       return schedule.map((job) => ({ ...job, lane: closing.has(job.name) ? "closing" : "background", queue: closing.has(job.name) ? "EOD_PRIORITY_QUEUE" : "BATCH_QUEUE", lastRunDate: lastRunDate.get(job.name) ?? null, last: history.get(job.name) ?? null, retry: retries.get(job.name) ?? null }));
     },

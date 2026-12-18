@@ -9,6 +9,7 @@
 
 import { expectsLiveTicks } from "../calendar.js";
 import { KV } from "./scannerJobs.js";
+import { trackJob } from "../loopLag.js";
 
 /** Hàng phút -> Map(date -> { date, classifiedVolume, minutes[] }). */
 export function groupTickRows(rows) {
@@ -113,7 +114,7 @@ export function createTickRecorder({ hub, store, intervalMs = 60_000, now = () =
     tick,
     start() {
       if (timer) return;
-      timer = setInterval(() => void tick(), intervalMs);
+      timer = setInterval(() => void trackJob("loop:tickFlow", tick), intervalMs);
       timer.unref?.();
       void tick();
     },

@@ -17,6 +17,7 @@
 // 30/10/2026 (Vercel CPU giai đoạn 2): `callJob` (qmsJobs.js) chạy job ngay trên Gateway thay vì gọi HTTP tới Vercel — cùng hợp đồng.
 
 import { expectsLiveTicks, vnDate, vnParts } from "../calendar.js";
+import { trackJob } from "../loopLag.js";
 
 export const COTUC_SCAN_KV = "cotuc:scan";
 
@@ -203,7 +204,7 @@ export function createCotucScanner({ store, fetchImpl = globalThis.fetch, now = 
     start() {
       if (!config.enabled || timer) return;
       state.startedAt = new Date(now()).toISOString();
-      timer = setInterval(() => { void tick(); }, config.tickMs);
+      timer = setInterval(() => { void trackJob("loop:cotuc", tick); }, config.tickMs);
       timer.unref?.();
       void tick();
     },

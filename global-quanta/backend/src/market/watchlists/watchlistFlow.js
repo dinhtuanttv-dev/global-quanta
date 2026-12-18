@@ -18,6 +18,7 @@ import { minuteOf } from "../scanner/intradayModel.js";
 import { canonicalSymbol, isIndexSymbol, isValidSymbol } from "../normalizer.js";
 import { ValidationError } from "../errors.js";
 import { expectsLiveTicks, vnDate, vnParts } from "../calendar.js";
+import { trackJob } from "../loopLag.js";
 
 export const FLOW_MAX_SYMBOLS = 60;
 export const FLOW_INTERVAL_MS = 15_000;
@@ -176,7 +177,7 @@ export function createWatchlistFlowService({ service, hub, now = Date.now, inter
     const sub = { symbols: new Set(parseFlowSymbols(symbols)), send, last: new Map() };
     subs.add(sub);
     if (!timer) {
-      timer = setInterval(() => { void tick(); }, intervalMs);
+      timer = setInterval(() => { void trackJob("loop:watchlistFlow", tick); }, intervalMs);
       timer.unref?.();
     }
     void tick();

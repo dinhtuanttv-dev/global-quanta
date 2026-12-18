@@ -7,6 +7,7 @@ import { isAdmin } from "./macro.js";
 import { notifyOps } from "../market/alerts.js";
 import { BOOTSTRAP_KV } from "../market/store/localBootstrap.js";
 import { LEDGER_BACKUP_STATE_KV } from "../market/ledgerBackup.js";
+import { trackJob } from "../market/loopLag.js";
 
 export const EGRESS_KV = "ops:egress";
 
@@ -60,6 +61,6 @@ export function startDbBudgetPersistence({ getStore, meter, everyMs = 15 * 60_00
     if (s?.kind !== "supabase") return;
     try { await s.setKv(EGRESS_KV, meter.persistable()); } catch (e) { log.warn?.(`[egress] lưu số đo: ${e.message}`); }
   };
-  setInterval(save, everyMs).unref?.();
-  setInterval(() => { try { store()?.flushWarehouse?.(); } catch (e) { log.warn?.(`[warehouse] ${e.message}`); } }, 5 * 60_000).unref?.();
+  setInterval(() => trackJob("loop:dbBudgetSave", save), everyMs).unref?.();
+  setInterval(() => { try { trackJob("loop:flushWarehouse", () => store()?.flushWarehouse?.()); } catch (e) { log.warn?.(`[warehouse] ${e.message}`); } }, 5 * 60_000).unref?.();
 }

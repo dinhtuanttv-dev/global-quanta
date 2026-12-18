@@ -13,6 +13,7 @@
 //           hôm nay + giá hiện tại làm điểm hôm nay (cùng công thức với chart).
 import { expectsLiveTicks, isTradingDay, vnDate, vnParts } from "../calendar.js";
 import { topFitPatterns } from "../strategies/patternQuality.js";
+import { trackJob } from "../loopLag.js";
 // Blueprint v2 Bước 4 (03/12/2026): + loại "pattern" (cảnh báo mô hình từ Smart Note): mức / đường xu hướng động (có thể kèm
 //   xác nhận nến + KL ≥ 1,5× — chỉ kiểm SAU phiên 14:45–15:30 bằng giá khớp ATC + tổng KL), đổi trạng thái mô hình (pattern_state),
 //   mô hình đang phát triển đúng mẫu nhất (top_fit, cùng công thức chấm sao / Form-Fit với giao diện — patternQuality.js).
@@ -341,7 +342,7 @@ export function createElliottAlertEvaluator({ store, service, send, patterns = n
   }
   return {
     tick,
-    start(intervalMs = 60_000) { if (!timer) { timer = setInterval(() => void tick(), intervalMs); timer.unref?.(); } },
+    start(intervalMs = 60_000) { if (!timer) { timer = setInterval(() => void trackJob("loop:elliottAlerts", tick), intervalMs); timer.unref?.(); } },
     stop() { if (timer) clearInterval(timer); timer = null; },
   };
 }
