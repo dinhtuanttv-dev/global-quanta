@@ -99,6 +99,30 @@ describe("PringInsightBlock", () => {
     expect(onMarkers).not.toHaveBeenCalled();
   });
 
+  it("PI-2: độ rộng giảm -> cảnh báo kèm kết quả BR-1; khung tuần không kỹ năng theo hướng -> cảnh báo", async () => {
+    const doc = {
+      ...DOC,
+      breadth: { engine: "pring-breadth/PI-2", label: "Mô tả, chưa kiểm định", dataAsOf: "2026-12-18", br: 0.42, chg10: -0.05, n: 180, state: "DOWN" as const, stale: false, days: [],
+        stats: { down: { excessPct: -1.56, pf: 0.75, note: "2022–2024 đã nhìn" }, up: { excessPct: 0, note: "ngang" }, prereg: "BR-1 KHÔNG ĐẠT" } },
+      weekly: { dataAsOf: "2026-12-11", partialDropped: true, forecast: { ...DOC.forecast, model: { ...DOC.forecast.model, engine: "pring-forecast/PCF-1W" } },
+        backtest: { forecasts: 4094, brierSkill9: 0.0076, brierSkillDir: -0.0106, note: "Theo hướng KÉM tỷ lệ nền" } },
+    };
+    const el = await render(<PringInsightView doc={doc} />);
+    const b = el.querySelector('[data-testid="pring-breadth-state"]')!;
+    expect(b.textContent).toContain("Độ rộng đang giảm");
+    expect(el.querySelector('[data-testid="pring-breadth"]')!.textContent).toContain("BR-1 KHÔNG ĐẠT");
+    const wk = el.querySelector('[data-testid="pring-weekly"]')!;
+    await act(async () => { (wk.querySelector("button") as HTMLButtonElement).click(); });
+    expect(el.querySelector('[data-testid="pring-weekly-warn"]')!.textContent).toContain("KÉM tỷ lệ nền");
+    expect(wk.textContent).toContain("bỏ tuần đang dở");
+  });
+
+  it("không có breadth / weekly (Gateway cũ) -> không hiện hai khối", async () => {
+    const el = await render(<PringInsightView doc={DOC} />);
+    expect(el.querySelector('[data-testid="pring-breadth-section"]')).toBeNull();
+    expect(el.querySelector('[data-testid="pring-weekly"]')).toBeNull();
+  });
+
   it("đồng thuận và OB mở được, ghi rõ OBP-r1 không đạt và số phiếu theo nhóm", async () => {
     const el = await render(<PringInsightView doc={DOC} />);
     const ob = el.querySelector('[data-testid="pring-ob"]')!;

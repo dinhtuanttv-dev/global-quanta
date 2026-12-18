@@ -105,8 +105,18 @@ Kết luận:
 2. Kiểm `/api/market/features` có `pringInsight: true`, rồi gọi `/api/market/pring/insight/FPT`.
 3. Đo heap qua `/health` vài lần khi mở Smart Note nhiều mã.
 
+## PI-2 (18/12): độ rộng thị trường và dự báo khung tuần
+
+| Phần | Mã nguồn | Bằng chứng |
+|---|---|---|
+| Độ rộng: % mã đạt `eligibility` trên MA50, breadthChg10 | `pring/breadth.js` (thuần). Job 15:45 `scanStrategies` ghi KV `pring:breadth`, dùng lại bộ đệm chuỗi cỡ universe. Job `pringBreadth` được route gọi lười khi KV thiếu hoặc cũ, tối đa 1 lần / 30 phút | Ghi trước BR-1 (T-050) **KHÔNG ĐẠT** trên 2014–2021. Chỉ hiển thị, nhãn mô tả |
+| Dự báo kế tiếp khung tuần | Bảng `pring/forecastTableW.js` (PCF-1W: 26 tuần, ô 2 tuần, M = 10, chọn trước, không dò), sinh bằng [weekly-extract.mjs](weekly-extract.mjs) + [weekly-table.mjs](weekly-table.mjs). `insightTask.pringWeeklyForecast` bỏ tuần đang dở | 2.397 chuỗi. Ngoài mẫu tại tuần xác nhận: 9 lớp +2,5%, hướng −0,2%. Backtest theo k ([weekly-backtest.mjs](weekly-backtest.mjs), 4.094 dự báo, lệch mốc 0) so với nền có điều kiện: 9 lớp +0,8%, **hướng −1,1%**. Giao diện cảnh báo "không đoán được hướng" |
+
+Hàng rào:
+- Cờ `FEATURE_PRING_INSIGHT` tắt: không có job `pringBreadth`, kết quả `scanStrategies` không có trường `breadth`, không ghi KV (có test).
+- Kết quả bộ lọc và sổ tín hiệu không đổi khi cờ bật (có test).
+- Chi phí tuần: khoảng 50 ms mỗi mã (FPT, đo cục bộ).
+
 ## Chưa làm
 
-- Chưa có độ rộng thị trường (breadthChg10) trong khối. Cần tính trên toàn bộ tập mã, dự kiến PI-2.
-- Chưa ghi sổ tiến PRL-v1 (L1 của T-047). Pring Insight hiện chỉ hiển thị.
-- Bảng PCF-1 chỉ cho khung ngày. Khung tuần chưa có.
+- Sổ tiến PRL-v1 (L0–L4 của T-047): PR riêng, sau `FEATURE_PRING_LEDGER2`.

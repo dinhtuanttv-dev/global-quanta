@@ -9,6 +9,7 @@ import { buildConvergenceEvidenceInWorker, CONVERGENCE_EVIDENCE_KV, CONVERGENCE_
 import { screenerCriteria } from "./technicalFilters.js";
 import { lastCompletedSessionDate, vnDate } from "../calendar.js";
 import { addDays, sleep } from "../util.js";
+import { BREADTH_KV, marketBreadth } from "./pring/breadth.js";
 
 export const SCREENER_BACKFILL_KV = "screener:backfill";
 const HISTORY_DAYS = 1096; // 3 năm lịch
@@ -22,15 +23,39 @@ export function createStrategyJobs({ service, corporateActions, features = null,
   const seriesSource = createScreenerSeries({ store, corporateActions });
   let convergenceRun = null; // { startedAt, task } — lượt tính bằng chứng Hợp lưu đang chạy
 
+  // Bộ đệm chuỗi cỡ universe vừa được runTechnicalFilters nạp -> prepare lần hai chỉ cắt từ bộ đệm.
+  async function buildPringBreadth() {
+    const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
+    const loadSeries = await seriesSource.prepare(universe.map((x) => x.ticker));
+    const list = [];
+    for (const { ticker } of universe) {
+      try {
+        const bars = (await loadSeries(ticker))?.bars ?? [];
+        list.push(bars.some((b) => b.partial) ? bars.filter((b) => !b.partial) : bars);
+      } catch { /* bỏ mã lỗi */ }
+    }
+    const doc = { ...marketBreadth(list), computedAt: new Date(now()).toISOString(), symbols: list.length };
+    await store.setKv(BREADTH_KV, doc);
+    return { dataAsOf: doc.dataAsOf, br: doc.br, chg10: doc.chg10, n: doc.n };
+  }
+
   return {
+    // T-049 PI-2: job riêng (gọi lười từ route Pring Insight khi KV thiếu/cũ). Cờ tắt -> không có job này.
+    ...(features?.pringInsight ? { pringBreadth: () => buildPringBreadth() } : {}),
     async scanStrategies() {
       const docs = await runTechnicalFilters(service, { seriesSource, now, strategies: STRATEGY_IDS });
       for (const id of STRATEGY_IDS) await store.setKv(strategyKvKey(id), docs[id]);
       // S6: ghi tín hiệu vào sổ cái để theo dõi thực tế (lỗi ghi không làm hỏng kết quả quét).
       let ledger = 0;
       try { ledger = await recordSignals(store, docs); } catch (error) { ledger = `lỗi: ${error.message.slice(0, 120)}`; }
+      // T-049 PI-2: độ rộng thị trường cho Pring Insight — chỉ khi FEATURE_PRING_INSIGHT bật (tắt -> job y như main).
+      let breadth;
+      if (features?.pringInsight) {
+        try { breadth = await buildPringBreadth(); } catch (error) { breadth = `lỗi: ${error.message.slice(0, 120)}`; }
+      }
       const any = docs[STRATEGY_IDS[0]];
       return {
+        ...(breadth !== undefined ? { breadth } : {}),
         priceBasis: any.priceBasis,
         ledger,
         dataAsOf: any.dataAsOf,

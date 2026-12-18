@@ -2,7 +2,9 @@
 // Đầu vào: chuỗi của screenerSeries (cùng nguồn với patternDetail) + tài liệu OBP-r1 (có thể null). Đầu ra JSON thuần.
 
 import { preparePattern } from "./index.js";
-import { buildPringInsight } from "./insight.js";
+import { buildPringInsight, pringEventHistory, pringForecast } from "./insight.js";
+import { FORECAST_TABLE_W } from "./forecastTableW.js";
+import { isPartialWeek, weeklyBars } from "../patternScan.js";
 import { eligibility } from "./validate.js";
 import { obContext } from "./obContext.js";
 
@@ -23,10 +25,34 @@ function pringLevels(ins) {
   return out;
 }
 
+/**
+ * PI-2: dự báo mô hình kế tiếp khung TUẦN (bảng PCF-1W). Bỏ tuần đang dở (khác khung ngày: nến tuần chưa trọn thì mô hình
+ * còn đổi). Ngưỡng thanh khoản = eligibility của phiên cuối tuần, như lúc dựng bảng (docs/pring/t049/weekly-extract.mjs).
+ */
+/** Backtest ngoài mẫu (docs/pring/t049/weekly-backtest.mjs): bảng 2014–2021, chấm 2022–2024 mỗi 4 tuần, so nền có điều kiện theo k. */
+export const WEEKLY_BACKTEST = Object.freeze({
+  forecasts: 4094, brierSkill9: 0.0076, brierSkillDir: -0.0106,
+  note: "Theo hướng KÉM tỷ lệ nền: khung tuần không đoán được mô hình kế tiếp tăng hay giảm — chỉ đọc như tần suất lịch sử.",
+});
+
+export function pringWeeklyForecast(bars, table = FORECAST_TABLE_W) {
+  let wk = weeklyBars(bars);
+  const partialDropped = wk.length > 0 && isPartialWeek(bars.at(-1)?.date);
+  if (partialDropped) wk = wk.slice(0, -1);
+  if (wk.length < 61) return null;
+  const eligD = eligibility(bars), idx = new Map(bars.map((b, i) => [b.date, i]));
+  const eligible = wk.map((w) => Boolean(eligD[idx.get(w.date)]));
+  const S = preparePattern(wk), t = S.n - 1;
+  const hist = pringEventHistory(S, t, { lookback: 30, eligible });
+  return { dataAsOf: S.date[t], partialDropped, forecast: pringForecast(S, t, hist, hist.current, table), backtest: WEEKLY_BACKTEST };
+}
+
 export function pringInsightDetail(symbol, series, { obpDoc = null } = {}) {
   const bars = cleanPatternBars(series);
   if (bars.length < 61) return null;
   const ins = buildPringInsight(preparePattern(bars), { eligible: eligibility(bars) });
   if (!ins) return null;
-  return { symbol, ...ins, priceBasis: series?.priceBasis ?? "UNKNOWN", ob: obContext(symbol, bars, obpDoc, pringLevels(ins)) };
+  let weekly = null;
+  try { weekly = pringWeeklyForecast(bars); } catch { weekly = null; }
+  return { symbol, ...ins, priceBasis: series?.priceBasis ?? "UNKNOWN", ob: obContext(symbol, bars, obpDoc, pringLevels(ins)), weekly };
 }

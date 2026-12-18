@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, GitBranch, Layers, Sparkles } from "lucide-react";
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
-import { usePringInsight, type ChainKind, type PringInsightDoc } from "../../../../hooks/usePringInsight";
+import { usePringInsight, type Breadth, type ChainKind, type NextForecast, type PringInsightDoc } from "../../../../hooks/usePringInsight";
 
 const pct = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(d)}%`);
 const num = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : Math.round(x).toLocaleString("vi-VN"));
@@ -42,6 +42,39 @@ function ProbBar({ label, p, base, tone }: { label: string; p: number; base: num
         <span className="absolute inset-y-[-2px] w-px bg-slate-200" style={{ left: `${Math.min(100, base * 100)}%` }} />
       </span>
       <span className="w-20 text-right tabular-nums">{pct(p, 0)} <span className="text-slate-500">/ {pct(base, 0)}</span></span>
+    </div>
+  );
+}
+
+/** Dự báo kế tiếp (dùng chung cho khung ngày và tuần). */
+function NextView({ next, horizon, unit }: { next: NextForecast | null; horizon: number; unit: string }) {
+  if (!next) return <p className="text-slate-400">Chưa có mô hình xác nhận trong {horizon} {unit} gần nhất để làm mốc.</p>;
+  return (
+    <div className="space-y-0.5">
+      <p>Sau <b>{next.from.label}</b> ({next.from.cat.startsWith("bull") ? "tăng" : "giảm"}, {next.from.date}, {next.from.barsAgo} {unit} trước) — trong {next.horizonLeft} {unit} còn lại, mô hình xác nhận kế tiếp:</p>
+      <ProbBar label="Tăng" p={next.pBull} base={next.baseBull} tone="bg-emerald-400/70" />
+      <ProbBar label="Giảm" p={next.pBear} base={next.baseBear} tone="bg-rose-400/70" />
+      <ProbBar label="Chưa có" p={next.pNone} base={next.baseNone} tone="bg-slate-400/60" />
+      <p className="text-slate-400">Hay gặp nhất: {next.top.slice(0, 3).map((x) => `${x.dir === "bull" ? "tăng" : "giảm"} ${GROUP_VI[x.group] ?? x.group} ${pct(x.p, 0)}`).join(" · ")} (mẫu {next.sample}).</p>
+    </div>
+  );
+}
+
+/** PI-2: độ rộng thị trường (bộ lọc loại trừ mô tả của T-047, đang ghi trước BR-1). */
+function BreadthView({ b }: { b: Breadth }) {
+  const down = b.state === "DOWN";
+  return (
+    <div className="space-y-0.5" data-testid="pring-breadth">
+      <p>
+        {b.br != null ? `${pct(b.br, 0)} mã đủ điều kiện trên MA50` : "—"}{b.chg10 != null ? ` · 10 phiên ${b.chg10 > 0 ? "+" : ""}${(b.chg10 * 100).toFixed(1)} điểm %` : ""}
+        <span className="text-slate-500"> ({b.n} mã, {b.dataAsOf ?? "—"}{b.stale ? ", chưa cập nhật phiên mới" : ""})</span>
+      </p>
+      {b.state && (
+        <p className={down ? "text-amber-300" : "text-emerald-300"} data-testid="pring-breadth-state">
+          {down ? "Độ rộng đang giảm: tín hiệu mua Pring lúc này lịch sử kém" : "Độ rộng đang tăng"} — {down ? `${sgn(b.stats.down.excessPct)}, PF ${b.stats.down.pf}` : sgn(b.stats.up.excessPct)} ({down ? b.stats.down.note : b.stats.up.note}).
+        </p>
+      )}
+      <p className="text-slate-400">Chỉ để tham khảo: đang ghi trước {b.stats.prereg}. {b.label}.</p>
     </div>
   );
 }
@@ -110,19 +143,32 @@ export function PringInsightView({ doc, onShow, shown, onJump }: { doc: PringIns
             ))}
           </div>
         )}
-        {next ? (
-          <div className="space-y-0.5" data-testid="pring-next">
-            <p>Sau <b>{next.from.label}</b> ({next.from.cat.startsWith("bull") ? "tăng" : "giảm"}, {next.from.date}, {next.from.barsAgo} phiên trước) — trong {next.horizonLeft} phiên còn lại, mô hình xác nhận kế tiếp:</p>
-            <ProbBar label="Tăng" p={next.pBull} base={next.baseBull} tone="bg-emerald-400/70" />
-            <ProbBar label="Giảm" p={next.pBear} base={next.baseBear} tone="bg-rose-400/70" />
-            <ProbBar label="Chưa có" p={next.pNone} base={next.baseNone} tone="bg-slate-400/60" />
-            <p className="text-slate-400">Hay gặp nhất: {next.top.slice(0, 3).map((x) => `${x.dir === "bull" ? "tăng" : "giảm"} ${GROUP_VI[x.group] ?? x.group} ${pct(x.p, 0)}`).join(" · ")} (mẫu {next.sample}).</p>
-          </div>
-        ) : <p className="text-slate-400">Chưa có mô hình xác nhận trong {model.horizon} phiên gần nhất để làm mốc.</p>}
+        <div data-testid="pring-next"><NextView next={next} horizon={model.horizon} unit="phiên" /></div>
         <p className="text-slate-400" data-testid="pring-forecast-skill">
           Kỹ năng ngoài mẫu ({model.skill.holdout}, {model.skill.nTest} sự kiện, chấm tại phiên xác nhận): Brier skill {pct(model.skill.brierSkill9, 1)} so với tỷ lệ nền, theo hướng {pct(model.skill.brierSkillDir, 1)} — rất thấp, gần tỷ lệ nền. {model.label}.
         </p>
       </Section>
+
+      {doc.weekly && (
+        <Section icon={<Sparkles className="w-3.5 h-3.5 text-amber-300" />} title="Dự báo khung tuần" tag={doc.weekly.forecast.model.engine} testId="pring-weekly" defaultOpen={false}>
+          {doc.weekly.forecast.forming.length > 0 && (
+            <p>Đang hình thành (tuần): {doc.weekly.forecast.forming.slice(0, 2).map((f) => `${f.label} (${f.dir === "bull" ? "tăng" : "giảm"}) ${sgn(f.distancePct)}`).join(" · ")}</p>
+          )}
+          {doc.weekly.backtest && doc.weekly.backtest.brierSkillDir <= 0 && (
+            <p className="text-amber-300" data-testid="pring-weekly-warn"><AlertTriangle className="inline w-3 h-3 mr-0.5" />{doc.weekly.backtest.note} (backtest {doc.weekly.backtest.forecasts} lần: hướng {pct(doc.weekly.backtest.brierSkillDir, 1)} so với nền)</p>
+          )}
+          <NextView next={doc.weekly.forecast.next} horizon={doc.weekly.forecast.model.horizon} unit="tuần" />
+          <p className="text-slate-400">
+            Nến tuần tới {doc.weekly.dataAsOf}{doc.weekly.partialDropped ? " (bỏ tuần đang dở)" : ""}. Kỹ năng ngoài mẫu ({doc.weekly.forecast.model.skill.holdout}, {doc.weekly.forecast.model.skill.nTest} sự kiện, chấm tại tuần xác nhận): Brier skill {pct(doc.weekly.forecast.model.skill.brierSkill9, 1)}, theo hướng {pct(doc.weekly.forecast.model.skill.brierSkillDir, 1)}. {doc.weekly.forecast.model.label}.
+          </p>
+        </Section>
+      )}
+
+      {doc.breadth && (
+        <Section icon={<Layers className="w-3.5 h-3.5 text-violet-300" />} title="Độ rộng thị trường" tag={doc.breadth.state === "DOWN" ? "đang giảm" : doc.breadth.state === "UP" ? "đang tăng" : "—"} testId="pring-breadth-section">
+          <BreadthView b={doc.breadth} />
+        </Section>
+      )}
 
       {c && (
         <Section icon={<Layers className="w-3.5 h-3.5 text-emerald-300" />} title="Đồng thuận bộ lọc" tag={`${c.bull} tăng · ${c.bear} giảm (nhóm độc lập)`} testId="pring-consensus" defaultOpen={false}>
