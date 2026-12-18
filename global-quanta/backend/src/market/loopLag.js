@@ -61,6 +61,21 @@ export function trackJob(name, fn) {
   } catch (e) { done(); throw e; }
 }
 
+// T-042 L1c: thao tác ĐỒNG BỘ (đọc/ghi đĩa, gzip, JSON) — tổng theo loại + 20 lần chậm nhất gần đây (≥ 50 ms).
+const syncTotals = new Map(); // op -> { n, ms, maxMs }
+const slowSync = [];
+export function noteSync(op, id, ms) {
+  const t = syncTotals.get(op) ?? { n: 0, ms: 0, maxMs: 0 };
+  t.n++; t.ms += ms; if (ms > t.maxMs) t.maxMs = ms;
+  syncTotals.set(op, t);
+  if (ms >= 50) push(slowSync, { op, id, ms: Math.round(ms), at: new Date().toISOString(), jobs: [...active.keys()] });
+}
+function syncSnapshot() {
+  const totals = {};
+  for (const [op, t] of syncTotals) totals[op] = { n: t.n, ms: Math.round(t.ms), maxMs: Math.round(t.maxMs) };
+  return { totals, slow: [...slowSync] };
+}
+
 /** Đánh dấu một việc bắt đầu (không bọc được bằng hàm, VD request HTTP); trả hàm kết thúc. */
 export function beginJob(name) {
   active.set(name, (active.get(name) ?? 0) + 1);
@@ -85,9 +100,10 @@ export function loopLagSnapshot() {
     recentJobs: jobs.slice(-20),
     slowJobs: jobs.filter((j) => j.ms >= 1000).slice(-10),
     gcOver50Ms: gcs.slice(-15),
+    sync: syncSnapshot(),
   };
 }
 
 /** Chỉ cho test. */
-export function resetLoopLagForTest() { active.clear(); stalls.length = 0; jobs.length = 0; gcs.length = 0; }
+export function resetLoopLagForTest() { active.clear(); stalls.length = 0; jobs.length = 0; gcs.length = 0; syncTotals.clear(); slowSync.length = 0; }
 export const _internals = { active, stalls, jobs };
