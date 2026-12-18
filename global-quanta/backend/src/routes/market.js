@@ -422,10 +422,16 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
   if (gated(res, rt, "pringInsight")) return;
   const symbol = String(req.params.symbol || "").toUpperCase();
   if (!/^[A-Z0-9]{2,10}$/.test(symbol)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
-  const obpDoc = await rt.service.cache.wrap("pring-insight:obp", 60 * 60_000, async () => (await rt.store.getKv(OBP_R1_KV))?.value ?? null);
+  // Chỉ đệm phần rút gọn; chưa có tài liệu OBP-r1 thì đệm ngắn (5 phút) để nhận bản mới sớm.
+  const obpKey = "pring-insight:obp";
+  let slim = rt.service.cache.get(obpKey);
+  if (slim === undefined) {
+    const doc = (await rt.store.getKv(OBP_R1_KV))?.value ?? null;
+    slim = doc ? { verdict: doc.verdict ?? null, descriptive: { baseSet: doc.descriptive?.baseSet ?? null } } : null;
+    rt.service.cache.set(obpKey, slim, slim ? 60 * 60_000 : 5 * 60_000);
+  }
   const insight = await rt.service.cache.wrap(`pring-insight:${symbol}`, 10 * 60_000, async () => {
     const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
-    const slim = obpDoc ? { verdict: obpDoc.verdict ?? null, descriptive: { baseSet: obpDoc.descriptive?.baseSet ?? null } } : null;
     return runCpu("pringInsight", [symbol, await loadSeries(symbol), { obpDoc: slim }]);
   });
   if (!insight) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 61 phiên).` }); return; }

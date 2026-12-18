@@ -14,7 +14,7 @@
 // Nhãn: Mô tả, chưa kiểm định. Không phải tín hiệu mua / bán. Mọi số thống kê nhúng ở đây là số đo của tài liệu T-047/T-048/T-049
 // trên dữ liệu đã nhìn (2022–2024), chỉ để người dùng hiểu bối cảnh.
 
-import { groupOf } from "./validate.js";
+import { eligibility, groupOf } from "./validate.js";
 import { scanPatterns } from "./index.js";
 import { FORECAST_TABLE } from "./forecastTable.js";
 
@@ -52,11 +52,14 @@ const r4 = (x) => (Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : null);
  *   confirmed: mỗi mô hình một dòng, ở phiên xác nhận;
  *   derived: BULL_TRAP / BEAR_FAILED / TARGET1, suy ra từ failLevel và T1 đã đóng băng.
  */
-export function pringEventHistory(S, t, { lookback = INSIGHT.lookback } = {}) {
+export function pringEventHistory(S, t, { lookback = INSIGHT.lookback, eligible = null } = {}) {
   const confirmed = [], seen = new Set();
+  let current = null;
   for (let d = Math.max(60, t - lookback); d <= t; d++) {
     const date = S.date[d];
-    for (const p of scanPatterns(S, d)) {
+    const scan = scanPatterns(S, d);
+    if (d === t) current = scan;
+    for (const p of scan) {
       if (p.breakout?.confirmDate !== date) continue;
       const key = `${p.type}|${p.startDate}|${p.endDate}|${p.dir}`;
       if (seen.has(key)) continue;
@@ -64,6 +67,8 @@ export function pringEventHistory(S, t, { lookback = INSIGHT.lookback } = {}) {
       confirmed.push({
         t: d, date, key, type: p.type, label: p.label, family: p.family, group: groupOf(p.family), dir: p.dir,
         level: p.levelAtBreakout, failLevel: p.failLevel, target1: p.targets?.[0] ?? null,
+        // Cùng ngưỡng với validate.extractEvents (bảng PCF-1, số thống kê): sự kiện ở phiên dưới ngưỡng thanh khoản chỉ hiện trong chuỗi.
+        eligible: eligible ? Boolean(eligible[d]) : true,
       });
     }
   }
@@ -72,21 +77,22 @@ export function pringEventHistory(S, t, { lookback = INSIGHT.lookback } = {}) {
     if (!(e.failLevel > 0) || !(e.target1 > 0)) continue;
     const bull = e.dir === "bull";
     for (let i = e.t + 1; i <= Math.min(t, e.t + INSIGHT.window); i++) {
-      if (bull ? S.H[i] >= e.target1 : S.L[i] <= e.target1) { derived.push({ t: i, date: S.date[i], kind: "TARGET1", of: e.key, dir: e.dir }); break; }
+      if (bull ? S.H[i] >= e.target1 : S.L[i] <= e.target1) { derived.push({ t: i, date: S.date[i], kind: "TARGET1", of: e.key, dir: e.dir, eligible: e.eligible }); break; }
       if (bull ? S.C[i] < e.failLevel : S.C[i] > e.failLevel) {
-        derived.push({ t: i, date: S.date[i], kind: bull ? "BULL_TRAP" : "BEAR_FAILED", of: e.key, dir: e.dir, level: e.failLevel, close: S.C[i] });
+        derived.push({ t: i, date: S.date[i], kind: bull ? "BULL_TRAP" : "BEAR_FAILED", of: e.key, dir: e.dir, level: e.failLevel, close: S.C[i], eligible: e.eligible });
         break;
       }
     }
   }
-  return { confirmed, derived };
+  return { confirmed, derived, current };
 }
 
 /** Bối cảnh tại t từ chuỗi sự kiện. Mỗi mục null khi không có. */
 export function pringContext(S, t, hist) {
   const W = INSIGHT.window;
-  const bulls = hist.confirmed.filter((e) => e.dir === "bull"), bears = hist.confirmed.filter((e) => e.dir === "bear");
-  const traps = hist.derived.filter((x) => x.kind === "BULL_TRAP");
+  const ok = hist.confirmed.filter((e) => e.eligible !== false);
+  const bulls = ok.filter((e) => e.dir === "bull"), bears = ok.filter((e) => e.dir === "bear");
+  const traps = hist.derived.filter((x) => x.kind === "BULL_TRAP" && x.eligible !== false);
   const byKey = new Map(hist.confirmed.map((e) => [e.key, e]));
   const lastBull = bulls.filter((e) => t - e.t <= W).at(-1) ?? null;
 
@@ -104,11 +110,12 @@ export function pringContext(S, t, hist) {
       if (trap) {
         whipsaw = {
           date: lastBull.date, daysAgo: t - lastBull.t,
+          // Định nghĩa T-048: bẫy tăng trong 20 phiên trước tín hiệu mua (không bắt buộc trước tín hiệu bán) -> sắp theo ngày.
           steps: [
             { kind: "BULL_TRAP", date: trap.date, label: byKey.get(trap.of)?.label ?? null },
             { kind: "BEAR_CONFIRMED", date: bear.date, label: bear.label },
             { kind: "BULL_CONFIRMED", date: lastBull.date, label: lastBull.label },
-          ],
+          ].sort((a, b) => a.date.localeCompare(b.date)),
           stats: INSIGHT_STATS.whipsaw,
         };
       }
@@ -129,8 +136,8 @@ export function pringContext(S, t, hist) {
   }
 
   const chain = [
-    ...hist.confirmed.map((e) => ({ date: e.date, kind: e.dir === "bull" ? "BULL_CONFIRMED" : "BEAR_CONFIRMED", label: e.label, group: e.group, price: r2(e.level) })),
-    ...hist.derived.map((x) => ({ date: x.date, kind: x.kind, label: byKey.get(x.of)?.label ?? null, group: byKey.get(x.of)?.group ?? null, price: r2(x.level ?? null) })),
+    ...hist.confirmed.map((e) => ({ date: e.date, kind: e.dir === "bull" ? "BULL_CONFIRMED" : "BEAR_CONFIRMED", label: e.label, group: e.group, price: r2(e.level), eligible: e.eligible !== false })),
+    ...hist.derived.map((x) => ({ date: x.date, kind: x.kind, label: byKey.get(x.of)?.label ?? null, group: byKey.get(x.of)?.group ?? null, price: r2(x.level ?? null), eligible: x.eligible !== false })),
   ].sort((a, b) => a.date.localeCompare(b.date)).slice(-INSIGHT.chainMax);
 
   return { bearTrap, whipsaw, bullTrap, chain };
@@ -144,11 +151,13 @@ export function transitionProbs(from, k, table = FORECAST_TABLE) {
   const T = table.from?.[from];
   if (!T || !(k >= 0) || k >= table.horizon) return null;
   const cats = table.categories, kb = Math.floor(k / table.bin), M = table.smoothing, pi = table.marginal;
+  // Ô kb đã trôi qua một phần (k không chia hết cho bin): bỏ phần lẻ f của ô đó, giả định sự kiện rải đều trong ô.
+  const f = (k - kb * table.bin) / table.bin;
   let early = 0;
-  for (const c of cats) for (let b = 0; b < kb; b++) early += T.next[c][b];
+  for (const c of cats) { for (let b = 0; b < kb; b++) early += T.next[c][b]; if (kb < T.next[c].length) early += f * T.next[c][kb]; }
   const N = T.n - early;
   const p = {};
-  for (const c of cats) p[c] = (T.next[c].slice(kb).reduce((s, x) => s + x, 0) + M * pi[c]) / (N + M);
+  for (const c of cats) p[c] = (T.next[c].slice(kb).reduce((s, x) => s + x, 0) - (kb < T.next[c].length ? f * T.next[c][kb] : 0) + M * pi[c]) / (N + M);
   p.none = (T.none + M * pi.none) / (N + M);
   return { p, n: N };
 }
@@ -160,7 +169,7 @@ export function pringForecast(S, t, hist, current, table = FORECAST_TABLE) {
     .map((p) => ({ label: p.label, type: p.type, dir: p.dir, group: groupOf(p.family), levelNow: r2(p.levelNow), distancePct: r2(p.distancePct), apexBarsAhead: p.apexBarsAhead ?? null, startDate: p.startDate, endDate: p.endDate }))
     .sort((a, b) => Math.abs(a.distancePct) - Math.abs(b.distancePct));
 
-  const last = hist.confirmed.filter((e) => e.group).at(-1) ?? null;
+  const last = hist.confirmed.filter((e) => e.group && e.eligible !== false).at(-1) ?? null;
   let next = null;
   if (last && t - last.t < table.horizon) {
     const from = `${last.dir}:${last.group}`, k = t - last.t;
@@ -189,13 +198,14 @@ export function pringForecast(S, t, hist, current, table = FORECAST_TABLE) {
  * Pring Insight cho một mã tại phiên cuối của S.
  * @param S chuỗi đã preparePattern
  */
-export function buildPringInsight(S, { table = FORECAST_TABLE } = {}) {
+export function buildPringInsight(S, { table = FORECAST_TABLE, eligible = null } = {}) {
   const t = S.n - 1;
   if (t < 60) return null;
-  const hist = pringEventHistory(S, t);
-  const current = scanPatterns(S, t);
+  const hist = pringEventHistory(S, t, { eligible });
+  const current = hist.current ?? scanPatterns(S, t); // dùng lại lần quét tại t
   return {
     engine: INSIGHT_ENGINE, label: INSIGHT_LABEL, dataAsOf: S.date[t],
+    eligibleNow: eligible ? Boolean(eligible[t]) : null,
     context: pringContext(S, t, hist),
     forecast: pringForecast(S, t, hist, current, table),
     baseline: { excessPct: INSIGHT_STATS.basePct, window: INSIGHT_STATS.window },

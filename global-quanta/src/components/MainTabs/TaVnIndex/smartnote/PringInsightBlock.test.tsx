@@ -84,6 +84,21 @@ describe("PringInsightBlock", () => {
     expect(onMarkers).toHaveBeenLastCalledWith(null);
   });
 
+  it("trạng thái do cha giữ: bấm gọi onShownChange; bản bị gỡ (sheet đóng) không xoá mốc", async () => {
+    h.on = true;
+    const onMarkers = vi.fn(), onShownChange = vi.fn();
+    const el = await render(<PringInsightBlock ticker="DIG" shown={false} onShownChange={onShownChange} onMarkers={onMarkers} />);
+    await act(async () => { (el.querySelector('[data-testid="pring-insight-show"]') as HTMLButtonElement).click(); });
+    expect(onShownChange).toHaveBeenLastCalledWith(true);
+    const el2 = document.createElement("div"); document.body.appendChild(el2);
+    const r2 = createRoot(el2);
+    await act(async () => { r2.render(<PringInsightBlock ticker="DIG" shown onShownChange={onShownChange} onMarkers={onMarkers} />); });
+    expect(onMarkers).toHaveBeenLastCalledWith(DOC);
+    onMarkers.mockClear();
+    await act(async () => { r2.unmount(); });
+    expect(onMarkers).not.toHaveBeenCalled();
+  });
+
   it("đồng thuận và OB mở được, ghi rõ OBP-r1 không đạt và số phiếu theo nhóm", async () => {
     const el = await render(<PringInsightView doc={DOC} />);
     const ob = el.querySelector('[data-testid="pring-ob"]')!;

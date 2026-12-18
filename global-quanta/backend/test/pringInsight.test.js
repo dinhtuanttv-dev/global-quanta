@@ -54,6 +54,26 @@ test("bẫy tăng: xác nhận rồi đóng cửa dưới failLevel trước T1 
   assert.ok(ctx.chain.some((c) => c.kind === "BULL_TRAP"));
 });
 
+test("ngưỡng thanh khoản: sự kiện ở phiên không đạt eligibility chỉ hiện trong chuỗi, không vào bối cảnh/dự báo (khớp bảng PCF-1)", () => {
+  const S = preparePattern(dbBars([[156, 84], [160, 83]]));
+  const t = S.n - 1;
+  const all = pringEventHistory(S, t);
+  assert.ok(all.confirmed.length > 0 && all.derived.some((x) => x.kind === "BULL_TRAP"));
+  const none = new Array(S.n).fill(false);
+  const h = pringEventHistory(S, t, { eligible: none });
+  assert.equal(h.confirmed.length, all.confirmed.length);
+  assert.ok(h.confirmed.every((e) => e.eligible === false) && h.derived.every((x) => x.eligible === false));
+  const ctx = pringContext(S, t, h);
+  assert.equal(ctx.bullTrap, null);
+  assert.equal(ctx.bearTrap, null);
+  assert.ok(ctx.chain.length > 0 && ctx.chain.every((c) => c.eligible === false));
+  assert.equal(pringForecast(S, t, h, []).next, null);
+  assert.ok(pringContext(S, t, all).bullTrap, "không truyền eligible -> như cũ");
+  const ins = buildPringInsight(S, { eligible: none });
+  assert.equal(ins.eligibleNow, false);
+  assert.equal(ins.context.bullTrap, null);
+});
+
 test("point-in-time: chuỗi tại t không đổi khi nối thêm nến sau t", () => {
   const full = dbBars([[156, 84], [175, 100], [190, 90]]);
   const t = 158;
@@ -93,7 +113,13 @@ test("bảng chuyển tiếp PCF-1: xác suất cộng = 1, có điều kiện t
       assert.ok(r.n > 0 && r.n <= FORECAST_TABLE.from[from].n);
     }
     assert.ok(transitionProbs(from, 30).n <= transitionProbs(from, 0).n);
+    // phần lẻ của ô đang dở được bỏ: N giảm dần theo từng phiên trong ô, không đứng yên tới bội số của bin
+    const n5 = transitionProbs(from, 5).n, n7 = transitionProbs(from, 7).n, n10 = transitionProbs(from, 10).n;
+    assert.ok(n5 >= n7 && n7 >= n10, `${from}: ${n5} ${n7} ${n10}`);
+    if (n5 > n10) assert.ok(n7 < n5 && n7 > n10, `${from}: k=7 phải nằm giữa k=5 và k=10`);
   }
+  const ok = FORECAST_TABLE.categories.filter((f) => transitionProbs(f, 5).n > transitionProbs(f, 10).n);
+  assert.ok(ok.length === FORECAST_TABLE.categories.length, "mọi loại có sự kiện trong (5,10]");
   assert.equal(transitionProbs("bull:G1", FORECAST_TABLE.horizon), null);
   assert.equal(transitionProbs("bull:G9", 0), null);
   assert.equal(FORECAST_TABLE.dataTo, "2024-12-31");
