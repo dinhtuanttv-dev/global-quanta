@@ -44,7 +44,11 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
           setState((prev) => {
             const quotes = { ...prev.quotes };
             // Không ghi đè quote stream mới hơn bằng ảnh chụp.
-            for (const [s, q] of Object.entries(res.quotes ?? {})) if (!quotes[s]) quotes[s] = stampForeign(q);
+            for (const [s, q] of Object.entries(res.quotes ?? {})) {
+              if (!quotes[s]) quotes[s] = stampForeign(q);
+              // T-042 L4: luồng chung có thể đã đưa bản chỉ có trường đổi -> ảnh chụp lấp trường thiếu, giá stream (mới hơn) đè lên.
+              else if (shared) quotes[s] = mergeQuote(stampForeign(q), quotes[s]);
+            }
             return { ...prev, quotes };
           });
         } catch { /* bỏ qua: stream vẫn cập nhật */ }
@@ -52,7 +56,7 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
     };
     for (let k = 0; k < SNAPSHOT_PARALLEL; k++) void worker();
     return () => { cancelled = true; };
-  }, [key, enabled]);
+  }, [key, enabled, shared]);
 
   // Stream SSE: gộp tick, vẽ lại theo nhịp.
   useEffect(() => {

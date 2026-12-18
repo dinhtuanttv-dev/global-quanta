@@ -19,6 +19,7 @@ vi.mock('../services/marketStreamStore', () => ({
 }));
 
 import { useBoardQuotes, type BoardState } from './useBoardQuotes';
+import { fetchMarketJson } from '../services/marketDataClient';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -50,6 +51,17 @@ describe('useBoardQuotes + luồng chung', () => {
     const onQuote = spies.retain.mock.calls[spies.retain.mock.calls.length - 1]?.[1] as (q: unknown) => void;
     await act(async () => { onQuote({ symbol: 'HPG', price: 27000 }); await vi.advanceTimersByTimeAsync(25); });
     expect(snap?.quotes.HPG?.price).toBe(27000);
+  });
+
+  it('cờ bật: bản chỉ có trường đổi đến trước ảnh chụp -> ảnh chụp lấp trường thiếu, giá stream giữ nguyên', async () => {
+    feat.streamSession = true;
+    let resolve: (v: unknown) => void = () => {};
+    vi.mocked(fetchMarketJson).mockImplementationOnce(() => new Promise((r) => { resolve = r; }) as never);
+    await render(['VCB']);
+    const onQuote = spies.retain.mock.calls[spies.retain.mock.calls.length - 1][1] as (q: unknown) => void;
+    await act(async () => { onQuote({ symbol: 'VCB', price: 91000 }); await vi.advanceTimersByTimeAsync(25); });
+    await act(async () => { resolve({ quotes: { VCB: { symbol: 'VCB', price: 90000, ceiling: 96000, floor: 84000, refPrice: 90000 } } }); await vi.advanceTimersByTimeAsync(5); });
+    expect(snap?.quotes.VCB).toMatchObject({ price: 91000, ceiling: 96000, floor: 84000, refPrice: 90000 });
   });
 
   it('cờ bật: đứng yên không vẽ lại mỗi nhịp (chỉ sau 5 s)', async () => {

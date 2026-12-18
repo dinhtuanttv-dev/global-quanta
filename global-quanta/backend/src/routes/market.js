@@ -50,6 +50,7 @@ import { buildEventReactionStudy, buildLeadershipStudy } from "../market/researc
 import { buildEsaEarlySignal, buildEsaSince } from "../market/research/esaEarlySignal.js";
 import { ValidationError } from "../market/errors.js";
 import { runCpu } from "../market/cpuPool.js";
+import { createBatchedSender } from "../market/stream/batchSender.js";
 
 
 const router = Router();
@@ -1181,11 +1182,16 @@ router.get("/stream", (req, res) => {
   const rt = getMarketRuntime();
   const hub = rt.hub;
   const session = rt.features?.streamSession === true && req.query.session === "1";
-  let unsubscribe, unsubscribeFlow, sessionId = null;
+  let unsubscribe, unsubscribeFlow, sessionId = null, batcher = null;
   try {
-    const send = (event, data) => {
+    let send = (event, data) => {
       if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
+    // T-042 L4: luồng phiên + batch=1 + FEATURE_STREAM_BATCH -> gom quote 100 ms, chỉ trường đổi, chờ 'drain' khi mạng chậm.
+    if (session && rt.features?.streamBatch === true && req.query.batch === "1") {
+      batcher = createBatchedSender({ write: (chunk) => (res.writableEnded ? true : res.write(chunk)), onDrain: (fn) => res.once("drain", fn) });
+      send = batcher.send;
+    }
     res.set({
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache, no-transform",
@@ -1209,6 +1215,7 @@ router.get("/stream", (req, res) => {
   res.on("close", () => {
     clearInterval(heartbeat);
     if (sessionId) streamSessions.delete(sessionId);
+    batcher?.close();
     unsubscribeFlow?.();
     unsubscribe?.();
   });

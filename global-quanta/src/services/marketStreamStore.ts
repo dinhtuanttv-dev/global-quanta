@@ -33,6 +33,8 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
   const refs = new Map<string, number>();
   const lingering = new Map<string, ReturnType<typeof setTimeout>>();
   const holders = new Set<Holder>();
+  // Quote đầy đủ mới nhất / mã (gộp các bản tin, kể cả bản chỉ có trường đổi của L4): bảng mới retain mã đã có nhận ngay bản đầy đủ.
+  const last = new Map<string, MarketQuote>();
   let source: EventSource | null = null;
   let sessionId: string | null = null;
   let server = new Set<string>(); // mã Gateway đang theo cho luồng này
@@ -47,6 +49,8 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
   const wanted = () => new Set([...refs.keys(), ...lingering.keys()]);
 
   function dispatch(q: MarketQuote) {
+    const prev = last.get(q.symbol);
+    last.set(q.symbol, prev ? mergeFields(prev, q) : q);
     for (const h of holders) if (h.symbols.has(q.symbol)) h.onQuote(q);
   }
 
@@ -58,7 +62,7 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
     server = new Set(syms);
     sessionId = null;
     lastEventAt = now();
-    const es = createSource(marketUrl('/api/market/stream', { session: 1, symbols: syms.join(',') }));
+    const es = createSource(marketUrl('/api/market/stream', { session: 1, batch: 1, symbols: syms.join(',') }));
     source = es;
     const urlSet = new Set(syms);
     const seen = () => { lastEventAt = now(); };
@@ -72,6 +76,11 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
     es.addEventListener('quote', (ev: Event) => {
       seen();
       try { dispatch(JSON.parse((ev as MessageEvent<string>).data) as MarketQuote); } catch { /* bỏ qua bản tin lỗi */ }
+    });
+    // T-042 L4: Gateway bật FEATURE_STREAM_BATCH -> `quotes` [..] (chỉ trường đổi, gộp bằng mergeQuote phía hook). Chưa bật: chỉ có `quote`.
+    es.addEventListener('quotes', (ev: Event) => {
+      seen();
+      try { for (const q of JSON.parse((ev as MessageEvent<string>).data) as MarketQuote[]) dispatch(q); } catch { /* bỏ qua bản tin lỗi */ }
     });
     es.addEventListener('ping', seen);
     // Luồng đóng hẳn (HTTP lỗi): trình duyệt KHÔNG tự nối lại -> tự mở lại, giãn dần tới 30 s.
@@ -137,6 +146,8 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
       if (t) { clearTimeout(t); lingering.delete(s); }
     }
     if (!source) open(); else scheduleSync();
+    const have = [...syms].map((s) => last.get(s)).filter((q): q is MarketQuote => Boolean(q));
+    if (have.length) queueMicrotask(() => { if (holders.has(holder)) for (const q of have) onQuote(q); });
     let released = false;
     return () => {
       if (released) return;
@@ -146,7 +157,7 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
         const n = (refs.get(s) ?? 1) - 1;
         if (n > 0) { refs.set(s, n); continue; }
         refs.delete(s);
-        lingering.set(s, setTimeout(() => { lingering.delete(s); scheduleSync(); }, LINGER_MS));
+        lingering.set(s, setTimeout(() => { lingering.delete(s); last.delete(s); scheduleSync(); }, LINGER_MS));
       }
     };
   }
@@ -161,8 +172,18 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
     wake,
     stats: () => ({ ...stats, symbols: wanted().size, lingering: lingering.size, sessionId, open: Boolean(source) }),
     /** Chỉ cho test. */
-    _reset() { for (const t of lingering.values()) clearTimeout(t); lingering.clear(); refs.clear(); holders.clear(); if (syncTimer) clearTimeout(syncTimer); syncTimer = null; close(); },
+    _reset() { last.clear(); for (const t of lingering.values()) clearTimeout(t); lingering.clear(); refs.clear(); holders.clear(); if (syncTimer) clearTimeout(syncTimer); syncTimer = null; close(); },
   };
+}
+
+/** Như mergeQuote của useBoardQuotes: trường rỗng (null / undefined / mảng rỗng) giữ giá trị cũ. */
+function mergeFields(prev: MarketQuote, next: MarketQuote): MarketQuote {
+  const out = { ...prev } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(next)) {
+    if (v === null || v === undefined || (Array.isArray(v) && v.length === 0)) continue;
+    out[k] = v;
+  }
+  return out as unknown as MarketQuote;
 }
 
 let shared: ReturnType<typeof createMarketStreamStore> | null = null;
