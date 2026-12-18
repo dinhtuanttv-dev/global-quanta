@@ -422,7 +422,6 @@ router.get("/pattern-notes/:symbol", handle(async (req, res) => {
 
 // Pring Insight PI-1 (T-049, docs/pring/t049): chuỗi bối cảnh + dự báo mô hình kế tiếp + đồng thuận bộ lọc + OB gần giá cho một mã.
 // Sau cờ FEATURE_PRING_INSIGHT (tắt -> 404, không tính gì). Tính ngoài luồng chính (runCpu), đệm 10 phút theo mã. Nhãn: mô tả, chưa kiểm định.
-let pringBreadthKick = 0;
 router.get("/pring/insight/:symbol", handle(async (req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "pringInsight")) return;
@@ -443,12 +442,10 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
   if (!insight) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 61 phiên).` }); return; }
   let consensus = null;
   try { consensus = filterConsensus((await patternNotesFor(rt, symbol)).models); } catch { consensus = null; }
-  // PI-2: độ rộng thị trường (KV do job 15:45 / pringBreadth ghi). Thiếu hoặc cũ hơn dữ liệu insight -> dựng nền, tối đa 1 lần / 30 phút.
+  // PI-2: độ rộng thị trường (KV do vòng 15:45 ghi). Thiếu -> null (giao diện ẩn mục); cũ hơn dữ liệu insight -> cờ stale.
   const breadth = await rt.service.cache.wrap("pring-insight:breadth", 5 * 60_000, async () => (await rt.store.getKv(BREADTH_KV))?.value ?? null);
-  if ((!breadth || (insight.dataAsOf && breadth.dataAsOf < insight.dataAsOf)) && Date.now() - pringBreadthKick > 30 * 60_000) {
-    pringBreadthKick = Date.now();
-    Promise.resolve().then(() => rt.scheduler.run("pringBreadth")).catch(() => {});
-  }
+  // 19/12 sửa nóng: route KHÔNG kích job pringBreadth nữa (nạp bộ đệm cả universe ngoài 15:45 — nghi gây khởi động lại Gateway 00:11 19/12).
+  // Độ rộng chỉ tính trong vòng 15:45 (scanStrategies, dùng lại bộ đệm của bộ lọc); job pringBreadth còn để chạy tay (admin).
   const breadthOut = breadth ? { ...breadth, days: (breadth.days ?? []).slice(-20), stale: Boolean(insight.dataAsOf && breadth.dataAsOf < insight.dataAsOf) } : null;
   res.set("Cache-Control", "private, max-age=120");
   res.json({ ...insight, consensus, breadth: breadthOut });
