@@ -38,22 +38,32 @@ async function authorizedHubRequest(url, token) {
   return text ? JSON.parse(text) : {};
 }
 
-/** Trích nội dung broadcast của hub; trả undefined cho khung keep-alive/handshake. */
-export function parseSignalrFrame(raw) {
-  try {
-    const outer = JSON.parse(raw.toString());
-    for (const invocation of outer.M || []) {
-      if (String(invocation.H).toLowerCase() !== HUB.toLowerCase() || String(invocation.M).toLowerCase() !== "broadcast") continue;
+/**
+ * Trích MỌI nội dung broadcast của hub trong một khung, theo thứ tự (T-042 L0: SignalR có thể gộp nhiều invocation
+ * vào một khung `M: [...]`; trước đây chỉ lấy cái đầu và bỏ phần còn lại). Một invocation lỗi không làm mất các cái khác.
+ * Khung keep-alive / handshake / không phải JSON -> [].
+ */
+export function parseSignalrFrames(raw) {
+  let outer;
+  try { outer = JSON.parse(raw.toString()); } catch { return []; }
+  const out = [];
+  for (const invocation of Array.isArray(outer?.M) ? outer.M : []) {
+    if (String(invocation?.H).toLowerCase() !== HUB.toLowerCase() || String(invocation?.M).toLowerCase() !== "broadcast") continue;
+    try {
       const content = typeof invocation.A?.[0] === "string" ? JSON.parse(invocation.A[0]) : invocation.A?.[0];
-      if (typeof content?.Content === "string") {
+      if (!content) continue;
+      if (typeof content.Content === "string") {
         try { content.Content = JSON.parse(content.Content); } catch { /* giữ nguyên nội dung gốc */ }
       }
-      return content;
-    }
-  } catch {
-    // Không phải JSON hợp lệ: bỏ qua.
+      out.push(content);
+    } catch { /* invocation lỗi định dạng: bỏ riêng nó */ }
   }
-  return undefined;
+  return out;
+}
+
+/** Nội dung broadcast đầu tiên (giữ cho mã cũ / test); undefined cho khung keep-alive/handshake. */
+export function parseSignalrFrame(raw) {
+  return parseSignalrFrames(raw)[0];
 }
 
 export class SignalRConnection {
@@ -175,8 +185,7 @@ export class SignalRConnection {
       });
       socket.on("message", (raw) => {
         lastFrameAt = Date.now();
-        const content = parseSignalrFrame(raw);
-        if (content) this.onMessage?.(content);
+        for (const content of parseSignalrFrames(raw)) this.onMessage?.(content);
       });
       socket.on("error", (error) => {
         clearTimeout(connectTimeout);

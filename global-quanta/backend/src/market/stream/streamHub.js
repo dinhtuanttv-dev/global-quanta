@@ -165,6 +165,7 @@ export class StreamHub {
 
     return () => {
       this.subscribers.delete(sub);
+      this.lastStatusKey.delete(sub); // T-042 L0: trước đây giữ mãi phiên đã đóng (kèm res) -> rò rỉ theo số lần cuộn bảng
       this.#reconcileUpstream();
       if (this.subscribers.size === 0) this.#stopMonitor();
     };
