@@ -7,7 +7,7 @@ import { ScannerEvidence } from "./ScannerEvidence";
 import { useMarketQuotesStream } from "../../../hooks/useMarketQuotesStream";
 import VolumeAnalysisPanel from "./VolumeAnalysisPanel";
 import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
-import { MAX_WATCHLIST_TICKERS, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
+import { MAX_PINNED, MAX_WATCHLIST_TICKERS, pinCount, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
 import WatchlistTickerMenu from "./WatchlistTickerMenu";
 import WatchlistUndoToast from "./WatchlistUndoToast";
 import { useScannerBasket, type Basket } from "../../../hooks/useScannerBasket";
@@ -152,7 +152,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
     return (
       <WatchlistTickerMenu ticker={ticker} listName={activeList.name} inList={inList}
         pinned={inList && (activeList.pinned ?? []).includes(ticker)} note={activeList.notes?.[ticker] ?? null}
-        full={!inList && activeList.tickers.length >= MAX_WATCHLIST_TICKERS} testId={`star-menu-${ticker}`}
+        full={!inList && activeList.tickers.length >= MAX_WATCHLIST_TICKERS} pinFull={pinCount(activeList) >= MAX_PINNED} testId={`star-menu-${ticker}`}
         onAdd={() => addTickers([ticker])} onTogglePin={() => togglePin(ticker)} onSaveNote={(v) => setNote(ticker, v)}
         onRemove={() => { const before = removeTicker(ticker); if (before) watchlistUndo.push(before, ticker); }}
         onAnalyze={() => toggleRow(ticker)} analyzeOpen={expandedTicker === ticker} onClose={closeStarMenu} />

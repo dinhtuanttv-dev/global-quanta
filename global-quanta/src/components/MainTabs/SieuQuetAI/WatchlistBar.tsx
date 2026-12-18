@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { watchlistSyncStatus } from "../../../lib/watchlistSync";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
-import { MAX_WATCHLIST_TICKERS, parseTickerInput, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
+import { MAX_PINNED, MAX_WATCHLIST_TICKERS, pinCount, parseTickerInput, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
 import WatchlistTickerMenu from "./WatchlistTickerMenu";
 import { basketSummary } from "./scannerTaxonomy";
 
@@ -116,7 +116,7 @@ export default function WatchlistBar({ notFound, insufficient, loading, gatewayR
                   {note && <i className="wl-dot is-note" role="img" aria-label="có ghi chú" />}
                 </button>
                 {open && (
-                  <WatchlistTickerMenu ticker={t} listName={wl.active.name} inList pinned={isPinned} note={note} full={false} testId={`wl-chip-menu-${t}`}
+                  <WatchlistTickerMenu ticker={t} listName={wl.active.name} inList pinned={isPinned} note={note} full={false} pinFull={pinCount(wl.active) >= MAX_PINNED} testId={`wl-chip-menu-${t}`}
                     onAdd={() => {}} onTogglePin={() => wl.togglePin(t)} onSaveNote={(v) => wl.setNote(t, v)}
                     onRemove={() => { const before = wl.removeTicker(t); if (before) watchlistUndo.push(before, t); }}
                     onAnalyze={onAnalyze ? () => onAnalyze(t) : undefined} analyzeOpen={expandedTicker === t}
