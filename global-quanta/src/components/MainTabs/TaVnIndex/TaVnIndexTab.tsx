@@ -228,7 +228,7 @@ export default function TaVnIndexTab() {
           </div>
         )}
         {/* Ô chọn mã nằm trong thanh đầu của workspace. */}
-        <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} noteFocus={noteFocus} tickerSlot={<TickerSelector ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />} /></PanelBoundary>
+        <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} noteFocus={noteFocus} paneVisible={shownSub === "analysis"} tickerSlot={<TickerSelector ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />} /></PanelBoundary>
       </div>
 
       {/* Tab con 2 — 7 bộ lọc. Dựng khi mở lần đầu, sau đó giữ trong cây. Đây vẫn là nơi DUY NHẤT render các bộ lọc. */}

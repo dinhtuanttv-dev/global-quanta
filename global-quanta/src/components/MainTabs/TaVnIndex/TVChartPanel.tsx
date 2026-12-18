@@ -131,6 +131,8 @@ import type { CorporateActionMark, PriceBasis } from "../../../hooks/useTaSeries
 import { useTaIntraday } from "../../../hooks/useTaIntraday";
 import { useTaFlow, type ForeignDay } from "../../../hooks/useTaFlow";
 import OrderFlowPanel from "./OrderFlowPanel";
+import FlowCenter from "./flowCenter/FlowCenter";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { aggregateToWeekly, isIntradayTf } from "../../../lib/ta-command-center/TimeframeController";
 import { elliottMtf } from "../../../lib/quant-core/elliott/mtf";
 import { elliottOscData, type ElliottState } from "../../../lib/quant-core/elliott";
@@ -164,6 +166,8 @@ interface Props {
   liveBar?: OhlcvBar | null;
   /** Thời điểm nhận bản tin giá gần nhất (ms). */
   liveAt?: number | null;
+  /** T-054: tab con chứa chart đang hiện (TaVnIndexTab ẩn bằng display:none) — false -> Trung tâm Dòng tiền không gọi API. Mặc định true. */
+  paneVisible?: boolean;
 }
 
 /** Kết quả MSG-prereg.md, xem backend/src/market/volatility/MSG-results.md. */
@@ -217,7 +221,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -656,7 +660,24 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // ---- P5: Order Flow (Delta/CVD, Absorption, Divergence, VPIN) + Khối ngoại — chỉ tải khi bật lớp ----
   const flowEnabled = Boolean(layerState?.orderflow || layerState?.foreign);
-  const flow = useTaFlow(ticker, flowEnabled);
+  // T-053 Trung tâm Dòng tiền (FEATURE_TA_FLOW_CENTER): nút "Tải dòng lệnh" trong ngăn — cờ tắt -> fcTape luôn false -> y như main.
+  const { taFlowCenter } = useMarketFeatures();
+  // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
+  const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
+  const fcTape = fcTapeFor === ticker;
+  // fcVisible: ngăn Dòng tiền đang hiện (đặt từ effect sau khi biết dockShown) -> đóng ngăn / chuyển tab con là ngừng thăm dò /ta-flow.
+  const [fcVisible, setFcVisible] = useState(false);
+  // OB / FVG còn hiệu lực trên TOÀN chuỗi (smc.obs chỉ là 10 vùng vẽ) — tính lại khi phân tích đổi (smc đổi cùng nhịp).
+  const fcZones = useMemo(() => {
+    const a = taFlowCenter ? controllerRef.current?.getAnalysis() : null;
+    if (!a) return { obs: [], fvgs: [] };
+    return {
+      obs: a.orderBlocks.filter((o) => o.status === "ACTIVE").map((o) => ({ top: o.top, bottom: o.bottom, dir: o.dir, status: o.status, date: o.date })),
+      fvgs: a.fvgs.filter((g) => g.state === "OPEN" || g.state === "PARTIAL").map((g) => ({ top: g.top, bottom: g.bottom, dir: g.dir, status: g.state, date: g.startDate })),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [smc, taFlowCenter]);
+  const flow = useTaFlow(ticker, flowEnabled || (taFlowCenter && fcTape && fcVisible));
   useEffect(() => {
     controllerRef.current?.setFlowMinutes(layerState?.orderflow && flow.data ? flow.data.minutes : null);
   }, [flow.data, layerState?.orderflow]);
@@ -1447,6 +1468,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const selected = primitives.find((p) => p.id === selectedId) ?? null;
   const toggleInspector = () => (isWide ? setWs({ inspectorOpen: !ws.inspectorOpen }) : setDrawerOpen((v) => !v));
   const dockShown = isMobile ? mobileDockOpen : ws.dockOpen;
+  const fcActive = taFlowCenter && paneVisible && (classic || (dockShown && dockTab === "flow"));
+  useEffect(() => { setFcVisible(fcActive); }, [fcActive]);
 
   const toolButton = (t: (typeof TOOLS)[number], inSheet: boolean, after?: () => void) => {
     const Icon = t.icon;
@@ -1788,7 +1811,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {wyckoffResult && <WyckoffPanel result={wyckoffResult} barCount={currentBars.length} timeframe={timeframe} compare={controllerRef.current?.getAnalysis()?.wyckoffAlt ?? null} symbol={ticker} />}
       </div>
     ),
-    flow: (
+    flow: taFlowCenter ? (
+      <FlowCenter active={fcActive} ticker={ticker} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} timeframe={timeframe} bars={currentBars}
+        obs={fcZones.obs} fvgs={fcZones.fvgs}
+        flow={{ data: flow.data, isLoading: flow.isLoading, error: flow.error }} tapeLoaded={flowEnabled || fcTape} onLoadTape={() => setFcTapeFor(ticker)}
+        orderFlow={orderFlow} foreignNote={foreignNote} />
+    ) : (
       <OrderFlowPanel enabled={flowEnabled} loading={flow.isLoading} error={flow.error} orderFlow={orderFlow}
         largePrintThreshold={flow.data?.largePrintThreshold ?? null} foreign={flow.data?.foreign ?? []} coverage={flow.data?.coverage ?? null} foreignNote={foreignNote} />
     ),
