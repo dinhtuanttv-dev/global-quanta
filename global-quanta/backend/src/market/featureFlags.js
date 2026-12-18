@@ -21,17 +21,20 @@
 //                      route /api/market/watchlist/baseline (KL TB20, ATR14%, F(m)). Mặc định TẮT: không job, route 404, Gateway y như main.
 //   FEATURE_STREAM_SESSION=1 (T-042 L2, 18/12/2026): SSE một phiên lâu dài (POST đổi mã, không mở lại kết nối), mã bị bỏ giữ upstream 60 s,
 //                      gom khớp lại shard 250 ms, snapshot không bị bỏ khi đang poll, watchdog shard SSI 25 s. Tắt: y như main.
+//   FEATURE_PRING_INSIGHT=1 Pring Insight PI-1 (T-049, 18/12/2026, docs/pring/t049): route /api/market/pring/insight/:symbol (chuỗi bối cảnh
+//                      bẫy giảm / giằng co / bẫy tăng, dự báo mô hình kế tiếp PCF-1, đồng thuận bộ lọc, OB gần giá) + khối trong Smart Note.
+//                      Mặc định TẮT: route 404, Smart Note và chart y như main.
 //   FEATURE_STREAM_BATCH=1 (T-042 L4): luồng phiên có batch=1 -> gom quote 100 ms thành `quotes` [..], chỉ trường đổi, backpressure. Tắt: như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE", streamSession: "FEATURE_STREAM_SESSION", streamBatch: "FEATURE_STREAM_BATCH", universeTiers: "FEATURE_UNIVERSE_TIERS" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE", streamSession: "FEATURE_STREAM_SESSION", streamBatch: "FEATURE_STREAM_BATCH", universeTiers: "FEATURE_UNIVERSE_TIERS", pringInsight: "FEATURE_PRING_INSIGHT" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean, streamSession: boolean, streamBatch: boolean, universeTiers: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean, streamSession: boolean, streamBatch: boolean, universeTiers: boolean, pringInsight: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
@@ -104,6 +107,7 @@ const GATE_MSG = {
   sectorRadar: "Radar dẫn dắt ngành chưa bật trên Gateway (FEATURE_SECTOR_RADAR).",
   impactV2: "Tác động ngành & cổ phiếu v2 chưa bật trên Gateway (FEATURE_IMPACT_V2).",
   watchlistPulse: "Số nền ngôi sao Danh mục chưa bật trên Gateway (FEATURE_WATCHLIST_PULSE).",
+  pringInsight: "Pring Insight chưa bật trên Gateway (FEATURE_PRING_INSIGHT).",
 };
 /** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
 export function featureGate(features, key) {
