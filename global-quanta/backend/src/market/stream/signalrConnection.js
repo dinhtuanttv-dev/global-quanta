@@ -48,8 +48,10 @@ export function parseSignalrFrames(raw) {
   try { outer = JSON.parse(raw.toString()); } catch { return []; }
   const out = [];
   for (const invocation of Array.isArray(outer?.M) ? outer.M : []) {
-    if (String(invocation?.H).toLowerCase() !== HUB.toLowerCase() || String(invocation?.M).toLowerCase() !== "broadcast") continue;
     try {
+      // T-043: kiểu lạ (VD object không ép được thành chuỗi) không được làm ném lỗi ra ngoài handler socket.
+      if (typeof invocation?.H !== "string" || typeof invocation?.M !== "string") continue;
+      if (invocation.H.toLowerCase() !== HUB.toLowerCase() || invocation.M.toLowerCase() !== "broadcast") continue;
       const content = typeof invocation.A?.[0] === "string" ? JSON.parse(invocation.A[0]) : invocation.A?.[0];
       if (!content) continue;
       if (typeof content.Content === "string") {
@@ -67,7 +69,9 @@ export function parseSignalrFrame(raw) {
 }
 
 export class SignalRConnection {
-  constructor({ channel, onMessage, onStatus, getToken = getMarketAccessToken, idleTimeoutMs = 60_000 }) {
+  constructor({ channel, onMessage, onStatus, getToken = getMarketAccessToken, idleTimeoutMs = 60_000, WebSocketImpl = WebSocket, hubRequest = authorizedHubRequest }) {
+    this.WebSocketImpl = WebSocketImpl; // tiêm được cho test (mặc định: ws thật)
+    this.hubRequest = hubRequest;
     this.channel = channel;
     this.onMessage = onMessage;
     this.onStatus = onStatus;
@@ -78,6 +82,9 @@ export class SignalRConnection {
     this.attempt = 0;
     this.invocationId = 0;
     this.sentChannel = "";
+    // T-043: thế hệ kết nối — stop() tăng thế hệ; callback của socket / vòng kết nối thế hệ cũ bị bỏ qua
+    // (trước đây close muộn của socket cũ xoá watchdog của socket mới và đặt thêm một vòng kết nối -> socket mồ côi).
+    this.gen = 0;
   }
 
   #setState(state, detail) {
@@ -93,6 +100,7 @@ export class SignalRConnection {
 
   stop() {
     this.stopped = true;
+    this.gen++;
     clearTimeout(this.retryTimer);
     clearInterval(this.watchdog);
     this.socket?.close();
@@ -112,34 +120,35 @@ export class SignalRConnection {
     this.socket.send(JSON.stringify({ H: HUB, M: "SwitchChannels", A: [this.channel], I: String(++this.invocationId) }));
   }
 
-  #scheduleRetry(error) {
-    if (this.stopped) return;
+  #scheduleRetry(error, gen = this.gen) {
+    if (this.stopped || gen !== this.gen) return;
     this.#setState("down", error?.message);
     const base = Math.min(1_000 * 2 ** this.attempt, 30_000);
     this.attempt = Math.min(this.attempt + 1, 6);
     const jitter = Math.floor(Math.random() * 1_000);
     clearTimeout(this.retryTimer);
-    this.retryTimer = setTimeout(() => this.#connectLoop(), base + jitter);
+    this.retryTimer = setTimeout(() => { if (gen === this.gen) this.#connectLoop(); }, base + jitter);
   }
 
   async #connectLoop() {
     if (this.stopped) return;
+    const gen = this.gen;
     this.#setState("connecting");
     try {
-      await this.#connectOnce();
+      await this.#connectOnce(gen);
     } catch (error) {
-      this.#scheduleRetry(error);
+      this.#scheduleRetry(error, gen);
     }
   }
 
-  async #connectOnce() {
+  async #connectOnce(gen = this.gen) {
     const token = await this.getToken();
     const base = streamBase();
     const hubPath = signalrPath(base.path).replace(/^\/?/, "/");
     const connectionData = JSON.stringify([{ name: HUB }]);
     const negotiate = new URL(`${base.httpOrigin}${hubPath}/negotiate`);
     negotiate.search = new URLSearchParams({ connectionData, clientProtocol: "1.3" }).toString();
-    const negotiated = await authorizedHubRequest(negotiate, token);
+    const negotiated = await this.hubRequest(negotiate, token);
     if (!negotiated.ConnectionToken) throw new Error("SSI SignalR negotiate response is missing ConnectionToken.");
 
     const connect = new URL(`${base.wsOrigin}${hubPath}/connect`);
@@ -149,19 +158,20 @@ export class SignalRConnection {
 
     await new Promise((resolve, reject) => {
       let settled = false;
-      const socket = new WebSocket(connect, { headers: { authorization: `Bearer ${token}` }, handshakeTimeout: 10_000 });
+      const socket = new this.WebSocketImpl(connect, { headers: { authorization: `Bearer ${token}` }, handshakeTimeout: 10_000 });
       this.socket = socket;
       let lastFrameAt = Date.now();
+      let idle = null;
       const connectTimeout = setTimeout(() => socket.terminate(), 15_000);
 
       socket.once("open", async () => {
         try {
           const start = new URL(`${base.httpOrigin}${hubPath}/start`);
           start.search = new URLSearchParams({ clientProtocol: "1.3", transport: "webSockets", connectionToken: negotiated.ConnectionToken, connectionData }).toString();
-          const result = await authorizedHubRequest(start, token);
+          const result = await this.hubRequest(start, token);
           if (result.Response && result.Response !== "started") throw new Error("SSI SignalR start handshake was not accepted.");
           clearTimeout(connectTimeout);
-          if (this.stopped) {
+          if (this.stopped || gen !== this.gen) {
             settled = true;
             socket.close();
             resolve();
@@ -172,9 +182,10 @@ export class SignalRConnection {
           this.#setState("connected");
           this.#sendChannel();
           clearInterval(this.watchdog);
-          this.watchdog = setInterval(() => {
+          idle = setInterval(() => {
             if (Date.now() - lastFrameAt > this.idleTimeoutMs) socket.terminate();
           }, 10_000);
+          this.watchdog = idle;
           settled = true;
           resolve();
         } catch (error) {
@@ -185,6 +196,7 @@ export class SignalRConnection {
       });
       socket.on("message", (raw) => {
         lastFrameAt = Date.now();
+        if (gen !== this.gen) return; // socket cũ đang đóng: không phát tick trùng
         for (const content of parseSignalrFrames(raw)) this.onMessage?.(content);
       });
       socket.on("error", (error) => {
@@ -193,11 +205,11 @@ export class SignalRConnection {
       });
       socket.on("close", () => {
         clearTimeout(connectTimeout);
-        clearInterval(this.watchdog);
-        if (this.socket === socket) this.socket = undefined;
-        this.sentChannel = "";
+        clearInterval(idle);
+        if (this.watchdog === idle) this.watchdog = undefined;
+        if (this.socket === socket) { this.socket = undefined; this.sentChannel = ""; }
         if (!settled) { settled = true; reject(new Error("SSI market stream disconnected during connect.")); return; }
-        this.#scheduleRetry(new Error("SSI market stream closed."));
+        this.#scheduleRetry(new Error("SSI market stream closed."), gen);
       });
     });
   }

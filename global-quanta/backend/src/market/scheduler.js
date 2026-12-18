@@ -34,6 +34,7 @@ const RETRY_MAX = 3;
 // giờ hẹn > 10 phút (chạy bù) và lượt thử lại được HOÃN tới nghỉ trưa / sau ATC. Không hoãn: hàng đóng phiên, việc gấp, chạy tay,
 // việc hẹn đúng giờ trong phiên. Tắt (mặc định) = y như trước.
 const QUIET_URGENT = new Set(["syncPriceLimits", "sessionCatchUp", "sessionCatchUpLate"]);
+const QUIET_RECHECK = new Set(["schedule", "retry", "startup"]);
 const QUIET_LATE_MIN = 10;
 const quietSessionOn = () => process.env.FEATURE_QUIET_SESSION === "1";
 
@@ -76,6 +77,18 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
     const config = schedule.find((j) => j.name === name);
     const limit = config?.timeoutMs ?? timeoutMs;
     const job = lanes[lane].then(async () => {
+      // T-043: việc xếp hàng TRƯỚC giờ khớp lệnh nhưng tới lượt chạy khi đã vào phiên (đứng sau một việc dài) -> kiểm lại phiên yên tĩnh.
+      // Chỉ việc tự động (lịch đã trễ > 10 phút, thử lại, khởi động); chạy tay và việc nối tiếp (publication) không bị giữ.
+      if (QUIET_RECHECK.has(trigger) && quietHold(name, new Date(now()))) {
+        const late = trigger !== "schedule" || !config?.at || vnParts(new Date(now())).minutes - toMinutes(config.at) > QUIET_LATE_MIN;
+        if (late) {
+          if (trigger === "schedule") lastRunDate.delete(name); // tick() chạy bù khi hết phiên
+          if (trigger === "retry") { const r = retries.get(name); if (r) r.at = now(); }
+          deferred.add(name);
+          history.set(name, { ...(history.get(name) || {}), running: false, queued: false, deferredAt: new Date(now()).toISOString() });
+          return { deferred: true };
+        }
+      }
       const started = new Date(now()).toISOString(), t0 = now();
       history.set(name, { ...(history.get(name) || {}), running: true, queued: false, queuedAt, startedAt: started, trigger });
       let timer = null;
@@ -118,6 +131,7 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
       if (r && r.date === today && r.at && now() >= r.at && !history.get(job.name)?.running && !history.get(job.name)?.queued) {
         if (quietHold(job.name, date)) { deferred.add(job.name); continue; } // giữ r.at: thử lại khi hết phiên khớp lệnh
         r.at = null; // một lần thử lại cho mỗi lần lỗi
+        deferred.delete(job.name);
         run(job.name, "retry").catch(() => {});
         continue;
       }

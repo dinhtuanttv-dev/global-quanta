@@ -1,6 +1,6 @@
 // T-042 L3: kho luồng chung — một EventSource cho cả trang, đổi mã bằng POST, giữ mã 60 s, watchdog / tự mở lại.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createMarketStreamStore, DEBOUNCE_MS, LINGER_MS, WATCHDOG_MS } from "./marketStreamStore";
+import { createMarketStreamStore, DEBOUNCE_MS, LINGER_MS, REJECT_RETRY_MS, SESSION_WAIT_MS, WATCHDOG_MS } from "./marketStreamStore";
 
 class FakeES {
   static all: FakeES[] = [];
@@ -16,14 +16,15 @@ class FakeES {
 let t = 0;
 const posts: { url: string; body: { add: string[]; remove: string[] } }[] = [];
 let postStatus = 200;
+let postHook: ((url: string) => Promise<{ status: number }>) | null = null;
 const mk = () => createMarketStreamStore({
   createSource: (url) => new FakeES(url) as unknown as EventSource,
-  post: async (url, body) => { posts.push({ url, body }); return { status: postStatus }; },
+  post: async (url, body) => { posts.push({ url, body }); return postHook ? postHook(url) : { status: postStatus }; },
   now: () => t,
 });
 const flush = async (ms = DEBOUNCE_MS + 5) => { await vi.advanceTimersByTimeAsync(ms); };
 
-beforeEach(() => { vi.useFakeTimers(); FakeES.all = []; posts.length = 0; postStatus = 200; t = 1_000_000; });
+beforeEach(() => { vi.useFakeTimers(); FakeES.all = []; posts.length = 0; postStatus = 200; postHook = null; t = 1_000_000; });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("marketStreamStore", () => {
@@ -155,6 +156,76 @@ describe("marketStreamStore", () => {
     s.retain(["FPT"], (q) => got.push(q));
     await flush(1);
     expect(got).toEqual([{ symbol: "FPT", price: 2, ceiling: 9, floor: 7, bid: [{ price: 1, volume: 1 }] }]);
+    s._reset();
+  });
+
+  it("T-043: POST của phiên cũ trả 200 sau khi đã nối lại sang phiên mới -> không sửa danh sách phiên mới, gửi lại cho phiên mới", async () => {
+    const s = mk();
+    s.retain(["FPT"], () => {});
+    const es = FakeES.all[0];
+    es.emit("session", { id: "S1" });
+    let finish: (v: { status: number }) => void = () => {};
+    postHook = () => new Promise((r) => { finish = r; });
+    s.retain(["VCB"], () => {});
+    await flush();
+    expect(posts).toHaveLength(1);
+    es.emit("session", { id: "S2" }); // nối lại, Gateway chỉ biết FPT
+    postHook = null;
+    finish({ status: 200 }); // POST của S1 về muộn
+    await flush();
+    const last = posts[posts.length - 1];
+    expect(last.url).toContain("/S2/");
+    expect(last.body).toEqual({ add: ["VCB"], remove: [] });
+    s._reset();
+  });
+
+  it("T-043: POST 429 / lỗi mạng -> GIỮ luồng (không mở lại), thử lại phần chênh lệch sau 15 s", async () => {
+    const s = mk();
+    s.retain(["FPT"], () => {});
+    FakeES.all[0].emit("session", { id: "S1" });
+    postStatus = 429;
+    s.retain(["VCB"], () => {});
+    await flush();
+    expect(FakeES.all).toHaveLength(1);
+    expect(FakeES.all[0].closed).toBe(false);
+    postStatus = 200;
+    await flush(REJECT_RETRY_MS + 10);
+    expect(posts).toHaveLength(2);
+    expect(posts[1].body).toEqual({ add: ["VCB"], remove: [] });
+    s._reset();
+  });
+
+  it("T-043: Gateway không gửi session (tắt cờ) -> đổi mã bằng cách mở lại luồng, tối đa mỗi 10 s", async () => {
+    const s = mk();
+    s.retain(["FPT"], () => {});
+    FakeES.all[0].emit("quote", { symbol: "FPT", price: 1 });
+    s.retain(["VCB"], () => {});
+    await flush();
+    expect(FakeES.all).toHaveLength(1);
+    t += SESSION_WAIT_MS;
+    await flush(SESSION_WAIT_MS);
+    expect(FakeES.all).toHaveLength(2);
+    expect(FakeES.all[1].symbols().sort()).toEqual(["FPT", "VCB"]);
+    expect(posts).toHaveLength(0);
+    s._reset();
+  });
+
+  it("T-043: quote của mã không còn ai cần không vào cache; bản phát lại giữ thời điểm khối ngoại thật", async () => {
+    const s = mk();
+    s.retain(["FPT"], () => {});
+    const es = FakeES.all[0];
+    es.emit("quote", { symbol: "HPG", price: 1 }); // không ai cần
+    const got: { symbol: string; foreignAt?: number }[] = [];
+    s.retain(["HPG"], (q) => got.push(q as never));
+    await flush(1);
+    expect(got).toEqual([]);
+    const at0 = t;
+    es.emit("quote", { symbol: "FPT", price: 2, foreignBuyVolume: 10 });
+    t += 5 * 60_000;
+    const replay: { foreignAt?: number }[] = [];
+    s.retain(["FPT"], (q) => replay.push(q as never));
+    await flush(1);
+    expect(replay[0].foreignAt).toBe(at0);
     s._reset();
   });
 

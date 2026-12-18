@@ -110,3 +110,53 @@ test("phiên: watchdog kết nối lại shard im lặng > 25 s khi shard khác 
   stop();
   s.hub.shutdown();
 });
+
+test("T-043: sau shutdown, đóng luồng muộn / update không mở lại upstream", async () => {
+  const s = setup();
+  const stop = s.subscribe(["FPT"]);
+  await wait(300);
+  s.hub.shutdown();
+  stop();
+  assert.deepEqual(stop.update({ add: ["HPG"] }), { ok: false });
+  await wait(300);
+  assert.equal(s.xShards().length, 0);
+  assert.equal(s.hub.sessionStats().lingering, 0);
+});
+
+test("T-043: ở trần, đổi mã (bỏ 1 thêm 1) không bị 429; mã đang giữ không bị đẩy ra khi yêu cầu bị từ chối", async () => {
+  process.env.MARKET_STREAM_MAX_SYMBOLS = "2";
+  try {
+    const s = setup();
+    const stop = s.subscribe(["FPT", "VCB"]);
+    const r = stop.update({ remove: ["VCB"], add: ["HPG"] });
+    assert.equal(r.ok, true);
+    // VCB đang giữ; yêu cầu thêm 2 mã mới vượt trần (FPT,HPG + 2) -> 429, VCB vẫn được giữ.
+    assert.throws(() => stop.update({ add: ["SSI", "MWG"] }), (e) => e.statusCode === 429);
+    assert.equal(s.hub.sessionStats().lingering, 1);
+    stop();
+    s.hub.shutdown();
+  } finally { delete process.env.MARKET_STREAM_MAX_SYMBOLS; }
+});
+
+test("T-043: watchdog giãn chu kỳ khi shard vẫn im sau lần nối lại (mã kém thanh khoản)", async () => {
+  const s = setup();
+  const stop = s.subscribe(Array.from({ length: 60 }, (_, i) => `M${String(i).padStart(3, "0")}`));
+  await wait(300);
+  const [a, b] = s.xShards();
+  a.opts.onStatus("connected"); b.opts.onStatus("connected");
+  const bSym = b.channel.slice(2).split("-")[0];
+  const pulse = () => b.opts.onMessage({ DataType: "X", Content: { Symbol: bSym, LastPrice: 1000, RefPrice: 1000, TradingDate: "01/10/2026", Time: "10:00:30" } });
+  const restarts = [];
+  for (let sec = 0; sec <= 400; sec += 5) {
+    s.advance(5_000); pulse();
+    const n = a.started;
+    await s.hub.tick();
+    if (a.started > n) { restarts.push(sec); a.opts.onStatus("connected"); }
+  }
+  // Không còn mỗi 60 s: lần 2 cách lần 1 ≥ 60 s, lần 3 cách lần 2 ≥ 120 s.
+  assert.equal(restarts.length, 3, JSON.stringify(restarts)); // cũ: mỗi 60 s -> ~6 lần trong 400 s
+  assert.ok(restarts[1] - restarts[0] >= 60, JSON.stringify(restarts));
+  assert.ok(restarts[2] - restarts[1] >= 120, JSON.stringify(restarts));
+  stop();
+  s.hub.shutdown();
+});

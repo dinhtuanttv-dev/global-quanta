@@ -12,18 +12,20 @@ const enabled = () => process.env.FEATURE_CPU_WORKER === "1";
 let worker = null;
 let seq = 0;
 let idleTimer = null;
-const waiting = new Map(); // id -> { resolve, reject, timer, task, args }
+const waiting = new Map(); // id -> { resolve, reject, timer, fallback, w }
 const stats = { worker: 0, inline: 0, fallback: 0, restarts: 0 };
 
-function failAll(error) {
-  for (const [id, w] of waiting) { clearTimeout(w.timer); waiting.delete(id); w.fallback(error); }
+// T-043: mọi xử lý gắn với ĐÚNG worker phát sự kiện — worker cũ thoát muộn không được xoá worker mới hay việc của nó.
+function failAll(owner, error) {
+  for (const [id, w] of waiting) if (w.w === owner) { clearTimeout(w.timer); waiting.delete(id); w.fallback(error); }
 }
 
 function ensureWorker() {
   if (worker) return worker;
-  worker = new Worker(new URL("./cpuWorker.js", import.meta.url));
-  worker.unref();
-  worker.on("message", ({ id, ok, value, error }) => {
+  const me = new Worker(new URL("./cpuWorker.js", import.meta.url));
+  worker = me;
+  me.unref();
+  me.on("message", ({ id, ok, value, error }) => {
     const w = waiting.get(id);
     if (!w) return;
     clearTimeout(w.timer);
@@ -31,10 +33,13 @@ function ensureWorker() {
     if (ok) w.resolve(value); else w.reject(new Error(error));
     armIdle();
   });
-  const dead = (e) => { if (!worker) return; worker = null; stats.restarts++; failAll(e instanceof Error ? e : new Error(`worker thoát (${e})`)); };
-  worker.on("error", dead);
-  worker.on("exit", (code) => { if (code !== 0) dead(code); else worker = null; });
-  return worker;
+  const dead = (e) => {
+    if (worker === me) { worker = null; stats.restarts++; }
+    failAll(me, e instanceof Error ? e : new Error(`worker thoát (${e})`));
+  };
+  me.on("error", dead);
+  me.on("exit", (code) => { if (code !== 0) dead(code); else if (worker === me) worker = null; failAll(me, new Error("worker đã tắt")); });
+  return me;
 }
 
 function armIdle() {
@@ -60,14 +65,16 @@ export function runCpu(task, args, { timeoutMs = TIMEOUT_MS } = {}) {
     const id = ++seq;
     const timer = setTimeout(() => {
       waiting.delete(id);
-      if (worker === w) { worker = null; void w.terminate(); stats.restarts++; }
+      if (worker === w) { worker = null; stats.restarts++; }
+      failAll(w, new Error("worker quá hạn")); // các việc khác đang chờ trên worker này chạy tại chỗ ngay, không treo tới hạn riêng
+      void w.terminate();
       fallback();
     }, timeoutMs);
     timer.unref?.();
-    waiting.set(id, { resolve, reject, timer, fallback });
+    waiting.set(id, { resolve, reject, timer, fallback, w });
     clearTimeout(idleTimer);
     stats.worker++;
-    try { w.postMessage({ id, task, args }); } catch { clearTimeout(timer); waiting.delete(id); fallback(); }
+    try { w.postMessage({ id, task, args }); } catch { clearTimeout(timer); waiting.delete(id); armIdle(); fallback(); }
   });
 }
 
