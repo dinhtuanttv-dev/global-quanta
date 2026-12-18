@@ -1,0 +1,179 @@
+// T-042 L3 (18/12/2026): MỘT EventSource cho cả trang khi Gateway bật FEATURE_STREAM_SESSION.
+// - retain(mã, nghe) / release: đếm tham chiếu; mã không còn ai cần được giữ thêm LINGER_MS (cuộn qua lại không đổi luồng).
+// - Đổi mã bằng POST /api/market/stream/session/:id/symbols (gom DEBOUNCE_MS), không đóng/mở lại SSE như trước.
+// - Gateway gửi `ping` mỗi 20 s: im lặng > WATCHDOG_MS, hoặc quay lại tab / có mạng lại mà luồng đã cũ -> mở lại luồng.
+// - Trình duyệt tự kết nối lại (onerror): sự kiện `session` mới đến kèm danh sách mã trong URL cũ -> tự gửi phần chênh lệch.
+// Chỉ dùng khi /api/market/features báo streamSession === true; nếu không, hook dùng subscribeMarket như main.
+import { marketUrl, type MarketQuote } from './marketDataClient';
+
+export const LINGER_MS = 60_000;
+export const DEBOUNCE_MS = 60;
+export const WATCHDOG_MS = 45_000;
+const WATCHDOG_EVERY_MS = 10_000;
+
+type QuoteListener = (quote: MarketQuote) => void;
+interface Holder { symbols: Set<string>; onQuote: QuoteListener }
+
+export interface StreamStoreDeps {
+  createSource?: (url: string) => EventSource;
+  post?: (url: string, body: { add: string[]; remove: string[] }) => Promise<{ status: number }>;
+  now?: () => number;
+}
+
+const defaultPost = async (url: string, body: { add: string[]; remove: string[] }) => {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+  return { status: res.status };
+};
+
+export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
+  const createSource = deps.createSource ?? ((url: string) => new EventSource(url));
+  const post = deps.post ?? defaultPost;
+  const now = deps.now ?? (() => Date.now());
+
+  const refs = new Map<string, number>();
+  const lingering = new Map<string, ReturnType<typeof setTimeout>>();
+  const holders = new Set<Holder>();
+  let source: EventSource | null = null;
+  let sessionId: string | null = null;
+  let server = new Set<string>(); // mã Gateway đang theo cho luồng này
+  let syncTimer: ReturnType<typeof setTimeout> | null = null;
+  let syncing = false;
+  let lastEventAt = 0;
+  let watchdog: ReturnType<typeof setInterval> | null = null;
+  let backoffMs = 2_000;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  const stats = { opens: 0, posts: 0, reopens: 0 };
+
+  const wanted = () => new Set([...refs.keys(), ...lingering.keys()]);
+
+  function dispatch(q: MarketQuote) {
+    for (const h of holders) if (h.symbols.has(q.symbol)) h.onQuote(q);
+  }
+
+  function open() {
+    close(false);
+    const syms = [...wanted()].sort();
+    if (!syms.length) return;
+    stats.opens++;
+    server = new Set(syms);
+    sessionId = null;
+    lastEventAt = now();
+    const es = createSource(marketUrl('/api/market/stream', { session: 1, symbols: syms.join(',') }));
+    source = es;
+    const urlSet = new Set(syms);
+    const seen = () => { lastEventAt = now(); };
+    es.addEventListener('session', (ev: Event) => {
+      seen();
+      try { sessionId = (JSON.parse((ev as MessageEvent<string>).data) as { id: string }).id; } catch { sessionId = null; }
+      server = new Set(urlSet); // kể cả lần trình duyệt tự kết nối lại: Gateway chỉ biết mã trong URL
+      backoffMs = 2_000;
+      scheduleSync(0);
+    });
+    es.addEventListener('quote', (ev: Event) => {
+      seen();
+      try { dispatch(JSON.parse((ev as MessageEvent<string>).data) as MarketQuote); } catch { /* bỏ qua bản tin lỗi */ }
+    });
+    es.addEventListener('ping', seen);
+    // Luồng đóng hẳn (HTTP lỗi): trình duyệt KHÔNG tự nối lại -> tự mở lại, giãn dần tới 30 s.
+    es.onerror = () => {
+      if (es !== source || es.readyState !== 2 || retryTimer) return;
+      retryTimer = setTimeout(() => { retryTimer = null; if (es === source) reopen(); }, backoffMs);
+      backoffMs = Math.min(backoffMs * 2, 30_000);
+    };
+    es.addEventListener('status', seen);
+    es.addEventListener('index', seen);
+    if (!watchdog && typeof setInterval !== 'undefined') {
+      watchdog = setInterval(() => { if (source && now() - lastEventAt > WATCHDOG_MS) reopen(); }, WATCHDOG_EVERY_MS);
+    }
+  }
+
+  function close(clearWatchdog = true) {
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    source?.close();
+    source = null;
+    sessionId = null;
+    server = new Set();
+    if (clearWatchdog && watchdog) { clearInterval(watchdog); watchdog = null; }
+  }
+
+  function reopen() { stats.reopens++; open(); }
+
+  function scheduleSync(ms = DEBOUNCE_MS) {
+    if (syncTimer) return;
+    syncTimer = setTimeout(() => { syncTimer = null; void sync(); }, ms);
+  }
+
+  async function sync() {
+    const want = wanted();
+    if (!want.size) { close(); return; }
+    if (!source) { open(); return; }
+    if (!sessionId || syncing) { if (syncing) scheduleSync(); return; }
+    const add = [...want].filter((s) => !server.has(s));
+    const remove = [...server].filter((s) => !want.has(s));
+    if (!add.length && !remove.length) return;
+    syncing = true;
+    const id = sessionId;
+    try {
+      stats.posts++;
+      const r = await post(marketUrl(`/api/market/stream/session/${encodeURIComponent(id)}/symbols`), { add, remove });
+      if (r.status === 200) { for (const s of add) server.add(s); for (const s of remove) server.delete(s); }
+      else if (id === sessionId) reopen(); // 410 phiên hết / 429 quá tải / lỗi khác: mở lại luồng với đúng danh sách
+    } catch {
+      if (id === sessionId) reopen();
+    } finally {
+      syncing = false;
+    }
+    const again = wanted();
+    if ([...again].some((s) => !server.has(s)) || [...server].some((s) => !again.has(s))) scheduleSync();
+  }
+
+  function retain(symbols: string[], onQuote: QuoteListener): () => void {
+    const syms = new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean));
+    const holder: Holder = { symbols: syms, onQuote };
+    holders.add(holder);
+    for (const s of syms) {
+      refs.set(s, (refs.get(s) ?? 0) + 1);
+      const t = lingering.get(s);
+      if (t) { clearTimeout(t); lingering.delete(s); }
+    }
+    if (!source) open(); else scheduleSync();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holders.delete(holder);
+      for (const s of syms) {
+        const n = (refs.get(s) ?? 1) - 1;
+        if (n > 0) { refs.set(s, n); continue; }
+        refs.delete(s);
+        lingering.set(s, setTimeout(() => { lingering.delete(s); scheduleSync(); }, LINGER_MS));
+      }
+    };
+  }
+
+  /** Quay lại tab / có mạng lại: luồng đã im lâu thì mở lại ngay (không chờ watchdog). */
+  function wake() {
+    if (wanted().size && (!source || now() - lastEventAt > WATCHDOG_MS)) reopen();
+  }
+
+  return {
+    retain,
+    wake,
+    stats: () => ({ ...stats, symbols: wanted().size, lingering: lingering.size, sessionId, open: Boolean(source) }),
+    /** Chỉ cho test. */
+    _reset() { for (const t of lingering.values()) clearTimeout(t); lingering.clear(); refs.clear(); holders.clear(); if (syncTimer) clearTimeout(syncTimer); syncTimer = null; close(); },
+  };
+}
+
+let shared: ReturnType<typeof createMarketStreamStore> | null = null;
+/** Kho dùng chung cho cả trang (tạo lười). */
+export function marketStreamStore() {
+  if (!shared) {
+    shared = createMarketStreamStore();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => shared?.wake());
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') shared?.wake(); });
+    }
+  }
+  return shared;
+}

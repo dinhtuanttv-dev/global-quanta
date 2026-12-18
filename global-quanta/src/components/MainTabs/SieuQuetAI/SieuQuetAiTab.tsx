@@ -17,6 +17,7 @@ import BoardDisplayMenu, { BoardLegend } from "./BoardDisplayMenu";
 import { GROUP_ORDER, groupOf, industryOf } from "./scannerTaxonomy";
 import PricingBoard from "./PricingBoard";
 import { useBoardQuotes } from "../../../hooks/useBoardQuotes";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { useAppStore } from "../../../store/useAppStore";
 import VnIndexBand from "./VnIndexBand";
 import type { OverviewFilters } from "./overviewNav";
@@ -70,6 +71,8 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   }, [expandedTicker]);
 
   // Realtime chỉ cho các dòng đang hiển thị trong khung cuộn (giảm số mã đăng ký với SSI).
+  // T-042 L3: luồng chung (streamSession) -> nạp trước ~1 màn hình mỗi phía + gom 120 ms (đổi mã không mở lại SSE). Tắt: như main.
+  const sharedStream = useMarketFeatures().streamSession;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const visibleSet = useRef(new Set<string>());
@@ -77,8 +80,8 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scheduleFlush = useCallback(() => {
     if (flushTimer.current) clearTimeout(flushTimer.current);
-    flushTimer.current = setTimeout(() => setVisibleTickers([...visibleSet.current].sort()), 400);
-  }, []);
+    flushTimer.current = setTimeout(() => setVisibleTickers([...visibleSet.current].sort()), sharedStream ? 120 : 400);
+  }, [sharedStream]);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
     observerRef.current = new IntersectionObserver((entries) => {
@@ -88,7 +91,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
         if (e.isIntersecting) visibleSet.current.add(t); else visibleSet.current.delete(t);
       }
       scheduleFlush();
-    }, { rootMargin: "200px 0px" });
+    }, { rootMargin: sharedStream ? "100% 0px" : "200px 0px" });
     // Các dòng có thể đã gắn vào DOM trước khi observer được tạo (dữ liệu từ cache).
     scrollRef.current?.querySelectorAll<HTMLTableRowElement>("tr[data-ticker]").forEach((el) => observerRef.current?.observe(el));
     return () => observerRef.current?.disconnect();
@@ -109,7 +112,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   const streamTickers = typeof IntersectionObserver === "undefined" ? items.map((i) => i.ticker) : visibleTickers;
   // Mỗi chế độ chỉ mở một luồng giá cho các dòng đang hiển thị (không đăng ký trùng với SSI).
   const { quotes: liveQuotes, enabled: gatewayEnabled } = useMarketQuotesStream(mode === "scanner" ? streamTickers : []);
-  const board = useBoardQuotes(mode === "board" ? streamTickers : [], { enabled: mode === "board" });
+  const board = useBoardQuotes(mode === "board" ? streamTickers : [], { enabled: mode === "board", flushMs: sharedStream ? 250 : 500 });
   const [view, setView] = useViewPrefs();
   const narrow = useIsNarrow();
   const [showSources, setShowSources] = useState(false);
