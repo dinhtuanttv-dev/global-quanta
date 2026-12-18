@@ -10,12 +10,13 @@ export interface Limits { ketTran: boolean[]; ketSan: boolean[]; /** null khi th
 
 /** Nến kẹt trần: đóng cửa danh nghĩa chạm giá trần (tham chiếu × (1 + LIMIT_PCT)) và cũng là giá cao nhất; kẹt sàn tương tự ở giá thấp nhất. */
 export function limitFlags(bars: readonly Cong0Bar[], exchange: Exchange, sw: Cong0Switches): Limits {
-  const lim = sw.LIMIT_PCT[exchange], tol = sw.LIMIT_ROUND_TOL;
+  const tol = sw.LIMIT_ROUND_TOL;
   const ketTran = new Array<boolean>(bars.length).fill(false), ketSan = new Array<boolean>(bars.length).fill(false), known = new Array<boolean>(bars.length).fill(false);
   bars.forEach((b, i) => {
     const ref = b.refPrice, c = b.closeNominal;
     if (!(ref && ref > 0) || !(c && c > 0)) return;
     known[i] = true;
+    const lim = sw.LIMIT_PCT[b.exchange ?? exchange];
     const hi = b.highNominal ?? c, lo = b.lowNominal ?? c;
     const tran = ref * (1 + lim), san = ref * (1 - lim);
     ketTran[i] = c >= tran * (1 - tol) && Math.abs(hi - c) <= c * tol;
@@ -45,7 +46,7 @@ export function sanitizeBars(input: readonly Cong0Bar[], cfg: Cong0Config, sw: C
       const gapDays = (Date.parse(b.date.slice(0, 10)) - Date.parse(last.date.slice(0, 10))) / 86400000;
       if (gapDays > 10) note("QA-03", `khoảng trống ${gapDays} ngày`);
       const jump = Math.abs(b.close / last.close - 1);
-      if (jump > sw.LIMIT_PCT[exchange] * 1.5) note("QA-04", `nhảy giá ${(jump * 100).toFixed(1)}%`);
+      if (jump > sw.LIMIT_PCT[b.exchange ?? exchange] * 1.5) note("QA-04", `nhảy giá ${(jump * 100).toFixed(1)}%`);
       if (b.closeNominal && last.closeNominal && Math.abs(b.close / last.close - b.closeNominal / last.closeNominal) > 0.02) note("QA-05", "tỷ lệ giá điều chỉnh khác giá danh nghĩa (có sự kiện quyền)");
     }
     if (b.status === "tam_ngung" || b.status === "huy_niem_yet") note("QA-09", `trạng thái ${b.status}`);

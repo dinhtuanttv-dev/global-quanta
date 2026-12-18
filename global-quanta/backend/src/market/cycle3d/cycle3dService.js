@@ -8,7 +8,7 @@ import * as Q from "../vendor/quantCore.mjs";
 import { createScreenerSeries, MEMO_DAYS } from "../strategies/screenerSeries.js";
 import { addDays } from "../util.js";
 import { createStructureDisk } from "../structure/structureDisk.js";
-import { toCong0Bars, cong0DocFrom, addAnomalies, newAnomalyAcc, EXCHANGES, MIN_BARS } from "../cong0/cong0Service.js";
+import { toCong0Bars, loadMovedSymbols, cong0DocFrom, addAnomalies, newAnomalyAcc, EXCHANGES, MIN_BARS } from "../cong0/cong0Service.js";
 
 export const CYCLE3D_SUMMARY_KV = "cycle3d:summary";
 const SUMMARY_FILE = "cycle3d-summary";
@@ -86,7 +86,8 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
     const long = pha;
     const load = await (seriesSource ?? createScreenerSeries(long ? { store, corporateActions, historyDays: STRUCTURE_DAYS } : { store, corporateActions })).prepare([ma]);
     const r = await load(ma);
-    const all = toCong0Bars(r?.bars ?? []);
+    const exU = ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).find((u) => u.ticker === ma)?.exchange;
+    const all = toCong0Bars(r?.bars ?? [], { symbol: ma, exchange: exU, moved: await loadMovedSymbols(store) });
     let bars = all;
     if (long && all.length) {
       // Cắt về đúng cửa sổ 1096 ngày của main (tính từ ngày dữ liệu cuối của thị trường, như createScreenerSeries): chuỗi điều chỉnh cắt từ bản dài
@@ -146,6 +147,7 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
         const prev = await readSummary();
         const prevLech = prev?.lechHistory ?? {};
         const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare(universe.map((u) => u.ticker));
+        const moved = await loadMovedSymbols(store);
         const rows = [], c0rows = [], c0skipped = [], skipped = [], errors = [], anomalies = newAnomalyAcc(), lechHistory = {};
         const ms = { cong0: 0, weinstein: 0, wyckoff: 0, timeCycle: 0, elliott: 0 };
         let c0Hash = null, heapPeak = 0;
@@ -153,7 +155,7 @@ export function createCycle3dService({ service, corporateActions, cong0 = null, 
           let c0Done = false;
           try {
             const r = await loadSeries(u.ticker);
-            const bars = toCong0Bars(r?.bars ?? []);
+            const bars = toCong0Bars(r?.bars ?? [], { symbol: u.ticker, exchange: u.exchange, moved });
             if (bars.length < MIN_BARS) { skipped.push(u.ticker); c0skipped.push(u.ticker); continue; }
             const tc = now();
             const exchange = EXCHANGES.has(u.exchange) ? u.exchange : undefined;

@@ -51,12 +51,26 @@ export function part2Hits(docs, asOf) {
 }
 
 /** Nến của Gateway -> nến Cổng 0 (giữ giá danh nghĩa và giá tham chiếu nếu nguồn có, để nhận kẹt trần / sàn — mục 4). */
-export function toCong0Bars(bars) {
+export function toCong0Bars(bars, mark = null) {
+  // Mã đã chuyển sàn (mark = { symbol, exchange, moved }): nến trước ngày hiệu lực ghi sàn nguồn để biên độ trần/sàn đúng sàn lúc đó.
+  const m = mark?.moved?.get?.(mark.symbol);
+  const prior = m && mark.exchange && m.from !== mark.exchange ? m : null;
   return bars.filter((b) => !b.partial && b.close > 0).map((b) => ({
     date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0,
     ...(b.closeNominal > 0 ? { closeNominal: b.closeNominal, highNominal: b.highNominal, lowNominal: b.lowNominal } : {}),
     ...(b.refPrice > 0 ? { refPrice: b.refPrice } : {}),
+    ...(prior && b.date < prior.effective ? { exchange: prior.from } : {}),
   }));
+}
+
+/** Mã đã chuyển sàn theo lịch (KV exchange:moved do applyExchangeTransitions ghi) -> Map mã -> { from, effective }. Lỗi/chưa có -> rỗng. */
+export async function loadMovedSymbols(store) {
+  const out = new Map();
+  try {
+    const v = (await store.getKv("exchange:moved"))?.value ?? {};
+    for (const [effective, t] of Object.entries(v)) for (const s of t?.symbols ?? []) out.set(s, { from: t.from, effective });
+  } catch { /* không có danh sách -> như trước */ }
+  return out;
 }
 
 /** Tài liệu tóm tắt Cổng 0 từ các dòng đã tính (dùng chung cho scanCong0 và scanPhaseStack). */
@@ -124,7 +138,7 @@ export function createCong0Service({ service, corporateActions, now = Date.now, 
     const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
     const exchange = universe.find((u) => u.ticker === symbol)?.exchange;
     const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare([symbol]);
-    const bars = toCong0Bars((await loadSeries(symbol))?.bars ?? []);
+    const bars = toCong0Bars((await loadSeries(symbol))?.bars ?? [], { symbol, exchange, moved: await loadMovedSymbols(store) });
     if (bars.length < MIN_BARS) { const e = new Error(`${symbol} chưa đủ lịch sử nến ngày cho Cổng 0 (${bars.length}/${MIN_BARS} phiên).`); e.statusCode = 404; throw e; }
     const a = Q.analyzeCong0(bars, { ma: symbol, exchange: EXCHANGES.has(exchange) ? exchange : undefined });
     return { record: a.latest(), summary: a.summary(), evidence: "MO_TA", ruleVersion: Q.CONG0_RULE_VERSION };
@@ -166,12 +180,13 @@ export function createCong0Service({ service, corporateActions, now = Date.now, 
         const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
         if (!universe.length) throw new Error("Chưa có universe.");
         const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare(universe.map((u) => u.ticker));
+        const moved = await loadMovedSymbols(store);
         const rows = [], skipped = [], anomalies = newAnomalyAcc();
         let cfgHash = null;
         for (const u of universe) {
           try {
             const r = await loadSeries(u.ticker);
-            const bars = toCong0Bars(r?.bars ?? []);
+            const bars = toCong0Bars(r?.bars ?? [], { symbol: u.ticker, exchange: u.exchange, moved });
             if (bars.length < MIN_BARS) { skipped.push(u.ticker); continue; }
             const a = Q.analyzeCong0(bars, { ma: u.ticker, exchange: EXCHANGES.has(u.exchange) ? u.exchange : undefined });
             cfgHash = a.cfgHash;

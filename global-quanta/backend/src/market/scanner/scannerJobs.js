@@ -11,6 +11,7 @@ import {
   universeConfig, rankByLiquidity, buildUniverse, fetchTradingViewSectors, fetchProjectASectors,
   mergeSectors, DIVIDEND_STOCKS,
 } from "./universe.js";
+import { EXCHANGE_TRANSITIONS, exchangeOnDate, movedSymbols, vnToday } from "../exchangeOf.js";
 import { fetchQuarterlyIncome, fetchQuarterlyBalance } from "./vciFinancials.js";
 import { adjustedScanBars, runScan, SCANNER_ENGINE, topForeignNetBuy } from "./scanEngine.js";
 import { validateIntentStates } from "./ifeValidation.js";
@@ -23,6 +24,8 @@ export const KV = {
   ifeValidation: "ife:validation",
   latest: "scanner:latest",
   universe: "scanner:universe",
+  // Mã đã chuyển sàn theo lịch (mã -> { from, to, effective }), dựng một lần từ phiên cuối trước ngày hiệu lực. Giữ vĩnh viễn.
+  exchangeMoved: "exchange:moved",
   emptyDates: "scanner:empty-dates",
   // Phân ngành 2 cấp cho mọi mã (kể cả ngoài universe) — dùng cho bộ lọc và danh mục tự chọn.
   taxonomy: "scanner:taxonomy",
@@ -35,14 +38,8 @@ const ADJ_EPSILON = 0.0005;
 const HISTORY_SESSIONS = 260; // ~1 năm như bản gốc (Yahoo "1y"), đủ MA200 + RS 64 phiên
 const FA_QUARTERS = 20; // 5 năm: Siêu Quét dùng 6 quý gần nhất, CAN SLIM (A) cần 12 quý
 
-/**
- * Lịch chuyển sàn. Từ 28/12/2026 toàn bộ cổ phiếu niêm yết HNX (~299 mã) giao dịch tại HOSE; mã chuyển giao tạm ngừng 24–25/12
- * (theo công bố của Bộ Tài chính / VNDirect 15/12/2026). Trong cửa sổ [haltFrom, graceTo] sàn nguồn được phép vơi đi mà không bị coi là
- * "thiếu dữ liệu". Sàn đích và các sàn khác vẫn bị kiểm như thường.
- */
-export const EXCHANGE_TRANSITIONS = Object.freeze([
-  Object.freeze({ from: "HNX", to: "HOSE", haltFrom: "2026-12-24", haltTo: "2026-12-25", effective: "2026-12-28", graceTo: "2027-01-15" }),
-]);
+// Lịch chuyển sàn: định nghĩa ở exchangeOf.js (dùng chung cho sàn hiện tại, sàn lịch sử và kiểm thiếu dữ liệu).
+export { EXCHANGE_TRANSITIONS };
 const THIN_MIN = 100, THIN_RATIO = 0.8;
 
 /**
@@ -254,6 +251,44 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       return { pending: Math.max(0, todo.length - maxDays), sessionsLoaded: done, emptyDates: newlyEmpty, rows, requests };
     },
 
+    /**
+     * Chuyển sàn theo lịch (HNX -> HOSE 28/12/2026): danh sách Siêu Quét chỉ dựng lại Chủ nhật nên từ ngày hiệu lực sửa trường sàn
+     * của mã còn ghi sàn nguồn (mọi nơi đọc scanner:universe nhận sàn đúng ngay phiên đầu), và lưu danh sách mã đã chuyển
+     * (phiên cuối trước ngày hiệu lực) cho biên độ trần/sàn của nến cũ. Chạy lại không đổi gì.
+     */
+    async applyExchangeTransitions({ date = vnToday(now()) } = {}) {
+      const out = { date, universeFixed: 0, moved: null };
+      for (const t of EXCHANGE_TRANSITIONS) {
+        if (date < t.haltFrom) continue;
+        const saved = (await store.getKv(KV.exchangeMoved))?.value ?? null;
+        if (!saved?.[t.effective]) {
+          const before = (await store.getMarketDailyDates()).filter((d) => d < t.haltFrom).at(-1);
+          if (before) {
+            const rows = await store.getMarketDailyByDate(before);
+            const moved = movedSymbols(new Map(rows.filter((r) => r?.symbol).map((r) => [r.symbol, r.exchange])), [t]);
+            if (moved.size) {
+              await store.setKv(KV.exchangeMoved, { ...(saved ?? {}), [t.effective]: { from: t.from, to: t.to, sourceDate: before, symbols: [...moved.keys()].sort() } });
+              out.moved = moved.size;
+            }
+          }
+        }
+      }
+      const doc = (await store.getKv(KV.universe))?.value;
+      if (doc?.tickers?.length) {
+        const last = doc.criteria?.to ?? null;
+        let fixed = 0;
+        const tickers = doc.tickers.map((u) => {
+          const ex = exchangeOnDate(u.exchange, last, date);
+          if (ex === u.exchange) return u;
+          fixed++;
+          return { ...u, exchange: ex };
+        });
+        if (fixed) await store.setKv(KV.universe, { ...doc, tickers, exchangeFixedAt: new Date(now()).toISOString() });
+        out.universeFixed = fixed;
+      }
+      return out;
+    },
+
     async buildUniverse() {
       const { size, minValue, sessions } = universeConfig();
       const dates = (await store.getMarketDailyDates()).slice(-sessions);
@@ -276,6 +311,7 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
         tickers,
       };
       await store.setKv(KV.universe, value);
+      await jobs.applyExchangeTransitions().catch(() => null);
       return {
         total: tickers.length,
         byLiquidity: tickers.filter((t) => !t.pinned || t.avgValue20 >= minValue).length,
@@ -326,6 +362,7 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
     },
 
     async scanUniverse() {
+      await jobs.applyExchangeTransitions().catch(() => null);
       const universeDoc = (await store.getKv(KV.universe))?.value;
       if (!universeDoc?.tickers?.length) throw new Error("Chưa có universe. Chạy buildUniverse trước.");
       const universe = universeDoc.tickers;
@@ -408,6 +445,7 @@ export const SCANNER_SCHEDULE = [
   { name: "ifeValidate", at: "15:50", tradingDayOnly: true },
   { name: "refreshFundamentals", at: "09:00", weekdays: [6] },
   { name: "buildUniverse", at: "20:00", weekdays: [0] },
+  { name: "applyExchangeTransitions", at: "06:00", tradingDayOnly: false },
   { name: "backfillMarketDaily", at: "02:30", tradingDayOnly: false },
 ];
 

@@ -10,6 +10,8 @@ export interface Cong0Bar extends Bar {
   closeNominal?: number; highNominal?: number; lowNominal?: number;
   refPrice?: number;
   status?: TradeStatus;
+  /** Sàn của PHIÊN này khi khác sàn hiện tại của mã (mã đã chuyển sàn): biên độ trần/sàn của nến cũ theo sàn lúc đó. */
+  exchange?: Exchange;
 }
 
 export type Signal = "M1" | "M2" | "M3" | "M4" | "B1" | "B2" | "B3" | "B4";

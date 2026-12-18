@@ -7807,12 +7807,13 @@ function buildWObs(f, cfg, d1Blocked, swingsW) {
 
 // src/lib/quant-core/cong0/quality.ts
 function limitFlags(bars, exchange, sw) {
-  const lim = sw.LIMIT_PCT[exchange], tol = sw.LIMIT_ROUND_TOL;
+  const tol = sw.LIMIT_ROUND_TOL;
   const ketTran = new Array(bars.length).fill(false), ketSan = new Array(bars.length).fill(false), known = new Array(bars.length).fill(false);
   bars.forEach((b, i) => {
     const ref = b.refPrice, c = b.closeNominal;
     if (!(ref && ref > 0) || !(c && c > 0)) return;
     known[i] = true;
+    const lim = sw.LIMIT_PCT[b.exchange ?? exchange];
     const hi = b.highNominal ?? c, lo = b.lowNominal ?? c;
     const tran = ref * (1 + lim), san = ref * (1 - lim);
     ketTran[i] = c >= tran * (1 - tol) && Math.abs(hi - c) <= c * tol;
