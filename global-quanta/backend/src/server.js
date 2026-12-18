@@ -90,7 +90,7 @@ import { burnPasswordCheck as journalBurn, hashPassword as journalHash, verifyPa
 import { createHeapProfileRouter } from "./routes/heapProfile.js";
 import { createUserFilters } from "./market/elite/userFilters.js";
 import { SPEC_BY_ID } from "./market/elite/signalRegistry.js";
-import { beginJob, loopLagSnapshot, startLoopLag, trackJob } from "./market/loopLag.js";
+import { beginJob, loopLagSnapshot, safePath, startLoopLag, trackJob } from "./market/loopLag.js";
 import { cpuPoolStatus } from "./market/cpuPool.js";
 
 const app = express();
@@ -126,7 +126,7 @@ app.use((req, res, next) => withDbTag(`http:${req.path.split("/").slice(0, 4).jo
 // T-042 L1b: nhãn request đang xử lý cho /health.eventLoop (biết route nào chặn luồng chính). Bỏ luồng SSE dài hạn.
 app.use((req, res, next) => {
   if (/\/stream(\/|$)/.test(req.path)) return next();
-  const end = beginJob(`http:${req.method} ${req.path.split("/").slice(0, 5).join("/")}`);
+  const end = beginJob(`http:${req.method} ${safePath(req.path.split("/").slice(0, 5).join("/"))}`);
   res.once("finish", end); res.once("close", end);
   next();
 });

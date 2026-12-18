@@ -5,6 +5,10 @@
 
 const same = (a, b) => a === b || (a && b && typeof a === "object" && JSON.stringify(a) === JSON.stringify(b));
 
+// Trường khối ngoại luôn đi kèm mọi delta có thay đổi khác (T-043): trình duyệt đóng dấu "khối ngoại mới lúc nào" theo bản tin có
+// trường này; chỉ gửi khi đổi thì mã ít giao dịch khối ngoại bị báo nhầm "số cũ" sau 5 phút.
+const ALWAYS = ["foreignBuyVolume", "foreignSellVolume"];
+
 /** Trường đã đổi của `next` so với `prev` (luôn có symbol). prev rỗng -> nguyên bản. */
 export function quoteDelta(prev, next) {
   if (!prev) return next;
@@ -14,13 +18,16 @@ export function quoteDelta(prev, next) {
     if (k === "symbol" || v === undefined) continue;
     if (!same(prev[k], v)) { out[k] = v; n++; }
   }
-  return n ? out : null;
+  if (!n) return null;
+  for (const k of ALWAYS) if (next[k] !== undefined && next[k] !== null && !(k in out)) out[k] = next[k];
+  return out;
 }
 
-export function createBatchedSender({ write, onDrain, intervalMs = 100, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createBatchedSender({ write, onDrain, onStuck = () => {}, stuckMs = 30_000, intervalMs = 100, setTimer = setTimeout, clearTimer = clearTimeout }) {
   const pending = new Map(); // symbol -> quote đầy đủ mới nhất
   const sent = new Map(); // symbol -> bản đã gửi gần nhất (đầy đủ)
-  let timer = null, blocked = false, closed = false;
+  const held = new Map(); // khi nghẽn: sự kiện khác, giữ bản mới nhất theo loại (+ mã chỉ số)
+  let timer = null, blocked = false, closed = false, stuckTimer = null;
   const stats = { events: 0, quotesIn: 0, quotesOut: 0, skipped: 0, blocked: 0 };
 
   function flush() {
@@ -36,9 +43,26 @@ export function createBatchedSender({ write, onDrain, intervalMs = 100, setTimer
     if (!list.length) return;
     stats.events++; stats.quotesOut += list.length;
     const ok = write(`event: quotes\ndata: ${JSON.stringify(list)}\n\n`);
-    if (ok === false) { blocked = true; stats.blocked++; onDrain(() => { blocked = false; if (pending.size) schedule(); }); }
+    if (ok === false) block();
   }
-  function schedule() { if (!timer && !closed) timer = setTimer(flush, intervalMs); }
+  function block() {
+    if (blocked) return;
+    blocked = true; stats.blocked++;
+    // Mạng không đọc kịp quá stuckMs -> đóng luồng (trình duyệt tự mở lại), không để bộ đệm ghi phình mãi.
+    stuckTimer = setTimer(() => { stuckTimer = null; if (blocked && !closed) onStuck(); }, stuckMs);
+    stuckTimer?.unref?.();
+    onDrain(() => {
+      blocked = false;
+      if (stuckTimer) clearTimer(stuckTimer);
+      stuckTimer = null;
+      if (closed) return;
+      const others = [...held.values()];
+      held.clear();
+      for (const chunk of others) if (write(chunk) === false) { block(); return; }
+      if (pending.size) schedule();
+    });
+  }
+  function schedule() { if (!timer && !closed) { timer = setTimer(flush, intervalMs); timer?.unref?.(); } }
 
   return {
     send(event, data) {
@@ -49,9 +73,13 @@ export function createBatchedSender({ write, onDrain, intervalMs = 100, setTimer
         if (!blocked) schedule();
         return;
       }
-      write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      const chunk = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+      if (blocked) { held.set(`${event}:${data?.code ?? data?.symbol ?? ""}`, chunk); return; }
+      if (write(chunk) === false) block();
     },
-    close() { closed = true; if (timer) clearTimer(timer); timer = null; pending.clear(); },
+    /** Quên bản đã gửi của các mã (bỏ / thêm lại mã) -> lần gửi sau là bản đầy đủ. */
+    forget(symbols) { for (const s of symbols) { sent.delete(s); pending.delete(s); } },
+    close() { closed = true; if (timer) clearTimer(timer); if (stuckTimer) clearTimer(stuckTimer); timer = null; stuckTimer = null; pending.clear(); held.clear(); sent.clear(); },
     stats: () => ({ ...stats, pending: pending.size, blocked }),
     _flushForTest: flush,
   };

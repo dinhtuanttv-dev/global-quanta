@@ -56,3 +56,20 @@ test("tác vụ không tồn tại -> lỗi rõ ràng (cả hai chế độ)", a
   process.env.FEATURE_CPU_WORKER = "1";
   await assert.rejects(runCpu("khong-co", []), /Không có tác vụ/);
 });
+
+test("T-043: worker A quá hạn bị huỷ, worker B tạo trước khi A thoát -> exit muộn của A không giết B", async () => {
+  process.env.FEATURE_CPU_WORKER = "1";
+  await shutdownCpuPoolForTest();
+  const s = series(900);
+  await runCpu("patternDetail", ["ACB", series(100)]); // A đã nạp xong
+  const before = cpuPoolStatus().fallback;
+  let r2;
+  const r1 = runCpu("patternDetail", ["FPT", s], { timeoutMs: 1 }); // quá hạn ngay -> huỷ A, chạy tại chỗ
+  // Hẹn cùng mốc 1 ms, đăng ký SAU hẹn giờ quá hạn -> chạy ngay sau nó: tạo B khi A vừa bị terminate (exit của A chưa tới).
+  await new Promise((resolve) => setTimeout(() => { r2 = runCpu("patternDetail", ["HPG", s]); resolve(); }, 1));
+  assert.deepEqual(await r1, patternDetail("FPT", s));
+  assert.deepEqual(await r2, patternDetail("HPG", s));
+  await new Promise((r) => setTimeout(r, 200)); // để exit của A chắc chắn đã tới
+  assert.equal(cpuPoolStatus().fallback, before + 1, "chỉ việc quá hạn của A chạy tại chỗ; việc của B chạy trong B");
+  assert.equal(cpuPoolStatus().alive, true, "B vẫn được giữ");
+});

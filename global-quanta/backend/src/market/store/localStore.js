@@ -75,20 +75,35 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
       const list = seg.list(`tbl/${table}`);
       keyMode.set(table, list.includes("all") ? "legacy" : list.some((p) => p.startsWith("k-")) ? "key" : process.env.FEATURE_STORE_KEY_PARTS === "1" ? "key" : "legacy");
     }
-    if (keyMode.get(table) === "legacy" && process.env.FEATURE_STORE_KEY_PARTS === "1" && seg.list(`tbl/${table}`).includes("all")) migrateKeyParts(table);
+    if (keyMode.get(table) === "legacy" && process.env.FEATURE_STORE_KEY_PARTS === "1" && !migrateFailed.has(table) && seg.list(`tbl/${table}`).includes("all")) migrateKeyParts(table);
     return keyMode.get(table);
   }
-  // Tách "all" -> các đoạn k-<khoá> (ghi đồng bộ từng đoạn) rồi mới xoá "all". Chết giữa chừng: lần sau gộp lại, "all" thắng (bản mới nhất).
+  // Tách "all" -> các đoạn k-<khoá> rồi mới xoá "all". T-043 (rà soát ngược): chỉ xoá "all" khi
+  //   (1) đọc được "all" (đọc lỗi != không có tệp -> huỷ, giữ nguyên chế độ cũ),
+  //   (2) "all" trong RAM đã ghi xuống đĩa trước (bản đĩa = bản mới nhất nếu chết giữa chừng),
+  //   (3) mọi đoạn k- + bản sao lưu ghi đồng bộ THÀNH CÔNG và đếm lại đủ số dòng.
+  // Chết giữa chừng: "all" còn -> lần sau gộp lại, "all" thắng (bản mới nhất, đã ghi ở bước 2).
+  const migrateFailed = new Set();
   function migrateKeyParts(table) {
-    const col = KEY_PART[table];
-    const all = seg.get(`tbl/${table}/all`) ?? {};
+    const col = KEY_PART[table], allId = `tbl/${table}/all`, bakId = `bak/${table}/all-t042`;
+    const abort = (why) => { migrateFailed.add(table); log.warn?.(`[local-store] ${table}: HUỶ tách đoạn (${why}) — giữ nguyên đoạn all.`); };
+    const all = seg.get(allId);
+    if (!all || typeof all !== "object") { abort(seg.exists(allId) ? "đọc đoạn all lỗi" : "không có đoạn all"); return; }
+    if (!seg.put(allId, all, { sync: true })) { abort("ghi đoạn all lỗi"); return; }
     const by = new Map();
     for (const [k, r] of Object.entries(all)) { const p = keyPart(r?.[col] ?? k.split("|")[0]); if (!by.has(p)) by.set(p, {}); by.get(p)[k] = r; }
-    for (const [p, rows] of by) { const id = `tbl/${table}/${p}`; seg.put(id, { ...(seg.get(id) ?? {}), ...rows }, { sync: true }); }
-    if (!seg.get(`bak/${table}/all-t042`)) seg.put(`bak/${table}/all-t042`, all, { sync: true }); // bản sao lưu đoạn cũ (không xoá dữ liệu gốc)
-    seg.remove(`tbl/${table}/all`);
+    for (const [p, rows] of by) {
+      const id = `tbl/${table}/${p}`;
+      if (!seg.put(id, { ...(seg.get(id) ?? {}), ...rows }, { sync: true })) { abort(`ghi ${id} lỗi`); return; }
+    }
+    if (!seg.exists(bakId) && !seg.put(bakId, all, { sync: true })) { abort("ghi bản sao lưu lỗi"); return; }
+    const total = Object.keys(all).length;
+    let copied = 0;
+    for (const p of by.keys()) for (const k of Object.keys(seg.get(`tbl/${table}/${p}`) ?? {})) if (k in all) copied++;
+    if (copied !== total) { abort(`đếm lại ${copied}/${total} dòng`); return; }
+    if (!seg.remove(allId)) { abort("xoá đoạn all lỗi"); return; }
     keyMode.set(table, "key");
-    log.info?.(`[local-store] ${table}: tách ${by.size} đoạn theo ${col} (T-042 L1d).`);
+    log.info?.(`[local-store] ${table}: tách ${by.size} đoạn theo ${col}, ${total} dòng (T-042 L1d).`);
   }
   const partOf = (table, row) => {
     if (modeOf(table) === "key") return keyPart(row[KEY_PART[table]]);
@@ -99,8 +114,10 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
       const col = KEY_PART[table], eq = q.eq?.[col], inL = q.in?.[col];
       if (eq != null) return [keyPart(eq)];
       if (inL) return [...new Set(inL)].map(keyPart);
-      return seg.list(`tbl/${table}`);
+      return seg.list(`tbl/${table}`).filter((p) => p.startsWith("k-"));
     }
+    // T-043: chế độ cũ của bảng tách theo khoá: chỉ đoạn "all" (đoạn k- dở dang của lần tách bị ngắt không được đọc -> không trùng dòng).
+    if (KEY_PART[table]) return seg.list(`tbl/${table}`).filter((p) => p === "all");
     const c = DATE_COL[table];
     const all = seg.list(`tbl/${table}`);
     if (!c) return all;
@@ -215,11 +232,13 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
     },
     async deleteRows(table, query = {}) {
       let n = 0;
+      // T-043: bảng tách theo khoá — chọn dòng cần xoá trên TOÀN bộ kết quả (limit / order áp một lần), không theo từng đoạn.
+      const global = modeOf(table) === "key" && (query.limit != null || query.order) ? new Set(selectMemory(tableRows(table, query), query)) : null;
       for (const p of partsFor(table, query)) {
         const id = `tbl/${table}/${p}`;
         const t = seg.get(id);
         if (!t) continue;
-        const doomed = new Set(selectMemory(Object.values(t), query));
+        const doomed = global ?? new Set(selectMemory(Object.values(t), query));
         for (const [k, v] of Object.entries(t)) if (doomed.has(v)) { delete t[k]; n++; }
         seg.put(id, t);
       }

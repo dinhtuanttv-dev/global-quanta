@@ -152,7 +152,8 @@ export class StreamHub {
     const idx = [...new Set(indices.map(canonicalSymbol).filter(Boolean))];
     if (!syms.length && !idx.length && !(this.sessionMode && allowEmpty)) throw new ValidationError("Cần ít nhất 1 mã hoặc 1 chỉ số.");
     if (syms.some((s) => !isValidSymbol(s)) || idx.some((s) => !isValidSymbol(s))) throw new ValidationError("Mã chứng khoán không hợp lệ.");
-    if (this.sessionMode) this.#trimLinger(syms.length);
+    // T-043: chỉ đẩy mã đang giữ ra khi luồng mới chắc được nhận (mã của người đang xem + mã mới ≤ trần).
+    if (this.sessionMode && !this.closed && new Set([...this.#activeSymbols(), ...syms]).size <= cfg.streamMaxSymbols) this.#trimLinger(syms);
     const union = new Set([...this.#neededSymbols(), ...syms]);
     if (union.size > cfg.streamMaxSymbols) {
       throw new MarketDataError("Stream đang có quá nhiều mã đăng ký đồng thời.", { kind: "client", statusCode: 429 });
@@ -185,14 +186,18 @@ export class StreamHub {
     };
     /** T-042 L2: đổi mã của phiên đang mở (không mở lại SSE). Mã mới nhận ngay quote đang có; mã bỏ giữ upstream LINGER_MS. */
     unsubscribe.update = ({ add = [], remove = [] } = {}) => {
-      if (!this.subscribers.has(sub)) return { ok: false };
+      if (this.closed || !this.subscribers.has(sub)) return { ok: false };
       const addS = [...new Set(add.map(canonicalSymbol).filter(Boolean))].filter((x) => !sub.symbols.has(x));
       const remS = [...new Set(remove.map(canonicalSymbol).filter(Boolean))].filter((x) => sub.symbols.has(x));
       if (addS.some((x) => !isValidSymbol(x))) throw new ValidationError("Mã chứng khoán không hợp lệ.");
-      this.#trimLinger(addS.length);
-      if (new Set([...this.#neededSymbols(), ...addS]).size > cfg.streamMaxSymbols) {
+      // T-043: kiểm trần trên tập SAU khi bỏ remS và bỏ hết mã đang giữ (không phải của ai); chỉ đẩy mã giữ ra khi chắc sẽ nhận.
+      const active = this.#activeSymbols();
+      for (const x of remS) if (![...this.subscribers.values()].some((o) => o !== sub && o.symbols.has(x))) active.delete(x);
+      for (const x of addS) active.add(x);
+      if (active.size > cfg.streamMaxSymbols) {
         throw new MarketDataError("Stream đang có quá nhiều mã đăng ký đồng thời.", { kind: "client", statusCode: 429 });
       }
+      this.#trimLinger(addS);
       for (const x of remS) sub.symbols.delete(x);
       this.#lingerSymbols(remS);
       for (const x of addS) { sub.symbols.add(x); this.linger.delete(x); }
@@ -210,17 +215,20 @@ export class StreamHub {
 
   // ---------- T-042 L2: giữ mã, gom khớp lại, watchdog ----------
   #lingerSymbols(symbols) {
-    if (!this.sessionMode) return;
+    if (!this.sessionMode || this.closed) return;
     const still = this.#activeSymbols();
     const until = this.now() + LINGER_MS;
     for (const x of symbols) if (!still.has(x)) this.linger.set(x, until);
   }
   /** Bỏ mã đang giữ (cũ nhất trước) khi cần chỗ cho `incoming` mã mới. */
-  #trimLinger(incoming) {
+  #trimLinger(incoming = []) {
     const max = marketConfig().streamMaxSymbols;
-    let total = this.#neededSymbols().size + incoming;
+    const after = this.#neededSymbols();
+    for (const x of incoming) after.add(x);
+    let total = after.size; // mã thêm vào mà đang "giữ" không bị đếm hai lần
     for (const x of [...this.linger.entries()].sort((a, b) => a[1] - b[1]).map(([k]) => k)) {
       if (total <= max) break;
+      if (incoming.includes(x)) continue;
       this.linger.delete(x);
       total--;
     }
@@ -233,6 +241,7 @@ export class StreamHub {
     return changed;
   }
   #scheduleReconcile() {
+    if (this.closed) return;
     if (!this.sessionMode) { this.#reconcileUpstream(); return; }
     if (this.reconcileTimer) return;
     this.reconcileTimer = setTimeout(() => { this.reconcileTimer = null; this.#reconcileUpstream(); }, RECONCILE_DEBOUNCE_MS);
@@ -246,10 +255,13 @@ export class StreamHub {
     const othersAlive = (me) => shards.some((x) => x !== me && x.lastTickAt && t - x.lastTickAt < 5_000) || (this.indexShard?.lastTickAt && t - this.indexShard.lastTickAt < 5_000);
     for (const sh of shards) {
       if (sh.state !== "connected") continue;
-      const ref = sh.lastTickAt ?? sh.connectedAt ?? t;
+      // T-043: mốc = lần gần nhất có tick HOẶC vừa nối lại; shard vẫn im sau khi nối lại (mã kém thanh khoản) -> giãn 60 s → 10 phút.
+      const ref = Math.max(sh.lastTickAt ?? 0, sh.connectedAt ?? 0) || t;
       if (t - ref < WATCHDOG_MS || !othersAlive(sh)) continue;
-      if (t - (this.lastWatchdogAt.get(sh.id) ?? 0) < 60_000) continue;
-      this.lastWatchdogAt.set(sh.id, t);
+      const w = this.lastWatchdogAt.get(sh.id) ?? { at: 0, n: 0 };
+      if (sh.lastTickAt && sh.lastTickAt > w.at) w.n = 0; // có tick sau lần nối lại trước -> về chu kỳ ngắn
+      if (t - w.at < Math.min(60_000 * 2 ** w.n, 600_000)) continue;
+      this.lastWatchdogAt.set(sh.id, { at: t, n: Math.min(w.n + 1, 4) });
       console.warn(`[market] shard ${sh.id} im lặng ${Math.round((t - ref) / 1000)} s trong phiên -> kết nối lại (T-042 L2).`);
       sh.conn.stop();
       sh.conn.start();
@@ -302,6 +314,9 @@ export class StreamHub {
   }
 
   shutdown() {
+    this.closed = true; // T-043: sau shutdown không mở lại upstream (unsubscribe muộn / update / reconcile hẹn giờ)
+    this.linger.clear();
+    this.lastWatchdogAt.clear();
     clearTimeout(this.reconcileTimer);
     this.reconcileTimer = null;
     this.#stopMonitor();
@@ -364,6 +379,7 @@ export class StreamHub {
       if (shard.symbols.size === 0) {
         shard.conn.stop();
         this.shards.delete(shard.id);
+        this.lastWatchdogAt.delete(shard.id);
       } else {
         shard.conn.setChannel(this.#channelFor(shard));
       }
@@ -618,7 +634,8 @@ export class StreamHub {
   #ensureMonitor() {
     if (this.monitor) return;
     this.monitor = setInterval(() => trackJob("loop:hubMonitor", () => {
-      if (this.#expireLinger()) { this.#reconcileUpstream(); if (!this.subscribers.size && !this.linger.size) { this.#stopMonitor(); return; } }
+      if (this.#expireLinger()) this.#reconcileUpstream();
+      if (!this.subscribers.size && !this.linger.size) { this.#reconcileUpstream(); this.#stopMonitor(); return; } // T-043: dừng cả khi không có mã nào vừa hết hạn
       this.#watchdog();
       this.#emitTransportIfChanged();
       this.#broadcastStatus();

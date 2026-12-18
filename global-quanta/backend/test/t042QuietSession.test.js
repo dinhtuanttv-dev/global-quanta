@@ -59,3 +59,22 @@ test("bật: lượt thử lại trong phiên được giữ, chạy khi hết p
   assert.equal(n, 2); // nghỉ trưa -> thử lại
   await sched.run("flaky"); assert.equal(n, 3);
 });
+
+test("T-043: việc xếp hàng lúc 12:59 sau một việc dài, tới lượt lúc 13:01 (đã vào phiên) -> hoãn, chạy bù sau ATC; deferred sạch sau khi chạy", async () => {
+  process.env.FEATURE_QUIET_SESSION = "1";
+  const clock = { t: VN("12:59") };
+  const calls = [];
+  let release;
+  const sched = createScheduler({ syncSecurities: async () => {}, syncPriceLimits: async () => {}, syncEod: async () => {}, reconcile: async () => {}, backfill: async () => {},
+    longJob: () => new Promise((r) => { release = r; }).then(() => calls.push("longJob")),
+    heavy: async () => { calls.push("heavy"); } },
+  { now: () => clock.t, extraSchedule: [{ name: "longJob", at: "12:00", tradingDayOnly: true }, { name: "heavy", at: "12:01", tradingDayOnly: true }], log: { warn() {}, info() {} } });
+  sched.tick(); await settle(); // 12:59 nghỉ trưa: longJob chạy, heavy (trễ) xếp hàng sau nó
+  clock.t = VN("13:01"); release(); await settle();
+  assert.ok(calls.includes("longJob"));
+  assert.ok(!calls.includes("heavy"), "heavy không chạy trong phiên");
+  assert.ok(sched.deferred().includes("heavy"));
+  clock.t = VN("14:46"); sched.tick(); await settle(); sched.stop();
+  assert.equal(calls.filter((c) => c === "heavy").length, 1);
+  assert.ok(!sched.deferred().includes("heavy"));
+});

@@ -56,21 +56,24 @@ export function createSegments({ dir = null, ramMb = 96, flushMs = 2_000, log = 
     }
   }
 
+  /** @returns {boolean} true nếu đã ghi xong (hoặc không có gì để ghi / không dùng đĩa). */
   function writeNow(id) {
     timers.delete(id);
     const e = ram.get(id);
-    if (!e || !e.dirty) return;
+    if (!e || !e.dirty) return true;
     e.dirty = false;
-    if (!disk) return;
+    if (!disk) return true;
     const file = fileOf(id), tmp = `${file}.${process.pid}.tmp`;
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       if (e.value === undefined) { fs.rmSync(file, { force: true }); }
       else { const t0 = performance.now(); fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify(e.value), { level: 6 })); fs.renameSync(tmp, file); noteSync(`write:${kind(id)}`, id, performance.now() - t0); }
       stats.diskWrites++;
+      return true;
     } catch (err) {
       e.dirty = true; stats.errors++;
       log.warn?.(`[local-store] ghi ${id} lỗi: ${err.message}`);
+      return false;
     }
   }
 
@@ -87,10 +90,12 @@ export function createSegments({ dir = null, ramMb = 96, flushMs = 2_000, log = 
     },
     put(id, value, { sync = false } = {}) {
       touch(id, { value, bytes: size(value, id), dirty: true });
-      if (sync) { clearTimeout(timers.get(id)); writeNow(id); return; }
+      if (sync) { clearTimeout(timers.get(id)); return writeNow(id); } // T-043: trả kết quả ghi đồng bộ
       if (!timers.has(id)) timers.set(id, setTimeout(() => writeNow(id), flushMs).unref?.() ?? null);
     },
-    remove(id) { this.put(id, undefined, { sync: true }); ram.delete(id); },
+    remove(id) { const ok = this.put(id, undefined, { sync: true }); ram.delete(id); return ok; },
+    /** T-043: đoạn có tồn tại (RAM hoặc tệp trên đĩa) — phân biệt "không có" với "đọc lỗi" (get trả undefined cả hai). */
+    exists(id) { if (ram.has(id)) return ram.get(id).value !== undefined; if (!disk) return false; try { return fs.existsSync(fileOf(id)); } catch { return false; } },
     /** Liệt kê id con trực tiếp của một thư mục logic (VD "md" -> các ngày). */
     list(prefix) {
       const fromRam = [...ram.keys()].filter((k) => k.startsWith(`${prefix}/`) && ram.get(k).value !== undefined).map((k) => k.slice(prefix.length + 1)).filter((k) => !k.includes("/"));

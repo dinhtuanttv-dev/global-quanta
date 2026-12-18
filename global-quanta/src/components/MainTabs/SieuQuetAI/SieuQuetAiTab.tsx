@@ -72,7 +72,11 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
 
   // Realtime chỉ cho các dòng đang hiển thị trong khung cuộn (giảm số mã đăng ký với SSI).
   // T-042 L3: luồng chung (streamSession) -> nạp trước ~1 màn hình mỗi phía + gom 120 ms (đổi mã không mở lại SSE). Tắt: như main.
-  const sharedStream = useMarketFeatures().streamSession;
+  const [mode, setModeState] = useState<"scanner" | "board">(() => {
+    try { return window.localStorage.getItem("gq.scannerMode") === "board" ? "board" : "scanner"; } catch { return "scanner"; }
+  });
+  // T-043: chỉ chế độ Bảng giao dịch dùng luồng chung; chế độ scanner vẫn mở SSE riêng như main -> giữ nhịp 400 ms / 200px.
+  const sharedStream = useMarketFeatures().streamSession && mode === "board";
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const visibleSet = useRef(new Set<string>());
@@ -101,9 +105,6 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
     observerRef.current.observe(el);
   }, []);
   // Hai chế độ dùng CHUNG rổ / bộ lọc ngành / gom nhóm / danh mục: chỉ khác cách hiển thị.
-  const [mode, setModeState] = useState<"scanner" | "board">(() => {
-    try { return window.localStorage.getItem("gq.scannerMode") === "board" ? "board" : "scanner"; } catch { return "scanner"; }
-  });
   const setMode = useCallback((m: "scanner" | "board") => {
     setModeState(m);
     visibleSet.current.clear();

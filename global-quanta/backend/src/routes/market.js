@@ -1172,8 +1172,14 @@ router.post("/stream/session/:id/symbols", handle(async (req, res) => {
   if (!rt.features?.streamSession) { res.status(404).json({ error: "Phiên stream chưa bật (FEATURE_STREAM_SESSION)." }); return; }
   const s = streamSessions.get(String(req.params.id));
   if (!s) { res.status(410).json({ error: "Phiên stream không còn (mở lại luồng)." }); return; }
-  const list = (v) => (Array.isArray(v) ? v : splitList(typeof v === "string" ? v : "")).map(String).slice(0, 500);
-  const r = s.update({ add: list(req.body?.add), remove: list(req.body?.remove) });
+  const list = (v) => (Array.isArray(v) ? v : splitList(typeof v === "string" ? v : ""));
+  const add = list(req.body?.add), remove = list(req.body?.remove);
+  // T-043: quá 500 mã / lượt hoặc phần tử không phải chuỗi ngắn -> 400 rõ ràng (trước đây cắt âm thầm, trình duyệt tưởng đã nhận đủ).
+  if (add.length > 500 || remove.length > 500 || [...add, ...remove].some((x) => typeof x !== "string" || x.length > 12)) {
+    res.status(400).json({ error: "Danh sách mã không hợp lệ (tối đa 500 mã / lượt)." });
+    return;
+  }
+  const r = s.update({ add, remove });
   res.set("Cache-Control", "no-store");
   res.json(r);
 }));
@@ -1189,7 +1195,7 @@ router.get("/stream", (req, res) => {
     };
     // T-042 L4: luồng phiên + batch=1 + FEATURE_STREAM_BATCH -> gom quote 100 ms, chỉ trường đổi, chờ 'drain' khi mạng chậm.
     if (session && rt.features?.streamBatch === true && req.query.batch === "1") {
-      batcher = createBatchedSender({ write: (chunk) => (res.writableEnded ? true : res.write(chunk)), onDrain: (fn) => res.once("drain", fn) });
+      batcher = createBatchedSender({ write: (chunk) => (res.writableEnded ? true : res.write(chunk)), onDrain: (fn) => res.once("drain", fn), onStuck: () => res.destroy() });
       send = batcher.send;
     }
     res.set({
@@ -1203,7 +1209,9 @@ router.get("/stream", (req, res) => {
     res.flushHeaders();
     if (session && unsubscribe.update) {
       sessionId = randomUUID();
-      streamSessions.set(sessionId, { update: unsubscribe.update });
+      const update = unsubscribe.update;
+      // T-043: bỏ / thêm mã -> batcher quên bản đã gửi, để mã thêm lại nhận bản đầy đủ (không chỉ trường đổi).
+      streamSessions.set(sessionId, { update: (ch) => { batcher?.forget([...(ch.add ?? []), ...(ch.remove ?? [])].map((x) => String(x).toUpperCase())); return update(ch); } });
       send("session", { id: sessionId });
     }
   } catch (error) {

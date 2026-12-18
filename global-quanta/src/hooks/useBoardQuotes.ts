@@ -97,6 +97,7 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
 
 /** OG1: ghi thời điểm nhận số khối ngoại (chỉ khi bản tin có trường này) để bảng giá biết số NN cũ hay mới. */
 export function stampForeign(q: MarketQuote, at: number = Date.now()): MarketQuote {
+  if (q.foreignAt != null) return q; // T-043: bản phát lại từ luồng chung đã mang thời điểm nhận thật
   return q.foreignBuyVolume != null || q.foreignSellVolume != null ? { ...q, foreignAt: at } : q;
 }
 

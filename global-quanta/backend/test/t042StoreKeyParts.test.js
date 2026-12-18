@@ -82,3 +82,60 @@ test("chết giữa lúc tách (all + đoạn mã cùng tồn tại): lần sau 
     assert.ok(!files(dir).includes("all.json.gz"));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("T-043: tệp all hỏng (đọc lỗi, khác không có tệp) -> HUỶ tách, giữ nguyên tệp all", async () => {
+  const dir = tmp();
+  try {
+    await legacy(dir);
+    const f = path.join(dir, "tbl", T, "all.json.gz");
+    fs.writeFileSync(f, "không phải gzip");
+    process.env.FEATURE_STORE_KEY_PARTS = "1";
+    const st = createLocalStore({ dir, log: quiet });
+    assert.deepEqual(await st.selectRows(T, { eq: { symbol: "M01" } }), []);
+    st.flush();
+    assert.deepEqual(files(dir), ["all.json.gz"], "không xoá all, không tạo đoạn k-");
+    assert.equal(fs.readFileSync(f, "utf8"), "không phải gzip");
+    assert.ok(!fs.existsSync(path.join(dir, "bak", T, "all-t042.json.gz")), "không ghi bản sao lưu rỗng");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("T-043: ghi một đoạn k- thất bại -> HUỶ tách, all còn nguyên, đọc vẫn đủ dòng", async () => {
+  const dir = tmp();
+  try {
+    await legacy(dir);
+    fs.mkdirSync(path.join(dir, "tbl", T, "k-M05.json.gz")); // thư mục chắn chỗ -> rename lỗi
+    process.env.FEATURE_STORE_KEY_PARTS = "1";
+    const st = createLocalStore({ dir, log: quiet });
+    const rows = await st.selectRows(T, {});
+    assert.equal(rows.length, SYMS.length);
+    assert.ok(files(dir).includes("all.json.gz"), "all còn");
+    const again = createLocalStore({ dir, log: quiet }); // khởi động lại: dữ liệu vẫn đủ
+    assert.equal((await again.selectRows(T, {})).length, SYMS.length);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("T-043: còn đoạn all + đoạn k- dở dang, cờ TẮT -> chỉ đọc all (không trùng dòng)", async () => {
+  const dir = tmp();
+  try {
+    await legacy(dir);
+    const gz = fs.readFileSync(path.join(dir, "tbl", T, "all.json.gz"));
+    process.env.FEATURE_STORE_KEY_PARTS = "1";
+    await createLocalStore({ dir, log: quiet }).selectRows(T, {});
+    fs.writeFileSync(path.join(dir, "tbl", T, "all.json.gz"), gz); // như chết trước khi xoá all
+    delete process.env.FEATURE_STORE_KEY_PARTS;
+    const st = createLocalStore({ dir, log: quiet });
+    assert.equal((await st.selectRows(T, { eq: { symbol: "M03" } })).length, 1);
+    assert.equal((await st.selectRows(T, {})).length, SYMS.length);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("T-043: deleteRows có limit trên bảng đã tách -> xoá đúng limit dòng (không phải limit / đoạn)", async () => {
+  const dir = tmp();
+  try {
+    await legacy(dir);
+    process.env.FEATURE_STORE_KEY_PARTS = "1";
+    const st = createLocalStore({ dir, log: quiet });
+    assert.equal(await st.deleteRows(T, { limit: 1 }), 1);
+    assert.equal((await st.selectRows(T, {})).length, SYMS.length - 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

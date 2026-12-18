@@ -2,7 +2,7 @@
 // - monitorEventLoopDelay: phân vị theo cửa sổ 60 s gần nhất.
 // - Bộ dò trôi nhịp 100 ms: ghi từng lần chặn > STALL_MS kèm các việc đang chạy lúc đó (nhãn đặt bằng trackJob).
 // Chỉ đo, không đổi hành vi. Bộ nhớ cố định (vòng đệm 50 lần chặn, 50 lượt việc).
-import { monitorEventLoopDelay, PerformanceObserver } from "node:perf_hooks";
+import { constants as perf, monitorEventLoopDelay, PerformanceObserver } from "node:perf_hooks";
 
 const STALL_MS = 200;
 const TICK_MS = 100;
@@ -12,7 +12,12 @@ const active = new Map(); // nhãn -> số lượt đang chạy
 const stalls = [];
 const jobs = [];
 const gcs = []; // L0b: các lần dọn rác > 50 ms (mark-compact dài cũng chặn event loop)
-const GC_KIND = { 1: "minor", 2: "major", 4: "incremental", 8: "weakcb" };
+// T-043: lấy mã loại GC từ Node (major = 4, incremental = 8, weakcb = 16), không tự gán số.
+const GC_KIND = { [perf.NODE_PERFORMANCE_GC_MINOR]: "minor", [perf.NODE_PERFORMANCE_GC_MAJOR]: "major", [perf.NODE_PERFORMANCE_GC_INCREMENTAL]: "incremental", [perf.NODE_PERFORMANCE_GC_WEAKCB]: "weakcb" };
+// T-043: /health công khai — không lộ định danh: đoạn kho ngoài nhóm dữ liệu thị trường chỉ ghi loại; đường dẫn che phần có số / id.
+const PUBLIC_SEG = /^(md|tbl|bars|tick|fund|bak|ic|pl|misc)\//;
+export const safeSegId = (id) => (PUBLIC_SEG.test(id) ? id : `${String(id).split("/")[0]}/*`);
+export const safePath = (p) => String(p).split("/").map((x) => (/\d|[^A-Za-z_-]/.test(x) || x.length > 24 ? ":x" : x)).join("/");
 let histogram = null;
 let window = null;
 let started = false;
@@ -68,7 +73,7 @@ export function noteSync(op, id, ms) {
   const t = syncTotals.get(op) ?? { n: 0, ms: 0, maxMs: 0 };
   t.n++; t.ms += ms; if (ms > t.maxMs) t.maxMs = ms;
   syncTotals.set(op, t);
-  if (ms >= 50) push(slowSync, { op, id, ms: Math.round(ms), at: new Date().toISOString(), jobs: [...active.keys()] });
+  if (ms >= 50) push(slowSync, { op, id: safeSegId(id), ms: Math.round(ms), at: new Date().toISOString(), jobs: [...active.keys()] });
 }
 function syncSnapshot() {
   const totals = {};

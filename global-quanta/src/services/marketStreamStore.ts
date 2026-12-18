@@ -6,9 +6,14 @@
 // Chỉ dùng khi /api/market/features báo streamSession === true; nếu không, hook dùng subscribeMarket như main.
 import { marketUrl, type MarketQuote } from './marketDataClient';
 
-export const LINGER_MS = 60_000;
+// T-043: Gateway đã giữ upstream 60 s sau khi bỏ mã; phía trình duyệt chỉ giữ ngắn để cuộn qua lại không POST liên tục.
+export const LINGER_MS = 15_000;
 export const DEBOUNCE_MS = 60;
 export const WATCHDOG_MS = 45_000;
+export const POST_TIMEOUT_MS = 10_000;
+export const SESSION_WAIT_MS = 10_000;
+export const REJECT_RETRY_MS = 15_000;
+export const MAX_SYMBOLS = 450; // dưới trần 500 của Gateway (dùng chung mọi người)
 const WATCHDOG_EVERY_MS = 10_000;
 
 type QuoteListener = (quote: MarketQuote) => void;
@@ -16,12 +21,12 @@ interface Holder { symbols: Set<string>; onQuote: QuoteListener }
 
 export interface StreamStoreDeps {
   createSource?: (url: string) => EventSource;
-  post?: (url: string, body: { add: string[]; remove: string[] }) => Promise<{ status: number }>;
+  post?: (url: string, body: { add: string[]; remove: string[] }, signal?: AbortSignal) => Promise<{ status: number }>;
   now?: () => number;
 }
 
-const defaultPost = async (url: string, body: { add: string[]; remove: string[] }) => {
-  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+const defaultPost = async (url: string, body: { add: string[]; remove: string[] }, signal?: AbortSignal) => {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', signal });
   return { status: res.status };
 };
 
@@ -44,13 +49,25 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
   let watchdog: ReturnType<typeof setInterval> | null = null;
   let backoffMs = 2_000;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
-  const stats = { opens: 0, posts: 0, reopens: 0 };
+  let openedAt = 0;
+  let inflight: AbortController | null = null;
+  const stats = { opens: 0, posts: 0, reopens: 0, rejected: 0 };
 
-  const wanted = () => new Set([...refs.keys(), ...lingering.keys()]);
+  // T-043: tối đa MAX_SYMBOLS — mã đang xem trước, rồi mới mã đang giữ (mới bỏ gần nhất ưu tiên).
+  const wanted = () => {
+    const out = new Set(refs.keys());
+    for (const s of [...lingering.keys()].reverse()) { if (out.size >= MAX_SYMBOLS) break; out.add(s); }
+    if (out.size > MAX_SYMBOLS) return new Set([...out].slice(0, MAX_SYMBOLS));
+    return out;
+  };
 
   function dispatch(q: MarketQuote) {
+    // T-043: mã không còn ai cần (POST bỏ mã chưa xong) không được ghi lại vào cache -> không có mục mồ côi.
+    if (!refs.has(q.symbol) && !lingering.has(q.symbol)) return;
     const prev = last.get(q.symbol);
-    last.set(q.symbol, prev ? mergeFields(prev, q) : q);
+    // Đóng dấu lúc NHẬN số khối ngoại để bản phát lại cho bảng mới giữ đúng tuổi của số đó (không bị coi là mới).
+    const stamped = q.foreignBuyVolume != null || q.foreignSellVolume != null ? ({ ...q, foreignAt: now() } as MarketQuote) : q;
+    last.set(q.symbol, prev ? mergeFields(prev, stamped) : stamped);
     for (const h of holders) if (h.symbols.has(q.symbol)) h.onQuote(q);
   }
 
@@ -62,6 +79,7 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
     server = new Set(syms);
     sessionId = null;
     lastEventAt = now();
+    openedAt = now();
     const es = createSource(marketUrl('/api/market/stream', { session: 1, batch: 1, symbols: syms.join(',') }));
     source = es;
     const urlSet = new Set(syms);
@@ -98,6 +116,8 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
 
   function close(clearWatchdog = true) {
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    inflight?.abort();
+    inflight = null;
     source?.close();
     source = null;
     sessionId = null;
@@ -107,33 +127,54 @@ export function createMarketStreamStore(deps: StreamStoreDeps = {}) {
 
   function reopen() { stats.reopens++; open(); }
 
+  let syncDue = 0;
   function scheduleSync(ms = DEBOUNCE_MS) {
-    if (syncTimer) return;
+    const due = now() + ms;
+    if (syncTimer) { if (due >= syncDue) return; clearTimeout(syncTimer); } // lượt sớm hơn thay lượt muộn (VD session đến khi đang chờ 10 s)
+    syncDue = due;
     syncTimer = setTimeout(() => { syncTimer = null; void sync(); }, ms);
   }
+
+  const differs = () => { const w = wanted(); return [...w].some((s) => !server.has(s)) || [...server].some((s) => !w.has(s)); };
 
   async function sync() {
     const want = wanted();
     if (!want.size) { close(); return; }
     if (!source) { open(); return; }
-    if (!sessionId || syncing) { if (syncing) scheduleSync(); return; }
+    if (syncing) return; // lượt đang bay tự lên lịch lại khi xong
+    if (!sessionId) {
+      // T-043: Gateway không gửi `session` (VD vừa tắt cờ) -> đổi mã bằng cách mở lại luồng như main, tối đa mỗi SESSION_WAIT_MS.
+      if (differs()) { if (now() - openedAt >= SESSION_WAIT_MS) reopen(); else scheduleSync(SESSION_WAIT_MS - (now() - openedAt)); }
+      return;
+    }
     const add = [...want].filter((s) => !server.has(s));
     const remove = [...server].filter((s) => !want.has(s));
     if (!add.length && !remove.length) return;
     syncing = true;
     const id = sessionId;
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    inflight = ctl;
+    const timeout = setTimeout(() => ctl?.abort(), POST_TIMEOUT_MS);
+    let status = 0;
     try {
       stats.posts++;
-      const r = await post(marketUrl(`/api/market/stream/session/${encodeURIComponent(id)}/symbols`), { add, remove });
-      if (r.status === 200) { for (const s of add) server.add(s); for (const s of remove) server.delete(s); }
-      else if (id === sessionId) reopen(); // 410 phiên hết / 429 quá tải / lỗi khác: mở lại luồng với đúng danh sách
-    } catch {
-      if (id === sessionId) reopen();
-    } finally {
+      status = (await post(marketUrl(`/api/market/stream/session/${encodeURIComponent(id)}/symbols`), { add, remove }, ctl?.signal)).status;
+    } catch { status = -1; } finally {
+      clearTimeout(timeout);
+      if (inflight === ctl) inflight = null;
       syncing = false;
     }
-    const again = wanted();
-    if ([...again].some((s) => !server.has(s)) || [...server].some((s) => !again.has(s))) scheduleSync();
+    // T-043: kết quả của phiên cũ (trình duyệt đã nối lại sang phiên mới) không được sửa danh sách của phiên mới.
+    if (id !== sessionId) { if (source) scheduleSync(); return; }
+    if (status === 200) { for (const s of add) server.add(s); for (const s of remove) server.delete(s); }
+    else if (status === 410) { reopen(); return; } // phiên hết: mở lại luồng với đúng danh sách
+    else {
+      // 429 quá tải / 400 / mạng lỗi / quá hạn: GIỮ luồng đang chạy cho mọi bảng, thử lại phần chênh lệch sau REJECT_RETRY_MS.
+      stats.rejected++;
+      scheduleSync(REJECT_RETRY_MS);
+      return;
+    }
+    if (differs()) scheduleSync();
   }
 
   function retain(symbols: string[], onQuote: QuoteListener): () => void {
