@@ -233,6 +233,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
   const [pringMarkDoc, setPringMarkDoc] = useState<PringInsightDoc | null>(null); // T-049 PI-1: chuỗi Pring trên chart (null = tắt)
+  const [pringShown, setPringShown] = useState(false); // một trạng thái chung cho mọi bản khối (inspector / cổ điển / sheet Thêm)
+  useEffect(() => { setPringShown(false); setPringMarkDoc(null); }, [ticker]);
   useEffect(() => { setNoteDrawn(null); }, [ticker]);
   // TA-T8: ô gõ chữ đang mở (id null = chữ mới) — toạ độ màn hình của điểm neo.
   const [textEdit, setTextEdit] = useState<{ id: string | null; kind: ShapeKind; point: DomainPoint; value: string; left: number; top: number } | null>(null);
@@ -1695,7 +1697,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
   };
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
-  const pringInsight = <PringInsightBlock ticker={ticker} onMarkers={setPringMarkDoc} onJump={(d) => jumpToDate(d)} />;
+  const pringInsight = <PringInsightBlock ticker={ticker} shown={pringShown} onShownChange={setPringShown} onMarkers={setPringMarkDoc} onJump={timeframe === "D" ? (d) => jumpToDate(d) : undefined} />;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
     headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
     extraFor={(m) => {
@@ -2153,7 +2155,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             ticker={ticker} closes={briefCloses}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
-          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{sheet === "more" && pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
         </div>
       </Modal>
       {/* A6: trình đọc màn hình — bối cảnh chart, trạng thái dữ liệu, công cụ đang chọn, bảng đang mở (đọc khi thay đổi). */}

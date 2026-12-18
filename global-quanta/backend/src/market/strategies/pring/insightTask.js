@@ -3,6 +3,7 @@
 
 import { preparePattern } from "./index.js";
 import { buildPringInsight } from "./insight.js";
+import { eligibility } from "./validate.js";
 import { obContext } from "./obContext.js";
 
 /** Làm sạch nến như patternDetail (bỏ nến tạm / giá 0, chỉnh high/low bao open/close). */
@@ -25,7 +26,7 @@ function pringLevels(ins) {
 export function pringInsightDetail(symbol, series, { obpDoc = null } = {}) {
   const bars = cleanPatternBars(series);
   if (bars.length < 61) return null;
-  const ins = buildPringInsight(preparePattern(bars));
+  const ins = buildPringInsight(preparePattern(bars), { eligible: eligibility(bars) });
   if (!ins) return null;
   return { symbol, ...ins, priceBasis: series?.priceBasis ?? "UNKNOWN", ob: obContext(symbol, bars, obpDoc, pringLevels(ins)) };
 }

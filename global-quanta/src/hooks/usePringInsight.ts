@@ -5,7 +5,8 @@ import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../services/marketDataClient";
 
 export type ChainKind = "BULL_CONFIRMED" | "BEAR_CONFIRMED" | "BULL_TRAP" | "BEAR_FAILED" | "TARGET1";
-export interface ChainEvent { date: string; kind: ChainKind; label: string | null; group: string | null; price: number | null }
+/** eligible = false: phiên dưới ngưỡng thanh khoản của nghiên cứu (validate.eligibility) — chỉ hiện, không vào bối cảnh/dự báo. */
+export interface ChainEvent { date: string; kind: ChainKind; label: string | null; group: string | null; price: number | null; eligible?: boolean }
 export interface InsightStat { n: number; excessPct?: number; restPct?: number; pf?: number; afterPct?: number; peerPct?: number; note: string }
 export interface BearTrapCtx { date: string; daysAgo: number; lag: number; fast: boolean; sell: { date: string; label: string }; buy: { date: string; label: string; level: number | null }; stats: InsightStat }
 export interface WhipsawCtx { date: string; daysAgo: number; steps: { kind: ChainKind | "BEAR_CONFIRMED"; date: string; label: string | null }[]; stats: InsightStat }
@@ -21,7 +22,7 @@ export interface ConsensusGroup { group: string; label: string; dir: "bull" | "b
 export interface Consensus { engine: string; label: string; bull: number; bear: number; mixed: number; net: number; votes: number; groups: ConsensusGroup[]; note: string }
 export interface ObZoneNear { dir: "bull" | "bear"; date: string; top: number; bottom: number; touched: boolean; distancePct: number; p: number | null; prior: number | null; priorSource: string | null; history: { hold: number; broke: number } | null; matches: string[] }
 export interface PringInsightDoc {
-  symbol: string; engine: string; label: string; dataAsOf: string; priceBasis: string;
+  symbol: string; engine: string; label: string; dataAsOf: string; priceBasis: string; eligibleNow?: boolean | null;
   context: { bearTrap: BearTrapCtx | null; whipsaw: WhipsawCtx | null; bullTrap: BullTrapCtx | null; chain: ChainEvent[] };
   forecast: { forming: FormingCandidate[]; next: NextForecast | null; model: ForecastModel };
   baseline: { excessPct: number; window: string };

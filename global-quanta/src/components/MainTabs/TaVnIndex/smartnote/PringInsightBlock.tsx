@@ -55,7 +55,7 @@ export function PringInsightView({ doc, onShow, shown, onJump }: { doc: PringIns
     <div className="space-y-1" data-testid="pring-insight">
       <div className="flex items-center gap-1 text-[11px]">
         <Sparkles className="w-3.5 h-3.5 text-amber-300" /><span className="font-semibold text-slate-100">Pring Insight</span>
-        <span className="text-slate-400">· {doc.label} · dữ liệu {doc.dataAsOf}</span>
+        <span className="text-slate-400">· {doc.label} · dữ liệu {doc.dataAsOf}{doc.eligibleNow === false ? " · dưới ngưỡng thanh khoản nghiên cứu (GTGD TB20 < 5 tỷ hoặc giá < 5.000)" : ""}</span>
         {onShow && (
           <button type="button" className="ws-btn ml-auto" aria-pressed={!!shown} onClick={() => onShow(!shown)} data-testid="pring-insight-show">
             {shown ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}{shown ? "Tắt trên chart" : "Hiện trên chart"}
@@ -91,10 +91,10 @@ export function PringInsightView({ doc, onShow, shown, onJump }: { doc: PringIns
         {chain.length > 0 && (
           <ol className="mt-1 space-y-0.5 border-l pl-2" style={{ borderColor: "var(--q-line-2)" }} data-testid="pring-chain">
             {chain.map((e, i) => (
-              <li key={`${e.date}-${e.kind}-${i}`} className="flex gap-1">
+              <li key={`${e.date}-${e.kind}-${i}`} className={`flex gap-1${e.eligible === false ? " opacity-50" : ""}`} title={e.eligible === false ? "Phiên dưới ngưỡng thanh khoản của nghiên cứu: chỉ hiện, không tính vào bối cảnh và dự báo" : undefined}>
                 <span className="tabular-nums text-slate-400 w-[74px] shrink-0">{jump(e.date)}</span>
                 <span className={KIND_TONE[e.kind]}>{KIND_VI[e.kind]}</span>
-                <span className="truncate text-slate-300">{e.label ?? ""}{e.price != null ? ` · ${num(e.price)}` : ""}</span>
+                <span className="truncate text-slate-300">{e.label ?? ""}{e.price != null ? ` · ${num(e.price)}` : ""}{e.eligible === false ? " · thanh khoản thấp" : ""}</span>
               </li>
             ))}
           </ol>
@@ -120,7 +120,7 @@ export function PringInsightView({ doc, onShow, shown, onJump }: { doc: PringIns
           </div>
         ) : <p className="text-slate-400">Chưa có mô hình xác nhận trong {model.horizon} phiên gần nhất để làm mốc.</p>}
         <p className="text-slate-400" data-testid="pring-forecast-skill">
-          Kỹ năng ngoài mẫu ({model.skill.holdout}, {model.skill.nTest} sự kiện): Brier skill {pct(model.skill.brierSkill9, 1)} so với tỷ lệ nền, theo hướng {pct(model.skill.brierSkillDir, 1)} — rất thấp, gần tỷ lệ nền. {model.label}.
+          Kỹ năng ngoài mẫu ({model.skill.holdout}, {model.skill.nTest} sự kiện, chấm tại phiên xác nhận): Brier skill {pct(model.skill.brierSkill9, 1)} so với tỷ lệ nền, theo hướng {pct(model.skill.brierSkillDir, 1)} — rất thấp, gần tỷ lệ nền. {model.label}.
         </p>
       </Section>
 
@@ -150,14 +150,23 @@ export function PringInsightView({ doc, onShow, shown, onJump }: { doc: PringIns
 }
 
 /** Khối trong Smart Note: tự kiểm cờ; tắt cờ -> null (không gọi mạng). */
-export default function PringInsightBlock({ ticker, onMarkers, onJump }: { ticker: string; onMarkers?: (doc: PringInsightDoc | null) => void; onJump?: (date: string) => void }) {
+/**
+ * `shown` + `onShownChange` (tuỳ chọn): trạng thái "Hiện trên chart" do cha giữ, dùng chung cho nhiều bản khối cùng lúc
+ * (inspector, cổ điển, sheet Thêm) -> các bản ghi cùng một giá trị, bản unmount không xoá mốc. Không truyền -> tự giữ.
+ */
+export default function PringInsightBlock({ ticker, shown: shownProp, onShownChange, onMarkers, onJump }: {
+  ticker: string; shown?: boolean; onShownChange?: (v: boolean) => void; onMarkers?: (doc: PringInsightDoc | null) => void; onJump?: (date: string) => void;
+}) {
   const features = useMarketFeatures();
   const on = features.pringInsight === true;
   const { data, error, isLoading } = usePringInsight(ticker, on);
-  const [shown, setShown] = useState(false);
-  useEffect(() => { setShown(false); }, [ticker]);
-  useEffect(() => { onMarkers?.(shown && data ? data : null); }, [shown, data]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { onMarkers?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const controlled = shownProp !== undefined;
+  const [shownLocal, setShownLocal] = useState(false);
+  const shown = controlled ? shownProp : shownLocal;
+  const setShown = controlled ? (v: boolean) => onShownChange?.(v) : setShownLocal;
+  useEffect(() => { if (!controlled) setShownLocal(false); }, [ticker, controlled]);
+  useEffect(() => { if (on) onMarkers?.(shown && data ? data : null); }, [on, shown, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (!controlled) onMarkers?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null;
   if (isLoading) return <p className="text-[11px] text-slate-400" data-testid="pring-insight-loading">Đang tính Pring Insight…</p>;
   if (error || !data) return <p className="text-[11px] text-slate-500" data-testid="pring-insight-error">Pring Insight: {error?.message ?? "chưa có dữ liệu"}</p>;
