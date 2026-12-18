@@ -1,6 +1,6 @@
 import { Fragment, memo, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import WatchlistStarButton from "./WatchlistStarButton";
+import WatchlistStarButton, { type StarMark } from "./WatchlistStarButton";
 import type { PulseState } from "../../../lib/watchlistPulse";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
@@ -61,9 +61,11 @@ interface RowProps {
   foreignStale: boolean;
   /** C7: trạng thái sao (chỉ khi cờ watchlistPulse bật và mã trong danh mục). */
   pulse?: PulseState;
+  /** PR-2: chấm ghim / ghi chú ở sao. */
+  mark?: StarMark;
 }
 
-const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onToggle, onStar, starMenu, observe, selected, onSelect, fit, levels, narrow, depth, foreignStale, pulse }: RowProps) {
+const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onToggle, onStar, starMenu, observe, selected, onSelect, fit, levels, narrow, depth, foreignStale, pulse, mark }: RowProps) {
   const matchColor = priceColor(q?.price, q);
   const bid = q?.bid ?? [], ask = q?.ask ?? [];
   const flashBg = flash === "up" ? "rgba(34,197,94,0.28)" : flash === "down" ? "rgba(244,63,94,0.28)" : undefined;
@@ -83,7 +85,7 @@ const BoardRow = memo(function BoardRow({ item, q, flash, expanded, starred, onT
     </>;
   };
   const fTitle = (v: number | null | undefined, kind: string) => v != null ? `ĐTNN ${kind} ${fmtVol(v) || 0} cổ phiếu${q?.foreignAt ? ` · số lúc ${new Date(q.foreignAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : ""}${foreignStale ? " (luồng trực tiếp không có khối ngoại — số của lần tải trước)" : ""}` : undefined;
-  const star = <WatchlistStarButton ticker={item.ticker} starred={starred} open={starMenu !== null} onStar={onStar} menu={starMenu} pulse={pulse} />;
+  const star = <WatchlistStarButton ticker={item.ticker} starred={starred} open={starMenu !== null} onStar={onStar} menu={starMenu} pulse={pulse} mark={mark} />;
   const open = <button type="button" aria-expanded={expanded} aria-label={`${expanded ? "Đóng" : "Mở"} phân tích ${item.ticker}`} data-testid={`board-open-${item.ticker}`}
     title={expanded ? "Đóng phân tích khối lượng" : "Mở phân tích khối lượng"} onClick={(e) => { e.stopPropagation(); onToggle(item.ticker); }} onDoubleClick={(e) => e.stopPropagation()} className="scan-open">
     {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}</button>;
@@ -164,6 +166,8 @@ export interface PricingBoardProps {
   starred: Set<string>;
   /** C7: sao phát sáng theo mã; rỗng / không truyền = như cũ. */
   pulse?: Record<string, PulseState>;
+  /** PR-2: ghim / ghi chú của các mã trong danh mục đang chọn. */
+  marks?: Record<string, StarMark>;
   onToggle: (ticker: string) => void;
   /** Bấm sao: mở / đóng menu danh mục của mã (không tự thêm hay bỏ mã). */
   onStar: (ticker: string) => void;
@@ -195,7 +199,7 @@ function SortTh({ label, k, sort, onSort, className, rowSpan, title, style }: { 
   </th>;
 }
 
-export default function PricingBoard({ sections, grouped, quotes, flash, now, expandedTicker, starred, pulse, onToggle, onStar, starMenuTicker = null, renderStarMenu, observe, renderDetail, emptyText, selectedTicker = null, onSelect = noop, fit = "wide", levels = 3, narrow = false, sort = null, onSort = noop, depth = false, sessionLive = false }: PricingBoardProps) {
+export default function PricingBoard({ sections, grouped, quotes, flash, now, expandedTicker, starred, pulse, marks, onToggle, onStar, starMenuTicker = null, renderStarMenu, observe, renderDetail, emptyText, selectedTicker = null, onSelect = noop, fit = "wide", levels = 3, narrow = false, sort = null, onSort = noop, depth = false, sessionLive = false }: PricingBoardProps) {
   const total = sections.reduce((n, [, l]) => n + l.length, 0);
   const span = narrow ? NARROW_SPAN : levels === 3 ? BOARD_COLUMNS : BOARD_COLUMNS_ONE_LEVEL;
   const sideHead = (kind: "b" | "a") => {
@@ -253,7 +257,7 @@ export default function PricingBoard({ sections, grouped, quotes, flash, now, ex
               return (
                 <Fragment key={item.ticker}>
                   <BoardRow item={item} q={quotes[item.ticker]} flash={f && now - f.at < 1200 ? f.dir : null}
-                    expanded={expandedTicker === item.ticker} starred={starred.has(item.ticker)} pulse={pulse?.[item.ticker]}
+                    expanded={expandedTicker === item.ticker} starred={starred.has(item.ticker)} pulse={pulse?.[item.ticker]} mark={marks?.[item.ticker]}
                     onToggle={onToggle} onStar={onStar} observe={observe}
                     starMenu={starMenuTicker === item.ticker && renderStarMenu ? renderStarMenu(item.ticker) : null}
                     selected={selectedTicker === item.ticker} onSelect={onSelect} fit={fit} levels={levels} narrow={narrow} depth={depth}

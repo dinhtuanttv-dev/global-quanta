@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
 import type { Basket } from "../../../hooks/useScannerBasket";
 import { groupStats } from "./scannerTaxonomy";
+import WatchlistMenu from "./WatchlistMenu";
 
 export type GroupBy = "none" | "group" | "industry";
 
@@ -82,20 +83,30 @@ function SectorFilter({ items, selected, onChange }: { items: SieuQuetStockItem[
 
 export interface ScannerToolbarProps {
   basket: Basket; onBasket: (b: Basket) => void; watchlistCount: number; gatewayReady: boolean;
+  /** Tên danh mục đang chọn — hiện trên nút rổ khi đang xem rổ Danh mục. */
+  watchlistName?: string;
   items: SieuQuetStockItem[]; industries: Set<string>; onIndustries: (s: Set<string>) => void;
   groupBy: GroupBy; onGroupBy: (g: GroupBy) => void;
 }
 
-/** Góc phải Bảng Siêu Quét: rổ (Tất cả / VN30 / Danh mục), lọc ngành 2 cấp, gom nhóm. */
-export default function ScannerToolbar({ basket, onBasket, watchlistCount, gatewayReady, items, industries, onIndustries, groupBy, onGroupBy }: ScannerToolbarProps) {
+/**
+ * Góc phải Bảng Siêu Quét: rổ (Tất cả / VN30 / Danh mục), lọc ngành 2 cấp, gom nhóm.
+ * PR-2 (18/12/2026): nút rổ Danh mục ghép với nút ▾ (WatchlistMenu) — đổi danh mục / thêm mã / tạo, đổi tên, xoá ở đó.
+ * Đang xem rổ Danh mục: nút hiện tên danh mục, không lặp số mã ("N mã" đã ở thanh lệnh).
+ */
+export default function ScannerToolbar({ basket, onBasket, watchlistCount, watchlistName, gatewayReady, items, industries, onIndustries, groupBy, onGroupBy }: ScannerToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <div className="wl-basket">
       <div role="tablist" aria-label="Rổ cổ phiếu" className="scan-seg">
         <button role="tab" aria-selected={basket === "ALL"} className={seg(basket === "ALL")} onClick={() => onBasket("ALL")}>Tất cả</button>
         <button role="tab" aria-selected={basket === "VN30"} className={seg(basket === "VN30")} onClick={() => onBasket("VN30")}
           disabled={!gatewayReady} title={gatewayReady ? "Rổ VN30 (thành phần từ SSI)" : "Cần Market Gateway"}>VN30</button>
         <button role="tab" aria-selected={basket === "WATCHLIST"} className={seg(basket === "WATCHLIST")} onClick={() => onBasket("WATCHLIST")}
-          title="Danh mục tự chọn: thêm/bớt mã, Siêu Quét chấm điểm riêng">★ Danh mục{watchlistCount ? ` (${watchlistCount})` : ""}</button>
+          title="Danh mục tự chọn: Siêu Quét chấm điểm riêng · bấm ▾ để đổi danh mục hoặc thêm mã" data-testid="basket-watchlist">
+          {basket === "WATCHLIST" && watchlistName ? <span className="wl-basket-name">★ {watchlistName}</span> : <>★ Danh mục{watchlistCount ? ` (${watchlistCount})` : ""}</>}</button>
+      </div>
+      <WatchlistMenu onPick={() => onBasket("WATCHLIST")} gatewayReady={gatewayReady} />
       </div>
       <SectorFilter items={items} selected={industries} onChange={onIndustries} />
       <select value={groupBy} onChange={(e) => onGroupBy(e.target.value as GroupBy)} aria-label="Gom nhóm"
