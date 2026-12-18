@@ -27,9 +27,11 @@ interface Props {
   tickerSlot?: ReactNode;
   /** Smart Note v2 (N3): bộ lọc vừa chọn mã -> mở Smart Note ở nhóm mô hình của bộ lọc đó. */
   noteFocus?: NoteFocus | null;
+  /** T-054: tab con Phân tích đang hiện (truyền xuống TVChartPanel). Mặc định true. */
+  paneVisible?: boolean;
 }
 
-export default function TaCommandCenterTab({ ticker, onRequestTickerChange, highlightPattern, highlight, tickerSlot, noteFocus = null }: Props) {
+export default function TaCommandCenterTab({ ticker, onRequestTickerChange, highlightPattern, highlight, tickerSlot, noteFocus = null, paneVisible = true }: Props) {
   const { bars, isLoading, error, priceBasis, corporateActions, warnings, provenance, quality, retry } = useTaSeries(ticker);
   // VN-Index cho so sánh sức mạnh tương đối (Wyckoff W2); SWR dùng chung cache khi đã xem VN-Index.
   const benchmark = useTaSeries(TA_INDICES.some((x) => x.symbol === ticker) ? null : "VNINDEX");
@@ -68,7 +70,7 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
 
   return (
     <TVChartPanel bars={chartBars} liveBar={live.bar} liveAt={live.receivedAt} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
-      corporateActions={corporateActions} benchmarkBars={benchmark.bars.length ? benchmark.bars : null} tickerSlot={tickerSlot}
+      corporateActions={corporateActions} benchmarkBars={benchmark.bars.length ? benchmark.bars : null} tickerSlot={tickerSlot} paneVisible={paneVisible}
       dataContext={{ priceBasis, label: PRICE_BASIS_LABEL[priceBasis], warnings, provenance, quality }} />
   );
 }
