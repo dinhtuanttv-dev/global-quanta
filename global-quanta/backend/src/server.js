@@ -93,6 +93,10 @@ import { SPEC_BY_ID } from "./market/elite/signalRegistry.js";
 import { beginJob, loopLagSnapshot, safePath, startLoopLag, trackJob } from "./market/loopLag.js";
 import { cpuPoolStatus } from "./market/cpuPool.js";
 
+// Lưới an toàn (18/12/2026): một promise bị từ chối không ai bắt (vd stream Gemini hỏng) không được làm chết cả Gateway —
+// ghi log rồi chạy tiếp. Lỗi thật vẫn phải được bắt tại chỗ.
+process.on("unhandledRejection", (e) => { console.error(`[gateway] unhandledRejection: ${e?.stack?.split("\n").slice(0, 3).join(" | ") ?? e}`); });
+
 const app = express();
 
 // Chỉ số ngành ICB (KV `sectors:rrg:history`, ~2,3 MB) dùng chung cho Kết nối thế giới / hàng hoá / ngành thế giới / chiến lược.

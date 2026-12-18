@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMemoryStore } from "../src/market/store/memoryStore.js";
-import { createScannerJobs, KV } from "../src/market/scanner/scannerJobs.js";
+import { createScannerJobs, KV, thinExchanges } from "../src/market/scanner/scannerJobs.js";
 import { currentExchangeMap, exchangeOnDate, historicalExchange, movedSymbols } from "../src/market/exchangeOf.js";
 import { toCong0Bars, loadMovedSymbols } from "../src/market/cong0/cong0Service.js";
 import * as Q from "../src/market/vendor/quantCore.mjs";
@@ -50,7 +50,7 @@ test("applyExchangeTransitions: sửa sàn trong scanner:universe từ 28/12, l�
   assert.equal((await jobs.applyExchangeTransitions({ date: "2026-12-29" })).universeFixed, 0);
 
   const moved = await loadMovedSymbols(store);
-  assert.deepEqual(moved.get("SHS"), { from: "HNX", effective: "2026-12-28" });
+  assert.deepEqual(moved.get("SHS"), { from: "HNX", to: "HOSE", effective: "2026-12-28" });
   assert.equal(historicalExchange("SHS", "2026-12-23", "HOSE", moved), "HNX");
   assert.equal(historicalExchange("SHS", "2026-12-28", "HOSE", moved), "HOSE");
   assert.equal(movedSymbols(new Map([["X", "UPCOM"]])).size, 0);
@@ -84,4 +84,42 @@ test("Cổng 0 (bundle Gateway): mã đã chuyển — nến HNX +8% không còn
   const at = (a) => a.limits.ketTran[a.bars.length - 1];
   assert.equal(at(old), true, "cách cũ: +8% bị coi là kẹt trần HOSE");
   assert.equal(at(fixed), false);
+});
+
+// ---- T-045: sửa sau rà soát ngược
+test("T-045 exchangeOnDate: không biết phiên cuối -> không đoán đổi sàn", () => {
+  assert.equal(exchangeOnDate("HNX", null, "2027-01-05"), "HNX");
+});
+
+test("T-045 applyExchangeTransitions: phiên từ 28/12 ghi HNX (mã không chuyển) -> giữ HNX; phiên nguồn bù muộn -> danh sách chuyển được bổ sung", async () => {
+  const store = createMemoryStore();
+  await store.upsertMarketDaily([row("AAA", "2026-12-22", "HNX")]);
+  await store.setKv(KV.universe, { criteria: { to: "2026-12-23" }, tickers: [{ ticker: "AAA", exchange: "HNX" }, { ticker: "BBB", exchange: "HNX" }] });
+  const jobs = createScannerJobs({ store }, { now: () => Date.parse("2026-12-24T00:00:00Z"), pauseMs: 0 });
+  await jobs.applyExchangeTransitions({ date: "2026-12-24" });
+  assert.deepEqual((await store.getKv(KV.exchangeMoved)).value["2026-12-28"].symbols, ["AAA"]);
+  await store.upsertMarketDaily([row("AAA", "2026-12-23", "HNX"), row("BBB", "2026-12-23", "HNX")]); // bù phiên 23/12
+  await store.upsertMarketDaily([row("AAA", "2026-12-28", "HOSE"), row("BBB", "2026-12-28", "HNX")]); // BBB không chuyển
+  const r = await jobs.applyExchangeTransitions({ date: "2026-12-28" });
+  assert.deepEqual((await store.getKv(KV.exchangeMoved)).value["2026-12-28"].symbols, ["AAA", "BBB"]);
+  const t = (await store.getKv(KV.universe)).value.tickers;
+  assert.equal(t.find((x) => x.ticker === "AAA").exchange, "HOSE");
+  assert.equal(t.find((x) => x.ticker === "BBB").exchange, "HNX", "dữ liệu phiên 28/12 là sự thật");
+  assert.equal(r.universeFixed, 1);
+});
+
+test("T-045 thinExchanges: phiên 28/12 thiếu cả nhóm mã đã chuyển -> sàn đích bị coi là thiếu dữ liệu", () => {
+  const hose = Array.from({ length: 150 }, (_, i) => ({ symbol: `H${i}`, exchange: "HOSE" }));
+  const movedList = Array.from({ length: 120 }, (_, i) => `M${i}`);
+  const moved = { "2026-12-28": { from: "HNX", to: "HOSE", symbols: movedList } };
+  assert.deepEqual(thinExchanges(hose, hose, "2026-12-28", undefined, moved), ["HOSE"]);
+  const full = [...hose, ...movedList.map((s) => ({ symbol: s, exchange: "HOSE" }))];
+  assert.deepEqual(thinExchanges(hose, full, "2026-12-28", undefined, moved), []);
+  assert.deepEqual(thinExchanges(hose, hose, "2026-12-28"), [], "không có danh sách -> như trước");
+});
+
+test("T-045 toCong0Bars: mã ngoài danh sách (không biết sàn) nhưng đã chuyển -> nến cũ vẫn ghi sàn nguồn", () => {
+  const moved = new Map([["SHS", { from: "HNX", to: "HOSE", effective: "2026-12-28" }]]);
+  const bars = toCong0Bars([bar("2026-12-23", 10, 11), bar("2026-12-28", 10, 10.7)], { symbol: "SHS", exchange: undefined, moved });
+  assert.deepEqual(bars.map((b) => b.exchange), ["HNX", undefined]);
 });

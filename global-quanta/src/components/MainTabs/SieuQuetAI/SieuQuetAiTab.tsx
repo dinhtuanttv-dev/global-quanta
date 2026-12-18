@@ -9,7 +9,7 @@ import { isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import { MAX_PINNED, MAX_WATCHLIST_TICKERS, pinCount, pinnedFirst, useWatchlists, watchlistUndo } from "../../../hooks/useWatchlists";
 import WatchlistTickerMenu from "./WatchlistTickerMenu";
 import WatchlistUndoToast from "./WatchlistUndoToast";
-import { useScannerBasket, type Basket } from "../../../hooks/useScannerBasket";
+import { sortLikeScanner, useScannerBasket, type Basket } from "../../../hooks/useScannerBasket";
 import ScannerToolbar, { type GroupBy } from "./ScannerToolbar";
 import WatchlistIssues, { BasketSummary, SyncBadge } from "./WatchlistBar";
 import type { StarMark } from "./WatchlistStarButton";
@@ -62,7 +62,8 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   const items = useMemo(() => {
     if (!universeTiers || !extendedItems?.length) return coreItems;
     const have = new Set(coreItems.map((i) => i.ticker));
-    return [...coreItems, ...extendedItems.filter((i) => !have.has(i.ticker))];
+    // UX-r1 ĐẠT (docs/universe): điểm hai bậc cùng ý nghĩa -> xếp chung theo đúng thứ tự Siêu Quét.
+    return sortLikeScanner([...coreItems, ...extendedItems.filter((i) => !have.has(i.ticker))]);
   }, [universeTiers, coreItems, extendedItems]);
   const [expandedTicker, setExpandedTicker] = useState<string | null>(null);
   const toggleRow = useCallback((ticker: string) => setExpandedTicker((cur) => (cur === ticker ? null : ticker)), []);

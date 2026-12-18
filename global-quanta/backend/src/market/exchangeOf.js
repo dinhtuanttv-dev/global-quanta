@@ -18,9 +18,10 @@ export const vnToday = (ms = Date.now()) => new Date(ms + 7 * 3_600_000).toISOSt
  * mà `date` đã từ ngày hiệu lực -> sàn đích. Còn lại giữ nguyên.
  */
 export function exchangeOnDate(exchange, lastDate, date, transitions = EXCHANGE_TRANSITIONS) {
-  if (!exchange || !date) return exchange;
+  // Không biết phiên cuối (kho lỗi / rỗng) -> không đoán: giữ sàn đã biết.
+  if (!exchange || !date || !lastDate) return exchange;
   for (const t of transitions) {
-    if (exchange === t.from && date >= t.effective && (!lastDate || lastDate < t.effective)) return t.to;
+    if (exchange === t.from && date >= t.effective && lastDate < t.effective) return t.to;
   }
   return exchange;
 }

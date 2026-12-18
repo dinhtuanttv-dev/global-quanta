@@ -33,7 +33,8 @@ const RETRY_MAX = 3;
 // chặn event loop 1,4–5,6 s -> tick SSI tới bảng giá trễ rồi dồn cục. Bật FEATURE_QUIET_SESSION=1: trong ATO/LO/ATC, việc trễ
 // giờ hẹn > 10 phút (chạy bù) và lượt thử lại được HOÃN tới nghỉ trưa / sau ATC. Không hoãn: hàng đóng phiên, việc gấp, chạy tay,
 // việc hẹn đúng giờ trong phiên. Tắt (mặc định) = y như trước.
-const QUIET_URGENT = new Set(["syncPriceLimits", "sessionCatchUp", "sessionCatchUpLate"]);
+// applyExchangeTransitions: một lần ghi KV, phải có trước phiên đầu trên sàn mới (28/12) dù Gateway khởi động lại giữa phiên.
+const QUIET_URGENT = new Set(["syncPriceLimits", "sessionCatchUp", "sessionCatchUpLate", "applyExchangeTransitions"]);
 const QUIET_RECHECK = new Set(["schedule", "retry", "startup"]);
 const QUIET_LATE_MIN = 10;
 const quietSessionOn = () => process.env.FEATURE_QUIET_SESSION === "1";

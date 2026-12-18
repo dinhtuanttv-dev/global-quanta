@@ -84,6 +84,9 @@ describe("T-044 U2 — bậc Mở rộng trong Siêu Quét", () => {
       expect(el.querySelector('[data-testid="scan-count"]')!.textContent).toBe("3 mã");
       expect(el.querySelector('[data-testid="star-ABC"]')).not.toBeNull();
       expect(el.querySelectorAll('[data-testid="star-HPG"]').length).toBe(1);
+      // Xếp chung theo điểm: ABC (75) nằm giữa FPT (80) và HPG (70).
+      const order = [...el.querySelectorAll("tr[data-ticker]")].map((tr) => tr.getAttribute("data-ticker"));
+      expect(order.filter((t) => ["FPT", "ABC", "HPG"].includes(t!))).toEqual(["FPT", "ABC", "HPG"]);
     });
   }
 });
