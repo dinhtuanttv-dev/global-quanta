@@ -37,6 +37,10 @@ import { OBP_R1_KV } from "../market/strategies/obpR1.js";
 import { buildPatternNotes, narratePrompt, noteDocIds, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
 import { filterConsensus } from "../market/strategies/pring/consensus.js";
 import { BREADTH_KV } from "../market/strategies/pring/breadth.js";
+import { evaluateRegistry, PRING_REG_HASH, registryHash } from "../market/strategies/pring/registry.js";
+import { EV_INDEX_KV, EV_PREFIX, OUT_INDEX_KV, OUT_PREFIX, verifyChain } from "../market/strategies/pring/ledger2.js";
+import { SEQ } from "../market/strategies/pring/eprocess.js";
+import { loadLedgerIndex } from "../market/ledgerIndex.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
@@ -448,6 +452,24 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
   const breadthOut = breadth ? { ...breadth, days: (breadth.days ?? []).slice(-20), stale: Boolean(insight.dataAsOf && breadth.dataAsOf < insight.dataAsOf) } : null;
   res.set("Cache-Control", "private, max-age=120");
   res.json({ ...insight, consensus, breadth: breadthOut });
+}));
+
+// T-051 L4: registry challenger Pring (chỉ admin; FEATURE_PRING_REGISTRY). Đọc sổ PRL-v1 + kết quả, kiểm chuỗi băm, trạng thái e-process.
+router.get("/pring/registry", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "pringRegistry")) return;
+  if (!isAdmin(req)) { res.status(401).json({ error: "Cần MARKET_ADMIN_TOKEN hợp lệ." }); return; }
+  const ev = await loadLedgerIndex(rt.store, EV_INDEX_KV, EV_PREFIX), out = await loadLedgerIndex(rt.store, OUT_INDEX_KV, OUT_PREFIX);
+  const evDocs = [];
+  for (const d of ev.dates) { const doc = (await rt.store.getKv(EV_PREFIX + d))?.value; if (doc) evDocs.push(doc); }
+  const pairs = [];
+  for (const d of out.dates) { const o = (await rt.store.getKv(OUT_PREFIX + d))?.value; const e = evDocs.find((x) => x.date === d); if (o && e) pairs.push({ ev: e, out: o }); }
+  res.set("Cache-Control", "no-store");
+  res.json({
+    hash: { locked: PRING_REG_HASH, actual: registryHash(), ok: PRING_REG_HASH === registryHash() },
+    ledger: { days: ev.dates.length, first: ev.dates[0] ?? null, last: ev.dates.at(-1) ?? null, scoredDays: out.dates.length, chain: verifyChain(evDocs), events: evDocs.reduce((s, d) => s + (d.events?.length ?? 0), 0) },
+    seq: SEQ, challengers: evaluateRegistry(pairs), label: "Mô tả, chưa kiểm định",
+  });
 }));
 
 // Smart Note v2 (Q4): tóm tắt 3 câu bằng Gemini trên Gateway — chỉ từ số liệu đã tính; cần đăng nhập; bộ đệm 6 giờ theo
