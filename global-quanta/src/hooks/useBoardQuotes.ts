@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchMarketJson, isMarketGatewayEnabled, subscribeMarket, type MarketQuote } from "../services/marketDataClient";
+import { marketStreamStore } from "../services/marketStreamStore";
+import { useMarketFeatures } from "./useMarketFeatures";
 
 // Bảng giá trực tuyến: giữ NGUYÊN quote (3 bước giá mua/bán, trần/sàn/TC, cao/thấp, tổng KL) cho các mã
 // đang hiển thị. Ảnh chụp ban đầu qua REST /api/market/quotes (≤ 200 mã/lần), sau đó cập nhật theo
@@ -22,6 +24,8 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
   const [state, setState] = useState<BoardState>({ quotes: {}, flash: {} });
   const known = useRef(new Set<string>());
   const [now, setNow] = useState(() => Date.now());
+  // T-042 L3: Gateway bật FEATURE_STREAM_SESSION -> một luồng chung cho cả trang (đổi mã không mở lại SSE).
+  const shared = useMarketFeatures().streamSession;
 
   // Ảnh chụp REST cho mã chưa có dữ liệu.
   useEffect(() => {
@@ -54,9 +58,16 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
   useEffect(() => {
     if (!enabled || !key || !isMarketGatewayEnabled()) return;
     let pending: Record<string, MarketQuote> = {};
+    let flashUntil = 0, lastNow = 0;
     const timer = setInterval(() => {
-      setNow(Date.now());
-      if (!Object.keys(pending).length) return;
+      const t = Date.now();
+      if (!Object.keys(pending).length) {
+        // Luồng chung: không vẽ lại khi đứng yên; chỉ cập nhật `now` để tắt nháy ô (~1,2 s) và mỗi 5 s (khối ngoại cũ/mới).
+        if (!shared || t < flashUntil + flushMs || t - lastNow >= 5_000) { lastNow = t; setNow(t); }
+        return;
+      }
+      lastNow = t;
+      setNow(t);
       const batch = pending;
       pending = {};
       setState((prev) => {
@@ -65,19 +76,17 @@ export function useBoardQuotes(symbols: string[], { flushMs = 500, enabled = tru
         const at = Date.now();
         for (const [s, q] of Object.entries(batch)) {
           const old = quotes[s];
-          if (old?.price && q.price && q.price !== old.price) flash[s] = { dir: q.price > old.price ? "up" : "down", at };
+          if (old?.price && q.price && q.price !== old.price) { flash[s] = { dir: q.price > old.price ? "up" : "down", at }; flashUntil = at + 1_300; }
           quotes[s] = old ? mergeQuote(old, q) : q;
           known.current.add(s);
         }
         return { quotes, flash };
       });
     }, flushMs);
-    const stop = subscribeMarket({
-      symbols: key.split(","),
-      onQuote: (q: MarketQuote) => { const s = stampForeign(q); pending[q.symbol] = pending[q.symbol] ? mergeQuote(pending[q.symbol], s) : s; },
-    });
+    const onQuote = (q: MarketQuote) => { const s = stampForeign(q); pending[q.symbol] = pending[q.symbol] ? mergeQuote(pending[q.symbol], s) : s; };
+    const stop = shared ? marketStreamStore().retain(key.split(","), onQuote) : subscribeMarket({ symbols: key.split(","), onQuote });
     return () => { clearInterval(timer); stop(); };
-  }, [key, enabled, flushMs]);
+  }, [key, enabled, flushMs, shared]);
 
   return { ...state, now, enabled: isMarketGatewayEnabled() };
 }
