@@ -134,6 +134,30 @@ describe("marketStreamStore", () => {
     s._reset();
   });
 
+  it("L4: sự kiện quotes [..] (chỉ trường đổi) tới đúng bảng; URL xin batch=1", async () => {
+    const s = mk();
+    const got: unknown[] = [];
+    s.retain(["FPT"], (q) => got.push(q));
+    const es = FakeES.all[0];
+    expect(new URL(es.url, "http://x").searchParams.get("batch")).toBe("1");
+    es.emit("quotes", [{ symbol: "FPT", price: 1 }, { symbol: "HPG", price: 2 }]);
+    expect(got).toEqual([{ symbol: "FPT", price: 1 }]);
+    s._reset();
+  });
+
+  it("bảng mới retain mã đã có trên luồng: nhận ngay bản ĐẦY ĐỦ đã gộp (không chỉ trường đổi)", async () => {
+    const s = mk();
+    s.retain(["FPT"], () => {});
+    const es = FakeES.all[0];
+    es.emit("quote", { symbol: "FPT", price: 1, ceiling: 9, floor: 7, bid: [{ price: 1, volume: 1 }] });
+    es.emit("quotes", [{ symbol: "FPT", price: 2, bid: [] }]);
+    const got: unknown[] = [];
+    s.retain(["FPT"], (q) => got.push(q));
+    await flush(1);
+    expect(got).toEqual([{ symbol: "FPT", price: 2, ceiling: 9, floor: 7, bid: [{ price: 1, volume: 1 }] }]);
+    s._reset();
+  });
+
   it("không còn ai cần + hết 60 s -> đóng luồng", async () => {
     const s = mk();
     const r = s.retain(["FPT"], () => {});
