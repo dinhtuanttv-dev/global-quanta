@@ -39,6 +39,25 @@ function Switch({ label, checked, onChange, disabled, note, title, testId }: {
   );
 }
 
+/** Màu bảng điện VN — trùng COLOR trong PricingBoard (tím trần, xanh lơ sàn, vàng TC, xanh lá tăng, đỏ giảm). */
+const LEGEND = [["#e879f9", "Trần"], ["#22d3ee", "Sàn"], ["#facc15", "TC"], ["#22c55e", "Tăng"], ["#f43f5e", "Giảm"]] as const;
+
+/**
+ * PR-3 (18/12/2026): đơn vị + chú giải màu của Bảng giá — trước nằm trên dòng trạng thái (luôn chiếm chỗ), nay ở cuối menu Hiển thị.
+ * Ý nghĩa giá trị (148.70 = 148.700đ…) vẫn có đủ ở "Nguồn và cách đọc"; rê chuột vào ô KL / GT vẫn thấy số đầy đủ kèm đơn vị.
+ */
+export function BoardLegend() {
+  return (
+    <div className="disp-legend" data-testid="board-legend">
+      <div className="disp-legend-title">Cách đọc bảng giá</div>
+      <div className="scan-unit" data-testid="board-units">Giá: nghìn đ · KL: cổ phiếu · GT: tỷ đ</div>
+      <div className="scan-legend" role="list" aria-label="Chú giải màu">
+        {LEGEND.map(([c, t]) => <span key={t} role="listitem"><i style={{ background: c }} aria-hidden />{t}</span>)}
+      </div>
+    </div>
+  );
+}
+
 export default function BoardDisplayMenu({ view, setView, board, narrow, footer }: {
   view: ViewPrefs; setView: (patch: Partial<ViewPrefs>) => void;
   /** Đang ở Bảng giá (bước giá / độ sâu chỉ áp dụng cho Bảng giá). */
@@ -68,7 +87,7 @@ export default function BoardDisplayMenu({ view, setView, board, narrow, footer 
         aria-controls={open ? "board-display-pop" : undefined} data-testid="board-display"
         aria-label={changed ? "Hiển thị (đang có tuỳ chỉnh)" : "Hiển thị"} title="Mật độ dòng, bước giá, độ sâu, chế độ tập trung"
         onClick={() => setOpen((v) => !v)}>
-        <SlidersHorizontal aria-hidden />Hiển thị{changed && <span className="disp-dot" data-testid="board-display-dot" aria-hidden />}
+        <SlidersHorizontal aria-hidden /><span className="disp-text">Hiển thị</span>{changed && <span className="disp-dot" data-testid="board-display-dot" aria-hidden />}
       </button>
       {open && (
         <div id="board-display-pop" role="dialog" aria-label="Tuỳ chọn hiển thị bảng" className="scan-pop disp-pop" data-testid="board-display-pop">
