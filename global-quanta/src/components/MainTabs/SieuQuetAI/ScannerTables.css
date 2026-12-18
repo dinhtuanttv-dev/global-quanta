@@ -74,6 +74,8 @@
 /* Ô mã: luôn cố định khi cuộn ngang */
 .scan-ticker { position: sticky; left: 0; z-index: 2; background: var(--ov-surface); }
 .scan-table thead th:first-child { position: sticky; left: 0; z-index: 3; }
+/* Ô mã đang mở menu ★: nổi trên ô mã dính (sticky, z 2) của các dòng sau và trên thead (z 12), nếu không menu bị che một nửa. */
+.scan-ticker.has-menu { z-index: 13; }
 .scan-ticker b { font-family: "Inter", system-ui, sans-serif; font-weight: 600; font-size: var(--ov-fs-lg); letter-spacing: 0.01em; color: inherit; }
 .scan-table:not(.board-table) .scan-ticker b { color: var(--ov-text); }
 .scan-sub { margin-left: 8px; font: var(--ov-fs-xs) "Inter", system-ui, sans-serif; color: var(--ov-text-3); }

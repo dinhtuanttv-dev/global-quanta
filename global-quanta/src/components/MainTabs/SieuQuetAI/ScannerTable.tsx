@@ -90,7 +90,7 @@ const StockRow = memo(function StockRow({ item, live, expanded, onToggle, observ
   if (narrow) return (
     <tr ref={(el) => observe(el, item.ticker)} data-ticker={item.ticker} className={rowClass} aria-selected={selected} tabIndex={0}
       onClick={() => { onSelect(item.ticker); onToggle(item.ticker); }} onKeyDown={(e) => rowKeyDown(e, item.ticker, onToggle, onSelect)}>
-      <td className="scan-ticker">{star}<b>{item.ticker}</b><div className="scan-sub">{industryOf(item)}</div></td>
+      <td className={`scan-ticker${starMenu !== null ? " has-menu" : ""}`}>{star}<b>{item.ticker}</b><div className="scan-sub">{industryOf(item)}</div></td>
       <td className="num" title={priceTitle}>{fmtKPrice(price)}<div className={`scan-chg ${chgColor}`}>{fmtPct(changePct)}</div></td>
       <td className="num scan-smart">{fmt(item.smartScore, 1)}{open}</td>
     </tr>
@@ -99,7 +99,7 @@ const StockRow = memo(function StockRow({ item, live, expanded, onToggle, observ
     <tr ref={(el) => observe(el, item.ticker)} data-ticker={item.ticker} className={rowClass} aria-selected={selected} tabIndex={0}
       title="Bấm để chọn mã (Action Center, Radar…) · bấm › hoặc nhấn đúp (Enter) để xem phân tích khối lượng · ↑↓ chuyển dòng"
       onClick={() => onSelect(item.ticker)} onDoubleClick={() => onToggle(item.ticker)} onKeyDown={(e) => rowKeyDown(e, item.ticker, onToggle, onSelect)}>
-      <td className="scan-ticker">
+      <td className={`scan-ticker${starMenu !== null ? " has-menu" : ""}`}>
         {star}{open}<b>{item.ticker}</b>
         {item.inUniverse === false && <span className="scan-outside" title="Ngoài universe: chấm theo cùng công thức và bối cảnh của lần quét">ngoài DS</span>}
         <span className="scan-sub" title={item.sectorGroup ? `${item.sectorGroup} › ${industryOf(item)}` : undefined}>{industryOf(item)}</span>
