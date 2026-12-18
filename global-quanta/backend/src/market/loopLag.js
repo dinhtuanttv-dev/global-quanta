@@ -61,6 +61,21 @@ export function trackJob(name, fn) {
   } catch (e) { done(); throw e; }
 }
 
+/** Đánh dấu một việc bắt đầu (không bọc được bằng hàm, VD request HTTP); trả hàm kết thúc. */
+export function beginJob(name) {
+  active.set(name, (active.get(name) ?? 0) + 1);
+  const t0 = performance.now(), at = new Date().toISOString();
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    const n = (active.get(name) ?? 1) - 1;
+    if (n > 0) active.set(name, n); else active.delete(name);
+    const ms = Math.round(performance.now() - t0);
+    if (ms >= 1000 || !name.startsWith("http:")) push(jobs, { name, at, ms });
+  };
+}
+
 export function loopLagSnapshot() {
   if (!started) return null;
   return {

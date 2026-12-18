@@ -296,6 +296,7 @@ export function createElliottAlertEvaluator({ store, service, send, patterns = n
         if (evs.length > MAX_EVENTS) for (const x of evs.sort((p, q2) => (p.doc.firedAt < q2.doc.firedAt ? -1 : 1)).slice(0, evs.length - MAX_EVENTS)) await store.deleteRows(ALERT_EVENTS_TABLE, { eq: { user_id: r.user_id, id: x.id } });
       }
       for (const r of rows) {
+        await new Promise((resolve) => setImmediate(resolve)); // T-042 L1b: nhường event loop giữa các cảnh báo (tick SSI không phải chờ cả vòng)
         const a = r.doc, q = quotes[a.symbol];
         // Blueprint v2: mô hình (đổi trạng thái / đúng mẫu nhất) — không cần giá; trong phiên hoặc sau phiên.
         if (isPatternCond(a.condition)) {

@@ -31,7 +31,6 @@ import { createSharesEps } from "./fundamentals/sharesEps.js";
 import { createEliteToShadow } from "./elite/eliteToShadow.js";
 import { createScreenerSeries, setNominalFallback, vndNominalMap } from "./strategies/screenerSeries.js";
 import { strategyKvKey } from "./strategies/technicalFilters.js";
-import { patternDetail } from "./strategies/patternScan.js";
 import { createHlLedger } from "./elite/confluence.js";
 import { ELITE_KV } from "./elite/elitePanel.js";
 import { DECISION_KV } from "./elite/decisionService.js";
@@ -87,6 +86,7 @@ import { getEsaSessions } from "./scanner/intradayService.js";
 import { eliteWarmTickers } from "./elite/decisionService.js";
 import { createSessionCatchUp } from "./sessionCatchUp.js";
 import { runObpR1Once, OBP_R1_HISTORY_DAYS } from "./strategies/obpR1.js";
+import { runCpu } from "./cpuPool.js";
 
 let runtime;
 
@@ -194,7 +194,7 @@ export function getMarketRuntime() {
     doc: () => service.cache.wrap("alerts:patterns-doc", 5 * 60_000, async () => (await store.getKv(strategyKvKey("patterns")))?.value ?? null),
     detail: (symbol) => service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => {
       const load = await createScreenerSeries({ store, corporateActions }).prepare([symbol]);
-      return patternDetail(symbol, await load(symbol));
+      return runCpu("patternDetail", [symbol, await load(symbol)]); // T-042 L1b: ngoài luồng chính khi FEATURE_CPU_WORKER=1
     }),
   };
   const elliottAlerts = createElliottAlertEvaluator({ store, service, patterns: alertPatterns, send: (text, id) => notifyOps(`elliott-alert:${id}`, text) });

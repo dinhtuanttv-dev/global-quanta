@@ -34,7 +34,6 @@ import { MsGarchBusyError } from "../market/volatility/msGarchService.js";
 import { IHS_STRATEGY_ID, runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyIdsFor, strategyKvKey } from "../market/strategies/technicalFilters.js";
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
 import { OBP_R1_KV } from "../market/strategies/obpR1.js";
-import { patternDetail } from "../market/strategies/patternScan.js";
 import { buildPatternNotes, narratePrompt, noteDocIds, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
@@ -50,6 +49,7 @@ import { opsReport } from "../market/tradingMatrix/matrixOps.js";
 import { buildEventReactionStudy, buildLeadershipStudy } from "../market/research/quantEdgeStudies.js";
 import { buildEsaEarlySignal, buildEsaSince } from "../market/research/esaEarlySignal.js";
 import { ValidationError } from "../market/errors.js";
+import { runCpu } from "../market/cpuPool.js";
 
 
 const router = Router();
@@ -356,7 +356,7 @@ router.get("/strategies/patterns/:symbol", handle(async (req, res) => {
   const rt = getMarketRuntime();
   const data = await rt.service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => {
     const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
-    return patternDetail(symbol, await loadSeries(symbol));
+    return runCpu("patternDetail", [symbol, await loadSeries(symbol)]);
   });
   if (!data) { res.status(404).json({ error: `Chưa có chuỗi giá cho ${symbol}.` }); return; }
   res.set("Cache-Control", "private, max-age=120");
@@ -399,7 +399,7 @@ async function patternNotesFor(rt, symbol) {
   });
   const detail = await rt.service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => {
     const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
-    return patternDetail(symbol, await loadSeries(symbol));
+    return runCpu("patternDetail", [symbol, await loadSeries(symbol)]);
   });
   return buildPatternNotes(symbol, { detail, docs });
 }
