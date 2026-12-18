@@ -1,6 +1,5 @@
 import { useSectorLadder } from "../../../hooks/useSectorRotation";
 import { useState, useMemo, useCallback, useEffect, useRef, type MutableRefObject } from "react";
-import { Maximize2, Minimize2 } from "lucide-react";
 import { useSieuQuetScanner } from "../../../hooks/useSieuQuetScanner";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
 import { ScannerEvidence } from "./ScannerEvidence";
@@ -13,6 +12,7 @@ import WatchlistUndoToast from "./WatchlistUndoToast";
 import { useScannerBasket, type Basket } from "../../../hooks/useScannerBasket";
 import ScannerToolbar, { type GroupBy } from "./ScannerToolbar";
 import WatchlistBar, { BasketSummary } from "./WatchlistBar";
+import BoardDisplayMenu from "./BoardDisplayMenu";
 import { GROUP_ORDER, groupOf, industryOf } from "./scannerTaxonomy";
 import PricingBoard from "./PricingBoard";
 import { useBoardQuotes } from "../../../hooks/useBoardQuotes";
@@ -233,20 +233,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
             <ScannerToolbar basket={effectiveBasket} onBasket={setBasket} watchlistCount={watchlists.active.tickers.length} gatewayReady={gatewayReady}
               items={basketData.items} industries={industries} onIndustries={setIndustries} groupBy={groupBy} onGroupBy={setGroupBy} />
             <div className="scan-tools">
-              {!narrow && <div className="scan-seg" role="group" aria-label="Mật độ dòng">
-                <button type="button" aria-pressed={view.density === "compact"} onClick={() => setView({ density: "compact" })}>Gọn</button>
-                <button type="button" aria-pressed={view.density === "comfortable"} onClick={() => setView({ density: "comfortable" })}>Thoáng</button>
-              </div>}
-              {mode === "board" && !narrow && <div className="scan-seg" role="group" aria-label="Số bước giá">
-                <button type="button" aria-pressed={view.levels === 3} onClick={() => setView({ levels: 3 })} title="Hiện đủ 3 bước giá mua và bán">3 bước</button>
-                <button type="button" aria-pressed={view.levels === 1} onClick={() => setView({ levels: 1 })} title="Chỉ hiện bước giá tốt nhất">1 bước</button>
-              </div>}
-              {mode === "board" && !narrow && <button type="button" className="scan-tool" aria-pressed={view.depth} onClick={() => setView({ depth: !view.depth })} data-testid="board-depth"
-                title="Thanh nền trong ô KL so sánh độ sâu các bước giá trong cùng một dòng (bảng điện chuẩn không có — mặc định tắt)">Độ sâu</button>}
-              <button type="button" className="scan-tool" aria-pressed={view.focus} onClick={() => setView({ focus: !view.focus })} data-testid="scan-focus"
-                title={view.focus ? "Hiện lại dải VN-Index" : "Thu dải VN-Index để bảng chiếm gần hết màn hình"}>
-                {view.focus ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}{view.focus ? "Thoát tập trung" : "Tập trung"}
-              </button>
+              <BoardDisplayMenu view={view} setView={setView} board={mode === "board"} narrow={narrow} />
             </div>
           </div>
           <div className="scan-status" data-testid="scan-status">

@@ -219,6 +219,25 @@
 .scan-tool svg { flex: none; }
 .scan-select { appearance: none; -webkit-appearance: none; padding-right: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; cursor: pointer; }
 .scan-select option { background: #131a29; color: #f8fafc; }
+/* PR-1 tinh chỉnh bảng giá: nút "Hiển thị" gom mật độ / bước giá / độ sâu / tập trung (BoardDisplayMenu.tsx). */
+.disp-wrap { position: relative; display: inline-flex; }
+.disp-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--q-warn, #fbbf24); margin-left: -2px; }
+.disp-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 300px; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.disp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 4px 6px; border-radius: 8px; }
+.disp-row[aria-disabled="true"] { opacity: 0.5; }
+.disp-label { display: flex; flex-direction: column; font: 500 var(--ov-fs-md) var(--q-font-sans); color: var(--ov-text); }
+.disp-note { font-size: 11px; font-weight: 400; color: var(--ov-text-3); }
+.disp-switch { position: relative; width: 34px; height: 20px; flex: none; border-radius: 999px; background: var(--ov-surface-3, rgba(255,255,255,0.12)); border: 1px solid var(--ov-line-2); transition: background-color 0.15s; }
+.disp-switch i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ov-text-2); transition: transform 0.15s, background-color 0.15s; }
+.disp-switch[aria-checked="true"] { background: var(--ov-accent-soft); border-color: var(--ov-accent-line); }
+.disp-switch[aria-checked="true"] i { transform: translateX(14px); background: var(--ov-accent-strong); }
+.disp-switch:disabled { cursor: not-allowed; }
+.disp-switch:focus-visible, .disp-reset:focus-visible { outline: 2px solid var(--ov-accent); outline-offset: 2px; }
+.disp-foot { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 8px 6px 2px; border-top: 1px solid var(--ov-line); }
+.disp-reset { align-self: flex-start; font-size: 12px; color: var(--ov-text-2); text-decoration: underline; text-decoration-color: rgba(255,255,255,0.2); }
+.disp-reset:disabled { color: var(--ov-text-4); text-decoration: none; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .disp-switch, .disp-switch i { transition: none; } }
+@media (max-width: 640px) { .disp-pop { position: fixed; top: auto; left: 12px; right: 12px; width: auto; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 60; } }
 .scan-pop { background: var(--ov-surface-2, #131a29); border: 1px solid var(--ov-line-3, rgba(255,255,255,0.16)); border-radius: 10px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55); }
 
 /* U2–U5: lớp chữ và tương tác chung đã chuyển thành chuẩn dự án .q-ui (src/styles/quanta-ui.css, 27/11/2026). */
