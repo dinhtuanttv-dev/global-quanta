@@ -62,8 +62,45 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
 
   // ---------- bảng nghiên cứu ----------
   const pkOf = (table, conflict) => (conflict ? conflict.split(",") : PRIMARY_KEYS[table] ?? null);
-  const partOf = (table, row) => { const c = DATE_COL[table]; return c && row[c] ? String(row[c]).slice(0, 7) : "all"; };
+  // T-042 L1d (18/12/2026): bảng một dòng lớn / mã (market_adjusted_series: cả chuỗi giá) nằm trong MỘT đoạn "all" (vài chục MB) lớn hơn
+  // ngân sách RAM -> mỗi selectRows({ eq: { symbol } }) đọc + gunzip + parse + đo cả bảng (~0,5 s ĐỒNG BỘ, đo production) rồi bị đẩy ra ngay.
+  // FEATURE_STORE_KEY_PARTS=1: chuyển một lần sang một đoạn / khoá ("k-<mã>"); đọc theo mã chỉ chạm đoạn của mã đó.
+  // Cờ tắt + chưa chuyển: y như main. Đã chuyển (có đoạn k-) thì luôn đọc/ghi theo khoá, kể cả khi tắt cờ (không mất dữ liệu).
+  const KEY_PART = { market_adjusted_series: "symbol" };
+  const keyPart = (v) => `k-${v}`;
+  const keyMode = new Map(); // bảng -> "key" | "legacy"
+  function modeOf(table) {
+    if (!KEY_PART[table]) return "legacy";
+    if (!keyMode.has(table)) {
+      const list = seg.list(`tbl/${table}`);
+      keyMode.set(table, list.includes("all") ? "legacy" : list.some((p) => p.startsWith("k-")) ? "key" : process.env.FEATURE_STORE_KEY_PARTS === "1" ? "key" : "legacy");
+    }
+    if (keyMode.get(table) === "legacy" && process.env.FEATURE_STORE_KEY_PARTS === "1" && seg.list(`tbl/${table}`).includes("all")) migrateKeyParts(table);
+    return keyMode.get(table);
+  }
+  // Tách "all" -> các đoạn k-<khoá> (ghi đồng bộ từng đoạn) rồi mới xoá "all". Chết giữa chừng: lần sau gộp lại, "all" thắng (bản mới nhất).
+  function migrateKeyParts(table) {
+    const col = KEY_PART[table];
+    const all = seg.get(`tbl/${table}/all`) ?? {};
+    const by = new Map();
+    for (const [k, r] of Object.entries(all)) { const p = keyPart(r?.[col] ?? k.split("|")[0]); if (!by.has(p)) by.set(p, {}); by.get(p)[k] = r; }
+    for (const [p, rows] of by) { const id = `tbl/${table}/${p}`; seg.put(id, { ...(seg.get(id) ?? {}), ...rows }, { sync: true }); }
+    if (!seg.get(`bak/${table}/all-t042`)) seg.put(`bak/${table}/all-t042`, all, { sync: true }); // bản sao lưu đoạn cũ (không xoá dữ liệu gốc)
+    seg.remove(`tbl/${table}/all`);
+    keyMode.set(table, "key");
+    log.info?.(`[local-store] ${table}: tách ${by.size} đoạn theo ${col} (T-042 L1d).`);
+  }
+  const partOf = (table, row) => {
+    if (modeOf(table) === "key") return keyPart(row[KEY_PART[table]]);
+    const c = DATE_COL[table]; return c && row[c] ? String(row[c]).slice(0, 7) : "all";
+  };
   function partsFor(table, q = {}) {
+    if (modeOf(table) === "key") {
+      const col = KEY_PART[table], eq = q.eq?.[col], inL = q.in?.[col];
+      if (eq != null) return [keyPart(eq)];
+      if (inL) return [...new Set(inL)].map(keyPart);
+      return seg.list(`tbl/${table}`);
+    }
     const c = DATE_COL[table];
     const all = seg.list(`tbl/${table}`);
     if (!c) return all;
