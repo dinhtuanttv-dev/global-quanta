@@ -61,6 +61,10 @@ for (const W of [1920, 390]) {
       numFont: num ? getComputedStyle(num).fontFamily.split(",")[0] : "", overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
+  // PR-3 (18/12/2026): đơn vị + chú giải màu nằm trong menu Hiển thị.
+  await p.locator('[data-testid="board-display"]').click();
+  m.units = (await p.locator('[data-testid="board-units"]').textContent()) ?? "";
+  await p.keyboard.press("Escape");
   console.log(`[${W}] ${JSON.stringify(m)}`);
   if (OUT) await p.screenshot({ path: path.join(OUT, `overview-glass-${W}.png`) });
   check(W, m.glass, "gốc tab Tổng quan có .q-glass");

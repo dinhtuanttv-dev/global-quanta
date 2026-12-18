@@ -13,7 +13,7 @@ import { useScannerBasket, type Basket } from "../../../hooks/useScannerBasket";
 import ScannerToolbar, { type GroupBy } from "./ScannerToolbar";
 import WatchlistIssues, { BasketSummary, SyncBadge } from "./WatchlistBar";
 import type { StarMark } from "./WatchlistStarButton";
-import BoardDisplayMenu from "./BoardDisplayMenu";
+import BoardDisplayMenu, { BoardLegend } from "./BoardDisplayMenu";
 import { GROUP_ORDER, groupOf, industryOf } from "./scannerTaxonomy";
 import PricingBoard from "./PricingBoard";
 import { useBoardQuotes } from "../../../hooks/useBoardQuotes";
@@ -243,16 +243,13 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
             <ScannerToolbar basket={effectiveBasket} onBasket={setBasket} watchlistCount={watchlists.active.tickers.length} watchlistName={watchlists.active.name} gatewayReady={gatewayReady}
               items={basketData.items} industries={industries} onIndustries={setIndustries} groupBy={groupBy} onGroupBy={setGroupBy} />
             <div className="scan-tools">
-              <BoardDisplayMenu view={view} setView={setView} board={mode === "board"} narrow={narrow} />
+              <BoardDisplayMenu view={view} setView={setView} board={mode === "board"} narrow={narrow} footer={mode === "board" ? <BoardLegend /> : null} />
             </div>
           </div>
           <div className="scan-status" data-testid="scan-status">
             {mode === "board" && session && <span className={`scan-chip ${session.live ? "live" : "off"}`} data-testid="board-session">{session.label}</span>}
             {(dataAsOf || generatedAt) && <span>{usedSource === "gateway" ? <>SSI · điểm số phiên {dataAsOf} · cập nhật {generatedAt ? new Date(generatedAt).toLocaleString("vi-VN") : "—"}</> : <>Điểm số từ Project A, thời điểm tính theo từng mã</>}</span>}
-            {mode === "board" && <span className="scan-unit" data-testid="board-units" title="Đơn vị bảng giá">Giá: nghìn đ · KL: cổ phiếu · GT: tỷ đ</span>}
-            {mode === "board" && !narrow && <span className="scan-legend" aria-label="Chú giải màu">
-              <span><i style={{ background: "#e879f9" }} />Trần</span><span><i style={{ background: "#22d3ee" }} />Sàn</span><span><i style={{ background: "#facc15" }} />TC</span><span><i style={{ background: "#22c55e" }} />Tăng</span><span><i style={{ background: "#f43f5e" }} />Giảm</span>
-            </span>}
+            {/* PR-3: đơn vị + chú giải màu đã chuyển vào menu Hiển thị (BoardLegend). */}
             {effectiveBasket === "WATCHLIST" && <SyncBadge />}
             <button type="button" className="scan-info" aria-expanded={showSources} onClick={() => setShowSources((v) => !v)} data-testid="scan-info">Nguồn và cách đọc</button>
           </div>
@@ -263,7 +260,7 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
               : <>Dữ liệu: VN-Index thật (VNDirect), TA/FA thật (Yahoo + VCI) cho {items.length} mã theo dõi.</>}
               {" "}Sự kiện đã xác nhận (AI Discovery trên Project A) vẫn vào Smart Score. Nghiên cứu sự kiện, ESA và tin vĩ mô: tab Vĩ mô › Event Radar.</p>
             <p>Giá hiển thị theo nghìn đồng (148.70 = 148.700đ), khối lượng theo cổ phiếu. Bấm một dòng để chọn mã; bấm › hoặc nhấn đúp để xem phân tích khối lượng; ↑↓ chuyển dòng. Bấm tiêu đề cột để sắp xếp, bấm lần ba để về thứ tự mặc định.{mode === "board" ? " Bảng giá sắp xếp theo mã hoặc Smart vì giá realtime chỉ tải cho các dòng đang hiển thị." : " Điểm số không đổi khi giá realtime nhảy, nên thứ tự theo giá dùng giá lúc quét."}</p>
-            <p>Khối lượng có thể rút gọn trên màn hình hẹp (1.13M); rê chuột vào ô để xem số đầy đủ. KL của mỗi bước giá cùng màu với giá bước đó (chuẩn bảng điện); nút "Độ sâu" bật thanh nền so sánh các bước giá trong cùng một dòng.</p>
+            <p>Khối lượng có thể rút gọn trên màn hình hẹp (1.13M); rê chuột vào ô để xem số đầy đủ. KL của mỗi bước giá cùng màu với giá bước đó (chuẩn bảng điện); mục "Độ sâu KL" trong menu Hiển thị bật thanh nền so sánh các bước giá trong cùng một dòng.</p>
             {mode === "board" && <p>Tổng GT theo tỷ đồng. ĐTNN mua / bán (khối lượng) lấy từ ảnh chụp REST của SSI — luồng giá trực tiếp không mang khối ngoại, nên trong phiên số này là của lần tải trước (ô mờ, rê chuột xem giờ). Không hiện giá trung bình vì nguồn đang trả trùng giá cao.</p>}
           </div>}
           {effectiveBasket === "WATCHLIST" && <WatchlistIssues notFound={basketData.notFound} insufficient={basketData.insufficient} loading={basketData.loading} />}

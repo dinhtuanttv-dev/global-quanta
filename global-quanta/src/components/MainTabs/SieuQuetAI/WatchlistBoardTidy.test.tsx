@@ -139,3 +139,32 @@ describe("PR-2 — rổ Danh mục gọn: không dải chip, menu ▾, chấm �
     expect(document.activeElement).toBe(btn);
   });
 });
+
+// PR-3 (18/12/2026): đơn vị + chú giải màu rời dòng trạng thái, vào cuối menu Hiển thị (chỉ Bảng giá).
+describe("PR-3 — đơn vị và chú giải màu trong menu Hiển thị", () => {
+  beforeEach(() => { h.items = [item("FPT", 80), item("HPG", 70)]; });
+  afterEach(() => {
+    act(() => { roots.splice(0).forEach((r) => r.unmount()); });
+    window.localStorage.clear(); resetWatchlistsForTest(); document.body.innerHTML = "";
+  });
+
+  it("Bảng giá: dòng trạng thái không còn đơn vị / chú giải; mở Hiển thị thấy đủ đơn vị + 5 màu", async () => {
+    const el = await render("board");
+    const status = el.querySelector('[data-testid="scan-status"]')!;
+    expect(status.querySelector('[data-testid="board-units"], .scan-legend')).toBeNull();
+    expect(el.querySelector('[data-testid="board-legend"]')).toBeNull(); // menu đóng
+    await click(el.querySelector('[data-testid="board-display"]'));
+    const legend = el.querySelector('[data-testid="board-display-pop"] [data-testid="board-legend"]')!;
+    expect(legend.querySelector('[data-testid="board-units"]')!.textContent).toBe("Giá: nghìn đ · KL: cổ phiếu · GT: tỷ đ");
+    expect([...legend.querySelectorAll('[role="listitem"]')].map((s) => s.textContent)).toEqual(["Trần", "Sàn", "TC", "Tăng", "Giảm"]);
+    expect([...legend.querySelectorAll("i")].map((i) => (i as HTMLElement).style.background)).toEqual(
+      ["#e879f9", "#22d3ee", "#facc15", "#22c55e", "#f43f5e"]);
+  });
+
+  it("Siêu Quét: menu Hiển thị không có chú giải bảng giá", async () => {
+    const el = await render("scanner");
+    await click(el.querySelector('[data-testid="board-display"]'));
+    expect(el.querySelector('[data-testid="board-display-pop"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="board-legend"]')).toBeNull();
+  });
+});
