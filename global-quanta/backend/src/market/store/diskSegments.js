@@ -8,6 +8,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { performance } from "node:perf_hooks";
+import { noteSync } from "../loopLag.js";
 
 const MB = 1024 * 1024;
 /** Heap của giá trị đã parse / độ dài JSON (đo 2026-10-23 trên đoạn md/<ngày>: 3,06). */
@@ -25,7 +27,8 @@ export function createSegments({ dir = null, ramMb = 96, flushMs = 2_000, log = 
     try { fs.mkdirSync(dir, { recursive: true }); disk = true; } catch (e) { log.warn?.(`[local-store] không dùng được ${dir}: ${e.message} — chỉ RAM.`); }
   }
   const fileOf = (id) => path.join(dir, ...id.split("/").map(safeName)) + ".json.gz";
-  const size = (v) => { try { return (JSON.stringify(v)?.length ?? 0) * HEAP_PER_JSON_BYTE; } catch { return 0; } };
+  const sizeOf = (v) => { try { return (JSON.stringify(v)?.length ?? 0) * HEAP_PER_JSON_BYTE; } catch { return 0; } };
+  const size = (v, id = "?") => { const t0 = performance.now(); const b = sizeOf(v); noteSync(`size:${id.split("/")[0]}`, id, performance.now() - t0); return b; };
 
   function touch(id, entry) {
     if (ram.has(id)) ramBytes -= ram.get(id).bytes;
@@ -38,11 +41,14 @@ export function createSegments({ dir = null, ramMb = 96, flushMs = 2_000, log = 
     }
   }
 
+  const kind = (id) => id.split("/")[0];
   function readDisk(id) {
     if (!disk) return undefined;
+    const t0 = performance.now();
     try {
       const v = JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(id))).toString("utf8"));
       stats.diskReads++;
+      noteSync(`read:${kind(id)}`, id, performance.now() - t0); // T-042 L1c
       return v;
     } catch (e) {
       if (e.code !== "ENOENT") { stats.errors++; log.warn?.(`[local-store] đọc ${id} lỗi: ${e.message}`); }
@@ -60,7 +66,7 @@ export function createSegments({ dir = null, ramMb = 96, flushMs = 2_000, log = 
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       if (e.value === undefined) { fs.rmSync(file, { force: true }); }
-      else { fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify(e.value), { level: 6 })); fs.renameSync(tmp, file); }
+      else { const t0 = performance.now(); fs.writeFileSync(tmp, zlib.gzipSync(JSON.stringify(e.value), { level: 6 })); fs.renameSync(tmp, file); noteSync(`write:${kind(id)}`, id, performance.now() - t0); }
       stats.diskWrites++;
     } catch (err) {
       e.dirty = true; stats.errors++;
@@ -76,11 +82,11 @@ export function createSegments({ dir = null, ramMb = 96, flushMs = 2_000, log = 
       const e = ram.get(id);
       if (e) { stats.ramHits++; touch(id, e); return e.value; }
       const v = readDisk(id);
-      if (v !== undefined) touch(id, { value: v, bytes: size(v), dirty: false });
+      if (v !== undefined) touch(id, { value: v, bytes: size(v, id), dirty: false });
       return v;
     },
     put(id, value, { sync = false } = {}) {
-      touch(id, { value, bytes: size(value), dirty: true });
+      touch(id, { value, bytes: size(value, id), dirty: true });
       if (sync) { clearTimeout(timers.get(id)); writeNow(id); return; }
       if (!timers.has(id)) timers.set(id, setTimeout(() => writeNow(id), flushMs).unref?.() ?? null);
     },
