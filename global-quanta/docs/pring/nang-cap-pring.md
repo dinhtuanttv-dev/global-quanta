@@ -157,7 +157,7 @@ Thêm `backend/scripts/pring-r2/` và tuỳ chọn trong `pring/`. Mọi thứ n
   - cùng bậc ba RS rating;
   - cùng bậc ba lợi suất 20 phiên (tách khỏi động lượng ngắn hạn);
   - cùng sàn, cùng bậc ba thanh khoản;
-  - không có sự kiện Pring trong ±20 phiên.
+  - không có sự kiện Pring trong [t−20, t]. Không dùng cửa sổ ±20: phần sau t là nhìn trước, GPT phát hiện ở T-047, Claude đã xác minh.
 - Hai đối chứng phụ:
   - (A) mua mọi CONFIRMED hợp lệ, để đo giá trị của bộ lọc;
   - (B) chỉ RS và chế độ, không cần Pring, để đo giá trị thêm vào của Pring.
