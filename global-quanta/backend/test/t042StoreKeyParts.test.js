@@ -44,6 +44,7 @@ test("cờ bật: tách theo mã, mọi dòng giữ nguyên; đọc một mã ch
     st.flush();
     assert.equal(files(dir).length, SYMS.length);
     assert.ok(!files(dir).includes("all.json.gz"));
+    assert.ok(fs.existsSync(path.join(dir, "bak", T, "all-t042.json.gz")), "giữ bản sao lưu đoạn cũ");
     // Tiến trình mới (RAM trống): đọc 1 mã -> đúng 1 lần đọc đĩa (mã cũ: đọc cả bảng).
     const cold = createLocalStore({ dir, log: quiet });
     const r0 = cold.info().diskReads;

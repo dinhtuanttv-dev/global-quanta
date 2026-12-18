@@ -85,6 +85,7 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
     const by = new Map();
     for (const [k, r] of Object.entries(all)) { const p = keyPart(r?.[col] ?? k.split("|")[0]); if (!by.has(p)) by.set(p, {}); by.get(p)[k] = r; }
     for (const [p, rows] of by) { const id = `tbl/${table}/${p}`; seg.put(id, { ...(seg.get(id) ?? {}), ...rows }, { sync: true }); }
+    if (!seg.get(`bak/${table}/all-t042`)) seg.put(`bak/${table}/all-t042`, all, { sync: true }); // bản sao lưu đoạn cũ (không xoá dữ liệu gốc)
     seg.remove(`tbl/${table}/all`);
     keyMode.set(table, "key");
     log.info?.(`[local-store] ${table}: tách ${by.size} đoạn theo ${col} (T-042 L1d).`);
