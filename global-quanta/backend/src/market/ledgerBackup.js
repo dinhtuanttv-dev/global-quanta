@@ -3,10 +3,14 @@
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { notifyOps } from "./alerts.js";
+import { readFeatureFlags } from "./featureFlags.js";
 
 // V3 (19/11/2026): thêm "macro:" — số liệu vĩ mô nạp CSV và lịch sử vintage (bản đã được công bố lại) KHÔNG tải lại được từ nguồn.
 export const LEDGER_BACKUP_PREFIXES = Object.freeze(["cycles:ledger:", "alpha:snap:", "alpha:ic", "macro:"]);
 export const LEDGER_BACKUP_STATE_KV = "local:ledger-backup";
+// T-051: sổ Pring PRL-v1 chỉ được sao lưu khi FEATURE_PRING_LEDGER2 bật (tắt -> danh sách tiền tố y như main).
+export const PRING_BACKUP_PREFIXES = Object.freeze(["pring:ev:", "pring:out:"]);
+export const backupPrefixes = (flags = readFeatureFlags()) => (flags.pringLedger2 ? [...LEDGER_BACKUP_PREFIXES, ...PRING_BACKUP_PREFIXES] : LEDGER_BACKUP_PREFIXES);
 const REMOTE = (key) => `gq:ledger:${key}`;
 const MAX_BYTES = 900_000; // dưới giới hạn một yêu cầu của gói miễn phí
 
@@ -23,7 +27,7 @@ export function createLedgerBackup({ store, url = process.env.LEDGER_BACKUP_REDI
   }
   async function keys() {
     const all = [];
-    for (const p of LEDGER_BACKUP_PREFIXES) all.push(...((await store.listKv?.(p)) ?? []));
+    for (const p of backupPrefixes()) all.push(...((await store.listKv?.(p)) ?? []));
     return all;
   }
   return {

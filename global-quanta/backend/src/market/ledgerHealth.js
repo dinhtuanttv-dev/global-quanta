@@ -4,6 +4,7 @@
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./calendar.js";
 import { loadLedgerIndex, missingSessions } from "./ledgerIndex.js";
 import { LEDGER_BACKUP_STATE_KV } from "./ledgerBackup.js";
+import { readFeatureFlags } from "./featureFlags.js";
 
 export const LEDGER_HEALTH_VERSION = "ledger-health/1";
 const STRIP = 40;
@@ -63,8 +64,12 @@ export const LEDGER_SPECS = [
   { id: "elliottV4", name: "Elliott v4 (ảnh chụp + sổ ew-v4)", tab: "Phân tích kỹ thuật", what: "ảnh chụp cách đếm v4 và kịch bản sóng Tuần", cadence: "session", writeAt: "16:15", storage: "bảng market_elliott_v4_snapshots / _ledger", job: "elliottV4Ledger" },
 ];
 
+/** T-051: sổ Pring PRL-v1 — chỉ có trong trang sức khoẻ khi FEATURE_PRING_LEDGER2 bật. */
+export const PRING_LEDGER_SPEC = Object.freeze({ id: "pring", name: "Sổ sự kiện Pring PRL-v1", tab: "Phân tích kỹ thuật", what: "sự kiện CONFIRMED/FAILED, đặc trưng, 10 giả dược, vector tập mã", cadence: "session", writeAt: "15:45", horizon: 20, backup: true, storage: "KV pring:ev:*", job: "scanStrategies", prefix: "pring:ev:" });
+
 /** Đọc ngày đã ghi của từng sổ từ kho; lỗi một sổ không làm hỏng cả trang. */
-export function createLedgerHealth({ store, structure = null, scheduler = null, getCalendar, now = Date.now }) {
+export function createLedgerHealth({ store, structure = null, scheduler = null, getCalendar, now = Date.now, features = readFeatureFlags() }) {
+  const specs = features?.pringLedger2 ? [...LEDGER_SPECS, PRING_LEDGER_SPEC] : LEDGER_SPECS;
   const since = () => new Date(now() - 400 * 864e5).toISOString().slice(0, 10);
   const datesOf = (rows, key) => rows.map((r) => (typeof key === "function" ? key(r) : r[key])).filter((d) => typeof d === "string").map((d) => d.slice(0, 10));
   const readers = {
@@ -85,6 +90,7 @@ export function createLedgerHealth({ store, structure = null, scheduler = null, 
     },
     elliott: async () => ({ dates: datesOf(await store.selectRows("market_elliott_ledger", { select: "doc" }), (r) => r.doc?.loggedAt) }),
     elliottV4: async () => ({ dates: datesOf(await store.selectRows("market_elliott_v4_snapshots", { select: "doc" }), (r) => r.doc?.asOf) }),
+    pring: async () => ({ dates: (await loadLedgerIndex(store, "pring:ev:index", "pring:ev:")).dates, matured: (await loadLedgerIndex(store, "pring:out:index", "pring:out:")).dates.length }),
   };
   return {
     async report() {
@@ -92,10 +98,10 @@ export function createLedgerHealth({ store, structure = null, scheduler = null, 
       const jobs = new Map((scheduler?.status?.() ?? []).map((j) => [j.name, j]));
       const backup = (await store.getKv(LEDGER_BACKUP_STATE_KV).catch(() => null))?.value ?? null;
       const ledgers = [];
-      for (const spec of LEDGER_SPECS) {
+      for (const spec of specs) {
         try {
           const r = await readers[spec.id]();
-          const prefix = spec.id === "cycles" ? "cycles:ledger:" : "alpha:snap:";
+          const prefix = spec.prefix ?? (spec.id === "cycles" ? "cycles:ledger:" : "alpha:snap:");
           const backedUp = backup?.hashes ? Object.keys(backup.hashes).filter((k) => k.startsWith(prefix) && /\d{4}-\d{2}-\d{2}$/.test(k)).length : null;
           ledgers.push(summarizeLedger({ spec, dates: r.dates, calendar, job: spec.job ? jobs.get(spec.job) ?? null : null, now: now(),
             extra: { matured: r.matured ?? null, note: spec.note, backup: spec.backup ? { backedUpSessions: backedUp, lastRun: backup?.lastRun ?? null } : null } }));
