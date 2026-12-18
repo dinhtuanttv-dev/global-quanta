@@ -215,6 +215,17 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
    * Bậc Mở rộng: cùng công thức, cùng bối cảnh (phân phối FA/RS, trạng thái VN-Index, sự kiện) của lần quét danh sách chính -> điểm
    * so sánh được, danh sách chính không đổi. Chấm theo lô 25 mã, nhường vòng lặp sự kiện giữa các lô.
    */
+  /** Dựng + lưu bậc Mở rộng và một dòng lịch sử thành phần (core + ext) cho lần dựng này. */
+  async function saveExtendedTier({ ranked, rows, dates, core, builtAt, sectors = new Map(), names = new Map(), taxonomy = new Map() }) {
+    const ec = extendedTierConfig();
+    const ext = buildExtendedTier({ ranked, core: new Set(core.map((t) => t.ticker)), traded: tradedSessions(rows), ...ec, sectors, names, taxonomy });
+    await store.setKv(KV.universeExt, { builtAt, criteria: { ...ec, sessions: dates.length, from: dates[0], to: dates.at(-1) }, tickers: ext });
+    const hist = (await store.getKv(KV.universeHistory))?.value?.entries ?? [];
+    const entry = { builtAt, from: dates[0], to: dates.at(-1), core: core.map((t) => t.ticker), ext: ext.map((t) => t.ticker) };
+    await store.setKv(KV.universeHistory, { entries: [...hist.filter((e) => e.to !== entry.to), entry].slice(-260) });
+    return ext;
+  }
+
   async function scoreExtended({ core, dates, context, foreignNetBuySet }) {
     const extDoc = (await store.getKv(KV.universeExt))?.value;
     const list = (extDoc?.tickers ?? []).filter((u) => !core.has(u.ticker));
@@ -324,6 +335,38 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       return out;
     },
 
+    /**
+     * Bù bậc Mở rộng cho lần quét đã có (bật cờ / triển khai giữa tuần): chưa có danh sách mở rộng thì dựng từ 20 phiên gần nhất
+     * (danh sách chính giữ nguyên), nạp BCTC còn thiếu của mã mở rộng, chấm theo bối cảnh đã lưu của lần quét đó. Cờ tắt: không làm gì.
+     */
+    async extendScan() {
+      if (!tiers()) return { skipped: "FLAG_OFF" };
+      const latest = (await store.getKv(KV.latest))?.value;
+      const ctx = (await store.getKv(KV.context))?.value;
+      const coreDoc = (await store.getKv(KV.universe))?.value;
+      if (!latest || !ctx || ctx.dataAsOf !== latest.dataAsOf || !coreDoc?.tickers?.length) return { skipped: "NO_SCAN" };
+      if (latest.extended?.items?.length && !latest.extended.error) return { skipped: "DONE", size: latest.extended.size };
+      let extDoc = (await store.getKv(KV.universeExt))?.value;
+      if (!extDoc?.tickers?.length) {
+        const { sessions } = universeConfig();
+        const d20 = (await store.getMarketDailyDates()).filter((d) => d <= latest.dataAsOf).slice(-sessions);
+        if (d20.length < sessions) return { skipped: "NO_DAILY" };
+        const rows = await store.getMarketDailyRange({ from: d20[0], to: d20.at(-1) });
+        const tax = (await store.getKv(KV.taxonomy))?.value ?? {};
+        const taxonomy = new Map(Object.entries(tax.map ?? {}).map(([s, v]) => [s, { group: v?.[0], industry: v?.[1] }]));
+        await saveExtendedTier({ ranked: rankByLiquidity(rows, d20.length), rows, dates: d20, core: coreDoc.tickers, builtAt: new Date(now()).toISOString(), sectors: new Map([...taxonomy].map(([s, v]) => [s, v.industry ?? "Khac"])), names: new Map(Object.entries(tax.names ?? {})), taxonomy });
+        extDoc = (await store.getKv(KV.universeExt))?.value;
+      }
+      const fa = await jobs.refreshFundamentals({ only: new Set((extDoc?.tickers ?? []).map((u) => u.ticker)) }).catch(() => null);
+      const dates = (await store.getMarketDailyDates()).filter((d) => d <= latest.dataAsOf).slice(-HISTORY_SESSIONS);
+      const foreignNetBuySet = topForeignNetBuy(await store.getMarketDailyByDate(latest.dataAsOf));
+      const extended = await scoreExtended({ core: new Set(coreDoc.tickers.map((u) => u.ticker)), dates, context: ctx, foreignNetBuySet });
+      const cur = (await store.getKv(KV.latest))?.value;
+      if (cur?.generatedAt !== latest.generatedAt) return { skipped: "RESCANNED" }; // lần quét mới đã ghi trong lúc chấm
+      await store.setKv(KV.latest, { ...cur, extended });
+      return { size: extended.size, scored: extended.items.length, skippedBars: extended.skipped.length, fundamentals: fa };
+    },
+
     async buildUniverse() {
       const { size, minValue, sessions } = universeConfig();
       const dates = (await store.getMarketDailyDates()).slice(-sessions);
@@ -348,15 +391,7 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       await store.setKv(KV.universe, value);
       await jobs.applyExchangeTransitions().catch(() => null);
       let extCount;
-      if (tiers()) {
-        const ec = extendedTierConfig();
-        const ext = buildExtendedTier({ ranked, core: new Set(tickers.map((t) => t.ticker)), traded: tradedSessions(rows), ...ec, sectors, names: tradingView.names, taxonomy });
-        await store.setKv(KV.universeExt, { builtAt: value.builtAt, criteria: { ...ec, sessions, from: dates[0], to: dates.at(-1) }, tickers: ext });
-        const hist = (await store.getKv(KV.universeHistory))?.value?.entries ?? [];
-        const entry = { builtAt: value.builtAt, from: dates[0], to: dates.at(-1), core: tickers.map((t) => t.ticker), ext: ext.map((t) => t.ticker) };
-        await store.setKv(KV.universeHistory, { entries: [...hist.filter((e) => e.to !== entry.to), entry].slice(-260) });
-        extCount = ext.length;
-      }
+      if (tiers()) extCount = (await saveExtendedTier({ ranked, rows, dates, core: tickers, builtAt: value.builtAt, sectors, names: tradingView.names, taxonomy })).length;
       return {
         ...(extCount !== undefined ? { ext: extCount } : {}),
         total: tickers.length,
@@ -367,7 +402,7 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       };
     },
 
-    async refreshFundamentals({ maxAgeDays = 7, limit = Number(process.env.SCANNER_FA_MAX_PER_RUN) || 400 } = {}) {
+    async refreshFundamentals({ maxAgeDays = 7, limit = Number(process.env.SCANNER_FA_MAX_PER_RUN) || 400, only = null } = {}) {
       const universe = (await store.getKv(KV.universe))?.value?.tickers ?? [];
       const core = universe.map((u) => u.ticker);
       // Bậc Mở rộng: sau danh sách chính, làm mới thưa hơn (30 ngày) để lõi luôn xoay đủ vòng 7 ngày.
@@ -379,7 +414,7 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       const extSet = new Set(extList);
       // CAN SLIM (bộ lọc TA) cần ≥ 12 quý cho yếu tố A -> bản lưu cũ chỉ có 6 quý cũng tải lại.
       // Siêu Quét v2 cần `kind` (mẫu BCTC ngân hàng / bảo hiểm / chứng khoán) -> bản lưu trước 22/10/2026 cũng tải lại.
-      const due = tickers.filter((t) => !existing.get(t) || Date.parse(existing.get(t).fetchedAt) < (extSet.has(t) ? extCutoff : cutoff) || (existing.get(t).income?.quarters?.length ?? 0) < 12
+      const due = tickers.filter((t) => !only || only.has(t)).filter((t) => !existing.get(t) || Date.parse(existing.get(t).fetchedAt) < (extSet.has(t) ? extCutoff : cutoff) || (existing.get(t).income?.quarters?.length ?? 0) < 12
         || (existing.get(t).income?.available && existing.get(t).income.quarters?.[0]?.kind === undefined)).slice(0, limit);
       let ok = 0, failed = 0;
       const results = await mapLimit(due, 2, async (ticker) => {

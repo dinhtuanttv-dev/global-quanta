@@ -98,3 +98,33 @@ test("Siêu Quét: cờ tắt y như main; cờ bật thêm bậc Mở rộng, d
     delete process.env.SCANNER_EXT_MIN_AVG_VALUE;
   }
 });
+
+test("extendScan: lần quét có sẵn (cờ vừa bật) được bù bậc Mở rộng, items giữ nguyên; cờ tắt không làm gì; chạy lại không chấm lại", async () => {
+  process.env.SCANNER_MIN_AVG_VALUE = String(3e9);
+  process.env.SCANNER_EXT_MIN_AVG_VALUE = String(1e9);
+  try {
+    const { store, service, fakeFetch } = await rig();
+    let on = false;
+    const jobs = createScannerJobs(service, { now: () => Date.parse("2026-10-01T09:00:00Z"), fetchImpl: fakeFetch, pauseMs: 0, tiers: () => on });
+    await jobs.buildUniverse();
+    await jobs.scanUniverse();
+    const before = (await store.getKv(KV.latest)).value;
+    assert.deepEqual(await jobs.extendScan(), { skipped: "FLAG_OFF" });
+    on = true;
+    const r = await jobs.extendScan();
+    assert.equal(r.size, 10);
+    assert.equal(r.scored, 10);
+    const after = (await store.getKv(KV.latest)).value;
+    assert.deepEqual(after.items, before.items);
+    assert.equal(after.generatedAt, before.generatedAt);
+    assert.deepEqual(after.extended.items.map((i) => i.ticker).sort(), Array.from({ length: 10 }, (_, k) => `S${18 + k}`));
+    assert.equal((await jobs.extendScan()).skipped, "DONE");
+    // Cùng điểm với lần quét đầy đủ khi cờ bật (cùng công thức + bối cảnh).
+    const full = await run(true);
+    const byT = (d) => Object.fromEntries(d.extended.items.map((i) => [i.ticker, i.smartScore]));
+    assert.deepEqual(byT(after), byT(full.doc));
+  } finally {
+    delete process.env.SCANNER_MIN_AVG_VALUE;
+    delete process.env.SCANNER_EXT_MIN_AVG_VALUE;
+  }
+});
