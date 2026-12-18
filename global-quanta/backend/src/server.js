@@ -90,7 +90,8 @@ import { burnPasswordCheck as journalBurn, hashPassword as journalHash, verifyPa
 import { createHeapProfileRouter } from "./routes/heapProfile.js";
 import { createUserFilters } from "./market/elite/userFilters.js";
 import { SPEC_BY_ID } from "./market/elite/signalRegistry.js";
-import { loopLagSnapshot, startLoopLag, trackJob } from "./market/loopLag.js";
+import { beginJob, loopLagSnapshot, startLoopLag, trackJob } from "./market/loopLag.js";
+import { cpuPoolStatus } from "./market/cpuPool.js";
 
 const app = express();
 
@@ -122,6 +123,13 @@ app.use(cors({ origin: (origin, callback) => callback(null, isOriginAllowed(orig
 app.use(express.json({ limit: "15mb" })); // ảnh base64 cần payload lớn hơn mặc định
 // D0: nhãn đo egress Supabase theo route (3 đoạn đầu đường dẫn, bỏ mã cổ phiếu / id ở cuối).
 app.use((req, res, next) => withDbTag(`http:${req.path.split("/").slice(0, 4).join("/")}`, next));
+// T-042 L1b: nhãn request đang xử lý cho /health.eventLoop (biết route nào chặn luồng chính). Bỏ luồng SSE dài hạn.
+app.use((req, res, next) => {
+  if (/\/stream(\/|$)/.test(req.path)) return next();
+  const end = beginJob(`http:${req.method} ${req.path.split("/").slice(0, 5).join("/")}`);
+  res.once("finish", end); res.once("close", end);
+  next();
+});
 
 function healthHandler(req, res) {
   res.json({
@@ -131,6 +139,7 @@ function healthHandler(req, res) {
     memory: (() => { const m = process.memoryUsage(), mb = (b) => Math.round(b / 1048576); return { heapUsedMb: mb(m.heapUsed), heapLimitMb: mb(v8.getHeapStatistics().heap_size_limit), rssMb: mb(m.rss) }; })(),
     // T-042 L0: độ trễ event loop + các lần chặn > 200 ms kèm việc nền đang chạy (tìm nguyên nhân tick trễ đều mỗi 30 s).
     eventLoop: loopLagSnapshot(),
+    cpuWorker: cpuPoolStatus(),
     uptimeSec: Math.round(process.uptime()),
   });
 }
