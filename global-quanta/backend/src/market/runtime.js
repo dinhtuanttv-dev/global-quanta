@@ -358,7 +358,7 @@ export function startMarketIngestor() {
   void rt.eventRadar.start();
   if (rt.started || !featureFlags().ingestorEnabled) return rt;
   rt.started = true;
-  const runOnStart = String(process.env.MARKET_RUN_JOBS_ON_START ?? "true").toLowerCase() === "true" ? ["syncSecurities", "sessionCatchUp"] : [];
+  const runOnStart = String(process.env.MARKET_RUN_JOBS_ON_START ?? "true").toLowerCase() === "true" ? ["syncSecurities", "sessionCatchUp", ...(readFeatureFlags().universeTiers ? ["extendScan"] : [])] : [];
   rt.scheduler.start({ runOnStart });
   // Initial deployment before 15:05 or over a weekend still needs coverage for the most recent close.
   const expected = lastCompletedSessionDate(new Date());
