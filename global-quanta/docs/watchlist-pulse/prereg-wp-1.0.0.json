@@ -1,0 +1,59 @@
+{
+  "id": "wp-1.0.0",
+  "createdAt": "2026-12-17",
+  "purpose": "C6: kiểm định lực và độ bền của ngôi sao Danh mục trước khi bật cờ watchlistPulse. Chỉ đo trạng thái có giữ hay không, không đo lời lỗ.",
+  "engine": "src/lib/watchlistPulse.ts (stepPulse, đúng hàm của C5) + backend buildFlowState / dailyBaseline / exchangeCurves",
+  "pulse": {
+    "rvol": [1.5, 2.0, 3.0],
+    "ofi": [0.15, 0.2, 0.35],
+    "dist": [0.3, 0.5, 0.8],
+    "minValueVnd": 1000000000,
+    "continuousStart": 555,
+    "directionWarmup": 15,
+    "atcStart": 870,
+    "ofiWindow": 15,
+    "downAfterMinutes": 2,
+    "frameMinutes": 5,
+    "frames": 4,
+    "holdVolumeRatio": 1.2,
+    "durableHoldMinutes": 20,
+    "curveGrid": 5
+  },
+  "data": {
+    "sessions": 120,
+    "devSessions": 60,
+    "testSessions": 60,
+    "minMedianValueVnd": 5000000000,
+    "valueWindow": 20,
+    "curveSessions": 20,
+    "curveSamplePerExchange": 10,
+    "flowSource": "BVC",
+    "priceBand": { "HOSE": 0.07, "HNX": 0.1, "UPCOM": 0.15 },
+    "noLookahead": "TB20, ATR14, F(m) và tập mã chỉ dùng phiên trước ngày đang chạy lại; mỗi phút chỉ thấy nến đã đóng tới phút đó."
+  },
+  "questions": {
+    "q1": {
+      "text": "Khi sao ở bền mức 2, sau 15 và 30 phút giao dịch giá còn cùng phía P̄ bao nhiêu phần trăm, so với bền mức 0 cùng mức lực và so với phút bất kỳ cùng nhóm RVOL.",
+      "horizons": [15, 30],
+      "rvolBuckets": [1.5, 2.0, 3.0]
+    },
+    "q2": {
+      "text": "Độ nhiễu",
+      "maxShareForce2": 0.15,
+      "maxMedianFlipsPerSession": 2
+    },
+    "q3": {
+      "text": "BVC có thay được Lee–Ready không: tương quan OFI15 trên các phiên có cả hai.",
+      "minCorrelation": 0.5
+    }
+  },
+  "verdict": {
+    "rule": "Đạt khi trên 60 phiên kiểm tra, tỷ lệ còn giữ sau 30 phút của bền mức 2 cao hơn bền mức 0 cùng mức lực, và khoảng tin cậy 95% của chênh lệch không chứa 0.",
+    "horizon": 30,
+    "ci": 0.95,
+    "bootstrap": { "resamples": 2000, "seed": 20261217, "cluster": "session" },
+    "minObservationsD2": 50,
+    "minSessionsWithD2": 10,
+    "onFail": "Gộp độ bền còn 2 mức hoặc giữ cờ tắt."
+  }
+}
