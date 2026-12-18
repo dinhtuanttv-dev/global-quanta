@@ -59,7 +59,16 @@ export async function getResearchOverview(store) {
   };
 }
 
-export async function getResearchSymbol(store, rawSymbol) {
+/** T-058 FS-v1: chuỗi ≤ 20 phiên gần nhất có đặc trưng (cũ -> mới) từ CHÍNH các dòng flow đã đọc — không truy vấn thêm. */
+export function flowSeriesFrom(flowRows, n = 20) {
+  const z = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return flowRows.map(flowFromRow).filter((f) => f.features).slice(0, n).reverse().map((f) => ({
+    date: f.date, ret: f.ret, volume: f.volume, continuousVolume: f.continuousVolume, delta: f.delta, largeDelta: f.largeDelta, smallDelta: f.smallDelta,
+    zEffort: z(f.features.zEffort), zResult: z(f.features.zResult), zLarge: z(f.features.zLarge), logRvol: z(f.features.logRvol), netIntent: z(f.features.netIntent),
+  }));
+}
+
+export async function getResearchSymbol(store, rawSymbol, { series = false } = {}) {
   const symbol = canonicalSymbol(rawSymbol);
   if (!isValidSymbol(symbol)) throw new ValidationError("Mã chứng khoán không hợp lệ.");
   const [flowRows, profileRows, active, perf] = await Promise.all([
@@ -110,6 +119,7 @@ export async function getResearchSymbol(store, rawSymbol) {
     adaptive,
     todaySignals: todaySignals.map((s) => ({ ...s, trackRecord: trackRecord(s.signal) })),
     recentSignals: signals.slice(0, 30),
+    ...(series ? { flowSeries: flowSeriesFrom(flowRows) } : {}),
     disclaimer: "Xác suất học từ dữ liệu quá khứ (kiểm định walk-forward); không phải khuyến nghị đầu tư.",
   };
 }

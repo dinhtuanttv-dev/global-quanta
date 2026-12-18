@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SWRConfig } from "swr";
-import FlowCenter, { type FlowCenterProps } from "./FlowCenter";
+import FlowCenter, { lastBarOf, type FlowCenterProps } from "./FlowCenter";
 import tvSrc from "../TVChartPanel.tsx?raw";
 import ccSrc from "../TaCommandCenterTab.tsx?raw";
 import tabSrc from "../TaVnIndexTab.tsx?raw";
@@ -151,6 +151,8 @@ describe("hàng rào cờ FEATURE_TA_FLOW_CENTER trong TVChartPanel", () => {
     expect(tvSrc).toContain("const fcTape = fcTapeFor === ticker;");
     expect(tvSrc).toContain('const fcActive = taFlowCenter && paneVisible && (classic || (dockShown && dockTab === "flow"));');
     expect(tvSrc).toContain("<FlowCenter active={fcActive}");
+    expect(tvSrc).toContain("foreignNote={foreignNote} v2={taFlowState} />");
+    expect(tvSrc).toContain("const { taFlowCenter, taFlowState } = useMarketFeatures();");
     expect(tvSrc).toContain("paneVisible = true }: Props)");
     expect(ccSrc).toContain("paneVisible={paneVisible}");
     expect(tabSrc).toContain('paneVisible={shownSub === "analysis"}');
@@ -167,5 +169,53 @@ describe("phiên đang chạy", () => {
     expect(getId("kpi-value").textContent).not.toContain("P10 0");
     expect(getId("kpi-rvol").textContent).toContain("—");
     expect(getId("kpi-rvol").textContent).toContain("chưa có mẫu cùng giờ");
+  });
+});
+
+describe("v2 FEATURE_TA_FLOW_STATE", () => {
+  const series = Array.from({ length: 20 }, (_, i) => ({
+    date: `2026-11-${String(10 + i).padStart(2, "0")}`, ret: -0.01, volume: 1e6, continuousVolume: 1e6, delta: -2e5, largeDelta: -1e5, smallDelta: 3e4,
+    zEffort: i === 19 ? -3.2201 : -1.2, zResult: i === 19 ? -1.734 : -1.1, zLarge: i === 19 ? -4 : -1.5, logRvol: 0.44, netIntent: -0.9981,
+  }));
+  const mbb = { ...research, asOf: "2026-11-29", features: [...research.features.filter((f) => f.name !== "zLarge"), { name: "zLarge", label: "", value: -4 }],
+    recentSignals: [{ date: "2026-11-29", signal: "SCR_CV_SELL_WATCH", label: "Hợp lưu bán", direction: -1, score: 56, regime: "DOWNTREND", outcomes: {} }, ...research.recentSignals], flowSeries: series };
+  const useMbb = () => fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(String(url).includes("/scanner/") ? volume : mbb), { status: 200 }));
+
+  it("bật: thẻ trạng thái (Đè), lý do, độ bền 20 phiên, ai, HMM kèm câu không lợi thế, tín hiệu đang bật, dải 20 cột, dòng Lệnh lớn hôm nay ▼", async () => {
+    useMbb();
+    mount({ v2: true });
+    await waitFor(() => expect(getId("flow-state-label").textContent).toBe("Đè"));
+    expect(getId("flow-state-reasons").textContent).toContain("lệnh lớn bán ròng z -4 (mức cực đoan)");
+    expect(getId("flow-state-streak").textContent).toContain("20 phiên liên tiếp nghiêng bán");
+    expect(getId("flow-state-who").textContent).toContain("lệnh lớn -10%");
+    expect(getId("flow-state-who").textContent).toContain("hai nhóm NGƯỢC chiều");
+    expect(getId("flow-state-who").textContent).toContain("không có lợi thế");
+    expect(getId("flow-state-signals").textContent).toContain("Hợp lưu bán (bán)");
+    expect(host!.querySelectorAll('[data-testid="flow-strip-state"]').length).toBe(20);
+    expect(getId("flow-row-largeNow").textContent).toContain("▼ bán");
+    expect(getId("flow-row-large").textContent).toContain("Stealth 20");
+    expect(byId("kpi-price")).not.toBeNull();
+  });
+
+  it("tắt (mặc định): không thẻ trạng thái, không dải, không dòng Lệnh lớn hôm nay, không KPI giá — y như #629", async () => {
+    useMbb();
+    mount();
+    await waitFor(() => expect(byId("flow-row-large")).not.toBeNull());
+    for (const k of ["flow-state", "flow-state-empty", "flow-strip", "flow-row-largeNow", "kpi-price"]) expect(byId(k)).toBeNull();
+  });
+
+  it("bật nhưng Gateway chưa trả flowSeries: báo thiếu, không vỡ", async () => {
+    mount({ v2: true });
+    await waitFor(() => expect(byId("flow-state-empty")).not.toBeNull());
+    expect(byId("flow-strip")).toBeNull();
+  });
+});
+
+describe("lastBarOf (CLV theo nến NGÀY)", () => {
+  it("khung phút: gộp đỉnh / đáy cả phiên, đóng = nến cuối; không có ngày -> null", () => {
+    const m = [{ date: "2026-12-18T09:15", open: 10, high: 12, low: 9, close: 11, volume: 1 }, { date: "2026-12-18T14:45", open: 11, high: 11.5, low: 8, close: 8.5, volume: 1 }, { date: "2026-12-17T14:45", open: 1, high: 99, low: 1, close: 50, volume: 1 }];
+    expect(lastBarOf(m, "2026-12-18")).toEqual({ high: 12, low: 8, close: 8.5 });
+    expect(lastBarOf(m, "2026-12-19")).toBeNull();
+    expect(lastBarOf(m, null)).toBeNull();
   });
 });

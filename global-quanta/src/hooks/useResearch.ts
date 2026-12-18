@@ -104,7 +104,13 @@ export interface ResearchSymbol {
   adaptive: AdaptiveScore[];
   todaySignals: ResearchSignal[];
   recentSignals: ResearchSignal[];
+  /** T-058 (FEATURE_TA_FLOW_STATE): ≤ 20 phiên flow đã chốt, cũ -> mới. Không có khi cờ tắt. */
+  flowSeries?: FlowSeriesDay[];
   disclaimer: string;
+}
+export interface FlowSeriesDay {
+  date: string; ret: number | null; volume: number | null; continuousVolume: number | null; delta: number | null; largeDelta: number | null; smallDelta: number | null;
+  zEffort: number | null; zResult: number | null; zLarge: number | null; logRvol: number | null; netIntent: number | null;
 }
 
 export const REGIME_LABEL: Record<string, string> = {

@@ -354,6 +354,19 @@ test("research: chuỗi job đầu-cuối trên memory store (flow -> signals ->
   assert.equal(detail.features.length, FEATURE_NAMES.length);
   assert.ok(detail.profile.poc > 0);
   assert.ok(detail.adaptive.every((a) => a.ready === false));
+  // T-058: mặc định (cờ tắt) KHÔNG có flowSeries — y như main; bật -> ≤ 20 phiên, cũ -> mới, đúng trường.
+  assert.equal("flowSeries" in detail, false);
+  const withSeries = await getResearchSymbol(store, "aaa", { series: true });
+  assert.ok(withSeries.flowSeries.length > 0 && withSeries.flowSeries.length <= 20);
+  const ds = withSeries.flowSeries.map((d) => d.date);
+  assert.deepEqual(ds, [...ds].sort());
+  assert.equal(ds.at(-1), detail.asOf);
+  const last = withSeries.flowSeries.at(-1);
+  for (const k of ["zEffort", "zResult", "zLarge", "logRvol", "netIntent", "delta", "largeDelta", "smallDelta", "continuousVolume", "ret"]) assert.ok(k in last, k);
+  assert.equal(last.zLarge, detail.features.find((f) => f.name === "zLarge").value);
+  const { recentSignals, flowSeries, ...rest } = withSeries;
+  const { recentSignals: r0, ...rest0 } = detail;
+  assert.deepEqual(rest, rest0, "ngoài flowSeries, phản hồi giống hệt");
 });
 
 test("research: mẫu huấn luyện — nhãn cắt ngang (mạnh hơn trung vị universe cùng ngày), bỏ phiên chưa đủ kỳ hạn", () => {

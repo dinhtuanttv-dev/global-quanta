@@ -129,6 +129,19 @@ describe("flowModel", () => {
     expect(loading.dir).toBeNull();
   });
 
+  it("T-058: dòng Lệnh lớn hôm nay chỉ có khi truyền largeNow; ±1 là ngưỡng; tick vượt KL nến giữ tỷ số thật", () => {
+    expect(sourceRows({}).some((r) => r.id === "largeNow")).toBe(false);
+    const ln = (L: number | null) => sourceRows({ largeNow: L }).find((r) => r.id === "largeNow")!;
+    expect(ln(-4).dir).toBe(-1);
+    expect(ln(-4).detail).toContain("mức cực đoan");
+    expect(ln(1).dir).toBe(1);
+    expect(ln(0.99).dir).toBe(0);
+    expect(ln(null).state).toBe("missing");
+    const over = tapeCoverage([m("2026-12-18T09:20", 560, { buy: 1200 })], { sessionVolume: 1000 });
+    expect(over.observedPct).toBe(1);
+    expect(over.observedRaw).toBeCloseTo(1.2, 12);
+  });
+
   it("dòng lệnh: chưa bấm tải = 'chưa yêu cầu'; LOW = không chiều; TICK = chiều theo delta", () => {
     expect(sourceRows({}).find((r) => r.id === "tape")!.state).toBe("idle");
     const low = tapeCoverage([m("2026-12-18T09:20", 560, { buy: 10, unknown: 100 })], { sessionVolume: 110 });
