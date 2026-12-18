@@ -83,6 +83,19 @@
 .scan-star.is-starred { color: var(--ov-accent-strong); }
 .scan-star.is-open { color: var(--ov-text); background: rgba(255, 255, 255, 0.08); }
 /* C1 (17/12/2026): sao mở menu danh mục ngay bên dưới; khung bọc giữ menu bám theo sao. */
+/* C7 sao phát sáng (FEATURE_WATCHLIST_PULSE): chỉ có lớp khi Gateway bật cờ — xem src/lib/watchlistPulseView.ts. */
+.scan-star.is-pulse { --pulse-c: var(--ov-text-2); color: var(--pulse-c); }
+.scan-star.pulse-up { --pulse-c: var(--q-up, #34d399); }
+.scan-star.pulse-down { --pulse-c: var(--q-down, #fb7185); }
+.scan-star.pulse-ceiling { --pulse-c: var(--vn-ceil, #c084fc); }
+.scan-star.pulse-floor { --pulse-c: var(--vn-floor, #22d3ee); }
+.scan-star.pulse-f1 svg { filter: drop-shadow(0 0 2px var(--pulse-c)); }
+.scan-star.pulse-f2 svg { filter: drop-shadow(0 0 3px var(--pulse-c)) drop-shadow(0 0 5px var(--pulse-c)); }
+.scan-star.pulse-f3 svg { filter: drop-shadow(0 0 4px var(--pulse-c)) drop-shadow(0 0 9px var(--pulse-c)); }
+.scan-star.is-pulse.pulse-d0 svg { animation: scan-star-pulse 1.1s ease-in-out infinite; }
+.scan-star.is-pulse.pulse-d1 svg { animation: scan-star-pulse 2.6s ease-in-out infinite; }
+@keyframes scan-star-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .scan-star.is-pulse svg { animation: none; } }
 .scan-star-wrap { position: relative; display: inline-flex; vertical-align: middle; }
 .scan-star-wrap > .wl-pop { font-family: var(--q-font-sans); font-variant-numeric: normal; text-align: left; white-space: nowrap; }
 .scan-open { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; color: var(--ov-text-3); vertical-align: middle; border-radius: 4px; transition: color 0.15s, background-color 0.15s; }
@@ -334,3 +347,5 @@
 .q-glass .ov-market .ov-block > section button.rounded[aria-expanded] { border-radius: 999px; padding-left: 10px; padding-right: 10px; }
 .q-glass .ov-market h2, .q-glass .ov-market h3 { font-family: var(--q-font-sans); }
 @media (max-width: 640px) { .q-glass .ov-market .ov-block > section { border-radius: 16px !important; } .q-glass .ov-market .ov-block > section[data-testid="market-center"] { padding: 12px; } }
+/* C7: sao đang sáng lấy màu hướng / trần / sàn thay cho màu vàng danh mục (cùng độ đặc hiệu, đặt sau để thắng). */
+.q-glass .scan-star.is-pulse { color: var(--pulse-c); }
