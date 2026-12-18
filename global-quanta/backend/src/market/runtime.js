@@ -112,6 +112,7 @@ export function getMarketRuntime() {
     fetchFallbackQuotes: (symbols) => service.fetchQuotesFromProviders(symbols),
     fetchFallbackIndex: (code) => service.fetchIndexFromProviders(code),
     upstreamEnabled: () => providers.ssiFcV2.isConfigured() && (process.env.MARKET_STREAM_UPSTREAM || "ssiFcV2") !== "none",
+    sessionMode: readFeatureFlags().streamSession, // T-042 L2
     onTransportChange: (state) => {
       console.log(`[market] SSI stream: ${state}`);
       if (state === "down" || state === "degraded") {
