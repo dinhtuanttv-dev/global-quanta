@@ -35,6 +35,7 @@ import { IHS_STRATEGY_ID, runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, st
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
 import { OBP_R1_KV } from "../market/strategies/obpR1.js";
 import { buildPatternNotes, narratePrompt, noteDocIds, noteFacts, sanitizeClientFacts } from "../market/strategies/patternNotes.js";
+import { filterConsensus } from "../market/strategies/pring/consensus.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
@@ -412,6 +413,26 @@ router.get("/pattern-notes/:symbol", handle(async (req, res) => {
   const data = await patternNotesFor(getMarketRuntime(), symbol);
   res.set("Cache-Control", "private, max-age=120");
   res.json(data);
+}));
+
+// Pring Insight PI-1 (T-049, docs/pring/t049): chuỗi bối cảnh + dự báo mô hình kế tiếp + đồng thuận bộ lọc + OB gần giá cho một mã.
+// Sau cờ FEATURE_PRING_INSIGHT (tắt -> 404, không tính gì). Tính ngoài luồng chính (runCpu), đệm 10 phút theo mã. Nhãn: mô tả, chưa kiểm định.
+router.get("/pring/insight/:symbol", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "pringInsight")) return;
+  const symbol = String(req.params.symbol || "").toUpperCase();
+  if (!/^[A-Z0-9]{2,10}$/.test(symbol)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
+  const obpDoc = await rt.service.cache.wrap("pring-insight:obp", 60 * 60_000, async () => (await rt.store.getKv(OBP_R1_KV))?.value ?? null);
+  const insight = await rt.service.cache.wrap(`pring-insight:${symbol}`, 10 * 60_000, async () => {
+    const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
+    const slim = obpDoc ? { verdict: obpDoc.verdict ?? null, descriptive: { baseSet: obpDoc.descriptive?.baseSet ?? null } } : null;
+    return runCpu("pringInsight", [symbol, await loadSeries(symbol), { obpDoc: slim }]);
+  });
+  if (!insight) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 61 phiên).` }); return; }
+  let consensus = null;
+  try { consensus = filterConsensus((await patternNotesFor(rt, symbol)).models); } catch { consensus = null; }
+  res.set("Cache-Control", "private, max-age=120");
+  res.json({ ...insight, consensus });
 }));
 
 // Smart Note v2 (Q4): tóm tắt 3 câu bằng Gemini trên Gateway — chỉ từ số liệu đã tính; cần đăng nhập; bộ đệm 6 giờ theo

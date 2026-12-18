@@ -88,6 +88,8 @@ import { useSepa } from "../../../hooks/useSepa";
 import { cupConfluence } from "../../../lib/ta-command-center/cupHandle/cupConfluence";
 import { CupAlertBar, CupNoteHeader, cupMilestones } from "./smartnote/CupAlertBar";
 import { IhsAlertBar, IhsNoteHeader, ihsMilestones } from "./smartnote/IhsAlertBar";
+import PringInsightBlock from "./smartnote/PringInsightBlock";
+import { pringChainMarkers, type PringInsightDoc } from "../../../hooks/usePringInsight";
 import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/priceAlerts";
 import { cupKeyOf, ihsKeyOf, milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
@@ -230,6 +232,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
+  const [pringMarkDoc, setPringMarkDoc] = useState<PringInsightDoc | null>(null); // T-049 PI-1: chuỗi Pring trên chart (null = tắt)
   useEffect(() => { setNoteDrawn(null); }, [ticker]);
   // TA-T8: ô gõ chữ đang mở (id null = chữ mới) — toạ độ màn hình của điểm neo.
   const [textEdit, setTextEdit] = useState<{ id: string | null; kind: ShapeKind; point: DomainPoint; value: string; left: number; top: number } | null>(null);
@@ -550,8 +553,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       for (const a of orderFlow.absorption) markers.push({ time: a.date, position: a.dir === "bullish" ? "belowBar" : "aboveBar", color: GQ_COLORS.uv, shape: "square", text: "ABS" });
       markers.push(...divergenceMarkers(orderFlow.divergences, currentBars));
     }
+    // T-049 PI-1: chuỗi Pring Insight (chỉ khi người dùng bấm "Hiện trên chart"; cờ tắt -> pringMarkDoc luôn null, y như main).
+    if (pringMarkDoc && timeframe === "D") markers.push(...pringChainMarkers(pringMarkDoc, { bull: GQ_COLORS.bull, bear: GQ_COLORS.bear, warn: GQ_COLORS.amber, uv: GQ_COLORS.uv }));
     tvManagerRef.current.setMarkers(markers.filter((m) => visibleDates.has(m.time)));
-  }, [smc, vsa, layerState, corporateActions, currentBars, timeframe, orderFlow, structureDoc, structureMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [smc, vsa, layerState, corporateActions, currentBars, timeframe, orderFlow, structureDoc, structureMode, pringMarkDoc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Super Chart: nhớ lớp đang bật + preset tương ứng (theo tài khoản); bố cục đám mây sau đăng nhập ----
   useEffect(() => {
@@ -1596,7 +1601,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         {ws.inspectorTab === "objects" && objectList}
         {ws.inspectorTab === "notes" && (wyckoffResult
-          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
+          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
           : <p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p>)}
       </div>
     </aside>
@@ -1690,6 +1695,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
   };
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
+  const pringInsight = <PringInsightBlock ticker={ticker} onMarkers={setPringMarkDoc} onJump={(d) => jumpToDate(d)} />;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
     headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
     extraFor={(m) => {
@@ -1984,7 +1990,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
           </div>
-          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
           {anchorPick && (
             <div className="ws-hint" data-testid="anchor-hint" role="status">
               Bấm vào nến để neo AVWAP cho {ticker}
@@ -2147,7 +2153,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             ticker={ticker} closes={briefCloses}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
-          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
         </div>
       </Modal>
       {/* A6: trình đọc màn hình — bối cảnh chart, trạng thái dữ liệu, công cụ đang chọn, bảng đang mở (đọc khi thay đổi). */}
