@@ -28,7 +28,17 @@ export interface PringInsightDoc {
   baseline: { excessPct: number; window: string };
   ob: { zones: ObZoneNear[]; verdict: { pass: boolean; skill: number | null; n: number | null } | null; ready: boolean; error?: string };
   consensus: Consensus | null;
+  /** PI-2: độ rộng thị trường (null khi job chưa chạy). */
+  breadth?: Breadth | null;
+  /** PI-2: dự báo mô hình kế tiếp khung tuần (bảng PCF-1W); null khi chưa đủ nến tuần. */
+  weekly?: WeeklyForecast | null;
 }
+export interface BreadthDay { date: string; n: number; br: number; chg10: number | null }
+export interface Breadth {
+  engine: string; label: string; dataAsOf: string | null; br: number | null; chg10: number | null; n: number; state: "UP" | "DOWN" | null; stale?: boolean;
+  days: BreadthDay[]; stats: { down: { excessPct: number; pf: number; note: string }; up: { excessPct: number; note: string }; prereg: string };
+}
+export interface WeeklyForecast { dataAsOf: string; partialDropped: boolean; forecast: { forming: FormingCandidate[]; next: NextForecast | null; model: ForecastModel }; backtest?: { forecasts: number; brierSkill9: number; brierSkillDir: number; note: string } }
 
 export function usePringInsight(symbol: string | null, enabled: boolean) {
   const key = enabled && symbol && isMarketGatewayEnabled() ? `pring-insight:${symbol.toUpperCase()}` : null;

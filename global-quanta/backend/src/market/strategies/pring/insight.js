@@ -35,8 +35,8 @@ export const INSIGHT_LABEL = "Mô tả, chưa kiểm định";
 
 /** Số mô tả 2022–2024 (dữ liệu đã nhìn) cho từng bối cảnh. Nguồn: docs/pring/t047/dev-out.md, docs/pring/t048/btg-out.md. */
 export const INSIGHT_STATS = Object.freeze({
-  bearTrap: { n: 1062, excessPct: 0.17, restPct: -1.19, pf: 0.99, note: "So với giả dược cùng độ trễ: chênh +0,7 điểm %, KTC chứa 0." },
-  bearTrapFast: { n: 193, excessPct: 1.16, pf: 1.08, note: "Dương cả 3 năm; khoảng 1–5 phiên chọn sau khi xem dữ liệu (BT-2 chờ kiểm)." },
+  bearTrap: { n: 1062, excessPct: 0.17, restPct: -1.19, pf: 0.99, note: "So với giả dược cùng độ trễ: chênh +0,7 điểm %, KTC chứa 0. Ghi trước BT-1 trên 2014–2021: KHÔNG ĐẠT (chênh +0,17 / +0,02, p 0,50)." },
+  bearTrapFast: { n: 193, excessPct: 1.16, pf: 1.08, note: "Dương cả 3 năm 2022–2024, nhưng ghi trước BT-2 trên 2014–2021 KHÔNG ĐẠT (sai dấu 2014–2017, p 0,36 ở 2018–2021)." },
   whipsaw: { n: 119, excessPct: 2.26, note: "Mẫu nhỏ, 2024 âm (−2,96)." },
   bullTrap: { n: 784, afterPct: -0.04, peerPct: -0.06, note: "Giữ tiếp 20 phiên sau khi phát hiện không kém tín hiệu cùng tuổi chưa thất bại — cảnh báo để hiểu, không phải lệnh bán." },
   basePct: -0.54,
