@@ -13,6 +13,7 @@ import { marketConfig } from "../config.js";
 import { currentSession, expectsLiveTicks } from "../calendar.js";
 import { canonicalSymbol, isValidSymbol, normalizeIndexSnapshot, normalizeQuote, ssiV2IndexId } from "../normalizer.js";
 import { MarketDataError, ValidationError } from "../errors.js";
+import { trackJob } from "../loopLag.js";
 
 const STREAM_SOURCE = "SSI_STREAM";
 
@@ -518,11 +519,11 @@ export class StreamHub {
 
   #ensureMonitor() {
     if (this.monitor) return;
-    this.monitor = setInterval(() => {
+    this.monitor = setInterval(() => trackJob("loop:hubMonitor", () => {
       this.#emitTransportIfChanged();
       this.#broadcastStatus();
       void this.#pollFallback();
-    }, this.monitorIntervalMs);
+    }), this.monitorIntervalMs);
     this.monitor.unref?.();
   }
 

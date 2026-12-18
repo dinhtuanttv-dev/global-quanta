@@ -6,6 +6,7 @@
 // Kiểm chứng 2017–2026: quy tắc khớp 106/106 ngày nghỉ, không đánh nhầm ngày nào; 8 ngày nghỉ nối/sự cố do lớp 1 bắt.
 
 import { ruleHolidaySet } from "./vnHolidays.js";
+import { trackJob } from "../loopLag.js";
 
 const DAY = 86_400_000;
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
@@ -103,7 +104,7 @@ export function createTradingCalendarService({ loadSessionDates, official = () =
     start() {
       if (timer) return;
       void refresh();
-      timer = setInterval(() => { void refresh(); }, refreshMs);
+      timer = setInterval(() => { void trackJob("loop:calendar", refresh); }, refreshMs);
       timer.unref?.();
     },
     stop() { clearInterval(timer); timer = undefined; },

@@ -2,7 +2,7 @@
 // - monitorEventLoopDelay: phân vị theo cửa sổ 60 s gần nhất.
 // - Bộ dò trôi nhịp 100 ms: ghi từng lần chặn > STALL_MS kèm các việc đang chạy lúc đó (nhãn đặt bằng trackJob).
 // Chỉ đo, không đổi hành vi. Bộ nhớ cố định (vòng đệm 50 lần chặn, 50 lượt việc).
-import { monitorEventLoopDelay } from "node:perf_hooks";
+import { monitorEventLoopDelay, PerformanceObserver } from "node:perf_hooks";
 
 const STALL_MS = 200;
 const TICK_MS = 100;
@@ -11,6 +11,8 @@ const RING = 50;
 const active = new Map(); // nhãn -> số lượt đang chạy
 const stalls = [];
 const jobs = [];
+const gcs = []; // L0b: các lần dọn rác > 50 ms (mark-compact dài cũng chặn event loop)
+const GC_KIND = { 1: "minor", 2: "major", 4: "incremental", 8: "weakcb" };
 let histogram = null;
 let window = null;
 let started = false;
@@ -23,6 +25,11 @@ export function startLoopLag() {
   started = true;
   histogram = monitorEventLoopDelay({ resolution: 20 });
   histogram.enable();
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (e.duration > 50) push(gcs, { at: new Date(performance.timeOrigin + e.startTime).toISOString(), ms: Math.round(e.duration), kind: GC_KIND[e.detail?.kind] ?? String(e.detail?.kind ?? "") });
+    }).observe({ entryTypes: ["gc"] });
+  } catch { /* môi trường không hỗ trợ gc entry */ }
   const roll = () => {
     window = { at: new Date().toISOString(), p50Ms: ms(histogram.percentile(50)), p99Ms: ms(histogram.percentile(99)), maxMs: ms(histogram.max) };
     histogram.reset();
@@ -61,9 +68,11 @@ export function loopLagSnapshot() {
     lastWindow: window,
     stallsOver200Ms: stalls.slice(-20),
     recentJobs: jobs.slice(-20),
+    slowJobs: jobs.filter((j) => j.ms >= 1000).slice(-10),
+    gcOver50Ms: gcs.slice(-15),
   };
 }
 
 /** Chỉ cho test. */
-export function resetLoopLagForTest() { active.clear(); stalls.length = 0; jobs.length = 0; }
+export function resetLoopLagForTest() { active.clear(); stalls.length = 0; jobs.length = 0; gcs.length = 0; }
 export const _internals = { active, stalls, jobs };
