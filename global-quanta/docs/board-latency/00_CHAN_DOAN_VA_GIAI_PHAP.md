@@ -68,3 +68,33 @@ Cả GPT và Claude đều xếp hai ý này sau cùng.
 **Chưa làm:** đăng ký sẵn toàn bộ 264 mã với SSI (7 kết nối thường trực). Lý do: chưa rõ hạn mức kết nối của gói SSI. L2 (giữ mã 60 s) lấy được phần lớn lợi ích mà không cần thêm kết nối.
 
 **Cần câu cho phép riêng:** mỗi lần merge, mỗi lần `railway up`, và mỗi lần đặt biến `FEATURE_*`.
+
+## Kết quả triển khai (18/12/2026)
+
+Người dùng duyệt L0–L4 và cho phép merge, `railway up`, đặt `FEATURE_*` cho cả kế hoạch. Đã merge và chạy trên production (main 35efc95a):
+
+| PR | Nội dung | Cờ |
+|---|---|---|
+| #608 | L0: đo event loop (`/health.eventLoop`), đọc mọi broadcast trong một khung SignalR, hết rò `lastStatusKey` | — |
+| #609 | L0b nhãn vòng nền + GC; L1 phiên yên tĩnh (hoãn job bù / thử lại / runOnStart trong phiên) | `FEATURE_QUIET_SESSION=1` |
+| #610 | L1b: `patternDetail` chạy trong worker_threads | `FEATURE_CPU_WORKER=1` |
+| #611 | L1c: đo thao tác đồng bộ của kho đĩa (`/health.eventLoop.sync`) | — |
+| #612 | L1d: tách `tbl/market_adjusted_series/all` thành một đoạn / mã (bản sao lưu `bak/market_adjusted_series/all-t042`) | `FEATURE_STORE_KEY_PARTS=1` |
+| #613 | L2: phiên SSE lâu dài, POST đổi mã, giữ mã 60 s, gom khớp lại shard, poll không bỏ lượt, watchdog shard 25 s | `FEATURE_STREAM_SESSION=1` |
+| #614 | L3: một EventSource dùng chung cho cả trang, watchdog 45 s, tự mở lại | (theo Gateway) |
+| #615 | L4: gom quote 100 ms, chỉ trường đổi, backpressure; sửa lỗi bảng thứ hai không nhận bản đầy đủ | `FEATURE_STREAM_BATCH=1` |
+
+**Nguyên nhân gốc thật** (tìm ra nhờ L0/L1c, khác giả thuyết N1 ban đầu): kho cục bộ đọc đĩa đồng bộ, và bảng `market_adjusted_series` nằm trong MỘT đoạn vài chục MB lớn hơn ngân sách RAM 64 MB. Mỗi lần đọc một mã (vòng cảnh báo, watchlistFlow, cổ tức, route chart) phải đọc + giải nén + parse cả bảng (~0,5 s) rồi đoạn bị đẩy khỏi RAM ngay → event loop chặn 2,5–6 s, tick SSI dồn cục. Vòng Phòng họp AI (N1) chỉ 5–106 ms, không phải thủ phạm; `patternDetail` cũng không phải thủ phạm chính (worker chỉ nhận 1 việc).
+
+**Số đo cùng phương pháp, 300 s trong phiên, 30 mã:**
+
+| Chỉ số | 13:02 (trước) | 14:10 (sau L1d) |
+|---|---|---|
+| Giây không có tick nào | 24 | 0 |
+| Đợt dồn cục sau ≥ 1 s im lặng | 30 | 6 |
+| Khoảng lặng > 3 s | 1 (4,3 s) | 0 |
+| Event loop max / phút | 2,5–6 s | 109–187 ms |
+
+**E2E trình duyệt (L3/L4):** 4 lần cuộn = 4 POST đổi mã, số EventSource giữ nguyên (trước: mỗi lần cuộn mở luồng mới), mọi dòng hiển thị có giá.
+
+**Chưa đo:** độ mượt trong phiên sau L2–L4 (triển khai lúc 14:21–14:47, phiên đóng 14:45). Đo lại phiên tới bằng `node scripts/e2e/board-latency.mjs 300`.
