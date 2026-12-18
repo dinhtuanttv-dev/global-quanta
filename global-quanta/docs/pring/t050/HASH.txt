@@ -1,0 +1,3 @@
+# SHA-256 trên nội dung LF (như blob trong git; autocrlf=true đổi bản check-out trên Windows sang CRLF)
+13091fedc6cd65cdb1c77603180b58d909e07c8a37a612496328363354bc2d59 *prereg-run.mjs
+e495f397d9a3e522723ba43e7cbb12cca1a260bedcd8704be4221a0efd7c709b *prereg-BT-BR.md
