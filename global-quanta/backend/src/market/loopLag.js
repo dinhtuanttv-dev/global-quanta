@@ -1,0 +1,69 @@
+// T-042 L0 (18/12/2026): đo độ trễ event loop của Gateway để tìm việc chặn luồng chính (bảng giá thấy tick trễ đều mỗi 30 s).
+// - monitorEventLoopDelay: phân vị theo cửa sổ 60 s gần nhất.
+// - Bộ dò trôi nhịp 100 ms: ghi từng lần chặn > STALL_MS kèm các việc đang chạy lúc đó (nhãn đặt bằng trackJob).
+// Chỉ đo, không đổi hành vi. Bộ nhớ cố định (vòng đệm 50 lần chặn, 50 lượt việc).
+import { monitorEventLoopDelay } from "node:perf_hooks";
+
+const STALL_MS = 200;
+const TICK_MS = 100;
+const RING = 50;
+
+const active = new Map(); // nhãn -> số lượt đang chạy
+const stalls = [];
+const jobs = [];
+let histogram = null;
+let window = null;
+let started = false;
+
+const push = (arr, item) => { arr.push(item); if (arr.length > RING) arr.shift(); };
+const ms = (ns) => Math.round(ns / 1e6);
+
+export function startLoopLag() {
+  if (started) return;
+  started = true;
+  histogram = monitorEventLoopDelay({ resolution: 20 });
+  histogram.enable();
+  const roll = () => {
+    window = { at: new Date().toISOString(), p50Ms: ms(histogram.percentile(50)), p99Ms: ms(histogram.percentile(99)), maxMs: ms(histogram.max) };
+    histogram.reset();
+  };
+  setInterval(roll, 60_000).unref?.();
+  let last = performance.now();
+  setInterval(() => {
+    const now = performance.now();
+    const lag = now - last - TICK_MS;
+    last = now;
+    if (lag > STALL_MS) push(stalls, { at: new Date(Date.now() - lag).toISOString(), ms: Math.round(lag), jobs: [...active.keys()] });
+  }, TICK_MS).unref?.();
+}
+
+/** Bọc một việc nền (đồng bộ hoặc Promise) để /health biết việc nào đang chạy khi event loop bị chặn và nó chạy bao lâu. */
+export function trackJob(name, fn) {
+  active.set(name, (active.get(name) ?? 0) + 1);
+  const t0 = performance.now(), at = new Date().toISOString();
+  const done = () => {
+    const n = (active.get(name) ?? 1) - 1;
+    if (n > 0) active.set(name, n); else active.delete(name);
+    push(jobs, { name, at, ms: Math.round(performance.now() - t0) });
+  };
+  try {
+    const out = fn();
+    if (out && typeof out.then === "function") return out.finally(done);
+    done();
+    return out;
+  } catch (e) { done(); throw e; }
+}
+
+export function loopLagSnapshot() {
+  if (!started) return null;
+  return {
+    current: { p50Ms: ms(histogram.percentile(50)), p99Ms: ms(histogram.percentile(99)), maxMs: ms(histogram.max) },
+    lastWindow: window,
+    stallsOver200Ms: stalls.slice(-20),
+    recentJobs: jobs.slice(-20),
+  };
+}
+
+/** Chỉ cho test. */
+export function resetLoopLagForTest() { active.clear(); stalls.length = 0; jobs.length = 0; }
+export const _internals = { active, stalls, jobs };

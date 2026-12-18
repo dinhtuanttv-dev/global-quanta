@@ -10,6 +10,7 @@
 
 import { isTradingDay, vnDate, vnParts } from "./calendar.js";
 import { withDbTag } from "./store/egressMeter.js";
+import { trackJob } from "./loopLag.js";
 
 const DEFAULT_SCHEDULE = [
   { name: "syncSecurities", at: "08:15", tradingDayOnly: true },
@@ -72,7 +73,7 @@ export function createScheduler(jobs, { now = Date.now, tickMs = 30_000, extraSc
       try {
         // A timed-out request may still be running. Join it before issuing another write.
         if (!inProgress.has(name)) {
-          const work = Promise.resolve().then(() => withDbTag(`job:${name}`, () => jobs[name]()));
+          const work = Promise.resolve().then(() => withDbTag(`job:${name}`, () => trackJob(`job:${name}`, () => jobs[name]())));
           inProgress.set(name, work);
           void work.then(() => inProgress.delete(name), () => inProgress.delete(name));
         }

@@ -90,6 +90,7 @@ import { burnPasswordCheck as journalBurn, hashPassword as journalHash, verifyPa
 import { createHeapProfileRouter } from "./routes/heapProfile.js";
 import { createUserFilters } from "./market/elite/userFilters.js";
 import { SPEC_BY_ID } from "./market/elite/signalRegistry.js";
+import { loopLagSnapshot, startLoopLag, trackJob } from "./market/loopLag.js";
 
 const app = express();
 
@@ -128,6 +129,9 @@ function healthHandler(req, res) {
     time: new Date().toISOString(),
     // Theo dõi heap (Gateway từng OOM 23/10/2026): MB đang dùng / trần heap V8 / RSS.
     memory: (() => { const m = process.memoryUsage(), mb = (b) => Math.round(b / 1048576); return { heapUsedMb: mb(m.heapUsed), heapLimitMb: mb(v8.getHeapStatistics().heap_size_limit), rssMb: mb(m.rss) }; })(),
+    // T-042 L0: độ trễ event loop + các lần chặn > 200 ms kèm việc nền đang chạy (tìm nguyên nhân tick trễ đều mỗi 30 s).
+    eventLoop: loopLagSnapshot(),
+    uptimeSec: Math.round(process.uptime()),
   });
 }
 
@@ -708,7 +712,7 @@ if (process.env.NODE_ENV !== "test") {
     }
   };
   const rt = getMarketRuntime();
-  const refreshRoom = () => rt.started && getResearchAutonomy().tick().catch((e) => console.warn("[ai-room] " + e.message));
+  const refreshRoom = () => rt.started && trackJob("ai-room", () => getResearchAutonomy().tick()).catch((e) => console.warn("[ai-room] " + e.message));
   // 27/11/2026 (b7): vòng nền mỗi 30 s trong ngày giao dịch 08:30–17:30; ngoài khung chỉ chạy mỗi 2 phút (vai AI vốn chờ lùi theo phút).
   let roomLastAt = 0;
   const refreshRoomPaced = () => {
@@ -737,6 +741,7 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, () => {
+  startLoopLag(); // T-042 L0
   console.log(`AI Chart Vision backend đang chạy tại http://localhost:${PORT}`);
   // Đồng bộ dữ liệu SSI vào kho theo lịch (chỉ khi MARKET_INGESTOR_ENABLED=true).
   startMarketIngestor();
