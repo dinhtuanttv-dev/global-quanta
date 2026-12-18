@@ -1,6 +1,6 @@
 import { Fragment, memo, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Globe2, Zap } from "lucide-react";
-import WatchlistStarButton from "./WatchlistStarButton";
+import WatchlistStarButton, { type StarMark } from "./WatchlistStarButton";
 import type { PulseState } from "../../../lib/watchlistPulse";
 import type { SieuQuetStockItem } from "../../../hooks/useSieuQuetScanner";
 import type { LiveQuote } from "../../../hooks/useMarketQuotesStream";
@@ -71,10 +71,12 @@ interface RowProps {
   starred: boolean; onStar: (t: string) => void; starMenu: ReactNode | null; selected: boolean; onSelect: (t: string) => void; narrow: boolean;
   /** C7: trạng thái sao (chỉ khi cờ watchlistPulse bật). */
   pulse?: PulseState;
+  /** PR-2: chấm ghim / ghi chú ở sao. */
+  mark?: StarMark;
 }
 
 // memo: khi giá realtime đổi, chỉ dòng của mã đó vẽ lại (bảng tới ~300 dòng).
-const StockRow = memo(function StockRow({ item, live, expanded, onToggle, observe, starred, onStar, starMenu, selected, onSelect, narrow, pulse }: RowProps) {
+const StockRow = memo(function StockRow({ item, live, expanded, onToggle, observe, starred, onStar, starMenu, selected, onSelect, narrow, pulse, mark }: RowProps) {
   // Giá/% ưu tiên SSI qua Market Gateway; điểm số vẫn là kết quả quét định kỳ.
   const price = live?.price ?? item.price;
   const changePct = live ? live.changePct : item.changePct;
@@ -82,7 +84,7 @@ const StockRow = memo(function StockRow({ item, live, expanded, onToggle, observ
   const excluded = isExcluded(item);
   const up = (changePct ?? 0) > 0, down = (changePct ?? 0) < 0;
   const chgColor = up ? "text-emerald-400" : down ? "text-rose-400" : "text-amber-300";
-  const star = <WatchlistStarButton ticker={item.ticker} starred={starred} open={starMenu !== null} onStar={onStar} menu={starMenu} pulse={pulse} />;
+  const star = <WatchlistStarButton ticker={item.ticker} starred={starred} open={starMenu !== null} onStar={onStar} menu={starMenu} pulse={pulse} mark={mark} />;
   const open = <button type="button" aria-expanded={expanded} aria-label={`${expanded ? "Đóng" : "Mở"} phân tích ${item.ticker}`} title={expanded ? "Đóng phân tích khối lượng" : "Mở phân tích khối lượng"} data-testid={`scan-open-${item.ticker}`}
     onClick={(e) => { e.stopPropagation(); onToggle(item.ticker); }} onDoubleClick={(e) => e.stopPropagation()} className="scan-open">{expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}</button>;
   const rowClass = `scan-row ${excluded ? "is-excluded" : ""} ${expanded ? "is-open" : ""} ${selected ? "is-selected" : ""}`;
@@ -148,9 +150,11 @@ export interface ScannerTableProps {
   starMenuTicker?: string | null; renderStarMenu?: (ticker: string) => ReactNode;
   /** C7: sao phát sáng theo mã; rỗng / không truyền = như cũ. */
   pulse?: Record<string, PulseState>;
+  /** PR-2: ghim / ghi chú của các mã trong danh mục đang chọn. */
+  marks?: Record<string, StarMark>;
 }
 
-export default function ScannerTable({ sections, grouped, liveQuotes, expandedTicker, starred, selectedTicker, onToggle, onStar, onSelect, observe, sort, onSort, narrow, emptyText, renderDetail, starMenuTicker = null, renderStarMenu, pulse }: ScannerTableProps) {
+export default function ScannerTable({ sections, grouped, liveQuotes, expandedTicker, starred, selectedTicker, onToggle, onStar, onSelect, observe, sort, onSort, narrow, emptyText, renderDetail, starMenuTicker = null, renderStarMenu, pulse, marks }: ScannerTableProps) {
   const span = narrow ? NARROW_COLUMNS : SCANNER_COLUMNS;
   return (
     <table className="scan-table" aria-label="Bảng Siêu Quét AI">
@@ -193,7 +197,7 @@ export default function ScannerTable({ sections, grouped, liveQuotes, expandedTi
             {list.map((item) => (
               <Fragment key={item.ticker}>
                 <StockRow item={item} live={liveQuotes[item.ticker.toUpperCase()]} expanded={expandedTicker === item.ticker} onToggle={onToggle} observe={observe}
-                  starred={starred.has(item.ticker)} onStar={onStar} starMenu={starMenuTicker === item.ticker && renderStarMenu ? renderStarMenu(item.ticker) : null} selected={selectedTicker === item.ticker} onSelect={onSelect} narrow={narrow} pulse={pulse?.[item.ticker]} />
+                  starred={starred.has(item.ticker)} onStar={onStar} starMenu={starMenuTicker === item.ticker && renderStarMenu ? renderStarMenu(item.ticker) : null} selected={selectedTicker === item.ticker} onSelect={onSelect} narrow={narrow} pulse={pulse?.[item.ticker]} mark={marks?.[item.ticker]} />
                 {expandedTicker === item.ticker && narrow && <NarrowDetails item={item} />}
                 {expandedTicker === item.ticker && renderDetail(item.ticker, span)}
               </Fragment>

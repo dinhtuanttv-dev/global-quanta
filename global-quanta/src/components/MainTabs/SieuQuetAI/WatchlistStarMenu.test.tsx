@@ -154,22 +154,23 @@ describe("C1 — bấm sao mở menu danh mục, không xoá mã ngay", () => {
     expect(watchlistUndo.get()).toBeNull();
   });
 
-  it("rổ Danh mục: hàng chip và bảng cùng một thứ tự (mã ghim trước, theo thứ tự bấm ghim)", async () => {
+  it("rổ Danh mục: bảng xếp mã ghim trước theo thứ tự bấm ghim; sao có chấm ghim (PR-2: thay dải chip)", async () => {
     watchlistActions.add(["FPT", "HPG", "VCB", "SSI"]);
     watchlistActions.togglePin("SSI");
     watchlistActions.togglePin("HPG");
     const el = await render("board", "WATCHLIST");
-    const chips = [...el.querySelectorAll(".wl-chip")].map((c) => c.getAttribute("data-testid")!.replace("wl-chip-", ""));
     const rows = [...el.querySelectorAll("tr[data-ticker]")].map((r) => r.getAttribute("data-ticker"));
-    expect(chips.slice(0, 2)).toEqual(["SSI", "HPG"]);
     expect(rows.slice(0, 2)).toEqual(["SSI", "HPG"]);
+    expect(el.querySelector(".wl-chip")).toBeNull();
+    expect(el.querySelector('[data-testid="star-pin-SSI"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="star-pin-FPT"]')).toBeNull();
   });
 
-  it("chip trên thanh danh mục mở đúng menu như sao; bỏ mã từ chip cũng có Hoàn tác", async () => {
+  it("rổ Danh mục: sao của dòng mở menu mã; bỏ mã có Hoàn tác", async () => {
     seed();
     const el = await render("board", "WATCHLIST");
-    await click(el.querySelector('[data-testid="wl-chip-HPG"]'));
-    const menu = el.querySelector('[data-testid="wl-chip-menu-HPG"]')!;
+    await click(el.querySelector('[data-testid="star-HPG"]'));
+    const menu = el.querySelector('[data-testid="star-menu-HPG"]')!;
     expect(menu.getAttribute("role")).toBe("menu");
     await click(menu.querySelector('button[aria-label="Bỏ HPG khỏi danh mục"]'));
     expect(active().tickers).toEqual(["FPT", "VCB"]);
@@ -182,7 +183,7 @@ describe("C1 — bấm sao mở menu danh mục, không xoá mã ngay", () => {
     vi.stubGlobal("prompt", prompt);
     seed();
     const el = await render("board", "WATCHLIST");
-    await click(el.querySelector('[data-testid="wl-chip-HPG"]'));
+    await click(el.querySelector('[data-testid="star-HPG"]'));
     await click(el.querySelector('button[aria-label="Ghi chú cho HPG"]'));
     const input = el.querySelector('input[aria-label="Nội dung ghi chú cho HPG"]') as HTMLInputElement;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
