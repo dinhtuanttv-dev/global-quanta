@@ -114,3 +114,18 @@ Về H4: trong 107 mã ở dải 0,3–1 tỷ, có 101 mã giao dịch ≥ 18/20
 4. Bậc Mở rộng phải qua kiểm định ngoài mẫu mới được trộn vào xếp hạng.
 
 **Chưa làm:** chưa chạy UX-r1, chưa đo heap thật với 370 mã. Các con số chi phí ở mục 3 là ước tính từ mã nguồn.
+
+## Kết quả triển khai (18/12/2026)
+
+| Pha | PR | Kết quả |
+|---|---|---|
+| U0 chuyển sàn HNX→HOSE | #619 + bản sửa T-045 | `EXCHANGE_TRANSITIONS` (hiệu lực 28/12), job `applyExchangeTransitions` 06:00 + khi khởi động; Cổng 0 / Cycle3D dùng biên độ theo sàn của từng nến |
+| U1/U2 bậc Mở rộng | #620 | `FEATURE_UNIVERSE_TIERS=1`: GTGD TB20 ≥ 0,3 tỷ, ≥ 18/20 phiên có giao dịch, tối đa 200 mã, chấm bằng cùng bộ chấm và cùng bối cảnh của bậc lõi |
+| U3 UX-r1 | tài liệu `UX-r1-prereg.md`, `UX-r1-result.json` | **ĐẠT**. 227 ngày (06/2020–12/2024, chưa đụng giai đoạn khoá). IC h=20: lõi 0,0158, Mở rộng 0,0349, chênh +0,019 [−0,013; 0,051], tức bậc Mở rộng không kém bậc lõi. Nhóm top 1/5 sau phí 1% không có lợi thế (−0,37%) |
+| U4 chi phí | đo trên production | 91 mã Mở rộng được chấm (VUG bị bỏ vì có 29 nến < 50); extendScan 26 s, độ trễ vòng sự kiện tối đa 38 ms; BCTC của mã Mở rộng làm mới 30 ngày một lần; giá trực tiếp chỉ mở cho các dòng đang hiện |
+
+Bảng giao dịch và Siêu Quét trên dinhtuan-ck hiện **355 mã**, trước đây 264.
+
+Kiểm tra trong phiên 28/12/2026: sàn của các mã trong tập phân tích, KV `exchange:moved`, và nhánh nạp thêm sàn đích khi thiếu dữ liệu.
+
+**Lưu ý có sẵn:** nến Cổng 0 lấy từ screenerSeries không có `refPrice`/`closeNominal`, nên cờ trần/sàn của Cổng 0 trên production luôn ở trạng thái "không biết". Bản sửa U0 không đổi hành vi này.

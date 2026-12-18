@@ -128,3 +128,27 @@ test("extendScan: lần quét có sẵn (cờ vừa bật) được bù bậc M�
     delete process.env.SCANNER_EXT_MIN_AVG_VALUE;
   }
 });
+
+test("T-045 extendScan: bản mở rộng cũ hơn danh sách chính -> dựng lại; bậc Mở rộng sắp theo điểm", async () => {
+  process.env.SCANNER_MIN_AVG_VALUE = String(3e9);
+  process.env.SCANNER_EXT_MIN_AVG_VALUE = String(1e9);
+  try {
+    const { store, service, fakeFetch } = await rig();
+    const jobs = createScannerJobs(service, { now: () => Date.parse("2026-10-01T09:00:00Z"), fetchImpl: fakeFetch, pauseMs: 0, tiers: () => true });
+    await jobs.buildUniverse();
+    await jobs.scanUniverse();
+    // Giả lập dừng giữa lần dựng: ext còn của lần trước (chỉ 1 mã, builtAt cũ), latest chưa có extended.
+    await store.setKv(KV.universeExt, { builtAt: "2026-09-01T00:00:00Z", tickers: [{ ticker: "S27", exchange: "HOSE", tier: "ext" }] });
+    const latest = (await store.getKv(KV.latest)).value;
+    delete latest.extended;
+    await store.setKv(KV.latest, latest);
+    const r = await jobs.extendScan();
+    assert.equal(r.size, 10);
+    const items = (await store.getKv(KV.latest)).value.extended.items;
+    assert.ok(items.length > 1);
+    assert.deepEqual(items.map((i) => i.ticker), (await import("../src/market/scanner/scanEngine.js")).sortScannerItems([...items]).map((i) => i.ticker));
+  } finally {
+    delete process.env.SCANNER_MIN_AVG_VALUE;
+    delete process.env.SCANNER_EXT_MIN_AVG_VALUE;
+  }
+});

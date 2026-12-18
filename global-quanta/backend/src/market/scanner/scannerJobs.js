@@ -13,7 +13,7 @@ import {
 } from "./universe.js";
 import { EXCHANGE_TRANSITIONS, exchangeOnDate, movedSymbols, vnToday } from "../exchangeOf.js";
 import { fetchQuarterlyIncome, fetchQuarterlyBalance } from "./vciFinancials.js";
-import { adjustedScanBars, runScan, scoreCustom, SCANNER_ENGINE, topForeignNetBuy } from "./scanEngine.js";
+import { adjustedScanBars, runScan, scoreCustom, sortScannerItems, SCANNER_ENGINE, topForeignNetBuy } from "./scanEngine.js";
 import { readFeatureFlags } from "../featureFlags.js";
 import { validateIntentStates } from "./ifeValidation.js";
 import { classify, MANUAL } from "./taxonomy.js";
@@ -53,13 +53,23 @@ const THIN_MIN = 100, THIN_RATIO = 0.8;
  * @param {{symbol:string, exchange:string}[]} prevRows phiên trước trong kho
  * @param {{symbol:string, exchange:string}[]} todayRows phiên này (đã gộp nguồn dự phòng)
  */
-export function thinExchanges(prevRows, todayRows, date, transitions = EXCHANGE_TRANSITIONS) {
+export function thinExchanges(prevRows, todayRows, date, transitions = EXCHANGE_TRANSITIONS, moved = null) {
   const now = new Map(todayRows.map((r) => [r.symbol, r.exchange]));
+  // Từ ngày hiệu lực tới hết cửa sổ: nhóm mã đã chuyển (exchange:moved) phải có mặt ở sàn đích — phiên tạm ngừng 24–25/12 khiến
+  // phiên trước không còn nhóm này nên kiểm theo sàn không bắt được phiên 28/12 thiếu cả nhóm.
+  const movedThin = [];
+  for (const t of transitions) {
+    const list = moved?.[t.effective]?.symbols ?? [];
+    if (date < t.effective || date > t.graceTo || list.length < THIN_MIN) continue;
+    const present = list.filter((s) => now.has(s)).length;
+    if (present < list.length * THIN_RATIO) movedThin.push(t.to);
+  }
   const expected = {}, accepted = {};
   for (const r of prevRows) { const ex = now.get(r.symbol) ?? r.exchange; expected[ex] = (expected[ex] ?? 0) + 1; }
   for (const r of todayRows) accepted[r.exchange] = (accepted[r.exchange] ?? 0) + 1;
   const exempt = new Set(transitions.filter((t) => date >= t.haltFrom && date <= t.graceTo).map((t) => t.from));
-  return Object.entries(expected).filter(([ex, n]) => !exempt.has(ex) && n >= THIN_MIN && (accepted[ex] ?? 0) < n * THIN_RATIO).map(([ex]) => ex).sort();
+  const thin = Object.entries(expected).filter(([ex, n]) => !exempt.has(ex) && n >= THIN_MIN && (accepted[ex] ?? 0) < n * THIN_RATIO).map(([ex]) => ex);
+  return [...new Set([...thin, ...movedThin])].sort();
 }
 
 /** Các ngày giao dịch (theo lịch) lùi từ `end`, tối đa `count` ngày. */
@@ -110,7 +120,8 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
         for (const row of stored.values()) expectedByExchange[row.exchange] = (expectedByExchange[row.exchange] ?? 0) + 1;
         for (const row of rows) acceptedByExchange[row.exchange] = (acceptedByExchange[row.exchange] ?? 0) + 1;
         // Chuyển sàn (HNX -> HOSE 28/12/2026): mã đổi sàn tính cho sàn mới, sàn nguồn miễn kiểm trong cửa sổ — xem thinExchanges.
-        const thin = () => thinExchanges([...stored.values()], rows, date);
+        const movedDoc = (await store.getKv(KV.exchangeMoved).catch(() => null))?.value ?? null;
+        const thin = () => thinExchanges([...stored.values()], rows, date, EXCHANGE_TRANSITIONS, movedDoc);
         if (fallbackDay && (!rows.length || thin().length)) {
           const symbols = new Set(rows.map((r) => r.symbol));
           for (const extra of await fallbackDay(date)) {
@@ -226,7 +237,7 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
     return ext;
   }
 
-  async function scoreExtended({ core, dates, context, foreignNetBuySet }) {
+  async function scoreExtended({ core, dates, context, foreignNetBuySet, at = now() }) {
     const extDoc = (await store.getKv(KV.universeExt))?.value;
     const list = (extDoc?.tickers ?? []).filter((u) => !core.has(u.ticker));
     if (!list.length) return { size: 0, builtAt: extDoc?.builtAt ?? null, items: [], skipped: [] };
@@ -245,12 +256,12 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
     const fundamentals = await store.getFundamentals(list.map((u) => u.ticker));
     const items = [], skipped = [];
     for (let i = 0; i < list.length; i += 25) {
-      const r = scoreCustom({ tickers: list.slice(i, i + 25), barsByTicker: bars, fundamentals, context, foreignNetBuySet, now: new Date(now()) });
+      const r = scoreCustom({ tickers: list.slice(i, i + 25), barsByTicker: bars, fundamentals, context, foreignNetBuySet, now: new Date(at) });
       items.push(...r.items.map((it) => ({ ...it, tier: "ext" })));
       skipped.push(...r.skipped);
       await new Promise((res) => setImmediate(res));
     }
-    return { size: list.length, builtAt: extDoc.builtAt, items, skipped };
+    return { size: list.length, builtAt: extDoc.builtAt, items: sortScannerItems(items), skipped };
   }
 
   const jobs = {
@@ -306,25 +317,32 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       const out = { date, universeFixed: 0, moved: null };
       for (const t of EXCHANGE_TRANSITIONS) {
         if (date < t.haltFrom) continue;
+        if (date > t.graceTo) continue;
+        // Dựng lại trong cả cửa sổ (phiên nguồn có thể được bù muộn): hợp với danh sách đã lưu, không bao giờ bớt.
         const saved = (await store.getKv(KV.exchangeMoved))?.value ?? null;
-        if (!saved?.[t.effective]) {
-          const before = (await store.getMarketDailyDates()).filter((d) => d < t.haltFrom).at(-1);
-          if (before) {
-            const rows = await store.getMarketDailyByDate(before);
-            const moved = movedSymbols(new Map(rows.filter((r) => r?.symbol).map((r) => [r.symbol, r.exchange])), [t]);
-            if (moved.size) {
-              await store.setKv(KV.exchangeMoved, { ...(saved ?? {}), [t.effective]: { from: t.from, to: t.to, sourceDate: before, symbols: [...moved.keys()].sort() } });
-              out.moved = moved.size;
-            }
-          }
+        const before = (await store.getMarketDailyDates()).filter((d) => d < t.haltFrom).at(-1);
+        if (!before) continue;
+        const rows = await store.getMarketDailyByDate(before);
+        const moved = movedSymbols(new Map(rows.filter((r) => r?.symbol).map((r) => [r.symbol, r.exchange])), [t]);
+        const prev = saved?.[t.effective]?.symbols ?? [];
+        const all = [...new Set([...prev, ...moved.keys()])].sort();
+        if (all.length && (all.length !== prev.length || saved[t.effective].sourceDate !== before)) {
+          await store.setKv(KV.exchangeMoved, { ...(saved ?? {}), [t.effective]: { from: t.from, to: t.to, sourceDate: before, symbols: all } });
         }
+        out.moved = all.length;
       }
       const doc = (await store.getKv(KV.universe))?.value;
       if (doc?.tickers?.length) {
         const last = doc.criteria?.to ?? null;
+        // Phiên đã có từ ngày hiệu lực là sự thật (mã HNX không chuyển vẫn ghi HNX): ưu tiên sàn của phiên đó.
+        const lastDay = (await store.getMarketDailyDates().catch(() => [])).at(-1);
+        const actual = new Map();
+        if (lastDay && EXCHANGE_TRANSITIONS.some((t) => lastDay >= t.effective)) {
+          for (const r of await store.getMarketDailyByDate(lastDay).catch(() => [])) if (r?.symbol && r.exchange) actual.set(r.symbol, r.exchange);
+        }
         let fixed = 0;
         const tickers = doc.tickers.map((u) => {
-          const ex = exchangeOnDate(u.exchange, last, date);
+          const ex = actual.get(u.ticker) ?? exchangeOnDate(u.exchange, last, date);
           if (ex === u.exchange) return u;
           fixed++;
           return { ...u, exchange: ex };
@@ -347,7 +365,8 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       if (!latest || !ctx || ctx.dataAsOf !== latest.dataAsOf || !coreDoc?.tickers?.length) return { skipped: "NO_SCAN" };
       if (latest.extended?.items?.length && !latest.extended.error) return { skipped: "DONE", size: latest.extended.size };
       let extDoc = (await store.getKv(KV.universeExt))?.value;
-      if (!extDoc?.tickers?.length) {
+      // Bản mở rộng cũ hơn danh sách chính (dừng giữa lần dựng Chủ nhật) -> dựng lại theo danh sách chính hiện tại.
+      if (!extDoc?.tickers?.length || (coreDoc.builtAt && extDoc.builtAt && extDoc.builtAt < coreDoc.builtAt)) {
         const { sessions } = universeConfig();
         const d20 = (await store.getMarketDailyDates()).filter((d) => d <= latest.dataAsOf).slice(-sessions);
         if (d20.length < sessions) return { skipped: "NO_DAILY" };
@@ -360,7 +379,9 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       const fa = await jobs.refreshFundamentals({ only: new Set((extDoc?.tickers ?? []).map((u) => u.ticker)) }).catch(() => null);
       const dates = (await store.getMarketDailyDates()).filter((d) => d <= latest.dataAsOf).slice(-HISTORY_SESSIONS);
       const foreignNetBuySet = topForeignNetBuy(await store.getMarketDailyByDate(latest.dataAsOf));
-      const extended = await scoreExtended({ core: new Set(coreDoc.tickers.map((u) => u.ticker)), dates, context: ctx, foreignNetBuySet });
+      // Trạng thái sự kiện tính tại thời điểm của lần quét (không phải lúc chạy bù) -> cùng điểm sự kiện với bảng.
+      const at = Date.parse(ctx.computedAt ?? latest.generatedAt);
+      const extended = await scoreExtended({ core: new Set(coreDoc.tickers.map((u) => u.ticker)), dates, context: ctx, foreignNetBuySet, at: Number.isFinite(at) ? at : now() });
       const cur = (await store.getKv(KV.latest))?.value;
       if (cur?.generatedAt !== latest.generatedAt) return { skipped: "RESCANNED" }; // lần quét mới đã ghi trong lúc chấm
       await store.setKv(KV.latest, { ...cur, extended });
@@ -391,7 +412,14 @@ export function createScannerJobs(service, { now = Date.now, fetchDay = fetchMar
       await store.setKv(KV.universe, value);
       await jobs.applyExchangeTransitions().catch(() => null);
       let extCount;
-      if (tiers()) extCount = (await saveExtendedTier({ ranked, rows, dates, core: tickers, builtAt: value.builtAt, sectors, names: tradingView.names, taxonomy })).length;
+      if (tiers()) {
+        const ext = await saveExtendedTier({ ranked, rows, dates, core: tickers, builtAt: value.builtAt, sectors, names: tradingView.names, taxonomy });
+        extCount = ext.length;
+        // Mã mới vào bậc Mở rộng chưa có BCTC: nạp ngay (không chờ thứ Bảy) để lần quét thứ Hai có FA.
+        const have = await store.getFundamentals(ext.map((t) => t.ticker));
+        const missing = new Set(ext.map((t) => t.ticker).filter((t) => !have.get(t)));
+        if (missing.size) await jobs.refreshFundamentals({ only: missing }).catch(() => null);
+      }
       return {
         ...(extCount !== undefined ? { ext: extCount } : {}),
         total: tickers.length,
@@ -533,6 +561,8 @@ export const SCANNER_SCHEDULE = [
   { name: "refreshFundamentals", at: "09:00", weekdays: [6] },
   { name: "buildUniverse", at: "20:00", weekdays: [0] },
   { name: "applyExchangeTransitions", at: "06:00", tradingDayOnly: false },
+  // Bù bậc Mở rộng nếu lần quét thiếu (khởi động bị hoãn trong phiên yên tĩnh); đã có thì trả DONE ngay.
+  { name: "extendScan", at: "16:30", tradingDayOnly: false },
   { name: "backfillMarketDaily", at: "02:30", tradingDayOnly: false },
 ];
 

@@ -98,6 +98,9 @@ export function geminiSession(genModel, history = []) {
         contents.push(turn, { role: "model", parts: raw.filter((p) => !isEmptyText(p)) });
         return resp;
       });
+      // Stream hỏng ("Failed to parse stream"): người đọc stream nhận lỗi trước và không bao giờ await `response` -> promise bị từ chối
+      // không ai bắt làm Node thoát tiến trình (Gateway khởi động lại vòng tròn 18/12). Đánh dấu đã xử lý; ai await vẫn nhận lỗi.
+      response.catch(() => {});
       return { stream: tee(), response };
     },
   };

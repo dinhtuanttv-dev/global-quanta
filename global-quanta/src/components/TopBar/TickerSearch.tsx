@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore';
 import { useSieuQuetScanner } from '../../hooks/useSieuQuetScanner';
+import { useMarketFeatures } from '../../hooks/useMarketFeatures';
 import { describeFeedStatus, FEED_TONE_COLOR, isMarketGatewayEnabled } from '../../services/marketDataClient';
 
 const TICKER_RE = /^[A-Z][A-Z0-9]{2,5}$/;
@@ -14,7 +15,10 @@ const TICKER_RE = /^[A-Z][A-Z0-9]{2,5}$/;
 export function TickerSearch() {
   const focusTickerInScanner = useAppStore((s) => s.focusTickerInScanner);
   const selectTicker = useAppStore((s) => s.selectTicker);
-  const { items } = useSieuQuetScanner();
+  const { items: coreItems, extendedItems } = useSieuQuetScanner();
+  // Bậc Mở rộng (FEATURE_UNIVERSE_TIERS): cùng danh sách với bảng Siêu Quét, để mã mở rộng được coi là "trong danh sách".
+  const universeTiers = useMarketFeatures().universeTiers;
+  const items = useMemo(() => (universeTiers && extendedItems?.length ? [...coreItems, ...extendedItems.filter((e) => !coreItems.some((c) => c.ticker === e.ticker))] : coreItems), [universeTiers, coreItems, extendedItems]);
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
   const [cursor, setCursor] = useState(0);

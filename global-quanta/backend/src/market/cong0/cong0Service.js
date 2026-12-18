@@ -54,7 +54,9 @@ export function part2Hits(docs, asOf) {
 export function toCong0Bars(bars, mark = null) {
   // Mã đã chuyển sàn (mark = { symbol, exchange, moved }): nến trước ngày hiệu lực ghi sàn nguồn để biên độ trần/sàn đúng sàn lúc đó.
   const m = mark?.moved?.get?.(mark.symbol);
-  const prior = m && mark.exchange && m.from !== mark.exchange ? m : null;
+  // Mã ngoài danh sách (không biết sàn hiện tại) mà có trong danh sách đã chuyển -> sàn hiện tại là sàn đích.
+  const current = mark?.exchange ?? (m ? m.to : undefined);
+  const prior = m && current && m.from !== current ? m : null;
   return bars.filter((b) => !b.partial && b.close > 0).map((b) => ({
     date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0,
     ...(b.closeNominal > 0 ? { closeNominal: b.closeNominal, highNominal: b.highNominal, lowNominal: b.lowNominal } : {}),
@@ -68,7 +70,7 @@ export async function loadMovedSymbols(store) {
   const out = new Map();
   try {
     const v = (await store.getKv("exchange:moved"))?.value ?? {};
-    for (const [effective, t] of Object.entries(v)) for (const s of t?.symbols ?? []) out.set(s, { from: t.from, effective });
+    for (const [effective, t] of Object.entries(v)) for (const s of t?.symbols ?? []) out.set(s, { from: t.from, to: t.to, effective });
   } catch { /* không có danh sách -> như trước */ }
   return out;
 }

@@ -286,7 +286,9 @@ router.get("/scanner", handle(async (req, res) => {
     return;
   }
   res.set("Cache-Control", "public, max-age=60");
-  res.json({ ...doc, items: attachStructureRr(doc.items ?? [], await structureSummaryOrNull(rt)), validation: SCANNER_VALIDATION });
+  // Bậc Mở rộng chỉ trả khi cờ đang bật (tắt cờ sau khi từng bật: y như trước ngay, không chờ lần quét mới).
+  const { extended, ...rest } = doc;
+  res.json({ ...rest, ...(extended && rt.features?.universeTiers ? { extended } : {}), items: attachStructureRr(doc.items ?? [], await structureSummaryOrNull(rt)), validation: SCANNER_VALIDATION });
 }));
 // Bộ lọc kỹ thuật độc lập của tab TA VN-Index (CAMSLIM Cup & Handle, Base Breakout) — xem strategies/technicalFilters.js.
 // SEPA SP6: cảnh báo phá vỡ trong phiên cho mã SEPA đang chờ pivot (KV strategies:sepa + quotes trong phiên).

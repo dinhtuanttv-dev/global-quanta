@@ -58,6 +58,8 @@ export async function runChatGemini(o) {
       announced.add(cur);
       o.emit({ type: "notice", notice: `Mô hình Gemini ${primary} đang quá tải — câu trả lời do ${cur} thực hiện.` });
     }
+    // Stream lỗi giữa chừng thì `res.response` cũng bị từ chối mà không ai chờ -> phải đánh dấu đã xử lý (không làm chết tiến trình).
+    res.response?.catch?.(() => {});
     for await (const chunk of res.stream) {
       let t = "";
       try { t = chunk.text(); } catch { t = ""; }
