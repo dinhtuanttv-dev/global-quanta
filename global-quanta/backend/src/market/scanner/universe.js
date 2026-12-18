@@ -66,6 +66,42 @@ export function buildUniverse({ ranked, pinned, sectors, names = new Map(), taxo
   }));
 }
 
+/**
+ * Bậc Mở rộng (T-044, FEATURE_UNIVERSE_TIERS): mã thanh khoản trung bình ngoài danh sách chính — GTGD TB phiên ≥ `floor` (mặc định
+ * 0,3 tỷ) nhưng chưa vào danh sách chính, có giao dịch ≥ `minSessions`/`sessions` phiên. Danh sách chính KHÔNG đổi.
+ */
+export function extendedTierConfig() {
+  const floor = Number(process.env.SCANNER_EXT_MIN_AVG_VALUE) || 3e8;
+  const minSessions = Number(process.env.SCANNER_EXT_MIN_SESSIONS) || 18;
+  const max = Number(process.env.SCANNER_EXT_MAX) || 200;
+  return { floor, minSessions, max };
+}
+
+/** Số phiên có giao dịch (giá trị khớp > 0) của từng mã. */
+export function tradedSessions(rows) {
+  const n = new Map();
+  for (const r of rows) if ((r.value || 0) > 0) n.set(r.symbol, (n.get(r.symbol) ?? 0) + 1);
+  return n;
+}
+
+/**
+ * @param {{ ranked: {symbol,exchange,avgValue}[], core: Set<string>, traded: Map<string,number>, floor: number, minSessions: number, max: number,
+ *   sectors?: Map, names?: Map, taxonomy?: Map }} p
+ */
+export function buildExtendedTier({ ranked, core, traded, floor, minSessions, max, sectors = new Map(), names = new Map(), taxonomy = new Map() }) {
+  const out = [];
+  for (const r of ranked) {
+    if (r.avgValue < floor || out.length >= max) break;
+    if (core.has(r.symbol) || (traded.get(r.symbol) ?? 0) < minSessions) continue;
+    out.push({
+      ticker: r.symbol, exchange: r.exchange, avgValue20: Math.round(r.avgValue), pinned: false, tier: "ext",
+      sector: sectors.get(r.symbol) ?? "Khac", name: names.get(r.symbol) ?? null,
+      industry: taxonomy.get(r.symbol)?.industry ?? "Khác", sectorGroup: taxonomy.get(r.symbol)?.group ?? "Khác",
+    });
+  }
+  return out;
+}
+
 // ---------- Nguồn ngành (theo thứ tự ưu tiên tăng dần) ----------
 
 /** TradingView (API công khai không chính thức) — CHỈ dùng làm nhãn ngành dự phòng. */

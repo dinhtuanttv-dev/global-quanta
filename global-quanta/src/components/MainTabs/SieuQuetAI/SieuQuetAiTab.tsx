@@ -56,7 +56,14 @@ export default function SieuQuetAiTab({ filters, onOpenMarket, handledFocus, han
   /** Nonce đã xử lý của lệnh tìm mã / chọn ngành — giữ ở tầng chứa để đổi qua lại tab con không xử lý lại lệnh cũ. */
   handledFocus: MutableRefObject<number | null>; handledSector: MutableRefObject<number | null>;
 }) {
-  const { indexState, items, isLoading, error, dataAsOf, generatedAt, usedSource, universeSize, validation } = useSieuQuetScanner();
+  const { indexState, items: coreItems, extendedItems, isLoading, error, dataAsOf, generatedAt, usedSource, universeSize, validation } = useSieuQuetScanner();
+  // Bậc Mở rộng (FEATURE_UNIVERSE_TIERS): chỉ tab này gộp thêm; các tab khác đọc danh sách chính như cũ.
+  const universeTiers = useMarketFeatures().universeTiers;
+  const items = useMemo(() => {
+    if (!universeTiers || !extendedItems?.length) return coreItems;
+    const have = new Set(coreItems.map((i) => i.ticker));
+    return [...coreItems, ...extendedItems.filter((i) => !have.has(i.ticker))];
+  }, [universeTiers, coreItems, extendedItems]);
   const [expandedTicker, setExpandedTicker] = useState<string | null>(null);
   const toggleRow = useCallback((ticker: string) => setExpandedTicker((cur) => (cur === ticker ? null : ticker)), []);
   // Bảng là nơi chọn mã chính của trang: bấm một lần -> Action Center, Radar, tab CF… theo mã này.

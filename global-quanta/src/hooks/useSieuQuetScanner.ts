@@ -61,6 +61,8 @@ export interface SieuQuetStockItem {
   sectorGroup?: string | null;
   /** Danh mục tự chọn: false = mã ngoài universe, được chấm theo bối cảnh của lần quét. */
   inUniverse?: boolean;
+  /** "ext" = bậc Mở rộng (FEATURE_UNIVERSE_TIERS), chấm cùng bối cảnh của danh sách chính. */
+  tier?: "ext";
 }
 
 export type ScannerSource = "gateway" | "projectA";
@@ -84,6 +86,8 @@ interface ScannerResponse {
   indexState: SieuQuetIndexState | null; items: SieuQuetStockItem[]; totalCount: number;
   meta?: { universeSize?: number; universeBuiltAt?: string; skipped?: unknown[]; priceBasis?: Record<string, number> };
   validation?: ScannerValidation;
+  /** Bậc Mở rộng (chỉ có khi Gateway bật FEATURE_UNIVERSE_TIERS). */
+  extended?: { size?: number; builtAt?: string | null; items?: SieuQuetStockItem[] };
 }
 
 /**
@@ -105,6 +109,8 @@ async function fetchScanner(): Promise<ScannerResponse & { usedSource: ScannerSo
 // SIEU QUET AI - doc du lieu THAT (Confluence Engine + Scoring, da port
 // tu Python + nuoi bang VN-Index that/Yahoo/VCI) tu Database, cap nhat
 // dinh ky boi Cron Job sieu-quet-scan (1 lan/ngay).
+const EMPTY_ITEMS: SieuQuetStockItem[] = [];
+
 export function useSieuQuetScanner() {
   const { data, error, isLoading, mutate } = useSWR(["sieu-quet-scanner", scannerSource()], fetchScanner, {
     refreshInterval: 30 * 60 * 1000,
@@ -115,6 +121,7 @@ export function useSieuQuetScanner() {
   return {
     indexState: data?.indexState ?? null,
     items: data?.items ?? [],
+    extendedItems: data?.extended?.items ?? EMPTY_ITEMS,
     generatedAt: data?.generatedAt ?? null,
     dataAsOf: data?.dataAsOf ?? null,
     usedSource: data?.usedSource ?? null,
