@@ -1,0 +1,40 @@
+# T-066 · Kết quả giai đoạn 0 và phần đầu giai đoạn 1 (20/12/2026)
+
+Mô tả, chưa kiểm định. Sau cờ `FEATURE_INSIGHT_MAP` (mặc định tắt; cần `FEATURE_PRING_INSIGHT_V2`). Cờ tắt: không có trường `map`, giao diện y như trước. Yêu cầu của người dùng: **tích hợp mọi mô hình, không ẩn**: mô hình chưa đối chiếu vẫn hiện, mang nhãn "chưa đối chiếu".
+
+## Đã làm
+
+| PR trong kế hoạch | Việc | Trạng thái |
+|---|---|---|
+| PR 0 | Đo nền Gateway (đã merge #648). Insight mã mới ≈ 3,2 s phía máy chủ, trong đó nạp dữ liệu (`prepare`) ≈ 1,1–1,4 s **hai lần**, `notes` ≈ 1,2–1,4 s, tính (`cpu`) chỉ 0,2–0,4 s | Xong, đã triển khai |
+| PR 0b (mới) | Dùng chung MỘT lần nạp chuỗi giữa Insight và `patternDetail` trong cùng một yêu cầu (`strategies/onceSeries.js`) | Xong, **chưa đo trên Gateway** (cần `railway up`) |
+| PR 1 | Sửa lỗi nhỏ (đã merge #648) | Xong |
+| PR 2 | `MapItemV1` + `validatePIT` + bộ chuyển Pring (`pring/mapItem.js`), `oracleCoverage.js`, cờ `FEATURE_INSIGHT_MAP`, trường `map` trong route | Xong |
+| PR 3 | Bộ đối chiếu bằng chuỗi giả lập có đáp án cho **đỉnh/đáy đôi và chữ nhật** (`test/pringOracle.test.js`): ca dương, 5+2 ca suýt đạt, phát lại tiền tố mọi t, kiểm đột biến 7/7, ca nến mơ hồ N1 | Xong, hai họ |
+| PR 3b | Gắn nhãn tay mù (2 người, 120 biểu đồ) | **Chưa làm: cần người gắn nhãn** |
+| PR 4 (một phần) | Nhãn "chưa rõ hướng" cho mô hình hai chiều chưa phá vỡ; nhãn "khớp engine" / "chưa đối chiếu" trên thẻ, danh sách và chart; mô hình hai chiều không còn được ưu tiên như "tiếp diễn" khi chọn mô hình chính | Xong cho Pring, khung D và W (W luôn "chưa đối chiếu") |
+
+## Kiểm ngược trên dữ liệu thật (snapshot cắt 2024-12-31, 60 mã đầu)
+
+| Phép kiểm | Công cụ | Kết quả |
+|---|---|---|
+| `MapItemV1` qua `validatePIT` (D và W) | `pr2-check.mjs` | 720 mục, **0 vi phạm** |
+| Mô hình hai chiều chưa phá vỡ ghi "tiếp diễn" | `pr2-check.mjs` | **0/14** (14 mục ghi "chưa rõ hướng") |
+| Thêm trường `bidirectional` có đổi đầu ra engine? | băm `scanPatterns` (bỏ trường mới) trên mã main và mã mới | **Trùng** (`62e1398e…`) |
+| Phát lại tiền tố trên dữ liệu thật, mọi loại mô hình | `oracle-real.mjs` | 55 chuỗi, 1.650 điểm kiểm, **1 khác biệt** (xem dưới) |
+| Nhãn bằng chứng trên 720 mục | `pr2-check.mjs` | **6 "khớp engine", 714 "chưa đối chiếu"** |
+
+## Phát hiện và cách xử lý
+
+1. **Nhìn trước ở ô khối lượng (đã chứng minh trên dữ liệu thật).** `patterns.js:48` đọc `meanVol(S, b.i-3, b.i+3)` (3 nến SAU đỉnh/đáy 2). CDC ngày 15/11/2024: đỉnh 2 cách t một nến, kết quả khác giữa chuỗi đầy đủ và chuỗi cắt. Khác biệt **chỉ ở trường `checks`** (`vol12`); điểm số, thứ hạng, hình học, mức giá, trạng thái không đổi; `MapItemV1` không mang `checks` nên không bị. Trên Gateway thời gian thực kết quả là bản "cắt" (không có dữ liệu → `ok:false`), nên có thể ghi sai thất bại khi đỉnh 2 mới xuất hiện. `checks` còn đi vào chất lượng mẫu (sao Form-Fit, `patternQuality.js:18`) và `checksOk`.
+   - **Không sửa engine:** công thức bộ lọc đã khoá. Đề xuất sửa (cần quyết định riêng và cờ): kẹp cửa sổ tại `min(b.i+3, b.ci)`. Test đặc tả hành vi hiện tại đã thêm (`pringOracle.test.js`), nêu rõ chỉ `checks` đổi.
+2. **Nến mơ hồ N1 (tái hiện bằng chuỗi giả lập).** Cùng một nến: `lifecycle` ra FAILED, chuỗi Insight ra TARGET1, dấu ✓ ra không có. Đã có test đặc tả; trên dữ liệu thật 0/156 ca (T-066 M2). Chưa thống nhất.
+3. **Pivot ảo ở nến đầu chuỗi.** Zigzag coi nến 0 là pivot nên trên chuỗi ngắn có thể sinh "tam giác tăng" ôm cả đầu chuỗi. Với 750 nến không ảnh hưởng (M1). Bộ đối chiếu đặt hộp chữ nhật bắt đầu tại nến 0 để tránh.
+4. **Độ phủ đối chiếu rất mỏng:** 3 loại trong 26, khung ngày. 714/720 mục là "chưa đối chiếu". Đây là con số thật của giai đoạn này; mở rộng theo từng họ ở các PR sau.
+5. **Kiểm đột biến phát huy tác dụng:** lần đầu chỉ bắt 4/7 (bộ kiểm chưa cách ly đúng điều kiện), sau khi sửa bộ sinh bắt 7/7.
+
+## Chưa làm trong gói này (theo kế hoạch)
+- Bộ đối chiếu cho 23 loại Pring còn lại và khung tuần; PR 3b nhãn tay.
+- Làm tròn bước giá cho mức giao dịch (cần nguồn sàn của mã, HNX→HOSE 28/12); `isPartialWeek` theo lịch sàn (đổi Bộ lọc, cần cờ).
+- Nhãn trên chart theo pixel (PR 7) và kiểm điện thoại.
+- Giai đoạn 2 (CAN SLIM, IHS, Base, SEPA, Hợp lưu, Wyckoff Pro, PA, SMC, MTF, Cổng 0, Chu kỳ) và giai đoạn 3 (dải mức giá, bảng bất đồng, lịch sử theo ngày).

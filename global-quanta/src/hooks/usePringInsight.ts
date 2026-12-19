@@ -38,6 +38,8 @@ export interface PringInsightDoc {
   weekly?: WeeklyForecast | null;
   /** T-060 PI-3a: hình mô hình khung ngày (cờ v2). */
   geometry?: InsightGeometry;
+  /** T-066 PR2: bản đồ mức giá MapItemV1 (cờ FEATURE_INSIGHT_MAP). Không có khi cờ tắt. */
+  map?: { v: number; items: { id: string; tf: "D" | "W"; direction: "up" | "down" | "unclear"; evidence: { level: "unverified" | "engine-match"; note: string } }[] };
 }
 export interface BreadthDay { date: string; n: number; br: number; chg10: number | null }
 export interface Breadth {

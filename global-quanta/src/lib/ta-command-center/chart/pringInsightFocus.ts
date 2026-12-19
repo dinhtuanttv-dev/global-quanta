@@ -32,7 +32,8 @@ function best(patterns: readonly PringInsightShape[], rank: (p: PringInsightShap
 export function selectInsightPattern(patterns: readonly PringInsightShape[], focusKey: string | null = null) {
   const focused = focusKey == null ? null : patterns.find((p) => p.key === focusKey);
   return focused ?? best(patterns, (p) => {
-    const continuation = p.role === "continuation";
+    // T-066 PR4: mô hình hai chiều chưa phá vỡ ("chưa rõ hướng", chỉ có khi Gateway bật FEATURE_INSIGHT_MAP) KHÔNG được coi là tiếp diễn.
+    const continuation = p.role === "continuation" && p.unclear !== true;
     if (p.kind === "forming") return continuation && p.scenario != null ? 0 : 2;
     return continuation ? 1 : 3;
   });

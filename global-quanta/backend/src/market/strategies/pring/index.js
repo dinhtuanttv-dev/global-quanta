@@ -28,6 +28,7 @@ function serialize(S, t, g, lc, ev, pl) {
   return {
     type: g.type, label: TYPE_VI[g.type] ?? g.type, family: g.family, familyLabel: FAMILY_VI[g.family], subLabel: g.label2 ?? null,
     dir: g.dir > 0 ? "bull" : "bear", role: g.role, degree: g.degree ?? "intermediate",
+    bidirectional: Boolean(g.bidirectional), // T-066 PR2: chữ nhật / tam giác đối xứng chưa phá vỡ -> chưa biết hướng (chỉ thêm trường)
     state: lc.state, stateLabel: STATE_VI[lc.state], score: ev.score,
     startDate: S.date[g.startIdx], endDate: S.date[g.endIdx], width: g.endIdx - g.startIdx,
     heightPct: Math.expm1(g.height) * 100,

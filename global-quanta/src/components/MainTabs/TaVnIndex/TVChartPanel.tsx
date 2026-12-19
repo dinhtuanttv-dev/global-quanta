@@ -95,6 +95,7 @@ import { cupKeyOf, ihsKeyOf, milestonesOf, noteIdFromKey, patternKeyOf, type Mil
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
 import { InsightAlertBar, InsightHeader } from "./smartnote/PatternInsightBar";
 import { toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
+import { attachMapEvidence } from "../../../lib/ta-command-center/chart/insightMap";
 import { insightPatternScene, isDrawingInsight, type InsightView } from "../../../lib/ta-command-center/chart/pringInsightFocus";
 import { structure3Levels, structure3Markers, structure3SceneItems, structure3TfFor, type StructureMode } from "../../../lib/ta-command-center/chart/structure3Scene";
 import { useStructureSummary } from "../../../hooks/useStructure";
@@ -1013,8 +1014,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // T-062: chỉ chế độ Mô hình dựng hình Insight. D có thêm cấu trúc tuần ở nền.
   const pringInsightScene = useMemo(() => {
     if (pringInsightV2 !== true || insightView.mode !== "pattern" || !activeInsightDoc) return null;
-    return insightPatternScene(currentBars, timeframe, activeInsightDoc.geometry?.patterns ?? [],
-      activeInsightDoc.weekly?.geometry?.patterns ?? [], insightView.key,
+    return insightPatternScene(currentBars, timeframe, attachMapEvidence(activeInsightDoc.geometry?.patterns ?? [], activeInsightDoc.map, "D"),
+      attachMapEvidence(activeInsightDoc.weekly?.geometry?.patterns ?? [], activeInsightDoc.map, "W"), insightView.key,
       { daily: activeInsightDoc.geometry?.dataAsOf, weekly: activeInsightDoc.weekly?.geometry?.dataAsOf });
   }, [pringInsightV2, insightView, activeInsightDoc, currentBars, timeframe]);
 

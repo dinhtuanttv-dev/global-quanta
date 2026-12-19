@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(path.resolve("backend/package.json"));
 const { chromium } = require("playwright");
 const { pringInsightDetail } = await import(pathToFileURL(path.resolve("backend/src/market/strategies/pring/insightTask.js")).href);
+const { toMapItems } = await import(pathToFileURL(path.resolve("backend/src/market/strategies/pring/mapItem.js")).href);
 
 const BASE = process.argv[2] || "http://localhost:4331";
 const OUT = process.argv[3] || null;
@@ -46,6 +47,7 @@ async function run(viewport, tag) {
         const doc = await r.json();
         doc.geometry = localDoc.geometry;
         if (doc.weekly && localDoc.weekly) doc.weekly.geometry = localDoc.weekly.geometry;
+        if (process.env.E2E_MAP === "1") doc.map = { v: 1, items: [...toMapItems(localDoc.geometry, { tf: "D" }), ...toMapItems(localDoc.weekly?.geometry, { tf: "W" })] }; // T-066 PR4: như Gateway bật FEATURE_INSIGHT_MAP
         return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(doc) });
       }
       await route.fulfill({ response: r, headers: { ...r.headers(), ...cors } });
