@@ -1174,11 +1174,11 @@ let flowPressure = null;
 router.get("/flow-pressure/:symbol", handle(async (req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "flowPressure")) return;
-  flowPressure ??= createFlowPressureService({ store: rt.store });
+  flowPressure ??= createFlowPressureService({ store: rt.store, band: rt.features?.flowBand === true });
   const symbol = String(req.params.symbol ?? "").toUpperCase();
   const date = typeof req.query.date === "string" && req.query.date ? req.query.date.slice(0, 10) : null;
   // Dữ liệu chỉ đổi sau job 16:00: đệm 5 phút theo (mã, ngày chọn).
-  const data = await rt.service.cache.wrap(`flow-pressure:${symbol}:${date ?? "latest"}`, 5 * 60_000, () => flowPressure.get({ symbol, date }));
+  const data = await rt.service.cache.wrap(`flow-pressure:${symbol}:${date ?? "latest"}${rt.features?.flowBand ? ":b" : ""}`, 5 * 60_000, () => flowPressure.get({ symbol, date }));
   res.set("Cache-Control", "private, max-age=120");
   res.json(data);
 }));

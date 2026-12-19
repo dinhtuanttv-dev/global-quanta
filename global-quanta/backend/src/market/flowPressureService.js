@@ -12,6 +12,7 @@ import { bucketLayout } from "./flowBuckets.js";
 import { decodeSlots, computeStates, directionFlips, STATE_LABELS, SLOT_RECON_TOLERANCE, LOCK_SHARE } from "./flowPressure.js";
 import { fractionAt } from "./strategies/intradayVolumeCurve.js";
 import { minutesElapsedAt } from "./strategies/sepa/intraday.js";
+import { bandFor, BAND_KV } from "./research/flowBand.js";
 
 export const LANE_SESSIONS = 60;
 export const PROFILE_SESSIONS = 20;
@@ -62,7 +63,7 @@ const atcSlot = (layout) => layout.findIndex((s) => s?.phase === "ATC");
  * Dựng phản hồi từ các phiên đã giải mã (cũ -> mới). Hàm thuần.
  * @param {{ symbol: string, fps: any[], date?: string|null, curves?: Record<string, any>|null }} p
  */
-export function buildPressureView({ symbol, fps, date = null, curves = null }) {
+export function buildPressureView({ symbol, fps, date = null, curves = null, band = null }) {
   const list = fps.filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
   const lane = list.slice(-LANE_SESSIONS).map((fp) => {
     const priors = list.filter((p) => p.date < fp.date);
@@ -77,6 +78,8 @@ export function buildPressureView({ symbol, fps, date = null, curves = null }) {
       buyPress: ok ? states.filter((s) => s?.state === "BUY_PRESS").length : null,
       sellPress: ok ? states.filter((s) => s?.state === "SELL_PRESS").length : null,
       locked: states.some((s) => s?.state === "UNKNOWN"),
+      // ĐĐ PR 9 (FEATURE_FLOW_BAND): dải sai số 80% của tỷ lệ BVC; Lee–Ready = ĐO, không dải. Cờ tắt: không có trường này.
+      ...(band ? { band: ok ? bandFor(band, { method: fp.method, exchange: fp.exchange, ratio: sessionRatio(fp) }) : { status: "UNCALIBRATED", band: null, cell: null, reason: "Phiên lệch số sàn." } } : {}),
     };
   });
   const target = (date ? list.find((p) => p.date === date) : list.at(-1)) ?? null;
@@ -84,6 +87,8 @@ export function buildPressureView({ symbol, fps, date = null, curves = null }) {
     symbol, asOf: list.at(-1)?.date ?? null, sessions: lane,
     detail: target ? buildDetail(target, list.filter((p) => p.date < target.date), curves) : null,
     stateLabels: STATE_LABELS,
+    ...(band ? { bandInfo: { version: band.version ?? null, asOf: band.asOf ?? null, level: band.level ?? 0.8, samples: band.samples ?? 0,
+      cells: Object.fromEntries(Object.entries(band.cells ?? {}).map(([k, c]) => [k, { n: c.n, tests: c.tests, coverage: c.coverage, status: c.status, reason: c.reason ?? null }])) } } : {}),
     labels: {
       volume: "THẬT (KL nến phút, đối soát với KL khớp sàn)",
       ratio: "ƯỚC LƯỢNG (BVC) hoặc ĐO (Lee–Ready trên tick) theo phương pháp của từng phiên",
@@ -133,7 +138,7 @@ function buildDetail(fp, priorsAll, curves) {
 }
 
 /** Dịch vụ cho route: đọc ≤ 120 phiên có khung của một mã + đường cong F(m) của sàn (KV watchlist:curves, nếu có). */
-export function createFlowPressureService({ store }) {
+export function createFlowPressureService({ store, band = false }) {
   return {
     async get({ symbol: raw, date = null }) {
       const symbol = canonicalSymbol(raw);
@@ -142,7 +147,9 @@ export function createFlowPressureService({ store }) {
       const rows = await store.selectRows("market_flow_daily", { eq: { symbol }, select: "trading_date,slots", order: "trading_date.desc", limit: READ_ROWS });
       const fps = rows.map((r) => decodeSlots(r.trading_date, r.slots)).filter(Boolean);
       const curves = (await store.getKv("watchlist:curves").catch(() => null))?.value?.curves ?? null;
-      return buildPressureView({ symbol, fps, date, curves });
+      // Cờ bật nhưng job chưa chạy: dải rỗng -> mọi phiên BVC "chưa hiệu chuẩn" (không im lặng bỏ dải).
+      const cal = band ? ((await store.getKv(BAND_KV).catch(() => null))?.value ?? { cells: {} }) : null;
+      return buildPressureView({ symbol, fps, date, curves, band: cal });
     },
   };
 }

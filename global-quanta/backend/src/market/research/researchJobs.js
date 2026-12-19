@@ -60,14 +60,17 @@ export const flowFromRow = (r) => ({
   ...(r.defs_version ? { defsVersion: r.defs_version, exchange: r.exchange ?? null, bvcDelta: num(r.bvc_delta) } : {}),
   // Khung áp lực (migration 20261219000200): chỉ có khi dòng được ghi lúc FEATURE_FLOW_PRESSURE bật.
   ...(r.slots ? { slots: r.slots } : {}),
+  // Độ phủ tick (migration 20261219000400): chỉ có khi dòng được ghi lúc FEATURE_FLOW_BAND bật.
+  ...(r.tick_coverage !== undefined && r.tick_coverage !== null ? { tickCoverage: num(r.tick_coverage) } : {}),
 });
-const flowToRow = (symbol, f, features) => ({
+const flowToRow = (symbol, f, features, { band = false } = {}) => ({
   symbol, trading_date: f.date, method: f.method, close: f.close, ref_price: f.refPrice, volume: f.volume,
   continuous_volume: f.continuousVolume, delta: f.delta, large_delta: f.largeDelta, small_delta: f.smallDelta,
   ret: f.ret, minute_p95: f.minuteP95, features: features ?? f.features ?? null, updated_at: new Date().toISOString(),
   // Cờ tắt: dòng không có defsVersion nên không gửi cột mới (bảng chưa migration vẫn ghi được, y như main).
   ...(f.defsVersion ? { defs_version: f.defsVersion, exchange: f.exchange ?? null, bvc_delta: f.bvcDelta ?? null } : {}),
   ...(f.slots ? { slots: f.slots } : {}),
+  ...(band && f.defsVersion && f.tickCoverage !== undefined ? { tick_coverage: f.tickCoverage } : {}),
 });
 
 /**
@@ -147,6 +150,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
     const flags = readFeatureFlags();
     const ledger = flags.flowLedger; // Sổ phiên: giờ phiên theo sàn và ngày, defs_version, bvc_delta
     const pressure = ledger && flags.flowPressure; // ĐĐ PR 2: lưu khung áp lực vào market_flow_daily.slots
+    const band = ledger && flags.flowBand; // ĐĐ PR 9: ghi độ phủ tick để hiệu chuẩn dải sai số
     const slotsRecon = { OK: 0, MISMATCH: 0, MISSING: 0 };
     const heap0 = process.memoryUsage().heapUsed;
     // Giới hạn số mã lưu khung (mặc định: cả universe). Ước tính ~370 B/phiên; đặt FLOW_PRESSURE_MAX_SYMBOLS nếu dung lượng đo được vượt mục tiêu.
@@ -214,7 +218,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
           ...(ledger ? { exchangeByDate: exchangeByDate(daily, grouped.map((g) => g.date)) } : {}),
         });
         addSlots(symbol, flow, grouped, daily, ticks);
-        if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
+        if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f, undefined, { band })), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
         await writeLedger(symbol, grouped, daily, flow);
         sessions += flow.length;
@@ -240,7 +244,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
           ...(ledger ? { exchangeByDate: exchangeByDate(daily, grouped.map((g) => g.date)) } : {}),
         });
         addSlots(symbol, flow, grouped, daily, ticks);
-        if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
+        if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f, undefined, { band })), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
         await writeLedger(symbol, grouped, daily, flow);
         gapSessions += flow.length;

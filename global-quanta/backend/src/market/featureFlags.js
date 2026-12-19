@@ -42,17 +42,20 @@
 //   FEATURE_BOOK_RECORDER=1 Sổ lệnh tóm tắt theo phút (T-065 ĐĐ PR 6): StreamHub gom dư mua / dư bán 3 bước giá, mất cân bằng, số lần giá
 //                      tốt nhất bị ăn hết, hàng chờ trần / sàn cho mã đang có tick (≤ BOOK_RECORDER_MAX_SYMBOLS = 50), ghi market_book_minutes
 //                      mỗi 5 phút, dọn sau RESEARCH_TICK_KEEP_DAYS; route /api/market/book-minutes/:symbol. Tắt: không gom, không ghi, route 404.
+//   FEATURE_FLOW_BAND=1 Dải sai số 80% cho tỷ lệ chủ động BVC (T-065 ĐĐ PR 9): ghi độ phủ tick của phiên (cột tick_coverage), job 21:50
+//                      hiệu chuẩn sai số BVC − Lee–Ready trên phiên phủ tick ≥ 90%, kiểm walk-forward; làn Áp lực vẽ dải hoặc ghi "chưa hiệu
+//                      chuẩn". Cần FEATURE_FLOW_LEDGER + FEATURE_FLOW_PRESSURE và migration 20261219000400. Tắt: y như main.
 //   FEATURE_STREAM_BATCH=1 (T-042 L4): luồng phiên có batch=1 -> gom quote 100 ms thành `quotes` [..], chỉ trường đổi, backpressure. Tắt: như main.
 // Đổi giá trị rồi khởi động lại. Dữ liệu cũ trên đĩa / KV không bị xoá.
-export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE", streamSession: "FEATURE_STREAM_SESSION", streamBatch: "FEATURE_STREAM_BATCH", universeTiers: "FEATURE_UNIVERSE_TIERS", pringInsight: "FEATURE_PRING_INSIGHT", pringLedger2: "FEATURE_PRING_LEDGER2", pringRegistry: "FEATURE_PRING_REGISTRY", taFlowCenter: "FEATURE_TA_FLOW_CENTER", taFlowState: "FEATURE_TA_FLOW_STATE", pringInsightV2: "FEATURE_PRING_INSIGHT_V2", flowLedger: "FEATURE_FLOW_LEDGER", flowPressure: "FEATURE_FLOW_PRESSURE", bookRecorder: "FEATURE_BOOK_RECORDER" });
+export const FEATURE_ENV = Object.freeze({ cong0: "FEATURE_CONG0", cycle3d: "FEATURE_CYCLE3D", journal: "FEATURE_JOURNAL", cycle3dPha: "FEATURE_CYCLE3D_PHA", ihs: "FEATURE_IHS", genieChatV2: "FEATURE_GENIE_CHAT_V2", genieVoice: "FEATURE_GENIE_VOICE", stockGroups: "FEATURE_STOCK_GROUPS", sectorRadar: "FEATURE_SECTOR_RADAR", impactV2: "FEATURE_IMPACT_V2", watchlistPulse: "FEATURE_WATCHLIST_PULSE", streamSession: "FEATURE_STREAM_SESSION", streamBatch: "FEATURE_STREAM_BATCH", universeTiers: "FEATURE_UNIVERSE_TIERS", pringInsight: "FEATURE_PRING_INSIGHT", pringLedger2: "FEATURE_PRING_LEDGER2", pringRegistry: "FEATURE_PRING_REGISTRY", taFlowCenter: "FEATURE_TA_FLOW_CENTER", taFlowState: "FEATURE_TA_FLOW_STATE", pringInsightV2: "FEATURE_PRING_INSIGHT_V2", flowLedger: "FEATURE_FLOW_LEDGER", flowPressure: "FEATURE_FLOW_PRESSURE", bookRecorder: "FEATURE_BOOK_RECORDER", flowBand: "FEATURE_FLOW_BAND" });
 /** Giá trị khi biến không đặt (hoặc giá trị lạ): giữ đúng hành vi của main. */
-export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false, pringLedger2: false, pringRegistry: false, taFlowCenter: false, taFlowState: false, pringInsightV2: false, flowLedger: false, flowPressure: false, bookRecorder: false });
+export const FEATURE_DEFAULTS = Object.freeze({ cong0: true, cycle3d: false, journal: false, cycle3dPha: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false, pringLedger2: false, pringRegistry: false, taFlowCenter: false, taFlowState: false, pringInsightV2: false, flowLedger: false, flowPressure: false, bookRecorder: false, flowBand: false });
 
 const ON = /^(1|true|on|yes)$/i;
 const OFF = /^(0|false|off|no)$/i;
 const read = (v, dflt) => { const s = String(v ?? "").trim(); return ON.test(s) ? true : OFF.test(s) ? false : dflt; };
 
-/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean, streamSession: boolean, streamBatch: boolean, universeTiers: boolean, pringInsight: boolean, pringLedger2: boolean, pringRegistry: boolean, taFlowCenter: boolean, taFlowState: boolean, pringInsightV2: boolean, flowLedger: boolean, flowPressure: boolean, bookRecorder: boolean }} */
+/** @returns {{ cong0: boolean, cycle3d: boolean, journal: boolean, cycle3dPha: boolean, ihs: boolean, genieChatV2: boolean, genieVoice: boolean, stockGroups: boolean, sectorRadar: boolean, impactV2: boolean, watchlistPulse: boolean, streamSession: boolean, streamBatch: boolean, universeTiers: boolean, pringInsight: boolean, pringLedger2: boolean, pringRegistry: boolean, taFlowCenter: boolean, taFlowState: boolean, pringInsightV2: boolean, flowLedger: boolean, flowPressure: boolean, bookRecorder: boolean, flowBand: boolean }} */
 export function readFeatureFlags(env = process.env) {
   return Object.fromEntries(Object.entries(FEATURE_ENV).map(([key, name]) => [key, read(env[name], FEATURE_DEFAULTS[key])]));
 }
@@ -134,6 +137,7 @@ const GATE_MSG = {
   flowLedger: "Sổ phiên đối soát chưa bật trên Gateway (FEATURE_FLOW_LEDGER).",
   flowPressure: "Áp lực dòng tiền chưa bật trên Gateway (FEATURE_FLOW_PRESSURE).",
   bookRecorder: "Ghi sổ lệnh theo phút chưa bật trên Gateway (FEATURE_BOOK_RECORDER).",
+  flowBand: "Dải sai số tỷ lệ chủ động chưa bật trên Gateway (FEATURE_FLOW_BAND).",
 };
 /** Chặn route theo công tắc: null = cho qua; ngược lại { status, body } để trả 404 kèm disabled. Không có features -> mặc định của main. */
 export function featureGate(features, key) {

@@ -54,6 +54,8 @@ export interface FlowCenterProps {
   book?: { quote: BookQuote | null; receivedAt: number | null; session: string | null } | null;
   /** Gateway bật FEATURE_BOOK_RECORDER: đồng hồ lấy thêm lịch sử theo phút từ /book-minutes. */
   bookHistory?: boolean;
+  /** T-065 ĐĐ PR 9 FEATURE_FLOW_BAND: dải sai số 80% cho tỷ lệ chủ động BVC trên làn Áp lực. */
+  band?: boolean;
 }
 
 const opts = { revalidateOnFocus: false, dedupingInterval: 60_000, refreshInterval: 5 * 60_000 };
@@ -151,7 +153,7 @@ export default function FlowCenter(p: FlowCenterProps) {
         {active === "structure" && <StructureSection s={structure} timeframe={p.timeframe} />}
         {active === "tape" && <TapeSection {...p} cov={tape} />}
         {active === "pressure" && p.book && <BookGauge ticker={p.ticker} active={p.active} quote={p.book.quote} receivedAt={p.book.receivedAt} streamSession={p.book.session} history={p.bookHistory === true} />}
-        {active === "pressure" && <PressureSection ticker={p.ticker} active={p.active} bars={p.bars} timeframe={p.timeframe}>{(d) => <CycleChart detail={d} />}</PressureSection>}
+        {active === "pressure" && <PressureSection ticker={p.ticker} active={p.active} bars={p.bars} timeframe={p.timeframe} band={p.band === true}>{(d) => <CycleChart detail={d} />}</PressureSection>}
         {active === "large" && <LargeSection res={res.data ?? null} error={res.error} ticker={p.ticker} active={p.active} />}
         {active === "market" && <MarketSection ov={ov.data ?? null} error={ov.error} />}
         {active === "evidence" && <EvidenceSection />}

@@ -453,10 +453,12 @@ export function signedMinutes(session, tickFlow) {
   const defs = session.exchange ? { exchange: session.exchange, date: session.date } : {};
   const bvc = bvcMinutes(session.bars, session.refPrice, defs);
   const contVol = sum(bvc.map((m) => m.volume));
-  if (tickFlow && tickFlow.date === session.date && contVol > 0 && tickFlow.classifiedVolume >= LR_MIN_COVERAGE * contVol) {
-    return { minutes: leeReadyMinutes(tickFlow, session.bars, defs), method: "LEE_READY", bvc };
+  // Độ phủ tick = KL đã phân loại Lee–Ready ÷ KL khớp liên tục (null khi không có tick của đúng phiên). Dùng cho dải sai số (ĐĐ PR 9).
+  const coverage = tickFlow && tickFlow.date === session.date && contVol > 0 ? tickFlow.classifiedVolume / contVol : null;
+  if (coverage != null && coverage >= LR_MIN_COVERAGE) {
+    return { minutes: leeReadyMinutes(tickFlow, session.bars, defs), method: "LEE_READY", bvc, coverage };
   }
-  return { minutes: bvc, method: "BVC", bvc };
+  return { minutes: bvc, method: "BVC", bvc, coverage };
 }
 
 export function buildIntentFootprint({ history, today, tickFlow = null, tickHistory = null }) {
