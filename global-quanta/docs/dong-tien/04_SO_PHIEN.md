@@ -95,3 +95,13 @@ Lưới chung 18 ô, cùng chỉ số cho mọi sàn (hồ sơ của mã chuyể
 
 Mã HOSE: ô 0–16 trùng đúng 17 khung cũ ở mọi phút (kiểm thử). Siêu Quét (IFE, chu kỳ KL) vẫn dùng 17 khung cũ; chỉ bảng Dòng tiền dùng lưới này.
 Bước giá (đo giá bằng số bước giá): HOSE < 10.000 đ: 10 đ; 10.000–49.950 đ: 50 đ; ≥ 50.000 đ: 100 đ; HNX, UPCoM: 100 đ.
+
+## 6. Lưu khung áp lực (ĐĐ PR 2, `flowPressure.js`, cột `market_flow_daily.slots`)
+
+Khi bật cả `FEATURE_FLOW_LEDGER` và `FEATURE_FLOW_PRESSURE`, `researchFlow` (16:00) gắn bản khung gọn vào dòng phiên:
+`{ s: 'fs-1', x: sàn, m: phương pháp, t: bước giá, v: KL 18 ô, d: delta (null ở ô khớp định kỳ), c: giá đóng ô theo bước giá so tham chiếu, l: phần KL khoá trần/sàn (chỉ khi có), r: Σ khung ÷ KL khớp − 1 }`.
+
+- Đối soát Σ khung với KL khớp sàn: kết quả job có `slots.okPct` (mục tiêu ≥ 95% phiên lệch ≤ 1%, ghi số thật) và `slots.heapDeltaMb`.
+- Trạng thái ô (mua ép / bán ép / hấp thụ / cạn) KHÔNG lưu: tính lúc đọc từ bản gọn của phiên đó và chỉ các phiên trước (mục 7), nên một phiên không bao giờ đổi khi có phiên sau, và đổi ngưỡng không cần ghi lại dữ liệu.
+- Dung lượng (ước tính): ~370 B/phiên × 300 mã × 250 phiên ≈ 28 MB/năm, VƯỢT mục tiêu 15 MB/năm. Có `FLOW_PRESSURE_MAX_SYMBOLS` để chỉ lưu N mã thanh khoản cao nhất (150 mã ≈ 14 MB/năm). Quyết khi có số đo thật.
+- Trước khi bật: chạy `supabase/migrations/20261219000200_flow_pressure_slots.sql`.
