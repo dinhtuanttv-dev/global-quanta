@@ -30,6 +30,7 @@ import { getHistory, saveSnapshot } from "../market/radar/radarHistory.js";
 import { getRadarSignals, parseSignalTickers } from "../market/radar/radarSignals.js";
 import { createTaIntraday } from "../market/adjusted/taIntraday.js";
 import { createTaFlow } from "../market/adjusted/taFlow.js";
+import { loadExchangeByDate, withExchange } from "../market/flowExchange.js";
 import { MsGarchBusyError } from "../market/volatility/msGarchService.js";
 import { IHS_STRATEGY_ID, runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyIdsFor, strategyKvKey } from "../market/strategies/technicalFilters.js";
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
@@ -847,7 +848,14 @@ router.get("/scanner/:symbol/intent", handle(async (req, res) => {
       store: rt.store, hub: rt.hub, symbol,
       from: usable[0]?.date ?? s.viewDate, to: s.viewDate, today: s.viewDate,
     });
-    const footprint = buildIntentFootprint({ history: s.trainSessions, today: s.todaySession, tickFlow: ticks.today, tickHistory: ticks.history });
+    // T-065 FEATURE_FLOW_LEDGER: gắn sàn của từng phiên (giờ phiên theo sàn và ngày); tắt: y như main.
+    let history = s.trainSessions, today = s.todaySession;
+    if (rt.features?.flowLedger) {
+      const byDate = await loadExchangeByDate(rt.store, symbol, [...usable.map((x) => x.date), s.todaySession?.date].filter(Boolean));
+      history = withExchange(history, byDate);
+      today = today ? withExchange([today], byDate)[0] : today;
+    }
+    const footprint = buildIntentFootprint({ history, today, tickFlow: ticks.today, tickHistory: ticks.history });
     const validation = (await rt.store.getKv(KV.ifeValidation))?.value ?? null;
     return { symbol, live: s.sessionLive, viewDate: s.viewDate, ...footprint, validation,
       disclaimer: "IFE là suy luận xác suất từ dấu vết giao dịch (không có danh tính tài khoản); không phải khuyến nghị đầu tư." };
@@ -909,8 +917,12 @@ router.get("/research/:symbol", handle(async (req, res) => {
   const rt = getMarketRuntime();
   const symbol = req.params.symbol.toUpperCase();
   // T-058: FEATURE_TA_FLOW_STATE -> thêm flowSeries (khoá đệm riêng); tắt: y như main.
-  const series = readFeatureFlags().taFlowState;
-  const data = await rt.service.cache.wrap(series ? `research:${symbol}:fs` : `research:${symbol}`, 60_000, () => getResearchSymbol(rt.store, symbol, { series }));
+  // T-065: FEATURE_FLOW_LEDGER -> flowSeries mang method từng phiên (khoá đệm riêng); tắt: y như main.
+  const flags = readFeatureFlags();
+  const series = flags.taFlowState;
+  const withMethod = series && flags.flowLedger;
+  const key = series ? (withMethod ? `research:${symbol}:fs:fl` : `research:${symbol}:fs`) : `research:${symbol}`;
+  const data = await rt.service.cache.wrap(key, 60_000, () => getResearchSymbol(rt.store, symbol, { series, withMethod }));
   res.set("Cache-Control", "private, max-age=60");
   res.json(data);
 }));
@@ -1147,7 +1159,7 @@ router.get("/ta-series", handle(async (req, res) => {
 let taFlow = null;
 router.get("/ta-flow", handle(async (req, res) => {
   const rt = getMarketRuntime();
-  taFlow ??= createTaFlow({ store: rt.store, hub: rt.hub });
+  taFlow ??= createTaFlow({ store: rt.store, hub: rt.hub, ledger: Boolean(rt.features?.flowLedger) }); // T-065: tắt -> y như main
   const q = req.query;
   const key = `ta-flow:${String(q.ticker ?? q.symbol ?? "").toUpperCase()}:${q.days ?? 20}`;
   const data = await rt.service.cache.wrap(key, 30_000, () => taFlow.get({ symbol: q.ticker ?? q.symbol, days: q.days }));

@@ -13,7 +13,7 @@
 //   (mọi phút liên tục đã đóng hôm nay); các tin sau là `delta` (chỉ phút mới).
 // - Cờ tắt: runtime không dựng dịch vụ này và route /stream bỏ qua `flow`, luồng y như main.
 
-import { bvcMinutes, LR_MIN_COVERAGE } from "../scanner/ife.js";
+import { bvcMinutes, continuousTest, LR_MIN_COVERAGE } from "../scanner/ife.js";
 import { minuteOf } from "../scanner/intradayModel.js";
 import { canonicalSymbol, isIndexSymbol, isValidSymbol } from "../normalizer.js";
 import { ValidationError } from "../errors.js";
@@ -54,17 +54,19 @@ export function sessionVwap(bars, through) {
  * @returns {{ date, through, source, coverage, vwap, minutes: { minute, buy, sell, unknown, volume, close, vwap, cumVolume }[] } | null}
  *   volume là KL nến của phút (Lee–Ready có thể phân loại ít hơn); vwap và cumVolume là lũy kế tới cuối phút đó.
  */
-export function buildFlowState({ date, bars, refPrice = null, tickFlow = null, closedThrough }) {
+export function buildFlowState({ date, bars, refPrice = null, tickFlow = null, closedThrough, exchange = null }) {
+  // exchange chỉ có khi FEATURE_FLOW_LEDGER bật: giờ phiên theo sàn (HNX/UPCoM khớp liên tục từ 9:00). Không có -> giờ HOSE như main.
+  const isCont = exchange ? continuousTest(exchange, date) : isContinuous;
   const closed = (bars ?? [])
     .filter((b) => { const m = minuteOf(b.date); return m !== null && m <= closedThrough && String(b.date).slice(0, 10) === date; })
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const cont = closed.filter((b) => isContinuous(minuteOf(b.date)));
+  const cont = closed.filter((b) => isCont(minuteOf(b.date)));
   if (!cont.length) return null;
   const through = Math.max(...closed.map((b) => minuteOf(b.date)));
   const contVol = cont.reduce((s, b) => s + (Number(b.volume) || 0), 0);
 
   const lrMinutes = tickFlow?.date === date
-    ? (tickFlow.minutes ?? []).filter((m) => isContinuous(m.minute) && m.minute <= through)
+    ? (tickFlow.minutes ?? []).filter((m) => isCont(m.minute) && m.minute <= through)
     : [];
   const classified = lrMinutes.reduce((s, m) => s + m.buy + m.sell, 0);
   const coverage = contVol > 0 ? Math.min(1, classified / contVol) : 0;
@@ -89,7 +91,7 @@ export function buildFlowState({ date, bars, refPrice = null, tickFlow = null, c
     minutes = lrMinutes.map((m) => withBar({ minute: m.minute, buy: m.buy, sell: m.sell, unknown: m.unknown, volume: m.buy + m.sell + m.unknown }));
   } else {
     source = "BVC";
-    minutes = bvcMinutes(closed, refPrice).map((m) => {
+    minutes = bvcMinutes(closed, refPrice, exchange ? { exchange, date } : {}).map((m) => {
       // Nến thiếu giá mở hoặc tham chiếu làm delta không xác định: chia đôi, không đoán chiều.
       const delta = Number.isFinite(m.delta) ? m.delta : 0;
       return withBar({ minute: m.minute, buy: round((m.volume + delta) / 2), sell: round((m.volume - delta) / 2), unknown: 0, volume: m.volume });
@@ -126,7 +128,7 @@ export function parseFlowSymbols(rawSymbols) {
 /**
  * @param {{ service: any, hub: any, now?: () => number, intervalMs?: number, concurrency?: number, log?: Console }} deps
  */
-export function createWatchlistFlowService({ service, hub, now = Date.now, intervalMs = FLOW_INTERVAL_MS, concurrency = 4, log = console }) {
+export function createWatchlistFlowService({ service, hub, now = Date.now, intervalMs = FLOW_INTERVAL_MS, concurrency = 4, log = console, exchangeOf = null }) {
   const subs = new Set();
   let timer = null;
   let inflight = null;
@@ -157,7 +159,9 @@ export function createWatchlistFlowService({ service, hub, now = Date.now, inter
         const symbol = queue.shift();
         try {
           const bars = await todayBars(symbol, today);
-          const state = buildFlowState({ date: today, bars, refPrice: hub?.getQuote?.(symbol)?.refPrice ?? null, tickFlow: hub?.getTickFlow?.(symbol) ?? null, closedThrough });
+          // exchangeOf chỉ được truyền khi FEATURE_FLOW_LEDGER bật (runtime.js).
+          const exchange = exchangeOf ? await exchangeOf(symbol, today) : null;
+          const state = buildFlowState({ date: today, bars, refPrice: hub?.getQuote?.(symbol)?.refPrice ?? null, tickFlow: hub?.getTickFlow?.(symbol) ?? null, closedThrough, exchange });
           for (const sub of subs) {
             if (!sub.symbols.has(symbol)) continue;
             const msg = nextFlowMessage(symbol, state, sub.last.get(symbol) ?? null);

@@ -44,3 +44,18 @@ Ngưỡng lệnh lớn: `priorLargeThreshold` chỉ dùng tối đa 60 phiên TR
 | Kích thước bảng Supabase, gói dung lượng | không | các giới hạn mới đặt nhỏ (mục từng PR) |
 | RSS Gateway giờ giao dịch, lần khởi động lại gần nhất | không | giới hạn số mã ghi sổ lệnh mặc định 50, giải phóng khi sang phiên |
 | SSI gắn khớp ATC vào phút 14:45 hay 14:46 | không (cần dữ liệu thật) | HOSE: mọi nến từ 14:30 là ATC nên không phụ thuộc; HNX: giả định 14:45 (mục 1) |
+
+## 3. Nối vào 4 engine (SP PR 2)
+
+Cờ `FEATURE_FLOW_LEDGER` bật thì phiên được gắn `exchange` (theo `market_daily`) và mọi lớp tính dùng đồng hồ của mục 1:
+
+| Engine | Thay đổi khi bật | Khi tắt |
+|---|---|---|
+| `ife.js` (Siêu Quét › IFE) | `bvcMinutes`, `leeReadyMinutes`, `signedMinutes`, ngưỡng p95 theo giờ của sàn | y như main |
+| `flowHistory.js` + job `researchFlow` | như trên; ngưỡng tay to chỉ từ phiên trước (thiếu 10 phiên -> không gắn); ghi `defs_version`, `exchange`, `bvc_delta` | không gửi cột mới |
+| `taFlow.js` (`/ta-flow`) | phút ATO/ATC/PLO tách theo sàn; ngưỡng lệnh lớn của mỗi phiên từ ≤ 60 phiên trước; thêm `largePrintThresholds`, `exchanges`, `defsVersion` | y như main |
+| `watchlistFlow.js` (ngôi sao Danh mục) | phút liên tục theo sàn hiện tại (bản đồ sàn đệm 10 phút) | y như main |
+| `/research/:symbol` | `flowSeries` mang `method` từng phiên (cần cả `FEATURE_TA_FLOW_STATE`) | y như main |
+
+Trước khi bật: chạy `supabase/migrations/20261219000000_flow_ledger_defs.sql`.
+Báo cáo chênh 300 mã × 20 phiên: `node backend/scripts/flow-ledger-diff.mjs out.json --env .env` (chỉ đọc SSI, chưa chạy: cần khoá SSI).

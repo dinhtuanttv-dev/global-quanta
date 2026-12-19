@@ -20,6 +20,8 @@ import { computeDailyFeatures, featureVector } from "./features.js";
 import { HORIZONS, stockSignals, impulseSignal, adaptiveSignal, evaluateOutcome, summarizePerformance } from "./feedback.js";
 import { trainAdaptive, decidePromotion, predictRaw, evaluate, passesSkillGate } from "./tuner.js";
 import { buildMarketIntel, footprintByDate, intelSignals, INTEL_KV, INTEL_SIGNALS_KV } from "./marketIntel.js";
+import { readFeatureFlags } from "../featureFlags.js";
+import { exchangeByDate } from "../flowDefs.js";
 
 export const RESEARCH_KV = {
   signalsThrough: "research:signals-through",
@@ -52,11 +54,15 @@ export const flowFromRow = (r) => ({
   volume: num(r.volume), continuousVolume: num(r.continuous_volume), delta: num(r.delta),
   largeDelta: num(r.large_delta), smallDelta: num(r.small_delta), ret: num(r.ret), minuteP95: num(r.minute_p95),
   features: r.features ?? null,
+  // Cột của Sổ phiên (migration 20261219000000): chỉ có giá trị khi dòng được ghi lúc FEATURE_FLOW_LEDGER bật.
+  ...(r.defs_version ? { defsVersion: r.defs_version, exchange: r.exchange ?? null, bvcDelta: num(r.bvc_delta) } : {}),
 });
 const flowToRow = (symbol, f, features) => ({
   symbol, trading_date: f.date, method: f.method, close: f.close, ref_price: f.refPrice, volume: f.volume,
   continuous_volume: f.continuousVolume, delta: f.delta, large_delta: f.largeDelta, small_delta: f.smallDelta,
   ret: f.ret, minute_p95: f.minuteP95, features: features ?? f.features ?? null, updated_at: new Date().toISOString(),
+  // Cờ tắt: dòng không có defsVersion nên không gửi cột mới (bảng chưa migration vẫn ghi được, y như main).
+  ...(f.defsVersion ? { defs_version: f.defsVersion, exchange: f.exchange ?? null, bvc_delta: f.bvcDelta ?? null } : {}),
 });
 const profileToRow = (symbol, p) => ({
   symbol, trading_date: p.date, poc: p.poc, va_low: p.vaLow, va_high: p.vaHigh, vwap: p.vwap, bins: p.bins,
@@ -111,6 +117,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
 
   /** Cô đặc nến phút từng phiên của universe (gia tăng; nạp lịch sử cho tối đa `maxBackfill` mã chưa có). */
   async function flowJob({ maxBackfill, maxGap = 0 }) {
+    const ledger = readFeatureFlags().flowLedger; // Sổ phiên: giờ phiên theo sàn và ngày, defs_version, bvc_delta
     const provider = service.router.providers?.ssiFcV2;
     if (!provider?.isConfigured?.()) throw new Error("Chưa cấu hình SSI FC Data cho nến phút.");
     const symbols = await universeTickers();
@@ -154,6 +161,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
         const refByDate = new Map(daily.filter((r) => r.refPrice > 0).map((r) => [r.date, r.refPrice]));
         const { flow, profiles } = summarizeSessions(grouped, {
           priorP95s: have.map((r) => num(r.minute_p95)), tickByDate: ticks, refByDate,
+          ...(ledger ? { exchangeByDate: exchangeByDate(daily, grouped.map((g) => g.date)) } : {}),
         });
         if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
@@ -177,6 +185,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
         const refByDate = new Map(daily.filter((r) => r.refPrice > 0).map((r) => [r.date, r.refPrice]));
         const { flow, profiles } = summarizeSessions(grouped, {
           priorP95s: have.filter((r) => r.trading_date < from).map((r) => num(r.minute_p95)), tickByDate: ticks, refByDate,
+          ...(ledger ? { exchangeByDate: exchangeByDate(daily, grouped.map((g) => g.date)) } : {}),
         });
         if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
