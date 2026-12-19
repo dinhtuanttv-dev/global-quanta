@@ -5,6 +5,7 @@ const r2 = (x) => (Number.isFinite(x) ? Math.round(x * 100) / 100 : null);
 export function shapeOf(p) {
   return {
     type: p.type, label: p.label, dir: p.dir, role: p.role ?? null, stateLabel: p.stateLabel, state: p.state,
+    family: p.family ?? null, bidirectional: Boolean(p.bidirectional), // T-066 PR2: nhãn "chưa rõ hướng" và họ cho bộ đối chiếu
     startDate: p.startDate, endDate: p.endDate,
     points: (p.points ?? []).map((x) => ({ name: x.name, date: x.date, price: r2(x.price) })),
     lines: (p.lines ?? []).map((l) => ({ name: l.name, p0: r2(l.p0), p1: r2(l.p1), d0: l.d0, d1: l.d1 })),

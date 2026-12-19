@@ -300,4 +300,29 @@ describe("Pring Insight v2 — giao diện", () => {
       expect(t).not.toContain("Failed to fetch");
     } finally { h.err = false; }
   });
+
+  // ───── T-066 PR4: nhãn bằng chứng và "chưa rõ hướng" chỉ xuất hiện khi Gateway gửi `map` ─────
+  it("có map: thẻ chính ghi 'chưa rõ hướng' thay 'tiếp diễn' + nhãn bằng chứng; MỌI mô hình vẫn hiện (không ẩn)", async () => {
+    h.v2 = true;
+    const saved = DOC.map;
+    try {
+      DOC.map = { v: 1, items: [
+        { id: "pring|D|F1", tf: "D", direction: "unclear", evidence: { level: "unverified", note: "" } },
+        { id: "pring|D|C1", tf: "D", direction: "down", evidence: { level: "engine-match", note: "" } },
+      ] };
+      const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+      expect(q(el, "pring-main-role")?.textContent).toBe("chưa rõ hướng");
+      expect(q(el, "pring-main-evidence")?.textContent).toBe("chưa đối chiếu");
+      const list = q(el, "pring-main-list")?.textContent ?? "";
+      expect(list).toContain("Tam giác đối xứng"); expect(list).toContain("Đỉnh đôi"); // cả hai vẫn có trong danh sách
+      expect(list).toContain("chưa đối chiếu");
+      expect(q(el, "pring-main-list")?.querySelector("b")).toBeNull(); // không còn chữ "tiếp diễn" đậm cho mô hình chưa rõ hướng
+    } finally { DOC.map = saved; }
+  });
+  it("không có map (cờ tắt): thẻ y như trước — vẫn 'tiếp diễn', không có nhãn bằng chứng", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+    expect(q(el, "pring-main-role")?.textContent).toBe("tiếp diễn");
+    expect(q(el, "pring-main-evidence")).toBeNull();
+  });
 });

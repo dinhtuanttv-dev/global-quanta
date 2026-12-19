@@ -12,6 +12,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, GitBranch, Layer
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import { usePringInsight, type Breadth, type ChainEvent, type ChainKind, type InsightGeometry, type NextForecast, type PringInsightDoc } from "../../../../hooks/usePringInsight";
 import { OUTCOME_VI, ROLE_VI, type PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
+import { attachMapEvidence, EVIDENCE_VI, UNCLEAR_VI } from "../../../../lib/ta-command-center/chart/insightMap";
 import { selectInsightPattern, selectStructurePattern, type InsightView } from "../../../../lib/ta-command-center/chart/pringInsightFocus";
 
 const pct = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(d)}%`);
@@ -131,7 +132,9 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
       <div className="flex items-center gap-1 flex-wrap">
         <span className="text-slate-400">Mô hình {main.key === opts.focusKey ? "đang chọn" : "chính"} ({unit}):</span>
         <b className={tone}>{main.label}</b>
-        {main.role && <span className="rounded px-1 text-[11px]" style={{ border: "1px solid var(--q-line-2)" }} data-testid="pring-main-role">{ROLE_VI[main.role] ?? main.role}</span>}
+        {main.role && <span className="rounded px-1 text-[11px]" style={{ border: "1px solid var(--q-line-2)" }} data-testid="pring-main-role">{main.unclear ? UNCLEAR_VI : ROLE_VI[main.role] ?? main.role}</span>}
+        {main.evidence && <span className={`rounded px-1 text-[11px] ${main.evidence === "engine-match" ? "text-emerald-300" : "text-amber-300"}`} style={{ border: "1px solid var(--q-line-2)" }} data-testid="pring-main-evidence"
+          title={main.evidence === "engine-match" ? "Hình khớp engine gốc theo bộ đối chiếu của loại này. Không phải tín hiệu mua." : "Hình lấy nguyên từ engine, loại này chưa qua bộ đối chiếu. Không phải tín hiệu mua."}>{EVIDENCE_VI[main.evidence]}</span>}
         <span className="rounded px-1 text-[11px]" style={{ background: main.kind === "forming" ? "rgba(255,176,32,0.14)" : "rgba(148,163,184,0.14)" }}>{main.kind === "forming" ? `đang hình thành${main.distancePct != null ? ` · cách ${sgn(main.distancePct)}` : ""}` : "đã xác nhận"}</span>
         {onDraw && <button type="button" className="ws-btn ml-auto" onClick={() => onDraw(main.key)} data-testid="pring-main-draw"><Eye className="w-3.5 h-3.5" />Vẽ</button>}
       </div>
@@ -143,7 +146,8 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
               style={{ borderWidth: 1, borderColor: p.key === main.key ? "var(--q-accent, #4f8ef7)" : "var(--q-line-2)", borderStyle: p.kind === "forming" ? "dashed" : "solid" }}
               disabled={!onDraw} onClick={() => onDraw?.(p.key)}>
               <span className={p.dir === "bull" ? "text-emerald-300" : "text-rose-300"}>{p.dir === "bull" ? "▲" : "▼"}</span> {p.label}
-              {p.role === "continuation" ? <b className="ml-1 text-cyan-300">tiếp diễn</b> : p.role ? ` · ${ROLE_VI[p.role] ?? p.role}` : ""}
+              {p.unclear ? ` · ${UNCLEAR_VI}` : p.role === "continuation" ? <b className="ml-1 text-cyan-300">tiếp diễn</b> : p.role ? ` · ${ROLE_VI[p.role] ?? p.role}` : ""}
+              {p.evidence === "unverified" ? <span className="ml-1 text-amber-300">· chưa đối chiếu</span> : null}
             </button>
           ))}
         </div>
@@ -186,7 +190,8 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
   const { forming, next, model } = doc.forecast;
   const c = doc.consensus;
   const tfOk = !v2 || canDrawTf(v2.timeframe);
-  const geo = v2 ? (v2.timeframe === "W" ? doc.weekly?.geometry : doc.geometry) : null;
+  const geoRaw = v2 ? (v2.timeframe === "W" ? doc.weekly?.geometry : doc.geometry) : null;
+  const geo = geoRaw ? { ...geoRaw, patterns: attachMapEvidence(geoRaw.patterns, doc.map, v2?.timeframe === "W" ? "W" : "D") } : geoRaw; // T-066 PR4: không có `map` -> giữ nguyên
   const structure = v2?.timeframe === "D" ? selectStructurePattern(doc.weekly?.geometry?.patterns ?? []) : null;
   const mode = v2?.view?.mode ?? (shown ? "pattern" : "off");
   const changeView = v2?.onViewChange ?? (v2 && onShow ? (next: InsightView) => {

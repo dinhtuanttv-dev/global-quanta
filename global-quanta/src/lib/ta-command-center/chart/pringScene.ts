@@ -69,6 +69,8 @@ export interface PringInsightShape extends PringScenePattern {
   /** null: thiếu mức hoặc thứ tự mức sai chiều (Gateway không dựng kịch bản). */
   scenario?: { trigger: number | null; target: number | null; invalidation: number | null } | null;
   confirmDate?: string; outcome?: { kind: string; date: string } | null;
+  // T-066 PR4 (chỉ có khi Gateway bật FEATURE_INSIGHT_MAP và frontend gắn từ `map`): mô hình hai chiều chưa phá vỡ -> chưa rõ hướng; nhãn bằng chứng.
+  unclear?: boolean; evidence?: "unverified" | "engine-match";
   // T-063 PR2 (tuỳ chọn — Gateway cũ không gửi): vẽ đầy đủ như Bộ lọc.
   breakout: { date: string; price: number; confirmDate?: string | null } | null;
   apexDate?: string | null;

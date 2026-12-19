@@ -23,7 +23,8 @@ test("route Pring Insight: đặt Server-Timing, đo prepare/series/cpu/notes, k
   const end = src.indexOf('router.get("/pring/registry"');
   assert.ok(start > 0 && end > start);
   const body = src.slice(start, end);
-  for (const name of ["prepare", "series", "cpu", "notes"]) assert.match(body, new RegExp(`tm\\.time\\("${name}"`), `thiếu đo ${name}`);
+  for (const name of ["cpu", "notes"]) assert.match(body, new RegExp(`tm\\.time\\("${name}"`), `thiếu đo ${name}`);
+  assert.match(body, /seriesOnce\(rt, symbol, tm\)/, "prepare/series được đo qua onceSeries(…, tm)"); // T-066 PR0b
   assert.match(body, /res\.set\("Server-Timing", st\)/);
-  assert.match(body, /res\.json\(\{ \.\.\.insight, consensus, breadth: breadthOut \}\)/, "thân phản hồi giữ nguyên");
+  assert.match(body, /res\.json\(\{ \.\.\.insight, consensus, breadth: breadthOut, \.\.\.\(map \? \{ map \} : \{\}\) \}\)/, "thân phản hồi giữ nguyên khi tắt cờ bản đồ");
 });

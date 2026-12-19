@@ -10,6 +10,7 @@
 // Kịch bản là quy tắc của Pring, KHÔNG phải dự báo. Mô tả, chưa kiểm định.
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
+import { EVIDENCE_VI, UNCLEAR_VI } from "./insightMap";
 import { mondayOf, ROLE_VI, type PringInsightSceneResult, type PringInsightShape } from "./pringScene";
 import { futureDates } from "./futureDates";
 
@@ -17,7 +18,7 @@ import { futureDates } from "./futureDates";
 export const FORMING_LEVEL_BARS = 6;
 
 /** Ưu tiên nhãn: phá vỡ > vô hiệu / thất bại > T1 > xác nhận > điểm mô hình > T2/T3 (đều dưới nhãn người dùng vẽ tay = 85). */
-export const DETAIL_PRIORITY = { breakout: 84, invalid: 83, t1: 82, confirm: 81, shape: 80, point: 79, t2: 78, t3: 77 } as const;
+export const DETAIL_PRIORITY = { breakout: 84, invalid: 83, t1: 82, confirm: 81, shape: 84, /* T-066 PR4: nhãn tên + bằng chứng phải thấy được */  point: 79, t2: 78, t3: 77 } as const;
 
 const INK = "#e2e8f0";
 const ms = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`);
@@ -97,7 +98,9 @@ export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightSha
   const pts = p.points.filter((x) => x.date >= first).map((x) => ({ ...x, date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
   if (pts.length < p.points.length) clipped = true;
   const role = p.role ? ROLE_VI[p.role] ?? p.role : null;
-  const name = { text: `${p.label}${role ? ` · ${role}` : ""}`, color: c, priority: DETAIL_PRIORITY.shape };
+  // T-066 PR4: "chưa rõ hướng" thay vai trò khi hai chiều chưa phá vỡ; nhãn bằng chứng nổi trên chart (mọi mô hình vẫn hiện, không ẩn).
+  const roleTxt = p.unclear ? UNCLEAR_VI : role, evTxt = p.evidence ? EVIDENCE_VI[p.evidence] : null;
+  const name = { text: `${p.label}${roleTxt ? ` · ${roleTxt}` : ""}${evTxt ? ` · ${evTxt}` : ""}`, color: c, priority: DETAIL_PRIORITY.shape };
   if (pts.length) I.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => x.name), nodeStyle: "halo" });
   // T-064 PR3 (kiểm ảnh VIC 19/12): tên mô hình ở ĐẦU TRÁI, trên điểm cao nhất của mô hình (trước đây neo điểm cuối -> tràn mép phải, bị bỏ).
   const top = Math.max(...pts.map((x) => x.price), ...p.lines.flatMap((l) => [l.p0, l.p1]).filter(Number.isFinite));
