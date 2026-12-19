@@ -1183,6 +1183,26 @@ router.get("/flow-pressure/:symbol", handle(async (req, res) => {
   res.json(data);
 }));
 
+// T-065 ĐĐ PR 6: sổ lệnh tóm tắt theo phút đã ghi (FEATURE_BOOK_RECORDER). Tắt: 404. Phiên đang chạy: ghép bản trong bộ nhớ (mới hơn).
+// GET /book-minutes/FPT?date=2026-12-18 -> { symbol, date, source: STORE | MEMORY | NONE, minutes, summary }
+router.get("/book-minutes/:symbol", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "bookRecorder")) return;
+  const symbol = canonicalSymbol(req.params.symbol);
+  if (!isValidSymbol(symbol)) throw new ValidationError("Mã chứng khoán không hợp lệ.");
+  const date = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : null;
+  const live = rt.bookAggregator?.snapshot(symbol) ?? null;
+  let row = live && (!date || live.trading_date === date) ? live : null;
+  let source = row ? "MEMORY" : "NONE";
+  if (!row) {
+    const rows = await rt.store.selectRows("market_book_minutes", { eq: { symbol, ...(date ? { trading_date: date } : {}) }, order: "trading_date.desc", limit: 1 });
+    if (rows[0]) { row = rows[0]; source = "STORE"; }
+  }
+  res.set("Cache-Control", "private, max-age=30");
+  res.json({ symbol, date: row?.trading_date ?? date, source, minutes: row?.minutes ?? null, summary: row?.summary ?? null,
+    note: "Ảnh chụp sổ lệnh 3 bước giá, trung bình theo phút; lệnh có thể được đặt rồi huỷ." });
+}));
+
 let taIntraday = null;
 router.get("/ta-intraday", handle(async (req, res) => {
   const rt = getMarketRuntime();

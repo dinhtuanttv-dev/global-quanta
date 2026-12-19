@@ -123,3 +123,14 @@ Mục "Áp lực" trong Trung tâm Dòng tiền (tab Kỹ thuật › Phân tíc
 ## 9. Hình chu kỳ trong phiên (ĐĐ PR 5, `flowCenter/CycleChart.tsx`)
 
 Dưới dải khung của phiên chọn: cột KL từng khung hôm nay (THẬT, sáng hơn khi vượt p90) trên dải p10–p90 và vạch p50 của 20 phiên trước; vạch vàng đứt = khung chiều chủ động đổi dấu; đường KL luỹ kế hôm nay so với đường bình thường (F(m) của sàn nếu job Danh mục đã dựng, ngược lại trung vị 20 phiên trước của mã); câu "Tới 14:30 đã khớp X%, bình thường Y%" và tỷ trọng ATC so p50/p90. Phiên đối soát lệch: không vẽ cột và đường hôm nay. Chưa đủ 10 phiên trước: không vẽ dải, ghi rõ.
+
+## 10. Ghi sổ lệnh tóm tắt theo phút (ĐĐ PR 6, `stream/bookRecorder.js`, bảng `market_book_minutes`)
+
+Cờ `FEATURE_BOOK_RECORDER` (mặc định tắt). Khi bật, mỗi ảnh chụp sổ lệnh StreamHub ĐÃ nhận từ luồng X (không gọi thêm API nào) được gom theo phút cho các mã đang có người xem:
+- `b`, `a`: dư mua / dư bán trung bình 3 bước giá tốt nhất trong phút (cp); `bl`, `al`: giá trị cuối phút; `i`: mất cân bằng trung bình (dư mua − dư bán) ÷ tổng, ×1000.
+- `ae`, `be`: số lần giá dư bán (dư mua) tốt nhất bị ăn hết; `cb`: dư mua ở giá trần, `fa`: dư bán ở giá sàn (chỉ khi có); `n`: số ảnh chụp; `g`: khoảng hở dài nhất giữa hai ảnh (giây), > 20 giây được đếm trong `summary.gaps`.
+- Sổ toàn 0 hoặc chưa có sổ: không ghi (không ghi 0 giả). Sang phiên mới: phiên cũ được ghi xong và giải phóng.
+- Ghi Supabase mỗi `BOOK_RECORDER_FLUSH_MS` (mặc định 5 phút) khi phiên chạy; ghi lỗi thì giữ lại và thử ở lần sau, không mất phút. Dọn 03:40 hằng ngày, giữ `RESEARCH_TICK_KEEP_DAYS` ngày (mặc định 60).
+- Giới hạn `BOOK_RECORDER_MAX_SYMBOLS` (mặc định 50) mã gom cùng lúc. Giả lập 50 mã × 255 phút × 20 ảnh/phút: mỗi dòng ≤ 12 KB (kiểm thử).
+- Xem: `GET /api/market/book-minutes/:symbol?date=` (bộ nhớ nếu là phiên đang gom, ngược lại đọc bảng).
+- Chưa kiểm được (cần Railway): số ảnh chụp thật mỗi phút của SSI, RSS Gateway khi bật, dung lượng bảng sau 10 phiên. Trước khi bật: chạy `supabase/migrations/20261219000300_book_minutes.sql`.

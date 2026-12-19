@@ -72,6 +72,8 @@ export class StreamHub {
     this.lastStatusKey = new Map();
     // Dòng lệnh có dấu theo Lee–Ready, gom theo phút, chỉ giữ phiên hiện tại (bộ nhớ).
     this.tickFlow = new Map(); // symbol -> { date, minutes: Map(minute -> agg), lastSide, classifiedVolume }
+    /** (prev, next, atMs) => void — chỉ đặt khi FEATURE_BOOK_RECORDER bật (runtime.js). */
+    this.bookObserver = null;
   }
 
   /**
@@ -452,6 +454,8 @@ export class StreamHub {
     const prev = this.quotes.get(quote.symbol);
     const merged = prev?.source === STREAM_SOURCE ? mergeQuote(prev.quote, quote) : mergeQuote(prev?.quote, quote);
     if (prev?.source === STREAM_SOURCE) this.#recordTick(prev.quote, merged);
+    // T-065 ĐĐ PR 6 (FEATURE_BOOK_RECORDER): sổ lệnh tóm tắt theo phút cho mã đang có tick. Cờ tắt: không đặt bookObserver, y như main.
+    if (prev?.source === STREAM_SOURCE && this.bookObserver) { try { this.bookObserver(prev.quote, merged, at); } catch (error) { console.warn(`[book] ${error.message}`); } }
     const wasLive = this.#symbolState(quote.symbol) === "LIVE";
     this.quotes.set(quote.symbol, { quote: merged, at, source: STREAM_SOURCE, fallbackReason: null });
     const payload = this.#quotePayload(quote.symbol, this.quotes.get(quote.symbol));
