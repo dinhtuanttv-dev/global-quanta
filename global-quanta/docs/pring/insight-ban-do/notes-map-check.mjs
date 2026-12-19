@@ -7,7 +7,7 @@ const { buildPatternNotes } = await import(pathToFileURL(path.join(B, "patternNo
 const { toNoteMapItems, validatePIT } = await import(pathToFileURL(path.join(B, "pring/mapItem.js")).href);
 const G = process.argv[3] || "https://gateway-production-1da0.up.railway.app", H = { origin: "https://dinhtuan-ck.vercel.app" };
 const docs = {};
-for (const id of ["camslim", "base-breakout", "ihs"]) {
+for (const id of ["camslim", "base-breakout", "ihs", "sepa"]) {
   const r = await fetch(`${G}/api/market/strategies/${id}`, { headers: H });
   docs[id] = r.ok ? await r.json() : null;
   console.error(id, r.status, Array.isArray(docs[id]?.results) ? docs[id].results.length + " kết quả" : "không có", docs[id]?.dataAsOf ?? docs[id]?.date ?? "");

@@ -1,7 +1,7 @@
 // T-066 GĐ2: bộ chuyển CAN SLIM / IHS / Base Breakout sang MapItemV1. Mọi mô hình VẪN hiện; nhãn "chưa đối chiếu hình học" + phép kiểm đã đạt (prefix-real).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPatternNotes, fromBaseBreakout, fromCamslim, fromIhs } from "../src/market/strategies/patternNotes.js";
+import { buildPatternNotes, fromBaseBreakout, fromCamslim, fromIhs, fromSepa } from "../src/market/strategies/patternNotes.js";
 import { prepareIhs, scanIhs } from "../src/market/strategies/ihsV1.js";
 import { NOTE_MAP_SOURCES, noteModelToMapItem, toNoteMapItems, validatePIT } from "../src/market/strategies/pring/mapItem.js";
 
@@ -62,10 +62,27 @@ test("dữ liệu cũ (stale) được ghi; thiếu asOf dùng asOf của Gatewa
   assert.equal(it.series.stale, true); assert.equal(it.knownAt, "2026-11-18");
   assert.equal(noteModelToMapItem(m, { asOf: "2026-12-18" }).knownAt, "2026-12-18");
 });
-test("toNoteMapItems: chỉ CAN SLIM / IHS / Base; Pring, SEPA, Hợp lưu không lọt vào (có đường riêng hoặc để sau)", () => {
-  const models = [stamp(fromCamslim(camslimRow, null), "2026-11-18"), stamp(fromBaseBreakout(baseRow, null), "2026-11-27"), { id: "sepa:x", source: "sepa", status: "FORMING" }, { id: "patterns:D:x", source: "patterns" }, { id: "convergence:x", source: "convergence" }];
+const sepaRow = {
+  ticker: "VIC", list: "CẢNH BÁO MUA", plan: { target2r: 290000, target3r: 310000, entry: 252000, stop: 235000, stopPct: 0.067 },
+  pattern: { name: "VCP", detected: true, status: "FORMING", pivot: 251000, baseStart: "2026-09-07", baseEnd: "2026-11-27", baseWeeks: 11.6, depth: 0.223, footprint: "12W 22/8 2T", stopRef: 230000, score: 87.5,
+    details: { cac_lan_thu_hep_pct: [22.3, 8.4], KL_giam_dan: true, thu_hep_chi_tiet: [{ ngay_dinh: "2026-09-07", dinh: 265000, ngay_day: "2026-10-20", day: 205800 }, { ngay_dinh: "2026-11-16", dinh: 251000, ngay_day: "2026-11-26", day: 230000 }] }, reasonsFailed: [] },
+};
+test("SEPA: VCP -> hợp lệ; luôn tạm (nhịp thu hẹp cuối chưa xác nhận); nhãn ghi giới hạn 'chỉ mẫu tốt nhất có hình đầy đủ'; nền phẳng đã phá vỡ -> cố định", () => {
+  const it = noteModelToMapItem(stamp(fromSepa(sepaRow, "Mô tả, chưa kiểm định"), "2026-11-27"));
+  assert.deepEqual(validatePIT(it), []);
+  assert.equal(it.source, "sepa"); assert.equal(it.type, "VCP"); assert.equal(it.status, "forming"); assert.equal(it.stability, "provisional");
+  assert.equal(it.geometry.lines.length, 2); assert.equal(it.levels.trigger, 251000); assert.equal(it.levels.stop, 235000); assert.deepEqual(it.levels.targets, [290000, 310000]);
+  assert.match(it.evidence.note, /Chỉ mẫu tốt nhất của mã có hình đầy đủ/); assert.deepEqual(it.evidence.passed, ["prefix-real"]);
+  const flat = { ...sepaRow, pattern: { ...sepaRow.pattern, name: "Nền phẳng", status: "BREAKOUT", details: {}, breakout: { ngay_pha_vo: "2026-11-27", KL_pha_vo_x_TB50: 1.8 } } };
+  const f = noteModelToMapItem(stamp(fromSepa(flat, null), "2026-11-27"));
+  assert.deepEqual(validatePIT(f), []); assert.equal(f.status, "breakout"); assert.equal(f.stability, "fixed");
+  assert.equal(noteModelToMapItem({ ...stamp(fromSepa(flat, null), "2026-11-27"), status: "NEAR_PIVOT" }).status, "forming");
+  assert.equal(fromSepa({ ...sepaRow, list: "LOẠI" }, null), null, "mã LOẠI không có mô hình");
+});
+test("toNoteMapItems: CAN SLIM / IHS / Base / SEPA; Pring và Hợp lưu không lọt vào (Pring có đường riêng, Hợp lưu để sau)", () => {
+  const models = [stamp(fromCamslim(camslimRow, null), "2026-11-18"), stamp(fromBaseBreakout(baseRow, null), "2026-11-27"), stamp(fromSepa(sepaRow, null), "2026-11-27"), { id: "patterns:D:x", source: "patterns" }, { id: "convergence:x", source: "convergence" }];
   const items = toNoteMapItems(models, { asOf: "2026-12-18" });
-  assert.deepEqual(items.map((i) => i.source), ["camslim", "base-breakout"]); assert.deepEqual([...NOTE_MAP_SOURCES], ["camslim", "ihs", "base-breakout"]);
+  assert.deepEqual(items.map((i) => i.source), ["camslim", "base-breakout", "sepa"]); assert.deepEqual([...NOTE_MAP_SOURCES], ["camslim", "ihs", "base-breakout", "sepa"]);
   assert.deepEqual(toNoteMapItems(null), []);
   const n = buildPatternNotes("NAB", { docs: { camslim: { evidence: { label: "Mô tả" }, results: [camslimRow] }, "base-breakout": { results: [baseRow] } } });
   assert.deepEqual(toNoteMapItems(n.models, {}).map((i) => i.source), ["camslim", "base-breakout"], "chạy qua buildPatternNotes thật");

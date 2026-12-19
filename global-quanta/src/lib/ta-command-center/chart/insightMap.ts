@@ -13,7 +13,7 @@ export interface MapItemLite {
 export interface InsightMapDoc { v: number; items: MapItemLite[] }
 
 export const MAP_STATUS_VI: Record<MapStatus, string> = { forming: "đang hình thành", breakout: "đã phá vỡ", confirmed: "đã xác nhận", failed: "thất bại", target: "đạt mục tiêu" };
-export const SOURCE_VI: Record<string, string> = { camslim: "CAN SLIM", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout" };
+export const SOURCE_VI: Record<string, string> = { camslim: "CAN SLIM", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout", sepa: "SEPA Minervini" };
 /** Các mục của bộ lọc KHÁC Pring (Pring đã có thẻ riêng). */
 export const otherSourceItems = (map: InsightMapDoc | null | undefined): MapItemLite[] => (map?.items ?? []).filter((i) => i.source && i.source !== "pring");
 
