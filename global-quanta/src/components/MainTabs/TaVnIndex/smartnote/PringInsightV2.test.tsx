@@ -6,16 +6,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PringInsightDoc } from "../../../../hooks/usePringInsight";
 import type { PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
 
-const h = vi.hoisted(() => ({ v2: false }));
+const h = vi.hoisted(() => ({ v2: false, err: false }));
 vi.mock("../../../../hooks/useMarketFeatures", async (orig) => {
   const real = await orig<typeof import("../../../../hooks/useMarketFeatures")>();
   return { ...real, useMarketFeatures: () => ({ ...real.FEATURES_DEFAULT, pringInsight: true, pringInsightV2: h.v2 }) };
 });
 vi.mock("../../../../hooks/usePringInsight", async (orig) => {
   const real = await orig<typeof import("../../../../hooks/usePringInsight")>();
-  return { ...real, usePringInsight: (_s: string, enabled: boolean) => ({ data: enabled ? DOC : null, error: undefined, isLoading: false }) };
+  return { ...real, usePringInsight: (_s: string, enabled: boolean) => ({ data: enabled && !h.err ? DOC : null, error: h.err ? new Error("TypeError: Failed to fetch https://gateway.example/api/market/pring/insight/DIG") : undefined, isLoading: false }) };
 });
-import PringInsightBlock, { shapeSummary } from "./PringInsightBlock";
+import PringInsightBlock, { shapeSummary, vnDate } from "./PringInsightBlock";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,7 +116,7 @@ describe("Pring Insight v2 — giao diện", () => {
 
     pressed("off");
     expect(q(el, "pring-structure")?.textContent)
-      .toBe("Cấu trúc khung tuần: Cờ đuôi nheo · tiếp diễn · đã xác nhận ngày 2026-11-13");
+      .toBe("Cấu trúc khung tuần: Cờ đuôi nheo · tiếp diễn · đã xác nhận ngày 13/11/2026");
     expect(q(el, "pring-main-list")?.querySelector("b")?.textContent).toBe("tiếp diễn");
 
     await click("pring-view-pattern");
@@ -164,7 +164,7 @@ describe("Pring Insight v2 — giao diện", () => {
     h.v2 = true;
     const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" focusKey="C1" />);
     expect(q(el, "pring-main")?.textContent).toContain("đang chọn");
-    expect(q(el, "pring-main-summary")?.textContent).toContain("đạt mục tiêu 1× ngày 2026-11-28");
+    expect(q(el, "pring-main-summary")?.textContent).toContain("đạt mục tiêu 1× ngày 28/11/2026");
     expect(q(el, "pring-scenario-backtest")).toBeNull(); // chỉ cho kịch bản của mô hình đang hình thành
   });
 
@@ -215,5 +215,89 @@ describe("Pring Insight v2 — giao diện", () => {
   it("shapeSummary: mô hình giảm đang hình thành nói 'dưới' phá vỡ, 'trên' vô hiệu", () => {
     const s = shapeSummary({ ...FORM, dir: "bear", scenario: { trigger: 20000, target: 18000, invalidation: 21500 } });
     expect(s).toBe("Nếu đóng cửa dưới 20.000 → mục tiêu 1× 18.000; vô hiệu khi đóng cửa trên 21.500.");
+  });
+
+  // ───── T-066 PR1: các lỗi nhỏ đã xác nhận (mỗi test LỖI trên mã trước PR1) ─────
+  it("N3: khung tuần ghi '20 tuần', khung ngày ghi '20 phiên'", () => {
+    const open = { ...CONF, outcome: null };
+    expect(shapeSummary(open)).toContain("trong 20 phiên sau xác nhận");
+    expect(shapeSummary(open, "tuần")).toContain("trong 20 tuần sau xác nhận");
+    expect(shapeSummary(open, "tuần")).not.toContain("20 phiên");
+  });
+
+  it("N3: thẻ khung tuần không in dòng backtest kịch bản của khung NGÀY", async () => {
+    h.v2 = true;
+    const saved = DOC.weekly?.geometry;
+    try {
+      DOC.weekly!.geometry = { dataAsOf: "2026-12-12", patterns: [FORM], mainKey: "F1" };
+      const w = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="W" />);
+      expect(q(w, "pring-main-summary")?.textContent).toContain("Nếu đóng cửa"); // có kịch bản hình thành ở W
+      expect(q(w, "pring-scenario-backtest")).toBeNull();
+      const d = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+      expect(q(d, "pring-scenario-backtest")).not.toBeNull(); // khung ngày vẫn có
+    } finally { DOC.weekly!.geometry = saved; }
+  });
+
+  it("ngày hiển thị dd/mm/yyyy (header, kết cục, cấu trúc tuần); dữ liệu gốc vẫn ISO", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+    expect(q(el, "pring-insight")?.textContent).toContain("dữ liệu 18/12/2026");
+    expect(q(el, "pring-insight")?.textContent).not.toContain("2026-12-18");
+    expect(vnDate("2026-12-18")).toBe("18/12/2026");
+    expect(vnDate(null)).toBe("—");
+  });
+
+  it("điều kiện nghiên cứu ghi đủ ba điều kiện, có 260 phiên", async () => {
+    h.v2 = true;
+    const saved = DOC.eligibleNow;
+    try {
+      DOC.eligibleNow = false;
+      const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+      const t = q(el, "pring-insight")?.textContent ?? "";
+      expect(t).toContain("chưa đủ 260 phiên");
+      expect(t).not.toContain("dưới ngưỡng thanh khoản nghiên cứu");
+    } finally { DOC.eligibleNow = saved; }
+  });
+
+  it("cơ sở giá chưa điều chỉnh -> cảnh báo; giá đã điều chỉnh -> không", async () => {
+    h.v2 = true;
+    const saved = DOC.priceBasis;
+    try {
+      for (const [basis, warn] of [["ADJUSTED_CUMULATIVE", false], ["SSI_LATEST_EVENT_ADJUSTED", false], ["NOMINAL_UNADJUSTED", true], ["UNKNOWN", true]] as const) {
+        DOC.priceBasis = basis;
+        const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+        expect(q(el, "pring-price-basis") !== null, basis).toBe(warn);
+        if (warn) expect(q(el, "pring-price-basis")?.textContent).toContain("chưa điều chỉnh quyền");
+      }
+    } finally { DOC.priceBasis = saved; }
+  });
+
+  it("OB: chưa có tài liệu OBP-r1 -> không ghi 'không đạt'; có tài liệu -> ghi đúng đạt / không đạt và Brier skill định dạng", async () => {
+    h.v2 = true;
+    const saved = DOC.ob;
+    try {
+      const open = async () => {
+        const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+        await act(async () => { (q(el, "pring-ob")?.querySelector("button") as HTMLButtonElement).click(); });
+        return q(el, "pring-ob")?.textContent ?? "";
+      };
+      DOC.ob = { zones: [], verdict: null, ready: true } as typeof DOC.ob;
+      const none = await open();
+      expect(none).toContain("chưa có tài liệu kiểm định OBP-r1");
+      expect(none).not.toContain("không đạt");
+      DOC.ob = { zones: [], verdict: { pass: false, skill: -0.0123456, n: 300 }, ready: true } as typeof DOC.ob;
+      const failed = await open();
+      expect(failed).toContain("kiểm định OBP-r1 không đạt (Brier skill -0,0123)");
+    } finally { DOC.ob = saved; }
+  });
+
+  it("lỗi mạng: không in nguyên thông báo kỹ thuật của trình duyệt", async () => {
+    h.v2 = true; h.err = true;
+    try {
+      const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+      const t = q(el, "pring-insight-error")?.textContent ?? "";
+      expect(t).toContain("chưa tải được dữ liệu");
+      expect(t).not.toContain("Failed to fetch");
+    } finally { h.err = false; }
   });
 });

@@ -1,6 +1,7 @@
 // API dữ liệu thị trường chuẩn hoá: SSI là nguồn chính, nguồn cũ là dự phòng.
 // Mọi response đều có `provenance` { source, asOf, isStale, fallbackReason }.
 
+import { createTimer } from "../market/serverTiming.js";
 import { getUserWatchlists, saveUserWatchlists } from "../market/watchlists/userWatchlists.js";
 import { handleBaselineRequest } from "../market/watchlists/watchlistBaseline.js";
 import { attachFlowToStream } from "../market/watchlists/watchlistFlow.js";
@@ -439,19 +440,23 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
   }
   // T-060 PI-3a: FEATURE_PRING_INSIGHT_V2 -> thêm hình mô hình (geometry). Khoá đệm riêng để bật/tắt không lẫn bản cũ.
   const v2 = Boolean(rt.features?.pringInsightV2);
+  // T-066 PR0: Server-Timing (chỉ tiêu đề). Lần trúng đệm không có mục series/cpu — đúng ý nghĩa: không tốn gì.
+  const tm = createTimer();
   const insight = await rt.service.cache.wrap(`pring-insight:${v2 ? "v2:" : ""}${symbol}`, 10 * 60_000, async () => {
-    const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
-    return runCpu("pringInsight", [symbol, await loadSeries(symbol), { obpDoc: slim, ...(v2 ? { v2: true } : {}) }]);
+    const loadSeries = await tm.time("prepare", () => createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]));
+    const series = await tm.time("series", () => loadSeries(symbol));
+    return tm.time("cpu", () => runCpu("pringInsight", [symbol, series, { obpDoc: slim, ...(v2 ? { v2: true } : {}) }]));
   });
   if (!insight) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 61 phiên).` }); return; }
   let consensus = null;
-  try { consensus = filterConsensus((await patternNotesFor(rt, symbol)).models); } catch { consensus = null; }
+  try { consensus = filterConsensus((await tm.time("notes", () => patternNotesFor(rt, symbol))).models); } catch { consensus = null; }
   // PI-2: độ rộng thị trường (KV do vòng 15:45 ghi). Thiếu -> null (giao diện ẩn mục); cũ hơn dữ liệu insight -> cờ stale.
   const breadth = await rt.service.cache.wrap("pring-insight:breadth", 5 * 60_000, async () => (await rt.store.getKv(BREADTH_KV))?.value ?? null);
   // 19/12 sửa nóng: route KHÔNG kích job pringBreadth nữa (nạp bộ đệm cả universe ngoài 15:45 — nghi gây khởi động lại Gateway 00:11 19/12).
   // Độ rộng chỉ tính trong vòng 15:45 (scanStrategies, dùng lại bộ đệm của bộ lọc); job pringBreadth còn để chạy tay (admin).
   const breadthOut = breadth ? { ...breadth, days: (breadth.days ?? []).slice(-20), stale: Boolean(insight.dataAsOf && breadth.dataAsOf < insight.dataAsOf) } : null;
   res.set("Cache-Control", "private, max-age=120");
+  const st = tm.header(); if (st) res.set("Server-Timing", st);
   res.json({ ...insight, consensus, breadth: breadthOut });
 }));
 

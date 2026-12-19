@@ -17,6 +17,11 @@ import { selectInsightPattern, selectStructurePattern, type InsightView } from "
 const pct = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(d)}%`);
 const num = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : Math.round(x).toLocaleString("vi-VN"));
 const sgn = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : `${x > 0 ? "+" : ""}${x.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`);
+/** Ngày hiển thị dd/mm/yyyy (dữ liệu và nút nhảy chart vẫn dùng ISO). */
+export const vnDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : d ?? "—");
+const skill = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : x.toLocaleString("vi-VN", { maximumFractionDigits: 4 }));
+/** Cơ sở giá chuỗi Gateway dùng để tính: giá chưa điều chỉnh quyền thì mức vẽ có thể lệch sau chia tách / cổ tức. */
+export const PRICE_BASIS_WARN = new Set(["NOMINAL_UNADJUSTED", "UNKNOWN"]);
 const GROUP_VI: Record<string, string> = { G1: "đảo chiều cổ điển", G2: "tam giác / chữ nhật", G3: "nêm / mở rộng", G4: "cờ / tròn / cốc" };
 const KIND_VI: Record<ChainKind, string> = { BULL_CONFIRMED: "Mua xác nhận", BEAR_CONFIRMED: "Bán xác nhận", BULL_TRAP: "Bẫy tăng", BEAR_FAILED: "Bán thất bại", TARGET1: "Đạt T1" };
 const KIND_TONE: Record<ChainKind, string> = { BULL_CONFIRMED: "text-emerald-300", BEAR_CONFIRMED: "text-rose-300", BULL_TRAP: "text-amber-300", BEAR_FAILED: "text-violet-300", TARGET1: "text-violet-300" };
@@ -93,15 +98,15 @@ export const canDrawTf = (tf: string) => tf === "D" || tf === "W";
 export const SCENARIO_BACKTEST = "Backtest 2014–2024 (khung ngày): kích hoạt ~59% trong 60 phiên; sau kích hoạt đạt mục tiêu 1× ~25%, chạm vô hiệu ~26%, hết 60 phiên ~48%; R trung bình không hơn vào lệnh ngẫu nhiên cùng mức (chênh +0,04 / +0,01, KTC chứa 0).";
 
 /** Mô tả kịch bản / kết cục của một mô hình (chữ, không phải lệnh). */
-export function shapeSummary(p: PringInsightShape): string {
+export function shapeSummary(p: PringInsightShape, unit: "phiên" | "tuần" = "phiên"): string {
   const up = p.dir === "bull";
   if (p.kind === "forming") {
     const sc = p.scenario;
     if (!sc || sc.trigger == null) return "Không dựng kịch bản: mức của mô hình chưa đủ hoặc không còn hợp lệ (VD tam giác đã quá điểm hội tụ).";
     return `Nếu đóng cửa ${up ? "trên" : "dưới"} ${num(sc.trigger)} → mục tiêu 1× ${num(sc.target)}; vô hiệu khi đóng cửa ${up ? "dưới" : "trên"} ${num(sc.invalidation)}.`;
   }
-  const o = p.outcome ? `${OUTCOME_VI[p.outcome.kind] ?? p.outcome.kind} ngày ${p.outcome.date}` : "chưa đạt mục tiêu 1× cũng chưa thất bại trong 20 phiên sau xác nhận";
-  return `Xác nhận ${p.confirmDate ?? "—"}${p.breakout ? ` (phá vỡ ${p.breakout.date})` : ""} · mục tiêu 1× ${num(p.targets[0])} · thất bại 50% ${num(p.failLevel)} · kết cục: ${o}.`;
+  const o = p.outcome ? `${OUTCOME_VI[p.outcome.kind] ?? p.outcome.kind} ngày ${vnDate(p.outcome.date)}` : `chưa đạt mục tiêu 1× cũng chưa thất bại trong 20 ${unit} sau xác nhận`;
+  return `Xác nhận ${vnDate(p.confirmDate)}${p.breakout ? ` (phá vỡ ${vnDate(p.breakout.date)})` : ""} · mục tiêu 1× ${num(p.targets[0])} · thất bại 50% ${num(p.failLevel)} · kết cục: ${o}.`;
 }
 
 /** Thẻ "Mô hình chính" + danh sách mô hình vẽ được của khung đang xem. */
@@ -114,7 +119,7 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
   const context = structure && (
     <p className="text-[11px] text-slate-300" data-testid="pring-structure">
       Cấu trúc khung tuần: {structure.label} · {structure.role ? ROLE_VI[structure.role] ?? structure.role : "chưa rõ vai trò"} · {structure.kind === "forming"
-        ? "đang hình thành" : structure.confirmDate ? `đã xác nhận ngày ${structure.confirmDate}` : "đã xác nhận"}
+        ? "đang hình thành" : structure.confirmDate ? `đã xác nhận ngày ${vnDate(structure.confirmDate)}` : "đã xác nhận"}
     </p>
   );
   if (!main) return <>{context}<p className="text-[11px] text-slate-400" data-testid="pring-main-empty">Chưa có mô hình Pring nào gần điểm phá vỡ (≤ 8%) hay vừa xác nhận ({unit}).</p></>;
@@ -130,7 +135,7 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
         <span className="rounded px-1 text-[11px]" style={{ background: main.kind === "forming" ? "rgba(255,176,32,0.14)" : "rgba(148,163,184,0.14)" }}>{main.kind === "forming" ? `đang hình thành${main.distancePct != null ? ` · cách ${sgn(main.distancePct)}` : ""}` : "đã xác nhận"}</span>
         {onDraw && <button type="button" className="ws-btn ml-auto" onClick={() => onDraw(main.key)} data-testid="pring-main-draw"><Eye className="w-3.5 h-3.5" />Vẽ</button>}
       </div>
-      <p className="text-slate-300" data-testid="pring-main-summary">{shapeSummary(main)}</p>
+      <p className="text-slate-300" data-testid="pring-main-summary">{shapeSummary(main, opts.timeframe === "W" ? "tuần" : "phiên")}</p>
       {list.length > 1 && (
         <div className="flex flex-wrap gap-1" data-testid="pring-main-list">
           {list.map((p) => (
@@ -148,7 +153,7 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
           {info.dropped > 0 ? `${info.dropped} mô hình nằm ngoài vùng nến đang tải — kéo chart về trước để xem. ` : ""}{info.clipped > 0 ? `${info.clipped} mô hình bị cắt ở mép trái chart.` : ""}
         </p>
       )}
-      {main.kind === "forming" && main.scenario && <p className="text-slate-400" data-testid="pring-scenario-backtest">{SCENARIO_BACKTEST}</p>}
+      {main.kind === "forming" && main.scenario && opts.timeframe !== "W" && <p className="text-slate-400" data-testid="pring-scenario-backtest">{SCENARIO_BACKTEST}</p>}
       <p className="text-slate-500">Mô hình chi tiết dùng nét đứt khi đang hình thành, nét liền khi đã xác nhận. Biên tuần trên khung ngày luôn mờ và liền. Kịch bản là quy tắc của Pring, không phải dự báo. Mô tả, chưa kiểm định.</p>
     </div>
   );
@@ -170,8 +175,8 @@ function ChainStrip({ chain, until, onJump }: { chain: ChainEvent[]; until: stri
             className={`absolute top-1.5 w-3 h-3 -ml-1.5 rounded-full${e.eligible === false ? " opacity-40" : ""}`} style={{ left: `${x}%`, background: KIND_DOT[e.kind], border: "1px solid rgba(0,0,0,0.4)" }} />
         );
       })}
-      <span className="absolute left-0 top-5 text-[10px] text-slate-500">{chain[0].date}</span>
-      <span className="absolute right-0 top-5 text-[10px] text-slate-500">{until}</span>
+      <span className="absolute left-0 top-5 text-[10px] text-slate-500">{vnDate(chain[0].date)}</span>
+      <span className="absolute right-0 top-5 text-[10px] text-slate-500">{vnDate(until)}</span>
     </div>
   );
 }
@@ -189,14 +194,14 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
     onShow(next.mode !== "off");
   } : undefined);
   const draw = changeView && tfOk ? (key: string) => changeView({ mode: "pattern", key }) : undefined;
-  const jump = (d: string) => (onJump ? <button type="button" className="underline decoration-dotted" onClick={() => onJump(d)}>{d}</button> : <span>{d}</span>);
+  const jump = (d: string) => (onJump ? <button type="button" className="underline decoration-dotted" onClick={() => onJump(d)}>{vnDate(d)}</button> : <span>{vnDate(d)}</span>);
   const chainOl = (
     <ol className="mt-1 space-y-0.5 border-l pl-2" style={{ borderColor: "var(--q-line-2)" }} data-testid="pring-chain">
       {chain.map((e, i) => (
-        <li key={`${e.date}-${e.kind}-${i}`} className={`flex gap-1${e.eligible === false ? " opacity-50" : ""}`} title={e.eligible === false ? "Phiên dưới ngưỡng thanh khoản của nghiên cứu: chỉ hiện, không tính vào bối cảnh và dự báo" : undefined}>
+        <li key={`${e.date}-${e.kind}-${i}`} className={`flex gap-1${e.eligible === false ? " opacity-50" : ""}`} title={e.eligible === false ? "Phiên ngoài điều kiện nghiên cứu (GTGD TB20 < 5 tỷ, giá < 5.000 hoặc chưa đủ 260 phiên): chỉ hiện, không tính vào bối cảnh và dự báo" : undefined}>
           <span className="tabular-nums text-slate-400 w-[74px] shrink-0">{jump(e.date)}</span>
           <span className={KIND_TONE[e.kind]}>{KIND_VI[e.kind]}</span>
-          <span className="truncate text-slate-300">{e.label ?? ""}{e.price != null ? ` · ${num(e.price)}` : ""}{e.eligible === false ? " · thanh khoản thấp" : ""}</span>
+          <span className="truncate text-slate-300">{e.label ?? ""}{e.price != null ? ` · ${num(e.price)}` : ""}{e.eligible === false ? " · ngoài điều kiện nghiên cứu" : ""}</span>
         </li>
       ))}
     </ol>
@@ -205,7 +210,7 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
     <div className="space-y-1" data-testid="pring-insight">
       <div className="flex items-center gap-1 text-[11px]">
         <Sparkles className="w-3.5 h-3.5 text-amber-300" /><span className="font-semibold text-slate-100">Pring Insight</span>
-        <span className="text-slate-400">· {doc.label} · dữ liệu {doc.dataAsOf}{doc.eligibleNow === false ? " · dưới ngưỡng thanh khoản nghiên cứu (GTGD TB20 < 5 tỷ hoặc giá < 5.000)" : ""}</span>
+        <span className="text-slate-400">· {doc.label} · dữ liệu {vnDate(doc.dataAsOf)}{doc.eligibleNow === false ? " · ngoài điều kiện nghiên cứu (GTGD TB20 < 5 tỷ, giá < 5.000 hoặc chưa đủ 260 phiên lịch sử)" : ""}</span>
         {!v2 && onShow && (
           <button type="button" className="ws-btn ml-auto" aria-pressed={!!shown} onClick={() => onShow(!shown)} data-testid="pring-insight-show"
             disabled={!tfOk} title={tfOk ? undefined : "Chỉ vẽ được ở khung ngày (D) và tuần (W) — đổi khung để xem mô hình trên chart"}>
@@ -213,6 +218,11 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
           </button>
         )}
       </div>
+      {PRICE_BASIS_WARN.has(doc.priceBasis) && (
+        <p className="text-[11px] text-amber-300" data-testid="pring-price-basis">
+          Chuỗi giá chưa điều chỉnh quyền ({doc.priceBasis === "UNKNOWN" ? "không rõ cơ sở giá" : "giá danh nghĩa"}): mức và hình có thể lệch nến sau chia tách / cổ tức.
+        </p>
+      )}
 
       {v2 && changeView && (
         <fieldset className="flex flex-wrap gap-1" aria-label="Pring trên chart" disabled={!tfOk} data-testid="pring-insight-show"
@@ -314,7 +324,9 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
             {z.matches.length > 0 && <span className="text-amber-200"> · trùng {z.matches.join(", ")}</span>}
           </p>
         ))}
-        <p className="text-slate-400">Xác suất OBP chỉ mô tả: kiểm định OBP-r1 {doc.ob.verdict?.pass ? "đạt" : "không đạt"} (Brier skill {doc.ob.verdict?.skill ?? "—"}).</p>
+        <p className="text-slate-400">{doc.ob.verdict
+          ? `Xác suất OBP chỉ mô tả: kiểm định OBP-r1 ${doc.ob.verdict.pass ? "đạt" : "không đạt"} (Brier skill ${skill(doc.ob.verdict.skill)}).`
+          : "Xác suất OBP chỉ mô tả: chưa có tài liệu kiểm định OBP-r1 để đối chiếu."}</p>
       </Section>
 
       <p className="text-[10px] text-slate-500">Pring Insight đọc lại kết quả của engine Pring, không đổi trạng thái, mức dừng hay điểm của bộ lọc nào. Không phải khuyến nghị mua / bán.</p>
@@ -367,6 +379,6 @@ export default function PringInsightBlock({ ticker, shown: shownProp, onShownCha
   useEffect(() => () => { if (!controlled) onMarkers?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null;
   if (isLoading) return <p className="text-[11px] text-slate-400" data-testid="pring-insight-loading">Đang tính Pring Insight…</p>;
-  if (error || !data) return <p className="text-[11px] text-slate-500" data-testid="pring-insight-error">Pring Insight: {error?.message ?? "chưa có dữ liệu"}</p>;
+  if (error || !data) return <p className="text-[11px] text-slate-500" data-testid="pring-insight-error">Pring Insight: {error ? "chưa tải được dữ liệu, thử lại sau ít phút." : "chưa có dữ liệu."}</p>;
   return <PringInsightView doc={data} shown={shown} onShow={onMarkers ? setShown : undefined} onJump={onJump} v2={v2} />;
 }

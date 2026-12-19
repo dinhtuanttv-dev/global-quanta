@@ -1,0 +1,291 @@
+{
+ "at": "2026-12-19T13:34:36.794Z",
+ "gateway": "https://gateway-production-1da0.up.railway.app",
+ "rttMedianMs": 433,
+ "flags": {
+  "pringInsight": true,
+  "pringInsightV2": true
+ },
+ "memoryBefore": [
+  {
+   "heapUsedMb": 225,
+   "heapLimitMb": 688,
+   "rssMb": 413
+  },
+  {
+   "heapUsedMb": 225,
+   "heapLimitMb": 688,
+   "rssMb": 413
+  },
+  {
+   "heapUsedMb": 225,
+   "heapLimitMb": 688,
+   "rssMb": 413
+  },
+  {
+   "heapUsedMb": 225,
+   "heapLimitMb": 688,
+   "rssMb": 413
+  },
+  {
+   "heapUsedMb": 226,
+   "heapLimitMb": 688,
+   "rssMb": 413
+  }
+ ],
+ "memoryAfter": [
+  {
+   "heapUsedMb": 248,
+   "heapLimitMb": 688,
+   "rssMb": 580
+  },
+  {
+   "heapUsedMb": 248,
+   "heapLimitMb": 688,
+   "rssMb": 580
+  },
+  {
+   "heapUsedMb": 248,
+   "heapLimitMb": 688,
+   "rssMb": 580
+  },
+  {
+   "heapUsedMb": 249,
+   "heapLimitMb": 688,
+   "rssMb": 580
+  },
+  {
+   "heapUsedMb": 249,
+   "heapLimitMb": 688,
+   "rssMb": 580
+  }
+ ],
+ "eventLoopNow": {
+  "p50Ms": 20,
+  "p99Ms": 82,
+  "maxMs": 232
+ },
+ "stallsCount": 20,
+ "stallsByJob": {
+  "(không rõ việc)": {
+   "n": 14,
+   "maxMs": 1678
+  },
+  "http:GET /api/market/elliott/ledger": {
+   "n": 2,
+   "maxMs": 442
+  },
+  "http:GET /api/market/scanner/:mã": {
+   "n": 1,
+   "maxMs": 2663
+  },
+  "http:GET /api/market/elliott/history": {
+   "n": 1,
+   "maxMs": 2907
+  },
+  "http:GET /api/market/pring/insight": {
+   "n": 2,
+   "maxMs": 2907
+  },
+  "http:GET /api/market/strategies/patterns": {
+   "n": 1,
+   "maxMs": 2907
+  },
+  "job:catalystScan8": {
+   "n": 1,
+   "maxMs": 584
+  }
+ },
+ "insight": {
+  "symbols": 24,
+  "ok": 24,
+  "failed": 0,
+  "firstMs": {
+   "p50": 3638.6175999999978,
+   "p95": 4551.0867,
+   "max": 4604.60089999999
+  },
+  "secondMs": {
+   "p50": 393.96719999999914,
+   "p95": 727.3032999999996
+  },
+  "firstMinusRttMs": {
+   "p50": 3205.627299999998,
+   "p95": 4118.0964
+  },
+  "bytes": {
+   "p50": 12771,
+   "max": 15569
+  }
+ },
+ "rows": [
+  {
+   "s": "VIC",
+   "first": 4305,
+   "second": 631,
+   "status": 200,
+   "bytes": 14842
+  },
+  {
+   "s": "HPG",
+   "first": 3393,
+   "second": 635,
+   "status": 200,
+   "bytes": 11804
+  },
+  {
+   "s": "MBB",
+   "first": 3343,
+   "second": 384,
+   "status": 200,
+   "bytes": 13043
+  },
+  {
+   "s": "FPT",
+   "first": 3060,
+   "second": 727,
+   "status": 200,
+   "bytes": 12741
+  },
+  {
+   "s": "VNM",
+   "first": 3148,
+   "second": 478,
+   "status": 200,
+   "bytes": 12771
+  },
+  {
+   "s": "VCB",
+   "first": 3114,
+   "second": 209,
+   "status": 200,
+   "bytes": 11004
+  },
+  {
+   "s": "TCB",
+   "first": 3494,
+   "second": 240,
+   "status": 200,
+   "bytes": 15569
+  },
+  {
+   "s": "ACB",
+   "first": 3698,
+   "second": 394,
+   "status": 200,
+   "bytes": 13339
+  },
+  {
+   "s": "SSI",
+   "first": 3639,
+   "second": 451,
+   "status": 200,
+   "bytes": 15182
+  },
+  {
+   "s": "VND",
+   "first": 4144,
+   "second": 232,
+   "status": 200,
+   "bytes": 14415
+  },
+  {
+   "s": "STB",
+   "first": 3811,
+   "second": 240,
+   "status": 200,
+   "bytes": 13431
+  },
+  {
+   "s": "MWG",
+   "first": 3685,
+   "second": 777,
+   "status": 200,
+   "bytes": 12587
+  },
+  {
+   "s": "GAS",
+   "first": 4360,
+   "second": 660,
+   "status": 200,
+   "bytes": 9504
+  },
+  {
+   "s": "PLX",
+   "first": 4605,
+   "second": 504,
+   "status": 200,
+   "bytes": 11345
+  },
+  {
+   "s": "BID",
+   "first": 4202,
+   "second": 395,
+   "status": 200,
+   "bytes": 13385
+  },
+  {
+   "s": "CTG",
+   "first": 4107,
+   "second": 219,
+   "status": 200,
+   "bytes": 15009
+  },
+  {
+   "s": "VPB",
+   "first": 4551,
+   "second": 226,
+   "status": 200,
+   "bytes": 9080
+  },
+  {
+   "s": "HDB",
+   "first": 3471,
+   "second": 234,
+   "status": 200,
+   "bytes": 14207
+  },
+  {
+   "s": "SHB",
+   "first": 3448,
+   "second": 236,
+   "status": 200,
+   "bytes": 14162
+  },
+  {
+   "s": "DIG",
+   "first": 3805,
+   "second": 364,
+   "status": 200,
+   "bytes": 10871
+  },
+  {
+   "s": "DXG",
+   "first": 3571,
+   "second": 262,
+   "status": 200,
+   "bytes": 12640
+  },
+  {
+   "s": "NVL",
+   "first": 2975,
+   "second": 300,
+   "status": 200,
+   "bytes": 10341
+  },
+  {
+   "s": "PDR",
+   "first": 3210,
+   "second": 541,
+   "status": 200,
+   "bytes": 11647
+  },
+  {
+   "s": "KDH",
+   "first": 3494,
+   "second": 511,
+   "status": 200,
+   "bytes": 9220
+  }
+ ]
+}

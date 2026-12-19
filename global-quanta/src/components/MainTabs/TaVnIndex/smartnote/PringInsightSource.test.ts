@@ -19,7 +19,8 @@ describe("TVChartPanel — Pring Insight", () => {
 
   it("chỉ vẽ trong pattern, tạm ẩn đúng nguồn và giữ cảnh báo", () => {
     expect(tvSrc).toContain('if (pringInsightV2 !== true || insightView.mode !== "pattern" || !activeInsightDoc) return null;');
-    expect(tvSrc).toContain('const drawingInsight = pringInsightScene?.items.some((item) => item.kind !== "text") === true;');
+    expect(tvSrc).toContain("const drawingInsight = isDrawingInsight(pringInsightScene);");
+    expect(tvSrc).not.toContain('items.some((item) => item.kind !== "text")'); // T-066 PR1: nền tuần không còn được coi là đang vẽ
     expect(tvSrc).toContain('const hideScanner = drawingInsight && noteDrawn?.source === "patterns";');
     expect(tvSrc).toContain("const visiblePring = drawingInsight ? null : pringScene;");
     expect(tvSrc).toContain("const visibleNoteItems = hideScanner ? null : noteItems;");
