@@ -18,6 +18,7 @@ import { FLOW_EVIDENCE } from "./flowEvidence";
 import { closeLocation, flowStateView } from "./flowState";
 import { FlowStateCard, FlowStrip } from "./FlowStateViews";
 import { PressureSection } from "./PressureViews";
+import { CycleChart } from "./CycleChart";
 
 export type FlowSection = "summary" | "structure" | "tape" | "pressure" | "large" | "market" | "evidence";
 const SECTIONS: { id: FlowSection; label: string; stockOnly?: boolean; pressureOnly?: boolean }[] = [
@@ -143,7 +144,7 @@ export default function FlowCenter(p: FlowCenterProps) {
         {active === "summary" && <SummaryView v={v} res={res.data ?? null} largeState={largeState} structure={structure} tape={tape} tapeState={tapeState} rvol={rvol} isIndex={p.isIndex} timeframe={p.timeframe} v2={p.v2 === true} bars={p.bars} />}
         {active === "structure" && <StructureSection s={structure} timeframe={p.timeframe} />}
         {active === "tape" && <TapeSection {...p} cov={tape} />}
-        {active === "pressure" && <PressureSection ticker={p.ticker} active={p.active} bars={p.bars} timeframe={p.timeframe} />}
+        {active === "pressure" && <PressureSection ticker={p.ticker} active={p.active} bars={p.bars} timeframe={p.timeframe}>{(d) => <CycleChart detail={d} />}</PressureSection>}
         {active === "large" && <LargeSection res={res.data ?? null} error={res.error} ticker={p.ticker} active={p.active} />}
         {active === "market" && <MarketSection ov={ov.data ?? null} error={ov.error} />}
         {active === "evidence" && <EvidenceSection />}

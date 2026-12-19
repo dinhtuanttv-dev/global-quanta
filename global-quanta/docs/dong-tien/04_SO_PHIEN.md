@@ -119,3 +119,7 @@ Mục "Áp lực" trong Trung tâm Dòng tiền (tab Kỹ thuật › Phân tíc
 - Làn 60 phiên dưới nến ngày (nến chỉ vẽ khi khung chart là ngày): thanh hai chiều tỷ lệ mua − bán chủ động, đặc = ĐO (Lee–Ready), gạch = ƯỚC LƯỢNG (BVC), viền tím = có hấp thụ; dòng đối soát ✓ / ! / ∅; phiên lệch số sàn không vẽ.
 - Bấm một phiên: dải khung theo sàn với ký hiệu ▲ mua ép, ▼ bán ép, ◇ ◆ hấp thụ, ○ cân bằng / cạn, · không có chiều (ATO, ATC, PLO), ? khoá trần / sàn, – chưa đủ 20 phiên trước; số lần đổi chiều; khung mạnh nhất mỗi bên.
 - Hàng rào: chỉ gọi `/flow-pressure` khi mục đang hiện; ≤ 1.000 phần tử SVG (kiểm thử đếm); nhãn "Mô tả, chưa kiểm định".
+
+## 9. Hình chu kỳ trong phiên (ĐĐ PR 5, `flowCenter/CycleChart.tsx`)
+
+Dưới dải khung của phiên chọn: cột KL từng khung hôm nay (THẬT, sáng hơn khi vượt p90) trên dải p10–p90 và vạch p50 của 20 phiên trước; vạch vàng đứt = khung chiều chủ động đổi dấu; đường KL luỹ kế hôm nay so với đường bình thường (F(m) của sàn nếu job Danh mục đã dựng, ngược lại trung vị 20 phiên trước của mã); câu "Tới 14:30 đã khớp X%, bình thường Y%" và tỷ trọng ATC so p50/p90. Phiên đối soát lệch: không vẽ cột và đường hôm nay. Chưa đủ 10 phiên trước: không vẽ dải, ghi rõ.
