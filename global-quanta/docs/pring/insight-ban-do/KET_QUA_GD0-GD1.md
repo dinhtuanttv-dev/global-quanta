@@ -69,3 +69,22 @@ Quyết định của người dùng: merge #650 + `railway up` (xong), làm ti�
 - **Kết quả quét thật hiện hành** (`notes-map-check.mjs`): 150 mã có dòng SEPA, **11 mã có mô hình hiển thị**, cả bốn nguồn: 56 mục / 150 mã, **0 vi phạm thời điểm**.
 - Nhãn vẫn `unverified` + `passed: ["prefix-real"]` (chưa có bộ đối chiếu hình học).
 - **Còn lại trong nhóm này: Hợp lưu v2.** Wyckoff v2 ghi đè sự kiện quyết định (`wyckoff.ts:83-88`) và bị loại khỏi phép phát lại tiền tố (`prefixReplay.test.ts:3`), nên cần trạng thái `retroactive` riêng và test riêng.
+
+## Cập nhật 20/12 (bộ đối chiếu HÌNH HỌC: CAN SLIM, IHS, Base, SEPA-VCP)
+
+#652 (SEPA) đã MERGED + `railway up` (đã làm đúng một lần; `map` production có Pring + SEPA + Base). Theo quyết định của người dùng, làm bộ đối chiếu hình học cho bốn nguồn: `backend/test/mapOracleNotes.test.js`.
+
+| Nguồn | Đáp án kiểm | Ca suýt đạt (làm trượt đúng một điều kiện) | Đột biến bắt được |
+|---|---|---|---|
+| CAN SLIM cốc v2 | môi trái / đáy cốc / môi phải / đáy tay cầm (ngày ±2–3 nến, giá ±1–1,5%), pivot, độ sâu | cốc sâu 46%, đà tăng trước 12%, tay cầm 3 phiên, KL phá vỡ thấp, đáy chữ V (và 3 ca khác không cách ly được, xem dưới) | 4/4 bắt buộc |
+| IHS | vai trái, đầu, vai phải, hai đỉnh cổ (±3 nến), giá cổ, giá đầu, mức phá vỡ cổ × 1,03; cả IHS **tiếp diễn** và IHS **đáy** (xu hướng trước tăng / giảm) | đầu nông, chưa đủ cổ × 1,03, vai phải kéo dài (tỷ lệ thời gian > 3) | 1/1 bắt buộc |
+| Base Breakout v2 | hộp nền đúng [t−10, t−1], đỉnh / đáy hộp | nền rộng (luật `tightBase` phải là luật bắn), đóng cửa chưa vượt pivot, chạy xa +20%, không có xu hướng | 3/3 |
+| SEPA VCP | ngày và giá 3 đỉnh + 3 đáy thu hẹp (±1 nến), độ sâu 22,6 / 12,2 / 5,6%, pivot | thu hẹp cuối 17% (phải `detected = false`), đuổi giá +8% | 1/1 bắt buộc |
+
+Cả bốn đều có **phát lại tiền tố mọi t** trên chuỗi giả lập (0 khác biệt). Kết hợp với phát lại tiền tố trên dữ liệu thật (0 khác biệt/2.640 điểm kiểm mỗi engine) và khớp đáp án hình học, các loại sau được ghi **"khớp engine"** khi ở trạng thái **đã phá vỡ**: `camslim|CUP_HANDLE` (bậc oneil), `ihs|IHS_CONT`, `ihs|IHS_BOTTOM`, `base-breakout|BASE_BOX`, `sepa|VCP`. Mô hình đang hình thành, CAN SLIM bậc mở rộng và các nền SEPA khác (nền phẳng, 3-C, cốc, cờ cao) vẫn "chưa đối chiếu".
+
+**Đột biến tương đương (khai báo rõ, không bỏ qua):** thử nới `depthMin` (12%→2%), `rightLipMin` (85%→10%), `handleDepthMax` (15%→90%) của cốc; `headDepthMin` (8%→0,01%) của IHS; `maxChasePct` (5%→90%) của SEPA đều cho kết quả y hệt trên mọi chuỗi dựng được, vì luật khác che (vị trí đáy / nửa trên cốc, "đầu thấp hơn vai ≥ 3%", trạng thái EXTENDED do luật khác). Các luật này **không được kiểm bằng đột biến**; chỉ được kiểm gián tiếp.
+
+**Trên kết quả quét thật hiện hành** (`notes-map-check.mjs`): 56 mục, 0 vi phạm thời điểm; **9 "khớp engine"**, 47 "chưa đối chiếu".
+
+**Phát hiện khi dựng bộ đối chiếu:** Base Breakout chỉ nhận phá vỡ khi đóng cửa vượt pivot (đỉnh đóng cửa cao nhất của hộp) một khoảng cách nhất định chứ không chỉ "vượt"; ngưỡng này nằm trong `baseBreakout.cjs` và chưa được ghi thành hằng số có tên. Chưa đo ngưỡng chính xác.

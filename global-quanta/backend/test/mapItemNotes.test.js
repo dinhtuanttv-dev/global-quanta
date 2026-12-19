@@ -37,7 +37,8 @@ test("IHS: vai đầu vai ngược -> hợp lệ, đường cổ + các điểm;
   const row = ihsRow(), m = stamp(fromIhs(row, "Mô tả (IHS-r1 KHÔNG ĐẠT)"), row.date);
   const it = noteModelToMapItem(m);
   assert.deepEqual(validatePIT(it), []);
-  assert.equal(it.source, "ihs"); assert.equal(it.family, "Tech Charts"); assert.equal(it.evidence.level, "unverified");
+  assert.equal(it.source, "ihs"); assert.equal(it.family, "Tech Charts");
+  assert.equal(it.evidence.level, it.status === "breakout" ? "engine-match" : "unverified"); // bộ đối chiếu hình học chỉ phủ trạng thái đã phá vỡ
   assert.ok(it.geometry.lines.some((l) => l.name === "Đường cổ")); assert.ok(it.levels.trigger > 0);
   assert.equal(it.status, ({ FORMING: "forming", SETUP: "forming", WEAK_BREAKOUT: "forming" })[row.status] ?? "breakout");
 });
@@ -48,6 +49,17 @@ test("Base Breakout: phá vỡ -> status breakout, hộp nền là vùng; luôn 
   assert.equal(it.status, "breakout"); assert.equal(it.stability, "provisional"); assert.equal(it.confirmedAt, null);
   assert.equal(it.geometry.zones[0].low, 12900); assert.equal(it.levels.trigger, 13300);
   assert.equal(it.evidence.filterLabel, null);
+  assert.equal(it.evidence.level, "engine-match", "hộp nền đã phá vỡ: đã qua bộ đối chiếu hình học"); assert.deepEqual(it.evidence.passed, ["synthetic", "prefix", "prefix-real"]);
+  assert.equal(noteModelToMapItem({ ...m, status: "SETUP" }).evidence.level, "unverified", "đang hình thành thì chưa đối chiếu");
+});
+test("độ phủ đối chiếu hình học: CAN SLIM bậc mở rộng, SEPA nền phẳng, đang hình thành -> chưa đối chiếu; VCP đã phá vỡ -> khớp engine", () => {
+  const cup = stamp(fromCamslim(camslimRow, null), "2026-11-18");
+  assert.equal(noteModelToMapItem({ ...cup, status: "BREAKOUT", cup: { tier: "oneil" } }).evidence.level, "engine-match");
+  assert.equal(noteModelToMapItem({ ...cup, status: "BREAKOUT", cup: { tier: "extended" } }).evidence.level, "unverified");
+  const vcp = stamp(fromSepa(sepaRow, null), "2026-11-27");
+  assert.equal(noteModelToMapItem({ ...vcp, status: "BREAKOUT" }).evidence.level, "engine-match");
+  assert.equal(noteModelToMapItem(vcp).evidence.level, "unverified");
+  assert.equal(noteModelToMapItem({ ...vcp, status: "BREAKOUT", template: "FLAT_BASE" }).evidence.level, "unverified");
 });
 test("trạng thái: BREAKOUT/POST_BREAKOUT/EXTENDED -> breakout; TARGET -> target; FAILED/EXPIRED -> failed; lạ -> forming", () => {
   const base = stamp(fromBaseBreakout(baseRow, null), "2026-11-27");

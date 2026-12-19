@@ -17,7 +17,7 @@ const res = { tickers: tickers.size, items: 0, bySource: {}, byStatus: {}, viola
 for (const sym of tickers) {
   const n = buildPatternNotes(sym, { docs: Object.fromEntries(Object.entries(docs).filter(([, d]) => d)) });
   for (const it of toNoteMapItems(n.models, { asOf: n.dataAsOf })) {
-    res.items++; res.bySource[it.source] = (res.bySource[it.source] ?? 0) + 1; res.byStatus[it.status] = (res.byStatus[it.status] ?? 0) + 1; if (it.series.stale) res.stale++;
+    res.items++; res.bySource[it.source] = (res.bySource[it.source] ?? 0) + 1; res.byStatus[it.status] = (res.byStatus[it.status] ?? 0) + 1; (res.byEvidence ??= {})[it.evidence.level] = (res.byEvidence[it.evidence.level] ?? 0) + 1; if (it.series.stale) res.stale++;
     const v = validatePIT(it, it.series.asOf); if (v.length) res.violations.push({ sym, id: it.id, v });
   }
 }

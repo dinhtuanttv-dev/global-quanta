@@ -8,7 +8,7 @@
 //   projectedAt ngày dự phóng (nếu có, VD đỉnh tam giác tương lai). Là phần DUY NHẤT được phép sau knownAt.
 // Nhãn bằng chứng (yêu cầu người dùng 20/12: tích hợp MỌI mô hình, không ẩn): evidence.level = "engine-match" nếu LOẠI × khung đã qua bộ đối chiếu
 // (ORACLE_COVERAGE), ngược lại "unverified" (hiện kèm nhãn "chưa đối chiếu"). Cả hai đều KHÔNG phải tín hiệu mua.
-import { ORACLE_COVERAGE } from "./oracleCoverage.js";
+import { noteModelCovered, ORACLE_COVERAGE } from "./oracleCoverage.js";
 
 export const MAP_ITEM_VERSION = 1;
 export const SOURCE_VERSION = "pring-patterns/P1";
@@ -97,7 +97,10 @@ export function noteModelToMapItem(m, ctx = {}) {
     geometry: { points, lines, curve: null, band: m.window?.from && m.window?.to ? { start: m.window.from, end: m.window.to } : null, apexDate: null, zones },
     levels: { trigger: first("pivot"), targets: named.filter((l) => l.kind === "target").map((l) => l.price), invalidation: first("invalid"), fail50: null, stop: first("stop"), named },
     outcome: null, targetsHit: [],
-    evidence: { level: "unverified", note: `Chưa đối chiếu hình học: lấy nguyên từ bộ lọc. Không phải tín hiệu mua.${NOTE_LIMITS[m.source] ? ` ${NOTE_LIMITS[m.source]}` : ""}`, filterLabel: m.evidence ?? null, passed: NOTE_PASSED[m.source] ?? [] },
+    // Bộ đối chiếu hình học chỉ phủ trạng thái ĐÃ PHÁ VỠ; mô hình đang hình thành (pivot dự kiến, tay cầm / nhịp cuối chưa đủ) vẫn "chưa đối chiếu".
+    evidence: noteModelCovered(m) && status === "breakout"
+      ? { level: "engine-match", note: `Hình khớp engine gốc theo bộ đối chiếu hình học của loại này. Không phải tín hiệu mua.${NOTE_LIMITS[m.source] ? ` ${NOTE_LIMITS[m.source]}` : ""}`, filterLabel: m.evidence ?? null, passed: ["synthetic", "prefix", "prefix-real"] }
+      : { level: "unverified", note: `Chưa đối chiếu hình học: lấy nguyên từ bộ lọc. Không phải tín hiệu mua.${NOTE_LIMITS[m.source] ? ` ${NOTE_LIMITS[m.source]}` : ""}`, filterLabel: m.evidence ?? null, passed: NOTE_PASSED[m.source] ?? [] },
     series: { asOf, priceBasis: m.priceBasis ?? null, stale: Boolean(m.stale) },
   };
 }
