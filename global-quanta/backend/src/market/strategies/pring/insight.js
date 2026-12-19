@@ -17,6 +17,7 @@
 import { eligibility, groupOf } from "./validate.js";
 import { scanPatterns } from "./index.js";
 import { FORECAST_TABLE } from "./forecastTable.js";
+import { shapeOf } from "./insightShape.js";
 
 export const INSIGHT_ENGINE = "pring-insight/PI-1";
 export const INSIGHT = Object.freeze({
@@ -52,7 +53,7 @@ const r4 = (x) => (Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : null);
  *   confirmed: mỗi mô hình một dòng, ở phiên xác nhận;
  *   derived: BULL_TRAP / BEAR_FAILED / TARGET1, suy ra từ failLevel và T1 đã đóng băng.
  */
-export function pringEventHistory(S, t, { lookback = INSIGHT.lookback, eligible = null } = {}) {
+export function pringEventHistory(S, t, { lookback = INSIGHT.lookback, eligible = null, keepShape = false } = {}) {
   const confirmed = [], seen = new Set();
   let current = null;
   for (let d = Math.max(60, t - lookback); d <= t; d++) {
@@ -69,6 +70,8 @@ export function pringEventHistory(S, t, { lookback = INSIGHT.lookback, eligible 
         level: p.levelAtBreakout, failLevel: p.failLevel, target1: p.targets?.[0] ?? null,
         // Cùng ngưỡng với validate.extractEvents (bảng PCF-1, số thống kê): sự kiện ở phiên dưới ngưỡng thanh khoản chỉ hiện trong chuỗi.
         eligible: eligible ? Boolean(eligible[d]) : true,
+        // T-060 PI-3a: hình tại phiên xác nhận (chỉ khi gọi với keepShape — cờ FEATURE_PRING_INSIGHT_V2).
+        ...(keepShape ? { shape: shapeOf(p) } : {}),
       });
     }
   }
@@ -198,10 +201,10 @@ export function pringForecast(S, t, hist, current, table = FORECAST_TABLE) {
  * Pring Insight cho một mã tại phiên cuối của S.
  * @param S chuỗi đã preparePattern
  */
-export function buildPringInsight(S, { table = FORECAST_TABLE, eligible = null } = {}) {
+export function buildPringInsight(S, { table = FORECAST_TABLE, eligible = null, geometry = null } = {}) {
   const t = S.n - 1;
   if (t < 60) return null;
-  const hist = pringEventHistory(S, t, { eligible });
+  const hist = pringEventHistory(S, t, { eligible, keepShape: Boolean(geometry) });
   const current = hist.current ?? scanPatterns(S, t); // dùng lại lần quét tại t
   return {
     engine: INSIGHT_ENGINE, label: INSIGHT_LABEL, dataAsOf: S.date[t],
@@ -209,5 +212,7 @@ export function buildPringInsight(S, { table = FORECAST_TABLE, eligible = null }
     context: pringContext(S, t, hist),
     forecast: pringForecast(S, t, hist, current, table),
     baseline: { excessPct: INSIGHT_STATS.basePct, window: INSIGHT_STATS.window },
+    // T-060 PI-3a: chỉ khi truyền hàm geometry (insightTask, cờ FEATURE_PRING_INSIGHT_V2). Không truyền -> y như PI-1.
+    ...(geometry ? { geometry: geometry(S, t, hist, current) } : {}),
   };
 }

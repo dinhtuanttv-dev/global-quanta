@@ -435,9 +435,11 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
     slim = doc ? { verdict: doc.verdict ?? null, descriptive: { baseSet: doc.descriptive?.baseSet ?? null } } : null;
     rt.service.cache.set(obpKey, slim, slim ? 60 * 60_000 : 5 * 60_000);
   }
-  const insight = await rt.service.cache.wrap(`pring-insight:${symbol}`, 10 * 60_000, async () => {
+  // T-060 PI-3a: FEATURE_PRING_INSIGHT_V2 -> thêm hình mô hình (geometry). Khoá đệm riêng để bật/tắt không lẫn bản cũ.
+  const v2 = Boolean(rt.features?.pringInsightV2);
+  const insight = await rt.service.cache.wrap(`pring-insight:${v2 ? "v2:" : ""}${symbol}`, 10 * 60_000, async () => {
     const loadSeries = await createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]);
-    return runCpu("pringInsight", [symbol, await loadSeries(symbol), { obpDoc: slim }]);
+    return runCpu("pringInsight", [symbol, await loadSeries(symbol), { obpDoc: slim, ...(v2 ? { v2: true } : {}) }]);
   });
   if (!insight) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 61 phiên).` }); return; }
   let consensus = null;

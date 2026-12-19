@@ -7,6 +7,7 @@ import { FORECAST_TABLE_W } from "./forecastTableW.js";
 import { isPartialWeek, weeklyBars } from "../patternScan.js";
 import { eligibility } from "./validate.js";
 import { obContext } from "./obContext.js";
+import { insightGeometry } from "./insightGeometry.js";
 
 /** Làm sạch nến như patternDetail (bỏ nến tạm / giá 0, chỉnh high/low bao open/close). */
 export function cleanPatternBars(series) {
@@ -35,7 +36,7 @@ export const WEEKLY_BACKTEST = Object.freeze({
   note: "Theo hướng KÉM tỷ lệ nền: khung tuần không đoán được mô hình kế tiếp tăng hay giảm — chỉ đọc như tần suất lịch sử.",
 });
 
-export function pringWeeklyForecast(bars, table = FORECAST_TABLE_W) {
+export function pringWeeklyForecast(bars, table = FORECAST_TABLE_W, { v2 = false } = {}) {
   let wk = weeklyBars(bars);
   const partialDropped = wk.length > 0 && isPartialWeek(bars.at(-1)?.date);
   if (partialDropped) wk = wk.slice(0, -1);
@@ -43,16 +44,19 @@ export function pringWeeklyForecast(bars, table = FORECAST_TABLE_W) {
   const eligD = eligibility(bars), idx = new Map(bars.map((b, i) => [b.date, i]));
   const eligible = wk.map((w) => Boolean(eligD[idx.get(w.date)]));
   const S = preparePattern(wk), t = S.n - 1;
-  const hist = pringEventHistory(S, t, { lookback: 30, eligible });
-  return { dataAsOf: S.date[t], partialDropped, forecast: pringForecast(S, t, hist, hist.current, table), backtest: WEEKLY_BACKTEST };
+  const hist = pringEventHistory(S, t, { lookback: 30, eligible, keepShape: v2 });
+  const out = { dataAsOf: S.date[t], partialDropped, forecast: pringForecast(S, t, hist, hist.current, table), backtest: WEEKLY_BACKTEST };
+  // T-060 PI-3a: hình mô hình khung tuần (ngày = phiên cuối tuần; frontend đổi sang thứ Hai bằng toChartWeekly). Cờ tắt -> không có trường.
+  if (v2) out.geometry = insightGeometry(S, t, hist, hist.current);
+  return out;
 }
 
-export function pringInsightDetail(symbol, series, { obpDoc = null } = {}) {
+export function pringInsightDetail(symbol, series, { obpDoc = null, v2 = false } = {}) {
   const bars = cleanPatternBars(series);
   if (bars.length < 61) return null;
-  const ins = buildPringInsight(preparePattern(bars), { eligible: eligibility(bars) });
+  const ins = buildPringInsight(preparePattern(bars), { eligible: eligibility(bars), geometry: v2 ? insightGeometry : null });
   if (!ins) return null;
   let weekly = null;
-  try { weekly = pringWeeklyForecast(bars); } catch { weekly = null; }
+  try { weekly = pringWeeklyForecast(bars, FORECAST_TABLE_W, { v2 }); } catch { weekly = null; }
   return { symbol, ...ins, priceBasis: series?.priceBasis ?? "UNKNOWN", ob: obContext(symbol, bars, obpDoc, pringLevels(ins)), weekly };
 }

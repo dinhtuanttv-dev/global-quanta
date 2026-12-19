@@ -94,7 +94,7 @@ import { alertActions, resolveAlertPrice, usePriceAlerts } from "../../../lib/pr
 import { cupKeyOf, ihsKeyOf, milestonesOf, noteIdFromKey, patternKeyOf, type Milestone } from "../../../lib/ta-command-center/patterns/milestones";
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
 import { InsightAlertBar, InsightHeader } from "./smartnote/PatternInsightBar";
-import { toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
+import { pringInsightSceneItems, toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
 import { structure3Levels, structure3Markers, structure3SceneItems, structure3TfFor, type StructureMode } from "../../../lib/ta-command-center/chart/structure3Scene";
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { useMsGarchBands } from "../../../hooks/useMsGarchBands";
@@ -238,7 +238,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
   const [pringMarkDoc, setPringMarkDoc] = useState<PringInsightDoc | null>(null); // T-049 PI-1: chuỗi Pring trên chart (null = tắt)
   const [pringShown, setPringShown] = useState(false); // một trạng thái chung cho mọi bản khối (inspector / cổ điển / sheet Thêm)
-  useEffect(() => { setPringShown(false); setPringMarkDoc(null); }, [ticker]);
+  const [pringFocus, setPringFocus] = useState<string | null>(null); // T-060 PI-3c: mô hình Insight đang chọn để vẽ mức (null = mô hình chính)
+  useEffect(() => { setPringShown(false); setPringMarkDoc(null); setPringFocus(null); }, [ticker]);
   useEffect(() => { setNoteDrawn(null); }, [ticker]);
   // TA-T8: ô gõ chữ đang mở (id null = chữ mới) — toạ độ màn hình của điểm neo.
   const [textEdit, setTextEdit] = useState<{ id: string | null; kind: ShapeKind; point: DomainPoint; value: string; left: number; top: number } | null>(null);
@@ -662,6 +663,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const flowEnabled = Boolean(layerState?.orderflow || layerState?.foreign);
   // T-053 Trung tâm Dòng tiền (FEATURE_TA_FLOW_CENTER): nút "Tải dòng lệnh" trong ngăn — cờ tắt -> fcTape luôn false -> y như main.
   const { taFlowCenter, taFlowState } = useMarketFeatures();
+  const { pringInsightV2 } = useMarketFeatures(); // T-060: cờ Pring Insight v2 (dòng riêng, không đụng hàng rào Dòng tiền)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
   const fcTape = fcTapeFor === ticker;
@@ -981,6 +983,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     return items.length ? items : null;
   }, [noteDrawn, insights, noteEmphasis, pinAlerts, noteHover, localAlerts, serverPatternAlerts, cupCf, currentBars, timeframe]);
   const pringScene = useMemo(() => (pringOn && pringDetail.data ? (timeframe === "W" ? toChartWeekly(pringDetail.data.weekly) : pringDetail.data.daily) : null), [pringOn, pringDetail.data, timeframe]);
+  // T-060 PI-3b: hình Pring Insight v2 ("Hiện trên chart") — khung ngày và tuần; cờ tắt / chưa bấm -> null, chart y như main.
+  const pringInsightScene = useMemo(() => {
+    if (!pringInsightV2 || !pringMarkDoc) return null;
+    const g = timeframe === "D" ? pringMarkDoc.geometry : timeframe === "W" ? pringMarkDoc.weekly?.geometry : null;
+    if (!g?.patterns.length) return null;
+    return pringInsightSceneItems(currentBars, timeframe === "W" ? toChartWeekly(g.patterns) : g.patterns, { focusKey: pringFocus });
+  }, [pringInsightV2, pringMarkDoc, timeframe, currentBars, pringFocus]);
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
   const visiblePrims = useMemo(() => primitives.filter((p) => !p.hidden), [primitives]);
@@ -1007,8 +1016,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
     profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: pringScene, elliottPro: elliottProInput, elliottV4: elliottV4Model, wyckoffPro: wyckoffProScene,
-    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems, alertOverlay,
-  }), [currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, elliottV4Model, wyckoffProScene, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
+    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: noteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null,
+  }), [pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, pringScene, elliottProInput, elliottV4Model, wyckoffProScene, shapeDraft, priceDigits, timeframe, noteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -1627,7 +1636,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {ws.inspectorTab === "objects" && objectList}
         {ws.inspectorTab === "notes" && (wyckoffResult
           ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
-          : <p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p>)}
+          : <>{pringInsightV2 && pringInsight}<p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p></>)}
       </div>
     </aside>
   );
@@ -1720,7 +1729,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
   };
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
-  const pringInsight = <PringInsightBlock ticker={ticker} shown={pringShown} onShownChange={setPringShown} onMarkers={setPringMarkDoc} onJump={timeframe === "D" ? (d) => jumpToDate(d) : undefined} />;
+  const pringInsight = <PringInsightBlock ticker={ticker} shown={pringShown} onShownChange={setPringShown} onMarkers={setPringMarkDoc}
+    onJump={timeframe === "D" ? (d) => jumpToDate(d) : pringInsightV2 && timeframe === "W" ? (d) => jumpToDate(mondayOf(d)) : undefined}
+    timeframe={timeframe} focusKey={pringFocus} onFocus={setPringFocus} sceneInfo={pringInsightScene ? { drawn: pringInsightScene.drawn, dropped: pringInsightScene.dropped, clipped: pringInsightScene.clipped } : null} />;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
     headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
     extraFor={(m) => {
@@ -2021,6 +2032,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             )}
           </div>
           {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {classic && !wyckoffResult && pringInsightV2 && pringInsight /* T-060 PI-3c: Insight không chờ Wyckoff */}
           {anchorPick && (
             <div className="ws-hint" data-testid="anchor-hint" role="status">
               Bấm vào nến để neo AVWAP cho {ticker}
@@ -2184,6 +2196,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             ticker={ticker} closes={briefCloses}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
           {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{sheet === "more" && pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {!wyckoffResult && pringInsightV2 && sheet === "more" && pringInsight /* T-060 PI-3c: Insight không chờ Wyckoff */}
         </div>
       </Modal>
       {/* A6: trình đọc màn hình — bối cảnh chart, trạng thái dữ liệu, công cụ đang chọn, bảng đang mở (đọc khi thay đổi). */}

@@ -1,0 +1,48 @@
+// Pring Insight v2 PI-3a (T-060, docs/reviews/T-059-pring-insight.md): HÌNH HỌC mô hình cho "Hiện trên chart".
+// Chỉ đọc lại kết quả scanPatterns mà pringEventHistory đã quét (không quét thêm). Point-in-time:
+//   • mô hình đã xác nhận: hình tại ĐÚNG phiên xác nhận (đầu mút đường kẹp ≤ phiên đó), kèm kết cục sau đó nếu đã có (T1 / thất bại);
+//   • mô hình đang hình thành: hình tại phiên cuối t, kèm kịch bản giá "nếu đóng cửa vượt đường phá vỡ → mục tiêu 1×, vô hiệu ở biên đối diện".
+// Kịch bản là mô tả quy tắc của Pring (ch6–ch7), KHÔNG phải dự báo. Nhãn: Mô tả, chưa kiểm định.
+import { INSIGHT } from "./insight.js";
+import { shapeOf } from "./insightShape.js";
+
+export { shapeOf };
+
+export const GEOMETRY = Object.freeze({ confirmedMax: 3, formingMax: 3 });
+
+/**
+ * Kịch bản giá của mô hình đang hình thành; null khi thiếu mức hoặc thứ tự mức sai chiều
+ * (mua: vô hiệu < phá vỡ < mục tiêu; bán ngược lại). Backtest T-060 A3: 6/12.333 mô hình (tam giác quá điểm hội tụ) có
+ * biên đối diện nằm sai phía đường phá vỡ -> trước đây giao diện sẽ in câu vô nghĩa; nay không dựng kịch bản.
+ */
+export function scenarioOf(s) {
+  const trigger = s.levelNow, target = s.targets?.[0] ?? null, invalidation = s.invalidation;
+  if (![trigger, target, invalidation].every(Number.isFinite)) return null;
+  const ok = s.dir === "bull" ? invalidation < trigger && trigger < target : invalidation > trigger && trigger > target;
+  return ok ? { trigger, target, invalidation } : null;
+}
+
+const keyOf = (p) => `${p.type}|${p.startDate}|${p.endDate}|${p.dir}`;
+
+/**
+ * @param hist kết quả pringEventHistory(..., { keepShape: true })
+ * @param current scanPatterns(S, t)
+ * @returns {{ patterns: object[], mainKey: string | null, dataAsOf: string }}
+ *   patterns: đang hình thành trước (gần đường phá vỡ nhất), rồi đã xác nhận (mới nhất trước).
+ */
+export function insightGeometry(S, t, hist, current) {
+  const outcome = new Map();
+  for (const x of hist.derived) if (!outcome.has(x.of)) outcome.set(x.of, { kind: x.kind, date: x.date });
+  const forming = (current ?? [])
+    .filter((p) => p.state === "FORMING" && Number.isFinite(p.distancePct) && Math.abs(p.distancePct) <= INSIGHT.formingNearPct)
+    .sort((a, b) => Math.abs(a.distancePct) - Math.abs(b.distancePct))
+    .slice(0, GEOMETRY.formingMax)
+    .map((p) => {
+      const s = shapeOf(p);
+      return { key: keyOf(p), kind: "forming", ...s, scenario: scenarioOf(s) };
+    });
+  const confirmed = hist.confirmed.filter((e) => e.shape).slice(-GEOMETRY.confirmedMax).reverse()
+    .map((e) => ({ key: e.key, kind: "confirmed", ...e.shape, confirmDate: e.date, eligible: e.eligible !== false, outcome: outcome.get(e.key) ?? null }));
+  const patterns = [...forming, ...confirmed];
+  return { dataAsOf: S.date[t], patterns, mainKey: patterns[0]?.key ?? null };
+}
