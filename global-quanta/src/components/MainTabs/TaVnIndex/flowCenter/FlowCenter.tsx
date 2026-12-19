@@ -17,10 +17,12 @@ import {
 import { FLOW_EVIDENCE } from "./flowEvidence";
 import { closeLocation, flowStateView } from "./flowState";
 import { FlowStateCard, FlowStrip } from "./FlowStateViews";
+import { PressureSection } from "./PressureViews";
 
-export type FlowSection = "summary" | "structure" | "tape" | "large" | "market" | "evidence";
-const SECTIONS: { id: FlowSection; label: string; stockOnly?: boolean }[] = [
+export type FlowSection = "summary" | "structure" | "tape" | "pressure" | "large" | "market" | "evidence";
+const SECTIONS: { id: FlowSection; label: string; stockOnly?: boolean; pressureOnly?: boolean }[] = [
   { id: "summary", label: "Tổng hợp" }, { id: "structure", label: "Cấu trúc" }, { id: "tape", label: "Dòng lệnh", stockOnly: true },
+  { id: "pressure", label: "Áp lực", stockOnly: true, pressureOnly: true },
   { id: "large", label: "Dòng lớn", stockOnly: true }, { id: "market", label: "Thị trường" }, { id: "evidence", label: "Bằng chứng" },
 ];
 
@@ -43,6 +45,8 @@ export interface FlowCenterProps {
   foreignNote: string | null;
   /** T-058 FEATURE_TA_FLOW_STATE: thẻ trạng thái FS-v1 + dải nhịp 20 phiên + dòng "Lệnh lớn hôm nay". Mặc định false = y như #629. */
   v2?: boolean;
+  /** T-065 FEATURE_FLOW_PRESSURE: mục "Áp lực" (làn 60 phiên, khung theo sàn, chu kỳ trong phiên). Mặc định false = không có mục, y như main. */
+  pressure?: boolean;
 }
 
 const opts = { revalidateOnFocus: false, dedupingInterval: 60_000, refreshInterval: 5 * 60_000 };
@@ -73,7 +77,7 @@ function Kpi({ label, value, sub, cls = "text-slate-200", testId }: { label: str
 
 export default function FlowCenter(p: FlowCenterProps) {
   const [section, setSection] = useState<FlowSection>("summary");
-  const visible = SECTIONS.filter((s) => !(p.isIndex && s.stockOnly));
+  const visible = SECTIONS.filter((s) => !(p.isIndex && s.stockOnly) && !(s.pressureOnly && p.pressure !== true));
   const active = visible.some((s) => s.id === section) ? section : "summary";
   // Nền chung theo mã: KL ngày (summary, không nến phút) + research (KV). Chỉ số: Market Intel thay cho hai nguồn này.
   const stockOn = p.active && !p.isIndex;
@@ -139,6 +143,7 @@ export default function FlowCenter(p: FlowCenterProps) {
         {active === "summary" && <SummaryView v={v} res={res.data ?? null} largeState={largeState} structure={structure} tape={tape} tapeState={tapeState} rvol={rvol} isIndex={p.isIndex} timeframe={p.timeframe} v2={p.v2 === true} bars={p.bars} />}
         {active === "structure" && <StructureSection s={structure} timeframe={p.timeframe} />}
         {active === "tape" && <TapeSection {...p} cov={tape} />}
+        {active === "pressure" && <PressureSection ticker={p.ticker} active={p.active} bars={p.bars} timeframe={p.timeframe} />}
         {active === "large" && <LargeSection res={res.data ?? null} error={res.error} ticker={p.ticker} active={p.active} />}
         {active === "market" && <MarketSection ov={ov.data ?? null} error={ov.error} />}
         {active === "evidence" && <EvidenceSection />}

@@ -685,6 +685,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const flowEnabled = Boolean(layerState?.orderflow || layerState?.foreign);
   // T-053 Trung tâm Dòng tiền (FEATURE_TA_FLOW_CENTER): nút "Tải dòng lệnh" trong ngăn — cờ tắt -> fcTape luôn false -> y như main.
   const { taFlowCenter, taFlowState } = useMarketFeatures();
+  const { flowPressure } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
   const fcTape = fcTapeFor === ticker;
@@ -1855,7 +1856,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     ),
     flow: taFlowCenter ? (
       <FlowCenter active={fcActive} ticker={ticker} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} timeframe={timeframe} bars={currentBars}
-        obs={fcZones.obs} fvgs={fcZones.fvgs}
+        obs={fcZones.obs} fvgs={fcZones.fvgs} pressure={flowPressure}
         flow={{ data: flow.data, isLoading: flow.isLoading, error: flow.error }} tapeLoaded={flowEnabled || fcTape} onLoadTape={() => setFcTapeFor(ticker)}
         orderFlow={orderFlow} foreignNote={foreignNote} v2={taFlowState} />
     ) : (

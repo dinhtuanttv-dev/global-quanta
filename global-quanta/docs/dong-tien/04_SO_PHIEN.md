@@ -112,3 +112,10 @@ Khi bật cả `FEATURE_FLOW_LEDGER` và `FEATURE_FLOW_PRESSURE`, `researchFlow`
 - `detail` (phiên chọn, mặc định mới nhất): `slots` với trạng thái mỗi ô (`BUY_PRESS` mua ép, `SELL_PRESS` bán ép, `ABSORB_SELL` / `ABSORB_BUY` hấp thụ, `DRY` cạn, `NEUTRAL`, `AUCTION` không có chiều, `UNKNOWN` khoá trần/sàn, `NA` chưa đủ 20 phiên trước, `EMPTY` không khớp), `profile` p10/p50/p90 KL của 20 phiên TRƯỚC (cùng sàn, đối soát đạt, cần ≥ 10 phiên), `cumToday` và `normal` (đường F(m) của sàn từ KV `watchlist:curves` nếu có, ngược lại trung vị 20 phiên trước của mã), `flips`, `atc` (tỷ trọng ATC hôm nay so p50/p90).
 - Trạng thái ô: nỗ lực = delta ÷ KL trung vị ô, kết quả = số bước giá ô đi được; z vững (trung vị/MAD) so với ≤ 60 phiên TRƯỚC; cờ theo đúng ngưỡng `bucketFlags` của IFE.
 - Đo trên dữ liệu giả 120 phiên: payload 14,4 KB, dựng p95 36 ms (chưa tính đọc Supabase; route đệm 5 phút).
+
+## 8. Làn Áp lực và khung có ký hiệu (ĐĐ PR 4, `flowCenter/PressureViews.tsx`)
+
+Mục "Áp lực" trong Trung tâm Dòng tiền (tab Kỹ thuật › Phân tích kỹ thuật › ngăn Dòng tiền), chỉ khi Gateway báo `taFlowCenter` và `flowPressure`:
+- Làn 60 phiên dưới nến ngày (nến chỉ vẽ khi khung chart là ngày): thanh hai chiều tỷ lệ mua − bán chủ động, đặc = ĐO (Lee–Ready), gạch = ƯỚC LƯỢNG (BVC), viền tím = có hấp thụ; dòng đối soát ✓ / ! / ∅; phiên lệch số sàn không vẽ.
+- Bấm một phiên: dải khung theo sàn với ký hiệu ▲ mua ép, ▼ bán ép, ◇ ◆ hấp thụ, ○ cân bằng / cạn, · không có chiều (ATO, ATC, PLO), ? khoá trần / sàn, – chưa đủ 20 phiên trước; số lần đổi chiều; khung mạnh nhất mỗi bên.
+- Hàng rào: chỉ gọi `/flow-pressure` khi mục đang hiện; ≤ 1.000 phần tử SVG (kiểm thử đếm); nhãn "Mô tả, chưa kiểm định".
