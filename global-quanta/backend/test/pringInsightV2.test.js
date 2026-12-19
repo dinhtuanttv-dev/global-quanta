@@ -88,3 +88,17 @@ test("kịch bản sai chiều (backtest T-060 A3: tam giác quá điểm hội 
   assert.deepEqual(scenarioOf({ dir: "bull", levelNow: 10, targets: [12], invalidation: 9 }), { trigger: 10, target: 12, invalidation: 9 });
   assert.deepEqual(scenarioOf({ dir: "bear", levelNow: 10, targets: [8], invalidation: 11 }), { trigger: 10, target: 8, invalidation: 11 });
 });
+
+test("mô hình lồng nhau cùng một lần phá vỡ (MBB 23/11/2026: hai Tam giác giảm cùng ngày xác nhận) -> chỉ giữ mô hình rộng nhất", () => {
+  const sh = (start) => ({ type: "DESC_TRIANGLE", label: "Tam giác giảm (góc vuông)", dir: "bear", role: "continuation", startDate: start, endDate: "2026-11-05", points: [], lines: [{ name: "x", p0: 1, p1: 1, d0: start, d1: "2026-11-05" }], targets: [1] });
+  const hist = { derived: [], confirmed: [
+    { key: "DESC_TRIANGLE|2026-05-22|2026-10-09|bear", type: "DESC_TRIANGLE", dir: "bear", date: "2026-11-23", shape: sh("2026-05-22") },
+    { key: "DESC_TRIANGLE|2026-09-18|2026-11-05|bear", type: "DESC_TRIANGLE", dir: "bear", date: "2026-11-23", shape: sh("2026-09-18") },
+    { key: "SYM_TRIANGLE|2026-07-08|2026-08-27|bear", type: "SYM_TRIANGLE", dir: "bear", date: "2026-09-08", shape: { ...sh("2026-07-08"), type: "SYM_TRIANGLE" } },
+  ] };
+  const g = insightGeometry({ date: ["2026-12-18"] }, 0, hist, []);
+  const desc = g.patterns.filter((p) => p.type === "DESC_TRIANGLE");
+  assert.equal(desc.length, 1);
+  assert.equal(desc[0].startDate, "2026-05-22");
+  assert.equal(g.patterns.length, 2);
+});
