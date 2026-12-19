@@ -4,6 +4,8 @@
 //   - Tuỳ chọn ghi nền (MARKET_TICK_RECORDER_SYMBOLS=N): trong giờ khớp lệnh liên tục,
 //     tự đăng ký N mã thanh khoản cao nhất của universe để tích luỹ lịch sử tick
 //     ngay cả khi không ai mở bảng. Mặc định 0 (chỉ ghi các mã đang được xem).
+//   - Ghi nền chia theo sàn (T-065 ĐĐ PR 7, MARKET_TICK_RECORDER_MIX="HOSE:15,HNX:6,UPCOM:4"): N mã thanh khoản cao nhất
+//     của TỪNG sàn, để thử nghiệm có đủ mẫu HNX / UPCoM cho dải sai số. Có MIX thì bỏ qua SYMBOLS. Mặc định rỗng = như main.
 //   - Đọc lại: gom theo phiên, ghép phiên hôm nay (bộ nhớ ưu tiên, store bù phần trước
 //     khi Gateway khởi động lại).
 
@@ -54,7 +56,31 @@ export async function loadTickFlows({ store, hub, symbol, from, to, today = null
   return { history, today: mergeTickFlow(storedToday, live && (!today || live.date === today) ? live : null) };
 }
 
-export function createTickRecorder({ hub, store, intervalMs = 60_000, now = () => new Date(), backgroundSymbols = Number(process.env.MARKET_TICK_RECORDER_SYMBOLS) || 0 }) {
+/** "HOSE:15,HNX:6,UPCOM:4" -> [["HOSE",15],…]; sai định dạng / ≤ 0 bị bỏ; tổng bị chặn ở `cap` (mặc định 50 = 1 kết nối SSI). */
+export function parseRecorderMix(mix, cap = 50) {
+  const out = [];
+  let total = 0;
+  for (const part of String(mix ?? "").split(",")) {
+    const m = /^\s*(HOSE|HNX|UPCOM)\s*:\s*(\d+)\s*$/i.exec(part);
+    if (!m) continue;
+    const n = Math.min(Number(m[2]), cap - total);
+    if (n > 0) { out.push([m[1].toUpperCase(), n]); total += n; }
+  }
+  return out;
+}
+
+/** Mã ghi nền: có MIX thì top N mỗi sàn, ngược lại top `count` toàn thị trường (như main). Theo GTGD TB20 giảm dần. */
+export function pickBackgroundSymbols(tickers, { count = 0, mix = [] } = {}) {
+  const byValue = [...(tickers ?? [])].sort((a, b) => (b.avgValue20 ?? 0) - (a.avgValue20 ?? 0));
+  if (mix.length) {
+    const out = [];
+    for (const [ex, n] of mix) out.push(...byValue.filter((t) => String(t.exchange ?? "").toUpperCase() === ex).slice(0, n).map((t) => t.ticker));
+    return out;
+  }
+  return count > 0 ? byValue.slice(0, count).map((t) => t.ticker) : [];
+}
+
+export function createTickRecorder({ hub, store, intervalMs = 60_000, now = () => new Date(), backgroundSymbols = Number(process.env.MARKET_TICK_RECORDER_SYMBOLS) || 0, backgroundMix = parseRecorderMix(process.env.MARKET_TICK_RECORDER_MIX) }) {
   let timer = null;
   let flushing = false;
   let unsubscribe = null;
@@ -84,11 +110,11 @@ export function createTickRecorder({ hub, store, intervalMs = 60_000, now = () =
 
   /** Bật/tắt đăng ký nền theo giờ giao dịch. */
   async function reconcileBackground() {
-    if (!(backgroundSymbols > 0)) return;
+    if (!(backgroundSymbols > 0) && !backgroundMix.length) return;
     const live = expectsLiveTicks(now());
     if (live && !unsubscribe) {
       const tickers = (await store.getKv(KV.universe).catch(() => null))?.value?.tickers ?? [];
-      watched = [...tickers].sort((a, b) => (b.avgValue20 ?? 0) - (a.avgValue20 ?? 0)).slice(0, backgroundSymbols).map((t) => t.ticker);
+      watched = pickBackgroundSymbols(tickers, { count: backgroundSymbols, mix: backgroundMix });
       if (!watched.length) return;
       try {
         unsubscribe = hub.subscribe({ symbols: watched, send: () => {}, raw: true });
@@ -125,6 +151,6 @@ export function createTickRecorder({ hub, store, intervalMs = 60_000, now = () =
       unsubscribe = null;
       await flush();
     },
-    status: () => ({ ...stats, backgroundSymbols, watching: watched.length }),
+    status: () => ({ ...stats, backgroundSymbols, ...(backgroundMix.length ? { backgroundMix: Object.fromEntries(backgroundMix), watched: [...watched] } : {}), watching: watched.length }),
   };
 }

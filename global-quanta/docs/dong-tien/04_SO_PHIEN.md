@@ -153,3 +153,18 @@ Phiên chỉ có BVC là ƯỚC LƯỢNG; dải cho biết tỷ lệ thật (đo
 - Walk-forward: mẫu của ngày d chỉ được kiểm bằng dải dựng từ các ngày TRƯỚC d (không nhìn trước, kiểm thử). Ô đạt khi ≥ 30 mẫu, ≥ 30 lần kiểm và tỷ lệ phủ thực tế trong 75–85%. Không đạt: "chưa hiệu chuẩn" kèm lý do, làn không vẽ dải.
 - Job `flowBandCalibrate` 21:50 (sau Sổ phiên 21:40) lưu KV `flow:band`. API `/flow-pressure` thêm `sessions[].band` (`MEASURED` cho Lee–Ready, `OK` có dải, `UNCALIBRATED`) và `bandInfo`. Giao diện: râu dải trên thanh BVC + một câu tóm tắt.
 - Cần: `FEATURE_FLOW_LEDGER` + `FEATURE_FLOW_PRESSURE`, migration `20261219000400_flow_band.sql`. Phiên lưu trước khi bật cờ không có độ phủ tick nên không vào mẫu; số mẫu phụ thuộc số mã có tick (`MARKET_TICK_RECORDER_SYMBOLS`, mặc định trong mã là 0). Chưa kiểm được trên dữ liệu thật.
+
+## 13. Thử ghi nền 20–30 mã × 10 phiên (ĐĐ PR 7) — CHƯA BẬT, chờ người dùng quyết
+
+Mục đích: đo độ phủ tick thật, đủ mẫu cho dải sai số (mục 12) ở cả 3 sàn, cỡ dòng sổ lệnh và tải Gateway, trước khi bật rộng.
+
+Mã đã có sẵn (PR này): `MARKET_TICK_RECORDER_MIX="HOSE:15,HNX:6,UPCOM:4"` = 25 mã thanh khoản cao nhất chia theo sàn (≤ 50 mã = 1 kết nối SSI); bộ ghi sổ lệnh (mục 10) tự gom mọi mã được đăng ký, kể cả mã ghi nền. `/api/market/status` có `tickRecorder.watched` và `bookRecorder`. Báo cáo: `node scripts/flow-trial-report.mjs out.json --sessions 10` (chỉ đọc kho).
+
+Các bước, mỗi bước cần người dùng cho phép riêng:
+1. Chạy migration trên Supabase: `20261219000000`, `…000100`, `…000200`, `…000300`, `…000400` (cột / bảng mới, không xoá gì).
+2. Đặt biến trên Railway (dịch vụ Gateway): `MARKET_TICK_RECORDER_MIX=HOSE:15,HNX:6,UPCOM:4`, `FEATURE_BOOK_RECORDER=1`; muốn có cả số phủ tick cho dải sai số thì thêm `FEATURE_FLOW_LEDGER=1`, `FEATURE_FLOW_PRESSURE=1`, `FEATURE_FLOW_BAND=1`. Giữ nguyên `RESEARCH_TICK_KEEP_DAYS` (mặc định 60).
+3. Theo dõi 10 phiên: Railway Metrics (RAM, số lần khởi động lại), `/api/market/status` (`bookRecorder.errors`, `skippedCap`, `tickRecorder.errors`).
+4. Sau 10 phiên: chạy báo cáo, đối chiếu tiêu chí đề xuất: trung vị độ phủ tick ≥ 90%; mỗi sàn ≥ 30 phiên phủ ≥ 90%; dòng sổ lệnh ≤ 12 KB; sổ lệnh giữ 60 phiên ≤ 15 MB.
+
+Dừng sớm (đề xuất): RAM Gateway tăng > 80 MB so với trước khi thử, có khởi động lại do hết bộ nhớ, hoặc lỗi ghi lặp lại nhiều phiên. Hoàn tác: xoá hai biến ở bước 2 và khởi động lại; dữ liệu đã ghi vẫn giữ, bảng sổ lệnh tự dọn sau 60 ngày.
+Chưa kiểm được ở đây: mọi con số của bước 3–4 (cần Railway và Supabase thật).
