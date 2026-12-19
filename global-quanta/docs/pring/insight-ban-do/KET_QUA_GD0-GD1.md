@@ -59,3 +59,13 @@ Quyết định của người dùng: merge #650 + `railway up` (xong), làm ti�
 - **Kiểm trên kết quả quét thật hiện hành của Gateway** (`notes-map-check.mjs`): 42 mã, 45 mục (IHS 36, Base 9; CAN SLIM hôm nay không có cốc nào), **0 vi phạm thời điểm**.
 - **Nhãn:** ba nguồn này `unverified` (chưa có bộ đối chiếu hình học), kèm `passed: ["prefix-real"]` để người xem biết phép kiểm đã đạt. Chỉ Pring có `synthetic` + `prefix`.
 - **Giao diện:** mục "Bản đồ · bộ lọc khác" trong thẻ Pring Insight liệt kê mô hình, trạng thái, nhãn bằng chứng, mức giá chính, ngày quét, "dữ liệu cũ". Vẽ lên chart vẫn bằng mục "Mô hình bộ lọc phát hiện" (đường vẽ đã có).
+
+## Cập nhật 20/12 (GĐ2: SEPA)
+
+#651 MERGED + `railway up` (đã được cho phép): `map` trên production có mục IHS / Base cho FRT, HUT, BAF, VIC; Gateway heap 185 MB, RSS 469 MB. Làm tiếp SEPA theo quyết định của người dùng.
+
+- **Phát lại tiền tố trên dữ liệu thật** (`oracle-real-sepa.mjs`, 60 mã × 44 điểm kiểm): VCP và các nền (3-C, Low cheat, nền phẳng, cốc–tay cầm) đều **0 khác biệt trên 2.640 điểm kiểm mỗi nhóm** (VCP 754 lần phát hiện, các nền 1.620). "Trôi" ở bản rà soát (`sepa/indicators.js:183`, nhịp thu hẹp cuối chưa xác nhận) là **điều chỉnh lại theo thời gian**, không phải nhìn trước: `extractSwings` chỉ đọc tới t.
+- **Bộ chuyển** dùng chung `noteModelToMapItem` (trạng thái BREAKOUT/EXTENDED → `breakout`, FAILED → `failed`, NEAR_PIVOT/SQUAT/FORMING → `forming`). **VCP luôn `provisional`** (nhịp cuối chưa xác nhận); các nền khác theo trạng thái. Nhãn ghi giới hạn: "Chỉ mẫu tốt nhất của mã có hình đầy đủ" (`sepaScan.js:19,57-58`: KV chỉ giữ chi tiết cho mẫu tốt nhất).
+- **Kết quả quét thật hiện hành** (`notes-map-check.mjs`): 150 mã có dòng SEPA, **11 mã có mô hình hiển thị**, cả bốn nguồn: 56 mục / 150 mã, **0 vi phạm thời điểm**.
+- Nhãn vẫn `unverified` + `passed: ["prefix-real"]` (chưa có bộ đối chiếu hình học).
+- **Còn lại trong nhóm này: Hợp lưu v2.** Wyckoff v2 ghi đè sự kiện quyết định (`wyckoff.ts:83-88`) và bị loại khỏi phép phát lại tiền tố (`prefixReplay.test.ts:3`), nên cần trạng thái `retroactive` riêng và test riêng.

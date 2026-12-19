@@ -67,10 +67,12 @@ export function toMapItem(shape, ctx) {
 }
 
 // ───────────── Các bộ lọc khác (T-066 GĐ2): CAN SLIM, IHS, Base Breakout — đọc MÔ HÌNH CHUNG của Smart Note (patternNotes.js) ─────────────
-/** Nguồn đã có bộ chuyển. SEPA và Hợp lưu để sau: KV rút gọn hình (sepaScan.js:19) và Wyckoff v2 vẽ lại (wyckoff.ts:83-88) cần xử lý riêng. */
-export const NOTE_MAP_SOURCES = Object.freeze(["camslim", "ihs", "base-breakout"]);
+/** Nguồn đã có bộ chuyển. Hợp lưu để sau: Wyckoff v2 ghi đè sự kiện quyết định (wyckoff.ts:83-88) và nằm ngoài phép phát lại tiền tố (prefixReplay.test.ts:3). */
+export const NOTE_MAP_SOURCES = Object.freeze(["camslim", "ihs", "base-breakout", "sepa"]);
+/** Giới hạn riêng của từng nguồn, ghi vào nhãn bằng chứng. SEPA: KV chỉ giữ hình đầy đủ cho mẫu TỐT NHẤT của mã (sepaScan.js:19,57-58), các mẫu khác chỉ còn bản rút gọn. */
+const NOTE_LIMITS = Object.freeze({ sepa: "Chỉ mẫu tốt nhất của mã có hình đầy đủ; nhịp thu hẹp cuối của VCP chưa xác nhận nên có thể đổi khi có nến mới." });
 /** Phép kiểm ĐÃ đạt cho từng nguồn (oracle-real-notes.mjs: phát lại tiền tố trên dữ liệu thật, 0 khác biệt/2.640 điểm kiểm mỗi engine). Chưa có bộ đối chiếu hình học -> vẫn "unverified". */
-const NOTE_PASSED = Object.freeze({ camslim: ["prefix-real"], ihs: ["prefix-real"], "base-breakout": ["prefix-real"] });
+const NOTE_PASSED = Object.freeze({ camslim: ["prefix-real"], ihs: ["prefix-real"], "base-breakout": ["prefix-real"], sepa: ["prefix-real"] });
 const FORMING_STATUS = new Set(["FORMING", "SETUP", "WEAK_BREAKOUT"]);
 const BREAKOUT_STATUS = new Set(["BREAKOUT", "POST_BREAKOUT", "EXTENDED"]);
 const noteStatus = (s) => (BREAKOUT_STATUS.has(s) ? "breakout" : s === "TARGET" ? "target" : s === "FAILED" || s === "EXPIRED" ? "failed" : FORMING_STATUS.has(s) ? "forming" : "forming");
@@ -89,12 +91,13 @@ export function noteModelToMapItem(m, ctx = {}) {
     v: MAP_ITEM_VERSION, id: `note|${m.id}`, source: m.source, sourceVersion: m.sourceVersion ?? m.sourceLabel ?? m.source, tf: m.timeframe === "W" ? "W" : "D", confirmation: "none",
     family: m.family ?? null, type: m.template, label: m.title,
     direction: m.dir === "bear" ? "down" : "up", role: null,
-    status, stability: status === "forming" || m.source === "base-breakout" ? "provisional" : "fixed", // hộp nền Base lăn theo t -> luôn tạm
+    // hộp nền Base lăn theo t; nhịp thu hẹp cuối của VCP chưa xác nhận (sepa/indicators.js:183) -> luôn tạm
+    status, stability: status === "forming" || m.source === "base-breakout" || (m.source === "sepa" && m.template === "VCP") ? "provisional" : "fixed",
     anchorAt: dates[0] ?? null, confirmedAt: null, knownAt: asOf, projectedAt: null, projected: null,
     geometry: { points, lines, curve: null, band: m.window?.from && m.window?.to ? { start: m.window.from, end: m.window.to } : null, apexDate: null, zones },
     levels: { trigger: first("pivot"), targets: named.filter((l) => l.kind === "target").map((l) => l.price), invalidation: first("invalid"), fail50: null, stop: first("stop"), named },
     outcome: null, targetsHit: [],
-    evidence: { level: "unverified", note: "Chưa đối chiếu hình học: lấy nguyên từ bộ lọc. Không phải tín hiệu mua.", filterLabel: m.evidence ?? null, passed: NOTE_PASSED[m.source] ?? [] },
+    evidence: { level: "unverified", note: `Chưa đối chiếu hình học: lấy nguyên từ bộ lọc. Không phải tín hiệu mua.${NOTE_LIMITS[m.source] ? ` ${NOTE_LIMITS[m.source]}` : ""}`, filterLabel: m.evidence ?? null, passed: NOTE_PASSED[m.source] ?? [] },
     series: { asOf, priceBasis: m.priceBasis ?? null, stale: Boolean(m.stale) },
   };
 }
