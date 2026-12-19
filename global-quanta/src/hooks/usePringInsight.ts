@@ -3,6 +3,10 @@
 // Dạng dữ liệu khớp backend/src/market/strategies/pring/insight.js, consensus.js, obContext.js.
 import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../services/marketDataClient";
+import type { PringInsightShape } from "../lib/ta-command-center/chart/pringScene";
+
+/** T-060 PI-3a: hình mô hình (chỉ khi Gateway bật FEATURE_PRING_INSIGHT_V2). Đang hình thành trước, rồi đã xác nhận (mới nhất trước). */
+export interface InsightGeometry { dataAsOf: string; patterns: PringInsightShape[]; mainKey: string | null }
 
 export type ChainKind = "BULL_CONFIRMED" | "BEAR_CONFIRMED" | "BULL_TRAP" | "BEAR_FAILED" | "TARGET1";
 /** eligible = false: phiên dưới ngưỡng thanh khoản của nghiên cứu (validate.eligibility) — chỉ hiện, không vào bối cảnh/dự báo. */
@@ -32,13 +36,15 @@ export interface PringInsightDoc {
   breadth?: Breadth | null;
   /** PI-2: dự báo mô hình kế tiếp khung tuần (bảng PCF-1W); null khi chưa đủ nến tuần. */
   weekly?: WeeklyForecast | null;
+  /** T-060 PI-3a: hình mô hình khung ngày (cờ v2). */
+  geometry?: InsightGeometry;
 }
 export interface BreadthDay { date: string; n: number; br: number; chg10: number | null }
 export interface Breadth {
   engine: string; label: string; dataAsOf: string | null; br: number | null; chg10: number | null; n: number; state: "UP" | "DOWN" | null; stale?: boolean;
   days: BreadthDay[]; stats: { down: { excessPct: number; pf: number; note: string }; up: { excessPct: number; note: string }; prereg: string };
 }
-export interface WeeklyForecast { dataAsOf: string; partialDropped: boolean; forecast: { forming: FormingCandidate[]; next: NextForecast | null; model: ForecastModel }; backtest?: { forecasts: number; brierSkill9: number; brierSkillDir: number; note: string } }
+export interface WeeklyForecast { dataAsOf: string; partialDropped: boolean; forecast: { forming: FormingCandidate[]; next: NextForecast | null; model: ForecastModel }; backtest?: { forecasts: number; brierSkill9: number; brierSkillDir: number; note: string }; geometry?: InsightGeometry }
 
 export function usePringInsight(symbol: string | null, enabled: boolean) {
   const key = enabled && symbol && isMarketGatewayEnabled() ? `pring-insight:${symbol.toUpperCase()}` : null;

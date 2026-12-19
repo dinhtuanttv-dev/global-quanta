@@ -1,0 +1,148 @@
+// T-060 PI-3c: giao diện Pring Insight v2 — cờ tắt y như PI-1; bật: thẻ Mô hình chính, kịch bản, nút Vẽ, dòng thời gian, dự báo thu gọn, khung không vẽ được.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PringInsightDoc } from "../../../../hooks/usePringInsight";
+import type { PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
+
+const h = vi.hoisted(() => ({ v2: false }));
+vi.mock("../../../../hooks/useMarketFeatures", async (orig) => {
+  const real = await orig<typeof import("../../../../hooks/useMarketFeatures")>();
+  return { ...real, useMarketFeatures: () => ({ ...real.FEATURES_DEFAULT, pringInsight: true, pringInsightV2: h.v2 }) };
+});
+vi.mock("../../../../hooks/usePringInsight", async (orig) => {
+  const real = await orig<typeof import("../../../../hooks/usePringInsight")>();
+  return { ...real, usePringInsight: (_s: string, enabled: boolean) => ({ data: enabled ? DOC : null, error: undefined, isLoading: false }) };
+});
+import PringInsightBlock, { shapeSummary } from "./PringInsightBlock";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const FORM: PringInsightShape = {
+  key: "F1", kind: "forming", type: "SYM_TRIANGLE", label: "Tam giác đối xứng", dir: "bull", role: "continuation", stateLabel: "Đang hình thành",
+  startDate: "2026-11-20", endDate: "2026-12-17", points: [], lines: [], breakout: null, failLevel: null, targets: [24000],
+  levelNow: 22100, distancePct: -2.1, invalidation: 20500, apexBarsAhead: 5, scenario: { trigger: 22100, target: 24000, invalidation: 20500 },
+};
+const CONF: PringInsightShape = {
+  key: "C1", kind: "confirmed", type: "DOUBLE_TOP", label: "Đỉnh đôi", dir: "bear", role: "reversal", stateLabel: "Phá vỡ đã xác nhận",
+  startDate: "2026-10-01", endDate: "2026-11-10", points: [], lines: [], breakout: { date: "2026-11-12", price: 21000 }, failLevel: 22500, targets: [19000],
+  levelNow: 21200, distancePct: 1, invalidation: 23500, apexBarsAhead: null, confirmDate: "2026-11-13", outcome: { kind: "TARGET1", date: "2026-11-28" },
+};
+const WK: PringInsightShape = { ...CONF, key: "W1", label: "Cờ đuôi nheo", role: "continuation", outcome: null };
+const model = { engine: "pring-forecast/PCF-1", horizon: 60, dataTo: "2024-12-31", n: 1, label: "Mô tả, chưa kiểm định", skill: { holdout: "2022..2024", train: "2014..2021", nTrain: 1, nTest: 1, brierSkill9: 0.03, brierSkillDir: 0.008, logLossGain: 0.08 } };
+const DOC: PringInsightDoc = {
+  symbol: "DIG", engine: "pring-insight/PI-1", label: "Mô tả, chưa kiểm định", dataAsOf: "2026-12-18", priceBasis: "ADJUSTED",
+  context: { bearTrap: null, whipsaw: null, bullTrap: null, chain: [
+    { date: "2026-11-13", kind: "BEAR_CONFIRMED", label: "Đỉnh đôi", group: "G1", price: 21000 },
+    { date: "2026-11-28", kind: "TARGET1", label: "Đỉnh đôi", group: "G1", price: null },
+  ] },
+  forecast: { forming: [{ label: "Tam giác đối xứng", type: "SYM_TRIANGLE", dir: "bull", group: "G2", levelNow: 22100, distancePct: -2.1, apexBarsAhead: 5, startDate: "2026-11-20", endDate: "2026-12-17" }],
+    next: { from: { cat: "bear:G1", date: "2026-11-13", label: "Đỉnh đôi", barsAgo: 25 }, horizonLeft: 35, sample: 300, pBull: 0.4, pBear: 0.5, pNone: 0.1, baseBull: 0.45, baseBear: 0.49, baseNone: 0.06, top: [] }, model },
+  baseline: { excessPct: -0.54, window: "2022–2024" },
+  ob: { zones: [], verdict: null, ready: true }, consensus: null,
+  weekly: { dataAsOf: "2026-12-12", partialDropped: true, forecast: { forming: [], next: null, model: { ...model, engine: "pring-forecast/PCF-1W", horizon: 26 } }, geometry: { dataAsOf: "2026-12-12", patterns: [WK], mainKey: "W1" } },
+  geometry: { dataAsOf: "2026-12-18", patterns: [FORM, CONF], mainKey: "F1" },
+};
+
+const roots: ReturnType<typeof createRoot>[] = [];
+afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; });
+async function render(node: React.ReactNode) {
+  const el = document.createElement("div"); document.body.appendChild(el);
+  const root = createRoot(el); roots.push(root);
+  await act(async () => { root.render(node); });
+  return el;
+}
+const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`);
+
+describe("Pring Insight v2 — giao diện", () => {
+  it("cờ v2 tắt (dù có timeframe + geometry): giao diện PI-1 — không thẻ mô hình chính, dự báo mở sẵn, danh sách chuỗi hiện", async () => {
+    h.v2 = false;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+    expect(q(el, "pring-main")).toBeNull();
+    expect(q(el, "pring-chain-strip")).toBeNull();
+    expect(q(el, "pring-next")).not.toBeNull();
+    expect(q(el, "pring-forming")).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="pring-chain"] li').length).toBe(2);
+    expect(q(el, "pring-chain-details")).toBeNull();
+  });
+
+  it("bật v2, khung ngày: mô hình chính = đang hình thành, vai trò tiếp diễn, kịch bản đúng chiều; dự báo thu gọn; dòng thời gian", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+    expect(q(el, "pring-main")?.textContent).toContain("Tam giác đối xứng");
+    expect(q(el, "pring-main-role")?.textContent).toBe("tiếp diễn");
+    expect(q(el, "pring-main-summary")?.textContent).toContain("Nếu đóng cửa trên 22.100 → mục tiêu 1× 24.000; vô hiệu khi đóng cửa dưới 20.500");
+    expect(q(el, "pring-main-list")?.querySelectorAll("button").length).toBe(2);
+    expect(q(el, "pring-scenario-backtest")?.textContent).toContain("không hơn vào lệnh ngẫu nhiên");
+    expect(q(el, "pring-next")).toBeNull(); // phần tần suất PCF-1 đóng sẵn
+    expect(q(el, "pring-forecast")?.textContent).toContain("kỹ năng ≈ 0");
+    expect(q(el, "pring-forming")).toBeNull(); // đã chuyển lên thẻ mô hình chính
+    expect(q(el, "pring-chain-strip")?.querySelectorAll("button").length).toBe(2);
+    expect(q(el, "pring-chain-details")).not.toBeNull();
+  });
+
+  it("Vẽ / chọn mô hình: gọi onFocus với khoá và bật hiện trên chart", async () => {
+    h.v2 = true;
+    const onFocus = vi.fn(), onShownChange = vi.fn();
+    const el = await render(<PringInsightBlock ticker="DIG" shown={false} onShownChange={onShownChange} onMarkers={() => {}} timeframe="D" onFocus={onFocus} />);
+    await act(async () => { (q(el, "pring-main-draw") as HTMLButtonElement).click(); });
+    expect(onFocus).toHaveBeenLastCalledWith("F1");
+    expect(onShownChange).toHaveBeenLastCalledWith(true);
+    const chip = Array.from(q(el, "pring-main-list")!.querySelectorAll("button")).find((b) => b.textContent?.includes("Đỉnh đôi")) as HTMLButtonElement;
+    await act(async () => { chip.click(); });
+    expect(onFocus).toHaveBeenLastCalledWith("C1");
+  });
+
+  it("mô hình đang chọn (focusKey) lên thẻ, mô tả kết cục của mô hình đã xác nhận", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" focusKey="C1" />);
+    expect(q(el, "pring-main")?.textContent).toContain("đang chọn");
+    expect(q(el, "pring-main-summary")?.textContent).toContain("đạt mục tiêu 1× ngày 2026-11-28");
+    expect(q(el, "pring-scenario-backtest")).toBeNull(); // chỉ cho kịch bản của mô hình đang hình thành
+  });
+
+  it("khung tuần dùng hình khung tuần", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="W" />);
+    expect(q(el, "pring-main")?.textContent).toContain("Cờ đuôi nheo");
+    expect(q(el, "pring-main")?.textContent).toContain("khung tuần");
+  });
+
+  it("khung phút: nút Hiện trên chart bị khoá kèm lý do, không có nút Vẽ", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="15" />);
+    const btn = q(el, "pring-insight-show") as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.title).toContain("khung ngày");
+    expect(q(el, "pring-tf-note")).not.toBeNull();
+    expect(q(el, "pring-main-draw")).toBeNull();
+  });
+
+  it("báo mô hình nằm ngoài vùng nến / bị cắt", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" sceneInfo={{ drawn: 1, dropped: 1, clipped: 1 }} />);
+    expect(q(el, "pring-scene-info")?.textContent).toContain("ngoài vùng nến");
+    expect(q(el, "pring-scene-info")?.textContent).toContain("bị cắt");
+  });
+
+  it("không có mô hình nào -> câu trống rõ ràng", async () => {
+    h.v2 = true;
+    const saved = DOC.geometry;
+    DOC.geometry = { dataAsOf: "2026-12-18", patterns: [], mainKey: null };
+    try {
+      const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+      expect(q(el, "pring-main-empty")).not.toBeNull();
+    } finally { DOC.geometry = saved; }
+  });
+
+  it("kịch bản null (Gateway thấy mức sai chiều) -> không in câu 'nếu đóng cửa'", () => {
+    const s = shapeSummary({ ...FORM, scenario: null });
+    expect(s).toContain("Không dựng kịch bản");
+    expect(s).not.toContain("Nếu đóng cửa");
+  });
+
+  it("shapeSummary: mô hình giảm đang hình thành nói 'dưới' phá vỡ, 'trên' vô hiệu", () => {
+    const s = shapeSummary({ ...FORM, dir: "bear", scenario: { trigger: 20000, target: 18000, invalidation: 21500 } });
+    expect(s).toBe("Nếu đóng cửa dưới 20.000 → mục tiêu 1× 18.000; vô hiệu khi đóng cửa trên 21.500.");
+  });
+});
