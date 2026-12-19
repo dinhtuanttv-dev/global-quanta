@@ -222,7 +222,7 @@ router.get("/research/leadership", handle(async (req, res) => {
 router.get("/status", handle(async (req, res) => {
   const rt = getMarketRuntime();
   res.set("Cache-Control", "no-store");
-  res.json({ ...(await rt.service.status()), ingestor: { enabled: rt.started, jobs: rt.scheduler.status() }, tickRecorder: rt.tickRecorder.status(), eventRadar: rt.eventRadar.status() });
+  res.json({ ...(await rt.service.status()), ingestor: { enabled: rt.started, jobs: rt.scheduler.status() }, tickRecorder: rt.tickRecorder.status(), ...(rt.bookRecorder ? { bookRecorder: rt.bookRecorder.status() } : {}), eventRadar: rt.eventRadar.status() });
 }));
 
 router.get("/quotes", handle(async (req, res) => {
