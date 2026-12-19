@@ -15,6 +15,8 @@ import {
   type FBar, type SourceState, type StructureView, type TapeCoverage, type ZoneLite, type ZoneView,
 } from "./flowModel";
 import { FLOW_EVIDENCE } from "./flowEvidence";
+import { closeLocation, flowStateView } from "./flowState";
+import { FlowStateCard, FlowStrip } from "./FlowStateViews";
 
 export type FlowSection = "summary" | "structure" | "tape" | "large" | "market" | "evidence";
 const SECTIONS: { id: FlowSection; label: string; stockOnly?: boolean }[] = [
@@ -39,6 +41,8 @@ export interface FlowCenterProps {
   onLoadTape: () => void;
   orderFlow: Analysis["orderFlow"];
   foreignNote: string | null;
+  /** T-058 FEATURE_TA_FLOW_STATE: thẻ trạng thái FS-v1 + dải nhịp 20 phiên + dòng "Lệnh lớn hôm nay". Mặc định false = y như #629. */
+  v2?: boolean;
 }
 
 const opts = { revalidateOnFocus: false, dedupingInterval: 60_000, refreshInterval: 5 * 60_000 };
@@ -115,10 +119,11 @@ export default function FlowCenter(p: FlowCenterProps) {
         <div className="flex flex-wrap gap-1.5" data-testid="flow-kpis">
           <Kpi label={v?.today.rvolMode === "intraday" ? "RVOL cùng giờ" : "RVOL20"} value={fmt(rvol)} sub={rvol === null && v?.today.rvolMode === "intraday" ? "chưa có mẫu cùng giờ" : undefined} testId="kpi-rvol" cls={fin(rvol) && rvol >= 1.5 ? "text-amber-300" : "text-slate-200"} />
           <Kpi label="GTGD TB20" value={bn(liq?.avgValue20)} sub={liq?.p10Value20 !== null && liq?.p10Value20 !== undefined ? `ngày xấu P10 ${bn(liq.p10Value20)}` : undefined} testId="kpi-value" />
+          {p.v2 && <Kpi label="Giá phiên" value={fin(v?.today.changePct) ? `${v!.today.changePct! >= 0 ? "+" : ""}${fmt(v!.today.changePct)}%` : "—"} sub={clvLabel(closeLocation(lastBarOf(p.bars, v?.today.date)))} cls={tone(v?.today.changePct)} testId="kpi-price" />}
           <Kpi label="CMF20" value={fmt(v?.trend.cmf20)} cls={tone(v?.trend.cmf20)} testId="kpi-cmf" />
           <Kpi label="Ngoại 5 phiên" value={bn(foreignNet5(v?.foreign))} cls={tone(foreignNet5(v?.foreign))} testId="kpi-foreign" />
           <Kpi label="Stealth 20 (sổ)" value={largeState === "ok" ? fmt(stealth20) : largeState === "loading" ? "…" : "—"}
-            sub={largeState === "loading" ? "đang tải" : largeState === "error" ? "lỗi tải research" : stealth20 === null ? "0 / thiếu cửa sổ: không phân biệt được" : `ngưỡng ±${STEALTH_Z} · chờ kiểm lại MF-r1`} cls={tone(stealth20)} testId="kpi-stealth" />
+            sub={largeState === "loading" ? "đang tải" : largeState === "error" ? "lỗi tải research" : stealth20 === null ? "0 / thiếu cửa sổ: không phân biệt được" : `ngưỡng ±${STEALTH_Z} · MF-r1 KHÔNG ĐẠT (mô tả)`} cls={tone(stealth20)} testId="kpi-stealth" />
           <Kpi label="Amihud (|r|/tỷ)" value={fin(liq?.amihud) ? liq!.amihud!.toExponential(1) : "—"} testId="kpi-amihud" />
           {vol.error && <p className="text-[11px] text-amber-300 self-center">⚠ KL ngày: {errMsg(vol.error)}</p>}
         </div>
@@ -131,7 +136,7 @@ export default function FlowCenter(p: FlowCenterProps) {
       </div>
 
       <div className="text-[11px] text-slate-300" role="tabpanel">
-        {active === "summary" && <SummaryView v={v} res={res.data ?? null} largeState={largeState} structure={structure} tape={tape} tapeState={tapeState} rvol={rvol} isIndex={p.isIndex} timeframe={p.timeframe} />}
+        {active === "summary" && <SummaryView v={v} res={res.data ?? null} largeState={largeState} structure={structure} tape={tape} tapeState={tapeState} rvol={rvol} isIndex={p.isIndex} timeframe={p.timeframe} v2={p.v2 === true} bars={p.bars} />}
         {active === "structure" && <StructureSection s={structure} timeframe={p.timeframe} />}
         {active === "tape" && <TapeSection {...p} cov={tape} />}
         {active === "large" && <LargeSection res={res.data ?? null} error={res.error} ticker={p.ticker} active={p.active} />}
@@ -144,19 +149,38 @@ export default function FlowCenter(p: FlowCenterProps) {
 
 const posVi = (s: StructureView | null) => (!s?.position ? "—" : s.position === "above" ? "trên vùng giá trị" : s.position === "below" ? "dưới vùng giá trị" : "trong vùng giá trị");
 
-function SummaryView({ v, res, largeState, structure, tape, tapeState, rvol, isIndex, timeframe }: {
+/** Nến NGÀY của một phiên từ nến chart: gộp mọi nến cùng ngày (khung phút) — khung tuần/tháng không khớp ngày -> null. */
+export const lastBarOf = (bars: FBar[], date: string | null | undefined) => {
+  if (!date) return null;
+  const same = bars.filter((b) => b.date.slice(0, 10) === date);
+  if (!same.length) return null;
+  return { high: Math.max(...same.map((b) => b.high)), low: Math.min(...same.map((b) => b.low)), close: same[same.length - 1].close };
+};
+const clvLabel = (c: number | null) => (c === null ? undefined : c >= 0.3 ? "đóng gần đỉnh nến" : c <= -0.3 ? "đóng gần đáy nến" : "đóng giữa nến");
+
+function SummaryView({ v, res, largeState, structure, tape, tapeState, rvol, isIndex, timeframe, v2, bars }: {
   v: VolumeAnalysis | null; res: ResearchSymbol | null; largeState: SourceState; structure: StructureView | null; tape: TapeCoverage | null; tapeState: SourceState; rvol: number | null; isIndex: boolean; timeframe: string;
+  v2: boolean; bars: FBar[];
 }) {
   const rows = isIndex ? [] : sourceRows({
     priceVolume: v ? { obv: v.trend.obvDirection, cmf20: v.trend.cmf20, upDown20: v.trend.upDownVolumeRatio20, rvol, avgVolume20: v.trend.ma20Volume } : null,
     tape, tapeState,
     large: res ? { stealth20: researchValue(res.features, "stealth20"), stealth5: researchValue(res.features, "stealth5"), netIntent: researchValue(res.features, "netIntent") } : null,
     largeState,
+    ...(v2 ? { largeNow: res ? researchValue(res.features, "zLarge") : null } : {}),
     foreign: v ? { net5Val: foreignNet5(v.foreign), streakDir: v.foreign.streak.direction, streak: v.foreign.streak.sessions } : null,
   });
   const s = summarize(rows, isIndex ? null : rvol);
+  const fsView = v2 && !isIndex ? flowStateView(res?.flowSeries) : null;
   return (
     <div className="space-y-1" data-testid="flow-summary">
+      {v2 && !isIndex && (
+        <FlowStateCard view={fsView} ctx={{
+          position: structure?.position ?? null, foreign5: foreignNet5(v?.foreign), changePct: v?.today.changePct ?? null,
+          clv: closeLocation(lastBarOf(bars, v?.today.date)), asOf: res?.asOf ?? null,
+          activeSignals: res ? [...new Set(res.recentSignals.filter((x) => x.date === res.asOf && !/^STEALTH/.test(x.signal)).map((x) => `${x.label}${x.direction < 0 ? " (bán)" : x.direction > 0 ? " (mua)" : ""}`))] : [],
+        }} />
+      )}
       {isIndex ? <p className="text-slate-200" data-testid="flow-summary-text">Chỉ số không có dòng lệnh theo mã: xem thanh KPI và mục Thị trường.</p>
         : <p className="text-slate-200" data-testid="flow-summary-text">{s.text}</p>}
       {s.conflict && <p className="text-amber-300" data-testid="flow-conflict">Trái chiều: {s.up.join(", ")} ngược với {s.down.join(", ")} — không nhóm nào được cộng dồn.</p>}
@@ -171,8 +195,9 @@ function SummaryView({ v, res, largeState, structure, tape, tapeState, rvol, isI
           ))}
         </tbody></table>
       )}
-      <p className="text-slate-400" data-testid="flow-position">Vị trí giá (khung {timeframe}, không phải hướng dòng tiền): {posVi(structure)}{fin(structure?.pocDistAtr) ? ` · cách POC ${fmt(structure!.pocDistAtr)} ATR` : ""}.</p>
-      <p className="text-slate-500">Mỗi dòng là MỘT nhóm nguồn: OBV, CMF và KL tăng/giảm cùng sinh từ giá × KL nên chỉ tính một lần. Các nhóm có thể lệch ngày (xem dòng ngày dữ liệu phía trên). Không phải khuyến nghị mua / bán.</p>
+      <p className="text-slate-400" data-testid="flow-position">Vị trí giá (khung {timeframe}, không phải hướng dòng tiền): {posVi(structure)}{fin(structure?.pocDistAtr) ? ` · cách POC ${fmt(structure!.pocDistAtr)} ATR (POC ${structure!.bars} nến ${timeframe}, khác POC 20 phiên của research)` : ""}.</p>
+      {v2 && !isIndex && res?.flowSeries && res.flowSeries.length >= 2 && <FlowStrip series={res.flowSeries} foreign={v?.foreign.netSeries20 ?? []} />}
+      <p className="text-slate-500">Mỗi dòng là MỘT nhóm nguồn: OBV, CMF và KL tăng/giảm cùng sinh từ giá × KL nên chỉ tính một lần. Các nhóm có thể lệch ngày (xem dòng ngày dữ liệu phía trên).{v2 ? " \"Lệnh lớn hôm nay\" và \"Dòng lệnh\" cùng lấy từ dòng lệnh của phiên — không phải hai xác nhận độc lập." : ""} Không phải khuyến nghị mua / bán.</p>
     </div>
   );
 }
@@ -215,6 +240,7 @@ function TapeSection(p: FlowCenterProps & { cov: TapeCoverage | null }) {
       {cov && cov.basis !== "NONE" && (
         <p data-testid="flow-tape-coverage">
           Phiên {cov.session}: ghi được <b className="font-mono">{pctS(cov.observedPct)}</b> KL phiên (so với nến) · trong đó khớp liên tục có chiều {pctS(cov.signedPct)} · đấu giá ATO/ATC {pctS(cov.auctionPct)} (không tính vào delta; giờ đấu giá theo quy ước Gateway)
+          {fin(cov.observedRaw) && cov.observedRaw > 1.05 && <span className="text-amber-300" data-testid="flow-tape-over"> · tick vượt KL nến ({pctS(cov.observedRaw)}) — kiểm dữ liệu</span>}
           {cov.basis === "TICK" ? <> · delta tick phiên <b className={`font-mono ${tone(cov.delta)}`}>{fmt(cov.delta, 0)}</b> cp</> : <span className="text-amber-300"> · chưa đủ phủ (cần ≥ 50% KL phiên và ≥ 50% có chiều): không kết luận chiều</span>}
         </p>
       )}
@@ -241,7 +267,7 @@ function LargeSection({ res, error, ticker, active }: { res: ResearchSymbol | nu
         </ul>
       )}
       {active && (ife ? <IntentFootprintPanel symbol={ticker} /> : <button type="button" className="ws-btn" onClick={() => setIfe(true)} data-testid="flow-load-ife">Phân tích ý đồ (IFE)</button>)}
-      <p className="text-slate-500">Hai định nghĩa lệnh lớn khác nhau: p99 kích thước tick (mục Dòng lệnh) và phút KL cao p95 (Stealth / research). Kết quả trên là sổ nghiên cứu: tính từ đóng cửa ngày tín hiệu, so VN-Index, chưa trừ phí — chờ kiểm lại với vào lệnh mở cửa T+1 (MF-r1).</p>
+      <p className="text-slate-500">Hai định nghĩa lệnh lớn khác nhau: p99 kích thước tick (mục Dòng lệnh) và phút KL cao p95 (Stealth / research). Kết quả trên là sổ nghiên cứu: tính từ đóng cửa ngày tín hiệu, so VN-Index, chưa trừ phí. MF-r1 (vào lệnh mở cửa T+1, sau phí): KHÔNG ĐẠT — Stealth chỉ là mô tả.</p>
     </div>
   );
 }

@@ -49,7 +49,7 @@ import { ICB_KV } from "../market/sectors/icbTaxonomy.js";
 import { SECTOR_LADDER_KV } from "../market/sectors/ladder.js";
 import { liveTracking, PERFORMANCE_KV } from "../market/strategies/signalTracking.js";
 import { cong0SummaryHandler, cong0SymbolHandler } from "../market/cong0/cong0Service.js";
-import { featureGate } from "../market/featureFlags.js";
+import { featureGate, readFeatureFlags } from "../market/featureFlags.js";
 import { CONVERGENCE_EVIDENCE_KV, convergenceEvidenceFresh } from "../market/strategies/convergenceV2.js";
 import { opsReport } from "../market/tradingMatrix/matrixOps.js";
 import { buildEventReactionStudy, buildLeadershipStudy } from "../market/research/quantEdgeStudies.js";
@@ -906,7 +906,9 @@ router.get("/research/overview", handle(async (req, res) => {
 router.get("/research/:symbol", handle(async (req, res) => {
   const rt = getMarketRuntime();
   const symbol = req.params.symbol.toUpperCase();
-  const data = await rt.service.cache.wrap(`research:${symbol}`, 60_000, () => getResearchSymbol(rt.store, symbol));
+  // T-058: FEATURE_TA_FLOW_STATE -> thêm flowSeries (khoá đệm riêng); tắt: y như main.
+  const series = readFeatureFlags().taFlowState;
+  const data = await rt.service.cache.wrap(series ? `research:${symbol}:fs` : `research:${symbol}`, 60_000, () => getResearchSymbol(rt.store, symbol, { series }));
   res.set("Cache-Control", "private, max-age=60");
   res.json(data);
 }));

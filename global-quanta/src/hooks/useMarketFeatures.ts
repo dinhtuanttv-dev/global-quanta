@@ -12,15 +12,15 @@ import { marketUrl } from "../services/marketDataClient";
 // pringInsight (T-049, 18/12/2026, docs/pring/t049): khối Pring Insight trong Smart Note + mốc chuỗi trên chart — chỉ khi Gateway báo === true.
 // taFlowCenter (T-053, 19/12/2026, docs/dong-tien): Trung tâm Dòng tiền trong ngăn Dòng tiền tab Kỹ thuật — chỉ khi Gateway báo === true.
 // genieChatV2 / genieVoice (A1, 16/12/2026, docs/than-den/07): Thần Đèn hội thoại + micro — chỉ khi Gateway báo === true; micro cần cả hai.
-export interface MarketFeatures { cong0: boolean; cycle3d: boolean; journal: boolean; ihs: boolean; genieChatV2: boolean; genieVoice: boolean; stockGroups: boolean; sectorRadar: boolean; impactV2: boolean; watchlistPulse: boolean; streamSession: boolean; streamBatch: boolean; universeTiers: boolean; pringInsight: boolean; taFlowCenter: boolean }
-export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false, journal: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false, taFlowCenter: false });
+export interface MarketFeatures { cong0: boolean; cycle3d: boolean; journal: boolean; ihs: boolean; genieChatV2: boolean; genieVoice: boolean; stockGroups: boolean; sectorRadar: boolean; impactV2: boolean; watchlistPulse: boolean; streamSession: boolean; streamBatch: boolean; universeTiers: boolean; pringInsight: boolean; taFlowCenter: boolean; taFlowState: boolean }
+export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false, journal: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false, taFlowCenter: false, taFlowState: false });
 
 const fetchFeatures = async (url: string): Promise<MarketFeatures> => {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return FEATURES_DEFAULT;
   const body = (await res.json().catch(() => ({}))) as Partial<MarketFeatures>;
   return { cong0: body.cong0 !== false, cycle3d: body.cycle3d === true, journal: body.journal === true, ihs: body.ihs === true,
-    genieChatV2: body.genieChatV2 === true, genieVoice: body.genieChatV2 === true && body.genieVoice === true, stockGroups: body.stockGroups === true, sectorRadar: body.sectorRadar === true, impactV2: body.impactV2 === true, watchlistPulse: body.watchlistPulse === true, streamSession: body.streamSession === true, streamBatch: body.streamBatch === true, universeTiers: body.universeTiers === true, pringInsight: body.pringInsight === true, taFlowCenter: body.taFlowCenter === true };
+    genieChatV2: body.genieChatV2 === true, genieVoice: body.genieChatV2 === true && body.genieVoice === true, stockGroups: body.stockGroups === true, sectorRadar: body.sectorRadar === true, impactV2: body.impactV2 === true, watchlistPulse: body.watchlistPulse === true, streamSession: body.streamSession === true, streamBatch: body.streamBatch === true, universeTiers: body.universeTiers === true, pringInsight: body.pringInsight === true, taFlowCenter: body.taFlowCenter === true, taFlowState: body.taFlowCenter === true && body.taFlowState === true };
 };
 
 export function useMarketFeatures(): MarketFeatures {

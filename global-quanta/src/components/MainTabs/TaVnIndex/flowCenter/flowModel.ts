@@ -26,6 +26,8 @@ export interface TapeCoverage {
   session: string | null;
   /** KL đã ghi được tick (kể cả đấu giá) / KL phiên thật từ nến — null khi không có KL phiên để so. */
   observedPct: number | null;
+  /** Tỷ số chưa cắt (KL tick / KL nến) — > 1,05 nghĩa là tick vượt KL nến (trùng / thoả thuận): cần kiểm dữ liệu. */
+  observedRaw: number | null;
   /** Trong phần khớp liên tục đã ghi: KL xác định được chiều / KL khớp liên tục đã ghi. */
   signedPct: number | null;
   /** KL đấu giá (ATO/ATC theo quy ước giờ của Gateway) / KL đã ghi. */
@@ -51,11 +53,12 @@ export function tapeCoverage(minutes: FlowMinute[], { session, sessionVolume }: 
   }
   const cont = buy + sell + unknown, recorded = cont + auction;
   const sv = nonNeg(sessionVolume);
-  const observedPct = sv && sv > 0 ? Math.min(1, recorded / sv) : null;
+  const observedRaw = sv && sv > 0 ? recorded / sv : null;
+  const observedPct = observedRaw === null ? null : Math.min(1, observedRaw);
   const signedPct = cont > 0 ? (buy + sell) / cont : null;
   const enough = observedPct !== null && observedPct >= TICK_MIN_COVERAGE && signedPct !== null && signedPct >= TICK_MIN_COVERAGE;
   return {
-    session: day, observedPct, signedPct, auctionPct: recorded > 0 ? auction / recorded : null,
+    session: day, observedPct, observedRaw, signedPct, auctionPct: recorded > 0 ? auction / recorded : null,
     delta: buy + sell > 0 ? buy - sell : null, buy, sell, unknown, auction, large,
     basis: recorded === 0 ? "NONE" : enough ? "TICK" : "LOW",
   };
@@ -150,13 +153,15 @@ export const STEALTH_Z = 1.5;
 
 // ---------------- Tổng hợp theo nhóm nguồn (FC-5) ----------------
 export type SourceState = "ok" | "loading" | "error" | "idle" | "missing";
-export interface SourceRow { id: "priceVolume" | "tape" | "large" | "foreign"; label: string; dir: Dir | null; state: SourceState; detail: string; members: string[] }
+export interface SourceRow { id: "priceVolume" | "tape" | "largeNow" | "large" | "foreign"; label: string; dir: Dir | null; state: SourceState; detail: string; members: string[] }
 export interface SummaryInput {
   priceVolume?: { obv: "up" | "down" | "flat" | null; cmf20: number | null; upDown20: number | null; rvol: number | null; avgVolume20?: number | null } | null;
   tape?: TapeCoverage | null;
   tapeState?: SourceState;
   large?: { stealth20: number | null; stealth5: number | null; netIntent: number | null } | null;
   largeState?: SourceState;
+  /** T-058 (chỉ khi FEATURE_TA_FLOW_STATE): zLarge phiên mới nhất — undefined = không thêm dòng (y như #629). */
+  largeNow?: number | null;
   foreign?: { net5Val: number | null; streakDir: "buy" | "sell" | "none" | null; streak: number } | null;
 }
 const sgn = (x: number | null | undefined, eps = 0): Dir | null => (!fin(x) ? null : x > eps ? 1 : x < -eps ? -1 : 0);
@@ -188,6 +193,11 @@ export function sourceRows(x: SummaryInput): SourceRow[] {
   else rows.push({ id: "tape", label: "Dòng lệnh quan sát (tick)", dir: x.tape.basis === "TICK" ? sgn(x.tape.delta) : null, state: x.tape.basis === "NONE" ? "missing" : "ok", members: ["delta tick"],
     detail: x.tape.basis === "TICK" ? `phiên ${x.tape.session}: delta ${fmtN(x.tape.delta, 0)} cp · ghi được ${pct(x.tape.observedPct)} KL phiên, ${pct(x.tape.signedPct)} có chiều`
       : x.tape.basis === "LOW" ? `phiên ${x.tape.session}: ghi được ${pct(x.tape.observedPct)} KL phiên, ${pct(x.tape.signedPct)} có chiều — chưa đủ để kết luận chiều` : "không có tick" });
+  if (x.largeNow !== undefined) {
+    const L = x.largeNow;
+    rows.push({ id: "largeNow", label: "Lệnh lớn hôm nay (zLarge)", dir: fin(L) ? (L >= 1 ? 1 : L <= -1 ? -1 : 0) : null, state: fin(L) ? "ok" : "missing", members: ["zLarge"],
+      detail: fin(L) ? `delta lệnh lớn / KL TB20, z ${fmtN(L)} (ngưỡng ±1)${Math.abs(L) >= 3.99 ? " · mức cực đoan" : ""}` : "thiếu dữ liệu" });
+  }
   const ls = x.largeState ?? (x.large ? "ok" : "missing");
   if (ls !== "ok" || !x.large) rows.push({ id: "large", label: "Dòng lớn (research)", dir: null, state: ls === "ok" ? "missing" : ls, members: ["Stealth 20"], detail: STATE_VI[ls === "ok" ? "missing" : ls] });
   else {
