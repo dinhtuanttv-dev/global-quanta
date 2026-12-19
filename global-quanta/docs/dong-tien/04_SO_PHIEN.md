@@ -80,3 +80,18 @@ Ghi: phiên mới do `researchFlow` (16:00) ghi cùng lúc với `market_flow_da
 
 Dung lượng (ước tính, chưa đo): ~150 B/dòng × 300 mã × 250 phiên ≈ 11 MB/năm, sát mục tiêu 10 MB/năm; nếu vượt thì bỏ `vol_other` / `defs_version` lặp hoặc giảm universe.
 Trước khi bật: chạy `supabase/migrations/20261219000100_flow_session_ledger.sql`.
+
+## 5. Khung phiên theo sàn (ĐĐ PR 1, `flowBuckets.js`)
+
+Lưới chung 18 ô, cùng chỉ số cho mọi sàn (hồ sơ của mã chuyển sàn vẫn thẳng hàng theo giờ):
+
+| Ô | HOSE | HNX | UPCoM |
+|---|---|---|---|
+| 0 | ATO (gồm nến 9:15) | 09:00 liên tục | 09:00 liên tục |
+| 1–9 | 9:16/9:15 … 11:30, 15 phút | như HOSE nhưng từ 9:15 | như HNX |
+| 10–15 | 13:00 … 14:30, 15 phút | như HOSE | như HOSE |
+| 16 | ATC từ 14:30 tới hết ngày | ATC 14:30–14:45 | 14:30 liên tục |
+| 17 | không có | PLO từ 14:46 | 14:45 liên tục, tới hết nến 15:00 |
+
+Mã HOSE: ô 0–16 trùng đúng 17 khung cũ ở mọi phút (kiểm thử). Siêu Quét (IFE, chu kỳ KL) vẫn dùng 17 khung cũ; chỉ bảng Dòng tiền dùng lưới này.
+Bước giá (đo giá bằng số bước giá): HOSE < 10.000 đ: 10 đ; 10.000–49.950 đ: 50 đ; ≥ 50.000 đ: 100 đ; HNX, UPCoM: 100 đ.
