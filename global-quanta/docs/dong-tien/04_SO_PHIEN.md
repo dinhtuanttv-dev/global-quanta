@@ -59,3 +59,24 @@ Cờ `FEATURE_FLOW_LEDGER` bật thì phiên được gắn `exchange` (theo `ma
 
 Trước khi bật: chạy `supabase/migrations/20261219000000_flow_ledger_defs.sql`.
 Báo cáo chênh 300 mã × 20 phiên: `node backend/scripts/flow-ledger-diff.mjs out.json --env .env` (chỉ đọc SSI, chưa chạy: cần khoá SSI).
+
+## 4. Sổ phiên theo số sàn (SP PR 3, `research/sessionLedger.js`, bảng `market_session_ledger`)
+
+Mỗi mã mỗi phiên một dòng. Nhãn nguồn: THẬT = số sàn (`market_daily`), ĐO = Lee–Ready trên tick, ƯỚC LƯỢNG = BVC, SUY RA = tính từ số thật.
+
+| Trường | Nguồn | Nhãn |
+|---|---|---|
+| KL / GT khớp, thoả thuận, trần / sàn | `market_daily` | THẬT |
+| giá bình quân `vwap` = GT khớp ÷ KL khớp | `market_daily` | THẬT |
+| KL theo pha ATO / liên tục / ATC / PLO | nến phút theo giờ của sàn | THẬT nếu `recon_status = OK` |
+| đối soát I1: Σ nến phút so KL khớp | | ✓ ≤ 1% · ⚠ lệch hơn (không vẽ pha) · ∅ thiếu |
+| khối ngoại (null nếu thiếu, `foreign_source`) | `market_daily` | THẬT, chốt cuối ngày |
+| `limit_lock` (đóng ở trần / sàn) | `market_daily` | THẬT |
+| `method`, `delta`, `bvc_delta` | nến phút + tick | ĐO / ƯỚC LƯỢNG |
+
+Ngoại thiếu: `market_daily` lưu 0 khi nguồn không trả số (cột NOT NULL default 0). Quy ước: mua = bán = 0 cả KL lẫn GT và room null thì coi là thiếu (null, nguồn `MISSING`). Giao dịch 0 thật có room nên vẫn là 0.
+
+Ghi: phiên mới do `researchFlow` (16:00) ghi cùng lúc với `market_flow_daily`; lỗi ghi sổ không làm hỏng job chính. Lịch sử 120 phiên do job `flowLedgerBackfill` (21:40, tối đa `FLOW_LEDGER_BACKFILL_MAX` = 30 mã/đêm) lấp. Cả hai chỉ chạy khi cờ bật. Kết quả job ghi tỷ lệ phiên đạt I1 (`ledger.okPct`, mục tiêu ≥ 95%, ghi số thật), thời gian và chênh heap.
+
+Dung lượng (ước tính, chưa đo): ~150 B/dòng × 300 mã × 250 phiên ≈ 11 MB/năm, sát mục tiêu 10 MB/năm; nếu vượt thì bỏ `vol_other` / `defs_version` lặp hoặc giảm universe.
+Trước khi bật: chạy `supabase/migrations/20261219000100_flow_session_ledger.sql`.
