@@ -1,6 +1,7 @@
 // Pring Insight PI-1 (T-049, 18/12/2026, docs/pring/t049): chuỗi bối cảnh + dự báo mô hình kế tiếp + đồng thuận bộ lọc + OB gần giá.
 // Chỉ tải khi Gateway bật FEATURE_PRING_INSIGHT (features.pringInsight === true); tắt -> không gọi mạng, khối không hiện.
 // Dạng dữ liệu khớp backend/src/market/strategies/pring/insight.js, consensus.js, obContext.js.
+import type { InsightMapDoc } from "../lib/ta-command-center/chart/insightMap";
 import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../services/marketDataClient";
 import type { PringInsightShape } from "../lib/ta-command-center/chart/pringScene";
@@ -39,7 +40,7 @@ export interface PringInsightDoc {
   /** T-060 PI-3a: hình mô hình khung ngày (cờ v2). */
   geometry?: InsightGeometry;
   /** T-066 PR2: bản đồ mức giá MapItemV1 (cờ FEATURE_INSIGHT_MAP). Không có khi cờ tắt. */
-  map?: { v: number; items: { id: string; tf: "D" | "W"; direction: "up" | "down" | "unclear"; evidence: { level: "unverified" | "engine-match"; note: string } }[] };
+  map?: InsightMapDoc;
 }
 export interface BreadthDay { date: string; n: number; br: number; chg10: number | null }
 export interface Breadth {

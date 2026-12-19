@@ -48,3 +48,14 @@ Mô tả, chưa kiểm định. Sau cờ `FEATURE_INSIGHT_MAP` (mặc định t�
 **Đợt 2 bộ đối chiếu (PR này):** thêm đỉnh/đáy ba, tam giác tăng/giảm (bản lật) với ca dương, ca suýt đạt, phát lại tiền tố mọi t, một đột biến mới cho đỉnh ba (nới ngưỡng lệch đỉnh, bỏ giữ 2 nến) bắt 2/2. `ORACLE_COVERAGE` giờ 7 loại, khung ngày. Trên dữ liệu thật: **80/720 mục "khớp engine"**, 640 "chưa đối chiếu", 0 vi phạm thời điểm.
 
 **Phát hiện mới: bất đối xứng vai-đầu-vai.** Cùng cấu trúc: bản lật log-giá được nhận là `HS_BOTTOM` (xác nhận đúng neo), còn bản gốc **không có `HS_TOP`** mà bị đọc thành `DESC_TRIANGLE` (cách đọc chồng lấn được chọn theo thứ tự khử trùng lặp, `index.js:70-76`). Test đặc tả hành vi đã thêm; **chưa đưa HS_TOP / HS_BOTTOM vào độ phủ**. Cần quyết định riêng (đổi cách khử trùng lặp là đổi engine đã khoá).
+
+## Cập nhật 20/12 (GĐ2: CAN SLIM, IHS, Base Breakout)
+
+Quyết định của người dùng: merge #650 + `railway up` (xong), làm tiếp nhóm CAN SLIM, IHS, Base. Mọi mô hình vẫn hiện, nhãn "chưa đối chiếu".
+
+- **Bộ chuyển chung** `noteModelToMapItem` / `toNoteMapItems` (`pring/mapItem.js`) đọc MÔ HÌNH CHUNG của Smart Note (`patternNotes.js`): điểm, đường, vùng, mức có tên, `asOf`, `stale`. `confirmation: "none"` (ba nguồn này chỉ cần một nến phá vỡ, không giữ 2 nến); trạng thái `breakout` mới; Base luôn `provisional` (hộp nền lăn theo t). `validatePIT` mở rộng (vùng, luật xác nhận).
+- **Chưa phủ SEPA và Hợp lưu:** KV đã rút gọn hình (`sepaScan.js:19,57-58`) và Wyckoff v2 vẽ lại (`wyckoff.ts:83-88`); cần xử lý riêng.
+- **Phát lại tiền tố trên dữ liệu thật** (`oracle-real-notes.mjs`, 60 mã × 44 điểm kiểm, snapshot cắt 2024-12-31): cốc CAN SLIM v2, IHS, Base v2 đều **0 khác biệt** trên 2.640 điểm kiểm mỗi engine (82 / 1.139 / 520 kết quả khác rỗng). Chưa thấy nhìn trước ở ba nguồn này.
+- **Kiểm trên kết quả quét thật hiện hành của Gateway** (`notes-map-check.mjs`): 42 mã, 45 mục (IHS 36, Base 9; CAN SLIM hôm nay không có cốc nào), **0 vi phạm thời điểm**.
+- **Nhãn:** ba nguồn này `unverified` (chưa có bộ đối chiếu hình học), kèm `passed: ["prefix-real"]` để người xem biết phép kiểm đã đạt. Chỉ Pring có `synthetic` + `prefix`.
+- **Giao diện:** mục "Bản đồ · bộ lọc khác" trong thẻ Pring Insight liệt kê mô hình, trạng thái, nhãn bằng chứng, mức giá chính, ngày quét, "dữ liệu cũ". Vẽ lên chart vẫn bằng mục "Mô hình bộ lọc phát hiện" (đường vẽ đã có).

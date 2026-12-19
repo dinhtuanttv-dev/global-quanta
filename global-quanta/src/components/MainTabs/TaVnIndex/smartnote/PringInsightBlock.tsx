@@ -12,7 +12,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, GitBranch, Layer
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import { usePringInsight, type Breadth, type ChainEvent, type ChainKind, type InsightGeometry, type NextForecast, type PringInsightDoc } from "../../../../hooks/usePringInsight";
 import { OUTCOME_VI, ROLE_VI, type PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
-import { attachMapEvidence, EVIDENCE_VI, UNCLEAR_VI } from "../../../../lib/ta-command-center/chart/insightMap";
+import { attachMapEvidence, EVIDENCE_VI, MAP_STATUS_VI, otherSourceItems, SOURCE_VI, UNCLEAR_VI, type MapItemLite } from "../../../../lib/ta-command-center/chart/insightMap";
 import { selectInsightPattern, selectStructurePattern, type InsightView } from "../../../../lib/ta-command-center/chart/pringInsightFocus";
 
 const pct = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(d)}%`);
@@ -108,6 +108,30 @@ export function shapeSummary(p: PringInsightShape, unit: "phiên" | "tuần" = "
   }
   const o = p.outcome ? `${OUTCOME_VI[p.outcome.kind] ?? p.outcome.kind} ngày ${vnDate(p.outcome.date)}` : `chưa đạt mục tiêu 1× cũng chưa thất bại trong 20 ${unit} sau xác nhận`;
   return `Xác nhận ${vnDate(p.confirmDate)}${p.breakout ? ` (phá vỡ ${vnDate(p.breakout.date)})` : ""} · mục tiêu 1× ${num(p.targets[0])} · thất bại 50% ${num(p.failLevel)} · kết cục: ${o}.`;
+}
+
+/** T-066 GĐ2: mô hình của bộ lọc KHÁC (CAN SLIM, IHS, Base) trong bản đồ — mọi mô hình đều hiện, kèm nhãn bằng chứng. Vẽ lên chart bằng mục "Mô hình bộ lọc phát hiện". */
+function MapOthers({ items }: { items: MapItemLite[] }) {
+  return (
+    <Section icon={<Layers className="w-3.5 h-3.5 text-cyan-300" />} title="Bản đồ · bộ lọc khác" tag={`${items.length} mô hình`} testId="pring-map-others">
+      <ul className="space-y-1" data-testid="pring-map-others-list">
+        {items.map((it) => (
+          <li key={it.id} className="text-[11px]" data-testid="pring-map-other">
+            <span className={it.direction === "down" ? "text-rose-300" : "text-emerald-300"}>{it.direction === "down" ? "▼" : "▲"}</span>{" "}
+            <b>{it.label}</b> <span className="text-slate-400">({SOURCE_VI[it.source ?? ""] ?? it.source})</span> · {it.status ? MAP_STATUS_VI[it.status] : "—"}
+            <span className={`ml-1 rounded px-1 ${it.evidence.level === "engine-match" ? "text-emerald-300" : "text-amber-300"}`} style={{ border: "1px solid var(--q-line-2)" }}
+              title={`${it.evidence.note}${it.evidence.passed?.length ? ` Đã kiểm: ${it.evidence.passed.join(", ")}.` : ""}`} data-testid="pring-map-other-evidence">{EVIDENCE_VI[it.evidence.level]}</span>
+            {it.series?.stale && <span className="ml-1 text-amber-300">· dữ liệu cũ</span>}
+            <div className="text-slate-400">
+              {(it.levels?.named ?? []).filter((l) => ["pivot", "stop", "target", "invalid"].includes(l.kind)).slice(0, 4).map((l) => `${l.label} ${num(l.price)}`).join(" · ") || "chưa có mức"}
+              {it.knownAt ? ` · quét ${vnDate(it.knownAt)}` : ""}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-slate-500">Hình lấy nguyên từ bộ lọc, chưa đối chiếu hình học; không phải tín hiệu mua. Mô tả, chưa kiểm định.</p>
+    </Section>
+  );
 }
 
 /** Thẻ "Mô hình chính" + danh sách mô hình vẽ được của khung đang xem. */
@@ -243,6 +267,7 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
       {v2?.timeframe === "W" && mode === "chain" && <p className="text-[11px] text-amber-300" data-testid="pring-chain-daily">Chuỗi sự kiện chỉ có ở khung ngày.</p>}
       {v2 && !tfOk && <p className="text-[11px] text-amber-300" data-testid="pring-tf-note">Khung đang xem không vẽ được mô hình Pring — chọn khung ngày (D) hoặc tuần (W).</p>}
       {v2 && <MainPatternCard geo={tfOk ? geo : doc.geometry} opts={v2} unit={v2.timeframe === "W" ? "khung tuần" : "khung ngày"} onDraw={draw} structure={structure} />}
+      {v2 && otherSourceItems(doc.map).length > 0 && <MapOthers items={otherSourceItems(doc.map)} />}
 
       {bullTrap && (
         <div className="rounded-md p-1.5 text-[11px]" style={{ background: "rgba(245,158,11,0.10)", border: "1px solid rgba(245,158,11,0.45)" }} data-testid="pring-bull-trap" role="status">

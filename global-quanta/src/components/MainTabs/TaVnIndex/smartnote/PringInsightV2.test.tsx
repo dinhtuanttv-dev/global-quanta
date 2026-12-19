@@ -325,4 +325,30 @@ describe("Pring Insight v2 — giao diện", () => {
     expect(q(el, "pring-main-role")?.textContent).toBe("tiếp diễn");
     expect(q(el, "pring-main-evidence")).toBeNull();
   });
+
+  // ───── T-066 GĐ2: bộ lọc khác (CAN SLIM, IHS, Base) trong bản đồ ─────
+  const OTHER = (o: object) => ({ id: "note|x", tf: "D", direction: "up", source: "base-breakout", label: "Nền giá chặt + phá vỡ", status: "breakout", knownAt: "2026-12-18", series: { stale: false },
+    levels: { named: [{ label: "Pivot nền (phá vỡ)", kind: "pivot", price: 13300 }, { label: "Cắt lỗ", kind: "stop", price: 12600 }, { label: "POC 60 phiên", kind: "ref", price: 12950 }] },
+    evidence: { level: "unverified", note: "Chưa đối chiếu hình học.", filterLabel: null, passed: ["prefix-real"] }, ...o });
+  it("có map với CAN SLIM / IHS / Base: liệt kê mọi mô hình, kèm nhãn bằng chứng, mức giá và ngày quét; không liệt kê Pring ở đây", async () => {
+    h.v2 = true;
+    const saved = DOC.map;
+    try {
+      DOC.map = { v: 1, items: [OTHER({}), OTHER({ id: "note|y", source: "ihs", label: "Vai đầu vai ngược", status: "forming", direction: "up", series: { stale: true } }),
+        { id: "pring|D|F1", tf: "D", direction: "unclear", source: "pring", evidence: { level: "unverified", note: "" } }] } as typeof DOC.map;
+      const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+      const rows = [...el.querySelectorAll('[data-testid="pring-map-other"]')].map((x) => x.textContent ?? "");
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toContain("Nền giá chặt + phá vỡ"); expect(rows[0]).toContain("Base Breakout"); expect(rows[0]).toContain("đã phá vỡ");
+      expect(rows[0]).toContain("chưa đối chiếu"); expect(rows[0]).toContain("Pivot nền (phá vỡ) 13.300"); expect(rows[0]).toContain("Cắt lỗ 12.600"); expect(rows[0]).not.toContain("POC"); expect(rows[0]).toContain("quét 18/12/2026");
+      expect(rows[1]).toContain("Vai đầu vai ngược"); expect(rows[1]).toContain("đang hình thành"); expect(rows[1]).toContain("dữ liệu cũ");
+      expect(q(el, "pring-map-others")?.textContent).toContain("2 mô hình");
+      expect(el.querySelector('[data-testid="pring-map-other-evidence"]')?.getAttribute("title")).toContain("Đã kiểm: prefix-real");
+    } finally { DOC.map = saved; }
+  });
+  it("không có map (hoặc chỉ có Pring): không có mục 'Bản đồ · bộ lọc khác'", async () => {
+    h.v2 = true;
+    const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
+    expect(q(el, "pring-map-others")).toBeNull();
+  });
 });
