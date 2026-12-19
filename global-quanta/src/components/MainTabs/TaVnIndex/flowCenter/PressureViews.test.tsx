@@ -56,6 +56,20 @@ describe("mục Áp lực trong Trung tâm Dòng tiền", () => {
     expect(pressureCalls()[0]).toContain("/api/market/flow-pressure/FPT");
   });
 
+  it("đồng hồ sổ lệnh: có khi có sổ lệnh từ luồng giá, không thêm request nào; không có sổ lệnh thì không vẽ", async () => {
+    const quote = { symbol: "FPT", price: 100, ceiling: 107, floor: 93, time: new Date().toISOString(), session: "LO", bid: [{ price: 99.9, volume: 500 }], ask: [{ price: 100, volume: 100 }] };
+    mount(<FlowCenter {...base} pressure book={{ quote, receivedAt: Date.now(), session: "LO" }} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    act(() => q("flow-tab-pressure")!.click());
+    await waitFor(() => expect(q("book-gauge")).not.toBeNull());
+    expect(fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/book-minutes/"))).toHaveLength(0);
+    act(() => root!.unmount()); host!.remove(); host = null; root = null;
+    mount(<FlowCenter {...base} pressure />);
+    act(() => q("flow-tab-pressure")!.click());
+    await waitFor(() => expect(q("pressure-section")).not.toBeNull());
+    expect(q("book-gauge")).toBeNull();
+  });
+
   it("chỉ số: không có mục Áp lực", async () => {
     mount(<FlowCenter {...base} pressure ticker="VNINDEX" isIndex />);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });

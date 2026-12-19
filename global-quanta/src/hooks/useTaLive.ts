@@ -18,6 +18,8 @@ export interface TaLive {
   /** Thời điểm nhận bản tin gần nhất (ms). */
   receivedAt: number | null;
   status: StreamStatus | null;
+  /** T-065 ĐĐ PR 8: quote đầy đủ mới nhất của mã (gồm sổ lệnh 10 bước) — cùng luồng, không mở thêm kết nối. Null với chỉ số. */
+  quote: MarketQuote | null;
 }
 
 /**
@@ -26,12 +28,12 @@ export interface TaLive {
  * `todayInSeries`: nến hôm nay đã có trong chuỗi (Gateway) — để chỉ số giữ mở cửa thật.
  */
 export function useTaLive(ticker: string | null, isIndex: boolean, todayInSeries: OhlcvBar | null): TaLive {
-  const [state, setState] = useState<TaLive & { ticker: string | null }>({ bar: null, receivedAt: null, status: null, ticker: null });
+  const [state, setState] = useState<TaLive & { ticker: string | null }>({ bar: null, receivedAt: null, status: null, quote: null, ticker: null });
   const pending = useRef<{ quote?: MarketQuote; index?: IndexSnapshot; status?: StreamStatus }>({});
   const existingRef = useRef<OhlcvBar | null>(todayInSeries);
   existingRef.current = todayInSeries;
   useEffect(() => {
-    setState({ bar: null, receivedAt: null, status: null, ticker });
+    setState({ bar: null, receivedAt: null, status: null, quote: null, ticker });
     pending.current = {};
     if (!ticker || !isMarketGatewayEnabled() || typeof EventSource === "undefined") return;
     const stop = subscribeMarket({
@@ -51,12 +53,12 @@ export function useTaLive(ticker: string | null, isIndex: boolean, todayInSeries
         let bar = s.bar;
         if (p.quote && isToday(p.quote.time ?? p.quote.provenance?.asOf ?? null, today, status)) bar = liveBarFromQuote(p.quote, today);
         else if (p.index && isToday(p.index.provenance?.asOf ?? null, today, status)) bar = liveIndexBar(p.index, today, s.bar, existingRef.current);
-        return { bar, receivedAt: p.quote || p.index ? Date.now() : s.receivedAt, status, ticker };
+        return { bar, receivedAt: p.quote || p.index ? Date.now() : s.receivedAt, status, quote: p.quote ?? s.quote, ticker };
       });
     }, 1000);
     return () => { stop(); window.clearInterval(timer); };
   }, [ticker, isIndex]);
   // Lần vẽ ngay sau khi đổi mã: state còn của mã cũ -> không trả nến của mã cũ.
-  if (state.ticker !== ticker) return { bar: null, receivedAt: null, status: null };
-  return { bar: state.bar, receivedAt: state.receivedAt, status: state.status };
+  if (state.ticker !== ticker) return { bar: null, receivedAt: null, status: null, quote: null };
+  return { bar: state.bar, receivedAt: state.receivedAt, status: state.status, quote: state.quote };
 }

@@ -69,7 +69,7 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
   );
 
   return (
-    <TVChartPanel bars={chartBars} liveBar={live.bar} liveAt={live.receivedAt} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
+    <TVChartPanel bars={chartBars} liveBar={live.bar} liveAt={live.receivedAt} liveQuote={live.quote} liveSession={live.status?.session ?? null} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
       corporateActions={corporateActions} benchmarkBars={benchmark.bars.length ? benchmark.bars : null} tickerSlot={tickerSlot} paneVisible={paneVisible}
       dataContext={{ priceBasis, label: PRICE_BASIS_LABEL[priceBasis], warnings, provenance, quality }} />
   );

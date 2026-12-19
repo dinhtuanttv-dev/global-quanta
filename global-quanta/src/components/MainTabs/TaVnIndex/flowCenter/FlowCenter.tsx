@@ -18,6 +18,8 @@ import { FLOW_EVIDENCE } from "./flowEvidence";
 import { closeLocation, flowStateView } from "./flowState";
 import { FlowStateCard, FlowStrip } from "./FlowStateViews";
 import { PressureSection } from "./PressureViews";
+import { BookGauge } from "./BookGauge";
+import type { BookQuote } from "./bookModel";
 import { CycleChart } from "./CycleChart";
 
 export type FlowSection = "summary" | "structure" | "tape" | "pressure" | "large" | "market" | "evidence";
@@ -48,6 +50,10 @@ export interface FlowCenterProps {
   v2?: boolean;
   /** T-065 FEATURE_FLOW_PRESSURE: mục "Áp lực" (làn 60 phiên, khung theo sàn, chu kỳ trong phiên). Mặc định false = không có mục, y như main. */
   pressure?: boolean;
+  /** T-065 ĐĐ PR 8: sổ lệnh mới nhất của mã đang xem từ luồng giá của chart (0 request mới) -> đồng hồ áp lực sổ lệnh trong mục Áp lực. */
+  book?: { quote: BookQuote | null; receivedAt: number | null; session: string | null } | null;
+  /** Gateway bật FEATURE_BOOK_RECORDER: đồng hồ lấy thêm lịch sử theo phút từ /book-minutes. */
+  bookHistory?: boolean;
 }
 
 const opts = { revalidateOnFocus: false, dedupingInterval: 60_000, refreshInterval: 5 * 60_000 };
@@ -144,6 +150,7 @@ export default function FlowCenter(p: FlowCenterProps) {
         {active === "summary" && <SummaryView v={v} res={res.data ?? null} largeState={largeState} structure={structure} tape={tape} tapeState={tapeState} rvol={rvol} isIndex={p.isIndex} timeframe={p.timeframe} v2={p.v2 === true} bars={p.bars} />}
         {active === "structure" && <StructureSection s={structure} timeframe={p.timeframe} />}
         {active === "tape" && <TapeSection {...p} cov={tape} />}
+        {active === "pressure" && p.book && <BookGauge ticker={p.ticker} active={p.active} quote={p.book.quote} receivedAt={p.book.receivedAt} streamSession={p.book.session} history={p.bookHistory === true} />}
         {active === "pressure" && <PressureSection ticker={p.ticker} active={p.active} bars={p.bars} timeframe={p.timeframe}>{(d) => <CycleChart detail={d} />}</PressureSection>}
         {active === "large" && <LargeSection res={res.data ?? null} error={res.error} ticker={p.ticker} active={p.active} />}
         {active === "market" && <MarketSection ov={ov.data ?? null} error={ov.error} />}
