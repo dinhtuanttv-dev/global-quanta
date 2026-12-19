@@ -38,3 +38,13 @@ Mô tả, chưa kiểm định. Sau cờ `FEATURE_INSIGHT_MAP` (mặc định t�
 - Làm tròn bước giá cho mức giao dịch (cần nguồn sàn của mã, HNX→HOSE 28/12); `isPartialWeek` theo lịch sàn (đổi Bộ lọc, cần cờ).
 - Nhãn trên chart theo pixel (PR 7) và kiểm điện thoại.
 - Giai đoạn 2 (CAN SLIM, IHS, Base, SEPA, Hợp lưu, Wyckoff Pro, PA, SMC, MTF, Cổng 0, Chu kỳ) và giai đoạn 3 (dải mức giá, bảng bất đồng, lịch sử theo ngày).
+
+## Cập nhật 20/12 (sau khi triển khai #649 và bật FEATURE_INSIGHT_MAP)
+
+**Triển khai (đã được cho phép):** merge #649 (main 9e9dce77), đặt `FEATURE_INSIGHT_MAP=1`, `railway up`. Web thật (dinhtuan-ck) hiển thị thẻ "Nêm tăng · tiếp diễn · chưa đối chiếu". Gateway sau triển khai: heap 147–197 MB, RSS 417–442 MB, log không có lỗi.
+
+**Đo `Server-Timing` sau PR 0b (6 mã mới):** tổng **1,7–2,5 s** (trước 2,6–2,9 s); `notes` 1,2–1,4 s → 0,01–0,07 s (chia sẻ một lần nạp đúng như thiết kế); `prepare` còn một lần ≈ 1,3–2,0 s; `cpu` 0,3–0,4 s; mã đầu tiên sau khởi động 8,7 s (`series` 5,4 s, lạnh); trúng đệm 1 ms. **Mục tiêu p95 ≤ 300 ms KHÔNG đạt:** phần còn lại là chi phí cố hữu của kho cục bộ (`localStore.getMarketDailyRange` giải nén và đọc JSON từng ngày trong ~750 ngày cho một mã). Giảm tiếp cần chỉ mục theo mã, là dự án kho riêng.
+
+**Đợt 2 bộ đối chiếu (PR này):** thêm đỉnh/đáy ba, tam giác tăng/giảm (bản lật) với ca dương, ca suýt đạt, phát lại tiền tố mọi t, một đột biến mới cho đỉnh ba (nới ngưỡng lệch đỉnh, bỏ giữ 2 nến) bắt 2/2. `ORACLE_COVERAGE` giờ 7 loại, khung ngày. Trên dữ liệu thật: **80/720 mục "khớp engine"**, 640 "chưa đối chiếu", 0 vi phạm thời điểm.
+
+**Phát hiện mới: bất đối xứng vai-đầu-vai.** Cùng cấu trúc: bản lật log-giá được nhận là `HS_BOTTOM` (xác nhận đúng neo), còn bản gốc **không có `HS_TOP`** mà bị đọc thành `DESC_TRIANGLE` (cách đọc chồng lấn được chọn theo thứ tự khử trùng lặp, `index.js:70-76`). Test đặc tả hành vi đã thêm; **chưa đưa HS_TOP / HS_BOTTOM vào độ phủ**. Cần quyết định riêng (đổi cách khử trùng lặp là đổi engine đã khoá).
