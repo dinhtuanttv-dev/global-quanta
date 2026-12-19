@@ -8,7 +8,8 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(path.resolve("backend/package.json"));
 const { chromium } = require("playwright");
 const { pringInsightDetail } = await import(pathToFileURL(path.resolve("backend/src/market/strategies/pring/insightTask.js")).href);
-const { toMapItems } = await import(pathToFileURL(path.resolve("backend/src/market/strategies/pring/mapItem.js")).href);
+const { toMapItems, toNoteMapItems } = await import(pathToFileURL(path.resolve("backend/src/market/strategies/pring/mapItem.js")).href);
+const { buildPatternNotes } = await import(pathToFileURL(path.resolve("backend/src/market/strategies/patternNotes.js")).href);
 
 const BASE = process.argv[2] || "http://localhost:4331";
 const OUT = process.argv[3] || null;
@@ -21,9 +22,10 @@ const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? "✔" : "✖"} ${msg}`); if (!ok) fails.push(msg); };
 if (process.env.E2E_FAKE_SESSION !== "1") { console.error("Cần E2E_FAKE_SESSION=1."); process.exit(2); }
 
-let localDoc = null;
+let localDoc = null, noteDocs = {};
 if (LOCAL) {
   const s = await (await fetch(`${GWH}/api/market/ta-series?ticker=${TICKER}&range=10y&limit=3000`, { headers: { origin: "https://dinhtuan-ck.vercel.app" } })).json();
+  for (const id of ["camslim", "base-breakout", "ihs"]) { const r = await fetch(`${GWH}/api/market/strategies/${id}`, { headers: { origin: "https://dinhtuan-ck.vercel.app" } }); if (r.ok) noteDocs[id] = await r.json(); } // kết quả quét thật hiện hành
   localDoc = pringInsightDetail(TICKER, { bars: s.bars, priceBasis: s.priceBasis }, { v2: true });
   const g = localDoc?.geometry;
   console.log(`geometry cục bộ: ${s.bars?.length} nến, dataAsOf ${g?.dataAsOf}; ${g?.patterns.map((p) => `${p.kind}:${p.label}${p.apexDate ? " apex" : ""}${p.targetsHitAfter?.length ? ` ✓${p.targetsHitAfter.length}` : ""}`).join(" | ")}`);
@@ -47,7 +49,7 @@ async function run(viewport, tag) {
         const doc = await r.json();
         doc.geometry = localDoc.geometry;
         if (doc.weekly && localDoc.weekly) doc.weekly.geometry = localDoc.weekly.geometry;
-        if (process.env.E2E_MAP === "1") doc.map = { v: 1, items: [...toMapItems(localDoc.geometry, { tf: "D" }), ...toMapItems(localDoc.weekly?.geometry, { tf: "W" })] }; // T-066 PR4: như Gateway bật FEATURE_INSIGHT_MAP
+        if (process.env.E2E_MAP === "1") doc.map = { v: 1, items: [...toMapItems(localDoc.geometry, { tf: "D" }), ...toMapItems(localDoc.weekly?.geometry, { tf: "W" }), ...toNoteMapItems(buildPatternNotes(TICKER, { docs: noteDocs }).models, { asOf: localDoc.geometry?.dataAsOf })] }; // T-066 PR4: như Gateway bật FEATURE_INSIGHT_MAP
         return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify(doc) });
       }
       await route.fulfill({ response: r, headers: { ...r.headers(), ...cors } });

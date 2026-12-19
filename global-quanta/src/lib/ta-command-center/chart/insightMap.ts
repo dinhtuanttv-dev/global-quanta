@@ -4,8 +4,18 @@
 import type { PringInsightShape } from "./pringScene";
 
 export type EvidenceLevel = "unverified" | "engine-match";
-export interface MapItemLite { id: string; tf: "D" | "W"; direction: "up" | "down" | "unclear"; evidence: { level: EvidenceLevel; note: string } }
+export type MapStatus = "forming" | "breakout" | "confirmed" | "failed" | "target";
+export interface MapItemLite {
+  id: string; tf: "D" | "W"; direction: "up" | "down" | "unclear"; evidence: { level: EvidenceLevel; note: string; filterLabel?: string | null; passed?: string[] };
+  /** Các trường dưới đây chỉ cần cho mục của bộ lọc khác (CAN SLIM, IHS, Base): liệt kê trong thẻ. */
+  source?: string; label?: string; status?: MapStatus; knownAt?: string; levels?: { named?: { label: string; kind: string; price: number }[] }; series?: { stale?: boolean };
+}
 export interface InsightMapDoc { v: number; items: MapItemLite[] }
+
+export const MAP_STATUS_VI: Record<MapStatus, string> = { forming: "đang hình thành", breakout: "đã phá vỡ", confirmed: "đã xác nhận", failed: "thất bại", target: "đạt mục tiêu" };
+export const SOURCE_VI: Record<string, string> = { camslim: "CAN SLIM", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout" };
+/** Các mục của bộ lọc KHÁC Pring (Pring đã có thẻ riêng). */
+export const otherSourceItems = (map: InsightMapDoc | null | undefined): MapItemLite[] => (map?.items ?? []).filter((i) => i.source && i.source !== "pring");
 
 /** Chữ ngắn của nhãn bằng chứng, dùng trên thẻ và trên chart. */
 export const EVIDENCE_VI: Record<EvidenceLevel, string> = { "engine-match": "khớp engine", unverified: "chưa đối chiếu" };

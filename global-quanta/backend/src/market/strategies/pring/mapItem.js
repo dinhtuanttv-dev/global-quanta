@@ -45,7 +45,7 @@ export function toMapItem(shape, ctx) {
   const fail = outcome && (outcome.kind === "BULL_TRAP" || outcome.kind === "BEAR_FAILED");
   const covered = ORACLE_COVERAGE.has(`${shape.type}|${ctx.tf}`);
   return {
-    v: MAP_ITEM_VERSION, id: `pring|${ctx.tf}|${shape.key}`, source: "pring", sourceVersion: SOURCE_VERSION, tf: ctx.tf,
+    v: MAP_ITEM_VERSION, id: `pring|${ctx.tf}|${shape.key}`, source: "pring", sourceVersion: SOURCE_VERSION, tf: ctx.tf, confirmation: "hold2",
     family: shape.family ?? null, type: shape.type, label: shape.label,
     direction: unclear ? "unclear" : shape.dir === "bull" ? "up" : "down",
     role: unclear ? "unclear" : shape.role ?? null,
@@ -60,11 +60,45 @@ export function toMapItem(shape, ctx) {
     },
     outcome, targetsHit: hits,
     evidence: covered
-      ? { level: "engine-match", note: "Hình khớp engine gốc theo bộ đối chiếu của họ này. Không phải tín hiệu mua." }
-      : { level: "unverified", note: "Chưa đối chiếu: hình lấy nguyên từ engine, họ mô hình này chưa qua bộ đối chiếu. Không phải tín hiệu mua." },
+      ? { level: "engine-match", note: "Hình khớp engine gốc theo bộ đối chiếu của họ này. Không phải tín hiệu mua.", passed: ["synthetic", "prefix"] }
+      : { level: "unverified", note: "Chưa đối chiếu: hình lấy nguyên từ engine, họ mô hình này chưa qua bộ đối chiếu. Không phải tín hiệu mua.", passed: [] },
     series: { asOf: ctx.asOf, ...(ctx.series ?? {}) },
   };
 }
+
+// ───────────── Các bộ lọc khác (T-066 GĐ2): CAN SLIM, IHS, Base Breakout — đọc MÔ HÌNH CHUNG của Smart Note (patternNotes.js) ─────────────
+/** Nguồn đã có bộ chuyển. SEPA và Hợp lưu để sau: KV rút gọn hình (sepaScan.js:19) và Wyckoff v2 vẽ lại (wyckoff.ts:83-88) cần xử lý riêng. */
+export const NOTE_MAP_SOURCES = Object.freeze(["camslim", "ihs", "base-breakout"]);
+/** Phép kiểm ĐÃ đạt cho từng nguồn (oracle-real-notes.mjs: phát lại tiền tố trên dữ liệu thật, 0 khác biệt/2.640 điểm kiểm mỗi engine). Chưa có bộ đối chiếu hình học -> vẫn "unverified". */
+const NOTE_PASSED = Object.freeze({ camslim: ["prefix-real"], ihs: ["prefix-real"], "base-breakout": ["prefix-real"] });
+const FORMING_STATUS = new Set(["FORMING", "SETUP", "WEAK_BREAKOUT"]);
+const BREAKOUT_STATUS = new Set(["BREAKOUT", "POST_BREAKOUT", "EXTENDED"]);
+const noteStatus = (s) => (BREAKOUT_STATUS.has(s) ? "breakout" : s === "TARGET" ? "target" : s === "FAILED" || s === "EXPIRED" ? "failed" : FORMING_STATUS.has(s) ? "forming" : "forming");
+
+/** @param m mô hình chung của buildPatternNotes (đã `stamp`: asOf, priceBasis, stale)  @param ctx { asOf } ngày dữ liệu của Gateway khi mô hình không có asOf */
+export function noteModelToMapItem(m, ctx = {}) {
+  const asOf = m.asOf ?? ctx.asOf ?? m.window?.to;
+  const status = noteStatus(m.status);
+  const points = (m.points ?? []).map((p) => ({ name: p.label, date: p.date, price: p.price }));
+  const lines = (m.lines ?? []).map((l) => ({ name: l.label, d0: l.a.date, p0: l.a.price, d1: l.b.date, p1: l.b.price }));
+  const zones = (m.zones ?? []).map((z) => ({ label: z.label, from: z.from, to: z.to ?? null, low: z.low, high: z.high }));
+  const named = (m.levels ?? []).map((l) => ({ label: l.label, kind: l.kind, price: l.price }));
+  const first = (k) => named.find((l) => l.kind === k)?.price ?? null;
+  const dates = [...points.map((p) => p.date), ...lines.flatMap((l) => [l.d0, l.d1]), ...zones.flatMap((z) => [z.from, z.to]), m.window?.from, m.window?.to].filter(Boolean).sort();
+  return {
+    v: MAP_ITEM_VERSION, id: `note|${m.id}`, source: m.source, sourceVersion: m.sourceVersion ?? m.sourceLabel ?? m.source, tf: m.timeframe === "W" ? "W" : "D", confirmation: "none",
+    family: m.family ?? null, type: m.template, label: m.title,
+    direction: m.dir === "bear" ? "down" : "up", role: null,
+    status, stability: status === "forming" || m.source === "base-breakout" ? "provisional" : "fixed", // hộp nền Base lăn theo t -> luôn tạm
+    anchorAt: dates[0] ?? null, confirmedAt: null, knownAt: asOf, projectedAt: null, projected: null,
+    geometry: { points, lines, curve: null, band: m.window?.from && m.window?.to ? { start: m.window.from, end: m.window.to } : null, apexDate: null, zones },
+    levels: { trigger: first("pivot"), targets: named.filter((l) => l.kind === "target").map((l) => l.price), invalidation: first("invalid"), fail50: null, stop: first("stop"), named },
+    outcome: null, targetsHit: [],
+    evidence: { level: "unverified", note: "Chưa đối chiếu hình học: lấy nguyên từ bộ lọc. Không phải tín hiệu mua.", filterLabel: m.evidence ?? null, passed: NOTE_PASSED[m.source] ?? [] },
+    series: { asOf, priceBasis: m.priceBasis ?? null, stale: Boolean(m.stale) },
+  };
+}
+export const toNoteMapItems = (models, ctx = {}) => (models ?? []).filter((m) => NOTE_MAP_SOURCES.includes(m.source)).map((m) => noteModelToMapItem(m, ctx));
 
 /** Toàn bộ mục bản đồ của một khung. */
 export function toMapItems(geometry, ctx) {
@@ -81,11 +115,12 @@ export function validatePIT(item, asOf = item?.series?.asOf) {
   const need = (ok, msg) => { if (!ok) bad.push(msg); };
   if (!item || item.v !== MAP_ITEM_VERSION) return ["sai phiên bản hợp đồng"];
   for (const k of ["id", "source", "tf", "type", "status", "knownAt", "anchorAt"]) need(item[k], `thiếu ${k}`);
-  need(["forming", "confirmed", "failed", "target"].includes(item.status), "status không hợp lệ");
+  need(["forming", "breakout", "confirmed", "failed", "target"].includes(item.status), "status không hợp lệ");
   need(["up", "down", "unclear"].includes(item.direction), "direction không hợp lệ");
   need(["unverified", "engine-match"].includes(item.evidence?.level), "thiếu nhãn bằng chứng");
   const dates = [["anchorAt", item.anchorAt], ["confirmedAt", item.confirmedAt], ["outcome.date", item.outcome?.date],
-    ...geometryDates(item.geometry ?? {}).map((d) => ["geometry", d]), ...(item.targetsHit ?? []).map((h) => ["targetsHit", h.date])];
+    ...geometryDates(item.geometry ?? {}).map((d) => ["geometry", d]), ...(item.targetsHit ?? []).map((h) => ["targetsHit", h.date]),
+    ...(item.geometry?.zones ?? []).flatMap((z) => [["zone.from", z.from], ["zone.to", z.to]])];
   for (const [name, d] of dates) {
     if (d == null) continue;
     if (!ISO.test(d)) { bad.push(`${name}: ngày không hợp lệ ${d}`); continue; }
@@ -93,7 +128,9 @@ export function validatePIT(item, asOf = item?.series?.asOf) {
   }
   if (asOf) need(item.knownAt <= asOf, `knownAt ${item.knownAt} > asOf ${asOf}`);
   if (item.projectedAt != null) need(item.status === "forming", "projectedAt chỉ cho mô hình đang hình thành");
+  need(item.confirmation === "hold2" || item.confirmation === "none", "thiếu confirmation");
   if (item.status === "forming") { need(item.confirmedAt == null, "đang hình thành nhưng có confirmedAt"); need(item.outcome == null, "đang hình thành nhưng có kết cục"); need(item.stability === "provisional", "đang hình thành phải là provisional"); }
+  else if (item.confirmation === "none") need(item.confirmedAt == null, "nguồn không có luật xác nhận nhưng có confirmedAt"); // CAN SLIM / IHS / Base: một nến phá vỡ, không giữ 2 nến
   else {
     need(item.confirmedAt != null, "đã xác nhận nhưng thiếu confirmedAt");
     for (const l of item.geometry?.lines ?? []) need(!item.confirmedAt || l.d1 <= item.confirmedAt, `đường ${l.name} kéo quá ngày xác nhận`); // hình được chụp TẠI phiên xác nhận

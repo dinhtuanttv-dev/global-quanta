@@ -3,7 +3,7 @@
 
 import { onceSeries } from "../market/strategies/onceSeries.js";
 import { createTimer } from "../market/serverTiming.js";
-import { toMapItems } from "../market/strategies/pring/mapItem.js";
+import { toMapItems, toNoteMapItems } from "../market/strategies/pring/mapItem.js";
 import { getUserWatchlists, saveUserWatchlists } from "../market/watchlists/userWatchlists.js";
 import { handleBaselineRequest } from "../market/watchlists/watchlistBaseline.js";
 import { attachFlowToStream } from "../market/watchlists/watchlistFlow.js";
@@ -449,8 +449,8 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
     return tm.time("cpu", () => runCpu("pringInsight", [symbol, series, { obpDoc: slim, ...(v2 ? { v2: true } : {}) }]));
   });
   if (!insight) { res.status(404).json({ error: `Chưa đủ chuỗi giá cho ${symbol} (cần ≥ 61 phiên).` }); return; }
-  let consensus = null;
-  try { consensus = filterConsensus((await tm.time("notes", () => patternNotesFor(rt, symbol, getSeries))).models); } catch { consensus = null; }
+  let consensus = null, notes = null;
+  try { notes = await tm.time("notes", () => patternNotesFor(rt, symbol, getSeries)); consensus = filterConsensus(notes.models); } catch { consensus = null; }
   // PI-2: độ rộng thị trường (KV do vòng 15:45 ghi). Thiếu -> null (giao diện ẩn mục); cũ hơn dữ liệu insight -> cờ stale.
   const breadth = await rt.service.cache.wrap("pring-insight:breadth", 5 * 60_000, async () => (await rt.store.getKv(BREADTH_KV))?.value ?? null);
   // 19/12 sửa nóng: route KHÔNG kích job pringBreadth nữa (nạp bộ đệm cả universe ngoài 15:45 — nghi gây khởi động lại Gateway 00:11 19/12).
@@ -460,7 +460,7 @@ router.get("/pring/insight/:symbol", handle(async (req, res) => {
   const st = tm.header(); if (st) res.set("Server-Timing", st);
   // T-066 PR2: bản đồ mức giá (MapItemV1) sau cờ FEATURE_INSIGHT_MAP (cần v2). Cờ tắt -> không có trường `map`, phản hồi y như trước.
   const map = rt.features?.insightMap && v2 && insight.geometry
-    ? { v: 1, items: [...toMapItems(insight.geometry, { tf: "D" }), ...toMapItems(insight.weekly?.geometry, { tf: "W" })] } : null;
+    ? { v: 1, items: [...toMapItems(insight.geometry, { tf: "D" }), ...toMapItems(insight.weekly?.geometry, { tf: "W" }), ...toNoteMapItems(notes?.models, { asOf: insight.dataAsOf })] } : null; // GĐ2: CAN SLIM, IHS, Base
   res.json({ ...insight, consensus, breadth: breadthOut, ...(map ? { map } : {}) });
 }));
 
