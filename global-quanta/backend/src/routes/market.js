@@ -31,6 +31,7 @@ import { getRadarSignals, parseSignalTickers } from "../market/radar/radarSignal
 import { createTaIntraday } from "../market/adjusted/taIntraday.js";
 import { createTaFlow } from "../market/adjusted/taFlow.js";
 import { loadExchangeByDate, withExchange } from "../market/flowExchange.js";
+import { createFlowPressureService } from "../market/flowPressureService.js";
 import { MsGarchBusyError } from "../market/volatility/msGarchService.js";
 import { IHS_STRATEGY_ID, runTechnicalFilters, STRATEGY_ENGINE, STRATEGY_IDS, strategyIdsFor, strategyKvKey } from "../market/strategies/technicalFilters.js";
 import { createScreenerSeries } from "../market/strategies/screenerSeries.js";
@@ -1164,6 +1165,21 @@ router.get("/ta-flow", handle(async (req, res) => {
   const key = `ta-flow:${String(q.ticker ?? q.symbol ?? "").toUpperCase()}:${q.days ?? 20}`;
   const data = await rt.service.cache.wrap(key, 30_000, () => taFlow.get({ symbol: q.ticker ?? q.symbol, days: q.days }));
   res.set("Cache-Control", "private, max-age=20");
+  res.json(data);
+}));
+
+// T-065 ĐĐ PR 3: Áp lực dòng tiền + chu kỳ trong phiên (FEATURE_FLOW_PRESSURE). Tắt: 404.
+// GET /flow-pressure/FPT?date=2026-12-18 -> làn 60 phiên + chi tiết khung của phiên chọn (mặc định phiên mới nhất).
+let flowPressure = null;
+router.get("/flow-pressure/:symbol", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "flowPressure")) return;
+  flowPressure ??= createFlowPressureService({ store: rt.store });
+  const symbol = String(req.params.symbol ?? "").toUpperCase();
+  const date = typeof req.query.date === "string" && req.query.date ? req.query.date.slice(0, 10) : null;
+  // Dữ liệu chỉ đổi sau job 16:00: đệm 5 phút theo (mã, ngày chọn).
+  const data = await rt.service.cache.wrap(`flow-pressure:${symbol}:${date ?? "latest"}`, 5 * 60_000, () => flowPressure.get({ symbol, date }));
+  res.set("Cache-Control", "private, max-age=120");
   res.json(data);
 }));
 

@@ -105,3 +105,10 @@ Khi bật cả `FEATURE_FLOW_LEDGER` và `FEATURE_FLOW_PRESSURE`, `researchFlow`
 - Trạng thái ô (mua ép / bán ép / hấp thụ / cạn) KHÔNG lưu: tính lúc đọc từ bản gọn của phiên đó và chỉ các phiên trước (mục 7), nên một phiên không bao giờ đổi khi có phiên sau, và đổi ngưỡng không cần ghi lại dữ liệu.
 - Dung lượng (ước tính): ~370 B/phiên × 300 mã × 250 phiên ≈ 28 MB/năm, VƯỢT mục tiêu 15 MB/năm. Có `FLOW_PRESSURE_MAX_SYMBOLS` để chỉ lưu N mã thanh khoản cao nhất (150 mã ≈ 14 MB/năm). Quyết khi có số đo thật.
 - Trước khi bật: chạy `supabase/migrations/20261219000200_flow_pressure_slots.sql`.
+
+## 7. API áp lực (ĐĐ PR 3, `flowPressureService.js`, `GET /api/market/flow-pressure/:symbol?date=`)
+
+- `sessions` (≤ 60 phiên, làn Áp lực): `ratio` = Σ delta ÷ Σ KL các ô khớp liên tục không khoá (null khi đối soát lệch > 1% hoặc thiếu), `method`, `absorb`, `buyPress`, `sellPress`, `locked`, `recon`.
+- `detail` (phiên chọn, mặc định mới nhất): `slots` với trạng thái mỗi ô (`BUY_PRESS` mua ép, `SELL_PRESS` bán ép, `ABSORB_SELL` / `ABSORB_BUY` hấp thụ, `DRY` cạn, `NEUTRAL`, `AUCTION` không có chiều, `UNKNOWN` khoá trần/sàn, `NA` chưa đủ 20 phiên trước, `EMPTY` không khớp), `profile` p10/p50/p90 KL của 20 phiên TRƯỚC (cùng sàn, đối soát đạt, cần ≥ 10 phiên), `cumToday` và `normal` (đường F(m) của sàn từ KV `watchlist:curves` nếu có, ngược lại trung vị 20 phiên trước của mã), `flips`, `atc` (tỷ trọng ATC hôm nay so p50/p90).
+- Trạng thái ô: nỗ lực = delta ÷ KL trung vị ô, kết quả = số bước giá ô đi được; z vững (trung vị/MAD) so với ≤ 60 phiên TRƯỚC; cờ theo đúng ngưỡng `bucketFlags` của IFE.
+- Đo trên dữ liệu giả 120 phiên: payload 14,4 KB, dựng p95 36 ms (chưa tính đọc Supabase; route đệm 5 phút).
