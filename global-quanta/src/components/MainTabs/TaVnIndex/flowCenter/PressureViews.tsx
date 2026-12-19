@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { fetchMarketJson } from "../../../../services/marketDataClient";
 import {
-  COLOR, STATE_SYMBOL, TONE_CLASS, candlesFor, laneBars, methodTag, pctPoints, reconMark, slotRatioText, strongestSlots,
+  COLOR, STATE_SYMBOL, TONE_CLASS, bandSummary, bandWhiskers, candlesFor, laneBars, methodTag, pctPoints, reconMark, slotRatioText, strongestSlots,
   type CandleLite, type PressureDetail, type PressureResponse, type PressureSession,
 } from "./pressureModel";
 
@@ -18,10 +18,13 @@ export function usePressure(ticker: string, active: boolean, date: string | null
 const W = 640, CANDLE_H = 70, LANE_H = 64, RECON_H = 14, AXIS_H = 12;
 
 /** Làn Áp lực: tỷ lệ mua − bán chủ động mỗi phiên (đặc = ĐO theo Lee–Ready, gạch = ƯỚC LƯỢNG theo BVC, viền tím = có hấp thụ). */
-export function PressureLane({ sessions, candles, selected, onSelect }: {
+export function PressureLane({ sessions, candles, selected, onSelect, band = false }: {
   sessions: PressureSession[]; candles: (CandleLite | null)[] | null; selected: string | null; onSelect: (date: string) => void;
+  /** ĐĐ PR 9 (FEATURE_FLOW_BAND): vẽ râu dải sai số 80% của phiên BVC đã hiệu chuẩn. */
+  band?: boolean;
 }) {
   const bars = laneBars(sessions, { width: W, height: LANE_H });
+  const whiskers = band ? bandWhiskers(sessions, { width: W, height: LANE_H }) : [];
   const colW = W / Math.max(1, sessions.length);
   const top = candles ? CANDLE_H : 0;
   const H = top + LANE_H + RECON_H + AXIS_H;
@@ -60,8 +63,15 @@ export function PressureLane({ sessions, candles, selected, onSelect }: {
             <text x={i * colW + colW / 2} y={top + LANE_H + RECON_H - 3} fontSize={10} textAnchor="middle" fill={b.recon === "OK" ? COLOR.muted : COLOR.warn}>{reconMark(b.recon)}</text>
             <rect x={i * colW} width={colW} y={0} height={top + LANE_H + RECON_H} fill="transparent" role="button" tabIndex={0} aria-label={`Phiên ${b.date}`} style={{ cursor: "pointer" }}
               onClick={() => onSelect(b.date)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(b.date); } }} data-testid="pressure-col">
-              <title>{`${b.date}: ${pctPoints(sessions[i].ratio)} điểm % · ${methodTag(sessions[i].method)} · đối soát ${reconMark(b.recon)}`}</title>
+              <title>{`${b.date}: ${pctPoints(sessions[i].ratio)} điểm % · ${methodTag(sessions[i].method)} · đối soát ${reconMark(b.recon)}${band ? bandTitle(sessions[i]) : ""}`}</title>
             </rect>
+          </g>
+        ))}
+        {whiskers.map((w) => (
+          <g key={`w${w.date}`} data-testid="pressure-band">
+            <line x1={w.x} x2={w.x} y1={top + w.y1} y2={top + w.y2} stroke={COLOR.muted} strokeWidth={1} />
+            <line x1={w.x - 2} x2={w.x + 2} y1={top + w.y1} y2={top + w.y1} stroke={COLOR.muted} />
+            <line x1={w.x - 2} x2={w.x + 2} y1={top + w.y2} y2={top + w.y2} stroke={COLOR.muted} />
           </g>
         ))}
         {sessions.map((s, i) => (i % 10 === 9 || i === n - 1 ? <text key={`a${s.date}`} x={i * colW + colW / 2} y={H - 2} fontSize={10} textAnchor="middle" fill={COLOR.muted}>{s.date.slice(8, 10)}/{s.date.slice(5, 7)}</text> : null))}
@@ -70,6 +80,12 @@ export function PressureLane({ sessions, candles, selected, onSelect }: {
     </div>
   );
 }
+
+const bandTitle = (s: PressureSession) => {
+  const b = s.band;
+  if (!b || b.status === "MEASURED") return "";
+  return b.status === "OK" && b.band ? ` · dải 80%: ${pctPoints(b.band[0])} đến ${pctPoints(b.band[1])} điểm %` : " · dải sai số: chưa hiệu chuẩn";
+};
 
 /** Dải khung theo sàn của một phiên: nhãn giờ, ký hiệu trạng thái, tỷ lệ chủ động (điểm %). */
 export function SlotStrip({ detail }: { detail: PressureDetail }) {
@@ -106,8 +122,10 @@ export function SlotStrip({ detail }: { detail: PressureDetail }) {
 }
 
 /** Mục Áp lực: tải khi hiện, làn 60 phiên + khung của phiên chọn (mặc định phiên mới nhất). */
-export function PressureSection({ ticker, active, bars, timeframe, children }: {
+export function PressureSection({ ticker, active, bars, timeframe, children, band = false }: {
   ticker: string; active: boolean; bars: CandleLite[]; timeframe: string;
+  /** ĐĐ PR 9 (FEATURE_FLOW_BAND): dải sai số 80% trên làn. */
+  band?: boolean;
   /** Phần thêm dưới dải khung (ĐĐ PR 5: hình chu kỳ), nhận chi tiết phiên đang chọn. */
   children?: (detail: PressureDetail) => ReactNode;
 }) {
@@ -122,7 +140,8 @@ export function PressureSection({ ticker, active, bars, timeframe, children }: {
   const detail = (date ? chosen.data?.detail : lane.data.detail) ?? null;
   return (
     <div className="space-y-2" data-testid="pressure-section">
-      <PressureLane sessions={sessions} candles={candlesFor(sessions, bars, timeframe)} selected={detail?.date ?? null} onSelect={(d) => setPicked({ ticker, date: d })} />
+      <PressureLane sessions={sessions} candles={candlesFor(sessions, bars, timeframe)} selected={detail?.date ?? null} onSelect={(d) => setPicked({ ticker, date: d })} band={band} />
+      {band && (() => { const t = bandSummary(sessions, lane.data.bandInfo); return t ? <p className="text-slate-400" data-testid="pressure-band-summary">{t}</p> : null; })()}
       {date && !chosen.data && !chosen.error && <p className="text-slate-400">Đang tải khung phiên {date}…</p>}
       {detail && <SlotStrip detail={detail} />}
       {detail && children?.(detail)}

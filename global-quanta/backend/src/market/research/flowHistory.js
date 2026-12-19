@@ -63,7 +63,7 @@ export function sessionProfile(bars, close) {
  * @param {any|null} tickFlow  tick Lee–Ready đã lưu của phiên (nếu có)
  */
 export function sessionFlowRow(session, largeThreshold, tickFlow = null) {
-  const { minutes, method, bvc } = signedMinutes(session, tickFlow);
+  const { minutes, method, bvc, coverage } = signedMinutes(session, tickFlow);
   const fp = sessionFootprint(session, minutes, largeThreshold);
   const close = [...session.bars].reverse().find((b) => b.close > 0)?.close ?? null;
   const row = {
@@ -77,6 +77,8 @@ export function sessionFlowRow(session, largeThreshold, tickFlow = null) {
     row.defsVersion = FLOW_DEFS_VERSION;
     row.exchange = session.exchange;
     row.bvcDelta = bvc.reduce((a, m) => a + (Number.isFinite(m.delta) ? m.delta : 0), 0);
+    // Độ phủ tick của phiên (ĐĐ PR 9): chỉ ghi xuống bảng khi FEATURE_FLOW_BAND bật (flowToRow band).
+    row.tickCoverage = coverage == null ? null : Math.round(coverage * 10_000) / 10_000;
   }
   return row;
 }

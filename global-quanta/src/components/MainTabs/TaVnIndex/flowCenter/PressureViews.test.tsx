@@ -70,6 +70,25 @@ describe("mục Áp lực trong Trung tâm Dòng tiền", () => {
     expect(q("book-gauge")).toBeNull();
   });
 
+  it("dải sai số 80% (FEATURE_FLOW_BAND): râu cho phiên BVC đã hiệu chuẩn và câu tóm tắt; cờ tắt thì không vẽ dù dữ liệu có", async () => {
+    const r = fixtureResponse();
+    r.sessions = r.sessions.map((x, i) => ({ ...x, method: i % 2 ? "LEE_READY" : "BVC", band: i % 2 ? { status: "MEASURED", band: null, cell: null } : i % 4 === 0 ? { status: "OK", band: [(x.ratio ?? 0) - 0.05, (x.ratio ?? 0) + 0.05], cell: "HOSE:M" } : { status: "UNCALIBRATED", band: null, cell: "HOSE:L", reason: "Mới có 12 phiên có cả hai cách đo, cần ≥ 30." } }));
+    r.bandInfo = { version: "fb-1", asOf: "2026-12-18", level: 0.8, samples: 240, cells: { "HOSE:M": { n: 240, tests: 210, coverage: 0.8, status: "OK", reason: null } } };
+    pressureBody = r;
+    mount(<FlowCenter {...base} pressure band />);
+    act(() => q("flow-tab-pressure")!.click());
+    await waitFor(() => expect(q("pressure-band-summary")).not.toBeNull());
+    const drawn = r.sessions.filter((x) => x.band?.status === "OK" && x.ratio !== null).length;
+    expect(host!.querySelectorAll('[data-testid="pressure-band"]').length).toBe(drawn);
+    expect(q("pressure-band-summary")!.textContent).toContain("hiệu chuẩn trên 240 phiên");
+    act(() => root!.unmount()); host!.remove(); host = null; root = null;
+    mount(<FlowCenter {...base} pressure />);
+    act(() => q("flow-tab-pressure")!.click());
+    await waitFor(() => expect(q("pressure-section")).not.toBeNull());
+    expect(host!.querySelectorAll('[data-testid="pressure-band"]').length).toBe(0);
+    expect(q("pressure-band-summary")).toBeNull();
+  });
+
   it("chỉ số: không có mục Áp lực", async () => {
     mount(<FlowCenter {...base} pressure ticker="VNINDEX" isIndex />);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });

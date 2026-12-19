@@ -144,3 +144,12 @@ Cờ `FEATURE_BOOK_RECORDER` (mặc định tắt). Khi bật, mỗi ảnh chụ
 - Khoá trần / sàn: không vẽ kim (chỉ còn một phía), ghi "dư mua ở trần X còn N cp" hoặc "dư bán ở sàn X còn N cp".
 - Đường 30 phút gần nhất: phút trình duyệt tự gom; khi Gateway bật `FEATURE_BOOK_RECORDER` thì lấy thêm `/book-minutes` (1 request mỗi 60 giây khi mục đang hiện và đang trực tiếp; ngoài phiên vẽ phút cuối đã ghi).
 - Nhãn: "Mô tả, chưa kiểm định: sổ lệnh là lệnh chờ, có thể đặt rồi huỷ, không phải tiền đã khớp".
+
+## 12. Dải sai số 80% cho tỷ lệ chủ động (ĐĐ PR 9, `research/flowBand.js`, cờ `FEATURE_FLOW_BAND`)
+
+Phiên chỉ có BVC là ƯỚC LƯỢNG; dải cho biết tỷ lệ thật (đo bằng Lee–Ready) thường rơi trong khoảng nào.
+- Mẫu hiệu chuẩn: phiên `LEE_READY` có tick phủ ≥ 90% KL khớp liên tục (cột mới `market_flow_daily.tick_coverage`, chỉ ghi khi cờ bật) và có `bvc_delta` của chính phiên đó. Sai số e = tỷ lệ Lee–Ready − tỷ lệ BVC.
+- Ô: sàn × độ lớn |tỷ lệ BVC| (< 10%, 10–25%, ≥ 25%), gộp mọi mã. Dải = [BVC + q10(e), BVC + q90(e)], cắt trong [−100%, 100%]. Cửa sổ ≤ 2.000 mẫu gần nhất mỗi ô, ~400 ngày (`FLOW_BAND_LOOKBACK_DAYS`).
+- Walk-forward: mẫu của ngày d chỉ được kiểm bằng dải dựng từ các ngày TRƯỚC d (không nhìn trước, kiểm thử). Ô đạt khi ≥ 30 mẫu, ≥ 30 lần kiểm và tỷ lệ phủ thực tế trong 75–85%. Không đạt: "chưa hiệu chuẩn" kèm lý do, làn không vẽ dải.
+- Job `flowBandCalibrate` 21:50 (sau Sổ phiên 21:40) lưu KV `flow:band`. API `/flow-pressure` thêm `sessions[].band` (`MEASURED` cho Lee–Ready, `OK` có dải, `UNCALIBRATED`) và `bandInfo`. Giao diện: râu dải trên thanh BVC + một câu tóm tắt.
+- Cần: `FEATURE_FLOW_LEDGER` + `FEATURE_FLOW_PRESSURE`, migration `20261219000400_flow_band.sql`. Phiên lưu trước khi bật cờ không có độ phủ tick nên không vào mẫu; số mẫu phụ thuộc số mã có tick (`MARKET_TICK_RECORDER_SYMBOLS`, mặc định trong mã là 0). Chưa kiểm được trên dữ liệu thật.

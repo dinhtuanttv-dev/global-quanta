@@ -9,6 +9,13 @@ export type SlotState = "BUY_PRESS" | "SELL_PRESS" | "ABSORB_SELL" | "ABSORB_BUY
 export interface PressureSession {
   date: string; exchange: string; method: PressureMethod | null; ratio: number | null; recon: ReconStatus; reconRatio: number | null;
   absorb: boolean; buyPress: number | null; sellPress: number | null; locked: boolean;
+  /** ĐĐ PR 9 (FEATURE_FLOW_BAND): dải sai số 80% của tỷ lệ BVC. Lee–Ready = MEASURED (ĐO, không dải). */
+  band?: PressureBand;
+}
+export interface PressureBand { status: "MEASURED" | "OK" | "UNCALIBRATED"; band: [number, number] | null; cell: string | null; reason?: string | null }
+export interface BandInfo {
+  version: string | null; asOf: string | null; level: number; samples: number;
+  cells: Record<string, { n: number; tests: number; coverage: number | null; status: "OK" | "UNCALIBRATED"; reason: string | null }>;
 }
 export interface PressureSlot {
   slot: number; label: string; phase: "ATO" | "LO" | "ATC" | "PLO"; volume: number; delta: number | null; ratio: number | null; retTicks: number | null;
@@ -29,6 +36,7 @@ export interface PressureDetail {
 export interface PressureResponse {
   symbol: string; asOf: string | null; sessions: PressureSession[]; detail: PressureDetail | null;
   stateLabels: Record<string, string>; labels: Record<string, string>; note: string;
+  bandInfo?: BandInfo;
 }
 
 const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -84,6 +92,33 @@ export function laneBars(sessions: PressureSession[], { width, height }: { width
       up: (r ?? 0) >= 0, solid: s.method === "LEE_READY", absorb: s.absorb, recon: s.recon, drawn: r !== null,
     };
   });
+}
+
+/** Râu dải sai số 80% trên làn Áp lực (cùng thang với thanh): chỉ phiên BVC có ô đã hiệu chuẩn và đối soát đạt. */
+export interface BandWhisker { date: string; x: number; y1: number; y2: number }
+export function bandWhiskers(sessions: PressureSession[], { width, height }: { width: number; height: number }): BandWhisker[] {
+  const n = sessions.length || 1, colW = width / n, mid = height / 2;
+  const y = (v: number) => mid - (Math.max(-LANE_MAX, Math.min(LANE_MAX, v)) / LANE_MAX) * (mid - 2);
+  const out: BandWhisker[] = [];
+  sessions.forEach((s, i) => {
+    if (s.band?.status !== "OK" || !s.band.band || !fin(s.ratio)) return;
+    out.push({ date: s.date, x: i * colW + colW / 2, y1: y(s.band.band[1]), y2: y(s.band.band[0]) });
+  });
+  return out;
+}
+/** Một câu về dải: đã hiệu chuẩn trên bao nhiêu phiên, bao nhiêu phiên BVC trên làn chưa có dải và vì sao. */
+export function bandSummary(sessions: PressureSession[], info: BandInfo | undefined): string | null {
+  if (!sessions.some((s) => s.band)) return null;
+  const bvc = sessions.filter((s) => s.band && s.band.status !== "MEASURED");
+  const ok = bvc.filter((s) => s.band!.status === "OK").length;
+  const cells = Object.values(info?.cells ?? {});
+  const okCells = cells.filter((c) => c.status === "OK");
+  const cov = okCells.length ? okCells.reduce((a, c) => a + (c.coverage ?? 0) * c.tests, 0) / Math.max(1, okCells.reduce((a, c) => a + c.tests, 0)) : null;
+  const head = info?.samples ? `Dải sai số 80% cho phiên BVC, hiệu chuẩn trên ${info.samples} phiên có cả Lee–Ready (tick phủ ≥ 90%) và BVC` : "Dải sai số 80% cho phiên BVC: chưa có phiên nào đủ cả hai cách đo để hiệu chuẩn";
+  const wf = cov !== null ? `, kiểm walk-forward phủ ${Math.round(cov * 100)}%` : "";
+  const tail = bvc.length ? `. ${ok}/${bvc.length} phiên BVC trên làn có dải, còn lại chưa hiệu chuẩn` : ". Mọi phiên trên làn là ĐO (Lee–Ready), không cần dải";
+  const why = bvc.find((s) => s.band!.status === "UNCALIBRATED" && s.band!.reason)?.band?.reason;
+  return `${head}${wf}${tail}${bvc.length > ok && why ? ` (ví dụ: ${why.replace(/\.$/, "")})` : ""}.`;
 }
 
 /** Nến ngày khớp theo ngày phiên (khung chart không phải ngày -> null). */
