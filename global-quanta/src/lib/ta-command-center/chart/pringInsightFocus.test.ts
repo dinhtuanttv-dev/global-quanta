@@ -102,7 +102,9 @@ describe("insightPatternScene", () => {
     expect(r).toMatchObject({ drawn: 1, clipped: 0, dropped: 0 });
     expect(r.items.slice(0, 3)).toEqual(structureSceneItems(bars, recent));
     expect(r.items.filter((x) => x.kind === "poly")).toHaveLength(1);
-    expect(r.items.filter((x) => x.kind === "vline")).toHaveLength(1);
+    // T-063 PR2: chi tiết đầy đủ như Bộ lọc — vạch phá vỡ + vạch xác nhận; mọi mức hữu hạn.
+    expect(r.items.filter((x) => x.kind === "vline")).toHaveLength(2);
+    expect(r.items.some((x) => x.kind === "hline" && x.t2 == null)).toBe(false);
 
     const past = { ...form, key: "old", startDate: "2025-01-01", endDate: "2025-02-01" };
     expect(insightPatternScene(bars, "D", [form, past], [], "old"))
@@ -117,13 +119,15 @@ describe("insightPatternScene", () => {
     const r = insightPatternScene(mondays, "W", [conf], [recent, form], null)!;
 
     expect(r.drawn).toBe(1);
-    expect(r.items[0]).toMatchObject({
+    expect(r.items[0].kind).toBe("band"); // T-063 PR2: dải thân trước, rồi biên
+    expect(r.items.find((x) => x.kind === "segment")).toMatchObject({
       kind: "segment",
       a: { t: "2026-08-31" },
       b: { t: "2026-09-07" },
       dash: [5, 4],
     });
-    expect(r.items.some((x) => x.kind === "text" || x.kind === "vline")).toBe(false);
+    expect(r.items.some((x) => x.kind === "vline")).toBe(false);
+    expect(r.items.some((x) => x.kind === "hline" && x.t2 == null)).toBe(false);
     expect(insightPatternScene(bars, "W", [form], [], null)).toBeNull();
     expect(insightPatternScene(bars, "15", [form], [conf], null)).toBeNull();
   });

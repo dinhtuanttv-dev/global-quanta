@@ -1008,7 +1008,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const pringInsightScene = useMemo(() => {
     if (pringInsightV2 !== true || insightView.mode !== "pattern" || !activeInsightDoc) return null;
     return insightPatternScene(currentBars, timeframe, activeInsightDoc.geometry?.patterns ?? [],
-      activeInsightDoc.weekly?.geometry?.patterns ?? [], insightView.key);
+      activeInsightDoc.weekly?.geometry?.patterns ?? [], insightView.key,
+      { daily: activeInsightDoc.geometry?.dataAsOf, weekly: activeInsightDoc.weekly?.geometry?.dataAsOf });
   }, [pringInsightV2, insightView, activeInsightDoc, currentBars, timeframe]);
 
   // Chỉ tạm ẩn nguồn trùng khi thật sự có hình. Một nhãn dự phòng đơn độc không đủ.

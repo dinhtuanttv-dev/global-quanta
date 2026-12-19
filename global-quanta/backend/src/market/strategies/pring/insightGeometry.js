@@ -33,6 +33,24 @@ export function dedupeWidest(list, groupOf, startOf) {
   return list.filter((e) => keep.has(e));
 }
 
+/**
+ * T-063 PR2: mục tiêu k = 1..3 đạt SAU phá vỡ, POINT-IN-TIME — chỉ dùng nến (phá vỡ, t]; cùng vòng lặp với lifecycle
+ * (đạt theo thứ tự 1× → 2× → 3×; dừng khi đóng cửa quay lại qua mức thất bại 50%). Hình đã xác nhận được chụp tại phiên xác nhận nên
+ * `targetsHit` của hình gần như rỗng; hàm này tính lại tới t mà không nhìn nến sau t. Thiếu dữ liệu -> [].
+ */
+export function targetsHitAfter(S, t, shape) {
+  const bo = shape?.breakout?.date, targets = (shape?.targets ?? []).filter(Number.isFinite), fail = shape?.failLevel;
+  if (!bo || !targets.length) return [];
+  let lo = 0, hi = t + 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (S.date[m] <= bo) lo = m + 1; else hi = m; } // nến đầu tiên sau phá vỡ
+  const bull = shape.dir === "bull", out = [];
+  for (let i = lo; i <= t && out.length < targets.length; i++) {
+    if (Number.isFinite(fail) && (bull ? S.C[i] < fail : S.C[i] > fail)) break;
+    while (out.length < targets.length && (bull ? S.H[i] >= targets[out.length] : S.L[i] <= targets[out.length])) out.push({ k: out.length + 1, date: S.date[i] });
+  }
+  return out;
+}
+
 const keyOf = (p) => `${p.type}|${p.startDate}|${p.endDate}|${p.dir}`;
 
 /**
@@ -55,7 +73,7 @@ export function insightGeometry(S, t, hist, current) {
     });
   const confirmed = dedupeWidest(hist.confirmed.filter((e) => e.shape), (e) => `${e.type}|${e.dir}|${e.date}`, (e) => e.shape.startDate)
     .slice(-GEOMETRY.confirmedMax).reverse()
-    .map((e) => ({ key: e.key, kind: "confirmed", ...e.shape, confirmDate: e.date, eligible: e.eligible !== false, outcome: outcome.get(e.key) ?? null }));
+    .map((e) => ({ key: e.key, kind: "confirmed", ...e.shape, confirmDate: e.date, eligible: e.eligible !== false, outcome: outcome.get(e.key) ?? null, targetsHitAfter: targetsHitAfter(S, t, e.shape) }));
   const patterns = [...forming, ...confirmed];
   return { dataAsOf: S.date[t], patterns, mainKey: patterns[0]?.key ?? null };
 }

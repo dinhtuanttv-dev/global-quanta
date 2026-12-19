@@ -1,5 +1,6 @@
 import type { OhlcvBar } from "../types";
-import { pringInsightSceneItems, ROLE_VI, toChartWeekly, type PringInsightSceneResult, type PringInsightShape } from "./pringScene";
+import { mondayOf, pringInsightSceneItems, ROLE_VI, type PringInsightSceneResult, type PringInsightShape } from "./pringScene";
+import { insightDetailSceneItems, insightToChartWeekly } from "./pringInsightDetail";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 
 export type InsightView =
@@ -78,6 +79,7 @@ export function insightPatternScene(
   daily: PringInsightShape[],
   weekly: PringInsightShape[],
   focusKey: string | null,
+  asOf: { daily?: string | null; weekly?: string | null } = {},
 ): PringInsightSceneResult | null {
   if (timeframe !== "D" && timeframe !== "W") return null;
 
@@ -87,7 +89,9 @@ export function insightPatternScene(
 
   if (!pick) return background.length ? { items: background, drawn: 0, dropped: 0, clipped: 0 } : null;
 
-  const selected = timeframe === "W" ? toChartWeekly([pick])[0] : pick;
-  const detail = pringInsightSceneItems(bars, [selected], { focusKey: selected.key });
+  // T-063 PR2: mô phỏng đầy đủ như Bộ lọc, mức hữu hạn; khung tuần đổi MỌI trường ngày sang thứ Hai.
+  const W = timeframe === "W", selected = W ? insightToChartWeekly(pick) : pick;
+  const asOfDate = W ? (asOf.weekly ? mondayOf(asOf.weekly) : null) : asOf.daily ?? null;
+  const detail = insightDetailSceneItems(bars, selected, { dataAsOf: asOfDate });
   return { ...detail, items: [...background, ...detail.items] };
 }

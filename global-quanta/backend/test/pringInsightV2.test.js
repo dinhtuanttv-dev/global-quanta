@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { preparePattern } from "../src/market/strategies/pring/index.js";
 import { buildPringInsight } from "../src/market/strategies/pring/insight.js";
-import { GEOMETRY, insightGeometry, scenarioOf } from "../src/market/strategies/pring/insightGeometry.js";
+import { GEOMETRY, insightGeometry, scenarioOf, shapeOf, targetsHitAfter } from "../src/market/strategies/pring/insightGeometry.js";
 import { pringInsightDetail } from "../src/market/strategies/pring/insightTask.js";
 import { featureGate, readFeatureFlags } from "../src/market/featureFlags.js";
 
@@ -61,7 +61,7 @@ test("point-in-time: thêm nến tương lai không đổi hình của mô hình
   const a = geoOf(dbBars()).patterns.find((p) => p.type === "DOUBLE_BOTTOM" && p.kind === "confirmed");
   const b = geoOf(dbBars([[156, 84], [160, 83]])).patterns.find((p) => p.key === a.key);
   assert.ok(a && b);
-  const strip = ({ outcome, ...x }) => x;
+  const strip = ({ outcome, targetsHitAfter, ...x }) => x; // T-063: targetsHitAfter cũng là kết cục phụ thuộc t (test riêng bên dưới)
   assert.deepEqual(strip(b), strip(a));
   assert.equal(b.outcome?.kind, "BULL_TRAP");
   assert.ok(b.outcome.date > b.confirmDate);
@@ -101,4 +101,35 @@ test("mô hình lồng nhau cùng một lần phá vỡ (MBB 23/11/2026: hai Tam
   assert.equal(desc.length, 1);
   assert.equal(desc[0].startDate, "2026-05-22");
   assert.equal(g.patterns.length, 2);
+});
+
+test("T-063 targetsHitAfter: đạt theo thứ tự, chỉ nến sau phá vỡ và ≤ t, dừng khi đóng cửa qua mức thất bại; point-in-time", () => {
+  const date = ["d0", "d1", "d2", "d3", "d4", "d5", "d6"].map((x, i) => `2026-01-0${i + 1}`);
+  // phá vỡ ở nến 1; H nến 2 chạm T1 (110), nến 4 chạm T2 và T3 cùng lúc
+  const S = { date, H: [100, 105, 111, 108, 135, 140, 150], L: [95, 99, 104, 103, 120, 130, 140], C: [98, 104, 108, 106, 130, 138, 148] };
+  const shape = { dir: "bull", breakout: { date: date[1], price: 104 }, targets: [110, 120, 130], failLevel: 97 };
+  assert.deepEqual(targetsHitAfter(S, 1, shape), []); // nến phá vỡ không tính
+  assert.deepEqual(targetsHitAfter(S, 3, shape), [{ k: 1, date: date[2] }]);
+  assert.deepEqual(targetsHitAfter(S, 6, shape), [{ k: 1, date: date[2] }, { k: 2, date: date[4] }, { k: 3, date: date[4] }]);
+  // point-in-time: thêm nến tương lai không đổi kết quả tại t cũ
+  const S2 = { date: [...date, "2026-01-08"], H: [...S.H, 999], L: [...S.L, 1], C: [...S.C, 500] };
+  assert.deepEqual(targetsHitAfter(S2, 3, shape), targetsHitAfter(S, 3, shape));
+  // thất bại trước khi chạm: đóng cửa < mức thất bại ở nến 2 -> không tính mục tiêu sau đó
+  const F = { ...S, C: [98, 104, 96, 106, 130, 138, 148] };
+  assert.deepEqual(targetsHitAfter(F, 6, shape), []);
+  // bán: L ≤ mục tiêu
+  const B = { date, H: [100, 99, 95, 93, 90, 88, 85], L: [98, 94, 89, 88, 79, 70, 60], C: [99, 95, 90, 89, 80, 72, 62] };
+  assert.deepEqual(targetsHitAfter(B, 6, { dir: "bear", breakout: { date: date[1], price: 95 }, targets: [90, 80, 70], failLevel: 101 }).map((x) => x.k), [1, 2, 3]);
+  assert.deepEqual(targetsHitAfter(S, 6, { dir: "bull", breakout: null, targets: [1] }), []);
+});
+
+test("T-063 shapeOf: mục tiêu tối đa 3, ngày xác nhận, đỉnh tam giác, đường cong", () => {
+  const sh = shapeOf({ type: "X", label: "x", dir: "bull", points: [], lines: [], targets: [1, 2, 3, 4], breakout: { date: "2026-01-02", price: 5, confirmDate: "2026-01-03" },
+    apexDate: "2026-01-09", curve: { a: 3, N: 10, c0: 1, b1: 2, q: 3, startDate: "2026-01-01" } });
+  assert.deepEqual(sh.targets, [1, 2, 3]);
+  assert.equal(sh.breakout.confirmDate, "2026-01-03");
+  assert.equal(sh.apexDate, "2026-01-09");
+  assert.deepEqual(sh.curve, { startDate: "2026-01-01", N: 10, c0: 1, b1: 2, q: 3 });
+  const bare = shapeOf({ type: "X", label: "x", dir: "bull" });
+  assert.equal(bare.apexDate, null); assert.equal(bare.curve, null); assert.equal(bare.breakout, null);
 });
