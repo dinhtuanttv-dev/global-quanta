@@ -22,6 +22,17 @@ export function scenarioOf(s) {
   return ok ? { trigger, target, invalidation } : null;
 }
 
+/**
+ * Gộp mô hình lồng nhau cùng một lần phá vỡ (VD MBB 23/11/2026: hai "Tam giác giảm" cùng ngày xác nhận, cùng giá, khác điểm đầu):
+ * cùng khoá nhóm -> giữ mô hình RỘNG nhất (điểm đầu sớm nhất). Giữ thứ tự thời gian của danh sách gốc. Chỉ lớp hiển thị, engine không đổi.
+ */
+export function dedupeWidest(list, groupOf, startOf) {
+  const best = new Map();
+  for (const e of list) { const g = groupOf(e), cur = best.get(g); if (!cur || startOf(e) < startOf(cur)) best.set(g, e); }
+  const keep = new Set(best.values());
+  return list.filter((e) => keep.has(e));
+}
+
 const keyOf = (p) => `${p.type}|${p.startDate}|${p.endDate}|${p.dir}`;
 
 /**
@@ -36,12 +47,14 @@ export function insightGeometry(S, t, hist, current) {
   const forming = (current ?? [])
     .filter((p) => p.state === "FORMING" && Number.isFinite(p.distancePct) && Math.abs(p.distancePct) <= INSIGHT.formingNearPct)
     .sort((a, b) => Math.abs(a.distancePct) - Math.abs(b.distancePct))
+    .filter((p, i, arr) => arr.findIndex((q) => q.type === p.type && q.dir === p.dir && q.levelNow === p.levelNow) === i) // cùng đường phá vỡ: giữ một
     .slice(0, GEOMETRY.formingMax)
     .map((p) => {
       const s = shapeOf(p);
       return { key: keyOf(p), kind: "forming", ...s, scenario: scenarioOf(s) };
     });
-  const confirmed = hist.confirmed.filter((e) => e.shape).slice(-GEOMETRY.confirmedMax).reverse()
+  const confirmed = dedupeWidest(hist.confirmed.filter((e) => e.shape), (e) => `${e.type}|${e.dir}|${e.date}`, (e) => e.shape.startDate)
+    .slice(-GEOMETRY.confirmedMax).reverse()
     .map((e) => ({ key: e.key, kind: "confirmed", ...e.shape, confirmDate: e.date, eligible: e.eligible !== false, outcome: outcome.get(e.key) ?? null }));
   const patterns = [...forming, ...confirmed];
   return { dataAsOf: S.date[t], patterns, mainKey: patterns[0]?.key ?? null };
