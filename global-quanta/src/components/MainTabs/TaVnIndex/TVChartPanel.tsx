@@ -119,6 +119,7 @@ import { isDefaultSection, paneTitles, type IndicatorSettings } from "./workspac
 import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
 import { applyLiveToFrame } from "../../../lib/ta-command-center/liveBar";
+import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
@@ -167,6 +168,10 @@ interface Props {
   liveBar?: OhlcvBar | null;
   /** Thời điểm nhận bản tin giá gần nhất (ms). */
   liveAt?: number | null;
+  /** T-065 ĐĐ PR 8: quote đầy đủ mới nhất (gồm sổ lệnh 10 bước) từ cùng luồng giá — cho đồng hồ áp lực sổ lệnh. */
+  liveQuote?: MarketQuote | null;
+  /** Phiên theo trạng thái luồng (ATO / LO / BREAK / CLOSED …). */
+  liveSession?: string | null;
   /** T-054: tab con chứa chart đang hiện (TaVnIndexTab ẩn bằng display:none) — false -> Trung tâm Dòng tiền không gọi API. Mặc định true. */
   paneVisible?: boolean;
 }
@@ -222,7 +227,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, paneVisible = true }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -685,7 +690,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const flowEnabled = Boolean(layerState?.orderflow || layerState?.foreign);
   // T-053 Trung tâm Dòng tiền (FEATURE_TA_FLOW_CENTER): nút "Tải dòng lệnh" trong ngăn — cờ tắt -> fcTape luôn false -> y như main.
   const { taFlowCenter, taFlowState } = useMarketFeatures();
-  const { flowPressure } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
+  const { flowPressure, bookRecorder } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
   const fcTape = fcTapeFor === ticker;
@@ -1857,6 +1862,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     flow: taFlowCenter ? (
       <FlowCenter active={fcActive} ticker={ticker} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} timeframe={timeframe} bars={currentBars}
         obs={fcZones.obs} fvgs={fcZones.fvgs} pressure={flowPressure}
+        book={flowPressure ? { quote: liveQuote, receivedAt: liveAt, session: liveSession ?? liveQuote?.session ?? null } : null} bookHistory={bookRecorder}
         flow={{ data: flow.data, isLoading: flow.isLoading, error: flow.error }} tapeLoaded={flowEnabled || fcTape} onLoadTape={() => setFcTapeFor(ticker)}
         orderFlow={orderFlow} foreignNote={foreignNote} v2={taFlowState} />
     ) : (

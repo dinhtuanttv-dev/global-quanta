@@ -134,3 +134,13 @@ Cờ `FEATURE_BOOK_RECORDER` (mặc định tắt). Khi bật, mỗi ảnh chụ
 - Giới hạn `BOOK_RECORDER_MAX_SYMBOLS` (mặc định 50) mã gom cùng lúc. Giả lập 50 mã × 255 phút × 20 ảnh/phút: mỗi dòng ≤ 12 KB (kiểm thử).
 - Xem: `GET /api/market/book-minutes/:symbol?date=` (bộ nhớ nếu là phiên đang gom, ngược lại đọc bảng).
 - Chưa kiểm được (cần Railway): số ảnh chụp thật mỗi phút của SSI, RSS Gateway khi bật, dung lượng bảng sau 10 phiên. Trước khi bật: chạy `supabase/migrations/20261219000300_book_minutes.sql`.
+
+## 11. Đồng hồ áp lực sổ lệnh (ĐĐ PR 8, `flowCenter/BookGauge.tsx`, `bookModel.ts`)
+
+Đầu mục "Áp lực" (cần `flowPressure`), cho mã cổ phiếu đang xem:
+- Nguồn: quote đầy đủ (sổ lệnh 10 bước) mà luồng giá của chart (`useTaLive`) đã nhận. Không mở thêm kết nối, không gọi API mới.
+- Kim: mất cân bằng (dư mua − dư bán) ÷ tổng trên 3 bước giá tốt nhất, TRUNG BÌNH theo phút (cùng cách đo với bản ghi `/book-minutes` nên so được với lịch sử); dòng phụ ghi số lúc này và độ sâu 10 bước.
+- Chỉ "Trực tiếp" khi luồng báo phiên đang chạy (không phải CLOSED / BREAK), bản tin thuộc hôm nay, mới hơn 60 giây và sổ có lệnh. Ngoài phiên: ghi rõ, không vẽ kim từ ảnh cũ.
+- Khoá trần / sàn: không vẽ kim (chỉ còn một phía), ghi "dư mua ở trần X còn N cp" hoặc "dư bán ở sàn X còn N cp".
+- Đường 30 phút gần nhất: phút trình duyệt tự gom; khi Gateway bật `FEATURE_BOOK_RECORDER` thì lấy thêm `/book-minutes` (1 request mỗi 60 giây khi mục đang hiện và đang trực tiếp; ngoài phiên vẽ phút cuối đã ghi).
+- Nhãn: "Mô tả, chưa kiểm định: sổ lệnh là lệnh chờ, có thể đặt rồi huỷ, không phải tiền đã khớp".
