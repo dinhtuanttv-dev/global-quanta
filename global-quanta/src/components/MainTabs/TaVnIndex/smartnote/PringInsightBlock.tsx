@@ -12,6 +12,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, GitBranch, Layer
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import { usePringInsight, type Breadth, type ChainEvent, type ChainKind, type InsightGeometry, type NextForecast, type PringInsightDoc } from "../../../../hooks/usePringInsight";
 import { OUTCOME_VI, ROLE_VI, type PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
+import { selectInsightPattern, selectStructurePattern, type InsightView } from "../../../../lib/ta-command-center/chart/pringInsightFocus";
 
 const pct = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(d)}%`);
 const num = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : Math.round(x).toLocaleString("vi-VN"));
@@ -83,6 +84,7 @@ function BreadthView({ b }: { b: Breadth }) {
 /** T-060 PI-3c: các tham số của giao diện v2 (cờ FEATURE_PRING_INSIGHT_V2). Không truyền -> giao diện PI-1 y như main. */
 export interface InsightV2Opts {
   timeframe: string; focusKey: string | null; onFocus?: (key: string | null) => void;
+  view?: InsightView; onViewChange?: (view: InsightView) => void;
   sceneInfo: { drawn: number; dropped: number; clipped: number } | null;
 }
 const KIND_DOT: Record<ChainKind, string> = { BULL_CONFIRMED: "#00F5A0", BEAR_CONFIRMED: "#FF0055", BULL_TRAP: "#FFB020", BEAR_FAILED: "#A855F7", TARGET1: "#A855F7" };
@@ -103,16 +105,26 @@ export function shapeSummary(p: PringInsightShape): string {
 }
 
 /** Thẻ "Mô hình chính" + danh sách mô hình vẽ được của khung đang xem. */
-function MainPatternCard({ geo, opts, unit, onDraw }: { geo: InsightGeometry | null | undefined; opts: InsightV2Opts; unit: string; onDraw?: (key: string) => void }) {
+function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
+  geo: InsightGeometry | null | undefined; opts: InsightV2Opts; unit: string;
+  onDraw?: (key: string) => void; structure: PringInsightShape | null;
+}) {
   const list = geo?.patterns ?? [];
-  if (!list.length) return <p className="text-[11px] text-slate-400" data-testid="pring-main-empty">Chưa có mô hình Pring nào gần điểm phá vỡ (≤ 8%) hay vừa xác nhận ({unit}).</p>;
-  const main = list.find((p) => p.key === opts.focusKey) ?? list[0];
+  const main = selectInsightPattern(list, opts.focusKey);
+  const context = structure && (
+    <p className="text-[11px] text-slate-300" data-testid="pring-structure">
+      Cấu trúc khung tuần: {structure.label} · {structure.role ? ROLE_VI[structure.role] ?? structure.role : "chưa rõ vai trò"} · {structure.kind === "forming"
+        ? "đang hình thành" : structure.confirmDate ? `đã xác nhận ngày ${structure.confirmDate}` : "đã xác nhận"}
+    </p>
+  );
+  if (!main) return <>{context}<p className="text-[11px] text-slate-400" data-testid="pring-main-empty">Chưa có mô hình Pring nào gần điểm phá vỡ (≤ 8%) hay vừa xác nhận ({unit}).</p></>;
   const tone = main.dir === "bull" ? "text-emerald-300" : "text-rose-300";
   const info = opts.sceneInfo;
   return (
     <div className="rounded-md p-1.5 space-y-1 text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} data-testid="pring-main">
+      {context}
       <div className="flex items-center gap-1 flex-wrap">
-        <span className="text-slate-400">Mô hình {main.key === list[0].key ? "chính" : "đang chọn"} ({unit}):</span>
+        <span className="text-slate-400">Mô hình {main.key === opts.focusKey ? "đang chọn" : "chính"} ({unit}):</span>
         <b className={tone}>{main.label}</b>
         {main.role && <span className="rounded px-1 text-[11px]" style={{ border: "1px solid var(--q-line-2)" }} data-testid="pring-main-role">{ROLE_VI[main.role] ?? main.role}</span>}
         <span className="rounded px-1 text-[11px]" style={{ background: main.kind === "forming" ? "rgba(255,176,32,0.14)" : "rgba(148,163,184,0.14)" }}>{main.kind === "forming" ? `đang hình thành${main.distancePct != null ? ` · cách ${sgn(main.distancePct)}` : ""}` : "đã xác nhận"}</span>
@@ -123,9 +135,10 @@ function MainPatternCard({ geo, opts, unit, onDraw }: { geo: InsightGeometry | n
         <div className="flex flex-wrap gap-1" data-testid="pring-main-list">
           {list.map((p) => (
             <button key={p.key} type="button" aria-pressed={p.key === main.key} className="rounded px-1.5 py-0.5 text-[11px]"
-              style={{ border: `1px solid ${p.key === main.key ? "var(--q-accent, #4f8ef7)" : "var(--q-line-2)"}`, borderStyle: p.kind === "forming" ? "dashed" : "solid" }}
-              onClick={() => { opts.onFocus?.(p.key); onDraw?.(p.key); }}>
-              <span className={p.dir === "bull" ? "text-emerald-300" : "text-rose-300"}>{p.dir === "bull" ? "▲" : "▼"}</span> {p.label}{p.role ? ` · ${ROLE_VI[p.role] ?? p.role}` : ""}
+              style={{ borderWidth: 1, borderColor: p.key === main.key ? "var(--q-accent, #4f8ef7)" : "var(--q-line-2)", borderStyle: p.kind === "forming" ? "dashed" : "solid" }}
+              disabled={!onDraw} onClick={() => onDraw?.(p.key)}>
+              <span className={p.dir === "bull" ? "text-emerald-300" : "text-rose-300"}>{p.dir === "bull" ? "▲" : "▼"}</span> {p.label}
+              {p.role === "continuation" ? <b className="ml-1 text-cyan-300">tiếp diễn</b> : p.role ? ` · ${ROLE_VI[p.role] ?? p.role}` : ""}
             </button>
           ))}
         </div>
@@ -136,7 +149,7 @@ function MainPatternCard({ geo, opts, unit, onDraw }: { geo: InsightGeometry | n
         </p>
       )}
       {main.kind === "forming" && main.scenario && <p className="text-slate-400" data-testid="pring-scenario-backtest">{SCENARIO_BACKTEST}</p>}
-      <p className="text-slate-500">Nét đứt = đang hình thành, nét liền = đã xác nhận. Kịch bản là quy tắc của Pring, không phải dự báo. Mô tả, chưa kiểm định.</p>
+      <p className="text-slate-500">Mô hình chi tiết dùng nét đứt khi đang hình thành, nét liền khi đã xác nhận. Biên tuần trên khung ngày luôn mờ và liền. Kịch bản là quy tắc của Pring, không phải dự báo. Mô tả, chưa kiểm định.</p>
     </div>
   );
 }
@@ -169,7 +182,13 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
   const c = doc.consensus;
   const tfOk = !v2 || canDrawTf(v2.timeframe);
   const geo = v2 ? (v2.timeframe === "W" ? doc.weekly?.geometry : doc.geometry) : null;
-  const draw = v2 && onShow && tfOk ? (key: string) => { v2.onFocus?.(key); onShow(true); } : undefined;
+  const structure = v2?.timeframe === "D" ? selectStructurePattern(doc.weekly?.geometry?.patterns ?? []) : null;
+  const mode = v2?.view?.mode ?? (shown ? "pattern" : "off");
+  const changeView = v2?.onViewChange ?? (v2 && onShow ? (next: InsightView) => {
+    v2.onFocus?.(next.mode === "pattern" ? next.key : null);
+    onShow(next.mode !== "off");
+  } : undefined);
+  const draw = changeView && tfOk ? (key: string) => changeView({ mode: "pattern", key }) : undefined;
   const jump = (d: string) => (onJump ? <button type="button" className="underline decoration-dotted" onClick={() => onJump(d)}>{d}</button> : <span>{d}</span>);
   const chainOl = (
     <ol className="mt-1 space-y-0.5 border-l pl-2" style={{ borderColor: "var(--q-line-2)" }} data-testid="pring-chain">
@@ -187,7 +206,7 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
       <div className="flex items-center gap-1 text-[11px]">
         <Sparkles className="w-3.5 h-3.5 text-amber-300" /><span className="font-semibold text-slate-100">Pring Insight</span>
         <span className="text-slate-400">· {doc.label} · dữ liệu {doc.dataAsOf}{doc.eligibleNow === false ? " · dưới ngưỡng thanh khoản nghiên cứu (GTGD TB20 < 5 tỷ hoặc giá < 5.000)" : ""}</span>
-        {onShow && (
+        {!v2 && onShow && (
           <button type="button" className="ws-btn ml-auto" aria-pressed={!!shown} onClick={() => onShow(!shown)} data-testid="pring-insight-show"
             disabled={!tfOk} title={tfOk ? undefined : "Chỉ vẽ được ở khung ngày (D) và tuần (W) — đổi khung để xem mô hình trên chart"}>
             {shown ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}{shown ? "Tắt trên chart" : "Hiện trên chart"}
@@ -195,8 +214,20 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
         )}
       </div>
 
+      {v2 && changeView && (
+        <fieldset className="flex flex-wrap gap-1" aria-label="Pring trên chart" disabled={!tfOk} data-testid="pring-insight-show"
+          title={tfOk ? undefined : "Chỉ vẽ được ở khung ngày (D) và tuần (W)"}>
+          <button type="button" disabled={!tfOk} className="ws-btn" data-testid="pring-view-pattern" aria-pressed={mode === "pattern"}
+            onClick={() => changeView({ mode: "pattern", key: null })}>Mô hình</button>
+          <button type="button" disabled={!tfOk} className="ws-btn" data-testid="pring-view-chain" aria-pressed={mode === "chain"}
+            onClick={() => changeView({ mode: "chain" })}>Chuỗi sự kiện</button>
+          <button type="button" disabled={!tfOk} className="ws-btn" data-testid="pring-view-off" aria-pressed={mode === "off"}
+            onClick={() => changeView({ mode: "off" })}>Tắt</button>
+        </fieldset>
+      )}
+      {v2?.timeframe === "W" && mode === "chain" && <p className="text-[11px] text-amber-300" data-testid="pring-chain-daily">Chuỗi sự kiện chỉ có ở khung ngày.</p>}
       {v2 && !tfOk && <p className="text-[11px] text-amber-300" data-testid="pring-tf-note">Khung đang xem không vẽ được mô hình Pring — chọn khung ngày (D) hoặc tuần (W).</p>}
-      {v2 && <MainPatternCard geo={tfOk ? geo : doc.geometry} opts={v2} unit={v2.timeframe === "W" ? "khung tuần" : "khung ngày"} onDraw={draw} />}
+      {v2 && <MainPatternCard geo={tfOk ? geo : doc.geometry} opts={v2} unit={v2.timeframe === "W" ? "khung tuần" : "khung ngày"} onDraw={draw} structure={structure} />}
 
       {bullTrap && (
         <div className="rounded-md p-1.5 text-[11px]" style={{ background: "rgba(245,158,11,0.10)", border: "1px solid rgba(245,158,11,0.45)" }} data-testid="pring-bull-trap" role="status">
@@ -296,20 +327,42 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
  * `shown` + `onShownChange` (tuỳ chọn): trạng thái "Hiện trên chart" do cha giữ, dùng chung cho nhiều bản khối cùng lúc
  * (inspector, cổ điển, sheet Thêm) -> các bản ghi cùng một giá trị, bản unmount không xoá mốc. Không truyền -> tự giữ.
  */
-export default function PringInsightBlock({ ticker, shown: shownProp, onShownChange, onMarkers, onJump, timeframe, focusKey = null, onFocus, sceneInfo = null }: {
+export default function PringInsightBlock({ ticker, shown: shownProp, onShownChange, onMarkers, onJump, timeframe, focusKey = null, onFocus, sceneInfo = null, view, onViewChange }: {
   ticker: string; shown?: boolean; onShownChange?: (v: boolean) => void; onMarkers?: (doc: PringInsightDoc | null) => void; onJump?: (date: string) => void;
   /** T-060 PI-3c: chỉ dùng khi Gateway bật FEATURE_PRING_INSIGHT_V2; cờ tắt -> bỏ qua, giao diện PI-1 y như main. */
   timeframe?: string; focusKey?: string | null; onFocus?: (key: string | null) => void; sceneInfo?: InsightV2Opts["sceneInfo"];
+  view?: InsightView; onViewChange?: (view: InsightView) => void;
 }) {
   const features = useMarketFeatures();
   const on = features.pringInsight === true;
-  const v2: InsightV2Opts | undefined = on && features.pringInsightV2 === true && timeframe ? { timeframe, focusKey, onFocus, sceneInfo } : undefined;
   const { data, error, isLoading } = usePringInsight(ticker, on);
-  const controlled = shownProp !== undefined;
+  const enabledV2 = on && features.pringInsightV2 === true && !!timeframe;
+  const controlled = shownProp !== undefined || (enabledV2 && view !== undefined);
   const [shownLocal, setShownLocal] = useState(false);
-  const shown = controlled ? shownProp : shownLocal;
+  const [localView, setLocalView] = useState<InsightView>({ mode: "off" });
+
+  // TVChartPanel truyền view chung. localView giữ tương thích với nơi dùng khối độc lập.
+  const current = view ?? localView;
+  const shown = enabledV2 && view ? view.mode !== "off" : shownProp ?? shownLocal;
   const setShown = controlled ? (v: boolean) => onShownChange?.(v) : setShownLocal;
   useEffect(() => { if (!controlled) setShownLocal(false); }, [ticker, controlled]);
+
+  useEffect(() => {
+    if (enabledV2 && !view) setLocalView({ mode: "off" });
+  }, [ticker, enabledV2, view]);
+  useEffect(() => {
+    if (enabledV2 && !view) setLocalView((v) => v.mode === "pattern" ? { mode: "pattern", key: null } : v);
+  }, [timeframe, enabledV2, view]);
+
+  const v2: InsightV2Opts | undefined = enabledV2 && timeframe ? {
+    timeframe, sceneInfo, view: current,
+    focusKey: !view && focusKey != null ? focusKey : current.mode === "pattern" ? current.key : null,
+    onViewChange: onViewChange ?? (onMarkers ? (next) => {
+      setLocalView(next);
+      onFocus?.(next.mode === "pattern" ? next.key : null);
+      setShown(next.mode !== "off");
+    } : undefined),
+  } : undefined;
   useEffect(() => { if (on) onMarkers?.(shown && data ? data : null); }, [on, shown, data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (!controlled) onMarkers?.(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null;

@@ -8,8 +8,11 @@ export function shapeOf(p) {
     startDate: p.startDate, endDate: p.endDate,
     points: (p.points ?? []).map((x) => ({ name: x.name, date: x.date, price: r2(x.price) })),
     lines: (p.lines ?? []).map((l) => ({ name: l.name, p0: r2(l.p0), p1: r2(l.p1), d0: l.d0, d1: l.d1 })),
-    breakout: p.breakout ? { date: p.breakout.date, price: r2(p.breakout.price) } : null,
-    failLevel: r2(p.failLevel), targets: (p.targets ?? []).slice(0, 2).map(r2),
+    // T-063 PR2: thêm ngày xác nhận (vạch "Xác nhận"), mục tiêu 3×, đỉnh tam giác, đường cong — để vẽ đầy đủ như Bộ lọc.
+    breakout: p.breakout ? { date: p.breakout.date, price: r2(p.breakout.price), confirmDate: p.breakout.confirmDate ?? null } : null,
+    failLevel: r2(p.failLevel), targets: (p.targets ?? []).slice(0, 3).map(r2),
+    apexDate: p.apexDate ?? null,
+    curve: p.curve && p.curve.startDate ? { startDate: p.curve.startDate, N: p.curve.N, c0: p.curve.c0, b1: p.curve.b1, q: p.curve.q } : null,
     levelNow: r2(p.levelNow), distancePct: r2(p.distancePct), apexBarsAhead: p.apexBarsAhead ?? null,
     invalidation: r2(p.invalidation ?? p.opposite),
   };

@@ -54,7 +54,8 @@ export type SceneItem =
   // Không neo theo nến (cảnh báo là mức giá); ra ngoài khung nhìn thì thẻ bám mép trên / dưới.
   | { kind: "alertLine"; price: number; color: string; triggered: boolean; ids: string[]; text: string; title?: string; emphasis?: boolean }
   // DW5: chữ neo tại điểm (giá đỉnh/đáy, thẻ mô hình "ZZ" / "Sharp"…); dy = lệch dọc theo pixel (âm = lên trên).
-  | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number }
+  // align "end" (T-064, chỉ Pring Insight dùng): nhãn canh phải, kết thúc tại (t) — không tràn mép phải khung; không có -> như cũ.
+  | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number; align?: "end" }
   // TA-T6a: tia (từ a qua b tới mép khung; both = kéo dài cả hai phía) và đa giác tô màu (kênh song song, hình học).
   | { kind: "ray"; a: ScenePoint; b: ScenePoint; both?: boolean; color: string; width?: number; dash?: number[] }
   | { kind: "polygon"; points: ScenePoint[]; fill: string; stroke?: string; width?: number; dash?: number[] }

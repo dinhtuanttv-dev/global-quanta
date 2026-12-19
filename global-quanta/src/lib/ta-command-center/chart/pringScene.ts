@@ -69,6 +69,12 @@ export interface PringInsightShape extends PringScenePattern {
   /** null: thiếu mức hoặc thứ tự mức sai chiều (Gateway không dựng kịch bản). */
   scenario?: { trigger: number | null; target: number | null; invalidation: number | null } | null;
   confirmDate?: string; outcome?: { kind: string; date: string } | null;
+  // T-063 PR2 (tuỳ chọn — Gateway cũ không gửi): vẽ đầy đủ như Bộ lọc.
+  breakout: { date: string; price: number; confirmDate?: string | null } | null;
+  apexDate?: string | null;
+  curve?: { startDate: string; N: number; c0: number; b1: number; q: number } | null;
+  /** Mục tiêu k đạt sau phá vỡ, tính point-in-time tới dataAsOf (chỉ mô hình đã xác nhận). */
+  targetsHitAfter?: { k: number; date: string }[];
 }
 export interface PringInsightSceneResult { items: SceneItem[]; drawn: number; dropped: number; clipped: number }
 

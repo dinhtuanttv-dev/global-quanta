@@ -1,5 +1,6 @@
 // T-060 PI-3c: giao diện Pring Insight v2 — cờ tắt y như PI-1; bật: thẻ Mô hình chính, kịch bản, nút Vẽ, dòng thời gian, dự báo thu gọn, khung không vẽ được.
-import { act } from "react";
+import { act, useState } from "react";
+import type { InsightView } from "../../../../lib/ta-command-center/chart/pringInsightFocus";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PringInsightDoc } from "../../../../hooks/usePringInsight";
@@ -91,6 +92,72 @@ describe("Pring Insight v2 — giao diện", () => {
     const chip = Array.from(q(el, "pring-main-list")!.querySelectorAll("button")).find((b) => b.textContent?.includes("Đỉnh đôi")) as HTMLButtonElement;
     await act(async () => { chip.click(); });
     expect(onFocus).toHaveBeenLastCalledWith("C1");
+    expect(onFocus.mock.calls).toEqual([["F1"], ["C1"]]);
+  });
+
+  it("hai bản khối dùng chung chế độ, một lần bấm chip chỉ phát một thay đổi", async () => {
+    h.v2 = true;
+    const changed = vi.fn(), onFocus = vi.fn(), onMarkers = vi.fn();
+
+    function Pair() {
+      const [view, setView] = useState<InsightView>({ mode: "off" });
+      return <>{[1, 2].map((id) => (
+        <PringInsightBlock key={id} ticker="DIG" timeframe="D" view={view} onFocus={onFocus}
+          onViewChange={(next) => { changed(next); setView(next); }} onMarkers={onMarkers} />
+      ))}</>;
+    }
+
+    const el = await render(<Pair />);
+    const click = async (id: string) => {
+      await act(async () => { (q(el, id) as HTMLButtonElement).click(); });
+    };
+    const pressed = (mode: string) =>
+      expect(el.querySelectorAll(`[data-testid="pring-view-${mode}"][aria-pressed="true"]`)).toHaveLength(2);
+
+    pressed("off");
+    expect(q(el, "pring-structure")?.textContent)
+      .toBe("Cấu trúc khung tuần: Cờ đuôi nheo · tiếp diễn · đã xác nhận ngày 2026-11-13");
+    expect(q(el, "pring-main-list")?.querySelector("b")?.textContent).toBe("tiếp diễn");
+
+    await click("pring-view-pattern");
+    pressed("pattern");
+    expect(onMarkers).toHaveBeenLastCalledWith(DOC);
+
+    await click("pring-view-chain");
+    pressed("chain");
+
+    const chip = q(el, "pring-main-list")!.querySelectorAll("button")[1];
+    await act(async () => { chip.click(); });
+
+    pressed("pattern");
+    expect(onFocus).not.toHaveBeenCalled();
+    expect(q(el, "pring-main-summary")?.textContent).toContain("đạt mục tiêu 1×");
+
+    await click("pring-view-pattern");
+    expect(q(el, "pring-main-summary")?.textContent).toContain("Nếu đóng cửa");
+
+    await click("pring-view-off");
+    pressed("off");
+    expect(onMarkers).toHaveBeenLastCalledWith(null);
+
+    expect(changed.mock.calls).toEqual([
+      [{ mode: "pattern", key: null }],
+      [{ mode: "chain" }],
+      [{ mode: "pattern", key: "C1" }],
+      [{ mode: "pattern", key: null }],
+      [{ mode: "off" }],
+    ]);
+  });
+
+  it("W không có nền tuần và báo chuỗi chỉ có ở khung ngày", async () => {
+    h.v2 = true;
+    const el = await render(
+      <PringInsightBlock ticker="DIG" timeframe="W" view={{ mode: "chain" }} onViewChange={() => {}} />
+    );
+
+    expect(q(el, "pring-structure")).toBeNull();
+    expect(q(el, "pring-view-chain")?.getAttribute("aria-pressed")).toBe("true");
+    expect(q(el, "pring-chain-daily")?.textContent).toBe("Chuỗi sự kiện chỉ có ở khung ngày.");
   });
 
   it("mô hình đang chọn (focusKey) lên thẻ, mô tả kết cục của mô hình đã xác nhận", async () => {
@@ -116,6 +183,10 @@ describe("Pring Insight v2 — giao diện", () => {
     expect(btn.title).toContain("khung ngày");
     expect(q(el, "pring-tf-note")).not.toBeNull();
     expect(q(el, "pring-main-draw")).toBeNull();
+    for (const name of ["pattern", "chain", "off"]) {
+      expect((q(el, `pring-view-${name}`) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect(q(el, "pring-structure")).toBeNull();
   });
 
   it("báo mô hình nằm ngoài vùng nến / bị cắt", async () => {
