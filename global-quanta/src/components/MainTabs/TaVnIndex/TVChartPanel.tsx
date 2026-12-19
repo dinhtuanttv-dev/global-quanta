@@ -95,7 +95,7 @@ import { cupKeyOf, ihsKeyOf, milestonesOf, noteIdFromKey, patternKeyOf, type Mil
 import type { PatternInsight } from "../../../lib/ta-command-center/patterns/patternInsights";
 import { InsightAlertBar, InsightHeader } from "./smartnote/PatternInsightBar";
 import { toChartWeekly } from "../../../lib/ta-command-center/chart/pringScene";
-import { insightPatternScene, type InsightView } from "../../../lib/ta-command-center/chart/pringInsightFocus";
+import { insightPatternScene, isDrawingInsight, type InsightView } from "../../../lib/ta-command-center/chart/pringInsightFocus";
 import { structure3Levels, structure3Markers, structure3SceneItems, structure3TfFor, type StructureMode } from "../../../lib/ta-command-center/chart/structure3Scene";
 import { useStructureSummary } from "../../../hooks/useStructure";
 import { useMsGarchBands } from "../../../hooks/useMsGarchBands";
@@ -1019,7 +1019,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, [pringInsightV2, insightView, activeInsightDoc, currentBars, timeframe]);
 
   // Chỉ tạm ẩn nguồn trùng khi thật sự có hình. Một nhãn dự phòng đơn độc không đủ.
-  const drawingInsight = pringInsightScene?.items.some((item) => item.kind !== "text") === true;
+  const drawingInsight = isDrawingInsight(pringInsightScene);
   const hideScanner = drawingInsight && noteDrawn?.source === "patterns";
   const visiblePring = drawingInsight ? null : pringScene;
   const visibleNoteItems = hideScanner ? null : noteItems;

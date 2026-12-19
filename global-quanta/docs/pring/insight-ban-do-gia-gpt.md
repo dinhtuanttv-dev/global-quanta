@@ -230,3 +230,13 @@ So với: Claude 24 + 3; G1 33 + 14–20; G2 47 + 5–8; G3 30,5 + 6–9; R tự
 - Phản biện chéo không do GPT làm (hết hạn mức). Nếu muốn độc lập hơn, chạy lại lượt đó khi hạn mức GPT mở lại với prompt rút gọn.
 
 **Tệp:** `docs/pring/insight-ban-do/` (bốn bản GPT, `kiem-do.mjs`) và tệp này. Chưa commit.
+
+## 10. Quyết định của người dùng ngày 20/12/2026
+
+Người dùng cho phép bắt đầu giai đoạn 0 (PR 0 đo nền, PR 1 sửa lỗi nhỏ), kèm yêu cầu: **phải tích hợp tất cả mô hình như mục tiêu ban đầu.**
+
+Hệ quả cho phương án hợp nhất:
+- **Không ẩn vĩnh viễn** họ mô hình chưa qua đối chiếu. Thay "họ chưa đạt thì ẩn" (mục 7, PR 5 và mục 1) bằng "mọi mô hình đều hiển thị; họ chưa qua đối chiếu mang nhãn *chưa đối chiếu*, họ đã qua mang nhãn *khớp engine*". Quyền hiển thị đổi từ cổng bật/tắt thành nhãn mức bằng chứng.
+- Điều này làm **rủi ro R1 (ảo giác chính xác) tăng**: người dùng sẽ thấy mọi hình, kể cả hình chưa kiểm. Nhãn phải đủ nổi bật (không chỉ màu), và test chặn chuỗi cấm ("kiểm định", "tin cậy", "nên mua") phải vào PR 1 của giai đoạn tiếp theo.
+- Họ hiếm thiếu mẫu (R4) không còn bị ẩn mà hiện kèm "chưa đủ mẫu để đối chiếu".
+- Vẫn giữ nguyên các cổng đo ở giai đoạn 0; cổng chỉ quyết định **nhãn**, không quyết định **có hiện hay không**.

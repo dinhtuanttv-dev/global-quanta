@@ -70,6 +70,10 @@ export function structureSceneItems(bars: OhlcvBar[], shape: PringInsightShape):
   return items;
 }
 
+/** T-066 PR1: có HÌNH CHI TIẾT của một mô hình đang vẽ không. Nền cấu trúc tuần (đoạn thẳng mờ) KHÔNG tính: chỉ có nền thì
+ * không được ẩn P5 / Bộ lọc trùng nguồn (trước đây `items.some(kind !== "text")` coi nền là đang vẽ). */
+export const isDrawingInsight = (scene: PringInsightSceneResult | null | undefined): boolean => (scene?.drawn ?? 0) > 0;
+
 /** Một mô hình chi tiết + cấu trúc tuần nếu đang ở D.
  * Bộ đếm drawn/dropped/clipped chỉ mô tả mô hình chi tiết.
  */

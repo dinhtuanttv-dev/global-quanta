@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insightPatternScene, selectInsightPattern, selectStructurePattern, structureSceneItems } from "./pringInsightFocus";
+import { insightPatternScene, isDrawingInsight, selectInsightPattern, selectStructurePattern, structureSceneItems } from "./pringInsightFocus";
 import type { PringInsightShape } from "./pringScene";
 import { GQ_COLORS, rgba } from "./scene";
 
@@ -130,5 +130,22 @@ describe("insightPatternScene", () => {
     expect(r.items.some((x) => x.kind === "hline" && x.t2 == null)).toBe(false);
     expect(insightPatternScene(bars, "W", [form], [], null)).toBeNull();
     expect(insightPatternScene(bars, "15", [form], [conf], null)).toBeNull();
+  });
+
+  // T-066 PR1 (N2): chỉ có nền tuần thì KHÔNG được coi là đang vẽ Insight (không ẩn P5 / Bộ lọc trùng nguồn).
+  it("isDrawingInsight: chỉ nền cấu trúc tuần -> false (dù có đoạn thẳng); có mô hình chi tiết -> true; không có -> false", () => {
+    const only = insightPatternScene(bars, "D", [], [conf], null)!;
+    expect(only.items.length).toBeGreaterThan(0);
+    expect(only.drawn).toBe(0);
+    // vị từ CŨ của TVChartPanel coi nền là "đang vẽ" -> ẩn nhầm Scanner / P5; vị từ mới thì không
+    expect(only.items.some((item) => item.kind !== "text")).toBe(true);
+    expect(isDrawingInsight(only)).toBe(false);
+
+    const withDetail = insightPatternScene(bars, "D", [form], [conf], null)!;
+    expect(withDetail.drawn).toBe(1);
+    expect(isDrawingInsight(withDetail)).toBe(true);
+
+    expect(isDrawingInsight(null)).toBe(false);
+    expect(isDrawingInsight(undefined)).toBe(false);
   });
 });
