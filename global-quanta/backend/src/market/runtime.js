@@ -57,6 +57,7 @@ import { createGroupService, GROUPS_SCHEDULE } from "./groups/groupService.js";
 import { createWatchlistBaselineService, WATCHLIST_CURVES_SCHEDULE } from "./watchlists/watchlistBaseline.js";
 import { createWatchlistFlowService } from "./watchlists/watchlistFlow.js";
 import { createExchangeResolver } from "./flowExchange.js";
+import { createSessionLedgerJobs, FLOW_LEDGER_SCHEDULE } from "./research/sessionLedger.js";
 import { createLedgerBackup, LEDGER_BACKUP_SCHEDULE } from "./ledgerBackup.js";
 import { createLedgerHealth } from "./ledgerHealth.js";
 import { createCycleService, CYCLE_SCHEDULE } from "./cycles/cycleService.js";
@@ -183,7 +184,7 @@ export function getMarketRuntime() {
     ? createExchangeResolver({ store, universeTickers: async () => (await store.getKv(SCANNER_KV.universe).catch(() => null))?.value?.tickers ?? [] })
     : null;
   const watchlistFlow = features.watchlistPulse ? createWatchlistFlowService({ service, hub, ...(flowExchangeOf ? { exchangeOf: flowExchangeOf } : {}) }) : null; // C4: tắt -> /stream bỏ qua flow=1
-  const jobs = { ...(stockGroups?.jobs ?? {}), ...(watchlistBaseline?.jobs ?? {}), ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions, features }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
+  const jobs = { ...(stockGroups?.jobs ?? {}), ...(watchlistBaseline?.jobs ?? {}), ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...(features.flowLedger ? createSessionLedgerJobs(service) : {}), ...createStrategyJobs({ service, corporateActions, features }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
   const localBootstrap = createLocalBootstrap({ jobs, store });
   // Trading Matrix (M1): snapshot trạng thái thị trường từ các nguồn sẵn có; lưu bảng cục bộ 16:50.
@@ -335,7 +336,7 @@ export function getMarketRuntime() {
     indexReady: async (date) => ((await service.getOhlcv({ symbol: "VNINDEX", limit: 10 })).bars ?? []).some((b) => b.date === date && b.close > 0) });
   jobs.sessionCatchUpLate = jobs.sessionCatchUp;
   const closeJobs = ["syncEod", "syncMarketDaily", "publishEliteDecision"];
-  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
+  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
 
   // Ghi dòng lệnh Lee–Ready theo phút vào store mỗi phút (bền vững qua khởi động lại khi MARKET_STORE=supabase).
   const tickRecorder = createTickRecorder({ hub, store });

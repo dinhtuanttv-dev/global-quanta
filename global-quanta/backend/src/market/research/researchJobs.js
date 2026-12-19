@@ -22,6 +22,7 @@ import { trainAdaptive, decidePromotion, predictRaw, evaluate, passesSkillGate }
 import { buildMarketIntel, footprintByDate, intelSignals, INTEL_KV, INTEL_SIGNALS_KV } from "./marketIntel.js";
 import { readFeatureFlags } from "../featureFlags.js";
 import { exchangeByDate } from "../flowDefs.js";
+import { LEDGER_TABLE, ledgerRowsFor, reconSummary } from "./sessionLedger.js";
 
 export const RESEARCH_KV = {
   signalsThrough: "research:signals-through",
@@ -133,6 +134,18 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
     const fresh = symbols.filter((s) => !existing.has(s));
     const batch = [...known, ...fresh.slice(0, maxBackfill)];
     let sessions = 0, failed = 0, skipped = 0, gapSessions = 0;
+    const ledgerStatus = []; // Sổ phiên: trạng thái đối soát từng dòng đã ghi (chỉ khi cờ bật)
+    const writeLedger = async (symbol, grouped, daily, flow) => {
+      if (!ledger || !grouped.length) return;
+      try {
+        const rows = ledgerRowsFor(symbol, grouped, daily, flow);
+        await store.upsertRows(LEDGER_TABLE, rows, "symbol,trading_date");
+        for (const r of rows) ledgerStatus.push({ recon_status: r.recon_status });
+      } catch (error) {
+        // Sổ phiên lỗi không được làm hỏng market_flow_daily (job chính vẫn như main).
+        console.warn(`[research] sổ phiên ${symbol}: ${error.message}`);
+      }
+    };
     // Lỗ hổng của mã đã có dữ liệu: phiên trong cửa sổ chưa có dòng, trước phiên cuối đã có. Thử mỗi mã một lần.
     const tried = maxGap > 0 ? ((await store.getKv(RESEARCH_KV.flowGapsTried))?.value ?? {}) : {};
     const gapsOf = (symbol) => {
@@ -165,6 +178,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
         });
         if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
+        await writeLedger(symbol, grouped, daily, flow);
         sessions += flow.length;
       } catch (error) {
         failed++;
@@ -189,6 +203,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
         });
         if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
+        await writeLedger(symbol, grouped, daily, flow);
         gapSessions += flow.length;
         tried[symbol] = { at: new Date(now()).toISOString(), gaps: gaps.length, filled: flow.length };
       } catch (error) {
@@ -206,6 +221,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
       symbols: symbols.length, processed: batch.length, sessionsWritten: sessions, upToDate: skipped, failed,
       backfilled: Math.min(fresh.length, maxBackfill), backfillRemaining: Math.max(0, fresh.length - maxBackfill),
       window: [dates[0], dates.at(-1)],
+      ...(ledger ? { ledger: reconSummary(ledgerStatus) } : {}),
     };
   }
 
