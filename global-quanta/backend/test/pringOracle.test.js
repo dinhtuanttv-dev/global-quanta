@@ -180,9 +180,70 @@ test("kiểm đột biến: bộ đối chiếu họ đỉnh đôi bắt 100% đ
   assert.deepEqual(missed, [], `đột biến không bị bắt: ${missed.join(" | ")}`);
 });
 
+// ───── Đợt 2 (T-066 GĐ1): đỉnh/đáy ba, tam giác tăng / giảm; ghi lại bất đối xứng của vai-đầu-vai ─────
+function tripleTop({ peak3 = 201, breakClose = null, hold = true, seed = 5, n = 275 } = {}) {
+  const j = 235, nk = 164; breakClose ??= nk * 0.955;
+  const next = hold ? breakClose * 0.99 : nk * 1.02;
+  const a = [{ i: 0, p: 100 }, { i: 150, p: 200 }, { i: 167, p: nk }, { i: 185, p: 199 }, { i: 203, p: nk }, { i: 220, p: peak3 }, { i: j - 2, p: nk * 1.03 }, { i: j - 1, p: nk * 1.015 }, { i: j, p: breakClose }, { i: j + 1, p: next }, { i: j + 30, p: 130 }, { i: n - 1, p: 128 }];
+  return { j, bars: buildBars(a, n, { seed, closeAt: { [j - 1]: nk * 1.015, [j]: breakClose, [j + 1]: next } }) };
+}
+/** Tam giác tăng: đỉnh phẳng R chạm 3 lần, đáy nâng dần; phá vỡ lên ở j ≤ 40 nến sau pivot cuối (luật breakoutSearchBars). `flatLows` -> đáy phẳng (thành chữ nhật, KHÔNG phải tam giác). */
+function ascTriangle({ flatLows = false, shallow = false, seed = 9, n = 160 } = {}) {
+  const j = 130, R = 200, bc = shallow ? R * 1.003 : R * 1.045, lows = flatLows ? [160, 160, 160] : [160, 172, 183];
+  const a = [{ i: 0, p: 120 }, { i: 20, p: R }, { i: 38, p: lows[0] }, { i: 56, p: R }, { i: 72, p: lows[1] }, { i: 90, p: R }, { i: 104, p: lows[2] }, { i: 118, p: R * 0.99 }, { i: j - 1, p: R * 0.99 }];
+  const after = shallow ? [bc, R * 0.99, R * 0.985] : [bc, bc * 1.01, bc * 1.08];
+  a.push({ i: j, p: after[0] }, { i: j + 1, p: after[1] }, { i: j + 10, p: after[2] }, { i: n - 1, p: after[2] });
+  return { j, R, bars: buildBars(a, n, { seed, closeAt: { [j - 1]: R * 0.99, [j]: after[0], [j + 1]: after[1] } }) };
+}
+const noConfirm = (bars, j, type, name) => { for (const t of [j, j + 1, j + 2, j + 5]) { const p = scan(bars, t).find((x) => x.type === type && x.state === "CONFIRMED" && x.breakout?.date === bars[j]?.date); assert.ok(!p, `không được xác nhận: ${name} (t=${t})`); } };
+const prefixDiffs = (bars, from = 60) => { const full = preparePattern(bars), d = []; for (let t = from; t < bars.length; t++) if (JSON.stringify(scanPatterns(full, t, { includeStale: true, maxOut: 20 })) !== JSON.stringify(scanPatterns(preparePattern(bars.slice(0, t + 1)), t, { includeStale: true, maxOut: 20 }))) d.push(t); return d; };
+
+test("đỉnh ba / đáy ba (dương): đúng loại, hướng, ngày phá vỡ và xác nhận; đáy ba là bản lật log-giá", () => {
+  const { bars, j } = tripleTop();
+  const top = find(scan(bars, j + 1), "TRIPLE_TOP");
+  assert.ok(top && top.dir === "bear" && top.state === "CONFIRMED"); assert.equal(top.breakout.date, bars[j].date); assert.equal(top.breakout.confirmDate, bars[j + 1].date);
+  const S = preparePattern(bars), idxs = top.points.map((x) => idx(S, x.date));
+  for (const [got, want] of [[idxs[0], 150], [idxs[2], 185], [idxs[4], 220]]) assert.ok(Math.abs(got - want) <= 2, `đỉnh lệch ≤ 2 nến (${got} vs ${want})`);
+  const f = flip(bars), bot = find(scan(f, j + 1), "TRIPLE_BOTTOM");
+  assert.ok(bot && bot.dir === "bull" && bot.state === "CONFIRMED"); assert.equal(bot.breakout.date, f[j].date);
+});
+test("đỉnh ba (suýt đạt): đỉnh thứ ba lệch 8% (> 3%), phá vỡ nông 0,4%, chỉ một nến ngoài biên — không được xác nhận", () => {
+  noConfirm(tripleTop({ peak3: 216 }).bars, tripleTop().j, "TRIPLE_TOP", "đỉnh 3 lệch 8%");
+  noConfirm(tripleTop({ breakClose: 164 * 0.996 }).bars, tripleTop().j, "TRIPLE_TOP", "phá vỡ nông 0,4%");
+  noConfirm(tripleTop({ hold: false }).bars, tripleTop().j, "TRIPLE_TOP", "không giữ 2 nến");
+});
+test("tam giác tăng / giảm (dương): đáy nâng + đỉnh phẳng -> xác nhận lên đúng ngày; tam giác giảm là bản lật", () => {
+  const { bars, j, R } = ascTriangle();
+  const forming = scan(bars, j - 1).find((x) => x.type === "ASC_TRIANGLE" && x.state === "FORMING");
+  assert.ok(forming, "phải thấy tam giác tăng khi còn hình thành"); assert.equal(forming.bidirectional, false, "tam giác tăng chỉ có một hướng");
+  const p = find(scan(bars, j + 1), "ASC_TRIANGLE");
+  assert.ok(p && p.dir === "bull" && p.state === "CONFIRMED"); assert.equal(p.breakout.date, bars[j].date); assert.equal(p.breakout.confirmDate, bars[j + 1].date);
+  assert.ok(Math.abs(p.levelAtBreakout / R - 1) < 0.02, "đường kháng cự lệch ≤ 2%");
+  const f = flip(bars), d = find(scan(f, j + 1), "DESC_TRIANGLE");
+  assert.ok(d && d.dir === "bear" && d.state === "CONFIRMED"); assert.equal(d.breakout.date, f[j].date);
+});
+test("tam giác tăng (suýt đạt): đáy phẳng (là chữ nhật, không phải tam giác) và phá vỡ nông 0,3% — không được xác nhận ASC_TRIANGLE", () => {
+  noConfirm(ascTriangle({ flatLows: true }).bars, 130, "ASC_TRIANGLE", "đáy phẳng");
+  noConfirm(ascTriangle({ shallow: true }).bars, 130, "ASC_TRIANGLE", "phá vỡ nông");
+});
+test("đợt 2: phát lại tiền tố mọi t cho đỉnh ba và tam giác", () => {
+  assert.deepEqual(prefixDiffs(tripleTop().bars), [], "đỉnh ba nhìn trước");
+  assert.deepEqual(prefixDiffs(ascTriangle().bars), [], "tam giác nhìn trước");
+});
+test("vai-đầu-vai (đặc tả bất đối xứng hiện tại): cùng cấu trúc, bản lật được nhận là HS_BOTTOM nhưng bản gốc bị đọc thành tam giác giảm, không có HS_TOP", () => {
+  const j = 240, nk = 175, bc = nk * 0.955;
+  const a = [{ i: 0, p: 100 }, { i: 150, p: 200 }, { i: 165, p: nk }, { i: 185, p: 215 }, { i: 205, p: nk }, { i: 225, p: 200 }, { i: j - 2, p: nk * 1.03 }, { i: j - 1, p: nk * 1.015 }, { i: j, p: bc }, { i: j + 1, p: bc * 0.99 }, { i: j + 30, p: 140 }, { i: 279, p: 138 }];
+  const bars = buildBars(a, 280, { seed: 3, closeAt: { [j - 1]: nk * 1.015, [j]: bc, [j + 1]: bc * 0.99 } });
+  const up = scan(bars, j + 1), mirror = scan(flip(bars), j + 1);
+  assert.ok(find(mirror, "HS_BOTTOM")?.state === "CONFIRMED", "bản lật: HS_BOTTOM xác nhận");
+  assert.equal(find(up, "HS_TOP"), undefined, "bản gốc: không có HS_TOP trong kết quả (bị che bởi cách đọc chồng lấn)");
+  assert.equal(find(up, "DESC_TRIANGLE")?.state, "CONFIRMED", "bản gốc: đọc thành tam giác giảm");
+  // Phát hiện T-066: hai hình đối xứng được gán họ khác nhau -> CHƯA đưa HS_TOP / HS_BOTTOM vào ORACLE_COVERAGE.
+});
+
 // ───── Danh sách độ phủ phải KHỚP các loại đã có bộ đối chiếu ở trên ─────
 import { ORACLE_COVERAGE } from "../src/market/strategies/pring/oracleCoverage.js";
-const ORACLE_TYPES = ["DOUBLE_TOP", "DOUBLE_BOTTOM", "RECTANGLE"]; // đỉnh/đáy đôi (kèm đột biến) và chữ nhật, khung ngày
+const ORACLE_TYPES = ["DOUBLE_TOP", "DOUBLE_BOTTOM", "RECTANGLE", "TRIPLE_TOP", "TRIPLE_BOTTOM", "ASC_TRIANGLE", "DESC_TRIANGLE"]; // khung ngày; đỉnh/đáy đôi có kiểm đột biến 7/7, đỉnh ba 1 đột biến
 test("ORACLE_COVERAGE khớp đúng các loại có bộ đối chiếu (thêm loại phải kèm bộ đối chiếu của loại đó)", () => {
   assert.deepEqual([...ORACLE_COVERAGE].sort(), ORACLE_TYPES.map((t) => `${t}|D`).sort());
 });
@@ -205,4 +266,28 @@ test("nhìn trước ở ô khối lượng (đặc tả hành vi hiện tại):
   }
   assert.equal(otherDiffer, 0, "ngoài `checks`, kết quả tại t không được phụ thuộc nến sau t");
   assert.ok(checksDiffer >= 1, "ghi nhận: `checks` (ô khối lượng) có phụ thuộc nến sau t — nếu engine được sửa, đổi khẳng định này");
+});
+
+// ───── Kiểm đột biến cho đỉnh ba ─────
+function tripleFailures({ preparePattern: prep, scanPatterns: sp }) {
+  const fails = [], run = (bars, t) => sp(prep(bars.slice(0, t + 1)), t, { includeStale: true, maxOut: 20 });
+  const ok = tripleTop(), p = run(ok.bars, ok.j + 1).find((x) => x.type === "TRIPLE_TOP");
+  if (!p || p.state !== "CONFIRMED") fails.push("dương: không xác nhận");
+  const bad = tripleTop({ peak3: 216 });
+  for (const t of [bad.j, bad.j + 1, bad.j + 2]) if (run(bad.bars, t).find((x) => x.type === "TRIPLE_TOP")?.state === "CONFIRMED") fails.push("suýt đạt bị nhận: đỉnh 3 lệch 8%");
+  const lax = tripleTop({ hold: false });
+  for (const t of [lax.j, lax.j + 1, lax.j + 2]) if (run(lax.bars, t).find((x) => x.type === "TRIPLE_TOP")?.state === "CONFIRMED") fails.push("suýt đạt bị nhận: không giữ 2 nến");
+  return [...new Set(fails)];
+}
+test("kiểm đột biến: bộ đối chiếu đỉnh ba bắt đột biến cài sẵn (ngưỡng lệch đỉnh 3% -> 20%, giữ 2 nến -> 1)", async () => {
+  assert.deepEqual(tripleFailures({ preparePattern, scanPatterns }), [], "engine thật không có thất bại");
+  const missed = [];
+  for (const [name, m] of Object.entries({
+    "nới ngưỡng lệch đỉnh ba (3% -> 20%)": { file: "strategies/pring/config.js", from: "triple: { peakTol: 0.03 }", to: "triple: { peakTol: 0.2 }" },
+    "bỏ yêu cầu giữ 2 nến (holdBars 2 -> 1)": { file: "strategies/pring/config.js", from: "holdBars: 2,", to: "holdBars: 1," },
+  })) {
+    const { engine, cleanup } = await loadMutant([m]);
+    try { if (tripleFailures(engine).length === 0) missed.push(name); } finally { cleanup(); }
+  }
+  assert.deepEqual(missed, [], `đột biến không bị bắt: ${missed.join(" | ")}`);
 });
