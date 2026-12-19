@@ -23,6 +23,7 @@ import { buildMarketIntel, footprintByDate, intelSignals, INTEL_KV, INTEL_SIGNAL
 import { readFeatureFlags } from "../featureFlags.js";
 import { exchangeByDate } from "../flowDefs.js";
 import { LEDGER_TABLE, ledgerRowsFor, reconSummary } from "./sessionLedger.js";
+import { slotFootprint, slotRecon, encodeSlots } from "../flowPressure.js";
 
 export const RESEARCH_KV = {
   signalsThrough: "research:signals-through",
@@ -57,6 +58,8 @@ export const flowFromRow = (r) => ({
   features: r.features ?? null,
   // Cột của Sổ phiên (migration 20261219000000): chỉ có giá trị khi dòng được ghi lúc FEATURE_FLOW_LEDGER bật.
   ...(r.defs_version ? { defsVersion: r.defs_version, exchange: r.exchange ?? null, bvcDelta: num(r.bvc_delta) } : {}),
+  // Khung áp lực (migration 20261219000200): chỉ có khi dòng được ghi lúc FEATURE_FLOW_PRESSURE bật.
+  ...(r.slots ? { slots: r.slots } : {}),
 });
 const flowToRow = (symbol, f, features) => ({
   symbol, trading_date: f.date, method: f.method, close: f.close, ref_price: f.refPrice, volume: f.volume,
@@ -64,7 +67,30 @@ const flowToRow = (symbol, f, features) => ({
   ret: f.ret, minute_p95: f.minuteP95, features: features ?? f.features ?? null, updated_at: new Date().toISOString(),
   // Cờ tắt: dòng không có defsVersion nên không gửi cột mới (bảng chưa migration vẫn ghi được, y như main).
   ...(f.defsVersion ? { defs_version: f.defsVersion, exchange: f.exchange ?? null, bvc_delta: f.bvcDelta ?? null } : {}),
+  ...(f.slots ? { slots: f.slots } : {}),
 });
+
+/**
+ * ĐĐ PR 2: gắn bản khung gọn (lưới theo sàn, KL / delta / giá theo bước giá / phần khoá trần-sàn + đối soát Σ khung) vào các dòng
+ * flow của một mã. Chỉ gọi khi FEATURE_FLOW_LEDGER và FEATURE_FLOW_PRESSURE cùng bật. Trả số phiên theo trạng thái đối soát.
+ */
+export function attachSlots(flow, grouped, daily, ticks, exByDate) {
+  const dailyByDate = new Map((daily ?? []).map((r) => [r.date, r]));
+  const byDate = new Map(grouped.map((g) => [g.date, g]));
+  const recon = { OK: 0, MISMATCH: 0, MISSING: 0 };
+  for (const f of flow) {
+    const g = byDate.get(f.date), d = dailyByDate.get(f.date);
+    if (!g) continue;
+    const fp = slotFootprint({
+      date: f.date, exchange: exByDate.get(f.date) ?? "HOSE", bars: g.bars, refPrice: d?.refPrice > 0 ? d.refPrice : f.refPrice,
+      ceiling: d?.ceiling ?? null, floor: d?.floor ?? null, tickFlow: ticks?.get?.(f.date) ?? null,
+    });
+    const r = slotRecon(fp, d?.volume);
+    recon[r.status]++;
+    f.slots = encodeSlots(fp, r);
+  }
+  return recon;
+}
 const profileToRow = (symbol, p) => ({
   symbol, trading_date: p.date, poc: p.poc, va_low: p.vaLow, va_high: p.vaHigh, vwap: p.vwap, bins: p.bins,
   source: "MINUTE_BARS", updated_at: new Date().toISOString(),
@@ -118,7 +144,18 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
 
   /** Cô đặc nến phút từng phiên của universe (gia tăng; nạp lịch sử cho tối đa `maxBackfill` mã chưa có). */
   async function flowJob({ maxBackfill, maxGap = 0 }) {
-    const ledger = readFeatureFlags().flowLedger; // Sổ phiên: giờ phiên theo sàn và ngày, defs_version, bvc_delta
+    const flags = readFeatureFlags();
+    const ledger = flags.flowLedger; // Sổ phiên: giờ phiên theo sàn và ngày, defs_version, bvc_delta
+    const pressure = ledger && flags.flowPressure; // ĐĐ PR 2: lưu khung áp lực vào market_flow_daily.slots
+    const slotsRecon = { OK: 0, MISMATCH: 0, MISSING: 0 };
+    const heap0 = process.memoryUsage().heapUsed;
+    // Giới hạn số mã lưu khung (mặc định: cả universe). Ước tính ~370 B/phiên; đặt FLOW_PRESSURE_MAX_SYMBOLS nếu dung lượng đo được vượt mục tiêu.
+    const slotLimit = Number(process.env.FLOW_PRESSURE_MAX_SYMBOLS) || Infinity;
+    const addSlots = (symbol, flow, grouped, daily, ticks) => {
+      if (!pressure || !(symbols.indexOf(symbol) < slotLimit)) return; // symbols: universe theo thanh khoản (khai báo bên dưới, gọi sau)
+      const r = attachSlots(flow, grouped, daily, ticks, exchangeByDate(daily, grouped.map((g) => g.date)));
+      for (const k of Object.keys(slotsRecon)) slotsRecon[k] += r[k];
+    };
     const provider = service.router.providers?.ssiFcV2;
     if (!provider?.isConfigured?.()) throw new Error("Chưa cấu hình SSI FC Data cho nến phút.");
     const symbols = await universeTickers();
@@ -176,6 +213,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
           priorP95s: have.map((r) => num(r.minute_p95)), tickByDate: ticks, refByDate,
           ...(ledger ? { exchangeByDate: exchangeByDate(daily, grouped.map((g) => g.date)) } : {}),
         });
+        addSlots(symbol, flow, grouped, daily, ticks);
         if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
         await writeLedger(symbol, grouped, daily, flow);
@@ -201,6 +239,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
           priorP95s: have.filter((r) => r.trading_date < from).map((r) => num(r.minute_p95)), tickByDate: ticks, refByDate,
           ...(ledger ? { exchangeByDate: exchangeByDate(daily, grouped.map((g) => g.date)) } : {}),
         });
+        addSlots(symbol, flow, grouped, daily, ticks);
         if (flow.length) await store.upsertRows(T.flow, flow.map((f) => flowToRow(symbol, f)), "symbol,trading_date");
         if (profiles.length) await store.upsertRows(T.profile, profiles.map((p) => profileToRow(symbol, p)), "symbol,trading_date");
         await writeLedger(symbol, grouped, daily, flow);
@@ -222,6 +261,7 @@ export function createResearchJobs(service, { now = Date.now } = {}) {
       backfilled: Math.min(fresh.length, maxBackfill), backfillRemaining: Math.max(0, fresh.length - maxBackfill),
       window: [dates[0], dates.at(-1)],
       ...(ledger ? { ledger: reconSummary(ledgerStatus) } : {}),
+      ...(pressure ? { slots: { ...slotsRecon, okPct: slotsRecon.OK + slotsRecon.MISMATCH ? Math.round(slotsRecon.OK / (slotsRecon.OK + slotsRecon.MISMATCH) * 1000) / 10 : null, heapDeltaMb: Math.round((process.memoryUsage().heapUsed - heap0) / 1_048_576) } } : {}),
     };
   }
 
