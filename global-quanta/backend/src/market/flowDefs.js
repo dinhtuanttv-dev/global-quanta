@@ -151,12 +151,17 @@ const median = (a) => {
  * phiên đang xét như bản cũ). Thêm phiên sau `date` không đổi kết quả.
  * @param {{ date: string, value: number|null }[]} perSession  số đo của từng phiên, thứ tự bất kỳ
  */
-export function priorLargeThreshold(perSession, date, { window = 60, minPrior = 10 } = {}) {
+export function priorLargeThreshold(perSession, date, opts = {}) {
   const prior = (perSession ?? [])
-    .filter((s) => s?.date && s.date < date && Number.isFinite(s.value) && s.value > 0)
+    .filter((s) => s?.date && s.date < date)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-window)
     .map((s) => s.value);
+  return thresholdFromPrior(prior, opts);
+}
+
+/** Như priorLargeThreshold khi đã có sẵn số đo của các phiên TRƯỚC theo thứ tự thời gian (cũ -> mới). */
+export function thresholdFromPrior(priorValues, { window = 60, minPrior = 10 } = {}) {
+  const prior = (priorValues ?? []).slice(-window).filter((v) => Number.isFinite(v) && v > 0);
   return prior.length >= minPrior ? median(prior) : null;
 }
 

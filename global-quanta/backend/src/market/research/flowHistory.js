@@ -1,8 +1,9 @@
 // Cô đặc nến phút (và tick Lee–Ready nếu có) của từng phiên thành 1 dòng dòng tiền + 1 Volume Profile.
 // Hàm thuần: không gọi mạng, dùng lại đúng các lớp tính của IFE (signedMinutes, sessionFootprint).
 
-import { signedMinutes, sessionFootprint } from "../scanner/ife.js";
+import { signedMinutes, sessionFootprint, continuousTest } from "../scanner/ife.js";
 import { computeProfile } from "../scanner/volumeAnalysis.js";
+import { FLOW_DEFS_VERSION, thresholdFromPrior } from "../flowDefs.js";
 
 const PROFILE_BINS = 24;
 const median = (a) => {
@@ -24,9 +25,10 @@ const minuteOf = (iso) => {
 };
 const isContinuous = (m) => m !== null && ((m > 9 * 60 + 15 && m < 11 * 60 + 30) || (m >= 13 * 60 && m < 14 * 60 + 30));
 
-/** p95 KL phút khớp liên tục của một phiên. */
-export function sessionMinuteP95(bars) {
-  return quantile(bars.filter((b) => isContinuous(minuteOf(b.date))).map((b) => b.volume || 0).filter((v) => v > 0), 0.95);
+/** p95 KL phút khớp liên tục của một phiên. Có sàn (FEATURE_FLOW_LEDGER): giờ phiên theo sàn và ngày. */
+export function sessionMinuteP95(bars, { exchange = null, date = null } = {}) {
+  const cont = exchange ? continuousTest(exchange, date) : isContinuous;
+  return quantile(bars.filter((b) => cont(minuteOf(b.date))).map((b) => b.volume || 0).filter((v) => v > 0), 0.95);
 }
 
 /**
@@ -61,14 +63,22 @@ export function sessionProfile(bars, close) {
  * @param {any|null} tickFlow  tick Lee–Ready đã lưu của phiên (nếu có)
  */
 export function sessionFlowRow(session, largeThreshold, tickFlow = null) {
-  const { minutes, method } = signedMinutes(session, tickFlow);
+  const { minutes, method, bvc } = signedMinutes(session, tickFlow);
   const fp = sessionFootprint(session, minutes, largeThreshold);
   const close = [...session.bars].reverse().find((b) => b.close > 0)?.close ?? null;
-  return {
+  const row = {
     date: session.date, method, close, refPrice: session.refPrice,
     volume: fp.volume, continuousVolume: fp.continuousVolume,
     delta: fp.delta, largeDelta: fp.largeDelta, smallDelta: fp.smallDelta, ret: fp.ret,
   };
+  // FEATURE_FLOW_LEDGER (phiên đã gắn sàn): ghi bộ định nghĩa đã dùng và delta BVC của CHÍNH phiên đó kể cả khi chiều lấy theo
+  // Lee–Ready, để sau này đo độ lệch BVC – Lee–Ready (khoảng sai số, ĐĐ PR 9). Không gắn sàn -> dòng y như main.
+  if (session.exchange) {
+    row.defsVersion = FLOW_DEFS_VERSION;
+    row.exchange = session.exchange;
+    row.bvcDelta = bvc.reduce((a, m) => a + (Number.isFinite(m.delta) ? m.delta : 0), 0);
+  }
+  return row;
 }
 
 /**
@@ -77,15 +87,20 @@ export function sessionFlowRow(session, largeThreshold, tickFlow = null) {
  * @param {{ priorP95s?: number[], tickByDate?: Map<string, any>, refByDate?: Map<string, number> }} ctx
  * @returns {{ flow: any[], profiles: any[] }}
  */
-export function summarizeSessions(sessions, { priorP95s = [], tickByDate = new Map(), refByDate = new Map() } = {}) {
+export function summarizeSessions(sessions, { priorP95s = [], tickByDate = new Map(), refByDate = new Map(), exchangeByDate = null } = {}) {
   const p95s = [...priorP95s];
   const flow = [], profiles = [];
   for (const s of sessions) {
     if (!s.bars?.length) continue;
-    const session = { ...s, refPrice: refByDate.get(s.date) ?? s.refPrice };
+    // exchangeByDate chỉ có khi FEATURE_FLOW_LEDGER bật: gắn sàn của phiên để mọi lớp tính dùng giờ phiên theo sàn.
+    const exchange = exchangeByDate?.get(s.date) ?? null;
+    const session = { ...s, refPrice: refByDate.get(s.date) ?? s.refPrice, ...(exchange ? { exchange } : {}) };
     if (!(session.refPrice > 0)) continue;
-    const own = sessionMinuteP95(s.bars);
-    const threshold = largeThresholdFor(p95s, own);
+    const own = sessionMinuteP95(s.bars, exchange ? { exchange, date: s.date } : {});
+    // Bản cũ: chưa đủ 10 phiên trước thì dùng p95 của CHÍNH phiên (nhìn trong phiên). Sổ phiên: chỉ từ phiên trước, thiếu -> không có "tay to".
+    const threshold = exchange
+      ? thresholdFromPrior(p95s)
+      : largeThresholdFor(p95s, own);
     const row = sessionFlowRow(session, threshold || Infinity, tickByDate.get(s.date) ?? null);
     flow.push({ ...row, minuteP95: own });
     const prof = sessionProfile(s.bars, row.close);

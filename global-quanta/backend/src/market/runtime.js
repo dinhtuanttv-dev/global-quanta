@@ -56,6 +56,7 @@ import { createSectorJobs, SECTOR_SCHEDULE } from "./sectors/sectorJobs.js";
 import { createGroupService, GROUPS_SCHEDULE } from "./groups/groupService.js";
 import { createWatchlistBaselineService, WATCHLIST_CURVES_SCHEDULE } from "./watchlists/watchlistBaseline.js";
 import { createWatchlistFlowService } from "./watchlists/watchlistFlow.js";
+import { createExchangeResolver } from "./flowExchange.js";
 import { createLedgerBackup, LEDGER_BACKUP_SCHEDULE } from "./ledgerBackup.js";
 import { createLedgerHealth } from "./ledgerHealth.js";
 import { createCycleService, CYCLE_SCHEDULE } from "./cycles/cycleService.js";
@@ -78,7 +79,7 @@ import { createIntradayEventLog, intradayEventsDirFromEnv } from "./strategies/i
 import { createElliottLedger } from "./elliott/scenarioLedger.js";
 import { createElliottHistory } from "./elliott/history.js";
 import { createElliottV4Ledger } from "./elliott/v4Ledger.js";
-import { tradingDatesBack } from "./scanner/scannerJobs.js";
+import { tradingDatesBack, KV as SCANNER_KV } from "./scanner/scannerJobs.js";
 import { marketConfig } from "./config.js";
 import { createEventRadar } from "./news/eventRadar.js";
 import { createEventRadarRepository } from "./news/eventRadarRepository.js";
@@ -177,7 +178,11 @@ export function getMarketRuntime() {
   // Nhóm cổ phiếu NG-v1 (FEATURE_STOCK_GROUPS, mặc định TẮT): tắt thì không job, không lịch — y như main.
   const stockGroups = features.stockGroups ? createGroupService({ service }) : null;
   const watchlistBaseline = features.watchlistPulse ? createWatchlistBaselineService({ service }) : null; // C3: tắt -> không job, route 404
-  const watchlistFlow = features.watchlistPulse ? createWatchlistFlowService({ service, hub }) : null; // C4: tắt -> /stream bỏ qua flow=1
+  // T-065 FEATURE_FLOW_LEDGER: dòng lệnh Danh mục dùng giờ phiên theo sàn; tắt -> không truyền exchangeOf, y như main.
+  const flowExchangeOf = features.flowLedger
+    ? createExchangeResolver({ store, universeTickers: async () => (await store.getKv(SCANNER_KV.universe).catch(() => null))?.value?.tickers ?? [] })
+    : null;
+  const watchlistFlow = features.watchlistPulse ? createWatchlistFlowService({ service, hub, ...(flowExchangeOf ? { exchangeOf: flowExchangeOf } : {}) }) : null; // C4: tắt -> /stream bỏ qua flow=1
   const jobs = { ...(stockGroups?.jobs ?? {}), ...(watchlistBaseline?.jobs ?? {}), ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...createStrategyJobs({ service, corporateActions, features }), ...createSectorJobs({ service, corporateActions, taSeries }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
   const localBootstrap = createLocalBootstrap({ jobs, store });

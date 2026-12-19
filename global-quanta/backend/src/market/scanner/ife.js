@@ -18,10 +18,19 @@
 // Đây là SUY LUẬN XÁC SUẤT từ dấu vết giao dịch, không phải "nhìn thấy" ý đồ.
 
 import { BUCKETS, BUCKET_COUNT, bucketIndexOfMinute, minuteOf } from "./intradayModel.js";
+import { isContinuousMinute, phaseOf } from "../flowDefs.js";
 
 const ATO_END = 9 * 60 + 16;
 const ATC_START = 14 * 60 + 30;
 const isContinuous = (minute) => minute !== null && minute >= ATO_END && minute < ATC_START;
+
+/**
+ * Bộ lọc phút khớp liên tục. Không có sàn: giờ HOSE chép tay, y như main. Có sàn (phiên đã gắn `exchange` khi
+ * FEATURE_FLOW_LEDGER bật): đồng hồ phiên theo sàn và ngày của flowDefs (HNX/UPCoM khớp liên tục từ 9:00, UPCoM tới 15:00).
+ */
+export function continuousTest(exchange = null, date = null) {
+  return exchange ? (minute) => minute !== null && isContinuousMinute(exchange, minute, date) : isContinuous;
+}
 
 // ---------- Tiện ích thống kê ----------
 
@@ -108,8 +117,8 @@ export function hurstRS(series) {
 // ---------- Lớp 1: dòng lệnh có dấu theo phút ----------
 
 /** BVC trên nến phút liên tục: delta = KL × (2Φ(Δp/σ) − 1). ATO/ATC tách riêng (khớp định kỳ). */
-export function bvcMinutes(bars, refPrice) {
-  const cont = bars.filter((b) => isContinuous(minuteOf(b.date)));
+export function bvcMinutes(bars, refPrice, { exchange = null, date = null } = {}) {
+  const cont = bars.filter((b) => continuousTest(exchange, date)(minuteOf(b.date)));
   const diffs = [];
   let prev = null;
   for (const b of cont) {
@@ -119,7 +128,10 @@ export function bvcMinutes(bars, refPrice) {
   const nz = diffs.filter((d) => d !== 0).map(Math.abs);
   const sigma = (nz.length ? Math.sqrt(mean(nz.map((d) => d * d))) : 0) || (refPrice || 1) * 0.001;
   const out = [];
-  prev = bars.find((b) => minuteOf(b.date) !== null && minuteOf(b.date) < ATO_END)?.close ?? refPrice ?? cont[0]?.open;
+  const beforeOpen = exchange
+    ? (b) => { const p = phaseOf(exchange, minuteOf(b.date), date); return p === "PRE" || p === "ATO"; }
+    : (b) => minuteOf(b.date) !== null && minuteOf(b.date) < ATO_END;
+  prev = bars.find(beforeOpen)?.close ?? refPrice ?? cont[0]?.open;
   for (const b of cont) {
     const dp = b.close - (prev ?? b.open);
     const buyFrac = normCdf(dp / sigma);
@@ -130,10 +142,11 @@ export function bvcMinutes(bars, refPrice) {
 }
 
 /** Lee–Ready (từ StreamHub) -> cùng định dạng phút, ghép giá từ nến phút nếu có. */
-export function leeReadyMinutes(tickFlow, bars) {
+export function leeReadyMinutes(tickFlow, bars, { exchange = null, date = null } = {}) {
   const byMinute = new Map(bars.map((b) => [minuteOf(b.date), b]));
+  const cont = continuousTest(exchange, date);
   return tickFlow.minutes
-    .filter((m) => isContinuous(m.minute))
+    .filter((m) => cont(m.minute))
     .map((m) => {
       const b = byMinute.get(m.minute);
       const volume = m.buy + m.sell + m.unknown;
@@ -436,19 +449,21 @@ export function trailingZ(arr, window = 60, minHistory = 20) {
 /** Chọn Lee–Ready khi tick đã phủ ≥ 60% KL liên tục của phiên (so với nến phút), ngược lại BVC. */
 export const LR_MIN_COVERAGE = 0.6;
 export function signedMinutes(session, tickFlow) {
-  const bvc = bvcMinutes(session.bars, session.refPrice);
+  // session.exchange chỉ được gắn khi FEATURE_FLOW_LEDGER bật; không có -> giờ HOSE như main.
+  const defs = session.exchange ? { exchange: session.exchange, date: session.date } : {};
+  const bvc = bvcMinutes(session.bars, session.refPrice, defs);
   const contVol = sum(bvc.map((m) => m.volume));
   if (tickFlow && tickFlow.date === session.date && contVol > 0 && tickFlow.classifiedVolume >= LR_MIN_COVERAGE * contVol) {
-    return { minutes: leeReadyMinutes(tickFlow, session.bars), method: "LEE_READY" };
+    return { minutes: leeReadyMinutes(tickFlow, session.bars, defs), method: "LEE_READY", bvc };
   }
-  return { minutes: bvc, method: "BVC" };
+  return { minutes: bvc, method: "BVC", bvc };
 }
 
 export function buildIntentFootprint({ history, today, tickFlow = null, tickHistory = null }) {
   const usable = history.filter((s) => s.bars?.length && s.refPrice > 0);
   if (usable.length < 30) return { ready: false, reason: `Cần ≥ 30 phiên có nến phút, mới có ${usable.length}.` };
 
-  const contMinuteVols = usable.slice(-60).flatMap((s) => s.bars.filter((b) => isContinuous(minuteOf(b.date))).map((b) => b.volume || 0)).filter((v) => v > 0);
+  const contMinuteVols = usable.slice(-60).flatMap((s) => s.bars.filter((b) => continuousTest(s.exchange ?? null, s.date)(minuteOf(b.date))).map((b) => b.volume || 0)).filter((v) => v > 0);
   const largeThreshold = quantile(contMinuteVols, 0.95);
   const medMinuteVol = median(contMinuteVols) || 1;
 
