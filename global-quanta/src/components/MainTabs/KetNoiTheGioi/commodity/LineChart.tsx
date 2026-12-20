@@ -109,7 +109,7 @@ export default function LineChart({ series, height = 220, yFmt = (v: number) => 
             <text x={M.l + 4} y={sy(r.y) - 3} textAnchor="start" fontSize="10" fill="var(--text-tertiary)">{r.label}</text>
           </g>
         ))}
-        {live.map((s) => <path key={s.key} d={path(s.points)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
+        {live.map((s) => <path key={s.key} className="kntg-line" d={path(s.points)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
         {showLabels && ends.map(({ s, y }) => (
           <g key={s.key}>
             <circle cx={sx(toMs(s.points[s.points.length - 1][0]))} cy={sy(s.points[s.points.length - 1][1])} r={3} fill={s.color} stroke="#0b1220" strokeWidth={2} />

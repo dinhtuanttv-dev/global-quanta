@@ -94,6 +94,9 @@
 .q-ui .kntg-root.kntg-v2 .kntg-hero > .grid > p + p { padding-left: 18px; box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08); }
 .q-ui .kntg-root.kntg-v2 .kntg-hero > .grid > p > span:first-child { display: block; margin-bottom: 6px; font-size: 12px; line-height: 16px; letter-spacing: 0.02em; color: var(--q-text-3); }
 .q-ui .kntg-root.kntg-v2 .kntg-hero > p:last-child { margin-top: 12px; }
+/* Số chính của thẻ mở đầu (VIX) và chip hàng hoá biến động mạnh */
+.q-ui .kntg-root.kntg-v2 .kntg-hero .kntg-hero-num { font-size: 32px; line-height: 36px; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--q-text); margin: 0 2px; vertical-align: -4px; }
+.q-ui .kntg-root.kntg-v2 .kntg-hero .kntg-mover { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 999px; font-size: 13px; line-height: 18px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 @media (max-width: 767px) {
   .q-ui .kntg-root.kntg-v2 .kntg-hero > .grid > p, .q-ui .kntg-root.kntg-v2 .kntg-hero > .grid > p + p { padding: 12px 0; box-shadow: none; }
   .q-ui .kntg-root.kntg-v2 .kntg-hero > .grid > p + p { border-top: 1px solid rgba(255, 255, 255, 0.08); }
@@ -134,7 +137,9 @@
 .q-ui .kntg-root.kntg-v2 .kntg-card :is(button.rounded-lg, select.rounded) { border-radius: 999px; }
 
 /* Đường xu hướng nhỏ trong bảng: ánh sáng nhẹ như đường của mẫu (màu tăng / giảm giữ nguyên) */
-.q-ui .kntg-root.kntg-v2 .kntg-spark path { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.28)); }
+.q-ui .kntg-root.kntg-v2 .kntg-spark :is(path, polyline) { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.28)); }
+/* Đường giá hàng hoá: ánh sáng mềm quanh đường như "This period" của mẫu */
+.q-ui .kntg-root.kntg-v2 .kntg-line { filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.22)); }
 
 /* ── Động cơ Truyền dẫn (gói macro-center) trong bản 2: bỏ xanh dương, dùng token kính ── */
 .q-ui .kntg-root.kntg-v2 .gq-world .wd[data-theme] {
@@ -151,6 +156,7 @@
 .q-ui .kntg-root.kntg-v2 .gq-world .wd .ev-B { color: var(--q-text-2); border-color: rgba(255, 255, 255, 0.22); }
 .q-ui .kntg-root.kntg-v2 .gq-world .wd :is(.pulse-z strong, .stats strong) { font-family: var(--q-font-sans); font-size: 20px; font-weight: 300; letter-spacing: -0.01em; }
 .q-ui .kntg-root.kntg-v2 .gq-world .wd .pulse-card { border-radius: 14px; }
+.q-ui .kntg-root.kntg-v2 .gq-world .wd :is(p, .muted, .legend, .notice, .ev, table, .wm th, .ev-table th, .chip-plain, .chip-warn, .sc-heat th, .flabel) { font-size: 12px; }
 
 /* ── Điện thoại, giảm chuyển động ── */
 @media (max-width: 759px) {

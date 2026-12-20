@@ -56,3 +56,7 @@ Các điểm còn mở:
 - Trạng thái đang chọn: `bg-q-accent/15 text-q-accent-strong border-q-accent/60` (Tailwind), hoặc `var(--q-accent-soft)` / `var(--q-accent-strong)` (inline).
 - Tiêu đề: `text-slate-100` / `var(--q-text)`, độ đậm 600.
 - Không dùng `var(--gold)` cho trạng thái chọn; vàng chỉ dùng cho cảnh báo.
+
+## Bản 2 (20/12/2026)
+
+Quy chuẩn kính tối bản 2 theo 3 ảnh mẫu của chủ dự án: [GLASS_V2_STANDARD.md](GLASS_V2_STANDARD.md). Bản chạy thật: tab Thế giới sau cờ `?worldUi=v2`.

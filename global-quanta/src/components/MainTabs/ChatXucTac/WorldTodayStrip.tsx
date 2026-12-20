@@ -30,7 +30,7 @@ export default function WorldTodayStrip({ onOpenImpact }: { onOpenImpact: () => 
         <p style={{ minWidth: 0 }}>
           <span style={muted}>Rủi ro toàn cầu: </span>
           {st.regime.stressed ? <b style={{ color: "var(--q-warn)" }}>căng thẳng</b> : <b style={{ color: "var(--text-primary)" }}>bình thường</b>}
-          {" "}· VIX {st.regime.vix == null ? "—" : st.regime.vix.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} ({fmtZ(st.regime.vixChg, 1)}%)
+          {" "}· VIX <span className="kntg-hero-num">{st.regime.vix == null ? "—" : st.regime.vix.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}</span> ({fmtZ(st.regime.vixChg, 1)}%)
         </p>
         <p style={{ minWidth: 0 }}>
           <span style={muted}>Ngắn hạn nghiêng: </span>
@@ -39,7 +39,7 @@ export default function WorldTodayStrip({ onOpenImpact }: { onOpenImpact: () => 
         </p>
         <p style={{ minWidth: 0 }}>
           <span style={muted}>Hàng hoá biến động mạnh: </span>
-          {movers.map((i) => <span key={i.id} className="mr-1.5 inline-block">{i.nameVi} <b style={{ color: i.change!.pct! >= 0 ? "var(--positive)" : "var(--negative)" }}>{fmtZ(i.change!.pct, 1)}%</b></span>)}
+          {movers.map((i) => <span key={i.id} className="kntg-mover mr-1.5 inline-block">{i.nameVi} <b style={{ color: i.change!.pct! >= 0 ? "var(--positive)" : "var(--negative)" }}>{fmtZ(i.change!.pct, 1)}%</b></span>)}
         </p>
       </div>
       <p className="text-[11px]" style={muted}>Xếp hạng ngắn hạn đã kiểm định (lợi thế nhỏ); màu hàng hoá là chiều giá, chưa phải chiều tác động lên ngành. Tham khảo — không phải khuyến nghị đầu tư.</p>
