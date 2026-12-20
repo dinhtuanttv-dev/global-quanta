@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-082, FEATURE_BRAIN_DOCS) — tải tài liệu lên: kiểm → chuyển → ghi thẻ 60-Tai-lieu → cất bản gốc.
+// Bộ não Obsidian (T-099, FEATURE_BRAIN_DOCS) — tải tài liệu lên: kiểm → chuyển → ghi thẻ 60-Tai-lieu → cất bản gốc.
 // Một lượt chuyển đổi tại một thời điểm (hàng đợi) để tệp nặng không chiếm hết CPU của Gateway.
 // Trùng nội dung (cùng SHA-256) → trả tài liệu cũ, không ghi lại. Xoá = xoá bản gốc + mọi phần thẻ (đồng bộ xoá trên GitHub).
 import crypto from "node:crypto";

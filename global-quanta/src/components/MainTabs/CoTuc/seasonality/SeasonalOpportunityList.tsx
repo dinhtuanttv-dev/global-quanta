@@ -18,14 +18,14 @@ export function SeasonalOpportunityList({ items, watchlist = [], onSelectTicker,
   return (
     <div className={className}>
       {items.length === 0 ? (
-        <p data-testid="opportunity-empty" className="text-[10.5px] text-slate-400">
+        <p data-testid="opportunity-empty" className="text-[11px] text-slate-400">
           Chưa có cơ hội nào đủ bằng chứng thống kê. Đây là kết quả hợp lệ, không phải lỗi: tách theo quý khiến mỗi mã chỉ còn vài kỳ lịch sử.
         </p>
       ) : (
-        <table data-testid="opportunity-table" className="w-full text-[10.5px]">
-          <caption className="text-left text-[10px] font-semibold tracking-wider text-amber-300 pb-1">ĐÃ ĐẠT KIỂM ĐỊNH · xếp theo cận dưới khoảng tin cậy</caption>
+        <table data-testid="opportunity-table" className="w-full text-[11px]">
+          <caption className="text-left text-[11px] font-semibold tracking-wider text-amber-300 pb-1">ĐÃ ĐẠT KIỂM ĐỊNH · xếp theo cận dưới khoảng tin cậy</caption>
           <thead>
-            <tr className="text-slate-500 text-[10px]">
+            <tr className="text-slate-500 text-[11px]">
               <th className="text-left font-normal">Mã</th><th className="text-left font-normal">Quý</th>
               <th className="text-right font-normal">Cận dưới</th><th className="text-right font-normal">Trung bình</th>
               <th className="text-right font-normal">Kỳ vọng ròng</th><th className="text-right font-normal">Số lần</th><th className="text-left font-normal pl-2">Cửa sổ mua</th>
@@ -47,8 +47,8 @@ export function SeasonalOpportunityList({ items, watchlist = [], onSelectTicker,
         </table>
       )}
       {watchlist.length > 0 && (
-        <table data-testid="watchlist-table" className="w-full text-[10.5px] mt-2">
-          <caption className="text-left text-[10px] font-semibold tracking-wider text-violet-300 pb-1">ỨNG VIÊN THEO DÕI · chưa đạt, còn thiếu điều kiện</caption>
+        <table data-testid="watchlist-table" className="w-full text-[11px] mt-2">
+          <caption className="text-left text-[11px] font-semibold tracking-wider text-violet-300 pb-1">ỨNG VIÊN THEO DÕI · chưa đạt, còn thiếu điều kiện</caption>
           <tbody>
             {watchlist.map((w) => (
               <tr key={`${w.ticker}-${w.quarter}-${w.windowId}`} className="border-t border-white/5">
@@ -58,7 +58,7 @@ export function SeasonalOpportunityList({ items, watchlist = [], onSelectTicker,
                 <td className="text-right font-mono tabular-nums" style={{ color: w.netExpectancy >= 0 ? '#34d399' : '#fb7185' }}>{pct(w.netExpectancy)}</td>
                 <td className="text-right font-mono tabular-nums text-slate-400">thắng {Math.round(w.winRate * 100)}%</td>
                 <td className="text-right font-mono tabular-nums text-slate-400">q {w.fdrQValue.toFixed(2)}</td>
-                <td className="text-right text-[10px] text-violet-200 pl-2">{w.missing.join(' · ')}</td>
+                <td className="text-right text-[11px] text-violet-200 pl-2">{w.missing.join(' · ')}</td>
               </tr>
             ))}
           </tbody>
@@ -75,11 +75,11 @@ export function SeasonalOpportunitiesCard({ onSelectTicker }: { onSelectTicker?:
     <section className="tw-scope rounded-xl p-4" style={CARD} aria-label="Cơ hội mùa vụ KQKD toàn danh mục">
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <h3 className="text-sm font-semibold text-slate-100">🗓️ Cơ hội mùa vụ KQKD · toàn danh mục</h3>
-        {data && <span className="text-[10px] text-slate-500">{data.tickers} mã · cập nhật {data.asOf ? new Date(data.asOf).toLocaleDateString('vi-VN') : '—'}</span>}
+        {data && <span className="text-[11px] text-slate-500">{data.tickers} mã · cập nhật {data.asOf ? new Date(data.asOf).toLocaleDateString('vi-VN') : '—'}</span>}
       </div>
-      {loading && <p role="status" className="text-[10.5px] text-slate-500">Đang tải…</p>}
-      {error && <p role="alert" className="text-[10.5px] text-rose-300">Không tải được: {error}</p>}
-      {!loading && !error && !data && <p className="text-[10.5px] text-slate-500">Chưa có dữ liệu (route hoặc cron mùa vụ chưa sẵn sàng).</p>}
+      {loading && <p role="status" className="text-[11px] text-slate-500">Đang tải…</p>}
+      {error && <p role="alert" className="text-[11px] text-rose-300">Không tải được: {error}</p>}
+      {!loading && !error && !data && <p className="text-[11px] text-slate-500">Chưa có dữ liệu (route hoặc cron mùa vụ chưa sẵn sàng).</p>}
       {data && <SeasonalOpportunityList items={data.opportunities} watchlist={data.watchlist} onSelectTicker={onSelectTicker} />}
     </section>
   );

@@ -52,11 +52,14 @@ import { noteSceneItems, notePrimitives } from "../../../lib/ta-command-center/p
 import { usePatternNotes, type NoteModel } from "../../../hooks/usePatternNotes";
 import BacktestPanel from "./BacktestPanel";
 import { SMCPanel, VSAPanel, WyckoffPanel } from "./MethodPanels";
+import WyckoffPanelV2 from "./WyckoffPanelV2";
 import ElliottWavePanel, { ElliottDeepPanel } from "./ElliottWavePanel";
 import { ElliottCountEditor, ElliottCountHistory, useElliottUserCounts, useUndo } from "./ElliottCountEditor";
 import ElliottAlertsPanel from "./ElliottAlertsPanel";
 import ElliottProPanel from "./ElliottProPanel";
+import ElliottProPanelV2 from "./ElliottProPanelV2";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
+import { V4_OPTS_KEY, V4_OPTS_OFF, parseV4Opts, v4PriceUnit, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
 import { wyckoffProScreen } from "../../../lib/quant-core/wyckoffPro/screen";
@@ -160,6 +163,8 @@ interface Props {
   corporateActions?: CorporateActionMark[];
   /** Nến ngày VN-Index — so sánh sức mạnh tương đối trong 9 phép thử Wyckoff (bỏ qua khi đang xem chỉ số). */
   benchmarkBars?: OhlcvBar[] | null;
+  /** T-077: nguồn gốc chuỗi VN-Index (Trung tâm Thời gian v2 loại nến đang hình thành). */
+  benchmarkProvenance?: SeriesProvenance | null;
   /** Super Chart: ô chọn mã đặt trong thanh đầu của workspace. */
   tickerSlot?: ReactNode;
   /** Super Chart: nguồn gốc dữ liệu (cơ sở giá, số phiên, khoảng ngày, cảnh báo) — hiện trong thanh đầu. */
@@ -231,7 +236,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -246,7 +251,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, elliottPanelV2, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
@@ -307,7 +312,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [ws, setWs] = useWorkspace();
   // PA5: tab "Price Action" thay hẳn "Chỉ báo" (bỏ công tắc FEATURE_PA_DOCK); "indicators" đã lưu đọc thành Price Action.
   // T-075: cờ timeCenter bật -> "Backtest" đọc thành "Thời gian" (giá trị đã lưu không bị ghi đè; cờ tắt đọc lại thành Backtest).
-  const dockTabs = dockTabsFor(timeEnabled);
+  // T-098: cờ wyckoffPanelV2 bật -> tab "SMC · VSA · Wyckoff" đổi tên "Wyckoff" (id nội bộ "methods" giữ nguyên để không mất trạng thái đã lưu).
+  const dockTabsBase = dockTabsFor(timeEnabled);
+  const dockTabs = useMemo(() => (wyckoffPanelV2 === true ? dockTabsBase.map((x) => (x.id === "methods" ? { ...x, label: "Wyckoff" } : x)) : dockTabsBase), [dockTabsBase, wyckoffPanelV2]);
   const dockTab = resolveDockTab(ws.dockTab, timeEnabled);
   const cloudState = useCloudState();
   // A2: bố cục vừa đổi ở thiết bị khác (409) -> báo một lần.
@@ -872,8 +879,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const elliottProInput = useMemo(() => (waveTree ? { tree: waveTree, scenarios: v3Scenarios, mode: proMode } : null), [waveTree, v3Scenarios, proMode]);
   const elliottProText = useMemo(() => (elliottProInput ? elliottProSummary(elliottProInput) : null), [elliottProInput]);
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
+  const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
   const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
-  const elliottV4Model = timeframe === "D" || timeframe === "W" ? v4Chart.model : null;
+  // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
+  const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
+  const elliottV4Model = (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
   // Wyckoff Pro (thử nghiệm · mô tả): chỉ tải lịch sử dài khi bật lớp, chỉ khung Ngày / Tuần; engine thấy 750 nến cuối như dòng trong thẻ Wyckoff.
   const wyProTf: "D" | "W" | null = layerState?.wyckoffPro && (timeframe === "D" || timeframe === "W") ? timeframe : null;
   const wyProHist = useElliottHistory(wyProTf ? ticker : null, wyProTf ?? "D");
@@ -1033,8 +1043,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
   const visiblePrims = useMemo(() => primitives.filter((p) => !p.hidden), [primitives]);
-  const structureItems = useMemo(() => (structureOn ? structure3SceneItems(currentBars, timeframe, structureDoc, structureMode, { asOf: replayAsOf }) : []),
-    [structureOn, currentBars, timeframe, structureDoc, structureMode, replayAsOf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const structureItems = useMemo(() => (structureOn ? structure3SceneItems(currentBars, timeframe, structureDoc, structureMode, { asOf: replayAsOf, v2: mtf3PanelV2 === true }) : []),
+    [structureOn, currentBars, timeframe, structureDoc, structureMode, replayAsOf, mtf3PanelV2]); // eslint-disable-line react-hooks/exhaustive-deps
   // R5: Volume Profile / AVWAP theo tham số người dùng (mặc định -> giữ nguyên kết quả của Worker).
   const sceneProfile = useMemo(() => {
     const p = volumeExtras?.profile ?? null;
@@ -1055,9 +1065,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
-    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, elliottPro: elliottProInput, elliottV4: elliottV4Model, wyckoffPro: wyckoffProScene,
+    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
     shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null,
-  }), [pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
+  }), [pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -1358,6 +1368,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // ================================================================ Super Chart — thao tác của workspace
   const ctlNow = () => controllerRef.current;
   const toggleLayer = (k: LayerKey) => ctlNow()?.layers.toggle(k);
+  // T-097: bật một bản vẽ riêng của v4 thì tự bật lớp v4 (nếu đang tắt) để thấy ngay; lựa chọn nhớ theo trình duyệt.
+  const toggleV4Opt = (k: keyof V4Opts) => {
+    const next = { ...v4Opts, [k]: !v4Opts[k] };
+    setV4OptsState(next);
+    try { window.localStorage.setItem(V4_OPTS_KEY, JSON.stringify(next)); } catch { /* riêng tư */ }
+    if (next[k] && !layerState?.elliottV4) ctlNow()?.layers.enable("elliottV4");
+  };
   const applyPreset = (id: string) => {
     const c = ctlNow();
     if (!c) return;
@@ -1676,7 +1693,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         {ws.inspectorTab === "objects" && objectList}
         {ws.inspectorTab === "notes" && (wyckoffResult
-          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
+          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
           : <>{pringInsightV2 && pringInsight}<p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p></>)}
       </div>
     </aside>
@@ -1801,11 +1818,65 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const i = currentBars.findIndex((b) => b.date === date);
     if (i >= 0) tvManagerRef.current?.showRange(i - 40, i + 20);
   };
+  // T-077. Nhận ngày sự kiện gốc từ lịch.
+  // D dùng ngày phiên, W dùng thứ Hai, M dùng phiên đầu có dữ liệu.
+  // Không thay đổi khung biểu đồ khi bấm sự kiện.
+
+  const chartBarDate = (date: string): string | null => {
+    if (isIntradayTf(timeframe)) return null;
+
+    if (!bars.some(bar => bar.date === date)) return null;
+
+    if (timeframe === "W") {
+      const monday = mondayOf(date);
+
+      return currentBars.some(bar => bar.date === monday)
+        ? monday
+        : null;
+    }
+
+    if (timeframe === "M") {
+      const month = date.slice(0, 7);
+
+      return currentBars.find(bar => bar.date.slice(0, 7) === month)
+        ?.date ?? null;
+    }
+
+    return currentBars.some(bar => bar.date === date) ? date : null;
+  };
+
+  const timeEventBarDate = (date: string): string | null =>
+    timeCenterV2 === true ? chartBarDate(date) : null;
+
+  const jumpToStructureDate = (date: string) => {
+    const target = chartBarDate(date);
+    if (target !== null) jumpToDate(target);
+  };
+
+  const canJumpToTimeEvent = (date: string) =>
+    timeEventBarDate(date) !== null;
+
+  const jumpToTimeEvent = (date: string) => {
+    const target = timeEventBarDate(date);
+
+    if (target !== null) jumpToDate(target);
+  };
+
+  // T-095: cờ elliottPanelV2 bật -> bảng Elliott Pro hai chế độ (v3 beta / v4); tắt -> bảng cũ y như main.
+  const ElliottPanel = elliottPanelV2 === true ? ElliottProPanelV2 : ElliottProPanel;
+
   const dockPanels: Record<DockTab, ReactNode> = {
     structure: structureOn ? (
       <div ref={structurePanelRef}>
         <Mtf3Panel doc={structureDoc ?? undefined} isLoading={structure.isLoading} error={structure.error}
           mode={structureMode} onModeChange={setStructureMode}
+          dailyBars={bars}
+          benchmarkBars={benchmarkBars}
+          exchange={paLayer.venue ?? null}
+          dailyPriceBasis={dataContext?.priceBasis ?? null}
+          dailyLastPartial={Boolean(provenance?.partialToday) || Boolean(liveBar && liveBar.date === bars[bars.length - 1]?.date)}
+          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null}
+          onJumpDate={isIntradayTf(timeframe) ? undefined : jumpToStructureDate}
           momentum={structureSummary.data?.momentum && !("error" in structureSummary.data.momentum) ? structureSummary.data.momentum : null}
           replay={{
             index: replayIdx, min: REPLAY_MIN_BARS - 1, max: bars.length - 1, date: replayIdx != null ? bars[replayIdx]?.date ?? null : null,
@@ -1819,9 +1890,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </div>
     ),
     elliott: (
-      <ElliottProPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
+      <ElliottPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
-        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} minePoints={userCounts.active?.points ?? null}
+        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null}
         mine={<>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startCountEdit} aria-pressed={countEditing} data-testid="elliott-edit"
@@ -1860,7 +1931,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           {elliottDetail && mtf && <ElliottDeepPanel mtf={mtf} daily={bars} weekly={weeklyBars} ticker={ticker} onClose={() => setElliottDetail(false)} />}
         </>} />
     ),
-    methods: (
+    methods: wyckoffPanelV2 === true ? (
+      <WyckoffPanelV2 ticker={ticker} timeframe={timeframe} dailyBars={bars} result={wyckoffResult} compare={controllerRef.current?.getAnalysis()?.wyckoffAlt ?? null}
+        layers={{ wyckoff: !!layerState?.wyckoff, wyckoffPro: !!layerState?.wyckoffPro, wyckoffProFailed: !!layerState?.wyckoffProFailed }}
+        onToggleLayer={(k) => toggleLayer(k)} />
+    ) : (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         <SMCPanel obs={smc.obs} fvgs={smc.fvgs} bos={smc.bos} choch={smc.choch} totals={smc.totals} barCount={currentBars.length} />
         <VSAPanel signals={vsa} />
@@ -1895,7 +1970,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <TimeCenterPanel active={timeActive} ticker={ticker} seriesTicker={ticker} dailyBars={bars} priceBasis={dataContext?.priceBasis ?? null}
           provenance={dataContext?.provenance ?? null} warnings={dataContext?.warnings} history={wyProHist.data} exchange={paLayer.venue ?? null}
           isIndex={TA_INDICES.some((x) => x.symbol === ticker)} now={nowTick}
-          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true} />
+          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true}
+          v2={timeEnabled && timeCenterV2 === true} benchmarkBars={benchmarkBars} benchmarkProvenance={benchmarkProvenance}
+          onJump={timeCenterV2 === true ? jumpToTimeEvent : undefined} canJump={timeCenterV2 === true ? canJumpToTimeEvent : undefined} />
       </Suspense>
     ) : null,
     log: <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
@@ -2086,7 +2163,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
           </div>
-          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
           {classic && !wyckoffResult && pringInsightV2 && pringInsight /* T-060 PI-3c: Insight không chờ Wyckoff */}
           {anchorPick && (
             <div className="ws-hint" data-testid="anchor-hint" role="status">
@@ -2250,7 +2327,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             ticker={ticker} closes={briefCloses}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
-          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{sheet === "more" && pringInsight}{obNote}{timeframe === "D" && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{sheet === "more" && pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
           {!wyckoffResult && pringInsightV2 && sheet === "more" && pringInsight /* T-060 PI-3c: Insight không chờ Wyckoff */}
         </div>
       </Modal>

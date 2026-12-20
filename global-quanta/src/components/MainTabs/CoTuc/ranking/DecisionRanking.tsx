@@ -25,7 +25,7 @@ export function rankDecisions(states: DecisionSnapshot[]): DecisionSnapshot[] {
     || a.ticker.localeCompare(b.ticker));
 }
 
-const TH = 'sticky top-0 z-10 bg-[#0b0f17] px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-white/10 whitespace-nowrap';
+const TH = 'sticky top-0 z-10 bg-[#0b0f17] px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-white/10 whitespace-nowrap';
 const TD = 'px-2 py-1.5 border-b border-white/[0.05] align-middle';
 
 export function DecisionRanking({ onSelectTicker }: { onSelectTicker?: (t: string) => void }) {
@@ -37,21 +37,21 @@ export function DecisionRanking({ onSelectTicker }: { onSelectTicker?: (t: strin
       style={{ background: 'rgba(13,17,26,0.75)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-100">🎯 Xếp hạng điểm tổng hợp — toàn danh mục <span className="font-normal text-[10px] text-amber-300" title="Điểm tổng hợp có ngưỡng 50% / 60% — chưa hiệu chuẩn thành xác suất thật">chưa hiệu chuẩn</span></h3>
-          <p className="text-[10.5px] text-slate-500">
+          <h3 className="text-sm font-semibold text-slate-100">🎯 Xếp hạng điểm tổng hợp — toàn danh mục <span className="font-normal text-[11px] text-amber-300" title="Điểm tổng hợp có ngưỡng 50% / 60% — chưa hiệu chuẩn thành xác suất thật">chưa hiệu chuẩn</span></h3>
+          <p className="text-[11px] text-slate-500">
             Từ bộ máy quyết định (chu kỳ cổ tức + mùa vụ KQKD + thị trường + thanh khoản) · {states.length} mã đã quét
             {asOf ? ` · cập nhật ${new Date(asOf).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
           </p>
         </div>
-        <label className="inline-flex items-center gap-1.5 text-[10.5px] text-slate-400 cursor-pointer">
+        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
           <input type="checkbox" checked={onlyActionable} onChange={(e) => setOnlyActionable(e.target.checked)} className="accent-cyan-400" />
           Chỉ mã có cửa sổ đã kiểm định
         </label>
       </header>
-      {loading && !states.length && <p role="status" className="text-[10.5px] text-slate-500">Đang tải…</p>}
-      {error && !states.length && <p role="alert" className="text-[10.5px] text-rose-300">Không tải được: {error}</p>}
+      {loading && !states.length && <p role="status" className="text-[11px] text-slate-500">Đang tải…</p>}
+      {error && !states.length && <p role="alert" className="text-[11px] text-rose-300">Không tải được: {error}</p>}
       {!loading && ranked.length === 0 && (
-        <p data-testid="ranking-empty" className="text-[10.5px] text-slate-400">
+        <p data-testid="ranking-empty" className="text-[11px] text-slate-400">
           Chưa có mã nào có cửa sổ cổ tức qua kiểm định trong lượt quét hiện tại. Bỏ chọn ô trên để xem toàn bộ, hoặc xem Timeline (bậc “gần đạt”).
         </p>
       )}
@@ -70,7 +70,7 @@ export function DecisionRanking({ onSelectTicker }: { onSelectTicker?: (t: strin
                 <tr key={s.ticker} data-testid="ranking-row" className="cursor-pointer hover:bg-cyan-400/[0.05]" onClick={() => onSelectTicker?.(s.ticker)}>
                   <td className={`${TD} font-mono tabular-nums text-slate-500`}>{i + 1}</td>
                   <td className={`${TD} font-mono font-semibold text-cyan-200`}>{s.ticker}</td>
-                  <td className={TD}><span className={`rounded-md border px-1.5 py-[1px] text-[10px] font-semibold ${LEVEL[s.decision.level].cls}`}>{LEVEL[s.decision.level].text}</span></td>
+                  <td className={TD}><span className={`rounded-md border px-1.5 py-[1px] text-[11px] font-semibold ${LEVEL[s.decision.level].cls}`}>{LEVEL[s.decision.level].text}</span></td>
                   <td className={`${TD} text-right font-mono tabular-nums font-semibold text-amber-300`}>{Math.round(s.decision.combinedProbability * 100)}%</td>
                   <td className={`${TD} text-slate-300`}>{ACTION[s.recommendation.action]}</td>
                   <td className={`${TD} font-mono tabular-nums text-slate-400`}>{s.recommendation.window ? `${s.recommendation.window.id.toUpperCase()} ${fmtOffset(s.recommendation.window.entryFrom)}…${fmtOffset(s.recommendation.window.entryTo)}` : '—'}</td>

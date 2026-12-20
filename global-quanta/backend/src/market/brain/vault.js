@@ -77,7 +77,7 @@ export function createVault({ dir = null, now = Date.now, largeState = () => fal
     return true;
   }
 
-  /** T-082: xoá một ghi chú .md (tài liệu bị xoá). Trả true nếu đã xoá. Bộ đồng bộ thấy tệp mất và xoá trên GitHub ở lượt sau. */
+  /** T-099: xoá một ghi chú .md (tài liệu bị xoá). Trả true nếu đã xoá. Bộ đồng bộ thấy tệp mất và xoá trên GitHub ở lượt sau. */
   async function remove(rel) {
     const p = safeRel(rel);
     if (!p || !p.endsWith(".md")) return false;

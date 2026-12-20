@@ -44,7 +44,7 @@ export default function WorldStockLookup() {
     if (VALID.test(t)) setTicker(t);
   };
   return (
-    <section className="space-y-2 rounded-xl border border-white/10 bg-slate-950/40 p-3" data-testid="world-stock-lookup">
+    <section className="kntg-card space-y-2 rounded-xl border border-white/10 bg-slate-950/40 p-3" data-testid="world-stock-lookup">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] font-bold uppercase text-slate-300">Cổ phiếu: tác động và thanh khoản</p>
         <form onSubmit={submit} className="flex items-center gap-1" data-testid="world-stock-form">

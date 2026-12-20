@@ -100,6 +100,7 @@ export function stageReading(
   method: StageMethod,
   states: readonly Stage4[],
   ages: readonly number[],
+  fullHistory = false,
 ): StageReading {
   const bars = frameBars(ctx, frame);
   const n = bars.length;
@@ -259,8 +260,10 @@ export function stageReading(
     ),
     history: distribution(reference, age, warning),
     segments: field(
-      segments.slice(-12),
-      "Tối đa 12 giai đoạn, tách ngày hình thành và ngày biết",
+      fullHistory ? segments : segments.slice(-12),
+      fullHistory
+        ? "Toàn bộ giai đoạn xác nhận được trong chuỗi tham chiếu"
+        : "Tối đa 12 giai đoạn, tách ngày hình thành và ngày biết",
       warning,
     ),
   };

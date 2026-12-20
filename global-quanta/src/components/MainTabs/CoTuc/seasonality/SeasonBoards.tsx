@@ -55,8 +55,8 @@ function Cell({ c, need }: { c: SeasonMapQuarter | null | undefined; need: numbe
   const win = c.windows.find((w) => w.id === (c.selected ?? c.best.id));
   return (
     <span className="inline-flex flex-col items-end gap-0.5" title={c.windows.map((w) => `${w.label}: ${w.n} kỳ · ròng ${pct(w.net, 1)} · cận dưới ${pct(w.lcb, 1)} · q ${num(w.q, 2)} · ${STATUS_UI[w.status].t}`).join("\n")}>
-      <span className={`rounded border px-1 text-[10px] font-bold ${s.cls}`}>{s.t}</span>
-      <span className="font-mono text-[10px] text-slate-400">{c.n}/{need} kỳ · <span className={fin(win?.net) ? ((win!.net as number) >= 0 ? "text-emerald-300" : "text-rose-300") : ""}>{pct(win?.net, 1)}</span></span>
+      <span className={`rounded border px-1 text-[11px] font-bold ${s.cls}`}>{s.t}</span>
+      <span className="font-mono text-[11px] text-slate-400">{c.n}/{need} kỳ · <span className={fin(win?.net) ? ((win!.net as number) >= 0 ? "text-emerald-300" : "text-rose-300") : ""}>{pct(win?.net, 1)}</span></span>
     </span>
   );
 }
@@ -95,7 +95,7 @@ export function SeasonMapBoard({ onOpen }: { onOpen: (t: string) => void }) {
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="season-map-counts">
         {counts!.map((c, i) => (
           <div key={i} className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2 py-1.5">
-            <p className="text-[10px] font-bold uppercase" style={{ color: QC[i] }}>Q{i + 1} · {total} mã</p>
+            <p className="text-[11px] font-bold uppercase" style={{ color: QC[i] }}>Q{i + 1} · {total} mã</p>
             <p className="text-[11px] tabular-nums text-slate-300"><span className="text-amber-300">{c.SELECTED} đạt</span> · <span className="text-violet-200">{c.WATCH} theo dõi</span> · {c.THIN} chưa đủ mẫu · <span className="text-slate-500">{c.NONE} không lợi thế</span></p>
           </div>
         ))}
@@ -114,7 +114,7 @@ export function SeasonMapBoard({ onOpen }: { onOpen: (t: string) => void }) {
       </div>
       <div className="overflow-x-auto rounded-lg border border-white/10">
         <table className="w-full min-w-[680px] text-[11px]" data-testid="season-map-table">
-          <thead><tr className="border-b border-white/10 text-right text-[10px] uppercase text-slate-500">
+          <thead><tr className="border-b border-white/10 text-right text-[11px] uppercase text-slate-500">
             <th className="px-2 py-1.5 text-left">Mã</th>
             {[1, 2, 3, 4].map((q) => <th key={q} className={`px-2 py-1.5 ${quarter && quarter !== q ? "opacity-40" : ""}`} style={{ color: QC[q - 1] }}>Q{q}</th>)}
             <th className="px-2 py-1.5">Công bố dự kiến</th>
@@ -122,7 +122,7 @@ export function SeasonMapBoard({ onOpen }: { onOpen: (t: string) => void }) {
           <tbody>
             {rows.slice(p * PAGE, (p + 1) * PAGE).map((x) => (
               <tr key={x.t} className="border-b border-white/[0.04] text-right hover:bg-white/[0.03]" data-testid="season-map-row">
-                <td className="px-2 py-1 text-left"><button type="button" onClick={() => onOpen(x.t)} className="font-mono font-bold text-cf-primary hover:text-q-accent-strong" data-testid="season-map-open">{x.t}</button>{x.r.stale && <span className="ml-1 text-[10px] text-slate-500" title="Lần dựng gần nhất không đọc được mã này — giữ bản trước">bản cũ</span>}</td>
+                <td className="px-2 py-1 text-left"><button type="button" onClick={() => onOpen(x.t)} className="font-mono font-bold text-cf-primary hover:text-q-accent-strong" data-testid="season-map-open">{x.t}</button>{x.r.stale && <span className="ml-1 text-[11px] text-slate-500" title="Lần dựng gần nhất không đọc được mã này — giữ bản trước">bản cũ</span>}</td>
                 {[1, 2, 3, 4].map((q) => <td key={q} className={`px-2 py-1 ${quarter && quarter !== q ? "opacity-40" : ""} ${x.nq === q ? "bg-white/[0.035]" : ""}`} title={x.nq === q ? "Quý sắp công bố" : undefined}><Cell c={x.r.q[String(q)]} need={m.rules.minEvents} /></td>)}
                 <td className="px-2 py-1 font-mono text-slate-300">{x.soon ? dmy(x.soon) : "—"}</td>
               </tr>
@@ -131,13 +131,13 @@ export function SeasonMapBoard({ onOpen }: { onOpen: (t: string) => void }) {
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-slate-500">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
         <span>{rows.length} mã · trang {p + 1}/{pages}</span>
         <button type="button" disabled={p === 0} onClick={() => setPage(p - 1)} className="rounded border border-white/10 px-2 py-0.5 disabled:opacity-30">‹</button>
         <button type="button" disabled={p >= pages - 1} onClick={() => setPage(p + 1)} className="rounded border border-white/10 px-2 py-0.5 disabled:opacity-30">›</button>
         <span className="ml-auto" data-testid="season-map-fresh">dựng {dmy(m.builtAt)} · nguồn Project A {m.sourceAsOf ? dmy(m.sourceAsOf) : "—"}{m.failed ? ` · ${m.failed} mã lỗi lần dựng này` : ""}</span>
       </div>
-      <p className="text-[10px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>Ô hiện trạng thái tốt nhất trong 4 cửa sổ của quý và lợi nhuận ròng sau phí ({pctPlain(m.rules.cost, 2)}) của cửa sổ đạt, nếu không có thì cửa sổ ròng cao nhất. Quy tắc giống hệt mục theo mã: ĐẠT cần ≥ {m.rules.minEvents} kỳ, q-value FDR ≤ 0,1 và cận dưới &gt; 0; THEO DÕI = chưa đủ kỳ nhưng q ≤ {num(m.rules.watchQ, 1)} hoặc cận dưới &gt; 0. Xếp theo trạng thái, rồi số kỳ nhiều hơn (bằng chứng dày hơn), rồi lợi nhuận. Nền sáng hơn = loại quý mã sắp công bố. Bấm mã để mở phân tích đầy đủ.</p>
+      <p className="text-[11px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>Ô hiện trạng thái tốt nhất trong 4 cửa sổ của quý và lợi nhuận ròng sau phí ({pctPlain(m.rules.cost, 2)}) của cửa sổ đạt, nếu không có thì cửa sổ ròng cao nhất. Quy tắc giống hệt mục theo mã: ĐẠT cần ≥ {m.rules.minEvents} kỳ, q-value FDR ≤ 0,1 và cận dưới &gt; 0; THEO DÕI = chưa đủ kỳ nhưng q ≤ {num(m.rules.watchQ, 1)} hoặc cận dưới &gt; 0. Xếp theo trạng thái, rồi số kỳ nhiều hơn (bằng chứng dày hơn), rồi lợi nhuận. Nền sáng hơn = loại quý mã sắp công bố. Bấm mã để mở phân tích đầy đủ.</p>
     </section>
   );
 }
@@ -148,7 +148,7 @@ const ciCls = (c: Ci | undefined) => (!c || !fin(c.lo) || !fin(c.hi) ? "text-sla
 function PoolTable({ title, byQ, focus, testid }: { title: string; byQ: Record<string, PooledQ>; focus: number | null; testid: string }) {
   return (
     <table className="w-full text-[11px]" data-testid={testid}>
-      <thead><tr className="text-right text-[10px] uppercase text-slate-500">
+      <thead><tr className="text-right text-[11px] uppercase text-slate-500">
         <th className="px-1 py-1 text-left">{title}</th><th className="px-1 py-1">Kỳ</th><th className="px-1 py-1">Trước tin (−10…−1)</th><th className="px-1 py-1">Quanh tin (0…+2)</th><th className="px-1 py-1">Sau tin (+3…+60)</th><th className="px-1 py-1" title="Quanh tin: 1/3 SUE cao nhất − 1/3 thấp nhất">SUE cao − thấp</th>
       </tr></thead>
       <tbody>
@@ -156,8 +156,8 @@ function PoolTable({ title, byQ, focus, testid }: { title: string; byQ: Record<s
           const x = byQ[String(q)];
           return (
             <tr key={q} className={`text-right font-mono tabular-nums ${focus === q ? "bg-white/[0.04]" : ""}`}>
-              <td className="px-1 py-0.5 text-left font-sans font-bold" style={{ color: QC[q - 1] }}>Q{q}{focus === q && <span className="ml-1 text-[10px] font-normal text-slate-400">kỳ tới</span>}</td>
-              <td className="px-1 py-0.5 text-slate-400">{x?.n ?? 0}<span className="font-sans text-[10px] text-slate-500"> · {x?.tickers ?? 0} mã</span></td>
+              <td className="px-1 py-0.5 text-left font-sans font-bold" style={{ color: QC[q - 1] }}>Q{q}{focus === q && <span className="ml-1 text-[11px] font-normal text-slate-400">kỳ tới</span>}</td>
+              <td className="px-1 py-0.5 text-slate-400">{x?.n ?? 0}<span className="font-sans text-[11px] text-slate-500"> · {x?.tickers ?? 0} mã</span></td>
               <td className={`px-1 py-0.5 ${ciCls(x?.pre)}`}>{ciText(x?.pre)}</td>
               <td className={`px-1 py-0.5 ${ciCls(x?.ann)}`}>{ciText(x?.ann)}</td>
               <td className={`px-1 py-0.5 ${ciCls(x?.post)}`}>{ciText(x?.post)}</td>
@@ -178,13 +178,13 @@ export function PooledEvidence({ pooled, ticker, nextQuarter }: { pooled: Season
     <details className="tw-scope rounded-lg border border-white/10 bg-white/[0.02]" data-testid="season-pooled" open>
       <summary className="cursor-pointer px-3 py-2 text-[11px] text-slate-300">
         <b className="text-slate-100">🧩 Bằng chứng gộp theo ngành</b> · {pooled.sector ? <>ngành <b className="text-slate-100">{pooled.sector.name}</b> và </> : null}toàn thị trường, theo loại quý
-        <span className="ml-1 rounded border border-sky-400/40 px-1 text-[10px] text-sky-300">MÔ TẢ</span>
+        <span className="ml-1 rounded border border-sky-400/40 px-1 text-[11px] text-sky-300">MÔ TẢ</span>
         <span className="text-slate-500"> — tham chiếu cho {ticker}, không thay thống kê riêng của mã</span>
       </summary>
       <div className="space-y-3 px-3 pb-3">
-        {pooled.sector ? <PoolTable title={pooled.sector.name} byQ={pooled.sector.byQ} focus={focus} testid="season-pooled-sector" /> : <p className="text-[10.5px] text-slate-500">Chưa có phân ngành ICB cho {ticker}.</p>}
+        {pooled.sector ? <PoolTable title={pooled.sector.name} byQ={pooled.sector.byQ} focus={focus} testid="season-pooled-sector" /> : <p className="text-[11px] text-slate-500">Chưa có phân ngành ICB cho {ticker}.</p>}
         <PoolTable title="Toàn thị trường" byQ={pooled.market.byQ} focus={focus} testid="season-pooled-market" />
-        <p className="text-[10px] text-slate-500">Lợi nhuận vượt VN-Index tích luỹ (CAR, mô hình thị trường ES-v1) quanh ngày công bố thật; chỉ tính kỳ có tin BCTC chính thức (từ 2024), mỗi ô là trung bình [khoảng tin cậy 95% bootstrap]. Xanh/đỏ = khoảng không chứa 0. Cửa sổ ở đây là cửa sổ nghiên cứu sự kiện, khác 4 cửa sổ giao dịch E1–E4 ở trên; dùng để xem mã có đang đi cùng hay ngược ngành, không phải tín hiệu. Dựng {dmy(pooled.builtAt)}.</p>
+        <p className="text-[11px] text-slate-500">Lợi nhuận vượt VN-Index tích luỹ (CAR, mô hình thị trường ES-v1) quanh ngày công bố thật; chỉ tính kỳ có tin BCTC chính thức (từ 2024), mỗi ô là trung bình [khoảng tin cậy 95% bootstrap]. Xanh/đỏ = khoảng không chứa 0. Cửa sổ ở đây là cửa sổ nghiên cứu sự kiện, khác 4 cửa sổ giao dịch E1–E4 ở trên; dùng để xem mã có đang đi cùng hay ngược ngành, không phải tín hiệu. Dựng {dmy(pooled.builtAt)}.</p>
       </div>
     </details>
   );
@@ -194,7 +194,7 @@ const resultCell = (e: SeasonLedgerEntry) => {
   const r = e.result;
   if (!r) return <span className="text-slate-500">chờ công bố</span>;
   if (r.pending) return <span className="text-slate-400">công bố {dmy(r.published)} · còn {r.need} phiên</span>;
-  return <span className={(r.net ?? 0) >= 0 ? "text-emerald-300" : "text-rose-300"}>{pct(r.net, 2)}<span className="ml-1 font-sans text-[10px] text-slate-500">{dmy(r.entry).slice(0, 5)}→{dmy(r.exit).slice(0, 5)}</span></span>;
+  return <span className={(r.net ?? 0) >= 0 ? "text-emerald-300" : "text-rose-300"}>{pct(r.net, 2)}<span className="ml-1 font-sans text-[11px] text-slate-500">{dmy(r.entry).slice(0, 5)}→{dmy(r.exit).slice(0, 5)}</span></span>;
 };
 
 /** S6: sổ theo dõi tiến. */
@@ -206,15 +206,15 @@ export function SeasonLedgerView({ onOpen }: { onOpen: (t: string) => void }) {
   return (
     <section className="tw-scope space-y-3" data-testid="season-ledger">
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">Đã ghi</p><p className="font-mono text-[14px] font-bold text-slate-100" data-testid="season-ledger-total">{L.total}</p><p className="text-[10px] text-slate-500">từ {L.startedAt ? dmy(L.startedAt) : "— (chưa có kỳ nào trong cửa sổ ghi)"}</p></div>
-        <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">Đã chấm</p><p className="font-mono text-[14px] font-bold text-slate-100">{L.scored}</p><p className="text-[10px] text-slate-500">cần đủ phiên sau công bố</p></div>
+        <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Đã ghi</p><p className="font-mono text-[14px] font-bold text-slate-100" data-testid="season-ledger-total">{L.total}</p><p className="text-[11px] text-slate-500">từ {L.startedAt ? dmy(L.startedAt) : "— (chưa có kỳ nào trong cửa sổ ghi)"}</p></div>
+        <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Đã chấm</p><p className="font-mono text-[14px] font-bold text-slate-100">{L.scored}</p><p className="text-[11px] text-slate-500">cần đủ phiên sau công bố</p></div>
         {sum.length ? sum.slice(0, 2).map(([w, s]) => (
-          <div key={w} className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">{w.toUpperCase()} · {s.n} lần</p><p className={`font-mono text-[14px] font-bold ${s.meanNet >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{pct(s.meanNet, 2)}</p><p className="text-[10px] text-slate-500">thắng {pctPlain(s.hitRate, 0)} · quá khứ {pct(s.meanBacktestNet, 2)}</p></div>
-        )) : <div className="col-span-2 rounded-md border border-white/[0.07] px-2 py-1.5 text-[10.5px] text-slate-500">Chưa có lần nào được chấm. Kết quả thật chỉ có ý nghĩa sau nhiều mùa; so trung bình thật với trung bình quá khứ để thấy thống kê có giữ được ngoài mẫu hay không.</div>}
+          <div key={w} className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">{w.toUpperCase()} · {s.n} lần</p><p className={`font-mono text-[14px] font-bold ${s.meanNet >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{pct(s.meanNet, 2)}</p><p className="text-[11px] text-slate-500">thắng {pctPlain(s.hitRate, 0)} · quá khứ {pct(s.meanBacktestNet, 2)}</p></div>
+        )) : <div className="col-span-2 rounded-md border border-white/[0.07] px-2 py-1.5 text-[11px] text-slate-500">Chưa có lần nào được chấm. Kết quả thật chỉ có ý nghĩa sau nhiều mùa; so trung bình thật với trung bình quá khứ để thấy thống kê có giữ được ngoài mẫu hay không.</div>}
       </div>
       <div className="overflow-x-auto rounded-lg border border-white/10">
         <table className="w-full min-w-[720px] text-[11px]" data-testid="season-ledger-table">
-          <thead><tr className="border-b border-white/10 text-right text-[10px] uppercase text-slate-500">
+          <thead><tr className="border-b border-white/10 text-right text-[11px] uppercase text-slate-500">
             <th className="px-2 py-1.5 text-left">Mã</th><th className="px-2 py-1.5 text-left">Kỳ</th><th className="px-2 py-1.5 text-left">Cửa sổ</th><th className="px-2 py-1.5">Lúc ghi</th><th className="px-2 py-1.5">Quá khứ (ròng · q)</th><th className="px-2 py-1.5">Dự kiến</th><th className="px-2 py-1.5">Kết quả thật (ròng)</th>
           </tr></thead>
           <tbody>
@@ -223,8 +223,8 @@ export function SeasonLedgerView({ onOpen }: { onOpen: (t: string) => void }) {
                 <td className="px-2 py-1 text-left"><button type="button" onClick={() => onOpen(e.t)} className="font-bold text-cf-primary hover:text-q-accent-strong">{e.t}</button></td>
                 <td className="px-2 py-1 text-left text-slate-300">{e.quarter}</td>
                 <td className="px-2 py-1 text-left font-sans text-slate-300">{e.label}</td>
-                <td className="px-2 py-1"><span className={`rounded border px-1 font-sans text-[10px] font-bold ${STATUS_UI[e.status].cls}`}>{STATUS_UI[e.status].t}</span><span className="ml-1 text-[10px] text-slate-500">{dmy(e.recordedAt).slice(0, 5)}</span></td>
-                <td className="px-2 py-1 text-slate-300">{pct(e.backtest.net, 1)} · {num(e.backtest.q, 2)}<span className="font-sans text-[10px] text-slate-500"> · {e.backtest.n} kỳ</span></td>
+                <td className="px-2 py-1"><span className={`rounded border px-1 font-sans text-[11px] font-bold ${STATUS_UI[e.status].cls}`}>{STATUS_UI[e.status].t}</span><span className="ml-1 text-[11px] text-slate-500">{dmy(e.recordedAt).slice(0, 5)}</span></td>
+                <td className="px-2 py-1 text-slate-300">{pct(e.backtest.net, 1)} · {num(e.backtest.q, 2)}<span className="font-sans text-[11px] text-slate-500"> · {e.backtest.n} kỳ</span></td>
                 <td className="px-2 py-1 text-slate-300">{dmy(e.expected)}</td>
                 <td className="px-2 py-1">{resultCell(e)}</td>
               </tr>
@@ -233,7 +233,7 @@ export function SeasonLedgerView({ onOpen }: { onOpen: (t: string) => void }) {
           </tbody>
         </table>
       </div>
-      <p className="text-[10px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>{L.rule} Sổ ghi trước khi biết kết quả và không sửa lại, nên đây là kiểm tra ngoài mẫu thật của thống kê mùa vụ.</p>
+      <p className="text-[11px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>{L.rule} Sổ ghi trước khi biết kết quả và không sửa lại, nên đây là kiểm tra ngoài mẫu thật của thống kê mùa vụ.</p>
     </section>
   );
 }

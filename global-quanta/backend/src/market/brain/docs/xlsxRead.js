@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-083) — đọc Excel .xlsx không cần thư viện ngoài: tự đọc mục lục ZIP, giải nén từng phần bằng zlib có trần,
+// Bộ não Obsidian (T-100) — đọc Excel .xlsx không cần thư viện ngoài: tự đọc mục lục ZIP, giải nén từng phần bằng zlib có trần,
 // rồi tách XML của sheet. Vì sao tự viết: exceljs kéo theo unzipper/uuid/glob có lỗ hổng đã biết và hơn 2.000 dòng lockfile;
 // ở đây chỉ cần đọc giá trị ô (không công thức, không định dạng), và tự kiểm được bom nén (zip bomb) trước khi giải nén.
 import zlib from "node:zlib";

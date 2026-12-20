@@ -5,7 +5,11 @@
 //   Nền · mức giá    — vùng củng cố, VCP, pivot, mô hình trên nền + thang hỗ trợ / kháng cự ba khung.
 //   Kiểm định        — trạng thái kiểm định đặt trước MTF-v3 (H1–H6) + sổ thời gian thực M1 (giữ từ v2).
 // Phát lại: tài liệu được tính lại trên trình duyệt bằng CÙNG hàm buildStructure3 của Gateway, chỉ với dữ liệu tới phiên chọn.
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
+import type { Mtf3SpaceInput } from "../../../../lib/ta-command-center/chart/mtf3Space";
+import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
+import type { ExchangePeriodLite } from "../../../../lib/mtf3-vn/types";
 import { ChevronLeft, ChevronRight, History, Layers3 } from "lucide-react";
 import type { Structure3Doc, Tf3 } from "../../../../hooks/useStructure3";
 import type { StructureMomentumStats } from "../../../../hooks/useStructure";
@@ -16,8 +20,19 @@ import StructureFrames, { STAGE_STYLE } from "./StructureFrames";
 import ElliottConfluence from "./ElliottConfluence";
 import BasePanel from "./BasePanel";
 
+const Mtf3PanelV2 = lazy(() => import("./Mtf3PanelV2"));
+const StructureSpace3D = lazy(async () => {
+  try {
+    return await import("./StructureSpace3D");
+  } catch {
+    return { default: function SpaceLoadError() {
+      return <p role="alert" style={{ fontSize: 12, color: "var(--q-text-2)" }}>Không tải được mô phỏng 3D. Hãy tải lại trang để thử lại.</p>;
+    } };
+  }
+});
+
 export interface ReplayControl { index: number | null; min: number; max: number; date: string | null; available: boolean; onChange: (i: number | null) => void }
-type TabKey = "overview" | "trend" | "elliott" | "bases" | "evidence";
+type TabKey = "overview" | "trend" | "elliott" | "bases" | "evidence" | "space3d";
 const TABS: { key: TabKey; label: string }[] = [
   { key: "overview", label: "Tóm tắt" }, { key: "trend", label: "Xu hướng · Dow" }, { key: "elliott", label: "Elliott" }, { key: "bases", label: "Nền · mức giá" }, { key: "evidence", label: "Kiểm định" },
 ];
@@ -25,7 +40,13 @@ const TAB_KEY = "gq:mtf3Tab";
 const TF_NAME: Record<Tf3, string> = { D: "Ngày", W: "Tuần", M: "Tháng" };
 const price = (x: number | null | undefined) => (x == null ? "—" : x.toLocaleString("vi-VN", { maximumFractionDigits: x < 100 ? 2 : 0 }));
 const pctS = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2).replace(".", ",")}%`);
-const readTab = (): TabKey => { try { const v = localStorage.getItem(TAB_KEY); return TABS.some((t) => t.key === v) ? (v as TabKey) : "overview"; } catch { return "overview"; } };
+const readTab = (): TabKey => {
+  try {
+    const v = localStorage.getItem(TAB_KEY);
+    if (v === "space3d") return v;
+    return TABS.some((t) => t.key === v) ? (v as TabKey) : "overview";
+  } catch { return "overview"; }
+};
 
 /** Thanh phát lại: chọn phiên trong quá khứ, cấu trúc tính lại chỉ với dữ liệu tới phiên đó (không nhìn trước). */
 export function ReplayBar({ r }: { r: ReplayControl }) {
@@ -114,14 +135,44 @@ export interface Mtf3PanelProps {
   doc?: Structure3Doc; isLoading?: boolean; error?: Error;
   mode: StructureMode; onModeChange: (m: StructureMode) => void;
   replay?: ReplayControl; momentum?: StructureMomentumStats | null;
+  dailyBars?: Mtf3SpaceInput["dailyBars"];
+  dailyPriceBasis?: Mtf3SpaceInput["dailyPriceBasis"];
+  replayDate?: Mtf3SpaceInput["replayDate"];
+  onJumpDate?: (date: string) => void;
+  dailyLastPartial?: boolean;
+  /** T-093: dữ liệu bổ sung cho Cấu trúc MTF v2 (chỉ dùng khi cờ mtf3PanelV2 bật). */
+  benchmarkBars?: readonly OhlcvBar[] | null;
+  exchange?: string | null;
+  exchangeHistory?: readonly ExchangePeriodLite[];
 }
 
-export default function Mtf3Panel({ doc, isLoading, error, mode, onModeChange, replay, momentum = null }: Mtf3PanelProps) {
-  const [tab, setTabState] = useState<TabKey>(readTab);
+export default function Mtf3Panel({
+  doc, isLoading, error, mode, onModeChange, replay, momentum = null,
+  dailyBars, dailyPriceBasis, replayDate, onJumpDate, dailyLastPartial, benchmarkBars, exchange, exchangeHistory,
+}: Mtf3PanelProps) {
+  const features = useMarketFeatures();
+  const spaceEnabled = features.mtf3Space3d === true;
+  const v2Enabled = features.mtf3PanelV2 === true;
+  const [savedTab, setTabState] = useState<TabKey>(readTab);
+  const tab: TabKey = savedTab === "space3d" && !spaceEnabled ? "overview" : savedTab;
   const setTab = (t: TabKey) => { setTabState(t); try { localStorage.setItem(TAB_KEY, t); } catch { /* bỏ qua */ } };
   if (error) return <div className="rounded-xl p-3 text-[11px] text-rose-300" style={{ background: "rgba(2,6,15,0.5)", border: "1px solid rgba(255,0,85,0.2)" }}>Không tải được cấu trúc: {error.message}</div>;
   if (!doc) return <div className="rounded-xl p-3 text-[11px] text-slate-400" style={{ background: "rgba(2,6,15,0.5)", border: "1px solid rgba(148,163,184,0.1)" }} data-testid="structure-loading">{isLoading ? "Đang phân tích cấu trúc Ngày · Tuần · Tháng…" : "Chưa có dữ liệu cấu trúc."}</div>;
+  if (v2Enabled) {
+    return (
+      <Suspense fallback={<div role="status" aria-busy="true" data-testid="mtf3-v2-loading" className="rounded-xl p-3 text-[11px] text-slate-400">Đang tải bảng cấu trúc…</div>}>
+        <Mtf3PanelV2 doc={doc} mode={mode} onModeChange={onModeChange} replay={replay} momentum={momentum} dailyBars={dailyBars} dailyPriceBasis={dailyPriceBasis}
+          replayDate={replayDate} onJumpDate={onJumpDate} dailyLastPartial={dailyLastPartial} benchmarkBars={benchmarkBars} exchange={exchange} exchangeHistory={exchangeHistory} />
+      </Suspense>
+    );
+  }
   const replaying = replay?.index != null;
+  const sliderDate = replaying && (replay?.available !== false || replayDate === undefined)
+    ? replay?.date ?? ""
+    : null;
+  const spaceReplayDate = replayDate == null
+    ? sliderDate
+    : sliderDate == null || replayDate <= sliderDate ? replayDate : sliderDate;
   return (
     <div className="space-y-2 rounded-xl p-2.5" style={{ background: "linear-gradient(180deg, rgba(34,211,238,0.05), rgba(2,6,15,0.35))", border: "1px solid rgba(34,211,238,0.14)" }} data-testid="structure-panel">
       <header className="flex flex-wrap items-center gap-1.5">
@@ -144,8 +195,41 @@ export default function Mtf3Panel({ doc, isLoading, error, mode, onModeChange, r
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} data-testid={`mtf3-tab-${t.key}`}
             className={`px-2.5 py-1 rounded-md text-[10.5px] font-bold transition ${tab === t.key ? "bg-q-accent/15 text-q-accent-strong" : "text-slate-400 hover:text-slate-200"}`}>{t.label}</button>
         ))}
+        {spaceEnabled && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "space3d"}
+            data-testid="mtf3-tab-space3d"
+            onClick={() => setTab("space3d")}
+            style={{
+              padding: "5px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600,
+              color: tab === "space3d" ? "var(--q-text)" : "var(--q-text-2)",
+              background: tab === "space3d" ? "var(--q-surface-3)" : "transparent",
+              boxShadow: tab === "space3d" ? "inset 0 -2px 0 var(--q-accent)" : undefined,
+            }}
+          >Mô phỏng 3D</button>
+        )}
       </div>
       <div role="tabpanel">
+        {spaceEnabled && tab === "space3d" && (
+          <Suspense fallback={
+            <div role="status" aria-busy="true" data-testid="mtf3-space-loading"
+              style={{ minHeight: 300, display: "grid", placeItems: "center", fontSize: 12, color: "var(--q-text-2)", background: "var(--q-surface-2)", borderRadius: 8 }}>
+              Đang tải mô phỏng 3D cấu trúc…
+            </div>
+          }>
+            <StructureSpace3D
+              key={doc.symbol}
+              doc={doc}
+              dailyBars={dailyBars}
+              dailyPriceBasis={dailyPriceBasis}
+              dailyLastPartial={dailyLastPartial}
+              replayDate={spaceReplayDate}
+              onJumpDate={onJumpDate}
+            />
+          </Suspense>
+        )}
         {tab === "overview" && <Overview doc={doc} />}
         {tab === "trend" && (
           <div className="space-y-2">

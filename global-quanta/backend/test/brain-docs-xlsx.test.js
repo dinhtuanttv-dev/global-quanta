@@ -1,4 +1,4 @@
-// Bộ não Obsidian T-083: đọc Excel .xlsx không thư viện ngoài (ZIP + XML), chặn macro / bom nén / .xls đời cũ.
+// Bộ não Obsidian T-100: đọc Excel .xlsx không thư viện ngoài (ZIP + XML), chặn macro / bom nén / .xls đời cũ.
 import test from "node:test";
 import assert from "node:assert/strict";
 import zlib from "node:zlib";

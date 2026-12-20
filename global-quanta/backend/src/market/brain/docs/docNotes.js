@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-082) — kết quả chuyển đổi → các thẻ Markdown trong 60-Tai-lieu/<năm>/.
+// Bộ não Obsidian (T-099) — kết quả chuyển đổi → các thẻ Markdown trong 60-Tai-lieu/<năm>/.
 // Mỗi trang PDF / mỗi khúc bảng là một mục "## …" để Thủ thư (BM25 theo mục) và brain_search tìm được từng đoạn,
 // mục dài cắt thành khúc ≤ sectionChars. Thẻ lớn hơn partBytes tách "phần 2", "phần 3" (trần ghi chú của kho là 256 KB).
 import { BRAIN_ROOT, EVIDENCE, frontmatter, link, safeNodeName, table, vnNum, ddmmyyyy } from "../md.js";

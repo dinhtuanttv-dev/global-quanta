@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-082, FEATURE_BRAIN_DOCS) — /api/brain/docs: tải tài liệu dự án lên bộ não. Tắt = không có route (404 như main).
+// Bộ não Obsidian (T-099, FEATURE_BRAIN_DOCS) — /api/brain/docs: tải tài liệu dự án lên bộ não. Tắt = không có route (404 như main).
 //   GET    /api/brain/docs/me        đăng nhập: { userId, canUpload, kinds, limits }
 //   GET    /api/brain/docs           đăng nhập: danh sách tài liệu + dung lượng
 //   GET    /api/brain/docs/:id       đăng nhập: một tài liệu (kèm các thẻ đã ghi)

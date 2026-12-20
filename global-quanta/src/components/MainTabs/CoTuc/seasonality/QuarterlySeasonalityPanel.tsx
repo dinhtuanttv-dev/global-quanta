@@ -24,17 +24,17 @@ export function QuarterCard({ data }: { data: QuarterCardData }) {
   const { quarter, stats, paths, todayOffset, loading, errorMessage } = data;
   const rp = stats?.reactionProbability ?? null;
   return (
-    <div data-testid={`quarter-card-${quarter}`} className="rounded-lg p-2.5 bg-white/[0.02] border border-white/5 [&_p]:!text-[10.5px] [&_label]:!text-[10.5px]" style={{ borderTop: `2px solid ${QUARTER_COLOR[quarter]}` }}>
+    <div data-testid={`quarter-card-${quarter}`} className="rounded-lg p-2.5 bg-white/[0.02] border border-white/5 [&_p]:!text-[11px] [&_label]:!text-[11px]" style={{ borderTop: `2px solid ${QUARTER_COLOR[quarter]}` }}>
       <h4 className="text-[11.5px] font-semibold mb-1" style={{ color: QUARTER_COLOR[quarter] }}>
         Quý {quarter}{' '}
-        <span data-testid={`quarter-prob-${quarter}`} className="font-normal text-[10px] text-slate-400">
+        <span data-testid={`quarter-prob-${quarter}`} className="font-normal text-[11px] text-slate-400">
           {rp ? `· P(phản ứng dương) ${pct(rp.mean)} (CI${Math.round(rp.level * 100)}: ${pct(rp.ci[0])}–${pct(rp.ci[1])})` : '· chưa đủ bằng chứng thống kê'}
         </span>
       </h4>
       {loading ? (
-        <p role="status" data-testid={`quarter-loading-${quarter}`} className="text-[10.5px] text-slate-500">Đang tải…</p>
+        <p role="status" data-testid={`quarter-loading-${quarter}`} className="text-[11px] text-slate-500">Đang tải…</p>
       ) : errorMessage ? (
-        <p role="alert" data-testid={`quarter-error-${quarter}`} className="text-[10.5px] text-rose-300">Không tải được: {errorMessage}</p>
+        <p role="alert" data-testid={`quarter-error-${quarter}`} className="text-[11px] text-rose-300">Không tải được: {errorMessage}</p>
       ) : (
         <CycleTimeline stats={stats} paths={paths} todayOffset={todayOffset} eventLabel="công bố" hideWindowTable />
       )}
