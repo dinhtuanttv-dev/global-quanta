@@ -48,7 +48,7 @@ export function alertsForScenario(sc: EwScenario, ticker: string, tf: string): O
   ];
 }
 
-function FollowButton({ sc, ticker, tf }: { sc: EwScenario; ticker: string; tf: string }) {
+export function FollowButton({ sc, ticker, tf }: { sc: EwScenario; ticker: string; tf: string }) {
   const { data, save } = useElliottAlerts();
   if (!data || sc.provisional) return null;
   const want = alertsForScenario(sc, ticker, tf);
@@ -68,7 +68,7 @@ function FollowButton({ sc, ticker, tf }: { sc: EwScenario; ticker: string; tf: 
   );
 }
 
-function RuleBlock({ n, title }: { n: WaveNode; title: string }) {
+export function RuleBlock({ n, title }: { n: WaveNode; title: string }) {
   return (
     <div className="space-y-0.5">
       <p className="text-[11px] text-slate-200"><span className="text-slate-400">{title}:</span> <b className="text-amber-300">{n.pattern}</b> {n.pattern ? PATTERN_NAME[n.pattern] : ""} {n.complete ? "" : "(đang hình thành)"}</p>
@@ -85,7 +85,7 @@ function RuleBlock({ n, title }: { n: WaveNode; title: string }) {
 
 interface LedgerRow { scenario: EwScenario; loggedAt: string; state: keyof typeof STATE_LABEL; outcome: string | null }
 
-function SymbolLedger({ ticker }: { ticker: string }) {
+export function SymbolLedger({ ticker }: { ticker: string }) {
   const { data } = useSWR<{ rows: LedgerRow[] } | null>(isMarketGatewayEnabled() ? ["elliott-ledger", ticker] : null,
     () => fetchMarketJson<{ rows: LedgerRow[] }>("/api/market/elliott/ledger", { symbol: ticker }).catch(() => null), { revalidateOnFocus: false });
   if (!data?.rows.length) return <p className="text-[11px] text-slate-500">Sổ chưa có kịch bản của {ticker} (ghi sổ mỗi phiên sau 16:10).</p>;
@@ -101,7 +101,7 @@ function SymbolLedger({ ticker }: { ticker: string }) {
   );
 }
 
-function BacktestTable() {
+export function BacktestTable() {
   const b = EP5_BACKTEST;
   const pct = (v: number | null) => (v == null ? "—" : `${(v * 100).toFixed(1).replace(".", ",")}%`);
   return (
@@ -142,7 +142,7 @@ interface Props {
 }
 
 /** Khung v3 (Tuần / Ngày / khung trong ngày) — chỉ còn để đối chiếu ở tab Theo sách. */
-function V3Frames({ frames }: { frames: { tag: string; t: WaveTree | null }[] }) {
+export function V3Frames({ frames }: { frames: { tag: string; t: WaveTree | null }[] }) {
   return (
     <div className="space-y-1" data-testid="elliott-v3-frames">
       {frames.map((f) => (
