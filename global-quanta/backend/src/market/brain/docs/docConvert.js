@@ -1,6 +1,9 @@
-// Bộ não Obsidian (T-082) — nhận dạng và chuyển tài liệu tải lên thành văn bản có cấu trúc (chưa ghi gì).
+// Bộ não Obsidian (T-099) — nhận dạng và chuyển tài liệu tải lên thành văn bản có cấu trúc (chưa ghi gì).
 // Nhận dạng bằng byte đầu, không tin đuôi tệp. PDF: chữ từng trang qua pdfjs-dist (đã có trong dự án, eval tắt).
-// CSV: bộ tách RFC 4180 tự viết, tự đoán dấu phân cách. Excel ở T-083. Nội dung tài liệu là dữ liệu, không bao giờ là chỉ dẫn.
+// CSV: bộ tách RFC 4180 tự viết, tự đoán dấu phân cách. Excel (T-100): xlsxRead.js, không thư viện ngoài, có trần giải nén.
+// Nội dung tài liệu là dữ liệu, không bao giờ là chỉ dẫn.
+
+import { readXlsx, XlsxError, XLSX_LIMITS } from "./xlsxRead.js";
 
 export const DOC_LIMITS = Object.freeze({
   maxBytes: 20 * 1024 * 1024, // một tệp
@@ -11,7 +14,11 @@ export const DOC_LIMITS = Object.freeze({
   convertTimeoutMs: 90_000,
 });
 
-export const DOC_KINDS = Object.freeze({ pdf: { label: "PDF", ext: "pdf", mime: "application/pdf" }, csv: { label: "CSV", ext: "csv", mime: "text/csv; charset=utf-8" } });
+export const DOC_KINDS = Object.freeze({
+  pdf: { label: "PDF", ext: "pdf", mime: "application/pdf" },
+  csv: { label: "CSV", ext: "csv", mime: "text/csv; charset=utf-8" },
+  xlsx: { label: "Excel", ext: "xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+});
 
 export class DocError extends Error {
   constructor(code, vi, status = 400) { super(vi); this.code = code; this.status = status; }
@@ -26,13 +33,16 @@ export function sniffKind(buf, fileName = "") {
   if (buf.subarray(0, 5).toString("latin1") === "%PDF-") return "pdf";
   if (isZip(buf)) {
     if (/\.xlsm$/.test(name)) throw new DocError("macro", "Không nhận tệp Excel có macro (.xlsm). Lưu lại thành .xlsx.");
-    throw new DocError("xlsx_later", "Chưa đọc được Excel. Lưu thành CSV (UTF-8) rồi tải lên.", 415);
+    if (/\.xlsx$/.test(name) || !name) return "xlsx";
+    if (/\.xls$/.test(name)) throw new DocError("xls_old", "Chưa đọc Excel đời cũ (.xls). Lưu lại thành .xlsx hoặc CSV.", 415);
+    throw new DocError("unsupported", "Chỉ nhận PDF, Excel (.xlsx) và CSV.", 415);
   }
+  if (buf.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))) throw new DocError("xls_old", "Chưa đọc Excel đời cũ (.xls). Lưu lại thành .xlsx hoặc CSV.", 415);
   if (/\.(csv|tsv|txt)$/.test(name) || !name) {
     if (buf.subarray(0, 4096).includes(0)) throw new DocError("binary", "Tệp không phải văn bản.", 415);
     return "csv";
   }
-  throw new DocError("unsupported", "Chỉ nhận PDF và CSV.", 415);
+  throw new DocError("unsupported", "Chỉ nhận PDF, Excel (.xlsx) và CSV.", 415);
 }
 
 /** UTF-8 (bỏ BOM). Ném nếu có nhiều ký tự lỗi (thường là tệp Windows-1258 / ANSI). */
@@ -125,6 +135,22 @@ export async function convertDoc(buf, fileName, { limits = DOC_LIMITS } = {}) {
     if (r.truncatedPages) warnings.push(`Chỉ đọc ${limits.maxPdfPages}/${r.numPages} trang đầu.`);
     if (r.needsOcr) warnings.push("PDF gần như không có chữ (có thể là bản chụp): cần OCR, chưa đọc được nội dung.");
     return { kind, sections: r.pages.map((text, i) => ({ heading: `Trang ${i + 1}`, text })), stats: { pages: r.numPages, chars: r.chars }, needsOcr: r.needsOcr, warnings };
+  }
+  if (kind === "xlsx") {
+    let r;
+    try { r = readXlsx(buf); } catch (e) { if (e instanceof XlsxError) throw new DocError(e.code, e.message, e.code === "zip_bomb" ? 413 : 400); throw e; }
+    const sections = [], warnings = [];
+    let rowsTotal = 0;
+    for (const sh of r.sheets) {
+      if (!sh.rows.length) { warnings.push(`Sheet "${sh.name}" trống.`); continue; }
+      const [head, ...body] = sh.rows;
+      rowsTotal += body.length;
+      sections.push({ heading: `Sheet ${sh.name}`, table: { head, rows: body, totalRows: body.length, totalCols: Math.max(...sh.rows.map((x) => x.length)) } });
+      if (sh.truncated) warnings.push(`Sheet "${sh.name}" chỉ đọc ${XLSX_LIMITS.maxCellsPerSheet.toLocaleString("vi-VN")} ô đầu.`);
+    }
+    if (r.totalSheets > r.sheets.length) warnings.push(`Chỉ đọc ${r.sheets.length}/${r.totalSheets} sheet đầu.`);
+    if (!sections.length) throw new DocError("empty", "Tệp Excel không có dữ liệu.");
+    return { kind, sections, stats: { rows: rowsTotal, sheets: sections.length }, needsOcr: false, warnings };
   }
   const text = decodeText(buf);
   const { rows, delimiter, truncated } = parseCsv(text, { maxRows: limits.maxCsvRows, maxCols: limits.maxCsvCols });

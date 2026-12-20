@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-082, FEATURE_BRAIN_DOCS) — kho BẢN GỐC của tài liệu tải lên.
+// Bộ não Obsidian (T-099, FEATURE_BRAIN_DOCS) — kho BẢN GỐC của tài liệu tải lên.
 // Vì sao tách khỏi kho ghi chú: kho ghi chú chỉ giữ Markdown (đồng bộ GitHub, MCPVault đọc được); tệp nhị phân nằm riêng ở đây.
 // Giao diện nhỏ (put / get / remove / list / usage) để sau này thay bằng Supabase Storage hay S3 mà không đổi docService.
 // Bố cục trên đĩa: <dir>/<id>/original.<ext> + <dir>/<id>/meta.json. Không có thư mục (chạy local / test) → giữ trong bộ nhớ.

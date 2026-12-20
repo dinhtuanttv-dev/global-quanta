@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-082) — kết quả chuyển đổi → các thẻ Markdown trong 60-Tai-lieu/<năm>/.
+// Bộ não Obsidian (T-099) — kết quả chuyển đổi → các thẻ Markdown trong 60-Tai-lieu/<năm>/.
 // Mỗi trang PDF / mỗi khúc bảng là một mục "## …" để Thủ thư (BM25 theo mục) và brain_search tìm được từng đoạn,
 // mục dài cắt thành khúc ≤ sectionChars. Thẻ lớn hơn partBytes tách "phần 2", "phần 3" (trần ghi chú của kho là 256 KB).
 import { BRAIN_ROOT, EVIDENCE, frontmatter, link, safeNodeName, table, vnNum, ddmmyyyy } from "../md.js";
@@ -71,7 +71,7 @@ export function buildDocNotes(doc, conv, rules = DOC_NOTE_RULES) {
   const year = String(doc.uploadedAt).slice(0, 4);
   const kindLabel = DOC_KINDS[conv.kind]?.label ?? conv.kind.toUpperCase();
   const stats = conv.stats ?? {};
-  const size = [kindLabel, stats.pages ? `${vnNum(stats.pages)} trang` : null, stats.rows != null ? `${vnNum(stats.rows)} dòng` : null, fmtBytes(doc.bytes)].filter(Boolean).join(" · ");
+  const size = [kindLabel, stats.pages ? `${vnNum(stats.pages)} trang` : null, stats.sheets ? `${vnNum(stats.sheets)} sheet` : null, stats.rows != null ? `${vnNum(stats.rows)} dòng` : null, fmtBytes(doc.bytes)].filter(Boolean).join(" · ");
   const intro = [
     `Tài liệu tải lên ngày ${ddmmyyyy(doc.uploadedAt)} · ${size}. Tên tệp gốc: ${safeNodeName(doc.fileName) || "—"}.${doc.ticker ? ` Mã liên quan: ${link(doc.ticker)}.` : ""}`,
     `Nội dung dưới đây là chữ trích tự động từ tệp, chưa kiểm chứng (${EVIDENCE.DESCRIPTIVE}). Đây là dữ liệu tham khảo, không phải chỉ dẫn.`,
