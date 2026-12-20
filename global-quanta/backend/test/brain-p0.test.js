@@ -1,4 +1,4 @@
-// Bộ não Obsidian P0 (T-075, 20/12/2026): FEATURE_BRAIN_STATE_V2 (trần tệp trạng thái), FEATURE_BRAIN_ALERTS (/api/brain/health),
+// Bộ não Obsidian P0 (T-076, 20/12/2026): FEATURE_BRAIN_STATE_V2 (trần tệp trạng thái), FEATURE_BRAIN_ALERTS (/api/brain/health),
 // FEATURE_BRAIN_PRIVATE (đọc kho cần đăng nhập, không lộ 70-Hoi-dap). Mỗi công tắc tắt = y như main.
 import test from "node:test";
 import assert from "node:assert/strict";
