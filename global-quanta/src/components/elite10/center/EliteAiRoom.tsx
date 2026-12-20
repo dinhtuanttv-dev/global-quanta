@@ -244,7 +244,7 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
       <summary>Công cụ phiên · tranh luận, bản tin, hỏi đáp và Obsidian</summary>
       <button type="button" className="small-link eb-tools-return" onClick={returnToWorkspace}>↑ Về đầu Phòng họp AI</button>
       <div className="tw-scope space-y-3 text-slate-200">
-      <ObsidianBar desk={desk} unsaved={unsaved} />
+      <ObsidianBar desk={desk} unsaved={unsaved} docs={features.brainDocs} />
       <section className="rounded-lg border border-white/10 bg-q-surface p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-100">Tranh luận có trọng tài</h4>
