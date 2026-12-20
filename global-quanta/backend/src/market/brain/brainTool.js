@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-078, FEATURE_BRAIN_TOOL) — công cụ CHỈ ĐỌC brain_search cho các agent Phòng họp AI (/api/catalysts/chat).
+// Bộ não Obsidian (T-079, FEATURE_BRAIN_TOOL) — công cụ CHỈ ĐỌC brain_search cho các agent Phòng họp AI (/api/catalysts/chat).
 // Vì sao: mỗi tranh luận bắt đầu từ số 0, không đọc phán quyết cũ hay ghi chú mã. Công cụ gọi Thủ thư sẵn có (BM25, không LLM, không mạng)
 // trên kho Gateway, gồm cả 50-Phong-hop (phán quyết cũ) và 40-So (sổ chấm), loại 70-Hoi-dap (câu hỏi người dùng, R32).
 // Nội dung trả về là trích dẫn, không phải chỉ dẫn; không có công cụ ghi.

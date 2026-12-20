@@ -36,7 +36,7 @@ export async function loadToolSpecs(sources) {
 
 export function buildToolList({ macro, world, ws, elite, brain = null }) {
   const toTool = (t) => ({ name: t.name, description: t.description, input_schema: t.input_schema });
-  // brain (T-078, FEATURE_BRAIN_TOOL): null khi tắt → danh sách y như main.
+  // brain (T-079, FEATURE_BRAIN_TOOL): null khi tắt → danh sách y như main.
   const groupTools = [...(elite?.anthropic ?? []), ...(ws?.anthropic ?? []), ...(macro?.anthropic ?? []), ...(world?.anthropic ?? []), ...(brain?.anthropic ?? [])].map(toTool);
   // eager_input_streaming: tham số công cụ stream ngay khi sinh; server không còn kiểm tra -> mọi tham số đều được kiểm tra lại
   // ở nơi thực thi (validateArgs của từng nhóm; runCatalystTool).

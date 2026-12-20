@@ -489,7 +489,7 @@ const getCatalystChat = () => (catalystChat ??= createCatalystChat({
   sources: {
     macro: () => getMacroService().toolSpecs(), world: () => getWorldService().toolSpecs(),
     ws: () => getWsChatTools().specs(), elite: () => getEliteChatTools().specs(),
-    brain: () => getBrainTool().specs(), // T-078 FEATURE_BRAIN_TOOL: null khi tắt
+    brain: () => getBrainTool().specs(), // T-079 FEATURE_BRAIN_TOOL: null khi tắt
   },
   run: {
     macro: (n, a) => getMacroService().runTool(n, a), world: (n, a) => getWorldService().runTool(n, a),
@@ -600,7 +600,7 @@ function getBrainQa() { return (brainQa ??= createQaRecorder({ getVault: getBrai
 // T-078 FEATURE_BRAIN_INDEX: một Thủ thư dùng chung (Thần Đèn + dựng sẵn sau lượt Ghi chép); tắt = dựng lại toàn bộ như main.
 let brainLibrarian = null;
 const getBrainLibrarian = () => (brainLibrarian ??= createLibrarian({ getVault: () => getBrainVault(), incremental: () => brainFeatures()?.brainIndex === true }));
-// T-078 FEATURE_BRAIN_TOOL: brain_search chỉ đọc cho agent Phòng họp (đọc cả 50-Phong-hop, loại 70-Hoi-dap).
+// T-079 FEATURE_BRAIN_TOOL: brain_search chỉ đọc cho agent Phòng họp (đọc cả 50-Phong-hop, loại 70-Hoi-dap).
 let brainTool = null;
 const getBrainTool = () => (brainTool ??= createBrainTool({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainTool === true, incremental: () => brainFeatures()?.brainIndex === true }));
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.

@@ -1,4 +1,4 @@
-// Bộ não Obsidian T-078 (FEATURE_BRAIN_TOOL): brain_search chỉ đọc cho agent Phòng họp AI qua /api/catalysts/chat.
+// Bộ não Obsidian T-079 (FEATURE_BRAIN_TOOL): brain_search chỉ đọc cho agent Phòng họp AI qua /api/catalysts/chat.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createVault } from "../src/market/brain/vault.js";
