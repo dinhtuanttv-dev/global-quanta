@@ -71,7 +71,7 @@ export function buildDocNotes(doc, conv, rules = DOC_NOTE_RULES) {
   const year = String(doc.uploadedAt).slice(0, 4);
   const kindLabel = DOC_KINDS[conv.kind]?.label ?? conv.kind.toUpperCase();
   const stats = conv.stats ?? {};
-  const size = [kindLabel, stats.pages ? `${vnNum(stats.pages)} trang` : null, stats.rows != null ? `${vnNum(stats.rows)} dòng` : null, fmtBytes(doc.bytes)].filter(Boolean).join(" · ");
+  const size = [kindLabel, stats.pages ? `${vnNum(stats.pages)} trang` : null, stats.sheets ? `${vnNum(stats.sheets)} sheet` : null, stats.rows != null ? `${vnNum(stats.rows)} dòng` : null, fmtBytes(doc.bytes)].filter(Boolean).join(" · ");
   const intro = [
     `Tài liệu tải lên ngày ${ddmmyyyy(doc.uploadedAt)} · ${size}. Tên tệp gốc: ${safeNodeName(doc.fileName) || "—"}.${doc.ticker ? ` Mã liên quan: ${link(doc.ticker)}.` : ""}`,
     `Nội dung dưới đây là chữ trích tự động từ tệp, chưa kiểm chứng (${EVIDENCE.DESCRIPTIVE}). Đây là dữ liệu tham khảo, không phải chỉ dẫn.`,

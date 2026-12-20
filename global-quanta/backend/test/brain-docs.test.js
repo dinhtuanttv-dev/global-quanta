@@ -45,7 +45,8 @@ test("Nhận dạng bằng byte đầu, không tin đuôi tệp; chặn macro, n
   assert.equal(sniffKind(makePdf(["A"]), "bao-cao.csv"), "pdf");
   assert.equal(sniffKind(Buffer.from("a,b\n1,2"), "x.csv"), "csv");
   assert.throws(() => sniffKind(Buffer.from([0x50, 0x4b, 3, 4, 0]), "a.xlsm"), (e) => e instanceof DocError && e.code === "macro");
-  assert.throws(() => sniffKind(Buffer.from([0x50, 0x4b, 3, 4, 0]), "a.xlsx"), (e) => e.code === "xlsx_later" && e.status === 415);
+  assert.equal(sniffKind(Buffer.from([0x50, 0x4b, 3, 4, 0]), "a.xlsx"), "xlsx");
+  assert.throws(() => sniffKind(Buffer.from([0x50, 0x4b, 3, 4, 0]), "a.docx"), (e) => e.code === "unsupported" && e.status === 415);
   assert.throws(() => sniffKind(Buffer.from([1, 0, 2]), "a.csv"), (e) => e.code === "binary");
   assert.throws(() => sniffKind(Buffer.from("x"), "a.exe"), (e) => e.code === "unsupported");
   assert.throws(() => decodeText(Buffer.from(Array(200).fill(0xe0))), (e) => e.code === "encoding");
@@ -179,7 +180,7 @@ test("Route: tắt = 404; khách đọc được danh sách nhưng không tải 
     assert.equal((await post(s.base, CSV_VN, null)).status, 401);
     assert.equal((await post(s.base, CSV_VN, "Bearer guest")).status, 403);
     const me = await (await fetch(`${s.base}/docs/me`, { headers: { authorization: "Bearer guest" } })).json();
-    assert.equal(me.canUpload, false); assert.deepEqual(me.kinds, ["pdf", "csv"]);
+    assert.equal(me.canUpload, false); assert.deepEqual(me.kinds, ["pdf", "csv", "xlsx"]);
     const up = await post(s.base, CSV_VN, "Bearer owner", "Kết quả Q3.csv", "?title=KQKD%20Q3&ticker=VPL");
     assert.equal(up.status, 201);
     const { doc } = await up.json();
