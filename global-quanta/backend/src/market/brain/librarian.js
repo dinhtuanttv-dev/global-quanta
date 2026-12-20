@@ -5,7 +5,8 @@ import { BRAIN_ROOT, EVIDENCE } from "./md.js";
 export const LIBRARIAN = Object.freeze({ k1: 1.2, b: 0.75, minScore: 2.2, maxPassageChars: 1600, oldSessionPenalty: 0.5, tickerBoost: 3, minCoverage: 2 / 3, staleDays: 7 });
 /** Gợi ý loại ghi chú — để câu "vĩ mô", "sự kiện", "danh mục" tìm đúng thư mục (gắn vào văn bản chỉ mục, không hiển thị). */
 const TYPE_HINT = { "xuc-tac": "vi mo xuc tac tin tuc su kien", nganh: "nganh", ma: "ma co phieu", so: "so ket qua hieu qua", phien: "phien danh muc" };
-const EXCLUDED_DIRS = ["70-Hoi-dap/"];
+// 50-Phong-hop (T-076): lời văn AI của vòng nền không làm nguồn cho câu trả lời Thần Đèn (chỉ brain_search của agent Phòng họp đọc).
+const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/"];
 
 /** Bỏ dấu tiếng Việt, chữ thường (khớp askRouter.fold). */
 export const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();

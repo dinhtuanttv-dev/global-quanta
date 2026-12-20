@@ -3,10 +3,13 @@
 import { BRAIN_GENERATOR, catalystNote, fullPath, hlLedgerNote, mergeHistory, sectorNotes, sessionNote, tickerNote, tickerRowsOf, wishLedgerNote } from "./notes.js";
 import { BRAIN_STATE_FILE } from "./vault.js";
 import { isPointInTime, sessionAfter } from "../genie/wishLedger.js";
+import { arlLedgerNote, roomNote } from "./roomNotes.js";
 
 export const SCRIBE_RULES = Object.freeze({ backfillFrom: "2026-11-12", maxBackfill: 120 });
 
-export function createScribe({ vault, getDecision, getTopbar = async () => null, getCatalysts = async () => null, getWishLedger = async () => null, now = Date.now, log = console, rules = SCRIBE_RULES }) {
+// T-076 FEATURE_BRAIN_ROOM: getRoom() → { records: [{ ticker, record }], ledger } (vòng nền Phòng họp AI + sổ ARL-v1);
+// flags() → { room, private }. room tắt = y như main (không gọi getRoom). private tắt thì ghi chú Phòng họp chỉ có số đếm, không lời văn.
+export function createScribe({ vault, getDecision, getTopbar = async () => null, getCatalysts = async () => null, getWishLedger = async () => null, getRoom = async () => null, flags = () => ({}), now = Date.now, log = console, rules = SCRIBE_RULES }) {
   let running = null, lastRun = null;
 
   async function runOnce() {
@@ -66,11 +69,26 @@ export function createScribe({ vault, getDecision, getTopbar = async () => null,
       if (n) await put(n);
     } catch (e) { log.warn?.(`[brain] sổ điều ước: ${e.message}`); }
 
+    let rooms = 0;
+    const f = flags() ?? {};
+    if (f.room === true) {
+      try {
+        const room = await getRoom();
+        const byId = new Map((room?.ledger?.entries ?? []).map((e) => [e.id, e]));
+        for (const { ticker, record } of room?.records ?? []) {
+          const n = record ? roomNote(ticker, record, { entry: byId.get(`${ticker}|${record.session}`) ?? null, withText: f.private === true }) : null;
+          if (n) { await put(n); rooms++; }
+        }
+        const arl = arlLedgerNote(room?.ledger);
+        if (arl) await put(arl);
+      } catch (e) { log.warn?.(`[brain] Phòng họp: ${e.message}`); }
+    }
+
     if (!state.backfilledAt) state.backfilledAt = new Date(now()).toISOString();
     state.generator = BRAIN_GENERATOR;
     state.lastSession = latest.date;
     await vault.writeJson(BRAIN_STATE_FILE, state);
-    return { ok: true, sessions: done, tickers: touched.size, written, skipped, durationMs: now() - t0 };
+    return { ok: true, sessions: done, tickers: touched.size, written, skipped, durationMs: now() - t0, ...(f.room === true ? { rooms } : {}) };
   }
 
   return {

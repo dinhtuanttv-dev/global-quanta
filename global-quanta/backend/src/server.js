@@ -63,7 +63,7 @@ import { createEliteRouter } from "./routes/elite.js";
 import { createResearchRoomRouter } from "./routes/researchRoom.js";
 import { createResearchRoom } from "./market/elite/researchRoom.js";
 import { loadVolumeAnalysis, getVolumeAnalysis } from "./market/scanner/volumeService.js";
-import { createResearchAutonomy, historicalPrices, selectSessionProjection } from "./market/elite/researchAutonomy.js";
+import { coreTickers, createResearchAutonomy, historicalPrices, selectSessionProjection } from "./market/elite/researchAutonomy.js";
 import { createAiRoomLedger } from "./market/elite/aiRoomLedger.js";
 import { createGenieRouter } from "./routes/genie.js";
 import { createGenieService } from "./market/genie/genieService.js";
@@ -618,6 +618,13 @@ const getBrainScribe = () => (brainScribe ??= createScribe({
   getTopbar: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
   getCatalysts: () => readCatalystSnapshot(getCotucStore(), Date.now()),
   getWishLedger: () => getGenieService().ledger(),
+  // T-076 FEATURE_BRAIN_ROOM: bản vòng nền của các mã lõi phiên mới nhất + sổ ARL-v1 → 50-Phong-hop, 40-So/ARL-v1.
+  getRoom: async () => {
+    const tickers = coreTickers(await getEliteDecision().decision());
+    const records = await Promise.all(tickers.map(async (ticker) => ({ ticker, record: await getResearchAutonomy().read(ticker).catch(() => null) })));
+    return { records, ledger: await getAiRoomLedger().read({ limit: 200 }).catch(() => null) };
+  },
+  flags: () => ({ room: brainFeatures()?.brainRoom === true, private: brainFeatures()?.brainPrivate === true }),
 }));
 // B2: tác nhân Đồng bộ đẩy kho lên repo GitHub riêng (BRAIN_GIT_TOKEN; không có token thì tự tắt). R35: sau lượt ghi chép có ghi chú đổi + mỗi giờ.
 let brainSyncer = null;
