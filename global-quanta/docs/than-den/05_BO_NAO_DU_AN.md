@@ -127,4 +127,4 @@ Mục đích: đưa PDF, CSV, Excel .xlsx (T-083) và báo cáo tài chính vào
 - **Giao diện (T-084):** nút "Tài liệu dự án" trên thanh Obsidian của Phòng họp AI (chỉ khi cờ bật). Chủ dự án chọn hoặc kéo thả tệp, đặt tiêu đề và mã tuỳ chọn, tải bản gốc, xoá hai bước; người khác chỉ xem danh sách.
 - **Xoá:** xoá bản gốc và mọi phần thẻ; lượt đồng bộ sau xoá trên GitHub (lịch sử git vẫn giữ bản cũ của thẻ).
 
-Bật (cần câu cho phép đích danh): gắn volume cho service `gateway` nếu chưa có, đặt `BRAIN_DOCS_OWNERS`, rồi `FEATURE_BRAIN_DOCS=1`, deploy. Lấy userId của bạn ở `GET /api/brain/docs/me` sau khi bật cờ (hoặc từ phiên đăng nhập).
+Bật (cần câu cho phép đích danh), sau khi gộp T-082..T-084: `FEATURE_BRAIN_DOCS=1` rồi deploy; mở Phòng họp AI → Tài liệu dự án, hộp thoại hiện mã tài khoản của bạn; đặt mã đó vào `BRAIN_DOCS_OWNERS` rồi deploy lại. Volume của `gateway` đã có (kho ghi chú báo `persistent: true`), bản gốc nằm cạnh ở `brain-files/`.
