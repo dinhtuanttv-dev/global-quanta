@@ -124,6 +124,7 @@ Mục đích: đưa PDF, CSV, Excel .xlsx (T-083) và báo cáo tài chính vào
 - **Route:** `GET /api/brain/docs/me`, `GET /api/brain/docs`, `GET /api/brain/docs/:id`, `GET /api/brain/docs/:id/file` (chủ), `POST /api/brain/docs` (chủ, thân là tệp thô, tên trong `X-File-Name`), `DELETE /api/brain/docs/:id` (chủ). Chủ dự án = `BRAIN_DOCS_OWNERS` (userId, cách nhau dấu phẩy); chưa đặt thì không ai tải lên được.
 - **Excel (T-083):** `xlsxRead.js` tự đọc mục lục ZIP và XML của sheet, không thư viện ngoài (exceljs kéo theo unzipper/uuid/glob có lỗ hổng đã biết). Đọc giá trị ô (kết quả công thức đã lưu, ngày theo định dạng ô), tối đa 10 sheet, 50.000 ô mỗi sheet; chặn tệp có macro, `.xls` đời cũ, bom nén (tổng giải nén > 100 MB, giải nén từng phần có trần).
 - **Giới hạn:** 20 MB / tệp; PDF đọc 200 trang đầu; CSV 200.000 dòng, 200 cột; 500 tài liệu, 2 GB; 30 tệp / giờ; mỗi lần chuyển một tệp; dừng sau 90 giây. Nhận dạng bằng byte đầu, chặn `.xlsm`, tệp nhị phân, CSV không phải UTF-8.
+- **Giao diện (T-084):** nút "Tài liệu dự án" trên thanh Obsidian của Phòng họp AI (chỉ khi cờ bật). Chủ dự án chọn hoặc kéo thả tệp, đặt tiêu đề và mã tuỳ chọn, tải bản gốc, xoá hai bước; người khác chỉ xem danh sách.
 - **Xoá:** xoá bản gốc và mọi phần thẻ; lượt đồng bộ sau xoá trên GitHub (lịch sử git vẫn giữ bản cũ của thẻ).
 
 Bật (cần câu cho phép đích danh): gắn volume cho service `gateway` nếu chưa có, đặt `BRAIN_DOCS_OWNERS`, rồi `FEATURE_BRAIN_DOCS=1`, deploy. Lấy userId của bạn ở `GET /api/brain/docs/me` sau khi bật cờ (hoặc từ phiên đăng nhập).
