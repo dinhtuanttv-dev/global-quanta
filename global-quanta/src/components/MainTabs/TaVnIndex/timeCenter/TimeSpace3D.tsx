@@ -282,16 +282,15 @@ export function makeTimeSpace(model: TimeCenterModel, range: number) {
     tip: `${context.replay ? "Hồi phát" : "Hôm nay"} · ${context.today}`,
   });
 
-  const xTicks = hi - lo > 120
-    ? [lo, (lo + hi) / 2, hi]
-    : [lo, hi];
+  // Chỉ hai nhãn ngày ở hai đầu: nhãn giữa trùng tiêu đề trục khi xoay mặc định.
+  const xTicks = [lo, hi];
 
   const scene: Scene = {
     items,
     floorY: -1,
     axes: {
       x: {
-        label: "Thời gian",
+        label: "Ngày",
         ticks: xTicks.map(value => ({
           v: x(value),
           text: iso(value).slice(2).replace(/-/g, "/"),
@@ -309,7 +308,7 @@ export function makeTimeSpace(model: TimeCenterModel, range: number) {
         })),
       },
       z: {
-        label: "Khung",
+        label: "",
         ticks: rows.map(row => ({
           v: row.z,
           text: row.frame,
