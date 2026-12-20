@@ -1,4 +1,4 @@
-// Bộ não Obsidian T-076 (FEATURE_BRAIN_ROOM): Phòng họp AI vào kho — 50-Phong-hop từ vòng nền, 40-So/ARL-v1 từ sổ phán quyết.
+// Bộ não Obsidian T-077 (FEATURE_BRAIN_ROOM): Phòng họp AI vào kho — 50-Phong-hop từ vòng nền, 40-So/ARL-v1 từ sổ phán quyết.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

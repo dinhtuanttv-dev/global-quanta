@@ -1,4 +1,4 @@
-# 05 — Obsidian làm bộ não của dự án (T-075..T-080, 20/12/2026)
+# 05 — Obsidian làm bộ não của dự án (T-076..T-081, 20/12/2026)
 
 Nguồn: Doc "Rà soát Obsidian trong Phòng họp AI" (19–20/12/2026, 10 đề xuất P0–P2) và `GET /api/brain/status` trên production lúc ~07:15 ngày 20/12/2026 (giờ VN).
 
@@ -19,30 +19,30 @@ Mọi công tắc nằm trong `backend/src/market/featureFlags.js`, mặc địn
 | Đề xuất | PR | Công tắc | Làm gì |
 |---|---|---|---|
 | P0 kiểm status + đặt token | (không mã) | `BRAIN_GIT_TOKEN` | Mục 4 dưới đây. Bạn tạo token và đặt biến |
-| P0 tệp trạng thái 256 KB | T-075 | `FEATURE_BRAIN_STATE_V2` | `_state/*.json` được tới 8 MB; ghi chú `.md` vẫn 256 KB; status có `stateFiles` |
-| P0 cảnh báo chủ động | T-075 | `FEATURE_BRAIN_ALERTS` | `GET /api/brain/health` (200 ok/warn, 503 fail), log khi mức đổi, workflow `uptime` mở issue mỗi giờ khi 503 |
-| P0 API đọc không cần đăng nhập | T-075 | `FEATURE_BRAIN_PRIVATE` | `/note`, `/list` cần đăng nhập; `70-Hoi-dap` không bao giờ trả qua API |
-| P1 Phòng họp vào kho | T-076 | `FEATURE_BRAIN_ROOM` | `50-Phong-hop/` từ bản phân tích vòng nền (luận điểm đã qua bộ kiểm ref) + `40-So/ARL-v1.md` |
-| P1 lược đồ + tên nút chung | T-079 | `FEATURE_BRAIN_SCHEMA` | Bản xuất trình duyệt: tên nút ngành `ICB xxxx · Tên`, khoá `asOf`/`evidence`, thư mục mặc định ngoài `Global Quanta/` |
-| P1 chỉ mục tăng dần | T-077 | `FEATURE_BRAIN_INDEX` | Chỉ đọc lại ghi chú đổi, dựng sẵn sau lượt Ghi chép |
-| P2 `brain_search` cho agent | T-078 | `FEATURE_BRAIN_TOOL` | Công cụ chỉ đọc cho Phe mua / Phe bán / Trọng tài, loại `70-Hoi-dap` |
-| P2 tìm theo nghĩa | T-077 | `FEATURE_BRAIN_INDEX` | Chưa làm vector (đúng khuyến nghị "chỉ khi BM25 trả thiếu"); đếm số câu trả thiếu trong `stats()` để biết khi nào cần |
-| P2 tài liệu lệch mã | T-080 | — | Tài liệu 01 (740 ký tự), README đề xuất cho repo bộ não, mục này |
+| P0 tệp trạng thái 256 KB | T-076 | `FEATURE_BRAIN_STATE_V2` | `_state/*.json` được tới 8 MB; ghi chú `.md` vẫn 256 KB; status có `stateFiles` |
+| P0 cảnh báo chủ động | T-076 | `FEATURE_BRAIN_ALERTS` | `GET /api/brain/health` (200 ok/warn, 503 fail), log khi mức đổi, workflow `uptime` mở issue mỗi giờ khi 503 |
+| P0 API đọc không cần đăng nhập | T-076 | `FEATURE_BRAIN_PRIVATE` | `/note`, `/list` cần đăng nhập; `70-Hoi-dap` không bao giờ trả qua API |
+| P1 Phòng họp vào kho | T-077 | `FEATURE_BRAIN_ROOM` | `50-Phong-hop/` từ bản phân tích vòng nền (luận điểm đã qua bộ kiểm ref) + `40-So/ARL-v1.md` |
+| P1 lược đồ + tên nút chung | T-080 | `FEATURE_BRAIN_SCHEMA` | Bản xuất trình duyệt: tên nút ngành `ICB xxxx · Tên`, khoá `asOf`/`evidence`, thư mục mặc định ngoài `Global Quanta/` |
+| P1 chỉ mục tăng dần | T-078 | `FEATURE_BRAIN_INDEX` | Chỉ đọc lại ghi chú đổi, dựng sẵn sau lượt Ghi chép |
+| P2 `brain_search` cho agent | T-079 | `FEATURE_BRAIN_TOOL` | Công cụ chỉ đọc cho Phe mua / Phe bán / Trọng tài, loại `70-Hoi-dap` |
+| P2 tìm theo nghĩa | T-078 | `FEATURE_BRAIN_INDEX` | Chưa làm vector (đúng khuyến nghị "chỉ khi BM25 trả thiếu"); đếm số câu trả thiếu trong `stats()` để biết khi nào cần |
+| P2 tài liệu lệch mã | T-081 | — | Tài liệu 01 (740 ký tự), README đề xuất cho repo bộ não, mục này |
 
 ## 3. Thứ tự bật (mỗi bước cần một câu cho phép đích danh)
 
 Chạy từ **gốc repo** (không phải `global-quanta/`). Đặt biến với `--skip-deploys` rồi mới `railway up` một lần.
 
 ```bash
-# Bước A — sau khi gộp PR T-075 và có token (mục 4)
+# Bước A — sau khi gộp PR T-076 và có token (mục 4)
 railway variable set FEATURE_BRAIN_STATE_V2=1 FEATURE_BRAIN_ALERTS=1 FEATURE_BRAIN_PRIVATE=1 --skip-deploys -p fa664c46-42f8-4a81-8edb-330d0b1ee55c -s gateway -e production
 railway up -p fa664c46-42f8-4a81-8edb-330d0b1ee55c -s gateway -e production --ci
 
-# Bước B — sau khi gộp T-076, T-077, T-078
+# Bước B — sau khi gộp T-077, T-078, T-079
 railway variable set FEATURE_BRAIN_ROOM=1 FEATURE_BRAIN_INDEX=1 FEATURE_BRAIN_TOOL=1 --skip-deploys -p fa664c46-42f8-4a81-8edb-330d0b1ee55c -s gateway -e production
 railway up -p fa664c46-42f8-4a81-8edb-330d0b1ee55c -s gateway -e production --ci
 
-# Bước C — sau khi gộp T-079 (giao diện đọc công tắc qua /api/market/features, không cần biến Vercel)
+# Bước C — sau khi gộp T-080 (giao diện đọc công tắc qua /api/market/features, không cần biến Vercel)
 railway variable set FEATURE_BRAIN_SCHEMA=1 --skip-deploys -p fa664c46-42f8-4a81-8edb-330d0b1ee55c -s gateway -e production
 railway up -p fa664c46-42f8-4a81-8edb-330d0b1ee55c -s gateway -e production --ci
 ```

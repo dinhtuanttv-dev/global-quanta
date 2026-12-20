@@ -30,7 +30,7 @@ export function createVault({ dir = null, now = Date.now, largeState = () => fal
   const mem = new Map(); // dùng khi không có dir
   let index = null; // Map rel -> bytes (chỉ ghi chú)
   let lastWriteAt = null, writes = 0, skipped = 0, seq = 0;
-  const versions = new Map(); // rel -> số thứ tự lần ghi trong tiến trình này (T-077: Thủ thư chỉ đọc lại ghi chú đổi)
+  const versions = new Map(); // rel -> số thứ tự lần ghi trong tiến trình này (T-078: Thủ thư chỉ đọc lại ghi chú đổi)
   const abs = (rel) => path.join(dir, ...rel.split("/"));
 
   async function scan() {

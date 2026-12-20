@@ -7,7 +7,7 @@ import { arlLedgerNote, roomNote } from "./roomNotes.js";
 
 export const SCRIBE_RULES = Object.freeze({ backfillFrom: "2026-11-12", maxBackfill: 120 });
 
-// T-076 FEATURE_BRAIN_ROOM: getRoom() → { records: [{ ticker, record }], ledger } (vòng nền Phòng họp AI + sổ ARL-v1);
+// T-077 FEATURE_BRAIN_ROOM: getRoom() → { records: [{ ticker, record }], ledger } (vòng nền Phòng họp AI + sổ ARL-v1);
 // flags() → { room, private }. room tắt = y như main (không gọi getRoom). private tắt thì ghi chú Phòng họp chỉ có số đếm, không lời văn.
 export function createScribe({ vault, getDecision, getTopbar = async () => null, getCatalysts = async () => null, getWishLedger = async () => null, getRoom = async () => null, flags = () => ({}), now = Date.now, log = console, rules = SCRIBE_RULES }) {
   let running = null, lastRun = null;

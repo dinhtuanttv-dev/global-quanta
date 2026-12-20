@@ -5,7 +5,7 @@ import { BRAIN_ROOT, EVIDENCE } from "./md.js";
 export const LIBRARIAN = Object.freeze({ k1: 1.2, b: 0.75, minScore: 2.2, maxPassageChars: 1600, oldSessionPenalty: 0.5, tickerBoost: 3, minCoverage: 2 / 3, staleDays: 7 });
 /** Gợi ý loại ghi chú — để câu "vĩ mô", "sự kiện", "danh mục" tìm đúng thư mục (gắn vào văn bản chỉ mục, không hiển thị). */
 const TYPE_HINT = { "xuc-tac": "vi mo xuc tac tin tuc su kien", nganh: "nganh", ma: "ma co phieu", so: "so ket qua hieu qua", phien: "phien danh muc" };
-// 50-Phong-hop (T-076): lời văn AI của vòng nền không làm nguồn cho câu trả lời Thần Đèn (chỉ brain_search của agent Phòng họp đọc).
+// 50-Phong-hop (T-077): lời văn AI của vòng nền không làm nguồn cho câu trả lời Thần Đèn (chỉ brain_search của agent Phòng họp đọc).
 const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/"];
 
 /** Bỏ dấu tiếng Việt, chữ thường (khớp askRouter.fold). */
@@ -113,7 +113,7 @@ function sessionsOf(docs) {
 }
 
 /**
- * incremental() (T-077, FEATURE_BRAIN_INDEX): chỉ đọc lại ghi chú có phiên bản đổi (vault.noteVersion), cập nhật df / tổng độ dài
+ * incremental() (T-078, FEATURE_BRAIN_INDEX): chỉ đọc lại ghi chú có phiên bản đổi (vault.noteVersion), cập nhật df / tổng độ dài
  * theo phần chênh — kết quả tìm y như dựng toàn bộ. Tắt = dựng lại toàn bộ sau mỗi lần ghi như main.
  * excludeDirs: thư mục không vào chỉ mục (mặc định Hỏi đáp + Phòng họp; brain_search của agent truyền danh sách riêng).
  */
@@ -228,7 +228,7 @@ export function createLibrarian({ getVault, now = Date.now, rules = LIBRARIAN, i
     async stats() {
       const I = await ensure();
       const base = { passages: I.docs.length, terms: I.df.size, latestSession: I.latestSession, builtAt: I.builtAt };
-      // T-077: số câu tìm trả 0 / ít hơn k đoạn — căn cứ để quyết có cần tìm theo nghĩa (vector) hay không.
+      // T-078: số câu tìm trả 0 / ít hơn k đoạn — căn cứ để quyết có cần tìm theo nghĩa (vector) hay không.
       return incremental() ? { ...base, mode: I.mode, notes: inc?.notes.size ?? 0, reads: inc?.reads ?? 0, usage: { ...usage } } : base;
     },
   };
