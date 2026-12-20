@@ -32,3 +32,4 @@
 .ew2-table th, .ew2-table td { padding: 5px 8px; text-align: left; border-top: 1px solid var(--q-line); }
 @container (max-width: 620px) { .ew2-answers { grid-template-columns: 1fr; } .ew2-right { margin-left: 0; } }
 @media print { .ew2-views, .ew2-btn { display: none; } .ew2 { color: #111; } .ew2-answer { background: #fff; border-color: #999; } }
+.ew2-v4opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }

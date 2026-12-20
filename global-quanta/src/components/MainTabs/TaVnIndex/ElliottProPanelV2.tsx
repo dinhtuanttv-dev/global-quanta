@@ -18,6 +18,7 @@ import { Cards, InvalidationAlertButton, Ladder, V4_EVIDENCE_LINE, V4LiveBlock, 
 import { ElliottLedgerSummary, ElliottScenarioList } from "./ElliottScenarioList";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 import { ElliottBookViewContext } from "./elliottBookContext";
+import { V4_OPTS_OFF, V4_OPT_LABEL, V4_OPT_TITLE, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import "./elliottV2.css";
 
 export type ElliottView = "v3" | "v4";
@@ -33,7 +34,7 @@ export interface ElliottProPanelV2Props {
   ticker: string; timeframe: string; tree: WaveTree | null; scenarios: ScenarioView[]; dailyBars: OhlcvBar[];
   layerOn: boolean; onToggleLayer: () => void; mode: ElliottProMode; onMode: (m: ElliottProMode) => void;
   mine: ReactNode; book: ReactNode;
-  v4LayerOn?: boolean; onToggleV4Layer?: () => void; minePoints?: { date: string; label: string }[] | null;
+  v4LayerOn?: boolean; onToggleV4Layer?: () => void; v4Opts?: V4Opts; onToggleV4Opt?: (k: keyof V4Opts) => void; minePoints?: { date: string; label: string }[] | null;
 }
 
 function AnswerCards({ answers, testId }: { answers: ElliottAnswer[]; testId: string }) {
@@ -77,7 +78,7 @@ function V4FollowButton({ ticker, row }: { ticker: string; row: { degree: keyof 
 }
 
 export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
-  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, minePoints = null } = p;
+  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null } = p;
   const [view, setViewState] = useState<ElliottView>(readElliottView);
   const root = useNavRoot();
   const rootRef = root as unknown as React.RefObject<HTMLElement | null>;
@@ -185,7 +186,16 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
           {block(sec("f"), minePoints?.length ? "Có cách đếm tay" : "Chưa có", <div className="ew2-legacy"><V4MineCompare m={v4.model} points={minePoints} />{mine}</div>)}
           {block(sec("g"), "Công cụ vẽ + đối chiếu", (
             <div className="ew2-legacy" data-testid="elliott-pro-book">
-              <MissingNote>Các nút vẽ dưới đây (Trên biểu đồ, Oscillator, Fibonacci, Kênh &amp; mốc, Bậc nhỏ, Kịch bản, Phác đồ chi tiết) dùng engine sách (GET): đếm riêng, KHÔNG phải cây v4. Lớp v4 trên chart bật bằng nút lớp ở đầu bảng.</MissingNote>
+              <div className="ew2-v4opts" data-testid="ew2-v4opts" role="group" aria-label="Bản vẽ riêng cho cây v4">
+                <b>Vẽ theo cây v4:</b>
+                {(Object.keys(V4_OPT_LABEL) as (keyof V4Opts)[]).map((k) => (
+                  <button key={k} type="button" className="ew2-btn" aria-pressed={v4Opts[k]} title={V4_OPT_TITLE[k]} data-testid={`ew2-v4opt-${k}`} onClick={() => onToggleV4Opt?.(k)}>
+                    {v4Opts[k] ? <Eye className="ew2-ico" aria-hidden="true" /> : <EyeOff className="ew2-ico" aria-hidden="true" />}{V4_OPT_LABEL[k]}
+                  </button>
+                ))}
+              </div>
+              <p className="ew2-dim">Bốn nút trên vẽ từ chính cây v4 (đã gồm lớp v4 trên biểu đồ); chỉ ở khung Tuần / Ngày. Kênh và kịch bản là hình học minh hoạ, chưa kiểm định.</p>
+              <MissingNote>Các nút vẽ của engine sách dưới đây (Trên biểu đồ, Oscillator, Fibonacci, Kênh &amp; mốc, Bậc nhỏ, Kịch bản, Phác đồ chi tiết) dùng engine sách (GET): đếm riêng, KHÔNG phải cây v4. Lớp v4 trên chart bật bằng nút lớp ở đầu bảng.</MissingNote>
               <ElliottBookViewContext.Provider value="v4">{book}</ElliottBookViewContext.Provider>
               <table className="ew2-table" data-testid="elliott-compare">
                 <caption>Hai engine nói gì (khung Ngày)</caption>

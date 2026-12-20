@@ -5,6 +5,7 @@ import { DEGREE_VI } from "../../quant-core/elliott/v4/panelModel";
 import type { Degree } from "../../quant-core/elliott/eval/gold";
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
+import { v4ChannelItems, v4FibItems, v4ProjItems, v4SubItems, type V4Opts } from "./elliottV4Extras";
 
 export const ELLIOTT_V4_LABEL_BUDGET = 24;
 /** Màu theo bậc (bậc lớn sáng hơn); trung tính theo QUANTA UI v2 — vàng chỉ dành cho cảnh báo. */
@@ -20,7 +21,8 @@ export function barDateAt(bars: OhlcvBar[], time: string): string | null {
   return hit >= 0 ? bars[hit].date : null;
 }
 
-export function elliottV4Items(m: V4Model | null, bars: OhlcvBar[]): SceneItem[] {
+/** Đơn vị giá: lịch sử dài Gateway tính bằng NGHÌN đồng, biểu đồ bằng đồng -> nhân `px` (suy từ giá đóng cửa cuối của hai nguồn; 1 nếu cùng đơn vị). */
+export function elliottV4Items(m: V4Model | null, bars: OhlcvBar[], opts?: V4Opts | null, px = 1): SceneItem[] {
   if (!m || bars.length < 2) return [];
   const first = bars[0].date, out: SceneItem[] = [];
   const inRange = m.labels.filter((l) => l.time >= first);
@@ -34,7 +36,7 @@ export function elliottV4Items(m: V4Model | null, bars: OhlcvBar[]): SceneItem[]
     const t = barDateAt(bars, l.time);
     if (!t) continue;
     const dy = (l.type === "H" ? -1 : 1) * (14 + rank * 12);
-    out.push({ kind: "text", t, price: l.price, dy, label: { text: l.text, color: DEG_COLOR[l.degree], priority: 70 - rank * 6 } });
+    out.push({ kind: "text", t, price: l.price * px, dy, label: { text: l.text, color: DEG_COLOR[l.degree], priority: 70 - rank * 6 } });
   }
   // Mức vô hiệu: cách đếm chính (bậc cao nhất) + bậc gần giá nhất (Tuần/Ngày nhỏ nhất) nếu khác.
   const last = bars[bars.length - 1];
@@ -43,7 +45,7 @@ export function elliottV4Items(m: V4Model | null, bars: OhlcvBar[]): SceneItem[]
   const near = [...m.rows].reverse().find((r) => r.invalidation && r.level >= 2);
   if (near && near !== m.rows[0]) inv.push({ r: near, tag: DEGREE_VI[near.degree] });
   for (const { r, tag } of inv) {
-    const p = r.invalidation!;
+    const p = { ...r.invalidation!, price: r.invalidation!.price * px };
     const from = barDateAt(bars, String(r.node.children[r.node.children.length - 1].start.time).slice(0, 10)) ?? first;
     out.push({ kind: "hline", t1: from, t2: null, price: p.price, color: rgba(GQ_COLORS.bear, 0.8), dash: [5, 3],
       label: { text: `✕ Vô hiệu (${tag}) ${fmt(p.price)}`, color: GQ_COLORS.bear, priority: 79 } });
@@ -51,10 +53,14 @@ export function elliottV4Items(m: V4Model | null, bars: OhlcvBar[]): SceneItem[]
   // Vùng mục tiêu Fibonacci của sóng đang chạy ở bậc Tuần nhỏ nhất có mục tiêu phía trước.
   const tg = [...m.rows].reverse().find((r) => r.frame === "Tuần" && r.targets.length);
   if (tg && tg.current) {
-    const ps = tg.targets.map((x) => x.price);
+    const ps = tg.targets.map((x) => x.price * px);
     const from = barDateAt(bars, String(tg.node.children[tg.node.children.length - 1].start.time).slice(0, 10)) ?? last.date;
     out.push({ kind: "zone", t1: from, t2: null, top: Math.max(...ps), bottom: Math.min(...ps), fill: rgba(GQ_COLORS.text2, 0.08), stroke: rgba(GQ_COLORS.text2, 0.5), dash: [2, 3],
       label: { text: `Vùng mục tiêu ${tg.current.text}: ${ps.map(fmt).join(" – ")}`, color: GQ_COLORS.text2, priority: 74 } });
   }
+  if (opts?.fib) out.push(...v4FibItems(m, bars, px));
+  if (opts?.channel) out.push(...v4ChannelItems(m, bars, px));
+  if (opts?.sub) out.push(...v4SubItems(m, bars, levels, px));
+  if (opts?.proj) out.push(...v4ProjItems(m, bars, px));
   return out;
 }

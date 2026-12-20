@@ -58,6 +58,7 @@ import ElliottAlertsPanel from "./ElliottAlertsPanel";
 import ElliottProPanel from "./ElliottProPanel";
 import ElliottProPanelV2 from "./ElliottProPanelV2";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
+import { V4_OPTS_KEY, V4_OPTS_OFF, parseV4Opts, v4PriceUnit, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
 import { wyckoffProScreen } from "../../../lib/quant-core/wyckoffPro/screen";
@@ -875,8 +876,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const elliottProInput = useMemo(() => (waveTree ? { tree: waveTree, scenarios: v3Scenarios, mode: proMode } : null), [waveTree, v3Scenarios, proMode]);
   const elliottProText = useMemo(() => (elliottProInput ? elliottProSummary(elliottProInput) : null), [elliottProInput]);
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
+  const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
   const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
-  const elliottV4Model = timeframe === "D" || timeframe === "W" ? v4Chart.model : null;
+  // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
+  const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
+  const elliottV4Model = (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
   // Wyckoff Pro (thử nghiệm · mô tả): chỉ tải lịch sử dài khi bật lớp, chỉ khung Ngày / Tuần; engine thấy 750 nến cuối như dòng trong thẻ Wyckoff.
   const wyProTf: "D" | "W" | null = layerState?.wyckoffPro && (timeframe === "D" || timeframe === "W") ? timeframe : null;
   const wyProHist = useElliottHistory(wyProTf ? ticker : null, wyProTf ?? "D");
@@ -1058,9 +1062,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
-    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, elliottPro: elliottProInput, elliottV4: elliottV4Model, wyckoffPro: wyckoffProScene,
+    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
     shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null,
-  }), [pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
+  }), [pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -1361,6 +1365,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // ================================================================ Super Chart — thao tác của workspace
   const ctlNow = () => controllerRef.current;
   const toggleLayer = (k: LayerKey) => ctlNow()?.layers.toggle(k);
+  // T-097: bật một bản vẽ riêng của v4 thì tự bật lớp v4 (nếu đang tắt) để thấy ngay; lựa chọn nhớ theo trình duyệt.
+  const toggleV4Opt = (k: keyof V4Opts) => {
+    const next = { ...v4Opts, [k]: !v4Opts[k] };
+    setV4OptsState(next);
+    try { window.localStorage.setItem(V4_OPTS_KEY, JSON.stringify(next)); } catch { /* riêng tư */ }
+    if (next[k] && !layerState?.elliottV4) ctlNow()?.layers.enable("elliottV4");
+  };
   const applyPreset = (id: string) => {
     const c = ctlNow();
     if (!c) return;
@@ -1878,7 +1889,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     elliott: (
       <ElliottPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
-        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} minePoints={userCounts.active?.points ?? null}
+        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null}
         mine={<>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startCountEdit} aria-pressed={countEditing} data-testid="elliott-edit"
