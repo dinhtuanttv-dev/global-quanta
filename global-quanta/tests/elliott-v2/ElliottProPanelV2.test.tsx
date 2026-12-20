@@ -60,6 +60,7 @@ describe("Elliott Pro hai chế độ", () => {
     expect(q(el, "ew2-v4-targets")).not.toBeNull();
     expect(q(el, "elliott-v4-live")).not.toBeNull();
     expect(q(el, "elliott-v3-frames")).toBeNull();                         // v4 không lẫn khung v3
+    expect(q(el, "book-slot")).not.toBeNull();                              // T-096: nút vẽ engine sách có ở cả v4
     expect(el.textContent).toMatch(/EW-r1[^.]*KHÔNG ĐẠT/);
     expect(el.textContent).not.toMatch(/\b(MUA|BÁN)\b|TÍN HIỆU/);
   });

@@ -54,6 +54,12 @@ for (const T of TICKERS) {
   check(/EW-r1[^.]*KHÔNG ĐẠT/.test(t4), "v4: nêu EW-r1 KHÔNG ĐẠT");
   console.log(`  A(v4): ${(await p.locator('[data-testid="ew2-answers"]').innerText()).replace(/\s+/g, " ").slice(0, 380)}`);
   check(await p.locator('[data-testid="elliott-v4-ladder"]').count() === 1, "v4: thang vị trí");
+  for (const id of ["auto", "osc", "fib", "guide", "sub", "proj"]) check(await p.locator(`[data-testid="elliott-toggle-${id}"]`).count() === 1, `v4: nút vẽ ${id} (engine sách) có mặt`);
+  check(await p.locator('[data-testid="elliott-open-detail"]').count() === 1, "v4: nút Phác đồ chi tiết có mặt");
+  check(await p.locator('[data-testid="elliott-v3-row"]').count() === 0, "v4: không hiện dòng cây v3 trong khối sách");
+  await p.locator('[data-testid="elliott-toggle-fib"]').click(); await p.waitForTimeout(600);
+  check((await p.locator('[data-testid="elliott-toggle-fib"]').getAttribute("aria-pressed")) === "true", "v4: bấm Fibonacci bật lớp");
+  await p.locator('[data-testid="elliott-toggle-fib"]').click();
   const minFs = await p.evaluate(() => { let m = 99; const root = document.querySelector('[data-testid="elliott-pro-panel-v2"]'); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const el = n.parentElement; if (!el || el.closest("canvas, script, style, [hidden], details:not([open]) > :not(summary)")) continue; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") continue; m = Math.min(m, parseFloat(cs.fontSize)); } return m; });
   check(minFs >= 11, `cỡ chữ DOM nhỏ nhất ≥ 11px (${minFs}px)`);
   check(await p.evaluate(() => { const r = document.querySelector('[data-testid="elliott-pro-panel-v2"]'); return r.scrollWidth <= r.clientWidth + 2; }), "không tràn ngang (desktop)");
@@ -64,6 +70,8 @@ for (const T of TICKERS) {
   check(await p.locator('[data-testid="elliott-v3-frames"]').count() === 1, "v3: khung Tuần/Ngày cây v3");
   check(await p.locator('[data-testid="elliott-pro-scenarios"]').count() === 1 && await p.locator('[data-testid="elliott-backtest"]').count() === 1, "v3: kịch bản + backtest EP5 còn nguyên");
   check(await p.locator('[data-testid="elliott-pro-book"]').count() === 1, "v3: khối Theo sách (engine GET) còn nguyên");
+  for (const id of ["auto", "osc", "fib", "guide", "sub", "proj"]) check(await p.locator(`[data-testid="elliott-toggle-${id}"]`).count() === 1, `v3: nút vẽ ${id} có mặt`);
+  check(await p.locator('[data-testid="elliott-v3-row"]').count() === 1, "v3: dòng cây v3 còn nguyên");
   const t3 = (await panel.innerText()).replace(/\s+/g, " ");
   check(!/\b(MUA|BÁN)\b|TÍN HIỆU/.test(t3) && !/NaN|undefined|Infinity/.test(t3), "v3: không từ cấm / NaN");
   check(/lợi thế nhỏ/i.test(t3), "v3: nêu 'lợi thế nhỏ' của sổ kịch bản");
@@ -80,8 +88,8 @@ for (const T of TICKERS) {
   else console.log("  (bỏ qua: dock Elliott trên điện thoại cần thao tác khác)");
   await ctx.close();
 }
-if (FORCE) {
-  const ctx = await newCtx(browser, null, { width: 1600, height: 900 });
+if (FORCE) { // cờ thật trên Gateway đã bật (20/12) nên ép TẮT phía trình duyệt
+  const ctx = await newCtx(browser, { elliottPanelV2: false }, { width: 1600, height: 900 });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await open(p, "HPG"); await p.waitForTimeout(3000);
   console.log("\n--- cờ tắt (Gateway thật) ---");

@@ -17,6 +17,7 @@ import { BacktestTable, FollowButton, RuleBlock, SymbolLedger, V3Frames } from "
 import { Cards, InvalidationAlertButton, Ladder, V4_EVIDENCE_LINE, V4LiveBlock, V4MineCompare, V4Metrics, V4Rules } from "./ElliottV4Views";
 import { ElliottLedgerSummary, ElliottScenarioList } from "./ElliottScenarioList";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
+import { ElliottBookViewContext } from "./elliottBookContext";
 import "./elliottV2.css";
 
 export type ElliottView = "v3" | "v4";
@@ -121,7 +122,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
     { id: "ew2-d", nav: "Quy tắc", title: "Quy tắc và hướng dẫn" },
     { id: "ew2-e", nav: "Hiệu quả", title: "Hiệu quả và kiểm định" },
     { id: "ew2-f", nav: "Của tôi", title: "Cách đếm của tôi" },
-    { id: "ew2-g", nav: "Đối chiếu", title: view === "v4" ? "Đối chiếu v3 và engine cũ" : "Theo sách (engine GET cũ)" },
+    { id: "ew2-g", nav: "Công cụ vẽ", title: view === "v4" ? "Công cụ vẽ (engine sách GET) + đối chiếu" : "Công cụ vẽ · theo sách (engine GET)" },
   ];
   const sec = (k: string) => sections.find((s) => s.id === `ew2-${k}`)!;
   const block = (s: QaSection, badge: ReactNode, body: ReactNode) => (
@@ -182,8 +183,10 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
           {block(sec("d"), v4.model?.guide ? `${v4.model.guide.ok}/${v4.model.guide.total} hướng dẫn` : "—", v4.model && !intraday ? <div className="ew2-legacy"><V4Rules m={v4.model} /></div> : <MissingNote>Chưa dựng được cây v4.</MissingNote>)}
           {block(sec("e"), "EW-r1 KHÔNG ĐẠT", <div className="ew2-legacy"><V4Metrics /><V4LiveBlock ticker={ticker} /></div>)}
           {block(sec("f"), minePoints?.length ? "Có cách đếm tay" : "Chưa có", <div className="ew2-legacy"><V4MineCompare m={v4.model} points={minePoints} />{mine}</div>)}
-          {block(sec("g"), "Chỉ để so sánh", (
+          {block(sec("g"), "Công cụ vẽ + đối chiếu", (
             <div className="ew2-legacy" data-testid="elliott-pro-book">
+              <MissingNote>Các nút vẽ dưới đây (Trên biểu đồ, Oscillator, Fibonacci, Kênh &amp; mốc, Bậc nhỏ, Kịch bản, Phác đồ chi tiết) dùng engine sách (GET): đếm riêng, KHÔNG phải cây v4. Lớp v4 trên chart bật bằng nút lớp ở đầu bảng.</MissingNote>
+              <ElliottBookViewContext.Provider value="v4">{book}</ElliottBookViewContext.Provider>
               <table className="ew2-table" data-testid="elliott-compare">
                 <caption>Hai engine nói gì (khung Ngày)</caption>
                 <thead><tr><th scope="col">Engine</th><th scope="col">Nói gì</th></tr></thead>
@@ -192,7 +195,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
                   <tr><th scope="row">v3 (có sổ)</th><td>{frames[1].t ? (frames[1].t.levels.length > 1 ? "Có cây v3 — xem chế độ v3 beta" : "—") : "—"}</td></tr>
                 </tbody>
               </table>
-              <p className="ew2-dim">Hai engine có thể khác nhau: v3 đếm trên 750 phiên, mỗi khung một cây; v4 đếm một cây trên lịch sử dài. Muốn xem đầy đủ cây v3 và engine GET cũ, chọn chế độ "Elliott Pro v3 beta".</p>
+              <p className="ew2-dim">Hai engine có thể khác nhau: v3 đếm trên 750 phiên, mỗi khung một cây; v4 đếm một cây trên lịch sử dài. Muốn xem cây v3 và sổ kịch bản v3, chọn chế độ "Elliott Pro v3 beta".</p>
             </div>
           ))}
         </>
