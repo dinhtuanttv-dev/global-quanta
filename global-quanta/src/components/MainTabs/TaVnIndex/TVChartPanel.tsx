@@ -7,14 +7,14 @@
 //   - quant-core chạy trong Web Worker (AnalysisController); hình vẽ lưu theo mã + tài khoản (chartDrawingsStore).
 //   - MẶC ĐỊNH TẮT mọi chỉ báo/công cụ (chỉ có nến); bật lớp nào mới vẽ lớp đó. Mọi thứ là series/marker/primitive
 //     của thư viện -> kéo chuột, cuộn, zoom và BÀN PHÍM (← → + − Home End) đều di chuyển cùng nến.
-import { useRef, useEffect, useState, useMemo, useCallback, useDeferredValue, type ReactNode } from "react";
+import { useRef, useEffect, useState, useMemo, useCallback, useDeferredValue, lazy, Suspense, type ReactNode } from "react";
 import {
   Activity, Camera, ChevronDown, ChevronsRight, Clock3, Command as CommandIcon, Expand, Keyboard, Layers3, LayoutGrid, Magnet, Maximize2, Minimize2,
   Cloud, HardDrive, MoreHorizontal, PanelRight, PencilLine, Redo2, Shapes, Square, Trash2, TrendingUp, Undo2, Waves, XCircle, ZoomIn, ZoomOut,
 } from "lucide-react";
 import "./workspace/workspace.css";
 import { useCloudState, useWorkspace, workspaceStore } from "./workspace/workspaceStore";
-import { DOCK_TABS, PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
+import { dockTabsFor, PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
 import ChartTypeMenu from "./workspace/ChartTypeMenu";
 import { useChartPrefs } from "./workspace/chartPrefs";
 import LayerMenu, { LAYER_GROUPS, LAYER_LABEL } from "./workspace/LayerMenu";
@@ -147,6 +147,9 @@ import { ELLIOTT_PRO_MODES, elliottProSummary, type ElliottProMode } from "../..
 import { elliottCountPoints } from "../../../lib/ta-command-center/chart/elliottScene";
 import type { Analysis } from "../../../lib/quant-core";
 
+// T-075: Trung tâm Thời gian tải lười — chỉ nạp mã khi cờ timeCenter bật VÀ tab đang mở (cờ tắt: không tải gì, y như main).
+const TimeCenterPanel = lazy(() => import("./timeCenter/TimeCenterPanel"));
+
 interface Props {
   bars: OhlcvBar[];
   ticker: string;
@@ -243,7 +246,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter } = useMarketFeatures();
+  const timeEnabled = timeCenter === true;
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
   const [pi1MarkDoc, setPringMarkDoc] = useState<PringInsightDoc | null>(null);
@@ -302,7 +306,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // ---- Super Chart: bố cục (theo tài khoản), lựa chọn hình vẽ, bảng lệnh, toàn màn hình ----
   const [ws, setWs] = useWorkspace();
   // PA5: tab "Price Action" thay hẳn "Chỉ báo" (bỏ công tắc FEATURE_PA_DOCK); "indicators" đã lưu đọc thành Price Action.
-  const dockTab = resolveDockTab(ws.dockTab);
+  // T-075: cờ timeCenter bật -> "Backtest" đọc thành "Thời gian" (giá trị đã lưu không bị ghi đè; cờ tắt đọc lại thành Backtest).
+  const dockTabs = dockTabsFor(timeEnabled);
+  const dockTab = resolveDockTab(ws.dockTab, timeEnabled);
   const cloudState = useCloudState();
   // A2: bố cục vừa đổi ở thiết bị khác (409) -> báo một lần.
   useEffect(() => { if (workspaceStore.notice) { toasts.push(workspaceStore.notice); workspaceStore.notice = null; } }, [cloudState]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -684,7 +690,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     `Biểu đồ ${ticker}, khung ${timeframe}.`, `Dữ liệu: ${freshness.label}.`, forming ? "Nến cuối đang hình thành." : "",
     activeTool ? `Đang vẽ ${TOOLS.find((t) => t.id === activeTool)?.label ?? activeTool}.` : "",
     analysisError ? "Phân tích lỗi." : "",
-    ws.dockOpen ? `Bảng ${DOCK_TABS.find((t) => t.id === dockTab)?.label ?? ""} đang mở.` : "",
+    ws.dockOpen ? `Bảng ${dockTabs.find((t) => t.id === dockTab)?.label ?? ""} đang mở.` : "",
   ].filter(Boolean).join(" ");
 
   // ---- P5: Order Flow (Delta/CVD, Absorption, Divergence, VPIN) + Khối ngoại — chỉ tải khi bật lớp ----
@@ -1370,7 +1376,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     toasts.push("Đã khôi phục bố cục mặc định (không đụng tới hình vẽ).");
   };
   const openDock = (tab: DockTab) => {
-    const t = resolveDockTab(tab);
+    const t = resolveDockTab(tab, timeEnabled);
     setWs({ dockTab: t, dockOpen: true });
     setMobileDockOpen(true);
     if (t === "structure" && !layerState?.structure) openStructure();
@@ -1462,7 +1468,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     list.push({ id: "count-edit", group: "Vẽ", label: "Chỉnh tay cách đếm Elliott", run: startCountEditFromToolbar });
     for (const tf of ["1m", "5m", "15m", "1H", "D", "W", "M"] as Timeframe[]) list.push({ id: `tf-${tf}`, group: "Khung thời gian", label: `Khung ${tf}`, active: timeframe === tf, run: () => handleTimeframeChange(tf) });
     for (const r of rangesFor(timeframe)) list.push({ id: `range-${r.id}`, group: "Khoảng nhìn", label: r.label, run: () => setRange(r.id) });
-    for (const d of DOCK_TABS) list.push({ id: `dock-${d.id}`, group: "Phân tích", label: `Mở ${d.label}`, run: () => openDock(d.id) });
+    for (const d of dockTabs) list.push({ id: `dock-${d.id}`, group: "Phân tích", label: `Mở ${d.label}`, run: () => openDock(d.id) });
     list.push(
       { id: "undo", group: "Hình vẽ", label: "Hoàn tác", keys: "Ctrl+Z", run: () => ctlNow()?.drawing.undo() },
       { id: "redo", group: "Hình vẽ", label: "Làm lại", keys: "Ctrl+Shift+Z", run: () => ctlNow()?.drawing.redo() },
@@ -1479,7 +1485,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       { id: "shortcuts", group: "Trợ giúp", label: "Danh sách phím tắt", keys: "?", run: () => setShortcutsOpen(true) },
     );
     return list;
-  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen, dockTabs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // TA-T7 (D5): điện thoại (< 760px) — tối đa 2 pane chỉ báo mở, pane khác gập thành dải mỏng; thanh chip chọn pane mở.
   const compactMode = wsWidth > 0 && wsWidth < 760;
@@ -1513,6 +1519,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const dockShown = isMobile ? mobileDockOpen : ws.dockOpen;
   const fcActive = taFlowCenter && paneVisible && (classic || (dockShown && dockTab === "flow"));
   useEffect(() => { setFcVisible(fcActive); }, [fcActive]);
+  const timeActive = timeEnabled && paneVisible && (classic || (dockShown && dockTab === "time"));
 
   const toolButton = (t: (typeof TOOLS)[number], inSheet: boolean, after?: () => void) => {
     const Icon = t.icon;
@@ -1873,7 +1880,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     // PA5: tab "Chỉ báo" cũ (thẻ RSI / MACD / ADX + MS-GARCH) đã gỡ; giá trị đã lưu "indicators" mở Price Action (resolveDockTab).
     indicators: null,
     priceaction: <PriceActionPanel ticker={ticker} dailyBars={bars} timeframe={timeframe} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} alerts={paAlerts} />,
-    backtest: (<>
+    // T-075: cờ timeCenter bật -> không dựng bảng Backtest (R6 + event study CHoCH); cờ tắt: nguyên vẹn như main.
+    backtest: timeEnabled ? null : (<>
       <ChartSignalsValidation />
       {chochBacktest && !isIntradayTf(timeframe) && <BacktestPanel data={chochBacktest} />}
       {isIntradayTf(timeframe) && (
@@ -1882,9 +1890,17 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         </p>
       )}
     </>),
+    time: timeActive ? (
+      <Suspense fallback={<p role="status" className="text-[11px]">Đang tải Trung tâm Thời gian…</p>}>
+        <TimeCenterPanel active={timeActive} ticker={ticker} seriesTicker={ticker} dailyBars={bars} priceBasis={dataContext?.priceBasis ?? null}
+          provenance={dataContext?.provenance ?? null} warnings={dataContext?.warnings} history={wyProHist.data} exchange={paLayer.venue ?? null}
+          isIndex={TA_INDICES.some((x) => x.symbol === ticker)} now={nowTick}
+          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true} />
+      </Suspense>
+    ) : null,
     log: <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
   };
-  const CLASSIC_ORDER: DockTab[] = ["structure", "methods", "elliott", "backtest", "flow", "priceaction", "log"];
+  const CLASSIC_ORDER: DockTab[] = ["structure", "methods", "elliott", timeEnabled ? "time" : "backtest", "flow", "priceaction", "log"];
 
   return (
     <section ref={wsRef} className="ws" data-testid="ta-workspace" data-layout={classic ? "classic" : "workspace"} data-drawings={primitives.length} data-selected={selectedId ?? ""} data-mode={isMobile ? "mobile" : inspectorMode} aria-label={`Không gian phân tích biểu đồ ${ticker}`}>
@@ -2175,7 +2191,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                 }} />
             )}
             <div className="ws-tabs" role="tablist" aria-label="Bảng phân tích">
-              {DOCK_TABS.map((t) => (
+              {dockTabs.map((t) => (
                 <button key={t.id} type="button" role="tab" aria-selected={dockShown && dockTab === t.id} aria-controls={`dock-${t.id}`} data-dock-tab={t.id} className="ws-tab"
                   onClick={() => {
                     if (isMobile) { const same = mobileDockOpen && dockTab === t.id; setMobileDockOpen(!same); setWs({ dockTab: t.id }); return; }
@@ -2190,9 +2206,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           </>
         )}
         <div className="ws-dock-body" style={classic ? undefined : isMobile ? (mobileDockOpen ? { maxHeight: "78dvh" } : { padding: 0 }) : { height: ws.dockOpen ? ws.dockHeight : 0, padding: ws.dockOpen ? undefined : 0 }}>
-          {(classic ? CLASSIC_ORDER : DOCK_TABS.map((t) => t.id)).map((id) => (
+          {(classic ? CLASSIC_ORDER : dockTabs.map((t) => t.id)).map((id) => (
             <div key={id} id={`dock-${id}`} role={classic ? undefined : "tabpanel"} data-dock-panel={id} hidden={!classic && (!dockShown || dockTab !== id)} className={classic ? "mb-3" : ""}>
-              <PanelBoundary label={DOCK_TABS.find((t) => t.id === id)?.label ?? id} resetKey={`${ticker}|${timeframe}`} testid={`panel-error-${id}`}>{dockPanels[id]}</PanelBoundary>
+              <PanelBoundary label={dockTabs.find((t) => t.id === id)?.label ?? id} resetKey={`${ticker}|${timeframe}`} testid={`panel-error-${id}`}>{dockPanels[id]}</PanelBoundary>
             </div>
           ))}
         </div>

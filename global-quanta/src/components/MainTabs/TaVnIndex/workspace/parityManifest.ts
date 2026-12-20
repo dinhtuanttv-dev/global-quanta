@@ -52,6 +52,8 @@ export const REVEAL: { match: RegExp; by: Partial<Record<LayoutMode | "any", str
   { match: /object-|drawings-saved-state|drawings-clear-all/, by: { ...INSPECTOR("objects"), mobile: [["[data-testid=mobile-objects]"]] } },
   { match: /smc-panel|vsa-panel|wyckoff/, by: DOCK("methods") },
   { match: /backtest-panel|backtest-intraday/, by: DOCK("backtest") },
+  // T-075: Trung tâm Thời gian (cờ timeCenter) thay tab Backtest ở cùng vị trí.
+  { match: /time-center-panel|time-space/, by: DOCK("time") },
   { match: /orderflow-panel/, by: DOCK("flow") },
   { match: /pa-dock/, by: DOCK("priceaction") },
   { match: /signal-log/, by: DOCK("log") },
@@ -156,3 +158,11 @@ export const PARITY_MANIFEST = [
 ] as const satisfies readonly ParityItem[];
 
 export const PARITY_IDS = PARITY_MANIFEST.map((x) => x.id);
+
+/** T-075: bảng kiểm theo công tắc timeCenter. Tắt = PARITY_MANIFEST (y như main); bật = mục "backtest" được thay bằng "time" (Trung tâm Thời gian). */
+export function parityManifestFor(timeEnabled: boolean): readonly ParityItem[] {
+  if (!timeEnabled) return PARITY_MANIFEST;
+  return PARITY_MANIFEST.map((x): ParityItem => x.id === "backtest"
+    ? { id: "time", group: "analysis", feature: "Trung tâm Thời gian", now: "Dock (thay Backtest)", target: "Dock", check: { kind: "visible", sel: "[data-testid=time-center-panel]" } }
+    : x);
+}
