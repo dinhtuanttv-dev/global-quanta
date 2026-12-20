@@ -116,3 +116,10 @@ test("EX-r1: phần giữ qua GDKHQ 5 phiên — gồm cổ tức sau thuế, v�
   const h = await svc.tickerHistory("AAA"); assert.equal(h.events.length, 1); assert.equal(h.events[0].qualifies, true); assert.ok("postEx5" in h.events[0]); assert.ok(!("path" in h.events[0]));
   assert.equal(await svc.tickerHistory("ZZZ"), null);
 });
+
+test("T-084 cashAnnouncements dedupe: bản ghi trùng cùng GDKHQ + số tiền chỉ tính một lần; tắt = y như main", () => {
+  const evs = [{ cat: "CASH", ex: "2026-06-10", cash: 1500, disclosed: "2026-05-20" }, { cat: "CASH", ex: "2026-06-10", cash: 1500, disclosed: "2026-05-21" }, { cat: "CASH", ex: "2026-06-10", cash: 300, disclosed: "2026-05-22" }];
+  assert.equal(cashAnnouncements(evs)[0].cash, 3300);
+  const d = cashAnnouncements(evs, { dedupe: true })[0];
+  assert.equal(d.cash, 1800); assert.equal(d.disclosed, "2026-05-20");
+});

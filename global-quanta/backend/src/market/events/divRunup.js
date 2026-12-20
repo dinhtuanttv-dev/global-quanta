@@ -36,12 +36,15 @@ export function stockSeries(rows, mkt) {
 }
 
 /** Đợt cổ tức tiền của một mã: gộp cùng GDKHQ, ngày công bố sớm nhất; bỏ đợt trùng (±1 ngày) cổ tức cổ phiếu / thưởng. */
-export function cashAnnouncements(events) {
+// dedupe (FEATURE_DIV_NORMALIZE, T-084): bỏ bản ghi trùng của cùng một đợt (cùng GDKHQ + cùng số tiền) trước khi cộng các đợt cùng GDKHQ.
+export function cashAnnouncements(events, { dedupe = false } = {}) {
+  const seen = new Set();
   const other = (events ?? []).filter((e) => (e.cat === "STOCK" || e.cat === "BONUS") && e.ex).map((e) => e.ex);
   const by = new Map();
   for (const e of events ?? []) {
     if (e.cat !== "CASH" || !e.ex || !(e.cash > 0) || !e.disclosed) continue;
     if (other.some((o) => dayDiff(o, e.ex) <= 1)) continue;
+    if (dedupe) { const k = `${e.ex}|${e.cash}`; if (seen.has(k)) continue; seen.add(k); }
     const c = by.get(e.ex);
     by.set(e.ex, { ex: e.ex, cash: (c?.cash ?? 0) + e.cash, disclosed: c?.disclosed && c.disclosed < e.disclosed ? c.disclosed : e.disclosed, check: e.check?.level ?? c?.check ?? null, title: c?.title ?? e.title ?? null });
   }

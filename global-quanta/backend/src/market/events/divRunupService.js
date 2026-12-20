@@ -34,7 +34,7 @@ function upperAt(rows, level) { const neg = lowerAt(rows.map((r) => ({ m: r.m, x
 /** EX-r1 (ELITE-TO-prereg.md): lần xem tại 30 / 60 đợt có phần giữ qua GDKHQ. */
 export const EX_R1 = Object.freeze({ looks: [30, 60], ciLevel: 0.975, ref: { mean: -0.0287, ci95: [-0.0371, -0.0209], n: 129 } });
 
-export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console } = {}) {
+export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console, dedupeCash = false } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const docFile = path.join(dir, "to-doc.json.gz"), ledgerFile = path.join(dir, "to-ledger.json");
   let memo = null, running = false, radarMemo = null;
@@ -43,7 +43,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
   async function universe() { const u = await getUniverse(); return (u?.tickers ?? u ?? []).filter((x) => x?.ticker); }
   function factsOf(u, mkt) {
     const rows = pricesOf(u.ticker); if (!rows?.length) return { s: null, facts: [], anns: [] };
-    const s = stockSeries(rows, mkt.map); const anns = cashAnnouncements(eventsOf(u.ticker) ?? []);
+    const s = stockSeries(rows, mkt.map); const anns = cashAnnouncements(eventsOf(u.ticker) ?? [], { dedupe: dedupeCash });
     const facts = anns.map((a) => { const f = eventFacts(a, s, mkt.map, { exch: u.exchange }); return f ? { ...f, t: u.ticker, sector: u.sectorGroup ?? null } : null; }).filter(Boolean);
     return { s, facts, anns };
   }
@@ -153,7 +153,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
     if (radarMemo?.key === key) return radarMemo.value;
     const mkt = market(); const uni = await universe(); const rows = [];
     for (const u of uni) {
-      const anns = cashAnnouncements(eventsOf(u.ticker) ?? []).filter((a) => a.ex > today && a.disclosed.slice(0, 10) <= today);
+      const anns = cashAnnouncements(eventsOf(u.ticker) ?? [], { dedupe: dedupeCash }).filter((a) => a.ex > today && a.disclosed.slice(0, 10) <= today);
       if (!anns.length) continue;
       const pr = pricesOf(u.ticker); if (!pr?.length) continue;
       const s = stockSeries(pr, mkt.map);
