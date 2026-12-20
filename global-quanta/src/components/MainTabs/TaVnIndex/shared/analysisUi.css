@@ -1,0 +1,49 @@
+/* T-093 — thành phần chung .qa-* (Cấu trúc MTF v2 và các bảng phân tích sau này). Chỉ token --q-*; chữ DOM ≥ 11px. */
+.qa-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.qa-pill-wrap { position: relative; display: inline-block; }
+.qa-pill {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px;
+  font-size: 11px; line-height: 1.4; color: var(--q-text-2); background: var(--q-surface-3);
+  border: 1px solid var(--q-line-2); border-radius: 999px; cursor: help;
+}
+.qa-pill[data-level="ok"] { border-color: var(--q-up); color: var(--q-text); }
+.qa-pill[data-level="partial"] { border-color: var(--q-warn); color: var(--q-text); }
+.qa-pill[data-level="na"] { border-style: dashed; color: var(--q-text-3); }
+.qa-pill:focus-visible, .qa-collapse:focus-visible, .qa-nav-btn:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+.qa-tip {
+  position: absolute; z-index: 20; left: 0; top: calc(100% + 4px); width: max-content; max-width: min(320px, 80vw);
+  padding: 6px 8px; font-size: 11px; line-height: 1.5; color: var(--q-text); background: var(--q-surface-3);
+  border: 1px solid var(--q-line-3); border-radius: 6px;
+}
+.qa-stat { display: grid; gap: 2px; padding: 8px 10px; background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 8px; }
+.qa-stat-label { font-size: 11px; color: var(--q-text-3); }
+.qa-stat-value { font-size: 16px; font-variant-numeric: tabular-nums; color: var(--q-text); }
+.qa-stat-note { font-size: 11px; color: var(--q-text-3); }
+.qa-missing { margin: 4px 0; padding: 6px 10px; font-size: 12px; color: var(--q-text-2); background: var(--q-surface-2); border: 1px dashed var(--q-line-3); border-radius: 8px; }
+.qa-table-wrap { overflow-x: auto; }
+.qa-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; min-width: 420px; }
+.qa-table caption { text-align: left; padding: 4px 0; font-size: 12px; color: var(--q-text-2); }
+.qa-table th, .qa-table td { padding: 5px 8px; text-align: left; border-top: 1px solid var(--q-line); font-size: 12px; }
+.qa-table th { color: var(--q-text-3); font-weight: 600; }
+.qa-block { display: grid; gap: 8px; padding: 12px; background: var(--q-surface); border: 1px solid var(--q-line-2); border-radius: 12px; scroll-margin-top: 56px; }
+.qa-block-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qa-block-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--q-text); }
+.qa-block-badge { font-size: 11px; color: var(--q-text-2); }
+.qa-collapse { margin-left: auto; min-height: 28px; padding: 2px 10px; font-size: 11px; color: var(--q-text-2); background: transparent; border: 1px solid var(--q-line-2); border-radius: 6px; }
+.qa-block-body[hidden] { display: none; }
+.qa-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 10px; }
+.qa-nav-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 10px; font-size: 12px; color: var(--q-text-2); background: transparent; border: 1px solid transparent; border-radius: 8px; }
+.qa-nav-btn[aria-current="location"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); box-shadow: inset 0 -2px 0 var(--q-accent); }
+.qa-nav-key { display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; font-weight: 700; border: 1px solid var(--q-line-3); border-radius: 4px; }
+@container (max-width: 620px) {
+  .qa-nav-text { display: none; }
+  .qa-nav-btn { min-height: 36px; min-width: 36px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .qa-block, .qa-nav { scroll-behavior: auto; } }
+@media print {
+  .qa-nav, .qa-collapse { display: none !important; }
+  .qa-block-body[hidden] { display: block !important; }
+  .qa-block { border-color: #999; background: #fff; color: #111; break-inside: avoid; }
+  .qa-block-title, .qa-table th, .qa-table td, .qa-stat-value { color: #111; }
+}
+.qa-block, .qa-nav, .qa-block-body { min-width: 0; }

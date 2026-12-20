@@ -1853,6 +1853,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <Mtf3Panel doc={structureDoc ?? undefined} isLoading={structure.isLoading} error={structure.error}
           mode={structureMode} onModeChange={setStructureMode}
           dailyBars={bars}
+          benchmarkBars={benchmarkBars}
+          exchange={paLayer.venue ?? null}
           dailyPriceBasis={dataContext?.priceBasis ?? null}
           dailyLastPartial={Boolean(provenance?.partialToday) || Boolean(liveBar && liveBar.date === bars[bars.length - 1]?.date)}
           replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null}
