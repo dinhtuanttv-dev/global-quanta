@@ -2,7 +2,7 @@
 // Không gọi mạng; mọi thao tác chỉ chạy sau cú bấm của người dùng.
 import { useCallback, useMemo, useState } from "react";
 import { copyText, DEFAULT_PREFS, downloadFile, loadPrefs, openInObsidian, randomSuffix, savePrefs, type ObsidianPrefs } from "../../../../lib/obsidian/adapters";
-import type { ExportOptions, ExportResult, NoteOut } from "../../../../lib/obsidian/types";
+import { OBSIDIAN_BRAIN_FOLDER, OBSIDIAN_DEFAULT_FOLDER, type ExportOptions, type ExportResult, type NoteOut } from "../../../../lib/obsidian/types";
 
 export type ExportAction = "obsidian" | "download" | "copy";
 export interface DeskStatus { id: number; tone: "ok" | "warn" | "error"; text: string }
@@ -23,6 +23,8 @@ export function resultText(r: ExportResult, fileName: string): { tone: DeskStatu
 
 export interface ObsidianDesk {
   prefs: ObsidianPrefs;
+  /** T-079 FEATURE_BRAIN_SCHEMA: ghi chú xuất theo lược đồ chung với kho bộ não Gateway. */
+  brain?: boolean;
   setPrefs: (p: ObsidianPrefs) => ExportResult | "ok";
   setOptions: (o: Partial<ExportOptions>) => void;
   status: DeskStatus | null;
@@ -37,8 +39,10 @@ export interface ObsidianDesk {
   fileOf: (key: string | null | undefined) => { fileName: string; folder: string } | null;
 }
 
-export function useObsidianDesk(): ObsidianDesk {
-  const [prefs, setPrefsState] = useState<ObsidianPrefs>(() => loadPrefs());
+export function useObsidianDesk({ brain = false }: { brain?: boolean } = {}): ObsidianDesk {
+  const [stored, setPrefsState] = useState<ObsidianPrefs>(() => loadPrefs());
+  // T-079: vault là thư mục "Global Quanta" của repo bộ não → thư mục mặc định cũ sẽ lồng vào bản sao đồng bộ; chỉ đổi khi người dùng chưa tự đặt.
+  const prefs = useMemo(() => (brain && stored.folder === OBSIDIAN_DEFAULT_FOLDER ? { ...stored, folder: OBSIDIAN_BRAIN_FOLDER } : stored), [brain, stored]);
   const [status, setStatus] = useState<DeskStatus | null>(null);
   const [saved, setSaved] = useState<Set<string>>(() => new Set());
   const [files, setFiles] = useState<Map<string, { fileName: string; folder: string }>>(() => new Map());
@@ -77,8 +81,8 @@ export function useObsidianDesk(): ObsidianDesk {
   }, [announce, mark]);
 
   return useMemo(() => ({
-    prefs, setPrefs, setOptions, status, announce, newSuffix: randomSuffix, run, download, isSaved: (k) => Boolean(k && saved.has(k)),
+    prefs, brain, setPrefs, setOptions, status, announce, newSuffix: randomSuffix, run, download, isSaved: (k) => Boolean(k && saved.has(k)),
     fileOf: (k) => (k ? files.get(k) ?? null : null),
-  }), [prefs, setPrefs, setOptions, status, announce, run, download, saved, files]);
+  }), [prefs, brain, setPrefs, setOptions, status, announce, run, download, saved, files]);
 }
 export { DEFAULT_PREFS };

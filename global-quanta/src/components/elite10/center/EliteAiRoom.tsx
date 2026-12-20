@@ -15,6 +15,7 @@ import ObsidianBar from "./obsidian/ObsidianBar";
 import { BriefExport, DebateExport, briefKey, debateKey } from "./obsidian/RoomExports";
 import type { MenuItem } from "./obsidian/ExportMenu";
 import { useObsidianDesk } from "./obsidian/useObsidianDesk";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { QaTapContext, type QaMeta } from "../../../lib/obsidian/qaTap";
 import type { QaTurn } from "../../../lib/obsidian/types";
 import { QaExport, qaKey } from "./obsidian/RoomExports";
@@ -85,7 +86,8 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
   const account = useResearchAccount();
   const previousAccount = useRef(account);
   const traceStream = tracedStream(streamCatalystChat, (key, fn) => setTrace((s) => ({ ...s, [key]: fn(s[key]) })));
-  const desk = useObsidianDesk();
+  const features = useMarketFeatures();
+  const desk = useObsidianDesk({ brain: features.brainSchema }); // T-079 FEATURE_BRAIN_SCHEMA: tắt = bản xuất y như main
   // O3: lịch sử Hỏi đáp (nhận từ khung hỏi đáp qua context) để xuất ghi chú.
   const [qa, setQa] = useState<{ turns: QaTurn[]; meta: QaMeta | null }>({ turns: [], meta: null });
   const [qaTap] = useState(() => (turns: QaTurn[], meta: QaMeta | null) => setQa({ turns, meta }));

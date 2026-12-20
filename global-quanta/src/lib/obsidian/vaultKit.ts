@@ -6,7 +6,8 @@ import { safeFolder } from "./note";
 export const VAULT_KIT_FILE = "Elite 10 · Bàn điều khiển.md";
 const q = (s: string) => s.replace(/"/g, '\\"');
 
-export function buildVaultKit(folderInput?: string | null): { fileName: string; folder: string; markdown: string } {
+/** brain (T-079): thêm mục đọc thẳng ghi chú của kho bộ não Gateway (vault = thư mục "Global Quanta" của repo bộ não). */
+export function buildVaultKit(folderInput?: string | null, { brain = false }: { brain?: boolean } = {}): { fileName: string; folder: string; markdown: string } {
   const folder = safeFolder(folderInput) ?? OBSIDIAN_DEFAULT_FOLDER;
   const from = folder ? `FROM "${q(folder)}"` : "FROM \"\"";
   const dv = (body: string) => ["```dataview", body, "```"].join("\n");
@@ -62,6 +63,24 @@ export function buildVaultKit(folderInput?: string | null): { fileName: string; 
       from, "WHERE type = \"elite10-decision-journal\"", "GROUP BY dateformat(date, \"yyyy-MM\") AS \"Tháng\"", "SORT key DESC",
     ].join("\n")),
     "",
+    ...(brain ? [
+      "## Bộ não Gateway (đồng bộ một chiều, chỉ đọc)",
+      "",
+      "> Các thư mục 00-Phien … 50-Phong-hop do Gateway ghi và đẩy lên repo `global-quanta-brain`; sửa ở đây sẽ bị lượt kéo sau ghi đè. Ghi chú riêng để trong thư mục ngoài các thư mục này.",
+      "",
+      "### Phán quyết Phòng họp AI gần nhất",
+      "",
+      dv([`TABLE ticker AS "Mã", date AS "Phiên", balance AS "Cán cân", state AS "Trạng thái"`, "FROM \"50-Phong-hop\"", "SORT date DESC", "LIMIT 30"].join("\n")),
+      "",
+      "### Sổ chấm",
+      "",
+      dv([`TABLE ledger AS "Sổ", verdict AS "Kết luận", evidence AS "Nhãn", asOf AS "Tới"`, "FROM \"40-So\"", "SORT file.name ASC"].join("\n")),
+      "",
+      "### Mã: ghi chú xuất từ web và ghi chú Gateway cùng lúc",
+      "",
+      dv([`TABLE length(rows) AS "Số ghi chú", rows.file.link AS "Ghi chú"`, `FROM "10-Ma" OR "50-Phong-hop" OR ${folder ? `"${q(folder)}"` : "\"\""}`, "WHERE ticker", "GROUP BY ticker AS \"Mã\"", "SORT length(rows) DESC", "LIMIT 40"].join("\n")),
+      "",
+    ] : []),
     "## Mẫu ghi chú (chép mỗi khối thành một tệp trong thư mục mẫu)",
     "",
     "### Mẫu: Mã cổ phiếu (`Mẫu - Mã.md`)",
