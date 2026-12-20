@@ -1,5 +1,6 @@
 
 import {
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -1074,6 +1075,17 @@ function SessionProfile({
   );
 }
 
+/** dd/mm/yyyy -> yyyy-mm-dd (chỉ ngày lịch có thật); sai định dạng hoặc ngày không tồn tại -> null. */
+function parseVnDate(text: string): string | null {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+const toVnDate = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+
 function SessionBlock({
   model,
   purchaseDate,
@@ -1086,6 +1098,11 @@ function SessionBlock({
   flowPressure: boolean;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  // Ô nhập ngày kiểu Việt Nam (dd/mm/yyyy), không phụ thuộc ngôn ngữ trình duyệt; đồng bộ khi nút "Dùng phiên cuối" / "Xóa ngày" đổi ngày.
+  const [dateText, setDateText] = useState(() => toVnDate(purchaseDate));
+  useEffect(() => {
+    setDateText(prev => (parseVnDate(prev) === purchaseDate || (purchaseDate === "" && prev !== "" && parseVnDate(prev) === null) ? prev : toVnDate(purchaseDate)));
+  }, [purchaseDate]);
 
   const { context, session } = model;
 
@@ -1166,10 +1183,19 @@ function SessionBlock({
               <label className="tc-date">
                 Ngày mua giả định
                 <input
-                  type="date"
-                  value={purchaseDate}
-                  max={context.today}
-                  onChange={event => onPurchaseDate(event.target.value)}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="dd/mm/yyyy"
+                  maxLength={10}
+                  value={dateText}
+                  aria-invalid={dateText !== "" && !purchaseDate}
+                  onChange={event => {
+                    const text = event.target.value;
+                    setDateText(text);
+                    const iso = parseVnDate(text);
+                    onPurchaseDate(iso && iso <= context.today ? iso : "");
+                  }}
                 />
               </label>
 

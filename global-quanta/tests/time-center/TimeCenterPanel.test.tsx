@@ -391,8 +391,16 @@ describe("T-075 · Trung tâm Thời gian", () => {
 
     const date = within(session).getByLabelText("Ngày mua giả định");
 
+    expect(date.getAttribute("placeholder")).toBe("dd/mm/yyyy");
+    expect((date as HTMLInputElement).type).toBe("text");
+
+    // Ngày không tồn tại hoặc sai định dạng không tạo kết quả thanh toán.
+    fireEvent.change(date, { target: { value: "31/02/2017" } });
+    expect(date.getAttribute("aria-invalid")).toBe("true");
+    expect(session.textContent).not.toContain("2017-11-16");
+
     fireEvent.change(date, {
-      target: { value: "2017-11-13" },
+      target: { value: "13/11/2017" },
     });
 
     await waitFor(() => {
