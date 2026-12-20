@@ -89,4 +89,9 @@ describe("CSS bản 2", () => {
   it("không in hoa nhãn (chuẩn chữ quốc tế cho tiếng Việt)", () => {
     expect(css.match(/text-transform:\s*uppercase/g) ?? []).toEqual([]);
   });
+  it("bản 2 không có chữ nét ≥ 700: <th> và <summary> được đặt nét 600 (T-088, 21/12)", () => {
+    expect(css).toMatch(/\.kntg-v2 th \{ font-weight: 600; \}/);
+    expect(css).toMatch(/\.kntg-v2 details > summary \{ font-weight: 600 !important; \}/);
+    expect(css.match(/font-weight:\s*(?:700|800|900|bold)\b/g) ?? []).toEqual([]);
+  });
 });

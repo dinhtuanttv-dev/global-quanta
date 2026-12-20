@@ -127,6 +127,10 @@
 .q-ui .kntg-root.kntg-v2.q-tab-shell :not(svg *):is([style*="font-size: 8px"], [style*="font-size: 9px"], [style*="font-size: 9.5px"], [style*="font-size: 10px"], [style*="font-size: 10.5px"], [style*="font-size: 11px"]) { font-size: 12px !important; }
 .q-ui .kntg-root.kntg-v2 :is(.font-black, .font-extrabold, .font-bold) { font-weight: 600; }
 .q-ui .kntg-root.kntg-v2 :is(b, strong) { font-weight: 600; }
+/* T-088 (21/12): <th> mặc định của trình duyệt là nét 700 và có một <summary> đặt inline fontWeight 700 -> bản 2 chỉ dùng nét 300–600.
+   !important chỉ để thắng style inline của bản 1 (bản 1 không đổi). */
+.q-ui .kntg-root.kntg-v2 th { font-weight: 600; }
+.q-ui .kntg-root.kntg-v2 details > summary { font-weight: 600 !important; }
 .q-ui .kntg-root.kntg-v2 li.leading-relaxed { font-size: 14px; line-height: 22px; }
 
 /* Liên kết: bỏ xanh trời (trùng màu giá sàn), dùng chữ sáng + gạch chân mảnh */
