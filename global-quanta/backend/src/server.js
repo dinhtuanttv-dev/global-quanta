@@ -594,6 +594,9 @@ const brainFeatures = () => { try { return getMarketRuntime()?.features; } catch
 function getBrainVault() { return (brainVault ??= createVault({ dir: brainDirFromEnv(), largeState: () => brainFeatures()?.brainStateV2 === true })); }
 function getBrainAuditor() { return (brainAuditor ??= createAuditor({ getVault: getBrainVault })); }
 function getBrainQa() { return (brainQa ??= createQaRecorder({ getVault: getBrainVault })); }
+// T-077 FEATURE_BRAIN_INDEX: một Thủ thư dùng chung (Thần Đèn + dựng sẵn sau lượt Ghi chép); tắt = dựng lại toàn bộ như main.
+let brainLibrarian = null;
+const getBrainLibrarian = () => (brainLibrarian ??= createLibrarian({ getVault: () => getBrainVault(), incremental: () => brainFeatures()?.brainIndex === true }));
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
@@ -602,7 +605,7 @@ const getGenieService = () => (genieService ??= createGenieService({
   getVnCloses: async () => (await getMarketRuntime().service.getOhlcv({ symbol: "VNINDEX", range: "2y" })).bars.filter((b) => !b.partial && b.close > 0).map((b) => b.close),
   features: () => getMarketRuntime().features, // A2: FEATURE_GENIE_CHAT_V2 → thẻ dữ liệu trong /ask
   ledger: createWishLedger({ store: getMarketRuntime().store, adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses }),
-  librarian: createLibrarian({ getVault: () => getBrainVault() }), // B3: Thủ thư đọc kho Bộ não (khai báo phía dưới, gọi lười)
+  librarian: getBrainLibrarian(), // B3: Thủ thư đọc kho Bộ não (kho khai báo phía trên, gọi lười)
   // B4: bậc C (Gemini miễn phí, 1 lượt/câu, chỉ người đã đăng nhập) + Giám sát QA-r1 + lưu hỏi đáp ẩn danh vào 70-Hoi-dap.
   deep: createDeepTier({ analyst: createAnalyst(), budget: createBudget(), auditor: getBrainAuditor() }),
   auditor: getBrainAuditor(),
@@ -633,10 +636,12 @@ const brainHealthWatch = createHealthWatch();
 const brainCycle = async () => {
   const r = await getBrainScribe().run();
   if (r?.written > 0) await getBrainSyncer().run("ghi chép");
+  // T-077: dựng sẵn chỉ mục sau lượt Ghi chép có ghi chú đổi, để câu hỏi đầu không phải chờ.
+  if (r?.written > 0 && brainFeatures()?.brainIndex === true) await getBrainLibrarian().stats().catch((e) => console.warn(`[brain] dựng chỉ mục: ${e.message}`));
   // T-075 FEATURE_BRAIN_ALERTS: ghi log khi mức sức khoẻ đổi (ok → fail …); uptime.yml đọc /api/brain/health để báo qua issue.
   if (brainFeatures()?.brainAlerts === true) await brainHealthWatch.check({ scribe: getBrainScribe(), syncer: getBrainSyncer(), vault: getBrainVault() });
 };
-app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser }));
+app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
   void getBrainAuditor().load();
   void brainCycle().then(() => getBrainSyncer().run("khởi động"));

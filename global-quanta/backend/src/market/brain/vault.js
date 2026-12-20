@@ -29,7 +29,8 @@ export const maxBytesFor = (rel, largeState = false) => (largeState && String(re
 export function createVault({ dir = null, now = Date.now, largeState = () => false } = {}) {
   const mem = new Map(); // dùng khi không có dir
   let index = null; // Map rel -> bytes (chỉ ghi chú)
-  let lastWriteAt = null, writes = 0, skipped = 0;
+  let lastWriteAt = null, writes = 0, skipped = 0, seq = 0;
+  const versions = new Map(); // rel -> số thứ tự lần ghi trong tiến trình này (T-077: Thủ thư chỉ đọc lại ghi chú đổi)
   const abs = (rel) => path.join(dir, ...rel.split("/"));
 
   async function scan() {
@@ -72,7 +73,7 @@ export function createVault({ dir = null, now = Date.now, largeState = () => fal
     }
     writes++;
     // lastWriteAt chỉ đổi khi GHI CHÚ đổi (Thủ thư dùng làm khoá chỉ mục; ghi tệp trạng thái _state/ không buộc dựng lại chỉ mục).
-    if (p.endsWith(".md")) { (await scan()).set(p, Buffer.byteLength(body)); lastWriteAt = new Date(now()).toISOString(); }
+    if (p.endsWith(".md")) { (await scan()).set(p, Buffer.byteLength(body)); versions.set(p, ++seq); lastWriteAt = new Date(now()).toISOString(); }
     return true;
   }
 
@@ -90,6 +91,8 @@ export function createVault({ dir = null, now = Date.now, largeState = () => fal
 
   return {
     dir, read, write, stateSizes,
+    /** 0 = chưa ghi lại từ khi khởi động (nội dung như lúc quét đĩa); tăng mỗi lần ghi chú đổi. */
+    noteVersion: (rel) => versions.get(rel) ?? 0,
     stateLimit: () => maxBytesFor("_state/x.json", largeState()),
     async readJson(rel, fallback = null) { const t = await read(rel); try { return t ? JSON.parse(t) : fallback; } catch { return fallback; } },
     writeJson(rel, obj) { return write(rel, JSON.stringify(obj)); },
