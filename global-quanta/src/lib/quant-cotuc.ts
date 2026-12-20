@@ -110,27 +110,36 @@ export function getDaysUntil(dateStr: string, now: Date = new Date()): number | 
     return null; // Ngay khong ton tai that (vd 31/02/2026)
   }
 
-  const nowUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  // T-083: "hôm nay" theo giờ Việt Nam (UTC+7, không đổi giờ mùa hè). Trước đây lấy ngày UTC -> 00:00–07:00 sáng lệch 1 ngày.
+  const vn = new Date(now.getTime() + 7 * 3_600_000);
+  const nowUTC = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate());
   return Math.ceil((targetUTC - nowUTC) / 86400000);
 }
 
-export function getTradePhase(s: DividendStock): {
+/**
+ * Pha theo lịch GDKHQ / ĐHCĐ + RSI và xu hướng thật — CHỈ MÔ TẢ (T-083). Quy tắc này chưa qua kiểm định đặt trước nào, nên nhãn không
+ * khuyên mua / bán và không chấm "điểm an toàn" (trước đây: "Mua gom dần · An toàn 9/10", "Gom mua đậm · Cơ hội 8/10"...).
+ * Mã trạng thái (status) giữ nguyên để bộ lọc "Vị thế" và tuỳ chọn đã lưu không đổi.
+ */
+export function getTradePhase(s: DividendStock, now: Date = new Date()): {
   status: TradePhase; label: string; color: string; icon: string; action: string; desc: string; safety: string;
 } {
-  const agmDays = getDaysUntil(s.agmDate);
+  const NOTE = "Mô tả, chưa kiểm định";
+  const NEUTRAL = "bg-slate-900 text-slate-300 border-slate-700";
+  const agmDays = getDaysUntil(s.agmDate, now);
   if (agmDays !== null && agmDays >= 0 && agmDays <= 14)
-    return { status:"PRE_AGM", label:"Trước ĐHCĐ", color:"bg-purple-950 text-purple-300 border-purple-800", icon:"📋", action:"Theo dõi ĐHCĐ", desc:"Họp ĐHCĐ sắp diễn ra — thường biến động ±5–10%.", safety:"Theo dõi sát (6/10)" };
-  const gdkhqDays = getDaysUntil(s.exDividendDate);
+    return { status:"PRE_AGM", label:"Trước ĐHCĐ", color:NEUTRAL, icon:"", action:`ĐHCĐ sau ${agmDays} ngày`, desc:"Họp ĐHCĐ trong 14 ngày tới (theo lịch sự kiện).", safety:NOTE };
+  const gdkhqDays = getDaysUntil(s.exDividendDate, now);
   if (gdkhqDays === null || gdkhqDays < 0)
-    return { status:"EXPIRED", label:"Đã chốt quyền", color:"bg-slate-800 text-slate-500 border-slate-700", icon:"✔", action:"Đã an bài", desc:"Cổ phiếu đã qua GDKHQ. Chờ đợt tiếp theo.", safety:"Không áp dụng" };
+    return { status:"EXPIRED", label:"Đã qua GDKHQ", color:"bg-slate-800 text-slate-500 border-slate-700", icon:"", action:"Đã qua GDKHQ", desc:"Cổ phiếu đã qua GDKHQ. Chờ đợt tiếp theo.", safety:"Không áp dụng" };
   if (gdkhqDays > 35)
-    return { status:"PREPARATION", label:"Tích lũy sớm", color:"bg-blue-950 text-blue-400 border-blue-800", icon:"⏳", action:"Mua gom dần", desc:"Thị trường chưa chú ý nhiều. Tích lũy giá tốt.", safety:"An toàn (9/10)" };
-  // BL0: xu hướng giá THẬT (MA50 / MA200) + RSI thật; thiếu một trong hai -> không gán "tăng nóng / chiết khấu".
+    return { status:"PREPARATION", label:"Còn xa GDKHQ", color:NEUTRAL, icon:"", action:`GDKHQ sau ${gdkhqDays} ngày`, desc:"Còn hơn 35 ngày tới GDKHQ.", safety:NOTE };
+  // BL0: xu hướng giá THẬT (MA50 / MA200) + RSI thật; thiếu một trong hai -> không gán "tăng nóng / RSI thấp".
   if (s.rsi > 0 && s.rsi >= 60 && s.priceTrend === "UP")
-    return { status:"RUN_UP", label:"Tăng nóng", color:"bg-rose-950 text-rose-400 border-rose-800", icon:"🔥", action:"Tránh mua đuổi", desc:"Tăng nóng trước chốt quyền — rủi ro Sell on News.", safety:"Rủi ro cao (3/10)" };
+    return { status:"RUN_UP", label:"Tăng nóng", color:"bg-rose-950 text-rose-400 border-rose-800", icon:"", action:"RSI ≥ 60, xu hướng tăng", desc:`RSI ${Math.round(s.rsi)} và giá trên MA50 / MA200, còn ${gdkhqDays} ngày tới GDKHQ.`, safety:NOTE };
   if (s.rsi > 0 && s.rsi <= 42 && s.priceTrend === "DOWN")
-    return { status:"DISCOUNT", label:"Chiết khấu sâu", color:"bg-emerald-950 text-emerald-400 border-emerald-800", icon:"🎁", action:"Gom mua đậm", desc:"RSI quá bán sát ngày chia — cơ hội giá hời.", safety:"Cơ hội (8/10)" };
-  return { status:"ACCUMULATION", label:"Tích Lũy", color:"bg-amber-950 text-amber-400 border-amber-800", icon:"💎", action:"Mua tích lũy", desc:"Nền giá ổn định RSI 43–59. Biên an toàn đủ giải ngân.", safety:"Khuyến nghị (7/10)" };
+    return { status:"DISCOUNT", label:"RSI thấp", color:NEUTRAL, icon:"", action:"RSI ≤ 42, xu hướng giảm", desc:`RSI ${Math.round(s.rsi)} và giá dưới MA50 / MA200, còn ${gdkhqDays} ngày tới GDKHQ.`, safety:NOTE };
+  return { status:"ACCUMULATION", label:"Trung tính", color:NEUTRAL, icon:"", action:`GDKHQ sau ${gdkhqDays} ngày`, desc:"Không thuộc nhóm tăng nóng hay RSI thấp (RSI 43–59 hoặc chưa đủ dữ liệu xu hướng).", safety:NOTE };
 }
 
 /** Điểm xúc tác: CHỈ khi có điểm AI (catalystScore) — điều chỉnh theo xu hướng giá thật, RSI thật, lịch GDKHQ / ĐHCĐ. null = chưa có. */
