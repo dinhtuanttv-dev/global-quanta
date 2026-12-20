@@ -601,7 +601,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
                     <input type="checkbox" checked={filter.hideRiskFlags}
                       onChange={(e) => setFilter({ ...filter, hideRiskFlags:e.target.checked })}
                       className="accent-amber-500" />
-                    🛡️ Ẩn Red Flag
+                    Ẩn mã có từ 3 cờ rủi ro
                   </label>
                   <label className="flex items-center gap-1 text-[10px] text-cf-secondary cursor-pointer" title="Ẩn mã lợi suất ≥ 8% kèm giá giảm > 30% / chi trả vượt lợi nhuận / dòng tiền tự do < 50% cổ tức / LNST giảm > 30%">
                     <input type="checkbox" checked={!!filter.hideTraps} onChange={(e) => setFilter({ ...filter, hideTraps: e.target.checked })} className="accent-amber-500" data-testid="filter-hide-traps" />
