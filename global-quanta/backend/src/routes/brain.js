@@ -11,7 +11,7 @@ import { brainHealth, STATE_FILES } from "../market/brain/health.js";
 
 const QA_PREFIX = `${BRAIN_ROOT}/70-Hoi-dap/`;
 
-export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFeatures = () => null, verifyUser = null, bootAt = Date.now(), now = Date.now }) {
+export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFeatures = () => null, verifyUser = null, getLibrarian = null, bootAt = Date.now(), now = Date.now }) {
   const router = express.Router();
   const flag = (k) => { try { return getFeatures()?.[k] === true; } catch { return false; } };
   const readBoth = () => Promise.all([getScribe().status(), getSyncer ? getSyncer().status().catch(() => null) : null]);
@@ -37,15 +37,18 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
   router.get("/status", async (req, res) => {
     try {
       res.set("Cache-Control", "no-store");
+      // T-078 FEATURE_BRAIN_INDEX: thống kê chỉ mục (số mục, số lần đọc lại, câu tìm trả thiếu).
+      const lib = flag("brainIndex") && getLibrarian ? { librarian: await getLibrarian().stats().catch(() => null) } : {};
       if (!flag("brainAlerts") && !flag("brainStateV2")) {
         const [st, sync] = await readBoth();
-        return res.json(getSyncer ? { ...st, sync } : st);
+        return res.json(getSyncer ? { ...st, sync, ...lib } : { ...st, ...lib });
       }
       const { st, sync, sizes, limit, h } = await health();
       res.json({
         ...st, ...(getSyncer ? { sync } : {}),
         ...(flag("brainStateV2") ? { stateFiles: { limit, sizes } } : {}),
         ...(flag("brainAlerts") ? { health: h } : {}),
+        ...lib,
       });
     } catch (e) { res.status(500).json({ error: `Lỗi đọc kho: ${e.message}` }); }
   });

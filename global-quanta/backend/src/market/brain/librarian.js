@@ -5,7 +5,8 @@ import { BRAIN_ROOT, EVIDENCE } from "./md.js";
 export const LIBRARIAN = Object.freeze({ k1: 1.2, b: 0.75, minScore: 2.2, maxPassageChars: 1600, oldSessionPenalty: 0.5, tickerBoost: 3, minCoverage: 2 / 3, staleDays: 7 });
 /** Gợi ý loại ghi chú — để câu "vĩ mô", "sự kiện", "danh mục" tìm đúng thư mục (gắn vào văn bản chỉ mục, không hiển thị). */
 const TYPE_HINT = { "xuc-tac": "vi mo xuc tac tin tuc su kien", nganh: "nganh", ma: "ma co phieu", so: "so ket qua hieu qua", phien: "phien danh muc" };
-const EXCLUDED_DIRS = ["70-Hoi-dap/"];
+// 50-Phong-hop (T-077): lời văn AI của vòng nền không làm nguồn cho câu trả lời Thần Đèn (chỉ brain_search của agent Phòng họp đọc).
+const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/"];
 
 /** Bỏ dấu tiếng Việt, chữ thường (khớp askRouter.fold). */
 export const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
@@ -86,39 +87,92 @@ export function passagesOf(rel, md) {
   return out;
 }
 
-export function createLibrarian({ getVault, now = Date.now, rules = LIBRARIAN }) {
+/** Một ghi chú → các mục đã token hoá cho BM25 (dùng chung cho dựng toàn bộ và dựng tăng dần). */
+function docsOfNote(rel, md, rules) {
+  const out = [];
+  const ps = passagesOf(rel, md);
+  for (const p of ps) {
+    if (p.evidence === EVIDENCE.QA) continue; // R32
+    // Đoạn mở đầu một dòng ("Tóm tắt phiên … dựng từ …") không chứa thông tin, chỉ lấn mục thật — bỏ khi ghi chú còn mục khác.
+    if (p.heading === "Tổng quan" && p.lines.length <= 1 && ps.length > 1) continue;
+    const uni = tokenize(`${TYPE_HINT[p.type] ?? ""} ${p.title} ${p.title} ${p.heading} ${p.date ?? ""} ${p.lines.join(" ")}`.slice(0, rules.maxPassageChars * 2));
+    const toks = [...uni, ...bigrams(uni)];
+    const tf = new Map();
+    for (const t of toks) tf.set(t, (tf.get(t) ?? 0) + 1);
+    out.push({ p, tf, len: toks.length, ht: new Set(tokenize(p.heading === "Tổng quan" ? "" : p.heading)) });
+  }
+  return out;
+}
+
+/** Ngày phiên mới nhất + tập ngày phiên từ các mục. */
+function sessionsOf(docs) {
+  let latestSession = null;
+  const sessionDates = new Set();
+  for (const d of docs) if (d.p.type === "phien" && d.p.date) { sessionDates.add(d.p.date); if (!latestSession || d.p.date > latestSession) latestSession = d.p.date; }
+  return { latestSession, sessionDates };
+}
+
+/**
+ * incremental() (T-078, FEATURE_BRAIN_INDEX): chỉ đọc lại ghi chú có phiên bản đổi (vault.noteVersion), cập nhật df / tổng độ dài
+ * theo phần chênh — kết quả tìm y như dựng toàn bộ. Tắt = dựng lại toàn bộ sau mỗi lần ghi như main.
+ * excludeDirs: thư mục không vào chỉ mục (mặc định Hỏi đáp + Phòng họp; brain_search của agent truyền danh sách riêng).
+ */
+export function createLibrarian({ getVault, now = Date.now, rules = LIBRARIAN, incremental = () => false, excludeDirs = EXCLUDED_DIRS }) {
   let idx = null; // { key, docs: [{p, tf, len}], df, avgdl, latestSession }
-  async function ensure() {
+  let inc = null; // { notes: Map rel -> { ver, docs }, df, totalLen, reads }
+  const usage = { searches: 0, empty: 0, belowK: 0 };
+  async function ensureFull() {
     const vault = getVault();
     const st = await vault.status();
     const key = `${st.notes}|${st.lastWriteAt ?? ""}`;
     if (idx?.key === key) return idx;
     const docs = [], df = new Map();
-    let latestSession = null;
     for (const full of await vault.list("")) {
       const rel = full.slice(BRAIN_ROOT.length + 1);
-      if (EXCLUDED_DIRS.some((d) => rel.startsWith(d))) continue;
+      if (excludeDirs.some((d) => rel.startsWith(d))) continue;
       const md = await vault.read(full);
       if (!md) continue;
-      const ps = passagesOf(rel, md);
-      for (const p of ps) {
-        if (p.evidence === EVIDENCE.QA) continue; // R32
-        // Đoạn mở đầu một dòng ("Tóm tắt phiên … dựng từ …") không chứa thông tin, chỉ lấn mục thật — bỏ khi ghi chú còn mục khác.
-        if (p.heading === "Tổng quan" && p.lines.length <= 1 && ps.length > 1) continue;
-        if (p.type === "phien" && p.date && (!latestSession || p.date > latestSession)) latestSession = p.date;
-        const uni = tokenize(`${TYPE_HINT[p.type] ?? ""} ${p.title} ${p.title} ${p.heading} ${p.date ?? ""} ${p.lines.join(" ")}`.slice(0, rules.maxPassageChars * 2));
-        const toks = [...uni, ...bigrams(uni)];
-        const tf = new Map();
-        for (const t of toks) tf.set(t, (tf.get(t) ?? 0) + 1);
-        for (const t of tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
-        docs.push({ p, tf, len: toks.length, ht: new Set(tokenize(p.heading === "Tổng quan" ? "" : p.heading)) });
-      }
+      for (const d of docsOfNote(rel, md, rules)) { docs.push(d); for (const t of d.tf.keys()) df.set(t, (df.get(t) ?? 0) + 1); }
     }
     const avgdl = docs.reduce((s, d) => s + d.len, 0) / (docs.length || 1);
-    const sessionDates = new Set(docs.filter((d) => d.p.type === "phien" && d.p.date).map((d) => d.p.date));
-    idx = { key, docs, df, avgdl, latestSession, sessionDates, builtAt: now() };
+    idx = { key, docs, df, avgdl, ...sessionsOf(docs), builtAt: now(), mode: "full" };
     return idx;
   }
+  async function ensureIncremental() {
+    const vault = getVault();
+    const st = await vault.status();
+    const key = `${st.notes}|${st.lastWriteAt ?? ""}`;
+    if (idx?.key === key && idx.mode === "incremental") return idx;
+    inc ??= { notes: new Map(), df: new Map(), totalLen: 0, reads: 0 };
+    const drop = (entry) => { for (const d of entry.docs) { inc.totalLen -= d.len; for (const t of d.tf.keys()) { const n = (inc.df.get(t) ?? 0) - 1; if (n > 0) inc.df.set(t, n); else inc.df.delete(t); } } };
+    const seen = new Set();
+    for (const full of await vault.list("")) {
+      const rel = full.slice(BRAIN_ROOT.length + 1);
+      if (excludeDirs.some((d) => rel.startsWith(d))) continue;
+      seen.add(rel);
+      const ver = vault.noteVersion?.(full) ?? 0, cur = inc.notes.get(rel);
+      if (cur && cur.ver === ver) continue;
+      if (cur) { drop(cur); inc.notes.delete(rel); }
+      const md = await vault.read(full);
+      inc.reads++;
+      if (!md) continue;
+      const docs = docsOfNote(rel, md, rules);
+      for (const d of docs) { inc.totalLen += d.len; for (const t of d.tf.keys()) inc.df.set(t, (inc.df.get(t) ?? 0) + 1); }
+      inc.notes.set(rel, { ver, docs });
+    }
+    for (const [rel, entry] of inc.notes) if (!seen.has(rel)) { drop(entry); inc.notes.delete(rel); }
+    // Giữ đúng thứ tự của vault.list (đã sắp) để kết quả bằng điểm xếp y như dựng toàn bộ.
+    const docs = [...seen].flatMap((rel) => inc.notes.get(rel)?.docs ?? []);
+    idx = { key, docs, df: inc.df, avgdl: inc.totalLen / (docs.length || 1), ...sessionsOf(docs), builtAt: now(), mode: "incremental" };
+    return idx;
+  }
+  // Dựng tăng dần sửa df dùng chung → các câu tìm chạy song song phải chờ chung một lượt dựng.
+  let building = null;
+  const ensure = () => {
+    if (!incremental()) return ensureFull();
+    building ??= ensureIncremental().finally(() => { building = null; });
+    return building;
+  };
 
   /** Tìm k đoạn liên quan nhất. tickers: mã nêu trong câu (tăng trọng số ghi chú mã đó). */
   async function search(question, { k = 5, tickers = [], today, types = null, minCoverage = rules.minCoverage } = {}) {
@@ -165,8 +219,17 @@ export function createLibrarian({ getVault, now = Date.now, rules = LIBRARIAN })
       hits.push({ ...d.p, score: s, matched, coverage, own: Boolean(own), headHits });
     }
     hits.sort((a, b2) => b2.score - a.score);
+    if (incremental()) { usage.searches++; if (!hits.length) usage.empty++; else if (hits.length < k) usage.belowK++; }
     return { hits: hits.slice(0, k), terms: qt, latestSession: I.latestSession, dates, missingDates };
   }
 
-  return { search, async stats() { const I = await ensure(); return { passages: I.docs.length, terms: I.df.size, latestSession: I.latestSession, builtAt: I.builtAt }; } };
+  return {
+    search,
+    async stats() {
+      const I = await ensure();
+      const base = { passages: I.docs.length, terms: I.df.size, latestSession: I.latestSession, builtAt: I.builtAt };
+      // T-078: số câu tìm trả 0 / ít hơn k đoạn — căn cứ để quyết có cần tìm theo nghĩa (vector) hay không.
+      return incremental() ? { ...base, mode: I.mode, notes: inc?.notes.size ?? 0, reads: inc?.reads ?? 0, usage: { ...usage } } : base;
+    },
+  };
 }
