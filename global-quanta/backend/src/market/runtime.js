@@ -304,7 +304,7 @@ export function getMarketRuntime() {
   // BL2: phần tính sẵn của độ bền cổ tức / Lintner / rủi ro giá (BCTC năm + giá điều chỉnh), mỗi tối 20:05.
   const dqBase = createDividendQualityBase({ dir: kqkdDir, getSharesEps: () => sharesEps.of, getEventsOf: (t) => corpEventsRef?.ticker(t)?.events ?? [] });
   jobs.dividendQuality = () => dqBase.run();
-  const dividendScreener = createDividendScreener({ getDq: () => dqBase.doc(), getKv: async (k) => (await store.getKv(k))?.value ?? null, getKqSummary: () => kqkd.summary(), getEvents: () => corpEvents.doc(), getEx: () => eventStudy.exDoc() });
+  const dividendScreener = createDividendScreener({ fundFix: features.fundFix, getDq: () => dqBase.doc(), getKv: async (k) => (await store.getKv(k))?.value ?? null, getKqSummary: () => kqkd.summary(), getEvents: () => corpEvents.doc(), getEx: () => eventStudy.exDoc() });
   // BL-L1: sổ theo dõi tiến FM-v1 (ghi 1 lần/tháng, chấm sau 12 tháng).
   const fmLedger = createFmLedger({ dir: kqkdDir, getRows: async () => (await dividendScreener.get()).rows });
   jobs.fmLedger = () => fmLedger.tick();

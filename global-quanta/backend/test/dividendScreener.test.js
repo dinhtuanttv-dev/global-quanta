@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildScreener, createDividendScreener, dividendProfile, screenerRow } from "../src/market/events/dividendScreener.js";
+import { buildSummaryRow } from "../src/market/fundamentals/kqkdEngine.js";
 
 const C = (ex, cash, year = null, extra = {}) => ({ cat: "CASH", ex, cash, year, ...extra });
 test("BL1 hồ sơ cổ tức: 12 tháng, đợt kế tiếp, năm tài chính, chuỗi năm, tăng trưởng 3 năm, số lần cắt", () => {
@@ -58,4 +59,42 @@ test("EPS-v1 (P0): số CP lấy trực tiếp; ngân hàng KHÔNG ÁP DỤNG d�
   const corp = screenerRow({ t: "AAA", uni: {}, scan: { price: 50000 }, kq: { ...bank, tpl: "corp", ttm: { eps: 5000, npat: 10e12, cfo: 9e12, capex: -3e12, shares: 2.5e9 } }, div, ex: null });
   // số CP lấy trực tiếp 2,5 tỷ (không suy 10e12 / 5.000 = 2 tỷ): cổ tức trả 500 × 2,5 tỷ = 1,25e12; FCF 6e12 -> 4,8
   assert.equal(corp.fund.fcfCover, 4.8); assert.deepEqual(corp.fund.na, []);
+});
+
+// T-085: chuỗi quý doanh nghiệp n quý tới Q3/2026, công bố 30 ngày sau quý.
+function corpQuarters(n, f) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const k = 2026 * 4 + 2 - i; const y = Math.floor(k / 4), q = (k % 4) + 1, m = q * 3;
+    const fiscal = `${y}-${String(m).padStart(2, "0")}-${m === 3 || m === 12 ? 31 : 30}`;
+    out.push({ fiscal, created: new Date(Date.parse(fiscal) + 30 * 864e5).toISOString().slice(0, 10), v: f(i) });
+  }
+  return out;
+}
+
+test("T-085 FEATURE_FUND_FIX: ROE / P/B trên VCSH công ty mẹ (trừ lợi ích CĐ không kiểm soát); tắt = y như main", () => {
+  // VCSH 1.000 tỷ, NCI 400 tỷ -> VCSH mẹ 600 tỷ; LNST mẹ 30 tỷ/quý -> TTM 120 tỷ. ROE đúng 20%.
+  const row = buildSummaryRow({ ticker: "AAA", tpl: "corp", quarters: corpQuarters(8, () => ({ revenue: 500e9, gross: 100e9, npat: 40e9, npatParent: 30e9, assets: 3000e9, equity: 1000e9, nci: 400e9, liabilities: 2000e9 })), annual: [] }, { today: "2026-12-17", mcap: 1200e9 });
+  assert.equal(row.roe, 0.12); // KQKD giữ công thức cũ
+  assert.equal(row.roeParent, 0.2); assert.equal(row.equityParent, 600e9);
+  const off = screenerRow({ t: "AAA", uni: {}, scan: { price: 10000 }, kq: row, div: dividendProfile([], "2026-12-17"), ex: null });
+  assert.equal(off.fund.roe, 0.12); assert.equal(off.fund.pb, 1.2); assert.equal(off.fund.growthStatus, undefined);
+  const on = screenerRow({ t: "AAA", uni: {}, scan: { price: 10000 }, kq: row, div: dividendProfile([], "2026-12-17"), ex: null, fundFix: true });
+  assert.equal(on.fund.roe, 0.2); assert.equal(on.fund.pb, 2);
+  // Không có NCI: như cũ.
+  const noNci = buildSummaryRow({ ticker: "BBB", tpl: "corp", quarters: corpQuarters(8, () => ({ revenue: 500e9, gross: 100e9, npat: 30e9, npatParent: 30e9, assets: 3000e9, equity: 1000e9 })), annual: [] }, { today: "2026-12-17" });
+  assert.equal(noNci.roeParent, noNci.roe);
+});
+
+test("T-085 FEATURE_FUND_FIX: lãi -> lỗ gửi growthStatus TO_LOSS; F-Score gửi kèm mẫu số", () => {
+  const row = buildSummaryRow({ ticker: "LOS", tpl: "corp", quarters: corpQuarters(8, (i) => ({ revenue: 500e9, gross: 50e9, npat: i >= 4 ? 50e9 : -10e9, npatParent: i >= 4 ? 50e9 : -10e9, eps: i >= 4 ? 500 : -100, assets: 3000e9, equity: 1000e9 })), annual: [] }, { today: "2026-12-17" });
+  assert.deepEqual(row.ttmGrowth, { value: null, status: "TO_LOSS" });
+  const off = screenerRow({ t: "LOS", uni: {}, scan: { price: 10000 }, kq: row, div: dividendProfile([], "2026-12-17"), ex: null });
+  assert.equal(off.fund.growthTtm, null); assert.equal(off.fund.growthStatus, undefined);
+  const on = screenerRow({ t: "LOS", uni: {}, scan: { price: 10000 }, kq: row, div: dividendProfile([], "2026-12-17"), ex: null, fundFix: true });
+  assert.equal(on.fund.growthStatus, "TO_LOSS");
+  // Mẫu số F: thiếu vốn góp -> 8 phép thử biết được.
+  const f8 = buildSummaryRow({ ticker: "F8", tpl: "corp", quarters: corpQuarters(8, (i) => ({ revenue: 600e9 - i * 10e9, gross: 150e9 - i * 2e9, npat: 60e9 - i * 2e9, npatParent: 60e9 - i * 2e9, cfo: 90e9, assets: 3000e9, equity: 1500e9, ltDebt: 300e9 + i * 10e9, curAssets: 1200e9 + (8 - i) * 5e9, curLiab: 800e9 })), annual: [] }, { today: "2026-12-17" });
+  assert.equal(f8.fOf, 8); assert.ok(f8.f != null);
+  assert.equal(screenerRow({ t: "F8", uni: {}, scan: { price: 10000 }, kq: f8, div: null, ex: null }).fund.fOf, 8);
 });
