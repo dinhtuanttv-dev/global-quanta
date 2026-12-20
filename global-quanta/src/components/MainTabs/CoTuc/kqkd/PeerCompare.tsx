@@ -43,12 +43,12 @@ export default function PeerCompare({ ticker, rows, sectorOf }: { ticker: string
                 <span className="absolute top-[-2px] h-[14px] w-px bg-slate-400/70" style={{ left: "50%" }} />
               </span>
               <span className="text-right font-mono tabular-nums text-slate-100">{m.fmt(v)}</span>
-              <span className="text-right font-mono text-[10.5px] tabular-nums text-slate-500">trung vị {m.fmt(med)}</span>
+              <span className="text-right font-mono text-[11px] tabular-nums text-slate-500">trung vị {m.fmt(med)}</span>
             </div>
           );
         })}
       </div>
-      <p className="text-[10px] text-slate-500">Vạch giữa = trung vị nhóm. Tăng trưởng nền thấp / đổi dấu không được xếp hạng. Ngành lấy theo phân loại của tab (ICB).</p>
+      <p className="text-[11px] text-slate-500">Vạch giữa = trung vị nhóm. Tăng trưởng nền thấp / đổi dấu không được xếp hạng. Ngành lấy theo phân loại của tab (ICB).</p>
     </div>
   );
 }

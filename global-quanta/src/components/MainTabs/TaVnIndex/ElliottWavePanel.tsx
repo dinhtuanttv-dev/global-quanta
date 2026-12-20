@@ -1,7 +1,8 @@
 // Elliott Wave — giai đoạn 2 (E5): thẻ hai khung Tuần / Ngày + bảng phân tích chi tiết (phác đồ giá thật cạnh sơ đồ mẫu).
 // Engine GET (quant-core/elliott) chạy trên trình duyệt từ chuỗi 750 phiên ngày; khung tuần gộp như biểu đồ W.
 // Kết quả DIỄN GIẢI (INFERRED) và EXPERIMENTAL: kiểm định E4 không thấy lợi thế lợi suất (vnValidation.ts).
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { ElliottBookViewContext } from "./elliottBookContext";
 import { Eye, EyeOff, LineChart, PencilLine, Sparkles, X } from "lucide-react";
 import ProvenanceBadge from "./ProvenanceBadge";
 import ElliottSketch, { ElliottSchematic } from "./ElliottSketch";
@@ -184,6 +185,7 @@ function ProjectionBasis({ st, lastClose }: { st: ElliottState | null; lastClose
 
 export default function ElliottWavePanel({ mtf, timeframe, autoOn, oscOn, onToggleAuto, onToggleOsc, onSuggest, detailOpen, onToggleDetail,
   fibOn = false, projOn = false, onToggleFib, onToggleProj, guideOn = false, onToggleGuide, subOn = false, onToggleSub, editing = false, onEdit, mineOn = false, hasMine = false, onToggleMine, pick = 0, onPick, lastClose = null, intraday = null, tree = null, scenarios = [] }: CardProps) {
+  const bookView = useContext(ElliottBookViewContext);
   const isIntra = timeframe === "1H" || timeframe === "15m";
   const frameOk = timeframe === "D" || timeframe === "W" || (isIntra && !!intraday);
   const cur = isIntra ? intraday : !mtf ? null : timeframe === "W" ? mtf.week : timeframe === "D" ? mtf.day : null;
@@ -207,7 +209,7 @@ export default function ElliottWavePanel({ mtf, timeframe, autoOn, oscOn, onTogg
             </div>
           )}
           <p className="text-[10px] text-slate-400 leading-snug" data-testid="elliott-relation">{mtf.relationText}</p>
-          <TreeRow tree={tree} scenarios={scenarios} />
+          {bookView === "v3" && <TreeRow tree={tree} scenarios={scenarios} />}
           {onPick && <CountPicker options={options} pick={pick} onPick={onPick} />}
         </>
       )}

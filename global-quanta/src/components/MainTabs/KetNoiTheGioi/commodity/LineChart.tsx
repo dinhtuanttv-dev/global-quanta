@@ -109,7 +109,7 @@ export default function LineChart({ series, height = 220, yFmt = (v: number) => 
             <text x={M.l + 4} y={sy(r.y) - 3} textAnchor="start" fontSize="10" fill="var(--text-tertiary)">{r.label}</text>
           </g>
         ))}
-        {live.map((s) => <path key={s.key} d={path(s.points)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
+        {live.map((s) => <path key={s.key} className="kntg-line" d={path(s.points)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
         {showLabels && ends.map(({ s, y }) => (
           <g key={s.key}>
             <circle cx={sx(toMs(s.points[s.points.length - 1][0]))} cy={sy(s.points[s.points.length - 1][1])} r={3} fill={s.color} stroke="#0b1220" strokeWidth={2} />
@@ -127,7 +127,7 @@ export default function LineChart({ series, height = 220, yFmt = (v: number) => 
       </svg>
       {hx != null && hv.length > 0 && (
         <div role="status" className="text-[10px] rounded-md px-2 py-1.5"
-          style={{ position: "absolute", top: 18, left: Math.min(Math.max(hx + 10, 0), width - 190), width: 180, background: "rgba(2,6,15,0.95)", border: "1px solid rgba(148,163,184,0.25)", color: "var(--text-primary)", pointerEvents: "none" }}>
+          style={{ position: "absolute", top: 18, left: Math.min(Math.max(hx + 10, 0), width - 190), width: 180, background: "rgba(var(--kntg-ink, 2, 6, 15),0.95)", border: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.25)", color: "var(--text-primary)", pointerEvents: "none" }}>
           <div style={{ color: "var(--text-tertiary)" }}>{fmtDate(hv[0].p![0])}</div>
           {hv.map(({ s, p }) => (
             <div key={s.key} className="flex items-center justify-between gap-2">

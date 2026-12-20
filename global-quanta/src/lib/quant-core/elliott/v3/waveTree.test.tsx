@@ -112,4 +112,21 @@ describe("EP1 — hiển thị trên thẻ Elliott", () => {
     expect(row.textContent).toMatch(/98,3%/);
     act(() => root.unmount()); el.remove();
   });
+
+  it("T-096: trong chế độ v4 khối engine sách KHÔNG hiện dòng cây v3 nhưng vẫn có đủ nút vẽ", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { default: ElliottWavePanel } = await import("../../../../components/MainTabs/TaVnIndex/ElliottWavePanel");
+    const { ElliottBookViewContext } = await import("../../../../components/MainTabs/TaVnIndex/elliottBookContext");
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const tree = buildWaveTree(candlesFrom(textbook([180, 186, 170])), { basePct: 0.02 });
+    const el = document.createElement("div"); document.body.appendChild(el);
+    const root = createRoot(el);
+    const mtf = { week: null, day: null, relation: "unclear", relationText: "—", weekPivotsOnDaily: [], osc: { week: null, day: null } } as never;
+    act(() => root.render(<ElliottBookViewContext.Provider value="v4"><ElliottWavePanel mtf={mtf} timeframe="D" autoOn={false} oscOn={false} onToggleAuto={() => {}} onToggleOsc={() => {}} onSuggest={() => {}} detailOpen={false} onToggleDetail={() => {}} onToggleFib={() => {}} onToggleGuide={() => {}} onToggleSub={() => {}} onToggleProj={() => {}} tree={tree} /></ElliottBookViewContext.Provider>));
+    expect(el.querySelector("[data-testid=elliott-v3-row]")).toBeNull();
+    for (const id of ["auto", "osc", "fib", "guide", "sub", "proj"]) expect(el.querySelector(`[data-testid=elliott-toggle-${id}]`), id).not.toBeNull();
+    expect(el.querySelector("[data-testid=elliott-open-detail]")).not.toBeNull();
+    act(() => root.unmount()); el.remove();
+  });
 });

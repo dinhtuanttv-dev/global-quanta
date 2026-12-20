@@ -39,7 +39,7 @@ function Waterfall({ b }: { b: Bridge }) {
           );
         })}
       </svg></div>
-      <figcaption className="flex flex-wrap gap-3 text-[10.5px] text-slate-400">
+      <figcaption className="flex flex-wrap gap-3 text-[11px] text-slate-400">
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: GOLD }} />mốc tổng</span>
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: POS }} />cộng thêm</span>
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm" style={{ background: NEG }} />trừ đi</span>
@@ -111,16 +111,16 @@ export default function ProfitBridge({ d }: { d: KqkdDetail }) {
         {d.dol != null && <span className="ml-auto text-slate-400" title="Đòn bẩy hoạt động = % thay đổi LN cốt lõi 4 quý ÷ % thay đổi doanh thu 4 quý">DOL <b className="font-mono text-slate-100">{num(d.dol)}</b> lần</span>}
       </div>
       {b && <Waterfall b={b} />}
-      <p className="text-[10.5px] text-slate-400">{d.method.core}</p>
+      <p className="text-[11px] text-slate-400">{d.method.core}</p>
       <CoreMix d={d} />
       {rows.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-[11px]" data-testid="kq-margins">
-            <thead><tr className="text-right text-[10px] uppercase text-slate-500"><th className="px-1.5 py-1 text-left">Tỷ suất</th>{qs.map((q) => <th key={q} className="px-1.5 py-1">{q}</th>)}</tr></thead>
+            <thead><tr className="text-right text-[11px] uppercase text-slate-500"><th className="px-1.5 py-1 text-left">Tỷ suất</th>{qs.map((q) => <th key={q} className="px-1.5 py-1">{q}</th>)}</tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.label}><td className="px-1.5 py-1 text-slate-300">{r.label}</td>{r.s.map((x, i) => {
                 const prev = r.s[i - 4]?.v;
-                return <td key={x.q} className="px-1.5 py-1 text-right font-mono tabular-nums text-slate-100">{pctPlain(x.v)}{fin(prev) && fin(x.v) && <span className={`ml-0.5 text-[10px] ${x.v >= prev ? "text-emerald-300" : "text-rose-300"}`} title="so cùng kỳ">{x.v >= prev ? "▲" : "▼"}</span>}</td>;
+                return <td key={x.q} className="px-1.5 py-1 text-right font-mono tabular-nums text-slate-100">{pctPlain(x.v)}{fin(prev) && fin(x.v) && <span className={`ml-0.5 text-[11px] ${x.v >= prev ? "text-emerald-300" : "text-rose-300"}`} title="so cùng kỳ">{x.v >= prev ? "▲" : "▼"}</span>}</td>;
               })}</tr>
             ))}</tbody>
           </table>

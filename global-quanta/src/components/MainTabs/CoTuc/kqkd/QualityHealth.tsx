@@ -7,9 +7,9 @@ import type { KqkdDetail, QualityPoint } from "../../../../lib/kqkd/types";
 function Card({ title, value, sub, tone = "text-slate-100", children, testId, hint }: { title: string; value: ReactNode; sub?: ReactNode; tone?: string; children?: ReactNode; testId?: string; hint?: string }) {
   return (
     <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3" data-testid={testId} title={hint}>
-      <p className="text-[10px] font-bold uppercase text-slate-500">{title}</p>
+      <p className="text-[11px] font-bold uppercase text-slate-500">{title}</p>
       <p className={`font-mono text-[20px] font-bold tabular-nums ${tone}`}>{value}</p>
-      {sub && <p className="text-[10.5px] text-slate-400">{sub}</p>}
+      {sub && <p className="text-[11px] text-slate-400">{sub}</p>}
       {children}
     </div>
   );
@@ -72,19 +72,19 @@ export default function QualityHealth({ d }: { d: KqkdDetail }) {
         {f && (
           <Card title="Piotroski F-score" value={f.score == null ? "—" : `${f.score}/9`} tone={f.score == null ? "text-slate-400" : f.score >= 7 ? "text-emerald-300" : f.score <= 3 ? "text-rose-300" : "text-slate-100"} testId="kq-q-piotroski"
             sub={f.score == null ? `chỉ có ${f.of}/9 phép thử đủ dữ liệu` : f.score >= 7 ? "mạnh" : f.score <= 3 ? "yếu" : "trung bình"} hint="Piotroski (2000): 9 phép thử sinh lời, đòn bẩy/thanh khoản, hiệu quả hoạt động (4 quý so cùng kỳ)">
-            <ul className="mt-1 space-y-0.5 text-[10.5px]">{f.tests.map((t) => <li key={t.id} className={t.pass == null ? "text-slate-500" : t.pass ? "text-emerald-300" : "text-rose-300"}>{t.pass == null ? "○" : t.pass ? "✓" : "✗"} {t.label}</li>)}</ul>
+            <ul className="mt-1 space-y-0.5 text-[11px]">{f.tests.map((t) => <li key={t.id} className={t.pass == null ? "text-slate-500" : t.pass ? "text-emerald-300" : "text-rose-300"}>{t.pass == null ? "○" : t.pass ? "✓" : "✗"} {t.label}</li>)}</ul>
           </Card>
         )}
         {m && (
           <Card title="Beneish M-score" value={fin(m.m) ? num(m.m) : "—"} tone={m.flag ? "text-amber-300" : "text-slate-100"} testId="kq-q-beneish"
             sub={m.flag == null ? "thiếu dữ liệu" : m.flag ? "trên −1,78: nên soát kỹ số liệu" : "dưới −1,78: không có dấu hiệu"} hint="Beneish (1999) 8 biến, 4 quý so cùng kỳ. Công cụ sàng lọc, không phải kết luận về gian lận.">
-            <div className="mt-1 grid grid-cols-4 gap-x-2 text-[10px] text-slate-400">{Object.entries(m.vars).map(([k, v]) => <span key={k}>{k} <b className="font-mono text-slate-200">{num(v)}</b></span>)}</div>
+            <div className="mt-1 grid grid-cols-4 gap-x-2 text-[11px] text-slate-400">{Object.entries(m.vars).map(([k, v]) => <span key={k}>{k} <b className="font-mono text-slate-200">{num(v)}</b></span>)}</div>
           </Card>
         )}
         {z && (
           <Card title="Altman Z″" value={fin(z.z) ? num(z.z) : "—"} tone={z.zone ? ZONE[z.zone].cls : "text-slate-400"} testId="kq-q-altman"
             sub={z.zone ? `${ZONE[z.zone].t} (ngưỡng 1,1 / 2,6)` : "thiếu dữ liệu"} hint="Altman Z″ (1995) cho doanh nghiệp ngoài sản xuất / thị trường mới nổi: 6,56·X1 + 3,26·X2 + 6,72·X3 + 1,05·X4">
-            <div className="mt-1 grid grid-cols-2 gap-x-2 text-[10px] text-slate-400"><span>X1 vốn lưu động/TS <b className="font-mono text-slate-200">{num(z.x.X1)}</b></span><span>X2 LN giữ lại/TS <b className="font-mono text-slate-200">{num(z.x.X2)}</b></span><span>X3 EBIT/TS <b className="font-mono text-slate-200">{num(z.x.X3)}</b></span><span>X4 VCSH/nợ <b className="font-mono text-slate-200">{num(z.x.X4)}</b></span></div>
+            <div className="mt-1 grid grid-cols-2 gap-x-2 text-[11px] text-slate-400"><span>X1 vốn lưu động/TS <b className="font-mono text-slate-200">{num(z.x.X1)}</b></span><span>X2 LN giữ lại/TS <b className="font-mono text-slate-200">{num(z.x.X2)}</b></span><span>X3 EBIT/TS <b className="font-mono text-slate-200">{num(z.x.X3)}</b></span><span>X4 VCSH/nợ <b className="font-mono text-slate-200">{num(z.x.X4)}</b></span></div>
             <Trend s={s} pick={(p) => p.z} label="Altman Z″" fmt={(v) => num(v)} />
           </Card>
         )}
@@ -99,8 +99,8 @@ export default function QualityHealth({ d }: { d: KqkdDetail }) {
           </Card>
         ))}
       </div>
-      {d.tpl !== "corp" && <p className="text-[10.5px] text-slate-400">Piotroski, Beneish, Altman chỉ dùng cho mẫu doanh nghiệp (không hợp với bảng cân đối ngân hàng, chứng khoán, bảo hiểm). {d.tpl === "bank" ? "Nguồn VNDirect không có nợ xấu nên không hiển thị." : ""}</p>}
-      <p className="text-[10px] text-slate-500">Tất cả tính trên 4 quý gần nhất (TTM) tới {q.quarter}; số dư bình quân = (cuối quý này + cùng quý năm trước) ÷ 2. {d.method.label}</p>
+      {d.tpl !== "corp" && <p className="text-[11px] text-slate-400">Piotroski, Beneish, Altman chỉ dùng cho mẫu doanh nghiệp (không hợp với bảng cân đối ngân hàng, chứng khoán, bảo hiểm). {d.tpl === "bank" ? "Nguồn VNDirect không có nợ xấu nên không hiển thị." : ""}</p>}
+      <p className="text-[11px] text-slate-500">Tất cả tính trên 4 quý gần nhất (TTM) tới {q.quarter}; số dư bình quân = (cuối quý này + cùng quý năm trước) ÷ 2. {d.method.label}</p>
     </div>
   );
 }

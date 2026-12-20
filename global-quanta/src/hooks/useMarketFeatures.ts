@@ -13,20 +13,29 @@ import { marketUrl } from "../services/marketDataClient";
 // taFlowCenter (T-053, 19/12/2026, docs/dong-tien): Trung tâm Dòng tiền trong ngăn Dòng tiền tab Kỹ thuật — chỉ khi Gateway báo === true.
 // flowPressure (T-065, 19/12/2026, docs/dong-tien/04_SO_PHIEN.md): mục Áp lực trong Trung tâm Dòng tiền — cần cả taFlowCenter, chỉ khi Gateway báo === true.
 // bookRecorder (T-065 ĐĐ PR 6/8): lịch sử sổ lệnh theo phút cho đồng hồ áp lực sổ lệnh — chỉ khi Gateway báo === true.
-// brainDocs (T-084): nút "Tài liệu dự án" trên thanh Obsidian — tải PDF / Excel / CSV lên bộ não Gateway (FEATURE_BRAIN_DOCS).
+// brainDocs (T-101): nút "Tài liệu dự án" trên thanh Obsidian — tải PDF / Excel / CSV lên bộ não Gateway (FEATURE_BRAIN_DOCS).
 // brainSchema (T-080): bản xuất Obsidian dùng tên nút ngành + khoá frontmatter chung với kho bộ não Gateway, thư mục mặc định ngoài Global Quanta/.
 // flowBand (T-065 ĐĐ PR 9): dải sai số 80% trên làn Áp lực — cần flowPressure, chỉ khi Gateway báo === true.
 // timeCenter (T-075, 20/12/2026, docs/thoi-gian): tab dock "Thời gian" thay "Backtest" trong Phân tích kỹ thuật — chỉ khi Gateway báo === true.
 // genieChatV2 / genieVoice (A1, 16/12/2026, docs/than-den/07): Thần Đèn hội thoại + micro — chỉ khi Gateway báo === true; micro cần cả hai.
-export interface MarketFeatures { cong0: boolean; cycle3d: boolean; journal: boolean; ihs: boolean; genieChatV2: boolean; genieVoice: boolean; stockGroups: boolean; sectorRadar: boolean; impactV2: boolean; watchlistPulse: boolean; streamSession: boolean; streamBatch: boolean; universeTiers: boolean; pringInsight: boolean; taFlowCenter: boolean; taFlowState: boolean; pringInsightV2: boolean; flowPressure: boolean; bookRecorder: boolean; flowBand: boolean; timeCenter: boolean; brainSchema: boolean; brainDocs: boolean }
-export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false, journal: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false, taFlowCenter: false, taFlowState: false, pringInsightV2: false, flowPressure: false, bookRecorder: false, flowBand: false, timeCenter: false, brainSchema: false, brainDocs: false });
+// mtf3Space3d (T-092): tab mô phỏng 3D cấu trúc, độc lập với timeCenter và timeCenterV2.
+// wyckoffPanelV2 (T-098): bảng Wyckoff hợp nhất (v2 + Pro) khung chuẩn hoá, độc lập với các cờ khác.
+// elliottPanelV2 (T-095): bảng Elliott Pro hai chế độ v3 beta / v4 (khung chuẩn hoá), độc lập với các cờ khác.
+// mtf3PanelV2 (T-093): bảng Cấu trúc MTF v2 (khung chuẩn hoá + đối chiếu sách + bối cảnh VN), độc lập với mtf3Space3d.
+export interface MarketFeatures { cong0: boolean; cycle3d: boolean; journal: boolean; ihs: boolean; genieChatV2: boolean; genieVoice: boolean; stockGroups: boolean; sectorRadar: boolean; impactV2: boolean; watchlistPulse: boolean; streamSession: boolean; streamBatch: boolean; universeTiers: boolean; pringInsight: boolean; taFlowCenter: boolean; taFlowState: boolean; pringInsightV2: boolean; flowPressure: boolean; bookRecorder: boolean; flowBand: boolean; timeCenter: boolean; timeCenterV2: boolean; brainSchema: boolean; mtf3Space3d: boolean; mtf3PanelV2: boolean; elliottPanelV2: boolean; wyckoffPanelV2: boolean; brainDocs: boolean }
+export const FEATURES_DEFAULT: MarketFeatures = Object.freeze({ cong0: true, cycle3d: false, journal: false, ihs: false, genieChatV2: false, genieVoice: false, stockGroups: false, sectorRadar: false, impactV2: false, watchlistPulse: false, streamSession: false, streamBatch: false, universeTiers: false, pringInsight: false, taFlowCenter: false, taFlowState: false, pringInsightV2: false, flowPressure: false, bookRecorder: false, flowBand: false, timeCenter: false, timeCenterV2: false, brainSchema: false, mtf3Space3d: false, mtf3PanelV2: false, elliottPanelV2: false, wyckoffPanelV2: false, brainDocs: false });
+
+/** Chuẩn hoá phản hồi /api/market/features (thuần, có test): thiếu / sai kiểu -> mặc định của main. */
+export function parseMarketFeatures(value: unknown): MarketFeatures {
+  const body: Partial<MarketFeatures> = value !== null && typeof value === "object" ? value as Partial<MarketFeatures> : {};
+  return { cong0: body.cong0 !== false, cycle3d: body.cycle3d === true, journal: body.journal === true, ihs: body.ihs === true,
+    genieChatV2: body.genieChatV2 === true, genieVoice: body.genieChatV2 === true && body.genieVoice === true, stockGroups: body.stockGroups === true, sectorRadar: body.sectorRadar === true, impactV2: body.impactV2 === true, watchlistPulse: body.watchlistPulse === true, streamSession: body.streamSession === true, streamBatch: body.streamBatch === true, universeTiers: body.universeTiers === true, pringInsight: body.pringInsight === true, taFlowCenter: body.taFlowCenter === true, taFlowState: body.taFlowCenter === true && body.taFlowState === true, pringInsightV2: body.pringInsight === true && body.pringInsightV2 === true, flowPressure: body.taFlowCenter === true && body.flowPressure === true, bookRecorder: body.bookRecorder === true, flowBand: body.taFlowCenter === true && body.flowPressure === true && body.flowBand === true, timeCenter: body.timeCenter === true, timeCenterV2: body.timeCenter === true && body.timeCenterV2 === true, brainSchema: body.brainSchema === true, mtf3Space3d: body.mtf3Space3d === true, mtf3PanelV2: body.mtf3PanelV2 === true, elliottPanelV2: body.elliottPanelV2 === true, wyckoffPanelV2: body.wyckoffPanelV2 === true, brainDocs: body.brainDocs === true };
+}
 
 const fetchFeatures = async (url: string): Promise<MarketFeatures> => {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return FEATURES_DEFAULT;
-  const body = (await res.json().catch(() => ({}))) as Partial<MarketFeatures>;
-  return { cong0: body.cong0 !== false, cycle3d: body.cycle3d === true, journal: body.journal === true, ihs: body.ihs === true,
-    genieChatV2: body.genieChatV2 === true, genieVoice: body.genieChatV2 === true && body.genieVoice === true, stockGroups: body.stockGroups === true, sectorRadar: body.sectorRadar === true, impactV2: body.impactV2 === true, watchlistPulse: body.watchlistPulse === true, streamSession: body.streamSession === true, streamBatch: body.streamBatch === true, universeTiers: body.universeTiers === true, pringInsight: body.pringInsight === true, taFlowCenter: body.taFlowCenter === true, taFlowState: body.taFlowCenter === true && body.taFlowState === true, pringInsightV2: body.pringInsight === true && body.pringInsightV2 === true, flowPressure: body.taFlowCenter === true && body.flowPressure === true, bookRecorder: body.bookRecorder === true, flowBand: body.taFlowCenter === true && body.flowPressure === true && body.flowBand === true, timeCenter: body.timeCenter === true, brainSchema: body.brainSchema === true, brainDocs: body.brainDocs === true };
+  return parseMarketFeatures(await res.json().catch(() => ({})));
 };
 
 export function useMarketFeatures(): MarketFeatures {

@@ -4,6 +4,8 @@ export interface ToRadarRow {
   t: string; name: string | null; sector: string | null; ex: string; disclosed: string; check: string | null; cash: number;
   yieldPre: number; bucket: "<3%" | "3–5%" | "≥5%"; yieldNow: number | null; lastPrice: number | null; lastPriceDate: string | null;
   adv: number | null; liquidityOk: boolean; entryDate: string | null; limitUpEntry: boolean | null; qualifies: boolean; sessionsSinceAnn: number;
+  /** Sàn tại phiên vào gần nhất (T-082). Gateway cũ chưa gửi -> null, coi như HOSE. */
+  exch?: string | null;
   runUp: number | null; runUpPct: number | null; runUpShareOfTypical: number | null;
   buyDate: string; lastCumDate: string | null; sessionsLeft: number | null; t2Ok: boolean; expected: ToStats | null; weakSector: boolean; label: string;
 }
@@ -47,3 +49,9 @@ export interface ToTickerEvent {
   outcome: { exitDate: string; excess: number; abs: number } | null; postEx5: { date: string; excess: number } | null; runUp: number | null;
 }
 export interface ToTickerHistory { ticker: string; sector: string | null; events: ToTickerEvent[] }
+
+/** Biên độ trần theo sàn (T-082): HOSE ±7%, HNX ±10%, UPCoM ±15%. Không rõ sàn -> HOSE. */
+export const LIMIT_BAND: Record<string, number> = { HOSE: 0.07, HNX: 0.1, UPCOM: 0.15 };
+export const limitBand = (exch?: string | null): number => LIMIT_BAND[String(exch ?? "").toUpperCase()] ?? LIMIT_BAND.HOSE;
+/** Ngưỡng cảnh báo "sát trần": thấp hơn biên độ 0,5 điểm % (HOSE 6,5%, HNX 9,5%, UPCoM 14,5%). */
+export const nearCeiling = (exch?: string | null): number => limitBand(exch) - 0.005;

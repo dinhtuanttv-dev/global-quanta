@@ -1,4 +1,4 @@
-// T-084: hộp thoại Tài liệu dự án với API giả — chủ dự án tải lên (kiểm đuôi / kích thước trước khi gửi), xoá hai bước; khách chỉ xem;
+// T-101: hộp thoại Tài liệu dự án với API giả — chủ dự án tải lên (kiểm đuôi / kích thước trước khi gửi), xoá hai bước; khách chỉ xem;
 // Gateway chưa bật cờ báo rõ. Thanh Obsidian chỉ có nút khi docs=true.
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

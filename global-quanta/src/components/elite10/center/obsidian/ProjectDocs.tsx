@@ -1,4 +1,4 @@
-// Tài liệu dự án (T-084, FEATURE_BRAIN_DOCS): tải PDF / Excel / CSV lên bộ não Gateway; mỗi tệp thành thẻ 60-Tai-lieu cho agent đọc
+// Tài liệu dự án (T-101, FEATURE_BRAIN_DOCS): tải PDF / Excel / CSV lên bộ não Gateway; mỗi tệp thành thẻ 60-Tai-lieu cho agent đọc
 // (brain_search, MCPVault sau khi đồng bộ). Ai đăng nhập cũng xem danh sách; chỉ chủ dự án tải lên, tải bản gốc, xoá.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileUp, Trash2 } from "lucide-react";

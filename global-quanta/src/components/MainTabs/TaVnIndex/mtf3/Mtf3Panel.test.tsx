@@ -1,9 +1,26 @@
 // MTF v3 · S6 — bảng mới: 5 tab, ma trận ba khung, phát lại, kiểm định H1–H6 + sổ M1, không có chữ MUA / BÁN.
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "../../../../test/rtl-lite";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "../../../../../tests/mtf3-space/rtlShim";
 import Mtf3Panel from "./Mtf3Panel";
 import { buildStructure3 } from "../../../../lib/quant-core/mtf3/doc";
 import type { Structure3Doc } from "../../../../hooks/useStructure3";
+import type { StructureSpace3DProps } from "./StructureSpace3D";
+
+const feature = vi.hoisted(() => ({ enabled: false, load: vi.fn(), props: vi.fn() }));
+
+vi.mock("../../../../hooks/useMarketFeatures", () => ({
+  useMarketFeatures: () => ({ mtf3Space3d: feature.enabled }),
+}));
+
+vi.mock("./StructureSpace3D", () => {
+  feature.load();
+  return {
+    default: (props: StructureSpace3DProps) => {
+      feature.props(props);
+      return <div data-testid="mock-mtf3-space">{props.replayDate ?? "hiện tại"}</div>;
+    },
+  };
+});
 
 function walk(n: number): { date: string; open: number; high: number; low: number; close: number; volume: number }[] {
   let s = 7, p = 30000;
@@ -21,8 +38,65 @@ function walk(n: number): { date: string; open: number; high: number; low: numbe
 const doc = { ...buildStructure3(walk(1100), { elliott: false }), symbol: "TST", priceBasis: null, evidence: { label: "", note: "" } } as unknown as Structure3Doc;
 
 describe("Mtf3Panel", () => {
-  beforeEach(() => { try { localStorage.clear(); } catch { /* bỏ qua */ } });
-  afterEach(() => cleanup());
+  beforeEach(() => {
+    feature.enabled = false;
+    feature.props.mockClear();
+    try { localStorage.clear(); } catch { /* bỏ qua */ }
+    vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Không được gọi mạng"); }));
+  });
+  afterEach(() => {
+    cleanup();
+    expect(fetch).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+  it("cờ tắt giữ đúng năm tab và bỏ qua lựa chọn 3D lưu từ phiên cũ", () => {
+    localStorage.setItem("gq:mtf3Tab", "space3d");
+    const before = feature.load.mock.calls.length;
+    const { container } = render(<Mtf3Panel doc={doc} mode="trade" onModeChange={() => {}} />);
+    const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+    expect(tabs.map(tab => tab.textContent)).toEqual(["Tóm tắt", "Xu hướng · Dow", "Elliott", "Nền · mức giá", "Kiểm định"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("mtf3-tab-space3d")).toBeNull();
+    expect(container.textContent).not.toContain("Mô phỏng 3D");
+    expect(feature.load).toHaveBeenCalledTimes(before);
+    expect(feature.props).not.toHaveBeenCalled();
+  });
+
+  it("cờ bật chỉ tải chunk khi mở tab thứ sáu", async () => {
+    feature.enabled = true;
+    const before = feature.load.mock.calls.length;
+    const bars = walk(1100);
+    const jump = vi.fn();
+    const ui = <Mtf3Panel doc={doc} mode="trade" onModeChange={() => {}} dailyBars={bars} dailyPriceBasis="INDEX_POINTS" onJumpDate={jump} />;
+    const { container, rerender } = render(ui);
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(6);
+    expect(feature.load).toHaveBeenCalledTimes(before);
+    expect(feature.props).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "Mô phỏng 3D" }));
+    await screen.findByTestId("mock-mtf3-space");
+    expect(feature.load.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(feature.props).toHaveBeenLastCalledWith(expect.objectContaining({ doc, dailyBars: bars, dailyPriceBasis: "INDEX_POINTS", onJumpDate: jump }));
+    feature.enabled = false;
+    rerender(<Mtf3Panel doc={doc} mode="trade" onModeChange={() => {}} />);
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(5);
+    expect(screen.queryByTestId("mock-mtf3-space")).toBeNull();
+    expect(screen.getByTestId("decision3")).toBeTruthy();
+  });
+
+  it("phát lại dùng replay.date và chặn ngày của tài liệu trễ hơn thanh chọn", async () => {
+    feature.enabled = true;
+    const replay = { index: 500, min: 129, max: 1099, date: "2023-01-02", available: true, onChange: vi.fn() };
+    const base = { doc, mode: "overview" as const, onModeChange: vi.fn(), replay };
+    const { rerender } = render(<Mtf3Panel {...base} />);
+    fireEvent.click(screen.getByTestId("mtf3-tab-space3d"));
+    await screen.findByTestId("mock-mtf3-space");
+    expect(screen.getByTestId("mock-mtf3-space").textContent).toBe("2023-01-02");
+    rerender(<Mtf3Panel {...base} replayDate="2023-02-15" />);
+    await waitFor(() => expect(feature.props).toHaveBeenLastCalledWith(expect.objectContaining({ replayDate: "2023-01-02" })));
+    rerender(<Mtf3Panel {...base} replayDate="2022-12-30" />);
+    expect(screen.getByTestId("mock-mtf3-space").textContent).toBe("2022-12-30");
+  });
+
   it("tab Tổng quan: thẻ quyết định + ma trận Ngày/Tuần/Tháng; các tab khác; không có chữ MUA / BÁN", () => {
     render(<Mtf3Panel doc={doc} mode="trade" onModeChange={() => {}} />);
     expect(screen.getByTestId("mtf3-title").textContent).toContain("MTF v3");

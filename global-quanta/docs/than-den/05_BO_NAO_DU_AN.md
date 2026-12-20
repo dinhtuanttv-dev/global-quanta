@@ -114,17 +114,17 @@ và xoá khối `[mcp_servers.obsidian-brain]` trong `config.toml`.
 4. `/api/market/features` có `brainRoom: true`; `40-So/ARL-v1.md` và ít nhất một ghi chú `50-Phong-hop/` trên repo.
 5. Trên máy: `claude mcp list` báo `obsidian-brain` kết nối; hỏi Claude Code "tìm trong kho ghi chú phiên gần nhất" trả đúng đường dẫn.
 
-## 7. Tài liệu dự án tải lên (T-082..T-084, FEATURE_BRAIN_DOCS)
+## 7. Tài liệu dự án tải lên (T-099..T-101, FEATURE_BRAIN_DOCS)
 
-Mục đích: đưa PDF, CSV, Excel .xlsx (T-083) và báo cáo tài chính vào bộ não làm tài nguyên cho agent. Rà soát 20/12/2026: trước T-082 chưa có đường nào nhận tệp; Supabase của dự án đang tạm dừng (thư Supabase 24/10/2026), nên bản gốc lưu trên volume Railway.
+Mục đích: đưa PDF, CSV, Excel .xlsx (T-100) và báo cáo tài chính vào bộ não làm tài nguyên cho agent. Rà soát 20/12/2026: trước T-099 chưa có đường nào nhận tệp; Supabase của dự án đang tạm dừng (thư Supabase 24/10/2026), nên bản gốc lưu trên volume Railway.
 
 - **Bản gốc:** `docStore.js`, thư mục `BRAIN_FILES_DIR` hoặc `$RAILWAY_VOLUME_MOUNT_PATH/brain-files/<id>/original.<đuôi>` + `meta.json`. Giao diện nhỏ (put / get / remove / list / usage) để sau thay bằng Supabase Storage mà không đổi dịch vụ.
 - **Thẻ:** `Global Quanta/60-Tai-lieu/<năm>/<tiêu đề> (<6 ký tự mã>).md`, frontmatter `type: "tai-lieu"`, `evidence: "MÔ TẢ"`, `docId`, `sha256`, `pages`/`rows`, `needsOcr`. Mỗi trang PDF / mỗi 40 dòng bảng là một mục `##` (khúc ≤ 1.400 ký tự) để Thủ thư và `brain_search` tìm từng đoạn. Thẻ > 200 KB tách "phần 2", "phần 3".
 - **Ai đọc:** `brain_search` (thêm `onlyDocs: true`), MCPVault sau khi đồng bộ (repo bộ não riêng tư). Thần Đèn không dùng 60-Tai-lieu làm nguồn. `/api/brain/note` và `/list` luôn cần đăng nhập với thẻ tài liệu.
 - **Route:** `GET /api/brain/docs/me`, `GET /api/brain/docs`, `GET /api/brain/docs/:id`, `GET /api/brain/docs/:id/file` (chủ), `POST /api/brain/docs` (chủ, thân là tệp thô, tên trong `X-File-Name`), `DELETE /api/brain/docs/:id` (chủ). Chủ dự án = `BRAIN_DOCS_OWNERS` (userId, cách nhau dấu phẩy); chưa đặt thì không ai tải lên được.
-- **Excel (T-083):** `xlsxRead.js` tự đọc mục lục ZIP và XML của sheet, không thư viện ngoài (exceljs kéo theo unzipper/uuid/glob có lỗ hổng đã biết). Đọc giá trị ô (kết quả công thức đã lưu, ngày theo định dạng ô), tối đa 10 sheet, 50.000 ô mỗi sheet; chặn tệp có macro, `.xls` đời cũ, bom nén (tổng giải nén > 100 MB, giải nén từng phần có trần).
+- **Excel (T-100):** `xlsxRead.js` tự đọc mục lục ZIP và XML của sheet, không thư viện ngoài (exceljs kéo theo unzipper/uuid/glob có lỗ hổng đã biết). Đọc giá trị ô (kết quả công thức đã lưu, ngày theo định dạng ô), tối đa 10 sheet, 50.000 ô mỗi sheet; chặn tệp có macro, `.xls` đời cũ, bom nén (tổng giải nén > 100 MB, giải nén từng phần có trần).
 - **Giới hạn:** 20 MB / tệp; PDF đọc 200 trang đầu; CSV 200.000 dòng, 200 cột; 500 tài liệu, 2 GB; 30 tệp / giờ; mỗi lần chuyển một tệp; dừng sau 90 giây. Nhận dạng bằng byte đầu, chặn `.xlsm`, tệp nhị phân, CSV không phải UTF-8.
-- **Giao diện (T-084):** nút "Tài liệu dự án" trên thanh Obsidian của Phòng họp AI (chỉ khi cờ bật). Chủ dự án chọn hoặc kéo thả tệp, đặt tiêu đề và mã tuỳ chọn, tải bản gốc, xoá hai bước; người khác chỉ xem danh sách.
+- **Giao diện (T-101):** nút "Tài liệu dự án" trên thanh Obsidian của Phòng họp AI (chỉ khi cờ bật). Chủ dự án chọn hoặc kéo thả tệp, đặt tiêu đề và mã tuỳ chọn, tải bản gốc, xoá hai bước; người khác chỉ xem danh sách.
 - **Xoá:** xoá bản gốc và mọi phần thẻ; lượt đồng bộ sau xoá trên GitHub (lịch sử git vẫn giữ bản cũ của thẻ).
 
-Bật (cần câu cho phép đích danh), sau khi gộp T-082..T-084: `FEATURE_BRAIN_DOCS=1` rồi deploy; mở Phòng họp AI → Tài liệu dự án, hộp thoại hiện mã tài khoản của bạn; đặt mã đó vào `BRAIN_DOCS_OWNERS` rồi deploy lại. Volume của `gateway` đã có (kho ghi chú báo `persistent: true`), bản gốc nằm cạnh ở `brain-files/`.
+Bật (cần câu cho phép đích danh), sau khi gộp T-099..T-101: `FEATURE_BRAIN_DOCS=1` rồi deploy; mở Phòng họp AI → Tài liệu dự án, hộp thoại hiện mã tài khoản của bạn; đặt mã đó vào `BRAIN_DOCS_OWNERS` rồi deploy lại. Volume của `gateway` đã có (kho ghi chú báo `persistent: true`), bản gốc nằm cạnh ở `brain-files/`.

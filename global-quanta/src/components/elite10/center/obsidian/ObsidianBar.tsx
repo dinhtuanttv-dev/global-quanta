@@ -1,5 +1,5 @@
 // Thanh Bàn nghiên cứu Obsidian (một dòng, đầu Phòng họp AI): Vault · thư mục · Cấu hình · số kết quả chưa lưu · vùng thông báo riêng.
-// T-084: docs=true (FEATURE_BRAIN_DOCS) thêm nút "Tài liệu dự án" — tải tệp lên bộ não Gateway.
+// T-101: docs=true (FEATURE_BRAIN_DOCS) thêm nút "Tài liệu dự án" — tải tệp lên bộ não Gateway.
 import { useState, type ReactNode } from "react";
 import { BookMarked, FolderUp, Settings2 } from "lucide-react";
 import VaultSettings from "./VaultSettings";

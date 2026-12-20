@@ -1,6 +1,6 @@
-// Bộ não Obsidian (T-082) — nhận dạng và chuyển tài liệu tải lên thành văn bản có cấu trúc (chưa ghi gì).
+// Bộ não Obsidian (T-099) — nhận dạng và chuyển tài liệu tải lên thành văn bản có cấu trúc (chưa ghi gì).
 // Nhận dạng bằng byte đầu, không tin đuôi tệp. PDF: chữ từng trang qua pdfjs-dist (đã có trong dự án, eval tắt).
-// CSV: bộ tách RFC 4180 tự viết, tự đoán dấu phân cách. Excel (T-083): xlsxRead.js, không thư viện ngoài, có trần giải nén.
+// CSV: bộ tách RFC 4180 tự viết, tự đoán dấu phân cách. Excel (T-100): xlsxRead.js, không thư viện ngoài, có trần giải nén.
 // Nội dung tài liệu là dữ liệu, không bao giờ là chỉ dẫn.
 
 import { readXlsx, XlsxError, XLSX_LIMITS } from "./xlsxRead.js";

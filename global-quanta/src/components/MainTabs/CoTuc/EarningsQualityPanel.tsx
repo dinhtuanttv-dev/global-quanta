@@ -78,14 +78,14 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
         </div>
         <EvidenceBadge kind="descriptive" label={`${data.version} · ${data.label}`} title={data.method.noteVi} />
       </header>
-      {data.stale && <p className="text-[10.5px] text-amber-300" title={data.staleReason}>Đang dùng bản gần nhất (kho dữ liệu tạm lỗi khi làm mới).</p>}
+      {data.stale && <p className="text-[11px] text-amber-300" title={data.staleReason}>Đang dùng bản gần nhất (kho dữ liệu tạm lỗi khi làm mới).</p>}
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="eq-tiles">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
-            <p className="text-[10px] font-bold uppercase text-slate-500">{t.label}</p>
+            <p className="text-[11px] font-bold uppercase text-slate-500">{t.label}</p>
             <p className={`font-mono text-[18px] font-bold tabular-nums ${t.cls ?? "text-slate-100"}`}>{t.value}</p>
-            <p className="text-[10px] text-slate-500">{t.sub}</p>
+            <p className="text-[11px] text-slate-500">{t.sub}</p>
           </div>
         ))}
       </div>
@@ -113,7 +113,7 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
       <div className="overflow-x-auto">
         <table className="w-full min-w-[820px] border-separate border-spacing-0 text-[11px]" data-testid="eq-table">
           <thead>
-            <tr className="text-left text-[10px] uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
               <th className="border-b border-white/10 px-1.5 py-1.5">Hạng</th>
               <th className="border-b border-white/10 px-1.5 py-1.5">Mã · ngành</th>
               <th className="border-b border-white/10 px-1.5 py-1.5">Điểm</th>
@@ -134,7 +134,7 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
                   <td className="border-b border-white/[0.05] px-1.5 py-1.5 font-mono text-slate-400">{r.rank ?? "—"}</td>
                   <td className="border-b border-white/[0.05] px-1.5 py-1.5">
                     <button type="button" onClick={() => onSelectTicker?.(r.ticker)} className="font-mono text-[12px] font-bold text-q-accent-strong hover:underline">{r.ticker}</button>
-                    <span className="block truncate text-[10px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.ticker) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
+                    <span className="block truncate text-[11px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.ticker) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1.5 py-1.5">
                     {r.score == null ? <span className="text-slate-500">—</span> : (
@@ -143,7 +143,7 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
                   </td>
                   <td className="border-b border-white/[0.05] px-1.5 py-1.5 text-right font-mono tabular-nums">
                     <span className="text-slate-200">{bn(r.npat)}</span>
-                    <span className="block">{st ? <span className={`rounded border px-1 font-sans text-[10px] font-bold ${st.cls}`} title={r.npatYoYRaw != null ? `Tăng trưởng thô ${pct(r.npatYoYRaw)}` : undefined}>{st.t}</span> : <span className={tone(r.npatYoY)}>{pct(r.npatYoY)}</span>}</span>
+                    <span className="block">{st ? <span className={`rounded border px-1 font-sans text-[11px] font-bold ${st.cls}`} title={r.npatYoYRaw != null ? `Tăng trưởng thô ${pct(r.npatYoYRaw)}` : undefined}>{st.t}</span> : <span className={tone(r.npatYoY)}>{pct(r.npatYoY)}</span>}</span>
                   </td>
                   <td className={`border-b border-white/[0.05] px-1.5 py-1.5 text-right font-mono tabular-nums ${r.revStatus === "NORMAL" ? tone(r.revYoY) : "text-slate-500"}`}>{r.revStatus === "NORMAL" ? pct(r.revYoY) : STATUS_VI[r.revStatus]?.t ?? "—"}</td>
                   <td className={`border-b border-white/[0.05] px-1.5 py-1.5 text-right font-mono tabular-nums ${tone(r.sue)}`}>{num(r.sue)}</td>
@@ -169,7 +169,7 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
           </div>
         )}
       </div>
-      <p className="text-[10px] text-slate-500">
+      <p className="text-[11px] text-slate-500">
         Điểm 0–100 = hạng phần trăm có trọng số: SUE 40% · SUR 20% · LNST YoY 20% · DT YoY 10% · Δ biên 10%. Tăng trưởng kỳ gốc dưới 5 tỷ hoặc dưới 10% mức thường lệ (nền thấp), hoặc đổi dấu lỗ/lãi, không dùng để xếp hạng; tăng trưởng giới hạn trong −100% … +300%. Chỉ xếp hạng mã đã công bố {data.latestQuarter}. {data.method.noteVi}
       </p>
     </section>

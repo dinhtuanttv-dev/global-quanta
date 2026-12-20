@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-084): gọi /api/brain/docs trên Gateway (T-082/T-083, FEATURE_BRAIN_DOCS). Mọi lệnh cần đăng nhập;
+// Bộ não Obsidian (T-101): gọi /api/brain/docs trên Gateway (T-099/T-100, FEATURE_BRAIN_DOCS). Mọi lệnh cần đăng nhập;
 // tải lên / xoá / tải bản gốc chỉ chủ dự án (BRAIN_DOCS_OWNERS). Tệp gửi thô (application/octet-stream), tên trong X-File-Name.
 import { getAccessToken } from "../../services/api";
 import { marketUrl, MarketApiError } from "../../services/marketDataClient";

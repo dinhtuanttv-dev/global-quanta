@@ -1,4 +1,4 @@
-// T-084: lớp gọi /api/brain/docs — gửi tệp thô kèm tên mã hoá, mã viết hoa, token đăng nhập; lỗi Gateway thành MarketApiError.
+// T-101: lớp gọi /api/brain/docs — gửi tệp thô kèm tên mã hoá, mã viết hoa, token đăng nhập; lỗi Gateway thành MarketApiError.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../services/api", () => ({ getAccessToken: async () => "tok-1" }));

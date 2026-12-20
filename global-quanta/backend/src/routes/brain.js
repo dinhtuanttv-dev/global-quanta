@@ -4,7 +4,7 @@
 //   FEATURE_BRAIN_ALERTS  → GET /api/brain/health (200 ok/warn, 503 fail) và mục `health` trong /status.
 //   FEATURE_BRAIN_PRIVATE → /note và /list cần đăng nhập (Authorization), 70-Hoi-dap không bao giờ trả qua API.
 //   FEATURE_BRAIN_STATE_V2 → /status thêm `stateFiles` (kích thước tệp trạng thái / trần).
-// T-082: thẻ tài liệu tải lên (60-Tai-lieu) luôn cần đăng nhập, kể cả khi FEATURE_BRAIN_PRIVATE tắt (tài liệu riêng của dự án).
+// T-099: thẻ tài liệu tải lên (60-Tai-lieu) luôn cần đăng nhập, kể cả khi FEATURE_BRAIN_PRIVATE tắt (tài liệu riêng của dự án).
 import express from "express";
 import { BRAIN_ROOT } from "../market/brain/md.js";
 import { safeRel } from "../market/brain/vault.js";

@@ -1,0 +1,35 @@
+/* T-095 — Elliott Pro hai chế độ (v3 beta / v4). Chỉ token --q-*; chữ DOM ≥ 11px; không gradient. */
+.q-ui.ew2 { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; container-type: inline-size; font-size: 12px; line-height: 1.55; font-variant-numeric: tabular-nums; color: var(--q-text); }
+.ew2 [hidden] { display: none !important; }
+.ew2 > * { min-width: 0; }
+.ew2 :where(p, li, td, th, caption, summary, label, small, span, button, a) { font-size: max(11px, 1em); }
+.ew2-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ew2-title { margin: 0; font-size: 16px; font-weight: 700; }
+.ew2-views { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--q-line-2); border-radius: 8px; }
+.ew2-view { min-height: 28px; padding: 2px 10px; font-size: 12px; color: var(--q-text-2); background: transparent; border: 1px solid transparent; border-radius: 6px; }
+.ew2-view[aria-checked="true"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); box-shadow: inset 0 -2px 0 var(--q-accent); }
+.ew2-view:focus-visible, .ew2-btn:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+.ew2-badge { padding: 2px 10px; font-size: 11px; color: var(--q-text-2); border: 1px solid var(--q-warn); border-radius: 999px; }
+.ew2-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 10px; font-size: 12px; color: var(--q-text-2); background: transparent; border: 1px solid var(--q-line-2); border-radius: 6px; }
+.ew2-btn[aria-pressed="true"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); box-shadow: inset 0 -2px 0 var(--q-accent); }
+.ew2-right { margin-left: auto; }
+.ew2-ico { width: 14px; height: 14px; }
+.ew2-meta { margin: 0; color: var(--q-text-3); }
+.ew2-dim { color: var(--q-text-3); margin: 4px 0; }
+.ew2-answers { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.ew2-answer { display: grid; gap: 6px; align-content: start; padding: 10px 12px; background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 10px; }
+.ew2-q { margin: 0; font-size: 12px; font-weight: 600; color: var(--q-text-2); }
+.ew2-a { margin: 0; font-size: 13px; color: var(--q-text); }
+.ew2-basis { margin: 0; color: var(--q-text-3); }
+.ew2-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.ew2-details > summary { cursor: pointer; padding: 2px 0; color: var(--q-text-2); }
+.ew2-details > summary:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+.ew2-legacy { display: grid; gap: 8px; overflow-x: auto; }
+.ew2-legacy :where(*) { font-size: max(11px, 1em); }
+.ew2-actions, .ew2-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ew2-table { width: 100%; border-collapse: collapse; }
+.ew2-table caption { text-align: left; color: var(--q-text-2); padding: 4px 0; }
+.ew2-table th, .ew2-table td { padding: 5px 8px; text-align: left; border-top: 1px solid var(--q-line); }
+@container (max-width: 620px) { .ew2-answers { grid-template-columns: 1fr; } .ew2-right { margin-left: 0; } }
+@media print { .ew2-views, .ew2-btn { display: none; } .ew2 { color: #111; } .ew2-answer { background: #fff; border-color: #999; } }
+.ew2-v4opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }

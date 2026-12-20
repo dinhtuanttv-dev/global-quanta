@@ -2,7 +2,7 @@
 // Lợi suất tính lại theo giá khớp trực tiếp (SSI); "đã chạy" = vượt VN-Index từ trước công bố tới phiên đóng cửa gần nhất.
 import { useMemo, useState } from "react";
 import { useBoardQuotes } from "../../../../hooks/useBoardQuotes";
-import { bil, ciText, dm, liveChange, liveYield, pct, pctS, type ToOverview, type ToRadarRow } from "../../../../lib/cotuc/to";
+import { bil, ciText, dm, limitBand, liveChange, liveYield, nearCeiling, pct, pctS, type ToOverview, type ToRadarRow } from "../../../../lib/cotuc/to";
 
 const TH = "sticky top-0 z-10 bg-[#0b0f17] px-1.5 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-white/10 leading-tight align-bottom";
 const TD = "px-1.5 py-1.5 border-b border-white/[0.05] align-top";
@@ -68,7 +68,7 @@ export function ToRadar({ data, onSelectTicker }: { data: ToOverview; onSelectTi
                   <td className={TD}><div className="flex flex-wrap gap-1">
                     {r.weakSector && <Chip tone="warn" title="Ngành có kết quả lịch sử âm với quy tắc này">ngành yếu</Chip>}
                     {r.limitUpEntry && <Chip tone="bad" title="Phiên vào (đầu tiên sau công bố) tăng trần — thường không khớp được">trần lúc vào</Chip>}
-                    {(liveChange(r, live) ?? 0) >= 0.065 && <Chip tone="bad" title="Giá trực tiếp tăng ≥ 6,5% so với đóng cửa gần nhất — sát trần HOSE (7%), có thể khó khớp">tăng ≥ 6,5% hôm nay</Chip>}
+                    {(liveChange(r, live) ?? 0) >= nearCeiling(r.exch) && <Chip tone="bad" title={`Giá trực tiếp tăng ≥ ${pct(nearCeiling(r.exch))} so với đóng cửa gần nhất — sát trần ${r.exch || "HOSE"} (${pct(limitBand(r.exch), 0)}), có thể khó khớp`}>tăng ≥ {pct(nearCeiling(r.exch))} hôm nay</Chip>}
                     {r.bucket === "<3%" && <Chip tone="muted" title="Nhóm lợi suất < 3% lịch sử không có lợi thế">lợi suất thấp</Chip>}
                   </div></td>
                 </tr>

@@ -58,7 +58,7 @@ function SeasonCurve({ s }: { s: CalSeason }) {
         {s.quarter.dayOfSeason >= 0 && s.quarter.dayOfSeason <= N && <><line x1={x(today)} x2={x(today)} y1={T} y2={Hd - B} stroke="rgba(245,206,114,0.5)" /><circle cx={x(today)} cy={y(s.curve.curve[today] ?? 0)} r={4} fill="#F5CE72" stroke="#0B0F19" strokeWidth={2} /></>}
         {hx != null && <line x1={x(hx)} x2={x(hx)} y1={T} y2={Hd - B} stroke="rgba(226,232,240,0.35)" />}
       </svg>
-      <p className="text-[10px] text-slate-500">Trục ngang: số ngày sau kết thúc quý ({dmy(s.quarter.end)}). Cùng tập mã ở mọi mùa; ngày công bố thật = sớm nhất của tin BCTC chính thức và ngày dữ liệu.</p>
+      <p className="text-[11px] text-slate-500">Trục ngang: số ngày sau kết thúc quý ({dmy(s.quarter.end)}). Cùng tập mã ở mọi mùa; ngày công bố thật = sớm nhất của tin BCTC chính thức và ngày dữ liệu.</p>
     </figure>
   );
 }
@@ -77,7 +77,7 @@ function CalendarGrid({ s, rows, selected, onSelect, today }: { s: CalSeason; ro
   return (
     <div className="overflow-x-auto" data-testid="lc-grid">
       <table className="w-full min-w-[720px] border-separate border-spacing-1 text-[11px]">
-        <thead><tr>{WD.map((d) => <th key={d} className="text-center text-[10px] font-bold uppercase text-slate-500">{d}</th>)}</tr></thead>
+        <thead><tr>{WD.map((d) => <th key={d} className="text-center text-[11px] font-bold uppercase text-slate-500">{d}</th>)}</tr></thead>
         <tbody>
           {weeks.map((wk) => (
             <tr key={wk[0]}>
@@ -96,16 +96,16 @@ function CalendarGrid({ s, rows, selected, onSelect, today }: { s: CalSeason; ro
                       style={{ background: list.length ? `rgba(79, 142, 247,${(0.05 + 0.25 * a).toFixed(3)})` : "rgba(255,255,255,0.015)" }}>
                       <span className="flex items-center justify-between">
                         <span className={`font-mono text-[11px] ${isToday ? "font-bold text-q-accent-strong" : "text-slate-400"}`}>{d.slice(8)}/{d.slice(5, 7)}</span>
-                        {list.length > 0 && <span className="font-mono text-[10px] text-slate-200">{rep.length > 0 && <span className="text-emerald-300">✓{rep.length}</span>}{exp.length > 0 && <span className="ml-1 text-q-accent-strong">~{exp.length}</span>}</span>}
+                        {list.length > 0 && <span className="font-mono text-[11px] text-slate-200">{rep.length > 0 && <span className="text-emerald-300">✓{rep.length}</span>}{exp.length > 0 && <span className="ml-1 text-q-accent-strong">~{exp.length}</span>}</span>}
                       </span>
-                      {dl && <span className="block text-[10px] font-bold text-rose-300">{dl}</span>}
+                      {dl && <span className="block text-[11px] font-bold text-rose-300">{dl}</span>}
                       <span className="mt-0.5 flex flex-wrap gap-[2px]">
                         {list.slice(0, dl ? 3 : 4).map((r) => {
                           const g = r.result?.npatYoY;
                           const c = r.status === "UPCOMING" ? "border-q-accent/60 text-q-accent-strong" : g?.status === "NORMAL" ? ((g.value ?? 0) >= 0 ? "border-emerald-400/50 text-emerald-200" : "border-rose-400/50 text-rose-200") : "border-white/20 text-slate-300";
-                          return <span key={r.t} className={`rounded border px-[3px] font-mono text-[10px] leading-[13px] ${c}`}>{r.t}</span>;
+                          return <span key={r.t} className={`rounded border px-[3px] font-mono text-[11px] leading-[13px] ${c}`}>{r.t}</span>;
                         })}
-                        {list.length > (dl ? 3 : 4) && <span className="text-[10px] text-slate-400">+{list.length - (dl ? 3 : 4)}</span>}
+                        {list.length > (dl ? 3 : 4) && <span className="text-[11px] text-slate-400">+{list.length - (dl ? 3 : 4)}</span>}
                       </span>
                     </button>
                   </td>
@@ -115,7 +115,7 @@ function CalendarGrid({ s, rows, selected, onSelect, today }: { s: CalSeason; ro
           ))}
         </tbody>
       </table>
-      <p className="mt-1 flex flex-wrap gap-3 text-[10px] text-slate-500">
+      <p className="mt-1 flex flex-wrap gap-3 text-[11px] text-slate-500">
         <span><span className="text-emerald-300">✓n</span> đã công bố (chip xanh = LNST tăng, hồng = giảm so cùng kỳ)</span><span><span className="text-q-accent-strong">~n</span> dự kiến (trung vị độ trễ lịch sử)</span><span>Màu nền đậm = nhiều mã · bấm ngày để lọc bảng</span>
       </p>
     </div>
@@ -198,7 +198,7 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
                 className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${season === k ? "border-q-accent/50 bg-q-accent/10 text-q-accent-strong" : "border-white/10 text-slate-400 hover:text-slate-200"}`}>{k === "current" ? "Mùa hiện tại" : "Mùa kế tiếp"} · {data[k].quarter.label}</button>
             ))}
           </div>
-          <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[10px] font-bold text-slate-300" title={s.method}>{s.version} · {s.label}</span>
+          <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[11px] font-bold text-slate-300" title={s.method}>{s.version} · {s.label}</span>
         </div>
       </header>
 
@@ -206,15 +206,15 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
         {[["Kết thúc quý", s.quarter.end], ["Hạn BCTC riêng lẻ (+20 ngày)", s.quarter.deadlineStandalone], ["Hạn BCTC hợp nhất (+45 ngày)", s.quarter.deadlineConsolidated]].map(([t, d]) => (
           <span key={t} className="rounded-md border border-sky-400/20 bg-sky-400/[0.05] px-2 py-1 text-slate-300">{t}: <b className="font-mono text-slate-100">{dmy(d)}</b>{ms(d) >= ms(today) ? <span className="text-slate-500"> · còn {Math.round((ms(d) - ms(today)) / DAY)} ngày</span> : null}</span>
         ))}
-        <span className="text-[10px] text-slate-500 self-center">Hạn theo quy định công bố thông tin (ước tính, công ty có thể được gia hạn).</span>
+        <span className="text-[11px] text-slate-500 self-center">Hạn theo quy định công bố thông tin (ước tính, công ty có thể được gia hạn).</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="lc-tiles">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
-            <p className="text-[10px] font-bold uppercase text-slate-500">{t.label}</p>
+            <p className="text-[11px] font-bold uppercase text-slate-500">{t.label}</p>
             <p className={`font-mono text-[18px] font-bold tabular-nums ${t.cls ?? "text-slate-100"}`}>{t.value}</p>
-            <p className="text-[10px] text-slate-500">{t.sub}</p>
+            <p className="text-[11px] text-slate-500">{t.sub}</p>
           </div>
         ))}
       </div>
@@ -244,7 +244,7 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
       <div className="overflow-x-auto">
         <table className="w-full min-w-[930px] border-separate border-spacing-0 text-[11px]" data-testid="lc-table">
           <thead>
-            <tr className="text-left text-[10px] uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
               <th className="border-b border-white/10 px-1 py-1.5">Mã · ngành</th>
               <th className="border-b border-white/10 px-1 py-1.5">Trạng thái</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right">Ngày</th>
@@ -263,32 +263,32 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
                 <tr key={r.t} className="align-middle hover:bg-white/[0.03]" data-testid="lc-row">
                   <td className="border-b border-white/[0.05] px-1 py-1.5">
                     <button type="button" onClick={() => setOpen(r.t)} className="font-mono text-[12px] font-bold text-q-accent-strong hover:underline" data-testid={`lc-open-${r.t}`}>{r.t}</button>
-                    <span className="ml-1 rounded px-1 text-[10px] font-bold" style={{ color: TPL_COLOR[r.tpl], border: `1px solid ${TPL_COLOR[r.tpl]}55` }}>{TPL_SHORT[r.tpl]}</span>
-                    <span className="block truncate text-[10px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.t) ?? ""}</span>
+                    <span className="ml-1 rounded px-1 text-[11px] font-bold" style={{ color: TPL_COLOR[r.tpl], border: `1px solid ${TPL_COLOR[r.tpl]}55` }}>{TPL_SHORT[r.tpl]}</span>
+                    <span className="block truncate text-[11px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.t) ?? ""}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5">
-                    <span className={`rounded border px-1.5 text-[10px] font-bold ${S.cls}`}>{S.t}</span>
-                    {r.status === "DISCLOSED" && r.disclosureTitle && <span className="block max-w-[220px] truncate text-[10px] text-slate-500" title={r.disclosureTitle}>{r.disclosureTitle}</span>}
-                    {(r.lateShare ?? 0) >= 1 / 3 && <span className="block text-[10px] text-rose-300">hay nộp muộn ({pctPlain(r.lateShare, 0)} mùa)</span>}
+                    <span className={`rounded border px-1.5 text-[11px] font-bold ${S.cls}`}>{S.t}</span>
+                    {r.status === "DISCLOSED" && r.disclosureTitle && <span className="block max-w-[220px] truncate text-[11px] text-slate-500" title={r.disclosureTitle}>{r.disclosureTitle}</span>}
+                    {(r.lateShare ?? 0) >= 1 / 3 && <span className="block text-[11px] text-rose-300">hay nộp muộn ({pctPlain(r.lateShare, 0)} mùa)</span>}
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums">
                     <span className={r.date ? "text-slate-100" : r.expected && r.expected < today ? "text-amber-300" : "text-q-accent-strong"}>{dmy(dayOf(r))}</span>
-                    <span className="block text-[10px] text-slate-500">{r.date ? `${r.lagDays} ngày · ${r.source === "DISCLOSURE" ? "tin BCTC" : "dữ liệu"}` : r.status === "OVERDUE" ? "quá hạn hợp nhất" : r.expected && r.expected < today ? `trễ hơn dự kiến ${Math.round((ms(today) - ms(r.expected)) / DAY)} ngày` : `dự kiến · ${r.medianLag} ngày`}</span>
+                    <span className="block text-[11px] text-slate-500">{r.date ? `${r.lagDays} ngày · ${r.source === "DISCLOSURE" ? "tin BCTC" : "dữ liệu"}` : r.status === "OVERDUE" ? "quá hạn hợp nhất" : r.expected && r.expected < today ? `trễ hơn dự kiến ${Math.round((ms(today) - ms(r.expected)) / DAY)} ngày` : `dự kiến · ${r.medianLag} ngày`}</span>
                   </td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono text-[10.5px] tabular-nums text-slate-400">{r.band && !r.date ? `${dmy(r.band[0]).slice(0, 5)}–${dmy(r.band[1]).slice(0, 5)}` : "—"}<span className="block text-[10px] text-slate-500">{r.ownN} mùa{r.ownN < 4 ? " · theo nhóm" : ""}</span></td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono text-[11px] tabular-nums text-slate-400">{r.band && !r.date ? `${dmy(r.band[0]).slice(0, 5)}–${dmy(r.band[1]).slice(0, 5)}` : "—"}<span className="block text-[11px] text-slate-500">{r.ownN} mùa{r.ownN < 4 ? " · theo nhóm" : ""}</span></td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right">
                     {fin(r.pNext) ? <span className="inline-flex items-center gap-1"><span className="h-1.5 w-12 overflow-hidden rounded bg-white/10"><span className="block h-full rounded bg-q-accent" style={{ width: `${r.pNext * 100}%` }} /></span><b className="font-mono tabular-nums text-slate-100">{pctPlain(r.pNext, 0)}</b></span> : <span className="text-slate-500">—</span>}
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5"><LagStrip r={r} /></td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums">{r.result ? <><span className={`block ${g.cls}`} title={g.title}>{g.text}</span><span className={`block text-[10px] ${y.cls}`} title={y.title}>{y.text}</span></> : <span className="text-slate-500">—</span>}</td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums">{r.result ? <><span className={`block ${g.cls}`} title={g.title}>{g.text}</span><span className={`block text-[11px] ${y.cls}`} title={y.title}>{y.text}</span></> : <span className="text-slate-500">—</span>}</td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${!fin(r.result?.sueCore) ? "text-slate-500" : (r.result!.sueCore as number) >= 2 ? "text-emerald-300" : (r.result!.sueCore as number) <= -2 ? "text-rose-300" : "text-slate-200"}`}>{num(r.result?.sueCore ?? null, 1)}</td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums" data-testid="lc-react">{(() => {
                     const x = r.reaction;
                     if (!x) return <span className="text-slate-500">—</span>;
-                    if (x.kind === "THIN") return <span className="text-[10px] text-slate-500" title={`Chỉ ${x.nEst} phiên có giao dịch trong cửa sổ ước lượng (cần 60): không ước lượng được mô hình thị trường`}>ít giao dịch</span>;
-                    if (x.kind === "EVENT") return <><span className={`block ${fin(x.scarAnn) && Math.abs(x.scarAnn) >= 2 ? ((x.carAnn ?? 0) > 0 ? "text-emerald-300" : "text-rose-300") : "text-slate-200"}`} title="Lợi suất vượt 3 phiên từ ngày công bố">{x.sessionsAfter >= 2 ? pct(x.carAnn, 1) : "chờ phiên"}</span><span className={`block text-[10px] ${fin(x.avAnn) && x.avAnn >= 2 ? "text-q-accent-strong" : "text-slate-500"}`} title="z khối lượng 3 phiên">KL z {num(x.avAnn, 1)}</span></>;
+                    if (x.kind === "THIN") return <span className="text-[11px] text-slate-500" title={`Chỉ ${x.nEst} phiên có giao dịch trong cửa sổ ước lượng (cần 60): không ước lượng được mô hình thị trường`}>ít giao dịch</span>;
+                    if (x.kind === "EVENT") return <><span className={`block ${fin(x.scarAnn) && Math.abs(x.scarAnn) >= 2 ? ((x.carAnn ?? 0) > 0 ? "text-emerald-300" : "text-rose-300") : "text-slate-200"}`} title="Lợi suất vượt 3 phiên từ ngày công bố">{x.sessionsAfter >= 2 ? pct(x.carAnn, 1) : "chờ phiên"}</span><span className={`block text-[11px] ${fin(x.avAnn) && x.avAnn >= 2 ? "text-q-accent-strong" : "text-slate-500"}`} title="z khối lượng 3 phiên">KL z {num(x.avAnn, 1)}</span></>;
                     const alert = (fin(x.av10) && x.av10 >= 2) || (fin(x.scar10) && Math.abs(x.scar10) >= 2);
-                    return <><span className={`block ${alert ? "text-q-accent-strong" : "text-slate-300"}`} title={`10 phiên tới ${dmy(x.asOf)}: lợi suất vượt`}>{alert ? "⚡ " : ""}{pct(x.car10, 1)}</span><span className={`block text-[10px] ${fin(x.av10) && x.av10 >= 2 ? "text-q-accent-strong" : "text-slate-500"}`} title="z khối lượng 10 phiên gần nhất">KL10 z {num(x.av10, 1)}</span></>;
+                    return <><span className={`block ${alert ? "text-q-accent-strong" : "text-slate-300"}`} title={`10 phiên tới ${dmy(x.asOf)}: lợi suất vượt`}>{alert ? "⚡ " : ""}{pct(x.car10, 1)}</span><span className={`block text-[11px] ${fin(x.av10) && x.av10 >= 2 ? "text-q-accent-strong" : "text-slate-500"}`} title="z khối lượng 10 phiên gần nhất">KL10 z {num(x.av10, 1)}</span></>;
                   })()}</td>
                 </tr>
               );
@@ -304,7 +304,7 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
           </div>
         )}
       </div>
-      <p className="text-[10px] text-slate-500">{s.method} Hạn pháp lý: BCTC quý riêng lẻ 20 ngày, hợp nhất 45 ngày sau kết thúc quý. "Tin tốt công bố sớm" là mô tả (Kross 1981; Chambers &amp; Penman 1984), chưa kiểm định cho thị trường Việt Nam.</p>
+      <p className="text-[11px] text-slate-500">{s.method} Hạn pháp lý: BCTC quý riêng lẻ 20 ngày, hợp nhất 45 ngày sau kết thúc quý. "Tin tốt công bố sớm" là mô tả (Kross 1981; Chambers &amp; Penman 1984), chưa kiểm định cho thị trường Việt Nam.</p>
       {open && <KqkdTickerDrawer ticker={open} rows={summary?.rows ?? []} onClose={() => setOpen(null)} onOpenProfile={onSelectTicker} sectorOf={sectorOf} nextDeadline={data.next.quarter.deadlineConsolidated} onOpenSeasonality={onOpenSeasonality} />}
     </section>
   );
