@@ -30,13 +30,14 @@ export async function loadToolSpecs(sources) {
       return null;
     }
   };
-  const [macro, world, ws, elite] = await Promise.all([safe(sources.macro), safe(sources.world), safe(sources.ws), safe(sources.elite)]);
-  return { macro, world, ws, elite };
+  const [macro, world, ws, elite, brain] = await Promise.all([safe(sources.macro), safe(sources.world), safe(sources.ws), safe(sources.elite), safe(sources.brain)]);
+  return { macro, world, ws, elite, brain };
 }
 
-export function buildToolList({ macro, world, ws, elite }) {
+export function buildToolList({ macro, world, ws, elite, brain = null }) {
   const toTool = (t) => ({ name: t.name, description: t.description, input_schema: t.input_schema });
-  const groupTools = [...(elite?.anthropic ?? []), ...(ws?.anthropic ?? []), ...(macro?.anthropic ?? []), ...(world?.anthropic ?? [])].map(toTool);
+  // brain (T-078, FEATURE_BRAIN_TOOL): null khi tắt → danh sách y như main.
+  const groupTools = [...(elite?.anthropic ?? []), ...(ws?.anthropic ?? []), ...(macro?.anthropic ?? []), ...(world?.anthropic ?? []), ...(brain?.anthropic ?? [])].map(toTool);
   // eager_input_streaming: tham số công cụ stream ngay khi sinh; server không còn kiểm tra -> mọi tham số đều được kiểm tra lại
   // ở nơi thực thi (validateArgs của từng nhóm; runCatalystTool).
   return [...groupTools, CALENDAR_TOOL, ...CATALYST_TOOL_SPECS].map((t) => ({ ...t, eager_input_streaming: true }));
@@ -44,11 +45,11 @@ export function buildToolList({ macro, world, ws, elite }) {
 
 /**
  * @param {{ getSnapshot: () => Promise<any>, calendar: (horizonDays:number) => Promise<any>,
- *           run: { macro?: (n,a)=>Promise<any>, world?: (n,a)=>Promise<any>, ws?: (n,a)=>Promise<any>, elite?: (n,a)=>Promise<any> } }} deps
+ *           run: { macro?: (n,a)=>Promise<any>, world?: (n,a)=>Promise<any>, ws?: (n,a)=>Promise<any>, elite?: (n,a)=>Promise<any>, brain?: (n,a)=>Promise<any> } }} deps
  */
 export function createToolExecutor({ getSnapshot, calendar, run }) {
   let snap = null;
-  const LABEL = { world: "Kết nối thế giới", ws: "Ngành thế giới", elite: "Trung tâm quyết định Elite", macro: "Trung tâm vĩ mô" };
+  const LABEL = { world: "Kết nối thế giới", ws: "Ngành thế giới", elite: "Trung tâm quyết định Elite", macro: "Trung tâm vĩ mô", brain: "Bộ não dự án" };
   return async (name, input) => {
     if (name.startsWith("catalyst_")) {
       snap ??= getSnapshot().catch(() => null);
@@ -64,7 +65,7 @@ export function createToolExecutor({ getSnapshot, calendar, run }) {
         return { ok: false, error: `Không lấy được lịch vĩ mô (${e?.message ?? "lỗi"}).` };
       }
     }
-    const group = name.startsWith("world_") ? "world" : name.startsWith("ws_") ? "ws" : name.startsWith("elite_") ? "elite" : name.startsWith("macro_") ? "macro" : null;
+    const group = name.startsWith("world_") ? "world" : name.startsWith("ws_") ? "ws" : name.startsWith("elite_") ? "elite" : name.startsWith("macro_") ? "macro" : name.startsWith("brain_") ? "brain" : null;
     if (!group) return { ok: false, error: `Không có công cụ ${name}.` };
     const fn = run[group];
     if (!fn) return { ok: false, error: `${LABEL[group]} hiện không khả dụng.` };
@@ -76,7 +77,7 @@ export function createToolExecutor({ getSnapshot, calendar, run }) {
   };
 }
 
-export function buildSystemPrompt({ macro, world, ws, elite }, todayVn, role = null) {
+export function buildSystemPrompt({ macro, world, ws, elite, brain = null }, todayVn, role = null) {
   return [
     ...(role ? [ROLE_PROMPTS[role], ""] : []),
     `Bạn là trợ lý "Hỏi đáp xúc tác" trong ứng dụng phân tích chứng khoán Việt Nam. Hôm nay là ${todayVn} (giờ Việt Nam).`,
@@ -108,5 +109,6 @@ export function buildSystemPrompt({ macro, world, ws, elite }, todayVn, role = n
     ws?.guidelines ?? "Công cụ ngành thế giới (ws_*) hiện không khả dụng.",
     "",
     elite?.guidelines ?? "Công cụ trung tâm quyết định Elite (elite_*) hiện không khả dụng.",
+    ...(brain?.guidelines ? ["", brain.guidelines] : []),
   ].join("\n");
 }
