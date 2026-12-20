@@ -589,7 +589,7 @@ app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileF
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId, knownSignals: new Set(SPEC_BY_ID.keys()) }));
 // Bộ não Thần Đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho Thần Đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.
 let brainVault = null, brainAuditor = null, brainQa = null;
-// T-076..T-081: công tắc FEATURE_BRAIN_* (featureFlags.js), mặc định tắt = y như main.
+// T-077..T-081: công tắc FEATURE_BRAIN_* (featureFlags.js), mặc định tắt = y như main.
 const brainFeatures = () => { try { return getMarketRuntime()?.features; } catch { return undefined; } };
 function getBrainVault() { return (brainVault ??= createVault({ dir: brainDirFromEnv(), largeState: () => brainFeatures()?.brainStateV2 === true })); }
 function getBrainAuditor() { return (brainAuditor ??= createAuditor({ getVault: getBrainVault })); }
@@ -618,7 +618,7 @@ const getBrainScribe = () => (brainScribe ??= createScribe({
   getTopbar: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
   getCatalysts: () => readCatalystSnapshot(getCotucStore(), Date.now()),
   getWishLedger: () => getGenieService().ledger(),
-  // T-076 FEATURE_BRAIN_ROOM: bản vòng nền của các mã lõi phiên mới nhất + sổ ARL-v1 → 50-Phong-hop, 40-So/ARL-v1.
+  // T-077 FEATURE_BRAIN_ROOM: bản vòng nền của các mã lõi phiên mới nhất + sổ ARL-v1 → 50-Phong-hop, 40-So/ARL-v1.
   getRoom: async () => {
     const tickers = coreTickers(await getEliteDecision().decision());
     const records = await Promise.all(tickers.map(async (ticker) => ({ ticker, record: await getResearchAutonomy().read(ticker).catch(() => null) })));
@@ -633,7 +633,7 @@ const brainHealthWatch = createHealthWatch();
 const brainCycle = async () => {
   const r = await getBrainScribe().run();
   if (r?.written > 0) await getBrainSyncer().run("ghi chép");
-  // T-076 FEATURE_BRAIN_ALERTS: ghi log khi mức sức khoẻ đổi (ok → fail …); uptime.yml đọc /api/brain/health để báo qua issue.
+  // T-077 FEATURE_BRAIN_ALERTS: ghi log khi mức sức khoẻ đổi (ok → fail …); uptime.yml đọc /api/brain/health để báo qua issue.
   if (brainFeatures()?.brainAlerts === true) await brainHealthWatch.check({ scribe: getBrainScribe(), syncer: getBrainSyncer(), vault: getBrainVault() });
 };
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser }));
