@@ -37,7 +37,7 @@ export const EX_R1 = Object.freeze({ looks: [30, 60], ciLevel: 0.975, ref: { mea
 
 // getMoved: Map mã -> { from, effective } của các mã đã chuyển sàn (KV exchange:moved). Biên độ trần ở phiên vào lệnh theo sàn TẠI phiên đó,
 // không theo sàn hiện tại — nếu không, sau 28/12/2026 lịch sử của ~299 mã HNX -> HOSE bị chấm lại theo ±7% (T-082).
-export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console, getMoved = async () => new Map() } = {}) {
+export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console, getMoved = async () => new Map(), dedupeCash = false } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const docFile = path.join(dir, "to-doc.json.gz"), ledgerFile = path.join(dir, "to-ledger.json");
   let memo = null, running = false, radarMemo = null;
@@ -48,7 +48,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
   const exchOpts = (u, moved) => ({ exch: u.exchange, exchAt: (d) => historicalExchange(u.ticker, d, u.exchange, moved) });
   function factsOf(u, mkt, moved = new Map()) {
     const rows = pricesOf(u.ticker); if (!rows?.length) return { s: null, facts: [], anns: [] };
-    const s = stockSeries(rows, mkt.map); const anns = cashAnnouncements(eventsOf(u.ticker) ?? []);
+    const s = stockSeries(rows, mkt.map); const anns = cashAnnouncements(eventsOf(u.ticker) ?? [], { dedupe: dedupeCash });
     const facts = anns.map((a) => { const f = eventFacts(a, s, mkt.map, exchOpts(u, moved)); return f ? { ...f, t: u.ticker, sector: u.sectorGroup ?? null } : null; }).filter(Boolean);
     return { s, facts, anns };
   }
@@ -158,7 +158,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
     if (radarMemo?.key === key) return radarMemo.value;
     const mkt = market(); const uni = await universe(); const moved = await movedMap(); const rows = [];
     for (const u of uni) {
-      const anns = cashAnnouncements(eventsOf(u.ticker) ?? []).filter((a) => a.ex > today && a.disclosed.slice(0, 10) <= today);
+      const anns = cashAnnouncements(eventsOf(u.ticker) ?? [], { dedupe: dedupeCash }).filter((a) => a.ex > today && a.disclosed.slice(0, 10) <= today);
       if (!anns.length) continue;
       const pr = pricesOf(u.ticker); if (!pr?.length) continue;
       const s = stockSeries(pr, mkt.map);

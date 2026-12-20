@@ -304,7 +304,7 @@ export function getMarketRuntime() {
   // BL2: phần tính sẵn của độ bền cổ tức / Lintner / rủi ro giá (BCTC năm + giá điều chỉnh), mỗi tối 20:05.
   const dqBase = createDividendQualityBase({ dir: kqkdDir, getSharesEps: () => sharesEps.of, getEventsOf: (t) => corpEventsRef?.ticker(t)?.events ?? [] });
   jobs.dividendQuality = () => dqBase.run();
-  const dividendScreener = createDividendScreener({ getDq: () => dqBase.doc(), getKv: async (k) => (await store.getKv(k))?.value ?? null, getKqSummary: () => kqkd.summary(), getEvents: () => corpEvents.doc(), getEx: () => eventStudy.exDoc() });
+  const dividendScreener = createDividendScreener({ normalize: features.divNormalize, getDq: () => dqBase.doc(), getKv: async (k) => (await store.getKv(k))?.value ?? null, getKqSummary: () => kqkd.summary(), getEvents: () => corpEvents.doc(), getEx: () => eventStudy.exDoc() });
   // BL-L1: sổ theo dõi tiến FM-v1 (ghi 1 lần/tháng, chấm sau 12 tháng).
   const fmLedger = createFmLedger({ dir: kqkdDir, getRows: async () => (await dividendScreener.get()).rows });
   jobs.fmLedger = () => fmLedger.tick();
@@ -312,7 +312,7 @@ export function getMarketRuntime() {
   const divRunup = createDivRunup({ dir: pathCe.join(kqkdDir, "to"), pricesOf: (t) => eventStudy.pricesOf(t),
     getUniverse: async () => (await store.getKv("scanner:universe"))?.value ?? null, eventsOf: (t) => corpEvents.ticker(t)?.events ?? [],
     eventsVersion: () => corpEvents.status().fetchedAt, isTradingDay: (d) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !tradingCalendar.isHoliday(d),
-    getMoved: () => loadMovedSymbols(store) });
+    getMoved: () => loadMovedSymbols(store), dedupeCash: features.divNormalize });
   jobs.toBuild = async () => { const b = await divRunup.build(); const t = await divRunup.tick(); return { build: b, ledger: t }; };
   // Elite × TO Giai đoạn II (ELITE-TO-prereg.md): sổ ảo COMP-r1 / DIV-IC — đọc danh mục Elite chính thức, KHÔNG đổi danh mục.
   const eliteToShadow = createEliteToShadow({ dir: pathCe.join(kqkdDir, "to"), getKv: async (k) => (await store.getKv(k))?.value ?? null,

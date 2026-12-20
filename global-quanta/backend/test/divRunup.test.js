@@ -117,6 +117,13 @@ test("EX-r1: phần giữ qua GDKHQ 5 phiên — gồm cổ tức sau thuế, v�
   assert.equal(await svc.tickerHistory("ZZZ"), null);
 });
 
+test("T-084 cashAnnouncements dedupe: bản ghi trùng cùng GDKHQ + số tiền chỉ tính một lần; tắt = y như main", () => {
+  const evs = [{ cat: "CASH", ex: "2026-06-10", cash: 1500, disclosed: "2026-05-20" }, { cat: "CASH", ex: "2026-06-10", cash: 1500, disclosed: "2026-05-21" }, { cat: "CASH", ex: "2026-06-10", cash: 300, disclosed: "2026-05-22" }];
+  assert.equal(cashAnnouncements(evs)[0].cash, 3300);
+  const d = cashAnnouncements(evs, { dedupe: true })[0];
+  assert.equal(d.cash, 1800); assert.equal(d.disclosed, "2026-05-20");
+});
+
 test("T-082: biên độ trần theo sàn TẠI phiên vào — mã HNX -> HOSE 28/12/2026 giữ ±10% cho đợt cũ, ±7% từ ngày hiệu lực", async () => {
   // Phiên vào tăng 8%: ở HNX (±10%) chưa trần, ở HOSE (±7%) là trần.
   const D = DATES[100], E = DATES[110];

@@ -59,3 +59,38 @@ test("EPS-v1 (P0): số CP lấy trực tiếp; ngân hàng KHÔNG ÁP DỤNG d�
   // số CP lấy trực tiếp 2,5 tỷ (không suy 10e12 / 5.000 = 2 tỷ): cổ tức trả 500 × 2,5 tỷ = 1,25e12; FCF 6e12 -> 4,8
   assert.equal(corp.fund.fcfCover, 4.8); assert.deepEqual(corp.fund.na, []);
 });
+
+test("T-084 FEATURE_DIV_NORMALIZE: lợi suất theo niên độ gần nhất — GDKHQ trôi không cộng hai đợt của hai niên độ", () => {
+  // Trả 2.000 đ/năm, GDKHQ 20/12/2025 (niên độ 2024) và 15/12/2026 (niên độ 2025); hôm nay 17/12/2026; giá 40.000 đ.
+  const ev = [C("2024-12-18", 2000, 2023), C("2025-12-20", 2000, 2024), C("2026-12-15", 2000, 2025)];
+  const off = screenerRow({ t: "AAA", uni: {}, scan: { price: 40000 }, kq: null, div: dividendProfile(ev, "2026-12-17"), ex: null });
+  assert.equal(off.yieldGross, 0.1); // tắt: y như main (lỗi CB-02)
+  const p = dividendProfile(ev, "2026-12-17", { normalize: true });
+  assert.equal(p.ttmCash, 4000); assert.equal(p.annualCash, 2000); assert.equal(p.yieldBasis, "FY2025");
+  const on = screenerRow({ t: "AAA", uni: {}, scan: { price: 40000 }, kq: { ttm: { eps: 4000 } }, div: p, ex: null, normalize: true });
+  assert.equal(on.yieldGross, 0.05); assert.equal(on.fund.payout, 0.5); assert.equal(on.div.annualCash, 2000);
+  // Trả hai đợt trong cùng niên độ (tạm ứng + còn lại) vẫn cộng đủ.
+  const two = dividendProfile([C("2026-01-10", 1000, 2025), C("2026-07-10", 1500, 2025)], "2026-12-17", { normalize: true });
+  assert.equal(two.annualCash, 2500);
+});
+
+test("T-084 FEATURE_DIV_NORMALIZE: lịch sử cổ tức/CP quy về số CP hiện tại sau thưởng — không báo cắt oan", () => {
+  const ev = [C("2022-06-10", 2000, 2021), C("2023-06-10", 2000, 2022), C("2024-06-10", 2000, 2023), { cat: "BONUS", ex: "2025-03-01", ratio: 50 }, { cat: "BONUS", ex: "2025-03-01", ratio: 50 },
+    C("2025-06-10", 1500, 2024), C("2026-06-10", 1500, 2025)];
+  const off = dividendProfile(ev, "2026-12-17");
+  assert.equal(off.cuts5, 1); // tắt: y như main (lỗi CB-03)
+  const on = dividendProfile(ev, "2026-12-17", { normalize: true });
+  assert.equal(on.cuts5, 0);
+  assert.ok(Math.abs(on.cagr3 - ((1500 / (2000 / 1.5)) ** (1 / 3) - 1)) < 1e-4);
+  assert.deepEqual(on.history.at(0), [2021, 1333.33]); // 2.000 / 1,5 (đợt thưởng trùng chỉ tính một lần)
+  assert.equal(on.annualCash, 1500);
+});
+
+test("T-084 FEATURE_DIV_NORMALIZE: bản ghi trùng (cùng GDKHQ + số tiền) chỉ tính một lần, hai đợt khác số tiền cùng ngày vẫn cộng", () => {
+  const dup = [C("2026-06-10", 1500, 2025, { id: "a" }), C("2026-06-10", 1500, 2025, { id: "b" })];
+  assert.equal(dividendProfile(dup, "2026-12-17").ttmCash, 3000); // tắt: y như main (lỗi CB-04)
+  assert.equal(dividendProfile(dup, "2026-12-17", { normalize: true }).ttmCash, 1500);
+  assert.equal(dividendProfile([C("2026-06-10", 500, 2025), C("2026-06-10", 300, 2025)], "2026-12-17", { normalize: true }).ttmCash, 800);
+  const b = buildScreener({ universe: [{ ticker: "AAA" }], scanItems: [{ ticker: "AAA", price: 30000 }], kqRows: [], eventsByTicker: new Map([["AAA", dup]]), exByTicker: {}, today: "2026-12-17", normalize: true });
+  assert.equal(b.rows[0].yieldGross, 0.05);
+});
