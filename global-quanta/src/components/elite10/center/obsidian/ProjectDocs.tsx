@@ -107,7 +107,10 @@ export default function ProjectDocs({ onClose }: { onClose: () => void }) {
           <p className="mt-1.5 text-[11px] text-slate-400">Hoặc kéo thả tệp vào đây. Nhận {me.kinds.map((k) => KIND_LABEL[k]).join(", ")}, tối đa {vnSize(me.limits.maxBytes)} mỗi tệp; PDF đọc {me.limits.maxPdfPages} trang đầu.</p>
         </div>
       ) : (
-        <p className="mb-3 text-[11.5px] text-slate-300" data-testid="project-docs-readonly">Chỉ chủ dự án tải lên hoặc xoá được tài liệu. Bạn vẫn xem được danh sách.</p>
+        <p className="mb-3 text-[11.5px] text-slate-300" data-testid="project-docs-readonly">
+          Chỉ chủ dự án tải lên hoặc xoá được tài liệu. Bạn vẫn xem được danh sách. Nếu bạn là chủ dự án, đặt mã tài khoản này vào biến <b>BRAIN_DOCS_OWNERS</b> của Gateway:{" "}
+          <code className="select-all rounded bg-white/10 px-1 text-slate-100" data-testid="project-docs-userid">{me.userId}</code>
+        </p>
       ))}
 
       {lines.length > 0 && (

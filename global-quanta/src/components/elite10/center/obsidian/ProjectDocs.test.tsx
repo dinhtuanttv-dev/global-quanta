@@ -87,6 +87,7 @@ describe("ProjectDocs", () => {
     render(<ProjectDocs onClose={() => {}} />);
     await flush();
     expect(screen.getByTestId("project-docs-readonly")).toBeTruthy();
+    expect(screen.getByTestId("project-docs-userid").textContent).toBe("u1");
     expect(screen.queryByTestId("project-docs-input")).toBeNull();
     expect(screen.queryByTestId("project-docs-delete")).toBeNull();
     cleanup();
