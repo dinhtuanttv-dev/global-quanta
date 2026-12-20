@@ -53,7 +53,9 @@ export function cashAnnouncements(events) {
  *  pre = phiên cuối ≤ ngày công bố; entry = phiên kế tiếp; exI = phiên đầu ≥ GDKHQ; lastCum = exI − 1.
  * Kết quả (outcome) chỉ có khi giá đã tới phiên cuối còn quyền.
  */
-export function eventFacts(ann, s, mkt, { exch = "HOSE" } = {}) {
+// `exchAt(date)` (tuỳ chọn): sàn của mã TẠI một phiên — mã đã chuyển sàn (HNX -> HOSE 28/12/2026) thì phiên cũ vẫn theo biên độ sàn cũ.
+// Không truyền -> dùng `exch` cho mọi phiên như trước.
+export function eventFacts(ann, s, mkt, { exch = "HOSE", exchAt = null } = {}) {
   const n = s.dates.length; if (!n) return null;
   const disc = ann.disclosed.slice(0, 10);
   const preI = upperBound(s.dates, disc) - 1; // phiên cuối có ngày ≤ ngày công bố (tin có thể ra sau giờ giao dịch)
@@ -65,8 +67,9 @@ export function eventFacts(ann, s, mkt, { exch = "HOSE" } = {}) {
   if (!(y > 0 && y < 0.5)) return null;
   const vals = s.val.slice(preI - TO_RULE.advWindow + 1, preI + 1).filter(fin);
   const adv = vals.length >= 10 ? mean(vals) : null;
-  const band = LIMIT_BAND[exch] ?? LIMIT_BAND.HOSE;
   const entryKnown = entry < n && s.dates[entry] < ann.ex;
+  if (typeof exchAt === "function") exch = exchAt(entryKnown ? s.dates[entry] : s.dates[preI]) ?? exch;
+  const band = LIMIT_BAND[exch] ?? LIMIT_BAND.HOSE;
   const limitUp = entryKnown && s.raw[entry] && s.raw[preI] ? s.raw[entry] / s.raw[preI] - 1 >= band - 0.005 : null;
   const lastCum = exI - 1;
   const f = { ex: ann.ex, disclosed: ann.disclosed, cash: ann.cash, check: ann.check ?? null, y: r4(y), bucket: bucketOf(y), adv, exch,
@@ -152,7 +155,7 @@ export function radarRow(f, ref, { t, name = null, sector = null, today, lastCum
   return {
     t, name, sector, ex: f.ex, disclosed: f.disclosed, check: f.check, cash: f.cash, yieldPre: f.y, bucket: f.bucket,
     yieldNow: lastPrice ? r4(f.cash / (lastPrice * 1000)) : null, lastPrice, lastPriceDate, adv: f.adv ? Math.round(f.adv) : null, liquidityOk: (f.adv ?? 0) >= TO_RULE.minAdv,
-    entryDate: f.entryDate, limitUpEntry: f.limitUp, qualifies: f.qualifies, sessionsSinceAnn: k,
+    entryDate: f.entryDate, limitUpEntry: f.limitUp, qualifies: f.qualifies, sessionsSinceAnn: k, exch: f.exch ?? null,
     // Mức đã chạy chỉ MÔ TẢ (07/11/2026: kiểm tra 2022–26 cho thấy đợt đã chạy nhiều KHÔNG kém hơn về sau — đã bỏ cảnh báo "đã chạy xa").
     runUp, runUpPct: pct, runUpShareOfTypical: fin(full) && full > 0 && fin(runUp) ? r4(runUp / full) : null,
     buyDate: today, lastCumDate, sessionsLeft: left, t2Ok: left != null && left >= TO_RULE.minHold,
