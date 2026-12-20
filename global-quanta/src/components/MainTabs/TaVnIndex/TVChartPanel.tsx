@@ -160,6 +160,8 @@ interface Props {
   corporateActions?: CorporateActionMark[];
   /** Nến ngày VN-Index — so sánh sức mạnh tương đối trong 9 phép thử Wyckoff (bỏ qua khi đang xem chỉ số). */
   benchmarkBars?: OhlcvBar[] | null;
+  /** T-077: nguồn gốc chuỗi VN-Index (Trung tâm Thời gian v2 loại nến đang hình thành). */
+  benchmarkProvenance?: SeriesProvenance | null;
   /** Super Chart: ô chọn mã đặt trong thanh đầu của workspace. */
   tickerSlot?: ReactNode;
   /** Super Chart: nguồn gốc dữ liệu (cơ sở giá, số phiên, khoảng ngày, cảnh báo) — hiện trong thanh đầu. */
@@ -231,7 +233,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -246,7 +248,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
@@ -1801,6 +1803,42 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const i = currentBars.findIndex((b) => b.date === date);
     if (i >= 0) tvManagerRef.current?.showRange(i - 40, i + 20);
   };
+  // T-077. Nhận ngày sự kiện gốc từ lịch.
+  // D dùng ngày phiên, W dùng thứ Hai, M dùng phiên đầu có dữ liệu.
+  // Không thay đổi khung biểu đồ khi bấm sự kiện.
+
+  const timeEventBarDate = (date: string): string | null => {
+    if (timeCenterV2 !== true || isIntradayTf(timeframe)) return null;
+
+    if (!bars.some(bar => bar.date === date)) return null;
+
+    if (timeframe === "W") {
+      const monday = mondayOf(date);
+
+      return currentBars.some(bar => bar.date === monday)
+        ? monday
+        : null;
+    }
+
+    if (timeframe === "M") {
+      const month = date.slice(0, 7);
+
+      return currentBars.find(bar => bar.date.slice(0, 7) === month)
+        ?.date ?? null;
+    }
+
+    return currentBars.some(bar => bar.date === date) ? date : null;
+  };
+
+  const canJumpToTimeEvent = (date: string) =>
+    timeEventBarDate(date) !== null;
+
+  const jumpToTimeEvent = (date: string) => {
+    const target = timeEventBarDate(date);
+
+    if (target !== null) jumpToDate(target);
+  };
+
   const dockPanels: Record<DockTab, ReactNode> = {
     structure: structureOn ? (
       <div ref={structurePanelRef}>
@@ -1895,7 +1933,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <TimeCenterPanel active={timeActive} ticker={ticker} seriesTicker={ticker} dailyBars={bars} priceBasis={dataContext?.priceBasis ?? null}
           provenance={dataContext?.provenance ?? null} warnings={dataContext?.warnings} history={wyProHist.data} exchange={paLayer.venue ?? null}
           isIndex={TA_INDICES.some((x) => x.symbol === ticker)} now={nowTick}
-          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true} />
+          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true}
+          v2={timeEnabled && timeCenterV2 === true} benchmarkBars={benchmarkBars} benchmarkProvenance={benchmarkProvenance}
+          onJump={timeCenterV2 === true ? jumpToTimeEvent : undefined} canJump={timeCenterV2 === true ? canJumpToTimeEvent : undefined} />
       </Suspense>
     ) : null,
     log: <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
