@@ -49,14 +49,14 @@ export default function EventStudyPanel({ a }: { a: EsAggregate }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-[12px] font-bold text-slate-100">📈 Phản ứng giá quanh ngày công bố KQKD</p>
-          <p className="text-[10.5px] text-slate-400">{a.precise.toLocaleString("vi-VN")} lần công bố có ngày chính xác (tin BCTC chính thức) trên tổng {a.events.toLocaleString("vi-VN")} · {a.quarters.length} quý ({a.quarters[0]?.slice(0, 7)} → {a.quarters[a.quarters.length - 1]?.slice(0, 7)}) · lợi suất vượt mô hình thị trường (VN-Index)</p>
+          <p className="text-[11px] text-slate-400">{a.precise.toLocaleString("vi-VN")} lần công bố có ngày chính xác (tin BCTC chính thức) trên tổng {a.events.toLocaleString("vi-VN")} · {a.quarters.length} quý ({a.quarters[0]?.slice(0, 7)} → {a.quarters[a.quarters.length - 1]?.slice(0, 7)}) · lợi suất vượt mô hình thị trường (VN-Index)</p>
         </div>
-        <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[10px] font-bold text-slate-300" title={a.method}>{a.version} · {a.label}</span>
+        <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[11px] font-bold text-slate-300" title={a.method}>{a.version} · {a.label}</span>
       </div>
       <PathChart series={series} from={a.pathFrom} label={`Lợi suất vượt tích luỹ trung bình từ phiên ${a.pathFrom} tới +60 theo 5 nhóm SUE; chênh nhóm 5 − nhóm 1 tại phiên 0…+2: ${pct(a.spread.ann, 2)}`} />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-[11px]" data-testid="lc-es-table">
-          <thead><tr className="text-right text-[10px] uppercase text-slate-500"><th className="px-1 py-1 text-left">Nhóm SUE LN cốt lõi</th><th className="px-1 py-1">Số lần</th><th className="px-1 py-1" title="Giá chạy trước tin">Trước tin [{w.pre[0]}; {w.pre[1]}]</th><th className="px-1 py-1">Phản ứng [{w.ann[0]}; +{w.ann[1]}]</th><th className="px-1 py-1" title="Trôi sau tin (PEAD)">Sau tin [+{w.post[0]}; +{w.post[1]}]</th><th className="px-1 py-1" title={`Tỷ lệ lần công bố có KL 10 phiên trước tin bất thường z ≥ 2 (ngẫu nhiên ≈ ${pctPlain(a.baseRate, 1)})`}>KL bất thường trước tin</th></tr></thead>
+          <thead><tr className="text-right text-[11px] uppercase text-slate-500"><th className="px-1 py-1 text-left">Nhóm SUE LN cốt lõi</th><th className="px-1 py-1">Số lần</th><th className="px-1 py-1" title="Giá chạy trước tin">Trước tin [{w.pre[0]}; {w.pre[1]}]</th><th className="px-1 py-1">Phản ứng [{w.ann[0]}; +{w.ann[1]}]</th><th className="px-1 py-1" title="Trôi sau tin (PEAD)">Sau tin [+{w.post[0]}; +{w.post[1]}]</th><th className="px-1 py-1" title={`Tỷ lệ lần công bố có KL 10 phiên trước tin bất thường z ≥ 2 (ngẫu nhiên ≈ ${pctPlain(a.baseRate, 1)})`}>KL bất thường trước tin</th></tr></thead>
           <tbody>
             {q.map((g, i) => (
               <tr key={i} className="text-right font-mono tabular-nums">
@@ -70,12 +70,12 @@ export default function EventStudyPanel({ a }: { a: EsAggregate }) {
           </tbody>
         </table>
       </div>
-      <div className="grid gap-2 text-[10.5px] text-slate-400 md:grid-cols-3">
+      <div className="grid gap-2 text-[11px] text-slate-400 md:grid-cols-3">
         <p><b className="text-slate-200">Thị trường phản ứng với bất ngờ:</b> phản ứng 3 phiên tăng theo nhóm SUE; chênh nhóm 5 − nhóm 1 là {pct(a.spread.ann, 2)}.</p>
         <p><b className="text-slate-200">Giá chạy trước tin:</b> 10 phiên trước công bố, chênh nhóm 5 − nhóm 1 đã là {pct(a.spread.pre, 2)}; {pctPlain(a.all.leakVolume, 0)} lần có KL bất thường (ngẫu nhiên ≈ {pctPlain(a.baseRate, 1)} — KL quanh mùa báo cáo vốn cao hơn, nên đọc là mức tương đối).</p>
         <p><b className="text-slate-200">Sau tin:</b> chênh nhóm 5 − nhóm 1 ở +3…+60 phiên là {pct(a.spread.post, 2)}; mọi nhóm âm so VN-Index một phần vì VN-Index nặng vốn hoá lớn. Ngày "dữ liệu" (trễ vài ngày) cho phản ứng ≈ {pct(a.dataDated.ann.mean, 2)} — vì vậy chỉ dùng ngày chính xác.</p>
       </div>
-      <p className="text-[10px] text-slate-500">{a.method}</p>
+      <p className="text-[11px] text-slate-500">{a.method}</p>
     </section>
   );
 }
@@ -88,12 +88,12 @@ export function TickerReactions({ events }: { events: EsEvent[] | null | undefin
     <div className="space-y-2" data-testid="kq-react">
       <PathChart series={series} from={-10} label="Lợi suất vượt tích luỹ quanh 4 lần công bố gần nhất" />
       <table className="w-full text-[11px]">
-        <thead><tr className="text-right text-[10px] uppercase text-slate-500"><th className="px-1 py-1 text-left">Quý</th><th className="px-1 py-1">Công bố</th><th className="px-1 py-1">SUE</th><th className="px-1 py-1">Trước tin</th><th className="px-1 py-1">Phản ứng 3 phiên</th><th className="px-1 py-1">Sau tin 60 phiên</th><th className="px-1 py-1">KL bất thường (z)</th></tr></thead>
+        <thead><tr className="text-right text-[11px] uppercase text-slate-500"><th className="px-1 py-1 text-left">Quý</th><th className="px-1 py-1">Công bố</th><th className="px-1 py-1">SUE</th><th className="px-1 py-1">Trước tin</th><th className="px-1 py-1">Phản ứng 3 phiên</th><th className="px-1 py-1">Sau tin 60 phiên</th><th className="px-1 py-1">KL bất thường (z)</th></tr></thead>
         <tbody>
           {last.map((e) => (
             <tr key={e.fiscal} className="text-right font-mono tabular-nums" data-testid="kq-react-row">
               <td className="px-1 py-1 text-left text-slate-200">Q{Math.ceil(Number(e.fiscal.slice(5, 7)) / 3)}/{e.fiscal.slice(0, 4)}</td>
-              <td className="px-1 py-1 text-slate-300">{dmy(e.date)}<span className="block text-[10px] text-slate-500">{e.source === "DISCLOSURE" ? "tin BCTC" : "ngày dữ liệu"}</span></td>
+              <td className="px-1 py-1 text-slate-300">{dmy(e.date)}<span className="block text-[11px] text-slate-500">{e.source === "DISCLOSURE" ? "tin BCTC" : "ngày dữ liệu"}</span></td>
               <td className={`px-1 py-1 ${!fin(e.sue) ? "text-slate-500" : e.sue >= 2 ? "text-emerald-300" : e.sue <= -2 ? "text-rose-300" : "text-slate-200"}`}>{num(e.sue, 1)}</td>
               <td className="px-1 py-1 text-slate-300">{pct(e.carPre, 1)}</td>
               <td className={`px-1 py-1 ${fin(e.scarAnn) && Math.abs(e.scarAnn) >= 2 ? ((e.carAnn ?? 0) > 0 ? "text-emerald-300" : "text-rose-300") : "text-slate-200"}`}>{pct(e.carAnn, 1)}</td>
@@ -103,7 +103,7 @@ export function TickerReactions({ events }: { events: EsEvent[] | null | undefin
           ))}
         </tbody>
       </table>
-      <p className="text-[10px] text-slate-500">Lợi suất vượt mô hình thị trường (VN-Index), ước lượng 130–11 phiên trước tin; z khối lượng Campbell–Wasley. "Ngày dữ liệu" có thể trễ vài ngày so ngày công bố thật — phản ứng có thể đã xảy ra trước phiên 0. MÔ TẢ.</p>
+      <p className="text-[11px] text-slate-500">Lợi suất vượt mô hình thị trường (VN-Index), ước lượng 130–11 phiên trước tin; z khối lượng Campbell–Wasley. "Ngày dữ liệu" có thể trễ vài ngày so ngày công bố thật — phản ứng có thể đã xảy ra trước phiên 0. MÔ TẢ.</p>
     </div>
   );
 }

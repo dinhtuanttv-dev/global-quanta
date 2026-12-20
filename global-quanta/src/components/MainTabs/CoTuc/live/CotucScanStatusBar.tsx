@@ -24,7 +24,7 @@ export function CotucScanStatusBar({ universeCount, className }: { universeCount
   const batchNo = t && t.total ? Math.floor(t.offset / Math.max(1, status!.intervals.timingLimit)) + 1 : null;
   const batches = t && t.total ? Math.ceil(t.total / Math.max(1, status!.intervals.timingLimit)) : null;
   return (
-    <div data-testid="cotuc-scan-status" className={`tw-scope rounded-xl px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] ${className ?? ''}`}
+    <div data-testid="cotuc-scan-status" className={`tw-scope rounded-xl px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] ${className ?? ''}`}
       style={{ background: 'rgba(13,17,26,0.75)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <span className="flex items-center gap-1.5 font-semibold text-cyan-400">
         <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${status?.running ? 'animate-pulse' : ''}`} style={{ background: dot, boxShadow: `0 0 6px ${dot}` }} />

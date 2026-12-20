@@ -5,7 +5,8 @@ export type YamlScalar = string | number | boolean | null;
 export type YamlValue = YamlScalar | YamlScalar[] | Record<string, YamlScalar>;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const KEY = /^[a-z][a-z0-9_]*$/;
+// T-080: cho phép camelCase (asOf) để khớp khoá của kho bộ não Gateway; vẫn chỉ chữ / số / gạch dưới.
+const KEY = /^[a-z][A-Za-z0-9_]*$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 

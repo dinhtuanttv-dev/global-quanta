@@ -3,6 +3,7 @@
 import useSWR from "swr";
 import { fetchMarketJson } from "../../../services/marketDataClient";
 import EvidenceTag from "./EvidenceTag";
+import { kSurface } from "./ui/worldUi";
 
 interface Row {
   id: string; factor: string; sector: string; sign: 1 | -1; mechanismVi: string; factorName?: string; sectorName?: string;
@@ -20,7 +21,7 @@ export default function WorldConfirmatoryPanel() {
   if (error) return <p className="text-[10px]" style={{ color: "var(--negative)" }}>Không tải được cổng xác nhận: {error.message}</p>;
   if (!data) return <p className="text-[10px]" style={muted}>Đang tính cổng xác nhận…</p>;
   return (
-    <div className="rounded-xl p-3 text-[10.5px] space-y-2" style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.1)", color: "var(--text-secondary)" }}>
+    <div className="kntg-card rounded-xl p-3 text-[10.5px] space-y-2" style={{ ...kSurface(0.6, 0.1), color: "var(--text-secondary)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-[10px] font-bold uppercase">Cổng xác nhận đặt trước · {data.confirmed}/{data.family} cặp đạt</p>
         <EvidenceTag kind="evidence" title="Chỉ cặp đạt ở đây mới được đưa vào quyết định Lọc ngành" />
@@ -37,7 +38,7 @@ export default function WorldConfirmatoryPanel() {
             <th className="text-right">q</th><th className="text-center">Ổn định</th><th className="text-center">Ngoài mẫu</th><th className="text-left">Kết luận</th>
           </tr></thead>
           <tbody>{data.rows.map((r) => (
-            <tr key={r.id} style={{ borderTop: "1px solid rgba(148,163,184,0.08)" }} title={`${r.mechanismVi} — ${r.reasonVi}`}>
+            <tr key={r.id} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }} title={`${r.mechanismVi} — ${r.reasonVi}`}>
               <td className="py-1">{r.id} · {r.factorName ?? r.factor} → {r.sectorName ?? r.sector}</td>
               <td>{r.sign > 0 ? "+" : "−"}</td>
               <td className="text-right">{r.available ? `${f(r.beta, 3)} (${f(r.t)})` : "thiếu dữ liệu"}</td>

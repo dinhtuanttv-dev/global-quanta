@@ -23,9 +23,9 @@ export default function ObsidianBar({ desk, unsaved, extra }: { desk: ObsidianDe
         <Settings2 className="h-3.5 w-3.5" aria-hidden />Cấu hình
       </button>
       <ExportMenu label="Gói khởi tạo Vault" testId="obsidian-kit" items={[
-        { id: "obsidian", label: "Mở trong Obsidian", hint: "Ghi chú “Elite 10 · Bàn điều khiển”: bảng Dataview + 3 mẫu ghi chú", onSelect: () => void desk.run(buildVaultKit(desk.prefs.folder), "obsidian", "kit") },
-        { id: "download", label: "Tải .md", onSelect: () => void desk.run(buildVaultKit(desk.prefs.folder), "download", "kit") },
-        { id: "copy", label: "Sao chép Markdown", onSelect: () => void desk.run(buildVaultKit(desk.prefs.folder), "copy", "kit") },
+        { id: "obsidian", label: "Mở trong Obsidian", hint: "Ghi chú “Elite 10 · Bàn điều khiển”: bảng Dataview + 3 mẫu ghi chú", onSelect: () => void desk.run(buildVaultKit(desk.prefs.folder, { brain: desk.brain }), "obsidian", "kit") },
+        { id: "download", label: "Tải .md", onSelect: () => void desk.run(buildVaultKit(desk.prefs.folder, { brain: desk.brain }), "download", "kit") },
+        { id: "copy", label: "Sao chép Markdown", onSelect: () => void desk.run(buildVaultKit(desk.prefs.folder, { brain: desk.brain }), "copy", "kit") },
       ]} />
       {extra}
       {unsaved.length > 0 && (

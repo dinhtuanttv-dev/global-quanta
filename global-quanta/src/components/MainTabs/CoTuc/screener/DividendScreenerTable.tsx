@@ -45,7 +45,7 @@ function Badge({ children, tone, title }: { children: React.ReactNode; tone: 'cy
     muted: 'text-slate-500 border-white/10 bg-white/[0.02]',
     neon: 'text-emerald-200 border-emerald-400/60 bg-emerald-400/20 shadow-[0_0_10px_rgba(52,211,153,0.35)]',
   }[tone];
-  return <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-[1px] text-[10px] font-semibold ${cls}`}>{children}</span>;
+  return <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-[1px] text-[11px] font-semibold ${cls}`}>{children}</span>;
 }
 
 function DateCell({ date, kind }: { date: string; kind: 'ex' | 'pay' | 'agm' }) {
@@ -55,14 +55,14 @@ function DateCell({ date, kind }: { date: string; kind: 'ex' | 'pay' | 'agm' }) 
   const color = soon ? (kind === 'ex' ? 'text-rose-300' : kind === 'pay' ? 'text-emerald-300' : 'text-violet-300') : d !== null && d < 0 ? 'text-slate-500' : 'text-slate-200';
   return (
     <div className="leading-tight">
-      <span className={`font-mono tabular-nums text-[10.5px] ${color} ${soon ? 'font-semibold' : ''}`}>{date.slice(0, 5)}<span className="text-slate-600">{date.slice(5)}</span></span>
-      {d !== null && d >= 0 && <span className="block font-mono tabular-nums text-[10px] text-slate-500">còn {d} ngày</span>}
-      {d !== null && d < -60 && kind === 'ex' && <span className="block text-[10px] text-slate-600">đợt cũ</span>}
+      <span className={`font-mono tabular-nums text-[11px] ${color} ${soon ? 'font-semibold' : ''}`}>{date.slice(0, 5)}<span className="text-slate-600">{date.slice(5)}</span></span>
+      {d !== null && d >= 0 && <span className="block font-mono tabular-nums text-[11px] text-slate-500">còn {d} ngày</span>}
+      {d !== null && d < -60 && kind === 'ex' && <span className="block text-[11px] text-slate-600">đợt cũ</span>}
     </div>
   );
 }
 
-const TH = 'sticky z-10 bg-[#0b0f17] px-1.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-white/10 leading-tight align-bottom';
+const TH = 'sticky z-10 bg-[#0b0f17] px-1.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-white/10 leading-tight align-bottom';
 const TD = 'px-1.5 py-1.5 border-b border-white/[0.05] align-middle';
 
 function SortHead({ field, label, sortField, sortAsc, onSort, right, title }: { field: SortField; label: string; sortField: string; sortAsc: boolean; onSort: (f: SortField) => void; right?: boolean; title?: string }) {
@@ -70,7 +70,7 @@ function SortHead({ field, label, sortField, sortAsc, onSort, right, title }: { 
   return (
     <th className={`${TH} top-[25px] ${right ? 'text-right' : 'text-left'}`} title={title} aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
       <button type="button" onClick={() => onSort(field)} className={`inline-flex items-center gap-1 uppercase ${active ? 'text-cyan-300' : 'hover:text-slate-300'}`}>
-        {label}<span aria-hidden className="text-[10px]">{active ? (sortAsc ? '▲' : '▼') : '↕'}</span>
+        {label}<span aria-hidden className="text-[11px]">{active ? (sortAsc ? '▲' : '▼') : '↕'}</span>
       </button>
     </th>
   );
@@ -136,18 +136,18 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
                 </td>
                 <td className={TD}>
                   <span className="font-mono text-[12px] font-semibold text-cyan-200">{s.ticker}</span>
-                  {(() => { const u = p.unknownOf?.(s) ?? []; return u.length ? <span data-testid="unknown-mark" className="ml-1 cursor-help rounded border border-slate-500/60 px-1 text-[10px] font-bold text-slate-300" title={`Chưa biết đạt hay không — ${u.map((x) => `${FIELD_LABEL[x.field]}: ${x.why === "NA" ? "không áp dụng" : "chưa có số liệu"}`).join(" · ")}`}>?</span> : null; })()}
-                  <span className="block max-w-[8.5rem] truncate text-[10px] text-slate-500" title={s.sector}>{s.sector}</span>
+                  {(() => { const u = p.unknownOf?.(s) ?? []; return u.length ? <span data-testid="unknown-mark" className="ml-1 cursor-help rounded border border-slate-500/60 px-1 text-[11px] font-bold text-slate-300" title={`Chưa biết đạt hay không — ${u.map((x) => `${FIELD_LABEL[x.field]}: ${x.why === "NA" ? "không áp dụng" : "chưa có số liệu"}`).join(" · ")}`}>?</span> : null; })()}
+                  <span className="block max-w-[8.5rem] truncate text-[11px] text-slate-500" title={s.sector}>{s.sector}</span>
                 </td>
                 {show("price") && (<td className={`${TD} text-right`}>
                   <span className={`font-mono tabular-nums text-[11.5px] rounded px-0.5 transition-colors ${flashing ? (fl.dir === 'up' ? 'bg-emerald-400/25' : 'bg-rose-400/25') : ''} ${chg == null ? 'text-slate-200' : chg >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{fmtPriceK(price)}</span>
-                  {typeof chg === 'number' && <span className={`block font-mono tabular-nums text-[10px] ${chg >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'}`}>{chg >= 0 ? '+' : '−'}{Math.abs(chg).toFixed(2)}%</span>}
+                  {typeof chg === 'number' && <span className={`block font-mono tabular-nums text-[11px] ${chg >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'}`}>{chg >= 0 ? '+' : '−'}{Math.abs(chg).toFixed(2)}%</span>}
                 </td>)}
                 {show("yield") && (<td className={`${TD} text-right border-l border-white/[0.04]`}>
                   {fieldStatus(s, "yield") === "MISSING" ? <Badge tone="muted" title="Chưa có giá — không tính được lợi suất">—</Badge> : s.dividendYield > 0
-                    ? <span className="font-mono tabular-nums text-[11.5px] font-semibold text-emerald-300">{fmtPctValue(s.dividendYield)}{s.yieldAnomaly && <span className="ml-1 cursor-help rounded border border-amber-400/50 bg-amber-400/10 px-1 font-sans text-[10px] font-bold text-amber-300" data-testid={`yield-anomaly-${s.ticker}`} title={`Tỷ suất 12 tháng có thể không đại diện: ${s.yieldAnomaly.reasons.join("; ")}. Số được giữ nguyên, chỉ cảnh báo.`}>⚠</span>}{s.dq?.trap && <span className="ml-1 cursor-help rounded border border-rose-400/50 bg-rose-400/10 px-1 font-sans text-[10px] font-bold text-rose-300" data-testid={`yield-trap-${s.ticker}`} title={`Có dấu hiệu bẫy lợi suất: ${s.dq.trap.join("; ")}`}>bẫy?</span>}</span>
+                    ? <span className="font-mono tabular-nums text-[11.5px] font-semibold text-emerald-300">{fmtPctValue(s.dividendYield)}{s.yieldAnomaly && <span className="ml-1 cursor-help rounded border border-amber-400/50 bg-amber-400/10 px-1 font-sans text-[11px] font-bold text-amber-300" data-testid={`yield-anomaly-${s.ticker}`} title={`Tỷ suất 12 tháng có thể không đại diện: ${s.yieldAnomaly.reasons.join("; ")}. Số được giữ nguyên, chỉ cảnh báo.`}>⚠</span>}{s.dq?.trap && <span className="ml-1 cursor-help rounded border border-rose-400/50 bg-rose-400/10 px-1 font-sans text-[11px] font-bold text-rose-300" data-testid={`yield-trap-${s.ticker}`} title={`Có dấu hiệu bẫy lợi suất: ${s.dq.trap.join("; ")}`}>bẫy?</span>}</span>
                     : <Badge tone="muted" title="Không có cổ tức tiền mặt trong 12 tháng gần nhất">0%</Badge>}
-                  <span className="block font-mono tabular-nums text-[10px] text-slate-500">
+                  <span className="block font-mono tabular-nums text-[11px] text-slate-500">
                     {s.dividendAmount > 0 ? `${fmtVnd(s.dividendAmount)} đ/cp` : '—'}
                     {s.dq?.yield.fy != null && <span className="ml-1 text-slate-400" title={`Lợi suất theo cổ tức năm tài chính ${s.dq.yield.fyYear} (không gồm khoản trả dồn)${s.dq.yield.catchUp ? " — 12 tháng gần nhất có trả dồn nhiều năm" : ""}`}>· NTC {fmtPctValue(Math.round(s.dq.yield.fy * 1000) / 10)}{s.dq.yield.catchUp ? "*" : ""}</span>}
                     {s.specialDividend && <span className="ml-1 text-amber-300" title="Có đợt chi lớn bất thường trong 12 tháng (≥ 2× mức thường lệ) — tỷ suất có thể không lặp lại">ĐB</span>}
@@ -156,33 +156,33 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
                 {show("ex") && (<td className={TD}><DateCell date={s.exDividendDate} kind="ex" /></td>)}
                 {show("payAgm") && (<td className={TD}>
                   <div className="flex flex-col gap-1">
-                    <span className="flex items-baseline gap-1"><span className="text-[10px] text-slate-500">TT</span><DateCell date={s.paymentDate} kind="pay" /></span>
-                    <span className="flex items-baseline gap-1"><span className="text-[10px] text-slate-500">ĐH</span><DateCell date={s.agmDate} kind="agm" /></span>
+                    <span className="flex items-baseline gap-1"><span className="text-[11px] text-slate-500">TT</span><DateCell date={s.paymentDate} kind="pay" /></span>
+                    <span className="flex items-baseline gap-1"><span className="text-[11px] text-slate-500">ĐH</span><DateCell date={s.agmDate} kind="agm" /></span>
                   </div>
                 </td>)}
                 {show("pe") && (<td className={`${TD} text-right border-l border-white/[0.04]`}>
-                  {fieldStatus(s, "pe") === "LOSS" ? <Badge tone="muted" title={`EPS 12 tháng ≤ 0 (đang lỗ) — P/E không có nghĩa${s.epsNote ? "\n" + s.epsNote : ""}`}>lỗ</Badge> : fieldValue(s, "pe") !== null ? <span className="font-mono tabular-nums text-slate-200" title={s.epsNote ?? undefined} data-testid="pe-cell">{s.pe.toFixed(1)}x{s.epsNote?.includes("IAS 33") ? <sup className="ml-0.5 text-[10px] text-cf-gold" aria-label="EPS đã điều chỉnh hồi tố">đc</sup> : null}</span> : <Badge tone="muted" title={s.fundamentalsReal ? 'EPS âm hoặc ≈ 0 — P/E không có nghĩa' : 'Chưa có số liệu thật'}>—</Badge>}
+                  {fieldStatus(s, "pe") === "LOSS" ? <Badge tone="muted" title={`EPS 12 tháng ≤ 0 (đang lỗ) — P/E không có nghĩa${s.epsNote ? "\n" + s.epsNote : ""}`}>lỗ</Badge> : fieldValue(s, "pe") !== null ? <span className="font-mono tabular-nums text-slate-200" title={s.epsNote ?? undefined} data-testid="pe-cell">{s.pe.toFixed(1)}x{s.epsNote?.includes("IAS 33") ? <sup className="ml-0.5 text-[11px] text-cf-gold" aria-label="EPS đã điều chỉnh hồi tố">đc</sup> : null}</span> : <Badge tone="muted" title={s.fundamentalsReal ? 'EPS âm hoặc ≈ 0 — P/E không có nghĩa' : 'Chưa có số liệu thật'}>—</Badge>}
                 </td>)}
                 {show("roe") && (<td className={`${TD} text-right`}>
                   {fieldValue(s, "roe") !== null ? <span className={`font-mono tabular-nums ${s.roe >= 15 ? 'text-emerald-300' : s.roe < 0 ? 'text-rose-300' : 'text-slate-200'}`}>{fmtPctValue(s.roe)}</span> : <Badge tone="muted" title="Chưa có số liệu thật">—</Badge>}
                 </td>)}
                 {show("fm") && (<td className={`${TD} text-right`}>
                   {s.fm
-                    ? <span className="leading-tight" title={`FM-v1: hạng ${s.fm.rank}/${s.fm.of} · Q${s.fm.quintile} · ${s.fm.label === "THĂM DÒ" ? "đã qua kiểm định đặt trước (THĂM DÒ)" : "MÔ TẢ — chưa qua kiểm định dự báo"}`}><span className={`font-mono tabular-nums font-semibold ${s.fm.quintile >= 5 ? 'text-emerald-300' : s.fm.quintile >= 4 ? 'text-amber-300' : 'text-slate-300'}`}>{Math.round(s.fm.pct * 100)}</span><span className="block font-mono text-[10px] text-slate-500">Q{s.fm.quintile}</span></span>
+                    ? <span className="leading-tight" title={`FM-v1: hạng ${s.fm.rank}/${s.fm.of} · Q${s.fm.quintile} · ${s.fm.label === "THĂM DÒ" ? "đã qua kiểm định đặt trước (THĂM DÒ)" : "MÔ TẢ — chưa qua kiểm định dự báo"}`}><span className={`font-mono tabular-nums font-semibold ${s.fm.quintile >= 5 ? 'text-emerald-300' : s.fm.quintile >= 4 ? 'text-amber-300' : 'text-slate-300'}`}>{Math.round(s.fm.pct * 100)}</span><span className="block font-mono text-[11px] text-slate-500">Q{s.fm.quintile}</span></span>
                     : <Badge tone="muted" title="Chưa đủ 4/6 nhóm nhân tố có dữ liệu">—</Badge>}
                 </td>)}
                 {show("window") && (<td className={`${TD} border-l border-white/[0.04]`}>
                   {to ? (
                     <div className="leading-tight" data-testid={`to-cell-${s.ticker}`}>
                       <Badge tone={to.qualifies ? (to.t2Ok ? 'emerald' : 'amber') : 'muted'} title={to.qualifies ? 'Đủ điều kiện quy tắc TO-r1 (THĂM DÒ — chưa phải khuyến nghị)' : 'Chưa đủ điều kiện TO-r1 (lợi suất ≥ 5%, GTGD ≥ 1 tỷ, không trần lúc vào)'}>{to.qualifies ? 'ĐỦ ĐK · THĂM DÒ' : 'chưa đủ ĐK'}</Badge>
-                      <span className="block font-mono tabular-nums text-[10px] text-slate-500">bán {dm(to.lastCumDate)} · còn {to.sessionsLeft ?? '—'} phiên</span>
+                      <span className="block font-mono tabular-nums text-[11px] text-slate-500">bán {dm(to.lastCumDate)} · còn {to.sessionsLeft ?? '—'} phiên</span>
                     </div>
                   ) : <Badge tone="muted" title={phase.label}>{phase.icon} {phase.label}</Badge>}
                 </td>)}
                 {show("expected") && (<td className={`${TD} text-right`}>
                   {to?.expected?.mean != null
                     ? <div className="leading-tight"><span className={`font-mono tabular-nums font-semibold ${to.expected.mean >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{pctS(to.expected.mean, 1)}</span>
-                        <span className="block font-mono tabular-nums text-[10px] text-slate-500">nhóm {to.bucket} · {to.expected.n} lệnh · thắng {pctTo(to.expected.hit, 0)}</span></div>
+                        <span className="block font-mono tabular-nums text-[11px] text-slate-500">nhóm {to.bucket} · {to.expected.n} lệnh · thắng {pctTo(to.expected.hit, 0)}</span></div>
                     : <Badge tone="muted" title="Không có đợt cổ tức tiền nào đang chờ GDKHQ">—</Badge>}
                 </td>)}
                 {show("growth") && (<td className={`${TD} text-right border-l border-white/[0.04]`}>

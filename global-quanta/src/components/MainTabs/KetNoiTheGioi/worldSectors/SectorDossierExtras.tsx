@@ -10,7 +10,7 @@ import { fmtVnTime, VERIFICATION_VI, type NewsDoc } from "../../../../lib/world/
 import EvidenceTag from "../EvidenceTag";
 
 const muted = { color: "var(--text-tertiary)" };
-const box = { background: "rgba(148,163,184,0.04)", border: "1px solid rgba(148,163,184,0.08)" };
+const box = { background: "rgba(var(--kntg-slate, 148, 163, 184),0.04)", border: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" };
 const VOTE_VI = ["Điểm 3 tháng thế giới", "Chu kỳ RRG Lọc ngành", "Áp lực yếu tố A/B"];
 
 /** Ngành ICB -> chủ đề tin. Ánh xạ đặt tay theo nội dung ngành, chỉ để lọc tin, không kết luận tác động. */
@@ -33,7 +33,7 @@ export default function SectorDossierExtras({ icb }: { icb: string }) {
     {m && <section className="rounded-lg p-3 space-y-2" style={box} data-testid="dossier-medium">
       <div className="flex items-center justify-between gap-2"><h4 className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Bối cảnh 1–3 tháng: {MEDIUM_STANCE_VI[m.stance]}</h4><EvidenceTag kind="heuristic" title="Trung hạn không đạt kiểm định đặt trước, chỉ để tham khảo." /></div>
       <div className="grid grid-cols-3 gap-2 text-[10px]">
-        {m.votes.map((v, i) => <div key={VOTE_VI[i]} className="rounded px-2 py-1.5" style={{ background: "rgba(2,6,15,0.4)" }}><p style={muted}>{VOTE_VI[i]}</p><b style={{ color: v > 0 ? "#7cb4f5" : v < 0 ? "#f09595" : "var(--text-secondary)" }}>{v > 0 ? "+ thuận" : v < 0 ? "− ngược" : "0 trung tính"}</b></div>)}
+        {m.votes.map((v, i) => <div key={VOTE_VI[i]} className="rounded px-2 py-1.5" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.4)" }}><p style={muted}>{VOTE_VI[i]}</p><b style={{ color: v > 0 ? "#7cb4f5" : v < 0 ? "#f09595" : "var(--text-secondary)" }}>{v > 0 ? "+ thuận" : v < 0 ? "− ngược" : "0 trung tính"}</b></div>)}
       </div>
       {m.rrg && <p className="text-[10.5px]" style={{ color: "var(--text-secondary)" }}>RRG: {QUADRANT_VI[m.rrg.quadrant] ?? m.rrg.quadrant}{m.rrg.state ? ` · ${m.rrg.state}` : ""}{m.rrg.accumulation != null ? ` · tích luỹ ${m.rrg.accumulation}` : ""}</p>}
     </section>}
