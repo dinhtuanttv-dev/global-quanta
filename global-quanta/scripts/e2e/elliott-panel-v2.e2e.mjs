@@ -60,6 +60,25 @@ for (const T of TICKERS) {
   await p.locator('[data-testid="elliott-toggle-fib"]').click(); await p.waitForTimeout(600);
   check((await p.locator('[data-testid="elliott-toggle-fib"]').getAttribute("aria-pressed")) === "true", "v4: bấm Fibonacci bật lớp");
   await p.locator('[data-testid="elliott-toggle-fib"]').click();
+  // T-097: bốn bản vẽ riêng cho cây v4
+  for (const k of ["fib", "channel", "sub", "proj"]) check(await p.locator(`[data-testid="ew2-v4opt-${k}"]`).count() === 1, `v4: nút vẽ riêng ${k}`);
+  const ds = () => p.evaluate(() => { const e = document.querySelector("[data-overlay-items]"); return e ? { items: +e.dataset.overlayItems, labels: +e.dataset.overlayLabels } : null; });
+  await p.locator('[data-testid="ew2-v4opt-fib"]').click(); await p.waitForTimeout(3500);
+  const d1 = await ds();
+  for (const k of ["channel", "sub", "proj"]) await p.locator(`[data-testid="ew2-v4opt-${k}"]`).click();
+  await p.waitForTimeout(3500);
+  const d2 = await ds();
+  console.log(`  lớp v4 trên chart: ${JSON.stringify(d1)} -> ${JSON.stringify(d2)}`);
+  check(!!d1 && !!d2 && d2.items > d1.items, "v4: bật kênh/bậc nhỏ/kịch bản làm tăng số phần tử vẽ trên chart");
+  check(!!d2 && d2.labels > 0, "v4: có nhãn được vẽ TRONG khung nhìn (đơn vị giá khớp biểu đồ)");
+  await p.locator('[data-testid="ew2-v4opt-fib"]').click();
+  await p.waitForTimeout(500);
+  await p.locator('[data-testid="ew2-v4opt-fib"]').click();
+  for (const k of ["fib", "channel", "sub", "proj"]) check((await p.locator(`[data-testid="ew2-v4opt-${k}"]`).getAttribute("aria-pressed")) === "true", `v4: bật ${k}`);
+  check((await p.locator('[data-testid="ew2-layer"]').getAttribute("aria-pressed")) === "true", "v4: bật bản vẽ riêng tự bật lớp v4");
+  await p.waitForTimeout(5000);
+  if (OUT) await p.screenshot({ path: path.join(OUT, `elliott-v4-chart-${T}.png`), fullPage: false }).catch(() => {});
+  for (const k of ["fib", "channel", "sub", "proj"]) await p.locator(`[data-testid="ew2-v4opt-${k}"]`).click();
   const minFs = await p.evaluate(() => { let m = 99; const root = document.querySelector('[data-testid="elliott-pro-panel-v2"]'); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const el = n.parentElement; if (!el || el.closest("canvas, script, style, [hidden], details:not([open]) > :not(summary)")) continue; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") continue; m = Math.min(m, parseFloat(cs.fontSize)); } return m; });
   check(minFs >= 11, `cỡ chữ DOM nhỏ nhất ≥ 11px (${minFs}px)`);
   check(await p.evaluate(() => { const r = document.querySelector('[data-testid="elliott-pro-panel-v2"]'); return r.scrollWidth <= r.clientWidth + 2; }), "không tràn ngang (desktop)");
