@@ -58,7 +58,7 @@ import { DividendScreenerTable, type SortField } from "./screener/DividendScreen
 import { useAppStore } from "../../../store/useAppStore";
 
 /** BL6 — nguồn dữ liệu Bộ lọc (trước là đoạn chú thích "Về dữ liệu"; từ U4 28/11 là chú thích rê chuột của nhãn nguồn). */
-const DATA_NOTE = "Về dữ liệu: ngày GDKHQ/ĐHCĐ, KQKD theo quý, giá, P/E, ROE, Nợ/Vốn chủ sở hữu, RSI, tỷ lệ chi trả, tăng trưởng LNST, xu hướng giá (MA50 / MA200) và hạng mô hình nhân tố FM-v1 đều là dữ liệu thật (VNDirect, SSI qua Gateway). Hạng FM-v1 là MÔ TẢ: kiểm định đặt trước chưa đạt đủ tiêu chí. F-Score tính được 6/9 tiêu chí Piotroski. Bộ lọc không còn số liệu mẫu: trường chưa có dữ liệu thật được ghi rõ và tách riêng khi lọc.";
+const DATA_NOTE = "Về dữ liệu: ngày GDKHQ/ĐHCĐ, KQKD theo quý, giá, P/E, ROE, Nợ/Vốn chủ sở hữu, RSI, tỷ lệ chi trả, tăng trưởng LNST, xu hướng giá (MA50 / MA200) và hạng mô hình nhân tố FM-v1 đều là dữ liệu thật (VNDirect, SSI qua Gateway). Hạng FM-v1 là MÔ TẢ: kiểm định đặt trước chưa đạt đủ tiêu chí. F-Score là số tiêu chí Piotroski đạt trên số tiêu chí tính được (cần ít nhất 7/9; thiếu dữ liệu thì mẫu số nhỏ hơn 9). Bộ lọc không còn số liệu mẫu: trường chưa có dữ liệu thật được ghi rõ và tách riêng khi lọc.";
 
 // ============================================================
 // BADGE COMPONENTS
@@ -180,8 +180,8 @@ function StockModal({ s, onClose, realRs, livePrice }: {
                 {([
                   ["P/E", fieldValue(s, "pe") !== null ? s.pe.toFixed(1) + "x" : fieldStatus(s, "pe") === "LOSS" ? "lỗ (EPS ≤ 0)" : null],
                   ["ROE", fieldValue(s, "roe") !== null ? fmtPct(s.roe) : null],
-                  ["Tăng trưởng LNST 12T", fieldValue(s, "growth") !== null ? (s.growth > 0 ? "+" : "") + s.growth.toFixed(1) + "%" : null],
-                  ["F-Score", fieldValue(s, "fscore") !== null ? s.fscore + "/9" : fieldStatus(s, "fscore") === "NA" ? "không áp dụng" : null],
+                  ["Tăng trưởng LNST 12T", fieldValue(s, "growth") !== null ? (s.growth > 0 ? "+" : "") + s.growth.toFixed(1) + "%" : fieldStatus(s, "growth") === "LOSS" ? "lỗ 12 tháng (tăng trưởng âm)" : null],
+                  ["F-Score", fieldValue(s, "fscore") !== null ? `${s.fscore}/${s.fscoreOf ?? 9}` : fieldStatus(s, "fscore") === "NA" ? "không áp dụng" : null],
                   ["Tỷ lệ chi trả", fieldValue(s, "payout") !== null ? fmtPct(s.payoutRatio) : null],
                   ["Nợ / VCSH", fieldValue(s, "de") !== null ? s.debtEquity.toFixed(2) + "x" : fieldStatus(s, "de") === "NA" ? "không áp dụng" : null],
                   ["RSI 14", s.rsi > 0 ? s.rsi.toFixed(1) : null],

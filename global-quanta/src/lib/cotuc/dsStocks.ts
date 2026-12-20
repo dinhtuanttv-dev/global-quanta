@@ -10,7 +10,9 @@ export interface DsRow {
     /** T-084 (FEATURE_DIV_NORMALIZE bật): cổ tức niên độ gần nhất quy về số CP hiện tại — cơ sở lợi suất. Tắt: không có trường này. */
     annualCash?: number | null; yieldBasis?: string | null } | null;
   fund: { quarter: string; tpl: string; pe: number | null; pb: number | null; roe: number | null; de: number | null; interestCover: number | null; netDebtEbitda: number | null; netMargin: number | null; growthTtm: number | null; npatYoY: number | null; epsTtm: number | null; payout: number | null; fcfCover: number | null; cfoToNpat: number | null; accrual: number | null; f: number | null; m: number | null; mFlag: boolean | null; z: number | null; zZone: string | null; flags: string[];
-    epsSource?: string | null; epsAdj?: EpsAdj | null; epsFlags?: string[]; na?: string[] } | null;
+    epsSource?: string | null; epsAdj?: EpsAdj | null; epsFlags?: string[]; na?: string[];
+    /** T-085: mẫu số của F (số phép thử biết được); trạng thái tăng trưởng TTM (chỉ khi Gateway bật FEATURE_FUND_FIX). */
+    fOf?: number | null; growthStatus?: string | null } | null;
   ex: { n: number; dropMedian: number | null; fillWithin20: number | null; fillDaysMedian: number | null } | null;
   dq?: DqView | null;
   fm?: FmView | null;
@@ -62,7 +64,7 @@ export function fieldStatuses(r: DsRow, price: number): Record<FieldKey, FieldSt
     de: fin || na.has("de") ? "NA" : st(f?.de),
     fscore: st(f?.f, "f"),
     payout: st(f?.payout),
-    growth: st(f?.growthTtm),
+    growth: f?.growthTtm == null && (f?.growthStatus === "TO_LOSS" || f?.growthStatus === "LOSS") ? "LOSS" : st(f?.growthTtm),
   };
 }
 
@@ -84,10 +86,10 @@ export function dsToStock(r: DsRow, livePrice?: number | null): DividendStock & 
     ticker: r.t, name: r.name || r.t, sector: r.sector ?? "Khác", price,
     pe: price > 0 && f?.epsTtm && f.epsTtm > 0 ? Math.round((price / f.epsTtm) * 10) / 10 : 0,
     roe: pct(f?.roe) ?? 0, dividendYield: yieldPct, payoutRatio: pct(f?.payout) ?? 0, debtEquity: f?.de ?? 0, growth: pct(f?.growthTtm) ?? 0,
-    fscore: f?.f ?? 0, pros: [], cons: [], rsi: r.rsi14 ?? 0,
+    fscore: f?.f ?? 0, fscoreOf: f?.fOf ?? null, pros: [], cons: [], rsi: r.rsi14 ?? 0,
     exDividendDate: vn(upcoming ?? r.div?.lastEx), paymentDate: vn(upcoming ? r.div?.nextPay : null), dividendAmount: (upcoming ? r.div?.nextCash : r.div?.lastCash) ?? 0,
     agmDate: vn(r.div?.agmNext), catalystScore: null, priceTrend: r.trend,
     fundamentalsReal: f != null && (f.roe != null || f.epsTtm != null), isUniverseOnly: !CORE.has(r.t),
-    payoutReal: f?.payout != null, growthReal: f?.growthTtm != null, ds: r, dq: r.dq ?? null, fm: r.fm ?? null, npatYoY: f?.npatYoY ?? null, epsNote: epsNote(f), fields: fieldStatuses(r, price),
+    payoutReal: f?.payout != null, growthReal: f?.growthTtm != null || f?.growthStatus === "TO_LOSS" || f?.growthStatus === "LOSS", ds: r, dq: r.dq ?? null, fm: r.fm ?? null, npatYoY: f?.npatYoY ?? null, epsNote: epsNote(f), fields: fieldStatuses(r, price),
   };
 }

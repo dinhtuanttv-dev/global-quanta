@@ -15,6 +15,8 @@ export interface DividendStock {
   pe: number; roe: number; dividendYield: number; payoutRatio: number;
   debtEquity: number; growth: number;
   fscore: number; pros: string[]; cons: string[];
+  /** T-085: số phép thử Piotroski biết được (mẫu số thật của F-Score, 7–9). Thiếu -> hiện /9 như trước. */
+  fscoreOf?: number | null;
   rsi: number; exDividendDate: string; paymentDate: string;
   dividendAmount: number; agmDate: string;
   /** Điểm xúc tác do AI phân tích tin (useAiAnalysis); null = chưa có — KHÔNG còn giá trị mặc định. */
@@ -163,6 +165,8 @@ export function detectRiskFlags(s: DividendStock): string[] {
   const pay = fieldValue(s, "payout"), gr = fieldValue(s, "growth");
   if (qs && pay !== null && gr !== null && pay > 85 && gr < 5) flags.push("Cổ tức quá cao so tăng trưởng");
   if (qs && gr !== null && gr < 0) flags.push("Tăng trưởng lợi nhuận âm");
+  // T-085: lãi -> lỗ (hoặc lỗ hai kỳ) không có % tăng trưởng nhưng là tăng trưởng âm — Gateway gửi growthStatus khi bật FEATURE_FUND_FIX.
+  else if (qs && fieldStatus(s, "growth") === "LOSS") flags.push("Tăng trưởng lợi nhuận âm");
   if (fund && fieldStatus(s, "pe") === "OK" && s.pe > 18) flags.push("P/E cao hơn trung bình (>18x)");
   if (s.rsi > 70) flags.push("RSI quá mua (>70)");
   return flags;
