@@ -1,4 +1,4 @@
-// Bộ não Obsidian T-077 (FEATURE_BRAIN_INDEX): Thủ thư cập nhật chỉ mục theo từng ghi chú đổi — kết quả phải y như dựng lại toàn bộ.
+// Bộ não Obsidian T-078 (FEATURE_BRAIN_INDEX): Thủ thư cập nhật chỉ mục theo từng ghi chú đổi — kết quả phải y như dựng lại toàn bộ.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createVault } from "../src/market/brain/vault.js";

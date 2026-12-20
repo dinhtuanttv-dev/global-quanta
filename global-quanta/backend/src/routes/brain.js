@@ -1,6 +1,6 @@
 // Bộ não Thần Đèn (B1): GET /api/brain/status (sức khoẻ kho + lượt ghi chép gần nhất), GET /api/brain/note?path=… (đọc một ghi chú .md).
 // Chỉ đọc. Nội dung kho dựng từ dữ liệu vốn đã công khai qua /api/elite, /api/catalysts, /api/genie.
-// T-075 (20/12/2026), mặc định tắt = y như main:
+// T-076 (20/12/2026), mặc định tắt = y như main:
 //   FEATURE_BRAIN_ALERTS  → GET /api/brain/health (200 ok/warn, 503 fail) và mục `health` trong /status.
 //   FEATURE_BRAIN_PRIVATE → /note và /list cần đăng nhập (Authorization), 70-Hoi-dap không bao giờ trả qua API.
 //   FEATURE_BRAIN_STATE_V2 → /status thêm `stateFiles` (kích thước tệp trạng thái / trần).
@@ -37,7 +37,7 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
   router.get("/status", async (req, res) => {
     try {
       res.set("Cache-Control", "no-store");
-      // T-077 FEATURE_BRAIN_INDEX: thống kê chỉ mục (số mục, số lần đọc lại, câu tìm trả thiếu).
+      // T-078 FEATURE_BRAIN_INDEX: thống kê chỉ mục (số mục, số lần đọc lại, câu tìm trả thiếu).
       const lib = flag("brainIndex") && getLibrarian ? { librarian: await getLibrarian().stats().catch(() => null) } : {};
       if (!flag("brainAlerts") && !flag("brainStateV2")) {
         const [st, sync] = await readBoth();

@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-075, FEATURE_BRAIN_ALERTS) — sức khoẻ bộ não: một hàm THUẦN đọc trạng thái Ghi chép + Đồng bộ đã có và trả mức
+// Bộ não Obsidian (T-076, FEATURE_BRAIN_ALERTS) — sức khoẻ bộ não: một hàm THUẦN đọc trạng thái Ghi chép + Đồng bộ đã có và trả mức
 // ok / warn / fail kèm lý do tiếng Việt. Vì sao: repo bộ não trống 8 ngày (11–19/12/2026) mà không ai biết, vì lỗi đồng bộ chỉ nằm
 // trong /api/brain/status. Route /api/brain/health trả 503 khi "fail" để workflow uptime mở issue (GitHub gửi email cho chủ repo).
 import { BRAIN_STATE_FILE } from "./vault.js";

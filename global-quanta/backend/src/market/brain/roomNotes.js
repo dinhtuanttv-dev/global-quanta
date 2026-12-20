@@ -1,4 +1,4 @@
-// Bộ não Obsidian (T-076, FEATURE_BRAIN_ROOM) — Phòng họp AI vào kho: bộ dựng ghi chú THUẦN từ dữ liệu Gateway đã có.
+// Bộ não Obsidian (T-077, FEATURE_BRAIN_ROOM) — Phòng họp AI vào kho: bộ dựng ghi chú THUẦN từ dữ liệu Gateway đã có.
 //   50-Phong-hop/Phòng họp YYYY-MM-DD MÃ.md  ← bản phân tích vòng nền (researchAutonomy, local:ai-room:publication:v1:<mã>)
 //   40-So/ARL-v1.md                           ← sổ phán quyết Phòng họp (aiRoomLedger, chấm +5/+10/+20 phiên so với VN-Index)
 // Chỉ dữ liệu của vòng nền do hệ thống chạy (không có lời văn từ tài khoản cá nhân). Bản vòng nền bị ghi đè khi sang phiên mới, nên ghi chú
