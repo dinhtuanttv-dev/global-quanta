@@ -87,7 +87,7 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
   const previousAccount = useRef(account);
   const traceStream = tracedStream(streamCatalystChat, (key, fn) => setTrace((s) => ({ ...s, [key]: fn(s[key]) })));
   const features = useMarketFeatures();
-  const desk = useObsidianDesk({ brain: features.brainSchema }); // T-079 FEATURE_BRAIN_SCHEMA: tắt = bản xuất y như main
+  const desk = useObsidianDesk({ brain: features.brainSchema }); // T-080 FEATURE_BRAIN_SCHEMA: tắt = bản xuất y như main
   // O3: lịch sử Hỏi đáp (nhận từ khung hỏi đáp qua context) để xuất ghi chú.
   const [qa, setQa] = useState<{ turns: QaTurn[]; meta: QaMeta | null }>({ turns: [], meta: null });
   const [qaTap] = useState(() => (turns: QaTurn[], meta: QaMeta | null) => setQa({ turns, meta }));

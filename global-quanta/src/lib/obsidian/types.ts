@@ -3,7 +3,7 @@
 // (structural) để không phụ thuộc module giao diện CatalystChatPanel.
 
 export const OBSIDIAN_DEFAULT_FOLDER = "Global Quanta/Elite 10";
-/** T-079 (FEATURE_BRAIN_SCHEMA): vault là thư mục "Global Quanta" của repo bộ não (đồng bộ một chiều, R23) → ghi chú cá nhân để ngoài các thư mục 00–70. */
+/** T-080 (FEATURE_BRAIN_SCHEMA): vault là thư mục "Global Quanta" của repo bộ não (đồng bộ một chiều, R23) → ghi chú cá nhân để ngoài các thư mục 00–70. */
 export const OBSIDIAN_BRAIN_FOLDER = "Ca-nhan/Phong-hop";
 /** Mốc hậu kiểm của Nhật ký quyết định (phiên giao dịch sau ngày dữ liệu) — chủ dự án chốt 21/11/2026. */
 export const REVIEW_SESSIONS = [5, 10, 20] as const;
@@ -42,7 +42,7 @@ interface CommonInput {
   options?: Partial<ExportOptions>;
   /** Tên ngành ICB theo mã ngành (nếu giao diện có); thiếu -> chỉ ghi mã ngành (hoặc bảng của bộ não khi brain bật). */
   sectorNames?: Record<string, string>;
-  /** T-079 FEATURE_BRAIN_SCHEMA: thêm khoá frontmatter của kho Gateway (asOf, evidence, sector) và tên nút ngành "ICB xxxx · Tên". */
+  /** T-080 FEATURE_BRAIN_SCHEMA: thêm khoá frontmatter của kho Gateway (asOf, evidence, sector) và tên nút ngành "ICB xxxx · Tên". */
   brain?: boolean;
 }
 export interface DebateInput extends CommonInput {

@@ -1,4 +1,4 @@
-// T-079 (FEATURE_BRAIN_SCHEMA) — lược đồ chung giữa bản xuất trình duyệt và kho bộ não trên Gateway (backend/src/market/brain/notes.js).
+// T-080 (FEATURE_BRAIN_SCHEMA) — lược đồ chung giữa bản xuất trình duyệt và kho bộ não trên Gateway (backend/src/market/brain/notes.js).
 // Tên ngành phải trùng VN_SECTORS của Gateway (backend/src/market/worldSectors/catalog.js) để đồ thị Obsidian chỉ có MỘT nút cho một ngành;
 // test brainSchema.test.ts so hai bảng.
 export const BRAIN_SECTOR_NAMES: Readonly<Record<string, string>> = Object.freeze({

@@ -6,7 +6,7 @@ import { safeFolder } from "./note";
 export const VAULT_KIT_FILE = "Elite 10 · Bàn điều khiển.md";
 const q = (s: string) => s.replace(/"/g, '\\"');
 
-/** brain (T-079): thêm mục đọc thẳng ghi chú của kho bộ não Gateway (vault = thư mục "Global Quanta" của repo bộ não). */
+/** brain (T-080): thêm mục đọc thẳng ghi chú của kho bộ não Gateway (vault = thư mục "Global Quanta" của repo bộ não). */
 export function buildVaultKit(folderInput?: string | null, { brain = false }: { brain?: boolean } = {}): { fileName: string; folder: string; markdown: string } {
   const folder = safeFolder(folderInput) ?? OBSIDIAN_DEFAULT_FOLDER;
   const from = folder ? `FROM "${q(folder)}"` : "FROM \"\"";

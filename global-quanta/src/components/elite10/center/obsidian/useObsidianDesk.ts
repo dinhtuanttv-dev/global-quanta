@@ -23,7 +23,7 @@ export function resultText(r: ExportResult, fileName: string): { tone: DeskStatu
 
 export interface ObsidianDesk {
   prefs: ObsidianPrefs;
-  /** T-079 FEATURE_BRAIN_SCHEMA: ghi chú xuất theo lược đồ chung với kho bộ não Gateway. */
+  /** T-080 FEATURE_BRAIN_SCHEMA: ghi chú xuất theo lược đồ chung với kho bộ não Gateway. */
   brain?: boolean;
   setPrefs: (p: ObsidianPrefs) => ExportResult | "ok";
   setOptions: (o: Partial<ExportOptions>) => void;
@@ -41,7 +41,7 @@ export interface ObsidianDesk {
 
 export function useObsidianDesk({ brain = false }: { brain?: boolean } = {}): ObsidianDesk {
   const [stored, setPrefsState] = useState<ObsidianPrefs>(() => loadPrefs());
-  // T-079: vault là thư mục "Global Quanta" của repo bộ não → thư mục mặc định cũ sẽ lồng vào bản sao đồng bộ; chỉ đổi khi người dùng chưa tự đặt.
+  // T-080: vault là thư mục "Global Quanta" của repo bộ não → thư mục mặc định cũ sẽ lồng vào bản sao đồng bộ; chỉ đổi khi người dùng chưa tự đặt.
   const prefs = useMemo(() => (brain && stored.folder === OBSIDIAN_DEFAULT_FOLDER ? { ...stored, folder: OBSIDIAN_BRAIN_FOLDER } : stored), [brain, stored]);
   const [status, setStatus] = useState<DeskStatus | null>(null);
   const [saved, setSaved] = useState<Set<string>>(() => new Set());

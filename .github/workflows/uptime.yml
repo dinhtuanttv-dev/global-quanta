@@ -44,7 +44,7 @@ jobs:
             done
             echo "- **$1** không phản hồi đúng (HTTP $code) — $2" >> failures.md; return 1
           }
-          brain() { # T-075: bộ não Obsidian. 404 = FEATURE_BRAIN_ALERTS chưa bật -> bỏ qua; 503 = đồng bộ / ghi chép hỏng (đọc lý do).
+          brain() { # T-076: bộ não Obsidian. 404 = FEATURE_BRAIN_ALERTS chưa bật -> bỏ qua; 503 = đồng bộ / ghi chép hỏng (đọc lý do).
             for i in 1 2 3; do
               code=$(curl -s -o brain.json -m 25 -w "%{http_code}" -A "gq-uptime" "$GATEWAY/api/brain/health") || true
               [ -n "$code" ] || code=000

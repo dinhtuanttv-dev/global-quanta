@@ -1,4 +1,4 @@
-// T-079 (FEATURE_BRAIN_SCHEMA): bản xuất trình duyệt dùng chung lược đồ và tên nút ngành với kho bộ não Gateway.
+// T-080 (FEATURE_BRAIN_SCHEMA): bản xuất trình duyệt dùng chung lược đồ và tên nút ngành với kho bộ não Gateway.
 import { describe, expect, it } from "vitest";
 // Hợp đồng chéo: bảng tên ngành của giao diện phải trùng VN_SECTORS của Gateway (một ngành = một nút trên đồ thị Obsidian).
 // @ts-expect-error — mô-đun JS của Gateway, không có khai báo kiểu

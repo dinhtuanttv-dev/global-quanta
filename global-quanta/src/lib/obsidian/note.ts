@@ -115,7 +115,7 @@ function baseFields(b: BaseFm, rest: [string, YamlValue][] = []): string {
   return frontmatter([...head, ...rest.filter(([k]) => k === "started_at" || k === "finished_at"),
     ["data_as_of", b.dataAsOf], ["scope", b.scope], ["ticker", b.ticker], ["sector_icb", b.sectorIcb], ["timeframe", b.timeframe],
     ...rest.filter(([k]) => k !== "started_at" && k !== "finished_at"), ["evidence_status", b.status],
-    // T-079: khoá của kho bộ não Gateway (camelCase) để Dataview / Thủ thư đọc chung hai nguồn; snake_case cũ giữ nguyên.
+    // T-080: khoá của kho bộ não Gateway (camelCase) để Dataview / Thủ thư đọc chung hai nguồn; snake_case cũ giữ nguyên.
     ...(b.brain ? ([["asOf", b.dataAsOf], ["evidence", BRAIN_EVIDENCE_AI], ["sector", b.sectorIcb]] as [string, YamlValue][]) : []), ...tail],
   new Set(["date", "data_as_of", "review_base", "review_5", "review_10", "review_20"]));
 }
