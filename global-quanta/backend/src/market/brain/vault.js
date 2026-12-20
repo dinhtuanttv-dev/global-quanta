@@ -77,6 +77,16 @@ export function createVault({ dir = null, now = Date.now, largeState = () => fal
     return true;
   }
 
+  /** T-082: xoá một ghi chú .md (tài liệu bị xoá). Trả true nếu đã xoá. Bộ đồng bộ thấy tệp mất và xoá trên GitHub ở lượt sau. */
+  async function remove(rel) {
+    const p = safeRel(rel);
+    if (!p || !p.endsWith(".md")) return false;
+    if (!dir) { if (!mem.delete(p)) return false; }
+    else { try { await fs.unlink(abs(p)); } catch { return false; } }
+    (await scan()).delete(p); versions.set(p, ++seq); lastWriteAt = new Date(now()).toISOString(); writes++;
+    return true;
+  }
+
   /** Kích thước (byte) các tệp trạng thái đã biết; null nếu chưa có. Không đọc nội dung khi có thư mục. */
   async function stateSizes(rels) {
     const out = {};
@@ -90,7 +100,7 @@ export function createVault({ dir = null, now = Date.now, largeState = () => fal
   }
 
   return {
-    dir, read, write, stateSizes,
+    dir, read, write, remove, stateSizes,
     /** 0 = chưa ghi lại từ khi khởi động (nội dung như lúc quét đĩa); tăng mỗi lần ghi chú đổi. */
     noteVersion: (rel) => versions.get(rel) ?? 0,
     stateLimit: () => maxBytesFor("_state/x.json", largeState()),

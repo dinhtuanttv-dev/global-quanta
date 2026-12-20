@@ -69,6 +69,9 @@ import { createGenieRouter } from "./routes/genie.js";
 import { createGenieService } from "./market/genie/genieService.js";
 import { createWishLedger } from "./market/genie/wishLedger.js";
 import { createBrainRouter } from "./routes/brain.js";
+import { createBrainDocsRouter } from "./routes/brainDocs.js";
+import { createDocStore, docsDirFromEnv } from "./market/brain/docs/docStore.js";
+import { createDocService } from "./market/brain/docs/docService.js";
 import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
 import { createScribe } from "./market/brain/scribe.js";
 import { createLibrarian } from "./market/brain/librarian.js";
@@ -647,6 +650,11 @@ const brainCycle = async () => {
   // T-076 FEATURE_BRAIN_ALERTS: ghi log khi mức sức khoẻ đổi (ok → fail …); uptime.yml đọc /api/brain/health để báo qua issue.
   if (brainFeatures()?.brainAlerts === true) await brainHealthWatch.check({ scribe: getBrainScribe(), syncer: getBrainSyncer(), vault: getBrainVault() });
 };
+// T-082 FEATURE_BRAIN_DOCS: tải tài liệu dự án lên bộ não; bản gốc trên volume (docsDirFromEnv), thẻ vào 60-Tai-lieu rồi đồng bộ.
+let brainDocs = null;
+const getBrainDocs = () => (brainDocs ??= createDocService({ store: createDocStore({ dir: docsDirFromEnv() }), getVault: getBrainVault,
+  onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
+app.use("/api/brain/docs", createBrainDocsRouter({ getService: getBrainDocs, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
   void getBrainAuditor().load();
