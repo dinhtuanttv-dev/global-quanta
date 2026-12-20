@@ -42,12 +42,12 @@ export default function KqkdTickerDrawer({ ticker, rows, onClose, onOpenProfile,
             <h3 className="text-[16px] font-bold text-slate-100">{ticker} <span className="text-[12px] font-normal text-slate-400">· KQKD theo quý{d?.available ? ` · ${TPL_LABEL[d.tpl]} · ${d.latest.quarter} (công bố ${dmy(d.latest.published ?? d.latest.created)}${d.latest.publishedSource === "DISCLOSURE" ? " · tin BCTC" : ""})` : ""}</span></h3>
             {d?.available && (sectorOf?.(ticker) || d.flags.length > 0) && (
               <div className="mt-1 flex flex-wrap gap-1">
-                {sectorOf?.(ticker) && <span className="rounded border border-white/15 px-1.5 text-[10.5px] text-slate-300">{sectorOf(ticker)}</span>}
-                {d.flags.map((f) => <span key={f.id} className={`rounded border px-1.5 text-[10.5px] font-semibold ${FLAG_CLS[f.id] ?? "border-white/15 text-slate-300"}`} data-testid={`kq-flag-${f.id}`}>{f.text}</span>)}
+                {sectorOf?.(ticker) && <span className="rounded border border-white/15 px-1.5 text-[11px] text-slate-300">{sectorOf(ticker)}</span>}
+                {d.flags.map((f) => <span key={f.id} className={`rounded border px-1.5 text-[11px] font-semibold ${FLAG_CLS[f.id] ?? "border-white/15 text-slate-300"}`} data-testid={`kq-flag-${f.id}`}>{f.text}</span>)}
               </div>
             )}
           </div>
-          <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[10px] font-bold text-slate-300" title={d?.method.label}>{d?.version ?? "KQ-v1"} · MÔ TẢ</span>
+          <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[11px] font-bold text-slate-300" title={d?.method.label}>{d?.version ?? "KQ-v1"} · MÔ TẢ</span>
           {onOpenSeasonality && <button type="button" onClick={() => { onClose(); onOpenSeasonality(ticker); }} className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:text-slate-100" data-testid="kq-open-season">📊 Mùa vụ</button>}
           {onOpenProfile && <button type="button" onClick={() => onOpenProfile(ticker)} className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:text-slate-100">Hồ sơ cổ phiếu ↗</button>}
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Đóng" className="rounded-md border border-white/10 px-2 py-1 text-[12px] text-slate-300 hover:text-slate-100" data-testid="kq-drawer-close">✕</button>
@@ -81,7 +81,7 @@ export default function KqkdTickerDrawer({ ticker, rows, onClose, onOpenProfile,
               </div>
             )}
             {tab === "peers" && <PeerCompare ticker={ticker} rows={rows} sectorOf={sectorOf} />}
-            <p className="mt-4 text-[10px] text-slate-500">Nguồn: BCTC quý VNDirect finfo. {d.method.pit}</p>
+            <p className="mt-4 text-[11px] text-slate-500">Nguồn: BCTC quý VNDirect finfo. {d.method.pit}</p>
           </>
         )}
       </div>

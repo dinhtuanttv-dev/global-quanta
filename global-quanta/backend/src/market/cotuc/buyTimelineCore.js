@@ -48,6 +48,7 @@ export function bestNearWindow(windows) {
 
 function firstTradingOnOrAfter(iso, cal) {
   let d = toDayNumber(iso);
+  if (d === null) return null; // T-086: ngày thiếu / sai -> không neo (trước: null++ thành 1970-01-02, bị loại lặng lẽ)
   while (!cal.isTradingDay(d)) d++;
   return dayNumberToIso(d);
 }
@@ -75,6 +76,8 @@ export function bestExploratoryWindow(windows) {
  * { today, cal: { isTradingDay(dayNumber) }, decisions, seasonality, sectors: Map, horizonDays?, optimal?, keepPassed? } -> TimelineRow[]
  * optimal: thêm bậc EXPLORATORY khi không có cửa sổ đạt / gần đạt (chỉ dùng cho Elite 10, Timeline tab Cổ tức giữ nguyên).
  * keepPassed: giữ cả vùng đã qua phiên thoát (để hiển thị "đã qua").
+ * skipped (tuỳ chọn, mảng): T-086 — dòng có ngày neo (GDKHQ / ngày công bố KQKD dự kiến) thiếu hoặc sai định dạng bị BỎ và ghi vào đây
+ * ({ ticker, kind, reason }) thay vì làm hỏng cả Timeline (trước: addTradingDays ném lỗi -> toàn bộ route lỗi).
  */
 export function buildBuyTimeline(input) {
   const { today, cal, sectors } = input;
@@ -82,6 +85,7 @@ export function buildBuyTimeline(input) {
   const rows = [];
 
   const push = (base, anchor) => {
+    if (toDayNumber(anchor) === null) { input.skipped?.push({ ticker: base.ticker, kind: base.kind, reason: `ngày neo không hợp lệ: ${anchor == null ? "thiếu" : String(anchor)}` }); return; }
     const entryFromDate = addTradingDays(anchor, base.entryFrom, cal);
     const entryToDate = addTradingDays(anchor, base.entryTo, cal);
     const exitDate = addTradingDays(anchor, base.exitOffset, cal);
@@ -164,7 +168,8 @@ export function eliteZonesBody({ today, cal, decisionRows, seasonRows, sectors, 
 
 export function timelineBody({ today, cal, decisionRows, seasonRows, sectors, universeSize }) {
   const { decisions, seasonality } = timelineInputs(decisionRows, seasonRows);
-  const rows = buildBuyTimeline({ today, cal, decisions, seasonality, sectors });
+  const skipped = [];
+  const rows = buildBuyTimeline({ today, cal, decisions, seasonality, sectors, skipped });
   const latest = (dates) => dates.filter(Boolean).reduce((m, d) => (!m || Date.parse(d) > Date.parse(m) ? d : m), null);
   const iso = (d) => (d ? new Date(d).toISOString() : null);
   return {
@@ -176,5 +181,6 @@ export function timelineBody({ today, cal, decisionRows, seasonRows, sectors, un
       inWindow: rows.filter((r) => r.status === "IN_WINDOW").length, upcoming: rows.filter((r) => r.status === "UPCOMING").length,
     },
     rows,
+    ...(skipped.length ? { skipped } : {}),
   };
 }

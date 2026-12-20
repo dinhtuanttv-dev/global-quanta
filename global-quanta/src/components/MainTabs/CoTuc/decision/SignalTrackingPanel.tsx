@@ -14,9 +14,9 @@ const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 function Kpi({ label, value, sub, testId, cls = 'text-slate-100' }: { label: string; value: string; sub?: string; testId?: string; cls?: string }) {
   return (
     <div className="rounded-lg px-2.5 py-2 bg-white/[0.02] border border-white/5">
-      <div className="text-[10px] text-slate-500">{label}</div>
+      <div className="text-[11px] text-slate-500">{label}</div>
       <div data-testid={testId} className={`font-mono tabular-nums text-base font-semibold ${cls}`}>{value}</div>
-      {sub && <div className="text-[10px] text-slate-500 leading-snug">{sub}</div>}
+      {sub && <div className="text-[11px] text-slate-500 leading-snug">{sub}</div>}
     </div>
   );
 }
@@ -29,7 +29,7 @@ export function SignalTrackingPanel({ data, className }: { data: SignalTracking;
     <section className={`tw-scope @container rounded-xl p-4 space-y-3 ${className ?? ''}`} style={CARD} aria-label="Theo dõi hiệu quả tín hiệu thực tế">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-100">◆ Theo dõi tín hiệu thực tế</h3>
-        <span className="text-[10px] text-slate-500">Ghi khi vào vùng mua · chấm khi tới ngày thoát · CAR so với VN-Index</span>
+        <span className="text-[11px] text-slate-500">Ghi khi vào vùng mua · chấm khi tới ngày thoát · CAR so với VN-Index</span>
       </header>
 
       {cusum.alarmed && (
@@ -57,16 +57,16 @@ export function SignalTrackingPanel({ data, className }: { data: SignalTracking;
       </div>
 
       {summary.resolvedSignals === 0 && (
-        <p data-testid="tracking-empty" className="text-[10.5px] text-slate-400">
+        <p data-testid="tracking-empty" className="text-[11px] text-slate-400">
           Chưa có tín hiệu nào có kết quả. Sổ theo dõi bắt đầu ghi từ 10/2026; cần vài quý dữ liệu thực tế (≥ 30 tín hiệu) mới đánh giá được độ tin cậy —
           trước đó hệ thống KHÔNG tự hiệu chỉnh hay học lại trọng số.
         </p>
       )}
 
       {recent.length > 0 && (
-        <table data-testid="tracking-table" className="w-full text-[10.5px]">
+        <table data-testid="tracking-table" className="w-full text-[11px]">
           <thead>
-            <tr className="text-slate-500 text-[10px]">
+            <tr className="text-slate-500 text-[11px]">
               <th className="text-left font-normal">Mã</th><th className="text-left font-normal">Trạng thái</th>
               <th className="text-right font-normal">Xác suất</th><th className="text-right font-normal">Vào → Thoát</th>
               <th className="text-right font-normal">CAR thực</th><th className="text-right font-normal">Kết quả</th>
@@ -99,7 +99,7 @@ export function SignalTrackingCard({ className }: { className?: string }) {
   return (
     <section className={`tw-scope rounded-xl p-4 ${className ?? ''}`} style={CARD} aria-label="Theo dõi hiệu quả tín hiệu thực tế">
       <h3 className="text-sm font-semibold text-slate-100">◆ Theo dõi tín hiệu thực tế</h3>
-      <p role={error ? 'alert' : 'status'} className={`mt-1 text-[10.5px] ${error ? 'text-rose-300' : 'text-slate-500'}`}>
+      <p role={error ? 'alert' : 'status'} className={`mt-1 text-[11px] ${error ? 'text-rose-300' : 'text-slate-500'}`}>
         {loading ? 'Đang tải…' : error ? `Không tải được: ${error}` : 'Chưa có dữ liệu theo dõi.'}
       </p>
     </section>

@@ -11,6 +11,7 @@ import { fmtPct, fmtPeriod, fmtPrice, staleDays, type CommodityItem } from "../.
 import EvidenceTag from "./EvidenceTag";
 import TrendSparkline from "./TrendSparkline";
 import CommodityDrawer from "./commodity/CommodityDrawer";
+import { kSurface } from "./ui/worldUi";
 
 const T = {
   gold: "var(--q-warn)",
@@ -30,19 +31,19 @@ function CommodityCard({ c, onOpen, stats }: { c: CommodityItem; onOpen: (c: Com
   return (
     <div data-testid={`commodity-card-${c.id}`} role="button" tabIndex={0} aria-label={`${c.nameVi}: mở phân tích chuyên sâu`}
       onClick={() => onOpen(c)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(c); } }}
-      style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.08)", cursor: "pointer" }} className="rounded-xl p-3.5 flex flex-col gap-1.5 hover:brightness-125 focus:outline focus:outline-1">
+      style={{ ...kSurface(0.6, 0.08, "tile"), cursor: "pointer" }} className="kntg-tile rounded-xl p-3.5 flex flex-col gap-1.5 hover:brightness-125 focus:outline focus:outline-1">
       <div className="flex items-start justify-between gap-2">
         <p className="text-[10px] font-bold" style={{ color: T.textSecondary }}>{c.nameVi}</p>
         <div className="flex items-center gap-1 shrink-0">
           {c.vnPrice && <span title="Giá xuất khẩu của Việt Nam (không phải giá thế giới quy đổi)" className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(52,211,153,0.1)", color: T.positive }}>GIÁ VIỆT NAM</span>}
           {stale !== null && <span title="Nguồn chưa có số mới" className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(245,158,11,0.12)", color: T.gold }}>cũ {stale} ngày</span>}
-          <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.08)", color: T.textTertiary }}>{c.freq === "day" ? "NGÀY" : c.freq === "month" ? "THÁNG" : "—"}</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.08)", color: T.textTertiary }}>{c.freq === "day" ? "NGÀY" : c.freq === "month" ? "THÁNG" : "—"}</span>
         </div>
       </div>
       {c.available ? (
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-lg font-black" style={{ color: "var(--text-primary)" }}>
+            <p className="kntg-num text-lg font-black" style={{ color: "var(--text-primary)" }}>
               {fmtPrice(c.value)} <span className="text-[10px] font-normal" style={{ color: T.textTertiary }}>{c.unit}</span>
             </p>
             <p className="text-[10px] font-bold" style={{ color: chg == null ? T.textTertiary : chg >= 0 ? T.positive : T.negative }}>
@@ -63,20 +64,20 @@ function CommodityCard({ c, onOpen, stats }: { c: CommodityItem; onOpen: (c: Com
         {c.freq === "month" && c.source.updatedOn && ` (bản công bố ${fmtPeriod(c.source.updatedOn)})`}
       </p>
       {c.vnTickers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t" style={{ borderColor: "rgba(148,163,184,0.08)" }}>
+        <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}>
           <span title="Ánh xạ đặt tay mặt hàng → cổ phiếu VN, chưa kiểm định ngoài mẫu" className="text-[10px]" style={{ color: T.textTertiary }}>Mã liên quan (heuristic):</span>
           {c.vnTickers.map((t) => (
-            <button key={t} type="button" onClick={(e) => { e.stopPropagation(); selectTicker(t); }} onKeyDown={(e) => e.stopPropagation()} className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.06)", color: "var(--q-accent-strong)" }}>{t}</button>
+            <button key={t} type="button" onClick={(e) => { e.stopPropagation(); selectTicker(t); }} onKeyDown={(e) => e.stopPropagation()} className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: "var(--q-accent-strong)" }}>{t}</button>
           ))}
           <TransmissionBadge item={c} />
         </div>
       )}
-      {c.vnTickers.length === 0 && c.transmission && <div className="pt-1.5 border-t" style={{ borderColor: "rgba(148,163,184,0.08)" }}><TransmissionBadge item={c} withNote /></div>}
+      {c.vnTickers.length === 0 && c.transmission && <div className="pt-1.5 border-t" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}><TransmissionBadge item={c} withNote /></div>}
       {c.available && (
         <p className="text-[10px] flex items-center gap-0.5" style={{ color: "var(--q-accent-strong)" }}>Phân tích chuyên sâu: xu hướng VN ↔ thế giới, biến động, tương quan <ChevronRight className="w-3 h-3" /></p>
       )}
       {c.twoWayVi && (
-        <div className="flex items-start gap-1 pt-1.5 border-t" style={{ borderColor: "rgba(148,163,184,0.08)" }}>
+        <div className="flex items-start gap-1 pt-1.5 border-t" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}>
           <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" style={{ color: T.gold }} />
           <p className="text-[10px] italic" style={{ color: T.textTertiary }}>{c.twoWayVi}</p>
         </div>
@@ -146,7 +147,7 @@ export default function CommodityPulseSubTab() {
         {countries.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             {countries.map((c) => (
-              <div key={c.country_code} style={{ background: "rgba(2,6,15,0.6)" }} className="rounded-lg p-2.5">
+              <div key={c.country_code} style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.6)" }} className="rounded-lg p-2.5">
                 <div className="flex items-center gap-1">
                   <Home className="w-3 h-3" style={{ color: T.textTertiary }} />
                   <p className="text-[10px]" style={{ color: T.textTertiary }}>{c.country_name} · {c.quarter_label}</p>

@@ -196,6 +196,9 @@ function ttmOf(by, n, key, src = "d") {
 }
 const stock = (by, n, key) => (fin(by.get(n)?.v?.[key]) ? by.get(n).v[key] : null);
 const avgStock = (by, n, key) => { const a = stock(by, n, key), b = stock(by, n - 4, key); return fin(a) && fin(b) ? (a + b) / 2 : a; };
+/** T-085: VCSH của cổ đông công ty mẹ = VCSH − lợi ích cổ đông không kiểm soát (mã 14240); thiếu NCI -> coi bằng 0 (như VCSH). */
+const parentEq = (by, n) => { const e = stock(by, n, "equity"); return fin(e) ? e - (stock(by, n, "nci") ?? 0) : null; };
+const avgParentEq = (by, n) => { const a = parentEq(by, n), b = parentEq(by, n - 4); return fin(a) && fin(b) ? (a + b) / 2 : a; };
 
 /** K3 — chất lượng & sức khoẻ tại quý n (TTM). */
 export function qualityAt(tpl, by, n) {
@@ -477,6 +480,8 @@ export function buildSummaryRow(rec, { today, mcap = null } = {}) {
     heat, mcap, flags: flagsFor(tpl, d, q, mNpat, sN).map((f) => f.id),
     // BL1 (07/11/2026): số 4 quý gần nhất cho Bộ lọc cổ tức (P/E, tỷ lệ chi trả, độ phủ dòng tiền) — chỉ thêm trường, không đổi công thức KQKD.
     ttm: { npat: npatTtm, top: topTtm, eps: ttmOf(by, last, "eps", "v") ?? ttmOf(by, last, "eps"), cfo: ttmOf(by, last, "cfo"), capex: ttmOf(by, last, "capex") }, equity: stock(by, last, "equity"),
+    // T-085: chỉ thêm trường cho Bộ lọc (FEATURE_FUND_FIX) — ROE / P/B trên VCSH công ty mẹ; số phép thử Piotroski biết được (mẫu số của F).
+    equityParent: parentEq(by, last), roeParent: r4(div(npatTtm, avgParentEq(by, last))), fOf: q.piotroski?.of ?? null,
   };
 }
 

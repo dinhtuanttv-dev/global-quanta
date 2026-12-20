@@ -10,7 +10,7 @@ const KEY_RE = /^[a-zA-Z][a-zA-Z0-9]{1,23}$/;
 const ENUMS = {
   preset: new Set(["clean", "priceVolume", "structure", "momentum", "elliott", "manual", "mine", "custom"]),
   inspectorTab: new Set(["overview", "objects", "notes"]),
-  dockTab: new Set(["structure", "elliott", "methods", "flow", "indicators", "backtest", "log"]),
+  dockTab: new Set(["structure", "elliott", "methods", "flow", "indicators", "priceaction", "backtest", "time", "log"]),
   layout: new Set(["workspace", "classic"]),
   structureMode: new Set(["overview", "trade", "deep"]),
   elliottProMode: new Set(["compact", "chart", "deep"]),

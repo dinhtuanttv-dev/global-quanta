@@ -27,7 +27,7 @@ export function parseFrontmatter(md: string): { data: Record<string, V>; body: s
   let cur: string | null = null;
   for (const line of lines) {
     let m: RegExpMatchArray | null;
-    if ((m = line.match(/^([a-z][a-z0-9_]*):\s*(.*)$/))) {
+    if ((m = line.match(/^([a-z][A-Za-z0-9_]*):\s*(.*)$/))) {
       cur = m[1];
       if (cur in data) throw new Error(`khoá trùng: ${cur}`);
       data[cur] = m[2] === "" ? null : scalar(m[2]);

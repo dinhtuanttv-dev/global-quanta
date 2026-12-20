@@ -19,10 +19,10 @@ export function MonthGrid({ events, prices, today, onPickDay, onTicker }: { even
         <b className="w-28 text-center text-[12px] text-slate-100" data-testid="ce-month-label">Tháng {Number(ym.slice(5))}/{ym.slice(0, 4)}</b>
         <button type="button" onClick={() => setYm(shiftMonth(ym, 1))} aria-label="Tháng sau" className="rounded-md border border-white/10 px-2 py-0.5 text-[12px] text-slate-300">›</button>
         <button type="button" onClick={() => setYm(today.slice(0, 7))} className="rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-slate-400">Hôm nay</button>
-        <span className="ml-auto text-[10px] text-slate-500">nền vàng đậm = lợi suất cổ tức tiền cao nhất trong ngày (sau thuế)</span>
+        <span className="ml-auto text-[11px] text-slate-500">nền vàng đậm = lợi suất cổ tức tiền cao nhất trong ngày (sau thuế)</span>
       </div>
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10">
-        {WD.map((w) => <div key={w} className="bg-[#0B0F19] px-1.5 py-1 text-center text-[10px] font-bold uppercase text-slate-500">{w}</div>)}
+        {WD.map((w) => <div key={w} className="bg-[#0B0F19] px-1.5 py-1 text-center text-[11px] font-bold uppercase text-slate-500">{w}</div>)}
         {cells.map(({ date, inMonth }) => {
           const es = byDay.get(date) ?? [];
           const ys = es.map((e) => netYield(e, prices[e.t])).filter((y): y is number => y != null);
@@ -30,12 +30,12 @@ export function MonthGrid({ events, prices, today, onPickDay, onTicker }: { even
           const alpha = top ? Math.min(0.45, 0.08 + top * 6) : 0;
           return (
             <div key={date} className={`min-h-[78px] bg-[#0B0F19] p-1 ${inMonth ? "" : "opacity-40"} ${date === today ? "ring-1 ring-inset ring-q-accent/70" : ""}`} style={alpha ? { backgroundImage: `linear-gradient(rgba(79, 142, 247,${alpha}),rgba(79, 142, 247,${alpha}))` } : undefined} data-testid="ce-cell">
-              <button type="button" onClick={() => onPickDay(date)} disabled={!es.length} className="w-full text-left text-[10.5px] font-bold text-slate-400 disabled:cursor-default">{Number(date.slice(8))}{es.length > 0 && <span className="ml-1 font-normal text-slate-500">· {es.length}</span>}</button>
+              <button type="button" onClick={() => onPickDay(date)} disabled={!es.length} className="w-full text-left text-[11px] font-bold text-slate-400 disabled:cursor-default">{Number(date.slice(8))}{es.length > 0 && <span className="ml-1 font-normal text-slate-500">· {es.length}</span>}</button>
               <div className="mt-0.5 flex flex-col gap-0.5">
                 {es.slice(0, 3).map((e) => (
-                  <button key={e.id} type="button" onClick={() => onTicker(e.t)} title={`${e.t} · ${e.label} · ${e.title}`} className={`truncate rounded border px-1 text-left text-[10px] ${GROUP_UI[e.group].cls}`}>{e.t}{e.cash ? ` ${e.cash >= 1000 ? `${(e.cash / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}k` : `${e.cash}đ`}` : ""}</button>
+                  <button key={e.id} type="button" onClick={() => onTicker(e.t)} title={`${e.t} · ${e.label} · ${e.title}`} className={`truncate rounded border px-1 text-left text-[11px] ${GROUP_UI[e.group].cls}`}>{e.t}{e.cash ? ` ${e.cash >= 1000 ? `${(e.cash / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}k` : `${e.cash}đ`}` : ""}</button>
                 ))}
-                {es.length > 3 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-slate-500">+{es.length - 3} sự kiện</button>}
+                {es.length > 3 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[11px] text-slate-500">+{es.length - 3} sự kiện</button>}
               </div>
             </div>
           );
@@ -57,7 +57,7 @@ export function GanttView({ events, from, to, today, onTicker }: { events: CorpE
   return (
     <div className="overflow-x-auto" data-testid="ce-gantt">
       <div className="min-w-[760px]">
-        <div className="relative ml-16 h-5 border-b border-white/10 text-[10px] text-slate-500">
+        <div className="relative ml-16 h-5 border-b border-white/10 text-[11px] text-slate-500">
           {ticks.map((d) => <span key={d} className="absolute -translate-x-1/2" style={{ left: `${x(d)}%` }}>{Number(d.slice(5, 7))}/{d.slice(2, 4)}</span>)}
           {x(today) != null && <span className="absolute top-0 h-full w-px bg-q-accent" style={{ left: `${x(today)}%` }} />}
         </div>
@@ -77,7 +77,7 @@ export function GanttView({ events, from, to, today, onTicker }: { events: CorpE
             </div>
           </div>
         ))}
-        <p className="mt-1 text-[10px] text-slate-500"><span className="mr-1 inline-block h-2 w-4 rounded-sm bg-white/15 align-middle" />công bố → GDKHQ <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-q-accent/70 align-middle" />GDKHQ → thanh toán / ĐKCC <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-violet-400/50 align-middle" />chốt quyền → họp ĐHCĐ · vạch vàng = hôm nay · tối đa 80 mã</p>
+        <p className="mt-1 text-[11px] text-slate-500"><span className="mr-1 inline-block h-2 w-4 rounded-sm bg-white/15 align-middle" />công bố → GDKHQ <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-q-accent/70 align-middle" />GDKHQ → thanh toán / ĐKCC <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-violet-400/50 align-middle" />chốt quyền → họp ĐHCĐ · vạch vàng = hôm nay · tối đa 80 mã</p>
       </div>
     </div>
   );
@@ -115,10 +115,10 @@ export function TickerEventsBody({ ticker, price }: { ticker: string; price?: nu
         {!d ? <p className="text-[11px] text-slate-500">Đang tải…</p> : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">Năm liên tiếp trả tiền</p><p className="font-mono text-[15px] font-bold text-slate-100" data-testid="ce-streak">{habits.streak}</p></div>
-              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">Cổ tức tiền năm {lastFy?.year ?? "—"}</p><p className="font-mono text-[15px] font-bold text-emerald-300">{lastFy ? `${lastFy.cash.toLocaleString("vi-VN")} đ` : "—"}</p><p className="text-[10px] text-slate-500">{lastFy && price ? `${pctPlain((lastFy.cash * 0.95) / price, 2)} sau thuế theo giá hiện tại` : ""}</p></div>
-              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">Báo trước GDKHQ</p><p className="font-mono text-[15px] font-bold text-slate-100">{habits.leadDays != null ? `${Math.round(habits.leadDays)} ngày` : "—"}</p><p className="text-[10px] text-slate-500">trung vị các lần trả tiền</p></div>
-              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">Tháng hay GDKHQ</p><p className="font-mono text-[15px] font-bold text-slate-100">{habits.usualMonths.length ? habits.usualMonths.map((m) => `T${m}`).join(" · ") : "—"}</p></div>
+              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Năm liên tiếp trả tiền</p><p className="font-mono text-[15px] font-bold text-slate-100" data-testid="ce-streak">{habits.streak}</p></div>
+              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Cổ tức tiền năm {lastFy?.year ?? "—"}</p><p className="font-mono text-[15px] font-bold text-emerald-300">{lastFy ? `${lastFy.cash.toLocaleString("vi-VN")} đ` : "—"}</p><p className="text-[11px] text-slate-500">{lastFy && price ? `${pctPlain((lastFy.cash * 0.95) / price, 2)} sau thuế theo giá hiện tại` : ""}</p></div>
+              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Báo trước GDKHQ</p><p className="font-mono text-[15px] font-bold text-slate-100">{habits.leadDays != null ? `${Math.round(habits.leadDays)} ngày` : "—"}</p><p className="text-[11px] text-slate-500">trung vị các lần trả tiền</p></div>
+              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Tháng hay GDKHQ</p><p className="font-mono text-[15px] font-bold text-slate-100">{habits.usualMonths.length ? habits.usualMonths.map((m) => `T${m}`).join(" · ") : "—"}</p></div>
             </div>
             {hist.length > 0 && (
               <div className="rounded-lg border border-white/10 p-2" data-testid="ce-hist">
@@ -126,26 +126,26 @@ export function TickerEventsBody({ ticker, price }: { ticker: string; price?: nu
                 <div className="flex items-end gap-1.5" style={{ height: 120 }}>
                   {hist.map((h) => (
                     <div key={h.year} className="flex flex-1 flex-col items-center justify-end gap-0.5" title={`${h.year}: ${h.cash.toLocaleString("vi-VN")} đ/cp tiền${h.stockPct ? ` · cổ phiếu ${h.stockPct}%` : ""}${h.bonusPct ? ` · thưởng ${h.bonusPct}%` : ""} · ${h.payments} đợt`}>
-                      <span className="text-[10px] text-slate-400">{h.cash ? (h.cash / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "k" : ""}</span>
+                      <span className="text-[11px] text-slate-400">{h.cash ? (h.cash / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "k" : ""}</span>
                       <span className="w-full rounded-t bg-emerald-400/70" style={{ height: `${(h.cash / maxCash) * 80}px` }} />
-                      {(h.stockPct || h.bonusPct) ? <span className="rounded bg-cyan-400/20 px-0.5 text-[10px] text-cyan-200">+{h.stockPct + h.bonusPct}%</span> : null}
-                      <span className="text-[10px] text-slate-500">{h.year}</span>
+                      {(h.stockPct || h.bonusPct) ? <span className="rounded bg-cyan-400/20 px-0.5 text-[11px] text-cyan-200">+{h.stockPct + h.bonusPct}%</span> : null}
+                      <span className="text-[11px] text-slate-500">{h.year}</span>
                     </div>
                   ))}
                 </div>
-                <p className="mt-1 text-[10px] text-slate-500">Cột xanh = tổng cổ tức tiền đ/cp theo năm tài chính được chia; ô xanh dương = cổ tức cổ phiếu + thưởng (%). Nguồn VNDirect, từ 2015.</p>
+                <p className="mt-1 text-[11px] text-slate-500">Cột xanh = tổng cổ tức tiền đ/cp theo năm tài chính được chia; ô xanh dương = cổ tức cổ phiếu + thưởng (%). Nguồn VNDirect, từ 2015.</p>
               </div>
             )}
             <ExStudyTicker ticker={ticker} />
             <div className="overflow-x-auto rounded-lg border border-white/10">
               <table className="w-full min-w-[620px] text-[11px]" data-testid="ce-drawer-list">
-                <thead><tr className="text-left text-[10px] uppercase text-slate-500"><th className="px-2 py-1">Ngày</th><th className="px-2 py-1">Sự kiện</th><th className="px-2 py-1 text-right">Giá trị</th><th className="px-2 py-1">Mốc khác</th></tr></thead>
+                <thead><tr className="text-left text-[11px] uppercase text-slate-500"><th className="px-2 py-1">Ngày</th><th className="px-2 py-1">Sự kiện</th><th className="px-2 py-1 text-right">Giá trị</th><th className="px-2 py-1">Mốc khác</th></tr></thead>
                 <tbody>{list.slice(0, 120).map((e) => (
                   <tr key={e.id} className={`border-t border-white/[0.04] ${keyDate(e) < today ? "text-slate-400" : "text-slate-200"}`}>
                     <td className="px-2 py-0.5 font-mono">{dmy(keyDate(e))}</td>
-                    <td className="px-2 py-0.5"><span className={`mr-1 rounded border px-1 text-[10px] ${GROUP_UI[e.group].cls}`}>{e.label}</span>{e.title}{e.check && keyDate(e) >= today && <span className={`ml-1 rounded border px-1 text-[10px] ${TRUST[e.check.level].cls}`}>{TRUST[e.check.level].t}</span>}</td>
+                    <td className="px-2 py-0.5"><span className={`mr-1 rounded border px-1 text-[11px] ${GROUP_UI[e.group].cls}`}>{e.label}</span>{e.title}{e.check && keyDate(e) >= today && <span className={`ml-1 rounded border px-1 text-[11px] ${TRUST[e.check.level].cls}`}>{TRUST[e.check.level].t}</span>}</td>
                     <td className="px-2 py-0.5 text-right font-mono">{e.cash ? `${e.cash.toLocaleString("vi-VN")} đ` : e.ratio ? `${e.ratio}%` : ""}</td>
-                    <td className="px-2 py-0.5 text-[10.5px] text-slate-500">{[e.record && `ĐKCC ${dmy(e.record)}`, e.pay && `trả ${dmy(e.pay)}`, e.meeting && e.cat !== "AGM" && `họp ${dmy(e.meeting)}`, e.disclosed && `công bố ${dmy(e.disclosed)}`].filter(Boolean).join(" · ")}</td>
+                    <td className="px-2 py-0.5 text-[11px] text-slate-500">{[e.record && `ĐKCC ${dmy(e.record)}`, e.pay && `trả ${dmy(e.pay)}`, e.meeting && e.cat !== "AGM" && `họp ${dmy(e.meeting)}`, e.disclosed && `công bố ${dmy(e.disclosed)}`].filter(Boolean).join(" · ")}</td>
                   </tr>
                 ))}</tbody>
               </table>

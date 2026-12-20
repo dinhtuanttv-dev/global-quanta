@@ -74,7 +74,7 @@ export function DebateExport({ desk, subject, bull, bear, judge, trace, busy, ex
 }) {
   if (!bull && !bear) return null;
   const key = debateKey(trace);
-  const input = (a: { now: number; suffix: string; options: ExportOptions }) => ({ subject, bull, bear, judge, trace: { bull: trace.bull, bear: trace.bear, judge: trace.judge }, ...a, folder: desk.prefs.folder });
+  const input = (a: { now: number; suffix: string; options: ExportOptions }) => ({ subject, bull, bear, judge, trace: { bull: trace.bull, bear: trace.bear, judge: trace.judge }, ...a, folder: desk.prefs.folder, brain: desk.brain });
   const saved = desk.fileOf(key);
   const canvas: MenuItem = {
     id: "canvas", label: "Tải Canvas (.canvas)",
@@ -102,7 +102,7 @@ export function BriefExport({ desk, brief, trace, busy }: { desk: ObsidianDesk; 
   return (
     <NoteExport desk={desk} label="Lưu bản tin" testId="obsidian-brief" previewTitle="Xem trước · Bản tin phiên"
       notReady={busy || !brief.done ? RUNNING : null} savedKey={briefKey(trace)} lanes={[brief]} className="ml-auto"
-      build={({ now, suffix, options }) => buildBriefNote({ brief, trace: trace.brief, now, suffix, options, folder: desk.prefs.folder })} />
+      build={({ now, suffix, options }) => buildBriefNote({ brief, trace: trace.brief, now, suffix, options, folder: desk.prefs.folder, brain: desk.brain })} />
   );
 }
 
@@ -112,7 +112,7 @@ export function QaExport({ desk, turns, meta }: { desk: ObsidianDesk; turns: QaT
   const lanes = answered.flatMap((t) => (t.role === "assistant" ? t.lanes : []));
   const running = lanes.some((l) => !l.done);
   const key = qaKey(turns);
-  const build = (scope: "all" | "last") => (a: { now: number; suffix: string; options: ExportOptions }) => buildQaNote({ turns, meta, ...a, folder: desk.prefs.folder }, scope);
+  const build = (scope: "all" | "last") => (a: { now: number; suffix: string; options: ExportOptions }) => buildQaNote({ turns, meta, ...a, folder: desk.prefs.folder, brain: desk.brain }, scope);
   const last: AltDoc = { id: "last", label: "Chỉ lượt cuối", hint: "Một câu hỏi và câu trả lời gần nhất", previewTitle: "Xem trước · Hỏi đáp (lượt cuối)", build: build("last"), savedKey: key ? `${key}:last` : null };
   return (
     <NoteExport desk={desk} label={`Lưu cuộc trao đổi (${answered.length} lượt)`} testId="obsidian-qa" previewTitle={`Xem trước · Hỏi đáp (toàn bộ ${answered.length} lượt)`}

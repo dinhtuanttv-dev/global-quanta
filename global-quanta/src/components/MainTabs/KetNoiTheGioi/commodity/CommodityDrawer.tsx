@@ -28,7 +28,7 @@ interface ConfirmDoc { rows: { id: string; factor: string; sector: string; secto
 
 function Section({ title, tag, children }: { title: string; tag?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl p-3 space-y-2" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
+    <section className="rounded-xl p-3 space-y-2" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.55)", border: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.1)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h4 className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>{title}</h4>
         {tag}
@@ -86,8 +86,8 @@ export default function CommodityDrawer({ item, onClose }: { item: CommodityItem
   return (
     <div className="tw-scope fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`Phân tích chuyên sâu: ${item.nameVi}`} data-testid="commodity-drawer">
       <button type="button" aria-label="Đóng" onClick={onClose} className="absolute inset-0" style={{ background: "rgba(0,0,0,0.55)" }} />
-      <div className="relative h-full w-full md:w-[760px] flex flex-col" style={{ background: "var(--bg-surface, #0e1626)", borderLeft: "1px solid rgba(148,163,184,0.15)" }}>
-        <header className="flex items-start justify-between gap-2 px-4 py-3 border-b" style={{ borderColor: "rgba(148,163,184,0.15)" }}>
+      <div className="relative h-full w-full md:w-[760px] flex flex-col" style={{ background: "var(--bg-surface, #0e1626)", borderLeft: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.15)" }}>
+        <header className="flex items-start justify-between gap-2 px-4 py-3 border-b" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.15)" }}>
           <div>
             <p className="text-[10px] uppercase font-bold" style={muted}>{item.group} · phân tích chuyên sâu</p>
             <h3 className="text-sm font-black" style={{ color: "var(--text-primary)" }}>{item.nameVi}</h3>
@@ -100,7 +100,7 @@ export default function CommodityDrawer({ item, onClose }: { item: CommodityItem
             {RANGES.map((r) => (
               <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)}
                 className="text-[10px] font-bold px-2.5 py-1 rounded-md"
-                style={{ background: range === r.id ? "var(--q-accent-soft)" : "rgba(148,163,184,0.06)", color: range === r.id ? "var(--q-accent-strong)" : "var(--text-secondary)" }}>
+                style={{ background: range === r.id ? "var(--q-accent-soft)" : "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: range === r.id ? "var(--q-accent-strong)" : "var(--text-secondary)" }}>
                 {r.label}
               </button>
             ))}
@@ -132,7 +132,7 @@ export default function CommodityDrawer({ item, onClose }: { item: CommodityItem
                 <Section title="Số liệu chính" tag={<EvidenceTag kind="data" />}>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {Object.entries(s.changes).map(([k, v]) => (
-                      <div key={k} className="rounded-lg p-2" style={{ background: "rgba(148,163,184,0.05)" }}>
+                      <div key={k} className="rounded-lg p-2" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.05)" }}>
                         <p className="text-[10px]" style={muted}>{CHANGE_LABELS[k] ?? k}</p>
                         <p className="text-xs font-bold" style={{ color: v == null ? "var(--text-tertiary)" : v >= 0 ? "var(--positive)" : "var(--negative)" }}>{fmtPct(v, 1)}</p>
                       </div>
@@ -147,7 +147,7 @@ export default function CommodityDrawer({ item, onClose }: { item: CommodityItem
                         ["Cách đỉnh 5 năm", fmtPct(s.drawdown5y, 1)],
                         [`Biến động thực (${s.vol.unitVi})`, `${num(s.vol.now, 1)}% · TB 5 năm ${num(s.vol.avg5y, 1)}%`],
                       ].map(([k, v]) => (
-                        <tr key={k} style={{ borderTop: "1px solid rgba(148,163,184,0.08)" }}><td className="py-1" style={muted}>{k}</td><td className="py-1 text-right" style={{ color: "var(--text-primary)" }}>{v}</td></tr>
+                        <tr key={k} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}><td className="py-1" style={muted}>{k}</td><td className="py-1 text-right" style={{ color: "var(--text-primary)" }}>{v}</td></tr>
                       ))}
                     </tbody>
                   </table>
@@ -193,7 +193,7 @@ export default function CommodityDrawer({ item, onClose }: { item: CommodityItem
                   </div>
                 ))}
                 {pairs.length > 0 && (
-                  <div className="pt-2 border-t space-y-1" style={{ borderColor: "rgba(148,163,184,0.1)" }}>
+                  <div className="pt-2 border-t space-y-1" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.1)" }}>
                     <p className="text-[10px] font-bold" style={{ color: "var(--text-secondary)" }}>Cổng xác nhận đặt trước ({confirm?.version})</p>
                     {pairs.map((p) => (
                       <p key={p.id} className="text-[10px]" style={{ color: "var(--text-secondary)" }}>
@@ -211,7 +211,7 @@ export default function CommodityDrawer({ item, onClose }: { item: CommodityItem
                 {item.vnTickers.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="text-[10px]" style={muted}>Mã liên quan (ánh xạ đặt tay, không phải khuyến nghị):</span>
-                    {item.vnTickers.map((t) => <button key={t} type="button" onClick={() => selectTicker(t)} className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: "rgba(148,163,184,0.08)", color: "var(--q-accent-strong)" }}>{t}</button>)}
+                    {item.vnTickers.map((t) => <button key={t} type="button" onClick={() => selectTicker(t)} className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.08)", color: "var(--q-accent-strong)" }}>{t}</button>)}
                   </div>
                 ) : <p className="text-[10px] italic" style={muted}>Chưa có danh sách mã đại diện đã xác nhận — không bịa mã.</p>}
               </Section>

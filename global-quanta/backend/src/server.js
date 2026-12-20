@@ -63,12 +63,15 @@ import { createEliteRouter } from "./routes/elite.js";
 import { createResearchRoomRouter } from "./routes/researchRoom.js";
 import { createResearchRoom } from "./market/elite/researchRoom.js";
 import { loadVolumeAnalysis, getVolumeAnalysis } from "./market/scanner/volumeService.js";
-import { createResearchAutonomy, historicalPrices, selectSessionProjection } from "./market/elite/researchAutonomy.js";
+import { coreTickers, createResearchAutonomy, historicalPrices, selectSessionProjection } from "./market/elite/researchAutonomy.js";
 import { createAiRoomLedger } from "./market/elite/aiRoomLedger.js";
 import { createGenieRouter } from "./routes/genie.js";
 import { createGenieService } from "./market/genie/genieService.js";
 import { createWishLedger } from "./market/genie/wishLedger.js";
 import { createBrainRouter } from "./routes/brain.js";
+import { createBrainDocsRouter } from "./routes/brainDocs.js";
+import { createDocStore, docsDirFromEnv } from "./market/brain/docs/docStore.js";
+import { createDocService } from "./market/brain/docs/docService.js";
 import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
 import { createScribe } from "./market/brain/scribe.js";
 import { createLibrarian } from "./market/brain/librarian.js";
@@ -78,6 +81,8 @@ import { createBudget } from "./market/brain/budget.js";
 import { createAuditor } from "./market/brain/auditor.js";
 import { createDeepTier } from "./market/brain/deep.js";
 import { createQaRecorder } from "./market/brain/qaNotes.js";
+import { createHealthWatch } from "./market/brain/health.js";
+import { createBrainTool } from "./market/brain/brainTool.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -487,10 +492,12 @@ const getCatalystChat = () => (catalystChat ??= createCatalystChat({
   sources: {
     macro: () => getMacroService().toolSpecs(), world: () => getWorldService().toolSpecs(),
     ws: () => getWsChatTools().specs(), elite: () => getEliteChatTools().specs(),
+    brain: () => getBrainTool().specs(), // T-079 FEATURE_BRAIN_TOOL: null khi tắt
   },
   run: {
     macro: (n, a) => getMacroService().runTool(n, a), world: (n, a) => getWorldService().runTool(n, a),
     ws: (n, a) => getWsChatTools().run(n, a), elite: (n, a) => getEliteChatTools().run(n, a),
+    brain: (n, a) => getBrainTool().run(n, a),
   },
   getSnapshot: () => readCatalystSnapshot(getCotucStore()),
   calendar: (horizonDays) => getMacroService().catalystEvents({ horizonDays }),
@@ -588,9 +595,17 @@ app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileF
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId, knownSignals: new Set(SPEC_BY_ID.keys()) }));
 // Bộ não Thần Đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho Thần Đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.
 let brainVault = null, brainAuditor = null, brainQa = null;
-function getBrainVault() { return (brainVault ??= createVault({ dir: brainDirFromEnv() })); }
+// T-076..T-081: công tắc FEATURE_BRAIN_* (featureFlags.js), mặc định tắt = y như main.
+const brainFeatures = () => { try { return getMarketRuntime()?.features; } catch { return undefined; } };
+function getBrainVault() { return (brainVault ??= createVault({ dir: brainDirFromEnv(), largeState: () => brainFeatures()?.brainStateV2 === true })); }
 function getBrainAuditor() { return (brainAuditor ??= createAuditor({ getVault: getBrainVault })); }
 function getBrainQa() { return (brainQa ??= createQaRecorder({ getVault: getBrainVault })); }
+// T-078 FEATURE_BRAIN_INDEX: một Thủ thư dùng chung (Thần Đèn + dựng sẵn sau lượt Ghi chép); tắt = dựng lại toàn bộ như main.
+let brainLibrarian = null;
+const getBrainLibrarian = () => (brainLibrarian ??= createLibrarian({ getVault: () => getBrainVault(), incremental: () => brainFeatures()?.brainIndex === true }));
+// T-079 FEATURE_BRAIN_TOOL: brain_search chỉ đọc cho agent Phòng họp (đọc cả 50-Phong-hop, loại 70-Hoi-dap).
+let brainTool = null;
+const getBrainTool = () => (brainTool ??= createBrainTool({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainTool === true, incremental: () => brainFeatures()?.brainIndex === true }));
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
@@ -599,7 +614,7 @@ const getGenieService = () => (genieService ??= createGenieService({
   getVnCloses: async () => (await getMarketRuntime().service.getOhlcv({ symbol: "VNINDEX", range: "2y" })).bars.filter((b) => !b.partial && b.close > 0).map((b) => b.close),
   features: () => getMarketRuntime().features, // A2: FEATURE_GENIE_CHAT_V2 → thẻ dữ liệu trong /ask
   ledger: createWishLedger({ store: getMarketRuntime().store, adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses }),
-  librarian: createLibrarian({ getVault: () => getBrainVault() }), // B3: Thủ thư đọc kho Bộ não (khai báo phía dưới, gọi lười)
+  librarian: getBrainLibrarian(), // B3: Thủ thư đọc kho Bộ não (kho khai báo phía trên, gọi lười)
   // B4: bậc C (Gemini miễn phí, 1 lượt/câu, chỉ người đã đăng nhập) + Giám sát QA-r1 + lưu hỏi đáp ẩn danh vào 70-Hoi-dap.
   deep: createDeepTier({ analyst: createAnalyst(), budget: createBudget(), auditor: getBrainAuditor() }),
   auditor: getBrainAuditor(),
@@ -615,15 +630,32 @@ const getBrainScribe = () => (brainScribe ??= createScribe({
   getTopbar: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
   getCatalysts: () => readCatalystSnapshot(getCotucStore(), Date.now()),
   getWishLedger: () => getGenieService().ledger(),
+  // T-077 FEATURE_BRAIN_ROOM: bản vòng nền của các mã lõi phiên mới nhất + sổ ARL-v1 → 50-Phong-hop, 40-So/ARL-v1.
+  getRoom: async () => {
+    const tickers = coreTickers(await getEliteDecision().decision());
+    const records = await Promise.all(tickers.map(async (ticker) => ({ ticker, record: await getResearchAutonomy().read(ticker).catch(() => null) })));
+    return { records, ledger: await getAiRoomLedger().read({ limit: 200 }).catch(() => null) };
+  },
+  flags: () => ({ room: brainFeatures()?.brainRoom === true, private: brainFeatures()?.brainPrivate === true }),
 }));
 // B2: tác nhân Đồng bộ đẩy kho lên repo GitHub riêng (BRAIN_GIT_TOKEN; không có token thì tự tắt). R35: sau lượt ghi chép có ghi chú đổi + mỗi giờ.
 let brainSyncer = null;
 const getBrainSyncer = () => (brainSyncer ??= createSyncer({ getVault: getBrainVault }));
+const brainHealthWatch = createHealthWatch();
 const brainCycle = async () => {
   const r = await getBrainScribe().run();
   if (r?.written > 0) await getBrainSyncer().run("ghi chép");
+  // T-078: dựng sẵn chỉ mục sau lượt Ghi chép có ghi chú đổi, để câu hỏi đầu không phải chờ.
+  if (r?.written > 0 && brainFeatures()?.brainIndex === true) await getBrainLibrarian().stats().catch((e) => console.warn(`[brain] dựng chỉ mục: ${e.message}`));
+  // T-076 FEATURE_BRAIN_ALERTS: ghi log khi mức sức khoẻ đổi (ok → fail …); uptime.yml đọc /api/brain/health để báo qua issue.
+  if (brainFeatures()?.brainAlerts === true) await brainHealthWatch.check({ scribe: getBrainScribe(), syncer: getBrainSyncer(), vault: getBrainVault() });
 };
-app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer }));
+// T-082 FEATURE_BRAIN_DOCS: tải tài liệu dự án lên bộ não; bản gốc trên volume (docsDirFromEnv), thẻ vào 60-Tai-lieu rồi đồng bộ.
+let brainDocs = null;
+const getBrainDocs = () => (brainDocs ??= createDocService({ store: createDocStore({ dir: docsDirFromEnv() }), getVault: getBrainVault,
+  onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
+app.use("/api/brain/docs", createBrainDocsRouter({ getService: getBrainDocs, verifyUser: researchUser, getFeatures: brainFeatures }));
+app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
   void getBrainAuditor().load();
   void brainCycle().then(() => getBrainSyncer().run("khởi động"));

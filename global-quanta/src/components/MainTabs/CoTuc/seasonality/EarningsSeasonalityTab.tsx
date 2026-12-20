@@ -44,25 +44,25 @@ function QuarterTile({ q, stats, active, upcoming, onClick }: { q: QuarterSeason
     <button type="button" onClick={onClick} aria-pressed={active}
       className={`text-left rounded-lg px-2.5 py-2 border transition-colors ${active ? 'border-cyan-500/50 bg-cyan-500/5' : 'border-white/5 bg-white/[0.02] hover:border-white/15'}`}>
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[11px] font-semibold" style={{ color: quarter ? QCOLOR[quarter as Quarter] : undefined }}>Q{quarter}{upcoming && <span className="ml-1 text-[10px] font-normal text-cyan-300">· kỳ tới</span>}</span>
-        <span className="font-mono tabular-nums text-[10px] text-slate-400">{q ? `Th${q.typicalAnnounceMonth}${q.announceMonthStd > 0.03 ? ` ±${q.announceMonthStd.toFixed(1)}` : ''}` : '—'}</span>
+        <span className="text-[11px] font-semibold" style={{ color: quarter ? QCOLOR[quarter as Quarter] : undefined }}>Q{quarter}{upcoming && <span className="ml-1 text-[11px] font-normal text-cyan-300">· kỳ tới</span>}</span>
+        <span className="font-mono tabular-nums text-[11px] text-slate-400">{q ? `Th${q.typicalAnnounceMonth}${q.announceMonthStd > 0.03 ? ` ±${q.announceMonthStd.toFixed(1)}` : ''}` : '—'}</span>
       </div>
-      <div className="mt-1 text-[10px] text-slate-500">P(phản ứng +)</div>
+      <div className="mt-1 text-[11px] text-slate-500">P(phản ứng +)</div>
       <div className="font-mono tabular-nums text-[13px] font-semibold" style={{ color: rp ? (rp.mean >= 0.5 ? '#34d399' : '#fb7185') : '#64748b' }}>
         {rp ? pct0(rp.mean) : '—'}
-        {rp ? <span className="ml-1 text-[10px] font-normal text-slate-500">[{pct0(rp.ci[0])}–{pct0(rp.ci[1])}]</span>
-          : <span className="ml-1.5 font-sans text-[10px] font-normal text-slate-500">chưa đủ bằng chứng</span>}
+        {rp ? <span className="ml-1 text-[11px] font-normal text-slate-500">[{pct0(rp.ci[0])}–{pct0(rp.ci[1])}]</span>
+          : <span className="ml-1.5 font-sans text-[11px] font-normal text-slate-500">chưa đủ bằng chứng</span>}
       </div>
-      <div className="text-[10px] text-slate-500 truncate">{sel ? `${sel.label} · ${pct(sel.netExpectancy)}` : `${q?.nEvents ?? stats?.windows[0]?.nEvents ?? 0} kỳ lịch sử`}</div>
+      <div className="text-[11px] text-slate-500 truncate">{sel ? `${sel.label} · ${pct(sel.netExpectancy)}` : `${q?.nEvents ?? stats?.windows[0]?.nEvents ?? 0} kỳ lịch sử`}</div>
     </button>
   );
 }
 
 function WindowsTable({ stats }: { stats: EarningsCycleStatsV3 }) {
   return (
-    <table className="w-full text-[10.5px]">
+    <table className="w-full text-[11px]">
       <thead>
-        <tr className="text-slate-500 text-[10px]">
+        <tr className="text-slate-500 text-[11px]">
           <th className="text-left font-normal py-1">Cửa sổ (ngày GD quanh công bố)</th>
           <th className="text-right font-normal">Số kỳ</th>
           <th className="text-right font-normal" title="Lợi nhuận vượt VN-Index trung bình sau phí, thuế">Ròng TB</th>
@@ -80,14 +80,14 @@ function WindowsTable({ stats }: { stats: EarningsCycleStatsV3 }) {
             <tr key={w.id} className={`border-t border-white/5 ${isSel ? 'bg-amber-500/[0.06]' : ''}`}>
               <td className="py-1 pr-2">
                 <div className={isSel ? 'text-amber-300 font-medium' : 'text-slate-200'}>{w.label}</div>
-                <div className="font-mono tabular-nums text-[10px] text-slate-500">vào [{w.entryFrom}, {w.entryTo}] → thoát {w.exitOffset >= 0 ? `+${w.exitOffset}` : w.exitOffset}</div>
+                <div className="font-mono tabular-nums text-[11px] text-slate-500">vào [{w.entryFrom}, {w.entryTo}] → thoát {w.exitOffset >= 0 ? `+${w.exitOffset}` : w.exitOffset}</div>
               </td>
               <td className="text-right font-mono tabular-nums text-slate-300">{w.nEvents}</td>
               <td className="text-right font-mono tabular-nums" style={{ color: w.netExpectancy >= 0 ? '#34d399' : '#fb7185' }}>{pct(w.netExpectancy)}</td>
               <td className="text-right font-mono tabular-nums" style={{ color: w.netExpectancyLcb > 0 ? '#34d399' : '#94a3b8' }}>{pct(w.netExpectancyLcb)}</td>
               <td className="text-right font-mono tabular-nums text-slate-300">{pct0(w.winRate)}</td>
               <td className="text-right font-mono tabular-nums" style={{ color: w.fdrQValue <= 0.1 ? '#fbbf24' : '#94a3b8' }}>{w.fdrQValue.toFixed(2)}</td>
-              <td className="text-right"><span className={`inline-block px-1.5 py-px rounded border text-[10px] font-semibold whitespace-nowrap ${v.cls}`}>{v.text}</span></td>
+              <td className="text-right"><span className={`inline-block px-1.5 py-px rounded border text-[11px] font-semibold whitespace-nowrap ${v.cls}`}>{v.text}</span></td>
             </tr>
           );
         })}
@@ -98,9 +98,9 @@ function WindowsTable({ stats }: { stats: EarningsCycleStatsV3 }) {
 
 function QuarterDetail({ ticker, quarter }: { ticker: string; quarter: Quarter }) {
   const stats = useEarningsCycleStats(ticker, quarter);
-  if (stats.status === 'loading') return <div role="status" className="text-[10.5px] text-slate-500 py-2">Đang tải thống kê Q{quarter}…</div>;
-  if (stats.status === 'error') return <div role="alert" className="text-[10.5px] text-rose-300 py-2">Không tải được Q{quarter}: {stats.error?.message}</div>;
-  if (!stats.data) return <div className="text-[10.5px] text-slate-500 py-2">Chưa có dữ liệu Q{quarter} cho mã này.</div>;
+  if (stats.status === 'loading') return <div role="status" className="text-[11px] text-slate-500 py-2">Đang tải thống kê Q{quarter}…</div>;
+  if (stats.status === 'error') return <div role="alert" className="text-[11px] text-rose-300 py-2">Không tải được Q{quarter}: {stats.error?.message}</div>;
+  if (!stats.data) return <div className="text-[11px] text-slate-500 py-2">Chưa có dữ liệu Q{quarter} cho mã này.</div>;
   return <WindowsTable stats={stats.data} />;
 }
 
@@ -109,10 +109,10 @@ function QuarterCar({ ticker, quarter, todayOffset }: { ticker: string; quarter:
   const stats = useEarningsCycleStats(ticker, quarter);
   const paths = useEarningsCyclePaths(ticker, quarter);
   return (
-    <div className="rounded-lg p-2 h-full [&_p]:!text-[10.5px] [&_p]:!leading-snug [&_label]:!text-[10.5px] [&_label]:text-slate-400" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.05)' }}>
-      <div className="text-[10px] text-slate-500 mb-1">CAR quanh ngày công bố <span style={{ color: QCOLOR[quarter] }}>Q{quarter}</span> — lợi nhuận vượt VN-Index tích luỹ, ngày 0 = phiên đầu tiên sau công bố</div>
+    <div className="rounded-lg p-2 h-full [&_p]:!text-[11px] [&_p]:!leading-snug [&_label]:!text-[11px] [&_label]:text-slate-400" style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="text-[11px] text-slate-500 mb-1">CAR quanh ngày công bố <span style={{ color: QCOLOR[quarter] }}>Q{quarter}</span> — lợi nhuận vượt VN-Index tích luỹ, ngày 0 = phiên đầu tiên sau công bố</div>
       {stats.data ? <CycleTimeline stats={stats.data} paths={paths.data} todayOffset={todayOffset} eventLabel="công bố" hideWindowTable />
-        : <div className="text-[10.5px] text-slate-500 py-4">{stats.status === 'loading' ? 'Đang tải…' : 'Chưa có dữ liệu.'}</div>}
+        : <div className="text-[11px] text-slate-500 py-4">{stats.status === 'loading' ? 'Đang tải…' : 'Chưa có dữ liệu.'}</div>}
     </div>
   );
 }
@@ -167,7 +167,7 @@ export function EarningsSeasonalityTab({ ticker, today, className, showTimeline 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-100">📊 Mùa vụ KQKD · <span className="font-mono">{ticker}</span></h3>
         {signal && (
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[10.5px]">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[11px]">
             <span className="text-slate-500">Kỳ tới <b className="text-slate-100 font-mono">{signal.quarterLabel}</b></span>
             <span className="text-slate-500">dự kiến <b className="text-cyan-200 font-mono tabular-nums">{ddmm(signal.expectedAnnounce.date)}</b>
               {signal.expectedAnnounce.lagStdDays !== null && <span className="text-slate-500"> ±{signal.expectedAnnounce.lagStdDays.toFixed(0)} ngày</span>}
@@ -180,9 +180,9 @@ export function EarningsSeasonalityTab({ ticker, today, className, showTimeline 
         )}
       </div>
 
-      {calendar.status === 'loading' && <p role="status" data-testid="seasonality-loading" className="text-[10.5px] text-slate-500">Đang tải lịch KQKD cả năm…</p>}
-      {calendar.status === 'error' && <p role="alert" data-testid="seasonality-error" className="text-[10.5px] text-rose-300">Không tải được lịch KQKD: {calendar.error?.message}</p>}
-      {calendar.status === 'empty' && <p data-testid="seasonality-empty" className="text-[10.5px] text-slate-500">Chưa có dữ liệu mùa vụ KQKD cho mã này (mã ngoài danh mục quét hoặc chưa đủ lịch sử).</p>}
+      {calendar.status === 'loading' && <p role="status" data-testid="seasonality-loading" className="text-[11px] text-slate-500">Đang tải lịch KQKD cả năm…</p>}
+      {calendar.status === 'error' && <p role="alert" data-testid="seasonality-error" className="text-[11px] text-rose-300">Không tải được lịch KQKD: {calendar.error?.message}</p>}
+      {calendar.status === 'empty' && <p data-testid="seasonality-empty" className="text-[11px] text-slate-500">Chưa có dữ liệu mùa vụ KQKD cho mã này (mã ngoài danh mục quét hoặc chưa đủ lịch sử).</p>}
 
       {calendar.status === 'ready' && calendar.data && (
         <>
@@ -201,14 +201,14 @@ export function EarningsSeasonalityTab({ ticker, today, className, showTimeline 
           </div>
           <div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400">CỬA SỔ GIAO DỊCH QUANH CÔNG BỐ · <span style={{ color: QCOLOR[active] }}>Q{active}</span></span>
+              <span className="text-[11px] font-semibold tracking-wider text-slate-400">CỬA SỔ GIAO DỊCH QUANH CÔNG BỐ · <span style={{ color: QCOLOR[active] }}>Q{active}</span></span>
               <span className="inline-flex items-center gap-2">
               <button type="button" onClick={() => setGrid((g) => !g)} aria-pressed={grid}
-                className={`text-[10px] px-2 py-0.5 rounded border ${grid ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200' : 'border-white/10 text-slate-400 hover:text-slate-200'}`}>▦ Lưới 4 quý</button>
+                className={`text-[11px] px-2 py-0.5 rounded border ${grid ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200' : 'border-white/10 text-slate-400 hover:text-slate-200'}`}>▦ Lưới 4 quý</button>
               <span className="inline-flex rounded border border-white/10 overflow-hidden" role="tablist" aria-label="Chọn quý">
                 {QUARTERS.map((q) => (
                   <button key={q} type="button" role="tab" aria-selected={active === q} onClick={() => setPicked(q)}
-                    className={`text-[10px] px-2 py-0.5 font-mono ${active === q ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'}`}>Q{q}</button>
+                    className={`text-[11px] px-2 py-0.5 font-mono ${active === q ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-200'}`}>Q{q}</button>
                 ))}
               </span>
               </span>
@@ -219,7 +219,7 @@ export function EarningsSeasonalityTab({ ticker, today, className, showTimeline 
         </>
       )}
 
-      <p className="text-[10px] text-slate-500 leading-snug">
+      <p className="text-[11px] text-slate-500 leading-snug">
         Giá: SSI (điều chỉnh cổ tức sau thuế 5%, thưởng/cổ tức CP) · Ngày công bố &amp; sự kiện quyền: VNDirect. Xác suất là hậu nghiệm Bayes
         (Beta-Binomial, prior cùng ngành × quý × cửa sổ); một cửa sổ chỉ "ĐẠT" khi đủ ≥ 8 kỳ, q-value FDR ≤ 0,1 trên 16 phép thử và cận dưới
         lợi nhuận ròng &gt; 0. Thông tin định lượng tham khảo, không phải khuyến nghị đầu tư.

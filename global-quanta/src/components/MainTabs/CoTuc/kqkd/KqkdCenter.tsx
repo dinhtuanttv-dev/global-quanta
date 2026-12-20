@@ -48,7 +48,7 @@ function heatColor(c: KqkdRow["heat"][number]): { bg: string; mark: string } {
 function Heat({ r, quarters }: { r: KqkdRow; quarters: string[] }) {
   return (
     <span className="flex gap-[2px]" role="img" aria-label={`LNST so cùng kỳ 12 quý ${r.t}: ${r.heat.map((c, i) => `${quarters[i] ?? ""} ${c ? (c[1] === "NORMAL" ? pct(c[0]) : c[1]) : "—"}`).join(", ")}`}>
-      {r.heat.map((c, i) => { const h = heatColor(c); return <i key={i} className="inline-flex h-4 w-[9px] items-center justify-center rounded-[2px] text-[10px] not-italic leading-none text-white/90" style={{ background: h.bg }} title={`${quarters[i] ?? ""}: ${c ? (c[1] === "NORMAL" ? pct(c[0]) : growthText({ value: c[0], status: c[1] }).text) : "—"}`}>{h.mark}</i>; })}
+      {r.heat.map((c, i) => { const h = heatColor(c); return <i key={i} className="inline-flex h-4 w-[9px] items-center justify-center rounded-[2px] text-[11px] not-italic leading-none text-white/90" style={{ background: h.bg }} title={`${quarters[i] ?? ""}: ${c ? (c[1] === "NORMAL" ? pct(c[0]) : growthText({ value: c[0], status: c[1] }).text) : "—"}`}>{h.mark}</i>; })}
     </span>
   );
 }
@@ -92,7 +92,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
           <h3 className="text-[14px] font-bold text-slate-100">📈 KQKD theo quý — {data.latestQuarter ?? "—"}</h3>
           <p className="text-[11px] text-slate-400">BCTC đầy đủ {c.tickers} mã (doanh nghiệp {c.byTemplate.corp} · ngân hàng {c.byTemplate.bank} · chứng khoán {c.byTemplate.sec} · bảo hiểm {c.byTemplate.ins}), tới 20 năm · lũy kế theo quý · chỉ quý đã công bố tới {dmy(data.asOf)}{data.fetchedAt ? ` · nạp ${dmy(data.fetchedAt)} ${data.fetchedAt.slice(11, 16)} UTC` : ""}</p>
         </div>
-        <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[10px] font-bold text-slate-300" title={data.method.label}>{data.version} · {data.label}</span>
+        <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[11px] font-bold text-slate-300" title={data.method.label}>{data.version} · {data.label}</span>
       </header>
 
       <div className="flex flex-wrap gap-2" data-testid="kq-deadline">
@@ -107,9 +107,9 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="kq-tiles">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
-            <p className="text-[10px] font-bold uppercase text-slate-500">{t.label}</p>
+            <p className="text-[11px] font-bold uppercase text-slate-500">{t.label}</p>
             <p className={`font-mono text-[18px] font-bold tabular-nums ${t.cls ?? "text-slate-100"}`}>{t.value}</p>
-            <p className="text-[10px] text-slate-500">{t.sub}</p>
+            <p className="text-[11px] text-slate-500">{t.sub}</p>
           </div>
         ))}
       </div>
@@ -145,7 +145,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] border-separate border-spacing-0 text-[11px]" data-testid="kq-table">
           <thead>
-            <tr className="text-left text-[10px] uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
               <th className="border-b border-white/10 px-1 py-1.5">Mã · ngành</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right">LNST quý · YoY</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="LN cốt lõi quý so cùng kỳ">Cốt lõi</th>
@@ -166,12 +166,12 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
                 <tr key={r.t} className="align-middle hover:bg-white/[0.03]" data-testid="kq-row">
                   <td className="border-b border-white/[0.05] px-1 py-1.5">
                     <button type="button" onClick={() => setOpen(r.t)} className="font-mono text-[12px] font-bold text-q-accent-strong hover:underline" data-testid={`kq-open-${r.t}`}>{r.t}</button>
-                    <span className="ml-1 rounded px-1 text-[10px] font-bold" style={{ color: TPL_COLOR[r.tpl], border: `1px solid ${TPL_COLOR[r.tpl]}55` }} title={TPL_LABEL[r.tpl]}>{TPL_SHORT[r.tpl]}</span>
-                    <span className="block truncate text-[10px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.t) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
+                    <span className="ml-1 rounded px-1 text-[11px] font-bold" style={{ color: TPL_COLOR[r.tpl], border: `1px solid ${TPL_COLOR[r.tpl]}55` }} title={TPL_LABEL[r.tpl]}>{TPL_SHORT[r.tpl]}</span>
+                    <span className="block truncate text-[11px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.t) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{bn(r.npat)}</span><span className={`block ${g.cls}`} title={g.title}>{g.text}</span></td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${co.cls}`} title={co.title}>{co.text}</td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{r.ytd ? `${r.ytd.to === 4 ? "Năm" : `${r.ytd.to * 3}T`} ${bn(r.ytd.now, false)}` : "—"}</span><span className={`block ${yt.cls}`} title={yt.title}>{yt.text}</span>{fin(r.plan?.done) && <span className={`block text-[10px] ${fin(r.plan?.pace) && (r.plan!.pace as number) >= 1 ? "text-emerald-300" : "text-amber-300"}`} title={`Kế hoạch ĐHĐCĐ: đạt ${pctPlain(r.plan!.done, 0)}${fin(r.plan?.typical) ? ` (mọi năm thường đạt ${pctPlain(r.plan!.typical, 0)} tới lúc này)` : ""}`} data-testid="kq-plan-cell">KH {pctPlain(r.plan!.done, 0)}</span>}</td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{r.ytd ? `${r.ytd.to === 4 ? "Năm" : `${r.ytd.to * 3}T`} ${bn(r.ytd.now, false)}` : "—"}</span><span className={`block ${yt.cls}`} title={yt.title}>{yt.text}</span>{fin(r.plan?.done) && <span className={`block text-[11px] ${fin(r.plan?.pace) && (r.plan!.pace as number) >= 1 ? "text-emerald-300" : "text-amber-300"}`} title={`Kế hoạch ĐHĐCĐ: đạt ${pctPlain(r.plan!.done, 0)}${fin(r.plan?.typical) ? ` (mọi năm thường đạt ${pctPlain(r.plan!.typical, 0)} tới lúc này)` : ""}`} data-testid="kq-plan-cell">KH {pctPlain(r.plan!.done, 0)}</span>}</td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${r.flags.includes("NON_CORE") ? "text-sky-300" : "text-slate-400"}`}>{fin(r.nonCoreShare) ? (r.nonCoreShare > 1 ? "> 100%" : r.nonCoreShare < -1 ? "< −100%" : pctPlain(r.nonCoreShare, 0)) : "—"}</td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{pctPlain(r.netMarginTtm)}</span><span className="block text-slate-400">{pctPlain(r.roe)}</span></td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className={`block ${fin(r.cfoToNpat) && r.cfoToNpat < 0 ? "text-amber-300" : "text-slate-200"}`}>{fin(r.cfoToNpat) ? `${num(r.cfoToNpat, 1)}×` : "—"}</span><span className={`block ${r.flags.includes("HIGH_ACCRUAL") ? "text-amber-300" : "text-slate-400"}`}>{pctPlain(r.accrual)}</span></td>
@@ -193,7 +193,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
           </div>
         )}
       </div>
-      <p className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+      <p className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
         <span>12 quý:</span>
         <i className="inline-block h-3 w-3 rounded-sm" style={{ background: "rgba(16,185,129,0.7)" }} />tăng so cùng kỳ
         <i className="inline-block h-3 w-3 rounded-sm" style={{ background: "rgba(244,63,94,0.7)" }} />giảm
@@ -223,11 +223,11 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
               ))}
             </div>
           )}
-          <p className="mt-1 text-[10px] text-slate-500">{ledger.rule}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{ledger.rule}</p>
         </section>
       )}
 
-      <p className="text-[10px] text-slate-500">
+      <p className="text-[11px] text-slate-500">
         Bấm mã để mở chi tiết: ma trận Q1–Q4 và lũy kế tới 20 năm, thác nước lợi nhuận, chất lượng & sức khoẻ, mùa vụ & ước tính cả năm, 3D/4D, so với ngành.
         {" "}{data.method.core} Tăng trưởng nền thấp / đổi dấu ghi bằng chữ; giới hạn −100% … +300%. {data.method.pit} {data.method.label}
         {data.evidence && <> Kiểm định đặt trước {data.evidence.prereg} (ngoài mẫu 2020–2026): ước tính tăng trưởng cả năm <b className="text-emerald-300">{data.evidence.nowcast.pass ? "ĐẠT → THĂM DÒ" : "KHÔNG ĐẠT"}</b> (IC {num(data.evidence.nowcast.ic, 3)}), nhưng dải P10–P90 hẹp hơn thực tế; SUE cốt lõi <b className="text-amber-300">{data.evidence.sueCore.pass ? "ĐẠT" : "KHÔNG ĐẠT"}</b> (giữ MÔ TẢ).</>}

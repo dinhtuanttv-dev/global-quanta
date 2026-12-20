@@ -23,15 +23,15 @@ const CHANGE_FIELD: Record<string, string> = { date: "ngày", ex: "GDKHQ", recor
 function Amount({ e, price }: { e: CorpEvent; price?: number }) {
   if (e.cat === "CASH" && e.cash) {
     const y = netYield(e, price);
-    return <span className="font-mono tabular-nums"><b className="text-emerald-300">{e.cash.toLocaleString("vi-VN")} đ</b>{y != null && <span className="ml-1 text-[10px] text-slate-400" title="Sau thuế 5%, theo giá hiện tại">{pctPlain(y, 2)}</span>}</span>;
+    return <span className="font-mono tabular-nums"><b className="text-emerald-300">{e.cash.toLocaleString("vi-VN")} đ</b>{y != null && <span className="ml-1 text-[11px] text-slate-400" title="Sau thuế 5%, theo giá hiện tại">{pctPlain(y, 2)}</span>}</span>;
   }
-  if (e.ratio && ["STOCK", "BONUS", "RIGHTS"].includes(e.cat)) return <span className="whitespace-nowrap font-mono text-cyan-200" title={e.cat === "RIGHTS" ? "Tỷ lệ quyền mua / phát hành (100:x)" : "Tỷ lệ cổ phiếu nhận thêm (100:x)"}><span className="font-sans text-[10px] text-slate-500">tỷ lệ </span>{e.ratio.toLocaleString("vi-VN")}%</span>;
+  if (e.ratio && ["STOCK", "BONUS", "RIGHTS"].includes(e.cat)) return <span className="whitespace-nowrap font-mono text-cyan-200" title={e.cat === "RIGHTS" ? "Tỷ lệ quyền mua / phát hành (100:x)" : "Tỷ lệ cổ phiếu nhận thêm (100:x)"}><span className="font-sans text-[11px] text-slate-500">tỷ lệ </span>{e.ratio.toLocaleString("vi-VN")}%</span>;
   return <span className="text-slate-600">—</span>;
 }
 
 function Dates({ e }: { e: CorpEvent }) {
   const parts = [e.record && `ĐKCC ${dmy(e.record).slice(0, 5)}`, e.pay && `trả ${dmy(e.pay)}`, e.meeting && e.cat !== "AGM" && `họp ${dmy(e.meeting)}`, e.end && ["RIGHTS", "CONVERT"].includes(e.cat) && `đến ${dmy(e.end)}`].filter(Boolean);
-  return <span className="text-[10.5px] text-slate-400">{parts.join(" · ") || "—"}</span>;
+  return <span className="text-[11px] text-slate-400">{parts.join(" · ") || "—"}</span>;
 }
 
 export default function EventsCalendar({ livePrices, onSelectTicker, pinned = [] }: { livePrices: Record<string, number>; onSelectTicker: (t: string) => void; pinned?: string[] }) {
@@ -71,7 +71,7 @@ export default function EventsCalendar({ livePrices, onSelectTicker, pinned = []
     <section className="tw-scope space-y-3" data-testid="ce-calendar">
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5" data-testid="ce-kpi">
         {[["GDKHQ cổ tức tiền · 30 ngày", kpi!.cash, ""], ["Cổ tức cổ phiếu / thưởng", kpi!.stock, ""], ["Họp ĐHCĐ · 30 ngày", kpi!.meet, ""], ["Lợi suất cao nhất (sau thuế)", kpi!.maxYield != null ? pctPlain(kpi!.maxYield, 2) : "—", "theo giá hiện tại"], ["Đổi / huỷ · 30 ngày", kpi!.changes, `${kpi!.news} sự kiện mới công bố`]].map(([l, v, s]) => (
-          <div key={String(l)} className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2 py-1.5"><p className="text-[10px] font-bold uppercase text-slate-500">{l}</p><p className="font-mono text-[15px] font-bold text-slate-100">{v}</p>{s && <p className="text-[10px] text-slate-500">{s}</p>}</div>
+          <div key={String(l)} className="rounded-md border border-white/[0.07] bg-white/[0.02] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">{l}</p><p className="font-mono text-[15px] font-bold text-slate-100">{v}</p>{s && <p className="text-[11px] text-slate-500">{s}</p>}</div>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Chế độ xem">
@@ -100,20 +100,20 @@ export default function EventsCalendar({ livePrices, onSelectTicker, pinned = []
       {view === "gantt" && <GanttView events={rows} from={day ?? (showPast ? addDays(today, -7) : today)} to={day ?? addDays(today, days)} today={today} onTicker={setDrawer} />}
       {view === "list" && <div className="overflow-x-auto rounded-lg border border-white/10" data-testid="ce-agenda">
         <table className="w-full min-w-[760px] text-[11px]">
-          <thead><tr className="border-b border-white/10 text-left text-[10px] uppercase text-slate-500"><th className="px-2 py-1.5">Mã</th><th className="px-2 py-1.5">Sự kiện</th><th className="px-2 py-1.5 text-right">Cổ tức · lợi suất</th><th className="px-2 py-1.5">Mốc khác</th><th className="px-2 py-1.5">Độ tin cậy</th></tr></thead>
+          <thead><tr className="border-b border-white/10 text-left text-[11px] uppercase text-slate-500"><th className="px-2 py-1.5">Mã</th><th className="px-2 py-1.5">Sự kiện</th><th className="px-2 py-1.5 text-right">Cổ tức · lợi suất</th><th className="px-2 py-1.5">Mốc khác</th><th className="px-2 py-1.5">Độ tin cậy</th></tr></thead>
           {byDay.map(({ date, events }) => {
             const td = tradingDaysBetween(today, date, cal);
             return (
               <tbody key={date} data-testid="ce-day">
-                <tr className="bg-white/[0.03]"><td colSpan={5} className="px-2 py-1 text-[10.5px] font-bold text-slate-300">{weekday(date)} {dmy(date)} <span className="font-normal text-slate-500">{date < today ? "· đã qua" : td === 0 ? "· hôm nay" : td != null ? `· còn ${td} phiên` : ""}</span></td></tr>
+                <tr className="bg-white/[0.03]"><td colSpan={5} className="px-2 py-1 text-[11px] font-bold text-slate-300">{weekday(date)} {dmy(date)} <span className="font-normal text-slate-500">{date < today ? "· đã qua" : td === 0 ? "· hôm nay" : td != null ? `· còn ${td} phiên` : ""}</span></td></tr>
                 {events.map((e) => (
                   <tr key={e.id} className={`border-b border-white/[0.04] ${date < today ? "opacity-60" : ""}`} data-testid="ce-row">
                     <td className="px-2 py-1"><button type="button" onClick={() => setDrawer(e.t)} className="font-mono font-bold text-cf-primary hover:text-q-accent-strong">{e.t}</button></td>
-                    <td className="px-2 py-1"><span className={`mr-1.5 rounded border px-1 text-[10px] ${GROUP_UI[e.group].cls}`}>{e.label}</span><span className="text-slate-300">{e.title}</span>
-                      {e.changed && <span className="ml-1 rounded border border-amber-400/50 px-1 text-[10px] text-amber-300" title="VNDirect ghi nhận đổi ngày">đổi từ {dmy(e.changed)}</span>}</td>
+                    <td className="px-2 py-1"><span className={`mr-1.5 rounded border px-1 text-[11px] ${GROUP_UI[e.group].cls}`}>{e.label}</span><span className="text-slate-300">{e.title}</span>
+                      {e.changed && <span className="ml-1 rounded border border-amber-400/50 px-1 text-[11px] text-amber-300" title="VNDirect ghi nhận đổi ngày">đổi từ {dmy(e.changed)}</span>}</td>
                     <td className="px-2 py-1 text-right"><Amount e={e} price={livePrices[e.t]} /></td>
                     <td className="px-2 py-1"><Dates e={e} /></td>
-                    <td className="whitespace-nowrap px-2 py-1">{e.check ? <span className={`rounded border px-1 text-[10px] ${TRUST[e.check.level].cls}`} title={`${TRUST[e.check.level].title}${e.check.source ? ` — ${dmy(e.check.source.date)}: ${e.check.source.title}` : ""}`}>{TRUST[e.check.level].t}</span> : <span className="text-[10px] text-slate-600">{e.disclosed ? `công bố ${dmy(e.disclosed).slice(0, 5)}` : ""}</span>}</td>
+                    <td className="whitespace-nowrap px-2 py-1">{e.check ? <span className={`rounded border px-1 text-[11px] ${TRUST[e.check.level].cls}`} title={`${TRUST[e.check.level].title}${e.check.source ? ` — ${dmy(e.check.source.date)}: ${e.check.source.title}` : ""}`}>{TRUST[e.check.level].t}</span> : <span className="text-[11px] text-slate-600">{e.disclosed ? `công bố ${dmy(e.disclosed).slice(0, 5)}` : ""}</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -134,7 +134,7 @@ export default function EventsCalendar({ livePrices, onSelectTicker, pinned = []
           ))}</ul>
         </details>
       )}
-      <p className="text-[10px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>Nguồn: sự kiện quyền VNDirect (làm mới 4 lần/ngày, cập nhật {dmy(data.fetchedAt)} {data.fetchedAt.slice(11, 16)} UTC), kiểm chéo với tin công bố của doanh nghiệp trên CafeF. Cổ tức thường chỉ được báo trước khoảng 2 tuần (trung vị 13 ngày) — sự kiện xa hơn sẽ có ở phần dự báo. ĐKCC của cổ tức tiền = phiên kế tiếp sau GDKHQ. Lợi suất sau thuế TNCN 5%, theo giá hiện tại.</p>
+      <p className="text-[11px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>Nguồn: sự kiện quyền VNDirect (làm mới 4 lần/ngày, cập nhật {dmy(data.fetchedAt)} {data.fetchedAt.slice(11, 16)} UTC), kiểm chéo với tin công bố của doanh nghiệp trên CafeF. Cổ tức thường chỉ được báo trước khoảng 2 tuần (trung vị 13 ngày) — sự kiện xa hơn sẽ có ở phần dự báo. ĐKCC của cổ tức tiền = phiên kế tiếp sau GDKHQ. Lợi suất sau thuế TNCN 5%, theo giá hiện tại.</p>
     </section>
   );
 }
