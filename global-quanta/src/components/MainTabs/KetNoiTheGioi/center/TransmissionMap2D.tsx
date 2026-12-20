@@ -5,6 +5,7 @@ import { getMarketGateway } from "../../../../config/marketGateway";
 import { createWorldClient } from "../../../../macro-center/src/world-client";
 import EvidenceTag from "../EvidenceTag";
 import { fmtPeriod, sectorPressure, splitByTier, transmissionEdges, type MatrixLike, type PulseLike, type TransEdge } from "./world2d";
+import { kSurface } from "../ui/worldUi";
 
 const W = 760, ROW = 30, TOP = 26, BOTTOM = 10, LX = 186, RX = 574;
 const UP = "#10B981", DOWN = "#F43F5E", FLAT = "#94a3b8";
@@ -46,7 +47,7 @@ export default function TransmissionMap2D() {
   const dim = (e: TransEdge) => focus && e.factor !== focus && e.sector !== focus;
 
   return (
-    <section className="rounded-xl p-3.5" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }} data-testid="trans-map">
+    <section className="kntg-card rounded-xl p-3.5" style={kSurface()} data-testid="trans-map">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>Bản đồ truyền dẫn: thế giới → ngành Việt Nam</h4>
@@ -55,7 +56,7 @@ export default function TransmissionMap2D() {
         <EvidenceTag kind="heuristic" title="Quan hệ thống kê tháng. Đa số là bậc C: chưa vượt hiệu chỉnh kiểm định bội. Cổng xác nhận đặt trước đang 0/12 cặp, nên bản đồ KHÔNG đi vào quyết định." />
       </div>
       {error && <p role="alert" className="mt-2 text-[11px]" style={{ color: "var(--negative)" }}>Không tải được ma trận: {error.message}</p>}
-      {!data && !error && <div className="mt-2 h-60 animate-pulse rounded-lg" style={{ background: "rgba(148,163,184,0.05)" }} aria-busy="true" />}
+      {!data && !error && <div className="mt-2 h-60 animate-pulse rounded-lg" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.05)" }} aria-busy="true" />}
       {data && split.exploratory.length > 0 && <label className="mt-2 flex items-center gap-1.5 text-[10.5px]" style={{ color: "var(--text-secondary)", cursor: "pointer" }}>
         <input type="checkbox" checked={showC} onChange={(e) => { setShowC(e.target.checked); setPicked(null); }} data-testid="trans-show-c" />
         Hiện thêm {split.exploratory.length} liên kết bậc C (thăm dò, chưa qua hiệu chỉnh kiểm định bội, không dùng để quyết định)
@@ -91,7 +92,7 @@ export default function TransmissionMap2D() {
           <span><i className="mr-1 inline-block h-0.5 w-4 align-middle" style={{ background: DOWN }} />Lịch sử: ngành cùng chiều giảm</span>
           <span>Nét liền: bậc A/B · Nét đứt: bậc C (thăm dò)</span><span>Dày hơn: |t| × |độ lệch| lớn hơn</span>
         </div>
-        {picked && <p className="mt-2 rounded-lg px-2.5 py-1.5 text-[10.5px]" role="status" data-testid="trans-detail" style={{ background: "rgba(148,163,184,0.06)", color: "var(--text-primary)" }}>
+        {picked && <p className="mt-2 rounded-lg px-2.5 py-1.5 text-[10.5px]" role="status" data-testid="trans-detail" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: "var(--text-primary)" }}>
           <b>{fName(picked.factor)} → {sName(picked.sector)}</b> · bậc {picked.tier} · β {signed(picked.beta, 2)} · t {signed(picked.t)} · trễ {picked.lag} tháng · yếu tố {signed(zOf(picked.factor))} σ (tháng {period}).{" "}
           <span style={muted}>Quan hệ lịch sử, không chứng minh nhân quả.</span>
         </p>}

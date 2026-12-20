@@ -15,6 +15,7 @@ const USER = /\/api\/(auth\/|market\/(watchlists|chart-state|elliott\/counts|ell
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? "✔" : "✖"} ${msg}`); if (!ok) fails.push(msg); };
 if (process.env.E2E_FAKE_SESSION !== "1") { console.error("Cần E2E_FAKE_SESSION=1."); process.exit(2); }
+const V2 = process.env.E2E_V2 === "1";
 const CONTROL = process.env.E2E_CONTROL === "1"; // đối chứng: mở Price Action thay vì Thời gian (cùng mã, cùng thao tác)
 const log = [];
 const mem = async () => { try { const h = (await (await fetch(`${GWH}/health`)).json()).memory ?? {}; const m = { rss: h.rssMb ?? null, heap: h.heapUsedMb ?? null }; if (m.rss != null) log.push({ t: Date.now(), ...m }); return m; } catch { return { rss: null, heap: null }; } };
@@ -28,6 +29,7 @@ const baseline = log.slice();
 console.log(`Gateway trước: RSS ${m0.rss} MB, heap ${m0.heap} MB`);
 const feat = await (await fetch(`${GWH}/api/market/features`)).json();
 check(feat.timeCenter === true, "Gateway báo timeCenter=true");
+if (V2) console.log("E2E_V2=1: ép timeCenterV2=true trong trình duyệt");
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -39,6 +41,10 @@ await ctx.route(GW, async (route) => {
   const req = route.request(), url = req.url();
   const cors = { "access-control-allow-origin": req.headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-allow-headers": req.headers()["access-control-request-headers"] ?? "authorization,content-type" };
   if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+  // E2E_V2=1: ép công tắc timeCenterV2 ở phía trình duyệt (Gateway production chưa bật) để thử giao diện nâng cấp trên dữ liệu thật.
+  if (V2 && /\/api\/market\/features(\?|$)/.test(url)) {
+    try { const r = await route.fetch({ headers: { ...req.headers(), origin: "https://dinhtuan-ck.vercel.app" } }); const j = await r.json(); return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ ...j, timeCenter: true, timeCenterV2: true }) }); } catch { /* rơi xuống nhánh dưới */ }
+  }
   if (USER.test(url) || req.method() !== "GET") return route.fulfill({ status: 404, headers: { ...cors, "content-type": "application/json" }, body: "{}" });
   gwReq++;
   try {
@@ -73,6 +79,16 @@ for (const [i, T] of TICKERS.entries()) {
   await p.waitForTimeout(4000);
   const m1 = await sample();
   console.log(`  Gateway sau khi mở: RSS ${m1.rss} MB, heap ${m1.heap} MB; ${gwReq - before} yêu cầu Gateway`);
+  console.log(`  phiên bản giao diện: ${(await p.locator("[data-testid=time-center-panel]").first().getAttribute("data-time-version")) ?? "1"}`);
+  if (V2) {
+    check(await p.locator('[data-time-version="2"]').count() === 1, "giao diện v2 đang hiển thị");
+    check(await p.locator('[data-testid="time-v2-nav"]').count() === 1, "có thanh neo A–H");
+    const hm = await p.locator('[data-testid="time-v2-heatmap"]').count();
+    console.log(`  heatmap tháng × năm: ${hm ? "có" : "chưa có (chuỗi dài chưa qua đối chiếu / chưa tải)"}`);
+    check(hm === 1, "heatmap tháng × năm hiện (đã có chuỗi dài)");
+    const ans = (await p.locator('[data-testid="time-block-a"]').innerText()).replace(/\s+/g, " ").slice(0, 600);
+    console.log(`  khối A: ${ans}`);
+  }
   for (const b of "abcdefgh") check(await p.locator(`[data-testid="time-block-${b}"]`).count() === 1, `khối ${b.toUpperCase()} có mặt`);
   check((await p.locator('[data-testid="backtest-panel"]').count()) === 0, "không có backtest-panel");
   const txt = (await p.locator('[data-testid="time-center-panel"]').innerText()).replace(/\s+/g, " ");

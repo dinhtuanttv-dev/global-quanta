@@ -1,26 +1,35 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
+
 import { getMarketGateway } from "../../../../config/marketGateway";
 import { useCorpEventsTicker } from "../../../../hooks/useCorpEvents";
 import { useKqkdCalendar } from "../../../../hooks/useKqkd";
-import type { ElliottHistory } from "../../../../hooks/useElliottHistory";
-import type { TaSeries } from "../../../../hooks/useTaSeries";
+
+import {
+  useElliottHistory,
+  type ElliottHistory,
+} from "../../../../hooks/useElliottHistory";
+
+import type {
+  TaSeries,
+  SeriesProvenance,
+} from "../../../../hooks/useTaSeries";
+
 import { fetchGatewayHolidays } from "../../../../lib/cotuc/vn-trading-calendar";
 import { isIndexTicker } from "../../../../lib/price-action/market";
+
 import {
   buildTimeCenter,
-  calendarTime,
   closeTimestamp,
-  convergeTime,
-  sessionTime,
-  summary,
-  technicalMarks,
+  liveEventSnapshots,
+  refreshTimeCenter,
   validDate,
   vnClock,
   type CalendarSnapshot,
   type EventSnapshot,
   type InputBar,
+  type SourceSnapshot,
   type TimeCenterInput,
   type TimeCenterModel,
 } from "../../../../lib/time-center";
@@ -42,18 +51,32 @@ export interface TimeCenterProps {
   error?: string | null;
   flowPressure?: boolean;
 
-  /**
-   * Chỉ cấp khi có bản lưu đúng thời điểm hoặc lịch sử sàn được xác minh.
-   * Không lấy dữ liệu hiện tại để giả lập một bản lưu quá khứ.
-   */
+  v2?: boolean;
+  benchmarkBars?: readonly InputBar[] | null;
+  benchmarkProvenance?: SeriesProvenance | null;
+  onJump?: (date: string) => void;
+  canJump?: (date: string) => boolean;
+
   archive?: Pick<
     TimeCenterInput,
     | "calendar"
     | "eventSnapshots"
+    | "sourceSnapshots"
     | "exchangeHistory"
     | "halts"
+    | "haltCoverage"
     | "pointInTimePrices"
+    | "longDaily"
+    | "longProvenance"
+    | "benchmarkDaily"
+    | "benchmarkProvenance"
   >;
+}
+
+export interface TimeHistoryState {
+  history: ElliottHistory | null;
+  loading: boolean;
+  warning: string | null;
 }
 
 export interface TimeCenterResult {
@@ -65,6 +88,14 @@ export interface TimeCenterResult {
   eventsLoading: boolean;
   eventsWarning: string | null;
   history: ElliottHistory | null;
+
+  longLoading?: boolean;
+  longWarning?: string | null;
+  corporateLoading?: boolean;
+  earningsLoading?: boolean;
+  corporateError?: boolean;
+  earningsError?: boolean;
+  retry?: () => void;
 }
 
 interface Calculation {
@@ -82,7 +113,287 @@ const CALENDAR_OPTIONS = {
 const CALCULATION_ERROR =
   "Không tính được dữ liệu thời gian. Có thể thử lại sau khi làm mới chuỗi giá.";
 
-function useCalculation(job: TimeCenterInput | null) {
+const WORKER_ERROR =
+  "Không khởi động được bộ tính nền. Hãy thử lại hoặc kiểm tra quyền chạy worker của trình duyệt.";
+
+function validHistory(
+  history: ElliottHistory | null | undefined,
+  ticker: string,
+): history is ElliottHistory {
+  return Boolean(
+    history &&
+    typeof history.symbol === "string" &&
+    history.symbol.trim().toUpperCase() === ticker &&
+    history.tf === "D" &&
+    !history.stale &&
+    Array.isArray(history.bars) &&
+    history.bars.length,
+  );
+}
+
+/**
+ * Chỉ mount hook này từ nhánh V2ActiveTimeCenter.
+ * Nhánh v1 không đăng ký thêm hook Elliott, kể cả với khóa null.
+ */
+export function useTimeHistory(props: TimeCenterProps): TimeHistoryState {
+  const ticker = props.ticker.trim().toUpperCase();
+
+  const enabled =
+    props.v2 === true &&
+    props.active &&
+    !props.loading &&
+    !props.error &&
+    props.replayDate == null &&
+    props.seriesTicker.trim().toUpperCase() === ticker &&
+    /^[A-Z0-9]{2,12}$/.test(ticker) &&
+    Number.isFinite(props.now) &&
+    getMarketGateway().enabled;
+
+  const supplied = validHistory(props.history, ticker)
+    ? props.history
+    : null;
+
+  // Hook và URL giống hệt Wyckoff Pro.
+  // Nếu đã có D hợp lệ thì sử dụng ngay, không đăng ký fetcher thứ hai.
+  const query = useElliottHistory(
+    enabled && !supplied ? ticker : null,
+    "D",
+  );
+
+  if (!enabled) {
+    return { history: null, loading: false, warning: null };
+  }
+
+  if (supplied) {
+    return { history: supplied, loading: false, warning: null };
+  }
+
+  const history = validHistory(query.data, ticker) ? query.data : null;
+
+  return {
+    history,
+    loading: !history && query.isLoading,
+    warning: query.error
+      ? "Không tải được lịch sử dài. Đang dùng chuỗi TA của biểu đồ."
+      : query.data && !history
+        ? "Lịch sử dài sai mã, sai khung, đã cũ hoặc không có nến."
+        : null,
+  };
+}
+
+export interface CalendarRange {
+  from: string;
+  to: string;
+}
+
+export function calendarRanges(
+  startYear: number,
+  endYear: number,
+): CalendarRange[] {
+  if (
+    !Number.isInteger(startYear) ||
+    !Number.isInteger(endYear) ||
+    startYear < 1900 ||
+    endYear > 2200 ||
+    startYear > endYear
+  ) return [];
+
+  const result: CalendarRange[] = [];
+
+  for (let end = endYear; end >= startYear; end -= 6) {
+    result.push({
+      from: `${Math.max(startYear, end - 5)}-01-01`,
+      to: `${end}-12-31`,
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Gateway chấp nhận tối đa sáu năm mỗi yêu cầu.
+ * Các đoạn được lấy từ năm gần nhất trở về trước.
+ * Chỉ công bố khoảng liên tục thực sự nhận đủ.
+ */
+export async function loadTimeCalendar(
+  baseUrl: string,
+  startYear: number,
+  endYear: number,
+): Promise<CalendarSnapshot> {
+  const ranges = calendarRanges(startYear, endYear);
+
+  if (!ranges.length) {
+    throw new Error("Khoảng lịch giao dịch không hợp lệ.");
+  }
+
+  const results = await Promise.all(
+    ranges.map(async range => {
+      try {
+        const data = await fetchGatewayHolidays(
+          baseUrl,
+          range.from,
+          range.to,
+        );
+
+        if (
+          !data ||
+          data.from !== range.from ||
+          data.to !== range.to ||
+          !(data.holidays instanceof Set)
+        ) return null;
+
+        return data;
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  const holidays = new Set<string>();
+  let from = "";
+  let to = "";
+
+  for (const result of results) {
+    if (!result) break;
+
+    if (!to) to = result.to;
+
+    from = result.from;
+
+    for (const date of result.holidays) {
+      if (validDate(date) && date >= result.from && date <= result.to) {
+        holidays.add(date);
+      }
+    }
+  }
+
+  if (!from || !to) {
+    throw new Error("Chưa nhận được lịch giao dịch Gateway.");
+  }
+
+  const knownAt = Date.now();
+
+  return {
+    from,
+    to,
+    holidays,
+    knownAt,
+    version: `gateway-${from}-${to}-${knownAt}`,
+  };
+}
+
+function closedAnchor(
+  now: number,
+  calendar: CalendarSnapshot | null | undefined,
+): number {
+  const clock = vnClock(now);
+
+  const boundary = clock.minute >= 915
+    ? closeTimestamp(clock.date)
+    : Date.parse(`${clock.date}T00:00:00+07:00`);
+
+  return Math.max(boundary, calendar?.knownAt ?? 0);
+}
+
+function markLastPartial(
+  bars: readonly InputBar[],
+  partial: boolean,
+): readonly InputBar[] {
+  if (!partial || !bars.length) return bars;
+
+  return [
+    ...bars.slice(0, -1),
+    { ...bars[bars.length - 1], partial: true },
+  ];
+}
+
+/**
+ * Khóa theo nội dung, giữ cả sửa giá ở giữa chuỗi.
+ * Không tuần tự hóa trường ngoài hợp đồng InputBar.
+ * Giá đang chạy không làm đổi khóa trước mốc đóng nến.
+ */
+export function closedBarsKey(
+  bars: readonly InputBar[],
+  observedAt: number,
+): string {
+  const clock = vnClock(observedAt);
+  const parts: string[] = [];
+
+  for (const bar of bars) {
+    if (
+      bar.knownAt !== undefined &&
+      (!Number.isFinite(bar.knownAt) || bar.knownAt > observedAt)
+    ) continue;
+
+    if (
+      validDate(bar.date) &&
+      (
+        bar.date > clock.date ||
+        (bar.date === clock.date && clock.minute < 915)
+      )
+    ) continue;
+
+    if (bar.partial || bar.complete === false) {
+      parts.push(JSON.stringify([bar.date, "incomplete"]));
+      continue;
+    }
+
+    parts.push(JSON.stringify([
+      bar.date,
+      String(bar.open),
+      String(bar.high),
+      String(bar.low),
+      String(bar.close),
+      String(bar.volume),
+      bar.exchange ?? null,
+      bar.knownAt ?? null,
+    ]));
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * Giữ tham chiếu nếu nội dung đầu vào có ý nghĩa tính toán không đổi.
+ * Lưu một phiên bản duy nhất cho mỗi hook.
+ */
+function useClosedBars(
+  source: readonly InputBar[] | undefined,
+  observedAt: number,
+  stable: boolean,
+): readonly InputBar[] | undefined {
+  const key = useMemo(
+    () => stable && source
+      ? closedBarsKey(source, observedAt)
+      : null,
+    [source, observedAt, stable],
+  );
+
+  const memo = useRef<{
+    key: string;
+    bars: readonly InputBar[];
+  } | null>(null);
+
+  const previous = memo.current;
+
+  const selected = stable && source && key !== null &&
+    previous?.key === key
+    ? previous.bars
+    : source;
+
+  useEffect(() => {
+    memo.current = stable && selected && key !== null
+      ? { key, bars: selected }
+      : null;
+  }, [key, selected, stable]);
+
+  return selected;
+}
+
+function useCalculation(
+  job: TimeCenterInput | null,
+  attempt: number,
+) {
   const [answer, setAnswer] = useState<Calculation | null>(null);
 
   useEffect(() => {
@@ -93,19 +404,30 @@ function useCalculation(job: TimeCenterInput | null) {
 
     const request = job;
     let alive = true;
+    let settled = false;
     let worker: Worker | undefined;
     let timer: number | undefined;
-    let settled = false;
 
-    function complete(model: TimeCenterModel | null) {
+    function complete(
+      model: TimeCenterModel | null,
+      reason = CALCULATION_ERROR,
+    ) {
       if (!alive || settled) return;
+
       settled = true;
       worker?.terminate();
 
+      const matches = Boolean(
+        model &&
+        model.context.ticker === request.ticker &&
+        model.context.observedAt === request.observedAt &&
+        Boolean(model.v2) === (request.v2 === true),
+      );
+
       setAnswer(
-        model
+        model && matches
           ? { job: request, model }
-          : { job: request, error: CALCULATION_ERROR },
+          : { job: request, error: reason },
       );
     }
 
@@ -114,8 +436,12 @@ function useCalculation(job: TimeCenterInput | null) {
 
       if (!alive || settled || timer !== undefined) return;
 
-      // Dự phòng khi trình duyệt không hỗ trợ module worker.
-      // Chờ một lượt để trạng thái tải có thể được hiển thị.
+      // V2 không chạy phân tích chuỗi dài trên main thread.
+      if (request.v2) {
+        complete(null, WORKER_ERROR);
+        return;
+      }
+
       timer = window.setTimeout(() => {
         if (!alive || settled) return;
 
@@ -152,33 +478,36 @@ function useCalculation(job: TimeCenterInput | null) {
       alive = false;
       worker?.terminate();
 
-      if (timer !== undefined) {
-        window.clearTimeout(timer);
-      }
+      if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [job]);
+  }, [job, attempt]);
 
-  // Không hiển thị kết quả của mã hoặc mốc hồi phát vừa rời đi.
   return answer?.job === job ? answer : null;
 }
 
-function closedAnchor(
-  now: number,
-  calendar: CalendarSnapshot | null | undefined,
+function firstYear(
+  series: readonly InputBar[] | undefined,
+  fallback: number,
 ): number {
-  const clock = vnClock(now);
+  let year = fallback;
 
-  // Phần nặng chỉ cần thay đổi khi đổi ngày hoặc qua giờ đóng nến.
-  const boundary = clock.minute >= 915
-    ? closeTimestamp(clock.date)
-    : Date.parse(`${clock.date}T00:00:00+07:00`);
+  for (const bar of series ?? []) {
+    if (!validDate(bar.date)) continue;
 
-  return Math.max(boundary, calendar?.knownAt ?? 0);
+    const y = Number(bar.date.slice(0, 4));
+
+    if (y >= 1990 && y < year) year = y;
+  }
+
+  return year;
 }
+
+const EMPTY_SOURCES: readonly SourceSnapshot[] = [];
 
 export function useTimeCenter(
   props: TimeCenterProps,
   purchaseDate: string,
+  long?: TimeHistoryState,
 ): TimeCenterResult {
   const {
     active,
@@ -189,11 +518,11 @@ export function useTimeCenter(
     archive,
     replayDate,
     provenance,
-    history,
     loading,
     error,
   } = props;
 
+  const v2 = props.v2 === true;
   const ticker = props.ticker.trim().toUpperCase();
 
   const replay = replayDate != null;
@@ -201,14 +530,13 @@ export function useTimeCenter(
 
   const isIndex = props.isIndex === true || isIndexTicker(ticker);
 
-  const validNow = Number.isFinite(props.now) &&
+  const validNow =
+    Number.isFinite(props.now) &&
     Number.isFinite(new Date(props.now).getTime());
 
   const now = replay && replayValid
     ? closeTimestamp(replayDate)
-    : validNow
-      ? props.now
-      : 0;
+    : validNow ? props.now : 0;
 
   const matches = seriesTicker.trim().toUpperCase() === ticker;
 
@@ -229,37 +557,55 @@ export function useTimeCenter(
 
   const year = Number(vnClock(now).date.slice(0, 4));
 
+  const historyCandidate = v2 ? long?.history : props.history;
+
+  const historyForTicker =
+    !replay && validHistory(historyCandidate, ticker)
+      ? historyCandidate
+      : null;
+
+  const rawLong = !v2
+    ? undefined
+    : replay
+      ? archive?.longDaily
+      : historyForTicker?.bars;
+
+  const rawBenchmark = !v2 || isIndex
+    ? undefined
+    : replay
+      ? archive?.benchmarkDaily
+      : props.benchmarkBars ?? undefined;
+
+  const startYear = useMemo(
+    () => v2
+      ? firstYear(
+          rawLong,
+          firstYear(dailyBars, firstYear(rawBenchmark, year - 4)),
+        )
+      : year - 4,
+    [v2, rawLong, dailyBars, rawBenchmark, year],
+  );
+
+  const waitingLong = v2 && remote && Boolean(long?.loading);
+
   const holidays = useSWR<CalendarSnapshot>(
-    remote
-      ? ["time-center-calendar-v1", gateway.baseUrl, year]
+    remote && !waitingLong
+      ? v2
+        ? ["time-center-calendar-v2", gateway.baseUrl, startYear, year + 1]
+        : ["time-center-calendar-v1", gateway.baseUrl, year]
       : null,
-    async () => {
-      // Gateway cho phép tối đa 6 năm.
-      const calendar = await fetchGatewayHolidays(
-        gateway.baseUrl,
-        `${year - 4}-01-01`,
-        `${year + 1}-12-31`,
-      );
 
-      if (!calendar) {
-        throw new Error("Chưa nhận được lịch giao dịch Gateway.");
-      }
+    async () => loadTimeCalendar(
+      gateway.baseUrl,
+      startYear,
+      year + 1,
+    ),
 
-      const knownAt = Date.now();
-
-      return {
-        ...calendar,
-        knownAt,
-        version: `gateway-${calendar.from}-${calendar.to}-${knownAt}`,
-      };
-    },
     CALENDAR_OPTIONS,
   );
 
   const corp = useCorpEventsTicker(company ? ticker : null);
 
-  // Hook hiện tại chỉ trả data. Đọc trạng thái từ chính khóa SWR
-  // đã có, không đăng ký thêm fetcher.
   const corpStatus = useSWR(
     company ? `corp-events:${ticker}` : null,
     null,
@@ -268,8 +614,49 @@ export function useTimeCenter(
   const kqkd = useKqkdCalendar(company);
   const earnings = kqkd.data;
 
+  // Ép hai nguồn có thời điểm nhận riêng.
+  const corporateSource = useMemo(() => {
+    if (
+      !v2 ||
+      !company ||
+      !corp ||
+      corp.ticker.trim().toUpperCase() !== ticker ||
+      !Array.isArray(corp.events)
+    ) return EMPTY_SOURCES;
+
+    return liveEventSnapshots({
+      ticker,
+      corporate: {
+        ticker: corp.ticker,
+        events: corp.events,
+        receivedAt: Date.now(),
+      },
+    });
+  }, [v2, company, corp, ticker]);
+
+  const earningsSource = useMemo(() => {
+    if (!v2 || !company || !earnings) return EMPTY_SOURCES;
+
+    return liveEventSnapshots({
+      ticker,
+      earnings: {
+        data: earnings,
+        receivedAt: Date.now(),
+      },
+    });
+  }, [v2, company, earnings, ticker]);
+
+  const sources = useMemo<readonly SourceSnapshot[]>(
+    () => replay
+      ? archive?.sourceSnapshots ?? EMPTY_SOURCES
+      : [...corporateSource, ...earningsSource],
+    [replay, archive?.sourceSnapshots, corporateSource, earningsSource],
+  );
+
+  // Hợp đồng snapshot chung của v1 được giữ nguyên.
   const snapshot = useMemo<EventSnapshot | null>(() => {
     if (
+      v2 ||
       !company ||
       corp?.ticker !== ticker ||
       !Array.isArray(corp.events) ||
@@ -277,13 +664,8 @@ export function useTimeCenter(
       !earnings.next?.quarter ||
       !Array.isArray(earnings.current.rows) ||
       !Array.isArray(earnings.next.rows)
-    ) {
-      return null;
-    }
+    ) return null;
 
-    // CLAUDE-KIỂM: Hai API chưa có mã phiên bản snapshot chung.
-    // knownAt là lúc giao diện đã nhận đủ hai nguồn.
-    // Không đánh dấu snapshot này là archived.
     return {
       ticker,
       knownAt: Date.now(),
@@ -317,7 +699,7 @@ export function useTimeCenter(
           })),
       ),
     };
-  }, [company, ticker, corp, earnings]);
+  }, [v2, company, ticker, corp, earnings]);
 
   const calendar = replay ? archive?.calendar : holidays.data;
 
@@ -327,6 +709,7 @@ export function useTimeCenter(
         now,
         calendar?.knownAt ?? 0,
         snapshot?.knownAt ?? 0,
+        ...sources.map(source => source.knownAt),
       );
 
   const anchor = replay
@@ -335,25 +718,38 @@ export function useTimeCenter(
 
   const partialToday = Boolean(provenance?.partialToday);
 
-  const bars = useMemo<readonly InputBar[]>(() => {
-    if (!enabled) return [];
+  const inputBars = useMemo(
+    () => markLastPartial(dailyBars, partialToday),
+    [dailyBars, partialToday],
+  );
 
-    if (!partialToday || dailyBars.length === 0) {
-      return dailyBars;
-    }
+  const inputBenchmark = useMemo(() => {
+    if (!rawBenchmark) return undefined;
 
-    // Gateway thêm nến partial ở cuối chuỗi.
-    // Không thay đổi đối tượng mà SWR và chart đang dùng chung.
-    const last = dailyBars[dailyBars.length - 1];
+    return markLastPartial(
+      rawBenchmark,
+      !replay && Boolean(props.benchmarkProvenance?.partialToday),
+    );
+  }, [rawBenchmark, replay, props.benchmarkProvenance?.partialToday]);
 
-    return [
-      ...dailyBars.slice(0, -1),
-      { ...last, partial: true },
-    ];
-  }, [enabled, dailyBars, partialToday]);
+  const bars = useClosedBars(inputBars, anchor, v2);
+  const longDaily = useClosedBars(rawLong, anchor, v2);
+  const benchmarkDaily = useClosedBars(inputBenchmark, anchor, v2);
+
+  const benchmarkStale =
+    !replay && props.benchmarkProvenance?.isStale === true;
+
+  const waitingCalendar = Boolean(
+    v2 && remote && !calendar && holidays.isLoading,
+  );
 
   const job = useMemo<TimeCenterInput | null>(() => {
-    if (!enabled) return null;
+    if (
+      !enabled ||
+      !bars ||
+      waitingLong ||
+      waitingCalendar
+    ) return null;
 
     return {
       ticker,
@@ -367,17 +763,40 @@ export function useTimeCenter(
       calendar: calendar ?? null,
       exchangeHistory: archive?.exchangeHistory,
       halts: archive?.halts,
-      pointInTimePrices: replay &&
-        archive?.pointInTimePrices === true,
+      pointInTimePrices: replay && archive?.pointInTimePrices === true,
 
-      // Không đưa snapshot sự kiện và ngày mua vào worker.
-      // Hai phần này được ghép độc lập bên dưới.
+      ...(v2 ? {
+        v2: true,
+
+        longDaily,
+
+        longProvenance: replay
+          ? archive?.longProvenance
+          : longDaily
+            ? { ticker, tf: "D" as const, stale: false }
+            : undefined,
+
+        benchmarkDaily,
+
+        benchmarkProvenance: replay
+          ? archive?.benchmarkProvenance
+          : benchmarkDaily
+            ? {
+                ticker: "VNINDEX" as const,
+                stale: benchmarkStale,
+              }
+            : undefined,
+
+        haltCoverage: archive?.haltCoverage,
+      } : {}),
     };
   }, [
     enabled,
+    bars,
+    waitingLong,
+    waitingCalendar,
     ticker,
     seriesTicker,
-    bars,
     anchor,
     priceBasis,
     replay,
@@ -387,56 +806,40 @@ export function useTimeCenter(
     archive?.exchangeHistory,
     archive?.halts,
     archive?.pointInTimePrices,
+    archive?.longProvenance,
+    archive?.benchmarkProvenance,
+    archive?.haltCoverage,
+    v2,
+    longDaily,
+    benchmarkDaily,
+    benchmarkStale,
   ]);
 
-  const calculation = useCalculation(job);
+  const [attempt, setAttempt] = useState(0);
+
+  const calculation = useCalculation(job, attempt);
   const base = calculation?.model;
 
   const assembled = useMemo<{
     model: TimeCenterModel | null;
     error: string | null;
   }>(() => {
-    if (!base || !enabled) {
-      return { model: null, error: null };
-    }
+    if (!base || !enabled) return { model: null, error: null };
 
     try {
-      const clock = vnClock(observedAt);
-
-      const context = {
-        ...base.context,
-        observedAt,
-        observedAtVN: clock.iso,
-        minuteVN: clock.minute,
-      };
-
-      // Chỉ tính lại các khối nhẹ khi đồng hồ, sự kiện hoặc ngày mua đổi.
-      const session = sessionTime(context);
-
-      const calendarResult = calendarTime(context, {
-        purchaseDate: purchaseDate || null,
-        eventSnapshots: replay
-          ? archive?.eventSnapshots
-          : snapshot
-            ? [snapshot]
-            : [],
-      });
-
-      const convergence = convergeTime(context, [
-        ...technicalMarks(context, base.structure, base.stage),
-        ...calendarResult.marks,
-      ]);
-
-      const next = {
-        ...base,
-        context,
-        calendar: calendarResult,
-        session,
-        convergence,
-      };
-
       return {
-        model: { ...next, summary: summary(next) },
+        model: refreshTimeCenter(base, {
+          observedAt,
+          purchaseDate: purchaseDate || null,
+
+          eventSnapshots: replay
+            ? archive?.eventSnapshots
+            : snapshot ? [snapshot] : [],
+
+          sourceSnapshots: v2 ? sources : undefined,
+          halts: archive?.halts,
+          haltCoverage: archive?.haltCoverage,
+        }),
         error: null,
       };
     } catch {
@@ -452,17 +855,12 @@ export function useTimeCenter(
     purchaseDate,
     replay,
     archive?.eventSnapshots,
+    archive?.halts,
+    archive?.haltCoverage,
     snapshot,
+    sources,
+    v2,
   ]);
-
-  const historyForTicker =
-    !replay &&
-    history?.symbol?.toUpperCase() === ticker &&
-    history.tf === "D" &&
-    !history.stale &&
-    Array.isArray(history.bars)
-      ? history
-      : null;
 
   let inputError: string | null = null;
 
@@ -475,44 +873,98 @@ export function useTimeCenter(
     }
   }
 
-  const eventsLoading = Boolean(
+  const corporateLoading = Boolean(
     company &&
-    !snapshot &&
+    !corporateSource.length &&
     !corpStatus.error &&
-    !kqkd.error &&
-    (corpStatus.isLoading || kqkd.isLoading),
+    corpStatus.isLoading,
   );
+
+  const earningsLoading = Boolean(
+    company &&
+    !earningsSource.length &&
+    !kqkd.error &&
+    kqkd.isLoading,
+  );
+
+  const eventsLoading = v2
+    ? corporateLoading || earningsLoading
+    : Boolean(
+        company &&
+        !snapshot &&
+        !corpStatus.error &&
+        !kqkd.error &&
+        (corpStatus.isLoading || kqkd.isLoading),
+      );
 
   let eventsWarning: string | null = null;
 
   if (enabled && !isIndex) {
-    if (replay && !archive?.eventSnapshots?.length) {
+    if (
+      replay &&
+      !archive?.eventSnapshots?.length &&
+      !(v2 && archive?.sourceSnapshots?.length)
+    ) {
       eventsWarning = "Chưa có bản lưu sự kiện tại thời điểm hồi phát.";
     } else if (!replay && !gateway.enabled) {
       eventsWarning = "Gateway đang tắt. Chưa có lịch doanh nghiệp.";
-    } else if (company && (corpStatus.error || kqkd.error)) {
+    } else if (!v2 && company && (corpStatus.error || kqkd.error)) {
       eventsWarning = snapshot
         ? "Không làm mới được lịch. Đang hiển thị bản đã nhận."
         : "Chưa nhận đủ lịch quyền và lịch KQKD.";
-    } else if (company && !snapshot && !eventsLoading) {
+    } else if (!v2 && company && !snapshot && !eventsLoading) {
       eventsWarning = "Chưa có bản lịch đầy đủ của mã.";
     }
   }
 
+  let calendarWarning: string | null = null;
+
+  if (enabled && !calendar && !holidays.isLoading && !waitingLong) {
+    calendarWarning =
+      "Đang dùng lịch theo quy tắc Việt Nam. Ngày nghỉ nối có thể chưa đầy đủ.";
+  } else if (
+    v2 &&
+    calendar &&
+    (calendar.from > `${startYear}-01-01` ||
+      calendar.to < `${year}-12-31`)
+  ) {
+    calendarWarning =
+      `Lịch Gateway chỉ phủ ${calendar.from} đến ${calendar.to}. ` +
+      "Các khoảng ngoài phạm vi dùng quy tắc ước tính.";
+  }
+
   return {
     model: assembled.model,
+
     loading: active && !inputError &&
       (Boolean(loading) || (enabled && !calculation)),
+
     error: inputError ??
       calculation?.error ??
       assembled.error ??
       null,
+
     calendarLoading: remote && holidays.isLoading,
-    calendarWarning: enabled && !calendar && !holidays.isLoading
-      ? "Đang dùng lịch theo quy tắc Việt Nam. Ngày nghỉ nối có thể chưa đầy đủ."
-      : null,
+    calendarWarning,
+
     eventsLoading,
     eventsWarning,
+
     history: historyForTicker,
+
+    longLoading: waitingLong,
+    longWarning: v2 ? long?.warning ?? null : null,
+
+    corporateLoading,
+    earningsLoading,
+
+    corporateError: Boolean(company && corpStatus.error),
+    earningsError: Boolean(company && kqkd.error),
+
+    retry: () => {
+      if (holidays.error) void holidays.mutate();
+
+      setAttempt(value => value + 1);
+    },
   };
 }

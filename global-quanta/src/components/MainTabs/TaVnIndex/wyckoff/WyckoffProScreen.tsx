@@ -101,7 +101,7 @@ export function WyProFilterBar({ f, onChange, count }: { f: WyProFilter; onChang
   );
 }
 
-function FrameBlock({ name, fr }: { name: string; fr: WyScreenFrame | null }) {
+export function FrameBlock({ name, fr }: { name: string; fr: WyScreenFrame | null }) {
   if (!fr) return <p className="text-[10px] text-slate-500">{name}: không có cấu trúc đang hoạt động hoặc vừa kết thúc.</p>;
   return (
     <div className="text-[10px] text-slate-300 space-y-0.5">

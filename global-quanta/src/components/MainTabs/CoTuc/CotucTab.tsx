@@ -18,7 +18,7 @@ const COTUC_ICONS: Record<CotucGroup | SubView, ReactNode> = {
   screener: <ListFilter />, "calendar-v3": <CalendarDays />, "timing-v3": <Compass />, ranking: <Target />,
 };
 import {
-  DIVIDEND_STOCKS, getTradePhase,
+  DIVIDEND_STOCKS, getTradePhase, yieldAverage,
   detectRiskFlags, riskDataReady, PRICE_TREND_LABEL, filterAndSortStocks, getDaysUntil,
   fmtVND, fmtPct, DEFAULT_FILTER, explainFilter, UPCOMING_WINDOW_DAYS, PE_NO_LIMIT, fieldStatus, fieldValue, filterDetail, missingSummary,
   type DividendFilter, type DividendStock,
@@ -58,7 +58,7 @@ import { DividendScreenerTable, type SortField } from "./screener/DividendScreen
 import { useAppStore } from "../../../store/useAppStore";
 
 /** BL6 — nguồn dữ liệu Bộ lọc (trước là đoạn chú thích "Về dữ liệu"; từ U4 28/11 là chú thích rê chuột của nhãn nguồn). */
-const DATA_NOTE = "Về dữ liệu: ngày GDKHQ/ĐHCĐ, KQKD theo quý, giá, P/E, ROE, Nợ/Vốn chủ sở hữu, RSI, tỷ lệ chi trả, tăng trưởng LNST, xu hướng giá (MA50 / MA200) và hạng mô hình nhân tố FM-v1 đều là dữ liệu thật (VNDirect, SSI qua Gateway). Hạng FM-v1 là MÔ TẢ: kiểm định đặt trước chưa đạt đủ tiêu chí. F-Score tính được 6/9 tiêu chí Piotroski. Bộ lọc không còn số liệu mẫu: trường chưa có dữ liệu thật được ghi rõ và tách riêng khi lọc.";
+const DATA_NOTE = "Về dữ liệu: ngày GDKHQ/ĐHCĐ, KQKD theo quý, giá, P/E, ROE, Nợ/Vốn chủ sở hữu, RSI, tỷ lệ chi trả, tăng trưởng LNST, xu hướng giá (MA50 / MA200) và hạng mô hình nhân tố FM-v1 đều là dữ liệu thật (VNDirect, SSI qua Gateway). Hạng FM-v1 là MÔ TẢ: kiểm định đặt trước chưa đạt đủ tiêu chí. F-Score là số tiêu chí Piotroski đạt trên số tiêu chí tính được (cần ít nhất 7/9; thiếu dữ liệu thì mẫu số nhỏ hơn 9). Bộ lọc không còn số liệu mẫu: trường chưa có dữ liệu thật được ghi rõ và tách riêng khi lọc.";
 
 // ============================================================
 // BADGE COMPONENTS
@@ -180,8 +180,8 @@ function StockModal({ s, onClose, realRs, livePrice }: {
                 {([
                   ["P/E", fieldValue(s, "pe") !== null ? s.pe.toFixed(1) + "x" : fieldStatus(s, "pe") === "LOSS" ? "lỗ (EPS ≤ 0)" : null],
                   ["ROE", fieldValue(s, "roe") !== null ? fmtPct(s.roe) : null],
-                  ["Tăng trưởng LNST 12T", fieldValue(s, "growth") !== null ? (s.growth > 0 ? "+" : "") + s.growth.toFixed(1) + "%" : null],
-                  ["F-Score", fieldValue(s, "fscore") !== null ? s.fscore + "/9" : fieldStatus(s, "fscore") === "NA" ? "không áp dụng" : null],
+                  ["Tăng trưởng LNST 12T", fieldValue(s, "growth") !== null ? (s.growth > 0 ? "+" : "") + s.growth.toFixed(1) + "%" : fieldStatus(s, "growth") === "LOSS" ? "lỗ 12 tháng (tăng trưởng âm)" : null],
+                  ["F-Score", fieldValue(s, "fscore") !== null ? `${s.fscore}/${s.fscoreOf ?? 9}` : fieldStatus(s, "fscore") === "NA" ? "không áp dụng" : null],
                   ["Tỷ lệ chi trả", fieldValue(s, "payout") !== null ? fmtPct(s.payoutRatio) : null],
                   ["Nợ / VCSH", fieldValue(s, "de") !== null ? s.debtEquity.toFixed(2) + "x" : fieldStatus(s, "de") === "NA" ? "không áp dụng" : null],
                   ["RSI 14", s.rsi > 0 ? s.rsi.toFixed(1) : null],
@@ -409,7 +409,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   // LSK7: "Sắp GDKHQ / Sắp ĐHCĐ" lấy từ kho sự kiện Gateway (mọi sự kiện, cùng nguồn với Lịch sự kiện) thay vì 1 ngày gần nhất mỗi mã.
   const { data: corpEvents } = useCorpEvents(true);
   const stats = useMemo(() => {
-    const yieldAvg = allStocksWithUniverse.reduce((s, x) => s + x.dividendYield, 0) / allStocksWithUniverse.length;
+    const yieldAvg = yieldAverage(allStocksWithUniverse);
     const highYield = allStocksWithUniverse.filter((x) => x.dividendYield >= 5).length;
     const lim = new Date(Date.parse(`${todayIso}T00:00:00Z`) + UPCOMING_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
     const evs = corpEvents?.events ?? [];
@@ -524,7 +524,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
 
       {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
       <GlassKpiStrip testId="cotuc-kpis" items={[
-        { label: "Yield TB Universe", value: fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi` },
+        { label: "Yield TB Universe", value: stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi, trung bình trên mã có giá` },
         { label: "Yield > 5%", value: String(stats.highYield), sub: "mã trong universe" },
         { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcoming), sub: "mã trong 30 ngày tới" },
         { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcomingAGM.length), sub: stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" },
@@ -601,7 +601,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
                     <input type="checkbox" checked={filter.hideRiskFlags}
                       onChange={(e) => setFilter({ ...filter, hideRiskFlags:e.target.checked })}
                       className="accent-amber-500" />
-                    🛡️ Ẩn Red Flag
+                    Ẩn mã có từ 3 cờ rủi ro
                   </label>
                   <label className="flex items-center gap-1 text-[10px] text-cf-secondary cursor-pointer" title="Ẩn mã lợi suất ≥ 8% kèm giá giảm > 30% / chi trả vượt lợi nhuận / dòng tiền tự do < 50% cổ tức / LNST giảm > 30%">
                     <input type="checkbox" checked={!!filter.hideTraps} onChange={(e) => setFilter({ ...filter, hideTraps: e.target.checked })} className="accent-amber-500" data-testid="filter-hide-traps" />

@@ -7,7 +7,7 @@
 import type { OhlcvBar } from "../types";
 import type { Timeframe } from "../TimeframeController";
 import type { ChartMarkerInput } from "../TVChartManager";
-import type { Base3View, DowEvent, Stage4, Structure3Doc, Tf3 } from "../../../hooks/useStructure3";
+import type { Base3View, DowEvent, Level3View, Stage4, Structure3Doc, Tf3 } from "../../../hooks/useStructure3";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
 import { mondayOf } from "./pringScene";
 
@@ -59,8 +59,61 @@ function baseItems(b: Base3View, c: Ctx, deep: boolean): SceneItem[] {
   return out;
 }
 
-/** Phần tử lớp phủ MTF v3 cho khung đang xem. */
-export function structure3SceneItems(bars: OhlcvBar[], timeframe: Timeframe, doc: Structure3Doc | null | undefined, mode: StructureMode, opts: { asOf?: string } = {}): SceneItem[] {
+/**
+ * T-094 (20/12/2026) — mức hỗ trợ / kháng cự dễ đọc (chỉ khi opts.v2, cờ mtf3PanelV2). Bản cũ vẽ MỌI mức (tối đa 8, cả ba khung) thành dải kéo từ nến đầu tiên tới mép phải:
+ * các dải chồng lên nhau, nằm sát giá, trùng với đường Pivot / đáy bảo vệ / đỉnh hồi, và mức ở rất xa giá nén thang giá. Bản này:
+ *   - chỉ mức trong cửa sổ −20% … +25% quanh giá (mức xa hơn không giúp ra quyết định, nằm ngoài vùng nhìn);
+ *   - bỏ mức trùng (≤ 0,4%) với đường đã có nhãn riêng (pivot, đáy bảo vệ, đỉnh hồi) — tránh hai nhãn cho cùng một giá;
+ *   - gộp các mức cách nhau < 1,2% (giữ mức mạnh hơn); tối đa `perSide` mỗi phía, ưu tiên gần giá;
+ *   - vẽ dạng ĐƯỜNG bắt đầu từ lần chạm gần nhất (không tô dải kéo từ đầu biểu đồ); chỉ mức gần giá nhất mỗi phía có dải mờ và nhãn đầy đủ,
+ *     các mức còn lại nhãn ngắn; độ dày theo sức mạnh.
+ */
+export const LEVEL_V2 = { below: 0.8, above: 1.25, merge: 0.012, avoid: 0.004 } as const;
+export function readableLevels(lv: Level3View[], close: number, avoid: number[], perSide: number): Level3View[] {
+  const near = lv.filter((l) => l.price >= close * LEVEL_V2.below && l.price <= close * LEVEL_V2.above && !avoid.some((a) => a > 0 && Math.abs(l.price / a - 1) < LEVEL_V2.avoid));
+  const out: Level3View[] = [];
+  for (const role of ["support", "resistance"] as const) {
+    const kept: Level3View[] = [];
+    for (const l of near.filter((x) => x.role === role).sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close))) {
+      const i = kept.findIndex((k) => Math.abs(k.price / l.price - 1) < LEVEL_V2.merge);
+      if (i >= 0) { if (l.strength > kept[i].strength) kept[i] = l; } else kept.push(l);
+    }
+    out.push(...kept.sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close)).slice(0, perSide));
+  }
+  return out;
+}
+const FRAME_VI: Record<Tf3, string> = { D: "N", W: "T", M: "Th" };
+function levelItemsV2(lv: Level3View[], close: number, c: Ctx, avoid: number[], perSide: number): SceneItem[] {
+  const items: SceneItem[] = [];
+  const picked = readableLevels(lv, close, avoid, perSide);
+  for (const role of ["support", "resistance"] as const) {
+    picked.filter((l) => l.role === role).forEach((l, i) => {
+      const col = role === "support" ? GQ_COLORS.bull : GQ_COLORS.bear, name = role === "support" ? "Hỗ trợ" : "Kháng cự";
+      const t1 = c.map(l.lastTouch) ?? c.first;
+      if (i === 0) {
+        const pad = Math.max(0, close * 0.0015 - (l.hi - l.lo) / 2);
+        items.push({ kind: "zone", t1, t2: null, top: l.hi + pad, bottom: l.lo - pad, fill: rgba(col, 0.07), stroke: rgba(col, 0.55), dash: [4, 3],
+          label: { text: `${name} ${fmtPrice(l.price)}${l.flipped ? " (đổi vai)" : ""} · ${l.touches} lần chạm · ${l.frames.map((f) => FRAME_VI[f]).join("/")}`, color: col, priority: P.level + 1 } });
+      } else {
+        items.push({ kind: "hline", t1, t2: null, price: l.price, color: rgba(col, 0.6), dash: [4, 4], width: l.strength >= 8 ? 1.6 : 1, label: { text: `${name} ${fmtPrice(l.price)}`, color: col, priority: P.level } });
+      }
+    });
+  }
+  return items;
+}
+/** Đường sóng dễ đọc: chỉ sóng CHÍNH gần nhất, có nhãn giá từng điểm đảo chiều, cộng nhịp đang chạy tới giá hiện tại (nét đứt). */
+function waveItemsV2(fr: { swingsMajor: { kind: "H" | "L"; date: string; price: number }[] } | undefined, c: Ctx, close: number): SceneItem[] {
+  const pts = (fr?.swingsMajor ?? []).slice(-8).map((s) => ({ t: c.map(s.date), price: s.price, kind: s.kind })).filter((p): p is { t: string; price: number; kind: "H" | "L" } => !!p.t);
+  if (pts.length < 2) return [];
+  const out: SceneItem[] = [{ kind: "poly", points: pts.map((p) => ({ t: p.t, price: p.price })), color: rgba(GQ_COLORS.text2, 0.9), width: 1.3, nodeStyle: "halo",
+    nodeLabels: pts.map((p) => `${p.kind === "H" ? "▲" : "▼"}${fmtPrice(p.price)}`) }];
+  const last = pts[pts.length - 1];
+  if (c.last > last.t) out.push({ kind: "segment", a: { t: last.t, price: last.price }, b: { t: c.last, price: close }, color: rgba(close >= last.price ? GQ_COLORS.bull : GQ_COLORS.bear, 0.8), width: 1, dash: [3, 3] });
+  return out;
+}
+
+/** Phần tử lớp phủ MTF v3 cho khung đang xem. `v2` (cờ mtf3PanelV2): mức hỗ trợ/kháng cự và đường sóng dễ đọc (xem LEVEL_V2). */
+export function structure3SceneItems(bars: OhlcvBar[], timeframe: Timeframe, doc: Structure3Doc | null | undefined, mode: StructureMode, opts: { asOf?: string; v2?: boolean } = {}): SceneItem[] {
   if (!doc || !bars.length) return [];
   const c = ctxOf(bars, timeframe);
   if (opts.asOf && c.map(opts.asOf)) c.last = c.map(opts.asOf)!;
@@ -71,7 +124,12 @@ export function structure3SceneItems(bars: OhlcvBar[], timeframe: Timeframe, doc
   const lv = doc.bases?.levels ?? [];
   const sup = lv.filter((l) => l.role === "support").sort((x, y) => y.price - x.price), res = lv.filter((l) => l.role === "resistance").sort((x, y) => x.price - y.price);
   const pick = deep ? lv : trade ? [...sup.slice(0, 2), ...res.slice(0, 2)] : [...sup.slice(0, 1), ...res.slice(0, 1)];
-  for (const l of pick) {
+  const baseNow = key === "D" ? doc.bases?.D : key === "W" ? doc.bases?.W : null, ctxNow = key ? doc.structure?.context?.[key] : null;
+  if (opts.v2) {
+    const avoid = [baseNow?.pivot ?? 0, ctxNow?.protectedLow ?? 0, ctxNow?.pullbackHigh ?? 0, doc.decision?.plan?.stop ?? 0, doc.decision?.plan?.target1 ?? 0];
+    items.push(...levelItemsV2(lv, close, c, trade ? avoid : [], deep ? 3 : trade ? 2 : 1));
+  }
+  for (const l of opts.v2 ? [] : pick) {
     const col = l.role === "support" ? GQ_COLORS.bull : GQ_COLORS.bear, pad = Math.max(0, close * 0.0015 - (l.hi - l.lo) / 2);
     items.push({ kind: "zone", t1: c.first, t2: null, top: l.hi + pad, bottom: l.lo - pad, fill: rgba(col, 0.05 + Math.min(0.1, l.strength * 0.01)), stroke: rgba(col, 0.35), dash: [3, 3],
       label: { text: `${l.role === "support" ? "Hỗ trợ" : "Kháng cự"}${l.flipped ? " (đổi vai)" : ""} ${fmtPrice(l.price)} · ${l.frames.map((f) => (f === "D" ? "N" : f === "W" ? "T" : "Th")).join("/")} · ${l.touches} lần chạm`, color: col, priority: P.level + l.strength } });
@@ -107,7 +165,8 @@ export function structure3SceneItems(bars: OhlcvBar[], timeframe: Timeframe, doc
   }
   if (!deep) return items;
   // 6. đường sóng + điểm kết thúc sóng 2 / 4
-  const sw = (fr?.swings ?? []).map((s) => ({ t: c.map(s.date), price: s.price })).filter((p): p is { t: string; price: number } => !!p.t);
+  if (opts.v2) items.push(...waveItemsV2(fr, c, close));
+  const sw = opts.v2 ? [] : (fr?.swings ?? []).map((s) => ({ t: c.map(s.date), price: s.price })).filter((p): p is { t: string; price: number } => !!p.t);
   if (sw.length >= 3) items.push({ kind: "poly", points: sw, color: rgba(GQ_COLORS.text2, 0.5), width: 1, dash: [1, 3] });
   const we = doc.elliott && !("error" in doc.elliott) ? doc.elliott.waveEnd : null;
   if (key === "D" && we?.date && c.map(we.date)) items.push({ kind: "ring", t: c.map(we.date)!, price: we.price, color: we.inFibZone && we.inEmaBand ? GQ_COLORS.bull : GQ_COLORS.amber, label: { text: `Kết thúc sóng ${we.wave}`, color: GQ_COLORS.amber, priority: P.wave } });

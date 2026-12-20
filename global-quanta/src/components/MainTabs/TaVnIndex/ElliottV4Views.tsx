@@ -36,7 +36,7 @@ export const V4_EVIDENCE_LINE = `${EWR1.verdict === "ĐẠT" ? "ĐÃ KIỂM Đ�
 
 const sideText = (s: "below" | "above") => (s === "below" ? "<" : ">");
 
-function Ladder({ m }: { m: V4Model }) {
+export function Ladder({ m }: { m: V4Model }) {
   return (
     <div className="rounded-lg p-2 space-y-1" style={BOX} data-testid="elliott-v4-ladder">
       <p className="text-[11px] font-semibold text-slate-400">Vị trí hiện tại</p>
@@ -58,7 +58,7 @@ function Ladder({ m }: { m: V4Model }) {
   );
 }
 
-function Cards({ m, pick, onPick }: { m: V4Model; pick: number; onPick: (i: number) => void }) {
+export function Cards({ m, pick, onPick }: { m: V4Model; pick: number; onPick: (i: number) => void }) {
   return (
     <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, m.cards.length)}, minmax(0, 1fr))` }} data-testid="elliott-v4-cards">
       {m.cards.map((c, i) => (
@@ -100,7 +100,7 @@ export function GuideChecklist({ m, open }: { m: V4Model; open?: boolean }) {
   );
 }
 
-function InvalidationAlertButton({ r, ticker }: { r: V4Row; ticker: string }) {
+export function InvalidationAlertButton({ r, ticker }: { r: V4Row; ticker: string }) {
   const { data, save } = useElliottAlerts();
   if (!data || !r.invalidation) return null;
   const cond = { type: "level" as const, price: r.invalidation.price, side: r.invalidation.side };

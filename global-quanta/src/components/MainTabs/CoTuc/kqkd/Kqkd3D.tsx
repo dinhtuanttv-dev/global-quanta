@@ -53,13 +53,13 @@ function Stage({ scene, label, onPick, testId }: { scene: Scene; label: string; 
         onPointerUp={(e) => { const moved = orbit.up(); if (!moved && onPick) { const p = local(e); const h = nearest(p.x, p.y); if (h?.id) onPick(h.id); } }}
         onPointerLeave={() => { orbit.up(); setTip(null); }} onWheel={orbit.wheel} onDoubleClick={orbit.reset} />
       {tip && <div className="pointer-events-none absolute z-10 max-w-[260px] whitespace-pre-line rounded-md border border-white/15 bg-[#111827]/95 px-2 py-1 text-[11px] text-slate-100 shadow-lg" style={tip.x > tip.w - 280 ? { right: tip.w - tip.x + 12, top: tip.y + 12 } : { left: tip.x + 12, top: tip.y + 12 }}>{tip.text}</div>}
-      <p className="mt-1 text-[10px] text-slate-500">Kéo để xoay · cuộn để phóng to · bấm đúp để về góc nhìn mặc định</p>
+      <p className="mt-1 text-[11px] text-slate-500">Kéo để xoay · cuộn để phóng to · bấm đúp để về góc nhìn mặc định</p>
     </div>
   );
 }
 
 function Legend({ items }: { items: { color: string; text: string }[] }) {
-  return <div className="flex flex-wrap gap-3 text-[10.5px] text-slate-300">{items.map((i) => <span key={i.text} className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: i.color }} />{i.text}</span>)}</div>;
+  return <div className="flex flex-wrap gap-3 text-[11px] text-slate-300">{items.map((i) => <span key={i.text} className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: i.color }} />{i.text}</span>)}</div>;
 }
 
 /** Cột 3D năm × quý; chiều 4 = biên ròng. */
@@ -118,7 +118,7 @@ export function ProfitSurface3D({ d }: { d: KqkdDetail }) {
       <Stage scene={scene} label={`Cột 3D LNST mẹ ${d.ticker} theo năm và quý, màu theo biên ròng`} testId="kq-3d-canvas-surface" />
       <Legend items={[{ color: goldRamp(0.1), text: "biên ròng thấp" }, { color: goldRamp(1), text: "biên ròng cao" }, { color: "rgb(244,63,94)", text: "biên âm (lỗ)" }]} />
       {table && (
-        <table className="w-full text-[11px]"><thead><tr className="text-left text-[10px] uppercase text-slate-500"><th className="px-1">Năm</th>{(cum ? ["Q1", "6T", "9T", "Năm"] : ["Q1", "Q2", "Q3", "Q4"]).map((h) => <th key={h} className="px-1 text-right">{h}</th>)}</tr></thead>
+        <table className="w-full text-[11px]"><thead><tr className="text-left text-[11px] uppercase text-slate-500"><th className="px-1">Năm</th>{(cum ? ["Q1", "6T", "9T", "Năm"] : ["Q1", "Q2", "Q3", "Q4"]).map((h) => <th key={h} className="px-1 text-right">{h}</th>)}</tr></thead>
           <tbody>{[...rows].reverse().map((r) => <tr key={r.year}><td className="px-1 font-mono text-slate-300">{r.year}</td>{r.vals.map((v, i) => <td key={i} className="px-1 text-right font-mono tabular-nums text-slate-200">{bn(v, false)}</td>)}</tr>)}</tbody></table>
       )}
     </div>
@@ -177,7 +177,7 @@ export function Trajectory4D({ d }: { d: KqkdDetail }) {
         </label>
       </div>
       <Stage scene={scene} label={`Quỹ đạo 4D ${d.ticker}: tăng trưởng doanh thu, biên ròng, ROE theo thời gian`} testId="kq-3d-canvas-trajectory" />
-      <p className="text-[10px] text-slate-500">Chiều thứ 4 là thời gian: điểm cũ mờ, điểm mới sáng; đường đứt trên sàn là bóng chiếu để đọc tăng trưởng và ROE. Chỉ số 4 quý gần nhất (TTM), mỗi điểm một quý.</p>
+      <p className="text-[11px] text-slate-500">Chiều thứ 4 là thời gian: điểm cũ mờ, điểm mới sáng; đường đứt trên sàn là bóng chiếu để đọc tăng trưởng và ROE. Chỉ số 4 quý gần nhất (TTM), mỗi điểm một quý.</p>
     </div>
   );
 }
@@ -214,7 +214,7 @@ export function Market3D({ rows, onPick }: { rows: KqkdRow[]; onPick?: (t: strin
         <span className="ml-auto text-slate-500">{usable.length} mã có đủ số liệu (tăng trưởng thường, biên, SUE)</span>
       </div>
       <Stage scene={scene} label="Bản đồ 3D toàn thị trường: tăng trưởng LNST, biên ròng, SUE" onPick={onPick} testId="kq-3d-canvas-market" />
-      <p className="text-[10px] text-slate-500">Cỡ điểm theo vốn hoá; nhãn là mã vốn hoá lớn. Giá trị ngoài khung được ghim ở mép (tăng trưởng −100% … +300%, biên −10% … 50%, SUE −4 … 4). Mã nền thấp / đổi dấu không vẽ.</p>
+      <p className="text-[11px] text-slate-500">Cỡ điểm theo vốn hoá; nhãn là mã vốn hoá lớn. Giá trị ngoài khung được ghim ở mép (tăng trưởng −100% … +300%, biên −10% … 50%, SUE −4 … 4). Mã nền thấp / đổi dấu không vẽ.</p>
     </div>
   );
 }

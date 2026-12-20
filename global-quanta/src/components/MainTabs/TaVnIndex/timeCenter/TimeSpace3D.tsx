@@ -22,6 +22,8 @@ import {
   frameBars,
   type TimeCenterModel,
 } from "../../../../lib/time-center";
+import TimeSpaceLayers from "./TimeSpaceLayers";
+import { hasV2 } from "./TimeV2Shared";
 
 interface Props {
   model: TimeCenterModel;
@@ -361,7 +363,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function TimeSpace3D({ model }: Props) {
+function PriceTimeSpace({ model }: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<DragState | null>(null);
   const hits = useRef<Hit[]>([]);
@@ -874,5 +876,17 @@ export default function TimeSpace3D({ model }: Props) {
         {reduced && " Đã giảm chuyển động."}
       </figcaption>
     </figure>
+  );
+}
+
+/** T-077: có chuỗi v2 thì thêm bộ chọn chế độ (giá D/W/M · nhịp cùng pha · tháng × năm); không thì đúng cảnh T-075. */
+export default function TimeSpace3D({ model }: Props) {
+  if (!hasV2(model)) return <PriceTimeSpace model={model} />;
+
+  return (
+    <TimeSpaceLayers
+      model={model}
+      priceScene={<PriceTimeSpace model={model} />}
+    />
   );
 }

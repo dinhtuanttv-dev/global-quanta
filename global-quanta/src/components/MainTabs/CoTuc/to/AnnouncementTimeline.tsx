@@ -31,7 +31,7 @@ export function AnnouncementTimeline({ onSelectTicker }: { onSelectTicker?: (t: 
     <section className="tw-scope rounded-xl p-4 space-y-2" style={{ background: "rgba(13,17,26,0.75)", border: "1px solid rgba(255,255,255,0.06)" }} data-testid="to-timeline" aria-label="Timeline neo ngày công bố">
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         <span className="font-bold text-slate-200">🗓 Neo ngày công bố (2D)</span>
-        <span className="rounded border border-sky-400/40 px-1.5 text-[10px] font-semibold text-sky-300">{data.label}</span>
+        <span className="rounded border border-sky-400/40 px-1.5 text-[11px] font-semibold text-sky-300">{data.label}</span>
         <span className="text-slate-500">{rows.length} đợt cổ tức tiền đang chờ GDKHQ · quy tắc TO-r1 · khác chế độ cũ (neo GDKHQ ước tính)</span>
       </div>
       {rows.length === 0 ? <p className="py-6 text-center text-[11px] text-slate-500">Hiện không có đợt cổ tức tiền nào đang chờ GDKHQ.</p> : (
@@ -57,7 +57,7 @@ export function AnnouncementTimeline({ onSelectTicker }: { onSelectTicker?: (t: 
               );
             })}
           </svg>
-          <div className="mt-1 flex flex-wrap gap-3 text-[10px] text-slate-400">
+          <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-slate-400">
             <span>● công bố</span><span><span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-emerald-400/80 align-middle" />vùng vào (2 phiên đầu)</span><span><span className="mr-1 inline-block h-1 w-4 bg-emerald-400/50 align-middle" />nắm giữ</span>
             <span>▼ phiên bán (cuối còn quyền)</span><span><span className="mr-1 inline-block h-3 w-0.5 bg-rose-500 align-middle" />GDKHQ</span>
             <span>Xanh lá = đủ điều kiện TO-r1 và kịp T+2 · vàng = đủ điều kiện nhưng không kịp T+2 · xám = chưa đủ điều kiện</span>

@@ -10,6 +10,7 @@ import {
   blockStats, cashAnnouncements, clusterCi, cusumLow, eventFacts, legacyWindowStudy, legacyWindowTrades, radarRow, referenceStudy,
   simulatePortfolio, stockSeries, TO_LABEL, TO_RULE, TO_VERSION,
 } from "./divRunup.js";
+import { historicalExchange } from "../exchangeOf.js";
 
 /** Số tham chiếu cố định của TO-r1 (TO-prereg.md). */
 export const TO_R1 = Object.freeze({ start: "2026-11-09", mu0: 0.0176, sigma0: 0.0573, looks: [30, 60], ciLevel: 0.975, cusumK: 0.5, cusumH: 4, histFrom: "2022-03-01" });
@@ -34,17 +35,21 @@ function upperAt(rows, level) { const neg = lowerAt(rows.map((r) => ({ m: r.m, x
 /** EX-r1 (ELITE-TO-prereg.md): lần xem tại 30 / 60 đợt có phần giữ qua GDKHQ. */
 export const EX_R1 = Object.freeze({ looks: [30, 60], ciLevel: 0.975, ref: { mean: -0.0287, ci95: [-0.0371, -0.0209], n: 129 } });
 
-export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console } = {}) {
+// getMoved: Map mã -> { from, effective } của các mã đã chuyển sàn (KV exchange:moved). Biên độ trần ở phiên vào lệnh theo sàn TẠI phiên đó,
+// không theo sàn hiện tại — nếu không, sau 28/12/2026 lịch sử của ~299 mã HNX -> HOSE bị chấm lại theo ±7% (T-082).
+export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console, getMoved = async () => new Map(), dedupeCash = false } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const docFile = path.join(dir, "to-doc.json.gz"), ledgerFile = path.join(dir, "to-ledger.json");
   let memo = null, running = false, radarMemo = null;
 
   const market = () => { const rows = pricesOf("VNINDEX") ?? []; return { dates: rows.map((r) => r[0]), map: new Map(rows.map((r) => [r[0], r[1]])) }; };
   async function universe() { const u = await getUniverse(); return (u?.tickers ?? u ?? []).filter((x) => x?.ticker); }
-  function factsOf(u, mkt) {
+  async function movedMap() { try { const m = await getMoved(); return m instanceof Map ? m : new Map(); } catch { return new Map(); } }
+  const exchOpts = (u, moved) => ({ exch: u.exchange, exchAt: (d) => historicalExchange(u.ticker, d, u.exchange, moved) });
+  function factsOf(u, mkt, moved = new Map()) {
     const rows = pricesOf(u.ticker); if (!rows?.length) return { s: null, facts: [], anns: [] };
-    const s = stockSeries(rows, mkt.map); const anns = cashAnnouncements(eventsOf(u.ticker) ?? []);
-    const facts = anns.map((a) => { const f = eventFacts(a, s, mkt.map, { exch: u.exchange }); return f ? { ...f, t: u.ticker, sector: u.sectorGroup ?? null } : null; }).filter(Boolean);
+    const s = stockSeries(rows, mkt.map); const anns = cashAnnouncements(eventsOf(u.ticker) ?? [], { dedupe: dedupeCash });
+    const facts = anns.map((a) => { const f = eventFacts(a, s, mkt.map, exchOpts(u, moved)); return f ? { ...f, t: u.ticker, sector: u.sectorGroup ?? null } : null; }).filter(Boolean);
     return { s, facts, anns };
   }
 
@@ -53,9 +58,9 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
     running = true; const t0 = now();
     try {
       const mkt = market(); if (!mkt.dates.length) return { error: "chưa có giá VN-Index" };
-      const uni = await universe(); const all = [], legacy = {}, adj = new Map();
+      const uni = await universe(); const moved = await movedMap(); const all = [], legacy = {}, adj = new Map();
       for (const u of uni) {
-        const { s, facts, anns } = factsOf(u, mkt); if (!s) continue;
+        const { s, facts, anns } = factsOf(u, mkt, moved); if (!s) continue;
         all.push(...facts.map(({ path: _p, ...f }) => ({ ...f, path: _p })));
         legacy[u.ticker] = anns.flatMap((a) => legacyWindowTrades(a, s, mkt.map));
         if (facts.some((f) => f.qualifies && f.outcome)) adj.set(u.ticker, new Map(s.dates.map((d, i) => [d, s.adj[i]])));
@@ -79,9 +84,9 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
   async function tick() {
     const mkt = market(); if (!mkt.dates.length) return { error: "chưa có giá VN-Index" };
     const L = ledger(); const byId = new Map(L.entries.map((e) => [e.id, e])); let added = 0, scored = 0, voided = 0;
-    const uni = await universe(); const seen = new Set();
+    const uni = await universe(); const moved = await movedMap(); const seen = new Set();
     for (const u of uni) {
-      const { facts } = factsOf(u, mkt);
+      const { facts } = factsOf(u, mkt, moved);
       for (const f of facts) {
         const id = `${u.ticker}|${f.disclosed.slice(0, 10)}|${f.cash}`; seen.add(id);
         if (!f.entryDate || f.entryDate < TO_R1.start) continue;
@@ -133,7 +138,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
     return { n: rows.length, stats: blockStats(rows), looks: L.exLooks ?? [], nextLook: EX_R1.looks.find((n) => !(L.exLooks ?? []).some((l) => l.n === n)) ?? null, ref: EX_R1.ref, label: passed ? "ĐẠT EX-r1" : TO_LABEL };
   }
   /** Elite × TO (sổ ảo): mọi đợt cổ tức tiền của danh mục (không kèm đường giá) + lệnh TO-L1. */
-  async function allFacts() { const mkt = market(); const out = []; for (const u of await universe()) out.push(...factsOf(u, mkt).facts.map(({ path: _p, ...f }) => f)); return out; }
+  async function allFacts() { const mkt = market(); const moved = await movedMap(); const out = []; for (const u of await universe()) out.push(...factsOf(u, mkt, moved).facts.map(({ path: _p, ...f }) => f)); return out; }
   const ledgerEntries = async () => ledger().entries;
   function forwardSim() {
     const L = ledger(); const mkt = market(); const tr = L.entries.filter((e) => e.status !== "VOID");
@@ -151,14 +156,14 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
   async function radar() {
     const d = doc(); const today = vnToday(now()); const buyDay = buySession(now()); const key = `${today}|${buyDay}|${d?.builtAt ?? ""}|${eventsVersion() ?? ""}`;
     if (radarMemo?.key === key) return radarMemo.value;
-    const mkt = market(); const uni = await universe(); const rows = [];
+    const mkt = market(); const uni = await universe(); const moved = await movedMap(); const rows = [];
     for (const u of uni) {
-      const anns = cashAnnouncements(eventsOf(u.ticker) ?? []).filter((a) => a.ex > today && a.disclosed.slice(0, 10) <= today);
+      const anns = cashAnnouncements(eventsOf(u.ticker) ?? [], { dedupe: dedupeCash }).filter((a) => a.ex > today && a.disclosed.slice(0, 10) <= today);
       if (!anns.length) continue;
       const pr = pricesOf(u.ticker); if (!pr?.length) continue;
       const s = stockSeries(pr, mkt.map);
       for (const a of anns) {
-        const f = eventFacts(a, s, mkt.map, { exch: u.exchange }); if (!f) continue;
+        const f = eventFacts(a, s, mkt.map, exchOpts(u, moved)); if (!f) continue;
         const lastCumDate = prevSession(a.ex);
         rows.push(radarRow(f, d?.reference, { t: u.ticker, name: u.name ?? null, sector: u.sectorGroup ?? null, today: buyDay, lastCumDate, sessionsUntil, lastPrice: s.raw.at(-1), lastPriceDate: s.dates.at(-1) }));
       }
@@ -177,7 +182,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
   /** Hồ sơ 360° (Elite 10): mọi đợt cổ tức tiền của một mã — điều kiện TO-r1, kết quả đến phiên cuối còn quyền, phần sau GDKHQ 5 phiên. */
   async function tickerHistory(t) {
     const mkt = market(); const u = (await universe()).find((x) => x.ticker === t); if (!u || !mkt.dates.length) return null;
-    const { facts } = factsOf(u, mkt);
+    const { facts } = factsOf(u, mkt, await movedMap());
     return { ticker: t, sector: u.sectorGroup ?? null, events: facts.map(({ path, ...f }) => ({ ...f, runUp: path.length ? path[path.length - 1] : null })).reverse().slice(0, 20) };
   }
   function sim() { const d = doc(); return { history: d?.history ?? null, forward: forwardSim() }; }

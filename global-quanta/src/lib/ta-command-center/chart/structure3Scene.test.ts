@@ -4,7 +4,8 @@ import type { OhlcvBar } from "../types";
 import { aggregateToWeekly } from "../TimeframeController";
 import { buildStructure3 } from "../../quant-core/mtf3/doc";
 import type { Structure3Doc } from "../../../hooks/useStructure3";
-import { structure3Levels, structure3Markers, structure3SceneItems } from "./structure3Scene";
+import { LEVEL_V2, readableLevels, structure3Levels, structure3Markers, structure3SceneItems } from "./structure3Scene";
+import type { Level3View } from "../../../hooks/useStructure3";
 
 function walk(n: number, seed = 5): OhlcvBar[] {
   let s = seed, p = 20000;
@@ -73,5 +74,61 @@ describe("structure3Scene", () => {
     const close = daily[daily.length - 1].close;
     for (const l of structure3Levels(doc, "trade", close)) expect(Number.isFinite(l.price)).toBe(true);
     expect(structure3Levels(doc, "overview", close)).toEqual([]);
+  });
+});
+
+describe("structure3Scene v2 (T-094): mức hỗ trợ / kháng cự và đường sóng dễ đọc", () => {
+  const L = (role: "support" | "resistance", price: number, strength = 4, extra: Partial<Level3View> = {}): Level3View =>
+    ({ price, lo: price * 0.998, hi: price * 1.002, strength, touches: 3, frames: ["D"], role, flipped: false, lastTouch: "2026-03-27", ...extra });
+  // mô phỏng số liệu VNINDEX thật 18/12/2026: giá 1643,33 và 8 mức (3 mức cách giá < 3%, 3 mức dưới −20%)
+  const real = [L("resistance", 1927.25, 9), L("resistance", 1798.47, 5), L("resistance", 1686.83, 4), L("resistance", 1651.2, 3), L("support", 1577.62, 7), L("support", 1297.41, 10), L("support", 1251.46, 8), L("support", 1154.53, 9)];
+
+  it("chỉ mức trong cửa sổ giá, gộp mức gần nhau, tối đa perSide mỗi phía, gần giá trước", () => {
+    const r = readableLevels(real, 1643.33, [], 3);
+    for (const l of r) { expect(l.price).toBeGreaterThanOrEqual(1643.33 * LEVEL_V2.below); expect(l.price).toBeLessThanOrEqual(1643.33 * LEVEL_V2.above); }
+    expect(r.filter((l) => l.role === "support").map((l) => l.price)).toEqual([1577.62]);                 // 1297 / 1251 / 1154 nằm dưới −20% → bỏ
+    expect(r.filter((l) => l.role === "resistance").map((l) => l.price)).toEqual([1651.2, 1686.83, 1798.47]); // 1927 nằm ngoài +25%? (1927/1643 = +17%) → nhưng chỉ giữ 3 mức gần nhất
+    expect(r.filter((l) => l.role === "resistance")).toHaveLength(3);
+  });
+  it("gộp các mức cách nhau < 1,2% (giữ mức mạnh hơn) và bỏ mức trùng đường đã có nhãn riêng", () => {
+    const merged = readableLevels([L("resistance", 1700, 3), L("resistance", 1710, 9)], 1643.33, [], 3);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].strength).toBe(9);
+    const avoided = readableLevels([L("resistance", 1798.47, 5), L("resistance", 1686.83, 4)], 1643.33, [1799], 3);
+    expect(avoided.map((l) => l.price)).toEqual([1686.83]);                                             // 1798,47 trùng Pivot 1799 (≤ 0,4%)
+  });
+  it("Chuyên sâu v2: ít phần tử mức giá hơn bản cũ, mức bắt đầu từ lần chạm gần nhất (không từ nến đầu), chỉ mức gần giá nhất mỗi phía có dải", () => {
+    const old = structure3SceneItems(daily, "D", doc, "deep");
+    const neu = structure3SceneItems(daily, "D", doc, "deep", { v2: true });
+    const lvOf = (xs: typeof old) => xs.filter((x) => (x.kind === "zone" || x.kind === "hline") && /Hỗ trợ|Kháng cự/.test((x as { label?: { text: string } }).label?.text ?? ""));
+    expect(lvOf(neu).length).toBeLessThanOrEqual(6);
+    expect(lvOf(neu).length).toBeLessThanOrEqual(lvOf(old).length);
+    expect(lvOf(neu).filter((x) => x.kind === "zone").length).toBeLessThanOrEqual(2);
+    const first = daily[0].date;
+    const starts = lvOf(neu).map((x) => (x as { t1: string }).t1);
+    if (doc.bases?.levels?.length) expect(starts.some((t) => t > first)).toBe(true);                       // có ít nhất một mức bắt đầu sau nến đầu (lastTouch)
+  });
+  it("đường sóng v2: poly SÓNG CHÍNH có nhãn giá, không còn đường chấm nối mọi sóng nhỏ; cờ tắt = đúng như cũ", () => {
+    const deep = structure3SceneItems(daily, "D", doc, "deep", { v2: true });
+    const waves = deep.filter((x) => x.kind === "poly" && x.nodeLabels?.some((t) => /^[▲▼]/.test(t)));
+    expect(waves.length).toBe(1);
+    const w = waves[0] as Extract<(typeof deep)[number], { kind: "poly" }>;
+    expect(w.points.length).toBeGreaterThanOrEqual(2);
+    expect(w.points.length).toBeLessThanOrEqual(8);
+    expect(w.nodeLabels).toHaveLength(w.points.length);
+    expect(deep.some((x) => x.kind === "poly" && x.dash?.[0] === 1 && x.dash?.[1] === 3)).toBe(false);   // dấu vết của đường chấm cũ
+    const off = structure3SceneItems(daily, "D", doc, "deep", { v2: false });
+    expect(JSON.stringify(off)).toBe(JSON.stringify(structure3SceneItems(daily, "D", doc, "deep")));
+    expect(off.some((x) => x.kind === "poly" && x.dash?.[0] === 1 && x.dash?.[1] === 3)).toBe(true);
+  });
+  it("Tổng quan / Giao dịch v2: ≤ 1 / ≤ 2 mức mỗi phía; mọi mốc vẫn là nến có thật", () => {
+    const dates = new Set(daily.map((b) => b.date));
+    for (const [mode, per] of [["overview", 1], ["trade", 2]] as const) {
+      const items = structure3SceneItems(daily, "D", doc, mode, { v2: true });
+      const sr = items.filter((x) => (x.kind === "zone" || x.kind === "hline") && /Hỗ trợ|Kháng cự/.test((x as { label?: { text: string } }).label?.text ?? ""));
+      expect(sr.filter((x) => /Hỗ trợ/.test((x as { label: { text: string } }).label.text)).length).toBeLessThanOrEqual(per);
+      expect(sr.filter((x) => /Kháng cự/.test((x as { label: { text: string } }).label.text)).length).toBeLessThanOrEqual(per);
+      for (const t of times(items)) expect(dates.has(t)).toBe(true);
+    }
   });
 });

@@ -14,6 +14,7 @@ import type { SessionProfile, VolumeProfile, VwapPoint } from "../../quant-core"
 import { ELLIOTT_PRO_LABEL_BUDGET, elliottProItems, type ElliottProInput } from "./elliottProScene";
 import { elliottSceneItems, type ElliottSceneInput } from "./elliottScene";
 import { ELLIOTT_V4_LABEL_BUDGET, elliottV4Items } from "./elliottV4Scene";
+import { V4_OPTS_ANY, type V4Opts } from "./elliottV4Extras";
 import type { V4Model } from "../../quant-core/elliott/v4/panelModel";
 import { pringSceneItems, type PringScenePattern } from "./pringScene";
 import { wyckoffProItems, type WyckoffProSceneInput } from "./wyckoffProScene";
@@ -36,6 +37,10 @@ export interface SceneInput {
   elliottPro?: ElliottProInput | null;
   /** EW5: mô hình Elliott v4 (ew-v4.2) — vẽ khi bật lớp elliottV4. */
   elliottV4?: V4Model | null;
+  /** T-097: bản vẽ riêng cho cây v4 (Fibonacci / kênh / bậc nhỏ / kịch bản); mặc định tắt. */
+  elliottV4Opts?: V4Opts | null;
+  /** Hệ số đổi đơn vị giá của mô hình v4 sang đơn vị biểu đồ (v4PriceUnit); mặc định 1. */
+  elliottV4Px?: number;
   /** Wyckoff Pro (wy-pro) — vẽ khi bật lớp wyckoffPro. */
   wyckoffPro?: WyckoffProSceneInput | null;
   bars: OhlcvBar[];
@@ -339,12 +344,12 @@ export function buildScene(inp: SceneInput): Scene {
   // Smart Note Blueprint v2 (Bước 2): lớp cảnh báo / Top-Fit / hội tụ nến — song song với lớp Pring.
   if (inp.alertOverlay?.length) items.push(...inp.alertOverlay);
   if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars, { showFailed: Boolean(layers.wyckoffProFailed) }));
-  if (layers?.elliottV4 && inp.elliottV4) items.push(...elliottV4Items(inp.elliottV4, bars));
+  if (layers?.elliottV4 && inp.elliottV4) items.push(...elliottV4Items(inp.elliottV4, bars, inp.elliottV4Opts, inp.elliottV4Px ?? 1));
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));
     return { items, labelBudget: ELLIOTT_PRO_LABEL_BUDGET[inp.elliottPro.mode] };
   }
-  return layers?.elliottV4 && inp.elliottV4 ? { items, labelBudget: ELLIOTT_V4_LABEL_BUDGET } : { items };
+  return layers?.elliottV4 && inp.elliottV4 ? { items, labelBudget: ELLIOTT_V4_LABEL_BUDGET + (inp.elliottV4Opts && V4_OPTS_ANY(inp.elliottV4Opts) ? 24 : 0) } : { items };
 }
 
 /** P4 — Volume Profile + Anchored VWAP (mỗi lớp chỉ vẽ khi người dùng bật). Neo theo (ngày, giá) -> bám nến. */
