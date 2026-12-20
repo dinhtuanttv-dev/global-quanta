@@ -1807,8 +1807,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // D dùng ngày phiên, W dùng thứ Hai, M dùng phiên đầu có dữ liệu.
   // Không thay đổi khung biểu đồ khi bấm sự kiện.
 
-  const timeEventBarDate = (date: string): string | null => {
-    if (timeCenterV2 !== true || isIntradayTf(timeframe)) return null;
+  const chartBarDate = (date: string): string | null => {
+    if (isIntradayTf(timeframe)) return null;
 
     if (!bars.some(bar => bar.date === date)) return null;
 
@@ -1830,6 +1830,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     return currentBars.some(bar => bar.date === date) ? date : null;
   };
 
+  const timeEventBarDate = (date: string): string | null =>
+    timeCenterV2 === true ? chartBarDate(date) : null;
+
+  const jumpToStructureDate = (date: string) => {
+    const target = chartBarDate(date);
+    if (target !== null) jumpToDate(target);
+  };
+
   const canJumpToTimeEvent = (date: string) =>
     timeEventBarDate(date) !== null;
 
@@ -1844,6 +1852,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <div ref={structurePanelRef}>
         <Mtf3Panel doc={structureDoc ?? undefined} isLoading={structure.isLoading} error={structure.error}
           mode={structureMode} onModeChange={setStructureMode}
+          dailyBars={bars}
+          dailyPriceBasis={dataContext?.priceBasis ?? null}
+          dailyLastPartial={Boolean(provenance?.partialToday) || Boolean(liveBar && liveBar.date === bars[bars.length - 1]?.date)}
+          replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null}
+          onJumpDate={isIntradayTf(timeframe) ? undefined : jumpToStructureDate}
           momentum={structureSummary.data?.momentum && !("error" in structureSummary.data.momentum) ? structureSummary.data.momentum : null}
           replay={{
             index: replayIdx, min: REPLAY_MIN_BARS - 1, max: bars.length - 1, date: replayIdx != null ? bars[replayIdx]?.date ?? null : null,

@@ -79,6 +79,7 @@ for (const [i, T] of TICKERS.entries()) {
   await p.waitForTimeout(4000);
   const m1 = await sample();
   console.log(`  Gateway sau khi mở: RSS ${m1.rss} MB, heap ${m1.heap} MB; ${gwReq - before} yêu cầu Gateway`);
+  console.log(`  phiên bản giao diện: ${(await p.locator("[data-testid=time-center-panel]").first().getAttribute("data-time-version")) ?? "1"}`);
   if (V2) {
     check(await p.locator('[data-time-version="2"]').count() === 1, "giao diện v2 đang hiển thị");
     check(await p.locator('[data-testid="time-v2-nav"]').count() === 1, "có thanh neo A–H");
