@@ -4,12 +4,14 @@
 //   FEATURE_BRAIN_ALERTS  → GET /api/brain/health (200 ok/warn, 503 fail) và mục `health` trong /status.
 //   FEATURE_BRAIN_PRIVATE → /note và /list cần đăng nhập (Authorization), 70-Hoi-dap không bao giờ trả qua API.
 //   FEATURE_BRAIN_STATE_V2 → /status thêm `stateFiles` (kích thước tệp trạng thái / trần).
+// T-082: thẻ tài liệu tải lên (60-Tai-lieu) luôn cần đăng nhập, kể cả khi FEATURE_BRAIN_PRIVATE tắt (tài liệu riêng của dự án).
 import express from "express";
 import { BRAIN_ROOT } from "../market/brain/md.js";
 import { safeRel } from "../market/brain/vault.js";
 import { brainHealth, STATE_FILES } from "../market/brain/health.js";
 
 const QA_PREFIX = `${BRAIN_ROOT}/70-Hoi-dap/`;
+const DOCS_PREFIX = `${BRAIN_ROOT}/60-Tai-lieu/`;
 
 export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFeatures = () => null, verifyUser = null, getLibrarian = null, bootAt = Date.now(), now = Date.now }) {
   const router = express.Router();
@@ -33,6 +35,8 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
     if (rel && rel.startsWith(QA_PREFIX)) { res.status(404).json({ error: "Không có ghi chú này." }); return true; }
     return false;
   }
+
+  const signedIn = async (req) => { try { const u = verifyUser ? await verifyUser(req.get("authorization")) : null; return typeof u === "string" && Boolean(u); } catch { return false; } };
 
   router.get("/status", async (req, res) => {
     try {
@@ -67,9 +71,10 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
     const rel = safeRel(raw.startsWith(`${BRAIN_ROOT}/`) ? raw : `${BRAIN_ROOT}/${raw}`);
     if (!rel || !rel.endsWith(".md")) return res.status(400).json({ error: "Đường dẫn ghi chú không hợp lệ." });
     if (await blocked(req, res, rel)) return;
+    if (rel.startsWith(DOCS_PREFIX) && !(await signedIn(req))) { res.set("Cache-Control", "private, no-store"); return res.status(401).json({ error: "Cần đăng nhập để đọc tài liệu dự án." }); }
     const text = await getVault().read(rel);
     if (text == null) return res.status(404).json({ error: "Không có ghi chú này." });
-    res.set("Cache-Control", flag("brainPrivate") ? "private, no-store" : "public, max-age=60");
+    res.set("Cache-Control", flag("brainPrivate") || rel.startsWith(DOCS_PREFIX) ? "private, no-store" : "public, max-age=60");
     res.type("text/markdown; charset=utf-8").send(text);
   });
   router.get("/list", async (req, res) => {
@@ -77,7 +82,10 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
     const prefix = String(req.query.prefix ?? "").replace(/\.\./g, "");
     let notes = await getVault().list(prefix);
     if (flag("brainPrivate")) notes = notes.filter((n) => !n.startsWith(QA_PREFIX));
-    else res.set("Cache-Control", "public, max-age=60");
+    else if (notes.some((n) => n.startsWith(DOCS_PREFIX))) {
+      res.set("Cache-Control", "private, no-store");
+      if (!(await signedIn(req))) notes = notes.filter((n) => !n.startsWith(DOCS_PREFIX));
+    } else res.set("Cache-Control", "public, max-age=60");
     res.json({ root: BRAIN_ROOT, notes: notes.slice(0, 2000) });
   });
   return router;

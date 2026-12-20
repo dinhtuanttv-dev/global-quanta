@@ -113,3 +113,16 @@ và xoá khối `[mcp_servers.obsidian-brain]` trong `config.toml`.
 3. `/api/brain/health` trả 200 (sau Bước A).
 4. `/api/market/features` có `brainRoom: true`; `40-So/ARL-v1.md` và ít nhất một ghi chú `50-Phong-hop/` trên repo.
 5. Trên máy: `claude mcp list` báo `obsidian-brain` kết nối; hỏi Claude Code "tìm trong kho ghi chú phiên gần nhất" trả đúng đường dẫn.
+
+## 7. Tài liệu dự án tải lên (T-082..T-084, FEATURE_BRAIN_DOCS)
+
+Mục đích: đưa PDF, CSV (Excel ở T-083) và báo cáo tài chính vào bộ não làm tài nguyên cho agent. Rà soát 20/12/2026: trước T-082 chưa có đường nào nhận tệp; Supabase của dự án đang tạm dừng (thư Supabase 24/10/2026), nên bản gốc lưu trên volume Railway.
+
+- **Bản gốc:** `docStore.js`, thư mục `BRAIN_FILES_DIR` hoặc `$RAILWAY_VOLUME_MOUNT_PATH/brain-files/<id>/original.<đuôi>` + `meta.json`. Giao diện nhỏ (put / get / remove / list / usage) để sau thay bằng Supabase Storage mà không đổi dịch vụ.
+- **Thẻ:** `Global Quanta/60-Tai-lieu/<năm>/<tiêu đề> (<6 ký tự mã>).md`, frontmatter `type: "tai-lieu"`, `evidence: "MÔ TẢ"`, `docId`, `sha256`, `pages`/`rows`, `needsOcr`. Mỗi trang PDF / mỗi 40 dòng bảng là một mục `##` (khúc ≤ 1.400 ký tự) để Thủ thư và `brain_search` tìm từng đoạn. Thẻ > 200 KB tách "phần 2", "phần 3".
+- **Ai đọc:** `brain_search` (thêm `onlyDocs: true`), MCPVault sau khi đồng bộ (repo bộ não riêng tư). Thần Đèn không dùng 60-Tai-lieu làm nguồn. `/api/brain/note` và `/list` luôn cần đăng nhập với thẻ tài liệu.
+- **Route:** `GET /api/brain/docs/me`, `GET /api/brain/docs`, `GET /api/brain/docs/:id`, `GET /api/brain/docs/:id/file` (chủ), `POST /api/brain/docs` (chủ, thân là tệp thô, tên trong `X-File-Name`), `DELETE /api/brain/docs/:id` (chủ). Chủ dự án = `BRAIN_DOCS_OWNERS` (userId, cách nhau dấu phẩy); chưa đặt thì không ai tải lên được.
+- **Giới hạn:** 20 MB / tệp; PDF đọc 200 trang đầu; CSV 200.000 dòng, 200 cột; 500 tài liệu, 2 GB; 30 tệp / giờ; mỗi lần chuyển một tệp; dừng sau 90 giây. Nhận dạng bằng byte đầu, chặn `.xlsm`, tệp nhị phân, CSV không phải UTF-8.
+- **Xoá:** xoá bản gốc và mọi phần thẻ; lượt đồng bộ sau xoá trên GitHub (lịch sử git vẫn giữ bản cũ của thẻ).
+
+Bật (cần câu cho phép đích danh): gắn volume cho service `gateway` nếu chưa có, đặt `BRAIN_DOCS_OWNERS`, rồi `FEATURE_BRAIN_DOCS=1`, deploy. Lấy userId của bạn ở `GET /api/brain/docs/me` sau khi bật cờ (hoặc từ phiên đăng nhập).
