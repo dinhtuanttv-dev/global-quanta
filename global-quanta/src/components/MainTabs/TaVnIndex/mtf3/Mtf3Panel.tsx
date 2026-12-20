@@ -8,6 +8,8 @@
 import { lazy, Suspense, useState } from "react";
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import type { Mtf3SpaceInput } from "../../../../lib/ta-command-center/chart/mtf3Space";
+import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
+import type { ExchangePeriodLite } from "../../../../lib/mtf3-vn/types";
 import { ChevronLeft, ChevronRight, History, Layers3 } from "lucide-react";
 import type { Structure3Doc, Tf3 } from "../../../../hooks/useStructure3";
 import type { StructureMomentumStats } from "../../../../hooks/useStructure";
@@ -18,6 +20,7 @@ import StructureFrames, { STAGE_STYLE } from "./StructureFrames";
 import ElliottConfluence from "./ElliottConfluence";
 import BasePanel from "./BasePanel";
 
+const Mtf3PanelV2 = lazy(() => import("./Mtf3PanelV2"));
 const StructureSpace3D = lazy(async () => {
   try {
     return await import("./StructureSpace3D");
@@ -137,18 +140,32 @@ export interface Mtf3PanelProps {
   replayDate?: Mtf3SpaceInput["replayDate"];
   onJumpDate?: (date: string) => void;
   dailyLastPartial?: boolean;
+  /** T-093: dữ liệu bổ sung cho Cấu trúc MTF v2 (chỉ dùng khi cờ mtf3PanelV2 bật). */
+  benchmarkBars?: readonly OhlcvBar[] | null;
+  exchange?: string | null;
+  exchangeHistory?: readonly ExchangePeriodLite[];
 }
 
 export default function Mtf3Panel({
   doc, isLoading, error, mode, onModeChange, replay, momentum = null,
-  dailyBars, dailyPriceBasis, replayDate, onJumpDate, dailyLastPartial,
+  dailyBars, dailyPriceBasis, replayDate, onJumpDate, dailyLastPartial, benchmarkBars, exchange, exchangeHistory,
 }: Mtf3PanelProps) {
-  const spaceEnabled = useMarketFeatures().mtf3Space3d === true;
+  const features = useMarketFeatures();
+  const spaceEnabled = features.mtf3Space3d === true;
+  const v2Enabled = features.mtf3PanelV2 === true;
   const [savedTab, setTabState] = useState<TabKey>(readTab);
   const tab: TabKey = savedTab === "space3d" && !spaceEnabled ? "overview" : savedTab;
   const setTab = (t: TabKey) => { setTabState(t); try { localStorage.setItem(TAB_KEY, t); } catch { /* bỏ qua */ } };
   if (error) return <div className="rounded-xl p-3 text-[11px] text-rose-300" style={{ background: "rgba(2,6,15,0.5)", border: "1px solid rgba(255,0,85,0.2)" }}>Không tải được cấu trúc: {error.message}</div>;
   if (!doc) return <div className="rounded-xl p-3 text-[11px] text-slate-400" style={{ background: "rgba(2,6,15,0.5)", border: "1px solid rgba(148,163,184,0.1)" }} data-testid="structure-loading">{isLoading ? "Đang phân tích cấu trúc Ngày · Tuần · Tháng…" : "Chưa có dữ liệu cấu trúc."}</div>;
+  if (v2Enabled) {
+    return (
+      <Suspense fallback={<div role="status" aria-busy="true" data-testid="mtf3-v2-loading" className="rounded-xl p-3 text-[11px] text-slate-400">Đang tải bảng cấu trúc…</div>}>
+        <Mtf3PanelV2 doc={doc} mode={mode} onModeChange={onModeChange} replay={replay} momentum={momentum} dailyBars={dailyBars} dailyPriceBasis={dailyPriceBasis}
+          replayDate={replayDate} onJumpDate={onJumpDate} dailyLastPartial={dailyLastPartial} benchmarkBars={benchmarkBars} exchange={exchange} exchangeHistory={exchangeHistory} />
+      </Suspense>
+    );
+  }
   const replaying = replay?.index != null;
   const sliderDate = replaying && (replay?.available !== false || replayDate === undefined)
     ? replay?.date ?? ""
