@@ -18,7 +18,7 @@ const COTUC_ICONS: Record<CotucGroup | SubView, ReactNode> = {
   screener: <ListFilter />, "calendar-v3": <CalendarDays />, "timing-v3": <Compass />, ranking: <Target />,
 };
 import {
-  DIVIDEND_STOCKS, getTradePhase,
+  DIVIDEND_STOCKS, getTradePhase, yieldAverage,
   detectRiskFlags, riskDataReady, PRICE_TREND_LABEL, filterAndSortStocks, getDaysUntil,
   fmtVND, fmtPct, DEFAULT_FILTER, explainFilter, UPCOMING_WINDOW_DAYS, PE_NO_LIMIT, fieldStatus, fieldValue, filterDetail, missingSummary,
   type DividendFilter, type DividendStock,
@@ -409,7 +409,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   // LSK7: "Sắp GDKHQ / Sắp ĐHCĐ" lấy từ kho sự kiện Gateway (mọi sự kiện, cùng nguồn với Lịch sự kiện) thay vì 1 ngày gần nhất mỗi mã.
   const { data: corpEvents } = useCorpEvents(true);
   const stats = useMemo(() => {
-    const yieldAvg = allStocksWithUniverse.reduce((s, x) => s + x.dividendYield, 0) / allStocksWithUniverse.length;
+    const yieldAvg = yieldAverage(allStocksWithUniverse);
     const highYield = allStocksWithUniverse.filter((x) => x.dividendYield >= 5).length;
     const lim = new Date(Date.parse(`${todayIso}T00:00:00Z`) + UPCOMING_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
     const evs = corpEvents?.events ?? [];
@@ -524,7 +524,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
 
       {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
       <GlassKpiStrip testId="cotuc-kpis" items={[
-        { label: "Yield TB Universe", value: fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi` },
+        { label: "Yield TB Universe", value: stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi, trung bình trên mã có giá` },
         { label: "Yield > 5%", value: String(stats.highYield), sub: "mã trong universe" },
         { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcoming), sub: "mã trong 30 ngày tới" },
         { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcomingAGM.length), sub: stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" },

@@ -345,7 +345,12 @@ export function filterAndSortStocks(
 export function fmtVND(v: number): string {
   return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(v);
 }
-export const fmtPct = (v: number): string => v.toFixed(1) + "%";
+export const fmtPct = (v: number): string => (Number.isFinite(v) ? v.toFixed(1) + "%" : "—");
+/** T-086: lợi suất trung bình chỉ trên mã có giá (trạng thái lợi suất OK); không có mã nào -> null (trước: tính cả lợi suất 0 giả của mã thiếu giá, rỗng thì NaN). */
+export function yieldAverage(stocks: DividendStock[]): number | null {
+  const ok = stocks.filter((s) => fieldStatus(s, "yield") === "OK" && Number.isFinite(s.dividendYield));
+  return ok.length ? ok.reduce((a, s) => a + s.dividendYield, 0) / ok.length : null;
+}
 
 // ============================================================================
 // TIMING ENGINE v3 (Giai doan 1 - tich hop tu goi cotuc-timing-engine.zip,
