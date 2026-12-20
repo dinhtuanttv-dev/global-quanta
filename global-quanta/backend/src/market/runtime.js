@@ -67,7 +67,7 @@ import { createTop20Service, TOP20_SCHEDULE } from "./top20/top20Jobs.js";
 import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
 import { createRadarService } from "./radar/radarService.js";
 import { createStructureService, STRUCTURE_SCHEDULE } from "./structure/structureService.js";
-import { createCong0Service, CONG0_SCHEDULE } from "./cong0/cong0Service.js";
+import { createCong0Service, CONG0_SCHEDULE, loadMovedSymbols } from "./cong0/cong0Service.js";
 import { createCycle3dService, CYCLE3D_SCHEDULE } from "./cycle3d/cycle3dService.js";
 import { phaseFollowUp, phaseJobs, readCycle3dOps, readFeatureFlags } from "./featureFlags.js";
 import { setHolidayProvider } from "./calendar.js";
@@ -312,7 +312,7 @@ export function getMarketRuntime() {
   const divRunup = createDivRunup({ dir: pathCe.join(kqkdDir, "to"), pricesOf: (t) => eventStudy.pricesOf(t),
     getUniverse: async () => (await store.getKv("scanner:universe"))?.value ?? null, eventsOf: (t) => corpEvents.ticker(t)?.events ?? [],
     eventsVersion: () => corpEvents.status().fetchedAt, isTradingDay: (d) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !tradingCalendar.isHoliday(d),
-    dedupeCash: features.divNormalize });
+    getMoved: () => loadMovedSymbols(store), dedupeCash: features.divNormalize });
   jobs.toBuild = async () => { const b = await divRunup.build(); const t = await divRunup.tick(); return { build: b, ledger: t }; };
   // Elite × TO Giai đoạn II (ELITE-TO-prereg.md): sổ ảo COMP-r1 / DIV-IC — đọc danh mục Elite chính thức, KHÔNG đổi danh mục.
   const eliteToShadow = createEliteToShadow({ dir: pathCe.join(kqkdDir, "to"), getKv: async (k) => (await store.getKv(k))?.value ?? null,

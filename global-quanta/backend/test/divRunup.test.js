@@ -123,3 +123,30 @@ test("T-084 cashAnnouncements dedupe: bản ghi trùng cùng GDKHQ + số tiền
   const d = cashAnnouncements(evs, { dedupe: true })[0];
   assert.equal(d.cash, 1800); assert.equal(d.disclosed, "2026-05-20");
 });
+
+test("T-082: biên độ trần theo sàn TẠI phiên vào — mã HNX -> HOSE 28/12/2026 giữ ±10% cho đợt cũ, ±7% từ ngày hiệu lực", async () => {
+  // Phiên vào tăng 8%: ở HNX (±10%) chưa trần, ở HOSE (±7%) là trần.
+  const D = DATES[100], E = DATES[110];
+  const s = stockSeries(rows({ jumpAt: 101, jump: 0.08 }), mkt);
+  const moved = new Map([["AAA", { from: "HNX", to: "HOSE", effective: "2026-12-28" }]]);
+  const exchAt = (d) => (moved.get("AAA") && d < "2026-12-28" ? "HNX" : "HOSE");
+  const before = eventFacts({ ex: E, cash: 600, disclosed: D }, s, mkt, { exch: "HOSE", exchAt });
+  assert.ok(DATES[101] < "2026-12-28");
+  assert.equal(before.exch, "HNX"); assert.equal(before.limitUp, false); assert.equal(before.qualifies, true);
+  // Không truyền exchAt: y như trước (sàn hiện tại cho mọi phiên).
+  assert.equal(eventFacts({ ex: E, cash: 600, disclosed: D }, s, mkt, { exch: "HOSE" }).limitUp, true);
+  // Phiên vào từ ngày hiệu lực: sàn mới.
+  const late = (d) => (d < DATES[101] ? "HNX" : "HOSE");
+  assert.equal(eventFacts({ ex: E, cash: 600, disclosed: D }, s, mkt, { exch: "HOSE", exchAt: late }).limitUp, true);
+
+  // Dịch vụ: sàn hiện tại HOSE + danh sách exchange:moved -> đợt cũ vẫn đủ điều kiện; thiếu danh sách -> như trước (bị loại).
+  const evs = [{ cat: "CASH", ex: E, cash: 600, disclosed: D }];
+  const make = (getMoved) => createDivRunup({ dir: fs.mkdtempSync(path.join(os.tmpdir(), "to-x-")), pricesOf: (t) => (t === "VNINDEX" ? DATES.map((d) => [d, 1000, 0]) : t === "AAA" ? rows({ jumpAt: 101, jump: 0.08 }) : null),
+    getUniverse: async () => ({ tickers: [{ ticker: "AAA", exchange: "HOSE", sectorGroup: "X", name: "A" }] }), eventsOf: () => evs, now: () => Date.parse(`${DATES[DATES.length - 1]}T10:00:00Z`), log: {}, ...(getMoved ? { getMoved } : {}) });
+  const withMoved = (await make(async () => moved).allFacts())[0];
+  assert.equal(withMoved.exch, "HNX"); assert.equal(withMoved.limitUp, false); assert.equal(withMoved.qualifies, true);
+  const noList = (await make(null).allFacts())[0];
+  assert.equal(noList.exch, "HOSE"); assert.equal(noList.limitUp, true);
+  const broken = (await make(async () => { throw new Error("kv"); }).allFacts())[0];
+  assert.equal(broken.exch, "HOSE");
+});
