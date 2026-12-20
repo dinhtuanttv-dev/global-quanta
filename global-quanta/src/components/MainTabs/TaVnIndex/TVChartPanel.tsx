@@ -248,7 +248,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
@@ -1035,8 +1035,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
   const visiblePrims = useMemo(() => primitives.filter((p) => !p.hidden), [primitives]);
-  const structureItems = useMemo(() => (structureOn ? structure3SceneItems(currentBars, timeframe, structureDoc, structureMode, { asOf: replayAsOf }) : []),
-    [structureOn, currentBars, timeframe, structureDoc, structureMode, replayAsOf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const structureItems = useMemo(() => (structureOn ? structure3SceneItems(currentBars, timeframe, structureDoc, structureMode, { asOf: replayAsOf, v2: mtf3PanelV2 === true }) : []),
+    [structureOn, currentBars, timeframe, structureDoc, structureMode, replayAsOf, mtf3PanelV2]); // eslint-disable-line react-hooks/exhaustive-deps
   // R5: Volume Profile / AVWAP theo tham số người dùng (mặc định -> giữ nguyên kết quả của Worker).
   const sceneProfile = useMemo(() => {
     const p = volumeExtras?.profile ?? null;
