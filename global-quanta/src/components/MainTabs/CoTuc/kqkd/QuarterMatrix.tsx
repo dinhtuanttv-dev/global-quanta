@@ -17,7 +17,7 @@ function Cell({ v, g, fmt, latest, created, testId }: { v: number | null; g?: Gr
   return (
     <td className={`border-b border-white/[0.05] px-1.5 py-1 text-right align-top ${latest ? "bg-q-accent/[0.07]" : ""}`} data-testid={testId} title={created ? `Công bố ${dmy(created)}` : undefined}>
       <span className="block font-mono tabular-nums text-slate-100">{fmt(v)}</span>
-      {g !== undefined && <span className={`block font-mono text-[10px] tabular-nums ${gt.cls}`} title={gt.title}>{g ? gt.text : ""}</span>}
+      {g !== undefined && <span className={`block font-mono text-[11px] tabular-nums ${gt.cls}`} title={gt.title}>{g ? gt.text : ""}</span>}
     </td>
   );
 }
@@ -42,7 +42,7 @@ function YtdBars({ rows, to, fmt }: { rows: MatrixRow[]; to: number; fmt: Fmt })
                 <span className={`absolute top-0 h-full rounded-sm ${neg ? "bg-rose-400/80" : i === 0 ? "bg-q-accent" : "bg-q-accent/45"}`}
                   style={hasNeg ? (neg ? { right: "50%", width: `${w}%` } : { left: "50%", width: `${w}%` }) : { left: 0, width: `${w}%` }} />
               </span>
-              <span className="text-right font-mono tabular-nums text-slate-200">{fmt(d.v)}{fin(prev) && prev > 0 && fin(d.v) && <span className={`ml-1 text-[10px] ${(d.v as number) >= prev ? "text-emerald-300" : "text-rose-300"}`}>{(d.v as number) >= prev ? "▲" : "▼"}</span>}</span>
+              <span className="text-right font-mono tabular-nums text-slate-200">{fmt(d.v)}{fin(prev) && prev > 0 && fin(d.v) && <span className={`ml-1 text-[11px] ${(d.v as number) >= prev ? "text-emerald-300" : "text-rose-300"}`}>{(d.v as number) >= prev ? "▲" : "▼"}</span>}</span>
             </div>
           );
         })}
@@ -108,7 +108,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] border-separate border-spacing-0 text-[11px]" data-testid="kq-matrix-table">
           <thead>
-            <tr className="text-right text-[10px] uppercase tracking-wide text-slate-500">
+            <tr className="text-right text-[11px] uppercase tracking-wide text-slate-500">
               <th className="border-b border-white/10 px-1.5 py-1.5 text-left">Năm</th>
               {(mode === "cumulative" && !isRatio ? CUM_LABEL : ["Q1", "Q2", "Q3", "Q4"]).map((h) => <th key={h} className="border-b border-white/10 px-1.5 py-1.5">{h}</th>)}
               {(mode === "quarter" || isRatio) && <><th className="border-b border-l border-white/10 px-1.5 py-1.5">Lũy kế 6T</th><th className="border-b border-white/10 px-1.5 py-1.5">Lũy kế 9T</th><th className="border-b border-white/10 px-1.5 py-1.5">Cả năm</th></>}
@@ -126,7 +126,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
                   <td className="border-b border-white/[0.05] px-1.5 py-1 align-top font-mono font-bold text-slate-300">{r.year}</td>
                   {vals.map((v, i) => {
                     const pending = v == null && r.year === latestYear && i + 1 > latestQ;
-                    if (pending) return <td key={i} className="border-b border-white/[0.05] px-1.5 py-1 text-right align-top text-[10px] italic text-slate-500">chưa công bố</td>;
+                    if (pending) return <td key={i} className="border-b border-white/[0.05] px-1.5 py-1 text-right align-top text-[11px] italic text-slate-500">chưa công bố</td>;
                     return <Cell key={i} v={v} fmt={fmt} g={isRatio ? undefined : mode === "cumulative" ? cumG[i] : m.yoyQ[i]} latest={r.year === latestYear && i + 1 === latestQ} created={isRatio ? null : m.created?.[i]} testId={r.year === latestYear && i + 1 === latestQ ? "kq-matrix-latest" : undefined} />;
                   })}
                   {(mode === "quarter" || isRatio) && <>
@@ -137,7 +137,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
                   {!isRatio && (
                     <td className="border-b border-white/[0.05] px-1.5 py-1 text-right align-top">
                       <span className="block font-mono tabular-nums text-slate-300">{fmt(m.fyAudited)}</span>
-                      {m.auditDiff != null && <span className="block text-[10px] font-bold text-amber-300" title="Tổng 4 quý khác số BCTC năm quá 2%: thường do điều chỉnh khi kiểm toán">lệch {pctPlain(m.auditDiff)}</span>}
+                      {m.auditDiff != null && <span className="block text-[11px] font-bold text-amber-300" title="Tổng 4 quý khác số BCTC năm quá 2%: thường do điều chỉnh khi kiểm toán">lệch {pctPlain(m.auditDiff)}</span>}
                     </td>
                   )}
                 </tr>
@@ -147,7 +147,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
         </table>
       </div>
       {!isRatio && head?.ytdTo && <YtdBars rows={rows} to={head.ytdTo} fmt={fmt} />}
-      <p className="text-[10px] text-slate-500">
+      <p className="text-[11px] text-slate-500">
         Đơn vị tỷ đồng (EPS: đồng). Số quý là số riêng từng quý theo BCTC VNDirect; lũy kế = cộng các quý trong năm; dòng dưới mỗi số là so với cùng kỳ (quý với quý, lũy kế với lũy kế cùng kỳ).
         Tăng trưởng trên kỳ gốc nhỏ hoặc đổi dấu ghi bằng chữ (nền thấp, lỗ → lãi…). Ô vàng = quý mới nhất. Rê chuột vào ô để xem ngày công bố.
       </p>
