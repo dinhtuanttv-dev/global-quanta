@@ -26,7 +26,7 @@ export default function TrendSparkline({ values, width = 64, height = 20, label 
     .join(" ");
 
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? "Xu hướng vài kỳ gần nhất"}>
+    <svg className="kntg-spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? "Xu hướng vài kỳ gần nhất"}>
       <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

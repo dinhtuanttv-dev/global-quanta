@@ -3,6 +3,7 @@ import { useWorldStrategy } from "../../../../hooks/useWorldStrategy";
 import { fmtZ } from "../../../../lib/worldSectors/types";
 import EvidenceTag from "../EvidenceTag";
 import LineChart, { SERIES_COLORS } from "../commodity/LineChart";
+import { kSurface } from "../ui/worldUi";
 
 const muted = { color: "var(--text-tertiary)" };
 type Verdict = "pass" | "fail" | "partial";
@@ -27,7 +28,7 @@ export default function EvidenceLedgerPanel() {
   const { data } = useWorldStrategy();
   const f = data?.forward;
   return (
-    <section className="tw-scope rounded-xl p-3 space-y-2" data-testid="evidence-ledger" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
+    <section className="kntg-card tw-scope rounded-xl p-3 space-y-2" data-testid="evidence-ledger" style={kSurface()}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h4 className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Sổ bằng chứng — mọi kiểm định đặt trước</h4>
         <EvidenceTag kind="evidence" title="Giả thuyết và luật được commit trước khi tính kết quả; không chỉnh sau khi xem" />
@@ -37,7 +38,7 @@ export default function EvidenceLedgerPanel() {
           <thead><tr style={muted}><th className="text-left font-normal">Kiểm định</th><th className="font-normal">Kết quả</th><th className="text-left font-normal">Số liệu</th><th className="text-left font-normal">Đang dùng như thế nào</th></tr></thead>
           <tbody>
             {PREREG_TESTS.map((t) => (
-              <tr key={t.id} style={{ borderTop: "1px solid rgba(148,163,184,0.08)" }} title={`${t.doc} · ${t.date}`}>
+              <tr key={t.id} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }} title={`${t.doc} · ${t.date}`}>
                 <td className="py-1.5" style={{ color: "var(--text-primary)" }}><span style={muted}>{t.id}</span> {t.nameVi}</td>
                 <td className="text-center"><span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: VERDICT[t.verdict].bg, color: VERDICT[t.verdict].fg }}>{VERDICT[t.verdict].vi}</span></td>
                 <td style={{ color: "var(--text-secondary)" }}>{t.resultVi}</td>
@@ -47,7 +48,7 @@ export default function EvidenceLedgerPanel() {
           </tbody>
         </table>
       </div>
-      <div className="pt-2 border-t space-y-1.5" style={{ borderColor: "rgba(148,163,184,0.1)" }}>
+      <div className="pt-2 border-t space-y-1.5" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.1)" }}>
         <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Theo dõi tiến — xếp hạng ngắn hạn sau khi lên live</p>
         {!f ? <p className="text-[10px] italic" style={muted}>Đang tải…</p> : (
           <>

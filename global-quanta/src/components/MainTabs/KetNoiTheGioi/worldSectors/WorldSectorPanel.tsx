@@ -6,6 +6,7 @@ import { divergingColor, fmtZ, labelVi, REGION_ORDER, REGION_SHORT, type RegionI
 import { inkOn } from "../ui/contrast";
 import EvidenceTag from "../EvidenceTag";
 import WorldSectorDrawer from "./WorldSectorDrawer";
+import { kSurface } from "../ui/worldUi";
 
 type Horizon = "short" | "medium";
 type HeatKey = "new" | "w1" | "m1" | "m3";
@@ -26,7 +27,7 @@ export default function WorldSectorPanel() {
   const vnLast = sorted[0]?.vnLast ?? null;
 
   return (
-    <div className="tw-scope rounded-xl p-3.5 space-y-3" data-testid="world-sector-panel" style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.08)" }}>
+    <div className="kntg-card tw-scope rounded-xl p-3.5 space-y-3" data-testid="world-sector-panel" style={kSurface(0.6, 0.08)}>
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>Ngành Việt Nam × khu vực thế giới</p>
@@ -39,7 +40,7 @@ export default function WorldSectorPanel() {
         {(["short", "medium"] as Horizon[]).map((h) => (
           <button key={h} type="button" aria-pressed={horizon === h} onClick={() => { setHorizon(h); setHeatKey(h === "short" ? "new" : "m3"); }}
             className="text-[10px] font-bold px-2.5 py-1 rounded-md"
-            style={{ background: horizon === h ? "var(--q-accent-soft)" : "rgba(148,163,184,0.06)", color: horizon === h ? "var(--q-accent-strong)" : "var(--text-secondary)" }}>
+            style={{ background: horizon === h ? "var(--q-accent-soft)" : "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: horizon === h ? "var(--q-accent-strong)" : "var(--text-secondary)" }}>
             {h === "short" ? "Ngắn hạn · thông tin mới sau phiên VN" : "Trung hạn · 3 tháng"}
           </button>
         ))}
@@ -54,7 +55,7 @@ export default function WorldSectorPanel() {
           <div className="flex gap-1" role="group" aria-label="Chỉ số bản đồ nhiệt">
             {(Object.keys(HEAT_LABEL) as HeatKey[]).map((k) => (
               <button key={k} type="button" aria-pressed={heatKey === k} onClick={() => setHeatKey(k)} className="text-[10px] px-2 py-0.5 rounded"
-                style={{ background: heatKey === k ? "var(--q-accent-soft)" : "rgba(148,163,184,0.06)", color: heatKey === k ? "var(--q-accent-strong)" : "var(--text-tertiary)" }}>{HEAT_LABEL[k]}</button>
+                style={{ background: heatKey === k ? "var(--q-accent-soft)" : "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: heatKey === k ? "var(--q-accent-strong)" : "var(--text-tertiary)" }}>{HEAT_LABEL[k]}</button>
             ))}
           </div>
         </div>

@@ -8,6 +8,7 @@ import { useWorldStrategy } from "../../../../hooks/useWorldStrategy";
 import { useAppStore } from "../../../../store/useAppStore";
 import { fmtAgo, fmtSigned, fmtVnTime } from "../../../../lib/world/monitor";
 import WorldSectorDrawer from "../worldSectors/WorldSectorDrawer";
+import { kSurface } from "../ui/worldUi";
 
 interface Citation { ref: string; kind: "market" | "news" | "sector" | "macro" | "broker"; label: string; source: string; at: string | null; url: string | null; verification: string | null }
 interface BriefLine { text: string; citations: Citation[] }
@@ -17,7 +18,7 @@ interface BriefDoc { latest: BriefRun | null; runs: { id: string; generatedAt: s
 
 const STALE_HOURS = 36;
 const muted = { color: "var(--text-tertiary, #64748b)" };
-const DIR = { bullish: { vi: "Tích cực", color: "#7cb4f5", bg: "rgba(57,135,229,0.08)" }, bearish: { vi: "Tiêu cực", color: "#f09595", bg: "rgba(230,103,103,0.08)" }, neutral: { vi: "Trung tính", color: "#94a3b8", bg: "rgba(148,163,184,0.06)" } };
+const DIR = { bullish: { vi: "Tích cực", color: "#7cb4f5", bg: "rgba(57,135,229,0.08)" }, bearish: { vi: "Tiêu cực", color: "#f09595", bg: "rgba(230,103,103,0.08)" }, neutral: { vi: "Trung tính", color: "#94a3b8", bg: "rgba(var(--kntg-slate, 148, 163, 184),0.06)" } };
 type Filter = "all" | keyof typeof DIR;
 
 function Citations({ items }: { items: Citation[] }) {
@@ -25,7 +26,7 @@ function Citations({ items }: { items: Citation[] }) {
     {items.map((c) => {
       const when = c.kind === "news" ? fmtVnTime(c.at) : c.at?.split("-").reverse().join("/");
       const title = `${c.label} · ${c.source}${when ? ` · ${when}` : ""}`;
-      const base = { background: "rgba(148,163,184,0.1)", color: "var(--text-secondary, #94a3b8)" };
+      const base = { background: "rgba(var(--kntg-slate, 148, 163, 184),0.1)", color: "var(--text-secondary, #94a3b8)" };
       return c.url
         ? <a key={c.ref} href={c.url} target="_blank" rel="noopener noreferrer" title={title} className="rounded px-1 text-[11px] hover:underline" style={base} data-testid="brief-cite">{c.source} · {when} <ExternalLink className="inline h-2 w-2" aria-hidden /></a>
         : <span key={c.ref} title={title} className="rounded px-1 text-[11px]" style={base} data-testid="brief-cite">{c.kind === "market" ? c.label.split(":")[0] : c.source}{when ? ` · ${when}` : ""}</span>;
@@ -65,7 +66,7 @@ export default function AiBriefPanel({ compact = false, onOpenFull }: { compact?
   };
 
   return (
-    <section className="rounded-xl p-3.5" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }} data-testid="ai-brief">
+    <section className="kntg-card rounded-xl p-3.5" style={kSurface()} data-testid="ai-brief">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--text-primary)" }}><Sparkles className="h-3.5 w-3.5" style={{ color: "var(--q-accent-strong)" }} aria-hidden />Bản tin AI có kiểm chứng</h4>
@@ -97,13 +98,13 @@ export default function AiBriefPanel({ compact = false, onOpenFull }: { compact?
           <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label="Lọc theo chiều">
             {(["all", "bullish", "bearish", "neutral"] as Filter[]).map((k) => {
               const n = k === "all" ? run.sectors.length : run.sectors.filter((s) => s.direction === k).length;
-              return <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className="rounded px-2 py-0.5 text-[11px]" style={{ background: filter === k ? "var(--q-accent-soft)" : "rgba(148,163,184,0.06)", color: filter === k ? "var(--q-accent-strong)" : "var(--text-secondary, #94a3b8)" }}>{k === "all" ? "Tất cả" : DIR[k].vi} ({n})</button>;
+              return <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className="rounded px-2 py-0.5 text-[11px]" style={{ background: filter === k ? "var(--q-accent-soft)" : "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: filter === k ? "var(--q-accent-strong)" : "var(--text-secondary, #94a3b8)" }}>{k === "all" ? "Tất cả" : DIR[k].vi} ({n})</button>;
             })}
           </div>
           <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2" data-testid="brief-sectors">
             {shown.map((s) => {
               const tickers = strategy?.short.rows.find((r) => r.icb === s.icb)?.constituents?.slice(0, 4) ?? [];
-              return <div key={s.icb} className="rounded-lg p-2.5" style={{ background: DIR[s.direction].bg, border: "1px solid rgba(148,163,184,0.08)" }}>
+              return <div key={s.icb} className="rounded-lg p-2.5" style={{ background: DIR[s.direction].bg, border: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}>
                 <div className="flex items-center justify-between gap-2">
                   <button type="button" onClick={() => setOpen(s.icb)} className="text-[11px] font-bold hover:underline" style={{ color: "var(--text-primary)" }} data-testid={`brief-sector-${s.icb}`}>{s.nameVi}</button>
                   <span className="shrink-0 text-[11px] font-bold" style={{ color: DIR[s.direction].color }}>{DIR[s.direction].vi}<span className="font-normal" style={muted}> · z {fmtSigned(s.quantZ, 2)}</span></span>

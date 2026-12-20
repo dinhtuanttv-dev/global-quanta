@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Globe2, WifiOff, LayoutDashboard, Factory, Package, Workflow, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useGlobalStream } from "../../../hooks/useGlobalStream";
 import CommodityPulseSubTab from "./CommodityPulseSubTab";
@@ -30,9 +30,27 @@ function openMacroBrief() {
   window.setTimeout(() => document.getElementById("mh-brief")?.scrollIntoView({ block: "start" }), 400);
 }
 import "./world-gq.css";
+import "./world-v2.css";
 import { GlassSubtabs, GlassTabShell } from "../../shared/glass";
 import { getMarketGateway } from "../../../config/marketGateway";
 import { WorldNavContext } from "./worldNav";
+import { onWorldPointerMove, useWorldUi } from "./ui/worldUi";
+
+/** Bản 2: thêm lớp bọc (khe giữa khối + viền bắt sáng theo con trỏ). Bản 1: không thêm phần tử nào, DOM y như main. */
+function V2Body({ on, children }: { on: boolean; children: ReactNode }) {
+  if (!on) return <>{children}</>;
+  return <div className="kntg-v2-body" data-world-ui="v2" onPointerMove={onWorldPointerMove}>{children}</div>;
+}
+
+/** Ngày hôm nay theo giờ Việt Nam cho dòng tiêu đề bản 2, ví dụ "Chủ nhật, 20/12". */
+function todayVi(): string {
+  try {
+    const d = new Date();
+    const wd = new Intl.DateTimeFormat("vi-VN", { weekday: "long", timeZone: "Asia/Ho_Chi_Minh" }).format(d);
+    const dm = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(d);
+    return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${dm}`;
+  } catch { return ""; }
+}
 
 // Mau theo bien token cua du an (muc 3.1 guide) - KHONG hardcode hex moi.
 // Doc qua inline style thay vi Tailwind, vi tab nay khong lien quan
@@ -51,7 +69,7 @@ const T = {
 function RiskStatusBadge({ status }: { status: "RISK_ON" | "NEUTRAL" | "RISK_OFF" }) {
   const map = {
     RISK_ON: { label: "RISK-ON", color: T.positive, bg: "rgba(52,211,153,0.1)" },
-    NEUTRAL: { label: "TRUNG LẬP", color: "var(--q-text-2)", bg: "rgba(148,163,184,0.1)" },
+    NEUTRAL: { label: "TRUNG LẬP", color: "var(--q-text-2)", bg: "rgba(var(--kntg-slate, 148, 163, 184),0.1)" },
     RISK_OFF: { label: "RISK-OFF", color: T.negative, bg: "rgba(248,113,113,0.1)" },
   }[status];
   return (
@@ -86,6 +104,8 @@ function Engine({ only }: { only: "overview" | "matrix" | "events" | "connect" |
  */
 export default function KetNoiTheGioiTab() {
   const { data, connected } = useGlobalStream();
+  // T-088: giao diện bản 2 sau cờ ?worldUi=v2 (ui/worldUi.ts). Tắt -> y như main.
+  const v2 = useWorldUi() === "v2";
   const [tab, setTabState] = useState<TabId>(readTab);
   const setTab = (next: TabId) => {
     setTabState(next);
@@ -107,15 +127,26 @@ export default function KetNoiTheGioiTab() {
 
   return (
     <WorldNavContext.Provider value={nav}>
-    <GlassTabShell className="kntg-root q-ui" testId="world-center">
+    <GlassTabShell className={v2 ? "kntg-root kntg-v2 q-ui" : "kntg-root q-ui"} testId="world-center">
+    <V2Body on={v2}>
 
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className={v2 ? "kntg-head" : "flex items-center justify-between flex-wrap gap-3"}>
+        {v2 ? (
+          <div className="kntg-head-main">
+            <p className="kntg-eyebrow">Phân tích <span aria-hidden>/</span> Thế giới</p>
+            <h3 className="kntg-title">
+              <Globe2 className="kntg-title-icon" aria-hidden /> Trung tâm kinh tế thế giới<span className="kntg-title-date">{todayVi() ? ` · ${todayVi()}` : ""}</span>
+            </h3>
+            <p className="kntg-lede">Kinh tế thế giới tác động thế nào tới nhóm ngành và cổ phiếu Việt Nam, kèm mức bằng chứng cho từng mắt xích.</p>
+          </div>
+        ) : (
         <div>
           <h3 className="flex items-center gap-2" style={{ color: "var(--q-text)", fontSize: 18, fontWeight: 500, letterSpacing: "-0.01em" }}>
             <Globe2 className="w-4 h-4" style={{ color: "var(--q-text-2)" }} /> Trung tâm kinh tế thế giới
           </h3>
           <p className="text-[12px]" style={{ color: "var(--q-text-3)", marginTop: 3 }}>Kinh tế thế giới tác động thế nào tới nhóm ngành và cổ phiếu Việt Nam, kèm mức bằng chứng cho từng mắt xích.</p>
         </div>
+        )}
         {/* G2/L5: ghi rõ LUỒNG nào (giá thế giới của tab này) + giờ dữ liệu, để không mâu thuẫn với đèn kết nối của thanh trên cùng (luồng giá VN). */}
         {connected ? (
           <span className="ta-chip ta-chip-mint" data-testid="world-feed-status" title="Luồng giá thế giới của tab này (Gateway). Đèn kết nối ở thanh trên cùng là luồng giá Việt Nam, độc lập.">
@@ -176,7 +207,7 @@ export default function KetNoiTheGioiTab() {
           <EvidenceLedgerPanel />
           <WorldConfirmatoryPanel />
           <WorldSourcePanel />
-          <details className="rounded-xl px-3 py-2 text-[10px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: T.textSecondary }} data-testid="evidence-method">
+          <details className="kntg-card rounded-xl px-3 py-2 text-[10px]" style={{ background: "var(--kntg-card-bg, var(--q-surface-2))", border: "var(--kntg-card-line, 1px solid var(--q-line-2))", color: T.textSecondary }} data-testid="evidence-method">
             <summary style={{ cursor: "pointer", fontWeight: 700 }}>Phương pháp và cách đọc bậc bằng chứng</summary>
             <div className="space-y-1.5 pt-2" style={{ color: T.textTertiary }}>
               <p><b>Bậc A</b>: vượt hiệu chỉnh kiểm định bội, ổn định và vượt kiểm định ngoài mẫu. <b>Bậc B</b>: có ý nghĩa sau hiệu chỉnh. <b>Bậc C</b>: giả thuyết hoặc chưa đủ bằng chứng, không có nghĩa là có tác động.</p>
@@ -187,7 +218,7 @@ export default function KetNoiTheGioiTab() {
           </details>
 
           {macro && (
-          <div style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} className="rounded-xl p-4" data-testid="vol-term-card">
+          <div style={{ background: "var(--kntg-card-bg, var(--q-surface-2))", border: "var(--kntg-card-line, 1px solid var(--q-line-2))" }} className="kntg-card rounded-xl p-4" data-testid="vol-term-card">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <p className="text-[10px] font-bold uppercase" style={{ color: T.textSecondary }}>Cấu trúc kỳ hạn biến động (VIX / VIX3M)</p>
@@ -197,7 +228,7 @@ export default function KetNoiTheGioiTab() {
             </div>
             {macro.vol_term ? (
               <>
-                <p className="text-3xl font-semibold mb-1 font-mono" style={{ color: "var(--text-primary)" }}>{(macro.vol_term.slope * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1, signDisplay: "exceptZero" })}%<span className="text-sm ml-2" style={{ color: T.textTertiary }}>VolSlope · {macro.vol_term.stateVi}</span></p>
+                <p className="kntg-num-hero text-3xl font-semibold mb-1 font-mono" style={{ color: "var(--text-primary)" }}>{(macro.vol_term.slope * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1, signDisplay: "exceptZero" })}%<span className="text-sm ml-2" style={{ color: T.textTertiary }}>VolSlope · {macro.vol_term.stateVi}</span></p>
                 <p className="text-[10px] mb-2" style={{ color: T.textTertiary }}>VIX {macro.vol_term.vix.toFixed(2)} / VIX3M {macro.vol_term.vix3m.toFixed(2)} − 1. Dưới −5% là contango (bình yên), trên +5% là backwardation (căng thẳng ngắn hạn), ở giữa là phẳng.</p>
                 {macro.vol_term_evidence && <p className="text-[10px]" style={{ color: T.textTertiary }}>{macro.vol_term_evidence.history} {macro.vol_term_evidence.note}</p>}
               </>
@@ -210,6 +241,7 @@ export default function KetNoiTheGioiTab() {
         </div>
       )}
       </div>
+    </V2Body>
     </GlassTabShell>
     </WorldNavContext.Provider>
   );

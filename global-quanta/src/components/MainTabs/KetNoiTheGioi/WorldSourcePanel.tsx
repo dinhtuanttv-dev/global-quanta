@@ -2,6 +2,7 @@
 // yếu tố nào CHƯA có nguồn, và thị trường nào là đại diện (proxy).
 import useSWR from "swr";
 import { fetchMarketJson } from "../../../services/marketDataClient";
+import { kSurface } from "./ui/worldUi";
 
 interface CoverageRow { id: string; nameVi: string; role: "factor" | "sector"; n: number; first: string | null; last: string | null; stale: boolean; sources: string[]; usable: boolean }
 interface WorldSource {
@@ -34,7 +35,7 @@ export default function WorldSourcePanel() {
   const factors = data.coverage.filter((c) => c.role === "factor");
   const sectors = data.coverage.filter((c) => c.role === "sector");
   return (
-    <div className="rounded-xl p-3 text-[10.5px] space-y-2" style={{ background: "rgba(2,6,15,0.6)", border: "1px solid rgba(148,163,184,0.1)", color: "var(--text-secondary)" }}>
+    <div className="kntg-card rounded-xl p-3 text-[10.5px] space-y-2" style={{ ...kSurface(0.6, 0.1), color: "var(--text-secondary)" }}>
       <p>
         Chế độ dữ liệu:{" "}
         <b style={{ color: data.mode === "real" ? "var(--positive)" : "var(--warning, #f59e0b)" }}>{data.mode === "real" ? "SỐ LIỆU THẬT" : "CHƯA ĐỦ DỮ LIỆU THẬT"}</b>

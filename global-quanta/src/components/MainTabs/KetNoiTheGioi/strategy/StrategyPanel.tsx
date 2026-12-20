@@ -11,6 +11,7 @@ import { MEDIUM_STANCE_VI, QUADRANT_VI, SHORT_STANCE_VI, type MediumRow, type Me
 import EvidenceTag from "../EvidenceTag";
 import WorldSectorDrawer from "../worldSectors/WorldSectorDrawer";
 import { basketConcentration, isConcentrated } from "../center/world2d";
+import { kSurface } from "../ui/worldUi";
 
 const muted = { color: "var(--text-tertiary)" };
 const num = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -21,7 +22,7 @@ const VOTE = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "0");
 
 function Card({ title, tag, children }: { title: string; tag?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl p-3 space-y-2" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
+    <section className="kntg-card rounded-xl p-3 space-y-2" style={kSurface()}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h4 className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>{title}</h4>{tag}
       </div>
@@ -33,8 +34,8 @@ function Card({ title, tag, children }: { title: string; tag?: React.ReactNode; 
 function AlphaBar({ a, max }: { a: number | null; max: number }) {
   const w = a == null ? 0 : Math.min(1, Math.abs(a) / max) * 50;
   return (
-    <span aria-hidden="true" style={{ position: "relative", display: "inline-block", width: 70, height: 6, background: "rgba(148,163,184,0.12)", borderRadius: 3 }}>
-      <span style={{ position: "absolute", left: "50%", top: -2, width: 1, height: 10, background: "rgba(148,163,184,0.5)" }} />
+    <span aria-hidden="true" style={{ position: "relative", display: "inline-block", width: 70, height: 6, background: "rgba(var(--kntg-slate, 148, 163, 184),0.12)", borderRadius: 3 }}>
+      <span style={{ position: "absolute", left: "50%", top: -2, width: 1, height: 10, background: "rgba(var(--kntg-slate, 148, 163, 184),0.5)" }} />
       {a != null && <span style={{ position: "absolute", top: 0, height: 6, borderRadius: 3, background: divergingColor(a >= 0 ? 2.5 : -2.5), left: a >= 0 ? "50%" : `${50 - w}%`, width: `${w}%` }} />}
     </span>
   );
@@ -57,7 +58,7 @@ function ShortTable({ rows, onOpen }: { rows: ShortRow[]; onOpen: (icb: string) 
         <thead><tr style={muted}><th className="text-left font-normal">Ngành</th><th className="font-normal">Tư thế</th><th className="font-normal">α (đcb/phiên)</th><th className="font-normal">P vượt VN-Index</th><th className="font-normal">z</th><th className="text-left font-normal">Khu vực</th><th className="text-left font-normal">Mã lớn nhất</th></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.icb} onClick={() => onOpen(r.icb)} style={{ borderTop: "1px solid rgba(148,163,184,0.08)", cursor: "pointer" }} title={`${r.icBasisVi} σ tương đối ${num(r.sigmaBps)} đcb/phiên.`}>
+            <tr key={r.icb} onClick={() => onOpen(r.icb)} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)", cursor: "pointer" }} title={`${r.icBasisVi} σ tương đối ${num(r.sigmaBps)} đcb/phiên.`}>
               <td className="py-1.5" style={{ color: "var(--text-primary)" }}>{r.parent ? "· " : ""}{r.nameVi}<ConcentrationFlag constituents={r.constituents} />{r.evidence?.label === "EVIDENCE" && <span className="ml-1 text-[10px] font-bold px-1 rounded" style={{ background: "rgba(52,211,153,0.12)", color: "var(--positive)" }}>ĐẠT CẤP NGÀNH</span>}</td>
               <td className="text-center"><span className="text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap" style={STANCE_CHIP[r.stance]} data-stance={r.stance}>{SHORT_STANCE_VI[r.stance]}</span></td>
               <td className="text-center whitespace-nowrap"><AlphaBar a={r.alphaBps} max={max} /> <b style={{ color: "var(--text-primary)" }}>{fmtZ(r.alphaBps, 1)}</b></td>
@@ -75,16 +76,16 @@ function ShortTable({ rows, onOpen }: { rows: ShortRow[]; onOpen: (icb: string) 
 
 function MediumCard({ r, onOpen }: { r: MediumRow; onOpen: (icb: string) => void }) {
   return (
-    <button type="button" onClick={() => onOpen(r.icb)} className="w-full text-left rounded-lg p-2.5 space-y-1" style={{ background: "rgba(148,163,184,0.05)" }} data-testid={`strategy-medium-${r.icb}`}>
+    <button type="button" onClick={() => onOpen(r.icb)} className="w-full text-left rounded-lg p-2.5 space-y-1" style={{ background: "rgba(var(--kntg-slate, 148, 163, 184),0.05)" }} data-testid={`strategy-medium-${r.icb}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold truncate" style={{ color: "var(--text-primary)" }}>{r.nameVi} <span className="font-normal" style={muted}>ICB {r.icb}</span></span>
         <span className="text-[10px] shrink-0" style={muted} title="Phiếu: điểm 3 tháng ngành thế giới · chu kỳ RRG · áp lực yếu tố truyền dẫn">{r.votes.map(VOTE).join(" ")}</span>
       </div>
       <div className="flex flex-wrap gap-1 text-[10px]">
-        <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(2,6,15,0.6)", color: "var(--text-secondary)" }}>Thế giới 3T {fmtZ(r.ws.score, 2)}</span>
-        {r.rrg && <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(2,6,15,0.6)", color: "var(--text-secondary)" }}>RRG {QUADRANT_VI[r.rrg.quadrant] ?? r.rrg.quadrant}{r.rrg.state ? ` · ${r.rrg.state}` : ""}</span>}
-        {r.factorPressure.score != null && <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(2,6,15,0.6)", color: "var(--text-secondary)" }}>Truyền dẫn {fmtZ(r.factorPressure.score, 2)}</span>}
-        {r.rrg?.accumulation != null && <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(2,6,15,0.6)", color: "var(--text-secondary)" }}>Tích luỹ {r.rrg.accumulation}</span>}
+        <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.6)", color: "var(--text-secondary)" }}>Thế giới 3T {fmtZ(r.ws.score, 2)}</span>
+        {r.rrg && <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.6)", color: "var(--text-secondary)" }}>RRG {QUADRANT_VI[r.rrg.quadrant] ?? r.rrg.quadrant}{r.rrg.state ? ` · ${r.rrg.state}` : ""}</span>}
+        {r.factorPressure.score != null && <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.6)", color: "var(--text-secondary)" }}>Truyền dẫn {fmtZ(r.factorPressure.score, 2)}</span>}
+        {r.rrg?.accumulation != null && <span className="px-1.5 py-0.5 rounded" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.6)", color: "var(--text-secondary)" }}>Tích luỹ {r.rrg.accumulation}</span>}
       </div>
       {r.factorPressure.links.length > 0 && <p className="text-[10px]" style={muted}>Liên kết: {r.factorPressure.links.map((l) => `${l.factor} β ${num(l.beta, 2)} (bậc ${l.tier}, z ${fmtZ(l.z)})`).join(" · ")}</p>}
       {r.confirm.length > 0 && <p className="text-[10px]" style={muted}>Cổng W3: {r.confirm.map((c) => `${c.id} ${c.factor} ${c.confirmed ? "đã xác nhận" : c.signOk === false ? "ngược chiều" : "chưa xác nhận"}`).join(" · ")}</p>}
@@ -134,7 +135,7 @@ export default function StrategyPanel() {
             return (
               <div key={title} className="space-y-1.5">
                 <p className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>
-                  <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: tone === 0 ? "rgba(148,163,184,0.4)" : divergingColor(tone), marginRight: 6 }} />{title} ({items.length})
+                  <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: tone === 0 ? "rgba(var(--kntg-slate, 148, 163, 184),0.4)" : divergingColor(tone), marginRight: 6 }} />{title} ({items.length})
                 </p>
                 {items.length === 0 && <p className="text-[10px] italic" style={muted}>Không có ngành.</p>}
                 {items.map((m) => <MediumCard key={m.icb} r={m} onOpen={setOpen} />)}
