@@ -1,4 +1,4 @@
-<!-- Đề xuất nội dung README.md cho repo dinhtuanttv-dev/global-quanta-brain (T-080, 20/12/2026). Chưa ghi sang repo đó. -->
+<!-- Đề xuất nội dung README.md cho repo dinhtuanttv-dev/global-quanta-brain (T-081, 20/12/2026). Chưa ghi sang repo đó. -->
 # Global Quanta — Bộ não dự án
 
 Kho tri thức (Obsidian vault) do Gateway Global Quanta tự ghi. **Bản sao chỉ đọc**: nguồn sự thật là kho `/data/brain` trên Gateway (R23). Mọi sửa đổi trong thư mục `Global Quanta/` sẽ bị ghi đè ở lần đồng bộ sau. Tác nhân Đồng bộ đẩy sau mỗi lượt Ghi chép có thay đổi (30 phút) và mỗi giờ.
