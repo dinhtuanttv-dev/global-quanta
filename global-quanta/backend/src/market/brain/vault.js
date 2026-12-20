@@ -6,6 +6,8 @@ import { BRAIN_ROOT } from "./md.js";
 
 export const BRAIN_STATE_FILE = "_state/brain-state.json";
 const MAX_NOTE_BYTES = 256 * 1024;
+/** FEATURE_BRAIN_STATE_V2: trần riêng cho tệp trạng thái _state/*.json (lịch sử mọi mã, bản đồ SHA đồng bộ lớn dần theo kho). */
+export const MAX_STATE_BYTES_V2 = 8 * 1024 * 1024;
 
 export function brainDirFromEnv(env = process.env) {
   if (String(env.BRAIN_STORE ?? "on").toLowerCase() === "off") return null;
@@ -21,7 +23,10 @@ export function safeRel(rel) {
   return p;
 }
 
-export function createVault({ dir = null, now = Date.now } = {}) {
+/** Trần ghi của một tệp: ghi chú luôn 256 KB; tệp trạng thái 256 KB (như main) hoặc 8 MB khi largeState() bật. */
+export const maxBytesFor = (rel, largeState = false) => (largeState && String(rel).startsWith("_state/") ? MAX_STATE_BYTES_V2 : MAX_NOTE_BYTES);
+
+export function createVault({ dir = null, now = Date.now, largeState = () => false } = {}) {
   const mem = new Map(); // dùng khi không có dir
   let index = null; // Map rel -> bytes (chỉ ghi chú)
   let lastWriteAt = null, writes = 0, skipped = 0;
@@ -56,7 +61,7 @@ export function createVault({ dir = null, now = Date.now } = {}) {
     const p = safeRel(rel);
     if (!p) throw new Error(`đường dẫn kho không hợp lệ: ${rel}`);
     const body = String(text);
-    if (Buffer.byteLength(body) > MAX_NOTE_BYTES) throw new Error(`ghi chú quá lớn: ${p}`);
+    if (Buffer.byteLength(body) > maxBytesFor(p, largeState())) throw new Error(`ghi chú quá lớn: ${p}`);
     if ((await read(p)) === body) { skipped++; return false; }
     if (!dir) mem.set(p, body);
     else {
@@ -71,8 +76,21 @@ export function createVault({ dir = null, now = Date.now } = {}) {
     return true;
   }
 
+  /** Kích thước (byte) các tệp trạng thái đã biết; null nếu chưa có. Không đọc nội dung khi có thư mục. */
+  async function stateSizes(rels) {
+    const out = {};
+    for (const rel of rels) {
+      const p = safeRel(rel);
+      if (!p) continue;
+      if (!dir) { out[p] = mem.has(p) ? Buffer.byteLength(mem.get(p)) : null; continue; }
+      try { out[p] = (await fs.stat(abs(p))).size; } catch { out[p] = null; }
+    }
+    return out;
+  }
+
   return {
-    dir, read, write,
+    dir, read, write, stateSizes,
+    stateLimit: () => maxBytesFor("_state/x.json", largeState()),
     async readJson(rel, fallback = null) { const t = await read(rel); try { return t ? JSON.parse(t) : fallback; } catch { return fallback; } },
     writeJson(rel, obj) { return write(rel, JSON.stringify(obj)); },
     async list(prefix = "") {
