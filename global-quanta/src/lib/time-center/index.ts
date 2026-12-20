@@ -12,7 +12,10 @@ import {
   type TimeCenterInput,
   type TimeContext,
 } from "./types";
-import { buildTimeContext } from "./timeContext";
+import {
+  buildTimeContext,
+  vnClock,
+} from "./timeContext";
 import { structureTime, type StructureTime } from "./structureTime";
 import { stageTime, type StageTime } from "./stageTime";
 import { cycleTime, type CycleTime } from "./cycleTime";
@@ -26,6 +29,18 @@ import {
 } from "./convergeTime";
 import { summary, type TimeSummary } from "./summary";
 
+import { buildLongSeries, type LongHistory } from "./longSeries";
+import {
+  historicalReadings,
+  type HistoricalReadings,
+} from "./historyV2";
+import { seasonTimeV2, type SeasonTimeV2 } from "./seasonTimeV2";
+import { calendarV2, type EventAgenda } from "./calendarV2";
+import { benchmark, type BenchmarkResult } from "./benchmark";
+import { drawdownTime, type DrawdownTime } from "./drawdownTime";
+import { answers, type TimeAnswer } from "./answers";
+import { detailed } from "./qualityV2";
+
 export * from "./types";
 export * from "./timeContext";
 export * from "./structureTime";
@@ -36,6 +51,28 @@ export * from "./calendarTime";
 export * from "./sessionTime";
 export * from "./convergeTime";
 export * from "./summary";
+export * from "./v2Types";
+export * from "./qualityV2";
+export * from "./longSeries";
+export * from "./historyV2";
+export * from "./seasonStats";
+export * from "./seasonTimeV2";
+export * from "./calendarV2";
+export * from "./benchmark";
+export * from "./drawdownTime";
+export * from "./answers";
+
+export interface TimeCenterV2 {
+  readonly version: "tc-v2.0.0";
+  readonly longHistory: LongHistory;
+  readonly swings: HistoricalReadings["swings"];
+  readonly units: HistoricalReadings["units"];
+  readonly season: SeasonTimeV2;
+  readonly agenda: EventAgenda;
+  readonly benchmark: BenchmarkResult | null;
+  readonly drawdown: DrawdownTime;
+  readonly answers: readonly TimeAnswer[];
+}
 
 export interface TimeCenterModel {
   readonly version: typeof TIME_CENTER_VERSION;
@@ -49,6 +86,7 @@ export interface TimeCenterModel {
   readonly session: SessionTime;
   readonly convergence: ConvergeTime;
   readonly summary: TimeSummary;
+  readonly v2?: TimeCenterV2;
 }
 
 function sameBar(a: Readonly<Bar>, b: Readonly<Bar>): boolean {
@@ -101,11 +139,10 @@ export function analysisFor(
 }
 
 /**
- * Điểm vào duy nhất của lớp logic thuần.
- * Không gọi mạng, không đọc giờ hệ thống, không tạo timer hoặc worker.
- * Lớp giao diện chỉ gọi khi tính năng được bật và dock đang hiển thị.
+ * Giữ nguyên trình tự và hình dạng đối tượng của v1.
+ * Không thêm thuộc tính v2: undefined vào kết quả.
  */
-export function buildTimeCenter(input: TimeCenterInput): TimeCenterModel {
+function buildLegacy(input: TimeCenterInput): TimeCenterModel {
   const context = buildTimeContext(input);
   const analysis = analysisFor(context, input);
 
@@ -141,5 +178,199 @@ export function buildTimeCenter(input: TimeCenterInput): TimeCenterModel {
     session,
     convergence,
     summary: result,
+  };
+}
+
+function buildV2(
+  input: TimeCenterInput,
+  worker: boolean,
+): TimeCenterModel {
+  const context = buildTimeContext(input);
+  const analysis = analysisFor(context, input);
+  const structure = structureTime(context, analysis);
+  const stage = stageTime(context, analysis);
+  const cycle = cycleTime(context);
+
+  const { history, reference } = buildLongSeries(context, input);
+
+  const readings = historicalReadings(
+    context,
+    reference,
+    analysis,
+    structure,
+    stage,
+    cycle,
+  );
+
+  const season = seasonTimeV2(reference, worker);
+  const { calendar, agenda } = calendarV2(context, input);
+  const session = sessionTime(context);
+
+  const convergence = convergeTime(context, [
+    ...technicalMarks(context, readings.structure, readings.stage),
+    ...calendar.marks,
+  ]);
+
+  const result = summary({
+    context,
+    structure: readings.structure,
+    stage: readings.stage,
+    calendar,
+    session,
+  });
+
+  const comparison = input.benchmarkDaily && context.ticker !== "VNINDEX"
+    ? benchmark(context, input.benchmarkDaily, input.benchmarkProvenance)
+    : null;
+
+  const drawdown = drawdownTime(context.closedDaily, context.quality);
+
+  const quickAnswers = answers({
+    context,
+    structure: readings.structure,
+    stage: readings.stage,
+    season,
+    longHistory: history,
+    swings: readings.swings,
+    units: readings.units,
+    agenda,
+  });
+
+  return {
+    version: TIME_CENTER_VERSION,
+    evidence: detailed(
+      field(DESCRIPTION, "Không công bố dự báo ngày giao dịch"),
+      "ok",
+    ),
+    context,
+    structure: readings.structure,
+    stage: readings.stage,
+    cycle: readings.cycle,
+    season,
+    calendar,
+    session,
+    convergence,
+    summary: result,
+    v2: {
+      version: "tc-v2.0.0",
+      longHistory: history,
+      swings: readings.swings,
+      units: readings.units,
+      season,
+      agenda,
+      benchmark: comparison,
+      drawdown,
+      answers: quickAnswers,
+    },
+  };
+}
+
+/**
+ * Điểm vào đồng bộ tương thích v1.
+ * Khi không có worker, v2 vẫn trả thống kê mô tả và Wilson.
+ * Không chạy bootstrap hoặc hoán vị trên luồng giao diện.
+ */
+export function buildTimeCenter(input: TimeCenterInput): TimeCenterModel {
+  return input.v2 === true
+    ? buildV2(input, false)
+    : buildLegacy(input);
+}
+
+/**
+ * Điểm vào cho module worker và test tính toán thuần.
+ * Không đọc đồng hồ máy, không gọi mạng và không tạo timer.
+ */
+export function buildTimeCenterInWorker(
+  input: TimeCenterInput,
+): TimeCenterModel {
+  return input.v2 === true
+    ? buildV2(input, true)
+    : buildLegacy(input);
+}
+
+export type TimeCenterRefresh = Pick<
+  TimeCenterInput,
+  "observedAt" | "purchaseDate" | "eventSnapshots" |
+  "sourceSnapshots" | "halts" | "haltCoverage"
+>;
+
+/**
+ * Ghép nhẹ sau worker.
+ * Chỉ sử dụng trong cùng ngày VN và cùng phía của mốc đóng 15:15.
+ * Khi qua mốc đóng phải tạo job mới để cắt lại tiền tố.
+ *
+ * CLAUDE-KIỂM: Trong useTimeCenter.ts:355–390 bổ sung v2, longDaily,
+ * longProvenance, benchmarkDaily và benchmarkProvenance vào job.
+ * Tại useTimeCenter.ts:271–320 dùng liveEventSnapshots cho từng nguồn.
+ * Tại useTimeCenter.ts:403–439 gọi hàm này cho base.v2.
+ * Cờ FEATURE_TIME_CENTER_V2 thuộc lớp tích hợp của Claude.
+ */
+export function refreshTimeCenter(
+  base: TimeCenterModel,
+  input: TimeCenterRefresh,
+): TimeCenterModel {
+  const clock = vnClock(input.observedAt);
+
+  if (
+    clock.date !== base.context.today ||
+    (clock.minute >= 915) !== (base.context.minuteVN >= 915)
+  ) {
+    throw new RangeError("Mốc đóng nến đã thay đổi, cần tính lại chuỗi giá");
+  }
+
+  if (input.observedAt < base.context.observedAt) {
+    throw new RangeError("Không dùng kết quả worker tương lai cho mốc trước đó");
+  }
+
+  const context: TimeContext = {
+    ...base.context,
+    observedAt: input.observedAt,
+    observedAtVN: clock.iso,
+    minuteVN: clock.minute,
+  };
+
+  const session = sessionTime(context);
+
+  const extra = base.v2 ? calendarV2(context, input) : null;
+  const calendar = extra?.calendar ?? calendarTime(context, input);
+
+  const convergence = convergeTime(context, [
+    ...technicalMarks(context, base.structure, base.stage),
+    ...calendar.marks,
+  ]);
+
+  const next = {
+    ...base,
+    context,
+    calendar,
+    session,
+    convergence,
+  };
+
+  const result = summary(next);
+
+  if (!base.v2 || !extra) {
+    return { ...next, summary: result };
+  }
+
+  const quickAnswers = answers({
+    context,
+    structure: base.structure,
+    stage: base.stage,
+    season: base.season,
+    longHistory: base.v2.longHistory,
+    swings: base.v2.swings,
+    units: base.v2.units,
+    agenda: extra.agenda,
+  });
+
+  return {
+    ...next,
+    summary: result,
+    v2: {
+      ...base.v2,
+      agenda: extra.agenda,
+      answers: quickAnswers,
+    },
   };
 }

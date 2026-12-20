@@ -23,10 +23,14 @@ import { PRICE_BASIS_LABEL } from "../../../../hooks/useTaSeries";
 import { usePressure } from "../flowCenter/PressureViews";
 import { CycleChart } from "../flowCenter/CycleChart";
 import TimeSpace3D from "./TimeSpace3D";
+import TimeCenterV2 from "./TimeCenterV2";
+import { hasV2 } from "./TimeV2Shared";
 import {
   useTimeCenter,
+  useTimeHistory,
   type TimeCenterProps,
   type TimeCenterResult,
+  type TimeHistoryState,
 } from "./useTimeCenter";
 import "./timeCenter.css";
 
@@ -1430,10 +1434,21 @@ function ConvergenceBlock({
   );
 }
 
+/** T-077: nhánh v2 mới đăng ký hook lịch sử dài (Elliott D); nhánh v1 không thêm hook/yêu cầu nào. */
 function ActiveTimeCenter(props: TimeCenterProps) {
+  return props.v2 ? <V2ActiveTimeCenter {...props} /> : <ActiveTimeCenterBody {...props} />;
+}
+
+function V2ActiveTimeCenter(props: TimeCenterProps) {
+  const long = useTimeHistory(props);
+
+  return <ActiveTimeCenterBody {...props} long={long} />;
+}
+
+function ActiveTimeCenterBody(props: TimeCenterProps & { long?: TimeHistoryState }) {
   const [purchaseDate, setPurchaseDate] = useState("");
 
-  const data = useTimeCenter(props, purchaseDate);
+  const data = useTimeCenter(props, purchaseDate, props.long);
   const model = data.model;
 
   if (data.error) {
@@ -1464,6 +1479,27 @@ function ActiveTimeCenter(props: TimeCenterProps) {
           <span className="tc-muted">{DESCRIPTION}</span>
         </div>
       </div>
+    );
+  }
+
+  // T-077: giao diện nâng cấp (cờ FEATURE_TIME_CENTER_V2). Cờ tắt: không đi vào nhánh này, DOM y như T-075.
+  if (props.v2 && hasV2(model)) {
+    return (
+      <TimeCenterV2
+        model={model}
+        data={data}
+        props={props}
+        cycle={<CycleBlock model={model} />}
+        session={
+          <SessionBlock
+            model={model}
+            purchaseDate={purchaseDate}
+            onPurchaseDate={setPurchaseDate}
+            flowPressure={props.flowPressure === true}
+          />
+        }
+        convergence={<ConvergenceBlock model={model} data={data} />}
+      />
     );
   }
 
