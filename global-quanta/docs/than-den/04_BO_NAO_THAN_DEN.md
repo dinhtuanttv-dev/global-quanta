@@ -73,7 +73,7 @@ Khi nâng Gemini lên gói trả phí, chỉ cấu hình của tác nhân **Phâ
 | `20-Nganh/` | `ICB 8600.md`: RRG, dòng tiền, mã dẫn dắt | Mỗi phiên | lọc ngành, RRG |
 | `30-Vi-mo/` | Lịch sự kiện, xúc tác, truyền dẫn thế giới | 4 lần/ngày theo Event Radar | catalysts, world |
 | `40-So/` | `WISH-r1.md`, `HL.md`, `Cash Gate.md`, …: kết quả + prereg + nhãn ĐẠT/KHÔNG ĐẠT/THĂM DÒ | Khi sổ chấm | các ledger |
-| `50-Phong-hop/` | Tranh luận, bản tin, nhật ký quyết định của Phòng họp AI | Khi có lượt | ai-room |
+| `50-Phong-hop/` | Tranh luận, bản tin, nhật ký quyết định của Phòng họp AI. Đã làm (T-076, sau `FEATURE_BRAIN_ROOM`): bản phân tích vòng nền của mã lõi + `40-So/ARL-v1.md`; tranh luận tự chạy của từng tài khoản không ghi | Khi có lượt | ai-room |
 | `60-Quy-tac/` | Bản sao `docs/` (quy tắc, prereg, đặc tả) | Mỗi lần deploy | repo |
 | `70-Hoi-dap/` | Lượt hỏi đáp đã lọc (D4) | Theo lô mỗi giờ | Thần Đèn |
 | `99-Kit/` | Bảng điều khiển, mẫu ghi chú (vault kit O3 sẵn có) | Một lần | `vaultKit.ts` |
@@ -186,6 +186,14 @@ Biến tuỳ chọn: `BRAIN_SYNC=off` (tắt đồng bộ), `BRAIN_GIT_REPO`, `B
 | Điều phối | `brain/orchestrator.js`, `brain/deep.js`, `brain/budget.js` | Bậc C chỉ thử ở nhánh BRAIN / dẫn đường khi đã đăng nhập; mọi lỗi → lùi B; khách nhận B + "Đăng nhập để hỏi sâu hơn." |
 | Giám sát | `brain/auditor.js` | QA-r1 theo ngày (giờ VN), lưu `_state/qa-r1.json`; `GET /api/genie/health` |
 | Ghi chép hỏi đáp | `brain/qaNotes.js` | `70-Hoi-dap/Hỏi đáp YYYY-MM-DD.md` mỗi giờ; ẩn email / điện thoại / số tài khoản / chuỗi giống khoá; chỉ bậc B/C có nguồn |
+
+### 10.2 Tiếp nối 20/12/2026 (T-075..T-080)
+
+Rà soát 19–20/12 thấy `/api/brain/status` production báo `sync.enabled: false` (chưa đặt `BRAIN_GIT_TOKEN`), nên repo bộ não chỉ có README. Bảy công tắc `FEATURE_BRAIN_*` (mặc định tắt), lệnh bật và hướng dẫn cho agent trên máy đọc kho qua MCPVault chỉ đọc: xem [05_BO_NAO_DU_AN.md](05_BO_NAO_DU_AN.md).
+
+B5 (gỡ khung "Hỏi đáp Elite 10" và tab con Hỏi đáp xúc tác) **chưa làm** tính tới 20/12/2026: khung vẫn ở `EliteAiRoom.tsx` (dòng `CatalystChatPanel title="Hỏi đáp Elite 10"`). Điều kiện của B5 là bảng khả năng Thần Đèn đạt 100%; gỡ chức năng cần chủ dự án quyết riêng.
+
+Đề xuất README mới cho repo `global-quanta-brain` (thêm `50-Phong-hop`, cảnh báo chỉ đọc, MCPVault): [05a_README_REPO_BO_NAO.md](05a_README_REPO_BO_NAO.md). Chỉ chép sang repo bộ não khi chủ dự án đồng ý (tác nhân Đồng bộ không ghi README).
 
 ## 11. Rủi ro
 
