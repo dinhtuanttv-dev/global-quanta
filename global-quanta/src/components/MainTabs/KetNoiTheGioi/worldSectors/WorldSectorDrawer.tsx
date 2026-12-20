@@ -20,7 +20,7 @@ const colorFor = (key: string, region?: string) => (key === "vn" ? SERIES_COLORS
 
 function Section({ title, tag, children }: { title: string; tag?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl p-3 space-y-2" style={{ background: "rgba(2,6,15,0.55)", border: "1px solid rgba(148,163,184,0.1)" }}>
+    <section className="rounded-xl p-3 space-y-2" style={{ background: "rgba(var(--kntg-ink, 2, 6, 15),0.55)", border: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.1)" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h4 className="text-[10px] font-bold uppercase" style={{ color: "var(--text-secondary)" }}>{title}</h4>{tag}
       </div>
@@ -66,8 +66,8 @@ export default function WorldSectorDrawer({ icb, row, onClose }: { icb: string; 
   return (
     <div className="tw-scope fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`Phân tích ngành ${row.nameVi}`} data-testid="ws-drawer">
       <button type="button" aria-label="Đóng" onClick={onClose} className="absolute inset-0" style={{ background: "rgba(0,0,0,0.55)" }} />
-      <div className="relative h-full w-full md:w-[800px] flex flex-col" style={{ background: "var(--bg-surface, #0e1626)", borderLeft: "1px solid rgba(148,163,184,0.15)" }}>
-        <header className="flex items-start justify-between gap-2 px-4 py-3 border-b" style={{ borderColor: "rgba(148,163,184,0.15)" }}>
+      <div className="relative h-full w-full md:w-[800px] flex flex-col" style={{ background: "var(--bg-surface, #0e1626)", borderLeft: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.15)" }}>
+        <header className="flex items-start justify-between gap-2 px-4 py-3 border-b" style={{ borderColor: "rgba(var(--kntg-slate, 148, 163, 184),0.15)" }}>
           <div>
             <p className="text-[10px] uppercase font-bold" style={muted}>Ngành Việt Nam · ICB {icb} · phân tích tác động thế giới</p>
             <h3 className="text-sm font-black" style={{ color: "var(--text-primary)" }}>{row.nameVi}</h3>
@@ -81,7 +81,7 @@ export default function WorldSectorDrawer({ icb, row, onClose }: { icb: string; 
           <div className="flex gap-1.5" role="group" aria-label="Khung thời gian">
             {(["1y", "3y", "5y"] as const).map((r) => (
               <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} className="text-[10px] font-bold px-2.5 py-1 rounded-md"
-                style={{ background: range === r ? "var(--q-accent-soft)" : "rgba(148,163,184,0.06)", color: range === r ? "var(--q-accent-strong)" : "var(--text-secondary)" }}>{r.replace("y", " năm")}</button>
+                style={{ background: range === r ? "var(--q-accent-soft)" : "rgba(var(--kntg-slate, 148, 163, 184),0.06)", color: range === r ? "var(--q-accent-strong)" : "var(--text-secondary)" }}>{r.replace("y", " năm")}</button>
             ))}
             {isLoading && <span className="text-[10px] self-center" style={muted}>Đang tải…</span>}
           </div>
@@ -92,15 +92,15 @@ export default function WorldSectorDrawer({ icb, row, onClose }: { icb: string; 
               <thead><tr style={muted}><th className="text-left font-normal">Thành phần</th><th className="font-normal">Ngắn hạn</th><th className="font-normal">1 tuần</th><th className="font-normal">Trung hạn 3T</th></tr></thead>
               <tbody>
                 {REGION_ORDER.filter((r) => s.sectors.byRegion[r] || m.sectors.byRegion[r] || s.week?.byRegion[r]).map((r) => (
-                  <tr key={r} style={{ borderTop: "1px solid rgba(148,163,184,0.08)" }}>
+                  <tr key={r} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}>
                     <td className="py-1" style={{ color: "var(--text-secondary)" }}>{REGION_SHORT[r]}</td>
                     <td className="text-center">{fmtZ(s.sectors.byRegion[r]?.z ?? null, 2)}</td>
                     <td className="text-center">{fmtZ(s.week?.byRegion[r]?.z ?? null, 2)}</td>
                     <td className="text-center">{fmtZ(m.sectors.byRegion[r]?.z ?? null, 2)}</td>
                   </tr>
                 ))}
-                <tr style={{ borderTop: "1px solid rgba(148,163,184,0.08)" }}><td className="py-1" style={{ color: "var(--text-secondary)" }}>Hàng hoá dẫn dắt</td><td className="text-center">{fmtZ(s.commodity, 2)}</td><td /><td className="text-center">{fmtZ(m.commodity, 2)}</td></tr>
-                <tr style={{ borderTop: "1px solid rgba(148,163,184,0.2)" }}><td className="py-1 font-bold" style={{ color: "var(--text-primary)" }}>Tổng hợp</td><td className="text-center font-bold">{fmtZ(s.score, 2)}</td><td className="text-center">{fmtZ(s.week?.score ?? null, 2)}</td><td className="text-center font-bold">{fmtZ(m.score, 2)}</td></tr>
+                <tr style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}><td className="py-1" style={{ color: "var(--text-secondary)" }}>Hàng hoá dẫn dắt</td><td className="text-center">{fmtZ(s.commodity, 2)}</td><td /><td className="text-center">{fmtZ(m.commodity, 2)}</td></tr>
+                <tr style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.2)" }}><td className="py-1 font-bold" style={{ color: "var(--text-primary)" }}>Tổng hợp</td><td className="text-center font-bold">{fmtZ(s.score, 2)}</td><td className="text-center">{fmtZ(s.week?.score ?? null, 2)}</td><td className="text-center font-bold">{fmtZ(m.score, 2)}</td></tr>
               </tbody>
             </table>
             <p className="text-[10px]" style={muted}>
@@ -126,7 +126,7 @@ export default function WorldSectorDrawer({ icb, row, onClose }: { icb: string; 
                       {(data.relations ?? []).map((r) => {
                         const c = data.components.find((x) => x.symbol === r.symbol);
                         return (
-                          <tr key={r.symbol} onClick={() => setRelPick(r.symbol)} style={{ borderTop: "1px solid rgba(148,163,184,0.08)", cursor: "pointer", background: focus?.symbol === r.symbol ? "rgba(245,158,11,0.06)" : undefined }}>
+                          <tr key={r.symbol} onClick={() => setRelPick(r.symbol)} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)", cursor: "pointer", background: focus?.symbol === r.symbol ? "rgba(245,158,11,0.06)" : undefined }}>
                             <td className="py-1" style={{ color: "var(--text-primary)" }}>{r.symbol} <span style={muted}>{r.nameVi} · {r.regionVi}</span></td>
                             <td className="text-center" style={muted} title={r.matchVi}>{r.match === "exact" ? "chuẩn" : r.match === "close" ? "gần" : "một phần"}</td>
                             <td className="text-center" style={{ color: r.significant ? "#f1f5f9" : "var(--text-tertiary)" }}>{r.unavailable ? "—" : `${num(r.corr)}${r.significant ? "*" : ""}`}</td>
@@ -166,7 +166,7 @@ export default function WorldSectorDrawer({ icb, row, onClose }: { icb: string; 
                     <thead><tr style={muted}><th className="text-left font-normal">Mã</th><th className="font-normal">Tỷ trọng</th><th className="font-normal">Beta thế giới</th><th className="font-normal">Tương quan</th><th className="font-normal">1 phiên</th><th className="font-normal">1 tháng</th><th className="font-normal">3 tháng</th></tr></thead>
                     <tbody>
                       {data.stocks.map((st) => (
-                        <tr key={st.symbol} style={{ borderTop: "1px solid rgba(148,163,184,0.08)" }}>
+                        <tr key={st.symbol} style={{ borderTop: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.08)" }}>
                           <td className="py-1"><button type="button" onClick={() => selectTicker(st.symbol)} className="font-semibold" style={{ color: "var(--q-accent-strong)" }}>{st.symbol}</button></td>
                           <td className="text-center">{num(st.weight * 100, 1)}%</td>
                           <td className="text-center">{st.beta == null ? "—" : `${num(st.beta)}%`}</td>

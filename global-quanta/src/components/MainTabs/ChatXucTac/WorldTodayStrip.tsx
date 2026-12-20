@@ -19,7 +19,7 @@ export default function WorldTodayStrip({ onOpenImpact }: { onOpenImpact: () => 
   const top = rows.filter((r) => r.stance === "overweight").slice(0, 3);
   const bottom = rows.filter((r) => r.stance === "underweight").slice(-3).reverse();
   return (
-    <div className="tw-scope rounded-xl p-3 mb-3 space-y-1.5" data-testid="world-today-strip" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }}>
+    <div className="kntg-card kntg-hero tw-scope rounded-xl p-3 mb-3 space-y-1.5" data-testid="world-today-strip" style={{ background: "var(--kntg-card-bg, var(--q-surface-2))", border: "var(--kntg-card-line, 1px solid var(--q-line-2))" }}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-[11px] font-bold" style={{ color: "var(--text-secondary)" }}>Bối cảnh thế giới hôm nay <span className="font-normal normal-case" style={muted}>· phiên VN {fmtDate(st.vnLast)}</span></p>
         <button type="button" onClick={onOpenImpact} className="text-[11.5px] font-semibold px-2.5 py-1 rounded whitespace-nowrap" style={{ border: "1px solid var(--q-accent-line)", background: "var(--q-accent-soft)", color: "var(--q-text)" }}>
