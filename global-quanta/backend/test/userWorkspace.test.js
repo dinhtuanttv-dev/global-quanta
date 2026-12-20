@@ -51,3 +51,9 @@ test("R5 sanitizeIndicators: kẹp miền, MACD nhanh < chậm, enum lạ -> m�
   assert.equal(sanitizeIndicators(null), undefined);
   assert.deepEqual(sanitizeWorkspace({ indicators: { rsi: { period: 21 } } }).indicators.rsi, { period: 21, upper: 70, lower: 30, method: "wilder" });
 });
+
+test("T-075: dockTab 'time' và 'priceaction' qua sanitizer Gateway (cùng 'backtest', 'indicators'); id lạ bị bỏ", () => {
+  for (const v of ["time", "priceaction", "backtest", "indicators"]) assert.equal(sanitizeWorkspace({ dockTab: v }).dockTab, v, v);
+  assert.equal(sanitizeWorkspace({ dockTab: "la" }).dockTab, undefined);
+  assert.equal(sanitizeWorkspace({ dockTab: 7 }).dockTab, undefined);
+});
