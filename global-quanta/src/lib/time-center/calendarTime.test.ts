@@ -69,6 +69,8 @@ describe("Lịch doanh nghiệp và T+n", () => {
     expect(r.nearest.value?.sessions.value).toBe(1);
 
     const earnings = r.events.value?.find(e => e.kind === "KQKD");
+    // Nhãn nói rõ là KỲ báo cáo + ngày công bố dự kiến (không nhầm kỳ 31/12 với ngày công bố).
+    expect(earnings?.label.value).toMatch(/^KQKD kỳ \S+ \(công bố dự kiến\)$/);
 
     expect(earnings?.estimated).toBe(true);
     expect(earnings?.from.value).toBe("2024-04-22");
