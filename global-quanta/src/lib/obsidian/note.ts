@@ -10,6 +10,7 @@ import {
   type NoteOut, type NoteType, type QaInput,
 } from "./types";
 import { cleanLine, frontmatter, type YamlValue } from "./yaml";
+import { BRAIN_EVIDENCE_AI, sectorNamesFor } from "./brainSchema";
 
 export const JUDGE_INPUT_MAX = 740; // = JUDGE_MAX trong EliteAiRoom.tsx (26/11/2026: giới hạn Gateway 2.000 ký tự -> trọng tài chế độ nhanh đọc tối đa 740 ký tự mỗi phe)
 const DISCLAIMER = "> Tham khảo định lượng — không phải khuyến nghị đầu tư. AI chỉ giải thích và phản biện số liệu từ công cụ.";
@@ -102,7 +103,7 @@ function evidenceBlock(ev: Evidence, traces: Record<string, LaneTrace | undefine
 }
 const linksBlock = (links: string[]) => (links.length ? ["## Liên kết", "", links.map((l) => `[[${l}]]`).join(" · "), ""] : []);
 
-interface BaseFm { type: NoteType; title: string; now: number; dataAsOf: string | null; scope: string; ticker: string | null; sectorIcb: string | null; timeframe: string | null; status: EvidenceStatus; tag: string }
+interface BaseFm { type: NoteType; title: string; now: number; dataAsOf: string | null; scope: string; ticker: string | null; sectorIcb: string | null; timeframe: string | null; status: EvidenceStatus; tag: string; brain?: boolean }
 function baseFields(b: BaseFm, rest: [string, YamlValue][] = []): string {
   const c = vnClock(b.now);
   const head: [string, YamlValue][] = [
@@ -113,7 +114,9 @@ function baseFields(b: BaseFm, rest: [string, YamlValue][] = []): string {
   ];
   return frontmatter([...head, ...rest.filter(([k]) => k === "started_at" || k === "finished_at"),
     ["data_as_of", b.dataAsOf], ["scope", b.scope], ["ticker", b.ticker], ["sector_icb", b.sectorIcb], ["timeframe", b.timeframe],
-    ...rest.filter(([k]) => k !== "started_at" && k !== "finished_at"), ["evidence_status", b.status], ...tail],
+    ...rest.filter(([k]) => k !== "started_at" && k !== "finished_at"), ["evidence_status", b.status],
+    // T-080: khoá của kho bộ não Gateway (camelCase) để Dataview / Thủ thư đọc chung hai nguồn; snake_case cũ giữ nguyên.
+    ...(b.brain ? ([["asOf", b.dataAsOf], ["evidence", BRAIN_EVIDENCE_AI], ["sector", b.sectorIcb]] as [string, YamlValue][]) : []), ...tail],
   new Set(["date", "data_as_of", "review_base", "review_5", "review_10", "review_20"]));
 }
 const span = (traces: (LaneTrace | undefined)[]) => {
@@ -143,7 +146,7 @@ export function buildDebateNote(i: DebateInput): NoteOut {
   const sp = span([c.t.bull, c.t.bear, c.t.judge]);
   const tk = c.ticker ? c.ev.tickers.get(c.ticker) : null;
   const fm = baseFields(
-    { type: "elite10-ai-debate", title: `Tranh luận AI — ${who}`, now: i.now, dataAsOf: c.ev.dataAsOf, scope: c.subject ? "ticker" : "portfolio", ticker: c.ticker, sectorIcb: c.sectorIcb, timeframe: "5-10 phiên", status: c.status, tag: "global-quanta/ai-debate" },
+    { type: "elite10-ai-debate", title: `Tranh luận AI — ${who}`, now: i.now, dataAsOf: c.ev.dataAsOf, scope: c.subject ? "ticker" : "portfolio", ticker: c.ticker, sectorIcb: c.sectorIcb, timeframe: "5-10 phiên", status: c.status, tag: "global-quanta/ai-debate", brain: i.brain },
     [
       ["started_at", sp.started], ["finished_at", sp.finished],
       ["models", { bull: i.bull?.model ?? null, bear: i.bear?.model ?? null, judge: i.judge?.model ?? null }],
@@ -169,7 +172,7 @@ export function buildDebateNote(i: DebateInput): NoteOut {
     ...(noJudge ? ["## Phán quyết trọng tài", "", "_Không có phán quyết — cả hai phe không trả lời được._", ""] : laneBlock("Phán quyết trọng tài", i.judge)),
     ...(o.includeEvidence ? evidenceBlock(c.ev, c.traces) : []),
     ...limits(c.clipped, [i.bull, i.bear, i.judge], c.traces),
-    ...(o.includeLinks ? linksBlock(linksFor(c.ev, c.ticker, i.sectorNames)) : []),
+    ...(o.includeLinks ? linksBlock(linksFor(c.ev, c.ticker, sectorNamesFor(i))) : []),
   ];
   return { fileName: noteFileName(i.now, who, "Tranh luận", i.suffix), folder, markdown: `${fm}\n\n${body.join("\n").trimEnd()}\n`, meta: { type: "elite10-ai-debate", evidenceStatus: c.status, dataAsOf: c.ev.dataAsOf, ticker: c.ticker, sectorIcb: c.sectorIcb } };
 }
@@ -192,7 +195,7 @@ export function buildBriefNote(i: BriefInput): NoteOut {
   const status = evidenceStatus([i.brief]);
   const folder = safeFolder(i.folder) ?? OBSIDIAN_DEFAULT_FOLDER;
   const fm = baseFields(
-    { type: "elite10-ai-brief", title: `Bản tin phiên — ${ev.dataAsOf ?? vnClock(i.now).date}`, now: i.now, dataAsOf: ev.dataAsOf, scope: "portfolio", ticker: null, sectorIcb: null, timeframe: "phiên mới nhất", status, tag: "global-quanta/ai-brief" },
+    { type: "elite10-ai-brief", title: `Bản tin phiên — ${ev.dataAsOf ?? vnClock(i.now).date}`, now: i.now, dataAsOf: ev.dataAsOf, scope: "portfolio", ticker: null, sectorIcb: null, timeframe: "phiên mới nhất", status, tag: "global-quanta/ai-brief", brain: i.brain },
     [
       ["started_at", isoOrNull(i.trace?.startedAt)], ["finished_at", isoOrNull(i.trace?.finishedAt)],
       ["models", { brief: i.brief.model ?? null }], ["fallback", { brief: Boolean(i.brief.fallback) }],
@@ -205,7 +208,7 @@ export function buildBriefNote(i: BriefInput): NoteOut {
     ...laneBlock("Bản tin", i.brief),
     ...(o.includeEvidence ? evidenceBlock(ev, { "Bản tin": i.trace }) : []),
     ...limits(false, [i.brief], { "Bản tin": i.trace }),
-    ...(o.includeLinks ? linksBlock(linksFor(ev, null, i.sectorNames)) : []),
+    ...(o.includeLinks ? linksBlock(linksFor(ev, null, sectorNamesFor(i))) : []),
   ];
   return { fileName: noteFileName(i.now, "Elite 10", "Bản tin", i.suffix), folder, markdown: `${fm}\n\n${body.join("\n").trimEnd()}\n`, meta: { type: "elite10-ai-brief", evidenceStatus: status, dataAsOf: ev.dataAsOf, ticker: null, sectorIcb: null } };
 }
@@ -225,7 +228,7 @@ export function buildQaNote(i: QaInput, scope: "last" | "all" = "all"): NoteOut 
   const status = evidenceStatus(lanes);
   const folder = safeFolder(i.folder) ?? OBSIDIAN_DEFAULT_FOLDER;
   const fm = baseFields(
-    { type: "elite10-ai-qa", title: `Hỏi đáp Elite 10 — ${vnClock(i.now).date}`, now: i.now, dataAsOf: ev.dataAsOf, scope: "qa", ticker: null, sectorIcb: null, timeframe: null, status, tag: "global-quanta/ai-qa" },
+    { type: "elite10-ai-qa", title: `Hỏi đáp Elite 10 — ${vnClock(i.now).date}`, now: i.now, dataAsOf: ev.dataAsOf, scope: "qa", ticker: null, sectorIcb: null, timeframe: null, status, tag: "global-quanta/ai-qa", brain: i.brain },
     [
       ["qa_scope", scope], ["turns", chosen.length], ["models", [...new Set(lanes.map((l) => l.model).filter((m): m is string => Boolean(m)))]],
       ["macro_mode", i.meta?.macroMode ?? null], ["untraceable_count", lanes.reduce((a, l) => a + l.untraceable.length, 0)],
@@ -241,7 +244,7 @@ export function buildQaNote(i: QaInput, scope: "last" | "all" = "all"): NoteOut 
   });
   if (o.includeEvidence) body.push(...evidenceBlock(ev, {}));
   body.push(...limits(false, lanes, {}));
-  if (o.includeLinks) body.push(...linksBlock(linksFor(ev, null, i.sectorNames)));
+  if (o.includeLinks) body.push(...linksBlock(linksFor(ev, null, sectorNamesFor(i))));
   return { fileName: noteFileName(i.now, "Elite 10", "Hỏi đáp", i.suffix), folder, markdown: `${fm}\n\n${body.join("\n").trimEnd()}\n`, meta: { type: "elite10-ai-qa", evidenceStatus: status, dataAsOf: ev.dataAsOf, ticker: null, sectorIcb: null } };
 }
 
@@ -256,7 +259,7 @@ export function buildJournalNote(i: JournalInput): NoteOut {
   const reviewFields: [string, YamlValue][] = REVIEW_SESSIONS.map((n) => [`review_${n}`, rev[n]]);
   const outcomeFields: [string, YamlValue][] = REVIEW_SESSIONS.map((n) => [`outcome_${n}`, null]);
   const fm = baseFields(
-    { type: "elite10-decision-journal", title: `Nhật ký quyết định — ${who} — ${vnClock(i.now).date}`, now: i.now, dataAsOf: c.ev.dataAsOf, scope: c.subject ? "ticker" : "portfolio", ticker: c.ticker, sectorIcb: c.sectorIcb, timeframe: "5-10 phiên", status: c.status, tag: "global-quanta/decision-journal" },
+    { type: "elite10-decision-journal", title: `Nhật ký quyết định — ${who} — ${vnClock(i.now).date}`, now: i.now, dataAsOf: c.ev.dataAsOf, scope: c.subject ? "ticker" : "portfolio", ticker: c.ticker, sectorIcb: c.sectorIcb, timeframe: "5-10 phiên", status: c.status, tag: "global-quanta/decision-journal", brain: i.brain },
     [
       ["models", { bull: i.bull?.model ?? null, bear: i.bear?.model ?? null, judge: i.judge?.model ?? null }],
       ["review_base", base], ...reviewFields, ["review_calendar", "vn-rules"], ...outcomeFields, ["judge_was_right", null],
@@ -284,7 +287,7 @@ export function buildJournalNote(i: JournalInput): NoteOut {
     "## Hậu kiểm", "",
     `_Tính theo lịch giao dịch Việt Nam tự tính từ phiên ${base} (chưa gồm ngày nghỉ nối đột xuất). Điền \`outcome_*\` và \`judge_was_right\` trong frontmatter khi xem lại._`, "",
     ...REVIEW_SESSIONS.map((n) => `- [ ] Xem lại sau ${n} phiên 📅 ${rev[n]}`), "",
-    ...linksBlock(linksFor(c.ev, c.ticker, i.sectorNames, i.debateFileName ? [i.debateFileName.replace(/\.md$/, "")] : [])),
+    ...linksBlock(linksFor(c.ev, c.ticker, sectorNamesFor(i), i.debateFileName ? [i.debateFileName.replace(/\.md$/, "")] : [])),
   ];
   return { fileName: noteFileName(i.now, who, "Nhật ký", i.suffix), folder, markdown: `${fm}\n\n${body.join("\n").trimEnd()}\n`, meta: { type: "elite10-decision-journal", evidenceStatus: c.status, dataAsOf: c.ev.dataAsOf, ticker: c.ticker, sectorIcb: c.sectorIcb } };
 }
