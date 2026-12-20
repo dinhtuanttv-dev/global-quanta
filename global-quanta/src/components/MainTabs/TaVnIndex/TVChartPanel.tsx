@@ -56,6 +56,7 @@ import ElliottWavePanel, { ElliottDeepPanel } from "./ElliottWavePanel";
 import { ElliottCountEditor, ElliottCountHistory, useElliottUserCounts, useUndo } from "./ElliottCountEditor";
 import ElliottAlertsPanel from "./ElliottAlertsPanel";
 import ElliottProPanel from "./ElliottProPanel";
+import ElliottProPanelV2 from "./ElliottProPanelV2";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
@@ -248,7 +249,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, elliottPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
@@ -1847,6 +1848,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (target !== null) jumpToDate(target);
   };
 
+  // T-095: cờ elliottPanelV2 bật -> bảng Elliott Pro hai chế độ (v3 beta / v4); tắt -> bảng cũ y như main.
+  const ElliottPanel = elliottPanelV2 === true ? ElliottProPanelV2 : ElliottProPanel;
+
   const dockPanels: Record<DockTab, ReactNode> = {
     structure: structureOn ? (
       <div ref={structurePanelRef}>
@@ -1872,7 +1876,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </div>
     ),
     elliott: (
-      <ElliottProPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
+      <ElliottPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
         v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} minePoints={userCounts.active?.points ?? null}
         mine={<>
