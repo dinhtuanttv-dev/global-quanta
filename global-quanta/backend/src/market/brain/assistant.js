@@ -243,11 +243,11 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     /** T-120: cuộc hỏi này đã có lượt trước (câu tiếp nối → điều phối thử bậc D trước). */
     hasHistory(userId, conversationId) { try { return available(userId) && (memory?.history?.(userId, conversationId)?.length ?? 0) > 0; } catch { return false; } },
     /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
-    async run({ question, userId, journalToken = null, authorization = null, tickers = [], conversationId = null }) {
+    async run({ question, userId, journalToken = null, authorization = null, tickers = [], conversationId = null, long = false }) {
       if (!available(userId)) return null;
       let history = [];
       try { history = memory?.history?.(userId, conversationId) ?? []; } catch { history = []; }
-      const R = rulesNow();
+      const R = long ? { ...rules, ...ASSIST_FIRST } : rulesNow(); // T-124: bản tin theo lịch luôn dùng luật dài
       const keep = (text) => { try { memory?.remember?.(userId, conversationId, question, text); } catch { /* nhớ hội thoại không được làm hỏng câu trả lời */ } };
       const providers = order(question);
       if (!providers.length) return null;

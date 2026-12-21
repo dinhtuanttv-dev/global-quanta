@@ -93,6 +93,8 @@ import { createTabTools } from "./market/brain/assistantTabTools.js";
 import { createJournalTools } from "./market/brain/assistantJournalTools.js";
 import { createRouteTools } from "./market/brain/assistantRouteTools.js";
 import { createConversationMemory } from "./market/brain/assistantMemory.js";
+import { createBriefService } from "./market/brain/briefs.js";
+import { createBrainBriefsRouter } from "./routes/brainBriefs.js";
 import { createHarvest } from "./market/brain/harvest.js";
 import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
 import { createFeedback } from "./market/brain/feedback.js";
@@ -756,6 +758,13 @@ function getBrainScholar() {
 }
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
+// T-124 FEATURE_BRAIN_BRIEFS: nhà phân tích theo lịch (08:30 / 11:35 / 15:30 ngày giao dịch, thứ Bảy 09:00) — bản tin bậc D vào 90-Ban-tin.
+let brainBriefs = null;
+const getBrainBriefs = () => (brainBriefs ??= createBriefService({ enabled: () => brainFeatures()?.brainBriefs === true && brainFeatures()?.brainAssist === true,
+  getVault: () => getBrainVault(), assist: getBrainAssist(), owner: () => ownersFromEnv()[0] ?? null,
+  isTradingDay: (d) => isTradingDay(d), freshDate: (kind, date) => (kind === "today" ? date : lastCompletedSessionDate(new Date())) }));
+app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures }));
+if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainBriefs === true) void getBrainBriefs().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/feedback", createBrainFeedbackRouter({ getFeedback: getBrainFeedback, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
