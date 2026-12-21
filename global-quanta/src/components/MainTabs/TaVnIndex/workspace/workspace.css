@@ -252,3 +252,16 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
   background: var(--bg-surface-2, #0f172a);
   backdrop-filter: blur(6px);
 }
+/* T-143 (Chart Pro C1): tab Đầu vào / Kiểu dáng + bảng kiểu dáng từng đường (như tab Style của TradingView). */
+.ws-picker-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--q-line-2); }
+.ws-picker-tabs button { height: 30px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--q-text-3); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ws-picker-tabs button[aria-selected="true"] { color: var(--q-text); border-bottom-color: var(--q-text-2); }
+.ws-style { display: flex; flex-direction: column; gap: 6px; }
+.ws-style-row { display: grid; grid-template-columns: minmax(0, 1fr) 28px 72px 76px; align-items: center; gap: 6px; }
+.ws-style-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--q-text-2); }
+.ws-style-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-style-swatch { width: 28px; height: 22px; border-radius: 5px; border: 1px solid var(--q-line-2); cursor: pointer; }
+.ws-style-palette { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-radius: 6px; border: 1px solid var(--q-line-2); background: var(--q-surface); }
+.ws-style-palette button { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--q-line-2); cursor: pointer; }
+.ws-style-palette button[aria-pressed="true"] { outline: 2px solid var(--q-text); outline-offset: 1px; }
+.ws-style-palette input[type=color] { width: 28px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; }

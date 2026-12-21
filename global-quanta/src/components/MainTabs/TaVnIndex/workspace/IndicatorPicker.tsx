@@ -8,6 +8,8 @@ import type { LayerKey, LayerState } from "../../../../lib/ta-command-center/Lay
 import { Modal } from "./ui";
 import { LAYER_LABEL } from "./LayerMenu";
 import IndicatorSettingsForm, { type Section } from "./IndicatorSettingsForm";
+import PlotStyleForm from "./PlotStyleForm";
+import { PLOT_SPEC, type PlotStyles } from "../../../../lib/ta-command-center/chart/plotStyles";
 
 type Group = "fav" | "trend" | "momentum" | "volume" | "volatility" | "method" | "elliott" | "drawing";
 const GROUPS: { id: Group | "all"; label: string }[] = [
@@ -64,15 +66,19 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle }: {
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
   focus?: LayerKey | null;
+  /** T-143 (cờ taIndicatorStyle): có -> thêm tab "Kiểu dáng" (màu, độ dày, nét, hiện / ẩn). Không có -> hộp y như trước. */
+  plotStyle?: { styles: PlotStyles; onChange: (next: PlotStyles) => void; labels?: Partial<Record<LayerKey, Record<string, string>>> };
 }) {
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Group | "all">("all");
   const [sel, setSel] = useState<LayerKey | null>(null);
+  const [tab, setTab] = useState<"inputs" | "style">("inputs");
+  useEffect(() => { setTab("inputs"); }, [sel]);
   const [fav, setFav] = useState<Set<LayerKey>>(() => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]")); } catch { return new Set(); } });
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) { setSel(focus ?? null); if (!focus) setQ(""); setTimeout(() => input.current?.focus(), 30); } }, [open, focus]);
@@ -124,7 +130,15 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
               <p className="ws-picker-title">{LAYER_LABEL[cur.key]}</p>
               <p className="ws-picker-desc">{cur.desc}</p>
               <button type="button" className={`ws-btn ${state[cur.key] ? "ws-btn-on" : ""}`} onClick={() => onToggle(cur.key)} data-testid="picker-detail-toggle">{state[cur.key] ? "Đang bật — bấm để tắt" : "Bật trên chart"}</button>
-              {cur.settings
+              {plotStyle && PLOT_SPEC[cur.key] && (
+                <div className="ws-picker-tabs mt-2" role="tablist" aria-label="Cài đặt chỉ báo">
+                  <button type="button" role="tab" aria-selected={tab === "inputs"} onClick={() => setTab("inputs")} data-testid="picker-tab-inputs">Đầu vào</button>
+                  <button type="button" role="tab" aria-selected={tab === "style"} onClick={() => setTab("style")} data-testid="picker-tab-style">Kiểu dáng</button>
+                </div>
+              )}
+              {plotStyle && PLOT_SPEC[cur.key] && tab === "style"
+                ? <div className="mt-2"><PlotStyleForm layer={cur.key} styles={plotStyle.styles} onChange={plotStyle.onChange} labels={plotStyle.labels?.[cur.key]} /></div>
+                : cur.settings
                 ? <div className="mt-2"><IndicatorSettingsForm {...settings} initial={cur.settings} only /></div>
                 : <p className="ws-picker-desc mt-2">Chỉ báo này không có tham số chỉnh được.</p>}
             </> : <p className="ws-picker-desc">Chọn một chỉ báo để xem mô tả và chỉnh tham số. Bật / tắt bằng công tắc ở cuối dòng.</p>}
