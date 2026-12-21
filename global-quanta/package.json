@@ -11,7 +11,8 @@
     "bundle:gateway": "node scripts/bundle-gateway.mjs",
     "bundle:macro": "node scripts/bundle-macro.mjs",
     "lint:ui": "node scripts/ui-lint.mjs",
-    "audit:ui": "node scripts/ui-audit.cjs"
+    "audit:ui": "node scripts/ui-audit.cjs",
+    "eval:assistant": "node scripts/eval-assistant.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.3",
