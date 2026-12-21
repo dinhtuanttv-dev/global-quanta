@@ -84,7 +84,8 @@ export async function loadVaultSnapshot(dir) {
       if (e.isDirectory()) await walk(full);
       else if (e.name.endsWith(".md")) {
         const rel = path.relative(dir, full).split(path.sep).join("/");
-        if (rel.startsWith(`${BRAIN_ROOT}/`)) await vault.write(rel, await fs.readFile(full, "utf8"));
+        // T-116: bản chụp lấy về trên Windows có thể là CRLF — nạp như LF để điểm các máy so được với nhau.
+        if (rel.startsWith(`${BRAIN_ROOT}/`)) await vault.write(rel, (await fs.readFile(full, "utf8")).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"));
       }
     }
   };

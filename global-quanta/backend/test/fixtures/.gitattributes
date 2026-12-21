@@ -1,0 +1,5 @@
+# T-116: tệp mẫu luôn xuống dòng LF trên mọi máy (Windows autocrlf từng làm bản chụp eval mất frontmatter).
+*.md text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.gz binary
