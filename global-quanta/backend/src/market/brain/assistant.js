@@ -13,7 +13,10 @@ import { createBudget } from "./budget.js";
 import { fold } from "./librarian.js";
 import { ASSISTANT_NO_DATA, buildAssistantSystem } from "./assistantPrompt.js";
 
-export const ASSIST = Object.freeze({ geminiDeadlineMs: 15_000, claudeDeadlineMs: 30_000, maxRounds: 4, maxChars: 1200, maxSources: 12, daily: 60 });
+// T-114: hạn Gemini 15 → 25 giây (đo eval 21/12: 14/20 câu hết đúng 15 giây khi mô hình Gemini 3 suy nghĩ mức mặc định qua 3–5 lượt gọi công cụ);
+// mỗi lượt gửi Gemini tối đa geminiRequestMs (một lượt treo thì chuyển mô hình kế tiếp còn kịp giờ); suy nghĩ mức "low" (Gemini 3).
+export const ASSIST = Object.freeze({ geminiDeadlineMs: 25_000, geminiRequestMs: 12_000, geminiThinking: "low", claudeDeadlineMs: 30_000, maxRounds: 4, maxChars: 1200, maxSources: 12, daily: 60 });
+const THINKING = new Set(["minimal", "low", "medium", "high"]);
 export const ASSIST_PROVIDERS = Object.freeze(["gemini", "claude"]);
 export { ASSISTANT_NO_DATA };
 
@@ -25,10 +28,15 @@ const ON = /^(1|true|on|yes)$/i;
 export function assistFromEnv(env = process.env) {
   const names = String(env.BRAIN_ASSIST_PROVIDERS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => ASSIST_PROVIDERS.includes(s));
   const n = Number(env.BRAIN_ASSIST_DAILY);
+  const ms = Number(env.BRAIN_ASSIST_GEMINI_MS);
+  const th = String(env.BRAIN_ASSIST_GEMINI_THINKING ?? "").trim().toLowerCase();
   return {
     providers: names.length ? [...new Set(names)] : [...ASSIST_PROVIDERS],
     paid: ON.test(String(env.BRAIN_GEMINI_PAID ?? "").trim()),
     daily: Number.isSafeInteger(n) && n >= 0 ? n : ASSIST.daily,
+    // BRAIN_ASSIST_GEMINI_MS: hạn cả vòng Gemini (5–60 giây). BRAIN_ASSIST_GEMINI_THINKING: minimal|low|medium|high, "model" = không gửi (mức mặc định của mô hình).
+    geminiMs: Number.isSafeInteger(ms) && ms >= 5_000 && ms <= 60_000 ? ms : null,
+    thinking: th === "model" ? null : THINKING.has(th) ? th : ASSIST.geminiThinking,
   };
 }
 
@@ -91,6 +99,14 @@ export function sourcedExec(exec, book) {
 }
 
 const MARK = /\[(\d{1,2})\]/g;
+/**
+ * T-114: chuẩn hoá cách mô hình ghi số nguồn về dạng [n][m]: "[1, 3]", "[1;3]", "[src 3]", "[nguồn: 2]", "[Nguồn 2, 4]".
+ * Trước đây các dạng này không khớp [n] nên cả câu bị bỏ "không nguồn" (Gemini hay gộp nhiều nguồn trong một ngoặc).
+ */
+export function normalizeMarks(text) {
+  return String(text ?? "").replace(/\[\s*(?:(?:src|nguồn|nguon|source)\s*:?\s*)?(\d{1,2}(?:\s*[,;]\s*(?:(?:src|nguồn|nguon)\s*:?\s*)?\d{1,2})*)\s*\]/giu,
+    (_, list) => list.split(/[,;]/).map((x) => `[${x.replace(/\D/g, "")}]`).join(""));
+}
 /** Tách câu: theo dòng, rồi theo dấu kết câu; bỏ gạch đầu dòng / số thứ tự. */
 export function sentencesOf(text) {
   return String(text ?? "").split(/\n+/).flatMap((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").split(/(?<=[.!?…](?:\s*\[\d{1,2}\])*)\s+(?=[A-ZÀ-Ỵ0-9"“(])/u))
@@ -104,7 +120,7 @@ export function sentencesOf(text) {
 export function verifyAnswer(text, book, question = "") {
   const kept = [], dropped = [];
   let mismatch = 0, noData = false;
-  for (const s of sentencesOf(text)) {
+  for (const s of sentencesOf(normalizeMarks(text))) {
     const body = s.replace(MARK, "").replace(/\s+([.,;:!?…])/g, "$1").replace(/\s{2,}/g, " ").trim();
     if (!body) continue;
     if (fold(body).includes(fold(ASSISTANT_NO_DATA).replace(/\.$/, ""))) { noData = true; continue; }
@@ -149,6 +165,9 @@ export function failReasonD(e) {
   return "error";
 }
 
+/** Đếm lý do bỏ câu ("không nguồn", "số lệch", "từ cấm") — không giữ chữ của câu. */
+const whyCounts = (dropped) => dropped.reduce((m, d) => { const k = String(d.why).split(":")[0]; m[k] = (m[k] ?? 0) + 1; return m; }, {});
+
 const withDeadline = (p, ms, ac) => {
   let timer;
   return Promise.race([p, new Promise((_, rej) => { timer = setTimeout(() => { ac.abort(); rej(Object.assign(new Error("quá giờ"), { reason: "timeout" })); }, ms); })]).finally(() => clearTimeout(timer));
@@ -174,19 +193,24 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
-  async function attempt(provider, question, journal = null) {
+  async function attempt(provider, question, journal = null, trace = {}) {
     const privateOk = provider === "claude" || config.paid;
     const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}) });
     const book = createSourceBook();
     let model = null;
-    const emit = (e) => { if (e?.type === "done") model = e.model ?? model; };
+    const t0 = now();
+    trace.tools = []; trace.rounds = 0;
+    const emit = (e) => {
+      if (e?.type === "done") { model = e.model ?? model; trace.rounds = e.rounds ?? trace.rounds; }
+      if (e?.type === "tool_call") trace.tools.push(`${e.name}@${Math.round((now() - t0) / 100) / 10}s`);
+    };
     const ac = new AbortController();
     const options = { messages: [{ role: "user", content: String(question).slice(0, 600) }], system: buildAssistantSystem({ todayVn: todayVn(), privateOk, groupGuidelines: kit.guidelines }),
       tools: kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: rules.maxRounds };
     const run = provider === "gemini"
       ? (async () => { const m = await geminiModel(); if (!m) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChatGemini({ ...options, model: m }); })()
       : (async () => { const api = await claudeApi(); if (!api) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChat({ ...options, api }); })();
-    const out = await withDeadline(run, provider === "gemini" ? rules.geminiDeadlineMs : rules.claudeDeadlineMs, ac);
+    const out = await withDeadline(run, provider === "gemini" ? config.geminiMs ?? rules.geminiDeadlineMs : rules.claudeDeadlineMs, ac);
     const v = verifyAnswer(out.text, book, question);
     return { v, book, model: model ?? provider };
   }
@@ -206,23 +230,25 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
       for (let i = 0; i < providers.length; i++) {
         const provider = providers[i];
         let r;
-        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null); }
+        // trace (T-114): tên công cụ + giây gọi, số lượt — chỉ để bộ đánh giá in lý do; sổ QA-r1 bỏ qua trường này. Không chứa câu hỏi.
+        const trace = {};
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace); }
         catch (e) {
           const reason = failReasonD(e);
-          auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0 });
+          auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0, trace });
           log.warn?.(`[brain] bậc D ${provider} lỗi (${reason})${i < providers.length - 1 ? ` -> ${providers[i + 1]}` : ""}`);
           continue;
         }
         if (r.v.noData && !r.v.dropped.length) {
-          auditor?.d?.({ ok: true, provider, model: r.model, sources: 0, noData: true, ms: now() - t0 });
+          auditor?.d?.({ ok: true, provider, model: r.model, sources: 0, noData: true, ms: now() - t0, trace });
           return { text: ASSISTANT_NO_DATA, sources: [], model: r.model, provider, dropped: 0, noData: true };
         }
         const out = composeD(r.v, r.book, rules);
         if (!out) {
-          auditor?.d?.({ ok: false, reason: `${provider}-all-dropped`, provider, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0 });
+          auditor?.d?.({ ok: false, reason: `${provider}-all-dropped`, provider, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0, trace: { ...trace, why: whyCounts(r.v.dropped) } });
           continue;
         }
-        auditor?.d?.({ ok: true, provider, model: r.model, sources: out.sources.length, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0 });
+        auditor?.d?.({ ok: true, provider, model: r.model, sources: out.sources.length, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0, trace: { ...trace, why: whyCounts(r.v.dropped) } });
         const res = { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false, ...(r.book.usedJournal() ? { usedJournal: true } : {}) };
         // T-109: Thu hoạch bật → Gateway giữ bản đã kiểm để chủ dự án bấm lưu (không tin chữ gửi lên từ trình duyệt).
         let answerId = null;

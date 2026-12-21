@@ -74,8 +74,8 @@ function tier({ vault, gemini = null, claude = null, env = {}, enabled = true, o
 }
 
 test("Cấu hình: BRAIN_ASSIST_PROVIDERS mặc định gemini,claude; giá trị lạ bị bỏ; BRAIN_GEMINI_PAID mặc định tắt; BRAIN_ASSIST_DAILY 60", () => {
-  assert.deepEqual(assistFromEnv({}), { providers: ["gemini", "claude"], paid: false, daily: 60 });
-  assert.deepEqual(assistFromEnv({ BRAIN_ASSIST_PROVIDERS: "claude, gpt ,gemini,claude", BRAIN_GEMINI_PAID: "1", BRAIN_ASSIST_DAILY: "5" }), { providers: ["claude", "gemini"], paid: true, daily: 5 });
+  assert.deepEqual(assistFromEnv({}), { providers: ["gemini", "claude"], paid: false, daily: 60, geminiMs: null, thinking: "low" });
+  assert.deepEqual(assistFromEnv({ BRAIN_ASSIST_PROVIDERS: "claude, gpt ,gemini,claude", BRAIN_GEMINI_PAID: "1", BRAIN_ASSIST_DAILY: "5" }), { providers: ["claude", "gemini"], paid: true, daily: 5, geminiMs: null, thinking: "low" });
   assert.deepEqual(assistFromEnv({ BRAIN_ASSIST_PROVIDERS: "x", BRAIN_ASSIST_DAILY: "-1" }).providers, ["gemini", "claude"]);
   assert.equal(assistFromEnv({ BRAIN_ASSIST_DAILY: "-1" }).daily, 60);
   for (const q of ["Theo sách đã tải, pha tích luỹ có mấy bước?", "tài liệu quý 3 HPG", "nhật ký lệnh của tôi"]) assert.ok(PRIVATE_Q.test(fold(q)), q);
