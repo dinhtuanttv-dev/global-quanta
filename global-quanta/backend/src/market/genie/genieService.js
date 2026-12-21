@@ -81,8 +81,8 @@ export function createGenieService({ getDecision, getTopbar, getVnCloses, featur
     async health() {
       await auditor?.load?.();
       return { version: "genie-health-1", tierC: deep ? deep.status() : { enabled: false, reasonVi: "chưa cấu hình" }, qa: auditor ? auditor.summary() : null, qaPending: qa?.pending() ?? 0,
-        // T-103: bậc D chỉ hiện khi đã cấu hình (công tắc, số chủ dự án, nhà cung cấp có khoá — không lộ userId).
-        ...(assist ? { tierD: assist.status() } : {}) };
+        // T-103: bậc D chỉ hiện khi công tắc bật (số chủ dự án, nhà cung cấp có khoá — không lộ userId). Tắt → /health y như main (rà soát sau gộp #693).
+        ...(assist?.status?.().enabled ? { tierD: assist.status() } : {}) };
     },
     /** Vòng nền: ghi sổ đúng phiên kể cả khi không ai mở web (WISH-r1 không phụ thuộc người xem). */
     async tick() { try { await wishes(); await retro(); } catch (e) { log.warn?.(`[genie] vòng nền: ${e.message}`); } },
