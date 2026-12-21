@@ -32,8 +32,12 @@ async function authHeader(): Promise<Record<string, string>> {
   try { const t = await getAccessToken(); return t ? { authorization: `Bearer ${t}` } : {}; } catch { return {}; }
 }
 
-export async function askGenie(question: string, signal?: AbortSignal): Promise<AskAnswer> {
-  const r = await fetch(marketUrl("/api/genie/ask"), { method: "POST", headers: { "content-type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question }), signal });
+/** T-108: chỉ khi bật brainAssistJournal và Nhật ký đang mở khoá trên trang này; tắt → hỏi y như cũ. */
+export async function askGenie(question: string, signal?: AbortSignal, { withJournal = false }: { withJournal?: boolean } = {}): Promise<AskAnswer> {
+  const auth = await authHeader();
+  // Nạp mô-đun Nhật ký chỉ khi cần (công tắc tắt → không nạp gì thêm).
+  const jt = withJournal && auth.authorization ? (await import("../../services/journalApi")).journalTokenForAsk() : null;
+  const r = await fetch(marketUrl("/api/genie/ask"), { method: "POST", headers: { "content-type": "application/json", ...auth, ...(jt ? { "x-journal-token": jt } : {}) }, body: JSON.stringify({ question }), signal });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof body?.error === "string" ? body.error : `Gateway trả HTTP ${r.status}`);
   return body as AskAnswer;

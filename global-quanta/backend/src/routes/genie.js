@@ -43,7 +43,9 @@ export function createGenieRouter({ getService, limiter = createRateLimiter(), v
     // R30: có token hợp lệ → userId (mở bậc C); không có / hết hạn → vẫn trả lời bậc A/B như cũ, không báo lỗi.
     let userId = null;
     if (verifyUser && req.headers.authorization) { try { userId = (await verifyUser(req.headers.authorization)) ?? null; } catch { userId = null; } }
-    res.json(await getService().ask(q, { userId }));
+    // T-108: mã mở khoá Nhật ký (nếu trình duyệt đang mở Nhật ký) chỉ đi kèm người đã xác thực; bậc D kiểm lại phiên trước mỗi lần đọc.
+    const jt = userId && typeof req.headers["x-journal-token"] === "string" ? req.headers["x-journal-token"].slice(0, 100) : null;
+    res.json(await getService().ask(q, jt ? { userId, journalToken: jt } : { userId }));
   }));
   return router;
 }

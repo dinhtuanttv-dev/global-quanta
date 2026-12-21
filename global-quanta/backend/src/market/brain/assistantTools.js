@@ -7,6 +7,7 @@ import { fold, passagesOf } from "./librarian.js";
 import { BRAIN_SEARCH_TOOL, BRAIN_TOOL_EXCLUDED, createBrainTool } from "./brainTool.js";
 import { buildToolList, createToolExecutor, loadToolSpecs } from "../catalystChat/chatTools.js";
 import { TAB_GUIDELINES } from "./assistantTabTools.js";
+import { JOURNAL_GUIDELINES } from "./assistantJournalTools.js";
 
 /** Thư mục chứa nội dung riêng của chủ dự án (tài liệu tải lên, ghi chú đã lưu, thẻ kiến thức). */
 export const PRIVATE_DIRS = Object.freeze(["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/"]);
@@ -64,10 +65,11 @@ export function createNoteReader({ getVault, excludeDirs, rules = NOTE_READ_RULE
 
 /**
  * deps: sources / run / getSnapshot / calendar như Phòng họp AI (server.js) + getVault, incremental, today.
+ * journal (T-108, tuỳ chọn): createJournalTools(...); build({ privateOk, journal: { userId, token } }) chỉ thêm journal_* khi privateOk và có mã mở khoá.
  * tabs (T-107, tuỳ chọn): { enabled() → bool, tools, has(name), exec(name, input) } từ createTabTools; enabled() sai → không thêm gì.
  * → build({ privateOk }) = { tools (định dạng Anthropic), exec(name, input), guidelines[] }.
  */
-export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null }) {
+export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null, journal = null }) {
   const cache = new Map();
   const brainFor = (privateOk) => {
     if (!cache.has(privateOk)) {
@@ -80,16 +82,19 @@ export function createAssistantTools({ sources = {}, run = {}, getSnapshot = asy
     return cache.get(privateOk);
   };
   return {
-    async build({ privateOk = true } = {}) {
+    async build({ privateOk = true, journal: jctx = null } = {}) {
       const brain = brainFor(privateOk);
       const specs = await loadToolSpecs({ ...sources, brain: null });
       const tools = buildToolList({ ...specs, brain: { anthropic: [BRAIN_SEARCH_TOOL, NOTE_READ_TOOL] } });
       const base = createToolExecutor({ getSnapshot, calendar, run: { ...run, brain: (n, a) => brain.search.run(n, a) } });
       const tabsOn = tabs?.enabled?.() === true;
       if (tabsOn) for (const t of tabs.tools) if (!tools.some((x) => x.name === t.name)) tools.push({ name: t.name, description: t.description, input_schema: t.input_schema });
+      const jt = privateOk && jctx ? journal?.forRequest?.(jctx) ?? null : null;
+      if (jt) for (const t of jt.tools) if (!tools.some((x) => x.name === t.name)) tools.push({ name: t.name, description: t.description, input_schema: t.input_schema });
       const exec = (name, input) => (name === NOTE_READ_TOOL.name ? brain.reader.run(input ?? {})
-        : tabsOn && tabs.has(name) ? tabs.exec(name, input) : base(name, input));
-      const guidelines = [specs.macro?.systemPrompt, specs.world?.guidelines, specs.ws?.guidelines, specs.elite?.guidelines, ...(tabsOn ? [TAB_GUIDELINES] : [])];
+        : tabsOn && tabs.has(name) ? tabs.exec(name, input)
+        : jt?.has(name) ? jt.exec(name, input) : base(name, input));
+      const guidelines = [specs.macro?.systemPrompt, specs.world?.guidelines, specs.ws?.guidelines, specs.elite?.guidelines, ...(tabsOn ? [TAB_GUIDELINES] : []), ...(jt ? [JOURNAL_GUIDELINES] : [])];
       return { tools, exec, guidelines };
     },
   };
