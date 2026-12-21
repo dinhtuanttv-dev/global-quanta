@@ -199,3 +199,9 @@ Chạy lại trên máy có khoá: `npm run eval:assistant -- --provider=gemini 
 - Tham số kiểm chặt trước khi gọi; không có tham số ép chạy lại (`force`). Kết quả rút gọn (mảng 12 phần tử đầu, số làm tròn, chuỗi ≤ 240 ký tự, tổng ≤ 6.000 ký tự) kèm `asOf`.
 - Công cụ riêng `my_*` (danh sách theo dõi, cảnh báo kỹ thuật / Elliott, danh mục Elite của tôi) chỉ có khi mô hình được đọc nguồn riêng (Claude, hoặc Gemini trả phí) và câu hỏi đến kèm Authorization của người hỏi.
 - Mỗi lượt vẫn gửi mọi công cụ cho mô hình; bộ chọn công cụ (A2) giảm còn 10–15 công cụ liên quan.
+
+## 20. Bộ chọn công cụ (T-119, phương án A PR A2)
+
+- Công tắc `FEATURE_BRAIN_ASSIST_SELECT` (mặc định tắt). Bật thì mỗi câu chỉ gửi cho mô hình tối đa 15 công cụ: `brain_search`, `note_read`, rồi các công cụ có điểm chủ đề cao nhất (bảng `TOOL_TOPICS` trong `brain/assistantSelect.js`), thiếu thì thêm bộ mặc định cho đủ 10.
+- Bộ thực thi vẫn giữ đủ công cụ, nên mô hình gọi một công cụ không được gửi cũng không lỗi.
+- Sửa bảng chủ đề qua PR và chạy lại bộ đánh giá.
