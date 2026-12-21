@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B3) — tác nhân ĐIỀU PHỐI: chọn bậc trả lời. Bậc A (askRouter, số liệu tức thì) trước; bậc B (Thủ thư, trích ghi chú,
+// Bộ não AI Thần đèn (B3) — tác nhân ĐIỀU PHỐI: chọn bậc trả lời. Bậc A (askRouter, số liệu tức thì) trước; bậc B (Thủ thư, trích ghi chú,
 // không LLM) khi A không hiểu câu, chỉ dẫn đường sang tab, hoặc mã không nằm trong danh mục HL. Hợp đồng trả về GIỮ NGUYÊN AskAnswer (D3).
 // B4: bậc C (deep — Phân tích Gemini → Kiểm chứng → Biên tập) thử trước bậc B ở nhánh BRAIN / dẫn đường khi người hỏi đã đăng nhập (R30);
 // hỏng thì lùi về B. Chưa đăng nhập → B kèm "Đăng nhập để hỏi sâu hơn.".

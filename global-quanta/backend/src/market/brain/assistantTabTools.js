@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — công cụ đọc các tab Tổng quan / Kỹ thuật / Cơ bản cho bậc D (T-107, FEATURE_BRAIN_ASSIST_TABS).
+// Bộ não AI Thần đèn — công cụ đọc các tab Tổng quan / Kỹ thuật / Cơ bản cho bậc D (T-107, FEATURE_BRAIN_ASSIST_TABS).
 // Mọi công cụ CHỈ ĐỌC, trả số đã làm tròn kèm ngày dữ liệu (asOf) và nhãn bằng chứng, để bộ kiểm số của bậc D đối chiếu.
 // Công tắc tắt (mặc định): không công cụ nào được thêm, bậc D y như trước.
 

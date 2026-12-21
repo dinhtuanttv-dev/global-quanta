@@ -1,6 +1,6 @@
-// Bộ não Thần Đèn — bậc D đọc Nhật ký giao dịch của chính chủ dự án (T-108, FEATURE_BRAIN_ASSIST_JOURNAL). CHỈ ĐỌC.
+// Bộ não AI Thần đèn — bậc D đọc Nhật ký giao dịch của chính chủ dự án (T-108, FEATURE_BRAIN_ASSIST_JOURNAL). CHỈ ĐỌC.
 // Ba lớp khoá giữ nguyên như tab Nhật ký:
-//   1. Chỉ khi câu hỏi đến kèm mã mở khoá Nhật ký (header X-Journal-Token) của đúng người hỏi: Thần Đèn KHÔNG tự mở khoá được,
+//   1. Chỉ khi câu hỏi đến kèm mã mở khoá Nhật ký (header X-Journal-Token) của đúng người hỏi: AI Thần đèn KHÔNG tự mở khoá được,
 //      Nhật ký đang khoá (hoặc hết phiên 10 phút) → không có công cụ nào.
 //   2. Mỗi lần gọi công cụ kiểm lại phiên (verifySession) — khoá giữa chừng thì công cụ trả lỗi.
 //   3. Chỉ khi model được phép đọc nội dung riêng (privateOk: Claude, hoặc Gemini đã trả phí) — dữ liệu Nhật ký không gửi Gemini miễn phí.

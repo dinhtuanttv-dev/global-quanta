@@ -1,4 +1,4 @@
-# Thần Đèn ĐĂNG: các quyết định đã chốt
+# AI Thần đèn: các quyết định đã chốt
 
 **Ngày:** 10/12/2026.
 
@@ -6,7 +6,7 @@
 
 | # | Quyết định | Ghi chú |
 |---|---|---|
-| Q1 | Xưng **"tôi"**, gọi **"bạn"**. Tên trợ lý là **ĐĂNG** | Giọng hiền nhân, câu ngắn dưới 25 từ, luôn nêu rủi ro |
+| Q1 | Xưng **"tôi"**, gọi **"bạn"**. Tên trợ lý là **AI Thần đèn** (người dùng đặt 21/12/2026; trước đó là ĐĂNG) | Giọng hiền nhân, câu ngắn dưới 25 từ, luôn nêu rủi ro |
 | Q2 | Hình mẫu: **đèn dầu hoả thuỷ tinh Việt Nam** (bầu dầu, bấc, thông phong) | Không dùng dáng đèn thần Ả Rập |
 | Q3 | Nhân vật: **khói thành hình**, tức hạt khói tụ thành dáng bán thân trừu tượng | Không thuê họa sĩ ở giai đoạn này; kiến trúc driver vẫn chừa chỗ cho nhân vật vẽ (G8) |
 | Q4 | Đèn nổi có mặt trên **mọi tab** | Gắn một lần ở App, ngoài khung tab |
@@ -35,11 +35,11 @@
 - Bộ định tuyến ý định trả lời bằng dữ liệu thật và mẫu câu.
 - LLM chỉ được thêm về sau để chuốt câu, và phải có chế độ chữ khi hết hạn mức (ý 10).
 
-## Bộ não Thần Đèn (11/12/2026, chi tiết ở tệp 04)
+## Bộ não AI Thần đèn (11/12/2026, chi tiết ở tệp 04)
 
 | # | Quyết định của người dùng |
 |---|---|
 | **D1** | Đồng bộ kho tri thức sang Obsidian trên máy bằng repo GitHub riêng tư + plugin Obsidian Git |
 | **D2** | Bậc AI dùng Gemini miễn phí (sau nâng gói trả phí), tổ chức thành nhiều tác nhân, mỗi tác nhân một việc |
-| **D3** | Gỡ tab con Hỏi đáp xúc tác và khung Hỏi đáp Elite 10 ngay khi Thần Đèn đủ khả năng. Chỉ tích hợp vào hỏi đáp, không đổi giao diện Thần Đèn đang chạy |
+| **D3** | Gỡ tab con Hỏi đáp xúc tác và khung Hỏi đáp Elite 10 ngay khi AI Thần đèn đủ khả năng. Chỉ tích hợp vào hỏi đáp, không đổi giao diện AI Thần đèn đang chạy |
 | **D4** | Hỏi đáp của người dùng vào kho chung (ẩn danh, không dùng làm nguồn cho AI) |

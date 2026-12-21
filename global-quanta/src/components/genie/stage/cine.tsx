@@ -1,4 +1,4 @@
-// DA1 (docs/than-den/05): thành phần điện ảnh dùng chung của sân khấu Thần Đèn — dải đen 2,35:1, phụ đề hiện từng từ,
+// DA1 (docs/than-den/05): thành phần điện ảnh dùng chung của sân khấu AI Thần đèn — dải đen 2,35:1, phụ đề hiện từng từ,
 // số đổi mượt, đồng hồ cung, bộ lọc kính lỏng (chỉ Chromium, Q5). Chỉ transform / opacity / filter; tôn trọng reduced-motion.
 import { Fragment, useMemo } from "react";
 

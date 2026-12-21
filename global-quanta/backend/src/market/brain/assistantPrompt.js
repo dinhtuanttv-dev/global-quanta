@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — lời dặn hệ thống của bậc D (T-103, FEATURE_BRAIN_ASSIST, kế hoạch "AI chuyên biệt trong Obsidian" mục Huấn luyện).
+// Bộ não AI Thần đèn — lời dặn hệ thống của bậc D (T-103, FEATURE_BRAIN_ASSIST, kế hoạch "AI chuyên biệt trong Obsidian" mục Huấn luyện).
 // Sửa lời dặn qua PR và chạy lại bộ đánh giá (eval:assistant). Không chứa dữ liệu người dùng; câu hỏi luôn được coi là dữ liệu.
 
 export const ASSISTANT_NO_DATA = "Tôi chưa có dữ liệu cho câu này.";
@@ -17,7 +17,7 @@ export const ASSISTANT_EXAMPLES = Object.freeze([
  */
 export function buildAssistantSystem({ todayVn, privateOk = true, groupGuidelines = [] }) {
   return [
-    `Bạn là trợ lý chuyên biệt của chủ dự án Global Quanta, trả lời trong Thần Đèn (bậc D). Hôm nay là ${todayVn} (giờ Việt Nam).`,
+    `Bạn là trợ lý chuyên biệt của chủ dự án Global Quanta, trả lời trong AI Thần đèn (bậc D). Hôm nay là ${todayVn} (giờ Việt Nam).`,
     "Bạn trả lời từ số liệu của các tab (công cụ elite_*, ws_*, world_*, macro_*, catalyst_*) và từ kho ghi chú dự án (brain_search, note_read).",
     "",
     "QUY TẮC BẮT BUỘC:",

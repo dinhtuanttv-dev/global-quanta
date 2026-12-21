@@ -1,4 +1,4 @@
-// ASK-v1 (10/12/2026): hỏi đáp của Thần Đèn bằng bộ định tuyến ý định — KHÔNG dùng LLM (T4), chỉ trả lời từ dữ liệu thật kèm nguồn (R16).
+// ASK-v1 (10/12/2026): hỏi đáp của AI Thần đèn bằng bộ định tuyến ý định — KHÔNG dùng LLM (T4), chỉ trả lời từ dữ liệu thật kèm nguồn (R16).
 // Mã cổ phiếu phải khớp ^[A-Z0-9]{3}$ và có trong tài liệu Elite (R18). Lời thoại qua bộ lọc từ cấm (R17). Xưng "tôi", gọi "bạn" (Q1).
 
 export const ASK_VERSION = "ASK-v1 (10/12/2026)";
@@ -150,6 +150,6 @@ export function answer(question, ctx = {}) {
     case "TA": return out(intent, { text: "Biểu đồ và các mô hình kỹ thuật nằm ở tab Kỹ thuật. Tôi đưa bạn tới đó.", focus: { tab: "phan-tich-ky-thuat" } });
     case "HELP":
     default:
-      return out(intent ?? "UNKNOWN", { text: "Tôi là Đăng. Tôi trả lời được về thị trường hôm nay, một mã cổ phiếu (ví dụ: FPT thế nào?), điều ước, tiền mặt và sổ điều ước. Với câu khác, tôi chỉ đường tới đúng trang.", genieState: "idle" });
+      return out(intent ?? "UNKNOWN", { text: "Tôi là AI Thần đèn. Tôi trả lời được về thị trường hôm nay, một mã cổ phiếu (ví dụ: FPT thế nào?), điều ước, tiền mặt và sổ điều ước. Với câu khác, tôi chỉ đường tới đúng trang.", genieState: "idle" });
   }
 }

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — bộ công cụ của bậc D (T-103, FEATURE_BRAIN_ASSIST). Mọi công cụ CHỈ ĐỌC.
+// Bộ não AI Thần đèn — bộ công cụ của bậc D (T-103, FEATURE_BRAIN_ASSIST). Mọi công cụ CHỈ ĐỌC.
 // Dùng lại nguyên bộ công cụ của Phòng họp AI (elite_*, ws_*, world_*, macro_*, catalyst_*) + brain_search bản riêng của bậc D
 // (gồm 60-Tai-lieu và thẻ kiến thức đã duyệt 85-Kien-thuc, loại 70-Hoi-dap và 85-Kien-thuc/_cho-duyet) + note_read mới.
 // privateOk = false (Gemini chưa trả phí, BRAIN_GEMINI_PAID tắt): brain_search / note_read không thấy 60-Tai-lieu, 80-Thu-hoach, 85-Kien-thuc.

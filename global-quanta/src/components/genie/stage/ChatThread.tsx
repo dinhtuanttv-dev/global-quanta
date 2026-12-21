@@ -27,7 +27,7 @@ export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false, ha
   const last = turns[turns.length - 1];
   useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [turns.length, last?.answer, last?.error]);
   return (
-    <section className="gn-thread" aria-label="Hội thoại với ĐĂNG" data-testid="genie-thread">
+    <section className="gn-thread" aria-label="Hội thoại với AI Thần đèn" data-testid="genie-thread">
       {extras && <CompareCards pins={extras.pins} onUnpin={(t) => { const p = extras.pins.find((x) => x.ticker === t); if (p) extras.onPin(p); }} />}
       {turns.map((t) => {
         // T-106: bậc D có nguồn hai loại (danh sách đánh số) + chữ hiện dần + bậc / model bằng chữ; bậc khác y như A3.

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B1, docs/than-den/04): tiện ích Markdown chuẩn Obsidian — frontmatter YAML an toàn, tên nút liên kết, định dạng số kiểu Việt.
+// Bộ não AI Thần đèn (B1, docs/than-den/04): tiện ích Markdown chuẩn Obsidian — frontmatter YAML an toàn, tên nút liên kết, định dạng số kiểu Việt.
 // Hàm thuần, tất định (không phụ thuộc ICU của máy chạy) để ghi chú dựng lại luôn ra cùng một nội dung.
 
 export const BRAIN_ROOT = "Global Quanta";

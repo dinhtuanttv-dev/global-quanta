@@ -34,7 +34,7 @@ export function alertDraft(symbol: string, close: number | null, asOf: string | 
   const op = side === "above" ? "≥" : "≤";
   return {
     ok: true,
-    draft: { symbol, kind: "price", timeframe: "D", label: `Thần Đèn · ${symbol} đóng cửa ${op} ${vnd(price)}`, condition: { type: "level", price, side, close: true } },
+    draft: { symbol, kind: "price", timeframe: "D", label: `AI Thần đèn · ${symbol} đóng cửa ${op} ${vnd(price)}`, condition: { type: "level", price, side, close: true } },
     previewVi: `Báo khi ${symbol} đóng cửa ${op} ${vnd(price)} (${pctVi(d)} so với giá đóng cửa phiên ${ddmm(asOf)} ${vnd(close)}). ` +
       "Lưu theo tài khoản; máy chủ kiểm sau mỗi phiên theo giá đóng cửa, báo một lần. Xem và xoá ở 🔔 Cảnh báo tab Kỹ thuật.",
   };

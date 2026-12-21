@@ -1,4 +1,4 @@
-// Đèn nổi Thần Đèn ĐĂNG — có mặt trên mọi tab (Q4). Nhẹ: không canvas, không thư viện; ngọn lửa tô từ topbar đã tải sẵn (0 request thêm),
+// Đèn nổi AI Thần đèn — có mặt trên mọi tab (Q4). Nhẹ: không canvas, không thư viện; ngọn lửa tô từ topbar đã tải sẵn (0 request thêm),
 // điều ước tải một lần khi trang rảnh để ngọc báo "có điều ước mới". Sân khấu chỉ tải khi triệu hồi (lazy chunk).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useTopbar } from "../../hooks/useTopbar";
@@ -64,7 +64,7 @@ export default function GenieLamp() {
   const flameH = 9 + 5 * ritual.flame;
   // DA1: dầu trong bầu = tỷ lệ tiền mặt danh mục Elite HL (cùng quy ước với cảnh sân khấu); chưa có → 30%.
   const oil = Math.max(0.04, Math.min(1, wishes?.cash ?? 0.3)), oilTop = 27 - 8 * oil;
-  const label = `Thần Đèn ĐĂNG — ${ritual.labelVi}${fresh ? ". Có điều ước mới" : ""}. Nhấn, xoa đèn hoặc phím G để triệu hồi.`;
+  const label = `AI Thần đèn — ${ritual.labelVi}${fresh ? ". Có điều ước mới" : ""}. Nhấn, xoa đèn hoặc phím G để triệu hồi.`;
   const glow = `hsl(${hue.toFixed(0)} 90% 60% / ${(0.18 + 0.14 * ritual.flame).toFixed(2)})`;
 
   return (

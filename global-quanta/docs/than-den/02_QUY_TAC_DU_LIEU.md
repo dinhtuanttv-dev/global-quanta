@@ -1,4 +1,4 @@
-# Thần Đèn ĐĂNG: quy tắc dữ liệu rút từ quan sát thật
+# AI Thần đèn: quy tắc dữ liệu rút từ quan sát thật
 
 **Ngày 10/12/2026.** Đây là kết quả phân tích ngược: đọc dữ liệu đang chạy trên Gateway prod, gồm phiên 10/12/2026, tài liệu `E4-HL v1.1` và các endpoint dưới đây. Với mỗi quan sát:
 - điều thấy được;
@@ -30,14 +30,14 @@ Mã quy tắc (R1…) được ghi trong chú thích ở mã nguồn `backend/sr
 | **R6** | Trường `hl.warnings` có ở 8/10 mã (ngành suy yếu, chỉ còn 1 mô hình TA, ký quỹ); mọi mã đều có `stop` | Mỗi thẻ phải có ≥ 1 rủi ro, lấy theo thứ tự: pháp lý yellow → `hl.warnings[0]` → khoảng cách tới mức dừng `(close − stop)/close`. Vì mọi mã đều có `stop`, thẻ **không bao giờ** thiếu rủi ro. Khoảng cách tới mức dừng luôn được hiển thị |
 | **R7** | Sổ HL `label = EXPERIMENTAL` (13 phiên). PZ-v2 `gate: false` ("hiển thị"). RRG bậc C. Cash Gate KHÔNG ĐẠT CG-r1 | Nhãn: điều ước = **THĂM DÒ** (exploratory); vùng mua = **MÔ TẢ** (descriptive); RRG = **bậc C** (descriptive); cảnh báo pháp lý = **dữ kiện** (evidence). Không nhãn nào được nâng bậc |
 | **R8** | Ngày 0 có thể xảy ra vì nhiều lý do khác nhau | Mã lý do bắt buộc: `NO_DOC` (không có tài liệu), `STALE`, `NO_ZONE` (không mã nào ở vùng mua), `GUARD` (`market.guard = true`, chế độ chống sập), `ALL_BLOCKED` (mọi ứng viên bị pháp lý chặn). Mỗi mã có một câu tiếng Việt cố định |
-| **R9** | Cash Gate: `official.equityShare = 1`, "KHÔNG ĐẠT… chưa đề xuất tỷ lệ tiền mặt". Tỷ lệ tiền mặt riêng của HL là 4,82% | Thần đèn **không bao giờ** nói tỷ lệ tiền mặt "nên" giữ. Mực dầu trong bầu đèn = `hl.cash` của danh mục HL, kèm nhãn THĂM DÒ, chỉ mô tả |
+| **R9** | Cash Gate: `official.equityShare = 1`, "KHÔNG ĐẠT… chưa đề xuất tỷ lệ tiền mặt". Tỷ lệ tiền mặt riêng của HL là 4,82% | AI Thần đèn **không bao giờ** nói tỷ lệ tiền mặt "nên" giữ. Mực dầu trong bầu đèn = `hl.cash` của danh mục HL, kèm nhãn THĂM DÒ, chỉ mô tả |
 | **R10** | Luận điểm cần một câu. Dữ liệu có `hl.cls` (CONFLUENCE / STRONG / T1_SECTOR_AGAINST / NOT_T1), `lsPct`, `taCount`, `sector`, `pz.zoneLow/High`, `since` | Luận điểm dựng bằng **mẫu cố định** từ các trường đó, không dùng LLM. Ví dụ: "Hạng HL 2, sức mạnh dẫn dắt top 2,2%, 5 mô hình TA đạt; giá 103.100 trong vùng mua 97.970–106.050." |
 
 ## B. Bối cảnh thị trường và khói
 
 | # | Quan sát | Quy tắc |
 |---|---|---|
-| **R11** | Có **ba nhãn "chế độ"** cùng lúc, và chúng không khớp nhau: HL `market.regime = WEAK` ("Thị trường yếu", MA và độ rộng), topbar `regime.state = NEUTRAL` (cấu trúc kỳ hạn VIX, MÔ TẢ), Cash Gate `inputs.regime = DOWNTREND` | Thần đèn **không bao giờ nói một "chế độ" trống không**. Mỗi câu về chế độ phải ghi nguồn. Thẻ điều ước dùng chế độ của **HL**, vì đó là tầng quyết định. Hai nguồn lệch nhau thì câu tóm tắt ghi rõ "các thước đo không thống nhất" |
+| **R11** | Có **ba nhãn "chế độ"** cùng lúc, và chúng không khớp nhau: HL `market.regime = WEAK` ("Thị trường yếu", MA và độ rộng), topbar `regime.state = NEUTRAL` (cấu trúc kỳ hạn VIX, MÔ TẢ), Cash Gate `inputs.regime = DOWNTREND` | AI Thần đèn **không bao giờ nói một "chế độ" trống không**. Mỗi câu về chế độ phải ghi nguồn. Thẻ điều ước dùng chế độ của **HL**, vì đó là tầng quyết định. Hai nguồn lệch nhau thì câu tóm tắt ghi rõ "các thước đo không thống nhất" |
 | **R12** | "Độ rộng" của HL là **% mã trên MA20** (30,9%, `leadership.js breadthAt`). "Độ rộng" của topbar là **% mã tăng trong phiên** (132 tăng / 155 giảm, tức 38,0% trên 347 mã) | Mỗi con số độ rộng phải kèm **tên thước đo**. Khói dùng số **trong phiên** của topbar (theo đặc tả mục 6): `breadth = tăng / (tăng + giảm)` = 0,46 hôm nay |
 | **R13** | Thanh khoản topbar đã so **cùng thời điểm**: `cutoff 10:30`, `current` / `mean` của 20 phiên (−19,5%). `meta.status` có thể là `live` hoặc `closed` | `density = clamp(current / mean, 0,4, 1,8)` (hôm nay 0,80); luôn ghi "so cùng mốc 10:30". Thiếu `mean` thì `density = 1` và ghi "chưa đủ dữ liệu" |
 | **R13b** | Độ xoáy theo đặc tả cần σ20 / trung vị σ20 một năm. Gateway có chuỗi VN-Index ngày (`getOhlcv range 2y`). MS-GARCH chỉ ở bậc C | `turbulence = clamp(σ20 hiện tại / trung vị σ20 của 250 phiên, 0,5, 2)`, tính từ giá đóng cửa VN-Index đã đóng phiên (bỏ nến `partial`). Không dùng MS-GARCH cho khói |

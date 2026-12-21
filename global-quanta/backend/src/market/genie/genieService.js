@@ -1,4 +1,4 @@
-// Thần Đèn ĐĂNG — dịch vụ Gateway (T2): CHỈ GOM từ tài liệu sẵn có (Elite HL, topbar, chuỗi VN-Index), có cache, không job nặng.
+// AI Thần đèn — dịch vụ Gateway (T2): CHỈ GOM từ tài liệu sẵn có (Elite HL, topbar, chuỗi VN-Index), có cache, không job nặng.
 import { buildWishes } from "./wishRules.js";
 import { computeMood } from "./moodRules.js";
 import { answer, extractTicker, knownTickers } from "./askRouter.js";

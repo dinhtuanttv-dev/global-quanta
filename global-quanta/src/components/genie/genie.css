@@ -1,4 +1,4 @@
-/* Thần Đèn ĐĂNG — chuẩn QUANTA glass (X5): chữ/panel dùng token q-glass; màu ấm chỉ ở ánh sáng trong cảnh canvas.
+/* AI Thần đèn — chuẩn QUANTA glass (X5): chữ/panel dùng token q-glass; màu ấm chỉ ở ánh sáng trong cảnh canvas.
    Chữ tối thiểu 11px. Amber chỉ cho cảnh báo. Tôn trọng prefers-reduced-motion. */
 
 /* ---------- Đèn nổi (mọi tab) ---------- */
@@ -224,7 +224,7 @@
 .gn-ghost b { font: 700 22px/1 "Be Vietnam Pro", Inter, system-ui, sans-serif; color: #f2f5f7; letter-spacing: 0.02em; }
 
 /* =====================================================================
-   A3 — Thần Đèn hội thoại (docs/than-den/07, chỉ khi data-chat="v2"). Không gradient, chữ ≥ 11px.
+   A3 — AI Thần đèn hội thoại (docs/than-den/07, chỉ khi data-chat="v2"). Không gradient, chữ ≥ 11px.
    R44: nhãn bằng chứng bằng chữ; R45: nền thẻ không đổi màu theo tín hiệu; R48: độ mới chậm phiên = hổ phách.
    ===================================================================== */
 /* Đã có lượt hỏi: xếp cột dọc, cảnh thu còn 170 px, hội thoại chiếm phần còn lại và tự cuộn. */

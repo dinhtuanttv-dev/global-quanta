@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — bậc D (T-103, FEATURE_BRAIN_ASSIST, kế hoạch "AI chuyên biệt trong Obsidian" giai đoạn 1).
+// Bộ não AI Thần đèn — bậc D (T-103, FEATURE_BRAIN_ASSIST, kế hoạch "AI chuyên biệt trong Obsidian" giai đoạn 1).
 // Chỉ cho tài khoản trong BRAIN_DOCS_OWNERS. Vòng công cụ có sẵn: Gemini (runChatGemini) trước, Claude (runChat) khi Gemini lỗi,
 // quá tải, quá giờ, hoặc mọi câu bị bước kiểm bỏ hết. Thứ tự đổi được bằng BRAIN_ASSIST_PROVIDERS. Cả hai hỏng → null (Điều phối lùi về C / B).
 // Chống bịa (R25/R26/R17): mỗi kết quả công cụ / đoạn ghi chú có số nguồn src; câu không trỏ [n] tới nguồn có thật, câu có số không truy được

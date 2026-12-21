@@ -1,4 +1,4 @@
-// /api/genie/* — Thần Đèn ĐĂNG (docs/than-den). Công khai, không dữ liệu cá nhân. Hỏi đáp giới hạn 30 lượt/giờ/IP.
+// /api/genie/* — AI Thần đèn (docs/than-den). Công khai, không dữ liệu cá nhân. Hỏi đáp giới hạn 30 lượt/giờ/IP.
 // B4: /ask nhận Authorization (tuỳ chọn) để mở bậc C cho người đã đăng nhập; GET /health = bậc C + sổ QA-r1.
 import express from "express";
 
@@ -21,7 +21,7 @@ export function createGenieRouter({ getService, limiter = createRateLimiter(), v
   const router = express.Router();
   const wrap = (fn) => async (req, res) => {
     try { await fn(req, res); }
-    catch (e) { res.status(503).json({ error: "Thần Đèn tạm thời không lấy được dữ liệu.", detail: String(e?.message ?? e).slice(0, 200) }); }
+    catch (e) { res.status(503).json({ error: "AI Thần đèn tạm thời không lấy được dữ liệu.", detail: String(e?.message ?? e).slice(0, 200) }); }
   };
   router.get("/wishes", wrap(async (_req, res) => { res.set("Cache-Control", "public, max-age=120"); res.json(await getService().wishes()); }));
   router.get("/mood", wrap(async (_req, res) => { res.set("Cache-Control", "public, max-age=5"); res.json(await getService().mood()); }));

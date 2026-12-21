@@ -1,4 +1,4 @@
-// Thần Đèn hội thoại A2 (16/12/2026, docs/than-den/07 §3): thẻ dữ liệu "genie-card-1" cho /api/genie/ask khi FEATURE_GENIE_CHAT_V2 bật.
+// AI Thần đèn hội thoại A2 (16/12/2026, docs/than-den/07 §3): thẻ dữ liệu "genie-card-1" cho /api/genie/ask khi FEATURE_GENIE_CHAT_V2 bật.
 // R43: chỉ dựng từ dữ liệu có cấu trúc (tài liệu Elite HL, topbar, khói), cùng tài liệu với câu trả lời; không đọc câu văn.
 // R44: mỗi dòng một nhãn bằng chứng. R5: không có độ tin cậy / xác suất / điểm tổng hợp. Số định dạng sẵn kiểu Việt Nam.
 import { legalOf, riskOf } from "./wishRules.js";

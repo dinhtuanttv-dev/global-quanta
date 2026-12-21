@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B1) — tác nhân GHI CHÉP: mỗi vòng đọc tài liệu Gateway đã có, dựng ghi chú, chỉ ghi tệp đổi nội dung.
+// Bộ não AI Thần đèn (B1) — tác nhân GHI CHÉP: mỗi vòng đọc tài liệu Gateway đã có, dựng ghi chú, chỉ ghi tệp đổi nội dung.
 // Lần chạy đầu dựng lại lịch sử từ tài liệu Elite đã khoá (từ 12/11/2026); về sau chỉ xử lý phiên mới / tài liệu đổi (R24).
 import { BRAIN_GENERATOR, catalystNote, fullPath, hlLedgerNote, mergeHistory, sectorNotes, sessionNote, tickerNote, tickerRowsOf, wishLedgerNote } from "./notes.js";
 import { BRAIN_STATE_FILE } from "./vault.js";

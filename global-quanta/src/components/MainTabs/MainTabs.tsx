@@ -160,7 +160,7 @@ export default function MainTabs() {
           </SectionBoundary>
         </div>
       </div>
-      {/* Thần Đèn ĐĂNG (docs/than-den): đèn nổi trên mọi tab, trong provider để dẫn đường được */}
+      {/* AI Thần đèn (docs/than-den): đèn nổi trên mọi tab, trong provider để dẫn đường được */}
       <GenieLamp />
     </TabNavigationContext.Provider>
   );

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (T-110, FEATURE_BRAIN_FEEDBACK) — /api/brain/feedback: Đúng / Sai cho câu trả lời bậc D. Tắt = 404 như main.
+// Bộ não AI Thần đèn (T-110, FEATURE_BRAIN_FEEDBACK) — /api/brain/feedback: Đúng / Sai cho câu trả lời bậc D. Tắt = 404 như main.
 // Chỉ chủ dự án (BRAIN_DOCS_OWNERS), và chỉ người đã hỏi câu đó.
 //   POST /       { answerId, verdict: "dung" | "sai", note? }  → 201
 //   GET  /       tổng số Đúng / Sai + 20 phản hồi gần nhất (không kèm chữ trả lời)

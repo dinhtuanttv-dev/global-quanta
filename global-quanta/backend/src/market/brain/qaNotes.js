@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — Ghi chép phần hỏi đáp (D4): lưu lượt hỏi đáp vào 70-Hoi-dap/ theo lô mỗi giờ.
+// Bộ não AI Thần đèn (B4) — Ghi chép phần hỏi đáp (D4): lưu lượt hỏi đáp vào 70-Hoi-dap/ theo lô mỗi giờ.
 // R31: không danh tính (không email, userId, IP); câu hỏi được lọc số điện thoại / email / số tài khoản / chuỗi giống khoá.
 // R32: nhãn HỎI ĐÁP, Thủ thư không bao giờ trích. R33: chỉ lưu lượt có sources[] và đã qua Kiểm chứng (bậc B / C).
 import { BRAIN_ROOT, EVIDENCE, frontmatter } from "./md.js";
@@ -22,7 +22,7 @@ export function redact(s) {
 
 const hhmm = (ms) => new Date(ms + 7 * 3_600_000).toISOString().slice(11, 16);
 const qaPath = (date) => `${BRAIN_ROOT}/${QA_DIR}/Hỏi đáp ${date}.md`;
-const head = (date) => `${frontmatter({ type: "hoi-dap", date, evidence: EVIDENCE.QA, source: "/api/genie/ask", generator: GENERATOR, tags: ["hoi-dap"] })}\n# Hỏi đáp ${date}\n\n> ${EVIDENCE.QA} — lượt hỏi đáp ẩn danh của Thần Đèn, đã lọc thông tin cá nhân. **Không** dùng làm nguồn cho AI (R32), chỉ để thống kê câu hỏi hay gặp.\n`;
+const head = (date) => `${frontmatter({ type: "hoi-dap", date, evidence: EVIDENCE.QA, source: "/api/genie/ask", generator: GENERATOR, tags: ["hoi-dap"] })}\n# Hỏi đáp ${date}\n\n> ${EVIDENCE.QA} — lượt hỏi đáp ẩn danh của AI Thần đèn, đã lọc thông tin cá nhân. **Không** dùng làm nguồn cho AI (R32), chỉ để thống kê câu hỏi hay gặp.\n`;
 
 export function createQaRecorder({ getVault, now = Date.now, rules = QA_NOTES }) {
   let buf = [];

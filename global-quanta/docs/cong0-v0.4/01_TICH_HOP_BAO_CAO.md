@@ -8,7 +8,7 @@ Mọi nhãn Cổng 0 chỉ có tính **mô tả**. Không đường mã nào ch�
 
 | Bước | Kết quả |
 | --- | --- |
-| `git apply --check integration.patch` | Sạch, không xung đột. Tệp vá viết trên `aaf60c6` (DA5). Main chỉ thêm `4c54fecf` (DA6, Thần Đèn), không đụng tệp nào của tệp vá. |
+| `git apply --check integration.patch` | Sạch, không xung đột. Tệp vá viết trên `aaf60c6` (DA5). Main chỉ thêm `4c54fecf` (DA6, AI Thần đèn), không đụng tệp nào của tệp vá. |
 | Đối chiếu sau khi áp với thư mục `ma-nguon/` | 56/56 tệp trùng nội dung. Khác biệt duy nhất là xuống dòng CRLF do `core.autocrlf` của bản checkout Windows; kho vẫn lưu LF. |
 | `npm run bundle:gateway` | `quantCore.mjs` 373 KB sau khi áp tệp vá, 375 KB sau các nâng cấp ở mục 4. Không kéo theo zod. |
 

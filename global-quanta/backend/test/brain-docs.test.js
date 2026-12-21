@@ -104,7 +104,7 @@ function setup({ dir = null } = {}) {
   return { vault, store, svc, changes };
 }
 
-test("Dịch vụ: tải lên ghi bản gốc + thẻ, trùng nội dung không ghi lại, xoá gỡ cả hai, thẻ vào brain_search nhưng không vào Thần Đèn", async () => {
+test("Dịch vụ: tải lên ghi bản gốc + thẻ, trùng nội dung không ghi lại, xoá gỡ cả hai, thẻ vào brain_search nhưng không vào AI Thần đèn", async () => {
   const { vault, store, svc, changes } = setup();
   const r = await svc.upload({ buf: makePdf(["Ke hoach mo rong nha may Dung Quat 2027"]), fileName: "kh.pdf", ticker: "hpg", userId: "u1" });
   assert.equal(r.duplicate, false); assert.equal(r.doc.ticker, "HPG"); assert.equal(r.doc.kind, "pdf"); assert.equal(r.doc.notes.length, 1);

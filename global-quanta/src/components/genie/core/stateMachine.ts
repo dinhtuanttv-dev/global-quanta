@@ -1,4 +1,4 @@
-// Máy trạng thái Thần Đèn — đặc tả mục 9. Thuần, nhận đồng hồ từ ngoài để test.
+// Máy trạng thái AI Thần đèn — đặc tả mục 9. Thuần, nhận đồng hồ từ ngoài để test.
 // Luật: hai lần chuyển cách ≥ 1,5 s (trừ hành động người dùng); bullish/bearish/alert tự về idle sau 8 s;
 // speaking ưu tiên cao nhất (sự kiện hệ thống không cắt ngang); 10 phút không tương tác -> returning -> dormant.
 import type { GenieState } from "./types";

@@ -1,4 +1,4 @@
-// Thần Đèn hội thoại — hợp đồng thẻ dữ liệu "genie-card-1" (A1, 16/12/2026, docs/than-den/07 §3).
+// AI Thần đèn hội thoại — hợp đồng thẻ dữ liệu "genie-card-1" (A1, 16/12/2026, docs/than-den/07 §3).
 // Gateway dựng thẻ từ dữ liệu có cấu trúc (R43); trình duyệt chỉ KIỂM và HIỂN THỊ, không tính lại số.
 // Thẻ sai dạng bị bỏ qua từng cái một: không làm hỏng câu trả lời, không hiện số chưa kiểm.
 import { z } from "zod";
@@ -8,7 +8,7 @@ export const CARD_VERSION = "genie-card-1";
 export const MAX_CARDS = 4;
 export const MAX_ROWS = 8;
 
-/** Bảng nhãn bằng chứng duy nhất của Thần Đèn (C4, R44). Mỗi loại một chữ riêng — không gộp heuristic / failed vào THĂM DÒ. */
+/** Bảng nhãn bằng chứng duy nhất của AI Thần đèn (C4, R44). Mỗi loại một chữ riêng — không gộp heuristic / failed vào THĂM DÒ. */
 export const EVIDENCE_VI: Readonly<Record<EvidenceKind, string>> = Object.freeze({
   evidence: "DỮ KIỆN",
   descriptive: "MÔ TẢ",

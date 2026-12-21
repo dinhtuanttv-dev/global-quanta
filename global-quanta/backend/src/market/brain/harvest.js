@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — Thu hoạch (T-109, FEATURE_BRAIN_HARVEST): chủ dự án bấm "Lưu vào Thu hoạch" dưới câu trả lời bậc D
+// Bộ não AI Thần đèn — Thu hoạch (T-109, FEATURE_BRAIN_HARVEST): chủ dự án bấm "Lưu vào Thu hoạch" dưới câu trả lời bậc D
 // → ghi chú 80-Thu-hoach/YYYY/MM/… trong kho (đồng bộ lên repo bộ não như mọi ghi chú).
 // Không tin chữ từ trình duyệt: Gateway giữ bản câu trả lời ĐÃ KIỂM (chữ, nguồn, model) trong bộ nhớ theo answerId, chỉ người hỏi lưu được.
 // Câu có nguồn Nhật ký (journal_*) KHÔNG lưu: Nhật ký mã hoá khi lưu, ghi ra kho (và repo bộ não) là chữ thường.

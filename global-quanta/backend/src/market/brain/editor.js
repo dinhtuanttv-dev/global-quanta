@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — tác nhân BIÊN TẬP (không LLM): ghép claim đã kiểm thành câu ≤ 480 ký tự (vừa phụ đề, D3),
+// Bộ não AI Thần đèn (B4) — tác nhân BIÊN TẬP (không LLM): ghép claim đã kiểm thành câu ≤ 480 ký tự (vừa phụ đề, D3),
 // gắn nhãn bằng chứng của các ghi chú đã dùng (R27), dựng sources[] theo hợp đồng cũ, chặn từ cấm lần cuối (R17).
 import { hasBanned } from "../genie/askRouter.js";
 

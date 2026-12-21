@@ -1,4 +1,4 @@
-// WISH-v1 (10/12/2026): "Ba điều ước" của Thần Đèn ĐĂNG, dựng tất định từ tài liệu Elite HL.
+// WISH-v1 (10/12/2026): "Ba điều ước" của AI Thần đèn, dựng tất định từ tài liệu Elite HL.
 // Quy tắc rút từ quan sát dữ liệu prod 10/12 — docs/than-den/02_QUY_TAC_DU_LIEU.md (R1–R10). Prereg: 03_PREREG_WISH-r1.md.
 // Hàm thuần, không I/O. KHÔNG có trường confidence / pOutperform (R5): 10 mã HL có pOutperform 0,480–0,512 — không phân biệt được.
 

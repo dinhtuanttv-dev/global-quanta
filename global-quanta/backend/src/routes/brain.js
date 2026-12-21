@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B1): GET /api/brain/status (sức khoẻ kho + lượt ghi chép gần nhất), GET /api/brain/note?path=… (đọc một ghi chú .md).
+// Bộ não AI Thần đèn (B1): GET /api/brain/status (sức khoẻ kho + lượt ghi chép gần nhất), GET /api/brain/note?path=… (đọc một ghi chú .md).
 // Chỉ đọc. Nội dung kho dựng từ dữ liệu vốn đã công khai qua /api/elite, /api/catalysts, /api/genie.
 // T-076 (20/12/2026), mặc định tắt = y như main:
 //   FEATURE_BRAIN_ALERTS  → GET /api/brain/health (200 ok/warn, 503 fail) và mục `health` trong /status.

@@ -1,6 +1,6 @@
 // ★ Danh mục trên bảng Tổng quan — 3 khổ (1920, 1280, 390). OG2 05/12/2026; PR-2 tinh chỉnh bảng giá 18/12/2026.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/watchlist-glass.e2e.mjs <URL bản dựng> [thư mục ảnh]
-// Kiểm (PR-2): rổ ★ không còn thanh 2 hàng / dải chip; nút ▾ mở menu quản lý (hiện trọn, trên đèn Thần Đèn ở mobile);
+// Kiểm (PR-2): rổ ★ không còn thanh 2 hàng / dải chip; nút ▾ mở menu quản lý (hiện trọn, trên đèn AI Thần đèn ở mobile);
 //       dán nhiều mã một lần -> dòng lên bảng; ghim từ ★ của dòng -> chấm vàng ở sao + lên đầu; Mới / Đổi tên / Xoá; Esc đóng;
 //       mã không lên bảng -> dòng cảnh báo, ✕ bỏ được (có Hoàn tác); "N mã" không lặp tên rổ; 0 tràn ngang; 0 lỗi trang.
 //       Gateway chỉ GET, phiên giả.

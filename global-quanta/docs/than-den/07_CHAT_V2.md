@@ -1,4 +1,4 @@
-# Thần Đèn hội thoại (phương án A, Chat v2)
+# AI Thần đèn hội thoại (phương án A, Chat v2)
 
 **Ngày:** 16/12/2026.
 
@@ -6,7 +6,7 @@
 - Báo cáo GPT T-035 (hai phương án A và B), Claude đã kiểm lại từng `File:dòng`.
 - Người dùng duyệt phương án A ngày 16/12/2026.
 
-**Mục tiêu:** sân khấu thành nơi hỏi, đọc, kiểm nguồn và hỏi tiếp tại chỗ, không bị đưa sang tab khác. Nhân vật ĐĂNG và cảnh điện ảnh giữ nguyên.
+**Mục tiêu:** sân khấu thành nơi hỏi, đọc, kiểm nguồn và hỏi tiếp tại chỗ, không bị đưa sang tab khác. Nhân vật AI Thần đèn và cảnh điện ảnh giữ nguyên.
 
 ## 1. Hiện trạng (mã trên main, 16/12)
 
@@ -179,7 +179,7 @@ Quy ước:
   - mã đọc rời đúng 3 chữ cái được gộp ("ép pê tê" / "f p t" → "FPT"); chuỗi dài hay ngắn hơn để nguyên, không đoán;
   - dưới ô hỏi hiện "Nghe được mã: FPT — kiểm lại, sửa nếu sai, rồi bấm Hỏi".
 - **Ẩn nút:** trình duyệt không hỗ trợ (Firefox), hoặc người dùng / trình duyệt chặn quyền micro (`not-allowed`, `service-not-allowed`). Lỗi tạm ("không nghe thấy", mất mạng) chỉ báo bằng chữ, nút vẫn còn.
-- **An toàn:** bấm micro thì dừng giọng đọc của Đăng (micro không nghe lại chính nó). Đóng sân khấu giữa chừng thì huỷ phiên nghe.
+- **An toàn:** bấm micro thì dừng giọng đọc của AI Thần đèn (micro không nghe lại chính nó). Đóng sân khấu giữa chừng thì huỷ phiên nghe.
 - **Kiểm tra:**
   - `core/voice.test.ts` 6 test, `stage/VoiceButton.test.tsx` 6 test (bộ nhận dạng giả).
   - E2E `GENIE_VOICE=1`: bộ nhận dạng giả trong trình duyệt (đè cả hai tên, vì Chromium mới có sẵn `SpeechRecognition`). Kiểm: chưa ghi khi chưa bấm; lời báo lần đầu; bản nháp "FPT thế nào"; hiện mã; không tự gửi. `GENIE_V2=0` + `GENIE_VOICE=1`: không có nút micro.

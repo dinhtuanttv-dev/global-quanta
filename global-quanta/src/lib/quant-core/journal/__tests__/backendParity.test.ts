@@ -1,6 +1,6 @@
 // @vitest-environment node
 // T-108: Gateway có bản JS của buildEpisodes / journalStats (backend/src/journal/journalEpisodes.js) cho công cụ journal_* của bậc D.
-// Hai bản phải cho CÙNG kết quả, nếu không Thần Đèn sẽ nói lãi / lỗ khác với tab Nhật ký. Test chạy cả hai trên nhiều bộ lệnh ngẫu nhiên có hạt cố định.
+// Hai bản phải cho CÙNG kết quả, nếu không AI Thần đèn sẽ nói lãi / lỗ khác với tab Nhật ký. Test chạy cả hai trên nhiều bộ lệnh ngẫu nhiên có hạt cố định.
 import { describe, expect, it } from "vitest";
 import { buildEpisodes, journalStats } from "../index";
 import type { Fill } from "../types";

@@ -9,7 +9,7 @@ const store = (): Storage | null => { try { return window.localStorage; } catch 
 export function VoiceButton({ onDraft, onStart, disabled, ctor = recognizerCtor() }: {
   /** Bản nháp (đang nghe / đã chốt). Không bao giờ tự gửi câu hỏi. */
   onDraft: (text: string, final: boolean) => void;
-  /** Gọi ngay trước khi ghi (dừng giọng đọc của Đăng để micro không nghe lại chính nó). */
+  /** Gọi ngay trước khi ghi (dừng giọng đọc của AI Thần đèn để micro không nghe lại chính nó). */
   onStart?: () => void;
   disabled?: boolean;
   ctor?: RecognizerCtor | null;

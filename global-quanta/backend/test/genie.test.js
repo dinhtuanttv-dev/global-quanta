@@ -1,4 +1,4 @@
-// Thần Đèn ĐĂNG — test chốt các quy tắc dữ liệu R1–R19 (docs/than-den/02_QUY_TAC_DU_LIEU.md).
+// AI Thần đèn — test chốt các quy tắc dữ liệu R1–R19 (docs/than-den/02_QUY_TAC_DU_LIEU.md).
 // Fixture: cắt gọn từ dữ liệu prod 10/12/2026 (E4-HL v1.1) — các kỳ vọng dưới đây là điều ĐÃ QUAN SÁT được, không phải số bịa.
 import test from "node:test";
 import assert from "node:assert/strict";

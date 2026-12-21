@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn B3 (docs/than-den/04, R37–R42): Thủ thư (BM25 trên ghi chú) + Điều phối (bậc A → B) trong /api/genie/ask.
+// Bộ não AI Thần đèn B3 (docs/than-den/04, R37–R42): Thủ thư (BM25 trên ghi chú) + Điều phối (bậc A → B) trong /api/genie/ask.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -135,7 +135,7 @@ test("Điều phối: rosterOf chỉ gom mục danh mục ≥ 3 mã; composeB b�
   assert.equal(clip("một hai ba bốn năm", 100), "một hai ba bốn năm"); assert.equal(clip("một hai ba bốn năm", 12), "một hai ba…");
 });
 
-test("Thần Đèn ask: có Thủ thư → thêm trường tier, các trường hợp đồng AskAnswer giữ nguyên", async () => {
+test("AI Thần đèn ask: có Thủ thư → thêm trường tier, các trường hợp đồng AskAnswer giữ nguyên", async () => {
   const vault = await buildVault();
   const svc = createGenieService({ getDecision: () => ({ decision: async () => dec() }), getTopbar: async () => FX.topbar, getVnCloses: async () => [],
     librarian: createLibrarian({ getVault: () => vault }), log: quiet });

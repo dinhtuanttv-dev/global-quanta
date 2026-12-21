@@ -107,7 +107,7 @@ export function geminiSession(genModel, history = []) {
 }
 
 /**
- * Mô hình chat Gemini có chuỗi dự phòng (dùng chung cho Phòng họp AI và bậc D của Thần Đèn, T-103). Tham số y như Phòng họp:
+ * Mô hình chat Gemini có chuỗi dự phòng (dùng chung cho Phòng họp AI và bậc D của AI Thần đèn, T-103). Tham số y như Phòng họp:
  * nhiệt 0,3 (JSON có schema: 0,15), lượt cuối tắt gọi công cụ, mỗi lượt gửi tối đa GEMINI_TIMEOUT_MS.
  */
 export async function openGeminiChatModel({ apiKey, env = process.env, responseSchema = null, temperature = null }) {

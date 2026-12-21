@@ -10,7 +10,7 @@
 //                      trục Y cấu trúc / Z động lượng, RS so VN-Index) và nạp 5 năm nến cho chi tiết. Mặc định TẮT: chi tiết y như main.
 //   FEATURE_IHS=1      bật bộ lọc Vai đầu vai ngược (IH3, 16/12/2026, docs/ihs): job scanStrategies quét thêm "ihs" (KV strategies:ihs),
 //                      route /api/market/strategies/ihs. Mặc định TẮT: route 404, danh sách bộ lọc + mọi kết quả khác y như main.
-//   FEATURE_GENIE_CHAT_V2=1  Thần Đèn hội thoại (A1, 16/12/2026, docs/than-den/07): /api/genie/ask gửi thêm thẻ dữ liệu `cards`, sân khấu
+//   FEATURE_GENIE_CHAT_V2=1  AI Thần đèn hội thoại (A1, 16/12/2026, docs/than-den/07): /api/genie/ask gửi thêm thẻ dữ liệu `cards`, sân khấu
 //                      có lịch sử hội thoại. Mặc định TẮT: /ask và sân khấu y như main.
 //   FEATURE_GENIE_VOICE=1    nút micro hỏi bằng giọng nói (A4). Chỉ có tác dụng khi FEATURE_GENIE_CHAT_V2 bật. Mặc định TẮT.
 //   FEATURE_STOCK_GROUPS=1   Nhóm cổ phiếu NG-v1 (17/12/2026, docs/nhom-co-phieu): job buildStockGroups 16:05, route /api/market/groups,
@@ -74,7 +74,7 @@
 //   FEATURE_BRAIN_DOCS=1    Tải tài liệu lên bộ não (T-099): PDF có chữ, CSV, Excel .xlsx (T-100) → thẻ 60-Tai-lieu; bản gốc trên volume
 //                      (BRAIN_FILES_DIR hoặc RAILWAY_VOLUME_MOUNT_PATH/brain-files). Chỉ tài khoản trong BRAIN_DOCS_OWNERS được tải lên / xoá.
 //   FEATURE_FLOW_CENTER_V3=1 Trung tâm Dòng tiền v3 (T-102): khung A-G theo bảng Thời gian, 6 câu trả lời, bề mặt 3D biến động thực hiện / khối lượng theo giá. Chỉ hiệu lực khi FEATURE_TA_FLOW_CENTER=1. Chỉ giao diện, mặc định tắt.
-//   FEATURE_BRAIN_ASSIST=1  Bậc D của Thần Đèn (T-103) cho tài khoản trong BRAIN_DOCS_OWNERS: vòng công cụ Gemini trước, Claude khi lỗi
+//   FEATURE_BRAIN_ASSIST=1  Bậc D của AI Thần đèn (T-103) cho tài khoản trong BRAIN_DOCS_OWNERS: vòng công cụ Gemini trước, Claude khi lỗi
 //                      (BRAIN_ASSIST_PROVIDERS=gemini,claude), đọc mọi công cụ tab + brain_search / note_read; ngân sách BRAIN_ASSIST_DAILY (60).
 //                      BRAIN_GEMINI_PAID=1 mới cho Gemini đọc nguồn riêng (60-Tai-lieu, 80-Thu-hoach, 85-Kien-thuc). Tắt: /api/genie/ask y như main.
 //   FEATURE_BRAIN_SCHOLAR=1 Người học (T-105): sau mỗi lần tải tài liệu, rút thẻ kiến thức có trang vào 85-Kien-thuc/_cho-duyet/ (chờ chủ duyệt),

@@ -1,4 +1,4 @@
-// Hợp đồng dữ liệu Thần Đèn — khớp Gateway backend/src/market/genie/* (docs/than-den/02). KHÔNG có trường confidence (R5).
+// Hợp đồng dữ liệu AI Thần đèn — khớp Gateway backend/src/market/genie/* (docs/than-den/02). KHÔNG có trường confidence (R5).
 export type GenieState =
   | "dormant" | "summoning" | "idle" | "listening" | "thinking" | "speaking"
   | "granting" | "bullish" | "bearish" | "alert" | "returning" | "offline";

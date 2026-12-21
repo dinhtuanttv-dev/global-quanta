@@ -175,7 +175,7 @@ test("runtime.js và routes/market.js dùng đúng các hàm công tắc này (k
   assert.match(mk, /router\.get\("\/features"/);
 });
 
-test("FEATURE_GENIE_CHAT_V2 / FEATURE_GENIE_VOICE: mặc định tắt (Thần Đèn như main); chỉ 1/true/on/yes mới bật, độc lập nhau", () => {
+test("FEATURE_GENIE_CHAT_V2 / FEATURE_GENIE_VOICE: mặc định tắt (AI Thần đèn như main); chỉ 1/true/on/yes mới bật, độc lập nhau", () => {
   for (const v of ["1", "true", " on ", "YES"]) {
     assert.equal(readFeatureFlags({ FEATURE_GENIE_CHAT_V2: v }).genieChatV2, true, v);
     assert.equal(readFeatureFlags({ FEATURE_GENIE_VOICE: v }).genieVoice, true, v);

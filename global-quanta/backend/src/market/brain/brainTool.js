@@ -40,7 +40,7 @@ const TICKER = /^[A-Z][A-Z0-9]{2}$/;
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /**
- * enabled(): công tắc; getVault: kho bộ não; incremental(): dùng chung chế độ chỉ mục với Thủ thư của Thần Đèn.
+ * enabled(): công tắc; getVault: kho bộ não; incremental(): dùng chung chế độ chỉ mục với Thủ thư của AI Thần đèn.
  * excludeDirs / docTypes (T-103): bậc D dựng bản riêng (thêm thẻ kiến thức; bỏ nguồn riêng khi Gemini chưa trả phí). Mặc định y như main.
  */
 export function createBrainTool({ getVault, enabled = () => false, incremental = () => false, today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), rules = BRAIN_TOOL_RULES, excludeDirs = BRAIN_TOOL_ROOM_EXCLUDED, docTypes = BRAIN_TOOL_DOC_TYPES }) {

@@ -547,7 +547,7 @@ test("runtime và routes dùng chung các hàm công tắc", () => {
   assert.match(mk, /res\.json\(getMarketRuntime\(\)\.features/);
 });
 
-test("hai cờ Thần Đèn độc lập trên Gateway", () => {
+test("hai cờ AI Thần đèn độc lập trên Gateway", () => {
   assert.equal(
     readFeatureFlags({ FEATURE_GENIE_CHAT_V2: "1" }).genieVoice,
     false,

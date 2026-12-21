@@ -1,4 +1,4 @@
-// T-108: câu hỏi Thần Đèn chỉ gửi kèm mã mở khoá Nhật ký khi bật brainAssistJournal, đã đăng nhập và Nhật ký đang mở trên trang này.
+// T-108: câu hỏi AI Thần đèn chỉ gửi kèm mã mở khoá Nhật ký khi bật brainAssistJournal, đã đăng nhập và Nhật ký đang mở trên trang này.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const tok = { access: "acc-1" as string | null, journal: "jt-1" as string | null };

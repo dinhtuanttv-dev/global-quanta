@@ -1,4 +1,4 @@
-// MOOD-v1 (10/12/2026): khói dữ liệu của Thần Đèn — đặc tả mục 6, nguồn rút từ quan sát prod (docs/than-den/02, R12–R13c).
+// MOOD-v1 (10/12/2026): khói dữ liệu của AI Thần đèn — đặc tả mục 6, nguồn rút từ quan sát prod (docs/than-den/02, R12–R13c).
 // Nhãn MÔ TẢ: chỉ minh hoạ trạng thái thị trường, không là tín hiệu.
 
 export const MOOD_VERSION = "MOOD-v1 (10/12/2026)";
