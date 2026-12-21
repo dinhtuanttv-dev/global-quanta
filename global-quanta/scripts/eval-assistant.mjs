@@ -2,6 +2,7 @@
 //   npm run eval:assistant                                  mô hình giả "chép đoạn đầu" (không gọi mạng, như CI)
 //   npm run eval:assistant -- --provider=gemini --paid      Gemini thật (cần GEMINI_API_KEY trong môi trường; --paid = khoá trả phí)
 //   npm run eval:assistant -- --provider=claude             Claude thật (cần ANTHROPIC_API_KEY)
+// T-123: --routes --select --first bật sổ đường dữ liệu / bộ chọn công cụ / AI trả lời trước (bộ câu Nhiều nguồn: assistant-eval-multi.jsonl).
 // Tuỳ chọn: --set=<jsonl> --snapshot=<thư mục bản chụp> --out=<tệp .md> --json=<tệp .json>. Không in khoá, không ghi câu trả lời ra tệp.
 // T-114: --thinking=minimal|low|medium|high|model (mặc định như Gateway: BRAIN_ASSIST_GEMINI_THINKING hoặc "low"), --ms=<hạn Gemini, ms>,
 // --only=<id,id> (chạy vài câu). Mỗi câu in thêm lý do (timeout / quota / all-dropped), mô hình, công cụ đã gọi kèm giây, lý do bỏ câu.
@@ -10,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASSIST, createAssistantTier, assistFromEnv } from "../backend/src/market/brain/assistant.js";
 import { createAssistantTools } from "../backend/src/market/brain/assistantTools.js";
-import { createEchoModel, loadVaultSnapshot, parseEvalSet, reportMarkdown, runEval, toolsFromSnapshot } from "../backend/src/market/brain/evalAssistant.js";
+import { createEchoModel, loadVaultSnapshot, parseEvalSet, reportMarkdown, routesFromSnapshot, runEval, toolsFromSnapshot } from "../backend/src/market/brain/evalAssistant.js";
 import { openGeminiChatModel } from "../backend/src/market/catalystChat/chatService.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -28,10 +29,12 @@ let lastAudit = null;
 const vault = await loadVaultSnapshot(path.join(snapDir, "vault"));
 const snap = JSON.parse(await fs.readFile(path.join(snapDir, "tools.json"), "utf8").catch(() => "{}"));
 const today = snap.asOf ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
-const tools = createAssistantTools({ ...toolsFromSnapshot(snap), getVault: () => vault, today: () => today });
+// T-123: --routes = sổ đường dữ liệu (A1) chạy trên snap.routes; --select = bộ chọn công cụ (A2); --first = luật AI trả lời trước (A4).
+const tools = createAssistantTools({ ...toolsFromSnapshot(snap), getVault: () => vault, today: () => today, ...(args.routes ? { routes: routesFromSnapshot(snap) } : {}) });
 let claudeClient = null;
 const tier = createAssistantTier({
   enabled: () => true, owners: () => ["eval"], tools, log: { warn: (m) => console.warn(m) }, todayVn: () => today,
+  select: () => args.select === true, first: () => args.first === true,
   config: { ...envCfg, providers: [provider === "claude" ? "claude" : "gemini"], paid: provider === "fake" || args.paid === true || envCfg.paid, daily: 100_000 },
   auditor: { d: (e) => { lastAudit = e; } },
   hasGemini: () => provider === "fake" || Boolean(process.env.GEMINI_API_KEY), hasClaude: () => provider === "claude" && Boolean(process.env.ANTHROPIC_API_KEY),

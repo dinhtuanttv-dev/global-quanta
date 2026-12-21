@@ -1,0 +1,1221 @@
+{
+ "asOf": "2026-12-19",
+ "specs": [],
+ "results": {},
+ "routes": {
+  "/api/market/cycle3d/HPG": {
+   "symbol": "HPG",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tích luỹ C"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 1"
+    },
+    "elliott": {
+     "wave": "sóng 3"
+    },
+    "cong0": {
+     "pass": true
+    },
+    "timeCycle": {
+     "phase": "đáy chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 3,
+    "total": 5,
+    "labelVi": "3/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=HPG&limit=3": {
+   "symbol": "HPG",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng 3",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/HPG": {
+   "symbol": "HPG",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "tăng",
+     "lastBreak": "BOS"
+    },
+    "W": {
+     "trend": "đi ngang"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/HPG": {
+   "symbol": "HPG",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 56.4,
+    "foreignNetBnVnd": 12.5
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 56.4
+    }
+   ]
+  },
+  "/api/corp-events/ticker/HPG": {
+   "ticker": "HPG",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 5,
+     "exDate": "2027-02-10",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/HPG": {
+   "ticker": "HPG",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/HPG": {
+   "symbol": "HPG",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 63,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/HPG": {
+   "symbol": "HPG",
+   "asOf": "2026-12-19",
+   "pass": true,
+   "granville": 5,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/HPG": {
+   "ticker": "HPG",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": 2.4,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/FPT": {
+   "symbol": "FPT",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tái tích luỹ B"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 2"
+    },
+    "elliott": {
+     "wave": "sóng 5"
+    },
+    "cong0": {
+     "pass": true
+    },
+    "timeCycle": {
+     "phase": "đáy chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 4,
+    "total": 5,
+    "labelVi": "4/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=FPT&limit=3": {
+   "symbol": "FPT",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng 5",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/FPT": {
+   "symbol": "FPT",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "tăng",
+     "lastBreak": "BOS"
+    },
+    "W": {
+     "trend": "tăng"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/FPT": {
+   "symbol": "FPT",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 61.2,
+    "foreignNetBnVnd": -8.3
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 61.2
+    }
+   ]
+  },
+  "/api/corp-events/ticker/FPT": {
+   "ticker": "FPT",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2026-12-29",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/FPT": {
+   "ticker": "FPT",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/FPT": {
+   "symbol": "FPT",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 63,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/FPT": {
+   "symbol": "FPT",
+   "asOf": "2026-12-19",
+   "pass": true,
+   "granville": 6,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/FPT": {
+   "ticker": "FPT",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": 2.4,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/VNM": {
+   "symbol": "VNM",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Phân phối D"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 3"
+    },
+    "elliott": {
+     "wave": "sóng C"
+    },
+    "cong0": {
+     "pass": false
+    },
+    "timeCycle": {
+     "phase": "đỉnh chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 2,
+    "total": 5,
+    "labelVi": "2/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=VNM&limit=3": {
+   "symbol": "VNM",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng C",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/VNM": {
+   "symbol": "VNM",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "giảm",
+     "lastBreak": "CHoCH"
+    },
+    "W": {
+     "trend": "giảm"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/VNM": {
+   "symbol": "VNM",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 43.7,
+    "foreignNetBnVnd": -21.6
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 43.7
+    }
+   ]
+  },
+  "/api/corp-events/ticker/VNM": {
+   "ticker": "VNM",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2026-12-29",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/VNM": {
+   "ticker": "VNM",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": -0.6,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/VNM": {
+   "symbol": "VNM",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 41,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/VNM": {
+   "symbol": "VNM",
+   "asOf": "2026-12-19",
+   "pass": false,
+   "granville": 4,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/VNM": {
+   "ticker": "VNM",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": -1.7,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/MWG": {
+   "symbol": "MWG",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tích luỹ D"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 1"
+    },
+    "elliott": {
+     "wave": "sóng 1"
+    },
+    "cong0": {
+     "pass": true
+    },
+    "timeCycle": {
+     "phase": "đáy chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 3,
+    "total": 5,
+    "labelVi": "3/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=MWG&limit=3": {
+   "symbol": "MWG",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng 1",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/MWG": {
+   "symbol": "MWG",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "tăng",
+     "lastBreak": "BOS"
+    },
+    "W": {
+     "trend": "đi ngang"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/MWG": {
+   "symbol": "MWG",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 58.9,
+    "foreignNetBnVnd": 4.2
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 58.9
+    }
+   ]
+  },
+  "/api/corp-events/ticker/MWG": {
+   "ticker": "MWG",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 5,
+     "exDate": "2027-02-10",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/MWG": {
+   "ticker": "MWG",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/MWG": {
+   "symbol": "MWG",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 63,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/MWG": {
+   "symbol": "MWG",
+   "asOf": "2026-12-19",
+   "pass": true,
+   "granville": 5,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/MWG": {
+   "ticker": "MWG",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": 2.4,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/VCB": {
+   "symbol": "VCB",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tái phân phối B"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 4"
+    },
+    "elliott": {
+     "wave": "sóng A"
+    },
+    "cong0": {
+     "pass": false
+    },
+    "timeCycle": {
+     "phase": "đỉnh chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 1,
+    "total": 5,
+    "labelVi": "1/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=VCB&limit=3": {
+   "symbol": "VCB",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng A",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/VCB": {
+   "symbol": "VCB",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "giảm",
+     "lastBreak": "CHoCH"
+    },
+    "W": {
+     "trend": "đi ngang"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/VCB": {
+   "symbol": "VCB",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 47.1,
+    "foreignNetBnVnd": -3.9
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 47.1
+    }
+   ]
+  },
+  "/api/corp-events/ticker/VCB": {
+   "ticker": "VCB",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2027-02-10",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/VCB": {
+   "ticker": "VCB",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/VCB": {
+   "symbol": "VCB",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 41,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/VCB": {
+   "symbol": "VCB",
+   "asOf": "2026-12-19",
+   "pass": false,
+   "granville": 3,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/VCB": {
+   "ticker": "VCB",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": -1.7,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/SSI": {
+   "symbol": "SSI",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tích luỹ E"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 2"
+    },
+    "elliott": {
+     "wave": "sóng 3"
+    },
+    "cong0": {
+     "pass": true
+    },
+    "timeCycle": {
+     "phase": "đáy chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 5,
+    "total": 5,
+    "labelVi": "5/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=SSI&limit=3": {
+   "symbol": "SSI",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng 3",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/SSI": {
+   "symbol": "SSI",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "tăng",
+     "lastBreak": "BOS"
+    },
+    "W": {
+     "trend": "tăng"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/SSI": {
+   "symbol": "SSI",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 63.5,
+    "foreignNetBnVnd": 15.8
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 63.5
+    }
+   ]
+  },
+  "/api/corp-events/ticker/SSI": {
+   "ticker": "SSI",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 5,
+     "exDate": "2027-02-10",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/SSI": {
+   "ticker": "SSI",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/SSI": {
+   "symbol": "SSI",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 63,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/SSI": {
+   "symbol": "SSI",
+   "asOf": "2026-12-19",
+   "pass": true,
+   "granville": 7,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/SSI": {
+   "ticker": "SSI",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": 2.4,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/DGC": {
+   "symbol": "DGC",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tích luỹ B"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 1"
+    },
+    "elliott": {
+     "wave": "sóng 2"
+    },
+    "cong0": {
+     "pass": false
+    },
+    "timeCycle": {
+     "phase": "đỉnh chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 2,
+    "total": 5,
+    "labelVi": "2/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=DGC&limit=3": {
+   "symbol": "DGC",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng 2",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/DGC": {
+   "symbol": "DGC",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "đi ngang",
+     "lastBreak": "CHoCH"
+    },
+    "W": {
+     "trend": "giảm"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/DGC": {
+   "symbol": "DGC",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 51.3,
+    "foreignNetBnVnd": 1.1
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 51.3
+    }
+   ]
+  },
+  "/api/corp-events/ticker/DGC": {
+   "ticker": "DGC",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 5,
+     "exDate": "2027-02-10",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/DGC": {
+   "ticker": "DGC",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/DGC": {
+   "symbol": "DGC",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 41,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/DGC": {
+   "symbol": "DGC",
+   "asOf": "2026-12-19",
+   "pass": false,
+   "granville": 4,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/DGC": {
+   "ticker": "DGC",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": -1.7,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycle3d/CMG": {
+   "symbol": "CMG",
+   "asOf": "2026-12-19",
+   "schools": {
+    "wyckoff": {
+     "phase": "Tái tích luỹ C"
+    },
+    "weinstein": {
+     "stage": "Giai đoạn 2"
+    },
+    "elliott": {
+     "wave": "sóng 4"
+    },
+    "cong0": {
+     "pass": true
+    },
+    "timeCycle": {
+     "phase": "đáy chu kỳ"
+    }
+   },
+   "consensus": {
+    "agree": 4,
+    "total": 5,
+    "labelVi": "4/5 trường phái cùng hướng"
+   },
+   "label": "THĂM DÒ"
+  },
+  "/api/market/elliott/v4/snapshots?symbol=CMG&limit=3": {
+   "symbol": "CMG",
+   "asOf": "2026-12-19",
+   "snapshots": [
+    {
+     "date": "2026-12-19",
+     "wave": "sóng 4",
+     "degree": "Minor",
+     "invalidation": {
+      "price": 13333
+     },
+     "targets": [
+      {
+       "fib": 1.618,
+       "price": 18702
+      }
+     ],
+     "label": "MÔ TẢ"
+    }
+   ]
+  },
+  "/api/market/structure3/CMG": {
+   "symbol": "CMG",
+   "asOf": "2026-12-19",
+   "frames": {
+    "D": {
+     "trend": "đi ngang",
+     "lastBreak": "CHoCH"
+    },
+    "W": {
+     "trend": "tăng"
+    },
+    "M": {
+     "trend": "tăng"
+    }
+   },
+   "label": "TÍNH TOÁN"
+  },
+  "/api/market/flow-pressure/CMG": {
+   "symbol": "CMG",
+   "date": "2026-12-19",
+   "latest": {
+    "activeBuyPct": 54.6,
+    "foreignNetBnVnd": 0.7
+   },
+   "lane": [
+    {
+     "date": "2026-12-19",
+     "activeBuyPct": 54.6
+    }
+   ]
+  },
+  "/api/corp-events/ticker/CMG": {
+   "ticker": "CMG",
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "type": "Cổ tức tiền",
+     "ratePct": 5,
+     "exDate": "2027-02-10",
+     "payDate": "2027-01-20"
+    }
+   ]
+  },
+  "/api/corp-events/ex-study/CMG": {
+   "ticker": "CMG",
+   "asOf": "2026-12-19",
+   "events": 12,
+   "avgRetPre5Pct": 1.8,
+   "avgRetPost5Pct": -1.2,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/cycles/CMG": {
+   "symbol": "CMG",
+   "asOf": "2026-12-19",
+   "matches": 30,
+   "beatVnIndexPct": 63,
+   "label": "THĂM DÒ"
+  },
+  "/api/market/cong0/CMG": {
+   "symbol": "CMG",
+   "asOf": "2026-12-19",
+   "pass": true,
+   "granville": 6,
+   "label": "MÔ TẢ"
+  },
+  "/api/catalysts/reaction/CMG": {
+   "ticker": "CMG",
+   "asOf": "2026-12-19",
+   "events": 8,
+   "avgReactionPct": -1.7,
+   "label": "HỒI CỨU"
+  },
+  "/api/market/alpha/top20": {
+   "asOf": "2026-12-19",
+   "top": [
+    {
+     "rank": 1,
+     "ticker": "SSI",
+     "score": 87.4
+    },
+    {
+     "rank": 2,
+     "ticker": "FPT",
+     "score": 84.1
+    },
+    {
+     "rank": 3,
+     "ticker": "HPG",
+     "score": 80.6
+    },
+    {
+     "rank": 4,
+     "ticker": "MWG",
+     "score": 77.2
+    }
+   ]
+  },
+  "/api/market/scanner": {
+   "asOf": "2026-12-19",
+   "items": [
+    {
+     "ticker": "SSI",
+     "filters": [
+      "Động lượng",
+      "Phá vỡ"
+     ]
+    },
+    {
+     "ticker": "HPG",
+     "filters": [
+      "Tích luỹ"
+     ]
+    },
+    {
+     "ticker": "MWG",
+     "filters": [
+      "Tích luỹ",
+      "Động lượng"
+     ]
+    }
+   ]
+  },
+  "/api/market/strategies/sepa/intraday": {
+   "asOf": "2026-12-19",
+   "items": [
+    {
+     "ticker": "SSI",
+     "template": true
+    },
+    {
+     "ticker": "FPT",
+     "template": true
+    }
+   ],
+   "label": "THĂM DÒ"
+  },
+  "/api/market/trading-matrix/overview": {
+   "date": "2026-12-19",
+   "valueBnVnd": 21450,
+   "foreignNetBnVnd": -312,
+   "propNetBnVnd": 145,
+   "activeBuyPct": 52.3
+  },
+  "/api/market/trading-matrix/movers": {
+   "date": "2026-12-19",
+   "foreignBuy": [
+    {
+     "ticker": "SSI",
+     "netBnVnd": 15.8
+    },
+    {
+     "ticker": "HPG",
+     "netBnVnd": 12.5
+    }
+   ],
+   "foreignSell": [
+    {
+     "ticker": "VNM",
+     "netBnVnd": -21.6
+    }
+   ]
+  },
+  "/api/market/trading-matrix/index-impact": {
+   "date": "2026-12-19",
+   "up": [
+    {
+     "ticker": "VCB",
+     "points": -2.1
+    },
+    {
+     "ticker": "FPT",
+     "points": 1.4
+    }
+   ]
+  },
+  "/api/market/sectors/rrg": {
+   "asOf": "2026-12-19",
+   "sectors": [
+    {
+     "name": "Chứng khoán",
+     "quadrant": "Dẫn dắt"
+    },
+    {
+     "name": "Thép",
+     "quadrant": "Cải thiện"
+    },
+    {
+     "name": "Thực phẩm",
+     "quadrant": "Tụt hậu"
+    },
+    {
+     "name": "Ngân hàng",
+     "quadrant": "Suy yếu"
+    }
+   ]
+  },
+  "/api/market/news": {
+   "asOf": "2026-12-19",
+   "items": [
+    {
+     "ticker": "HPG",
+     "title": "HPG khởi công lò cao Dung Quất 3 giai đoạn 2",
+     "date": "2026-12-19"
+    },
+    {
+     "ticker": "VNM",
+     "title": "VNM công bố kế hoạch cổ tức đợt cuối",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  "/api/market/news?tickers=HPG": {
+   "asOf": "2026-12-19",
+   "items": [
+    {
+     "ticker": "HPG",
+     "title": "HPG khởi công lò cao Dung Quất 3 giai đoạn 2",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  "/api/corp-events?from=2026-12-19&to=2027-01-02": {
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "ticker": "VNM",
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2026-12-29"
+    },
+    {
+     "ticker": "FPT",
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2026-12-29"
+    }
+   ]
+  },
+  "/api/corp-events": {
+   "asOf": "2026-12-19",
+   "events": [
+    {
+     "ticker": "VNM",
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2026-12-29"
+    },
+    {
+     "ticker": "FPT",
+     "type": "Cổ tức tiền",
+     "ratePct": 10,
+     "exDate": "2026-12-29"
+    }
+   ]
+  },
+  "/api/corp-events/to": {
+   "asOf": "2026-12-19",
+   "offers": [
+    {
+     "ticker": "DGC",
+     "bidder": "Công ty mẫu X",
+     "priceVnd": 95000,
+     "from": "2027-01-05",
+     "to": "2027-02-05"
+    }
+   ]
+  },
+  "/api/broker-views": {
+   "asOf": "2026-12-19",
+   "views": [
+    {
+     "broker": "CTCK mẫu A",
+     "ticker": "FPT",
+     "viewVi": "Khả quan",
+     "targetVnd": 165000,
+     "date": "2026-12-15"
+    },
+    {
+     "broker": "CTCK mẫu B",
+     "ticker": "CMG",
+     "viewVi": "Trung lập",
+     "targetVnd": 52000,
+     "date": "2026-12-12"
+    }
+   ]
+  },
+  "/api/market/preopen": {
+   "asOf": "2026-12-19",
+   "phase": "pre",
+   "scenarios": [
+    {
+     "nameVi": "Tăng",
+     "probPct": 35
+    },
+    {
+     "nameVi": "Trung tính",
+     "probPct": 45
+    },
+    {
+     "nameVi": "Giảm",
+     "probPct": 20
+    }
+   ]
+  },
+  "/api/market/portfolio-risk?symbols=HPG%2CFPT%2CVNM": {
+   "asOf": "2026-12-19",
+   "sectorTop": {
+    "nameVi": "Thép",
+    "weightPct": 40
+   },
+   "nearLow52w": [
+    "VNM"
+   ],
+   "maxDrawdownPct": -18.4
+  },
+  "/api/market/portfolio-risk": {
+   "asOf": "2026-12-19",
+   "sectorTop": {
+    "nameVi": "Thép",
+    "weightPct": 40
+   },
+   "nearLow52w": [
+    "VNM"
+   ],
+   "maxDrawdownPct": -18.4
+  }
+ }
+}
