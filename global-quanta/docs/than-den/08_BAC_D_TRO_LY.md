@@ -130,3 +130,13 @@ Công tắc `FEATURE_BRAIN_ASSIST_JOURNAL` (mặc định tắt, cần `FEATURE_
   - Không trả ghi chú tự do, số hiệu lệnh, phí từng lệnh.
 - Số tính bằng `backend/src/journal/journalEpisodes.js`, bản JS của `src/lib/quant-core/journal/fifo.ts` + `metrics.ts`. Test `backendParity.test.ts` chạy hai bản trên 40 bộ lệnh ngẫu nhiên và đòi kết quả giống hệt. Sửa một bên thì sửa bên kia.
 - Lời dặn model: gọi là "Nhật ký của bạn", không đánh giá năng lực hay tính cách, không khuyên mua bán, dưới 30 vòng thì nói mẫu còn nhỏ.
+
+## 14. Lưu câu trả lời vào Thu hoạch (T-109, PR7)
+
+Công tắc `FEATURE_BRAIN_HARVEST` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST`). Tắt: câu trả lời không có trường `answerId`, không có nút, `/api/brain/harvest` trả 404.
+
+- Bật: mỗi câu bậc D (trừ "Tôi chưa có dữ liệu…") có `answerId`. Gateway giữ bản ĐÃ KIỂM (chữ, nguồn, model) trong bộ nhớ 2 giờ, tối đa 50 câu; trình duyệt chỉ gửi `answerId`, không gửi chữ.
+- Nút "Lưu vào Thu hoạch" dưới câu bậc D (đã đăng nhập). `POST /api/brain/harvest/save { answerId, title? }`: chỉ chủ dự án (`BRAIN_DOCS_OWNERS`) và chỉ người đã hỏi câu đó; lưu một lần.
+- Ghi chú: `80-Thu-hoach/YYYY/MM/DD-MM ‹câu hỏi›.md` (trùng tên thêm "(2)"), frontmatter `type: thu-hoach`, `evidence: THĂM DÒ`, `asOf` ngày VN, model; các mục Câu hỏi, Trả lời, Nguồn (ghi chú có liên kết `[[…]]` Obsidian). Lưu xong gọi đồng bộ như các ghi chú khác.
+- Câu có nguồn Nhật ký (`journal_*`) không lưu (422): Nhật ký mã hoá khi lưu, còn kho và repo bộ não là chữ thường.
+- Sau khi Gateway khởi động lại, câu cũ không lưu được nữa (410): hỏi lại rồi lưu.

@@ -93,7 +93,7 @@ export function composeB(found, { prefix = "", suffix = "", maxChars = ORCH.maxC
  */
 /** Câu trả lời bậc D → AskAnswer (hợp đồng cũ + model, dropped; sources thêm kind / tab / page). */
 const asD = (a, d) => ({ ...a, intent: "BRAIN", text: d.text, sources: d.sources, focus: d.sources.find((s) => s.kind === "tab" && s.tab) ? { tab: d.sources.find((s) => s.kind === "tab" && s.tab).tab } : null,
-  genieState: d.noData ? "idle" : "speaking", tier: "D", model: d.model ?? null, dropped: d.dropped ?? 0 });
+  genieState: d.noData ? "idle" : "speaking", tier: "D", model: d.model ?? null, dropped: d.dropped ?? 0, ...(d.answerId ? { answerId: d.answerId } : {}) });
 
 export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null, assist = null, journalToken = null }) {
   const keepA = { ...a, tier: "A" };

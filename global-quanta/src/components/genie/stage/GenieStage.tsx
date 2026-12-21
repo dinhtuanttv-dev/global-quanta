@@ -43,7 +43,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest } = useMarketFeatures();
   // T-106: "Kiến thức chờ duyệt" chỉ khi Gateway bật Người học và đã đăng nhập (Gateway tự chặn người không phải chủ dự án).
   const knowOn = brainScholar && currentUser() != null;
   // A4: câu trong ô hỏi đến từ micro -> hiện mã nghe được để xác nhận trước khi bấm Hỏi (R49).
@@ -294,7 +294,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         {panel === "mood" && <MoodPanel mood={mood ?? null} />}
         {panel === "ledger" && <LedgerPanel doc={ledger ?? null} />}
         {knowOn && panel === "knowledge" && <KnowledgeReview />}
-        {chatV2 && panel === "thread" && <ChatThread turns={turns} reduced={reduced} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)}
+        {chatV2 && panel === "thread" && <ChatThread turns={turns} reduced={reduced} harvest={brainHarvest && currentUser() != null} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)}
           extras={{ pins, onPin: (c) => setPins((l) => togglePin(l, c)), followUps: nextQs, onFollowUp: (f) => { setQ(f); setFromVoice(false); inputRef.current?.focus(); } }} />}
 
         <form className="genie-dock" onSubmit={submit}>

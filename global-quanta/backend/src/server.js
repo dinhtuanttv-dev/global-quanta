@@ -91,6 +91,8 @@ import { createAssistantTier } from "./market/brain/assistant.js";
 import { createAssistantTools } from "./market/brain/assistantTools.js";
 import { createTabTools } from "./market/brain/assistantTabTools.js";
 import { createJournalTools } from "./market/brain/assistantJournalTools.js";
+import { createHarvest } from "./market/brain/harvest.js";
+import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -616,7 +618,7 @@ let brainTool = null;
 const getBrainTool = () => (brainTool ??= createBrainTool({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainTool === true, incremental: () => brainFeatures()?.brainIndex === true }));
 // T-103 FEATURE_BRAIN_ASSIST: bậc D của Thần Đèn cho chủ dự án (BRAIN_DOCS_OWNERS) — Gemini trước, Claude sau, công cụ chỉ đọc của mọi tab
 // + brain_search / note_read riêng (gồm tài liệu tải lên, thẻ kiến thức đã duyệt). Tắt = genie y như main.
-let brainAssist = null, assistAnthropic = null;
+let brainAssist = null, assistAnthropic = null, brainHarvest = null;
 const getBrainAssist = () => (brainAssist ??= createAssistantTier({
   enabled: () => brainFeatures()?.brainAssist === true,
   owners: () => ownersFromEnv(),
@@ -646,7 +648,13 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     return assistAnthropic.beta.messages;
   },
   auditor: getBrainAuditor(),
+  harvest: getBrainHarvest(),
 }));
+// T-109 FEATURE_BRAIN_HARVEST: Thu hoạch — giữ bản câu trả lời bậc D đã kiểm theo answerId để chủ dự án lưu vào 80-Thu-hoach.
+function getBrainHarvest() {
+  return (brainHarvest ??= createHarvest({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainHarvest === true && brainFeatures()?.brainAssist === true,
+    onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
+}
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
@@ -717,6 +725,7 @@ function getBrainScholar() {
   }));
 }
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
+app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
   void getBrainAuditor().load();

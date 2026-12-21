@@ -34,6 +34,8 @@ export interface AskSource { id: string; labelVi: string; asOf: string | null; n
 export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: AskSource[]; genieState: GenieState;
   /** Bậc D: model thực trả lời và số câu bước kiểm đã bỏ. */
   model?: string | null; dropped?: number;
+  /** T-109: Gateway giữ bản đã kiểm của câu bậc D này để lưu vào Thu hoạch (chỉ khi FEATURE_BRAIN_HARVEST bật). */
+  answerId?: string;
   /** Bậc trả lời từ Gateway (A quy tắc · B kho tri thức · B0 không đủ · C Gemini đã kiểm chứng · D trợ lý chủ dự án, T-103). Bản cũ không có. */
   tier?: "A" | "B" | "B0" | "C" | "D";
   /** Chat v2 (docs/than-den/07 §3): thẻ dữ liệu genie-card-1, chỉ có khi FEATURE_GENIE_CHAT_V2 bật. Đọc qua parseCards (core/cards.ts), không dùng thẳng. */
