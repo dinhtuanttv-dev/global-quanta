@@ -326,6 +326,14 @@
 .gn-inbox-item { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--q-line-2); border-radius: 10px; font-size: 13px; color: var(--q-text); }
 .gn-inbox-item[data-unread] { border-color: var(--q-line-3); }
 .gn-inbox-new { font-size: 11px; color: var(--q-text-2); }
+/* T-129: đề xuất chờ duyệt + công tắc từng loại tin */
+.gn-suggest { display: grid; gap: 10px; }
+.gn-suggest-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.gn-prefs { font-size: 12px; color: var(--q-text-2); }
+.gn-prefs summary { cursor: pointer; color: var(--q-text-2); }
+.gn-prefs fieldset { display: grid; gap: 4px; margin: 8px 0 0; padding: 6px 10px; border: 1px solid var(--q-line-2); border-radius: 10px; }
+.gn-prefs legend { font-size: 11px; color: var(--q-text-3); }
+.gn-prefs label { display: flex; gap: 6px; align-items: center; }
 /* T-122: câu trả lời bậc D nhiều ý (kết luận + danh sách), mã cổ phiếu bấm được. */
 .gn-rich { display: grid; gap: 6px; }
 .gn-rich p { margin: 0; }

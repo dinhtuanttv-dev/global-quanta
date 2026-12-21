@@ -36,9 +36,9 @@ export function watchTelegramText(events, { tickers = false } = {}) {
 
 /**
  * deps: getVault(); owners(); config() = notifyFromEnv(); telegramOn() = FEATURE_BRAIN_NOTIFY; sendTelegram(chatId, text) → { ok };
- * now; log. → { brief(brief), watch(uid, events), list(uid), markRead(uid, ids|"all"), unread(uid) }.
+ * muted(uid, key) → true khi người đó tắt loại tin này (B6, tuỳ chọn; key = "ban-tin-<khung>"); now; log. → { brief(brief), watch(uid, events), list(uid), markRead(uid, ids|"all"), unread(uid) }.
  */
-export function createNotifier({ getVault, owners = () => [], config = () => notifyFromEnv(), telegramOn = () => false, sendTelegram = null, now = Date.now, log = console, rules = NOTIFY_RULES } = {}) {
+export function createNotifier({ getVault, owners = () => [], config = () => notifyFromEnv(), telegramOn = () => false, sendTelegram = null, muted = async () => false, now = Date.now, log = console, rules = NOTIFY_RULES } = {}) {
   const tgOn = () => { try { return telegramOn() === true && config().hasBot && typeof sendTelegram === "function"; } catch { return false; } };
   const chatOf = (uid) => { const c = config(); return c.chats.get(uid) ?? (owners()[0] === uid ? c.fallback : null); };
   async function push(uid, item) {
@@ -62,6 +62,8 @@ export function createNotifier({ getVault, owners = () => [], config = () => not
     async brief(brief) {
       const out = { inbox: 0, telegram: [] };
       for (const uid of owners()) {
+        let mute = false; try { mute = (await muted(uid, `ban-tin-${brief.slot}`)) === true; } catch { mute = false; }
+        if (mute) continue; // T-129: người này tắt khung bản tin này
         if (await push(uid, { id: `brief:${brief.key}`, kind: "brief", at: new Date(now()).toISOString(), titleVi: `${brief.titleVi} ${brief.date.slice(8, 10)}/${brief.date.slice(5, 7)}`, textVi: brief.text, path: brief.path, sources: (brief.sources ?? []).map(({ n, labelVi, asOf, tab }) => ({ n, labelVi, asOf, tab })) })) out.inbox++;
         out.telegram.push(await tg(uid, briefTelegramText(brief)));
       }

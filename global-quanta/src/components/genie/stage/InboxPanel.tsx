@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { getInbox, markInboxRead, type InboxItem } from "../../../lib/obsidian/brainInboxApi";
 import { RichAnswer } from "./RichAnswer";
+import { SuggestPanel } from "./SuggestPanel";
 
 const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
 
-export function InboxPanel({ onTicker, onRead }: { onTicker: (ticker: string) => void; onRead?: (unread: number) => void }) {
+export function InboxPanel({ onTicker, onRead, suggest = false }: { onTicker: (ticker: string) => void; onRead?: (unread: number) => void; suggest?: boolean }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -21,6 +22,7 @@ export function InboxPanel({ onTicker, onRead }: { onTicker: (ticker: string) =>
   }, []);
   return (
     <section className="gn-inbox" aria-label="Hộp thư AI Thần đèn" data-testid="genie-inbox">
+      {suggest && <SuggestPanel onTicker={onTicker} />}
       {error && <p className="gn-a" data-testid="genie-inbox-error">{error}</p>}
       {!error && !items && <p className="gn-a gn-wait">Đang mở hộp thư…</p>}
       {items && !items.length && <p className="gn-a" data-testid="genie-inbox-empty">Chưa có bản tin hay sự kiện nào.</p>}

@@ -41,3 +41,11 @@ Mọi phần sau công tắc, mặc định tắt. Merge, `railway up`, biến m
 - Mỗi ngày sau 16:30, sổ chấm các bản tin đã đủ 5 và 20 phiên: lợi suất từng mã từ giá đóng cửa ngày dữ liệu, lợi suất vượt VN-Index, tỷ lệ mã vượt. Mỗi kỳ hạn chấm một lần.
 - Đây là số MÔ TẢ việc bản tin nhắc tới mã nào và mã đó đi ra sao, không phải khuyến nghị hay tín hiệu mua bán. Sổ giữ 600 bản tin gần nhất.
 - `GET /api/brain/briefs/ledger`: tỷ lệ vượt trung bình, lợi suất vượt trung bình theo kỳ hạn và 10 bản tin gần nhất.
+
+## 6. Đề xuất chờ duyệt và công tắc từng loại tin (T-129, PR B6)
+
+- Công tắc `FEATURE_BRAIN_SUGGEST` (cần `FEATURE_BRAIN_ASSIST`; phần đề xuất cần thêm `FEATURE_BRAIN_BRIEFS`). Hiện trong Hộp thư của AI Thần đèn.
+- Đề xuất: AI chỉ hỏi, không tự làm. Lúc 16:00 ngày giao dịch, mã được nhắc trong ít nhất 2 / 5 bản tin không cũ gần nhất mà chưa có trong ★ danh sách nào của bạn thành câu hỏi "Thêm DGC vào danh sách theo dõi?", kèm lý do có số và ngày. Tối đa 3 câu đang chờ.
+- Đồng ý: giao diện thêm mã vào ★ danh sách đang chọn qua đồng bộ sẵn có, rồi báo Gateway đánh dấu đã đồng ý. Gateway không ghi danh sách theo dõi. Bỏ: không hỏi lại mã đó trong 30 ngày. Không bấm: không có gì xảy ra.
+- Công tắc từng loại tin, theo người (`_state/brain-prefs.json`): 4 khung bản tin (tắt thì hộp thư và Telegram của người đó không nhận khung đó; bản tin vẫn được viết vào kho), 7 luật theo dõi, và chính đề xuất. Mặc định bật hết.
+- `/api/brain/suggest`: `GET /`, `POST /decide { id, decision }`, `POST /propose`, `POST /prefs { changes }`.
