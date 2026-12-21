@@ -12,6 +12,7 @@ import { hasBanned } from "../genie/askRouter.js";
 import { createBudget } from "./budget.js";
 import { fold } from "./librarian.js";
 import { ASSISTANT_NO_DATA, buildAssistantSystem } from "./assistantPrompt.js";
+import { routeTabOf } from "./assistantRouteTools.js";
 
 // T-114: hạn Gemini 15 → 25 giây (đo eval 21/12: 14/20 câu hết đúng 15 giây khi mô hình Gemini 3 suy nghĩ mức mặc định qua 3–5 lượt gọi công cụ);
 // mỗi lượt gửi Gemini tối đa geminiRequestMs (một lượt treo thì chuyển mô hình kế tiếp còn kịp giờ); suy nghĩ mức "low" (Gemini 3).
@@ -42,6 +43,8 @@ export function assistFromEnv(env = process.env) {
 
 /** Tab mở được của một công cụ (nguồn loại "dữ liệu tab"). */
 export function tabOfTool(name) {
+  const rt = routeTabOf(name); // T-118: công cụ của sổ đường dữ liệu mang sẵn tab
+  if (rt) return rt;
   if (/^elite_/.test(name)) return { tab: "quyet-dinh", labelVi: "Quyết định" };
   if (/^journal_/.test(name)) return { tab: "quyet-dinh", labelVi: "Nhật ký" };
   if (/^ws_commodit/.test(name) || /^world_/.test(name)) return { tab: "ket-noi-the-gioi", labelVi: "Thế giới" };
@@ -193,9 +196,9 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
-  async function attempt(provider, question, journal = null, trace = {}) {
+  async function attempt(provider, question, journal = null, trace = {}, authorization = null) {
     const privateOk = provider === "claude" || config.paid;
-    const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}) });
+    const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}) });
     const book = createSourceBook();
     let model = null;
     const t0 = now();
@@ -220,7 +223,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
   return {
     available,
     /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
-    async run({ question, userId, journalToken = null }) {
+    async run({ question, userId, journalToken = null, authorization = null }) {
       if (!available(userId)) return null;
       const providers = order(question);
       if (!providers.length) return null;
@@ -232,7 +235,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
         let r;
         // trace (T-114): tên công cụ + giây gọi, số lượt — chỉ để bộ đánh giá in lý do; sổ QA-r1 bỏ qua trường này. Không chứa câu hỏi.
         const trace = {};
-        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace); }
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization); }
         catch (e) {
           const reason = failReasonD(e);
           auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0, trace });
