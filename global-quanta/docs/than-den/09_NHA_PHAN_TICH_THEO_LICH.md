@@ -34,3 +34,10 @@ Mọi phần sau công tắc, mặc định tắt. Merge, `railway up`, biến m
 - Công tắc `FEATURE_BRAIN_WATCH_EXPLAIN`. Sự kiện mức dừng và đổi pha / sóng có thêm 1–3 câu "Lý do có thể" do bậc D viết từ dữ liệu của mã (KQKD, khối ngoại, dòng tiền, tin, ngành).
 - Cùng bộ kiểm số và từ cấm của bậc D: câu có số không truy được về nguồn bị bỏ; không câu nào qua được thì sự kiện giữ nguyên câu mô tả.
 - Tối đa 10 lời giải thích mỗi chủ dự án mỗi ngày (Doc ước khoảng $0,03 mỗi lời với Gemini 3.6 Flash).
+
+## 5. Sổ chấm bản tin (T-128, PR B5)
+
+- Công tắc `FEATURE_BRAIN_BRIEF_LEDGER` (cần `FEATURE_BRAIN_BRIEFS`). Mỗi bản tin không cũ được ghi vào `_state/brief-ledger.json`: khóa, ngày dữ liệu và tối đa 12 mã bản tin nhắc tới (chỉ mã có trong universe máy quét; bỏ thuật ngữ như RSI, VSA).
+- Mỗi ngày sau 16:30, sổ chấm các bản tin đã đủ 5 và 20 phiên: lợi suất từng mã từ giá đóng cửa ngày dữ liệu, lợi suất vượt VN-Index, tỷ lệ mã vượt. Mỗi kỳ hạn chấm một lần.
+- Đây là số MÔ TẢ việc bản tin nhắc tới mã nào và mã đó đi ra sao, không phải khuyến nghị hay tín hiệu mua bán. Sổ giữ 600 bản tin gần nhất.
+- `GET /api/brain/briefs/ledger`: tỷ lệ vượt trung bình, lợi suất vượt trung bình theo kỳ hạn và 10 bản tin gần nhất.

@@ -69,7 +69,7 @@ export function briefMarkdown({ slot, date, text, sources, model, provider, data
  * → { tick(), runSlot(id, { force }), list({ limit }), status() }.
  */
 export function createBriefService({ enabled = () => false, getVault, assist, owner = () => null, now = Date.now, isTradingDay = () => true,
-  freshDate = (kind, date) => date, deliver = null, log = console, slots = BRIEF_SLOTS, rules = BRIEF_RULES } = {}) {
+  freshDate = (kind, date) => date, deliver = null, ledger = null, log = console, slots = BRIEF_SLOTS, rules = BRIEF_RULES } = {}) {
   const on = () => { try { return enabled() === true; } catch { return false; } };
   let running = null;
   const readState = async () => (await getVault().readJson(BRIEF_STATE, null)) ?? { runs: {} };
@@ -106,6 +106,8 @@ export function createBriefService({ enabled = () => false, getVault, assist, ow
     const rel = `${BRIEF_DIR}/${date.slice(0, 4)}/${date.slice(5, 7)}/${date.slice(8, 10)}-${slot.id}.md`;
     await getVault().write(`${BRAIN_ROOT}/${rel}`, briefMarkdown({ slot, date, text: d.text, sources: d.sources, model: d.model, provider: d.provider, dataDate, stale, at: new Date(now()).toISOString() }));
     const brief = { key, slot: slot.id, titleVi: slot.titleVi, date, path: rel, text: d.text, sources: d.sources, dataDate, stale, model: d.model ?? null };
+    // T-128: sổ chấm bản tin (mã được nhắc + VN-Index ở ngày dữ liệu), chỉ bản không cũ.
+    if (!stale && ledger) { try { await ledger.record(brief); } catch (e) { log.warn?.(`[brain] sổ bản tin: ${e?.message}`); } }
     let delivered = null;
     if (!stale && deliver) { try { delivered = await deliver(brief); } catch (e) { log.warn?.(`[brain] gửi bản tin ${slot.id}: ${e?.message}`); delivered = { ok: false }; } }
     st.runs[key] = { status: stale ? "stale" : "ok", attempts, path: rel, dataDate, model: d.model ?? null, sources: d.sources.length, at: new Date(now()).toISOString(), ...(delivered ? { delivered } : {}) };
@@ -122,6 +124,12 @@ export function createBriefService({ enabled = () => false, getVault, assist, ow
       running = (async () => {
         const out = [];
         for (const s of dueSlots(now(), { isTradingDay, slots, windowMin: rules.windowMin })) out.push({ slot: s.id, ...(await runSlot(s.id)) });
+        // T-128: chấm sổ bản tin một lần mỗi ngày sau 16:30 (giá ngày đã chốt).
+        if (ledger && vn(now()).minutes >= 16 * 60 + 30) {
+          const st = await readState();
+          const d = vn(now()).date;
+          if (st.ledgerScoredOn !== d) { st.ledgerScoredOn = d; await writeState(st); try { out.push({ ledger: await ledger.score() }); } catch (e) { log.warn?.(`[brain] chấm sổ bản tin: ${e?.message}`); } }
+        }
         return out;
       })().finally(() => { running = null; });
       return running;
