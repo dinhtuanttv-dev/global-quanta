@@ -658,6 +658,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
   },
   auditor: getBrainAuditor(),
   harvest: getBrainHarvest(),
+  // T-119 FEATURE_BRAIN_ASSIST_SELECT: mỗi câu chỉ gửi 10–15 công cụ liên quan cho mô hình.
+  select: () => brainFeatures()?.brainAssistSelect === true,
 }));
 // T-109 FEATURE_BRAIN_HARVEST: Thu hoạch — giữ bản câu trả lời bậc D đã kiểm theo answerId để chủ dự án lưu vào 80-Thu-hoach.
 function getBrainHarvest() {

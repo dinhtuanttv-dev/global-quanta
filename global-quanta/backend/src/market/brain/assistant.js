@@ -13,6 +13,7 @@ import { createBudget } from "./budget.js";
 import { fold } from "./librarian.js";
 import { ASSISTANT_NO_DATA, buildAssistantSystem } from "./assistantPrompt.js";
 import { routeTabOf } from "./assistantRouteTools.js";
+import { selectTools } from "./assistantSelect.js";
 
 // T-114: hạn Gemini 15 → 25 giây (đo eval 21/12: 14/20 câu hết đúng 15 giây khi mô hình Gemini 3 suy nghĩ mức mặc định qua 3–5 lượt gọi công cụ);
 // mỗi lượt gửi Gemini tối đa geminiRequestMs (một lượt treo thì chuyển mô hình kế tiếp còn kịp giờ); suy nghĩ mức "low" (Gemini 3).
@@ -184,7 +185,7 @@ const withDeadline = (p, ms, ac) => {
  */
 export function createAssistantTier({ enabled = () => false, owners = () => [], tools, geminiModel = async () => null, claudeApi = async () => null,
   hasGemini = () => false, hasClaude = () => false, config = assistFromEnv(), budget = null, auditor = null, now = Date.now, log = console, rules = ASSIST,
-  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null }) {
+  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false }) {
   const gate = budget ?? createBudget({ limits: { perUser: config.daily, global: config.daily }, now });
   const has = { gemini: hasGemini, claude: hasClaude };
   const isOwner = (u) => Boolean(u) && owners().includes(u);
@@ -196,20 +197,25 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
-  async function attempt(provider, question, journal = null, trace = {}, authorization = null) {
+  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = []) {
     const privateOk = provider === "claude" || config.paid;
     const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}) });
     const book = createSourceBook();
     let model = null;
     const t0 = now();
     trace.tools = []; trace.rounds = 0;
+    // T-119 FEATURE_BRAIN_ASSIST_SELECT: chỉ gửi 10–15 công cụ liên quan (tắt = gửi đủ như trước). exec giữ nguyên bộ đầy đủ.
+    let selOn = false;
+    try { selOn = select() === true; } catch { selOn = false; }
+    const sel = selOn ? selectTools(question, kit.tools, { tickers }) : null;
+    if (sel?.trimmed) trace.offered = sel.picked.length;
     const emit = (e) => {
       if (e?.type === "done") { model = e.model ?? model; trace.rounds = e.rounds ?? trace.rounds; }
       if (e?.type === "tool_call") trace.tools.push(`${e.name}@${Math.round((now() - t0) / 100) / 10}s`);
     };
     const ac = new AbortController();
     const options = { messages: [{ role: "user", content: String(question).slice(0, 600) }], system: buildAssistantSystem({ todayVn: todayVn(), privateOk, groupGuidelines: kit.guidelines }),
-      tools: kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: rules.maxRounds };
+      tools: sel ? sel.tools : kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: rules.maxRounds };
     const run = provider === "gemini"
       ? (async () => { const m = await geminiModel(); if (!m) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChatGemini({ ...options, model: m }); })()
       : (async () => { const api = await claudeApi(); if (!api) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChat({ ...options, api }); })();
@@ -223,7 +229,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
   return {
     available,
     /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
-    async run({ question, userId, journalToken = null, authorization = null }) {
+    async run({ question, userId, journalToken = null, authorization = null, tickers = [] }) {
       if (!available(userId)) return null;
       const providers = order(question);
       if (!providers.length) return null;
@@ -235,7 +241,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
         let r;
         // trace (T-114): tên công cụ + giây gọi, số lượt — chỉ để bộ đánh giá in lý do; sổ QA-r1 bỏ qua trường này. Không chứa câu hỏi.
         const trace = {};
-        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization); }
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : []); }
         catch (e) {
           const reason = failReasonD(e);
           auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0, trace });
