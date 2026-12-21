@@ -89,6 +89,7 @@ import { createHealthWatch } from "./market/brain/health.js";
 import { createBrainTool } from "./market/brain/brainTool.js";
 import { createAssistantTier } from "./market/brain/assistant.js";
 import { createAssistantTools } from "./market/brain/assistantTools.js";
+import { createTabTools } from "./market/brain/assistantTabTools.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -627,6 +628,13 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     calendar: (horizonDays) => getMacroService().catalystEvents({ horizonDays }),
     getVault: () => getBrainVault(),
     incremental: () => brainFeatures()?.brainIndex === true,
+    // T-107 FEATURE_BRAIN_ASSIST_TABS: đọc tab Tổng quan / Kỹ thuật / Cơ bản (cùng khoá đệm với các route sẵn có). Tắt = không thêm công cụ.
+    tabs: { enabled: () => brainFeatures()?.brainAssistTabs === true, ...createTabTools({
+      overview: () => { const rt = getMarketRuntime(); return rt.service.cache.wrap("topbar:snapshot", 15_000, () => rt.topbar.snapshot()); },
+      taSeries: ({ symbol, range, limit }) => { const rt = getMarketRuntime(); return rt.service.cache.wrap(`ta-series:${symbol}:${range}:${limit}`, 60_000, () => rt.taSeries.get({ symbol, range, limit })); },
+      fundDetail: async (t) => (await getMarketRuntime().kqkd?.detail?.(t)) ?? null,
+      fundSeason: async (t) => (await getMarketRuntime().kqkd?.seasonality?.(t)) ?? null,
+    }) },
   }),
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2 }) : null),
   claudeApi: async () => {

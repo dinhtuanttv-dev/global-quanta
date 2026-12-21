@@ -38,6 +38,9 @@ export function tabOfTool(name) {
   if (/^ws_commodit/.test(name) || /^world_/.test(name)) return { tab: "ket-noi-the-gioi", labelVi: "Thế giới" };
   if (/^ws_/.test(name)) return { tab: "phan-tich-nganh", labelVi: "Ngành" };
   if (/^(macro_|catalyst_)/.test(name)) return { tab: "phan-tich-vi-mo", labelVi: "Vĩ mô" };
+  if (name === "market_overview") return { tab: "tong-quan", labelVi: "Tổng quan" };
+  if (/^ta_/.test(name)) return { tab: "phan-tich-ky-thuat", labelVi: "Kỹ thuật" };
+  if (/^fund_/.test(name)) return { tab: "phan-tich-co-ban", labelVi: "Cơ bản" };
   return { tab: null, labelVi: "Dữ liệu" };
 }
 

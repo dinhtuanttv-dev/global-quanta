@@ -98,3 +98,20 @@ Chỉ đọc hai công tắc Gateway mới qua `/api/market/features`: `brainAss
   - Tên kho Obsidian đặt một lần bằng nút "Kho Obsidian: … (đổi)", lưu ở máy (`gq:genie:obsidian-vault`, mặc định `global-quanta-brain`).
 - **"Kiến thức chờ duyệt"** (nút trên đầu sân khấu khi `brainScholar` bật và đã đăng nhập): danh sách thẻ Người học (sách, trang, loại, nội dung), Duyệt, Sửa (tên khái niệm + nội dung, thẻ vẫn chờ duyệt), Bỏ (bấm hai lần). Người không phải chủ dự án thấy "Chỉ chủ dự án xem và duyệt được thẻ kiến thức."
 - Câu bậc A, B, C giữ nguyên cách hiện cũ.
+
+## 12. Bậc D đọc tab Tổng quan, Kỹ thuật, Cơ bản (T-107, PR5)
+
+Công tắc `FEATURE_BRAIN_ASSIST_TABS` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST`). Tắt: bộ công cụ bậc D y như PR1. Bật: thêm 4 công cụ chỉ đọc, mã ở `backend/src/market/brain/assistantTabTools.js`.
+
+| Công cụ | Tab | Nguồn | Trả về (số đã làm tròn, kèm `asOf`) |
+|---|---|---|---|
+| `market_overview` | Tổng quan | snapshot thanh Tổng quan (`topbar:snapshot`, đệm 15 giây chung với route) | VN-Index (điểm, thay đổi, % , giá trị khớp tỷ đồng), độ rộng HOSE, thanh khoản tới 10:30 so các phiên trước, chế độ biến động thế giới (MÔ TẢ) |
+| `ta_summary` | Kỹ thuật | `taSeries` giá điều chỉnh 2 năm (đệm 60 giây) | giá đóng cửa phiên gần nhất, % 1/5/20/60 phiên, MA20/50/200 và khoảng cách, đỉnh / đáy 52 tuần, RSI14 (TÍNH TOÁN); bỏ nến chưa đóng |
+| `fund_ticker` | Cơ bản | kho KQKD `detail(t)` | quý gần nhất (doanh thu, LNST mẹ, tăng trưởng cùng kỳ), 4 quý gần nhất, biên ròng, ROE, Piotroski / Beneish / Altman (MÔ TẢ), đơn vị tỷ đồng |
+| `fund_season` | Cơ bản · Mùa vụ | kho KQKD `seasonality(t)` | kỳ công bố tới, kỳ vừa công bố, ước tính LNST cả năm (MÔ TẢ), kế hoạch ĐHCĐ |
+
+- Mã nhận vào kiểm `^[A-Z0-9]{3,10}$`; KQKD chỉ đọc mã thuộc danh mục (như route sẵn có), không gọi nguồn ngoài theo tham số tuỳ ý.
+- Lỗi một nguồn chỉ hỏng công cụ đó (trả `ok: false` có lý do), bậc D vẫn trả lời bằng các nguồn còn lại hoặc nói chưa có dữ liệu.
+- Nguồn trong câu trả lời hiện "Tab Tổng quan / Kỹ thuật / Cơ bản · ‹công cụ›", bấm mở đúng tab (giao diện PR4 đã biết ba slug `tong-quan`, `phan-tich-ky-thuat`, `phan-tich-co-ban`).
+- Bộ kiểm số của bậc D đối chiếu số trong câu với kết quả công cụ như mọi tab khác; câu lệch số bị bỏ.
+- Chưa có: Elliott / Wyckoff / cảnh báo mẫu hình (để PR sau, cần đọc thêm các dịch vụ cấu trúc).
