@@ -7,7 +7,7 @@
 //   - quant-core chạy trong Web Worker (AnalysisController); hình vẽ lưu theo mã + tài khoản (chartDrawingsStore).
 //   - MẶC ĐỊNH TẮT mọi chỉ báo/công cụ (chỉ có nến); bật lớp nào mới vẽ lớp đó. Mọi thứ là series/marker/primitive
 //     của thư viện -> kéo chuột, cuộn, zoom và BÀN PHÍM (← → + − Home End) đều di chuyển cùng nến.
-import { useRef, useEffect, useState, useMemo, useCallback, useDeferredValue, lazy, Suspense, type ReactNode } from "react";
+import { useRef, useEffect, useState, useMemo, useCallback, useDeferredValue, lazy, Suspense, startTransition, type ReactNode } from "react";
 import {
   Activity, Camera, ChevronDown, ChevronsRight, Clock3, Command as CommandIcon, Expand, Keyboard, Layers3, LayoutGrid, Magnet, Maximize2, Minimize2,
   Cloud, HardDrive, MoreHorizontal, PanelRight, PencilLine, Redo2, Shapes, Square, Trash2, TrendingUp, Undo2, Waves, XCircle, ZoomIn, ZoomOut,
@@ -127,7 +127,7 @@ import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
-import { plotColor, type PlotStyles } from "../../../lib/ta-command-center/chart/plotStyles";
+import { PLOT_SPEC, patchPlotStyle, plotColor, type PlotStyles } from "../../../lib/ta-command-center/chart/plotStyles";
 import { atr as atrOf, cci as cciOf, mfi as mfiOf, obv as obvOf, parabolicSar, stochRsi as stochRsiOf, stochastic as stochOf, williamsR as willrOf } from "../../../lib/ta-command-center/detectors/extraIndicators";
 import type { SeriesProvenance, SeriesQuality } from "../../../hooks/useTaSeries";
 import PanelBoundary from "./workspace/PanelBoundary";
@@ -712,6 +712,22 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const { taIndicatorStyle } = useMarketFeatures(); // T-143 (Chart Pro C1): kiểu dáng chỉ báo — tắt: không ghi đè nào, chart y như main
   const plotStyles = taIndicatorStyle ? ws.plotStyles : NO_STYLES;
   useEffect(() => { tvApi?.setPlotStyles(plotStyles); }, [tvApi, plotStyles]);
+  // T-144 (Chart Pro C2): 👁 trên chú giải ẩn / hiện mọi đường của lớp (lưu như kiểu dáng), rê chuột làm nổi đường.
+  const legendLive = useMemo(() => {
+    if (!taIndicatorStyle) return undefined;
+    const st = ws.plotStyles;
+    const isHidden = (k: LayerKey) => Boolean(PLOT_SPEC[k]?.length) && PLOT_SPEC[k].every((p) => st[`${k}.${p.key}`]?.visible === false);
+    return {
+      canHide: (k: LayerKey) => Boolean(PLOT_SPEC[k]?.length), isHidden,
+      onToggleVisible: (k: LayerKey) => {
+        const show = isHidden(k), next = (PLOT_SPEC[k] ?? []).reduce((acc, p) => patchPlotStyle(acc, `${k}.${p.key}`, { visible: show }), st);
+        // Mượt: chart đổi NGAY trong khung hình này (chỉ applyOptions); lưu bố cục + vẽ lại bảng để React làm nền (không chặn khung hình).
+        tvApi?.setPlotStyles(next);
+        startTransition(() => setWs({ plotStyles: next }));
+      },
+      onHover: (k: LayerKey | null) => tvApi?.highlightLayer(k),
+    };
+  }, [taIndicatorStyle, ws.plotStyles, tvApi]); // eslint-disable-line react-hooks/exhaustive-deps
   const { flowPressure, bookRecorder, flowBand } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
@@ -2118,7 +2134,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
           <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
-            onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings)} />
+            onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k])} live={legendLive} />
           <div className="ws-chips">
             {noteDrawn && !hideScanner && (
               <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">

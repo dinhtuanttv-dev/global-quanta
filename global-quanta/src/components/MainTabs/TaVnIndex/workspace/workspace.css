@@ -265,3 +265,7 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .ws-style-palette button { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--q-line-2); cursor: pointer; }
 .ws-style-palette button[aria-pressed="true"] { outline: 2px solid var(--q-text); outline-offset: 1px; }
 .ws-style-palette input[type=color] { width: 28px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+/* T-144 (Chart Pro C2): chú giải tương tác — dòng nhận chuột (nhấp đúp mở cài đặt, rê làm nổi đường), lớp đang ẩn mờ đi. */
+.ws-legend-row-live { pointer-events: auto; border-radius: 4px; padding: 0 3px; margin-left: -3px; }
+.ws-legend-row-live:hover { background: rgba(255, 255, 255, .06); }
+.ws-legend-row.is-hidden, .ws-pane-title.is-hidden { opacity: .45; }

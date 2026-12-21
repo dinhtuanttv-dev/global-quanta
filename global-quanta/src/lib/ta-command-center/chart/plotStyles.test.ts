@@ -85,5 +85,10 @@ describe("TVChartManager.setPlotStyles", () => {
     tv.setRsiVisible(true);
     const rsi = created.filter((c) => c.kind === "Line").slice(-1)[0];
     expect(rsi.opts.color).toBe("#00FF00");
+    // C2: rê chuột lên chú giải MACD -> 2 đường MACD dày thêm 1px, RSI không đổi; rời chuột -> về như cũ.
+    tv.highlightLayer("macd");
+    expect([macd.opts.lineWidth, signal.opts.lineWidth, rsi.opts.lineWidth]).toEqual([2, 2, 1]);
+    tv.highlightLayer(null);
+    expect([macd.opts.lineWidth, signal.opts.lineWidth, rsi.opts.lineWidth]).toEqual([1, 1, 1]);
   });
 });
