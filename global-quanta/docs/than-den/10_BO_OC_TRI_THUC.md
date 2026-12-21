@@ -41,3 +41,14 @@ Sách, nhật ký và sổ tay là nguồn riêng, chỉ chủ dự án thấy. 
 - Ghi chú `87-So-tinh-huong/<trường phái>.md`: tóm tắt theo nhãn (số tình huống, đúng / sai hướng, vượt VN-Index trung bình) và ví dụ gần nhất trộn cả đúng và sai. Đây là số MÔ TẢ, không phải tín hiệu hay xác suất thắng, không kiểm định, không dùng để chỉnh máy đo.
 - Bậc D có công cụ `case_examples` cho câu kiểu "Cho tôi 3 ví dụ thật 2 tháng qua của acc-C và 20 phiên sau giá đi đâu".
 - `/api/brain/cases`: `GET /?school=&group=&ticker=&since=`, `POST /run`. Chỉ chủ dự án.
+
+## 4. Sổ tay quy tắc cá nhân (T-133, PR C4)
+
+- Công tắc `FEATURE_BRAIN_RULEBOOK`. Nút "Sổ tay" trong AI Thần đèn (chủ dự án). AI chỉ đề xuất; quy tắc vào sổ khi bạn bấm Đồng ý, có thể sửa chữ trước. Bỏ thì 60 ngày không đề xuất lại.
+- Ba nguồn đề xuất:
+  - Nhật ký lệnh: bấm "Rút đề xuất từ Nhật ký" khi Nhật ký đang mở khoá trên trang (cần `FEATURE_JOURNAL`). Từ các vòng đã đóng, ít nhất 5 vòng: bán thấp hơn giá cắt lỗ đã nhập, vòng không có giá cắt lỗ, giữ lệnh thua lâu hơn lệnh thắng, chốt lời trước 1R trong khi lệnh thua tới −1R, vào lại cùng mã trong 5 ngày sau lệnh thua, thiết lập lỗ hoặc lãi rõ.
+  - Câu bạn chấm Sai có ghi chú (T-110): ghi chú của bạn thành quy tắc trả lời cho AI.
+  - Sổ điều ước WISH-r1: chỉ khi sổ đã có phán quyết ĐẠT hoặc KHÔNG ĐẠT theo prereg.
+- Riêng tư: số liệu Nhật ký (số lệnh, R, % lỗ) chỉ tính lúc bạn bấm và chỉ hiện trên màn hình, không lưu ở đâu. Sổ tay chỉ lưu chữ quy tắc bạn đã duyệt, ở `_state/rulebook.json` trên volume (không đồng bộ lên repo).
+- Bậc D có công cụ `my_rules` (chỉ khi được đọc nguồn riêng, sổ của chính người hỏi). Quy tắc loại "Cách AI trả lời" là yêu cầu của bạn với AI.
+- `/api/brain/rulebook`: `GET /`, `POST /propose` (kèm `X-Journal-Token`), `POST /decide`, `POST /remove`.

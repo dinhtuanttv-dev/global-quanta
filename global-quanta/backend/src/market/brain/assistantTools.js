@@ -70,7 +70,7 @@ export function createNoteReader({ getVault, excludeDirs, rules = NOTE_READ_RULE
  * tabs (T-107, tuỳ chọn): { enabled() → bool, tools, has(name), exec(name, input) } từ createTabTools; enabled() sai → không thêm gì.
  * routes (T-118, tuỳ chọn): createRouteTools(...) — sổ đường dữ liệu chỉ đọc của Gateway; enabled() sai → không thêm gì.
  *   Công cụ riêng (my_*) chỉ khi privateOk và build nhận authorization của người hỏi.
- * extra (T-131+, tuỳ chọn): [{ enabled(), tools({ privateOk }), has(name), exec(name, input, { privateOk }), guideline }] — công cụ của phương án C.
+ * extra (T-131+, tuỳ chọn): [{ enabled(), tools({ privateOk }), has(name), exec(name, input, { privateOk, userId }), guideline }] — công cụ của phương án C.
  * → build({ privateOk, journal, authorization }) = { tools (định dạng Anthropic), exec(name, input), guidelines[] }.
  */
 export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null, journal = null, semantic = null, routes = null, extra = [] }) {
@@ -86,7 +86,7 @@ export function createAssistantTools({ sources = {}, run = {}, getSnapshot = asy
     return cache.get(privateOk);
   };
   return {
-    async build({ privateOk = true, journal: jctx = null, authorization = null } = {}) {
+    async build({ privateOk = true, journal: jctx = null, authorization = null, userId = null } = {}) {
       const brain = brainFor(privateOk);
       const specs = await loadToolSpecs({ ...sources, brain: null });
       const tools = buildToolList({ ...specs, brain: { anthropic: [BRAIN_SEARCH_TOOL, NOTE_READ_TOOL] } });
@@ -103,7 +103,7 @@ export function createAssistantTools({ sources = {}, run = {}, getSnapshot = asy
       const ex = (extra ?? []).filter((p) => { try { return p?.enabled?.() === true; } catch { return false; } }).map((p) => ({ p, tools: p.tools({ privateOk }).filter((t) => !tools.some((x) => x.name === t.name)) })).filter((x) => x.tools.length);
       for (const x of ex) tools.push(...x.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })));
       const exOf = (name) => ex.find((x) => x.tools.some((t) => t.name === name))?.p ?? null;
-      const exec = (name, input) => (exOf(name) ? exOf(name).exec(name, input, { privateOk })
+      const exec = (name, input) => (exOf(name) ? exOf(name).exec(name, input, { privateOk, userId })
         : name === NOTE_READ_TOOL.name ? brain.reader.run(input ?? {})
         : tabsOn && tabs.has(name) ? tabs.exec(name, input)
         : jt?.has(name) ? jt.exec(name, input)

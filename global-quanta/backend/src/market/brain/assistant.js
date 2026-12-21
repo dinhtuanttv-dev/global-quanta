@@ -205,9 +205,9 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
   const firstOn = () => { try { return first() === true; } catch { return false; } };
   /** Luật của lượt này: chế độ AI trước (T-121) nâng số vòng, độ dài và hạn giờ. */
   const rulesNow = () => (firstOn() ? { ...rules, ...ASSIST_FIRST } : rules);
-  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = [], history = [], R = rules) {
+  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = [], history = [], R = rules, userId = null) {
     const privateOk = provider === "claude" || config.paid;
-    const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}) });
+    const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}), ...(userId ? { userId } : {}) }); // T-133: sổ tay cần biết người hỏi
     const book = createSourceBook();
     let model = null;
     const t0 = now();
@@ -259,7 +259,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
         let r;
         // trace (T-114): tên công cụ + giây gọi, số lượt — chỉ để bộ đánh giá in lý do; sổ QA-r1 bỏ qua trường này. Không chứa câu hỏi.
         const trace = {};
-        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : [], history, R); }
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : [], history, R, userId); }
         catch (e) {
           const reason = failReasonD(e);
           auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0, trace });
