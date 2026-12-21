@@ -34,7 +34,10 @@ export function datesIn(question, today = new Date().toISOString().slice(0, 10))
 }
 
 /** Tách frontmatter đơn giản (đúng định dạng md.frontmatter): khoá → chuỗi / số / mảng. */
-export function parseFrontmatter(md) {
+export function parseFrontmatter(raw) {
+  // T-116: tệp sửa trên Windows (CRLF, git autocrlf; có thể kèm BOM) trước đây mất cả frontmatter → mất type / asOf / evidence,
+  // brain_search onlyDocs không tìm ra tài liệu. Chuẩn hoá xuống dòng về \n trước khi tách (thân trả về cũng đã chuẩn hoá).
+  const md = String(raw ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(md);
   if (!m) return { fm: {}, body: md };
   const fm = {}; let key = null;
