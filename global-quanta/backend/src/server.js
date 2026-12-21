@@ -97,6 +97,8 @@ import { createBriefService } from "./market/brain/briefs.js";
 import { createBrainBriefsRouter } from "./routes/brainBriefs.js";
 import { createWatchService } from "./market/brain/watch.js";
 import { createBrainWatchRouter } from "./routes/brainWatch.js";
+import { createNotifier, notifyFromEnv, telegramSender } from "./market/brain/notify.js";
+import { createBrainInboxRouter } from "./routes/brainInbox.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -766,7 +768,13 @@ app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHar
 let brainBriefs = null;
 const getBrainBriefs = () => (brainBriefs ??= createBriefService({ enabled: () => brainFeatures()?.brainBriefs === true && brainFeatures()?.brainAssist === true,
   getVault: () => getBrainVault(), assist: getBrainAssist(), owner: () => ownersFromEnv()[0] ?? null,
-  isTradingDay: (d) => isTradingDay(d), freshDate: (kind, date) => (kind === "today" ? date : lastCompletedSessionDate(new Date())) }));
+  isTradingDay: (d) => isTradingDay(d), freshDate: (kind, date) => (kind === "today" ? date : lastCompletedSessionDate(new Date())),
+  deliver: (brief) => getBrainNotifier().brief(brief) })); // T-126: hộp thư + Telegram
+// T-126: hộp thư + Telegram (FEATURE_BRAIN_NOTIFY, bot sẵn có TELEGRAM_BOT_TOKEN; sự kiện riêng chỉ tóm tắt trừ khi BRAIN_TELEGRAM_TICKERS=1).
+let brainNotifier = null;
+const getBrainNotifier = () => (brainNotifier ??= createNotifier({ getVault: () => getBrainVault(), owners: () => ownersFromEnv(), config: () => notifyFromEnv(),
+  telegramOn: () => brainFeatures()?.brainNotify === true, sendTelegram: telegramSender() }));
+app.use("/api/brain/inbox", createBrainInboxRouter({ getNotifier: getBrainNotifier, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-125 FEATURE_BRAIN_WATCH: luật theo dõi theo tài khoản (★ danh sách + Elite HL) lúc 11:40 / 15:40 ngày giao dịch → hộp sự kiện.
 let brainWatch = null;
 const lastClose = async (t) => {
@@ -785,7 +793,7 @@ const getBrainWatch = () => (brainWatch ??= createWatchService({ enabled: () => 
     corp: (t) => getMarketRuntime().corpEvents?.ticker?.(t) ?? null,
     season: (t) => getMarketRuntime().kqkd?.seasonality?.(t) ?? null,
     alerts: (uid) => listUserAlerts(getMarketRuntime().store, uid),
-  } }));
+  }, deliver: (uid, events) => getBrainNotifier().watch(uid, events) }));
 app.use("/api/brain/watch", createBrainWatchRouter({ getWatch: getBrainWatch, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainWatch === true) void getBrainWatch().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures }));
