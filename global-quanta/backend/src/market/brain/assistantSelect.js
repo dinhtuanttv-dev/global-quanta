@@ -16,6 +16,7 @@ export const DEFAULT_TOOLS = Object.freeze(["market_overview", "elite_decision",
  * Sửa bảng này qua PR và chạy lại bộ đánh giá (eval:assistant) như lời dặn hệ thống.
  */
 export const TOOL_TOPICS = Object.freeze([
+  [/^case_examples$/, ["vi du that", "vi du", "tinh huong", "20 phien sau", "5 phien sau", "phien sau", "gia di dau", "sau do", "ca sai", "doi pha", "doi song", "wyckoff", "elliott", "chu ky", "weinstein"]], // T-132
   [/^concept_lookup$/, ["khai niem", "dinh nghia", "sach", "trang may", "theo sach", "khac nhau", "khac gi", "so sanh", "spring", "shakeout", "upthrust", "no supply", "no demand", "vsa", "wyckoff", "elliott", "song"]], // T-131
   [/^cycle3d_/, ["wyckoff", "weinstein", "cycle3d", "pha", "giai doan", "tich luy", "phan phoi", "dong thuan", "truong phai", "spring", "shakeout"]],
   [/^elliott_/, ["elliott", "song", "dem song", "fibonacci", "fibo", "song day", "song hoi"]],

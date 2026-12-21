@@ -11,7 +11,7 @@ import { JOURNAL_GUIDELINES } from "./assistantJournalTools.js";
 import { ROUTE_GUIDELINES } from "./assistantRouteTools.js";
 
 /** Thư mục chứa nội dung riêng của chủ dự án (tài liệu tải lên, ghi chú đã lưu, thẻ kiến thức). */
-export const PRIVATE_DIRS = Object.freeze(["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/", "86-Ban-do-khai-niem/"]); // T-131: bản đồ khái niệm rút từ sách
+export const PRIVATE_DIRS = Object.freeze(["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/", "86-Ban-do-khai-niem/", "87-So-tinh-huong/"]); // T-131: bản đồ khái niệm rút từ sách · T-132: sổ tình huống (kèm trích sách)
 /** Loại ghi chú brain_search onlyDocs của bậc D: tài liệu tải lên + thẻ kiến thức từ sách (Người học, PR3). */
 export const ASSIST_DOC_TYPES = Object.freeze(["tai-lieu", "kien-thuc"]);
 export const NOTE_READ_RULES = Object.freeze({ maxPath: 200, maxSections: 6, maxSectionChars: 900, maxTotalChars: 4000 });

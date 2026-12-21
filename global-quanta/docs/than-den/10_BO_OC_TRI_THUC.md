@@ -31,3 +31,13 @@ Sách, nhật ký và sổ tay là nguồn riêng, chỉ chủ dự án thấy. 
 - Dựng lại 30 giây sau mỗi lần bạn duyệt hoặc bỏ thẻ; lần tra đầu tiên tự dựng từ các thẻ đã duyệt trước đó. `86-Ban-do-khai-niem` là nguồn riêng như sách.
 - Bậc D có công cụ `concept_lookup` (chỉ khi được đọc nguồn riêng), nên câu "Spring khác Shakeout thế nào theo các sách, trang mấy?" trả lời được bằng tên sách và trang.
 - `/api/brain/concepts`: `GET /`, `GET /lookup?q=`, `POST /rebuild`. Chỉ chủ dự án.
+
+## 3. Sổ tình huống (T-132, PR C3)
+
+- Công tắc `FEATURE_BRAIN_CASES` (cần `FEATURE_CYCLE3D`; định nghĩa sách đi kèm khi `FEATURE_BRAIN_CONCEPTS` bật). Không gọi mô hình, nên không tốn phí AI.
+- Mỗi ngày giao dịch từ 16:45, một lần: tối đa 50 mã (★ của chủ dự án, danh mục Elite HL, rồi universe máy quét). Đọc máy đo Cycle3D khung tuần của Wyckoff, Elliott, chu kỳ thời gian và Weinstein.
+- Khi nhãn đổi (Wyckoff `acc-B` → `acc-C`, Elliott sang `Minor 3`; chu kỳ: đổi trạng thái), ghi một tình huống: mã, trường phái, nhãn cũ và mới, trạng thái máy đo, giá đóng cửa và VN-Index ngày đó, cùng định nghĩa sách khớp nhãn (sách, trang, câu sách nói). Lần đầu với một mã chỉ ghi nhớ nhãn.
+- Sau 5 và 20 phiên: lợi suất, lợi suất vượt VN-Index, và "đúng hướng" hay "sai hướng" so với hướng máy đo (tăng / tích luỹ là lên, giảm / phân phối là xuống). Ca sai hướng được giữ như ca đúng, để không chọn lọc ví dụ đẹp.
+- Ghi chú `87-So-tinh-huong/<trường phái>.md`: tóm tắt theo nhãn (số tình huống, đúng / sai hướng, vượt VN-Index trung bình) và ví dụ gần nhất trộn cả đúng và sai. Đây là số MÔ TẢ, không phải tín hiệu hay xác suất thắng, không kiểm định, không dùng để chỉnh máy đo.
+- Bậc D có công cụ `case_examples` cho câu kiểu "Cho tôi 3 ví dụ thật 2 tháng qua của acc-C và 20 phiên sau giá đi đâu".
+- `/api/brain/cases`: `GET /?school=&group=&ticker=&since=`, `POST /run`. Chỉ chủ dự án.

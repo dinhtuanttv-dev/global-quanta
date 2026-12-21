@@ -107,6 +107,8 @@ import { createLibrary, createLibraryOcr } from "./market/brain/library.js";
 import { createBrainLibraryRouter } from "./routes/brainLibrary.js";
 import { createConceptMap, conceptToolProvider } from "./market/brain/concepts.js";
 import { createBrainConceptsRouter } from "./routes/brainConcepts.js";
+import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
+import { createBrainCasesRouter } from "./routes/brainCases.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -666,7 +668,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     // T-118 FEATURE_BRAIN_ASSIST_ROUTES: sổ 44 đường dữ liệu chỉ đọc của chính Gateway (gọi nội bộ 127.0.0.1, cùng bộ nhớ đệm và cổng công tắc với tab).
     routes: createRouteTools({ baseUrl: () => `http://127.0.0.1:${PORT}`, enabled: () => brainFeatures()?.brainAssistRoutes === true }),
     // T-131+: công cụ phương án C (bản đồ khái niệm, …). Tắt = không thêm công cụ.
-    extra: [conceptToolProvider({ lookup: (q) => getBrainConcepts().lookup(q) }, { enabled: () => brainFeatures()?.brainConcepts === true })],
+    extra: [conceptToolProvider({ lookup: (q) => getBrainConcepts().lookup(q) }, { enabled: () => brainFeatures()?.brainConcepts === true }),
+      caseToolProvider({ summary: (q) => getBrainCases().summary(q), examples: (q) => getBrainCases().examples(q) }, { enabled: () => brainFeatures()?.brainCases === true && brainFeatures()?.cycle3d === true })],
   }),
   // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: assistFromEnv().thinking, requestTimeoutMs: ASSIST.geminiRequestMs }) : null),
@@ -789,6 +792,23 @@ function getBrainConcepts() {
 }
 function scheduleConcepts() { clearTimeout(conceptTimer); conceptTimer = setTimeout(() => void getBrainConcepts().rebuild(), 30_000); conceptTimer.unref?.(); }
 app.use("/api/brain/concepts", createBrainConceptsRouter({ getConcepts: getBrainConcepts, verifyUser: researchUser, getFeatures: brainFeatures }));
+// T-132 FEATURE_BRAIN_CASES (cần FEATURE_CYCLE3D): sổ tình huống — máy đo Cycle3D tuần đổi nhãn → giá sau 5 / 20 phiên, cả ca sai hướng.
+let brainCases = null;
+async function caseTickers() {
+  const out = [], add = (t) => { const s = String(t ?? "").toUpperCase(); if (/^[A-Z][A-Z0-9]{2}$/.test(s) && !out.includes(s)) out.push(s); };
+  for (const uid of ownersFromEnv()) for (const l of (await getUserWatchlists(getMarketRuntime().store, uid).catch(() => null))?.state?.lists ?? []) for (const t of l.tickers ?? []) add(t);
+  for (const p of (await getEliteDecision().decision().catch(() => null))?.portfolio ?? []) add(p?.ticker);
+  for (const u of (await getMarketRuntime().store.getKv("scanner:universe").catch(() => null))?.value?.tickers ?? []) add(u.ticker);
+  return out;
+}
+function getBrainCases() {
+  return (brainCases ??= createCaseLedger({ enabled: () => brainFeatures()?.brainCases === true && brainFeatures()?.cycle3d === true, getVault: () => getBrainVault(),
+    isTradingDay: (d) => isTradingDay(d), tickers: caseTickers, cycle3d: (t) => getMarketRuntime().cycle3d?.detail?.(t) ?? null,
+    series: (t) => { const rt = getMarketRuntime(); return rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); },
+    concepts: (term) => (brainFeatures()?.brainConcepts === true ? getBrainConcepts().lookup(term, { max: 1 }) : []) }));
+}
+app.use("/api/brain/cases", createBrainCasesRouter({ getCases: getBrainCases, verifyUser: researchUser, getFeatures: brainFeatures }));
+if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainCases === true) void getBrainCases().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-124 FEATURE_BRAIN_BRIEFS: nhà phân tích theo lịch (08:30 / 11:35 / 15:30 ngày giao dịch, thứ Bảy 09:00) — bản tin bậc D vào 90-Ban-tin.
