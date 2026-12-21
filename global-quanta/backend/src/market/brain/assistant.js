@@ -35,6 +35,7 @@ export function assistFromEnv(env = process.env) {
 /** Tab mở được của một công cụ (nguồn loại "dữ liệu tab"). */
 export function tabOfTool(name) {
   if (/^elite_/.test(name)) return { tab: "quyet-dinh", labelVi: "Quyết định" };
+  if (/^journal_/.test(name)) return { tab: "quyet-dinh", labelVi: "Nhật ký" };
   if (/^ws_commodit/.test(name) || /^world_/.test(name)) return { tab: "ket-noi-the-gioi", labelVi: "Thế giới" };
   if (/^ws_/.test(name)) return { tab: "phan-tich-nganh", labelVi: "Ngành" };
   if (/^(macro_|catalyst_)/.test(name)) return { tab: "phan-tich-vi-mo", labelVi: "Vĩ mô" };
@@ -171,9 +172,9 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
-  async function attempt(provider, question) {
+  async function attempt(provider, question, journal = null) {
     const privateOk = provider === "claude" || config.paid;
-    const kit = await tools.build({ privateOk });
+    const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}) });
     const book = createSourceBook();
     let model = null;
     const emit = (e) => { if (e?.type === "done") model = e.model ?? model; };
@@ -193,7 +194,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
   return {
     available,
     /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
-    async run({ question, userId }) {
+    async run({ question, userId, journalToken = null }) {
       if (!available(userId)) return null;
       const providers = order(question);
       if (!providers.length) return null;
@@ -203,7 +204,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
       for (let i = 0; i < providers.length; i++) {
         const provider = providers[i];
         let r;
-        try { r = await attempt(provider, question); }
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null); }
         catch (e) {
           const reason = failReasonD(e);
           auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0 });

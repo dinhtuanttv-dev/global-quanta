@@ -115,3 +115,18 @@ Công tắc `FEATURE_BRAIN_ASSIST_TABS` (mặc định tắt, cần `FEATURE_BRA
 - Nguồn trong câu trả lời hiện "Tab Tổng quan / Kỹ thuật / Cơ bản · ‹công cụ›", bấm mở đúng tab (giao diện PR4 đã biết ba slug `tong-quan`, `phan-tich-ky-thuat`, `phan-tich-co-ban`).
 - Bộ kiểm số của bậc D đối chiếu số trong câu với kết quả công cụ như mọi tab khác; câu lệch số bị bỏ.
 - Chưa có: Elliott / Wyckoff / cảnh báo mẫu hình (để PR sau, cần đọc thêm các dịch vụ cấu trúc).
+
+## 13. Bậc D đọc Nhật ký giao dịch của chính người hỏi (T-108, PR6)
+
+Công tắc `FEATURE_BRAIN_ASSIST_JOURNAL` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST` và `FEATURE_JOURNAL`). Tắt: câu hỏi Thần Đèn và bậc D y như trước. Chỉ đọc.
+
+- **Thần Đèn không tự mở khoá Nhật ký.** Trình duyệt chỉ gửi kèm mã mở khoá (header `X-Journal-Token`) khi công tắc bật, đã đăng nhập và Nhật ký đang mở trên trang đó (mã vẫn chỉ nằm trong bộ nhớ trang như tab Nhật ký). Nhật ký khoá hoặc hết phiên 10 phút: không có công cụ Nhật ký.
+- Mỗi lần gọi công cụ, Gateway kiểm lại phiên (`verifySession`) cho đúng người hỏi. Mã của người khác, mã sai, hết phiên giữa chừng: công cụ trả "Nhật ký đang khoá".
+- **Không gửi Gemini miễn phí:** chỉ thêm công cụ khi model được đọc nội dung riêng (Claude, hoặc Gemini khi `BRAIN_GEMINI_PAID=1`). Câu có "nhật ký" đã đi thẳng Claude từ PR1 khi chưa trả phí.
+- Công cụ (`backend/src/market/brain/assistantJournalTools.js`):
+  - `journal_positions`: vị thế đang mở (mã, khối lượng, giá vốn kèm phí, giá cắt lỗ đã nhập, ngày vào, thiết lập).
+  - `journal_stats`: thống kê vòng đã đóng, lọc theo ngày đóng; dưới 30 vòng không có tỷ lệ thắng / kỳ vọng / hệ số lợi nhuận (như tab Nhật ký).
+  - `journal_trades`: tối đa 20 vòng gần nhất, lọc theo mã.
+  - Không trả ghi chú tự do, số hiệu lệnh, phí từng lệnh.
+- Số tính bằng `backend/src/journal/journalEpisodes.js`, bản JS của `src/lib/quant-core/journal/fifo.ts` + `metrics.ts`. Test `backendParity.test.ts` chạy hai bản trên 40 bộ lệnh ngẫu nhiên và đòi kết quả giống hệt. Sửa một bên thì sửa bên kia.
+- Lời dặn model: gọi là "Nhật ký của bạn", không đánh giá năng lực hay tính cách, không khuyên mua bán, dưới 30 vòng thì nói mẫu còn nhỏ.

@@ -43,6 +43,11 @@ export function subscribeJournal(cb: () => void): () => void { listeners.add(cb)
 /** Có mã trong bộ nhớ. Hết hạn do Gateway quyết: lần gọi kế tiếp trả 401 journalLocked -> xoá mã -> giao diện về màn khoá. */
 export const isJournalUnlocked = () => session !== null;
 export const journalExpiresAt = () => session?.expiresAt ?? null;
+/** T-108: mã mở khoá còn hạn (cho câu hỏi Thần Đèn khi bật brainAssistJournal), hoặc null. Không lưu đi đâu khác. */
+export function journalTokenForAsk(): string | null {
+  if (session && Date.now() >= session.expiresAt) forgetJournalSession();
+  return session?.token ?? null;
+}
 /** Xoá mã khỏi bộ nhớ ngay (không cần mạng). */
 export function forgetJournalSession() {
   if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }

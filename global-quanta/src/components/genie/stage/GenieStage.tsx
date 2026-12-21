@@ -43,7 +43,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal } = useMarketFeatures();
   // T-106: "Kiến thức chờ duyệt" chỉ khi Gateway bật Người học và đã đăng nhập (Gateway tự chặn người không phải chủ dự án).
   const knowOn = brainScholar && currentUser() != null;
   // A4: câu trong ô hỏi đến từ micro -> hiện mã nghe được để xác nhận trước khi bấm Hỏi (R49).
@@ -234,7 +234,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     setQ(""); setFromVoice(false); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
     const id = ++turnSeq.current;
     if (chatV2) { setTurns((l) => addTurn(l, id, question)); setPanel("thread"); }
-    try { const a = await askGenie(question); if (chatV2) setTurns((l) => settleTurn(l, id, { answer: a })); handle(a); }
+    try { const a = await askGenie(question, undefined, { withJournal: brainAssistJournal }); if (chatV2) setTurns((l) => settleTurn(l, id, { answer: a })); handle(a); }
     catch (err) {
       const msg = err instanceof Error ? err.message : "Tôi chưa trả lời được lúc này.";
       if (chatV2) setTurns((l) => settleTurn(l, id, { error: msg }));

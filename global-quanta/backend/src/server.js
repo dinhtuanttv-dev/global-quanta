@@ -90,6 +90,7 @@ import { createBrainTool } from "./market/brain/brainTool.js";
 import { createAssistantTier } from "./market/brain/assistant.js";
 import { createAssistantTools } from "./market/brain/assistantTools.js";
 import { createTabTools } from "./market/brain/assistantTabTools.js";
+import { createJournalTools } from "./market/brain/assistantJournalTools.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -635,6 +636,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
       fundDetail: async (t) => (await getMarketRuntime().kqkd?.detail?.(t)) ?? null,
       fundSeason: async (t) => (await getMarketRuntime().kqkd?.seasonality?.(t)) ?? null,
     }) },
+    // T-108 FEATURE_BRAIN_ASSIST_JOURNAL: Nhật ký của chính người hỏi, chỉ khi trình duyệt gửi kèm mã mở khoá (bậc D không tự mở khoá được).
+    journal: createJournalTools({ getService: () => getJournalService(), enabled: () => brainFeatures()?.brainAssistJournal === true && brainFeatures()?.journal === true }),
   }),
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2 }) : null),
   claudeApi: async () => {
