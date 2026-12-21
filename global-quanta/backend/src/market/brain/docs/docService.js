@@ -14,7 +14,7 @@ const view = (m) => m && ({
   pages: m.pages ?? null, rows: m.rows ?? null, needsOcr: Boolean(m.needsOcr), warnings: m.warnings ?? [], notes: m.notes ?? [], storage: m.storage,
 });
 
-export function createDocService({ store, getVault, now = Date.now, limits = DOC_LIMITS, rules = DOC_SERVICE_RULES, convert = convertDoc, onChange = () => {} }) {
+export function createDocService({ store, getVault, now = Date.now, limits = DOC_LIMITS, rules = DOC_SERVICE_RULES, convert = convertDoc, onChange = () => {}, onUpload = () => {} }) {
   let queue = Promise.resolve();
   const recent = new Map(); // userId -> [thời điểm tải lên]
   const serial = (fn) => { const run = queue.then(fn, fn); queue = run.catch(() => {}); return run; };
@@ -51,7 +51,10 @@ export function createDocService({ store, getVault, now = Date.now, limits = DOC
       try { for (const n of notes) await vault.write(n.rel, n.text); }
       catch (e) { for (const n of notes) await vault.remove?.(n.rel); await store.remove(id); throw new DocError("write", `Không ghi được thẻ: ${e.message}`, 500); }
       onChange("tải tài liệu");
-      return { doc: view(await store.meta(id)), duplicate: false };
+      const fresh = view(await store.meta(id));
+      // T-105: Người học xếp hàng học tài liệu mới (bản trùng nội dung không học lại). Lỗi ở đây không làm hỏng lượt tải lên.
+      try { onUpload(fresh); } catch { /* bỏ qua */ }
+      return { doc: fresh, duplicate: false };
     });
   }
 
