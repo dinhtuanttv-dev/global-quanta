@@ -28,3 +28,9 @@ Mọi phần sau công tắc, mặc định tắt. Merge, `railway up`, biến m
 - Hộp thư trong AI Thần đèn: bản tin (không cũ) và sự kiện theo dõi vào `_state/inbox.json`, 100 mục gần nhất cho mỗi chủ dự án. Nút "Hộp thư" hiện khi Gateway bật `FEATURE_BRAIN_BRIEFS` hoặc `FEATURE_BRAIN_WATCH`; mở hộp thư là đánh dấu đã đọc.
 - Telegram: chỉ khi bật thêm `FEATURE_BRAIN_NOTIFY` và Gateway có `TELEGRAM_BOT_TOKEN` (bot sẵn có). Chat theo người: `BRAIN_TELEGRAM_CHATS="userId:chatId,…"`; không có thì chủ dự án đầu tiên nhận ở `BRAIN_TELEGRAM_CHAT_ID` hoặc `TELEGRAM_CHAT_ID`. Người dùng tự tạo bot và đặt biến.
 - Riêng tư: bản tin (dữ liệu chung) gửi nguyên văn tối đa 3.500 ký tự. Sự kiện theo dõi chạm danh sách riêng nên mặc định chỉ gửi "Có N sự kiện theo dõi mới"; muốn gửi câu đầy đủ có tên mã thì đặt `BRAIN_TELEGRAM_TICKERS=1`.
+
+## 4. Lời giải thích cho sự kiện (T-127, PR B4)
+
+- Công tắc `FEATURE_BRAIN_WATCH_EXPLAIN`. Sự kiện mức dừng và đổi pha / sóng có thêm 1–3 câu "Lý do có thể" do bậc D viết từ dữ liệu của mã (KQKD, khối ngoại, dòng tiền, tin, ngành).
+- Cùng bộ kiểm số và từ cấm của bậc D: câu có số không truy được về nguồn bị bỏ; không câu nào qua được thì sự kiện giữ nguyên câu mô tả.
+- Tối đa 10 lời giải thích mỗi chủ dự án mỗi ngày (Doc ước khoảng $0,03 mỗi lời với Gemini 3.6 Flash).
