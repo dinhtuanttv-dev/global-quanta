@@ -100,6 +100,7 @@ import { createBrainWatchRouter } from "./routes/brainWatch.js";
 import { createNotifier, notifyFromEnv, telegramSender } from "./market/brain/notify.js";
 import { createBrainInboxRouter } from "./routes/brainInbox.js";
 import { createExplainer } from "./market/brain/explain.js";
+import { createBriefLedger } from "./market/brain/briefLedger.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -770,7 +771,14 @@ let brainBriefs = null;
 const getBrainBriefs = () => (brainBriefs ??= createBriefService({ enabled: () => brainFeatures()?.brainBriefs === true && brainFeatures()?.brainAssist === true,
   getVault: () => getBrainVault(), assist: getBrainAssist(), owner: () => ownersFromEnv()[0] ?? null,
   isTradingDay: (d) => isTradingDay(d), freshDate: (kind, date) => (kind === "today" ? date : lastCompletedSessionDate(new Date())),
-  deliver: (brief) => getBrainNotifier().brief(brief) })); // T-126: hộp thư + Telegram
+  deliver: (brief) => getBrainNotifier().brief(brief), // T-126: hộp thư + Telegram
+  ledger: getBriefLedger() })); // T-128: sổ chấm bản tin
+let briefLedger = null;
+function getBriefLedger() {
+  return (briefLedger ??= createBriefLedger({ enabled: () => brainFeatures()?.brainBriefLedger === true && brainFeatures()?.brainBriefs === true, getVault: () => getBrainVault(),
+    series: (t) => { const rt = getMarketRuntime(); return rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); },
+    known: async () => new Set(((await getMarketRuntime().store.getKv("scanner:universe"))?.value?.tickers ?? []).map((u) => u.ticker)) }));
+}
 // T-126: hộp thư + Telegram (FEATURE_BRAIN_NOTIFY, bot sẵn có TELEGRAM_BOT_TOKEN; sự kiện riêng chỉ tóm tắt trừ khi BRAIN_TELEGRAM_TICKERS=1).
 let brainNotifier = null;
 const getBrainNotifier = () => (brainNotifier ??= createNotifier({ getVault: () => getBrainVault(), owners: () => ownersFromEnv(), config: () => notifyFromEnv(),
@@ -803,7 +811,7 @@ function getBrainExplainer() {
 }
 app.use("/api/brain/watch", createBrainWatchRouter({ getWatch: getBrainWatch, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainWatch === true) void getBrainWatch().tick().catch(() => {}); }, 60_000).unref?.();
-app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures }));
+app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures, getLedger: getBriefLedger }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainBriefs === true) void getBrainBriefs().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/feedback", createBrainFeedbackRouter({ getFeedback: getBrainFeedback, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));

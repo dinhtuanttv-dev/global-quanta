@@ -6,7 +6,7 @@ import express from "express";
 import { ownersFromEnv } from "./brainDocs.js";
 import { BRIEF_SLOT_IDS } from "../market/brain/briefs.js";
 
-export function createBrainBriefsRouter({ getBriefs, verifyUser, getFeatures = () => null, owners = () => ownersFromEnv() }) {
+export function createBrainBriefsRouter({ getBriefs, verifyUser, getFeatures = () => null, owners = () => ownersFromEnv(), getLedger = null }) {
   const router = express.Router();
   const on = () => { try { return getFeatures()?.brainBriefs === true; } catch { return false; } };
   router.use((req, res, next) => { if (!on()) return next("router"); res.set("Cache-Control", "private, no-store"); next(); });
@@ -21,6 +21,12 @@ export function createBrainBriefsRouter({ getBriefs, verifyUser, getFeatures = (
   router.get("/", async (req, res) => {
     try { const b = getBriefs(); res.json({ status: b.status(), items: await b.list({ limit: req.query.limit }) }); }
     catch (e) { console.warn(`[brain-briefs] ${e?.message}`); res.status(500).json({ error: "Không đọc được bản tin." }); }
+  });
+  // T-128: GET /ledger → sổ chấm bản tin (MÔ TẢ). Chỉ khi FEATURE_BRAIN_BRIEF_LEDGER bật.
+  router.get("/ledger", async (req, res) => {
+    const l = getLedger?.();
+    if (!l?.enabled?.()) return res.status(404).json({ error: "Sổ chấm bản tin chưa bật." });
+    try { res.json(await l.summary()); } catch (e) { console.warn(`[brain-briefs] ${e?.message}`); res.status(500).json({ error: "Không đọc được sổ chấm." }); }
   });
   router.post("/run", async (req, res) => {
     const slot = typeof req.body?.slot === "string" ? req.body.slot : "";
