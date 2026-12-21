@@ -1,0 +1,12 @@
+/* T-102 — Trung tâm Dòng tiền v3. Dùng lớp .ew2-* (khung chuẩn hoá) + vài lớp .fc3-*; chỉ token --q-*; chữ ≥ 11px; không dùng dải màu. */
+.fc3 :where(canvas) { display: block; max-width: 100%; touch-action: pan-y; border: 1px solid var(--q-line-2); border-radius: 8px; background: var(--q-surface-2); cursor: grab; }
+.fc3 .fc3-canvas:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+.fc3-surface { display: grid; gap: 8px; min-width: 0; }
+.fc3-summary { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.fc3-stat b { font-variant-numeric: tabular-nums; color: var(--q-text); }
+.fc3-tip { margin: 0; min-height: 1.6em; color: var(--q-text-2); }
+.fc3-legend { display: flex; align-items: center; gap: 4px; }
+.fc3-swatch { display: inline-block; width: 28px; height: 10px; border: 1px solid var(--q-line-2); }
+@container (max-width: 480px) { .fc3-swatch { width: 18px; } }
+/* SVG của các mục cũ (dải FS-v1, làn Áp lực…) được thiết kế cho ~640px: không phóng theo bề rộng panel. */
+.fc3 .ew2-legacy svg { max-width: 720px; height: auto; }
