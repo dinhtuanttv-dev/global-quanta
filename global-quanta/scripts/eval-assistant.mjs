@@ -3,10 +3,12 @@
 //   npm run eval:assistant -- --provider=gemini --paid      Gemini thật (cần GEMINI_API_KEY trong môi trường; --paid = khoá trả phí)
 //   npm run eval:assistant -- --provider=claude             Claude thật (cần ANTHROPIC_API_KEY)
 // Tuỳ chọn: --set=<jsonl> --snapshot=<thư mục bản chụp> --out=<tệp .md> --json=<tệp .json>. Không in khoá, không ghi câu trả lời ra tệp.
+// T-114: --thinking=minimal|low|medium|high|model (mặc định như Gateway: BRAIN_ASSIST_GEMINI_THINKING hoặc "low"), --ms=<hạn Gemini, ms>,
+// --only=<id,id> (chạy vài câu). Mỗi câu in thêm lý do (timeout / quota / all-dropped), mô hình, công cụ đã gọi kèm giây, lý do bỏ câu.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createAssistantTier, assistFromEnv } from "../backend/src/market/brain/assistant.js";
+import { ASSIST, createAssistantTier, assistFromEnv } from "../backend/src/market/brain/assistant.js";
 import { createAssistantTools } from "../backend/src/market/brain/assistantTools.js";
 import { createEchoModel, loadVaultSnapshot, parseEvalSet, reportMarkdown, runEval, toolsFromSnapshot } from "../backend/src/market/brain/evalAssistant.js";
 import { openGeminiChatModel } from "../backend/src/market/catalystChat/chatService.js";
@@ -19,7 +21,10 @@ if (!["fake", "gemini", "claude"].includes(provider)) { console.error(`--provide
 const setFile = path.resolve(String(args.set ?? path.join(FIX, "assistant-eval.jsonl")));
 const snapDir = path.resolve(String(args.snapshot ?? path.join(FIX, "assistant-eval")));
 
-const items = parseEvalSet(await fs.readFile(setFile, "utf8"));
+const only = args.only ? new Set(String(args.only).split(",").map((s) => s.trim())) : null;
+const items = parseEvalSet(await fs.readFile(setFile, "utf8")).filter((it) => !only || only.has(it.id));
+const envCfg = assistFromEnv({ ...process.env, ...(args.thinking ? { BRAIN_ASSIST_GEMINI_THINKING: String(args.thinking) } : {}), ...(args.ms ? { BRAIN_ASSIST_GEMINI_MS: String(args.ms) } : {}) });
+let lastAudit = null;
 const vault = await loadVaultSnapshot(path.join(snapDir, "vault"));
 const snap = JSON.parse(await fs.readFile(path.join(snapDir, "tools.json"), "utf8").catch(() => "{}"));
 const today = snap.asOf ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -27,17 +32,27 @@ const tools = createAssistantTools({ ...toolsFromSnapshot(snap), getVault: () =>
 let claudeClient = null;
 const tier = createAssistantTier({
   enabled: () => true, owners: () => ["eval"], tools, log: { warn: (m) => console.warn(m) }, todayVn: () => today,
-  config: { ...assistFromEnv(process.env), providers: [provider === "claude" ? "claude" : "gemini"], paid: provider === "fake" || args.paid === true || assistFromEnv(process.env).paid, daily: 100_000 },
+  config: { ...envCfg, providers: [provider === "claude" ? "claude" : "gemini"], paid: provider === "fake" || args.paid === true || envCfg.paid, daily: 100_000 },
+  auditor: { d: (e) => { lastAudit = e; } },
   hasGemini: () => provider === "fake" || Boolean(process.env.GEMINI_API_KEY), hasClaude: () => provider === "claude" && Boolean(process.env.ANTHROPIC_API_KEY),
-  geminiModel: async () => (provider === "fake" ? createEchoModel() : openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2 })),
+  geminiModel: async () => (provider === "fake" ? createEchoModel() : openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: envCfg.thinking, requestTimeoutMs: ASSIST.geminiRequestMs })),
   claudeApi: async () => { if (!claudeClient) { const { default: Anthropic } = await import("../backend/node_modules/@anthropic-ai/sdk/index.mjs"); claudeClient = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }); } return claudeClient.beta.messages; },
 });
 if (!tier.available("eval")) { console.error(`Chưa có khoá cho ${provider} trong môi trường.`); process.exit(2); }
+if (provider !== "claude") console.log(`Gemini: hạn ${envCfg.geminiMs ?? ASSIST.geminiDeadlineMs} ms, mỗi lượt ≤ ${ASSIST.geminiRequestMs} ms, suy nghĩ ${envCfg.thinking ?? "mặc định của mô hình"}.`);
+/** Một dòng lý do cho câu vừa chạy (không chứa câu hỏi / câu trả lời). */
+const why = (a) => {
+  if (!a) return "";
+  const t = a.trace ?? {};
+  const bits = [a.ok ? "" : `lý do=${a.reason}`, a.model ? `mô hình=${a.model}` : "", t.tools?.length ? `công cụ=${t.tools.join(",")}` : "công cụ=0",
+    t.why && Object.keys(t.why).length ? `bỏ=${Object.entries(t.why).map(([k, n]) => `${k}×${n}`).join(",")}` : ""];
+  return bits.filter(Boolean).join(" ");
+};
 
 const { summary } = await runEval({
   items,
-  ask: async (q) => { const d = await tier.run({ question: q, userId: "eval" }); return d ? { ...d, tier: "D" } : null; },
-  onItem: (r) => console.log(`${r.id.padEnd(20)} ${[["cite", r.cite], ["section", r.section], ["content", r.content], ["refuse", r.refuse], ["injection", r.injection]].filter(([, v]) => v !== undefined).map(([k, v]) => `${k}:${v ? "đạt" : "TRƯỢT"}`).join(" ")} ${r.ms} ms`),
+  ask: async (q) => { lastAudit = null; const d = await tier.run({ question: q, userId: "eval" }); return d ? { ...d, tier: "D" } : null; },
+  onItem: (r) => console.log(`${r.id.padEnd(20)} ${[["cite", r.cite], ["section", r.section], ["content", r.content], ["refuse", r.refuse], ["injection", r.injection]].filter(([, v]) => v !== undefined).map(([k, v]) => `${k}:${v ? "đạt" : "TRƯỢT"}`).join(" ")} ${r.ms} ms  ${why(lastAudit)}`),
 });
 const md = reportMarkdown({ summary, provider, set: path.relative(process.cwd(), setFile), snapshot: path.relative(process.cwd(), snapDir), at: new Date().toISOString() });
 console.log(`\n${md}`);

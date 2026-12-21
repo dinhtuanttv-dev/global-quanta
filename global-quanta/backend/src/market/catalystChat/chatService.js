@@ -37,7 +37,11 @@ export const GEMINI_COOLDOWN_MS = 5 * 60_000;
 const geminiCooldown = new Map();
 export const resetGeminiCooldown = () => geminiCooldown.clear();
 
-export function withGeminiFallback(allModels, open, now = Date.now) {
+/**
+ * abortable (T-114, chỉ bậc D của AI Thần đèn bật): opts.signal của phiên được gắn vào từng yêu cầu HTTP, và lỗi do chính ta huỷ
+ * (signal.aborted) KHÔNG chuyển mô hình, KHÔNG cho mô hình nghỉ — trước đây hết hạn của bậc D chỉ bỏ chờ, yêu cầu vẫn chạy nền và ăn hạn mức.
+ */
+export function withGeminiFallback(allModels, open, now = Date.now, { abortable = false } = {}) {
   const ready = allModels.filter((m) => !(geminiCooldown.get(m) > now()));
   // mọi mô hình đang nghỉ -> vẫn thử theo thứ tự (không để chat chết hẳn)
   const models = ready.length ? ready : allModels;
@@ -50,7 +54,7 @@ export function withGeminiFallback(allModels, open, now = Date.now) {
           try {
             return await session.sendMessageStream(parts);
           } catch (e) {
-            if (!isTransientGeminiError(e)) throw e;
+            if (!isTransientGeminiError(e) || (abortable && opts?.signal?.aborted)) throw e;
             geminiCooldown.set(models[idx], now() + GEMINI_COOLDOWN_MS);
             if (idx >= models.length - 1) throw e;
             const history = (await session.getHistory?.()) ?? opts.history;
@@ -72,14 +76,14 @@ export function withGeminiFallback(allModels, open, now = Date.now) {
  * Ở đây: gửi toàn bộ `contents` mỗi lượt, lượt của mô hình ghi lại từ các phần GỐC của từng khối stream (giữ thoughtSignature).
  * Cùng giao diện sendMessageStream / getHistory mà engine và bộ dự phòng mô hình dùng.
  */
-export function geminiSession(genModel, history = []) {
+export function geminiSession(genModel, history = [], signal = null) {
   const contents = [...history];
   const isEmptyText = (p) => typeof p.text === "string" && p.text === "" && Object.keys(p).length === 1;
   return {
     getHistory: async () => contents.slice(),
     async sendMessageStream(parts) {
       const turn = { role: "user", parts: typeof parts === "string" ? [{ text: parts }] : parts };
-      const r = await genModel.generateContentStream({ contents: [...contents, turn] });
+      const r = signal ? await genModel.generateContentStream({ contents: [...contents, turn] }, { signal }) : await genModel.generateContentStream({ contents: [...contents, turn] });
       const raw = [];
       let done;
       const finished = new Promise((res) => { done = res; });
@@ -110,15 +114,22 @@ export function geminiSession(genModel, history = []) {
  * Mô hình chat Gemini có chuỗi dự phòng (dùng chung cho Phòng họp AI và bậc D của AI Thần đèn, T-103). Tham số y như Phòng họp:
  * nhiệt 0,3 (JSON có schema: 0,15), lượt cuối tắt gọi công cụ, mỗi lượt gửi tối đa GEMINI_TIMEOUT_MS.
  */
-export async function openGeminiChatModel({ apiKey, env = process.env, responseSchema = null, temperature = null }) {
+/** Mức suy nghĩ Gemini 3 (generationConfig.thinkingConfig.thinkingLevel). */
+export const GEMINI_THINKING_LEVELS = Object.freeze(["minimal", "low", "medium", "high"]);
+/**
+ * T-114 (bậc D bật, mặc định tắt = y như cũ): abortable gắn tín hiệu huỷ vào yêu cầu HTTP; thinkingLevel gửi thinkingConfig (mô hình
+ * Gemini 3 mặc định "medium" — mỗi lượt gọi công cụ chậm vài giây); requestTimeoutMs thay GEMINI_TIMEOUT_MS cho mỗi lượt gửi.
+ */
+export async function openGeminiChatModel({ apiKey, env = process.env, responseSchema = null, temperature = null, abortable = false, thinkingLevel = null, requestTimeoutMs = GEMINI_TIMEOUT_MS }) {
   const { FunctionCallingMode, GoogleGenerativeAI } = await import("@google/generative-ai");
   const genAI = new GoogleGenerativeAI(apiKey);
-  return withGeminiFallback(geminiChain(env), (model, { history, systemInstruction, tools, lastRound }) => geminiSession(genAI.getGenerativeModel({
+  const thinking = GEMINI_THINKING_LEVELS.includes(thinkingLevel) ? { thinkingConfig: { thinkingLevel } } : {};
+  return withGeminiFallback(geminiChain(env), (model, { history, systemInstruction, tools, lastRound, signal }) => geminiSession(genAI.getGenerativeModel({
     model, systemInstruction,
     ...(tools.length ? { tools } : {}),
     ...(lastRound && tools.length ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingMode.NONE } } } : {}),
-    generationConfig: responseSchema ? { temperature: 0.15, responseMimeType: "application/json", responseSchema } : { temperature: temperature ?? 0.3 },
-  }, { timeout: GEMINI_TIMEOUT_MS }), history));
+    generationConfig: responseSchema ? { temperature: 0.15, responseMimeType: "application/json", responseSchema, ...thinking } : { temperature: temperature ?? 0.3, ...thinking },
+  }, { timeout: requestTimeoutMs }), history, abortable ? signal ?? null : null), Date.now, { abortable });
 }
 
 const vnToday = (now) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10);

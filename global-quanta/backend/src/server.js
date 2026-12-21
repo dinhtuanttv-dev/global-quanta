@@ -79,7 +79,7 @@ import { createSyncer } from "./market/brain/syncer.js";
 import { createAnalyst, analystModels } from "./market/brain/analyst.js";
 import { createScholar, createScholarExtractor } from "./market/brain/scholar.js";
 import { createBrainKnowledgeRouter } from "./routes/brainKnowledge.js";
-import { assistFromEnv } from "./market/brain/assistant.js";
+import { ASSIST, assistFromEnv } from "./market/brain/assistant.js";
 import { CHAT_MODEL } from "./market/catalystChat/chatEngine.js";
 import { createBudget } from "./market/brain/budget.js";
 import { createAuditor } from "./market/brain/auditor.js";
@@ -646,7 +646,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     semantic: getBrainSemantic(),
     journal: createJournalTools({ getService: () => getJournalService(), enabled: () => brainFeatures()?.brainAssistJournal === true && brainFeatures()?.journal === true }),
   }),
-  geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2 }) : null),
+  // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
+  geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: assistFromEnv().thinking, requestTimeoutMs: ASSIST.geminiRequestMs }) : null),
   claudeApi: async () => {
     if (!process.env.ANTHROPIC_API_KEY) return null;
     if (!assistAnthropic) { const { default: Anthropic } = await import("@anthropic-ai/sdk"); assistAnthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }); }

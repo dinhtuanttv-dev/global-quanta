@@ -163,3 +163,24 @@ Công tắc `FEATURE_BRAIN_SEMANTIC` (mặc định tắt, cần `FEATURE_BRAIN_
   - `gemini`: `gemini-embedding-001` (đổi bằng `BRAIN_EMBED_MODEL`), 768 chiều (`BRAIN_EMBED_DIMS`), dùng `GEMINI_API_KEY`. Chỉ chạy khi `BRAIN_GEMINI_PAID=1` vì nội dung sách là nguồn riêng; chưa trả phí thì tắt hẳn. Giá Google công bố: 0,15 USD / 1 triệu token đầu vào.
 - **Lưu và chi phí:** vector lượng tử int8 ở `_state/semantic/<0–127>.json` trên Railway Volume (không đồng bộ lên repo bộ não). Chỉ nhúng mục mới hoặc đổi chữ; tối đa 400 mục mỗi lượt, `BRAIN_EMBED_DAILY` mục mỗi ngày (mặc định 3000). Đổi nhà cung cấp / số chiều thì nhúng lại từ đầu. Lượt đồng bộ chạy khi có câu hỏi và cách lượt trước quá 10 phút.
 - **Câu hỏi** cũng được nhúng (cache 200 câu); với `gemini` câu hỏi gửi tới Google như mọi lượt bậc D dùng Gemini.
+
+## 17. Hạn giờ và trích dẫn của Gemini (T-114)
+
+Eval Gemini trả phí ngày 21/12 trả lời 5/20 câu: 14 câu hết đúng 15 giây, 1 câu hết hạn mức. Nguyên nhân đọc từ mã:
+
+- Hạn 15 giây tính cho cả vòng (3–5 lượt gửi), mô hình Gemini 3 mặc định suy nghĩ mức "medium" nên mỗi lượt chậm vài giây.
+- Hết hạn chỉ bỏ chờ; yêu cầu HTTP vẫn chạy nền tới 60 giây và ăn hạn mức (lý do có câu 429).
+- Lỗi do chính ta huỷ bị coi là lỗi tạm thời: chuyển sang mô hình kế tiếp, gửi lại và cho mô hình chính nghỉ 5 phút.
+- Mô hình hay gộp số nguồn trong một ngoặc ("[1, 2]", "[nguồn 2]"); bước kiểm chỉ nhận [n] nên bỏ cả câu.
+
+Sửa (chỉ bậc D, công tắc không đổi):
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| BRAIN_ASSIST_GEMINI_MS | 25000 | Hạn cả vòng Gemini, 5000–60000 ms |
+| BRAIN_ASSIST_GEMINI_THINKING | low | minimal / low / medium / high; "model" = không gửi, dùng mức của mô hình |
+
+Mỗi lượt gửi tối đa 12 giây (lượt treo thì chuyển mô hình kế tiếp còn kịp giờ). Tín hiệu huỷ gắn vào yêu cầu HTTP. Dấu nguồn gộp được tách thành [1][2] trước bước kiểm số.
+
+Chạy lại trên máy có khoá: `npm run eval:assistant -- --provider=gemini --paid`. Mỗi dòng in thêm lý do (gemini-timeout, gemini-quota, gemini-all-dropped), mô hình, công cụ đã gọi kèm giây và lý do bỏ câu. Thử mức suy nghĩ: `--thinking=minimal`; một vài câu: `--only=sach-5-pha,tl-doanh-thu`.
+

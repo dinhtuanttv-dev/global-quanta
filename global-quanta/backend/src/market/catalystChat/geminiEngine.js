@@ -46,7 +46,7 @@ export async function runChatGemini(o) {
   const notices = new Set();
   let finalText = "", rounds = 0, callId = 0;
   const announced = new Set();
-  let chat = o.model.startChat({ history: prior, systemInstruction: o.system, tools: gTools, lastRound: false });
+  let chat = o.model.startChat({ history: prior, systemInstruction: o.system, tools: gTools, lastRound: false, signal: o.signal ?? null });
   let next = question;
   while (true) {
     if (o.signal?.aborted) throw new Error("aborted");
@@ -71,7 +71,7 @@ export async function runChatGemini(o) {
     if (!calls.length) break;
     if (rounds >= maxRounds) {
       // hết lượt: yêu cầu trả lời bằng dữ liệu đã có (phiên mới, không công cụ)
-      chat = o.model.startChat({ history: [...prior, { role: "user", parts: [{ text: question }] }], systemInstruction: `${o.system}\n\nĐã hết lượt gọi công cụ: trả lời ngay bằng dữ liệu đã có ở dưới, nói rõ phần nào chưa lấy được.`, tools: [], lastRound: true });
+      chat = o.model.startChat({ history: [...prior, { role: "user", parts: [{ text: question }] }], systemInstruction: `${o.system}\n\nĐã hết lượt gọi công cụ: trả lời ngay bằng dữ liệu đã có ở dưới, nói rõ phần nào chưa lấy được.`, tools: [], lastRound: true, signal: o.signal ?? null });
       next = `Kết quả công cụ đã có:\n${JSON.stringify(results).slice(0, 60_000)}`;
       rounds++;
       if (rounds > maxRounds + 1) break;
