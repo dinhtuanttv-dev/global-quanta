@@ -674,6 +674,24 @@ router.get("/sector-radar", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=120");
   res.json(doc);
 }));
+// Mô hình rủi ro RISK-r1 (FEATURE_QUANT_RISK, docs/quant-models): dự báo dựng sau Top 20 lúc 16:10; nhãn "Mô tả, chưa kiểm định" tới khi qua cổng.
+router.get("/quant/risk/:ticker", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "quantRisk")) return;
+  const t = String(req.params.ticker ?? "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{3,10}$/.test(t)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
+  const f = await rt.quantRisk?.forecast(t);
+  if (!f) { res.status(503).json({ error: "Chưa có dự báo rủi ro (dựng sau Top 20 lúc 16:10 ngày giao dịch)." }); return; }
+  if (!f.row) { res.status(404).json({ error: `${t} không có trong universe theo thời điểm của ngày ${f.dataAsOf} (thiếu lịch sử, thanh khoản thấp hoặc tạm ngừng).`, dataAsOf: f.dataAsOf }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(f);
+}));
+router.get("/quant/model-card", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "quantRisk")) return;
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(await rt.quantRisk.modelCard());
+}));
 router.get("/cong0-summary", handle((req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "cong0")) return;
