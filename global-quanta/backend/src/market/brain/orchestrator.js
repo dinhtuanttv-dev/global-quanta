@@ -96,7 +96,7 @@ export function composeB(found, { prefix = "", suffix = "", maxChars = ORCH.maxC
 const asD = (a, d) => ({ ...a, intent: "BRAIN", text: d.text, sources: d.sources, focus: d.sources.find((s) => s.kind === "tab" && s.tab) ? { tab: d.sources.find((s) => s.kind === "tab" && s.tab).tab } : null,
   genieState: d.noData ? "idle" : "speaking", tier: "D", model: d.model ?? null, dropped: d.dropped ?? 0, ...(d.answerId ? { answerId: d.answerId } : {}) });
 
-export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null, assist = null, journalToken = null }) {
+export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null, assist = null, journalToken = null, authorization = null }) {
   const keepA = { ...a, tier: "A" };
   let dOn = false;
   try { dOn = Boolean(assist?.available(userId)); } catch { dOn = false; }
@@ -105,7 +105,7 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
   const tryD = async () => {
     if (!dOn || dTried) return null;
     dTried = true;
-    return assist.run({ question, userId, tickers: tickersIn, today, journalToken }).catch((e) => { log.warn?.(`[brain] bậc D: ${e.message}`); return null; });
+    return assist.run({ question, userId, tickers: tickersIn, today, journalToken, ...(authorization ? { authorization } : {}) }).catch((e) => { log.warn?.(`[brain] bậc D: ${e.message}`); return null; });
   };
   const f = fold(question);
   let intent = a.intent ?? "UNKNOWN";

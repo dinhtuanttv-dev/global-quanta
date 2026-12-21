@@ -191,3 +191,11 @@ Chạy lại trên máy có khoá: `npm run eval:assistant -- --provider=gemini 
 - Đồng bộ chỉ mục chạy nền; lượt tìm chờ tối đa 1,5 giây rồi dùng chỉ mục đang có. Lượt tìm đầu sau deploy có thể chỉ có kết quả theo chữ.
 - 512 mảnh vector; một mảnh ghi lỗi không chặn các mảnh khác. Gemini cần 128–3072 chiều.
 
+
+## 19. Sổ công cụ tự sinh (T-118, phương án A PR A1)
+
+- Công tắc `FEATURE_BRAIN_ASSIST_ROUTES` (mặc định tắt). Bật thì bậc D có thêm khoảng 48 công cụ chỉ đọc trong `brain/assistantRouteTools.js`, mỗi công cụ là một đường GET sẵn có của Gateway.
+- Gọi nội bộ `http://127.0.0.1:$PORT`, nên số AI đọc trùng số trên tab (cùng bộ đệm, cùng công tắc `FEATURE_*` của tab). Tab chưa bật thì công cụ trả lỗi "chưa bật hoặc chưa có dữ liệu".
+- Tham số kiểm chặt trước khi gọi; không có tham số ép chạy lại (`force`). Kết quả rút gọn (mảng 12 phần tử đầu, số làm tròn, chuỗi ≤ 240 ký tự, tổng ≤ 6.000 ký tự) kèm `asOf`.
+- Công cụ riêng `my_*` (danh sách theo dõi, cảnh báo kỹ thuật / Elliott, danh mục Elite của tôi) chỉ có khi mô hình được đọc nguồn riêng (Claude, hoặc Gemini trả phí) và câu hỏi đến kèm Authorization của người hỏi.
+- Mỗi lượt vẫn gửi mọi công cụ cho mô hình; bộ chọn công cụ (A2) giảm còn 10–15 công cụ liên quan.
