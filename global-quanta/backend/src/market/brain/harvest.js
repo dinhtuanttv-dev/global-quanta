@@ -51,7 +51,7 @@ export function createHarvest({ getVault, enabled = () => false, onChange = () =
       if (!enabled() || !userId || !answer || answer.noData || !answer.text) return null;
       sweep();
       const id = randomUUID();
-      kept.set(id, { userId, question: String(question ?? "").slice(0, 600), text: answer.text, sources: answer.sources ?? [], model: answer.model ?? null, provider: answer.provider ?? null, at: now() });
+      kept.set(id, { userId, question: String(question ?? "").slice(0, 600), text: answer.text, sources: answer.sources ?? [], model: answer.model ?? null, provider: answer.provider ?? null, journal: answer.usedJournal === true || (answer.sources ?? []).some((s) => /^journal_/.test(String(s.tool ?? ""))), at: now() });
       return id;
     },
     async save({ userId, answerId, title } = {}) {
@@ -60,7 +60,7 @@ export function createHarvest({ getVault, enabled = () => false, onChange = () =
       const a = typeof answerId === "string" ? kept.get(answerId) : null;
       if (!a || a.saved) return { ok: false, error: "gone" }; // lưu một lần (bản giữ lại cho Phản hồi T-110)
       if (a.userId !== userId) return { ok: false, error: "forbidden" };
-      if (a.sources.some((s) => /^journal_/.test(String(s.tool ?? "")))) return { ok: false, error: "journal" };
+      if (a.journal) return { ok: false, error: "journal" }; // lượt có gọi công cụ Nhật ký, dù câu không trích nó
       const t = now(), day = vnDay(t);
       const name = safeNodeName(typeof title === "string" && title.trim() ? title : a.question).slice(0, rules.titleChars) || "Thu hoạch";
       const rel = await writeUnique(`${HARVEST_DIR}/${day.slice(0, 4)}/${day.slice(5, 7)}`, `${day.slice(8, 10)}-${day.slice(5, 7)} ${name}`,

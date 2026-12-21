@@ -9,6 +9,9 @@ export const BRAIN_TOOL_RULES = Object.freeze({ maxQuery: 200, maxLimit: 8, defa
 export const BRAIN_TOOL_EXCLUDED = Object.freeze(["70-Hoi-dap/", "85-Kien-thuc/_cho-duyet/"]);
 /** Loại ghi chú của onlyDocs: mặc định tài liệu tải lên; bậc D thêm thẻ kiến thức đã duyệt ("kien-thuc"). */
 export const BRAIN_TOOL_DOC_TYPES = Object.freeze(["tai-lieu"]);
+/** Mặc định của Phòng họp AI (mọi người đã đăng nhập, cả Gemini miễn phí): KHÔNG đọc ghi chú Thu hoạch và thẻ kiến thức từ sách —
+ *  chỉ bậc D của chủ dự án đọc (assistantTools truyền excludeDirs riêng). Rà soát sau gộp #693. */
+export const BRAIN_TOOL_ROOM_EXCLUDED = Object.freeze([...BRAIN_TOOL_EXCLUDED, "80-Thu-hoach/", "85-Kien-thuc/"]);
 
 export const BRAIN_SEARCH_TOOL = Object.freeze({
   name: "brain_search",
@@ -40,7 +43,7 @@ const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
  * enabled(): công tắc; getVault: kho bộ não; incremental(): dùng chung chế độ chỉ mục với Thủ thư của AI Thần đèn.
  * excludeDirs / docTypes (T-103): bậc D dựng bản riêng (thêm thẻ kiến thức; bỏ nguồn riêng khi Gemini chưa trả phí). Mặc định y như main.
  */
-export function createBrainTool({ getVault, enabled = () => false, incremental = () => false, today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), rules = BRAIN_TOOL_RULES, excludeDirs = BRAIN_TOOL_EXCLUDED, docTypes = BRAIN_TOOL_DOC_TYPES }) {
+export function createBrainTool({ getVault, enabled = () => false, incremental = () => false, today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), rules = BRAIN_TOOL_RULES, excludeDirs = BRAIN_TOOL_ROOM_EXCLUDED, docTypes = BRAIN_TOOL_DOC_TYPES }) {
   let lib = null;
   const librarian = () => (lib ??= createLibrarian({ getVault, incremental, excludeDirs, rules: LIBRARIAN }));
   return {

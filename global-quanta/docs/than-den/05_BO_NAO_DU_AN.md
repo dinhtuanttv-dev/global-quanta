@@ -71,7 +71,7 @@ cd C:\Users\HP
 git clone https://github.com/dinhtuanttv-dev/global-quanta-brain
 ```
 
-Mở `C:\Users\HP\global-quanta-brain\Global Quanta` bằng Obsidian (*Open folder as vault*), cài plugin Obsidian Git, *Auto pull interval* 10–30 phút, **tắt auto push**. Ghi chú riêng của bạn để trong thư mục `Ca-nhan/` của vault và thêm dòng `Global Quanta/Ca-nhan/` vào `C:\Users\HP\global-quanta-brain\.git\info\exclude` để Git không đụng tới.
+Mở `C:\Users\HP\global-quanta-brain` (thư mục gốc của repo, không phải thư mục con `Global Quanta`) bằng Obsidian (*Open folder as vault*), để liên kết "Mở trong Obsidian" (T-106) mở đúng ghi chú, cài plugin Obsidian Git, *Auto pull interval* 10–30 phút, **tắt auto push**. Ghi chú riêng của bạn để trong thư mục `Ca-nhan/` của vault và thêm dòng `Global Quanta/Ca-nhan/` vào `C:\Users\HP\global-quanta-brain\.git\info\exclude` để Git không đụng tới.
 
 ### 5.2 Claude Code
 

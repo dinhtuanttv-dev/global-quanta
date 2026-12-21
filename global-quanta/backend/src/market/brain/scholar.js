@@ -296,10 +296,10 @@ export function createScholar({ getVault, getDocs, extract, enabled = () => fals
  */
 export function createScholarExtractor({ paid = false, callGemini = null, geminiModels = [], claudeApi = async () => null, claudeModel, hasGemini = () => false, timeoutMs = 90_000, log = console }) {
   const viaGemini = async ({ system, text, schema }) => (await callGemini({ systemPrompt: system, parts: [{ text }], models: geminiModels, timeoutMs, retryMs: 0, generationConfig: { temperature: 0.1, responseSchema: schema } })).json;
-  const viaClaude = async ({ system, text }) => {
+  const viaClaude = async ({ system, text, schema }) => {
     const api = await claudeApi();
     if (!api) throw Object.assign(new Error("chưa có khoá Claude"), { reason: "no-key" });
-    const msg = await api.create({ model: claudeModel, max_tokens: 8000, system: `${system}\n\nChỉ trả về MỘT đối tượng JSON đúng lược đồ đã mô tả, không thêm chữ nào khác.`, messages: [{ role: "user", content: text }] },
+    const msg = await api.create({ model: claudeModel, max_tokens: 8000, system: `${system}\n\nChỉ trả về MỘT đối tượng JSON đúng lược đồ sau, không thêm chữ nào khác (tên khoá giữ nguyên tiếng Anh):\n${JSON.stringify(schema ?? {})}`, messages: [{ role: "user", content: text }] },
       { signal: AbortSignal.timeout(timeoutMs) });
     const t = (msg.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("").trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
     return JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
