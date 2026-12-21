@@ -109,11 +109,13 @@ import { createConceptMap, conceptToolProvider } from "./market/brain/concepts.j
 import { createBrainConceptsRouter } from "./routes/brainConcepts.js";
 import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
 import { createBrainCasesRouter } from "./routes/brainCases.js";
+import { createRulebook, rulesToolProvider } from "./market/brain/rulebook.js";
+import { createBrainRulebookRouter } from "./routes/brainRulebook.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
 import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
-import { createFeedback } from "./market/brain/feedback.js";
+import { createFeedback, FEEDBACK_FILE } from "./market/brain/feedback.js";
 import { createSemanticIndex, createLocalEmbedder, createGeminiEmbedder, semanticFromEnv } from "./market/brain/semantic.js";
 import { createBrainFeedbackRouter } from "./routes/brainFeedback.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
@@ -669,7 +671,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     routes: createRouteTools({ baseUrl: () => `http://127.0.0.1:${PORT}`, enabled: () => brainFeatures()?.brainAssistRoutes === true }),
     // T-131+: công cụ phương án C (bản đồ khái niệm, …). Tắt = không thêm công cụ.
     extra: [conceptToolProvider({ lookup: (q) => getBrainConcepts().lookup(q) }, { enabled: () => brainFeatures()?.brainConcepts === true }),
-      caseToolProvider({ summary: (q) => getBrainCases().summary(q), examples: (q) => getBrainCases().examples(q) }, { enabled: () => brainFeatures()?.brainCases === true && brainFeatures()?.cycle3d === true })],
+      caseToolProvider({ summary: (q) => getBrainCases().summary(q), examples: (q) => getBrainCases().examples(q) }, { enabled: () => brainFeatures()?.brainCases === true && brainFeatures()?.cycle3d === true }),
+      rulesToolProvider({ rules: (uid) => getBrainRulebook().rules(uid) }, { enabled: () => brainFeatures()?.brainRulebook === true })],
   }),
   // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: assistFromEnv().thinking, requestTimeoutMs: ASSIST.geminiRequestMs }) : null),
@@ -809,6 +812,14 @@ function getBrainCases() {
 }
 app.use("/api/brain/cases", createBrainCasesRouter({ getCases: getBrainCases, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainCases === true) void getBrainCases().tick().catch(() => {}); }, 60_000).unref?.();
+// T-133 FEATURE_BRAIN_RULEBOOK: sổ tay quy tắc cá nhân từ Nhật ký (khi mở khoá), câu chấm Sai có ghi chú và sổ điều ước; chờ chủ dự án duyệt.
+let brainRulebook = null;
+function getBrainRulebook() {
+  return (brainRulebook ??= createRulebook({ enabled: () => brainFeatures()?.brainRulebook === true, getVault: () => getBrainVault(), getJournal: () => getJournalService(),
+    feedback: async () => (await getBrainVault().readJson(FEEDBACK_FILE, null))?.items ?? [],
+    wishes: async () => (await getGenieService().ledger()?.read?.({ limit: 1 }))?.summary ?? null }));
+}
+app.use("/api/brain/rulebook", createBrainRulebookRouter({ getRulebook: getBrainRulebook, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-124 FEATURE_BRAIN_BRIEFS: nhà phân tích theo lịch (08:30 / 11:35 / 15:30 ngày giao dịch, thứ Bảy 09:00) — bản tin bậc D vào 90-Ban-tin.
