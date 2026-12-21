@@ -96,7 +96,7 @@ export function composeB(found, { prefix = "", suffix = "", maxChars = ORCH.maxC
 const asD = (a, d) => ({ ...a, intent: "BRAIN", text: d.text, sources: d.sources, focus: d.sources.find((s) => s.kind === "tab" && s.tab) ? { tab: d.sources.find((s) => s.kind === "tab" && s.tab).tab } : null,
   genieState: d.noData ? "idle" : "speaking", tier: "D", model: d.model ?? null, dropped: d.dropped ?? 0, ...(d.answerId ? { answerId: d.answerId } : {}) });
 
-export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null, assist = null, journalToken = null, authorization = null }) {
+export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null, assist = null, journalToken = null, authorization = null, conversationId = null }) {
   const keepA = { ...a, tier: "A" };
   let dOn = false;
   try { dOn = Boolean(assist?.available(userId)); } catch { dOn = false; }
@@ -105,7 +105,7 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
   const tryD = async () => {
     if (!dOn || dTried) return null;
     dTried = true;
-    return assist.run({ question, userId, tickers: tickersIn, today, journalToken, ...(authorization ? { authorization } : {}) }).catch((e) => { log.warn?.(`[brain] bậc D: ${e.message}`); return null; });
+    return assist.run({ question, userId, tickers: tickersIn, today, journalToken, ...(authorization ? { authorization } : {}), ...(conversationId ? { conversationId } : {}) }).catch((e) => { log.warn?.(`[brain] bậc D: ${e.message}`); return null; });
   };
   const f = fold(question);
   let intent = a.intent ?? "UNKNOWN";
@@ -119,7 +119,10 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
   // T-117: câu hỏi cần sách / tài liệu tải lên / thẻ kiến thức / nhật ký (PRIVATE_Q) → bậc D trước mọi ý định của bậc A (trừ câu rỗng,
   // điều ước thứ tư). Trước đây "Theo sách Wyckoff VSA, …" thành TICKER_UNKNOWN ("không thấy mã VSA") và "Theo sách, thanh khoản thấp
   // nghĩa là gì?" thành MARKET — cả hai là ý định chốt của bậc A nên bậc D không được thử. Bậc D hỏng → đi tiếp như cũ.
-  if (dOn && PRIVATE_Q.test(f) && !["EMPTY", "WISH4"].includes(intent)) {
+  // T-120: cuộc hỏi đã có lượt trước (nhớ hội thoại bật) → câu tiếp nối cần ngữ cảnh, bậc D trước mọi ý định của bậc A (trừ câu rỗng / điều ước 4).
+  let followUp = false;
+  try { followUp = dOn && conversationId ? Boolean(assist.hasHistory?.(userId, conversationId)) : false; } catch { followUp = false; }
+  if (dOn && (PRIVATE_Q.test(f) || followUp) && !["EMPTY", "WISH4"].includes(intent)) {
     const d = await tryD();
     if (d) return asD(a, d);
   }

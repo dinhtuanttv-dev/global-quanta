@@ -47,6 +47,8 @@ export function createGenieRouter({ getService, limiter = createRateLimiter(), v
     const jt = userId && typeof req.headers["x-journal-token"] === "string" ? req.headers["x-journal-token"].slice(0, 100) : null;
     // T-118: Authorization của người đã xác thực đi kèm để công cụ riêng (my_*) của bậc D đọc đúng tài khoản; Gateway kiểm lại ở mỗi route.
     const auth = userId ? { authorization: String(req.headers.authorization).slice(0, 4096) } : {};
+    // T-120: mã cuộc hỏi (trình duyệt sinh) cho nhớ hội thoại của bậc D; chỉ người đã xác thực, sai dạng thì bỏ.
+    if (userId && typeof req.body?.conversationId === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(req.body.conversationId)) auth.conversationId = req.body.conversationId;
     res.json(await getService().ask(q, jt ? { userId, journalToken: jt, ...auth } : { userId, ...auth }));
   }));
   return router;

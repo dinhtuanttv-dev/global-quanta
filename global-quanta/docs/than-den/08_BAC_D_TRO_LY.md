@@ -205,3 +205,10 @@ Chạy lại trên máy có khoá: `npm run eval:assistant -- --provider=gemini 
 - Công tắc `FEATURE_BRAIN_ASSIST_SELECT` (mặc định tắt). Bật thì mỗi câu chỉ gửi cho mô hình tối đa 15 công cụ: `brain_search`, `note_read`, rồi các công cụ có điểm chủ đề cao nhất (bảng `TOOL_TOPICS` trong `brain/assistantSelect.js`), thiếu thì thêm bộ mặc định cho đủ 10.
 - Bộ thực thi vẫn giữ đủ công cụ, nên mô hình gọi một công cụ không được gửi cũng không lỗi.
 - Sửa bảng chủ đề qua PR và chạy lại bộ đánh giá.
+
+## 21. Nhớ hội thoại (T-120, phương án A PR A3)
+
+- Công tắc `FEATURE_BRAIN_ASSIST_MEMORY` (mặc định tắt). `/api/genie/ask` nhận thêm `conversationId` trong body (chuỗi 8–64 ký tự chữ, số, `-`, `_`), chỉ dùng khi người hỏi đã xác thực.
+- Gateway giữ 10 lượt gần nhất của mỗi cuộc hỏi trong bộ nhớ (không ghi đĩa, mất khi khởi động lại), hết hạn sau 2 giờ không hỏi, tối đa 200 cuộc.
+- Chỉ lưu câu trả lời đã kiểm của bậc D, đã bỏ số nguồn. Lượt mới vẫn phải gọi công cụ lấy số và qua bộ kiểm số; câu nhắc lại số cũ mà không có nguồn mới bị bỏ.
+- Cuộc hỏi đã có lượt trước thì câu tiếp nối đi bậc D trước, kể cả khi bậc A nhận ra ý định (vd. "thị trường").
