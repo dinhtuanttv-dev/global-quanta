@@ -29,3 +29,7 @@ Thumbs.db
 credentials*.json
 .gemini/
 .codex/
+
+# Dữ liệu giá tải về cho kiểm định định lượng (RISK-r1 …): để ngoài repo, đây chỉ là chặn phòng khi đặt nhầm
+gq-data/
+*.risk-r1-data/
