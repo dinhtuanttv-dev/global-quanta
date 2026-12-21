@@ -220,7 +220,9 @@ export class TVChartManager {
   paneStretch(): Partial<Record<PaneKind, number>> {
     const panes = this.chart.panes(), total = panes.reduce((a, p) => a + p.getStretchFactor(), 0) || 1;
     const out: Partial<Record<PaneKind, number>> = {};
-    for (const info of this.paneLayout()) if (info.kind !== "price") out[info.kind] = Math.round((panes[info.index].getStretchFactor() / total) * 1000) / 1000;
+    // C3: đang phóng to / thu gọn -> tỷ lệ tạm, không lưu (pane thu gọn giữ tỷ lệ đã lưu trước đó).
+    if (this.paneTools?.max) return out;
+    for (const info of this.paneLayout()) if (info.kind !== "price" && !this.paneTools?.collapsed.includes(info.kind)) out[info.kind] = Math.round((panes[info.index].getStretchFactor() / total) * 1000) / 1000;
     return out;
   }
   private savedStretch: Partial<Record<PaneKind, number>> = {};
@@ -660,7 +662,38 @@ export class TVChartManager {
     return open;
   }
 
+  // ---- T-145 (Chart Pro C3, cờ taPaneTools): thứ tự pane, thu gọn, phóng to — null = tắt (bố cục y như trước) ----
+  private paneTools: { order: PaneKind[]; collapsed: PaneKind[]; max: PaneKind | null } | null = null;
+  setPaneTools(t: { order: PaneKind[]; collapsed: PaneKind[]; max: PaneKind | null } | null): void {
+    if (!t && !this.paneTools) return;
+    this.paneTools = t;
+    this.layoutPanes();
+  }
+  /** Xếp pane chỉ báo theo `order` (loại chưa có trong order giữ thứ tự hiện tại, đứng sau). Pane giá luôn ở trên cùng. */
+  private reorderPanes(order: PaneKind[]): void {
+    const rank = (k: PaneKind) => { const i = order.indexOf(k); return i < 0 ? order.length : i; };
+    for (let guard = 0; guard < 40; guard++) {
+      const subs = this.paneLayout().filter((x) => x.kind !== "price");
+      const j = subs.findIndex((x, i) => i > 0 && rank(subs[i - 1].kind) > rank(x.kind));
+      if (j < 0) return;
+      this.chart.swapPanes(subs[j - 1].index, subs[j].index);
+    }
+  }
   private layoutPanes(): void {
+    const t = this.compact ? null : this.paneTools;
+    if (t?.order.length) this.reorderPanes(t.order);
+    this.layoutPanesBase();
+    if (!t || (!t.max && !t.collapsed.length)) return;
+    const panes = this.chart.panes(), info = this.paneLayout();
+    const total = panes.reduce((a, p) => a + p.getStretchFactor(), 0) || 1, strip = 0.035 * total;
+    const max = t.max && info.some((p) => p.kind === t.max) ? t.max : null;
+    for (const p of info) {
+      if (max) panes[p.index].setStretchFactor(p.kind === max ? total : strip);
+      else if (p.kind !== "price" && t.collapsed.includes(p.kind)) panes[p.index].setStretchFactor(strip);
+    }
+    this.container.dataset.paneMax = max ?? "";
+  }
+  private layoutPanesBase(): void {
     const panes = this.chart.panes();
     this.container.dataset.panes = String(panes.length);
     if (this.compact && panes.length - 1 > this.compact.max) {

@@ -115,6 +115,10 @@ export function sanitizeWorkspace(raw) {
   if (ind) out.indicators = ind;
   const ps = sanitizePlotStyles(raw.plotStyles);
   if (ps) out.plotStyles = ps;
+  // T-145 (Chart Pro C3): thứ tự pane + pane thu gọn — danh sách loại pane (khoá ngắn), không trùng, ≤ 16.
+  for (const k of ["paneOrder", "paneCollapsed"]) {
+    if (Array.isArray(raw[k])) out[k] = [...new Set(raw[k].filter((x) => typeof x === "string" && KEY_RE.test(x)))].slice(0, 16);
+  }
   if (Buffer.byteLength(JSON.stringify(out)) > MAX_BYTES) throw badRequest("Bố cục quá lớn (tối đa 8KB).");
   return out;
 }

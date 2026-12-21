@@ -728,6 +728,26 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       onHover: (k: LayerKey | null) => tvApi?.highlightLayer(k),
     };
   }, [taIndicatorStyle, ws.plotStyles, tvApi]); // eslint-disable-line react-hooks/exhaustive-deps
+  // T-145 (Chart Pro C3): công cụ pane — thứ tự + thu gọn lưu theo tài khoản, phóng to chỉ trong phiên. Cờ tắt: không gọi gì (bố cục y như main).
+  const { taPaneTools } = useMarketFeatures();
+  const [maxPane, setMaxPane] = useState<PaneKind | null>(null);
+  useEffect(() => { tvApi?.setPaneTools(taPaneTools ? { order: ws.paneOrder, collapsed: ws.paneCollapsed, max: maxPane } : null); }, [tvApi, taPaneTools, ws.paneOrder, ws.paneCollapsed, maxPane]);
+  const paneToolsKey = taPaneTools ? `|${ws.paneOrder.join(",")}|${ws.paneCollapsed.join(",")}|${maxPane ?? ""}` : "";
+  const paneToolsUi = useMemo(() => {
+    if (!taPaneTools) return undefined;
+    return {
+      max: maxPane, collapsed: ws.paneCollapsed,
+      onMove: (k: PaneKind, dir: -1 | 1) => {
+        const cur = (tvApi?.paneLayout() ?? []).filter((x) => x.kind !== "price").map((x) => x.kind);
+        const i = cur.indexOf(k), j = i + dir;
+        if (i < 0 || j < 0 || j >= cur.length) return;
+        [cur[i], cur[j]] = [cur[j], cur[i]];
+        setWs({ paneOrder: [...cur, ...ws.paneOrder.filter((x) => !cur.includes(x))] });
+      },
+      onToggleMax: (k: PaneKind) => setMaxPane((m) => (m === k ? null : k)),
+      onToggleCollapse: (k: PaneKind) => { setMaxPane(null); setWs({ paneCollapsed: ws.paneCollapsed.includes(k) ? ws.paneCollapsed.filter((x) => x !== k) : [...ws.paneCollapsed, k] }); },
+    };
+  }, [taPaneTools, maxPane, ws.paneCollapsed, ws.paneOrder, tvApi]); // eslint-disable-line react-hooks/exhaustive-deps
   const { flowPressure, bookRecorder, flowBand } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
@@ -2133,8 +2153,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
-          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}`}
-            onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k])} live={legendLive} />
+          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}`}
+            onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k])} live={legendLive} paneTools={paneToolsUi} />
           <div className="ws-chips">
             {noteDrawn && !hideScanner && (
               <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">

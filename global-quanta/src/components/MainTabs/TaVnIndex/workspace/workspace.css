@@ -269,3 +269,5 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .ws-legend-row-live { pointer-events: auto; border-radius: 4px; padding: 0 3px; margin-left: -3px; }
 .ws-legend-row-live:hover { background: rgba(255, 255, 255, .06); }
 .ws-legend-row.is-hidden, .ws-pane-title.is-hidden { opacity: .45; }
+/* T-145 (Chart Pro C3): nút pane bị vô hiệu (pane đầu / cuối). */
+.ws-pane-title button:disabled { opacity: .3; cursor: default; }

@@ -68,3 +68,54 @@ describe("T-144 — chú giải tương tác", () => {
     expect(q(document.body, "[data-testid=picker-tab-inputs]")!.getAttribute("aria-selected")).toBe("true");
   });
 });
+
+describe("T-145 — nút pane (↑ ↓ ⤢ —)", () => {
+  const tv3 = { onCrosshair: () => () => {}, paneLayout: () => [{ index: 0, kind: "price", top: 0, height: 300 }, { index: 1, kind: "macd", top: 301, height: 100 }, { index: 2, kind: "rsi", top: 402, height: 100 }] } as unknown as TVChartManager;
+  const render = (paneTools?: Parameters<typeof ChartLegend>[0]["paneTools"]) => {
+    vi.useFakeTimers();
+    const el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    act(() => root!.render(<ChartLegend tv={tv3} bars={bars} ticker="MBB" timeframe="D" layoutKey="x" onClosePane={() => {}} paneTools={paneTools} />));
+    act(() => { vi.advanceTimersByTime(100); });
+    return document.body;
+  };
+  it("cờ tắt: không có nút pane", () => {
+    const b = render();
+    expect(q(b, "[data-testid=pane-up-macd]")).toBeNull();
+    expect(q(b, "[data-testid=pane-max-rsi]")).toBeNull();
+  });
+  it("pane đầu không lên được, pane cuối không xuống được; bấm gọi đúng loại pane", () => {
+    const t = { max: null, collapsed: ["macd" as const], onMove: vi.fn(), onToggleMax: vi.fn(), onToggleCollapse: vi.fn() };
+    const b = render(t);
+    expect((q(b, "[data-testid=pane-up-macd]") as HTMLButtonElement).disabled).toBe(true);
+    expect((q(b, "[data-testid=pane-down-rsi]") as HTMLButtonElement).disabled).toBe(true);
+    act(() => q(b, "[data-testid=pane-down-macd]")!.click());
+    expect(t.onMove).toHaveBeenCalledWith("macd", 1);
+    act(() => q(b, "[data-testid=pane-up-rsi]")!.click());
+    expect(t.onMove).toHaveBeenLastCalledWith("rsi", -1);
+    expect(q(b, "[data-testid=pane-max-rsi]")!.getAttribute("aria-pressed")).toBe("false");
+    act(() => q(b, "[data-testid=pane-max-macd]")!.click());
+    expect(t.onToggleMax).toHaveBeenCalledWith("macd");
+    expect(q(b, "[data-testid=pane-collapse-macd]")!.getAttribute("aria-pressed")).toBe("true");
+    act(() => q(b, "[data-testid=pane-collapse-rsi]")!.click());
+    expect(t.onToggleCollapse).toHaveBeenCalledWith("rsi");
+  });
+});
+
+describe("T-145 — đang phóng to", () => {
+  it("chỉ còn tiêu đề pane được phóng to (ẩn OHLC + pane khác); Esc gọi khôi phục", () => {
+    const tv3 = { onCrosshair: () => () => {}, paneLayout: () => [{ index: 0, kind: "price", top: 0, height: 30 }, { index: 1, kind: "macd", top: 31, height: 30 }, { index: 2, kind: "rsi", top: 62, height: 400 }] } as unknown as TVChartManager;
+    const t = { max: "rsi" as const, collapsed: [], onMove: vi.fn(), onToggleMax: vi.fn(), onToggleCollapse: vi.fn() };
+    vi.useFakeTimers();
+    const el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    act(() => root!.render(<ChartLegend tv={tv3} bars={bars} ticker="MBB" timeframe="D" layoutKey="x" onClosePane={() => {}} paneTools={t} />));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(q(document.body, "[data-testid=ohlc-legend]")).toBeNull();
+    expect(q(document.body, "[data-testid=pane-title-macd]")).toBeNull();
+    expect(q(document.body, "[data-testid=pane-title-rsi]")).not.toBeNull();
+    expect(q(document.body, "[data-testid=pane-max-rsi]")!.getAttribute("aria-pressed")).toBe("true");
+    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    expect(t.onToggleMax).toHaveBeenCalledWith("rsi");
+  });
+});

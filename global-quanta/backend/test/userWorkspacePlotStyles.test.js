@@ -15,3 +15,10 @@ test("sanitizeWorkspace giữ plotStyles; tài liệu cũ không có plotStyles 
   assert.deepEqual(sanitizeWorkspace({ preset: "clean", plotStyles: { "rsi.line": { width: 2 } } }).plotStyles, { "rsi.line": { width: 2 } });
   assert.equal("plotStyles" in sanitizeWorkspace({ preset: "clean" }), false);
 });
+
+test("T-145: paneOrder / paneCollapsed — chỉ chuỗi khoá hợp lệ, không trùng, ≤ 16; không có -> không thêm khoá", () => {
+  const w = sanitizeWorkspace({ paneOrder: ["stoch", "macd", "stoch", 5, "x y", "<script>"], paneCollapsed: "rsi" });
+  assert.deepEqual(w.paneOrder, ["stoch", "macd"]);
+  assert.equal("paneCollapsed" in w, false);
+  assert.equal(sanitizeWorkspace({ paneOrder: Array.from({ length: 30 }, (_, i) => `p${i}x`) }).paneOrder.length, 16);
+});
