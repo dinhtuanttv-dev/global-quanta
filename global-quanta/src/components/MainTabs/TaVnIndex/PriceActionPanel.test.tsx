@@ -71,6 +71,7 @@ describe("PriceActionPanel — chờ danh sách mã", () => {
     </SWRConfig>);
     expect(screen.getByTestId("pa-dock").textContent).toContain("Đang tải danh sách mã");
     expect(document.querySelector('[data-testid="pa-dock-context"]')).toBeNull();
+    await act(async () => { await Promise.resolve(); });
   });
 });
 
