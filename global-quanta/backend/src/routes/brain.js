@@ -12,6 +12,9 @@ import { brainHealth, STATE_FILES } from "../market/brain/health.js";
 
 const QA_PREFIX = `${BRAIN_ROOT}/70-Hoi-dap/`;
 const DOCS_PREFIX = `${BRAIN_ROOT}/60-Tai-lieu/`;
+// T-105: thẻ kiến thức từ sách (85-Kien-thuc) và ghi chú chủ lưu (80-Thu-hoach) cũng là nội dung riêng: cần đăng nhập như 60-Tai-lieu.
+const PRIVATE_PREFIXES = [DOCS_PREFIX, `${BRAIN_ROOT}/80-Thu-hoach/`, `${BRAIN_ROOT}/85-Kien-thuc/`];
+const isPrivate = (rel) => PRIVATE_PREFIXES.some((p) => rel.startsWith(p));
 
 export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFeatures = () => null, verifyUser = null, getLibrarian = null, bootAt = Date.now(), now = Date.now }) {
   const router = express.Router();
@@ -71,10 +74,10 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
     const rel = safeRel(raw.startsWith(`${BRAIN_ROOT}/`) ? raw : `${BRAIN_ROOT}/${raw}`);
     if (!rel || !rel.endsWith(".md")) return res.status(400).json({ error: "Đường dẫn ghi chú không hợp lệ." });
     if (await blocked(req, res, rel)) return;
-    if (rel.startsWith(DOCS_PREFIX) && !(await signedIn(req))) { res.set("Cache-Control", "private, no-store"); return res.status(401).json({ error: "Cần đăng nhập để đọc tài liệu dự án." }); }
+    if (isPrivate(rel) && !(await signedIn(req))) { res.set("Cache-Control", "private, no-store"); return res.status(401).json({ error: "Cần đăng nhập để đọc tài liệu dự án." }); }
     const text = await getVault().read(rel);
     if (text == null) return res.status(404).json({ error: "Không có ghi chú này." });
-    res.set("Cache-Control", flag("brainPrivate") || rel.startsWith(DOCS_PREFIX) ? "private, no-store" : "public, max-age=60");
+    res.set("Cache-Control", flag("brainPrivate") || isPrivate(rel) ? "private, no-store" : "public, max-age=60");
     res.type("text/markdown; charset=utf-8").send(text);
   });
   router.get("/list", async (req, res) => {
@@ -82,9 +85,9 @@ export function createBrainRouter({ getScribe, getVault, getSyncer = null, getFe
     const prefix = String(req.query.prefix ?? "").replace(/\.\./g, "");
     let notes = await getVault().list(prefix);
     if (flag("brainPrivate")) notes = notes.filter((n) => !n.startsWith(QA_PREFIX));
-    else if (notes.some((n) => n.startsWith(DOCS_PREFIX))) {
+    else if (notes.some(isPrivate)) {
       res.set("Cache-Control", "private, no-store");
-      if (!(await signedIn(req))) notes = notes.filter((n) => !n.startsWith(DOCS_PREFIX));
+      if (!(await signedIn(req))) notes = notes.filter((n) => !isPrivate(n));
     } else res.set("Cache-Control", "public, max-age=60");
     res.json({ root: BRAIN_ROOT, notes: notes.slice(0, 2000) });
   });

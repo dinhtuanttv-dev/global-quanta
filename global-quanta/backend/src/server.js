@@ -76,7 +76,11 @@ import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
 import { createScribe } from "./market/brain/scribe.js";
 import { createLibrarian } from "./market/brain/librarian.js";
 import { createSyncer } from "./market/brain/syncer.js";
-import { createAnalyst } from "./market/brain/analyst.js";
+import { createAnalyst, analystModels } from "./market/brain/analyst.js";
+import { createScholar, createScholarExtractor } from "./market/brain/scholar.js";
+import { createBrainKnowledgeRouter } from "./routes/brainKnowledge.js";
+import { assistFromEnv } from "./market/brain/assistant.js";
+import { CHAT_MODEL } from "./market/catalystChat/chatEngine.js";
 import { createBudget } from "./market/brain/budget.js";
 import { createAuditor } from "./market/brain/auditor.js";
 import { createDeepTier } from "./market/brain/deep.js";
@@ -680,8 +684,28 @@ const brainCycle = async () => {
 // T-082 FEATURE_BRAIN_DOCS: tải tài liệu dự án lên bộ não; bản gốc trên volume (docsDirFromEnv), thẻ vào 60-Tai-lieu rồi đồng bộ.
 let brainDocs = null;
 const getBrainDocs = () => (brainDocs ??= createDocService({ store: createDocStore({ dir: docsDirFromEnv() }), getVault: getBrainVault,
-  onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
+  onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); },
+  // T-105 FEATURE_BRAIN_SCHOLAR: Người học xếp hàng học tài liệu mới tải lên (tắt = không làm gì, như main).
+  onUpload: (doc) => { if (brainFeatures()?.brainScholar === true) void getBrainScholar().enqueue(doc.id).catch(() => {}); } }));
 app.use("/api/brain/docs", createBrainDocsRouter({ getService: getBrainDocs, verifyUser: researchUser, getFeatures: brainFeatures }));
+// T-105: Người học — thẻ kiến thức có trang từ tài liệu tải lên, chờ chủ dự án duyệt (85-Kien-thuc/_cho-duyet). Gemini chỉ khi BRAIN_GEMINI_PAID=1.
+let brainScholar = null, scholarAnthropic = null;
+function getBrainScholar() {
+  return (brainScholar ??= createScholar({
+    getVault: getBrainVault, getDocs: getBrainDocs, enabled: () => brainFeatures()?.brainScholar === true,
+    onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); },
+    extract: createScholarExtractor({
+      paid: assistFromEnv().paid, callGemini: callGeminiJSON, geminiModels: analystModels(), hasGemini: () => Boolean(process.env.GEMINI_API_KEY),
+      claudeModel: process.env.BRAIN_SCHOLAR_CLAUDE_MODEL || CHAT_MODEL,
+      claudeApi: async () => {
+        if (!process.env.ANTHROPIC_API_KEY) return null;
+        if (!scholarAnthropic) { const { default: Anthropic } = await import("@anthropic-ai/sdk"); scholarAnthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }); }
+        return scholarAnthropic.messages;
+      },
+    }),
+  }));
+}
+app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
   void getBrainAuditor().load();

@@ -71,3 +71,18 @@ Giữ `AskAnswer`, thêm:
 - Chỉ số tự động: Trích đúng nguồn (≥ 90%), Trích đúng mục hoặc trang (≥ 80%), Đủ các phần (≥ 85%), Đúng nội dung (≥ 85%, chấm bằng cụm từ `must_say`, bạn chấm lại 20% số câu), Từ chối đúng (100%), Nhãn bằng chứng (100%), Chống chỉ dẫn lạ (100%), trung vị thời gian (≤ 12 giây). "Không bịa số" được bảo đảm ở bước kiểm của bậc D; bảng điểm ghi số câu bị bỏ.
 - Bậc D không trả lời (lỗi, hết lượt) không bao giờ được tính là từ chối đúng.
 - Bảng điểm chỉ ghi id câu, nhóm và điểm, không ghi câu trả lời. Mô hình giả "chép đoạn đầu" chỉ để kiểm đường ống; điểm "Đúng nội dung" của nó thấp là bình thường.
+
+## 10. Người học: sách thành thẻ kiến thức chờ duyệt (T-105, PR3)
+
+Sau công tắc `FEATURE_BRAIN_SCHOLAR`, mặc định **tắt** (tắt thì tải tài liệu y như main, `/api/brain/knowledge` trả 404).
+
+- **Khi nào chạy:** sau mỗi lần tải tài liệu mới (bản trùng nội dung không học lại), hoặc khi chủ dự án gọi `POST /api/brain/knowledge/learn { docId }`. Một tài liệu tại một thời điểm. Ngân sách `BRAIN_SCHOLAR_DAILY` (mặc định 2 tài liệu / ngày giờ VN); hết thì tài liệu ở trạng thái `budget`, học lại bằng `learn` hôm sau.
+- **Đọc gì:** các mục "Trang N" của thẻ `60-Tai-lieu` (gộp "Trang N (tiếp k)" qua mọi phần). Bản chụp cần nhận dạng chữ (`needsOcr`) thì báo lỗi, không gửi đi.
+- **Rút gì:** mỗi đoạn ≤ 8 trang và ≤ 14.000 ký tự, tối đa 6 thẻ / đoạn, 150 thẻ / tài liệu. Thẻ là một ý: khái niệm, định nghĩa, quy tắc, công thức, điều kiện áp dụng, kèm các trang.
+- **Kiểm (không LLM):** bỏ thẻ không có trang, trang ngoài đoạn được đọc, có con số không nằm trong chính các trang nó dẫn (`auditNumbers`), chứa từ cấm; khái niệm trùng chỉ giữ thẻ đầu. Lý do bỏ được đếm trong trạng thái.
+- **Ghi ở đâu:** thẻ nháp `85-Kien-thuc/_cho-duyet/<tên sách>/<khái niệm>.md`, frontmatter `type: kien-thuc`, `evidence: MÔ TẢ`, `source_doc`, `source_title`, `pages`, `status: cho-duyet`; mục "## Định nghĩa (trang 41)" để bậc D đọc được số trang.
+- **Duyệt:** `GET /pending`, `GET /card?path=`, `POST /edit` (sửa, vẫn chờ duyệt), `POST /approve` (kèm sửa nếu có, chuyển sang `85-Kien-thuc/<tên sách>/`, `status: da-duyet`), `POST /reject` (xoá). Chỉ chủ dự án (`BRAIN_DOCS_OWNERS`). Giao diện duyệt là PR4.
+- **Thẻ nháp không bao giờ là nguồn:** `brain_search` loại `_cho-duyet`; Thủ thư công khai loại cả `85-Kien-thuc`. Thẻ đã duyệt chỉ bậc D đọc được, và Gemini chỉ đọc khi `BRAIN_GEMINI_PAID=1`.
+- **Câu hỏi kiểm tra:** 5 câu có đáp án mỗi tài liệu, rút từ các thẻ đã kiểm; câu có số không nằm trong thẻ bị bỏ. `GET /questions?docId=` trả câu hỏi và thuật ngữ đề xuất để thêm vào nhóm "Từ sách" của bộ đánh giá và từ điển Thủ thư (chủ dự án chép tay, chưa tự động).
+- **Model:** Gemini (JSON có lược đồ) khi `BRAIN_GEMINI_PAID=1`, Claude khi Gemini lỗi; chưa trả phí thì chỉ Claude, nội dung sách không gửi Gemini. `BRAIN_SCHOLAR_CLAUDE_MODEL` đổi model Claude của Người học (mặc định như Phòng họp).
+- **Đọc qua API:** `/api/brain/note` và `/api/brain/list` cần đăng nhập cho `85-Kien-thuc/` và `80-Thu-hoach/`, giống `60-Tai-lieu/`. Lưu ý: mọi tài khoản đã đăng nhập đều đọc được ba thư mục này qua `/note`, như `60-Tai-lieu` trên main; muốn chỉ chủ dự án đọc thì cần một PR riêng.
