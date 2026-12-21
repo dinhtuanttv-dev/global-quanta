@@ -60,10 +60,10 @@ export interface FlowCenterProps {
 
 const opts = { revalidateOnFocus: false, dedupingInterval: 60_000, refreshInterval: 5 * 60_000 };
 /** Cùng khoá + fetcher + kiểu với useResearchSymbol / useResearchOverview -> dùng chung bộ đệm, không phụ thuộc công tắc "AI nghiên cứu". */
-function useResearchSym(symbol: string | null) {
+export function useResearchSym(symbol: string | null) {
   return useSWR<ResearchSymbol>(symbol ? ["research-symbol", symbol] : null, () => fetchMarketJson<ResearchSymbol>(`/api/market/research/${encodeURIComponent(symbol!)}`), opts);
 }
-function useOverview(on: boolean) {
+export function useOverview(on: boolean) {
   return useSWR<ResearchOverview>(on ? "research-overview" : null, () => fetchMarketJson<ResearchOverview>("/api/market/research/overview"), opts);
 }
 
@@ -74,7 +74,7 @@ const pctS = (x: number | null | undefined) => (!fin(x) ? "—" : `${Math.round(
 const tone = (x: number | null | undefined) => (!fin(x) || x === 0 ? "text-slate-200" : x > 0 ? "text-emerald-300" : "text-rose-300");
 const errMsg = (e: unknown) => String((e as Error)?.message ?? e);
 
-function Kpi({ label, value, sub, cls = "text-slate-200", testId }: { label: string; value: string; sub?: string; cls?: string; testId?: string }) {
+export function Kpi({ label, value, sub, cls = "text-slate-200", testId }: { label: string; value: string; sub?: string; cls?: string; testId?: string }) {
   return (
     <div className="min-w-[96px] px-2 py-1 rounded-md" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} data-testid={testId}>
       <p className="text-[11px] text-slate-400">{label}</p>
@@ -173,7 +173,7 @@ export const lastBarOf = (bars: FBar[], date: string | null | undefined) => {
 };
 const clvLabel = (c: number | null) => (c === null ? undefined : c >= 0.3 ? "đóng gần đỉnh nến" : c <= -0.3 ? "đóng gần đáy nến" : "đóng giữa nến");
 
-function SummaryView({ v, res, largeState, structure, tape, tapeState, rvol, isIndex, timeframe, v2, bars }: {
+export function SummaryView({ v, res, largeState, structure, tape, tapeState, rvol, isIndex, timeframe, v2, bars }: {
   v: VolumeAnalysis | null; res: ResearchSymbol | null; largeState: SourceState; structure: StructureView | null; tape: TapeCoverage | null; tapeState: SourceState; rvol: number | null; isIndex: boolean; timeframe: string;
   v2: boolean; bars: FBar[];
 }) {
@@ -221,7 +221,7 @@ function ZoneLine({ z, kind, side }: { z: ZoneView; kind: string; side: string }
   return <p>{kind} {z.dir === "bullish" ? "tăng" : "giảm"} {side}: {fmt(z.bottom)}–{fmt(z.top)}{z.date ? ` (gốc ${z.date})` : ""}{z.inside ? " · giá đang nằm trong vùng" : ` · cách ${fmt(z.distAtr)} ATR`} · trong vùng giá trị {pctS(z.overlapVa)}</p>;
 }
 
-function StructureSection({ s, timeframe }: { s: StructureView | null; timeframe: string }) {
+export function StructureSection({ s, timeframe }: { s: StructureView | null; timeframe: string }) {
   if (!s) return <p className="text-slate-400">Cần ≥ 20 nến hợp lệ để dựng cấu trúc.</p>;
   return (
     <div className="space-y-0.5" data-testid="flow-structure">
@@ -239,7 +239,7 @@ function StructureSection({ s, timeframe }: { s: StructureView | null; timeframe
   );
 }
 
-function TapeSection(p: FlowCenterProps & { cov: TapeCoverage | null }) {
+export function TapeSection(p: FlowCenterProps & { cov: TapeCoverage | null }) {
   if (!p.tapeLoaded) {
     return (
       <div className="space-y-1" data-testid="flow-tape-idle">
@@ -266,7 +266,7 @@ function TapeSection(p: FlowCenterProps & { cov: TapeCoverage | null }) {
   );
 }
 
-function LargeSection({ res, error, ticker, active }: { res: ResearchSymbol | null; error: unknown; ticker: string; active: boolean }) {
+export function LargeSection({ res, error, ticker, active }: { res: ResearchSymbol | null; error: unknown; ticker: string; active: boolean }) {
   const [ife, setIfe] = useState(false);
   if (error) return <p className="text-amber-300">⚠ Research {ticker}: {errMsg(error)}</p>;
   if (!res) return <p className="text-slate-400">Đang tải research…</p>;
@@ -287,7 +287,7 @@ function LargeSection({ res, error, ticker, active }: { res: ResearchSymbol | nu
   );
 }
 
-function MarketSection({ ov, error }: { ov: ResearchOverview | null; error: unknown }) {
+export function MarketSection({ ov, error }: { ov: ResearchOverview | null; error: unknown }) {
   if (error) return <p className="text-amber-300">⚠ Market Intel: {errMsg(error)}</p>;
   if (!ov) return <p className="text-slate-400">Đang tải bối cảnh thị trường…</p>;
   const c = ov.intel?.current ?? null;
@@ -302,7 +302,7 @@ function MarketSection({ ov, error }: { ov: ResearchOverview | null; error: unkn
   );
 }
 
-function EvidenceSection() {
+export function EvidenceSection() {
   return (
     <table className="w-full" data-testid="flow-evidence">
       <thead><tr className="text-slate-400 text-left"><th className="pr-2 font-normal">Chỉ báo</th><th className="pr-2 font-normal">Kết luận</th><th className="font-normal">Kết quả</th></tr></thead>

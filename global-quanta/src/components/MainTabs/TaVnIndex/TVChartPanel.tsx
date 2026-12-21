@@ -138,6 +138,7 @@ import { useTaIntraday } from "../../../hooks/useTaIntraday";
 import { useTaFlow, type ForeignDay } from "../../../hooks/useTaFlow";
 import OrderFlowPanel from "./OrderFlowPanel";
 import FlowCenter from "./flowCenter/FlowCenter";
+import FlowCenterV3 from "./flowCenter/FlowCenterV3";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { aggregateToWeekly, isIntradayTf } from "../../../lib/ta-command-center/TimeframeController";
 import { elliottMtf } from "../../../lib/quant-core/elliott/mtf";
@@ -704,6 +705,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const flowEnabled = Boolean(layerState?.orderflow || layerState?.foreign);
   // T-053 Trung tâm Dòng tiền (FEATURE_TA_FLOW_CENTER): nút "Tải dòng lệnh" trong ngăn — cờ tắt -> fcTape luôn false -> y như main.
   const { taFlowCenter, taFlowState } = useMarketFeatures();
+  const { flowCenterV3 } = useMarketFeatures(); // T-102: giữ nguyên dòng trên (hàng rào cờ FlowCenter.test); cờ v3 chỉ hiệu lực khi taFlowCenter bật
   const { flowPressure, bookRecorder, flowBand } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
@@ -1943,7 +1945,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </div>
     ),
     flow: taFlowCenter ? (
-      <FlowCenter active={fcActive} ticker={ticker} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} timeframe={timeframe} bars={currentBars}
+      flowCenterV3 === true ? <FlowCenterV3 active={fcActive} ticker={ticker} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} timeframe={timeframe} bars={currentBars} dailyBars={bars}
+        obs={fcZones.obs} fvgs={fcZones.fvgs} pressure={flowPressure}
+        book={flowPressure ? { quote: liveQuote, receivedAt: liveAt, session: liveSession ?? liveQuote?.session ?? null } : null} bookHistory={bookRecorder} band={flowBand}
+        flow={{ data: flow.data, isLoading: flow.isLoading, error: flow.error }} tapeLoaded={flowEnabled || fcTape} onLoadTape={() => setFcTapeFor(ticker)}
+        orderFlow={orderFlow} foreignNote={foreignNote} v2={taFlowState} />
+      : <FlowCenter active={fcActive} ticker={ticker} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} timeframe={timeframe} bars={currentBars}
         obs={fcZones.obs} fvgs={fcZones.fvgs} pressure={flowPressure}
         book={flowPressure ? { quote: liveQuote, receivedAt: liveAt, session: liveSession ?? liveQuote?.session ?? null } : null} bookHistory={bookRecorder} band={flowBand}
         flow={{ data: flow.data, isLoading: flow.isLoading, error: flow.error }} tapeLoaded={flowEnabled || fcTape} onLoadTape={() => setFcTapeFor(ticker)}
