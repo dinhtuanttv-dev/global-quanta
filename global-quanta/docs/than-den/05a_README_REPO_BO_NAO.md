@@ -5,7 +5,7 @@ Kho tri thức (Obsidian vault) do Gateway Global Quanta tự ghi. **Bản sao c
 
 ## Mở bằng Obsidian
 1. Clone repo này về máy.
-2. Obsidian → *Open folder as vault* → chọn thư mục `Global Quanta`.
+2. Obsidian → *Open folder as vault* → chọn **thư mục gốc của repo** (`global-quanta-brain`, chứa thư mục `Global Quanta`), không chọn thư mục con. Liên kết "Mở trong Obsidian" của Thần Đèn dùng tên kho `global-quanta-brain` và đường dẫn bắt đầu bằng `Global Quanta/`.
 3. Cài plugin cộng đồng **Obsidian Git**, đặt *Auto pull interval* 10–30 phút, **tắt auto push**.
 4. Cài **Dataview** để xem bảng trong "Elite 10 · Bàn điều khiển" (tải từ Phòng họp AI › thanh Obsidian).
 5. Ghi chú riêng để trong `Ca-nhan/` và thêm `Global Quanta/Ca-nhan/` vào `.git/info/exclude`.
