@@ -73,4 +73,15 @@ node scripts\anom-r1-validate.mjs oos C:\Users\HP\gq-data\risk-r1 ..\docs\quant-
 set ANOM_R1_OOS_APPROVED=
 ```
 
-Báo cáo ghi `data.gapMeasure`: nếu báo thiếu giá mở cửa thì xoá thư mục `bars` và tải lại bằng `risk-r1-validate.mjs fetch` (bản mới lưu cả giá mở cửa).
+## RANK-r1 (G4), dùng chung dữ liệu đã tải
+
+Duyệt prereg `21_PREREG_RANK-r1.md` trước. Pha `dev` ghi thêm `rank-r1-model.json` (hệ số đóng băng cho sổ tiến). OOS là phụ, chỉ khi chủ dự án nói "chạy OOS RANK-r1 một lần".
+
+```bat
+cd C:\Users\HP\gq-quant\global-quanta\backend
+node scripts\rank-r1-validate.mjs dev C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\rank-r1-out
+```
+
+Prompt sau đó: "Đọc rank-r1-dev-report.json, viết docs/quant-models/22_DEV_KET_QUA_RANK.md (bảng G1–G6, λ đã chọn, IC, câu thiên lệch sống sót, ghi rõ DEV chỉ mô tả). Chép nội dung rank-r1-model.json vào RANK_MODEL trong backend/src/market/quant/rankModel.js (giữ nguyên hash). Thêm dòng TASKS.md, mở PR nháp, không merge."
+
+Báo cáo ANOM-r1 ghi `data.gapMeasure`: nếu báo thiếu giá mở cửa thì xoá thư mục `bars` và tải lại bằng `risk-r1-validate.mjs fetch` (bản mới lưu cả giá mở cửa).

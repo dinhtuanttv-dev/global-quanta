@@ -695,6 +695,15 @@ router.get("/quant/anomaly", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   res.json(doc);
 }));
+// Xếp hạng mã RANK-r1 (FEATURE_QUANT_RANK): top 30, danh mục sổ tiến, cổng G1–G6 khi đủ 24 kỳ. Nhãn MÔ TẢ, không phải khuyến nghị.
+router.get("/quant/rank", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "quantRank")) return;
+  const doc = await rt.quantRank?.latest();
+  if (!doc) { res.status(503).json({ error: "Chưa có xếp hạng (dựng sau Top 20 lúc 16:10 ngày giao dịch)." }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(doc);
+}));
 router.get("/quant/model-card", handle(async (req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "quantRisk")) return;
