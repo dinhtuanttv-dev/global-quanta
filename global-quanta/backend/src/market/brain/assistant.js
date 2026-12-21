@@ -14,6 +14,7 @@ import { fold } from "./librarian.js";
 import { ASSISTANT_NO_DATA, buildAssistantSystem } from "./assistantPrompt.js";
 import { routeTabOf } from "./assistantRouteTools.js";
 import { selectTools } from "./assistantSelect.js";
+import { MEMORY_GUIDELINE } from "./assistantMemory.js";
 
 // T-114: hạn Gemini 15 → 25 giây (đo eval 21/12: 14/20 câu hết đúng 15 giây khi mô hình Gemini 3 suy nghĩ mức mặc định qua 3–5 lượt gọi công cụ);
 // mỗi lượt gửi Gemini tối đa geminiRequestMs (một lượt treo thì chuyển mô hình kế tiếp còn kịp giờ); suy nghĩ mức "low" (Gemini 3).
@@ -185,7 +186,7 @@ const withDeadline = (p, ms, ac) => {
  */
 export function createAssistantTier({ enabled = () => false, owners = () => [], tools, geminiModel = async () => null, claudeApi = async () => null,
   hasGemini = () => false, hasClaude = () => false, config = assistFromEnv(), budget = null, auditor = null, now = Date.now, log = console, rules = ASSIST,
-  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false }) {
+  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false, memory = null }) {
   const gate = budget ?? createBudget({ limits: { perUser: config.daily, global: config.daily }, now });
   const has = { gemini: hasGemini, claude: hasClaude };
   const isOwner = (u) => Boolean(u) && owners().includes(u);
@@ -197,7 +198,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
-  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = []) {
+  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = [], history = []) {
     const privateOk = provider === "claude" || config.paid;
     const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}) });
     const book = createSourceBook();
@@ -214,7 +215,9 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
       if (e?.type === "tool_call") trace.tools.push(`${e.name}@${Math.round((now() - t0) / 100) / 10}s`);
     };
     const ac = new AbortController();
-    const options = { messages: [{ role: "user", content: String(question).slice(0, 600) }], system: buildAssistantSystem({ todayVn: todayVn(), privateOk, groupGuidelines: kit.guidelines }),
+    // T-120: lịch sử hội thoại (đã kiểm, bỏ số nguồn) đứng trước câu hỏi; lời dặn nói rõ số liệu phải lấy lại trong lượt này.
+    const options = { messages: [...history, { role: "user", content: String(question).slice(0, 600) }],
+      system: buildAssistantSystem({ todayVn: todayVn(), privateOk, groupGuidelines: [...kit.guidelines, ...(history.length ? [MEMORY_GUIDELINE] : [])] }),
       tools: sel ? sel.tools : kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: rules.maxRounds };
     const run = provider === "gemini"
       ? (async () => { const m = await geminiModel(); if (!m) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChatGemini({ ...options, model: m }); })()
@@ -228,9 +231,14 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
   const available = (userId) => on() && isOwner(userId) && config.providers.some((p) => has[p]?.());
   return {
     available,
+    /** T-120: cuộc hỏi này đã có lượt trước (câu tiếp nối → điều phối thử bậc D trước). */
+    hasHistory(userId, conversationId) { try { return available(userId) && (memory?.history?.(userId, conversationId)?.length ?? 0) > 0; } catch { return false; } },
     /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
-    async run({ question, userId, journalToken = null, authorization = null, tickers = [] }) {
+    async run({ question, userId, journalToken = null, authorization = null, tickers = [], conversationId = null }) {
       if (!available(userId)) return null;
+      let history = [];
+      try { history = memory?.history?.(userId, conversationId) ?? []; } catch { history = []; }
+      const keep = (text) => { try { memory?.remember?.(userId, conversationId, question, text); } catch { /* nhớ hội thoại không được làm hỏng câu trả lời */ } };
       const providers = order(question);
       if (!providers.length) return null;
       const t0 = now();
@@ -241,7 +249,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
         let r;
         // trace (T-114): tên công cụ + giây gọi, số lượt — chỉ để bộ đánh giá in lý do; sổ QA-r1 bỏ qua trường này. Không chứa câu hỏi.
         const trace = {};
-        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : []); }
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : [], history); }
         catch (e) {
           const reason = failReasonD(e);
           auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0, trace });
@@ -250,6 +258,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
         }
         if (r.v.noData && !r.v.dropped.length) {
           auditor?.d?.({ ok: true, provider, model: r.model, sources: 0, noData: true, ms: now() - t0, trace });
+          keep(ASSISTANT_NO_DATA);
           return { text: ASSISTANT_NO_DATA, sources: [], model: r.model, provider, dropped: 0, noData: true };
         }
         const out = composeD(r.v, r.book, rules);
@@ -258,7 +267,8 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
           continue;
         }
         auditor?.d?.({ ok: true, provider, model: r.model, sources: out.sources.length, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0, trace: { ...trace, why: whyCounts(r.v.dropped) } });
-        const res = { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false, ...(r.book.usedJournal() ? { usedJournal: true } : {}) };
+        const res = { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false, ...(r.book.usedJournal() ? { usedJournal: true } : {}), ...(history.length ? { turns: history.length / 2 + 1 } : {}) };
+        keep(res.text);
         // T-109: Thu hoạch bật → Gateway giữ bản đã kiểm để chủ dự án bấm lưu (không tin chữ gửi lên từ trình duyệt).
         let answerId = null;
         try { answerId = harvest?.remember?.({ userId, question, answer: res }) ?? null; } catch { answerId = null; }

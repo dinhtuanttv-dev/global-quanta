@@ -92,6 +92,7 @@ import { createAssistantTools } from "./market/brain/assistantTools.js";
 import { createTabTools } from "./market/brain/assistantTabTools.js";
 import { createJournalTools } from "./market/brain/assistantJournalTools.js";
 import { createRouteTools } from "./market/brain/assistantRouteTools.js";
+import { createConversationMemory } from "./market/brain/assistantMemory.js";
 import { createHarvest } from "./market/brain/harvest.js";
 import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
 import { createFeedback } from "./market/brain/feedback.js";
@@ -660,6 +661,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
   harvest: getBrainHarvest(),
   // T-119 FEATURE_BRAIN_ASSIST_SELECT: mỗi câu chỉ gửi 10–15 công cụ liên quan cho mô hình.
   select: () => brainFeatures()?.brainAssistSelect === true,
+  // T-120 FEATURE_BRAIN_ASSIST_MEMORY: nhớ 10 lượt gần nhất của một cuộc hỏi (chỉ trong bộ nhớ, hết hạn 2 giờ).
+  memory: createConversationMemory({ enabled: () => brainFeatures()?.brainAssistMemory === true }),
 }));
 // T-109 FEATURE_BRAIN_HARVEST: Thu hoạch — giữ bản câu trả lời bậc D đã kiểm theo answerId để chủ dự án lưu vào 80-Thu-hoach.
 function getBrainHarvest() {
