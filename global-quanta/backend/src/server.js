@@ -93,6 +93,8 @@ import { createTabTools } from "./market/brain/assistantTabTools.js";
 import { createJournalTools } from "./market/brain/assistantJournalTools.js";
 import { createHarvest } from "./market/brain/harvest.js";
 import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
+import { createFeedback } from "./market/brain/feedback.js";
+import { createBrainFeedbackRouter } from "./routes/brainFeedback.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -652,9 +654,13 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
 }));
 // T-109 FEATURE_BRAIN_HARVEST: Thu hoạch — giữ bản câu trả lời bậc D đã kiểm theo answerId để chủ dự án lưu vào 80-Thu-hoach.
 function getBrainHarvest() {
-  return (brainHarvest ??= createHarvest({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainHarvest === true && brainFeatures()?.brainAssist === true,
+  return (brainHarvest ??= createHarvest({ getVault: () => getBrainVault(), enabled: () => (brainFeatures()?.brainHarvest === true || brainFeatures()?.brainFeedback === true) && brainFeatures()?.brainAssist === true, // T-110: Phản hồi cũng cần bản đã giữ
     onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
 }
+// T-110 FEATURE_BRAIN_FEEDBACK: Đúng / Sai cho câu bậc D, đọc bản đã giữ của Thu hoạch.
+let brainFeedback = null;
+const getBrainFeedback = () => (brainFeedback ??= createFeedback({ getVault: () => getBrainVault(), getAnswer: (id) => getBrainHarvest().get(id),
+  enabled: () => brainFeatures()?.brainFeedback === true && brainFeatures()?.brainAssist === true }));
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
@@ -726,6 +732,7 @@ function getBrainScholar() {
 }
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
+app.use("/api/brain/feedback", createBrainFeedbackRouter({ getFeedback: getBrainFeedback, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain", createBrainRouter({ getScribe: getBrainScribe, getVault: getBrainVault, getSyncer: getBrainSyncer, getFeatures: brainFeatures, verifyUser: researchUser, getLibrarian: getBrainLibrarian }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => {
   void getBrainAuditor().load();

@@ -7,7 +7,7 @@ import type { AskAnswer } from "../core/types";
 import { addTurn, settleTurn } from "../core/thread";
 import { parseMarketFeatures } from "../../../hooks/useMarketFeatures";
 
-const api = vi.hoisted(() => ({ saveHarvest: vi.fn() }));
+const api = vi.hoisted(() => ({ saveHarvest: vi.fn(), sendFeedback: vi.fn() }));
 vi.mock("../../../lib/obsidian/brainHarvestApi", () => api);
 import { ChatThread } from "./ChatThread";
 
@@ -47,5 +47,33 @@ describe("Thu hoạch", () => {
   it("công tắc brainHarvest cần brainAssist", () => {
     expect(parseMarketFeatures({ brainHarvest: true }).brainHarvest).toBe(false);
     expect(parseMarketFeatures({ brainAssist: true, brainHarvest: true }).brainHarvest).toBe(true);
+  });
+});
+
+describe("Phản hồi Đúng / Sai", () => {
+  const fb = (a: AskAnswer, feedback: boolean) => render(<ChatThread turns={turns(a)} reduced feedback={feedback} onOpen={() => {}} onPanel={() => {}} />);
+  it("tắt hoặc không có answerId: không có nút", () => {
+    expect(fb(D, false).querySelector("[data-testid=genie-feedback]")).toBeNull();
+    expect(fb({ ...D, answerId: undefined }, true).querySelector("[data-testid=genie-feedback]")).toBeNull();
+  });
+  it("Đúng gửi ngay; Sai mở ô ghi chú rồi gửi kèm ghi chú", async () => {
+    api.sendFeedback.mockResolvedValue({ ok: true, verdict: "dung", count: 1 });
+    const c = fb(D, true);
+    act(() => { c.querySelector<HTMLButtonElement>("[data-testid=genie-feedback-ok]")!.click(); });
+    await flush();
+    expect(api.sendFeedback).toHaveBeenCalledWith("a-1", "dung", undefined);
+    expect(c.querySelector("[data-testid=genie-feedback-done]")?.textContent).toContain("Đúng");
+    document.body.innerHTML = "";
+    const c2 = fb(D, true);
+    act(() => { c2.querySelector<HTMLButtonElement>("[data-testid=genie-feedback-bad]")!.click(); });
+    const input = c2.querySelector<HTMLInputElement>("[data-testid=genie-feedback-note]")!;
+    act(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!; set.call(input, "thiếu pha E"); input.dispatchEvent(new Event("input", { bubbles: true })); });
+    act(() => { c2.querySelector<HTMLButtonElement>("[data-testid=genie-feedback-send]")!.click(); });
+    await flush();
+    expect(api.sendFeedback).toHaveBeenLastCalledWith("a-1", "sai", "thiếu pha E");
+  });
+  it("công tắc brainFeedback cần brainAssist", () => {
+    expect(parseMarketFeatures({ brainFeedback: true }).brainFeedback).toBe(false);
+    expect(parseMarketFeatures({ brainAssist: true, brainFeedback: true }).brainFeedback).toBe(true);
   });
 });

@@ -58,17 +58,19 @@ export function createHarvest({ getVault, enabled = () => false, onChange = () =
       if (!enabled()) return { ok: false, error: "off" };
       sweep();
       const a = typeof answerId === "string" ? kept.get(answerId) : null;
-      if (!a) return { ok: false, error: "gone" };
+      if (!a || a.saved) return { ok: false, error: "gone" }; // lưu một lần (bản giữ lại cho Phản hồi T-110)
       if (a.userId !== userId) return { ok: false, error: "forbidden" };
       if (a.sources.some((s) => /^journal_/.test(String(s.tool ?? "")))) return { ok: false, error: "journal" };
       const t = now(), day = vnDay(t);
       const name = safeNodeName(typeof title === "string" && title.trim() ? title : a.question).slice(0, rules.titleChars) || "Thu hoạch";
       const rel = await writeUnique(`${HARVEST_DIR}/${day.slice(0, 4)}/${day.slice(5, 7)}`, `${day.slice(8, 10)}-${day.slice(5, 7)} ${name}`,
         harvestMarkdown({ title: name, question: a.question, text: a.text, sources: a.sources, model: a.model, provider: a.provider, savedAt: new Date(t).toISOString() }));
-      kept.delete(answerId);
+      a.saved = true;
       onChange("thu hoạch");
       return { ok: true, path: rel };
     },
+    /** T-110: Phản hồi đúng / sai đọc lại bản đã kiểm (không xoá). */
+    get(answerId) { sweep(); const a = typeof answerId === "string" ? kept.get(answerId) : null; return a ? { ...a, sources: [...a.sources] } : null; },
     size: () => kept.size,
   };
 }
