@@ -318,6 +318,8 @@
 .gn-src-link { display: inline-flex; align-items: center; gap: 4px; color: var(--q-text-2); text-decoration: underline; text-underline-offset: 2px; }
 .gn-src-open { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 .gn-harvest { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--q-text-3); }
+.gn-fb-note { height: 32px; min-width: 180px; flex: 1 1 180px; border-radius: 10px; padding: 0 10px; font-size: 12px; color: var(--q-text); background: var(--ta-glass-1); border: 1px solid var(--q-line-2); outline: none; }
+.gn-fb-note:focus { border-color: var(--q-line-3); }
 .gn-src-meta { color: var(--q-text-4); font-size: 11px; }
 .gn-src-vault { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gn-src-vault input { min-width: 180px; }
@@ -331,5 +333,5 @@
 .gn-know-acts .genie-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 .gn-know-edit { display: grid; gap: 6px; }
 @media (max-width: 767px) {
-  .gn-src-open, .gn-src-vault-btn, .gn-know-acts .genie-btn { min-height: 44px; }
+  .gn-src-open, .gn-src-vault-btn, .gn-know-acts .genie-btn, .gn-harvest .genie-btn, .gn-fb-note { min-height: 44px; }
 }

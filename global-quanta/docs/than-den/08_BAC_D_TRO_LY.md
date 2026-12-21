@@ -140,3 +140,14 @@ Công tắc `FEATURE_BRAIN_HARVEST` (mặc định tắt, cần `FEATURE_BRAIN_A
 - Ghi chú: `80-Thu-hoach/YYYY/MM/DD-MM ‹câu hỏi›.md` (trùng tên thêm "(2)"), frontmatter `type: thu-hoach`, `evidence: THĂM DÒ`, `asOf` ngày VN, model; các mục Câu hỏi, Trả lời, Nguồn (ghi chú có liên kết `[[…]]` Obsidian). Lưu xong gọi đồng bộ như các ghi chú khác.
 - Câu có nguồn Nhật ký (`journal_*`) không lưu (422): Nhật ký mã hoá khi lưu, còn kho và repo bộ não là chữ thường.
 - Sau khi Gateway khởi động lại, câu cũ không lưu được nữa (410): hỏi lại rồi lưu.
+
+## 15. Phản hồi Đúng / Sai (T-110, PR8)
+
+Công tắc `FEATURE_BRAIN_FEEDBACK` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST`). Tắt: không có nút, `/api/brain/feedback` trả 404.
+
+- Bật: câu bậc D có `answerId` (cùng bản Gateway giữ cho Thu hoạch §14, 2 giờ, 50 câu). Dưới câu có "Câu này: Đúng / Sai"; Sai mở ô ghi chú ngắn (tuỳ chọn, tối đa 300 ký tự).
+- `POST /api/brain/feedback { answerId, verdict: "dung" | "sai", note? }`: chỉ chủ dự án, chỉ người đã hỏi; bấm lại thì ghi đè. Lưu ở `_state/assist-feedback.json` (tối đa 500 câu) trên Railway Volume; thư mục `_state` không đồng bộ lên repo bộ não.
+- Câu có nguồn Nhật ký: chỉ lưu câu hỏi, phán quyết, tên nguồn; không lưu chữ trả lời.
+- `GET /api/brain/feedback`: tổng Đúng / Sai và 20 phản hồi gần nhất (không kèm chữ trả lời).
+- `GET /api/brain/feedback/export`: tệp JSONL cho bộ đánh giá (§9). Câu Đúng thành dòng hợp lệ (`must_cite` là nguồn đã trích, `must_section` là trang sách); câu Sai thành dòng `// SAI …` kèm ghi chú để chủ dự án điền đáp án đúng rồi bỏ `//`. Đọc lại trước khi chép vào `backend/test/fixtures/assistant-eval.jsonl` hoặc bộ đánh giá trên máy.
+- Lưu Thu hoạch xong vẫn đánh dấu được; Thu hoạch vẫn chỉ lưu một lần.
