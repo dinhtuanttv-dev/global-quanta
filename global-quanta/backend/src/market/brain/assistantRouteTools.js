@@ -1,7 +1,7 @@
 // Bộ não AI Thần đèn — sổ công cụ tự sinh cho bậc D (T-118, phương án A PR A1, FEATURE_BRAIN_ASSIST_ROUTES).
 // Bọc các đường dữ liệu CHỈ ĐỌC (GET) sẵn có của Gateway thành công cụ có mô tả và ngày dữ liệu: Wyckoff / Cycle3D, Elliott, chu kỳ, Cổng 0,
 // cấu trúc, áp lực dòng tiền, sổ lệnh theo phút, ma trận giao dịch, Top 20, RRG / bậc thang ngành, Siêu Quét, SEPA, tin, sự kiện, cổ tức,
-// chào mua công khai, nhận định CTCK, rủi ro danh mục, danh sách theo dõi, vùng mua / thời điểm mua.
+// chào mua công khai, nhận định CTCK, rủi ro danh mục, danh sách theo dõi và cảnh báo của người hỏi (công cụ elite_* sẵn có giữ nguyên).
 // Cách gọi: HTTP GET nội bộ tới chính Gateway (127.0.0.1), cùng bộ nhớ đệm và cùng cổng công tắc với tab, nên số AI đọc y như số trên tab.
 // Kết quả được rút gọn (mảng dài cắt bớt, số làm tròn, chuỗi dài cắt) trước khi gửi mô hình, có trần ký tự.
 // Công cụ riêng (danh sách theo dõi, cảnh báo, danh mục Elite của tôi) chỉ có khi được đọc nguồn riêng (privateOk) VÀ câu hỏi đến kèm
@@ -104,15 +104,6 @@ export const ROUTE_TOOLS = Object.freeze([
     description: "Lịch công bố KQKD sắp tới của các mã đang theo dõi.", params: {} },
   { name: "broker_views", path: "/api/broker-views", tab: "phan-tich-co-ban", labelVi: "Nhận định CTCK", group: "su-kien",
     description: "Nhận định gần đây của các công ty chứng khoán (mã, khuyến nghị của họ, giá mục tiêu của họ, ngày). Đây là ý kiến của bên thứ ba, không phải khuyến nghị của dự án.", params: {} },
-  // Elite
-  { name: "elite_buy_zones", path: "/api/elite/buy-zones", tab: "quyet-dinh", labelVi: "Elite · Vùng mua", group: "elite",
-    description: "Elite vùng mua: vùng giá tham chiếu của các mã (theo luật Elite), giá hiện tại nằm trong / trên / dưới vùng.", params: { tickers }, query: { tickers: "tickers" } },
-  { name: "elite_buy_timing", path: "/api/elite/buy-timing", tab: "quyet-dinh", labelVi: "Elite · Thời điểm mua", group: "elite",
-    description: "Elite thời điểm mua: trạng thái thời điểm của các mã (chờ / đủ điều kiện), lý do.", params: { tickers }, query: { tickers: "tickers" } },
-  { name: "elite_risk", path: "/api/elite/risk", tab: "quyet-dinh", labelVi: "Elite · Rủi ro", group: "elite",
-    description: "Rủi ro danh mục Elite HL: tập trung ngành, tương quan, mức sụt giảm.", params: {} },
-  { name: "elite_leadership", path: "/api/elite/leadership/:symbol", tab: "quyet-dinh", labelVi: "Elite · Dẫn dắt", group: "elite",
-    description: "Sức dẫn dắt của một mã trong ngành (Elite leadership): hạng trong ngành, so với ngành và VN-Index.", params: { symbol: sym } },
   { name: "portfolio_risk", path: "/api/market/portfolio-risk", tab: "quyet-dinh", labelVi: "Rủi ro danh mục", group: "ca-nhan",
     description: "Rủi ro của một danh sách mã: biến động, tương quan, mức sụt giảm, tập trung ngành, mã gần đáy 52 tuần.", params: { tickers }, query: { symbols: "tickers" } },
   // Cá nhân (cần đăng nhập)

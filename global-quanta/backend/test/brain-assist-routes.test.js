@@ -1,4 +1,4 @@
-// Sổ công cụ tự sinh của bậc D (T-118, phương án A PR A1, FEATURE_BRAIN_ASSIST_ROUTES): ~48 đường dữ liệu chỉ đọc của Gateway thành công cụ;
+// Sổ công cụ tự sinh của bậc D (T-118, phương án A PR A1, FEATURE_BRAIN_ASSIST_ROUTES): 44 đường dữ liệu chỉ đọc của Gateway thành công cụ;
 // tham số kiểm chặt, kết quả rút gọn có trần, công cụ riêng chỉ khi được đọc nguồn riêng và có Authorization; công tắc tắt → y như trước.
 // Dữ liệu giả lập tự viết; một test dựng máy chủ HTTP cục bộ (node:http) để kiểm lời gọi nội bộ thật.
 import test from "node:test";
@@ -25,8 +25,8 @@ function fakeFetch(table, seen = []) {
   };
 }
 
-test("Sổ: khoảng 48 công cụ, tên không trùng, mọi đường dẫn là GET /api/..., mỗi công cụ có tab và mô tả; công cụ riêng là my_*", () => {
-  assert.ok(ROUTE_TOOLS.length >= 45, `có ${ROUTE_TOOLS.length} công cụ`);
+test("Sổ: 44 công cụ, tên không trùng, mọi đường dẫn là GET /api/..., mỗi công cụ có tab và mô tả; công cụ riêng là my_*", () => {
+  assert.ok(ROUTE_TOOLS.length >= 44, `có ${ROUTE_TOOLS.length} công cụ`);
   assert.equal(new Set(ROUTE_TOOL_NAMES).size, ROUTE_TOOLS.length);
   for (const t of ROUTE_TOOLS) {
     assert.match(t.path, /^\/api\//, t.name);
@@ -34,7 +34,7 @@ test("Sổ: khoảng 48 công cụ, tên không trùng, mọi đường dẫn l�
     assert.equal(Boolean(t.private), t.name.startsWith("my_"), `${t.name}: chỉ my_* là riêng`);
     assert.ok(!/force|refresh|rebuild/.test(JSON.stringify(t.query ?? {})), `${t.name}: không có tham số ép chạy lại`);
   }
-  for (const g of ["ky-thuat", "dong-tien", "quet", "su-kien", "elite", "ca-nhan"]) assert.ok(ROUTE_TOOLS.some((t) => t.group === g), g);
+  for (const g of ["ky-thuat", "dong-tien", "quet", "su-kien", "ca-nhan"]) assert.ok(ROUTE_TOOLS.some((t) => t.group === g), g);
   assert.deepEqual(routeTabOf("cycle3d_ticker"), { tab: "phan-tich-ky-thuat", labelVi: "Kỹ thuật · Cycle3D" });
   assert.deepEqual(tabOfTool("flow_pressure"), { tab: "dong-tien", labelVi: "Dòng tiền · Áp lực" });
   assert.equal(routeTabOf("elite_ticker"), null, "công cụ cũ vẫn theo bảng cũ");
@@ -88,7 +88,7 @@ test("createRouteTools: tắt → không công cụ; bật → công cụ chung;
   assert.equal((await rt.exec("cycle3d_ticker", { symbol: "HPG" })).ok, false, "tắt → không chạy");
   on = true;
   const pub = rt.tools({ privateOk: true, hasAuth: false });
-  assert.ok(pub.length >= 44 && pub.every((t) => !t.name.startsWith("my_")));
+  assert.ok(pub.length >= 40 && pub.every((t) => !t.name.startsWith("my_")));
   assert.equal(rt.tools({ privateOk: false, hasAuth: true }).some((t) => t.name.startsWith("my_")), false, "Gemini miễn phí không thấy dữ liệu riêng");
   assert.ok(rt.tools({ privateOk: true, hasAuth: true }).some((t) => t.name === "my_watchlists"));
   assert.deepEqual(pub.find((t) => t.name === "cycle3d_ticker").input_schema.required, ["symbol"]);
@@ -145,7 +145,7 @@ test("createAssistantTools: công tắc tắt → danh sách công cụ y như k
   assert.equal(off.guidelines.includes(ROUTE_GUIDELINES), false);
   on = true;
   const k = await kit.build({ privateOk: true, authorization: "Bearer T" });
-  assert.ok(k.tools.length >= base.tools.length + 44);
+  assert.ok(k.tools.length >= base.tools.length + 40);
   assert.ok(k.tools.some((x) => x.name === "my_watchlists"));
   assert.ok(k.guidelines.includes(ROUTE_GUIDELINES));
   const r = await k.exec("alpha_top20", {});

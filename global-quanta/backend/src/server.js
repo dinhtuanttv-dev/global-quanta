@@ -646,7 +646,7 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     // T-113 FEATURE_BRAIN_SEMANTIC: tìm theo nghĩa cho brain_search của bậc D. Không có nhà cung cấp → semantic.search trả [].
     semantic: getBrainSemantic(),
     journal: createJournalTools({ getService: () => getJournalService(), enabled: () => brainFeatures()?.brainAssistJournal === true && brainFeatures()?.journal === true }),
-    // T-118 FEATURE_BRAIN_ASSIST_ROUTES: sổ ~48 đường dữ liệu chỉ đọc của chính Gateway (gọi nội bộ 127.0.0.1, cùng bộ nhớ đệm và cổng công tắc với tab).
+    // T-118 FEATURE_BRAIN_ASSIST_ROUTES: sổ 44 đường dữ liệu chỉ đọc của chính Gateway (gọi nội bộ 127.0.0.1, cùng bộ nhớ đệm và cổng công tắc với tab).
     routes: createRouteTools({ baseUrl: () => `http://127.0.0.1:${PORT}`, enabled: () => brainFeatures()?.brainAssistRoutes === true }),
   }),
   // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
