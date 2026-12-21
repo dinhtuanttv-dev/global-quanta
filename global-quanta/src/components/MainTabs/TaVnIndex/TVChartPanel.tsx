@@ -279,6 +279,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // TA-T8: ô gõ chữ đang mở (id null = chữ mới) — toạ độ màn hình của điểm neo.
   const [textEdit, setTextEdit] = useState<{ id: string | null; kind: ShapeKind; point: DomainPoint; value: string; left: number; top: number } | null>(null);
   const [shapeDraft, setShapeDraft] = useState<{ kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null>(null);
+  const [paFocus, setPaFocus] = useState<{date:string; key:string}>();
+  const paDownRef = useRef<{ x: number; y: number } | null>(null); // vị trí bấm xuống: phân biệt bấm chọn nến với kéo (pan) biểu đồ
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; point: DomainPoint | null } | null>(null);
   useEffect(() => {
     if (!ctxMenu) return;
@@ -1961,7 +1963,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     ),
     // PA5: tab "Chỉ báo" cũ (thẻ RSI / MACD / ADX + MS-GARCH) đã gỡ; giá trị đã lưu "indicators" mở Price Action (resolveDockTab).
     indicators: null,
-    priceaction: <PriceActionPanel ticker={ticker} dailyBars={bars} timeframe={timeframe} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} alerts={paAlerts} />,
+    priceaction: <PriceActionPanel ticker={ticker} dailyBars={bars} timeframe={timeframe} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} alerts={paAlerts}
+      active={paneVisible && (classic || (dockShown && dockTab === "priceaction"))}
+      focusBar={paFocus?.key === ticker + "|" + timeframe ? paFocus : undefined} />,
     // T-075: cờ timeCenter bật -> không dựng bảng Backtest (R6 + event study CHoCH); cờ tắt: nguyên vẹn như main.
     backtest: timeEnabled ? null : (<>
       <ChartSignalsValidation />
@@ -2198,10 +2202,17 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             title="Bấm vào biểu đồ rồi dùng ← → (Shift: nhanh), + −, Home, End"
             onKeyDown={onKeyDown}
             onPointerDownCapture={onSelectPointerDown}
-            onPointerDown={onPointerDown}
+            onPointerDown={(e) => { paDownRef.current = { x: e.clientX, y: e.clientY }; onPointerDown(e); }}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
+            onClick={(e) => {
+              if (activeTool || activeShape || !(classic || (dockShown && dockTab === "priceaction"))) return;
+              const down = paDownRef.current;
+              if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return; // vừa kéo biểu đồ: không coi là chọn nến
+              const point = toDomain(e as unknown as React.PointerEvent);
+              if (point) setPaFocus({date:point.date, key:ticker + "|" + timeframe});
+            }}
             onDoubleClick={(e) => {
               if (activeShape && SHAPE_SPEC[activeShape].mode === "multi") { finishShape(); return; }
               // TA-T8: bấm đúp vào chữ / dấu mũi tên -> sửa chữ ngay tại chỗ.

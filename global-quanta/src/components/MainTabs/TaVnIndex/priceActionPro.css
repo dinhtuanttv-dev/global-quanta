@@ -1,0 +1,303 @@
+/* Price Action Pro (phân hệ A–H). Chỉ dùng token QUANTA (--q-*): không gradient, không bóng sáng, không mã màu cứng; chữ ≥ 11px. */
+.pa-pro {
+  --pa-edge: var(--q-line-2);
+  --pa-soft: var(--q-text-2);
+  --pa-light: var(--q-accent);
+  color: var(--q-text);
+  font-size: 13px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  min-width: 0;
+}
+.pa-pro nav,
+.pa-pro .pa-section,
+.pa-pro .pa-card {
+  border: 1px solid var(--pa-edge);
+  border-radius: 12px;
+  background: var(--q-surface-2);
+  padding: 16px;
+}
+.pa-pro nav {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(120px, 1fr));
+  padding: 7px;
+  overflow: auto;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--q-bg);
+}
+.pa-pro .pa-section {
+  margin: 14px 0;
+  scroll-margin-top: 68px;
+}
+.pa-pro .pa-section > .pa-head {
+  font-size: 16px;
+}
+.pa-pro .pa-section > .pa-head em {
+  font: 600 12px var(--q-font-sans, system-ui);
+  display: inline-grid;
+  place-items: center;
+  margin-right: 11px;
+  width: 28px;
+  height: 28px;
+  background: var(--q-surface-3);
+  border: 1px solid var(--q-line-3);
+  border-radius: 8px;
+}
+.pa-pro .pa-stack,
+.pa-pro .pa-lab,
+.pa-pro .pa-grid {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pa-pro .pa-stack {
+  margin-top: 15px;
+}
+.pa-pro .pa-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pa-pro .pa-grid > * {
+  min-width: 0;
+}
+.pa-pro .pa-head,
+.pa-pro .pa-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.pa-pro .pa-head {
+  justify-content: space-between;
+}
+.pa-pro .pa-card {
+  overflow-wrap: anywhere;
+}
+.pa-pro .pa-card p {
+  margin: 12px 0;
+}
+.pa-pro small {
+  color: var(--pa-soft);
+  font-size: 11.5px;
+}
+.pa-pro .pa-row small,
+.pa-pro .pa-head small {
+  padding: 4px 8px;
+  border: 1px solid var(--pa-edge);
+  background: var(--q-surface-3);
+  border-radius: 7px;
+}
+.pa-pro .pa-warn {
+  color: var(--q-warn);
+}
+.pa-pro button:not([data-testid]),
+.pa-pro select,
+.pa-pro input:not([type="range"]) {
+  padding: 7px 11px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--q-text);
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--pa-edge);
+  background: var(--q-surface-2);
+  max-width: 100%;
+}
+.pa-pro button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pa-pro nav button:not([data-testid]) {
+  background: transparent;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.pa-pro nav button[aria-current]:not([data-testid]),
+.pa-pro button[aria-pressed="true"]:not([data-testid]) {
+  background: var(--q-surface-3);
+  border-color: var(--q-line-3);
+  box-shadow: inset 0 -2px var(--q-accent);
+  color: var(--q-text);
+}
+.pa-pro button:not(:disabled):hover {
+  background-color: var(--q-surface-3);
+}
+.pa-pro button:focus-visible,
+.pa-pro input:focus-visible,
+.pa-pro select:focus-visible {
+  outline: 2px solid var(--q-text);
+  outline-offset: 2px;
+}
+.pa-pro .pa-stack > [data-testid="pa-dock-zones"],
+.pa-pro [data-testid="pa-dock-study"] {
+  overflow: auto;
+}
+.pa-pro table {
+  min-width: 510px;
+}
+.pa-pro td,
+.pa-pro th {
+  padding: 5px 8px;
+  text-align: left;
+}
+.pa-pro .pa-log,
+.pa-pro [data-testid="pa-dock-patterns"] {
+  max-height: 320px;
+  overflow: auto;
+}
+.pa-pro .pa-log > .pa-row {
+  border-top: 1px solid var(--pa-edge);
+  padding: 10px 0;
+}
+.pa-pro .pa-log button {
+  margin-left: auto;
+}
+.pa-pro .pa-hist {
+  display: flex;
+  align-items: flex-end;
+  height: 68px;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.pa-pro .pa-hist i {
+  background: var(--q-text-3);
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+}
+.pa-pro .pa-lab {
+  padding: 16px;
+  border: 1px solid var(--pa-edge);
+  border-radius: 14px;
+  background: var(--q-surface-2);
+}
+.pa-pro .pa-lab:fullscreen {
+  overflow: auto;
+  align-content: center;
+  background: var(--q-bg);
+}
+.pa-pro .pa-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 24%);
+  gap: 18px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--q-line-3);
+  border-radius: 16px;
+  background: var(--q-bg);
+}
+.pa-pro .pa-twins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pa-pro .pa-twins svg,
+.pa-pro .pa-stage canvas {
+  width: 100%;
+  min-width: 0;
+  max-height: 400px;
+}
+.pa-pro .pa-stage text {
+  fill: var(--q-text);
+  font: 12px var(--q-font-mono, monospace);
+}
+.pa-pro .pa-stage canvas {
+  height: 320px;
+  color: var(--q-text-2);
+}
+.pa-pro .pa-stage aside {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+}
+/* Nến minh hoạ và đồng hồ: màu theo token (tăng / giảm theo quy ước chung của dự án) */
+.pa-pro .pa-up {
+  --c: var(--q-up);
+}
+.pa-pro .pa-down {
+  --c: var(--q-down);
+}
+.pa-pro .pa-up line,
+.pa-pro .pa-down line {
+  stroke: var(--c);
+}
+.pa-pro .pa-up rect,
+.pa-pro .pa-down rect {
+  fill: var(--c);
+  stroke: var(--c);
+}
+.pa-pro .pa-guide {
+  stroke: var(--q-text-3);
+}
+.pa-pro .pa-frame {
+  stroke: var(--q-line-3);
+}
+.pa-pro .pa-dial-track {
+  stroke: var(--q-line-3);
+}
+.pa-pro .pa-dial-arc {
+  stroke: var(--q-accent);
+}
+.pa-pro .pa-dial-tick {
+  stroke: var(--q-text-3);
+}
+.pa-pro .pa-dial {
+  position: relative;
+  width: 100%;
+  max-width: 200px;
+  margin: auto;
+}
+.pa-pro .pa-dial svg {
+  width: 100%;
+}
+.pa-pro .pa-dial > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--pa-light);
+}
+.pa-pro .pa-dial strong {
+  font-size: 26px;
+  color: var(--q-text);
+}
+.pa-pro input[type="range"] {
+  flex: 1;
+  min-width: 100px;
+  accent-color: var(--q-accent);
+}
+.pa-pro input[type="number"] {
+  width: 106px;
+}
+.pa-pro .text-slate-500 {
+  color: var(--q-text-3);
+}
+@container (max-width: 780px) {
+  .pa-pro .pa-grid,
+  .pa-pro .pa-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pa-pro .pa-section,
+  .pa-pro .pa-card,
+  .pa-pro .pa-lab,
+  .pa-pro .pa-stage {
+    padding: 10px;
+  }
+  .pa-pro .pa-twins {
+    grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  }
+  .pa-pro .pa-stage {
+    overflow-x: auto;
+  }
+  .pa-pro .pa-row {
+    gap: 6px;
+  }
+}
+@media print {
+  .pa-pro nav,
+  .pa-pro button {
+    display: none;
+  }
+}
