@@ -212,3 +212,9 @@ Chạy lại trên máy có khoá: `npm run eval:assistant -- --provider=gemini 
 - Gateway giữ 10 lượt gần nhất của mỗi cuộc hỏi trong bộ nhớ (không ghi đĩa, mất khi khởi động lại), hết hạn sau 2 giờ không hỏi, tối đa 200 cuộc.
 - Chỉ lưu câu trả lời đã kiểm của bậc D, đã bỏ số nguồn. Lượt mới vẫn phải gọi công cụ lấy số và qua bộ kiểm số; câu nhắc lại số cũ mà không có nguồn mới bị bỏ.
 - Cuộc hỏi đã có lượt trước thì câu tiếp nối đi bậc D trước, kể cả khi bậc A nhận ra ý định (vd. "thị trường").
+
+## 22. AI trả lời trước (T-121, phương án A PR A4)
+
+- Công tắc `FEATURE_BRAIN_ASSIST_FIRST` (mặc định tắt). Bật thì với chủ dự án, điều phối gọi bậc D trước mọi câu (trừ câu rỗng và điều ước thứ tư). Bậc D lỗi, hết hạn mức hoặc mọi câu bị bỏ thì đi tiếp đường cũ (bậc A, B, C).
+- Luật của chế độ này (`ASSIST_FIRST`): 8 vòng gọi công cụ, câu trả lời tới 3.000 ký tự, hạn Gemini 45 giây (biến `BRAIN_ASSIST_GEMINI_MS` vẫn ưu tiên), Claude 50 giây. Lời dặn cho phép tới 14 câu, mỗi ý một dòng.
+- Nên bật cùng A2 (bộ chọn công cụ) để lời nhắc không phình theo số công cụ.
