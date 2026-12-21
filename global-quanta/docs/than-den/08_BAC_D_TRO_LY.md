@@ -86,3 +86,15 @@ Sau công tắc `FEATURE_BRAIN_SCHOLAR`, mặc định **tắt** (tắt thì t�
 - **Câu hỏi kiểm tra:** 5 câu có đáp án mỗi tài liệu, rút từ các thẻ đã kiểm; câu có số không nằm trong thẻ bị bỏ. `GET /questions?docId=` trả câu hỏi và thuật ngữ đề xuất để thêm vào nhóm "Từ sách" của bộ đánh giá và từ điển Thủ thư (chủ dự án chép tay, chưa tự động).
 - **Model:** Gemini (JSON có lược đồ) khi `BRAIN_GEMINI_PAID=1`, Claude khi Gemini lỗi; chưa trả phí thì chỉ Claude, nội dung sách không gửi Gemini. `BRAIN_SCHOLAR_CLAUDE_MODEL` đổi model Claude của Người học (mặc định như Phòng họp).
 - **Đọc qua API:** `/api/brain/note` và `/api/brain/list` cần đăng nhập cho `85-Kien-thuc/` và `80-Thu-hoach/`, giống `60-Tai-lieu/`. Lưu ý: mọi tài khoản đã đăng nhập đều đọc được ba thư mục này qua `/note`, như `60-Tai-lieu` trên main; muốn chỉ chủ dự án đọc thì cần một PR riêng.
+
+## 11. Giao diện hỏi sách trong Thần Đèn (T-106, PR4)
+
+Chỉ đọc hai công tắc Gateway mới qua `/api/market/features`: `brainAssist` và `brainScholar` (mặc định tắt). Tắt hoặc Gateway cũ: sân khấu y như main.
+
+- **Câu trả lời bậc D** (`tier: "D"`, Chat v2): chữ hiện dần trong khoảng 1,5 giây (giảm chuyển động thì hiện ngay; trình đọc màn hình luôn nhận đủ câu), dòng chữ nhỏ "Cách trả lời: Trợ lý chủ dự án, đã đối chiếu số với nguồn" và "Bậc D · ‹model›".
+- **Nguồn hai loại**, đánh số đúng `[n]` trong câu:
+  - Ghi chú, tài liệu, thẻ sách: tên + trang ("Wyckoff VSA, trang 41"), nhãn bằng chứng, ngày dữ liệu; bấm là mở ghi chú trong Obsidian trên máy (`obsidian://open?vault=…&file=Global Quanta/…`).
+  - Dữ liệu tab: "Tab Quyết định · elite_ticker"; bấm mới mở tab (không tự dẫn đường, C6).
+  - Tên kho Obsidian đặt một lần bằng nút "Kho Obsidian: … (đổi)", lưu ở máy (`gq:genie:obsidian-vault`, mặc định `global-quanta-brain`).
+- **"Kiến thức chờ duyệt"** (nút trên đầu sân khấu khi `brainScholar` bật và đã đăng nhập): danh sách thẻ Người học (sách, trang, loại, nội dung), Duyệt, Sửa (tên khái niệm + nội dung, thẻ vẫn chờ duyệt), Bỏ (bấm hai lần). Người không phải chủ dự án thấy "Chỉ chủ dự án xem và duyệt được thẻ kiến thức."
+- Câu bậc A, B, C giữ nguyên cách hiện cũ.

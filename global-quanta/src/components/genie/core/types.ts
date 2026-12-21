@@ -26,7 +26,14 @@ export interface MoodDoc {
   state: "live" | "closed" | "offline"; inputs: { breadth: MoodInput & { advances: number | null; declines: number | null }; turbulence: MoodInput; density: MoodInput & { cutoff: string | null; deviationPct: number | null } };
 }
 export interface AskFocus { tab?: string; ticker?: string; panel?: "wishes" | "ledger" }
-export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: { id: string; labelVi: string; asOf: string | null }[]; genieState: GenieState;
+/**
+ * Nguồn của câu trả lời. Bậc D (T-103) thêm: n (số trong [n] của câu), kind "note" (ghi chú / tài liệu / thẻ sách) hoặc "tab" (dữ liệu tab),
+ * tab (tab mở được), path / heading / page / evidence (với ghi chú). Bản cũ chỉ có id, labelVi, asOf.
+ */
+export interface AskSource { id: string; labelVi: string; asOf: string | null; n?: number; kind?: "note" | "tab"; tab?: string | null; tool?: string; path?: string; heading?: string | null; page?: number | null; evidence?: string | null }
+export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: AskSource[]; genieState: GenieState;
+  /** Bậc D: model thực trả lời và số câu bước kiểm đã bỏ. */
+  model?: string | null; dropped?: number;
   /** Bậc trả lời từ Gateway (A quy tắc · B kho tri thức · B0 không đủ · C Gemini đã kiểm chứng · D trợ lý chủ dự án, T-103). Bản cũ không có. */
   tier?: "A" | "B" | "B0" | "C" | "D";
   /** Chat v2 (docs/than-den/07 §3): thẻ dữ liệu genie-card-1, chỉ có khi FEATURE_GENIE_CHAT_V2 bật. Đọc qua parseCards (core/cards.ts), không dùng thẳng. */

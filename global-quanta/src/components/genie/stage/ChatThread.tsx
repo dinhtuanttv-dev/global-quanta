@@ -7,6 +7,9 @@ import { TIER_VI, answerActions, sourcesVi, type Turn } from "../core/thread";
 import { AnswerCard } from "./AnswerCard";
 import { CompareCards } from "./CompareCards";
 import { MAX_PINS, isPinned, type TickerCard } from "../core/compare";
+import { tierModelVi } from "../core/sources";
+import { SourceList } from "./SourceList";
+import { RevealText } from "./RevealText";
 
 /** A5: ghim so sánh (C9) + gợi ý hỏi tiếp (C11). Không truyền -> như A3. */
 export interface ThreadExtras {
@@ -17,7 +20,7 @@ export interface ThreadExtras {
   onFollowUp: (q: string) => void;
 }
 
-export function ChatThread({ turns, onOpen, onPanel, extras }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras }) {
+export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras; reduced?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const last = turns[turns.length - 1];
   useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [turns.length, last?.answer, last?.error]);
@@ -25,7 +28,8 @@ export function ChatThread({ turns, onOpen, onPanel, extras }: { turns: readonly
     <section className="gn-thread" aria-label="Hội thoại với ĐĂNG" data-testid="genie-thread">
       {extras && <CompareCards pins={extras.pins} onUnpin={(t) => { const p = extras.pins.find((x) => x.ticker === t); if (p) extras.onPin(p); }} />}
       {turns.map((t) => {
-        const a = t.answer, src = a ? sourcesVi(a.sources) : null;
+        // T-106: bậc D có nguồn hai loại (danh sách đánh số) + chữ hiện dần + bậc / model bằng chữ; bậc khác y như A3.
+        const a = t.answer, d = a?.tier === "D", src = a && !d ? sourcesVi(a.sources) : null;
         return (
           <div key={t.id} className="gn-turn" data-testid="genie-turn">
             <p className="gn-q"><span className="sr-only">Bạn hỏi: </span>{t.question}</p>
@@ -33,11 +37,13 @@ export function ChatThread({ turns, onOpen, onPanel, extras }: { turns: readonly
             {t.error && <p className="gn-a" data-testid="genie-turn-error">{t.error}</p>}
             {a && (
               <div className="gn-a">
-                <p className="gn-a-text">{a.text}</p>
+                {d ? <RevealText className="gn-a-text" text={a.text} reduced={reduced} /> : <p className="gn-a-text">{a.text}</p>}
                 <p className="gn-meta">
                   {a.tier && <span data-testid="genie-turn-tier">Cách trả lời: {TIER_VI[a.tier]}</span>}
+                  {d && <span data-testid="genie-turn-model">{tierModelVi(a.tier, a.model)}</span>}
                   {src && <span>{src}</span>}
                 </p>
+                {d && <SourceList sources={a.sources} onOpen={onOpen} />}
                 {t.cards.length > 0 && <div className="gn-cards" data-count={t.cards.length}>{t.cards.map((c, i) => <AnswerCard key={`${c.kind}-${i}`} card={c}
                   tools={extras && c.kind === "ticker" ? { pinned: isPinned(extras.pins, c.ticker), pinBlockedVi: extras.pins.length >= MAX_PINS ? `Đã ghim đủ ${MAX_PINS} mã; bỏ ghim một mã trước.` : null, onPin: () => extras.onPin(c) } : undefined} />)}</div>}
                 {answerActions(a).map((x) => (
