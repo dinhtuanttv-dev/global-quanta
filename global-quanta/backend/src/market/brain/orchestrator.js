@@ -3,11 +3,14 @@
 // B4: bậc C (deep — Phân tích Gemini → Kiểm chứng → Biên tập) thử trước bậc B ở nhánh BRAIN / dẫn đường khi người hỏi đã đăng nhập (R30);
 // hỏng thì lùi về B. Chưa đăng nhập → B kèm "Đăng nhập để hỏi sâu hơn.".
 // Bậc B chỉ TRÍCH nguyên văn dòng ghi chú (số liệu không bị diễn đạt lại), nêu nhãn bằng chứng + ngày dữ liệu (R25/R27), lọc từ cấm (R17).
+// T-103 (FEATURE_BRAIN_ASSIST): bậc D cho chủ dự án (BRAIN_DOCS_OWNERS) — thử TRƯỚC bậc C/B ở mọi câu bậc A không trả lời trọn
+// (và câu hàng hoá R41); hỏng thì đi tiếp đường cũ, bậc B kèm "đang trả lời không dùng AI". Tắt / không phải chủ = y như main.
 import { hasBanned } from "../genie/askRouter.js";
 import { fold, tokenize } from "./librarian.js";
 
 export const ORCH = Object.freeze({ maxChars: 480, secondRatio: 0.6, minScore: 2.2, cCoverage: 0.34, cPassages: 8 });
 export const LOGIN_HINT = "Đăng nhập để hỏi sâu hơn.";
+export const NO_AI_HINT = "(Đang trả lời không dùng AI.)";
 /** Bậc A đã trả lời bằng số liệu — giữ nguyên. */
 const A_FINAL = new Set(["EMPTY", "WISH4", "WISHES", "LEDGER", "CASH", "MARKET", "TICKER_UNKNOWN", "HELP"]);
 /** Bậc A chỉ dẫn đường — bổ sung nội dung từ ghi chú, giữ dẫn đường. */
@@ -88,13 +91,27 @@ export function composeB(found, { prefix = "", suffix = "", maxChars = ORCH.maxC
  * Điều phối: a = câu trả lời bậc A (askRouter.answer). Trả AskAnswer (+ tier). librarian có thể null (kho chưa sẵn) → giữ A.
  * heldHl: tập mã đang ở danh mục Elite HL (bậc A đã trả lời đủ cho các mã này).
  */
-export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null }) {
+/** Câu trả lời bậc D → AskAnswer (hợp đồng cũ + model, dropped; sources thêm kind / tab / page). */
+const asD = (a, d) => ({ ...a, intent: "BRAIN", text: d.text, sources: d.sources, focus: d.sources.find((s) => s.kind === "tab" && s.tab) ? { tab: d.sources.find((s) => s.kind === "tab" && s.tab).tab } : null,
+  genieState: d.noData ? "idle" : "speaking", tier: "D", model: d.model ?? null, dropped: d.dropped ?? 0 });
+
+export async function orchestrate({ question, a, librarian, heldHl = new Set(), tickersIn = [], today, log = console, deep = null, userId = null, assist = null }) {
   const keepA = { ...a, tier: "A" };
-  if (!librarian) return keepA;
+  let dOn = false;
+  try { dOn = Boolean(assist?.available(userId)); } catch { dOn = false; }
+  if (!librarian && !dOn) return keepA;
+  let dTried = false;
+  const tryD = async () => {
+    if (!dOn || dTried) return null;
+    dTried = true;
+    return assist.run({ question, userId, tickers: tickersIn, today }).catch((e) => { log.warn?.(`[brain] bậc D: ${e.message}`); return null; });
+  };
   const f = fold(question);
   let intent = a.intent ?? "UNKNOWN";
-  // R41: hàng hoá / tiền số chưa có trong kho — không để bậc A trả lời số thị trường cho câu hỏi giá vàng.
+  // R41: hàng hoá / tiền số chưa có trong kho — không để bậc A trả lời số thị trường cho câu hỏi giá vàng (bậc D đọc được công cụ hàng hoá).
   if (NO_NOTE_TOPICS.test(f) && !tickersIn.length) {
+    const d = await tryD();
+    if (d) return asD(a, d);
     return { ...a, intent: "NO_NOTE", text: "Kho tri thức chưa có ghi chú về giá hàng hoá hay tiền số, nên tôi không trả lời để tránh đoán. Nhịp đập hàng hoá nằm ở tab Thế giới. Tôi đưa bạn tới đó.",
       sources: [], focus: { tab: "ket-noi-the-gioi" }, genieState: "idle", tier: "B0" };
   }
@@ -103,6 +120,13 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
   const why = WHY.test(f);
   // Mã đang giữ trong HL: bậc A đã đủ, trừ khi hỏi lý do hoặc tin / xúc tác / hồi cứu (R40).
   if (intent === "TICKER" && !why && !OVERRIDE_B.test(f) && tickersIn.every((t) => heldHl.has(t))) return keepA;
+  if (dOn) {
+    const d = await tryD();
+    if (d) return asD(a, d);
+    if (!librarian) return keepA;
+  }
+  // Bậc D đã thử mà hỏng → câu bậc B nói rõ không dùng AI (R29).
+  const noAi = (r) => (dTried && r.tier === "B" ? { ...r, text: `${r.text} ${NO_AI_HINT}` } : r);
   let found;
   try { found = await librarian.search(question, { k: 6, tickers: tickersIn, today }); }
   catch (e) { log.warn?.(`[brain] thủ thư: ${e.message}`); return keepA; }
@@ -136,7 +160,7 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
     }
     if (!extra) return keepA;
     const text = `${a.text} ${clip(extra.text, ORCH.maxChars - 120)}`;
-    return hasBanned(text) ? keepA : { ...a, text, sources: [...a.sources, extra.src], tier: "B" };
+    return hasBanned(text) ? keepA : noAi({ ...a, text, sources: [...a.sources, extra.src], tier: "B" });
   }
   if (intent === "SECTOR" && LEAD_SECTOR.test(f)) {
     // R42: câu hỏi tổng hợp → liệt kê từ ghi chú ngành, nói rõ phạm vi (chỉ ngành có mã HL / ứng viên trong kho).
@@ -154,7 +178,7 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
         const top = SECTOR_ORDER.find((q) => groups.get(q).length);
         const head = groups.get("Dẫn dắt").length ? "" : "Không ngành nào ở góc Dẫn dắt. ";
         const text = `Theo RRG ngành phiên ${ddmm(found.latestSession)} (bậc C, MÔ TẢ; chỉ ${latest.length} ngành có mã Elite HL hoặc ứng viên): ${head}${parts.join("; ")}. Toàn bộ RRG nằm ở tab Ngành. Tôi đưa bạn tới đó.`;
-        if (!hasBanned(text)) return { ...a, text, sources: groups.get(top).slice(0, 3).map(srcOf), tier: "B" };
+        if (!hasBanned(text)) return noAi({ ...a, text, sources: groups.get(top).slice(0, 3).map(srcOf), tier: "B" });
       }
     }
   }
@@ -174,12 +198,12 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
     const c = await tryC("Tôi đưa bạn tới đó.");
     if (c) return { ...a, text: c.text, sources: c.sources, genieState: "speaking", tier: "C" }; // giữ dẫn đường (focus) của bậc A
     const b = composeB(found, { suffix: "Tôi đưa bạn tới đó." });
-    return b ? hint({ ...a, text: b.text, sources: b.sources, tier: "B" }) : keepA;
+    return b ? noAi(hint({ ...a, text: b.text, sources: b.sources, tier: "B" })) : keepA;
   }
   const c = await tryC("");
   if (c) return { ...a, intent: "BRAIN", text: c.text, sources: c.sources, focus: FOCUS_BY_TYPE[c.passages[0]?.type]?.(c.passages[0]) ?? null, genieState: "speaking", tier: "C" };
   const b = composeB(found);
-  if (b) return hint({ ...a, intent: "BRAIN", text: b.text, sources: b.sources, focus: b.focus, genieState: "speaking", tier: "B" });
+  if (b) return noAi(hint({ ...a, intent: "BRAIN", text: b.text, sources: b.sources, focus: b.focus, genieState: "speaking", tier: "B" }));
   if (override) return keepA;
   return { ...a, text: `Tôi chưa có ghi chú nào nói về điều này nên không trả lời để tránh đoán. ${a.text}`, tier: "B0" };
 }

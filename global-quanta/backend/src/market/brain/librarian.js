@@ -7,7 +7,8 @@ export const LIBRARIAN = Object.freeze({ k1: 1.2, b: 0.75, minScore: 2.2, maxPas
 const TYPE_HINT = { "xuc-tac": "vi mo xuc tac tin tuc su kien", nganh: "nganh", ma: "ma co phieu", so: "so ket qua hieu qua", phien: "phien danh muc" };
 // 50-Phong-hop (T-077): lời văn AI của vòng nền không làm nguồn cho câu trả lời Thần Đèn (chỉ brain_search của agent Phòng họp đọc).
 // 60-Tai-lieu (T-099): tài liệu tải lên là tài liệu riêng của dự án, không làm nguồn cho Thần Đèn (chỉ brain_search đọc).
-const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/", "60-Tai-lieu/"];
+// 80-Thu-hoach, 85-Kien-thuc (T-103): ghi chú chủ lưu và thẻ kiến thức từ sách chỉ cho bậc D của chủ dự án, không vào Thần Đèn công khai.
+const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/", "60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/"];
 
 /** Bỏ dấu tiếng Việt, chữ thường (khớp askRouter.fold). */
 export const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();

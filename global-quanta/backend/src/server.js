@@ -4,7 +4,7 @@ import { createCotucStore } from "./market/cotuc/cotucStore.js";
 import { createGatewayEliteZones, createGatewayTimeline } from "./market/cotuc/gatewayTimeline.js";
 import { createCotucStoreRouter } from "./routes/cotucStore.js";
 import { createCatalystRouter, readCatalystSnapshot } from "./routes/catalysts.js";
-import { createCatalystChat } from "./market/catalystChat/chatService.js";
+import { createCatalystChat, openGeminiChatModel } from "./market/catalystChat/chatService.js";
 import { domesticEventsWithCountdown } from "./market/catalystChat/domesticEvents.js";
 import { createLedgerEvaluator, EVAL_META_KEY } from "./market/catalystLedger/ledgerEvaluator.js";
 import { createPriceReaction } from "./market/impact/priceReaction.js";
@@ -69,7 +69,7 @@ import { createGenieRouter } from "./routes/genie.js";
 import { createGenieService } from "./market/genie/genieService.js";
 import { createWishLedger } from "./market/genie/wishLedger.js";
 import { createBrainRouter } from "./routes/brain.js";
-import { createBrainDocsRouter } from "./routes/brainDocs.js";
+import { createBrainDocsRouter, ownersFromEnv } from "./routes/brainDocs.js";
 import { createDocStore, docsDirFromEnv } from "./market/brain/docs/docStore.js";
 import { createDocService } from "./market/brain/docs/docService.js";
 import { createVault, brainDirFromEnv } from "./market/brain/vault.js";
@@ -83,6 +83,8 @@ import { createDeepTier } from "./market/brain/deep.js";
 import { createQaRecorder } from "./market/brain/qaNotes.js";
 import { createHealthWatch } from "./market/brain/health.js";
 import { createBrainTool } from "./market/brain/brainTool.js";
+import { createAssistantTier } from "./market/brain/assistant.js";
+import { createAssistantTools } from "./market/brain/assistantTools.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
 import { createDbBudgetRouter, startDbBudgetPersistence } from "./routes/dbBudget.js";
@@ -606,6 +608,30 @@ const getBrainLibrarian = () => (brainLibrarian ??= createLibrarian({ getVault: 
 // T-079 FEATURE_BRAIN_TOOL: brain_search chỉ đọc cho agent Phòng họp (đọc cả 50-Phong-hop, loại 70-Hoi-dap).
 let brainTool = null;
 const getBrainTool = () => (brainTool ??= createBrainTool({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainTool === true, incremental: () => brainFeatures()?.brainIndex === true }));
+// T-103 FEATURE_BRAIN_ASSIST: bậc D của Thần Đèn cho chủ dự án (BRAIN_DOCS_OWNERS) — Gemini trước, Claude sau, công cụ chỉ đọc của mọi tab
+// + brain_search / note_read riêng (gồm tài liệu tải lên, thẻ kiến thức đã duyệt). Tắt = genie y như main.
+let brainAssist = null, assistAnthropic = null;
+const getBrainAssist = () => (brainAssist ??= createAssistantTier({
+  enabled: () => brainFeatures()?.brainAssist === true,
+  owners: () => ownersFromEnv(),
+  hasGemini: () => Boolean(process.env.GEMINI_API_KEY),
+  hasClaude: () => Boolean(process.env.ANTHROPIC_API_KEY),
+  tools: createAssistantTools({
+    sources: { macro: () => getMacroService().toolSpecs(), world: () => getWorldService().toolSpecs(), ws: () => getWsChatTools().specs(), elite: () => getEliteChatTools().specs() },
+    run: { macro: (n, a) => getMacroService().runTool(n, a), world: (n, a) => getWorldService().runTool(n, a), ws: (n, a) => getWsChatTools().run(n, a), elite: (n, a) => getEliteChatTools().run(n, a) },
+    getSnapshot: () => readCatalystSnapshot(getCotucStore()),
+    calendar: (horizonDays) => getMacroService().catalystEvents({ horizonDays }),
+    getVault: () => getBrainVault(),
+    incremental: () => brainFeatures()?.brainIndex === true,
+  }),
+  geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2 }) : null),
+  claudeApi: async () => {
+    if (!process.env.ANTHROPIC_API_KEY) return null;
+    if (!assistAnthropic) { const { default: Anthropic } = await import("@anthropic-ai/sdk"); assistAnthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }); }
+    return assistAnthropic.beta.messages;
+  },
+  auditor: getBrainAuditor(),
+}));
 // Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
@@ -617,6 +643,7 @@ const getGenieService = () => (genieService ??= createGenieService({
   librarian: getBrainLibrarian(), // B3: Thủ thư đọc kho Bộ não (kho khai báo phía trên, gọi lười)
   // B4: bậc C (Gemini miễn phí, 1 lượt/câu, chỉ người đã đăng nhập) + Giám sát QA-r1 + lưu hỏi đáp ẩn danh vào 70-Hoi-dap.
   deep: createDeepTier({ analyst: createAnalyst(), budget: createBudget(), auditor: getBrainAuditor() }),
+  assist: getBrainAssist(), // T-103: bậc D, available() = false khi công tắc tắt / không phải chủ dự án
   auditor: getBrainAuditor(),
   qa: getBrainQa(),
 }));

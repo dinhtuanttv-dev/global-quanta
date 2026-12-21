@@ -1,0 +1,231 @@
+// Bộ não Thần Đèn — bậc D (T-103, FEATURE_BRAIN_ASSIST, kế hoạch "AI chuyên biệt trong Obsidian" giai đoạn 1).
+// Chỉ cho tài khoản trong BRAIN_DOCS_OWNERS. Vòng công cụ có sẵn: Gemini (runChatGemini) trước, Claude (runChat) khi Gemini lỗi,
+// quá tải, quá giờ, hoặc mọi câu bị bước kiểm bỏ hết. Thứ tự đổi được bằng BRAIN_ASSIST_PROVIDERS. Cả hai hỏng → null (Điều phối lùi về C / B).
+// Chống bịa (R25/R26/R17): mỗi kết quả công cụ / đoạn ghi chú có số nguồn src; câu không trỏ [n] tới nguồn có thật, câu có số không truy được
+// về chính các nguồn nó trỏ tới, câu chứa từ cấm → bỏ. Câu còn lại đánh số lại [1..k] theo danh sách sources trả về.
+// BRAIN_GEMINI_PAID tắt (mặc định): Gemini không thấy nguồn riêng (60-Tai-lieu, 80-Thu-hoach, 85-Kien-thuc); câu hỏi cần sách / tài liệu /
+// nhật ký đi thẳng Claude. Không lưu câu hỏi; sổ QA-r1 chỉ đếm (kèm model đã trả lời).
+import { auditNumbers } from "../catalystChat/numberAudit.js";
+import { runChat } from "../catalystChat/chatEngine.js";
+import { runChatGemini } from "../catalystChat/geminiEngine.js";
+import { hasBanned } from "../genie/askRouter.js";
+import { createBudget } from "./budget.js";
+import { fold } from "./librarian.js";
+import { ASSISTANT_NO_DATA, buildAssistantSystem } from "./assistantPrompt.js";
+
+export const ASSIST = Object.freeze({ geminiDeadlineMs: 15_000, claudeDeadlineMs: 30_000, maxRounds: 4, maxChars: 1200, maxSources: 12, daily: 60 });
+export const ASSIST_PROVIDERS = Object.freeze(["gemini", "claude"]);
+export { ASSISTANT_NO_DATA };
+
+/** Câu hỏi cần nguồn riêng (sách, tài liệu tải lên, thẻ kiến thức, nhật ký lệnh) — đã bỏ dấu. */
+export const PRIVATE_Q = /\b(sach|tai lieu|bao cao tai len|the kien thuc|kien thuc tu|nhat ky|lenh cua toi|lenh toi|trang \d+)\b/;
+
+const ON = /^(1|true|on|yes)$/i;
+/** Cấu hình bậc D từ biến môi trường (không đọc khoá). */
+export function assistFromEnv(env = process.env) {
+  const names = String(env.BRAIN_ASSIST_PROVIDERS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => ASSIST_PROVIDERS.includes(s));
+  const n = Number(env.BRAIN_ASSIST_DAILY);
+  return {
+    providers: names.length ? [...new Set(names)] : [...ASSIST_PROVIDERS],
+    paid: ON.test(String(env.BRAIN_GEMINI_PAID ?? "").trim()),
+    daily: Number.isSafeInteger(n) && n >= 0 ? n : ASSIST.daily,
+  };
+}
+
+/** Tab mở được của một công cụ (nguồn loại "dữ liệu tab"). */
+export function tabOfTool(name) {
+  if (/^elite_/.test(name)) return { tab: "quyet-dinh", labelVi: "Quyết định" };
+  if (/^ws_commodit/.test(name) || /^world_/.test(name)) return { tab: "ket-noi-the-gioi", labelVi: "Thế giới" };
+  if (/^ws_/.test(name)) return { tab: "phan-tich-nganh", labelVi: "Ngành" };
+  if (/^(macro_|catalyst_)/.test(name)) return { tab: "phan-tich-vi-mo", labelVi: "Vĩ mô" };
+  return { tab: null, labelVi: "Dữ liệu" };
+}
+
+const ddmm = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso ?? "")) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : null);
+/** Trang của một mục: "Trang 41" (thẻ 60-Tai-lieu) hoặc "… (trang 41)" / "… (trang 41–43)" (thẻ kiến thức 85-Kien-thuc) → 41. */
+export const pageOf = (heading) => { const m = /(?:^|\()\s*[Tt]rang (\d+)/.exec(String(heading ?? "")); return m ? Number(m[1]) : null; };
+const stable = (v) => JSON.stringify(v ?? {}, Object.keys(v ?? {}).sort());
+
+/** Sổ nguồn của một lượt trả lời: mỗi đoạn ghi chú / kết quả công cụ một số src (trùng thì dùng lại). */
+export function createSourceBook() {
+  const list = [], byKey = new Map();
+  const add = (key, entry) => {
+    if (byKey.has(key)) return byKey.get(key);
+    const n = list.length + 1;
+    list.push({ n, ...entry });
+    byKey.set(key, n);
+    return n;
+  };
+  return {
+    note(h) {
+      return add(`note:${h.path}#${h.heading}`, {
+        kind: "note", id: `brain:${h.path}`, path: h.path, heading: h.heading ?? null, page: pageOf(h.heading), evidence: h.evidence ?? null, asOf: h.asOf ?? null,
+        labelVi: `${h.type === "tai-lieu" || h.type === "kien-thuc" ? "" : "Ghi chú "}${h.title}${pageOf(h.heading) ? `, trang ${pageOf(h.heading)}` : h.heading && h.heading !== "Tổng quan" ? ` › ${h.heading}` : ""}`,
+        numbers: [h.title, h.heading, h.asOf, h.text].filter(Boolean),
+      });
+    },
+    tab(name, input, r) {
+      const t = tabOfTool(name);
+      const asOf = r?.data?.asOf ?? r?.data?.date ?? r?.data?.latestSession ?? null;
+      return add(`tool:${name}:${stable(input)}`, { kind: "tab", id: `tool:${name}`, tool: name, tab: t.tab, asOf: typeof asOf === "string" ? asOf : null, labelVi: `Tab ${t.labelVi} · ${name}`, numbers: [r?.data ?? null, r?.notice ?? null] });
+    },
+    get: (n) => list[n - 1] ?? null,
+    size: () => list.length,
+  };
+}
+
+/** Bọc execTool: gắn src vào từng kết quả (brain_search / note_read: từng đoạn). */
+export function sourcedExec(exec, book) {
+  return async (name, input) => {
+    const r = await exec(name, input);
+    if (!r?.ok) return r;
+    if (Array.isArray(r.data?.hits)) return { ...r, data: { ...r.data, hits: r.data.hits.map((h) => ({ ...h, src: book.note(h) })) } };
+    return { ...r, src: book.tab(name, input, r) };
+  };
+}
+
+const MARK = /\[(\d{1,2})\]/g;
+/** Tách câu: theo dòng, rồi theo dấu kết câu; bỏ gạch đầu dòng / số thứ tự. */
+export function sentencesOf(text) {
+  return String(text ?? "").split(/\n+/).flatMap((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").split(/(?<=[.!?…](?:\s*\[\d{1,2}\])*)\s+(?=[A-ZÀ-Ỵ0-9"“(])/u))
+    .map((s) => s.trim()).filter((s) => s && !/^#+\s*$/.test(s));
+}
+
+/**
+ * Kiểm câu trả lời theo sổ nguồn. → { sentences:[{text, refs}], dropped:[{text, why}], mismatch, noData, sourcesUsed }.
+ * noData: mô hình nói đúng câu "chưa có dữ liệu" (hoặc không có câu nào khác).
+ */
+export function verifyAnswer(text, book, question = "") {
+  const kept = [], dropped = [];
+  let mismatch = 0, noData = false;
+  for (const s of sentencesOf(text)) {
+    const body = s.replace(MARK, "").replace(/\s+([.,;:!?…])/g, "$1").replace(/\s{2,}/g, " ").trim();
+    if (!body) continue;
+    if (fold(body).includes(fold(ASSISTANT_NO_DATA).replace(/\.$/, ""))) { noData = true; continue; }
+    const refs = [...new Set([...s.matchAll(MARK)].map((m) => Number(m[1])))].filter((n) => book.get(n));
+    if (!refs.length) { dropped.push({ text: body, why: "không nguồn" }); continue; }
+    if (hasBanned(body)) { dropped.push({ text: body, why: "từ cấm" }); continue; }
+    const bad = auditNumbers(body, refs.map((n) => book.get(n).numbers), question);
+    if (bad.length) { mismatch++; dropped.push({ text: body, why: `số lệch: ${bad.join(", ")}` }); continue; }
+    kept.push({ text: body, refs });
+  }
+  return { sentences: kept, dropped, mismatch, noData: noData && !kept.length };
+}
+
+/** Ghép câu đã kiểm, đánh số lại nguồn [1..k], cắt ≤ maxChars ở ranh giới câu. */
+export function composeD(v, book, { maxChars = ASSIST.maxChars, maxSources = ASSIST.maxSources } = {}) {
+  const renum = new Map(), sources = [];
+  const parts = [];
+  let used = 0;
+  for (const s of v.sentences) {
+    const refs = s.refs.filter((n) => renum.has(n) || renum.size < maxSources);
+    if (!refs.length) continue;
+    for (const n of refs) if (!renum.has(n)) { renum.set(n, renum.size + 1); const { numbers, n: _old, ...src } = book.get(n); sources.push({ ...src, n: renum.get(n) }); }
+    const marks = refs.map((n) => `[${renum.get(n)}]`).join("");
+    const end = /[.!?…]$/.exec(s.text)?.[0] ?? ".";
+    const line = `${s.text.replace(/[.!?…]+$/, "")} ${marks}${end}`;
+    if (parts.length && used + line.length + 1 > maxChars) break;
+    parts.push(line); used += line.length + 1;
+  }
+  if (!parts.length) return null;
+  const note = v.dropped.length ? ` (Đã bỏ ${v.dropped.length} câu không kiểm được.)` : "";
+  const text = `${parts.join(" ")}${note}`;
+  return hasBanned(text) ? null : { text, sources };
+}
+
+/** Lý do lỗi gọn (không chứa khoá) để quyết định chuyển nhà cung cấp và ghi sổ. */
+export function failReasonD(e) {
+  const m = String(e?.message ?? e ?? "");
+  if (e?.reason) return e.reason;
+  if (/\b429\b|quota|resource.?exhausted|rate/i.test(m) || e?.status === 429) return "quota";
+  if (/\b503\b|overloaded|high demand|unavailable/i.test(m) || e?.status === 503 || e?.status === 529) return "overloaded";
+  if (/timeout|timed out|aborted/i.test(m)) return "timeout";
+  return "error";
+}
+
+const withDeadline = (p, ms, ac) => {
+  let timer;
+  return Promise.race([p, new Promise((_, rej) => { timer = setTimeout(() => { ac.abort(); rej(Object.assign(new Error("quá giờ"), { reason: "timeout" })); }, ms); })]).finally(() => clearTimeout(timer));
+};
+
+/**
+ * deps:
+ *   enabled(): công tắc FEATURE_BRAIN_ASSIST; owners(): danh sách userId (BRAIN_DOCS_OWNERS);
+ *   tools: createAssistantTools(...) — build({ privateOk }); geminiModel(): phiên Gemini có dự phòng (null nếu chưa có khoá);
+ *   claudeApi(): client messages của Anthropic (null nếu chưa có khoá); budget, auditor; config = assistFromEnv().
+ */
+export function createAssistantTier({ enabled = () => false, owners = () => [], tools, geminiModel = async () => null, claudeApi = async () => null,
+  hasGemini = () => false, hasClaude = () => false, config = assistFromEnv(), budget = null, auditor = null, now = Date.now, log = console, rules = ASSIST,
+  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10) }) {
+  const gate = budget ?? createBudget({ limits: { perUser: config.daily, global: config.daily }, now });
+  const has = { gemini: hasGemini, claude: hasClaude };
+  const isOwner = (u) => Boolean(u) && owners().includes(u);
+  const on = () => { try { return enabled() === true; } catch { return false; } };
+
+  /** Thứ tự nhà cung cấp cho câu này (bỏ nhà chưa có khoá; Gemini chưa trả phí + câu cần nguồn riêng → bỏ Gemini). */
+  function order(question) {
+    const priv = PRIVATE_Q.test(fold(question));
+    return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
+  }
+
+  async function attempt(provider, question) {
+    const privateOk = provider === "claude" || config.paid;
+    const kit = await tools.build({ privateOk });
+    const book = createSourceBook();
+    let model = null;
+    const emit = (e) => { if (e?.type === "done") model = e.model ?? model; };
+    const ac = new AbortController();
+    const options = { messages: [{ role: "user", content: String(question).slice(0, 600) }], system: buildAssistantSystem({ todayVn: todayVn(), privateOk, groupGuidelines: kit.guidelines }),
+      tools: kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: rules.maxRounds };
+    const run = provider === "gemini"
+      ? (async () => { const m = await geminiModel(); if (!m) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChatGemini({ ...options, model: m }); })()
+      : (async () => { const api = await claudeApi(); if (!api) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChat({ ...options, api }); })();
+    const out = await withDeadline(run, provider === "gemini" ? rules.geminiDeadlineMs : rules.claudeDeadlineMs, ac);
+    const v = verifyAnswer(out.text, book, question);
+    return { v, book, model: model ?? provider };
+  }
+
+  /** Bậc D chạy được cho người hỏi này không (công tắc + chủ dự án + có ít nhất một nhà cung cấp). */
+  const available = (userId) => on() && isOwner(userId) && config.providers.some((p) => has[p]?.());
+  return {
+    available,
+    /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
+    async run({ question, userId }) {
+      if (!available(userId)) return null;
+      const providers = order(question);
+      if (!providers.length) return null;
+      const t0 = now();
+      const g = gate.take(userId);
+      if (!g.ok) { auditor?.d?.({ ok: false, reason: g.reason }); return null; }
+      for (let i = 0; i < providers.length; i++) {
+        const provider = providers[i];
+        let r;
+        try { r = await attempt(provider, question); }
+        catch (e) {
+          const reason = failReasonD(e);
+          auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0 });
+          log.warn?.(`[brain] bậc D ${provider} lỗi (${reason})${i < providers.length - 1 ? ` -> ${providers[i + 1]}` : ""}`);
+          continue;
+        }
+        if (r.v.noData && !r.v.dropped.length) {
+          auditor?.d?.({ ok: true, provider, model: r.model, sources: 0, noData: true, ms: now() - t0 });
+          return { text: ASSISTANT_NO_DATA, sources: [], model: r.model, provider, dropped: 0, noData: true };
+        }
+        const out = composeD(r.v, r.book, rules);
+        if (!out) {
+          auditor?.d?.({ ok: false, reason: `${provider}-all-dropped`, provider, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0 });
+          continue;
+        }
+        auditor?.d?.({ ok: true, provider, model: r.model, sources: out.sources.length, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0 });
+        return { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false };
+      }
+      return null;
+    },
+    status() {
+      return { enabled: on(), providers: config.providers.filter((p) => has[p]?.()), order: config.providers, geminiPaid: config.paid, owners: owners().length, budget: gate.status() };
+    },
+  };
+}
+
+/** Nguồn bậc D → nhãn ngắn kèm ngày (dùng cho giao diện cũ chỉ đọc labelVi). */
+export const sourceLabel = (s) => `${s.labelVi}${ddmm(s.asOf) ? ` (${ddmm(s.asOf)})` : ""}`;
