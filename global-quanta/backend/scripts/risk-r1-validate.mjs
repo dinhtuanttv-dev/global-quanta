@@ -8,7 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPanel } from "../src/market/quant/riskFeatures.js";
-import { PREREG, RISK_ENGINE, RISK_PREREG_HASH } from "../src/market/quant/riskDefs.js";
+import { phaseSamples, scoreDown, scoreVol, selectOnDev, verdictOf, walkForward } from "../src/market/quant/riskWalk.js";
+import { CONFIGS, PREREG, RISK_ENGINE, RISK_PREREG_HASH } from "../src/market/quant/riskDefs.js";
 
 const argv = process.argv.slice(2);
 const [phase, dataDir, outDir] = argv;
@@ -69,6 +70,12 @@ function loadData(dir) {
   return { benchBars: bench.bars, seriesOf, universe: universe.length, rejected };
 }
 
+const oosPath = outDir ? path.join(outDir, "risk-r1-oos-report.json") : null;
+if (phase === "oos") {
+  if (process.env[PREREG.phases.oos.approvalEnv] !== "1") { console.error(`OOS RISK-r1 bị KHOÁ: cần chủ dự án duyệt (${PREREG.phases.oos.approvalEnv}=1).`); process.exit(5); }
+  if (fs.existsSync(oosPath)) { console.error("OOS RISK-r1 đã chạy một lần — không chạy lại."); process.exit(2); }
+}
+
 const t0 = Date.now();
 const data = loadData(dataDir);
 const panel = buildPanel(data);
@@ -81,5 +88,28 @@ const info = {
 };
 if (phase === "panel") { console.log(JSON.stringify(info, null, 1)); console.error(`${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(0); }
 
-console.error("Pha dev / oos có ở PR 3 (riskModels.js). Bản này chỉ có fetch và panel.");
-process.exit(6);
+// DEV chỉ cần dự báo tới hết DEV; OOS chạy cả lưới (huấn luyện mở rộng đi qua DEV) rồi chấm riêng ngày OOS.
+const lastDate = phase === "dev" ? PREREG.phases.dev.lastOutcome : PREREG.phases.oos.lastForecast;
+console.error(`${info.data.tickers} mã · lịch ${info.data.from} → ${info.data.to} · ${info.samples} mẫu · walk-forward tới ${lastDate} …`);
+const W = walkForward(panel, { lastDate, onRefit: (r) => { if (r.trained) process.stderr.write("."); } });
+process.stderr.write("\n");
+const dev = phaseSamples(panel, W.fc, "dev");
+const selected = selectOnDev(dev, W.fc);
+const scored = phase === "dev" ? dev : phaseSamples(panel, W.fc, "oos");
+const vol = scoreVol(scored, W.fc, selected.V), down = scoreDown(scored, W.fc, selected.D);
+const report = {
+  ...info, phase, ranAt: new Date().toISOString(),
+  configs: CONFIGS.map((c) => c.id), nTrials: PREREG.nTrials, selected,
+  window: { from: scored[0]?.date ?? null, to: scored.at(-1)?.date ?? null, samples: scored.length },
+  refits: W.refits,
+  vol, down, verdict: verdictOf(vol, down, phase),
+  note: phase === "dev" ? "DEV: chỉ mô tả và chọn λ; không chỉnh luật theo kết quả này." : "OOS một lần RISK-r1. Không chạy lại.",
+  ms: Date.now() - t0,
+};
+fs.mkdirSync(outDir, { recursive: true });
+const out = phase === "dev" ? path.join(outDir, "risk-r1-dev-report.json") : oosPath;
+fs.writeFileSync(out, JSON.stringify(report, null, 1));
+const q = vol.qlike;
+console.error(`${phase.toUpperCase()} ${scored.length} mẫu · chọn ${selected.V} / ${selected.D} · QLIKE ${selected.V} ${q[selected.V]} | HAR ${q["V-HAR"]} | EWMA ${q["V-EWMA"]} | RV22 ${q["V-RV22"]} · bao phủ ${vol.coverage.rate} · BSS ${down.bss} [${down.bssCi}] · ECE ${down.ece} · AUC ${down.auc}`);
+console.error(report.verdict);
+console.error(`-> ${out} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
