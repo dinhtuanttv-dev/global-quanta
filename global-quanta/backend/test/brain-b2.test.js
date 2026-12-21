@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn B2 (docs/than-den/04, R23/R34/R35): tác nhân Đồng bộ đẩy kho lên repo GitHub riêng qua Git Data API.
+// Bộ não AI Thần đèn B2 (docs/than-den/04, R23/R34/R35): tác nhân Đồng bộ đẩy kho lên repo GitHub riêng qua Git Data API.
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";

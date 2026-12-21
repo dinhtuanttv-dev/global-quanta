@@ -1,4 +1,4 @@
-// T-106 (docs/than-den/08 mục 11): "Kiến thức chờ duyệt" trong Thần Đèn — thẻ Người học rút từ sách (T-105). Duyệt thì bậc D mới dùng thẻ;
+// T-106 (docs/than-den/08 mục 11): "Kiến thức chờ duyệt" trong AI Thần đèn — thẻ Người học rút từ sách (T-105). Duyệt thì bậc D mới dùng thẻ;
 // Sửa giữ thẻ ở hàng chờ; Bỏ hai bước. Chỉ chủ dự án (Gateway trả 403 cho người khác). Mọi nội dung thẻ là MÔ TẢ, không phải tín hiệu.
 import { useCallback, useEffect, useState } from "react";
 import { Check, Pencil, Trash2 } from "lucide-react";
@@ -31,7 +31,7 @@ export function KnowledgeReview() {
   };
   return (
     <section className="gn-know" aria-label="Kiến thức chờ duyệt" data-testid="genie-knowledge">
-      <p className="gn-know-head">Thẻ kiến thức Người học rút từ sách. Bạn duyệt thẻ nào thì Thần Đèn mới dùng thẻ đó (nhãn MÔ TẢ, không phải tín hiệu mua bán).</p>
+      <p className="gn-know-head">Thẻ kiến thức Người học rút từ sách. Bạn duyệt thẻ nào thì AI Thần đèn mới dùng thẻ đó (nhãn MÔ TẢ, không phải tín hiệu mua bán).</p>
       {error && <p className="gn-know-note" data-testid="genie-knowledge-error">{error}</p>}
       {note && <p className="gn-know-note" role="status" data-testid="genie-knowledge-note">{note}</p>}
       {cards === null && <p className="gn-know-note">Đang tải…</p>}

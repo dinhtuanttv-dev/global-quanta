@@ -34,7 +34,7 @@ export function CardAlert({ ticker, close, asOf, save = addGenieAlert, loggedIn 
     setStep("saving");
     const res: GenieAlertResult = await save(r.draft).catch(() => "error" as const);
     setOpen(false); setRaw("");
-    setDone(res === "server" ? { ok: true, textVi: `Đã đặt: ${r.draft.label.replace("Thần Đèn · ", "")}. Xem ở 🔔 Cảnh báo tab Kỹ thuật.` } : { ok: false, textVi: ALERT_RESULT_VI[res] });
+    setDone(res === "server" ? { ok: true, textVi: `Đã đặt: ${r.draft.label.replace(/^(AI Thần đèn|Thần Đèn) · /, "")}. Xem ở 🔔 Cảnh báo tab Kỹ thuật.` } : { ok: false, textVi: ALERT_RESULT_VI[res] });
   };
   return (
     <form className="gn-alert" onSubmit={preview} data-testid={`genie-alert-form-${ticker}`} aria-label={`Cảnh báo giá ${ticker}`}>

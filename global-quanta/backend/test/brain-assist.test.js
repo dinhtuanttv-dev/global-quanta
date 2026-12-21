@@ -1,4 +1,4 @@
-// Bậc D của Thần Đèn (T-103, FEATURE_BRAIN_ASSIST): Gemini trước, Claude sau; chỉ chủ dự án; câu lệch số / không nguồn bị bỏ;
+// Bậc D của AI Thần đèn (T-103, FEATURE_BRAIN_ASSIST): Gemini trước, Claude sau; chỉ chủ dự án; câu lệch số / không nguồn bị bỏ;
 // BRAIN_GEMINI_PAID tắt → câu cần nguồn riêng đi thẳng Claude; hết ngân sách → lùi bậc; tắt → y như main. Model giả có kịch bản, không gọi API.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -222,7 +222,7 @@ test("Điều phối: bậc D hỏng → đi tiếp đường cũ, câu bậc B 
   assert.deepEqual(await orchestrate({ question: q, a: A("UNKNOWN"), librarian: null, userId: OWNER, assist: fakeAssist(null) }), { ...A("UNKNOWN"), tier: "A" });
 });
 
-test("Thần Đèn: genieService chuyển assist + userId cho Điều phối; /health có tierD khi cấu hình, không có khi không truyền", async () => {
+test("AI Thần đèn: genieService chuyển assist + userId cho Điều phối; /health có tierD khi cấu hình, không có khi không truyền", async () => {
   const getDecision = () => ({ decision: async () => JSON.parse(JSON.stringify(FX.decision)) });
   const svc = (assist) => createGenieService({ getDecision, getTopbar: async () => null, getVnCloses: async () => [], librarian: null, assist, log: quiet });
   const calls = { n: 0 };

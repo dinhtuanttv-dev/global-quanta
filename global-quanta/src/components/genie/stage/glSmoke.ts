@@ -1,6 +1,6 @@
 // DA2 — Lớp khói WebGL (three.js, chunk riêng, chỉ tải khi mở sân khấu). Toàn bộ chuyển động hạt tính trên GPU,
 // không cập nhật CPU từng hạt: khói tự do bay lên từ miệng thông phong theo trường xoáy "curl" của một hàm thế tự viết
-// (K6: không chép shader ngoài), hạt thân tụ dần thành dáng ĐĂNG từ đuôi lên đầu theo mức thành hình. Bloom nửa độ phân giải
+// (K6: không chép shader ngoài), hạt thân tụ dần thành dáng AI Thần đèn từ đuôi lên đầu theo mức thành hình. Bloom nửa độ phân giải
 // (2 lượt mờ tách trục) cộng lên trên. Mọi màu / tốc độ / độ xoáy vẫn đến từ SmokeParams (dữ liệu thật) qua GenieScene.
 import {
   BufferAttribute, BufferGeometry, CustomBlending, AddEquation, OneFactor, SrcAlphaFactor, HalfFloatType, LinearFilter,
@@ -66,7 +66,7 @@ void main() {
   vec2 p = base + curl(base * 0.006, uClock * 0.15) * uScale * 0.4 * uSwirl * life;
   p += curl(p * 0.006 + 3.1, uClock * 0.15) * uScale * 0.22 * uSwirl * life;
   // Độ sáng chuẩn hoá theo mật độ hạt GPU (uNorm ≈ số hạt 2D / số hạt GPU) để cộng sáng không cháy trắng;
-  // khi thân đã thành hình, khói tự do lùi lại làm nền (đầu ĐĂNG không bị cột khói che).
+  // khi thân đã thành hình, khói tự do lùi lại làm nền (đầu AI Thần đèn không bị cột khói che).
   float freeA = sin(3.14159 * life) * 0.45 * uNorm * uFreeK * (1.0 - 0.6 * uFormed), freeS = 6.0 + life * 26.0;
   vA = freeA;
   float size = freeS;

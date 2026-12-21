@@ -1,4 +1,4 @@
-// T-104 — chạy bộ đánh giá bậc D của Thần Đèn trên một bản chụp kho + dữ liệu công cụ (docs/than-den/08 mục 9).
+// T-104 — chạy bộ đánh giá bậc D của AI Thần đèn trên một bản chụp kho + dữ liệu công cụ (docs/than-den/08 mục 9).
 //   npm run eval:assistant                                  mô hình giả "chép đoạn đầu" (không gọi mạng, như CI)
 //   npm run eval:assistant -- --provider=gemini --paid      Gemini thật (cần GEMINI_API_KEY trong môi trường; --paid = khoá trả phí)
 //   npm run eval:assistant -- --provider=claude             Claude thật (cần ANTHROPIC_API_KEY)

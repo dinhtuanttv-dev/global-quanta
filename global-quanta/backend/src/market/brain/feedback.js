@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — Phản hồi đúng / sai cho câu trả lời bậc D (T-110, FEATURE_BRAIN_FEEDBACK).
+// Bộ não AI Thần đèn — Phản hồi đúng / sai cho câu trả lời bậc D (T-110, FEATURE_BRAIN_FEEDBACK).
 // Chủ dự án bấm Đúng / Sai (kèm ghi chú ngắn) dưới câu bậc D → lưu vào _state/assist-feedback.json trên Railway Volume
 // (thư mục _state không đồng bộ lên repo bộ não). Câu trả lời lấy từ bản Gateway đã giữ theo answerId (harvest.get), không tin chữ gửi lên.
 // Câu có nguồn Nhật ký: chỉ lưu câu hỏi, phán quyết và tên nguồn, KHÔNG lưu chữ trả lời (chứa số của Nhật ký mã hoá).

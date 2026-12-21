@@ -1,4 +1,4 @@
-// Cảnh Thần Đèn bằng Canvas 2D (T1: không thêm thư viện 3D). Đèn dầu hoả thuỷ tinh Việt Nam (Q2) + khói dữ liệu + nhân vật KHÓI (Q3):
+// Cảnh AI Thần đèn bằng Canvas 2D (T1: không thêm thư viện 3D). Đèn dầu hoả thuỷ tinh Việt Nam (Q2) + khói dữ liệu + nhân vật KHÓI (Q3):
 // hạt khói tụ vào đám mây điểm dáng bán thân, đuôi xoáy nối vào miệng thông phong. Mọi màu/tốc độ lấy từ SmokeParams (dữ liệu thật).
 import type { GenieState } from "../core/types";
 import type { SmokeParams } from "../core/smoke";
@@ -88,7 +88,7 @@ export class GenieScene {
   setMouth(m: number) { this.mouth = Math.max(0, Math.min(1, m)); this.mouthDecay = false; }
   /** DA4: một nhịp miệng cho một từ (sự kiện ranh giới từ của giọng nói / mốc ước lượng); tự khép trong ~0,2 s. */
   pulseMouth(k = 1) { this.mouth = Math.max(this.mouth, Math.min(1, k)); this.mouthDecay = true; }
-  /** DA4: bậc câu trả lời đang nói (C = có vòng sáng thứ hai quanh ĐĂNG). */
+  /** DA4: bậc câu trả lời đang nói (C = có vòng sáng thứ hai quanh AI Thần đèn). */
   setTier(t: string | null) { this.tier = t; }
   setPoint(dir: number) { this.pointDir = Math.max(-1, Math.min(1, dir)); }
   setReduced(r: boolean) { this.reduced = r; }
@@ -98,7 +98,7 @@ export class GenieScene {
     this.layer = l;
     if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); l.setGlyphText?.(this.glyphText); }
   }
-  /** Điểm xuất phát vệt dẫn đường (bàn tay phải của ĐĂNG) theo toạ độ khung nhìn. */
+  /** Điểm xuất phát vệt dẫn đường (bàn tay phải của AI Thần đèn) theo toạ độ khung nhìn. */
   anchor(): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect(), g = this.geom();
     return { x: r.left + g.cx + g.bodyScale * 0.55, y: r.top + g.bodyCy + g.bodyScale * 0.28 };

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — tác nhân PHÂN TÍCH: tác nhân DUY NHẤT gọi Gemini (D2), 1 lượt/câu (R29).
+// Bộ não AI Thần đèn (B4) — tác nhân PHÂN TÍCH: tác nhân DUY NHẤT gọi Gemini (D2), 1 lượt/câu (R29).
 // Chỉ viết từ đoạn trích Thủ thư cấp (R25); trả claims[], mỗi claim trỏ tới đúng một đoạn [số]. Không tự kiểm số (việc của Kiểm chứng).
 // Nâng Gemini lên gói trả phí: chỉ đổi BRAIN_GEMINI_MODELS / khoá, không đụng tác nhân khác.
 import { callGeminiJSON } from "../../services/geminiClient.js";
@@ -9,7 +9,7 @@ export const analystModels = (env = process.env) =>
   String(env.BRAIN_GEMINI_MODELS ?? "gemini-flash-latest,gemini-flash-lite-latest").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
 
 export const SYSTEM_PROMPT = [
-  "Bạn là tác nhân Phân tích của trợ lý Thần Đèn (Global Quanta). Trả lời bằng tiếng Việt, ngắn gọn, trung tính.",
+  "Bạn là tác nhân Phân tích của trợ lý AI Thần đèn (Global Quanta). Trả lời bằng tiếng Việt, ngắn gọn, trung tính.",
   "QUY TẮC BẮT BUỘC:",
   "1. Chỉ dùng thông tin trong các ĐOẠN TRÍCH được đánh số [1], [2], … Không dùng kiến thức bên ngoài, không đoán, không suy ra số mới.",
   "2. Mỗi claim là MỘT câu, ghi `src` = số của đúng một đoạn chứa thông tin đó. Con số phải chép đúng như trong đoạn (giữ cách viết số kiểu Việt).",

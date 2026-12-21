@@ -14,15 +14,15 @@ import { marketUrl } from "../services/marketDataClient";
 // flowPressure (T-065, 19/12/2026, docs/dong-tien/04_SO_PHIEN.md): mục Áp lực trong Trung tâm Dòng tiền — cần cả taFlowCenter, chỉ khi Gateway báo === true.
 // bookRecorder (T-065 ĐĐ PR 6/8): lịch sử sổ lệnh theo phút cho đồng hồ áp lực sổ lệnh — chỉ khi Gateway báo === true.
 // brainDocs (T-101): nút "Tài liệu dự án" trên thanh Obsidian — tải PDF / Excel / CSV lên bộ não Gateway (FEATURE_BRAIN_DOCS).
-// brainAssist (T-103/T-106): Thần Đèn hiện nguồn hai loại (ghi chú / sách có trang mở bằng Obsidian, dữ liệu tab) cho câu trả lời bậc D.
-// brainAssistJournal (T-108): khi Nhật ký đang mở khoá, câu hỏi Thần Đèn gửi kèm mã mở khoá để bậc D đọc Nhật ký của chính người hỏi.
+// brainAssist (T-103/T-106): AI Thần đèn hiện nguồn hai loại (ghi chú / sách có trang mở bằng Obsidian, dữ liệu tab) cho câu trả lời bậc D.
+// brainAssistJournal (T-108): khi Nhật ký đang mở khoá, câu hỏi AI Thần đèn gửi kèm mã mở khoá để bậc D đọc Nhật ký của chính người hỏi.
 // brainHarvest (T-109): nút "Lưu vào Thu hoạch" dưới câu trả lời bậc D (chủ dự án).
 // brainFeedback (T-110): nút Đúng / Sai dưới câu trả lời bậc D (chủ dự án), làm bộ đánh giá lớn dần.
-// brainScholar (T-105/T-106): nút "Kiến thức chờ duyệt" trong Thần Đèn (Duyệt / Sửa / Bỏ thẻ Người học rút từ sách; chỉ chủ dự án).
+// brainScholar (T-105/T-106): nút "Kiến thức chờ duyệt" trong AI Thần đèn (Duyệt / Sửa / Bỏ thẻ Người học rút từ sách; chỉ chủ dự án).
 // brainSchema (T-080): bản xuất Obsidian dùng tên nút ngành + khoá frontmatter chung với kho bộ não Gateway, thư mục mặc định ngoài Global Quanta/.
 // flowBand (T-065 ĐĐ PR 9): dải sai số 80% trên làn Áp lực — cần flowPressure, chỉ khi Gateway báo === true.
 // timeCenter (T-075, 20/12/2026, docs/thoi-gian): tab dock "Thời gian" thay "Backtest" trong Phân tích kỹ thuật — chỉ khi Gateway báo === true.
-// genieChatV2 / genieVoice (A1, 16/12/2026, docs/than-den/07): Thần Đèn hội thoại + micro — chỉ khi Gateway báo === true; micro cần cả hai.
+// genieChatV2 / genieVoice (A1, 16/12/2026, docs/than-den/07): AI Thần đèn hội thoại + micro — chỉ khi Gateway báo === true; micro cần cả hai.
 // mtf3Space3d (T-092): tab mô phỏng 3D cấu trúc, độc lập với timeCenter và timeCenterV2.
 // flowCenterV3 (T-102): Trung tâm Dòng tiền v3 (khung A-G + bề mặt 3D); chỉ hiệu lực khi taFlowCenter bật.
 // wyckoffPanelV2 (T-098): bảng Wyckoff hợp nhất (v2 + Pro) khung chuẩn hoá, độc lập với các cờ khác.

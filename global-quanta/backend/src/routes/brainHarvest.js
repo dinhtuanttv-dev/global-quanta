@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (T-109, FEATURE_BRAIN_HARVEST) — /api/brain/harvest: lưu câu trả lời bậc D vào 80-Thu-hoach. Tắt = 404 như main.
+// Bộ não AI Thần đèn (T-109, FEATURE_BRAIN_HARVEST) — /api/brain/harvest: lưu câu trả lời bậc D vào 80-Thu-hoach. Tắt = 404 như main.
 // Chỉ chủ dự án (BRAIN_DOCS_OWNERS), và chỉ người đã hỏi câu đó.
 //   POST /save  { answerId, title? }   → 201 { path }
 import express from "express";

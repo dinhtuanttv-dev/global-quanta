@@ -1,13 +1,13 @@
-// Bộ não Thần Đèn (B3, docs/than-den/04) — tác nhân THỦ THƯ: chỉ mục BM25 trên TỪNG MỤC (## …) của ghi chú trong kho; không LLM, không mạng.
+// Bộ não AI Thần đèn (B3, docs/than-den/04) — tác nhân THỦ THƯ: chỉ mục BM25 trên TỪNG MỤC (## …) của ghi chú trong kho; không LLM, không mạng.
 // R32: ghi chú hỏi đáp (70-Hoi-dap, evidence HỎI ĐÁP) không bao giờ vào chỉ mục nguồn. Chỉ mục tự làm mới khi kho đổi (số ghi chú / lần ghi cuối).
 import { BRAIN_ROOT, EVIDENCE } from "./md.js";
 
 export const LIBRARIAN = Object.freeze({ k1: 1.2, b: 0.75, minScore: 2.2, maxPassageChars: 1600, oldSessionPenalty: 0.5, tickerBoost: 3, minCoverage: 2 / 3, staleDays: 7 });
 /** Gợi ý loại ghi chú — để câu "vĩ mô", "sự kiện", "danh mục" tìm đúng thư mục (gắn vào văn bản chỉ mục, không hiển thị). */
 const TYPE_HINT = { "xuc-tac": "vi mo xuc tac tin tuc su kien", nganh: "nganh", ma: "ma co phieu", so: "so ket qua hieu qua", phien: "phien danh muc" };
-// 50-Phong-hop (T-077): lời văn AI của vòng nền không làm nguồn cho câu trả lời Thần Đèn (chỉ brain_search của agent Phòng họp đọc).
-// 60-Tai-lieu (T-099): tài liệu tải lên là tài liệu riêng của dự án, không làm nguồn cho Thần Đèn (chỉ brain_search đọc).
-// 80-Thu-hoach, 85-Kien-thuc (T-103): ghi chú chủ lưu và thẻ kiến thức từ sách chỉ cho bậc D của chủ dự án, không vào Thần Đèn công khai.
+// 50-Phong-hop (T-077): lời văn AI của vòng nền không làm nguồn cho câu trả lời AI Thần đèn (chỉ brain_search của agent Phòng họp đọc).
+// 60-Tai-lieu (T-099): tài liệu tải lên là tài liệu riêng của dự án, không làm nguồn cho AI Thần đèn (chỉ brain_search đọc).
+// 80-Thu-hoach, 85-Kien-thuc (T-103): ghi chú chủ lưu và thẻ kiến thức từ sách chỉ cho bậc D của chủ dự án, không vào AI Thần đèn công khai.
 const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/", "60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/"];
 
 /** Bỏ dấu tiếng Việt, chữ thường (khớp askRouter.fold). */

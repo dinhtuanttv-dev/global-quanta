@@ -1,4 +1,4 @@
-// Thần Đèn hội thoại A3 (docs/than-den/07 C5, C7, R47): lượt hỏi trong bộ nhớ của sân khấu — không lưu máy, không gửi Gateway.
+// AI Thần đèn hội thoại A3 (docs/than-den/07 C5, C7, R47): lượt hỏi trong bộ nhớ của sân khấu — không lưu máy, không gửi Gateway.
 import type { AskAnswer } from "./types";
 import { parseCards, type GenieCard } from "./cards";
 import { ddmm } from "./lines";

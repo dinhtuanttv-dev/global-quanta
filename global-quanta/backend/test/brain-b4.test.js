@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn B4 (docs/than-den/04, R25–R33, QA-r1): bậc C = Phân tích (Gemini giả) → Kiểm chứng → Biên tập; ngân sách; Giám sát; lưu hỏi đáp ẩn danh.
+// Bộ não AI Thần đèn B4 (docs/than-den/04, R25–R33, QA-r1): bậc C = Phân tích (Gemini giả) → Kiểm chứng → Biên tập; ngân sách; Giám sát; lưu hỏi đáp ẩn danh.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

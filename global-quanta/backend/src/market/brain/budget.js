@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — ngân sách lượt Gemini của bậc C (R29): tối đa 1 lượt/câu (Điều phối bảo đảm), trần ngày theo tài khoản
+// Bộ não AI Thần đèn (B4) — ngân sách lượt Gemini của bậc C (R29): tối đa 1 lượt/câu (Điều phối bảo đảm), trần ngày theo tài khoản
 // và trần toàn hệ thống; ngày tính theo giờ VN. Riêng với hạn mức 40/ngày của Hỏi đáp xúc tác cũ (sẽ gỡ ở B5).
 export const BUDGET = Object.freeze({ perUser: 15, global: 150 });
 

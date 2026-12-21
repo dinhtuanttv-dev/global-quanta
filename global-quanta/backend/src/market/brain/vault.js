@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B1) — kho ghi chú trên volume Railway (R23: nguồn sự thật). Không có volume (chạy local / test) thì giữ trong bộ nhớ.
+// Bộ não AI Thần đèn (B1) — kho ghi chú trên volume Railway (R23: nguồn sự thật). Không có volume (chạy local / test) thì giữ trong bộ nhớ.
 // Ghi nguyên tử (tệp tạm + rename), CHỈ ghi khi nội dung đổi (để B2 đồng bộ Git không sinh commit rỗng). Đường dẫn bị chặn thoát thư mục.
 import fs from "node:fs/promises";
 import path from "node:path";

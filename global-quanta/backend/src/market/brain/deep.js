@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — bậc C: Thủ thư (đoạn trích) → PHÂN TÍCH (Gemini, 1 lượt) → KIỂM CHỨNG → BIÊN TẬP.
+// Bộ não AI Thần đèn (B4) — bậc C: Thủ thư (đoạn trích) → PHÂN TÍCH (Gemini, 1 lượt) → KIỂM CHỨNG → BIÊN TẬP.
 // Hỏng ở bất kỳ bước nào (hết ngân sách, 429, quá giờ, không claim nào sống sót, lệch số ở câu cuối) → trả null để Điều phối lùi về bậc B (R29).
 // Mỗi lượt thử đều được Giám sát ghi vào QA-r1.
 import { verifyClaims, finalAudit } from "./verifier.js";

@@ -1,4 +1,4 @@
-// Thần Đèn hội thoại A2 (docs/than-den/07 §3–4): thẻ genie-card-1 trên fixture prod 10/12/2026 + công tắc FEATURE_GENIE_CHAT_V2.
+// AI Thần đèn hội thoại A2 (docs/than-den/07 §3–4): thẻ genie-card-1 trên fixture prod 10/12/2026 + công tắc FEATURE_GENIE_CHAT_V2.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -91,7 +91,7 @@ test("Ghi chép: công tắc tắt → không gọi getRoom, không có 50-Phong
   assert.equal((await bad.scribe.run()).ok, true);
 });
 
-test("Thủ thư Thần Đèn không trích 50-Phong-hop (lời văn AI không làm nguồn cho AI trả lời người dùng)", async () => {
+test("Thủ thư AI Thần đèn không trích 50-Phong-hop (lời văn AI không làm nguồn cho AI trả lời người dùng)", async () => {
   const vault = createVault();
   await vault.write(fullPath("50-Phong-hop/Phòng họp 2026-12-18 VPL.md"), roomNote("VPL", record(), { withText: true }).md);
   await vault.write(fullPath("10-Ma/VPL.md"), "---\ntype: \"ma\"\nticker: \"VPL\"\nasOf: \"2026-12-18\"\n---\n\n# VPL\n\n## Phiên gần nhất 18/12/2026 (THĂM DÒ)\n- Giá đóng cửa trên MA20.\n");

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn — tác nhân NGƯỜI HỌC (T-105, FEATURE_BRAIN_SCHOLAR, kế hoạch "AI chuyên biệt trong Obsidian" giai đoạn 2, PR3).
+// Bộ não AI Thần đèn — tác nhân NGƯỜI HỌC (T-105, FEATURE_BRAIN_SCHOLAR, kế hoạch "AI chuyên biệt trong Obsidian" giai đoạn 2, PR3).
 // Sau mỗi lần tải tài liệu (hoặc khi chủ dự án bấm "Học tài liệu này"): đọc các trang của thẻ 60-Tai-lieu, chia đoạn vài trang,
 // nhờ model rút khái niệm / định nghĩa / quy tắc / công thức / điều kiện áp dụng kèm số trang → thẻ NHÁP trong 85-Kien-thuc/_cho-duyet/<sách>/.
 // Kiểm (không LLM): thẻ không có trang, trang ngoài đoạn được đọc, hoặc có con số không nằm trong chính các trang nó dẫn → bỏ.

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B1) — tác nhân GHI CHÉP: bộ dựng ghi chú THUẦN từ tài liệu Gateway đã có (không gọi mạng, không LLM).
+// Bộ não AI Thần đèn (B1) — tác nhân GHI CHÉP: bộ dựng ghi chú THUẦN từ tài liệu Gateway đã có (không gọi mạng, không LLM).
 // Mỗi hàm trả { path, md }. Đường dẫn tương đối trong thư mục BRAIN_ROOT. Quy tắc: R23 (kho Gateway là nguồn sự thật),
 // R24 (lịch sử chỉ thêm, từ tài liệu đã khoá), R27 (mọi ghi chú / khối mang nhãn bằng chứng), R28 (nhãn chế độ thị trường lệch nhau thì nêu đủ).
 import { BRAIN_ROOT, EVIDENCE, ddmmyyyy, link, note, safeNodeName, table, vnNum, vnPct } from "./md.js";
@@ -66,7 +66,7 @@ function marketBlock(decision, topbar) {
     const idx = topbar.index?.data, br = topbar.breadth?.data, lq = topbar.liquidity?.data;
     if (idx) lines.push(`- **VN-Index**: ${vnNum(idx.value, 2)} điểm (${vnPct(fin(idx.changePct) ? idx.changePct / 100 : null, 2, true)}).`);
     if (br) lines.push(`- **Độ rộng HOSE**: ${br.advances} tăng / ${br.declines} giảm / ${br.unchanged} đứng.`);
-    // Dùng đúng độ lệch thanh trên đã tính (cùng số với khói Thần Đèn, R13) — không tự tính lại.
+    // Dùng đúng độ lệch thanh trên đã tính (cùng số với khói AI Thần đèn, R13) — không tự tính lại.
     if (lq && fin(lq.deviationPct)) lines.push(`- **Thanh khoản tới ${lq.cutoff}**: ${vnPct(lq.deviationPct / 100, 1, true)} so với trung bình ${lq.n ?? 20} phiên cùng mốc.`);
     if (vt) lines.push(`- **Cấu trúc kỳ hạn VIX** (${EVIDENCE.DESCRIPTIVE}): ${vt.stateVi ?? vt.state} (VIX ${vnNum(vt.vix, 2)} / VIX3M ${vnNum(vt.vix3m, 2)}).`);
   } else lines.push(`- Thanh trên (VN-Index, độ rộng, thanh khoản, VIX) không có bản lưu cho phiên này nên không ghi.`);
@@ -93,7 +93,7 @@ export function sessionNote(decision, { topbar = null, retro = false } = {}) {
     `Tóm tắt phiên ${ddmmyyyy(date)} dựng từ tài liệu Elite đã khoá lúc ${d.builtAt ?? "—"}.${retro ? " Tài liệu dựng muộn (sau giờ mở cửa phiên kế tiếp) — chỉ dùng tham khảo (HỒI CỨU)." : ""}`,
     marketBlock(d, topbar),
     `## Danh mục Elite HL (${EVIDENCE.EXPLORATORY})\n${hl.labelVi ? `> ${hl.labelVi}\n\n` : ""}- Tiền mặt ${vnPct(hl.cash, 1)} · đầu tư ${vnPct(hl.invested, 1)}.\n- Thay đổi: thêm ${(ch.added ?? []).map((x) => link(x.ticker ?? x)).join(", ") || "không"}; bán ${(ch.exits ?? []).map((x) => link(x.ticker ?? x)).join(", ") || "không"}.\n\n${holdings}`,
-    `## Điều ước Thần Đèn (${wishes.label ?? EVIDENCE.EXPLORATORY})\n${wishes.wishes.length ? wishes.wishes.map((w) => `- ${link(w.symbol)} — ${w.thesisVi} Rủi ro: ${w.keyRiskVi}`).join("\n") : `- Không có điều ước: ${wishes.reasonVi ?? "—"}`}`,
+    `## Điều ước AI Thần đèn (${wishes.label ?? EVIDENCE.EXPLORATORY})\n${wishes.wishes.length ? wishes.wishes.map((w) => `- ${link(w.symbol)} — ${w.thesisVi} Rủi ro: ${w.keyRiskVi}`).join("\n") : `- Không có điều ước: ${wishes.reasonVi ?? "—"}`}`,
     cands.length ? `## Ứng viên tiếp theo của Elite 10 (dòng tiền, ${EVIDENCE.EXPLORATORY})\nĐây là danh sách chờ của danh mục Elite 10 — một hệ khác Elite HL, hạng theo Điểm Elite; một mã có thể vừa ở Elite HL vừa ở danh sách này.\n${cands.map((c) => `- ${link(c.ticker)} · hạng Elite ${c.rank ?? "—"} · ${sectorName(c.sectorKey) ?? "—"}`).join("\n")}` : null,
     ls ? `## Sổ theo dõi tiến Elite HL (${EVIDENCE.EXPLORATORY})\n- T+5: ${ls.n} lần chấm, vượt VN-Index trung bình ${vnPct(ls.meanExcess, 2, true)}, tỷ lệ thắng ${vnPct(ls.hitRate, 1)}. Mẫu còn nhỏ — xem ${link("Elite HL")}.` : null,
     `Xem thêm: ${link("Xúc tác " + date)}`,
@@ -193,7 +193,7 @@ export function wishLedgerNote(doc) {
     type: "so", ledger: "WISH-r1", asOf: doc.updatedAt ?? null, verdict: s.verdict, evidence: ev, source: "/api/genie/ledger", generator: BRAIN_GENERATOR, tags: ["so", "than-den"],
   }, [
     `# WISH-r1`,
-    `Sổ điều ước Thần Đèn (prereg 10/12/2026, docs/than-den/03). ${s.labelVi}`,
+    `Sổ điều ước AI Thần đèn (prereg 10/12/2026, docs/than-den/03). ${s.labelVi}`,
     hz(s, false) || null,
     sc ? `## Lịch dự kiến (ước tính)\n- Đủ ${sc.show.need} mẫu T+20 khoảng ${ddmmyyyy(sc.show.scoredOn)}; đủ ${sc.verdict.need} mẫu (phán quyết) khoảng ${ddmmyyyy(sc.verdict.scoredOn)}. ${sc.noteVi}` : null,
     rt ? `## Hồi cứu WISH-r1h (${EVIDENCE.RETRO} — không dùng cho phán quyết)\n${rt.summary.labelVi}\n${hz(rt.summary, true)}` : null,

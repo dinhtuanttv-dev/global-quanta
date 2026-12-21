@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B2) — tác nhân Đồng bộ: đẩy kho lên repo GitHub riêng để mở bằng Obsidian (D1).
+// Bộ não AI Thần đèn (B2) — tác nhân Đồng bộ: đẩy kho lên repo GitHub riêng để mở bằng Obsidian (D1).
 // R23: chiều MỘT chiều Gateway → repo; không bao giờ đọc ngược nội dung từ repo.
 // R34: token fine-grained chỉ một repo (Contents: write) trong biến BRAIN_GIT_TOKEN — không in, không ghi log, không trả qua API.
 // R35: một commit mỗi lô, chỉ khi có ghi chú đổi. Dùng GitHub Git Data API (không cần git trong container).

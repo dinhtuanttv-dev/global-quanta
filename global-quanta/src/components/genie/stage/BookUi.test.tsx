@@ -1,4 +1,4 @@
-// T-106 (docs/than-den/08 mục 11): giao diện hỏi sách trong Thần Đèn — nguồn hai loại của bậc D (Obsidian / tab), chữ hiện dần, bậc + model,
+// T-106 (docs/than-den/08 mục 11): giao diện hỏi sách trong AI Thần đèn — nguồn hai loại của bậc D (Obsidian / tab), chữ hiện dần, bậc + model,
 // "Kiến thức chờ duyệt" (Duyệt / Sửa / Bỏ hai bước, 403 cho người không phải chủ). Bậc khác và cờ tắt y như cũ.
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";

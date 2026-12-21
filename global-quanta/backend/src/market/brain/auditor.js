@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — tác nhân GIÁM SÁT: sổ chất lượng hỏi đáp QA-r1 (docs/than-den/04 mục 7). Đo chất lượng trả lời, KHÔNG phải tín hiệu thị trường.
+// Bộ não AI Thần đèn (B4) — tác nhân GIÁM SÁT: sổ chất lượng hỏi đáp QA-r1 (docs/than-den/04 mục 7). Đo chất lượng trả lời, KHÔNG phải tín hiệu thị trường.
 // Không ghi câu hỏi, không danh tính — chỉ đếm. Bậc C trượt ngưỡng 3 ngày liên tiếp (ngày có ≥ minAttempts lượt) → tự tắt bậc C, báo ở /api/genie/health.
 import { vnDate } from "./budget.js";
 

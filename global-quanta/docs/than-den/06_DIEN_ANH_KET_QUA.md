@@ -1,4 +1,4 @@
-# 06 — Thần Đèn chuẩn điện ảnh: kết quả, kiến trúc, cách kiểm
+# 06 — AI Thần đèn chuẩn điện ảnh: kết quả, kiến trúc, cách kiểm
 
 > Ngày 11/12/2026. Văn bản này tổng kết DA1–DA6 theo phương án [05](05_DIEN_ANH_PHUONG_AN.md).
 > Mọi PR chỉ đổi frontend (`src/components/genie/**`), không cần `railway up`. Mọi tính năng cũ được giữ (K1).
@@ -9,9 +9,9 @@
 |---|---|---|
 | #529 DA0 | Phương án 05 + chốt Q1–Q6 | 9f94ed24 |
 | #530 DA1 | Dải đen điện ảnh, phụ đề hiện từng chữ + credit nguồn, đồng hồ cung "Khói nói gì?", số đổi mượt, kính lỏng (Chromium), đèn nổi có mực dầu = tiền mặt | 4d60200c |
-| #531 DA2 | Khói WebGL (three.js r187, chunk riêng): hạt GPU, xoáy curl tự viết, hạt tụ thành dáng ĐĂNG từ đuôi lên đầu, bloom nửa độ phân giải; Canvas 2D làm dự phòng | d836faf8 |
+| #531 DA2 | Khói WebGL (three.js r187, chunk riêng): hạt GPU, xoáy curl tự viết, hạt tụ thành dáng AI Thần đèn từ đuôi lên đầu, bloom nửa độ phân giải; Canvas 2D làm dự phòng | d836faf8 |
 | #532 DA3 | Director (shot theo trạng thái + nghi thức phiên), máy quay dolly / parallax, 7 bảng ánh sáng phiên, đèn 3D (kính fresnel, đồng thau, dầu có mặt thoáng = tiền mặt), tia sáng, bụi sáng có độ sâu trường ảnh, hạt phim, vignette | 75ce4c4e |
-| #533 DA4 | Vệt khói dẫn đường (lưu ảnh) từ tay ĐĂNG tới tab, thẻ ước biến hình thành dòng mã ở Siêu Quét, miệng nhấp theo từng từ, vòng sáng bậc C | b1f206f5 |
+| #533 DA4 | Vệt khói dẫn đường (lưu ảnh) từ tay AI Thần đèn tới tab, thẻ ước biến hình thành dòng mã ở Siêu Quét, miệng nhấp theo từng từ, vòng sáng bậc C | b1f206f5 |
 | #534 DA5 | Khói chữ số (kính lúp quanh con trỏ hiện ký tự thật: giá đóng cửa điều ước + tiền mặt), âm thanh nền WebAudio tự tổng hợp, nút riêng, **mặc định tắt** | aaf60c60 |
 | DA6 | Bẫy tiêu điểm hộp thoại (Tab không lọt ra trang sau), độ sáng / cỡ hạt chuẩn hoá theo mật độ (màn nhỏ không cháy trắng, giảm hoạt ảnh không thưa), tài liệu này | — |
 
@@ -28,7 +28,7 @@ GenieStage (chunk ~18,8 KB gzip) ── máy trạng thái giữ nguyên; phụ 
    ├─ stage/scene.ts     cảnh Canvas 2D: đèn 2D / lửa / mặt / ngọc / dải chữ / scanline; chạy Director; máy quay = transform CSS .gn-camera
    ├─ stage/fx.ts        vệt dẫn đường, biến hình thẻ, nhịp từ, bẫy tiêu điểm
    └─ import("./glSmoke") (chunk ~137 KB gzip, chỉ tải khi mở sân khấu)
-        ├─ glSmoke.ts    hạt GPU + dáng ĐĂNG + bloom + khói chữ số
+        ├─ glSmoke.ts    hạt GPU + dáng AI Thần đèn + bloom + khói chữ số
         └─ glCine.ts     đèn 3D, tia sáng + hạt phim, bụi sáng
 ```
 
@@ -74,9 +74,9 @@ Mất ngữ cảnh GPU, lỗi tải chunk hoặc không có WebGL thì cảnh t�
    - dải đen trượt vào;
    - máy quay lùi chậm;
    - tia sáng bùng;
-   - khói cuộn lên rồi tụ thành ĐĂNG.
+   - khói cuộn lên rồi tụ thành AI Thần đèn.
 2. Rê chuột lên thân. Khói xếp thành chữ số: giá các mã điều ước · TIỀN MẶT x%.
-3. Hỏi "ngành nào đang dẫn". Vệt khói bay từ tay ĐĂNG tới tab Ngành.
+3. Hỏi "ngành nào đang dẫn". Vệt khói bay từ tay AI Thần đèn tới tab Ngành.
 4. "Xem phân tích" trên thẻ ước. Tấm kính tên mã bay về dòng mã ở Siêu Quét.
 5. Nút loa (giọng nói) bật thì miệng nhấp theo từng từ. Nút sóng âm (âm thanh nền) bật thì có tiếng ù nhẹ, gió khi triệu hồi.
 6. Nút "Tắt hoạt ảnh". Cảnh đứng yên, đầy đủ thông tin.

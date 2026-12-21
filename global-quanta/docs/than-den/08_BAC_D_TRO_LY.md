@@ -1,4 +1,4 @@
-# Bậc D của Thần Đèn: trợ lý chuyên biệt cho chủ dự án (T-103)
+# Bậc D của AI Thần đèn: trợ lý chuyên biệt cho chủ dự án (T-103)
 
 Giai đoạn 1, PR1 của kế hoạch "AI chuyên biệt trong Obsidian" (21/12/2026). Mọi thứ nằm sau công tắc `FEATURE_BRAIN_ASSIST`, mặc định **tắt**. Tắt thì `/api/genie/ask` y như main.
 
@@ -22,7 +22,7 @@ Giai đoạn 1, PR1 của kế hoạch "AI chuyên biệt trong Obsidian" (21/12
 - `BRAIN_GEMINI_PAID` mặc định **tắt**. Khi tắt, Gemini không thấy nguồn riêng (cả `brain_search` lẫn `note_read`), và câu hỏi về sách, tài liệu, nhật ký đi thẳng Claude.
 - Đặt `BRAIN_GEMINI_PAID=1` khi khoá Gemini của dự án là gói trả phí (điều khoản Gemini API: gói miễn phí dùng nội dung gửi lên để cải thiện sản phẩm).
 - Thẻ trong `85-Kien-thuc/_cho-duyet/` (chưa duyệt) không bao giờ là nguồn, kể cả với Claude.
-- Thần Đèn công khai (Thủ thư bậc B, C) không đọc `80-Thu-hoach` và `85-Kien-thuc`.
+- AI Thần đèn công khai (Thủ thư bậc B, C) không đọc `80-Thu-hoach` và `85-Kien-thuc`.
 
 ## 4. Công cụ (chỉ đọc)
 
@@ -87,7 +87,7 @@ Sau công tắc `FEATURE_BRAIN_SCHOLAR`, mặc định **tắt** (tắt thì t�
 - **Model:** Gemini (JSON có lược đồ) khi `BRAIN_GEMINI_PAID=1`, Claude khi Gemini lỗi; chưa trả phí thì chỉ Claude, nội dung sách không gửi Gemini. `BRAIN_SCHOLAR_CLAUDE_MODEL` đổi model Claude của Người học (mặc định như Phòng họp).
 - **Đọc qua API:** `/api/brain/note` và `/api/brain/list` cần đăng nhập cho `85-Kien-thuc/` và `80-Thu-hoach/`, giống `60-Tai-lieu/`. Lưu ý: mọi tài khoản đã đăng nhập đều đọc được ba thư mục này qua `/note`, như `60-Tai-lieu` trên main; muốn chỉ chủ dự án đọc thì cần một PR riêng.
 
-## 11. Giao diện hỏi sách trong Thần Đèn (T-106, PR4)
+## 11. Giao diện hỏi sách trong AI Thần đèn (T-106, PR4)
 
 Chỉ đọc hai công tắc Gateway mới qua `/api/market/features`: `brainAssist` và `brainScholar` (mặc định tắt). Tắt hoặc Gateway cũ: sân khấu y như main.
 
@@ -118,9 +118,9 @@ Công tắc `FEATURE_BRAIN_ASSIST_TABS` (mặc định tắt, cần `FEATURE_BRA
 
 ## 13. Bậc D đọc Nhật ký giao dịch của chính người hỏi (T-108, PR6)
 
-Công tắc `FEATURE_BRAIN_ASSIST_JOURNAL` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST` và `FEATURE_JOURNAL`). Tắt: câu hỏi Thần Đèn và bậc D y như trước. Chỉ đọc.
+Công tắc `FEATURE_BRAIN_ASSIST_JOURNAL` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST` và `FEATURE_JOURNAL`). Tắt: câu hỏi AI Thần đèn và bậc D y như trước. Chỉ đọc.
 
-- **Thần Đèn không tự mở khoá Nhật ký.** Trình duyệt chỉ gửi kèm mã mở khoá (header `X-Journal-Token`) khi công tắc bật, đã đăng nhập và Nhật ký đang mở trên trang đó (mã vẫn chỉ nằm trong bộ nhớ trang như tab Nhật ký). Nhật ký khoá hoặc hết phiên 10 phút: không có công cụ Nhật ký.
+- **AI Thần đèn không tự mở khoá Nhật ký.** Trình duyệt chỉ gửi kèm mã mở khoá (header `X-Journal-Token`) khi công tắc bật, đã đăng nhập và Nhật ký đang mở trên trang đó (mã vẫn chỉ nằm trong bộ nhớ trang như tab Nhật ký). Nhật ký khoá hoặc hết phiên 10 phút: không có công cụ Nhật ký.
 - Mỗi lần gọi công cụ, Gateway kiểm lại phiên (`verifySession`) cho đúng người hỏi. Mã của người khác, mã sai, hết phiên giữa chừng: công cụ trả "Nhật ký đang khoá".
 - **Không gửi Gemini miễn phí:** chỉ thêm công cụ khi model được đọc nội dung riêng (Claude, hoặc Gemini khi `BRAIN_GEMINI_PAID=1`). Câu có "nhật ký" đã đi thẳng Claude từ PR1 khi chưa trả phí.
 - Công cụ (`backend/src/market/brain/assistantJournalTools.js`):

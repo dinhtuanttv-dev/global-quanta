@@ -1,6 +1,6 @@
-# 05 — Thần Đèn chuẩn điện ảnh: đạo diễn + đồ hoạ (phương án đã duyệt)
+# 05 — AI Thần đèn chuẩn điện ảnh: đạo diễn + đồ hoạ (phương án đã duyệt)
 
-> Ngày 11/12/2026. Yêu cầu chủ dự án: nâng cấp toàn diện **đạo diễn và đồ hoạ** của Thần Đèn, **giữ nguyên mọi tính năng**, sáng tạo nhưng theo chuẩn dự án; dừng các việc GPT đã giao để tập trung.
+> Ngày 11/12/2026. Yêu cầu chủ dự án: nâng cấp toàn diện **đạo diễn và đồ hoạ** của AI Thần đèn, **giữ nguyên mọi tính năng**, sáng tạo nhưng theo chuẩn dự án; dừng các việc GPT đã giao để tập trung.
 > **11/12/2026: chủ dự án chốt Q1–Q6 theo khuyến nghị** (mục 9) và cho phép cài `three` (MIT, miễn phí). Bắt đầu DA1.
 > **11/12/2026: DA1–DA5 đã LIVE (#530–#534), DA6 hoàn thiện.** Kết quả, số đo, cách tự kiểm: [06_DIEN_ANH_KET_QUA.md](06_DIEN_ANH_KET_QUA.md).
 
@@ -25,19 +25,19 @@ Không có thư viện 3D hay chuyển động nào trong `package.json`.
 | kitesmotion.com | Ý tưởng chuyển động (416 clip: glow, 3D UI, particles, morph) | Clip thuộc tác giả gốc; trang liquid-glass trả 404 → kỹ thuật kính lỏng tự dựng |
 | recordmee.com (design.) | Ý tưởng hero 3D ("Glass Orb", "Particle Self", "Nebula Hero") | Nội dung trả phí của bên thứ ba |
 | affectui.com | Phong cách kính / quầng sáng / nền gradient WebGL; "Thinking Loader", "Number ticker" | Gói Pro trả phí; mục miễn phí (MIT) chỉ tham khảo, không thêm phụ thuộc |
-| evilcharts.com | Biểu đồ "lộ dần" (reveal), theo biến CSS sáng/tối | Không cài: panel của Thần Đèn nhỏ, tự vẽ SVG |
+| evilcharts.com | Biểu đồ "lộ dần" (reveal), theo biến CSS sáng/tối | Không cài: panel của AI Thần đèn nhỏ, tự vẽ SVG |
 | bencho.dev | Mẫu "Genie effect" (300–1400 ms), "Thinking orb", "Score gauge", "Rolling counter" | Khối Genie thuộc gói Pro trả phí → chỉ học nhịp độ |
 | transitions.dev | Mẫu chuyển cảnh chỉ dùng transform / opacity / filter: mở panel, chữ hiện dần lệch nhịp, số đổi mượt; tôn trọng reduced-motion | Không cài CLI; tự viết token chuyển động |
 | lovable.dev | — | Trang chặn đọc tự động |
 
-## 3. Ý tưởng chủ đạo: "ĐĂNG — một cảnh phim ngắn mỗi lần triệu hồi"
+## 3. Ý tưởng chủ đạo: "AI Thần đèn — một cảnh phim ngắn mỗi lần triệu hồi"
 
-Mỗi lần mở Thần Đèn là một **cảnh phim 6 hồi** có ngôn ngữ máy quay, ánh sáng và âm thanh riêng. Chỉ có **một quy tắc**: **mọi thứ chuyển động trên màn hình đều là dữ liệu thật** (giữ R12–R13c, nhãn MÔ TẢ). Không có hiệu ứng nào gợi ý tín hiệu mua/bán.
+Mỗi lần mở AI Thần đèn là một **cảnh phim 6 hồi** có ngôn ngữ máy quay, ánh sáng và âm thanh riêng. Chỉ có **một quy tắc**: **mọi thứ chuyển động trên màn hình đều là dữ liệu thật** (giữ R12–R13c, nhãn MÔ TẢ). Không có hiệu ứng nào gợi ý tín hiệu mua/bán.
 
 | Hồi | Trạng thái máy | Hình ảnh (điện ảnh) | Dữ liệu lái hình |
 |---|---|---|---|
 | **0. Đèn ngủ** | dormant | Đèn nổi bằng kính lỏng: viền khúc xạ, ngọn lửa nhỏ thở theo nhịp phiên, dầu trong bầu ánh lên | Lửa = nhịp phiên; màu = độ rộng; dầu = tiền mặt Elite HL; ngọc = điều ước mới |
-| **1. Triệu hồi** (2,5 s) | summoning | Màn hình tối dần, **hai dải đen điện ảnh 2,35:1** trượt vào; máy quay **lùi chậm (dolly)** từ đèn; cột khói xoáy bốc lên, **tia sáng** từ miệng thông phong; khói tụ thành dáng ĐĂNG; nhòe nền | Độ xoáy khói = biến động; mật độ = thanh khoản |
+| **1. Triệu hồi** (2,5 s) | summoning | Màn hình tối dần, **hai dải đen điện ảnh 2,35:1** trượt vào; máy quay **lùi chậm (dolly)** từ đèn; cột khói xoáy bốc lên, **tia sáng** từ miệng thông phong; khói tụ thành dáng AI Thần đèn; nhòe nền | Độ xoáy khói = biến động; mật độ = thanh khoản |
 | **2. Hiện diện** | idle / listening | Dáng khói thở, mắt sáng nhìn theo con trỏ (parallax 2 lớp); bụi sáng lơ lửng có **độ sâu trường ảnh** | Màu = độ rộng thị trường |
 | **3. Suy nghĩ** | thinking | Khói quấn vòng quanh thân nhanh dần (lốc xoáy), quả cầu tím trong lồng ngực đập theo nhịp; **bậc C** (Gemini) có vòng sáng thứ hai | Bậc A/B/C thật của câu trả lời |
 | **4. Nói** | speaking | Phụ đề kiểu **lower-third** điện ảnh, chữ hiện **từng cụm lệch nhịp**; miệng khói theo từng từ (sự kiện ranh giới từ của giọng nói); nguồn hiện sau cùng như **credit** | `sources[]`, nhãn bằng chứng |
@@ -60,7 +60,7 @@ GenieStage (React, máy trạng thái giữ nguyên)
      ├─ Director (mới, thuần TS, có test): trạng thái → "shot" (máy quay, ánh sáng, khói, dải đen, thời lượng)
      ├─ Renderer WebGL (three.js r18x, chunk riêng, chỉ tải khi triệu hồi)
      │    ├─ Khói: THREE.Points + ShaderMaterial, nhiễu curl tính trong vertex shader (không cần GPGPU), 15k–50k hạt
-     │    ├─ Dáng ĐĂNG: thuộc tính aBody (từ bodyCloud() sẵn có) → nội suy cột khói ↔ thân theo "formed"
+     │    ├─ Dáng AI Thần đèn: thuộc tính aBody (từ bodyCloud() sẵn có) → nội suy cột khói ↔ thân theo "formed"
      │    ├─ Đèn 3D: LatheGeometry kính giả fresnel (rẻ hơn transmission thật) + chất lỏng dầu
      │    ├─ Hậu kỳ: bloom chọn lọc nửa độ phân giải, tia sáng, hạt phim + vignette (tắt ở bậc thấp)
      │    └─ Vệt dẫn đường: canvas trong suốt toàn màn hình, vệt lưu ảnh
@@ -116,7 +116,7 @@ Chỉ animate `transform`, `opacity`, `filter`. Chuyển cảnh thẻ → ngăn 
 |---|---|---|---|
 | **DA0** | Tài liệu này; dừng việc GPT treo (TASKS.md) | — | — |
 | **DA1** | Nền chuyển động + kính: token, đèn nổi kính lỏng, dải đen, phụ đề lower-third hiện dần, panel vào/ra, số đổi mượt, đồng hồ cung "Khói nói gì?" | Không | Vercel |
-| **DA2** | Renderer WebGL: khói hạt GPU nhiễu curl, nội suy cột khói ↔ dáng ĐĂNG, bloom, bậc chất lượng, fallback Canvas 2D | three.js (Q1) | Vercel |
+| **DA2** | Renderer WebGL: khói hạt GPU nhiễu curl, nội suy cột khói ↔ dáng AI Thần đèn, bloom, bậc chất lượng, fallback Canvas 2D | three.js (Q1) | Vercel |
 | **DA3** | Đạo diễn: Director + máy quay (dolly, parallax, độ sâu trường ảnh), ánh sáng theo nghi thức phiên, tia sáng, đèn 3D + dầu = tiền mặt, hạt phim | — | Vercel |
 | **DA4** | Dẫn đường điện ảnh (vệt khói bay toàn màn hình), thẻ điều ước → ngăn chi tiết (View Transitions), miệng theo ranh giới từ, vòng sáng bậc C | — | Vercel |
 | **DA5** | "Khói chữ số" (Q2) + âm thanh WebAudio (Q4) | — | Vercel |
@@ -129,7 +129,7 @@ Mỗi PR chỉ đổi frontend trong `src/components/genie/**` (+ test, tài li�
 | # | Câu hỏi | Khuyến nghị |
 |---|---|---|
 | **Q1** | Renderer: A three.js / B WebGL2 tự viết / C giữ Canvas 2D | **A** (cho phép `npm i three` — miễn phí, MIT) |
-| **Q2** | Dáng ĐĂNG: giữ bán thân khói nhưng nét hơn / thêm "khói chữ số" ở tầm gần / đổi sang quả cầu trừu tượng | **Bán thân khói + khói chữ số** |
+| **Q2** | Dáng AI Thần đèn: giữ bán thân khói nhưng nét hơn / thêm "khói chữ số" ở tầm gần / đổi sang quả cầu trừu tượng | **Bán thân khói + khói chữ số** |
 | **Q3** | Dải đen điện ảnh 2,35:1 khi triệu hồi / trở về | **Có** (tắt khi reduced-motion) |
 | **Q4** | Âm thanh nền tổng hợp (ù nhẹ, gió khi triệu hồi), mặc định tắt | **Có, mặc định tắt** |
 | **Q5** | Khúc xạ kính lỏng chỉ trên Chromium (trình duyệt khác kính mờ thường) | **Chấp nhận** |

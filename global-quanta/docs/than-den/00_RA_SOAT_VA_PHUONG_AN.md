@@ -1,8 +1,8 @@
-# Thần Đèn ĐĂNG: rà soát và phương án nâng cấp, tích hợp
+# AI Thần đèn: rà soát và phương án nâng cấp, tích hợp
 
 Ngày 10/12/2026. Người lập: Claude. Bản này dựa trên commit main `cbe548c7`.
 
-**Nguồn đã đọc** (thư mục `C:\Users\HP\Thần đèn`):
+**Nguồn đã đọc** (thư mục `C:\Users\HP\AI Thần đèn`):
 - *Đặc tả kỹ thuật – Trợ lý AI Thần Đèn Hologram* v2.0, ngày 08/12/2026, đọc toàn văn 18 mục.
 - Gói mã `genie-assistant-v1.0.zip`, gọi tắt là **gói A**.
 - Gói mã `genie-hologram-assistant.zip`, gọi tắt là **gói B**.
@@ -31,12 +31,12 @@ Tuy vậy, nếu làm **đúng nguyên văn**, nó va chạm với năm thứ c�
 4. chi phí AI và TTS (hai nhà cung cấp đang hết tín dụng);
 5. nhận diện (ảnh tham chiếu là sản phẩm thương mại có thật).
 
-**Phương án đề xuất: "ĐĂNG – Đèn dầu dữ liệu".**
+**Phương án đề xuất: "AI Thần đèn – Đèn dầu dữ liệu".**
 - Giữ hồn của đặc tả nhưng phá cách ở bốn điểm:
   1. **Khói chính là nhân vật**: không cần họa sĩ, không đụng bản quyền.
   2. **Đèn dầu Việt** thay đèn thần Ả Rập.
   3. **Điều ước có thể bằng 0** và luôn bị chấm điểm công khai.
-  4. **Thần đèn là lớp dẫn đường** cho 10 tab sẵn có, không dựng một bảng điều khiển thứ hai.
+  4. **AI Thần đèn là lớp dẫn đường** cho 10 tab sẵn có, không dựng một bảng điều khiển thứ hai.
 - Tất cả chạy được ở gói miễn phí và tải lười. Không ai phải trả tiền trước giai đoạn G8.
 
 ---
@@ -57,7 +57,7 @@ Tuy vậy, nếu làm **đúng nguyên văn**, nó va chạm với năm thứ c�
 
 **X1. Ảnh tham chiếu và câu khẩu hiệu thuộc về một sản phẩm thương mại có thật**
 - Ảnh là ảnh quảng bá trợ lý "Holly" của Trade Ideas: nhân vật nữ hologram xanh lam, bệ tròn, ticker cong.
-- Câu "Thần đèn làm việc suốt đêm, sáng ra trao bạn ba điều ước" gần như dịch lại câu quảng cáo đi kèm ảnh ("an AI desk that works overnight and hands you a short list by morning").
+- Câu "AI Thần đèn làm việc suốt đêm, sáng ra trao bạn ba điều ước" gần như dịch lại câu quảng cáo đi kèm ảnh ("an AI desk that works overnight and hands you a short list by morning").
 - Ảnh này chỉ dùng làm **thước đo độ hoàn thiện**: chiều sâu, ánh sáng, mật độ dữ liệu. Không dùng làm khuôn tạo hình, bố cục hay lời quảng cáo.
 - Phải đổi khẩu hiệu. Đề xuất: *"Đèn sáng khi thị trường có điều đáng nói."*
 
@@ -135,7 +135,7 @@ Tuy vậy, nếu làm **đúng nguyên văn**, nó va chạm với năm thứ c�
 
 Mỗi ý gồm: dữ liệu thật dùng, độ khó (1–5) và rủi ro.
 
-### Ý 1. **Khói là nhân vật**: "Thần đèn không vẽ"
+### Ý 1. **Khói là nhân vật**: "AI Thần đèn không vẽ"
 - **Mô tả:**
   - Không có hình người vẽ sẵn.
   - Khi triệu hồi, 3.000–6.000 hạt khói từ đèn tụ lại thành một **dáng người trừu tượng**: điểm đích lấy mẫu từ một trường khoảng cách (SDF) dạng bán thân, đuôi xoáy nối vào ống khói.
@@ -189,7 +189,7 @@ Mỗi ý gồm: dữ liệu thật dùng, độ khó (1–5) và rủi ro.
   - mô hình đơn giản, có thể dựng thủ tục bằng `LatheGeometry`, không cần tệp GLB.
 - **Độ khó:** 2. **Rủi ro:** người dùng quen hình "đèn thần". Có thể giữ cả hai làm phương án concept (Q2).
 
-### Ý 6. **Thần đèn dẫn đường** qua 10 tab
+### Ý 6. **AI Thần đèn dẫn đường** qua 10 tab
 - **Mô tả:**
   - Mỗi câu trả lời có `focus: { tab, anchor }`.
   - Một dải khói bay từ đèn tới nút tab trên thanh điều hướng, mở `?tab=…`, rồi khoanh sáng panel đích trong 2 giây.
@@ -324,13 +324,13 @@ Thời gian ước tính cho G0–G7: khoảng 8–10 PR, mỗi PR 1 buổi làm
 
 | # | Câu hỏi | Đề xuất của Claude |
 |---|---|---|
-| Q1 | Tên và cách xưng hô: "ta / chủ nhân" hay "tôi / bạn"? | **tôi / bạn** (nghiêm túc hơn cho sản phẩm tài chính); giữ tên ĐĂNG |
+| Q1 | Tên và cách xưng hô: "ta / chủ nhân" hay "tôi / bạn"? | **tôi / bạn** (nghiêm túc hơn cho sản phẩm tài chính); giữ tên AI Thần đèn |
 | Q2 | Hình mẫu đèn: đèn dầu Việt (ý 5) hay đèn thần Ả Rập? | **Đèn dầu Việt** |
 | Q3 | Nhân vật: khói thành hình (miễn phí, ý 1) hay thuê họa sĩ (G8, có phí)? | **Khói thành hình** trước; họa sĩ để sau nếu muốn |
 | Q4 | Vị trí: đèn nổi trên mọi tab, hay chỉ trong tab QUYẾT ĐỊNH? | **Mọi tab** |
 | Q5 | Điều ước chỉ lấy từ Elite HL (mã mới vào + mã trở lại vùng mua), cho phép ngày 0 điều ước? | **Có** |
 | Q6 | Giọng nói: giọng trình duyệt miễn phí, mặc định tắt tiếng? | **Có**; Azure để sau |
-| Q7 | Hai gói mã trong thư mục Thần đèn do ai viết, được phép chép vào repo không? | Cần xác nhận |
+| Q7 | Hai gói mã trong thư mục AI Thần đèn do ai viết, được phép chép vào repo không? | Cần xác nhận |
 | Q8 | Đổi khẩu hiệu tránh trùng quảng cáo Trade Ideas? | **"Đèn sáng khi thị trường có điều đáng nói."** |
 
 ---

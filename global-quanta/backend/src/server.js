@@ -605,20 +605,20 @@ app.use("/api/elite/journal", createJournalRouter({
 }));
 app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileFa: getEliteProfileFa, getDilution: getEliteDilution, getHlWatch: getEliteHlWatch, getPanel: getElitePanel, getLeadership: getEliteLeadership, getScannerItem: eliteScannerItem, getEvolution: () => getEliteEvolution(), getProfile: () => getEliteProfileSnapshot(), getCashGate, getEvidence: getEliteEvidence, getDecision: getEliteDecision, getChatTools: getEliteChatTools, getRisk: getEliteRisk, getRetro: getEliteRetro, getBuyTiming: getEliteBuyTiming, getEliteZones, getToShadow: () => getMarketRuntime().eliteToShadow ?? null, getHlLedger: () => getMarketRuntime().hlLedger ?? null, getUserFilters,
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId, knownSignals: new Set(SPEC_BY_ID.keys()) }));
-// Bộ não Thần Đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho Thần Đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.
+// Bộ não AI Thần đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho AI Thần đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.
 let brainVault = null, brainAuditor = null, brainQa = null;
 // T-076..T-081: công tắc FEATURE_BRAIN_* (featureFlags.js), mặc định tắt = y như main.
 const brainFeatures = () => { try { return getMarketRuntime()?.features; } catch { return undefined; } };
 function getBrainVault() { return (brainVault ??= createVault({ dir: brainDirFromEnv(), largeState: () => brainFeatures()?.brainStateV2 === true })); }
 function getBrainAuditor() { return (brainAuditor ??= createAuditor({ getVault: getBrainVault })); }
 function getBrainQa() { return (brainQa ??= createQaRecorder({ getVault: getBrainVault })); }
-// T-078 FEATURE_BRAIN_INDEX: một Thủ thư dùng chung (Thần Đèn + dựng sẵn sau lượt Ghi chép); tắt = dựng lại toàn bộ như main.
+// T-078 FEATURE_BRAIN_INDEX: một Thủ thư dùng chung (AI Thần đèn + dựng sẵn sau lượt Ghi chép); tắt = dựng lại toàn bộ như main.
 let brainLibrarian = null;
 const getBrainLibrarian = () => (brainLibrarian ??= createLibrarian({ getVault: () => getBrainVault(), incremental: () => brainFeatures()?.brainIndex === true }));
 // T-079 FEATURE_BRAIN_TOOL: brain_search chỉ đọc cho agent Phòng họp (đọc cả 50-Phong-hop, loại 70-Hoi-dap).
 let brainTool = null;
 const getBrainTool = () => (brainTool ??= createBrainTool({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainTool === true, incremental: () => brainFeatures()?.brainIndex === true }));
-// T-103 FEATURE_BRAIN_ASSIST: bậc D của Thần Đèn cho chủ dự án (BRAIN_DOCS_OWNERS) — Gemini trước, Claude sau, công cụ chỉ đọc của mọi tab
+// T-103 FEATURE_BRAIN_ASSIST: bậc D của AI Thần đèn cho chủ dự án (BRAIN_DOCS_OWNERS) — Gemini trước, Claude sau, công cụ chỉ đọc của mọi tab
 // + brain_search / note_read riêng (gồm tài liệu tải lên, thẻ kiến thức đã duyệt). Tắt = genie y như main.
 let brainAssist = null, assistAnthropic = null, brainHarvest = null;
 const getBrainAssist = () => (brainAssist ??= createAssistantTier({
@@ -661,7 +661,7 @@ function getBrainHarvest() {
 let brainFeedback = null;
 const getBrainFeedback = () => (brainFeedback ??= createFeedback({ getVault: () => getBrainVault(), getAnswer: (id) => getBrainHarvest().get(id),
   enabled: () => brainFeatures()?.brainFeedback === true && brainFeatures()?.brainAssist === true }));
-// Thần Đèn ĐĂNG (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
+// AI Thần đèn (10/12/2026, docs/than-den): điều ước 0–3 từ Elite HL, khói dữ liệu, hỏi đáp không LLM, sổ WISH-r1. Chỉ gom từ tài liệu sẵn có.
 let genieService = null;
 const getGenieService = () => (genieService ??= createGenieService({
   getDecision: getEliteDecision,
@@ -678,7 +678,7 @@ const getGenieService = () => (genieService ??= createGenieService({
 }));
 app.use("/api/genie", createGenieRouter({ getService: getGenieService, verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => { void getGenieService().tick(); setInterval(() => void getGenieService().tick(), 30 * 60_000).unref?.(); }, 8 * 60_000).unref?.();
-// Bộ não Thần Đèn B1 (11/12/2026, docs/than-den/04): kho ghi chú chuẩn Obsidian trên volume, tác nhân Ghi chép (không LLM, chỉ gom dữ liệu sẵn có).
+// Bộ não AI Thần đèn B1 (11/12/2026, docs/than-den/04): kho ghi chú chuẩn Obsidian trên volume, tác nhân Ghi chép (không LLM, chỉ gom dữ liệu sẵn có).
 let brainScribe = null;
 const getBrainScribe = () => (brainScribe ??= createScribe({
   vault: getBrainVault(),

@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (B4) — tác nhân KIỂM CHỨNG (không LLM). R25: claim không trỏ được tới đoạn trích → bỏ.
+// Bộ não AI Thần đèn (B4) — tác nhân KIỂM CHỨNG (không LLM). R25: claim không trỏ được tới đoạn trích → bỏ.
 // R26: mọi con số trong claim phải truy được về CHÍNH đoạn nó trỏ tới (dùng auditNumbers sẵn có, cho phép làm tròn); lệch → bỏ claim, đếm numberMismatch.
 // R17: claim chứa từ cấm → bỏ.
 import { auditNumbers } from "../catalystChat/numberAudit.js";

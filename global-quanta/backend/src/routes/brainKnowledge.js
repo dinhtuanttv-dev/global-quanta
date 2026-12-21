@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn (T-105, FEATURE_BRAIN_SCHOLAR) — /api/brain/knowledge: Người học và hàng thẻ kiến thức chờ duyệt. Tắt = 404 như main.
+// Bộ não AI Thần đèn (T-105, FEATURE_BRAIN_SCHOLAR) — /api/brain/knowledge: Người học và hàng thẻ kiến thức chờ duyệt. Tắt = 404 như main.
 // Mọi route CHỈ cho chủ dự án (BRAIN_DOCS_OWNERS): thẻ rút từ sách là nội dung riêng, có thể có bản quyền.
 //   GET  /status                       trạng thái học từng tài liệu + ngân sách hôm nay
 //   GET  /pending                      thẻ chờ duyệt (mới nhất trước)

@@ -93,7 +93,7 @@ test("Người học: tải tài liệu → xếp hàng học → thẻ nháp c�
   const md = await vault.read(`${BRAIN_ROOT}/${PENDING_DIR}/Sách thử/Năm pha tích luỹ.md`);
   assert.match(md, /type: "kien-thuc"/); assert.match(md, /evidence: "MÔ TẢ"/); assert.match(md, /status: "cho-duyet"/); assert.match(md, /## Định nghĩa \(trang 2\)/);
   assert.match(md, /source_doc: "[a-f0-9]{16}"/);
-  // Thẻ nháp: không bậc D nào thấy (brain_search loại _cho-duyet), Thần Đèn công khai cũng không (Thủ thư loại 85-Kien-thuc).
+  // Thẻ nháp: không bậc D nào thấy (brain_search loại _cho-duyet), AI Thần đèn công khai cũng không (Thủ thư loại 85-Kien-thuc).
   const kit = await createAssistantTools({ getVault: () => vault, today: () => "2026-12-21" }).build({ privateOk: true });
   const hits = (await kit.exec("brain_search", { query: "vùng tích luỹ năm pha", onlyDocs: true })).data.hits;
   assert.ok(hits.length > 0, "trang tài liệu vẫn tìm được");

@@ -1,4 +1,4 @@
-// Sân khấu Thần Đèn (chunk tải lười). Máy trạng thái + cảnh canvas + khay điều ước + hỏi đáp dẫn đường + khói nói gì + Đèn nhớ.
+// Sân khấu AI Thần đèn (chunk tải lười). Máy trạng thái + cảnh canvas + khay điều ước + hỏi đáp dẫn đường + khói nói gì + Đèn nhớ.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
 import { AudioLines, BookCheck, GraduationCap, MessagesSquare, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
 import { EvidenceBadge } from "../../shared/glass";
@@ -211,7 +211,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     };
     sceneRef.current?.setPoint(1);
     if (!target || reduced) { window.setTimeout(finish, 700); return; }
-    // DA4: vệt khói lưu ảnh rời bàn tay ĐĂNG, lượn qua màn hình, hạ đúng vào tab đích.
+    // DA4: vệt khói lưu ảnh rời bàn tay AI Thần đèn, lượn qua màn hình, hạ đúng vào tab đích.
     const r = target.getBoundingClientRect(), to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     const from = sceneRef.current?.anchor() ?? { x: window.innerWidth - 46, y: window.innerHeight - 46 };
     audioRef.current?.whoosh();
@@ -260,14 +260,14 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   }, [lastTurn, turns, wishes]);
 
   return (
-    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="Thần Đèn ĐĂNG" data-testid="genie-stage" onPointerMove={onPointer}>
+    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="AI Thần đèn" data-testid="genie-stage" onPointerMove={onPointer}>
       <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={chatV2 ? undefined : tier ?? undefined}
         data-chat={chatV2 ? "v2" : undefined} data-compact={chatV2 && turns.length > 0 ? "true" : undefined}>
         {liquid && <LiquidDefs />}
         {!reduced && <div className="gn-spec" aria-hidden />}
         <div className="genie-head">
           <Sparkles aria-hidden size={16} />
-          <span className="genie-title">ĐĂNG</span>
+          <span className="genie-title">AI Thần đèn</span>
           <span className="genie-tagline">{TAGLINE_VI}</span>
           <span className="sp" />
           {chatV2 && turns.length > 0 && <button type="button" className="genie-btn" aria-pressed={panel === "thread"} onClick={() => setPanel("thread")} data-testid="genie-thread-btn"><MessagesSquare aria-hidden /><span className="gb-label">Hội thoại</span></button>}
@@ -277,7 +277,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           <button type="button" className="genie-btn" aria-pressed={!prefs.muted} onClick={() => setPrefs((p) => ({ ...p, muted: !p.muted }))} aria-label={prefs.muted ? "Bật tiếng" : "Tắt tiếng"}>{prefs.muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}</button>
           <button type="button" className="genie-btn" data-testid="genie-sound-btn" aria-pressed={prefs.sound} onClick={() => setPrefs((p) => ({ ...p, sound: !p.sound }))} aria-label={prefs.sound ? "Tắt âm thanh nền" : "Bật âm thanh nền (tổng hợp, mặc định tắt)"} title={prefs.sound ? "Tắt âm thanh nền" : "Bật âm thanh nền"}><AudioLines aria-hidden /></button>
           <button type="button" className="genie-btn" aria-pressed={prefs.still} onClick={() => setPrefs((p) => ({ ...p, still: !p.still }))} aria-label={prefs.still ? "Bật hoạt ảnh" : "Tắt hoạt ảnh"}>{prefs.still ? <Play aria-hidden /> : <Pause aria-hidden />}</button>
-          <button type="button" className="genie-btn" onClick={() => dispatch({ type: "DISMISS" })} aria-label="Đóng, Thần Đèn trở về đèn" data-testid="genie-close"><X aria-hidden /></button>
+          <button type="button" className="genie-btn" onClick={() => dispatch({ type: "DISMISS" })} aria-label="Đóng, AI Thần đèn trở về đèn" data-testid="genie-close"><X aria-hidden /></button>
         </div>
 
         <div className="genie-scene" data-offline={sm.state === "offline"} data-renderer={renderer}>
@@ -299,7 +299,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
 
         <form className="genie-dock" onSubmit={submit}>
           <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setFromVoice(false); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}
-            placeholder="Hỏi Đăng: thị trường hôm nay? FPT thế nào? điều ước?" aria-label="Câu hỏi cho Thần Đèn" maxLength={300} data-testid="genie-input" disabled={busy} />
+            placeholder="Hỏi AI Thần đèn: thị trường hôm nay? FPT thế nào? điều ước?" aria-label="Câu hỏi cho AI Thần đèn" maxLength={300} data-testid="genie-input" disabled={busy} />
           {voiceOn && <VoiceButton disabled={busy} onStart={() => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } }}
             onDraft={(t, final) => { setQ(t.slice(0, 300)); setFromVoice(true); dispatch({ type: "INPUT" }); if (final) inputRef.current?.focus(); }} />}
           <button type="submit" className="genie-btn" disabled={busy || !q.trim()}>{busy ? "Đang nghĩ…" : "Hỏi"}</button>

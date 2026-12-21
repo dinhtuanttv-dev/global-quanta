@@ -1,4 +1,4 @@
-// Thần Đèn hội thoại A3 (docs/than-den/07). Hai chế độ:
+// AI Thần đèn hội thoại A3 (docs/than-den/07). Hai chế độ:
 //   GENIE_V2=1: /api/market/features báo genieChatV2:true; /api/genie/ask trả lời bằng CHÍNH mã Gateway (createGenieService, công tắc bật)
 //              chạy trên fixture prod 10/12/2026 — vì Gateway prod chưa bật cờ nên không có thẻ.
 //   GENIE_V2=0: cùng mã Gateway với công tắc TẮT (trả lời như main) → sân khấu phải y như main (tự dẫn đường, không có hội thoại).

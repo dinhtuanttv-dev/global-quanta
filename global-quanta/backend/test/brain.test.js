@@ -1,4 +1,4 @@
-// Bộ não Thần Đèn B1 (docs/than-den/04): Markdown, kho, ghi chú, tác nhân Ghi chép, route /api/brain.
+// Bộ não AI Thần đèn B1 (docs/than-den/04): Markdown, kho, ghi chú, tác nhân Ghi chép, route /api/brain.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

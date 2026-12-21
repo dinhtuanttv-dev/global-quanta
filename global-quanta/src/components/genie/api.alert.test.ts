@@ -18,7 +18,7 @@ vi.mock("../../services/api", () => ({ getAccessToken: async () => token, curren
 vi.mock("swr", () => ({ default: () => ({}), mutate: vi.fn() }));
 
 const { addGenieAlert } = await import("./api");
-const draft = { symbol: "VPL", kind: "price" as const, timeframe: "D" as const, label: "Thần Đèn · VPL đóng cửa ≥ 100.000 đ", condition: { type: "level" as const, price: 100_000, side: "above" as const, close: true as const } };
+const draft = { symbol: "VPL", kind: "price" as const, timeframe: "D" as const, label: "AI Thần đèn · VPL đóng cửa ≥ 100.000 đ", condition: { type: "level" as const, price: 100_000, side: "above" as const, close: true as const } };
 
 afterEach(() => { calls.length = 0; current = { alerts: [] }; token = "tok"; });
 
