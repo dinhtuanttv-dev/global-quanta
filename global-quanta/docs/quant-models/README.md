@@ -1,0 +1,39 @@
+# Mô hình định lượng làm công cụ cho AI Thần đèn (Kế hoạch 0 đồng)
+
+Mô hình nhỏ, thuần JS, kiểm định trên PC của chủ dự án; Gateway chỉ huấn luyện lại và tính dự báo mỗi phiên. Không gọi API trả phí, không thêm thư viện.
+
+| Tệp | Nội dung |
+|---|---|
+| `01_PREREG_RISK-r1.md` | Prereg mô hình rủi ro RISK-r1 (băm khoá trong `backend/src/market/quant/riskDefs.js`) |
+| `LENH_PC.md` | Lệnh chạy trên PC: tải dữ liệu, DEV, OOS một lần, viết báo cáo |
+| `02_DEV_KET_QUA.md`, `03_OOS_KET_QUA.md` | Viết sau khi chạy trên PC (chưa có) |
+
+## Mã
+
+| Đường dẫn | Vai trò |
+|---|---|
+| `backend/src/market/quant/riskDefs.js` | Hằng số chốt + băm prereg RISK-r1 |
+| `backend/src/market/quant/riskFeatures.js` | Đặc trưng và nhãn (hàm thuần, không nhìn tương lai) |
+| `backend/src/market/quant/riskModels.js` | RV22, EWMA, HAR, HAR-X ridge, logistic + isotonic; QLIKE, Diebold–Mariano, Brier skill, ECE, AUC, conformal |
+| `backend/src/market/quant/riskWalk.js` | Walk-forward, chọn λ trên DEV, chấm cổng |
+| `backend/scripts/risk-r1-validate.mjs` | Script PC: `fetch`, `panel`, `dev`, `oos` (OOS khoá) |
+| `backend/src/market/quant/riskStatus.js` | Trạng thái kiểm định (λ đã chọn, kết quả OOS). Không thuộc băm; chỉ sửa bằng PR sau khi chạy trên PC |
+| `backend/src/market/quant/riskService.js` | Dịch vụ Gateway: huấn luyện ≤ 7 ngày / lần, dự báo mỗi phiên, sổ tiến |
+| `backend/src/market/quant/quantTools.js` | Công cụ bậc D: `risk_forecast`, `model_card` |
+
+## Trên Gateway (G3)
+
+- **Công tắc:** `FEATURE_QUANT_RISK` (mặc định tắt). Tắt thì Gateway y như main: không tính, route trả 404, bậc D không có công cụ mới.
+- **Khi nào chạy:** ngay sau job Top 20 lúc 16:10 ngày giao dịch, trên chuỗi giá alphaService đã nạp (khoảng 15 tháng). Không nạp thêm dữ liệu, không đọc Supabase thêm.
+- **Huấn luyện lại:** lần dựng đầu tiên sau 7 ngày kể từ lần trước (thường là phiên đầu tuần), khoảng 1 giây CPU. Kế hoạch ghi "thứ Bảy"; bản này chọn phiên đầu tuần để dùng lại chuỗi giá đã nạp thay vì nạp riêng vào thứ Bảy.
+- **Dự báo mỗi phiên:** khoảng 0,1 giây (đo trên dữ liệu giả 260 mã).
+- **Lưu ở đâu:** KV `local:quant:risk:model`, `local:quant:risk:latest`, `local:quant:risk:ledger` trên volume Railway (khoá `local:` không sao chép sang Supabase). Sổ tiến khoảng 600 KB.
+- **Route:** `GET /api/market/quant/risk/:ticker`, `GET /api/market/quant/model-card`.
+- **Công cụ AI:** `risk_forecast`, `model_card` (cần thêm `FEATURE_BRAIN_ASSIST`). Chỉ đọc số đã tính, không thêm lượt gọi Gemini.
+- **Nhãn:** "Mô tả, chưa kiểm định" cho tới khi OOS đạt, sổ tiến đạt ≥ 60 phiên và chủ dự án duyệt đổi nhãn.
+
+Bật trên Railway (đặt biến, `railway up`) là việc của chủ dự án, cần câu cho phép riêng theo `CLAUDE.md`.
+
+## Bộ chấm (cổng T1)
+
+`backend/test/fixtures/assistant-eval-quant.jsonl`: 10 câu nhóm "Mô hình định lượng" trên bản chụp số giả. Test `quantTools.test.js` chạy bằng mô hình giả (0 đồng): mọi câu trích đúng công cụ, không câu nào bị bộ kiểm số bỏ, số bịa bị chặn.

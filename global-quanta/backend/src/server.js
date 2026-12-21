@@ -108,6 +108,7 @@ import { createBrainLibraryRouter } from "./routes/brainLibrary.js";
 import { createConceptMap, conceptToolProvider } from "./market/brain/concepts.js";
 import { createBrainConceptsRouter } from "./routes/brainConcepts.js";
 import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
+import { quantToolProvider } from "./market/quant/quantTools.js";
 import { createBrainCasesRouter } from "./routes/brainCases.js";
 import { createRulebook, rulesToolProvider } from "./market/brain/rulebook.js";
 import { createBrainRulebookRouter } from "./routes/brainRulebook.js";
@@ -676,7 +677,9 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     // T-131+: công cụ phương án C (bản đồ khái niệm, …). Tắt = không thêm công cụ.
     extra: [conceptToolProvider({ lookup: (q) => getBrainConcepts().lookup(q) }, { enabled: () => brainFeatures()?.brainConcepts === true }),
       caseToolProvider({ summary: (q) => getBrainCases().summary(q), examples: (q) => getBrainCases().examples(q) }, { enabled: () => brainFeatures()?.brainCases === true && brainFeatures()?.cycle3d === true }),
-      rulesToolProvider({ rules: (uid) => getBrainRulebook().rules(uid) }, { enabled: () => brainFeatures()?.brainRulebook === true })],
+      rulesToolProvider({ rules: (uid) => getBrainRulebook().rules(uid) }, { enabled: () => brainFeatures()?.brainRulebook === true }),
+      // Kế hoạch 0 đồng G3 (FEATURE_QUANT_RISK): risk_forecast / model_card đọc số mô hình rủi ro đã tính sau 16:10. Tắt = không thêm công cụ.
+      quantToolProvider({ risk: () => getMarketRuntime()?.quantRisk ?? null }, { enabled: () => brainFeatures()?.quantRisk === true })],
   }),
   // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: assistFromEnv().thinking, requestTimeoutMs: ASSIST.geminiRequestMs }) : null),

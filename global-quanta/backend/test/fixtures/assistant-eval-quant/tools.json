@@ -1,0 +1,170 @@
+{
+ "asOf": "2026-12-18",
+ "quant": {
+  "forecasts": {
+   "HPG": {
+    "ticker": "HPG",
+    "dataAsOf": "2026-12-18",
+    "label": "Mô tả, chưa kiểm định",
+    "hash": "61b68f79fa5753a6",
+    "active": {
+     "V": "V-HARX-10",
+     "D": "D-LOGIT-10",
+     "chosen": false
+    },
+    "row": {
+     "ticker": "HPG",
+     "regime": "SIDEWAY",
+     "volForecastPct": 31.4,
+     "volRange80Pct": [
+      22.6,
+      43.7
+     ],
+     "volHarPct": 30.2,
+     "volEwmaPct": 33.1,
+     "volRv22Pct": 35.8,
+     "drawdown10Pct": 12.6,
+     "baseRatePct": 9.8
+    }
+   },
+   "FPT": {
+    "ticker": "FPT",
+    "dataAsOf": "2026-12-18",
+    "label": "Mô tả, chưa kiểm định",
+    "hash": "61b68f79fa5753a6",
+    "active": {
+     "V": "V-HARX-10",
+     "D": "D-LOGIT-10",
+     "chosen": false
+    },
+    "row": {
+     "ticker": "FPT",
+     "regime": "SIDEWAY",
+     "volForecastPct": 24.7,
+     "volRange80Pct": [
+      17.9,
+      34.2
+     ],
+     "volHarPct": 25.1,
+     "volEwmaPct": 23.9,
+     "volRv22Pct": 22.4,
+     "drawdown10Pct": 8.2,
+     "baseRatePct": 9.8
+    }
+   },
+   "VNM": {
+    "ticker": "VNM",
+    "dataAsOf": "2026-12-18",
+    "label": "Mô tả, chưa kiểm định",
+    "hash": "61b68f79fa5753a6",
+    "active": {
+     "V": "V-HARX-10",
+     "D": "D-LOGIT-10",
+     "chosen": false
+    },
+    "row": {
+     "ticker": "VNM",
+     "regime": "SIDEWAY",
+     "volForecastPct": 18.3,
+     "volRange80Pct": [
+      13.2,
+      25.4
+     ],
+     "volHarPct": 18.9,
+     "volEwmaPct": 17.6,
+     "volRv22Pct": 16.8,
+     "drawdown10Pct": 3.9,
+     "baseRatePct": 9.8
+    }
+   },
+   "SSI": {
+    "ticker": "SSI",
+    "dataAsOf": "2026-12-18",
+    "label": "Mô tả, chưa kiểm định",
+    "hash": "61b68f79fa5753a6",
+    "active": {
+     "V": "V-HARX-10",
+     "D": "D-LOGIT-10",
+     "chosen": false
+    },
+    "row": {
+     "ticker": "SSI",
+     "regime": "SIDEWAY",
+     "volForecastPct": 38.9,
+     "volRange80Pct": [
+      28.0,
+      54.1
+     ],
+     "volHarPct": 37.5,
+     "volEwmaPct": 40.2,
+     "volRv22Pct": 42.6,
+     "drawdown10Pct": 18.4,
+     "baseRatePct": 9.8
+    }
+   },
+   "DGC": {
+    "ticker": "DGC",
+    "dataAsOf": "2026-12-18",
+    "label": "Mô tả, chưa kiểm định",
+    "hash": "61b68f79fa5753a6",
+    "active": {
+     "V": "V-HARX-10",
+     "D": "D-LOGIT-10",
+     "chosen": false
+    },
+    "row": {
+     "ticker": "DGC",
+     "regime": "SIDEWAY",
+     "volForecastPct": 44.2,
+     "volRange80Pct": [
+      31.8,
+      61.5
+     ],
+     "volHarPct": 42.0,
+     "volEwmaPct": 46.3,
+     "volRv22Pct": 48.9,
+     "drawdown10Pct": 23.7,
+     "baseRatePct": 9.8
+    }
+   }
+  },
+  "modelCard": {
+   "prereg": "RISK-r1",
+   "engine": "risk-r1-1.0.0",
+   "hash": "61b68f79fa5753a6",
+   "label": "Mô tả, chưa kiểm định",
+   "targets": {
+    "vol": "Biến động thực 20 phiên tới (năm hoá, %)",
+    "drawdown": "Xác suất giá thấp nhất 20 phiên tới ≤ −10% so với đóng cửa hôm nay"
+   },
+   "active": {
+    "vol": "V-HARX-10",
+    "drawdown": "D-LOGIT-10",
+    "chosenOnDev": false
+   },
+   "configsTried": 11,
+   "validation": {
+    "dev": "chưa chạy trên PC",
+    "oos": "chưa chạy (khoá, chờ chủ dự án duyệt)",
+    "forward": {
+     "sessions": 0,
+     "need": 60,
+     "verdict": "ĐANG GHI"
+    }
+   },
+   "trainedAt": "2026-12-14T09:12:00.000Z",
+   "trainWindow": {
+    "from": "2025-12-01",
+    "to": "2026-11-10",
+    "days": 227,
+    "samples": 51830
+   },
+   "dataAsOf": "2026-12-18",
+   "limits": [
+    "Universe chỉ gồm mã đang niêm yết (không có danh sách mã đã huỷ niêm yết), nên còn thiên lệch sống sót: rủi ro sụt mạnh thật có thể cao hơn số mô hình.",
+    "Mô hình chỉ dùng giá và GTGD ngày, không dùng tin tức, BCTC hay dữ liệu trong phiên.",
+    "Số là ước lượng xác suất, không phải khuyến nghị mua bán."
+   ]
+  }
+ }
+}

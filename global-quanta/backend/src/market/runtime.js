@@ -66,6 +66,7 @@ import { createCycleService, CYCLE_SCHEDULE } from "./cycles/cycleService.js";
 import { createTop20Service, TOP20_SCHEDULE } from "./top20/top20Jobs.js";
 import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
 import { createRadarService } from "./radar/radarService.js";
+import { chainAfterBuild, createRiskService } from "./quant/riskService.js";
 import { createStructureService, STRUCTURE_SCHEDULE } from "./structure/structureService.js";
 import { createCong0Service, CONG0_SCHEDULE, loadMovedSymbols } from "./cong0/cong0Service.js";
 import { createCycle3dService, CYCLE3D_SCHEDULE } from "./cycle3d/cycle3dService.js";
@@ -165,7 +166,9 @@ export function getMarketRuntime() {
   const features = readFeatureFlags();
   // Radar dẫn dắt ngành A-r1 (FEATURE_SECTOR_RADAR, mặc định tắt): tắt -> alphaService y như main (afterBuild = null).
   const sectorRadar = features.sectorRadar ? createRadarService({ service }) : null;
-  const alpha = createAlphaService({ service, corporateActions, taSeries, afterBuild: sectorRadar ? sectorRadar.onAlphaBuilt : null });
+  // Mô hình rủi ro RISK-r1 (FEATURE_QUANT_RISK, mặc định tắt): chạy sau Radar trên cùng chuỗi giá đã nạp. Cả hai tắt -> afterBuild = null như main.
+  const quantRisk = features.quantRisk ? createRiskService({ service }) : null;
+  const alpha = createAlphaService({ service, corporateActions, taSeries, afterBuild: chainAfterBuild([["radar", sectorRadar?.onAlphaBuilt], ["quant-risk", quantRisk?.onAlphaBuilt]]) });
   // Cấu trúc thị trường đa khung (T4): SSI /ta-series + nến phút SSI; kho nến 1 giờ trên Railway Volume.
   const structure = createStructureService({ service, taSeries, corporateActions });
   // Cổng 0 v0.4 — Bộ Lọc phần 1 (job 15:50). Mặc định BẬT như main (#537); FEATURE_CONG0=0 là công tắc tắt khẩn (featureFlags.js).
@@ -365,7 +368,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 
