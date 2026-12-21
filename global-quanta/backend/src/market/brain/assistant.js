@@ -19,6 +19,8 @@ import { MEMORY_GUIDELINE } from "./assistantMemory.js";
 // T-114: hạn Gemini 15 → 25 giây (đo eval 21/12: 14/20 câu hết đúng 15 giây khi mô hình Gemini 3 suy nghĩ mức mặc định qua 3–5 lượt gọi công cụ);
 // mỗi lượt gửi Gemini tối đa geminiRequestMs (một lượt treo thì chuyển mô hình kế tiếp còn kịp giờ); suy nghĩ mức "low" (Gemini 3).
 export const ASSIST = Object.freeze({ geminiDeadlineMs: 25_000, geminiRequestMs: 12_000, geminiThinking: "low", claudeDeadlineMs: 30_000, maxRounds: 4, maxChars: 1200, maxSources: 12, daily: 60 });
+// T-121 FEATURE_BRAIN_ASSIST_FIRST: AI trả lời trước (bộ lọc từ khoá chỉ còn dự phòng) — nhiều vòng công cụ hơn, câu trả lời dài hơn, hạn giờ dài hơn.
+export const ASSIST_FIRST = Object.freeze({ maxRounds: 8, maxChars: 3000, geminiDeadlineMs: 45_000, claudeDeadlineMs: 50_000 });
 const THINKING = new Set(["minimal", "low", "medium", "high"]);
 export const ASSIST_PROVIDERS = Object.freeze(["gemini", "claude"]);
 export { ASSISTANT_NO_DATA };
@@ -186,7 +188,7 @@ const withDeadline = (p, ms, ac) => {
  */
 export function createAssistantTier({ enabled = () => false, owners = () => [], tools, geminiModel = async () => null, claudeApi = async () => null,
   hasGemini = () => false, hasClaude = () => false, config = assistFromEnv(), budget = null, auditor = null, now = Date.now, log = console, rules = ASSIST,
-  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false, memory = null }) {
+  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false, memory = null, first = () => false }) {
   const gate = budget ?? createBudget({ limits: { perUser: config.daily, global: config.daily }, now });
   const has = { gemini: hasGemini, claude: hasClaude };
   const isOwner = (u) => Boolean(u) && owners().includes(u);
@@ -198,7 +200,10 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
-  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = [], history = []) {
+  const firstOn = () => { try { return first() === true; } catch { return false; } };
+  /** Luật của lượt này: chế độ AI trước (T-121) nâng số vòng, độ dài và hạn giờ. */
+  const rulesNow = () => (firstOn() ? { ...rules, ...ASSIST_FIRST } : rules);
+  async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = [], history = [], R = rules) {
     const privateOk = provider === "claude" || config.paid;
     const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}) });
     const book = createSourceBook();
@@ -217,12 +222,12 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     const ac = new AbortController();
     // T-120: lịch sử hội thoại (đã kiểm, bỏ số nguồn) đứng trước câu hỏi; lời dặn nói rõ số liệu phải lấy lại trong lượt này.
     const options = { messages: [...history, { role: "user", content: String(question).slice(0, 600) }],
-      system: buildAssistantSystem({ todayVn: todayVn(), privateOk, groupGuidelines: [...kit.guidelines, ...(history.length ? [MEMORY_GUIDELINE] : [])] }),
-      tools: sel ? sel.tools : kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: rules.maxRounds };
+      system: buildAssistantSystem({ todayVn: todayVn(), privateOk, long: R.maxChars > ASSIST.maxChars, groupGuidelines: [...kit.guidelines, ...(history.length ? [MEMORY_GUIDELINE] : [])] }),
+      tools: sel ? sel.tools : kit.tools, execTool: sourcedExec(kit.exec, book), emit, signal: ac.signal, maxRounds: R.maxRounds };
     const run = provider === "gemini"
       ? (async () => { const m = await geminiModel(); if (!m) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChatGemini({ ...options, model: m }); })()
       : (async () => { const api = await claudeApi(); if (!api) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChat({ ...options, api }); })();
-    const out = await withDeadline(run, provider === "gemini" ? config.geminiMs ?? rules.geminiDeadlineMs : rules.claudeDeadlineMs, ac);
+    const out = await withDeadline(run, provider === "gemini" ? config.geminiMs ?? R.geminiDeadlineMs : R.claudeDeadlineMs, ac);
     const v = verifyAnswer(out.text, book, question);
     return { v, book, model: model ?? provider };
   }
@@ -231,6 +236,8 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
   const available = (userId) => on() && isOwner(userId) && config.providers.some((p) => has[p]?.());
   return {
     available,
+    /** T-121: chế độ AI trả lời trước đang bật (điều phối thử bậc D trước bậc A). */
+    first: firstOn,
     /** T-120: cuộc hỏi này đã có lượt trước (câu tiếp nối → điều phối thử bậc D trước). */
     hasHistory(userId, conversationId) { try { return available(userId) && (memory?.history?.(userId, conversationId)?.length ?? 0) > 0; } catch { return false; } },
     /** → { text, sources, model, provider, dropped, noData } hoặc null (lùi bậc). */
@@ -238,6 +245,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
       if (!available(userId)) return null;
       let history = [];
       try { history = memory?.history?.(userId, conversationId) ?? []; } catch { history = []; }
+      const R = rulesNow();
       const keep = (text) => { try { memory?.remember?.(userId, conversationId, question, text); } catch { /* nhớ hội thoại không được làm hỏng câu trả lời */ } };
       const providers = order(question);
       if (!providers.length) return null;
@@ -249,7 +257,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
         let r;
         // trace (T-114): tên công cụ + giây gọi, số lượt — chỉ để bộ đánh giá in lý do; sổ QA-r1 bỏ qua trường này. Không chứa câu hỏi.
         const trace = {};
-        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : [], history); }
+        try { r = await attempt(provider, question, journalToken && userId ? { userId, token: journalToken } : null, trace, authorization, Array.isArray(tickers) ? tickers : [], history, R); }
         catch (e) {
           const reason = failReasonD(e);
           auditor?.d?.({ ok: false, reason: `${provider}-${reason}`, provider, ms: now() - t0, trace });
@@ -261,7 +269,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
           keep(ASSISTANT_NO_DATA);
           return { text: ASSISTANT_NO_DATA, sources: [], model: r.model, provider, dropped: 0, noData: true };
         }
-        const out = composeD(r.v, r.book, rules);
+        const out = composeD(r.v, r.book, R);
         if (!out) {
           auditor?.d?.({ ok: false, reason: `${provider}-all-dropped`, provider, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0, trace: { ...trace, why: whyCounts(r.v.dropped) } });
           continue;
@@ -277,7 +285,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
       return null;
     },
     status() {
-      return { enabled: on(), providers: config.providers.filter((p) => has[p]?.()), order: config.providers, geminiPaid: config.paid, owners: owners().length, budget: gate.status() };
+      return { enabled: on(), ...(firstOn() ? { first: true } : {}), providers: config.providers.filter((p) => has[p]?.()), order: config.providers, geminiPaid: config.paid, owners: owners().length, budget: gate.status() };
     },
   };
 }

@@ -119,6 +119,13 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
   // T-117: câu hỏi cần sách / tài liệu tải lên / thẻ kiến thức / nhật ký (PRIVATE_Q) → bậc D trước mọi ý định của bậc A (trừ câu rỗng,
   // điều ước thứ tư). Trước đây "Theo sách Wyckoff VSA, …" thành TICKER_UNKNOWN ("không thấy mã VSA") và "Theo sách, thanh khoản thấp
   // nghĩa là gì?" thành MARKET — cả hai là ý định chốt của bậc A nên bậc D không được thử. Bậc D hỏng → đi tiếp như cũ.
+  // T-121 FEATURE_BRAIN_ASSIST_FIRST: AI trả lời trước mọi câu (trừ câu rỗng / điều ước thứ tư); bậc A chỉ còn là dự phòng khi AI lỗi.
+  let aiFirst = false;
+  try { aiFirst = dOn && assist.first?.() === true; } catch { aiFirst = false; }
+  if (aiFirst && !["EMPTY", "WISH4"].includes(intent)) {
+    const d = await tryD();
+    if (d) return asD(a, d);
+  }
   // T-120: cuộc hỏi đã có lượt trước (nhớ hội thoại bật) → câu tiếp nối cần ngữ cảnh, bậc D trước mọi ý định của bậc A (trừ câu rỗng / điều ước 4).
   let followUp = false;
   try { followUp = dOn && conversationId ? Boolean(assist.hasHistory?.(userId, conversationId)) : false; } catch { followUp = false; }
