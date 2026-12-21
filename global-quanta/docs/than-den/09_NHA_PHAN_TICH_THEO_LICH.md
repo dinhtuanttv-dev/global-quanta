@@ -14,3 +14,11 @@ Mọi phần sau công tắc, mặc định tắt. Merge, `railway up`, biến m
 - Lỗi AI: thử lại sau ít nhất 15 phút, tối đa 3 lần mỗi khung mỗi ngày.
 - `/api/brain/briefs` (chủ dự án): `GET /?limit=` danh sách kèm nội dung; `POST /run { slot, force? }` chạy tay một khung.
 - Chi phí ước tính trong Doc: khoảng 70 bản mỗi tháng, $11 với Gemini 3.6 Flash. Chưa đo thật.
+
+## 2. Luật theo dõi theo tài khoản (T-125, PR B2)
+
+- Công tắc `FEATURE_BRAIN_WATCH` (cần `FEATURE_BRAIN_ASSIST`). Chạy 11:40 và 15:40 ngày giao dịch (cửa sổ 60 phút), mỗi khung một lần, cho từng chủ dự án.
+- Mã: ★ danh sách theo dõi của chính người đó (tối đa 20, ★ trước) và danh mục Elite HL.
+- Luật: `cham-muc-dung`, `gan-muc-dung` (≤ 2%), `doi-pha-wyckoff`, `doi-song-elliott` (nhãn gốc Cycle3D, khung tuần), `kqkd-sap-ra` (≤ 3 ngày), `chot-quyen` (≤ 5 ngày), `canh-bao` (cảnh báo có sẵn của người dùng vừa kích hoạt).
+- Mỗi (ngày, luật, mã) báo một lần, trần 12 sự kiện / người / ngày. Lần chạy đầu chỉ ghi nhớ nhãn pha / sóng.
+- Hộp sự kiện `_state/watch-events.json` (200 gần nhất / người). `/api/brain/watch`: `GET /events`, `POST /run`.
