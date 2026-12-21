@@ -111,6 +111,8 @@ import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
 import { createBrainCasesRouter } from "./routes/brainCases.js";
 import { createRulebook, rulesToolProvider } from "./market/brain/rulebook.js";
 import { createBrainRulebookRouter } from "./routes/brainRulebook.js";
+import { createSelfImprove } from "./market/brain/selfImprove.js";
+import { createBrainImproveRouter } from "./routes/brainImprove.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -772,20 +774,24 @@ function getBrainLibrary() {
 }
 app.use("/api/brain/library", createBrainLibraryRouter({ getLibrary: getBrainLibrary, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-105: Người học — thẻ kiến thức có trang từ tài liệu tải lên, chờ chủ dự án duyệt (85-Kien-thuc/_cho-duyet). Gemini chỉ khi BRAIN_GEMINI_PAID=1.
+// T-105 / T-134: chuỗi model của Người học (Gemini khi trả phí, rồi Claude); dùng chung cho rút thẻ và đề xuất sửa thẻ.
+function makeScholarExtractor() {
+  return createScholarExtractor({
+    paid: assistFromEnv().paid, callGemini: callGeminiJSON, geminiModels: analystModels(), hasGemini: () => Boolean(process.env.GEMINI_API_KEY),
+    claudeModel: process.env.BRAIN_SCHOLAR_CLAUDE_MODEL || CHAT_MODEL,
+    claudeApi: async () => {
+      if (!process.env.ANTHROPIC_API_KEY) return null;
+      if (!scholarAnthropic) { const { default: Anthropic } = await import("@anthropic-ai/sdk"); scholarAnthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }); }
+      return scholarAnthropic.messages;
+    },
+  });
+}
 let brainScholar = null, scholarAnthropic = null;
 function getBrainScholar() {
   return (brainScholar ??= createScholar({
     getVault: getBrainVault, getDocs: getBrainDocs, enabled: () => brainFeatures()?.brainScholar === true,
     onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); if (brainFeatures()?.brainConcepts === true && /duyệt|sửa|bỏ/i.test(String(reason))) scheduleConcepts(); },
-    extract: createScholarExtractor({
-      paid: assistFromEnv().paid, callGemini: callGeminiJSON, geminiModels: analystModels(), hasGemini: () => Boolean(process.env.GEMINI_API_KEY),
-      claudeModel: process.env.BRAIN_SCHOLAR_CLAUDE_MODEL || CHAT_MODEL,
-      claudeApi: async () => {
-        if (!process.env.ANTHROPIC_API_KEY) return null;
-        if (!scholarAnthropic) { const { default: Anthropic } = await import("@anthropic-ai/sdk"); scholarAnthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }); }
-        return scholarAnthropic.messages;
-      },
-    }),
+    extract: makeScholarExtractor(),
   }));
 }
 // T-131 FEATURE_BRAIN_CONCEPTS: bản đồ khái niệm từ thẻ đã duyệt (86-Ban-do-khai-niem), dựng lại 30 giây sau mỗi lần duyệt / sửa / bỏ thẻ.
@@ -820,6 +826,16 @@ function getBrainRulebook() {
     wishes: async () => (await getGenieService().ledger()?.read?.({ limit: 1 }))?.summary ?? null }));
 }
 app.use("/api/brain/rulebook", createBrainRulebookRouter({ getRulebook: getBrainRulebook, verifyUser: researchUser, getFeatures: brainFeatures }));
+// T-134 FEATURE_BRAIN_SELF_IMPROVE (cần FEATURE_BRAIN_ASSIST + FEATURE_BRAIN_FEEDBACK): thứ Bảy 10:00, câu chấm Sai thành câu kiểm, hỏi lại
+// tối đa BRAIN_SELF_IMPROVE_MAX câu (mặc định 10, tốn phí), đề xuất sửa thẻ kiến thức chờ chủ dự án duyệt.
+let brainImprove = null;
+function getBrainImprove() {
+  return (brainImprove ??= createSelfImprove({ enabled: () => brainFeatures()?.brainSelfImprove === true && brainFeatures()?.brainAssist === true && brainFeatures()?.brainFeedback === true,
+    getVault: () => getBrainVault(), assist: getBrainAssist(), owner: () => ownersFromEnv()[0] ?? null, getDocs: getBrainDocs, extract: makeScholarExtractor(),
+    onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); if (brainFeatures()?.brainConcepts === true) scheduleConcepts(); } }));
+}
+app.use("/api/brain/improve", createBrainImproveRouter({ getImprove: getBrainImprove, verifyUser: researchUser, getFeatures: brainFeatures }));
+if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainSelfImprove === true) void getBrainImprove().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-124 FEATURE_BRAIN_BRIEFS: nhà phân tích theo lịch (08:30 / 11:35 / 15:30 ngày giao dịch, thứ Bảy 09:00) — bản tin bậc D vào 90-Ban-tin.
