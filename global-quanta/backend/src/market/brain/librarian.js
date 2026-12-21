@@ -8,7 +8,7 @@ const TYPE_HINT = { "xuc-tac": "vi mo xuc tac tin tuc su kien", nganh: "nganh", 
 // 50-Phong-hop (T-077): lời văn AI của vòng nền không làm nguồn cho câu trả lời AI Thần đèn (chỉ brain_search của agent Phòng họp đọc).
 // 60-Tai-lieu (T-099): tài liệu tải lên là tài liệu riêng của dự án, không làm nguồn cho AI Thần đèn (chỉ brain_search đọc).
 // 80-Thu-hoach, 85-Kien-thuc (T-103): ghi chú chủ lưu và thẻ kiến thức từ sách chỉ cho bậc D của chủ dự án, không vào AI Thần đèn công khai.
-const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/", "60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/", "86-Ban-do-khai-niem/", "90-Ban-tin/"]; // T-124: bản tin AI · T-131: bản đồ khái niệm (riêng)
+const EXCLUDED_DIRS = ["70-Hoi-dap/", "50-Phong-hop/", "60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/", "86-Ban-do-khai-niem/", "87-So-tinh-huong/", "90-Ban-tin/"]; // T-124: bản tin AI · T-131: bản đồ khái niệm · T-132: sổ tình huống (riêng)
 
 /** Bỏ dấu tiếng Việt, chữ thường (khớp askRouter.fold). */
 export const fold = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
