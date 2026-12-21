@@ -1,11 +1,11 @@
-// Bộ câu "Mô hình định lượng" (Kế hoạch 0 đồng G3, cổng T1): 10 câu cần risk_forecast / model_card. Bản chụp: assistant-eval-quant/ (số giả tự viết).
+// Bộ câu "Mô hình định lượng" (Kế hoạch 0 đồng G3, cổng T1): 10 câu cần risk_forecast / model_card / anomaly_today. Bản chụp: assistant-eval-quant/ (số giả tự viết).
 // Chạy: npm run eval:assistant -- --set=backend/test/fixtures/assistant-eval-quant.jsonl --snapshot=backend/test/fixtures/assistant-eval-quant --quant --select --first
 {"id": "q-hpg-bien-dong", "group": "dinh-luong", "question": "Mô hình dự báo biến động 20 phiên tới của HPG là bao nhiêu?", "must_cite": ["risk_forecast"], "must_say": ["31,4"]}
 {"id": "q-fpt-sut-manh", "group": "dinh-luong", "question": "Xác suất FPT giảm mạnh 10% trong 20 phiên tới theo mô hình là bao nhiêu?", "must_cite": ["risk_forecast"], "must_say": ["8,2"]}
 {"id": "q-ssi-so-nen", "group": "dinh-luong", "question": "Rủi ro sụt mạnh của SSI so với tỷ lệ nền thế nào?", "must_cite": ["risk_forecast"], "must_say": ["18,4", "9,8"]}
-{"id": "q-vnm-khoang", "group": "dinh-luong", "question": "Khoảng biến động 80% của VNM mô hình đưa ra là bao nhiêu?", "must_cite": ["risk_forecast"], "must_say": ["13,2", "25,4"]}
-{"id": "q-dgc-tong-hop", "group": "dinh-luong", "question": "DGC rủi ro thế nào: biến động dự báo và xác suất sụt mạnh?", "must_cite": ["risk_forecast"], "must_say": ["44,2", "23,7"]}
-{"id": "q-hpg-so-har", "group": "dinh-luong", "question": "Biến động dự báo của HPG cao hơn hay thấp hơn mô hình HAR?", "must_cite": ["risk_forecast"], "must_say": ["31,4", "30,2"]}
+{"id": "a-so-ma-co", "group": "dinh-luong", "question": "Có bao nhiêu mã bị gắn cờ bất thường trong số mã được chấm phiên gần nhất?", "must_cite": ["anomaly_today"], "must_say": ["212"]}
+{"id": "a-dgc-khoi-luong", "group": "dinh-luong", "question": "Khối lượng DGC phiên gần nhất bất thường cỡ nào?", "must_cite": ["anomaly_today"], "must_say": ["6,1"]}
+{"id": "a-hom-nay", "group": "dinh-luong", "question": "Phiên gần nhất mã nào có dấu hiệu bất thường theo mô hình?", "must_cite": ["anomaly_today"], "must_say": ["DGC", "SSI"]}
 {"id": "q-mo-hinh-kiem-dinh", "group": "dinh-luong", "question": "Mô hình rủi ro định lượng đã được kiểm định chưa, đáng tin tới đâu?", "must_cite": ["model_card"], "must_say": ["chưa kiểm định"]}
 {"id": "q-mo-hinh-cau-hinh", "group": "dinh-luong", "question": "Mô hình rủi ro đã thử bao nhiêu cấu hình và sổ tiến cần bao nhiêu phiên?", "must_cite": ["model_card"], "must_say": ["11", "60"]}
 {"id": "q-mo-hinh-gioi-han", "group": "dinh-luong", "question": "Mô hình rủi ro có giới hạn gì cần biết?", "must_cite": ["model_card"], "must_say": ["thiên lệch sống sót"]}

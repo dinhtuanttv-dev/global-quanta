@@ -165,6 +165,41 @@
     "Mô hình chỉ dùng giá và GTGD ngày, không dùng tin tức, BCTC hay dữ liệu trong phiên.",
     "Số là ước lượng xác suất, không phải khuyến nghị mua bán."
    ]
+  },
+  "anomaly": {
+   "engine": "anom-r1-1.0.0",
+   "prereg": "ANOM-r1",
+   "label": "Mô tả, chưa kiểm định",
+   "dataAsOf": "2026-12-18",
+   "threshold": 4,
+   "scored": 212,
+   "flags": [
+    {
+     "ticker": "DGC",
+     "score": 6.1,
+     "z": {
+      "volume": 6.1,
+      "range": 3.2,
+      "gap": 1.4,
+      "excess": 2.8
+     }
+    },
+    {
+     "ticker": "SSI",
+     "score": 4.7,
+     "z": {
+      "volume": 2.1,
+      "range": 4.7,
+      "gap": 0.9,
+      "excess": -3.9
+     }
+    }
+   ],
+   "forward": {
+    "sessions": 0,
+    "need": 60,
+    "verdict": "ĐANG GHI"
+   }
   }
  }
 }

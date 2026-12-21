@@ -58,3 +58,19 @@ Không chạy lại OOS. Thêm dòng TASKS.md, mở PR nháp, không merge.
 ```
 
 Kết quả KHÔNG ĐẠT thì mô hình giữ nhãn "Mô tả, chưa kiểm định"; công cụ AI vẫn trả số kèm nhãn đó.
+
+## ANOM-r1 (G2), dùng chung dữ liệu đã tải
+
+Duyệt prereg `11_PREREG_ANOM-r1.md` trước. DEV được chạy; OOS chỉ khi chủ dự án nói "chạy OOS ANOM-r1 một lần".
+
+```bat
+cd C:\Users\HP\gq-quant\global-quanta\backend
+node scripts\anom-r1-validate.mjs dev C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\anom-r1-out
+
+rem chỉ khi đã được duyệt:
+set ANOM_R1_OOS_APPROVED=1
+node scripts\anom-r1-validate.mjs oos C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\anom-r1-out
+set ANOM_R1_OOS_APPROVED=
+```
+
+Báo cáo ghi `data.gapMeasure`: nếu báo thiếu giá mở cửa thì xoá thư mục `bars` và tải lại bằng `risk-r1-validate.mjs fetch` (bản mới lưu cả giá mở cửa).
