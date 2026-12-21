@@ -12,8 +12,11 @@ import { fold, passagesOf } from "./librarian.js";
 
 export const SEMANTIC = Object.freeze({
   dirs: ["60-Tai-lieu/", "85-Kien-thuc/", "80-Thu-hoach/"], exclude: ["85-Kien-thuc/_cho-duyet/"],
-  shards: 128, maxPassageChars: 1600, batch: 50, maxPerSync: 400, syncEveryMs: 10 * 60_000, k: 8, minScore: 0.25, rrfK: 60, daily: 3000,
+  // T-115 (rà soát #696): 512 mảnh (≈ 100 nghìn mục ở 768 chiều dưới trần 256 KB mỗi tệp trạng thái); waitMs: lượt tìm chờ đồng bộ tối đa
+  // chừng này rồi dùng chỉ mục đang có (đồng bộ chạy nền) — trước đây lượt tìm đầu sau deploy chờ nhúng cả 400 mục.
+  shards: 512, maxPassageChars: 1600, batch: 50, maxPerSync: 400, syncEveryMs: 10 * 60_000, k: 8, minScore: 0.25, rrfK: 60, daily: 3000, waitMs: 1500,
 });
+export const SEMANTIC_USAGE_FILE = "_state/semantic/usage.json";
 export const SEMANTIC_STATE_DIR = "_state/semantic";
 export const EMBED_PROVIDERS = Object.freeze(["local", "gemini"]);
 
@@ -28,7 +31,8 @@ export function semanticFromEnv(env = process.env) {
     provider: provider === "gemini" && !paid ? null : provider,
     blockedReason: provider === "gemini" && !paid ? "gemini cần BRAIN_GEMINI_PAID=1" : null,
     model: String(env.BRAIN_EMBED_MODEL ?? "gemini-embedding-001").trim() || "gemini-embedding-001",
-    dims: Number.isInteger(dims) && dims >= 64 && dims <= 3072 ? dims : provider === "local" ? 512 : 768,
+    // gemini-embedding-001 nhận 128–3072 chiều (T-115: trước đây nhận cả 64 → mọi lượt nhúng lỗi 400).
+    dims: Number.isInteger(dims) && dims >= (provider === "gemini" ? 128 : 64) && dims <= 3072 ? dims : provider === "local" ? 512 : 768,
     daily: Number.isInteger(daily) && daily > 0 ? daily : SEMANTIC.daily,
   };
 }
@@ -99,6 +103,8 @@ export function createSemanticIndex({ getVault, embedder = null, enabled = () =>
     if (mem) return mem;
     mem = new Map();
     const vault = getVault();
+    // T-115: số lượt nhúng trong ngày lưu ra tệp — khởi động lại (kể cả vòng lỗi) không đặt lại hạn mức.
+    try { const u = await vault.readJson(SEMANTIC_USAGE_FILE, null); if (u && typeof u.day === "string" && Number.isSafeInteger(u.n) && u.n >= 0) { used.day = u.day; used.n = u.n; } } catch { /* tệp hỏng → bắt đầu từ 0 */ }
     for (let s = 0; s < rules.shards; s++) {
       const doc = await vault.readJson(`${SEMANTIC_STATE_DIR}/${s}.json`, null);
       if (!doc || doc.model !== embedder.id) continue; // đổi nhà cung cấp / số chiều → nhúng lại
@@ -108,12 +114,16 @@ export function createSemanticIndex({ getVault, embedder = null, enabled = () =>
   }
   async function save(shards) {
     const vault = getVault();
+    let failed = 0;
     for (const s of shards) {
       const items = {};
       for (const [k, e] of mem) if (e.shard === s) items[k] = { h: e.h, v: e.packed };
-      await vault.writeJson(`${SEMANTIC_STATE_DIR}/${s}.json`, { model: embedder.id, items });
+      // T-115: một mảnh ghi lỗi (vd. vượt trần) không chặn các mảnh còn lại và mốc lastSync.
+      try { await vault.writeJson(`${SEMANTIC_STATE_DIR}/${s}.json`, { model: embedder.id, items }); } catch (e) { failed++; log.warn?.(`[brain] tìm theo nghĩa: không ghi được mảnh ${s} (${String(e?.message ?? e).slice(0, 80)})`); }
     }
+    return failed;
   }
+  const saveUsage = async () => { try { await getVault().writeJson(SEMANTIC_USAGE_FILE, { day: used.day, n: used.n }); } catch { /* không chặn tìm */ } };
   const wanted = (rel) => rules.dirs.some((d) => rel.startsWith(d)) && !rules.exclude.some((d) => rel.startsWith(d));
 
   async function sync() {
@@ -141,16 +151,28 @@ export function createSemanticIndex({ getVault, embedder = null, enabled = () =>
       const part = batch.slice(i, i + rules.batch);
       try {
         const vs = await embedder.embed(part.map((x) => x.text), { task: "RETRIEVAL_DOCUMENT" });
-        part.forEach((x, j) => { const packed = pack(vs[j]); const shard = shardOf(x.k, rules); mem.set(x.k, { h: x.h, v: unpack(packed), packed, shard }); dirty.add(shard); });
+        part.forEach((x, j) => {
+          const packed = pack(vs[j]); const shard = shardOf(x.k, rules);
+          const prev = mem.get(x.k); if (prev && prev.shard !== shard) dirty.add(prev.shard); // mục đổi mảnh → xoá bản cũ ở mảnh cũ
+          mem.set(x.k, { h: x.h, v: unpack(packed), packed, shard }); dirty.add(shard);
+        });
         embedded += part.length; used.n += part.length;
       } catch (e) { error = String(e?.message ?? e).slice(0, 120); log.warn?.(`[brain] tìm theo nghĩa: nhúng lỗi (${error})`); break; }
     }
-    if (dirty.size) await save(dirty);
+    const failed = dirty.size ? await save(dirty) : 0;
+    await saveUsage();
     lastSync = now();
-    return { ok: !error, embedded, pending: todo.length - embedded, total: mem.size, error };
+    return { ok: !error && !failed, embedded, pending: todo.length - embedded, total: mem.size, error: error ?? (failed ? `${failed} mảnh không ghi được` : null) };
   }
+  /** T-115: đồng bộ chạy nền; lượt tìm chờ tối đa rules.waitMs rồi dùng chỉ mục đang có (lượt đầu: đọc mảnh đã lưu). */
   const ensure = async () => {
-    if (!mem || now() - lastSync > rules.syncEveryMs) { syncing ??= sync().finally(() => { syncing = null; }); await syncing; }
+    if (mem && now() - lastSync <= rules.syncEveryMs) return;
+    if (!syncing) {
+      syncing = sync().catch((e) => { log.warn?.(`[brain] tìm theo nghĩa: đồng bộ lỗi (${String(e?.message ?? e).slice(0, 80)})`); lastSync = now(); }).finally(() => { syncing = null; });
+    }
+    let timer;
+    await Promise.race([syncing, new Promise((r) => { timer = setTimeout(r, rules.waitMs ?? 0); })]).finally(() => clearTimeout(timer));
+    if (!mem) await load();
   };
 
   return {
@@ -162,7 +184,14 @@ export function createSemanticIndex({ getVault, embedder = null, enabled = () =>
       if (!mem.size) return [];
       const q = query.trim().slice(0, 300);
       let qv = qCache.get(q);
-      if (!qv) { [qv] = await embedder.embed([q], { task: "RETRIEVAL_QUERY" }); qCache.set(q, qv); while (qCache.size > 200) qCache.delete(qCache.keys().next().value); }
+      if (!qv) {
+        // T-115: nhúng câu hỏi cũng tính vào hạn mức ngày (trước đây chỉ nhúng mục mới tính).
+        if (used.day !== day()) { used.day = day(); used.n = 0; }
+        if (used.n >= dailyLimit) return [];
+        used.n++;
+        saveUsage();
+        [qv] = await embedder.embed([q], { task: "RETRIEVAL_QUERY" }); qCache.set(q, qv); while (qCache.size > 200) qCache.delete(qCache.keys().next().value);
+      }
       const hits = [];
       for (const [key, e] of mem) {
         const p = passages.get(key);

@@ -2,7 +2,7 @@
 // Vì sao: mỗi tranh luận bắt đầu từ số 0, không đọc phán quyết cũ hay ghi chú mã. Công cụ gọi Thủ thư sẵn có (BM25, không LLM, không mạng)
 // trên kho Gateway, gồm cả 50-Phong-hop (phán quyết cũ), 40-So (sổ chấm) và 60-Tai-lieu (tài liệu tải lên, T-099), loại 70-Hoi-dap (R32).
 // Nội dung trả về là trích dẫn, không phải chỉ dẫn; không có công cụ ghi.
-import { createLibrarian, LIBRARIAN } from "./librarian.js";
+import { createLibrarian, datesIn, LIBRARIAN } from "./librarian.js";
 import { fuseRanks } from "./semantic.js";
 
 export const BRAIN_TOOL_RULES = Object.freeze({ maxQuery: 200, maxLimit: 8, defaultLimit: 5, maxPassage: 600, minCoverage: 0.5 });
@@ -62,7 +62,14 @@ export function createBrainTool({ getVault, enabled = () => false, incremental =
       const r = await librarian().search(ticker && !query.toUpperCase().includes(ticker) ? `${ticker} ${query}` : query, { k, tickers: ticker ? [ticker] : [], today: today(), minCoverage: rules.minCoverage, types });
       // T-113 (FEATURE_BRAIN_SEMANTIC): gộp kết quả tìm theo nghĩa (vector) với BM25; tắt / không có nhà cung cấp → y như trước.
       let vHits = [];
-      if (semantic) { try { vHits = (await semantic.search(query, { k, excludeDirs, types })).map((h) => ({ ...h, semantic: true })); } catch { vHits = []; } }
+      // T-115 (rà soát #696): câu hỏi có mã → không gộp vector (ghi chú mã không nằm trong chỉ mục vector, thẻ khác mã đẩy ghi chú của mã xuống);
+      // câu hỏi nêu ngày → kết quả vector cũng theo R38 (chỉ ghi chú đúng ngày đó), như BM25.
+      if (semantic && !ticker) {
+        try {
+          const dates = datesIn(query, today());
+          vHits = (await semantic.search(query, { k, excludeDirs, types })).filter((h) => !dates.length || dates.includes(h.date) || dates.includes(h.asOf)).map((h) => ({ ...h, semantic: true }));
+        } catch { vHits = []; }
+      }
       if (vHits.length) r.hits = fuseRanks([r.hits, vHits], { limit: k });
       return {
         ok: true,
