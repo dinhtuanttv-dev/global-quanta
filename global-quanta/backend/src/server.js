@@ -113,6 +113,8 @@ import { createRulebook, rulesToolProvider } from "./market/brain/rulebook.js";
 import { createBrainRulebookRouter } from "./routes/brainRulebook.js";
 import { createSelfImprove } from "./market/brain/selfImprove.js";
 import { createBrainImproveRouter } from "./routes/brainImprove.js";
+import { createStudy } from "./market/brain/study.js";
+import { createBrainStudyRouter } from "./routes/brainStudy.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -836,6 +838,10 @@ function getBrainImprove() {
 }
 app.use("/api/brain/improve", createBrainImproveRouter({ getImprove: getBrainImprove, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainSelfImprove === true) void getBrainImprove().tick().catch(() => {}); }, 60_000).unref?.();
+// T-135 FEATURE_BRAIN_STUDY: chế độ học — trắc nghiệm và thẻ ôn theo lịch từ thẻ kiến thức đã duyệt (không gọi mô hình).
+let brainStudy = null;
+const getBrainStudy = () => (brainStudy ??= createStudy({ enabled: () => brainFeatures()?.brainStudy === true, getVault: () => getBrainVault() }));
+app.use("/api/brain/study", createBrainStudyRouter({ getStudy: getBrainStudy, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-124 FEATURE_BRAIN_BRIEFS: nhà phân tích theo lịch (08:30 / 11:35 / 15:30 ngày giao dịch, thứ Bảy 09:00) — bản tin bậc D vào 90-Ban-tin.
