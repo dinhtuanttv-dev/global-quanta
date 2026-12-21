@@ -184,3 +184,10 @@ Mỗi lượt gửi tối đa 12 giây (lượt treo thì chuyển mô hình k�
 
 Chạy lại trên máy có khoá: `npm run eval:assistant -- --provider=gemini --paid`. Mỗi dòng in thêm lý do (gemini-timeout, gemini-quota, gemini-all-dropped), mô hình, công cụ đã gọi kèm giây và lý do bỏ câu. Thử mức suy nghĩ: `--thinking=minimal`; một vài câu: `--only=sach-5-pha,tl-doanh-thu`.
 
+## 18. Sửa sau rà soát tìm theo nghĩa (T-115)
+
+- Câu hỏi nêu ngày: kết quả theo nghĩa cũng chỉ lấy ghi chú đúng ngày (R38), như BM25. Câu hỏi có mã: không gộp kết quả theo nghĩa.
+- Hạn mức BRAIN_EMBED_DAILY tính cả lượt nhúng câu hỏi; số đã dùng lưu ở `_state/semantic/usage.json`, khởi động lại không đặt lại.
+- Đồng bộ chỉ mục chạy nền; lượt tìm chờ tối đa 1,5 giây rồi dùng chỉ mục đang có. Lượt tìm đầu sau deploy có thể chỉ có kết quả theo chữ.
+- 512 mảnh vector; một mảnh ghi lỗi không chặn các mảnh khác. Gemini cần 128–3072 chiều.
+
