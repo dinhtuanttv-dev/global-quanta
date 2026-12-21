@@ -1563,10 +1563,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       {TOOLS.filter((t) => FIB_IDS.has(t.id)).map((t) => toolButton(t, true))}{fibExtButton(true)}
     </div>
   ) : (
-    <Popover label={fibActive ? TOOLS.find((t) => t.id === activeTool)?.short ?? "Fib" : "Fibonacci"} icon={<Activity className="w-3.5 h-3.5" />} testid="fib-group-btn" panelTestid="fib-group"
+    <Popover label={fibActive ? TOOLS.find((t) => t.id === activeTool)?.short ?? "Fib" : "Fibonacci"} icon={<Activity className="w-3.5 h-3.5" />} testid="fib-group-btn" panelTestid="fib-group" side="right"
       title="Fibonacci: thoái lui · mở rộng · thời gian" active={fibActive || fibExtensionMode} optionalLabel width={240}>
       <div className="space-y-1.5">
-        <p className="text-[10px] text-slate-500">Bấm công cụ rồi kéo / bấm trên biểu đồ. "Fib mở rộng" thêm mức 127,2 / 161,8 / 261,8% cho hình Fib vẽ sau.</p>
+        <p className="text-[11px] text-slate-400">Bấm công cụ rồi kéo / bấm trên biểu đồ. "Fib mở rộng" thêm mức 127,2 / 161,8 / 261,8% cho hình Fib vẽ sau.</p>
         <div className="flex flex-col gap-1">
           {TOOLS.filter((t) => FIB_IDS.has(t.id)).map((t) => toolButton(t, true, closeOpenPopovers))}
           {fibExtButton(true)}
