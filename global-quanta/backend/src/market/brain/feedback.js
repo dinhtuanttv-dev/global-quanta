@@ -45,7 +45,7 @@ export function createFeedback({ getVault, getAnswer = () => null, enabled = () 
         const a = getAnswer(answerId);
         if (!a) return { ok: false, error: "gone" };
         if (a.userId !== userId) return { ok: false, error: "forbidden" };
-        const journal = a.sources.some(isJournal);
+        const journal = a.journal === true || a.sources.some(isJournal);
         const doc = await load();
         const item = { id: answerId, at: new Date(now()).toISOString(), verdict, note: typeof note === "string" && note.trim() ? note.trim().slice(0, rules.noteChars) : null,
           question: a.question, text: journal ? null : a.text, journal, model: a.model, provider: a.provider, sources: a.sources.map(slim) };

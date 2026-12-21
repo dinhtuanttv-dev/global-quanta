@@ -75,6 +75,8 @@ export function createSourceBook() {
     },
     get: (n) => list[n - 1] ?? null,
     size: () => list.length,
+    /** Lượt này có gọi công cụ Nhật ký không (kể cả khi câu trả lời không trích nó). */
+    usedJournal: () => list.some((e) => /^journal_/.test(String(e.tool ?? ""))),
   };
 }
 
@@ -221,7 +223,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
           continue;
         }
         auditor?.d?.({ ok: true, provider, model: r.model, sources: out.sources.length, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0 });
-        const res = { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false };
+        const res = { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false, ...(r.book.usedJournal() ? { usedJournal: true } : {}) };
         // T-109: Thu hoạch bật → Gateway giữ bản đã kiểm để chủ dự án bấm lưu (không tin chữ gửi lên từ trình duyệt).
         let answerId = null;
         try { answerId = harvest?.remember?.({ userId, question, answer: res }) ?? null; } catch { answerId = null; }
