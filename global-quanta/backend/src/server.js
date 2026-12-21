@@ -99,6 +99,7 @@ import { createWatchService } from "./market/brain/watch.js";
 import { createBrainWatchRouter } from "./routes/brainWatch.js";
 import { createNotifier, notifyFromEnv, telegramSender } from "./market/brain/notify.js";
 import { createBrainInboxRouter } from "./routes/brainInbox.js";
+import { createExplainer } from "./market/brain/explain.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -793,7 +794,13 @@ const getBrainWatch = () => (brainWatch ??= createWatchService({ enabled: () => 
     corp: (t) => getMarketRuntime().corpEvents?.ticker?.(t) ?? null,
     season: (t) => getMarketRuntime().kqkd?.seasonality?.(t) ?? null,
     alerts: (uid) => listUserAlerts(getMarketRuntime().store, uid),
-  }, deliver: (uid, events) => getBrainNotifier().watch(uid, events) }));
+  }, deliver: (uid, events) => getBrainNotifier().watch(uid, events),
+  // T-127 FEATURE_BRAIN_WATCH_EXPLAIN: 1–3 câu "Lý do có thể" do bậc D viết, qua bộ kiểm số; tối đa 10 / chủ dự án / ngày.
+  explain: (uid, e) => getBrainExplainer().explain(uid, e) }));
+let brainExplainer = null;
+function getBrainExplainer() {
+  return (brainExplainer ??= createExplainer({ enabled: () => brainFeatures()?.brainWatchExplain === true && brainFeatures()?.brainAssist === true, assist: getBrainAssist(), getVault: () => getBrainVault() }));
+}
 app.use("/api/brain/watch", createBrainWatchRouter({ getWatch: getBrainWatch, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainWatch === true) void getBrainWatch().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures }));
