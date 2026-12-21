@@ -309,3 +309,26 @@
   .gn-cmp-table { font-size: 11px; }
   .gn-cmp-table th[scope="row"] { width: 26%; }
 }
+
+/* T-106: nguồn hai loại của bậc D + "Kiến thức chờ duyệt" (chỉ hiện khi Gateway bật brainAssist / brainScholar). */
+.gn-src { display: grid; gap: 6px; font-size: 12px; color: var(--q-text-3); }
+.gn-src-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.gn-src-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gn-src-n { color: var(--q-text-4); font-variant-numeric: tabular-nums; }
+.gn-src-link { display: inline-flex; align-items: center; gap: 4px; color: var(--q-text-2); text-decoration: underline; text-underline-offset: 2px; }
+.gn-src-open { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.gn-src-meta { color: var(--q-text-4); font-size: 11px; }
+.gn-src-vault { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gn-src-vault input { min-width: 180px; }
+.gn-src-vault-btn { justify-self: start; font-size: 11px; }
+.gn-know { display: grid; gap: 8px; max-height: 46vh; overflow: auto; padding: 4px 2px; font-size: 13px; color: var(--q-text-2); }
+.gn-know-head, .gn-know-note, .gn-know-meta { margin: 0; font-size: 12px; color: var(--q-text-4); }
+.gn-know-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gn-know-card { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--ta-glass-1); border: 1px solid var(--q-line-2); }
+.gn-know-title, .gn-know-text { margin: 0; }
+.gn-know-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.gn-know-acts .genie-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.gn-know-edit { display: grid; gap: 6px; }
+@media (max-width: 767px) {
+  .gn-src-open, .gn-src-vault-btn, .gn-know-acts .genie-btn { min-height: 44px; }
+}
