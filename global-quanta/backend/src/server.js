@@ -94,6 +94,7 @@ import { createJournalTools } from "./market/brain/assistantJournalTools.js";
 import { createHarvest } from "./market/brain/harvest.js";
 import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
 import { createFeedback } from "./market/brain/feedback.js";
+import { createSemanticIndex, createLocalEmbedder, createGeminiEmbedder, semanticFromEnv } from "./market/brain/semantic.js";
 import { createBrainFeedbackRouter } from "./routes/brainFeedback.js";
 import { isTradingDay, lastCompletedSessionDate, vnDate, vnParts } from "./market/calendar.js";
 import { sharedEgressMeter, withDbTag } from "./market/store/egressMeter.js";
@@ -641,6 +642,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
       fundSeason: async (t) => (await getMarketRuntime().kqkd?.seasonality?.(t)) ?? null,
     }) },
     // T-108 FEATURE_BRAIN_ASSIST_JOURNAL: Nhật ký của chính người hỏi, chỉ khi trình duyệt gửi kèm mã mở khoá (bậc D không tự mở khoá được).
+    // T-113 FEATURE_BRAIN_SEMANTIC: tìm theo nghĩa cho brain_search của bậc D. Không có nhà cung cấp → semantic.search trả [].
+    semantic: getBrainSemantic(),
     journal: createJournalTools({ getService: () => getJournalService(), enabled: () => brainFeatures()?.brainAssistJournal === true && brainFeatures()?.journal === true }),
   }),
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2 }) : null),
@@ -656,6 +659,16 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
 function getBrainHarvest() {
   return (brainHarvest ??= createHarvest({ getVault: () => getBrainVault(), enabled: () => (brainFeatures()?.brainHarvest === true || brainFeatures()?.brainFeedback === true) && brainFeatures()?.brainAssist === true, // T-110: Phản hồi cũng cần bản đã giữ
     onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
+}
+// T-113: chỉ mục vector (Railway Volume _state/semantic). BRAIN_EMBED_PROVIDER chọn local / gemini; gemini chỉ khi BRAIN_GEMINI_PAID=1.
+let brainSemantic = null;
+function getBrainSemantic() {
+  if (brainSemantic) return brainSemantic;
+  const cfg = semanticFromEnv();
+  const embedder = cfg.provider === "local" ? createLocalEmbedder({ dims: cfg.dims })
+    : cfg.provider === "gemini" ? createGeminiEmbedder({ apiKey: process.env.GEMINI_API_KEY, model: cfg.model, dims: cfg.dims }) : null;
+  return (brainSemantic = createSemanticIndex({ getVault: () => getBrainVault(), embedder, dailyLimit: cfg.daily,
+    enabled: () => brainFeatures()?.brainSemantic === true && brainFeatures()?.brainAssist === true }));
 }
 // T-110 FEATURE_BRAIN_FEEDBACK: Đúng / Sai cho câu bậc D, đọc bản đã giữ của Thu hoạch.
 let brainFeedback = null;

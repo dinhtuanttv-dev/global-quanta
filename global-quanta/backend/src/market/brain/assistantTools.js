@@ -69,13 +69,13 @@ export function createNoteReader({ getVault, excludeDirs, rules = NOTE_READ_RULE
  * tabs (T-107, tuỳ chọn): { enabled() → bool, tools, has(name), exec(name, input) } từ createTabTools; enabled() sai → không thêm gì.
  * → build({ privateOk }) = { tools (định dạng Anthropic), exec(name, input), guidelines[] }.
  */
-export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null, journal = null }) {
+export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null, journal = null, semantic = null }) {
   const cache = new Map();
   const brainFor = (privateOk) => {
     if (!cache.has(privateOk)) {
       const excludeDirs = privateOk ? [...BRAIN_TOOL_EXCLUDED] : [...BRAIN_TOOL_EXCLUDED, ...PRIVATE_DIRS];
       cache.set(privateOk, {
-        search: createBrainTool({ getVault, enabled: () => true, incremental, excludeDirs, docTypes: ASSIST_DOC_TYPES, ...(today ? { today } : {}) }),
+        search: createBrainTool({ getVault, enabled: () => true, incremental, excludeDirs, docTypes: ASSIST_DOC_TYPES, semantic, ...(today ? { today } : {}) }),
         reader: createNoteReader({ getVault, excludeDirs }),
       });
     }

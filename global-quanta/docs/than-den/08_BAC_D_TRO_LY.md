@@ -151,3 +151,15 @@ Công tắc `FEATURE_BRAIN_FEEDBACK` (mặc định tắt, cần `FEATURE_BRAIN_
 - `GET /api/brain/feedback`: tổng Đúng / Sai và 20 phản hồi gần nhất (không kèm chữ trả lời).
 - `GET /api/brain/feedback/export`: tệp JSONL cho bộ đánh giá (§9). Câu Đúng thành dòng hợp lệ (`must_cite` là nguồn đã trích, `must_section` là trang sách); câu Sai thành dòng `// SAI …` kèm ghi chú để chủ dự án điền đáp án đúng rồi bỏ `//`. Đọc lại trước khi chép vào `backend/test/fixtures/assistant-eval.jsonl` hoặc bộ đánh giá trên máy.
 - Lưu Thu hoạch xong vẫn đánh dấu được; Thu hoạch vẫn chỉ lưu một lần.
+
+## 16. Tìm theo nghĩa (T-113, PR10)
+
+Công tắc `FEATURE_BRAIN_SEMANTIC` (mặc định tắt, cần `FEATURE_BRAIN_ASSIST`) và nhà cung cấp `BRAIN_EMBED_PROVIDER`. Thiếu một trong hai: `brain_search` y như trước (không có trường `match`).
+
+- **Phạm vi:** chỉ các mục của `60-Tai-lieu/`, `85-Kien-thuc/` (trừ `_cho-duyet/`), `80-Thu-hoach/`. Ghi chú thị trường đổi mỗi phiên, BM25 và mã cổ phiếu đã tìm tốt nên không nhúng.
+- **Cách gộp:** `brain_search` của bậc D chạy BM25 (Thủ thư) và tìm vector, gộp bằng xếp hạng hợp nhất (RRF, k = 60). Mỗi đoạn có `match`: "theo chữ", "theo nghĩa" hoặc "cả hai". Phòng họp AI không dùng tìm theo nghĩa.
+- **Nhà cung cấp:**
+  - `local`: vector băm 3-gram ký tự + từ đơn sau khi bỏ dấu (512 chiều). Miễn phí, không gửi gì ra ngoài. Bắt được câu không dấu, viết tắt, gần chữ; không hiểu nghĩa thật (từ đồng nghĩa khác chữ).
+  - `gemini`: `gemini-embedding-001` (đổi bằng `BRAIN_EMBED_MODEL`), 768 chiều (`BRAIN_EMBED_DIMS`), dùng `GEMINI_API_KEY`. Chỉ chạy khi `BRAIN_GEMINI_PAID=1` vì nội dung sách là nguồn riêng; chưa trả phí thì tắt hẳn. Giá Google công bố: 0,15 USD / 1 triệu token đầu vào.
+- **Lưu và chi phí:** vector lượng tử int8 ở `_state/semantic/<0–127>.json` trên Railway Volume (không đồng bộ lên repo bộ não). Chỉ nhúng mục mới hoặc đổi chữ; tối đa 400 mục mỗi lượt, `BRAIN_EMBED_DAILY` mục mỗi ngày (mặc định 3000). Đổi nhà cung cấp / số chiều thì nhúng lại từ đầu. Lượt đồng bộ chạy khi có câu hỏi và cách lượt trước quá 10 phút.
+- **Câu hỏi** cũng được nhúng (cache 200 câu); với `gemini` câu hỏi gửi tới Google như mọi lượt bậc D dùng Gemini.
