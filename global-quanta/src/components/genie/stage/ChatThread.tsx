@@ -10,6 +10,7 @@ import { MAX_PINS, isPinned, type TickerCard } from "../core/compare";
 import { tierModelVi } from "../core/sources";
 import { SourceList } from "./SourceList";
 import { RevealText } from "./RevealText";
+import { RichAnswer } from "./RichAnswer";
 import { HarvestButton } from "./HarvestButton";
 import { FeedbackButtons } from "./FeedbackButtons";
 
@@ -22,7 +23,7 @@ export interface ThreadExtras {
   onFollowUp: (q: string) => void;
 }
 
-export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false, harvest = false, feedback = false }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras; reduced?: boolean; harvest?: boolean; feedback?: boolean }) {
+export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false, harvest = false, feedback = false, rich = false }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras; reduced?: boolean; harvest?: boolean; feedback?: boolean; rich?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const last = turns[turns.length - 1];
   useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [turns.length, last?.answer, last?.error]);
@@ -39,7 +40,9 @@ export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false, ha
             {t.error && <p className="gn-a" data-testid="genie-turn-error">{t.error}</p>}
             {a && (
               <div className="gn-a">
-                {d ? <RevealText className="gn-a-text" text={a.text} reduced={reduced} /> : <p className="gn-a-text">{a.text}</p>}
+                {/* T-122: brainAssistUi → kết luận + danh sách, mã bấm được; tắt → như trước. */}
+                {d && rich ? <RichAnswer text={a.text} onTicker={(ticker) => onOpen({ ticker })} />
+                  : d ? <RevealText className="gn-a-text" text={a.text} reduced={reduced} /> : <p className="gn-a-text">{a.text}</p>}
                 <p className="gn-meta">
                   {a.tier && <span data-testid="genie-turn-tier">Cách trả lời: {TIER_VI[a.tier]}</span>}
                   {d && <span data-testid="genie-turn-model">{tierModelVi(a.tier, a.model)}</span>}

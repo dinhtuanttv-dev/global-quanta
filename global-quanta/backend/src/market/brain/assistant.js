@@ -157,8 +157,10 @@ export function composeD(v, book, { maxChars = ASSIST.maxChars, maxSources = ASS
     parts.push(line); used += line.length + 1;
   }
   if (!parts.length) return null;
-  const note = v.dropped.length ? ` (Đã bỏ ${v.dropped.length} câu không kiểm được.)` : "";
-  const text = `${parts.join(" ")}${note}`;
+  // T-122: câu trả lời dài (chế độ AI trước) giữ mỗi câu một dòng để giao diện hiện kết luận + danh sách; mặc định nối bằng dấu cách như cũ.
+  const sep = maxChars > ASSIST.maxChars ? "\n" : " ";
+  const note = v.dropped.length ? `${sep === "\n" ? "\n" : " "}(Đã bỏ ${v.dropped.length} câu không kiểm được.)` : "";
+  const text = `${parts.join(sep)}${note}`;
   return hasBanned(text) ? null : { text, sources };
 }
 

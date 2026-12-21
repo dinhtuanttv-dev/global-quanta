@@ -73,3 +73,12 @@ test("Điều phối: AI trước bật → bậc D trước cả ý định ch�
   ok = true; firstOn = false;
   assert.equal((await orchestrate({ question: "thị trường hôm nay", a: A("MARKET"), librarian: null, userId: OWNER, assist, log: quiet })).tier, "A", "tắt → như trước");
 });
+
+test("T-122: câu trả lời dài giữ mỗi câu một dòng (giao diện hiện danh sách); mặc định nối bằng dấu cách như cũ", async () => {
+  const { composeD, createSourceBook, verifyAnswer } = await import("../src/market/brain/assistant.js");
+  const book = createSourceBook();
+  book.tab("alpha_top20", {}, { ok: true, data: { asOf: "2026-12-19", top: ["HPG", "FPT"] } });
+  const v = verifyAnswer("HPG dẫn Top 20 [1].\n- FPT đứng thứ hai [1].\n- Câu không nguồn.", book, "Top 20?");
+  assert.equal(composeD(v, book).text, "HPG dẫn Top 20 [1]. FPT đứng thứ hai [1]. (Đã bỏ 1 câu không kiểm được.)");
+  assert.equal(composeD(v, book, { ...ASSIST, ...ASSIST_FIRST }).text, "HPG dẫn Top 20 [1].\nFPT đứng thứ hai [1].\n(Đã bỏ 1 câu không kiểm được.)");
+});
