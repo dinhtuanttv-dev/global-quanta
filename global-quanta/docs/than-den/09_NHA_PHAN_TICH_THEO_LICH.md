@@ -22,3 +22,9 @@ Mọi phần sau công tắc, mặc định tắt. Merge, `railway up`, biến m
 - Luật: `cham-muc-dung`, `gan-muc-dung` (≤ 2%), `doi-pha-wyckoff`, `doi-song-elliott` (nhãn gốc Cycle3D, khung tuần), `kqkd-sap-ra` (≤ 3 ngày), `chot-quyen` (≤ 5 ngày), `canh-bao` (cảnh báo có sẵn của người dùng vừa kích hoạt).
 - Mỗi (ngày, luật, mã) báo một lần, trần 12 sự kiện / người / ngày. Lần chạy đầu chỉ ghi nhớ nhãn pha / sóng.
 - Hộp sự kiện `_state/watch-events.json` (200 gần nhất / người). `/api/brain/watch`: `GET /events`, `POST /run`.
+
+## 3. Hộp thư và Telegram (T-126, PR B3)
+
+- Hộp thư trong AI Thần đèn: bản tin (không cũ) và sự kiện theo dõi vào `_state/inbox.json`, 100 mục gần nhất cho mỗi chủ dự án. Nút "Hộp thư" hiện khi Gateway bật `FEATURE_BRAIN_BRIEFS` hoặc `FEATURE_BRAIN_WATCH`; mở hộp thư là đánh dấu đã đọc.
+- Telegram: chỉ khi bật thêm `FEATURE_BRAIN_NOTIFY` và Gateway có `TELEGRAM_BOT_TOKEN` (bot sẵn có). Chat theo người: `BRAIN_TELEGRAM_CHATS="userId:chatId,…"`; không có thì chủ dự án đầu tiên nhận ở `BRAIN_TELEGRAM_CHAT_ID` hoặc `TELEGRAM_CHAT_ID`. Người dùng tự tạo bot và đặt biến.
+- Riêng tư: bản tin (dữ liệu chung) gửi nguyên văn tối đa 3.500 ký tự. Sự kiện theo dõi chạm danh sách riêng nên mặc định chỉ gửi "Có N sự kiện theo dõi mới"; muốn gửi câu đầy đủ có tên mã thì đặt `BRAIN_TELEGRAM_TICKERS=1`.
