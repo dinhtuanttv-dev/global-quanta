@@ -19,3 +19,15 @@ Sách, nhật ký và sổ tay là nguồn riêng, chỉ chủ dự án thấy. 
 - Sách nạp thành thẻ `60-Tai-lieu` như tài liệu tải lên (bản gốc lưu dạng chữ), rồi Người học (T-105) rút thẻ kiến thức chờ bạn duyệt nếu `FEATURE_BRAIN_SCHOLAR` bật.
 - Đọc chữ từ ảnh trên Gateway: tài liệu tải lên là bản scan (≤ 20 MB) có nút "Đọc chữ từ ảnh" trong Tài liệu dự án. Gemini đọc từng lô 15 trang rồi ghi lại thẻ. Chỉ chạy khi `BRAIN_GEMINI_PAID=1` và có khoá Gemini; tối đa `BRAIN_LIBRARY_OCR_DAILY` cuốn mỗi ngày (mặc định 2). Chữ đọc từ ảnh có thể sai chữ, số và bảng; thẻ kiến thức vẫn chờ bạn duyệt.
 - `/api/brain/library`: `GET /`, `POST /ingest`, `POST /ocr/:id`, `GET /ocr/:id`. Chỉ chủ dự án.
+
+## 2. Bản đồ khái niệm (T-131, PR C2)
+
+- Công tắc `FEATURE_BRAIN_CONCEPTS`. Chỉ đọc thẻ kiến thức ĐÃ DUYỆT (`85-Kien-thuc/<sách>/`), không đọc thẻ chờ duyệt. Không gọi mô hình.
+- Gom thẻ theo khái niệm: tên đã bỏ dấu và bỏ phần trong ngoặc, cộng từ đồng nghĩa mà Người học rút từ sách (ví dụ "Cú lừa" về "Spring").
+- Mỗi khái niệm một ghi chú `86-Ban-do-khai-niem/<Khái niệm>.md`:
+  - Sách nói gì: từng sách, trang, loại thẻ, câu sách nói, liên kết tới thẻ.
+  - Khái niệm liên quan: cùng sách và trang cách nhau ≤ 2, hoặc được nhắc tên trong định nghĩa.
+  - Chỗ các sách có thể nói khác nhau: số trong hai câu không trùng nhau, hoặc hai câu định nghĩa gần như không chung từ nào. Đây là gợi ý đọc lại hai trang, không phải kết luận sách nào đúng.
+- Dựng lại 30 giây sau mỗi lần bạn duyệt hoặc bỏ thẻ; lần tra đầu tiên tự dựng từ các thẻ đã duyệt trước đó. `86-Ban-do-khai-niem` là nguồn riêng như sách.
+- Bậc D có công cụ `concept_lookup` (chỉ khi được đọc nguồn riêng), nên câu "Spring khác Shakeout thế nào theo các sách, trang mấy?" trả lời được bằng tên sách và trang.
+- `/api/brain/concepts`: `GET /`, `GET /lookup?q=`, `POST /rebuild`. Chỉ chủ dự án.

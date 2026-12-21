@@ -11,7 +11,7 @@ import { JOURNAL_GUIDELINES } from "./assistantJournalTools.js";
 import { ROUTE_GUIDELINES } from "./assistantRouteTools.js";
 
 /** Thư mục chứa nội dung riêng của chủ dự án (tài liệu tải lên, ghi chú đã lưu, thẻ kiến thức). */
-export const PRIVATE_DIRS = Object.freeze(["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/"]);
+export const PRIVATE_DIRS = Object.freeze(["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/", "86-Ban-do-khai-niem/"]); // T-131: bản đồ khái niệm rút từ sách
 /** Loại ghi chú brain_search onlyDocs của bậc D: tài liệu tải lên + thẻ kiến thức từ sách (Người học, PR3). */
 export const ASSIST_DOC_TYPES = Object.freeze(["tai-lieu", "kien-thuc"]);
 export const NOTE_READ_RULES = Object.freeze({ maxPath: 200, maxSections: 6, maxSectionChars: 900, maxTotalChars: 4000 });
@@ -70,9 +70,10 @@ export function createNoteReader({ getVault, excludeDirs, rules = NOTE_READ_RULE
  * tabs (T-107, tuỳ chọn): { enabled() → bool, tools, has(name), exec(name, input) } từ createTabTools; enabled() sai → không thêm gì.
  * routes (T-118, tuỳ chọn): createRouteTools(...) — sổ đường dữ liệu chỉ đọc của Gateway; enabled() sai → không thêm gì.
  *   Công cụ riêng (my_*) chỉ khi privateOk và build nhận authorization của người hỏi.
+ * extra (T-131+, tuỳ chọn): [{ enabled(), tools({ privateOk }), has(name), exec(name, input, { privateOk }), guideline }] — công cụ của phương án C.
  * → build({ privateOk, journal, authorization }) = { tools (định dạng Anthropic), exec(name, input), guidelines[] }.
  */
-export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null, journal = null, semantic = null, routes = null }) {
+export function createAssistantTools({ sources = {}, run = {}, getSnapshot = async () => null, calendar = async () => ({ events: [] }), getVault, incremental = () => false, today, tabs = null, journal = null, semantic = null, routes = null, extra = [] }) {
   const cache = new Map();
   const brainFor = (privateOk) => {
     if (!cache.has(privateOk)) {
@@ -98,11 +99,16 @@ export function createAssistantTools({ sources = {}, run = {}, getSnapshot = asy
       const rt = routes?.enabled?.() === true ? routes.tools({ privateOk, hasAuth: Boolean(authorization) }).filter((t) => !tools.some((x) => x.name === t.name)) : [];
       const rtNames = new Set(rt.map((t) => t.name));
       tools.push(...rt);
-      const exec = (name, input) => (name === NOTE_READ_TOOL.name ? brain.reader.run(input ?? {})
+      // T-131+: công cụ của phương án C (bản đồ khái niệm, sổ tình huống, sổ tay cá nhân); công cụ sẵn có thắng khi trùng tên.
+      const ex = (extra ?? []).filter((p) => { try { return p?.enabled?.() === true; } catch { return false; } }).map((p) => ({ p, tools: p.tools({ privateOk }).filter((t) => !tools.some((x) => x.name === t.name)) })).filter((x) => x.tools.length);
+      for (const x of ex) tools.push(...x.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema })));
+      const exOf = (name) => ex.find((x) => x.tools.some((t) => t.name === name))?.p ?? null;
+      const exec = (name, input) => (exOf(name) ? exOf(name).exec(name, input, { privateOk })
+        : name === NOTE_READ_TOOL.name ? brain.reader.run(input ?? {})
         : tabsOn && tabs.has(name) ? tabs.exec(name, input)
         : jt?.has(name) ? jt.exec(name, input)
         : rtNames.has(name) ? routes.exec(name, input, { authorization, privateOk }) : base(name, input));
-      const guidelines = [specs.macro?.systemPrompt, specs.world?.guidelines, specs.ws?.guidelines, specs.elite?.guidelines, ...(tabsOn ? [TAB_GUIDELINES] : []), ...(jt ? [JOURNAL_GUIDELINES] : []), ...(rt.length ? [ROUTE_GUIDELINES] : [])];
+      const guidelines = [specs.macro?.systemPrompt, specs.world?.guidelines, specs.ws?.guidelines, specs.elite?.guidelines, ...(tabsOn ? [TAB_GUIDELINES] : []), ...(jt ? [JOURNAL_GUIDELINES] : []), ...(rt.length ? [ROUTE_GUIDELINES] : []), ...ex.map((x) => x.p.guideline).filter(Boolean)];
       return { tools, exec, guidelines };
     },
   };

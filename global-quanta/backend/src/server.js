@@ -105,6 +105,8 @@ import { createPrefs, createSuggester } from "./market/brain/suggest.js";
 import { createBrainSuggestRouter } from "./routes/brainSuggest.js";
 import { createLibrary, createLibraryOcr } from "./market/brain/library.js";
 import { createBrainLibraryRouter } from "./routes/brainLibrary.js";
+import { createConceptMap, conceptToolProvider } from "./market/brain/concepts.js";
+import { createBrainConceptsRouter } from "./routes/brainConcepts.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -663,6 +665,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     journal: createJournalTools({ getService: () => getJournalService(), enabled: () => brainFeatures()?.brainAssistJournal === true && brainFeatures()?.journal === true }),
     // T-118 FEATURE_BRAIN_ASSIST_ROUTES: sổ 44 đường dữ liệu chỉ đọc của chính Gateway (gọi nội bộ 127.0.0.1, cùng bộ nhớ đệm và cổng công tắc với tab).
     routes: createRouteTools({ baseUrl: () => `http://127.0.0.1:${PORT}`, enabled: () => brainFeatures()?.brainAssistRoutes === true }),
+    // T-131+: công cụ phương án C (bản đồ khái niệm, …). Tắt = không thêm công cụ.
+    extra: [conceptToolProvider({ lookup: (q) => getBrainConcepts().lookup(q) }, { enabled: () => brainFeatures()?.brainConcepts === true })],
   }),
   // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: assistFromEnv().thinking, requestTimeoutMs: ASSIST.geminiRequestMs }) : null),
@@ -766,7 +770,7 @@ let brainScholar = null, scholarAnthropic = null;
 function getBrainScholar() {
   return (brainScholar ??= createScholar({
     getVault: getBrainVault, getDocs: getBrainDocs, enabled: () => brainFeatures()?.brainScholar === true,
-    onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); },
+    onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); if (brainFeatures()?.brainConcepts === true && /duyệt|sửa|bỏ/i.test(String(reason))) scheduleConcepts(); },
     extract: createScholarExtractor({
       paid: assistFromEnv().paid, callGemini: callGeminiJSON, geminiModels: analystModels(), hasGemini: () => Boolean(process.env.GEMINI_API_KEY),
       claudeModel: process.env.BRAIN_SCHOLAR_CLAUDE_MODEL || CHAT_MODEL,
@@ -778,6 +782,13 @@ function getBrainScholar() {
     }),
   }));
 }
+// T-131 FEATURE_BRAIN_CONCEPTS: bản đồ khái niệm từ thẻ đã duyệt (86-Ban-do-khai-niem), dựng lại 30 giây sau mỗi lần duyệt / sửa / bỏ thẻ.
+let brainConcepts = null, conceptTimer = null;
+function getBrainConcepts() {
+  return (brainConcepts ??= createConceptMap({ getVault: () => getBrainVault(), enabled: () => brainFeatures()?.brainConcepts === true, onChange: (reason) => { void getBrainSyncer().run(reason).catch(() => {}); } }));
+}
+function scheduleConcepts() { clearTimeout(conceptTimer); conceptTimer = setTimeout(() => void getBrainConcepts().rebuild(), 30_000); conceptTimer.unref?.(); }
+app.use("/api/brain/concepts", createBrainConceptsRouter({ getConcepts: getBrainConcepts, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/knowledge", createBrainKnowledgeRouter({ getScholar: getBrainScholar, verifyUser: researchUser, getFeatures: brainFeatures }));
 app.use("/api/brain/harvest", createBrainHarvestRouter({ getHarvest: getBrainHarvest, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-124 FEATURE_BRAIN_BRIEFS: nhà phân tích theo lịch (08:30 / 11:35 / 15:30 ngày giao dịch, thứ Bảy 09:00) — bản tin bậc D vào 90-Ban-tin.
