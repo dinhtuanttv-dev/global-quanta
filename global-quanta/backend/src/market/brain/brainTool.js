@@ -7,7 +7,8 @@ import { fuseRanks } from "./semantic.js";
 
 export const BRAIN_TOOL_RULES = Object.freeze({ maxQuery: 200, maxLimit: 8, defaultLimit: 5, maxPassage: 600, minCoverage: 0.5 });
 // T-103: thẻ kiến thức CHƯA duyệt (85-Kien-thuc/_cho-duyet, Người học PR3) không bao giờ là nguồn.
-export const BRAIN_TOOL_EXCLUDED = Object.freeze(["70-Hoi-dap/", "85-Kien-thuc/_cho-duyet/"]);
+// T-124: bản tin AI tự viết (90-Ban-tin, phương án B) không là nguồn của AI (tránh AI trích lại chính lời mình như dữ kiện).
+export const BRAIN_TOOL_EXCLUDED = Object.freeze(["70-Hoi-dap/", "85-Kien-thuc/_cho-duyet/", "90-Ban-tin/"]);
 /** Loại ghi chú của onlyDocs: mặc định tài liệu tải lên; bậc D thêm thẻ kiến thức đã duyệt ("kien-thuc"). */
 export const BRAIN_TOOL_DOC_TYPES = Object.freeze(["tai-lieu"]);
 /** Mặc định của Phòng họp AI (mọi người đã đăng nhập, cả Gemini miễn phí): KHÔNG đọc ghi chú Thu hoạch và thẻ kiến thức từ sách —
