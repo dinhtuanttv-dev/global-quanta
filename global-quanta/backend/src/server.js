@@ -103,6 +103,8 @@ import { createExplainer } from "./market/brain/explain.js";
 import { createBriefLedger } from "./market/brain/briefLedger.js";
 import { createPrefs, createSuggester } from "./market/brain/suggest.js";
 import { createBrainSuggestRouter } from "./routes/brainSuggest.js";
+import { createLibrary, createLibraryOcr } from "./market/brain/library.js";
+import { createBrainLibraryRouter } from "./routes/brainLibrary.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -749,6 +751,16 @@ const getBrainDocs = () => (brainDocs ??= createDocService({ store: createDocSto
   // T-105 FEATURE_BRAIN_SCHOLAR: Người học xếp hàng học tài liệu mới tải lên (tắt = không làm gì, như main).
   onUpload: (doc) => { if (brainFeatures()?.brainScholar === true) void getBrainScholar().enqueue(doc.id).catch(() => {}); } }));
 app.use("/api/brain/docs", createBrainDocsRouter({ getService: getBrainDocs, verifyUser: researchUser, getFeatures: brainFeatures }));
+// T-130 FEATURE_BRAIN_LIBRARY: nạp hàng loạt thư viện sách bằng chữ từng trang (scripts/brain-library.mjs), bỏ trùng / ngoài chủ đề;
+// đọc chữ từ ảnh cho bản scan bằng Gemini chỉ khi BRAIN_GEMINI_PAID=1, tối đa BRAIN_LIBRARY_OCR_DAILY cuốn / ngày (mặc định 2).
+let brainLibrary = null;
+function getBrainLibrary() {
+  const n = Number(process.env.BRAIN_LIBRARY_OCR_DAILY);
+  return (brainLibrary ??= createLibrary({ getDocs: getBrainDocs, enabled: () => brainFeatures()?.brainLibrary === true && brainFeatures()?.brainDocs === true,
+    ocr: createLibraryOcr({ callGemini: callGeminiJSON, models: analystModels() }), ocrEnabled: () => assistFromEnv().paid && Boolean(process.env.GEMINI_API_KEY),
+    daily: Number.isSafeInteger(n) && n >= 0 ? n : undefined }));
+}
+app.use("/api/brain/library", createBrainLibraryRouter({ getLibrary: getBrainLibrary, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-105: Người học — thẻ kiến thức có trang từ tài liệu tải lên, chờ chủ dự án duyệt (85-Kien-thuc/_cho-duyet). Gemini chỉ khi BRAIN_GEMINI_PAID=1.
 let brainScholar = null, scholarAnthropic = null;
 function getBrainScholar() {
