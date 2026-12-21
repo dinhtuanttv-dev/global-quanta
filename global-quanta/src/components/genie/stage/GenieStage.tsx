@@ -1,12 +1,12 @@
 // Sân khấu AI Thần đèn (chunk tải lười). Máy trạng thái + cảnh canvas + khay điều ước + hỏi đáp dẫn đường + khói nói gì + Đèn nhớ.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type PointerEvent as RPointerEvent } from "react";
-import { AudioLines, BookCheck, GraduationCap, MessagesSquare, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
+import { AudioLines, BookCheck, GraduationCap, MessagesSquare, MessageSquarePlus, Sparkles, Volume2, VolumeX, Wind, X, TriangleAlert, Pause, Play } from "lucide-react";
 import { EvidenceBadge } from "../../shared/glass";
 import { useTabNavigation } from "../../../lib/TabNavigationContext";
 import { tabOfSlug } from "../../../lib/mainNav";
 import { useAppStore } from "../../../store/useAppStore";
 import type { TopbarSnapshot } from "../../../hooks/useTopbar";
-import { askGenie, useGenieLedger, useGenieMood } from "../api";
+import { askGenie, newConversationId, useGenieLedger, useGenieMood } from "../api";
 import { initial, isAwake, step, type SmEvent } from "../core/stateMachine";
 import { pickQuality, smokeParams, downgrade, type Quality } from "../core/smoke";
 import { ritualOf } from "../core/rhythm";
@@ -43,7 +43,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi } = useMarketFeatures();
+  // T-120/T-122: mã cuộc hỏi (AI nhớ hội thoại); "Cuộc hỏi mới" đổi mã và xoá lượt trên màn hình.
+  const [convId, setConvId] = useState(() => newConversationId());
   // T-106: "Kiến thức chờ duyệt" chỉ khi Gateway bật Người học và đã đăng nhập (Gateway tự chặn người không phải chủ dự án).
   const knowOn = brainScholar && currentUser() != null;
   // A4: câu trong ô hỏi đến từ micro -> hiện mã nghe được để xác nhận trước khi bấm Hỏi (R49).
@@ -234,7 +236,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     setQ(""); setFromVoice(false); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
     const id = ++turnSeq.current;
     if (chatV2) { setTurns((l) => addTurn(l, id, question)); setPanel("thread"); }
-    try { const a = await askGenie(question, undefined, { withJournal: brainAssistJournal }); if (chatV2) setTurns((l) => settleTurn(l, id, { answer: a })); handle(a); }
+    try { const a = await askGenie(question, undefined, { withJournal: brainAssistJournal, conversationId: brainAssistMemory ? convId : null }); if (chatV2) setTurns((l) => settleTurn(l, id, { answer: a })); handle(a); }
     catch (err) {
       const msg = err instanceof Error ? err.message : "Tôi chưa trả lời được lúc này.";
       if (chatV2) setTurns((l) => settleTurn(l, id, { error: msg }));
@@ -270,6 +272,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           <span className="genie-title">AI Thần đèn</span>
           <span className="genie-tagline">{TAGLINE_VI}</span>
           <span className="sp" />
+          {chatV2 && brainAssistMemory && turns.length > 0 && <button type="button" className="genie-btn" onClick={() => { setTurns([]); setConvId(newConversationId()); setPanel("wishes"); }} data-testid="genie-new-conv" title="Bắt đầu cuộc hỏi mới: AI quên các lượt trước"><MessageSquarePlus aria-hidden /><span className="gb-label">Cuộc hỏi mới</span></button>}
           {chatV2 && turns.length > 0 && <button type="button" className="genie-btn" aria-pressed={panel === "thread"} onClick={() => setPanel("thread")} data-testid="genie-thread-btn"><MessagesSquare aria-hidden /><span className="gb-label">Hội thoại</span></button>}
           <button type="button" className="genie-btn" aria-pressed={panel === "mood"} onClick={() => setPanel(panel === "mood" ? home : "mood")} data-testid="genie-mood-btn"><Wind aria-hidden /><span className="gb-label">Khói nói gì?</span></button>
           <button type="button" className="genie-btn" aria-pressed={panel === "ledger"} onClick={() => setPanel(panel === "ledger" ? home : "ledger")} data-testid="genie-ledger-btn"><BookCheck aria-hidden /><span className="gb-label">Đèn nhớ</span></button>
@@ -294,7 +297,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         {panel === "mood" && <MoodPanel mood={mood ?? null} />}
         {panel === "ledger" && <LedgerPanel doc={ledger ?? null} />}
         {knowOn && panel === "knowledge" && <KnowledgeReview />}
-        {chatV2 && panel === "thread" && <ChatThread turns={turns} reduced={reduced} harvest={brainHarvest && currentUser() != null} feedback={brainFeedback && currentUser() != null} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)}
+        {chatV2 && panel === "thread" && <ChatThread turns={turns} reduced={reduced} harvest={brainHarvest && currentUser() != null} feedback={brainFeedback && currentUser() != null} rich={brainAssistUi} onOpen={(f) => guide(f.tab, f.ticker)} onPanel={(p) => setPanel(p)}
           extras={{ pins, onPin: (c) => setPins((l) => togglePin(l, c)), followUps: nextQs, onFollowUp: (f) => { setQ(f); setFromVoice(false); inputRef.current?.focus(); } }} />}
 
         <form className="genie-dock" onSubmit={submit}>

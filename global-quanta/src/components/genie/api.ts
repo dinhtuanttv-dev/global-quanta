@@ -33,11 +33,19 @@ async function authHeader(): Promise<Record<string, string>> {
 }
 
 /** T-108: chỉ khi bật brainAssistJournal và Nhật ký đang mở khoá trên trang này; tắt → hỏi y như cũ. */
-export async function askGenie(question: string, signal?: AbortSignal, { withJournal = false }: { withJournal?: boolean } = {}): Promise<AskAnswer> {
+/** T-120: mã cuộc hỏi cho nhớ hội thoại (8–64 ký tự A-Za-z0-9_-). Chỉ gửi khi bật brainAssistMemory. */
+export function newConversationId(rand: () => number = Math.random): string {
+  const t = Date.now().toString(36);
+  let r = "";
+  for (let i = 0; i < 12; i++) r += Math.floor(rand() * 36).toString(36);
+  return `c-${t}-${r}`;
+}
+
+export async function askGenie(question: string, signal?: AbortSignal, { withJournal = false, conversationId = null }: { withJournal?: boolean; conversationId?: string | null } = {}): Promise<AskAnswer> {
   const auth = await authHeader();
   // Nạp mô-đun Nhật ký chỉ khi cần (công tắc tắt → không nạp gì thêm).
   const jt = withJournal && auth.authorization ? (await import("../../services/journalApi")).journalTokenForAsk() : null;
-  const r = await fetch(marketUrl("/api/genie/ask"), { method: "POST", headers: { "content-type": "application/json", ...auth, ...(jt ? { "x-journal-token": jt } : {}) }, body: JSON.stringify({ question }), signal });
+  const r = await fetch(marketUrl("/api/genie/ask"), { method: "POST", headers: { "content-type": "application/json", ...auth, ...(jt ? { "x-journal-token": jt } : {}) }, body: JSON.stringify(conversationId ? { question, conversationId } : { question }), signal });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof body?.error === "string" ? body.error : `Gateway trả HTTP ${r.status}`);
   return body as AskAnswer;
