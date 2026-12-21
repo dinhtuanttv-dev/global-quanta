@@ -43,7 +43,10 @@ export function extractTicker(question, known) {
     const words = raw.toUpperCase().match(/\b[A-Z0-9]{3}\b/g) ?? [];
     for (const w of words) if (known.has(w)) return { ticker: w, known: true };
   }
-  const stop = new Set(["VNI", "HNX", "ETF", "GDP", "CPI", "FED", "USD", "VND", "ATO", "ATC", "RRG", "MUA", "BAN", "GIA", "THE", "NAO", "HOM", "NAY", "TOI"]);
+  // T-117: thêm viết tắt phân tích kỹ thuật / Wyckoff / tài chính — "Theo sách Wyckoff VSA" từng bị coi là mã lạ VSA. Mã có thật (trong tập
+  // đã biết) vẫn khớp trước ở trên, nên danh sách này chỉ bỏ từ viết tắt không phải mã.
+  const stop = new Set(["VNI", "HNX", "ETF", "GDP", "CPI", "FED", "USD", "VND", "ATO", "ATC", "RRG", "MUA", "BAN", "GIA", "THE", "NAO", "HOM", "NAY", "TOI",
+    "VSA", "RSI", "EMA", "SMA", "ATR", "OBV", "ADX", "MFI", "SOS", "SOW", "LPS", "PSY", "EPS", "ROE", "ROA", "NAV", "PDF"]);
   const unknown = caps.find((c) => !stop.has(c) && /[A-Z]/.test(c));
   return unknown ? { ticker: unknown, known: false } : null;
 }

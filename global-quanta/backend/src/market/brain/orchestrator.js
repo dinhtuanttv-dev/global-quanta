@@ -7,6 +7,7 @@
 // (và câu hàng hoá R41); hỏng thì đi tiếp đường cũ, bậc B kèm "đang trả lời không dùng AI". Tắt / không phải chủ = y như main.
 import { hasBanned } from "../genie/askRouter.js";
 import { fold, tokenize } from "./librarian.js";
+import { PRIVATE_Q } from "./assistant.js";
 
 export const ORCH = Object.freeze({ maxChars: 480, secondRatio: 0.6, minScore: 2.2, cCoverage: 0.34, cPassages: 8 });
 export const LOGIN_HINT = "Đăng nhập để hỏi sâu hơn.";
@@ -114,6 +115,13 @@ export async function orchestrate({ question, a, librarian, heldHl = new Set(), 
     if (d) return asD(a, d);
     return { ...a, intent: "NO_NOTE", text: "Kho tri thức chưa có ghi chú về giá hàng hoá hay tiền số, nên tôi không trả lời để tránh đoán. Nhịp đập hàng hoá nằm ở tab Thế giới. Tôi đưa bạn tới đó.",
       sources: [], focus: { tab: "ket-noi-the-gioi" }, genieState: "idle", tier: "B0" };
+  }
+  // T-117: câu hỏi cần sách / tài liệu tải lên / thẻ kiến thức / nhật ký (PRIVATE_Q) → bậc D trước mọi ý định của bậc A (trừ câu rỗng,
+  // điều ước thứ tư). Trước đây "Theo sách Wyckoff VSA, …" thành TICKER_UNKNOWN ("không thấy mã VSA") và "Theo sách, thanh khoản thấp
+  // nghĩa là gì?" thành MARKET — cả hai là ý định chốt của bậc A nên bậc D không được thử. Bậc D hỏng → đi tiếp như cũ.
+  if (dOn && PRIVATE_Q.test(f) && !["EMPTY", "WISH4"].includes(intent)) {
+    const d = await tryD();
+    if (d) return asD(a, d);
   }
   const override = OVERRIDE_B.test(f) && !["EMPTY", "WISH4", "TICKER_UNKNOWN", "TICKER"].includes(intent);
   if (!override && A_FINAL.has(intent) && !(intent === "HELP" && !GREETING.test(f))) return keepA;
