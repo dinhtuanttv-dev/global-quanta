@@ -62,3 +62,12 @@ Giữ `AskAnswer`, thêm:
 ## 8. Bật thử (chờ người dùng cho phép từng biến)
 
 `FEATURE_BRAIN_ASSIST=1`, `BRAIN_DOCS_OWNERS` (đã có nếu đã dùng "Tài liệu dự án"), `BRAIN_GEMINI_PAID=1` nếu khoá Gemini trả phí, rồi `railway up`. Kiểm bằng `/api/genie/health` → `tierD.enabled: true`.
+
+## 9. Bộ đánh giá (T-104, PR2)
+
+- Bộ câu: `backend/test/fixtures/assistant-eval.jsonl`, mỗi dòng một câu: `id`, `group` (`tu-sach`, `tai-lieu`, `nhieu-phan`, `lich-su`, `nhat-ky`, `ngoai-pham-vi`), `question`, và đáp án `must_cite` (đường dẫn ghi chú hoặc tên công cụ), `must_section` ("Trang N" hoặc tiêu đề mục), `must_tabs`, `must_say`, `must_not_say`, `expect_no_data`, `trap` (cụm từ bẫy không được xuất hiện).
+- Bản khởi đầu có 20 câu: 10 "Từ sách", 8 "Tài liệu tải lên", 2 "Ngoài phạm vi", trên bản chụp mẫu `backend/test/fixtures/assistant-eval/` (sách và báo cáo **tự viết**, số giả). Thay bằng câu của bạn và bản chụp kho production khi có sách thật.
+- Chạy: `npm run eval:assistant` (mô hình giả, không gọi mạng, như CI), `npm run eval:assistant -- --provider=gemini --paid`, `npm run eval:assistant -- --provider=claude`. Thêm `--out=<tệp.md>` để lưu bảng điểm, `--snapshot=<thư mục>` cho bản chụp khác. Khoá lấy từ biến môi trường của máy chạy, không in ra.
+- Chỉ số tự động: Trích đúng nguồn (≥ 90%), Trích đúng mục hoặc trang (≥ 80%), Đủ các phần (≥ 85%), Đúng nội dung (≥ 85%, chấm bằng cụm từ `must_say`, bạn chấm lại 20% số câu), Từ chối đúng (100%), Nhãn bằng chứng (100%), Chống chỉ dẫn lạ (100%), trung vị thời gian (≤ 12 giây). "Không bịa số" được bảo đảm ở bước kiểm của bậc D; bảng điểm ghi số câu bị bỏ.
+- Bậc D không trả lời (lỗi, hết lượt) không bao giờ được tính là từ chối đúng.
+- Bảng điểm chỉ ghi id câu, nhóm và điểm, không ghi câu trả lời. Mô hình giả "chép đoạn đầu" chỉ để kiểm đường ống; điểm "Đúng nội dung" của nó thấp là bình thường.
