@@ -160,7 +160,7 @@ const withDeadline = (p, ms, ac) => {
  */
 export function createAssistantTier({ enabled = () => false, owners = () => [], tools, geminiModel = async () => null, claudeApi = async () => null,
   hasGemini = () => false, hasClaude = () => false, config = assistFromEnv(), budget = null, auditor = null, now = Date.now, log = console, rules = ASSIST,
-  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10) }) {
+  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null }) {
   const gate = budget ?? createBudget({ limits: { perUser: config.daily, global: config.daily }, now });
   const has = { gemini: hasGemini, claude: hasClaude };
   const isOwner = (u) => Boolean(u) && owners().includes(u);
@@ -221,7 +221,11 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
           continue;
         }
         auditor?.d?.({ ok: true, provider, model: r.model, sources: out.sources.length, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0 });
-        return { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false };
+        const res = { ...out, model: r.model, provider, dropped: r.v.dropped.length, noData: false };
+        // T-109: Thu hoạch bật → Gateway giữ bản đã kiểm để chủ dự án bấm lưu (không tin chữ gửi lên từ trình duyệt).
+        let answerId = null;
+        try { answerId = harvest?.remember?.({ userId, question, answer: res }) ?? null; } catch { answerId = null; }
+        return answerId ? { ...res, answerId } : res;
       }
       return null;
     },

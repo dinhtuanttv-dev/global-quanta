@@ -10,6 +10,7 @@ import { MAX_PINS, isPinned, type TickerCard } from "../core/compare";
 import { tierModelVi } from "../core/sources";
 import { SourceList } from "./SourceList";
 import { RevealText } from "./RevealText";
+import { HarvestButton } from "./HarvestButton";
 
 /** A5: ghim so sánh (C9) + gợi ý hỏi tiếp (C11). Không truyền -> như A3. */
 export interface ThreadExtras {
@@ -20,7 +21,7 @@ export interface ThreadExtras {
   onFollowUp: (q: string) => void;
 }
 
-export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras; reduced?: boolean }) {
+export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false, harvest = false }: { turns: readonly Turn[]; onOpen: (focus: NonNullable<AskAnswer["focus"]>) => void; onPanel: (panel: "wishes" | "ledger") => void; extras?: ThreadExtras; reduced?: boolean; harvest?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const last = turns[turns.length - 1];
   useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [turns.length, last?.answer, last?.error]);
@@ -44,6 +45,7 @@ export function ChatThread({ turns, onOpen, onPanel, extras, reduced = false }: 
                   {src && <span>{src}</span>}
                 </p>
                 {d && <SourceList sources={a.sources} onOpen={onOpen} />}
+                {d && harvest && a.answerId && <HarvestButton answerId={a.answerId} />}
                 {t.cards.length > 0 && <div className="gn-cards" data-count={t.cards.length}>{t.cards.map((c, i) => <AnswerCard key={`${c.kind}-${i}`} card={c}
                   tools={extras && c.kind === "ticker" ? { pinned: isPinned(extras.pins, c.ticker), pinBlockedVi: extras.pins.length >= MAX_PINS ? `Đã ghim đủ ${MAX_PINS} mã; bỏ ghim một mã trước.` : null, onPin: () => extras.onPin(c) } : undefined} />)}</div>}
                 {answerActions(a).map((x) => (
