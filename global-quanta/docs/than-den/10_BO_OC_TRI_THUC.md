@@ -52,3 +52,12 @@ Sách, nhật ký và sổ tay là nguồn riêng, chỉ chủ dự án thấy. 
 - Riêng tư: số liệu Nhật ký (số lệnh, R, % lỗ) chỉ tính lúc bạn bấm và chỉ hiện trên màn hình, không lưu ở đâu. Sổ tay chỉ lưu chữ quy tắc bạn đã duyệt, ở `_state/rulebook.json` trên volume (không đồng bộ lên repo).
 - Bậc D có công cụ `my_rules` (chỉ khi được đọc nguồn riêng, sổ của chính người hỏi). Quy tắc loại "Cách AI trả lời" là yêu cầu của bạn với AI.
 - `/api/brain/rulebook`: `GET /`, `POST /propose` (kèm `X-Journal-Token`), `POST /decide`, `POST /remove`.
+
+## 5. Vòng tự cải thiện (T-134, PR C5)
+
+- Công tắc `FEATURE_BRAIN_SELF_IMPROVE` (cần `FEATURE_BRAIN_ASSIST` và `FEATURE_BRAIN_FEEDBACK`). Nút "Tự cải thiện" trong AI Thần đèn.
+- Mỗi thứ Bảy 10:00 (sau bản tin tuần), một lần:
+  - Mọi câu bạn chấm Sai thành câu kiểm. AI hỏi lại tối đa `BRAIN_SELF_IMPROVE_MAX` câu mỗi tuần (mặc định 10; câu lâu chưa hỏi trước) và giữ câu trả lời mới để bạn chấm lại. Đúng hai lần liền thì câu kiểm được xem là đã sửa. Câu có nguồn Nhật ký không được hỏi lại thay bạn.
+  - Câu Sai có ghi chú và trích một thẻ kiến thức đã duyệt: AI viết lại câu của thẻ chỉ từ các trang sách thẻ dẫn (thêm một trang trước và sau) và ghi chú của bạn. Bản viết lại phải qua bước kiểm của Người học (trang có trong sách, số có trong trang, không từ cấm), rồi chờ bạn duyệt. Đồng ý mới ghi đè thẻ; nếu thẻ đã đổi từ lúc đề xuất thì bản sửa không được dùng.
+- Chi phí: mỗi câu hỏi lại là một lượt bậc D, mỗi bản sửa thẻ là một lượt Người học. Trần câu mỗi tuần do bạn đặt. Nút "Chạy ngay" chạy ngoài lịch.
+- `/api/brain/improve`: `GET /`, `POST /run`, `POST /grade`, `POST /fix`.
