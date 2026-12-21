@@ -78,7 +78,8 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
   const [group, setGroup] = useState<Group | "all">("all");
   const [sel, setSel] = useState<LayerKey | null>(null);
   const [tab, setTab] = useState<"inputs" | "style">("inputs");
-  useEffect(() => { setTab("inputs"); }, [sel]);
+  // C2: chỉ báo không có tham số (VD OBV) -> mở thẳng tab Kiểu dáng.
+  useEffect(() => { const c = CATALOG.find((x) => x.key === sel); setTab(c && !c.settings && PLOT_SPEC[c.key] ? "style" : "inputs"); }, [sel]);
   const [fav, setFav] = useState<Set<LayerKey>>(() => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]")); } catch { return new Set(); } });
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) { setSel(focus ?? null); if (!focus) setQ(""); setTimeout(() => input.current?.focus(), 30); } }, [open, focus]);

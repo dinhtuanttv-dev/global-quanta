@@ -339,6 +339,14 @@ export class TVChartManager {
     add("volMa.line", this.volMaSeries);
     return out;
   }
+  /** C2: rê chuột lên chú giải -> các đường của lớp đó dày thêm 1px (null = bỏ). Chỉ applyOptions, không nạp lại dữ liệu. */
+  private highlight: string | null = null;
+  highlightLayer(layer: string | null): void {
+    if (layer === this.highlight) return;
+    this.highlight = layer;
+    if (layer) this.styleTouched = true;
+    this.restyle();
+  }
   private restyle(): void {
     if (!this.styleTouched) return;
     for (const [key, s] of this.styledSeries()) {
@@ -346,7 +354,8 @@ export class TVChartManager {
       if (!d) { const o = s.options(); d = { color: o.color, lineWidth: o.lineWidth, lineStyle: o.lineStyle, visible: o.visible }; this.styleDefaults.set(s, d); }
       const st = this.plotStyles[key] ?? {};
       const lineStyle = st.dash === "dashed" ? LineStyle.Dashed : st.dash === "dotted" ? LineStyle.Dotted : st.dash === "solid" ? LineStyle.Solid : d.lineStyle;
-      s.applyOptions({ color: st.color ?? d.color, lineWidth: (st.width ?? d.lineWidth) as LineWidth, lineStyle, visible: st.visible ?? d.visible });
+      const w = (st.width ?? d.lineWidth) + (this.highlight && key.startsWith(`${this.highlight}.`) ? 1 : 0);
+      s.applyOptions({ color: st.color ?? d.color, lineWidth: Math.min(4, w) as LineWidth, lineStyle, visible: st.visible ?? d.visible });
     }
   }
 

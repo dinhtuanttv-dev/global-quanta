@@ -75,6 +75,8 @@
   color: var(--q-text-3); text-shadow: 0 0 3px rgba(5, 8, 12, 0.95), 0 1px 2px rgba(5, 8, 12, 0.9);
 }
 .ta-glass .ws-legend-row button, .ta-glass .ws-pane-title button, .ta-glass .ws-pane-note { pointer-events: auto; color: var(--q-text-4); }
+/* T-144 (Chart Pro C2, cờ taIndicatorStyle): chú giải tương tác — riêng phần chữ nhận chuột (nhấp đúp / rê / 👁), như TradingView. */
+.ta-glass .ws-pane-title.ws-pane-title-live, .ta-glass .ws-legend-row.ws-legend-row-live { pointer-events: auto; }
 @media (hover: hover) {
   .ta-glass .ws-legend-row button, .ta-glass .ws-pane-title button { opacity: 0; transition: opacity 120ms var(--ta-ease); }
   .ta-glass .ws-stage:hover .ws-legend-row button, .ta-glass .ws-stage:hover .ws-pane-title button,
