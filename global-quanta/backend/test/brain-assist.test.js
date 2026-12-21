@@ -133,7 +133,7 @@ test("Bậc D: thẻ kiến thức chưa duyệt (_cho-duyet) không bao giờ l
   assert.equal((await pub.exec("brain_search", { query: "Wyckoff pha tích luỹ", onlyDocs: true })).data.hits.length, 0);
   assert.equal((await pub.exec("note_read", { path: "60-Tai-lieu/2026/Wyckoff VSA (abc123).md" })).ok, false);
   assert.ok((await pub.exec("note_read", { path: "10-Ma/VPL.md" })).ok);
-  assert.deepEqual(PRIVATE_DIRS, ["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/"]);
+  assert.deepEqual(PRIVATE_DIRS, ["60-Tai-lieu/", "80-Thu-hoach/", "85-Kien-thuc/", "86-Ban-do-khai-niem/"]);
   assert.ok(kit.tools.some((t) => t.name === "note_read") && kit.tools.some((t) => t.name === "brain_search"));
   assert.doesNotMatch(buildAssistantSystem({ todayVn: "2026-12-21" }), /Lượt này không đọc được tài liệu/);
   assert.match(buildAssistantSystem({ todayVn: "2026-12-21", privateOk: false }), /Lượt này không đọc được tài liệu/);
