@@ -12,6 +12,7 @@ const TICKER = /^[A-Z][A-Z0-9]{2}$/;
 const view = (m) => m && ({
   id: m.id, title: m.title, fileName: m.fileName, kind: m.kind, ticker: m.ticker ?? null, bytes: m.bytes, uploadedAt: m.uploadedAt,
   pages: m.pages ?? null, rows: m.rows ?? null, needsOcr: Boolean(m.needsOcr), warnings: m.warnings ?? [], notes: m.notes ?? [], storage: m.storage,
+  ...(m.source ? { source: m.source } : {}), ...(m.volume ? { volume: m.volume } : {}),
 });
 
 export function createDocService({ store, getVault, now = Date.now, limits = DOC_LIMITS, rules = DOC_SERVICE_RULES, convert = convertDoc, onChange = () => {}, onUpload = () => {} }) {
@@ -58,6 +59,58 @@ export function createDocService({ store, getVault, now = Date.now, limits = DOC
     });
   }
 
+  /** T-130: tạo nhanh "ghi chú" của một tài liệu PDF từ chữ từng trang (nạp thư viện, đọc chữ từ ảnh). */
+  const pageConv = (pages, { totalPages, warnings = [] } = {}) => {
+    const chars = pages.reduce((a, p) => a + p.text.length, 0);
+    return { kind: "pdf", sections: pages.map((p) => ({ heading: `Trang ${p.page}`, text: p.text.trim() || "(Trang không có chữ.)" })), stats: { pages: totalPages ?? pages.at(-1)?.page ?? pages.length, chars }, needsOcr: false, warnings };
+  };
+  const pagesBuf = (pages) => Buffer.from(pages.map((p) => `[Trang ${p.page}]\n${p.text}`).join("\n\n"), "utf8");
+
+  /**
+   * T-130 (nạp thư viện, FEATURE_BRAIN_LIBRARY): ghi một cuốn (hoặc một tập) từ chữ từng trang, không cần tệp gốc.
+   * Bản gốc lưu dạng chữ (.txt). Trùng mã → trả tài liệu cũ. Rồi Người học xếp hàng học như tải lên thường.
+   */
+  async function ingestPages({ id, title, fileName, sha256, bytes, pages, totalPages, userId, source = "library", fp = null, volume = null, warnings = [] }) {
+    if (!/^[a-f0-9]{16}$/.test(String(id)) || !Array.isArray(pages) || !pages.length) throw new DocError("bad", "Thiếu mã hoặc trang.");
+    return serial(async () => {
+      const old = await store.meta(id);
+      if (old) return { doc: view(old), duplicate: true };
+      const buf = pagesBuf(pages);
+      const u = await store.usage();
+      if (u.docs >= rules.maxDocs || u.bytes + buf.length > rules.maxTotalBytes) throw new DocError("quota", "Kho tài liệu đã đầy. Xoá bớt tài liệu cũ rồi thử lại.", 507);
+      const conv = pageConv(pages, { totalPages, warnings: [...(volume ? [`Tập ${volume.k}/${volume.n}: trang ${pages[0].page}–${pages.at(-1).page}.`] : []), ...warnings] });
+      const uploadedAt = new Date(now()).toISOString();
+      const doc = { id, title: docTitle(title, fileName), fileName: String(fileName ?? "").slice(0, 200), kind: "pdf", ticker: null, uploadedAt, bytes: Number(bytes) || buf.length, sha256, storage: store.kind };
+      const notes = buildDocNotes(doc, conv);
+      await store.put(id, buf, { ...doc, ext: "txt", textOnly: true, source, fp, volume, pages: conv.stats.pages, rows: null, needsOcr: false, warnings: conv.warnings, notes: notes.map((n) => n.rel), uploadedBy: userId });
+      const vault = getVault();
+      try { for (const n of notes) await vault.write(n.rel, n.text); }
+      catch (e) { for (const n of notes) await vault.remove?.(n.rel); await store.remove(id); throw new DocError("write", `Không ghi được thẻ: ${e.message}`, 500); }
+      onChange("nạp sách");
+      const fresh = view(await store.meta(id));
+      try { onUpload(fresh); } catch { /* bỏ qua */ }
+      return { doc: fresh, duplicate: false };
+    });
+  }
+
+  /** T-130: thay chữ của một tài liệu PDF (sau khi đọc chữ từ ảnh): ghi lại thẻ, giữ bản gốc, rồi cho Người học học. */
+  async function replacePages(id, pages, { source = "ocr", totalPages, warnings = [], fp = null } = {}) {
+    return serial(async () => {
+      const m = await store.meta(id);
+      if (!m) throw new DocError("not_found", "Không có tài liệu này.", 404);
+      const conv = pageConv(pages.slice().sort((a, b) => a.page - b.page), { totalPages: totalPages ?? m.pages, warnings });
+      const notes = buildDocNotes({ id, title: m.title, fileName: m.fileName, kind: "pdf", ticker: m.ticker ?? null, uploadedAt: m.uploadedAt, bytes: m.bytes, sha256: m.sha256, storage: m.storage }, conv);
+      const vault = getVault();
+      for (const rel of m.notes ?? []) if (!notes.some((n) => n.rel === rel)) await vault.remove?.(rel);
+      for (const n of notes) await vault.write(n.rel, n.text);
+      await store.updateMeta(id, { needsOcr: false, source, fp, warnings: conv.warnings, notes: notes.map((n) => n.rel), ocrAt: new Date(now()).toISOString() });
+      onChange("đọc chữ từ ảnh");
+      const fresh = view(await store.meta(id));
+      try { onUpload(fresh); } catch { /* bỏ qua */ }
+      return fresh;
+    });
+  }
+
   async function remove(id) {
     const m = await store.meta(id);
     if (!m) return false;
@@ -69,10 +122,12 @@ export function createDocService({ store, getVault, now = Date.now, limits = DOC
   }
 
   return {
-    upload, remove, usage,
+    upload, remove, usage, ingestPages, replacePages,
+    /** Meta đầy đủ (kể cả sha256, dấu vân chữ) cho nạp thư viện; không trả ra ngoài. */
+    async metas() { return store.list(); },
     async list() { return (await store.list()).map(view); },
     async get(id) { return view(await store.meta(id)); },
-    async original(id) { const r = await store.get(id); return r ? { meta: view(r.meta), buf: r.buf, mime: DOC_KINDS[r.meta.kind]?.mime ?? "application/octet-stream", ext: r.meta.ext } : null; },
+    async original(id) { const r = await store.get(id); return r ? { meta: view(r.meta), buf: r.buf, mime: r.meta.textOnly ? "text/plain; charset=utf-8" : DOC_KINDS[r.meta.kind]?.mime ?? "application/octet-stream", ext: r.meta.ext } : null; },
     kinds: () => Object.keys(DOC_KINDS),
     limits: () => ({ maxBytes: limits.maxBytes, maxPdfPages: limits.maxPdfPages, maxCsvRows: limits.maxCsvRows }),
   };

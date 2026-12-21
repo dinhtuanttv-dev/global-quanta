@@ -1,10 +1,11 @@
 // Tài liệu dự án (T-101, FEATURE_BRAIN_DOCS): tải PDF / Excel / CSV lên bộ não Gateway; mỗi tệp thành thẻ 60-Tai-lieu cho agent đọc
 // (brain_search, MCPVault sau khi đồng bộ). Ai đăng nhập cũng xem danh sách; chỉ chủ dự án tải lên, tải bản gốc, xoá.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, FileUp, Trash2 } from "lucide-react";
+import { Download, FileUp, ScanText, Trash2 } from "lucide-react";
+import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import Modal from "./Modal";
 import {
-  acceptFor, deleteBrainDoc, downloadBrainDoc, getBrainDocsMe, listBrainDocs, uploadBrainDoc,
+  acceptFor, deleteBrainDoc, downloadBrainDoc, getBrainDocsMe, listBrainDocs, startBrainDocOcr, uploadBrainDoc,
   type BrainDoc, type BrainDocKind, type BrainDocsMe, type BrainDocsUsage,
 } from "../../../../lib/obsidian/brainDocsApi";
 
@@ -32,6 +33,8 @@ export default function ProjectDocs({ onClose }: { onClose: () => void }) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const { brainLibrary } = useMarketFeatures(); // T-130: nút Đọc chữ từ ảnh cho bản scan
+  const [ocrMsg, setOcrMsg] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     try { const r = await listBrainDocs(); setDocs(r.docs); setUsage(r.usage); setError(null); } catch (e) { setError(errText(e)); }
@@ -43,6 +46,11 @@ export default function ProjectDocs({ onClose }: { onClose: () => void }) {
     return () => { live = false; };
   }, [refresh]);
 
+  async function ocr(d: BrainDoc) {
+    setOcrMsg((m) => ({ ...m, [d.id]: "đang gửi…" }));
+    try { await startBrainDocOcr(d.id); setOcrMsg((m) => ({ ...m, [d.id]: "đang đọc chữ từ ảnh, mở lại danh sách sau vài phút." })); }
+    catch (e) { setOcrMsg((m) => ({ ...m, [d.id]: e instanceof Error ? e.message : "Không bắt đầu được." })); }
+  }
   const accept = me ? acceptFor(me.kinds) : "";
   async function onFiles(files: File[]) {
     if (!me?.canUpload || !files.length) return;
@@ -134,10 +142,14 @@ export default function ProjectDocs({ onClose }: { onClose: () => void }) {
                 <b className="font-semibold text-slate-100">{d.title}</b>
                 <span className="text-slate-400"> · {KIND_LABEL[d.kind] ?? d.kind} · {d.pages ? `${d.pages} trang · ` : d.rows != null ? `${d.rows.toLocaleString("vi-VN")} dòng · ` : ""}{vnSize(d.bytes)} · {vnDate(d.uploadedAt)}{d.ticker ? ` · ${d.ticker}` : ""}</span>
                 {d.needsOcr && <span className="ml-1.5 rounded border border-amber-300/40 px-1 text-amber-100">Cần OCR</span>}
+                {d.source === "library" && <span className="ml-1.5 text-slate-400">· nạp từ thư viện{d.volume ? ` (tập ${d.volume.k}/${d.volume.n})` : ""}</span>}
+                {d.source === "ocr" && <span className="ml-1.5 text-slate-400">· chữ đọc từ ảnh</span>}
+                {ocrMsg[d.id] && <span className="ml-1.5 text-slate-300" data-testid="project-docs-ocr-msg">{ocrMsg[d.id]}</span>}
                 {d.warnings.length > 0 && !d.needsOcr && <span className="ml-1.5 text-amber-200" title={d.warnings.join(" ")}>{d.warnings[0]}</span>}
               </span>
               {me?.canUpload && (
                 <span className="flex items-center gap-1.5">
+                  {brainLibrary && d.needsOcr && d.kind === "pdf" && <button type="button" className={btn} onClick={() => void ocr(d)} disabled={ocrMsg[d.id] === "đang gửi…"} data-testid="project-docs-ocr" title="Gemini đọc chữ của bản scan (tốn phí, tối đa vài cuốn mỗi ngày)"><ScanText className="h-3.5 w-3.5" aria-hidden />Đọc chữ từ ảnh</button>}
                   <button type="button" className={btn} onClick={() => void download(d)} aria-label={`Tải bản gốc ${d.title}`}><Download className="h-3.5 w-3.5" aria-hidden />Bản gốc</button>
                   {confirmId === d.id ? (
                     <>

@@ -7,6 +7,7 @@ export type BrainDocKind = "pdf" | "csv" | "xlsx";
 export interface BrainDoc {
   id: string; title: string; fileName: string; kind: BrainDocKind; ticker: string | null; bytes: number; uploadedAt: string;
   pages: number | null; rows: number | null; needsOcr: boolean; warnings: string[]; notes: string[]; storage: string;
+  source?: "library" | "ocr"; volume?: { k: number; n: number };
 }
 export interface BrainDocsUsage { docs: number; bytes: number; maxDocs: number; maxTotalBytes: number; warn: boolean; storage: string }
 export interface BrainDocsMe { userId: string; canUpload: boolean; kinds: BrainDocKind[]; limits: { maxBytes: number; maxPdfPages: number; maxCsvRows: number } }
@@ -47,3 +48,14 @@ export async function downloadBrainDoc(id: string): Promise<Blob> {
   if (!res.ok) { const b = await res.json().catch(() => ({})); throw new MarketApiError(b?.error ?? `Lỗi ${res.status}`, res.status, b ?? {}); }
   return res.blob();
 }
+
+// T-130 (FEATURE_BRAIN_LIBRARY): đọc chữ từ ảnh cho bản scan bằng Gemini trả phí, chạy nền trên Gateway.
+export interface OcrStatus { status: "running" | "done" | "error"; done: number; total: number; error: string | null; filled?: number }
+async function lib<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(marketUrl(`/api/brain/library${path}`), { cache: "no-store", ...init, signal: AbortSignal.timeout(15_000), headers: { ...(init.headers ?? {}), authorization: await auth() } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new MarketApiError(body?.error ?? `Lỗi ${res.status}`, res.status, body ?? {});
+  return body as T;
+}
+export const startBrainDocOcr = (id: string) => lib<{ status: OcrStatus }>(`/ocr/${encodeURIComponent(id)}`, { method: "POST" });
+export const getBrainDocOcr = (id: string) => lib<{ status: OcrStatus | null }>(`/ocr/${encodeURIComponent(id)}`);
