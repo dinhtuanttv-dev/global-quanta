@@ -5,7 +5,7 @@
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
 import {
   createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
-  type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesMarker, type Time,
+  type IChartApi, type IPriceLine, type LineWidth, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesMarker, type Time,
 } from "lightweight-charts-v5";
 import type { OhlcvBar } from "./types";
 import { OverlayPrimitive } from "./chart/OverlayPrimitive";
@@ -14,6 +14,7 @@ import { GQ_COLORS, rgba, type Scene } from "./chart/scene";
 import { PRICE_FMT, VOLUME_FMT, priceDigitsFor, viCrosshairTime, viPrice, viTickMark } from "./chart/viFormat";
 import { CANDLE_DOWN, CANDLE_UP, TV_STYLE, macdHistColor, volumeColor } from "./chart/indicatorStyle";
 import { heikinAshi } from "./chart/heikinAshi";
+import type { PlotStyles } from "./chart/plotStyles";
 
 /** TA-T3: kiểu biểu đồ như TradingView. "candle" = mặc định (giữ nguyên hành vi cũ). */
 export type ChartType = "candle" | "hollow" | "heikin" | "bar" | "line" | "area" | "baseline";
@@ -312,6 +313,43 @@ export class TVChartManager {
       : { time: toTime(b.date), open: b.open, high: b.high, low: b.low, close: b.close });
   }
 
+  // ---- T-143 (Chart Pro C1): kiểu dáng từng đường do người dùng chỉnh (chart/plotStyles.ts) ----
+  // Chưa từng nhận ghi đè -> không làm gì (biểu đồ y như trước). Chỉ đổi màu / độ dày / nét / hiện-ẩn của series chỉ báo,
+  // không chạm nến, marker hay lớp phủ canvas (Elliott / Wyckoff / Smart Note / Price Action / vùng giá).
+  private plotStyles: PlotStyles = {};
+  private styleTouched = false;
+  private styleDefaults = new WeakMap<object, { color: string; lineWidth: LineWidth; lineStyle: LineStyle; visible: boolean }>();
+  setPlotStyles(s: PlotStyles): void {
+    if (!this.styleTouched && !Object.keys(s).length) return;
+    this.styleTouched = true;
+    this.plotStyles = s;
+    this.restyle();
+  }
+  /** Khoá kiểu dáng -> series đang có trên biểu đồ. */
+  styledSeries(): [string, ISeriesApi<"Line">][] {
+    const out: [string, ISeriesApi<"Line">][] = [];
+    const add = (k: string, s: ISeriesApi<"Line"> | null | undefined) => { if (s) out.push([k, s]); };
+    add("rsi.line", this.rsiSeries);
+    add("macd.macd", this.macdSeries?.macd); add("macd.signal", this.macdSeries?.signal);
+    add("adx.adx", this.adxSeries?.adx); add("adx.plus", this.adxSeries?.plus); add("adx.minus", this.adxSeries?.minus);
+    for (const [kind, o] of this.osc) { const names = kind === "stoch" || kind === "stochRsi" ? ["k", "d"] : ["line"]; o.series.forEach((s, j) => { if (names[j]) add(`${kind}.${names[j]}`, s); }); }
+    const GROUP: Record<string, string> = { ma: "maSet", ichi: "ichimoku", bb: "bollinger" };
+    for (const [k, s] of this.overlayLines) { const [g, id] = k.split(":"); if (GROUP[g]) add(`${GROUP[g]}.${id}`, s); }
+    add("psar.dots", this.psarSeries);
+    add("volMa.line", this.volMaSeries);
+    return out;
+  }
+  private restyle(): void {
+    if (!this.styleTouched) return;
+    for (const [key, s] of this.styledSeries()) {
+      let d = this.styleDefaults.get(s);
+      if (!d) { const o = s.options(); d = { color: o.color, lineWidth: o.lineWidth, lineStyle: o.lineStyle, visible: o.visible }; this.styleDefaults.set(s, d); }
+      const st = this.plotStyles[key] ?? {};
+      const lineStyle = st.dash === "dashed" ? LineStyle.Dashed : st.dash === "dotted" ? LineStyle.Dotted : st.dash === "solid" ? LineStyle.Solid : d.lineStyle;
+      s.applyOptions({ color: st.color ?? d.color, lineWidth: (st.width ?? d.lineWidth) as LineWidth, lineStyle, visible: st.visible ?? d.visible });
+    }
+  }
+
   /** Pane khối lượng — chỉ tồn tại khi người dùng bật lớp "Khối lượng". */
   setVolumeVisible(on: boolean): void {
     if (on && !this.volumeSeries) {
@@ -346,6 +384,7 @@ export class TVChartManager {
     this.volMaSeries = this.chart.addSeries(LineSeries, { priceFormat: VOLUME_FMT, color: TV_STYLE.volMa, lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
       crosshairMarkerVisible: false, ...(this.volumeOverlay ? { priceScaleId: "vol" } : {}) }, pane);
     this.fillVolumeMa();
+    this.restyle();
   }
   private fillVolumeMa(): void {
     if (!this.volMaSeries || !this.volMaData) return;
@@ -364,6 +403,7 @@ export class TVChartManager {
       this.rsiSeries = this.chart.addSeries(LineSeries, { priceFormat: PRICE_FMT, color: TV_STYLE.rsi.line, lineWidth: 1, priceLineVisible: false, lastValueVisible: true }, pane);
       this.drawRsiLevels();
       this.fillRsi();
+      this.restyle();
     } else if (!on && this.rsiSeries) {
       this.chart.removeSeries(this.rsiSeries);
       if (this.rsiBand) this.chart.removeSeries(this.rsiBand);
@@ -488,6 +528,7 @@ export class TVChartManager {
       }
       s.setData(this.currentBars.map((b, i) => (l.values[i] == null ? { time: toTime(b.date) } : { time: toTime(b.date), value: l.values[i] as number })));
     }
+    this.restyle();
   }
 
   /** R4 — pane MACD: histogram (đậm khi tăng dần, nhạt khi giảm dần) + đường MACD + Signal. null = gỡ pane. */
@@ -505,6 +546,7 @@ export class TVChartManager {
       const signal = this.chart.addSeries(LineSeries, { priceFormat: PRICE_FMT, ...line, color: TV_STYLE.macd.signal }, pane);
       this.macdSeries = { hist, macd, signal };
       this.layoutPanes();
+      this.restyle();
     }
     data = this.onCandles(data);
     let prev: number | null = null;
@@ -538,6 +580,7 @@ export class TVChartManager {
       cur = { series, band };
       this.osc.set(kind, cur);
       this.layoutPanes();
+      this.restyle();
     }
     const idx = spec.dates.map((d, i) => [d, i] as const).filter(([d]) => this.currentDates.has(d));
     cur.series.forEach((s, j) => s.setData(idx.map(([d, i]) => { const v = spec.lines[j]?.values[i]; return v == null ? { time: toTime(d) } : { time: toTime(d), value: v }; })));
@@ -548,6 +591,7 @@ export class TVChartManager {
     if (!data) { if (this.psarSeries) { this.chart.removeSeries(this.psarSeries); this.psarSeries = null; } return; }
     if (!this.psarSeries) this.psarSeries = this.chart.addSeries(LineSeries, { priceFormat: this.pricePf, color: TV_STYLE.psar, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5,
       priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, 0);
+    this.restyle();
     this.psarSeries.setData(this.onCandles(data).map((d) => (d.value == null ? { time: toTime(d.date) } : { time: toTime(d.date), value: d.value })));
   }
 
@@ -567,6 +611,7 @@ export class TVChartManager {
       this.adxSeries = { adx, plus, minus };
       this.setAdxLevel(this.adxLevel);
       this.layoutPanes();
+      this.restyle();
     }
     data = this.onCandles(data);
     const pick = (k: "adx" | "plus" | "minus") => data!.map((d) => (d[k] == null ? { time: toTime(d.date) } : { time: toTime(d.date), value: d[k] as number }));

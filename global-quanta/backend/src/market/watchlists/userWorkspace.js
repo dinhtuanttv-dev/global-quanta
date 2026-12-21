@@ -66,6 +66,25 @@ export function sanitizeIndicators(raw) {
   return out;
 }
 
+// T-143 (Chart Pro C1): kiểu dáng từng đường chỉ báo — khoá "lop.duong" như frontend (chart/plotStyles.ts), màu #RRGGBB,
+// độ dày 1–4, nét solid / dashed / dotted, hiện / ẩn. Khoá lạ / giá trị sai bị bỏ; tối đa 60 khoá.
+const PLOT_KEY_RE = /^(maSet|ichimoku|bollinger|psar|rsi|macd|adx|stoch|stochRsi|atr|obv|mfi|cci|willr|volMa)\.[a-zA-Z0-9]{1,12}$/;
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+export function sanitizePlotStyles(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out = {};
+  for (const [k, v] of Object.entries(raw).slice(0, 60)) {
+    if (!PLOT_KEY_RE.test(k) || !v || typeof v !== "object" || Array.isArray(v)) continue;
+    const o = {};
+    if (typeof v.color === "string" && HEX_RE.test(v.color)) o.color = v.color.toUpperCase();
+    if ([1, 2, 3, 4].includes(v.width)) o.width = v.width;
+    if (["solid", "dashed", "dotted"].includes(v.dash)) o.dash = v.dash;
+    if (typeof v.visible === "boolean") o.visible = v.visible;
+    if (Object.keys(o).length) out[k] = o;
+  }
+  return out;
+}
+
 function badRequest(message) {
   const error = new Error(message);
   error.statusCode = 400;
@@ -94,6 +113,8 @@ export function sanitizeWorkspace(raw) {
   }
   const ind = sanitizeIndicators(raw.indicators);
   if (ind) out.indicators = ind;
+  const ps = sanitizePlotStyles(raw.plotStyles);
+  if (ps) out.plotStyles = ps;
   if (Buffer.byteLength(JSON.stringify(out)) > MAX_BYTES) throw badRequest("Bố cục quá lớn (tối đa 8KB).");
   return out;
 }

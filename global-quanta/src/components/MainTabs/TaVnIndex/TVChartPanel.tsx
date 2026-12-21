@@ -127,6 +127,7 @@ import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
+import { plotColor, type PlotStyles } from "../../../lib/ta-command-center/chart/plotStyles";
 import { atr as atrOf, cci as cciOf, mfi as mfiOf, obv as obvOf, parabolicSar, stochRsi as stochRsiOf, stochastic as stochOf, williamsR as willrOf } from "../../../lib/ta-command-center/detectors/extraIndicators";
 import type { SeriesProvenance, SeriesQuality } from "../../../hooks/useTaSeries";
 import PanelBoundary from "./workspace/PanelBoundary";
@@ -708,6 +709,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // T-053 Trung tâm Dòng tiền (FEATURE_TA_FLOW_CENTER): nút "Tải dòng lệnh" trong ngăn — cờ tắt -> fcTape luôn false -> y như main.
   const { taFlowCenter, taFlowState } = useMarketFeatures();
   const { flowCenterV3 } = useMarketFeatures(); // T-102: giữ nguyên dòng trên (hàng rào cờ FlowCenter.test); cờ v3 chỉ hiệu lực khi taFlowCenter bật
+  const { taIndicatorStyle } = useMarketFeatures(); // T-143 (Chart Pro C1): kiểu dáng chỉ báo — tắt: không ghi đè nào, chart y như main
+  const plotStyles = taIndicatorStyle ? ws.plotStyles : NO_STYLES;
+  useEffect(() => { tvApi?.setPlotStyles(plotStyles); }, [tvApi, plotStyles]);
   const { flowPressure, bookRecorder, flowBand } = useMarketFeatures(); // T-065: mục Áp lực trong Trung tâm Dòng tiền (tắt: y như main)
   // fcTape giữ MÃ đã bấm tải (không phải boolean) -> đổi mã là tự hết hiệu lực ngay trong cùng lần render, không chờ effect.
   const [fcTapeFor, setFcTapeFor] = useState<string | null>(null);
@@ -795,7 +799,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const priceDigits = useMemo(() => priceDigitsFor(currentBars), [currentBars]);
   // Pha B: bước / tối đa PSAR chỉnh được (bước = điểm khởi đầu = mức tăng; mặc định 0,02 / 0,2 như trước).
   const psarV = useMemo(() => (layerState?.psar ? parabolicSar(currentBars, { start: ind.psar.step, increment: ind.psar.step, maximum: ind.psar.max }) : null), [layerState?.psar, currentBars, ind.psar]);
-  const priceExtras = useMemo(() => priceExtrasReader(maValues, ichiValues, bbValues, stValues, priceDigits, psarV, maLabel), [maValues, ichiValues, bbValues, stValues, priceDigits, psarV, maLabel]);
+  const priceExtras = useMemo(() => priceExtrasReader(maValues, ichiValues, bbValues, stValues, priceDigits, psarV, maLabel, plotStyles), [maValues, ichiValues, bbValues, stValues, priceDigits, psarV, maLabel, plotStyles]);
   // MS-GARCH là dải từ hiện tại nên chỉ có ở khung ngày, không vẽ khi đang xem lại lịch sử.
   const msgarchOn = Boolean(layerState?.msgarch);
   const msgarchApplies = timeframe === "D" && replayIdxDeferred == null;
@@ -2317,7 +2321,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{SHAPE_KINDS.map((k) => shapeButton(k, true))}</div>
         <div className="flex gap-1 mt-2">{editButtons}</div>
       </Modal>
-      {layerState && <IndicatorPicker open={pickerOpen} onClose={() => setPickerOpen(false)} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus} />}
+      {layerState && <IndicatorPicker open={pickerOpen} onClose={() => setPickerOpen(false)} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
+        plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
@@ -2364,23 +2369,28 @@ function closeOpenPopovers() {
   try { document.querySelectorAll<HTMLElement>("[popover]").forEach((el) => { if (el.matches(":popover-open")) el.hidePopover(); }); } catch { /* không hỗ trợ :popover-open */ }
 }
 
+/** T-143: hằng rỗng ổn định (cờ tắt) — không tạo đối tượng mới mỗi lần render. */
+const NO_STYLES: PlotStyles = Object.freeze({}) as PlotStyles;
+
 /** TA-T2 (Q2): màu Ichimoku mặc định TradingView (Conversion / Base / Lagging). */
 export const ICHI_COLORS = { tenkan: TV_STYLE.ichimoku.tenkan, kijun: TV_STYLE.ichimoku.kijun, chikou: TV_STYLE.ichimoku.chikou } as const;
 
 /** Giá trị EMA / MA / Ichimoku tại nến thứ i (chú giải theo crosshair). Mây tại nến i = Senkou tính tại i − 26. */
-export function priceExtrasReader(ma: Record<(typeof MA_SET)[number]["id"], (number | null)[]> | null, ichi: ReturnType<typeof ichimoku> | null, bb: BollingerResult | null = null, st: SuperTrendResult | null = null, digits: 0 | 2 = 2, psar: { sar: (number | null)[]; up: boolean[] } | null = null, maLabel: Record<string, string> = {}) {
+export function priceExtrasReader(ma: Record<(typeof MA_SET)[number]["id"], (number | null)[]> | null, ichi: ReturnType<typeof ichimoku> | null, bb: BollingerResult | null = null, st: SuperTrendResult | null = null, digits: 0 | 2 = 2, psar: { sar: (number | null)[]; up: boolean[] } | null = null, maLabel: Record<string, string> = {}, styles: PlotStyles | null = null) {
+  // T-143: màu chú giải = màu đường thực tế (ghi đè kiểu dáng của người dùng, nếu có).
+  const col = (key: string, def: string) => plotColor(styles, key, def);
   // TA-T1: cùng kiểu số với trục giá (2 chữ số thập phân, kiểu Việt); `group` = lớp của dòng chú giải (mỗi chỉ báo một dòng, có nút ✕).
   const f = (v: number | null | undefined) => (v == null ? "—" : viPrice(v, digits));
   return (i: number): { label: string; color: string; value: string; group: LayerKey }[] => {
     const out: { label: string; color: string; value: string; group: LayerKey }[] = [];
-    if (ma) for (const m of MA_SET) out.push({ label: maLabel[m.id] ?? m.label, color: TV_STYLE.ma[m.id] ?? m.color, value: f(ma[m.id][i]), group: "maSet" });
+    if (ma) for (const m of MA_SET) out.push({ label: maLabel[m.id] ?? m.label, color: col(`maSet.${m.id}`, TV_STYLE.ma[m.id] ?? m.color), value: f(ma[m.id][i]), group: "maSet" });
     if (ichi) {
       const j = i - ichi.shift;
-      out.push({ label: "Tenkan", color: ICHI_COLORS.tenkan, value: f(ichi.tenkan[i]), group: "ichimoku" }, { label: "Kijun", color: ICHI_COLORS.kijun, value: f(ichi.kijun[i]), group: "ichimoku" },
+      out.push({ label: "Tenkan", color: col("ichimoku.tenkan", ICHI_COLORS.tenkan), value: f(ichi.tenkan[i]), group: "ichimoku" }, { label: "Kijun", color: col("ichimoku.kijun", ICHI_COLORS.kijun), value: f(ichi.kijun[i]), group: "ichimoku" },
         { label: "Mây A/B", color: "#94a3b8", value: j >= 0 ? `${f(ichi.spanA[j])} / ${f(ichi.spanB[j])}` : "—", group: "ichimoku" });
     }
-    if (bb) out.push({ label: "BB", color: TV_STYLE.bb.mid, value: `${f(bb.upper[i])} / ${f(bb.mid[i])} / ${f(bb.lower[i])}`, group: "bollinger" });
-    if (psar) out.push({ label: psar.up[i] ? "SAR ▲" : "SAR ▼", color: TV_STYLE.psar, value: f(psar.sar[i]), group: "psar" });
+    if (bb) out.push({ label: "BB", color: col("bollinger.mid", TV_STYLE.bb.mid), value: `${f(bb.upper[i])} / ${f(bb.mid[i])} / ${f(bb.lower[i])}`, group: "bollinger" });
+    if (psar) out.push({ label: psar.up[i] ? "SAR ▲" : "SAR ▼", color: col("psar.dots", TV_STYLE.psar), value: f(psar.sar[i]), group: "psar" });
     if (st) out.push({ label: st.dir[i] === -1 ? "SuperTrend ▼" : "SuperTrend ▲", color: st.dir[i] === -1 ? TV_STYLE.st.down : TV_STYLE.st.up, value: f(st.line[i]), group: "supertrend" });
     return out;
   };
