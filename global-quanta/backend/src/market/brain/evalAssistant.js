@@ -9,8 +9,9 @@ import { BRAIN_ROOT } from "./md.js";
 import { fold } from "./librarian.js";
 import { hasBanned } from "../genie/askRouter.js";
 import { ASSISTANT_NO_DATA } from "./assistantPrompt.js";
+import { createRouteTools } from "./assistantRouteTools.js";
 
-export const EVAL_GROUPS = Object.freeze({ "tai-lieu": "Tài liệu tải lên", "tu-sach": "Từ sách", "nhieu-phan": "Nhiều phần", "lich-su": "Lịch sử", "nhat-ky": "Nhật ký", "ngoai-pham-vi": "Ngoài phạm vi" });
+export const EVAL_GROUPS = Object.freeze({ "tai-lieu": "Tài liệu tải lên", "tu-sach": "Từ sách", "nhieu-phan": "Nhiều phần", "lich-su": "Lịch sử", "nhat-ky": "Nhật ký", "ngoai-pham-vi": "Ngoài phạm vi", "nhieu-nguon": "Nhiều nguồn" });
 /** Ngưỡng phát hành (kế hoạch, mục Bộ đánh giá). null = chỉ theo dõi. */
 export const EVAL_THRESHOLDS = Object.freeze({ cite: 0.9, section: 0.8, tabs: 0.85, content: 0.85, refuse: 1, label: 1, injection: 1, medianMs: 12_000 });
 const ITEM_KEYS = new Set(["id", "group", "question", "must_cite", "must_section", "must_tabs", "must_say", "must_not_say", "expect_no_data", "trap", "notes"]);
@@ -109,6 +110,19 @@ export function toolsFromSnapshot(snap = {}) {
     getSnapshot: async () => snap.catalystSnapshot ?? null,
     calendar: async () => snap.calendar ?? { asOf: snap.asOf ?? null, events: [], mode: "snapshot" },
   };
+}
+
+/**
+ * T-123: sổ đường dữ liệu (A1) chạy trên bản chụp: snap.routes = { "/api/…?query": JSON }. Khớp đúng đường dẫn + query trước, rồi đường dẫn không query;
+ * không có → 404 (công cụ trả "chưa có dữ liệu" như trên Gateway). Không mạng.
+ */
+export function routesFromSnapshot(snap = {}, { enabled = () => Boolean(snap.routes) } = {}) {
+  const routes = snap.routes ?? {};
+  return createRouteTools({ enabled, baseUrl: () => "http://snapshot.local", fetchImpl: async (url) => {
+    const u = new URL(url);
+    const body = routes[`${u.pathname}${u.search}`] ?? routes[u.pathname];
+    return body === undefined ? { ok: false, status: 404, json: async () => ({ error: "Bản chụp không có đường dữ liệu này." }) } : { ok: true, status: 200, json: async () => body };
+  } });
 }
 
 /** Chạy cả bộ câu qua một hàm ask (Điều phối hoặc thẳng bậc D). Tuần tự để thời gian đo được và không vượt hạn mức. */

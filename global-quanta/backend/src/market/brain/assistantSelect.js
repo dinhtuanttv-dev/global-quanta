@@ -25,7 +25,7 @@ export const TOOL_TOPICS = Object.freeze([
   [/^chart_vision$/, ["chart vision", "da khung", "bo loc nao"]],
   [/^ms_garch$/, ["bien dong", "garch", "che do bien dong", "dao dong"]],
   [/^(flow_pressure|book_minutes|volume_analysis|flow_intent)$/, ["dong tien", "khoi ngoai", "mua chu dong", "ban chu dong", "so lenh", "du mua", "du ban", "khoi luong", "thanh khoan", "y do", "ca map", "tay to", "hap thu"]],
-  [/^matrix_/, ["ma tran", "toan san", "khoi ngoai", "tu doanh", "tac dong", "keo chi so", "do chi so", "noi bat", "tang manh", "giam manh", "mua rong", "ban rong"]],
+  [/^matrix_/, ["ma tran", "toan san", "khoi ngoai", "tu doanh", "tac dong", "keo chi so", "keo vn", "do chi so", "noi bat", "tang manh", "giam manh", "mua rong", "ban rong"]],
   [/^alpha_top20$/, ["top 20", "top20", "alpha", "xep hang", "diem cao"]],
   [/^sectors_/, ["rrg", "nganh", "bac thang", "dan dat", "luan chuyen"]],
   [/^(scanner_latest|sepa_intraday|intraday_strategies)$/, ["sieu quet", "quet", "loc", "bo loc", "sepa", "minervini", "chien luoc", "pha vo", "trong phien"]],
