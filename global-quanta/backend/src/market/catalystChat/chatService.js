@@ -106,6 +106,21 @@ export function geminiSession(genModel, history = []) {
   };
 }
 
+/**
+ * Mô hình chat Gemini có chuỗi dự phòng (dùng chung cho Phòng họp AI và bậc D của Thần Đèn, T-103). Tham số y như Phòng họp:
+ * nhiệt 0,3 (JSON có schema: 0,15), lượt cuối tắt gọi công cụ, mỗi lượt gửi tối đa GEMINI_TIMEOUT_MS.
+ */
+export async function openGeminiChatModel({ apiKey, env = process.env, responseSchema = null, temperature = null }) {
+  const { FunctionCallingMode, GoogleGenerativeAI } = await import("@google/generative-ai");
+  const genAI = new GoogleGenerativeAI(apiKey);
+  return withGeminiFallback(geminiChain(env), (model, { history, systemInstruction, tools, lastRound }) => geminiSession(genAI.getGenerativeModel({
+    model, systemInstruction,
+    ...(tools.length ? { tools } : {}),
+    ...(lastRound && tools.length ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingMode.NONE } } } : {}),
+    generationConfig: responseSchema ? { temperature: 0.15, responseMimeType: "application/json", responseSchema } : { temperature: temperature ?? 0.3 },
+  }, { timeout: GEMINI_TIMEOUT_MS }), history));
+}
+
 const vnToday = (now) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
 
 /** Kiểm tra và chuẩn hoá lịch sử hội thoại. Trả chuỗi lỗi hoặc danh sách hợp lệ (bắt đầu bằng user, xen kẽ, kết thúc bằng user). */
@@ -187,16 +202,7 @@ export function createCatalystChat(deps) {
     }
     return anthropicClient.beta.messages;
   });
-  const geminiModel = deps.geminiModel ?? (async (apiKey, responseSchema) => {
-    const { FunctionCallingMode, GoogleGenerativeAI } = await import("@google/generative-ai");
-    const genAI = new GoogleGenerativeAI(apiKey);
-    return withGeminiFallback(geminiChain(env), (model, { history, systemInstruction, tools, lastRound }) => geminiSession(genAI.getGenerativeModel({
-      model, systemInstruction,
-      ...(tools.length ? { tools } : {}),
-      ...(lastRound && tools.length ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingMode.NONE } } } : {}),
-      generationConfig: responseSchema ? { temperature: 0.15, responseMimeType: "application/json", responseSchema } : { temperature: 0.3 },
-    }, { timeout: GEMINI_TIMEOUT_MS }), history));
-  });
+  const geminiModel = deps.geminiModel ?? ((apiKey, responseSchema) => openGeminiChatModel({ apiKey, env, responseSchema }));
 
   async function takeQuota(userId) {
     const key = `${QUOTA_PREFIX}${createHash("sha256").update(String(userId)).digest("hex").slice(0, 16)}:${vnToday(now())}`;

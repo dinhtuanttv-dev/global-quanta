@@ -33,6 +33,7 @@ export const TIER_VI: Readonly<Record<NonNullable<AskAnswer["tier"]>, string>> =
   B: "Trích ghi chú bộ não",
   B0: "Không đủ dữ liệu để trả lời",
   C: "AI tổng hợp, đã đối chiếu số với ghi chú",
+  D: "Trợ lý chủ dự án, đã đối chiếu số với nguồn",
 });
 
 export function sourcesVi(sources: AskAnswer["sources"]): string | null {

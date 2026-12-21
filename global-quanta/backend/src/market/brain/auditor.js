@@ -17,7 +17,10 @@ export function dayMetrics(d, rules = QA_RULES) {
   const judged = d.cAttempts >= rules.minAttempts;
   const pass = !judged || ((sourceRate == null || sourceRate >= rules.minSourceRate) && (mismatchRate == null || mismatchRate <= rules.maxMismatchRate));
   return { asks: d.asks, tiers: d.tiers, cAttempts: d.cAttempts, cOk: d.cOk, sourceRate, mismatchRate, fallbackRate, fallbackWarn: fallbackRate != null && fallbackRate > rules.fallbackWarn,
-    fallbacks: d.fallbacks, droppedClaims: d.droppedClaims, numberMismatch: d.numberMismatch, medianMs: median(d.ms), judged, pass };
+    fallbacks: d.fallbacks, droppedClaims: d.droppedClaims, numberMismatch: d.numberMismatch, medianMs: median(d.ms), judged, pass,
+    // T-103: bậc D (chỉ chủ dự án) — chỉ đếm, không vào ngưỡng tự tắt bậc C. Ngày cũ không có trường d → bỏ qua.
+    ...(d.d ? { d: { attempts: d.d.attempts, ok: d.d.ok, sourceRate: d.d.ok ? d.d.withSource / d.d.ok : null, noData: d.d.noData, dropped: d.d.dropped, mismatch: d.d.mismatch,
+      models: d.d.models, providers: d.d.providers, fallbacks: d.d.fallbacks, medianMs: median(d.d.ms) } } : {}) };
 }
 
 export function createAuditor({ getVault = null, now = Date.now, rules = QA_RULES } = {}) {
@@ -49,6 +52,17 @@ export function createAuditor({ getVault = null, now = Date.now, rules = QA_RULE
       if (reason) d.fallbacks[reason] = (d.fallbacks[reason] ?? 0) + 1;
       d.droppedClaims += dropped; d.numberMismatch += mismatch;
       if (Number.isFinite(ms)) { d.ms.push(Math.round(ms)); if (d.ms.length > rules.maxLatencies) d.ms.shift(); }
+      dirty = true;
+    },
+    /** T-103: một lượt bậc D (kèm nhà cung cấp / model đã trả lời). Không ghi câu hỏi, không danh tính. */
+    d({ ok, reason = null, provider = null, model = null, sources = 0, dropped = 0, mismatch = 0, noData = false, ms = null }) {
+      const day0 = day();
+      const d = (day0.d ??= { attempts: 0, ok: 0, withSource: 0, noData: 0, dropped: 0, mismatch: 0, models: {}, providers: {}, fallbacks: {}, ms: [] });
+      d.attempts++;
+      if (ok) { d.ok++; if (sources > 0) d.withSource++; if (noData) d.noData++; if (model) d.models[model] = (d.models[model] ?? 0) + 1; if (provider) d.providers[provider] = (d.providers[provider] ?? 0) + 1; }
+      if (reason) d.fallbacks[reason] = (d.fallbacks[reason] ?? 0) + 1;
+      d.dropped += dropped; d.mismatch += mismatch;
+      if (ok && Number.isFinite(ms)) { d.ms.push(Math.round(ms)); if (d.ms.length > rules.maxLatencies) d.ms.shift(); }
       dirty = true;
     },
     summary() {

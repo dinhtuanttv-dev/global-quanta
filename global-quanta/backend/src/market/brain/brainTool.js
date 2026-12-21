@@ -5,7 +5,10 @@
 import { createLibrarian, LIBRARIAN } from "./librarian.js";
 
 export const BRAIN_TOOL_RULES = Object.freeze({ maxQuery: 200, maxLimit: 8, defaultLimit: 5, maxPassage: 600, minCoverage: 0.5 });
-export const BRAIN_TOOL_EXCLUDED = Object.freeze(["70-Hoi-dap/"]);
+// T-103: thẻ kiến thức CHƯA duyệt (85-Kien-thuc/_cho-duyet, Người học PR3) không bao giờ là nguồn.
+export const BRAIN_TOOL_EXCLUDED = Object.freeze(["70-Hoi-dap/", "85-Kien-thuc/_cho-duyet/"]);
+/** Loại ghi chú của onlyDocs: mặc định tài liệu tải lên; bậc D thêm thẻ kiến thức đã duyệt ("kien-thuc"). */
+export const BRAIN_TOOL_DOC_TYPES = Object.freeze(["tai-lieu"]);
 
 export const BRAIN_SEARCH_TOOL = Object.freeze({
   name: "brain_search",
@@ -33,10 +36,13 @@ export const BRAIN_TOOL_GUIDELINES = [
 const TICKER = /^[A-Z][A-Z0-9]{2}$/;
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-/** enabled(): công tắc; getVault: kho bộ não; incremental(): dùng chung chế độ chỉ mục với Thủ thư của Thần Đèn. */
-export function createBrainTool({ getVault, enabled = () => false, incremental = () => false, today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), rules = BRAIN_TOOL_RULES }) {
+/**
+ * enabled(): công tắc; getVault: kho bộ não; incremental(): dùng chung chế độ chỉ mục với Thủ thư của Thần Đèn.
+ * excludeDirs / docTypes (T-103): bậc D dựng bản riêng (thêm thẻ kiến thức; bỏ nguồn riêng khi Gemini chưa trả phí). Mặc định y như main.
+ */
+export function createBrainTool({ getVault, enabled = () => false, incremental = () => false, today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10), rules = BRAIN_TOOL_RULES, excludeDirs = BRAIN_TOOL_EXCLUDED, docTypes = BRAIN_TOOL_DOC_TYPES }) {
   let lib = null;
-  const librarian = () => (lib ??= createLibrarian({ getVault, incremental, excludeDirs: BRAIN_TOOL_EXCLUDED, rules: LIBRARIAN }));
+  const librarian = () => (lib ??= createLibrarian({ getVault, incremental, excludeDirs, rules: LIBRARIAN }));
   return {
     /** null khi tắt → không có công cụ, lời nhắc hệ thống y như main. */
     specs() { return enabled() ? { anthropic: [BRAIN_SEARCH_TOOL], guidelines: BRAIN_TOOL_GUIDELINES } : null; },
@@ -48,7 +54,7 @@ export function createBrainTool({ getVault, enabled = () => false, incremental =
       const ticker = typeof args.ticker === "string" && args.ticker.trim() ? args.ticker.trim().toUpperCase() : null;
       if (ticker && !TICKER.test(ticker)) return { ok: false, error: "ticker không hợp lệ." };
       const k = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit, 1), rules.maxLimit) : rules.defaultLimit;
-      const r = await librarian().search(ticker && !query.toUpperCase().includes(ticker) ? `${ticker} ${query}` : query, { k, tickers: ticker ? [ticker] : [], today: today(), minCoverage: rules.minCoverage, types: args.onlyDocs === true ? ["tai-lieu"] : null });
+      const r = await librarian().search(ticker && !query.toUpperCase().includes(ticker) ? `${ticker} ${query}` : query, { k, tickers: ticker ? [ticker] : [], today: today(), minCoverage: rules.minCoverage, types: args.onlyDocs === true ? [...docTypes] : null });
       return {
         ok: true,
         notice: r.hits.length ? null : "Không có ghi chú khớp trong bộ não.",

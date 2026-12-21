@@ -27,8 +27,8 @@ export interface MoodDoc {
 }
 export interface AskFocus { tab?: string; ticker?: string; panel?: "wishes" | "ledger" }
 export interface AskAnswer { version: string; intent: string; text: string; focus: AskFocus | null; sources: { id: string; labelVi: string; asOf: string | null }[]; genieState: GenieState;
-  /** Bậc trả lời từ Gateway (A quy tắc · B kho tri thức · B0 không đủ · C Gemini đã kiểm chứng). Bản cũ không có. */
-  tier?: "A" | "B" | "B0" | "C";
+  /** Bậc trả lời từ Gateway (A quy tắc · B kho tri thức · B0 không đủ · C Gemini đã kiểm chứng · D trợ lý chủ dự án, T-103). Bản cũ không có. */
+  tier?: "A" | "B" | "B0" | "C" | "D";
   /** Chat v2 (docs/than-den/07 §3): thẻ dữ liệu genie-card-1, chỉ có khi FEATURE_GENIE_CHAT_V2 bật. Đọc qua parseCards (core/cards.ts), không dùng thẳng. */
   cards?: unknown }
 export interface LedgerHorizon { show?: boolean; n: number; sessions: number; meanExcessNet: number | null; tCluster: number | null; beat: number; vsBaseline: { sessions: number; meanDiff: number | null; t: number | null } }
