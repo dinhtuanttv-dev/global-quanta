@@ -101,6 +101,8 @@ import { createNotifier, notifyFromEnv, telegramSender } from "./market/brain/no
 import { createBrainInboxRouter } from "./routes/brainInbox.js";
 import { createExplainer } from "./market/brain/explain.js";
 import { createBriefLedger } from "./market/brain/briefLedger.js";
+import { createPrefs, createSuggester } from "./market/brain/suggest.js";
+import { createBrainSuggestRouter } from "./routes/brainSuggest.js";
 import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
 import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
@@ -782,7 +784,19 @@ function getBriefLedger() {
 // T-126: hộp thư + Telegram (FEATURE_BRAIN_NOTIFY, bot sẵn có TELEGRAM_BOT_TOKEN; sự kiện riêng chỉ tóm tắt trừ khi BRAIN_TELEGRAM_TICKERS=1).
 let brainNotifier = null;
 const getBrainNotifier = () => (brainNotifier ??= createNotifier({ getVault: () => getBrainVault(), owners: () => ownersFromEnv(), config: () => notifyFromEnv(),
-  telegramOn: () => brainFeatures()?.brainNotify === true, sendTelegram: telegramSender() }));
+  telegramOn: () => brainFeatures()?.brainNotify === true, sendTelegram: telegramSender(),
+  muted: async (uid, key) => brainFeatures()?.brainSuggest === true && (await getBrainPrefs().off(uid)).has(key) })); // T-129: công tắc từng loại tin
+// T-129 FEATURE_BRAIN_SUGGEST: đề xuất chờ duyệt (AI chỉ hỏi) + công tắc từng loại tin theo người.
+let brainPrefs = null, brainSuggester = null;
+function getBrainPrefs() { return (brainPrefs ??= createPrefs({ getVault: () => getBrainVault() })); }
+function getBrainSuggester() {
+  return (brainSuggester ??= createSuggester({ enabled: () => brainFeatures()?.brainSuggest === true && brainFeatures()?.brainBriefs === true, getVault: () => getBrainVault(),
+    owners: () => ownersFromEnv(), isTradingDay: (d) => isTradingDay(d), prefs: getBrainPrefs(),
+    sources: { briefs: () => getBrainBriefs().list({ limit: 5 }), watchlists: (uid) => getUserWatchlists(getMarketRuntime().store, uid),
+      known: async () => new Set(((await getMarketRuntime().store.getKv("scanner:universe"))?.value?.tickers ?? []).map((u) => u.ticker)) } }));
+}
+app.use("/api/brain/suggest", createBrainSuggestRouter({ getSuggester: getBrainSuggester, getPrefs: getBrainPrefs, verifyUser: researchUser, getFeatures: brainFeatures }));
+if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainSuggest === true) void getBrainSuggester().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/inbox", createBrainInboxRouter({ getNotifier: getBrainNotifier, verifyUser: researchUser, getFeatures: brainFeatures }));
 // T-125 FEATURE_BRAIN_WATCH: luật theo dõi theo tài khoản (★ danh sách + Elite HL) lúc 11:40 / 15:40 ngày giao dịch → hộp sự kiện.
 let brainWatch = null;
@@ -804,7 +818,8 @@ const getBrainWatch = () => (brainWatch ??= createWatchService({ enabled: () => 
     alerts: (uid) => listUserAlerts(getMarketRuntime().store, uid),
   }, deliver: (uid, events) => getBrainNotifier().watch(uid, events),
   // T-127 FEATURE_BRAIN_WATCH_EXPLAIN: 1–3 câu "Lý do có thể" do bậc D viết, qua bộ kiểm số; tối đa 10 / chủ dự án / ngày.
-  explain: (uid, e) => getBrainExplainer().explain(uid, e) }));
+  explain: (uid, e) => getBrainExplainer().explain(uid, e),
+  disabled: async (uid) => (brainFeatures()?.brainSuggest === true ? getBrainPrefs().off(uid) : new Set()) })); // T-129: luật người dùng tắt
 let brainExplainer = null;
 function getBrainExplainer() {
   return (brainExplainer ??= createExplainer({ enabled: () => brainFeatures()?.brainWatchExplain === true && brainFeatures()?.brainAssist === true, assist: getBrainAssist(), getVault: () => getBrainVault() }));
