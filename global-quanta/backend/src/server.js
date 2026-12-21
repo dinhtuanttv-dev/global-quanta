@@ -95,6 +95,10 @@ import { createRouteTools } from "./market/brain/assistantRouteTools.js";
 import { createConversationMemory } from "./market/brain/assistantMemory.js";
 import { createBriefService } from "./market/brain/briefs.js";
 import { createBrainBriefsRouter } from "./routes/brainBriefs.js";
+import { createWatchService } from "./market/brain/watch.js";
+import { createBrainWatchRouter } from "./routes/brainWatch.js";
+import { getUserWatchlists } from "./market/watchlists/userWatchlists.js";
+import { listUserAlerts } from "./market/watchlists/userElliottAlerts.js";
 import { createHarvest } from "./market/brain/harvest.js";
 import { createBrainHarvestRouter } from "./routes/brainHarvest.js";
 import { createFeedback } from "./market/brain/feedback.js";
@@ -763,6 +767,27 @@ let brainBriefs = null;
 const getBrainBriefs = () => (brainBriefs ??= createBriefService({ enabled: () => brainFeatures()?.brainBriefs === true && brainFeatures()?.brainAssist === true,
   getVault: () => getBrainVault(), assist: getBrainAssist(), owner: () => ownersFromEnv()[0] ?? null,
   isTradingDay: (d) => isTradingDay(d), freshDate: (kind, date) => (kind === "today" ? date : lastCompletedSessionDate(new Date())) }));
+// T-125 FEATURE_BRAIN_WATCH: luật theo dõi theo tài khoản (★ danh sách + Elite HL) lúc 11:40 / 15:40 ngày giao dịch → hộp sự kiện.
+let brainWatch = null;
+const lastClose = async (t) => {
+  const rt = getMarketRuntime();
+  const s = await rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); // cùng khoá đệm với ta_summary
+  const b = (s?.bars ?? []).filter((x) => !x.partial && Number.isFinite(x.close) && x.close > 0).at(-1);
+  return b ? { close: b.close, date: b.date } : null;
+};
+const getBrainWatch = () => (brainWatch ??= createWatchService({ enabled: () => brainFeatures()?.brainWatch === true && brainFeatures()?.brainAssist === true,
+  getVault: () => getBrainVault(), owners: () => ownersFromEnv(), isTradingDay: (d) => isTradingDay(d),
+  sources: {
+    watchlists: (uid) => getUserWatchlists(getMarketRuntime().store, uid),
+    decision: () => getEliteDecision().decision(),
+    price: lastClose,
+    cycle3d: (t) => (getMarketRuntime().features?.cycle3d ? getMarketRuntime().cycle3d?.detail?.(t) ?? null : null),
+    corp: (t) => getMarketRuntime().corpEvents?.ticker?.(t) ?? null,
+    season: (t) => getMarketRuntime().kqkd?.seasonality?.(t) ?? null,
+    alerts: (uid) => listUserAlerts(getMarketRuntime().store, uid),
+  } }));
+app.use("/api/brain/watch", createBrainWatchRouter({ getWatch: getBrainWatch, verifyUser: researchUser, getFeatures: brainFeatures }));
+if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainWatch === true) void getBrainWatch().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainBriefs === true) void getBrainBriefs().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/feedback", createBrainFeedbackRouter({ getFeedback: getBrainFeedback, verifyUser: researchUser, getFeatures: brainFeatures }));

@@ -80,7 +80,7 @@ test("createRouteTools: tắt → không công cụ; bật → công cụ chung;
   let on = false;
   const seen = [];
   const rt = createRouteTools({ enabled: () => on, baseUrl: () => "http://127.0.0.1:9", fetchImpl: fakeFetch({
-    "/api/market/cycle3d/HPG": { status: 200, body: { symbol: "HPG", asOf: "2026-12-19", schools: { wyckoff: { phase: "Tích luỹ C" } } } },
+    "/api/market/cycle3d/HPG": { status: 200, body: { symbol: "HPG", asOf: "2026-12-19", schools: { wyckoff: { phase: "Tích luỹ C" } }, trajectory: [1, 2, 3], history: [4] } },
     "/api/market/watchlists": { status: 200, body: { state: { lists: [{ name: "Chính", tickers: ["HPG"] }] } } },
     "/api/market/flow-pressure/HPG": { status: 503, body: { error: "Chưa có dữ liệu dòng tiền." } },
   }, seen) });
@@ -96,6 +96,7 @@ test("createRouteTools: tắt → không công cụ; bật → công cụ chung;
 
   const r = await rt.exec("cycle3d_ticker", { symbol: "hpg" }, { authorization: "Bearer T", privateOk: true });
   assert.equal(r.ok, true); assert.equal(r.data.asOf, "2026-12-19"); assert.equal(r.data.result.schools.wyckoff.phase, "Tích luỹ C");
+  assert.equal(r.data.result.trajectory, undefined, "T-125: bỏ quỹ đạo / lịch sử của Cycle3D"); assert.equal(r.data.result.history, undefined);
   assert.equal(seen[0].url, "http://127.0.0.1:9/api/market/cycle3d/HPG");
   assert.equal(seen[0].headers.authorization, undefined, "công cụ chung không mang Authorization");
   assert.equal(seen[0].headers["x-brain-assist"], "1");
