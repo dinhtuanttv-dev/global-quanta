@@ -18,7 +18,7 @@ function NumField({ label, value, range, onCommit, testid, step }: { step?: numb
   useEffect(() => setText(String(value)), [value]);
   const commit = () => { const n = Number(text); if (Number.isFinite(n) && n !== value) onCommit(n); else setText(String(value)); };
   return (
-    <label className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+    <label className="flex items-center justify-between gap-2 text-[12px] text-slate-300">
       <span>{label} <span className="text-slate-500">({range[0]}–{range[1]})</span></span>
       <input type="number" inputMode={step ? "decimal" : "numeric"} step={step} min={range[0]} max={range[1]} value={text} data-testid={testid}
         onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }}
@@ -29,7 +29,7 @@ function NumField({ label, value, range, onCommit, testid, step }: { step?: numb
 
 function Choice<T extends string>({ label, value, options, onChange, testid }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; testid: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-[10px] text-slate-300" role="radiogroup" aria-label={label} data-testid={testid}>
+    <div className="flex items-center justify-between gap-2 text-[12px] text-slate-300" role="radiogroup" aria-label={label} data-testid={testid}>
       <span>{label}</span>
       <span className="flex gap-1">
         {options.map((o) => (
@@ -56,8 +56,8 @@ export default function IndicatorSettingsForm({ value, onChange, ticker, anchor,
   return (
     <section aria-label="Tham số chỉ báo" data-testid="indicator-settings">
       <div className="flex items-baseline justify-between gap-2 mb-1">
-        <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-300">Tham số</h3>
-        <span className="text-[10px] text-slate-500 truncate">Lưu theo tài khoản · ngày neo AVWAP theo mã</span>
+        <h3 className="text-[12px] font-bold uppercase tracking-wide text-slate-300">Tham số</h3>
+        <span className="text-[12px] text-slate-500 truncate">Lưu theo tài khoản · ngày neo AVWAP theo mã</span>
       </div>
       {!only && <div className="flex flex-wrap gap-1">
         {SECTIONS.map((s) => (
@@ -106,7 +106,7 @@ export default function IndicatorSettingsForm({ value, onChange, ticker, anchor,
           {open === "psar" && <>
             <NumField label="Bước (khởi đầu = mức tăng)" step={0.001} value={value.psar.step} range={L.psar.step} onCommit={(v) => set("psar", { step: v })} testid="set-psar-step" />
             <NumField label="Tối đa" step={0.01} value={value.psar.max} range={L.psar.max} onCommit={(v) => set("psar", { max: v })} testid="set-psar-max" />
-            <p className="text-[10px] text-slate-500">Tối đa phải ≥ bước (sai -&gt; về 0,02 / 0,2).</p>
+            <p className="text-[12px] text-slate-500">Tối đa phải ≥ bước (sai -&gt; về 0,02 / 0,2).</p>
           </>}
           {open === "cci" && <NumField label="Chu kỳ" value={value.cci.period} range={L.cci.period} onCommit={(v) => set("cci", { period: v })} testid="set-cci-period" />}
           {open === "willr" && <NumField label="Chu kỳ" value={value.willr.period} range={L.willr.period} onCommit={(v) => set("willr", { period: v })} testid="set-willr-period" />}
@@ -121,7 +121,7 @@ export default function IndicatorSettingsForm({ value, onChange, ticker, anchor,
             <NumField label="EMA nhanh" value={value.macd.fast} range={L.macd.fast} onCommit={(v) => set("macd", { fast: v })} testid="set-macd-fast" />
             <NumField label="EMA chậm" value={value.macd.slow} range={L.macd.slow} onCommit={(v) => set("macd", { slow: v })} testid="set-macd-slow" />
             <NumField label="Signal" value={value.macd.signal} range={L.macd.signal} onCommit={(v) => set("macd", { signal: v })} testid="set-macd-signal" />
-            <p className="text-[10px] text-slate-500">EMA nhanh phải ngắn hơn EMA chậm (sai -&gt; về 12/26).</p>
+            <p className="text-[12px] text-slate-500">EMA nhanh phải ngắn hơn EMA chậm (sai -&gt; về 12/26).</p>
           </>}
           {open === "adx" && <>
             <NumField label="Chu kỳ" value={value.adx.period} range={L.adx.period} onCommit={(v) => set("adx", { period: v })} testid="set-adx-period" />
@@ -139,10 +139,10 @@ export default function IndicatorSettingsForm({ value, onChange, ticker, anchor,
             <NumField label="Số nến (khung D/W/M)" value={value.vprofile.bars} range={L.vprofile.bars} onCommit={(v) => set("vprofile", { bars: v })} testid="set-vp-bars" />
             <Choice label="Phân bổ KL trong nến" value={value.vprofile.method} onChange={(v) => set("vprofile", { method: v })} testid="set-vp-method"
               options={[{ id: "triangular", label: "Tam giác" }, { id: "uniform", label: "Đều" }]} />
-            <p className="text-[10px] text-slate-500">D/W/M là ước tính từ OHLCV; intraday dùng nến 1 phút theo phiên (không đổi).</p>
+            <p className="text-[12px] text-slate-500">D/W/M là ước tính từ OHLCV; intraday dùng nến 1 phút theo phiên (không đổi).</p>
           </>}
           {open === "avwap" && <>
-            <p className="text-[10px] text-slate-300" data-testid="set-avwap-state">{ticker}: {anchor ? <>neo tại <b className="font-mono">{anchor.slice(0, 16).replace("T", " ")}</b> (bạn chọn)</> : "tự động — đầu dải giao dịch gần nhất"}</p>
+            <p className="text-[12px] text-slate-300" data-testid="set-avwap-state">{ticker}: {anchor ? <>neo tại <b className="font-mono">{anchor.slice(0, 16).replace("T", " ")}</b> (bạn chọn)</> : "tự động — đầu dải giao dịch gần nhất"}</p>
             <div className="flex flex-wrap gap-1">
               <button type="button" className="ws-btn ws-btn-sm" onClick={onPickAnchor} data-testid="set-avwap-pick">Bấm chọn trên chart</button>
               {anchor && <button type="button" className="ws-btn ws-btn-sm" onClick={onClearAnchor} data-testid="set-avwap-auto">Về tự động</button>}
