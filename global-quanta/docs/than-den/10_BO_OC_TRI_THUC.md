@@ -61,3 +61,11 @@ Sách, nhật ký và sổ tay là nguồn riêng, chỉ chủ dự án thấy. 
   - Câu Sai có ghi chú và trích một thẻ kiến thức đã duyệt: AI viết lại câu của thẻ chỉ từ các trang sách thẻ dẫn (thêm một trang trước và sau) và ghi chú của bạn. Bản viết lại phải qua bước kiểm của Người học (trang có trong sách, số có trong trang, không từ cấm), rồi chờ bạn duyệt. Đồng ý mới ghi đè thẻ; nếu thẻ đã đổi từ lúc đề xuất thì bản sửa không được dùng.
 - Chi phí: mỗi câu hỏi lại là một lượt bậc D, mỗi bản sửa thẻ là một lượt Người học. Trần câu mỗi tuần do bạn đặt. Nút "Chạy ngay" chạy ngoài lịch.
 - `/api/brain/improve`: `GET /`, `POST /run`, `POST /grade`, `POST /fix`.
+
+## 6. Chế độ học (T-135, PR C6)
+
+- Công tắc `FEATURE_BRAIN_STUDY`. Nút "Học" trong AI Thần đèn. Chỉ dùng thẻ kiến thức đã duyệt; không gọi mô hình, không tốn phí.
+- Kiểm tra: gõ chủ đề (ví dụ "VSA", để trống là mọi thẻ) rồi bấm "Kiểm tra 5 câu". Mỗi câu "Câu nào đúng với “Spring”?" có 4 lựa chọn: một câu của thẻ, ba câu của thẻ khác (ưu tiên cùng sách); tên khái niệm trong các lựa chọn được che. Đáp án không gửi về trình duyệt trước khi chấm. Chấm xong hiện số câu đúng, và câu sai kèm sách và trang cần đọc lại. Cần ít nhất 4 thẻ khớp chủ đề.
+- Thẻ ôn theo lịch (hộp Leitner): mỗi lần trả lời đúng (trong bài kiểm tra hoặc bấm "Nhớ"), thẻ lên một hộp; sai hoặc "Quên" thì về hộp 1. Hộp 1 đến 5 ôn lại sau 1, 2, 4, 8, 16 ngày. "Thẻ ôn hôm nay" xếp thẻ đến hạn trước, rồi thẻ chưa học.
+- Tiến độ học lưu theo người ở `_state/study.json` (không đồng bộ lên repo).
+- `/api/brain/study`: `POST /quiz`, `POST /quiz/:id`, `GET /due`, `POST /review`, `GET /stats`. Chỉ chủ dự án.
