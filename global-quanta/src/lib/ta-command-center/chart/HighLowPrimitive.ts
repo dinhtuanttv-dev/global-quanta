@@ -7,9 +7,10 @@ export interface HiLoBar { time: Time; high: number; low: number }
 export interface HiLoPick { hi: { i: number; x: number; price: number }; lo: { i: number; x: number; price: number } }
 
 /** Nến cao nhất / thấp nhất trong các nến có x ∈ [0, W] (hàm thuần — có test). Bằng nhau: lấy nến gần nhất (bên phải). */
-export function pickHiLo(bars: readonly HiLoBar[], xOf: (t: Time) => number | null, W: number): HiLoPick | null {
+export function pickHiLo(bars: readonly HiLoBar[], xOf: (t: Time) => number | null, W: number, from = 0, to = bars.length - 1): HiLoPick | null {
   let hi: HiLoPick["hi"] | null = null, lo: HiLoPick["lo"] | null = null;
-  for (let i = 0; i < bars.length; i++) {
+  // T-151: chỉ duyệt khoảng nến đang thấy (chỉ số logic của thang thời gian, nới 1 nến mỗi bên) thay vì cả chuỗi mỗi khung hình.
+  for (let i = Math.max(0, Math.floor(from) - 1); i <= Math.min(bars.length - 1, Math.ceil(to) + 1); i++) {
     const x = xOf(bars[i].time);
     if (x === null || x < 0 || x > W) continue;
     if (!hi || bars[i].high >= hi.price) hi = { i, x, price: bars[i].high };
@@ -25,7 +26,8 @@ class R implements IPrimitivePaneRenderer {
       const o = this.o;
       if (!o.chart || !o.series || !o.bars.length) return;
       const ts = o.chart.timeScale();
-      const pick = pickHiLo(o.bars, (t) => ts.timeToCoordinate(t), mediaSize.width);
+      const r = ts.getVisibleLogicalRange();
+      const pick = pickHiLo(o.bars, (t) => ts.timeToCoordinate(t), mediaSize.width, r?.from ?? 0, r?.to ?? o.bars.length - 1);
       if (!pick) return;
       ctx.save();
       ctx.font = "500 11px 'IBM Plex Mono', monospace";

@@ -25,3 +25,21 @@ test("sanitizeWorkspace giữ studies; tài liệu cũ không có studies -> kh�
   assert.deepEqual(sanitizeWorkspace({ preset: "clean", studies: [{ id: "st2", type: "atr", period: 10, color: "#2962FF" }] }).studies, [{ id: "st2", type: "atr", period: 10, color: "#2962FF" }]);
   assert.equal("studies" in sanitizeWorkspace({ preset: "clean" }), false);
 });
+
+test("T-150 (C6): loại mới + neo kỳ giống hệt sanitizeStudies phía giao diện", () => {
+  assert.deepEqual(sanitizeStudies([
+    { id: "st1", type: "keltner", period: 999, mult: 9, color: "#123456" },
+    { id: "st2", type: "vwap", period: 50, anchor: "Z" },
+    { id: "st3", type: "pivot", anchor: "W" },
+    { id: "st4", type: "fractals", period: 9 },
+  ]), [
+    { id: "st1", type: "keltner", period: 200, mult: 5, color: "#123456" },
+    { id: "st2", type: "vwap", period: 1, color: "#E91E63", anchor: "auto" },
+    { id: "st3", type: "pivot", period: 1, color: "#00BCD4", anchor: "W" },
+    { id: "st4", type: "fractals", period: 5, color: "#8BC34A" },
+  ]);
+});
+
+test("T-151: type không phải chuỗi (VD mảng ['roc'] — Object.hasOwn ép thành 'roc') bị bỏ", () => {
+  assert.deepEqual(sanitizeStudies([{ id: "st1", type: ["roc"], period: 9 }]), []);
+});

@@ -43,7 +43,8 @@ export function msToBarClose(tf: Timeframe, now: number): number | null {
 
 /** 75s -> "01:15"; 3h -> "03:00:00"; 2 ngày 3 giờ -> "2n 03:00". */
 export function fmtCountdown(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  // T-151: làm tròn lên — còn 999 ms vẫn hiện 00:01 (không báo 00:00 khi nến chưa đóng).
+  const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
   const p = (n: number) => String(n).padStart(2, "0");
   if (d > 0) return `${d}n ${p(h)}:${p(m)}`;
   return h > 0 ? `${p(h)}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;

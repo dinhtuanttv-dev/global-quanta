@@ -55,10 +55,11 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
   // Vị trí pane: tính lại khi số pane / kích thước đổi (layoutKey) và khi người dùng kéo vạch ngăn (pointerup).
   useEffect(() => {
     if (!tv) return;
-    const read = () => setPanes(tv.paneLayout());
-    const t = setTimeout(read, 60);
+    const read = () => setPanes((cur) => { const n = tv.paneLayout(); return JSON.stringify(n) === JSON.stringify(cur) ? cur : n; });
+    // T-151: thư viện có thể dựng xong bố cục pane sau 60 ms (nhiều pane / nhiều chuỗi cùng lúc) -> đọc lại vài lần, chỉ setState khi đổi.
+    const ts = [60, 250, 800].map((ms) => setTimeout(read, ms));
     window.addEventListener("pointerup", read);
-    return () => { clearTimeout(t); window.removeEventListener("pointerup", read); };
+    return () => { ts.forEach(clearTimeout); window.removeEventListener("pointerup", read); };
   }, [tv, layoutKey]);
   // C3: đang phóng to một pane -> Esc khôi phục (như TradingView).
   const maxed = paneTools?.max ?? null;
