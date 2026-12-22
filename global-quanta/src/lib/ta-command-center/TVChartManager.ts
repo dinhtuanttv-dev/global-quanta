@@ -3,6 +3,7 @@
 // OverlayPrimitive trong vùng giá, marker qua plugin createSeriesMarkers, màu Bullish #00F5A0 / Bearish #FF0055.
 // GHIM VÀO NẾN: mọi chỉ báo là series / marker / primitive của thư viện -> kéo chuột, cuộn, zoom, bàn phím đều di chuyển
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
+import { HighLowPrimitive } from "./chart/HighLowPrimitive";
 import { isStudyId, type StudyId } from "./chart/studies";
 import {
   createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
@@ -307,7 +308,24 @@ export class TVChartManager {
     this.formingLast = on;
     this.paintLast();
   }
+  // ---- T-149 (Chart Pro C5b, cờ taChartExtras): nhãn Cao / Thấp vùng đang nhìn + vị trí giá cuối cho đồng hồ đếm ngược ----
+  private hiLo: HighLowPrimitive | null = null;
+  setHighLowLabels(on: boolean): void {
+    if (on && !this.hiLo) { this.hiLo = new HighLowPrimitive(); this.candleSeries.attachPrimitive(this.hiLo); this.syncHiLo(); }
+    else if (!on && this.hiLo) { this.candleSeries.detachPrimitive(this.hiLo); this.hiLo = null; }
+  }
+  private syncHiLo(): void {
+    this.hiLo?.setBars(this.currentBars.map((b) => ({ time: toTime(b.date), high: b.high, low: b.low })), (v) => viPrice(v, this.priceDigits));
+  }
+  /** y (px trong pane giá) của giá đóng nến cuối + bề rộng trục giá phải — để đặt đồng hồ đếm ngược ngay dưới nhãn giá cuối. */
+  lastPriceAnchor(): { y: number; scaleWidth: number } | null {
+    const b = this.currentBars[this.currentBars.length - 1];
+    if (!b) return null;
+    const y = this.candleSeries.priceToCoordinate(b.close);
+    return y === null ? null : { y, scaleWidth: this.chart.priceScale("right").width() };
+  }
   private paintLast(): void {
+    this.syncHiLo();
     const b = this.currentBars[this.currentBars.length - 1];
     if (!b) return;
     if (this.display) { this.candleSeries.update({ time: toTime(b.date), open: b.open, high: b.high, low: b.low, close: b.close, color: CLEAR, borderColor: CLEAR, wickColor: CLEAR }); return; }
