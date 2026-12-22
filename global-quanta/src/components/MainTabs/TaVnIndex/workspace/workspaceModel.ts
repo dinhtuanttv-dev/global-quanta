@@ -5,6 +5,7 @@ import { DEFAULT_LAYER_STATE } from "../../../../lib/ta-command-center/LayerMana
 import type { PaneKind } from "../../../../lib/ta-command-center/TVChartManager";
 import { DEFAULT_INDICATORS, sanitizeIndicators, type IndicatorSettings } from "./indicatorSettings";
 import { sanitizePlotStyles, type PlotStyles } from "../../../../lib/ta-command-center/chart/plotStyles";
+import { STUDY_IDS, sanitizeStudies, type Study } from "../../../../lib/ta-command-center/chart/studies";
 
 export const WORKSPACE_SCHEMA = 1;
 export type PresetId = "clean" | "priceVolume" | "structure" | "momentum" | "elliott" | "manual" | "mine" | "custom";
@@ -57,12 +58,14 @@ export interface Workspace {
   /** T-145 (Chart Pro C3): thứ tự pane chỉ báo (trên -> dưới) và các pane đang thu gọn; [] = mặc định. */
   paneOrder: PaneKind[];
   paneCollapsed: PaneKind[];
+  /** T-147 (Chart Pro C4): bản thêm của chỉ báo (tối đa 6); [] = không có. */
+  studies: Study[];
 }
 
 export const DEFAULT_WORKSPACE: Workspace = {
   schemaVersion: WORKSPACE_SCHEMA, preset: "clean", layers: {}, layout: "workspace",
   inspectorOpen: true, inspectorTab: "overview", dockOpen: true, dockTab: "methods", dockHeight: 420, paneStretch: {}, magnet: false, structureMode: "overview", mine: null,
-  indicators: DEFAULT_INDICATORS, plotStyles: {}, paneOrder: [], paneCollapsed: [],
+  indicators: DEFAULT_INDICATORS, plotStyles: {}, paneOrder: [], paneCollapsed: [], studies: [],
 };
 
 const ENUM = {
@@ -74,7 +77,7 @@ const ENUM = {
 } as const satisfies Partial<Record<keyof Workspace, readonly string[]>>;
 const PANES: PaneKind[] = ["volume", "rsi", "macd", "adx", "flow", "foreign", "eosc"];
 /** C3: mọi loại pane chỉ báo (gồm pane dạng đường TA-T4 / Pha B). */
-const ALL_PANES: PaneKind[] = [...PANES, "stoch", "stochRsi", "atr", "obv", "mfi", "cci", "willr"];
+const ALL_PANES: PaneKind[] = [...PANES, "stoch", "stochRsi", "atr", "obv", "mfi", "cci", "willr", ...STUDY_IDS];
 const paneList = (x: unknown): PaneKind[] => (Array.isArray(x) ? [...new Set(x.filter((k): k is PaneKind => ALL_PANES.includes(k as PaneKind)))] : []);
 
 /** Đọc bố cục từ máy / đám mây (không tin dữ liệu): khoá lạ bỏ, giá trị sai -> mặc định. */
@@ -95,7 +98,7 @@ export function sanitizeWorkspace(raw: unknown): Workspace {
     schemaVersion: WORKSPACE_SCHEMA, preset: pick("preset"), layers, layout: pick("layout"), inspectorOpen: bool("inspectorOpen"), inspectorTab: pick("inspectorTab"),
     dockOpen: bool("dockOpen"), dockTab: pick("dockTab"), dockHeight: Number.isFinite(h) ? Math.min(1200, Math.max(160, Math.round(h))) : DEFAULT_WORKSPACE.dockHeight,
     paneStretch, magnet: bool("magnet"), structureMode: pick("structureMode"), mine: r.mine && typeof r.mine === "object" ? layerObj(r.mine) : null,
-    indicators: sanitizeIndicators(r.indicators), plotStyles: sanitizePlotStyles(r.plotStyles), paneOrder: paneList(r.paneOrder), paneCollapsed: paneList(r.paneCollapsed),
+    indicators: sanitizeIndicators(r.indicators), plotStyles: sanitizePlotStyles(r.plotStyles), paneOrder: paneList(r.paneOrder), paneCollapsed: paneList(r.paneCollapsed), studies: sanitizeStudies(r.studies),
   };
 }
 

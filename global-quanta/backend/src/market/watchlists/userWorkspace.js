@@ -119,7 +119,31 @@ export function sanitizeWorkspace(raw) {
   for (const k of ["paneOrder", "paneCollapsed"]) {
     if (Array.isArray(raw[k])) out[k] = [...new Set(raw[k].filter((x) => typeof x === "string" && KEY_RE.test(x)))].slice(0, 16);
   }
+  const studies = sanitizeStudies(raw.studies);
+  if (studies) out.studies = studies;
   if (Buffer.byteLength(JSON.stringify(out)) > MAX_BYTES) throw badRequest("Bố cục quá lớn (tối đa 8KB).");
+  return out;
+}
+
+// T-147 (Chart Pro C4): "bản thêm" của chỉ báo — giống hệt src/lib/ta-command-center/chart/studies.ts sanitizeStudies.
+const STUDY_IDS = ["st1", "st2", "st3", "st4", "st5", "st6"];
+const STUDY_PERIOD = { ma: [2, 500], bb: [2, 200], rsi: [2, 100], cci: [2, 200], mfi: [2, 100], willr: [2, 200], atr: [2, 100], stoch: [2, 100] };
+const STUDY_DEF = { ma: 34, bb: 20, rsi: 21, cci: 20, mfi: 14, willr: 14, atr: 14, stoch: 14 };
+const STUDY_COLORS = ["#FF9800", "#E91E63", "#00BCD4", "#8BC34A", "#7E57C2", "#FFEB3B", "#2962FF", "#F23645"];
+export function sanitizeStudies(x) {
+  if (!Array.isArray(x)) return undefined;
+  const out = [];
+  for (const o of x) {
+    if (out.length >= 6) break;
+    if (!o || typeof o !== "object" || !STUDY_IDS.includes(o.id) || out.some((s) => s.id === o.id) || !Object.hasOwn(STUDY_PERIOD, o.type)) continue;
+    const [lo, hi] = STUDY_PERIOD[o.type];
+    const p = typeof o.period === "number" && Number.isFinite(o.period) ? o.period : STUDY_DEF[o.type];
+    const s = { id: o.id, type: o.type, period: Math.round(Math.min(hi, Math.max(lo, p))), color: typeof o.color === "string" && /^#[0-9a-fA-F]{6}$/.test(o.color) ? o.color : STUDY_COLORS[out.length % STUDY_COLORS.length] };
+    if (o.type === "ma") s.kind = ["ema", "sma", "wma"].includes(o.kind) ? o.kind : "ema";
+    if (o.type === "bb") { const m = typeof o.mult === "number" && Number.isFinite(o.mult) ? o.mult : 2; s.mult = Math.round(Math.min(5, Math.max(0.5, m)) * 100) / 100; }
+    if (o.hidden === true) s.hidden = true;
+    out.push(s);
+  }
   return out;
 }
 

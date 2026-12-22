@@ -10,11 +10,17 @@ import type { LayerKey } from "../../../../lib/ta-command-center/LayerManager";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import { priceDigitsFor, viPrice, viVolume } from "../../../../lib/ta-command-center/chart/viFormat";
 import { LAYER_LABEL } from "./LayerMenu";
+import { isStudyId, type StudyId } from "../../../../lib/ta-command-center/chart/studies";
 
-const PANE_TITLE: Record<Exclude<PaneKind, "price">, string> = { volume: "Khối lượng", rsi: "RSI 14 · 70 / 30", macd: "MACD 12/26/9", adx: "ADX 14 · +DI / −DI", flow: "Order Flow · Delta (cột) · CVD (đường, trục trái)", foreign: "Khối ngoại · ròng (cột) · luỹ kế (đường)", eosc: "Elliott Oscillator 5/35",
+type BasePane = Exclude<PaneKind, "price" | StudyId>;
+const PANE_TITLE: Record<BasePane, string> = { volume: "Khối lượng", rsi: "RSI 14 · 70 / 30", macd: "MACD 12/26/9", adx: "ADX 14 · +DI / −DI", flow: "Order Flow · Delta (cột) · CVD (đường, trục trái)", foreign: "Khối ngoại · ròng (cột) · luỹ kế (đường)", eosc: "Elliott Oscillator 5/35",
   stoch: "Stoch 14 1 3 · 80 / 20", stochRsi: "Stoch RSI 3 3 14 14 · 80 / 20", atr: "ATR 14", obv: "OBV", mfi: "MFI 14 · 80 / 20", cci: "CCI 20 · +100 / −100", willr: "Williams %R 14 · −20 / −80" };
-export const PANE_LAYER: Record<Exclude<PaneKind, "price">, LayerKey> = { volume: "volume", rsi: "rsi", macd: "macd", adx: "adx", flow: "orderflow", foreign: "foreign", eosc: "elliottOsc", stoch: "stoch", stochRsi: "stochRsi", atr: "atr", obv: "obv", mfi: "mfi", cci: "cci", willr: "willr" };
+export const PANE_LAYER: Record<BasePane, LayerKey> = { volume: "volume", rsi: "rsi", macd: "macd", adx: "adx", flow: "orderflow", foreign: "foreign", eosc: "elliottOsc", stoch: "stoch", stochRsi: "stochRsi", atr: "atr", obv: "obv", mfi: "mfi", cci: "cci", willr: "willr" };
 
+/** T-147 (C4): khoá của một dòng chú giải / pane — lớp, hoặc "bản thêm" (st1…st6). */
+export type LegendKey = LayerKey | StudyId;
+/** Pane -> khoá chú giải (pane của bản thêm mang chính khoá bản). */
+export const paneKey = (k: Exclude<PaneKind, "price">): LegendKey => (isStudyId(k) ? k : PANE_LAYER[k]);
 // TA-T1: cùng kiểu số với trục giá (2 chữ số thập phân, kiểu Việt) và trục KL (tỷ / tr / N).
 const fmtV = (v: number) => viVolume(v);
 /** "2026-07-24" -> "24/07/2026"; có giờ -> "24/07/2026 10:15" (giờ ghi sẵn trong chuỗi). */
@@ -23,15 +29,15 @@ const fmtD = (d: string) => { const [y, m, dd] = d.slice(0, 10).split("-"); cons
 const EXTRA_TITLE: Partial<Record<LayerKey, string>> = { ichimoku: "Ichimoku 9/26/52" }; // các lớp khác: nhãn giá trị đã là tên (EMA 21, BB, SuperTrend)
 
 export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, onClosePane, paneNotes = {}, paneValue, paneTitle = {}, priceExtras, onSettings, hasSettings = () => true, live, paneTools }: {
-  tv: TVChartManager | null; bars: OhlcvBar[]; ticker: string; timeframe: string; layoutKey: string; onClosePane: (k: LayerKey) => void;
-  /** TA-T5: nút ⚙ mở tham số của chỉ báo (như TradingView) — chỉ hiện khi hasSettings(k). */ onSettings?: (k: LayerKey) => void; hasSettings?: (k: LayerKey) => boolean;
+  tv: TVChartManager | null; bars: OhlcvBar[]; ticker: string; timeframe: string; layoutKey: string; onClosePane: (k: LegendKey) => void;
+  /** TA-T5: nút ⚙ mở tham số của chỉ báo (như TradingView) — chỉ hiện khi hasSettings(k). */ onSettings?: (k: LegendKey) => void; hasSettings?: (k: LegendKey) => boolean;
   /** R3: nguồn + giới hạn của từng pane (VD Order Flow: ước lượng, tỷ lệ tick / BVC). */ paneNotes?: Partial<Record<PaneKind, string>>;
   /** 25/10: giá trị EMA / MA / Ichimoku tại nến dưới crosshair (dòng thứ hai của chú giải). */
-  priceExtras?: (index: number) => { label: string; color: string; value: string; group?: LayerKey }[];
+  priceExtras?: (index: number) => { label: string; color: string; value: string; group?: LegendKey }[];
   /** R5: tiêu đề theo tham số người dùng (VD "RSI 21 · 80 / 20"). */ paneTitle?: Partial<Record<PaneKind, string>>;
   /** R4: giá trị của pane tại nến dưới crosshair (hoặc nến cuối) — đọc lịch sử, không chỉ giá trị cuối. */ paneValue?: (kind: PaneKind, index: number) => string | null;
   /** T-144 (Chart Pro C2, cờ taIndicatorStyle): 👁 ẩn / hiện, nhấp đúp mở cài đặt, rê chuột làm nổi đường. Không có -> chú giải y như trước. */
-  live?: { canHide: (k: LayerKey) => boolean; isHidden: (k: LayerKey) => boolean; onToggleVisible: (k: LayerKey) => void; onHover: (k: LayerKey | null) => void };
+  live?: { canHide: (k: LegendKey) => boolean; isHidden: (k: LegendKey) => boolean; onToggleVisible: (k: LegendKey) => void; onHover: (k: LegendKey | null) => void };
   /** T-145 (Chart Pro C3, cờ taPaneTools): ↑ ↓ đổi thứ tự, ⤢ phóng to, — thu gọn. Không có -> tiêu đề pane y như trước. */
   paneTools?: { max: PaneKind | null; collapsed: PaneKind[]; onMove: (k: PaneKind, dir: -1 | 1) => void; onToggleMax: (k: PaneKind) => void; onToggleCollapse: (k: PaneKind) => void };
 }) {
@@ -83,14 +89,14 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
             <span className="ws-legend-extras" data-testid="legend-ma">
               {/* TA-T1: mỗi chỉ báo phủ giá một dòng (tên · giá trị theo màu đường · ✕ tắt lớp), như TradingView */}
               {groupExtras(priceExtras(b.index)).map(([g, xs]) => (
-                <span key={g} className={`ws-legend-row${live && g !== "_" ? " ws-legend-row-live" : ""}${live && g !== "_" && live.isHidden(g as LayerKey) ? " is-hidden" : ""}`} data-testid={`legend-row-${g}`}
-                  onMouseEnter={live && g !== "_" ? () => live.onHover(g as LayerKey) : undefined} onMouseLeave={live && g !== "_" ? () => live.onHover(null) : undefined}
-                  onDoubleClick={live && g !== "_" && onSettings && hasSettings(g as LayerKey) ? () => onSettings(g as LayerKey) : undefined}>
+                <span key={g} className={`ws-legend-row${live && g !== "_" ? " ws-legend-row-live" : ""}${live && g !== "_" && live.isHidden(g as LegendKey) ? " is-hidden" : ""}`} data-testid={`legend-row-${g}`}
+                  onMouseEnter={live && g !== "_" ? () => live.onHover(g as LegendKey) : undefined} onMouseLeave={live && g !== "_" ? () => live.onHover(null) : undefined}
+                  onDoubleClick={live && g !== "_" && onSettings && hasSettings(g as LegendKey) ? () => onSettings(g as LegendKey) : undefined}>
                   {EXTRA_TITLE[g as LayerKey] && <span className="text-slate-400">{EXTRA_TITLE[g as LayerKey]}</span>}
                   {xs.map((x) => <span key={x.label} style={{ color: x.color }}>{x.label} <b>{x.value}</b></span>)}
-                  {live && g !== "_" && live.canHide(g as LayerKey) && <EyeButton hidden={live.isHidden(g as LayerKey)} name={LAYER_LABEL[g as LayerKey] ?? g} onClick={() => live.onToggleVisible(g as LayerKey)} testid={`legend-eye-${g}`} />}
-                  {g !== "_" && onSettings && hasSettings(g as LayerKey) && <button type="button" aria-label={`Cài đặt ${LAYER_LABEL[g as LayerKey] ?? g}`} title="Tham số" onClick={() => onSettings(g as LayerKey)} data-testid={`legend-settings-${g}`}><Settings2 className="w-3 h-3" /></button>}
-                  {g !== "_" && <button type="button" aria-label={`Tắt ${LAYER_LABEL[g as LayerKey] ?? g}`} title="Tắt lớp" onClick={() => onClosePane(g as LayerKey)}><X className="w-3 h-3" /></button>}
+                  {live && g !== "_" && live.canHide(g as LegendKey) && <EyeButton hidden={live.isHidden(g as LegendKey)} name={LAYER_LABEL[g as LayerKey] ?? g} onClick={() => live.onToggleVisible(g as LegendKey)} testid={`legend-eye-${g}`} />}
+                  {g !== "_" && onSettings && hasSettings(g as LegendKey) && <button type="button" aria-label={`Cài đặt ${LAYER_LABEL[g as LayerKey] ?? g}`} title="Tham số" onClick={() => onSettings(g as LegendKey)} data-testid={`legend-settings-${g}`}><Settings2 className="w-3 h-3" /></button>}
+                  {g !== "_" && <button type="button" aria-label={`Tắt ${LAYER_LABEL[g as LayerKey] ?? g}`} title="Tắt lớp" onClick={() => onClosePane(g as LegendKey)}><X className="w-3 h-3" /></button>}
                 </span>
               ))}
             </span>
@@ -99,17 +105,17 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
         </div>
       )}
       {panes.filter((p) => p.kind !== "price").map((p, i, subs) => (maxed && maxed !== p.kind) ? null : (
-        <div key={`${p.kind}-${p.index}`} className={`ws-pane-title${live ? " ws-pane-title-live" : ""}${live?.isHidden(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) ? " is-hidden" : ""}`} style={{ top: p.top + 4 }} data-testid={`pane-title-${p.kind}`}
-          onMouseEnter={live ? () => live.onHover(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) : undefined} onMouseLeave={live ? () => live.onHover(null) : undefined}
-          onDoubleClick={live && onSettings && hasSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) ? () => onSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) : undefined}>
-          <span>{paneTitle[p.kind] ?? PANE_TITLE[p.kind as Exclude<PaneKind, "price">]}</span>
+        <div key={`${p.kind}-${p.index}`} className={`ws-pane-title${live ? " ws-pane-title-live" : ""}${live?.isHidden(paneKey(p.kind as Exclude<PaneKind, "price">)) ? " is-hidden" : ""}`} style={{ top: p.top + 4 }} data-testid={`pane-title-${p.kind}`}
+          onMouseEnter={live ? () => live.onHover(paneKey(p.kind as Exclude<PaneKind, "price">)) : undefined} onMouseLeave={live ? () => live.onHover(null) : undefined}
+          onDoubleClick={live && onSettings && hasSettings(paneKey(p.kind as Exclude<PaneKind, "price">)) ? () => onSettings(paneKey(p.kind as Exclude<PaneKind, "price">)) : undefined}>
+          <span>{paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind}</span>
           {b && paneValue?.(p.kind, b.index) && <b className="text-slate-100" title={paneValue(p.kind, b.index) ?? undefined} data-testid={`pane-value-${p.kind}`}>{paneValue(p.kind, b.index)}</b>}
           {/* TA-T1: ghi chú dữ liệu (nguồn / giới hạn) thu vào ⓘ — chú giải chỉ còn tên, tham số, giá trị */}
           {paneNotes[p.kind] && <span className="ws-pane-note" title={paneNotes[p.kind]} aria-label={paneNotes[p.kind]} data-testid={`pane-note-${p.kind}`}><Info className="w-3 h-3" /></span>}
-          {live?.canHide(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) && <EyeButton hidden={live.isHidden(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])} name={PANE_TITLE[p.kind as Exclude<PaneKind, "price">]} onClick={() => live.onToggleVisible(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])} testid={`pane-eye-${p.kind}`} />}
-          {onSettings && hasSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) && <button type="button" aria-label={`Cài đặt ${PANE_TITLE[p.kind as Exclude<PaneKind, "price">]}`} title="Tham số" onClick={() => onSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])} data-testid={`pane-settings-${p.kind}`}><Settings2 className="w-3 h-3" /></button>}
-          {paneTools && <PaneToolButtons kind={p.kind} first={i === 0} last={i === subs.length - 1} tools={paneTools} name={PANE_TITLE[p.kind as Exclude<PaneKind, "price">]} />}
-          <button type="button" aria-label={`Đóng pane ${PANE_TITLE[p.kind as Exclude<PaneKind, "price">]}`} onClick={() => onClosePane(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])}><X className="w-3 h-3" /></button>
+          {live?.canHide(paneKey(p.kind as Exclude<PaneKind, "price">)) && <EyeButton hidden={live.isHidden(paneKey(p.kind as Exclude<PaneKind, "price">))} name={(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)} onClick={() => live.onToggleVisible(paneKey(p.kind as Exclude<PaneKind, "price">))} testid={`pane-eye-${p.kind}`} />}
+          {onSettings && hasSettings(paneKey(p.kind as Exclude<PaneKind, "price">)) && <button type="button" aria-label={`Cài đặt ${(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)}`} title="Tham số" onClick={() => onSettings(paneKey(p.kind as Exclude<PaneKind, "price">))} data-testid={`pane-settings-${p.kind}`}><Settings2 className="w-3 h-3" /></button>}
+          {paneTools && <PaneToolButtons kind={p.kind} first={i === 0} last={i === subs.length - 1} tools={paneTools} name={(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)} />}
+          <button type="button" aria-label={`Đóng pane ${(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)}`} onClick={() => onClosePane(paneKey(p.kind as Exclude<PaneKind, "price">))}><X className="w-3 h-3" /></button>
         </div>
       ))}
     </>
@@ -141,7 +147,7 @@ function EyeButton({ hidden, name, onClick, testid }: { hidden: boolean; name: s
 }
 
 /** Gom các giá trị phủ giá theo lớp (giữ thứ tự xuất hiện); giá trị không có lớp vào nhóm "_". */
-function groupExtras(xs: { label: string; color: string; value: string; group?: LayerKey }[]): [string, typeof xs][] {
+function groupExtras(xs: { label: string; color: string; value: string; group?: LegendKey }[]): [string, typeof xs][] {
   const m = new Map<string, typeof xs>();
   for (const x of xs) { const g = x.group ?? "_"; if (!m.has(g)) m.set(g, []); m.get(g)!.push(x); }
   return [...m.entries()];
