@@ -40,6 +40,8 @@ import { CommandBar, MissionMeters, TodayRibbon } from "../deck/DeckTop";
 import DecisionPulse from "./DecisionPulse";
 // RÀ SOÁT NGƯỢC (20/11/2026): radar đủ 4 điều kiện bán + thành phần nhóm lõi theo vị trí giá (lớp Buồng lái, chỉ thêm).
 import ExitTriggers from "./ExitTriggers";
+// T-194: khối Việc hôm nay + khung gộp Hàng chờ / Chờ nền (bố cục gọn).
+import TodayDeck, { QueueWatchTabs } from "./TodayDeck";
 import { PZ_VI } from "./HlPricePosition";
 import type { PulseHistSession } from "../../../lib/elite10/decisionPulse";
 import { ExitRadar, FunnelBars } from "../deck/DeckSide";
@@ -149,6 +151,7 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
   const heldTickers = useMemo(() => picks.map((p) => p.ticker), [picks.map((p) => p.ticker).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const rowSig = useHlRowSignals(heldTickers, layers);
   const [filters, setFilters] = useState<Set<HlFilter>>(() => new Set());
+  const [qwTab, setQwTab] = useState<"queue" | "watch">("queue");
   const toggleFilter = (k: HlFilter) => setFilters((cur) => { const n = new Set(cur); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const notify = useHlNewsNotify(rowSig.map, rowSig.now);
   const [impactOpen, setImpactOpen] = useState<string | null>(null);
@@ -187,13 +190,19 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
   ];
   const openBtn = (t: string) => <button type="button" onClick={() => onOpenTicker(t)} data-testid={`hl-open-${t}`} className="font-bold text-q-text hover:underline">{t}</button>;
 
-  return (
-    <div className="tw-scope space-y-3 text-slate-200" data-testid="elite-hl-board">
+  const seg_cmd = (<>
       <CommandBar d={d} />
+  </>);
+  const seg_status = (<>
       {layers.cockpit && <CockpitStatusBar seal={cockpitSeal} lc={cockpitLc} today={cockpitToday} />}
+  </>);
+  const seg_pulselink = (<>
       {layers.cockpit && layers.pulse && <p className="-mt-2 text-right text-[10px]" data-hl-layer="pulse"><a href="#decision-pulse" className="text-slate-400 underline hover:text-q-text" data-testid="pulse-link">Lịch xét và thay đổi phiên này → Nhịp quyết định</a></p>}
+  </>);
+  const seg_switcher = (<>
       {switcher}
-
+  </>);
+  const seg_alerts = (<>
       {refreshError && (
         <div role="alert" className="rounded-lg border border-amber-400/60 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-100" data-testid="hl-refresh-error">
           <b>Không làm mới được dữ liệu</b> ({refreshError}). Bảng đang hiện bản của phiên {fmtDate(d.date)}, dựng lúc {new Date(d.builtAt).toLocaleString("vi-VN", { hour12: false })} — có thể chưa phải phiên mới nhất.
@@ -216,18 +225,24 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
         <div role="alert" className="rounded-lg border border-rose-400/60 bg-rose-500/10 px-3 py-2 text-[11.5px] text-rose-200" data-testid="hl-data-guard">
           <b>Dữ liệu phiên không đủ — danh mục giữ nguyên, không vào và không ra.</b> {hl.dataGuard.reasonsVi.join(" · ")}. Quy tắc sẽ được áp lại ở phiên có đủ dữ liệu.
         </div>
-      ) : (
+      ) : layers.compact && layers.cockpit ? null : (
         <p className="text-[10.5px] text-slate-400" data-testid="hl-data-ok"><span className="mr-1 text-emerald-300">●</span>Dữ liệu phiên đủ nguồn: LS-v1, mô hình TA, RRG ngành.</p>
       )}
       {hl.v12?.weak && (
         <div role="status" className="rounded-lg border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-100" data-testid="hl-v12-weak">⚠ {hl.v12.weak.textVi}</div>
       )}
       {hl.v12 && <p className="text-[10.5px] text-slate-400" data-testid="hl-v12-note">{hl.v12.version} · cắt lỗ −{Math.round(hl.v12.stopLoss * 100)}% từ giá lúc vào (bán ngay, mua bù từ hàng chờ) · {hl.v12.labelVi}</p>}
-
+  </>);
+  const seg_meters = (<>
       <MissionMeters d={d} ws={ws} risk={risk} />
+  </>);
+  const seg_pulse = (<>
       {layers.pulse ? <DecisionPulse d={d} history={hist?.sessions as PulseHistSession[] | undefined} onOpenTicker={onOpenTicker} /> : <TodayRibbon d={d} />}
+  </>);
+  const seg_invariants = (<>
       {invariants.length > 0 && <p role="status" className="rounded border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[10.5px] text-amber-200" data-testid="deck-invariants">Kiểm tra nhất quán dữ liệu chưa đạt: {invariants.join(" · ")}.</p>}
-
+  </>);
+  const seg_exitgrid = (<>
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
         {/* Gộp 27/11: lớp Buồng lái bật -> một bảng "Ngưỡng bán · 4 điều kiện" (thanh LS-v1 + TA + Ngành + Dữ liệu); tắt lớp -> khối cũ y nguyên. */}
         {layers.cockpit ? <ExitTriggers d={d} picks={picks} onOpenTicker={onOpenTicker} /> : <ExitRadar picks={picks} rule={r} missSessions={r.missSessions ?? 2} onOpenTicker={onOpenTicker} />}
@@ -247,14 +262,20 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
       </Panel>
       )}
       </div>
-
+  </>);
+  const seg_funnelwarn = (<>
       {/* Gỡ 27/11 (chủ dự án): khối "Đọc phễu đúng cách" — ít tác dụng, chật giao diện. Giữ lại đúng cảnh báo khi phễu không nhất quán. */}
       {layers.cockpit && cockpitFunnel && cockpitFunnel.checks.length > 0 && <p role="status" data-hl-layer="cockpit" className="rounded border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[10.5px] text-amber-200" data-testid="cockpit-funnel-checks">Phễu chưa nhất quán: {cockpitFunnel.checks.join(" · ")}.</p>}
+  </>);
+  const seg_calendar = (<>
       <HlCalendarStrip d={d} onOpenTicker={onOpenTicker} />
-
+  </>);
+  const seg_coremix = (<>
       {pz && layers.cockpit && corePicks.some((p) => p.hl.pz && p.hl.pz.state !== "BUY_ZONE" && p.hl.pz.state !== "IN_BASE") && (
         <p className="-mb-1 px-1 text-[10.5px] text-slate-400" data-hl-layer="cockpit" data-testid="hl-core-mix">Nhóm lõi theo vị trí giá: {Object.entries(corePicks.reduce<Record<string, string[]>>((a, p) => { const k = p.hl.pz?.state ?? "UNKNOWN"; (a[k] ??= []).push(p.ticker); return a; }, {})).map(([k, ts]) => `${PZ_VI[k as keyof typeof PZ_VI] ?? k} ${ts.length}${k !== "BUY_ZONE" && k !== "IN_BASE" ? ` (${ts.join(", ")})` : ""}`).join(" · ")} — tiêu đề "trong nền và vùng mua" là nhóm lõi chưa chuyển sang Chạy lãi, gồm cả mã chưa có nền.</p>
       )}
+  </>);
+  const seg_portfolio = (<>
       <Panel title={pz ? `Danh mục Elite HL · trong nền và vùng mua (${corePicks.length} mã)` : `Danh mục Elite HL (${f.held}/${r.slots})`} testId="elite-portfolio" right={<span className="text-[10px] text-slate-500">Bấm mã để mở Hồ sơ 360°</span>}>
         {pz && <p className="mb-1.5 text-[10.5px] text-slate-400" data-testid="hl-pz-mode"><span className={`mr-1 rounded border px-1 py-px text-[10px] font-bold ${pz.gate ? "border-emerald-400/60 text-emerald-200" : "border-slate-400/50 text-slate-300"}`}>{pz.gate ? "CỔNG BẬT" : "CHỈ HIỂN THỊ"}</span>{pz.modeVi}</p>}
         <HlLayerToggles layers={layers} onToggle={toggleLayer} note={layers.news && rowSig.newsError ? "Tin tức tạm không tải được." : null} />
@@ -343,16 +364,24 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
         </p>
         {layers.trend && <HlReplay h={hist} today={{ date: d.date, held: heldTickers }} onOpenTicker={onOpenTicker} />}
       </Panel>
-
+  </>);
+  const seg_lifecycle = (<>
       {layers.cockpit && <LifecyclePanel lc={cockpitLc} sessions={cockpitSessions} log={cockpitLog} highlight={NO_HIGHLIGHT} today={new Set(cockpitToday.map((x) => x.ticker))} onOpenTicker={onOpenTicker} />}
+  </>);
+  const seg_rulespace = (<>
       <RuleSpace rows={panel?.rows} panelDate={panel?.date ? fmtDate(panel.date) : null} held={heldSet} queued={queuedSet} rule={r} tier1={t1} funnel={f} />
-
+  </>);
+  const seg_watch = (<>
       {pz && <HlWatchPanel rows={hl.watch ?? []} exits={hl.watchExits ?? []} meta={pz} onOpenTicker={onOpenTicker} secName={secName}
         liqBadge={(x, mobile) => <LiquidityBadge liq={liqOf(x.ticker)} rules={lq} sigma20={scoreBy.get(x.ticker)?.sigma20} weight={x.held ? x.weight ?? null : null} held={x.held} fallbackAdvBn={scoreBy.get(x.ticker)?.advBn ?? null} testId={`pz-liq-${mobile ? "m-" : ""}${x.ticker}`} />} pxBadge={(x, mobile) => pxBadge(x.ticker, `pz-px-${mobile ? "m-" : ""}${x.ticker}`)} />}
-
+  </>);
+  const seg_queue = (<>
       <QueueDeck d={d} onOpenTicker={onOpenTicker} liqOf={liqOf} sigmaOf={(t) => scoreBy.get(t)?.sigma20} lq={lq} pxBadge={pxBadge} />
+  </>);
+  const seg_matrix = (<>
       {layers.cockpit && <QueueMatrix d={d} states={cockpitStates} secName={secName} />}
-
+  </>);
+  const seg_sectors = (<>
       {/* QĐ-R2 (20/11/2026): "Bằng chứng của từng lớp" (EvidenceWall) chuyển sang tab 4 — đầu khối Elite HL. */}
 
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
@@ -372,9 +401,75 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
         </Panel>
         <HlEvidenceLink d={d} onNavigate={onNavigateToEvidence} />
       </div>
-
+  </>);
+  const seg_focus = (<>
       <HlFocusFrame d={d} onOpenTicker={onOpenTicker} />
+  </>);
+  const seg_disclaimer = (<>
       <p className="text-[10px] text-slate-500">Tham khảo định lượng — không phải khuyến nghị đầu tư.</p>
+  </>);
+  // T-194 (22/12/2026) — BỐ CỤC GỌN (lớp "compact", mặc định bật; tắt = bố cục cũ y nguyên): gộp khối trùng nội dung.
+  //   Việc hôm nay (thay TodayRibbon / "Thay đổi hôm nay" / dòng chuyển trạng thái) -> danh mục lên ngay sau -> một hàng Ngưỡng bán · Phễu · Lịch
+  //   -> Sơ đồ chu trình (bộ định tuyến) làm bản đồ chính -> Hàng chờ + Chờ nền gộp hai thẻ -> Không gian quy tắc -> Phân bổ -> Mã đang chọn.
+  if (layers.compact) return (
+    <div className="tw-scope space-y-3 text-slate-200" data-testid="elite-hl-board" data-layout="compact">
+      {seg_cmd}
+      {layers.cockpit && <CockpitStatusBar seal={cockpitSeal} lc={cockpitLc} today={cockpitToday} compact />}
+      {seg_switcher}
+      {seg_alerts}
+      {seg_meters}
+      <TodayDeck d={d} today={cockpitToday} onOpenTicker={onOpenTicker}>{layers.pulse ? <DecisionPulse d={d} history={hist?.sessions as PulseHistSession[] | undefined} onOpenTicker={onOpenTicker} /> : null}</TodayDeck>
+      {seg_invariants}
+      {seg_coremix}
+      {seg_portfolio}
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:grid-cols-3" data-hl-layer="compact" data-testid="compact-row">
+        {layers.cockpit ? <ExitTriggers d={d} picks={picks} onOpenTicker={onOpenTicker} /> : <ExitRadar picks={picks} rule={r} missSessions={r.missSessions ?? 2} onOpenTicker={onOpenTicker} />}
+        <FunnelBars steps={steps} total={f.panel} />
+      </div>
+      {seg_funnelwarn}
+      {seg_calendar}
+      {layers.cockpit && <LifecyclePanel lc={cockpitLc} sessions={cockpitSessions} log={cockpitLog} highlight={NO_HIGHLIGHT} today={new Set(cockpitToday.map((x) => x.ticker))} onOpenTicker={onOpenTicker} defaultRouter />}
+      <QueueWatchTabs tab={qwTab} onTab={setQwTab} queueN={hl.queue.length} watchN={(hl.watch ?? []).length}
+        queue={<>{seg_queue}{seg_matrix}</>} watch={pz ? seg_watch : null} />
+      {seg_rulespace}
+      {seg_sectors}
+      {seg_focus}
+      {seg_disclaimer}
+    </div>
+  );
+  return (
+    <div className="tw-scope space-y-3 text-slate-200" data-testid="elite-hl-board">
+      {seg_cmd}
+      {seg_status}
+      {seg_pulselink}
+      {seg_switcher}
+
+      {seg_alerts}
+
+      {seg_meters}
+      {seg_pulse}
+      {seg_invariants}
+
+      {seg_exitgrid}
+
+      {seg_funnelwarn}
+      {seg_calendar}
+
+      {seg_coremix}
+      {seg_portfolio}
+
+      {seg_lifecycle}
+      {seg_rulespace}
+
+      {seg_watch}
+
+      {seg_queue}
+      {seg_matrix}
+
+      {seg_sectors}
+
+      {seg_focus}
+      {seg_disclaimer}
     </div>
   );
 }

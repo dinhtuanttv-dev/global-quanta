@@ -8,12 +8,13 @@ import LifecycleGraph from "./LifecycleGraph";
 import LifecycleRouter from "./LifecycleRouter";
 
 export const ROUTER_KEY = "gq.hl.lifecycle.router.v1";
-const read = (): boolean => { try { return window.localStorage.getItem(ROUTER_KEY) === "1"; } catch { return false; } };
+/** Lựa chọn đã lưu thắng; chưa lưu -> `fallback` (T-194: bố cục gọn mặc định dùng kiểu bộ định tuyến). */
+const read = (fallback: boolean): boolean => { try { const v = window.localStorage.getItem(ROUTER_KEY); return v == null ? fallback : v === "1"; } catch { return fallback; } };
 
-export default function LifecyclePanel({ lc, sessions, log, highlight, today, onOpenTicker }: {
-  lc: Lifecycle; sessions: HistSessionLite[] | undefined; log: WatchLogEntry[] | undefined; highlight: Set<string>; today: Set<string>; onOpenTicker: (t: string) => void;
+export default function LifecyclePanel({ lc, sessions, log, highlight, today, onOpenTicker, defaultRouter = false }: {
+  lc: Lifecycle; sessions: HistSessionLite[] | undefined; log: WatchLogEntry[] | undefined; highlight: Set<string>; today: Set<string>; onOpenTicker: (t: string) => void; defaultRouter?: boolean;
 }) {
-  const [router, setRouter] = useState<boolean>(read);
+  const [router, setRouter] = useState<boolean>(() => read(defaultRouter));
   const flip = () => { const next = !router; setRouter(next); try { window.localStorage.setItem(ROUTER_KEY, next ? "1" : "0"); } catch { /* chế độ riêng tư: chỉ đổi trong phiên */ } };
   return (
     <div data-hl-layer="cockpit" data-testid="lifecycle-panel" data-view={router ? "router" : "graph"}>

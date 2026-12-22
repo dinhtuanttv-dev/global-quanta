@@ -24,7 +24,7 @@ vi.mock("../../../hooks/elite10/useProfileFa", () => ({ useProfileFaWarnings: ()
 import EliteHlBoard from "./EliteHlBoard";
 
 const text = (id: string) => (screen.getByTestId(id).textContent ?? "").replace(/\s+/g, " ");
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => { window.localStorage.clear(); window.localStorage.setItem("gq.hl.layers.v1", JSON.stringify({ compact: false })); }); // T-194: kiểm bố cục cũ
 afterEach(() => cleanup());
 
 describe("Buồng lái — Bảng quyết định Elite HL (dữ liệu thật 18/11)", () => {

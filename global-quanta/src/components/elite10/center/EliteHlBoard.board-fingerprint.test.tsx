@@ -31,7 +31,7 @@ function boardFingerprint(): string {
   return JSON.stringify({ testIds: ids, text: (root.textContent ?? "").replace(/\s+/g, " ").trim() }, null, 1);
 }
 const LAYERS_KEY = "gq.hl.layers.v1";
-const ALL_OFF = { news: false, signals: false, buy: false, live: false, impact: false, trend: false, cockpit: false, timing: false, pulse: false };
+const ALL_OFF = { news: false, signals: false, buy: false, live: false, impact: false, trend: false, cockpit: false, timing: false, pulse: false, compact: false };
 // NHỊP QUYẾT ĐỊNH (20/11/2026, docs/elite-hl-pulse 03 — quyết định P1 của chủ dự án): lớp "pulse" (mặc định bật) THAY hai khối "Hôm nay"
 // (deck-today) và "Thay đổi hôm nay" (hl-changes). Khi đó bảng gốc phải bằng TỆP NỀN KHÔNG ĐỔI trừ đúng hai khối đó. Mọi giá trị của hai
 // khối được chứng minh có mặt trong panel mới ở DecisionPulse.test.tsx (KP1); lớp tắt -> giống hệt tệp nền (test thứ hai).
@@ -49,6 +49,7 @@ afterEach(() => { cleanup(); try { window.localStorage.removeItem(LAYERS_KEY); }
 
 describe("Vân tay toàn Bảng quyết định Elite HL (dữ liệu thật 18/11)", () => {
   it("lớp mặc định (pulse + cockpit bật): bảng gốc = tệp nền trừ đúng ba khối được thay; không thiếu, không thừa phần tử nào khác", () => {
+    window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ compact: false })); // T-194: bố cục cũ (bố cục gọn kiểm ở test riêng bên dưới)
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     const got = JSON.parse(boardFingerprint()) as { testIds: string[]; text: string };
     const want = baseWithoutReplaced();
@@ -60,5 +61,27 @@ describe("Vân tay toàn Bảng quyết định Elite HL (dữ liệu thật 18/
     window.localStorage.setItem(LAYERS_KEY, JSON.stringify(ALL_OFF));
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     await expect(boardFingerprint()).toMatchFileSnapshot("./__fingerprints__/hl-board-2026-11-18.json");
+  });
+  it("T-194 bố cục gọn (mặc định): mọi phần tử có data-testid của bố cục cũ vẫn có mặt, trừ đúng các dòng đã gộp vào Việc hôm nay / Sơ đồ chu trình", () => {
+    const ids = () => new Set([...document.querySelectorAll("[data-testid='elite-hl-board'] [data-testid]")].map((e) => e.getAttribute("data-testid")!));
+    window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ compact: false }));
+    render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
+    const legacy = ids(); cleanup();
+    window.localStorage.removeItem(LAYERS_KEY);
+    render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
+    expect(screen.getByTestId("elite-hl-board").getAttribute("data-layout")).toBe("compact");
+    const compact = ids();
+    const lost = [...legacy].filter((x) => !compact.has(x)).sort();
+    // Sơ đồ chu trình: bố cục gọn mặc định dùng kiểu bộ định tuyến (T-190) -> phần tử cockpit-* của LifecycleGraph được thay bằng router-*.
+    const graph = /^cockpit-(map|map-frozen|legend|svg|detail|detail-next|detail-tr|edge-list|gaps|hidden-against|node-|cell-|stage-|stage-edges-|sedge-|edge-|hidden-)/;
+    expect(lost.filter((x) => !graph.test(x))).toEqual(["cockpit-counts", "cockpit-today", "hl-data-ok", "pulse-link"].filter((x) => legacy.has(x)).sort()); // hl-data-ok trùng dòng "Dữ liệu phiên đủ nguồn" của thanh trạng thái
+    const cells = [...legacy].filter((x) => x.startsWith("cockpit-cell-")).length;
+    expect(cells).toBeGreaterThan(10);
+    expect(screen.getByTestId("router-filter-ALL").textContent).toContain(String(cells));
+    for (const x of ["today-deck", "today-in", "today-out", "today-attn", "today-next", "queue-watch", "compact-row", "decision-pulse"]) expect(compact.has(x)).toBe(true);
+    const pos = (id: string) => [...document.querySelectorAll("[data-testid]")].findIndex((e) => e.getAttribute("data-testid") === id);
+    expect(pos("today-deck")).toBeLessThan(pos("elite-portfolio"));
+    expect(pos("elite-portfolio")).toBeLessThan(pos("compact-row"));
+    expect(pos("compact-row")).toBeLessThan(pos("queue-watch"));
   });
 });

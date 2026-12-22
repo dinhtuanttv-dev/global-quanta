@@ -44,14 +44,14 @@ afterEach(() => { cleanup(); window.localStorage.removeItem(LAYERS_KEY); });
 describe("KP1 — đối chiếu đầu ra trước (hai khối cũ) / sau (panel)", () => {
   for (const [name, d] of [["18/11 thật", d18], ["20/11 thật", d20], ["20/11 có vào / ra / đổi vùng", moved()]] as [string, EliteDecision][]) {
     it(`${name}: mọi giá trị của "Hôm nay" + "Thay đổi hôm nay" có trong panel; hai khối cũ không còn khi lớp bật`, () => {
-      window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ pulse: false }));
+      window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ pulse: false, compact: false }));
       render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
       const before = `${txt("deck-today")} ${txt("hl-changes")}`;
       expect(before.length).toBeGreaterThan(50);
       expect(values(before).length).toBeGreaterThanOrEqual(12); // phép đối chiếu có thực chất (≥ 12 giá trị)
       if (d.hl!.changes.exits.length) expect(values(before)).toEqual(expect.arrayContaining(["HSG", "VPI", "VJC", "MSH", "10,0%", "12/11/2026"]));
       expect(screen.queryByTestId("decision-pulse")).toBeNull();
-      cleanup(); window.localStorage.removeItem(LAYERS_KEY);
+      cleanup(); window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ compact: false })); // T-194: bố cục cũ
       render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
       const after = txt("decision-pulse");
       const missing = values(before).filter((v) => !after.includes(v));

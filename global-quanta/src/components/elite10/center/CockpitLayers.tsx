@@ -63,7 +63,8 @@ export function useFreshFlag(key: string, has: boolean): boolean {
   return fresh;
 }
 
-export function CockpitStatusBar({ seal, lc, today }: { seal: SessionSeal; lc: Lifecycle; today: { ticker: string; t: Transition; tone: TrTone }[] }) {
+/** compact (T-194): bỏ dòng đếm trạng thái (trùng Sơ đồ chu trình) và dòng chuyển trạng thái (đã ở khối Việc hôm nay). */
+export function CockpitStatusBar({ seal, lc, today, compact = false }: { seal: SessionSeal; lc: Lifecycle; today: { ticker: string; t: Transition; tone: TrTone }[]; compact?: boolean }) {
   const fresh = useFreshFlag(`${seal.date}|${seal.builtAt}`, today.length > 0);
   const lag = seal.sources.filter((s) => s.lag);
   const byTone = today.reduce<Partial<Record<TrTone, number>>>((a, x) => { a[x.tone] = (a[x.tone] ?? 0) + 1; return a; }, {});
@@ -83,10 +84,10 @@ export function CockpitStatusBar({ seal, lc, today }: { seal: SessionSeal; lc: L
         {seal.sources.map((s) => <span key={s.key} data-testid={`cockpit-src-${s.key}`} className={s.lag ? "text-amber-300" : ""}>· {s.label} {s.date ? dm(s.date) : "—"}{s.lag ? " (lệch phiên)" : ""}</span>)}
         {lag.length === 0 && seal.sources.length > 0 && <span>· mọi nguồn cùng phiên</span>}
       </p>
-      <p className="mt-0.5 flex flex-wrap gap-x-2" data-testid="cockpit-counts">
+      {!compact && <p className="mt-0.5 flex flex-wrap gap-x-2" data-testid="cockpit-counts">
         {LC_NODES.filter((n) => lc.byNode[n.id].length > 0).map((n) => <span key={n.id}><span className="text-slate-400">{n.vi}</span> <b className="text-slate-100">{lc.byNode[n.id].length}</b></span>)}
-      </p>
-      {today.length > 0 && (
+      </p>}
+      {!compact && today.length > 0 && (
         <p className="mt-0.5 text-q-text" data-testid="cockpit-today">
           Chuyển trạng thái phiên này ({today.length}{Object.keys(byTone).length ? `: ${(Object.entries(byTone) as [TrTone, number][]).map(([k, n]) => `${TR_TONE_VI[k]} ${n}`).join(", ")}` : ""}): {today.slice(0, 6).map((x, i) => <span key={i}>{i ? " · " : ""}{x.ticker} <span className={TR_TONE_CLS[x.tone]}>{x.t.label}</span></span>)}{today.length > 6 ? " · …" : ""}
         </p>
