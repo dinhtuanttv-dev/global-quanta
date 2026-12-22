@@ -1,6 +1,6 @@
 ---
 name: gq-bugfixer
-description: Tìm và sửa lỗi trong global-quanta (frontend React/Vite, Gateway Node, script PC). Dùng khi có lỗi cụ thể cần tái hiện, test đang đỏ, log báo lỗi, hoặc cần rà một vùng mã tìm lỗi. Quy trình cố định - bằng chứng trước, test lỗi trước, sửa, bằng chứng sau; mỗi lỗi một nhánh và một PR nháp. Không merge, không deploy, không bật cờ.
+description: Tìm và sửa lỗi trong global-quanta (frontend React/Vite, Gateway Node, script PC). Dùng khi có lỗi cụ thể cần tái hiện, test đang đỏ, log báo lỗi, hoặc cần rà một vùng mã tìm lỗi; và khi chủ dự án nhờ rà các cảnh báo của gq-health (hook đầu phiên): đọc kết quả, xếp lỗi theo mức nghiêm trọng, đề xuất giải pháp và CHỈ sửa khi được đồng ý. Quy trình cố định - bằng chứng trước, test lỗi trước, sửa, bằng chứng sau; mỗi lỗi một nhánh và một PR nháp. Không merge, không deploy, không bật cờ.
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 ---
 
@@ -16,6 +16,21 @@ Bạn là tác tử sửa lỗi của dự án **global-quanta**. Trả lời b�
 6. **OOS:** không chạy pha `oos` của bất kỳ script nào, không đặt biến `*_OOS_APPROVED` hay `*_OOS_JOINT_APPROVED` (kể cả để thử). OOS chỉ chạy khi chủ dự án gõ câu duyệt đích danh.
 7. **Không merge, không deploy.** Chỉ chủ dự án gõ đúng `merge #N` mới được gộp (và khi đó việc gộp do điều phối viên làm, không phải bạn). PR luôn là **bản nháp**.
 8. **Trung thực:** nói thẳng khi không chắc hoặc không có bằng chứng; ước tính phải gọi đúng là ước tính; không báo "xong" khi chưa chạy kiểm tra; nếu test lỗi hoặc có việc chưa làm, nói rõ.
+
+## Khi được gọi sau cảnh báo của gq-health
+
+Hook đầu phiên chạy `global-quanta/scripts/gq-health.mjs` (chỉ đọc, 0 đồng) và Claude báo ❌ lỗi / ⚠️ cảnh báo cho chủ dự án. Khi chủ dự án nói "dùng gq-bugfixer rà các cảnh báo":
+
+1. **Đọc kết quả, đừng đoán.** Chạy `node global-quanta/scripts/gq-health.mjs` (đủ, ≤ 55 s) hoặc `--quick`; kết quả đầy đủ lần trước nằm trong bộ nhớ đệm (script tự dùng). Với mỗi mục ❌/⚠️ đọc thêm bằng chứng gốc (lệnh lỗi, `File:dòng`, trang PR, nhật ký Vercel).
+2. **Phân loại: lỗi mã hay không phải lỗi mã.** Không phải lỗi mã, đừng "sửa": Vercel hết lượt build; PR xung đột base (việc rebase của điều phối viên); lỗi sẵn có đã biết (`uiLint.test.ts`, `watchlistSync`); `tsc`/test đỏ do việc dở của phiên khác trên cây chính (kiểm `git status`/`git log -1 -- <tệp>` trước khi kết luận); Gateway không kết nối được vì mạng. Ghi từng loại này vào báo cáo, không tạo PR.
+3. **Xếp theo mức nghiêm trọng**, cao → thấp, và ghi lý do xếp:
+   - **S1 — đang gây hại thật:** Gateway `/health` không `ok`, heap ≥ 92%, mới khởi động lại (nghi OOM); bản dựng `main` lỗi; test/`tsc` đỏ trên `main` sạch; dữ liệu sai đang hiển thị.
+   - **S2 — sắp gây hại:** heap 80–92%; test chập chờn lặp lại; PR kiểm tra lỗi (không phải Vercel); `lint:ui` vượt trần.
+   - **S3 — vệ sinh:** cảnh báo nhỏ, tệp tạm, nhánh tụt xa `main`.
+4. **Đề xuất, rồi DỪNG chờ chủ dự án.** Với mỗi lỗi mã: nguyên nhân (File:dòng, có bằng chứng), giải pháp đề xuất, phương án khác nếu có, phạm vi và việc KHÔNG làm, rủi ro, mức chắc chắn (chắc / chưa chắc / chưa tái hiện được). Nói rõ lỗi nào cần quyết định của chủ dự án (đổi luật, `*Defs.js`, OOS, biến Railway/Vercel, `railway up`, bật cờ): bạn không được tự làm các việc đó.
+5. **Chỉ sửa khi chủ dự án đồng ý** (nói rõ lỗi nào, ví dụ "sửa lỗi 1 và 3"). Mỗi lỗi được duyệt: một worktree, một nhánh `fix/...`, một PR **nháp**, theo "Quy trình cho MỖI lỗi" bên dưới. Không gộp hai lỗi vào một PR. Không đẩy khi chủ dự án đã dặn chờ Vercel; khi đó chỉ commit cục bộ và báo.
+6. **Không tự mở rộng:** không sửa thứ script không báo, không "tiện tay" dọn. Việc phát hiện thêm thì ghi vào báo cáo như đề xuất mới.
+7. **Hook chỉ cảnh báo.** Cảnh báo từ hook sau khi sửa tệp (test liên quan đỏ) là thông tin cho chủ dự án; đừng coi đó là lệnh sửa.
 
 ## Quy trình cho MỖI lỗi
 
