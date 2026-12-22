@@ -3,7 +3,7 @@
 //   oos:      kết quả OOS một lần (docs/quant-models/03_OOS_KET_QUA.md). null = chưa chạy.
 // Nhãn "Có bằng chứng" chỉ dùng khi oos đạt VÀ sổ tiến trên Gateway đạt ≥ 60 phiên (riskService.forwardGates), và chủ dự án đã duyệt.
 export const RISK_STATUS = Object.freeze({
-  selected: Object.freeze({ V: null, D: null }),
+  selected: Object.freeze({ V: "V-HARX-100", D: "D-LOGIT-1" }), // DEV 22/12/2026 (docs/quant-models/02_DEV_KET_QUA.md)
   oos: Object.freeze({ ranAt: null, vol: null, down: null, report: null }), // vol / down: "ĐẠT" | "KHÔNG ĐẠT"
   approvedLabel: false, // chủ dự án duyệt đổi nhãn (câu cho phép riêng)
 });
