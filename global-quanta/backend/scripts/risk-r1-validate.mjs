@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { buildPanel } from "../src/market/quant/riskFeatures.js";
 import { phaseSamples, scoreDown, scoreVol, selectOnDev, verdictOf, walkForward } from "../src/market/quant/riskWalk.js";
 import { CONFIGS, PREREG, RISK_ENGINE, RISK_PREREG_HASH } from "../src/market/quant/riskDefs.js";
+import { jointAuthorized } from "../src/market/quant/oosLock.js";
 
 const argv = process.argv.slice(2);
 const [phase, dataDir, outDir] = argv;
@@ -71,7 +72,11 @@ function loadData(dir) {
 }
 
 const oosPath = outDir ? path.join(outDir, "risk-r1-oos-report.json") : null;
-if (phase === "oos") {
+const preflight = argv.includes("--preflight"); // kiểm dữ liệu cho lệnh gộp: không chấm, không cần duyệt
+if (phase === "oos" && !preflight) {
+  // T-180: OOS RISK-r1 chỉ chạy CÙNG RISK-r2 qua scripts/quant-oos-joint.mjs (một lần nhìn OOS cho cả hai).
+  const j = jointAuthorized({ model: "risk", dataDir, env: process.env });
+  if (!j.ok) { console.error(j.message); process.exit(j.code); }
   if (process.env[PREREG.phases.oos.approvalEnv] !== "1") { console.error(`OOS RISK-r1 bị KHOÁ: cần chủ dự án duyệt (${PREREG.phases.oos.approvalEnv}=1).`); process.exit(5); }
   if (fs.existsSync(oosPath)) { console.error("OOS RISK-r1 đã chạy một lần — không chạy lại."); process.exit(2); }
 }
@@ -86,6 +91,13 @@ const info = {
   samples: panel.samples.length, labeled: labeled.length, downRate: labeled.length ? Math.round((labeled.reduce((a, s) => a + s.y.d, 0) / labeled.length) * 1e4) / 1e4 : null,
   firstSample: panel.samples[0]?.date ?? null, survivorship: SURVIVOR,
 };
+if (preflight) {
+  const win = PREREG.phases.oos, inWin = labeled.filter((s) => s.date >= win.from && s.date <= win.lastForecast).length;
+  if (data.seriesOf.size < 0.9 * data.universe) { console.error(`Dữ liệu thiếu: ${data.seriesOf.size}/${data.universe} mã (cần ≥ 90 %).`); process.exit(7); }
+  if (panel.calendar.at(-1) < win.lastForecast) { console.error(`Dữ liệu thiếu: VN-Index tới ${panel.calendar.at(-1)}, cần tới ${win.lastForecast}.`); process.exit(7); }
+  if (!inWin) { console.error("Không có mẫu có nhãn trong giai đoạn OOS."); process.exit(8); }
+  console.error(`RISK-r1 preflight đạt: ${data.seriesOf.size} mã, ${inWin} mẫu có nhãn trong OOS.`); process.exit(0);
+}
 if (phase === "panel") { console.log(JSON.stringify(info, null, 1)); console.error(`${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(0); }
 
 // DEV chỉ cần dự báo tới hết DEV; OOS chạy cả lưới (huấn luyện mở rộng đi qua DEV) rồi chấm riêng ngày OOS.

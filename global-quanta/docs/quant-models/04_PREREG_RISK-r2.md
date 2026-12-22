@@ -50,7 +50,7 @@ Mỗi ngày đối chứng phát **đúng `k_t` mã** của cùng ngày:
 | Giai đoạn | Ngày | Vai trò |
 |---|---|---|
 | DEV | 01/07/2022 – 31/12/2024 | **Đã bị nhìn 9 lần.** Chỉ mô tả |
-| OOS một lần, chung | 02/01/2025 – 30/11/2026 | **KHOÁ.** Chung một lệnh cho r1 và r2, chạy khi chủ dự án nói đúng "chạy OOS RISK-r2 một lần"; không trước 16:00 ngày 24/12/2026 |
+| OOS một lần, chung | 02/01/2025 – 30/11/2026 | **KHOÁ.** Chung một lệnh cho r1 và r2, chạy khi chủ dự án nói đúng "chạy OOS RISK-r1 và RISK-r2 một lần" (lệnh gộp `scripts/quant-oos-joint.mjs`, cưỡng chế bằng mã từ T-180); không trước 16:00 ngày 24/12/2026 |
 | **Sổ tiến (bằng chứng chính)** | Từ phiên đầu sau khi bật `FEATURE_QUANT_RISK2` | ≥ **250 phiên** có kết cục đã chốt (nhãn 20 phiên, nên cần thêm 20 phiên chờ) |
 
 **Sổ tiến bất biến:** mỗi ngày lưu bản chụp tập mã được chấm, `lnPK22`, tập cảnh báo của r2, của E1 và E2 tại thời điểm t; chỉ bổ sung kết cục sau. **Sổ riêng cho từng cấu hình** (băm prereg + cặp cấu hình thực tế), không trộn (sửa lỗi R06 của r1).

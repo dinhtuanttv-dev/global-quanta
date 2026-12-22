@@ -13,7 +13,7 @@ import { dayRecords as anomDays, evaluateAnom2 } from "../src/market/quant/anom2
 import { buildPanel } from "../src/market/quant/riskFeatures.js";
 import { walkForward } from "../src/market/quant/riskWalk.js";
 import { dayRecords as riskDays, evaluateRisk2, relabel } from "../src/market/quant/risk2.js";
-import { claimOosLock, oosGate } from "../src/market/quant/oosLock.js";
+import { claimOosLock, jointAuthorized, oosGate } from "../src/market/quant/oosLock.js";
 
 const argv = process.argv.slice(2), [model, phase, dataDir, outDir] = argv;
 if (!["anom", "risk"].includes(model) || !["dev", "oos"].includes(phase) || !dataDir || !outDir) { console.error("Cách dùng: node scripts/quant-r2-validate.mjs <anom|risk> <dev|oos> <dataDir> <outDir>"); process.exit(1); }
@@ -26,7 +26,11 @@ const root = repoRoot();
 if (root && inside(path.resolve(dataDir), root) && !argv.includes("--allow-in-repo")) { console.error(`dataDir ${path.resolve(dataDir)} nằm trong repo. Để dữ liệu giá ngoài repo.`); process.exit(3); }
 
 const oosPath = path.join(outDir, `${model}2-oos-report.json`), lockPath = path.join(dataDir, `.quant-${P.id}-oos-lock.json`);
-if (phase === "oos") {
+const preflight = argv.includes("--preflight"); // kiểm dữ liệu cho lệnh gộp: không chấm, không tạo dấu, không cần duyệt
+if (phase === "oos" && !preflight) {
+  // T-180: OOS r2 chỉ chạy CÙNG r1 qua scripts/quant-oos-joint.mjs (một lần nhìn OOS cho cả hai).
+  const j = jointAuthorized({ model, dataDir, env: process.env });
+  if (!j.ok) { console.error(j.message); process.exit(j.code); }
   const g = oosGate({ prereg: P, env: process.env, now: Date.now(), reportExists: fs.existsSync(oosPath) || fs.existsSync(lockPath) });
   console.error(g.message);
   if (!g.ok) process.exit(g.code);
@@ -52,6 +56,7 @@ let ev, extra = {};
 if (model === "anom") {
   const S = buildAnomPanel({ benchBars: bench.bars, seriesOf }).samples.filter((s) => s.date >= from && (phase === "dev" ? s.date <= last : s.date <= last));
   if (!S.some((s) => s.y)) { console.error("Không có mẫu nào có kết cục trong giai đoạn. Chưa tiêu lượt OOS."); process.exit(8); }
+  if (preflight) { console.error(`${P.id} preflight đạt: ${seriesOf.size} mã, ${S.filter((s) => s.y).length} mẫu có kết cục.`); process.exit(0); }
   lockOos();
   ev = evaluateAnom2(anomDays(S)); extra = { samples: S.filter((s) => s.y).length };
 } else {
@@ -60,6 +65,7 @@ if (model === "anom") {
   const cand = "D-LOGIT-1"; // cấu hình D đã chọn trên DEV của r1 (riskStatus.js); E1 chỉ để so sánh
   const S = panel.samples.filter((s) => s.date >= from && s.date <= last);
   if (!S.some((s) => labels.has(`${s.ticker}|${s.date}`))) { console.error("Không có mẫu nào có nhãn trong giai đoạn. Chưa tiêu lượt OOS."); process.exit(8); }
+  if (preflight) { console.error(`${P.id} preflight đạt: ${seriesOf.size} mã, ${S.filter((s) => labels.has(`${s.ticker}|${s.date}`)).length} mẫu có nhãn.`); process.exit(0); }
   lockOos();
   ev = evaluateRisk2(riskDays(S, (s) => labels.get(`${s.ticker}|${s.date}`) ?? null, (s) => W.fc.get(s)?.[cand]?.p ?? null)); extra = { samples: S.filter((s) => labels.has(`${s.ticker}|${s.date}`)).length };
 }

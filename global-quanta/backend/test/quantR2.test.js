@@ -299,11 +299,11 @@ test("khoá OOS r2: thiếu duyệt đích danh, trước 16:00 24/12/2026, ho�
   }
 });
 
-test("script PC: pha oos tự từ chối khi không có duyệt (chạy thật, biến duyệt bị gỡ khỏi môi trường)", () => {
+test("script PC: pha oos riêng lẻ tự từ chối (T-180: chỉ chạy qua lệnh gộp; chạy thật, biến duyệt bị gỡ khỏi môi trường)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "r2oos-"));
   const env = { ...process.env }; delete env.ANOM_R2_OOS_APPROVED; delete env.RISK_R2_OOS_APPROVED;
   const script = fileURLToPath(new URL("../scripts/quant-r2-validate.mjs", import.meta.url));
-  for (const m of ["anom", "risk"]) { const r = spawnSync(process.execPath, [script, m, "oos", dir, path.join(dir, "out")], { env, encoding: "utf8" }); assert.equal(r.status, 5, r.stderr); assert.match(r.stderr, /KHOÁ/); assert.equal(fs.existsSync(path.join(dir, "out")), false, "không ghi gì"); }
+  for (const m of ["anom", "risk"]) { const r = spawnSync(process.execPath, [script, m, "oos", dir, path.join(dir, "out")], { env, encoding: "utf8" }); assert.equal(r.status, 10, r.stderr); assert.match(r.stderr, /quant-oos-joint/); assert.equal(fs.existsSync(path.join(dir, "out")), false, "không ghi gì"); }
   const bad = spawnSync(process.execPath, [script, "anom", "dev", fileURLToPath(new URL("../docs", import.meta.url)), dir], { env, encoding: "utf8" });
   assert.notEqual(bad.status, 0);
   fs.rmSync(dir, { recursive: true, force: true });
