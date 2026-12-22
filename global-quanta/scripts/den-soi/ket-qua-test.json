@@ -1,0 +1,120 @@
+{
+ "test": {
+  "v1": {
+   "by": {
+    "faithful": {
+     "n": 273,
+     "flagged": 0
+    },
+    "M1_dau": {
+     "n": 273,
+     "flagged": 0
+    },
+    "M2_lech_nho": {
+     "n": 273,
+     "flagged": 167
+    },
+    "M3_lech_lon": {
+     "n": 273,
+     "flagged": 150
+    },
+    "M6_doi_truong": {
+     "n": 211,
+     "flagged": 0
+    },
+    "M7_doi_thuc_the": {
+     "n": 94,
+     "flagged": 0
+    },
+    "M8_doi_thang": {
+     "n": 273,
+     "flagged": 131
+    },
+    "M9_bia_han": {
+     "n": 273,
+     "flagged": 174
+    },
+    "M4_doi_chu_so": {
+     "n": 161,
+     "flagged": 102
+    },
+    "M5_so_nho": {
+     "n": 77,
+     "flagged": 1
+    }
+   },
+   "missRate": 0.620020964360587,
+   "nFake": 1908,
+   "falseBlock": 0,
+   "prose": {
+    "by": {
+     "prose": {
+      "n": 180,
+      "flagged": 0
+     }
+    },
+    "missRate": null,
+    "nFake": 0,
+    "falseBlock": 0
+   }
+  },
+  "v2": {
+   "by": {
+    "faithful": {
+     "n": 273,
+     "flagged": 13
+    },
+    "M1_dau": {
+     "n": 273,
+     "flagged": 261
+    },
+    "M2_lech_nho": {
+     "n": 273,
+     "flagged": 267
+    },
+    "M3_lech_lon": {
+     "n": 273,
+     "flagged": 269
+    },
+    "M6_doi_truong": {
+     "n": 211,
+     "flagged": 140
+    },
+    "M7_doi_thuc_the": {
+     "n": 94,
+     "flagged": 90
+    },
+    "M8_doi_thang": {
+     "n": 273,
+     "flagged": 262
+    },
+    "M9_bia_han": {
+     "n": 273,
+     "flagged": 272
+    },
+    "M4_doi_chu_so": {
+     "n": 161,
+     "flagged": 152
+    },
+    "M5_so_nho": {
+     "n": 77,
+     "flagged": 70
+    }
+   },
+   "missRate": 0.06551362683438156,
+   "nFake": 1908,
+   "falseBlock": 0.047619047619047616,
+   "prose": {
+    "by": {
+     "prose": {
+      "n": 180,
+      "flagged": 0
+     }
+    },
+    "missRate": null,
+    "nFake": 0,
+    "falseBlock": 0
+   }
+  }
+ }
+}
