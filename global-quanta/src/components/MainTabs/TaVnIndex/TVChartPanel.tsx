@@ -46,6 +46,7 @@ import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
 import { loadCloud, loadLocal, resolveOnLoad, saveLocal, syncDrawings } from "../../../lib/ta-command-center/chartDrawingsStore";
 import AISignalLogPanel from "./AISignalLogPanel";
+import SetupLibraryLog from "./SetupLibraryLog";
 import TimeframeSelector from "./TimeframeSelector";
 import SmartNotePanel from "./SmartNotePanel";
 import PatternNotesBlock, { type NoteFocus } from "./smartnote/PatternNotesBlock";
@@ -257,6 +258,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
   const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, elliottPanelV2, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
+  const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
   const [pi1MarkDoc, setPringMarkDoc] = useState<PringInsightDoc | null>(null);
@@ -2094,7 +2096,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           onJump={timeCenterV2 === true ? jumpToTimeEvent : undefined} canJump={timeCenterV2 === true ? canJumpToTimeEvent : undefined} />
       </Suspense>
     ) : null,
-    log: <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
+    log: taSetupLibrary === true ? (<>
+      <SetupLibraryLog ticker={ticker} bars={bars} priceBasis={dataContext?.priceBasis ?? null} />
+      <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />
+    </>) : <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
   };
   const CLASSIC_ORDER: DockTab[] = ["structure", "methods", "elliott", timeEnabled ? "time" : "backtest", "flow", "priceaction", "log"];
 
