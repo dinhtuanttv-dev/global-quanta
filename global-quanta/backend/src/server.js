@@ -389,7 +389,9 @@ const getEliteHlWatch = () => (eliteHlWatch ??= createHlWatch({
 const getEliteDecision = () => (eliteDecision ??= createDecisionService({ sessionDates: vnIndexSessionDates, priceWatch: getEliteHlWatch(), store: getMarketRuntime().store, panel: getElitePanel(), evidence: getEliteEvidence(), leadership: getEliteLeadership(), adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses, userFilters: getUserFilters(), buyZone: validatedBuyZone,
   dilution: (date, tickers) => getEliteDilution().phases(date, tickers),
   // E4-HL v1.1: RRG tuần đã đóng (U1), phân ngành ICB, sự kiện chính thức VNDirect (U3) — đều đọc từ kho đã có, không gọi ra ngoài.
-  hlContext: async () => ({ rrg: await rrgDoc(), taxonomy: await taxonomy(), events: getMarketRuntime().corpEvents?.doc?.()?.events ?? [] }) }));
+  hlContext: async () => ({ rrg: await rrgDoc(), taxonomy: await taxonomy(), events: getMarketRuntime().corpEvents?.doc?.()?.events ?? [] }),
+  // E4-HL v1.2 FEATURE_HL_V12 (22/12/2026): danh mục chuẩn — chấm điểm H1–H3, cắt lỗ 8% + mua bù ngay, cảnh báo thị trường yếu. Tắt = v1.1.
+  hlV12: () => getMarketRuntime()?.features?.hlV12 === true }));
 // E5: công cụ chat elite_* (Claude / Gemini ở Project A).
 let eliteChatTools = null;
 const getEliteChatTools = () => (eliteChatTools ??= createEliteChatTools({

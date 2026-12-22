@@ -333,3 +333,25 @@ test("PZ-v2 nghiệm thu: có lớp vị trí giá thì danh mục, hàng chờ,
   assert.deepEqual(strip(c).portfolio, strip(a).portfolio);
   assert.ok((await A.store.getKv(DECISION_KV.decision(cal[99]))).value.pzAddedAt);
 });
+
+test("E4-HL v1.2 (FEATURE_HL_V12): tắt = v1.1; bật = phiên bản v1.2, cảnh báo vàng khi thị trường yếu, sổ v1.1 lưu trữ ở khoá riêng", async () => {
+  const { cal, rows: rows0, daily } = world();
+  const rows = rows0.map((r, i) => ({ ...r, values: { ...r.values, ls_v1: i, structure_score: 3, rrg_quadrant: i >= 48 ? 2 : -1, ...(i >= 48 ? { sepa_state: 2, base_breakout: 3 } : {}) } }));
+  const store = createMemoryStore();
+  await store.upsertMarketDaily(daily.filter((r) => r.date <= cal[99]));
+  const leadership = { live: async () => ({ regime: "WEAK", bias: "downtrend", breadth: 24.8, guard: false }) };
+  let on = false;
+  const mk = (t) => createDecisionService({ store, panel: { panel: async () => ({ date: cal[99], version: "E1", rows }) }, evidence: { evidence: async () => evidence },
+    vnIndex: async () => cal.map((d, i) => [d, 1000 + i]), now: () => Date.parse(t), log: { warn() {} }, leadership, hlV12: () => on });
+  const a = await mk("2026-08-20T11:00:00Z").build();
+  assert.match(a.hl.version, /^E4-HL v1\.1/);
+  assert.equal(a.hl.v12, undefined, "cờ tắt: không có trường v1.2");
+  on = true;
+  const b = await mk("2026-08-20T12:00:00Z").build();
+  assert.match(b.hl.version, /^E4-HL v1\.2/);
+  assert.equal(b.hl.v12.weak.level, "yellow");
+  assert.match(b.hl.v12.weak.textVi, /vẫn mua mới/);
+  assert.ok((await store.getKv("elite:ledger:archive:E4-HL-v1.1")).value.entries.length >= 1, "sổ v1.1 lưu trữ ở khoá có số phiên bản");
+  assert.match((await store.getKv(DECISION_KV.ledger)).value.version, /^E4-HL v1\.2/);
+  assert.deepEqual(b.portfolio.map((x) => x.ticker).sort(), a.portfolio.map((x) => x.ticker).sort(), "phiên đầu, không có cắt lỗ: cùng mã");
+});

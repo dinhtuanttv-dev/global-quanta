@@ -90,8 +90,8 @@ export interface PzMeta {
 export type HlPick = Omit<PortfolioPick, "Z" | "rank" | "pOutperform" | "close" | "stop" | "target" | "hl"> & {
   Z: number | null; rank: number | null; pOutperform: number | null; close: number | null; stop: number | null; target: number | null; hl: HlPosition;
 };
-export interface HlExit { ticker: string; weight: number | null; since: string | null; code: "ls" | "ta" | "rrg" | "no_data"; reasonVi: string; hlRank: number | null; lsPct: number | null; taCount: number | null; rrg: number | null }
-export interface HlQueueItem { ticker: string; hlRank: number; cls: HlClassCode; t1: number; t2: number; t3: number; lsPct: number | null; taCount: number; rrg: number | null; sectorKey: string | null; advBn: number | null; code: "illiquid" | "wait" | "full" | "sector_cap" | "no_room" | "extended" | "in_base" | "no_setup"; reasonVi: string; pz?: PzPosition }
+export interface HlExit { ticker: string; weight: number | null; since: string | null; code: "ls" | "ta" | "rrg" | "no_data" | "stop"; reasonVi: string; hlRank: number | null; lsPct: number | null; taCount: number | null; rrg: number | null }
+export interface HlQueueItem { ticker: string; hlRank: number; cls: HlClassCode; t1: number; t2: number; t3: number; lsPct: number | null; taCount: number; rrg: number | null; sectorKey: string | null; advBn: number | null; code: "illiquid" | "wait" | "full" | "sector_cap" | "no_room" | "extended" | "in_base" | "no_setup" | "stopped"; reasonVi: string; pz?: PzPosition }
 export interface EliteHlMeta {
   version: string; ruleVersion: string; date: string; rebalance: boolean; week: string; prevDate: string | null;
   /** N0: chốt dữ liệu — frozen = bảng tín hiệu thiếu nguồn, danh mục giữ nguyên phiên trước. */
@@ -118,6 +118,8 @@ export interface EliteHlMeta {
   countsRaw?: { queue: number; queueIlliquid: number; against: number; sectorNa: number; candidates: number };
   market: { regime: string; regimeVi: string | null; bias: string | null; breadth: number | null; guard: boolean } | null;
   labelVi: string;
+  /** E4-HL v1.2 (22/12/2026, FEATURE_HL_V12): danh mục chuẩn — chấm điểm H1–H3, cắt lỗ 8%, cảnh báo thị trường yếu (cờ tắt -> không có). */
+  v12?: { version: string; scoring: string; stopLoss: number; stopped: { ticker: string; ret: number | null }[]; weak: { level: "yellow"; textVi: string } | null; labelVi: string };
   /** E4-HL v1.1 (21/11/2026): lớp nâng cấp U0–U4 (Gateway cũ không gửi). */
   upgrade?: {
     version: string; cadence: { session: boolean; halfWeek: string; refill: { freed: number; bought: number; slots: number; reasonVi: string } | null };
