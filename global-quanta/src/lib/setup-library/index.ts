@@ -4,3 +4,4 @@ export * from "./vsaUneeb.ts";
 export * from "./candleTudela.ts";
 export * from "./darvas.ts";
 export * from "./scan.ts";
+export * from "./catalog.ts";

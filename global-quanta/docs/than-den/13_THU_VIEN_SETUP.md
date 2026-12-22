@@ -120,3 +120,28 @@ Các điều kiện còn lại theo đúng câu sách: "thấp hơn 2 nến trư
 4. Ghi kết quả vào `evidence` của setup trong `registry.ts`; test bắt buộc setup có kiểm định phải ghi mã, ngày và tài liệu.
 
 Sổ chấm hằng ngày (mẫu `council/ledger.js`) là mô tả, không đổi nhãn.
+
+## Khung Nhật ký tín hiệu, mã chuẩn và sao thị trường Việt Nam (T-208)
+
+Giao diện (`SetupLibraryLog.tsx`, `setupLibrary.css`) dùng khung chữ cái của bảng Thời gian v2 trên chuẩn kính tối của tab Kỹ thuật (`docs/quanta-ui-v2/01_QUY_CHUAN.md` §7):
+A Câu trả lời · B Dòng tín hiệu (gộp theo cây nến, nút "Xem trên biểu đồ") · C Thư viện 28 setup · D Bản đồ kiểm định · E Sao thị trường Việt Nam · F Chưa mã hoá.
+Mỗi khối thu gọn được, trạng thái thu gọn nhớ trong trình duyệt. Màu qua token `--q-*` / `--ta-*`; xanh ngọc chỉ cho sao, đỏ chỉ cho dấu "Không đạt".
+
+### Mã chuẩn (`catalog.ts`)
+
+`HỌ-Rnn` cho đảo chiều, `HỌ-Cnn` cho tiếp diễn; họ: PA (pa-book-2), VSA (vsa-uneeb-1), NN (candle-tudela-1), DV (darvas-1).
+Mũi tên là chiều: hai setup gương dùng chung số (VSA-R01↑ Lực đẩy xuống, VSA-R01↓ Lực đẩy lên); setup ra cả hai chiều mang ↕ trên thẻ, dòng nhật ký mang ↑ hoặc ↓ của đúng chiều.
+28 setup → 20 mã. Mã + chiều trùng đơn vị của nhãn kiểm định. Mỗi mã có nến mẫu (vẽ chiều tăng, chiều giảm lật dọc).
+
+### Sao thị trường Việt Nam
+
+Sao bật khi đủ cả 4 điều kiện; thiếu một là không có sao, không cộng điểm (R5). Sao không nói setup có lãi.
+
+| # | Điều kiện | Cách xác định |
+| --- | --- | --- |
+| ① | Hay xuất hiện: [a]–[b] lần mỗi mã mỗi năm trên rổ đủ thanh khoản | Phải đo; chỉ đạt khi có kết quả trong `VN_MEASURED` kèm tài liệu |
+| ② | Nhận dạng đúng: câu sách có trang và người duyệt thấy ≥ [45]/[50] lần ra ngẫu nhiên đúng như sách | Không có trang = không đạt; có trang = chờ duyệt |
+| ③ | Hợp cơ chế sàn: không cần nhảy giá vượt biên độ (HOSE ±7%, HNX ±10%, UPCoM ±15%), không bán khống, đo với T+2,5 và nến sau ATC | Kicker không đạt; nến đuối sức, sao mai / hôm chờ đo khoảng trống giá; chiều giảm hiểu là thoát hàng |
+| ④ | Dữ liệu: KL khớp lệnh (bỏ thoả thuận), giá đã điều chỉnh | Setup dùng khối lượng chờ kiểm nguồn; setup không dùng khối lượng đạt |
+
+Hiện tại: 0/28 có sao; 10 vướng (9 Price Action chưa có trang, Kicker); 18 chờ đo. Ngưỡng trong ngoặc vuông chốt trong prereg cùng đợt kiểm định ở trên.

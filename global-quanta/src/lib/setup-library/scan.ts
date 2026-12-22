@@ -10,6 +10,7 @@ import type { VsaUneebRule } from "./vsaUneeb.ts";
 import { detectCandleTudela } from "./candleTudela.ts";
 import type { CandleTudelaRule } from "./candleTudela.ts";
 import { detectDarvas } from "./darvas.ts";
+import { hasVnStar, setupCode } from "./catalog.ts";
 import type { DarvasRule } from "./darvas.ts";
 
 /** patternId của pa-book-2 → id setup. Trend bar / outside bar là bối cảnh, không thành setup. */
@@ -36,6 +37,8 @@ export interface SetupHit {
   /** Khoá ổn định cho React và sổ chấm: setupId|ngày|chiều. */
   key: string;
   setupId: string;
+  /** Mã chuẩn kèm mũi tên của đúng chiều, ví dụ "VSA-R01↑" (catalog.ts, T-208). */
+  code: string;
   nameVi: string;
   methodId: SetupDef["methodId"];
   engine: SetupDef["engine"];
@@ -50,6 +53,8 @@ export interface SetupHit {
   evidence: EvidenceStatus;
   evidenceVi: string;
   citationVi: string;
+  /** Setup đủ 4 điều kiện sao thị trường Việt Nam (catalog.ts). Không phải điểm, không nói setup có lãi. */
+  vnStar: boolean;
 }
 
 export interface ScanOptions {
@@ -62,8 +67,8 @@ function hit(def: SetupDef, direction: SetupDirection, date: string, index: numb
   const evTxt = evidence === "untested" ? EVIDENCE_LABEL_VI.untested
     : `${EVIDENCE_LABEL_VI[evidence]} (${def.evidence.test})`;
   return {
-    key: `${def.id}|${date}|${direction}`, setupId: def.id, nameVi: def.nameVi, methodId: def.methodId, engine: def.engine,
-    direction, date, index, ...rest, evidence, evidenceVi: evTxt, citationVi: citationVi(def),
+    key: `${def.id}|${date}|${direction}`, setupId: def.id, code: setupCode(def.id, direction), nameVi: def.nameVi, methodId: def.methodId, engine: def.engine,
+    direction, date, index, ...rest, evidence, evidenceVi: evTxt, citationVi: citationVi(def), vnStar: hasVnStar(def),
   };
 }
 

@@ -2097,7 +2097,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </Suspense>
     ) : null,
     log: taSetupLibrary === true ? (<>
-      <SetupLibraryLog ticker={ticker} bars={bars} priceBasis={dataContext?.priceBasis ?? null} />
+      <SetupLibraryLog ticker={ticker} bars={bars} priceBasis={dataContext?.priceBasis ?? null} onJump={jumpToDate} />
       <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />
     </>) : <AISignalLogPanel log={log} engineOn={!!layerState?.aiDetectionMaster} />,
   };
