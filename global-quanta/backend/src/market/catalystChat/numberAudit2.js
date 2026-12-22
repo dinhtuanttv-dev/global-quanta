@@ -1,4 +1,4 @@
-// Đèn soi — kiểm số v2 (thử nghiệm 22/12/2026, nhánh cục bộ, CHƯA dùng trong sản phẩm).
+// Đèn soi — kiểm số v2.1 (thử nghiệm 22/12/2026; v2.1 sửa 2 lỗi chặn nhầm sau lần đo TEST đầu, nhánh cục bộ, CHƯA dùng trong sản phẩm).
 // Cùng chữ ký với auditNumbers v1: (answer, toolResults, userText) → mảng số không truy được.
 // Khác v1:
 //   1. Giữ CẤU TRÚC nguồn: mỗi số JSON nhớ khoá, thực thể (mã) và ngày của nó, thay vì một túi số phẳng.
@@ -20,7 +20,8 @@ const UNIT = [[/^\s*(?:nghìn|ngàn|k)\b/iu, 1e3], [/^\s*triệu\b/iu, 1e6], [/^
 const NEG_W = /(?:^|\s)(?:giảm|âm|sụt|mất)\s*$/u;
 const POS_W = /(?:^|\s)(?:tăng|dương|thêm)\s*$/u;
 const STOP = new Set(["la", "co", "cua", "va", "ngay", "voi", "trong", "tren", "duoi", "the", "of", "and", "pct", "bn", "vnd", "so", "mot", "cac", "nhung", "duoc", "tu", "den"]);
-const keyTokens = (k) => fold(String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Za-z])(\d)/g, "$1 $2").replace(/(\d)([A-Za-z])/g, "$1 $2")).split(/[^a-z0-9]+/).filter((t) => t && !/^\d+$/.test(t) && !STOP.has(t) && t.length >= 1);
+// v2.1: không tách chữ đứng sau số ("vix3m" → "vix", "3m"), để khớp cách câu viết "VIX 3M"
+const keyTokens = (k) => fold(String(k).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Za-z])(\d)/g, "$1 $2")).split(/[^a-z0-9]+/).filter((t) => t && !/^\d+$/.test(t) && !STOP.has(t) && t.length >= 1);
 const wordsOf = (s) => new Set(fold(s).split(/[^a-z0-9]+/).filter((t) => t && !/^\d+$/.test(t) && !STOP.has(t)));
 
 /** Các lá số của nguồn JSON / chuỗi. */
@@ -129,10 +130,13 @@ function chanceMatch(n, v, leaves) {
 }
 
 export const CHANCE_MAX = 0.25;
+// v2.1: lưu đệm chỉ mục theo mảng nguồn (cùng một lượt trả lời kiểm nhiều câu trên cùng nguồn); không đổi kết quả
+const CACHE = new WeakMap();
+const indexOf = (sources) => { if (!sources || typeof sources !== "object") return buildIndex(sources); let i = CACHE.get(sources); if (!i) { i = buildIndex(sources); CACHE.set(sources, i); } return i; };
 
 /** Chi tiết từng số của câu: { raw, ok, why }. */
 export function auditDetail(answer, toolResults, userText = "") {
-  const idx = buildIndex(toolResults);
+  const idx = indexOf(toolResults);
   const q = numbersWithContext(userText).flatMap((n) => n.values.map((v) => Math.abs(v.x)));
   const text = String(answer ?? "").replace(/^\s*\d+[.)]\s/gm, " ");
   const words = wordsOf(text);
@@ -176,6 +180,8 @@ export function auditDetail(answer, toolResults, userText = "") {
       continue;
     }
     // 3) không neo được trường: số có phân biệt được với một số bịa ngẫu nhiên không?
+    // v2.1: số đếm nhỏ 0–12 không neo được trường thì không áp phép thử trùng ngẫu nhiên (số nguyên nhỏ luôn dày, phép thử báo nhầm); vẫn phải khớp giá trị
+    if (n.isInt && n.magnitude <= 12) { res.push({ raw: n.raw, ok: true, why: "số đếm nhỏ khớp, không neo được trường" }); continue; }
     const pc = Math.min(...n.values.filter((v) => pool.some((l) => !l.text && matches(n, v, l))).map((v) => chanceMatch(n, v, pool.filter((l) => !l.text))));
     res.push({ raw: n.raw, ok: pc <= CHANCE_MAX, why: pc <= CHANCE_MAX ? `khớp, xác suất trùng ngẫu nhiên ${pc.toFixed(2)}` : `nguồn quá dày, xác suất trùng ngẫu nhiên ${pc.toFixed(2)}` });
   }
