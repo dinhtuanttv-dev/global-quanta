@@ -24,7 +24,8 @@ import ChartLegend, { type LegendKey } from "./workspace/ChartLegend";
 import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
 import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
-  Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight } from "lucide-react";
+  Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen } from "lucide-react";
+import BarCountdown from "./workspace/BarCountdown";
 import InspectorOverview from "./workspace/InspectorOverview";
 import SessionKpiStrip, { SessionKpiButton } from "./workspace/SessionKpiStrip";
 import { fmtPct, fmtPrice } from "./workspace/sessionKpis";
@@ -900,8 +901,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   [currentBars, rsiResult, macdResult, adxResult, orderFlow, layerState?.foreign, timeframe, flow.data, stochV, stochRsiV, atrV, obvV, mfiV, cciV, willrV]);
 
   // ---- T-147 (Chart Pro C4, cờ taMultiStudy): bản thêm của chỉ báo (tối đa 6) — cờ tắt: không vẽ, không gọi gì (y như main) ----
-  const { taMultiStudy } = useMarketFeatures();
+  const { taMultiStudy, taChartExtras: taChartExtrasOn } = useMarketFeatures();
   const studies = taMultiStudy ? ws.studies : NO_STUDIES;
+  // T-149: nhãn Cao / Thấp vùng đang nhìn (cờ taChartExtras; tắt khi chưa từng bật = không gọi gì).
+  useEffect(() => { tvApi?.setHighLowLabels(taChartExtrasOn); }, [tvApi, taChartExtrasOn]);
   const studyData = useMemo(() => studies.map((s) => ({ s, d: computeStudy(s, currentBars) })), [studies, currentBars]);
   const drawnStudies = useRef<Set<StudyId>>(new Set());
   useEffect(() => {
@@ -1624,7 +1627,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const isMobile = measured && wsWidth < 760;
   // Chỉ áp dụng khi đã đo được bố cục thật (môi trường kiểm thử không đo -> giữ như cũ).
   const isWide = !measured || (wsWidth >= 1100 && viewportW >= 1700);
-  const inspectorMode = classic || isMobile ? "off" : isWide ? (ws.inspectorOpen ? "docked" : "off") : drawerOpen ? "drawer" : "off";
+  // T-149 (Chart Pro C5b, cờ taChartExtras): đóng bảng chi tiết trên màn rộng -> còn dải 36px (3 nút tab) như thanh widget TradingView. Cờ tắt: như main.
+  const { taChartExtras } = useMarketFeatures();
+  const inspectorMode = classic || isMobile ? "off" : isWide ? (ws.inspectorOpen ? "docked" : taChartExtras ? "rail" : "off") : drawerOpen ? "drawer" : "off";
   // 05/12/2026: ô giá thanh đầu là nơi DUY NHẤT hiện giá đóng cửa / giá hiện tại — dùng displayBars (đã ghép nến trực tiếp)
   // để khớp nến cuối trên chart trong phiên; dải KPI bỏ ô "Đóng cửa" trùng lặp.
   const last = displayBars[displayBars.length - 1], prev = displayBars[displayBars.length - 2];
@@ -2121,7 +2126,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       {/* T-011 P4: dải 3 chỉ số (05/12: bỏ ô "Đóng cửa" — giá đã ở thanh đầu) của nến gần nhất (số liệu thật từ chính các nến đang vẽ).
           05/12: căn đúng cột chart — trừ thanh vẽ dọc (40px + khe 6px) và bảng chi tiết khi gắn (rộng inspW + khe 6px). */}
       {!classic && !(taToolbarV2 && !isMobile) && <SessionKpiStrip bars={displayBars} timeframe={timeframe}
-        style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : 0 }} />}
+        style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : inspectorMode === "rail" ? 42 : 0 }} />}
 
       {/* 3. Thân: chart (+ bảng chi tiết) */}
       <div className="ws-body" data-inspector={inspectorMode} style={{ "--ws-insp-w": `${inspW}px` } as React.CSSProperties}>
@@ -2213,6 +2218,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
           <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`}
             onClosePane={closeLegend} onSettings={legendSettings} hasSettings={(k) => isStudyId(k) || CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k as LayerKey])} live={legendLive} paneTools={paneToolsUi} />
+          {taChartExtras && !classic && <BarCountdown tv={tvApi} timeframe={timeframe} active={forming} />}
           <div className="ws-chips">
             {noteDrawn && !hideScanner && (
               <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">
@@ -2326,6 +2332,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           {inspectorMode === "drawer" && inspector("drawer")}
         </div>
         {inspectorMode === "docked" && inspector("docked")}
+        {inspectorMode === "rail" && (
+          <nav className="ws-insp-rail" aria-label="Bảng chi tiết (thu gọn)" data-testid="inspector-rail">
+            <button type="button" className="ws-btn" onClick={() => setWs({ inspectorOpen: true })} title="Mở bảng chi tiết" aria-label="Mở bảng chi tiết" data-testid="rail-open"><PanelRightOpen className="w-3.5 h-3.5" /></button>
+            {([["overview", "Tổng quan", LayoutDashboard], ["objects", `Đối tượng (${primitives.length})`, Shapes], ["notes", "Smart Note", NotebookPen]] as const).map(([id, label, Icon]) => (
+              <button key={id} type="button" className="ws-btn" onClick={() => setWs({ inspectorTab: id, inspectorOpen: true })} title={label} aria-label={label} data-rail-tab={id}><Icon className="w-3.5 h-3.5" /></button>
+            ))}
+          </nav>
+        )}
       </div>
       {/* TA-T3: thanh dưới chart như TradingView — khoảng nhìn (trái) · thang giá % / log / 100 / Đảo (phải) · ghi công TradingView (TA-T1). */}
       <div className="ws-footbar" data-testid="ws-footbar">

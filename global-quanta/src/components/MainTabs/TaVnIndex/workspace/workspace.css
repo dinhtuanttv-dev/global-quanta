@@ -290,3 +290,10 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .ws-study-palette { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 .ws-study-palette button { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,.15); }
 .ws-study-palette button[aria-pressed=true] { outline: 2px solid #e2e8f0; outline-offset: 1px; }
+
+/* T-149 (Chart Pro C5b): bảng chi tiết thu gọn thành dải 36px + đồng hồ đếm ngược đóng nến dưới nhãn giá cuối */
+.ws-body[data-inspector="rail"] { grid-template-columns: minmax(0, 1fr) 36px; }
+.ws-body[data-inspector="rail"]:has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr) 36px; }
+.ws-insp-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border-radius: 10px; background: var(--q-surface); border: 1px solid var(--q-line-2, rgba(255,255,255,.1)); align-self: stretch; height: 0; min-height: 100%; }
+.ws-insp-rail .ws-btn { width: 28px; height: 28px; padding: 0; justify-content: center; }
+.ws-countdown { position: absolute; right: 0; z-index: 6; pointer-events: none; text-align: center; font: 500 11px 'IBM Plex Mono', ui-monospace, monospace; color: #e2e8f0; background: rgba(15, 23, 42, .92); border-radius: 3px; padding: 1px 0; }
