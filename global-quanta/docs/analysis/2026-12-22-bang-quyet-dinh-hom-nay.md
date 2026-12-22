@@ -493,7 +493,7 @@ flowchart LR
 | Mục 0, 7 | "Sổ theo dõi tiến 14 phiên" không nói rõ là chồng lấn | Ghi rõ ≈ 3 cửa sổ độc lập (R10) |
 | Mục 9 | Thiếu R2, R4, R5, R6, R7 | Bổ sung ở mục 13.2 |
 
-### 13.4 Đề xuất thay đổi cách đánh giá: danh mục bóng chạy tiến
+### 13.4 ~~Đề xuất thay đổi cách đánh giá: danh mục bóng chạy tiến~~ (chủ dự án BÁC BỎ 22/12 — thay bằng mục 14)
 
 Vì R1, cách trung thực nhất để đánh giá đề xuất mới là chạy **song song** với danh mục chính thức, ghi sổ từ hôm nay, không đổi lệnh thật:
 
@@ -511,3 +511,65 @@ flowchart LR
 - Bóng dùng cùng hàm `buildHlPortfolio`, chỉ đổi đầu vào, giống cách U0–U4 đang bọc ngoài, nên không đổi danh mục thật.
 - Chi phí: 0 lượt AI; mỗi bóng thêm một lần dựng danh mục mỗi phiên (rẻ so với dựng bảng tín hiệu).
 - Giới hạn: phải chờ khoảng 6 tháng mới đủ mẫu; trong lúc chờ, mọi đề xuất chỉ hiển thị.
+
+## 14. Danh mục chuẩn (thay cho danh mục bóng) — 22/12/2026
+
+**Quyết định của chủ dự án (22/12):** không chạy danh mục bóng song song. Cùng phân tích để nâng **chính danh mục Elite HL** thành bản chuẩn. **Giữ nguyên thiết kế bảng Danh mục Elite HL** (12 cột hiện có, không thêm cột, không đổi bố cục). Mục 13.4 và B-09 bị bác bỏ.
+
+### 14.1 Nguyên tắc
+
+1. Mỗi thay đổi luật là **quyết định của chủ dự án**, ghi phiên bản mới **E4-HL v1.2**, nhãn vẫn **THĂM DÒ** (chưa kiểm định; không còn dữ liệu lịch sử sạch để kiểm — R1).
+2. Đánh giá bằng **sổ theo dõi tiến của chính danh mục chính thức** (đã có). Đổi phiên bản → lưu trữ sổ v1.1 và bắt đầu sổ v1.2; không có danh mục thứ hai.
+3. Sau công tắc `FEATURE_HL_V12` (mặc định tắt = y như v1.1). Bật cờ cần câu cho phép đích danh.
+4. Không đổi dữ liệu nguồn, không đổi công thức LS-v1 / mô hình TA / RRG; chỉ đổi **cách HL-v1 dùng chúng**.
+
+### 14.2 Luồng danh mục chuẩn (thay đổi tô đậm)
+
+```mermaid
+flowchart TD
+  P["Bảng tín hiệu phiên D"] --> G["Chốt dữ liệu (giữ) + **cảnh báo khi đóng băng ≥ 3 phiên**"]
+  G --> T1["Tầng 1: LS-v1 ≥ P80 VÀ **≥ 2/5 NGUỒN TA độc lập**<br/>(cụm Cấu trúc MTF v3 = 1 nguồn)"]
+  T1 --> T2["Tầng 2: RRG ngành (giữ)"]
+  T2 --> T3["Tầng 3: **9 phiếu đối xứng** + **phiếu bậc B thay bậc C**"]
+  T3 --> RANK["Xếp hạng: **điểm LS liên tục** (bỏ bậc thang)"]
+  RANK --> MKT{"**Chế độ thị trường (C6)**"}
+  MKT -- "WEAK" --> W["Không mua mới (chỉ giữ / bán)"]
+  MKT -- "UP / ACC" --> BUY["Mua theo G2r (giữ nguyên)"]
+  RANK --> SELL["Bán: 4 điều kiện cũ + **mã kẹt ≥ 20 phiên**"]
+  BUY & W & SELL --> WARN["**Cảnh báo đã thống nhất** → cột 'Mã · ngành' và 'Cách ngưỡng ra'"]
+```
+
+### 14.3 Phương án logic (chủ dự án chọn từng dòng)
+
+| Mã | Thay đổi | Lý do (rà soát) | Tác động dự kiến | Đề xuất |
+|---|---|---|---|---|
+| H1 | Điểm LS **liên tục**: `lsPts = clamp((P − 40) / 8, 0, 5)` thay bậc 0/1/3/5 | R7: thứ tự nhảy theo nhiễu | Chỉ đổi **thứ tự**, không đổi ai đạt tầng 1 | **Làm** (rủi ro thấp) |
+| H2 | Phiếu đối xứng: `stealth5 ≤ −1,5 → −1`, `khối ngoại bán ròng → −1` | R6: tầng 3 thiên dương | Ít mã "Hợp lưu mạnh" hơn; chỉ đổi thứ tự / nhãn | **Làm** |
+| H3 | Thay 3 phiếu bậc C (`net_intent`, `top20_alpha`, `foreign_net_buy`) bằng 3 tín hiệu bậc B có sẵn (`kq_nowcast` = KQKD tăng đột biến, `camslim_cup`, `sepa_s2`) | N2 + gợi ý K1 của chủ dự án | Thứ tự nghiêng về mã có KQKD tốt / mẫu hình đạt chuẩn | **Làm** (nếu làm H3 thì H2 chỉ còn áp cho `stealth5`) |
+| H4 | TA **độc lập**: cụm Cấu trúc MTF v3 (Trend Template, giai đoạn 2, Dow) tính **1 nguồn**; điều kiện ≥ 2/5 nguồn | R4 | **Chặt hơn**: ít mã đạt tầng 1 hơn (cần đếm trên bảng thật trước khi chốt) | Làm sau khi đếm |
+| H5 | **Chế độ thị trường C6**: khi `regimeAt` = WEAK (độ rộng < 35, xu hướng giảm) → không mua mới; mã đang giữ vẫn theo luật bán | R3 + ý độ rộng của chủ dự án; dùng định nghĩa đã đăng ký trong HL-r2, **không đặt nấc mới** | Tiền mặt tăng khi thị trường yếu; HL-r2: 2014–2019 kém nhẹ (t −1,03), 2020–05/2023 tốt hơn nhiều (t 2,07) | **Chủ dự án quyết** — bằng chứng mâu thuẫn |
+| H6 | **Mã kẹt**: mã đang giữ đã rời Hợp lưu (NOT_T1 hoặc ngành phản đối) liên tục ≥ 20 phiên → bán | R8: 6/10 mã kẹt ngày 21/12 | Giảm mã yếu nằm lâu; tăng xoay vòng nhẹ | Chủ dự án quyết (số 20 là mốc đề xuất, cần ghi trước) |
+| H7 | U1 (xác nhận Tụt hậu 2 tuần): **giữ** | R9: giống C7 kém nhẹ nhưng không có ý nghĩa | — | Giữ, ghi rõ chưa có bằng chứng |
+
+### 14.4 Cảnh báo đã thống nhất — đặt vào **ô sẵn có** của bảng
+
+| Cảnh báo | Nguồn | Ô hiển thị (không thêm cột) | Hành vi |
+|---|---|---|---|
+| **Nhãn sức khoẻ** 🔴 / 🟠 / 🟡 / ⬜ / **★ sạch** | gom pháp lý U3, PFA-v1, PX-v0, LQ-v1, thiếu dữ liệu (B-08) | cột **Mã · ngành**, thay chỗ chuỗi huy hiệu rời bằng **một** huy hiệu, bấm xem lý do | Chỉ hiển thị. ★ theo mẫu ngành (R11): tổ chức tài chính dùng bộ kiểm riêng, thiếu phép kiểm = ⬜ |
+| Pháp lý đỏ / vàng | U3 (có sẵn) | dòng ⚠ ở **Cách ngưỡng ra** | Đỏ: không mua (giữ luật cũ) |
+| **Cung mới sắp giao dịch** (cổ phiếu chưa về tài khoản) | CE-v1 ADD_LISTING / PX-v0, theo **ngày công bố** (R12) | dòng ⚠ ở **Cách ngưỡng ra** | Chỉ cảnh báo |
+| Pha loãng ≥ 10% | PX-v0 (có sẵn) | gộp vào nhãn sức khoẻ (mức "lưu ý") | Chỉ cảnh báo (PX-r1 KHÔNG ĐẠT) |
+| **Vượt nền 5–8% → Chạy lãi** | PZ-v2 + U4 (có sẵn) | cột **Vị trí giá** (đã có) | Giữ như hiện tại |
+| **KQKD tăng đột biến** | `kq_nowcast` (bậc B) | điểm **Tầng 3** (H3) | Cộng điểm thứ tự |
+| **Độ rộng thị trường** + chế độ | `leadership.regimeAt` | chỗ trống bên phải tiêu đề panel (đang hiện "Trần 10 mã…") | Chỉ thông tin; nếu H5 bật thì ghi "WEAK · không mua mới" |
+| Mã kẹt N phiên | mới (H6) | dòng ⚠ ở **Cách ngưỡng ra** | Đếm ngược tới mốc bán (nếu H6 bật) |
+| Đóng băng dữ liệu ≥ 3 phiên | mới (R13) | khung cảnh báo đỏ đầu bảng (đã có) | Chỉ cảnh báo |
+| Nội bộ bán lớn / đăng ký mua lớn | **chưa có nguồn có cấu trúc** | — | Hoãn tới khi có nguồn (B-05) |
+
+Mọi cảnh báo mới đi vào mảng `hl.warnings` (Gateway) hoặc chuỗi huy hiệu hiện có, nên **bảng không đổi bố cục**; test vân tay toàn bảng và test bảng cũ phải giữ nguyên khi `FEATURE_HL_V12` tắt.
+
+### 14.5 Thứ tự làm đề xuất
+
+1. **PR-1 (chỉ hiển thị, không đổi lệnh):** nhãn sức khoẻ ★, cảnh báo cung mới, chip độ rộng, cảnh báo đóng băng ≥ 3 phiên. Đếm số mã mỗi nhãn trên bảng thật trước khi chốt ngưỡng 🟡/🟠.
+2. **PR-2 (E4-HL v1.2, sau cờ, chủ dự án duyệt từng dòng):** H1 + H2/H3 (chỉ đổi thứ tự) → đếm trước H4 → H5, H6 theo quyết định.
+3. **Bật cờ:** câu cho phép đích danh; lưu trữ sổ v1.1, bắt đầu sổ v1.2.

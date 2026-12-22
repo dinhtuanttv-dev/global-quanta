@@ -2,16 +2,16 @@
 
 Cập nhật: 2026-12-22
 Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md); gq-analyst tiếp quản từ lần cập nhật sau
-Ưu tiên (sửa sau rà soát ngược): danh mục bóng chạy tiến trước (B-09) vì không còn dữ liệu lịch sử sạch; rồi rẻ và đo được (B-01), rồi lớp chỉ hiển thị từ dữ liệu đã có (B-08 nhãn ★, B-02 cung mới), rồi một đăng ký trước chung (B-07 độ rộng, B-03 phiếu); các mục thiếu nguồn dữ liệu xếp cuối.
+Ưu tiên (22/12, sau quyết định của chủ dự án): danh mục chuẩn B-10 trước; rồi rẻ và đo được (B-01), rồi lớp chỉ hiển thị từ dữ liệu đã có (B-08 nhãn ★, B-02 cung mới), rồi một đăng ký trước chung (B-07 độ rộng, B-03 phiếu); các mục thiếu nguồn dữ liệu xếp cuối.
 
-## B-09 | Danh mục bóng chạy tiến: C6 "không mua mới khi thị trường yếu" + TA độc lập + tầng 3 bậc B | ĐO | Chi phí: 0 đồng; 1 PR Gateway + ghi trước
-- Đề xuất: dựng song song các danh mục bóng bằng cùng buildHlPortfolio (chỉ đổi đầu vào), ghi sổ từ hôm nay, không đổi lệnh thật; định nghĩa băm trước phiên đầu
-- Thước đo: lợi suất, sụt giảm, xoay vòng, phí so với danh mục chính thức; đọc khi ≥ 120 phiên đã chấm
-- Bằng chứng: HL-r2 C6 mâu thuẫn hai giai đoạn (2014–2019 t −1,03; 2020–05/2023 t 2,07); không còn dữ liệu lịch sử chưa nhìn (rà soát ngược R1)
-- Rủi ro: phải chờ ~6 tháng; nhiều bóng = nhiều phép thử (ghi trước số bóng)
-- Việc KHÔNG làm được: không cho kết luận sớm
+## B-10 | Danh mục chuẩn E4-HL v1.2: giữ nguyên bảng, sửa logic H1–H7 + cảnh báo đã thống nhất | SUY LUẬN | Chi phí: 0 đồng; PR-1 hiển thị + PR-2 sau cờ
+- Đề xuất: PR-1 nhãn sức khoẻ ★, cung mới, chip độ rộng, cảnh báo đóng băng; PR-2 điểm LS liên tục, phiếu đối xứng, thay phiếu bậc C bằng bậc B (KQKD), TA độc lập, C6 thị trường yếu, mã kẹt 20 phiên — chủ dự án duyệt từng dòng
+- Thước đo: sổ theo dõi tiến của chính danh mục chính thức (lưu trữ v1.1, sổ mới v1.2); đếm trên bảng thật trước khi chốt H4 và ngưỡng nhãn
+- Bằng chứng: rà soát ngược R1–R13; HL-r2 C6 mâu thuẫn hai giai đoạn; không còn dữ liệu lịch sử sạch
+- Rủi ro: đổi luật không có kiểm định; H4/H5 làm ít mã hơn, tiền mặt cao hơn
+- Việc KHÔNG làm được: không chứng minh v1.2 tốt hơn v1.1 trước khi sổ đủ mẫu
 - Trạng thái: Mở
-- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md (mục 13)
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md (mục 14)
 
 ## B-01 | Đo xoay vòng và phí thật của nhịp nửa tuần + mua bù (U0/U2) từ sổ đã khoá | SUY LUẬN | Chi phí: 0 đồng; 1 PR nhỏ
 - Đề xuất: tính xoay vòng/năm và phí ước tính của danh mục Elite HL v1.1 từ các ảnh chụp đã khoá, so với K0 (6,9 lần/năm)
@@ -86,3 +86,12 @@ Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-din
 - Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
 
 # Lưu trữ
+## B-09 | Danh mục bóng chạy tiến: C6 "không mua mới khi thị trường yếu" + TA độc lập + tầng 3 bậc B | ĐO | Chi phí: 0 đồng; 1 PR Gateway + ghi trước
+- Đề xuất: dựng song song các danh mục bóng bằng cùng buildHlPortfolio (chỉ đổi đầu vào), ghi sổ từ hôm nay, không đổi lệnh thật; định nghĩa băm trước phiên đầu
+- Thước đo: lợi suất, sụt giảm, xoay vòng, phí so với danh mục chính thức; đọc khi ≥ 120 phiên đã chấm
+- Bằng chứng: HL-r2 C6 mâu thuẫn hai giai đoạn (2014–2019 t −1,03; 2020–05/2023 t 2,07); không còn dữ liệu lịch sử chưa nhìn (rà soát ngược R1)
+- Rủi ro: phải chờ ~6 tháng; nhiều bóng = nhiều phép thử (ghi trước số bóng)
+- Việc KHÔNG làm được: không cho kết luận sớm
+- Trạng thái: Bác bỏ — chủ dự án 22/12: không chạy danh mục bóng; thay bằng B-10 (danh mục chuẩn)
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md (mục 13)
+
