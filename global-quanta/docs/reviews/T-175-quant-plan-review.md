@@ -133,3 +133,31 @@ Phần trên là ý kiến của GPT, chưa phải sự thật. Đã mở mã v�
 - **ANOM-r2 (min của khối lượng với max của ba z còn lại):** hợp lý vì chính số liệu DEV cho thấy phần cờ bổ sung kém hơn nhóm khối lượng. Điểm cần thêm: tập cờ mới là **tập con của cờ khối lượng**, mà cờ khối lượng chỉ có 462 trong cả DEV (2,5 năm). Cổng "≥ 300 cờ" có thể trượt khi áp lên OOS (khoảng 2 năm). Công thức này cũng được gợi ý bởi chính kết quả DEV r1, nên khi tính số lần thử phải đếm cả lần nhìn này.
 - **RISK-r2 (RV phía giảm + mức giảm từ đỉnh 22 phiên):** hợp lý về cơ chế, nhưng DEV cho thấy các biến thêm của HAR-X không giúp QLIKE, và ECE 0,140 nhiều khả năng đến từ khác biệt tỷ lệ sụt mạnh giữa các giai đoạn (16,9 % trong cửa sổ chấm, 20,9 % toàn bảng), không phải thiếu đặc trưng. Khó kỳ vọng ECE ≤ 0,03 chỉ bằng đặc trưng mới.
 - Cả hai chỉ có thể làm qua prereg mới (băm mới), chỉ dùng dữ liệu DEV ≤ 2024, sau công tắc mặc định tắt. Chưa làm gì ở bước này: đây là rà soát và đề xuất.
+
+---
+
+## Thăm dò DEV của Claude sau phản hồi "giải pháp chưa thuyết phục" (22/12/2026)
+
+7 lần thăm dò chỉ đọc, chỉ dữ liệu DEV (kết cục ≤ 31/12/2024), mã ở `docs/reviews/T-175-explore/explore*.mjs`. **Mỗi lần nhìn là một lần thử**: mọi prereg r2 phải đếm các lần này vào số lần thử, và bằng chứng phải đến từ sổ tiến, không từ DEV. Không chạm OOS.
+
+**ANOM (nền 23,2 %, 623 ngày)**
+
+| Quy tắc | Cờ / ngày | Trúng | Sai cho mỗi đúng |
+|---|---|---|---|
+| r1: max 4 thước đo ≥ 4 | 17,4 | 37,9 % | 1,64 |
+| bỏ khoảng trống mở cửa | 8,4 | 45,5 % | 1,20 |
+| hai trong {khối lượng, biên độ, vượt chỉ số} cùng ≥ 3 | 4,3 | 51,1 % | 0,96 |
+| khối lượng ≥ 3 và (biên độ ≥ 3 hoặc vượt chỉ số ≥ 3) | 1,4 | 55,2 % | 0,81 |
+| mốc khối lượng ≥ 4 | 0,7 | 56,1 % | 0,78 |
+
+- Khoảng trống mở cửa chiếm 6.467/10.818 cờ r1 với tỷ lệ trúng chỉ 32,5 %; điểm ≥ 12 hầu hết do khoảng trống (2.977/3.194, trúng 29,1 %). Nguyên nhân chưa kiểm (giả thuyết: MAD gần 0 vì nhiều phiên mở cửa bằng giá tham chiếu).
+- **Xếp hạng theo điểm kém hơn cờ**: top-5 mỗi ngày chỉ trúng 29,3 %.
+- Chọn 1 trong 8 biến thể sau khi nhìn DEV nên số trên lạc quan.
+
+**RISK-D (nền 16,9 %)**
+
+- ECE 0,140 gộp: năm 2022 ECE 0,50 (dự báo trung bình 0,87, thật 0,37); 2023 0,165; **2024 0,048**. Bin xác suất 0,9–1 dự báo 0,97 nhưng thật 0,39 (6.822 mẫu).
+- **Hiệu chuẩn lại thất bại**: sửa lệch nền (ECE giữ 0,140, AUC 0,605 → 0,584); Platt trượt trên dự báo ngoài mẫu đã biết nhãn (ECE 0,118 → 0,223; AUC 0,550 → 0,486); chỉ phát khi AUC gần đây đã biết ≥ 0,55 (**ngược**: nhóm im lặng có AUC 0,68, nhóm phát 0,51). Kỹ năng không ổn định theo thời gian.
+- Xếp hạng trong ngày theo Parkinson 22 (không mô hình): top 5 % trúng lift 1,87, RV22 1,83, D-LOGIT-1 1,72 (cùng mẫu chấm). Lift theo năm (top 5 %, Parkinson): 2022 1,43; 2023 1,92; 2024 1,90. Chọn lọc hơn (top 1–3 %) vẫn quanh 1,8 (KTC 95 % [1,5; 2,3]).
+- Điều kiện "đã giảm ≥ 15 % từ đỉnh 22 phiên": lift gộp 2,2 nhưng 2024 chỉ 0,97. **Không ổn định.**
+- Cảnh báo: con số 2,08 xuất hiện ở lần thăm dò 4 là do trộn các giai đoạn biến động; xếp hạng trong ngày cho 1,7.
