@@ -4,7 +4,7 @@
 //   • Tiêu đề từng pane chỉ báo + nút ✕ tắt pane (tắt lớp tương ứng) — pane tự gỡ khỏi biểu đồ.
 //   • "+n nhãn ẩn": lớp phủ lược nhãn theo ngân sách để khỏi chồng chữ — báo rõ thay vì im lặng.
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, Info, Settings2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Info, Maximize2, Minimize2, Minus, Plus, Settings2, X } from "lucide-react";
 import type { CrosshairBar, PaneInfo, PaneKind, TVChartManager } from "../../../../lib/ta-command-center/TVChartManager";
 import type { LayerKey } from "../../../../lib/ta-command-center/LayerManager";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
@@ -22,7 +22,7 @@ const fmtD = (d: string) => { const [y, m, dd] = d.slice(0, 10).split("-"); cons
 /** Tên dòng chú giải của từng lớp phủ giá (mỗi chỉ báo một dòng như TradingView). */
 const EXTRA_TITLE: Partial<Record<LayerKey, string>> = { ichimoku: "Ichimoku 9/26/52" }; // các lớp khác: nhãn giá trị đã là tên (EMA 21, BB, SuperTrend)
 
-export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, onClosePane, paneNotes = {}, paneValue, paneTitle = {}, priceExtras, onSettings, hasSettings = () => true, live }: {
+export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, onClosePane, paneNotes = {}, paneValue, paneTitle = {}, priceExtras, onSettings, hasSettings = () => true, live, paneTools }: {
   tv: TVChartManager | null; bars: OhlcvBar[]; ticker: string; timeframe: string; layoutKey: string; onClosePane: (k: LayerKey) => void;
   /** TA-T5: nút ⚙ mở tham số của chỉ báo (như TradingView) — chỉ hiện khi hasSettings(k). */ onSettings?: (k: LayerKey) => void; hasSettings?: (k: LayerKey) => boolean;
   /** R3: nguồn + giới hạn của từng pane (VD Order Flow: ước lượng, tỷ lệ tick / BVC). */ paneNotes?: Partial<Record<PaneKind, string>>;
@@ -32,6 +32,8 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
   /** R4: giá trị của pane tại nến dưới crosshair (hoặc nến cuối) — đọc lịch sử, không chỉ giá trị cuối. */ paneValue?: (kind: PaneKind, index: number) => string | null;
   /** T-144 (Chart Pro C2, cờ taIndicatorStyle): 👁 ẩn / hiện, nhấp đúp mở cài đặt, rê chuột làm nổi đường. Không có -> chú giải y như trước. */
   live?: { canHide: (k: LayerKey) => boolean; isHidden: (k: LayerKey) => boolean; onToggleVisible: (k: LayerKey) => void; onHover: (k: LayerKey | null) => void };
+  /** T-145 (Chart Pro C3, cờ taPaneTools): ↑ ↓ đổi thứ tự, ⤢ phóng to, — thu gọn. Không có -> tiêu đề pane y như trước. */
+  paneTools?: { max: PaneKind | null; collapsed: PaneKind[]; onMove: (k: PaneKind, dir: -1 | 1) => void; onToggleMax: (k: PaneKind) => void; onToggleCollapse: (k: PaneKind) => void };
 }) {
   const last = bars.length ? { ...bars[bars.length - 1], volume: bars[bars.length - 1].volume ?? 0, prevClose: bars.length > 1 ? bars[bars.length - 2].close : null, index: bars.length - 1 } : null;
   const [bar, setBar] = useState<CrosshairBar | null>(null);
@@ -52,6 +54,14 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
     window.addEventListener("pointerup", read);
     return () => { clearTimeout(t); window.removeEventListener("pointerup", read); };
   }, [tv, layoutKey]);
+  // C3: đang phóng to một pane -> Esc khôi phục (như TradingView).
+  const maxed = paneTools?.max ?? null;
+  useEffect(() => {
+    if (!maxed || !paneTools) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") paneTools.onToggleMax(maxed); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [maxed, paneTools]);
   const b = bar ?? last;
   // TA-T1: cùng độ chính xác với trục giá (cổ phiếu 0 chữ số, chỉ số 2 chữ số).
   const digits = priceDigitsFor(bars);
@@ -60,7 +70,7 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
   const up = (chg ?? 0) >= 0;
   return (
     <>
-      {b && (
+      {b && !(maxed && maxed !== "price") && (
         <div className="ws-legend" data-testid="ohlc-legend" aria-live="off">
           <b className="text-slate-100">{ticker}</b><span className="text-slate-500">{timeframe}</span>
           <span className="text-slate-400">{fmtD(String(b.date).replace(" ", "T"))}</span>
@@ -88,7 +98,7 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
           {hidden > 0 && <span className="ws-chip-warn" title="Lớp phủ giới hạn số nhãn để không chồng chữ — phóng to hoặc tắt bớt lớp để xem thêm" data-testid="labels-hidden">+{hidden} nhãn ẩn</span>}
         </div>
       )}
-      {panes.filter((p) => p.kind !== "price").map((p) => (
+      {panes.filter((p) => p.kind !== "price").map((p, i, subs) => (maxed && maxed !== p.kind) ? null : (
         <div key={`${p.kind}-${p.index}`} className={`ws-pane-title${live ? " ws-pane-title-live" : ""}${live?.isHidden(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) ? " is-hidden" : ""}`} style={{ top: p.top + 4 }} data-testid={`pane-title-${p.kind}`}
           onMouseEnter={live ? () => live.onHover(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) : undefined} onMouseLeave={live ? () => live.onHover(null) : undefined}
           onDoubleClick={live && onSettings && hasSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) ? () => onSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) : undefined}>
@@ -98,9 +108,25 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
           {paneNotes[p.kind] && <span className="ws-pane-note" title={paneNotes[p.kind]} aria-label={paneNotes[p.kind]} data-testid={`pane-note-${p.kind}`}><Info className="w-3 h-3" /></span>}
           {live?.canHide(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) && <EyeButton hidden={live.isHidden(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])} name={PANE_TITLE[p.kind as Exclude<PaneKind, "price">]} onClick={() => live.onToggleVisible(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])} testid={`pane-eye-${p.kind}`} />}
           {onSettings && hasSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">]) && <button type="button" aria-label={`Cài đặt ${PANE_TITLE[p.kind as Exclude<PaneKind, "price">]}`} title="Tham số" onClick={() => onSettings(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])} data-testid={`pane-settings-${p.kind}`}><Settings2 className="w-3 h-3" /></button>}
+          {paneTools && <PaneToolButtons kind={p.kind} first={i === 0} last={i === subs.length - 1} tools={paneTools} name={PANE_TITLE[p.kind as Exclude<PaneKind, "price">]} />}
           <button type="button" aria-label={`Đóng pane ${PANE_TITLE[p.kind as Exclude<PaneKind, "price">]}`} onClick={() => onClosePane(PANE_LAYER[p.kind as Exclude<PaneKind, "price">])}><X className="w-3 h-3" /></button>
         </div>
       ))}
+    </>
+  );
+}
+
+/** C3: nút pane như TradingView — lên / xuống, phóng to / khôi phục, thu gọn / mở. */
+function PaneToolButtons({ kind, first, last, tools, name }: { kind: PaneKind; first: boolean; last: boolean; tools: NonNullable<Parameters<typeof ChartLegend>[0]["paneTools"]>; name: string }) {
+  const isMax = tools.max === kind, isCol = tools.collapsed.includes(kind);
+  return (
+    <>
+      <button type="button" disabled={first} aria-label={`Đưa ${name} lên`} title="Lên" onClick={() => tools.onMove(kind, -1)} data-testid={`pane-up-${kind}`}><ChevronUp className="w-3 h-3" /></button>
+      <button type="button" disabled={last} aria-label={`Đưa ${name} xuống`} title="Xuống" onClick={() => tools.onMove(kind, 1)} data-testid={`pane-down-${kind}`}><ChevronDown className="w-3 h-3" /></button>
+      <button type="button" aria-pressed={isMax} aria-label={`${isMax ? "Khôi phục" : "Phóng to"} ${name}`} title={isMax ? "Khôi phục" : "Phóng to"} onClick={() => tools.onToggleMax(kind)} data-testid={`pane-max-${kind}`}>
+        {isMax ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}</button>
+      <button type="button" aria-pressed={isCol} aria-label={`${isCol ? "Mở" : "Thu gọn"} ${name}`} title={isCol ? "Mở" : "Thu gọn"} onClick={() => tools.onToggleCollapse(kind)} data-testid={`pane-collapse-${kind}`}>
+        {isCol ? <Plus className="w-3 h-3" /> : <Minus className="w-3 h-3" />}</button>
     </>
   );
 }
