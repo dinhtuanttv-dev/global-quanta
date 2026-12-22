@@ -45,6 +45,8 @@ export const REVEAL: { match: RegExp; by: Partial<Record<LayoutMode | "any", str
   { match: /data-tool="?fibonacci|data-tool="?fibTimeZone|fib-ext/, by: { docked: [["[data-testid=fib-group-btn]"]], drawer: [["[data-testid=fib-group-btn]"]], off: [["[data-testid=fib-group-btn]"]], mobile: [["[data-testid=mobile-draw]"]] } },
   { match: /^\[data-tool=|fib-ext|toolbar-count-edit|toolbar-undo|toolbar-redo|toolbar-delete/, by: { mobile: [["[data-testid=mobile-draw]"]] } },
   { match: /confluence-engine|structure-open/, by: { mobile: [["[data-testid=mobile-layers]"]] } },
+  // T-146 (cờ taToolbarV2): nút Cấu trúc MTF rời thanh trên, nằm đầu menu "Lớp & pane" (cờ tắt: vẫn ở thanh trên, thấy ngay).
+  { match: /structure-open/, by: { docked: [["[data-testid=layers-menu-btn]"]], drawer: [["[data-testid=layers-menu-btn]"]], off: [["[data-testid=layers-menu-btn]"]] } },
   { match: /^\[data-range=|png-btn/, by: { mobile: [["[data-testid=mobile-more]"]] } },
   { match: /^\[data-preset=|layout-classic|preset-save-mine/, by: { docked: [["[data-testid=preset-menu-btn]"]], drawer: [["[data-testid=preset-menu-btn]"]], off: [["[data-testid=preset-menu-btn]"]], mobile: [["[data-testid=mobile-more]"]] } },
   { match: /tf-note|data-testid=data-context\]/, by: { any: [["[data-testid=data-context-btn]"]] } },

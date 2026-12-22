@@ -5,6 +5,8 @@
 // 05/12/2026 (chuẩn TradingView): một dòng mảnh ~34px, căn đúng cột chart (không tràn trên bảng chi tiết bên phải);
 // thông tin phụ thu thành chữ nhỏ cùng hàng (tự ẩn khi hẹp) và luôn có đủ trong tooltip.
 import { useMemo, type CSSProperties } from "react";
+import { Gauge } from "lucide-react";
+import { Popover } from "./ui";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import { fmtPct, fmtPrice, fmtVol, sessionKpis } from "./sessionKpis";
 
@@ -18,9 +20,7 @@ interface Props {
 
 const DASH = "—";
 
-export default function SessionKpiStrip({ bars, timeframe, style }: Props) {
-  const k = useMemo(() => sessionKpis(bars), [bars]);
-  if (!k) return null;
+function kpiCells(k: NonNullable<ReturnType<typeof sessionKpis>>, timeframe: string) {
   const unit = timeframe === "D" ? "phiên" : "nến";
   const cells = [
     {
@@ -42,6 +42,13 @@ export default function SessionKpiStrip({ bars, timeframe, style }: Props) {
       title: "Biến động ATR 14: Average True Range 14 (làm mượt Wilder) chia giá đóng cửa — độ rộng dao động trung bình, không phải dự báo",
     },
   ];
+  return { unit, cells };
+}
+
+export default function SessionKpiStrip({ bars, timeframe, style }: Props) {
+  const k = useMemo(() => sessionKpis(bars), [bars]);
+  if (!k) return null;
+  const { unit, cells } = kpiCells(k, timeframe);
   return (
     <div className="ta-kpi-strip ta-kpi-slim" role="group" aria-label={`Chỉ số ${unit} gần nhất`} data-testid="session-kpis" style={style}>
       {cells.map((c) => (
@@ -52,5 +59,25 @@ export default function SessionKpiStrip({ bars, timeframe, style }: Props) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** T-146 (Chart Pro C5a, cờ taToolbarV2): dải KPI gộp thành MỘT nút trên thanh đầu — bấm mở đủ 3 chỉ số (cùng số liệu, cùng tooltip). */
+export function SessionKpiButton({ bars, timeframe }: Omit<Props, "style">) {
+  const k = useMemo(() => sessionKpis(bars), [bars]);
+  if (!k) return null;
+  const { unit, cells } = kpiCells(k, timeframe);
+  const label = unit === "phiên" ? "Phiên" : "Nến";
+  return (
+    <Popover testid="session-kpis-btn" panelTestid="session-kpis" label={label} icon={<Gauge className="w-3.5 h-3.5" />} width={260} optionalLabel
+      title={`Chỉ số ${unit} gần nhất: biên độ, KL / TB20, ATR 14`}>
+      <div className="ws-kpi-pop" role="group" aria-label={`Chỉ số ${unit} gần nhất`}>
+        {cells.map((c) => (
+          <div key={c.id} data-kpi={c.id} title={c.title}>
+            <span className="k-label">{c.label}</span><span className="k-val">{c.val}</span><span className="k-sub">{c.sub}</span>
+          </div>
+        ))}
+      </div>
+    </Popover>
   );
 }
