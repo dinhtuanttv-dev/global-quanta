@@ -686,6 +686,15 @@ router.get("/quant/risk/:ticker", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   res.json(f);
 }));
+// Phát hiện bất thường ANOM-r1 (FEATURE_QUANT_ANOMALY): mã có cờ của phiên gần nhất + sổ tiến.
+router.get("/quant/anomaly", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "quantAnomaly")) return;
+  const doc = await rt.quantAnomaly?.latest();
+  if (!doc) { res.status(503).json({ error: "Chưa có điểm bất thường (dựng sau Top 20 lúc 16:10 ngày giao dịch)." }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(doc);
+}));
 router.get("/quant/model-card", handle(async (req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "quantRisk")) return;

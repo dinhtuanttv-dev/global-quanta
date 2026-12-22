@@ -127,13 +127,14 @@ export function routesFromSnapshot(snap = {}, { enabled = () => Boolean(snap.rou
 }
 
 /**
- * Kế hoạch 0 đồng G3: công cụ risk_forecast / model_card chạy trên bản chụp snap.quant = { forecasts: { MÃ: forecast }, modelCard }.
+ * Kế hoạch 0 đồng G3: công cụ risk_forecast / model_card / anomaly_today chạy trên bản chụp snap.quant = { forecasts: { MÃ: forecast }, modelCard, anomaly }.
  * Trả mảng `extra` cho createAssistantTools. Không mạng.
  */
 export function quantFromSnapshot(snap = {}) {
   const q = snap.quant ?? null;
   const svc = q ? { forecast: async (t) => (q.forecasts?.[t] ?? (q.modelCard ? { ticker: t, dataAsOf: q.modelCard.dataAsOf, label: q.modelCard.label, row: null } : null)), modelCard: async () => q.modelCard ?? null } : null;
-  return [quantToolProvider({ risk: () => svc }, { enabled: () => Boolean(svc) })];
+  const anom = q?.anomaly ? { latest: async () => q.anomaly } : null; // G2: snap.quant.anomaly = bản anomService.latest()
+  return [quantToolProvider({ risk: () => svc, anomaly: () => anom }, { enabled: () => Boolean(svc), anomalyEnabled: () => Boolean(anom) })];
 }
 
 /** Chạy cả bộ câu qua một hàm ask (Điều phối hoặc thẳng bậc D). Tuần tự để thời gian đo được và không vượt hạn mức. */

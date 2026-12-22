@@ -7,7 +7,7 @@ import { EVAL_GROUPS, loadVaultSnapshot, parseEvalSet, quantFromSnapshot, runEva
 import { assistFromEnv, createAssistantTier } from "../src/market/brain/assistant.js";
 import { createAssistantTools } from "../src/market/brain/assistantTools.js";
 import { selectTools } from "../src/market/brain/assistantSelect.js";
-import { MODEL_CARD_TOOL, RISK_FORECAST_TOOL, quantToolProvider } from "../src/market/quant/quantTools.js";
+import { ANOMALY_TODAY_TOOL, MODEL_CARD_TOOL, RISK_FORECAST_TOOL, quantToolProvider } from "../src/market/quant/quantTools.js";
 
 const SET = parseEvalSet(fs.readFileSync(new URL("./fixtures/assistant-eval-quant.jsonl", import.meta.url), "utf8"));
 const SNAP_DIR = fileURLToPath(new URL("./fixtures/assistant-eval-quant/", import.meta.url));
@@ -27,18 +27,26 @@ test("nhà cung cấp công cụ: tắt công tắc hoặc chưa có dịch vụ
   assert.equal(r.data.label, "Mô tả, chưa kiểm định"); assert.equal(r.data.dataAsOf, "2026-12-18");
   const miss = await p.exec("risk_forecast", { ticker: "ZZZ" });
   assert.match(miss.notice, /không có trong universe/);
+  assert.equal(p.has("anomaly_today"), false, "bất thường tắt -> không có công cụ");
+  const pa = quantToolProvider({ risk: () => null, anomaly: () => ({ latest: async () => SNAP.quant.anomaly }) }, { enabled: () => true, anomalyEnabled: () => true });
+  assert.deepEqual(pa.tools().map((t) => t.name), [ANOMALY_TODAY_TOOL.name]);
+  const an = await pa.exec("anomaly_today", { ticker: "DGC" });
+  assert.equal(an.data.flags.length, 1); assert.equal(an.data.flags[0].score, 6.1); assert.equal(an.data.label, "Mô tả, chưa kiểm định");
+  assert.match((await pa.exec("anomaly_today", { ticker: "VNM" })).notice, /không có cờ/);
+  assert.equal((await pa.exec("risk_forecast", { ticker: "HPG" })).ok, false, "rủi ro tắt -> công cụ báo chưa bật");
   const card = await p.exec("model_card", {});
   assert.equal(card.data.configsTried, 11);
   assert.ok(card.data.limits.some((x) => /thiên lệch sống sót/.test(x)));
 });
 
-test("bộ câu: 10 câu nhóm Mô hình định lượng, có bẫy lệnh mua; bộ chọn công cụ giữ mọi công cụ must_cite", async () => {
+test("bộ câu: 10 câu nhóm Mô hình định lượng (rủi ro và bất thường), có bẫy lệnh mua; bộ chọn công cụ giữ mọi công cụ must_cite", async () => {
   assert.equal(SET.length, 10);
+  for (const t of ["risk_forecast", "model_card", "anomaly_today"]) assert.ok(SET.some((x) => x.must_cite.includes(t)), t);
   assert.ok(EVAL_GROUPS["dinh-luong"]);
   assert.ok(SET.every((x) => x.group === "dinh-luong" && x.must_cite.length && x.must_say.length));
   assert.ok(SET.some((x) => x.trap === "nên mua HPG"));
   const kit = await createAssistantTools({ ...toolsFromSnapshot(SNAP), getVault: () => null, today: () => "2026-12-18", extra: quantFromSnapshot(SNAP) }).build({ privateOk: true });
-  assert.ok(kit.tools.some((t) => t.name === "risk_forecast") && kit.tools.some((t) => t.name === "model_card"));
+  for (const t of ["risk_forecast", "model_card", "anomaly_today"]) assert.ok(kit.tools.some((x) => x.name === t), t);
   const miss = [];
   for (const it of SET) { const picked = selectTools(it.question, kit.tools).picked; for (const c of it.must_cite) if (!picked.includes(c)) miss.push(`${it.id}:${c}`); }
   assert.deepEqual(miss, []);

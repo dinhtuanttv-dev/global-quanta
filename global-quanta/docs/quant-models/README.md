@@ -5,6 +5,7 @@ Mô hình nhỏ, thuần JS, kiểm định trên PC của chủ dự án; Gatew
 | Tệp | Nội dung |
 |---|---|
 | `01_PREREG_RISK-r1.md` | Prereg mô hình rủi ro RISK-r1 (băm khoá trong `backend/src/market/quant/riskDefs.js`) |
+| `11_PREREG_ANOM-r1.md` | Prereg phát hiện bất thường ANOM-r1 (G2, băm khoá trong `anomDefs.js`) |
 | `LENH_PC.md` | Lệnh chạy trên PC: tải dữ liệu, DEV, OOS một lần, viết báo cáo |
 | `02_DEV_KET_QUA.md`, `03_OOS_KET_QUA.md` | Viết sau khi chạy trên PC (chưa có) |
 
@@ -19,7 +20,10 @@ Mô hình nhỏ, thuần JS, kiểm định trên PC của chủ dự án; Gatew
 | `backend/scripts/risk-r1-validate.mjs` | Script PC: `fetch`, `panel`, `dev`, `oos` (OOS khoá) |
 | `backend/src/market/quant/riskStatus.js` | Trạng thái kiểm định (λ đã chọn, kết quả OOS). Không thuộc băm; chỉ sửa bằng PR sau khi chạy trên PC |
 | `backend/src/market/quant/riskService.js` | Dịch vụ Gateway: huấn luyện ≤ 7 ngày / lần, dự báo mỗi phiên, sổ tiến |
-| `backend/src/market/quant/quantTools.js` | Công cụ bậc D: `risk_forecast`, `model_card` |
+| `backend/src/market/quant/quantTools.js` | Công cụ bậc D: `risk_forecast`, `model_card`, `anomaly_today` |
+| `backend/src/market/quant/anomDefs.js`, `anomaly.js` | ANOM-r1: hằng số + băm, z-score bền, kết cục, cổng A1 |
+| `backend/scripts/anom-r1-validate.mjs` | Script PC ANOM-r1: `dev`, `oos` (OOS khoá), dùng chung dữ liệu RISK-r1 |
+| `backend/src/market/quant/anomService.js` | Dịch vụ Gateway ANOM-r1: cờ mỗi phiên, sổ tiến |
 
 ## Trên Gateway (G3)
 
@@ -34,6 +38,12 @@ Mô hình nhỏ, thuần JS, kiểm định trên PC của chủ dự án; Gatew
 
 Bật trên Railway (đặt biến, `railway up`) là việc của chủ dự án, cần câu cho phép riêng theo `CLAUDE.md`.
 
+## ANOM-r1 trên Gateway
+
+- **Công tắc:** `FEATURE_QUANT_ANOMALY` (mặc định tắt). Độc lập với `FEATURE_QUANT_RISK`.
+- Chạy sau Top 20 trên cùng chuỗi giá, không huấn luyện (luật cố định). KV `local:quant:anom:latest`, `local:quant:anom:ledger`.
+- **Route:** `GET /api/market/quant/anomaly`. **Công cụ AI:** `anomaly_today`.
+
 ## Bộ chấm (cổng T1)
 
-`backend/test/fixtures/assistant-eval-quant.jsonl`: 10 câu nhóm "Mô hình định lượng" trên bản chụp số giả. Test `quantTools.test.js` chạy bằng mô hình giả (0 đồng): mọi câu trích đúng công cụ, không câu nào bị bộ kiểm số bỏ, số bịa bị chặn.
+`backend/test/fixtures/assistant-eval-quant.jsonl`: 10 câu nhóm "Mô hình định lượng" (7 rủi ro, 3 bất thường) trên bản chụp số giả. Test `quantTools.test.js` chạy bằng mô hình giả (0 đồng): mọi câu trích đúng công cụ, không câu nào bị bộ kiểm số bỏ, số bịa bị chặn.
