@@ -34,7 +34,7 @@ import { HlLsTrend, HlReplay, useHlHistory } from "./HlHistoryLayers";
 import { funnelModel, resolveBoardState, sessionSeal, type HistSessionLite } from "../../../lib/elite10/cockpit";
 import { resolveLifecycle } from "../../../lib/elite10/lifecycle";
 import { CockpitStatusBar, HlBreadcrumb, QueueMatrix, todayTransitions, useHlWatchLog } from "./CockpitLayers";
-import LifecycleGraph from "./LifecycleGraph";
+import LifecyclePanel from "./LifecyclePanel"; // T-190: công tắc giữa LifecycleGraph (cũ, mặc định) và LifecycleRouter (kiểu mới, thử)
 import { CommandBar, MissionMeters, TodayRibbon } from "../deck/DeckTop";
 // NHỊP QUYẾT ĐỊNH (20/11/2026, docs/elite-hl-pulse): lớp "pulse" bật -> một panel thay TodayRibbon + "Thay đổi hôm nay"; tắt -> như cũ.
 import DecisionPulse from "./DecisionPulse";
@@ -340,7 +340,7 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
         {layers.trend && <HlReplay h={hist} today={{ date: d.date, held: heldTickers }} onOpenTicker={onOpenTicker} />}
       </Panel>
 
-      {layers.cockpit && <LifecycleGraph lc={cockpitLc} sessions={cockpitSessions} log={cockpitLog} highlight={NO_HIGHLIGHT} today={new Set(cockpitToday.map((x) => x.ticker))} onOpenTicker={onOpenTicker} />}
+      {layers.cockpit && <LifecyclePanel lc={cockpitLc} sessions={cockpitSessions} log={cockpitLog} highlight={NO_HIGHLIGHT} today={new Set(cockpitToday.map((x) => x.ticker))} onOpenTicker={onOpenTicker} />}
       <RuleSpace rows={panel?.rows} panelDate={panel?.date ? fmtDate(panel.date) : null} held={heldSet} queued={queuedSet} rule={r} tier1={t1} funnel={f} />
 
       {pz && <HlWatchPanel rows={hl.watch ?? []} exits={hl.watchExits ?? []} meta={pz} onOpenTicker={onOpenTicker} secName={secName}
