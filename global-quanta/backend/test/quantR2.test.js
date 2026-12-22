@@ -206,7 +206,7 @@ test("xếp hạng RISK-r2: top 5 % theo lnPK22, hoà theo mã; ít nhất 1 mã
 });
 
 test("đoạn đánh giá: khối 125 phiên, khối cuối ngắn ghép vào khối trước", () => {
-  const days = Array.from({ length: 300 }, (_, i) => ({ date: `2026-${String(1 + Math.floor(i / 30)).padStart(2, "0")}-${String(1 + (i % 30)).padStart(2, "0")}`, n: 100, k: 5, v2: 5, h2: 2, ve2: 5, he2: 2, baseN: 100, baseH: 20 }));
+  const days = Array.from({ length: 300 }, (_, i) => ({ date: `2026-${String(1 + Math.floor(i / 30)).padStart(2, "0")}-${String(1 + (i % 30)).padStart(2, "0")}`, n: 100, k: 5, v2: 5, h2: 2, ve2: 5, he2: 2, baseN: 100, baseH: 20, c: i }));
   const sg = segments(days); assert.equal(sg.length, 2); assert.equal(sg[0].days.length, 125); assert.equal(sg[1].days.length, 175);
   assert.equal(segments(days.slice(0, 100)).length, 1);
 });

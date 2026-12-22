@@ -98,7 +98,8 @@ export function phaseSamples(panel, fc, phase) {
 function byDate(samples, f) {
   const m = new Map();
   for (const s of samples) { const v = f(s); if (v == null) continue; const a = m.get(s.c) ?? [0, 0]; a[0] += v; a[1]++; m.set(s.c, a); }
-  return [...m].sort((a, b) => a[0] - b[0]).map(([, [sum, n]]) => sum / n);
+  const rows = [...m].sort((a, b) => a[0] - b[0]);
+  return { vals: rows.map(([, [sum, n]]) => sum / n), cs: rows.map(([c]) => c) }; // cs = chỉ số phiên (T-181)
 }
 
 /** Chấm mục tiêu V: QLIKE từng cấu hình trên tập giao, DM của ứng viên so với từng mốc, bao phủ khoảng 80%. */
@@ -108,7 +109,7 @@ export function scoreVol(samples, fc, candidateId) {
   const loss = (s, id) => qlike(s.y.rv20f ** 2, fc.get(s)[id].h);
   const qlikeMean = Object.fromEntries(ids.map((id) => [id, S.length ? S.reduce((a, s) => a + loss(s, id), 0) / S.length : null]));
   const dm = {};
-  for (const b of PREREG.gates.V1.beat) dm[b] = dmTest(byDate(S, (s) => loss(s, candidateId) - loss(s, b)));
+  for (const b of PREREG.gates.V1.beat) { const x = byDate(S, (s) => loss(s, candidateId) - loss(s, b)); dm[b] = dmTest(x.vals, { cs: x.cs }); }
   const C = S.filter((s) => fc.get(s)[candidateId]?.lo != null);
   const cover = C.length ? C.filter((s) => { const f = fc.get(s)[candidateId]; return s.y.lnRv20f >= f.lo && s.y.lnRv20f <= f.hi; }).length / C.length : null;
   const g1 = PREREG.gates.V1, g2 = PREREG.gates.V2;
@@ -132,7 +133,7 @@ export function scoreDown(samples, fc, candidateId, baseId = "D-BASE") {
   const bss = brier[baseId] > 0 ? 1 - brier[candidateId] / brier[baseId] : null;
   const days = new Map();
   for (const s of S) { const a = days.get(s.c) ?? { cand: 0, base: 0 }; a.cand += (fc.get(s)[candidateId].p - s.y.d) ** 2; a.base += (fc.get(s)[baseId].p - s.y.d) ** 2; days.set(s.c, a); }
-  const ci = bssBootstrap([...days].sort((a, b) => a[0] - b[0]).map(([, v]) => v));
+  const ci = bssBootstrap([...days].sort((a, b) => a[0] - b[0]).map(([c, v]) => ({ c, ...v })));
   const p = S.map((s) => fc.get(s)[candidateId].p), y = S.map((s) => s.y.d);
   const e = S.length ? ece(p, y, PREREG.gates.D1.eceBins) : null, a = S.length ? auc(p, y) : null;
   const g = PREREG.gates.D1;

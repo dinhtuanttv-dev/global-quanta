@@ -6,6 +6,7 @@
 import { universeAt } from "../research/universeAt.js";
 import { rng } from "../structure/ml.js";
 import { ANOM, ANOM_PREREG } from "./anomDefs.js";
+import { movingBlocks } from "./sessions.js";
 import { cleanBars } from "./riskFeatures.js";
 
 const fin = Number.isFinite;
@@ -127,11 +128,13 @@ export function evaluateDays(days, { bootstrap = ANOM_PREREG.bootstrap } = {}) {
   const wf = wilson(fH, fN), wo = wilson(oH, oN);
   const clusters = new Set(days.filter((d) => d.v[0] > 0).map((d) => Math.floor(d.c / g.clusterSessions))).size;
   let ci = null;
-  if (days.length >= bootstrap.block) {
-    const r = rng(bootstrap.seed), vals = [], starts = days.length - bootstrap.block + 1;
+  // T-181: khối bootstrap = `block` PHIÊN liên tiếp (theo chỉ số phiên c), không phải `block` phần tử của mảng: ngày khuyết không làm khối trải rộng hơn.
+  const mb = days.every((d) => Number.isFinite(d.c)) ? movingBlocks(days, bootstrap.block) : null;
+  if (mb) {
+    const r = rng(bootstrap.seed), vals = [], starts = mb.starts;
     for (let k = 0; k < bootstrap.reps; k++) {
       const acc = [0, 0, 0, 0]; let got = 0;
-      while (got < days.length) { const st = Math.floor(r() * starts); for (let i = st; i < st + bootstrap.block && got < days.length; i++, got++) for (let j = 0; j < 4; j++) acc[j] += days[i].v[j]; }
+      while (got < days.length) { const st = Math.floor(r() * starts); const end = mb.end(st); for (let i = st; i < end && got < days.length; i++, got++) for (let j = 0; j < 4; j++) acc[j] += days[i].v[j]; }
       if (acc[0] && acc[2] && acc[3]) vals.push((acc[1] / acc[0]) / (acc[3] / acc[2]));
     }
     vals.sort((a, b) => a - b);

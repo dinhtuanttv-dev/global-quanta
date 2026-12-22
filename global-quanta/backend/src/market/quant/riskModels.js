@@ -3,6 +3,7 @@
 //   Sụt mạnh: tỷ lệ nền theo chế độ, logistic L2 + isotonic (structure/ml.js).
 //   Độ đo: QLIKE, Diebold–Mariano với Newey–West, Brier skill + KTC bootstrap khối ngày, ECE, AUC, bao phủ conformal.
 import { auc, ece, fitIsotonic, fitLogistic, applyIsotonic, rng } from "../structure/ml.js";
+import { movingBlocks } from "./sessions.js";
 import { HAR_FEATURES, FEATURES, PREREG, RISK, WALK } from "./riskDefs.js";
 
 const fin = Number.isFinite;
@@ -127,26 +128,29 @@ export function normCdf(z) {
 }
 
 /** Phương sai dài hạn của chuỗi d, độ trễ L: nhân Bartlett (Newey–West) hoặc chữ nhật (Diebold–Mariano 1995, có thể ≤ 0). */
-export function longRunVar(d, L, kernel = "bartlett") {
+export function longRunVar(d, L, kernel = "bartlett", cs = null) {
   const n = d.length, m = d.reduce((a, b) => a + b, 0) / n;
-  const g = (k) => { let s = 0; for (let t = k; t < n; t++) s += (d[t] - m) * (d[t - k] - m); return s / n; };
+  // T-181: có `cs` (chỉ số phiên của từng phần tử) thì tự hiệp phương sai độ trễ k tính trên các CẶP cách nhau đúng k PHIÊN (ngày khuyết không bị nén
+  // lại). Không khuyết ngày: trùng khít công thức theo vị trí.
+  const at = cs ? new Map(cs.map((c, i) => [c, d[i]])) : null;
+  const g = (k) => { let s = 0; if (at) { for (let t = 0; t < n; t++) { const u = at.get(cs[t] - k); if (u !== undefined) s += (d[t] - m) * (u - m); } return s / n; } for (let t = k; t < n; t++) s += (d[t] - m) * (d[t - k] - m); return s / n; };
   let v = g(0);
   for (let k = 1; k <= Math.min(L, n - 1); k++) v += 2 * (kernel === "rect" ? 1 : 1 - k / (L + 1)) * g(k);
   return v;
 }
-export const neweyWest = (d, L) => Math.max(longRunVar(d, L, "bartlett"), 0);
+export const neweyWest = (d, L, cs = null) => Math.max(longRunVar(d, L, "bartlett", cs), 0);
 
 /**
  * Diebold–Mariano một phía, H1: E[d] < 0 (ứng viên lỗ thấp hơn). d = chuỗi chênh lệch lỗ theo ngày.
  * Theo prereg V1: nhân chữ nhật độ trễ dmLag (= kỳ hạn − 1), hiệu chỉnh Harvey–Leybourne–Newbold với h = dmLag + 1;
  * phương sai ≤ 0 -> Newey–West Bartlett nwLag. p = Φ(stat).
  */
-export function dmTest(d, { kernel = PREREG.gates.V1.dmKernel, lag = PREREG.gates.V1.dmLag, hln = PREREG.gates.V1.hln, nwLag = PREREG.gates.V1.nwLag } = {}) {
+export function dmTest(d, { kernel = PREREG.gates.V1.dmKernel, lag = PREREG.gates.V1.dmLag, hln = PREREG.gates.V1.hln, nwLag = PREREG.gates.V1.nwLag, cs = null } = {}) {
   const n = d.length;
   if (n < 3) return { n, mean: null, stat: null, p: null, kernel: null };
   const mean = d.reduce((a, b) => a + b, 0) / n;
-  let lrv = longRunVar(d, lag, kernel), used = kernel;
-  if (!(lrv > 0)) { lrv = neweyWest(d, nwLag); used = "bartlett"; }
+  let lrv = longRunVar(d, lag, kernel, cs), used = kernel;
+  if (!(lrv > 0)) { lrv = neweyWest(d, nwLag, cs); used = "bartlett"; }
   if (!(lrv > 0)) return { n, mean, stat: null, p: mean < 0 ? 0 : 1, kernel: used };
   const h = lag + 1, k = hln ? Math.sqrt(Math.max(0, (n + 1 - 2 * h + (h * (h - 1)) / n) / n)) : 1;
   const stat = (mean / Math.sqrt(lrv / n)) * k;
@@ -159,11 +163,13 @@ export function dmTest(d, { kernel = PREREG.gates.V1.dmKernel, lag = PREREG.gate
  */
 export function bssBootstrap(byDay, { block = PREREG.bootstrap.block, reps = PREREG.bootstrap.reps, seed = PREREG.bootstrap.seed } = {}) {
   const n = byDay.length;
-  if (n < block) return null;
-  const r = rng(seed), vals = [], starts = n - block + 1;
+  // T-181: có chỉ số phiên `c` ở mọi phần tử thì khối = `block` PHIÊN liên tiếp (không phải `block` phần tử); không có thì như cũ.
+  const mb = byDay.every((x) => Number.isFinite(x.c)) ? movingBlocks(byDay, block) : null;
+  if (!mb && (byDay.every((x) => Number.isFinite(x.c)) || n < block)) return null;
+  const r = rng(seed), vals = [], starts = mb ? mb.starts : n - block + 1;
   for (let k = 0; k < reps; k++) {
     let c = 0, b = 0, got = 0;
-    while (got < n) { const s = Math.floor(r() * starts); for (let i = s; i < s + block && got < n; i++, got++) { c += byDay[i].cand; b += byDay[i].base; } }
+    while (got < n) { const s = Math.floor(r() * starts), end = mb ? mb.end(s) : s + block; for (let i = s; i < end && got < n; i++, got++) { c += byDay[i].cand; b += byDay[i].base; } }
     if (b > 0) vals.push(1 - c / b);
   }
   vals.sort((a, b) => a - b);
