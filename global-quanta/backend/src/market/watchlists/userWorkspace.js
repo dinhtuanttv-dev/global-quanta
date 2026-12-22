@@ -139,7 +139,7 @@ export function sanitizeStudies(x) {
   const out = [];
   for (const o of x) {
     if (out.length >= 6) break;
-    if (!o || typeof o !== "object" || !STUDY_IDS.includes(o.id) || out.some((s) => s.id === o.id) || !Object.hasOwn(STUDY_PERIOD, o.type)) continue;
+    if (!o || typeof o !== "object" || !STUDY_IDS.includes(o.id) || out.some((s) => s.id === o.id) || typeof o.type !== "string" || !Object.hasOwn(STUDY_PERIOD, o.type)) continue;
     const [lo, hi] = STUDY_PERIOD[o.type];
     const p = typeof o.period === "number" && Number.isFinite(o.period) ? o.period : STUDY_DEF[o.type];
     const s = { id: o.id, type: o.type, period: Math.round(Math.min(hi, Math.max(lo, p))), color: typeof o.color === "string" && /^#[0-9a-fA-F]{6}$/.test(o.color) ? o.color : STUDY_COLORS[out.length % STUDY_COLORS.length] };

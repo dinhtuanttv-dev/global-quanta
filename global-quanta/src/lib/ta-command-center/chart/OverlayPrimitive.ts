@@ -194,7 +194,8 @@ export class Renderer implements IPrimitivePaneRenderer {
       const y = y0 + (it.dy ?? 0);
       ctx.font = `500 ${NOTE_FONT_PX}px 'IBM Plex Sans', system-ui, sans-serif`;
       const w = ctx.measureText(it.text).width;
-      // T-148: căn giữa (kẹp trong khung để không tràn mép).
+      // T-148: căn giữa (kẹp trong khung để không tràn mép). T-151: mô hình đã kéo hẳn ra ngoài vùng nhìn -> không vẽ (trước đây bị ghim ở mép).
+      if (it.align === "center" && (x0 + w / 2 < 0 || x0 - w / 2 > W)) { ctx.font = FONT; return; }
       const x = it.align === "center" ? Math.max(4, Math.min(W - w - 4, x0 - w / 2)) : x0;
       dash([]); ctx.fillStyle = "rgba(10,14,23,0.78)";
       ctx.fillRect(x - 4, y - NOTE_FONT_PX - 1, w + 8, NOTE_FONT_PX + 6);

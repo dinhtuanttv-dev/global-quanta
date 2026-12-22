@@ -377,6 +377,12 @@ export class TVChartManager {
     if (layer) this.styleTouched = true;
     this.restyle();
   }
+  /** T-151: đổi màu gốc của một series bản thêm — cập nhật cả màu mặc định đã ghi nhớ để restyle không trả về màu cũ. */
+  private setBaseColor(s: ISeriesApi<"Line">, color: string): void {
+    const d = this.styleDefaults.get(s);
+    if (d) d.color = color;
+    if ((s.options() as { color: string }).color !== color && (!d || !this.styleTouched)) s.applyOptions({ color });
+  }
   private restyle(): void {
     if (!this.styleTouched) return;
     for (const [key, s] of this.styledSeries()) {
@@ -567,7 +573,7 @@ export class TVChartManager {
           // T-150 (C6): `dots` = chỉ chấm tại điểm có giá trị (Fractals), không nối đường. Không truyền -> y như trước.
           ...(l.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 3 } : {}) }, 0);
         this.overlayLines.set(k, s);
-      }
+      } else if (isStudyId(group)) this.setBaseColor(s, l.color);
       s.setData(this.currentBars.map((b, i) => (l.values[i] == null ? { time: toTime(b.date) } : { time: toTime(b.date), value: l.values[i] as number })));
     }
     this.restyle();
@@ -622,6 +628,10 @@ export class TVChartManager {
       cur = { series, band };
       this.osc.set(kind, cur);
       this.layoutPanes();
+      this.restyle();
+    } else if (isStudyId(kind)) {
+      // T-151: bản thêm đổi màu -> áp lên series đang có (trước đây giữ màu lúc tạo tới khi tải lại).
+      spec.lines.forEach((l, j) => { if (cur!.series[j]) this.setBaseColor(cur!.series[j], l.color); });
       this.restyle();
     }
     const idx = spec.dates.map((d, i) => [d, i] as const).filter(([d]) => this.currentDates.has(d));

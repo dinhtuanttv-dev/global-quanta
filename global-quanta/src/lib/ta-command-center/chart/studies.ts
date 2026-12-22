@@ -130,11 +130,12 @@ export function studyLabel(s: Study): string {
 }
 
 export const ANCHOR_NAME: Record<StudyAnchor, string> = { auto: "Tự động", D: "Phiên", W: "Tuần", M: "Tháng", Y: "Năm" };
-/** Neo "Tự động" theo khung (như TradingView): VWAP — trong ngày: phiên, D: tuần, W: tháng, M: năm; Pivot — trong ngày: phiên, D: tháng, W/M: năm. */
+/** Neo "Tự động" theo khung. Pivot — như Pivot Points Standard của TradingView: ≤ 15 phút: phiên, 1H: tuần, D: tháng, W/M: năm.
+ *  VWAP — quy ước của dự án (VWAP TradingView mặc định neo Phiên, vô nghĩa trên khung ngày): trong ngày: phiên, D: tuần, W: tháng, M: năm. */
 export function resolveAnchor(s: Study, tf: Timeframe): Anchor {
   if (s.anchor && s.anchor !== "auto") return s.anchor;
+  if (s.type === "pivot") return isIntradayTf(tf) ? (tf === "1H" ? "W" : "D") : tf === "D" ? "M" : "Y";
   if (isIntradayTf(tf)) return "D";
-  if (s.type === "pivot") return tf === "D" ? "M" : "Y";
   return tf === "D" ? "W" : tf === "W" ? "M" : "Y";
 }
 export interface StudySeries { lines: { id: string; values: (number | null)[]; style?: "dashed" | "dots"; color?: string }[]; levels?: number[]; band?: [number, number]; format?: "price" | "volume" }
@@ -160,7 +161,7 @@ export function computeStudy(s: Study, bars: OhlcvBar[], tf: Timeframe = "D"): S
     case "pivot": { const r = pivotStandard(bars, resolveAnchor(s, tf));
       return { lines: (["r3", "r2", "r1", "p", "s1", "s2", "s3"] as const).map((k) => ({ id: k, values: r[k], style: k === "p" ? undefined : "dashed" as const, color: k === "p" ? undefined : k.startsWith("r") ? "#F23645" : "#089981" })) }; }
     case "linreg": return { lines: [{ id: "line", values: linreg(bars, s.period) }] };
-    case "fractals": { const r = fractals(bars, s.period); return { lines: [{ id: "up", values: r.up, style: "dots", color: "#F23645" }, { id: "down", values: r.down, style: "dots", color: "#089981" }] }; }
+    case "fractals": { const r = fractals(bars, s.period); return { lines: [{ id: "up", values: r.up, style: "dots" }, { id: "down", values: r.down, style: "dots", color: "#089981" }] }; }
   }
 }
 

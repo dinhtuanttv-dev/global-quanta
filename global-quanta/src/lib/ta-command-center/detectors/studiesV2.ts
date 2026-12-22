@@ -11,14 +11,15 @@ import { atr } from "./extraIndicators";
 type S = (number | null)[];
 const nul = (n: number): S => new Array(n).fill(null);
 
-/** EMA trên chuỗi có null ở đầu (null tới khi đủ `n` giá trị liên tiếp, khởi tạo SMA). */
+/** EMA trên chuỗi có null ở đầu (null tới khi đủ `n` giá trị liên tiếp, khởi tạo SMA). Gặp null giữa chuỗi: dừng tại đó
+ *  (các giá trị TRƯỚC giữ nguyên, sau đó null) — không để một nến lỗi xoá cả lịch sử. */
 function emaOf(xs: S, n: number): S {
   const out = nul(xs.length);
   const start = xs.findIndex((v) => v != null);
   if (start < 0) return out;
-  const seg = xs.slice(start);
-  if (seg.some((v) => v == null)) return out;
-  const e = ema(seg as number[], n);
+  let end = xs.indexOf(null, start);
+  if (end < 0) end = xs.length;
+  const e = ema(xs.slice(start, end) as number[], n);
   e.forEach((v, i) => { out[start + i] = v; });
   return out;
 }
@@ -45,7 +46,8 @@ export function donchian(bars: OhlcvBar[], n = 20) {
 export type Anchor = "D" | "W" | "M" | "Y";
 /** Khoá kỳ của một nến (ngày "YYYY-MM-DD" hoặc ISO có giờ): ngày / tuần (thứ Hai) / tháng / năm. */
 export function periodKey(date: string, a: Anchor): string {
-  const d = date.slice(0, 10);
+  // Chuỗi có múi giờ (VD "…T02:15:00Z") -> quy về ngày giờ VN (UTC+7) trước khi cắt; chuỗi không múi giờ đã là giờ VN.
+  const d = date.length > 10 && /(Z|[+-]\d\d:?\d\d)$/.test(date) ? new Date(Date.parse(date) + 7 * 3_600_000).toISOString().slice(0, 10) : date.slice(0, 10);
   if (a === "D") return d;
   if (a === "M") return d.slice(0, 7);
   if (a === "Y") return d.slice(0, 4);
@@ -96,7 +98,8 @@ export function accDist(bars: OhlcvBar[]): number[] {
 }
 
 /** Pivot chuẩn (Floor) từ H / L / C của KỲ TRƯỚC: P = (H+L+C)/3; R1 = 2P−L; S1 = 2P−H; R2 = P+(H−L); S2 = P−(H−L); R3 = H+2(P−L); S3 = L−2(H−P).
- *  Kỳ đầu tiên (chưa có kỳ trước) -> null; nến đầu mỗi kỳ để null để đường bậc thang không nối dọc giữa hai kỳ. */
+ *  Kỳ đầu tiên (chưa có kỳ trước) -> null. Để đường bậc thang không nối dọc giữa hai kỳ: nến CUỐI của một kỳ có ≥ 2 nến để null
+ *  (chỉ xét ngày của nến sau, không dùng giá tương lai). Kỳ một nến (VD neo Phiên trên khung ngày) vẫn có giá trị ở mọi nến. */
 export function pivotStandard(bars: OhlcvBar[], a: Anchor) {
   const keys = ["p", "r1", "r2", "r3", "s1", "s2", "s3"] as const;
   const out = Object.fromEntries(keys.map((k) => [k, nul(bars.length)])) as Record<(typeof keys)[number], S>;
@@ -111,19 +114,24 @@ export function pivotStandard(bars: OhlcvBar[], a: Anchor) {
       }
       key = k; cur = { h: b.high, l: b.low, c: b.close };
     } else if (cur) { cur.h = Math.max(cur.h, b.high); cur.l = Math.min(cur.l, b.low); cur.c = b.close; }
-    if (lv && !first) for (const x of keys) out[x][i] = lv[x];
+    if (lv) for (const x of keys) out[x][i] = lv[x];
   });
+  for (let i = 1; i < bars.length - 1; i++) {
+    const k = periodKey(bars[i].date, a);
+    if (k !== periodKey(bars[i + 1].date, a) && k === periodKey(bars[i - 1].date, a)) for (const x of keys) out[x][i] = null;
+  }
   return out;
 }
 
 /** Hồi quy tuyến tính (TradingView ta.linreg(close, n, 0) = LSMA): giá trị đường bình phương nhỏ nhất của n nến tại nến cuối. */
 export function linreg(bars: OhlcvBar[], n = 25): S {
   const out = nul(bars.length), sx = ((n - 1) * n) / 2, sxx = ((n - 1) * n * (2 * n - 1)) / 6, den = n * sxx - sx * sx;
-  for (let i = n - 1; i < bars.length; i++) {
-    let sy = 0, sxy = 0;
-    for (let j = 0; j < n; j++) { const y = bars[i - n + 1 + j].close; sy += y; sxy += j * y; }
-    const b = (n * sxy - sx * sy) / den, a = (sy - b * sx) / n;
-    out[i] = a + b * (n - 1);
+  // Tổng trượt O(n): khi cửa sổ dịch 1 nến, Σy mới = Σy − y_ra + y_vào; Σjy mới = Σjy − (Σy cũ − y_ra) + (n−1)·y_vào.
+  let sy = 0, sxy = 0;
+  for (let i = 0; i < bars.length; i++) {
+    const y = bars[i].close;
+    if (i < n) { sy += y; sxy += i * y; } else { const yo = bars[i - n].close; sxy = sxy - (sy - yo) + (n - 1) * y; sy = sy - yo + y; }
+    if (i >= n - 1) { const b = (n * sxy - sx * sy) / den, a = (sy - b * sx) / n; out[i] = a + b * (n - 1); }
   }
   return out;
 }

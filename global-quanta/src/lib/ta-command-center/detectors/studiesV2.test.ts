@@ -43,6 +43,8 @@ describe("VWAP neo kỳ", () => {
     expect(vwapAnchored(b, "D")).toEqual([10, 13, 19]);
     expect(periodKey("2026-01-11", "W")).toBe("2026-01-05");
     expect(periodKey("2026-01-12T10:15:00", "D")).toBe("2026-01-12");
+    expect(periodKey("2026-01-11T18:30:00Z", "D")).toBe("2026-01-12"); // 01:30 sáng 12/01 giờ VN
+    expect(periodKey("2026-01-12T09:15:00+07:00", "D")).toBe("2026-01-12");
   });
   it("kỳ không có khối lượng -> null", () => {
     expect(vwapAnchored([bar(day(0), 0, 2, 1, 1, 0)], "D")).toEqual([null]);
@@ -98,7 +100,7 @@ describe("Pivot chuẩn", () => {
     const b = [bar("2026-01-30", 0, 110, 95, 98), bar("2026-01-31", 0, 105, 90, 100), bar("2026-02-02", 0, 101, 99, 100), bar("2026-02-03", 0, 101, 99, 100)];
     const p = pivotStandard(b, "M");
     expect([p.p[3], p.r1[3], p.s1[3], p.r2[3], p.s2[3], p.r3[3], p.s3[3]]).toEqual([100, 110, 90, 120, 80, 130, 70]);
-    expect([p.p[0], p.p[1], p.p[2]]).toEqual([null, null, null]); // kỳ đầu + nến đầu kỳ mới để trống
+    expect([p.p[0], p.p[1], p.p[2]]).toEqual([null, null, 100]); // kỳ đầu chưa có kỳ trước -> trống; kỳ mới có giá trị ngay nến đầu
   });
 });
 

@@ -39,3 +39,7 @@ test("T-150 (C6): loại mới + neo kỳ giống hệt sanitizeStudies phía gi
     { id: "st4", type: "fractals", period: 5, color: "#8BC34A" },
   ]);
 });
+
+test("T-151: type không phải chuỗi (VD mảng ['roc'] — Object.hasOwn ép thành 'roc') bị bỏ", () => {
+  assert.deepEqual(sanitizeStudies([{ id: "st1", type: ["roc"], period: 9 }]), []);
+});

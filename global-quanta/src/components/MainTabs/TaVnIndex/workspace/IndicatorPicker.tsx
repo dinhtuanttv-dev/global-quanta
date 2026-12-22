@@ -176,7 +176,7 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
                 ? <div className="mt-2"><IndicatorSettingsForm {...settings} initial={cur.settings} only /></div>
                 : <p className="ws-picker-desc mt-2">Chỉ báo này không có tham số chỉnh được.</p>}
               {studies && STUDY_OF_LAYER[cur.key] && <div className="mt-3"><StudyForm type={STUDY_OF_LAYER[cur.key]!} list={studies.list} onChange={studies.onChange} /></div>}
-            </> : selV2 && studies ? <>
+            </> : selV2 && studies && v2 ? <>
               <p className="ws-picker-title">{V2_INFO[selV2].name}</p>
               <p className="ws-picker-desc">{V2_INFO[selV2].desc}. Thêm bằng nút “Thêm bản”; mỗi bản có tham số và màu riêng (tối đa 6 bản cả biểu đồ).</p>
               <div className="mt-3"><StudyForm type={selV2} list={studies.list} onChange={studies.onChange} /></div>

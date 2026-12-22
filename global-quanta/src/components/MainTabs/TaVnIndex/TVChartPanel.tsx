@@ -908,13 +908,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // T-149: nhãn Cao / Thấp vùng đang nhìn (cờ taChartExtras; tắt khi chưa từng bật = không gọi gì).
   useEffect(() => { tvApi?.setHighLowLabels(taChartExtrasOn); }, [tvApi, taChartExtrasOn]);
   const studyData = useMemo(() => studies.map((s) => ({ s, d: computeStudy(s, currentBars, timeframe) })), [studies, currentBars, timeframe]);
-  const drawnStudies = useRef<Set<StudyId>>(new Set());
+  const drawnStudies = useRef<Map<StudyId, string>>(new Map());
   useEffect(() => {
     if (!tvApi) return;
     const dates = currentBars.map((b) => b.date);
-    const now = new Set<StudyId>();
+    const now = new Map<StudyId, string>();
     for (const { s, d } of studyData) {
-      now.add(s.id);
+      now.set(s.id, s.type);
+      // T-151: cùng khoá nhưng đổi loại (VD đồng bộ bố cục từ tab khác: ROC -> Aroon) -> gỡ pane / đường cũ để dựng lại đúng số đường, mức, định dạng.
+      const was = drawnStudies.current.get(s.id);
+      if (was && was !== s.type) { tvApi.setOscPane(s.id, null); tvApi.setOverlayLines(s.id, null); }
       if (isPaneStudy(s.type)) {
         tvApi.setOscPane(s.id, { dates, lines: d.lines.map((l, j) => ({ values: l.values, color: l.color ?? (j === 0 ? s.color : "#FF6D00") })),
           levels: d.levels?.map((price) => ({ price })), band: d.band ? { lo: d.band[0], hi: d.band[1], color: "rgba(126,87,194,0.08)" } : undefined, format: s.type === "atr" ? "price" : d.format });
@@ -922,7 +925,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         tvApi.setOverlayLines(s.id, d.lines.map((l) => ({ id: l.id, color: l.color ?? s.color, dashed: (s.type === "bb" && l.id === "mid") || l.style === "dashed", dots: l.style === "dots", values: l.values })));
       }
     }
-    for (const id of drawnStudies.current) if (!now.has(id)) { tvApi.setOscPane(id, null); tvApi.setOverlayLines(id, null); }
+    for (const id of drawnStudies.current.keys()) if (!now.has(id)) { tvApi.setOscPane(id, null); tvApi.setOverlayLines(id, null); }
     // Bản đổi loại (pane <-> lớp phủ) dưới cùng khoá: gỡ phần cũ.
     for (const { s } of studyData) { if (isPaneStudy(s.type)) tvApi.setOverlayLines(s.id, null); else tvApi.setOscPane(s.id, null); }
     drawnStudies.current = now;

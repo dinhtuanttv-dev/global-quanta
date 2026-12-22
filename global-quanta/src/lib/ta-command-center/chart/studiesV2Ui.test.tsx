@@ -47,7 +47,7 @@ describe("studies — 10 loại C6", () => {
   it("neo Tự động theo khung như TradingView", () => {
     const v = st({ type: "vwap", anchor: "auto" }), p = st({ type: "pivot", anchor: "auto" });
     expect([resolveAnchor(v, "15m"), resolveAnchor(v, "D"), resolveAnchor(v, "W"), resolveAnchor(v, "M")]).toEqual(["D", "W", "M", "Y"]);
-    expect([resolveAnchor(p, "1H"), resolveAnchor(p, "D"), resolveAnchor(p, "W")]).toEqual(["D", "M", "Y"]);
+    expect([resolveAnchor(p, "1H"), resolveAnchor(p, "D"), resolveAnchor(p, "W")]).toEqual(["W", "M", "Y"]);
     expect(resolveAnchor(st({ type: "vwap", anchor: "M" }), "15m")).toBe("M");
   });
   it("computeStudy gọi đúng hàm studiesV2 với tham số của bản", () => {
