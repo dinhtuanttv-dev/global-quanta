@@ -6,7 +6,7 @@ import type {
 } from "lightweight-charts-v5";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { chartTime } from "./time";
-import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
+import { EMPTY_SCENE, NOTE_FONT_PX, fitLabelRight, placeLabels, rgba as rgbaOf, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
 import { futureDates } from "./futureDates";
 
@@ -59,7 +59,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       for (const it of o.scene.items) this.drawItem(ctx, it, W, H, addLabel);
       const placed = placeLabels(labels, W, H, o.scene.labelBudget);
       // SC2: số nhãn trong khung bị lược do ngân sách -> giao diện báo "+n nhãn ẩn" (không im lặng bỏ nhãn).
-      const inView = labels.filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= W && c.y <= H).length;
+      const inView = labels.map((c) => fitLabelRight(c, W)).filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= W && c.y <= H).length;
       o.onRendered?.(placed.length, o.scene.items.length, o.probe(), Math.max(0, inView - placed.length));
       for (const l of placed) {
         ctx.fillStyle = "rgba(10,14,23,0.72)";
