@@ -3,11 +3,12 @@
 Ngày: 22/12/2026 · Người viết: Claude (điều phối viên) · Mã việc: T-193 · Trạng thái: **phân tích + đề xuất, chưa sửa mã**.
 Nhãn của mọi kết quả trong tài liệu: **MÔ TẢ**. Không có con số nào ở đây là kết quả kiểm định mới.
 
-## 0. Tóm tắt ba dòng
+## 0. Tóm tắt
 
 1. Bảng là đầu ra của quy tắc **HL-v1 + cấu trúc G2r + lớp bọc U0–U4**. Quy tắc minh bạch, point-in-time, có chốt dữ liệu và nhiều lớp an toàn (thanh khoản, pháp lý, trần ngành, định cỡ theo rủi ro).
 2. **Chưa có bằng chứng lợi thế nhất quán**: K0 ngang thị trường; HL-r2 có lợi thế 2014–2019 (t 2,13) nhưng không lặp lại 2020–05/2023 (t −1,13); sổ theo dõi tiến mới 14 phiên đã chấm (kỳ hạn 5).
-3. Đề xuất: thêm lớp loại trừ / cộng điểm theo sự kiện doanh nghiệp **chỉ qua đăng ký trước**, ưu tiên những gì đã có dữ liệu (niêm yết bổ sung, KQKD nowcast bậc B); hai đề xuất (giao dịch nội bộ, phát hành riêng lẻ) **thiếu nguồn dữ liệu có cấu trúc**; gộp các khối giao diện trùng (chủ dự án đã đồng ý, T-194).
+3. Bổ sung 22/12: (a) **độ rộng thị trường làm trần tỷ trọng** — chưa từng kiểm định cho Elite HL, hai phép thử gần nhất (BR-1, CG-r1) đều KHÔNG ĐẠT, nên chỉ hiển thị + đăng ký BX-r1 (mục 10.4); (b) **một nhãn sức khoẻ cho mỗi mã, ★ cho mã sạch** từ các cảnh báo đã có, chỉ hiển thị (mục 10.5).
+4. Đề xuất: thêm lớp loại trừ / cộng điểm theo sự kiện doanh nghiệp **chỉ qua đăng ký trước**, ưu tiên những gì đã có dữ liệu (niêm yết bổ sung, KQKD nowcast bậc B); hai đề xuất (giao dịch nội bộ, phát hành riêng lẻ) **thiếu nguồn dữ liệu có cấu trúc**; gộp các khối giao diện trùng (chủ dự án đã đồng ý, T-194).
 
 ## 1. Phạm vi và nguồn
 
@@ -327,7 +328,77 @@ flowchart LR
 | Rủi ro | Đăng ký mua không hoàn thành; giao dịch để đỡ giá |
 | Việc KHÔNG làm được | Không làm được bằng dữ liệu hiện có |
 
-### 10.4 Đề xuất khác (từ nhược điểm)
+### 10.4 Độ rộng thị trường làm mức khuyến nghị tăng / giảm tỷ trọng (bổ sung 22/12 theo yêu cầu chủ dự án)
+
+**Hiện trạng trong mã.** Gateway đã tính độ rộng = **% mã có giá trên MA20** (`leadership.js` `breadthAt`), dùng làm một thành phần của chế độ thị trường UP / ACC / WEAK (ví dụ uptrend cần độ rộng > 65, downtrend < 35). Phiên 21/12: độ rộng **24,8**, chế độ "Thị trường yếu", danh mục vẫn đầu tư 96%. Hiện **không có** luật nào đổi tỷ trọng theo độ rộng.
+
+**Bằng chứng đã có trong dự án (nói thẳng):**
+
+| Kiểm định | Thử gì | Kết quả |
+|---|---|---|
+| BR-1 (T-050, đăng ký trước, 2014–2021) | Chỉ nhận tín hiệu mua Pring khi độ rộng 10 phiên tăng | **KHÔNG ĐẠT**: +0,23 / +0,44 %/tháng, p 0,22, t Newey–West âm |
+| CG-r1 (cổng tiền mặt, 05/11/2026) | Giảm tỷ trọng theo xu hướng + VIX, nhắm biến động, độ dốc VIX | **KHÔNG ĐẠT** → giữ 100% |
+| Độ rộng làm cổng tỷ trọng cho Elite HL | — | **Chưa từng kiểm định** |
+
+Vì vậy nhận định "độ rộng phản ánh lợi thế tăng / giảm" hiện **chưa được chứng minh trên dữ liệu của dự án**. Nó có cơ sở suy luận (sụt giảm K0 −46,8%, HL-r2 giai đoạn báo cáo −52,7% đều rơi vào giai đoạn thị trường hẹp), nên đáng một kiểm định riêng, nhắm vào **giảm sụt giảm** chứ không phải tăng lợi suất.
+
+```mermaid
+flowchart TD
+  B["Độ rộng = % mã > MA20 (phiên D, point-in-time)"] --> T{"Nấc độ rộng (ngưỡng ghi trước, không chỉnh theo dữ liệu)"}
+  T -- "&lt; 25 · rất hẹp" --> R1["Khuyến nghị: không mua mới,<br/>trần đầu tư 50%"]
+  T -- "25–40 · hẹp" --> R2["Khuyến nghị: trần đầu tư 70%"]
+  T -- "40–65 · trung tính" --> R3["Giữ nguyên G2r (100%)"]
+  T -- "&gt; 65 · rộng" --> R4["Giữ nguyên G2r; cho phép mua bù đủ ô"]
+  R1 & R2 --> NOTE["Giai đoạn 1: CHỈ HIỂN THỊ (chip khuyến nghị cạnh tiền mặt)<br/>Giai đoạn 2: chỉ đổi lệnh nếu BX-r1 ĐẠT"]
+```
+
+| Mục | Nội dung |
+|---|---|
+| Đề xuất | **BX-r1**: trần tỷ trọng đầu tư theo nấc độ rộng (bảng trên), chỉ áp vào chiều MUA (không bán ép mã đang giữ, đúng tinh thần bán chậm của G2r); hiển thị ngay dạng chip "Độ rộng 24,8 · khuyến nghị trần 50% (chưa kiểm định)" |
+| Thước đo | Đăng ký trước, cùng tiêu chí CG-r1: sụt giảm lớn nhất cải thiện ≥ 5 điểm %, lợi suất năm mất ≤ 1 điểm %, bootstrap khối; dữ liệu bảng tín hiệu dựng lại 2014–2019 (bộ HL-r2), một lần chạy |
+| Mức bằng chứng | SUY LUẬN (BR-1 và CG-r1 là hai phép thử gần nhất, đều KHÔNG ĐẠT; chưa ai thử độ rộng làm trần tỷ trọng) |
+| Chi phí | 0 lượt AI; chip hiển thị 1 PR nhỏ; prereg + 1 lần chạy |
+| Rủi ro | Đếm hai lần (độ rộng đã nằm trong chế độ thị trường của LS-v1); đáy thị trường thường xảy ra lúc độ rộng thấp nhất → giảm tỷ trọng đúng lúc sắp hồi; thêm một phép thử trên 2014–2019 |
+| Việc KHÔNG làm được | Không đổi lệnh trước khi BX-r1 ĐẠT; không chỉnh ngưỡng bằng dữ liệu từ 2025 |
+
+### 10.5 Nhãn cổ phiếu có vấn đề và sao cho cổ phiếu sạch (bổ sung 22/12)
+
+**Hiện trạng.** Các cảnh báo đã có nhưng **nằm rải rác** ở nhiều nơi, mỗi nơi một kiểu hiển thị:
+
+| Nguồn đã có | Ví dụ cảnh báo | Mức |
+|---|---|---|
+| Pháp lý U3 (VNDirect) | Diện cảnh báo / kiểm soát / hạn chế / huỷ niêm yết | đỏ |
+| | Không đủ điều kiện ký quỹ, nhắc nhở công bố thông tin | vàng |
+| Hồ sơ 360° PFA-v1 | Lỗ 4 quý, Piotroski thấp, Beneish M, Altman vùng rủi ro, dồn tích cao, có lãi nhưng CFO âm, sắp GDKHQ cổ tức cổ phiếu | vàng |
+| Pha loãng PX-v0 | Đợt ≥ 10% sắp / vừa GDKHQ | vàng |
+| Thanh khoản LQ-v1 | Bậc thấp (khó thoát lệnh) | vàng |
+| Dữ liệu | Thiếu LS-v1 của mã, ngành Tụt hậu chờ xác nhận | xám |
+| Đề xuất mới | Cung mới sắp giao dịch (B-02), nội bộ bán lớn (B-05) | vàng |
+
+**Đề xuất: một nhãn sức khoẻ duy nhất cho mỗi mã** (danh mục, hàng chờ, sơ đồ chu trình, Hồ sơ 360°):
+
+```mermaid
+flowchart TD
+  M["Mã"] --> C{"Đủ dữ liệu để kiểm?<br/>(có PFA, có sự kiện DN, có thanh khoản)"}
+  C -- "không" --> U["⬜ Chưa đủ dữ liệu<br/>(KHÔNG được sao)"]
+  C -- "có" --> RED{"Có cảnh báo đỏ?<br/>(pháp lý đỏ)"}
+  RED -- "có" --> R["🔴 Có vấn đề nghiêm trọng<br/>+ danh sách lý do"]
+  RED -- "không" --> Y{"Có cảnh báo vàng?"}
+  Y -- "có (1–2)" --> W1["🟡 Cần lưu ý + lý do"]
+  Y -- "có (≥ 3)" --> W2["🟠 Nhiều vấn đề + lý do"]
+  Y -- "không" --> S["★ Sạch (theo các phép kiểm đang có)"]
+```
+
+| Mục | Nội dung |
+|---|---|
+| Đề xuất | Hàm thuần gom mọi cảnh báo đã có thành một nhãn: ⬜ chưa đủ dữ liệu · 🔴 nghiêm trọng · 🟠 nhiều vấn đề · 🟡 cần lưu ý · **★ sạch**. Nhãn kèm danh sách lý do (bấm xem) và mốc dữ liệu. Sau công tắc, mặc định bật theo thói quen hiển thị của dự án nhưng **chỉ hiển thị** |
+| Thước đo | Độ phủ: % mã có đủ dữ liệu để được xét; số mã mỗi nhãn mỗi phiên (ghi sổ để sau này kiểm định); 0 thay đổi danh mục (test) |
+| Mức bằng chứng | SUY LUẬN cho giá trị của nhãn; các thành phần riêng đã có (PFA-v1, U3, PX-v0, LQ-v1). Lưu ý: PX-r1 cho thấy pha loãng **không** kém có ý nghĩa, nên trong nhãn nó chỉ là "lưu ý", không phải "vấn đề" |
+| Chi phí | 0 lượt AI; 1–2 PR giao diện + 1 hàm thuần có test; không đổi Gateway nếu ghép ở frontend từ các API đã có |
+| Rủi ro | Người dùng hiểu "★" là **khuyến nghị mua** → phải ghi rõ "sạch theo các phép kiểm hiện có, không phải khuyến nghị"; thiếu dữ liệu bị hiểu là sạch → nhãn ⬜ riêng; quá nhiều mã 🟡 làm nhãn mất tác dụng → đếm thử trước khi chốt ngưỡng |
+| Việc KHÔNG làm được | Không dùng nhãn để loại / chọn mã khi chưa có kiểm định (FA-r1 hoặc prereg mới); không chứng minh "sạch" = sinh lời tốt hơn |
+
+### 10.6 Đề xuất khác (từ nhược điểm)
 
 | Mã | Đề xuất | Bằng chứng | Ghi chú |
 |---|---|---|---|
@@ -340,8 +411,9 @@ flowchart LR
 ```mermaid
 flowchart LR
   P0["T-194 gộp giao diện trùng<br/>(đã đồng ý, chờ Vercel)"] --> P1["D2 đo xoay vòng U0/U2<br/>(0 đồng)"]
-  P1 --> P2["X1 cờ cung mới (hiển thị)"]
-  P2 --> P3["Prereg chung: D1 + K1 + X1"]
+  P1 --> PS["10.5 nhãn sức khoẻ + ★ sạch<br/>(chỉ hiển thị)"]
+  PS --> P2["X1 cờ cung mới + chip độ rộng<br/>(hiển thị)"]
+  P2 --> P3["Prereg chung: D1 + K1 + X1 + BX-r1 (độ rộng)<br/>một bản, đếm đủ số phép thử"]
   P3 --> P4["Chạy một lần trên bộ phát triển"]
   P0 -.-> P5["Tìm nguồn giao dịch nội bộ / phát hành riêng lẻ<br/>(X3, X4, K2) — hỏi chủ dự án nếu tốn phí"]
 ```
@@ -351,4 +423,6 @@ flowchart LR
 - Không chạy mô phỏng nào; các số K0, HL-r2, PZ-r1, PX-r1 lấy từ mã và báo cáo đã có.
 - Phễu và thành phần danh mục chỉ của một phiên (21/12/2026); không suy rộng cho các phiên khác.
 - Chưa kiểm VNDirect hoặc nguồn công khai nào có dữ liệu giao dịch nội bộ có cấu trúc (X4, K2) và phát hành riêng lẻ (X3).
+- Chưa đếm số mã mỗi nhãn sức khoẻ (mục 10.5) trên dữ liệu thật; ngưỡng 🟡/🟠 cần đếm thử trước khi chốt.
+- Nấc độ rộng (25 / 40 / 65) trong mục 10.4 là đề xuất ghi trước, chưa đối chiếu dữ liệu; chọn lại ngưỡng phải làm trước khi nhìn kết quả BX-r1.
 - GPT và Antigravity hết hạn mức (tới khoảng 27/12), nên tài liệu này chưa có bên thứ hai rà soát.

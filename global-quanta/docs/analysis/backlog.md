@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-22
 Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md); gq-analyst tiếp quản từ lần cập nhật sau
-Ưu tiên: rẻ và đo được trước (D2), rồi lớp đã có dữ liệu (X1, K1), gộp vào một đăng ký trước; các mục thiếu nguồn dữ liệu xếp cuối.
+Ưu tiên: rẻ và đo được trước (B-01), rồi lớp chỉ hiển thị từ dữ liệu đã có (B-08 nhãn ★, B-02 cung mới), rồi một đăng ký trước chung (B-07 độ rộng, B-03 phiếu); các mục thiếu nguồn dữ liệu xếp cuối.
 
 ## B-01 | Đo xoay vòng và phí thật của nhịp nửa tuần + mua bù (U0/U2) từ sổ đã khoá | SUY LUẬN | Chi phí: 0 đồng; 1 PR nhỏ
 - Đề xuất: tính xoay vòng/năm và phí ước tính của danh mục Elite HL v1.1 từ các ảnh chụp đã khoá, so với K0 (6,9 lần/năm)
@@ -13,12 +13,30 @@ Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-din
 - Trạng thái: Mở
 - Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
 
+## B-08 | Nhãn sức khoẻ cho mỗi mã: 🔴 / 🟠 / 🟡 / ⬜ chưa đủ dữ liệu / ★ sạch | SUY LUẬN | Chi phí: 0 đồng; 1–2 PR giao diện + hàm thuần
+- Đề xuất: gom cảnh báo đã có (pháp lý U3, PFA-v1, pha loãng PX-v0, thanh khoản LQ-v1, thiếu dữ liệu) thành một nhãn, bấm xem lý do; chỉ hiển thị
+- Thước đo: độ phủ (% mã đủ dữ liệu để xét), số mã mỗi nhãn mỗi phiên, 0 thay đổi danh mục
+- Bằng chứng: các thành phần đã chạy trên Gateway; giá trị của nhãn chưa đo; PX-r1 cho thấy pha loãng không kém có ý nghĩa nên chỉ là "lưu ý"
+- Rủi ro: hiểu nhầm ★ là khuyến nghị mua; thiếu dữ liệu bị coi là sạch (cần nhãn ⬜ riêng)
+- Việc KHÔNG làm được: không dùng nhãn để chọn / loại mã khi chưa kiểm định
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
 ## B-02 | Cờ "cung cổ phiếu mới sắp giao dịch" (niêm yết bổ sung) trong bảng và hàng chờ | SUY LUẬN | Chi phí: 0 đồng; 1 PR hiển thị + prereg
 - Đề xuất: gắn cờ mã có niêm yết bổ sung (CE-v1 ADD_LISTING / PX-v0 ước tính) trong N phiên tới; chỉ cảnh báo cho tới khi kiểm định
 - Thước đo: lợi suất vượt 20 phiên của lệnh mua có cờ so với không cờ; chưa đo
 - Bằng chứng: PX-r1 (pha loãng sau GDKHQ) không đạt; cửa sổ quanh ngày niêm yết bổ sung chưa đo riêng
 - Rủi ro: thêm phép thử chồng với PX-r1; ngày ước tính có sai số
 - Việc KHÔNG làm được: không biết phần cổ phiếu mới thật sự bị bán
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+## B-07 | BX-r1: trần tỷ trọng đầu tư theo độ rộng thị trường (% mã > MA20) | SUY LUẬN | Chi phí: 0 đồng; chip hiển thị + prereg + 1 lần chạy
+- Đề xuất: nấc độ rộng ghi trước (< 25 → trần 50%, 25–40 → 70%, ≥ 40 → 100%), chỉ áp chiều mua; trước kiểm định chỉ hiện chip khuyến nghị
+- Thước đo: tiêu chí như CG-r1 — sụt giảm cải thiện ≥ 5 điểm %, lợi suất mất ≤ 1 điểm %, bootstrap khối; bộ 2014–2019
+- Bằng chứng: BR-1 (lọc độ rộng tín hiệu Pring) và CG-r1 (cổng tiền mặt theo xu hướng / VIX) đều KHÔNG ĐẠT; độ rộng làm trần tỷ trọng chưa từng thử
+- Rủi ro: đếm hai lần với chế độ thị trường của LS-v1; giảm tỷ trọng ngay trước nhịp hồi
+- Việc KHÔNG làm được: không đổi lệnh trước khi BX-r1 ĐẠT
 - Trạng thái: Mở
 - Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
 
