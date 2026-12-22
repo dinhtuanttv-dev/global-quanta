@@ -6,7 +6,8 @@ Nhãn của mọi kết quả trong tài liệu: **MÔ TẢ**. Không có con s�
 ## 0. Tóm tắt
 
 1. Bảng là đầu ra của quy tắc **HL-v1 + cấu trúc G2r + lớp bọc U0–U4**. Quy tắc minh bạch, point-in-time, có chốt dữ liệu và nhiều lớp an toàn (thanh khoản, pháp lý, trần ngành, định cỡ theo rủi ro).
-2. **Chưa có bằng chứng lợi thế nhất quán**: K0 ngang thị trường; HL-r2 có lợi thế 2014–2019 (t 2,13) nhưng không lặp lại 2020–05/2023 (t −1,13); sổ theo dõi tiến mới 14 phiên đã chấm (kỳ hạn 5).
+2. **Chưa có bằng chứng lợi thế nhất quán**: K0 ngang thị trường; HL-r2 có lợi thế 2014–2019 (t 2,13) nhưng không lặp lại 2020–05/2023 (t −1,13); sổ theo dõi tiến mới 14 phiên đã chấm (kỳ hạn 5, chồng lấn ≈ 3 cửa sổ độc lập).
+5. **Rà soát ngược (mục 13):** không còn dữ liệu lịch sử chưa nhìn để kiểm quy tắc mới (R1); quy tắc đang chạy khác quy tắc đã kiểm — tầng 3 và U0–U4 chưa từng được kiểm (R2); 3/7 mô hình TA cùng một nguồn (R4); bỏ sót bằng chứng C6 "đứng ngoài khi thị trường yếu" (R3). Đề xuất đánh giá mọi luật mới bằng **danh mục bóng chạy tiến**.
 3. Bổ sung 22/12: (a) **độ rộng thị trường làm trần tỷ trọng** — chưa từng kiểm định cho Elite HL, hai phép thử gần nhất (BR-1, CG-r1) đều KHÔNG ĐẠT, nên chỉ hiển thị + đăng ký BX-r1 (mục 10.4); (b) **một nhãn sức khoẻ cho mỗi mã, ★ cho mã sạch** từ các cảnh báo đã có, chỉ hiển thị (mục 10.5).
 4. Đề xuất: thêm lớp loại trừ / cộng điểm theo sự kiện doanh nghiệp **chỉ qua đăng ký trước**, ưu tiên những gì đã có dữ liệu (niêm yết bổ sung, KQKD nowcast bậc B); hai đề xuất (giao dịch nội bộ, phát hành riêng lẻ) **thiếu nguồn dữ liệu có cấu trúc**; gộp các khối giao diện trùng (chủ dự án đã đồng ý, T-194).
 
@@ -338,7 +339,8 @@ flowchart LR
 |---|---|---|
 | BR-1 (T-050, đăng ký trước, 2014–2021) | Chỉ nhận tín hiệu mua Pring khi độ rộng 10 phiên tăng | **KHÔNG ĐẠT**: +0,23 / +0,44 %/tháng, p 0,22, t Newey–West âm |
 | CG-r1 (cổng tiền mặt, 05/11/2026) | Giảm tỷ trọng theo xu hướng + VIX, nhắm biến động, độ dốc VIX | **KHÔNG ĐẠT** → giữ 100% |
-| Độ rộng làm cổng tỷ trọng cho Elite HL | — | **Chưa từng kiểm định** |
+| HL-r2 phương án C6 (bổ sung ở rà soát ngược, mục 13) | Không nhận mã mới khi chế độ thị trường WEAK (có độ rộng < 35) | 2014–2019 kém nhẹ (t −1,03); 2020–05/2023 tốt nhất: 15,0%/năm so G2r 0,8% (t 2,07) — **mâu thuẫn giữa hai giai đoạn** |
+| Độ rộng làm trần tỷ trọng (nấc riêng) cho Elite HL | — | **Chưa từng kiểm định** |
 
 Vì vậy nhận định "độ rộng phản ánh lợi thế tăng / giảm" hiện **chưa được chứng minh trên dữ liệu của dự án**. Nó có cơ sở suy luận (sụt giảm K0 −46,8%, HL-r2 giai đoạn báo cáo −52,7% đều rơi vào giai đoạn thị trường hẹp), nên đáng một kiểm định riêng, nhắm vào **giảm sụt giảm** chứ không phải tăng lợi suất.
 
@@ -354,7 +356,7 @@ flowchart TD
 
 | Mục | Nội dung |
 |---|---|
-| Đề xuất | **BX-r1**: trần tỷ trọng đầu tư theo nấc độ rộng (bảng trên), chỉ áp vào chiều MUA (không bán ép mã đang giữ, đúng tinh thần bán chậm của G2r); hiển thị ngay dạng chip "Độ rộng 24,8 · khuyến nghị trần 50% (chưa kiểm định)" |
+| Đề xuất | **Sửa sau rà soát ngược (mục 13, R1 + R3):** ưu tiên **danh mục bóng C6 chạy tiến** (định nghĩa đã đăng ký trong HL-r2) thay vì nấc mới. Bản gốc: **BX-r1**: trần tỷ trọng đầu tư theo nấc độ rộng (bảng trên), chỉ áp vào chiều MUA (không bán ép mã đang giữ, đúng tinh thần bán chậm của G2r); hiển thị ngay dạng chip "Độ rộng 24,8 · khuyến nghị trần 50% (chưa kiểm định)" |
 | Thước đo | Đăng ký trước, cùng tiêu chí CG-r1: sụt giảm lớn nhất cải thiện ≥ 5 điểm %, lợi suất năm mất ≤ 1 điểm %, bootstrap khối; dữ liệu bảng tín hiệu dựng lại 2014–2019 (bộ HL-r2), một lần chạy |
 | Mức bằng chứng | SUY LUẬN (BR-1 và CG-r1 là hai phép thử gần nhất, đều KHÔNG ĐẠT; chưa ai thử độ rộng làm trần tỷ trọng) |
 | Chi phí | 0 lượt AI; chip hiển thị 1 PR nhỏ; prereg + 1 lần chạy |
@@ -426,3 +428,86 @@ flowchart LR
 - Chưa đếm số mã mỗi nhãn sức khoẻ (mục 10.5) trên dữ liệu thật; ngưỡng 🟡/🟠 cần đếm thử trước khi chốt.
 - Nấc độ rộng (25 / 40 / 65) trong mục 10.4 là đề xuất ghi trước, chưa đối chiếu dữ liệu; chọn lại ngưỡng phải làm trước khi nhìn kết quả BX-r1.
 - GPT và Antigravity hết hạn mức (tới khoảng 27/12), nên tài liệu này chưa có bên thứ hai rà soát.
+
+## 13. Rà soát ngược (22/12, cùng ngày) — nhược điểm ảnh hưởng tới nhận định và chọn cổ phiếu
+
+Rà lại chính tài liệu này và đối chiếu thêm với `HL-r2-prereg.md`, báo cáo HL-r2/PZ-r1 (nhánh `research/hl-r2-pz-r1`), `confluence.js`, `signalRegistry.js`. Có hai loại phát hiện: **lỗ hổng của hệ thống** mà các mục trên chưa nêu, và **lỗi của chính tài liệu** đã được sửa ở mục 13.3.
+
+### 13.1 Bản đồ tác động
+
+```mermaid
+flowchart LR
+  subgraph EV["Bằng chứng"]
+    R1["R1 Hết dữ liệu lịch sử 'sạch'"]
+    R2["R2 Quy tắc chạy ≠ quy tắc đã kiểm"]
+    R10["R10 Sổ tiến chồng lấn"]
+  end
+  subgraph SEL["Chọn mã (tầng 1–3)"]
+    R4["R4 7 mô hình TA không độc lập"]
+    R5["R5 Tầng 1 tương đối"]
+    R6["R6 Phiếu bất đối xứng"]
+    R7["R7 Ngưỡng bậc thang"]
+  end
+  subgraph HOLD["Giữ / bán / tỷ trọng"]
+    R3["R3 Bỏ sót C6 'đứng ngoài khi yếu'"]
+    R8["R8 Trễ bán rộng"]
+    R9["R9 U1 ≈ C7 đã kém"]
+  end
+  subgraph PROP["Đề xuất của tài liệu"]
+    R11["R11 ★ thiên tổ chức tài chính"]
+    R12["R12 X1/K1 khó kiểm hồi cứu"]
+  end
+  R1 --> PROP
+  R2 --> SEL
+  R2 --> HOLD
+  R4 --> D1["Danh mục = 'mã đang có xu hướng tăng'<br/>ít xác nhận độc lập"]
+  R5 --> D2["Thị trường giảm vẫn mua đủ 'mã dẫn dắt'"]
+  R3 --> D3["Tiếp xúc 96% khi thị trường yếu"]
+  R8 --> D4["6/10 mã đang giữ không còn đạt luật mua"]
+```
+
+### 13.2 Danh sách phát hiện
+
+| # | Nhược điểm | Ảnh hưởng tới chọn mã | Căn cứ | Mức |
+|---|---|---|---|---|
+| R1 | **Không còn dữ liệu lịch sử chưa nhìn để kiểm quy tắc mới.** 2014–2019 đã dùng cho HL-r2, PZ-r1, CG-r1, BT-BR (2014–2021); 2020–05/2023 đã đọc ở báo cáo HL-r2; từ 2025 là giai đoạn khoá | Mọi đề xuất mục 10 nếu "kiểm trên 2014–2019" sẽ là lần thử thứ n trên cùng dữ liệu → dễ đạt giả. Tài liệu (mục 10, 11) đã giả định có thể kiểm hồi cứu sạch | HL-r2-prereg mục 3, T-050, CG-prereg | **Cao** |
+| R2 | **Quy tắc đang chạy khác quy tắc đã kiểm.** HL-r2 không có lịch sử tầng 3 nên tầng 3 = 0 cho mọi mã (không có lớp "Hợp lưu mạnh"); U0–U4 (nhịp nửa tuần, mua bù, xác nhận RRG, pháp lý) chưa có trong bất kỳ kiểm định nào | t 2,13 của HL-r2 chỉ nói về tầng 1 + tầng 2 + G2r nhịp tuần. Thứ tự mua theo tầng 3 và nhịp mua hiện tại **chưa có bằng chứng** | HL-r2-prereg dòng 21 | **Cao** |
+| R3 | **Tài liệu bỏ sót bằng chứng gần nhất cho "đứng ngoài khi thị trường yếu".** HL-r2 phương án C6 (không nhận mã mới khi `regimeAt` = WEAK, trong đó có độ rộng < 35): 2014–2019 kém nhẹ (−0,22%/20 phiên, t −1,03); 2020–05/2023 **tốt nhất**: 15,0%/năm so với G2r 0,8%/năm (so G2r t 2,07) | Mục 10.4 đề xuất nấc độ rộng mới (25/40/65) do tôi đặt **sau khi đã thấy độ rộng 24,8** — đó là neo theo số vừa thấy. Nên dùng định nghĩa C6 đã đăng ký từ trước | Báo cáo HL-r2, bảng giai đoạn quyết định + cảnh báo | **Cao** |
+| R4 | **"≥ 2/7 mô hình TA" không phải 7 nguồn độc lập.** `structure_score` (Trend Template), `structure_stage` (giai đoạn 2), `structure_verdict` (Dow) cùng lấy từ `structure.s3` của MTF v3; SEPA cũng dựa trên Trend Template | Một mã có xu hướng tăng đẹp có thể đạt điều kiện TA và nhận 3–4/5 điểm TA từ **một** nguồn. Tầng 1 thực chất gần với "LS-v1 cao + đang trong xu hướng tăng" | `signalRegistry.js:189-191`, `confluence.js:40` | **Cao** |
+| R5 | **Tầng 1 là tương đối.** LS-v1 xét theo phân vị trong bảng (`midPercentiles`), nên luôn có khoảng 20% mã "dẫn dắt" kể cả khi cả thị trường giảm | Thị trường giảm vẫn có mã đạt tầng 1; "dẫn dắt" có thể là "giảm ít nhất". Cộng với R3 → tiếp xúc cao trong thị trường yếu | `confluence.js:57, 64` | Trung bình |
+| R6 | **Phiếu tầng 3 bất đối xứng và thiên dương.** `stealth5`, `foreign_net_buy` chỉ cộng, không trừ; thiếu dữ liệu tính 0 | Mã có nhiều nguồn dữ liệu (thường vốn hoá lớn) dễ lên "Hợp lưu mạnh" hơn; nhãn "mạnh" không so được giữa các mã | `confluence.js:69-75` | Trung bình |
+| R7 | **Ngưỡng bậc thang của điểm LS.** Phân vị 79,9 → 3 điểm, 80,0 → 5 điểm | Hai mã gần như bằng nhau lệch 2 điểm t1, thứ tự mua nhảy theo nhiễu phân vị từng phiên | `confluence.js:48` | Trung bình |
+| R8 | **Trễ bán rộng (bất đối xứng mua / bán).** Mua cần LS ≥ P80, bán khi < P60; TA bán khi còn 0/7; ngành chặn mua ở −1 nhưng chỉ bán ở −2 đã xác nhận 2 tuần | Danh mục giữ nhiều mã đã suy yếu (21/12: 6/10 mã không còn đạt luật mua). Đây là thiết kế "bán chậm" có chủ ý nhưng chưa đo chi phí của nó trong thị trường yếu | `eliteHl.js:23`, `eliteHlUpgrade.js` U1 | Trung bình |
+| R9 | **U1 gần với phương án C7 vốn kém nhẹ trong HL-r2** (RRG tuần đã đóng: −0,19%/20 phiên, t −0,75) nhưng vẫn được đưa vào như "khởi điểm" | Lệnh bán theo ngành bị hoãn 2 tuần mà không có bằng chứng ủng hộ | Báo cáo HL-r2 | Trung bình |
+| R10 | **Sổ theo dõi tiến tự tin giả.** 14 phiên kỳ hạn 5 chồng lấn ≈ 3 cửa sổ độc lập; 9 phiên kỳ hạn 10 ≈ 1 cửa sổ; giai đoạn ghi sổ ngắn và một chế độ thị trường | Con số "vượt +1,59%, tỷ lệ thắng 79%" dễ bị đọc là bằng chứng | `ledgerSummary` phiên 21/12 | Trung bình |
+| R11 | **Nhãn ★ (mục 10.5) thiên lệch.** Ngân hàng / chứng khoán / bảo hiểm không áp dụng Piotroski, Beneish, Altman, CFO → ít phép kiểm hơn → dễ được ★ | Người dùng có thể nghiêng mua tổ chức tài chính vì "sạch" | `profileFa.js` (FIN_TPL) | Trung bình |
+| R12 | **Hai đề xuất khó kiểm hồi cứu đúng thời điểm.** X1 phải dùng **ngày công bố** niêm yết bổ sung, không phải ngày hiệu lực (nếu không là nhìn trước); K1 `kq_nowcast` có thể không có lịch sử point-in-time cho 2014–2019 (HL-r2 đã ghi tầng 3 "không có lịch sử") | Đánh giá sai X1 / K1 nếu dựng lịch sử không cẩn thận | `corpEvents.js`, HL-r2-prereg dòng 21 | Thấp |
+| R13 | **Đóng băng dữ liệu không có hạn.** Nguồn hỏng nhiều phiên → danh mục đứng yên, không bán mã xấu | Rủi ro nhỏ nhưng kéo dài thì nghiêm trọng; chưa có cảnh báo "đóng băng quá N phiên" | `eliteHl.js` `hlDataGuard` | Thấp |
+
+### 13.3 Lỗi của chính tài liệu (đã sửa trong bản này)
+
+| Chỗ | Lỗi | Sửa |
+|---|---|---|
+| Mục 10.4 | Nấc 25 / 40 / 65 chọn sau khi đã thấy độ rộng 24,8; không nhắc C6 | Thêm C6 vào bảng bằng chứng; đề xuất BX-r1 đổi thành **danh mục bóng C6 chạy tiến** (mục 13.4) |
+| Mục 10.2, 10.3, 10.6, 11 | Giả định có thể kiểm hồi cứu sạch trên 2014–2019 | Mọi kiểm định mới ưu tiên **danh mục bóng chạy tiến**; nếu vẫn hồi cứu thì phải tính số phép thử cộng dồn (HL-r2 4 + PZ-r1 + CG-r1 4 + BT-BR 3 + các lần mới) vào Deflated Sharpe |
+| Mục 0, 7 | "Sổ theo dõi tiến 14 phiên" không nói rõ là chồng lấn | Ghi rõ ≈ 3 cửa sổ độc lập (R10) |
+| Mục 9 | Thiếu R2, R4, R5, R6, R7 | Bổ sung ở mục 13.2 |
+
+### 13.4 Đề xuất thay đổi cách đánh giá: danh mục bóng chạy tiến
+
+Vì R1, cách trung thực nhất để đánh giá đề xuất mới là chạy **song song** với danh mục chính thức, ghi sổ từ hôm nay, không đổi lệnh thật:
+
+```mermaid
+flowchart LR
+  D["Bảng tín hiệu phiên D (đã khoá)"] --> M["Danh mục chính thức G2r v1.1"]
+  D --> S1["Bóng C6: không mua mới khi WEAK"]
+  D --> S2["Bóng TA độc lập: đếm cụm cấu trúc MTF v3 là 1 nguồn"]
+  D --> S3["Bóng tầng 3 bậc B: thay phiếu bậc C"]
+  M & S1 & S2 & S3 --> L["Sổ bóng: lợi suất, sụt giảm, xoay vòng, phí<br/>chấm như HL-L1 (20 phiên, không chồng lấn khi tính t)"]
+  L --> V["Đọc kết luận khi đủ số phiên ghi trước<br/>(≥ 120 phiên đã chấm như HL-L1)"]
+```
+
+- Định nghĩa mỗi bóng phải **ghi trước** (băm) trước phiên đầu tiên.
+- Bóng dùng cùng hàm `buildHlPortfolio`, chỉ đổi đầu vào, giống cách U0–U4 đang bọc ngoài, nên không đổi danh mục thật.
+- Chi phí: 0 lượt AI; mỗi bóng thêm một lần dựng danh mục mỗi phiên (rẻ so với dựng bảng tín hiệu).
+- Giới hạn: phải chờ khoảng 6 tháng mới đủ mẫu; trong lúc chờ, mọi đề xuất chỉ hiển thị.

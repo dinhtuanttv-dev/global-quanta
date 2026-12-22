@@ -2,7 +2,16 @@
 
 Cập nhật: 2026-12-22
 Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md); gq-analyst tiếp quản từ lần cập nhật sau
-Ưu tiên: rẻ và đo được trước (B-01), rồi lớp chỉ hiển thị từ dữ liệu đã có (B-08 nhãn ★, B-02 cung mới), rồi một đăng ký trước chung (B-07 độ rộng, B-03 phiếu); các mục thiếu nguồn dữ liệu xếp cuối.
+Ưu tiên (sửa sau rà soát ngược): danh mục bóng chạy tiến trước (B-09) vì không còn dữ liệu lịch sử sạch; rồi rẻ và đo được (B-01), rồi lớp chỉ hiển thị từ dữ liệu đã có (B-08 nhãn ★, B-02 cung mới), rồi một đăng ký trước chung (B-07 độ rộng, B-03 phiếu); các mục thiếu nguồn dữ liệu xếp cuối.
+
+## B-09 | Danh mục bóng chạy tiến: C6 "không mua mới khi thị trường yếu" + TA độc lập + tầng 3 bậc B | ĐO | Chi phí: 0 đồng; 1 PR Gateway + ghi trước
+- Đề xuất: dựng song song các danh mục bóng bằng cùng buildHlPortfolio (chỉ đổi đầu vào), ghi sổ từ hôm nay, không đổi lệnh thật; định nghĩa băm trước phiên đầu
+- Thước đo: lợi suất, sụt giảm, xoay vòng, phí so với danh mục chính thức; đọc khi ≥ 120 phiên đã chấm
+- Bằng chứng: HL-r2 C6 mâu thuẫn hai giai đoạn (2014–2019 t −1,03; 2020–05/2023 t 2,07); không còn dữ liệu lịch sử chưa nhìn (rà soát ngược R1)
+- Rủi ro: phải chờ ~6 tháng; nhiều bóng = nhiều phép thử (ghi trước số bóng)
+- Việc KHÔNG làm được: không cho kết luận sớm
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md (mục 13)
 
 ## B-01 | Đo xoay vòng và phí thật của nhịp nửa tuần + mua bù (U0/U2) từ sổ đã khoá | SUY LUẬN | Chi phí: 0 đồng; 1 PR nhỏ
 - Đề xuất: tính xoay vòng/năm và phí ước tính của danh mục Elite HL v1.1 từ các ảnh chụp đã khoá, so với K0 (6,9 lần/năm)
@@ -31,7 +40,7 @@ Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-din
 - Trạng thái: Mở
 - Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
 
-## B-07 | BX-r1: trần tỷ trọng đầu tư theo độ rộng thị trường (% mã > MA20) | SUY LUẬN | Chi phí: 0 đồng; chip hiển thị + prereg + 1 lần chạy
+## B-07 | BX-r1: trần tỷ trọng theo độ rộng thị trường — THAY BẰNG bóng C6 trong B-09 (nấc 25/40/65 bị neo theo số vừa thấy) | SUY LUẬN | Chi phí: 0 đồng; chip hiển thị + prereg + 1 lần chạy
 - Đề xuất: nấc độ rộng ghi trước (< 25 → trần 50%, 25–40 → 70%, ≥ 40 → 100%), chỉ áp chiều mua; trước kiểm định chỉ hiện chip khuyến nghị
 - Thước đo: tiêu chí như CG-r1 — sụt giảm cải thiện ≥ 5 điểm %, lợi suất mất ≤ 1 điểm %, bootstrap khối; bộ 2014–2019
 - Bằng chứng: BR-1 (lọc độ rộng tín hiệu Pring) và CG-r1 (cổng tiền mặt theo xu hướng / VIX) đều KHÔNG ĐẠT; độ rộng làm trần tỷ trọng chưa từng thử
