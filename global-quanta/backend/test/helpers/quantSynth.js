@@ -33,11 +33,11 @@ export function garchBars(dates, { seed = 1, omega = 2e-6, alpha = 0.08, beta = 
 }
 
 /** Một universe giả: bench + k mã GARCH khác seed. */
-export function synthUniverse({ n = 420, k = 8, seed = 11 } = {}) {
+export function synthUniverse({ n = 420, k = 8, seed = 11, value = 5e9 } = {}) {
   const dates = businessDays(n);
   const benchBars = garchBars(dates, { seed, omega: 1e-6, p0: 1000, value: 1e13 }).bars;
   const seriesOf = new Map();
-  for (let j = 0; j < k; j++) seriesOf.set(`M${String(j).padStart(2, "0")}`, garchBars(dates, { seed: seed * 100 + j, omega: (1 + j) * 1e-6, drift: j % 2 ? -0.002 : 0 }).bars);
+  for (let j = 0; j < k; j++) seriesOf.set(`M${String(j).padStart(2, "0")}`, garchBars(dates, { seed: seed * 100 + j, omega: (1 + j) * 1e-6, drift: j % 2 ? -0.002 : 0, value }).bars);
   return { dates, benchBars, seriesOf };
 }
 

@@ -6,6 +6,7 @@ Mô hình nhỏ, thuần JS, kiểm định trên PC của chủ dự án; Gatew
 |---|---|
 | `01_PREREG_RISK-r1.md` | Prereg mô hình rủi ro RISK-r1 (băm khoá trong `backend/src/market/quant/riskDefs.js`) |
 | `11_PREREG_ANOM-r1.md` | Prereg phát hiện bất thường ANOM-r1 (G2, băm khoá trong `anomDefs.js`) |
+| `21_PREREG_RANK-r1.md` | Prereg xếp hạng mã RANK-r1 (G4, băm khoá trong `rankDefs.js`) |
 | `LENH_PC.md` | Lệnh chạy trên PC: tải dữ liệu, DEV, OOS một lần, viết báo cáo |
 | `02_DEV_KET_QUA.md`, `03_OOS_KET_QUA.md` | Viết sau khi chạy trên PC (chưa có) |
 
@@ -24,6 +25,9 @@ Mô hình nhỏ, thuần JS, kiểm định trên PC của chủ dự án; Gatew
 | `backend/src/market/quant/anomDefs.js`, `anomaly.js` | ANOM-r1: hằng số + băm, z-score bền, kết cục, cổng A1 |
 | `backend/scripts/anom-r1-validate.mjs` | Script PC ANOM-r1: `dev`, `oos` (OOS khoá), dùng chung dữ liệu RISK-r1 |
 | `backend/src/market/quant/anomService.js` | Dịch vụ Gateway ANOM-r1: cờ mỗi phiên, sổ tiến |
+| `backend/src/market/quant/rankDefs.js`, `rank.js` | RANK-r1: hằng số + băm, đặc trưng cắt ngang, logistic, mô phỏng danh mục, cổng G1–G6 |
+| `backend/scripts/rank-r1-validate.mjs` | Script PC RANK-r1: `dev` (chọn λ, xuất hệ số đóng băng), `oos` (khoá) |
+| `backend/src/market/quant/rankModel.js`, `rankService.js` | Hệ số đóng băng (null tới khi chạy DEV) + sổ tiến Gateway |
 
 ## Trên Gateway (G3)
 
@@ -43,6 +47,12 @@ Bật trên Railway (đặt biến, `railway up`) là việc của chủ dự á
 - **Công tắc:** `FEATURE_QUANT_ANOMALY` (mặc định tắt). Độc lập với `FEATURE_QUANT_RISK`.
 - Chạy sau Top 20 trên cùng chuỗi giá, không huấn luyện (luật cố định). KV `local:quant:anom:latest`, `local:quant:anom:ledger`.
 - **Route:** `GET /api/market/quant/anomaly`. **Công cụ AI:** `anomaly_today`.
+
+## RANK-r1 trên Gateway (G4)
+
+- **Công tắc:** `FEATURE_QUANT_RANK` (mặc định tắt). Cần điền `rankModel.js` từ `rank-r1-model.json` của pha DEV trước, không thì chỉ báo "chưa có hệ số".
+- Sổ tiến là phán quyết chính (≥ 24 kỳ 20 phiên ≈ 2 năm). Gateway không huấn luyện lại. KV `local:quant:rank:*`. **Route:** `GET /api/market/quant/rank`.
+- Không có công cụ AI và không vào Điểm Elite, theo kế hoạch.
 
 ## Bộ chấm (cổng T1)
 

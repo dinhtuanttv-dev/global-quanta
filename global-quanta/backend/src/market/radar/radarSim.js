@@ -17,8 +17,8 @@ export function momentumRanked(data, ce) {
     .filter((r) => fin(r.m)).sort((a, b) => b.m - a.m || a.ticker.localeCompare(b.ticker));
 }
 
-/** Placebo: giữ ngẫu nhiên (size − kMới) mã cũ còn trong universe, thêm ngẫu nhiên theo trần ngành. */
-function placeboPick(rand, universe, held, kNew, size = PORTFOLIO.size, perSector = PORTFOLIO.perSector) {
+/** Placebo (RANK-r1 G4 dùng chung): giữ ngẫu nhiên (size − kMới) mã cũ còn trong universe, thêm ngẫu nhiên theo trần ngành. */
+export function placeboPick(rand, universe, held, kNew, size = PORTFOLIO.size, perSector = PORTFOLIO.perSector) {
   const inU = new Map(universe.map((r) => [r.ticker, r]));
   const keepPool = held.filter((t) => inU.has(t));
   for (let i = keepPool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [keepPool[i], keepPool[j]] = [keepPool[j], keepPool[i]]; }
