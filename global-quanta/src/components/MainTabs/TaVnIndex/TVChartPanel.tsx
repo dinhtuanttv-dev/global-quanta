@@ -20,7 +20,7 @@ import { useChartPrefs } from "./workspace/chartPrefs";
 import LayerMenu, { LAYER_GROUPS, LAYER_LABEL } from "./workspace/LayerMenu";
 import ObjectList from "./workspace/ObjectList";
 import CommandPalette, { ShortcutsDialog, type Command } from "./workspace/CommandPalette";
-import ChartLegend from "./workspace/ChartLegend";
+import ChartLegend, { type LegendKey } from "./workspace/ChartLegend";
 import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
 import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
@@ -125,6 +125,7 @@ import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/
 import { applyLiveToFrame } from "../../../lib/ta-command-center/liveBar";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
+import { STUDY_BASE, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId } from "../../../lib/ta-command-center/chart/studies";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
 import { PLOT_SPEC, patchPlotStyle, plotColor, type PlotStyles } from "../../../lib/ta-command-center/chart/plotStyles";
@@ -716,18 +717,26 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const legendLive = useMemo(() => {
     if (!taIndicatorStyle) return undefined;
     const st = ws.plotStyles;
-    const isHidden = (k: LayerKey) => Boolean(PLOT_SPEC[k]?.length) && PLOT_SPEC[k].every((p) => st[`${k}.${p.key}`]?.visible === false);
+    const isLayerHidden = (k: LayerKey) => Boolean(PLOT_SPEC[k]?.length) && PLOT_SPEC[k].every((p) => st[`${k}.${p.key}`]?.visible === false);
+    // T-147: bản thêm ẩn / hiện bằng cờ `hidden` của bản (không dùng kiểu dáng từng đường).
+    const isHidden = (k: LegendKey) => (isStudyId(k) ? Boolean(ws.studies.find((x) => x.id === k)?.hidden) : isLayerHidden(k));
     return {
-      canHide: (k: LayerKey) => Boolean(PLOT_SPEC[k]?.length), isHidden,
-      onToggleVisible: (k: LayerKey) => {
+      canHide: (k: LegendKey) => isStudyId(k) || Boolean(PLOT_SPEC[k]?.length), isHidden,
+      onToggleVisible: (k: LegendKey) => {
+        if (isStudyId(k)) {
+          const next = updateStudy(ws.studies, k, { hidden: !isHidden(k) });
+          tvApi?.setHiddenStudies(next.filter((x) => x.hidden).map((x) => x.id));
+          startTransition(() => setWs({ studies: next }));
+          return;
+        }
         const show = isHidden(k), next = (PLOT_SPEC[k] ?? []).reduce((acc, p) => patchPlotStyle(acc, `${k}.${p.key}`, { visible: show }), st);
         // Mượt: chart đổi NGAY trong khung hình này (chỉ applyOptions); lưu bố cục + vẽ lại bảng để React làm nền (không chặn khung hình).
         tvApi?.setPlotStyles(next);
         startTransition(() => setWs({ plotStyles: next }));
       },
-      onHover: (k: LayerKey | null) => tvApi?.highlightLayer(k),
+      onHover: (k: LegendKey | null) => tvApi?.highlightLayer(k),
     };
-  }, [taIndicatorStyle, ws.plotStyles, tvApi]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [taIndicatorStyle, ws.plotStyles, ws.studies, tvApi]); // eslint-disable-line react-hooks/exhaustive-deps
   // T-145 (Chart Pro C3): công cụ pane — thứ tự + thu gọn lưu theo tài khoản, phóng to chỉ trong phiên. Cờ tắt: không gọi gì (bố cục y như main).
   const { taPaneTools } = useMarketFeatures();
   // T-146 (Chart Pro C5a): thanh trên gọn — nút Cấu trúc MTF vào menu Lớp & pane, dải KPI thành nút "Phiên". Cờ tắt: y như main.
@@ -889,6 +898,52 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const paneValue = useMemo(() => paneValueReader({ bars: currentBars, rsi: rsiResult, macd: macdResult, adx: adxResult, flow: orderFlow?.bars ?? null, extra: { stoch: stochV, stochRsi: stochRsiV, atr: atrV, obv: obvV, mfi: mfiV, cci: cciV, willr: willrV },
     foreign: layerState?.foreign && !isIntradayTf(timeframe) && flow.data?.foreign.length ? foreignByBar(currentBars, flow.data.foreign) : null }),
   [currentBars, rsiResult, macdResult, adxResult, orderFlow, layerState?.foreign, timeframe, flow.data, stochV, stochRsiV, atrV, obvV, mfiV, cciV, willrV]);
+
+  // ---- T-147 (Chart Pro C4, cờ taMultiStudy): bản thêm của chỉ báo (tối đa 6) — cờ tắt: không vẽ, không gọi gì (y như main) ----
+  const { taMultiStudy } = useMarketFeatures();
+  const studies = taMultiStudy ? ws.studies : NO_STUDIES;
+  const studyData = useMemo(() => studies.map((s) => ({ s, d: computeStudy(s, currentBars) })), [studies, currentBars]);
+  const drawnStudies = useRef<Set<StudyId>>(new Set());
+  useEffect(() => {
+    if (!tvApi) return;
+    const dates = currentBars.map((b) => b.date);
+    const now = new Set<StudyId>();
+    for (const { s, d } of studyData) {
+      now.add(s.id);
+      if (isPaneStudy(s.type)) {
+        tvApi.setOscPane(s.id, { dates, lines: d.lines.map((l, j) => ({ values: l.values, color: j === 0 ? s.color : "#FF6D00" })),
+          levels: d.levels?.map((price) => ({ price })), band: d.band ? { lo: d.band[0], hi: d.band[1], color: "rgba(126,87,194,0.08)" } : undefined, format: s.type === "atr" ? "price" : undefined });
+      } else {
+        tvApi.setOverlayLines(s.id, d.lines.map((l) => ({ id: l.id, color: s.color, dashed: s.type === "bb" && l.id === "mid", values: l.values })));
+      }
+    }
+    for (const id of drawnStudies.current) if (!now.has(id)) { tvApi.setOscPane(id, null); tvApi.setOverlayLines(id, null); }
+    // Bản đổi loại (pane <-> lớp phủ) dưới cùng khoá: gỡ phần cũ.
+    for (const { s } of studyData) { if (isPaneStudy(s.type)) tvApi.setOverlayLines(s.id, null); else tvApi.setOscPane(s.id, null); }
+    drawnStudies.current = now;
+    tvApi.setHiddenStudies(studies.filter((s) => s.hidden).map((s) => s.id));
+  }, [tvApi, studyData, currentBars, studies]);
+  const studyById = useMemo(() => new Map(studyData.map((x) => [x.s.id, x])), [studyData]);
+  const priceExtrasAll = useMemo(() => {
+    const over = studyData.filter((x) => !isPaneStudy(x.s.type));
+    if (!over.length) return priceExtras;
+    const f = (v: number) => viPrice(v, priceDigits);
+    return (i: number) => [...priceExtras(i), ...over.map(({ s, d }) => ({ label: studyLabel(s), color: s.color, value: studyValueAt(d, i, f), group: s.id as LegendKey }))];
+  }, [priceExtras, studyData, priceDigits]);
+  const paneValueAll = useMemo(() => (studyById.size ? (kind: string, i: number) => {
+    const x = isStudyId(kind) ? studyById.get(kind) : undefined;
+    if (!x) return paneValue(kind, i);
+    return studyValueAt(x.d, i, (v) => (x.s.type === "atr" ? viPrice(v, priceDigits) : v.toFixed(1).replace(".", ",")));
+  } : paneValue), [paneValue, studyById, priceDigits]);
+  const paneTitleAll = useMemo(() => {
+    const base: Partial<Record<PaneKind, string>> = paneTitles(ind);
+    for (const { s } of studyData) if (isPaneStudy(s.type)) base[s.id] = studyLabel(s);
+    return base;
+  }, [ind, studyData]);
+  const studiesKey = studyData.map((x) => x.s.id + x.s.type).join("");
+  const setStudies = (next: Study[]) => setWs({ studies: next });
+  const closeLegend = (k: LegendKey) => { if (isStudyId(k)) setStudies(removeStudy(ws.studies, k)); else toggleLayer(k); };
+  const legendSettings = (k: LegendKey) => { const x = isStudyId(k) ? studyById.get(k) : undefined; openSettings(x ? STUDY_BASE[x.s.type] : (k as LayerKey)); };
 
   // ---- Elliott Oscillator (khung phụ, bật/tắt bằng lớp elliottOsc) ----
   useEffect(() => {
@@ -2156,8 +2211,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
         <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
-          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValue} priceExtras={priceExtras} paneTitle={paneTitles(ind)} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}`}
-            onClosePane={toggleLayer} onSettings={openSettings} hasSettings={(k) => CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k])} live={legendLive} paneTools={paneToolsUi} />
+          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`}
+            onClosePane={closeLegend} onSettings={legendSettings} hasSettings={(k) => isStudyId(k) || CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k as LayerKey])} live={legendLive} paneTools={paneToolsUi} />
           <div className="ws-chips">
             {noteDrawn && !hideScanner && (
               <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">
@@ -2361,7 +2416,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="flex gap-1 mt-2">{editButtons}</div>
       </Modal>
       {layerState && <IndicatorPicker open={pickerOpen} onClose={() => setPickerOpen(false)} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
-        plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined} />}
+        plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined}
+        studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
@@ -2410,6 +2466,7 @@ function closeOpenPopovers() {
 
 /** T-143: hằng rỗng ổn định (cờ tắt) — không tạo đối tượng mới mỗi lần render. */
 const NO_STYLES: PlotStyles = Object.freeze({}) as PlotStyles;
+const NO_STUDIES: Study[] = Object.freeze([]) as unknown as Study[];
 
 /** TA-T2 (Q2): màu Ichimoku mặc định TradingView (Conversion / Base / Lagging). */
 export const ICHI_COLORS = { tenkan: TV_STYLE.ichimoku.tenkan, kijun: TV_STYLE.ichimoku.kijun, chikou: TV_STYLE.ichimoku.chikou } as const;

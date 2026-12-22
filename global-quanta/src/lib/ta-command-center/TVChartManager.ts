@@ -3,6 +3,7 @@
 // OverlayPrimitive trong vùng giá, marker qua plugin createSeriesMarkers, màu Bullish #00F5A0 / Bearish #FF0055.
 // GHIM VÀO NẾN: mọi chỉ báo là series / marker / primitive của thư viện -> kéo chuột, cuộn, zoom, bàn phím đều di chuyển
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
+import { isStudyId, type StudyId } from "./chart/studies";
 import {
   createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
   type IChartApi, type IPriceLine, type LineWidth, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesMarker, type Time,
@@ -55,7 +56,8 @@ export interface ChartMarkerInput {
 export interface TVChartManagerOptions { timeVisible?: boolean; /** "glass": chuẩn kính tối của tab Kỹ thuật (T-011 P3). */ theme?: "glass" }
 
 /** Pane đang có trên biểu đồ (SC2: tiêu đề + nút đóng + nhớ tỷ lệ chiều cao). */
-export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | OscKind;
+/** T-147 (C4): pane của "bản thêm" dao động mang khoá bản (st1…st6). */
+export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | OscKind | StudyId;
 /** TA-T4: pane chỉ báo dạng đường dùng chung (Stochastic, Stoch RSI, ATR, OBV, MFI). Pha B: thêm CCI, Williams %R. */
 export type OscKind = "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "cci" | "willr";
 export interface OscSpec {
@@ -90,7 +92,7 @@ export class TVChartManager {
   private currentDates = new Set<string>();
   /** Chỉ giữ điểm trùng thời gian một nến của chuỗi hiện tại (pane chỉ báo không được thêm mốc lạ vào trục). */
   /** TA-T4: các pane chỉ báo dạng đường (mỗi loại một pane, chỉ tồn tại khi bật lớp) + Parabolic SAR trên pane giá. */
-  private osc = new Map<OscKind, { series: ISeriesApi<"Line">[]; band: ISeriesApi<"Baseline"> | null }>();
+  private osc = new Map<OscKind | StudyId, { series: ISeriesApi<"Line">[]; band: ISeriesApi<"Baseline"> | null }>();
   private psarSeries: ISeriesApi<"Line"> | null = null;
   private onCandles<T extends { date: string }>(data: T[]): T[] { return data.filter((d) => this.currentDates.has(d.date)); }
   // P5: pane Order Flow (Delta + CVD) và pane Khối ngoại (ròng + luỹ kế) — chỉ tồn tại khi bật lớp.
@@ -334,12 +336,20 @@ export class TVChartManager {
     add("rsi.line", this.rsiSeries);
     add("macd.macd", this.macdSeries?.macd); add("macd.signal", this.macdSeries?.signal);
     add("adx.adx", this.adxSeries?.adx); add("adx.plus", this.adxSeries?.plus); add("adx.minus", this.adxSeries?.minus);
-    for (const [kind, o] of this.osc) { const names = kind === "stoch" || kind === "stochRsi" ? ["k", "d"] : ["line"]; o.series.forEach((s, j) => { if (names[j]) add(`${kind}.${names[j]}`, s); }); }
+    for (const [kind, o] of this.osc) { const names = kind === "stoch" || kind === "stochRsi" || (isStudyId(kind) && o.series.length === 2) ? ["k", "d"] : ["line"]; o.series.forEach((s, j) => { if (names[j]) add(`${kind}.${names[j]}`, s); }); }
     const GROUP: Record<string, string> = { ma: "maSet", ichi: "ichimoku", bb: "bollinger" };
-    for (const [k, s] of this.overlayLines) { const [g, id] = k.split(":"); if (GROUP[g]) add(`${GROUP[g]}.${id}`, s); }
+    for (const [k, s] of this.overlayLines) { const [g, id] = k.split(":"); if (GROUP[g]) add(`${GROUP[g]}.${id}`, s); else if (isStudyId(g)) add(`${g}.${id}`, s); }
     add("psar.dots", this.psarSeries);
     add("volMa.line", this.volMaSeries);
     return out;
+  }
+  /** T-147 (C4): bản thêm đang ẩn (👁) — đường ẩn, pane + chú giải giữ nguyên. */
+  private hiddenStudies = new Set<string>();
+  setHiddenStudies(ids: StudyId[]): void {
+    if (!ids.length && !this.hiddenStudies.size) return;
+    this.hiddenStudies = new Set(ids);
+    this.styleTouched = true;
+    this.restyle();
   }
   /** C2: rê chuột lên chú giải -> các đường của lớp đó dày thêm 1px (null = bỏ). Chỉ applyOptions, không nạp lại dữ liệu. */
   private highlight: string | null = null;
@@ -357,7 +367,8 @@ export class TVChartManager {
       const st = this.plotStyles[key] ?? {};
       const lineStyle = st.dash === "dashed" ? LineStyle.Dashed : st.dash === "dotted" ? LineStyle.Dotted : st.dash === "solid" ? LineStyle.Solid : d.lineStyle;
       const w = (st.width ?? d.lineWidth) + (this.highlight && key.startsWith(`${this.highlight}.`) ? 1 : 0);
-      s.applyOptions({ color: st.color ?? d.color, lineWidth: Math.min(4, w) as LineWidth, lineStyle, visible: st.visible ?? d.visible });
+      const hid = this.hiddenStudies.size > 0 && this.hiddenStudies.has(key.slice(0, key.indexOf(".")));
+      s.applyOptions({ color: st.color ?? d.color, lineWidth: Math.min(4, w) as LineWidth, lineStyle, visible: hid ? false : (st.visible ?? d.visible) });
     }
   }
 
@@ -573,7 +584,7 @@ export class TVChartManager {
   }
 
   /** TA-T4 — pane chỉ báo dạng đường (Stochastic, Stoch RSI, ATR, OBV, MFI). null = gỡ pane. Chỉ vẽ giá trị đã tính sẵn. */
-  setOscPane(kind: OscKind, spec: OscSpec | null): void {
+  setOscPane(kind: OscKind | StudyId, spec: OscSpec | null): void {
     let cur = this.osc.get(kind);
     if (!spec) {
       if (cur) { for (const s of cur.series) this.chart.removeSeries(s); if (cur.band) this.chart.removeSeries(cur.band); this.osc.delete(kind); this.layoutPanes(); }

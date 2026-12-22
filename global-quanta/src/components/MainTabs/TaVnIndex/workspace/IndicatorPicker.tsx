@@ -9,6 +9,8 @@ import { Modal } from "./ui";
 import { LAYER_LABEL } from "./LayerMenu";
 import IndicatorSettingsForm, { type Section } from "./IndicatorSettingsForm";
 import PlotStyleForm from "./PlotStyleForm";
+import StudyForm from "./StudyForm";
+import { STUDY_OF_LAYER, type Study } from "../../../../lib/ta-command-center/chart/studies";
 import { PLOT_SPEC, type PlotStyles } from "../../../../lib/ta-command-center/chart/plotStyles";
 
 type Group = "fav" | "trend" | "momentum" | "volume" | "volatility" | "method" | "elliott" | "drawing";
@@ -66,13 +68,15 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies }: {
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
   focus?: LayerKey | null;
   /** T-143 (cờ taIndicatorStyle): có -> thêm tab "Kiểu dáng" (màu, độ dày, nét, hiện / ẩn). Không có -> hộp y như trước. */
   plotStyle?: { styles: PlotStyles; onChange: (next: PlotStyles) => void; labels?: Partial<Record<LayerKey, Record<string, string>>> };
+  /** T-147 (cờ taMultiStudy): có -> mục "Bản thêm" ở chỉ báo hỗ trợ (MA, BB, RSI, CCI, MFI, Williams %R, ATR, Stoch). Không có -> y như trước. */
+  studies?: { list: Study[]; onChange: (next: Study[]) => void };
 }) {
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Group | "all">("all");
@@ -142,6 +146,7 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
                 : cur.settings
                 ? <div className="mt-2"><IndicatorSettingsForm {...settings} initial={cur.settings} only /></div>
                 : <p className="ws-picker-desc mt-2">Chỉ báo này không có tham số chỉnh được.</p>}
+              {studies && STUDY_OF_LAYER[cur.key] && <div className="mt-3"><StudyForm type={STUDY_OF_LAYER[cur.key]!} list={studies.list} onChange={studies.onChange} /></div>}
             </> : <p className="ws-picker-desc">Chọn một chỉ báo để xem mô tả và chỉnh tham số. Bật / tắt bằng công tắc ở cuối dòng.</p>}
           </aside>
         </div>

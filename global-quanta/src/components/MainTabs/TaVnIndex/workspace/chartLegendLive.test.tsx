@@ -37,7 +37,7 @@ describe("T-144 — chú giải tương tác", () => {
     expect(q(b, "[data-testid=legend-row-maSet]")!.className).toBe("ws-legend-row");
   });
   it("có live: 👁 gọi ẩn / hiện, nhấp đúp mở cài đặt, rê chuột báo lớp, lớp ẩn bị mờ", () => {
-    const live = { canHide: () => true, isHidden: (k: LayerKey) => k === "macd", onToggleVisible: vi.fn(), onHover: vi.fn() };
+    const live = { canHide: () => true, isHidden: (k: string) => k === "macd", onToggleVisible: vi.fn(), onHover: vi.fn() };
     const onSettings = vi.fn();
     const b = mount(live, onSettings);
     act(() => q(b, "[data-testid=legend-eye-maSet]")!.click());
