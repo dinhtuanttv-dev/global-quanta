@@ -5,6 +5,7 @@
 - **Trạng thái:** CHỈ là đăng ký. Chưa có mã tính, chưa có dịch vụ Gateway, chưa có sổ tiến. RISK-r1 và băm `61b68f79fa5753a6` **không đổi**; RISK-r2 chạy song song, không thay thế r1 cho tới khi cổng đạt.
 - **0 đồng:** không API trả phí, không thư viện mới, không đổi hạ tầng. Công tắc dự kiến `FEATURE_QUANT_RISK2`, mặc định tắt.
 - **Nhãn:** "Mô tả, chưa kiểm định" cho tới khi cổng đạt trên sổ tiến **và** chủ dự án duyệt đổi nhãn.
+- **Sửa đổi 22/12/2026 (trước khi duyệt, ghi vì phát hiện lúc cài đặt):** bản đầu đặt Q2/Q5 theo năm dương lịch với ≥ 1.500 cảnh báo mỗi đoạn. Đoạn nửa năm chỉ có khoảng 1.000 cảnh báo (top 5 % ≈ 8–9 mã/ngày × 125 phiên) nên cổng không thể đạt về mặt cấu trúc. Đổi sang đoạn 125 phiên liên tiếp, ≥ 700 cảnh báo mỗi đoạn. Băm cũ `1bc525a2d60e00ab` bị thay. Không đổi cổng nào khác, không dựa vào kết quả DEV để chọn con số 700 (chọn theo công suất: khoảng 2/3 số cảnh báo kỳ vọng mỗi đoạn).
 - **Phạm vi:** chỉ mục tiêu **sụt mạnh (D)**. Mô hình biến động V của r1 không bị đụng; xem §9.
 
 ## 0. Những điều phải nói thẳng trước khi đọc tiếp
@@ -61,12 +62,12 @@ KTC: bootstrap khối 20 ngày, 2.000 vòng, seed 20261222, hai phía 95 %.
 | Cổng | Điều kiện |
 |---|---|
 | Q1 | Lift của nhóm cảnh báo r2: ≥ **1,5** và cận dưới KTC ≥ **1,3** (DEV 1,71 – 1,87: ngưỡng thấp hơn có chủ ý vì thiên lệch chọn quy tắc) |
-| Q2 | Ổn định: lift ≥ **1,3** trong **mỗi** năm dương lịch của giai đoạn đánh giá (năm không trọn vẹn thì tính theo nửa năm), mỗi đoạn ≥ 1.500 mẫu cảnh báo |
+| Q2 | Ổn định: lift ≥ **1,3** trong **mỗi đoạn 125 phiên liên tiếp** của giai đoạn đánh giá (đoạn cuối < 125 phiên thì ghép vào đoạn trước), mỗi đoạn ≥ **700** mẫu cảnh báo |
 | Q3 | Không kém r1: hiệu tỷ lệ trúng r2 − E1 có cận dưới KTC > **−1,5 điểm phần trăm**. Tuyên bố "vượt r1" chỉ khi cận dưới > 0 |
 | Q4 | **Độ lệch phát biểu** (định nghĩa dưới): tỷ số (độ lệch của xác suất tuyệt đối r1) / (độ lệch của phát biểu lift r2) ≥ **2** |
-| Q5 | ≥ 1.500 mẫu cảnh báo mỗi đoạn, trải ≥ 8 cụm 20 phiên |
+| Q5 | ≥ 700 mẫu cảnh báo mỗi đoạn (như Q2), trải ≥ 8 cụm 20 phiên |
 
-**Độ lệch phát biểu.** Sau mỗi 20 phiên, từ các cảnh báo **đã biết kết cục** trong 250 phiên gần nhất, tính lift quá khứ `L̂`; phát biểu cho 20 phiên kế tiếp là "gấp khoảng `L̂` lần mã trung bình cùng ngày" (làm tròn 0,1). Độ lệch của đoạn = |L̂ − lift thực của đoạn| / lift thực của đoạn. Với r1: nhóm top 5 % theo xác suất r1, phát biểu là trung bình xác suất dự báo `p̄` của nhóm; độ lệch = |p̄ − tỷ lệ D thực của nhóm| / tỷ lệ D thực. Lấy trung bình độ lệch qua các đoạn 20 phiên. Trên DEV mới có hai số gần đúng, **chưa tính theo đúng định nghĩa này**: (i) bin xác suất cao nhất của r1 (0,9–1) dự báo 0,974 nhưng thật 0,39, tức độ lệch khoảng 1,5; (ii) một phát biểu lift **hằng** 1,8 lệch 0,26 / 0,06 / 0,05 so với lift thực của 2022 / 2023 / 2024 (1,43 / 1,92 / 1,90). Số (ii) dùng lift của cả DEV nên lạc quan; phát biểu thật dùng lift quá khứ nên sẽ lệch hơn. Q4 có thể trượt.
+**Độ lệch phát biểu.** Sau mỗi 20 phiên, từ các cảnh báo **đã biết kết cục** trong 250 phiên gần nhất, tính lift quá khứ `L̂`; phát biểu cho 20 phiên kế tiếp là "gấp khoảng `L̂` lần mã trung bình cùng ngày" (làm tròn 0,1). Độ lệch của đoạn = |L̂ − lift thực của đoạn| / lift thực của đoạn. Với r1: nhóm top 5 % theo xác suất r1, phát biểu là trung bình xác suất dự báo `p̄` của nhóm; độ lệch = |p̄ − tỷ lệ D thực của nhóm| / tỷ lệ D thực. Lấy trung bình độ lệch qua các đoạn 20 phiên. Đo thử đúng định nghĩa này trên DEV (17 đoạn 20 phiên, mô tả, lạc quan vì DEV đã bị nhìn nhiều lần): độ lệch phát biểu lift của r2 trung bình **0,34**, của xác suất r1 **1,48**, tỷ số **4,3**. Con số 0,34 cho thấy phát biểu lift **không chính xác**: lift quá khứ lệch khoảng một phần ba so với lift thực của đoạn kế tiếp. Q4 chỉ nói r2 *ít sai hơn* r1, không nói r2 *đúng*.
 
 **Cây quyết định (đăng ký trước):**
 

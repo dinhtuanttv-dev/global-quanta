@@ -13,7 +13,7 @@ const doc = (f) => fs.readFileSync(fileURLToPath(new URL(`../../docs/quant-model
 
 test("khoá băm prereg ANOM-r2 và RISK-r2", () => {
   assert.equal(ANOM2_PREREG_HASH, "949d8c25f8ef80b2");
-  assert.equal(RISK2_PREREG_HASH, "1bc525a2d60e00ab");
+  assert.equal(RISK2_PREREG_HASH, "c689602ccf20f266");
 });
 
 test("r2 không đụng băm của r1 (ba prereg cũ giữ nguyên)", () => {
@@ -34,6 +34,9 @@ test("hằng số r2 khớp tài liệu prereg (ngưỡng, trần, cổng)", () 
   assert.equal(RISK2.statement.absoluteProbability, "forbidden");
   assert.equal(RISK2_PREREG.gates.Q1.minLift, 1.5); assert.equal(RISK2_PREREG.gates.Q1.liftLowerCi, 1.3);
   assert.match(r, /≥ \*\*1,5\*\*/); assert.match(r, /≥ \*\*1,3\*\*/);
+  // Sửa đổi 22/12: đoạn đánh giá = 125 phiên, ≥ 700 cảnh báo (bản đầu 1.500 không thể đạt về cấu trúc).
+  assert.equal(RISK2_PREREG.gates.Q2.segmentSessions, 125); assert.equal(RISK2_PREREG.gates.Q2.minAlertsPerSegment, 700); assert.equal(RISK2_PREREG.gates.Q5.minAlertsPerSegment, 700);
+  assert.match(r, /mỗi đoạn 125 phiên liên tiếp/); assert.match(r, /≥ \*\*700\*\* mẫu cảnh báo/);
 });
 
 test("tài liệu phải nói thẳng giới hạn (DEV đã bị nhìn, không hứa gấp đôi, OOS khoá)", () => {

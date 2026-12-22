@@ -23,10 +23,10 @@ export const RISK2_PREREG = Object.freeze({
   }),
   gates: Object.freeze({
     Q1: Object.freeze({ minLift: 1.5, liftLowerCi: 1.3 }),
-    Q2: Object.freeze({ minLiftPerSegment: 1.3, minAlertsPerSegment: 1500, segment: "calendar-year-or-half" }),
+    Q2: Object.freeze({ minLiftPerSegment: 1.3, minAlertsPerSegment: 700, segmentSessions: 125, shortTail: "merge-into-previous" }),
     Q3: Object.freeze({ versus: "E1", nonInferiorityPoints: -0.015, superiorityLowerCi: 0 }),
     Q4: Object.freeze({ minErrorRatio: 2 }),
-    Q5: Object.freeze({ minAlertsPerSegment: 1500, minClusters: 8, clusterSessions: 20 }),
+    Q5: Object.freeze({ minAlertsPerSegment: 700, minClusters: 8, clusterSessions: 20 }),
   }),
   bootstrap: Object.freeze({ block: 20, reps: 2000, seed: 20261222, level: 0.95 }),
 });
