@@ -95,6 +95,9 @@ test("dịch vụ Gateway: cờ hôm nay, sổ tiến chỉ thêm ngày đã ch�
   assert.ok([...m.keys()].every((k) => k.startsWith("local:")));
   assert.equal(doc.dataAsOf, U.dates[539]);
   assert.ok(doc.flags.every((f) => f.score >= 4));
+  // T-177: bản ghi lưu danh sách mã ĐÃ CHẤM (để công cụ AI phân biệt "không có cờ" với "không được chấm"), có thứ tự, không trùng, chứa mọi mã có cờ.
+  assert.equal(doc.scoredTickers.length, doc.scored); assert.deepEqual(doc.scoredTickers, [...new Set(doc.scoredTickers)].sort());
+  assert.ok(doc.flags.every((f) => doc.scoredTickers.includes(f.ticker)));
   assert.equal(anomForward(led).verdict, "ĐANG GHI");
 });
 

@@ -50,7 +50,7 @@ export function createAnomService({ service, now = Date.now, log = console, star
     const flags = today.filter((s) => s.flag).sort((a, b) => b.score - a.score).map((s) => ({ ticker: s.ticker, score: r2(s.score), z: Object.fromEntries(Object.entries(s.z).map(([k, v]) => [k, r2(v)])) }));
     const forward = anomForward(ledger);
     const doc = { engine: ANOM_ENGINE, prereg: ANOM_PREREG.id, hash: ANOM_PREREG_HASH, label: ANOM_LABEL, dataAsOf: lastDate, builtAt: new Date(now()).toISOString(),
-      threshold: ANOM.threshold, scored: today.length, flags, forward: { sessions: forward.sessions, need: forward.need, verdict: forward.verdict }, ms: now() - started };
+      threshold: ANOM.threshold, scored: today.length, scoredTickers: today.map((s) => s.ticker).sort(), flags, forward: { sessions: forward.sessions, need: forward.need, verdict: forward.verdict }, ms: now() - started };
     await store.setKv(ANOM_KV.latest, doc);
     log.info?.(`[quant-anom] ${lastDate}: ${flags.length}/${today.length} mã có cờ, sổ tiến ${forward.sessions} phiên, ${doc.ms} ms`);
     return doc;

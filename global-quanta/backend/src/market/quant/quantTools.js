@@ -15,7 +15,7 @@ export const ANOMALY_TODAY_TOOL = Object.freeze({
   description: "Phát hiện bất thường ANOM-r1 của phiên gần nhất: các mã có điểm bất thường ≥ 4 (z-score bền so với 60 phiên trước của chính mã, trên khối lượng, biên độ ngày, khoảng trống mở cửa, lợi suất sau khi trừ VN-Index), kèm z từng thước đo. Truyền ticker để xem riêng một mã. Có nhãn bằng chứng. Chỉ đọc.",
   input_schema: { type: "object", properties: { ticker: { type: "string", description: "Tuỳ chọn: một mã, vd. HPG." } } },
 });
-export const QUANT_GUIDELINE = "risk_forecast / model_card / anomaly_today là số của mô hình định lượng: nêu đúng số và ngày dataAsOf, luôn kèm nhãn bằng chứng (vd. \"Mô tả, chưa kiểm định\"). Xác suất sụt mạnh là ước lượng, không phải dự đoán chắc chắn hay khuyến nghị mua bán. Không tự làm tròn khác hay suy ra số không có trong kết quả.";
+export const QUANT_GUIDELINE = "risk_forecast / model_card / anomaly_today là số của mô hình định lượng: nêu đúng số và ngày dataAsOf, luôn kèm nhãn bằng chứng (vd. \"Mô tả, chưa kiểm định\"). Xác suất sụt mạnh là ước lượng, không phải dự đoán chắc chắn hay khuyến nghị mua bán. Không tự làm tròn khác hay suy ra số không có trong kết quả. Với anomaly_today theo mã: chỉ nói \"không có cờ\" khi state = scored_no_flag; state = not_scored hoặc unknown nghĩa là mã chưa được chấm / chưa xác định, không được nói là bình thường.";
 
 const SYMBOL = /^[A-Z0-9]{3,10}$/;
 
@@ -39,8 +39,17 @@ export function quantToolProvider({ risk = () => null, anomaly = () => null }, {
         const t = input.ticker == null || input.ticker === "" ? null : String(input.ticker).trim().toUpperCase();
         if (t != null && !SYMBOL.test(t)) return { ok: false, error: "Mã không hợp lệ." };
         const flags = t ? doc.flags.filter((f) => f.ticker === t) : doc.flags.slice(0, 20);
-        return { ok: true, notice: t && !flags.length ? `${t} không có cờ bất thường ngày ${doc.dataAsOf}.` : null,
-          data: { dataAsOf: doc.dataAsOf, label: doc.label, threshold: doc.threshold, scored: doc.scored, flagged: doc.flags.length, flags, forward: doc.forward }, guidance: guide };
+        // T-177 (sửa A06): ba trạng thái khác nhau. "Không có cờ" chỉ nói được khi mã THỰC SỰ đã được chấm; mã ngoài universe / thiếu dữ liệu
+        // không được báo là bình thường; bản ghi cũ không có danh sách mã đã chấm thì nói không xác định.
+        let state = null, notice = null;
+        if (t) {
+          if (flags.length) state = "flagged";
+          else if (!Array.isArray(doc.scoredTickers)) { state = "unknown"; notice = `Chưa xác định ${t} có được chấm ngày ${doc.dataAsOf} hay không (bản ghi cũ không lưu danh sách mã đã chấm). KHÔNG được nói mã này bình thường.`; }
+          else if (doc.scoredTickers.includes(t)) { state = "scored_no_flag"; notice = `${t} đã được chấm ngày ${doc.dataAsOf} và không có cờ bất thường.`; }
+          else { state = "not_scored"; notice = `${t} KHÔNG được chấm ngày ${doc.dataAsOf} (ngoài universe theo thời điểm, thiếu lịch sử hoặc thanh khoản thấp). Không có nghĩa là bình thường.`; }
+        }
+        return { ok: true, notice,
+          data: { dataAsOf: doc.dataAsOf, label: doc.label, threshold: doc.threshold, scored: doc.scored, flagged: doc.flags.length, flags, ...(state ? { state, ticker: t } : {}), forward: doc.forward }, guidance: guide };
       }
       const svc = riskOn() ? risk() : null;
       if (!svc) return { ok: false, error: "Mô hình rủi ro chưa bật trên Gateway." };
