@@ -26,7 +26,7 @@ import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeK
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight } from "lucide-react";
 import InspectorOverview from "./workspace/InspectorOverview";
-import SessionKpiStrip from "./workspace/SessionKpiStrip";
+import SessionKpiStrip, { SessionKpiButton } from "./workspace/SessionKpiStrip";
 import { fmtPct, fmtPrice } from "./workspace/sessionKpis";
 import { Modal, Popover, useToasts, useWidth } from "./workspace/ui";
 import AlertsCenter, { ADD_MESSAGE, useAlertCenter, type OpenAlertEvent } from "./workspace/AlertsCenter";
@@ -730,6 +730,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, [taIndicatorStyle, ws.plotStyles, tvApi]); // eslint-disable-line react-hooks/exhaustive-deps
   // T-145 (Chart Pro C3): công cụ pane — thứ tự + thu gọn lưu theo tài khoản, phóng to chỉ trong phiên. Cờ tắt: không gọi gì (bố cục y như main).
   const { taPaneTools } = useMarketFeatures();
+  // T-146 (Chart Pro C5a): thanh trên gọn — nút Cấu trúc MTF vào menu Lớp & pane, dải KPI thành nút "Phiên". Cờ tắt: y như main.
+  const { taToolbarV2 } = useMarketFeatures();
   const [maxPane, setMaxPane] = useState<PaneKind | null>(null);
   useEffect(() => { tvApi?.setPaneTools(taPaneTools ? { order: ws.paneOrder, collapsed: ws.paneCollapsed, max: maxPane } : null); }, [tvApi, taPaneTools, ws.paneOrder, ws.paneCollapsed, maxPane]);
   const paneToolsKey = taPaneTools ? `|${ws.paneOrder.join(",")}|${ws.paneCollapsed.join(",")}|${maxPane ?? ""}` : "";
@@ -1636,9 +1638,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <Activity className="w-3.5 h-3.5" /><span className="ws-btn-text-opt">Chỉ báo</span>
     </button>
   );
+  const structureBtn = (
+    <button type="button" onClick={openStructure} data-testid="structure-open" className="ws-btn" aria-label="Cấu trúc MTF" aria-pressed={!!layerState?.structure} title="Phân tích cấu trúc đa khung (bật lớp + mở bảng)">
+      <LayoutGrid className="w-3.5 h-3.5" /><span className="ws-btn-text-opt">Cấu trúc MTF</span>
+    </button>
+  );
   const layerPopover = layerState && (
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
       active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster")}>
+      {taToolbarV2 && <div className="mb-2">{structureBtn}</div>}
       <LayerMenu state={layerState} onToggle={toggleLayer} settings={settingsProps} />
     </Popover>
   );
@@ -1652,11 +1660,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     <button type="button" onClick={() => ctlNow()?.layers.setMaster(!layerState?.aiDetectionMaster)} aria-pressed={!!layerState?.aiDetectionMaster} data-testid="confluence-engine" className="ws-btn" aria-label="Confluence"
       title="Đối chiếu hình vẽ tay / mẫu hình với SMC · VSA · Wyckoff (điểm theo luật, không phải mô hình AI)">
       <Waves className="w-3.5 h-3.5" /><span className="ws-btn-text-opt">Confluence</span>
-    </button>
-  );
-  const structureBtn = (
-    <button type="button" onClick={openStructure} data-testid="structure-open" className="ws-btn" aria-label="Cấu trúc MTF" aria-pressed={!!layerState?.structure} title="Phân tích cấu trúc đa khung (bật lớp + mở bảng)">
-      <LayoutGrid className="w-3.5 h-3.5" /><span className="ws-btn-text-opt">Cấu trúc MTF</span>
     </button>
   );
 
@@ -2046,7 +2049,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {/* TA-T3: kiểu biểu đồ cạnh khung thời gian (như TradingView); khoảng nhìn chuyển xuống dưới trục thời gian. */}
         <ChartTypeMenu type={chartPrefs.type} volOverlay={chartPrefs.volOverlay} onType={(type) => setChartPrefs({ type })} onVolOverlay={(volOverlay) => setChartPrefs({ volOverlay })} />
         {/* TA-T7 (D3): một thanh trên như TradingView — thanh công cụ cũ gộp vào đây (nút, testid, thứ tự trong nhóm giữ nguyên). */}
-        {!isMobile && <div className="ws-group" role="group" aria-label="Phân tích">{indicatorsButton}{layerPopover}{confluenceBtn}{structureBtn}</div>}
+        {!isMobile && <div className="ws-group" role="group" aria-label="Phân tích">{indicatorsButton}{layerPopover}{confluenceBtn}{!taToolbarV2 && structureBtn}{taToolbarV2 && !classic && <SessionKpiButton bars={displayBars} timeframe={timeframe} />}</div>}
         {!isMobile && <div className="ws-group" role="group" aria-label="Sửa hình vẽ">{editButtons}{objectsButton}</div>}
         {dataChip}
         {!isMobile && rightTools}
@@ -2062,7 +2065,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </header>
       {/* T-011 P4: dải 3 chỉ số (05/12: bỏ ô "Đóng cửa" — giá đã ở thanh đầu) của nến gần nhất (số liệu thật từ chính các nến đang vẽ).
           05/12: căn đúng cột chart — trừ thanh vẽ dọc (40px + khe 6px) và bảng chi tiết khi gắn (rộng inspW + khe 6px). */}
-      {!classic && <SessionKpiStrip bars={displayBars} timeframe={timeframe}
+      {!classic && !(taToolbarV2 && !isMobile) && <SessionKpiStrip bars={displayBars} timeframe={timeframe}
         style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : 0 }} />}
 
       {/* 3. Thân: chart (+ bảng chi tiết) */}
