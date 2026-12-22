@@ -573,3 +573,18 @@ Mọi cảnh báo mới đi vào mảng `hl.warnings` (Gateway) hoặc chuỗi h
 1. **PR-1 (chỉ hiển thị, không đổi lệnh):** nhãn sức khoẻ ★, cảnh báo cung mới, chip độ rộng, cảnh báo đóng băng ≥ 3 phiên. Đếm số mã mỗi nhãn trên bảng thật trước khi chốt ngưỡng 🟡/🟠.
 2. **PR-2 (E4-HL v1.2, sau cờ, chủ dự án duyệt từng dòng):** H1 + H2/H3 (chỉ đổi thứ tự) → đếm trước H4 → H5, H6 theo quyết định.
 3. **Bật cờ:** câu cho phép đích danh; lưu trữ sổ v1.1, bắt đầu sổ v1.2.
+
+### 14.6 Quyết định của chủ dự án (22/12/2026)
+
+| Mục | Quyết định |
+|---|---|
+| H1 điểm LS liên tục | Làm (theo đề xuất) |
+| H2 phiếu đối xứng | Làm (theo đề xuất) |
+| H3 thay phiếu bậc C bằng bậc B (gồm KQKD tăng đột biến) | Làm (theo đề xuất) |
+| **H4 TA độc lập** | **Giữ như hiện tại — không đổi** |
+| **H5 thị trường yếu** | **Vẫn mua mới, kèm cảnh báo vàng** (không chặn) |
+| H6 mã kẹt 20 phiên | Chưa quyết — không làm trong v1.2 |
+| H7 U1 | Giữ |
+| **Mới — cắt lỗ 8%** | **Mã đang giữ giảm 8% từ giá lúc vào (điểm mua) → loại NGAY trong phiên, không chờ phiên cân bằng; ô trống mua bù ngay từ hàng chờ** (dùng cơ chế U2 có sẵn) |
+
+Ghi chú kỹ thuật cho cắt lỗ 8%: phải tính trên **chuỗi giá điều chỉnh hiện tại** (giá lúc vào lấy lại từ cùng chuỗi, không dùng giá tham chiếu đã lưu). Giá tham chiếu `ref` đã lưu là giá điều chỉnh **tại thời điểm mua**; khi có cổ tức cổ phiếu / quyền mua sau đó, chuỗi cộng dồn bị điều chỉnh lại nên `ref` lệch → một đợt chia 20% sẽ bị đọc thành "giảm 17%" và cắt lỗ sai. Đây cũng là **lỗi có sẵn** của cột "từ lúc vào" và nhãn Chạy lãi U4 ở v1.1 (chỉ hiển thị, không đổi lệnh) — v1.2 sửa trong nhánh của nó.
