@@ -1,0 +1,61 @@
+# Backlog nâng cấp (gq-analyst)
+
+Cập nhật: 2026-12-22
+Người ghi: Claude (bản đầu, từ docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md); gq-analyst tiếp quản từ lần cập nhật sau
+Ưu tiên: rẻ và đo được trước (D2), rồi lớp đã có dữ liệu (X1, K1), gộp vào một đăng ký trước; các mục thiếu nguồn dữ liệu xếp cuối.
+
+## B-01 | Đo xoay vòng và phí thật của nhịp nửa tuần + mua bù (U0/U2) từ sổ đã khoá | SUY LUẬN | Chi phí: 0 đồng; 1 PR nhỏ
+- Đề xuất: tính xoay vòng/năm và phí ước tính của danh mục Elite HL v1.1 từ các ảnh chụp đã khoá, so với K0 (6,9 lần/năm)
+- Thước đo: xoay vòng/năm, phí/năm; mốc hiện tại chưa đo cho nhịp v1.1
+- Bằng chứng: K0 đo ở nhịp tuần cũ; U0/U2 thêm phiên mua chưa đo
+- Rủi ro: mẫu ngắn (từ 21/11/2026)
+- Việc KHÔNG làm được: không nói được lợi suất có tốt hơn hay không
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+## B-02 | Cờ "cung cổ phiếu mới sắp giao dịch" (niêm yết bổ sung) trong bảng và hàng chờ | SUY LUẬN | Chi phí: 0 đồng; 1 PR hiển thị + prereg
+- Đề xuất: gắn cờ mã có niêm yết bổ sung (CE-v1 ADD_LISTING / PX-v0 ước tính) trong N phiên tới; chỉ cảnh báo cho tới khi kiểm định
+- Thước đo: lợi suất vượt 20 phiên của lệnh mua có cờ so với không cờ; chưa đo
+- Bằng chứng: PX-r1 (pha loãng sau GDKHQ) không đạt; cửa sổ quanh ngày niêm yết bổ sung chưa đo riêng
+- Rủi ro: thêm phép thử chồng với PX-r1; ngày ước tính có sai số
+- Việc KHÔNG làm được: không biết phần cổ phiếu mới thật sự bị bán
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+## B-03 | Phiếu tầng 3 "KQKD tăng đột biến" (kq_nowcast bậc B) thay một phiếu bậc C | SUY LUẬN | Chi phí: 0 đồng; prereg + 1 lần chạy
+- Đề xuất: thay net_intent / top20_alpha / foreign_net_buy (bậc C) bằng kq_nowcast, camslim_cup, sepa_s2 (bậc B) trong một đăng ký trước chung
+- Thước đo: lợi suất vượt 20 phiên sau phí của G2r trên bộ phát triển 2014–2019; chưa đo
+- Bằng chứng: 6/9 phiếu hiện tại là bậc C theo signalRegistry
+- Rủi ro: tầng 3 chỉ đổi thứ tự nên hiệu ứng nhỏ; thêm một lần nhìn dữ liệu DEV
+- Việc KHÔNG làm được: không đưa mã chưa đạt tầng 1 vào danh mục
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+## B-04 | PZ-r2: không mua mới mã tăng nóng (phương án P1) | ĐO | Chi phí: 0 đồng; prereg + 1 lần chạy
+- Đề xuất: đăng ký kiểm định riêng cho P1 (không mua mã nóng theo X2–X4); giữ cổng tắt tới khi đạt
+- Thước đo: PZ-r1 lớp 1: −1,34% vs +1,38%/20 phiên, t −1,54; P1 giảm sụt giảm −30,3% → −24,5%
+- Bằng chứng: báo cáo HL-r2-PZ-r1 (14/11/2026); sổ HL-L1 nhóm pzZone/pzHot đọc khi đủ 120 phiên
+- Rủi ro: bỏ lỡ mã dẫn dắt; tiền mặt tăng
+- Việc KHÔNG làm được: không bật cổng trước khi kiểm định đạt
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+## B-05 | Nguồn giao dịch nội bộ có cấu trúc (nội bộ bán lớn = loại; đăng ký mua lớn = cộng điểm) | Ý TƯỞNG | Chi phí: cần nguồn mới (hỏi chủ dự án nếu tốn phí)
+- Đề xuất: tìm nguồn công khai có người giao dịch, quan hệ, chiều mua/bán, số lượng, % sở hữu
+- Thước đo: lợi suất vượt 20 phiên sau công bố; chưa đo
+- Bằng chứng: hiện chỉ có nhãn INSIDER theo từ khoá tiêu đề tin (newsNlp), không có chiều và số lượng
+- Rủi ro: đăng ký không thực hiện; giao dịch cơ cấu nội bộ
+- Việc KHÔNG làm được: không làm được bằng dữ liệu hiện có
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+## B-06 | Phát hành riêng lẻ / ESOP / hết hạn chế chuyển nhượng | Ý TƯỞNG | Chi phí: cần nguồn mới
+- Đề xuất: bổ sung loại phát hành, giá, ngày hết hạn chế chuyển nhượng; cảnh báo đợt giá thấp sắp được bán
+- Thước đo: lợi suất vượt quanh ngày hết hạn chế chuyển nhượng; chưa đo
+- Bằng chứng: CE-v1 chỉ có quyền mua (ISSUE), niêm yết bổ sung, chuyển đổi
+- Rủi ro: phân tích chữ từ tin dễ sai
+- Việc KHÔNG làm được: chưa có dữ liệu để làm đúng
+- Trạng thái: Mở
+- Báo cáo: docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md
+
+# Lưu trữ
