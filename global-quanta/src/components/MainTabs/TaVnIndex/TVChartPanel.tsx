@@ -126,7 +126,7 @@ import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/
 import { applyLiveToFrame } from "../../../lib/ta-command-center/liveBar";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
-import { STUDY_BASE, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId } from "../../../lib/ta-command-center/chart/studies";
+import { STUDY_BASE, V2_TYPES, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId, type StudyType } from "../../../lib/ta-command-center/chart/studies";
 import { priceDigitsFor, viPrice } from "../../../lib/ta-command-center/chart/viFormat";
 import { TV_STYLE } from "../../../lib/ta-command-center/chart/indicatorStyle";
 import { PLOT_SPEC, patchPlotStyle, plotColor, type PlotStyles } from "../../../lib/ta-command-center/chart/plotStyles";
@@ -417,7 +417,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // TA-T5: hộp "Chỉ báo" (focus = mở thẳng tới chỉ báo, từ nút ⚙ trên chú giải).
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerFocus, setPickerFocus] = useState<LayerKey | null>(null);
-  const openSettings = (k: LayerKey) => { setPickerFocus(k); setPickerOpen(true); };
+  const [pickerStudy, setPickerStudy] = useState<StudyType | null>(null);
+  const openSettings = (k: LayerKey) => { setPickerStudy(null); setPickerFocus(k); setPickerOpen(true); };
   const rsiResult = useMemo(() => calculateRSI(currentBars, ind.rsi.period, ind.rsi.method), [currentBars, ind.rsi.period, ind.rsi.method]);
   const macdResult = useMemo(() => calculateMACD(currentBars, ind.macd.fast, ind.macd.slow, ind.macd.signal), [currentBars, ind.macd.fast, ind.macd.slow, ind.macd.signal]);
   const adxResult = useMemo(() => calculateADX(currentBars, ind.adx.period), [currentBars, ind.adx.period]);
@@ -901,11 +902,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   [currentBars, rsiResult, macdResult, adxResult, orderFlow, layerState?.foreign, timeframe, flow.data, stochV, stochRsiV, atrV, obvV, mfiV, cciV, willrV]);
 
   // ---- T-147 (Chart Pro C4, cờ taMultiStudy): bản thêm của chỉ báo (tối đa 6) — cờ tắt: không vẽ, không gọi gì (y như main) ----
-  const { taMultiStudy, taChartExtras: taChartExtrasOn } = useMarketFeatures();
-  const studies = taMultiStudy ? ws.studies : NO_STUDIES;
+  const { taMultiStudy, taChartExtras: taChartExtrasOn, taStudiesV2 } = useMarketFeatures();
+  // T-150 (C6, cờ taStudiesV2): cờ tắt -> bản loại mới (nếu có trong dữ liệu) không vẽ; bản C4 y như trước.
+  const studies = useMemo(() => (taMultiStudy ? (taStudiesV2 ? ws.studies : ws.studies.filter((s) => !V2_TYPES.includes(s.type))) : NO_STUDIES), [taMultiStudy, taStudiesV2, ws.studies]);
   // T-149: nhãn Cao / Thấp vùng đang nhìn (cờ taChartExtras; tắt khi chưa từng bật = không gọi gì).
   useEffect(() => { tvApi?.setHighLowLabels(taChartExtrasOn); }, [tvApi, taChartExtrasOn]);
-  const studyData = useMemo(() => studies.map((s) => ({ s, d: computeStudy(s, currentBars) })), [studies, currentBars]);
+  const studyData = useMemo(() => studies.map((s) => ({ s, d: computeStudy(s, currentBars, timeframe) })), [studies, currentBars, timeframe]);
   const drawnStudies = useRef<Set<StudyId>>(new Set());
   useEffect(() => {
     if (!tvApi) return;
@@ -914,10 +916,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     for (const { s, d } of studyData) {
       now.add(s.id);
       if (isPaneStudy(s.type)) {
-        tvApi.setOscPane(s.id, { dates, lines: d.lines.map((l, j) => ({ values: l.values, color: j === 0 ? s.color : "#FF6D00" })),
-          levels: d.levels?.map((price) => ({ price })), band: d.band ? { lo: d.band[0], hi: d.band[1], color: "rgba(126,87,194,0.08)" } : undefined, format: s.type === "atr" ? "price" : undefined });
+        tvApi.setOscPane(s.id, { dates, lines: d.lines.map((l, j) => ({ values: l.values, color: l.color ?? (j === 0 ? s.color : "#FF6D00") })),
+          levels: d.levels?.map((price) => ({ price })), band: d.band ? { lo: d.band[0], hi: d.band[1], color: "rgba(126,87,194,0.08)" } : undefined, format: s.type === "atr" ? "price" : d.format });
       } else {
-        tvApi.setOverlayLines(s.id, d.lines.map((l) => ({ id: l.id, color: s.color, dashed: s.type === "bb" && l.id === "mid", values: l.values })));
+        tvApi.setOverlayLines(s.id, d.lines.map((l) => ({ id: l.id, color: l.color ?? s.color, dashed: (s.type === "bb" && l.id === "mid") || l.style === "dashed", dots: l.style === "dots", values: l.values })));
       }
     }
     for (const id of drawnStudies.current) if (!now.has(id)) { tvApi.setOscPane(id, null); tvApi.setOverlayLines(id, null); }
@@ -936,7 +938,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const paneValueAll = useMemo(() => (studyById.size ? (kind: string, i: number) => {
     const x = isStudyId(kind) ? studyById.get(kind) : undefined;
     if (!x) return paneValue(kind, i);
-    return studyValueAt(x.d, i, (v) => (x.s.type === "atr" ? viPrice(v, priceDigits) : v.toFixed(1).replace(".", ",")));
+    return studyValueAt(x.d, i, (v) => (x.s.type === "atr" ? viPrice(v, priceDigits) : x.s.type === "ad" ? fmtBig(v) : x.s.type === "trix" ? v.toFixed(3).replace(".", ",") : v.toFixed(1).replace(".", ",")));
   } : paneValue), [paneValue, studyById, priceDigits]);
   const paneTitleAll = useMemo(() => {
     const base: Partial<Record<PaneKind, string>> = paneTitles(ind);
@@ -946,7 +948,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const studiesKey = studyData.map((x) => x.s.id + x.s.type).join("");
   const setStudies = (next: Study[]) => setWs({ studies: next });
   const closeLegend = (k: LegendKey) => { if (isStudyId(k)) setStudies(removeStudy(ws.studies, k)); else toggleLayer(k); };
-  const legendSettings = (k: LegendKey) => { const x = isStudyId(k) ? studyById.get(k) : undefined; openSettings(x ? STUDY_BASE[x.s.type] : (k as LayerKey)); };
+  const legendSettings = (k: LegendKey) => { const x = isStudyId(k) ? studyById.get(k) : undefined; if (x && !STUDY_BASE[x.s.type]) { setPickerStudy(x.s.type); setPickerFocus(null); setPickerOpen(true); return; } openSettings(x ? STUDY_BASE[x.s.type]! : (k as LayerKey)); };
 
   // ---- Elliott Oscillator (khung phụ, bật/tắt bằng lớp elliottOsc) ----
   useEffect(() => {
@@ -2424,9 +2426,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{SHAPE_KINDS.map((k) => shapeButton(k, true))}</div>
         <div className="flex gap-1 mt-2">{editButtons}</div>
       </Modal>
-      {layerState && <IndicatorPicker open={pickerOpen} onClose={() => setPickerOpen(false)} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
+      {layerState && <IndicatorPicker open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
         plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined}
-        studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined} />}
+        studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined}
+        studiesV2={taMultiStudy && taStudiesV2 ? { focus: pickerStudy } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>

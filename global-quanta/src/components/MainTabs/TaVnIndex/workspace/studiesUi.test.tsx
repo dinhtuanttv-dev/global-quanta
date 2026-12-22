@@ -87,7 +87,7 @@ describe("ChartLegend — pane / dòng của bản thêm", () => {
 describe("TVChartPanel — cờ taMultiStudy", () => {
   it("cờ tắt: không có bản nào được vẽ (NO_STUDIES), hộp Chỉ báo không nhận prop studies", () => {
     const src = readFileSync(path.resolve(process.cwd(), "src/components/MainTabs/TaVnIndex/TVChartPanel.tsx"), "utf8");
-    expect(src).toContain("const studies = taMultiStudy ? ws.studies : NO_STUDIES;");
+    expect(src).toContain("const studies = useMemo(() => (taMultiStudy ? (taStudiesV2 ? ws.studies : ws.studies.filter((s) => !V2_TYPES.includes(s.type))) : NO_STUDIES)");
     expect(src).toContain("studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined}");
   });
 });

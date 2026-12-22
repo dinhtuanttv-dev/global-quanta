@@ -10,7 +10,7 @@ import { LAYER_LABEL } from "./LayerMenu";
 import IndicatorSettingsForm, { type Section } from "./IndicatorSettingsForm";
 import PlotStyleForm from "./PlotStyleForm";
 import StudyForm from "./StudyForm";
-import { STUDY_OF_LAYER, type Study } from "../../../../lib/ta-command-center/chart/studies";
+import { STUDY_OF_LAYER, V2_INFO, type Study, type StudyType } from "../../../../lib/ta-command-center/chart/studies";
 import { PLOT_SPEC, type PlotStyles } from "../../../../lib/ta-command-center/chart/plotStyles";
 
 type Group = "fav" | "trend" | "momentum" | "volume" | "volatility" | "method" | "elliott" | "drawing";
@@ -65,10 +65,16 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
   { key: "demandzone", group: "drawing", desc: "Hiện / ẩn vùng đã vẽ", kw: "zone demand vùng" },
   { key: "elliott", group: "drawing", desc: "Hiện / ẩn sóng vẽ tay", kw: "elliott vẽ tay" },
 ];
+/** T-150 (C6, cờ taStudiesV2): 10 chỉ báo chỉ có dạng "bản" (không có lớp gốc) — chọn để thêm / chỉnh bản ở cột phải. */
+export const V2_CATALOG: { type: StudyType; group: Exclude<Group, "fav"> }[] = [
+  { type: "keltner", group: "volatility" }, { type: "donchian", group: "volatility" }, { type: "vwap", group: "volume" }, { type: "ad", group: "volume" },
+  { type: "roc", group: "momentum" }, { type: "trix", group: "momentum" }, { type: "aroon", group: "trend" }, { type: "linreg", group: "trend" },
+  { type: "pivot", group: "method" }, { type: "fractals", group: "method" },
+];
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2 }: {
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
@@ -77,6 +83,8 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
   plotStyle?: { styles: PlotStyles; onChange: (next: PlotStyles) => void; labels?: Partial<Record<LayerKey, Record<string, string>>> };
   /** T-147 (cờ taMultiStudy): có -> mục "Bản thêm" ở chỉ báo hỗ trợ (MA, BB, RSI, CCI, MFI, Williams %R, ATR, Stoch). Không có -> y như trước. */
   studies?: { list: Study[]; onChange: (next: Study[]) => void };
+  /** T-150 (cờ taStudiesV2, cần `studies`): có -> thêm 10 chỉ báo mới vào danh sách; `focus` = mở thẳng tới loại này (⚙ chú giải). Không có -> y như trước. */
+  studiesV2?: { focus?: StudyType | null };
 }) {
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<Group | "all">("all");
@@ -85,8 +93,12 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
   // C2: chỉ báo không có tham số (VD OBV) -> mở thẳng tab Kiểu dáng.
   useEffect(() => { const c = CATALOG.find((x) => x.key === sel); setTab(c && !c.settings && PLOT_SPEC[c.key] ? "style" : "inputs"); }, [sel]);
   const [fav, setFav] = useState<Set<LayerKey>>(() => { try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]")); } catch { return new Set(); } });
+  const [selV2, setSelV2] = useState<StudyType | null>(null);
+  const v2 = studies && studiesV2 ? studiesV2 : null;
+  const pick = (k: LayerKey) => { setSelV2(null); setSel(k); };
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setSel(focus ?? null); if (!focus) setQ(""); setTimeout(() => input.current?.focus(), 30); } }, [open, focus]);
+  const v2Focus = v2?.focus ?? null;
+  useEffect(() => { if (open) { setSel(focus ?? null); setSelV2(v2Focus); if (!focus && !v2Focus) setQ(""); setTimeout(() => input.current?.focus(), 30); } }, [open, focus, v2Focus]);
   const toggleFav = (k: LayerKey) => setFav((f) => {
     const n = new Set(f); if (n.has(k)) n.delete(k); else n.add(k);
     try { localStorage.setItem(FAV_KEY, JSON.stringify([...n])); } catch { /* bộ nhớ bị chặn */ }
@@ -97,7 +109,12 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
     return CATALOG.filter((c) => (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
       && (!t || norm(`${LAYER_LABEL[c.key]} ${c.desc} ${c.kw}`).includes(t)));
   }, [q, group, fav]);
-  const cur = CATALOG.find((c) => c.key === sel) ?? null;
+  const rowsV2 = useMemo(() => {
+    if (!v2 || group === "fav") return [];
+    const t = norm(q.trim());
+    return V2_CATALOG.filter((c) => (group === "all" || c.group === group) && (!t || norm(`${V2_INFO[c.type].name} ${V2_INFO[c.type].desc} ${V2_INFO[c.type].kw}`).includes(t)));
+  }, [v2, q, group]);
+  const cur = selV2 ? null : CATALOG.find((c) => c.key === sel) ?? null;
   return (
     <Modal open={open} onClose={onClose} title="Chỉ báo" testid="indicator-picker" wide>
       <div className="ws-picker">
@@ -113,22 +130,34 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
             ))}
           </nav>
           <ul className="ws-picker-list" data-testid="indicator-list">
-            {rows.length === 0 && <li className="ws-picker-empty">Không có chỉ báo khớp “{q}”.</li>}
+            {rows.length === 0 && rowsV2.length === 0 && <li className="ws-picker-empty">Không có chỉ báo khớp “{q}”.</li>}
             {rows.map((c) => (
               <li key={c.key} className={sel === c.key ? "is-selected" : ""}>
                 <button type="button" className="ws-picker-star" aria-pressed={fav.has(c.key)} aria-label={`${fav.has(c.key) ? "Bỏ" : "Thêm"} ${LAYER_LABEL[c.key]} vào Yêu thích`} onClick={() => toggleFav(c.key)}>
                   <Star className="w-3.5 h-3.5" fill={fav.has(c.key) ? "currentColor" : "none"} />
                 </button>
-                <button type="button" className="ws-picker-name" onClick={() => setSel(c.key)} data-picker-item={c.key}>
+                <button type="button" className="ws-picker-name" onClick={() => pick(c.key)} data-picker-item={c.key}>
                   <b>{LAYER_LABEL[c.key]}</b><span>{c.desc}</span>
                 </button>
-                {c.settings && <button type="button" className="ws-picker-gear" aria-label={`Cài đặt ${LAYER_LABEL[c.key]}`} onClick={() => setSel(c.key)}><Settings2 className="w-3.5 h-3.5" /></button>}
+                {c.settings && <button type="button" className="ws-picker-gear" aria-label={`Cài đặt ${LAYER_LABEL[c.key]}`} onClick={() => pick(c.key)}><Settings2 className="w-3.5 h-3.5" /></button>}
                 <button type="button" className={`ws-toggle ${state[c.key] ? "ws-toggle-on" : ""}`} aria-pressed={state[c.key]} onClick={() => onToggle(c.key)} data-picker-layer={c.key}
                   aria-label={`${state[c.key] ? "Tắt" : "Bật"} ${LAYER_LABEL[c.key]}`}>
                   <span className="ws-switch" aria-hidden><span /></span>
                 </button>
               </li>
             ))}
+            {studies && rowsV2.map((c) => {
+              const n = studies.list.filter((s) => s.type === c.type).length;
+              return (
+                <li key={c.type} className={selV2 === c.type ? "is-selected" : ""}>
+                  <span className="ws-picker-star" aria-hidden />
+                  <button type="button" className="ws-picker-name" onClick={() => setSelV2(c.type)} data-picker-study={c.type}>
+                    <b>{V2_INFO[c.type].name}</b><span>{V2_INFO[c.type].desc}</span>
+                  </button>
+                  <span className="ws-tf-code" data-testid={`picker-study-count-${c.type}`}>{n ? `${n} bản` : ""}</span>
+                </li>
+              );
+            })}
           </ul>
           <aside className="ws-picker-detail" aria-label="Chi tiết chỉ báo">
             {cur ? <>
@@ -147,6 +176,10 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
                 ? <div className="mt-2"><IndicatorSettingsForm {...settings} initial={cur.settings} only /></div>
                 : <p className="ws-picker-desc mt-2">Chỉ báo này không có tham số chỉnh được.</p>}
               {studies && STUDY_OF_LAYER[cur.key] && <div className="mt-3"><StudyForm type={STUDY_OF_LAYER[cur.key]!} list={studies.list} onChange={studies.onChange} /></div>}
+            </> : selV2 && studies ? <>
+              <p className="ws-picker-title">{V2_INFO[selV2].name}</p>
+              <p className="ws-picker-desc">{V2_INFO[selV2].desc}. Thêm bằng nút “Thêm bản”; mỗi bản có tham số và màu riêng (tối đa 6 bản cả biểu đồ).</p>
+              <div className="mt-3"><StudyForm type={selV2} list={studies.list} onChange={studies.onChange} /></div>
             </> : <p className="ws-picker-desc">Chọn một chỉ báo để xem mô tả và chỉnh tham số. Bật / tắt bằng công tắc ở cuối dòng.</p>}
           </aside>
         </div>

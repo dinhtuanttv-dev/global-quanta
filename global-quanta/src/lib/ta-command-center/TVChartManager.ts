@@ -554,7 +554,7 @@ export class TVChartManager {
    * Nhóm đường phủ trên pane giá: `group` (VD "ma" / "ichi") -> các đường {id, màu, giá trị theo nến}. null = gỡ cả nhóm.
    * Giá trị null = khoảng trống (chưa đủ dữ liệu), không nối qua.
    */
-  setOverlayLines(group: string, lines: { id: string; color: string; width?: 1 | 2; dashed?: boolean; values: (number | null)[] }[] | null): void {
+  setOverlayLines(group: string, lines: { id: string; color: string; width?: 1 | 2; dashed?: boolean; dots?: boolean; values: (number | null)[] }[] | null): void {
     const prefix = `${group}:`;
     const keep = new Set((lines ?? []).map((l) => prefix + l.id));
     for (const [k, s] of this.overlayLines) if (k.startsWith(prefix) && !keep.has(k)) { this.chart.removeSeries(s); this.overlayLines.delete(k); }
@@ -563,7 +563,9 @@ export class TVChartManager {
       let s = this.overlayLines.get(k);
       if (!s) {
         s = this.chart.addSeries(LineSeries, { priceFormat: this.pricePf, color: l.color, lineWidth: l.width ?? 1, lineStyle: l.dashed ? LineStyle.Dotted : LineStyle.Solid,
-          priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, 0);
+          priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+          // T-150 (C6): `dots` = chỉ chấm tại điểm có giá trị (Fractals), không nối đường. Không truyền -> y như trước.
+          ...(l.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 3 } : {}) }, 0);
         this.overlayLines.set(k, s);
       }
       s.setData(this.currentBars.map((b, i) => (l.values[i] == null ? { time: toTime(b.date) } : { time: toTime(b.date), value: l.values[i] as number })));
