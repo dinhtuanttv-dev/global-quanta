@@ -1,0 +1,52 @@
+{
+ "prereg": "RISK-r2",
+ "phase": "dev (chỉ mô tả)",
+ "note": "Không đổi luật. DEV đã bị nhìn nhiều lần: không phải bằng chứng.",
+ "window": {
+  "from": "2022-07-01",
+  "to": "2024-12-31"
+ },
+ "rounding": "p → round(p·1000)/1000 (0,1 điểm phần trăm, như publicRow của r1)",
+ "daysWithE1": 548,
+ "avgK": 9.7664,
+ "daysE1SetDiffers": 38,
+ "shareDaysDiffer": 0.0693,
+ "avgJaccard": 0.971,
+ "tickersSwappedTotal": 109,
+ "daysTieStraddlesTopKBoundary": {
+  "exactP": 470,
+  "roundedP": 472
+ },
+ "exact": {
+  "matchedDays": 528,
+  "rateR2": 0.3516,
+  "rateE1": 0.2901,
+  "diffE1Ci": [
+   0.0021,
+   0.0512
+  ],
+  "Q3": true,
+  "Q4": true,
+  "statement": {
+   "err1": 1.4757,
+   "err2": 0.3458,
+   "ratio": 4.2675
+  }
+ },
+ "rounded": {
+  "matchedDays": 528,
+  "rateR2": 0.3516,
+  "rateE1": 0.2913,
+  "diffE1Ci": [
+   0.001,
+   0.0506
+  ],
+  "Q3": true,
+  "Q4": true,
+  "statement": {
+   "err1": 1.4678,
+   "err2": 0.3458,
+   "ratio": 4.2446
+  }
+ }
+}
