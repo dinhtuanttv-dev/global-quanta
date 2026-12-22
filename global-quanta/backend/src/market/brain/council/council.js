@@ -6,6 +6,7 @@
 // hoặc xuất hiện mâu thuẫn mới. Lần đầu với một mã chỉ ghi nhớ. Công tắc tắt (mặc định): không chạy, không ghi, không công cụ.
 import { METHODS, COUNCIL_VERSION, EVIDENCE_STATUS, FRAME_VI, STATE_VI, dirOf, fromCycle3d, fromPriceAction, methodById, voting } from "./methods.js";
 import { tickersOf } from "../watch.js";
+import { renderDialectic } from "./dialectic.js";
 
 export const COUNCIL_STATE = "_state/council.json";
 export const COUNCIL_RULES = Object.freeze({ maxTickers: 20, maxEvents: 10, minChanges: 2, at: "16:20", windowMin: 120, perMethod: 1 });
@@ -75,6 +76,7 @@ export function renderCouncilText(c) {
     lines.push("", `Mâu thuẫn ${FRAME_VI[k.frame]}: ${name(k.up)} mô tả lên, ${name(k.down)} mô tả xuống. Mức "sai nếu" của từng phương pháp cho biết bên nào bị bác trước.`);
   }
   if (c.discipline.length) { lines.push("", "Câu hỏi kỷ luật:"); for (const q of c.discipline) lines.push(`- ${q.textVi} (${cite(q.citation)})`); }
+  if (c.dialectic) lines.push("", renderDialectic(c.dialectic)); // M4: chỉ các ý đã qua bước kiểm
   lines.push("", c.label);
   return lines.join("\n");
 }
@@ -102,10 +104,10 @@ export function eventText(c, d) {
 /**
  * deps: enabled(); getVault(); now; isTradingDay(date); owners(); passages: createPassageIndex(...) (tuỳ chọn);
  * sources: { watchlists(uid), decision(), cycle3d(t), priceAction(t) → PriceActionResult|null }; readers: [async (t) → nhận định|null] (phương pháp thêm, M6);
- * deliver(uid, events) (hộp thư, tuỳ chọn); onCouncil(t, council) (sổ chấm M5, tuỳ chọn).
+ * deliver(uid, events) (hộp thư, tuỳ chọn); onCouncil(t, council) (sổ chấm M5, tuỳ chọn); dialectic: createDialectic(...) (M4, tuỳ chọn).
  */
 export function createCouncilService({ enabled = () => false, getVault, now = Date.now, isTradingDay = () => true, owners = () => [], passages = null,
-  sources = {}, readers = [], deliver = null, onCouncil = null, log = console, rules = COUNCIL_RULES } = {}) {
+  sources = {}, readers = [], deliver = null, onCouncil = null, dialectic = null, log = console, rules = COUNCIL_RULES } = {}) {
   const on = () => { try { return enabled() === true; } catch { return false; } };
   const safe = async (f, ...a) => { try { return f ? await f(...a) : null; } catch (e) { log.warn?.(`[brain] hội đồng: ${e?.message}`); return null; } };
   let running = null, disciplineMemo = null;
@@ -134,12 +136,16 @@ export function createCouncilService({ enabled = () => false, getVault, now = Da
     disciplineMemo = { day: today, list };
     return list;
   }
-  async function lookup(ticker) {
+  const aiOn = () => { try { return dialectic?.enabled?.() === true; } catch { return false; } };
+  /** ai: thêm phần biện chứng M4 (một lượt AI, trong trần ngày) khi công tắc AI bật. */
+  async function lookup(ticker, { ai = false } = {}) {
     const t = String(ticker ?? "").toUpperCase();
     if (!on() || !TICKER.test(t)) return null;
     const rs = await readingsFor(t);
     const asOf = rs.map((r) => r.date).filter(Boolean).sort().at(-1) ?? null;
-    return buildCouncil({ ticker: t, asOf, readings: rs, citations: await citationsFor(rs), discipline: await disciplineFor() });
+    const c = buildCouncil({ ticker: t, asOf, readings: rs, citations: await citationsFor(rs), discipline: await disciplineFor() });
+    if (ai && aiOn()) { const d = await safe(dialectic.run, c); if (d) c.dialectic = d; }
+    return c;
   }
 
   async function runFor(uid) {
@@ -158,6 +164,7 @@ export function createCouncilService({ enabled = () => false, getVault, now = Da
       if (!d.first && (d.changes.length >= rules.minChanges || d.newConflicts.length) && events.length < rules.maxEvents) {
         events.push({ id: `${today}:${COUNCIL_RULE_ID}:${tk}`, at: new Date(t).toISOString(), rule: COUNCIL_RULE_ID, ruleVi: COUNCIL_RULE_VI, ticker: tk,
           asOf: c.asOf ?? today, data: { changes: d.changes, newConflicts: d.newConflicts }, textVi: eventText(c, d) });
+        if (aiOn()) { const x = await safe(dialectic.run, c); if (x) events.at(-1).explainVi = renderDialectic(x); }
       }
       await new Promise((r) => setImmediate(r)); // nhường vòng lặp sự kiện giữa các mã
     }
@@ -183,7 +190,7 @@ export function createCouncilService({ enabled = () => false, getVault, now = Da
       })().finally(() => { running = null; });
       return running;
     },
-    status: () => ({ enabled: on(), version: COUNCIL_VERSION, methods: METHODS.map((m) => ({ id: m.id, labelVi: m.labelVi, kind: m.kind, evidence: m.evidence.status })), at: rules.at }),
+    status: () => ({ enabled: on(), ai: aiOn(), version: COUNCIL_VERSION, methods: METHODS.map((m) => ({ id: m.id, labelVi: m.labelVi, kind: m.kind, evidence: m.evidence.status })), at: rules.at }),
   };
 }
 

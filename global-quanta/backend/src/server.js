@@ -116,6 +116,7 @@ import { createBrainConceptsRouter } from "./routes/brainConcepts.js";
 import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
 import { createCouncilService, councilToolProvider } from "./market/brain/council/council.js";
 import { createPassageIndex } from "./market/brain/council/passages.js";
+import { createDialectic } from "./market/brain/council/dialectic.js";
 import { createBrainCouncilRouter } from "./routes/brainCouncil.js";
 import { createExchangeResolver } from "./market/flowExchange.js";
 import { KV as COUNCIL_SCANNER_KV } from "./market/scanner/scannerJobs.js";
@@ -951,6 +952,16 @@ async function councilPriceAction(t) {
   return pa.analyzeMarketPriceAction({ bars: bars.map(({ partial, ...b }) => b), ticker: t, timeframe: "D", priceBasis: s?.priceBasis ?? null,
     venue: pa.normalizeVenue(await councilExchange(t)), closed: !last.partial && pa.isDailyBarClosed(last.date, new Date()) });
 }
+// T-203 FEATURE_BRAIN_COUNCIL_AI: đoạn "Có lợi / Có hại" — một lượt Gemini / bảng, không vòng công cụ, mọi ý qua bước kiểm; chỉ khi BRAIN_GEMINI_PAID=1
+// (nội dung sách là nguồn riêng). Trần BRAIN_COUNCIL_AI_DAILY lượt / ngày (mặc định 8), token thật ghi ở _state/council-ai.json.
+let councilDialectic = null;
+const getCouncilDialectic = () => (councilDialectic ??= createDialectic({
+  enabled: () => brainFeatures()?.brainCouncil === true && brainFeatures()?.brainCouncilAi === true,
+  paid: () => assistFromEnv().paid && Boolean(process.env.GEMINI_API_KEY), getVault: () => getBrainVault(),
+  generate: async ({ systemPrompt, user, timeoutMs }) => {
+    const r = await callGeminiJSON({ systemPrompt, parts: [{ text: user }], models: analystModels(), generationConfig: { temperature: 0.2 }, timeoutMs });
+    return { json: r.json, model: r.modelUsed, usage: r.usage };
+  } }));
 function getBrainCouncil() {
   return (brainCouncil ??= createCouncilService({ enabled: () => brainFeatures()?.brainCouncil === true,
     getVault: () => getBrainVault(), owners: () => ownersFromEnv(), isTradingDay: (d) => isTradingDay(d),
@@ -961,6 +972,7 @@ function getBrainCouncil() {
       cycle3d: (t) => (getMarketRuntime().features?.cycle3d ? getMarketRuntime().cycle3d?.detail?.(t) ?? null : null),
       priceAction: councilPriceAction,
     },
+    dialectic: getCouncilDialectic(),
     deliver: (uid, events) => getBrainNotifier().watch(uid, events) }));
 }
 app.use("/api/brain/council", createBrainCouncilRouter({ getCouncil: getBrainCouncil, verifyUser: researchUser, getFeatures: brainFeatures }));
