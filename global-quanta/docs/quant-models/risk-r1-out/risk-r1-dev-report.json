@@ -1,0 +1,573 @@
+{
+ "prereg": "RISK-r1",
+ "engine": "risk-r1-1.0.0",
+ "hash": "61b68f79fa5753a6",
+ "data": {
+  "universe": 258,
+  "tickers": 258,
+  "rejected": 0,
+  "from": "2021-12-21",
+  "to": "2026-12-21",
+  "sessions": 1245
+ },
+ "samples": 228698,
+ "labeled": 223847,
+ "downRate": 0.2093,
+ "firstSample": "2022-06-20",
+ "survivorship": "Universe chỉ gồm mã đang niêm yết lúc tải (Gateway không có danh sách mã đã huỷ niêm yết): còn thiên lệch sống sót, tỷ lệ sụt mạnh thật có thể cao hơn.",
+ "phase": "dev",
+ "ranAt": "2026-12-22T03:51:27.304Z",
+ "configs": [
+  "V-RV22",
+  "V-EWMA",
+  "V-HAR",
+  "V-HARX-0.1",
+  "V-HARX-1",
+  "V-HARX-10",
+  "V-HARX-100",
+  "D-BASE",
+  "D-LOGIT-1",
+  "D-LOGIT-10",
+  "D-LOGIT-100"
+ ],
+ "nTrials": 11,
+ "selected": {
+  "V": "V-HARX-100",
+  "D": "D-LOGIT-1",
+  "score": {
+   "V": 0.35897,
+   "D": 0.17692
+  },
+  "by": {
+   "V": "qlike",
+   "D": "brier"
+  }
+ },
+ "window": {
+  "from": "2022-07-01",
+  "to": "2024-12-03",
+  "samples": 116218
+ },
+ "refits": [
+  {
+   "c": 129,
+   "date": "2022-07-01",
+   "trained": false,
+   "days": 0,
+   "n": 0,
+   "q": {
+    "V-HAR": null,
+    "V-HARX-0.1": null,
+    "V-HARX-1": null,
+    "V-HARX-10": null,
+    "V-HARX-100": null
+   }
+  },
+  {
+   "c": 149,
+   "date": "2022-07-29",
+   "trained": false,
+   "days": 4,
+   "n": 591,
+   "q": {
+    "V-HAR": null,
+    "V-HARX-0.1": null,
+    "V-HARX-1": null,
+    "V-HARX-10": null,
+    "V-HARX-100": null
+   }
+  },
+  {
+   "c": 169,
+   "date": "2022-08-26",
+   "trained": false,
+   "days": 24,
+   "n": 3540,
+   "q": {
+    "V-HAR": null,
+    "V-HARX-0.1": null,
+    "V-HARX-1": null,
+    "V-HARX-10": null,
+    "V-HARX-100": null
+   }
+  },
+  {
+   "c": 189,
+   "date": "2022-09-27",
+   "trained": false,
+   "days": 44,
+   "n": 6501,
+   "q": {
+    "V-HAR": null,
+    "V-HARX-0.1": null,
+    "V-HARX-1": null,
+    "V-HARX-10": null,
+    "V-HARX-100": null
+   }
+  },
+  {
+   "c": 209,
+   "date": "2022-10-25",
+   "trained": true,
+   "days": 64,
+   "n": 9828,
+   "q": {
+    "V-HAR": null,
+    "V-HARX-0.1": null,
+    "V-HARX-1": null,
+    "V-HARX-10": null,
+    "V-HARX-100": null
+   }
+  },
+  {
+   "c": 229,
+   "date": "2022-11-22",
+   "trained": true,
+   "days": 84,
+   "n": 13644,
+   "q": {
+    "V-HAR": null,
+    "V-HARX-0.1": null,
+    "V-HARX-1": null,
+    "V-HARX-10": null,
+    "V-HARX-100": null
+   }
+  },
+  {
+   "c": 249,
+   "date": "2022-12-20",
+   "trained": true,
+   "days": 104,
+   "n": 17235,
+   "q": {
+    "V-HAR": 0.6584,
+    "V-HARX-0.1": 0.7433,
+    "V-HARX-1": 0.7433,
+    "V-HARX-10": 0.7433,
+    "V-HARX-100": 0.7455
+   }
+  },
+  {
+   "c": 269,
+   "date": "2023-01-18",
+   "trained": true,
+   "days": 124,
+   "n": 20864,
+   "q": {
+    "V-HAR": 0.5588,
+    "V-HARX-0.1": 0.7198,
+    "V-HARX-1": 0.7196,
+    "V-HARX-10": 0.7187,
+    "V-HARX-100": 0.7144
+   }
+  },
+  {
+   "c": 289,
+   "date": "2023-02-22",
+   "trained": true,
+   "days": 144,
+   "n": 24614,
+   "q": {
+    "V-HAR": 0.5163,
+    "V-HARX-0.1": 0.8536,
+    "V-HARX-1": 0.8535,
+    "V-HARX-10": 0.852,
+    "V-HARX-100": 0.8358
+   }
+  },
+  {
+   "c": 309,
+   "date": "2023-03-22",
+   "trained": true,
+   "days": 164,
+   "n": 28223,
+   "q": {
+    "V-HAR": 0.4869,
+    "V-HARX-0.1": 0.823,
+    "V-HARX-1": 0.8229,
+    "V-HARX-10": 0.8212,
+    "V-HARX-100": 0.8062
+   }
+  },
+  {
+   "c": 329,
+   "date": "2023-04-19",
+   "trained": true,
+   "days": 184,
+   "n": 31851,
+   "q": {
+    "V-HAR": 0.4869,
+    "V-HARX-0.1": 0.7765,
+    "V-HARX-1": 0.7765,
+    "V-HARX-10": 0.775,
+    "V-HARX-100": 0.7628
+   }
+  },
+  {
+   "c": 349,
+   "date": "2023-05-22",
+   "trained": true,
+   "days": 204,
+   "n": 35366,
+   "q": {
+    "V-HAR": 0.4967,
+    "V-HARX-0.1": 0.7428,
+    "V-HARX-1": 0.7426,
+    "V-HARX-10": 0.7411,
+    "V-HARX-100": 0.7305
+   }
+  },
+  {
+   "c": 369,
+   "date": "2023-06-19",
+   "trained": true,
+   "days": 224,
+   "n": 39031,
+   "q": {
+    "V-HAR": 0.4977,
+    "V-HARX-0.1": 0.7158,
+    "V-HARX-1": 0.7157,
+    "V-HARX-10": 0.7149,
+    "V-HARX-100": 0.7056
+   }
+  },
+  {
+   "c": 389,
+   "date": "2023-07-17",
+   "trained": true,
+   "days": 244,
+   "n": 42881,
+   "q": {
+    "V-HAR": 0.4883,
+    "V-HARX-0.1": 0.6907,
+    "V-HARX-1": 0.6905,
+    "V-HARX-10": 0.6896,
+    "V-HARX-100": 0.6803
+   }
+  },
+  {
+   "c": 409,
+   "date": "2023-08-14",
+   "trained": true,
+   "days": 264,
+   "n": 46913,
+   "q": {
+    "V-HAR": 0.4805,
+    "V-HARX-0.1": 0.6707,
+    "V-HARX-1": 0.6706,
+    "V-HARX-10": 0.6697,
+    "V-HARX-100": 0.6615
+   }
+  },
+  {
+   "c": 429,
+   "date": "2023-09-13",
+   "trained": true,
+   "days": 284,
+   "n": 50900,
+   "q": {
+    "V-HAR": 0.4776,
+    "V-HARX-0.1": 0.6483,
+    "V-HARX-1": 0.6482,
+    "V-HARX-10": 0.6477,
+    "V-HARX-100": 0.6423
+   }
+  },
+  {
+   "c": 449,
+   "date": "2023-10-11",
+   "trained": true,
+   "days": 304,
+   "n": 55021,
+   "q": {
+    "V-HAR": 0.4755,
+    "V-HARX-0.1": 0.6282,
+    "V-HARX-1": 0.6282,
+    "V-HARX-10": 0.6271,
+    "V-HARX-100": 0.621
+   }
+  },
+  {
+   "c": 469,
+   "date": "2023-11-08",
+   "trained": true,
+   "days": 324,
+   "n": 59106,
+   "q": {
+    "V-HAR": 0.4679,
+    "V-HARX-0.1": 0.6065,
+    "V-HARX-1": 0.6064,
+    "V-HARX-10": 0.606,
+    "V-HARX-100": 0.6013
+   }
+  },
+  {
+   "c": 489,
+   "date": "2023-12-06",
+   "trained": true,
+   "days": 344,
+   "n": 63085,
+   "q": {
+    "V-HAR": 0.4547,
+    "V-HARX-0.1": 0.5852,
+    "V-HARX-1": 0.5852,
+    "V-HARX-10": 0.5847,
+    "V-HARX-100": 0.5794
+   }
+  },
+  {
+   "c": 509,
+   "date": "2024-01-04",
+   "trained": true,
+   "days": 364,
+   "n": 66985,
+   "q": {
+    "V-HAR": 0.4543,
+    "V-HARX-0.1": 0.5726,
+    "V-HARX-1": 0.5725,
+    "V-HARX-10": 0.572,
+    "V-HARX-100": 0.5673
+   }
+  },
+  {
+   "c": 529,
+   "date": "2024-02-01",
+   "trained": true,
+   "days": 384,
+   "n": 70859,
+   "q": {
+    "V-HAR": 0.4744,
+    "V-HARX-0.1": 0.5283,
+    "V-HARX-1": 0.5283,
+    "V-HARX-10": 0.5281,
+    "V-HARX-100": 0.5264
+   }
+  },
+  {
+   "c": 549,
+   "date": "2024-03-07",
+   "trained": true,
+   "days": 404,
+   "n": 74771,
+   "q": {
+    "V-HAR": 0.4835,
+    "V-HARX-0.1": 0.4919,
+    "V-HARX-1": 0.4919,
+    "V-HARX-10": 0.4918,
+    "V-HARX-100": 0.4914
+   }
+  },
+  {
+   "c": 569,
+   "date": "2024-04-04",
+   "trained": true,
+   "days": 424,
+   "n": 78679,
+   "q": {
+    "V-HAR": 0.4881,
+    "V-HARX-0.1": 0.4842,
+    "V-HARX-1": 0.4842,
+    "V-HARX-10": 0.4842,
+    "V-HARX-100": 0.4842
+   }
+  },
+  {
+   "c": 589,
+   "date": "2024-05-08",
+   "trained": true,
+   "days": 444,
+   "n": 82704,
+   "q": {
+    "V-HAR": 0.4828,
+    "V-HARX-0.1": 0.4819,
+    "V-HARX-1": 0.4819,
+    "V-HARX-10": 0.4819,
+    "V-HARX-100": 0.4818
+   }
+  },
+  {
+   "c": 609,
+   "date": "2024-06-05",
+   "trained": true,
+   "days": 464,
+   "n": 86729,
+   "q": {
+    "V-HAR": 0.4861,
+    "V-HARX-0.1": 0.4804,
+    "V-HARX-1": 0.4804,
+    "V-HARX-10": 0.4804,
+    "V-HARX-100": 0.4804
+   }
+  },
+  {
+   "c": 629,
+   "date": "2024-07-03",
+   "trained": true,
+   "days": 484,
+   "n": 90746,
+   "q": {
+    "V-HAR": 0.4883,
+    "V-HARX-0.1": 0.4774,
+    "V-HARX-1": 0.4774,
+    "V-HARX-10": 0.4775,
+    "V-HARX-100": 0.4772
+   }
+  },
+  {
+   "c": 649,
+   "date": "2024-07-31",
+   "trained": true,
+   "days": 504,
+   "n": 94815,
+   "q": {
+    "V-HAR": 0.4922,
+    "V-HARX-0.1": 0.4721,
+    "V-HARX-1": 0.4721,
+    "V-HARX-10": 0.472,
+    "V-HARX-100": 0.472
+   }
+  },
+  {
+   "c": 669,
+   "date": "2024-08-28",
+   "trained": true,
+   "days": 524,
+   "n": 98934,
+   "q": {
+    "V-HAR": 0.4975,
+    "V-HARX-0.1": 0.4704,
+    "V-HARX-1": 0.4704,
+    "V-HARX-10": 0.4705,
+    "V-HARX-100": 0.4706
+   }
+  },
+  {
+   "c": 689,
+   "date": "2024-09-27",
+   "trained": true,
+   "days": 544,
+   "n": 102984,
+   "q": {
+    "V-HAR": 0.5106,
+    "V-HARX-0.1": 0.4837,
+    "V-HARX-1": 0.4837,
+    "V-HARX-10": 0.4838,
+    "V-HARX-100": 0.4837
+   }
+  },
+  {
+   "c": 709,
+   "date": "2024-10-25",
+   "trained": true,
+   "days": 564,
+   "n": 106964,
+   "q": {
+    "V-HAR": 0.5313,
+    "V-HARX-0.1": 0.4995,
+    "V-HARX-1": 0.4995,
+    "V-HARX-10": 0.4995,
+    "V-HARX-100": 0.4996
+   }
+  },
+  {
+   "c": 729,
+   "date": "2024-11-22",
+   "trained": true,
+   "days": 584,
+   "n": 111000,
+   "q": {
+    "V-HAR": 0.5369,
+    "V-HARX-0.1": 0.5065,
+    "V-HARX-1": 0.5065,
+    "V-HARX-10": 0.5064,
+    "V-HARX-100": 0.5064
+   }
+  },
+  {
+   "c": 749,
+   "date": "2024-12-20",
+   "trained": true,
+   "days": 604,
+   "n": 114983,
+   "q": {
+    "V-HAR": 0.538,
+    "V-HARX-0.1": 0.509,
+    "V-HARX-1": 0.509,
+    "V-HARX-10": 0.509,
+    "V-HARX-100": 0.5091
+   }
+  }
+ ],
+ "vol": {
+  "n": 103000,
+  "dates": 528,
+  "candidate": "V-HARX-100",
+  "qlike": {
+   "V-RV22": 0.46973,
+   "V-EWMA": 0.3466,
+   "V-HAR": 0.32486,
+   "V-HARX-0.1": 0.3613,
+   "V-HARX-1": 0.36128,
+   "V-HARX-10": 0.36106,
+   "V-HARX-100": 0.35897
+  },
+  "dm": {
+   "V-HAR": {
+    "n": 528,
+    "mean": 0.037616,
+    "stat": 0.866,
+    "p": 0.80664,
+    "kernel": "rect"
+   },
+   "V-EWMA": {
+    "n": 528,
+    "mean": 0.017514,
+    "stat": 0.342,
+    "p": 0.63378,
+    "kernel": "rect"
+   },
+   "V-RV22": {
+    "n": 528,
+    "mean": -0.103718,
+    "stat": -1.489,
+    "p": 0.06831,
+    "kernel": "rect"
+   }
+  },
+  "coverage": {
+   "n": 95744,
+   "rate": 0.844,
+   "lo": 0.76,
+   "hi": 0.84
+  },
+  "gates": {
+   "V1": false,
+   "V2": false
+  }
+ },
+ "down": {
+  "n": 103000,
+  "dates": 528,
+  "candidate": "D-LOGIT-1",
+  "rate": 0.1688,
+  "brier": {
+   "D-BASE": 0.1798,
+   "D-LOGIT-1": 0.17692,
+   "D-LOGIT-10": 0.17705,
+   "D-LOGIT-100": 0.17792
+  },
+  "bss": 0.016,
+  "bssCi": [
+   -0.2376,
+   0.2144
+  ],
+  "ece": 0.1401,
+  "auc": 0.6048,
+  "gates": {
+   "D1": false
+  }
+ },
+ "verdict": "DEV — chỉ mô tả, không phải phán quyết",
+ "note": "DEV: chỉ mô tả và chọn λ; không chỉnh luật theo kết quả này.",
+ "ms": 17263
+}

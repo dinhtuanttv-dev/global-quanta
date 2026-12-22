@@ -33,8 +33,11 @@ test("chainAfterBuild: không hook -> null; một hook -> đúng hook đó (Rada
 });
 
 test("huấn luyện vận hành: cấu hình mặc định khi chưa chọn trên DEV, có khoảng 80%, nhãn Mô tả", () => {
-  assert.deepEqual(activeConfigs(), { V: FALLBACK.V, D: FALLBACK.D, chosen: false });
-  const m = trainOperational(buildPanel(upTo(330)));
+  const notChosen = { selected: { V: null, D: null } };
+  assert.deepEqual(activeConfigs(notChosen), { V: FALLBACK.V, D: FALLBACK.D, chosen: false });
+  // DEV 22/12/2026 đã chọn λ (02_DEV_KET_QUA.md): Gateway dùng đúng cấu hình đó.
+  assert.deepEqual(activeConfigs(), { V: "V-HARX-100", D: "D-LOGIT-1", chosen: true });
+  const m = trainOperational(buildPanel(upTo(330)), activeConfigs(notChosen));
   assert.ok(m && m.models[FALLBACK.V] && m.models[FALLBACK.D] && m.models["V-HAR"] && m.models["D-BASE"]);
   assert.ok(m.q[FALLBACK.V] > 0, "q conformal");
   assert.equal(m.hash, RISK_PREREG_HASH);
@@ -73,7 +76,8 @@ test("dịch vụ: dự báo mỗi phiên, huấn luyện lại sau 7 ngày, s�
   assert.equal(f.row.ticker, doc.rows[0].ticker);
   assert.equal((await svc.forecast("KHONGCO")).row, null);
   const card = await svc.modelCard();
-  assert.equal(card.active.chosenOnDev, false);
+  assert.equal(card.active.chosenOnDev, true);
+  assert.deepEqual([card.active.vol, card.active.drawdown], ["V-HARX-100", "D-LOGIT-1"]);
   assert.match(card.validation.oos, /chưa chạy/);
   assert.ok(card.limits.some((x) => /thiên lệch sống sót/.test(x)));
 });
