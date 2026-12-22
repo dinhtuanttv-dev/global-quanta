@@ -1,0 +1,89 @@
+{
+ "prereg": "ANOM-r2",
+ "engine": "anom-r2-1.0.0",
+ "hash": "949d8c25f8ef80b2",
+ "phase": "dev",
+ "ranAt": "2026-12-22T05:18:06.957Z",
+ "data": {
+  "tickers": 258,
+  "from": "2021-12-21",
+  "to": "2024-12-31"
+ },
+ "window": {
+  "from": "2022-07-01",
+  "to": "2024-12-31"
+ },
+ "samples": 119375,
+ "days": 623,
+ "alerts": 1595,
+ "alertsWithOutcome": 1593,
+ "alertsPerDay": 2.5601926163723916,
+ "base": 0.23237696335078534,
+ "rate": {
+  "r2": 0.54676710608914,
+  "volume": 0.5,
+  "r1score": 0.32163009404388715
+ },
+ "lift": 2.352931625428662,
+ "falsePerTrue": {
+  "r2": 0.8289322617680825,
+  "volume": 1,
+  "r1score": 2.1091617933723197
+ },
+ "perDay": {
+  "r2": {
+   "correct": 1.3980738362760834,
+   "wrong": 1.158908507223114
+  },
+  "volume": {
+   "correct": 1.2776886035313002,
+   "wrong": 1.2776886035313002
+  },
+  "r1score": {
+   "correct": 0.8234349919743178,
+   "wrong": 1.7367576243980738
+  }
+ },
+ "missingOutcome": {
+  "r2": 2
+ },
+ "ci": {
+  "lift": [
+   2.094716918869507,
+   2.6968433965068206
+  ],
+  "diffVol": [
+   0.013196057625206703,
+   0.07796463475429538
+  ],
+  "diffR1": [
+   0.1752965182060537,
+   0.27376176329256446
+  ],
+  "reps": 2000
+ },
+ "clusters": 32,
+ "halves": [
+  {
+   "alerts": 687,
+   "lift": 2.4649100932159658
+  },
+  {
+   "alerts": 906,
+   "lift": 2.2698370369960976
+  }
+ ],
+ "gates": {
+  "N1": true,
+  "N2": true,
+  "N3": true,
+  "N4": true,
+  "N5": true,
+  "superiorToVolume": true
+ },
+ "passed": true,
+ "decision": "S2",
+ "verdict": "DEV — chỉ mô tả, không phải phán quyết (DEV đã bị nhìn 9 lần)",
+ "survivorship": "Universe chỉ gồm mã đang niêm yết lúc tải: còn thiên lệch sống sót (mã bất thường / sụt mạnh rồi huỷ niêm yết không có trong mẫu).",
+ "ms": 10573
+}

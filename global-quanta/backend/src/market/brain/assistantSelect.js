@@ -16,8 +16,8 @@ export const DEFAULT_TOOLS = Object.freeze(["market_overview", "elite_decision",
  * Sửa bảng này qua PR và chạy lại bộ đánh giá (eval:assistant) như lời dặn hệ thống.
  */
 export const TOOL_TOPICS = Object.freeze([
-  [/^anomaly_today$/, ["bat thuong", "di thuong", "dot bien", "khac thuong", "nhay vot", "tang vot", "khoi luong lon", "gap", "khoang trong", "co bat thuong", "canh bao som"]], // Kế hoạch 0 đồng G2
-  [/^(risk_forecast|model_card)$/, ["rui ro", "bien dong", "sut manh", "giam manh", "giam 10", "xac suat", "kha nang giam", "dao dong", "mo hinh", "dinh luong", "kiem dinh", "dang tin", "do tin cay", "20 phien toi"]], // Kế hoạch 0 đồng G3
+  [/^(anomaly_today|anomaly2_today)$/, ["bat thuong", "di thuong", "dot bien", "khac thuong", "nhay vot", "tang vot", "khoi luong lon", "gap", "khoang trong", "co bat thuong", "canh bao som"]], // Kế hoạch 0 đồng G2
+  [/^(risk_forecast|model_card|risk_rank_today)$/, ["rui ro", "bien dong", "sut manh", "giam manh", "giam 10", "xac suat", "kha nang giam", "dao dong", "mo hinh", "dinh luong", "kiem dinh", "dang tin", "do tin cay", "20 phien toi"]], // Kế hoạch 0 đồng G3
   [/^my_rules$/, ["quy tac", "ky luat", "so tay", "hay pha", "lenh thua", "lenh thang", "diem chung", "sai lam", "thoi quen"]], // T-133
   [/^case_examples$/, ["vi du that", "vi du", "tinh huong", "20 phien sau", "5 phien sau", "phien sau", "gia di dau", "sau do", "ca sai", "doi pha", "doi song", "wyckoff", "elliott", "chu ky", "weinstein"]], // T-132
   [/^concept_lookup$/, ["khai niem", "dinh nghia", "sach", "trang may", "theo sach", "khac nhau", "khac gi", "so sanh", "spring", "shakeout", "upthrust", "no supply", "no demand", "vsa", "wyckoff", "elliott", "song"]], // T-131
@@ -50,7 +50,7 @@ export const TOOL_TOPICS = Object.freeze([
   [/^journal_/, ["nhat ky", "lenh cua toi", "lai lo", "vi the", "giao dich cua toi", "thang thua"]],
 ]);
 
-const TICKER_TOOL = /_ticker$|^(risk_forecast|anomaly_today|structure_ticker|cycle3d_ticker|cong0_ticker|cycles_ticker|elliott_|pring_insight|chart_patterns|pattern_notes|chart_vision|ms_garch|flow_pressure|book_minutes|volume_analysis|flow_intent|ex_date_study|earnings_reaction|ta_summary|fund_)/;
+const TICKER_TOOL = /_ticker$|^(risk_forecast|anomaly_today|anomaly2_today|risk_rank_today|structure_ticker|cycle3d_ticker|cong0_ticker|cycles_ticker|elliott_|pring_insight|chart_patterns|pattern_notes|chart_vision|ms_garch|flow_pressure|book_minutes|volume_analysis|flow_intent|ex_date_study|earnings_reaction|ta_summary|fund_)/;
 const has = (f, phrase) => new RegExp(`(?:^|[^a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`).test(f);
 
 /** Điểm của một công cụ cho câu hỏi đã bỏ dấu. */

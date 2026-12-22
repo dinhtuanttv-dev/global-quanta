@@ -1,0 +1,80 @@
+{
+ "prereg": "RISK-r2",
+ "engine": "risk-r2-1.0.0",
+ "hash": "c689602ccf20f266",
+ "phase": "dev",
+ "ranAt": "2026-12-22T05:18:23.792Z",
+ "data": {
+  "tickers": 258,
+  "from": "2021-12-21",
+  "to": "2024-12-31"
+ },
+ "window": {
+  "from": "2022-07-01",
+  "to": "2024-12-31"
+ },
+ "samples": 116218,
+ "days": 608,
+ "alerts": 5799,
+ "base": 0.20584591027207488,
+ "rate": {
+  "r2": 0.3516123469563718,
+  "rv22": 0.34252514741588624,
+  "r1": 0.2901017214397496
+ },
+ "lift": 1.70813375156024,
+ "ci": {
+  "lift": [
+   1.5093299167442678,
+   2.030519520436932
+  ],
+  "diffE1": [
+   0.002125637477855491,
+   0.0512472214827272
+  ],
+  "reps": 2000
+ },
+ "segments": [
+  {
+   "label": "đoạn 1 (2022-07-01 → 2022-12-26)",
+   "alerts": 1079,
+   "lift": 1.427048182793403
+  },
+  {
+   "label": "đoạn 2 (2022-12-27 → 2023-06-30)",
+   "alerts": 1159,
+   "lift": 2.835901568037422
+  },
+  {
+   "label": "đoạn 3 (2023-07-03 → 2023-12-26)",
+   "alerts": 1234,
+   "lift": 1.5551053484602917
+  },
+  {
+   "label": "đoạn 4 (2023-12-27 → 2024-12-03)",
+   "alerts": 2327,
+   "lift": 1.90282737874724
+  }
+ ],
+ "clusters": 31,
+ "statement": {
+  "blocks": 17,
+  "dropped": 0,
+  "err2": 0.3457962227945053,
+  "err1": 1.4756846048180008,
+  "ratio": 4.267497756026528
+ },
+ "gates": {
+  "Q1": true,
+  "Q2": true,
+  "Q3": true,
+  "Q4": true,
+  "Q5": true,
+  "superiorToR1": true
+ },
+ "decision": "relative-statement-better",
+ "matchedDays": 528,
+ "verdict": "DEV — chỉ mô tả, không phải phán quyết (DEV đã bị nhìn 9 lần)",
+ "survivorship": "Universe chỉ gồm mã đang niêm yết lúc tải: còn thiên lệch sống sót (mã bất thường / sụt mạnh rồi huỷ niêm yết không có trong mẫu).",
+ "ms": 16706
+}

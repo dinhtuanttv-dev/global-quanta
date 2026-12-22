@@ -704,6 +704,24 @@ router.get("/quant/rank", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   res.json(doc);
 }));
+// ANOM-r2 (FEATURE_QUANT_ANOM2): tối đa 4 cảnh báo của phiên gần nhất + sổ tiến bất biến. Nhãn MÔ TẢ.
+router.get("/quant/anomaly2", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "quantAnom2")) return;
+  const doc = await rt.quantAnom2?.latest();
+  if (!doc) { res.status(503).json({ error: "Chưa có cảnh báo ANOM-r2 (dựng sau Top 20 lúc 16:10 ngày giao dịch)." }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(doc);
+}));
+// RISK-r2 (FEATURE_QUANT_RISK2): nhóm 5% biên độ cao nhất + lift đã quan sát. Không có xác suất tuyệt đối. Nhãn MÔ TẢ.
+router.get("/quant/risk-rank", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "quantRisk2")) return;
+  const doc = await rt.quantRisk2?.latest();
+  if (!doc) { res.status(503).json({ error: "Chưa có xếp hạng RISK-r2 (dựng sau Top 20 lúc 16:10 ngày giao dịch)." }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(doc);
+}));
 router.get("/quant/model-card", handle(async (req, res) => {
   const rt = getMarketRuntime();
   if (gated(res, rt, "quantRisk")) return;
