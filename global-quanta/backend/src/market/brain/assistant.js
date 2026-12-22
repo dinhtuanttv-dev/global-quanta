@@ -6,6 +6,7 @@
 // BRAIN_GEMINI_PAID tắt (mặc định): Gemini không thấy nguồn riêng (60-Tai-lieu, 80-Thu-hoach, 85-Kien-thuc); câu hỏi cần sách / tài liệu /
 // nhật ký đi thẳng Claude. Không lưu câu hỏi; sổ QA-r1 chỉ đếm (kèm model đã trả lời).
 import { auditNumbers } from "../catalystChat/numberAudit.js";
+import { auditV2, flattenFacts } from "./evidenceV2.js";
 import { runChat } from "../catalystChat/chatEngine.js";
 import { runChatGemini } from "../catalystChat/geminiEngine.js";
 import { hasBanned } from "../genie/askRouter.js";
@@ -66,7 +67,7 @@ export const pageOf = (heading) => { const m = /(?:^|\()\s*[Tt]rang (\d+)/.exec(
 const stable = (v) => JSON.stringify(v ?? {}, Object.keys(v ?? {}).sort());
 
 /** Sổ nguồn của một lượt trả lời: mỗi đoạn ghi chú / kết quả công cụ một số src (trùng thì dùng lại). */
-export function createSourceBook() {
+export function createSourceBook({ evidence = false } = {}) {
   const list = [], byKey = new Map();
   const add = (key, entry) => {
     if (byKey.has(key)) return byKey.get(key);
@@ -86,7 +87,7 @@ export function createSourceBook() {
     tab(name, input, r) {
       const t = tabOfTool(name);
       const asOf = r?.data?.asOf ?? r?.data?.date ?? r?.data?.latestSession ?? null;
-      return add(`tool:${name}:${stable(input)}`, { kind: "tab", id: `tool:${name}`, tool: name, tab: t.tab, asOf: typeof asOf === "string" ? asOf : null, labelVi: `Tab ${t.labelVi} · ${name}`, numbers: [r?.data ?? null, r?.notice ?? null] });
+      return add(`tool:${name}:${stable(input)}`, { kind: "tab", id: `tool:${name}`, tool: name, tab: t.tab, asOf: typeof asOf === "string" ? asOf : null, labelVi: `Tab ${t.labelVi} · ${name}`, numbers: [r?.data ?? null, r?.notice ?? null], ...(evidence ? { facts: flattenFacts(r?.data) } : {}) });
     },
     get: (n) => list[n - 1] ?? null,
     size: () => list.length,
@@ -124,7 +125,7 @@ export function sentencesOf(text) {
  * Kiểm câu trả lời theo sổ nguồn. → { sentences:[{text, refs}], dropped:[{text, why}], mismatch, noData, sourcesUsed }.
  * noData: mô hình nói đúng câu "chưa có dữ liệu" (hoặc không có câu nào khác).
  */
-export function verifyAnswer(text, book, question = "") {
+export function verifyAnswer(text, book, question = "", { evidenceV2 = false } = {}) {
   const kept = [], dropped = [];
   let mismatch = 0, noData = false;
   for (const s of sentencesOf(normalizeMarks(text))) {
@@ -134,7 +135,11 @@ export function verifyAnswer(text, book, question = "") {
     const refs = [...new Set([...s.matchAll(MARK)].map((m) => Number(m[1])))].filter((n) => book.get(n));
     if (!refs.length) { dropped.push({ text: body, why: "không nguồn" }); continue; }
     if (hasBanned(body)) { dropped.push({ text: body, why: "từ cấm" }); continue; }
-    const bad = auditNumbers(body, refs.map((n) => book.get(n).numbers), question);
+    // T-187: nguồn toàn dạng tab (có facts) → kiểm từng số theo trường / dấu / thang / mã / ngày; có nguồn ghi chú → bộ cũ.
+    const entries = refs.map((n) => book.get(n));
+    const bad = evidenceV2 && entries.every((e) => Array.isArray(e.facts))
+      ? auditV2(body, entries.flatMap((e) => e.facts), { question }).map((b) => b.raw)
+      : auditNumbers(body, entries.map((e) => e.numbers), question);
     if (bad.length) { mismatch++; dropped.push({ text: body, why: `số lệch: ${bad.join(", ")}` }); continue; }
     kept.push({ text: body, refs });
   }
@@ -142,14 +147,15 @@ export function verifyAnswer(text, book, question = "") {
 }
 
 /** Ghép câu đã kiểm, đánh số lại nguồn [1..k], cắt ≤ maxChars ở ranh giới câu. */
-export function composeD(v, book, { maxChars = ASSIST.maxChars, maxSources = ASSIST.maxSources } = {}) {
+export function composeD(v, book, { maxChars = ASSIST.maxChars, maxSources = ASSIST.maxSources } = {}, { evidenceV2 = false } = {}) {
+  if (evidenceV2) return composeDV2(v, book, { maxChars, maxSources });
   const renum = new Map(), sources = [];
   const parts = [];
   let used = 0;
   for (const s of v.sentences) {
     const refs = s.refs.filter((n) => renum.has(n) || renum.size < maxSources);
     if (!refs.length) continue;
-    for (const n of refs) if (!renum.has(n)) { renum.set(n, renum.size + 1); const { numbers, n: _old, ...src } = book.get(n); sources.push({ ...src, n: renum.get(n) }); }
+    for (const n of refs) if (!renum.has(n)) { renum.set(n, renum.size + 1); const { numbers, facts, n: _old, ...src } = book.get(n); sources.push({ ...src, n: renum.get(n) }); }
     const marks = refs.map((n) => `[${renum.get(n)}]`).join("");
     const end = /[.!?…]$/.exec(s.text)?.[0] ?? ".";
     const line = `${s.text.replace(/[.!?…]+$/, "")} ${marks}${end}`;
@@ -160,6 +166,34 @@ export function composeD(v, book, { maxChars = ASSIST.maxChars, maxSources = ASS
   // T-122: câu trả lời dài (chế độ AI trước) giữ mỗi câu một dòng để giao diện hiện kết luận + danh sách; mặc định nối bằng dấu cách như cũ.
   const sep = maxChars > ASSIST.maxChars ? "\n" : " ";
   const note = v.dropped.length ? `${sep === "\n" ? "\n" : " "}(Đã bỏ ${v.dropped.length} câu không kiểm được.)` : "";
+  const text = `${parts.join(sep)}${note}`;
+  return hasBanned(text) ? null : { text, sources };
+}
+
+/**
+ * T-187: như composeD nhưng (1) KHÔNG cắt bớt nguồn của câu đã kiểm: câu cần thêm nguồn vượt trần thì bỏ cả câu (tính vào "đã bỏ"),
+ * (2) quyết định độ dài TRƯỚC khi ghi nguồn nên không còn nguồn mồ côi không câu nào dùng.
+ */
+function composeDV2(v, book, { maxChars, maxSources }) {
+  const renum = new Map(), sources = [], parts = [];
+  let used = 0, skipped = 0, full = false;
+  for (const s of v.sentences) {
+    if (full) { skipped++; continue; }
+    const fresh = s.refs.filter((n) => !renum.has(n));
+    if (renum.size + fresh.length > maxSources) { skipped++; continue; }
+    const next = new Map(renum);
+    for (const n of fresh) next.set(n, next.size + 1);
+    const marks = s.refs.map((n) => `[${next.get(n)}]`).join("");
+    const end = /[.!?…]$/.exec(s.text)?.[0] ?? ".";
+    const line = `${s.text.replace(/[.!?…]+$/, "")} ${marks}${end}`;
+    if (parts.length && used + line.length + 1 > maxChars) { full = true; skipped++; continue; }
+    for (const n of fresh) { renum.set(n, renum.size + 1); const { numbers, facts, n: _old, ...src } = book.get(n); sources.push({ ...src, n: renum.get(n) }); }
+    parts.push(line); used += line.length + 1;
+  }
+  if (!parts.length) return null;
+  const sep = maxChars > ASSIST.maxChars ? "\n" : " ";
+  const dropped = v.dropped.length + skipped;
+  const note = dropped ? `${sep === "\n" ? "\n" : " "}(Đã bỏ ${dropped} câu không kiểm được.)` : "";
   const text = `${parts.join(sep)}${note}`;
   return hasBanned(text) ? null : { text, sources };
 }
@@ -190,7 +224,7 @@ const withDeadline = (p, ms, ac) => {
  */
 export function createAssistantTier({ enabled = () => false, owners = () => [], tools, geminiModel = async () => null, claudeApi = async () => null,
   hasGemini = () => false, hasClaude = () => false, config = assistFromEnv(), budget = null, auditor = null, now = Date.now, log = console, rules = ASSIST,
-  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false, memory = null, first = () => false }) {
+  todayVn = () => new Date(now() + 7 * 3_600_000).toISOString().slice(0, 10), harvest = null, select = () => false, memory = null, first = () => false, evidence = () => false }) {
   const gate = budget ?? createBudget({ limits: { perUser: config.daily, global: config.daily }, now });
   const has = { gemini: hasGemini, claude: hasClaude };
   const isOwner = (u) => Boolean(u) && owners().includes(u);
@@ -202,13 +236,14 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
     return config.providers.filter((p) => has[p]?.() && !(p === "gemini" && !config.paid && priv));
   }
 
+  const evOn = () => { try { return evidence() === true; } catch { return false; } };
   const firstOn = () => { try { return first() === true; } catch { return false; } };
   /** Luật của lượt này: chế độ AI trước (T-121) nâng số vòng, độ dài và hạn giờ. */
   const rulesNow = () => (firstOn() ? { ...rules, ...ASSIST_FIRST } : rules);
   async function attempt(provider, question, journal = null, trace = {}, authorization = null, tickers = [], history = [], R = rules, userId = null) {
     const privateOk = provider === "claude" || config.paid;
     const kit = await tools.build({ privateOk, ...(journal ? { journal } : {}), ...(authorization ? { authorization } : {}), ...(userId ? { userId } : {}) }); // T-133: sổ tay cần biết người hỏi
-    const book = createSourceBook();
+    const book = createSourceBook({ evidence: evOn() });
     let model = null;
     const t0 = now();
     trace.tools = []; trace.rounds = 0;
@@ -230,8 +265,8 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
       ? (async () => { const m = await geminiModel(); if (!m) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChatGemini({ ...options, model: m }); })()
       : (async () => { const api = await claudeApi(); if (!api) throw Object.assign(new Error("chưa có khoá"), { reason: "no-key" }); return runChat({ ...options, api }); })();
     const out = await withDeadline(run, provider === "gemini" ? config.geminiMs ?? R.geminiDeadlineMs : R.claudeDeadlineMs, ac);
-    const v = verifyAnswer(out.text, book, question);
-    return { v, book, model: model ?? provider };
+    const v = verifyAnswer(out.text, book, question, { evidenceV2: evOn() });
+    return { v, book, evidenceV2: evOn(), model: model ?? provider };
   }
 
   /** Bậc D chạy được cho người hỏi này không (công tắc + chủ dự án + có ít nhất một nhà cung cấp). */
@@ -271,7 +306,7 @@ export function createAssistantTier({ enabled = () => false, owners = () => [], 
           keep(ASSISTANT_NO_DATA);
           return { text: ASSISTANT_NO_DATA, sources: [], model: r.model, provider, dropped: 0, noData: true };
         }
-        const out = composeD(r.v, r.book, R);
+        const out = composeD(r.v, r.book, R, { evidenceV2: r.evidenceV2 === true });
         if (!out) {
           auditor?.d?.({ ok: false, reason: `${provider}-all-dropped`, provider, dropped: r.v.dropped.length, mismatch: r.v.mismatch, ms: now() - t0, trace: { ...trace, why: whyCounts(r.v.dropped) } });
           continue;
