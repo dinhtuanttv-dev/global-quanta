@@ -114,6 +114,11 @@ import { createBrainLibraryRouter } from "./routes/brainLibrary.js";
 import { createConceptMap, conceptToolProvider } from "./market/brain/concepts.js";
 import { createBrainConceptsRouter } from "./routes/brainConcepts.js";
 import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
+import { createCouncilService, councilToolProvider } from "./market/brain/council/council.js";
+import { createPassageIndex } from "./market/brain/council/passages.js";
+import { createBrainCouncilRouter } from "./routes/brainCouncil.js";
+import { createExchangeResolver } from "./market/flowExchange.js";
+import { KV as COUNCIL_SCANNER_KV } from "./market/scanner/scannerJobs.js";
 import { quantToolProvider } from "./market/quant/quantTools.js";
 import { createBrainCasesRouter } from "./routes/brainCases.js";
 import { createRulebook, rulesToolProvider } from "./market/brain/rulebook.js";
@@ -690,6 +695,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
     // T-131+: công cụ phương án C (bản đồ khái niệm, …). Tắt = không thêm công cụ.
     extra: [conceptToolProvider({ lookup: (q) => getBrainConcepts().lookup(q) }, { enabled: () => brainFeatures()?.brainConcepts === true }),
       caseToolProvider({ summary: (q) => getBrainCases().summary(q), examples: (q) => getBrainCases().examples(q) }, { enabled: () => brainFeatures()?.brainCases === true && brainFeatures()?.cycle3d === true }),
+      // T-202 FEATURE_BRAIN_COUNCIL: method_council — Hội đồng phương pháp (mã tính + câu trích nguyên văn trang sách). Tắt = không thêm công cụ.
+      councilToolProvider({ lookup: (t) => getBrainCouncil().lookup(t) }, { enabled: () => brainFeatures()?.brainCouncil === true }),
       rulesToolProvider({ rules: (uid) => getBrainRulebook().rules(uid) }, { enabled: () => brainFeatures()?.brainRulebook === true }),
       // Kế hoạch 0 đồng G3 (FEATURE_QUANT_RISK): risk_forecast / model_card đọc số mô hình rủi ro đã tính sau 16:10. Tắt = không thêm công cụ.
       // G2: anomaly_today (FEATURE_QUANT_ANOMALY).
@@ -926,6 +933,38 @@ function getBrainExplainer() {
 }
 app.use("/api/brain/watch", createBrainWatchRouter({ getWatch: getBrainWatch, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainWatch === true) void getBrainWatch().tick().catch(() => {}); }, 60_000).unref?.();
+// T-202 FEATURE_BRAIN_COUNCIL: Hội đồng phương pháp. Mỗi phương pháp (Cycle3D: Wyckoff, Elliott, Weinstein, chu kỳ; engine Price Action) nhận định một mã
+// bằng mã, kèm câu trích nguyên văn từ trang sách gốc (60-Tai-lieu) và kết quả kiểm định; luật hộp thư "Hội đồng đổi nhận định" 16:20 ngày giao dịch.
+// Price Action chạy từ vendor/priceAction.mjs (sinh bằng npm run bundle:price-action); thiếu tệp thì thành viên này vắng mặt, phần còn lại vẫn chạy.
+let brainCouncil = null, councilPassages = null, councilExchange = null, councilPaVendor = null;
+const loadCouncilPa = () => (councilPaVendor ??= import("./market/vendor/priceAction.mjs").catch(() => null));
+async function councilPriceAction(t) {
+  const pa = await loadCouncilPa();
+  if (!pa?.analyzeMarketPriceAction) return null;
+  const rt = getMarketRuntime();
+  const s = await rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); // cùng khoá đệm với ta_summary
+  const bars = (s?.bars ?? []).filter((b) => typeof b?.date === "string" && [b.open, b.high, b.low, b.close].every((x) => Number.isFinite(x) && x > 0))
+    .map((b) => ({ date: b.date.slice(0, 10), open: b.open, high: b.high, low: b.low, close: b.close, volume: Number.isFinite(b.volume) ? b.volume : 0, partial: b.partial === true }));
+  if (bars.length < 60) return null;
+  councilExchange ??= createExchangeResolver({ store: rt.store, universeTickers: async () => (await rt.store.getKv(COUNCIL_SCANNER_KV.universe).catch(() => null))?.value?.tickers ?? [] });
+  const last = bars.at(-1);
+  return pa.analyzeMarketPriceAction({ bars: bars.map(({ partial, ...b }) => b), ticker: t, timeframe: "D", priceBasis: s?.priceBasis ?? null,
+    venue: pa.normalizeVenue(await councilExchange(t)), closed: !last.partial && pa.isDailyBarClosed(last.date, new Date()) });
+}
+function getBrainCouncil() {
+  return (brainCouncil ??= createCouncilService({ enabled: () => brainFeatures()?.brainCouncil === true,
+    getVault: () => getBrainVault(), owners: () => ownersFromEnv(), isTradingDay: (d) => isTradingDay(d),
+    passages: (councilPassages ??= createPassageIndex({ getVault: () => getBrainVault() })),
+    sources: {
+      watchlists: (uid) => getUserWatchlists(getMarketRuntime().store, uid),
+      decision: () => getEliteDecision().decision(),
+      cycle3d: (t) => (getMarketRuntime().features?.cycle3d ? getMarketRuntime().cycle3d?.detail?.(t) ?? null : null),
+      priceAction: councilPriceAction,
+    },
+    deliver: (uid, events) => getBrainNotifier().watch(uid, events) }));
+}
+app.use("/api/brain/council", createBrainCouncilRouter({ getCouncil: getBrainCouncil, verifyUser: researchUser, getFeatures: brainFeatures }));
+if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainCouncil === true) void getBrainCouncil().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures, getLedger: getBriefLedger }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainBriefs === true) void getBrainBriefs().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/feedback", createBrainFeedbackRouter({ getFeedback: getBrainFeedback, verifyUser: researchUser, getFeatures: brainFeatures }));
