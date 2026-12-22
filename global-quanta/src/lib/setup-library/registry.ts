@@ -1,10 +1,10 @@
-// Thư viện setup đợt 1 (T-206, FEATURE_TA_SETUP_LIBRARY, mặc định TẮT): MỘT nguồn định nghĩa setup theo sách cho Nhật ký tín hiệu
+// Thư viện setup (đợt 1 T-206, đợt 2 T-207; FEATURE_TA_SETUP_LIBRARY, mặc định TẮT): MỘT nguồn định nghĩa setup theo sách cho Nhật ký tín hiệu
 // (tab Phân tích kỹ thuật) và cho các tác tử (Gateway, qua src/lib/price-action/gateway.ts). Mỗi setup có: luật đã mã hoá, engine
 // thực thi, trích sách (có trang khi đã đối chiếu), nhãn kiểm định lấy từ kết quả ĐÃ CHẠY trên main, và những phần sách chưa mã hoá được.
 // Không có điểm tổng, độ tin cậy hay xác suất (luật R5 của AI Thần đèn). Thuần dữ liệu: không đọc đĩa, không mạng, không AI.
 // Chỉ dùng cú pháp TypeScript "bỏ kiểu được" để backend chạy thẳng bằng Node ≥ 22.18 (như brain-council-methods.test.js).
 
-export const SETUP_LIBRARY_VERSION = "setup-lib-1.0.0";
+export const SETUP_LIBRARY_VERSION = "setup-lib-1.1.0";
 
 /** Trùng EVIDENCE_STATUS của Hội đồng (backend/src/market/brain/council/methods.js). */
 export type EvidenceStatus = "pass" | "fail" | "untested";
@@ -12,13 +12,15 @@ export const EVIDENCE_LABEL_VI: Readonly<Record<EvidenceStatus, string>> = Objec
 
 export type SetupDirection = "bullish" | "bearish";
 export type SetupRole = "reversal" | "continuation";
-export type SetupEngine = "pa-book-2" | "vsa-uneeb-1";
+export type SetupEngine = "pa-book-2" | "vsa-uneeb-1" | "candle-tudela-1" | "darvas-1";
 
 export interface SetupBook {
   /** Tên sách như trong lộ trình nạp sách. */
   title: string;
   /** Trang của tệp sách gốc (số trang PDF). null = chưa đối chiếu trang. */
   page: number | null;
+  /** Số trang in trên sách khi khác số trang PDF. */
+  printedPage?: number;
   /** Câu sách nguyên văn (đoạn liền của trang). Với pa-book-2: câu chép trong chú thích mã, chưa có trang. */
   quote: string;
 }
@@ -37,8 +39,8 @@ export interface SetupEvidence {
 export interface SetupDef {
   id: string;
   nameVi: string;
-  /** id phương pháp trong sổ Hội đồng (council/methods.js). */
-  methodId: "price-action" | "wyckoff";
+  /** id phương pháp trong sổ Hội đồng (council/methods.js); null = phương pháp chưa có thành viên trong Hội đồng. */
+  methodId: "price-action" | "wyckoff" | null;
   engine: SetupEngine;
   /** Mã định nghĩa trong engine (pa-book-2: `definition` của mẫu hình; vsa-uneeb-1: tên luật). */
   definition: string;
@@ -68,6 +70,12 @@ const VSA_UNTESTED: SetupEvidence = {
 const PA_LOCATION = "Setup chỉ ra khi mẫu đảo chiều chạm vùng hỗ trợ / kháng cự còn hiệu lực, hoặc mẫu tiếp diễn cùng chiều xu hướng cấu trúc (lớp setup của pa-book-2).";
 const PA_UNCODED = ["Bối cảnh rộng hơn vùng và xu hướng của engine (ví dụ tin tức, khung lớn) không mã hoá."] as const;
 const VSA_CONTEXT = "Sách đặt nến này trong bối cảnh xu hướng (Điểm mạnh sau đà giảm, Điểm yếu sau đà tăng) nhưng không cho tiêu chí đo; luật chưa lọc theo xu hướng.";
+const TUDELA_BOOK = "The Secret Code of Japanese Candlesticks, Felipe Tudela (tệp \"nến nhật.pdf\")";
+const DARVAS_BOOK = "Lý thuyết hộp Darvas (tài liệu tổng hợp, người soạn tự dịch)";
+const UNTESTED = (noteVi: string): SetupEvidence => ({ status: "untested", test: null, date: null, doc: null, directions: [], noteVi });
+const NO_CANDLE_TEST = UNTESTED("Chưa có kiểm định đặt trước; nhóm nến Nhật chưa từng được kiểm định trên main.");
+const NO_DARVAS_TEST = UNTESTED("Chưa có kiểm định đặt trước cho hộp Darvas.");
+const VSA_RETEST_CONTEXT = "Sách chỉ đòi kiểm tra lại khi Điểm Mạnh xuất hiện trong xu hướng giảm hoặc vùng tích luỹ (tr. 62, 64–65); luật chưa lọc theo xu hướng.";
 const VOL_AVG = "\"Khối lượng cực cao hoặc cao trên trung bình\" = khối lượng lớn hơn trung bình 20 phiên trước (sách không nói trung bình bao nhiêu phiên).";
 
 export const SETUP_LIBRARY: readonly SetupDef[] = Object.freeze([
@@ -194,17 +202,131 @@ export const SETUP_LIBRARY: readonly SetupDef[] = Object.freeze([
     book: { title: VSA_BOOK, page: 40, quote: "Là nến tăng giá có thân nhỏ, bấc (râu) nến hướng lên, khối lượng thấp hơn 2 nến trước đó." },
     evidence: VSA_UNTESTED,
   },
+  // ── Đợt 2 (T-207). VSA vsa-uneeb-1.1.0: nỗ lực / kết quả, giả lực đẩy, kiểm tra lại khối lượng thấp.
+  {
+    id: "vsa.effort-less-result-down", nameVi: "Nỗ lực giảm < kết quả giảm", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "effort-less-result-down",
+    role: "reversal", directions: ["bullish"],
+    ruleVi: "Nến giảm thân dài, thân dài hơn nến trước nhưng khối lượng thấp hơn nến trước.",
+    selfSetVi: ["\"Thân dài\" = thân lớn hơn thân trung bình 20 phiên trước."], uncodedVi: [VSA_CONTEXT],
+    book: { title: VSA_BOOK, page: 29, quote: "Nến giảm giá thân dài, thân nến dài hơn so với nến trước đó nhưng khối lượng lại thấp hơn." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.effort-more-result-down", nameVi: "Nỗ lực giảm > kết quả giảm", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "effort-more-result-down",
+    role: "reversal", directions: ["bullish"],
+    ruleVi: "Nến giảm có thân nhỏ hơn nến trước nhưng khối lượng cao hơn nến trước.",
+    selfSetVi: [], uncodedVi: [VSA_CONTEXT, "Điều kiện rất rộng (mọi nến giảm thân ngắn lại mà khối lượng tăng); sách không thêm ngưỡng nào."],
+    book: { title: VSA_BOOK, page: 30, quote: "Một nến giảm giá có thân nến thấp hơn nến trước đó. Nhưng khối lượng lại cao hơn." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.effort-less-result-up", nameVi: "Nỗ lực tăng < kết quả tăng", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "effort-less-result-up",
+    role: "reversal", directions: ["bearish"],
+    ruleVi: "Nến tăng thân dài, thân dài hơn nến trước nhưng khối lượng thấp hơn nến trước.",
+    selfSetVi: ["\"Thân dài\" = thân lớn hơn thân trung bình 20 phiên trước."], uncodedVi: [VSA_CONTEXT],
+    book: { title: VSA_BOOK, page: 38, quote: "Là một nến tăng giá có thân dài, thân dài hơn nến trước đó nhưng khối lượng lại thấp hơn." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.effort-more-result-up", nameVi: "Nỗ lực tăng > kết quả tăng", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "effort-more-result-up",
+    role: "reversal", directions: ["bearish"],
+    ruleVi: "Nến tăng có thân nhỏ hơn nến trước nhưng khối lượng cao hơn nến trước.",
+    selfSetVi: [], uncodedVi: [VSA_CONTEXT, "Điều kiện rất rộng; sách không thêm ngưỡng nào."],
+    book: { title: VSA_BOOK, page: 39, quote: "Nến tăng giá có thân nến nhỏ hơn nến trước đó nhưng khối lượng lại cao hơn." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.pseudo-down-thrust", nameVi: "Giả lực đẩy xuống", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "pseudo-down-thrust",
+    role: "continuation", directions: ["bullish"],
+    ruleVi: "Pin bar tăng (định nghĩa pin bar của pa-book-2) và khối lượng thấp hơn cả 2 nến trước.",
+    selfSetVi: ["Hình pin bar dùng ngưỡng của pa-book-2."], uncodedVi: [VSA_CONTEXT],
+    book: { title: VSA_BOOK, page: 31, quote: "Nến giả lực đẩy xuống là nến Pin Bar tăng giá, hoặc Pin Bar dạng Doji. Thân nến nhỏ với khối lượng thấp hơn 2 nến trước đó." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.pseudo-upthrust", nameVi: "Giả lực đẩy lên", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "pseudo-upthrust",
+    role: "continuation", directions: ["bearish"],
+    ruleVi: "Pin bar giảm (định nghĩa pin bar của pa-book-2) và khối lượng thấp hơn cả 2 nến trước.",
+    selfSetVi: ["Hình pin bar dùng ngưỡng của pa-book-2."], uncodedVi: [VSA_CONTEXT],
+    book: { title: VSA_BOOK, page: 41, quote: "Là một nến Pin Bar giảm giá hoặc dạng Doji có thân nến nhỏ, khối lượng thấp hơn 2 nến trước đó." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.sos-retest", nameVi: "Kiểm tra lại Điểm Mạnh, khối lượng thấp", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "sos-retest",
+    role: "reversal", directions: ["bullish"],
+    ruleVi: "Sau nến Điểm Mạnh gốc (lực đẩy xuống, cao trào bán, hai nến nỗ lực giảm), giá có phiên đóng cửa trên đỉnh nến gốc, rồi một nến Điểm Mạnh hoặc No Supply mới có khối lượng thấp hơn nến gốc, trong 20 phiên.",
+    selfSetVi: ["Tối đa 20 phiên giữa nến gốc và lần kiểm tra lại.", "\"Di chuyển lên do hiệu ứng của Điểm Mạnh\" = có phiên đóng cửa trên đỉnh nến gốc."],
+    uncodedVi: [VSA_RETEST_CONTEXT, "Lần kiểm tra lại khối lượng cao hơn là thất bại theo sách: không ra dòng."],
+    book: { title: VSA_BOOK, page: 71, quote: "Điểm Mạnh kiểm tra lại là hợp lệ xảy ra khi giá giảm và hình thành Điểm Mạnh. Sau đó di chuyển lên do hiệu ứng của Điểm Mạnh, giá giảm một lần nữa ở cùng mức giá Điểm Mạnh 1, hình thành Điểm Mạnh 2." },
+    evidence: VSA_UNTESTED,
+  },
+  {
+    id: "vsa.sow-retest", nameVi: "Kiểm tra lại Điểm Yếu, khối lượng thấp", methodId: "wyckoff", engine: "vsa-uneeb-1", definition: "sow-retest",
+    role: "reversal", directions: ["bearish"],
+    ruleVi: "Sau nến Điểm Yếu gốc (lực đẩy lên, cao trào mua, hai nến nỗ lực tăng), giá có phiên đóng cửa dưới đáy nến gốc, rồi một nến Điểm Yếu hoặc No Demand mới có khối lượng thấp hơn nến gốc, trong 20 phiên.",
+    selfSetVi: ["Tối đa 20 phiên giữa nến gốc và lần kiểm tra lại.", "\"Di chuyển xuống\" = có phiên đóng cửa dưới đáy nến gốc."],
+    uncodedVi: ["Sách chỉ đòi kiểm tra lại Điểm Yếu trong xu hướng tăng hoặc vùng tích luỹ (tr. 60, 64–65); luật chưa lọc theo xu hướng.", "Lần kiểm tra lại khối lượng cao hơn là thất bại theo sách: không ra dòng."],
+    book: { title: VSA_BOOK, page: 60, quote: "Điểm Yếu khối lượng thấp kiểm tra lại Điểm Yếu trước đó." },
+    evidence: VSA_UNTESTED,
+  },
+  // ── Nến Nhật candle-tudela-1 (mới, src/lib/setup-library/candleTudela.ts). Trang = trang PDF, kèm trang in.
+  {
+    id: "nhat.dark-cloud", nameVi: "Mây đen che phủ (Kabuse)", methodId: null, engine: "candle-tudela-1", definition: "dark-cloud",
+    role: "reversal", directions: ["bearish"],
+    ruleVi: "Nến trắng (tăng) rồi nến đen (giảm) đóng cửa dưới điểm giữa biên độ của nến trước.",
+    selfSetVi: ["\"Mid-range\" = điểm giữa đỉnh và đáy của nến trước."],
+    uncodedVi: ["Tên mẫu gợi ý nến đen mở trên nến trắng, nhưng câu định nghĩa không nói; luật chưa đòi điều đó.", "Tudela dùng mẫu nến để xác nhận trong 5 pha của chu kỳ Sakata; bối cảnh pha chưa mã hoá."],
+    book: { title: TUDELA_BOOK, page: 43, printedPage: 31, quote: "Bearish. The second day (in black) closes below the mid-range of the preceding day." },
+    evidence: NO_CANDLE_TEST,
+  },
+  {
+    id: "nhat.kicker", nameVi: "Kicker (Keri Ashi)", methodId: null, engine: "candle-tudela-1", definition: "kicker",
+    role: "reversal", directions: ["bullish", "bearish"],
+    ruleVi: "Hai nến Marubozu ngược màu với khoảng trống giữa hai nến: đen rồi trắng nhảy lên (tăng), trắng rồi đen nhảy xuống (giảm). Marubozu: ít nhất một đầu thân không có bóng.",
+    selfSetVi: ["\"Gap\" = đáy nến sau cao hơn đỉnh nến trước (chiều giảm đối xứng)."],
+    uncodedVi: ["Bối cảnh pha Sakata chưa mã hoá. Biên độ trần / sàn làm nhảy giá ít gặp trên cổ phiếu Việt Nam."],
+    book: { title: TUDELA_BOOK, page: 45, printedPage: 33, quote: "Two Marubozus with a gap between them:" },
+    evidence: NO_CANDLE_TEST,
+  },
+  {
+    id: "nhat.star", nameVi: "Sao mai / sao hôm", methodId: null, engine: "candle-tudela-1", definition: "star",
+    role: "reversal", directions: ["bullish", "bearish"],
+    ruleVi: "Nến dài, rồi nến thân nhỏ có khoảng trống thân với cả hai nến bên cạnh, rồi nến ngược màu nến đầu (đen–sao–trắng: sao mai; trắng–sao–đen: sao hôm).",
+    selfSetVi: ["\"Long day\" = thân lớn hơn thân trung bình 20 phiên trước.", "\"Small body\" = thân ≤ 30% biên độ.", "\"Gap\" đo giữa các thân nến."],
+    uncodedVi: ["Bối cảnh pha Sakata chưa mã hoá."],
+    book: { title: TUDELA_BOOK, page: 43, printedPage: 31, quote: "There is a gap in each between the central figure and the ones at the sides." },
+    evidence: NO_CANDLE_TEST,
+  },
+  // ── Hộp Darvas darvas-1 (mới, src/lib/setup-library/darvas.ts).
+  {
+    id: "darvas.breakout", nameVi: "Vượt đỉnh hộp Darvas kèm khối lượng", methodId: null, engine: "darvas-1", definition: "breakout",
+    role: "continuation", directions: ["bullish"],
+    ruleVi: "Hộp: đỉnh mới cao nhất 60 phiên, giữ 3 phiên không bị vượt; đáy thấp nhất sau đỉnh, giữ 3 phiên không bị thủng. Dòng ra khi giá đóng cửa vượt đỉnh hộp với khối lượng ≥ 1,5 lần trung bình 20 phiên.",
+    selfSetVi: ["\"Mức mới\" = cao nhất 60 phiên.", "Đỉnh / đáy xác lập sau 3 phiên (tài liệu không nêu số).", "\"Khối lượng tăng vọt\" = ≥ 1,5 lần trung bình 20 phiên (tham số breakoutRvol của pa-book-2)."],
+    uncodedVi: ["Điều kiện chọn cổ phiếu dẫn dắt, ngành mạnh, thu nhập tương lai (bài học 4, 5, 22) không mã hoá.", "Tài liệu là bản tổng hợp tự dịch, không phải sách gốc của Darvas."],
+    book: { title: DARVAS_BOOK, page: 13, quote: "Tín hiệu mua vào xuất hiện khi giá tăng lên một mức mới, vượt đỉnh hộp, kết hợp với một khối lượng giao dịch tăng vọt." },
+    evidence: NO_DARVAS_TEST,
+  },
+  {
+    id: "darvas.breakdown", nameVi: "Phá đáy hộp Darvas", methodId: null, engine: "darvas-1", definition: "breakdown",
+    role: "continuation", directions: ["bearish"],
+    ruleVi: "Cùng cách dựng hộp như trên; dòng ra khi giá đóng cửa dưới đáy hộp đã xác lập.",
+    selfSetVi: ["Đỉnh / đáy xác lập sau 3 phiên (tài liệu không nêu số)."],
+    uncodedVi: ["Tài liệu dùng phá đáy làm tín hiệu bán ra (thoát lệnh), không phải bán khống."],
+    book: { title: DARVAS_BOOK, page: 16, quote: "Ông mua khi xuất hiện một hộp mới đang hình thành cao hơn hộp cũ và bán khi xuất hiện xu thế phá vỡ bên dưới hộp hiện tại." },
+    evidence: NO_DARVAS_TEST,
+  },
 ].map((s) => Object.freeze(s)) as SetupDef[]);
 
 /** Setup của sách đã đọc nhưng CHƯA vào thư viện đợt 1, kèm lý do. Hiện trong tài liệu và cho tác tử biết giới hạn. */
 export const SETUP_BACKLOG: readonly { nameVi: string; source: string; reasonVi: string }[] = Object.freeze([
-  { nameVi: "Nỗ lực / kết quả (4 dạng tăng, giảm)", source: `${VSA_BOOK}, tr. 28–30, 37–39`, reasonVi: "Mã hoá được (so thân và khối lượng với nến trước); để đợt 2 vì giới hạn 15 setup." },
-  { nameVi: "Giả lực đẩy xuống / lên và dạng đảo ngược (4 dạng)", source: `${VSA_BOOK}, tr. 31–32, 41–42`, reasonVi: "Mã hoá được, là biến thể của No Supply / No Demand; để đợt 2." },
-  { nameVi: "Lực đẩy xuống / lên ngược (Inverse Thrust)", source: `${VSA_BOOK}, tr. 33, 43`, reasonVi: "\"Pin bar ngược\" chưa có định nghĩa hình học trong sách; cần chốt cách đọc trước." },
+  { nameVi: "Lực đẩy ngược và giả lực đẩy ngược (Inverse Thrust, 4 dạng)", source: `${VSA_BOOK}, tr. 32–33, 42–43, 50`, reasonVi: "\"Pin bar ngược\" chưa có định nghĩa hình học, và tr. 50 mô tả màu nến ngược với tr. 33; cần chốt cách đọc trước." },
   { nameVi: "Cao trào bán / mua thất bại", source: `${VSA_BOOK}, tr. 34, 43`, reasonVi: "Cần nến sau \"hấp thụ toàn bộ đà\", sách không nói đo thế nào." },
-  { nameVi: "Spring, Test, SOS, LPS, Shakeout", source: "Wyckoff (Uneeb và đợt 1 của lộ trình sách)", reasonVi: "Cần vùng giao dịch Wyckoff đã xác định; engine Cycle3D có pha nhưng WY-r1 không đạt, chưa tách từng sự kiện." },
-  { nameVi: "Nến Nhật kiểu Nison (nhấn chìm, búa, sao mai…)", source: "Ba cuốn Nến Nhật (đợt 2 lộ trình)", reasonVi: "Sách chưa nạp; candleConfluence.ts có ngưỡng tự đặt, không dẫn sách." },
-  { nameVi: "Ichimoku, Darvas, mô hình 123, Pitchfork, Wolfe Wave", source: "Sách đợt 2 lộ trình", reasonVi: "Chưa có trang sách để bám luật; Ichimoku có trong Hội đồng (M6) nhưng chưa đối chiếu trang." },
+  { nameVi: "Spring, rũ bỏ (Shakeout), phá vỡ vùng tích luỹ", source: `${VSA_BOOK}, tr. 65–70, 75`, reasonVi: "Cần dựng vùng tích luỹ từ cặp Điểm Mạnh / Điểm Yếu; đoạn Spring tr. 67 tự mâu thuẫn (nói \"Short\" ở cả hai phía), nên chưa mã hoá được đúng ý sách." },
+  { nameVi: "Khối lượng dừng (Stopping Volume)", source: `${VSA_BOOK}, tr. 57–58, 75`, reasonVi: "Mô tả chuỗi 2–3 phiên bằng hình ảnh, không có tiêu chí đo; phần đo được trùng với \"nỗ lực giảm > kết quả\"." },
+  { nameVi: "Ba chàng lính trắng, ba con quạ, người treo cổ / cây búa", source: `${TUDELA_BOOK}, tr. PDF 42, 44–45`, reasonVi: "Sách chỉ nêu tên và ý nghĩa, không định nghĩa hình dạng; pin bar của pa-book-2 đã bao phần búa." },
+  { nameVi: "Ba phương pháp tăng / giảm", source: `${TUDELA_BOOK}, tr. PDF 46–47`, reasonVi: "Phụ thuộc \"xu hướng chính\" và số nến điều chỉnh không cố định; để đợt sau." },
+  { nameVi: "Ichimoku (giao cắt Tenkan / Kijun, mây)", source: "Tài Liệu Ichimoku Tiếng Việt (Drive)", reasonVi: "Tệp là ảnh chụp, không có lớp chữ để trích trang; máy không có OCR. Ichimoku vẫn có trong Hội đồng (M6) với tham số chuẩn." },
   { nameVi: "Bối cảnh, \"cảm nhận khối lượng\", tâm lý", source: "Wyckoff, VSA, Trading in the Zone", reasonVi: "Không có tiêu chí đo; ép thành ngưỡng cứng sẽ lệch ý sách." },
 ]);
 
@@ -217,5 +339,7 @@ export function evidenceFor(def: SetupDef, direction: SetupDirection): EvidenceS
 
 /** Câu trích kèm nguồn, một dòng. */
 export function citationVi(def: SetupDef): string {
-  return def.book.page !== null ? `${def.book.title}, tr. ${def.book.page}` : `${def.book.title} (chưa đối chiếu trang)`;
+  if (def.book.page === null) return `${def.book.title} (chưa đối chiếu trang)`;
+  return def.book.printedPage !== undefined && def.book.printedPage !== def.book.page
+    ? `${def.book.title}, tr. ${def.book.page} PDF (trang in ${def.book.printedPage})` : `${def.book.title}, tr. ${def.book.page}`;
 }

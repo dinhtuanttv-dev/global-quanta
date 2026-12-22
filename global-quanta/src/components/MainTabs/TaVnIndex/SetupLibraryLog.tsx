@@ -1,7 +1,7 @@
 "use client";
-// Thư viện setup trong Nhật ký tín hiệu (T-206, FEATURE_TA_SETUP_LIBRARY, mặc định TẮT): dòng setup theo sách của mã đang xem trong
+// Thư viện setup trong Nhật ký tín hiệu (T-206, đợt 2 T-207, FEATURE_TA_SETUP_LIBRARY, mặc định TẮT): dòng setup theo sách của mã đang xem trong
 // RECENT_BARS phiên gần nhất, mỗi dòng có trích sách và nhãn kiểm định của đúng chiều. Mặc định chỉ hiện dòng đã kiểm; nút bật để xem
-// cả dòng chưa kiểm. Không điểm, không xác suất (luật R5). Tính ở trình duyệt từ engine pa-book-2 có sẵn + luật VSA theo trang sách.
+// cả dòng chưa kiểm. Không điểm, không xác suất (luật R5). Tính ở trình duyệt từ engine pa-book-2 có sẵn + luật VSA, nến Nhật, Darvas theo trang sách.
 import { useMemo, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { usePriceAction, type RawBar } from "../../../hooks/usePriceAction";

@@ -25,13 +25,16 @@ function flat(n = 25, { vol = 1000 } = {}) {
 const nextDate = (bars) => { const d = new Date(`${bars.at(-1).date}T00:00:00Z`); do d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() === 0 || d.getUTCDay() === 6); return d.toISOString().slice(0, 10); };
 const withBar = (bars, bar) => [...bars, { date: nextDate(bars), ...bar }];
 const rules = (bars, opts) => LIB.detectVsaUneeb(bars, opts).filter((h) => h.index === bars.length - 1 - (opts?.isClosed === false ? 1 : 0)).map((h) => h.rule).sort();
+/** Chỉ giữ các luật đợt 1 (đợt 2 thêm luật nỗ lực / kết quả, giả lực đẩy có thể khớp cùng nến; test riêng ở setup-library-dot2.test.js). */
+const DOT1 = new Set(["down-thrust", "selling-climax", "no-supply", "upthrust", "buying-climax", "no-demand"]);
+const rules1 = (bars, opts) => rules(bars, opts).filter((r) => DOT1.has(r));
 
-test("Sổ setup: 10–15 setup, id duy nhất, phương pháp có trong sổ Hội đồng, nhãn hợp lệ", { skip }, () => {
+test("Sổ setup: 15–30 setup, id duy nhất, phương pháp có trong sổ Hội đồng (hoặc chưa có thành viên), nhãn hợp lệ", { skip }, () => {
   const L = LIB.SETUP_LIBRARY;
-  assert.ok(L.length >= 10 && L.length <= 15, `số setup ${L.length}`);
+  assert.ok(L.length >= 15 && L.length <= 30, `số setup ${L.length}`);
   assert.equal(new Set(L.map((s) => s.id)).size, L.length);
   for (const s of L) {
-    assert.ok(methodById(s.methodId), `${s.id}: phương pháp ${s.methodId} phải có trong council/methods.js`);
+    if (s.methodId !== null) assert.ok(methodById(s.methodId), `${s.id}: phương pháp ${s.methodId} phải có trong council/methods.js`);
     assert.ok(EVIDENCE_STATUS[s.evidence.status] && s.evidence.status !== "na", s.id);
     assert.ok(s.directions.length > 0, s.id);
     for (const d of s.evidence.directions) assert.ok(s.directions.includes(d), `${s.id}: chiều kiểm định ${d}`);
@@ -59,9 +62,9 @@ test("Ghép với Hội đồng: setup Price Action mang đúng kiểm định c
   }
   // Setup VSA: trang sách có thật, chưa kiểm.
   const vsa = LIB.SETUP_LIBRARY.filter((s) => s.engine === "vsa-uneeb-1");
-  assert.equal(vsa.length, 6);
+  assert.equal(vsa.length, 14);
   for (const s of vsa) { assert.equal(s.methodId, "wyckoff"); assert.equal(typeof s.book.page, "number"); assert.equal(s.evidence.status, "untested"); }
-  assert.deepEqual(vsa.map((s) => s.book.page).sort((a, b) => a - b), [26, 27, 30, 35, 36, 40]);
+  assert.deepEqual(vsa.map((s) => s.book.page).sort((a, b) => a - b), [26, 27, 29, 30, 30, 31, 35, 36, 38, 39, 40, 41, 60, 71]);
 });
 
 test("Nhãn theo chiều: chiều chưa kiểm là \"Chưa kiểm\" dù setup có kiểm định chiều kia", { skip }, () => {
@@ -97,42 +100,42 @@ test("Bảng chuyển pa-book-2 → thư viện: đủ 9 mẫu tạo setup, mã 
 test("VSA tr. 30 No Supply: nến giảm thân nhỏ đuôi dưới dài hơn, KL thấp hơn CẢ 2 nến trước", { skip }, () => {
   const base = flat();
   const bar = { open: 10_060, close: 10_040, high: 10_080, low: 9_950, volume: 900 };
-  assert.deepEqual(rules(withBar(base, bar)), ["no-supply"]);
+  assert.deepEqual(rules1(withBar(base, bar)), ["no-supply"]);
   // Bằng khối lượng một nến trước → không phải "thấp hơn 2 nến trước đó".
-  assert.deepEqual(rules(withBar(base, { ...bar, volume: 1000 })), []);
+  assert.deepEqual(rules1(withBar(base, { ...bar, volume: 1000 })), []);
   // Nến tăng cùng hình → không phải No Supply.
-  assert.deepEqual(rules(withBar(base, { ...bar, open: 10_040, close: 10_060 })), []);
+  assert.deepEqual(rules1(withBar(base, { ...bar, open: 10_040, close: 10_060 })), []);
   // Đuôi trên dài hơn → không phải "đuôi nến hướng xuống".
-  assert.deepEqual(rules(withBar(base, { open: 10_060, close: 10_040, high: 10_180, low: 10_020, volume: 900 })), []);
+  assert.deepEqual(rules1(withBar(base, { open: 10_060, close: 10_040, high: 10_180, low: 10_020, volume: 900 })), []);
 });
 
 test("VSA tr. 40 No Demand: nến tăng thân nhỏ râu trên dài hơn, KL thấp hơn 2 nến trước", { skip }, () => {
   const base = flat();
-  assert.deepEqual(rules(withBar(base, { open: 10_040, close: 10_060, high: 10_160, low: 10_020, volume: 800 })), ["no-demand"]);
+  assert.deepEqual(rules1(withBar(base, { open: 10_040, close: 10_060, high: 10_160, low: 10_020, volume: 800 })), ["no-demand"]);
   // Thân 50% biên độ: không phải thân nhỏ.
-  assert.deepEqual(rules(withBar(base, { open: 10_000, close: 10_100, high: 10_160, low: 9_960, volume: 800 })), []);
+  assert.deepEqual(rules1(withBar(base, { open: 10_000, close: 10_100, high: 10_160, low: 9_960, volume: 800 })), []);
 });
 
 test("VSA tr. 26 / 35: Down Thrust và Upthrust = pin bar (pa-book-2) + KL cao hơn trung bình 20 phiên", { skip }, () => {
   const base = flat();
   const bullPin = { open: 10_150, close: 10_180, high: 10_200, low: 9_500, volume: 1500 };
-  assert.deepEqual(rules(withBar(base, bullPin)), ["down-thrust"]);
-  assert.deepEqual(rules(withBar(base, { ...bullPin, volume: 900 })), [], "KL thấp: không phải lực đẩy");
+  assert.deepEqual(rules1(withBar(base, bullPin)), ["down-thrust"]);
+  assert.deepEqual(rules1(withBar(base, { ...bullPin, volume: 900 })), [], "KL thấp: không phải lực đẩy");
   const bearPin = { open: 10_050, close: 10_020, high: 10_700, low: 10_000, volume: 1500 };
-  assert.deepEqual(rules(withBar(base, bearPin)), ["upthrust"]);
+  assert.deepEqual(rules1(withBar(base, bearPin)), ["upthrust"]);
 });
 
 test("VSA tr. 27 / 36: cao trào bán / mua — thân dài, bấc 25–50% thân, KL cao", { skip }, () => {
   const base = flat();
   // Nến giảm thân 400 (> TB 100), bấc dưới 120 = 30% thân.
   const sc = { open: 10_400, close: 10_000, high: 10_420, low: 9_880, volume: 2500 };
-  assert.deepEqual(rules(withBar(base, sc)), ["selling-climax"]);
-  assert.deepEqual(rules(withBar(base, { ...sc, low: 9_960 })), [], "bấc 10% thân: ngoài 25–50%");
-  assert.deepEqual(rules(withBar(base, { ...sc, low: 9_700 })), [], "bấc 75% thân: ngoài 25–50%");
+  assert.deepEqual(rules1(withBar(base, sc)), ["selling-climax"]);
+  assert.deepEqual(rules1(withBar(base, { ...sc, low: 9_960 })), [], "bấc 10% thân: ngoài 25–50%");
+  assert.deepEqual(rules1(withBar(base, { ...sc, low: 9_700 })), [], "bấc 75% thân: ngoài 25–50%");
   // Nến tăng thân 400, đóng trên đỉnh trước (10.200), bấc trên 120 = 30% thân.
   const bc = { open: 9_900, close: 10_300, high: 10_420, low: 9_880, volume: 2500 };
-  assert.deepEqual(rules(withBar(base, bc)), ["buying-climax"]);
-  assert.deepEqual(rules(withBar(base, { ...bc, open: 9_750, close: 10_150, high: 10_270 })), [], "đóng dưới đỉnh nến trước");
+  assert.deepEqual(rules1(withBar(base, bc)), ["buying-climax"]);
+  assert.deepEqual(rules1(withBar(base, { ...bc, open: 9_750, close: 10_150, high: 10_270 })), [], "đóng dưới đỉnh nến trước");
 });
 
 test("VSA: không nhìn trước, nến chưa đóng bị bỏ, thiếu 20 phiên thì không ra gì", { skip }, () => {

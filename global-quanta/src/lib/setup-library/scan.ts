@@ -1,4 +1,5 @@
-// Quét thư viện setup (T-206) trên một mã: gom setup của pa-book-2 (kết quả engine có sẵn) và nến VSA vsa-uneeb-1 thành MỘT danh sách
+// Quét thư viện setup (T-206, đợt 2 T-207) trên một mã: gom setup của pa-book-2 (kết quả engine có sẵn), nến VSA vsa-uneeb-1, nến Nhật
+// candle-tudela-1 và hộp Darvas darvas-1 thành MỘT danh sách
 // dòng nhật ký, mỗi dòng mang id setup trong thư viện, nhãn kiểm định của đúng chiều đó và câu trích. Không điểm, không xác suất.
 // Hàm thuần: Nhật ký tín hiệu (trình duyệt) và tác tử (Gateway, qua gateway.ts) dùng cùng hàm này.
 import type { Bar, PASetup, PatternId, PriceActionResult } from "../price-action/types.ts";
@@ -6,6 +7,10 @@ import { EVIDENCE_LABEL_VI, citationVi, evidenceFor, setupById, SETUP_LIBRARY_VE
 import type { EvidenceStatus, SetupDef, SetupDirection } from "./registry.ts";
 import { detectVsaUneeb } from "./vsaUneeb.ts";
 import type { VsaUneebRule } from "./vsaUneeb.ts";
+import { detectCandleTudela } from "./candleTudela.ts";
+import type { CandleTudelaRule } from "./candleTudela.ts";
+import { detectDarvas } from "./darvas.ts";
+import type { DarvasRule } from "./darvas.ts";
 
 /** patternId của pa-book-2 → id setup. Trend bar / outside bar là bối cảnh, không thành setup. */
 export const PA_PATTERN_TO_SETUP: Readonly<Partial<Record<PatternId, string>>> = Object.freeze({
@@ -16,7 +21,12 @@ export const PA_PATTERN_TO_SETUP: Readonly<Partial<Record<PatternId, string>>> =
 export const VSA_RULE_TO_SETUP: Readonly<Record<VsaUneebRule, string>> = Object.freeze({
   "down-thrust": "vsa.down-thrust", "selling-climax": "vsa.selling-climax", "no-supply": "vsa.no-supply",
   upthrust: "vsa.upthrust", "buying-climax": "vsa.buying-climax", "no-demand": "vsa.no-demand",
+  "effort-less-result-down": "vsa.effort-less-result-down", "effort-more-result-down": "vsa.effort-more-result-down",
+  "effort-less-result-up": "vsa.effort-less-result-up", "effort-more-result-up": "vsa.effort-more-result-up",
+  "pseudo-down-thrust": "vsa.pseudo-down-thrust", "pseudo-upthrust": "vsa.pseudo-upthrust", "sos-retest": "vsa.sos-retest", "sow-retest": "vsa.sow-retest",
 });
+export const CANDLE_RULE_TO_SETUP: Readonly<Record<CandleTudelaRule, string>> = Object.freeze({ "dark-cloud": "nhat.dark-cloud", kicker: "nhat.kicker", star: "nhat.star" });
+export const DARVAS_RULE_TO_SETUP: Readonly<Record<DarvasRule, string>> = Object.freeze({ breakout: "darvas.breakout", breakdown: "darvas.breakdown" });
 
 const PA_STATE_VI: Readonly<Record<PASetup["state"], string>> = Object.freeze({
   forming: "đang chờ kích hoạt", triggered: "đã kích hoạt", invalidated: "đã vô hiệu", expired: "hết hạn",
@@ -85,10 +95,32 @@ export function hitsFromVsa(bars: readonly Bar[], isClosed = true): SetupHit[] {
   return out;
 }
 
+/** Mẫu nến Nhật candle-tudela-1 → dòng nhật ký. */
+export function hitsFromCandles(bars: readonly Bar[], isClosed = true): SetupHit[] {
+  const out: SetupHit[] = [];
+  for (const c of detectCandleTudela(bars, { isClosed })) {
+    const def = setupById(CANDLE_RULE_TO_SETUP[c.rule]);
+    if (def) out.push(hit(def, c.direction, c.date, c.index, { stateVi: null, trigger: null, invalidation: c.invalidation, basisVi: c.basisVi }));
+  }
+  return out;
+}
+
+/** Hộp Darvas darvas-1 → dòng nhật ký. Mức kích hoạt = cạnh hộp bị phá. */
+export function hitsFromDarvas(bars: readonly Bar[], isClosed = true): SetupHit[] {
+  const out: SetupHit[] = [];
+  for (const d of detectDarvas(bars, { isClosed })) {
+    const def = setupById(DARVAS_RULE_TO_SETUP[d.rule]);
+    if (def) out.push(hit(def, d.direction, d.date, d.index, {
+      stateVi: null, trigger: d.rule === "breakout" ? d.boxTop : d.boxBottom, invalidation: d.invalidation, basisVi: d.basisVi,
+    }));
+  }
+  return out;
+}
+
 /** Toàn bộ dòng của một mã, mới nhất trước. */
 export function scanSetupLibrary(input: { bars: readonly Bar[]; priceAction: PriceActionResult | null; isClosed?: boolean }, { recentBars }: ScanOptions = {}): SetupHit[] {
   const closed = input.isClosed !== false;
-  const all = [...hitsFromPriceAction(input.priceAction), ...hitsFromVsa(input.bars, closed)];
+  const all = [...hitsFromPriceAction(input.priceAction), ...hitsFromVsa(input.bars, closed), ...hitsFromCandles(input.bars, closed), ...hitsFromDarvas(input.bars, closed)];
   const lastIndex = (closed ? input.bars.length : input.bars.length - 1) - 1;
   const kept = recentBars === undefined ? all : all.filter((h) => lastIndex - h.index < recentBars);
   return kept.sort((a, b) => b.index - a.index || a.setupId.localeCompare(b.setupId));
