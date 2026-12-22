@@ -1,0 +1,57 @@
+{
+ "prereg": "ANOM-r1",
+ "engine": "anom-r1-1.0.0",
+ "hash": "c0c10699f14b6740",
+ "phase": "dev",
+ "ranAt": "2026-12-22T03:52:06.353Z",
+ "data": {
+  "tickers": 258,
+  "from": "2021-12-21",
+  "to": "2026-12-21",
+  "gapMeasure": "có"
+ },
+ "window": {
+  "from": "2022-07-01",
+  "to": "2024-12-24",
+  "samples": 119375
+ },
+ "n": 119375,
+ "dates": 623,
+ "clusters": 32,
+ "candidate": {
+  "flags": 10818,
+  "hits": 4100,
+  "rate": 0.379,
+  "other": 108557,
+  "otherHits": 23640,
+  "otherRate": 0.2178,
+  "ratio": 1.7404,
+  "wilson": [
+   0.3699,
+   0.3882
+  ],
+  "otherWilson": [
+   0.2153,
+   0.2202
+  ],
+  "ratioCi": [
+   1.582,
+   1.9268
+  ]
+ },
+ "baseline": {
+  "flags": 462,
+  "hits": 259,
+  "rate": 0.5606,
+  "other": 118913,
+  "otherHits": 27481,
+  "otherRate": 0.2311,
+  "ratio": 2.4258
+ },
+ "gates": {
+  "A1": false
+ },
+ "verdict": "DEV — chỉ mô tả, không phải phán quyết",
+ "survivorship": "Universe chỉ gồm mã đang niêm yết lúc tải: còn thiên lệch sống sót.",
+ "ms": 19153
+}
