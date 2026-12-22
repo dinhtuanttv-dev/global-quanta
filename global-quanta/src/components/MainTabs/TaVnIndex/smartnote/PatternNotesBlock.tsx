@@ -2,7 +2,7 @@
 // "Mô hình mẫu" (sơ đồ chuẩn) + "Trên mã" (số liệu thật), tỷ lệ so chuẩn, điều kiện, mức giá; nút "Vẽ lên chart" (bấm lại để tắt —
 // Q2: không tự vẽ) và "Lưu thành hình vẽ". Chọn mã từ một bộ lọc -> `focus` mở sẵn nhóm của bộ lọc đó.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Save, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Info, Save, X } from "lucide-react";
 import { usePatternNotes, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
 import { templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
 import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/noteScene";
@@ -53,7 +53,8 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
           )}
           {header}
         </span>
-        {m.evidence && <span className="shrink-0 text-[10.5px] px-1 rounded text-slate-300" style={{ background: "var(--q-surface-3)" }} title="Nhãn kiểm định của bộ lọc">{m.evidence}</span>}
+        {/* T-148: bỏ chữ EXPERIMENTAL trên thẻ (gây rối) — nhãn kiểm định vẫn đọc được ở ⓘ (luật dự án: mô tả, chưa kiểm định). */}
+        {m.evidence && <span className="shrink-0 text-slate-500" title={`Nhãn kiểm định của bộ lọc: ${m.evidence} — mô tả, chưa kiểm định; không phải tín hiệu mua.`} aria-label={`Nhãn kiểm định: ${m.evidence}`} data-testid="note-evidence"><Info className="w-3 h-3" aria-hidden /></span>}
       </button>
       {open && (
         <div className="px-2 pb-2 space-y-2">

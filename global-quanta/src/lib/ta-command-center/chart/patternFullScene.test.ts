@@ -19,10 +19,10 @@ describe("patternFullSceneItems", () => {
     expect(segs).toHaveLength(2);
     expect(segs[1].b.t).toBe(day(45));
     const labels = it.map((x) => ("label" in x && x.label ? x.label.text : "")).join("|");
-    expect(labels).toMatch(/Thất bại \(50%\) 98/);
+    expect(labels).toMatch(/Dừng lỗ · thất bại 50% 98/);
     expect(labels).toMatch(/Mục tiêu 1× 110 ✓/);
     expect(labels).toMatch(/Mục tiêu 2× 115(?! ✓)/);
-    expect(labels).toMatch(/▲ Phá vỡ/);
+    expect(labels).toMatch(/▲ Phá vỡ [0-9.,]+ · \d{2}\/\d{2}/);
     expect(labels).toMatch(/Xác nhận/);
     expect(it.some((x) => x.kind === "poly" && x.nodeLabels?.join() === "Đỉnh 1,Đáy 1")).toBe(true);
   });

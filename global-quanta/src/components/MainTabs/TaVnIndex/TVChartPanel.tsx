@@ -2230,12 +2230,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                 ))}
               </span>
             )}
-            {forming && (
-              <span className="px-2 py-0.5 rounded-lg bg-slate-950/85 border border-slate-600/50 text-[10px] text-slate-200" data-testid="forming-chip"
-                title="Nến cuối chưa đóng: giá, khối lượng và mọi chỉ báo trên nến này sẽ còn thay đổi cho tới khi kết thúc phiên / tuần / tháng.">
-                Nến cuối đang hình thành (vẽ rỗng) — chỉ báo trên nến này là tạm tính
-              </span>
-            )}
+            {/* T-148 (22/12/2026): bỏ chip "Nến cuối đang hình thành…" trên chart (gây rối) — nến cuối vẫn vẽ rỗng; mô tả cho trình đọc màn hình giữ nguyên. */}
             {analysisError && (
               <span role="alert" className="px-2 py-0.5 rounded-lg bg-red-950/80 border border-red-500/40 text-[10px] text-red-200 inline-flex items-center gap-1 pointer-events-auto" data-testid="analysis-error">
                 Phân tích {ticker} lỗi — chưa có SMC / VSA / Wyckoff cho dữ liệu này ({analysisError.slice(0, 80)})

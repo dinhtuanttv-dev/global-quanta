@@ -37,7 +37,13 @@ export function alertOverlayItems(inp: AlertOverlayInput): SceneItem[] {
   const ems = new Set([...(inp.emphasisIds ?? []), ...(inp.emphasisId ? [inp.emphasisId] : [])]);
   for (const s of inp.confluence ?? []) {
     const id = s.id ?? confluenceId(s), color = s.direction === "bull" ? PIN_COLOR.bull : PIN_COLOR.bear;
-    out.push({ kind: "ring", t: s.date, price: s.price, color, r: 5, glow: true, interactiveId: id, emphasis: ems.has(id),
+    // T-148: có râu nến -> vòng ngay ngoài râu (tăng: dưới đáy, giảm: trên đỉnh), nhãn tách thành chữ ngoài vòng — không đè thân nến,
+    // và cách thêm một tầng chữ để không trùng nhãn điểm mô hình ("Đỉnh 1" vẽ ngay trên / dưới điểm).
+    const tip = s.direction === "bull" ? s.low : s.high;
+    if (tip != null && Number.isFinite(tip)) {
+      out.push({ kind: "ring", t: s.date, price: tip, color, r: 5, glow: true, interactiveId: id, emphasis: ems.has(id) });
+      out.push({ kind: "text", t: s.date, price: tip, dy: s.direction === "bull" ? 30 : -22, label: { text: `${s.label} @ ${s.level}`, color, priority: pr - 5 } });
+    } else out.push({ kind: "ring", t: s.date, price: s.price, color, r: 5, glow: true, interactiveId: id, emphasis: ems.has(id),
       label: { text: `${s.label} @ ${s.level}`, color, priority: pr - 5 } });
   }
   if (inp.topFit) {
