@@ -189,11 +189,13 @@ export class Renderer implements IPrimitivePaneRenderer {
       }
     } else if (it.kind === "note") {
       // TA-T8: ghi chú chữ của người dùng — 12px, nền tối, luôn vẽ (không bị lược như nhãn 9px).
-      const x = o.x(it.t), y0 = o.y(it.price);
-      if (x === null || y0 === null) return;
+      const x0 = o.x(it.t), y0 = o.y(it.price);
+      if (x0 === null || y0 === null) return;
       const y = y0 + (it.dy ?? 0);
       ctx.font = `500 ${NOTE_FONT_PX}px 'IBM Plex Sans', system-ui, sans-serif`;
       const w = ctx.measureText(it.text).width;
+      // T-148: căn giữa (kẹp trong khung để không tràn mép).
+      const x = it.align === "center" ? Math.max(4, Math.min(W - w - 4, x0 - w / 2)) : x0;
       dash([]); ctx.fillStyle = "rgba(10,14,23,0.78)";
       ctx.fillRect(x - 4, y - NOTE_FONT_PX - 1, w + 8, NOTE_FONT_PX + 6);
       ctx.fillStyle = it.color; ctx.fillText(it.text, x, y);

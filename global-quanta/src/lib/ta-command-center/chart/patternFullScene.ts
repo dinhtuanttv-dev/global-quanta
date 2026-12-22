@@ -3,7 +3,9 @@
 // các điểm mô hình (nhãn), đỉnh tam giác, phá vỡ (vòng + "▲/▼ Phá vỡ MM-DD" + vạch dọc), xác nhận (giữ 2 thanh), mức thất bại 50%,
 // mục tiêu 1× / 2× / 3× (✓ khi đã đạt). Trước đây dùng bản rút gọn NoteModel (thiếu phá vỡ, thất bại, mục tiêu 2×/3×, đỉnh, cong).
 // Toạ độ miền, ghim theo nến của khung đang xem; khung tuần: ngày Gateway (phiên cuối tuần) -> thứ Hai (khoá nến tuần của chart).
-// Hàm thuần; mô tả, EXPERIMENTAL (kiểm định P3 chưa đạt).
+// Hàm thuần; mô tả (kiểm định P3 chưa đạt — nhãn kiểm định nằm ở Smart Note, ⓘ).
+// T-148 (22/12/2026): tiêu đề mô hình đặt GIỮA, PHÍA TRÊN mô hình (trước đặt ở điểm đầu, nền tối che nhãn "Đáy 3" / "Biên dưới");
+// bỏ chữ EXPERIMENTAL trên chart; nhãn phá vỡ ghi cả giá (khớp hình "Trên mã — số liệu bộ lọc" của Smart Note).
 import type { PatternFull } from "../../../hooks/usePatterns";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 import { mondayOf } from "./pringScene";
@@ -43,7 +45,7 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
     label: { text: "Đỉnh tam giác", color: GQ_COLORS.amber, priority: pr - 6 } });
   const from = bo != null ? all[bo] : has(p.endDate) ? md(p.endDate) : null;
   if (from && p.failLevel != null) out.push({ kind: "hline", t1: from, t2: null, price: p.failLevel, color: rgba("#f43f5e", 0.85), dash: [4, 3], width: 1,
-    label: { text: `Thất bại (50%) ${fmt(p.failLevel)}`, color: "#fda4af", priority: pr - 1 } });
+    label: { text: `Dừng lỗ · thất bại 50% ${fmt(p.failLevel)}`, color: "#fda4af", priority: pr - 1 } });
   if (from) (p.targets ?? []).forEach((v, k) => {
     if (!(v > 0)) return;
     out.push({ kind: "hline", t1: from, t2: null, price: v, color: rgba(c, 1 - k * 0.25), dash: [2, 3], width: 1,
@@ -52,11 +54,16 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   if (bo != null && p.breakout) {
     out.push({ kind: "vline", t: all[bo], color: rgba(GQ_COLORS.amber, 0.45), dash: [2, 3] });
     out.push({ kind: "ring", t: all[bo], price: p.breakout.price, color: GQ_COLORS.amber, r: 5, glow: true });
-    out.push({ kind: "text", t: all[bo], price: p.breakout.price, dy: bull ? 22 : -16, label: { text: `${bull ? "▲" : "▼"} Phá vỡ ${p.breakout.date.slice(5)}`, color: "#fbbf24", priority: pr } });
+    out.push({ kind: "text", t: all[bo], price: p.breakout.price, dy: bull ? 22 : -16, label: { text: `${bull ? "▲" : "▼"} Phá vỡ ${fmt(p.breakout.price)} · ${p.breakout.date.slice(8, 10)}/${p.breakout.date.slice(5, 7)}`, color: "#fbbf24", priority: pr } });
     if (p.breakout.confirmDate && has(p.breakout.confirmDate)) out.push({ kind: "vline", t: md(p.breakout.confirmDate), color: "rgba(251,191,36,0.3)", dash: [1, 3],
       label: { text: "Xác nhận (giữ 2 thanh)", color: "#fbbf24", priority: pr - 5 } });
   }
-  const anchor = pts[0] ?? (has(p.startDate) ? { date: p.startDate, price: p.levelNow ?? 0 } : null);
-  if (anchor) out.push({ kind: "note", t: md(anchor.date), price: anchor.price, text: `Pattern Scanner v2 · ${p.label} · ${p.stateLabel} · EXPERIMENTAL`, color: "#f8fafc", dy: -16 });
+  // Tiêu đề: nến giữa thân mô hình, trên điểm / biên cao nhất (chữ nằm trên nhãn "Biên trên" / "Đỉnh n").
+  const i0 = has(p.startDate) ? I(p.startDate) : pts.length ? I(pts[0].date) : null;
+  const i1 = has(p.endDate) ? I(p.endDate) : pts.length ? I(pts[pts.length - 1].date) : null;
+  const tops = [...pts.map((x) => x.price), ...(p.lines ?? []).flatMap((l) => [l.p0, l.p1])].filter((v) => Number.isFinite(v));
+  if (i0 != null && i1 != null && tops.length) {
+    out.push({ kind: "note", t: all[Math.round((i0 + i1) / 2)], price: Math.max(...tops), text: `${p.label} · ${p.stateLabel}`, color: "#f8fafc", dy: -24, align: "center" });
+  }
   return out;
 }

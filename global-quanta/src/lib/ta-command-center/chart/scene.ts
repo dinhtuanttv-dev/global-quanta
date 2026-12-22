@@ -68,7 +68,8 @@ export type SceneItem =
   // TA-T6b: dấu mũi tên lên / xuống neo tại (ngày, giá) — mũi chạm đúng giá.
   | { kind: "glyph"; t: string; price: number; dir: "up" | "down"; color: string; label?: SceneLabel }
   // TA-T8 (chữ trên chart): ghi chú người dùng — chữ 12px có nền, LUÔN hiện (không qua ngân sách nhãn 9px); neo góc trái-dưới tại (ngày, giá).
-  | { kind: "note"; t: string; price: number; text: string; color: string; dy?: number };
+  // T-148: align "center" = chữ căn giữa tại (t) — tiêu đề mô hình đặt giữa, phía trên mô hình; không có -> như cũ (bắt đầu tại t).
+  | { kind: "note"; t: string; price: number; text: string; color: string; dy?: number; align?: "center" };
 /** Kích thước chữ ghi chú (note) — dùng chung cho vẽ và bấm chọn. */
 export const NOTE_FONT_PX = 12;
 /** Bề rộng ước lượng (px) của ghi chú khi không có canvas (bấm chọn): ~0,6 em mỗi ký tự + đệm. */

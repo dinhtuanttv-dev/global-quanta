@@ -37,7 +37,8 @@ describe("cupHandleSceneItems — vẽ đủ lớp như mô phỏng ở Bộ l�
     expect(texts.some((t) => t.startsWith("Mục tiêu +20%"))).toBe(true);
     expect(texts.some((t) => t.startsWith("Giữa nền"))).toBe(true);
     expect(items.some((i) => i.kind === "vline" && i.t === cup.breakout!.date)).toBe(true);
-    expect(texts.some((t) => t.includes("EXPERIMENTAL"))).toBe(true);
+    // T-148: chữ EXPERIMENTAL không còn trên chart (nhãn kiểm định ở Smart Note ⓘ).
+    expect(texts.some((t) => t.includes("EXPERIMENTAL"))).toBe(false);
   });
   it("ngày không có trên chart (khung khác) -> không vẽ phần đó, không lỗi", () => {
     const tail = dates(bo.bars).slice(-30);

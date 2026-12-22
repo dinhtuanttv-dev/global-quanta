@@ -11,6 +11,8 @@ import { barIdx } from "./developingFit";
 export type CandleKind = "engulfing" | "hammer" | "shootingStar" | "marubozu" | "morningStar" | "eveningStar";
 export interface ConfluenceSignal {
   date: string; price: number; kind: CandleKind; direction: "bull" | "bear"; label: string;
+  /** T-148: đỉnh / đáy râu nến (đặt vòng + nhãn ra ngoài thân nến). Tuỳ chọn — nguồn cũ không có vẫn vẽ như trước. */
+  high?: number; low?: number;
   /** Mức của mô hình mà nến chạm (tên + giá). */
   level: string; levelPrice: number;
   /** Vị trí quan trọng: phá vỡ / kiểm định lại / đỉnh-đáy mô hình / mức thất bại / mục tiêu. */
@@ -106,7 +108,7 @@ export function candleConfluence(p: PatternFull, bars: readonly B[], { max = 3, 
     if (cd.direction !== want) continue;
     if (s.needVol) { const avg = volAvg(bars, k); if (!(avg > 0 && v(b) >= volMin * avg)) continue; }
     seen.add(k);
-    cands.push({ k, rank: s.rank, date: b[0], price: c(b), kind: cd.kind, direction: cd.direction, label: CANDLE_LABEL[cd.kind][cd.direction === "bull" ? 0 : 1],
+    cands.push({ k, rank: s.rank, date: b[0], price: c(b), high: h(b), low: l(b), kind: cd.kind, direction: cd.direction, label: CANDLE_LABEL[cd.kind][cd.direction === "bull" ? 0 : 1],
       level: s.name, levelPrice: Math.round(s.price * 100) / 100, where: s.where });
   }
   // Ưu tiên vị trí (phá vỡ > kiểm định lại > đỉnh/đáy > thất bại/mục tiêu), rồi mới nhất; giữ khoảng cách ≥ gap nến.

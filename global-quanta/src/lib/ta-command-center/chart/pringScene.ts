@@ -28,7 +28,7 @@ export function pringSceneItems(bars: OhlcvBar[], patterns: PringScenePattern[],
     }
     const pts = p.points.filter((x) => dates.has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
     if (pts.length >= 2) items.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: rgba(c, 0.35), width: 1, dash: [2, 3], nodeLabels: pts.map((x) => x.name),
-      label: { text: `${p.label} · ${p.stateLabel} · EXPERIMENTAL`, color: c, priority: LABEL_PRIORITY.user } });
+      label: { text: `${p.label} · ${p.stateLabel}`, color: c, priority: LABEL_PRIORITY.user } });
     const from = p.breakout && dates.has(p.breakout.date) ? p.breakout.date : p.endDate;
     if (p.breakout && dates.has(p.breakout.date)) items.push({ kind: "vline", t: p.breakout.date, color: rgba(GQ_COLORS.amber, 0.45), dash: [2, 3], labelPrice: p.breakout.price,
       label: { text: "Phá vỡ", color: GQ_COLORS.amber, priority: LABEL_PRIORITY.other } });

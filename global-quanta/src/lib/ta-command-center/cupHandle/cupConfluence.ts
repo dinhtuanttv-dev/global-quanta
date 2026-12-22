@@ -26,7 +26,7 @@ export function cupConfluence(cup: CupGeometry, bars: readonly CompactBar[], { m
     if (!c || c.direction !== "bull") return;
     if (needVol) { const a = avgVol(bars, k); if (!(a > 0 && bars[k][5] >= volMin * a)) return; }
     if (out.some((s) => Math.abs((at.get(s.date) ?? -99) - k) < gap)) return;
-    out.push({ date: bars[k][0], price: bars[k][3], kind: c.kind, direction: "bull", label: CANDLE_LABEL[c.kind][0], level, levelPrice, where });
+    out.push({ date: bars[k][0], price: bars[k][3], high: bars[k][2], low: bars[k][3], kind: c.kind, direction: "bull", label: CANDLE_LABEL[c.kind][0], level, levelPrice, where });
   };
   const hl = cup.handleLow ? at.get(cup.handleLow.date) : undefined;
   if (hl != null && cup.handleLow) for (const k of [hl, hl + 1, hl - 1]) if (k > 0 && k < bars.length) push(k, "pivot", `Đáy tay cầm ${fmt(cup.handleLow.price)}`, cup.handleLow.price, false);
