@@ -2,12 +2,13 @@
 //   GET  /?ticker=HPG   → { council, text }   bảng Hội đồng của một mã (mã tính, không gọi AI)
 //   GET  /?ticker=HPG&ai=1 → thêm phần biện chứng (M4) khi FEATURE_BRAIN_COUNCIL_AI bật và còn trần ngày
 //   GET  /status        → phương pháp, phiên bản, giờ chạy
+//   GET  /ledger        → sổ chấm M5 (MÔ TẢ, gồm cả ca sai), khi có
 //   POST /run           → { tickers, events }  chạy ngay lượt theo lịch cho chính người gọi (mã ★ + Elite HL)
 import express from "express";
 import { ownersFromEnv } from "./brainDocs.js";
 import { renderCouncilText } from "../market/brain/council/council.js";
 
-export function createBrainCouncilRouter({ getCouncil, verifyUser, getFeatures = () => null, owners = () => ownersFromEnv() }) {
+export function createBrainCouncilRouter({ getCouncil, getLedger = () => null, verifyUser, getFeatures = () => null, owners = () => ownersFromEnv() }) {
   const router = express.Router();
   const on = () => { try { return getFeatures()?.brainCouncil === true; } catch { return false; } };
   router.use((req, res, next) => { if (!on()) return next("router"); res.set("Cache-Control", "private, no-store"); next(); });
@@ -20,6 +21,10 @@ export function createBrainCouncilRouter({ getCouncil, verifyUser, getFeatures =
     next();
   });
   router.get("/status", (req, res) => res.json(getCouncil().status()));
+  router.get("/ledger", async (req, res) => {
+    try { const L = getLedger(); if (!L) return res.status(404).json({ error: "Chưa có sổ chấm." }); res.json(await L.summary()); }
+    catch (e) { console.warn(`[brain-council] ${e?.message}`); res.status(500).json({ error: "Không đọc được sổ chấm." }); }
+  });
   router.get("/", async (req, res) => {
     const t = String(req.query.ticker ?? "").toUpperCase();
     if (!/^[A-Z][A-Z0-9]{2}$/.test(t)) return res.status(400).json({ error: "Cần mã 3 ký tự." });
