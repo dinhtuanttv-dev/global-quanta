@@ -3,12 +3,12 @@
 //     world_*, catalyst_*) — hai mô hình khác nhau thật, không phải một mô hình đóng hai vai; sau đó Claude làm trọng tài, gọi công cụ
 //     để kiểm chứng từng luận điểm và kết luận cân bằng. Mọi câu trả lời đều qua bước đối chiếu con số với kết quả công cụ.
 //   - Bản tin phiên: tạo khi bấm (không chạy định kỳ — tránh chi phí API không cần thiết).
-//   - Hỏi đáp tự do: cùng khung Hỏi đáp xúc tác, gợi ý theo Elite 10.
+//   - T-191 (D3, docs/than-den/04): bố cục mới — thanh Obsidian + Bản tin phiên ở ĐẦU phòng; khung "Hỏi đáp Elite 10" đã gỡ (Thần Đèn là cửa hỏi đáp duy nhất).
 import { useEffect, useId, useRef, useState } from "react";
 import { useEliteDecision } from "../../../hooks/elite10/useEliteCenter";
 import { Gavel, Newspaper, Play, Square } from "lucide-react";
 import { ChatHttpError, streamCatalystChat, type ChatProvider, type ChatRole } from "../../../services/catalystChat";
-import CatalystChatPanel, { LaneView, laneReducer, newLane, type Lane } from "../../MainTabs/ChatXucTac/CatalystChatPanel";
+import { LaneView, laneReducer, newLane, type Lane } from "../../MainTabs/ChatXucTac/CatalystChatPanel";
 // Bàn nghiên cứu Obsidian (O2, 21/11/2026) — CHỈ THÊM: bản vết song song + thanh Obsidian + menu Lưu; logic tranh luận / bản tin không đổi.
 import { tracedStream, type LaneTraceMap } from "../../../lib/obsidian/trace";
 import ObsidianBar from "./obsidian/ObsidianBar";
@@ -16,9 +16,6 @@ import { BriefExport, DebateExport, briefKey, debateKey } from "./obsidian/RoomE
 import type { MenuItem } from "./obsidian/ExportMenu";
 import { useObsidianDesk } from "./obsidian/useObsidianDesk";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
-import { QaTapContext, type QaMeta } from "../../../lib/obsidian/qaTap";
-import type { QaTurn } from "../../../lib/obsidian/types";
-import { QaExport, qaKey } from "./obsidian/RoomExports";
 import EvidenceBrainWorkspace from "./EvidenceBrainWorkspace";
 import { RoomToolbarActions } from "./evidenceRoom/roomView";
 import { readResearchAccount, useResearchAccount } from "./evidenceRoom/researchAccount";
@@ -28,6 +25,7 @@ import { sourceReadiness } from "../../../lib/evidenceBrain/snapshot";
 import { buildEvidenceBrainCanvas, buildEvidenceBrainMarkdown, evidenceBrainFileStem } from "../../../lib/evidenceBrain/export";
 import type { ClaimParseResult, EvidenceSnapshot } from "../../../lib/evidenceBrain/types";
 
+/** Câu gợi ý của khung Hỏi đáp Elite 10 đã gỡ (T-191). Giữ lại làm bộ câu mẫu cho kiểm tra khả năng của Thần Đèn (assistantR36.test.js). */
 export const ELITE_SUGGESTIONS = [
   "Danh mục chính thức hôm nay gồm những mã nào, vì sao được chọn, tỷ lệ tiền mặt bao nhiêu và độ tin cậy đến đâu?",
   "Tín hiệu nào đang có trọng số trong Điểm Elite và vì sao các tín hiệu khác không có?",
@@ -88,9 +86,6 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
   const traceStream = tracedStream(streamCatalystChat, (key, fn) => setTrace((s) => ({ ...s, [key]: fn(s[key]) })));
   const features = useMarketFeatures();
   const desk = useObsidianDesk({ brain: features.brainSchema }); // T-080 FEATURE_BRAIN_SCHEMA: tắt = bản xuất y như main
-  // O3: lịch sử Hỏi đáp (nhận từ khung hỏi đáp qua context) để xuất ghi chú.
-  const [qa, setQa] = useState<{ turns: QaTurn[]; meta: QaMeta | null }>({ turns: [], meta: null });
-  const [qaTap] = useState(() => (turns: QaTurn[], meta: QaMeta | null) => setQa({ turns, meta }));
   useEffect(() => () => { ctrlRef.current?.abort(); briefCtrlRef.current?.abort(); }, []);
   useEffect(() => { setSubject(defaultTicker && defaultTicker !== "VNINDEX" ? defaultTicker : ""); }, [defaultTicker]);
   useEffect(() => {
@@ -102,7 +97,7 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
     briefCtrlRef.current = null;
     setPhase("idle"); setBriefBusy(false); setBull(null); setBear(null); setJudge(null); setBrief(null);
     setBullClaims(null); setBearClaims(null); setJudgeClaims(null); setReviewSnapshot(null); setReviewMessage(null);
-    setDebateSubject(null); setTrace({}); setQa({ turns: [], meta: null });
+    setDebateSubject(null); setTrace({});
   }, [account]);
 
   async function run(provider: ChatProvider, role: ChatRole | null, q: string, set: (fn: (l: Lane | null) => Lane | null) => void, signal: AbortSignal, snapshotId?: string): Promise<Lane> {
@@ -211,7 +206,6 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
   const unsaved = [
     debateKey(trace) && phase === "done" && (bull?.text.trim() || bear?.text.trim()) && !desk.isSaved(debateKey(trace)) ? "tranh luận" : null,
     briefKey(trace) && !briefBusy && brief?.text.trim() && !desk.isSaved(briefKey(trace)) ? "bản tin" : null,
-    qaKey(qa.turns) && !qa.turns.some((t) => t.role === "assistant" && t.lanes.some((l) => !l.done)) && !desk.isSaved(qaKey(qa.turns)) ? "hỏi đáp" : null,
   ].filter((x): x is string => Boolean(x));
 
   function openSessionTools() {
@@ -231,6 +225,24 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
 
   return (
     <div className="eb-room-page eb-live-room" data-testid="elite-ai-room">
+      <div className="tw-scope mb-3 space-y-3 text-slate-200" data-testid="elite-room-top">
+      <ObsidianBar desk={desk} unsaved={unsaved} docs={features.brainDocs} />
+      <section className="rounded-lg border border-white/10 bg-q-surface p-3 space-y-2" data-testid="elite-brief">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-100">Bản tin phiên</h4>
+          <BriefExport desk={desk} brief={brief} trace={trace} busy={briefBusy} />
+          {briefBusy
+            ? <button type="button" onClick={() => briefCtrlRef.current?.abort()} data-testid="elite-brief-stop" className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 px-3 py-1.5 text-[11px] font-bold text-rose-300"><Square className="h-3 w-3" />Dừng viết</button>
+            : <button type="button" onClick={() => void makeBrief()} data-testid="elite-brief-start"
+                className="inline-flex items-center gap-1 rounded-md bg-q-accent/20 px-3 py-1.5 text-[11px] font-bold text-q-accent-strong hover:bg-q-accent/30">
+                <Newspaper className="h-3 w-3" />{brief ? "Viết lại bản tin" : "Tạo bản tin phiên"}
+              </button>}
+        </div>
+        {brief
+          ? <div className="max-h-[40vh] overflow-y-auto" data-testid="elite-brief-body"><LaneView t={brief} showHeader headerLabel="Bản tin · GPT" /></div>
+          : <p className="text-[11px] text-slate-500">Chỉ chạy khi bấm (GPT tổng hợp danh mục, tín hiệu, rủi ro của phiên mới nhất).</p>}
+      </section>
+      </div>
       <EvidenceBrainWorkspace ticker={subject} onTickerChange={setSubject} active={active} busy={busy} debateSubject={debateSubject} bull={bull} bear={bear} judge={judge}
         bullClaims={bullClaims}
         bearClaims={bearClaims}
@@ -241,10 +253,9 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
         onRunReview={(next) => void startDebate(next)} onStop={() => ctrlRef.current?.abort()}
         actions={active && <RoomToolbarActions toolsId={sessionToolsId} toolsButton={sessionShortcut} onOpenTools={openSessionTools} />} />
       <details className="panel eb-extra" id={sessionToolsId} ref={sessionDetails}>
-      <summary>Công cụ phiên · tranh luận, bản tin, hỏi đáp và Obsidian</summary>
+      <summary>Công cụ phiên · tranh luận có trọng tài</summary>
       <button type="button" className="small-link eb-tools-return" onClick={returnToWorkspace}>↑ Về đầu Phòng họp AI</button>
       <div className="tw-scope space-y-3 text-slate-200">
-      <ObsidianBar desk={desk} unsaved={unsaved} docs={features.brainDocs} />
       <section className="rounded-lg border border-white/10 bg-q-surface p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-100">Tranh luận có trọng tài</h4>
@@ -277,26 +288,6 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
         <p className="text-[10px] text-slate-500">Mỗi bên chỉ được dùng số liệu từ công cụ; con số không truy được tới công cụ sẽ bị đánh dấu. Trọng tài gọi lại công cụ để kiểm chứng thay vì tin lời hai bên.</p>
       </section>
 
-      <section className="rounded-lg border border-white/10 bg-q-surface p-3 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-[11px] font-bold uppercase tracking-wide text-slate-100">Bản tin phiên</h4>
-          <BriefExport desk={desk} brief={brief} trace={trace} busy={briefBusy} />
-          {briefBusy
-            ? <button type="button" onClick={() => briefCtrlRef.current?.abort()} data-testid="elite-brief-stop" className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 px-3 py-1.5 text-[11px] font-bold text-rose-300"><Square className="h-3 w-3" />Dừng viết</button>
-            : <button type="button" onClick={() => void makeBrief()} data-testid="elite-brief-start"
-                className="inline-flex items-center gap-1 rounded-md bg-q-accent/20 px-3 py-1.5 text-[11px] font-bold text-q-accent-strong hover:bg-q-accent/30">
-                <Newspaper className="h-3 w-3" />{brief ? "Viết lại bản tin" : "Tạo bản tin phiên"}
-              </button>}
-        </div>
-        {brief ? <LaneView t={brief} showHeader headerLabel="Bản tin · GPT" /> : <p className="text-[11px] text-slate-500">GPT tổng hợp bối cảnh, danh mục, tín hiệu có trọng số, rủi ro và nhãn bằng chứng của phiên mới nhất — chỉ chạy khi bấm.</p>}
-      </section>
-
-      <section className="rounded-lg border border-white/10 bg-q-surface p-3">
-        {qa.turns.length > 0 && <div className="mb-2 flex justify-end"><QaExport desk={desk} turns={qa.turns} meta={qa.meta} /></div>}
-        <QaTapContext.Provider value={qaTap}>
-        <CatalystChatPanel title="Hỏi đáp Elite 10" suggestions={ELITE_SUGGESTIONS} />
-        </QaTapContext.Provider>
-      </section>
       <p className="text-[10px] text-slate-400" data-testid="elite-ai-disclaimer">AI chỉ giải thích và phản biện số liệu từ công cụ; lập luận "phe mua" / "phe bán" là bài tập tranh luận. Tham khảo định lượng — không phải khuyến nghị đầu tư.</p>
       </div>
       </details>

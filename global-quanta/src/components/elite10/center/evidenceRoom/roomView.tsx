@@ -98,7 +98,7 @@ export function RoomToolbarActions({ toolsId, toolsButton, onOpenTools }: {
 }) {
   return <div className="eb-toolbar-actions">
     <button type="button" ref={toolsButton} className="eb-toolbar-action" aria-label="Công cụ phiên"
-      aria-controls={toolsId} title="Tranh luận, bản tin, hỏi đáp và Obsidian" onClick={onOpenTools}>
+      aria-controls={toolsId} title="Tranh luận có trọng tài" onClick={onOpenTools}>
       <Wrench aria-hidden="true" /><span>Công cụ phiên</span>
     </button>
     <RoomHelp />
