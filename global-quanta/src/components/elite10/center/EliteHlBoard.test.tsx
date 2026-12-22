@@ -149,6 +149,7 @@ describe("Bảng quyết định Elite HL — nguồn số, độ mới, thiếu
   afterEach(() => cleanup());
 
   it("ngưỡng tầng 1 và chi phí sổ lấy từ Gateway: đổi nguồn thì chữ đổi theo; Gateway cũ dùng mặc định", () => {
+    localStorage.setItem("gq.hl.layers.v1", JSON.stringify({ pulse: false, visual: false })); // T-196: phễu dạng thanh
     render(<EliteHlBoard d={decision} onOpenTicker={() => {}} />);
     render(<Moved d={decision} />); // QĐ-R: quy tắc + sổ theo dõi đã chuyển sang tab 4
     expect(text("hl-funnel-tip-2")).toBe("LS-v1 top 20% và ≥ 2 mô hình TA");

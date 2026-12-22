@@ -42,6 +42,8 @@ import DecisionPulse from "./DecisionPulse";
 import ExitTriggers from "./ExitTriggers";
 // T-194: khối Việc hôm nay + khung gộp Hàng chờ / Chờ nền (bố cục gọn).
 import TodayDeck, { QueueWatchTabs } from "./TodayDeck";
+// T-196: buồng trực quan (Nhiệt độ thị trường · Hộp danh mục · Đĩa vị trí giá · Hai phiên · Buồng lọc) — lớp "visual", chỉ trong bố cục gọn.
+import VisualDeck from "../visual/VisualDeck";
 import { PZ_VI } from "./HlPricePosition";
 import type { PulseHistSession } from "../../../lib/elite10/decisionPulse";
 import { ExitRadar, FunnelBars } from "../deck/DeckSide";
@@ -417,14 +419,17 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
       {layers.cockpit && <CockpitStatusBar seal={cockpitSeal} lc={cockpitLc} today={cockpitToday} compact />}
       {seg_switcher}
       {seg_alerts}
-      {seg_meters}
+      {layers.visual ? <>
+        <VisualDeck d={d} sessions={hist?.sessions as Parameters<typeof VisualDeck>[0]["sessions"]} onOpenTicker={onOpenTicker} />
+        <MissionMeters d={d} ws={ws} risk={risk} only={["global", "risk"]} />
+      </> : seg_meters}
       <TodayDeck d={d} today={cockpitToday} onOpenTicker={onOpenTicker}>{layers.pulse ? <DecisionPulse d={d} history={hist?.sessions as PulseHistSession[] | undefined} onOpenTicker={onOpenTicker} /> : null}</TodayDeck>
       {seg_invariants}
       {seg_coremix}
       {seg_portfolio}
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 xl:grid-cols-3" data-hl-layer="compact" data-testid="compact-row">
+      <div className={`grid grid-cols-1 items-start gap-3 lg:grid-cols-2 ${layers.visual ? "" : "xl:grid-cols-3"}`} data-hl-layer="compact" data-testid="compact-row">
         {layers.cockpit ? <ExitTriggers d={d} picks={picks} onOpenTicker={onOpenTicker} /> : <ExitRadar picks={picks} rule={r} missSessions={r.missSessions ?? 2} onOpenTicker={onOpenTicker} />}
-        <FunnelBars steps={steps} total={f.panel} />
+        {!layers.visual && <FunnelBars steps={steps} total={f.panel} />}
       </div>
       {seg_funnelwarn}
       {seg_calendar}

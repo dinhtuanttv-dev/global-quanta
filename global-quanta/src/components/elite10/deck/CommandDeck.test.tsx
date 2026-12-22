@@ -43,6 +43,7 @@ describe("Command Deck · dữ liệu thật 18/11", () => {
   });
 
   it("radar ngưỡng bán + phễu + bảng danh mục nâng cấp (rủi ro Euler, dải biến động)", () => {
+    window.localStorage.setItem("gq.hl.layers.v1", JSON.stringify({ visual: false })); // T-196: phễu dạng thanh (buồng trực quan tắt)
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     // 27/11: lớp cockpit (mặc định bật) gộp radar vào bảng "Ngưỡng bán · 4 điều kiện"; HSG vẫn đứng đầu, sát ngưỡng LS.
     expect(screen.queryByTestId("deck-exit-radar")).toBeNull();

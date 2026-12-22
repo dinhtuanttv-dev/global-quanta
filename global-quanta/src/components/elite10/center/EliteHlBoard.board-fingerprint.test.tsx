@@ -67,7 +67,7 @@ describe("Vân tay toàn Bảng quyết định Elite HL (dữ liệu thật 18/
     window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ compact: false }));
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     const legacy = ids(); cleanup();
-    window.localStorage.removeItem(LAYERS_KEY);
+    window.localStorage.setItem(LAYERS_KEY, JSON.stringify({ visual: false })); // bố cục gọn, buồng trực quan tắt (kiểm riêng ở test sau)
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     expect(screen.getByTestId("elite-hl-board").getAttribute("data-layout")).toBe("compact");
     const compact = ids();
@@ -83,5 +83,17 @@ describe("Vân tay toàn Bảng quyết định Elite HL (dữ liệu thật 18/
     expect(pos("today-deck")).toBeLessThan(pos("elite-portfolio"));
     expect(pos("elite-portfolio")).toBeLessThan(pos("compact-row"));
     expect(pos("compact-row")).toBeLessThan(pos("queue-watch"));
+  });
+  it("T-196 buồng trực quan (mặc định): 5 khối; thay đồng hồ Thị trường + Triển khai vốn và phễu dạng thanh — số liệu của chúng có trong buồng", () => {
+    window.localStorage.removeItem(LAYERS_KEY);
+    render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
+    for (const x of ["visual-deck", "vd-market", "vd-box", "vd-position", "vd-compare", "vd-chamber", "hl-context-global", "deck-risk"]) expect(screen.getByTestId(x)).toBeTruthy();
+    expect(screen.queryByTestId("hl-kpi-market")).toBeNull();
+    expect(screen.queryByTestId("hl-kpi-invested")).toBeNull();
+    expect(screen.queryByTestId("hl-funnel")).toBeNull();
+    expect(screen.getByTestId("vd-market-regime").textContent).toBe((d.hl!.market?.regimeVi ?? "").toUpperCase());
+    for (const id of ["panel", "tradable", "tier1", "selected", "held"]) expect(screen.getByTestId(`vd-stage-${id}`)).toBeTruthy();
+    expect(screen.getByTestId("vd-stage-held").textContent).toContain(String(d.hl!.funnel.held));
+    for (const p of d.portfolio) expect(screen.getByTestId(`vd-disc-${p.ticker}`)).toBeTruthy();
   });
 });
