@@ -253,7 +253,7 @@ export default function EliteAiRoom({ defaultTicker, active = true }: {
         onRunReview={(next) => void startDebate(next)} onStop={() => ctrlRef.current?.abort()}
         actions={active && <RoomToolbarActions toolsId={sessionToolsId} toolsButton={sessionShortcut} onOpenTools={openSessionTools} />} />
       <details className="panel eb-extra" id={sessionToolsId} ref={sessionDetails}>
-      <summary>Công cụ phiên · tranh luận có trọng tài</summary>
+      <summary>Tranh luận có trọng tài</summary>
       <button type="button" className="small-link eb-tools-return" onClick={returnToWorkspace}>↑ Về đầu Phòng họp AI</button>
       <div className="tw-scope space-y-3 text-slate-200">
       <section className="rounded-lg border border-white/10 bg-q-surface p-3 space-y-2">

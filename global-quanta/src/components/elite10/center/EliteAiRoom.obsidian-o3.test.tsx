@@ -43,7 +43,7 @@ describe("Phòng họp AI × Obsidian (O3)", () => {
     expect(room.firstElementChild).toBe(top);
     expect(top.contains(screen.getByTestId("obsidian-bar"))).toBe(true);
     expect(top.contains(screen.getByTestId("elite-brief"))).toBe(true);
-    const details = [...room.querySelectorAll("details")].find((d) => /Công cụ phiên/.test(d.querySelector("summary")?.textContent ?? ""))!;
+    const details = [...room.querySelectorAll("details")].find((d) => /Tranh luận có trọng tài/.test(d.querySelector("summary")?.textContent ?? ""))!;
     expect(details).toBeTruthy();
     expect(top.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(details.contains(screen.getByTestId("elite-debate-start"))).toBe(true);
@@ -55,6 +55,11 @@ describe("Phòng họp AI × Obsidian (O3)", () => {
     expect(screen.queryByTestId("catalyst-chat")).toBeNull();
     expect(screen.queryByTestId("obsidian-qa")).toBeNull();
     expect(room.textContent).not.toMatch(/Hỏi đáp Elite 10/);
+    // T-192: thanh chip gọn — một chip mốc dữ liệu, một nút nguồn; không còn chip ngày rời, không còn hai chip nguồn
+    expect(screen.getByTestId("ai-room-stamps")).toBeTruthy();
+    expect(screen.getByTestId("ai-room-sources").textContent).toMatch(/nguồn hợp lệ/);
+    expect(room.textContent).not.toMatch(/KL chốt \d|Tin biết \d|nguồn hợp lệ cho bản này/);
+    expect(screen.queryByTestId("ai-room-worker-health")).toBeNull(); // chỉ hiện khi thiếu vai
   });
 
   it("T-191: bản tin tạo ở đầu phòng, kết quả cuộn trong khung ≤ 40% màn hình; cảnh báo chưa lưu nằm ở đầu và chỉ nêu bản tin / tranh luận (không có 'hỏi đáp')", async () => {

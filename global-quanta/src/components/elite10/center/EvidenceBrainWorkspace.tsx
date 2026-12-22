@@ -25,6 +25,7 @@ import { lockResearchSnapshot, usePublishedReview, useResearchSession } from "..
 import { dateVi, DetailDialog, numberVi, sessionDay, WorkspaceFrame } from "./evidenceRoom/roomView";
 import AiBrainCard from "./AiBrainCard";
 import PortfolioRail from "./evidenceRoom/PortfolioRail";
+import { summarizeStamps } from "./evidenceRoom/dataStamps";
 import SnapshotDossier, { DomainBlock, QualityBlock, ReadableRefs } from "./evidenceRoom/SnapshotDossier";
 import { buildDossier, type DomainId } from "./evidenceRoom/dossierModel";
 import { hlPicks } from "../../../lib/elite10/decisionTypes";
@@ -440,7 +441,7 @@ export default function EvidenceBrainWorkspace(props: Props) {
     </div>
     <div className="snapshot-meta">
       {fallbackSession && <span className="meta-chip warn" role="status">Snapshot dự phòng · phiên {dateVi(snap?.decisionSession)} · chờ phiên {dateVi(fallbackSession)}</span>}
-      {session.data?.worker && session.data.worker.core > 0 && <span className={`meta-chip ${session.data.worker.ready >= session.data.worker.core ? "good" : "warn"}`} role="status"
+      {session.data?.worker && session.data.worker.core > 0 && session.data.worker.ready < session.data.worker.core && <span className="meta-chip warn" role="status"
         data-testid="ai-room-worker-health" title={`Phiên ${session.data.worker.session ?? "—"} · Thuận ${session.data.worker.bull} · Phản biện ${session.data.worker.bear} · Trọng tài ${session.data.worker.judge}${session.data.worker.lanes ? ` · Gemini ${session.data.worker.lanes.gemini ?? 0} vai · dự phòng ${session.data.worker.lanes.claude ?? 0} vai` : ""}`}>
         Bộ não phiên này · {session.data.worker.ready}/{session.data.worker.core} mã đủ ba vai
       </span>}
@@ -448,17 +449,17 @@ export default function EvidenceBrainWorkspace(props: Props) {
         {provider === "claude" ? "Dự phòng GPT / Claude" : "Gemini (làn chính)"} · {{ BILLING: "cần bổ sung credit", AUTH: "cần kiểm tra xác thực", RATE_LIMIT: "đang giới hạn lượt gọi", NOT_CONFIGURED: "chưa cấu hình" }[reason]}
         {retryAt ? " · thử lại " + clock(new Date(retryAt).toISOString()) : ""}
       </span>)}
-      {cached && <span className="meta-chip" role="status">{cached.state === "READY" ? "Tam tài AI · đã phân tích" : cached.state === "FAILED" ? "Tam tài AI · cần kiểm tra" : cached.state === "RETRY" ? "Tam tài AI · chờ thử lại" : "Tam tài AI · đã khóa nguồn"}</span>}
-      <button className={`meta-chip ${locked ? "good" : ""}`} title={replay?.contentId ?? snap?.snapshotId} type="button" onClick={() => setDetail("snapshot")}>● Snapshot {replay ? replay.contentId.slice(-12) : briefId(snap)}</button>
-      <span className="meta-chip">Decision {dateVi(snap?.decisionSession ?? decisionDay)}</span>
-      {data.pa?.asOf && <span className="meta-chip">Nến {dateVi(data.pa.asOf)}</span>}
-      {data.events[0] && <span className="meta-chip" title="Mốc Gateway biết revision tin đang hiển thị">Tin biết {dateVi(revisionKnownAt(data.events[0]))} {clock(revisionKnownAt(data.events[0]) ?? undefined)}</span>}
-      {observedExpected && <span className={`meta-chip${pendingSession ? " warn" : ""}`} title="Phiên đã đóng theo lịch thị trường">Phiên kỳ vọng {dateVi(observedExpected)}</span>}
-      {volumeDay && <span className="meta-chip" title="Phiên khối lượng ngày mới nhất đang hiển thị">KL chốt {dateVi(volumeDay)}</span>}
+      {cached && ["READY", "FAILED", "RETRY"].includes(cached.state) && <span className="meta-chip" role="status">{cached.state === "READY" ? "Tam tài AI · đã phân tích" : cached.state === "FAILED" ? "Tam tài AI · cần kiểm tra" : cached.state === "RETRY" ? "Tam tài AI · chờ thử lại" : "Tam tài AI · đã khóa nguồn"}</span>}
+      <button className={`meta-chip ${locked ? "good" : ""}`} title={replay?.contentId ?? snap?.snapshotId} type="button" onClick={() => setDetail("snapshot")}>● Snapshot{replay ? " · bản đã lưu" : ""}</button>
+      {(() => {
+        const known = data.events[0] ? revisionKnownAt(data.events[0]) : null;
+        const st = summarizeStamps({ decision: snap?.decisionSession ?? decisionDay, candle: data.pa?.asOf, expected: observedExpected, volume: volumeDay, known, knownClock: clock(known ?? undefined), pending: Boolean(pendingSession) });
+        return <span className={`meta-chip${st.warn ? " warn" : ""}`} title={st.title} data-testid="ai-room-stamps">{st.text}</span>;
+      })()}
       {hasNewObservation && <button className="meta-chip warn" type="button" onClick={() => { setSaved(null); setShowParent(false); setScenario(null); setSeeLatest(true); }}>Có quan sát mới</button>}
       {locked && !localSaved && !hasNewObservation && <button className="meta-chip" type="button" onClick={() => setSeeLatest(true)}>Xem nguồn hiện tại</button>}
-      <span className="meta-chip good">{fresh} nguồn hợp lệ cho bản này</span>
-      <button type="button" className="meta-chip warn" onClick={() => setDetail("sources")}>{sources.length - fresh} nguồn cần lưu ý</button>
+      <button type="button" className={`meta-chip ${sources.length > fresh ? "warn" : "good"}`} onClick={() => setDetail("sources")} data-testid="ai-room-sources"
+        title="Mở danh sách nguồn của snapshot">{fresh}/{sources.length} nguồn hợp lệ{sources.length > fresh ? ` · ${sources.length - fresh} cần lưu ý` : ""}</button>
       <button type="button" className="meta-chip" aria-haspopup="dialog" disabled={!account} onClick={() => setResearchView("sessions")}>Phiên đã lưu</button>
       {(localSaved || excluded) && <button type="button" className="meta-chip" onClick={() => {
         if (localScenario) setScenario(null);
@@ -585,7 +586,7 @@ export default function EvidenceBrainWorkspace(props: Props) {
         <div className="eb-research-actions"><span>{excluded ? "Mô phỏng · Đã loại nguồn xúc tác" : showParent ? "Đang xem bản gốc của nhánh đã lưu" : replay ? "Đang xem bản đã lưu" : "Nguồn đang xem"}</span>
           <button type="button" className="meta-chip" onClick={() => setResearchView("scenario")} disabled={!account || !original?.data.events.length || Boolean(replay?.omittedCluster)}>Phản chứng</button>
           <button type="button" className="meta-chip eb-canvas-entry" aria-haspopup="dialog" disabled={canvasDisabled} onClick={() => openCanvas()}>Canvas phản chứng</button>
-          <button type="button" className="meta-chip eb-research-obsidian" onClick={() => setResearchView("obsidian")} disabled={!account || !original?.snap.decisionSession}>Obsidian</button>
+          <button type="button" className="meta-chip eb-research-obsidian" onClick={() => setResearchView("obsidian")} disabled={!account || !original?.snap.decisionSession}>Xuất Obsidian</button>
         </div>
         <LiveEvidenceGraph key={`graph:${ticker ?? "portfolio"}`} nodes={nodes} refs={snap?.refs ?? []} claims={claims} onSelect={setDetail} />
       </div>}

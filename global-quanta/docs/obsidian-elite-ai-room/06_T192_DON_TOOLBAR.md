@@ -1,6 +1,6 @@
-# 06 — T-192: dọn thanh chip và dòng chú thích của Phòng họp AI (CHỜ XÁC NHẬN, chờ Vercel để làm)
+# 06 — T-192: dọn thanh chip và dòng chú thích của Phòng họp AI (ĐÃ LÀM cục bộ 22/12, chờ Vercel để đẩy)
 
-Ngày 22/12/2026. Rà soát `EvidenceBrainWorkspace.tsx:441-480` (thanh `snapshot-meta`). Chưa sửa mã.
+Ngày 22/12/2026. Chủ dự án đã quyết 3 điểm: gộp 5 chip ngày thành 1 và 2 chip nguồn thành 1; "Bộ não phiên này x/y" chỉ hiện khi thiếu vai; nút "Obsidian" đổi nhãn thành "Xuất Obsidian". Các đề xuất còn lại trong bảng được làm theo. Rà soát `EvidenceBrainWorkspace.tsx:441-480` (thanh `snapshot-meta`). Chưa sửa mã.
 
 ## Kiểm kê (ảnh chủ dự án gửi: 12 phần tử trên hai hàng)
 | Phần tử | Nguồn | Điều kiện hiện | Đề xuất |
@@ -39,3 +39,11 @@ Từ 12 phần tử hai hàng xuống khoảng 6–7 phần tử một hàng ở
 1. Đồng ý gộp 5 chip ngày thành 1 và 2 chip nguồn thành 1?
 2. "Bộ não phiên này x/y": chỉ hiện khi thiếu, hay luôn hiện?
 3. Nút "Obsidian" trong hàng Phản chứng: đổi nhãn hay đưa vào thanh Obsidian?
+
+## Đã làm
+- `evidenceRoom/dataStamps.ts` (`summarizeStamps`): một chip "Dữ liệu đến dd/mm"; mốc phiên lệch hoặc phiên chưa đóng → chip cảnh báo, nêu từng mốc trong chữ; "Tin biết" chỉ ở tooltip, không tính lệch.
+- Một nút nguồn "6/10 nguồn hợp lệ · 4 cần lưu ý" (mở hộp nguồn).
+- Chip "Bộ não phiên này" chỉ khi thiếu vai; "Tam tài AI" chỉ khi READY / FAILED / RETRY; chip Snapshot bỏ mã dài (mã ở tooltip).
+- "Công cụ phiên" → "Tranh luận" (aria-label và tooltip "Tranh luận có trọng tài", summary khối gập cùng tên); "Nguyên tắc kiểm chứng" → biểu tượng "?"; "Obsidian" → "Xuất Obsidian".
+- Dòng "Kéo nền để di chuyển…" biến mất sau lần kéo / bấm đầu tiên (nhớ ở trình duyệt, khoá `gq.room.canvasHint.v1`).
+- Test: `dataStamps.test.ts` (5), bổ sung vào test bố cục O3 (lỗi trên mã cũ, đạt trên bản sửa). Toàn bộ test elite10: 50 tệp, 235 đạt; tsc 0 lỗi.
