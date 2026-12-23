@@ -7,6 +7,7 @@ import { alertCount, evaluateRisk2, pickTop, relabel, statementAt } from "./risk
 import { buildPanel } from "./riskFeatures.js";
 import { RISK_KV } from "./riskService.js";
 import { lastCompletedSessionDate } from "../calendar.js";
+import { extendCal, ordinalMap, withSessions } from "./sessions.js";
 
 export const RISK2_KV = Object.freeze({ latest: "local:quant:risk2:latest", ledger: "local:quant:risk2:ledger" });
 const PK22 = FEATURES.indexOf("lnPK22"), r4 = (x) => (Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : null);
@@ -14,7 +15,8 @@ const MAX_DAYS = 1500;
 /** Đối chứng E1 chỉ hợp lệ khi r1 đang chạy ĐÚNG cấu hình D mà prereg ghi (không nhận cấu hình dự phòng). */
 export const E1_CONFIG = "D-LOGIT-1";
 
-export const emptyRisk2Ledger = () => ({ prereg: RISK2_PREREG.id, engine: RISK2_ENGINE, hash: RISK2_PREREG_HASH, startedAt: null, days: {} });
+// `cal` = lịch phiên VN-Index (chỉ nối thêm): chỉ số phiên THẬT của mỗi ngày, kể cả khi dịch vụ bỏ lỡ ngày (T-181).
+export const emptyRisk2Ledger = () => ({ prereg: RISK2_PREREG.id, engine: RISK2_ENGINE, hash: RISK2_PREREG_HASH, startedAt: null, cal: [], days: {} });
 export const scoredOf = (day) => day.rows.map((r) => r[0]);
 
 /** Bản chụp một ngày. rows = [mã, lnPK22, RV22, xác suất r1 hoặc null] cho mọi mã được chấm. `p1Map` = Map mã -> xác suất r1 (chỉ khi r1 chạy đúng E1_CONFIG). */
@@ -49,7 +51,8 @@ export function matureLedger(ledger, matured) {
   return { ...ledger, days };
 }
 export function ledgerDays(ledger) {
-  return Object.keys(ledger.days).sort().filter((k) => ledger.days[k].out).map((date, i) => ({ c: i, date, n: ledger.days[date].n, k: ledger.days[date].k, ...ledger.days[date].out }));
+  const rows = Object.keys(ledger.days).sort().filter((k) => ledger.days[k].out).map((date) => ({ date, n: ledger.days[date].n, k: ledger.days[date].k, ...ledger.days[date].out }));
+  return withSessions(rows, ledger.cal).days; // c = chỉ số phiên thật
 }
 export function risk2Forward(ledger) {
   const days = ledgerDays(ledger), need = RISK2_PREREG.phases.forward.minSessions;
@@ -62,10 +65,14 @@ export function risk2Forward(ledger) {
 }
 
 /** Phát biểu lift ĐÚNG như prereg §6: đầu mỗi đoạn 20 phiên, từ 250 phiên gần nhất đã biết kết cục, làm tròn 0,1. null khi chưa đủ 250 phiên đã chốt. */
-export function observedLift(ledger, asOf = null) {
-  const days = ledgerDays(ledger), b = days.length - (days.length % RISK2.statement.refreshSessions);
-  const lift = statementAt(days, b, RISK2.statement.trailingSessions, asOf ?? days.at(-1)?.date ?? null);
-  return lift == null ? null : { lift, sessions: RISK2.statement.trailingSessions, asOfBlock: b };
+export function observedLift(ledger, asOfDate = null) {
+  const days = ledgerDays(ledger); if (!days.length) return null;
+  // Đoạn 20 PHIÊN neo tại phiên đầu của sổ (c0); đầu đoạn hiện tại cb = c0 + 20 · floor((c_nay − c0) / 20); ngày "đã biết kết cục" xét tại ngày của cb (cố định cả đoạn).
+  const refresh = RISK2.statement.refreshSessions, cNow = asOfDate ? ordinalMap(ledger.cal).get(asOfDate) : days.at(-1).c;
+  if (cNow == null) return null;
+  const c0 = days[0].c, cb = c0 + refresh * Math.floor((cNow - c0) / refresh);
+  const lift = statementAt(days, cb, RISK2.statement.trailingSessions, ledger.cal?.[cb] ?? null);
+  return lift == null ? null : { lift, sessions: RISK2.statement.trailingSessions, blockStartSession: cb };
 }
 
 export function createRisk2Service({ service, now = Date.now, log = console, isFresh = (date, t) => date >= lastCompletedSessionDate(new Date(t)) }) {
@@ -100,7 +107,7 @@ export function createRisk2Service({ service, now = Date.now, log = console, isF
       const m = new Map(); for (const s of ss) { const l = labels.get(`${s.ticker}|${s.date}`); if (l) m.set(s.ticker, l); }
       matured.set(d, m);
     }
-    ledger = matureLedger(ledger, matured);
+    ledger = matureLedger({ ...ledger, cal: extendCal(ledger.cal, cal) }, matured);
     await store.setKv(RISK2_KV.ledger, ledger);
     const snap = ledger.days[lastDate], forward = risk2Forward(ledger), obs = observedLift(ledger, lastDate);
     const rank = snap ? new Map([...snap.rows].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map((r, i) => [r[0], i + 1])) : new Map();

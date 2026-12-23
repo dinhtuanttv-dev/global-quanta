@@ -8,6 +8,7 @@ import { buildPanel } from "./riskFeatures.js";
 import { CONFIGS, PREREG, RISK, RISK_ENGINE, RISK_LABEL, RISK_LABEL_PASS, RISK_PREREG_HASH, WALK } from "./riskDefs.js";
 import { FALLBACK, RISK_STATUS } from "./riskStatus.js";
 import { auc, bssBootstrap, conformalQ, dmTest, ece, qlike, round } from "./riskModels.js";
+import { extendCal, withSessions } from "./sessions.js";
 import { fitAll, predictOne, trainingSet } from "./riskWalk.js";
 
 export const RISK_KV = Object.freeze({ model: "local:quant:risk:model", latest: "local:quant:risk:latest", ledger: "local:quant:risk:ledger" });
@@ -88,7 +89,8 @@ export function publicRow(r) {
 
 // ------------------------------------------------------------------ sổ tiến
 
-export const emptyLedger = () => ({ prereg: PREREG.id, engine: RISK_ENGINE, hash: RISK_PREREG_HASH, startedAt: null, pending: {}, days: [], pairs: {} });
+// `cal` = lịch phiên VN-Index (chỉ nối thêm) để đánh số phiên THẬT cho khối bootstrap và độ trễ DM, kể cả khi dịch vụ bỏ lỡ ngày (T-181).
+export const emptyLedger = () => ({ prereg: PREREG.id, engine: RISK_ENGINE, hash: RISK_PREREG_HASH, startedAt: null, cal: [], pending: {}, days: [], pairs: {} });
 
 /** Thêm dự báo hôm nay (một lần mỗi ngày). Mỗi dòng: [mã, h ứng viên, h HAR, h EWMA, h RV22, lo, hi, p ứng viên, p nền]. */
 export function appendForecasts(ledger, { date, rows }, active) {
@@ -127,15 +129,16 @@ export function matureLedger(ledger, panel) {
 
 /** Cổng của sổ tiến (cùng ngưỡng prereg). Dưới 60 phiên đã chấm: "ĐANG GHI". */
 export function forwardGates(ledger) {
-  const D = ledger.days.filter((d) => d.n > 0), sessions = D.length, need = PREREG.phases.forward.minSessions;
+  const withC = (arr) => withSessions(arr, ledger.cal).days; // c = chỉ số phiên thật (sổ cũ chưa có lịch: vị trí mảng)
+  const D = withC(ledger.days.filter((d) => d.n > 0)), sessions = D.length, need = PREREG.phases.forward.minSessions;
   const N = D.reduce((a, d) => a + d.n, 0);
   const mean = (k) => (N ? D.reduce((a, d) => a + d.q[k], 0) / N : null);
   const ql = { cand: mean(0), har: mean(1), ewma: mean(2), rv22: mean(3) };
-  const dm = Object.fromEntries([["V-HAR", 1], ["V-EWMA", 2], ["V-RV22", 3]].map(([id, k]) => { const t = dmTest(D.map((d) => (d.q[0] - d.q[k]) / d.n)); return [id, { p: round(t.p, 5), stat: round(t.stat, 3) }]; }));
+  const dm = Object.fromEntries([["V-HAR", 1], ["V-EWMA", 2], ["V-RV22", 3]].map(([id, k]) => { const t = dmTest(D.map((d) => (d.q[0] - d.q[k]) / d.n), { cs: D.map((d) => d.c) }); return [id, { p: round(t.p, 5), stat: round(t.stat, 3) }]; }));
   const covN = D.reduce((a, d) => a + d.cov[1], 0), cov = covN ? D.reduce((a, d) => a + d.cov[0], 0) / covN : null;
-  const DD = ledger.days.filter((d) => d.nD > 0), nD = DD.reduce((a, d) => a + d.nD, 0);
+  const DD = withC(ledger.days.filter((d) => d.nD > 0)), nD = DD.reduce((a, d) => a + d.nD, 0);
   const bC = DD.reduce((a, d) => a + d.b[0], 0), bB = DD.reduce((a, d) => a + d.b[1], 0);
-  const bss = bB > 0 ? 1 - bC / bB : null, ci = bssBootstrap(DD.map((d) => ({ cand: d.b[0], base: d.b[1] })));
+  const bss = bB > 0 ? 1 - bC / bB : null, ci = bssBootstrap(DD.map((d) => ({ c: d.c, cand: d.b[0], base: d.b[1] })));
   const pr = Object.values(ledger.pairs).flat(), p = pr.map((x) => x[0]), y = pr.map((x) => x[1]);
   const e = pr.length ? ece(p, y, PREREG.gates.D1.eceBins) : null, a = pr.length ? auc(p, y) : null;
   const g = PREREG.gates;
@@ -178,7 +181,7 @@ export function createRiskService({ service, now = Date.now, log = console, stat
       panel = buildPanel(input, { fromDate: firstPending && firstPending < lastDate ? firstPending : lastDate });
     }
     const today = scoreLatest(panel, model);
-    ledger = matureLedger(appendForecasts(ledger, today, model.active), panel);
+    ledger = matureLedger(appendForecasts({ ...ledger, cal: extendCal(ledger.cal, input.benchBars.map((b) => b.date)) }, today, model.active), panel);
     await store.setKv(RISK_KV.ledger, ledger);
     const forward = forwardGates(ledger);
     const doc = {

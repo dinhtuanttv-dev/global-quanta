@@ -2,6 +2,7 @@
 // Hàm thuần trên mẫu của anomaly.buildAnomPanel (không mạng, không nhìn tương lai). Chỉ dùng z đã có sẵn trong mẫu (ANOM-r1 không đổi).
 import { rng } from "../structure/ml.js";
 import { ANOM2, ANOM2_PREREG } from "./anom2Defs.js";
+import { chunkBySession, clusterCount, halvesBySession } from "./sessions.js";
 
 const fin = Number.isFinite;
 const byTickerAsc = (a, b) => (a.ticker < b.ticker ? -1 : a.ticker > b.ticker ? 1 : 0);
@@ -59,9 +60,9 @@ export function aggregate(ps) {
 
 const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * s.length)))]; };
 
-/** Bootstrap khối theo ngày (khối B ngày, lấy lại cả khối) cho lift, hiệu r2−C1, r2−C2. */
+/** Bootstrap khối theo PHIÊN (khối B phiên liên tiếp theo chỉ số phiên c, lấy lại cả khối) cho lift, hiệu r2−C1, r2−C2. */
 export function bootstrapDays(days, { block, reps, seed, level }) {
-  const blocks = []; for (let i = 0; i < days.length; i += block) blocks.push(days.slice(i, i + block));
+  const blocks = chunkBySession(days, block);
   if (blocks.length < 2) return null;
   const r = rng(seed), lift = [], dv = [], d1 = [];
   for (let b = 0; b < reps; b++) {
@@ -76,8 +77,8 @@ export function bootstrapDays(days, { block, reps, seed, level }) {
 /** Chấm cổng N1–N5 + cây quyết định. `passed` (đủ N1–N5) TÁCH KHỎI `decision` (cách xếp công cụ AI dùng): trượt N3 thì KHÔNG ĐẠT nhưng dùng khối lượng. */
 export function evaluateAnom2(days, { bootstrap = ANOM2_PREREG.bootstrap } = {}) {
   const G = ANOM2_PREREG.gates, tot = aggregate(days), ci = bootstrapDays(days, bootstrap);
-  const clusters = new Set(days.map((d, i) => (d.v2 > 0 ? Math.floor(i / G.N4.clusterSessions) : null)).filter((x) => x != null)).size;
-  const mid = Math.floor(days.length / 2), halves = [days.slice(0, mid), days.slice(mid)].map(aggregate);
+  const clusters = clusterCount(days, G.N4.clusterSessions, (d) => d.v2 > 0); // cụm 20 PHIÊN theo chỉ số phiên c
+  const halves = halvesBySession(days).map(aggregate); // hai nửa có cùng số PHIÊN (không phải cùng số ngày còn mẫu)
   const N1 = Boolean(ci?.lift) && ci.lift[0] >= G.N1.liftLowerCi;
   const N2 = Boolean(ci?.diffR1) && ci.diffR1[0] > G.N2.diffLowerCi;
   const N3 = Boolean(ci?.diffVol) && ci.diffVol[0] > G.N3.nonInferiorityPoints;

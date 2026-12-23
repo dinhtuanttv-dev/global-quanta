@@ -6,13 +6,15 @@ import { buildAnomPanel } from "./anomaly.js";
 import { ANOM2, ANOM2_ENGINE, ANOM2_LABEL, ANOM2_PREREG, ANOM2_PREREG_HASH } from "./anom2Defs.js";
 import { evaluateAnom2, pickDay } from "./anom2.js";
 import { lastCompletedSessionDate } from "../calendar.js";
+import { extendCal, withSessions } from "./sessions.js";
 
 export const ANOM2_KV = Object.freeze({ latest: "local:quant:anom2:latest", ledger: "local:quant:anom2:ledger" });
 const r4 = (x) => (Number.isFinite(x) ? Math.round(x * 1e4) / 1e4 : null);
 const MAX_DAYS = 1500;
 const PENDING_SESSIONS = ANOM2.maxLabelSpan + 2;
 
-export const emptyAnom2Ledger = () => ({ prereg: ANOM2_PREREG.id, engine: ANOM2_ENGINE, hash: ANOM2_PREREG_HASH, startedAt: null, days: {} });
+// `cal` = lịch phiên VN-Index (chỉ nối thêm): chỉ số phiên THẬT của mỗi ngày, kể cả khi dịch vụ bỏ lỡ ngày (T-181).
+export const emptyAnom2Ledger = () => ({ prereg: ANOM2_PREREG.id, engine: ANOM2_ENGINE, hash: ANOM2_PREREG_HASH, startedAt: null, cal: [], days: {} });
 
 /** Bản chụp một ngày từ mẫu của ngày đó (chưa có kết cục). rows = [mã, S2, z_khối lượng, z_biên độ, z_vượt chỉ số, điểm r1] cho mọi mã được chấm. */
 export function snapshotDay(samples) {
@@ -49,7 +51,8 @@ export function matureLedger(ledger, matured) {
 
 /** Các ngày đã có kết cục, theo thứ tự ngày -> đầu vào của evaluateAnom2. */
 export function ledgerDays(ledger) {
-  return Object.keys(ledger.days).sort().filter((k) => ledger.days[k].out).map((date, i) => ({ c: i, date, n: ledger.days[date].alerts.length, ...ledger.days[date].out }));
+  const rows = Object.keys(ledger.days).sort().filter((k) => ledger.days[k].out).map((date) => ({ date, n: ledger.days[date].alerts.length, ...ledger.days[date].out }));
+  return withSessions(rows, ledger.cal).days; // c = chỉ số phiên thật
 }
 
 export function anom2Forward(ledger) {
@@ -85,7 +88,7 @@ export function createAnom2Service({ service, now = Date.now, log = console, isF
     }
     const ripe = cal[Math.max(0, cal.length - 1 - ANOM2.maxLabelSpan)]; // đã qua đủ 8 phiên lịch: kết cục của mọi mã đã chốt
     const matured = new Map(); for (const [d, ss] of byDate) if (d <= ripe && ledger.days[d] && !ledger.days[d].out) matured.set(d, ss);
-    ledger = matureLedger(ledger, matured);
+    ledger = matureLedger({ ...ledger, cal: extendCal(ledger.cal, cal) }, matured);
     await store.setKv(ANOM2_KV.ledger, ledger);
     const snap = ledger.days[lastDate], forward = anom2Forward(ledger);
     const rowOf = new Map((snap?.rows ?? []).map((r) => [r[0], r]));

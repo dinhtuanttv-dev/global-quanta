@@ -4,12 +4,14 @@
 //   - Sổ tiến: thống kê theo ngày khi đủ 5 phiên kết cục; cổng A1 như prereg khi ≥ 60 phiên.
 import { buildAnomPanel, dayStats, evaluateDays } from "./anomaly.js";
 import { ANOM, ANOM_ENGINE, ANOM_LABEL, ANOM_PREREG, ANOM_PREREG_HASH } from "./anomDefs.js";
+import { extendCal, withSessions } from "./sessions.js";
 
 export const ANOM_KV = Object.freeze({ latest: "local:quant:anom:latest", ledger: "local:quant:anom:ledger" });
 const r2 = (x) => (Number.isFinite(x) ? Math.round(x * 100) / 100 : null);
 const PENDING_SESSIONS = ANOM.maxLabelSpan + 2;
 
-export const emptyAnomLedger = () => ({ prereg: ANOM_PREREG.id, engine: ANOM_ENGINE, hash: ANOM_PREREG_HASH, startedAt: null, days: [] });
+// `cal` = lịch phiên VN-Index (chỉ nối thêm) để đánh số phiên THẬT cho cụm / khối bootstrap, kể cả khi dịch vụ bỏ lỡ ngày (T-181).
+export const emptyAnomLedger = () => ({ prereg: ANOM_PREREG.id, engine: ANOM_ENGINE, hash: ANOM_PREREG_HASH, startedAt: null, cal: [], days: [] });
 
 /** Thêm các ngày mới đã đủ kết cục (mỗi ngày một lần). */
 export function mergeAnomDays(ledger, days) {
@@ -21,7 +23,7 @@ export function mergeAnomDays(ledger, days) {
 
 /** Cổng sổ tiến: c = thứ tự ngày trong sổ (cụm 20 phiên tính trên thứ tự này). */
 export function anomForward(ledger) {
-  const days = ledger.days.map((d, i) => ({ c: i, date: d.date, v: d.v }));
+  const { days } = withSessions(ledger.days.map((d) => ({ date: d.date, v: d.v })), ledger.cal); // c = chỉ số phiên thật (sổ cũ chưa có lịch: vị trí mảng)
   const ev = evaluateDays(days);
   return { sessions: days.length, need: ANOM_PREREG.phases.forward.minSessions, startedAt: ledger.startedAt, ...ev, verdict: days.length < ANOM_PREREG.phases.forward.minSessions ? "ĐANG GHI" : ev.gates.A1 ? "ĐẠT" : "KHÔNG ĐẠT" };
 }
@@ -44,7 +46,7 @@ export function createAnomService({ service, now = Date.now, log = console, star
     const since = ledger.startedAt ?? lastDate;
     const ripe = cal[Math.max(0, cal.length - 1 - ANOM.maxLabelSpan)]; // ngày đã qua đủ 8 phiên lịch: kết cục của mọi mã đã chốt
     const matured = dayStats(panel.samples.filter((s) => s.date >= since && s.date <= ripe));
-    ledger = mergeAnomDays({ ...ledger, startedAt: since }, matured);
+    ledger = mergeAnomDays({ ...ledger, startedAt: since, cal: extendCal(ledger.cal, cal) }, matured);
     await store.setKv(ANOM_KV.ledger, ledger);
     const today = panel.samples.filter((s) => s.date === lastDate);
     const flags = today.filter((s) => s.flag).sort((a, b) => b.score - a.score).map((s) => ({ ticker: s.ticker, score: r2(s.score), z: Object.fromEntries(Object.entries(s.z).map(([k, v]) => [k, r2(v)])) }));

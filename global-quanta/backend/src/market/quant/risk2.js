@@ -4,6 +4,7 @@ import { rng } from "../structure/ml.js";
 import { FEATURES } from "./riskDefs.js";
 import { RISK2, RISK2_PREREG } from "./risk2Defs.js";
 import { prepareSeries } from "./riskFeatures.js";
+import { chunkBySession, clusterCount } from "./sessions.js";
 
 const fin = Number.isFinite;
 const PK22 = FEATURES.indexOf("lnPK22");
@@ -73,7 +74,7 @@ export function aggregate(days) {
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * s.length)))]; };
 
 export function bootstrapDays(days, { block, reps, seed, level }) {
-  const blocks = []; for (let i = 0; i < days.length; i += block) blocks.push(days.slice(i, i + block));
+  const blocks = chunkBySession(days, block); // khối `block` PHIÊN liên tiếp theo chỉ số phiên c (T-181)
   if (blocks.length < 2) return null;
   const r = rng(seed), lift = [], dE1 = []; const lo = (1 - level) / 2, hi = 1 - lo;
   for (let b = 0; b < reps; b++) {
@@ -87,16 +88,20 @@ export function bootstrapDays(days, { block, reps, seed, level }) {
 /** Phân đoạn theo prereg đã sửa 22/12: các khối 125 phiên liên tiếp; khối cuối ngắn hơn 125 phiên được ghép vào khối trước. */
 export function segments(days, size = RISK2_PREREG.gates.Q2.segmentSessions) {
   if (!days.length) return [];
-  const parts = []; for (let i = 0; i < days.length; i += size) parts.push(days.slice(i, i + size));
-  if (parts.length > 1 && parts.at(-1).length < size) { const tail = parts.pop(); parts[parts.length - 1] = [...parts.at(-1), ...tail]; }
+  const parts = chunkBySession(days, size); // đoạn = `size` PHIÊN liên tiếp theo chỉ số phiên c (T-181), không phải `size` phần tử
+  const c0 = days[0].c, lastC = days.at(-1).c;
+  if (parts.length > 1 && lastC - (c0 + Math.floor((lastC - c0) / size) * size) + 1 < size) { const tail = parts.pop(); parts[parts.length - 1] = [...parts.at(-1), ...tail]; }
   return parts.map((ds, i) => ({ label: `đoạn ${i + 1} (${ds[0].date} → ${ds.at(-1).date})`, days: ds, ...aggregate(ds) }));
 }
 
 const round1 = (x) => Math.round(x * 10) / 10;
-/** Phát biểu lift tại đầu một đoạn 20 phiên: từ `trailing` phiên gần nhất ĐÃ BIẾT kết cục trước ngày b, làm tròn 0,1. null khi chưa đủ `trailing` phiên. */
-export function statementAt(days, b, trailing = RISK2.statement.trailingSessions, asOf = days[b]?.date) {
-  if (b < trailing) return null;
-  const hist = days.slice(b - trailing, b).filter((d) => d.maxEndDate == null || asOf == null || d.maxEndDate < asOf);
+/**
+ * Phát biểu lift tại đầu một đoạn 20 phiên có chỉ số phiên `cb`: từ các ngày có c ∈ [cb − trailing, cb) ĐÃ BIẾT kết cục trước `asOf`, làm tròn 0,1.
+ * null khi sổ chưa trải đủ `trailing` phiên trước cb (T-181: tính theo PHIÊN thật, không theo số ngày còn mẫu).
+ */
+export function statementAt(days, cb, trailing = RISK2.statement.trailingSessions, asOf = days.find((d) => d.c === cb)?.date ?? null) {
+  if (!days.length || days[0].c + trailing > cb) return null;
+  const hist = days.filter((d) => d.c >= cb - trailing && d.c < cb && (d.maxEndDate == null || asOf == null || d.maxEndDate < asOf));
   const g = aggregate(hist);
   return g.lift != null ? round1(g.lift) : null;
 }
@@ -108,8 +113,12 @@ export function statementAt(days, b, trailing = RISK2.statement.trailingSessions
  */
 export function statementErrors(days, { refresh = RISK2.statement.refreshSessions, trailing = RISK2.statement.trailingSessions } = {}) {
   const e2 = [], e1 = []; let dropped = 0;
-  for (let b = trailing; b + refresh <= days.length; b += refresh) {
-    const L = statementAt(days, b, trailing), cur = days.slice(b, b + refresh), gc = aggregate(cur), m = cur.filter((d) => d.ve1 > 0 && d.pbar1 != null);
+  if (!days.length) return { blocks: 0, dropped: 0, err2: null, err1: null, ratio: null };
+  const c0 = days[0].c, lastC = days.at(-1).c;
+  for (let cb = c0 + trailing; cb + refresh - 1 <= lastC; cb += refresh) { // đoạn 20 PHIÊN: c ∈ [cb, cb + refresh)
+    const asOf = days.find((d) => d.c >= cb)?.date ?? null;
+    const L = statementAt(days, cb, trailing, asOf), cur = days.filter((d) => d.c >= cb && d.c < cb + refresh), gc = aggregate(cur), m = cur.filter((d) => d.ve1 > 0 && d.pbar1 != null);
+    if (!cur.length) { dropped++; continue; }
     if (L == null || !gc.lift || !m.length) { dropped++; continue; }
     const V1 = sum(m, "ve1"), realized = sum(m, "he1") / V1, pbar = m.reduce((x, d) => x + d.pbar1 * d.ve1, 0) / V1;
     if (!(realized > 0)) { dropped++; continue; }
@@ -126,7 +135,7 @@ export function statementErrors(days, { refresh = RISK2.statement.refreshSession
  */
 export function evaluateRisk2(days, { bootstrap = RISK2_PREREG.bootstrap } = {}) {
   const G = RISK2_PREREG.gates, tot = aggregate(days), ci = bootstrapDays(days, bootstrap), segs = segments(days);
-  const clusters = new Set(days.map((d, i) => Math.floor(i / G.Q5.clusterSessions))).size, st = statementErrors(days);
+  const clusters = clusterCount(days, G.Q5.clusterSessions), st = statementErrors(days); // cụm 20 PHIÊN theo chỉ số phiên c
   const Q1 = tot.lift != null && tot.lift >= G.Q1.minLift && Boolean(ci?.lift) && ci.lift[0] >= G.Q1.liftLowerCi;
   const Q2 = segs.length > 0 && segs.every((s) => s.lift != null && s.lift >= G.Q2.minLiftPerSegment && s.K >= G.Q2.minAlertsPerSegment);
   const Q3 = ci?.diffE1 ? ci.diffE1[0] > G.Q3.nonInferiorityPoints : null;
