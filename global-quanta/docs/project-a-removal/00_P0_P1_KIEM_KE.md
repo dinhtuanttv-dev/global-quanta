@@ -26,7 +26,7 @@ Phát hiện:
 
 - Vercel: dự án `tuan-quant-scanner` (`prj_wxTzFwJ8UGD9bXEAQhSTYNMCcAg7`), tên miền dùng trong mã: `tuan-quant-scanner-psi.vercel.app`. Hobby chỉ giữ log 1 giờ, nên không đo được lưu lượng dài hạn; mẫu 50 phút chỉ có 1 yêu cầu (`/api/sieu-quet-ai/scanner`).
 - Biến môi trường (chỉ tên, 18 dòng): `DATABASE_URL`, `KV_REST_API_URL/TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY`, `GQ_SUPABASE_URL`, `GQ_SUPABASE_PUBLISHABLE_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `CRON_SECRET`, `INTERNAL_API_TOKEN`, `INTERNAL_API_BASE`.
-- Prisma: 23 mô hình, PostgreSQL. KV: dùng ở khoảng 12 chỗ trong mã.
+- Prisma: 27 mô hình (bản cục bộ cũ chỉ có 23), PostgreSQL. KV: dùng ở khoảng 12 chỗ trong mã.
 - 13 cron Vercel (mục 4) + 5 workflow GitHub Actions nằm trong repo A (mục 5).
 
 ## 3. Kiểm kê 88 route (`origin/main` của repo A) [đo, quét chuỗi đường dẫn]
@@ -89,4 +89,4 @@ Các route này nạp dữ liệu cho `catalysts/latest`, `vn30-review-latest` m
 - Xác nhận 26 route "đã chết" (đối chiếu log 1 giờ là chưa đủ: cần thêm nhật ký trong 1–2 tuần, ví dụ ghi đếm yêu cầu từng route trên A).
 - Truy vết từng cron `dividend-*`, `refresh-*`, `sector-top20-scan` tới bảng CSDL và tới nơi đọc kết quả.
 - Kiểm KV (Upstash/Vercel KV) và `INTERNAL_API_*`: ai dùng.
-- Đếm kích thước từng bảng trong 23 mô hình.
+- Đếm kích thước từng bảng trong 27 mô hình.
