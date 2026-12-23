@@ -30,7 +30,7 @@ test("chặn thư mục dữ liệu nằm trong repo", () => {
   assert.match(r.stderr, /ngoài repo/);
 });
 
-test("pha dev chạy walk-forward, chọn λ, ghi báo cáo; OOS bị khoá khi chưa duyệt và chỉ chạy được một lần", () => {
+test("pha dev chạy walk-forward, chọn λ, ghi báo cáo; pha oos riêng lẻ bị từ chối (chỉ chạy qua lệnh gộp cùng RISK-r2)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "risk-r1-")), out = fs.mkdtempSync(path.join(os.tmpdir(), "risk-r1-out-"));
   writeSynthData(dir, { n: 1300, k: 12, seed: 9 });
   const dev = run("dev", dir, out);
@@ -43,16 +43,8 @@ test("pha dev chạy walk-forward, chọn λ, ghi báo cáo; OOS bị khoá khi 
   assert.match(rep.verdict, /chỉ mô tả/);
   assert.match(rep.survivorship, /thiên lệch sống sót/);
 
+  // T-180: pha oos riêng lẻ KHÔNG chạy được (thiếu dấu uỷ quyền của lệnh gộp), không ghi gì. Không đặt biến duyệt trong test này.
   const locked = run("oos", dir, out);
-  assert.equal(locked.status, 5); assert.match(locked.stderr, /KHOÁ/);
+  assert.equal(locked.status, 10); assert.match(locked.stderr, /quant-oos-joint/);
   assert.ok(!fs.existsSync(path.join(out, "risk-r1-oos-report.json")));
-  const env = { ...process.env, RISK_R1_OOS_APPROVED: "1" };
-  const once = spawnSync(process.execPath, [SCRIPT, "oos", dir, out], { encoding: "utf8", env });
-  assert.equal(once.status, 0, once.stderr);
-  const oos = JSON.parse(fs.readFileSync(path.join(out, "risk-r1-oos-report.json"), "utf8"));
-  assert.ok(oos.window.from >= "2025-01-02" && oos.window.to <= "2026-11-30");
-  assert.equal(oos.selected.V, rep.selected.V, "OOS dùng đúng λ đã chọn trên DEV");
-  assert.match(oos.verdict, /^OOS: biến động (ĐẠT|KHÔNG ĐẠT)/);
-  const twice = spawnSync(process.execPath, [SCRIPT, "oos", dir, out], { encoding: "utf8", env });
-  assert.equal(twice.status, 2); assert.match(twice.stderr, /không chạy lại/);
 });

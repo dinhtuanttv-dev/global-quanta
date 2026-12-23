@@ -39,16 +39,18 @@ Sửa backend/src/market/quant/riskStatus.js: selected.V và selected.D theo rep
 Chỉ commit báo cáo JSON và tài liệu, không commit dữ liệu giá. Thêm dòng TASKS.md, mở PR nháp, không merge.
 ```
 
-## OOS một lần (chỉ khi chủ dự án nói "chạy OOS RISK-r1 một lần")
+## OOS một lần (T-180: CHUNG với RISK-r2, chỉ khi chủ dự án nói "chạy OOS RISK-r1 và RISK-r2 một lần")
+
+Pha `oos` riêng lẻ của RISK-r1 và RISK-r2 **từ chối chạy** (mã 10). Chỉ chạy được qua lệnh gộp, một lần duyệt, một lần nhìn OOS cho cả hai. Quy trình đầy đủ, điều kiện và lệnh kiểm sau khi chạy: `LENH_OOS_24-12.md`.
 
 ```bat
 cd C:\Users\HP\gq-quant\global-quanta\backend
-set RISK_R1_OOS_APPROVED=1
-node scripts\risk-r1-validate.mjs oos C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\risk-r1-out
-set RISK_R1_OOS_APPROVED=
+set RISK_OOS_JOINT_APPROVED=1
+node scripts\quant-oos-joint.mjs risk C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\risk-r1-out
+set RISK_OOS_JOINT_APPROVED=
 ```
 
-Script tự chặn lần chạy thứ hai (tệp `risk-r1-oos-report.json` đã có). Prompt sau đó:
+Lệnh gộp tự chặn lần chạy thứ hai (báo cáo đã có hoặc dấu uỷ quyền đã dùng). Prompt sau đó:
 
 ```text
 Đọc global-quanta/docs/quant-models/risk-r1-out/risk-r1-oos-report.json. Viết global-quanta/docs/quant-models/03_OOS_KET_QUA.md theo khuôn
@@ -61,16 +63,16 @@ Kết quả KHÔNG ĐẠT thì mô hình giữ nhãn "Mô tả, chưa kiểm đ�
 
 ## ANOM-r1 (G2), dùng chung dữ liệu đã tải
 
-Duyệt prereg `11_PREREG_ANOM-r1.md` trước. DEV được chạy; OOS chỉ khi chủ dự án nói "chạy OOS ANOM-r1 một lần".
+Duyệt prereg `11_PREREG_ANOM-r1.md` trước. DEV được chạy. OOS (T-180) chạy CHUNG với ANOM-r2 qua lệnh gộp, chỉ khi chủ dự án nói "chạy OOS ANOM-r1 và ANOM-r2 một lần"; pha `oos` riêng lẻ từ chối (mã 10). Xem `LENH_OOS_24-12.md`.
 
 ```bat
 cd C:\Users\HP\gq-quant\global-quanta\backend
 node scripts\anom-r1-validate.mjs dev C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\anom-r1-out
 
-rem chỉ khi đã được duyệt:
-set ANOM_R1_OOS_APPROVED=1
-node scripts\anom-r1-validate.mjs oos C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\anom-r1-out
-set ANOM_R1_OOS_APPROVED=
+rem OOS chung (chỉ khi đã được duyệt, sau 16:00 ngày 24/12/2026):
+set ANOM_OOS_JOINT_APPROVED=1
+node scripts\quant-oos-joint.mjs anom C:\Users\HP\gq-data\risk-r1 ..\docs\quant-models\anom-r1-out
+set ANOM_OOS_JOINT_APPROVED=
 ```
 
 ## RANK-r1 (G4), dùng chung dữ liệu đã tải

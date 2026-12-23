@@ -50,7 +50,7 @@ Ngày `n_t = 0` không đóng góp cho cả ba. Tỷ lệ trúng gộp = tổng 
 | Giai đoạn | Ngày | Vai trò |
 |---|---|---|
 | DEV | 01/07/2022 – 31/12/2024 | **Đã bị nhìn 9 lần.** Chỉ mô tả, không phải bằng chứng |
-| OOS một lần, chung | 02/01/2025 – 30/11/2026 | **KHOÁ.** Chỉ chạy một lần, chung cho các mô hình r1 và r2 trong cùng một lệnh, khi chủ dự án nói đúng "chạy OOS ANOM-r2 một lần" (xem §8). Không làm trước 16:00 ngày 24/12/2026 |
+| OOS một lần, chung | 02/01/2025 – 30/11/2026 | **KHOÁ.** Chỉ chạy một lần, chung cho các mô hình r1 và r2 trong cùng một lệnh, khi chủ dự án nói đúng "chạy OOS ANOM-r1 và ANOM-r2 một lần" (lệnh gộp `scripts/quant-oos-joint.mjs`, cưỡng chế bằng mã từ T-180; xem §8). Không làm trước 16:00 ngày 24/12/2026 |
 | **Sổ tiến (bằng chứng chính)** | Từ phiên đầu sau khi bật `FEATURE_QUANT_ANOM2` | ≥ **250 phiên** đã chốt kết cục |
 
 **Sổ tiến phải bất biến:** mỗi ngày lưu **bản chụp** danh sách mã được chấm (có điểm, S2, z từng thước đo), tập cảnh báo của ANOM-r2, của C1 và C2 tại thời điểm t; sau này chỉ bổ sung kết cục. Không dựng lại tín hiệu quá khứ khi chấm (lỗi A02 của r1 được sửa từ đầu).

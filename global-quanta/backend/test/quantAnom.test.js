@@ -102,7 +102,7 @@ test("dịch vụ Gateway: cờ hôm nay, sổ tiến chỉ thêm ngày đã ch�
 });
 
 const SCRIPT = fileURLToPath(new URL("../scripts/anom-r1-validate.mjs", import.meta.url));
-test("script: dev ghi báo cáo, OOS khoá khi chưa duyệt và chỉ chạy được một lần", () => {
+test("script: dev ghi báo cáo; pha oos riêng lẻ bị từ chối (chỉ chạy qua lệnh gộp cùng ANOM-r2)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anom-r1-")), out = fs.mkdtempSync(path.join(os.tmpdir(), "anom-r1-out-"));
   writeSynthData(dir, { n: 1300, k: 8, seed: 2 });
   const env = (ok) => ({ ...process.env, ANOM_R1_OOS_APPROVED: ok ? "1" : "" });
@@ -110,8 +110,8 @@ test("script: dev ghi báo cáo, OOS khoá khi chưa duyệt và chỉ chạy đ
   assert.equal(dev.status, 0, dev.stderr);
   const rep = JSON.parse(fs.readFileSync(path.join(out, "anom-r1-dev-report.json"), "utf8"));
   assert.equal(rep.prereg, "ANOM-r1"); assert.ok(rep.window.to <= "2024-12-31"); assert.match(rep.verdict, /chỉ mô tả/);
-  assert.equal(spawnSync(process.execPath, [SCRIPT, "oos", dir, out], { encoding: "utf8", env: env(false) }).status, 5);
-  assert.equal(spawnSync(process.execPath, [SCRIPT, "oos", dir, out], { encoding: "utf8", env: env(true) }).status, 0);
-  const twice = spawnSync(process.execPath, [SCRIPT, "oos", dir, out], { encoding: "utf8", env: env(true) });
-  assert.equal(twice.status, 2);
+  // T-180: không có dấu uỷ quyền của lệnh gộp -> từ chối, không ghi gì. Không đặt biến duyệt trong test này.
+  const locked = spawnSync(process.execPath, [SCRIPT, "oos", dir, out], { encoding: "utf8", env: env(false) });
+  assert.equal(locked.status, 10); assert.match(locked.stderr, /quant-oos-joint/);
+  assert.ok(!fs.existsSync(path.join(out, "anom-r1-oos-report.json")));
 });

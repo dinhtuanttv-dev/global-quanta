@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { anomPhase, buildAnomPanel, evaluateAnom } from "../src/market/quant/anomaly.js";
 import { ANOM_ENGINE, ANOM_PREREG, ANOM_PREREG_HASH } from "../src/market/quant/anomDefs.js";
+import { jointAuthorized } from "../src/market/quant/oosLock.js";
 
 const argv = process.argv.slice(2);
 const [phase, dataDir, outDir] = argv;
@@ -18,7 +19,11 @@ if (fs.existsSync(path.join(root, ".git")) && !rel.startsWith("..") && !path.isA
   console.error(`dataDir ${path.resolve(dataDir)} nằm trong repo. Repo công khai: để dữ liệu giá ngoài repo.`); process.exit(3);
 }
 const oosPath = path.join(outDir, "anom-r1-oos-report.json");
-if (phase === "oos") {
+const preflight = argv.includes("--preflight"); // kiểm dữ liệu cho lệnh gộp: không chấm, không cần duyệt
+if (phase === "oos" && !preflight) {
+  // T-180: OOS ANOM-r1 chỉ chạy CÙNG ANOM-r2 qua scripts/quant-oos-joint.mjs (một lần nhìn OOS cho cả hai).
+  const j = jointAuthorized({ model: "anom", dataDir, env: process.env });
+  if (!j.ok) { console.error(j.message); process.exit(j.code); }
   if (process.env[ANOM_PREREG.phases.oos.approvalEnv] !== "1") { console.error(`OOS ANOM-r1 bị KHOÁ: cần chủ dự án duyệt (${ANOM_PREREG.phases.oos.approvalEnv}=1).`); process.exit(5); }
   if (fs.existsSync(oosPath)) { console.error("OOS ANOM-r1 đã chạy một lần — không chạy lại."); process.exit(2); }
 }
@@ -32,6 +37,13 @@ for (const { ticker } of read("universe.json")) { const s = load(ticker); if (s?
 const noOpen = [...seriesOf.values()].every((bars) => bars.every((b) => b.open == null));
 const panel = buildAnomPanel({ benchBars: bench.bars, seriesOf });
 const scored = anomPhase(panel.samples, phase);
+if (preflight) {
+  const win = ANOM_PREREG.phases.oos;
+  if (seriesOf.size < 0.9 * read("universe.json").length) { console.error(`Dữ liệu thiếu: ${seriesOf.size} mã đủ điều kiện (cần ≥ 90 % universe).`); process.exit(7); }
+  if (panel.calendar.at(-1) < win.lastForecast) { console.error(`Dữ liệu thiếu: VN-Index tới ${panel.calendar.at(-1)}, cần tới ${win.lastForecast}.`); process.exit(7); }
+  if (!scored.length) { console.error("Không có mẫu có kết cục trong giai đoạn OOS."); process.exit(8); }
+  console.error(`ANOM-r1 preflight đạt: ${seriesOf.size} mã, ${scored.length} mẫu có kết cục trong OOS.`); process.exit(0);
+}
 const ev = evaluateAnom(scored);
 const c = ev.candidate;
 const report = {
