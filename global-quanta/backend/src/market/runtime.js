@@ -1,5 +1,6 @@
 // Lắp ráp toàn bộ tầng dữ liệu thị trường (singleton cho tiến trình Express).
 
+import { legacyMarketApiBase } from "./legacyBase.js";
 import { featureFlags } from "./config.js";
 import { createStore } from "./store/index.js";
 import { createSsiV3Provider } from "./providers/ssiV3Provider.js";
@@ -141,7 +142,7 @@ export function getMarketRuntime() {
   // Chuỗi giá điều chỉnh cộng dồn dùng chung cho /ta-series, /ta-intraday và bộ lọc kỹ thuật.
   const nominalHistory = createAdjustedHistory({ service, store });
   // Mã Project A không có (Neon khoá -> chỉ 17 mã) hoặc Project A lỗi -> sự kiện quyền trực tiếp từ VNDirect finfo.
-  const corporateActions = createCorporateActions({ base: (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""), fallback: (symbols) => fetchVndEvents(symbols) });
+  const corporateActions = createCorporateActions({ base: legacyMarketApiBase(process.env), fallback: (symbols) => fetchVndEvents(symbols) });
   const taSeries = createTaSeries({ service, nominalHistory, corporateActions });
   const msGarch = createMsGarchService({ getBars: (symbol) => taSeries.get({ symbol, range: "5y", limit: 800 }).then((r) => r.bars ?? []) });
   // preopen/3: giá trong phiên lấy CÙNG snapshot với TopBar (chung khoá cache 15 giây với route /topbar, không gọi thêm SSI);

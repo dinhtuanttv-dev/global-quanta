@@ -2,6 +2,7 @@ import useSWR from "swr";
 import { isMarketGatewayEnabled, marketUrl } from "../services/marketDataClient";
 import { inTradingWindow } from "../lib/ta-command-center/liveBar";
 import type { OhlcvBar } from "../lib/ta-command-center/types";
+import { projectApiBase } from "../lib/projectApiBase";
 
 /** Cơ sở giá của chuỗi TA (Gateway /api/market/ta-series — TA_VNINDEX_UPGRADE_SPEC §1.4). */
 export type PriceBasis =
@@ -68,7 +69,7 @@ export function useTaSeries(ticker: string | null) {
     ? null
     : gateway
       ? marketUrl("/api/market/ta-series", { ticker, range: TA_SERIES_RANGE, limit: TA_SERIES_LIMIT })
-      : `${import.meta.env.VITE_API_BASE_URL ?? ""}/api/ohlcv?ticker=${encodeURIComponent(ticker)}&range=1y&limit=250`;
+      : `${projectApiBase()}/api/ohlcv?ticker=${encodeURIComponent(ticker)}&range=1y&limit=250`;
   const { data, error, isLoading, mutate } = useSWR<Partial<TaSeries> & { bars: OhlcvBar[] }>(url, fetcher, {
     revalidateOnFocus: false, dedupingInterval: 60_000,
     // Trong giờ giao dịch tải lại mỗi 5 phút để nến chính thức của Gateway theo kịp (giá từng giây đi qua luồng SSI, xem useTaLive).

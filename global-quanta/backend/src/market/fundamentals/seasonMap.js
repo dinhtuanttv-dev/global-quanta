@@ -14,6 +14,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { publishDates } from "./earningsCalendar.js";
 import { readSeasonItems } from "./seasonStore.js";
+import { legacyMarketApiBase } from "../legacyBase.js";
 
 export const SM_VERSION = "SM-v1 (2026-11-06)";
 export const SM_RULES = Object.freeze({ minEvents: 8, watchQ: 0.2, cost: 0.002 + 0.0015 + 0.001, recordAheadDays: [1, 25] });
@@ -60,7 +61,7 @@ export function scoreEntry(e, pub, px, vn) {
   return { pending: false, day0: dates[i0], entry: dates[a], exit: dates[b], car: r4(car), net: r4(net) };
 }
 
-export function createSeasonMap({ dir, base = (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""), fetchImpl = globalThis.fetch, now = Date.now, log = console, concurrency = 2, getCalendar = async () => null, readLocal = readSeasonItems } = {}) {
+export function createSeasonMap({ dir, base = legacyMarketApiBase(process.env), fetchImpl = globalThis.fetch, now = Date.now, log = console, concurrency = 2, getCalendar = async () => null, readLocal = readSeasonItems } = {}) {
   const mapFile = path.join(dir, "season-map.json.gz"), ledgerFile = path.join(dir, "season-ledger.json");
   let running = false, memo = null;
   const tickers = () => fs.readdirSync(dir).filter((f) => /^[A-Z0-9]{3,10}\.json\.gz$/.test(f)).map((f) => f.slice(0, -8)).sort();

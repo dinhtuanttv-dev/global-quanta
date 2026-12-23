@@ -25,7 +25,10 @@ const aliasPlugin = {
     b.onResolve({ filter: /^next\/server$/ }, () => ({ path: path.join(src, "_shim", "next-server.js") }));
     // dotenv/config chỉ đọc tệp .env cục bộ: trên Gateway biến môi trường đã có sẵn -> bỏ.
     b.onResolve({ filter: /^dotenv\/config$/ }, () => ({ path: "dotenv-stub", namespace: "qms-stub" }));
-    b.onLoad({ filter: /.*/, namespace: "qms-stub" }, () => ({ contents: "export {};", loader: "js" }));
+    b.onLoad({ filter: /.*/, namespace: "qms-stub" }, (a) => ({ contents: a.path === "no-supabase" ? 'const no = () => { throw new Error("Supabase không có trên Market Gateway"); }; export const createServiceClient = no; export const createBrowserClient = no;' : "export {};", loader: "js" }));
+    // Supabase không dùng trên Gateway (hạn chế băng thông từ 18/10; Gateway không giữ khoá): client giả ném lỗi khi dùng, mã gọi đã có
+    // nhánh dự phòng (giống bản qmsJobs trước đây). Gói không chứa @supabase/supabase-js.
+    b.onResolve({ filter: /^@\/lib\/supabase\/client$/ }, () => ({ path: "no-supabase", namespace: "qms-stub" }));
     b.onResolve({ filter: /^@\// }, (a) => {
       const base = path.join(src, a.path.slice(2));
       for (const s of ["", ".ts", ".tsx", ".js", "/index.ts", "/index.js"]) {

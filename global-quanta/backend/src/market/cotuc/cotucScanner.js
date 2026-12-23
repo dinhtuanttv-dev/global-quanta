@@ -18,6 +18,7 @@
 
 import { expectsLiveTicks, vnDate, vnParts } from "../calendar.js";
 import { trackJob } from "../loopLag.js";
+import { legacyMarketApiBase } from "../legacyBase.js";
 
 export const COTUC_SCAN_KV = "cotuc:scan";
 
@@ -25,7 +26,7 @@ export function cotucScanConfig(env = process.env) {
   const num = (k, d) => (Number(env[k]) > 0 ? Number(env[k]) : d);
   const secret = env.PROJECT_A_CRON_SECRET || "";
   return {
-    base: (env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""),
+    base: legacyMarketApiBase(env),
     secret,
     enabled: String(env.MARKET_COTUC_SCAN_ENABLED ?? "true").toLowerCase() !== "false" && secret.length > 0,
     sessionPassEveryMs: num("MARKET_COTUC_SESSION_PASS_EVERY_MS", 3_600_000),

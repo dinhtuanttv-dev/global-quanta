@@ -1,8 +1,9 @@
 import { getMarketGateway } from "../config/marketGateway";
 import useSWR from "swr";
 import { isMarketGatewayEnabled, marketUrl } from "../services/marketDataClient";
+import { projectApiBase } from "../lib/projectApiBase";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "https://tuan-quant-scanner-psi.vercel.app";
+const API_BASE = projectApiBase();
 const fetcher = (url: string) => fetch(url).then((r) => {
   if (!r.ok) throw new Error(`Loi ${r.status}`);
   return r.json();

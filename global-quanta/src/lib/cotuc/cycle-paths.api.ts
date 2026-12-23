@@ -1,5 +1,7 @@
 import type { CyclePathsV3 } from './timing-types';
 import { TICKER_RE, parseCyclePaths } from './cycle-paths.schema';
+import { resolveProjectApiBase } from '../projectApiBase';
+import { DEFAULT_MARKET_GATEWAY_URL } from '../../config/marketGateway';
 
 export type CyclePathsErrorKind =
   | 'INVALID_TICKER'
@@ -40,10 +42,10 @@ export function normalizeTicker(t: string | null | undefined): string | null {
 
 /** Base URL của API (host riêng). Đặt VITE_COTUC_API_BASE, để trống nếu cùng origin. */
 export function defaultBaseUrl(): string {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  // MỘT nguồn Project A cho cả tab: VITE_COTUC_API_BASE (nếu đặt riêng) -> VITE_API_BASE_URL (dùng bởi hook cũ) -> production.
-  // Trước đây module v3 bỏ qua VITE_API_BASE_URL nên dữ liệu cũ/mới có thể đến từ hai server khác nhau.
-  return (env?.VITE_COTUC_API_BASE || env?.VITE_API_BASE_URL || 'https://tuan-quant-scanner-psi.vercel.app').replace(/\/+$/, '');
+  const env = (import.meta as unknown as { env?: Record<string, string | boolean | undefined> }).env ?? {};
+  // MỘT nguồn cho cả tab: VITE_COTUC_API_BASE (nếu đặt riêng) -> địa chỉ API chung (Gateway ở production; gỡ Project A, T-217).
+  // Không đặt gì (dev/test) -> Gateway, thay cho địa chỉ Project A tuyệt đối trước đây (fetch cần URL tuyệt đối ngoài trình duyệt).
+  return String(env.VITE_COTUC_API_BASE || resolveProjectApiBase(env) || DEFAULT_MARKET_GATEWAY_URL).replace(/\/+$/, '');
 }
 
 export function buildCyclePathsUrl(ticker: string, baseUrl: string = defaultBaseUrl()): string {

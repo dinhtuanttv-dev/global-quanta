@@ -1,5 +1,6 @@
 ﻿import useSWR from "swr";
 import { isMarketGatewayEnabled, marketUrl } from "../services/marketDataClient";
+import { projectApiBase } from "../lib/projectApiBase";
 
 interface OhlcvBar { date: string; open: number; high: number; low: number; close: number; volume: number; }
 interface OhlcvApiResponse { ticker: string; bars: OhlcvBar[]; }
@@ -14,7 +15,7 @@ export function useOhlcvData(ticker: string | null, range: string = "3mo", limit
     ticker
       ? isMarketGatewayEnabled()
         ? marketUrl("/api/market/ohlcv", { ticker, range, limit })
-        : `${import.meta.env.VITE_API_BASE_URL ?? ""}/api/ohlcv?ticker=${encodeURIComponent(ticker)}&range=${range}&limit=${limit}`
+        : `${projectApiBase()}/api/ohlcv?ticker=${encodeURIComponent(ticker)}&range=${range}&limit=${limit}`
       : null,
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 60000 }

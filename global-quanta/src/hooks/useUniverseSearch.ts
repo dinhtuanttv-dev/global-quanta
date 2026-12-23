@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { isMarketGatewayEnabled, marketUrl } from "../services/marketDataClient";
+import { projectApiBase } from "../lib/projectApiBase";
 
 // PHUONG AN D: dung route /api/universe da co san o Project A (theo route
 // table trong guide: "GET /api/universe - Danh sách mã + ngành (VN30+VN100)
@@ -8,7 +9,7 @@ import { isMarketGatewayEnabled, marketUrl } from "../services/marketDataClient"
 // loadUniverse()) nen cau truc response { tickers: [...] } DA DUOC XAC NHAN
 // THAT qua code hien co, khong phai doan.
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_BASE = projectApiBase();
 const fetcher = (url: string) => fetch(url).then((r) => {
   if (!r.ok) throw new Error(`Loi ${r.status}`);
   return r.json();

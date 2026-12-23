@@ -1,4 +1,4 @@
-// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), 5 route (CSDL Neon qua Prisma). Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).
+// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), 6 route (CSDL Neon qua Prisma). Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).
 import { createRequire as __qmsCreateRequire } from "node:module"; const require = __qmsCreateRequire(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -12,8 +12,15 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
 var __commonJS = (cb, mod) => function __require2() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+};
+var __export = (target, all) => {
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -32,6 +39,33 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
+// backend/qms-src/_shim/next-server.js
+function after() {
+  throw new Error("after() kh\xF4ng c\xF3 ngo\xE0i Next.js");
+}
+var NextResponse;
+var init_next_server = __esm({
+  "backend/qms-src/_shim/next-server.js"() {
+    NextResponse = class _NextResponse extends Response {
+      static json(body, init2) {
+        return Object.setPrototypeOf(Response.json(body, init2), _NextResponse.prototype);
+      }
+      static redirect(url, status = 307) {
+        return Object.setPrototypeOf(Response.redirect(String(url), status), _NextResponse.prototype);
+      }
+      static next() {
+        return new _NextResponse(null, { status: 200 });
+      }
+    };
+  }
+});
+
+// qms-stub:dotenv-stub
+var init_dotenv_stub = __esm({
+  "qms-stub:dotenv-stub"() {
+  }
+});
+
 // ../../quant-macro-scanner/node_modules/@prisma/client-runtime-utils/dist/index.js
 var require_dist = __commonJS({
   "../../quant-macro-scanner/node_modules/@prisma/client-runtime-utils/dist/index.js"(exports, module) {
@@ -40,7 +74,7 @@ var require_dist = __commonJS({
     var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
     var __getOwnPropNames2 = Object.getOwnPropertyNames;
     var __hasOwnProp2 = Object.prototype.hasOwnProperty;
-    var __export3 = (target, all) => {
+    var __export4 = (target, all) => {
       for (var name2 in all)
         __defProp4(target, name2, { get: all[name2], enumerable: true });
     };
@@ -54,7 +88,7 @@ var require_dist = __commonJS({
     };
     var __toCommonJS = (mod2) => __copyProps2(__defProp4({}, "__esModule", { value: true }), mod2);
     var index_exports = {};
-    __export3(index_exports, {
+    __export4(index_exports, {
       AnyNull: () => AnyNull2,
       AnyNullClass: () => AnyNullClass,
       DbNull: () => DbNull2,
@@ -3511,11 +3545,11 @@ var require_client = __commonJS({
     }
     var ao = B(un());
     function ro(e, t, r) {
-      let n = no(e), i = Wu(n), o = Zu(i);
+      let n = no2(e), i = Wu(n), o = Zu(i);
       o ? er(o, t, r) : t.addErrorMessage(() => "Unknown error");
     }
-    function no(e) {
-      return e.errors.flatMap((t) => t.kind === "Union" ? no(t) : [t]);
+    function no2(e) {
+      return e.errors.flatMap((t) => t.kind === "Union" ? no2(t) : [t]);
     }
     function Wu(e) {
       let t = /* @__PURE__ */ new Map(), r = [];
@@ -9412,6 +9446,5915 @@ var require_client2 = __commonJS({
   }
 });
 
+// ../../quant-macro-scanner/node_modules/uncrypto/dist/crypto.node.mjs
+import nodeCrypto from "node:crypto";
+var subtle;
+var init_crypto_node = __esm({
+  "../../quant-macro-scanner/node_modules/uncrypto/dist/crypto.node.mjs"() {
+    subtle = nodeCrypto.webcrypto?.subtle || {};
+  }
+});
+
+// ../../quant-macro-scanner/node_modules/@upstash/redis/chunk-2X4SLXT7.mjs
+function parseRecursive(obj) {
+  const parsed = Array.isArray(obj) ? obj.map((o) => {
+    try {
+      return parseRecursive(o);
+    } catch {
+      return o;
+    }
+  }) : JSON.parse(obj);
+  if (typeof parsed === "number" && parsed.toString() !== obj) {
+    return obj;
+  }
+  return parsed;
+}
+function parseResponse(result) {
+  try {
+    return parseRecursive(result);
+  } catch {
+    return result;
+  }
+}
+function deserializeScanResponse(result) {
+  return [result[0], ...parseResponse(result.slice(1))];
+}
+function deserializeScanWithTypesResponse(result) {
+  const [cursor, keys] = result;
+  const parsedKeys = [];
+  for (let i = 0; i < keys.length; i += 2) {
+    parsedKeys.push({ key: keys[i], type: keys[i + 1] });
+  }
+  return [cursor, parsedKeys];
+}
+function mergeHeaders(...headers) {
+  const merged = {};
+  for (const header of headers) {
+    if (!header) continue;
+    for (const [key, value] of Object.entries(header)) {
+      if (value !== void 0 && value !== null) {
+        merged[key] = value;
+      }
+    }
+  }
+  return merged;
+}
+function kvArrayToObject(v) {
+  if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
+  if (!Array.isArray(v)) return {};
+  const obj = {};
+  for (let i = 0; i < v.length; i += 2) {
+    if (typeof v[i] === "string") obj[v[i]] = v[i + 1];
+  }
+  return obj;
+}
+function base64decode(b64) {
+  let dec = "";
+  try {
+    const binString = atob(b64);
+    const size = binString.length;
+    const bytes = new Uint8Array(size);
+    for (let i = 0; i < size; i++) {
+      bytes[i] = binString.charCodeAt(i);
+    }
+    dec = new TextDecoder().decode(bytes);
+  } catch {
+    dec = b64;
+  }
+  return dec;
+}
+function decode(raw2) {
+  let result = void 0;
+  switch (typeof raw2) {
+    case "undefined": {
+      return raw2;
+    }
+    case "number": {
+      result = raw2;
+      break;
+    }
+    case "object": {
+      if (Array.isArray(raw2)) {
+        result = raw2.map(
+          (v) => typeof v === "string" ? base64decode(v) : Array.isArray(v) ? v.map((element) => decode(element)) : v
+        );
+      } else {
+        result = null;
+      }
+      break;
+    }
+    case "string": {
+      result = raw2 === "OK" ? "OK" : base64decode(raw2);
+      break;
+    }
+    default: {
+      break;
+    }
+  }
+  return result;
+}
+function merge(obj, key, value) {
+  if (!value) {
+    return obj;
+  }
+  obj[key] = obj[key] ? [obj[key], value].join(",") : value;
+  return obj;
+}
+function isFieldType(value) {
+  return typeof value === "string" && FIELD_TYPES.includes(value);
+}
+function isDetailedField(value) {
+  return typeof value === "object" && value !== null && "type" in value && isFieldType(value.type);
+}
+function isNestedSchema(value) {
+  return typeof value === "object" && value !== null && !isDetailedField(value);
+}
+function flattenSchema(schema, pathPrefix = []) {
+  const fields = [];
+  for (const [key, value] of Object.entries(schema)) {
+    const currentPath = [...pathPrefix, key];
+    const pathString = currentPath.join(".");
+    if (isFieldType(value)) {
+      fields.push({
+        path: pathString,
+        type: value
+      });
+    } else if (isDetailedField(value)) {
+      fields.push({
+        path: pathString,
+        type: value.type,
+        fast: "fast" in value ? value.fast : void 0,
+        noTokenize: "noTokenize" in value ? value.noTokenize : void 0,
+        noStem: "noStem" in value ? value.noStem : void 0,
+        from: "from" in value ? value.from : void 0
+      });
+    } else if (isNestedSchema(value)) {
+      const nestedFields = flattenSchema(value, currentPath);
+      fields.push(...nestedFields);
+    }
+  }
+  return fields;
+}
+function deserializeQueryResponse(rawResponse) {
+  return rawResponse.map((itemRaw) => {
+    const raw2 = itemRaw;
+    const key = raw2[0];
+    const score = Number(raw2[1]);
+    const rawFields = raw2[2];
+    if (rawFields === void 0) {
+      return { key, score };
+    }
+    if (!Array.isArray(rawFields) || rawFields.length === 0) {
+      return { key, score, data: {} };
+    }
+    let data = {};
+    for (const fieldRaw of rawFields) {
+      const key2 = fieldRaw[0];
+      const value = fieldRaw[1];
+      const pathParts = key2.split(".");
+      if (pathParts.length === 1) {
+        data[key2] = value;
+      } else {
+        let currentObj = data;
+        for (let i = 0; i < pathParts.length - 1; i++) {
+          const pathPart = pathParts[i];
+          if (!(pathPart in currentObj)) {
+            currentObj[pathPart] = {};
+          }
+          currentObj = currentObj[pathPart];
+        }
+        currentObj[pathParts.at(-1)] = value;
+      }
+    }
+    if ("$" in data) {
+      data = data["$"];
+    }
+    return { key, score, data };
+  });
+}
+function deserializeDescribeResponse(rawResponse) {
+  const description = {};
+  for (let i = 0; i < rawResponse.length; i += 2) {
+    const descriptor = rawResponse[i];
+    switch (descriptor) {
+      case "name": {
+        description["name"] = rawResponse[i + 1];
+        break;
+      }
+      case "type": {
+        description["dataType"] = rawResponse[i + 1].toLowerCase();
+        break;
+      }
+      case "prefixes": {
+        description["prefixes"] = rawResponse[i + 1];
+        break;
+      }
+      case "language": {
+        description["language"] = rawResponse[i + 1];
+        break;
+      }
+      case "schema": {
+        const schema = {};
+        for (const fieldDescription of rawResponse[i + 1]) {
+          const fieldName = fieldDescription[0];
+          const fieldInfo = { type: fieldDescription[1] };
+          if (fieldDescription.length > 2) {
+            for (let j = 2; j < fieldDescription.length; j++) {
+              const fieldOption = fieldDescription[j];
+              switch (fieldOption) {
+                case "NOSTEM": {
+                  fieldInfo.noStem = true;
+                  break;
+                }
+                case "NOTOKENIZE": {
+                  fieldInfo.noTokenize = true;
+                  break;
+                }
+                case "FAST": {
+                  fieldInfo.fast = true;
+                  break;
+                }
+                case "FROM": {
+                  fieldInfo.from = fieldDescription[++j];
+                  break;
+                }
+              }
+            }
+          }
+          schema[fieldName] = fieldInfo;
+        }
+        description["schema"] = schema;
+        break;
+      }
+    }
+  }
+  return description;
+}
+function parseCountResponse(rawResponse) {
+  return typeof rawResponse === "number" ? rawResponse : Number.parseInt(rawResponse, 10);
+}
+function deserializeAggregateResponse(rawResponse) {
+  return parseAggregationArray(rawResponse);
+}
+function parseAggregationArray(arr) {
+  const result = {};
+  for (let i = 0; i < arr.length; i += 2) {
+    const key = arr[i];
+    const value = arr[i + 1];
+    if (Array.isArray(value)) {
+      if (value.length > 0 && typeof value[0] === "string") {
+        result[key] = value[0] === "buckets" ? parseBucketsValue(value) : parseStatsValue(value);
+      } else {
+        result[key] = parseAggregationArray(value);
+      }
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+function coerceNumericString(value) {
+  if (typeof value === "string" && value !== "" && !Number.isNaN(Number(value))) {
+    return Number(value);
+  }
+  return value;
+}
+function parseStatsValue(arr) {
+  const result = {};
+  for (let i = 0; i < arr.length; i += 2) {
+    const key = arr[i];
+    const value = arr[i + 1];
+    if (Array.isArray(value) && value.length > 0) {
+      if (typeof value[0] === "string") {
+        result[key] = parseStatsValue(value);
+      } else if (Array.isArray(value[0]) && typeof value[0][0] === "string") {
+        result[key] = value.map((item) => parseStatsValue(item));
+      } else {
+        result[key] = value;
+      }
+    } else {
+      result[key] = coerceNumericString(value);
+    }
+  }
+  return result;
+}
+function parseBucketsValue(arr) {
+  if (arr[0] === "buckets" && Array.isArray(arr[1])) {
+    const result = {
+      buckets: arr[1].map((bucket) => {
+        const bucketObj = {};
+        for (let i = 0; i < bucket.length; i += 2) {
+          const key = bucket[i];
+          const value = bucket[i + 1];
+          bucketObj[key] = Array.isArray(value) && value.length > 0 && typeof value[0] === "string" ? parseStatsValue(value) : value;
+        }
+        return bucketObj;
+      })
+    };
+    for (let i = 2; i < arr.length; i += 2) {
+      result[arr[i]] = arr[i + 1];
+    }
+    return result;
+  }
+  return arr;
+}
+function buildQueryCommand(redisCommand, name2, options) {
+  const query = JSON.stringify(options?.filter ?? {});
+  const command = [redisCommand, name2, query];
+  if (options?.limit !== void 0) {
+    command.push("LIMIT", options.limit.toString());
+  }
+  if (options?.offset !== void 0) {
+    command.push("OFFSET", options.offset.toString());
+  }
+  if (options?.select && Object.keys(options.select).length === 0) {
+    command.push("NOCONTENT");
+  }
+  if (options) {
+    if ("orderBy" in options && options.orderBy) {
+      command.push("ORDERBY");
+      for (const [field, direction] of Object.entries(options.orderBy)) {
+        command.push(field, direction);
+      }
+    } else if ("scoreFunc" in options && options.scoreFunc) {
+      command.push("SCOREFUNC", ...buildScoreFunc(options.scoreFunc));
+    }
+  }
+  if (options?.highlight) {
+    command.push(
+      "HIGHLIGHT",
+      "FIELDS",
+      options.highlight.fields.length.toString(),
+      ...options.highlight.fields
+    );
+    if (options.highlight.preTag && options.highlight.postTag) {
+      command.push("TAGS", options.highlight.preTag, options.highlight.postTag);
+    }
+  }
+  if (options?.select && Object.keys(options.select).length > 0) {
+    command.push(
+      "SELECT",
+      Object.keys(options.select).length.toString(),
+      ...Object.keys(options.select)
+    );
+  }
+  return command;
+}
+function buildScoreFunc(scoreBy) {
+  const result = [];
+  if (typeof scoreBy === "string") {
+    result.push("FIELDVALUE", scoreBy);
+  } else if ("fields" in scoreBy) {
+    if (scoreBy.combineMode) {
+      result.push("COMBINEMODE", scoreBy.combineMode.toUpperCase());
+    }
+    if (scoreBy.scoreMode) {
+      result.push("SCOREMODE", scoreBy.scoreMode.toUpperCase());
+    }
+    for (const field of scoreBy.fields) {
+      result.push(...buildScoreFuncField(field));
+    }
+  } else {
+    result.push(...buildScoreFuncField(scoreBy));
+  }
+  return result;
+}
+function buildScoreFuncField(field) {
+  const result = [];
+  if (typeof field === "string") {
+    result.push("FIELDVALUE", field);
+  } else {
+    if (field.scoreMode) {
+      result.push("SCOREMODE", field.scoreMode.toUpperCase());
+    }
+    result.push("FIELDVALUE", field.field);
+    if (field.modifier) {
+      result.push("MODIFIER", field.modifier.toUpperCase());
+    }
+    if (field.factor !== void 0) {
+      result.push("FACTOR", field.factor.toString());
+    }
+    if (field.missing !== void 0) {
+      result.push("MISSING", field.missing.toString());
+    }
+  }
+  return result;
+}
+function buildCreateIndexCommand(params) {
+  const { name: name2, schema, dataType, prefix, language, skipInitialScan, existsOk } = params;
+  const prefixArray = Array.isArray(prefix) ? prefix : [prefix];
+  const payload = [
+    name2,
+    ...skipInitialScan ? ["SKIPINITIALSCAN"] : [],
+    ...existsOk ? ["EXISTSOK"] : [],
+    "ON",
+    dataType.toUpperCase(),
+    "PREFIX",
+    prefixArray.length.toString(),
+    ...prefixArray,
+    ...language ? ["LANGUAGE", language] : [],
+    "SCHEMA"
+  ];
+  const fields = flattenSchema(schema);
+  for (const field of fields) {
+    payload.push(field.path, field.type);
+    if (field.fast) {
+      payload.push("FAST");
+    }
+    if (field.noTokenize) {
+      payload.push("NOTOKENIZE");
+    }
+    if (field.noStem) {
+      payload.push("NOSTEM");
+    }
+    if (field.from) {
+      payload.push("FROM", field.from);
+    }
+  }
+  return ["SEARCH.CREATE", ...payload];
+}
+function buildAggregateCommand(name2, options) {
+  const query = JSON.stringify(options?.filter ?? {});
+  const aggregations = JSON.stringify(options.aggregations);
+  return ["SEARCH.AGGREGATE", name2, query, aggregations];
+}
+async function createIndex(client, params) {
+  const { name: name2, schema } = params;
+  const createIndexCommand = buildCreateIndexCommand(params);
+  await new ExecCommand(createIndexCommand).exec(client);
+  return initIndex(client, { name: name2, schema });
+}
+function initIndex(client, params) {
+  const { name: name2, schema } = params;
+  return new SearchIndex({ name: name2, schema, client });
+}
+async function listAliases(client) {
+  const command = ["SEARCH.LISTALIASES"];
+  const rawResult = await new ExecCommand(command).exec(client);
+  if (rawResult === 0 || Array.isArray(rawResult) && rawResult.length === 0) {
+    return {};
+  }
+  if (!Array.isArray(rawResult)) {
+    return {};
+  }
+  const aliases = {};
+  for (const pair of rawResult) {
+    if (Array.isArray(pair) && pair.length === 2) {
+      const [alias, index] = pair;
+      aliases[alias] = index;
+    }
+  }
+  return aliases;
+}
+async function addAlias(client, { indexName, alias }) {
+  const command = ["SEARCH.ALIASADD", alias, indexName];
+  const result = await new ExecCommand(command).exec(client);
+  return result;
+}
+async function delAlias(client, { alias }) {
+  const command = ["SEARCH.ALIASDEL", alias];
+  const result = await new ExecCommand(command).exec(client);
+  return result;
+}
+function deserialize(result) {
+  if (result.length === 0) {
+    return null;
+  }
+  const obj = {};
+  for (let i = 0; i < result.length; i += 2) {
+    const key = result[i];
+    const value = result[i + 1];
+    try {
+      obj[key] = JSON.parse(value);
+    } catch {
+      obj[key] = value;
+    }
+  }
+  return obj;
+}
+function deserialize2(result) {
+  if (!Array.isArray(result)) return [];
+  return result.map((libRaw) => {
+    const lib = kvArrayToObject(libRaw);
+    const functionsParsed = lib.functions.map(
+      (fnRaw) => kvArrayToObject(fnRaw)
+    );
+    return {
+      libraryName: lib.library_name,
+      engine: lib.engine,
+      functions: functionsParsed.map((fn) => ({
+        name: fn.name,
+        description: fn.description ?? void 0,
+        flags: fn.flags
+      })),
+      libraryCode: lib.library_code
+    };
+  });
+}
+function deserialize3(result) {
+  const rawEngines = kvArrayToObject(kvArrayToObject(result).engines);
+  const parsedEngines = Object.fromEntries(
+    Object.entries(rawEngines).map(([key, value]) => [key, kvArrayToObject(value)])
+  );
+  const final = {
+    engines: Object.fromEntries(
+      Object.entries(parsedEngines).map(([key, value]) => [
+        key,
+        {
+          librariesCount: value.libraries_count,
+          functionsCount: value.functions_count
+        }
+      ])
+    )
+  };
+  return final;
+}
+function transform(result) {
+  const final = [];
+  for (const pos of result) {
+    if (!pos?.[0] || !pos?.[1]) {
+      continue;
+    }
+    final.push({ lng: Number.parseFloat(pos[0]), lat: Number.parseFloat(pos[1]) });
+  }
+  return final;
+}
+function deserialize4(result) {
+  if (result.length === 0) {
+    return null;
+  }
+  const obj = {};
+  for (let i = 0; i < result.length; i += 2) {
+    const key = result[i];
+    const value = result[i + 1];
+    try {
+      const valueIsNumberAndNotSafeInteger = !Number.isNaN(Number(value)) && !Number.isSafeInteger(Number(value));
+      obj[key] = valueIsNumberAndNotSafeInteger ? value : JSON.parse(value);
+    } catch {
+      obj[key] = value;
+    }
+  }
+  return obj;
+}
+function deserialize5(fields, result) {
+  if (result.every((field) => field === null)) {
+    return null;
+  }
+  const obj = {};
+  for (const [i, field] of fields.entries()) {
+    try {
+      obj[field] = JSON.parse(result[i]);
+    } catch {
+      obj[field] = result[i];
+    }
+  }
+  return obj;
+}
+function deserialize6(result) {
+  const obj = {};
+  for (const e of result) {
+    for (let i = 0; i < e.length; i += 2) {
+      const streamId = e[i];
+      const entries = e[i + 1];
+      if (!(streamId in obj)) {
+        obj[streamId] = {};
+      }
+      for (let j = 0; j < entries.length; j += 2) {
+        const field = entries[j];
+        const value = entries[j + 1];
+        try {
+          obj[streamId][field] = JSON.parse(value);
+        } catch {
+          obj[streamId][field] = value;
+        }
+      }
+    }
+  }
+  return obj;
+}
+function deserialize7(result) {
+  const obj = {};
+  for (const e of result) {
+    for (let i = 0; i < e.length; i += 2) {
+      const streamId = e[i];
+      const entries = e[i + 1];
+      if (!(streamId in obj)) {
+        obj[streamId] = {};
+      }
+      for (let j = 0; j < entries.length; j += 2) {
+        const field = entries[j];
+        const value = entries[j + 1];
+        try {
+          obj[streamId][field] = JSON.parse(value);
+        } catch {
+          obj[streamId][field] = value;
+        }
+      }
+    }
+  }
+  return obj;
+}
+function createAutoPipelineProxy(_redis, namespace = "root") {
+  const redis = _redis;
+  if (!redis.autoPipelineExecutor) {
+    redis.autoPipelineExecutor = new AutoPipelineExecutor(redis);
+  }
+  return new Proxy(redis, {
+    get: (redis2, command) => {
+      if (command === "pipelineCounter") {
+        return redis2.autoPipelineExecutor.pipelineCounter;
+      }
+      if (namespace === "root" && command === "json") {
+        return createAutoPipelineProxy(redis2, "json");
+      }
+      if (namespace === "root" && command === "functions") {
+        return createAutoPipelineProxy(redis2, "functions");
+      }
+      if (namespace === "root") {
+        const commandInRedisButNotPipeline = command in redis2 && !(command in redis2.autoPipelineExecutor.pipeline);
+        const isCommandExcluded = EXCLUDE_COMMANDS.has(command);
+        if (commandInRedisButNotPipeline || isCommandExcluded) {
+          return redis2[command];
+        }
+      }
+      const pipeline = redis2.autoPipelineExecutor.pipeline;
+      const targetFunction = namespace === "json" ? pipeline.json[command] : namespace === "functions" ? pipeline.functions[command] : pipeline[command];
+      const isFunction = typeof targetFunction === "function";
+      if (isFunction) {
+        return (...args) => {
+          const commandMode = READ_COMMANDS.has(command) ? "read" : "write";
+          return redis2.autoPipelineExecutor.withAutoPipeline(commandMode, (pipeline2) => {
+            const targetFunction2 = namespace === "json" ? pipeline2.json[command] : namespace === "functions" ? pipeline2.functions[command] : pipeline2[command];
+            targetFunction2(...args);
+          });
+        };
+      }
+      return targetFunction;
+    }
+  });
+}
+var __defProp2, __export2, error_exports, UpstashError, UrlError, UpstashJSONParseError, MAX_BUFFER_SIZE, HttpClient, defaultSerializer, Command, ExecCommand, FIELD_TYPES, SearchIndex, HRandFieldCommand, AppendCommand, BitCountCommand, BitFieldCommand, BitOpCommand, BitPosCommand, ClientSetInfoCommand, CopyCommand, DBSizeCommand, DecrCommand, DecrByCommand, DelCommand, EchoCommand, EvalROCommand, EvalCommand, EvalshaROCommand, EvalshaCommand, ExistsCommand, ExpireCommand, ExpireAtCommand, FCallCommand, FCallRoCommand, FlushAllCommand, FlushDBCommand, FunctionDeleteCommand, FunctionFlushCommand, FunctionListCommand, FunctionLoadCommand, FunctionStatsCommand, GeoAddCommand, GeoDistCommand, GeoHashCommand, GeoPosCommand, GeoSearchCommand, GeoSearchStoreCommand, GetCommand, GetBitCommand, GetDelCommand, GetExCommand, GetRangeCommand, GetSetCommand, HDelCommand, HExistsCommand, HExpireCommand, HExpireAtCommand, HExpireTimeCommand, HPersistCommand, HPExpireCommand, HPExpireAtCommand, HPExpireTimeCommand, HPTtlCommand, HGetCommand, HGetAllCommand, HMGetCommand, HGetDelCommand, HGetExCommand, HIncrByCommand, HIncrByFloatCommand, HKeysCommand, HLenCommand, HMSetCommand, HScanCommand, HSetCommand, HSetExCommand, HSetNXCommand, HStrLenCommand, HTtlCommand, HValsCommand, IncrCommand, IncrByCommand, IncrByFloatCommand, JsonArrAppendCommand, JsonArrIndexCommand, JsonArrInsertCommand, JsonArrLenCommand, JsonArrPopCommand, JsonArrTrimCommand, JsonClearCommand, JsonDelCommand, JsonForgetCommand, JsonGetCommand, JsonMergeCommand, JsonMGetCommand, JsonMSetCommand, JsonNumIncrByCommand, JsonNumMultByCommand, JsonObjKeysCommand, JsonObjLenCommand, JsonRespCommand, JsonSetCommand, JsonStrAppendCommand, JsonStrLenCommand, JsonToggleCommand, JsonTypeCommand, KeysCommand, LIndexCommand, LInsertCommand, LLenCommand, LMoveCommand, LmPopCommand, LPopCommand, LPosCommand, LPushCommand, LPushXCommand, LRangeCommand, LRemCommand, LSetCommand, LTrimCommand, MGetCommand, MSetCommand, MSetNXCommand, PersistCommand, PExpireCommand, PExpireAtCommand, PfAddCommand, PfCountCommand, PfMergeCommand, PingCommand, PSetEXCommand, PTtlCommand, PublishCommand, RandomKeyCommand, RenameCommand, RenameNXCommand, RPopCommand, RPushCommand, RPushXCommand, SAddCommand, ScanCommand, SCardCommand, ScriptExistsCommand, ScriptFlushCommand, ScriptLoadCommand, SDiffCommand, SDiffStoreCommand, SetCommand, SetBitCommand, SetExCommand, SetNxCommand, SetRangeCommand, SInterCommand, SInterCardCommand, SInterStoreCommand, SIsMemberCommand, SMembersCommand, SMIsMemberCommand, SMoveCommand, SPopCommand, SRandMemberCommand, SRemCommand, SScanCommand, StrLenCommand, SUnionCommand, SUnionStoreCommand, TimeCommand, TouchCommand, TtlCommand, TypeCommand, UnlinkCommand, XAckCommand, XAckDelCommand, XAddCommand, XAutoClaim, XClaimCommand, XDelCommand, XDelExCommand, XGroupCommand, XInfoCommand, XLenCommand, XPendingCommand, XRangeCommand, UNBALANCED_XREAD_ERR, XReadCommand, UNBALANCED_XREADGROUP_ERR, XReadGroupCommand, XRevRangeCommand, XTrimCommand, ZAddCommand, ZCardCommand, ZCountCommand, ZIncrByCommand, ZInterStoreCommand, ZLexCountCommand, ZPopMaxCommand, ZPopMinCommand, ZRangeCommand, ZRankCommand, ZRemCommand, ZRemRangeByLexCommand, ZRemRangeByRankCommand, ZRemRangeByScoreCommand, ZRevRankCommand, ZScanCommand, ZScoreCommand, ZUnionCommand, ZUnionStoreCommand, ZDiffStoreCommand, ZMScoreCommand, Pipeline, MAX_PIPELINE_SIZE, READ_COMMANDS, EXCLUDE_COMMANDS, AutoPipelineExecutor, PSubscribeCommand, Subscriber, SubscribeCommand, parseWithTryCatch, Script, ScriptRO, Redis, VERSION;
+var init_chunk_2X4SLXT7 = __esm({
+  "../../quant-macro-scanner/node_modules/@upstash/redis/chunk-2X4SLXT7.mjs"() {
+    init_crypto_node();
+    init_crypto_node();
+    __defProp2 = Object.defineProperty;
+    __export2 = (target, all) => {
+      for (var name2 in all)
+        __defProp2(target, name2, { get: all[name2], enumerable: true });
+    };
+    error_exports = {};
+    __export2(error_exports, {
+      UpstashError: () => UpstashError,
+      UpstashJSONParseError: () => UpstashJSONParseError,
+      UrlError: () => UrlError
+    });
+    UpstashError = class extends Error {
+      constructor(message, options) {
+        super(message, options);
+        this.name = "UpstashError";
+      }
+    };
+    UrlError = class extends Error {
+      constructor(url) {
+        super(
+          `Upstash Redis client was passed an invalid URL. You should pass a URL starting with https. Received: "${url}". `
+        );
+        this.name = "UrlError";
+      }
+    };
+    UpstashJSONParseError = class extends UpstashError {
+      constructor(body, options) {
+        const truncatedBody = body.length > 200 ? body.slice(0, 200) + "..." : body;
+        super(`Unable to parse response body: ${truncatedBody}`, options);
+        this.name = "UpstashJSONParseError";
+      }
+    };
+    MAX_BUFFER_SIZE = 1024 * 1024;
+    HttpClient = class {
+      baseUrl;
+      headers;
+      options;
+      readYourWrites;
+      upstashSyncToken = "";
+      hasCredentials;
+      retry;
+      constructor(config) {
+        this.options = {
+          backend: config.options?.backend,
+          agent: config.agent,
+          responseEncoding: config.responseEncoding ?? "base64",
+          // default to base64
+          cache: config.cache,
+          signal: config.signal,
+          keepAlive: config.keepAlive ?? true
+        };
+        this.upstashSyncToken = "";
+        this.readYourWrites = config.readYourWrites ?? true;
+        this.baseUrl = (config.baseUrl || "").replace(/\/$/, "");
+        const urlRegex = /^https?:\/\/[^\s#$./?].\S*$/;
+        if (this.baseUrl && !urlRegex.test(this.baseUrl)) {
+          throw new UrlError(this.baseUrl);
+        }
+        this.headers = {
+          "Content-Type": "application/json",
+          ...config.headers
+        };
+        this.hasCredentials = Boolean(this.baseUrl && this.headers.authorization.split(" ")[1]);
+        if (this.options.responseEncoding === "base64") {
+          this.headers["Upstash-Encoding"] = "base64";
+        }
+        this.retry = typeof config.retry === "boolean" && !config.retry ? {
+          attempts: 1,
+          backoff: () => 0
+        } : {
+          attempts: config.retry?.retries ?? 5,
+          backoff: config.retry?.backoff ?? ((retryCount) => Math.exp(retryCount) * 50)
+        };
+      }
+      mergeTelemetry(telemetry) {
+        this.headers = merge(this.headers, "Upstash-Telemetry-Runtime", telemetry.runtime);
+        this.headers = merge(this.headers, "Upstash-Telemetry-Platform", telemetry.platform);
+        this.headers = merge(this.headers, "Upstash-Telemetry-Sdk", telemetry.sdk);
+      }
+      async request(req) {
+        const requestHeaders = mergeHeaders(this.headers, req.headers ?? {});
+        const requestUrl = [this.baseUrl, ...req.path ?? []].join("/");
+        const isEventStream = requestHeaders.Accept === "text/event-stream";
+        const signal = req.signal ?? this.options.signal;
+        const isSignalFunction = typeof signal === "function";
+        const requestOptions = {
+          cache: this.options.cache,
+          method: "POST",
+          headers: requestHeaders,
+          body: JSON.stringify(req.body),
+          keepalive: this.options.keepAlive,
+          agent: this.options.agent,
+          signal: isSignalFunction ? signal() : signal,
+          /**
+           * Fastly specific
+           */
+          backend: this.options.backend
+        };
+        if (!this.hasCredentials) {
+          console.warn(
+            "[Upstash Redis] Redis client was initialized without url or token. Failed to execute command."
+          );
+        }
+        if (this.readYourWrites) {
+          const newHeader = this.upstashSyncToken;
+          this.headers["upstash-sync-token"] = newHeader;
+        }
+        let res = null;
+        let error = null;
+        for (let i = 0; i <= this.retry.attempts; i++) {
+          try {
+            res = await fetch(requestUrl, requestOptions);
+            break;
+          } catch (error_) {
+            if (requestOptions.signal?.aborted && isSignalFunction) {
+              throw error_;
+            } else if (requestOptions.signal?.aborted) {
+              const myBlob = new Blob([
+                JSON.stringify({ result: requestOptions.signal.reason ?? "Aborted" })
+              ]);
+              const myOptions = {
+                status: 200,
+                statusText: requestOptions.signal.reason ?? "Aborted"
+              };
+              res = new Response(myBlob, myOptions);
+              break;
+            }
+            error = error_;
+            if (i < this.retry.attempts) {
+              await new Promise((r) => setTimeout(r, this.retry.backoff(i)));
+            }
+          }
+        }
+        if (!res) {
+          throw error ?? new Error("Exhausted all retries");
+        }
+        if (!res.ok) {
+          let body2;
+          const rawBody2 = await res.text();
+          try {
+            body2 = JSON.parse(rawBody2);
+          } catch (error2) {
+            throw new UpstashJSONParseError(rawBody2, { cause: error2 });
+          }
+          throw new UpstashError(`${body2.error}, command was: ${JSON.stringify(req.body)}`);
+        }
+        if (this.readYourWrites) {
+          const headers = res.headers;
+          this.upstashSyncToken = headers.get("upstash-sync-token") ?? "";
+        }
+        if (isEventStream && req && req.onMessage && res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          (async () => {
+            try {
+              let buffer = "";
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+                if (buffer.length > MAX_BUFFER_SIZE) {
+                  throw new Error("Buffer size exceeded (1MB)");
+                }
+                for (const line of lines) {
+                  if (line.startsWith("data: ")) {
+                    const data = line.slice(6);
+                    req.onMessage?.(data);
+                  }
+                }
+              }
+            } catch (error2) {
+              if (error2 instanceof Error && error2.name === "AbortError") {
+              } else {
+                console.error("Stream reading error:", error2);
+              }
+            } finally {
+              try {
+                await reader.cancel();
+              } catch {
+              }
+            }
+          })();
+          return { result: 1 };
+        }
+        let body;
+        const rawBody = await res.text();
+        try {
+          body = JSON.parse(rawBody);
+        } catch (error2) {
+          throw new UpstashJSONParseError(rawBody, { cause: error2 });
+        }
+        if (this.readYourWrites) {
+          const headers = res.headers;
+          this.upstashSyncToken = headers.get("upstash-sync-token") ?? "";
+        }
+        if (this.options.responseEncoding === "base64") {
+          if (Array.isArray(body)) {
+            return body.map(({ result: result2, error: error2 }) => ({
+              result: decode(result2),
+              error: error2
+            }));
+          }
+          const result = decode(body.result);
+          return { result, error: body.error };
+        }
+        return body;
+      }
+    };
+    defaultSerializer = (c) => {
+      switch (typeof c) {
+        case "string":
+        case "number":
+        case "boolean": {
+          return c;
+        }
+        default: {
+          return JSON.stringify(c);
+        }
+      }
+    };
+    Command = class {
+      command;
+      serialize;
+      deserialize;
+      headers;
+      path;
+      onMessage;
+      isStreaming;
+      signal;
+      /**
+       * Create a new command instance.
+       *
+       * You can define a custom `deserialize` function. By default we try to deserialize as json.
+       */
+      constructor(command, opts) {
+        this.serialize = defaultSerializer;
+        this.deserialize = opts?.automaticDeserialization === void 0 || opts.automaticDeserialization ? opts?.deserialize ?? parseResponse : (x) => x;
+        this.command = command.map((c) => this.serialize(c));
+        this.headers = opts?.headers;
+        this.path = opts?.path;
+        this.onMessage = opts?.streamOptions?.onMessage;
+        this.isStreaming = opts?.streamOptions?.isStreaming ?? false;
+        this.signal = opts?.streamOptions?.signal;
+        if (opts?.latencyLogging) {
+          const originalExec = this.exec.bind(this);
+          this.exec = async (client) => {
+            const start = performance.now();
+            const result = await originalExec(client);
+            const end = performance.now();
+            const loggerResult = (end - start).toFixed(2);
+            console.log(
+              `Latency for \x1B[38;2;19;185;39m${this.command[0].toString().toUpperCase()}\x1B[0m: \x1B[38;2;0;255;255m${loggerResult} ms\x1B[0m`
+            );
+            return result;
+          };
+        }
+      }
+      /**
+       * Execute the command using a client.
+       */
+      async exec(client) {
+        const { result, error } = await client.request({
+          body: this.command,
+          path: this.path,
+          upstashSyncToken: client.upstashSyncToken,
+          headers: this.headers,
+          onMessage: this.onMessage,
+          isStreaming: this.isStreaming,
+          signal: this.signal
+        });
+        if (error) {
+          throw new UpstashError(error);
+        }
+        if (result === void 0) {
+          throw new TypeError("Request did not return a result");
+        }
+        return this.deserialize(result);
+      }
+    };
+    ExecCommand = class extends Command {
+      constructor(cmd, opts) {
+        const normalizedCmd = cmd.map((arg) => typeof arg === "string" ? arg : String(arg));
+        super(normalizedCmd, opts);
+      }
+    };
+    FIELD_TYPES = [
+      "TEXT",
+      "U64",
+      "I64",
+      "F64",
+      "BOOL",
+      "DATE",
+      "KEYWORD",
+      "FACET"
+    ];
+    SearchIndex = class {
+      name;
+      schema;
+      client;
+      constructor({ name: name2, schema, client }) {
+        this.name = name2;
+        this.schema = schema;
+        this.client = client;
+      }
+      async waitIndexing() {
+        const command = ["SEARCH.WAITINDEXING", this.name];
+        return await new ExecCommand(command).exec(this.client);
+      }
+      async describe() {
+        const command = ["SEARCH.DESCRIBE", this.name];
+        const rawResult = await new ExecCommand(command).exec(
+          this.client
+        );
+        if (!rawResult) return null;
+        return deserializeDescribeResponse(rawResult);
+      }
+      async query(options) {
+        const command = buildQueryCommand("SEARCH.QUERY", this.name, options);
+        const rawResult = await new ExecCommand(command).exec(
+          this.client
+        );
+        if (!rawResult) return rawResult;
+        return deserializeQueryResponse(rawResult);
+      }
+      async aggregate(options) {
+        const command = buildAggregateCommand(this.name, options);
+        const rawResult = await new ExecCommand(
+          command
+        ).exec(this.client);
+        return deserializeAggregateResponse(rawResult);
+      }
+      async count({ filter }) {
+        const command = buildQueryCommand("SEARCH.COUNT", this.name, { filter });
+        const rawResult = await new ExecCommand(command).exec(
+          this.client
+        );
+        return { count: parseCountResponse(rawResult) };
+      }
+      async drop() {
+        const command = ["SEARCH.DROP", this.name];
+        const result = await new ExecCommand(command).exec(this.client);
+        return result;
+      }
+      async addAlias({ alias }) {
+        const command = ["SEARCH.ALIASADD", alias, this.name];
+        const result = await new ExecCommand(command).exec(this.client);
+        return result;
+      }
+    };
+    HRandFieldCommand = class extends Command {
+      constructor(cmd, opts) {
+        const command = ["hrandfield", cmd[0]];
+        if (typeof cmd[1] === "number") {
+          command.push(cmd[1]);
+        }
+        if (cmd[2]) {
+          command.push("WITHVALUES");
+        }
+        super(command, {
+          // @ts-expect-error to silence compiler
+          deserialize: cmd[2] ? (result) => deserialize(result) : opts?.deserialize,
+          ...opts
+        });
+      }
+    };
+    AppendCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["append", ...cmd], opts);
+      }
+    };
+    BitCountCommand = class extends Command {
+      constructor([key, start, end], opts) {
+        const command = ["bitcount", key];
+        if (typeof start === "number") {
+          command.push(start);
+        }
+        if (typeof end === "number") {
+          command.push(end);
+        }
+        super(command, opts);
+      }
+    };
+    BitFieldCommand = class {
+      constructor(args, client, opts, execOperation = (command) => command.exec(this.client)) {
+        this.client = client;
+        this.opts = opts;
+        this.execOperation = execOperation;
+        this.command = ["bitfield", ...args];
+      }
+      command;
+      chain(...args) {
+        this.command.push(...args);
+        return this;
+      }
+      get(...args) {
+        return this.chain("get", ...args);
+      }
+      set(...args) {
+        return this.chain("set", ...args);
+      }
+      incrby(...args) {
+        return this.chain("incrby", ...args);
+      }
+      overflow(overflow) {
+        return this.chain("overflow", overflow);
+      }
+      exec() {
+        const command = new Command(this.command, this.opts);
+        return this.execOperation(command);
+      }
+    };
+    BitOpCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["bitop", ...cmd], opts);
+      }
+    };
+    BitPosCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["bitpos", ...cmd], opts);
+      }
+    };
+    ClientSetInfoCommand = class extends Command {
+      constructor([attribute, value], opts) {
+        super(["CLIENT", "SETINFO", attribute.toUpperCase(), value], opts);
+      }
+    };
+    CopyCommand = class extends Command {
+      constructor([key, destinationKey, opts], commandOptions) {
+        super(["COPY", key, destinationKey, ...opts?.replace ? ["REPLACE"] : []], {
+          ...commandOptions,
+          deserialize(result) {
+            if (result > 0) {
+              return "COPIED";
+            }
+            return "NOT_COPIED";
+          }
+        });
+      }
+    };
+    DBSizeCommand = class extends Command {
+      constructor(opts) {
+        super(["dbsize"], opts);
+      }
+    };
+    DecrCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["decr", ...cmd], opts);
+      }
+    };
+    DecrByCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["decrby", ...cmd], opts);
+      }
+    };
+    DelCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["del", ...cmd], opts);
+      }
+    };
+    EchoCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["echo", ...cmd], opts);
+      }
+    };
+    EvalROCommand = class extends Command {
+      constructor([script, keys, args], opts) {
+        super(["eval_ro", script, keys.length, ...keys, ...args ?? []], opts);
+      }
+    };
+    EvalCommand = class extends Command {
+      constructor([script, keys, args], opts) {
+        super(["eval", script, keys.length, ...keys, ...args ?? []], opts);
+      }
+    };
+    EvalshaROCommand = class extends Command {
+      constructor([sha, keys, args], opts) {
+        super(["evalsha_ro", sha, keys.length, ...keys, ...args ?? []], opts);
+      }
+    };
+    EvalshaCommand = class extends Command {
+      constructor([sha, keys, args], opts) {
+        super(["evalsha", sha, keys.length, ...keys, ...args ?? []], opts);
+      }
+    };
+    ExistsCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["exists", ...cmd], opts);
+      }
+    };
+    ExpireCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["expire", ...cmd.filter(Boolean)], opts);
+      }
+    };
+    ExpireAtCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["expireat", ...cmd], opts);
+      }
+    };
+    FCallCommand = class extends Command {
+      constructor([functionName, keys, args], opts) {
+        super(["fcall", functionName, ...keys ? [keys.length, ...keys] : [0], ...args ?? []], opts);
+      }
+    };
+    FCallRoCommand = class extends Command {
+      constructor([functionName, keys, args], opts) {
+        super(
+          ["fcall_ro", functionName, ...keys ? [keys.length, ...keys] : [0], ...args ?? []],
+          opts
+        );
+      }
+    };
+    FlushAllCommand = class extends Command {
+      constructor(args, opts) {
+        const command = ["flushall"];
+        if (args && args.length > 0 && args[0].async) {
+          command.push("async");
+        }
+        super(command, opts);
+      }
+    };
+    FlushDBCommand = class extends Command {
+      constructor([opts], cmdOpts) {
+        const command = ["flushdb"];
+        if (opts?.async) {
+          command.push("async");
+        }
+        super(command, cmdOpts);
+      }
+    };
+    FunctionDeleteCommand = class extends Command {
+      constructor([libraryName], opts) {
+        super(["function", "delete", libraryName], opts);
+      }
+    };
+    FunctionFlushCommand = class extends Command {
+      constructor(opts) {
+        super(["function", "flush"], opts);
+      }
+    };
+    FunctionListCommand = class extends Command {
+      constructor([args], opts) {
+        const command = ["function", "list"];
+        if (args?.libraryName) {
+          command.push("libraryname", args.libraryName);
+        }
+        if (args?.withCode) {
+          command.push("withcode");
+        }
+        super(command, { deserialize: deserialize2, ...opts });
+      }
+    };
+    FunctionLoadCommand = class extends Command {
+      constructor([args], opts) {
+        super(["function", "load", ...args.replace ? ["replace"] : [], args.code], opts);
+      }
+    };
+    FunctionStatsCommand = class extends Command {
+      constructor(opts) {
+        super(["function", "stats"], { deserialize: deserialize3, ...opts });
+      }
+    };
+    GeoAddCommand = class extends Command {
+      constructor([key, arg1, ...arg2], opts) {
+        const command = ["geoadd", key];
+        if ("nx" in arg1 && arg1.nx) {
+          command.push("nx");
+        } else if ("xx" in arg1 && arg1.xx) {
+          command.push("xx");
+        }
+        if ("ch" in arg1 && arg1.ch) {
+          command.push("ch");
+        }
+        if ("latitude" in arg1 && arg1.latitude) {
+          command.push(arg1.longitude, arg1.latitude, arg1.member);
+        }
+        command.push(
+          ...arg2.flatMap(({ latitude, longitude, member }) => [longitude, latitude, member])
+        );
+        super(command, opts);
+      }
+    };
+    GeoDistCommand = class extends Command {
+      constructor([key, member1, member2, unit = "M"], opts) {
+        super(["GEODIST", key, member1, member2, unit], opts);
+      }
+    };
+    GeoHashCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key] = cmd;
+        const members = Array.isArray(cmd[1]) ? cmd[1] : cmd.slice(1);
+        super(["GEOHASH", key, ...members], opts);
+      }
+    };
+    GeoPosCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key] = cmd;
+        const members = Array.isArray(cmd[1]) ? cmd[1] : cmd.slice(1);
+        super(["GEOPOS", key, ...members], {
+          deserialize: (result) => transform(result),
+          ...opts
+        });
+      }
+    };
+    GeoSearchCommand = class extends Command {
+      constructor([key, centerPoint, shape, order, opts], commandOptions) {
+        const command = ["GEOSEARCH", key];
+        if (centerPoint.type === "FROMMEMBER" || centerPoint.type === "frommember") {
+          command.push(centerPoint.type, centerPoint.member);
+        }
+        if (centerPoint.type === "FROMLONLAT" || centerPoint.type === "fromlonlat") {
+          command.push(centerPoint.type, centerPoint.coordinate.lon, centerPoint.coordinate.lat);
+        }
+        if (shape.type === "BYRADIUS" || shape.type === "byradius") {
+          command.push(shape.type, shape.radius, shape.radiusType);
+        }
+        if (shape.type === "BYBOX" || shape.type === "bybox") {
+          command.push(shape.type, shape.rect.width, shape.rect.height, shape.rectType);
+        }
+        command.push(order);
+        if (opts?.count) {
+          command.push("COUNT", opts.count.limit, ...opts.count.any ? ["ANY"] : []);
+        }
+        const transform2 = (result) => {
+          if (!opts?.withCoord && !opts?.withDist && !opts?.withHash) {
+            return result.map((member) => {
+              try {
+                return { member: JSON.parse(member) };
+              } catch {
+                return { member };
+              }
+            });
+          }
+          return result.map((members) => {
+            let counter = 1;
+            const obj = {};
+            try {
+              obj.member = JSON.parse(members[0]);
+            } catch {
+              obj.member = members[0];
+            }
+            if (opts.withDist) {
+              obj.dist = Number.parseFloat(members[counter++]);
+            }
+            if (opts.withHash) {
+              obj.hash = members[counter++].toString();
+            }
+            if (opts.withCoord) {
+              obj.coord = {
+                long: Number.parseFloat(members[counter][0]),
+                lat: Number.parseFloat(members[counter][1])
+              };
+            }
+            return obj;
+          });
+        };
+        super(
+          [
+            ...command,
+            ...opts?.withCoord ? ["WITHCOORD"] : [],
+            ...opts?.withDist ? ["WITHDIST"] : [],
+            ...opts?.withHash ? ["WITHHASH"] : []
+          ],
+          {
+            deserialize: transform2,
+            ...commandOptions
+          }
+        );
+      }
+    };
+    GeoSearchStoreCommand = class extends Command {
+      constructor([destination, key, centerPoint, shape, order, opts], commandOptions) {
+        const command = ["GEOSEARCHSTORE", destination, key];
+        if (centerPoint.type === "FROMMEMBER" || centerPoint.type === "frommember") {
+          command.push(centerPoint.type, centerPoint.member);
+        }
+        if (centerPoint.type === "FROMLONLAT" || centerPoint.type === "fromlonlat") {
+          command.push(centerPoint.type, centerPoint.coordinate.lon, centerPoint.coordinate.lat);
+        }
+        if (shape.type === "BYRADIUS" || shape.type === "byradius") {
+          command.push(shape.type, shape.radius, shape.radiusType);
+        }
+        if (shape.type === "BYBOX" || shape.type === "bybox") {
+          command.push(shape.type, shape.rect.width, shape.rect.height, shape.rectType);
+        }
+        command.push(order);
+        if (opts?.count) {
+          command.push("COUNT", opts.count.limit, ...opts.count.any ? ["ANY"] : []);
+        }
+        super([...command, ...opts?.storeDist ? ["STOREDIST"] : []], commandOptions);
+      }
+    };
+    GetCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["get", ...cmd], opts);
+      }
+    };
+    GetBitCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["getbit", ...cmd], opts);
+      }
+    };
+    GetDelCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["getdel", ...cmd], opts);
+      }
+    };
+    GetExCommand = class extends Command {
+      constructor([key, opts], cmdOpts) {
+        const command = ["getex", key];
+        if (opts) {
+          if ("ex" in opts && typeof opts.ex === "number") {
+            command.push("ex", opts.ex);
+          } else if ("px" in opts && typeof opts.px === "number") {
+            command.push("px", opts.px);
+          } else if ("exat" in opts && typeof opts.exat === "number") {
+            command.push("exat", opts.exat);
+          } else if ("pxat" in opts && typeof opts.pxat === "number") {
+            command.push("pxat", opts.pxat);
+          } else if ("persist" in opts && opts.persist) {
+            command.push("persist");
+          }
+        }
+        super(command, cmdOpts);
+      }
+    };
+    GetRangeCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["getrange", ...cmd], opts);
+      }
+    };
+    GetSetCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["getset", ...cmd], opts);
+      }
+    };
+    HDelCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hdel", ...cmd], opts);
+      }
+    };
+    HExistsCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hexists", ...cmd], opts);
+      }
+    };
+    HExpireCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields, seconds, option] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(
+          [
+            "hexpire",
+            key,
+            seconds,
+            ...option ? [option] : [],
+            "FIELDS",
+            fieldArray.length,
+            ...fieldArray
+          ],
+          opts
+        );
+      }
+    };
+    HExpireAtCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields, timestamp, option] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(
+          [
+            "hexpireat",
+            key,
+            timestamp,
+            ...option ? [option] : [],
+            "FIELDS",
+            fieldArray.length,
+            ...fieldArray
+          ],
+          opts
+        );
+      }
+    };
+    HExpireTimeCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(["hexpiretime", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
+      }
+    };
+    HPersistCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(["hpersist", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
+      }
+    };
+    HPExpireCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields, milliseconds, option] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(
+          [
+            "hpexpire",
+            key,
+            milliseconds,
+            ...option ? [option] : [],
+            "FIELDS",
+            fieldArray.length,
+            ...fieldArray
+          ],
+          opts
+        );
+      }
+    };
+    HPExpireAtCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields, timestamp, option] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(
+          [
+            "hpexpireat",
+            key,
+            timestamp,
+            ...option ? [option] : [],
+            "FIELDS",
+            fieldArray.length,
+            ...fieldArray
+          ],
+          opts
+        );
+      }
+    };
+    HPExpireTimeCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(["hpexpiretime", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
+      }
+    };
+    HPTtlCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(["hpttl", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
+      }
+    };
+    HGetCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hget", ...cmd], opts);
+      }
+    };
+    HGetAllCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hgetall", ...cmd], {
+          deserialize: (result) => deserialize4(result),
+          ...opts
+        });
+      }
+    };
+    HMGetCommand = class extends Command {
+      constructor([key, ...fields], opts) {
+        super(["hmget", key, ...fields], {
+          deserialize: (result) => deserialize5(fields, result),
+          ...opts
+        });
+      }
+    };
+    HGetDelCommand = class extends Command {
+      constructor([key, ...fields], opts) {
+        super(["hgetdel", key, "FIELDS", fields.length, ...fields], {
+          deserialize: (result) => deserialize5(fields.map(String), result),
+          ...opts
+        });
+      }
+    };
+    HGetExCommand = class extends Command {
+      constructor([key, opts, ...fields], cmdOpts) {
+        const command = ["hgetex", key];
+        if ("ex" in opts && typeof opts.ex === "number") {
+          command.push("EX", opts.ex);
+        } else if ("px" in opts && typeof opts.px === "number") {
+          command.push("PX", opts.px);
+        } else if ("exat" in opts && typeof opts.exat === "number") {
+          command.push("EXAT", opts.exat);
+        } else if ("pxat" in opts && typeof opts.pxat === "number") {
+          command.push("PXAT", opts.pxat);
+        } else if ("persist" in opts && opts.persist) {
+          command.push("PERSIST");
+        }
+        command.push("FIELDS", fields.length, ...fields);
+        super(command, {
+          deserialize: (result) => deserialize5(fields.map(String), result),
+          ...cmdOpts
+        });
+      }
+    };
+    HIncrByCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hincrby", ...cmd], opts);
+      }
+    };
+    HIncrByFloatCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hincrbyfloat", ...cmd], opts);
+      }
+    };
+    HKeysCommand = class extends Command {
+      constructor([key], opts) {
+        super(["hkeys", key], opts);
+      }
+    };
+    HLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hlen", ...cmd], opts);
+      }
+    };
+    HMSetCommand = class extends Command {
+      constructor([key, kv], opts) {
+        super(["hmset", key, ...Object.entries(kv).flatMap(([field, value]) => [field, value])], opts);
+      }
+    };
+    HScanCommand = class extends Command {
+      constructor([key, cursor, cmdOpts], opts) {
+        const command = ["hscan", key, cursor];
+        if (cmdOpts?.match) {
+          command.push("match", cmdOpts.match);
+        }
+        if (typeof cmdOpts?.count === "number") {
+          command.push("count", cmdOpts.count);
+        }
+        super(command, {
+          deserialize: deserializeScanResponse,
+          ...opts
+        });
+      }
+    };
+    HSetCommand = class extends Command {
+      constructor([key, kv], opts) {
+        super(["hset", key, ...Object.entries(kv).flatMap(([field, value]) => [field, value])], opts);
+      }
+    };
+    HSetExCommand = class extends Command {
+      constructor([key, opts, kv], cmdOpts) {
+        const command = ["hsetex", key];
+        if (opts.conditional) {
+          command.push(opts.conditional.toUpperCase());
+        }
+        if (opts.expiration) {
+          if ("ex" in opts.expiration && typeof opts.expiration.ex === "number") {
+            command.push("EX", opts.expiration.ex);
+          } else if ("px" in opts.expiration && typeof opts.expiration.px === "number") {
+            command.push("PX", opts.expiration.px);
+          } else if ("exat" in opts.expiration && typeof opts.expiration.exat === "number") {
+            command.push("EXAT", opts.expiration.exat);
+          } else if ("pxat" in opts.expiration && typeof opts.expiration.pxat === "number") {
+            command.push("PXAT", opts.expiration.pxat);
+          } else if ("keepttl" in opts.expiration && opts.expiration.keepttl) {
+            command.push("KEEPTTL");
+          }
+        }
+        const entries = Object.entries(kv);
+        command.push("FIELDS", entries.length);
+        for (const [field, value] of entries) {
+          command.push(field, value);
+        }
+        super(command, cmdOpts);
+      }
+    };
+    HSetNXCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hsetnx", ...cmd], opts);
+      }
+    };
+    HStrLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hstrlen", ...cmd], opts);
+      }
+    };
+    HTtlCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, fields] = cmd;
+        const fieldArray = Array.isArray(fields) ? fields : [fields];
+        super(["httl", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
+      }
+    };
+    HValsCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["hvals", ...cmd], opts);
+      }
+    };
+    IncrCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["incr", ...cmd], opts);
+      }
+    };
+    IncrByCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["incrby", ...cmd], opts);
+      }
+    };
+    IncrByFloatCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["incrbyfloat", ...cmd], opts);
+      }
+    };
+    JsonArrAppendCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.ARRAPPEND", ...cmd], opts);
+      }
+    };
+    JsonArrIndexCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.ARRINDEX", ...cmd], opts);
+      }
+    };
+    JsonArrInsertCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.ARRINSERT", ...cmd], opts);
+      }
+    };
+    JsonArrLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.ARRLEN", cmd[0], cmd[1] ?? "$"], opts);
+      }
+    };
+    JsonArrPopCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.ARRPOP", ...cmd], opts);
+      }
+    };
+    JsonArrTrimCommand = class extends Command {
+      constructor(cmd, opts) {
+        const path = cmd[1] ?? "$";
+        const start = cmd[2] ?? 0;
+        const stop = cmd[3] ?? 0;
+        super(["JSON.ARRTRIM", cmd[0], path, start, stop], opts);
+      }
+    };
+    JsonClearCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.CLEAR", ...cmd], opts);
+      }
+    };
+    JsonDelCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.DEL", ...cmd], opts);
+      }
+    };
+    JsonForgetCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.FORGET", ...cmd], opts);
+      }
+    };
+    JsonGetCommand = class extends Command {
+      constructor(cmd, opts) {
+        const command = ["JSON.GET"];
+        if (typeof cmd[1] === "string") {
+          command.push(...cmd);
+        } else {
+          command.push(cmd[0]);
+          if (cmd[1]) {
+            if (cmd[1].indent) {
+              command.push("INDENT", cmd[1].indent);
+            }
+            if (cmd[1].newline) {
+              command.push("NEWLINE", cmd[1].newline);
+            }
+            if (cmd[1].space) {
+              command.push("SPACE", cmd[1].space);
+            }
+          }
+          command.push(...cmd.slice(2));
+        }
+        super(command, opts);
+      }
+    };
+    JsonMergeCommand = class extends Command {
+      constructor(cmd, opts) {
+        const command = ["JSON.MERGE", ...cmd];
+        super(command, opts);
+      }
+    };
+    JsonMGetCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.MGET", ...cmd[0], cmd[1]], opts);
+      }
+    };
+    JsonMSetCommand = class extends Command {
+      constructor(cmd, opts) {
+        const command = ["JSON.MSET"];
+        for (const c of cmd) {
+          command.push(c.key, c.path, c.value);
+        }
+        super(command, opts);
+      }
+    };
+    JsonNumIncrByCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.NUMINCRBY", ...cmd], opts);
+      }
+    };
+    JsonNumMultByCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.NUMMULTBY", ...cmd], opts);
+      }
+    };
+    JsonObjKeysCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.OBJKEYS", ...cmd], opts);
+      }
+    };
+    JsonObjLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.OBJLEN", ...cmd], opts);
+      }
+    };
+    JsonRespCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.RESP", ...cmd], opts);
+      }
+    };
+    JsonSetCommand = class extends Command {
+      constructor(cmd, opts) {
+        const command = ["JSON.SET", cmd[0], cmd[1], cmd[2]];
+        if (cmd[3]) {
+          if (cmd[3].nx) {
+            command.push("NX");
+          } else if (cmd[3].xx) {
+            command.push("XX");
+          }
+        }
+        super(command, opts);
+      }
+    };
+    JsonStrAppendCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.STRAPPEND", ...cmd], opts);
+      }
+    };
+    JsonStrLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.STRLEN", ...cmd], opts);
+      }
+    };
+    JsonToggleCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.TOGGLE", ...cmd], opts);
+      }
+    };
+    JsonTypeCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["JSON.TYPE", ...cmd], opts);
+      }
+    };
+    KeysCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["keys", ...cmd], opts);
+      }
+    };
+    LIndexCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lindex", ...cmd], opts);
+      }
+    };
+    LInsertCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["linsert", ...cmd], opts);
+      }
+    };
+    LLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["llen", ...cmd], opts);
+      }
+    };
+    LMoveCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lmove", ...cmd], opts);
+      }
+    };
+    LmPopCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [numkeys, keys, direction, count] = cmd;
+        super(["LMPOP", numkeys, ...keys, direction, ...count ? ["COUNT", count] : []], opts);
+      }
+    };
+    LPopCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lpop", ...cmd], opts);
+      }
+    };
+    LPosCommand = class extends Command {
+      constructor(cmd, opts) {
+        const args = ["lpos", cmd[0], cmd[1]];
+        if (typeof cmd[2]?.rank === "number") {
+          args.push("rank", cmd[2].rank);
+        }
+        if (typeof cmd[2]?.count === "number") {
+          args.push("count", cmd[2].count);
+        }
+        if (typeof cmd[2]?.maxLen === "number") {
+          args.push("maxLen", cmd[2].maxLen);
+        }
+        super(args, opts);
+      }
+    };
+    LPushCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lpush", ...cmd], opts);
+      }
+    };
+    LPushXCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lpushx", ...cmd], opts);
+      }
+    };
+    LRangeCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lrange", ...cmd], opts);
+      }
+    };
+    LRemCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lrem", ...cmd], opts);
+      }
+    };
+    LSetCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["lset", ...cmd], opts);
+      }
+    };
+    LTrimCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["ltrim", ...cmd], opts);
+      }
+    };
+    MGetCommand = class extends Command {
+      constructor(cmd, opts) {
+        const keys = Array.isArray(cmd[0]) ? cmd[0] : cmd;
+        super(["mget", ...keys], opts);
+      }
+    };
+    MSetCommand = class extends Command {
+      constructor([kv], opts) {
+        super(["mset", ...Object.entries(kv).flatMap(([key, value]) => [key, value])], opts);
+      }
+    };
+    MSetNXCommand = class extends Command {
+      constructor([kv], opts) {
+        super(["msetnx", ...Object.entries(kv).flat()], opts);
+      }
+    };
+    PersistCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["persist", ...cmd], opts);
+      }
+    };
+    PExpireCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["pexpire", ...cmd], opts);
+      }
+    };
+    PExpireAtCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["pexpireat", ...cmd], opts);
+      }
+    };
+    PfAddCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["pfadd", ...cmd], opts);
+      }
+    };
+    PfCountCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["pfcount", ...cmd], opts);
+      }
+    };
+    PfMergeCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["pfmerge", ...cmd], opts);
+      }
+    };
+    PingCommand = class extends Command {
+      constructor(cmd, opts) {
+        const command = ["ping"];
+        if (cmd?.[0] !== void 0) {
+          command.push(cmd[0]);
+        }
+        super(command, opts);
+      }
+    };
+    PSetEXCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["psetex", ...cmd], opts);
+      }
+    };
+    PTtlCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["pttl", ...cmd], opts);
+      }
+    };
+    PublishCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["publish", ...cmd], opts);
+      }
+    };
+    RandomKeyCommand = class extends Command {
+      constructor(opts) {
+        super(["randomkey"], opts);
+      }
+    };
+    RenameCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["rename", ...cmd], opts);
+      }
+    };
+    RenameNXCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["renamenx", ...cmd], opts);
+      }
+    };
+    RPopCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["rpop", ...cmd], opts);
+      }
+    };
+    RPushCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["rpush", ...cmd], opts);
+      }
+    };
+    RPushXCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["rpushx", ...cmd], opts);
+      }
+    };
+    SAddCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sadd", ...cmd], opts);
+      }
+    };
+    ScanCommand = class extends Command {
+      constructor([cursor, opts], cmdOpts) {
+        const command = ["scan", cursor];
+        if (opts?.match) {
+          command.push("match", opts.match);
+        }
+        if (typeof opts?.count === "number") {
+          command.push("count", opts.count);
+        }
+        if (opts && "withType" in opts && opts.withType === true) {
+          command.push("withtype");
+        } else if (opts && "type" in opts && opts.type && opts.type.length > 0) {
+          command.push("type", opts.type);
+        }
+        super(command, {
+          // @ts-expect-error ignore types here
+          deserialize: opts?.withType ? deserializeScanWithTypesResponse : deserializeScanResponse,
+          ...cmdOpts
+        });
+      }
+    };
+    SCardCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["scard", ...cmd], opts);
+      }
+    };
+    ScriptExistsCommand = class extends Command {
+      constructor(hashes, opts) {
+        super(["script", "exists", ...hashes], {
+          deserialize: (result) => result,
+          ...opts
+        });
+      }
+    };
+    ScriptFlushCommand = class extends Command {
+      constructor([opts], cmdOpts) {
+        const cmd = ["script", "flush"];
+        if (opts?.sync) {
+          cmd.push("sync");
+        } else if (opts?.async) {
+          cmd.push("async");
+        }
+        super(cmd, cmdOpts);
+      }
+    };
+    ScriptLoadCommand = class extends Command {
+      constructor(args, opts) {
+        super(["script", "load", ...args], opts);
+      }
+    };
+    SDiffCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sdiff", ...cmd], opts);
+      }
+    };
+    SDiffStoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sdiffstore", ...cmd], opts);
+      }
+    };
+    SetCommand = class extends Command {
+      constructor([key, value, opts], cmdOpts) {
+        const command = ["set", key, value];
+        if (opts) {
+          if ("nx" in opts && opts.nx) {
+            command.push("nx");
+          } else if ("xx" in opts && opts.xx) {
+            command.push("xx");
+          }
+          if ("get" in opts && opts.get) {
+            command.push("get");
+          }
+          if ("ex" in opts && typeof opts.ex === "number") {
+            command.push("ex", opts.ex);
+          } else if ("px" in opts && typeof opts.px === "number") {
+            command.push("px", opts.px);
+          } else if ("exat" in opts && typeof opts.exat === "number") {
+            command.push("exat", opts.exat);
+          } else if ("pxat" in opts && typeof opts.pxat === "number") {
+            command.push("pxat", opts.pxat);
+          } else if ("keepTtl" in opts && opts.keepTtl) {
+            command.push("keepTtl");
+          }
+        }
+        super(command, cmdOpts);
+      }
+    };
+    SetBitCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["setbit", ...cmd], opts);
+      }
+    };
+    SetExCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["setex", ...cmd], opts);
+      }
+    };
+    SetNxCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["setnx", ...cmd], opts);
+      }
+    };
+    SetRangeCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["setrange", ...cmd], opts);
+      }
+    };
+    SInterCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sinter", ...cmd], opts);
+      }
+    };
+    SInterCardCommand = class extends Command {
+      constructor(cmd, cmdOpts) {
+        const [keys, opts] = cmd;
+        const command = ["sintercard", keys.length, ...keys];
+        if (opts?.limit !== void 0) {
+          command.push("LIMIT", opts.limit);
+        }
+        super(command, cmdOpts);
+      }
+    };
+    SInterStoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sinterstore", ...cmd], opts);
+      }
+    };
+    SIsMemberCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sismember", ...cmd], opts);
+      }
+    };
+    SMembersCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["smembers", ...cmd], opts);
+      }
+    };
+    SMIsMemberCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["smismember", cmd[0], ...cmd[1]], opts);
+      }
+    };
+    SMoveCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["smove", ...cmd], opts);
+      }
+    };
+    SPopCommand = class extends Command {
+      constructor([key, count], opts) {
+        const command = ["spop", key];
+        if (typeof count === "number") {
+          command.push(count);
+        }
+        super(command, opts);
+      }
+    };
+    SRandMemberCommand = class extends Command {
+      constructor([key, count], opts) {
+        const command = ["srandmember", key];
+        if (typeof count === "number") {
+          command.push(count);
+        }
+        super(command, opts);
+      }
+    };
+    SRemCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["srem", ...cmd], opts);
+      }
+    };
+    SScanCommand = class extends Command {
+      constructor([key, cursor, opts], cmdOpts) {
+        const command = ["sscan", key, cursor];
+        if (opts?.match) {
+          command.push("match", opts.match);
+        }
+        if (typeof opts?.count === "number") {
+          command.push("count", opts.count);
+        }
+        super(command, {
+          deserialize: deserializeScanResponse,
+          ...cmdOpts
+        });
+      }
+    };
+    StrLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["strlen", ...cmd], opts);
+      }
+    };
+    SUnionCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sunion", ...cmd], opts);
+      }
+    };
+    SUnionStoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["sunionstore", ...cmd], opts);
+      }
+    };
+    TimeCommand = class extends Command {
+      constructor(opts) {
+        super(["time"], opts);
+      }
+    };
+    TouchCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["touch", ...cmd], opts);
+      }
+    };
+    TtlCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["ttl", ...cmd], opts);
+      }
+    };
+    TypeCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["type", ...cmd], opts);
+      }
+    };
+    UnlinkCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["unlink", ...cmd], opts);
+      }
+    };
+    XAckCommand = class extends Command {
+      constructor([key, group, id], opts) {
+        const ids = Array.isArray(id) ? [...id] : [id];
+        super(["XACK", key, group, ...ids], opts);
+      }
+    };
+    XAckDelCommand = class extends Command {
+      constructor([key, group, opts, ...ids], cmdOpts) {
+        const command = ["XACKDEL", key, group];
+        command.push(opts.toUpperCase(), "IDS", ids.length, ...ids);
+        super(command, cmdOpts);
+      }
+    };
+    XAddCommand = class extends Command {
+      constructor([key, id, entries, opts], commandOptions) {
+        const command = ["XADD", key];
+        if (opts) {
+          if (opts.nomkStream) {
+            command.push("NOMKSTREAM");
+          }
+          if (opts.trim) {
+            command.push(opts.trim.type, opts.trim.comparison, opts.trim.threshold);
+            if (opts.trim.limit !== void 0) {
+              command.push("LIMIT", opts.trim.limit);
+            }
+          }
+        }
+        command.push(id);
+        for (const [k, v] of Object.entries(entries)) {
+          command.push(k, v);
+        }
+        super(command, commandOptions);
+      }
+    };
+    XAutoClaim = class extends Command {
+      constructor([key, group, consumer, minIdleTime, start, options], opts) {
+        const commands = [];
+        if (options?.count) {
+          commands.push("COUNT", options.count);
+        }
+        if (options?.justId) {
+          commands.push("JUSTID");
+        }
+        super(["XAUTOCLAIM", key, group, consumer, minIdleTime, start, ...commands], opts);
+      }
+    };
+    XClaimCommand = class extends Command {
+      constructor([key, group, consumer, minIdleTime, id, options], opts) {
+        const ids = Array.isArray(id) ? [...id] : [id];
+        const commands = [];
+        if (options?.idleMS) {
+          commands.push("IDLE", options.idleMS);
+        }
+        if (options?.idleMS) {
+          commands.push("TIME", options.timeMS);
+        }
+        if (options?.retryCount) {
+          commands.push("RETRYCOUNT", options.retryCount);
+        }
+        if (options?.force) {
+          commands.push("FORCE");
+        }
+        if (options?.justId) {
+          commands.push("JUSTID");
+        }
+        if (options?.lastId) {
+          commands.push("LASTID", options.lastId);
+        }
+        super(["XCLAIM", key, group, consumer, minIdleTime, ...ids, ...commands], opts);
+      }
+    };
+    XDelCommand = class extends Command {
+      constructor([key, ids], opts) {
+        const cmds = Array.isArray(ids) ? [...ids] : [ids];
+        super(["XDEL", key, ...cmds], opts);
+      }
+    };
+    XDelExCommand = class extends Command {
+      constructor([key, opts, ...ids], cmdOpts) {
+        const command = ["XDELEX", key];
+        if (opts) {
+          command.push(opts.toUpperCase());
+        }
+        command.push("IDS", ids.length, ...ids);
+        super(command, cmdOpts);
+      }
+    };
+    XGroupCommand = class extends Command {
+      constructor([key, opts], commandOptions) {
+        const command = ["XGROUP"];
+        switch (opts.type) {
+          case "CREATE": {
+            command.push("CREATE", key, opts.group, opts.id);
+            if (opts.options) {
+              if (opts.options.MKSTREAM) {
+                command.push("MKSTREAM");
+              }
+              if (opts.options.ENTRIESREAD !== void 0) {
+                command.push("ENTRIESREAD", opts.options.ENTRIESREAD.toString());
+              }
+            }
+            break;
+          }
+          case "CREATECONSUMER": {
+            command.push("CREATECONSUMER", key, opts.group, opts.consumer);
+            break;
+          }
+          case "DELCONSUMER": {
+            command.push("DELCONSUMER", key, opts.group, opts.consumer);
+            break;
+          }
+          case "DESTROY": {
+            command.push("DESTROY", key, opts.group);
+            break;
+          }
+          case "SETID": {
+            command.push("SETID", key, opts.group, opts.id);
+            if (opts.options?.ENTRIESREAD !== void 0) {
+              command.push("ENTRIESREAD", opts.options.ENTRIESREAD.toString());
+            }
+            break;
+          }
+          default: {
+            throw new Error("Invalid XGROUP");
+          }
+        }
+        super(command, commandOptions);
+      }
+    };
+    XInfoCommand = class extends Command {
+      constructor([key, options], opts) {
+        const cmds = [];
+        if (options.type === "CONSUMERS") {
+          cmds.push("CONSUMERS", key, options.group);
+        } else {
+          cmds.push("GROUPS", key);
+        }
+        super(["XINFO", ...cmds], opts);
+      }
+    };
+    XLenCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["XLEN", ...cmd], opts);
+      }
+    };
+    XPendingCommand = class extends Command {
+      constructor([key, group, start, end, count, options], opts) {
+        const consumers = options?.consumer === void 0 ? [] : Array.isArray(options.consumer) ? [...options.consumer] : [options.consumer];
+        super(
+          [
+            "XPENDING",
+            key,
+            group,
+            ...options?.idleTime ? ["IDLE", options.idleTime] : [],
+            start,
+            end,
+            count,
+            ...consumers
+          ],
+          opts
+        );
+      }
+    };
+    XRangeCommand = class extends Command {
+      constructor([key, start, end, count], opts) {
+        const command = ["XRANGE", key, start, end];
+        if (typeof count === "number") {
+          command.push("COUNT", count);
+        }
+        super(command, {
+          deserialize: (result) => deserialize6(result),
+          ...opts
+        });
+      }
+    };
+    UNBALANCED_XREAD_ERR = "ERR Unbalanced XREAD list of streams: for each stream key an ID or '$' must be specified";
+    XReadCommand = class extends Command {
+      constructor([key, id, options], opts) {
+        if (Array.isArray(key) && Array.isArray(id) && key.length !== id.length) {
+          throw new Error(UNBALANCED_XREAD_ERR);
+        }
+        const commands = [];
+        if (typeof options?.count === "number") {
+          commands.push("COUNT", options.count);
+        }
+        if (typeof options?.blockMS === "number") {
+          commands.push("BLOCK", options.blockMS);
+        }
+        commands.push(
+          "STREAMS",
+          ...Array.isArray(key) ? [...key] : [key],
+          ...Array.isArray(id) ? [...id] : [id]
+        );
+        super(["XREAD", ...commands], opts);
+      }
+    };
+    UNBALANCED_XREADGROUP_ERR = "ERR Unbalanced XREADGROUP list of streams: for each stream key an ID or '$' must be specified";
+    XReadGroupCommand = class extends Command {
+      constructor([group, consumer, key, id, options], opts) {
+        if (Array.isArray(key) && Array.isArray(id) && key.length !== id.length) {
+          throw new Error(UNBALANCED_XREADGROUP_ERR);
+        }
+        const commands = [];
+        if (typeof options?.count === "number") {
+          commands.push("COUNT", options.count);
+        }
+        if (typeof options?.blockMS === "number") {
+          commands.push("BLOCK", options.blockMS);
+        }
+        if (typeof options?.NOACK === "boolean" && options.NOACK) {
+          commands.push("NOACK");
+        }
+        commands.push(
+          "STREAMS",
+          ...Array.isArray(key) ? [...key] : [key],
+          ...Array.isArray(id) ? [...id] : [id]
+        );
+        super(["XREADGROUP", "GROUP", group, consumer, ...commands], opts);
+      }
+    };
+    XRevRangeCommand = class extends Command {
+      constructor([key, end, start, count], opts) {
+        const command = ["XREVRANGE", key, end, start];
+        if (typeof count === "number") {
+          command.push("COUNT", count);
+        }
+        super(command, {
+          deserialize: (result) => deserialize7(result),
+          ...opts
+        });
+      }
+    };
+    XTrimCommand = class extends Command {
+      constructor([key, options], opts) {
+        const { limit, strategy, threshold, exactness = "~" } = options;
+        super(["XTRIM", key, strategy, exactness, threshold, ...limit ? ["LIMIT", limit] : []], opts);
+      }
+    };
+    ZAddCommand = class extends Command {
+      constructor([key, arg1, ...arg2], opts) {
+        const command = ["zadd", key];
+        if ("nx" in arg1 && arg1.nx) {
+          command.push("nx");
+        } else if ("xx" in arg1 && arg1.xx) {
+          command.push("xx");
+        }
+        if ("ch" in arg1 && arg1.ch) {
+          command.push("ch");
+        }
+        if ("incr" in arg1 && arg1.incr) {
+          command.push("incr");
+        }
+        if ("lt" in arg1 && arg1.lt) {
+          command.push("lt");
+        } else if ("gt" in arg1 && arg1.gt) {
+          command.push("gt");
+        }
+        if ("score" in arg1 && "member" in arg1) {
+          command.push(arg1.score, arg1.member);
+        }
+        command.push(...arg2.flatMap(({ score, member }) => [score, member]));
+        super(command, opts);
+      }
+    };
+    ZCardCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zcard", ...cmd], opts);
+      }
+    };
+    ZCountCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zcount", ...cmd], opts);
+      }
+    };
+    ZIncrByCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zincrby", ...cmd], opts);
+      }
+    };
+    ZInterStoreCommand = class extends Command {
+      constructor([destination, numKeys, keyOrKeys, opts], cmdOpts) {
+        const command = ["zinterstore", destination, numKeys];
+        if (Array.isArray(keyOrKeys)) {
+          command.push(...keyOrKeys);
+        } else {
+          command.push(keyOrKeys);
+        }
+        if (opts) {
+          if ("weights" in opts && opts.weights) {
+            command.push("weights", ...opts.weights);
+          } else if ("weight" in opts && typeof opts.weight === "number") {
+            command.push("weights", opts.weight);
+          }
+          if ("aggregate" in opts) {
+            command.push("aggregate", opts.aggregate);
+          }
+        }
+        super(command, cmdOpts);
+      }
+    };
+    ZLexCountCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zlexcount", ...cmd], opts);
+      }
+    };
+    ZPopMaxCommand = class extends Command {
+      constructor([key, count], opts) {
+        const command = ["zpopmax", key];
+        if (typeof count === "number") {
+          command.push(count);
+        }
+        super(command, opts);
+      }
+    };
+    ZPopMinCommand = class extends Command {
+      constructor([key, count], opts) {
+        const command = ["zpopmin", key];
+        if (typeof count === "number") {
+          command.push(count);
+        }
+        super(command, opts);
+      }
+    };
+    ZRangeCommand = class extends Command {
+      constructor([key, min, max, opts], cmdOpts) {
+        const command = ["zrange", key, min, max];
+        if (opts?.byScore) {
+          command.push("byscore");
+        }
+        if (opts?.byLex) {
+          command.push("bylex");
+        }
+        if (opts?.rev) {
+          command.push("rev");
+        }
+        if (opts?.count !== void 0 && opts.offset !== void 0) {
+          command.push("limit", opts.offset, opts.count);
+        }
+        if (opts?.withScores) {
+          command.push("withscores");
+        }
+        super(command, cmdOpts);
+      }
+    };
+    ZRankCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zrank", ...cmd], opts);
+      }
+    };
+    ZRemCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zrem", ...cmd], opts);
+      }
+    };
+    ZRemRangeByLexCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zremrangebylex", ...cmd], opts);
+      }
+    };
+    ZRemRangeByRankCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zremrangebyrank", ...cmd], opts);
+      }
+    };
+    ZRemRangeByScoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zremrangebyscore", ...cmd], opts);
+      }
+    };
+    ZRevRankCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zrevrank", ...cmd], opts);
+      }
+    };
+    ZScanCommand = class extends Command {
+      constructor([key, cursor, opts], cmdOpts) {
+        const command = ["zscan", key, cursor];
+        if (opts?.match) {
+          command.push("match", opts.match);
+        }
+        if (typeof opts?.count === "number") {
+          command.push("count", opts.count);
+        }
+        super(command, {
+          deserialize: deserializeScanResponse,
+          ...cmdOpts
+        });
+      }
+    };
+    ZScoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zscore", ...cmd], opts);
+      }
+    };
+    ZUnionCommand = class extends Command {
+      constructor([numKeys, keyOrKeys, opts], cmdOpts) {
+        const command = ["zunion", numKeys];
+        if (Array.isArray(keyOrKeys)) {
+          command.push(...keyOrKeys);
+        } else {
+          command.push(keyOrKeys);
+        }
+        if (opts) {
+          if ("weights" in opts && opts.weights) {
+            command.push("weights", ...opts.weights);
+          } else if ("weight" in opts && typeof opts.weight === "number") {
+            command.push("weights", opts.weight);
+          }
+          if ("aggregate" in opts) {
+            command.push("aggregate", opts.aggregate);
+          }
+          if (opts.withScores) {
+            command.push("withscores");
+          }
+        }
+        super(command, cmdOpts);
+      }
+    };
+    ZUnionStoreCommand = class extends Command {
+      constructor([destination, numKeys, keyOrKeys, opts], cmdOpts) {
+        const command = ["zunionstore", destination, numKeys];
+        if (Array.isArray(keyOrKeys)) {
+          command.push(...keyOrKeys);
+        } else {
+          command.push(keyOrKeys);
+        }
+        if (opts) {
+          if ("weights" in opts && opts.weights) {
+            command.push("weights", ...opts.weights);
+          } else if ("weight" in opts && typeof opts.weight === "number") {
+            command.push("weights", opts.weight);
+          }
+          if ("aggregate" in opts) {
+            command.push("aggregate", opts.aggregate);
+          }
+        }
+        super(command, cmdOpts);
+      }
+    };
+    ZDiffStoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        super(["zdiffstore", ...cmd], opts);
+      }
+    };
+    ZMScoreCommand = class extends Command {
+      constructor(cmd, opts) {
+        const [key, members] = cmd;
+        super(["zmscore", key, ...members], opts);
+      }
+    };
+    Pipeline = class {
+      client;
+      commands;
+      commandOptions;
+      multiExec;
+      constructor(opts) {
+        this.client = opts.client;
+        this.commands = [];
+        this.commandOptions = opts.commandOptions;
+        this.multiExec = opts.multiExec ?? false;
+        if (this.commandOptions?.latencyLogging) {
+          const originalExec = this.exec.bind(this);
+          this.exec = async (options) => {
+            const start = performance.now();
+            const result = await (options ? originalExec(options) : originalExec());
+            const end = performance.now();
+            const loggerResult = (end - start).toFixed(2);
+            console.log(
+              `Latency for \x1B[38;2;19;185;39m${this.multiExec ? ["MULTI-EXEC"] : ["PIPELINE"].toString().toUpperCase()}\x1B[0m: \x1B[38;2;0;255;255m${loggerResult} ms\x1B[0m`
+            );
+            return result;
+          };
+        }
+      }
+      exec = async (options) => {
+        if (this.commands.length === 0) {
+          throw new Error("Pipeline is empty");
+        }
+        const path = this.multiExec ? ["multi-exec"] : ["pipeline"];
+        const res = await this.client.request({
+          path,
+          body: Object.values(this.commands).map((c) => c.command)
+        });
+        return options?.keepErrors ? res.map(({ error, result }, i) => {
+          return {
+            error,
+            result: this.commands[i].deserialize(result)
+          };
+        }) : res.map(({ error, result }, i) => {
+          if (error) {
+            throw new UpstashError(
+              `Command ${i + 1} [ ${this.commands[i].command[0]} ] failed: ${error}`
+            );
+          }
+          return this.commands[i].deserialize(result);
+        });
+      };
+      /**
+       * Returns the length of pipeline before the execution
+       */
+      length() {
+        return this.commands.length;
+      }
+      /**
+       * Pushes a command into the pipeline and returns a chainable instance of the
+       * pipeline
+       */
+      chain(command) {
+        this.commands.push(command);
+        return this;
+      }
+      /**
+       * @see https://redis.io/commands/append
+       */
+      append = (...args) => this.chain(new AppendCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/bitcount
+       */
+      bitcount = (...args) => this.chain(new BitCountCommand(args, this.commandOptions));
+      /**
+       * Returns an instance that can be used to execute `BITFIELD` commands on one key.
+       *
+       * @example
+       * ```typescript
+       * redis.set("mykey", 0);
+       * const result = await redis.pipeline()
+       *   .bitfield("mykey")
+       *   .set("u4", 0, 16)
+       *   .incr("u4", "#1", 1)
+       *   .exec();
+       * console.log(result); // [[0, 1]]
+       * ```
+       *
+       * @see https://redis.io/commands/bitfield
+       */
+      bitfield = (...args) => new BitFieldCommand(args, this.client, this.commandOptions, this.chain.bind(this));
+      /**
+       * @see https://redis.io/commands/bitop
+       */
+      bitop = (op, destinationKey, sourceKey, ...sourceKeys) => this.chain(
+        new BitOpCommand([op, destinationKey, sourceKey, ...sourceKeys], this.commandOptions)
+      );
+      /**
+       * @see https://redis.io/commands/bitpos
+       */
+      bitpos = (...args) => this.chain(new BitPosCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/client-setinfo
+       */
+      clientSetinfo = (...args) => this.chain(new ClientSetInfoCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/copy
+       */
+      copy = (...args) => this.chain(new CopyCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zdiffstore
+       */
+      zdiffstore = (...args) => this.chain(new ZDiffStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/dbsize
+       */
+      dbsize = () => this.chain(new DBSizeCommand(this.commandOptions));
+      /**
+       * @see https://redis.io/commands/decr
+       */
+      decr = (...args) => this.chain(new DecrCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/decrby
+       */
+      decrby = (...args) => this.chain(new DecrByCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/del
+       */
+      del = (...args) => this.chain(new DelCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/echo
+       */
+      echo = (...args) => this.chain(new EchoCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/eval_ro
+       */
+      evalRo = (...args) => this.chain(new EvalROCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/eval
+       */
+      eval = (...args) => this.chain(new EvalCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/evalsha_ro
+       */
+      evalshaRo = (...args) => this.chain(new EvalshaROCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/evalsha
+       */
+      evalsha = (...args) => this.chain(new EvalshaCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/exists
+       */
+      exists = (...args) => this.chain(new ExistsCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/expire
+       */
+      expire = (...args) => this.chain(new ExpireCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/expireat
+       */
+      expireat = (...args) => this.chain(new ExpireAtCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/flushall
+       */
+      flushall = (args) => this.chain(new FlushAllCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/flushdb
+       */
+      flushdb = (...args) => this.chain(new FlushDBCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/geoadd
+       */
+      geoadd = (...args) => this.chain(new GeoAddCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/geodist
+       */
+      geodist = (...args) => this.chain(new GeoDistCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/geopos
+       */
+      geopos = (...args) => this.chain(new GeoPosCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/geohash
+       */
+      geohash = (...args) => this.chain(new GeoHashCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/geosearch
+       */
+      geosearch = (...args) => this.chain(new GeoSearchCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/geosearchstore
+       */
+      geosearchstore = (...args) => this.chain(new GeoSearchStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/get
+       */
+      get = (...args) => this.chain(new GetCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/getbit
+       */
+      getbit = (...args) => this.chain(new GetBitCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/getdel
+       */
+      getdel = (...args) => this.chain(new GetDelCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/getex
+       */
+      getex = (...args) => this.chain(new GetExCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/getrange
+       */
+      getrange = (...args) => this.chain(new GetRangeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/getset
+       */
+      getset = (key, value) => this.chain(new GetSetCommand([key, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hdel
+       */
+      hdel = (...args) => this.chain(new HDelCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hexists
+       */
+      hexists = (...args) => this.chain(new HExistsCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hexpire
+       */
+      hexpire = (...args) => this.chain(new HExpireCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hexpireat
+       */
+      hexpireat = (...args) => this.chain(new HExpireAtCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hexpiretime
+       */
+      hexpiretime = (...args) => this.chain(new HExpireTimeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/httl
+       */
+      httl = (...args) => this.chain(new HTtlCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hpexpire
+       */
+      hpexpire = (...args) => this.chain(new HPExpireCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hpexpireat
+       */
+      hpexpireat = (...args) => this.chain(new HPExpireAtCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hpexpiretime
+       */
+      hpexpiretime = (...args) => this.chain(new HPExpireTimeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hpttl
+       */
+      hpttl = (...args) => this.chain(new HPTtlCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hpersist
+       */
+      hpersist = (...args) => this.chain(new HPersistCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hget
+       */
+      hget = (...args) => this.chain(new HGetCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hgetall
+       */
+      hgetall = (...args) => this.chain(new HGetAllCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hgetdel
+       */
+      hgetdel = (...args) => this.chain(new HGetDelCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hgetex
+       */
+      hgetex = (...args) => this.chain(new HGetExCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hincrby
+       */
+      hincrby = (...args) => this.chain(new HIncrByCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hincrbyfloat
+       */
+      hincrbyfloat = (...args) => this.chain(new HIncrByFloatCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hkeys
+       */
+      hkeys = (...args) => this.chain(new HKeysCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hlen
+       */
+      hlen = (...args) => this.chain(new HLenCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hmget
+       */
+      hmget = (...args) => this.chain(new HMGetCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hmset
+       */
+      hmset = (key, kv) => this.chain(new HMSetCommand([key, kv], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hrandfield
+       */
+      hrandfield = (key, count, withValues) => this.chain(new HRandFieldCommand([key, count, withValues], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hscan
+       */
+      hscan = (...args) => this.chain(new HScanCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hset
+       */
+      hset = (key, kv) => this.chain(new HSetCommand([key, kv], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hsetex
+       */
+      hsetex = (...args) => this.chain(new HSetExCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hsetnx
+       */
+      hsetnx = (key, field, value) => this.chain(new HSetNXCommand([key, field, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hstrlen
+       */
+      hstrlen = (...args) => this.chain(new HStrLenCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/hvals
+       */
+      hvals = (...args) => this.chain(new HValsCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/incr
+       */
+      incr = (...args) => this.chain(new IncrCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/incrby
+       */
+      incrby = (...args) => this.chain(new IncrByCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/incrbyfloat
+       */
+      incrbyfloat = (...args) => this.chain(new IncrByFloatCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/keys
+       */
+      keys = (...args) => this.chain(new KeysCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lindex
+       */
+      lindex = (...args) => this.chain(new LIndexCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/linsert
+       */
+      linsert = (key, direction, pivot, value) => this.chain(new LInsertCommand([key, direction, pivot, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/llen
+       */
+      llen = (...args) => this.chain(new LLenCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lmove
+       */
+      lmove = (...args) => this.chain(new LMoveCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lpop
+       */
+      lpop = (...args) => this.chain(new LPopCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lmpop
+       */
+      lmpop = (...args) => this.chain(new LmPopCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lpos
+       */
+      lpos = (...args) => this.chain(new LPosCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lpush
+       */
+      lpush = (key, ...elements) => this.chain(new LPushCommand([key, ...elements], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lpushx
+       */
+      lpushx = (key, ...elements) => this.chain(new LPushXCommand([key, ...elements], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lrange
+       */
+      lrange = (...args) => this.chain(new LRangeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lrem
+       */
+      lrem = (key, count, value) => this.chain(new LRemCommand([key, count, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/lset
+       */
+      lset = (key, index, value) => this.chain(new LSetCommand([key, index, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/ltrim
+       */
+      ltrim = (...args) => this.chain(new LTrimCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/mget
+       */
+      mget = (...args) => this.chain(new MGetCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/mset
+       */
+      mset = (kv) => this.chain(new MSetCommand([kv], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/msetnx
+       */
+      msetnx = (kv) => this.chain(new MSetNXCommand([kv], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/persist
+       */
+      persist = (...args) => this.chain(new PersistCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/pexpire
+       */
+      pexpire = (...args) => this.chain(new PExpireCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/pexpireat
+       */
+      pexpireat = (...args) => this.chain(new PExpireAtCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/pfadd
+       */
+      pfadd = (...args) => this.chain(new PfAddCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/pfcount
+       */
+      pfcount = (...args) => this.chain(new PfCountCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/pfmerge
+       */
+      pfmerge = (...args) => this.chain(new PfMergeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/ping
+       */
+      ping = (args) => this.chain(new PingCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/psetex
+       */
+      psetex = (key, ttl, value) => this.chain(new PSetEXCommand([key, ttl, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/pttl
+       */
+      pttl = (...args) => this.chain(new PTtlCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/publish
+       */
+      publish = (...args) => this.chain(new PublishCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/randomkey
+       */
+      randomkey = () => this.chain(new RandomKeyCommand(this.commandOptions));
+      /**
+       * @see https://redis.io/commands/rename
+       */
+      rename = (...args) => this.chain(new RenameCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/renamenx
+       */
+      renamenx = (...args) => this.chain(new RenameNXCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/rpop
+       */
+      rpop = (...args) => this.chain(new RPopCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/rpush
+       */
+      rpush = (key, ...elements) => this.chain(new RPushCommand([key, ...elements], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/rpushx
+       */
+      rpushx = (key, ...elements) => this.chain(new RPushXCommand([key, ...elements], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sadd
+       */
+      sadd = (key, member, ...members) => this.chain(new SAddCommand([key, member, ...members], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/scan
+       */
+      scan = (...args) => this.chain(new ScanCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/scard
+       */
+      scard = (...args) => this.chain(new SCardCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/script-exists
+       */
+      scriptExists = (...args) => this.chain(new ScriptExistsCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/script-flush
+       */
+      scriptFlush = (...args) => this.chain(new ScriptFlushCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/script-load
+       */
+      scriptLoad = (...args) => this.chain(new ScriptLoadCommand(args, this.commandOptions));
+      /*)*
+       * @see https://redis.io/commands/sdiff
+       */
+      sdiff = (...args) => this.chain(new SDiffCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sdiffstore
+       */
+      sdiffstore = (...args) => this.chain(new SDiffStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/set
+       */
+      set = (key, value, opts) => this.chain(new SetCommand([key, value, opts], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/setbit
+       */
+      setbit = (...args) => this.chain(new SetBitCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/setex
+       */
+      setex = (key, ttl, value) => this.chain(new SetExCommand([key, ttl, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/setnx
+       */
+      setnx = (key, value) => this.chain(new SetNxCommand([key, value], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/setrange
+       */
+      setrange = (...args) => this.chain(new SetRangeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sinter
+       */
+      sinter = (...args) => this.chain(new SInterCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sintercard
+       */
+      sintercard = (...args) => this.chain(new SInterCardCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sinterstore
+       */
+      sinterstore = (...args) => this.chain(new SInterStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sismember
+       */
+      sismember = (key, member) => this.chain(new SIsMemberCommand([key, member], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/smembers
+       */
+      smembers = (...args) => this.chain(new SMembersCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/smismember
+       */
+      smismember = (key, members) => this.chain(new SMIsMemberCommand([key, members], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/smove
+       */
+      smove = (source, destination, member) => this.chain(new SMoveCommand([source, destination, member], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/spop
+       */
+      spop = (...args) => this.chain(new SPopCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/srandmember
+       */
+      srandmember = (...args) => this.chain(new SRandMemberCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/srem
+       */
+      srem = (key, ...members) => this.chain(new SRemCommand([key, ...members], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sscan
+       */
+      sscan = (...args) => this.chain(new SScanCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/strlen
+       */
+      strlen = (...args) => this.chain(new StrLenCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sunion
+       */
+      sunion = (...args) => this.chain(new SUnionCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/sunionstore
+       */
+      sunionstore = (...args) => this.chain(new SUnionStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/time
+       */
+      time = () => this.chain(new TimeCommand(this.commandOptions));
+      /**
+       * @see https://redis.io/commands/touch
+       */
+      touch = (...args) => this.chain(new TouchCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/ttl
+       */
+      ttl = (...args) => this.chain(new TtlCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/type
+       */
+      type = (...args) => this.chain(new TypeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/unlink
+       */
+      unlink = (...args) => this.chain(new UnlinkCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zadd
+       */
+      zadd = (...args) => {
+        if ("score" in args[1]) {
+          return this.chain(
+            new ZAddCommand([args[0], args[1], ...args.slice(2)], this.commandOptions)
+          );
+        }
+        return this.chain(
+          new ZAddCommand(
+            [args[0], args[1], ...args.slice(2)],
+            this.commandOptions
+          )
+        );
+      };
+      /**
+       * @see https://redis.io/commands/xadd
+       */
+      xadd = (...args) => this.chain(new XAddCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xack
+       */
+      xack = (...args) => this.chain(new XAckCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xackdel
+       */
+      xackdel = (...args) => this.chain(new XAckDelCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xdel
+       */
+      xdel = (...args) => this.chain(new XDelCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xdelex
+       */
+      xdelex = (...args) => this.chain(new XDelExCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xgroup
+       */
+      xgroup = (...args) => this.chain(new XGroupCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xread
+       */
+      xread = (...args) => this.chain(new XReadCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xreadgroup
+       */
+      xreadgroup = (...args) => this.chain(new XReadGroupCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xinfo
+       */
+      xinfo = (...args) => this.chain(new XInfoCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xlen
+       */
+      xlen = (...args) => this.chain(new XLenCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xpending
+       */
+      xpending = (...args) => this.chain(new XPendingCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xclaim
+       */
+      xclaim = (...args) => this.chain(new XClaimCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xautoclaim
+       */
+      xautoclaim = (...args) => this.chain(new XAutoClaim(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xtrim
+       */
+      xtrim = (...args) => this.chain(new XTrimCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xrange
+       */
+      xrange = (...args) => this.chain(new XRangeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/xrevrange
+       */
+      xrevrange = (...args) => this.chain(new XRevRangeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zcard
+       */
+      zcard = (...args) => this.chain(new ZCardCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zcount
+       */
+      zcount = (...args) => this.chain(new ZCountCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zincrby
+       */
+      zincrby = (key, increment, member) => this.chain(new ZIncrByCommand([key, increment, member], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zinterstore
+       */
+      zinterstore = (...args) => this.chain(new ZInterStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zlexcount
+       */
+      zlexcount = (...args) => this.chain(new ZLexCountCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zmscore
+       */
+      zmscore = (...args) => this.chain(new ZMScoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zpopmax
+       */
+      zpopmax = (...args) => this.chain(new ZPopMaxCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zpopmin
+       */
+      zpopmin = (...args) => this.chain(new ZPopMinCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zrange
+       */
+      zrange = (...args) => this.chain(new ZRangeCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zrank
+       */
+      zrank = (key, member) => this.chain(new ZRankCommand([key, member], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zrem
+       */
+      zrem = (key, ...members) => this.chain(new ZRemCommand([key, ...members], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zremrangebylex
+       */
+      zremrangebylex = (...args) => this.chain(new ZRemRangeByLexCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zremrangebyrank
+       */
+      zremrangebyrank = (...args) => this.chain(new ZRemRangeByRankCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zremrangebyscore
+       */
+      zremrangebyscore = (...args) => this.chain(new ZRemRangeByScoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zrevrank
+       */
+      zrevrank = (key, member) => this.chain(new ZRevRankCommand([key, member], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zscan
+       */
+      zscan = (...args) => this.chain(new ZScanCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zscore
+       */
+      zscore = (key, member) => this.chain(new ZScoreCommand([key, member], this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zunionstore
+       */
+      zunionstore = (...args) => this.chain(new ZUnionStoreCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/zunion
+       */
+      zunion = (...args) => this.chain(new ZUnionCommand(args, this.commandOptions));
+      /**
+       * @see https://redis.io/commands/?group=json
+       */
+      get json() {
+        return {
+          /**
+           * @see https://redis.io/commands/json.arrappend
+           */
+          arrappend: (...args) => this.chain(new JsonArrAppendCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.arrindex
+           */
+          arrindex: (...args) => this.chain(new JsonArrIndexCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.arrinsert
+           */
+          arrinsert: (...args) => this.chain(new JsonArrInsertCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.arrlen
+           */
+          arrlen: (...args) => this.chain(new JsonArrLenCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.arrpop
+           */
+          arrpop: (...args) => this.chain(new JsonArrPopCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.arrtrim
+           */
+          arrtrim: (...args) => this.chain(new JsonArrTrimCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.clear
+           */
+          clear: (...args) => this.chain(new JsonClearCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.del
+           */
+          del: (...args) => this.chain(new JsonDelCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.forget
+           */
+          forget: (...args) => this.chain(new JsonForgetCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.get
+           */
+          get: (...args) => this.chain(new JsonGetCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.merge
+           */
+          merge: (...args) => this.chain(new JsonMergeCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.mget
+           */
+          mget: (...args) => this.chain(new JsonMGetCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.mset
+           */
+          mset: (...args) => this.chain(new JsonMSetCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.numincrby
+           */
+          numincrby: (...args) => this.chain(new JsonNumIncrByCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.nummultby
+           */
+          nummultby: (...args) => this.chain(new JsonNumMultByCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.objkeys
+           */
+          objkeys: (...args) => this.chain(new JsonObjKeysCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.objlen
+           */
+          objlen: (...args) => this.chain(new JsonObjLenCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.resp
+           */
+          resp: (...args) => this.chain(new JsonRespCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.set
+           */
+          set: (...args) => this.chain(new JsonSetCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.strappend
+           */
+          strappend: (...args) => this.chain(new JsonStrAppendCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.strlen
+           */
+          strlen: (...args) => this.chain(new JsonStrLenCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.toggle
+           */
+          toggle: (...args) => this.chain(new JsonToggleCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/commands/json.type
+           */
+          type: (...args) => this.chain(new JsonTypeCommand(args, this.commandOptions))
+        };
+      }
+      get functions() {
+        return {
+          /**
+           * @see https://redis.io/docs/latest/commands/function-load/
+           */
+          load: (...args) => this.chain(new FunctionLoadCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-list/
+           */
+          list: (...args) => this.chain(new FunctionListCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-delete/
+           */
+          delete: (...args) => this.chain(new FunctionDeleteCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-flush/
+           */
+          flush: () => this.chain(new FunctionFlushCommand(this.commandOptions)),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-stats/
+           */
+          stats: () => this.chain(new FunctionStatsCommand(this.commandOptions)),
+          /**
+           * @see https://redis.io/docs/latest/commands/fcall/
+           */
+          call: (...args) => this.chain(new FCallCommand(args, this.commandOptions)),
+          /**
+           * @see https://redis.io/docs/latest/commands/fcall_ro/
+           */
+          callRo: (...args) => this.chain(new FCallRoCommand(args, this.commandOptions))
+        };
+      }
+    };
+    MAX_PIPELINE_SIZE = 1e3;
+    READ_COMMANDS = /* @__PURE__ */ new Set([
+      // String
+      "get",
+      "getrange",
+      "mget",
+      "strlen",
+      // Bit
+      "bitcount",
+      "bitpos",
+      "getbit",
+      // Hash
+      "hexists",
+      "hget",
+      "hgetall",
+      "hkeys",
+      "hlen",
+      "hmget",
+      "hrandfield",
+      "hscan",
+      "hstrlen",
+      "httl",
+      "hvals",
+      "hexpiretime",
+      "hpexpiretime",
+      "hpttl",
+      // List
+      "lindex",
+      "llen",
+      "lpos",
+      "lrange",
+      // Set
+      "scard",
+      "sdiff",
+      "sinter",
+      "sintercard",
+      "sismember",
+      "smembers",
+      "smismember",
+      "srandmember",
+      "sscan",
+      "sunion",
+      // Sorted set
+      "zcard",
+      "zcount",
+      "zlexcount",
+      "zmscore",
+      "zrange",
+      "zrank",
+      "zrevrank",
+      "zscan",
+      "zscore",
+      "zunion",
+      // Key metadata
+      "exists",
+      "type",
+      "ttl",
+      "pttl",
+      "randomkey",
+      "touch",
+      // HyperLogLog
+      "pfcount",
+      // Stream
+      "xinfo",
+      "xlen",
+      "xpending",
+      "xrange",
+      "xread",
+      "xrevrange",
+      // Geo
+      "geodist",
+      "geohash",
+      "geopos",
+      "geosearch",
+      // Script / eval
+      "scriptExists",
+      "evalRo",
+      "evalshaRo",
+      // Utility
+      "dbsize",
+      "echo",
+      "ping",
+      "time",
+      "scan",
+      "keys",
+      // JSON namespace
+      "arrindex",
+      "arrlen",
+      "objkeys",
+      "objlen",
+      "resp",
+      // Functions namespace
+      "list",
+      "stats",
+      "callRo"
+    ]);
+    EXCLUDE_COMMANDS = /* @__PURE__ */ new Set([
+      "scan",
+      "keys",
+      "flushdb",
+      "flushall",
+      "dbsize",
+      "hscan",
+      "hgetall",
+      "hkeys",
+      "lrange",
+      "sscan",
+      "smembers",
+      "xrange",
+      "xrevrange",
+      "zscan",
+      "zrange",
+      "exec"
+    ]);
+    AutoPipelineExecutor = class {
+      pipelinePromises = /* @__PURE__ */ new WeakMap();
+      activeReadPipeline = null;
+      activeWritePipeline = null;
+      readIndex = 0;
+      writeIndex = 0;
+      redis;
+      pipeline;
+      // only to make sure that proxy can work
+      pipelineCounter = 0;
+      // to keep track of how many times a pipeline was executed
+      constructor(redis) {
+        this.redis = redis;
+        this.pipeline = redis.pipeline();
+      }
+      async withAutoPipeline(commandMode, executeWithPipeline) {
+        const isRead = commandMode === "read";
+        const activePipeline = isRead ? this.activeReadPipeline : this.activeWritePipeline;
+        const pipeline = activePipeline ?? this.redis.pipeline();
+        if (!activePipeline) {
+          if (isRead) {
+            this.activeReadPipeline = pipeline;
+            this.readIndex = 0;
+          } else {
+            this.activeWritePipeline = pipeline;
+            this.writeIndex = 0;
+          }
+        }
+        const index = isRead ? this.readIndex++ : this.writeIndex++;
+        executeWithPipeline(pipeline);
+        if (isRead && this.readIndex >= MAX_PIPELINE_SIZE) {
+          this.activeReadPipeline = null;
+        } else if (!isRead && this.writeIndex >= MAX_PIPELINE_SIZE) {
+          this.activeWritePipeline = null;
+        }
+        const pipelineDone = this.deferExecution().then(() => {
+          if (!this.pipelinePromises.has(pipeline)) {
+            const pipelinePromise = pipeline.exec({ keepErrors: true });
+            this.pipelineCounter += 1;
+            this.pipelinePromises.set(pipeline, pipelinePromise);
+            if (this.activeReadPipeline === pipeline) {
+              this.activeReadPipeline = null;
+            }
+            if (this.activeWritePipeline === pipeline) {
+              this.activeWritePipeline = null;
+            }
+          }
+          return this.pipelinePromises.get(pipeline);
+        });
+        const results = await pipelineDone;
+        const commandResult = results[index];
+        if (commandResult.error) {
+          throw new UpstashError(`Command failed: ${commandResult.error}`);
+        }
+        return commandResult.result;
+      }
+      async deferExecution() {
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+    };
+    PSubscribeCommand = class extends Command {
+      constructor(cmd, opts) {
+        const sseHeaders = {
+          Accept: "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive"
+        };
+        super([], {
+          ...opts,
+          headers: sseHeaders,
+          path: ["psubscribe", ...cmd],
+          streamOptions: {
+            isStreaming: true,
+            onMessage: opts?.streamOptions?.onMessage,
+            signal: opts?.streamOptions?.signal
+          }
+        });
+      }
+    };
+    Subscriber = class extends EventTarget {
+      subscriptions;
+      client;
+      listeners;
+      opts;
+      constructor(client, channels, isPattern = false, opts) {
+        super();
+        this.client = client;
+        this.subscriptions = /* @__PURE__ */ new Map();
+        this.listeners = /* @__PURE__ */ new Map();
+        this.opts = opts;
+        for (const channel of channels) {
+          if (isPattern) {
+            this.subscribeToPattern(channel);
+          } else {
+            this.subscribeToChannel(channel);
+          }
+        }
+      }
+      subscribeToChannel(channel) {
+        const controller = new AbortController();
+        const command = new SubscribeCommand([channel], {
+          streamOptions: {
+            signal: controller.signal,
+            onMessage: (data) => this.handleMessage(data, false)
+          }
+        });
+        command.exec(this.client).catch((error) => {
+          if (error.name !== "AbortError") {
+            this.dispatchToListeners("error", error);
+          }
+        });
+        this.subscriptions.set(channel, {
+          command,
+          controller,
+          isPattern: false
+        });
+      }
+      subscribeToPattern(pattern) {
+        const controller = new AbortController();
+        const command = new PSubscribeCommand([pattern], {
+          streamOptions: {
+            signal: controller.signal,
+            onMessage: (data) => this.handleMessage(data, true)
+          }
+        });
+        command.exec(this.client).catch((error) => {
+          if (error.name !== "AbortError") {
+            this.dispatchToListeners("error", error);
+          }
+        });
+        this.subscriptions.set(pattern, {
+          command,
+          controller,
+          isPattern: true
+        });
+      }
+      handleMessage(data, isPattern) {
+        const messageData = data.replace(/^data:\s*/, "");
+        const firstCommaIndex = messageData.indexOf(",");
+        const secondCommaIndex = messageData.indexOf(",", firstCommaIndex + 1);
+        const thirdCommaIndex = isPattern ? messageData.indexOf(",", secondCommaIndex + 1) : -1;
+        if (firstCommaIndex !== -1 && secondCommaIndex !== -1) {
+          const type = messageData.slice(0, firstCommaIndex);
+          if (isPattern && type === "pmessage" && thirdCommaIndex !== -1) {
+            const pattern = messageData.slice(firstCommaIndex + 1, secondCommaIndex);
+            const channel = messageData.slice(secondCommaIndex + 1, thirdCommaIndex);
+            const messageStr = messageData.slice(thirdCommaIndex + 1);
+            try {
+              const message = this.opts?.automaticDeserialization === false ? messageStr : JSON.parse(messageStr);
+              this.dispatchToListeners("pmessage", { pattern, channel, message });
+              this.dispatchToListeners(`pmessage:${pattern}`, { pattern, channel, message });
+            } catch (error) {
+              this.dispatchToListeners("error", new Error(`Failed to parse message: ${error}`));
+            }
+          } else {
+            const channel = messageData.slice(firstCommaIndex + 1, secondCommaIndex);
+            const messageStr = messageData.slice(secondCommaIndex + 1);
+            try {
+              if (type === "subscribe" || type === "psubscribe" || type === "unsubscribe" || type === "punsubscribe") {
+                const count = Number.parseInt(messageStr);
+                this.dispatchToListeners(type, count);
+              } else {
+                const message = this.opts?.automaticDeserialization === false ? messageStr : parseWithTryCatch(messageStr);
+                this.dispatchToListeners(type, { channel, message });
+                this.dispatchToListeners(`${type}:${channel}`, { channel, message });
+              }
+            } catch (error) {
+              this.dispatchToListeners("error", new Error(`Failed to parse message: ${error}`));
+            }
+          }
+        }
+      }
+      dispatchToListeners(type, data) {
+        const listeners = this.listeners.get(type);
+        if (listeners) {
+          for (const listener of listeners) {
+            listener(data);
+          }
+        }
+      }
+      on(type, listener) {
+        if (!this.listeners.has(type)) {
+          this.listeners.set(type, /* @__PURE__ */ new Set());
+        }
+        this.listeners.get(type)?.add(listener);
+      }
+      removeAllListeners() {
+        this.listeners.clear();
+      }
+      async unsubscribe(channels) {
+        if (channels) {
+          for (const channel of channels) {
+            const subscription = this.subscriptions.get(channel);
+            if (subscription) {
+              try {
+                subscription.controller.abort();
+              } catch {
+              }
+              this.subscriptions.delete(channel);
+            }
+          }
+        } else {
+          for (const subscription of this.subscriptions.values()) {
+            try {
+              subscription.controller.abort();
+            } catch {
+            }
+          }
+          this.subscriptions.clear();
+          this.removeAllListeners();
+        }
+      }
+      getSubscribedChannels() {
+        return [...this.subscriptions.keys()];
+      }
+    };
+    SubscribeCommand = class extends Command {
+      constructor(cmd, opts) {
+        const sseHeaders = {
+          Accept: "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive"
+        };
+        super([], {
+          ...opts,
+          headers: sseHeaders,
+          path: ["subscribe", ...cmd],
+          streamOptions: {
+            isStreaming: true,
+            onMessage: opts?.streamOptions?.onMessage,
+            signal: opts?.streamOptions?.signal
+          }
+        });
+      }
+    };
+    parseWithTryCatch = (str) => {
+      try {
+        return JSON.parse(str);
+      } catch {
+        return str;
+      }
+    };
+    Script = class {
+      script;
+      /**
+       * @deprecated This property is initialized to an empty string and will be set in the init method
+       * asynchronously. Do not use this property immidiately after the constructor.
+       *
+       * This property is only exposed for backwards compatibility and will be removed in the
+       * future major release.
+       */
+      sha1;
+      initPromise;
+      redis;
+      constructor(redis, script) {
+        this.redis = redis;
+        this.script = script;
+        this.sha1 = "";
+        void this.init(script);
+      }
+      /**
+       * Initialize the script by computing its SHA-1 hash.
+       */
+      init(script) {
+        if (!this.initPromise) {
+          this.initPromise = this.digest(script).then((sha1) => {
+            this.sha1 = sha1;
+          });
+        }
+        return this.initPromise;
+      }
+      /**
+       * Send an `EVAL` command to redis.
+       */
+      async eval(keys, args) {
+        await this.init(this.script);
+        return await this.redis.eval(this.script, keys, args);
+      }
+      /**
+       * Calculates the sha1 hash of the script and then calls `EVALSHA`.
+       */
+      async evalsha(keys, args) {
+        await this.init(this.script);
+        return await this.redis.evalsha(this.sha1, keys, args);
+      }
+      /**
+       * Optimistically try to run `EVALSHA` first.
+       * If the script is not loaded in redis, it will fall back and try again with `EVAL`.
+       *
+       * Following calls will be able to use the cached script
+       */
+      async exec(keys, args) {
+        await this.init(this.script);
+        const res = await this.redis.evalsha(this.sha1, keys, args).catch(async (error) => {
+          if (error instanceof Error && error.message.toLowerCase().includes("noscript")) {
+            return await this.redis.eval(this.script, keys, args);
+          }
+          throw error;
+        });
+        return res;
+      }
+      /**
+       * Compute the sha1 hash of the script and return its hex representation.
+       */
+      async digest(s) {
+        const data = new TextEncoder().encode(s);
+        const hashBuffer = await subtle.digest("SHA-1", data);
+        const hashArray = [...new Uint8Array(hashBuffer)];
+        return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+    };
+    ScriptRO = class {
+      script;
+      /**
+       * @deprecated This property is initialized to an empty string and will be set in the init method
+       * asynchronously. Do not use this property immidiately after the constructor.
+       *
+       * This property is only exposed for backwards compatibility and will be removed in the
+       * future major release.
+       */
+      sha1;
+      initPromise;
+      redis;
+      constructor(redis, script) {
+        this.redis = redis;
+        this.sha1 = "";
+        this.script = script;
+        void this.init(script);
+      }
+      init(script) {
+        if (!this.initPromise) {
+          this.initPromise = this.digest(script).then((sha1) => {
+            this.sha1 = sha1;
+          });
+        }
+        return this.initPromise;
+      }
+      /**
+       * Send an `EVAL_RO` command to redis.
+       */
+      async evalRo(keys, args) {
+        await this.init(this.script);
+        return await this.redis.evalRo(this.script, keys, args);
+      }
+      /**
+       * Calculates the sha1 hash of the script and then calls `EVALSHA_RO`.
+       */
+      async evalshaRo(keys, args) {
+        await this.init(this.script);
+        return await this.redis.evalshaRo(this.sha1, keys, args);
+      }
+      /**
+       * Optimistically try to run `EVALSHA_RO` first.
+       * If the script is not loaded in redis, it will fall back and try again with `EVAL_RO`.
+       *
+       * Following calls will be able to use the cached script
+       */
+      async exec(keys, args) {
+        await this.init(this.script);
+        const res = await this.redis.evalshaRo(this.sha1, keys, args).catch(async (error) => {
+          if (error instanceof Error && error.message.toLowerCase().includes("noscript")) {
+            return await this.redis.evalRo(this.script, keys, args);
+          }
+          throw error;
+        });
+        return res;
+      }
+      /**
+       * Compute the sha1 hash of the script and return its hex representation.
+       */
+      async digest(s) {
+        const data = new TextEncoder().encode(s);
+        const hashBuffer = await subtle.digest("SHA-1", data);
+        const hashArray = [...new Uint8Array(hashBuffer)];
+        return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+    };
+    Redis = class {
+      client;
+      opts;
+      enableTelemetry;
+      enableAutoPipelining;
+      /**
+       * Create a new redis client
+       *
+       * @example
+       * ```typescript
+       * const redis = new Redis({
+       *  url: "<UPSTASH_REDIS_REST_URL>",
+       *  token: "<UPSTASH_REDIS_REST_TOKEN>",
+       * });
+       * ```
+       */
+      constructor(client, opts) {
+        this.client = client;
+        this.opts = opts;
+        this.enableTelemetry = opts?.enableTelemetry ?? true;
+        if (opts?.readYourWrites === false) {
+          this.client.readYourWrites = false;
+        }
+        this.enableAutoPipelining = opts?.enableAutoPipelining ?? true;
+      }
+      get readYourWritesSyncToken() {
+        return this.client.upstashSyncToken;
+      }
+      set readYourWritesSyncToken(session) {
+        this.client.upstashSyncToken = session;
+      }
+      get json() {
+        return {
+          /**
+           * @see https://redis.io/commands/json.arrappend
+           */
+          arrappend: (...args) => new JsonArrAppendCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.arrindex
+           */
+          arrindex: (...args) => new JsonArrIndexCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.arrinsert
+           */
+          arrinsert: (...args) => new JsonArrInsertCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.arrlen
+           */
+          arrlen: (...args) => new JsonArrLenCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.arrpop
+           */
+          arrpop: (...args) => new JsonArrPopCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.arrtrim
+           */
+          arrtrim: (...args) => new JsonArrTrimCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.clear
+           */
+          clear: (...args) => new JsonClearCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.del
+           */
+          del: (...args) => new JsonDelCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.forget
+           */
+          forget: (...args) => new JsonForgetCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.get
+           */
+          get: (...args) => new JsonGetCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.merge
+           */
+          merge: (...args) => new JsonMergeCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.mget
+           */
+          mget: (...args) => new JsonMGetCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.mset
+           */
+          mset: (...args) => new JsonMSetCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.numincrby
+           */
+          numincrby: (...args) => new JsonNumIncrByCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.nummultby
+           */
+          nummultby: (...args) => new JsonNumMultByCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.objkeys
+           */
+          objkeys: (...args) => new JsonObjKeysCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.objlen
+           */
+          objlen: (...args) => new JsonObjLenCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.resp
+           */
+          resp: (...args) => new JsonRespCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.set
+           */
+          set: (...args) => new JsonSetCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.strappend
+           */
+          strappend: (...args) => new JsonStrAppendCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.strlen
+           */
+          strlen: (...args) => new JsonStrLenCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.toggle
+           */
+          toggle: (...args) => new JsonToggleCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/commands/json.type
+           */
+          type: (...args) => new JsonTypeCommand(args, this.opts).exec(this.client)
+        };
+      }
+      get functions() {
+        return {
+          /**
+           * @see https://redis.io/docs/latest/commands/function-load/
+           */
+          load: (...args) => new FunctionLoadCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-list/
+           */
+          list: (...args) => new FunctionListCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-delete/
+           */
+          delete: (...args) => new FunctionDeleteCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-flush/
+           */
+          flush: () => new FunctionFlushCommand(this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/docs/latest/commands/function-stats/
+           *
+           * Note: `running_script` field is not supported and therefore not included in the type.
+           */
+          stats: () => new FunctionStatsCommand(this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/docs/latest/commands/fcall/
+           */
+          call: (...args) => new FCallCommand(args, this.opts).exec(this.client),
+          /**
+           * @see https://redis.io/docs/latest/commands/fcall_ro/
+           */
+          callRo: (...args) => new FCallRoCommand(args, this.opts).exec(this.client)
+        };
+      }
+      /**
+       * Wrap a new middleware around the HTTP client.
+       */
+      use = (middleware) => {
+        const makeRequest = this.client.request.bind(this.client);
+        this.client.request = (req) => middleware(req, makeRequest);
+      };
+      /**
+       * Technically this is not private, we can hide it from intellisense by doing this
+       */
+      addTelemetry = (telemetry) => {
+        if (!this.enableTelemetry) {
+          return;
+        }
+        try {
+          this.client.mergeTelemetry(telemetry);
+        } catch {
+        }
+      };
+      /**
+       * Creates a new script.
+       *
+       * Scripts offer the ability to optimistically try to execute a script without having to send the
+       * entire script to the server. If the script is loaded on the server, it tries again by sending
+       * the entire script. Afterwards, the script is cached on the server.
+       *
+       * @param script - The script to create
+       * @param opts - Optional options to pass to the script `{ readonly?: boolean }`
+       * @returns A new script
+       *
+       * @example
+       * ```ts
+       * const redis = new Redis({...})
+       *
+       * const script = redis.createScript<string>("return ARGV[1];")
+       * const arg1 = await script.eval([], ["Hello World"])
+       * expect(arg1, "Hello World")
+       * ```
+       * @example
+       * ```ts
+       * const redis = new Redis({...})
+       *
+       * const script = redis.createScript<string>("return ARGV[1];", { readonly: true })
+       * const arg1 = await script.evalRo([], ["Hello World"])
+       * expect(arg1, "Hello World")
+       * ```
+       */
+      createScript(script, opts) {
+        return opts?.readonly ? new ScriptRO(this, script) : new Script(this, script);
+      }
+      get search() {
+        return {
+          createIndex: (params) => {
+            return createIndex(this.client, params);
+          },
+          index: (params) => {
+            return initIndex(this.client, params);
+          },
+          alias: {
+            list: () => {
+              return listAliases(this.client);
+            },
+            add: ({ indexName, alias }) => {
+              return addAlias(this.client, { indexName, alias });
+            },
+            delete: ({ alias }) => {
+              return delAlias(this.client, { alias });
+            }
+          }
+        };
+      }
+      /**
+       * Create a new pipeline that allows you to send requests in bulk.
+       *
+       * @see {@link Pipeline}
+       */
+      pipeline = () => new Pipeline({
+        client: this.client,
+        commandOptions: this.opts,
+        multiExec: false
+      });
+      autoPipeline = () => {
+        return createAutoPipelineProxy(this);
+      };
+      /**
+       * Create a new transaction to allow executing multiple steps atomically.
+       *
+       * All the commands in a transaction are serialized and executed sequentially. A request sent by
+       * another client will never be served in the middle of the execution of a Redis Transaction. This
+       * guarantees that the commands are executed as a single isolated operation.
+       *
+       * @see {@link Pipeline}
+       */
+      multi = () => new Pipeline({
+        client: this.client,
+        commandOptions: this.opts,
+        multiExec: true
+      });
+      /**
+       * Returns an instance that can be used to execute `BITFIELD` commands on one key.
+       *
+       * @example
+       * ```typescript
+       * redis.set("mykey", 0);
+       * const result = await redis.bitfield("mykey")
+       *   .set("u4", 0, 16)
+       *   .incr("u4", "#1", 1)
+       *   .exec();
+       * console.log(result); // [0, 1]
+       * ```
+       *
+       * @see https://redis.io/commands/bitfield
+       */
+      bitfield = (...args) => new BitFieldCommand(args, this.client, this.opts);
+      /**
+       * @see https://redis.io/commands/append
+       */
+      append = (...args) => new AppendCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/bitcount
+       */
+      bitcount = (...args) => new BitCountCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/bitop
+       */
+      bitop = (op, destinationKey, sourceKey, ...sourceKeys) => new BitOpCommand([op, destinationKey, sourceKey, ...sourceKeys], this.opts).exec(
+        this.client
+      );
+      /**
+       * @see https://redis.io/commands/bitpos
+       */
+      bitpos = (...args) => new BitPosCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/client-setinfo
+       */
+      clientSetinfo = (...args) => new ClientSetInfoCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/copy
+       */
+      copy = (...args) => new CopyCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/dbsize
+       */
+      dbsize = () => new DBSizeCommand(this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/decr
+       */
+      decr = (...args) => new DecrCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/decrby
+       */
+      decrby = (...args) => new DecrByCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/del
+       */
+      del = (...args) => new DelCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/echo
+       */
+      echo = (...args) => new EchoCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/eval_ro
+       */
+      evalRo = (...args) => new EvalROCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/eval
+       */
+      eval = (...args) => new EvalCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/evalsha_ro
+       */
+      evalshaRo = (...args) => new EvalshaROCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/evalsha
+       */
+      evalsha = (...args) => new EvalshaCommand(args, this.opts).exec(this.client);
+      /**
+       * Generic method to execute any Redis command.
+       */
+      exec = (args) => new ExecCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/exists
+       */
+      exists = (...args) => new ExistsCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/expire
+       */
+      expire = (...args) => new ExpireCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/expireat
+       */
+      expireat = (...args) => new ExpireAtCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/flushall
+       */
+      flushall = (args) => new FlushAllCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/flushdb
+       */
+      flushdb = (...args) => new FlushDBCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/geoadd
+       */
+      geoadd = (...args) => new GeoAddCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/geopos
+       */
+      geopos = (...args) => new GeoPosCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/geodist
+       */
+      geodist = (...args) => new GeoDistCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/geohash
+       */
+      geohash = (...args) => new GeoHashCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/geosearch
+       */
+      geosearch = (...args) => new GeoSearchCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/geosearchstore
+       */
+      geosearchstore = (...args) => new GeoSearchStoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/get
+       */
+      get = (...args) => new GetCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/getbit
+       */
+      getbit = (...args) => new GetBitCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/getdel
+       */
+      getdel = (...args) => new GetDelCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/getex
+       */
+      getex = (...args) => new GetExCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/getrange
+       */
+      getrange = (...args) => new GetRangeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/getset
+       */
+      getset = (key, value) => new GetSetCommand([key, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hdel
+       */
+      hdel = (...args) => new HDelCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hexists
+       */
+      hexists = (...args) => new HExistsCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hexpire
+       */
+      hexpire = (...args) => new HExpireCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hexpireat
+       */
+      hexpireat = (...args) => new HExpireAtCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hexpiretime
+       */
+      hexpiretime = (...args) => new HExpireTimeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/httl
+       */
+      httl = (...args) => new HTtlCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hpexpire
+       */
+      hpexpire = (...args) => new HPExpireCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hpexpireat
+       */
+      hpexpireat = (...args) => new HPExpireAtCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hpexpiretime
+       */
+      hpexpiretime = (...args) => new HPExpireTimeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hpttl
+       */
+      hpttl = (...args) => new HPTtlCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hpersist
+       */
+      hpersist = (...args) => new HPersistCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hget
+       */
+      hget = (...args) => new HGetCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hgetall
+       */
+      hgetall = (...args) => new HGetAllCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hgetdel
+       */
+      hgetdel = (...args) => new HGetDelCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hgetex
+       */
+      hgetex = (...args) => new HGetExCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hincrby
+       */
+      hincrby = (...args) => new HIncrByCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hincrbyfloat
+       */
+      hincrbyfloat = (...args) => new HIncrByFloatCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hkeys
+       */
+      hkeys = (...args) => new HKeysCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hlen
+       */
+      hlen = (...args) => new HLenCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hmget
+       */
+      hmget = (...args) => new HMGetCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hmset
+       */
+      hmset = (key, kv) => new HMSetCommand([key, kv], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hrandfield
+       */
+      hrandfield = (key, count, withValues) => new HRandFieldCommand([key, count, withValues], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hscan
+       */
+      hscan = (...args) => new HScanCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hset
+       */
+      hset = (key, kv) => new HSetCommand([key, kv], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hsetex
+       */
+      hsetex = (...args) => new HSetExCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hsetnx
+       */
+      hsetnx = (key, field, value) => new HSetNXCommand([key, field, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hstrlen
+       */
+      hstrlen = (...args) => new HStrLenCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/hvals
+       */
+      hvals = (...args) => new HValsCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/incr
+       */
+      incr = (...args) => new IncrCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/incrby
+       */
+      incrby = (...args) => new IncrByCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/incrbyfloat
+       */
+      incrbyfloat = (...args) => new IncrByFloatCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/keys
+       */
+      keys = (...args) => new KeysCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lindex
+       */
+      lindex = (...args) => new LIndexCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/linsert
+       */
+      linsert = (key, direction, pivot, value) => new LInsertCommand([key, direction, pivot, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/llen
+       */
+      llen = (...args) => new LLenCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lmove
+       */
+      lmove = (...args) => new LMoveCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lpop
+       */
+      lpop = (...args) => new LPopCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lmpop
+       */
+      lmpop = (...args) => new LmPopCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lpos
+       */
+      lpos = (...args) => new LPosCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lpush
+       */
+      lpush = (key, ...elements) => new LPushCommand([key, ...elements], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lpushx
+       */
+      lpushx = (key, ...elements) => new LPushXCommand([key, ...elements], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lrange
+       */
+      lrange = (...args) => new LRangeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lrem
+       */
+      lrem = (key, count, value) => new LRemCommand([key, count, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/lset
+       */
+      lset = (key, index, value) => new LSetCommand([key, index, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/ltrim
+       */
+      ltrim = (...args) => new LTrimCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/mget
+       */
+      mget = (...args) => new MGetCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/mset
+       */
+      mset = (kv) => new MSetCommand([kv], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/msetnx
+       */
+      msetnx = (kv) => new MSetNXCommand([kv], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/persist
+       */
+      persist = (...args) => new PersistCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/pexpire
+       */
+      pexpire = (...args) => new PExpireCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/pexpireat
+       */
+      pexpireat = (...args) => new PExpireAtCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/pfadd
+       */
+      pfadd = (...args) => new PfAddCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/pfcount
+       */
+      pfcount = (...args) => new PfCountCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/pfmerge
+       */
+      pfmerge = (...args) => new PfMergeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/ping
+       */
+      ping = (args) => new PingCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/psetex
+       */
+      psetex = (key, ttl, value) => new PSetEXCommand([key, ttl, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/psubscribe
+       */
+      psubscribe = (patterns) => {
+        const patternArray = Array.isArray(patterns) ? patterns : [patterns];
+        return new Subscriber(this.client, patternArray, true, this.opts);
+      };
+      /**
+       * @see https://redis.io/commands/pttl
+       */
+      pttl = (...args) => new PTtlCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/publish
+       */
+      publish = (...args) => new PublishCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/randomkey
+       */
+      randomkey = () => new RandomKeyCommand().exec(this.client);
+      /**
+       * @see https://redis.io/commands/rename
+       */
+      rename = (...args) => new RenameCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/renamenx
+       */
+      renamenx = (...args) => new RenameNXCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/rpop
+       */
+      rpop = (...args) => new RPopCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/rpush
+       */
+      rpush = (key, ...elements) => new RPushCommand([key, ...elements], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/rpushx
+       */
+      rpushx = (key, ...elements) => new RPushXCommand([key, ...elements], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sadd
+       */
+      sadd = (key, member, ...members) => new SAddCommand([key, member, ...members], this.opts).exec(this.client);
+      scan(cursor, opts) {
+        return new ScanCommand([cursor, opts], this.opts).exec(this.client);
+      }
+      /**
+       * @see https://redis.io/commands/scard
+       */
+      scard = (...args) => new SCardCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/script-exists
+       */
+      scriptExists = (...args) => new ScriptExistsCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/script-flush
+       */
+      scriptFlush = (...args) => new ScriptFlushCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/script-load
+       */
+      scriptLoad = (...args) => new ScriptLoadCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sdiff
+       */
+      sdiff = (...args) => new SDiffCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sdiffstore
+       */
+      sdiffstore = (...args) => new SDiffStoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/set
+       */
+      set = (key, value, opts) => new SetCommand([key, value, opts], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/setbit
+       */
+      setbit = (...args) => new SetBitCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/setex
+       */
+      setex = (key, ttl, value) => new SetExCommand([key, ttl, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/setnx
+       */
+      setnx = (key, value) => new SetNxCommand([key, value], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/setrange
+       */
+      setrange = (...args) => new SetRangeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sinter
+       */
+      sinter = (...args) => new SInterCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sintercard
+       */
+      sintercard = (...args) => new SInterCardCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sinterstore
+       */
+      sinterstore = (...args) => new SInterStoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sismember
+       */
+      sismember = (key, member) => new SIsMemberCommand([key, member], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/smismember
+       */
+      smismember = (key, members) => new SMIsMemberCommand([key, members], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/smembers
+       */
+      smembers = (...args) => new SMembersCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/smove
+       */
+      smove = (source, destination, member) => new SMoveCommand([source, destination, member], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/spop
+       */
+      spop = (...args) => new SPopCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/srandmember
+       */
+      srandmember = (...args) => new SRandMemberCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/srem
+       */
+      srem = (key, ...members) => new SRemCommand([key, ...members], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sscan
+       */
+      sscan = (...args) => new SScanCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/strlen
+       */
+      strlen = (...args) => new StrLenCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/subscribe
+       */
+      subscribe = (channels) => {
+        const channelArray = Array.isArray(channels) ? channels : [channels];
+        return new Subscriber(this.client, channelArray, false, this.opts);
+      };
+      /**
+       * @see https://redis.io/commands/sunion
+       */
+      sunion = (...args) => new SUnionCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/sunionstore
+       */
+      sunionstore = (...args) => new SUnionStoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/time
+       */
+      time = () => new TimeCommand().exec(this.client);
+      /**
+       * @see https://redis.io/commands/touch
+       */
+      touch = (...args) => new TouchCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/ttl
+       */
+      ttl = (...args) => new TtlCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/type
+       */
+      type = (...args) => new TypeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/unlink
+       */
+      unlink = (...args) => new UnlinkCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xadd
+       */
+      xadd = (...args) => new XAddCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xack
+       */
+      xack = (...args) => new XAckCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xackdel
+       */
+      xackdel = (...args) => new XAckDelCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xdel
+       */
+      xdel = (...args) => new XDelCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xdelex
+       */
+      xdelex = (...args) => new XDelExCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xgroup
+       */
+      xgroup = (...args) => new XGroupCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xread
+       */
+      xread = (...args) => new XReadCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xreadgroup
+       */
+      xreadgroup = (...args) => new XReadGroupCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xinfo
+       */
+      xinfo = (...args) => new XInfoCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xlen
+       */
+      xlen = (...args) => new XLenCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xpending
+       */
+      xpending = (...args) => new XPendingCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xclaim
+       */
+      xclaim = (...args) => new XClaimCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xautoclaim
+       */
+      xautoclaim = (...args) => new XAutoClaim(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xtrim
+       */
+      xtrim = (...args) => new XTrimCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xrange
+       */
+      xrange = (...args) => new XRangeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/xrevrange
+       */
+      xrevrange = (...args) => new XRevRangeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zadd
+       */
+      zadd = (...args) => {
+        if ("score" in args[1]) {
+          return new ZAddCommand([args[0], args[1], ...args.slice(2)], this.opts).exec(
+            this.client
+          );
+        }
+        return new ZAddCommand(
+          [args[0], args[1], ...args.slice(2)],
+          this.opts
+        ).exec(this.client);
+      };
+      /**
+       * @see https://redis.io/commands/zcard
+       */
+      zcard = (...args) => new ZCardCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zcount
+       */
+      zcount = (...args) => new ZCountCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zdiffstore
+       */
+      zdiffstore = (...args) => new ZDiffStoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zincrby
+       */
+      zincrby = (key, increment, member) => new ZIncrByCommand([key, increment, member], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zinterstore
+       */
+      zinterstore = (...args) => new ZInterStoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zlexcount
+       */
+      zlexcount = (...args) => new ZLexCountCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zmscore
+       */
+      zmscore = (...args) => new ZMScoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zpopmax
+       */
+      zpopmax = (...args) => new ZPopMaxCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zpopmin
+       */
+      zpopmin = (...args) => new ZPopMinCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zrange
+       */
+      zrange = (...args) => new ZRangeCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zrank
+       */
+      zrank = (key, member) => new ZRankCommand([key, member], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zrem
+       */
+      zrem = (key, ...members) => new ZRemCommand([key, ...members], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zremrangebylex
+       */
+      zremrangebylex = (...args) => new ZRemRangeByLexCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zremrangebyrank
+       */
+      zremrangebyrank = (...args) => new ZRemRangeByRankCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zremrangebyscore
+       */
+      zremrangebyscore = (...args) => new ZRemRangeByScoreCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zrevrank
+       */
+      zrevrank = (key, member) => new ZRevRankCommand([key, member], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zscan
+       */
+      zscan = (...args) => new ZScanCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zscore
+       */
+      zscore = (key, member) => new ZScoreCommand([key, member], this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zunion
+       */
+      zunion = (...args) => new ZUnionCommand(args, this.opts).exec(this.client);
+      /**
+       * @see https://redis.io/commands/zunionstore
+       */
+      zunionstore = (...args) => new ZUnionStoreCommand(args, this.opts).exec(this.client);
+    };
+    VERSION = "v1.38.0";
+  }
+});
+
+// ../../quant-macro-scanner/node_modules/@upstash/redis/nodejs.mjs
+var BUILD, TextFieldBuilder, NumericFieldBuilder, BoolFieldBuilder, DateFieldBuilder, KeywordFieldBuilder, FacetFieldBuilder, Redis2;
+var init_nodejs = __esm({
+  "../../quant-macro-scanner/node_modules/@upstash/redis/nodejs.mjs"() {
+    init_chunk_2X4SLXT7();
+    BUILD = /* @__PURE__ */ Symbol("build");
+    TextFieldBuilder = class _TextFieldBuilder {
+      _noTokenize;
+      _noStem;
+      _from;
+      constructor(noTokenize = { noTokenize: false }, noStem = { noStem: false }, from = { from: null }) {
+        this._noTokenize = noTokenize;
+        this._noStem = noStem;
+        this._from = from;
+      }
+      noTokenize() {
+        return new _TextFieldBuilder({ noTokenize: true }, this._noStem, this._from);
+      }
+      noStem() {
+        return new _TextFieldBuilder(this._noTokenize, { noStem: true }, this._from);
+      }
+      from(field) {
+        return new _TextFieldBuilder(this._noTokenize, this._noStem, { from: field });
+      }
+      [BUILD]() {
+        return {
+          type: "TEXT",
+          ...this._noTokenize.noTokenize ? { noTokenize: true } : {},
+          ...this._noStem.noStem ? { noStem: true } : {},
+          ...this._from.from ? { from: this._from.from } : {}
+        };
+      }
+    };
+    NumericFieldBuilder = class _NumericFieldBuilder {
+      type;
+      _from;
+      constructor(type, from = { from: null }) {
+        this.type = type;
+        this._from = from;
+      }
+      from(field) {
+        return new _NumericFieldBuilder(this.type, { from: field });
+      }
+      [BUILD]() {
+        return this._from.from ? {
+          type: this.type,
+          fast: true,
+          from: this._from.from
+        } : {
+          type: this.type,
+          fast: true
+        };
+      }
+    };
+    BoolFieldBuilder = class _BoolFieldBuilder {
+      _fast;
+      _from;
+      constructor(fast = { fast: false }, from = { from: null }) {
+        this._fast = fast;
+        this._from = from;
+      }
+      fast() {
+        return new _BoolFieldBuilder({ fast: true }, this._from);
+      }
+      from(field) {
+        return new _BoolFieldBuilder(this._fast, { from: field });
+      }
+      [BUILD]() {
+        const hasFast = this._fast.fast;
+        const hasFrom = Boolean(this._from.from);
+        if (hasFast && hasFrom) {
+          return {
+            type: "BOOL",
+            fast: true,
+            from: this._from.from
+          };
+        }
+        if (hasFast) {
+          return {
+            type: "BOOL",
+            fast: true
+          };
+        }
+        if (hasFrom) {
+          return {
+            type: "BOOL",
+            from: this._from.from
+          };
+        }
+        return { type: "BOOL" };
+      }
+    };
+    DateFieldBuilder = class _DateFieldBuilder {
+      _fast;
+      _from;
+      constructor(fast = { fast: false }, from = { from: null }) {
+        this._fast = fast;
+        this._from = from;
+      }
+      fast() {
+        return new _DateFieldBuilder({ fast: true }, this._from);
+      }
+      from(field) {
+        return new _DateFieldBuilder(this._fast, { from: field });
+      }
+      [BUILD]() {
+        const hasFast = this._fast.fast;
+        const hasFrom = Boolean(this._from.from);
+        if (hasFast && hasFrom) {
+          return {
+            type: "DATE",
+            fast: true,
+            from: this._from.from
+          };
+        }
+        if (hasFast) {
+          return {
+            type: "DATE",
+            fast: true
+          };
+        }
+        if (hasFrom) {
+          return {
+            type: "DATE",
+            from: this._from.from
+          };
+        }
+        return { type: "DATE" };
+      }
+    };
+    KeywordFieldBuilder = class {
+      [BUILD]() {
+        return { type: "KEYWORD" };
+      }
+    };
+    FacetFieldBuilder = class {
+      [BUILD]() {
+        return { type: "FACET" };
+      }
+    };
+    if (typeof atob === "undefined") {
+      global.atob = (b64) => Buffer.from(b64, "base64").toString("utf8");
+    }
+    Redis2 = class _Redis extends Redis {
+      /**
+       * Create a new redis client by providing a custom `Requester` implementation
+       *
+       * @example
+       * ```ts
+       *
+       * import { UpstashRequest, Requester, UpstashResponse, Redis } from "@upstash/redis"
+       *
+       *  const requester: Requester = {
+       *    request: <TResult>(req: UpstashRequest): Promise<UpstashResponse<TResult>> => {
+       *      // ...
+       *    }
+       *  }
+       *
+       * const redis = new Redis(requester)
+       * ```
+       */
+      constructor(configOrRequester) {
+        if ("request" in configOrRequester) {
+          super(configOrRequester);
+          return;
+        }
+        if (!configOrRequester.url) {
+          console.warn(
+            `[Upstash Redis] The 'url' property is missing or undefined in your Redis config.`
+          );
+        } else if (configOrRequester.url.startsWith(" ") || configOrRequester.url.endsWith(" ") || /\r|\n/.test(configOrRequester.url)) {
+          console.warn(
+            "[Upstash Redis] The redis url contains whitespace or newline, which can cause errors!"
+          );
+        }
+        if (!configOrRequester.token) {
+          console.warn(
+            `[Upstash Redis] The 'token' property is missing or undefined in your Redis config.`
+          );
+        } else if (configOrRequester.token.startsWith(" ") || configOrRequester.token.endsWith(" ") || /\r|\n/.test(configOrRequester.token)) {
+          console.warn(
+            "[Upstash Redis] The redis token contains whitespace or newline, which can cause errors!"
+          );
+        }
+        const client = new HttpClient({
+          baseUrl: configOrRequester.url,
+          retry: configOrRequester.retry,
+          headers: { authorization: `Bearer ${configOrRequester.token}` },
+          agent: configOrRequester.agent,
+          responseEncoding: configOrRequester.responseEncoding,
+          cache: configOrRequester.cache ?? "no-store",
+          signal: configOrRequester.signal,
+          keepAlive: configOrRequester.keepAlive,
+          readYourWrites: configOrRequester.readYourWrites
+        });
+        const safeEnv = typeof process === "object" && process && typeof process.env === "object" && process.env ? process.env : {};
+        super(client, {
+          automaticDeserialization: configOrRequester.automaticDeserialization,
+          enableTelemetry: configOrRequester.enableTelemetry ?? !safeEnv.UPSTASH_DISABLE_TELEMETRY,
+          latencyLogging: configOrRequester.latencyLogging,
+          enableAutoPipelining: configOrRequester.enableAutoPipelining
+        });
+        const nodeVersion = typeof process === "object" && process ? process.version : void 0;
+        this.addTelemetry({
+          runtime: (
+            // @ts-expect-error to silence compiler
+            typeof EdgeRuntime === "string" ? "edge-light" : nodeVersion ? `node@${nodeVersion}` : "unknown"
+          ),
+          platform: safeEnv.UPSTASH_CONSOLE ? "console" : safeEnv.VERCEL ? "vercel" : safeEnv.AWS_REGION ? "aws" : "unknown",
+          sdk: `@upstash/redis@${VERSION}`
+        });
+        if (this.enableAutoPipelining) {
+          return this.autoPipeline();
+        }
+      }
+      /**
+       * Create a new Upstash Redis instance from environment variables.
+       *
+       * Use this to automatically load connection secrets from your environment
+       * variables. For instance when using the Vercel integration.
+       *
+       * This tries to load connection details from your environment using `process.env`:
+       * - URL: `UPSTASH_REDIS_REST_URL` or fallback to `KV_REST_API_URL`
+       * - Token: `UPSTASH_REDIS_REST_TOKEN` or fallback to `KV_REST_API_TOKEN`
+       *
+       * The fallback variables provide compatibility with Vercel KV and other platforms
+       * that may use different naming conventions.
+       */
+      static fromEnv(config) {
+        if (typeof process !== "object" || !process || typeof process.env !== "object" || !process.env) {
+          throw new TypeError(
+            '[Upstash Redis] Unable to get environment variables, `process.env` is undefined. If you are deploying to cloudflare, please import from "@upstash/redis/cloudflare" instead'
+          );
+        }
+        const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+        if (!url) {
+          console.warn("[Upstash Redis] Unable to find environment variable: `UPSTASH_REDIS_REST_URL`");
+        }
+        const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+        if (!token) {
+          console.warn(
+            "[Upstash Redis] Unable to find environment variable: `UPSTASH_REDIS_REST_TOKEN`"
+          );
+        }
+        return new _Redis({ ...config, url, token });
+      }
+    };
+  }
+});
+
+// backend/qms-src/lib/read-model/query-cache.ts
+import { createHash, randomUUID } from "node:crypto";
+import { gunzipSync, gzipSync } from "node:zlib";
+function encodeValue(v) {
+  return JSON.stringify(v, function(k, val) {
+    const raw2 = this[k];
+    if (raw2 instanceof Date) return { [DATE_TAG]: Number.isNaN(raw2.getTime()) ? null : raw2.toISOString() };
+    if (typeof raw2 === "bigint") throw new Error("bigint");
+    if (typeof raw2 === "number" && !Number.isFinite(raw2)) throw new Error("non-finite");
+    if (raw2 instanceof Uint8Array) throw new Error("bytes");
+    return val;
+  });
+}
+function decodeValue(s) {
+  return JSON.parse(s, (_k, val) => {
+    if (val && typeof val === "object" && !Array.isArray(val) && DATE_TAG in val && Object.keys(val).length === 1) {
+      return val[DATE_TAG] === null ? /* @__PURE__ */ new Date(NaN) : new Date(val[DATE_TAG]);
+    }
+    return val;
+  });
+}
+function relationClosure(dmmf) {
+  const direct = /* @__PURE__ */ new Map();
+  for (const m of dmmf?.datamodel.models ?? []) {
+    direct.set(m.name, new Set(m.fields.filter((f) => f.kind === "object").map((f) => f.type)));
+  }
+  const out = /* @__PURE__ */ new Map();
+  for (const name2 of direct.keys()) {
+    const seen = /* @__PURE__ */ new Set([name2]);
+    const stack = [name2];
+    while (stack.length) for (const n of direct.get(stack.pop()) ?? []) if (!seen.has(n)) {
+      seen.add(n);
+      stack.push(n);
+    }
+    out.set(name2, [...seen].sort());
+  }
+  return out;
+}
+function createQueryCache({
+  kv,
+  dmmf,
+  now = Date.now,
+  runAfter = defaultAfter,
+  log = console,
+  releaseMs = 1500
+}) {
+  const deps = relationClosure(dmmf);
+  const depsOf = (model) => deps.get(model) ?? [model];
+  const stats = { l1Hits: 0, l2Hits: 0, misses: 0, bypassLocked: 0, skipped: 0, writes: 0, kvErrors: 0, kvCommands: 0 };
+  const l1 = /* @__PURE__ */ new Map();
+  let l1Bytes = 0;
+  const instance = randomUUID().slice(0, 8);
+  const held = /* @__PURE__ */ new Map();
+  const monthKey = () => `qc:cmds:${new Date(now() + 7 * 36e5).toISOString().slice(0, 7)}`;
+  let unflushed = 0;
+  let degradedUntil = 0;
+  let monthCount = 0;
+  function count(n) {
+    stats.kvCommands += n;
+    unflushed += n;
+    if (unflushed >= COUNT_FLUSH_EVERY && kv) {
+      const add = unflushed;
+      unflushed = 0;
+      const p = kv.pipeline();
+      if (p.incrby) {
+        p.incrby(monthKey(), add + 1);
+        p.expire(monthKey(), 40 * 24 * 3600);
+        p.exec().catch(() => {
+          unflushed += add;
+        });
+      }
+    }
+  }
+  const vKey = (m) => `qc:v:${m}`;
+  const lKey = (m) => `qc:l:${m}`;
+  const snapMemo = /* @__PURE__ */ new Map();
+  async function snapshot(models) {
+    if (!kv) return null;
+    const memoKey = models.join(",");
+    const memo = snapMemo.get(memoKey);
+    if (SNAPSHOT_MEMO_MS > 0 && memo && now() - memo.at < SNAPSHOT_MEMO_MS) return memo.snap;
+    const keys = [...models.flatMap((m) => [vKey(m), lKey(m)]), monthKey()];
+    try {
+      count(1);
+      const vals = await kv.mget(...keys);
+      monthCount = Number(vals[keys.length - 1] ?? 0) + unflushed;
+      if (monthCount >= KV_MONTH_LIMIT) degradedUntil = now() + 30 * 6e4;
+      let locked = false;
+      const parts = [];
+      for (let i = 0; i < models.length; i++) {
+        parts.push(`${models[i]}=${vals[2 * i] ?? 0}`);
+        if (Number(vals[2 * i + 1] ?? 0) > 0) locked = true;
+      }
+      const snap = { stamp: parts.join("|"), locked };
+      if (SNAPSHOT_MEMO_MS > 0) {
+        if (snapMemo.size > 500) snapMemo.clear();
+        snapMemo.set(memoKey, { at: now(), snap });
+      }
+      return snap;
+    } catch (e) {
+      stats.kvErrors += 1;
+      log.warn?.(`[query-cache] KV mget: ${e.message}`);
+      return null;
+    }
+  }
+  function l1Put(key, stamp, body) {
+    const old = l1.get(key);
+    if (old) {
+      l1Bytes -= old.body.length;
+      l1.delete(key);
+    }
+    l1.set(key, { stamp, body });
+    l1Bytes += body.length;
+    for (const [k, e] of l1) {
+      if (l1Bytes <= L1_MAX_BYTES) break;
+      l1.delete(k);
+      l1Bytes -= e.body.length;
+    }
+  }
+  async function read(models, keyParts, run, { cacheIf = () => true } = {}) {
+    if (!kv || now() < degradedUntil) return run();
+    let keyText;
+    try {
+      keyText = encodeValue(keyParts);
+    } catch {
+      stats.skipped += 1;
+      return run();
+    }
+    const key = `qc:e:${createHash("sha1").update(keyText).digest("hex")}`;
+    const snap = await snapshot([...models, RAW]);
+    if (!snap) return run();
+    if (snap.locked) {
+      stats.bypassLocked += 1;
+      return run();
+    }
+    const mem = l1.get(key);
+    if (mem && mem.stamp === snap.stamp) {
+      stats.l1Hits += 1;
+      return decodeValue(mem.body);
+    }
+    try {
+      count(1);
+      const hit = await kv.get(key);
+      if (hit && hit.s === snap.stamp) {
+        const body2 = hit.z ? gunzipSync(Buffer.from(hit.z, "base64")).toString("utf8") : String(hit.b);
+        l1Put(key, snap.stamp, body2);
+        stats.l2Hits += 1;
+        return decodeValue(body2);
+      }
+    } catch (e) {
+      stats.kvErrors += 1;
+      log.warn?.(`[query-cache] KV get: ${e.message}`);
+    }
+    stats.misses += 1;
+    const value = await run();
+    if (!cacheIf(value)) {
+      stats.skipped += 1;
+      return value;
+    }
+    let body;
+    try {
+      body = encodeValue(value);
+    } catch {
+      stats.skipped += 1;
+      return value;
+    }
+    l1Put(key, snap.stamp, body);
+    const entry = body.length > 4096 ? { s: snap.stamp, z: gzipSync(body).toString("base64") } : { s: snap.stamp, b: body };
+    if ((entry.z ?? entry.b ?? "").length <= MAX_L2_BYTES) {
+      try {
+        count(1);
+        await kv.set(key, entry, { ex: ENTRY_TTL_SEC });
+      } catch (e) {
+        stats.kvErrors += 1;
+        log.warn?.(`[query-cache] KV set: ${e.message}`);
+      }
+    } else stats.skipped += 1;
+    return value;
+  }
+  async function pipe(fill) {
+    if (!kv) return;
+    const p = kv.pipeline();
+    const n = fill(p);
+    count(n);
+    await p.exec();
+  }
+  async function beginWrite(models) {
+    if (!kv) return;
+    snapMemo.clear();
+    const t = now();
+    const need = models.filter((m) => {
+      const h = held.get(m);
+      return !h || t - h.refreshedAt > REFRESH_MS;
+    });
+    for (const m of models) {
+      const h = held.get(m);
+      if (h) {
+        h.writers += 1;
+        if (h.releaseTimer) {
+          clearTimeout(h.releaseTimer);
+          h.releaseTimer = null;
+          h.done?.();
+          h.done = null;
+        }
+      }
+    }
+    if (!need.length) return;
+    try {
+      await pipe((p) => {
+        let n = 0;
+        for (const m of need) {
+          const fresh = !held.has(m);
+          p.incr(vKey(m));
+          n++;
+          if (fresh) {
+            p.incr(lKey(m));
+            n++;
+          }
+          p.expire(lKey(m), LOCK_TTL_SEC);
+          n++;
+        }
+        return n;
+      });
+      for (const m of need) {
+        const h = held.get(m);
+        if (h) h.refreshedAt = t;
+        else held.set(m, { writers: 1, refreshedAt: t, releaseTimer: null, done: null });
+      }
+      stats.writes += 1;
+    } catch (e) {
+      stats.kvErrors += 1;
+      log.warn?.(`[query-cache] KV beginWrite: ${e.message}`);
+      throw e;
+    }
+  }
+  function endWrite(models) {
+    if (!kv) return;
+    for (const m of models) {
+      const h = held.get(m);
+      if (!h) continue;
+      h.writers = Math.max(0, h.writers - 1);
+      if (h.writers > 0) continue;
+      const released = new Promise((resolve) => {
+        h.done = resolve;
+        h.releaseTimer = setTimeout(() => {
+          if (held.get(m) !== h || h.writers > 0) return resolve();
+          held.delete(m);
+          snapMemo.clear();
+          pipe((p) => {
+            p.incr(vKey(m));
+            p.decr(lKey(m));
+            return 2;
+          }).catch((e) => {
+            stats.kvErrors += 1;
+            log.warn?.(`[query-cache] KV release ${m}: ${e.message}`);
+          }).finally(resolve);
+        }, releaseMs);
+      });
+      if (!runAfter(released)) {
+        if (h.releaseTimer) clearTimeout(h.releaseTimer);
+        held.delete(m);
+        void pipe((p) => {
+          p.incr(vKey(m));
+          p.decr(lKey(m));
+          return 2;
+        }).catch(() => {
+        }).finally(() => h.done?.());
+      }
+    }
+  }
+  async function write(models, run) {
+    if (!kv) return run();
+    try {
+      await beginWrite(models);
+    } catch {
+      try {
+        return await run();
+      } finally {
+        void pipe((p) => {
+          p.incr(vKey(RAW));
+          return 1;
+        }).catch(() => {
+        });
+      }
+    }
+    try {
+      return await run();
+    } finally {
+      endWrite(models);
+    }
+  }
+  return {
+    read,
+    write,
+    depsOf,
+    RAW,
+    ANY,
+    instance,
+    stats: () => ({ ...stats, kvMonthCommands: monthCount, kvMonthLimit: KV_MONTH_LIMIT, degraded: now() < degradedUntil, l1Entries: l1.size, l1Mb: Math.round(l1Bytes / 1048576 * 10) / 10, heldLocks: [...held.keys()] }),
+    /** Vô hiệu hoá toàn bộ đệm (sau khi sửa Neon từ ngoài ứng dụng). */
+    async invalidateAll() {
+      await pipe((p) => {
+        p.incr(vKey(RAW));
+        p.incr(vKey(ANY));
+        return 2;
+      });
+      l1.clear();
+      l1Bytes = 0;
+      snapMemo.clear();
+    }
+  };
+}
+function defaultAfter(p) {
+  try {
+    after(() => p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function kvFromEnv() {
+  if (String(process.env.QUERY_CACHE ?? "on").toLowerCase() === "off") return null;
+  const url = process.env.KV_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN;
+  return url && token ? new Redis2({ url, token, automaticDeserialization: true }) : null;
+}
+var READ_OPS, WRITE_OPS, ENTRY_TTL_SEC, LOCK_TTL_SEC, REFRESH_MS, MAX_L2_BYTES, L1_MAX_BYTES, SNAPSHOT_MEMO_MS, RAW, KV_MONTH_LIMIT, COUNT_FLUSH_EVERY, ANY, DATE_TAG;
+var init_query_cache = __esm({
+  "backend/qms-src/lib/read-model/query-cache.ts"() {
+    "use strict";
+    init_nodejs();
+    init_next_server();
+    READ_OPS = /* @__PURE__ */ new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);
+    WRITE_OPS = /* @__PURE__ */ new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
+    ENTRY_TTL_SEC = 3 * 24 * 3600;
+    LOCK_TTL_SEC = 600;
+    REFRESH_MS = 6e4;
+    MAX_L2_BYTES = 9e5;
+    L1_MAX_BYTES = 48 * 1024 * 1024;
+    SNAPSHOT_MEMO_MS = Number(process.env.QUERY_CACHE_SNAPSHOT_MS) || 0;
+    RAW = "$raw";
+    KV_MONTH_LIMIT = Number(process.env.QUERY_CACHE_KV_MONTH_LIMIT) || 45e4;
+    COUNT_FLUSH_EVERY = 100;
+    ANY = "$any";
+    DATE_TAG = "__qcDate";
+  }
+});
+
+// backend/qms-src/lib/read-model/prisma-extension.ts
+function queryCacheExtension(qc) {
+  return import_client.Prisma.defineExtension({
+    name: "query-cache",
+    query: {
+      $allModels: {
+        async $allOperations({ model, operation, args, query }) {
+          if (READ_OPS.has(operation)) return qc.read(qc.depsOf(model), { m: model, o: operation, a: args }, () => query(args));
+          if (WRITE_OPS.has(operation)) return qc.write([...qc.depsOf(model), qc.ANY], () => query(args));
+          return query(args);
+        }
+      },
+      async $queryRaw({ args, query }) {
+        return qc.read([qc.ANY], { raw: rawKey(args) }, () => query(args));
+      },
+      async $queryRawUnsafe({ args, query }) {
+        return qc.read([qc.ANY], { rawu: rawKey(args) }, () => query(args));
+      },
+      async $executeRaw({ args, query }) {
+        if (DDL_IDEMPOTENT.test(rawText(args))) return query(args);
+        return qc.write([qc.RAW, qc.ANY], () => query(args));
+      },
+      async $executeRawUnsafe({ args, query }) {
+        if (DDL_IDEMPOTENT.test(rawText(args))) return query(args);
+        return qc.write([qc.RAW, qc.ANY], () => query(args));
+      }
+    }
+  });
+}
+var import_client, DDL_IDEMPOTENT, rawKey, rawText;
+var init_prisma_extension = __esm({
+  "backend/qms-src/lib/read-model/prisma-extension.ts"() {
+    "use strict";
+    import_client = __toESM(require_client2(), 1);
+    init_query_cache();
+    DDL_IDEMPOTENT = /^\s*CREATE\s+(UNIQUE\s+)?(TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\b/i;
+    rawKey = (args) => {
+      const a = args;
+      return Array.isArray(a) ? a : { s: a.strings ?? a.sql, v: a.values };
+    };
+    rawText = (args) => {
+      const a = args;
+      if (Array.isArray(a)) return String(a[0] ?? "");
+      const o = a;
+      return o.sql ?? o.strings?.join("?") ?? "";
+    };
+  }
+});
+
+// ../../quant-macro-scanner/node_modules/@prisma/debug/dist/index.mjs
+function init(x, y) {
+  let rgx = new RegExp(`\\x1b\\[${y}m`, "g");
+  let open = `\x1B[${x}m`, close = `\x1B[${y}m`;
+  return function(txt) {
+    if (!$.enabled || txt == null) return txt;
+    return open + (!!~("" + txt).indexOf(close) ? txt.replace(rgx, close + open) : txt) + close;
+  };
+}
+function debugCreate(namespace) {
+  const instanceProps = {
+    color: COLORS[lastColor++ % COLORS.length],
+    enabled: topProps.enabled(namespace),
+    namespace,
+    log: topProps.log,
+    extend: () => {
+    }
+    // not implemented
+  };
+  const debugCall = (...args) => {
+    const { enabled, namespace: namespace2, color, log } = instanceProps;
+    if (args.length !== 0) {
+      argsHistory.push([namespace2, ...args]);
+    }
+    if (argsHistory.length > MAX_ARGS_HISTORY) {
+      argsHistory.shift();
+    }
+    if (topProps.enabled(namespace2) || enabled) {
+      const stringArgs = args.map((arg) => {
+        if (typeof arg === "string") {
+          return arg;
+        }
+        return safeStringify(arg);
+      });
+      const ms = `+${Date.now() - lastTimestamp}ms`;
+      lastTimestamp = Date.now();
+      if (globalThis.DEBUG_COLORS) {
+        log(colors_exports[color](bold(namespace2)), ...stringArgs, colors_exports[color](ms));
+      } else {
+        log(namespace2, ...stringArgs, ms);
+      }
+    }
+  };
+  return new Proxy(debugCall, {
+    get: (_, prop) => instanceProps[prop],
+    set: (_, prop, value) => instanceProps[prop] = value
+  });
+}
+function safeStringify(value, indent = 2) {
+  const cache3 = /* @__PURE__ */ new Set();
+  return JSON.stringify(
+    value,
+    (key, value2) => {
+      if (typeof value2 === "object" && value2 !== null) {
+        if (cache3.has(value2)) {
+          return `[Circular *]`;
+        }
+        cache3.add(value2);
+      } else if (typeof value2 === "bigint") {
+        return value2.toString();
+      }
+      return value2;
+    },
+    indent
+  );
+}
+var __defProp3, __export3, colors_exports, FORCE_COLOR, NODE_DISABLE_COLORS, NO_COLOR, TERM, isTTY, $, reset, bold, dim, italic, underline, inverse, hidden, strikethrough, black, red, green, yellow, blue, magenta, cyan, white, gray, grey, bgBlack, bgRed, bgGreen, bgYellow, bgBlue, bgMagenta, bgCyan, bgWhite, MAX_ARGS_HISTORY, COLORS, argsHistory, lastTimestamp, lastColor, processEnv, topProps, Debug2;
+var init_dist = __esm({
+  "../../quant-macro-scanner/node_modules/@prisma/debug/dist/index.mjs"() {
+    __defProp3 = Object.defineProperty;
+    __export3 = (target, all) => {
+      for (var name2 in all)
+        __defProp3(target, name2, { get: all[name2], enumerable: true });
+    };
+    colors_exports = {};
+    __export3(colors_exports, {
+      $: () => $,
+      bgBlack: () => bgBlack,
+      bgBlue: () => bgBlue,
+      bgCyan: () => bgCyan,
+      bgGreen: () => bgGreen,
+      bgMagenta: () => bgMagenta,
+      bgRed: () => bgRed,
+      bgWhite: () => bgWhite,
+      bgYellow: () => bgYellow,
+      black: () => black,
+      blue: () => blue,
+      bold: () => bold,
+      cyan: () => cyan,
+      dim: () => dim,
+      gray: () => gray,
+      green: () => green,
+      grey: () => grey,
+      hidden: () => hidden,
+      inverse: () => inverse,
+      italic: () => italic,
+      magenta: () => magenta,
+      red: () => red,
+      reset: () => reset,
+      strikethrough: () => strikethrough,
+      underline: () => underline,
+      white: () => white,
+      yellow: () => yellow
+    });
+    isTTY = true;
+    if (typeof process !== "undefined") {
+      ({ FORCE_COLOR, NODE_DISABLE_COLORS, NO_COLOR, TERM } = process.env || {});
+      isTTY = process.stdout && process.stdout.isTTY;
+    }
+    $ = {
+      enabled: !NODE_DISABLE_COLORS && NO_COLOR == null && TERM !== "dumb" && (FORCE_COLOR != null && FORCE_COLOR !== "0" || isTTY)
+    };
+    reset = init(0, 0);
+    bold = init(1, 22);
+    dim = init(2, 22);
+    italic = init(3, 23);
+    underline = init(4, 24);
+    inverse = init(7, 27);
+    hidden = init(8, 28);
+    strikethrough = init(9, 29);
+    black = init(30, 39);
+    red = init(31, 39);
+    green = init(32, 39);
+    yellow = init(33, 39);
+    blue = init(34, 39);
+    magenta = init(35, 39);
+    cyan = init(36, 39);
+    white = init(37, 39);
+    gray = init(90, 39);
+    grey = init(90, 39);
+    bgBlack = init(40, 49);
+    bgRed = init(41, 49);
+    bgGreen = init(42, 49);
+    bgYellow = init(43, 49);
+    bgBlue = init(44, 49);
+    bgMagenta = init(45, 49);
+    bgCyan = init(46, 49);
+    bgWhite = init(47, 49);
+    MAX_ARGS_HISTORY = 100;
+    COLORS = ["green", "yellow", "blue", "magenta", "cyan", "red"];
+    argsHistory = [];
+    lastTimestamp = Date.now();
+    lastColor = 0;
+    processEnv = typeof process !== "undefined" ? process.env : {};
+    globalThis.DEBUG ??= processEnv.DEBUG ?? "";
+    globalThis.DEBUG_COLORS ??= processEnv.DEBUG_COLORS ? processEnv.DEBUG_COLORS === "true" : true;
+    topProps = {
+      enable(namespace) {
+        if (typeof namespace === "string") {
+          globalThis.DEBUG = namespace;
+        }
+      },
+      disable() {
+        const prev = globalThis.DEBUG;
+        globalThis.DEBUG = "";
+        return prev;
+      },
+      // this is the core logic to check if logging should happen or not
+      enabled(namespace) {
+        const listenedNamespaces = globalThis.DEBUG.split(",").map((s) => {
+          return s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+        });
+        const isListened = listenedNamespaces.some((listenedNamespace) => {
+          if (listenedNamespace === "" || listenedNamespace[0] === "-") return false;
+          return namespace.match(RegExp(listenedNamespace.split("*").join(".*") + "$"));
+        });
+        const isExcluded = listenedNamespaces.some((listenedNamespace) => {
+          if (listenedNamespace === "" || listenedNamespace[0] !== "-") return false;
+          return namespace.match(RegExp(listenedNamespace.slice(1).split("*").join(".*") + "$"));
+        });
+        return isListened && !isExcluded;
+      },
+      log: (...args) => {
+        const [namespace, format, ...rest] = args;
+        const logWithFormatting = console.warn ?? console.log;
+        logWithFormatting(`${namespace} ${format}`, ...rest);
+      },
+      formatters: {}
+      // not implemented
+    };
+    Debug2 = new Proxy(debugCreate, {
+      get: (_, prop) => topProps[prop],
+      set: (_, prop, value) => topProps[prop] = value
+    });
+  }
+});
+
+// ../../quant-macro-scanner/node_modules/@prisma/driver-adapter-utils/dist/index.mjs
+var DriverAdapterError, debug, ColumnTypeEnum, mockAdapterErrors;
+var init_dist2 = __esm({
+  "../../quant-macro-scanner/node_modules/@prisma/driver-adapter-utils/dist/index.mjs"() {
+    init_dist();
+    DriverAdapterError = class extends Error {
+      name = "DriverAdapterError";
+      cause;
+      constructor(payload) {
+        super(typeof payload["message"] === "string" ? payload["message"] : payload.kind);
+        this.cause = payload;
+      }
+    };
+    debug = Debug2("driver-adapter-utils");
+    ColumnTypeEnum = {
+      // Scalars
+      Int32: 0,
+      Int64: 1,
+      Float: 2,
+      Double: 3,
+      Numeric: 4,
+      Boolean: 5,
+      Character: 6,
+      Text: 7,
+      Date: 8,
+      Time: 9,
+      DateTime: 10,
+      Json: 11,
+      Enum: 12,
+      Bytes: 13,
+      Set: 14,
+      Uuid: 15,
+      // Arrays
+      Int32Array: 64,
+      Int64Array: 65,
+      FloatArray: 66,
+      DoubleArray: 67,
+      NumericArray: 68,
+      BooleanArray: 69,
+      CharacterArray: 70,
+      TextArray: 71,
+      DateArray: 72,
+      TimeArray: 73,
+      DateTimeArray: 74,
+      JsonArray: 75,
+      EnumArray: 76,
+      BytesArray: 77,
+      UuidArray: 78,
+      // Custom
+      UnknownNumber: 128
+    };
+    mockAdapterErrors = {
+      queryRaw: new Error("Not implemented: queryRaw"),
+      executeRaw: new Error("Not implemented: executeRaw"),
+      startTransaction: new Error("Not implemented: startTransaction"),
+      executeScript: new Error("Not implemented: executeScript"),
+      dispose: new Error("Not implemented: dispose")
+    };
+  }
+});
+
 // ../../quant-macro-scanner/node_modules/pg-types/node_modules/postgres-array/index.js
 var require_postgres_array = __commonJS({
   "../../quant-macro-scanner/node_modules/pg-types/node_modules/postgres-array/index.js"(exports) {
@@ -9973,7 +15916,7 @@ var require_pg_int8 = __commonJS({
       var carry;
       var t;
       var digits;
-      var pad;
+      var pad2;
       var l;
       var i;
       {
@@ -9985,12 +15928,12 @@ var require_pg_int8 = __commonJS({
         if (low === 0 && high === 0) {
           return sign + digits + result;
         }
-        pad = "";
+        pad2 = "";
         l = 6 - digits.length;
         for (i = 0; i < l; i++) {
-          pad += "0";
+          pad2 += "0";
         }
-        result = pad + digits + result;
+        result = pad2 + digits + result;
       }
       {
         carry = high % BASE2;
@@ -10001,12 +15944,12 @@ var require_pg_int8 = __commonJS({
         if (low === 0 && high === 0) {
           return sign + digits + result;
         }
-        pad = "";
+        pad2 = "";
         l = 6 - digits.length;
         for (i = 0; i < l; i++) {
-          pad += "0";
+          pad2 += "0";
         }
-        result = pad + digits + result;
+        result = pad2 + digits + result;
       }
       {
         carry = high % BASE2;
@@ -10017,12 +15960,12 @@ var require_pg_int8 = __commonJS({
         if (low === 0 && high === 0) {
           return sign + digits + result;
         }
-        pad = "";
+        pad2 = "";
         l = 6 - digits.length;
         for (i = 0; i < l; i++) {
-          pad += "0";
+          pad2 += "0";
         }
-        result = pad + digits + result;
+        result = pad2 + digits + result;
       }
       {
         carry = high % BASE2;
@@ -14556,6 +20499,26 @@ var require_lib2 = __commonJS({
   }
 });
 
+// ../../quant-macro-scanner/node_modules/pg/esm/index.mjs
+var import_lib, Client, Pool, Connection, types, Query, DatabaseError, escapeIdentifier, escapeLiteral, Result, TypeOverrides, defaults, esm_default;
+var init_esm = __esm({
+  "../../quant-macro-scanner/node_modules/pg/esm/index.mjs"() {
+    import_lib = __toESM(require_lib2(), 1);
+    Client = import_lib.default.Client;
+    Pool = import_lib.default.Pool;
+    Connection = import_lib.default.Connection;
+    types = import_lib.default.types;
+    Query = import_lib.default.Query;
+    DatabaseError = import_lib.default.DatabaseError;
+    escapeIdentifier = import_lib.default.escapeIdentifier;
+    escapeLiteral = import_lib.default.escapeLiteral;
+    Result = import_lib.default.Result;
+    TypeOverrides = import_lib.default.TypeOverrides;
+    defaults = import_lib.default.defaults;
+    esm_default = import_lib.default;
+  }
+});
+
 // ../../quant-macro-scanner/node_modules/postgres-array/index.js
 var require_postgres_array2 = __commonJS({
   "../../quant-macro-scanner/node_modules/postgres-array/index.js"(exports) {
@@ -14651,6071 +20614,7 @@ var require_postgres_array2 = __commonJS({
   }
 });
 
-// backend/qms-src/_shim/next-server.js
-var NextResponse = class _NextResponse extends Response {
-  static json(body, init2) {
-    return Object.setPrototypeOf(Response.json(body, init2), _NextResponse.prototype);
-  }
-  static redirect(url, status = 307) {
-    return Object.setPrototypeOf(Response.redirect(String(url), status), _NextResponse.prototype);
-  }
-  static next() {
-    return new _NextResponse(null, { status: 200 });
-  }
-};
-function after() {
-  throw new Error("after() kh\xF4ng c\xF3 ngo\xE0i Next.js");
-}
-
-// backend/qms-src/lib/prisma.ts
-var import_client2 = __toESM(require_client2());
-
-// backend/qms-src/lib/read-model/query-cache.ts
-import { createHash, randomUUID } from "node:crypto";
-import { gunzipSync, gzipSync } from "node:zlib";
-
-// ../../quant-macro-scanner/node_modules/uncrypto/dist/crypto.node.mjs
-import nodeCrypto from "node:crypto";
-var subtle = nodeCrypto.webcrypto?.subtle || {};
-
-// ../../quant-macro-scanner/node_modules/@upstash/redis/chunk-2X4SLXT7.mjs
-var __defProp2 = Object.defineProperty;
-var __export = (target, all) => {
-  for (var name2 in all)
-    __defProp2(target, name2, { get: all[name2], enumerable: true });
-};
-var error_exports = {};
-__export(error_exports, {
-  UpstashError: () => UpstashError,
-  UpstashJSONParseError: () => UpstashJSONParseError,
-  UrlError: () => UrlError
-});
-var UpstashError = class extends Error {
-  constructor(message, options) {
-    super(message, options);
-    this.name = "UpstashError";
-  }
-};
-var UrlError = class extends Error {
-  constructor(url) {
-    super(
-      `Upstash Redis client was passed an invalid URL. You should pass a URL starting with https. Received: "${url}". `
-    );
-    this.name = "UrlError";
-  }
-};
-var UpstashJSONParseError = class extends UpstashError {
-  constructor(body, options) {
-    const truncatedBody = body.length > 200 ? body.slice(0, 200) + "..." : body;
-    super(`Unable to parse response body: ${truncatedBody}`, options);
-    this.name = "UpstashJSONParseError";
-  }
-};
-function parseRecursive(obj) {
-  const parsed = Array.isArray(obj) ? obj.map((o) => {
-    try {
-      return parseRecursive(o);
-    } catch {
-      return o;
-    }
-  }) : JSON.parse(obj);
-  if (typeof parsed === "number" && parsed.toString() !== obj) {
-    return obj;
-  }
-  return parsed;
-}
-function parseResponse(result) {
-  try {
-    return parseRecursive(result);
-  } catch {
-    return result;
-  }
-}
-function deserializeScanResponse(result) {
-  return [result[0], ...parseResponse(result.slice(1))];
-}
-function deserializeScanWithTypesResponse(result) {
-  const [cursor, keys] = result;
-  const parsedKeys = [];
-  for (let i = 0; i < keys.length; i += 2) {
-    parsedKeys.push({ key: keys[i], type: keys[i + 1] });
-  }
-  return [cursor, parsedKeys];
-}
-function mergeHeaders(...headers) {
-  const merged = {};
-  for (const header of headers) {
-    if (!header) continue;
-    for (const [key, value] of Object.entries(header)) {
-      if (value !== void 0 && value !== null) {
-        merged[key] = value;
-      }
-    }
-  }
-  return merged;
-}
-function kvArrayToObject(v) {
-  if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
-  if (!Array.isArray(v)) return {};
-  const obj = {};
-  for (let i = 0; i < v.length; i += 2) {
-    if (typeof v[i] === "string") obj[v[i]] = v[i + 1];
-  }
-  return obj;
-}
-var MAX_BUFFER_SIZE = 1024 * 1024;
-var HttpClient = class {
-  baseUrl;
-  headers;
-  options;
-  readYourWrites;
-  upstashSyncToken = "";
-  hasCredentials;
-  retry;
-  constructor(config) {
-    this.options = {
-      backend: config.options?.backend,
-      agent: config.agent,
-      responseEncoding: config.responseEncoding ?? "base64",
-      // default to base64
-      cache: config.cache,
-      signal: config.signal,
-      keepAlive: config.keepAlive ?? true
-    };
-    this.upstashSyncToken = "";
-    this.readYourWrites = config.readYourWrites ?? true;
-    this.baseUrl = (config.baseUrl || "").replace(/\/$/, "");
-    const urlRegex = /^https?:\/\/[^\s#$./?].\S*$/;
-    if (this.baseUrl && !urlRegex.test(this.baseUrl)) {
-      throw new UrlError(this.baseUrl);
-    }
-    this.headers = {
-      "Content-Type": "application/json",
-      ...config.headers
-    };
-    this.hasCredentials = Boolean(this.baseUrl && this.headers.authorization.split(" ")[1]);
-    if (this.options.responseEncoding === "base64") {
-      this.headers["Upstash-Encoding"] = "base64";
-    }
-    this.retry = typeof config.retry === "boolean" && !config.retry ? {
-      attempts: 1,
-      backoff: () => 0
-    } : {
-      attempts: config.retry?.retries ?? 5,
-      backoff: config.retry?.backoff ?? ((retryCount) => Math.exp(retryCount) * 50)
-    };
-  }
-  mergeTelemetry(telemetry) {
-    this.headers = merge(this.headers, "Upstash-Telemetry-Runtime", telemetry.runtime);
-    this.headers = merge(this.headers, "Upstash-Telemetry-Platform", telemetry.platform);
-    this.headers = merge(this.headers, "Upstash-Telemetry-Sdk", telemetry.sdk);
-  }
-  async request(req) {
-    const requestHeaders = mergeHeaders(this.headers, req.headers ?? {});
-    const requestUrl = [this.baseUrl, ...req.path ?? []].join("/");
-    const isEventStream = requestHeaders.Accept === "text/event-stream";
-    const signal = req.signal ?? this.options.signal;
-    const isSignalFunction = typeof signal === "function";
-    const requestOptions = {
-      cache: this.options.cache,
-      method: "POST",
-      headers: requestHeaders,
-      body: JSON.stringify(req.body),
-      keepalive: this.options.keepAlive,
-      agent: this.options.agent,
-      signal: isSignalFunction ? signal() : signal,
-      /**
-       * Fastly specific
-       */
-      backend: this.options.backend
-    };
-    if (!this.hasCredentials) {
-      console.warn(
-        "[Upstash Redis] Redis client was initialized without url or token. Failed to execute command."
-      );
-    }
-    if (this.readYourWrites) {
-      const newHeader = this.upstashSyncToken;
-      this.headers["upstash-sync-token"] = newHeader;
-    }
-    let res = null;
-    let error = null;
-    for (let i = 0; i <= this.retry.attempts; i++) {
-      try {
-        res = await fetch(requestUrl, requestOptions);
-        break;
-      } catch (error_) {
-        if (requestOptions.signal?.aborted && isSignalFunction) {
-          throw error_;
-        } else if (requestOptions.signal?.aborted) {
-          const myBlob = new Blob([
-            JSON.stringify({ result: requestOptions.signal.reason ?? "Aborted" })
-          ]);
-          const myOptions = {
-            status: 200,
-            statusText: requestOptions.signal.reason ?? "Aborted"
-          };
-          res = new Response(myBlob, myOptions);
-          break;
-        }
-        error = error_;
-        if (i < this.retry.attempts) {
-          await new Promise((r) => setTimeout(r, this.retry.backoff(i)));
-        }
-      }
-    }
-    if (!res) {
-      throw error ?? new Error("Exhausted all retries");
-    }
-    if (!res.ok) {
-      let body2;
-      const rawBody2 = await res.text();
-      try {
-        body2 = JSON.parse(rawBody2);
-      } catch (error2) {
-        throw new UpstashJSONParseError(rawBody2, { cause: error2 });
-      }
-      throw new UpstashError(`${body2.error}, command was: ${JSON.stringify(req.body)}`);
-    }
-    if (this.readYourWrites) {
-      const headers = res.headers;
-      this.upstashSyncToken = headers.get("upstash-sync-token") ?? "";
-    }
-    if (isEventStream && req && req.onMessage && res.body) {
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      (async () => {
-        try {
-          let buffer = "";
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split("\n");
-            buffer = lines.pop() || "";
-            if (buffer.length > MAX_BUFFER_SIZE) {
-              throw new Error("Buffer size exceeded (1MB)");
-            }
-            for (const line of lines) {
-              if (line.startsWith("data: ")) {
-                const data = line.slice(6);
-                req.onMessage?.(data);
-              }
-            }
-          }
-        } catch (error2) {
-          if (error2 instanceof Error && error2.name === "AbortError") {
-          } else {
-            console.error("Stream reading error:", error2);
-          }
-        } finally {
-          try {
-            await reader.cancel();
-          } catch {
-          }
-        }
-      })();
-      return { result: 1 };
-    }
-    let body;
-    const rawBody = await res.text();
-    try {
-      body = JSON.parse(rawBody);
-    } catch (error2) {
-      throw new UpstashJSONParseError(rawBody, { cause: error2 });
-    }
-    if (this.readYourWrites) {
-      const headers = res.headers;
-      this.upstashSyncToken = headers.get("upstash-sync-token") ?? "";
-    }
-    if (this.options.responseEncoding === "base64") {
-      if (Array.isArray(body)) {
-        return body.map(({ result: result2, error: error2 }) => ({
-          result: decode(result2),
-          error: error2
-        }));
-      }
-      const result = decode(body.result);
-      return { result, error: body.error };
-    }
-    return body;
-  }
-};
-function base64decode(b64) {
-  let dec = "";
-  try {
-    const binString = atob(b64);
-    const size = binString.length;
-    const bytes = new Uint8Array(size);
-    for (let i = 0; i < size; i++) {
-      bytes[i] = binString.charCodeAt(i);
-    }
-    dec = new TextDecoder().decode(bytes);
-  } catch {
-    dec = b64;
-  }
-  return dec;
-}
-function decode(raw2) {
-  let result = void 0;
-  switch (typeof raw2) {
-    case "undefined": {
-      return raw2;
-    }
-    case "number": {
-      result = raw2;
-      break;
-    }
-    case "object": {
-      if (Array.isArray(raw2)) {
-        result = raw2.map(
-          (v) => typeof v === "string" ? base64decode(v) : Array.isArray(v) ? v.map((element) => decode(element)) : v
-        );
-      } else {
-        result = null;
-      }
-      break;
-    }
-    case "string": {
-      result = raw2 === "OK" ? "OK" : base64decode(raw2);
-      break;
-    }
-    default: {
-      break;
-    }
-  }
-  return result;
-}
-function merge(obj, key, value) {
-  if (!value) {
-    return obj;
-  }
-  obj[key] = obj[key] ? [obj[key], value].join(",") : value;
-  return obj;
-}
-var defaultSerializer = (c) => {
-  switch (typeof c) {
-    case "string":
-    case "number":
-    case "boolean": {
-      return c;
-    }
-    default: {
-      return JSON.stringify(c);
-    }
-  }
-};
-var Command = class {
-  command;
-  serialize;
-  deserialize;
-  headers;
-  path;
-  onMessage;
-  isStreaming;
-  signal;
-  /**
-   * Create a new command instance.
-   *
-   * You can define a custom `deserialize` function. By default we try to deserialize as json.
-   */
-  constructor(command, opts) {
-    this.serialize = defaultSerializer;
-    this.deserialize = opts?.automaticDeserialization === void 0 || opts.automaticDeserialization ? opts?.deserialize ?? parseResponse : (x) => x;
-    this.command = command.map((c) => this.serialize(c));
-    this.headers = opts?.headers;
-    this.path = opts?.path;
-    this.onMessage = opts?.streamOptions?.onMessage;
-    this.isStreaming = opts?.streamOptions?.isStreaming ?? false;
-    this.signal = opts?.streamOptions?.signal;
-    if (opts?.latencyLogging) {
-      const originalExec = this.exec.bind(this);
-      this.exec = async (client) => {
-        const start = performance.now();
-        const result = await originalExec(client);
-        const end = performance.now();
-        const loggerResult = (end - start).toFixed(2);
-        console.log(
-          `Latency for \x1B[38;2;19;185;39m${this.command[0].toString().toUpperCase()}\x1B[0m: \x1B[38;2;0;255;255m${loggerResult} ms\x1B[0m`
-        );
-        return result;
-      };
-    }
-  }
-  /**
-   * Execute the command using a client.
-   */
-  async exec(client) {
-    const { result, error } = await client.request({
-      body: this.command,
-      path: this.path,
-      upstashSyncToken: client.upstashSyncToken,
-      headers: this.headers,
-      onMessage: this.onMessage,
-      isStreaming: this.isStreaming,
-      signal: this.signal
-    });
-    if (error) {
-      throw new UpstashError(error);
-    }
-    if (result === void 0) {
-      throw new TypeError("Request did not return a result");
-    }
-    return this.deserialize(result);
-  }
-};
-var ExecCommand = class extends Command {
-  constructor(cmd, opts) {
-    const normalizedCmd = cmd.map((arg) => typeof arg === "string" ? arg : String(arg));
-    super(normalizedCmd, opts);
-  }
-};
-var FIELD_TYPES = [
-  "TEXT",
-  "U64",
-  "I64",
-  "F64",
-  "BOOL",
-  "DATE",
-  "KEYWORD",
-  "FACET"
-];
-function isFieldType(value) {
-  return typeof value === "string" && FIELD_TYPES.includes(value);
-}
-function isDetailedField(value) {
-  return typeof value === "object" && value !== null && "type" in value && isFieldType(value.type);
-}
-function isNestedSchema(value) {
-  return typeof value === "object" && value !== null && !isDetailedField(value);
-}
-function flattenSchema(schema, pathPrefix = []) {
-  const fields = [];
-  for (const [key, value] of Object.entries(schema)) {
-    const currentPath = [...pathPrefix, key];
-    const pathString = currentPath.join(".");
-    if (isFieldType(value)) {
-      fields.push({
-        path: pathString,
-        type: value
-      });
-    } else if (isDetailedField(value)) {
-      fields.push({
-        path: pathString,
-        type: value.type,
-        fast: "fast" in value ? value.fast : void 0,
-        noTokenize: "noTokenize" in value ? value.noTokenize : void 0,
-        noStem: "noStem" in value ? value.noStem : void 0,
-        from: "from" in value ? value.from : void 0
-      });
-    } else if (isNestedSchema(value)) {
-      const nestedFields = flattenSchema(value, currentPath);
-      fields.push(...nestedFields);
-    }
-  }
-  return fields;
-}
-function deserializeQueryResponse(rawResponse) {
-  return rawResponse.map((itemRaw) => {
-    const raw2 = itemRaw;
-    const key = raw2[0];
-    const score = Number(raw2[1]);
-    const rawFields = raw2[2];
-    if (rawFields === void 0) {
-      return { key, score };
-    }
-    if (!Array.isArray(rawFields) || rawFields.length === 0) {
-      return { key, score, data: {} };
-    }
-    let data = {};
-    for (const fieldRaw of rawFields) {
-      const key2 = fieldRaw[0];
-      const value = fieldRaw[1];
-      const pathParts = key2.split(".");
-      if (pathParts.length === 1) {
-        data[key2] = value;
-      } else {
-        let currentObj = data;
-        for (let i = 0; i < pathParts.length - 1; i++) {
-          const pathPart = pathParts[i];
-          if (!(pathPart in currentObj)) {
-            currentObj[pathPart] = {};
-          }
-          currentObj = currentObj[pathPart];
-        }
-        currentObj[pathParts.at(-1)] = value;
-      }
-    }
-    if ("$" in data) {
-      data = data["$"];
-    }
-    return { key, score, data };
-  });
-}
-function deserializeDescribeResponse(rawResponse) {
-  const description = {};
-  for (let i = 0; i < rawResponse.length; i += 2) {
-    const descriptor = rawResponse[i];
-    switch (descriptor) {
-      case "name": {
-        description["name"] = rawResponse[i + 1];
-        break;
-      }
-      case "type": {
-        description["dataType"] = rawResponse[i + 1].toLowerCase();
-        break;
-      }
-      case "prefixes": {
-        description["prefixes"] = rawResponse[i + 1];
-        break;
-      }
-      case "language": {
-        description["language"] = rawResponse[i + 1];
-        break;
-      }
-      case "schema": {
-        const schema = {};
-        for (const fieldDescription of rawResponse[i + 1]) {
-          const fieldName = fieldDescription[0];
-          const fieldInfo = { type: fieldDescription[1] };
-          if (fieldDescription.length > 2) {
-            for (let j = 2; j < fieldDescription.length; j++) {
-              const fieldOption = fieldDescription[j];
-              switch (fieldOption) {
-                case "NOSTEM": {
-                  fieldInfo.noStem = true;
-                  break;
-                }
-                case "NOTOKENIZE": {
-                  fieldInfo.noTokenize = true;
-                  break;
-                }
-                case "FAST": {
-                  fieldInfo.fast = true;
-                  break;
-                }
-                case "FROM": {
-                  fieldInfo.from = fieldDescription[++j];
-                  break;
-                }
-              }
-            }
-          }
-          schema[fieldName] = fieldInfo;
-        }
-        description["schema"] = schema;
-        break;
-      }
-    }
-  }
-  return description;
-}
-function parseCountResponse(rawResponse) {
-  return typeof rawResponse === "number" ? rawResponse : Number.parseInt(rawResponse, 10);
-}
-function deserializeAggregateResponse(rawResponse) {
-  return parseAggregationArray(rawResponse);
-}
-function parseAggregationArray(arr) {
-  const result = {};
-  for (let i = 0; i < arr.length; i += 2) {
-    const key = arr[i];
-    const value = arr[i + 1];
-    if (Array.isArray(value)) {
-      if (value.length > 0 && typeof value[0] === "string") {
-        result[key] = value[0] === "buckets" ? parseBucketsValue(value) : parseStatsValue(value);
-      } else {
-        result[key] = parseAggregationArray(value);
-      }
-    } else {
-      result[key] = value;
-    }
-  }
-  return result;
-}
-function coerceNumericString(value) {
-  if (typeof value === "string" && value !== "" && !Number.isNaN(Number(value))) {
-    return Number(value);
-  }
-  return value;
-}
-function parseStatsValue(arr) {
-  const result = {};
-  for (let i = 0; i < arr.length; i += 2) {
-    const key = arr[i];
-    const value = arr[i + 1];
-    if (Array.isArray(value) && value.length > 0) {
-      if (typeof value[0] === "string") {
-        result[key] = parseStatsValue(value);
-      } else if (Array.isArray(value[0]) && typeof value[0][0] === "string") {
-        result[key] = value.map((item) => parseStatsValue(item));
-      } else {
-        result[key] = value;
-      }
-    } else {
-      result[key] = coerceNumericString(value);
-    }
-  }
-  return result;
-}
-function parseBucketsValue(arr) {
-  if (arr[0] === "buckets" && Array.isArray(arr[1])) {
-    const result = {
-      buckets: arr[1].map((bucket) => {
-        const bucketObj = {};
-        for (let i = 0; i < bucket.length; i += 2) {
-          const key = bucket[i];
-          const value = bucket[i + 1];
-          bucketObj[key] = Array.isArray(value) && value.length > 0 && typeof value[0] === "string" ? parseStatsValue(value) : value;
-        }
-        return bucketObj;
-      })
-    };
-    for (let i = 2; i < arr.length; i += 2) {
-      result[arr[i]] = arr[i + 1];
-    }
-    return result;
-  }
-  return arr;
-}
-function buildQueryCommand(redisCommand, name2, options) {
-  const query = JSON.stringify(options?.filter ?? {});
-  const command = [redisCommand, name2, query];
-  if (options?.limit !== void 0) {
-    command.push("LIMIT", options.limit.toString());
-  }
-  if (options?.offset !== void 0) {
-    command.push("OFFSET", options.offset.toString());
-  }
-  if (options?.select && Object.keys(options.select).length === 0) {
-    command.push("NOCONTENT");
-  }
-  if (options) {
-    if ("orderBy" in options && options.orderBy) {
-      command.push("ORDERBY");
-      for (const [field, direction] of Object.entries(options.orderBy)) {
-        command.push(field, direction);
-      }
-    } else if ("scoreFunc" in options && options.scoreFunc) {
-      command.push("SCOREFUNC", ...buildScoreFunc(options.scoreFunc));
-    }
-  }
-  if (options?.highlight) {
-    command.push(
-      "HIGHLIGHT",
-      "FIELDS",
-      options.highlight.fields.length.toString(),
-      ...options.highlight.fields
-    );
-    if (options.highlight.preTag && options.highlight.postTag) {
-      command.push("TAGS", options.highlight.preTag, options.highlight.postTag);
-    }
-  }
-  if (options?.select && Object.keys(options.select).length > 0) {
-    command.push(
-      "SELECT",
-      Object.keys(options.select).length.toString(),
-      ...Object.keys(options.select)
-    );
-  }
-  return command;
-}
-function buildScoreFunc(scoreBy) {
-  const result = [];
-  if (typeof scoreBy === "string") {
-    result.push("FIELDVALUE", scoreBy);
-  } else if ("fields" in scoreBy) {
-    if (scoreBy.combineMode) {
-      result.push("COMBINEMODE", scoreBy.combineMode.toUpperCase());
-    }
-    if (scoreBy.scoreMode) {
-      result.push("SCOREMODE", scoreBy.scoreMode.toUpperCase());
-    }
-    for (const field of scoreBy.fields) {
-      result.push(...buildScoreFuncField(field));
-    }
-  } else {
-    result.push(...buildScoreFuncField(scoreBy));
-  }
-  return result;
-}
-function buildScoreFuncField(field) {
-  const result = [];
-  if (typeof field === "string") {
-    result.push("FIELDVALUE", field);
-  } else {
-    if (field.scoreMode) {
-      result.push("SCOREMODE", field.scoreMode.toUpperCase());
-    }
-    result.push("FIELDVALUE", field.field);
-    if (field.modifier) {
-      result.push("MODIFIER", field.modifier.toUpperCase());
-    }
-    if (field.factor !== void 0) {
-      result.push("FACTOR", field.factor.toString());
-    }
-    if (field.missing !== void 0) {
-      result.push("MISSING", field.missing.toString());
-    }
-  }
-  return result;
-}
-function buildCreateIndexCommand(params) {
-  const { name: name2, schema, dataType, prefix, language, skipInitialScan, existsOk } = params;
-  const prefixArray = Array.isArray(prefix) ? prefix : [prefix];
-  const payload = [
-    name2,
-    ...skipInitialScan ? ["SKIPINITIALSCAN"] : [],
-    ...existsOk ? ["EXISTSOK"] : [],
-    "ON",
-    dataType.toUpperCase(),
-    "PREFIX",
-    prefixArray.length.toString(),
-    ...prefixArray,
-    ...language ? ["LANGUAGE", language] : [],
-    "SCHEMA"
-  ];
-  const fields = flattenSchema(schema);
-  for (const field of fields) {
-    payload.push(field.path, field.type);
-    if (field.fast) {
-      payload.push("FAST");
-    }
-    if (field.noTokenize) {
-      payload.push("NOTOKENIZE");
-    }
-    if (field.noStem) {
-      payload.push("NOSTEM");
-    }
-    if (field.from) {
-      payload.push("FROM", field.from);
-    }
-  }
-  return ["SEARCH.CREATE", ...payload];
-}
-function buildAggregateCommand(name2, options) {
-  const query = JSON.stringify(options?.filter ?? {});
-  const aggregations = JSON.stringify(options.aggregations);
-  return ["SEARCH.AGGREGATE", name2, query, aggregations];
-}
-var SearchIndex = class {
-  name;
-  schema;
-  client;
-  constructor({ name: name2, schema, client }) {
-    this.name = name2;
-    this.schema = schema;
-    this.client = client;
-  }
-  async waitIndexing() {
-    const command = ["SEARCH.WAITINDEXING", this.name];
-    return await new ExecCommand(command).exec(this.client);
-  }
-  async describe() {
-    const command = ["SEARCH.DESCRIBE", this.name];
-    const rawResult = await new ExecCommand(command).exec(
-      this.client
-    );
-    if (!rawResult) return null;
-    return deserializeDescribeResponse(rawResult);
-  }
-  async query(options) {
-    const command = buildQueryCommand("SEARCH.QUERY", this.name, options);
-    const rawResult = await new ExecCommand(command).exec(
-      this.client
-    );
-    if (!rawResult) return rawResult;
-    return deserializeQueryResponse(rawResult);
-  }
-  async aggregate(options) {
-    const command = buildAggregateCommand(this.name, options);
-    const rawResult = await new ExecCommand(
-      command
-    ).exec(this.client);
-    return deserializeAggregateResponse(rawResult);
-  }
-  async count({ filter }) {
-    const command = buildQueryCommand("SEARCH.COUNT", this.name, { filter });
-    const rawResult = await new ExecCommand(command).exec(
-      this.client
-    );
-    return { count: parseCountResponse(rawResult) };
-  }
-  async drop() {
-    const command = ["SEARCH.DROP", this.name];
-    const result = await new ExecCommand(command).exec(this.client);
-    return result;
-  }
-  async addAlias({ alias }) {
-    const command = ["SEARCH.ALIASADD", alias, this.name];
-    const result = await new ExecCommand(command).exec(this.client);
-    return result;
-  }
-};
-async function createIndex(client, params) {
-  const { name: name2, schema } = params;
-  const createIndexCommand = buildCreateIndexCommand(params);
-  await new ExecCommand(createIndexCommand).exec(client);
-  return initIndex(client, { name: name2, schema });
-}
-function initIndex(client, params) {
-  const { name: name2, schema } = params;
-  return new SearchIndex({ name: name2, schema, client });
-}
-async function listAliases(client) {
-  const command = ["SEARCH.LISTALIASES"];
-  const rawResult = await new ExecCommand(command).exec(client);
-  if (rawResult === 0 || Array.isArray(rawResult) && rawResult.length === 0) {
-    return {};
-  }
-  if (!Array.isArray(rawResult)) {
-    return {};
-  }
-  const aliases = {};
-  for (const pair of rawResult) {
-    if (Array.isArray(pair) && pair.length === 2) {
-      const [alias, index] = pair;
-      aliases[alias] = index;
-    }
-  }
-  return aliases;
-}
-async function addAlias(client, { indexName, alias }) {
-  const command = ["SEARCH.ALIASADD", alias, indexName];
-  const result = await new ExecCommand(command).exec(client);
-  return result;
-}
-async function delAlias(client, { alias }) {
-  const command = ["SEARCH.ALIASDEL", alias];
-  const result = await new ExecCommand(command).exec(client);
-  return result;
-}
-function deserialize(result) {
-  if (result.length === 0) {
-    return null;
-  }
-  const obj = {};
-  for (let i = 0; i < result.length; i += 2) {
-    const key = result[i];
-    const value = result[i + 1];
-    try {
-      obj[key] = JSON.parse(value);
-    } catch {
-      obj[key] = value;
-    }
-  }
-  return obj;
-}
-var HRandFieldCommand = class extends Command {
-  constructor(cmd, opts) {
-    const command = ["hrandfield", cmd[0]];
-    if (typeof cmd[1] === "number") {
-      command.push(cmd[1]);
-    }
-    if (cmd[2]) {
-      command.push("WITHVALUES");
-    }
-    super(command, {
-      // @ts-expect-error to silence compiler
-      deserialize: cmd[2] ? (result) => deserialize(result) : opts?.deserialize,
-      ...opts
-    });
-  }
-};
-var AppendCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["append", ...cmd], opts);
-  }
-};
-var BitCountCommand = class extends Command {
-  constructor([key, start, end], opts) {
-    const command = ["bitcount", key];
-    if (typeof start === "number") {
-      command.push(start);
-    }
-    if (typeof end === "number") {
-      command.push(end);
-    }
-    super(command, opts);
-  }
-};
-var BitFieldCommand = class {
-  constructor(args, client, opts, execOperation = (command) => command.exec(this.client)) {
-    this.client = client;
-    this.opts = opts;
-    this.execOperation = execOperation;
-    this.command = ["bitfield", ...args];
-  }
-  command;
-  chain(...args) {
-    this.command.push(...args);
-    return this;
-  }
-  get(...args) {
-    return this.chain("get", ...args);
-  }
-  set(...args) {
-    return this.chain("set", ...args);
-  }
-  incrby(...args) {
-    return this.chain("incrby", ...args);
-  }
-  overflow(overflow) {
-    return this.chain("overflow", overflow);
-  }
-  exec() {
-    const command = new Command(this.command, this.opts);
-    return this.execOperation(command);
-  }
-};
-var BitOpCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["bitop", ...cmd], opts);
-  }
-};
-var BitPosCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["bitpos", ...cmd], opts);
-  }
-};
-var ClientSetInfoCommand = class extends Command {
-  constructor([attribute, value], opts) {
-    super(["CLIENT", "SETINFO", attribute.toUpperCase(), value], opts);
-  }
-};
-var CopyCommand = class extends Command {
-  constructor([key, destinationKey, opts], commandOptions) {
-    super(["COPY", key, destinationKey, ...opts?.replace ? ["REPLACE"] : []], {
-      ...commandOptions,
-      deserialize(result) {
-        if (result > 0) {
-          return "COPIED";
-        }
-        return "NOT_COPIED";
-      }
-    });
-  }
-};
-var DBSizeCommand = class extends Command {
-  constructor(opts) {
-    super(["dbsize"], opts);
-  }
-};
-var DecrCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["decr", ...cmd], opts);
-  }
-};
-var DecrByCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["decrby", ...cmd], opts);
-  }
-};
-var DelCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["del", ...cmd], opts);
-  }
-};
-var EchoCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["echo", ...cmd], opts);
-  }
-};
-var EvalROCommand = class extends Command {
-  constructor([script, keys, args], opts) {
-    super(["eval_ro", script, keys.length, ...keys, ...args ?? []], opts);
-  }
-};
-var EvalCommand = class extends Command {
-  constructor([script, keys, args], opts) {
-    super(["eval", script, keys.length, ...keys, ...args ?? []], opts);
-  }
-};
-var EvalshaROCommand = class extends Command {
-  constructor([sha, keys, args], opts) {
-    super(["evalsha_ro", sha, keys.length, ...keys, ...args ?? []], opts);
-  }
-};
-var EvalshaCommand = class extends Command {
-  constructor([sha, keys, args], opts) {
-    super(["evalsha", sha, keys.length, ...keys, ...args ?? []], opts);
-  }
-};
-var ExistsCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["exists", ...cmd], opts);
-  }
-};
-var ExpireCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["expire", ...cmd.filter(Boolean)], opts);
-  }
-};
-var ExpireAtCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["expireat", ...cmd], opts);
-  }
-};
-var FCallCommand = class extends Command {
-  constructor([functionName, keys, args], opts) {
-    super(["fcall", functionName, ...keys ? [keys.length, ...keys] : [0], ...args ?? []], opts);
-  }
-};
-var FCallRoCommand = class extends Command {
-  constructor([functionName, keys, args], opts) {
-    super(
-      ["fcall_ro", functionName, ...keys ? [keys.length, ...keys] : [0], ...args ?? []],
-      opts
-    );
-  }
-};
-var FlushAllCommand = class extends Command {
-  constructor(args, opts) {
-    const command = ["flushall"];
-    if (args && args.length > 0 && args[0].async) {
-      command.push("async");
-    }
-    super(command, opts);
-  }
-};
-var FlushDBCommand = class extends Command {
-  constructor([opts], cmdOpts) {
-    const command = ["flushdb"];
-    if (opts?.async) {
-      command.push("async");
-    }
-    super(command, cmdOpts);
-  }
-};
-var FunctionDeleteCommand = class extends Command {
-  constructor([libraryName], opts) {
-    super(["function", "delete", libraryName], opts);
-  }
-};
-var FunctionFlushCommand = class extends Command {
-  constructor(opts) {
-    super(["function", "flush"], opts);
-  }
-};
-var FunctionListCommand = class extends Command {
-  constructor([args], opts) {
-    const command = ["function", "list"];
-    if (args?.libraryName) {
-      command.push("libraryname", args.libraryName);
-    }
-    if (args?.withCode) {
-      command.push("withcode");
-    }
-    super(command, { deserialize: deserialize2, ...opts });
-  }
-};
-function deserialize2(result) {
-  if (!Array.isArray(result)) return [];
-  return result.map((libRaw) => {
-    const lib = kvArrayToObject(libRaw);
-    const functionsParsed = lib.functions.map(
-      (fnRaw) => kvArrayToObject(fnRaw)
-    );
-    return {
-      libraryName: lib.library_name,
-      engine: lib.engine,
-      functions: functionsParsed.map((fn) => ({
-        name: fn.name,
-        description: fn.description ?? void 0,
-        flags: fn.flags
-      })),
-      libraryCode: lib.library_code
-    };
-  });
-}
-var FunctionLoadCommand = class extends Command {
-  constructor([args], opts) {
-    super(["function", "load", ...args.replace ? ["replace"] : [], args.code], opts);
-  }
-};
-var FunctionStatsCommand = class extends Command {
-  constructor(opts) {
-    super(["function", "stats"], { deserialize: deserialize3, ...opts });
-  }
-};
-function deserialize3(result) {
-  const rawEngines = kvArrayToObject(kvArrayToObject(result).engines);
-  const parsedEngines = Object.fromEntries(
-    Object.entries(rawEngines).map(([key, value]) => [key, kvArrayToObject(value)])
-  );
-  const final = {
-    engines: Object.fromEntries(
-      Object.entries(parsedEngines).map(([key, value]) => [
-        key,
-        {
-          librariesCount: value.libraries_count,
-          functionsCount: value.functions_count
-        }
-      ])
-    )
-  };
-  return final;
-}
-var GeoAddCommand = class extends Command {
-  constructor([key, arg1, ...arg2], opts) {
-    const command = ["geoadd", key];
-    if ("nx" in arg1 && arg1.nx) {
-      command.push("nx");
-    } else if ("xx" in arg1 && arg1.xx) {
-      command.push("xx");
-    }
-    if ("ch" in arg1 && arg1.ch) {
-      command.push("ch");
-    }
-    if ("latitude" in arg1 && arg1.latitude) {
-      command.push(arg1.longitude, arg1.latitude, arg1.member);
-    }
-    command.push(
-      ...arg2.flatMap(({ latitude, longitude, member }) => [longitude, latitude, member])
-    );
-    super(command, opts);
-  }
-};
-var GeoDistCommand = class extends Command {
-  constructor([key, member1, member2, unit = "M"], opts) {
-    super(["GEODIST", key, member1, member2, unit], opts);
-  }
-};
-var GeoHashCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key] = cmd;
-    const members = Array.isArray(cmd[1]) ? cmd[1] : cmd.slice(1);
-    super(["GEOHASH", key, ...members], opts);
-  }
-};
-var GeoPosCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key] = cmd;
-    const members = Array.isArray(cmd[1]) ? cmd[1] : cmd.slice(1);
-    super(["GEOPOS", key, ...members], {
-      deserialize: (result) => transform(result),
-      ...opts
-    });
-  }
-};
-function transform(result) {
-  const final = [];
-  for (const pos of result) {
-    if (!pos?.[0] || !pos?.[1]) {
-      continue;
-    }
-    final.push({ lng: Number.parseFloat(pos[0]), lat: Number.parseFloat(pos[1]) });
-  }
-  return final;
-}
-var GeoSearchCommand = class extends Command {
-  constructor([key, centerPoint, shape, order, opts], commandOptions) {
-    const command = ["GEOSEARCH", key];
-    if (centerPoint.type === "FROMMEMBER" || centerPoint.type === "frommember") {
-      command.push(centerPoint.type, centerPoint.member);
-    }
-    if (centerPoint.type === "FROMLONLAT" || centerPoint.type === "fromlonlat") {
-      command.push(centerPoint.type, centerPoint.coordinate.lon, centerPoint.coordinate.lat);
-    }
-    if (shape.type === "BYRADIUS" || shape.type === "byradius") {
-      command.push(shape.type, shape.radius, shape.radiusType);
-    }
-    if (shape.type === "BYBOX" || shape.type === "bybox") {
-      command.push(shape.type, shape.rect.width, shape.rect.height, shape.rectType);
-    }
-    command.push(order);
-    if (opts?.count) {
-      command.push("COUNT", opts.count.limit, ...opts.count.any ? ["ANY"] : []);
-    }
-    const transform2 = (result) => {
-      if (!opts?.withCoord && !opts?.withDist && !opts?.withHash) {
-        return result.map((member) => {
-          try {
-            return { member: JSON.parse(member) };
-          } catch {
-            return { member };
-          }
-        });
-      }
-      return result.map((members) => {
-        let counter = 1;
-        const obj = {};
-        try {
-          obj.member = JSON.parse(members[0]);
-        } catch {
-          obj.member = members[0];
-        }
-        if (opts.withDist) {
-          obj.dist = Number.parseFloat(members[counter++]);
-        }
-        if (opts.withHash) {
-          obj.hash = members[counter++].toString();
-        }
-        if (opts.withCoord) {
-          obj.coord = {
-            long: Number.parseFloat(members[counter][0]),
-            lat: Number.parseFloat(members[counter][1])
-          };
-        }
-        return obj;
-      });
-    };
-    super(
-      [
-        ...command,
-        ...opts?.withCoord ? ["WITHCOORD"] : [],
-        ...opts?.withDist ? ["WITHDIST"] : [],
-        ...opts?.withHash ? ["WITHHASH"] : []
-      ],
-      {
-        deserialize: transform2,
-        ...commandOptions
-      }
-    );
-  }
-};
-var GeoSearchStoreCommand = class extends Command {
-  constructor([destination, key, centerPoint, shape, order, opts], commandOptions) {
-    const command = ["GEOSEARCHSTORE", destination, key];
-    if (centerPoint.type === "FROMMEMBER" || centerPoint.type === "frommember") {
-      command.push(centerPoint.type, centerPoint.member);
-    }
-    if (centerPoint.type === "FROMLONLAT" || centerPoint.type === "fromlonlat") {
-      command.push(centerPoint.type, centerPoint.coordinate.lon, centerPoint.coordinate.lat);
-    }
-    if (shape.type === "BYRADIUS" || shape.type === "byradius") {
-      command.push(shape.type, shape.radius, shape.radiusType);
-    }
-    if (shape.type === "BYBOX" || shape.type === "bybox") {
-      command.push(shape.type, shape.rect.width, shape.rect.height, shape.rectType);
-    }
-    command.push(order);
-    if (opts?.count) {
-      command.push("COUNT", opts.count.limit, ...opts.count.any ? ["ANY"] : []);
-    }
-    super([...command, ...opts?.storeDist ? ["STOREDIST"] : []], commandOptions);
-  }
-};
-var GetCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["get", ...cmd], opts);
-  }
-};
-var GetBitCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["getbit", ...cmd], opts);
-  }
-};
-var GetDelCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["getdel", ...cmd], opts);
-  }
-};
-var GetExCommand = class extends Command {
-  constructor([key, opts], cmdOpts) {
-    const command = ["getex", key];
-    if (opts) {
-      if ("ex" in opts && typeof opts.ex === "number") {
-        command.push("ex", opts.ex);
-      } else if ("px" in opts && typeof opts.px === "number") {
-        command.push("px", opts.px);
-      } else if ("exat" in opts && typeof opts.exat === "number") {
-        command.push("exat", opts.exat);
-      } else if ("pxat" in opts && typeof opts.pxat === "number") {
-        command.push("pxat", opts.pxat);
-      } else if ("persist" in opts && opts.persist) {
-        command.push("persist");
-      }
-    }
-    super(command, cmdOpts);
-  }
-};
-var GetRangeCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["getrange", ...cmd], opts);
-  }
-};
-var GetSetCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["getset", ...cmd], opts);
-  }
-};
-var HDelCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hdel", ...cmd], opts);
-  }
-};
-var HExistsCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hexists", ...cmd], opts);
-  }
-};
-var HExpireCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields, seconds, option] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(
-      [
-        "hexpire",
-        key,
-        seconds,
-        ...option ? [option] : [],
-        "FIELDS",
-        fieldArray.length,
-        ...fieldArray
-      ],
-      opts
-    );
-  }
-};
-var HExpireAtCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields, timestamp, option] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(
-      [
-        "hexpireat",
-        key,
-        timestamp,
-        ...option ? [option] : [],
-        "FIELDS",
-        fieldArray.length,
-        ...fieldArray
-      ],
-      opts
-    );
-  }
-};
-var HExpireTimeCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(["hexpiretime", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
-  }
-};
-var HPersistCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(["hpersist", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
-  }
-};
-var HPExpireCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields, milliseconds, option] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(
-      [
-        "hpexpire",
-        key,
-        milliseconds,
-        ...option ? [option] : [],
-        "FIELDS",
-        fieldArray.length,
-        ...fieldArray
-      ],
-      opts
-    );
-  }
-};
-var HPExpireAtCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields, timestamp, option] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(
-      [
-        "hpexpireat",
-        key,
-        timestamp,
-        ...option ? [option] : [],
-        "FIELDS",
-        fieldArray.length,
-        ...fieldArray
-      ],
-      opts
-    );
-  }
-};
-var HPExpireTimeCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(["hpexpiretime", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
-  }
-};
-var HPTtlCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(["hpttl", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
-  }
-};
-var HGetCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hget", ...cmd], opts);
-  }
-};
-function deserialize4(result) {
-  if (result.length === 0) {
-    return null;
-  }
-  const obj = {};
-  for (let i = 0; i < result.length; i += 2) {
-    const key = result[i];
-    const value = result[i + 1];
-    try {
-      const valueIsNumberAndNotSafeInteger = !Number.isNaN(Number(value)) && !Number.isSafeInteger(Number(value));
-      obj[key] = valueIsNumberAndNotSafeInteger ? value : JSON.parse(value);
-    } catch {
-      obj[key] = value;
-    }
-  }
-  return obj;
-}
-var HGetAllCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hgetall", ...cmd], {
-      deserialize: (result) => deserialize4(result),
-      ...opts
-    });
-  }
-};
-function deserialize5(fields, result) {
-  if (result.every((field) => field === null)) {
-    return null;
-  }
-  const obj = {};
-  for (const [i, field] of fields.entries()) {
-    try {
-      obj[field] = JSON.parse(result[i]);
-    } catch {
-      obj[field] = result[i];
-    }
-  }
-  return obj;
-}
-var HMGetCommand = class extends Command {
-  constructor([key, ...fields], opts) {
-    super(["hmget", key, ...fields], {
-      deserialize: (result) => deserialize5(fields, result),
-      ...opts
-    });
-  }
-};
-var HGetDelCommand = class extends Command {
-  constructor([key, ...fields], opts) {
-    super(["hgetdel", key, "FIELDS", fields.length, ...fields], {
-      deserialize: (result) => deserialize5(fields.map(String), result),
-      ...opts
-    });
-  }
-};
-var HGetExCommand = class extends Command {
-  constructor([key, opts, ...fields], cmdOpts) {
-    const command = ["hgetex", key];
-    if ("ex" in opts && typeof opts.ex === "number") {
-      command.push("EX", opts.ex);
-    } else if ("px" in opts && typeof opts.px === "number") {
-      command.push("PX", opts.px);
-    } else if ("exat" in opts && typeof opts.exat === "number") {
-      command.push("EXAT", opts.exat);
-    } else if ("pxat" in opts && typeof opts.pxat === "number") {
-      command.push("PXAT", opts.pxat);
-    } else if ("persist" in opts && opts.persist) {
-      command.push("PERSIST");
-    }
-    command.push("FIELDS", fields.length, ...fields);
-    super(command, {
-      deserialize: (result) => deserialize5(fields.map(String), result),
-      ...cmdOpts
-    });
-  }
-};
-var HIncrByCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hincrby", ...cmd], opts);
-  }
-};
-var HIncrByFloatCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hincrbyfloat", ...cmd], opts);
-  }
-};
-var HKeysCommand = class extends Command {
-  constructor([key], opts) {
-    super(["hkeys", key], opts);
-  }
-};
-var HLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hlen", ...cmd], opts);
-  }
-};
-var HMSetCommand = class extends Command {
-  constructor([key, kv], opts) {
-    super(["hmset", key, ...Object.entries(kv).flatMap(([field, value]) => [field, value])], opts);
-  }
-};
-var HScanCommand = class extends Command {
-  constructor([key, cursor, cmdOpts], opts) {
-    const command = ["hscan", key, cursor];
-    if (cmdOpts?.match) {
-      command.push("match", cmdOpts.match);
-    }
-    if (typeof cmdOpts?.count === "number") {
-      command.push("count", cmdOpts.count);
-    }
-    super(command, {
-      deserialize: deserializeScanResponse,
-      ...opts
-    });
-  }
-};
-var HSetCommand = class extends Command {
-  constructor([key, kv], opts) {
-    super(["hset", key, ...Object.entries(kv).flatMap(([field, value]) => [field, value])], opts);
-  }
-};
-var HSetExCommand = class extends Command {
-  constructor([key, opts, kv], cmdOpts) {
-    const command = ["hsetex", key];
-    if (opts.conditional) {
-      command.push(opts.conditional.toUpperCase());
-    }
-    if (opts.expiration) {
-      if ("ex" in opts.expiration && typeof opts.expiration.ex === "number") {
-        command.push("EX", opts.expiration.ex);
-      } else if ("px" in opts.expiration && typeof opts.expiration.px === "number") {
-        command.push("PX", opts.expiration.px);
-      } else if ("exat" in opts.expiration && typeof opts.expiration.exat === "number") {
-        command.push("EXAT", opts.expiration.exat);
-      } else if ("pxat" in opts.expiration && typeof opts.expiration.pxat === "number") {
-        command.push("PXAT", opts.expiration.pxat);
-      } else if ("keepttl" in opts.expiration && opts.expiration.keepttl) {
-        command.push("KEEPTTL");
-      }
-    }
-    const entries = Object.entries(kv);
-    command.push("FIELDS", entries.length);
-    for (const [field, value] of entries) {
-      command.push(field, value);
-    }
-    super(command, cmdOpts);
-  }
-};
-var HSetNXCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hsetnx", ...cmd], opts);
-  }
-};
-var HStrLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hstrlen", ...cmd], opts);
-  }
-};
-var HTtlCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, fields] = cmd;
-    const fieldArray = Array.isArray(fields) ? fields : [fields];
-    super(["httl", key, "FIELDS", fieldArray.length, ...fieldArray], opts);
-  }
-};
-var HValsCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["hvals", ...cmd], opts);
-  }
-};
-var IncrCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["incr", ...cmd], opts);
-  }
-};
-var IncrByCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["incrby", ...cmd], opts);
-  }
-};
-var IncrByFloatCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["incrbyfloat", ...cmd], opts);
-  }
-};
-var JsonArrAppendCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.ARRAPPEND", ...cmd], opts);
-  }
-};
-var JsonArrIndexCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.ARRINDEX", ...cmd], opts);
-  }
-};
-var JsonArrInsertCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.ARRINSERT", ...cmd], opts);
-  }
-};
-var JsonArrLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.ARRLEN", cmd[0], cmd[1] ?? "$"], opts);
-  }
-};
-var JsonArrPopCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.ARRPOP", ...cmd], opts);
-  }
-};
-var JsonArrTrimCommand = class extends Command {
-  constructor(cmd, opts) {
-    const path = cmd[1] ?? "$";
-    const start = cmd[2] ?? 0;
-    const stop = cmd[3] ?? 0;
-    super(["JSON.ARRTRIM", cmd[0], path, start, stop], opts);
-  }
-};
-var JsonClearCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.CLEAR", ...cmd], opts);
-  }
-};
-var JsonDelCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.DEL", ...cmd], opts);
-  }
-};
-var JsonForgetCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.FORGET", ...cmd], opts);
-  }
-};
-var JsonGetCommand = class extends Command {
-  constructor(cmd, opts) {
-    const command = ["JSON.GET"];
-    if (typeof cmd[1] === "string") {
-      command.push(...cmd);
-    } else {
-      command.push(cmd[0]);
-      if (cmd[1]) {
-        if (cmd[1].indent) {
-          command.push("INDENT", cmd[1].indent);
-        }
-        if (cmd[1].newline) {
-          command.push("NEWLINE", cmd[1].newline);
-        }
-        if (cmd[1].space) {
-          command.push("SPACE", cmd[1].space);
-        }
-      }
-      command.push(...cmd.slice(2));
-    }
-    super(command, opts);
-  }
-};
-var JsonMergeCommand = class extends Command {
-  constructor(cmd, opts) {
-    const command = ["JSON.MERGE", ...cmd];
-    super(command, opts);
-  }
-};
-var JsonMGetCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.MGET", ...cmd[0], cmd[1]], opts);
-  }
-};
-var JsonMSetCommand = class extends Command {
-  constructor(cmd, opts) {
-    const command = ["JSON.MSET"];
-    for (const c of cmd) {
-      command.push(c.key, c.path, c.value);
-    }
-    super(command, opts);
-  }
-};
-var JsonNumIncrByCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.NUMINCRBY", ...cmd], opts);
-  }
-};
-var JsonNumMultByCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.NUMMULTBY", ...cmd], opts);
-  }
-};
-var JsonObjKeysCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.OBJKEYS", ...cmd], opts);
-  }
-};
-var JsonObjLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.OBJLEN", ...cmd], opts);
-  }
-};
-var JsonRespCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.RESP", ...cmd], opts);
-  }
-};
-var JsonSetCommand = class extends Command {
-  constructor(cmd, opts) {
-    const command = ["JSON.SET", cmd[0], cmd[1], cmd[2]];
-    if (cmd[3]) {
-      if (cmd[3].nx) {
-        command.push("NX");
-      } else if (cmd[3].xx) {
-        command.push("XX");
-      }
-    }
-    super(command, opts);
-  }
-};
-var JsonStrAppendCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.STRAPPEND", ...cmd], opts);
-  }
-};
-var JsonStrLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.STRLEN", ...cmd], opts);
-  }
-};
-var JsonToggleCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.TOGGLE", ...cmd], opts);
-  }
-};
-var JsonTypeCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["JSON.TYPE", ...cmd], opts);
-  }
-};
-var KeysCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["keys", ...cmd], opts);
-  }
-};
-var LIndexCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lindex", ...cmd], opts);
-  }
-};
-var LInsertCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["linsert", ...cmd], opts);
-  }
-};
-var LLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["llen", ...cmd], opts);
-  }
-};
-var LMoveCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lmove", ...cmd], opts);
-  }
-};
-var LmPopCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [numkeys, keys, direction, count] = cmd;
-    super(["LMPOP", numkeys, ...keys, direction, ...count ? ["COUNT", count] : []], opts);
-  }
-};
-var LPopCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lpop", ...cmd], opts);
-  }
-};
-var LPosCommand = class extends Command {
-  constructor(cmd, opts) {
-    const args = ["lpos", cmd[0], cmd[1]];
-    if (typeof cmd[2]?.rank === "number") {
-      args.push("rank", cmd[2].rank);
-    }
-    if (typeof cmd[2]?.count === "number") {
-      args.push("count", cmd[2].count);
-    }
-    if (typeof cmd[2]?.maxLen === "number") {
-      args.push("maxLen", cmd[2].maxLen);
-    }
-    super(args, opts);
-  }
-};
-var LPushCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lpush", ...cmd], opts);
-  }
-};
-var LPushXCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lpushx", ...cmd], opts);
-  }
-};
-var LRangeCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lrange", ...cmd], opts);
-  }
-};
-var LRemCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lrem", ...cmd], opts);
-  }
-};
-var LSetCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["lset", ...cmd], opts);
-  }
-};
-var LTrimCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["ltrim", ...cmd], opts);
-  }
-};
-var MGetCommand = class extends Command {
-  constructor(cmd, opts) {
-    const keys = Array.isArray(cmd[0]) ? cmd[0] : cmd;
-    super(["mget", ...keys], opts);
-  }
-};
-var MSetCommand = class extends Command {
-  constructor([kv], opts) {
-    super(["mset", ...Object.entries(kv).flatMap(([key, value]) => [key, value])], opts);
-  }
-};
-var MSetNXCommand = class extends Command {
-  constructor([kv], opts) {
-    super(["msetnx", ...Object.entries(kv).flat()], opts);
-  }
-};
-var PersistCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["persist", ...cmd], opts);
-  }
-};
-var PExpireCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["pexpire", ...cmd], opts);
-  }
-};
-var PExpireAtCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["pexpireat", ...cmd], opts);
-  }
-};
-var PfAddCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["pfadd", ...cmd], opts);
-  }
-};
-var PfCountCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["pfcount", ...cmd], opts);
-  }
-};
-var PfMergeCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["pfmerge", ...cmd], opts);
-  }
-};
-var PingCommand = class extends Command {
-  constructor(cmd, opts) {
-    const command = ["ping"];
-    if (cmd?.[0] !== void 0) {
-      command.push(cmd[0]);
-    }
-    super(command, opts);
-  }
-};
-var PSetEXCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["psetex", ...cmd], opts);
-  }
-};
-var PTtlCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["pttl", ...cmd], opts);
-  }
-};
-var PublishCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["publish", ...cmd], opts);
-  }
-};
-var RandomKeyCommand = class extends Command {
-  constructor(opts) {
-    super(["randomkey"], opts);
-  }
-};
-var RenameCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["rename", ...cmd], opts);
-  }
-};
-var RenameNXCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["renamenx", ...cmd], opts);
-  }
-};
-var RPopCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["rpop", ...cmd], opts);
-  }
-};
-var RPushCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["rpush", ...cmd], opts);
-  }
-};
-var RPushXCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["rpushx", ...cmd], opts);
-  }
-};
-var SAddCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sadd", ...cmd], opts);
-  }
-};
-var ScanCommand = class extends Command {
-  constructor([cursor, opts], cmdOpts) {
-    const command = ["scan", cursor];
-    if (opts?.match) {
-      command.push("match", opts.match);
-    }
-    if (typeof opts?.count === "number") {
-      command.push("count", opts.count);
-    }
-    if (opts && "withType" in opts && opts.withType === true) {
-      command.push("withtype");
-    } else if (opts && "type" in opts && opts.type && opts.type.length > 0) {
-      command.push("type", opts.type);
-    }
-    super(command, {
-      // @ts-expect-error ignore types here
-      deserialize: opts?.withType ? deserializeScanWithTypesResponse : deserializeScanResponse,
-      ...cmdOpts
-    });
-  }
-};
-var SCardCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["scard", ...cmd], opts);
-  }
-};
-var ScriptExistsCommand = class extends Command {
-  constructor(hashes, opts) {
-    super(["script", "exists", ...hashes], {
-      deserialize: (result) => result,
-      ...opts
-    });
-  }
-};
-var ScriptFlushCommand = class extends Command {
-  constructor([opts], cmdOpts) {
-    const cmd = ["script", "flush"];
-    if (opts?.sync) {
-      cmd.push("sync");
-    } else if (opts?.async) {
-      cmd.push("async");
-    }
-    super(cmd, cmdOpts);
-  }
-};
-var ScriptLoadCommand = class extends Command {
-  constructor(args, opts) {
-    super(["script", "load", ...args], opts);
-  }
-};
-var SDiffCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sdiff", ...cmd], opts);
-  }
-};
-var SDiffStoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sdiffstore", ...cmd], opts);
-  }
-};
-var SetCommand = class extends Command {
-  constructor([key, value, opts], cmdOpts) {
-    const command = ["set", key, value];
-    if (opts) {
-      if ("nx" in opts && opts.nx) {
-        command.push("nx");
-      } else if ("xx" in opts && opts.xx) {
-        command.push("xx");
-      }
-      if ("get" in opts && opts.get) {
-        command.push("get");
-      }
-      if ("ex" in opts && typeof opts.ex === "number") {
-        command.push("ex", opts.ex);
-      } else if ("px" in opts && typeof opts.px === "number") {
-        command.push("px", opts.px);
-      } else if ("exat" in opts && typeof opts.exat === "number") {
-        command.push("exat", opts.exat);
-      } else if ("pxat" in opts && typeof opts.pxat === "number") {
-        command.push("pxat", opts.pxat);
-      } else if ("keepTtl" in opts && opts.keepTtl) {
-        command.push("keepTtl");
-      }
-    }
-    super(command, cmdOpts);
-  }
-};
-var SetBitCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["setbit", ...cmd], opts);
-  }
-};
-var SetExCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["setex", ...cmd], opts);
-  }
-};
-var SetNxCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["setnx", ...cmd], opts);
-  }
-};
-var SetRangeCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["setrange", ...cmd], opts);
-  }
-};
-var SInterCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sinter", ...cmd], opts);
-  }
-};
-var SInterCardCommand = class extends Command {
-  constructor(cmd, cmdOpts) {
-    const [keys, opts] = cmd;
-    const command = ["sintercard", keys.length, ...keys];
-    if (opts?.limit !== void 0) {
-      command.push("LIMIT", opts.limit);
-    }
-    super(command, cmdOpts);
-  }
-};
-var SInterStoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sinterstore", ...cmd], opts);
-  }
-};
-var SIsMemberCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sismember", ...cmd], opts);
-  }
-};
-var SMembersCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["smembers", ...cmd], opts);
-  }
-};
-var SMIsMemberCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["smismember", cmd[0], ...cmd[1]], opts);
-  }
-};
-var SMoveCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["smove", ...cmd], opts);
-  }
-};
-var SPopCommand = class extends Command {
-  constructor([key, count], opts) {
-    const command = ["spop", key];
-    if (typeof count === "number") {
-      command.push(count);
-    }
-    super(command, opts);
-  }
-};
-var SRandMemberCommand = class extends Command {
-  constructor([key, count], opts) {
-    const command = ["srandmember", key];
-    if (typeof count === "number") {
-      command.push(count);
-    }
-    super(command, opts);
-  }
-};
-var SRemCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["srem", ...cmd], opts);
-  }
-};
-var SScanCommand = class extends Command {
-  constructor([key, cursor, opts], cmdOpts) {
-    const command = ["sscan", key, cursor];
-    if (opts?.match) {
-      command.push("match", opts.match);
-    }
-    if (typeof opts?.count === "number") {
-      command.push("count", opts.count);
-    }
-    super(command, {
-      deserialize: deserializeScanResponse,
-      ...cmdOpts
-    });
-  }
-};
-var StrLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["strlen", ...cmd], opts);
-  }
-};
-var SUnionCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sunion", ...cmd], opts);
-  }
-};
-var SUnionStoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["sunionstore", ...cmd], opts);
-  }
-};
-var TimeCommand = class extends Command {
-  constructor(opts) {
-    super(["time"], opts);
-  }
-};
-var TouchCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["touch", ...cmd], opts);
-  }
-};
-var TtlCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["ttl", ...cmd], opts);
-  }
-};
-var TypeCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["type", ...cmd], opts);
-  }
-};
-var UnlinkCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["unlink", ...cmd], opts);
-  }
-};
-var XAckCommand = class extends Command {
-  constructor([key, group, id], opts) {
-    const ids = Array.isArray(id) ? [...id] : [id];
-    super(["XACK", key, group, ...ids], opts);
-  }
-};
-var XAckDelCommand = class extends Command {
-  constructor([key, group, opts, ...ids], cmdOpts) {
-    const command = ["XACKDEL", key, group];
-    command.push(opts.toUpperCase(), "IDS", ids.length, ...ids);
-    super(command, cmdOpts);
-  }
-};
-var XAddCommand = class extends Command {
-  constructor([key, id, entries, opts], commandOptions) {
-    const command = ["XADD", key];
-    if (opts) {
-      if (opts.nomkStream) {
-        command.push("NOMKSTREAM");
-      }
-      if (opts.trim) {
-        command.push(opts.trim.type, opts.trim.comparison, opts.trim.threshold);
-        if (opts.trim.limit !== void 0) {
-          command.push("LIMIT", opts.trim.limit);
-        }
-      }
-    }
-    command.push(id);
-    for (const [k, v] of Object.entries(entries)) {
-      command.push(k, v);
-    }
-    super(command, commandOptions);
-  }
-};
-var XAutoClaim = class extends Command {
-  constructor([key, group, consumer, minIdleTime, start, options], opts) {
-    const commands = [];
-    if (options?.count) {
-      commands.push("COUNT", options.count);
-    }
-    if (options?.justId) {
-      commands.push("JUSTID");
-    }
-    super(["XAUTOCLAIM", key, group, consumer, minIdleTime, start, ...commands], opts);
-  }
-};
-var XClaimCommand = class extends Command {
-  constructor([key, group, consumer, minIdleTime, id, options], opts) {
-    const ids = Array.isArray(id) ? [...id] : [id];
-    const commands = [];
-    if (options?.idleMS) {
-      commands.push("IDLE", options.idleMS);
-    }
-    if (options?.idleMS) {
-      commands.push("TIME", options.timeMS);
-    }
-    if (options?.retryCount) {
-      commands.push("RETRYCOUNT", options.retryCount);
-    }
-    if (options?.force) {
-      commands.push("FORCE");
-    }
-    if (options?.justId) {
-      commands.push("JUSTID");
-    }
-    if (options?.lastId) {
-      commands.push("LASTID", options.lastId);
-    }
-    super(["XCLAIM", key, group, consumer, minIdleTime, ...ids, ...commands], opts);
-  }
-};
-var XDelCommand = class extends Command {
-  constructor([key, ids], opts) {
-    const cmds = Array.isArray(ids) ? [...ids] : [ids];
-    super(["XDEL", key, ...cmds], opts);
-  }
-};
-var XDelExCommand = class extends Command {
-  constructor([key, opts, ...ids], cmdOpts) {
-    const command = ["XDELEX", key];
-    if (opts) {
-      command.push(opts.toUpperCase());
-    }
-    command.push("IDS", ids.length, ...ids);
-    super(command, cmdOpts);
-  }
-};
-var XGroupCommand = class extends Command {
-  constructor([key, opts], commandOptions) {
-    const command = ["XGROUP"];
-    switch (opts.type) {
-      case "CREATE": {
-        command.push("CREATE", key, opts.group, opts.id);
-        if (opts.options) {
-          if (opts.options.MKSTREAM) {
-            command.push("MKSTREAM");
-          }
-          if (opts.options.ENTRIESREAD !== void 0) {
-            command.push("ENTRIESREAD", opts.options.ENTRIESREAD.toString());
-          }
-        }
-        break;
-      }
-      case "CREATECONSUMER": {
-        command.push("CREATECONSUMER", key, opts.group, opts.consumer);
-        break;
-      }
-      case "DELCONSUMER": {
-        command.push("DELCONSUMER", key, opts.group, opts.consumer);
-        break;
-      }
-      case "DESTROY": {
-        command.push("DESTROY", key, opts.group);
-        break;
-      }
-      case "SETID": {
-        command.push("SETID", key, opts.group, opts.id);
-        if (opts.options?.ENTRIESREAD !== void 0) {
-          command.push("ENTRIESREAD", opts.options.ENTRIESREAD.toString());
-        }
-        break;
-      }
-      default: {
-        throw new Error("Invalid XGROUP");
-      }
-    }
-    super(command, commandOptions);
-  }
-};
-var XInfoCommand = class extends Command {
-  constructor([key, options], opts) {
-    const cmds = [];
-    if (options.type === "CONSUMERS") {
-      cmds.push("CONSUMERS", key, options.group);
-    } else {
-      cmds.push("GROUPS", key);
-    }
-    super(["XINFO", ...cmds], opts);
-  }
-};
-var XLenCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["XLEN", ...cmd], opts);
-  }
-};
-var XPendingCommand = class extends Command {
-  constructor([key, group, start, end, count, options], opts) {
-    const consumers = options?.consumer === void 0 ? [] : Array.isArray(options.consumer) ? [...options.consumer] : [options.consumer];
-    super(
-      [
-        "XPENDING",
-        key,
-        group,
-        ...options?.idleTime ? ["IDLE", options.idleTime] : [],
-        start,
-        end,
-        count,
-        ...consumers
-      ],
-      opts
-    );
-  }
-};
-function deserialize6(result) {
-  const obj = {};
-  for (const e of result) {
-    for (let i = 0; i < e.length; i += 2) {
-      const streamId = e[i];
-      const entries = e[i + 1];
-      if (!(streamId in obj)) {
-        obj[streamId] = {};
-      }
-      for (let j = 0; j < entries.length; j += 2) {
-        const field = entries[j];
-        const value = entries[j + 1];
-        try {
-          obj[streamId][field] = JSON.parse(value);
-        } catch {
-          obj[streamId][field] = value;
-        }
-      }
-    }
-  }
-  return obj;
-}
-var XRangeCommand = class extends Command {
-  constructor([key, start, end, count], opts) {
-    const command = ["XRANGE", key, start, end];
-    if (typeof count === "number") {
-      command.push("COUNT", count);
-    }
-    super(command, {
-      deserialize: (result) => deserialize6(result),
-      ...opts
-    });
-  }
-};
-var UNBALANCED_XREAD_ERR = "ERR Unbalanced XREAD list of streams: for each stream key an ID or '$' must be specified";
-var XReadCommand = class extends Command {
-  constructor([key, id, options], opts) {
-    if (Array.isArray(key) && Array.isArray(id) && key.length !== id.length) {
-      throw new Error(UNBALANCED_XREAD_ERR);
-    }
-    const commands = [];
-    if (typeof options?.count === "number") {
-      commands.push("COUNT", options.count);
-    }
-    if (typeof options?.blockMS === "number") {
-      commands.push("BLOCK", options.blockMS);
-    }
-    commands.push(
-      "STREAMS",
-      ...Array.isArray(key) ? [...key] : [key],
-      ...Array.isArray(id) ? [...id] : [id]
-    );
-    super(["XREAD", ...commands], opts);
-  }
-};
-var UNBALANCED_XREADGROUP_ERR = "ERR Unbalanced XREADGROUP list of streams: for each stream key an ID or '$' must be specified";
-var XReadGroupCommand = class extends Command {
-  constructor([group, consumer, key, id, options], opts) {
-    if (Array.isArray(key) && Array.isArray(id) && key.length !== id.length) {
-      throw new Error(UNBALANCED_XREADGROUP_ERR);
-    }
-    const commands = [];
-    if (typeof options?.count === "number") {
-      commands.push("COUNT", options.count);
-    }
-    if (typeof options?.blockMS === "number") {
-      commands.push("BLOCK", options.blockMS);
-    }
-    if (typeof options?.NOACK === "boolean" && options.NOACK) {
-      commands.push("NOACK");
-    }
-    commands.push(
-      "STREAMS",
-      ...Array.isArray(key) ? [...key] : [key],
-      ...Array.isArray(id) ? [...id] : [id]
-    );
-    super(["XREADGROUP", "GROUP", group, consumer, ...commands], opts);
-  }
-};
-var XRevRangeCommand = class extends Command {
-  constructor([key, end, start, count], opts) {
-    const command = ["XREVRANGE", key, end, start];
-    if (typeof count === "number") {
-      command.push("COUNT", count);
-    }
-    super(command, {
-      deserialize: (result) => deserialize7(result),
-      ...opts
-    });
-  }
-};
-function deserialize7(result) {
-  const obj = {};
-  for (const e of result) {
-    for (let i = 0; i < e.length; i += 2) {
-      const streamId = e[i];
-      const entries = e[i + 1];
-      if (!(streamId in obj)) {
-        obj[streamId] = {};
-      }
-      for (let j = 0; j < entries.length; j += 2) {
-        const field = entries[j];
-        const value = entries[j + 1];
-        try {
-          obj[streamId][field] = JSON.parse(value);
-        } catch {
-          obj[streamId][field] = value;
-        }
-      }
-    }
-  }
-  return obj;
-}
-var XTrimCommand = class extends Command {
-  constructor([key, options], opts) {
-    const { limit, strategy, threshold, exactness = "~" } = options;
-    super(["XTRIM", key, strategy, exactness, threshold, ...limit ? ["LIMIT", limit] : []], opts);
-  }
-};
-var ZAddCommand = class extends Command {
-  constructor([key, arg1, ...arg2], opts) {
-    const command = ["zadd", key];
-    if ("nx" in arg1 && arg1.nx) {
-      command.push("nx");
-    } else if ("xx" in arg1 && arg1.xx) {
-      command.push("xx");
-    }
-    if ("ch" in arg1 && arg1.ch) {
-      command.push("ch");
-    }
-    if ("incr" in arg1 && arg1.incr) {
-      command.push("incr");
-    }
-    if ("lt" in arg1 && arg1.lt) {
-      command.push("lt");
-    } else if ("gt" in arg1 && arg1.gt) {
-      command.push("gt");
-    }
-    if ("score" in arg1 && "member" in arg1) {
-      command.push(arg1.score, arg1.member);
-    }
-    command.push(...arg2.flatMap(({ score, member }) => [score, member]));
-    super(command, opts);
-  }
-};
-var ZCardCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zcard", ...cmd], opts);
-  }
-};
-var ZCountCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zcount", ...cmd], opts);
-  }
-};
-var ZIncrByCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zincrby", ...cmd], opts);
-  }
-};
-var ZInterStoreCommand = class extends Command {
-  constructor([destination, numKeys, keyOrKeys, opts], cmdOpts) {
-    const command = ["zinterstore", destination, numKeys];
-    if (Array.isArray(keyOrKeys)) {
-      command.push(...keyOrKeys);
-    } else {
-      command.push(keyOrKeys);
-    }
-    if (opts) {
-      if ("weights" in opts && opts.weights) {
-        command.push("weights", ...opts.weights);
-      } else if ("weight" in opts && typeof opts.weight === "number") {
-        command.push("weights", opts.weight);
-      }
-      if ("aggregate" in opts) {
-        command.push("aggregate", opts.aggregate);
-      }
-    }
-    super(command, cmdOpts);
-  }
-};
-var ZLexCountCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zlexcount", ...cmd], opts);
-  }
-};
-var ZPopMaxCommand = class extends Command {
-  constructor([key, count], opts) {
-    const command = ["zpopmax", key];
-    if (typeof count === "number") {
-      command.push(count);
-    }
-    super(command, opts);
-  }
-};
-var ZPopMinCommand = class extends Command {
-  constructor([key, count], opts) {
-    const command = ["zpopmin", key];
-    if (typeof count === "number") {
-      command.push(count);
-    }
-    super(command, opts);
-  }
-};
-var ZRangeCommand = class extends Command {
-  constructor([key, min, max, opts], cmdOpts) {
-    const command = ["zrange", key, min, max];
-    if (opts?.byScore) {
-      command.push("byscore");
-    }
-    if (opts?.byLex) {
-      command.push("bylex");
-    }
-    if (opts?.rev) {
-      command.push("rev");
-    }
-    if (opts?.count !== void 0 && opts.offset !== void 0) {
-      command.push("limit", opts.offset, opts.count);
-    }
-    if (opts?.withScores) {
-      command.push("withscores");
-    }
-    super(command, cmdOpts);
-  }
-};
-var ZRankCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zrank", ...cmd], opts);
-  }
-};
-var ZRemCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zrem", ...cmd], opts);
-  }
-};
-var ZRemRangeByLexCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zremrangebylex", ...cmd], opts);
-  }
-};
-var ZRemRangeByRankCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zremrangebyrank", ...cmd], opts);
-  }
-};
-var ZRemRangeByScoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zremrangebyscore", ...cmd], opts);
-  }
-};
-var ZRevRankCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zrevrank", ...cmd], opts);
-  }
-};
-var ZScanCommand = class extends Command {
-  constructor([key, cursor, opts], cmdOpts) {
-    const command = ["zscan", key, cursor];
-    if (opts?.match) {
-      command.push("match", opts.match);
-    }
-    if (typeof opts?.count === "number") {
-      command.push("count", opts.count);
-    }
-    super(command, {
-      deserialize: deserializeScanResponse,
-      ...cmdOpts
-    });
-  }
-};
-var ZScoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zscore", ...cmd], opts);
-  }
-};
-var ZUnionCommand = class extends Command {
-  constructor([numKeys, keyOrKeys, opts], cmdOpts) {
-    const command = ["zunion", numKeys];
-    if (Array.isArray(keyOrKeys)) {
-      command.push(...keyOrKeys);
-    } else {
-      command.push(keyOrKeys);
-    }
-    if (opts) {
-      if ("weights" in opts && opts.weights) {
-        command.push("weights", ...opts.weights);
-      } else if ("weight" in opts && typeof opts.weight === "number") {
-        command.push("weights", opts.weight);
-      }
-      if ("aggregate" in opts) {
-        command.push("aggregate", opts.aggregate);
-      }
-      if (opts.withScores) {
-        command.push("withscores");
-      }
-    }
-    super(command, cmdOpts);
-  }
-};
-var ZUnionStoreCommand = class extends Command {
-  constructor([destination, numKeys, keyOrKeys, opts], cmdOpts) {
-    const command = ["zunionstore", destination, numKeys];
-    if (Array.isArray(keyOrKeys)) {
-      command.push(...keyOrKeys);
-    } else {
-      command.push(keyOrKeys);
-    }
-    if (opts) {
-      if ("weights" in opts && opts.weights) {
-        command.push("weights", ...opts.weights);
-      } else if ("weight" in opts && typeof opts.weight === "number") {
-        command.push("weights", opts.weight);
-      }
-      if ("aggregate" in opts) {
-        command.push("aggregate", opts.aggregate);
-      }
-    }
-    super(command, cmdOpts);
-  }
-};
-var ZDiffStoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    super(["zdiffstore", ...cmd], opts);
-  }
-};
-var ZMScoreCommand = class extends Command {
-  constructor(cmd, opts) {
-    const [key, members] = cmd;
-    super(["zmscore", key, ...members], opts);
-  }
-};
-var Pipeline = class {
-  client;
-  commands;
-  commandOptions;
-  multiExec;
-  constructor(opts) {
-    this.client = opts.client;
-    this.commands = [];
-    this.commandOptions = opts.commandOptions;
-    this.multiExec = opts.multiExec ?? false;
-    if (this.commandOptions?.latencyLogging) {
-      const originalExec = this.exec.bind(this);
-      this.exec = async (options) => {
-        const start = performance.now();
-        const result = await (options ? originalExec(options) : originalExec());
-        const end = performance.now();
-        const loggerResult = (end - start).toFixed(2);
-        console.log(
-          `Latency for \x1B[38;2;19;185;39m${this.multiExec ? ["MULTI-EXEC"] : ["PIPELINE"].toString().toUpperCase()}\x1B[0m: \x1B[38;2;0;255;255m${loggerResult} ms\x1B[0m`
-        );
-        return result;
-      };
-    }
-  }
-  exec = async (options) => {
-    if (this.commands.length === 0) {
-      throw new Error("Pipeline is empty");
-    }
-    const path = this.multiExec ? ["multi-exec"] : ["pipeline"];
-    const res = await this.client.request({
-      path,
-      body: Object.values(this.commands).map((c) => c.command)
-    });
-    return options?.keepErrors ? res.map(({ error, result }, i) => {
-      return {
-        error,
-        result: this.commands[i].deserialize(result)
-      };
-    }) : res.map(({ error, result }, i) => {
-      if (error) {
-        throw new UpstashError(
-          `Command ${i + 1} [ ${this.commands[i].command[0]} ] failed: ${error}`
-        );
-      }
-      return this.commands[i].deserialize(result);
-    });
-  };
-  /**
-   * Returns the length of pipeline before the execution
-   */
-  length() {
-    return this.commands.length;
-  }
-  /**
-   * Pushes a command into the pipeline and returns a chainable instance of the
-   * pipeline
-   */
-  chain(command) {
-    this.commands.push(command);
-    return this;
-  }
-  /**
-   * @see https://redis.io/commands/append
-   */
-  append = (...args) => this.chain(new AppendCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/bitcount
-   */
-  bitcount = (...args) => this.chain(new BitCountCommand(args, this.commandOptions));
-  /**
-   * Returns an instance that can be used to execute `BITFIELD` commands on one key.
-   *
-   * @example
-   * ```typescript
-   * redis.set("mykey", 0);
-   * const result = await redis.pipeline()
-   *   .bitfield("mykey")
-   *   .set("u4", 0, 16)
-   *   .incr("u4", "#1", 1)
-   *   .exec();
-   * console.log(result); // [[0, 1]]
-   * ```
-   *
-   * @see https://redis.io/commands/bitfield
-   */
-  bitfield = (...args) => new BitFieldCommand(args, this.client, this.commandOptions, this.chain.bind(this));
-  /**
-   * @see https://redis.io/commands/bitop
-   */
-  bitop = (op, destinationKey, sourceKey, ...sourceKeys) => this.chain(
-    new BitOpCommand([op, destinationKey, sourceKey, ...sourceKeys], this.commandOptions)
-  );
-  /**
-   * @see https://redis.io/commands/bitpos
-   */
-  bitpos = (...args) => this.chain(new BitPosCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/client-setinfo
-   */
-  clientSetinfo = (...args) => this.chain(new ClientSetInfoCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/copy
-   */
-  copy = (...args) => this.chain(new CopyCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zdiffstore
-   */
-  zdiffstore = (...args) => this.chain(new ZDiffStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/dbsize
-   */
-  dbsize = () => this.chain(new DBSizeCommand(this.commandOptions));
-  /**
-   * @see https://redis.io/commands/decr
-   */
-  decr = (...args) => this.chain(new DecrCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/decrby
-   */
-  decrby = (...args) => this.chain(new DecrByCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/del
-   */
-  del = (...args) => this.chain(new DelCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/echo
-   */
-  echo = (...args) => this.chain(new EchoCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/eval_ro
-   */
-  evalRo = (...args) => this.chain(new EvalROCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/eval
-   */
-  eval = (...args) => this.chain(new EvalCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/evalsha_ro
-   */
-  evalshaRo = (...args) => this.chain(new EvalshaROCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/evalsha
-   */
-  evalsha = (...args) => this.chain(new EvalshaCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/exists
-   */
-  exists = (...args) => this.chain(new ExistsCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/expire
-   */
-  expire = (...args) => this.chain(new ExpireCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/expireat
-   */
-  expireat = (...args) => this.chain(new ExpireAtCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/flushall
-   */
-  flushall = (args) => this.chain(new FlushAllCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/flushdb
-   */
-  flushdb = (...args) => this.chain(new FlushDBCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/geoadd
-   */
-  geoadd = (...args) => this.chain(new GeoAddCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/geodist
-   */
-  geodist = (...args) => this.chain(new GeoDistCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/geopos
-   */
-  geopos = (...args) => this.chain(new GeoPosCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/geohash
-   */
-  geohash = (...args) => this.chain(new GeoHashCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/geosearch
-   */
-  geosearch = (...args) => this.chain(new GeoSearchCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/geosearchstore
-   */
-  geosearchstore = (...args) => this.chain(new GeoSearchStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/get
-   */
-  get = (...args) => this.chain(new GetCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/getbit
-   */
-  getbit = (...args) => this.chain(new GetBitCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/getdel
-   */
-  getdel = (...args) => this.chain(new GetDelCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/getex
-   */
-  getex = (...args) => this.chain(new GetExCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/getrange
-   */
-  getrange = (...args) => this.chain(new GetRangeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/getset
-   */
-  getset = (key, value) => this.chain(new GetSetCommand([key, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hdel
-   */
-  hdel = (...args) => this.chain(new HDelCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hexists
-   */
-  hexists = (...args) => this.chain(new HExistsCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hexpire
-   */
-  hexpire = (...args) => this.chain(new HExpireCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hexpireat
-   */
-  hexpireat = (...args) => this.chain(new HExpireAtCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hexpiretime
-   */
-  hexpiretime = (...args) => this.chain(new HExpireTimeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/httl
-   */
-  httl = (...args) => this.chain(new HTtlCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hpexpire
-   */
-  hpexpire = (...args) => this.chain(new HPExpireCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hpexpireat
-   */
-  hpexpireat = (...args) => this.chain(new HPExpireAtCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hpexpiretime
-   */
-  hpexpiretime = (...args) => this.chain(new HPExpireTimeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hpttl
-   */
-  hpttl = (...args) => this.chain(new HPTtlCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hpersist
-   */
-  hpersist = (...args) => this.chain(new HPersistCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hget
-   */
-  hget = (...args) => this.chain(new HGetCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hgetall
-   */
-  hgetall = (...args) => this.chain(new HGetAllCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hgetdel
-   */
-  hgetdel = (...args) => this.chain(new HGetDelCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hgetex
-   */
-  hgetex = (...args) => this.chain(new HGetExCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hincrby
-   */
-  hincrby = (...args) => this.chain(new HIncrByCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hincrbyfloat
-   */
-  hincrbyfloat = (...args) => this.chain(new HIncrByFloatCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hkeys
-   */
-  hkeys = (...args) => this.chain(new HKeysCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hlen
-   */
-  hlen = (...args) => this.chain(new HLenCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hmget
-   */
-  hmget = (...args) => this.chain(new HMGetCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hmset
-   */
-  hmset = (key, kv) => this.chain(new HMSetCommand([key, kv], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hrandfield
-   */
-  hrandfield = (key, count, withValues) => this.chain(new HRandFieldCommand([key, count, withValues], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hscan
-   */
-  hscan = (...args) => this.chain(new HScanCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hset
-   */
-  hset = (key, kv) => this.chain(new HSetCommand([key, kv], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hsetex
-   */
-  hsetex = (...args) => this.chain(new HSetExCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hsetnx
-   */
-  hsetnx = (key, field, value) => this.chain(new HSetNXCommand([key, field, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hstrlen
-   */
-  hstrlen = (...args) => this.chain(new HStrLenCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/hvals
-   */
-  hvals = (...args) => this.chain(new HValsCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/incr
-   */
-  incr = (...args) => this.chain(new IncrCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/incrby
-   */
-  incrby = (...args) => this.chain(new IncrByCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/incrbyfloat
-   */
-  incrbyfloat = (...args) => this.chain(new IncrByFloatCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/keys
-   */
-  keys = (...args) => this.chain(new KeysCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lindex
-   */
-  lindex = (...args) => this.chain(new LIndexCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/linsert
-   */
-  linsert = (key, direction, pivot, value) => this.chain(new LInsertCommand([key, direction, pivot, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/llen
-   */
-  llen = (...args) => this.chain(new LLenCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lmove
-   */
-  lmove = (...args) => this.chain(new LMoveCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lpop
-   */
-  lpop = (...args) => this.chain(new LPopCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lmpop
-   */
-  lmpop = (...args) => this.chain(new LmPopCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lpos
-   */
-  lpos = (...args) => this.chain(new LPosCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lpush
-   */
-  lpush = (key, ...elements) => this.chain(new LPushCommand([key, ...elements], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lpushx
-   */
-  lpushx = (key, ...elements) => this.chain(new LPushXCommand([key, ...elements], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lrange
-   */
-  lrange = (...args) => this.chain(new LRangeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lrem
-   */
-  lrem = (key, count, value) => this.chain(new LRemCommand([key, count, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/lset
-   */
-  lset = (key, index, value) => this.chain(new LSetCommand([key, index, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/ltrim
-   */
-  ltrim = (...args) => this.chain(new LTrimCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/mget
-   */
-  mget = (...args) => this.chain(new MGetCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/mset
-   */
-  mset = (kv) => this.chain(new MSetCommand([kv], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/msetnx
-   */
-  msetnx = (kv) => this.chain(new MSetNXCommand([kv], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/persist
-   */
-  persist = (...args) => this.chain(new PersistCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/pexpire
-   */
-  pexpire = (...args) => this.chain(new PExpireCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/pexpireat
-   */
-  pexpireat = (...args) => this.chain(new PExpireAtCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/pfadd
-   */
-  pfadd = (...args) => this.chain(new PfAddCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/pfcount
-   */
-  pfcount = (...args) => this.chain(new PfCountCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/pfmerge
-   */
-  pfmerge = (...args) => this.chain(new PfMergeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/ping
-   */
-  ping = (args) => this.chain(new PingCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/psetex
-   */
-  psetex = (key, ttl, value) => this.chain(new PSetEXCommand([key, ttl, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/pttl
-   */
-  pttl = (...args) => this.chain(new PTtlCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/publish
-   */
-  publish = (...args) => this.chain(new PublishCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/randomkey
-   */
-  randomkey = () => this.chain(new RandomKeyCommand(this.commandOptions));
-  /**
-   * @see https://redis.io/commands/rename
-   */
-  rename = (...args) => this.chain(new RenameCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/renamenx
-   */
-  renamenx = (...args) => this.chain(new RenameNXCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/rpop
-   */
-  rpop = (...args) => this.chain(new RPopCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/rpush
-   */
-  rpush = (key, ...elements) => this.chain(new RPushCommand([key, ...elements], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/rpushx
-   */
-  rpushx = (key, ...elements) => this.chain(new RPushXCommand([key, ...elements], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sadd
-   */
-  sadd = (key, member, ...members) => this.chain(new SAddCommand([key, member, ...members], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/scan
-   */
-  scan = (...args) => this.chain(new ScanCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/scard
-   */
-  scard = (...args) => this.chain(new SCardCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/script-exists
-   */
-  scriptExists = (...args) => this.chain(new ScriptExistsCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/script-flush
-   */
-  scriptFlush = (...args) => this.chain(new ScriptFlushCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/script-load
-   */
-  scriptLoad = (...args) => this.chain(new ScriptLoadCommand(args, this.commandOptions));
-  /*)*
-   * @see https://redis.io/commands/sdiff
-   */
-  sdiff = (...args) => this.chain(new SDiffCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sdiffstore
-   */
-  sdiffstore = (...args) => this.chain(new SDiffStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/set
-   */
-  set = (key, value, opts) => this.chain(new SetCommand([key, value, opts], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/setbit
-   */
-  setbit = (...args) => this.chain(new SetBitCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/setex
-   */
-  setex = (key, ttl, value) => this.chain(new SetExCommand([key, ttl, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/setnx
-   */
-  setnx = (key, value) => this.chain(new SetNxCommand([key, value], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/setrange
-   */
-  setrange = (...args) => this.chain(new SetRangeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sinter
-   */
-  sinter = (...args) => this.chain(new SInterCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sintercard
-   */
-  sintercard = (...args) => this.chain(new SInterCardCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sinterstore
-   */
-  sinterstore = (...args) => this.chain(new SInterStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sismember
-   */
-  sismember = (key, member) => this.chain(new SIsMemberCommand([key, member], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/smembers
-   */
-  smembers = (...args) => this.chain(new SMembersCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/smismember
-   */
-  smismember = (key, members) => this.chain(new SMIsMemberCommand([key, members], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/smove
-   */
-  smove = (source, destination, member) => this.chain(new SMoveCommand([source, destination, member], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/spop
-   */
-  spop = (...args) => this.chain(new SPopCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/srandmember
-   */
-  srandmember = (...args) => this.chain(new SRandMemberCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/srem
-   */
-  srem = (key, ...members) => this.chain(new SRemCommand([key, ...members], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sscan
-   */
-  sscan = (...args) => this.chain(new SScanCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/strlen
-   */
-  strlen = (...args) => this.chain(new StrLenCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sunion
-   */
-  sunion = (...args) => this.chain(new SUnionCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/sunionstore
-   */
-  sunionstore = (...args) => this.chain(new SUnionStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/time
-   */
-  time = () => this.chain(new TimeCommand(this.commandOptions));
-  /**
-   * @see https://redis.io/commands/touch
-   */
-  touch = (...args) => this.chain(new TouchCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/ttl
-   */
-  ttl = (...args) => this.chain(new TtlCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/type
-   */
-  type = (...args) => this.chain(new TypeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/unlink
-   */
-  unlink = (...args) => this.chain(new UnlinkCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zadd
-   */
-  zadd = (...args) => {
-    if ("score" in args[1]) {
-      return this.chain(
-        new ZAddCommand([args[0], args[1], ...args.slice(2)], this.commandOptions)
-      );
-    }
-    return this.chain(
-      new ZAddCommand(
-        [args[0], args[1], ...args.slice(2)],
-        this.commandOptions
-      )
-    );
-  };
-  /**
-   * @see https://redis.io/commands/xadd
-   */
-  xadd = (...args) => this.chain(new XAddCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xack
-   */
-  xack = (...args) => this.chain(new XAckCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xackdel
-   */
-  xackdel = (...args) => this.chain(new XAckDelCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xdel
-   */
-  xdel = (...args) => this.chain(new XDelCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xdelex
-   */
-  xdelex = (...args) => this.chain(new XDelExCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xgroup
-   */
-  xgroup = (...args) => this.chain(new XGroupCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xread
-   */
-  xread = (...args) => this.chain(new XReadCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xreadgroup
-   */
-  xreadgroup = (...args) => this.chain(new XReadGroupCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xinfo
-   */
-  xinfo = (...args) => this.chain(new XInfoCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xlen
-   */
-  xlen = (...args) => this.chain(new XLenCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xpending
-   */
-  xpending = (...args) => this.chain(new XPendingCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xclaim
-   */
-  xclaim = (...args) => this.chain(new XClaimCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xautoclaim
-   */
-  xautoclaim = (...args) => this.chain(new XAutoClaim(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xtrim
-   */
-  xtrim = (...args) => this.chain(new XTrimCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xrange
-   */
-  xrange = (...args) => this.chain(new XRangeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/xrevrange
-   */
-  xrevrange = (...args) => this.chain(new XRevRangeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zcard
-   */
-  zcard = (...args) => this.chain(new ZCardCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zcount
-   */
-  zcount = (...args) => this.chain(new ZCountCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zincrby
-   */
-  zincrby = (key, increment, member) => this.chain(new ZIncrByCommand([key, increment, member], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zinterstore
-   */
-  zinterstore = (...args) => this.chain(new ZInterStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zlexcount
-   */
-  zlexcount = (...args) => this.chain(new ZLexCountCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zmscore
-   */
-  zmscore = (...args) => this.chain(new ZMScoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zpopmax
-   */
-  zpopmax = (...args) => this.chain(new ZPopMaxCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zpopmin
-   */
-  zpopmin = (...args) => this.chain(new ZPopMinCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zrange
-   */
-  zrange = (...args) => this.chain(new ZRangeCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zrank
-   */
-  zrank = (key, member) => this.chain(new ZRankCommand([key, member], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zrem
-   */
-  zrem = (key, ...members) => this.chain(new ZRemCommand([key, ...members], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zremrangebylex
-   */
-  zremrangebylex = (...args) => this.chain(new ZRemRangeByLexCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zremrangebyrank
-   */
-  zremrangebyrank = (...args) => this.chain(new ZRemRangeByRankCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zremrangebyscore
-   */
-  zremrangebyscore = (...args) => this.chain(new ZRemRangeByScoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zrevrank
-   */
-  zrevrank = (key, member) => this.chain(new ZRevRankCommand([key, member], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zscan
-   */
-  zscan = (...args) => this.chain(new ZScanCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zscore
-   */
-  zscore = (key, member) => this.chain(new ZScoreCommand([key, member], this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zunionstore
-   */
-  zunionstore = (...args) => this.chain(new ZUnionStoreCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/zunion
-   */
-  zunion = (...args) => this.chain(new ZUnionCommand(args, this.commandOptions));
-  /**
-   * @see https://redis.io/commands/?group=json
-   */
-  get json() {
-    return {
-      /**
-       * @see https://redis.io/commands/json.arrappend
-       */
-      arrappend: (...args) => this.chain(new JsonArrAppendCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.arrindex
-       */
-      arrindex: (...args) => this.chain(new JsonArrIndexCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.arrinsert
-       */
-      arrinsert: (...args) => this.chain(new JsonArrInsertCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.arrlen
-       */
-      arrlen: (...args) => this.chain(new JsonArrLenCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.arrpop
-       */
-      arrpop: (...args) => this.chain(new JsonArrPopCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.arrtrim
-       */
-      arrtrim: (...args) => this.chain(new JsonArrTrimCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.clear
-       */
-      clear: (...args) => this.chain(new JsonClearCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.del
-       */
-      del: (...args) => this.chain(new JsonDelCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.forget
-       */
-      forget: (...args) => this.chain(new JsonForgetCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.get
-       */
-      get: (...args) => this.chain(new JsonGetCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.merge
-       */
-      merge: (...args) => this.chain(new JsonMergeCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.mget
-       */
-      mget: (...args) => this.chain(new JsonMGetCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.mset
-       */
-      mset: (...args) => this.chain(new JsonMSetCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.numincrby
-       */
-      numincrby: (...args) => this.chain(new JsonNumIncrByCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.nummultby
-       */
-      nummultby: (...args) => this.chain(new JsonNumMultByCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.objkeys
-       */
-      objkeys: (...args) => this.chain(new JsonObjKeysCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.objlen
-       */
-      objlen: (...args) => this.chain(new JsonObjLenCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.resp
-       */
-      resp: (...args) => this.chain(new JsonRespCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.set
-       */
-      set: (...args) => this.chain(new JsonSetCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.strappend
-       */
-      strappend: (...args) => this.chain(new JsonStrAppendCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.strlen
-       */
-      strlen: (...args) => this.chain(new JsonStrLenCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.toggle
-       */
-      toggle: (...args) => this.chain(new JsonToggleCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/commands/json.type
-       */
-      type: (...args) => this.chain(new JsonTypeCommand(args, this.commandOptions))
-    };
-  }
-  get functions() {
-    return {
-      /**
-       * @see https://redis.io/docs/latest/commands/function-load/
-       */
-      load: (...args) => this.chain(new FunctionLoadCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-list/
-       */
-      list: (...args) => this.chain(new FunctionListCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-delete/
-       */
-      delete: (...args) => this.chain(new FunctionDeleteCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-flush/
-       */
-      flush: () => this.chain(new FunctionFlushCommand(this.commandOptions)),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-stats/
-       */
-      stats: () => this.chain(new FunctionStatsCommand(this.commandOptions)),
-      /**
-       * @see https://redis.io/docs/latest/commands/fcall/
-       */
-      call: (...args) => this.chain(new FCallCommand(args, this.commandOptions)),
-      /**
-       * @see https://redis.io/docs/latest/commands/fcall_ro/
-       */
-      callRo: (...args) => this.chain(new FCallRoCommand(args, this.commandOptions))
-    };
-  }
-};
-var MAX_PIPELINE_SIZE = 1e3;
-var READ_COMMANDS = /* @__PURE__ */ new Set([
-  // String
-  "get",
-  "getrange",
-  "mget",
-  "strlen",
-  // Bit
-  "bitcount",
-  "bitpos",
-  "getbit",
-  // Hash
-  "hexists",
-  "hget",
-  "hgetall",
-  "hkeys",
-  "hlen",
-  "hmget",
-  "hrandfield",
-  "hscan",
-  "hstrlen",
-  "httl",
-  "hvals",
-  "hexpiretime",
-  "hpexpiretime",
-  "hpttl",
-  // List
-  "lindex",
-  "llen",
-  "lpos",
-  "lrange",
-  // Set
-  "scard",
-  "sdiff",
-  "sinter",
-  "sintercard",
-  "sismember",
-  "smembers",
-  "smismember",
-  "srandmember",
-  "sscan",
-  "sunion",
-  // Sorted set
-  "zcard",
-  "zcount",
-  "zlexcount",
-  "zmscore",
-  "zrange",
-  "zrank",
-  "zrevrank",
-  "zscan",
-  "zscore",
-  "zunion",
-  // Key metadata
-  "exists",
-  "type",
-  "ttl",
-  "pttl",
-  "randomkey",
-  "touch",
-  // HyperLogLog
-  "pfcount",
-  // Stream
-  "xinfo",
-  "xlen",
-  "xpending",
-  "xrange",
-  "xread",
-  "xrevrange",
-  // Geo
-  "geodist",
-  "geohash",
-  "geopos",
-  "geosearch",
-  // Script / eval
-  "scriptExists",
-  "evalRo",
-  "evalshaRo",
-  // Utility
-  "dbsize",
-  "echo",
-  "ping",
-  "time",
-  "scan",
-  "keys",
-  // JSON namespace
-  "arrindex",
-  "arrlen",
-  "objkeys",
-  "objlen",
-  "resp",
-  // Functions namespace
-  "list",
-  "stats",
-  "callRo"
-]);
-var EXCLUDE_COMMANDS = /* @__PURE__ */ new Set([
-  "scan",
-  "keys",
-  "flushdb",
-  "flushall",
-  "dbsize",
-  "hscan",
-  "hgetall",
-  "hkeys",
-  "lrange",
-  "sscan",
-  "smembers",
-  "xrange",
-  "xrevrange",
-  "zscan",
-  "zrange",
-  "exec"
-]);
-function createAutoPipelineProxy(_redis, namespace = "root") {
-  const redis = _redis;
-  if (!redis.autoPipelineExecutor) {
-    redis.autoPipelineExecutor = new AutoPipelineExecutor(redis);
-  }
-  return new Proxy(redis, {
-    get: (redis2, command) => {
-      if (command === "pipelineCounter") {
-        return redis2.autoPipelineExecutor.pipelineCounter;
-      }
-      if (namespace === "root" && command === "json") {
-        return createAutoPipelineProxy(redis2, "json");
-      }
-      if (namespace === "root" && command === "functions") {
-        return createAutoPipelineProxy(redis2, "functions");
-      }
-      if (namespace === "root") {
-        const commandInRedisButNotPipeline = command in redis2 && !(command in redis2.autoPipelineExecutor.pipeline);
-        const isCommandExcluded = EXCLUDE_COMMANDS.has(command);
-        if (commandInRedisButNotPipeline || isCommandExcluded) {
-          return redis2[command];
-        }
-      }
-      const pipeline = redis2.autoPipelineExecutor.pipeline;
-      const targetFunction = namespace === "json" ? pipeline.json[command] : namespace === "functions" ? pipeline.functions[command] : pipeline[command];
-      const isFunction = typeof targetFunction === "function";
-      if (isFunction) {
-        return (...args) => {
-          const commandMode = READ_COMMANDS.has(command) ? "read" : "write";
-          return redis2.autoPipelineExecutor.withAutoPipeline(commandMode, (pipeline2) => {
-            const targetFunction2 = namespace === "json" ? pipeline2.json[command] : namespace === "functions" ? pipeline2.functions[command] : pipeline2[command];
-            targetFunction2(...args);
-          });
-        };
-      }
-      return targetFunction;
-    }
-  });
-}
-var AutoPipelineExecutor = class {
-  pipelinePromises = /* @__PURE__ */ new WeakMap();
-  activeReadPipeline = null;
-  activeWritePipeline = null;
-  readIndex = 0;
-  writeIndex = 0;
-  redis;
-  pipeline;
-  // only to make sure that proxy can work
-  pipelineCounter = 0;
-  // to keep track of how many times a pipeline was executed
-  constructor(redis) {
-    this.redis = redis;
-    this.pipeline = redis.pipeline();
-  }
-  async withAutoPipeline(commandMode, executeWithPipeline) {
-    const isRead = commandMode === "read";
-    const activePipeline = isRead ? this.activeReadPipeline : this.activeWritePipeline;
-    const pipeline = activePipeline ?? this.redis.pipeline();
-    if (!activePipeline) {
-      if (isRead) {
-        this.activeReadPipeline = pipeline;
-        this.readIndex = 0;
-      } else {
-        this.activeWritePipeline = pipeline;
-        this.writeIndex = 0;
-      }
-    }
-    const index = isRead ? this.readIndex++ : this.writeIndex++;
-    executeWithPipeline(pipeline);
-    if (isRead && this.readIndex >= MAX_PIPELINE_SIZE) {
-      this.activeReadPipeline = null;
-    } else if (!isRead && this.writeIndex >= MAX_PIPELINE_SIZE) {
-      this.activeWritePipeline = null;
-    }
-    const pipelineDone = this.deferExecution().then(() => {
-      if (!this.pipelinePromises.has(pipeline)) {
-        const pipelinePromise = pipeline.exec({ keepErrors: true });
-        this.pipelineCounter += 1;
-        this.pipelinePromises.set(pipeline, pipelinePromise);
-        if (this.activeReadPipeline === pipeline) {
-          this.activeReadPipeline = null;
-        }
-        if (this.activeWritePipeline === pipeline) {
-          this.activeWritePipeline = null;
-        }
-      }
-      return this.pipelinePromises.get(pipeline);
-    });
-    const results = await pipelineDone;
-    const commandResult = results[index];
-    if (commandResult.error) {
-      throw new UpstashError(`Command failed: ${commandResult.error}`);
-    }
-    return commandResult.result;
-  }
-  async deferExecution() {
-    await Promise.resolve();
-    await Promise.resolve();
-  }
-};
-var PSubscribeCommand = class extends Command {
-  constructor(cmd, opts) {
-    const sseHeaders = {
-      Accept: "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive"
-    };
-    super([], {
-      ...opts,
-      headers: sseHeaders,
-      path: ["psubscribe", ...cmd],
-      streamOptions: {
-        isStreaming: true,
-        onMessage: opts?.streamOptions?.onMessage,
-        signal: opts?.streamOptions?.signal
-      }
-    });
-  }
-};
-var Subscriber = class extends EventTarget {
-  subscriptions;
-  client;
-  listeners;
-  opts;
-  constructor(client, channels, isPattern = false, opts) {
-    super();
-    this.client = client;
-    this.subscriptions = /* @__PURE__ */ new Map();
-    this.listeners = /* @__PURE__ */ new Map();
-    this.opts = opts;
-    for (const channel of channels) {
-      if (isPattern) {
-        this.subscribeToPattern(channel);
-      } else {
-        this.subscribeToChannel(channel);
-      }
-    }
-  }
-  subscribeToChannel(channel) {
-    const controller = new AbortController();
-    const command = new SubscribeCommand([channel], {
-      streamOptions: {
-        signal: controller.signal,
-        onMessage: (data) => this.handleMessage(data, false)
-      }
-    });
-    command.exec(this.client).catch((error) => {
-      if (error.name !== "AbortError") {
-        this.dispatchToListeners("error", error);
-      }
-    });
-    this.subscriptions.set(channel, {
-      command,
-      controller,
-      isPattern: false
-    });
-  }
-  subscribeToPattern(pattern) {
-    const controller = new AbortController();
-    const command = new PSubscribeCommand([pattern], {
-      streamOptions: {
-        signal: controller.signal,
-        onMessage: (data) => this.handleMessage(data, true)
-      }
-    });
-    command.exec(this.client).catch((error) => {
-      if (error.name !== "AbortError") {
-        this.dispatchToListeners("error", error);
-      }
-    });
-    this.subscriptions.set(pattern, {
-      command,
-      controller,
-      isPattern: true
-    });
-  }
-  handleMessage(data, isPattern) {
-    const messageData = data.replace(/^data:\s*/, "");
-    const firstCommaIndex = messageData.indexOf(",");
-    const secondCommaIndex = messageData.indexOf(",", firstCommaIndex + 1);
-    const thirdCommaIndex = isPattern ? messageData.indexOf(",", secondCommaIndex + 1) : -1;
-    if (firstCommaIndex !== -1 && secondCommaIndex !== -1) {
-      const type = messageData.slice(0, firstCommaIndex);
-      if (isPattern && type === "pmessage" && thirdCommaIndex !== -1) {
-        const pattern = messageData.slice(firstCommaIndex + 1, secondCommaIndex);
-        const channel = messageData.slice(secondCommaIndex + 1, thirdCommaIndex);
-        const messageStr = messageData.slice(thirdCommaIndex + 1);
-        try {
-          const message = this.opts?.automaticDeserialization === false ? messageStr : JSON.parse(messageStr);
-          this.dispatchToListeners("pmessage", { pattern, channel, message });
-          this.dispatchToListeners(`pmessage:${pattern}`, { pattern, channel, message });
-        } catch (error) {
-          this.dispatchToListeners("error", new Error(`Failed to parse message: ${error}`));
-        }
-      } else {
-        const channel = messageData.slice(firstCommaIndex + 1, secondCommaIndex);
-        const messageStr = messageData.slice(secondCommaIndex + 1);
-        try {
-          if (type === "subscribe" || type === "psubscribe" || type === "unsubscribe" || type === "punsubscribe") {
-            const count = Number.parseInt(messageStr);
-            this.dispatchToListeners(type, count);
-          } else {
-            const message = this.opts?.automaticDeserialization === false ? messageStr : parseWithTryCatch(messageStr);
-            this.dispatchToListeners(type, { channel, message });
-            this.dispatchToListeners(`${type}:${channel}`, { channel, message });
-          }
-        } catch (error) {
-          this.dispatchToListeners("error", new Error(`Failed to parse message: ${error}`));
-        }
-      }
-    }
-  }
-  dispatchToListeners(type, data) {
-    const listeners = this.listeners.get(type);
-    if (listeners) {
-      for (const listener of listeners) {
-        listener(data);
-      }
-    }
-  }
-  on(type, listener) {
-    if (!this.listeners.has(type)) {
-      this.listeners.set(type, /* @__PURE__ */ new Set());
-    }
-    this.listeners.get(type)?.add(listener);
-  }
-  removeAllListeners() {
-    this.listeners.clear();
-  }
-  async unsubscribe(channels) {
-    if (channels) {
-      for (const channel of channels) {
-        const subscription = this.subscriptions.get(channel);
-        if (subscription) {
-          try {
-            subscription.controller.abort();
-          } catch {
-          }
-          this.subscriptions.delete(channel);
-        }
-      }
-    } else {
-      for (const subscription of this.subscriptions.values()) {
-        try {
-          subscription.controller.abort();
-        } catch {
-        }
-      }
-      this.subscriptions.clear();
-      this.removeAllListeners();
-    }
-  }
-  getSubscribedChannels() {
-    return [...this.subscriptions.keys()];
-  }
-};
-var SubscribeCommand = class extends Command {
-  constructor(cmd, opts) {
-    const sseHeaders = {
-      Accept: "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive"
-    };
-    super([], {
-      ...opts,
-      headers: sseHeaders,
-      path: ["subscribe", ...cmd],
-      streamOptions: {
-        isStreaming: true,
-        onMessage: opts?.streamOptions?.onMessage,
-        signal: opts?.streamOptions?.signal
-      }
-    });
-  }
-};
-var parseWithTryCatch = (str) => {
-  try {
-    return JSON.parse(str);
-  } catch {
-    return str;
-  }
-};
-var Script = class {
-  script;
-  /**
-   * @deprecated This property is initialized to an empty string and will be set in the init method
-   * asynchronously. Do not use this property immidiately after the constructor.
-   *
-   * This property is only exposed for backwards compatibility and will be removed in the
-   * future major release.
-   */
-  sha1;
-  initPromise;
-  redis;
-  constructor(redis, script) {
-    this.redis = redis;
-    this.script = script;
-    this.sha1 = "";
-    void this.init(script);
-  }
-  /**
-   * Initialize the script by computing its SHA-1 hash.
-   */
-  init(script) {
-    if (!this.initPromise) {
-      this.initPromise = this.digest(script).then((sha1) => {
-        this.sha1 = sha1;
-      });
-    }
-    return this.initPromise;
-  }
-  /**
-   * Send an `EVAL` command to redis.
-   */
-  async eval(keys, args) {
-    await this.init(this.script);
-    return await this.redis.eval(this.script, keys, args);
-  }
-  /**
-   * Calculates the sha1 hash of the script and then calls `EVALSHA`.
-   */
-  async evalsha(keys, args) {
-    await this.init(this.script);
-    return await this.redis.evalsha(this.sha1, keys, args);
-  }
-  /**
-   * Optimistically try to run `EVALSHA` first.
-   * If the script is not loaded in redis, it will fall back and try again with `EVAL`.
-   *
-   * Following calls will be able to use the cached script
-   */
-  async exec(keys, args) {
-    await this.init(this.script);
-    const res = await this.redis.evalsha(this.sha1, keys, args).catch(async (error) => {
-      if (error instanceof Error && error.message.toLowerCase().includes("noscript")) {
-        return await this.redis.eval(this.script, keys, args);
-      }
-      throw error;
-    });
-    return res;
-  }
-  /**
-   * Compute the sha1 hash of the script and return its hex representation.
-   */
-  async digest(s) {
-    const data = new TextEncoder().encode(s);
-    const hashBuffer = await subtle.digest("SHA-1", data);
-    const hashArray = [...new Uint8Array(hashBuffer)];
-    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-};
-var ScriptRO = class {
-  script;
-  /**
-   * @deprecated This property is initialized to an empty string and will be set in the init method
-   * asynchronously. Do not use this property immidiately after the constructor.
-   *
-   * This property is only exposed for backwards compatibility and will be removed in the
-   * future major release.
-   */
-  sha1;
-  initPromise;
-  redis;
-  constructor(redis, script) {
-    this.redis = redis;
-    this.sha1 = "";
-    this.script = script;
-    void this.init(script);
-  }
-  init(script) {
-    if (!this.initPromise) {
-      this.initPromise = this.digest(script).then((sha1) => {
-        this.sha1 = sha1;
-      });
-    }
-    return this.initPromise;
-  }
-  /**
-   * Send an `EVAL_RO` command to redis.
-   */
-  async evalRo(keys, args) {
-    await this.init(this.script);
-    return await this.redis.evalRo(this.script, keys, args);
-  }
-  /**
-   * Calculates the sha1 hash of the script and then calls `EVALSHA_RO`.
-   */
-  async evalshaRo(keys, args) {
-    await this.init(this.script);
-    return await this.redis.evalshaRo(this.sha1, keys, args);
-  }
-  /**
-   * Optimistically try to run `EVALSHA_RO` first.
-   * If the script is not loaded in redis, it will fall back and try again with `EVAL_RO`.
-   *
-   * Following calls will be able to use the cached script
-   */
-  async exec(keys, args) {
-    await this.init(this.script);
-    const res = await this.redis.evalshaRo(this.sha1, keys, args).catch(async (error) => {
-      if (error instanceof Error && error.message.toLowerCase().includes("noscript")) {
-        return await this.redis.evalRo(this.script, keys, args);
-      }
-      throw error;
-    });
-    return res;
-  }
-  /**
-   * Compute the sha1 hash of the script and return its hex representation.
-   */
-  async digest(s) {
-    const data = new TextEncoder().encode(s);
-    const hashBuffer = await subtle.digest("SHA-1", data);
-    const hashArray = [...new Uint8Array(hashBuffer)];
-    return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-};
-var Redis = class {
-  client;
-  opts;
-  enableTelemetry;
-  enableAutoPipelining;
-  /**
-   * Create a new redis client
-   *
-   * @example
-   * ```typescript
-   * const redis = new Redis({
-   *  url: "<UPSTASH_REDIS_REST_URL>",
-   *  token: "<UPSTASH_REDIS_REST_TOKEN>",
-   * });
-   * ```
-   */
-  constructor(client, opts) {
-    this.client = client;
-    this.opts = opts;
-    this.enableTelemetry = opts?.enableTelemetry ?? true;
-    if (opts?.readYourWrites === false) {
-      this.client.readYourWrites = false;
-    }
-    this.enableAutoPipelining = opts?.enableAutoPipelining ?? true;
-  }
-  get readYourWritesSyncToken() {
-    return this.client.upstashSyncToken;
-  }
-  set readYourWritesSyncToken(session) {
-    this.client.upstashSyncToken = session;
-  }
-  get json() {
-    return {
-      /**
-       * @see https://redis.io/commands/json.arrappend
-       */
-      arrappend: (...args) => new JsonArrAppendCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.arrindex
-       */
-      arrindex: (...args) => new JsonArrIndexCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.arrinsert
-       */
-      arrinsert: (...args) => new JsonArrInsertCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.arrlen
-       */
-      arrlen: (...args) => new JsonArrLenCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.arrpop
-       */
-      arrpop: (...args) => new JsonArrPopCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.arrtrim
-       */
-      arrtrim: (...args) => new JsonArrTrimCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.clear
-       */
-      clear: (...args) => new JsonClearCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.del
-       */
-      del: (...args) => new JsonDelCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.forget
-       */
-      forget: (...args) => new JsonForgetCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.get
-       */
-      get: (...args) => new JsonGetCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.merge
-       */
-      merge: (...args) => new JsonMergeCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.mget
-       */
-      mget: (...args) => new JsonMGetCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.mset
-       */
-      mset: (...args) => new JsonMSetCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.numincrby
-       */
-      numincrby: (...args) => new JsonNumIncrByCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.nummultby
-       */
-      nummultby: (...args) => new JsonNumMultByCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.objkeys
-       */
-      objkeys: (...args) => new JsonObjKeysCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.objlen
-       */
-      objlen: (...args) => new JsonObjLenCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.resp
-       */
-      resp: (...args) => new JsonRespCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.set
-       */
-      set: (...args) => new JsonSetCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.strappend
-       */
-      strappend: (...args) => new JsonStrAppendCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.strlen
-       */
-      strlen: (...args) => new JsonStrLenCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.toggle
-       */
-      toggle: (...args) => new JsonToggleCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/commands/json.type
-       */
-      type: (...args) => new JsonTypeCommand(args, this.opts).exec(this.client)
-    };
-  }
-  get functions() {
-    return {
-      /**
-       * @see https://redis.io/docs/latest/commands/function-load/
-       */
-      load: (...args) => new FunctionLoadCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-list/
-       */
-      list: (...args) => new FunctionListCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-delete/
-       */
-      delete: (...args) => new FunctionDeleteCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-flush/
-       */
-      flush: () => new FunctionFlushCommand(this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/docs/latest/commands/function-stats/
-       *
-       * Note: `running_script` field is not supported and therefore not included in the type.
-       */
-      stats: () => new FunctionStatsCommand(this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/docs/latest/commands/fcall/
-       */
-      call: (...args) => new FCallCommand(args, this.opts).exec(this.client),
-      /**
-       * @see https://redis.io/docs/latest/commands/fcall_ro/
-       */
-      callRo: (...args) => new FCallRoCommand(args, this.opts).exec(this.client)
-    };
-  }
-  /**
-   * Wrap a new middleware around the HTTP client.
-   */
-  use = (middleware) => {
-    const makeRequest = this.client.request.bind(this.client);
-    this.client.request = (req) => middleware(req, makeRequest);
-  };
-  /**
-   * Technically this is not private, we can hide it from intellisense by doing this
-   */
-  addTelemetry = (telemetry) => {
-    if (!this.enableTelemetry) {
-      return;
-    }
-    try {
-      this.client.mergeTelemetry(telemetry);
-    } catch {
-    }
-  };
-  /**
-   * Creates a new script.
-   *
-   * Scripts offer the ability to optimistically try to execute a script without having to send the
-   * entire script to the server. If the script is loaded on the server, it tries again by sending
-   * the entire script. Afterwards, the script is cached on the server.
-   *
-   * @param script - The script to create
-   * @param opts - Optional options to pass to the script `{ readonly?: boolean }`
-   * @returns A new script
-   *
-   * @example
-   * ```ts
-   * const redis = new Redis({...})
-   *
-   * const script = redis.createScript<string>("return ARGV[1];")
-   * const arg1 = await script.eval([], ["Hello World"])
-   * expect(arg1, "Hello World")
-   * ```
-   * @example
-   * ```ts
-   * const redis = new Redis({...})
-   *
-   * const script = redis.createScript<string>("return ARGV[1];", { readonly: true })
-   * const arg1 = await script.evalRo([], ["Hello World"])
-   * expect(arg1, "Hello World")
-   * ```
-   */
-  createScript(script, opts) {
-    return opts?.readonly ? new ScriptRO(this, script) : new Script(this, script);
-  }
-  get search() {
-    return {
-      createIndex: (params) => {
-        return createIndex(this.client, params);
-      },
-      index: (params) => {
-        return initIndex(this.client, params);
-      },
-      alias: {
-        list: () => {
-          return listAliases(this.client);
-        },
-        add: ({ indexName, alias }) => {
-          return addAlias(this.client, { indexName, alias });
-        },
-        delete: ({ alias }) => {
-          return delAlias(this.client, { alias });
-        }
-      }
-    };
-  }
-  /**
-   * Create a new pipeline that allows you to send requests in bulk.
-   *
-   * @see {@link Pipeline}
-   */
-  pipeline = () => new Pipeline({
-    client: this.client,
-    commandOptions: this.opts,
-    multiExec: false
-  });
-  autoPipeline = () => {
-    return createAutoPipelineProxy(this);
-  };
-  /**
-   * Create a new transaction to allow executing multiple steps atomically.
-   *
-   * All the commands in a transaction are serialized and executed sequentially. A request sent by
-   * another client will never be served in the middle of the execution of a Redis Transaction. This
-   * guarantees that the commands are executed as a single isolated operation.
-   *
-   * @see {@link Pipeline}
-   */
-  multi = () => new Pipeline({
-    client: this.client,
-    commandOptions: this.opts,
-    multiExec: true
-  });
-  /**
-   * Returns an instance that can be used to execute `BITFIELD` commands on one key.
-   *
-   * @example
-   * ```typescript
-   * redis.set("mykey", 0);
-   * const result = await redis.bitfield("mykey")
-   *   .set("u4", 0, 16)
-   *   .incr("u4", "#1", 1)
-   *   .exec();
-   * console.log(result); // [0, 1]
-   * ```
-   *
-   * @see https://redis.io/commands/bitfield
-   */
-  bitfield = (...args) => new BitFieldCommand(args, this.client, this.opts);
-  /**
-   * @see https://redis.io/commands/append
-   */
-  append = (...args) => new AppendCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/bitcount
-   */
-  bitcount = (...args) => new BitCountCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/bitop
-   */
-  bitop = (op, destinationKey, sourceKey, ...sourceKeys) => new BitOpCommand([op, destinationKey, sourceKey, ...sourceKeys], this.opts).exec(
-    this.client
-  );
-  /**
-   * @see https://redis.io/commands/bitpos
-   */
-  bitpos = (...args) => new BitPosCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/client-setinfo
-   */
-  clientSetinfo = (...args) => new ClientSetInfoCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/copy
-   */
-  copy = (...args) => new CopyCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/dbsize
-   */
-  dbsize = () => new DBSizeCommand(this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/decr
-   */
-  decr = (...args) => new DecrCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/decrby
-   */
-  decrby = (...args) => new DecrByCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/del
-   */
-  del = (...args) => new DelCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/echo
-   */
-  echo = (...args) => new EchoCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/eval_ro
-   */
-  evalRo = (...args) => new EvalROCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/eval
-   */
-  eval = (...args) => new EvalCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/evalsha_ro
-   */
-  evalshaRo = (...args) => new EvalshaROCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/evalsha
-   */
-  evalsha = (...args) => new EvalshaCommand(args, this.opts).exec(this.client);
-  /**
-   * Generic method to execute any Redis command.
-   */
-  exec = (args) => new ExecCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/exists
-   */
-  exists = (...args) => new ExistsCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/expire
-   */
-  expire = (...args) => new ExpireCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/expireat
-   */
-  expireat = (...args) => new ExpireAtCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/flushall
-   */
-  flushall = (args) => new FlushAllCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/flushdb
-   */
-  flushdb = (...args) => new FlushDBCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/geoadd
-   */
-  geoadd = (...args) => new GeoAddCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/geopos
-   */
-  geopos = (...args) => new GeoPosCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/geodist
-   */
-  geodist = (...args) => new GeoDistCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/geohash
-   */
-  geohash = (...args) => new GeoHashCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/geosearch
-   */
-  geosearch = (...args) => new GeoSearchCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/geosearchstore
-   */
-  geosearchstore = (...args) => new GeoSearchStoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/get
-   */
-  get = (...args) => new GetCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/getbit
-   */
-  getbit = (...args) => new GetBitCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/getdel
-   */
-  getdel = (...args) => new GetDelCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/getex
-   */
-  getex = (...args) => new GetExCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/getrange
-   */
-  getrange = (...args) => new GetRangeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/getset
-   */
-  getset = (key, value) => new GetSetCommand([key, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hdel
-   */
-  hdel = (...args) => new HDelCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hexists
-   */
-  hexists = (...args) => new HExistsCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hexpire
-   */
-  hexpire = (...args) => new HExpireCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hexpireat
-   */
-  hexpireat = (...args) => new HExpireAtCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hexpiretime
-   */
-  hexpiretime = (...args) => new HExpireTimeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/httl
-   */
-  httl = (...args) => new HTtlCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hpexpire
-   */
-  hpexpire = (...args) => new HPExpireCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hpexpireat
-   */
-  hpexpireat = (...args) => new HPExpireAtCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hpexpiretime
-   */
-  hpexpiretime = (...args) => new HPExpireTimeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hpttl
-   */
-  hpttl = (...args) => new HPTtlCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hpersist
-   */
-  hpersist = (...args) => new HPersistCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hget
-   */
-  hget = (...args) => new HGetCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hgetall
-   */
-  hgetall = (...args) => new HGetAllCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hgetdel
-   */
-  hgetdel = (...args) => new HGetDelCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hgetex
-   */
-  hgetex = (...args) => new HGetExCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hincrby
-   */
-  hincrby = (...args) => new HIncrByCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hincrbyfloat
-   */
-  hincrbyfloat = (...args) => new HIncrByFloatCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hkeys
-   */
-  hkeys = (...args) => new HKeysCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hlen
-   */
-  hlen = (...args) => new HLenCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hmget
-   */
-  hmget = (...args) => new HMGetCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hmset
-   */
-  hmset = (key, kv) => new HMSetCommand([key, kv], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hrandfield
-   */
-  hrandfield = (key, count, withValues) => new HRandFieldCommand([key, count, withValues], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hscan
-   */
-  hscan = (...args) => new HScanCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hset
-   */
-  hset = (key, kv) => new HSetCommand([key, kv], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hsetex
-   */
-  hsetex = (...args) => new HSetExCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hsetnx
-   */
-  hsetnx = (key, field, value) => new HSetNXCommand([key, field, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hstrlen
-   */
-  hstrlen = (...args) => new HStrLenCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/hvals
-   */
-  hvals = (...args) => new HValsCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/incr
-   */
-  incr = (...args) => new IncrCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/incrby
-   */
-  incrby = (...args) => new IncrByCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/incrbyfloat
-   */
-  incrbyfloat = (...args) => new IncrByFloatCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/keys
-   */
-  keys = (...args) => new KeysCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lindex
-   */
-  lindex = (...args) => new LIndexCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/linsert
-   */
-  linsert = (key, direction, pivot, value) => new LInsertCommand([key, direction, pivot, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/llen
-   */
-  llen = (...args) => new LLenCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lmove
-   */
-  lmove = (...args) => new LMoveCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lpop
-   */
-  lpop = (...args) => new LPopCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lmpop
-   */
-  lmpop = (...args) => new LmPopCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lpos
-   */
-  lpos = (...args) => new LPosCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lpush
-   */
-  lpush = (key, ...elements) => new LPushCommand([key, ...elements], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lpushx
-   */
-  lpushx = (key, ...elements) => new LPushXCommand([key, ...elements], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lrange
-   */
-  lrange = (...args) => new LRangeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lrem
-   */
-  lrem = (key, count, value) => new LRemCommand([key, count, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/lset
-   */
-  lset = (key, index, value) => new LSetCommand([key, index, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/ltrim
-   */
-  ltrim = (...args) => new LTrimCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/mget
-   */
-  mget = (...args) => new MGetCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/mset
-   */
-  mset = (kv) => new MSetCommand([kv], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/msetnx
-   */
-  msetnx = (kv) => new MSetNXCommand([kv], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/persist
-   */
-  persist = (...args) => new PersistCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/pexpire
-   */
-  pexpire = (...args) => new PExpireCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/pexpireat
-   */
-  pexpireat = (...args) => new PExpireAtCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/pfadd
-   */
-  pfadd = (...args) => new PfAddCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/pfcount
-   */
-  pfcount = (...args) => new PfCountCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/pfmerge
-   */
-  pfmerge = (...args) => new PfMergeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/ping
-   */
-  ping = (args) => new PingCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/psetex
-   */
-  psetex = (key, ttl, value) => new PSetEXCommand([key, ttl, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/psubscribe
-   */
-  psubscribe = (patterns) => {
-    const patternArray = Array.isArray(patterns) ? patterns : [patterns];
-    return new Subscriber(this.client, patternArray, true, this.opts);
-  };
-  /**
-   * @see https://redis.io/commands/pttl
-   */
-  pttl = (...args) => new PTtlCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/publish
-   */
-  publish = (...args) => new PublishCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/randomkey
-   */
-  randomkey = () => new RandomKeyCommand().exec(this.client);
-  /**
-   * @see https://redis.io/commands/rename
-   */
-  rename = (...args) => new RenameCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/renamenx
-   */
-  renamenx = (...args) => new RenameNXCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/rpop
-   */
-  rpop = (...args) => new RPopCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/rpush
-   */
-  rpush = (key, ...elements) => new RPushCommand([key, ...elements], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/rpushx
-   */
-  rpushx = (key, ...elements) => new RPushXCommand([key, ...elements], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sadd
-   */
-  sadd = (key, member, ...members) => new SAddCommand([key, member, ...members], this.opts).exec(this.client);
-  scan(cursor, opts) {
-    return new ScanCommand([cursor, opts], this.opts).exec(this.client);
-  }
-  /**
-   * @see https://redis.io/commands/scard
-   */
-  scard = (...args) => new SCardCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/script-exists
-   */
-  scriptExists = (...args) => new ScriptExistsCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/script-flush
-   */
-  scriptFlush = (...args) => new ScriptFlushCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/script-load
-   */
-  scriptLoad = (...args) => new ScriptLoadCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sdiff
-   */
-  sdiff = (...args) => new SDiffCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sdiffstore
-   */
-  sdiffstore = (...args) => new SDiffStoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/set
-   */
-  set = (key, value, opts) => new SetCommand([key, value, opts], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/setbit
-   */
-  setbit = (...args) => new SetBitCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/setex
-   */
-  setex = (key, ttl, value) => new SetExCommand([key, ttl, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/setnx
-   */
-  setnx = (key, value) => new SetNxCommand([key, value], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/setrange
-   */
-  setrange = (...args) => new SetRangeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sinter
-   */
-  sinter = (...args) => new SInterCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sintercard
-   */
-  sintercard = (...args) => new SInterCardCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sinterstore
-   */
-  sinterstore = (...args) => new SInterStoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sismember
-   */
-  sismember = (key, member) => new SIsMemberCommand([key, member], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/smismember
-   */
-  smismember = (key, members) => new SMIsMemberCommand([key, members], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/smembers
-   */
-  smembers = (...args) => new SMembersCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/smove
-   */
-  smove = (source, destination, member) => new SMoveCommand([source, destination, member], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/spop
-   */
-  spop = (...args) => new SPopCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/srandmember
-   */
-  srandmember = (...args) => new SRandMemberCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/srem
-   */
-  srem = (key, ...members) => new SRemCommand([key, ...members], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sscan
-   */
-  sscan = (...args) => new SScanCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/strlen
-   */
-  strlen = (...args) => new StrLenCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/subscribe
-   */
-  subscribe = (channels) => {
-    const channelArray = Array.isArray(channels) ? channels : [channels];
-    return new Subscriber(this.client, channelArray, false, this.opts);
-  };
-  /**
-   * @see https://redis.io/commands/sunion
-   */
-  sunion = (...args) => new SUnionCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/sunionstore
-   */
-  sunionstore = (...args) => new SUnionStoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/time
-   */
-  time = () => new TimeCommand().exec(this.client);
-  /**
-   * @see https://redis.io/commands/touch
-   */
-  touch = (...args) => new TouchCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/ttl
-   */
-  ttl = (...args) => new TtlCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/type
-   */
-  type = (...args) => new TypeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/unlink
-   */
-  unlink = (...args) => new UnlinkCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xadd
-   */
-  xadd = (...args) => new XAddCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xack
-   */
-  xack = (...args) => new XAckCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xackdel
-   */
-  xackdel = (...args) => new XAckDelCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xdel
-   */
-  xdel = (...args) => new XDelCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xdelex
-   */
-  xdelex = (...args) => new XDelExCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xgroup
-   */
-  xgroup = (...args) => new XGroupCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xread
-   */
-  xread = (...args) => new XReadCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xreadgroup
-   */
-  xreadgroup = (...args) => new XReadGroupCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xinfo
-   */
-  xinfo = (...args) => new XInfoCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xlen
-   */
-  xlen = (...args) => new XLenCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xpending
-   */
-  xpending = (...args) => new XPendingCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xclaim
-   */
-  xclaim = (...args) => new XClaimCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xautoclaim
-   */
-  xautoclaim = (...args) => new XAutoClaim(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xtrim
-   */
-  xtrim = (...args) => new XTrimCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xrange
-   */
-  xrange = (...args) => new XRangeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/xrevrange
-   */
-  xrevrange = (...args) => new XRevRangeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zadd
-   */
-  zadd = (...args) => {
-    if ("score" in args[1]) {
-      return new ZAddCommand([args[0], args[1], ...args.slice(2)], this.opts).exec(
-        this.client
-      );
-    }
-    return new ZAddCommand(
-      [args[0], args[1], ...args.slice(2)],
-      this.opts
-    ).exec(this.client);
-  };
-  /**
-   * @see https://redis.io/commands/zcard
-   */
-  zcard = (...args) => new ZCardCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zcount
-   */
-  zcount = (...args) => new ZCountCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zdiffstore
-   */
-  zdiffstore = (...args) => new ZDiffStoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zincrby
-   */
-  zincrby = (key, increment, member) => new ZIncrByCommand([key, increment, member], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zinterstore
-   */
-  zinterstore = (...args) => new ZInterStoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zlexcount
-   */
-  zlexcount = (...args) => new ZLexCountCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zmscore
-   */
-  zmscore = (...args) => new ZMScoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zpopmax
-   */
-  zpopmax = (...args) => new ZPopMaxCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zpopmin
-   */
-  zpopmin = (...args) => new ZPopMinCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zrange
-   */
-  zrange = (...args) => new ZRangeCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zrank
-   */
-  zrank = (key, member) => new ZRankCommand([key, member], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zrem
-   */
-  zrem = (key, ...members) => new ZRemCommand([key, ...members], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zremrangebylex
-   */
-  zremrangebylex = (...args) => new ZRemRangeByLexCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zremrangebyrank
-   */
-  zremrangebyrank = (...args) => new ZRemRangeByRankCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zremrangebyscore
-   */
-  zremrangebyscore = (...args) => new ZRemRangeByScoreCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zrevrank
-   */
-  zrevrank = (key, member) => new ZRevRankCommand([key, member], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zscan
-   */
-  zscan = (...args) => new ZScanCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zscore
-   */
-  zscore = (key, member) => new ZScoreCommand([key, member], this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zunion
-   */
-  zunion = (...args) => new ZUnionCommand(args, this.opts).exec(this.client);
-  /**
-   * @see https://redis.io/commands/zunionstore
-   */
-  zunionstore = (...args) => new ZUnionStoreCommand(args, this.opts).exec(this.client);
-};
-var VERSION = "v1.38.0";
-
-// ../../quant-macro-scanner/node_modules/@upstash/redis/nodejs.mjs
-var BUILD = /* @__PURE__ */ Symbol("build");
-var TextFieldBuilder = class _TextFieldBuilder {
-  _noTokenize;
-  _noStem;
-  _from;
-  constructor(noTokenize = { noTokenize: false }, noStem = { noStem: false }, from = { from: null }) {
-    this._noTokenize = noTokenize;
-    this._noStem = noStem;
-    this._from = from;
-  }
-  noTokenize() {
-    return new _TextFieldBuilder({ noTokenize: true }, this._noStem, this._from);
-  }
-  noStem() {
-    return new _TextFieldBuilder(this._noTokenize, { noStem: true }, this._from);
-  }
-  from(field) {
-    return new _TextFieldBuilder(this._noTokenize, this._noStem, { from: field });
-  }
-  [BUILD]() {
-    return {
-      type: "TEXT",
-      ...this._noTokenize.noTokenize ? { noTokenize: true } : {},
-      ...this._noStem.noStem ? { noStem: true } : {},
-      ...this._from.from ? { from: this._from.from } : {}
-    };
-  }
-};
-var NumericFieldBuilder = class _NumericFieldBuilder {
-  type;
-  _from;
-  constructor(type, from = { from: null }) {
-    this.type = type;
-    this._from = from;
-  }
-  from(field) {
-    return new _NumericFieldBuilder(this.type, { from: field });
-  }
-  [BUILD]() {
-    return this._from.from ? {
-      type: this.type,
-      fast: true,
-      from: this._from.from
-    } : {
-      type: this.type,
-      fast: true
-    };
-  }
-};
-var BoolFieldBuilder = class _BoolFieldBuilder {
-  _fast;
-  _from;
-  constructor(fast = { fast: false }, from = { from: null }) {
-    this._fast = fast;
-    this._from = from;
-  }
-  fast() {
-    return new _BoolFieldBuilder({ fast: true }, this._from);
-  }
-  from(field) {
-    return new _BoolFieldBuilder(this._fast, { from: field });
-  }
-  [BUILD]() {
-    const hasFast = this._fast.fast;
-    const hasFrom = Boolean(this._from.from);
-    if (hasFast && hasFrom) {
-      return {
-        type: "BOOL",
-        fast: true,
-        from: this._from.from
-      };
-    }
-    if (hasFast) {
-      return {
-        type: "BOOL",
-        fast: true
-      };
-    }
-    if (hasFrom) {
-      return {
-        type: "BOOL",
-        from: this._from.from
-      };
-    }
-    return { type: "BOOL" };
-  }
-};
-var DateFieldBuilder = class _DateFieldBuilder {
-  _fast;
-  _from;
-  constructor(fast = { fast: false }, from = { from: null }) {
-    this._fast = fast;
-    this._from = from;
-  }
-  fast() {
-    return new _DateFieldBuilder({ fast: true }, this._from);
-  }
-  from(field) {
-    return new _DateFieldBuilder(this._fast, { from: field });
-  }
-  [BUILD]() {
-    const hasFast = this._fast.fast;
-    const hasFrom = Boolean(this._from.from);
-    if (hasFast && hasFrom) {
-      return {
-        type: "DATE",
-        fast: true,
-        from: this._from.from
-      };
-    }
-    if (hasFast) {
-      return {
-        type: "DATE",
-        fast: true
-      };
-    }
-    if (hasFrom) {
-      return {
-        type: "DATE",
-        from: this._from.from
-      };
-    }
-    return { type: "DATE" };
-  }
-};
-var KeywordFieldBuilder = class {
-  [BUILD]() {
-    return { type: "KEYWORD" };
-  }
-};
-var FacetFieldBuilder = class {
-  [BUILD]() {
-    return { type: "FACET" };
-  }
-};
-if (typeof atob === "undefined") {
-  global.atob = (b64) => Buffer.from(b64, "base64").toString("utf8");
-}
-var Redis2 = class _Redis extends Redis {
-  /**
-   * Create a new redis client by providing a custom `Requester` implementation
-   *
-   * @example
-   * ```ts
-   *
-   * import { UpstashRequest, Requester, UpstashResponse, Redis } from "@upstash/redis"
-   *
-   *  const requester: Requester = {
-   *    request: <TResult>(req: UpstashRequest): Promise<UpstashResponse<TResult>> => {
-   *      // ...
-   *    }
-   *  }
-   *
-   * const redis = new Redis(requester)
-   * ```
-   */
-  constructor(configOrRequester) {
-    if ("request" in configOrRequester) {
-      super(configOrRequester);
-      return;
-    }
-    if (!configOrRequester.url) {
-      console.warn(
-        `[Upstash Redis] The 'url' property is missing or undefined in your Redis config.`
-      );
-    } else if (configOrRequester.url.startsWith(" ") || configOrRequester.url.endsWith(" ") || /\r|\n/.test(configOrRequester.url)) {
-      console.warn(
-        "[Upstash Redis] The redis url contains whitespace or newline, which can cause errors!"
-      );
-    }
-    if (!configOrRequester.token) {
-      console.warn(
-        `[Upstash Redis] The 'token' property is missing or undefined in your Redis config.`
-      );
-    } else if (configOrRequester.token.startsWith(" ") || configOrRequester.token.endsWith(" ") || /\r|\n/.test(configOrRequester.token)) {
-      console.warn(
-        "[Upstash Redis] The redis token contains whitespace or newline, which can cause errors!"
-      );
-    }
-    const client = new HttpClient({
-      baseUrl: configOrRequester.url,
-      retry: configOrRequester.retry,
-      headers: { authorization: `Bearer ${configOrRequester.token}` },
-      agent: configOrRequester.agent,
-      responseEncoding: configOrRequester.responseEncoding,
-      cache: configOrRequester.cache ?? "no-store",
-      signal: configOrRequester.signal,
-      keepAlive: configOrRequester.keepAlive,
-      readYourWrites: configOrRequester.readYourWrites
-    });
-    const safeEnv = typeof process === "object" && process && typeof process.env === "object" && process.env ? process.env : {};
-    super(client, {
-      automaticDeserialization: configOrRequester.automaticDeserialization,
-      enableTelemetry: configOrRequester.enableTelemetry ?? !safeEnv.UPSTASH_DISABLE_TELEMETRY,
-      latencyLogging: configOrRequester.latencyLogging,
-      enableAutoPipelining: configOrRequester.enableAutoPipelining
-    });
-    const nodeVersion = typeof process === "object" && process ? process.version : void 0;
-    this.addTelemetry({
-      runtime: (
-        // @ts-expect-error to silence compiler
-        typeof EdgeRuntime === "string" ? "edge-light" : nodeVersion ? `node@${nodeVersion}` : "unknown"
-      ),
-      platform: safeEnv.UPSTASH_CONSOLE ? "console" : safeEnv.VERCEL ? "vercel" : safeEnv.AWS_REGION ? "aws" : "unknown",
-      sdk: `@upstash/redis@${VERSION}`
-    });
-    if (this.enableAutoPipelining) {
-      return this.autoPipeline();
-    }
-  }
-  /**
-   * Create a new Upstash Redis instance from environment variables.
-   *
-   * Use this to automatically load connection secrets from your environment
-   * variables. For instance when using the Vercel integration.
-   *
-   * This tries to load connection details from your environment using `process.env`:
-   * - URL: `UPSTASH_REDIS_REST_URL` or fallback to `KV_REST_API_URL`
-   * - Token: `UPSTASH_REDIS_REST_TOKEN` or fallback to `KV_REST_API_TOKEN`
-   *
-   * The fallback variables provide compatibility with Vercel KV and other platforms
-   * that may use different naming conventions.
-   */
-  static fromEnv(config) {
-    if (typeof process !== "object" || !process || typeof process.env !== "object" || !process.env) {
-      throw new TypeError(
-        '[Upstash Redis] Unable to get environment variables, `process.env` is undefined. If you are deploying to cloudflare, please import from "@upstash/redis/cloudflare" instead'
-      );
-    }
-    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-    if (!url) {
-      console.warn("[Upstash Redis] Unable to find environment variable: `UPSTASH_REDIS_REST_URL`");
-    }
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-    if (!token) {
-      console.warn(
-        "[Upstash Redis] Unable to find environment variable: `UPSTASH_REDIS_REST_TOKEN`"
-      );
-    }
-    return new _Redis({ ...config, url, token });
-  }
-};
-
-// backend/qms-src/lib/read-model/query-cache.ts
-var READ_OPS = /* @__PURE__ */ new Set(["findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "findMany", "count", "aggregate", "groupBy"]);
-var WRITE_OPS = /* @__PURE__ */ new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
-var ENTRY_TTL_SEC = 3 * 24 * 3600;
-var LOCK_TTL_SEC = 600;
-var REFRESH_MS = 6e4;
-var MAX_L2_BYTES = 9e5;
-var L1_MAX_BYTES = 48 * 1024 * 1024;
-var SNAPSHOT_MEMO_MS = Number(process.env.QUERY_CACHE_SNAPSHOT_MS) || 0;
-var RAW = "$raw";
-var KV_MONTH_LIMIT = Number(process.env.QUERY_CACHE_KV_MONTH_LIMIT) || 45e4;
-var COUNT_FLUSH_EVERY = 100;
-var ANY = "$any";
-var DATE_TAG = "__qcDate";
-function encodeValue(v) {
-  return JSON.stringify(v, function(k, val) {
-    const raw2 = this[k];
-    if (raw2 instanceof Date) return { [DATE_TAG]: Number.isNaN(raw2.getTime()) ? null : raw2.toISOString() };
-    if (typeof raw2 === "bigint") throw new Error("bigint");
-    if (typeof raw2 === "number" && !Number.isFinite(raw2)) throw new Error("non-finite");
-    if (raw2 instanceof Uint8Array) throw new Error("bytes");
-    return val;
-  });
-}
-function decodeValue(s) {
-  return JSON.parse(s, (_k, val) => {
-    if (val && typeof val === "object" && !Array.isArray(val) && DATE_TAG in val && Object.keys(val).length === 1) {
-      return val[DATE_TAG] === null ? /* @__PURE__ */ new Date(NaN) : new Date(val[DATE_TAG]);
-    }
-    return val;
-  });
-}
-function relationClosure(dmmf) {
-  const direct = /* @__PURE__ */ new Map();
-  for (const m of dmmf?.datamodel.models ?? []) {
-    direct.set(m.name, new Set(m.fields.filter((f) => f.kind === "object").map((f) => f.type)));
-  }
-  const out = /* @__PURE__ */ new Map();
-  for (const name2 of direct.keys()) {
-    const seen = /* @__PURE__ */ new Set([name2]);
-    const stack = [name2];
-    while (stack.length) for (const n of direct.get(stack.pop()) ?? []) if (!seen.has(n)) {
-      seen.add(n);
-      stack.push(n);
-    }
-    out.set(name2, [...seen].sort());
-  }
-  return out;
-}
-function createQueryCache({
-  kv,
-  dmmf,
-  now = Date.now,
-  runAfter = defaultAfter,
-  log = console,
-  releaseMs = 1500
-}) {
-  const deps = relationClosure(dmmf);
-  const depsOf = (model) => deps.get(model) ?? [model];
-  const stats = { l1Hits: 0, l2Hits: 0, misses: 0, bypassLocked: 0, skipped: 0, writes: 0, kvErrors: 0, kvCommands: 0 };
-  const l1 = /* @__PURE__ */ new Map();
-  let l1Bytes = 0;
-  const instance = randomUUID().slice(0, 8);
-  const held = /* @__PURE__ */ new Map();
-  const monthKey = () => `qc:cmds:${new Date(now() + 7 * 36e5).toISOString().slice(0, 7)}`;
-  let unflushed = 0;
-  let degradedUntil = 0;
-  let monthCount = 0;
-  function count(n) {
-    stats.kvCommands += n;
-    unflushed += n;
-    if (unflushed >= COUNT_FLUSH_EVERY && kv) {
-      const add = unflushed;
-      unflushed = 0;
-      const p = kv.pipeline();
-      if (p.incrby) {
-        p.incrby(monthKey(), add + 1);
-        p.expire(monthKey(), 40 * 24 * 3600);
-        p.exec().catch(() => {
-          unflushed += add;
-        });
-      }
-    }
-  }
-  const vKey = (m) => `qc:v:${m}`;
-  const lKey = (m) => `qc:l:${m}`;
-  const snapMemo = /* @__PURE__ */ new Map();
-  async function snapshot(models) {
-    if (!kv) return null;
-    const memoKey = models.join(",");
-    const memo = snapMemo.get(memoKey);
-    if (SNAPSHOT_MEMO_MS > 0 && memo && now() - memo.at < SNAPSHOT_MEMO_MS) return memo.snap;
-    const keys = [...models.flatMap((m) => [vKey(m), lKey(m)]), monthKey()];
-    try {
-      count(1);
-      const vals = await kv.mget(...keys);
-      monthCount = Number(vals[keys.length - 1] ?? 0) + unflushed;
-      if (monthCount >= KV_MONTH_LIMIT) degradedUntil = now() + 30 * 6e4;
-      let locked = false;
-      const parts = [];
-      for (let i = 0; i < models.length; i++) {
-        parts.push(`${models[i]}=${vals[2 * i] ?? 0}`);
-        if (Number(vals[2 * i + 1] ?? 0) > 0) locked = true;
-      }
-      const snap = { stamp: parts.join("|"), locked };
-      if (SNAPSHOT_MEMO_MS > 0) {
-        if (snapMemo.size > 500) snapMemo.clear();
-        snapMemo.set(memoKey, { at: now(), snap });
-      }
-      return snap;
-    } catch (e) {
-      stats.kvErrors += 1;
-      log.warn?.(`[query-cache] KV mget: ${e.message}`);
-      return null;
-    }
-  }
-  function l1Put(key, stamp, body) {
-    const old = l1.get(key);
-    if (old) {
-      l1Bytes -= old.body.length;
-      l1.delete(key);
-    }
-    l1.set(key, { stamp, body });
-    l1Bytes += body.length;
-    for (const [k, e] of l1) {
-      if (l1Bytes <= L1_MAX_BYTES) break;
-      l1.delete(k);
-      l1Bytes -= e.body.length;
-    }
-  }
-  async function read(models, keyParts, run, { cacheIf = () => true } = {}) {
-    if (!kv || now() < degradedUntil) return run();
-    let keyText;
-    try {
-      keyText = encodeValue(keyParts);
-    } catch {
-      stats.skipped += 1;
-      return run();
-    }
-    const key = `qc:e:${createHash("sha1").update(keyText).digest("hex")}`;
-    const snap = await snapshot([...models, RAW]);
-    if (!snap) return run();
-    if (snap.locked) {
-      stats.bypassLocked += 1;
-      return run();
-    }
-    const mem = l1.get(key);
-    if (mem && mem.stamp === snap.stamp) {
-      stats.l1Hits += 1;
-      return decodeValue(mem.body);
-    }
-    try {
-      count(1);
-      const hit = await kv.get(key);
-      if (hit && hit.s === snap.stamp) {
-        const body2 = hit.z ? gunzipSync(Buffer.from(hit.z, "base64")).toString("utf8") : String(hit.b);
-        l1Put(key, snap.stamp, body2);
-        stats.l2Hits += 1;
-        return decodeValue(body2);
-      }
-    } catch (e) {
-      stats.kvErrors += 1;
-      log.warn?.(`[query-cache] KV get: ${e.message}`);
-    }
-    stats.misses += 1;
-    const value = await run();
-    if (!cacheIf(value)) {
-      stats.skipped += 1;
-      return value;
-    }
-    let body;
-    try {
-      body = encodeValue(value);
-    } catch {
-      stats.skipped += 1;
-      return value;
-    }
-    l1Put(key, snap.stamp, body);
-    const entry = body.length > 4096 ? { s: snap.stamp, z: gzipSync(body).toString("base64") } : { s: snap.stamp, b: body };
-    if ((entry.z ?? entry.b ?? "").length <= MAX_L2_BYTES) {
-      try {
-        count(1);
-        await kv.set(key, entry, { ex: ENTRY_TTL_SEC });
-      } catch (e) {
-        stats.kvErrors += 1;
-        log.warn?.(`[query-cache] KV set: ${e.message}`);
-      }
-    } else stats.skipped += 1;
-    return value;
-  }
-  async function pipe(fill) {
-    if (!kv) return;
-    const p = kv.pipeline();
-    const n = fill(p);
-    count(n);
-    await p.exec();
-  }
-  async function beginWrite(models) {
-    if (!kv) return;
-    snapMemo.clear();
-    const t = now();
-    const need = models.filter((m) => {
-      const h = held.get(m);
-      return !h || t - h.refreshedAt > REFRESH_MS;
-    });
-    for (const m of models) {
-      const h = held.get(m);
-      if (h) {
-        h.writers += 1;
-        if (h.releaseTimer) {
-          clearTimeout(h.releaseTimer);
-          h.releaseTimer = null;
-          h.done?.();
-          h.done = null;
-        }
-      }
-    }
-    if (!need.length) return;
-    try {
-      await pipe((p) => {
-        let n = 0;
-        for (const m of need) {
-          const fresh = !held.has(m);
-          p.incr(vKey(m));
-          n++;
-          if (fresh) {
-            p.incr(lKey(m));
-            n++;
-          }
-          p.expire(lKey(m), LOCK_TTL_SEC);
-          n++;
-        }
-        return n;
-      });
-      for (const m of need) {
-        const h = held.get(m);
-        if (h) h.refreshedAt = t;
-        else held.set(m, { writers: 1, refreshedAt: t, releaseTimer: null, done: null });
-      }
-      stats.writes += 1;
-    } catch (e) {
-      stats.kvErrors += 1;
-      log.warn?.(`[query-cache] KV beginWrite: ${e.message}`);
-      throw e;
-    }
-  }
-  function endWrite(models) {
-    if (!kv) return;
-    for (const m of models) {
-      const h = held.get(m);
-      if (!h) continue;
-      h.writers = Math.max(0, h.writers - 1);
-      if (h.writers > 0) continue;
-      const released = new Promise((resolve) => {
-        h.done = resolve;
-        h.releaseTimer = setTimeout(() => {
-          if (held.get(m) !== h || h.writers > 0) return resolve();
-          held.delete(m);
-          snapMemo.clear();
-          pipe((p) => {
-            p.incr(vKey(m));
-            p.decr(lKey(m));
-            return 2;
-          }).catch((e) => {
-            stats.kvErrors += 1;
-            log.warn?.(`[query-cache] KV release ${m}: ${e.message}`);
-          }).finally(resolve);
-        }, releaseMs);
-      });
-      if (!runAfter(released)) {
-        if (h.releaseTimer) clearTimeout(h.releaseTimer);
-        held.delete(m);
-        void pipe((p) => {
-          p.incr(vKey(m));
-          p.decr(lKey(m));
-          return 2;
-        }).catch(() => {
-        }).finally(() => h.done?.());
-      }
-    }
-  }
-  async function write(models, run) {
-    if (!kv) return run();
-    try {
-      await beginWrite(models);
-    } catch {
-      try {
-        return await run();
-      } finally {
-        void pipe((p) => {
-          p.incr(vKey(RAW));
-          return 1;
-        }).catch(() => {
-        });
-      }
-    }
-    try {
-      return await run();
-    } finally {
-      endWrite(models);
-    }
-  }
-  return {
-    read,
-    write,
-    depsOf,
-    RAW,
-    ANY,
-    instance,
-    stats: () => ({ ...stats, kvMonthCommands: monthCount, kvMonthLimit: KV_MONTH_LIMIT, degraded: now() < degradedUntil, l1Entries: l1.size, l1Mb: Math.round(l1Bytes / 1048576 * 10) / 10, heldLocks: [...held.keys()] }),
-    /** Vô hiệu hoá toàn bộ đệm (sau khi sửa Neon từ ngoài ứng dụng). */
-    async invalidateAll() {
-      await pipe((p) => {
-        p.incr(vKey(RAW));
-        p.incr(vKey(ANY));
-        return 2;
-      });
-      l1.clear();
-      l1Bytes = 0;
-      snapMemo.clear();
-    }
-  };
-}
-function defaultAfter(p) {
-  try {
-    after(() => p);
-    return true;
-  } catch {
-    return false;
-  }
-}
-function kvFromEnv() {
-  if (String(process.env.QUERY_CACHE ?? "on").toLowerCase() === "off") return null;
-  const url = process.env.KV_REST_API_URL;
-  const token = process.env.KV_REST_API_TOKEN;
-  return url && token ? new Redis2({ url, token, automaticDeserialization: true }) : null;
-}
-
-// backend/qms-src/lib/read-model/prisma-extension.ts
-var import_client = __toESM(require_client2(), 1);
-var DDL_IDEMPOTENT = /^\s*CREATE\s+(UNIQUE\s+)?(TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\b/i;
-var rawKey = (args) => {
-  const a = args;
-  return Array.isArray(a) ? a : { s: a.strings ?? a.sql, v: a.values };
-};
-var rawText = (args) => {
-  const a = args;
-  if (Array.isArray(a)) return String(a[0] ?? "");
-  const o = a;
-  return o.sql ?? o.strings?.join("?") ?? "";
-};
-function queryCacheExtension(qc) {
-  return import_client.Prisma.defineExtension({
-    name: "query-cache",
-    query: {
-      $allModels: {
-        async $allOperations({ model, operation, args, query }) {
-          if (READ_OPS.has(operation)) return qc.read(qc.depsOf(model), { m: model, o: operation, a: args }, () => query(args));
-          if (WRITE_OPS.has(operation)) return qc.write([...qc.depsOf(model), qc.ANY], () => query(args));
-          return query(args);
-        }
-      },
-      async $queryRaw({ args, query }) {
-        return qc.read([qc.ANY], { raw: rawKey(args) }, () => query(args));
-      },
-      async $queryRawUnsafe({ args, query }) {
-        return qc.read([qc.ANY], { rawu: rawKey(args) }, () => query(args));
-      },
-      async $executeRaw({ args, query }) {
-        if (DDL_IDEMPOTENT.test(rawText(args))) return query(args);
-        return qc.write([qc.RAW, qc.ANY], () => query(args));
-      },
-      async $executeRawUnsafe({ args, query }) {
-        if (DDL_IDEMPOTENT.test(rawText(args))) return query(args);
-        return qc.write([qc.RAW, qc.ANY], () => query(args));
-      }
-    }
-  });
-}
-
-// ../../quant-macro-scanner/node_modules/@prisma/debug/dist/index.mjs
-var __defProp3 = Object.defineProperty;
-var __export2 = (target, all) => {
-  for (var name2 in all)
-    __defProp3(target, name2, { get: all[name2], enumerable: true });
-};
-var colors_exports = {};
-__export2(colors_exports, {
-  $: () => $,
-  bgBlack: () => bgBlack,
-  bgBlue: () => bgBlue,
-  bgCyan: () => bgCyan,
-  bgGreen: () => bgGreen,
-  bgMagenta: () => bgMagenta,
-  bgRed: () => bgRed,
-  bgWhite: () => bgWhite,
-  bgYellow: () => bgYellow,
-  black: () => black,
-  blue: () => blue,
-  bold: () => bold,
-  cyan: () => cyan,
-  dim: () => dim,
-  gray: () => gray,
-  green: () => green,
-  grey: () => grey,
-  hidden: () => hidden,
-  inverse: () => inverse,
-  italic: () => italic,
-  magenta: () => magenta,
-  red: () => red,
-  reset: () => reset,
-  strikethrough: () => strikethrough,
-  underline: () => underline,
-  white: () => white,
-  yellow: () => yellow
-});
-var FORCE_COLOR;
-var NODE_DISABLE_COLORS;
-var NO_COLOR;
-var TERM;
-var isTTY = true;
-if (typeof process !== "undefined") {
-  ({ FORCE_COLOR, NODE_DISABLE_COLORS, NO_COLOR, TERM } = process.env || {});
-  isTTY = process.stdout && process.stdout.isTTY;
-}
-var $ = {
-  enabled: !NODE_DISABLE_COLORS && NO_COLOR == null && TERM !== "dumb" && (FORCE_COLOR != null && FORCE_COLOR !== "0" || isTTY)
-};
-function init(x, y) {
-  let rgx = new RegExp(`\\x1b\\[${y}m`, "g");
-  let open = `\x1B[${x}m`, close = `\x1B[${y}m`;
-  return function(txt) {
-    if (!$.enabled || txt == null) return txt;
-    return open + (!!~("" + txt).indexOf(close) ? txt.replace(rgx, close + open) : txt) + close;
-  };
-}
-var reset = init(0, 0);
-var bold = init(1, 22);
-var dim = init(2, 22);
-var italic = init(3, 23);
-var underline = init(4, 24);
-var inverse = init(7, 27);
-var hidden = init(8, 28);
-var strikethrough = init(9, 29);
-var black = init(30, 39);
-var red = init(31, 39);
-var green = init(32, 39);
-var yellow = init(33, 39);
-var blue = init(34, 39);
-var magenta = init(35, 39);
-var cyan = init(36, 39);
-var white = init(37, 39);
-var gray = init(90, 39);
-var grey = init(90, 39);
-var bgBlack = init(40, 49);
-var bgRed = init(41, 49);
-var bgGreen = init(42, 49);
-var bgYellow = init(43, 49);
-var bgBlue = init(44, 49);
-var bgMagenta = init(45, 49);
-var bgCyan = init(46, 49);
-var bgWhite = init(47, 49);
-var MAX_ARGS_HISTORY = 100;
-var COLORS = ["green", "yellow", "blue", "magenta", "cyan", "red"];
-var argsHistory = [];
-var lastTimestamp = Date.now();
-var lastColor = 0;
-var processEnv = typeof process !== "undefined" ? process.env : {};
-globalThis.DEBUG ??= processEnv.DEBUG ?? "";
-globalThis.DEBUG_COLORS ??= processEnv.DEBUG_COLORS ? processEnv.DEBUG_COLORS === "true" : true;
-var topProps = {
-  enable(namespace) {
-    if (typeof namespace === "string") {
-      globalThis.DEBUG = namespace;
-    }
-  },
-  disable() {
-    const prev = globalThis.DEBUG;
-    globalThis.DEBUG = "";
-    return prev;
-  },
-  // this is the core logic to check if logging should happen or not
-  enabled(namespace) {
-    const listenedNamespaces = globalThis.DEBUG.split(",").map((s) => {
-      return s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
-    });
-    const isListened = listenedNamespaces.some((listenedNamespace) => {
-      if (listenedNamespace === "" || listenedNamespace[0] === "-") return false;
-      return namespace.match(RegExp(listenedNamespace.split("*").join(".*") + "$"));
-    });
-    const isExcluded = listenedNamespaces.some((listenedNamespace) => {
-      if (listenedNamespace === "" || listenedNamespace[0] !== "-") return false;
-      return namespace.match(RegExp(listenedNamespace.slice(1).split("*").join(".*") + "$"));
-    });
-    return isListened && !isExcluded;
-  },
-  log: (...args) => {
-    const [namespace, format, ...rest] = args;
-    const logWithFormatting = console.warn ?? console.log;
-    logWithFormatting(`${namespace} ${format}`, ...rest);
-  },
-  formatters: {}
-  // not implemented
-};
-function debugCreate(namespace) {
-  const instanceProps = {
-    color: COLORS[lastColor++ % COLORS.length],
-    enabled: topProps.enabled(namespace),
-    namespace,
-    log: topProps.log,
-    extend: () => {
-    }
-    // not implemented
-  };
-  const debugCall = (...args) => {
-    const { enabled, namespace: namespace2, color, log } = instanceProps;
-    if (args.length !== 0) {
-      argsHistory.push([namespace2, ...args]);
-    }
-    if (argsHistory.length > MAX_ARGS_HISTORY) {
-      argsHistory.shift();
-    }
-    if (topProps.enabled(namespace2) || enabled) {
-      const stringArgs = args.map((arg) => {
-        if (typeof arg === "string") {
-          return arg;
-        }
-        return safeStringify(arg);
-      });
-      const ms = `+${Date.now() - lastTimestamp}ms`;
-      lastTimestamp = Date.now();
-      if (globalThis.DEBUG_COLORS) {
-        log(colors_exports[color](bold(namespace2)), ...stringArgs, colors_exports[color](ms));
-      } else {
-        log(namespace2, ...stringArgs, ms);
-      }
-    }
-  };
-  return new Proxy(debugCall, {
-    get: (_, prop) => instanceProps[prop],
-    set: (_, prop, value) => instanceProps[prop] = value
-  });
-}
-var Debug2 = new Proxy(debugCreate, {
-  get: (_, prop) => topProps[prop],
-  set: (_, prop, value) => topProps[prop] = value
-});
-function safeStringify(value, indent = 2) {
-  const cache2 = /* @__PURE__ */ new Set();
-  return JSON.stringify(
-    value,
-    (key, value2) => {
-      if (typeof value2 === "object" && value2 !== null) {
-        if (cache2.has(value2)) {
-          return `[Circular *]`;
-        }
-        cache2.add(value2);
-      } else if (typeof value2 === "bigint") {
-        return value2.toString();
-      }
-      return value2;
-    },
-    indent
-  );
-}
-
-// ../../quant-macro-scanner/node_modules/@prisma/driver-adapter-utils/dist/index.mjs
-var DriverAdapterError = class extends Error {
-  name = "DriverAdapterError";
-  cause;
-  constructor(payload) {
-    super(typeof payload["message"] === "string" ? payload["message"] : payload.kind);
-    this.cause = payload;
-  }
-};
-var debug = Debug2("driver-adapter-utils");
-var ColumnTypeEnum = {
-  // Scalars
-  Int32: 0,
-  Int64: 1,
-  Float: 2,
-  Double: 3,
-  Numeric: 4,
-  Boolean: 5,
-  Character: 6,
-  Text: 7,
-  Date: 8,
-  Time: 9,
-  DateTime: 10,
-  Json: 11,
-  Enum: 12,
-  Bytes: 13,
-  Set: 14,
-  Uuid: 15,
-  // Arrays
-  Int32Array: 64,
-  Int64Array: 65,
-  FloatArray: 66,
-  DoubleArray: 67,
-  NumericArray: 68,
-  BooleanArray: 69,
-  CharacterArray: 70,
-  TextArray: 71,
-  DateArray: 72,
-  TimeArray: 73,
-  DateTimeArray: 74,
-  JsonArray: 75,
-  EnumArray: 76,
-  BytesArray: 77,
-  UuidArray: 78,
-  // Custom
-  UnknownNumber: 128
-};
-var mockAdapterErrors = {
-  queryRaw: new Error("Not implemented: queryRaw"),
-  executeRaw: new Error("Not implemented: executeRaw"),
-  startTransaction: new Error("Not implemented: startTransaction"),
-  executeScript: new Error("Not implemented: executeScript"),
-  dispose: new Error("Not implemented: dispose")
-};
-
-// ../../quant-macro-scanner/node_modules/pg/esm/index.mjs
-var import_lib = __toESM(require_lib2(), 1);
-var Client = import_lib.default.Client;
-var Pool = import_lib.default.Pool;
-var Connection = import_lib.default.Connection;
-var types = import_lib.default.types;
-var Query = import_lib.default.Query;
-var DatabaseError = import_lib.default.DatabaseError;
-var escapeIdentifier = import_lib.default.escapeIdentifier;
-var escapeLiteral = import_lib.default.escapeLiteral;
-var Result = import_lib.default.Result;
-var TypeOverrides = import_lib.default.TypeOverrides;
-var defaults = import_lib.default.defaults;
-var esm_default = import_lib.default;
-
 // ../../quant-macro-scanner/node_modules/@prisma/adapter-pg/dist/index.mjs
-var import_postgres_array = __toESM(require_postgres_array2(), 1);
-var name = "@prisma/adapter-pg";
-var FIRST_NORMAL_OBJECT_ID = 16384;
-var { types: types2 } = esm_default;
-var { builtins: ScalarColumnType, getTypeParser } = types2;
-var AdditionalScalarColumnType = {
-  NAME: 19
-};
-var ArrayColumnType = {
-  BIT_ARRAY: 1561,
-  BOOL_ARRAY: 1e3,
-  BYTEA_ARRAY: 1001,
-  BPCHAR_ARRAY: 1014,
-  CHAR_ARRAY: 1002,
-  CIDR_ARRAY: 651,
-  DATE_ARRAY: 1182,
-  FLOAT4_ARRAY: 1021,
-  FLOAT8_ARRAY: 1022,
-  INET_ARRAY: 1041,
-  INT2_ARRAY: 1005,
-  INT4_ARRAY: 1007,
-  INT8_ARRAY: 1016,
-  JSONB_ARRAY: 3807,
-  JSON_ARRAY: 199,
-  MONEY_ARRAY: 791,
-  NUMERIC_ARRAY: 1231,
-  OID_ARRAY: 1028,
-  TEXT_ARRAY: 1009,
-  TIMESTAMP_ARRAY: 1115,
-  TIMESTAMPTZ_ARRAY: 1185,
-  TIME_ARRAY: 1183,
-  UUID_ARRAY: 2951,
-  VARBIT_ARRAY: 1563,
-  VARCHAR_ARRAY: 1015,
-  XML_ARRAY: 143
-};
-var UnsupportedNativeDataType = class _UnsupportedNativeDataType extends Error {
-  // map of type codes to type names
-  static typeNames = {
-    16: "bool",
-    17: "bytea",
-    18: "char",
-    19: "name",
-    20: "int8",
-    21: "int2",
-    22: "int2vector",
-    23: "int4",
-    24: "regproc",
-    25: "text",
-    26: "oid",
-    27: "tid",
-    28: "xid",
-    29: "cid",
-    30: "oidvector",
-    32: "pg_ddl_command",
-    71: "pg_type",
-    75: "pg_attribute",
-    81: "pg_proc",
-    83: "pg_class",
-    114: "json",
-    142: "xml",
-    194: "pg_node_tree",
-    269: "table_am_handler",
-    325: "index_am_handler",
-    600: "point",
-    601: "lseg",
-    602: "path",
-    603: "box",
-    604: "polygon",
-    628: "line",
-    650: "cidr",
-    700: "float4",
-    701: "float8",
-    705: "unknown",
-    718: "circle",
-    774: "macaddr8",
-    790: "money",
-    829: "macaddr",
-    869: "inet",
-    1033: "aclitem",
-    1042: "bpchar",
-    1043: "varchar",
-    1082: "date",
-    1083: "time",
-    1114: "timestamp",
-    1184: "timestamptz",
-    1186: "interval",
-    1266: "timetz",
-    1560: "bit",
-    1562: "varbit",
-    1700: "numeric",
-    1790: "refcursor",
-    2202: "regprocedure",
-    2203: "regoper",
-    2204: "regoperator",
-    2205: "regclass",
-    2206: "regtype",
-    2249: "record",
-    2275: "cstring",
-    2276: "any",
-    2277: "anyarray",
-    2278: "void",
-    2279: "trigger",
-    2280: "language_handler",
-    2281: "internal",
-    2283: "anyelement",
-    2287: "_record",
-    2776: "anynonarray",
-    2950: "uuid",
-    2970: "txid_snapshot",
-    3115: "fdw_handler",
-    3220: "pg_lsn",
-    3310: "tsm_handler",
-    3361: "pg_ndistinct",
-    3402: "pg_dependencies",
-    3500: "anyenum",
-    3614: "tsvector",
-    3615: "tsquery",
-    3642: "gtsvector",
-    3734: "regconfig",
-    3769: "regdictionary",
-    3802: "jsonb",
-    3831: "anyrange",
-    3838: "event_trigger",
-    3904: "int4range",
-    3906: "numrange",
-    3908: "tsrange",
-    3910: "tstzrange",
-    3912: "daterange",
-    3926: "int8range",
-    4072: "jsonpath",
-    4089: "regnamespace",
-    4096: "regrole",
-    4191: "regcollation",
-    4451: "int4multirange",
-    4532: "nummultirange",
-    4533: "tsmultirange",
-    4534: "tstzmultirange",
-    4535: "datemultirange",
-    4536: "int8multirange",
-    4537: "anymultirange",
-    4538: "anycompatiblemultirange",
-    4600: "pg_brin_bloom_summary",
-    4601: "pg_brin_minmax_multi_summary",
-    5017: "pg_mcv_list",
-    5038: "pg_snapshot",
-    5069: "xid8",
-    5077: "anycompatible",
-    5078: "anycompatiblearray",
-    5079: "anycompatiblenonarray",
-    5080: "anycompatiblerange"
-  };
-  type;
-  constructor(code) {
-    super();
-    this.type = _UnsupportedNativeDataType.typeNames[code] || "Unknown";
-    this.message = `Unsupported column type ${this.type}`;
-  }
-};
 function fieldToColumnType(fieldTypeId) {
   switch (fieldTypeId) {
     case ScalarColumnType.INT2:
@@ -20837,38 +20736,12 @@ function normalize_xml(xml) {
 function toJson(json) {
   return json;
 }
-var parsePgBytes = getTypeParser(ScalarColumnType.BYTEA);
-var normalizeByteaArray = getTypeParser(ArrayColumnType.BYTEA_ARRAY);
 function convertBytes(serializedBytes) {
   return parsePgBytes(serializedBytes);
 }
 function normalizeBit(bit) {
   return bit;
 }
-var customParsers = {
-  [ScalarColumnType.NUMERIC]: normalize_numeric,
-  [ArrayColumnType.NUMERIC_ARRAY]: normalize_array(normalize_numeric),
-  [ScalarColumnType.TIME]: normalize_time,
-  [ArrayColumnType.TIME_ARRAY]: normalize_array(normalize_time),
-  [ScalarColumnType.TIMETZ]: normalize_timez,
-  [ScalarColumnType.DATE]: normalize_date,
-  [ArrayColumnType.DATE_ARRAY]: normalize_array(normalize_date),
-  [ScalarColumnType.TIMESTAMP]: normalize_timestamp,
-  [ArrayColumnType.TIMESTAMP_ARRAY]: normalize_array(normalize_timestamp),
-  [ScalarColumnType.TIMESTAMPTZ]: normalize_timestamptz,
-  [ArrayColumnType.TIMESTAMPTZ_ARRAY]: normalize_array(normalize_timestamptz),
-  [ScalarColumnType.MONEY]: normalize_money,
-  [ArrayColumnType.MONEY_ARRAY]: normalize_array(normalize_money),
-  [ScalarColumnType.JSON]: toJson,
-  [ArrayColumnType.JSON_ARRAY]: normalize_array(toJson),
-  [ScalarColumnType.JSONB]: toJson,
-  [ArrayColumnType.JSONB_ARRAY]: normalize_array(toJson),
-  [ScalarColumnType.BYTEA]: convertBytes,
-  [ArrayColumnType.BYTEA_ARRAY]: normalizeByteaArray,
-  [ArrayColumnType.BIT_ARRAY]: normalize_array(normalizeBit),
-  [ArrayColumnType.VARBIT_ARRAY]: normalize_array(normalizeBit),
-  [ArrayColumnType.XML_ARRAY]: normalize_array(normalize_xml)
-};
 function mapArg(arg, argType) {
   if (arg === null) {
     return null;
@@ -20899,50 +20772,19 @@ function mapArg(arg, argType) {
   return arg;
 }
 function formatDateTime(date) {
-  const pad = (n, z = 2) => String(n).padStart(z, "0");
+  const pad2 = (n, z = 2) => String(n).padStart(z, "0");
   const ms = date.getUTCMilliseconds();
-  return pad(date.getUTCFullYear(), 4) + "-" + pad(date.getUTCMonth() + 1) + "-" + pad(date.getUTCDate()) + " " + pad(date.getUTCHours()) + ":" + pad(date.getUTCMinutes()) + ":" + pad(date.getUTCSeconds()) + (ms ? "." + String(ms).padStart(3, "0") : "");
+  return pad2(date.getUTCFullYear(), 4) + "-" + pad2(date.getUTCMonth() + 1) + "-" + pad2(date.getUTCDate()) + " " + pad2(date.getUTCHours()) + ":" + pad2(date.getUTCMinutes()) + ":" + pad2(date.getUTCSeconds()) + (ms ? "." + String(ms).padStart(3, "0") : "");
 }
 function formatDate(date) {
-  const pad = (n, z = 2) => String(n).padStart(z, "0");
-  return pad(date.getUTCFullYear(), 4) + "-" + pad(date.getUTCMonth() + 1) + "-" + pad(date.getUTCDate());
+  const pad2 = (n, z = 2) => String(n).padStart(z, "0");
+  return pad2(date.getUTCFullYear(), 4) + "-" + pad2(date.getUTCMonth() + 1) + "-" + pad2(date.getUTCDate());
 }
 function formatTime(date) {
-  const pad = (n, z = 2) => String(n).padStart(z, "0");
+  const pad2 = (n, z = 2) => String(n).padStart(z, "0");
   const ms = date.getUTCMilliseconds();
-  return pad(date.getUTCHours()) + ":" + pad(date.getUTCMinutes()) + ":" + pad(date.getUTCSeconds()) + (ms ? "." + String(ms).padStart(3, "0") : "");
+  return pad2(date.getUTCHours()) + ":" + pad2(date.getUTCMinutes()) + ":" + pad2(date.getUTCSeconds()) + (ms ? "." + String(ms).padStart(3, "0") : "");
 }
-var TLS_ERRORS = /* @__PURE__ */ new Set([
-  "UNABLE_TO_GET_ISSUER_CERT",
-  "UNABLE_TO_GET_CRL",
-  "UNABLE_TO_DECRYPT_CERT_SIGNATURE",
-  "UNABLE_TO_DECRYPT_CRL_SIGNATURE",
-  "UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY",
-  "CERT_SIGNATURE_FAILURE",
-  "CRL_SIGNATURE_FAILURE",
-  "CERT_NOT_YET_VALID",
-  "CERT_HAS_EXPIRED",
-  "CRL_NOT_YET_VALID",
-  "CRL_HAS_EXPIRED",
-  "ERROR_IN_CERT_NOT_BEFORE_FIELD",
-  "ERROR_IN_CERT_NOT_AFTER_FIELD",
-  "ERROR_IN_CRL_LAST_UPDATE_FIELD",
-  "ERROR_IN_CRL_NEXT_UPDATE_FIELD",
-  "DEPTH_ZERO_SELF_SIGNED_CERT",
-  "SELF_SIGNED_CERT_IN_CHAIN",
-  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
-  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-  "CERT_CHAIN_TOO_LONG",
-  "CERT_REVOKED",
-  "INVALID_CA",
-  "INVALID_PURPOSE",
-  "CERT_UNTRUSTED",
-  "CERT_REJECTED",
-  "HOSTNAME_MISMATCH",
-  "ERR_TLS_CERT_ALTNAME_FORMAT",
-  "ERR_TLS_CERT_ALTNAME_INVALID"
-]);
-var SOCKET_ERRORS = /* @__PURE__ */ new Set(["ENOTFOUND", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT"]);
 function convertDriverError(error) {
   if (isSocketError(error)) {
     return mapSocketError(error);
@@ -21094,252 +20936,468 @@ function isTlsError(error) {
   }
   return false;
 }
-var types22 = esm_default.types;
-var debug2 = Debug2("prisma:driver-adapter:pg");
-var PgQueryable = class {
-  constructor(client, pgOptions) {
-    this.client = client;
-    this.pgOptions = pgOptions;
-  }
-  provider = "postgres";
-  adapterName = name;
-  /**
-   * Execute a query given as SQL, interpolating the given parameters.
-   */
-  async queryRaw(query) {
-    const tag = "[js::query_raw]";
-    debug2(`${tag} %O`, query);
-    const { fields, rows } = await this.performIO(query);
-    const columnNames = fields.map((field) => field.name);
-    let columnTypes = [];
-    try {
-      columnTypes = fields.map((field) => fieldToColumnType(field.dataTypeID));
-    } catch (e) {
-      if (e instanceof UnsupportedNativeDataType) {
-        throw new DriverAdapterError({
-          kind: "UnsupportedNativeDataType",
-          type: e.type
-        });
-      }
-      throw e;
-    }
-    const udtParser = this.pgOptions?.userDefinedTypeParser;
-    if (udtParser) {
-      for (let i = 0; i < fields.length; i++) {
-        const field = fields[i];
-        if (field.dataTypeID >= FIRST_NORMAL_OBJECT_ID && !Object.hasOwn(customParsers, field.dataTypeID)) {
-          for (let j = 0; j < rows.length; j++) {
-            rows[j][i] = await udtParser(field.dataTypeID, rows[j][i], this);
-          }
-        }
-      }
-    }
-    return {
-      columnNames,
-      columnTypes,
-      rows
+var import_postgres_array, name, FIRST_NORMAL_OBJECT_ID, types2, ScalarColumnType, getTypeParser, AdditionalScalarColumnType, ArrayColumnType, UnsupportedNativeDataType, parsePgBytes, normalizeByteaArray, customParsers, TLS_ERRORS, SOCKET_ERRORS, types22, debug2, PgQueryable, PgTransaction, PrismaPgAdapter, PrismaPgAdapterFactory;
+var init_dist3 = __esm({
+  "../../quant-macro-scanner/node_modules/@prisma/adapter-pg/dist/index.mjs"() {
+    init_dist2();
+    init_esm();
+    init_dist2();
+    init_esm();
+    import_postgres_array = __toESM(require_postgres_array2(), 1);
+    name = "@prisma/adapter-pg";
+    FIRST_NORMAL_OBJECT_ID = 16384;
+    ({ types: types2 } = esm_default);
+    ({ builtins: ScalarColumnType, getTypeParser } = types2);
+    AdditionalScalarColumnType = {
+      NAME: 19
     };
-  }
-  /**
-   * Execute a query given as SQL, interpolating the given parameters and
-   * returning the number of affected rows.
-   * Note: Queryable expects a u64, but napi.rs only supports u32.
-   */
-  async executeRaw(query) {
-    const tag = "[js::execute_raw]";
-    debug2(`${tag} %O`, query);
-    return (await this.performIO(query)).rowCount ?? 0;
-  }
-  /**
-   * Run a query against the database, returning the result set.
-   * Should the query fail due to a connection error, the connection is
-   * marked as unhealthy.
-   */
-  async performIO(query) {
-    const { sql, args } = query;
-    const values = args.map((arg, i) => mapArg(arg, query.argTypes[i]));
-    try {
-      const result = await this.client.query(
-        {
-          name: this.pgOptions?.statementNameGenerator?.(query),
-          text: sql,
-          values,
-          rowMode: "array",
-          types: {
-            getTypeParser: (oid, format) => {
-              if (format === "text" && customParsers[oid]) {
-                return customParsers[oid];
+    ArrayColumnType = {
+      BIT_ARRAY: 1561,
+      BOOL_ARRAY: 1e3,
+      BYTEA_ARRAY: 1001,
+      BPCHAR_ARRAY: 1014,
+      CHAR_ARRAY: 1002,
+      CIDR_ARRAY: 651,
+      DATE_ARRAY: 1182,
+      FLOAT4_ARRAY: 1021,
+      FLOAT8_ARRAY: 1022,
+      INET_ARRAY: 1041,
+      INT2_ARRAY: 1005,
+      INT4_ARRAY: 1007,
+      INT8_ARRAY: 1016,
+      JSONB_ARRAY: 3807,
+      JSON_ARRAY: 199,
+      MONEY_ARRAY: 791,
+      NUMERIC_ARRAY: 1231,
+      OID_ARRAY: 1028,
+      TEXT_ARRAY: 1009,
+      TIMESTAMP_ARRAY: 1115,
+      TIMESTAMPTZ_ARRAY: 1185,
+      TIME_ARRAY: 1183,
+      UUID_ARRAY: 2951,
+      VARBIT_ARRAY: 1563,
+      VARCHAR_ARRAY: 1015,
+      XML_ARRAY: 143
+    };
+    UnsupportedNativeDataType = class _UnsupportedNativeDataType extends Error {
+      // map of type codes to type names
+      static typeNames = {
+        16: "bool",
+        17: "bytea",
+        18: "char",
+        19: "name",
+        20: "int8",
+        21: "int2",
+        22: "int2vector",
+        23: "int4",
+        24: "regproc",
+        25: "text",
+        26: "oid",
+        27: "tid",
+        28: "xid",
+        29: "cid",
+        30: "oidvector",
+        32: "pg_ddl_command",
+        71: "pg_type",
+        75: "pg_attribute",
+        81: "pg_proc",
+        83: "pg_class",
+        114: "json",
+        142: "xml",
+        194: "pg_node_tree",
+        269: "table_am_handler",
+        325: "index_am_handler",
+        600: "point",
+        601: "lseg",
+        602: "path",
+        603: "box",
+        604: "polygon",
+        628: "line",
+        650: "cidr",
+        700: "float4",
+        701: "float8",
+        705: "unknown",
+        718: "circle",
+        774: "macaddr8",
+        790: "money",
+        829: "macaddr",
+        869: "inet",
+        1033: "aclitem",
+        1042: "bpchar",
+        1043: "varchar",
+        1082: "date",
+        1083: "time",
+        1114: "timestamp",
+        1184: "timestamptz",
+        1186: "interval",
+        1266: "timetz",
+        1560: "bit",
+        1562: "varbit",
+        1700: "numeric",
+        1790: "refcursor",
+        2202: "regprocedure",
+        2203: "regoper",
+        2204: "regoperator",
+        2205: "regclass",
+        2206: "regtype",
+        2249: "record",
+        2275: "cstring",
+        2276: "any",
+        2277: "anyarray",
+        2278: "void",
+        2279: "trigger",
+        2280: "language_handler",
+        2281: "internal",
+        2283: "anyelement",
+        2287: "_record",
+        2776: "anynonarray",
+        2950: "uuid",
+        2970: "txid_snapshot",
+        3115: "fdw_handler",
+        3220: "pg_lsn",
+        3310: "tsm_handler",
+        3361: "pg_ndistinct",
+        3402: "pg_dependencies",
+        3500: "anyenum",
+        3614: "tsvector",
+        3615: "tsquery",
+        3642: "gtsvector",
+        3734: "regconfig",
+        3769: "regdictionary",
+        3802: "jsonb",
+        3831: "anyrange",
+        3838: "event_trigger",
+        3904: "int4range",
+        3906: "numrange",
+        3908: "tsrange",
+        3910: "tstzrange",
+        3912: "daterange",
+        3926: "int8range",
+        4072: "jsonpath",
+        4089: "regnamespace",
+        4096: "regrole",
+        4191: "regcollation",
+        4451: "int4multirange",
+        4532: "nummultirange",
+        4533: "tsmultirange",
+        4534: "tstzmultirange",
+        4535: "datemultirange",
+        4536: "int8multirange",
+        4537: "anymultirange",
+        4538: "anycompatiblemultirange",
+        4600: "pg_brin_bloom_summary",
+        4601: "pg_brin_minmax_multi_summary",
+        5017: "pg_mcv_list",
+        5038: "pg_snapshot",
+        5069: "xid8",
+        5077: "anycompatible",
+        5078: "anycompatiblearray",
+        5079: "anycompatiblenonarray",
+        5080: "anycompatiblerange"
+      };
+      type;
+      constructor(code) {
+        super();
+        this.type = _UnsupportedNativeDataType.typeNames[code] || "Unknown";
+        this.message = `Unsupported column type ${this.type}`;
+      }
+    };
+    parsePgBytes = getTypeParser(ScalarColumnType.BYTEA);
+    normalizeByteaArray = getTypeParser(ArrayColumnType.BYTEA_ARRAY);
+    customParsers = {
+      [ScalarColumnType.NUMERIC]: normalize_numeric,
+      [ArrayColumnType.NUMERIC_ARRAY]: normalize_array(normalize_numeric),
+      [ScalarColumnType.TIME]: normalize_time,
+      [ArrayColumnType.TIME_ARRAY]: normalize_array(normalize_time),
+      [ScalarColumnType.TIMETZ]: normalize_timez,
+      [ScalarColumnType.DATE]: normalize_date,
+      [ArrayColumnType.DATE_ARRAY]: normalize_array(normalize_date),
+      [ScalarColumnType.TIMESTAMP]: normalize_timestamp,
+      [ArrayColumnType.TIMESTAMP_ARRAY]: normalize_array(normalize_timestamp),
+      [ScalarColumnType.TIMESTAMPTZ]: normalize_timestamptz,
+      [ArrayColumnType.TIMESTAMPTZ_ARRAY]: normalize_array(normalize_timestamptz),
+      [ScalarColumnType.MONEY]: normalize_money,
+      [ArrayColumnType.MONEY_ARRAY]: normalize_array(normalize_money),
+      [ScalarColumnType.JSON]: toJson,
+      [ArrayColumnType.JSON_ARRAY]: normalize_array(toJson),
+      [ScalarColumnType.JSONB]: toJson,
+      [ArrayColumnType.JSONB_ARRAY]: normalize_array(toJson),
+      [ScalarColumnType.BYTEA]: convertBytes,
+      [ArrayColumnType.BYTEA_ARRAY]: normalizeByteaArray,
+      [ArrayColumnType.BIT_ARRAY]: normalize_array(normalizeBit),
+      [ArrayColumnType.VARBIT_ARRAY]: normalize_array(normalizeBit),
+      [ArrayColumnType.XML_ARRAY]: normalize_array(normalize_xml)
+    };
+    TLS_ERRORS = /* @__PURE__ */ new Set([
+      "UNABLE_TO_GET_ISSUER_CERT",
+      "UNABLE_TO_GET_CRL",
+      "UNABLE_TO_DECRYPT_CERT_SIGNATURE",
+      "UNABLE_TO_DECRYPT_CRL_SIGNATURE",
+      "UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY",
+      "CERT_SIGNATURE_FAILURE",
+      "CRL_SIGNATURE_FAILURE",
+      "CERT_NOT_YET_VALID",
+      "CERT_HAS_EXPIRED",
+      "CRL_NOT_YET_VALID",
+      "CRL_HAS_EXPIRED",
+      "ERROR_IN_CERT_NOT_BEFORE_FIELD",
+      "ERROR_IN_CERT_NOT_AFTER_FIELD",
+      "ERROR_IN_CRL_LAST_UPDATE_FIELD",
+      "ERROR_IN_CRL_NEXT_UPDATE_FIELD",
+      "DEPTH_ZERO_SELF_SIGNED_CERT",
+      "SELF_SIGNED_CERT_IN_CHAIN",
+      "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+      "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      "CERT_CHAIN_TOO_LONG",
+      "CERT_REVOKED",
+      "INVALID_CA",
+      "INVALID_PURPOSE",
+      "CERT_UNTRUSTED",
+      "CERT_REJECTED",
+      "HOSTNAME_MISMATCH",
+      "ERR_TLS_CERT_ALTNAME_FORMAT",
+      "ERR_TLS_CERT_ALTNAME_INVALID"
+    ]);
+    SOCKET_ERRORS = /* @__PURE__ */ new Set(["ENOTFOUND", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT"]);
+    types22 = esm_default.types;
+    debug2 = Debug2("prisma:driver-adapter:pg");
+    PgQueryable = class {
+      constructor(client, pgOptions) {
+        this.client = client;
+        this.pgOptions = pgOptions;
+      }
+      provider = "postgres";
+      adapterName = name;
+      /**
+       * Execute a query given as SQL, interpolating the given parameters.
+       */
+      async queryRaw(query) {
+        const tag = "[js::query_raw]";
+        debug2(`${tag} %O`, query);
+        const { fields, rows } = await this.performIO(query);
+        const columnNames = fields.map((field) => field.name);
+        let columnTypes = [];
+        try {
+          columnTypes = fields.map((field) => fieldToColumnType(field.dataTypeID));
+        } catch (e) {
+          if (e instanceof UnsupportedNativeDataType) {
+            throw new DriverAdapterError({
+              kind: "UnsupportedNativeDataType",
+              type: e.type
+            });
+          }
+          throw e;
+        }
+        const udtParser = this.pgOptions?.userDefinedTypeParser;
+        if (udtParser) {
+          for (let i = 0; i < fields.length; i++) {
+            const field = fields[i];
+            if (field.dataTypeID >= FIRST_NORMAL_OBJECT_ID && !Object.hasOwn(customParsers, field.dataTypeID)) {
+              for (let j = 0; j < rows.length; j++) {
+                rows[j][i] = await udtParser(field.dataTypeID, rows[j][i], this);
               }
-              return types22.getTypeParser(oid, format);
             }
           }
-        },
-        values
-      );
-      return result;
-    } catch (e) {
-      this.onError(e);
-    }
-  }
-  onError(error) {
-    debug2("Error in performIO: %O", error);
-    throw new DriverAdapterError(convertDriverError(error));
-  }
-};
-var PgTransaction = class extends PgQueryable {
-  constructor(client, options, pgOptions, cleanup) {
-    super(client, pgOptions);
-    this.options = options;
-    this.pgOptions = pgOptions;
-    this.cleanup = cleanup;
-  }
-  async commit() {
-    debug2(`[js::commit]`);
-    this.cleanup?.();
-    this.client.release();
-  }
-  async rollback() {
-    debug2(`[js::rollback]`);
-    this.cleanup?.();
-    this.client.release();
-  }
-  async createSavepoint(name2) {
-    await this.executeRaw({ sql: `SAVEPOINT ${name2}`, args: [], argTypes: [] });
-  }
-  async rollbackToSavepoint(name2) {
-    await this.executeRaw({ sql: `ROLLBACK TO SAVEPOINT ${name2}`, args: [], argTypes: [] });
-  }
-  async releaseSavepoint(name2) {
-    await this.executeRaw({ sql: `RELEASE SAVEPOINT ${name2}`, args: [], argTypes: [] });
-  }
-};
-var PrismaPgAdapter = class extends PgQueryable {
-  constructor(client, pgOptions, release) {
-    super(client);
-    this.pgOptions = pgOptions;
-    this.release = release;
-  }
-  async startTransaction(isolationLevel) {
-    const options = {
-      usePhantomQuery: false
+        }
+        return {
+          columnNames,
+          columnTypes,
+          rows
+        };
+      }
+      /**
+       * Execute a query given as SQL, interpolating the given parameters and
+       * returning the number of affected rows.
+       * Note: Queryable expects a u64, but napi.rs only supports u32.
+       */
+      async executeRaw(query) {
+        const tag = "[js::execute_raw]";
+        debug2(`${tag} %O`, query);
+        return (await this.performIO(query)).rowCount ?? 0;
+      }
+      /**
+       * Run a query against the database, returning the result set.
+       * Should the query fail due to a connection error, the connection is
+       * marked as unhealthy.
+       */
+      async performIO(query) {
+        const { sql, args } = query;
+        const values = args.map((arg, i) => mapArg(arg, query.argTypes[i]));
+        try {
+          const result = await this.client.query(
+            {
+              name: this.pgOptions?.statementNameGenerator?.(query),
+              text: sql,
+              values,
+              rowMode: "array",
+              types: {
+                getTypeParser: (oid, format) => {
+                  if (format === "text" && customParsers[oid]) {
+                    return customParsers[oid];
+                  }
+                  return types22.getTypeParser(oid, format);
+                }
+              }
+            },
+            values
+          );
+          return result;
+        } catch (e) {
+          this.onError(e);
+        }
+      }
+      onError(error) {
+        debug2("Error in performIO: %O", error);
+        throw new DriverAdapterError(convertDriverError(error));
+      }
     };
-    const tag = "[js::startTransaction]";
-    debug2("%s options: %O", tag, options);
-    const conn = await this.client.connect().catch((error) => this.onError(error));
-    const onError = (err) => {
-      debug2(`Error from pool connection: ${err.message} %O`, err);
-      this.pgOptions?.onConnectionError?.(err);
+    PgTransaction = class extends PgQueryable {
+      constructor(client, options, pgOptions, cleanup) {
+        super(client, pgOptions);
+        this.options = options;
+        this.pgOptions = pgOptions;
+        this.cleanup = cleanup;
+      }
+      async commit() {
+        debug2(`[js::commit]`);
+        this.cleanup?.();
+        this.client.release();
+      }
+      async rollback() {
+        debug2(`[js::rollback]`);
+        this.cleanup?.();
+        this.client.release();
+      }
+      async createSavepoint(name2) {
+        await this.executeRaw({ sql: `SAVEPOINT ${name2}`, args: [], argTypes: [] });
+      }
+      async rollbackToSavepoint(name2) {
+        await this.executeRaw({ sql: `ROLLBACK TO SAVEPOINT ${name2}`, args: [], argTypes: [] });
+      }
+      async releaseSavepoint(name2) {
+        await this.executeRaw({ sql: `RELEASE SAVEPOINT ${name2}`, args: [], argTypes: [] });
+      }
     };
-    conn.on("error", onError);
-    const cleanup = () => {
-      conn.removeListener("error", onError);
+    PrismaPgAdapter = class extends PgQueryable {
+      constructor(client, pgOptions, release) {
+        super(client);
+        this.pgOptions = pgOptions;
+        this.release = release;
+      }
+      async startTransaction(isolationLevel) {
+        const options = {
+          usePhantomQuery: false
+        };
+        const tag = "[js::startTransaction]";
+        debug2("%s options: %O", tag, options);
+        const conn = await this.client.connect().catch((error) => this.onError(error));
+        const onError = (err) => {
+          debug2(`Error from pool connection: ${err.message} %O`, err);
+          this.pgOptions?.onConnectionError?.(err);
+        };
+        conn.on("error", onError);
+        const cleanup = () => {
+          conn.removeListener("error", onError);
+        };
+        try {
+          const tx = new PgTransaction(conn, options, this.pgOptions, cleanup);
+          await tx.executeRaw({ sql: "BEGIN", args: [], argTypes: [] });
+          if (isolationLevel) {
+            await tx.executeRaw({
+              sql: `SET TRANSACTION ISOLATION LEVEL ${isolationLevel}`,
+              args: [],
+              argTypes: []
+            });
+          }
+          return tx;
+        } catch (error) {
+          cleanup();
+          conn.release(error);
+          this.onError(error);
+        }
+      }
+      async executeScript(script) {
+        const statements = script.split(";").map((stmt) => stmt.trim()).filter((stmt) => stmt.length > 0);
+        for (const stmt of statements) {
+          try {
+            await this.client.query(stmt);
+          } catch (error) {
+            this.onError(error);
+          }
+        }
+      }
+      getConnectionInfo() {
+        return {
+          schemaName: this.pgOptions?.schema,
+          supportsRelationJoins: true
+        };
+      }
+      async dispose() {
+        return this.release?.();
+      }
+      underlyingDriver() {
+        return this.client;
+      }
     };
-    try {
-      const tx = new PgTransaction(conn, options, this.pgOptions, cleanup);
-      await tx.executeRaw({ sql: "BEGIN", args: [], argTypes: [] });
-      if (isolationLevel) {
-        await tx.executeRaw({
-          sql: `SET TRANSACTION ISOLATION LEVEL ${isolationLevel}`,
-          args: [],
-          argTypes: []
+    PrismaPgAdapterFactory = class {
+      constructor(poolOrConfig, options) {
+        this.options = options;
+        if (poolOrConfig instanceof esm_default.Pool) {
+          this.externalPool = poolOrConfig;
+          this.config = poolOrConfig.options;
+        } else if (typeof poolOrConfig === "string") {
+          this.externalPool = null;
+          this.config = { connectionString: poolOrConfig };
+        } else {
+          this.externalPool = null;
+          this.config = poolOrConfig;
+        }
+      }
+      provider = "postgres";
+      adapterName = name;
+      config;
+      externalPool;
+      async connect() {
+        const client = this.externalPool ?? new esm_default.Pool(this.config);
+        const onIdleClientError = (err) => {
+          debug2(`Error from idle pool client: ${err.message} %O`, err);
+          this.options?.onPoolError?.(err);
+        };
+        client.on("error", onIdleClientError);
+        return new PrismaPgAdapter(client, this.options, async () => {
+          if (this.externalPool) {
+            if (this.options?.disposeExternalPool) {
+              await this.externalPool.end();
+              this.externalPool = null;
+            } else {
+              this.externalPool.removeListener("error", onIdleClientError);
+            }
+          } else {
+            await client.end();
+          }
         });
       }
-      return tx;
-    } catch (error) {
-      cleanup();
-      conn.release(error);
-      this.onError(error);
-    }
-  }
-  async executeScript(script) {
-    const statements = script.split(";").map((stmt) => stmt.trim()).filter((stmt) => stmt.length > 0);
-    for (const stmt of statements) {
-      try {
-        await this.client.query(stmt);
-      } catch (error) {
-        this.onError(error);
+      async connectToShadowDb() {
+        const conn = await this.connect();
+        const database = `prisma_migrate_shadow_db_${globalThis.crypto.randomUUID()}`;
+        await conn.executeScript(`CREATE DATABASE "${database}"`);
+        const client = new esm_default.Pool({ ...this.config, database });
+        return new PrismaPgAdapter(client, void 0, async () => {
+          await conn.executeScript(`DROP DATABASE "${database}"`);
+          await client.end();
+        });
       }
-    }
-  }
-  getConnectionInfo() {
-    return {
-      schemaName: this.pgOptions?.schema,
-      supportsRelationJoins: true
     };
   }
-  async dispose() {
-    return this.release?.();
-  }
-  underlyingDriver() {
-    return this.client;
-  }
-};
-var PrismaPgAdapterFactory = class {
-  constructor(poolOrConfig, options) {
-    this.options = options;
-    if (poolOrConfig instanceof esm_default.Pool) {
-      this.externalPool = poolOrConfig;
-      this.config = poolOrConfig.options;
-    } else if (typeof poolOrConfig === "string") {
-      this.externalPool = null;
-      this.config = { connectionString: poolOrConfig };
-    } else {
-      this.externalPool = null;
-      this.config = poolOrConfig;
-    }
-  }
-  provider = "postgres";
-  adapterName = name;
-  config;
-  externalPool;
-  async connect() {
-    const client = this.externalPool ?? new esm_default.Pool(this.config);
-    const onIdleClientError = (err) => {
-      debug2(`Error from idle pool client: ${err.message} %O`, err);
-      this.options?.onPoolError?.(err);
-    };
-    client.on("error", onIdleClientError);
-    return new PrismaPgAdapter(client, this.options, async () => {
-      if (this.externalPool) {
-        if (this.options?.disposeExternalPool) {
-          await this.externalPool.end();
-          this.externalPool = null;
-        } else {
-          this.externalPool.removeListener("error", onIdleClientError);
-        }
-      } else {
-        await client.end();
-      }
-    });
-  }
-  async connectToShadowDb() {
-    const conn = await this.connect();
-    const database = `prisma_migrate_shadow_db_${globalThis.crypto.randomUUID()}`;
-    await conn.executeScript(`CREATE DATABASE "${database}"`);
-    const client = new esm_default.Pool({ ...this.config, database });
-    return new PrismaPgAdapter(client, void 0, async () => {
-      await conn.executeScript(`DROP DATABASE "${database}"`);
-      await client.end();
-    });
-  }
-};
+});
 
 // backend/qms-src/lib/prisma.ts
-var adapter = new PrismaPgAdapterFactory({
-  connectionString: process.env.DATABASE_URL,
-  connectionTimeoutMillis: 1e4,
-  idleTimeoutMillis: 3e4,
-  statement_timeout: 15e3,
-  query_timeout: 2e4
+var prisma_exports = {};
+__export(prisma_exports, {
+  prisma: () => prisma,
+  queryCache: () => queryCache,
+  withPrismaTimeout: () => withPrismaTimeout
 });
-var globalForPrisma = globalThis;
-var basePrisma = globalForPrisma.prisma ?? new import_client2.PrismaClient({
-  adapter,
-  log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"]
-});
-var queryCache = createQueryCache({ kv: kvFromEnv(), dmmf: import_client2.Prisma.dmmf });
-var prisma = basePrisma.$extends(queryCacheExtension(queryCache));
-globalForPrisma.prisma = basePrisma;
 async function withPrismaTimeout(queryPromise, ms, label) {
   let timeoutId;
   const timeoutPromise = new Promise((_, reject) => {
@@ -21355,6 +21413,35 @@ async function withPrismaTimeout(queryPromise, ms, label) {
     clearTimeout(timeoutId);
   }
 }
+var import_client2, adapter, globalForPrisma, basePrisma, queryCache, prisma;
+var init_prisma = __esm({
+  "backend/qms-src/lib/prisma.ts"() {
+    init_dotenv_stub();
+    import_client2 = __toESM(require_client2());
+    init_query_cache();
+    init_prisma_extension();
+    init_dist3();
+    adapter = new PrismaPgAdapterFactory({
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 1e4,
+      idleTimeoutMillis: 3e4,
+      statement_timeout: 15e3,
+      query_timeout: 2e4
+    });
+    globalForPrisma = globalThis;
+    basePrisma = globalForPrisma.prisma ?? new import_client2.PrismaClient({
+      adapter,
+      log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"]
+    });
+    queryCache = createQueryCache({ kv: kvFromEnv(), dmmf: import_client2.Prisma.dmmf });
+    prisma = basePrisma.$extends(queryCacheExtension(queryCache));
+    globalForPrisma.prisma = basePrisma;
+  }
+});
+
+// backend/qms-src/app/api/sieu-quet-ai/scanner/route.ts
+init_next_server();
+init_prisma();
 
 // backend/qms-src/lib/http/cdnCache.ts
 function withCdnCache(handler, seconds, staleSeconds = 86400) {
@@ -21398,6 +21485,8 @@ async function getUncached() {
 var GET = withCdnCache(getUncached, 600);
 
 // backend/qms-src/app/api/sieu-quet-ai/events/route.ts
+init_next_server();
+init_prisma();
 async function getUncached2() {
   try {
     const events = await prisma.sieuQuetEvent.findMany({
@@ -21411,6 +21500,9 @@ async function getUncached2() {
   }
 }
 var GET2 = withCdnCache(getUncached2, 600);
+
+// backend/qms-src/app/api/cotuc/events/route.ts
+init_next_server();
 
 // backend/qms-src/lib/cotuc/vndirect-finfo-adapter.ts
 var BASE = "https://api-finfo.vndirect.com.vn/v4";
@@ -21708,6 +21800,7 @@ async function getCotucUniverse({ fetchImpl = fetch, force = false } = {}) {
 }
 
 // backend/qms-src/app/api/cotuc/events/route.ts
+init_prisma();
 function cacheRowToSyntheticEvent(row) {
   if (!row.exrightDate) return null;
   return {
@@ -21780,6 +21873,8 @@ async function GET3() {
 }
 
 // backend/qms-src/app/api/cotuc/universe-scores/route.ts
+init_next_server();
+init_prisma();
 async function getUncached3() {
   try {
     const entries = await prisma.dividendUniverseEntry.findMany({
@@ -21799,6 +21894,10 @@ async function getUncached3() {
   }
 }
 var GET4 = withCdnCache(getUncached3, 300);
+
+// backend/qms-src/app/api/cotuc/cycle-stats/route.ts
+init_next_server();
+init_prisma();
 
 // backend/qms-src/lib/cotuc/dividend-cycle-engine.ts
 var CYCLE_WINDOWS = [
@@ -21915,13 +22014,1463 @@ async function getUncached4(req) {
 }
 var GET5 = withCdnCache(getUncached4, 300);
 
+// backend/qms-src/app/api/locnganh/sector-timing-signals/route.ts
+init_next_server();
+
+// backend/qms-src/lib/cotuc/timing-v3/date-utils.ts
+function toDayNumber(iso) {
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const t = Date.UTC(y, mo - 1, d);
+  const dt = new Date(t);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return t / 864e5;
+}
+function dayNumberToIso(dayNumber) {
+  return new Date(dayNumber * 864e5).toISOString().slice(0, 10);
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/compute-cycle-paths.ts
+function indexByDate(prices) {
+  const m = /* @__PURE__ */ new Map();
+  for (const p of prices) m.set(p.date, p.adjClose);
+  return m;
+}
+function addTradingDays(dateIso, n, cal) {
+  const start = toDayNumber(dateIso);
+  if (start === null) throw new Error(`ng\xE0y kh\xF4ng h\u1EE3p l\u1EC7: ${dateIso}`);
+  if (n === 0) return dateIso;
+  const step = n > 0 ? 1 : -1;
+  let d = start;
+  let count = 0;
+  const maxIterations = Math.abs(n) * 3 + 30;
+  let safetyCounter = 0;
+  while (count !== Math.abs(n)) {
+    d += step;
+    if (cal.isTradingDay(d)) count++;
+    safetyCounter++;
+    if (safetyCounter > maxIterations) {
+      throw new Error(
+        `addTradingDays: vuot qua ${maxIterations} lan lap khi dich ${n} ngay GD tu ${dateIso} - ngay dich co the nam ngoai pham vi du lieu gia da tai (qua gan bien du lieu lich su/tuong lai).`
+      );
+    }
+  }
+  return dayNumberToIso(d);
+}
+function marketAdjustedLogReturn(pCur, pPrev, bCur, bPrev) {
+  if (pCur <= 0 || pPrev <= 0 || bCur <= 0 || bPrev <= 0) return null;
+  return Math.log(pCur / pPrev) - Math.log(bCur / bPrev);
+}
+function buildOneCarPath(exDate, offsets, stockByDate, benchByDate, cal) {
+  const priceAt = (date) => {
+    const s = stockByDate.get(date);
+    const b = benchByDate.get(date);
+    if (s === void 0 || b === void 0) return null;
+    return { s, b };
+  };
+  const baseDate = addTradingDays(exDate, offsets[0], cal);
+  const base = priceAt(baseDate);
+  const out = new Array(offsets.length).fill(null);
+  if (!base) return out;
+  out[0] = 0;
+  let cum = 0;
+  let prev = base;
+  for (let i = 1; i < offsets.length; i++) {
+    const date = addTradingDays(exDate, offsets[i], cal);
+    const cur = priceAt(date);
+    if (!cur) {
+      out[i] = null;
+      continue;
+    }
+    const r = marketAdjustedLogReturn(cur.s, prev.s, cur.b, prev.b);
+    if (r === null) {
+      out[i] = null;
+      continue;
+    }
+    cum += r;
+    out[i] = cum;
+    prev = cur;
+  }
+  return out;
+}
+function computeCyclePaths(input) {
+  const { ticker, stockPrices, benchmarkPrices, events, offsets, cal, currentExDate, version, asOf } = input;
+  if (offsets.length < 2) throw new Error("offsets c\u1EA7n \xEDt nh\u1EA5t 2 ph\u1EA7n t\u1EED");
+  for (let i = 1; i < offsets.length; i++) {
+    if (offsets[i] <= offsets[i - 1]) throw new Error("offsets ph\u1EA3i t\u0103ng ng\u1EB7t");
+  }
+  const stockByDate = indexByDate(stockPrices);
+  const benchByDate = indexByDate(benchmarkPrices);
+  const eventPaths = [];
+  const skippedEvents = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const ev of events) {
+    if (toDayNumber(ev.exDate) === null) {
+      skippedEvents.push({ exDate: ev.exDate, reason: "exDate kh\xF4ng h\u1EE3p l\u1EC7" });
+      continue;
+    }
+    if (seen.has(ev.exDate)) {
+      skippedEvents.push({ exDate: ev.exDate, reason: "exDate tr\xF9ng v\u1EDBi m\u1ED9t \u0111\u1EE3t \u0111\xE3 c\xF3" });
+      continue;
+    }
+    seen.add(ev.exDate);
+    let car;
+    try {
+      car = buildOneCarPath(ev.exDate, offsets, stockByDate, benchByDate, cal);
+    } catch (err) {
+      skippedEvents.push({ exDate: ev.exDate, reason: `loi khi tinh CAR path: ${err instanceof Error ? err.message : String(err)}` });
+      continue;
+    }
+    if (car[0] !== 0) {
+      skippedEvents.push({ exDate: ev.exDate, reason: `thi\u1EBFu gi\xE1 t\u1EA1i offset ${offsets[0]} (\u0111i\u1EC3m rebase)` });
+      continue;
+    }
+    eventPaths.push({ exDate: ev.exDate, car });
+  }
+  eventPaths.sort((a, b) => a.exDate < b.exDate ? -1 : a.exDate > b.exDate ? 1 : 0);
+  let currentPath = null;
+  if (currentExDate && toDayNumber(currentExDate) !== null) {
+    const path = buildOneCarPath(currentExDate, offsets, stockByDate, benchByDate, cal);
+    currentPath = path[0] === 0 ? path : null;
+  }
+  return { ticker, version, asOf, offsets, eventPaths, currentPath, skippedEvents };
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/vn-trading-calendar.ts
+var TZ = 7;
+var INT = Math.floor;
+function jdFromDate(dd, mm, yy) {
+  const a = INT((14 - mm) / 12);
+  const y = yy + 4800 - a;
+  const m = mm + 12 * a - 3;
+  let jd = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - INT(y / 100) + INT(y / 400) - 32045;
+  if (jd < 2299161) jd = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - 32083;
+  return jd;
+}
+function jdToDate(jd) {
+  let b, c;
+  if (jd > 2299160) {
+    const a = jd + 32044;
+    b = INT((4 * a + 3) / 146097);
+    c = a - INT(b * 146097 / 4);
+  } else {
+    b = 0;
+    c = jd + 32082;
+  }
+  const d = INT((4 * c + 3) / 1461);
+  const e = c - INT(1461 * d / 4);
+  const m = INT((5 * e + 2) / 153);
+  return [e - INT((153 * m + 2) / 5) + 1, m + 3 - 12 * INT(m / 10), b * 100 + d - 4800 + INT(m / 10)];
+}
+function newMoon(k) {
+  const T = k / 1236.85;
+  const T2 = T * T;
+  const T3 = T2 * T;
+  const dr = Math.PI / 180;
+  let Jd1 = 241502075933e-5 + 29.53058868 * k + 1178e-7 * T2 - 155e-9 * T3;
+  Jd1 += 33e-5 * Math.sin((166.56 + 132.87 * T - 9173e-6 * T2) * dr);
+  const M = 359.2242 + 29.10535608 * k - 333e-7 * T2 - 347e-8 * T3;
+  const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 1236e-8 * T3;
+  const F = 21.2964 + 390.67050646 * k - 16528e-7 * T2 - 239e-8 * T3;
+  let C1 = (0.1734 - 393e-6 * T) * Math.sin(M * dr) + 21e-4 * Math.sin(2 * dr * M);
+  C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+  C1 = C1 - 4e-4 * Math.sin(dr * 3 * Mpr);
+  C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 51e-4 * Math.sin(dr * (M + Mpr));
+  C1 = C1 - 74e-4 * Math.sin(dr * (M - Mpr)) + 4e-4 * Math.sin(dr * (2 * F + M));
+  C1 = C1 - 4e-4 * Math.sin(dr * (2 * F - M)) - 6e-4 * Math.sin(dr * (2 * F + Mpr));
+  C1 = C1 + 1e-3 * Math.sin(dr * (2 * F - Mpr)) + 5e-4 * Math.sin(dr * (2 * Mpr + M));
+  const deltat = T < -11 ? 1e-3 + 839e-6 * T + 2261e-7 * T2 - 845e-8 * T3 - 81e-9 * T * T3 : -278e-6 + 265e-6 * T + 262e-6 * T2;
+  return Jd1 + C1 - deltat;
+}
+function sunLongitude(jdn) {
+  const T = (jdn - 2451545) / 36525;
+  const T2 = T * T;
+  const dr = Math.PI / 180;
+  const M = 357.5291 + 35999.0503 * T - 1559e-7 * T2 - 48e-8 * T * T2;
+  const L0 = 280.46645 + 36000.76983 * T + 3032e-7 * T2;
+  let DL = (1.9146 - 4817e-6 * T - 14e-6 * T2) * Math.sin(dr * M);
+  DL = DL + (0.019993 - 101e-6 * T) * Math.sin(dr * 2 * M) + 29e-5 * Math.sin(dr * 3 * M);
+  let L = (L0 + DL) * dr;
+  L = L - Math.PI * 2 * INT(L / (Math.PI * 2));
+  return L;
+}
+var getNewMoonDay = (k) => INT(newMoon(k) + 0.5 + TZ / 24);
+var getSunLongitudeSector = (dayNumber) => INT(sunLongitude(dayNumber - 0.5 - TZ / 24) / Math.PI * 6);
+function getLunarMonth11(yy) {
+  const off = jdFromDate(31, 12, yy) - 2415021;
+  const k = INT(off / 29.530588853);
+  let nm = getNewMoonDay(k);
+  if (getSunLongitudeSector(nm) >= 9) nm = getNewMoonDay(k - 1);
+  return nm;
+}
+function getLeapMonthOffset(a11) {
+  const k = INT((a11 - 2415021076998695e-9) / 29.530588853 + 0.5);
+  let last;
+  let i = 1;
+  let arc = getSunLongitudeSector(getNewMoonDay(k + i));
+  do {
+    last = arc;
+    i++;
+    arc = getSunLongitudeSector(getNewMoonDay(k + i));
+  } while (arc !== last && i < 14);
+  return i - 1;
+}
+function lunarToSolar(lunarDay, lunarMonth, lunarYear, lunarLeap = false) {
+  let a11, b11;
+  if (lunarMonth < 11) {
+    a11 = getLunarMonth11(lunarYear - 1);
+    b11 = getLunarMonth11(lunarYear);
+  } else {
+    a11 = getLunarMonth11(lunarYear);
+    b11 = getLunarMonth11(lunarYear + 1);
+  }
+  const k = INT(0.5 + (a11 - 2415021076998695e-9) / 29.530588853);
+  let off = lunarMonth - 11;
+  if (off < 0) off += 12;
+  if (b11 - a11 > 365) {
+    const leapOff = getLeapMonthOffset(a11);
+    let leapMonth = leapOff - 2;
+    if (leapMonth < 0) leapMonth += 12;
+    if (lunarLeap && lunarMonth !== leapMonth) return null;
+    if (lunarLeap || off >= leapOff) off += 1;
+  }
+  return jdToDate(getNewMoonDay(k + off) + lunarDay - 1);
+}
+var pad = (n) => String(n).padStart(2, "0");
+var ymd = ([d, m, y]) => `${y}-${pad(m)}-${pad(d)}`;
+var tetDate = (year) => ymd(lunarToSolar(1, 1, year));
+var hungKingsDate = (year) => ymd(lunarToSolar(10, 3, year));
+var toJd = (iso) => jdFromDate(Number(iso.slice(8, 10)), Number(iso.slice(5, 7)), Number(iso.slice(0, 4)));
+var fromJd = (jd) => ymd(jdToDate(jd));
+var weekdayJd = (jd) => (jd + 1) % 7;
+var isWeekendJd = (jd) => weekdayJd(jd) === 0 || weekdayJd(jd) === 6;
+function tetClosure(year) {
+  const center = toJd(tetDate(year)) + 1;
+  const days = [];
+  for (let d = center - 8; d <= center + 8; d++) if (!isWeekendJd(d)) days.push(d);
+  days.sort((a, b) => Math.abs(a - center) - Math.abs(b - center) || a - b);
+  return days.slice(0, 5);
+}
+function sept2Adjacent(year) {
+  const d2 = toJd(`${year}-09-02`);
+  const wd = weekdayJd(d2);
+  return wd === 1 || wd === 4 || wd === 0 ? d2 + 1 : d2 - 1;
+}
+function ruleHolidays(year) {
+  const out = /* @__PURE__ */ new Map();
+  const add = (jd, reason) => {
+    if (!isWeekendJd(jd) && !out.has(jd)) out.set(jd, reason);
+  };
+  for (const d of tetClosure(year)) add(d, "T\u1EBFt Nguy\xEAn \u0111\xE1n");
+  const singles = [
+    [toJd(`${year}-01-01`), "T\u1EBFt D\u01B0\u01A1ng l\u1ECBch"],
+    [toJd(hungKingsDate(year)), "Gi\u1ED7 T\u1ED5 H\xF9ng V\u01B0\u01A1ng"],
+    [toJd(`${year}-04-30`), "Ng\xE0y Th\u1ED1ng nh\u1EA5t"],
+    [toJd(`${year}-05-01`), "Qu\u1ED1c t\u1EBF Lao \u0111\u1ED9ng"],
+    [toJd(`${year}-09-02`), "Qu\u1ED1c kh\xE1nh"]
+  ];
+  if (year >= 2021) singles.push([sept2Adjacent(year), "Qu\u1ED1c kh\xE1nh (ng\xE0y li\u1EC1n k\u1EC1)"]);
+  singles.sort((a, b) => a[0] - b[0]);
+  const taken = new Set(singles.map(([d]) => d));
+  for (const [d, reason] of singles) {
+    if (!isWeekendJd(d)) {
+      add(d, reason);
+      continue;
+    }
+    let c = d + 1;
+    while (isWeekendJd(c) || out.has(c) || taken.has(c) && c !== d) c++;
+    add(c, `${reason} (ngh\u1EC9 b\xF9)`);
+  }
+  return [...out.entries()].sort((a, b) => a[0] - b[0]).map(([jd, reason]) => ({ date: fromJd(jd), reason }));
+}
+function ruleHolidaySet(fromYear, toYear) {
+  const m = /* @__PURE__ */ new Map();
+  for (let y = fromYear; y <= toYear; y++) for (const h of ruleHolidays(y)) m.set(h.date, h.reason);
+  return m;
+}
+var dayNumberToIso2 = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+function makeVnTradingCalendar(gateway = null) {
+  const cache3 = /* @__PURE__ */ new Map();
+  const rulesOf = (year) => {
+    let m = cache3.get(year);
+    if (!m) {
+      m = ruleHolidaySet(year, year);
+      cache3.set(year, m);
+    }
+    return m;
+  };
+  const isHolidayIso = (iso) => {
+    if (gateway && iso >= gateway.from && iso <= gateway.to) return gateway.holidays.has(iso);
+    return rulesOf(Number(iso.slice(0, 4))).has(iso);
+  };
+  return {
+    isHolidayIso,
+    isTradingDay(dayNumber) {
+      const w = new Date(dayNumber * 864e5).getUTCDay();
+      if (w === 0 || w === 6) return false;
+      return !isHolidayIso(dayNumberToIso2(dayNumber));
+    }
+  };
+}
+async function fetchGatewayHolidays(gatewayBase, from, to, { fetchImpl = fetch, timeoutMs = 1e4 } = {}) {
+  try {
+    const res = await fetchImpl(`${gatewayBase.replace(/\/+$/, "")}/api/market/trading-calendar?from=${from}&to=${to}`, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return null;
+    const body = await res.json();
+    if (!body.from || !body.to || !Array.isArray(body.holidays)) return null;
+    return { from: body.from, to: body.to, holidays: new Set(body.holidays.map((h) => h.date)) };
+  } catch {
+    return null;
+  }
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/decision/entry-refinement.ts
+function buildStagedEntryPlan(entryFrom, entryTo, tranches = 3) {
+  if (!(tranches >= 1) || !Number.isInteger(tranches)) throw new Error("buildStagedEntryPlan: tranches ph\u1EA3i l\xE0 s\u1ED1 nguy\xEAn \u2265 1");
+  if (entryFrom > entryTo) throw new Error("buildStagedEntryPlan: entryFrom ph\u1EA3i \u2264 entryTo");
+  const span = entryTo - entryFrom;
+  const fraction = 1 / tranches;
+  const offsets = [];
+  for (let i = 0; i < tranches; i++) {
+    const t = tranches === 1 ? 0 : i / (tranches - 1);
+    offsets.push(Math.round(entryFrom + t * span));
+  }
+  return offsets.map((offset) => ({ offset, fraction }));
+}
+function checkRunTooFar(point, currentValue, thresholdPercentile = 0.7) {
+  if (!point || point.p5 === null || point.p25 === null || point.p75 === null || point.p95 === null) {
+    return { percentile: null, hasRunTooFar: false };
+  }
+  const anchors = [
+    [point.p5, 0.05],
+    [point.p25, 0.25],
+    [point.p75, 0.75],
+    [point.p95, 0.95]
+  ];
+  let percentile2;
+  if (currentValue <= anchors[0][0]) percentile2 = anchors[0][1];
+  else if (currentValue >= anchors[3][0]) percentile2 = anchors[3][1];
+  else {
+    let lo = anchors[0];
+    let hi = anchors[3];
+    for (let i = 1; i < anchors.length; i++) {
+      if (currentValue <= anchors[i][0]) {
+        hi = anchors[i];
+        lo = anchors[i - 1];
+        break;
+      }
+    }
+    const t = hi[0] === lo[0] ? 0 : (currentValue - lo[0]) / (hi[0] - lo[0]);
+    percentile2 = lo[1] + t * (hi[1] - lo[1]);
+  }
+  return { percentile: percentile2, hasRunTooFar: percentile2 >= thresholdPercentile };
+}
+function computeInvalidationLevel(entryPrice, atr, atrMultiple = 2) {
+  if (entryPrice <= 0) throw new Error("computeInvalidationLevel: entryPrice ph\u1EA3i d\u01B0\u01A1ng");
+  if (atr < 0) throw new Error("computeInvalidationLevel: atr kh\xF4ng \u0111\u01B0\u1EE3c \xE2m");
+  return entryPrice - atr * atrMultiple;
+}
+function isInvalidated(currentPrice, invalidationLevel) {
+  return currentPrice <= invalidationLevel;
+}
+function isTimeStopped(currentOffset, exitOffset) {
+  return currentOffset > exitOffset;
+}
+function buildEntryPlanSummary(input) {
+  const tranches = buildStagedEntryPlan(input.entryFrom, input.entryTo, input.tranches ?? 3);
+  const runTooFar = input.currentCarValue !== void 0 ? checkRunTooFar(input.curvePointAtCurrentOffset, input.currentCarValue, input.runTooFarThreshold ?? 0.7) : { percentile: null, hasRunTooFar: false };
+  const invalidationLevel = input.entryPrice !== void 0 && input.atr !== void 0 ? computeInvalidationLevel(input.entryPrice, input.atr, input.atrMultiple ?? 2) : null;
+  const invalidated = invalidationLevel !== null && input.currentPrice !== void 0 ? isInvalidated(input.currentPrice, invalidationLevel) : false;
+  const timeStopped = isTimeStopped(input.currentOffset, input.exitOffset);
+  return {
+    tranches,
+    runTooFar,
+    invalidationLevel,
+    invalidated,
+    timeStopped,
+    pauseFurtherEntries: runTooFar.hasRunTooFar || invalidated || timeStopped
+  };
+}
+
+// backend/qms-src/lib/locnganh/detect-quadrant-transitions.ts
+function detectQuadrantTransitions(history, targetQuadrant = "IMPROVING") {
+  const out = [];
+  for (let i = 1; i < history.length; i++) {
+    const prev = history[i - 1];
+    const cur = history[i];
+    if (cur.quadrant === targetQuadrant && prev.quadrant !== targetQuadrant) {
+      out.push({ sectorKey: cur.sectorKey, date: cur.asOf, fromQuadrant: prev.quadrant, toQuadrant: cur.quadrant });
+    }
+  }
+  return out;
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/compute-cycle-stats.ts
+var DEFAULT_COSTS = {
+  buyCostPct: 2e-3,
+  sellCostPct: 15e-4,
+  sellTaxPct: 1e-3,
+  dividendTaxPct: 0.05
+};
+var DEFAULT_GATING = {
+  minEvents: 8,
+  maxFdrQValue: 0.1,
+  minOosMeanNetIfAvailable: 0,
+  minYearsForOos: 3,
+  confidenceLevel: 0.9
+};
+var DEFAULT_BOOTSTRAP = { iterations: 2e3, seed: 20260924 };
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function netReturnOfEvent(s, costs) {
+  const gross = Math.exp(s.carAtExit - s.carAtEntry) - 1;
+  const divNet = s.netDividendYield * (1 - costs.dividendTaxPct);
+  const cost = costs.buyCostPct + costs.sellCostPct + costs.sellTaxPct;
+  return gross + divNet - cost;
+}
+function shrinkMean(sampleMean, n, priorMean, withinVar, betweenVar) {
+  if (n <= 0) return { shrunkMean: priorMean, weight: 0 };
+  if (betweenVar <= 0) return { shrunkMean: priorMean, weight: 0 };
+  const kappa = withinVar / betweenVar;
+  const weight = n / (n + kappa);
+  return { shrunkMean: weight * sampleMean + (1 - weight) * priorMean, weight };
+}
+function sampleVariance(xs) {
+  if (xs.length < 2) return 0;
+  const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+  return xs.reduce((a, b) => a + (b - m) ** 2, 0) / (xs.length - 1);
+}
+function bootstrapLowerBoundOf(values, estimator, confidenceLevel, cfg) {
+  if (values.length === 0) return Number.NaN;
+  if (values.length === 1) return estimator(values);
+  const rand = mulberry32(cfg.seed);
+  const n = values.length;
+  const stats = new Array(cfg.iterations);
+  const sample = new Array(n);
+  for (let b = 0; b < cfg.iterations; b++) {
+    for (let i = 0; i < n; i++) sample[i] = values[Math.floor(rand() * n)];
+    stats[b] = estimator(sample);
+  }
+  stats.sort((a, b) => a - b);
+  const alpha = 1 - confidenceLevel;
+  return stats[Math.max(0, Math.min(stats.length - 1, Math.floor(alpha * stats.length)))];
+}
+function walkForward(samples, costs, minYears) {
+  const years = Array.from(new Set(samples.map((s) => s.year))).sort((a, b) => a - b);
+  if (years.length < minYears) return { oosHitRate: null, oosMeanNet: null, yearsUsed: years.length };
+  const oosNets = [];
+  for (let i = 1; i < years.length; i++) {
+    const y = years[i];
+    const oosThisYear = samples.filter((s) => s.year === y);
+    for (const s of oosThisYear) oosNets.push(netReturnOfEvent(s, costs));
+  }
+  if (oosNets.length === 0) return { oosHitRate: null, oosMeanNet: null, yearsUsed: years.length };
+  const hit = oosNets.filter((n) => n > 0).length / oosNets.length;
+  const mean2 = oosNets.reduce((a, b) => a + b, 0) / oosNets.length;
+  return { oosHitRate: hit, oosMeanNet: mean2, yearsUsed: years.length };
+}
+function normalCdf(z) {
+  const sign = z < 0 ? -1 : 1;
+  const x = Math.abs(z) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return 0.5 * (1 + sign * y);
+}
+function oneSidedPValue(mean2, sd, n) {
+  if (n === 0 || sd === 0) return mean2 > 0 ? 0 : 1;
+  const z = mean2 / (sd / Math.sqrt(n));
+  return 1 - normalCdf(z);
+}
+function benjaminiHochberg(pValues) {
+  const m = pValues.length;
+  if (m === 0) return [];
+  const indexed = pValues.map((p, i) => ({ p, i }));
+  indexed.sort((a, b) => a.p - b.p);
+  const q = new Array(m);
+  let prevQ = 1;
+  for (let rank = m; rank >= 1; rank--) {
+    const { p, i } = indexed[rank - 1];
+    const raw2 = p * m / rank;
+    prevQ = Math.min(prevQ, Math.max(raw2, 0));
+    q[i] = prevQ;
+  }
+  return q;
+}
+function computeWindowStat(candidate, opts = {}) {
+  const costs = opts.costs ?? DEFAULT_COSTS;
+  const gating = opts.gating ?? DEFAULT_GATING;
+  const bootstrap2 = opts.bootstrap ?? DEFAULT_BOOTSTRAP;
+  const priorMean = opts.priorMean ?? 0;
+  const liquidityOk = opts.liquidityOk ?? true;
+  const nets = candidate.samples.map((s) => netReturnOfEvent(s, costs));
+  const n = nets.length;
+  const meanCarRaw = candidate.samples.length ? candidate.samples.reduce((a, s) => a + (s.carAtExit - s.carAtEntry), 0) / candidate.samples.length : 0;
+  const withinVar = sampleVariance(nets);
+  const betweenVar = opts.betweenVar ?? Math.max(withinVar / 8, 1e-6);
+  const { shrunkMean: netExpectancy } = shrinkMean(
+    n ? nets.reduce((a, b) => a + b, 0) / n : 0,
+    n,
+    priorMean,
+    withinVar,
+    betweenVar
+  );
+  const { shrunkMean: meanCarShrunk } = shrinkMean(
+    meanCarRaw,
+    n,
+    priorMean,
+    sampleVariance(candidate.samples.map((s) => s.carAtExit - s.carAtEntry)),
+    betweenVar
+  );
+  const shrunkOf = (xs) => shrinkMean(xs.reduce((a, b) => a + b, 0) / xs.length, xs.length, priorMean, sampleVariance(xs), betweenVar).shrunkMean;
+  const netExpectancyLcb = n > 0 ? bootstrapLowerBoundOf(nets, shrunkOf, gating.confidenceLevel, bootstrap2) : Number.NaN;
+  const wins = nets.filter((x) => x > 0).length;
+  const winRate = n > 0 ? wins / n : 0;
+  const sd = Math.sqrt(withinVar);
+  const pValue = oneSidedPValue(n ? nets.reduce((a, b) => a + b, 0) / n : 0, sd, n);
+  const wf = walkForward(candidate.samples, costs, gating.minYearsForOos);
+  const nEff = n > 0 ? n * (withinVar > 0 ? Math.min(1, betweenVar / (betweenVar + withinVar / n)) : 1) : 0;
+  const passesGates = n >= gating.minEvents && Number.isFinite(netExpectancyLcb) && netExpectancyLcb > 0 && liquidityOk && (wf.oosMeanNet === null || wf.oosMeanNet > gating.minOosMeanNetIfAvailable);
+  const window2 = {
+    id: candidate.id,
+    label: candidate.label,
+    entryFrom: candidate.entryFrom,
+    entryTo: candidate.entryTo,
+    exitOffset: candidate.exitOffset,
+    holdsThroughEx: candidate.holdsThroughEx,
+    nEvents: n,
+    nEff,
+    meanCarRaw,
+    meanCarShrunk,
+    netExpectancy,
+    netExpectancyLcb: Number.isFinite(netExpectancyLcb) ? netExpectancyLcb : 0,
+    winRate,
+    wins,
+    losses: n - wins,
+    oosHitRate: wf.oosHitRate,
+    oosMeanNet: wf.oosMeanNet,
+    fdrQValue: pValue,
+    // tạm thời; computeFdrAcrossWindows sẽ ghi đè bằng q thật
+    selected: passesGates
+    // tạm thời; sẽ AND thêm điều kiện FDR
+  };
+  return { window: window2, pValue };
+}
+function computeFdrAcrossWindows(stats, gating = DEFAULT_GATING) {
+  const qValues = benjaminiHochberg(stats.map((s) => s.pValue));
+  return stats.map((s, i) => ({
+    ...s.window,
+    fdrQValue: qValues[i],
+    selected: s.window.selected && qValues[i] <= gating.maxFdrQValue
+  }));
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/seasonality/beta-binomial.ts
+var LANCZOS_G = 7;
+var LANCZOS_COEFFICIENTS = [
+  0.9999999999998099,
+  676.5203681218851,
+  -1259.1392167224028,
+  771.3234287776531,
+  -176.6150291621406,
+  12.507343278686905,
+  -0.13857109526572012,
+  9984369578019572e-21,
+  15056327351493116e-23
+];
+function logGamma(x) {
+  if (x < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
+  }
+  const xx = x - 1;
+  let a = LANCZOS_COEFFICIENTS[0];
+  const t = xx + LANCZOS_G + 0.5;
+  for (let i = 1; i < LANCZOS_G + 2; i++) a += LANCZOS_COEFFICIENTS[i] / (xx + i);
+  return 0.5 * Math.log(2 * Math.PI) + (xx + 0.5) * Math.log(t) - t + Math.log(a);
+}
+function logBeta(a, b) {
+  return logGamma(a) + logGamma(b) - logGamma(a + b);
+}
+var MAX_CF_ITER = 200;
+var CF_EPS = 1e-14;
+var TINY = 1e-300;
+function betaContinuedFraction(x, a, b) {
+  const qab = a + b;
+  const qap = a + 1;
+  const qam = a - 1;
+  let c = 1;
+  let d = 1 - qab * x / qap;
+  if (Math.abs(d) < TINY) d = TINY;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= MAX_CF_ITER; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < TINY) d = TINY;
+    c = 1 + aa / c;
+    if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d;
+    h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d;
+    if (Math.abs(d) < TINY) d = TINY;
+    c = 1 + aa / c;
+    if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < CF_EPS) break;
+  }
+  return h;
+}
+function regularizedIncompleteBeta(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  if (a <= 0 || b <= 0) throw new Error("regularizedIncompleteBeta: a v\xE0 b ph\u1EA3i d\u01B0\u01A1ng");
+  const logFront = a * Math.log(x) + b * Math.log(1 - x) - logBeta(a, b);
+  const front = Math.exp(logFront);
+  if (x < (a + 1) / (a + b + 2)) {
+    return front * betaContinuedFraction(x, a, b) / a;
+  }
+  return 1 - front * betaContinuedFraction(1 - x, b, a) / b;
+}
+function invertRegularizedIncompleteBeta(p, a, b, tolerance = 1e-10) {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (hi - lo < tolerance) return mid;
+    if (regularizedIncompleteBeta(mid, a, b) < p) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+function betaBinomialPosterior(wins, losses, alpha0 = 1, beta0 = 1, level = 0.9) {
+  if (wins < 0 || losses < 0) throw new Error("betaBinomialPosterior: wins/losses kh\xF4ng \u0111\u01B0\u1EE3c \xE2m");
+  if (alpha0 <= 0 || beta0 <= 0) throw new Error("betaBinomialPosterior: alpha0/beta0 ph\u1EA3i d\u01B0\u01A1ng");
+  const alpha = alpha0 + wins;
+  const beta = beta0 + losses;
+  const mean2 = alpha / (alpha + beta);
+  const lo = invertRegularizedIncompleteBeta((1 - level) / 2, alpha, beta);
+  const hi = invertRegularizedIncompleteBeta((1 + level) / 2, alpha, beta);
+  return { alpha, beta, mean: mean2, ci: [lo, hi], level };
+}
+function estimatePriorFromRates(rates, priorStrength = 10) {
+  const clean = rates.filter((r) => Number.isFinite(r) && r >= 0 && r <= 1);
+  if (clean.length === 0) return { alpha0: 1, beta0: 1 };
+  const mean2 = clean.reduce((a, b) => a + b, 0) / clean.length;
+  if (clean.length === 1) return { alpha0: mean2 * priorStrength, beta0: (1 - mean2) * priorStrength };
+  const variance = clean.reduce((a, b) => a + (b - mean2) ** 2, 0) / (clean.length - 1);
+  const impliedStrength = variance > 1e-9 ? Math.max(0, mean2 * (1 - mean2) / variance - 1) : priorStrength;
+  const strength = Math.min(priorStrength, Math.max(2, impliedStrength));
+  return { alpha0: Math.max(mean2 * strength, 1e-6), beta0: Math.max((1 - mean2) * strength, 1e-6) };
+}
+
+// backend/qms-src/lib/locnganh/compute-sector-cycle-stats.ts
+function computeIndustryGroupPrior(samplesPerSector, costs = DEFAULT_COSTS) {
+  const means = [];
+  const winRates = [];
+  for (const samples of samplesPerSector) {
+    if (samples.length === 0) continue;
+    const nets = samples.map((s) => netReturnOfEvent(s, costs));
+    means.push(nets.reduce((a, b) => a + b, 0) / nets.length);
+    winRates.push(nets.filter((x) => x > 0).length / nets.length);
+  }
+  if (means.length === 0) {
+    return { priorMean: 0, betweenVar: 1e-4, winRatePriorAlpha0: 1, winRatePriorBeta0: 1, nSectorsUsed: 0 };
+  }
+  const priorMean = means.reduce((a, b) => a + b, 0) / means.length;
+  const betweenVarRaw = means.length >= 2 ? sampleVariance(means) : Math.max(priorMean ** 2, 1e-4);
+  const { alpha0, beta0 } = estimatePriorFromRates(winRates);
+  return {
+    priorMean,
+    betweenVar: Math.max(betweenVarRaw, 1e-6),
+    winRatePriorAlpha0: alpha0,
+    winRatePriorBeta0: beta0,
+    nSectorsUsed: means.length
+  };
+}
+function buildEventSamplesFromPaths(offsets, eventPaths, entryFrom, exitOffset) {
+  const entryIdx = offsets.indexOf(entryFrom);
+  const exitIdx = offsets.indexOf(exitOffset);
+  if (entryIdx === -1 || exitIdx === -1) {
+    throw new Error(`buildEventSamplesFromPaths: entryFrom=${entryFrom} ho\u1EB7c exitOffset=${exitOffset} kh\xF4ng n\u1EB1m trong offsets \u0111\xE3 t\xEDnh`);
+  }
+  const out = [];
+  for (const ep of eventPaths) {
+    const carAtEntry = ep.car[entryIdx];
+    const carAtExit = ep.car[exitIdx];
+    if (carAtEntry === null || carAtExit === null) continue;
+    const year = Number(ep.exDate.slice(0, 4));
+    out.push({ exDate: ep.exDate, carAtEntry, carAtExit, netDividendYield: 0, year });
+  }
+  return out;
+}
+function computeSectorCycleStats(input) {
+  const { sectorKey, targetQuadrant, transitions, sectorPrices, benchmarkPrices, windowDefs, cal, prior, version, asOf } = input;
+  const costs = input.costs ?? DEFAULT_COSTS;
+  const gating = input.gating ?? DEFAULT_GATING;
+  const allOffsets = Array.from(new Set(windowDefs.flatMap((w) => [w.entryFrom, w.exitOffset]))).sort((a, b) => a - b);
+  const pathsOutput = computeCyclePaths({
+    ticker: sectorKey,
+    stockPrices: sectorPrices,
+    benchmarkPrices,
+    events: transitions.map((t) => ({ exDate: t.date })),
+    offsets: allOffsets,
+    cal,
+    version,
+    asOf
+  });
+  const candidates = windowDefs.map((w) => ({
+    id: w.id,
+    label: w.label,
+    entryFrom: w.entryFrom,
+    entryTo: w.entryTo,
+    exitOffset: w.exitOffset,
+    holdsThroughEx: false,
+    samples: buildEventSamplesFromPaths(pathsOutput.offsets, pathsOutput.eventPaths, w.entryFrom, w.exitOffset)
+  }));
+  const computed = candidates.map(
+    (c) => computeWindowStat(c, { costs, gating, bootstrap: input.bootstrap, priorMean: prior.priorMean, betweenVar: prior.betweenVar })
+  );
+  const windows = computeFdrAcrossWindows(computed, gating);
+  const eligible = windows.filter((w) => w.selected);
+  const best = eligible.reduce(
+    (acc, w) => acc === null || w.netExpectancyLcb > acc.netExpectancyLcb ? w : acc,
+    null
+  );
+  let reactionProbability = null;
+  if (best) {
+    const bestCandidate = candidates.find((c) => c.id === best.id);
+    const nets = bestCandidate.samples.map((s) => netReturnOfEvent(s, costs));
+    const wins = nets.filter((x) => x > 0).length;
+    const losses = nets.length - wins;
+    reactionProbability = betaBinomialPosterior(wins, losses, prior.winRatePriorAlpha0, prior.winRatePriorBeta0, gating.confidenceLevel);
+  }
+  return {
+    ticker: sectorKey,
+    version,
+    asOf,
+    eventType: "QUADRANT_TRANSITION",
+    targetQuadrant,
+    windows,
+    selectedWindowId: best?.id ?? null,
+    adjustedPriceBasis: "ADJ_CLOSE",
+    benchmark: input.benchmark ?? "VNINDEX",
+    reactionProbability
+  };
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/decision/log-odds-combiner.ts
+var EPS = 1e-6;
+function clampProb(p) {
+  return Math.min(1 - EPS, Math.max(EPS, p));
+}
+function logit(p) {
+  const c = clampProb(p);
+  return Math.log(c / (1 - c));
+}
+function invLogit(x) {
+  return 1 / (1 + Math.exp(-x));
+}
+function combineLogOdds(signals, options = {}) {
+  const shrinkTo = options.shrinkTo ?? 0.5;
+  const shrinkStrength = options.shrinkStrength ?? 4;
+  const valid = signals.filter((s) => s.probability !== null && s.weight > 0);
+  const totalWeight = valid.reduce((a, s) => a + s.weight, 0);
+  if (valid.length === 0 || totalWeight <= 0) {
+    return { probability: shrinkTo, probabilityBeforeShrink: shrinkTo, contributions: [], totalWeight: 0 };
+  }
+  const baseLogit = logit(shrinkTo);
+  const contributions = valid.map((s) => ({
+    name: s.name,
+    probability: s.probability,
+    weight: s.weight,
+    logOdds: logit(s.probability),
+    share: s.weight / totalWeight
+  }));
+  const meanWeight = totalWeight / valid.length;
+  const summedDelta = contributions.reduce((a, c) => a + c.weight * (c.logOdds - baseLogit), 0) / meanWeight;
+  const rawLogit = baseLogit + summedDelta;
+  const probabilityBeforeShrink = invLogit(rawLogit);
+  const alpha = totalWeight / (totalWeight + shrinkStrength);
+  const shrunkLogit = baseLogit + alpha * (rawLogit - baseLogit);
+  const probability = invLogit(shrunkLogit);
+  return { probability, probabilityBeforeShrink, contributions, totalWeight };
+}
+
+// backend/qms-src/lib/cotuc/timing-v3/decision/market-regime.ts
+function simpleMovingAverage(values, window2) {
+  const out = new Array(values.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= window2) sum -= values[i - window2];
+    if (i >= window2 - 1) out[i] = sum / window2;
+  }
+  return out;
+}
+function realizedVolatility(closes, window2) {
+  const rets = [];
+  for (let i = 1; i < closes.length; i++) rets.push(Math.log(closes[i] / closes[i - 1]));
+  const out = new Array(closes.length).fill(null);
+  for (let i = window2; i <= rets.length; i++) {
+    const slice = rets.slice(i - window2, i);
+    const mean2 = slice.reduce((a, b) => a + b, 0) / slice.length;
+    const variance = slice.reduce((a, b) => a + (b - mean2) ** 2, 0) / (slice.length - 1 || 1);
+    out[i] = Math.sqrt(variance);
+  }
+  return out;
+}
+function percentileRankOfLast(history) {
+  const clean = history.filter((v) => v !== null && Number.isFinite(v));
+  if (clean.length < 2) return null;
+  const last = clean[clean.length - 1];
+  const rest = clean.slice(0, -1);
+  const below = rest.filter((v) => v <= last).length;
+  return below / rest.length;
+}
+function classifyMarketRegime(input) {
+  const maWindow = input.maWindow ?? 200;
+  const volWindow = input.volatilityWindow ?? 20;
+  const volLookback = input.volatilityLookback ?? 252;
+  const highPct = input.volatilityHighPercentile ?? 0.8;
+  const closes = input.closes;
+  const reasons = [];
+  if (closes.length < maWindow) {
+    return { regime: "NEUTRAL", belowMa: null, currentVolatility: null, volatilityPercentile: null, reasons: ["Ch\u01B0a \u0111\u1EE7 d\u1EEF li\u1EC7u \u0111\u1EC3 t\xEDnh MA \u2014 m\u1EB7c \u0111\u1ECBnh trung t\xEDnh, kh\xF4ng l\u1EA1c quan c\u0169ng kh\xF4ng bi quan"] };
+  }
+  const ma = simpleMovingAverage(closes, maWindow);
+  const lastMa = ma[ma.length - 1];
+  const lastClose = closes[closes.length - 1];
+  const belowMa = lastMa !== null ? lastClose < lastMa : null;
+  if (belowMa) reasons.push(`Gi\xE1 \u0111\xF3ng c\u1EEDa d\u01B0\u1EDBi MA${maWindow}`);
+  const vol = realizedVolatility(closes, volWindow);
+  const currentVolatility = vol[vol.length - 1];
+  const volHistory = vol.slice(-Math.min(volLookback, vol.length)).filter((v) => v !== null);
+  const volatilityPercentile = currentVolatility !== null ? percentileRankOfLast(volHistory) : null;
+  const highVol = volatilityPercentile !== null && volatilityPercentile >= highPct;
+  if (highVol) reasons.push(`Bi\u1EBFn \u0111\u1ED9ng th\u1EF1c hi\u1EC7n \u1EDF ph\xE2n v\u1ECB ${Math.round((volatilityPercentile ?? 0) * 100)}% (\u2265 ng\u01B0\u1EE1ng ${Math.round(highPct * 100)}%)`);
+  let regime;
+  if (belowMa && highVol) regime = "RISK_OFF";
+  else if (belowMa || highVol) regime = "RISK_OFF";
+  else regime = "RISK_ON";
+  if (regime === "RISK_ON") reasons.push(`Gi\xE1 tr\xEAn MA${maWindow}, bi\u1EBFn \u0111\u1ED9ng \u1EDF m\u1EE9c b\xECnh th\u01B0\u1EDDng`);
+  return { regime, belowMa, currentVolatility, volatilityPercentile, reasons };
+}
+var REGIME_WEIGHT_MULTIPLIER = {
+  RISK_ON: 1,
+  NEUTRAL: 0.85,
+  RISK_OFF: 0.55
+};
+
+// backend/qms-src/lib/locnganh/world-context.ts
+var WORLD_SIGNAL_WEIGHT = 2;
+var ICB_TO_WORLD_SECTOR = {
+  "0500": "S_OIL",
+  "0530": "S_OIL",
+  "0570": "S_OIL",
+  "1750": "S_STEEL",
+  "2770": "S_PORT",
+  "7530": "S_POWER",
+  "8300": "S_BANK",
+  "8600": "S_RE",
+  "8700": "S_SEC",
+  "9500": "S_TECH",
+  "9530": "S_TECH"
+};
+function worldContextFor(code, doc) {
+  const mapped = ICB_TO_WORLD_SECTOR[code];
+  if (!mapped) return null;
+  if (!doc) return { sector: mapped, nameVi: mapped, tierA: [], usable: false, probability: null, reason: "Ch\u01B0a l\u1EA5y \u0111\u01B0\u1EE3c t\xEDn hi\u1EC7u t\u1EEB K\u1EBFt n\u1ED1i th\u1EBF gi\u1EDBi.", mapped };
+  if (doc.mode !== "real") return { sector: mapped, nameVi: mapped, tierA: [], usable: false, probability: null, reason: "K\u1EBFt n\u1ED1i th\u1EBF gi\u1EDBi \u0111ang d\xF9ng d\u1EEF li\u1EC7u m\xF4 ph\u1ECFng \u2014 kh\xF4ng \u0111\u01B0a v\xE0o quy\u1EBFt \u0111\u1ECBnh.", mapped };
+  const s = doc.sectors.find((x) => x.sector === mapped);
+  if (!s) return { sector: mapped, nameVi: mapped, tierA: [], usable: false, probability: null, reason: doc.reason ?? "Ch\u01B0a c\xF3 t\xEDn hi\u1EC7u cho ng\xE0nh n\xE0y.", mapped };
+  const ok = s.usable && typeof s.probability === "number" && s.probability > 0 && s.probability < 1;
+  return { ...s, usable: ok, probability: ok ? s.probability : null, mapped };
+}
+async function fetchWorldSectorSignals(timeoutMs = 6e4) {
+  try {
+    const res = await fetch(`${MARKET_GATEWAY_URL}/api/world/sector-signals`, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// backend/qms-src/lib/locnganh/sector-regime-fusion.ts
+function confluenceToProbability(confluenceScore) {
+  return Math.min(1, Math.max(0, confluenceScore / 100));
+}
+function fuseMacroAndTrendRegime(macroRegime, trend) {
+  if (macroRegime === "RISK_OFF") return "RISK_OFF";
+  if (macroRegime === "RISK_ON") return trend.regime === "RISK_OFF" ? "NEUTRAL" : "RISK_ON";
+  return trend.regime;
+}
+var SHRINK_STRENGTH = 4;
+var logit2 = (p) => {
+  const c = Math.min(1 - 1e-6, Math.max(1e-6, p));
+  return Math.log(c / (1 - c));
+};
+var invLogit2 = (x) => 1 / (1 + Math.exp(-x));
+function applyWorldContext(combined, world, weight) {
+  if (!world?.usable || world.probability === null || !(weight > 0)) return combined;
+  const kappa = weight / (combined.totalWeight + weight + SHRINK_STRENGTH);
+  const delta = kappa * logit2(world.probability);
+  return {
+    ...combined,
+    probability: invLogit2(logit2(combined.probability) + delta),
+    contributions: [...combined.contributions, { name: "B\u1ED1i c\u1EA3nh th\u1EBF gi\u1EDBi (ngo\xE0i m\u1EABu)", probability: world.probability, weight, logOdds: logit2(world.probability), share: kappa }],
+    totalWeight: combined.totalWeight + weight
+  };
+}
+function fuseSectorSignals(input) {
+  const trend = classifyMarketRegime({ closes: input.vnIndexCloses });
+  const marketRegime = fuseMacroAndTrendRegime(input.macroRegime, trend);
+  const regimeMultiplier = REGIME_WEIGHT_MULTIPLIER[marketRegime];
+  const signals = [
+    {
+      name: "X\xE1c su\u1EA5t outperform (l\u1ECBch s\u1EED)",
+      probability: input.reactionProbability,
+      weight: input.reactionProbability === null ? 0 : input.reactionProbabilityNEvents * regimeMultiplier
+    },
+    {
+      name: "Confluence Score",
+      probability: input.confluence ? confluenceToProbability(input.confluence.confluenceScore) : null,
+      weight: input.confluence ? 4 * regimeMultiplier : 0
+    }
+  ];
+  const combined = applyWorldContext(combineLogOdds(signals, { shrinkStrength: SHRINK_STRENGTH }), input.world, WORLD_SIGNAL_WEIGHT * regimeMultiplier);
+  return { combined, marketRegime, trendDetail: trend };
+}
+
+// backend/qms-src/lib/locnganh/compute-sector-decision-state.ts
+var DEFAULT_SECTOR_DECISION_THRESHOLDS = { favorableProbability: 0.6, watchProbability: 0.5 };
+var ACTION_TEXT = {
+  NO_DATE: "Ch\u01B0a c\xF3 l\u1EA7n chuy\u1EC3n quadrant n\xE0o",
+  POST_EX: "\u0110\xE3 qua th\u1EDDi \u0111i\u1EC3m t\u1ED1i \u01B0u c\u1EE7a l\u1EA7n chuy\u1EC3n g\u1EA7n nh\u1EA5t",
+  NO_SIGNAL: "Ch\u01B0a \u0111\u1EE7 b\u1EB1ng ch\u1EE9ng th\u1ED1ng k\xEA",
+  TOO_EARLY: "Ch\u01B0a t\u1EDBi v\xF9ng mua",
+  IN_WINDOW: "\u0110ang trong v\xF9ng mua",
+  WINDOW_PASSED: "\u0110\xE3 qua v\xF9ng mua"
+};
+var HARD_AVOID_ACTIONS = /* @__PURE__ */ new Set(["NO_DATE", "POST_EX", "NO_SIGNAL", "WINDOW_PASSED"]);
+function pct(v) {
+  return `${Math.round(v * 100)}%`;
+}
+function computeSectorDecisionState(input, thresholds = DEFAULT_SECTOR_DECISION_THRESHOLDS) {
+  const { action, combined, entryPlan, marketRegime, transitionDateConfirmed, confluenceCorroborates, liquidityOk, world } = input;
+  const p = combined.probability;
+  const checks = [
+    { key: "inWindow", label: "\u0110ang trong v\xF9ng mua", passed: action === "IN_WINDOW", detail: ACTION_TEXT[action] },
+    {
+      key: "probability",
+      // null = nằm giữa hai ngưỡng (chưa rõ ràng), KHÁC "thiếu dữ liệu" — xem chú thích tương
+      // ứng trong compute-decision-state.ts gốc.
+      label: "X\xE1c su\u1EA5t t\u1ED5ng h\u1EE3p \u0111\u1EE7 cao",
+      passed: p >= thresholds.favorableProbability ? true : p >= thresholds.watchProbability ? null : false,
+      detail: `${pct(p)} (t\u1EEB ${combined.contributions.length} t\xEDn hi\u1EC7u, tr\u1ECDng s\u1ED1 ${combined.totalWeight.toFixed(1)})`
+    },
+    {
+      key: "notRunTooFar",
+      label: "RS-Ratio ch\u01B0a ch\u1EA1y tr\u01B0\u1EDBc qu\xE1 xa",
+      passed: entryPlan.runTooFar.percentile === null ? null : !entryPlan.runTooFar.hasRunTooFar,
+      detail: entryPlan.runTooFar.percentile === null ? "Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u l\u1ECBch s\u1EED \u0111\u1EC3 so s\xE1nh" : `\u1EDE ph\xE2n v\u1ECB ${pct(entryPlan.runTooFar.percentile)} so v\u1EDBi c\xE1c l\u1EA7n chuy\u1EC3n quadrant tr\u01B0\u1EDBc`
+    },
+    {
+      key: "notInvalidated",
+      label: "Ch\u01B0a ch\u1EA1m m\u1EE9c v\xF4 hi\u1EC7u ho\xE1 / h\u1EBFt th\u1EDDi gian",
+      passed: !entryPlan.invalidated && !entryPlan.timeStopped,
+      detail: entryPlan.invalidated ? "\u0110\xE3 th\u1EE7ng m\u1EE9c v\xF4 hi\u1EC7u ho\xE1 (ATR)" : entryPlan.timeStopped ? "\u0110\xE3 qua \u0111i\u1EC3m tho\xE1t d\u1EF1 ki\u1EBFn" : "C\xF2n trong th\u1EDDi gian h\u1EE3p l\u1EC7"
+    },
+    {
+      key: "dateConfirmed",
+      label: "Ng\xE0y chuy\u1EC3n quadrant \u0111\xE3 ch\u1ED1t phi\xEAn",
+      passed: transitionDateConfirmed,
+      detail: transitionDateConfirmed ? "\u0110\xE3 ch\u1ED1t phi\xEAn" : "D\u1EF1a tr\xEAn d\u1EEF li\u1EC7u RRG trong phi\xEAn, c\xF3 th\u1EC3 \u0111\u1ED5i khi ch\u1ED1t"
+    },
+    {
+      key: "confluenceAgrees",
+      label: "Confluence Score kh\xF4ng m\xE2u thu\u1EABn",
+      passed: confluenceCorroborates,
+      detail: confluenceCorroborates === null ? "Ch\u01B0a c\xF3 Confluence Score" : confluenceCorroborates ? "C\xF9ng chi\u1EC1u" : "Confluence Score \u0111ang \u0111i ng\u01B0\u1EE3c x\xE1c su\u1EA5t th\u1ED1ng k\xEA"
+    },
+    {
+      key: "marketRegime",
+      label: "Th\u1ECB tr\u01B0\u1EDDng chung kh\xF4ng x\u1EA5u",
+      passed: marketRegime !== "RISK_OFF",
+      detail: marketRegime === "RISK_ON" ? "Thu\u1EADn l\u1EE3i" : marketRegime === "NEUTRAL" ? "Trung t\xEDnh" : "\u0110ang ph\xF2ng th\u1EE7 (macro score th\u1EA5p ho\u1EB7c VN-Index d\u01B0\u1EDBi MA d\xE0i h\u1EA1n/bi\u1EBFn \u0111\u1ED9ng cao)"
+    },
+    {
+      key: "liquidity",
+      label: "Thanh kho\u1EA3n r\u1ED5 ng\xE0nh \u0111\u1EE7",
+      passed: liquidityOk,
+      detail: liquidityOk === null ? "Ch\u01B0a ki\u1EC3m tra" : liquidityOk ? "\u0110\u1EE7" : "Th\u1EA5p \u2014 kh\xF3 v\xE0o/ra \u1EDF kh\u1ED1i l\u01B0\u1EE3ng d\u1EF1 ki\u1EBFn"
+    }
+  ];
+  if (world) {
+    checks.push({
+      key: "worldContext",
+      label: "B\u1ED1i c\u1EA3nh th\u1EBF gi\u1EDBi (ki\u1EC3m \u0111\u1ECBnh ngo\xE0i m\u1EABu)",
+      passed: world.usable && world.probability !== null && world.probability >= 0.5 ? true : null,
+      detail: world.usable && world.probability !== null ? `${world.probability >= 0.5 ? "Thu\u1EADn" : "B\u1EA5t l\u1EE3i"} (${pct(world.probability)}; li\xEAn k\u1EBFt b\u1EADc A: ${world.tierA.join(", ")}) \u2014 ${world.reason}` : `Ch\u01B0a d\xF9ng trong quy\u1EBFt \u0111\u1ECBnh \u2014 ${world.reason}`
+    });
+  }
+  const hardAvoid = HARD_AVOID_ACTIONS.has(action) || entryPlan.timeStopped || entryPlan.invalidated;
+  let level;
+  if (hardAvoid || p < thresholds.watchProbability) {
+    level = "AVOID";
+  } else if (action === "IN_WINDOW" && p >= thresholds.favorableProbability && checks.every((c) => c.key === "liquidity" || c.key === "worldContext" || c.passed !== false)) {
+    level = "FAVORABLE";
+  } else {
+    level = "WATCH";
+  }
+  const failedMandatory = checks.filter((c) => c.key !== "liquidity" && c.key !== "worldContext" && c.passed === false);
+  const headline = level === "FAVORABLE" ? `Thu\u1EADn l\u1EE3i \u0111\u1EC3 v\xE0o \u2014 x\xE1c su\u1EA5t t\u1ED5ng h\u1EE3p ${pct(p)}` : level === "WATCH" ? failedMandatory.length > 0 ? `Quan s\xE1t \u2014 c\xF2n thi\u1EBFu: ${failedMandatory.map((c) => c.label).join(", ")}` : "Quan s\xE1t \u2014 ch\u01B0a \u0111\u1EE7 \u0111i\u1EC1u ki\u1EC7n thu\u1EADn l\u1EE3i" : `Ch\u01B0a n\xEAn v\xE0o \u2014 ${ACTION_TEXT[action]}`;
+  return { level, headline, checks, combinedProbability: p, disclaimer: "NOT_INVESTMENT_ADVICE" };
+}
+
+// backend/qms-src/lib/locnganh/scan-sector-opportunities.ts
+function scanSectorOpportunities(inputs, options = {}) {
+  const minLowerBound = options.minLowerBound ?? 0.5;
+  const opportunities = [];
+  for (const { sectorKey, stats } of inputs) {
+    if (options.targetQuadrant && stats.targetQuadrant !== options.targetQuadrant) continue;
+    if (!stats.selectedWindowId || !stats.reactionProbability) continue;
+    const window2 = stats.windows.find((w) => w.id === stats.selectedWindowId && w.selected);
+    if (!window2) continue;
+    const lowerBound = stats.reactionProbability.ci[0];
+    if (lowerBound < minLowerBound) continue;
+    opportunities.push({
+      sectorKey,
+      reactionProbabilityLowerBound: lowerBound,
+      reactionProbabilityMean: stats.reactionProbability.mean,
+      expectedNetReturn: window2.netExpectancyLcb,
+      nEvents: window2.nEvents,
+      window: { entryFrom: window2.entryFrom, entryTo: window2.entryTo, exitOffset: window2.exitOffset }
+    });
+  }
+  opportunities.sort((a, b) => b.reactionProbabilityLowerBound - a.reactionProbabilityLowerBound);
+  return options.limit !== void 0 ? opportunities.slice(0, options.limit) : opportunities;
+}
+
+// backend/qms-src/lib/locnganh/sector-timing.ts
+var SECTOR_TIMING_VERSION = "locnganh-timing/L2";
+var TARGET_QUADRANT = "IMPROVING";
+var SECTOR_WINDOWS = [
+  { id: "E1-3_X10", label: "V\xE0o 1\u20133, tho\xE1t +10", entryFrom: 1, entryTo: 3, exitOffset: 10 },
+  { id: "E1-3_X20", label: "V\xE0o 1\u20133, tho\xE1t +20", entryFrom: 1, entryTo: 3, exitOffset: 20 },
+  { id: "E1-5_X20", label: "V\xE0o 1\u20135, tho\xE1t +20", entryFrom: 1, entryTo: 5, exitOffset: 20 },
+  { id: "E1-5_X40", label: "V\xE0o 1\u20135, tho\xE1t +40", entryFrom: 1, entryTo: 5, exitOffset: 40 },
+  { id: "E3-8_X40", label: "V\xE0o 3\u20138, tho\xE1t +40", entryFrom: 3, entryTo: 8, exitOffset: 40 },
+  { id: "E1-5_X60", label: "V\xE0o 1\u20135, tho\xE1t +60", entryFrom: 1, entryTo: 5, exitOffset: 60 }
+];
+var PRIOR_WINDOW = SECTOR_WINDOWS[2];
+var PATH_OFFSETS = Array.from({ length: 71 }, (_, i) => i - 10);
+var toPoints = (h, closedThrough) => h.rrg.filter((r) => !closedThrough || r.week <= closedThrough).map((r) => ({ sectorKey: h.code, sectorLabel: h.name, rsRatio: r.ratio, rsMomentum: r.momentum, quadrant: r.quadrant, asOf: r.date }));
+function quantile(xs, q) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b), pos = (s.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
+function sessionsBetween(dates, from, to) {
+  let n = 0;
+  for (const d of dates) if (d > from && d <= to) n++;
+  return n;
+}
+function actionFor(t, window2, hasSignal) {
+  if (t === null) return "NO_DATE";
+  if (!hasSignal || !window2) return "NO_SIGNAL";
+  if (t < window2.entryFrom) return "TOO_EARLY";
+  if (t <= window2.entryTo) return "IN_WINDOW";
+  if (t < window2.exitOffset) return "WINDOW_PASSED";
+  return "POST_EX";
+}
+function confidenceOf(q, n) {
+  if (q === null || n === null) return null;
+  if (q < 0.05 && n >= 15) return "HIGH";
+  if (q < 0.1 && n >= 8) return "MEDIUM";
+  return "LOW";
+}
+function computeSectorTiming(input) {
+  const { summaries, histories, bench, closedThrough, asOf } = input;
+  const benchDates = bench.map((b) => b.date);
+  const vnCloses = bench.map((b) => b.adjClose);
+  const prep = /* @__PURE__ */ new Map();
+  for (const s of summaries) {
+    const h = histories.get(s.code);
+    if (!h) continue;
+    const points = toPoints(h, closedThrough);
+    prep.set(s.code, { h, points, prices: h.index.map(([date, close]) => ({ date, adjClose: close })), transitions: detectQuadrantTransitions(points, TARGET_QUADRANT) });
+  }
+  const vnCal = input.cal ?? makeVnTradingCalendar(null);
+  const calOf = (_prices) => vnCal;
+  const refSamples = /* @__PURE__ */ new Map();
+  for (const [code, p] of prep) {
+    if (!p.transitions.length) {
+      refSamples.set(code, []);
+      continue;
+    }
+    const paths = computeCyclePaths({ ticker: code, stockPrices: p.prices, benchmarkPrices: bench, events: p.transitions.map((t) => ({ exDate: t.date })), offsets: [PRIOR_WINDOW.entryFrom, PRIOR_WINDOW.exitOffset], cal: calOf(p.prices), version: SECTOR_TIMING_VERSION, asOf });
+    refSamples.set(code, buildEventSamplesFromPaths(paths.offsets, paths.eventPaths, PRIOR_WINDOW.entryFrom, PRIOR_WINDOW.exitOffset));
+  }
+  const groupKey = (s) => `${s.level}|${s.level === 2 ? input.l1Of.get(s.code) ?? "?" : input.l1Of.get(s.parent ?? "") ?? s.parent ?? "?"}`;
+  const signals = [], details = /* @__PURE__ */ new Map(), scanInputs = [];
+  for (const s of summaries) {
+    const p = prep.get(s.code);
+    if (!p) continue;
+    const peers = summaries.filter((o) => o.code !== s.code && groupKey(o) === groupKey(s)).map((o) => refSamples.get(o.code) ?? []);
+    const prior = computeIndustryGroupPrior(peers.some((x) => x.length) ? peers : summaries.filter((o) => o.code !== s.code && o.level === s.level).map((o) => refSamples.get(o.code) ?? []));
+    const cal = calOf(p.prices);
+    const stats = computeSectorCycleStats({ sectorKey: s.code, targetQuadrant: TARGET_QUADRANT, transitions: p.transitions, sectorPrices: p.prices, benchmarkPrices: bench, windowDefs: SECTOR_WINDOWS, cal, prior, version: SECTOR_TIMING_VERSION, asOf });
+    const last = p.transitions.at(-1) ?? null;
+    const paths = last ? computeCyclePaths({ ticker: s.code, stockPrices: p.prices, benchmarkPrices: bench, events: p.transitions.map((t2) => ({ exDate: t2.date })), offsets: PATH_OFFSETS, cal, currentExDate: last.date, version: SECTOR_TIMING_VERSION, asOf }) : null;
+    const sel = stats.windows.find((w) => w.id === stats.selectedWindowId && w.selected) ?? null;
+    const t = last ? sessionsBetween(benchDates, last.date, asOf) : null;
+    const action = actionFor(t, sel, Boolean(sel && stats.reactionProbability));
+    let entryPlan = null, curve = null;
+    if (sel && paths && t !== null) {
+      const k = paths.offsets.indexOf(Math.min(t, 60));
+      const cars = paths.eventPaths.map((e) => e.car[k]).filter((v) => v !== null && Number.isFinite(v));
+      curve = k >= 0 && cars.length ? { offset: paths.offsets[k], n: cars.length, mean: cars.reduce((a, b) => a + b, 0) / cars.length, p5: quantile(cars, 0.05), p25: quantile(cars, 0.25), p75: quantile(cars, 0.75), p95: quantile(cars, 0.95) } : null;
+      const cur = k >= 0 ? paths.currentPath?.[k] ?? void 0 : void 0;
+      const ix = p.prices, iEntry = ix.findIndex((x) => x.date > last.date);
+      const entryIdx = iEntry >= 0 ? Math.min(ix.length - 1, iEntry + sel.entryFrom - 1) : -1;
+      const tr = [];
+      for (let i = Math.max(1, ix.length - 15); i < ix.length; i++) tr.push(Math.abs(ix[i].adjClose - ix[i - 1].adjClose));
+      entryPlan = buildEntryPlanSummary({
+        entryFrom: sel.entryFrom,
+        entryTo: sel.entryTo,
+        exitOffset: sel.exitOffset,
+        currentOffset: t,
+        currentCarValue: cur ?? void 0,
+        curvePointAtCurrentOffset: curve ?? void 0,
+        entryPrice: entryIdx >= 0 && t >= sel.entryFrom ? ix[entryIdx].adjClose : void 0,
+        atr: tr.length ? tr.reduce((a, b) => a + b, 0) / tr.length : void 0,
+        currentPrice: ix.at(-1)?.adjClose
+      });
+    }
+    const conf = input.confluenceBySector?.get(s.code) ?? null;
+    const world = worldContextFor(s.code, input.worldSignals ?? null);
+    const fused = fuseSectorSignals({
+      world: world ? { usable: world.usable, probability: world.probability } : null,
+      reactionProbability: stats.reactionProbability?.mean ?? null,
+      reactionProbabilityNEvents: sel?.nEvents ?? 0,
+      confluence: conf !== null ? { confluenceScore: conf } : null,
+      macroRegime: input.macroRegime,
+      vnIndexCloses: vnCloses
+    });
+    const pr = stats.reactionProbability?.mean ?? null;
+    const decision = computeSectorDecisionState({
+      action,
+      combined: fused.combined,
+      entryPlan: entryPlan ?? { tranches: [], runTooFar: { percentile: null, hasRunTooFar: false }, invalidationLevel: null, invalidated: false, timeStopped: false, pauseFurtherEntries: false },
+      marketRegime: fused.marketRegime,
+      transitionDateConfirmed: true,
+      // chưa có xác suất lịch sử -> "không mâu thuẫn" khi Confluence kỹ thuật không tiêu cực (≥ 50); không có Confluence -> chưa biết
+      confluenceCorroborates: conf === null ? null : pr === null ? conf >= 50 : conf >= 50 === pr >= 0.5,
+      liquidityOk: s.thin ? false : null,
+      world: world ? { usable: world.usable, probability: world.probability, reason: world.reason, tierA: world.tierA } : null
+    });
+    signals.push({
+      sectorKey: s.code,
+      action,
+      tdSinceTransition: t,
+      window: sel ? { entryFrom: sel.entryFrom, entryTo: sel.entryTo, exitOffset: sel.exitOffset } : null,
+      expectedNetReturn: sel ? sel.netExpectancy : null,
+      expectedNetReturnLcb: sel ? sel.netExpectancyLcb : null,
+      nEvents: sel ? sel.nEvents : p.transitions.length,
+      fdrQValue: sel ? sel.fdrQValue : null,
+      confidence: sel ? confidenceOf(sel.fdrQValue, sel.nEvents) : null,
+      reactionProbability: stats.reactionProbability ? { mean: stats.reactionProbability.mean, ci: stats.reactionProbability.ci } : null,
+      name: s.name,
+      level: s.level,
+      group: groupKey(s).split("|")[1],
+      quadrant: s.quadrant,
+      liveQuadrant: s.liveQuadrant,
+      indexMembers: s.indexMembers,
+      thin: Boolean(s.thin),
+      lastTransitionDate: last?.date ?? null,
+      decision,
+      confluenceScore: conf
+    });
+    details.set(s.code, { code: s.code, name: s.name, level: s.level, stats, paths: paths ? { offsets: paths.offsets, eventPaths: paths.eventPaths, currentPath: paths.currentPath } : { offsets: [], eventPaths: [], currentPath: null }, decision, entryPlan, curveAtCurrent: curve, rrg: p.h.rrg.slice(-26) });
+    scanInputs.push({ sectorKey: s.code, stats });
+  }
+  return { signals, details, opportunities: scanSectorOpportunities(scanInputs, { minLowerBound: 0.5 }) };
+}
+
+// backend/qms-src/lib/quant-data.ts
+var stockUniverse = [
+  { ticker: "FPT", sector: "Cong nghe", epsGrowth: 24.5, faScore: 92 },
+  { ticker: "PVS", sector: "Dau khi", epsGrowth: 18.2, faScore: 86 },
+  { ticker: "TCB", sector: "Ngan hang", epsGrowth: 15.8, faScore: 84 },
+  { ticker: "HAH", sector: "Van tai bien", epsGrowth: 32.1, faScore: 88 },
+  { ticker: "DGC", sector: "Hoa chat", epsGrowth: 21.4, faScore: 85 },
+  { ticker: "GVR", sector: "Cao su", epsGrowth: 19.6, faScore: 83 },
+  { ticker: "MWG", sector: "Ban le", epsGrowth: 28.3, faScore: 81 },
+  { ticker: "STB", sector: "Ngan hang", epsGrowth: 14.2, faScore: 79 },
+  { ticker: "NLG", sector: "Bat dong san", epsGrowth: 12.5, faScore: 78 },
+  { ticker: "HPG", sector: "Thep", epsGrowth: 16.8, faScore: 77 },
+  { ticker: "VCB", sector: "Ngan hang", epsGrowth: 13.1, faScore: 82 },
+  { ticker: "VHM", sector: "Bat dong san", epsGrowth: 9.4, faScore: 70 },
+  { ticker: "VIC", sector: "Bat dong san", epsGrowth: 7.2, faScore: 65 },
+  { ticker: "MBB", sector: "Ngan hang", epsGrowth: 17.5, faScore: 80 },
+  { ticker: "ACB", sector: "Ngan hang", epsGrowth: 14.9, faScore: 76 },
+  { ticker: "CTG", sector: "Ngan hang", epsGrowth: 11.3, faScore: 71 },
+  { ticker: "VPB", sector: "Ngan hang", epsGrowth: 10.7, faScore: 68 },
+  { ticker: "SSI", sector: "Chung khoan", epsGrowth: 26.4, faScore: 79 },
+  { ticker: "HCM", sector: "Chung khoan", epsGrowth: 22.1, faScore: 75 },
+  { ticker: "VND", sector: "Chung khoan", epsGrowth: 20.8, faScore: 73 },
+  { ticker: "PVD", sector: "Dau khi", epsGrowth: 16.5, faScore: 74 },
+  { ticker: "GAS", sector: "Dau khi", epsGrowth: 8.9, faScore: 66 },
+  { ticker: "PLX", sector: "Dau khi", epsGrowth: 6.4, faScore: 60 },
+  { ticker: "PHR", sector: "Cao su", epsGrowth: 15.3, faScore: 72 },
+  { ticker: "DPR", sector: "Cao su", epsGrowth: 13.8, faScore: 69 },
+  { ticker: "HSG", sector: "Thep", epsGrowth: 12.1, faScore: 67 },
+  { ticker: "NKG", sector: "Thep", epsGrowth: 10.5, faScore: 64 },
+  { ticker: "GMD", sector: "Van tai bien", epsGrowth: 18.9, faScore: 77 },
+  { ticker: "VOS", sector: "Van tai bien", epsGrowth: 25.6, faScore: 70 },
+  { ticker: "PVT", sector: "Van tai bien", epsGrowth: 14.7, faScore: 71 },
+  { ticker: "KDH", sector: "Bat dong san", epsGrowth: 8.1, faScore: 62 },
+  { ticker: "DXG", sector: "Bat dong san", epsGrowth: 5.4, faScore: 55 },
+  { ticker: "PDR", sector: "Bat dong san", epsGrowth: 4.2, faScore: 50 },
+  { ticker: "DPM", sector: "Phan bon/Hoa chat", epsGrowth: -3.5, faScore: 48 },
+  { ticker: "DCM", sector: "Phan bon/Hoa chat", epsGrowth: -1.8, faScore: 52 },
+  { ticker: "VRE", sector: "Ban le", epsGrowth: 9.7, faScore: 63 },
+  { ticker: "PNJ", sector: "Ban le", epsGrowth: 17.2, faScore: 76 },
+  { ticker: "FRT", sector: "Ban le", epsGrowth: 22.9, faScore: 73 },
+  { ticker: "REE", sector: "Nang luong/Dien", epsGrowth: 11.6, faScore: 68 },
+  { ticker: "POW", sector: "Nang luong/Dien", epsGrowth: 6.8, faScore: 58 },
+  { ticker: "NT2", sector: "Nang luong/Dien", epsGrowth: 5.1, faScore: 54 },
+  { ticker: "VSH", sector: "Nang luong/Dien", epsGrowth: 13.4, faScore: 65 },
+  { ticker: "VJC", sector: "Hang khong", epsGrowth: 19.3, faScore: 71 },
+  { ticker: "HVN", sector: "Hang khong", epsGrowth: -8.2, faScore: 40 },
+  { ticker: "GEX", sector: "Khu cong nghiep", epsGrowth: 16.1, faScore: 70 },
+  { ticker: "KBC", sector: "Khu cong nghiep", epsGrowth: 14.5, faScore: 72 },
+  { ticker: "IDC", sector: "Khu cong nghiep", epsGrowth: 12.8, faScore: 69 },
+  { ticker: "SZC", sector: "Khu cong nghiep", epsGrowth: 10.2, faScore: 64 },
+  { ticker: "BCM", sector: "Khu cong nghiep", epsGrowth: 8.6, faScore: 61 },
+  { ticker: "TNG", sector: "Det may", epsGrowth: 23.7, faScore: 74 },
+  { ticker: "MSH", sector: "Det may", epsGrowth: 18.4, faScore: 70 },
+  { ticker: "STK", sector: "Det may", epsGrowth: 9.9, faScore: 59 },
+  { ticker: "VHC", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 20.6, faScore: 75 },
+  { ticker: "ANV", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 15.9, faScore: 68 },
+  { ticker: "FMC", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 13.2, faScore: 66 },
+  { ticker: "IMP", sector: "Duoc pham", epsGrowth: 11.1, faScore: 63 },
+  { ticker: "DHG", sector: "Duoc pham", epsGrowth: 7.5, faScore: 57 },
+  { ticker: "DBC", sector: "Nong nghiep", epsGrowth: 26.8, faScore: 72 },
+  { ticker: "HNG", sector: "Nong nghiep", epsGrowth: -12.4, faScore: 35 },
+  { ticker: "BMP", sector: "Vat lieu xay dung", epsGrowth: 14.3, faScore: 67 },
+  { ticker: "HT1", sector: "Vat lieu xay dung", epsGrowth: 3.8, faScore: 48 }
+];
+
+// backend/qms-src/lib/scoring/weighted-macro-score.ts
+var THRESHOLDS = {
+  dxy: { safe: 102, danger: 105 },
+  vix: { safe: 15, danger: 25 },
+  treasury10y: { safe: 4, danger: 4.8 }
+};
+function normalizeInverse(value, safe, danger) {
+  if (value <= safe) return 100;
+  if (value >= danger) return 0;
+  return Math.round((danger - value) / (danger - safe) * 100);
+}
+function calculateRiskOnIndex(inputs) {
+  const dxyScore = normalizeInverse(inputs.dxy, THRESHOLDS.dxy.safe, THRESHOLDS.dxy.danger);
+  const vixScore = normalizeInverse(inputs.vix, THRESHOLDS.vix.safe, THRESHOLDS.vix.danger);
+  const treasuryScore = normalizeInverse(inputs.treasury10y, THRESHOLDS.treasury10y.safe, THRESHOLDS.treasury10y.danger);
+  const score = Math.round(dxyScore * 0.4 + vixScore * 0.3 + treasuryScore * 0.3);
+  let status = "NEUTRAL";
+  let color = "amber";
+  if (score >= 65) {
+    status = "RISK_ON";
+    color = "green";
+  } else if (score <= 35) {
+    status = "RISK_OFF";
+    color = "red";
+  }
+  return { score, status, breakdown: { dxyScore, vixScore, treasuryScore }, color };
+}
+
+// qms-stub:no-supabase
+var no = () => {
+  throw new Error("Supabase kh\xF4ng c\xF3 tr\xEAn Market Gateway");
+};
+var createServiceClient = no;
+
+// backend/qms-src/lib/sector-filter/compute-top20.ts
+var TICKER_SECTOR_MAP = {};
+stockUniverse.forEach((s) => {
+  TICKER_SECTOR_MAP[s.ticker] = s.sector;
+});
+async function fetchRiskOnScore() {
+  try {
+    const supabase = createServiceClient();
+    const { data } = await supabase.from("world_macro_trends").select("dxy, vix, treasury_10y").order("fetched_at", { ascending: false }).limit(1).maybeSingle();
+    if (!data || data.dxy == null || data.vix == null || data.treasury_10y == null) {
+      console.warn("[top20] Khong lay duoc du lieu vi mo moi nhat de tinh Risk-On Index - dung trong so trung lap (score=50).");
+      return 50;
+    }
+    return calculateRiskOnIndex({ dxy: data.dxy, vix: data.vix, treasury10y: data.treasury_10y }).score;
+  } catch (err) {
+    console.error("[top20] Loi lay Risk-On Index, dung trong so trung lap (score=50):", err);
+    return 50;
+  }
+}
+
+// backend/qms-src/lib/locnganh/sector-io.ts
+async function getJson2(path, timeoutMs = 2e4) {
+  const res = await fetch(`${MARKET_GATEWAY_URL}${path}`, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`Gateway ${path} HTTP ${res.status}`);
+  return res.json();
+}
+async function mapLimit(items, n, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) {
+      const k = i++;
+      out[k] = await fn(items[k]);
+    }
+  }));
+  return out;
+}
+var RISK_ON_IN_DECISION = false;
+var RISK_ON_EVIDENCE = {
+  label: "HEURISTIC_FAILED",
+  reason: "Risk-On \u0111\xE3 ki\u1EC3m \u0111\u1ECBnh \u0111\u1EB7t tr\u01B0\u1EDBc 10 n\u0103m (124 m\u1EABu): IC +0,05, KTC95 [\u22120,10; +0,22] \u2014 kh\xF4ng \u0111\u1EA1t. Ch\u1EC9 hi\u1EC3n th\u1ECB, kh\xF4ng d\xF9ng trong quy\u1EBFt \u0111\u1ECBnh."
+};
+var macroRegimeOf = (score) => score === null ? "TRUNG_LAP" : score >= 65 ? "RISK_ON" : score <= 35 ? "RISK_OFF" : "TRUNG_LAP";
+function groupConfluence(rows, symbols) {
+  const acc = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    for (const code of [symbols[r.ticker]?.l2, symbols[r.ticker]?.l3]) {
+      if (!code) continue;
+      if (!acc.has(code)) acc.set(code, []);
+      acc.get(code).push(r.confluenceScore);
+    }
+  }
+  return new Map([...acc].map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]));
+}
+async function confluenceBySector(symbols) {
+  try {
+    const { prisma: prisma2 } = await Promise.resolve().then(() => (init_prisma(), prisma_exports));
+    const latest = await prisma2.sectorTop20Entry.findFirst({ orderBy: { generatedAt: "desc" }, select: { generatedAt: true } });
+    if (!latest) return /* @__PURE__ */ new Map();
+    const rows = await prisma2.sectorTop20Entry.findMany({ where: { generatedAt: latest.generatedAt }, select: { ticker: true, confluenceScore: true } });
+    return groupConfluence(rows, symbols);
+  } catch {
+    return /* @__PURE__ */ new Map();
+  }
+}
+async function loadSectorTimingInput() {
+  const [summary, taxonomy] = await Promise.all([
+    getJson2("/api/market/sectors/rrg", 6e4),
+    getJson2("/api/market/sectors/taxonomy").catch(() => ({ symbols: {} }))
+  ]);
+  const year = Number(summary.dataAsOf.slice(0, 4));
+  const [histories, bench, riskOnScore, confluence, holidays, worldSignals] = await Promise.all([
+    mapLimit(summary.sectors, 6, (s) => getJson2(`/api/market/sectors/${s.code}/history`).catch(() => null)),
+    getJson2("/api/market/ohlcv?symbol=VNINDEX&range=5y", 3e4),
+    fetchRiskOnScore().catch(() => null),
+    confluenceBySector(taxonomy.symbols),
+    fetchGatewayHolidays(MARKET_GATEWAY_URL, `${year - 6}-01-01`, `${year + 1}-12-31`),
+    fetchWorldSectorSignals()
+  ]);
+  const l1Of = new Map(summary.sectors.filter((s) => s.level === 2).map((s) => [s.code, s.parent]));
+  const benchPrices = bench.bars.filter((b) => !b.partial && b.close > 0).map((b) => ({ date: b.date, adjClose: b.close }));
+  return {
+    engine: summary.engine,
+    gatewayAsOf: summary.dataAsOf,
+    method: summary.method,
+    coverage: summary.coverage,
+    riskOnScore,
+    evidence: summary.evidence ?? null,
+    summaries: summary.sectors,
+    histories: new Map(histories.filter((h) => !!h).map((h) => [h.code, h])),
+    l1Of,
+    bench: benchPrices,
+    closedThrough: summary.closedThrough,
+    asOf: benchPrices.at(-1)?.date ?? summary.dataAsOf,
+    macroRegime: RISK_ON_IN_DECISION ? macroRegimeOf(riskOnScore) : "TRUNG_LAP",
+    riskOnDisplayRegime: macroRegimeOf(riskOnScore),
+    confluenceBySector: confluence,
+    cal: makeVnTradingCalendar(holidays),
+    worldSignals
+  };
+}
+
+// backend/qms-src/lib/locnganh/sector-timing-service.ts
+var TTL_MS2 = 30 * 6e4;
+async function build() {
+  const ctx = await loadSectorTimingInput();
+  const r = computeSectorTiming(ctx);
+  return {
+    version: SECTOR_TIMING_VERSION,
+    asOf: ctx.asOf,
+    gateway: { engine: ctx.engine, dataAsOf: ctx.gatewayAsOf, closedThrough: ctx.closedThrough, method: ctx.method, coverage: ctx.coverage },
+    // macroRegime = chế độ ĐÃ dùng trong quyết định (TRUNG_LAP khi Risk-On bị loại); riskOnRegime = nhãn hiển thị của điểm Risk-On
+    market: { riskOnScore: ctx.riskOnScore, macroRegime: ctx.macroRegime, riskOnRegime: ctx.riskOnDisplayRegime, riskOnInDecision: RISK_ON_IN_DECISION, riskOnEvidence: RISK_ON_EVIDENCE },
+    windows: SECTOR_WINDOWS,
+    // L3 (Gateway sectors/validation.js): kiểm định đặt trước "ngành vào Cải thiện" — KHÔNG ĐẠT -> EXPERIMENTAL
+    evidence: ctx.evidence ?? { label: "EXPERIMENTAL", reason: "Ch\u01B0a c\xF3 k\u1EBFt qu\u1EA3 ki\u1EC3m \u0111\u1ECBnh ngo\xE0i m\u1EABu \u2014 tham kh\u1EA3o, kh\xF4ng ph\u1EA3i khuy\u1EBFn ngh\u1ECB." },
+    signals: r.signals,
+    opportunities: r.opportunities,
+    details: r.details,
+    // cho cron theo dõi tín hiệu (không trả qua API)
+    bench: ctx.bench,
+    indexPrices: new Map([...ctx.histories].map(([code, h]) => [code, h.index.map(([date, close]) => ({ date, adjClose: close }))])),
+    generatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+var cache2 = null;
+var inflight = null;
+async function getSectorTiming(force = false) {
+  if (!force && cache2 && Date.now() - cache2.at < TTL_MS2) return cache2.value;
+  inflight ??= build().then((value) => {
+    cache2 = { at: Date.now(), value };
+    return value;
+  }).finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+// backend/qms-src/app/api/locnganh/sector-timing-signals/route.ts
+async function GET6() {
+  try {
+    const { details: _details, bench: _bench, indexPrices: _ix, ...bulk } = await getSectorTiming();
+    return NextResponse.json(bulk, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" } });
+  } catch (err) {
+    console.error("[locnganh/sector-timing-signals]", err);
+    return NextResponse.json({ error: "Kh\xF4ng t\xEDnh \u0111\u01B0\u1EE3c t\xEDn hi\u1EC7u ng\xE0nh l\xFAc n\xE0y.", detail: String(err) }, { status: 502 });
+  }
+}
+
 // backend/qms-src/qms-routes-entry.ts
 var routes = {
   "/api/sieu-quet-ai/scanner": { GET },
   "/api/sieu-quet-ai/events": { GET: GET2 },
   "/api/cotuc/events": { GET: GET3 },
   "/api/cotuc/universe-scores": { GET: GET4 },
-  "/api/cotuc/cycle-stats": { GET: GET5 }
+  "/api/cotuc/cycle-stats": { GET: GET5 },
+  "/api/locnganh/sector-timing-signals": { GET: GET6 }
 };
 export {
   routes
