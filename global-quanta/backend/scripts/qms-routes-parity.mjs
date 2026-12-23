@@ -3,7 +3,7 @@
 // Kho Cổ tức cần bí mật: chạy qua `railway run -p … -s gateway -e production -- node backend/scripts/qms-routes-parity.mjs` (bí mật không được in).
 // Kết quả mỗi route: GIỐNG HỆT | CÙNG CẤU TRÚC (khác giá trị — dữ liệu sống) | KHÁC CẤU TRÚC | KHÁC TRẠNG THÁI | LỖI.
 import express from "express";
-import { createQmsRoutes } from "../src/routes/qmsRoutes.js";
+import { createQmsRoutes, loadQmsBundle } from "../src/routes/qmsRoutes.js";
 import { writeFileSync } from "node:fs";
 
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).slice(k.length + 3);
@@ -24,7 +24,7 @@ const shape = (v, d = 0) => {
 };
 
 async function main() {
-  const { routes } = await import("../src/market/vendor/qmsRoutes.mjs");
+  const { routes } = await loadQmsBundle({ importer: () => import("../src/market/vendor/qmsRoutes.mjs") });
   const app = express();
   app.use("/api", createQmsRoutes({ gate: () => null, load: async () => ({ routes }) }));
   app.use((req, res) => res.status(404).json({ error: "404" }));

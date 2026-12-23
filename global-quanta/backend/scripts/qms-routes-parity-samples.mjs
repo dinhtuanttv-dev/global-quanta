@@ -7,4 +7,7 @@ export const SAMPLES = [
   "/api/cotuc/earnings-cycle-paths?ticker=FPT&quarter=1", "/api/cotuc/earnings-cycle-stats?ticker=FPT&quarter=1",
   "/api/cotuc/earnings-signal?ticker=FPT", "/api/cotuc/earnings-signals", "/api/cotuc/fundamentals?ticker=FPT",
   "/api/cotuc/quality-score", "/api/cotuc/seasonal-opportunities", "/api/locnganh/signal-tracking",
+  // đợt 2a (chỉ đọc; bỏ 3 route ghi vn30/msci/sbv-watch vì tốn lượt Gemini)
+  "/api/catalysts/vn30-review-latest", "/api/catalysts/unmapped-sectors", "/api/cotuc/signal-tracking", "/api/cotuc/timing-signals",
+  "/api/cotuc/decision-states?ticker=FPT", "/api/cotuc/buy-timeline", "/api/cotuc/event-study?ticker=FPT&kind=DIVIDEND",
 ];

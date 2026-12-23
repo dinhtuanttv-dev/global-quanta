@@ -81,10 +81,10 @@ test("gói thật vendor/qmsRoutes.mjs: đủ route, thiếu tham số trả 400
   assert.equal(JSON.parse(r.body).error, "Thieu tham so ticker.");
 });
 
-test("gói thật không chứa CSDL/KV/Supabase/next", async () => {
+test("gói thật không chứa Prisma/Supabase/@vercel/kv/next (Upstash và Gemini được phép từ đợt 2a)", async () => {
   const { readFileSync } = await import("node:fs");
   const code = readFileSync(new URL("../src/market/vendor/qmsRoutes.mjs", import.meta.url), "utf8");
-  for (const bad of ["@prisma", "@supabase", "@vercel/kv", "@upstash", "from \"next/"]) assert.equal(code.includes(bad), false, bad);
+  for (const bad of ["@prisma", "@supabase", "@vercel/kv", "from \"next/"]) assert.equal(code.includes(bad), false, bad);
 });
 
 test("loadQmsBundle: trỏ về chính Gateway, dùng PROJECT_A_CRON_SECRET, trả lại MARKET_GATEWAY_URL, không ghi đè biến có sẵn", async () => {
@@ -199,4 +199,17 @@ test("đệm: giới hạn dung lượng — vượt trần thì đẩy mục c�
   assert.equal(calls.n, 3);
   await get(app, "/api/slow?a=1");                                        // cũ nhất đã bị đẩy
   assert.equal(calls.n, 4);
+});
+
+test("loadQmsBundle: KV lấy từ LEDGER_BACKUP_REDIS_* khi chưa có KV_REST_API_*, không ghi đè khi đã có", async () => {
+  const env = { LEDGER_BACKUP_REDIS_URL: "https://x.upstash.io", LEDGER_BACKUP_REDIS_TOKEN: "tk" };
+  await loadQmsBundle({ env, importer: async () => ({}) });
+  assert.equal(env.KV_REST_API_URL, "https://x.upstash.io");
+  assert.equal(env.KV_REST_API_TOKEN, "tk");
+  const env2 = { KV_REST_API_URL: "https://own", KV_REST_API_TOKEN: "own", LEDGER_BACKUP_REDIS_URL: "https://x", LEDGER_BACKUP_REDIS_TOKEN: "tk" };
+  await loadQmsBundle({ env: env2, importer: async () => ({}) });
+  assert.equal(env2.KV_REST_API_URL, "https://own");
+  const env3 = {};
+  await loadQmsBundle({ env: env3, importer: async () => ({}) });
+  assert.equal("KV_REST_API_URL" in env3, false);
 });

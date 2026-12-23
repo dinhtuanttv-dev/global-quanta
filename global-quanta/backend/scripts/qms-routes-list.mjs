@@ -6,4 +6,9 @@ export const ROUTES = [
   "/api/cotuc/earnings-signals", "/api/cotuc/fundamentals", "/api/cotuc/quality-score", "/api/cotuc/seasonal-opportunities",
   "/api/locnganh/signal-tracking",
   "/api/market-data", "/api/market-data/breadth", "/api/ohlcv", "/api/proxy/yahoo", "/api/universe",
+  // Đợt 2a (23/12): route chỉ cần KV (Upstash, dùng chung thông tin đăng nhập LEDGER_BACKUP_REDIS_* của Gateway) và/hoặc Gemini.
+  "/api/catalysts/vn30-review-latest", "/api/catalysts/unmapped-sectors",
+  "/api/cotuc/signal-tracking", "/api/cotuc/timing-signals", "/api/cotuc/event-study", "/api/cotuc/decision-states", "/api/cotuc/buy-timeline",
+  // Ghi khoá vn30/msci/sbv trong KV (thay workflow GitHub vn30-review-watch của repo A); yêu cầu Bearer CRON_SECRET.
+  "/api/catalysts/vn30-review-watch", "/api/catalysts/msci-upgrade-watch", "/api/catalysts/sbv-rate-watch",
 ];

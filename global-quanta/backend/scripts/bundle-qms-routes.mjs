@@ -43,10 +43,12 @@ const r = await build({
   stdin: { contents: entry, resolveDir: src, loader: "ts", sourcefile: "qms-routes-entry.ts" },
   bundle: true, format: "esm", platform: "node", target: "node20", write: false, metafile: true, legalComments: "none", logLevel: "warning",
   plugins: [aliasPlugin],
+  // @upstash/redis và @google/genai không nằm trong repo: trỏ QMS_NODE_MODULES tới node_modules có chúng (VD của quant-macro-scanner, hoặc npm i trong thư mục tạm).
+  nodePaths: process.env.QMS_NODE_MODULES ? [process.env.QMS_NODE_MODULES] : [],
   banner: { js: `// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), ${ROUTES.length} route. Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).\nimport { createRequire as __qmsCreateRequire } from "node:module"; const require = __qmsCreateRequire(import.meta.url);` },
 });
 const inputs = Object.keys(r.metafile.inputs);
-const bad = inputs.filter((i) => /node_modules[\\/](next|@prisma|@supabase|@vercel|@upstash|prisma)[\\/]/.test(i) || /lib[\\/](prisma|supabase)/.test(i));
+const bad = inputs.filter((i) => /node_modules[\\/](next|@prisma|@supabase|@vercel[\\/]kv|prisma)[\\/]/.test(i) || /lib[\\/](prisma|supabase)/.test(i));
 if (bad.length) { console.error("Gói kéo theo CSDL/KV/Supabase/next:", bad.slice(0, 8)); process.exit(1); }
 writeFileSync(out, r.outputFiles[0].text);
 console.log(`Đã ghi ${out}: ${(r.outputFiles[0].text.length / 1024).toFixed(0)} KB, ${inputs.length} tệp đầu vào, ${ROUTES.length} route.`);
