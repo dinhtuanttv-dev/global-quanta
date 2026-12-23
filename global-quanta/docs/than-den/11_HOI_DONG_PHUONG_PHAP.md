@@ -45,3 +45,4 @@ M0 làm sau M1–M2 vì dùng sổ phương pháp và bộ đọc trang.
 - Route: `GET /api/brain/council?ticker=HPG` (chủ dự án), `GET /api/brain/council/status`, `POST /api/brain/council/run`.
 - Công cụ bậc D: `method_council`. Luật hộp thư: "Hội đồng đổi nhận định", 16:20 ngày giao dịch, mã ★ + Elite HL (tối đa 20), báo khi ≥ 2 phương pháp đổi trạng thái hoặc có mâu thuẫn mới, tối đa 10 sự kiện / ngày.
 - Tắt cờ: route 404, không công cụ, không chạy, hành vi y như main.
+- Thư viện setup (T-206, `docs/than-den/13_THU_VIEN_SETUP.md`): mỗi setup mang `methodId` của sổ này; test giữ nhãn kiểm định của setup khớp phương pháp.
