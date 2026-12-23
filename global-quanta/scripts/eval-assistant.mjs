@@ -2,7 +2,7 @@
 //   npm run eval:assistant                                  mô hình giả "chép đoạn đầu" (không gọi mạng, như CI)
 //   npm run eval:assistant -- --provider=gemini --paid      Gemini thật (cần GEMINI_API_KEY trong môi trường; --paid = khoá trả phí)
 //   npm run eval:assistant -- --provider=claude             Claude thật (cần ANTHROPIC_API_KEY)
-// T-123: --routes --select --first bật sổ đường dữ liệu / bộ chọn công cụ / AI trả lời trước (bộ câu Nhiều nguồn: assistant-eval-multi.jsonl).
+// T-123: --routes --select --first bật sổ đường dữ liệu / bộ chọn công cụ / AI trả lời trước (bộ câu Nhiều nguồn: assistant-eval-multi.jsonl). T-187: --evidence = kiểm từng số theo trường, dấu, thang, mã (FEATURE_BRAIN_ASSIST_EVIDENCE_V2).
 // Kế hoạch 0 đồng G3: --quant bật công cụ mô hình định lượng (bộ câu Mô hình định lượng: assistant-eval-quant.jsonl).
 // Tuỳ chọn: --set=<jsonl> --snapshot=<thư mục bản chụp> --out=<tệp .md> --json=<tệp .json>. Không in khoá, không ghi câu trả lời ra tệp.
 // T-114: --thinking=minimal|low|medium|high|model (mặc định như Gateway: BRAIN_ASSIST_GEMINI_THINKING hoặc "low"), --ms=<hạn Gemini, ms>,
@@ -36,7 +36,7 @@ const tools = createAssistantTools({ ...toolsFromSnapshot(snap), getVault: () =>
 let claudeClient = null;
 const tier = createAssistantTier({
   enabled: () => true, owners: () => ["eval"], tools, log: { warn: (m) => console.warn(m) }, todayVn: () => today,
-  select: () => args.select === true, first: () => args.first === true,
+  select: () => args.select === true, first: () => args.first === true, evidence: () => args.evidence === true,
   config: { ...envCfg, providers: [provider === "claude" ? "claude" : "gemini"], paid: provider === "fake" || args.paid === true || envCfg.paid, daily: 100_000 },
   auditor: { d: (e) => { lastAudit = e; } },
   hasGemini: () => provider === "fake" || Boolean(process.env.GEMINI_API_KEY), hasClaude: () => provider === "claude" && Boolean(process.env.ANTHROPIC_API_KEY),

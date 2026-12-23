@@ -699,6 +699,8 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
   memory: createConversationMemory({ enabled: () => brainFeatures()?.brainAssistMemory === true }),
   // T-121 FEATURE_BRAIN_ASSIST_FIRST: AI trả lời trước, bộ lọc từ khoá là dự phòng; 8 vòng công cụ, tới 3.000 ký tự.
   first: () => brainFeatures()?.brainAssistFirst === true,
+  // T-187 FEATURE_BRAIN_ASSIST_EVIDENCE_V2: ràng buộc từng số với trường/dấu/thang/mã của nguồn tab.
+  evidence: () => brainFeatures()?.brainAssistEvidenceV2 === true,
 }));
 // T-109 FEATURE_BRAIN_HARVEST: Thu hoạch — giữ bản câu trả lời bậc D đã kiểm theo answerId để chủ dự án lưu vào 80-Thu-hoach.
 function getBrainHarvest() {
