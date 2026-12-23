@@ -43,21 +43,32 @@ const TA_MODELS = [
 ];
 /** Thứ tự phiếu tầng 3 — trùng thứ tự mảng `f` trong hlScores. */
 export const VOTE_IDS = Object.freeze(["stealth20", "stealth5", "net_intent", "foreign_net_buy", "fa_score", "ws_sector_alpha", "top20_alpha", "catalyst_impact", "cotuc_decision"]);
+/**
+ * E4-HL v1.2 (22/12/2026, quyết định của chủ dự án — docs/analysis/2026-12-22-bang-quyet-dinh-hom-nay.md mục 14): cách CHẤM ĐIỂM HL mới, chỉ dùng
+ * khi truyền `scoring` (mặc định null = HL-v1 y như cũ). Tầng 1 (điều kiện đạt) KHÔNG đổi (H4 giữ nguyên). Chỉ đổi thứ tự / nhãn "mạnh":
+ *   H1 điểm LS liên tục clamp((P − 40) / 8, 0, 5) thay bậc 0/1/3/5 · H2 Stealth 5 đối xứng (≤ −1,5 → −1)
+ *   H3 thay 3 phiếu bậc C (IFE, khối ngoại, Alpha M1 Top 20) bằng 3 tín hiệu bậc B có sẵn: KQKD nowcast (≥ +25% / ≤ −25%),
+ *      CAN SLIM cốc tay cầm phá vỡ (= 2), SEPA phá vỡ đạt chuẩn S2 (= 1). Ngưỡng là KHỞI ĐIỂM, chưa kiểm định (nhãn THĂM DÒ).
+ */
+export const HL_SCORING_V12 = Object.freeze({ id: "HL-v1.2 (22/12/2026)", lsContinuous: true, symmetricStealth5: true, swapVotes: true, kqUp: 0.25, kqDown: -0.25 });
+export const VOTE_IDS_V12 = Object.freeze(["stealth20", "stealth5", "kq_nowcast", "camslim_cup", "fa_score", "ws_sector_alpha", "sepa_s2", "catalyst_impact", "cotuc_decision"]);
 /** Số mô hình TA của tầng 1 — xuất cho giao diện để không gõ cứng "/7". */
 export const HL_TA_MODEL_COUNT = TA_MODELS.length;
 const lsPoints = (pct) => (pct == null ? 0 : pct >= 80 ? 5 : pct >= 60 ? 3 : pct >= 40 ? 1 : 0);
+/** H1: điểm LS liên tục (làm tròn 0,1) — P80 vẫn = 5 điểm như cũ. */
+export const lsPointsContinuous = (pct) => (pct == null ? 0 : Math.round(Math.max(0, Math.min(5, (pct - 40) / 8)) * 10) / 10);
 const sign = (v, up, down) => (fin(v) ? (up(v) ? 1 : down(v) ? -1 : 0) : null);
 
 export function hlCompare(a, b) {
   return Number(b.pass1) - Number(a.pass1) || b.t1 - a.t1 || b.t2 - a.t2 || b.t3 - a.t3 || (b.lsPct ?? -1) - (a.lsPct ?? -1) || a.ticker.localeCompare(b.ticker);
 }
 
-/** Điểm HL-v1 cho mọi mã của bảng tín hiệu -> mảng đã xếp hạng. */
-export function hlScores(rows) {
+/** Điểm HL-v1 cho mọi mã của bảng tín hiệu -> mảng đã xếp hạng. `scoring` = null: HL-v1 y như cũ; HL_SCORING_V12: E4-HL v1.2. */
+export function hlScores(rows, scoring = null) {
   const lsP = midPercentiles(rows, "ls_v1"), topP = midPercentiles(rows, "top20_alpha");
   const list = rows.map((r) => {
     const v = r.values ?? {};
-    const lsPct = lsP.get(r.ticker) ?? null, lsPts = lsPoints(lsPct);
+    const lsPct = lsP.get(r.ticker) ?? null, lsPts = scoring?.lsContinuous ? lsPointsContinuous(lsPct) : lsPoints(lsPct);
     // N2: từng điều kiện tầng 1 (true / false / null = chưa có dữ liệu) và từng phiếu tầng 3 — để giải trình "Vì sao".
     const ta = Object.fromEntries(TA_MODELS.map(([sig, ok]) => [sig, fin(v[sig]) ? ok(v[sig]) : null]));
     const taCount = TA_MODELS.filter(([sig, ok]) => fin(v[sig]) && ok(v[sig])).length, taPts = Math.min(5, taCount);
@@ -65,17 +76,23 @@ export function hlScores(rows) {
     const rrg = fin(v.rrg_quadrant) ? v.rrg_quadrant : null;
     const t2 = rrg == null ? 0 : rrg >= 1 ? 1 : rrg <= -1 ? -1 : 0;
     const tp = topP.get(r.ticker);
-    const f = [
-      sign(v.stealth20, (x) => x >= 1, (x) => x <= -1.5), sign(v.stealth5, (x) => x >= 1.5, () => false),
+    const f = scoring?.swapVotes ? [
+      sign(v.stealth20, (x) => x >= 1, (x) => x <= -1.5), sign(v.stealth5, (x) => x >= 1.5, (x) => Boolean(scoring.symmetricStealth5) && x <= -1.5),
+      sign(v.kq_nowcast, (x) => x >= scoring.kqUp, (x) => x <= scoring.kqDown), sign(v.camslim_cup, (x) => x === 2, () => false),
+      sign(v.fa_score, (x) => x >= 60, (x) => x <= 30), sign(v.ws_sector_alpha, (x) => x > 0, (x) => x < 0),
+      sign(v.sepa_s2, (x) => x === 1, () => false),
+      sign(v.catalyst_impact, (x) => x >= 1, (x) => x <= -1), sign(v.cotuc_decision, (x) => x === 1, (x) => x === -1),
+    ] : [
+      sign(v.stealth20, (x) => x >= 1, (x) => x <= -1.5), sign(v.stealth5, (x) => x >= 1.5, (x) => Boolean(scoring?.symmetricStealth5) && x <= -1.5),
       sign(v.net_intent, (x) => x >= 0.5, (x) => x <= -0.5), sign(v.foreign_net_buy, (x) => x === 1, () => false),
       sign(v.fa_score, (x) => x >= 60, (x) => x <= 30), sign(v.ws_sector_alpha, (x) => x > 0, (x) => x < 0),
       tp == null ? null : tp >= 70 ? 1 : tp <= 30 ? -1 : 0,
       sign(v.catalyst_impact, (x) => x >= 1, (x) => x <= -1), sign(v.cotuc_decision, (x) => x === 1, (x) => x === -1),
     ];
     const t3 = f.reduce((a, x) => a + (x ?? 0), 0);
-    const votes = Object.fromEntries(VOTE_IDS.map((id, i) => [id, f[i]]));
+    const votes = Object.fromEntries((scoring?.swapVotes ? VOTE_IDS_V12 : VOTE_IDS).map((id, i) => [id, f[i]]));
     const cls = !pass1 ? "NOT_T1" : t2 > 0 ? (t3 >= HL_RULES.strongT3 ? "STRONG" : "CONFLUENCE") : t2 < 0 ? "T1_SECTOR_AGAINST" : "T1_SECTOR_NA";
-    return { ticker: r.ticker, lsPct, lsPts, taCount, taPts, t1: lsPts + taPts, pass1, rrg, t2, t3, cls, rank: 0, ta, votes };
+    return { ticker: r.ticker, lsPct, lsPts, taCount, taPts, t1: Math.round((lsPts + taPts) * 10) / 10, pass1, rrg, t2, t3, cls, rank: 0, ta, votes };
   });
   list.sort(hlCompare).forEach((x, i) => { x.rank = i + 1; });
   return list;

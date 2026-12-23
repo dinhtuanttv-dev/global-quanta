@@ -109,6 +109,19 @@ describe("Bảng quyết định Elite HL", () => {
     fireEvent.click(screen.getByTestId("hl-why-btn-CTD")); expect(screen.queryByTestId("hl-why-CTD")).toBeNull();
   });
 
+  it("E4-HL v1.2: cảnh báo vàng thị trường yếu + dòng luật cắt lỗ; điểm tầng 1 thập phân; Gateway cũ (không có v12) -> không hiện", () => {
+    const pk = decision.portfolio[0];
+    const v12 = { version: "E4-HL v1.2 (G2r + U0–U4 + V1–V4, 22/12/2026)", scoring: "HL-v1.2 (22/12/2026)", stopLoss: 0.08, stopped: [], labelVi: "THĂM DÒ",
+      weak: { level: "yellow" as const, textVi: "Thị trường yếu, độ rộng 24,8% mã trên MA20 — vẫn mua mới theo luật; cân nhắc tỷ trọng giải ngân (cảnh báo, chưa kiểm định)" } };
+    render(<EliteHlBoard d={{ ...decision, portfolio: [{ ...pk, hl: { ...pk.hl!, t1: 7.5 } }, ...decision.portfolio.slice(1)], hl: { ...decision.hl!, v12 } }} onOpenTicker={() => {}} />);
+    expect(text("hl-v12-weak")).toMatch(/Thị trường yếu, độ rộng 24,8%.*vẫn mua mới/);
+    expect(text("hl-v12-note")).toMatch(/cắt lỗ −8% từ giá lúc vào \(bán ngay, mua bù từ hàng chờ\)/);
+    expect(text(`hl-row-${pk.ticker}`)).toMatch(/7,5\/10/);
+    cleanup(); render(<EliteHlBoard d={decision} onOpenTicker={() => {}} />);
+    expect(screen.queryByTestId("hl-v12-weak")).toBeNull();
+    expect(screen.queryByTestId("hl-v12-note")).toBeNull();
+  });
+
   it("danh mục rỗng -> nói rõ 100% tiền mặt", () => {
     render(<EliteHlBoard d={{ ...decision, portfolio: [], hl: { ...decision.hl!, sectors: [], invested: 0, cash: 1, funnel: { ...decision.hl!.funnel, held: 0 } } }} onOpenTicker={() => {}} />);
     expect(text("hl-empty")).toMatch(/100% tiền mặt/);

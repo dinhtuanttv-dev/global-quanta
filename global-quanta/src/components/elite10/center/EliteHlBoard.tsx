@@ -219,6 +219,10 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
       ) : (
         <p className="text-[10.5px] text-slate-400" data-testid="hl-data-ok"><span className="mr-1 text-emerald-300">●</span>Dữ liệu phiên đủ nguồn: LS-v1, mô hình TA, RRG ngành.</p>
       )}
+      {hl.v12?.weak && (
+        <div role="status" className="rounded-lg border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-100" data-testid="hl-v12-weak">⚠ {hl.v12.weak.textVi}</div>
+      )}
+      {hl.v12 && <p className="text-[10.5px] text-slate-400" data-testid="hl-v12-note">{hl.v12.version} · cắt lỗ −{Math.round(hl.v12.stopLoss * 100)}% từ giá lúc vào (bán ngay, mua bù từ hàng chờ) · {hl.v12.labelVi}</p>}
 
       <MissionMeters d={d} ws={ws} risk={risk} />
       {layers.pulse ? <DecisionPulse d={d} history={hist?.sessions as PulseHistSession[] | undefined} onOpenTicker={onOpenTicker} /> : <TodayRibbon d={d} />}
@@ -269,7 +273,7 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
                   </div>
                   <p className="text-[10px] text-slate-500">{secName(p.sectorKey)} · <LiquidityBadge liq={liqOf(p.ticker)} rules={lq} sigma20={h.sigma20} weight={p.weight} held fallbackAdvBn={h.advBn} testId={`hl-liq-m-${p.ticker}`} /> · giá {price(p.close)}<HlLivePrice s={rowSig.map.get(p.ticker)} on={layers.live} mobile />{pxBadge(p.ticker, `hl-px-m-${p.ticker}`)}</p>
                   {layers.news && <HlNewsStrip s={rowSig.map.get(p.ticker)} now={rowSig.now} mobile />}{pfaOf(p.ticker).length > 0 && <div className="mt-0.5"><WarningList items={pfaOf(p.ticker)} compact testId={`hl-pfa-m-${p.ticker}`} /></div>}
-                  <p className="mt-1 text-slate-300">Tầng 1 <b className="text-slate-100">{h.t1}/{t1.maxScore}</b> <span className="text-slate-500">(LS {num(h.lsPct, 0)} · TA {h.taCount}/{t1.taModels})</span> · <span className={RRG_TONE[String(h.rrg)] ?? "text-slate-400"}>{h.rrg == null ? "chưa có RRG" : RRG_VI[String(h.rrg)]}</span> · Tầng 3 <b className={h.t3 > 0 ? "text-emerald-300" : h.t3 < 0 ? "text-rose-300" : "text-slate-400"}>{pts(h.t3)}</b></p>
+                  <p className="mt-1 text-slate-300">Tầng 1 <b className="text-slate-100">{num(h.t1, Number.isInteger(h.t1) ? 0 : 1)}/{t1.maxScore}</b> <span className="text-slate-500">(LS {num(h.lsPct, 0)} · TA {h.taCount}/{t1.taModels})</span> · <span className={RRG_TONE[String(h.rrg)] ?? "text-slate-400"}>{h.rrg == null ? "chưa có RRG" : RRG_VI[String(h.rrg)]}</span> · Tầng 3 <b className={h.t3 > 0 ? "text-emerald-300" : h.t3 < 0 ? "text-rose-300" : "text-slate-400"}>{pts(h.t3)}</b></p>
                   <p className="text-slate-400">Cách ngưỡng ra {h.exitBufferLs == null ? "—" : <b className={h.exitBufferLs < r.warnLsPct - r.exitLsPct ? "text-amber-300" : "text-slate-100"}>{signed(h.exitBufferLs, 0)}</b>} <Bar value={h.lsPct ?? 0} max={100} mark={r.exitLsPct / 100} width={72} /></p>
                   <div className="flex flex-wrap items-center gap-3"><TaDots n={h.taCount} of={t1.taModels} />{layers.trend && <HlLsTrend h={hist} ticker={p.ticker} exit={r.exitLsPct} mobile />}{(() => { const c = corridorPos(p, r); return <VolCorridor ret={c.ret} band={c.band} testId={`hl-corridor-m-${p.ticker}`} />; })()}
                     {euler.get(p.ticker) && <span className="text-[10px] text-slate-500">rủi ro <b className="text-slate-300">{pct(euler.get(p.ticker)!.riskContribution, 0)}</b> Euler</span>}</div>
@@ -308,7 +312,7 @@ export default function EliteHlBoard({ d, onOpenTicker, switcher, refreshError =
                       <td className="pr-2">{h.status === "NEW" ? <b className="text-emerald-300">Vào mới</b> : <span className="text-slate-300">Giữ{h.since ? <span className="text-slate-500"> từ {fmtDate(h.since).slice(0, 5)}</span> : ""}</span>}</td>
                       <td className="whitespace-nowrap pr-2"><b className="text-slate-100">{pct(p.weight)}</b> <Bar value={p.weight} max={r.wMax} tone="bg-q-accent/80" width={48} />
                         <span className="block text-[10px] text-slate-500" data-testid={`hl-risk-${p.ticker}`} title={euler.get(p.ticker) ? "Đóng góp Euler vào biến động danh mục (hiệp phương sai Ledoit–Wolf), cộng lại = 100%" : "Ước lượng thô w·σ20 / Σ (bỏ qua tương quan) — chưa có số Euler"}>{euler.get(p.ticker) ? <>rủi ro <b className={euler.get(p.ticker)!.riskContribution > p.weight * 2 ? "text-amber-300" : "text-slate-300"}>{pct(euler.get(p.ticker)!.riskContribution, 0)}</b> Euler</> : <>rủi ro ~{pct(p.riskContribution, 0)} (thô)</>}</span></td>
-                      <td className="whitespace-nowrap pr-2"><b className="text-slate-100">{h.t1}</b><span className="text-slate-500">/{t1.maxScore}</span> <Bar value={h.t1} max={t1.maxScore} width={56} />
+                      <td className="whitespace-nowrap pr-2"><b className="text-slate-100">{num(h.t1, Number.isInteger(h.t1) ? 0 : 1)}</b><span className="text-slate-500">/{t1.maxScore}</span> <Bar value={h.t1} max={t1.maxScore} width={56} />
                         <span className="block text-[10px] text-slate-500">LS phân vị {num(h.lsPct, 0)} · TA {h.taCount}/{t1.taModels}</span>
                         <LsGauge ls={h.lsPct} exit={r.exitLsPct} warn={r.warnLsPct} /><TaDots n={h.taCount} of={t1.taModels} />{layers.trend && <HlLsTrend h={hist} ticker={p.ticker} exit={r.exitLsPct} />}</td>
                       <td className="whitespace-nowrap pr-2"><span className={RRG_TONE[String(h.rrg)] ?? "text-slate-400"}>{h.rrg == null ? "—" : RRG_VI[String(h.rrg)]}</span>

@@ -8,6 +8,7 @@ import { realisticEntry, summarizeRealistic, VN_EXEC } from "./executionVN.js";
 import { noteStoreError } from "./storeHealth.js";
 import { hlTradable, HL_K0, HL_TIER1, isoWeek } from "./eliteHl.js";
 import { buildHlPortfolioV11, HL_V11_VERSION } from "./eliteHlUpgrade.js";
+import { buildHlPortfolioV12, HL_V12_VERSION, weakMarketWarning } from "./eliteHlV12.js";
 import { REGIME_VI } from "./leadership.js";
 import { hlScores } from "./confluence.js";
 import { annotatePz, PZ_GATE } from "./hlWatch.js";
@@ -41,27 +42,37 @@ const isoMinusDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) - 
  *   vnIndex: () => Promise<[string, number][]>, now?: () => number, log?: any }} deps
  */
 /** "Ứng viên tiếp theo" (C1) phát lại thuật toán E3 — với tài liệu E4-HL phải dùng danh mục dòng tiền, không phải danh mục HL. */
+/**
+ * Khoá lưu trữ sổ cũ = từ đầu của phiên bản (như trước: "E3-v1", "E4-HL" cho E4-HL v1). E4-HL v1.1 trở đi thêm số phiên bản
+ * ("E4-HL-v1.1") để lần đổi v1.1 -> v1.2 không ghi đè bản lưu v1 ở khoá "E4-HL".
+ */
+export const archiveKeyOf = (version) => {
+  const [a = "", b = ""] = String(version ?? "").split(" ");
+  return a === "E4-HL" && b && b !== "v1" ? `${a}-${b}` : a;
+};
 const flowView = (doc) => (doc?.flowPortfolio ? { ...doc, portfolio: doc.flowPortfolio } : doc);
 
-export function createDecisionService({ store, panel, evidence, vnIndex, sessionDates = null, now = Date.now, log = console, userFilters = null, buyZone = null, leadership = null, adjustedCloses = null, priceWatch = null, dilution = null, hlContext = null }) {
+export function createDecisionService({ store, panel, evidence, vnIndex, sessionDates = null, now = Date.now, log = console, userFilters = null, buyZone = null, leadership = null, adjustedCloses = null, priceWatch = null, dilution = null, hlContext = null, hlV12 = () => false }) {
+  // E4-HL v1.2 (22/12/2026, FEATURE_HL_V12): tắt = v1.1 y như cũ.
+  const v12On = () => { try { return hlV12() === true; } catch { return false; } };
   let memo = null;
   let building = null;
   const kv = async (key) => { try { return (await store.getKv(key))?.value ?? null; } catch (e) { noteStoreError(e); return null; } };
 
   // 26/11/2026: bỏ "nến ma" ngày nghỉ (khối lượng/giá trị 0 ở ngày lịch không có phiên) trước mọi số đo σ20, GTGD, lợi suất.
-  async function loadPrices(symbols, to) {
-    const m = await loadPricesRaw(symbols, to);
+  async function loadPrices(symbols, to, days = PRICE_DAYS) {
+    const m = await loadPricesRaw(symbols, to, days);
     for (const [t, rows] of m) m.set(t, rows.filter((r) => !isPhantomSessionRow(r)));
     return m;
   }
-  async function loadPricesRaw(symbols, to) {
+  async function loadPricesRaw(symbols, to, days = PRICE_DAYS) {
     // 13/11/2026: σ20, GTGD và lợi suất chấm sổ phải tính trên giá ĐIỀU CHỈNH CỘNG DỒN — close_adj của market_daily còn nguyên bước
     // nhảy ở ngày giao dịch không hưởng quyền (một vị thế chia cổ phiếu 20% sẽ bị chấm −17%). Nguồn lỗi -> lùi về close_adj.
     if (adjustedCloses) {
       try {
-        const m = await adjustedCloses(symbols, to, PRICE_DAYS);
+        const m = await adjustedCloses(symbols, to, days);
         if (m && m.size >= Math.min(50, symbols.length)) {
-          const from = isoMinusDays(to, PRICE_DAYS);
+          const from = isoMinusDays(to, days);
           const out = new Map([...m].map(([t, rows]) => [t, rows.filter((r) => r[0] >= from && r[0] <= to && r[1] > 0).map((r) => ({ date: r[0], closeAdj: r[1], value: r[2] ?? null }))]).filter(([, list]) => list.length));
           // Mã không dựng được chuỗi cộng dồn: giữ close_adj cho RIÊNG mã đó (không để vị thế đang giữ bị coi là mất giá).
           const lack = symbols.filter((t) => !out.has(t));
@@ -77,7 +88,7 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
         }
       } catch (e) { log.warn?.(`[elite] giá điều chỉnh cộng dồn lỗi (${e.message}) — dùng close_adj`); }
     }
-    const rows = await store.getMarketDailyRange({ from: isoMinusDays(to, PRICE_DAYS), to, symbols, columns: "symbol,trading_date,close_adj,value" });
+    const rows = await store.getMarketDailyRange({ from: isoMinusDays(to, days), to, symbols, columns: "symbol,trading_date,close_adj,value" });
     const prices = new Map();
     for (const r of rows) {
       if (!(r.closeAdj > 0)) continue;
@@ -131,7 +142,7 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
       const FLOW_VER = ev0?.signals?.some((x) => x.id === "ls_v1" && x.gateLive) ? E3_V5 : E3_VERSION;
       // E4-HL (12/11/2026): danh mục chính thức = Elite HL; danh mục E3 "dòng tiền" dựng song song (flowPortfolio) với sổ riêng tiếp nối sổ cũ.
       // E4-HL v1.1 (21/11/2026): lớp nâng cấp U0–U4 bọc ngoài buildHlPortfolio (eliteHlUpgrade.js) — hàm gốc không đổi.
-      const VER = HL_V11_VERSION;
+      const VER = v12On() ? HL_V12_VERSION : HL_V11_VERSION;
       let ledger = (await kv(DECISION_KV.ledger)) ?? { version: VER, entries: [] };
       let flow = await kv(DECISION_KV.flowLedger);
       if (!flow) flow = ledger.version !== VER ? JSON.parse(JSON.stringify(ledger)) : { version: FLOW_VER, entries: [] };
@@ -139,7 +150,7 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
       let versionChanged = false, carry = null;
       if (ledger.version !== VER) {
         carry = ledger; // E4-HL v1.1: mã đang giữ chuyển nguyên (ngày khoá, giá tham chiếu) từ sổ cũ sang sổ mới, không dựng lại từ đầu.
-        await store.setKv(`elite:ledger:archive:${String(ledger.version).split(" ")[0]}`, { ...ledger, archivedAt: new Date(now()).toISOString() });
+        await store.setKv(`elite:ledger:archive:${archiveKeyOf(ledger.version)}`, { ...ledger, archivedAt: new Date(now()).toISOString() });
         ledger = { version: VER, entries: [], previous: ledger.version };
         versionChanged = true;
       }
@@ -172,15 +183,23 @@ export function createDecisionService({ store, panel, evidence, vnIndex, session
         const wk = isoWeek(p.date), rebalance = !ledger.entries.some((e) => e.date < p.date && e.rebalance && isoWeek(e.date) === wk);
         let hlCtx = {};
         try { hlCtx = (await hlContext?.()) ?? {}; } catch (e) { log.warn?.(`[elite] ngữ cảnh E4-HL v1.1: ${e.message}`); }
-        const H = buildHlPortfolioV11({ panelRows: p.rows, scores: base.scores, prev: hlPrev?.holdings ?? [], rebalance, date: p.date, missingSources: p.missingSources ?? [], zoneBy, gate: PZ_GATE && Boolean(zoneBy) },
-          { ...hlCtx, entries: [...(carry?.entries ?? []), ...ledger.entries] });
+        const hlArgs = { panelRows: p.rows, scores: base.scores, prev: hlPrev?.holdings ?? [], rebalance, date: p.date, missingSources: p.missingSources ?? [], zoneBy, gate: PZ_GATE && Boolean(zoneBy) };
+        const hlCtxAll = { ...hlCtx, entries: [...(carry?.entries ?? []), ...ledger.entries] };
+        let H;
+        if (VER === HL_V12_VERSION) {
+          // V2 cắt lỗ cần giá phiên vào của mã đang giữ: tải chuỗi dài hơn cho riêng các mã giữ lâu hơn cửa sổ PRICE_DAYS.
+          const held = hlArgs.prev.filter((h) => h.since), oldest = held.map((h) => h.since).sort()[0];
+          const need = oldest ? Math.ceil((Date.parse(`${p.date}T00:00:00Z`) - Date.parse(`${oldest}T00:00:00Z`)) / 864e5) + 10 : 0;
+          const heldPx = need > PRICE_DAYS ? await loadPrices(held.map((h) => h.ticker), p.date, need) : new Map();
+          H = buildHlPortfolioV12(hlArgs, { ...hlCtxAll, prices: new Map([...prices, ...heldPx]) });
+        } else H = buildHlPortfolioV11(hlArgs, hlCtxAll);
         if (H.hl.dataGuard.frozen) log.warn?.(`[elite] HL chốt dữ liệu phiên ${p.date}: ${H.hl.dataGuard.reasonsVi.join("; ")}`);
         let market = null;
         if (leadership) { try { const lv = await leadership.live(p.date); market = { regime: lv.regime, regimeVi: REGIME_VI[lv.regime] ?? null, bias: lv.bias, breadth: lv.breadth, guard: lv.guard }; } catch (e) { log.warn?.(`[elite] trạng thái thị trường LS: ${e.message}`); } }
         doc = {
           ...base, version: VER, flowVersion: FLOW_VER, flowPortfolio: base.portfolio, flowConstruction: base.construction,
           portfolio: H.portfolio, construction: { method: "hl-g2r", sessions: null, retained: H.hl.changes.kept, previous: hlPrev?.holdings?.length ?? 0, turnover: hlPrev ? H.hl.changes.turnover : null },
-          hl: { ...H.hl, market, prevDate: hlPrev?.date ?? null },
+          hl: { ...H.hl, market, prevDate: hlPrev?.date ?? null, ...(H.hl.v12 ? { v12: { ...H.hl.v12, weak: weakMarketWarning(market) } } : {}) },
           builtAt: new Date(now()).toISOString(), evidenceVersion: ev.version, panelVersion: p.version,
         };
         doc = applyPz(doc, pz);

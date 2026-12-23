@@ -119,8 +119,10 @@ const warnings = (h, cfg) => {
  * @param zoneBy     PZ-v2: Map(mã -> trạng thái vị trí giá) — tuỳ chọn
  * @param gate       PZ-v2: true = chỉ mua mới mã ở Vùng mua. Mặc định false: KHÔNG đổi gì (nhãn gắn ở lớp ngoài, hlWatch.annotatePz).
  */
-export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = true, date, cfg = HL_PF, missingSources = [], zoneBy = null, gate = false }) {
-  const hl = hlScores(panelRows), hlBy = new Map(hl.map((x) => [x.ticker, x])), scBy = new Map(scores.map((x) => [x.ticker, x]));
+export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = true, date, cfg = HL_PF, missingSources = [], zoneBy = null, gate = false, forceExit = null }) {
+  // E4-HL v1.2: cfg.scoring (cách chấm điểm) và forceExit (Map mã -> { code, reasonVi }: lệnh bán bắt buộc, ví dụ cắt lỗ 8%).
+  // Không truyền hai trường này -> y như cũ.
+  const hl = hlScores(panelRows, cfg.scoring ?? null), hlBy = new Map(hl.map((x) => [x.ticker, x])), scBy = new Map(scores.map((x) => [x.ticker, x]));
   const guardWhy = hlDataGuard({ panelRows, missingSources, hl }, cfg), frozen = guardWhy.length > 0;
   if (frozen) rebalance = false;
   const tradable = hl.filter((x) => !hlTradable(scBy.get(x.ticker), cfg));
@@ -131,11 +133,12 @@ export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = tru
   const exits = [], held = [];
   for (const p of prev) {
     const h = hlBy.get(p.ticker), sc = scBy.get(p.ticker);
-    let why = frozen ? null : exitReason(h, sc, cfg);
+    let why = forceExit?.get(p.ticker) ?? (frozen ? null : exitReason(h, sc, cfg));
+    const forced = Boolean(forceExit?.get(p.ticker));
     // Mã vắng mặt (không có trong bảng / không có giá / không có LS-v1 của riêng mã): chỉ ra khi vắng đủ `missSessions` phiên liên tiếp.
     const lsGap = hlLsGap(h);
     const miss = !h || !sc || !(sc.close > 0) || lsGap ? (p.miss ?? 0) + 1 : 0;
-    if (why?.code === "no_data" && miss < cfg.missSessions) why = null;
+    if (!forced && why?.code === "no_data" && miss < cfg.missSessions) why = null;
     if (!why) { held.push({ ticker: p.ticker, weight: p.weight, since: p.since ?? null, ref: p.ref ?? null, status: "HOLD", miss, lsGap }); continue; }
     if (why) exits.push({ ticker: p.ticker, weight: r4(p.weight), since: p.since ?? null, ...why, hlRank: h?.rank ?? null, lsPct: r4(h?.lsPct), taCount: h?.taCount ?? null, rrg: h?.rrg ?? null });
   }
@@ -150,6 +153,8 @@ export function buildHlPortfolio({ panelRows, scores, prev = [], rebalance = tru
     if (inSet.has(x.ticker)) continue;
     const sc = scBy.get(x.ticker), bad = hlTradable(sc, cfg), s = secOf(x.ticker);
     if (bad) { push(x, "illiquid", `Chưa giao dịch được: ${bad}`); continue; }
+    // E4-HL v1.2: mã vừa bị bán bắt buộc (cắt lỗ) trong phiên này không được mua lại ngay trong cùng phiên.
+    if (forceExit?.has(x.ticker)) { push(x, "stopped", "Vừa cắt lỗ phiên này — không mua lại trong phiên"); continue; }
     if (gate && zoneBy) {
       const st = zoneBy.get(x.ticker) ?? "UNKNOWN";
       if (st !== "BUY_ZONE") { const [code, vi] = PZ_QUEUE[st] ?? PZ_QUEUE.UNKNOWN; push(x, code, vi); continue; }
