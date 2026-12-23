@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); deck = { risk: fixture.risk, panel: fixture.panel, 
 
 describe("Command Deck · dữ liệu thật 18/11", () => {
   it("thanh lệnh, 4 đồng hồ, dải Hôm nay: số đúng nguồn, nhãn đúng định nghĩa", () => {
-    window.localStorage.setItem("gq.hl.layers.v1", JSON.stringify({ pulse: false })); // NHỊP QUYẾT ĐỊNH: kiểm dải "Hôm nay" cũ -> lớp pulse tắt (KP8)
+    window.localStorage.setItem("gq.hl.layers.v1", JSON.stringify({ pulse: false, compact: false })); // NHỊP QUYẾT ĐỊNH: kiểm dải "Hôm nay" cũ -> lớp pulse tắt (KP8)
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     window.localStorage.removeItem("gq.hl.layers.v1");
     expect(text("elite-label")).toBe("THĂM DÒ"); expect(text("deck-live")).toBe("Phiên mới nhất");
@@ -43,6 +43,7 @@ describe("Command Deck · dữ liệu thật 18/11", () => {
   });
 
   it("radar ngưỡng bán + phễu + bảng danh mục nâng cấp (rủi ro Euler, dải biến động)", () => {
+    window.localStorage.setItem("gq.hl.layers.v1", JSON.stringify({ visual: false })); // T-196: phễu dạng thanh (buồng trực quan tắt)
     render(<EliteHlBoard d={d} onOpenTicker={() => {}} />);
     // 27/11: lớp cockpit (mặc định bật) gộp radar vào bảng "Ngưỡng bán · 4 điều kiện"; HSG vẫn đứng đầu, sát ngưỡng LS.
     expect(screen.queryByTestId("deck-exit-radar")).toBeNull();

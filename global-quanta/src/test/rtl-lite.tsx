@@ -51,6 +51,8 @@ export const screen = {
 const fire = (el: Element, type: string, init: MouseEventInit = {}) => act(() => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
 export const fireEvent = {
   click: (el: Element) => fire(el, "click"),
+  /** Phím (T-196): KeyboardEvent nổi bọt để React nhận onKeyDown. */
+  keyDown: (el: Element, init: KeyboardEventInit) => act(() => { el.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })); }),
   // React gắn onMouseEnter/onMouseLeave qua mouseover/mouseout ở root (giống testing-library)
   mouseEnter: (el: Element) => fire(el, "mouseover", { relatedTarget: document.body }),
   mouseLeave: (el: Element) => fire(el, "mouseout", { relatedTarget: document.body }),
