@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { createQmsRoutes, loadQmsBundle } from "../src/routes/qmsRoutes.js";
-import { ROUTES } from "../scripts/qms-routes-list.mjs";
+import { createQmsRoutes, loadQmsBundle, loadQmsDbBundle, qmsDbReady } from "../src/routes/qmsRoutes.js";
+import { ROUTES, DB_ROUTES } from "../scripts/qms-routes-list.mjs";
 
 function mount(opts) {
   const app = express();
@@ -212,4 +212,51 @@ test("loadQmsBundle: KV lấy từ LEDGER_BACKUP_REDIS_* khi chưa có KV_REST_A
   const env3 = {};
   await loadQmsBundle({ env: env3, importer: async () => ({}) });
   assert.equal("KV_REST_API_URL" in env3, false);
+});
+
+// ---- Gói CSDL (đợt 2b): nạp lười, không nạp khi thiếu QMS_DATABASE_URL.
+const dbRoutes = (calls) => ({ routes: { "/api/dbroute": { GET: async () => { calls.n++; return Response.json({ db: true }); } } } });
+
+test("gói CSDL: thiếu cấu hình -> 503, KHÔNG nạp Prisma; route thường vẫn chạy và không nạp gói CSDL", async () => {
+  let loaded = 0; const calls = { n: 0 };
+  const app = mount({ gate: () => null, load: async () => fake(),
+    extra: [{ paths: ["/api/dbroute"], ready: () => qmsDbReady({}), load: async () => { loaded++; return dbRoutes(calls); } }] });
+  const r = await get(app, "/api/dbroute");
+  assert.equal(r.status, 503);
+  assert.match(r.body, /QMS_DATABASE_URL/);
+  assert.equal(loaded, 0);
+  assert.equal((await get(app, "/api/ohlcv?ticker=A")).status, 201);
+  assert.equal(loaded, 0);
+});
+
+test("gói CSDL: có cấu hình -> nạp đúng một lần, gọi route; cờ tắt vẫn 404", async () => {
+  let loaded = 0; const calls = { n: 0 };
+  const extra = [{ paths: ["/api/dbroute"], ready: () => qmsDbReady({ QMS_DATABASE_URL: "x" }), load: async () => { loaded++; return dbRoutes(calls); } }];
+  const app = mount({ gate: () => null, load: async () => fake(), extra });
+  assert.equal((await get(app, "/api/dbroute")).status, 200);
+  assert.equal((await get(app, "/api/dbroute")).status, 200);
+  assert.equal(loaded, 1);
+  const off = mount({ gate: () => ({ status: 404 }), load: async () => fake(), extra });
+  assert.equal((await get(off, "/api/dbroute")).status, 404);
+});
+
+test("loadQmsDbBundle: ánh xạ QMS_DATABASE_URL -> DATABASE_URL, không ghi đè DATABASE_URL có sẵn", async () => {
+  const env = { QMS_DATABASE_URL: "postgresql://ro" };
+  await loadQmsDbBundle({ env, importer: async () => ({}) });
+  assert.equal(env.DATABASE_URL, "postgresql://ro");
+  const env2 = { DATABASE_URL: "postgresql://own", QMS_DATABASE_URL: "postgresql://ro" };
+  await loadQmsDbBundle({ env: env2, importer: async () => ({}) });
+  assert.equal(env2.DATABASE_URL, "postgresql://own");
+  assert.equal(qmsDbReady({}) !== null, true);
+  assert.equal(qmsDbReady({ QMS_DATABASE_URL: "x" }), null);
+});
+
+test("gói CSDL thật: đủ 5 route; nạp được khi có DATABASE_URL (chưa kết nối); gói thường KHÔNG chứa Prisma", async () => {
+  const { readFileSync } = await import("node:fs");
+  const base = readFileSync(new URL("../src/market/vendor/qmsRoutes.mjs", import.meta.url), "utf8");
+  assert.equal(base.includes("PrismaClient"), false);
+  const env = { DATABASE_URL: "postgresql://u:p@127.0.0.1:1/x" };
+  const mod = await loadQmsDbBundle({ env, importer: () => import("../src/market/vendor/qmsRoutesDb.mjs") });
+  assert.deepEqual(Object.keys(mod.routes).sort(), [...DB_ROUTES].sort());
+  for (const [p, h] of Object.entries(mod.routes)) assert.equal(typeof h.GET, "function", p);
 });

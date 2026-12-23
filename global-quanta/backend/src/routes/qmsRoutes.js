@@ -85,9 +85,24 @@ export function createQmsCache({ maxEntries = 300, maxBytes = 12 * 1024 * 1024, 
   return api;
 }
 
-export function createQmsRoutes({ gate, load, env = process.env, timeoutMs = TIMEOUT_MS, now = Date.now, cacheMaxBytes } = {}) {
+/**
+ * Gói CSDL (Prisma + pg, ~5,7 MB, +~46 MB RSS khi nạp): chỉ nạp khi có người gọi route CSDL. QMS_DATABASE_URL (nên là vai trò CHỈ ĐỌC của
+ * Neon) được ánh xạ sang DATABASE_URL mà mã Project A đọc; Gateway không dùng DATABASE_URL ở chỗ nào khác. Thiếu biến -> trả 503, KHÔNG nạp Prisma.
+ */
+export function qmsDbReady(env = process.env) {
+  return env.QMS_DATABASE_URL || env.DATABASE_URL ? null : "Chưa cấu hình QMS_DATABASE_URL trên Gateway.";
+}
+export async function loadQmsDbBundle({ importer, env = process.env, port } = {}) {
+  if (!env.DATABASE_URL && env.QMS_DATABASE_URL) env.DATABASE_URL = env.QMS_DATABASE_URL;
+  return loadQmsBundle({ importer, env, port });
+}
+
+export function createQmsRoutes({ gate, load, extra = [], env = process.env, timeoutMs = TIMEOUT_MS, now = Date.now, cacheMaxBytes } = {}) {
   const cache = createQmsCache({ now, ...(cacheMaxBytes ? { maxBytes: cacheMaxBytes } : {}) });
   let routesP = null;
+  const extraByPath = new Map();
+  for (const e of extra) { e.p = null; for (const path of e.paths) extraByPath.set(path, e); }
+  const getExtra = (e) => (e.p ??= Promise.resolve().then(e.load).then((m) => m.routes ?? m).catch((err) => { e.p = null; throw err; }));
   const getRoutes = () => (routesP ??= Promise.resolve().then(load).then((m) => m.routes ?? m).catch((e) => { routesP = null; throw e; }));
   const allow = () => {
     const raw = String(env.QMS_ROUTES_ALLOW ?? "").trim();
@@ -102,7 +117,14 @@ export function createQmsRoutes({ gate, load, env = process.env, timeoutMs = TIM
     const a = allow();
     if (a && !a.has(fullPath)) return next();
     let routes;
-    try { routes = await getRoutes(); } catch (e) { return res.status(503).json({ error: "Không nạp được gói route Project A.", detail: String(e?.message ?? e).slice(0, 160) }); }
+    const ex = extraByPath.get(fullPath);
+    if (ex) {
+      const why = ex.ready?.();
+      if (why) return res.status(503).json({ error: why });
+      try { routes = await getExtra(ex); } catch (e) { return res.status(503).json({ error: "Không nạp được gói CSDL của Project A.", detail: String(e?.message ?? e).slice(0, 160) }); }
+    } else {
+      try { routes = await getRoutes(); } catch (e) { return res.status(503).json({ error: "Không nạp được gói route Project A.", detail: String(e?.message ?? e).slice(0, 160) }); }
+    }
     const handler = routes[fullPath]?.GET;
     if (typeof handler !== "function") return next();
 
