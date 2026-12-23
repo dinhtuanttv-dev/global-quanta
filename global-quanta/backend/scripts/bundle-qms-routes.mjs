@@ -1,5 +1,6 @@
 // Đóng gói các route HTTP của Project A (tuan-quant-scanner) chạy trên Gateway (Railway, Node thuần), thành HAI tệp ESM:
 //   vendor/qmsRoutes.mjs    — route chỉ cần mạng/KV/Gemini (đợt 1, 2a).            Cấm: Prisma, Supabase, @vercel/kv, next.
+//   vendor/qmsCronsDb.mjs   — route CRON/ghi (đợt 2c), chạy trong worker theo lịch, KHÔNG gắn vào HTTP. Cần ghi Neon (QMS_DATABASE_RW_URL).
 //   vendor/qmsRoutesDb.mjs  — route cần CSDL Neon qua Prisma 7 (đợt 2b). Nạp lười, chỉ khi có người gọi route CSDL (+~46 MB RSS).
 //                                                                                   Cấm: Supabase, @vercel/kv, next.
 // Mã nguồn route + thư viện nằm trong backend/qms-src/ (chép từ quant-macro-scanner 484bf38) để dựng lại được SAU KHI repo A bị xoá.
@@ -11,7 +12,7 @@ import { writeFileSync, existsSync, statSync, mkdtempSync, mkdirSync, cpSync, sy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROUTES, DB_ROUTES } from "./qms-routes-list.mjs";
+import { ROUTES, DB_ROUTES, CRON_JOBS } from "./qms-routes-list.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../qms-src");
@@ -81,4 +82,9 @@ if (DB_ROUTES.length) {
     else console.warn("Junction chưa gỡ được, giữ nguyên", tmp);
   }
   await bundle({ routes: DB_ROUTES, outName: "qmsRoutesDb.mjs", label: "CSDL Neon qua Prisma", ban: /node_modules\/(next|@supabase|@vercel\/kv)\/|\/lib\/supabase/ });
+}
+
+if (CRON_JOBS.length) {
+  // Cùng client Prisma đã sinh ở bước trên (DB_ROUTES luôn có); @vercel/kv được phép (cùng biến KV_REST_API_* với Upstash).
+  await bundle({ routes: CRON_JOBS.map((j) => j.path), outName: "qmsCronsDb.mjs", label: "cron/ghi, chạy trong worker", ban: /node_modules\/(next|@supabase)\/|\/lib\/supabase/ });
 }

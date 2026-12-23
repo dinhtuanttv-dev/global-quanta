@@ -42,11 +42,11 @@ export function routeToJob(path) {
 }
 
 /** Chạy một hàm của gói trong worker_thread; trả { status, body }. */
-export function runInWorker({ fn, params, config, modulePath = QMS_JOBS_BUNDLE, workerUrl = WORKER }) {
+export function runInWorker({ fn, params, config, modulePath = QMS_JOBS_BUNDLE, workerUrl = WORKER, extraEnv = {} }) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(workerUrl, {
       workerData: { modulePath, fn, params },
-      env: { ...process.env, MARKET_GATEWAY_URL: config.selfUrl, COTUC_STORE_URL: config.selfUrl, CRON_SECRET: config.secret },
+      env: { ...process.env, MARKET_GATEWAY_URL: config.selfUrl, COTUC_STORE_URL: config.selfUrl, CRON_SECRET: config.secret, ...extraEnv },
       resourceLimits: { maxOldGenerationSizeMb: config.heapMb },
     });
     let settled = false;
