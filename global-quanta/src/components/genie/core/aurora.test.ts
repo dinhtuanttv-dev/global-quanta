@@ -1,6 +1,6 @@
 // T-197 Viên kính cực quang: lõi kênh VTV, liên kết Zalo, lưu lựa chọn.
-import { describe, expect, it } from "vitest";
-import { DEFAULT_CHANNEL, VTV_CHANNELS, ZALO_PHONE, channelOf, readAurora, shareText, statusLine, vtvPage, writeAurora, zaloLink } from "./aurora";
+import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_CHANNEL, VTV_CHANNELS, ZALO_OA_ID, ZALO_PHONE, ZALO_SDK_URL, __resetZaloSdk, loadZaloSdk, channelOf, readAurora, shareText, statusLine, vtvPage, writeAurora, zaloLink } from "./aurora";
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }; };
 
@@ -64,4 +64,48 @@ describe("lưu lựa chọn", () => {
     expect(statusLine("offline")).toBe("Thần đèn đang ngoại tuyến");
     expect(statusLine("idle")).toBe("Thần đèn sẵn sàng");
   });
+});
+
+describe("loadZaloSdk (T-197b)", () => {
+  const fakeWin = () => {
+    const scripts: Array<{ src: string; onload?: () => void; onerror?: () => void; remove: () => void; dataset: Record<string, string>; async: boolean }> = [];
+    const w = {
+      ZaloSocialSDK: undefined as undefined | { reload: () => void },
+      setTimeout: (f: () => void, ms: number) => setTimeout(f, ms) as unknown as number,
+      clearTimeout: (t: number) => clearTimeout(t),
+      document: { createElement: () => { const s = { src: "", dataset: {}, async: false, remove: () => {} } as (typeof scripts)[number]; scripts.push(s); return s; }, head: { appendChild: () => {} } },
+    };
+    return { w, scripts };
+  };
+  it("tải đúng tệp chính thức sp.zalo.me một lần; tải xong có SDK -> true", async () => {
+    __resetZaloSdk();
+    const { w, scripts } = fakeWin();
+    const a = loadZaloSdk(w as never), b = loadZaloSdk(w as never);
+    expect(scripts.length).toBe(1);
+    expect(scripts[0].src).toBe(ZALO_SDK_URL);
+    expect(ZALO_SDK_URL).toBe("https://sp.zalo.me/plugins/sdk.js");
+    w.ZaloSocialSDK = { reload: () => {} };
+    scripts[0].onload!();
+    expect(await a).toBe(true); expect(await b).toBe(true);
+  });
+  it("đã có SDK -> gọi reload để gắn khung mới, không tải lại", async () => {
+    __resetZaloSdk();
+    const { w, scripts } = fakeWin();
+    const reload = vi.fn(); w.ZaloSocialSDK = { reload };
+    expect(await loadZaloSdk(w as never)).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1); expect(scripts.length).toBe(0);
+  });
+  it("lỗi mạng / bị chặn -> false và lần sau được thử lại", async () => {
+    __resetZaloSdk();
+    const { w, scripts } = fakeWin();
+    const a = loadZaloSdk(w as never); scripts[0].onerror!();
+    expect(await a).toBe(false);
+    void loadZaloSdk(w as never); expect(scripts.length).toBe(2);
+  });
+  it("quá thời hạn -> false", async () => {
+    __resetZaloSdk();
+    const { w } = fakeWin();
+    expect(await loadZaloSdk(w as never, 20)).toBe(false);
+  });
+  it("mã OA của dự án", () => { expect(ZALO_OA_ID).toBe("4010132723232997194"); });
 });

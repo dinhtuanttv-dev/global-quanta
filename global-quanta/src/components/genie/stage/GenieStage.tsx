@@ -32,7 +32,7 @@ import { VoiceButton } from "./VoiceButton";
 import { heardTickers } from "../core/voice";
 import { togglePin, type TickerCard } from "../core/compare";
 import { followUps } from "../core/followUps";
-import { AuroraCapsule, AuroraGem, AuroraPip } from "./Aurora";
+import { AuroraCapsule, AuroraGem, AuroraPip, ZaloDock, type ZaloChatStatus } from "./Aurora";
 import { readAurora, writeAurora, type AuroraPrefs } from "../core/aurora";
 
 const PREF = "gq:genie:prefs";
@@ -57,6 +57,10 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const auroraOpen = useRef(false); auroraOpen.current = genieAurora && aurora.open;
   const auroraOn = useRef(false); auroraOn.current = genieAurora;
   const lastAsk = useRef<string | null>(null);
+  // T-197b: khung chat Zalo OA trong trang — chỉ gắn khi người dùng chọn "Chat ngay tại đây"; đóng Thần đèn là gỡ.
+  const [zaloChat, setZaloChat] = useState<ZaloChatStatus>("off");
+  // Khung chat Zalo rộng 400px (Zalo tự đặt) -> màn hẹp (< 600px, điện thoại) không vừa: chỉ mở ứng dụng Zalo (thử thật 23/12).
+  const zaloEmbedOk = !(typeof window !== "undefined" && window.matchMedia?.("(max-width: 599px)").matches);
   // T-120/T-122: mã cuộc hỏi (AI nhớ hội thoại); "Cuộc hỏi mới" đổi mã và xoá lượt trên màn hình.
   const [convId, setConvId] = useState(() => newConversationId());
   // T-106: "Kiến thức chờ duyệt" chỉ khi Gateway bật Người học và đã đăng nhập (Gateway tự chặn người không phải chủ dự án).
@@ -322,6 +326,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
               lastQuestion={lastTurn?.question ?? lastAsk.current} lastAnswer={lastTurn?.answer?.text ?? (lastAsk.current ? sub?.text ?? null : null)}
               onAurora={setAurora} onPanel={(x) => setPanel(panel === x ? home : x)}
               onToggleMuted={() => setPrefs((pr) => ({ ...pr, muted: !pr.muted }))} onToggleStill={() => setPrefs((pr) => ({ ...pr, still: !pr.still }))}
+              zaloChat={zaloChat} onZaloChat={zaloEmbedOk ? (on) => setZaloChat(on ? "loading" : "off") : undefined}
               onMic={() => { const mic = stageRef.current?.querySelector<HTMLButtonElement>('[data-testid="genie-mic"]'); if (mic) mic.click(); else inputRef.current?.focus(); }} />
           )}
         </div>
@@ -361,6 +366,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         </div>
         {sm.state === "alert" && <div className="genie-disclaimer"><TriangleAlert size={12} aria-hidden /> Cảnh báo</div>}
       </div>
+      {genieAurora && zaloChat !== "off" && <ZaloDock onStatus={setZaloChat} />}
       {genieAurora && aurora.tv === "pip" && <AuroraPip channel={aurora.channel} onExpand={() => setAuroraState((a) => ({ ...a, open: true, tv: "theater" }))} onClose={() => setAurora({ tv: "off" })} />}
     </div>
   );

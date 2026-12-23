@@ -65,3 +65,32 @@ export function statusLine(state: string): string {
     default: return "Thần đèn sẵn sàng";
   }
 }
+
+// ---- Zalo OA: khung chat chính thức của Zalo (Widget Chat, developers.zalo.me/docs/social/zalo-chat-widget) ----
+// Mã OA do chủ dự án cung cấp 23/12/2026 (công khai, không phải khoá bí mật). Mã của Zalo CHỈ tải khi người dùng bấm "Chat ngay tại đây".
+// Thử thật 23/12: khung nổi ở góc phải dưới (Zalo tự quản vị trí/kích thước; ép vị trí khác làm vỡ khung);
+// ZaloSocialSDK.openChatWidget() không mở được khung -> người dùng bấm biểu tượng Zalo để mở.
+export const ZALO_OA_ID = "4010132723232997194";
+export const ZALO_SDK_URL = "https://sp.zalo.me/plugins/sdk.js";
+interface ZaloSdk { reload(): void; openChatWidget?(): void }
+type ZaloWin = Window & { ZaloSocialSDK?: ZaloSdk };
+let sdkPromise: Promise<boolean> | null = null;
+
+/** Tải mã của Zalo một lần cho cả trang. true = đã có ZaloSocialSDK; false = bị chặn / lỗi mạng / quá 10 giây. */
+export function loadZaloSdk(win: ZaloWin = window as ZaloWin, timeoutMs = 10_000): Promise<boolean> {
+  if (win.ZaloSocialSDK) { try { win.ZaloSocialSDK.reload(); } catch { /* bỏ qua */ } return Promise.resolve(true); }
+  if (sdkPromise) return sdkPromise;
+  sdkPromise = new Promise<boolean>((resolve) => {
+    const doc = win.document;
+    const s = doc.createElement("script");
+    s.src = ZALO_SDK_URL; s.async = true; s.dataset.gq = "zalo-sdk";
+    const t = win.setTimeout(() => done(false), timeoutMs);
+    const done = (ok: boolean) => { win.clearTimeout(t); const fine = ok && Boolean(win.ZaloSocialSDK); if (!fine) { sdkPromise = null; s.remove(); } resolve(fine); };
+    s.onload = () => done(true);
+    s.onerror = () => done(false);
+    doc.head.appendChild(s);
+  });
+  return sdkPromise;
+}
+/** Chỉ cho test: quên trạng thái tải. */
+export function __resetZaloSdk(): void { sdkPromise = null; }

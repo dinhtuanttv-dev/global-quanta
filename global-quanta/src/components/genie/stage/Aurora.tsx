@@ -4,9 +4,11 @@
 //   AuroraPip      — TV thu nhỏ ở góc, vẫn phát khi viên kính đã thu gọn.
 // Mọi lối tắt (Khói nói gì?, Đèn nhớ, Kiến thức, Đọc to, Hoạt ảnh, mic) gọi ĐÚNG hàm của nút cũ -> không có hai trạng thái lệch nhau.
 import { useEffect, useId, useRef, useState } from "react";
-import { BookCheck, ChevronUp, ExternalLink, Flag, GraduationCap, MessageCircle, Mic, PictureInPicture2, Play, Send, Tv, Wind, X } from "lucide-react";
+import { BookCheck, ChevronUp, ExternalLink, Flag, GraduationCap, MessageCircle, MessagesSquare, Mic, PictureInPicture2, Play, RotateCw, Send, Smartphone, Tv, Wind, X } from "lucide-react";
 import "./aurora.css";
-import { VTV_CHANNELS, channelOf, shareText, statusLine, vtvPage, zaloLink, type AuroraPrefs } from "../core/aurora";
+import { VTV_CHANNELS, ZALO_OA_ID, channelOf, loadZaloSdk, shareText, statusLine, vtvPage, zaloLink, type AuroraPrefs } from "../core/aurora";
+
+export type ZaloChatStatus = "off" | "loading" | "ready" | "error";
 
 export function AuroraGem({ open, live, onToggle }: { open: boolean; live: boolean; onToggle: () => void }) {
   const id = useId().replace(/:/g, "");
@@ -68,6 +70,9 @@ export interface AuroraCapsuleProps {
   onToggleMuted: () => void;
   onToggleStill: () => void;
   onMic: () => void;
+  /** Khung chat Zalo OA trong trang (T-197b). Không truyền -> chỉ mở ứng dụng Zalo như bản đầu. */
+  zaloChat?: ZaloChatStatus;
+  onZaloChat?: (on: boolean) => void;
 }
 
 export function AuroraCapsule(p: AuroraCapsuleProps) {
@@ -80,18 +85,21 @@ export function AuroraCapsule(p: AuroraCapsuleProps) {
   useEffect(() => () => { if (toastT.current) window.clearTimeout(toastT.current); }, []);
   const flash = (t: string) => { setToast(t); if (toastT.current) window.clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(null), 3500); };
 
+  const chatOn = p.zaloChat != null && p.zaloChat !== "off";
   const openZalo = async (kind: "chat" | "answer" | "report") => {
     setZalo(false);
     if (kind !== "chat") {
       const text = shareText(kind, { question: p.lastQuestion ?? undefined, answer: p.lastAnswer ?? undefined, state: p.state });
       try { await navigator.clipboard.writeText(text); flash("Đã chép nội dung — dán vào khung chat Zalo."); }
       catch { flash("Trình duyệt không cho chép tự động — hãy chép tay câu trả lời."); }
+      // Khung chat Zalo đang mở trong trang -> chỉ chép để dán vào đó, không mở thêm ứng dụng.
+      if (chatOn) return;
     }
     window.open(zaloLink(), "_blank", "noopener,noreferrer");
   };
 
   return (
-    <div className="gn-aurora" data-testid="genie-aurora" data-theater={theater} data-still={p.still} role="region" aria-label="Viên kính cực quang">
+    <div className="gn-aurora" data-testid="genie-aurora" data-theater={theater} data-still={p.still} data-zalo={chatOn ? "on" : undefined} role="region" aria-label="Viên kính cực quang">
       <svg className="gn-aurora-glow" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden>
         <defs><filter id="gnAuB" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="18" /></filter>
           <linearGradient id="gnAuG" x1="0" x2="1"><stop offset="0" stopColor="#22e3a5" /><stop offset=".45" stopColor="#f7d36b" /><stop offset=".75" stopColor="#ff6fb5" /><stop offset="1" stopColor="#3b82f6" /></linearGradient></defs>
@@ -143,13 +151,25 @@ export function AuroraCapsule(p: AuroraCapsuleProps) {
               <Mic aria-hidden className="gn-aurora-mic-ic" />
             </button>
             <div className="gn-aurora-zalo-wrap">
-              <button type="button" className="gn-aurora-zalo" data-testid="genie-aurora-zalo" aria-expanded={zalo} onClick={() => setZalo((v) => !v)}><span className="zb">Zalo</span>Nhắn</button>
+              <button type="button" className="gn-aurora-zalo" data-testid="genie-aurora-zalo" data-active={chatOn} aria-expanded={zalo} onClick={() => setZalo((v) => !v)}><span className="zb">Zalo</span>{chatOn ? "Đang chat" : "Nhắn"}</button>
               {zalo && (
                 <div className="gn-aurora-menu" role="menu" data-testid="genie-aurora-zalo-menu">
-                  <button type="button" role="menuitem" onClick={() => void openZalo("chat")} data-testid="genie-aurora-zalo-chat"><MessageCircle aria-hidden />Nhắn chủ dự án</button>
+                  {p.onZaloChat && (chatOn
+                    ? <button type="button" role="menuitem" onClick={() => { setZalo(false); p.onZaloChat?.(false); }} data-testid="genie-aurora-zalo-embed-close"><X aria-hidden />Đóng khung chat Zalo</button>
+                    : <button type="button" role="menuitem" className="gn-aurora-menu-main" onClick={() => { setZalo(false); p.onZaloChat?.(true); }} data-testid="genie-aurora-zalo-embed"><MessagesSquare aria-hidden /><span>Chat ngay tại đây<small>Khung chat Zalo của dự án, không rời trang</small></span></button>)}
+                  <button type="button" role="menuitem" onClick={() => void openZalo("chat")} data-testid="genie-aurora-zalo-chat">{p.onZaloChat ? <Smartphone aria-hidden /> : <MessageCircle aria-hidden />}{p.onZaloChat ? "Mở ứng dụng Zalo" : "Nhắn chủ dự án"}</button>
                   <button type="button" role="menuitem" onClick={() => void openZalo("answer")} disabled={!p.lastAnswer} data-testid="genie-aurora-zalo-answer"><Send aria-hidden />Gửi câu trả lời vừa rồi</button>
                   <button type="button" role="menuitem" onClick={() => void openZalo("report")} data-testid="genie-aurora-zalo-report"><Flag aria-hidden />Báo lỗi / góp ý</button>
-                  <p>Mở ứng dụng Zalo (máy tính: Zalo PC hoặc Zalo Web). Trang không gửi gì cho Zalo.</p>
+                  <p>{p.onZaloChat ? "\"Chat ngay tại đây\" tải khung chat của Zalo vào trang (chỉ khi bấm). Ứng dụng: điện thoại mở Zalo, máy tính mở Zalo PC hoặc Zalo Web." : "Mở ứng dụng Zalo (máy tính: Zalo PC hoặc Zalo Web). Trang không gửi gì cho Zalo."}</p>
+                </div>
+              )}
+              {chatOn && (
+                <div className="gn-aurora-zstatus" data-testid="genie-aurora-zalo-status" data-status={p.zaloChat} role="status">
+                  {p.zaloChat === "loading" && <>Đang mở khung chat Zalo…</>}
+                  {p.zaloChat === "ready" && <>Khung chat Zalo ở góc phải dưới — bấm biểu tượng Zalo để chat.</>}
+                  {p.zaloChat === "error" && <>Không mở được khung chat Zalo (mạng hoặc trình chặn quảng cáo).
+                    <button type="button" onClick={() => void openZalo("chat")} data-testid="genie-aurora-zalo-fallback"><Smartphone aria-hidden />Mở ứng dụng</button>
+                    <button type="button" onClick={() => { p.onZaloChat?.(false); window.setTimeout(() => p.onZaloChat?.(true), 0); }} data-testid="genie-aurora-zalo-retry"><RotateCw aria-hidden />Thử lại</button></>}
                 </div>
               )}
             </div>
@@ -183,4 +203,38 @@ export function AuroraPip({ channel, onExpand, onClose }: { channel: string; onE
       <TvFrame channel={ch.id} title={`${ch.label} trực tiếp trên VTVgo (thu nhỏ)`} />
     </div>
   );
+}
+
+/** Khung chat Zalo OA (Widget Chat chính thức). Gắn khi người dùng chọn "Chat ngay tại đây"; gỡ ra là khung + biểu tượng Zalo biến mất.
+ *  Zalo tự đặt khung ở góc phải dưới (position: fixed). Thẻ div.zalo-chat-widget tạo bằng DOM thuần (không qua React):
+ *  mã của Zalo JSON.stringify thẻ này — thẻ do React tạo có thuộc tính __reactFiber vòng tròn làm Zalo lỗi (thử thật 23/12). */
+export function ZaloDock({ onStatus, load = loadZaloSdk, waitMs = 8000 }: { onStatus: (s: ZaloChatStatus) => void; load?: () => Promise<boolean>; waitMs?: number }) {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let live = true, timer = 0;
+    const el = document.createElement("div");
+    el.className = "zalo-chat-widget";
+    el.setAttribute("data-testid", "genie-zalo-widget");
+    el.setAttribute("data-oaid", ZALO_OA_ID);
+    el.setAttribute("data-autopopup", "0");
+    el.setAttribute("data-width", "350");
+    el.setAttribute("data-height", "420");
+    host.current?.appendChild(el);
+    onStatus("loading");
+    void load().then((ok) => {
+      if (!live) return;
+      if (!ok) { onStatus("error"); return; }
+      const t0 = Date.now();
+      const tick = () => {
+        if (!live) return;
+        if (el.querySelector("iframe")) { onStatus("ready"); return; }
+        if (Date.now() - t0 > waitMs) { onStatus("error"); return; }
+        timer = window.setTimeout(tick, 200);
+      };
+      tick();
+    });
+    return () => { live = false; window.clearTimeout(timer); el.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <div ref={host} className="gn-zalo-host" />;
 }

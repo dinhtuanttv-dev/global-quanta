@@ -11,6 +11,8 @@ vi.mock("../../../lib/TabNavigationContext", () => ({ useTabNavigation: () => ()
 vi.mock("../../../store/useAppStore", () => ({ useAppStore: (sel: (s: unknown) => unknown) => sel({ focusTickerInScanner: () => {} }) }));
 vi.mock("../../../services/api", () => ({ currentUser: () => null }));
 vi.mock("./scene", () => ({ GenieScene: class { constructor() { throw new Error("no canvas in test"); } } }));
+// Không tải mã thật của Zalo trong test: giả "đã tải", Zalo không chèn khung (trạng thái dừng ở loading).
+vi.mock("../core/aurora", async (orig) => ({ ...(await orig<typeof import("../core/aurora")>()), loadZaloSdk: () => new Promise<boolean>(() => {}) }));
 
 import GenieStage from "./GenieStage";
 
@@ -98,5 +100,26 @@ describe("GenieStage × FEATURE_GENIE_AURORA", () => {
     act(() => { $(c, "genie-aurora-pip-close")!.click(); });
     expect($(c, "genie-aurora-pipbox")).toBeNull();
     expect($(c, "genie-aurora-live")).toBeNull();
+  });
+
+  it("Zalo · Chat ngay tại đây: gắn khung chat Zalo OA vào trang; đóng khung hoặc đóng viên kính vẫn giữ / gỡ đúng", () => {
+    F.genieAurora = true;
+    const c = render(<GenieStage onClose={() => {}} wishes={null} topbar={null} />);
+    expect(document.querySelector(".zalo-chat-widget")).toBeNull();
+    act(() => { $(c, "genie-aurora-gem")!.click(); });
+    act(() => { $(c, "genie-aurora-zalo")!.click(); });
+    act(() => { $(c, "genie-aurora-zalo-embed")!.click(); });
+    const w = document.querySelector<HTMLElement>(".zalo-chat-widget");
+    expect(w).not.toBeNull();
+    expect(w!.getAttribute("data-oaid")).toBe("4010132723232997194");
+    expect($(c, "genie-aurora-zalo-status")!.getAttribute("data-status")).toBe("loading");
+    // thu gọn viên kính: khung chat vẫn ở góc (đang chat dở)
+    act(() => { $(c, "genie-aurora-collapse")!.click(); });
+    expect(document.querySelector(".zalo-chat-widget")).not.toBeNull();
+    // mở lại, đóng khung chat -> gỡ hẳn
+    act(() => { $(c, "genie-aurora-gem")!.click(); });
+    act(() => { $(c, "genie-aurora-zalo")!.click(); });
+    act(() => { $(c, "genie-aurora-zalo-embed-close")!.click(); });
+    expect(document.querySelector(".zalo-chat-widget")).toBeNull();
   });
 });

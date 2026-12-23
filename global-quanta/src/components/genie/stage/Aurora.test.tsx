@@ -2,7 +2,7 @@
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuroraCapsule, AuroraGem, AuroraPip, type AuroraCapsuleProps } from "./Aurora";
+import { AuroraCapsule, AuroraGem, AuroraPip, ZaloDock, type AuroraCapsuleProps } from "./Aurora";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // happy-dom tải thật trang trong iframe -> tắt để test không gọi mạng vtvgo.vn.
@@ -134,5 +134,92 @@ describe("AuroraPip", () => {
     expect(($(c, "genie-aurora-iframe") as HTMLIFrameElement).getAttribute("src")).toBe("https://vtvgo.vn/channel/vtv2");
     click($(c, "genie-aurora-pip-expand")); expect(ex).toHaveBeenCalledTimes(1);
     click($(c, "genie-aurora-pip-close")); expect(cl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Zalo OA trong trang (T-197b)", () => {
+  it("có onZaloChat: menu thêm 'Chat ngay tại đây' ở đầu; bấm -> onZaloChat(true); dòng app đổi thành 'Mở ứng dụng Zalo'", () => {
+    const on = vi.fn();
+    const c = render(<AuroraCapsule {...base({ zaloChat: "off", onZaloChat: on })} />);
+    click($(c, "genie-aurora-zalo"));
+    const items = [...$(c, "genie-aurora-zalo-menu")!.querySelectorAll("button")].map((b) => b.getAttribute("data-testid"));
+    expect(items[0]).toBe("genie-aurora-zalo-embed");
+    expect($(c, "genie-aurora-zalo-chat")!.textContent).toBe("Mở ứng dụng Zalo");
+    click($(c, "genie-aurora-zalo-embed"));
+    expect(on).toHaveBeenCalledWith(true);
+  });
+
+  it("đang chat: nút 'Đang chat', dòng trạng thái theo từng bước, menu có 'Đóng khung chat Zalo'", () => {
+    const on = vi.fn();
+    const c = render(<AuroraCapsule {...base({ zaloChat: "loading", onZaloChat: on })} />);
+    expect($(c, "genie-aurora-zalo")!.textContent).toContain("Đang chat");
+    expect($(c, "genie-aurora")!.getAttribute("data-zalo")).toBe("on");
+    expect($(c, "genie-aurora-zalo-status")!.textContent).toContain("Đang mở khung chat Zalo");
+    rerender(<AuroraCapsule {...base({ zaloChat: "ready", onZaloChat: on })} />);
+    expect($(c, "genie-aurora-zalo-status")!.textContent).toContain("góc phải dưới");
+    click($(c, "genie-aurora-zalo"));
+    expect($(c, "genie-aurora-zalo-embed")).toBeNull();
+    click($(c, "genie-aurora-zalo-embed-close"));
+    expect(on).toHaveBeenCalledWith(false);
+  });
+
+  it("đang chat: 'Gửi câu trả lời' chỉ chép để dán vào khung, KHÔNG mở thêm ứng dụng", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const write = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: write }, configurable: true });
+    const c = render(<AuroraCapsule {...base({ zaloChat: "ready", onZaloChat: vi.fn(), lastQuestion: "VNM?", lastAnswer: "VNM đi ngang." })} />);
+    click($(c, "genie-aurora-zalo"));
+    await act(async () => { $(c, "genie-aurora-zalo-answer")!.click(); });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("lỗi tải: báo bằng chữ + 'Mở ứng dụng' (zalo.me) + 'Thử lại' (tắt rồi bật lại)", () => {
+    vi.useFakeTimers();
+    try {
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      const on = vi.fn();
+      const c = render(<AuroraCapsule {...base({ zaloChat: "error", onZaloChat: on })} />);
+      expect($(c, "genie-aurora-zalo-status")!.textContent).toContain("Không mở được khung chat Zalo");
+      click($(c, "genie-aurora-zalo-fallback"));
+      expect(open).toHaveBeenCalledWith("https://zalo.me/0917416689", "_blank", "noopener,noreferrer");
+      click($(c, "genie-aurora-zalo-retry"));
+      act(() => { vi.runAllTimers(); });
+      expect(on.mock.calls).toEqual([[false], [true]]);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("ZaloDock", () => {
+  it("div khung chat đúng mã OA, không tự bật", () => {
+    const c = render(<ZaloDock onStatus={() => {}} load={() => new Promise(() => {})} />);
+    const w = $(c, "genie-zalo-widget")!;
+    expect(w.className).toBe("zalo-chat-widget");
+    expect(w.getAttribute("data-oaid")).toBe("4010132723232997194");
+    expect(w.getAttribute("data-autopopup")).toBe("0");
+  });
+
+  it("tải xong + Zalo chèn iframe -> loading rồi ready", async () => {
+    const st = vi.fn();
+    let ok!: (v: boolean) => void;
+    const c = render(<ZaloDock onStatus={st} load={() => new Promise<boolean>((r) => { ok = r; })} />);
+    expect(st).toHaveBeenLastCalledWith("loading");
+    $(c, "genie-zalo-widget")!.appendChild(document.createElement("iframe"));
+    await act(async () => { ok(true); await Promise.resolve(); });
+    expect(st).toHaveBeenLastCalledWith("ready");
+  });
+
+  it("mã Zalo bị chặn -> error", async () => {
+    const st = vi.fn();
+    render(<ZaloDock onStatus={st} load={async () => false} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(st).toHaveBeenLastCalledWith("error");
+  });
+
+  it("tải được nhưng Zalo không chèn khung trong thời hạn -> error", async () => {
+    const st = vi.fn();
+    render(<ZaloDock onStatus={st} load={async () => true} waitMs={50} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(st).toHaveBeenLastCalledWith("error");
   });
 });
