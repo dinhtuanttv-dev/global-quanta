@@ -104,10 +104,11 @@ export function eventText(c, d) {
 /**
  * deps: enabled(); getVault(); now; isTradingDay(date); owners(); passages: createPassageIndex(...) (tuỳ chọn);
  * sources: { watchlists(uid), decision(), cycle3d(t), priceAction(t) → PriceActionResult|null }; readers: [async (t) → nhận định|null] (phương pháp thêm, M6);
- * deliver(uid, events) (hộp thư, tuỳ chọn); onCouncil(t, council) (sổ chấm M5, tuỳ chọn); dialectic: createDialectic(...) (M4, tuỳ chọn).
+ * deliver(uid, events) (hộp thư, tuỳ chọn); ledger: createCouncilLedger(...) (sổ chấm M5, tuỳ chọn: ghi mỗi bảng theo lịch, chấm sau lượt);
+ * onCouncil(t, council) (tuỳ chọn); dialectic: createDialectic(...) (M4, tuỳ chọn).
  */
 export function createCouncilService({ enabled = () => false, getVault, now = Date.now, isTradingDay = () => true, owners = () => [], passages = null,
-  sources = {}, readers = [], deliver = null, onCouncil = null, dialectic = null, log = console, rules = COUNCIL_RULES } = {}) {
+  sources = {}, readers = [], deliver = null, onCouncil = null, ledger = null, dialectic = null, log = console, rules = COUNCIL_RULES } = {}) {
   const on = () => { try { return enabled() === true; } catch { return false; } };
   const safe = async (f, ...a) => { try { return f ? await f(...a) : null; } catch (e) { log.warn?.(`[brain] hội đồng: ${e?.message}`); return null; } };
   let running = null, disciplineMemo = null;
@@ -158,6 +159,7 @@ export function createCouncilService({ enabled = () => false, getVault, now = Da
     for (const tk of tickers) {
       const c = await lookup(tk);
       if (!c) continue;
+      if (ledger) await safe(ledger.record, tk, c);
       if (onCouncil) await safe(onCouncil, tk, c);
       const d = diffCouncil(u.last[tk] ?? null, c);
       u.last[tk] = memoOf(c);
@@ -186,6 +188,7 @@ export function createCouncilService({ enabled = () => false, getVault, now = Da
         await vault.writeJson(COUNCIL_STATE, { ...st, ran: { [today]: true } });
         const out = [];
         for (const uid of owners()) out.push({ uid, ...(await runFor(uid)) });
+        if (ledger) await safe(ledger.score);
         return out;
       })().finally(() => { running = null; });
       return running;

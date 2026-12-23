@@ -117,6 +117,7 @@ import { createCaseLedger, caseToolProvider } from "./market/brain/cases.js";
 import { createCouncilService, councilToolProvider } from "./market/brain/council/council.js";
 import { createPassageIndex } from "./market/brain/council/passages.js";
 import { createDialectic } from "./market/brain/council/dialectic.js";
+import { createCouncilLedger } from "./market/brain/council/ledger.js";
 import { createBrainCouncilRouter } from "./routes/brainCouncil.js";
 import { createExchangeResolver } from "./market/flowExchange.js";
 import { KV as COUNCIL_SCANNER_KV } from "./market/scanner/scannerJobs.js";
@@ -962,6 +963,10 @@ const getCouncilDialectic = () => (councilDialectic ??= createDialectic({
     const r = await callGeminiJSON({ systemPrompt, parts: [{ text: user }], models: analystModels(), generationConfig: { temperature: 0.2 }, timeoutMs });
     return { json: r.json, model: r.modelUsed, usage: r.usage };
   } }));
+// T-204: sổ chấm Hội đồng (MÔ TẢ, gồm cả ca sai): một dòng / (phiên, mã) theo lịch, chấm sau 5 và 20 phiên. Cùng cờ FEATURE_BRAIN_COUNCIL.
+let councilLedger = null;
+const getCouncilLedger = () => (councilLedger ??= createCouncilLedger({ enabled: () => brainFeatures()?.brainCouncil === true, getVault: () => getBrainVault(),
+  series: (t) => { const rt = getMarketRuntime(); return rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); } }));
 function getBrainCouncil() {
   return (brainCouncil ??= createCouncilService({ enabled: () => brainFeatures()?.brainCouncil === true,
     getVault: () => getBrainVault(), owners: () => ownersFromEnv(), isTradingDay: (d) => isTradingDay(d),
@@ -973,9 +978,10 @@ function getBrainCouncil() {
       priceAction: councilPriceAction,
     },
     dialectic: getCouncilDialectic(),
+    ledger: getCouncilLedger(),
     deliver: (uid, events) => getBrainNotifier().watch(uid, events) }));
 }
-app.use("/api/brain/council", createBrainCouncilRouter({ getCouncil: getBrainCouncil, verifyUser: researchUser, getFeatures: brainFeatures }));
+app.use("/api/brain/council", createBrainCouncilRouter({ getCouncil: getBrainCouncil, getLedger: getCouncilLedger, verifyUser: researchUser, getFeatures: brainFeatures }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainCouncil === true) void getBrainCouncil().tick().catch(() => {}); }, 60_000).unref?.();
 app.use("/api/brain/briefs", createBrainBriefsRouter({ getBriefs: getBrainBriefs, verifyUser: researchUser, getFeatures: brainFeatures, getLedger: getBriefLedger }));
 if (process.env.NODE_ENV !== "test") setInterval(() => { if (brainFeatures()?.brainBriefs === true) void getBrainBriefs().tick().catch(() => {}); }, 60_000).unref?.();
