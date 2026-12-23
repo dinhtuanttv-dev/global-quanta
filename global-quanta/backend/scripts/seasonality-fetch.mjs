@@ -11,7 +11,7 @@ const out = process.argv[2];
 const conc = Number(process.argv[process.argv.indexOf("--conc") + 1]) || 4;
 if (!out) { console.error("Cách dùng: node scripts/seasonality-fetch.mjs <out.json>"); process.exit(1); }
 const GW = (process.env.MARKET_GATEWAY_URL || "https://gateway-production-1da0.up.railway.app").replace(/\/+$/, "");
-const PA = (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, "");
+const PA = (process.env.LEGACY_MARKET_API_BASE || "https://gateway-production-1da0.up.railway.app").replace(/\/+$/, "");
 const get = async (path) => {
   for (let k = 0; k < 3; k++) {
     try { const r = await fetch(`${GW}${path}`, { signal: AbortSignal.timeout(120_000) }); if (r.ok) return r.json(); if (r.status < 500) throw new Error(`HTTP ${r.status}`); } catch (e) { if (k === 2) throw e; }
