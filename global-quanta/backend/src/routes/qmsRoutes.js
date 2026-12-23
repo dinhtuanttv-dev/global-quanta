@@ -22,6 +22,11 @@ export async function loadQmsBundle({ importer, env = process.env, port = env.PO
   const self = `http://127.0.0.1:${port}`;
   if (!env.COTUC_STORE_URL) env.COTUC_STORE_URL = self;
   if (!env.CRON_SECRET && env.PROJECT_A_CRON_SECRET) env.CRON_SECRET = env.PROJECT_A_CRON_SECRET;
+  // KV (Upstash) của Project A dùng CHUNG cơ sở với bản sao lưu sổ của Gateway (đã kiểm cùng máy chủ 23/12): dùng lại thông tin đăng nhập
+  // LEDGER_BACKUP_REDIS_* sẵn có, không đặt biến mới. Gateway không đọc KV_REST_API_* ở chỗ nào khác.
+  if (!env.KV_REST_API_URL && !env.KV_REST_API_TOKEN && env.LEDGER_BACKUP_REDIS_URL && env.LEDGER_BACKUP_REDIS_TOKEN) {
+    env.KV_REST_API_URL = env.LEDGER_BACKUP_REDIS_URL; env.KV_REST_API_TOKEN = env.LEDGER_BACKUP_REDIS_TOKEN;
+  }
   const hadGw = Object.prototype.hasOwnProperty.call(env, "MARKET_GATEWAY_URL") && env.MARKET_GATEWAY_URL;
   if (!hadGw) env.MARKET_GATEWAY_URL = self;
   try { return await importer(); } finally { if (!hadGw) delete env.MARKET_GATEWAY_URL; }
