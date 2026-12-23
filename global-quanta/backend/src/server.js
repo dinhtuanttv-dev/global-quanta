@@ -118,6 +118,7 @@ import { createCouncilService, councilToolProvider } from "./market/brain/counci
 import { createPassageIndex } from "./market/brain/council/passages.js";
 import { createDialectic } from "./market/brain/council/dialectic.js";
 import { createCouncilLedger } from "./market/brain/council/ledger.js";
+import { ichimokuReader } from "./market/brain/council/ichimoku.js";
 import { createBrainCouncilRouter } from "./routes/brainCouncil.js";
 import { createExchangeResolver } from "./market/flowExchange.js";
 import { KV as COUNCIL_SCANNER_KV } from "./market/scanner/scannerJobs.js";
@@ -965,8 +966,8 @@ const getCouncilDialectic = () => (councilDialectic ??= createDialectic({
   } }));
 // T-204: sổ chấm Hội đồng (MÔ TẢ, gồm cả ca sai): một dòng / (phiên, mã) theo lịch, chấm sau 5 và 20 phiên. Cùng cờ FEATURE_BRAIN_COUNCIL.
 let councilLedger = null;
-const getCouncilLedger = () => (councilLedger ??= createCouncilLedger({ enabled: () => brainFeatures()?.brainCouncil === true, getVault: () => getBrainVault(),
-  series: (t) => { const rt = getMarketRuntime(); return rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); } }));
+const councilSeries = (t) => { const rt = getMarketRuntime(); return rt.service.cache.wrap(`ta-series:${t}:2y:520`, 60_000, () => rt.taSeries.get({ symbol: t, range: "2y", limit: 520 })); };
+const getCouncilLedger = () => (councilLedger ??= createCouncilLedger({ enabled: () => brainFeatures()?.brainCouncil === true, getVault: () => getBrainVault(), series: councilSeries }));
 function getBrainCouncil() {
   return (brainCouncil ??= createCouncilService({ enabled: () => brainFeatures()?.brainCouncil === true,
     getVault: () => getBrainVault(), owners: () => ownersFromEnv(), isTradingDay: (d) => isTradingDay(d),
@@ -977,6 +978,8 @@ function getBrainCouncil() {
       cycle3d: (t) => (getMarketRuntime().features?.cycle3d ? getMarketRuntime().cycle3d?.detail?.(t) ?? null : null),
       priceAction: councilPriceAction,
     },
+    // T-205: thành viên Ichimoku 9/26/52 (khung ngày, chỉ phiên đã đóng cửa).
+    readers: [ichimokuReader(councilSeries)],
     dialectic: getCouncilDialectic(),
     ledger: getCouncilLedger(),
     deliver: (uid, events) => getBrainNotifier().watch(uid, events) }));
