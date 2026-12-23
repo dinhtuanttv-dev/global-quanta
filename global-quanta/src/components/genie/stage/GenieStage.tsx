@@ -34,6 +34,9 @@ import { togglePin, type TickerCard } from "../core/compare";
 import { followUps } from "../core/followUps";
 import { AuroraCapsule, AuroraGem, AuroraPip, ZaloDock, type ZaloChatStatus } from "./Aurora";
 import { readAurora, writeAurora, type AuroraPrefs } from "../core/aurora";
+import { createTtsPlayer, TtsError, type TtsPlayer } from "../core/ttsPlayer";
+import { speechChunks, speechScript } from "../core/speechScript";
+import { fetchGenieTts } from "../ttsApi";
 
 const PREF = "gq:genie:prefs";
 // sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
@@ -49,7 +52,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge" | "inbox" | "rulebook" | "improve" | "study">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi, brainInbox, brainSuggest, brainRulebook, brainSelfImprove, brainStudy, journal: journalOn, genieAurora } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi, brainInbox, brainSuggest, brainRulebook, brainSelfImprove, brainStudy, journal: journalOn, genieAurora, genieTts } = useMarketFeatures();
   // T-197: Viên kính cực quang (TV VTV + Zalo) — chỉ khi Gateway báo genieAurora; tắt -> sân khấu y như main.
   const [aurora, setAuroraState] = useState<AuroraPrefs>(() => readAurora(typeof localStorage === "undefined" ? null : localStorage));
   const setAurora = useCallback((u: Partial<AuroraPrefs>) => setAuroraState((a) => { const n = { ...a, ...u }; if (u.open === false && n.tv === "theater") n.tv = "off"; if (u.open === true && n.tv === "pip") n.tv = "off"; return n; }), []);
@@ -57,6 +60,9 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const auroraOpen = useRef(false); auroraOpen.current = genieAurora && aurora.open;
   const auroraOn = useRef(false); auroraOn.current = genieAurora;
   const lastAsk = useRef<string | null>(null);
+  // T-198: bộ phát giọng Chirp 3: HD (tạo khi cần) + số lượt nói để lượt cũ không ghi đè trạng thái lượt mới.
+  const ttsRef = useRef<TtsPlayer | null>(null);
+  const sayId = useRef(0);
   // T-197b: khung chat Zalo OA trong trang — chỉ gắn khi người dùng chọn "Chat ngay tại đây"; đóng Thần đèn là gỡ.
   const [zaloChat, setZaloChat] = useState<ZaloChatStatus>("off");
   // Khung chat Zalo rộng 400px (Zalo tự đặt) -> màn hẹp (< 600px, điện thoại) không vừa: chỉ mở ứng dụng Zalo (thử thật 23/12).
@@ -117,21 +123,40 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     const scene = sceneRef.current;
     const estimate = (total: number, offset = 0) => { if (reduced) return; for (const at of wordTimes(text, total)) timers.push(window.setTimeout(() => sceneRef.current?.pulseMouth(), offset + at)); };
     const done = () => { timers.forEach((id) => window.clearTimeout(id)); scene?.setMouth(0); dispatch({ type: "SET", state: state === "speaking" ? "idle" : state, user: true }); };
-    if (!prefs.muted && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text); u.lang = "vi-VN"; u.rate = 0.95; u.pitch = 0.9;
-        const v = window.speechSynthesis.getVoices().find((x) => x.lang?.toLowerCase().startsWith("vi")); if (v) u.voice = v;
-        let heard = false;
-        u.onboundary = (ev) => { if (ev.name === "word" || !ev.name) { heard = true; if (!reduced) sceneRef.current?.pulseMouth(); } };
-        timers.push(window.setTimeout(() => { if (!heard) estimate(Math.max(400, ms - 600)); }, 600));
-        u.onend = done; u.onerror = done; window.speechSynthesis.speak(u); return;
-      } catch { /* trình duyệt không hỗ trợ */ }
+    // T-198: giọng Chirp 3: HD qua Gateway (cờ genieTts) — lời soạn cho tai, phát theo đoạn, khẩu hình theo âm lượng thật.
+    // Lỗi trước khi kịp phát → giọng trình duyệt như cũ; lỗi giữa chừng → dừng (phụ đề vẫn còn), không đọc lại bằng giọng khác.
+    const id = ++sayId.current;
+    ttsRef.current?.stop();
+    const browser = () => {
+      if (!prefs.muted && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text); u.lang = "vi-VN"; u.rate = 0.95; u.pitch = 0.9;
+          const v = window.speechSynthesis.getVoices().find((x) => x.lang?.toLowerCase().startsWith("vi")); if (v) u.voice = v;
+          let heard = false;
+          u.onboundary = (ev) => { if (ev.name === "word" || !ev.name) { heard = true; if (!reduced) sceneRef.current?.pulseMouth(); } };
+          timers.push(window.setTimeout(() => { if (!heard) estimate(Math.max(400, ms - 600)); }, 600));
+          u.onend = done; u.onerror = done; window.speechSynthesis.speak(u); return;
+        } catch { /* trình duyệt không hỗ trợ */ }
+      }
+      estimate(ms * 0.92);
+      window.setTimeout(done, ms);
+    };
+    if (!prefs.muted && genieTts) {
+      const chunks = speechChunks(speechScript(text));
+      if (chunks.length) {
+        try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ }
+        const player = (ttsRef.current ??= createTtsPlayer({ fetchAudio: (t, sig) => fetchGenieTts(t, sig) }));
+        const fin = () => { if (id === sayId.current) done(); };
+        player.speak(chunks, reduced ? undefined : { onLevel: (v) => sceneRef.current?.setMouth(v) })
+          .then(fin, (e: unknown) => { if (id !== sayId.current) return; if (e instanceof TtsError && e.played > 0) fin(); else browser(); });
+        return;
+      }
     }
-    estimate(ms * 0.92);
-    window.setTimeout(done, ms);
-  }, [prefs.muted, reduced]);
-  useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } }, []);
+    browser();
+  }, [prefs.muted, reduced, genieTts]);
+  useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } ttsRef.current?.stop(); }, []);
+  useEffect(() => { if (prefs.muted) ttsRef.current?.stop(); }, [prefs.muted]);
 
   // Sau khi thành hình: chào + trao điều ước (nghi thức phiên cho phép).
   useEffect(() => {
@@ -349,7 +374,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         <form className="genie-dock" onSubmit={submit}>
           <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setFromVoice(false); dispatch({ type: "INPUT" }); if (e.target.value && sm.state === "idle") dispatch({ type: "SET", state: "listening", user: true }); }}
             placeholder="Hỏi AI Thần đèn: thị trường hôm nay? FPT thế nào? điều ước?" aria-label="Câu hỏi cho AI Thần đèn" maxLength={300} data-testid="genie-input" disabled={busy} />
-          {voiceOn && <VoiceButton disabled={busy} onStart={() => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } }}
+          {voiceOn && <VoiceButton disabled={busy} onStart={() => { try { window.speechSynthesis?.cancel(); } catch { /* bỏ qua */ } ttsRef.current?.stop(); }}
             onDraft={(t, final) => { setQ(t.slice(0, 300)); setFromVoice(true); dispatch({ type: "INPUT" }); if (final) inputRef.current?.focus(); }} />}
           <button type="submit" className="genie-btn" disabled={busy || !q.trim()}>{busy ? "Đang nghĩ…" : "Hỏi"}</button>
         </form>
