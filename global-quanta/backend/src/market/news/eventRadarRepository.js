@@ -1,4 +1,4 @@
-import { mkdir, open, readFile, rename } from "node:fs/promises";
+import { mkdir, open, readFile, rename, readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -9,7 +9,12 @@ const FILE_VERSION = 1;
  * durability across container replacement; writes are serialized and committed
  * with an atomic rename. One active Gateway writer is supported per data dir.
  */
-export function createEventRadarRepository({ dataDir = process.env.EVENT_RADAR_DATA_DIR, cwd = process.cwd() } = {}) {
+// Tệp tạm của writeAtomic: .<tên>.<pid>.<uuid>.tmp. Tệp mồ côi (ghi lỗi/tiến trình bị dừng giữa chừng) từng chiếm 78 MB và làm đầy ổ 23/12/2026.
+const TMP_RE = /^\.(?:ledger|health)\.json\.\d+\.[0-9a-f-]{36}\.tmp$/i;
+const STALE_TMP_MS = 10 * 60_000;
+
+export function createEventRadarRepository({ dataDir = process.env.EVENT_RADAR_DATA_DIR, cwd = process.cwd(), fsOps = {} } = {}) {
+  const fs = { open, rename, unlink, readdir, stat, ...fsOps };
   const explicitlyConfigured = Boolean(String(dataDir ?? "").trim());
   const directory = path.resolve(cwd, String(dataDir || path.join("data", "event-radar")));
   const filePath = path.join(directory, "ledger.json");
@@ -20,6 +25,7 @@ export function createEventRadarRepository({ dataDir = process.env.EVENT_RADAR_D
   async function load() {
     if (!statePromise) {
       statePromise = (async () => {
+        await sweepStaleTemps();
         await mkdir(directory, { recursive: true });
         try {
           const parsed = JSON.parse(await readFile(filePath, "utf8"));
@@ -47,25 +53,43 @@ export function createEventRadarRepository({ dataDir = process.env.EVENT_RADAR_D
     return statePromise;
   }
 
+  /** Xoá tệp tạm mồ côi cũ hơn STALE_TMP_MS (tệp mới có thể đang được ghi). Không bao giờ ném lỗi. */
+  async function sweepStaleTemps() {
+    try {
+      let n = 0, bytes = 0;
+      for (const name of await fs.readdir(directory)) {
+        if (!TMP_RE.test(name)) continue;
+        const full = path.join(directory, name);
+        try {
+          const st = await fs.stat(full);
+          if (Date.now() - st.mtimeMs < STALE_TMP_MS) continue;
+          await fs.unlink(full); n += 1; bytes += st.size;
+        } catch { /* biến mất hoặc không xoá được: bỏ qua */ }
+      }
+      if (n) console.warn(`[event-radar] dọn ${n} tệp tạm mồ côi (${(bytes / 1048576).toFixed(1)} MB)`);
+    } catch { /* thư mục chưa tồn tại */ }
+  }
+
   async function writeAtomic(targetPath, contents) {
+    await mkdir(directory, { recursive: true });
     const temporaryPath = path.join(directory, `.${path.basename(targetPath)}.${process.pid}.${randomUUID()}.tmp`);
-    const handle = await open(temporaryPath, "wx", 0o600);
     try {
-      await handle.writeFile(contents, "utf8");
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    try {
-      await rename(temporaryPath, targetPath);
-      const directoryHandle = await open(directory, "r").catch(() => null);
+      const handle = await fs.open(temporaryPath, "wx", 0o600);
+      try {
+        await handle.writeFile(contents, "utf8");
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      await fs.rename(temporaryPath, targetPath);
+      const directoryHandle = await fs.open(directory, "r").catch(() => null);
       if (directoryHandle) {
         // Some platforms (notably Windows) do not allow fsync on directory handles.
         try { await directoryHandle.sync().catch(() => {}); } finally { await directoryHandle.close(); }
       }
     } catch (error) {
-      const { unlink } = await import("node:fs/promises");
-      await unlink(temporaryPath).catch(() => {});
+      // MỌI lỗi (kể cả ENOSPC ở writeFile/sync) phải xoá tệp tạm, nếu không mỗi lần ghi lỗi để lại một bản ~16 MB.
+      await fs.unlink(temporaryPath).catch(() => {});
       throw error;
     }
   }
