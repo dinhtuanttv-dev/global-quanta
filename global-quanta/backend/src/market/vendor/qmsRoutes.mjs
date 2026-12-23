@@ -1,4 +1,4 @@
-// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), 28 route. Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).
+// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), 28 route (mạng/KV/Gemini). Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).
 import { createRequire as __qmsCreateRequire } from "node:module"; const require = __qmsCreateRequire(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;

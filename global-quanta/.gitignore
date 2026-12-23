@@ -25,3 +25,6 @@ Thumbs.db
 coverage/
 backend/data/event-radar/
 backend/data/fundamentals/
+
+# Client Prisma sinh lúc dựng gói CSDL (backend/scripts/bundle-qms-routes.mjs)
+backend/qms-src/lib/generated/
