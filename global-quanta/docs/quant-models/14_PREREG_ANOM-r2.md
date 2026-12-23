@@ -2,7 +2,7 @@
 
 - **Mã engine:** `anom-r2-1.0.0`.
 - **Băm cấu hình:** `ANOM2_PREREG_HASH` trong `backend/src/market/quant/anom2Defs.js`. Test `backend/test/quantR2Defs.test.js` khoá băm. Đổi bất kỳ số nào ở đây hoặc trong `anom2Defs.js` thì phải viết ANOM-r3.
-- **Trạng thái:** CHỈ là đăng ký. Chưa có mã tính điểm, chưa có dịch vụ Gateway, chưa có sổ tiến. ANOM-r1 và băm của nó **không đổi** và vẫn là bản đang tồn tại song song.
+- **Trạng thái:** đăng ký (băm khoá). Mã tính điểm (`anom2.js`), dịch vụ Gateway sau công tắc tắt (`anom2Service.js`), công cụ AI `anomaly2_today` và script PC (`scripts/quant-r2-validate.mjs`) đã cài ở PR T-178; **chưa bật gì, chưa có sổ tiến, chưa chạy OOS**. ANOM-r1 và băm của nó **không đổi** và vẫn là bản đang tồn tại song song.
 - **0 đồng:** không API trả phí, không thư viện mới, không đổi hạ tầng. Công tắc dự kiến `FEATURE_QUANT_ANOM2`, mặc định tắt; tắt thì Gateway y như main.
 - **Nhãn:** "Mô tả, chưa kiểm định" cho tới khi các cổng bên dưới đạt trên sổ tiến **và** chủ dự án duyệt đổi nhãn.
 
@@ -33,6 +33,8 @@ Trên DEV, chính sách này cho 1.593 cảnh báo trong 623 ngày (2,56/ngày; 
 Kết cục = 1 nếu trong 5 phiên t+1..t+5 của mã có phiên với |lợi suất vượt chỉ số| > 2σ, σ = độ lệch chuẩn lợi suất vượt chỉ số 60 phiên trước t. Phiên t+5 phải rơi trong 8 phiên lịch VN-Index, nếu không thì bỏ mẫu. Tỷ lệ nền = tỷ lệ kết cục của mọi mã được chấm cùng giai đoạn (DEV: 23,2 %).
 
 ## 4. Đối chứng cùng ngân sách
+
+Tập đủ điều kiện của một ngày = các mã có S2 (≥ 2 thước đo hợp lệ); ANOM-r2, C1, C2 và tỷ lệ nền đều lấy từ tập này. Việc CHỌN cảnh báo chỉ dùng dữ liệu tại t; kết cục chỉ để đếm, mã thiếu kết cục bị loại khỏi mẫu số (không tính là sai, không bị thay thế).
 
 Mỗi ngày t, ANOM-r2 phát `n_t` cảnh báo (0 ≤ n_t ≤ 4). Hai đối chứng phát **đúng `n_t` cảnh báo** của cùng ngày, cùng universe:
 
@@ -82,7 +84,7 @@ Báo cáo luôn ghi thêm (không phải cổng): tỷ lệ "sai cho mỗi đún
 - **Một lần nhìn OOS.** Không chạy lại OOS. Kết quả OOS và sổ tiến đều phải ghi cả số cảnh báo, không chỉ tỷ lệ.
 - **Thiên lệch sống sót:** universe chỉ gồm mã đang niêm yết lúc tải; mã bất thường rồi huỷ niêm yết không có trong mẫu. Mọi báo cáo phải ghi câu này.
 
-## 8. Việc triển khai (chưa làm; mỗi mục một PR riêng, mỗi mục cần câu cho phép riêng nếu đụng Railway)
+## 8. Việc triển khai (mục 1–4 đã cài ở PR T-178, sau công tắc tắt; bật trên Railway cần câu cho phép riêng; OOS chung với r1 chưa có lệnh gộp)
 
 1. Hàm tính S2 + chính sách + đối chứng cùng ngân sách (hàm thuần, có test: không nhìn tương lai, null, hoà).
 2. Dịch vụ Gateway sau `FEATURE_QUANT_ANOM2`: bản chụp bất biến mỗi ngày, bổ sung kết cục khi đủ 5 phiên, KV `local:quant:anom2:*`.

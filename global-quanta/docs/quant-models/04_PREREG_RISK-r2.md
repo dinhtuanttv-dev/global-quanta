@@ -2,7 +2,7 @@
 
 - **Mã engine:** `risk-r2-1.0.0`.
 - **Băm cấu hình:** `RISK2_PREREG_HASH` trong `backend/src/market/quant/risk2Defs.js`. Test `backend/test/quantR2Defs.test.js` khoá băm. Đổi bất kỳ số nào ở đây hoặc trong `risk2Defs.js` thì phải viết RISK-r3.
-- **Trạng thái:** CHỈ là đăng ký. Chưa có mã tính, chưa có dịch vụ Gateway, chưa có sổ tiến. RISK-r1 và băm `61b68f79fa5753a6` **không đổi**; RISK-r2 chạy song song, không thay thế r1 cho tới khi cổng đạt.
+- **Trạng thái:** đăng ký (băm khoá). Mã (`risk2.js`), dịch vụ Gateway sau công tắc tắt (`risk2Service.js`), công cụ AI `risk_rank_today` và script PC đã cài ở PR T-178; **chưa bật gì, chưa có sổ tiến, chưa chạy OOS**. RISK-r1 và băm `61b68f79fa5753a6` **không đổi**; RISK-r2 chạy song song, không thay thế r1 cho tới khi cổng đạt.
 - **0 đồng:** không API trả phí, không thư viện mới, không đổi hạ tầng. Công tắc dự kiến `FEATURE_QUANT_RISK2`, mặc định tắt.
 - **Nhãn:** "Mô tả, chưa kiểm định" cho tới khi cổng đạt trên sổ tiến **và** chủ dự án duyệt đổi nhãn.
 - **Sửa đổi 22/12/2026 (trước khi duyệt, ghi vì phát hiện lúc cài đặt):** bản đầu đặt Q2/Q5 theo năm dương lịch với ≥ 1.500 cảnh báo mỗi đoạn. Đoạn nửa năm chỉ có khoảng 1.000 cảnh báo (top 5 % ≈ 8–9 mã/ngày × 125 phiên) nên cổng không thể đạt về mặt cấu trúc. Đổi sang đoạn 125 phiên liên tiếp, ≥ 700 cảnh báo mỗi đoạn. Băm cũ `1bc525a2d60e00ab` bị thay. Không đổi cổng nào khác, không dựa vào kết quả DEV để chọn con số 700 (chọn theo công suất: khoảng 2/3 số cảnh báo kỳ vọng mỗi đoạn).
@@ -94,7 +94,7 @@ KTC: bootstrap khối 20 ngày, 2.000 vòng, seed 20261222, hai phía 95 %.
 - **Mục tiêu V (biến động):** r1 cho thấy HAR thuần (QLIKE 0,3249) tốt hơn HAR-X được chọn (0,3590). Chọn lại V là việc của một prereg riêng, vì đó là câu hỏi khác (dự báo giá trị, có hiệu chuẩn khoảng).
 - **Dự báo xác suất tuyệt đối:** không làm; DEV cho thấy mọi cách hiệu chuẩn lại đều tệ hơn hoặc không đổi.
 
-## 10. Việc triển khai (chưa làm; mỗi mục một PR riêng)
+## 10. Việc triển khai (mục 1–4 đã cài ở PR T-178, sau công tắc tắt; bật trên Railway cần câu cho phép riêng; OOS chung với r1 chưa có lệnh gộp)
 
 1. Hàm xếp hạng + nhãn có ε + đối chứng cùng ngân sách (hàm thuần, test biên 100 → 90, hoà, thiếu dữ liệu).
 2. Dịch vụ Gateway sau `FEATURE_QUANT_RISK2`, sổ bất biến theo cấu hình.

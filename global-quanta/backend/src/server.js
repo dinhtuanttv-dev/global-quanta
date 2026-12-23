@@ -680,8 +680,9 @@ const getBrainAssist = () => (brainAssist ??= createAssistantTier({
       rulesToolProvider({ rules: (uid) => getBrainRulebook().rules(uid) }, { enabled: () => brainFeatures()?.brainRulebook === true }),
       // Kế hoạch 0 đồng G3 (FEATURE_QUANT_RISK): risk_forecast / model_card đọc số mô hình rủi ro đã tính sau 16:10. Tắt = không thêm công cụ.
       // G2: anomaly_today (FEATURE_QUANT_ANOMALY).
-      quantToolProvider({ risk: () => getMarketRuntime()?.quantRisk ?? null, anomaly: () => getMarketRuntime()?.quantAnomaly ?? null },
-        { enabled: () => brainFeatures()?.quantRisk === true, anomalyEnabled: () => brainFeatures()?.quantAnomaly === true })],
+      // ANOM-r2 / RISK-r2: anomaly2_today (FEATURE_QUANT_ANOM2), risk_rank_today (FEATURE_QUANT_RISK2).
+      quantToolProvider({ risk: () => getMarketRuntime()?.quantRisk ?? null, anomaly: () => getMarketRuntime()?.quantAnomaly ?? null, anomaly2: () => getMarketRuntime()?.quantAnom2 ?? null, risk2: () => getMarketRuntime()?.quantRisk2 ?? null },
+        { enabled: () => brainFeatures()?.quantRisk === true, anomalyEnabled: () => brainFeatures()?.quantAnomaly === true, anomaly2Enabled: () => brainFeatures()?.quantAnom2 === true, risk2Enabled: () => brainFeatures()?.quantRisk2 === true })],
   }),
   // T-114: yêu cầu Gemini huỷ được khi hết hạn, mỗi lượt tối đa ASSIST.geminiRequestMs, suy nghĩ BRAIN_ASSIST_GEMINI_THINKING (mặc định "low").
   geminiModel: async () => (process.env.GEMINI_API_KEY ? openGeminiChatModel({ apiKey: process.env.GEMINI_API_KEY, temperature: 0.2, abortable: true, thinkingLevel: assistFromEnv().thinking, requestTimeoutMs: ASSIST.geminiRequestMs }) : null),

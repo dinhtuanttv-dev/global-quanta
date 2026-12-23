@@ -68,6 +68,8 @@ import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
 import { createRadarService } from "./radar/radarService.js";
 import { chainAfterBuild, createRiskService } from "./quant/riskService.js";
 import { createAnomService } from "./quant/anomService.js";
+import { createAnom2Service } from "./quant/anom2Service.js";
+import { createRisk2Service } from "./quant/risk2Service.js";
 import { createRankService } from "./quant/rankService.js";
 import { createStructureService, STRUCTURE_SCHEDULE } from "./structure/structureService.js";
 import { createCong0Service, CONG0_SCHEDULE, loadMovedSymbols } from "./cong0/cong0Service.js";
@@ -172,9 +174,12 @@ export function getMarketRuntime() {
   const quantRisk = features.quantRisk ? createRiskService({ service }) : null;
   // Phát hiện bất thường ANOM-r1 (FEATURE_QUANT_ANOMALY, mặc định tắt): cùng chuỗi giá, sau RISK-r1.
   const quantAnomaly = features.quantAnomaly ? createAnomService({ service }) : null;
+  // ANOM-r2 / RISK-r2 (FEATURE_QUANT_ANOM2 / FEATURE_QUANT_RISK2, mặc định tắt): chỉ đăng ký, sổ tiến bất biến (docs/quant-models/14_PREREG_ANOM-r2.md, 04_PREREG_RISK-r2.md).
+  const quantAnom2 = features.quantAnom2 ? createAnom2Service({ service }) : null;
+  const quantRisk2 = features.quantRisk2 ? createRisk2Service({ service }) : null;
   // Xếp hạng mã RANK-r1 (FEATURE_QUANT_RANK, mặc định tắt): sổ tiến với hệ số đóng băng huấn luyện trên PC.
   const quantRank = features.quantRank ? createRankService({ service }) : null;
-  const alpha = createAlphaService({ service, corporateActions, taSeries, afterBuild: chainAfterBuild([["radar", sectorRadar?.onAlphaBuilt], ["quant-risk", quantRisk?.onAlphaBuilt], ["quant-anom", quantAnomaly?.onAlphaBuilt], ["quant-rank", quantRank?.onAlphaBuilt]]) });
+  const alpha = createAlphaService({ service, corporateActions, taSeries, afterBuild: chainAfterBuild([["radar", sectorRadar?.onAlphaBuilt], ["quant-risk", quantRisk?.onAlphaBuilt], ["quant-anom", quantAnomaly?.onAlphaBuilt], ["quant-rank", quantRank?.onAlphaBuilt], ["quant-anom2", quantAnom2?.onAlphaBuilt], ["quant-risk2", quantRisk2?.onAlphaBuilt]]) });
   // Cấu trúc thị trường đa khung (T4): SSI /ta-series + nến phút SSI; kho nến 1 giờ trên Railway Volume.
   const structure = createStructureService({ service, taSeries, corporateActions });
   // Cổng 0 v0.4 — Bộ Lọc phần 1 (job 15:50). Mặc định BẬT như main (#537); FEATURE_CONG0=0 là công tắc tắt khẩn (featureFlags.js).
@@ -374,7 +379,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, quantAnomaly, quantRank, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, quantAnomaly, quantRank, quantAnom2, quantRisk2, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 
