@@ -3,6 +3,7 @@
 // /api/cotuc/{annual-earnings-calendar, earnings-cycle-stats, earnings-cycle-paths} của Project A chỉ đọc lại đúng dòng đó và trả JSON.
 // Ở đây tái tạo đúng hợp đồng của 3 route (200 + body, hoặc 404 khi thiếu cột / thiếu quý) — CHỈ ĐỌC, không ghi, không tính lại:
 // công thức, dữ liệu và Timeline điểm mua (đọc cùng bảng) không đổi. Kiểm đối chiếu với Project A: oracle() bên dưới.
+import { legacyMarketApiBase } from "../legacyBase.js";
 export const SD_VERSION = "SD-v1 (2026-11-06)";
 export const SEASON_FIELDS = ["ticker", "calendar", "stats", "paths"];
 
@@ -31,7 +32,7 @@ export async function readSeasonItems(t) {
 }
 
 /** Chạy oracle nền, giữ kết quả gần nhất trong bộ nhớ. */
-export function createSeasonOracle({ base = (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""), fetchImpl = globalThis.fetch, log = console } = {}) {
+export function createSeasonOracle({ base = legacyMarketApiBase(process.env), fetchImpl = globalThis.fetch, log = console } = {}) {
   let last = null, running = false;
   async function run({ limit = null } = {}) {
     if (running) return { running: true };

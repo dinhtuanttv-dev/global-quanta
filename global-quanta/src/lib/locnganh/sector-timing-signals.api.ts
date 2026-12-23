@@ -3,10 +3,11 @@ import type { SectorTimingSignalsBulkV3 } from './types';
 import { fetchValidatedJson } from './http-json';
 import type { FetchJsonOptions } from './http-json';
 import { parseSectorTimingSignals } from './sector-timing-signals.schema';
+import { resolveProjectApiBase } from '../projectApiBase';
 
 export function defaultBaseUrl(): string {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  return (env?.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+  const env = (import.meta as unknown as { env?: Record<string, string | boolean | undefined> }).env ?? {};
+  return resolveProjectApiBase(env);
 }
 
 const join = (base: string, path: string) => `${base.replace(/\/+$/, '')}${path}`;

@@ -12,6 +12,7 @@
 // đối chiếu khớp từng dòng); Project A thành bản đối chiếu + dự phòng (mỗi lần lấy được thì so khớp, ghi số dòng lệch vào status).
 // Quy tắc độ mới: dữ liệu quyết định cũ hơn 1 phiên -> gắn "cũ"; cũ hơn BUY_TIMING_POLICY.maxAgeSessions phiên -> không hiện vùng mua.
 import { isTradingDay, vnDate } from "../calendar.js";
+import { legacyMarketApiBase } from "../legacyBase.js";
 
 export const BUY_TIMING_KV = "local:elite:buy-timeline";
 const MIN = 60_000;
@@ -70,7 +71,7 @@ export function validTimeline(doc) {
 }
 
 export function createBuyTimingService({
-  store, base = (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""),
+  store, base = legacyMarketApiBase(process.env),
   fetchImpl = fetch, now = Date.now, random = Math.random, policy = BUY_TIMING_POLICY, isTrading = tradingDay, log = console,
   /** B3: () => Promise<thân Timeline | null> — tính từ kho Cổ tức của Gateway (null = kho chưa có dữ liệu). */
   localTimeline = null,

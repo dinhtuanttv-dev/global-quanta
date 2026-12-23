@@ -1,11 +1,12 @@
 ﻿import mockData from '../mocks/mock-data.json';
 import { isMarketGatewayEnabled, marketUrl } from './marketDataClient';
+import { projectApiBase } from '../lib/projectApiBase';
 import type {
   WatchlistStock, AddableStock, RadarCoreNode, RadarRingNode,
   RadarDigest, ConcentrationRisk, NewsItem, VnIndexData, MacroTickerData, LiquidityData,
 } from '../types';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+const API_BASE = projectApiBase();
 const delay = (ms = 200) => new Promise((res) => setTimeout(res, ms));
 
 /** Calls the same-origin Express proxy; SSI credentials and access tokens stay on the server. */

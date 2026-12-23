@@ -5,6 +5,7 @@
 // VNDirect, earningsCalendar.publishDates) -> số phiên lệch. Chỉ chú thích, không đổi số.
 import { publishDates, quarterEnd } from "./earningsCalendar.js";
 import { readSeasonItems } from "./seasonStore.js";
+import { legacyMarketApiBase } from "../legacyBase.js";
 
 export const SB_VERSION = "SB-v1 (2026-11-06)";
 const PATHS = (t) => ({
@@ -40,7 +41,7 @@ export function auditEventDates(pathsByQ, rec, disclosures, sessionsOf = null) {
   return out;
 }
 
-export function createSeasonalityBundle({ base = (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""), fetchImpl = globalThis.fetch, now = Date.now, ttlMs = 30 * 60_000, max = 120, readLocal = readSeasonItems, log = console } = {}) {
+export function createSeasonalityBundle({ base = legacyMarketApiBase(process.env), fetchImpl = globalThis.fetch, now = Date.now, ttlMs = 30 * 60_000, max = 120, readLocal = readSeasonItems, log = console } = {}) {
   const memo = new Map(); // t -> { at, items }
   async function one(path) {
     try {

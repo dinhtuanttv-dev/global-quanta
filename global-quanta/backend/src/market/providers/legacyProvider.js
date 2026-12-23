@@ -1,6 +1,7 @@
 // Nguồn dự phòng: các API cũ của Project A (tuan-quant-scanner) và Yahoo Finance.
 // Gọi phía server nên không còn bị CORS như khi trình duyệt gọi thẳng Yahoo.
 
+import { legacyMarketApiBase } from "../legacyBase.js";
 import { UnsupportedError } from "../errors.js";
 import { canonicalSymbol, isIndexSymbol, normalizeBars, normalizeQuote, normalizeSecurity } from "../normalizer.js";
 import { daysBetween, fetchJson, mapLimit } from "../util.js";
@@ -9,7 +10,7 @@ import { vnDate } from "../calendar.js";
 const YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart";
 
 function base() {
-  return (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, "");
+  return legacyMarketApiBase(process.env);
 }
 
 function headers() {

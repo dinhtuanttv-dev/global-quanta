@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { isMarketGatewayEnabled, marketUrl } from "../services/marketDataClient";
 import { DIVIDEND_STOCKS } from "../lib/quant-cotuc";
+import { projectApiBase } from "../lib/projectApiBase";
 
 // PHUONG AN C: RS (Relative Strength) 3 thang = % thay doi gia cua ma so voi
 // % thay doi cua VN-Index trong cung ky. Du lieu gia lay tu route
@@ -20,7 +21,7 @@ import { DIVIDEND_STOCKS } from "../lib/quant-cotuc";
 //    duoc gi ca. Neu vao production thay RS luon "-" cho moi ma, day la
 //    nghi pham dau tien can kiem tra.
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_BASE = projectApiBase();
 const BENCHMARK_TICKER = "VNINDEX"; // TODO xac nhan dung ky hieu that
 
 interface OhlcvBar {

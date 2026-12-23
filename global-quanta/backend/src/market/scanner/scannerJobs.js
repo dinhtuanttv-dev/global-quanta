@@ -5,6 +5,7 @@
 //   refreshFundamentals Thứ Bảy          — BCTC VCI lưu đệm (mã quá 7 ngày)
 //   backfillMarketDaily (admin / 02:00) — nạp lịch sử, chạy tiếp được nếu bị ngắt
 
+import { legacyMarketApiBase } from "../legacyBase.js";
 import { fetchMarketDay } from "./marketDaily.js";
 import { fetchVndirectMarketDay } from "../providers/vndirectClose.js";
 import {
@@ -37,7 +38,7 @@ export const KV = {
   context: "scanner:context",
 };
 
-const projectABase = () => (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, "");
+const projectABase = () => legacyMarketApiBase(process.env);
 const ADJ_EPSILON = 0.0005;
 const HISTORY_SESSIONS = 260; // ~1 năm như bản gốc (Yahoo "1y"), đủ MA200 + RS 64 phiên
 const FA_QUARTERS = 20; // 5 năm: Siêu Quét dùng 6 quý gần nhất, CAN SLIM (A) cần 12 quý

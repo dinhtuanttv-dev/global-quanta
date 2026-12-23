@@ -7,6 +7,7 @@
 // MARKET_QMS_JOBS_LOCAL=false -> quay về gọi HTTP Project A như cũ (phương án lùi, không cần build lại).
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
+import { legacyMarketApiBase } from "../legacyBase.js";
 
 export const QMS_JOBS_BUNDLE = fileURLToPath(new URL("../vendor/qmsJobs.mjs", import.meta.url));
 const WORKER = new URL("./qmsJobWorker.mjs", import.meta.url);
@@ -15,7 +16,7 @@ export function qmsJobsConfig(env = process.env) {
   const num = (k, d) => (Number(env[k]) > 0 ? Number(env[k]) : d);
   return {
     local: String(env.MARKET_QMS_JOBS_LOCAL ?? "true").toLowerCase() !== "false",
-    base: (env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, ""),
+    base: legacyMarketApiBase(env),
     // Job đọc giá / ghi kho qua HTTP của chính Gateway -> vòng lại nội bộ (không ra Internet).
     selfUrl: (env.MARKET_QMS_JOBS_SELF_URL || `http://127.0.0.1:${env.PORT || 4000}`).replace(/\/+$/, ""),
     secret: env.PROJECT_A_CRON_SECRET || "",

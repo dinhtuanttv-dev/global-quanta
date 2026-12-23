@@ -3,8 +3,9 @@
 // có khoá cho mô hình được chọn -> gọi Project A ({VITE_API_BASE_URL}) như cũ trong giai đoạn chuyển tiếp. Cùng hợp đồng SSE ở cả hai nơi.
 import { getAccessToken } from "./api";
 import { getMarketGateway } from "../config/marketGateway";
+import { projectApiBase } from "../lib/projectApiBase";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_BASE = projectApiBase();
 
 /** Mô hình trả lời (Z2): Claude (mặc định) hoặc Gemini — cùng bộ công cụ & kiểm tra con số. */
 export type ChatProvider = "claude" | "gemini";

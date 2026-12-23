@@ -1,4 +1,4 @@
-// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), 18 route (cron/ghi, chạy trong worker). Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).
+// FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: backend/qms-src (quant-macro-scanner 484bf38), 19 route (cron/ghi, chạy trong worker). Tạo lại: node backend/scripts/bundle-qms-routes.mjs (từ global-quanta).
 import { createRequire as __qmsCreateRequire } from "node:module"; const require = __qmsCreateRequire(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -2103,7 +2103,7 @@ ${log3.fields?.reason}`;
     function ceil(x2) {
       return finalise(x2 = new this(x2), x2.e + 1, 2);
     }
-    function clamp(x2, min2, max2) {
+    function clamp3(x2, min2, max2) {
       return new this(x2).clamp(min2, max2);
     }
     function config(obj) {
@@ -2274,7 +2274,7 @@ ${log3.fields?.reason}`;
       Decimal22.atan2 = atan2;
       Decimal22.cbrt = cbrt;
       Decimal22.ceil = ceil;
-      Decimal22.clamp = clamp;
+      Decimal22.clamp = clamp3;
       Decimal22.cos = cos;
       Decimal22.cosh = cosh;
       Decimal22.div = div;
@@ -67715,338 +67715,6 @@ function after() {
   throw new Error("after() kh\xF4ng c\xF3 ngo\xE0i Next.js");
 }
 
-// backend/qms-src/lib/market-data/vci-listing-adapter.ts
-var TRADING_URL = "https://trading.vietcap.com.vn/api";
-async function fetchSymbolsByGroup(group) {
-  try {
-    const url = `${TRADING_URL}/price/symbols/getByGroup?group=${group}`;
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        Accept: "application/json"
-      },
-      cache: "no-store"
-    });
-    if (!res.ok) {
-      return { success: false, data: null, error: `VCI tra ve HTTP ${res.status} cho nhom ${group}` };
-    }
-    const json2 = await res.json();
-    const symbols = Array.isArray(json2) ? json2.map((item) => typeof item === "string" ? item : item?.symbol).filter((s2) => !!s2) : [];
-    if (symbols.length === 0) {
-      return { success: false, data: null, error: `Khong parse duoc danh sach ma tu response VCI (nhom ${group})` };
-    }
-    return { success: true, data: symbols };
-  } catch (err) {
-    return { success: false, data: null, error: err instanceof Error ? err.message : String(err) };
-  }
-}
-async function fetchVN30VN100Universe() {
-  const [vn30, vn100] = await Promise.all([fetchSymbolsByGroup("VN30"), fetchSymbolsByGroup("VN100")]);
-  if (!vn30.success && !vn100.success) {
-    return { success: false, data: null, error: `Ca VN30 va VN100 deu loi: ${vn30.error} | ${vn100.error}` };
-  }
-  const merged = /* @__PURE__ */ new Set();
-  vn30.data?.forEach((s2) => merged.add(s2));
-  vn100.data?.forEach((s2) => merged.add(s2));
-  return { success: true, data: Array.from(merged) };
-}
-
-// backend/qms-src/lib/cotuc/vndirect-finfo-adapter.ts
-var BASE = "https://api-finfo.vndirect.com.vn/v4";
-var UA = "Mozilla/5.0 (compatible; GlobalQuanta/1.0)";
-async function getJson(url, fetchImpl, timeoutMs = 15e3) {
-  const res = await fetchImpl(url, { headers: { "user-agent": UA, accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-  if (!res.ok) throw new Error(`VNDirect HTTP ${res.status}`);
-  return res.json();
-}
-function vndEventsToVciShape(rows) {
-  const day = (s2) => s2 && /^\d{4}-\d{2}-\d{2}/.test(s2) ? s2.slice(0, 10) : null;
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const e2 of rows) {
-    if (e2.locale && e2.locale !== "VN") continue;
-    const eff = day(e2.effectiveDate);
-    if (!eff) continue;
-    const key = `${e2.type}:${eff}:${e2.dividend ?? ""}:${e2.ratio ?? ""}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const base = { publicDate: day(e2.disclosureDate), recordDate: null, listingDate: null, source: "VNDIRECT" };
-    if (e2.type === "DIVIDEND" && typeof e2.dividend === "number" && e2.dividend > 0) {
-      out.push({
-        ...base,
-        eventCode: "DIV",
-        exrightDate: eff,
-        issueDate: null,
-        payoutDate: day(e2.actualDate),
-        eventTitleVi: e2.note || `C\u1ED5 t\u1EE9c b\u1EB1ng ti\u1EC1n ${e2.dividend.toLocaleString("vi-VN")} \u0111/cp`,
-        valuePerShare: e2.dividend,
-        exerciseRatio: null
-      });
-    } else if ((e2.type === "STOCKDIV" || e2.type === "KINDDIV") && typeof e2.ratio === "number" && e2.ratio > 0) {
-      const title = e2.type === "STOCKDIV" ? "C\u1ED5 t\u1EE9c b\u1EB1ng c\u1ED5 phi\u1EBFu" : "C\u1ED5 phi\u1EBFu th\u01B0\u1EDFng";
-      out.push({
-        ...base,
-        eventCode: "ISS",
-        exrightDate: eff,
-        issueDate: null,
-        payoutDate: null,
-        eventTitleVi: `${title}${e2.note ? ` \u2014 ${e2.note}` : ""}`,
-        valuePerShare: null,
-        exerciseRatio: e2.ratio / 100
-      });
-    } else if (e2.type === "MEETING") {
-      out.push({
-        ...base,
-        eventCode: "AGME",
-        exrightDate: null,
-        issueDate: eff,
-        payoutDate: null,
-        eventTitleVi: e2.note || e2.typeDesc || "H\u1ECDp \u0110H\u0110C\u0110",
-        valuePerShare: null,
-        exerciseRatio: null
-      });
-    }
-  }
-  return out;
-}
-async function fetchVndEventsVciShape(ticker, from, to, { fetchImpl = fetch } = {}) {
-  try {
-    const q = `code:${encodeURIComponent(ticker)}~locale:VN~group:investorRight~type:DIVIDEND,STOCKDIV,KINDDIV,MEETING~effectiveDate:gte:${from}~effectiveDate:lte:${to}`;
-    const json2 = await getJson(`${BASE}/events?q=${q}&sort=effectiveDate:desc&size=300`, fetchImpl);
-    return { ok: true, events: vndEventsToVciShape(json2.data ?? []) };
-  } catch (e2) {
-    return { ok: false, error: e2 instanceof Error ? e2.message : String(e2) };
-  }
-}
-async function fetchVndEventsVciShapeBulk(tickers, from, to, { fetchImpl = fetch } = {}) {
-  const byTicker = new Map(tickers.map((t2) => [t2, []]));
-  try {
-    for (let i2 = 0; i2 < tickers.length; i2 += 100) {
-      const codes = tickers.slice(i2, i2 + 100).map(encodeURIComponent).join(",");
-      const q = `code:${codes}~locale:VN~group:investorRight~type:DIVIDEND,STOCKDIV,KINDDIV,MEETING~effectiveDate:gte:${from}~effectiveDate:lte:${to}`;
-      const json2 = await getJson(`${BASE}/events?q=${q}&sort=effectiveDate:desc&size=10000`, fetchImpl, 3e4);
-      const rows = json2.data ?? [];
-      const grouped = /* @__PURE__ */ new Map();
-      for (const r2 of rows) {
-        const c = r2.code?.toUpperCase();
-        if (c && byTicker.has(c)) grouped.set(c, [...grouped.get(c) ?? [], r2]);
-      }
-      for (const [c, list] of grouped) byTicker.set(c, vndEventsToVciShape(list));
-    }
-    return { ok: true, byTicker };
-  } catch (e2) {
-    return { ok: false, error: e2 instanceof Error ? e2.message : String(e2) };
-  }
-}
-
-// backend/qms-src/lib/cotuc/vci-events-adapter.ts
-var IQ_BASE_URL = "https://iq.vietcap.com.vn/api/iq-insight-service";
-function toDateOnly(value) {
-  if (!value || typeof value !== "string") return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString().slice(0, 10);
-}
-function sortEventsByRelevance(events) {
-  const todayStr = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-  const upcoming = events.filter((e2) => e2.exerciseDate !== null && e2.exerciseDate >= todayStr).sort((a, b) => a.exerciseDate.localeCompare(b.exerciseDate));
-  const past = events.filter((e2) => e2.exerciseDate !== null && e2.exerciseDate < todayStr).sort((a, b) => b.exerciseDate.localeCompare(a.exerciseDate));
-  const noDate = events.filter((e2) => e2.exerciseDate === null);
-  return [...upcoming, ...past, ...noDate];
-}
-function toResult(ticker, rawEvents, source) {
-  const events = rawEvents.map((e2) => ({
-    eventCode: e2.eventCode ?? "",
-    publicDate: toDateOnly(e2.publicDate),
-    exerciseDate: toDateOnly(e2.exrightDate ?? e2.issueDate ?? null),
-    eventTitle: e2.eventTitleVi ?? e2.eventTitleEn ?? null,
-    ratio: e2.exerciseRatio !== void 0 && e2.exerciseRatio !== null ? String(e2.exerciseRatio) : null,
-    settlementDate: toDateOnly(e2.payoutDate ?? e2.listingDate ?? null)
-  }));
-  return {
-    ticker,
-    available: true,
-    source,
-    exDividendEvents: sortEventsByRelevance(events.filter((e2) => e2.eventCode === "DIV")),
-    agmEvents: sortEventsByRelevance(events.filter((e2) => ["AGME", "AGMR", "EGME"].includes(e2.eventCode))),
-    rawEvents
-  };
-}
-async function fetchDividendEvents(ticker, monthsBack = 60, monthsForward = 6) {
-  const now = /* @__PURE__ */ new Date();
-  const fromD = new Date(now);
-  fromD.setMonth(fromD.getMonth() - monthsBack);
-  const toD = new Date(now);
-  toD.setMonth(toD.getMonth() + monthsForward);
-  const vnd = await fetchVndEventsVciShape(ticker, fromD.toISOString().slice(0, 10), toD.toISOString().slice(0, 10));
-  if (vnd.ok) return toResult(ticker, vnd.events, "VNDIRECT");
-  const vci = await fetchDividendEventsVci(ticker, monthsBack, monthsForward);
-  return vci.available ? vci : { ...vci, error: `VNDirect: ${vnd.error}; ${vci.error ?? ""}` };
-}
-async function fetchDividendEventsVci(ticker, monthsBack, monthsForward) {
-  try {
-    const now = /* @__PURE__ */ new Date();
-    const from = new Date(now);
-    from.setMonth(from.getMonth() - monthsBack);
-    const to = new Date(now);
-    to.setMonth(to.getMonth() + monthsForward);
-    const fromStr = from.toISOString().slice(0, 10).replace(/-/g, "");
-    const toStr = to.toISOString().slice(0, 10).replace(/-/g, "");
-    const url = `${IQ_BASE_URL}/v1/events?ticker=${ticker}&fromDate=${fromStr}&toDate=${toStr}&eventCode=DIV,ISS,AGME,AGMR,EGME&page=0&size=100`;
-    const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
-      cache: "no-store"
-    });
-    if (!res.ok) {
-      return { ticker, available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: `VCI HTTP ${res.status}` };
-    }
-    const json2 = await res.json();
-    if (json2?.successful !== true) {
-      const reason = json2?.exception ?? json2?.msg ?? "Kh\xF4ng r\xF5 nguy\xEAn nh\xE2n";
-      return { ticker, available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: `VCI b\xE1o l\u1ED7i: ${String(reason).slice(0, 150)}` };
-    }
-    const rawEvents = json2?.data?.content ?? (Array.isArray(json2?.data) ? json2.data : []);
-    return toResult(ticker, rawEvents, "VCI");
-  } catch (err) {
-    return { ticker, available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: err instanceof Error ? err.message : String(err) };
-  }
-}
-async function fetchDividendEventsBatch(tickers, concurrency = 8) {
-  const now = /* @__PURE__ */ new Date();
-  const fromD = new Date(now);
-  fromD.setMonth(fromD.getMonth() - 60);
-  const toD = new Date(now);
-  toD.setMonth(toD.getMonth() + 6);
-  const bulk = await fetchVndEventsVciShapeBulk(tickers, fromD.toISOString().slice(0, 10), toD.toISOString().slice(0, 10));
-  if (bulk.ok) return tickers.map((t2) => toResult(t2, bulk.byTicker.get(t2) ?? [], "VNDIRECT"));
-  const results = new Array(tickers.length);
-  let next2 = 0;
-  await Promise.all(Array.from({ length: Math.min(concurrency, tickers.length) }, async () => {
-    while (next2 < tickers.length) {
-      const i2 = next2++;
-      try {
-        results[i2] = { status: "fulfilled", value: await fetchDividendEvents(tickers[i2]) };
-      } catch (reason) {
-        results[i2] = { status: "rejected", reason };
-      }
-    }
-  }));
-  return results.map(
-    (r2, i2) => r2.status === "fulfilled" ? r2.value : { ticker: tickers[i2], available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: "Promise rejected" }
-  );
-}
-
-// backend/qms-src/lib/cotuc/dividend-lifecycle.ts
-function classifyIssEvent(eventTitleVi) {
-  const t2 = eventTitleVi.toLowerCase();
-  if (t2.includes("c\u1ED5 t\u1EE9c b\u1EB1ng c\u1ED5 phi\u1EBFu")) return "STOCK_DIVIDEND";
-  if (t2.includes("cbcnv")) return "ESOP";
-  if (t2.includes("c\u1ED5 phi\u1EBFu th\u01B0\u1EDFng")) return "BONUS_ISSUE";
-  return "BONUS_ISSUE";
-}
-function buildLifecycleEvents(ticker, rawEvents) {
-  const agmEvents = rawEvents.filter((e2) => ["AGME", "AGMR", "EGME"].includes(e2.eventCode));
-  function findNearestAgmBefore(publicDate) {
-    if (!publicDate) return null;
-    const targetTime = new Date(publicDate).getTime();
-    const SIX_MONTHS_MS = 183 * 24 * 60 * 60 * 1e3;
-    let best = null;
-    for (const agm of agmEvents) {
-      const agmDateStr = agm.issueDate ?? agm.exrightDate ?? null;
-      if (!agmDateStr) continue;
-      const agmTime = new Date(agmDateStr).getTime();
-      const diff = targetTime - agmTime;
-      if (diff >= 0 && diff <= SIX_MONTHS_MS) {
-        if (!best || diff < best.diff) best = { date: agmDateStr, diff };
-      }
-    }
-    return best?.date ?? null;
-  }
-  const divAndIssEvents = rawEvents.filter((e2) => e2.eventCode === "DIV" || e2.eventCode === "ISS");
-  return divAndIssEvents.map((e2) => {
-    const eventType = e2.eventCode === "DIV" ? "CASH" : classifyIssEvent(e2.eventTitleVi ?? "");
-    const publicDate = e2.publicDate ?? null;
-    const settlementDate = e2.payoutDate ?? e2.listingDate ?? null;
-    return {
-      ticker,
-      eventType,
-      eventTitleVi: e2.eventTitleVi ?? "",
-      publicDate,
-      agmDate: findNearestAgmBefore(publicDate),
-      exrightDate: e2.exrightDate ?? null,
-      recordDate: e2.recordDate ?? null,
-      settlementDate,
-      valuePerShare: eventType === "CASH" ? e2.valuePerShare ?? null : null,
-      exerciseRatio: eventType !== "CASH" ? e2.exerciseRatio ?? null : null
-    };
-  });
-}
-
-// backend/qms-src/lib/quant-data.ts
-var stockUniverse = [
-  { ticker: "FPT", sector: "Cong nghe", epsGrowth: 24.5, faScore: 92 },
-  { ticker: "PVS", sector: "Dau khi", epsGrowth: 18.2, faScore: 86 },
-  { ticker: "TCB", sector: "Ngan hang", epsGrowth: 15.8, faScore: 84 },
-  { ticker: "HAH", sector: "Van tai bien", epsGrowth: 32.1, faScore: 88 },
-  { ticker: "DGC", sector: "Hoa chat", epsGrowth: 21.4, faScore: 85 },
-  { ticker: "GVR", sector: "Cao su", epsGrowth: 19.6, faScore: 83 },
-  { ticker: "MWG", sector: "Ban le", epsGrowth: 28.3, faScore: 81 },
-  { ticker: "STB", sector: "Ngan hang", epsGrowth: 14.2, faScore: 79 },
-  { ticker: "NLG", sector: "Bat dong san", epsGrowth: 12.5, faScore: 78 },
-  { ticker: "HPG", sector: "Thep", epsGrowth: 16.8, faScore: 77 },
-  { ticker: "VCB", sector: "Ngan hang", epsGrowth: 13.1, faScore: 82 },
-  { ticker: "VHM", sector: "Bat dong san", epsGrowth: 9.4, faScore: 70 },
-  { ticker: "VIC", sector: "Bat dong san", epsGrowth: 7.2, faScore: 65 },
-  { ticker: "MBB", sector: "Ngan hang", epsGrowth: 17.5, faScore: 80 },
-  { ticker: "ACB", sector: "Ngan hang", epsGrowth: 14.9, faScore: 76 },
-  { ticker: "CTG", sector: "Ngan hang", epsGrowth: 11.3, faScore: 71 },
-  { ticker: "VPB", sector: "Ngan hang", epsGrowth: 10.7, faScore: 68 },
-  { ticker: "SSI", sector: "Chung khoan", epsGrowth: 26.4, faScore: 79 },
-  { ticker: "HCM", sector: "Chung khoan", epsGrowth: 22.1, faScore: 75 },
-  { ticker: "VND", sector: "Chung khoan", epsGrowth: 20.8, faScore: 73 },
-  { ticker: "PVD", sector: "Dau khi", epsGrowth: 16.5, faScore: 74 },
-  { ticker: "GAS", sector: "Dau khi", epsGrowth: 8.9, faScore: 66 },
-  { ticker: "PLX", sector: "Dau khi", epsGrowth: 6.4, faScore: 60 },
-  { ticker: "PHR", sector: "Cao su", epsGrowth: 15.3, faScore: 72 },
-  { ticker: "DPR", sector: "Cao su", epsGrowth: 13.8, faScore: 69 },
-  { ticker: "HSG", sector: "Thep", epsGrowth: 12.1, faScore: 67 },
-  { ticker: "NKG", sector: "Thep", epsGrowth: 10.5, faScore: 64 },
-  { ticker: "GMD", sector: "Van tai bien", epsGrowth: 18.9, faScore: 77 },
-  { ticker: "VOS", sector: "Van tai bien", epsGrowth: 25.6, faScore: 70 },
-  { ticker: "PVT", sector: "Van tai bien", epsGrowth: 14.7, faScore: 71 },
-  { ticker: "KDH", sector: "Bat dong san", epsGrowth: 8.1, faScore: 62 },
-  { ticker: "DXG", sector: "Bat dong san", epsGrowth: 5.4, faScore: 55 },
-  { ticker: "PDR", sector: "Bat dong san", epsGrowth: 4.2, faScore: 50 },
-  { ticker: "DPM", sector: "Phan bon/Hoa chat", epsGrowth: -3.5, faScore: 48 },
-  { ticker: "DCM", sector: "Phan bon/Hoa chat", epsGrowth: -1.8, faScore: 52 },
-  { ticker: "VRE", sector: "Ban le", epsGrowth: 9.7, faScore: 63 },
-  { ticker: "PNJ", sector: "Ban le", epsGrowth: 17.2, faScore: 76 },
-  { ticker: "FRT", sector: "Ban le", epsGrowth: 22.9, faScore: 73 },
-  { ticker: "REE", sector: "Nang luong/Dien", epsGrowth: 11.6, faScore: 68 },
-  { ticker: "POW", sector: "Nang luong/Dien", epsGrowth: 6.8, faScore: 58 },
-  { ticker: "NT2", sector: "Nang luong/Dien", epsGrowth: 5.1, faScore: 54 },
-  { ticker: "VSH", sector: "Nang luong/Dien", epsGrowth: 13.4, faScore: 65 },
-  { ticker: "VJC", sector: "Hang khong", epsGrowth: 19.3, faScore: 71 },
-  { ticker: "HVN", sector: "Hang khong", epsGrowth: -8.2, faScore: 40 },
-  { ticker: "GEX", sector: "Khu cong nghiep", epsGrowth: 16.1, faScore: 70 },
-  { ticker: "KBC", sector: "Khu cong nghiep", epsGrowth: 14.5, faScore: 72 },
-  { ticker: "IDC", sector: "Khu cong nghiep", epsGrowth: 12.8, faScore: 69 },
-  { ticker: "SZC", sector: "Khu cong nghiep", epsGrowth: 10.2, faScore: 64 },
-  { ticker: "BCM", sector: "Khu cong nghiep", epsGrowth: 8.6, faScore: 61 },
-  { ticker: "TNG", sector: "Det may", epsGrowth: 23.7, faScore: 74 },
-  { ticker: "MSH", sector: "Det may", epsGrowth: 18.4, faScore: 70 },
-  { ticker: "STK", sector: "Det may", epsGrowth: 9.9, faScore: 59 },
-  { ticker: "VHC", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 20.6, faScore: 75 },
-  { ticker: "ANV", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 15.9, faScore: 68 },
-  { ticker: "FMC", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 13.2, faScore: 66 },
-  { ticker: "IMP", sector: "Duoc pham", epsGrowth: 11.1, faScore: 63 },
-  { ticker: "DHG", sector: "Duoc pham", epsGrowth: 7.5, faScore: 57 },
-  { ticker: "DBC", sector: "Nong nghiep", epsGrowth: 26.8, faScore: 72 },
-  { ticker: "HNG", sector: "Nong nghiep", epsGrowth: -12.4, faScore: 35 },
-  { ticker: "BMP", sector: "Vat lieu xay dung", epsGrowth: 14.3, faScore: 67 },
-  { ticker: "HT1", sector: "Vat lieu xay dung", epsGrowth: 3.8, faScore: 48 }
-];
-
 // backend/qms-src/lib/prisma.ts
 var import_client2 = __toESM(require_client2());
 
@@ -74721,227 +74389,14 @@ var queryCache = createQueryCache({ kv: kvFromEnv(), dmmf: import_client2.Prisma
 var prisma = basePrisma.$extends(queryCacheExtension(queryCache));
 globalForPrisma.prisma = basePrisma;
 
-// backend/qms-src/app/api/cron/dividend-universe-scan/route.ts
-var sectorMap = new Map(stockUniverse.map((s2) => [s2.ticker, s2.sector]));
-var RELEVANCE_WINDOW_DAYS = 180;
-async function GET() {
-  try {
-    const universeResult = await fetchVN30VN100Universe();
-    const tickers = universeResult.success && universeResult.data ? universeResult.data : stockUniverse.map((s2) => s2.ticker);
-    const eventsResults = await fetchDividendEventsBatch(tickers);
-    const now = Date.now();
-    const windowMs = RELEVANCE_WINDOW_DAYS * 24 * 60 * 60 * 1e3;
-    const relevantEntries = [];
-    for (const r2 of eventsResults) {
-      if (!r2.available) continue;
-      const lifecycle = buildLifecycleEvents(r2.ticker, r2.rawEvents);
-      if (lifecycle.length === 0) continue;
-      const withDate = lifecycle.filter((e2) => e2.exrightDate !== null);
-      if (withDate.length === 0) continue;
-      const sorted = [...withDate].sort((a, b) => {
-        const ta = new Date(a.exrightDate).getTime();
-        const tb = new Date(b.exrightDate).getTime();
-        const da = Math.abs(ta - now), db = Math.abs(tb - now);
-        const aFuture = ta >= now, bFuture = tb >= now;
-        if (aFuture !== bFuture) return aFuture ? -1 : 1;
-        return da - db;
-      });
-      const latestEvent = sorted[0];
-      const eventTime = new Date(latestEvent.exrightDate).getTime();
-      if (Math.abs(eventTime - now) > windowMs) continue;
-      relevantEntries.push({ ticker: r2.ticker, sector: sectorMap.get(r2.ticker) ?? "Khac", latestEvent });
-    }
-    for (const entry of relevantEntries) {
-      const e2 = entry.latestEvent;
-      await prisma.dividendUniverseEntry.upsert({
-        where: { ticker: entry.ticker },
-        create: {
-          ticker: entry.ticker,
-          sector: entry.sector,
-          latestEventType: e2.eventType,
-          latestEventTitle: e2.eventTitleVi,
-          publicDate: e2.publicDate ? new Date(e2.publicDate) : null,
-          agmDate: e2.agmDate ? new Date(e2.agmDate) : null,
-          exrightDate: e2.exrightDate ? new Date(e2.exrightDate) : null,
-          recordDate: e2.recordDate ? new Date(e2.recordDate) : null,
-          settlementDate: e2.settlementDate ? new Date(e2.settlementDate) : null,
-          valuePerShare: e2.valuePerShare,
-          exerciseRatio: e2.exerciseRatio
-        },
-        update: {
-          sector: entry.sector,
-          latestEventType: e2.eventType,
-          latestEventTitle: e2.eventTitleVi,
-          publicDate: e2.publicDate ? new Date(e2.publicDate) : null,
-          agmDate: e2.agmDate ? new Date(e2.agmDate) : null,
-          exrightDate: e2.exrightDate ? new Date(e2.exrightDate) : null,
-          recordDate: e2.recordDate ? new Date(e2.recordDate) : null,
-          settlementDate: e2.settlementDate ? new Date(e2.settlementDate) : null,
-          valuePerShare: e2.valuePerShare,
-          exerciseRatio: e2.exerciseRatio
-        }
-      });
-    }
-    const relevantTickers = relevantEntries.map((e2) => e2.ticker);
-    const relevantSet = new Set(relevantTickers);
-    const scannedOk = eventsResults.filter((r2) => r2.available).map((r2) => r2.ticker);
-    const stale = scannedOk.filter((t2) => !relevantSet.has(t2));
-    const failedTickers = eventsResults.filter((r2) => !r2.available).map((r2) => r2.ticker);
-    let removed = 0;
-    if (stale.length > 0) {
-      removed = (await prisma.dividendUniverseEntry.deleteMany({ where: { ticker: { in: stale } } })).count;
-    }
-    return NextResponse.json({
-      scannedAt: (/* @__PURE__ */ new Date()).toISOString(),
-      totalUniverse: tickers.length,
-      relevantCount: relevantEntries.length,
-      scannedOk: scannedOk.length,
-      failedCount: failedTickers.length,
-      failedTickers: failedTickers.slice(0, 30),
-      removed,
-      relevantTickers
-    });
-  } catch (err) {
-    console.error("[cron/dividend-universe-scan] L\u1ED7i:", err);
-    return NextResponse.json({ error: "Kh\xF4ng th\u1EC3 qu\xE9t universe l\xFAc n\xE0y." }, { status: 500 });
-  }
-}
-
-// backend/qms-src/app/api/cron/dividend-events-scan/route.ts
+// backend/qms-src/app/api/cron/sieu-quet-scan/route.ts
 init_quant_cotuc();
-
-// backend/qms-src/lib/cotuc/cotuc-universe.ts
-init_quant_cotuc();
-
-// backend/qms-src/lib/market-data/ssi-gateway-adapter.ts
-var MARKET_GATEWAY_URL = (process.env.MARKET_GATEWAY_URL || "https://gateway-production-1da0.up.railway.app").replace(/\/+$/, "");
-
-// backend/qms-src/lib/cotuc/cotuc-universe.ts
-function buildCotucUniverse(rows) {
-  const core = new Map(DIVIDEND_STOCKS.map((s2) => [s2.ticker, s2]));
-  const byTicker = /* @__PURE__ */ new Map();
-  for (const r2 of rows) {
-    const t2 = r2.ticker?.trim().toUpperCase();
-    if (t2 && /^[A-Z0-9]{3,10}$/.test(t2) && !byTicker.has(t2)) byTicker.set(t2, r2);
-  }
-  const mk = (t2, r2) => ({
-    ticker: t2,
-    exchange: r2?.exchange ?? null,
-    sector: core.get(t2)?.sector ?? r2?.industry ?? r2?.sector ?? null,
-    sectorGroup: r2?.sectorGroup ?? null,
-    name: r2?.name ?? core.get(t2)?.name ?? null,
-    avgValue20: r2?.avgValue20 ?? null,
-    core: core.has(t2)
-  });
-  const head = DIVIDEND_STOCKS.map((s2) => mk(s2.ticker, byTicker.get(s2.ticker)));
-  const tail = [...byTicker.entries()].filter(([t2]) => !core.has(t2)).sort((a, b) => (b[1].avgValue20 ?? 0) - (a[1].avgValue20 ?? 0) || a[0].localeCompare(b[0])).map(([t2, r2]) => mk(t2, r2));
-  return [...head, ...tail];
-}
-var cache = null;
-var TTL_MS = 30 * 6e4;
-async function getCotucUniverse({ fetchImpl = fetch, force = false } = {}) {
-  if (!force && cache && Date.now() - cache.at < TTL_MS) return cache.value;
-  try {
-    const res = await fetchImpl(`${MARKET_GATEWAY_URL}/api/market/scanner/universe`, { cache: "no-store", signal: AbortSignal.timeout(15e3) });
-    if (!res.ok) throw new Error(`Gateway HTTP ${res.status}`);
-    const body = await res.json();
-    const rows = Array.isArray(body.tickers) ? body.tickers : [];
-    if (rows.length < 20) throw new Error(`Gateway tr\u1EA3 ${rows.length} m\xE3`);
-    const value = { tickers: buildCotucUniverse(rows), source: "GATEWAY", builtAt: body.builtAt ?? null };
-    cache = { at: Date.now(), value };
-    return value;
-  } catch (e2) {
-    const value = { tickers: buildCotucUniverse([]), source: "FALLBACK_17", builtAt: null, error: e2 instanceof Error ? e2.message : String(e2) };
-    return cache?.value ?? value;
-  }
-}
-
-// backend/qms-src/app/api/cron/dividend-events-scan/route.ts
-function pickMostRelevantEvent(events) {
-  const withDate = events.filter((e2) => e2.exrightDate !== null);
-  if (withDate.length === 0) return null;
-  const now = Date.now();
-  const sorted = [...withDate].sort((a, b) => {
-    const ta = new Date(a.exrightDate).getTime();
-    const tb = new Date(b.exrightDate).getTime();
-    const aFuture = ta >= now, bFuture = tb >= now;
-    if (aFuture !== bFuture) return aFuture ? -1 : 1;
-    return Math.abs(ta - now) - Math.abs(tb - now);
-  });
-  return sorted[0];
-}
-async function GET2() {
-  try {
-    const coreTickers = DIVIDEND_STOCKS.map((s2) => s2.ticker);
-    const universeRows = await prisma.dividendUniverseEntry.findMany({ select: { ticker: true } });
-    const universeTickers = universeRows.map((r2) => r2.ticker);
-    const scanUniverse = (await getCotucUniverse()).tickers.map((t2) => t2.ticker);
-    const allTickers = Array.from(/* @__PURE__ */ new Set([...coreTickers, ...scanUniverse, ...universeTickers]));
-    const results = await fetchDividendEventsBatch(allTickers);
-    const now = /* @__PURE__ */ new Date();
-    let successCount = 0;
-    let failCount = 0;
-    let noEventCount = 0;
-    for (const r2 of results) {
-      if (!r2.available) {
-        failCount++;
-        await prisma.dividendEventCache.upsert({
-          where: { ticker: r2.ticker },
-          create: { ticker: r2.ticker, lastAttemptAt: now, lastError: r2.error ?? "Kh\xF4ng r\xF5 nguy\xEAn nh\xE2n" },
-          update: { lastAttemptAt: now, lastError: r2.error ?? "Kh\xF4ng r\xF5 nguy\xEAn nh\xE2n" }
-        });
-        continue;
-      }
-      const lifecycle = buildLifecycleEvents(r2.ticker, r2.rawEvents);
-      const latest = pickMostRelevantEvent(lifecycle);
-      if (!latest) {
-        noEventCount++;
-        await prisma.dividendEventCache.upsert({
-          where: { ticker: r2.ticker },
-          create: { ticker: r2.ticker, lastSuccessAt: now, lastAttemptAt: now, lastError: null },
-          update: { lastSuccessAt: now, lastAttemptAt: now, lastError: null }
-        });
-        continue;
-      }
-      successCount++;
-      const data2 = {
-        latestEventType: latest.eventType,
-        latestEventTitle: latest.eventTitleVi,
-        publicDate: latest.publicDate ? new Date(latest.publicDate) : null,
-        agmDate: latest.agmDate ? new Date(latest.agmDate) : null,
-        exrightDate: latest.exrightDate ? new Date(latest.exrightDate) : null,
-        recordDate: latest.recordDate ? new Date(latest.recordDate) : null,
-        settlementDate: latest.settlementDate ? new Date(latest.settlementDate) : null,
-        valuePerShare: latest.valuePerShare,
-        exerciseRatio: latest.exerciseRatio,
-        lastSuccessAt: now,
-        lastAttemptAt: now,
-        lastError: null
-      };
-      await prisma.dividendEventCache.upsert({
-        where: { ticker: r2.ticker },
-        create: { ticker: r2.ticker, ...data2 },
-        update: data2
-      });
-    }
-    return NextResponse.json({
-      scannedAt: now.toISOString(),
-      totalTickers: allTickers.length,
-      successCount,
-      noEventCount,
-      failCount
-    });
-  } catch (err) {
-    console.error("[cron/dividend-events-scan] L\u1ED7i:", err);
-    return NextResponse.json({ error: "Kh\xF4ng th\u1EC3 qu\xE9t s\u1EF1 ki\u1EC7n c\u1ED5 t\u1EE9c l\xFAc n\xE0y." }, { status: 500 });
-  }
-}
 
 // backend/qms-src/lib/cotuc/vci-financials-adapter.ts
-var IQ_BASE_URL2 = "https://iq.vietcap.com.vn/api/iq-insight-service";
+var IQ_BASE_URL = "https://iq.vietcap.com.vn/api/iq-insight-service";
 async function fetchQuarterlyIncome(ticker) {
   try {
-    const url = `${IQ_BASE_URL2}/v1/company/${ticker}/financial-statement?section=INCOME_STATEMENT&period=quarterly`;
+    const url = `${IQ_BASE_URL}/v1/company/${ticker}/financial-statement?section=INCOME_STATEMENT&period=quarterly`;
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
       cache: "no-store"
@@ -74992,10 +74447,10 @@ async function fetchQuarterlyIncomeBatch(tickers) {
 }
 
 // backend/qms-src/lib/cotuc/vci-balance-sheet-adapter.ts
-var IQ_BASE_URL3 = "https://iq.vietcap.com.vn/api/iq-insight-service";
+var IQ_BASE_URL2 = "https://iq.vietcap.com.vn/api/iq-insight-service";
 async function fetchQuarterlyBalance(ticker) {
   try {
-    const url = `${IQ_BASE_URL3}/v1/company/${ticker}/financial-statement?section=BALANCE_SHEET&period=quarterly`;
+    const url = `${IQ_BASE_URL2}/v1/company/${ticker}/financial-statement?section=BALANCE_SHEET&period=quarterly`;
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
       cache: "no-store"
@@ -75145,6 +74600,46 @@ async function fetchQuoteBatch(tickers) {
   return result;
 }
 
+// backend/qms-src/lib/market-data/vndirect-adapter.ts
+var VND_BASE_URL = "https://dchart-api.vndirect.com.vn/dchart/history";
+async function fetchIndexOhlcvHistory(symbol, days = 90) {
+  try {
+    const to = Math.floor(Date.now() / 1e3);
+    const from = to - days * 24 * 60 * 60;
+    const url = `${VND_BASE_URL}?resource=stock&symbol=${encodeURIComponent(symbol)}&resolution=D&from=${from}&to=${to}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1e4);
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
+      cache: "no-store",
+      signal: controller.signal
+    }).finally(() => clearTimeout(timeoutId));
+    if (!res.ok) {
+      return { success: false, data: null, error: `VNDirect dchart tra ve HTTP ${res.status} cho ma ${symbol}` };
+    }
+    const json2 = await res.json();
+    if (json2?.s !== "ok" || !Array.isArray(json2?.t) || json2.t.length === 0) {
+      return { success: false, data: null, error: `VNDirect dchart khong co du lieu hop le cho ma ${symbol}` };
+    }
+    const bars = json2.t.map((ts, i2) => ({
+      date: new Date(ts * 1e3).toISOString().slice(0, 10),
+      open: json2.o[i2],
+      high: json2.h[i2],
+      low: json2.l[i2],
+      close: json2.c[i2],
+      volume: json2.v[i2]
+    }));
+    return { success: true, data: bars };
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "AbortError";
+    return {
+      success: false,
+      data: null,
+      error: isTimeout ? "VNDirect dchart khong phan hoi trong 10s (timeout)" : err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+
 // backend/qms-src/lib/market-data/technical-indicators.ts
 function calculateSMA(closes, period) {
   if (closes.length < period) return null;
@@ -75189,6 +74684,23 @@ function calculateVolumeSpikeRatio(bars, avgPeriod = 20) {
 function extractCloses(bars) {
   return bars.map((b) => b.close);
 }
+function calculateTrueRangeSeries(bars) {
+  return bars.map((bar, i2) => {
+    if (i2 === 0) return bar.high - bar.low;
+    const prevClose = bars[i2 - 1].close;
+    return Math.max(bar.high - bar.low, Math.abs(bar.high - prevClose), Math.abs(bar.low - prevClose));
+  });
+}
+function calculateAtrSeries(bars, period = 14) {
+  const tr = calculateTrueRangeSeries(bars);
+  const atr = [];
+  for (let i2 = 0; i2 < tr.length; i2++) {
+    const start = Math.max(0, i2 - period + 1);
+    const slice2 = tr.slice(start, i2 + 1);
+    atr.push(slice2.reduce((a, b) => a + b, 0) / slice2.length);
+  }
+  return atr;
+}
 function calculateRSI(closes, period = 14) {
   if (closes.length < period + 1) return null;
   const changes = [];
@@ -75212,58 +74724,218 @@ function calculateRSI(closes, period = 14) {
   const rs = avgGain / avgLoss;
   return 100 - 100 / (1 + rs);
 }
+function calculateEMASeries(values, period) {
+  if (values.length === 0) return [];
+  const k = 2 / (period + 1);
+  const ema = [values[0]];
+  for (let i2 = 1; i2 < values.length; i2++) {
+    ema.push(values[i2] * k + ema[i2 - 1] * (1 - k));
+  }
+  return ema;
+}
+function calculateMACDHistogram(closes) {
+  if (closes.length < 26) return null;
+  const ema12 = calculateEMASeries(closes, 12);
+  const ema26 = calculateEMASeries(closes, 26);
+  const macdLine = closes.map((_, i2) => ema12[i2] - ema26[i2]);
+  const signalLine = calculateEMASeries(macdLine, 9);
+  const histogram = macdLine[macdLine.length - 1] - signalLine[signalLine.length - 1];
+  return Math.round(histogram * 100) / 100;
+}
 
-// backend/qms-src/lib/cotuc/earnings-scoring.ts
-function pctChange(current, previous) {
-  if (current === null || previous === null || previous === 0) return null;
-  return Math.round((current - previous) / Math.abs(previous) * 1e4) / 100;
+// backend/qms-src/lib/sieu-quet-ai/confluence-engine.ts
+function clamp(x2, lo = 0, hi = 100) {
+  return Math.max(lo, Math.min(hi, x2));
 }
-function findSameQuarterLastYear(quarters, target) {
-  return quarters.find((q) => q.year === target.year - 1 && q.quarter === target.quarter) ?? null;
+function computeMaAlignmentScore(ma20, ma50, ma200) {
+  const spreadUp = ma200 ? (ma20 - ma200) / ma200 : 0;
+  if (ma20 > ma50 && ma50 > ma200) return clamp(50 + spreadUp * 500);
+  if (ma20 < ma50 && ma50 < ma200) return clamp(50 + spreadUp * 500);
+  return 50;
 }
-function calculateEarningsGrowth(ticker, quarters) {
-  if (quarters.length === 0) return null;
-  const latest = quarters[0];
-  const previous = quarters[1] ?? null;
-  const sameQuarterLastYear = findSameQuarterLastYear(quarters, latest);
-  const revenueGrowthQoQ = previous ? pctChange(latest.revenue, previous.revenue) : null;
-  const revenueGrowthYoY = sameQuarterLastYear ? pctChange(latest.revenue, sameQuarterLastYear.revenue) : null;
-  const profitGrowthQoQ = previous ? pctChange(latest.netProfit, previous.netProfit) : null;
-  const profitGrowthYoY = sameQuarterLastYear ? pctChange(latest.netProfit, sameQuarterLastYear.netProfit) : null;
-  const components = [];
-  const weights = [];
-  if (revenueGrowthYoY !== null) {
-    components.push(scoreGrowth(revenueGrowthYoY));
-    weights.push(0.3);
+function computeTrendBias(price, ma20, ma50, ma200, breadthPct, deathCrossRecent, breadthDrop5d) {
+  const maGapPct = ma200 ? Math.abs(ma50 - ma200) / ma200 * 100 : 0;
+  if (price > ma20 && ma20 > ma50 && ma50 > ma200 && breadthPct > 65) {
+    return { bias: "uptrend", label: "Uptrend X\xE1c nh\u1EADn" };
   }
-  if (profitGrowthYoY !== null) {
-    components.push(scoreGrowth(profitGrowthYoY));
-    weights.push(0.3);
+  if (price < ma20 && ma20 < ma50 && ma50 < ma200 && breadthPct < 35) {
+    return { bias: "downtrend", label: "Downtrend / R\u1EE7i ro cao" };
   }
-  if (revenueGrowthQoQ !== null) {
-    components.push(scoreGrowth(revenueGrowthQoQ));
-    weights.push(0.2);
+  if ((deathCrossRecent || breadthDrop5d > 15) && price < ma50) {
+    return { bias: "distribution", label: "Ph\xE2n ph\u1ED1i \u2014 C\u1EA3nh b\xE1o d\xF2ng ti\u1EC1n r\xFAt" };
   }
-  if (profitGrowthQoQ !== null) {
-    components.push(scoreGrowth(profitGrowthQoQ));
-    weights.push(0.2);
+  if (maGapPct < 3 && breadthPct >= 40 && breadthPct <= 65) {
+    return { bias: "defensive", label: "Ph\xF2ng th\u1EE7 / \u0110i ngang" };
   }
-  const totalWeight = weights.reduce((s2, w) => s2 + w, 0);
-  const earningsScore = totalWeight > 0 ? Math.round(components.reduce((s2, c, i2) => s2 + c * weights[i2], 0) / totalWeight) : 0;
-  return {
-    ticker,
-    latestQuarter: latest,
-    revenueGrowthQoQ,
-    revenueGrowthYoY,
-    profitGrowthQoQ,
-    profitGrowthYoY,
-    earningsScore,
-    dataQuality: "HARD_DATA"
-  };
+  return { bias: "accumulation", label: "T\xEDch l\u0169y Trung h\u1EA1n" };
 }
-function scoreGrowth(growthPct) {
-  const clamped = Math.max(-30, Math.min(50, growthPct));
-  return Math.round((clamped + 30) / 80 * 100);
+function computeImpulseScore(rsi14, breadthPct, maAlignmentScore, atrPercentile) {
+  const trendComponentContinuous = clamp(0.6 * breadthPct + 0.4 * maAlignmentScore);
+  const score = 0.3 * clamp(rsi14) + 0.3 * clamp(breadthPct) + 0.2 * trendComponentContinuous + 0.2 * (100 - clamp(atrPercentile));
+  return Math.round(clamp(score) * 10) / 10;
+}
+function computeConfluence(bias, trendTag, rsRating, qualityTag, breakoutProbability) {
+  let reasonCodes = [];
+  let statusCode = "TRUNG_LAP";
+  let statusLabel = "Trung l\u1EADp";
+  let boost = 0;
+  if (bias === "uptrend") {
+    if (trendTag === "Up-Trend" && rsRating >= 80) {
+      statusCode = "THUAN_XU_HUONG_MANH";
+      statusLabel = "Thu\u1EADn xu h\u01B0\u1EDBng m\u1EA1nh";
+      boost = 2;
+      reasonCodes = ["TREND_ALIGNED", "RS_ABOVE_80"];
+    } else if (trendTag === "Up-Trend") {
+      statusCode = "THUAN_XU_HUONG";
+      statusLabel = "Thu\u1EADn xu h\u01B0\u1EDBng";
+      boost = 1;
+      reasonCodes = ["TREND_ALIGNED"];
+    }
+  } else if (bias === "defensive") {
+    if (trendTag === "Up-Trend" && rsRating >= 90) {
+      statusCode = "DAN_DAT_NGUOC_DONG";
+      statusLabel = "D\u1EABn d\u1EAFt ng\u01B0\u1EE3c d\xF2ng (Leader)";
+      boost = 2;
+      reasonCodes = ["RS_ABOVE_90", "DEFENSIVE_LEADER"];
+    } else if (trendTag === "Accumulation" && qualityTag === "Low Debt") {
+      statusCode = "PHONG_THU_CHUAN";
+      statusLabel = "Ph\xF2ng th\u1EE7 chu\u1EA9n";
+      boost = 2;
+      reasonCodes = ["DEFENSIVE_MATCH", "LOW_DEBT"];
+    } else if (trendTag === "Accumulation") {
+      statusCode = "THUAN_PHONG_THU";
+      statusLabel = "Thu\u1EADn ph\xF2ng th\u1EE7";
+      boost = 1;
+      reasonCodes = ["DEFENSIVE_MATCH"];
+    } else if (trendTag === "Up-Trend") {
+      statusCode = "TRUNG_LAP";
+      statusLabel = "Trung l\u1EADp-m\u1EA1nh";
+      boost = 0;
+      reasonCodes = ["TREND_ALIGNED_BUT_RS_LOW"];
+    } else {
+      statusCode = "NGHICH_XU_HUONG";
+      statusLabel = "Ngh\u1ECBch xu h\u01B0\u1EDBng";
+      boost = -1;
+      reasonCodes = ["TREND_MISALIGNED"];
+    }
+  } else if (bias === "distribution" || bias === "downtrend") {
+    if (trendTag === "Up-Trend" && rsRating >= 90) {
+      statusCode = "DAN_DAT_NGUOC_DONG";
+      statusLabel = "D\u1EABn d\u1EAFt ng\u01B0\u1EE3c d\xF2ng (Leader)";
+      boost = 1;
+      reasonCodes = ["RS_ABOVE_90", "COUNTER_TREND_LEADER"];
+    } else {
+      statusCode = "NGHICH_XU_HUONG";
+      statusLabel = "Ngh\u1ECBch xu h\u01B0\u1EDBng";
+      boost = -1;
+      reasonCodes = ["MARKET_WEAK"];
+    }
+  } else {
+    if (trendTag === "Accumulation" && rsRating >= 75) {
+      statusCode = "DONG_THUAN_TICH_LUY";
+      statusLabel = "\u0110\u1ED3ng thu\u1EADn t\xEDch l\u0169y";
+      boost = 2;
+      reasonCodes = ["ACCUM_ALIGNED", "RS_ABOVE_75"];
+    } else if (trendTag === "Accumulation" || trendTag === "Up-Trend") {
+      statusCode = "THUAN_XU_HUONG";
+      statusLabel = "Thu\u1EADn xu h\u01B0\u1EDBng";
+      boost = 1;
+      reasonCodes = ["ACCUM_ALIGNED"];
+    }
+  }
+  const breakoutBadge = boost >= 1 && breakoutProbability >= 70;
+  return { statusCode, statusLabel, boost, reasonCodes, breakoutBoostBadge: breakoutBadge };
+}
+
+// backend/qms-src/lib/sieu-quet-ai/scoring-engine.ts
+function clamp2(x2, lo = 0, hi = 100) {
+  return Math.max(lo, Math.min(hi, x2));
+}
+function percentileRank(value, universeValues) {
+  if (universeValues.length === 0) return 50;
+  const below = universeValues.filter((v) => v <= value).length;
+  return Math.round(below / universeValues.length * 1e3) / 10;
+}
+function computeFaScore(roe, netMargin, revenueGrowth, universeRoe, universeMargin, universeGrowth) {
+  return Math.round((0.4 * percentileRank(roe, universeRoe) + 0.3 * percentileRank(netMargin, universeMargin) + 0.3 * percentileRank(revenueGrowth, universeGrowth)) * 10) / 10;
+}
+var TREND_TAG_SCORE = { "Up-Trend": 100, "Accumulation": 60, "Distribution": 30, "Down-Trend": 0 };
+function computeTaScore(rsRating, trendTag, liquidity, universeLiquidity, divergence) {
+  let base = 0.4 * clamp2((rsRating - 1) / 98 * 100) + 0.35 * (TREND_TAG_SCORE[trendTag] ?? 50) + 0.25 * percentileRank(liquidity, universeLiquidity);
+  if (divergence === "bearish" && trendTag === "Up-Trend") base -= 15;
+  else if (divergence === "bullish" && (trendTag === "Down-Trend" || trendTag === "Accumulation")) base += 15;
+  return Math.round(clamp2(base) * 10) / 10;
+}
+function timeDecay(status, daysRemaining) {
+  if (status === "ongoing") return 1;
+  if (status === "upcoming") {
+    if (daysRemaining === null) return 0.5;
+    return clamp2(1 - daysRemaining / 30, 0, 1);
+  }
+  if (status === "resolved") return 0.2;
+  return 0;
+}
+function normalizeSectorKey(s2) {
+  return s2.trim().toLowerCase();
+}
+function computeEventImpactScore(sector, activeEvents) {
+  const sectorKey = normalizeSectorKey(sector);
+  const relevant = activeEvents.filter((e2) => e2.verifiedStatus === "user_confirmed" && e2.sectors.some((s2) => normalizeSectorKey(s2) === sectorKey));
+  if (relevant.length === 0) return 50;
+  const magnitudeW = { high: 1, medium: 0.6, low: 0.3 };
+  let total = 0;
+  for (const e2 of relevant) {
+    const w = magnitudeW[e2.magnitude] ?? 0.6;
+    const sign = e2.direction === "positive" ? 1 : -1;
+    const decay = timeDecay(e2.status, e2.daysRemaining);
+    total += sign * w * decay;
+  }
+  return Math.round(clamp2(50 + total * 25) * 10) / 10;
+}
+function computeSmartScore(faScore, taScore, eventImpactScore, boost) {
+  const baseScore = 0.4 * faScore + 0.35 * taScore + 0.25 * eventImpactScore;
+  const multiplier = 1 + 0.12 * boost;
+  return Math.round(clamp2(baseScore * multiplier) * 10) / 10;
+}
+function computeRiskReward(price, supportMid, resistanceMid) {
+  const downside = price - supportMid;
+  const upside = resistanceMid - price;
+  if (downside <= 0) return null;
+  return Math.round(upside / downside * 100) / 100;
+}
+function computeRiskAdjustedMomentum(closes) {
+  const window2 = closes.length >= 64 ? closes.slice(-64) : closes;
+  const rets = [];
+  for (let i2 = 1; i2 < window2.length; i2++) rets.push(window2[i2] / window2[i2 - 1] - 1);
+  if (rets.length < 2) return 0;
+  const meanR = rets.reduce((a, b) => a + b, 0) / rets.length;
+  const variance = rets.reduce((a, b) => a + (b - meanR) * (b - meanR), 0) / rets.length;
+  const stdR = Math.sqrt(variance) || 1e-6;
+  return Math.round(meanR / stdR * Math.sqrt(252) * 100) / 100;
+}
+
+// backend/qms-src/lib/sieu-quet-ai/market-tags.ts
+function computeTrendTag(price, ma20, ma50) {
+  if (price > ma20 && ma20 > ma50) return "Up-Trend";
+  if (price < ma20 && ma20 < ma50) return "Down-Trend";
+  if (ma20 > ma50) return "Accumulation";
+  return "Distribution";
+}
+function computeQualityTag(leverage, netMargin) {
+  if (leverage < 0.5) return "Low Debt";
+  if (netMargin > 0.15) return "High Margin";
+  return "Core Cash Flow";
+}
+function computeRsRating(currentReturn64d, universeReturns64d) {
+  if (universeReturns64d.length === 0) return 50;
+  const below = universeReturns64d.filter((v) => v <= currentReturn64d).length;
+  const percentile = below / universeReturns64d.length * 100;
+  return Math.round((1 + percentile / 100 * 98) * 10) / 10;
+}
+function computeReturnOverPeriod(closes, period = 64) {
+  if (closes.length < period + 1) return 0;
+  const idx = closes.length - 1 - period;
+  return closes[closes.length - 1] / closes[idx] - 1;
 }
 
 // backend/qms-src/lib/cotuc/dividend-quality-score.ts
@@ -75408,9 +75080,895 @@ function calculateFScoreLite(current, yearAgo) {
   return { score, maxScore: 6, details };
 }
 
+// backend/qms-src/app/api/cron/sieu-quet-scan/route.ts
+async function fetchForeignNetBuySet() {
+  try {
+    const rows = await prisma.$queryRaw`
+      SELECT tickers FROM hose_foreign_net_buy WHERE id = 'latest' LIMIT 1
+    `;
+    const tickers = rows[0]?.tickers;
+    if (Array.isArray(tickers)) return new Set(tickers.map((t2) => String(t2)));
+    return /* @__PURE__ */ new Set();
+  } catch (err) {
+    console.error("[cron/sieu-quet-scan] L\u1ED7i \u0111\u1ECDc hose_foreign_net_buy (b\u1ECF qua, d\xF9ng Set r\u1ED7ng):", err);
+    return /* @__PURE__ */ new Set();
+  }
+}
+async function GET() {
+  try {
+    const universeEntries = await prisma.dividendUniverseEntry.findMany({ select: { ticker: true, sector: true } });
+    const dividendSectorMap = new Map(DIVIDEND_STOCKS.map((s2) => [s2.ticker, s2.sector]));
+    const allTickerSectors = new Map([
+      ...universeEntries.map((e2) => [e2.ticker, e2.sector ?? "Khac"]),
+      ...Array.from(dividendSectorMap.entries())
+    ]);
+    const top200 = await prisma.sieuQuetUniverseTicker.findMany({ select: { ticker: true, sector: true } });
+    for (const t2 of top200) {
+      if (!allTickerSectors.has(t2.ticker)) {
+        allTickerSectors.set(t2.ticker, t2.sector ?? "Khac");
+      }
+    }
+    const BATCH_SIZE6 = 100;
+    const existingScores = await prisma.sieuQuetStockItem.findMany({ select: { ticker: true, computedAt: true } });
+    const lastComputedMap = new Map(existingScores.map((s2) => [s2.ticker, s2.computedAt.getTime()]));
+    const allTickersSorted = Array.from(allTickerSectors.keys()).sort(
+      (a, b) => (lastComputedMap.get(a) ?? 0) - (lastComputedMap.get(b) ?? 0)
+    );
+    const tickers = allTickersSorted.slice(0, BATCH_SIZE6);
+    const [ohlcvResults, incomeResults, balanceResults, quotes] = await Promise.all([
+      Promise.allSettled(tickers.map((t2) => fetchOhlcvHistory(t2, "1y"))),
+      fetchQuarterlyIncomeBatch(tickers),
+      fetchQuarterlyBalanceBatch(tickers),
+      fetchQuoteBatch(tickers)
+    ]);
+    const incomeMap = new Map(incomeResults.map((r2) => [r2.ticker, r2]));
+    const balanceMap = new Map(balanceResults.map((r2) => [r2.ticker, r2]));
+    const tickerData = [];
+    for (let i2 = 0; i2 < tickers.length; i2++) {
+      const ticker = tickers[i2];
+      const ohlcvR = ohlcvResults[i2];
+      if (ohlcvR.status !== "fulfilled" || !ohlcvR.value.success || !ohlcvR.value.data) continue;
+      const bars = ohlcvR.value.data;
+      const closes = bars.map((b) => b.adjClose);
+      if (closes.length < 50) continue;
+      const ma20 = calculateSMA(closes, 20);
+      const ma50 = calculateSMA(closes, 50);
+      const ma200 = closes.length >= 200 ? calculateSMA(closes, 200) : null;
+      const rsi = calculateRSI(closes) ?? 50;
+      const atrSeries = calculateAtrSeries(bars, 14);
+      const atrPct = atrSeries.length > 0 ? atrSeries.filter((v) => v <= atrSeries[atrSeries.length - 1]).length / atrSeries.length * 100 : 50;
+      const income = incomeMap.get(ticker);
+      const balance = balanceMap.get(ticker);
+      const incomeQ0 = income?.available ? income.quarters[0] : null;
+      const balanceQ0 = balance?.available ? balance.quarters[0] : null;
+      const incomeQ4Ago = income?.available ? income.quarters[3] : null;
+      const roe = incomeQ0?.netProfit && balanceQ0?.totalEquity ? incomeQ0.netProfit / balanceQ0.totalEquity : 0;
+      const netMargin = incomeQ0?.netProfit && incomeQ0?.revenue ? incomeQ0.netProfit / incomeQ0.revenue : 0;
+      const revenueGrowth = incomeQ0?.revenue && incomeQ4Ago?.revenue ? incomeQ0.revenue / incomeQ4Ago.revenue - 1 : 0;
+      const leverage = balanceQ0?.totalLiabilities && balanceQ0?.totalEquity ? balanceQ0.totalLiabilities / balanceQ0.totalEquity : 1;
+      const price = quotes[ticker]?.price ?? closes[closes.length - 1];
+      const changePct = closes.length >= 2 ? Math.round((price / closes[closes.length - 2] - 1) * 1e4) / 100 : 0;
+      const return64d = computeReturnOverPeriod(closes, 64);
+      tickerData.push({
+        ticker,
+        closes,
+        ma20: ma20 ?? price,
+        ma50: ma50 ?? price,
+        ma200,
+        rsi,
+        atrPct,
+        roe,
+        netMargin,
+        revenueGrowth,
+        leverage,
+        currentAssets: balanceQ0?.currentAssets ?? 0,
+        currentLiabilities: balanceQ0?.currentLiabilities ?? 0,
+        liquidity: bars.slice(-20).reduce((s2, b) => s2 + b.volume, 0) / Math.min(20, bars.length),
+        price,
+        changePct,
+        return64d
+      });
+    }
+    if (tickerData.length === 0) {
+      return NextResponse.json({ error: "Kh\xF4ng l\u1EA5y \u0111\u01B0\u1EE3c d\u1EEF li\u1EC7u cho m\xE3 n\xE0o." }, { status: 500 });
+    }
+    const vnIndexResult = await fetchIndexOhlcvHistory("VNINDEX", 250);
+    if (!vnIndexResult.success || !vnIndexResult.data || vnIndexResult.data.length < 50) {
+      return NextResponse.json({ error: "Kh\xF4ng l\u1EA5y \u0111\u01B0\u1EE3c d\u1EEF li\u1EC7u VN-Index th\u1EADt t\u1EEB VNDirect l\xFAc n\xE0y." }, { status: 500 });
+    }
+    const vnIndexBars = vnIndexResult.data;
+    const idxCloses = vnIndexBars.map((b) => b.close);
+    const idxMa20 = calculateSMA(idxCloses, 20) ?? idxCloses[idxCloses.length - 1];
+    const idxMa50 = calculateSMA(idxCloses, 50) ?? idxCloses[idxCloses.length - 1];
+    const idxMa200 = idxCloses.length >= 200 ? calculateSMA(idxCloses, 200) ?? idxMa50 : idxMa50;
+    const idxRsi = calculateRSI(idxCloses) ?? 50;
+    const idxMacd = calculateMACDHistogram(idxCloses) ?? 0;
+    const breadthPct = Math.round(tickerData.filter((t2) => t2.closes[t2.closes.length - 1] > t2.ma20).length / tickerData.length * 1e3) / 10;
+    const breadth5dAgoCount = tickerData.filter((t2) => {
+      const closesUpTo5dAgo = t2.closes.slice(0, -5);
+      const ma20At5dAgo = calculateSMA(closesUpTo5dAgo, 20);
+      return ma20At5dAgo !== null && closesUpTo5dAgo[closesUpTo5dAgo.length - 1] > ma20At5dAgo;
+    }).length;
+    const breadth5dAgo = Math.round(breadth5dAgoCount / tickerData.length * 1e3) / 10;
+    const breadthDrop5d = Math.max(0, breadth5dAgo - breadthPct);
+    const deathCrossRecent = idxMa50 < idxMa200 * 1.01 && idxCloses[idxCloses.length - 1] < idxMa50;
+    const { bias, label } = computeTrendBias(idxCloses[idxCloses.length - 1], idxMa20, idxMa50, idxMa200, breadthPct, deathCrossRecent, breadthDrop5d);
+    const maAlign = computeMaAlignmentScore(idxMa20, idxMa50, idxMa200);
+    const idxAtrSeries = calculateAtrSeries(vnIndexBars.map((b) => ({ ...b, adjClose: b.close })), 14);
+    const idxAtrPct = idxAtrSeries.length > 0 ? idxAtrSeries.filter((v) => v <= idxAtrSeries[idxAtrSeries.length - 1]).length / idxAtrSeries.length * 100 : 50;
+    const impulseScore = computeImpulseScore(idxRsi, breadthPct, maAlign, idxAtrPct);
+    const breakoutProbability = Math.max(0, 100 - idxAtrPct - Math.abs(50 - breadthPct));
+    await prisma.sieuQuetIndexState.upsert({
+      where: { id: "singleton" },
+      create: {
+        id: "singleton",
+        asOf: /* @__PURE__ */ new Date(),
+        ma20: idxMa20,
+        ma50: idxMa50,
+        ma200: idxMa200,
+        maAlignmentScore: maAlign,
+        trendBias: bias,
+        trendLabel: label,
+        rsi14: idxRsi,
+        macdHistogram: idxMacd,
+        marketBreadthPct: breadthPct,
+        divergence: idxRsi < 45 && idxCloses[idxCloses.length - 1] > idxCloses[idxCloses.length - 10] ? "bearish" : "none",
+        atr14: idxAtrSeries[idxAtrSeries.length - 1] ?? 0,
+        atrPercentile: idxAtrPct,
+        breakoutProbability,
+        impulseScore,
+        narrative: `VN-Index \u0111ang \u1EDF tr\u1EA1ng th\xE1i '${label}' (bias=${bias}), breadth ${breadthPct}%, RSI14=${idxRsi.toFixed(1)}. Impulse Score=${impulseScore}/100.`
+      },
+      update: {
+        asOf: /* @__PURE__ */ new Date(),
+        ma20: idxMa20,
+        ma50: idxMa50,
+        ma200: idxMa200,
+        maAlignmentScore: maAlign,
+        trendBias: bias,
+        trendLabel: label,
+        rsi14: idxRsi,
+        macdHistogram: idxMacd,
+        marketBreadthPct: breadthPct,
+        divergence: idxRsi < 45 && idxCloses[idxCloses.length - 1] > idxCloses[idxCloses.length - 10] ? "bearish" : "none",
+        atr14: idxAtrSeries[idxAtrSeries.length - 1] ?? 0,
+        atrPercentile: idxAtrPct,
+        breakoutProbability,
+        impulseScore,
+        narrative: `VN-Index \u0111ang \u1EDF tr\u1EA1ng th\xE1i '${label}' (bias=${bias}), breadth ${breadthPct}%, RSI14=${idxRsi.toFixed(1)}. Impulse Score=${impulseScore}/100.`
+      }
+    });
+    const faUniverse = {
+      roe: tickerData.map((t2) => t2.roe),
+      margin: tickerData.map((t2) => t2.netMargin),
+      growth: tickerData.map((t2) => t2.revenueGrowth),
+      liq: tickerData.map((t2) => t2.liquidity)
+    };
+    const universeReturns64d = tickerData.map((t2) => t2.return64d);
+    const confirmedEvents = await prisma.sieuQuetEvent.findMany({ where: { verifiedStatus: "user_confirmed" } });
+    const foreignNetBuySet = await fetchForeignNetBuySet();
+    const now = /* @__PURE__ */ new Date();
+    const activeEvents = confirmedEvents.map((e2) => {
+      const durationDays = e2.expectedDurationDays ?? 14;
+      const daysSinceCreated = Math.floor((now.getTime() - e2.createdAt.getTime()) / (1e3 * 60 * 60 * 24));
+      const daysRemaining = durationDays - daysSinceCreated;
+      const status = daysRemaining < 0 ? "resolved" : daysSinceCreated <= 1 ? "upcoming" : "ongoing";
+      return {
+        verifiedStatus: e2.verifiedStatus,
+        sectors: e2.sectors,
+        magnitude: e2.magnitude,
+        direction: e2.direction,
+        status,
+        daysRemaining: daysRemaining >= 0 ? daysRemaining : null
+      };
+    });
+    let processed = 0;
+    for (const t2 of tickerData) {
+      const trendTag = computeTrendTag(t2.price, t2.ma20, t2.ma50);
+      const qualityTag = computeQualityTag(t2.leverage, t2.netMargin);
+      const rsRating = computeRsRating(t2.return64d, universeReturns64d);
+      const divergence = t2.rsi < 45 && t2.price > t2.closes[Math.max(0, t2.closes.length - 10)] ? "bearish" : "none";
+      const faScore = computeFaScore(t2.roe, t2.netMargin, t2.revenueGrowth, faUniverse.roe, faUniverse.margin, faUniverse.growth);
+      const taScore = computeTaScore(rsRating, trendTag, t2.liquidity, faUniverse.liq, divergence);
+      const eventScore = computeEventImpactScore(allTickerSectors.get(t2.ticker) ?? "Khac", activeEvents);
+      const confl = computeConfluence(bias, trendTag, rsRating, qualityTag, breakoutProbability);
+      const smartScore = computeSmartScore(faScore, taScore, eventScore, confl.boost);
+      const stockSupportMid = t2.ma50 * 0.97;
+      const stockResistMid = t2.ma50 * 1.03;
+      const riskReward = computeRiskReward(t2.price, stockSupportMid, stockResistMid);
+      const riskAdjMomentum = computeRiskAdjustedMomentum(t2.closes);
+      const income = incomeMap.get(t2.ticker);
+      const balance = balanceMap.get(t2.ticker);
+      const incomeQ0 = income?.available ? income.quarters[0] : null;
+      const incomeQ4 = income?.available ? income.quarters[4] : null;
+      const balanceQ0 = balance?.available ? balance.quarters[0] : null;
+      const balanceQ4 = balance?.available ? balance.quarters[4] : null;
+      const fScoreResult = calculateFScoreLite(
+        {
+          netProfit: incomeQ0?.netProfit ?? null,
+          totalAssets: balanceQ0?.totalAssets ?? null,
+          longTermDebt: balanceQ0?.longTermDebt ?? null,
+          currentAssets: balanceQ0?.currentAssets ?? null,
+          currentLiabilities: balanceQ0?.currentLiabilities ?? null,
+          revenue: incomeQ0?.revenue ?? null,
+          grossProfit: incomeQ0?.grossProfit ?? null
+        },
+        incomeQ4 && balanceQ4 ? {
+          netProfit: incomeQ4.netProfit,
+          totalAssets: balanceQ4.totalAssets,
+          longTermDebt: balanceQ4.longTermDebt,
+          currentAssets: balanceQ4.currentAssets,
+          currentLiabilities: balanceQ4.currentLiabilities,
+          revenue: incomeQ4.revenue,
+          grossProfit: incomeQ4.grossProfit
+        } : null
+      );
+      await prisma.sieuQuetStockItem.upsert({
+        where: { ticker: t2.ticker },
+        create: {
+          ticker: t2.ticker,
+          sector: allTickerSectors.get(t2.ticker) ?? null,
+          price: t2.price,
+          changePct: t2.changePct,
+          faScore,
+          taScore,
+          eventImpactScore: eventScore,
+          smartScore,
+          rsRating,
+          riskAdjustedMomentum: riskAdjMomentum,
+          riskRewardRatio: riskReward,
+          trendTag,
+          qualityTag,
+          confluenceStatusCode: confl.statusCode,
+          confluenceStatusLabel: confl.statusLabel,
+          confluenceBoost: confl.boost,
+          confluenceReasonCodes: confl.reasonCodes,
+          breakoutBoostBadge: confl.breakoutBoostBadge,
+          piotroskiFScore: fScoreResult.score,
+          fScoreMax: fScoreResult.maxScore,
+          foreignNetBuyFlag: foreignNetBuySet.has(t2.ticker)
+        },
+        update: {
+          sector: allTickerSectors.get(t2.ticker) ?? null,
+          price: t2.price,
+          changePct: t2.changePct,
+          faScore,
+          taScore,
+          eventImpactScore: eventScore,
+          smartScore,
+          rsRating,
+          riskAdjustedMomentum: riskAdjMomentum,
+          riskRewardRatio: riskReward,
+          trendTag,
+          qualityTag,
+          confluenceStatusCode: confl.statusCode,
+          confluenceStatusLabel: confl.statusLabel,
+          confluenceBoost: confl.boost,
+          confluenceReasonCodes: confl.reasonCodes,
+          breakoutBoostBadge: confl.breakoutBoostBadge,
+          piotroskiFScore: fScoreResult.score,
+          fScoreMax: fScoreResult.maxScore,
+          foreignNetBuyFlag: foreignNetBuySet.has(t2.ticker)
+        }
+      });
+      processed++;
+    }
+    return NextResponse.json({
+      scannedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      totalTickers: tickers.length,
+      processedTickers: processed,
+      indexState: { bias, label, breadthPct, impulseScore }
+    });
+  } catch (err) {
+    console.error("[cron/sieu-quet-scan] L\u1ED7i:", err);
+    return NextResponse.json({ error: "Kh\xF4ng th\u1EC3 qu\xE9t Si\xEAu Qu\xE9t AI l\xFAc n\xE0y." }, { status: 500 });
+  }
+}
+
+// backend/qms-src/lib/market-data/vci-listing-adapter.ts
+var TRADING_URL = "https://trading.vietcap.com.vn/api";
+async function fetchSymbolsByGroup(group) {
+  try {
+    const url = `${TRADING_URL}/price/symbols/getByGroup?group=${group}`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        Accept: "application/json"
+      },
+      cache: "no-store"
+    });
+    if (!res.ok) {
+      return { success: false, data: null, error: `VCI tra ve HTTP ${res.status} cho nhom ${group}` };
+    }
+    const json2 = await res.json();
+    const symbols = Array.isArray(json2) ? json2.map((item) => typeof item === "string" ? item : item?.symbol).filter((s2) => !!s2) : [];
+    if (symbols.length === 0) {
+      return { success: false, data: null, error: `Khong parse duoc danh sach ma tu response VCI (nhom ${group})` };
+    }
+    return { success: true, data: symbols };
+  } catch (err) {
+    return { success: false, data: null, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+async function fetchVN30VN100Universe() {
+  const [vn30, vn100] = await Promise.all([fetchSymbolsByGroup("VN30"), fetchSymbolsByGroup("VN100")]);
+  if (!vn30.success && !vn100.success) {
+    return { success: false, data: null, error: `Ca VN30 va VN100 deu loi: ${vn30.error} | ${vn100.error}` };
+  }
+  const merged = /* @__PURE__ */ new Set();
+  vn30.data?.forEach((s2) => merged.add(s2));
+  vn100.data?.forEach((s2) => merged.add(s2));
+  return { success: true, data: Array.from(merged) };
+}
+
+// backend/qms-src/lib/cotuc/vndirect-finfo-adapter.ts
+var BASE = "https://api-finfo.vndirect.com.vn/v4";
+var UA = "Mozilla/5.0 (compatible; GlobalQuanta/1.0)";
+async function getJson(url, fetchImpl, timeoutMs = 15e3) {
+  const res = await fetchImpl(url, { headers: { "user-agent": UA, accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`VNDirect HTTP ${res.status}`);
+  return res.json();
+}
+function vndEventsToVciShape(rows) {
+  const day = (s2) => s2 && /^\d{4}-\d{2}-\d{2}/.test(s2) ? s2.slice(0, 10) : null;
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const e2 of rows) {
+    if (e2.locale && e2.locale !== "VN") continue;
+    const eff = day(e2.effectiveDate);
+    if (!eff) continue;
+    const key = `${e2.type}:${eff}:${e2.dividend ?? ""}:${e2.ratio ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const base = { publicDate: day(e2.disclosureDate), recordDate: null, listingDate: null, source: "VNDIRECT" };
+    if (e2.type === "DIVIDEND" && typeof e2.dividend === "number" && e2.dividend > 0) {
+      out.push({
+        ...base,
+        eventCode: "DIV",
+        exrightDate: eff,
+        issueDate: null,
+        payoutDate: day(e2.actualDate),
+        eventTitleVi: e2.note || `C\u1ED5 t\u1EE9c b\u1EB1ng ti\u1EC1n ${e2.dividend.toLocaleString("vi-VN")} \u0111/cp`,
+        valuePerShare: e2.dividend,
+        exerciseRatio: null
+      });
+    } else if ((e2.type === "STOCKDIV" || e2.type === "KINDDIV") && typeof e2.ratio === "number" && e2.ratio > 0) {
+      const title = e2.type === "STOCKDIV" ? "C\u1ED5 t\u1EE9c b\u1EB1ng c\u1ED5 phi\u1EBFu" : "C\u1ED5 phi\u1EBFu th\u01B0\u1EDFng";
+      out.push({
+        ...base,
+        eventCode: "ISS",
+        exrightDate: eff,
+        issueDate: null,
+        payoutDate: null,
+        eventTitleVi: `${title}${e2.note ? ` \u2014 ${e2.note}` : ""}`,
+        valuePerShare: null,
+        exerciseRatio: e2.ratio / 100
+      });
+    } else if (e2.type === "MEETING") {
+      out.push({
+        ...base,
+        eventCode: "AGME",
+        exrightDate: null,
+        issueDate: eff,
+        payoutDate: null,
+        eventTitleVi: e2.note || e2.typeDesc || "H\u1ECDp \u0110H\u0110C\u0110",
+        valuePerShare: null,
+        exerciseRatio: null
+      });
+    }
+  }
+  return out;
+}
+async function fetchVndEventsVciShape(ticker, from, to, { fetchImpl = fetch } = {}) {
+  try {
+    const q = `code:${encodeURIComponent(ticker)}~locale:VN~group:investorRight~type:DIVIDEND,STOCKDIV,KINDDIV,MEETING~effectiveDate:gte:${from}~effectiveDate:lte:${to}`;
+    const json2 = await getJson(`${BASE}/events?q=${q}&sort=effectiveDate:desc&size=300`, fetchImpl);
+    return { ok: true, events: vndEventsToVciShape(json2.data ?? []) };
+  } catch (e2) {
+    return { ok: false, error: e2 instanceof Error ? e2.message : String(e2) };
+  }
+}
+async function fetchVndEventsVciShapeBulk(tickers, from, to, { fetchImpl = fetch } = {}) {
+  const byTicker = new Map(tickers.map((t2) => [t2, []]));
+  try {
+    for (let i2 = 0; i2 < tickers.length; i2 += 100) {
+      const codes = tickers.slice(i2, i2 + 100).map(encodeURIComponent).join(",");
+      const q = `code:${codes}~locale:VN~group:investorRight~type:DIVIDEND,STOCKDIV,KINDDIV,MEETING~effectiveDate:gte:${from}~effectiveDate:lte:${to}`;
+      const json2 = await getJson(`${BASE}/events?q=${q}&sort=effectiveDate:desc&size=10000`, fetchImpl, 3e4);
+      const rows = json2.data ?? [];
+      const grouped = /* @__PURE__ */ new Map();
+      for (const r2 of rows) {
+        const c = r2.code?.toUpperCase();
+        if (c && byTicker.has(c)) grouped.set(c, [...grouped.get(c) ?? [], r2]);
+      }
+      for (const [c, list] of grouped) byTicker.set(c, vndEventsToVciShape(list));
+    }
+    return { ok: true, byTicker };
+  } catch (e2) {
+    return { ok: false, error: e2 instanceof Error ? e2.message : String(e2) };
+  }
+}
+
+// backend/qms-src/lib/cotuc/vci-events-adapter.ts
+var IQ_BASE_URL3 = "https://iq.vietcap.com.vn/api/iq-insight-service";
+function toDateOnly(value) {
+  if (!value || typeof value !== "string") return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
+function sortEventsByRelevance(events) {
+  const todayStr = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const upcoming = events.filter((e2) => e2.exerciseDate !== null && e2.exerciseDate >= todayStr).sort((a, b) => a.exerciseDate.localeCompare(b.exerciseDate));
+  const past = events.filter((e2) => e2.exerciseDate !== null && e2.exerciseDate < todayStr).sort((a, b) => b.exerciseDate.localeCompare(a.exerciseDate));
+  const noDate = events.filter((e2) => e2.exerciseDate === null);
+  return [...upcoming, ...past, ...noDate];
+}
+function toResult(ticker, rawEvents, source) {
+  const events = rawEvents.map((e2) => ({
+    eventCode: e2.eventCode ?? "",
+    publicDate: toDateOnly(e2.publicDate),
+    exerciseDate: toDateOnly(e2.exrightDate ?? e2.issueDate ?? null),
+    eventTitle: e2.eventTitleVi ?? e2.eventTitleEn ?? null,
+    ratio: e2.exerciseRatio !== void 0 && e2.exerciseRatio !== null ? String(e2.exerciseRatio) : null,
+    settlementDate: toDateOnly(e2.payoutDate ?? e2.listingDate ?? null)
+  }));
+  return {
+    ticker,
+    available: true,
+    source,
+    exDividendEvents: sortEventsByRelevance(events.filter((e2) => e2.eventCode === "DIV")),
+    agmEvents: sortEventsByRelevance(events.filter((e2) => ["AGME", "AGMR", "EGME"].includes(e2.eventCode))),
+    rawEvents
+  };
+}
+async function fetchDividendEvents(ticker, monthsBack = 60, monthsForward = 6) {
+  const now = /* @__PURE__ */ new Date();
+  const fromD = new Date(now);
+  fromD.setMonth(fromD.getMonth() - monthsBack);
+  const toD = new Date(now);
+  toD.setMonth(toD.getMonth() + monthsForward);
+  const vnd = await fetchVndEventsVciShape(ticker, fromD.toISOString().slice(0, 10), toD.toISOString().slice(0, 10));
+  if (vnd.ok) return toResult(ticker, vnd.events, "VNDIRECT");
+  const vci = await fetchDividendEventsVci(ticker, monthsBack, monthsForward);
+  return vci.available ? vci : { ...vci, error: `VNDirect: ${vnd.error}; ${vci.error ?? ""}` };
+}
+async function fetchDividendEventsVci(ticker, monthsBack, monthsForward) {
+  try {
+    const now = /* @__PURE__ */ new Date();
+    const from = new Date(now);
+    from.setMonth(from.getMonth() - monthsBack);
+    const to = new Date(now);
+    to.setMonth(to.getMonth() + monthsForward);
+    const fromStr = from.toISOString().slice(0, 10).replace(/-/g, "");
+    const toStr = to.toISOString().slice(0, 10).replace(/-/g, "");
+    const url = `${IQ_BASE_URL3}/v1/events?ticker=${ticker}&fromDate=${fromStr}&toDate=${toStr}&eventCode=DIV,ISS,AGME,AGMR,EGME&page=0&size=100`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", Accept: "application/json" },
+      cache: "no-store"
+    });
+    if (!res.ok) {
+      return { ticker, available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: `VCI HTTP ${res.status}` };
+    }
+    const json2 = await res.json();
+    if (json2?.successful !== true) {
+      const reason = json2?.exception ?? json2?.msg ?? "Kh\xF4ng r\xF5 nguy\xEAn nh\xE2n";
+      return { ticker, available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: `VCI b\xE1o l\u1ED7i: ${String(reason).slice(0, 150)}` };
+    }
+    const rawEvents = json2?.data?.content ?? (Array.isArray(json2?.data) ? json2.data : []);
+    return toResult(ticker, rawEvents, "VCI");
+  } catch (err) {
+    return { ticker, available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: err instanceof Error ? err.message : String(err) };
+  }
+}
+async function fetchDividendEventsBatch(tickers, concurrency = 8) {
+  const now = /* @__PURE__ */ new Date();
+  const fromD = new Date(now);
+  fromD.setMonth(fromD.getMonth() - 60);
+  const toD = new Date(now);
+  toD.setMonth(toD.getMonth() + 6);
+  const bulk = await fetchVndEventsVciShapeBulk(tickers, fromD.toISOString().slice(0, 10), toD.toISOString().slice(0, 10));
+  if (bulk.ok) return tickers.map((t2) => toResult(t2, bulk.byTicker.get(t2) ?? [], "VNDIRECT"));
+  const results = new Array(tickers.length);
+  let next2 = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, tickers.length) }, async () => {
+    while (next2 < tickers.length) {
+      const i2 = next2++;
+      try {
+        results[i2] = { status: "fulfilled", value: await fetchDividendEvents(tickers[i2]) };
+      } catch (reason) {
+        results[i2] = { status: "rejected", reason };
+      }
+    }
+  }));
+  return results.map(
+    (r2, i2) => r2.status === "fulfilled" ? r2.value : { ticker: tickers[i2], available: false, exDividendEvents: [], agmEvents: [], rawEvents: [], error: "Promise rejected" }
+  );
+}
+
+// backend/qms-src/lib/cotuc/dividend-lifecycle.ts
+function classifyIssEvent(eventTitleVi) {
+  const t2 = eventTitleVi.toLowerCase();
+  if (t2.includes("c\u1ED5 t\u1EE9c b\u1EB1ng c\u1ED5 phi\u1EBFu")) return "STOCK_DIVIDEND";
+  if (t2.includes("cbcnv")) return "ESOP";
+  if (t2.includes("c\u1ED5 phi\u1EBFu th\u01B0\u1EDFng")) return "BONUS_ISSUE";
+  return "BONUS_ISSUE";
+}
+function buildLifecycleEvents(ticker, rawEvents) {
+  const agmEvents = rawEvents.filter((e2) => ["AGME", "AGMR", "EGME"].includes(e2.eventCode));
+  function findNearestAgmBefore(publicDate) {
+    if (!publicDate) return null;
+    const targetTime = new Date(publicDate).getTime();
+    const SIX_MONTHS_MS = 183 * 24 * 60 * 60 * 1e3;
+    let best = null;
+    for (const agm of agmEvents) {
+      const agmDateStr = agm.issueDate ?? agm.exrightDate ?? null;
+      if (!agmDateStr) continue;
+      const agmTime = new Date(agmDateStr).getTime();
+      const diff = targetTime - agmTime;
+      if (diff >= 0 && diff <= SIX_MONTHS_MS) {
+        if (!best || diff < best.diff) best = { date: agmDateStr, diff };
+      }
+    }
+    return best?.date ?? null;
+  }
+  const divAndIssEvents = rawEvents.filter((e2) => e2.eventCode === "DIV" || e2.eventCode === "ISS");
+  return divAndIssEvents.map((e2) => {
+    const eventType = e2.eventCode === "DIV" ? "CASH" : classifyIssEvent(e2.eventTitleVi ?? "");
+    const publicDate = e2.publicDate ?? null;
+    const settlementDate = e2.payoutDate ?? e2.listingDate ?? null;
+    return {
+      ticker,
+      eventType,
+      eventTitleVi: e2.eventTitleVi ?? "",
+      publicDate,
+      agmDate: findNearestAgmBefore(publicDate),
+      exrightDate: e2.exrightDate ?? null,
+      recordDate: e2.recordDate ?? null,
+      settlementDate,
+      valuePerShare: eventType === "CASH" ? e2.valuePerShare ?? null : null,
+      exerciseRatio: eventType !== "CASH" ? e2.exerciseRatio ?? null : null
+    };
+  });
+}
+
+// backend/qms-src/lib/quant-data.ts
+var stockUniverse = [
+  { ticker: "FPT", sector: "Cong nghe", epsGrowth: 24.5, faScore: 92 },
+  { ticker: "PVS", sector: "Dau khi", epsGrowth: 18.2, faScore: 86 },
+  { ticker: "TCB", sector: "Ngan hang", epsGrowth: 15.8, faScore: 84 },
+  { ticker: "HAH", sector: "Van tai bien", epsGrowth: 32.1, faScore: 88 },
+  { ticker: "DGC", sector: "Hoa chat", epsGrowth: 21.4, faScore: 85 },
+  { ticker: "GVR", sector: "Cao su", epsGrowth: 19.6, faScore: 83 },
+  { ticker: "MWG", sector: "Ban le", epsGrowth: 28.3, faScore: 81 },
+  { ticker: "STB", sector: "Ngan hang", epsGrowth: 14.2, faScore: 79 },
+  { ticker: "NLG", sector: "Bat dong san", epsGrowth: 12.5, faScore: 78 },
+  { ticker: "HPG", sector: "Thep", epsGrowth: 16.8, faScore: 77 },
+  { ticker: "VCB", sector: "Ngan hang", epsGrowth: 13.1, faScore: 82 },
+  { ticker: "VHM", sector: "Bat dong san", epsGrowth: 9.4, faScore: 70 },
+  { ticker: "VIC", sector: "Bat dong san", epsGrowth: 7.2, faScore: 65 },
+  { ticker: "MBB", sector: "Ngan hang", epsGrowth: 17.5, faScore: 80 },
+  { ticker: "ACB", sector: "Ngan hang", epsGrowth: 14.9, faScore: 76 },
+  { ticker: "CTG", sector: "Ngan hang", epsGrowth: 11.3, faScore: 71 },
+  { ticker: "VPB", sector: "Ngan hang", epsGrowth: 10.7, faScore: 68 },
+  { ticker: "SSI", sector: "Chung khoan", epsGrowth: 26.4, faScore: 79 },
+  { ticker: "HCM", sector: "Chung khoan", epsGrowth: 22.1, faScore: 75 },
+  { ticker: "VND", sector: "Chung khoan", epsGrowth: 20.8, faScore: 73 },
+  { ticker: "PVD", sector: "Dau khi", epsGrowth: 16.5, faScore: 74 },
+  { ticker: "GAS", sector: "Dau khi", epsGrowth: 8.9, faScore: 66 },
+  { ticker: "PLX", sector: "Dau khi", epsGrowth: 6.4, faScore: 60 },
+  { ticker: "PHR", sector: "Cao su", epsGrowth: 15.3, faScore: 72 },
+  { ticker: "DPR", sector: "Cao su", epsGrowth: 13.8, faScore: 69 },
+  { ticker: "HSG", sector: "Thep", epsGrowth: 12.1, faScore: 67 },
+  { ticker: "NKG", sector: "Thep", epsGrowth: 10.5, faScore: 64 },
+  { ticker: "GMD", sector: "Van tai bien", epsGrowth: 18.9, faScore: 77 },
+  { ticker: "VOS", sector: "Van tai bien", epsGrowth: 25.6, faScore: 70 },
+  { ticker: "PVT", sector: "Van tai bien", epsGrowth: 14.7, faScore: 71 },
+  { ticker: "KDH", sector: "Bat dong san", epsGrowth: 8.1, faScore: 62 },
+  { ticker: "DXG", sector: "Bat dong san", epsGrowth: 5.4, faScore: 55 },
+  { ticker: "PDR", sector: "Bat dong san", epsGrowth: 4.2, faScore: 50 },
+  { ticker: "DPM", sector: "Phan bon/Hoa chat", epsGrowth: -3.5, faScore: 48 },
+  { ticker: "DCM", sector: "Phan bon/Hoa chat", epsGrowth: -1.8, faScore: 52 },
+  { ticker: "VRE", sector: "Ban le", epsGrowth: 9.7, faScore: 63 },
+  { ticker: "PNJ", sector: "Ban le", epsGrowth: 17.2, faScore: 76 },
+  { ticker: "FRT", sector: "Ban le", epsGrowth: 22.9, faScore: 73 },
+  { ticker: "REE", sector: "Nang luong/Dien", epsGrowth: 11.6, faScore: 68 },
+  { ticker: "POW", sector: "Nang luong/Dien", epsGrowth: 6.8, faScore: 58 },
+  { ticker: "NT2", sector: "Nang luong/Dien", epsGrowth: 5.1, faScore: 54 },
+  { ticker: "VSH", sector: "Nang luong/Dien", epsGrowth: 13.4, faScore: 65 },
+  { ticker: "VJC", sector: "Hang khong", epsGrowth: 19.3, faScore: 71 },
+  { ticker: "HVN", sector: "Hang khong", epsGrowth: -8.2, faScore: 40 },
+  { ticker: "GEX", sector: "Khu cong nghiep", epsGrowth: 16.1, faScore: 70 },
+  { ticker: "KBC", sector: "Khu cong nghiep", epsGrowth: 14.5, faScore: 72 },
+  { ticker: "IDC", sector: "Khu cong nghiep", epsGrowth: 12.8, faScore: 69 },
+  { ticker: "SZC", sector: "Khu cong nghiep", epsGrowth: 10.2, faScore: 64 },
+  { ticker: "BCM", sector: "Khu cong nghiep", epsGrowth: 8.6, faScore: 61 },
+  { ticker: "TNG", sector: "Det may", epsGrowth: 23.7, faScore: 74 },
+  { ticker: "MSH", sector: "Det may", epsGrowth: 18.4, faScore: 70 },
+  { ticker: "STK", sector: "Det may", epsGrowth: 9.9, faScore: 59 },
+  { ticker: "VHC", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 20.6, faScore: 75 },
+  { ticker: "ANV", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 15.9, faScore: 68 },
+  { ticker: "FMC", sector: "Xuat khau (Go, Thuy san)", epsGrowth: 13.2, faScore: 66 },
+  { ticker: "IMP", sector: "Duoc pham", epsGrowth: 11.1, faScore: 63 },
+  { ticker: "DHG", sector: "Duoc pham", epsGrowth: 7.5, faScore: 57 },
+  { ticker: "DBC", sector: "Nong nghiep", epsGrowth: 26.8, faScore: 72 },
+  { ticker: "HNG", sector: "Nong nghiep", epsGrowth: -12.4, faScore: 35 },
+  { ticker: "BMP", sector: "Vat lieu xay dung", epsGrowth: 14.3, faScore: 67 },
+  { ticker: "HT1", sector: "Vat lieu xay dung", epsGrowth: 3.8, faScore: 48 }
+];
+
+// backend/qms-src/app/api/cron/dividend-universe-scan/route.ts
+var sectorMap = new Map(stockUniverse.map((s2) => [s2.ticker, s2.sector]));
+var RELEVANCE_WINDOW_DAYS = 180;
+async function GET2() {
+  try {
+    const universeResult = await fetchVN30VN100Universe();
+    const tickers = universeResult.success && universeResult.data ? universeResult.data : stockUniverse.map((s2) => s2.ticker);
+    const eventsResults = await fetchDividendEventsBatch(tickers);
+    const now = Date.now();
+    const windowMs = RELEVANCE_WINDOW_DAYS * 24 * 60 * 60 * 1e3;
+    const relevantEntries = [];
+    for (const r2 of eventsResults) {
+      if (!r2.available) continue;
+      const lifecycle = buildLifecycleEvents(r2.ticker, r2.rawEvents);
+      if (lifecycle.length === 0) continue;
+      const withDate = lifecycle.filter((e2) => e2.exrightDate !== null);
+      if (withDate.length === 0) continue;
+      const sorted = [...withDate].sort((a, b) => {
+        const ta = new Date(a.exrightDate).getTime();
+        const tb = new Date(b.exrightDate).getTime();
+        const da = Math.abs(ta - now), db = Math.abs(tb - now);
+        const aFuture = ta >= now, bFuture = tb >= now;
+        if (aFuture !== bFuture) return aFuture ? -1 : 1;
+        return da - db;
+      });
+      const latestEvent = sorted[0];
+      const eventTime = new Date(latestEvent.exrightDate).getTime();
+      if (Math.abs(eventTime - now) > windowMs) continue;
+      relevantEntries.push({ ticker: r2.ticker, sector: sectorMap.get(r2.ticker) ?? "Khac", latestEvent });
+    }
+    for (const entry of relevantEntries) {
+      const e2 = entry.latestEvent;
+      await prisma.dividendUniverseEntry.upsert({
+        where: { ticker: entry.ticker },
+        create: {
+          ticker: entry.ticker,
+          sector: entry.sector,
+          latestEventType: e2.eventType,
+          latestEventTitle: e2.eventTitleVi,
+          publicDate: e2.publicDate ? new Date(e2.publicDate) : null,
+          agmDate: e2.agmDate ? new Date(e2.agmDate) : null,
+          exrightDate: e2.exrightDate ? new Date(e2.exrightDate) : null,
+          recordDate: e2.recordDate ? new Date(e2.recordDate) : null,
+          settlementDate: e2.settlementDate ? new Date(e2.settlementDate) : null,
+          valuePerShare: e2.valuePerShare,
+          exerciseRatio: e2.exerciseRatio
+        },
+        update: {
+          sector: entry.sector,
+          latestEventType: e2.eventType,
+          latestEventTitle: e2.eventTitleVi,
+          publicDate: e2.publicDate ? new Date(e2.publicDate) : null,
+          agmDate: e2.agmDate ? new Date(e2.agmDate) : null,
+          exrightDate: e2.exrightDate ? new Date(e2.exrightDate) : null,
+          recordDate: e2.recordDate ? new Date(e2.recordDate) : null,
+          settlementDate: e2.settlementDate ? new Date(e2.settlementDate) : null,
+          valuePerShare: e2.valuePerShare,
+          exerciseRatio: e2.exerciseRatio
+        }
+      });
+    }
+    const relevantTickers = relevantEntries.map((e2) => e2.ticker);
+    const relevantSet = new Set(relevantTickers);
+    const scannedOk = eventsResults.filter((r2) => r2.available).map((r2) => r2.ticker);
+    const stale = scannedOk.filter((t2) => !relevantSet.has(t2));
+    const failedTickers = eventsResults.filter((r2) => !r2.available).map((r2) => r2.ticker);
+    let removed = 0;
+    if (stale.length > 0) {
+      removed = (await prisma.dividendUniverseEntry.deleteMany({ where: { ticker: { in: stale } } })).count;
+    }
+    return NextResponse.json({
+      scannedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      totalUniverse: tickers.length,
+      relevantCount: relevantEntries.length,
+      scannedOk: scannedOk.length,
+      failedCount: failedTickers.length,
+      failedTickers: failedTickers.slice(0, 30),
+      removed,
+      relevantTickers
+    });
+  } catch (err) {
+    console.error("[cron/dividend-universe-scan] L\u1ED7i:", err);
+    return NextResponse.json({ error: "Kh\xF4ng th\u1EC3 qu\xE9t universe l\xFAc n\xE0y." }, { status: 500 });
+  }
+}
+
+// backend/qms-src/app/api/cron/dividend-events-scan/route.ts
+init_quant_cotuc();
+
+// backend/qms-src/lib/cotuc/cotuc-universe.ts
+init_quant_cotuc();
+
+// backend/qms-src/lib/market-data/ssi-gateway-adapter.ts
+var MARKET_GATEWAY_URL = (process.env.MARKET_GATEWAY_URL || "https://gateway-production-1da0.up.railway.app").replace(/\/+$/, "");
+
+// backend/qms-src/lib/cotuc/cotuc-universe.ts
+function buildCotucUniverse(rows) {
+  const core = new Map(DIVIDEND_STOCKS.map((s2) => [s2.ticker, s2]));
+  const byTicker = /* @__PURE__ */ new Map();
+  for (const r2 of rows) {
+    const t2 = r2.ticker?.trim().toUpperCase();
+    if (t2 && /^[A-Z0-9]{3,10}$/.test(t2) && !byTicker.has(t2)) byTicker.set(t2, r2);
+  }
+  const mk = (t2, r2) => ({
+    ticker: t2,
+    exchange: r2?.exchange ?? null,
+    sector: core.get(t2)?.sector ?? r2?.industry ?? r2?.sector ?? null,
+    sectorGroup: r2?.sectorGroup ?? null,
+    name: r2?.name ?? core.get(t2)?.name ?? null,
+    avgValue20: r2?.avgValue20 ?? null,
+    core: core.has(t2)
+  });
+  const head = DIVIDEND_STOCKS.map((s2) => mk(s2.ticker, byTicker.get(s2.ticker)));
+  const tail = [...byTicker.entries()].filter(([t2]) => !core.has(t2)).sort((a, b) => (b[1].avgValue20 ?? 0) - (a[1].avgValue20 ?? 0) || a[0].localeCompare(b[0])).map(([t2, r2]) => mk(t2, r2));
+  return [...head, ...tail];
+}
+var cache = null;
+var TTL_MS = 30 * 6e4;
+async function getCotucUniverse({ fetchImpl = fetch, force = false } = {}) {
+  if (!force && cache && Date.now() - cache.at < TTL_MS) return cache.value;
+  try {
+    const res = await fetchImpl(`${MARKET_GATEWAY_URL}/api/market/scanner/universe`, { cache: "no-store", signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) throw new Error(`Gateway HTTP ${res.status}`);
+    const body = await res.json();
+    const rows = Array.isArray(body.tickers) ? body.tickers : [];
+    if (rows.length < 20) throw new Error(`Gateway tr\u1EA3 ${rows.length} m\xE3`);
+    const value = { tickers: buildCotucUniverse(rows), source: "GATEWAY", builtAt: body.builtAt ?? null };
+    cache = { at: Date.now(), value };
+    return value;
+  } catch (e2) {
+    const value = { tickers: buildCotucUniverse([]), source: "FALLBACK_17", builtAt: null, error: e2 instanceof Error ? e2.message : String(e2) };
+    return cache?.value ?? value;
+  }
+}
+
+// backend/qms-src/app/api/cron/dividend-events-scan/route.ts
+function pickMostRelevantEvent(events) {
+  const withDate = events.filter((e2) => e2.exrightDate !== null);
+  if (withDate.length === 0) return null;
+  const now = Date.now();
+  const sorted = [...withDate].sort((a, b) => {
+    const ta = new Date(a.exrightDate).getTime();
+    const tb = new Date(b.exrightDate).getTime();
+    const aFuture = ta >= now, bFuture = tb >= now;
+    if (aFuture !== bFuture) return aFuture ? -1 : 1;
+    return Math.abs(ta - now) - Math.abs(tb - now);
+  });
+  return sorted[0];
+}
+async function GET3() {
+  try {
+    const coreTickers = DIVIDEND_STOCKS.map((s2) => s2.ticker);
+    const universeRows = await prisma.dividendUniverseEntry.findMany({ select: { ticker: true } });
+    const universeTickers = universeRows.map((r2) => r2.ticker);
+    const scanUniverse = (await getCotucUniverse()).tickers.map((t2) => t2.ticker);
+    const allTickers = Array.from(/* @__PURE__ */ new Set([...coreTickers, ...scanUniverse, ...universeTickers]));
+    const results = await fetchDividendEventsBatch(allTickers);
+    const now = /* @__PURE__ */ new Date();
+    let successCount = 0;
+    let failCount = 0;
+    let noEventCount = 0;
+    for (const r2 of results) {
+      if (!r2.available) {
+        failCount++;
+        await prisma.dividendEventCache.upsert({
+          where: { ticker: r2.ticker },
+          create: { ticker: r2.ticker, lastAttemptAt: now, lastError: r2.error ?? "Kh\xF4ng r\xF5 nguy\xEAn nh\xE2n" },
+          update: { lastAttemptAt: now, lastError: r2.error ?? "Kh\xF4ng r\xF5 nguy\xEAn nh\xE2n" }
+        });
+        continue;
+      }
+      const lifecycle = buildLifecycleEvents(r2.ticker, r2.rawEvents);
+      const latest = pickMostRelevantEvent(lifecycle);
+      if (!latest) {
+        noEventCount++;
+        await prisma.dividendEventCache.upsert({
+          where: { ticker: r2.ticker },
+          create: { ticker: r2.ticker, lastSuccessAt: now, lastAttemptAt: now, lastError: null },
+          update: { lastSuccessAt: now, lastAttemptAt: now, lastError: null }
+        });
+        continue;
+      }
+      successCount++;
+      const data2 = {
+        latestEventType: latest.eventType,
+        latestEventTitle: latest.eventTitleVi,
+        publicDate: latest.publicDate ? new Date(latest.publicDate) : null,
+        agmDate: latest.agmDate ? new Date(latest.agmDate) : null,
+        exrightDate: latest.exrightDate ? new Date(latest.exrightDate) : null,
+        recordDate: latest.recordDate ? new Date(latest.recordDate) : null,
+        settlementDate: latest.settlementDate ? new Date(latest.settlementDate) : null,
+        valuePerShare: latest.valuePerShare,
+        exerciseRatio: latest.exerciseRatio,
+        lastSuccessAt: now,
+        lastAttemptAt: now,
+        lastError: null
+      };
+      await prisma.dividendEventCache.upsert({
+        where: { ticker: r2.ticker },
+        create: { ticker: r2.ticker, ...data2 },
+        update: data2
+      });
+    }
+    return NextResponse.json({
+      scannedAt: now.toISOString(),
+      totalTickers: allTickers.length,
+      successCount,
+      noEventCount,
+      failCount
+    });
+  } catch (err) {
+    console.error("[cron/dividend-events-scan] L\u1ED7i:", err);
+    return NextResponse.json({ error: "Kh\xF4ng th\u1EC3 qu\xE9t s\u1EF1 ki\u1EC7n c\u1ED5 t\u1EE9c l\xFAc n\xE0y." }, { status: 500 });
+  }
+}
+
+// backend/qms-src/lib/cotuc/earnings-scoring.ts
+function pctChange(current, previous) {
+  if (current === null || previous === null || previous === 0) return null;
+  return Math.round((current - previous) / Math.abs(previous) * 1e4) / 100;
+}
+function findSameQuarterLastYear(quarters, target) {
+  return quarters.find((q) => q.year === target.year - 1 && q.quarter === target.quarter) ?? null;
+}
+function calculateEarningsGrowth(ticker, quarters) {
+  if (quarters.length === 0) return null;
+  const latest = quarters[0];
+  const previous = quarters[1] ?? null;
+  const sameQuarterLastYear = findSameQuarterLastYear(quarters, latest);
+  const revenueGrowthQoQ = previous ? pctChange(latest.revenue, previous.revenue) : null;
+  const revenueGrowthYoY = sameQuarterLastYear ? pctChange(latest.revenue, sameQuarterLastYear.revenue) : null;
+  const profitGrowthQoQ = previous ? pctChange(latest.netProfit, previous.netProfit) : null;
+  const profitGrowthYoY = sameQuarterLastYear ? pctChange(latest.netProfit, sameQuarterLastYear.netProfit) : null;
+  const components = [];
+  const weights = [];
+  if (revenueGrowthYoY !== null) {
+    components.push(scoreGrowth(revenueGrowthYoY));
+    weights.push(0.3);
+  }
+  if (profitGrowthYoY !== null) {
+    components.push(scoreGrowth(profitGrowthYoY));
+    weights.push(0.3);
+  }
+  if (revenueGrowthQoQ !== null) {
+    components.push(scoreGrowth(revenueGrowthQoQ));
+    weights.push(0.2);
+  }
+  if (profitGrowthQoQ !== null) {
+    components.push(scoreGrowth(profitGrowthQoQ));
+    weights.push(0.2);
+  }
+  const totalWeight = weights.reduce((s2, w) => s2 + w, 0);
+  const earningsScore = totalWeight > 0 ? Math.round(components.reduce((s2, c, i2) => s2 + c * weights[i2], 0) / totalWeight) : 0;
+  return {
+    ticker,
+    latestQuarter: latest,
+    revenueGrowthQoQ,
+    revenueGrowthYoY,
+    profitGrowthQoQ,
+    profitGrowthYoY,
+    earningsScore,
+    dataQuality: "HARD_DATA"
+  };
+}
+function scoreGrowth(growthPct) {
+  const clamped = Math.max(-30, Math.min(50, growthPct));
+  return Math.round((clamped + 30) / 80 * 100);
+}
+
 // backend/qms-src/app/api/cron/dividend-universe-score/route.ts
 var BATCH_SIZE = 20;
-async function GET3() {
+async function GET4() {
   try {
     const batch = await prisma.dividendUniverseEntry.findMany({
       orderBy: [
@@ -76650,7 +77208,7 @@ R\xFAt ra pros/cons/catalystScore CH\u1EC8 d\u1EF1a tr\xEAn c\xE1c con s\u1ED1 t
 // backend/qms-src/app/api/cron/dividend-ai-analysis/route.ts
 var BATCH_SIZE2 = 3;
 var APP_BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://tuan-quant-scanner-psi.vercel.app";
-async function GET4() {
+async function GET5() {
   try {
     const [qualityScoreRes, universeEntries] = await Promise.all([
       fetch(`${APP_BASE_URL}/api/cotuc/quality-score`).then((r2) => r2.json()).catch(() => null),
@@ -76780,7 +77338,7 @@ function computeWindowReturns(prices, exDate) {
 
 // backend/qms-src/app/api/cron/dividend-cycle-scan/route.ts
 var BATCH_SIZE3 = 10;
-async function GET5() {
+async function GET6() {
   try {
     const { DIVIDEND_STOCKS: DIVIDEND_STOCKS2 } = await Promise.resolve().then(() => (init_quant_cotuc(), quant_cotuc_exports));
     const universeEntries = await prisma.dividendUniverseEntry.findMany({ select: { ticker: true } });
@@ -76888,7 +77446,7 @@ function computeEventWindowReturns(prices, eventDate, template) {
 // backend/qms-src/app/api/cron/elite10-agm-cycle-scan/route.ts
 init_quant_cotuc();
 var BATCH_SIZE4 = 10;
-async function GET6() {
+async function GET7() {
   try {
     const universeTickers = (await prisma.dividendUniverseEntry.findMany({ select: { ticker: true } })).map((e2) => e2.ticker);
     const allTickers = Array.from(/* @__PURE__ */ new Set([...DIVIDEND_STOCKS.map((s2) => s2.ticker), ...universeTickers]));
@@ -99158,7 +99716,7 @@ TRA VE DUY NHAT 1 JSON (khong them chu nao khac, khong dung markdown code block)
 }
 
 Neu KHONG tim thay su kien nao du thong tin hoac du nguon, tra ve {"found": false}.`;
-async function GET7() {
+async function GET8() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "Thi\u1EBFu GEMINI_API_KEY", created: 0 }, { status: 200 });
@@ -99289,7 +99847,7 @@ function rankTop200(rows, topN = 200) {
 }
 
 // backend/qms-src/app/api/cron/sieu-quet-universe-sync/route.ts
-async function GET8() {
+async function GET9() {
   try {
     const scanResult = await fetchVietnamMarketScan();
     if (!scanResult.success) {
@@ -99327,7 +99885,7 @@ function judgeCorrectness(starRating, actualReturnPct) {
   if (starRating >= 4) return actualReturnPct > 0;
   return actualReturnPct < 0;
 }
-async function GET9() {
+async function GET10() {
   try {
     const now = /* @__PURE__ */ new Date();
     const duePending = await prisma.insightOutcome.findMany({
@@ -113951,7 +114509,7 @@ async function ingestHnxDisclosures() {
 }
 
 // backend/qms-src/app/api/catalysts/ingest-hnx/route.ts
-async function GET10(request) {
+async function GET11(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114154,7 +114712,7 @@ async function ingestHoseData() {
 }
 
 // backend/qms-src/app/api/catalysts/ingest-hose/route.ts
-async function GET11(request) {
+async function GET12(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114221,7 +114779,7 @@ async function recomputeAndWriteCalibration(redis6) {
 
 // backend/qms-src/app/api/catalysts/fill-signal-prices/route.ts
 var redis = new Redis2({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
-async function GET12(request) {
+async function GET13(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114246,7 +114804,7 @@ async function GET12(request) {
 
 // backend/qms-src/app/api/catalysts/evaluate-signals/route.ts
 var redis2 = new Redis2({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
-async function GET13(request) {
+async function GET14(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114310,7 +114868,7 @@ function buildStaticMacroCalendar(now = /* @__PURE__ */ new Date()) {
 }
 
 // backend/qms-src/app/api/catalysts/macro-calendar-sync/route.ts
-async function GET14(request) {
+async function GET15(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114489,7 +115047,7 @@ async function fetchOneTicker(ticker, vnIndexCloses) {
     volumeSpikeRatio: volSpike
   };
 }
-async function GET15(request) {
+async function GET16(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114586,7 +115144,7 @@ async function checkVn30ReviewAnnouncement() {
 // backend/qms-src/app/api/catalysts/vn30-review-watch/route.ts
 var redis3 = new Redis2({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
 var RESULT_KEY = "catalyst:vn30-review-watch";
-async function GET16(request) {
+async function GET17(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114637,7 +115195,7 @@ async function checkMsciUpgradeAnnouncement() {
 // backend/qms-src/app/api/catalysts/msci-upgrade-watch/route.ts
 var redis4 = new Redis2({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
 var RESULT_KEY2 = "catalyst:msci-upgrade-watch";
-async function GET17(request) {
+async function GET18(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114685,7 +115243,7 @@ async function checkSbvRateChangeAnnouncement() {
 // backend/qms-src/app/api/catalysts/sbv-rate-watch/route.ts
 var redis5 = new Redis2({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
 var RESULT_KEY3 = "catalyst:sbv-rate-watch";
-async function GET18(request) {
+async function GET19(request) {
   const auth = request.headers.get("authorization");
   if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -114704,24 +115262,25 @@ async function GET18(request) {
 
 // backend/qms-src/qms-routes-entry.ts
 var routes = {
-  "/api/cron/dividend-universe-scan": { GET },
-  "/api/cron/dividend-events-scan": { GET: GET2 },
-  "/api/cron/dividend-universe-score": { GET: GET3 },
-  "/api/cron/dividend-ai-analysis": { GET: GET4 },
-  "/api/cron/dividend-cycle-scan": { GET: GET5 },
-  "/api/cron/elite10-agm-cycle-scan": { GET: GET6 },
-  "/api/cron/sieu-quet-event-discover": { GET: GET7 },
-  "/api/cron/sieu-quet-universe-sync": { GET: GET8 },
-  "/api/cron/resolve-insight-outcomes": { GET: GET9 },
-  "/api/catalysts/ingest-hnx": { GET: GET10 },
-  "/api/catalysts/ingest-hose": { GET: GET11 },
-  "/api/catalysts/fill-signal-prices": { GET: GET12 },
-  "/api/catalysts/evaluate-signals": { GET: GET13 },
-  "/api/catalysts/macro-calendar-sync": { GET: GET14 },
-  "/api/market-data/scan": { GET: GET15 },
-  "/api/catalysts/vn30-review-watch": { GET: GET16 },
-  "/api/catalysts/msci-upgrade-watch": { GET: GET17 },
-  "/api/catalysts/sbv-rate-watch": { GET: GET18 }
+  "/api/cron/sieu-quet-scan": { GET },
+  "/api/cron/dividend-universe-scan": { GET: GET2 },
+  "/api/cron/dividend-events-scan": { GET: GET3 },
+  "/api/cron/dividend-universe-score": { GET: GET4 },
+  "/api/cron/dividend-ai-analysis": { GET: GET5 },
+  "/api/cron/dividend-cycle-scan": { GET: GET6 },
+  "/api/cron/elite10-agm-cycle-scan": { GET: GET7 },
+  "/api/cron/sieu-quet-event-discover": { GET: GET8 },
+  "/api/cron/sieu-quet-universe-sync": { GET: GET9 },
+  "/api/cron/resolve-insight-outcomes": { GET: GET10 },
+  "/api/catalysts/ingest-hnx": { GET: GET11 },
+  "/api/catalysts/ingest-hose": { GET: GET12 },
+  "/api/catalysts/fill-signal-prices": { GET: GET13 },
+  "/api/catalysts/evaluate-signals": { GET: GET14 },
+  "/api/catalysts/macro-calendar-sync": { GET: GET15 },
+  "/api/market-data/scan": { GET: GET16 },
+  "/api/catalysts/vn30-review-watch": { GET: GET17 },
+  "/api/catalysts/msci-upgrade-watch": { GET: GET18 },
+  "/api/catalysts/sbv-rate-watch": { GET: GET19 }
 };
 export {
   routes

@@ -2,8 +2,9 @@
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
 import type { GatewaySectorRrgDoc, SectorCycleDetail, SectorLadderDoc, SectorTrackingSummary } from "../lib/locnganh/types";
+import { projectApiBase } from "../lib/projectApiBase";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_BASE = projectApiBase();
 const get = async <T,>(url: string): Promise<T> => {
   const r = await fetch(url);
   if (!r.ok) { const b = await r.json().catch(() => ({})); throw new Error((b as { error?: string }).error || `Lỗi ${r.status}`); }

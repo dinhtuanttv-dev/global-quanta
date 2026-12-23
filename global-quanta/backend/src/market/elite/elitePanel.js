@@ -11,6 +11,7 @@ import { strategyKvKey } from "../strategies/technicalFilters.js";
 import { T as RESEARCH_T } from "../research/researchJobs.js";
 import { buildSignalRows, ELITE_PANEL_VERSION, SIGNAL_SPECS } from "./signalRegistry.js";
 import { noteStoreError } from "./storeHealth.js";
+import { legacyMarketApiBase } from "../legacyBase.js";
 
 export const ELITE_KV = {
   index: "elite:panel:index",
@@ -33,7 +34,7 @@ async function getJson(fetchImpl, url, timeoutMs) {
  *   fetchImpl?: typeof fetch, projectABase?: string, now?: () => number, log?: { warn: Function } }} deps
  */
 export function createElitePanelService({ catalystSnapshot = null, store, wsStrategy, rrgDoc, taxonomy, structureSummary = async () => null, kqkdSummary = async () => null, leadership = null, fetchImpl = globalThis.fetch, projectABase, now = Date.now, log = console }) {
-  const base = (projectABase ?? process.env.LEGACY_MARKET_API_BASE ?? "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, "");
+  const base = (projectABase ?? legacyMarketApiBase()).replace(/\/+$/, "");
   let memo = null; // { date, doc }
   let building = null;
 

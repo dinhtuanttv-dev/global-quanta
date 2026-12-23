@@ -1,7 +1,8 @@
 import useSWR from "swr";
 import type { DividendStock } from "../lib/quant-cotuc";
+import { projectApiBase } from "../lib/projectApiBase";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_BASE = projectApiBase();
 const fetcher = (url: string) => fetch(url).then((r) => {
   if (!r.ok) throw new Error(`Loi ${r.status}`);
   return r.json();

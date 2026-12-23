@@ -17,15 +17,19 @@ export const ROUTES = [
 export const DB_ROUTES = [
   "/api/sieu-quet-ai/scanner", "/api/sieu-quet-ai/events",
   "/api/cotuc/events", "/api/cotuc/universe-scores", "/api/cotuc/cycle-stats",
+  // Đợt 2c: Supabase được thay bằng client giả ném lỗi (mã đã có nhánh dự phòng); đọc CSDL Neon + kho Cổ tức trên Gateway.
+  "/api/locnganh/sector-timing-signals",
 ];
 
 /**
  * Đợt 2c (23/12): lịch chạy nền thay cron Vercel + workflow GitHub của repo Project A, chạy trong worker của Gateway (gói qmsCronsDb.mjs).
  * Giờ UTC, đúng như vercel.json / .github/workflows của repo A (484bf38). db:true = cần QMS_DATABASE_RW_URL; ai:true = gọi Gemini.
- * KHÔNG gồm: sieu-quet-scan, timing-signals-scan, earnings-seasonality-scan, sector-timing-scan, catalysts/scan (Gateway đã tự lập lịch);
+ * KHÔNG gồm: timing-signals-scan, earnings-seasonality-scan, sector-timing-scan, catalysts/scan (Gateway đã tự lập lịch);
  * refresh-macro, refresh-lowfreq, sector-top20-scan (cần Supabase; Supabase đang bị hạn chế băng thông) — để đợt sau.
  */
 export const CRON_JOBS = [
+  // sieu-quet-scan: Gateway có bản scanEngine riêng nhưng KHÔNG ghi các bảng SieuQuet* của Neon mà /api/sieu-quet-ai/* đọc -> phải giữ cron này.
+  { id: "sieu-quet-scan", path: "/api/cron/sieu-quet-scan", cron: "30 22 * * *", db: true },
   { id: "dividend-universe-scan", path: "/api/cron/dividend-universe-scan", cron: "0 18 * * *", db: true },
   { id: "dividend-events-scan", path: "/api/cron/dividend-events-scan", cron: "0 19 * * *", db: true },
   { id: "dividend-universe-score", path: "/api/cron/dividend-universe-score", cron: "0 20 * * *", db: true },
