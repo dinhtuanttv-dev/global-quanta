@@ -202,6 +202,9 @@ function composeDV2(v, book, { maxChars, maxSources }) {
 export function failReasonD(e) {
   const m = String(e?.message ?? e ?? "");
   if (e?.reason) return e.reason;
+  // Hết tín dụng / khoá sai: tách khỏi "error" để /api/genie/health cho thấy ngay vì sao Claude không trả lời (400 "credit balance is too low").
+  if (e?.status === 402 || /credit balance is too low|insufficient[_ ](?:credits|quota)|billing hard limit|purchase credits/i.test(m)) return "billing";
+  if (e?.status === 401 || e?.status === 403 || /invalid x-api-key|authentication_error|permission_error/i.test(m)) return "auth";
   if (/\b429\b|quota|resource.?exhausted|rate/i.test(m) || e?.status === 429) return "quota";
   if (/\b503\b|overloaded|high demand|unavailable/i.test(m) || e?.status === 503 || e?.status === 529) return "overloaded";
   if (/timeout|timed out|aborted/i.test(m)) return "timeout";
