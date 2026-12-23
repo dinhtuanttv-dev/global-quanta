@@ -11,6 +11,7 @@ import { CHAT_MODEL, runChat } from "./chatEngine.js";
 import { GEMINI_CHAT_MODEL, runChatGemini, toGeminiSchema } from "./geminiEngine.js";
 import { OPENAI_CHAT_MODEL, runChatOpenAI } from "./openaiEngine.js";
 import { sealedClaimsJsonSchema } from "../vendor/evidenceRoom.mjs";
+import { geminiQuotaError, geminiQuotaStopOn, geminiQuotaWaitMs, isGeminiQuotaError, noteGeminiQuota, quotaDelayMs } from "../../services/geminiQuota.js";
 
 export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 2000;
@@ -41,7 +42,7 @@ export const resetGeminiCooldown = () => geminiCooldown.clear();
  * abortable (T-114, chỉ bậc D của AI Thần đèn bật): opts.signal của phiên được gắn vào từng yêu cầu HTTP, và lỗi do chính ta huỷ
  * (signal.aborted) KHÔNG chuyển mô hình, KHÔNG cho mô hình nghỉ — trước đây hết hạn của bậc D chỉ bỏ chờ, yêu cầu vẫn chạy nền và ăn hạn mức.
  */
-export function withGeminiFallback(allModels, open, now = Date.now, { abortable = false } = {}) {
+export function withGeminiFallback(allModels, open, now = Date.now, { abortable = false, quotaStop = false } = {}) {
   const ready = allModels.filter((m) => !(geminiCooldown.get(m) > now()));
   // mọi mô hình đang nghỉ -> vẫn thử theo thứ tự (không để chat chết hẳn)
   const models = ready.length ? ready : allModels;
@@ -51,10 +52,14 @@ export function withGeminiFallback(allModels, open, now = Date.now, { abortable 
     return {
       async sendMessageStream(parts) {
         for (;;) {
+          // GEMINI_QUOTA_STOP=1: đang nghỉ vì hết hạn mức → báo lỗi 429 ngay, không gọi mạng (tắt = y như main).
+          if (quotaStop && geminiQuotaWaitMs(now()) > 0) throw geminiQuotaError(geminiQuotaWaitMs(now()));
           try {
             return await session.sendMessageStream(parts);
           } catch (e) {
             if (!isTransientGeminiError(e) || (abortable && opts?.signal?.aborted)) throw e;
+            // Hết hạn mức (429): dừng cả chuỗi thay vì chuyển mô hình kế tiếp; mọi lời gọi Gemini nghỉ theo retryDelay của Google.
+            if (quotaStop && isGeminiQuotaError(e)) { noteGeminiQuota(quotaDelayMs(e?.message), now()); throw e; }
             geminiCooldown.set(models[idx], now() + GEMINI_COOLDOWN_MS);
             if (idx >= models.length - 1) throw e;
             const history = (await session.getHistory?.()) ?? opts.history;
@@ -129,7 +134,7 @@ export async function openGeminiChatModel({ apiKey, env = process.env, responseS
     ...(tools.length ? { tools } : {}),
     ...(lastRound && tools.length ? { toolConfig: { functionCallingConfig: { mode: FunctionCallingMode.NONE } } } : {}),
     generationConfig: responseSchema ? { temperature: 0.15, responseMimeType: "application/json", responseSchema, ...thinking } : { temperature: temperature ?? 0.3, ...thinking },
-  }, { timeout: requestTimeoutMs }), history, abortable ? signal ?? null : null), Date.now, { abortable });
+  }, { timeout: requestTimeoutMs }), history, abortable ? signal ?? null : null), Date.now, { abortable, quotaStop: geminiQuotaStopOn(env) });
 }
 
 const vnToday = (now) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10);

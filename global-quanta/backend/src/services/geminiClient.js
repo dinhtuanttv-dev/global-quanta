@@ -12,6 +12,8 @@
 // 16/10/2026 theo lịch deprecate của Google — đây là lý do không nên ghim
 // cứng 1 phiên bản cụ thể trong code lâu dài.
 
+import { geminiQuotaStopOn, geminiQuotaWaitMs, geminiQuotaError, noteGeminiQuota, quotaDelayMs } from "./geminiQuota.js";
+
 const DEFAULT_PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
 
 // Danh sách dự phòng theo thứ tự ưu tiên, cấu hình được qua env (phân
@@ -55,6 +57,9 @@ export async function callGeminiJSON({ systemPrompt, parts, model, models, gener
 
   const modelsToTry = model ? [model] : models?.length ? models : buildModelChain();
   const attempts = [];
+  // GEMINI_QUOTA_STOP=1: đang nghỉ vì hết hạn mức → không gọi mạng (tắt = y như main).
+  const quotaStop = geminiQuotaStopOn();
+  if (quotaStop && geminiQuotaWaitMs() > 0) throw quotaChainError([], geminiQuotaError(geminiQuotaWaitMs()));
 
   // Hai vòng: 429/503 thường là quá tải tạm thời, chờ rồi thử lại các model vừa gặp lỗi đó.
   const queue = modelsToTry.map((m) => ({ model: m, retried: false }));
@@ -80,6 +85,12 @@ export async function callGeminiJSON({ systemPrompt, parts, model, models, gener
 
       if (!response.ok) {
         attempts.push({ model: candidateModel, error: `HTTP ${response.status}`, status: response.status });
+        if (quotaStop && response.status === 429) {
+          // Hết hạn mức: dừng cả chuỗi, không thử mô hình khác, không thử lại; cho mọi lời gọi nghỉ theo retryDelay của Google.
+          const body = typeof response.text === "function" ? await response.text().catch(() => "") : "";
+          const until = noteGeminiQuota(quotaDelayMs(body));
+          throw quotaChainError(attempts, geminiQuotaError(until - Date.now()));
+        }
         if ((response.status === 429 || response.status === 503) && !job.retried) queue.push({ model: candidateModel, retried: true });
         continue; // thử model tiếp theo trong chain
       }
@@ -100,10 +111,18 @@ export async function callGeminiJSON({ systemPrompt, parts, model, models, gener
       }
       return { json, modelUsed: candidateModel, usage: data.usageMetadata ?? null };
     } catch (err) {
+      if (err?.quota) throw err;
       attempts.push({ model: candidateModel, error: err.message });
       continue;
     }
   }
 
   throw new GeminiAllModelsFailedError(attempts);
+}
+
+/** Lỗi chuỗi dừng vì hết hạn mức: vẫn là GeminiAllModelsFailedError (người gọi cũ bắt được), kèm status 429 / retryAfter. */
+function quotaChainError(attempts, q) {
+  const e = new GeminiAllModelsFailedError(attempts.length ? attempts : [{ model: "(nghỉ)", error: q.message, status: 429 }]);
+  e.message = `${q.message} ${e.message}`;
+  return Object.assign(e, { status: 429, quota: true, retryAfter: q.retryAfter });
 }
