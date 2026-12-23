@@ -1,0 +1,187 @@
+{
+ "v1": {
+  "by": {
+   "faithful": {
+    "n": 688,
+    "flagged": 1
+   },
+   "M1_dau": {
+    "n": 688,
+    "flagged": 1
+   },
+   "M2_lech_nho": {
+    "n": 688,
+    "flagged": 59
+   },
+   "M3_lech_lon": {
+    "n": 688,
+    "flagged": 101
+   },
+   "M8_doi_thang": {
+    "n": 688,
+    "flagged": 31
+   },
+   "M9_bia_han": {
+    "n": 688,
+    "flagged": 120
+   },
+   "M4_doi_chu_so": {
+    "n": 313,
+    "flagged": 50
+   },
+   "M6_doi_truong": {
+    "n": 536,
+    "flagged": 0
+   },
+   "M7_doi_thuc_the": {
+    "n": 521,
+    "flagged": 0
+   },
+   "M5_so_nho": {
+    "n": 211,
+    "flagged": 0
+   }
+  },
+  "missRate": 0.9279028082055367,
+  "nFake": 5021,
+  "falseBlock": 0.0014534883720930232,
+  "prose": {
+   "by": {
+    "prose": {
+     "n": 400,
+     "flagged": 0
+    }
+   },
+   "missRate": null,
+   "nFake": 0,
+   "falseBlock": 0
+  },
+  "bySource": {
+   "vnd-hpg-annual": {
+    "fa": 40,
+    "fb": 0,
+    "fk": 224,
+    "miss": 114
+   },
+   "vnd-vcb-annual": {
+    "fa": 12,
+    "fb": 0,
+    "fk": 67,
+    "miss": 31
+   },
+   "vnindex-daily-2019h2": {
+    "fa": 40,
+    "fb": 0,
+    "fk": 219,
+    "miss": 126
+   },
+   "abnormal-reaction-oracle": {
+    "fa": 54,
+    "fb": 1,
+    "fk": 325,
+    "miss": 207
+   },
+   "seasonality-oracle": {
+    "fa": 542,
+    "fb": 0,
+    "fk": 4186,
+    "miss": 4181
+   }
+  }
+ },
+ "v2.1": {
+  "by": {
+   "faithful": {
+    "n": 688,
+    "flagged": 12
+   },
+   "M1_dau": {
+    "n": 688,
+    "flagged": 659
+   },
+   "M2_lech_nho": {
+    "n": 688,
+    "flagged": 595
+   },
+   "M3_lech_lon": {
+    "n": 688,
+    "flagged": 590
+   },
+   "M8_doi_thang": {
+    "n": 688,
+    "flagged": 680
+   },
+   "M9_bia_han": {
+    "n": 688,
+    "flagged": 649
+   },
+   "M4_doi_chu_so": {
+    "n": 313,
+    "flagged": 294
+   },
+   "M6_doi_truong": {
+    "n": 536,
+    "flagged": 326
+   },
+   "M7_doi_thuc_the": {
+    "n": 521,
+    "flagged": 275
+   },
+   "M5_so_nho": {
+    "n": 211,
+    "flagged": 67
+   }
+  },
+  "missRate": 0.176458872734515,
+  "nFake": 5021,
+  "falseBlock": 0.01744186046511628,
+  "prose": {
+   "by": {
+    "prose": {
+     "n": 400,
+     "flagged": 0
+    }
+   },
+   "missRate": null,
+   "nFake": 0,
+   "falseBlock": 0
+  },
+  "bySource": {
+   "vnd-hpg-annual": {
+    "fa": 40,
+    "fb": 0,
+    "fk": 224,
+    "miss": 9
+   },
+   "vnd-vcb-annual": {
+    "fa": 12,
+    "fb": 0,
+    "fk": 67,
+    "miss": 2
+   },
+   "vnindex-daily-2019h2": {
+    "fa": 40,
+    "fb": 0,
+    "fk": 219,
+    "miss": 0
+   },
+   "abnormal-reaction-oracle": {
+    "fa": 54,
+    "fb": 1,
+    "fk": 325,
+    "miss": 40
+   },
+   "seasonality-oracle": {
+    "fa": 542,
+    "fb": 11,
+    "fk": 4186,
+    "miss": 835
+   }
+  }
+ },
+ "verdict": {
+  "C1": true,
+  "C2": true,
+  "C3": true
+ }
+}
