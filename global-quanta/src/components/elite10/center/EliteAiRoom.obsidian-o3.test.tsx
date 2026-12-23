@@ -31,41 +31,48 @@ const fetchSpy = vi.fn();
 beforeEach(() => { vi.stubGlobal("fetch", fetchSpy); try { localStorage.clear(); } catch { /* bỏ qua */ } });
 afterEach(() => { cleanup(); calls.length = 0; downloads.length = 0; vi.unstubAllGlobals(); fetchSpy.mockReset(); });
 
-async function ask(q: string) {
-  const ta = document.querySelector<HTMLTextAreaElement>('[data-testid="elite-ai-room"] textarea')!;
-  fireEvent.change(ta, { target: { value: q } });
-  await act(async () => { fireEvent.click(document.querySelector('[data-testid="elite-ai-room"] button[aria-label="Gửi"]')!); });
-  await flush();
-}
 async function debate() {
   await act(async () => { fireEvent.click(screen.getByTestId("elite-debate-start")); });
   await flush();
 }
 
 describe("Phòng họp AI × Obsidian (O3)", () => {
-  it("Hỏi đáp: có nút Lưu cuộc trao đổi sau lượt đầu; toàn bộ / lượt cuối; câu hỏi + nguyên văn; báo chưa lưu rồi hết", async () => {
+  it("T-191 bố cục: thanh Obsidian + Bản tin phiên ở ĐẦU phòng (trước Evidence Brain, ngoài khối gập); khối gập chỉ còn tranh luận; không còn khung Hỏi đáp Elite 10", () => {
     render(<EliteAiRoom />);
+    const room = screen.getByTestId("elite-ai-room"), top = screen.getByTestId("elite-room-top");
+    expect(room.firstElementChild).toBe(top);
+    expect(top.contains(screen.getByTestId("obsidian-bar"))).toBe(true);
+    expect(top.contains(screen.getByTestId("elite-brief"))).toBe(true);
+    const details = [...room.querySelectorAll("details")].find((d) => /Tranh luận có trọng tài/.test(d.querySelector("summary")?.textContent ?? ""))!;
+    expect(details).toBeTruthy();
+    expect(top.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(details.contains(screen.getByTestId("elite-debate-start"))).toBe(true);
+    expect(details.querySelector('[data-testid="obsidian-bar"]')).toBeNull();
+    expect(details.querySelector('[data-testid="elite-brief"]')).toBeNull();
+    expect(details.querySelector("summary")!.textContent).not.toMatch(/hỏi đáp|Obsidian|bản tin/i);
+    // Hỏi đáp Elite 10 đã gỡ: không ô nhập, không khung chat, không nút lưu cuộc trao đổi
+    expect(room.querySelector("textarea")).toBeNull();
+    expect(screen.queryByTestId("catalyst-chat")).toBeNull();
     expect(screen.queryByTestId("obsidian-qa")).toBeNull();
-    await ask("Câu hỏi thứ nhất?");
-    await ask("Câu hỏi thứ hai?");
-    expect(screen.getByTestId("obsidian-qa").querySelector("button")!.getAttribute("aria-label")).toBe("Lưu cuộc trao đổi (2 lượt)");
-    expect(screen.getByTestId("obsidian-unsaved").textContent).toContain("hỏi đáp");
-    const before = calls.length;
-    const beforeExport = fetchSpy.mock.calls.length;
-    openMenu("obsidian-qa"); fireEvent.click(screen.getByTestId("obsidian-qa-download"));
-    const all = downloads.pop()!;
-    expect(all.name).toMatch(/Elite 10 - Hỏi đáp/);
-    expect(all.text).toContain("Câu hỏi thứ nhất?"); expect(all.text).toContain("Câu hỏi thứ hai?");
-    expect(all.text).toContain("TRẢ LỜI hỏi đáp nguyên văn."); expect(all.text).toContain('qa_scope: "all"'); expect(all.text).toContain("turns: 2");
-    expect(all.text).toContain('macro_mode: "synthetic"');
-    openMenu("obsidian-qa"); fireEvent.click(screen.getByTestId("obsidian-qa-last-download"));
-    const last = downloads.pop()!;
-    expect(last.text).not.toContain("Câu hỏi thứ nhất?"); expect(last.text).toContain("Câu hỏi thứ hai?"); expect(last.text).toContain('qa_scope: "last"');
-    expect(screen.queryByTestId("obsidian-unsaved")).toBeNull();
-    expect(calls.length).toBe(before);
-    expect(fetchSpy).toHaveBeenCalledTimes(beforeExport);
-    await ask("Câu hỏi thứ ba?");
-    expect(screen.getByTestId("obsidian-unsaved").textContent).toContain("hỏi đáp"); // lượt mới -> lại chưa lưu
+    expect(room.textContent).not.toMatch(/Hỏi đáp Elite 10/);
+    // T-192: thanh chip gọn — một chip mốc dữ liệu, một nút nguồn; không còn chip ngày rời, không còn hai chip nguồn
+    expect(screen.getByTestId("ai-room-stamps")).toBeTruthy();
+    expect(screen.getByTestId("ai-room-sources").textContent).toMatch(/nguồn hợp lệ/);
+    expect(room.textContent).not.toMatch(/KL chốt \d|Tin biết \d|nguồn hợp lệ cho bản này/);
+    expect(screen.queryByTestId("ai-room-worker-health")).toBeNull(); // chỉ hiện khi thiếu vai
+  });
+
+  it("T-191: bản tin tạo ở đầu phòng, kết quả cuộn trong khung ≤ 40% màn hình; cảnh báo chưa lưu nằm ở đầu và chỉ nêu bản tin / tranh luận (không có 'hỏi đáp')", async () => {
+    render(<EliteAiRoom />);
+    expect(screen.queryByTestId("elite-brief-body")).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByTestId("elite-brief-start")); });
+    await flush();
+    const body = screen.getByTestId("elite-brief-body");
+    expect(body.className).toMatch(/max-h-\[40vh\]/);
+    expect(body.textContent).toContain("TRẢ LỜI hỏi đáp nguyên văn.");
+    const unsaved = screen.getByTestId("elite-room-top").querySelector('[data-testid="obsidian-unsaved"]')!;
+    expect(unsaved.textContent).toContain("bản tin");
+    expect(unsaved.textContent).not.toContain("hỏi đáp");
   });
 
   it("khung Hỏi đáp dùng chung không có Provider (tab Chat xúc tác): chạy như cũ, không có giao diện Obsidian", async () => {

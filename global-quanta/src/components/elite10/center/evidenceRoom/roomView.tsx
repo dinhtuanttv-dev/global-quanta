@@ -84,7 +84,7 @@ function RoomHelp({ reference = false }: { reference?: boolean }) {
       ? <button type="button" className="small-link" onClick={() => setOpen(true)}>Nguyên tắc kiểm chứng ↗</button>
       : <button type="button" className="eb-toolbar-action" aria-label="Nguyên tắc kiểm chứng" aria-haspopup="dialog"
           title="Nguyên tắc kiểm chứng" onClick={() => setOpen(true)}>
-        <CircleHelp aria-hidden="true" /><span>Nguyên tắc kiểm chứng</span>
+        <CircleHelp aria-hidden="true" />
       </button>}
     {open && <DetailDialog title="Nguyên tắc kiểm chứng" onClose={() => setOpen(false)}>
       <p>GPT trình bày lập luận phe thuận và làm trọng tài (Claude dự phòng). Gemini phản biện. Hai mô hình đọc và đối chiếu bằng chứng trong Phòng họp AI.</p>
@@ -97,9 +97,9 @@ export function RoomToolbarActions({ toolsId, toolsButton, onOpenTools }: {
   toolsId: string; toolsButton: Ref<HTMLButtonElement>; onOpenTools: () => void;
 }) {
   return <div className="eb-toolbar-actions">
-    <button type="button" ref={toolsButton} className="eb-toolbar-action" aria-label="Công cụ phiên"
-      aria-controls={toolsId} title="Tranh luận, bản tin, hỏi đáp và Obsidian" onClick={onOpenTools}>
-      <Wrench aria-hidden="true" /><span>Công cụ phiên</span>
+    <button type="button" ref={toolsButton} className="eb-toolbar-action" aria-label="Tranh luận có trọng tài"
+      aria-controls={toolsId} title="Tranh luận có trọng tài" onClick={onOpenTools}>
+      <Wrench aria-hidden="true" /><span>Tranh luận</span>
     </button>
     <RoomHelp />
   </div>;
@@ -144,6 +144,7 @@ export function GraphViewport({ world, bounds, visibleCount, edgeCount, referenc
       return { x: x + (current.x - x) * ratio, y: y + (current.y - y) * ratio, zoom };
     });
   }
+  const [hintSeen, setHintSeen] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.room.canvasHint.v1") === "1"; } catch { return false; } });
   useEffect(() => {
     const node = element.current;
     if (!node) return;
@@ -195,8 +196,8 @@ export function GraphViewport({ world, bounds, visibleCount, edgeCount, referenc
         const dy = target.top < frame.top + 22 ? frame.top + 22 - target.top : Math.min(0, frame.bottom - 40 - target.bottom);
         if (dx || dy) setCamera({ ...camera, x: camera.x + dx, y: camera.y + dy });
       }}
-      onPointerDown={startDrag} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
-      <div className="canvas-hint">{reference ? "Kéo nền để di chuyển · chọn thẻ để xem nguồn · dữ liệu mẫu" : "Kéo nền để di chuyển · chọn thẻ để xem nguồn"}</div>
+      onPointerDown={(e) => { if (!reference && !hintSeen) { setHintSeen(true); try { window.localStorage.setItem("gq.room.canvasHint.v1", "1"); } catch { /* chế độ riêng tư */ } } startDrag(e); }} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
+      {(reference || !hintSeen) && <div className="canvas-hint">{reference ? "Kéo nền để di chuyển · chọn thẻ để xem nguồn · dữ liệu mẫu" : "Kéo nền để di chuyển · chọn thẻ để xem nguồn"}</div>}
       {graph}
       <div className="canvas-legend"><span className="eb-legend-item"><i />Hỗ trợ</span><span className="eb-legend-item"><i className="lg-red" />Phản biện</span><span className="eb-legend-item"><i className="lg-cyan" />Bằng chứng trong snapshot</span><span className="eb-legend-item"><i className="lg-violet" />Tới trọng tài (sáng = đã trích dẫn, dịu = đưa vào)</span><span className="eb-legend-item"><i className="lg-gold" />Luồng phiên</span><span className="eb-legend-item"><i className="lg-amber" />Cần rà soát</span></div>
     </div>

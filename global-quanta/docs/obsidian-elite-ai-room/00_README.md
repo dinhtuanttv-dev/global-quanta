@@ -24,7 +24,7 @@ Phòng họp AI trở thành đầu vào của một **kho tri thức đầu tư
 1. **Không gỡ bỏ bất kỳ mã nguồn nào.** Mã mới nằm trong `src/lib/obsidian/` và `src/components/elite10/center/obsidian/`. Hai tệp cũ chỉ được **thêm** mã, xem 01 §4.
 2. Không đổi logic AI, câu lệnh gửi AI, công cụ, luồng SSE, `laneReducer`, `LaneView`, API, backend, Gateway hay cấu hình.
 3. **0 request mới**: không route, cron, lưu trữ máy chủ hay analytics mới. Xuất ghi chú chỉ chạy khi người dùng bấm.
-4. Giữ 3 vùng và thứ tự: Tranh luận → Bản tin phiên → Hỏi đáp Elite 10.
+4. ~~Giữ 3 vùng và thứ tự: Tranh luận → Bản tin phiên → Hỏi đáp Elite 10.~~ **Đã đổi ở T-191** (xem 05_T191_BO_CUC_MOI.md): Obsidian + Bản tin ở đầu phòng, Tranh luận trong khối gập, Hỏi đáp Elite 10 đã gỡ.
 5. Không tuyên bố "bảo toàn" bằng lời. Chỉ tuyên bố khi **5 cổng chứng minh** ở 04 §2 đều đạt, và chỉ trong phạm vi đã kiểm.
 
 ## Quyết định đã chốt (21/11/2026)
