@@ -1,5 +1,8 @@
 # Gỡ Project A — kho dữ liệu cần sao lưu và chuyển (Neon, KV, Supabase, GitHub)
 
+> **Cập nhật 23/12 tối:** sao lưu Neon (17 MB, 28 bảng) và KV (225 khoá) ĐÃ làm bằng thông tin kết nối có sẵn trên máy, chỉ đọc (xem 03_SAO_LUU_VA_DOT_2A.md, ở PR #770). Các mục "Việc anh làm" bên dưới nay chỉ còn là lựa chọn dự phòng (nhánh sao lưu trên chính Neon). **Lưu ý mới: Upstash của Project A là cùng cơ sở với bản sao lưu sổ của Gateway; không được xoá.**
+
+
 Ngày: 23/12/2026. Chỉ đọc mã; Claude không đăng nhập tài khoản Neon/Supabase/Upstash của chủ dự án nên **chưa đo dung lượng, chưa sao lưu**. Tài liệu này nói rõ cần làm gì, ở đâu, và để lại việc gì.
 
 Nhãn: **[đo]** = đọc từ mã/hệ thống; **[ước]** = suy luận chưa kiểm.
