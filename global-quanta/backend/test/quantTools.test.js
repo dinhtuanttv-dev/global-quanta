@@ -32,7 +32,16 @@ test("nhà cung cấp công cụ: tắt công tắc hoặc chưa có dịch vụ
   assert.deepEqual(pa.tools().map((t) => t.name), [ANOMALY_TODAY_TOOL.name]);
   const an = await pa.exec("anomaly_today", { ticker: "DGC" });
   assert.equal(an.data.flags.length, 1); assert.equal(an.data.flags[0].score, 6.1); assert.equal(an.data.label, "Mô tả, chưa kiểm định");
-  assert.match((await pa.exec("anomaly_today", { ticker: "VNM" })).notice, /không có cờ/);
+  // T-177 (A06): bản ghi cũ chỉ có số đếm `scored`, không có danh sách mã -> KHÔNG được nói "không có cờ" cho mã bất kỳ.
+  const old = await pa.exec("anomaly_today", { ticker: "VNM" });
+  assert.equal(old.data.state, "unknown"); assert.match(old.notice, /Chưa xác định/); assert.doesNotMatch(old.notice, /không có cờ bất thường/);
+  const pb = quantToolProvider({ risk: () => null, anomaly: () => ({ latest: async () => ({ ...SNAP.quant.anomaly, scoredTickers: ["DGC", "VNM"] }) }) }, { enabled: () => true, anomalyEnabled: () => true });
+  assert.equal((await pb.exec("anomaly_today", { ticker: "DGC" })).data.state, "flagged");
+  const quiet = await pb.exec("anomaly_today", { ticker: "VNM" });
+  assert.equal(quiet.data.state, "scored_no_flag"); assert.match(quiet.notice, /đã được chấm .* không có cờ/);
+  const outside = await pb.exec("anomaly_today", { ticker: "ZZZ" });
+  assert.equal(outside.data.state, "not_scored"); assert.match(outside.notice, /KHÔNG được chấm/); assert.match(outside.notice, /Không có nghĩa là bình thường/);
+  assert.equal((await pb.exec("anomaly_today", {})).data.state, undefined, "không hỏi mã cụ thể -> không có trạng thái theo mã");
   assert.equal((await pa.exec("risk_forecast", { ticker: "HPG" })).ok, false, "rủi ro tắt -> công cụ báo chưa bật");
   const card = await p.exec("model_card", {});
   assert.equal(card.data.configsTried, 11);
