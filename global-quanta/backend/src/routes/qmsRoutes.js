@@ -27,7 +27,61 @@ export async function loadQmsBundle({ importer, env = process.env, port = env.PO
   try { return await importer(); } finally { if (!hadGw) delete env.MARKET_GATEWAY_URL; }
 }
 
-export function createQmsRoutes({ gate, load, env = process.env, timeoutMs = TIMEOUT_MS } = {}) {
+/** s-maxage / stale-while-revalidate từ Vercel-CDN-Cache-Control hoặc Cache-Control (đúng các tiêu đề route Project A đặt cho CDN). */
+export function parseCdnTtl(headers) {
+  const h = headers.get("vercel-cdn-cache-control") || headers.get("cdn-cache-control") || headers.get("cache-control") || "";
+  const m = /s-maxage=(\d+)/i.exec(h);
+  if (!m) return null;
+  const sw = /stale-while-revalidate=(\d+)/i.exec(h);
+  return { fresh: Number(m[1]) * 1000, stale: Math.min(sw ? Number(sw[1]) : 0, 3600) * 1000 };
+}
+
+/**
+ * Bộ đệm trong bộ nhớ thay CDN của Vercel (Gateway không có CDN): route nào tự đặt s-maxage thì được đệm theo đúng thời gian đó,
+ * quá hạn trong cửa sổ stale-while-revalidate (tối đa 1 giờ) thì trả bản cũ rồi làm mới ngầm. Chỉ đệm 200. Giới hạn số mục và
+ * dung lượng (đẩy mục cũ nhất) để không làm tăng bộ nhớ Gateway; gộp các yêu cầu đồng thời cùng URL.
+ */
+export function createQmsCache({ maxEntries = 300, maxBytes = 12 * 1024 * 1024, now = Date.now } = {}) {
+  const map = new Map(); // khoá -> { status, headers[], body, at, ttl, bytes }
+  const inflight = new Map();
+  let bytes = 0;
+  const drop = (k) => { const e = map.get(k); if (e) { bytes -= e.bytes; map.delete(k); } };
+  const put = (k, e) => {
+    drop(k); map.set(k, e); bytes += e.bytes;
+    while ((map.size > maxEntries || bytes > maxBytes) && map.size > 1) drop(map.keys().next().value);
+  };
+  const api = {
+    get size() { return map.size; },
+    get bytes() { return bytes; },
+    async run(key, compute) {
+      const e = map.get(key);
+      if (e) {
+        const age = now() - e.at;
+        if (age <= e.ttl.fresh) { map.delete(key); map.set(key, e); return { ...e, state: "HIT" }; }
+        if (age <= e.ttl.fresh + e.ttl.stale) { api.refresh(key, compute); return { ...e, state: "STALE" }; }
+        drop(key);
+      }
+      return { ...(await api.refresh(key, compute)), state: "MISS" };
+    },
+    refresh(key, compute) {
+      let p = inflight.get(key);
+      if (!p) {
+        p = compute().then((r) => {
+          const ttl = r.status === 200 ? parseCdnTtl(new Headers(r.headers)) : null;
+          if (ttl && ttl.fresh > 0) put(key, { ...r, at: now(), ttl, bytes: r.body.length + 256 });
+          return r;
+        }).finally(() => inflight.delete(key));
+        inflight.set(key, p);
+        p.catch(() => {});
+      }
+      return p;
+    },
+  };
+  return api;
+}
+
+export function createQmsRoutes({ gate, load, env = process.env, timeoutMs = TIMEOUT_MS, now = Date.now, cacheMaxBytes } = {}) {
+  const cache = createQmsCache({ now, ...(cacheMaxBytes ? { maxBytes: cacheMaxBytes } : {}) });
   let routesP = null;
   const getRoutes = () => (routesP ??= Promise.resolve().then(load).then((m) => m.routes ?? m).catch((e) => { routesP = null; throw e; }));
   const allow = () => {
@@ -50,25 +104,32 @@ export function createQmsRoutes({ gate, load, env = process.env, timeoutMs = TIM
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string" && !HOP.has(k)) headers.set(k, v);
     const url = `http://${req.headers.host || "gateway.local"}${req.originalUrl}`;
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), timeoutMs);
-    timer.unref?.();
+    const compute = async () => {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), timeoutMs);
+      timer.unref?.();
+      try {
+        const request = new Request(url, { method: "GET", headers, signal: ac.signal });
+        const response = await Promise.race([
+          handler(request),
+          new Promise((_, rej) => ac.signal.addEventListener("abort", () => rej(new Error("QMS_TIMEOUT")), { once: true })),
+        ]);
+        const hs = [];
+        response.headers.forEach((v, k) => { if (!HOP.has(k.toLowerCase())) hs.push([k, v]); });
+        return { status: response.status, headers: hs, body: Buffer.from(await response.arrayBuffer()) };
+      } finally { clearTimeout(timer); }
+    };
     try {
-      const request = new Request(url, { method: "GET", headers, signal: ac.signal });
-      const response = await Promise.race([
-        handler(request),
-        new Promise((_, rej) => ac.signal.addEventListener("abort", () => rej(new Error("QMS_TIMEOUT")), { once: true })),
-      ]);
-      res.status(response.status);
-      response.headers.forEach((v, k) => { if (!HOP.has(k.toLowerCase())) res.setHeader(k, v); });
+      const r = await cache.run(req.originalUrl, compute);
+      res.status(r.status);
+      for (const [k, v] of r.headers) res.setHeader(k, v);
       res.setHeader("X-QMS-Route", "gateway");
-      res.end(Buffer.from(await response.arrayBuffer()));
+      res.setHeader("X-QMS-Cache", r.state);
+      res.end(r.body);
     } catch (e) {
       if (res.headersSent) return;
       const timedOut = String(e?.message) === "QMS_TIMEOUT";
       res.status(timedOut ? 504 : 502).json({ error: timedOut ? "Route Project A quá thời gian." : "Route Project A lỗi.", detail: String(e?.message ?? e).slice(0, 160) });
-    } finally {
-      clearTimeout(timer);
     }
   };
 }

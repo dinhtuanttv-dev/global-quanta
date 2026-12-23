@@ -38,3 +38,10 @@ Chưa đo: tải thật (yêu cầu/giây), bộ nhớ Gateway khi bật cờ, �
 3. Đổi `VITE_API_BASE_URL`/`VITE_COTUC_API_BASE`/`LEGACY_MARKET_API_BASE` trên Vercel/Railway về Gateway.
 4. Đợt 2 (chưa làm, cần quyết định CSDL): 9 route chỉ dùng KV (không CSDL), và nhóm cần Prisma/Supabase (xem 00_P0_P1_KIEM_KE.md mục 3): `sieu-quet-ai/*`, `cotuc/{events,universe-scores,cycle-stats}`, cron `dividend-*`, `elite10-agm`, `resolve-insight-outcomes`, `refresh-*`, `sector-top20-scan`.
 5. 5 workflow GitHub Actions của repo A (nạp chất xúc tác): chuyển sang bộ lập lịch của Gateway trước khi lưu trữ repo A.
+
+## Cập nhật 23/12 19:45 — cờ đã bật; bộ đệm (T-211)
+- **FEATURE_QMS_ROUTES=1 đã bật trên Gateway production** (19:41, user cho phép đích danh). `railway up` bị Railway bỏ qua ("no changes detected in watch paths") nên dùng `railway redeploy` cùng image để biến có hiệu lực.
+- Đối chiếu route thật trên Gateway production so với Project A (`node backend/scripts/qms-live-parity.mjs`): 19 URL cùng trạng thái 200; 11 giống hệt, 7 cùng cấu trúc (chỉ dấu thời gian/dữ liệu sống), 1 do router Chất xúc tác sẵn có của Gateway phục vụ.
+- **Lỗi đo được:** Project A trả 50–100 ms nhờ CDN Vercel (`Vercel-CDN-Cache-Control: s-maxage`), Gateway không có CDN nên tính lại mỗi lượt: `cotuc/fundamentals` 7,6 s, `cotuc/earnings` 5,0 s, `cotuc/quality-score` 2,3 s. Chưa chuyển giao diện sang Gateway cho tới khi sửa.
+- **Sửa:** bộ chuyển đổi tự đệm trong bộ nhớ theo đúng `s-maxage`/`stale-while-revalidate` mà route đặt (stale tối đa 1 giờ), chỉ đệm 200, tối đa 300 mục / 12 MB (đẩy mục cũ nhất), gộp yêu cầu đồng thời; tiêu đề `X-QMS-Cache: HIT|STALE|MISS`. 5 test mới (4 lỗi trên mã cũ). Backend 2010/2010.
+- Bộ nhớ Gateway sau khi bật cờ (3 lần đo ngay sau khởi động): heap 203–275 MB, RSS 456–564 MB. Chưa đo dưới tải kéo dài.
