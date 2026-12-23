@@ -67,6 +67,7 @@ import { coreTickers, createResearchAutonomy, historicalPrices, selectSessionPro
 import { createAiRoomLedger } from "./market/elite/aiRoomLedger.js";
 import { createGenieRouter } from "./routes/genie.js";
 import { createDiskWatch } from "./market/diskSpace.js";
+import { createQmsCrons } from "./market/cotuc/qmsCrons.js";
 import { createQmsRoutes, loadQmsBundle, loadQmsDbBundle, qmsDbReady } from "./routes/qmsRoutes.js";
 import { DB_ROUTES as QMS_DB_ROUTES } from "./routes/qmsRoutesList.js";
 import { createGenieTts } from "./market/genie/tts.js";
@@ -1052,6 +1053,11 @@ if (process.env.NODE_ENV !== "test") {
   setTimeout(tick, 90_000).unref?.();
   setInterval(tick, 30 * 60_000).unref?.();
 }
+
+// T-216 gỡ Project A (đợt 2c): lịch chạy nền thay cron Vercel + workflow GitHub của repo A, sau FEATURE_QMS_CRONS (mặc định TẮT).
+const qmsCrons = createQmsCrons({ gate: () => { try { return featureGate(getMarketRuntime().features, "qmsCrons"); } catch { return { status: 404 }; } } });
+setInterval(() => { try { qmsCrons.tick(); } catch (e) { console.warn("[qms-crons] tick lỗi:", String(e?.message ?? e).slice(0, 120)); } }, 30_000).unref();
+app.get("/api/health/qms-crons", (req, res) => res.json(qmsCrons.status()));
 
 // T-210 gỡ Project A: route của Project A chạy trên Gateway, sau FEATURE_QMS_ROUTES (tắt = 404 như trước). Gắn SAU CÙNG để không đè route nào có sẵn.
 app.use("/api", createQmsRoutes({ gate: () => featureGate(getMarketRuntime().features, "qmsRoutes"), load: () => loadQmsBundle({ importer: () => import("./market/vendor/qmsRoutes.mjs"), port: PORT }),
