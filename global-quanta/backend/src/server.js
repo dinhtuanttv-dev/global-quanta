@@ -66,6 +66,7 @@ import { loadVolumeAnalysis, getVolumeAnalysis } from "./market/scanner/volumeSe
 import { coreTickers, createResearchAutonomy, historicalPrices, selectSessionProjection } from "./market/elite/researchAutonomy.js";
 import { createAiRoomLedger } from "./market/elite/aiRoomLedger.js";
 import { createGenieRouter } from "./routes/genie.js";
+import { createGenieTts } from "./market/genie/tts.js";
 import { createGenieService } from "./market/genie/genieService.js";
 import { createWishLedger } from "./market/genie/wishLedger.js";
 import { createBrainRouter } from "./routes/brain.js";
@@ -738,7 +739,10 @@ const getGenieService = () => (genieService ??= createGenieService({
   auditor: getBrainAuditor(),
   qa: getBrainQa(),
 }));
-app.use("/api/genie", createGenieRouter({ getService: getGenieService, verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId }));
+// T-198: giọng đọc Chirp 3: HD sau FEATURE_GENIE_TTS; đệm âm thanh + sổ ký tự trên volume (không có volume thì chỉ RAM).
+const genieTts = createGenieTts({ env: process.env, dir: process.env.RAILWAY_VOLUME_MOUNT_PATH ? `${process.env.RAILWAY_VOLUME_MOUNT_PATH.replace(/\/+$/, "")}/genie-tts` : null });
+app.use("/api/genie", createGenieRouter({ getService: getGenieService, verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId,
+  tts: genieTts, ttsGate: () => featureGate(getMarketRuntime().features, "genieTts") }));
 if (process.env.NODE_ENV !== "test") setTimeout(() => { void getGenieService().tick(); setInterval(() => void getGenieService().tick(), 30 * 60_000).unref?.(); }, 8 * 60_000).unref?.();
 // Bộ não AI Thần đèn B1 (11/12/2026, docs/than-den/04): kho ghi chú chuẩn Obsidian trên volume, tác nhân Ghi chép (không LLM, chỉ gom dữ liệu sẵn có).
 let brainScribe = null;
