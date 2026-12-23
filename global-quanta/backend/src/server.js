@@ -66,6 +66,7 @@ import { loadVolumeAnalysis, getVolumeAnalysis } from "./market/scanner/volumeSe
 import { coreTickers, createResearchAutonomy, historicalPrices, selectSessionProjection } from "./market/elite/researchAutonomy.js";
 import { createAiRoomLedger } from "./market/elite/aiRoomLedger.js";
 import { createGenieRouter } from "./routes/genie.js";
+import { createDiskWatch } from "./market/diskSpace.js";
 import { createQmsRoutes, loadQmsBundle, loadQmsDbBundle, qmsDbReady } from "./routes/qmsRoutes.js";
 import { DB_ROUTES as QMS_DB_ROUTES } from "./routes/qmsRoutesList.js";
 import { createGenieTts } from "./market/genie/tts.js";
@@ -183,6 +184,10 @@ app.use((req, res, next) => {
   next();
 });
 
+// Dung lượng ổ bền vững (Railway volume): đo mỗi phút, đưa vào /health.disk và log khi vượt 85%/95% (sự cố đầy ổ 23/12/2026).
+const diskWatch = createDiskWatch({ dir: process.env.RAILWAY_VOLUME_MOUNT_PATH || null });
+diskWatch.start();
+
 function healthHandler(req, res) {
   res.json({
     status: "ok",
@@ -192,6 +197,7 @@ function healthHandler(req, res) {
     // T-042 L0: độ trễ event loop + các lần chặn > 200 ms kèm việc nền đang chạy (tìm nguyên nhân tick trễ đều mỗi 30 s).
     eventLoop: loopLagSnapshot(),
     cpuWorker: cpuPoolStatus(),
+    disk: diskWatch.snapshot(),
     uptimeSec: Math.round(process.uptime()),
   });
 }
