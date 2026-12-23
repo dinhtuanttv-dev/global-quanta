@@ -126,3 +126,77 @@ test("shim next/server: NextResponse là class, json() trả thể hiện của 
   assert.equal(r.headers.get("x-k"), "v");
   assert.deepEqual(await r.json(), { a: 1 });
 });
+
+// ---- Bộ đệm theo s-maxage (thay CDN của Vercel). Lỗi đo 23/12: không đệm -> fundamentals 7,6 s, earnings 5 s mỗi lượt.
+const cached = (calls, seconds = 60, extra = "") => ({ routes: { "/api/slow": { GET: async (req) => {
+  calls.n++;
+  return Response.json({ n: calls.n, q: new URL(req.url).search }, { headers: { "Vercel-CDN-Cache-Control": `public, s-maxage=${seconds}${extra}` } });
+} } } });
+
+test("đệm: lượt gọi lặp lại trong s-maxage không chạy lại route; X-QMS-Cache HIT", async () => {
+  const calls = { n: 0 };
+  const app = mount({ gate: () => null, load: async () => cached(calls) });
+  const a = await get(app, "/api/slow?x=1");
+  const b = await get(app, "/api/slow?x=1");
+  assert.equal(calls.n, 1);
+  assert.equal(a.body, b.body);
+  assert.equal(a.headers.get("x-qms-cache"), "MISS");
+  assert.equal(b.headers.get("x-qms-cache"), "HIT");
+});
+
+test("đệm: khác chuỗi truy vấn là khác khoá; phản hồi lỗi và route không đặt s-maxage không bị đệm", async () => {
+  const calls = { n: 0 };
+  const app = mount({ gate: () => null, load: async () => ({ routes: { ...cached(calls).routes,
+    "/api/err": { GET: async () => { calls.n++; return Response.json({ e: 1 }, { status: 500, headers: { "Vercel-CDN-Cache-Control": "public, s-maxage=60" } }); } },
+    "/api/nocache": { GET: async () => { calls.n++; return Response.json({ ok: 1 }); } } } }) });
+  await get(app, "/api/slow?x=1"); await get(app, "/api/slow?x=2");
+  assert.equal(calls.n, 2);
+  calls.n = 0;
+  await get(app, "/api/err"); await get(app, "/api/err");
+  await get(app, "/api/nocache"); await get(app, "/api/nocache");
+  assert.equal(calls.n, 4);
+});
+
+test("đệm: hết hạn -> trả bản cũ ngay (STALE) rồi làm mới ngầm; lượt sau thấy bản mới", async () => {
+  const calls = { n: 0 };
+  let t = 1_000_000;
+  const app = mount({ gate: () => null, now: () => t, load: async () => cached(calls, 10, ", stale-while-revalidate=100") });
+  assert.equal(JSON.parse((await get(app, "/api/slow")).body).n, 1);
+  t += 11_000;
+  const s = await get(app, "/api/slow");
+  assert.equal(s.headers.get("x-qms-cache"), "STALE");
+  assert.equal(JSON.parse(s.body).n, 1);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(calls.n, 2);
+  assert.equal(JSON.parse((await get(app, "/api/slow")).body).n, 2);
+  t += 200_000;                                   // quá cả cửa sổ stale -> tính lại đồng bộ
+  const m = await get(app, "/api/slow");
+  assert.equal(m.headers.get("x-qms-cache"), "MISS");
+});
+
+test("đệm: nhiều yêu cầu đồng thời cùng URL chỉ chạy route một lần", async () => {
+  const calls = { n: 0 };
+  const app = mount({ gate: () => null, load: async () => ({ routes: { "/api/slow": { GET: async () => {
+    calls.n++; await new Promise((r) => setTimeout(r, 60));
+    return Response.json({ n: calls.n }, { headers: { "Vercel-CDN-Cache-Control": "public, s-maxage=60" } });
+  } } } }) });
+  const server = app.listen(0); const { port } = server.address();
+  const rs = await Promise.all([1, 2, 3, 4].map(() => fetch(`http://127.0.0.1:${port}/api/slow`).then((r) => r.text())));
+  server.close();
+  assert.equal(calls.n, 1);
+  assert.equal(new Set(rs).size, 1);
+});
+
+test("đệm: giới hạn dung lượng — vượt trần thì đẩy mục cũ nhất", async () => {
+  const calls = { n: 0 };
+  const big = "x".repeat(400);
+  const app = mount({ gate: () => null, cacheMaxBytes: 1000, load: async () => ({ routes: { "/api/slow": { GET: async (req) => {
+    calls.n++; return Response.json({ big, q: new URL(req.url).search }, { headers: { "Vercel-CDN-Cache-Control": "public, s-maxage=600" } });
+  } } } }) });
+  for (const q of ["a", "b", "c"]) await get(app, `/api/slow?${q}=1`);   // 3 x ~430 B > 1000 B
+  assert.equal(calls.n, 3);
+  await get(app, "/api/slow?c=1");                                        // mới nhất còn
+  assert.equal(calls.n, 3);
+  await get(app, "/api/slow?a=1");                                        // cũ nhất đã bị đẩy
+  assert.equal(calls.n, 4);
+});
