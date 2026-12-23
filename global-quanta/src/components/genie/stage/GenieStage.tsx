@@ -32,6 +32,8 @@ import { VoiceButton } from "./VoiceButton";
 import { heardTickers } from "../core/voice";
 import { togglePin, type TickerCard } from "../core/compare";
 import { followUps } from "../core/followUps";
+import { AuroraCapsule, AuroraGem, AuroraPip, ZaloDock, type ZaloChatStatus } from "./Aurora";
+import { readAurora, writeAurora, type AuroraPrefs } from "../core/aurora";
 
 const PREF = "gq:genie:prefs";
 // sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
@@ -47,7 +49,18 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge" | "inbox" | "rulebook" | "improve" | "study">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi, brainInbox, brainSuggest, brainRulebook, brainSelfImprove, brainStudy, journal: journalOn } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi, brainInbox, brainSuggest, brainRulebook, brainSelfImprove, brainStudy, journal: journalOn, genieAurora } = useMarketFeatures();
+  // T-197: Viên kính cực quang (TV VTV + Zalo) — chỉ khi Gateway báo genieAurora; tắt -> sân khấu y như main.
+  const [aurora, setAuroraState] = useState<AuroraPrefs>(() => readAurora(typeof localStorage === "undefined" ? null : localStorage));
+  const setAurora = useCallback((u: Partial<AuroraPrefs>) => setAuroraState((a) => { const n = { ...a, ...u }; if (u.open === false && n.tv === "theater") n.tv = "off"; if (u.open === true && n.tv === "pip") n.tv = "off"; return n; }), []);
+  useEffect(() => { if (genieAurora) writeAurora(typeof localStorage === "undefined" ? null : localStorage, aurora); }, [genieAurora, aurora]);
+  const auroraOpen = useRef(false); auroraOpen.current = genieAurora && aurora.open;
+  const auroraOn = useRef(false); auroraOn.current = genieAurora;
+  const lastAsk = useRef<string | null>(null);
+  // T-197b: khung chat Zalo OA trong trang — chỉ gắn khi người dùng chọn "Chat ngay tại đây"; đóng Thần đèn là gỡ.
+  const [zaloChat, setZaloChat] = useState<ZaloChatStatus>("off");
+  // Khung chat Zalo rộng 400px (Zalo tự đặt) -> màn hẹp (< 600px, điện thoại) không vừa: chỉ mở ứng dụng Zalo (thử thật 23/12).
+  const zaloEmbedOk = !(typeof window !== "undefined" && window.matchMedia?.("(max-width: 599px)").matches);
   // T-120/T-122: mã cuộc hỏi (AI nhớ hội thoại); "Cuộc hỏi mới" đổi mã và xoá lượt trên màn hình.
   const [convId, setConvId] = useState(() => newConversationId());
   // T-106: "Kiến thức chờ duyệt" chỉ khi Gateway bật Người học và đã đăng nhập (Gateway tự chặn người không phải chủ dự án).
@@ -186,7 +199,12 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   // Esc đóng; con trỏ -> mắt nhìn theo.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); dispatch({ type: "DISMISS" }); return; }
+      // T-197: viên kính đang mở -> Esc chỉ thu gọn viên kính; phím V mở/thu gọn (không khi đang gõ).
+      if (e.key === "Escape") { e.preventDefault(); if (auroraOpen.current) { setAurora({ open: false }); return; } dispatch({ type: "DISMISS" }); return; }
+      if (auroraOn.current && (e.key === "v" || e.key === "V") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const t = e.target as HTMLElement | null; const tag = t?.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !t?.isContentEditable) { e.preventDefault(); setAurora({ open: !auroraOpen.current }); return; }
+      }
       // DA6: hộp thoại modal giữ tiêu điểm bên trong (Tab / Shift+Tab vòng quanh), không lọt ra trang phía sau.
       if (e.key === "Tab") {
         const root = document.querySelector<HTMLElement>('[data-testid="genie-stage"]'); if (!root) return;
@@ -195,7 +213,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
       }
     };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
-  }, []);
+  }, [setAurora]);
   useEffect(() => { const t = window.setTimeout(() => inputRef.current?.focus(), 300); return () => window.clearTimeout(t); }, []);
   const onPointer = (e: RPointerEvent) => {
     const r = canvasRef.current?.getBoundingClientRect(); if (!r) return;
@@ -243,6 +261,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const submit = async (e?: FormEvent, text?: string) => {
     e?.preventDefault();
     const question = (text ?? q).trim(); if (!question || busy) return;
+    lastAsk.current = question;
     setQ(""); setFromVoice(false); setBusy(true); setTier(null); sceneRef.current?.setTier(null); dispatch({ type: "SET", state: "thinking", user: true });
     const id = ++turnSeq.current;
     if (chatV2) { setTurns((l) => addTurn(l, id, question)); setPanel("thread"); }
@@ -274,7 +293,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   return (
     <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="AI Thần đèn" data-testid="genie-stage" onPointerMove={onPointer}>
       <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={chatV2 ? undefined : tier ?? undefined}
-        data-chat={chatV2 ? "v2" : undefined} data-compact={chatV2 && turns.length > 0 ? "true" : undefined}>
+        data-chat={chatV2 ? "v2" : undefined} data-compact={chatV2 && turns.length > 0 ? "true" : undefined} data-aurora={genieAurora ? "on" : undefined}>
+        {genieAurora && <AuroraGem open={aurora.open} live={aurora.tv !== "off"} onToggle={() => setAurora({ open: !aurora.open })} />}
         {liquid && <LiquidDefs />}
         {!reduced && <div className="gn-spec" aria-hidden />}
         <div className="genie-head">
@@ -301,6 +321,14 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           {noCanvas ? <div className="genie-zero"><p>Trình duyệt không vẽ được cảnh. Điều ước và hỏi đáp vẫn dùng bình thường.</p></div> : <div ref={camRef} className="gn-camera" data-testid="genie-camera"><canvas ref={glRef} aria-hidden className="genie-gl" data-testid="genie-gl" /><canvas ref={canvasRef} aria-hidden data-testid="genie-canvas" /></div>}
           <Letterbox on={!reduced && (sm.state === "summoning" || sm.state === "returning")} />
           <div className="genie-ritual"><b>{ritual.labelVi}</b>{mood && <span>· {moodLine(mood.hue, mood.state)}</span>}</div>
+          {genieAurora && aurora.open && (
+            <AuroraCapsule state={sm.state} subtitle={sub?.text ?? null} still={reduced} muted={prefs.muted} panel={panel} knowOn={knowOn} aurora={aurora}
+              lastQuestion={lastTurn?.question ?? lastAsk.current} lastAnswer={lastTurn?.answer?.text ?? (lastAsk.current ? sub?.text ?? null : null)}
+              onAurora={setAurora} onPanel={(x) => setPanel(panel === x ? home : x)}
+              onToggleMuted={() => setPrefs((pr) => ({ ...pr, muted: !pr.muted }))} onToggleStill={() => setPrefs((pr) => ({ ...pr, still: !pr.still }))}
+              zaloChat={zaloChat} onZaloChat={zaloEmbedOk ? (on) => setZaloChat(on ? "loading" : "off") : undefined}
+              onMic={() => { const mic = stageRef.current?.querySelector<HTMLButtonElement>('[data-testid="genie-mic"]'); if (mic) mic.click(); else inputRef.current?.focus(); }} />
+          )}
         </div>
 
         <div className="genie-sub" aria-live="polite" data-testid="genie-subtitle" hidden={chatV2 && panel === "thread" ? true : undefined}>
@@ -338,6 +366,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
         </div>
         {sm.state === "alert" && <div className="genie-disclaimer"><TriangleAlert size={12} aria-hidden /> Cảnh báo</div>}
       </div>
+      {genieAurora && zaloChat !== "off" && <ZaloDock onStatus={setZaloChat} />}
+      {genieAurora && aurora.tv === "pip" && <AuroraPip channel={aurora.channel} onExpand={() => setAuroraState((a) => ({ ...a, open: true, tv: "theater" }))} onClose={() => setAurora({ tv: "off" })} />}
     </div>
   );
 }
