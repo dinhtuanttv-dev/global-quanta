@@ -93,3 +93,17 @@ test("CH0: CAN SLIM v2 -> Smart Note đủ 6 điểm, kênh tay cầm, mức th�
   assert.equal(m.window.from, m.cup.priorLow.date);
   assert.equal(r.v1Status, "BREAKOUT");
 });
+
+test("T-231 S3: fromPring chỉ thêm `role` khi FEATURE_PSV2_EW bật (tắt: y như main)", async () => {
+  const { fromPring } = await import("../src/market/strategies/patternNotes.js");
+  const p = { timeframe: "D", type: "RISING_WEDGE", label: "Nêm tăng", familyLabel: "Nêm", dir: "bear", role: "reversal", state: "FORMING", stateLabel: "Đang hình thành", score: 50, startDate: "2020-01-01", endDate: "2020-02-01", points: [], lines: [], targets: [], checks: [] };
+  const prev = process.env.FEATURE_PSV2_EW;
+  try {
+    delete process.env.FEATURE_PSV2_EW;
+    assert.equal("role" in fromPring(p, null), false);
+    process.env.FEATURE_PSV2_EW = "1";
+    assert.equal(fromPring(p, null).role, "reversal");
+  } finally {
+    if (prev == null) delete process.env.FEATURE_PSV2_EW; else process.env.FEATURE_PSV2_EW = prev;
+  }
+});
