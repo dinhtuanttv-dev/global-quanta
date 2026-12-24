@@ -10,10 +10,20 @@ import type { PatternFull } from "../../../hooks/usePatterns";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 import { mondayOf } from "./pringScene";
 import { futureDates } from "./futureDates";
+import { patternWaves, type PatternWaves } from "../patternWaves";
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 
-export function patternFullSceneItems(p: PatternFull, chartDates: readonly string[]): SceneItem[] {
+/** T-231 S2 (FEATURE_PSV2_EW): `waves` = thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott khi mẫu khớp luật (tắt / không khớp: y như main). */
+export interface PatternSceneOpts { waves?: boolean }
+
+/** Đếm sóng Elliott của một mẫu đầy đủ (null khi ngoài phạm vi hoặc không khớp luật cứng). */
+export function wavesOf(p: PatternFull): PatternWaves | null {
+  const points = [...(p.points ?? [])].sort((a, b) => a.i - b.i);
+  return patternWaves({ type: p.type, family: p.family, dir: p.dir, role: p.role, timeframe: p.timeframe, points });
+}
+
+export function patternFullSceneItems(p: PatternFull, chartDates: readonly string[], opts: PatternSceneOpts = {}): SceneItem[] {
   const out: SceneItem[] = [];
   if (!chartDates.length) return out;
   const W = p.timeframe === "W", md = (d: string) => (W ? mondayOf(d) : d);
@@ -40,8 +50,14 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
     if (pts.length >= 2) out.push({ kind: "poly", points: pts, color: "#a78bfa", width: 1.4 });
   }
   const pts = (p.points ?? []).filter((x) => has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
-  if (pts.length) out.push({ kind: "poly", points: pts.map((x) => ({ t: md(x.date), price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => x.name), nodeStyle: "halo" });
-  if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,
+  const ew = opts.waves ? wavesOf(p) : null;
+  // Nhãn sóng ghép theo chỉ số nến của điểm (i) — điểm không thuộc cách đếm để trống.
+  const waveAt = new Map<number, string>();
+  if (ew) [...(p.points ?? [])].sort((a, b) => a.i - b.i).forEach((x, k) => waveAt.set(x.i, ew.labels[k] ?? ""));
+  if (pts.length) out.push({ kind: "poly", points: pts.map((x) => ({ t: md(x.date), price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? waveAt.get(x.i) ?? "" : x.name)), nodeStyle: "halo" });
+  if (ew && p.apexDate && has(p.apexDate)) out.push({ kind: "vline", t: md(p.apexDate), color: rgba(GQ_COLORS.amber, 0.4), dash: [1, 4],
+    label: { text: "Hội tụ", color: GQ_COLORS.amber, priority: pr - 6 } });
+  else if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,
     label: { text: "Đỉnh tam giác", color: GQ_COLORS.amber, priority: pr - 6 } });
   const from = bo != null ? all[bo] : has(p.endDate) ? md(p.endDate) : null;
   if (from && p.failLevel != null) out.push({ kind: "hline", t1: from, t2: null, price: p.failLevel, color: rgba("#f43f5e", 0.85), dash: [4, 3], width: 1,
@@ -51,6 +67,12 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
     out.push({ kind: "hline", t1: from, t2: null, price: v, color: rgba(c, 1 - k * 0.25), dash: [2, 3], width: 1,
       label: { text: `Mục tiêu ${k + 1}× ${fmt(v)}${(p.targetsHit ?? []).some((h) => h.k === k + 1) ? " ✓" : ""}`, color: c, priority: pr - 2 - k } });
   });
+  // Elliott (mô tả): mức vô hiệu nét liền tím, mục tiêu tham khảo nét chấm mờ — tín hiệu / dừng lỗ / mục tiêu vẫn theo Pring.
+  const ewFrom = ew && pts.length ? md(pts[pts.length - 1].date) : null;
+  if (ew && ewFrom && ew.invalidation) out.push({ kind: "hline", t1: ewFrom, t2: null, price: ew.invalidation.price, color: rgba("#a78bfa", 0.8), width: 1,
+    label: { text: ew.invalidation.label, color: "#c4b5fd", priority: pr - 7 } });
+  if (ew && ewFrom && ew.target) out.push({ kind: "hline", t1: ewFrom, t2: null, price: ew.target.price, color: rgba("#a78bfa", 0.45), dash: [1, 3], width: 1,
+    label: { text: ew.target.label, color: "#c4b5fd", priority: pr - 8 } });
   if (bo != null && p.breakout) {
     out.push({ kind: "vline", t: all[bo], color: rgba(GQ_COLORS.amber, 0.45), dash: [2, 3] });
     out.push({ kind: "ring", t: all[bo], price: p.breakout.price, color: GQ_COLORS.amber, r: 5, glow: true });
@@ -63,7 +85,8 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   const i1 = has(p.endDate) ? I(p.endDate) : pts.length ? I(pts[pts.length - 1].date) : null;
   const tops = [...pts.map((x) => x.price), ...(p.lines ?? []).flatMap((l) => [l.p0, l.p1])].filter((v) => Number.isFinite(v));
   if (i0 != null && i1 != null && tops.length) {
-    out.push({ kind: "note", t: all[Math.round((i0 + i1) / 2)], price: Math.max(...tops), text: `${p.label} · ${p.stateLabel}`, color: "#f8fafc", dy: -24, align: "center" });
+    const ewTag = ew ? ` · Elliott: ${ew.name}${ew.pending ? " (chờ E)" : ""}${ew.conflict ? " ⚠" : ""}` : "";
+    out.push({ kind: "note", t: all[Math.round((i0 + i1) / 2)], price: Math.max(...tops), text: `${p.label} · ${p.stateLabel}${ewTag}`, color: "#f8fafc", dy: -24, align: "center" });
   }
   return out;
 }
