@@ -164,6 +164,32 @@ describe("Elliott Pro v5 · thẻ Bản đồ (cờ elliottMap, T-225)", () => {
     await click(q(el, "ew5-tab-rev"));
     expect(q(el, "ew5-reverse")).not.toBeNull();
   });
+  it("T-227 · sơ đồ mẫu của sách cạnh sơ đồ thật + bộ đủ 13 mẫu, mẫu đang xét được đánh dấu", async () => {
+    const f = fixture(); stubFetch(f.history);
+    const el = await mount(<ElliottProPanelV2 {...base(f, { mapOn: true })} />);
+    const bb = q(el, "ew5-bookblock")!;
+    expect(bb.textContent).toMatch(/Mẫu của sách:/);
+    expect(bb.querySelector('[data-testid="ew5-book"]')).not.toBeNull();
+    expect(q(el, "ew5-book-gallery")!.querySelectorAll('[data-testid="ew5-book-mini"]').length).toBe(13);
+    expect(q(el, "ew5-book-gallery")!.querySelectorAll('figure[aria-current="true"]').length).toBe(1);
+  });
+  it("T-227 · thẻ Hiển thị: 4 lớp mặc định TẮT, không đẩy gì lên chart; bật một lớp mới đẩy (đúng đơn vị giá); tắt lại -> gỡ", async () => {
+    const f = fixture(); stubFetch(f.history);
+    const onMapOverlay = vi.fn();
+    const el = await mount(<ElliottProPanelV2 {...base(f, { mapOn: true, onMapOverlay })} />);
+    expect(onMapOverlay.mock.calls.every(([o]) => o === null)).toBe(true);
+    await click(q(el, "ew5-tab-show"));
+    const btns = ["labels", "proj", "inv", "band"].map((k) => q(el, `ew5-layer-${k}`)!);
+    expect(btns.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false"]);
+    await click(q(el, "ew5-layer-inv"));
+    const last = onMapOverlay.mock.calls[onMapOverlay.mock.calls.length - 1][0];
+    expect(last).not.toBeNull();
+    expect(last.show).toEqual({ labels: false, proj: false, inv: true, band: false });
+    expect(last.px).toBe(1);                         // lịch sử dài và biểu đồ cùng đơn vị trong fixture
+    expect(last.count.id).toBeTruthy();
+    await click(q(el, "ew5-layer-inv"));
+    expect(onMapOverlay.mock.calls[onMapOverlay.mock.calls.length - 1][0]).toBeNull();
+  });
   it("chế độ v3 beta: không hiện Bản đồ dù cờ bật", async () => {
     localStorage.setItem(ELLIOTT_VIEW_KEY, "v3");
     const f = fixture(); stubFetch(f.history);

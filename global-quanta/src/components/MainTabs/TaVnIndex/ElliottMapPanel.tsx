@@ -2,7 +2,9 @@
 //   Thư viện cách đếm có vòng đời (ghim 👁) · cây cấu trúc · sơ đồ mẫu hình (SVG) · vô hiệu cứng · kịch bản ew-scn-1.0 có kích hoạt ·
 //   chiếu sóng có ràng buộc luật + dải VN đã kiểm độ phủ · "Tới một mức". MÔ TẢ · chưa kiểm định (SC-r1 / PJ-r1 chưa chạy).
 //   Bản đồ dựng ở trình duyệt (~16 ms) trên lịch sử dài; thư viện engine của Gateway (sổ v5) làm "phiên trước" để giữ ổn định.
-import { useCallback, useMemo, useState } from "react";
+//   T-227: thẻ "Hiển thị" (4 lớp chart, mặc định tắt) · 13 sơ đồ mẫu của sách · 👁 + "Theo dõi" (cảnh báo) cho từng phương án đã lưu.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bell, BellRing, Eye, EyeOff } from "lucide-react";
 import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../../../services/marketDataClient";
 import { getAccessToken } from "../../../services/api";
@@ -11,8 +13,11 @@ import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
 import { PATTERN_NAME } from "../../../lib/quant-core/elliott/patterns";
 import {
   BAND_TITLE, BAND_ZONE_VI, bandZone, buildElliottMap, empiricalBands, nextWaveSpec, pointsOf, positionPath, projectBand, projectStep,
-  reverseProject, type CountScenario, type StructNode, type WaveCount,
+  reverseProject, BOOK_TEMPLATES, BOOK_TEMPLATE_ORDER, templateProgress, type BookTemplate, type CountScenario, type StructNode, type WaveCount,
 } from "../../../lib/quant-core/elliott/v5";
+import { MAP_LAYER_LABEL, MAP_LAYER_TITLE, MAP_LAYERS_OFF, mapLayersAny, type MapLayerShow, type MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
+import { v4PriceUnit } from "../../../lib/ta-command-center/chart/elliottV4Extras";
+import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 
 interface Bar { date: string; open: number; high: number; low: number; close: number; volume?: number }
 interface UserMap { symbol: string; pins: string[]; projections: SavedProjection[]; updatedAt: string | null }
@@ -63,8 +68,94 @@ function Tree({ n, depth = 0 }: { n: StructNode; depth?: number }) {
   );
 }
 
-export default function ElliottMapPanel({ ticker, bars }: { ticker: string; bars: Bar[] | null }) {
-  const [tab, setTab] = useState<"lib" | "proj" | "rev">("lib");
+/** Một sơ đồ mẫu của sách: chặng đã xong nét liền, sóng đang chạy (hoặc kế tiếp) tô màu nhấn, chặng sau mờ đứt nét. */
+export function BookSchematic({ t, done = null, current = null, running = false, flip = false, small = false }: { t: BookTemplate; done?: number | null; current?: number | null; running?: boolean; flip?: boolean; small?: boolean }) {
+  const W = small ? 120 : 300, H = small ? 64 : 120, pad = small ? 8 : 14;
+  const X = (x: number) => pad + x * (W - 2 * pad), Y = (y: number) => pad + (flip ? y : 1 - y) * (H - 2 * pad);
+  const segs = t.pts.slice(1).map((p, i) => ({ a: t.pts[i], b: p, i: i + 1 }));
+  const style = (i: number) => (current === i ? { stroke: "var(--q-accent)", width: 2.4, dash: running ? undefined : "4 3" }
+    : done != null && i <= done ? { stroke: "var(--q-text-2)", width: 1.6, dash: undefined } : { stroke: "var(--q-text-3, var(--q-text-2))", width: 1, dash: done == null ? undefined : "2 3" });
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width={small ? W : "100%"} height={H} role="img" aria-label={`Mẫu sách: ${PATTERN_NAME[t.tag]}`} data-testid={small ? "ew5-book-mini" : "ew5-book"} data-current={current ?? ""}>
+      {t.detail ? <polyline points={t.detail.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill="none" stroke="var(--q-text-2)" strokeWidth={0.8} opacity={0.5} /> : null}
+      {segs.map((g) => { const st = style(g.i); return <line key={g.i} x1={X(g.a[0])} y1={Y(g.a[1])} x2={X(g.b[0])} y2={Y(g.b[1])} stroke={st.stroke} strokeWidth={st.width} strokeDasharray={st.dash} data-seg={g.i} />; })}
+      {small ? null : t.pts.map(([x, y], i) => (
+        <text key={i} x={X(x)} y={Y(y) + ((flip ? y < 0.5 : y > 0.5) ? -5 : 12)} fontSize={11} textAnchor="middle" fill={current === i ? "var(--q-accent)" : "var(--q-text)"}>{t.labels[i]}</text>
+      ))}
+    </svg>
+  );
+}
+
+/** Khối 3: mẫu của sách cạnh sơ đồ thật, kèm "đang ở sóng nào"; bộ 13 mẫu trong phần mở rộng. */
+function BookBlock({ s }: { s: StructNode }) {
+  const tp = templateProgress(s);
+  if (!tp) return null;
+  const { template: t } = tp;
+  const where = tp.current == null ? "mẫu đã đủ sóng" : `${tp.running ? "đang chạy" : "kế tiếp"}: sóng ${t.labels[tp.current]}`;
+  return (
+    <div data-testid="ew5-bookblock">
+      <p className="ew2-dim">Mẫu của sách: <b>{PATTERN_NAME[t.tag]}</b>{tp.inferred ? " (engine chưa gán mẫu, lấy mẫu mặc định theo loại sóng)" : ""} · {where} · {t.note} (sách tr. 14–33; hình minh hoạ, không phải tỷ lệ đo được).</p>
+      <BookSchematic t={t} done={tp.done} current={tp.current} running={tp.running} flip={tp.flip} />
+      <details className="ew2-details" data-testid="ew5-book-gallery">
+        <summary>Xem 13 mẫu của sách</summary>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {BOOK_TEMPLATE_ORDER.map((k) => (
+            <figure key={k} style={{ margin: 0 }} aria-current={k === t.tag ? "true" : undefined}>
+              <BookSchematic t={BOOK_TEMPLATES[k]} small current={k === t.tag ? tp.current : null} done={k === t.tag ? tp.done : null} running={tp.running} />
+              <figcaption className="ew2-dim">{k === t.tag ? <b>{PATTERN_NAME[k]}</b> : PATTERN_NAME[k]}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+const round2 = (v: number) => Math.round(v * 100) / 100;
+type AlertDraft = Omit<ElliottAlert, "id" | "createdAt" | "lastFiredAt" | "firedCount">;
+
+/**
+ * Cảnh báo cho một phương án chiếu đã lưu (cùng kho cảnh báo Elliott, máy chủ kiểm mỗi phút trong phiên):
+ * kích hoạt (ĐÓNG CỬA vượt mốc, nếu bước có mốc) · mục tiêu (mức cuối của phương án) · vô hiệu (gốc sóng chiếu).
+ * Giá của bản đồ theo lịch sử dài -> nhân `px` sang đơn vị giá quote (như kịch bản v3). Không dựng được -> [] (không hiện nút).
+ */
+export function alertsForProjection(count: WaveCount, p: SavedProjection, ticker: string, px: number): AlertDraft[] {
+  const work = positionPath(count.structure).find((n) => n.start.time === p.workStart) ?? null;
+  const first = p.steps[0], last = p.steps[p.steps.length - 1];
+  if (!work || !first || !(px > 0)) return [];
+  const r = projectStep(work, { kind: "price", price: first.price });
+  if (!r.step || !r.spec || !r.invalidation) return [];
+  const up = r.spec.dir > 0;
+  const tag = `Elliott v5 · chiếu sóng ${p.steps.map((s) => s.wave).join("→")}`;
+  const base = { symbol: ticker, timeframe: "D", source: "auto" as const, channels: { telegram: false }, enabled: true, oneShot: true, cooldownMin: 240 };
+  const out: AlertDraft[] = [];
+  if (r.trigger) out.push({ ...base, kind: "channel", label: `${tag}: kích hoạt — đóng cửa ${up ? "vượt" : "thủng"} ${fmt(r.trigger.price * px)}`, condition: { type: "level", price: round2(r.trigger.price * px), side: up ? "above" : "below", close: true } as ElliottAlert["condition"] });
+  out.push({ ...base, kind: "target", label: `${tag}: tới mức chiếu ${fmt(last.price * px)}`, condition: { type: "level", price: round2(last.price * px), side: up ? "above" : "below" } as ElliottAlert["condition"] });
+  out.push({ ...base, kind: "invalidation", label: `${tag}: vô hiệu — ${r.invalidation.side === "below" ? "thủng" : "vượt"} gốc sóng ${fmt(r.invalidation.price * px)}`, condition: { type: "level", price: round2(r.invalidation.price * px), side: r.invalidation.side } as ElliottAlert["condition"] });
+  return out;
+}
+
+function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: SavedProjection; ticker: string; px: number | null }) {
+  const { data, save } = useElliottAlerts();
+  const want = px ? alertsForProjection(count, p, ticker, px) : [];
+  if (!data || !want.length) return null;
+  const same = (a: ElliottAlert, w: AlertDraft) => a.symbol === ticker && JSON.stringify(a.condition) === JSON.stringify(w.condition);
+  const following = want.every((w) => data.alerts.some((a) => a.enabled && same(a, w)));
+  const toggle = () => {
+    const next = following ? data.alerts.filter((a) => !want.some((w) => same(a, w)))
+      : [...data.alerts, ...want.filter((w) => !data.alerts.some((a) => same(a, w))).map((w, k) => ({ ...w, id: `v5f${Date.now().toString(36)}${k}`, createdAt: new Date().toISOString(), lastFiredAt: null, firedCount: 0 }))];
+    void save(next as ElliottAlert[]);
+  };
+  return (
+    <button type="button" className="ew2-btn" onClick={toggle} aria-pressed={following} data-testid="ew5-follow" title={`Tạo một lần ${want.length} cảnh báo: ${want.map((w) => w.kind === "channel" ? "kích hoạt (đóng cửa)" : w.kind === "target" ? "mục tiêu" : "vô hiệu").join(" · ")} — máy chủ kiểm mỗi phút trong phiên`}>
+      {following ? <BellRing className="ew2-ico" aria-hidden="true" /> : <Bell className="ew2-ico" aria-hidden="true" />}{following ? "Đang theo dõi" : "Theo dõi"}
+    </button>
+  );
+}
+
+export default function ElliottMapPanel({ ticker, bars, chartClose = null, onOverlay }: { ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
+  const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show">("lib");
+  const [show, setShow] = useState<MapLayerShow>(MAP_LAYERS_OFF);
   const gw = isMarketGatewayEnabled();
   const eng = useSWR<EngineResp | null>(gw ? ["ew5-engine", ticker] : null, () => fetchMarketJson<EngineResp>("/api/market/elliott/map/engine", { symbol: ticker }).catch(() => null), { revalidateOnFocus: false });
   const sum = useSWR<SummaryResp | null>(gw ? "ew5-summary" : null, () => fetchMarketJson<SummaryResp>("/api/market/elliott/map/summary").catch(() => null), { revalidateOnFocus: false });
@@ -84,6 +175,15 @@ export default function ElliottMapPanel({ ticker, bars }: { ticker: string; bars
     if (r) await user.mutate(r, false); else await user.mutate();
   }, [ticker, user]);
   const togglePin = (id: string) => { const p = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id]; void save({ pins: p, projections: user.data?.projections ?? [] }); };
+  const toggleVisible = (id: string) => void save({ pins, projections: (user.data?.projections ?? []).map((p) => (p.id === id ? { ...p, visible: !p.visible } : p)) });
+  // Đơn vị giá: lịch sử dài (bản đồ) so với biểu đồ / giá quote; không khớp -> không vẽ, không đặt cảnh báo.
+  const px = useMemo(() => v4PriceUnit(bars?.[bars.length - 1]?.close, chartClose), [bars, chartClose]);
+  // Lớp chart: chỉ đẩy lên khi có ít nhất một lớp bật (mặc định tắt); rời thẻ / đổi chế độ -> gỡ.
+  const overlay = useMemo<MapOverlay | null>(() => (sel && px && mapLayersAny(show)
+    ? { count: sel, show, px, projections: (user.data?.projections ?? []).filter((p) => p.countId === sel.id && p.visible).map((p) => ({ id: p.id, workStart: p.workStart, steps: p.steps })) }
+    : null), [sel, show, px, user.data]);
+  useEffect(() => { onOverlay?.(overlay); }, [overlay, onOverlay]);
+  useEffect(() => () => onOverlay?.(null), [onOverlay]);
 
   if (!map) return <p className="ew2-dim" data-testid="ew5-empty">Đang tải lịch sử dài để dựng bản đồ…</p>;
   if (map.error && !counts.length) return <p className="ew2-dim" data-testid="ew5-error">Chưa dựng được bản đồ: {map.error}</p>;
@@ -92,15 +192,27 @@ export default function ElliottMapPanel({ ticker, bars }: { ticker: string; bars
     <div data-testid="ew5-map">
       <p className="ew2-dim"><b>MÔ TẢ · chưa kiểm định.</b> Dải tỷ lệ theo dữ liệu VN trước 2025 (đã kiểm độ phủ 2020–2024); kịch bản dùng vòng đời ew-scn-1.0 (kích hoạt theo giá đóng cửa).</p>
       <div className="ew2-views" role="tablist" aria-label="Bản đồ cấu trúc sóng">
-        {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"]] as const).map(([k, l]) => (
+        {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"], ["show", "Hiển thị"]] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} className="ew2-btn" onClick={() => setTab(k)} data-testid={`ew5-tab-${k}`}>{l}</button>
         ))}
       </div>
       {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}
         onSave={user.data ? (p) => void save({ pins, projections: [...(user.data?.projections ?? []), p] }) : null}
-        onDelete={user.data ? (id) => void save({ pins, projections: (user.data?.projections ?? []).filter((p) => p.id !== id) }) : null} /> : null}
+        onDelete={user.data ? (id) => void save({ pins, projections: (user.data?.projections ?? []).filter((p) => p.id !== id) }) : null}
+        onToggleVisible={user.data ? toggleVisible : null} ticker={ticker} px={px} /> : null}
       {tab === "rev" ? <ReverseView counts={counts} /> : null}
+      {tab === "show" ? (
+        <div data-testid="ew5-show" role="group" aria-label="Lớp của Bản đồ trên biểu đồ">
+          {(Object.keys(MAP_LAYER_LABEL) as (keyof MapLayerShow)[]).map((k) => (
+            <button key={k} type="button" className="ew2-btn" aria-pressed={show[k]} title={MAP_LAYER_TITLE[k]} data-testid={`ew5-layer-${k}`} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))}>
+              {show[k] ? <Eye className="ew2-ico" aria-hidden="true" /> : <EyeOff className="ew2-ico" aria-hidden="true" />}{MAP_LAYER_LABEL[k]}
+            </button>
+          ))}
+          <p className="ew2-dim">Vẽ cho cách đếm đang chọn{sel ? ` (${sel.title})` : ""}; đường chiếu lấy các phương án đang bật 👁. Chỉ ở khung Ngày / Tuần; mặc định tắt mỗi lần mở; neo theo nến khi cuộn / thu phóng.
+            {px == null ? " · Chưa khớp được đơn vị giá giữa lịch sử dài và biểu đồ: lớp sẽ không vẽ." : ""}</p>
+        </div>
+      ) : null}
       <p className="ew2-dim" data-testid="ew5-ledger">Sổ ghi tiến ew-scn-v5: {sum.data && Number.isFinite(sum.data.closed) ? `${sum.data.closed} kịch bản đã đóng từ ${sum.data.closedSymbols} mã` : "chưa có"}
         {sc?.random?.z != null ? ` · đạt ${pct(sc.random.hitRate)} so với ngẫu nhiên ${pct(sc.random.expectedRate)} (z ${num2(sc.random.z)}) · so với chuẩn giả z ${sc.placebo?.z != null ? num2(sc.placebo.z) : "—"}` : ""}
         {sum.data && sum.data.enough === false ? " · chưa đủ mẫu cho SC-r1 (≥ 300 từ ≥ 30 mã)" : ""}. Kiểm ngược 2016–2024: hơn ngẫu nhiên (z 4,57) nhưng không hơn chuẩn giả (z 0,19).</p>
@@ -137,6 +249,7 @@ function LibraryView({ counts, sel, pins, onPick, onPin, scenarios }: { counts: 
             <>
               <h4 className="ew2-q">3. Sơ đồ mẫu hình · {nodeTitle(last)}</h4>
               <PatternSketch s={last} band={pb ? { p25: pb.p25, p75: pb.p75 } : null} />
+              <BookBlock s={last} />
               {pb ? <p className="ew2-dim">Sóng {pb.spec.token} {pb.spec.running ? "đang chạy" : "kế tiếp"}: dải 25–75% {fmt(pb.p25)} – {fmt(pb.p75)} ({BAND_TITLE[pb.band.kind]} {num2(pb.band.p25)}–{num2(pb.band.p75)}×, n = {pb.band.n}, độ phủ đã kiểm {pct(pb.band.coverage)}) · tâm sách {fmt(pb.book)} ({num2(pb.band.book)}×, {pb.band.page})</p> : null}
             </>
           ) : null}
@@ -157,7 +270,7 @@ function LibraryView({ counts, sel, pins, onPick, onPin, scenarios }: { counts: 
   );
 }
 
-function ProjectView({ count, saved, onSave, onDelete }: { count: WaveCount; saved: SavedProjection[]; onSave: ((p: SavedProjection) => void) | null; onDelete: ((id: string) => void) | null }) {
+function ProjectView({ count, saved, onSave, onDelete, onToggleVisible, ticker, px }: { count: WaveCount; saved: SavedProjection[]; onSave: ((p: SavedProjection) => void) | null; onDelete: ((id: string) => void) | null; onToggleVisible: ((id: string) => void) | null; ticker: string; px: number | null }) {
   const path = positionPath(count.structure);
   const [wi, setWi] = useState(path.length - 1);
   const work = path[Math.min(wi, path.length - 1)] ?? null;
@@ -190,7 +303,10 @@ function ProjectView({ count, saved, onSave, onDelete }: { count: WaveCount; sav
       )}
       {saved.length ? (
         <ul className="ew2-list" data-testid="ew5-saved">{saved.map((p) => (
-          <li key={p.id}>{p.createdAt}: sóng {p.steps.map((s) => `${s.wave} = ${num2(s.ratio)}× → ${fmt(s.price)}`).join(", ")} {onDelete ? <button type="button" className="ew2-btn" onClick={() => onDelete(p.id)}>Xoá</button> : null}</li>
+          <li key={p.id} data-testid="ew5-saved-item">{p.createdAt}: sóng {p.steps.map((s) => `${s.wave} = ${num2(s.ratio)}× → ${fmt(s.price)}`).join(", ")}{" "}
+            {onToggleVisible ? <button type="button" className="ew2-btn" aria-pressed={p.visible} data-testid="ew5-visible" onClick={() => onToggleVisible(p.id)} title="Bật/tắt đường chiếu của phương án này trên biểu đồ (thẻ Hiển thị → Đường chiếu)">{p.visible ? <Eye className="ew2-ico" aria-hidden="true" /> : <EyeOff className="ew2-ico" aria-hidden="true" />}{p.visible ? "Đang hiện" : "Ẩn"}</button> : null}{" "}
+            <ProjectionFollow count={count} p={p} ticker={ticker} px={px} />{" "}
+            {onDelete ? <button type="button" className="ew2-btn" onClick={() => onDelete(p.id)}>Xoá</button> : null}</li>
         ))}</ul>
       ) : null}
     </div>

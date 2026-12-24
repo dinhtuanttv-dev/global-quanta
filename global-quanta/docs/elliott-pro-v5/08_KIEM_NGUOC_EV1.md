@@ -126,3 +126,44 @@ Script `scripts/elliott-v5-job-replay.mjs` chạy `updateSymbol` mỗi 5 phiên 
   - `src/lib/watchlistSync.test.ts` trượt khi chạy cả bộ, chạy riêng thì 9/9 đạt (test chập chờn theo tải máy, không liên quan).
 - **`cd backend && npm test`:** 3 test của `featureFlags.test.js` trượt vì danh sách cờ cố định. Đã cập nhật, chạy lại đạt 22/22. Test mới `elliottV5Ledger.test.js` đạt 5/5.
 - **`npm run lint:ui`:** `accent-text` 182 > 181 có sẵn trên `main` (đã kiểm trên worktree sạch). PR này không thêm lớp chữ nhấn nào.
+
+## 7. T-227: lớp chart, 13 sơ đồ mẫu, theo dõi phương án (24/12)
+
+**Đã làm (sau cờ `elliottMap`, cờ tắt = y như `main`):**
+
+| Phần | Nội dung |
+|---|---|
+| Thẻ **Hiển thị** | 4 lớp chart: nhãn sóng, đường chiếu đứt nét (phương án đang 👁), vô hiệu cứng, dải 25–75%. Mặc định tắt, không nhớ qua lần mở, chỉ khung Ngày / Tuần, neo theo (ngày, giá) của nến. Giá đổi đơn vị bằng `v4PriceUnit`; không khớp đơn vị thì không vẽ. |
+| **13 sơ đồ mẫu** | `v5/templates.ts`: một hình chuẩn cho mỗi mẫu của engine (IM, LD, ED, ZZ, DZ, FL, EX-FL, RFL, TR, RTR, ETR, D3, T3). Khối 3 vẽ mẫu của sách cạnh sơ đồ thật, tô sóng đang chạy hoặc sóng kế tiếp; phần mở rộng có đủ 13 mẫu. Hình là minh hoạ, không phải tỷ lệ đo được. |
+| **👁 và Theo dõi** | Mỗi phương án đã lưu có nút ẩn / hiện đường chiếu và nút Theo dõi. Theo dõi tạo một lần 3 cảnh báo trong kho cảnh báo Elliott có sẵn: kích hoạt (theo **giá đóng cửa**, máy chủ kiểm sau phiên bằng giá ATC), mục tiêu (mức chiếu), vô hiệu (gốc sóng chiếu). Giá đổi sang đơn vị quote như kịch bản v3. |
+
+Không đổi Gateway: bundle `quantCore.mjs` sau `npm run bundle:gateway` giống hệt, không cần `railway up`.
+
+**Lỗi tìm ra khi kiểm 13 sơ đồ bằng chính luật của engine, đã sửa:**
+
+1. **Sơ đồ ED vẽ sai:** sóng 4 dài hơn sóng 2, trái luật nêm thu hẹp (`diag-wedge`). Đã sửa toạ độ.
+2. **`checkRules` từ chối oan điều chỉnh kép D3:** luật "W / Y là điều chỉnh 3 sóng" bị tính là vi phạm khi chưa đếm được sóng con, nên mọi phương án chiếu sóng Y của D3 đều bị từ chối. Giờ chưa biết thì không chấm; biết (W đã xong, đếm được) thì vẫn chấm.
+3. **`checkRules` chấm T3 (W-X-Y-X-Z) bằng luật tam giác mở rộng** (`etr-grow`). Bộ phân loại không có luật riêng cho T3, nên giờ không chấm luật hình học cho T3.
+
+Lỗi 2 và 3 có test hồi quy, trượt trên mã cũ (5 test) và đạt trên bản sửa.
+
+**Kiểm ngược lại (cùng script, cùng 31 mã, 2016–2024, `backtest-t227-2026-12-24.json`):**
+
+| Đo | Trước | Sau |
+|---|---|---|
+| Phương án tại p50 bị từ chối theo luật | 1.373 / 18.846 (7,29%) | 1.356 / 18.846 (7,20%) |
+| Ổn định câu chuyện, lớp kịch bản, dải chiếu | — | giống hệt (chỉ thời gian dựng một bản đồ dao động 16,28 → 16,23 ms) |
+
+17 phương án D3/T3 trước đây bị từ chối oan. Các số liệu khác ở §3 không đổi.
+
+**Giới hạn còn lại:**
+- Nhãn sóng của T3 vẫn dùng A–E như tam giác, vì kiểu `Token` chưa có `Z`. Sửa cần đổi kiểu dùng chung với bộ gold, nên để việc riêng.
+- Lớp chart gỡ khi rời thẻ Elliott hoặc chuyển sang chế độ v3.
+
+**Kiểm tra:**
+- `tsc`: 0 lỗi.
+- `npx vitest run`: 3.947 đạt, 2 tệp trượt, 3 bỏ qua.
+  - `uiLint.test.ts` lỗi sẵn trên Windows.
+  - `watchlistSync.test.ts` trượt 2/9 cả trên mã `main` (đã kiểm bằng cách cất tạm thay đổi), nên không liên quan.
+- Test mới: `templates.test.ts` 32, `elliottMapScene.test.ts` 5, `mapProjectionAlerts.test.ts` 2, thêm 3 test hồi quy trong `v5.test.ts`, thêm 2 test giao diện trong `ElliottProPanelV2.test.tsx` (14/14).
+- `lint:ui`: `accent-text` 182 > 181, giống `main`.

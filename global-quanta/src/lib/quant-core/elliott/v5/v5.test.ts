@@ -44,6 +44,22 @@ describe("checkRules (dùng lại luật của sách)", () => {
     const p = [{ time: "a", price: 100 }, { time: "b", price: 80 }, { time: "c", price: 105 }];
     expect(checkRules("corrective", "ZZ", p).map((r) => r.id)).toContain("zz-b");
   });
+  // T-227 (lỗi tìm ra khi kiểm 13 sơ đồ mẫu bằng chính luật engine): hai lỗi của checkRules trước bản sửa.
+  it("D3: chưa biết số sóng con của W / Y KHÔNG phải vi phạm; biết thì vẫn chấm", () => {
+    const p = [100, 160, 130, 170].map((x, i) => ({ time: `2024-0${i + 1}-01`, price: x }));
+    expect(checkRules("corrective", "D3", p)).toEqual([]);
+    expect(checkRules("corrective", "D3", p, { aWaves: 5, cWaves: 3 }).map((r) => r.id)).toEqual(["d3-w3"]);
+  });
+  it("T3 (W-X-Y-X-Z) không bị chấm bằng luật tam giác mở rộng", () => {
+    const p = [110, 162, 130, 172, 138, 180].map((x, i) => ({ time: `2024-0${i + 1}-01`, price: x }));
+    expect(checkRules("corrective", "T3", p)).toEqual([]);
+  });
+  it("chiếu sóng Y của điều chỉnh kép D3 (W, X đã xong) không còn bị từ chối oan", () => {
+    const s = struct("corrective", "D3", [["2024-01-01", 100], ["2024-02-01", 160], ["2024-03-01", 130]], ["W", "X"]);
+    const r = projectStep(s, { kind: "ratio", ratio: 1 });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
 });
 
 describe("waveSpec / nextWaveSpec", () => {
