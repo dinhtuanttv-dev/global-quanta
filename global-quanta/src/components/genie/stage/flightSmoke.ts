@@ -3,6 +3,7 @@
 // nên hai hình nhập làm một. Màu = màu khói trong bảng (độ rộng thị trường: vàng cân bằng, đỏ cam bên giảm, xanh bên tăng; xám khi mất dữ liệu), không phải tín hiệu mua bán.
 import { clamp01, geniePath, mix, smooth, type Pose, type Pt, type Rect, type Tint } from "../core/flight";
 import { bodyCloud, sceneGeom } from "./scene";
+import { drawFace, paintFigure } from "./figureDraw"; // T-229 F2: bản vẽ dùng chung với Thần đèn trong bảng
 
 const TAU = Math.PI * 2, N = 2000, TONES = 6;
 /** detail 1 = đủ đốm; < 0,9 bỏ một nửa; < 0,5 còn một phần ba (máy yếu, tụt khung hình). */
@@ -15,34 +16,6 @@ export function panelBody(scene: Rect): { center: Pt; scale: number } {
 }
 const rand = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-/** Tô dáng Thần đèn (1 đơn vị = chiều cao nửa thân, eo ở y = 0). k = 0 dang tay đón, 1 khoanh tay. */
-function paintFigure(c: CanvasRenderingContext2D, k: number, { hue: h, grey }: Tint) {
-  const tone = (d: number, s: number, l: number) => `hsl(${h + d},${grey ? 0 : s}%,${l}%)`, dark = tone(-14, 80, 27), light = tone(8, 100, 82);
-  const skin = c.createLinearGradient(0, -1, 0, 0.12); skin.addColorStop(0, tone(6, 98, 74)); skin.addColorStop(0.45, tone(0, 92, 58)); skin.addColorStop(1, tone(-8, 88, 42));
-  c.lineJoin = c.lineCap = "round";
-  const arm = (sg: number) => {
-    const ex = sg * mix(0.62, 0.46, k), ey = mix(-0.3, -0.12, k), hx = sg * mix(0.8, -0.16, k), hy = mix(-0.74, sg > 0 ? -0.12 : -0.27, k);
-    const path = () => { c.beginPath(); c.moveTo(sg * 0.3, -0.42); c.quadraticCurveTo(sg * 0.5, -0.36, ex, ey); c.quadraticCurveTo(mix(ex, hx, 0.6) + sg * 0.05, mix(ey, hy, 0.5), hx, hy); };
-    c.strokeStyle = dark; c.lineWidth = mix(0.19, 0.185, k); path(); c.stroke(); c.strokeStyle = k < 0.5 ? skin : tone(4, 96, 68); c.lineWidth = mix(0.145, 0.105, k); path(); c.stroke();
-    c.strokeStyle = light; c.lineWidth = 0.025; c.beginPath(); c.moveTo(mix(ex, hx, 0.72) - 0.05, mix(ey, hy, 0.72)); c.lineTo(mix(ex, hx, 0.72) + 0.05, mix(ey, hy, 0.72)); c.stroke();
-    c.fillStyle = tone(6, 98, 78); c.beginPath(); c.arc(hx, hy, mix(0.08, 0.065, k), 0, TAU); c.fill();
-    if (k < 0.5) { c.strokeStyle = tone(6, 98, 76); c.lineWidth = 0.042; for (let f = -1; f <= 1; f++) { const a = -Math.PI / 2 + sg * 0.25 + f * 0.42; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * 0.15, hy + Math.sin(a) * 0.15); c.stroke(); } }
-  };
-  if (k < 0.5) { arm(1); arm(-1); }
-  c.fillStyle = skin; c.beginPath(); c.moveTo(-0.1, -0.55); c.bezierCurveTo(-0.2, -0.53, -0.4, -0.53, -0.41, -0.38); c.bezierCurveTo(-0.38, -0.2, -0.2, -0.1, -0.14, 0.08);
-  c.lineTo(0.14, 0.08); c.bezierCurveTo(0.2, -0.1, 0.38, -0.2, 0.41, -0.38); c.bezierCurveTo(0.4, -0.53, 0.2, -0.53, 0.1, -0.55); c.closePath(); c.fill();
-  c.strokeStyle = light; c.lineWidth = 0.022; c.stroke();
-  c.strokeStyle = dark; c.lineWidth = 0.028; c.beginPath(); c.moveTo(0.02, -0.5); c.quadraticCurveTo(0.17, -0.42, 0.19, -0.3); c.quadraticCurveTo(0.16, -0.12, 0.09, 0.03); c.stroke();
-  if (k >= 0.5) { arm(1); arm(-1); }
-  const hy = -0.79, flame = (s: number, fill: string) => {
-    c.fillStyle = fill; c.beginPath(); c.moveTo(-0.17 * s, hy - 0.02); c.bezierCurveTo(-0.27 * s, hy - 0.2, -0.13 * s, hy - 0.24 * s, -0.13 * s, hy - 0.38 * s); c.bezierCurveTo(-0.05 * s, hy - 0.3 * s, -0.03, hy - 0.4 * s, 0.03, hy - 0.56 * s);
-    c.bezierCurveTo(0.11 * s, hy - 0.42 * s, 0.09 * s, hy - 0.32 * s, 0.16 * s, hy - 0.34 * s); c.bezierCurveTo(0.17 * s, hy - 0.22, 0.27 * s, hy - 0.16, 0.17 * s, hy - 0.02); c.closePath(); c.fill();
-  };
-  flame(1.08, tone(-16, 95, 48)); flame(0.86, tone(0, 98, 62)); flame(0.6, tone(10, 100, 86));
-  c.fillStyle = dark; c.beginPath(); c.ellipse(0, -0.58, 0.115, 0.07, 0, 0, TAU); c.fill(); c.fillStyle = tone(-4, 90, 52); c.fillRect(-0.07, -0.68, 0.14, 0.1);
-  c.fillStyle = tone(5, 96, 71); c.beginPath(); c.ellipse(0, hy, 0.172, 0.2, 0, 0, TAU); c.fill(); c.strokeStyle = dark; c.lineWidth = 0.016; c.stroke();
-  c.strokeStyle = light; c.lineWidth = 0.03; c.beginPath(); c.moveTo(-0.115, -0.53); c.quadraticCurveTo(0, -0.46, 0.115, -0.53); c.stroke();
-}
 
 interface Dot { x: number; y: number; tone: number }
 interface Kit { key: string; open: Dot[]; fold: Dot[]; blurOpen: HTMLCanvasElement; blurFold: HTMLCanvasElement; puffs: HTMLCanvasElement[] }
@@ -123,19 +96,6 @@ export function drawFlyingGenie(c: CanvasRenderingContext2D, from: Pt, hover: Pt
     c.globalAlpha = pose.genie * smooth(0, 0.12, u) * al * (0.9 + 0.1 * Math.sin(t * 5 + a * 3)); c.drawImage(K.puffs[pose.arms < 0.5 ? A.tone : B.tone], x - z / 2, y - z / 2, z, z);
   }
   const fa = pose.genie * smooth(0.55, 0.95, formed) * (1 - smooth(0.1, 0.6, land));
-  if (fa > 0.01) { c.translate(w.x, wy); c.rotate(tilt); c.scale(S, S); drawFace(c, fa, L); }
+  if (fa > 0.01) { c.translate(w.x, wy); c.rotate(tilt); c.scale(S, S); drawFace(c, fa, { tint: L.tint, t: L.t, lookX: L.lookX }); }
   c.restore();
-}
-
-/** Mặt: mắt nhìn theo hướng bay, mày, nụ cười, ngọc trán, khuy sáng. */
-function drawFace(c: CanvasRenderingContext2D, a: number, L: GenieLook) {
-  const hy = -0.79, ink = `hsl(${L.tint.hue - 18},${L.tint.grey ? 0 : 75}%,16%)`, blink = L.t % 4.2 < 0.12 ? 0.12 : 1, look = L.lookX * 0.016;
-  c.globalAlpha = a; c.lineCap = "round"; c.strokeStyle = ink;
-  for (const sg of [-1, 1]) {
-    c.fillStyle = "rgb(255,253,242)"; c.beginPath(); c.ellipse(sg * 0.072, hy + 0.005, 0.042, 0.035 * blink, sg * -0.12, 0, TAU); c.fill();
-    if (blink === 1) { c.fillStyle = ink; c.beginPath(); c.arc(sg * 0.072 + look, hy + 0.008, 0.022, 0, TAU); c.fill(); c.fillStyle = "#fff"; c.beginPath(); c.arc(sg * 0.072 + look + 0.008, hy, 0.007, 0, TAU); c.fill(); }
-    c.lineWidth = 0.02; c.beginPath(); c.moveTo(sg * 0.03, hy - 0.055); c.quadraticCurveTo(sg * 0.075, hy - 0.092, sg * 0.125, hy - 0.056); c.stroke();
-  }
-  c.lineWidth = 0.018; c.beginPath(); c.moveTo(-0.055, hy + 0.088); c.quadraticCurveTo(0.005, hy + 0.137, 0.065, hy + 0.08); c.stroke();
-  c.fillStyle = "rgb(255,253,240)"; c.beginPath(); c.moveTo(0, hy - 0.155); c.lineTo(0.019, hy - 0.125); c.lineTo(0, hy - 0.095); c.lineTo(-0.019, hy - 0.125); c.closePath(); c.fill();
 }
