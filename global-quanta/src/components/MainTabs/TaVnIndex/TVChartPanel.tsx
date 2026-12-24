@@ -62,6 +62,7 @@ import ElliottProPanel from "./ElliottProPanel";
 import ElliottProPanelV2 from "./ElliottProPanelV2";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
 import { V4_OPTS_KEY, V4_OPTS_OFF, parseV4Opts, v4PriceUnit, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
+import { elliottMapItems, type MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
 import { wyckoffProScreen } from "../../../lib/quant-core/wyckoffPro/screen";
@@ -995,6 +996,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
   const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
   const elliottV4Model = (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
+  // Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" (chỉ khi cờ elliottPanelV2 + elliottMap bật VÀ người dùng bật một lớp trong thẻ Hiển thị); chỉ khung Ngày / Tuần.
+  const [mapOverlay, setMapOverlay] = useState<MapOverlay | null>(null);
+  const mapLayerOn = elliottPanelV2 === true && elliottMap === true;
+  const elliottMapScene = useMemo(() => (mapLayerOn && mapOverlay && (timeframe === "D" || timeframe === "W") ? elliottMapItems(mapOverlay, currentBars) : null),
+    [mapLayerOn, mapOverlay, timeframe, currentBars]);
   // Wyckoff Pro (thử nghiệm · mô tả): chỉ tải lịch sử dài khi bật lớp, chỉ khung Ngày / Tuần; engine thấy 750 nến cuối như dòng trong thẻ Wyckoff.
   const wyProTf: "D" | "W" | null = layerState?.wyckoffPro && (timeframe === "D" || timeframe === "W") ? timeframe : null;
   const wyProHist = useElliottHistory(wyProTf ? ticker : null, wyProTf ?? "D");
@@ -1177,8 +1183,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
     profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
-    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null,
-  }), [pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
+    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
+  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -2006,7 +2012,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     elliott: (
       <ElliottPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
-        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null} mapOn={elliottPanelV2 === true && elliottMap === true}
+        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null} mapOn={mapLayerOn} onMapOverlay={setMapOverlay}
         mine={<>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startCountEdit} aria-pressed={countEditing} data-testid="elliott-edit"

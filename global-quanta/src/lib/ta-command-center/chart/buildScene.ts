@@ -41,6 +41,8 @@ export interface SceneInput {
   elliottV4Opts?: V4Opts | null;
   /** Hệ số đổi đơn vị giá của mô hình v4 sang đơn vị biểu đồ (v4PriceUnit); mặc định 1. */
   elliottV4Px?: number;
+  /** Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" đã dựng sẵn (elliottMapItems, đã đổi đơn vị giá). null / rỗng = không vẽ. */
+  elliottMapOverlay?: SceneItem[] | null;
   /** Wyckoff Pro (wy-pro) — vẽ khi bật lớp wyckoffPro. */
   wyckoffPro?: WyckoffProSceneInput | null;
   bars: OhlcvBar[];
@@ -343,6 +345,8 @@ export function buildScene(inp: SceneInput): Scene {
   if (inp.pringInsight?.length) items.push(...inp.pringInsight);
   // Smart Note Blueprint v2 (Bước 2): lớp cảnh báo / Top-Fit / hội tụ nến — song song với lớp Pring.
   if (inp.alertOverlay?.length) items.push(...inp.alertOverlay);
+  // Elliott Pro v5 · T-227: lớp của thẻ "Bản đồ" (chỉ khi người dùng bật trong thẻ Hiển thị; cờ elliottMap tắt = luôn rỗng).
+  if (inp.elliottMapOverlay?.length) items.push(...inp.elliottMapOverlay);
   if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars, { showFailed: Boolean(layers.wyckoffProFailed) }));
   if (layers?.elliottV4 && inp.elliottV4) items.push(...elliottV4Items(inp.elliottV4, bars, inp.elliottV4Opts, inp.elliottV4Px ?? 1));
   if (layers?.elliottPro && inp.elliottPro) {

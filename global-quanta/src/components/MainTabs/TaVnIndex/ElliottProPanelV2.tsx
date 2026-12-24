@@ -20,6 +20,7 @@ import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 import { ElliottBookViewContext } from "./elliottBookContext";
 import { V4_OPTS_OFF, V4_OPT_LABEL, V4_OPT_TITLE, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import ElliottMapPanel from "./ElliottMapPanel";
+import type { MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
 import "./elliottV2.css";
 
 export type ElliottView = "v3" | "v4";
@@ -38,6 +39,8 @@ export interface ElliottProPanelV2Props {
   v4LayerOn?: boolean; onToggleV4Layer?: () => void; v4Opts?: V4Opts; onToggleV4Opt?: (k: keyof V4Opts) => void; minePoints?: { date: string; label: string }[] | null;
   /** Elliott Pro v5 (cờ elliottMap): thẻ "Bản đồ cấu trúc sóng" ở chế độ v4. Tắt / không truyền = y như main. */
   mapOn?: boolean;
+  /** T-227: thẻ Bản đồ đẩy lớp chart (mặc định tắt) lên biểu đồ; null = gỡ. */
+  onMapOverlay?: (o: MapOverlay | null) => void;
 }
 
 function AnswerCards({ answers, testId }: { answers: ElliottAnswer[]; testId: string }) {
@@ -81,7 +84,7 @@ function V4FollowButton({ ticker, row }: { ticker: string; row: { degree: keyof 
 }
 
 export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
-  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null, mapOn = false } = p;
+  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null, mapOn = false, onMapOverlay } = p;
   const [view, setViewState] = useState<ElliottView>(readElliottView);
   const root = useNavRoot();
   const rootRef = root as unknown as React.RefObject<HTMLElement | null>;
@@ -165,7 +168,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
       </p>
       <SectionNav sections={sections} collapsed={collapsed} onOpen={(id) => toggle(id, true)} root={rootRef} />
 
-      {showMap ? block(sec("m"), "MÔ TẢ · chưa kiểm định", <ElliottMapPanel ticker={ticker} bars={v4.history?.bars ?? null} />) : null}
+      {showMap ? block(sec("m"), "MÔ TẢ · chưa kiểm định", <ElliottMapPanel ticker={ticker} bars={v4.history?.bars ?? null} chartClose={close} onOverlay={onMapOverlay} />) : null}
       {block(sec("a"), `${answers.length} câu trả lời · MÔ TẢ`, <AnswerCards answers={answers} testId="ew2-answers" />)}
 
       {view === "v4" ? (

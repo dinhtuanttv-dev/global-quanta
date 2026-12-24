@@ -18,7 +18,7 @@ const dirOf = (a: Pt, b: Pt) => (b.price >= a.price ? 1 : -1);
  * Đủ điểm thì dùng nguyên bộ phân loại của sách (classifyMotive / classifyThreeLeg / classifyTriangle);
  * dở dang thì chỉ kiểm các luật đã xác định được với số điểm hiện có (cùng mã luật, cùng câu chữ).
  */
-export function checkRules(kind: StructKind, pattern: PatternTag | null, pts: Pt[]): RuleCheck[] {
+export function checkRules(kind: StructKind, pattern: PatternTag | null, pts: Pt[], sub: { aWaves?: number | null; cWaves?: number | null } = {}): RuleCheck[] {
   if (pts.length < 3 || kind === "leg") return [];
   const pp = pts.map(P);
   const bad = (r: RuleCheck[]) => r.filter((x) => x.severity === "hard" && x.pass === false);
@@ -36,15 +36,19 @@ export function checkRules(kind: StructKind, pattern: PatternTag | null, pts: Pt
       out.push({ id: "w4-no-overlap", severity: "hard", pass: false, text: "Sóng 4 không lấn vào vùng giá sóng 1" });
     return out;
   }
+  // T-227: T3 (W-X-Y-X-Z) KHÔNG phải tam giác và bộ phân loại chưa có luật riêng cho T3 -> không chấm bằng luật tam giác (trước đây chấm nhầm "etr-grow").
+  if (pattern === "T3") return [];
   if (pattern && TRI.has(pattern)) {
     if (pp.length < 6) return [];
     const fits = classifyTriangle(pp.slice(0, 6));
     const f = fits.find((x) => x.tag === pattern) ?? fits.find((x) => x.valid) ?? fits[0];
     return f ? bad(f.rules) : [];
   }
-  const fits = classifyThreeLeg(pp[0], pp[1], pp[2], pp[3] ?? null);
+  const fits = classifyThreeLeg(pp[0], pp[1], pp[2], pp[3] ?? null, sub);
   const f = (pattern ? fits.find((x) => x.tag === pattern) : null) ?? fits.find((x) => x.valid) ?? fits[0];
-  return f ? bad(f.rules) : [];
+  // T-227: "W / Y là điều chỉnh 3 sóng" chỉ chấm được khi BIẾT số sóng con; chưa biết (VD sóng Y đang chiếu) không phải vi phạm.
+  const unknown = new Set<string>([...(sub.aWaves == null ? ["d3-w3"] : []), ...(sub.cWaves == null ? ["d3-y3"] : [])]);
+  return f ? bad(f.rules).filter((r) => !unknown.has(r.id)) : [];
 }
 
 /** Vô hiệu cứng của CẢ cách đếm = luật giá của cấu trúc gốc (sách tr. 10–11). Phá vỡ đường kênh không vô hiệu (Neely). */

@@ -32,7 +32,10 @@ export function projectStep(work: StructNode, end: { kind: "ratio"; ratio: numbe
   if (!(ratio > 0) || !(price > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Mức chiếu ngược hướng sóng" };
   const pts: Pt[] = pointsOf(work).slice(0, spec.index);
   pts.push({ time: "9999-12-31", price });
-  const violations = checkRules(work.kind, work.pattern, pts);
+  // Số sóng con của sóng đầu (A / W) khi đã xong và đếm được; sóng đang chiếu chưa có sóng con -> không truyền (không chấm).
+  const first = work.children[0];
+  const aWaves = first && first.complete && (first.children.length === 3 || first.children.length === 5) ? first.children.length : null;
+  const violations = checkRules(work.kind, work.pattern, pts, { aWaves });
   const b: Band | null = spec.kind ? empiricalBands(spec.kind) : null;
   const step: ProjStep = {
     wave: spec.token, form, end, price, ratio,

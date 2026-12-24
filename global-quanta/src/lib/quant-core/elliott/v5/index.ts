@@ -7,3 +7,4 @@ export * from "./library";
 export * from "./project";
 export * from "./scenarios";
 export * from "./map";
+export * from "./templates";
