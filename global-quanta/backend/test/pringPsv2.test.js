@@ -2,7 +2,7 @@
 // đáp án biết trước. Mỗi ca kiểm cả hai phía: TẮT = lỗi cũ còn nguyên (y như main), BẬT = đã sửa.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PATTERN_ENGINE, pickBidir, preparePattern } from "../src/market/strategies/pring/index.js";
+import { PATTERN_ENGINE, pickBidir, preparePattern, scanPatterns } from "../src/market/strategies/pring/index.js";
 import { lifecycle } from "../src/market/strategies/pring/lifecycle.js";
 import { parseFixes, patternEngineVersion, PSV2_DEFAULT, setPsv2Fixes } from "../src/market/strategies/pring/fixes.js";
 import { summarizePattern } from "../src/market/strategies/patternScan.js";
@@ -91,4 +91,19 @@ test("tóm tắt (WARN, M5): tiêu chí chưa biết (ok = null) không đếm l
   const on = withFixes(["WARN"], () => summarizePattern(p));
   assert.deepEqual([on.checksOk, on.checksTotal], [1, 2]);
   assert.equal("warnings" in off, false);
+});
+
+test("I16 (T-231 S5): thị trường tăng · tam giác giảm phá LÊN (ảnh mẫu Elliott) — tắt: không nhận; bật: Tam giác giảm hướng lên, xác nhận", () => {
+  // xu hướng tăng tới 100, rồi đáy ngang 80 + đỉnh thấp dần (96, 92, 88), cuối cùng vượt biên trên và giữ
+  const legs = [[0, 60], [30, 100], [45, 80], [60, 96], [75, 80], [90, 92], [105, 80.3], [115, 88], [120, 97], [124, 99]];
+  const S = preparePattern(series(legs));
+  const found = (fx) => withFixes(fx, () => scanPatterns(S, 124)).filter((p) => p.type === "DESC_TRIANGLE" && p.dir === "bull");
+  assert.equal(found([]).length, 0, "lỗi cũ: tam giác giảm luôn hướng xuống");
+  const on = found(["I16"]);
+  assert.equal(on.length, 1);
+  assert.equal(on[0].state, "CONFIRMED");
+  assert.equal(on[0].role, "continuation");
+  // I16 không nằm trong bộ mặc định (FEATURE_PSV2 đã bật trên production)
+  assert.equal(PSV2_DEFAULT.includes("I16"), false);
+  assert.equal(PSV2_DEFAULT.includes("I16W"), false);
 });

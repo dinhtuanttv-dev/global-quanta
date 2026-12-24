@@ -15,11 +15,14 @@
 //   I15  khử trùng không che mô hình đã xác nhận còn hiệu lực (≤ 20 phiên), xếp chúng lên đầu trước khi cắt maxOut
 //   WARN cảnh báo (không ẩn): nêm nhỏ đi cùng xu hướng trước ("kênh", I09), phá vỡ ngược xu hướng chính (I08); nhãn chạm biên
 //        đúng nghĩa; kiểm + điểm cộng vị trí ½–⅔ tới đỉnh chỉ cho tam giác (nêm hết được +5 điểm sai — lỗi L8)
+//   I16  (T-231 S5, KHÔNG mặc định) tam giác tăng / giảm nhận CẢ HAI hướng phá vỡ như tam giác đối xứng (ảnh mẫu Elliott: hướng cú đẩy
+//        theo chặng trước, không theo cạnh ngang). I16W: tương tự cho nêm tăng / giảm. Chỉ bật khi người dùng duyệt sau backtest.
 //   Bản tổng hợp (patternScan.js): tiêu chí chưa biết (ok = null) không đếm là đạt; khung tuần gắn cờ tuần chưa trọn
 import { readFeatureFlags } from "../../featureFlags.js";
 
-export const PSV2_ALL = Object.freeze(["I01", "I02", "I03", "I04", "I05", "I06", "I10", "I13", "I15", "WARN"]);
-export const PSV2_DEFAULT = Object.freeze(PSV2_ALL.filter((k) => k !== "I03"));
+export const PSV2_ALL = Object.freeze(["I01", "I02", "I03", "I04", "I05", "I06", "I10", "I13", "I15", "I16", "I16W", "WARN"]);
+// Không mặc định: I03 (cần challenger C3 mới), I16 / I16W (T-231 S5 — FEATURE_PSV2 đã bật trên production, bộ mặc định phải giữ nguyên).
+export const PSV2_DEFAULT = Object.freeze(PSV2_ALL.filter((k) => k !== "I03" && k !== "I16" && k !== "I16W"));
 
 /** @returns {Set<string>} */
 export function parseFixes(env = {}) {
