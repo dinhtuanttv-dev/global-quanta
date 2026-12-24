@@ -102,7 +102,7 @@ Chiếu tại trung vị dải: **7,3%** phương án bị từ chối vì vi ph
 | Bước | Đã làm | Chưa làm |
 |---|---|---|
 | EV2 | Khối **M · Bản đồ cấu trúc sóng (v5)** trong bảng Elliott Pro, chỉ ở chế độ v4, khung Ngày / Tuần, khi cờ `elliottMap` bật. Gồm: thư viện cách đếm (trạng thái, nguồn, hạng, ghim 👁), cây cấu trúc, sơ đồ mẫu hình SVG kèm dải, vô hiệu cứng, kịch bản có kích hoạt | 13 sơ đồ mẫu "theo sách". Hiện chỉ có sơ đồ vẽ từ chính cấu trúc đang chọn |
-| EV3 | Thẻ **Chiếu sóng**: chọn bậc, dải VN, nhập tỷ lệ, kết quả có mốc kích hoạt và vô hiệu, **từ chối** khi sai luật, lưu phương án. Thẻ **Tới một mức** | **Lớp chart** (đường chiếu đứt nét, dải, vô hiệu cứng trên biểu đồ): chưa làm, để T-224 |
+| EV3 | Thẻ **Chiếu sóng**: chọn bậc, dải VN, nhập tỷ lệ, kết quả có mốc kích hoạt và vô hiệu, **từ chối** khi sai luật, lưu phương án. Thẻ **Tới một mức** | **Lớp chart** (đường chiếu đứt nét, dải, vô hiệu cứng trên biểu đồ): chưa làm, để T-227 |
 | EV4 | Cờ `FEATURE_ELLIOTT_MAP` (mặc định tắt) và các route: `/elliott/map/bands`, `/engine`, `/summary`, `/library` (GET / PUT theo tài khoản, 409 khi xung đột) | |
 | EV5 | Job `elliottV5Ledger` lúc 16:25, chỉ khi cờ bật. Ghi vào ba bảng cục bộ: thư viện engine theo mã, sổ `ew-scn-v5`, sổ dải `ew-proj-1`. Hai chuẩn được chấm trong job. Hằng đặt trước `SCR1_PREREG` | Nút Theo dõi nối cảnh báo cho phương án chiếu |
 

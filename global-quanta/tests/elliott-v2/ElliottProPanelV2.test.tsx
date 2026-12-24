@@ -143,7 +143,7 @@ describe("lint tĩnh tệp mới (0 vi phạm ui-lint)", () => {
   });
 });
 
-describe("Elliott Pro v5 · thẻ Bản đồ (cờ elliottMap, T-222)", () => {
+describe("Elliott Pro v5 · thẻ Bản đồ (cờ elliottMap, T-225)", () => {
   it("cờ tắt (mặc định): không có khối Bản đồ, nav y như main", async () => {
     const f = fixture(); stubFetch(f.history);
     const el = await mount(<ElliottProPanelV2 {...base(f)} />);
