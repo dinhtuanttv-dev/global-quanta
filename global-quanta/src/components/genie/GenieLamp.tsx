@@ -1,11 +1,14 @@
 // Đèn nổi AI Thần đèn — có mặt trên mọi tab (Q4). Nhẹ: không canvas, không thư viện; ngọn lửa tô từ topbar đã tải sẵn (0 request thêm),
 // điều ước tải một lần khi trang rảnh để ngọc báo "có điều ước mới". Sân khấu chỉ tải khi triệu hồi (lazy chunk).
+// T-222 (cờ genieFlight, mặc định tắt): đèn ở lại màn hình khi bảng mở; bấm đèn = Thần đèn bay ra / cùng bảng bay về đèn (useFlight.ts).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useTopbar } from "../../hooks/useTopbar";
+import { useMarketFeatures } from "../../hooks/useMarketFeatures";
 import { useGenieWishes, isNewWishes, SEEN_KEY } from "./api";
 import { rubFeed, rubInit } from "./core/rubDetector";
 import { breadthShare, hueOfBreadth } from "./core/smoke";
 import { ritualOf } from "./core/rhythm";
+import { useFlight } from "./useFlight";
 import "./genie.css";
 
 const GenieStage = lazy(() => import("./stage/GenieStage"));
@@ -20,6 +23,7 @@ export default function GenieLamp() {
   const [rubbing, setRubbing] = useState(false);
   const rub = useRef(rubInit()), moved = useRef(0), btn = useRef<HTMLButtonElement>(null);
   const { data: topbar } = useTopbar();
+  const { genieFlight } = useMarketFeatures();
 
   // Tải điều ước sau khi trang rảnh (không chen vào lượt tải đầu).
   useEffect(() => {
@@ -30,47 +34,64 @@ export default function GenieLamp() {
   const { data: wishes } = useGenieWishes(idle || open);
   const fresh = isNewWishes(wishes, seen);
 
-  const summon = useCallback(() => setOpen(true), []);
   const close = useCallback(() => {
     setOpen(false);
     if (wishes?.date) { try { localStorage.setItem(SEEN_KEY, wishes.date); } catch { /* chế độ riêng tư */ } setSeen(wishes.date); }
     requestAnimationFrame(() => btn.current?.focus());
   }, [wishes?.date]);
 
+  const b = breadthShare(topbar?.breadth?.data);
+  const hue = hueOfBreadth(b);
+  // Bay: open (sân khấu đang gắn) bật ngay khi cất cánh, tắt khi cả hai đã vào trong đèn.
+  const flight = useFlight(genieFlight, btn, hue, close), { launch, toggle, land, phase, warm } = flight;
+  // Chốt kiểu mở theo lúc bấm: cờ tải xong muộn (hoặc Gateway chớp lỗi) khi bảng đang mở không được làm bảng tự đóng.
+  const [viaFlight, setViaFlight] = useState(false), fly = open ? viaFlight : genieFlight;
+  const summon = useCallback(() => { setOpen(true); setViaFlight(genieFlight); if (genieFlight) launch(); }, [genieFlight, launch]);
+  useEffect(() => { if (genieFlight && idle) void warm().catch(() => { /* bấm đèn sẽ thử lại */ }); }, [genieFlight, idle, warm]);
+
   // Phím G (không khi đang gõ, không kèm phím bổ trợ).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
-      if ((e.key === "g" || e.key === "G") && !open) { e.preventDefault(); summon(); }
+      if (e.key !== "g" && e.key !== "G") return;
+      if (!open) { e.preventDefault(); summon(); }
+      else if (fly) { e.preventDefault(); toggle(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, summon]);
+  }, [open, summon, fly, toggle]);
+  // Esc khi bảng còn đang tải (sân khấu chưa gắn nên chưa tự nghe phím).
+  useEffect(() => {
+    if (phase !== "opening") return;
+    const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) land(); };
+    window.addEventListener("keydown", onEsc); return () => window.removeEventListener("keydown", onEsc);
+  }, [phase, land]);
 
   const onDown = (e: RPointerEvent<HTMLButtonElement>) => { rub.current = rubInit(); moved.current = 0; rub.current = rubFeed(rub.current, e.clientX, e.timeStamp).s; setRubbing(true); e.currentTarget.setPointerCapture?.(e.pointerId); };
   const onMove = (e: RPointerEvent<HTMLButtonElement>) => {
     if (!rubbing) return;
     moved.current += Math.abs(e.movementX || 0);
     const r = rubFeed(rub.current, e.clientX, e.timeStamp); rub.current = r.s;
-    if (r.fire) { setRubbing(false); summon(); }
+    if (r.fire && !open) { setRubbing(false); summon(); }
   };
   const onUp = () => setRubbing(false);
   // Nhấn một lần (không kéo) = triệu hồi; kéo xoa đã tự kích hoạt ở onMove.
-  const onClick = () => { if (moved.current < 8) summon(); moved.current = 0; };
+  // Đang bay hoặc đang mở (cờ genieFlight): nhấn = đổi chiều.
+  const onClick = () => { if (moved.current < 8) { if (open) toggle(); else summon(); } moved.current = 0; };
 
-  const b = breadthShare(topbar?.breadth?.data);
-  const hue = hueOfBreadth(b);
   const ritual = ritualOf(topbar?.sessions?.data?.VN?.phase, new Date());
   const flameH = 9 + 5 * ritual.flame;
   // DA1: dầu trong bầu = tỷ lệ tiền mặt danh mục Elite HL (cùng quy ước với cảnh sân khấu); chưa có → 30%.
   const oil = Math.max(0.04, Math.min(1, wishes?.cash ?? 0.3)), oilTop = 27 - 8 * oil;
-  const label = `AI Thần đèn — ${ritual.labelVi}${fresh ? ". Có điều ước mới" : ""}. Nhấn, xoa đèn hoặc phím G để triệu hồi.`;
+  const idleLabel = `AI Thần đèn — ${ritual.labelVi}${fresh ? ". Có điều ước mới" : ""}. Nhấn, xoa đèn hoặc phím G để triệu hồi.`;
+  const label = flight.open ? "Thu Thần đèn và bảng về đèn (phím G)" : idleLabel;
   const glow = `hsl(${hue.toFixed(0)} 90% 60% / ${(0.18 + 0.14 * ritual.flame).toFixed(2)})`;
 
   return (
     <>
-      {!open && (
+      {(!open || fly) && (
         <button ref={btn} type="button" className="genie-lamp" style={{ ["--gl-glow" as string]: glow }} aria-label={label} title={label} data-testid="genie-lamp" data-rubbing={rubbing}
+          data-flight={fly ? phase : undefined} aria-expanded={fly ? flight.open : undefined}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onClick}>
           <svg viewBox="0 0 34 34" aria-hidden>
             {/* Đèn dầu thuỷ tinh: thông phong, ngọn lửa (màu = độ rộng thị trường), bầu dầu, chân */}
@@ -95,7 +116,7 @@ export default function GenieLamp() {
       )}
       {open && (
         <Suspense fallback={null}>
-          <GenieStage onClose={close} wishes={wishes ?? null} topbar={topbar ?? null} />
+          <GenieStage onClose={fly ? flight.rest : close} wishes={wishes ?? null} topbar={topbar ?? null} flight={fly ? flight.stage : undefined} />
         </Suspense>
       )}
     </>

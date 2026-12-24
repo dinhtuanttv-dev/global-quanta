@@ -1,0 +1,46 @@
+# 14 — Đường bay Thần đèn (T-222)
+
+Bấm đèn nổi: Thần đèn bay ra khỏi đèn, bảng AI Thần đèn kết lại từ hạt sáng. Bấm lại: bảng tan thành hạt, cùng Thần đèn bay về đèn.
+Công tắc `FEATURE_GENIE_FLIGHT` (Gateway) → `genieFlight`, **mặc định tắt**. Tắt thì đèn và bảng y như trước.
+
+## 1. Rà soát giao diện trước khi làm
+
+| Điểm | Hiện trạng | Ảnh hưởng tới hiệu ứng |
+|---|---|---|
+| Cảnh khói trong bảng | Tốt: hạt tụ thành dáng, có máy trạng thái `summoning` / `returning`, WebGL và dự phòng 2D | Dùng lại nguyên, đường bay chỉ nối từ đèn nổi tới cảnh này |
+| Đèn nổi | Bị gỡ ngay khi mở bảng (`!open`) | Không có đèn để bấm thu về |
+| Mở bảng | Lớp phủ mờ dần 0,35 giây, không dính gì tới vị trí đèn | Người dùng không thấy bảng "từ đèn mà ra" |
+| Đóng bảng | Khói trong cảnh về đèn trong 1,5 giây nhưng khung bảng tắt phụt | Mất nửa sau của câu chuyện |
+| Điện thoại | Bảng 92vh dính đáy, trùm lên chỗ của đèn | Phải chừa chỗ cho đèn |
+| Khói 3D (three.js) | Tải ngay khi mở bảng | Dễ giật đúng lúc đang bay → dời tới khi đã mở xong |
+
+## 2. Cách làm
+
+- `core/flight.ts` (thuần, có test): mọi hình là hàm của tiến độ p từ 0 (trong đèn) tới 1 (bảng đã mở). Bấm giữa chừng chỉ đổi chiều, nên không nhảy khung.
+- `stage/flightGl.ts`: hạt WebGL thô, vị trí tính trên GPU, không kéo three.js. `stage/flightGenie.ts`: dáng Thần đèn, đuôi khói, vòng xoáy, ánh đèn (Canvas 2D).
+- `stage/flightFx.ts`: đo vị trí thật của chữ, viền nút, thẻ trong bảng rồi rải hạt lên đó; bảng thật hiện dần theo cánh quạt. Bảng không bị chụp hay nhân bản; hết đường bay gỡ sạch lớp phủ và style.
+- `useFlight.ts`: một nguồn trạng thái cho bấm, xoa, phím G, Esc, nút X, dẫn đường, hết 10 phút.
+- Thần đèn là nhân vật gốc: linh khí khói chàm sinh từ ngọn đèn dầu, tóc là ngọn lửa, cổ áo đứng, khuy sáng, ngọc trán. Viền thân và lửa ngoài theo màu lửa của đèn (độ rộng thị trường), không phải tín hiệu mua bán.
+
+| Trường hợp | Hành vi |
+|---|---|
+| Bấm dồn khi đang bay | Đổi chiều từ đúng chỗ đang bay, cùng một bộ vẽ |
+| Phím G / Esc / X | G mở hoặc thu (không khi đang gõ); Esc và X thu về. Viên kính cực quang đang mở thì Esc vẫn chỉ thu viên kính |
+| Tiêu điểm | Mở xong mới vào ô hỏi; thu xong về đèn; bẫy Tab trong bảng giữ nguyên |
+| Giảm chuyển động (hệ điều hành) hoặc nút Tắt hoạt ảnh | Không bay, mở và đóng ngay |
+| RAM ≤ 2 GB hoặc ≤ 2 nhân | Tối đa 260 hạt Canvas 2D, bảng mờ dần và co về đèn |
+| Không WebGL / mất ngữ cảnh GPU | Hạt Canvas 2D; không cả canvas thì chỉ mờ và co bằng CSS |
+| Tụt khung hình | Bớt hạt dần, rồi bỏ vòng xoáy |
+| Bảng chưa tải xong | Thần đèn lơ lửng chờ, không kết bảng rỗng; bộ vẽ tải lỗi thì mở bảng ngay |
+| Tab bị ẩn giữa chừng | Về đích ngay |
+| Màn hẹp hơn 1100px | Bảng chừa 84px ở đáy cho đèn |
+| Khung chat Zalo đang gắn | Đèn đứng sang trái khung |
+
+## 3. Bật thử
+
+`FEATURE_GENIE_FLIGHT=1` trên Gateway rồi triển khai lại Gateway (cần câu cho phép của chủ dự án). Tắt: bỏ biến, khởi động lại.
+
+## 4. Chưa kiểm
+
+- Chưa chạy trong trình duyệt thật và chưa đo khung hình trên điện thoại thật: mới vẽ thử khung hình bằng canvas và WebGL ngoài trình duyệt.
+- Các test cần React (`GenieLamp.flight.test.tsx`, `stage/GenieStage.flight.test.tsx`) chưa chạy lúc viết.

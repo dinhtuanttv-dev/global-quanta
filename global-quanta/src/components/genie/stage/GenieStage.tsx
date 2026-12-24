@@ -37,6 +37,7 @@ import { readAurora, writeAurora, type AuroraPrefs } from "../core/aurora";
 import { createTtsPlayer, TtsError, type TtsPlayer } from "../core/ttsPlayer";
 import { speechChunks, speechScript } from "../core/speechScript";
 import { fetchGenieTts } from "../ttsApi";
+import type { StageFlight } from "../useFlight";
 
 const PREF = "gq:genie:prefs";
 // sound = âm thanh nền WebAudio (DA5, K7: MẶC ĐỊNH TẮT), tách với muted (giọng nói).
@@ -47,7 +48,7 @@ const prefersReduced = () => typeof window !== "undefined" && window.matchMedia?
 
 function reducer(s: ReturnType<typeof initial>, e: SmEvent) { return step(s, e, Date.now()); }
 
-export default function GenieStage({ onClose, wishes, topbar }: { onClose: () => void; wishes: WishesDoc | null; topbar: TopbarSnapshot | null }) {
+export default function GenieStage({ onClose, wishes, topbar, flight }: { onClose: () => void; wishes: WishesDoc | null; topbar: TopbarSnapshot | null; flight?: StageFlight }) {
   const [sm, dispatch] = useReducer(reducer, Date.now(), initial);
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge" | "inbox" | "rulebook" | "improve" | "study">("wishes");
@@ -112,6 +113,10 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   const woke = useRef(false);
   useEffect(() => { if (sm.state !== "dormant") woke.current = true; else if (woke.current) onClose(); }, [sm.state, onClose]);
   useEffect(() => { dispatch({ type: "OFFLINE", offline: mood?.state === "offline" }); }, [mood?.state]);
+  // T-222 (cờ genieFlight): bấm đèn đổi flight.open -> khép / đánh thức lại sân khấu; sân khấu tự khép (X, Esc, dẫn đường) -> báo cho đường bay.
+  const flightOpen = flight?.open, onReturning = flight?.onReturning;
+  useEffect(() => { if (flightOpen != null) dispatch({ type: flightOpen ? "SUMMON" : "DISMISS" }); }, [flightOpen]);
+  useEffect(() => { if (sm.state === "returning") onReturning?.(); }, [sm.state, onReturning]);
 
   // Giọng nói trình duyệt vi-VN (Q6), mặc định tắt tiếng; luôn có phụ đề.
   const say = useCallback((text: string, src?: string, state: GenieState = "speaking") => {
@@ -180,7 +185,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     let alive = true;
     const glEl = glRef.current;
     if (glEl) {
-      import("./glSmoke").then((m) => {
+      (flight ? flight.settled.then(() => import("./glSmoke")) : import("./glSmoke")).then((m) => {
         if (!alive) return;
         const layer = new m.GlSmoke(glEl, { bloom: quality !== "low" });
         scene.attachLayer(layer); glLayer.current = layer; setRenderer("webgl");
@@ -239,7 +244,11 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [setAurora]);
-  useEffect(() => { const t = window.setTimeout(() => inputRef.current?.focus(), 300); return () => window.clearTimeout(t); }, []);
+  useEffect(() => {
+    if (flight) { let live = true; void flight.settled.then(() => { if (live) inputRef.current?.focus(); }); return () => { live = false; }; }
+    const t = window.setTimeout(() => inputRef.current?.focus(), 300); return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const onPointer = (e: RPointerEvent) => {
     const r = canvasRef.current?.getBoundingClientRect(); if (!r) return;
     sceneRef.current?.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
@@ -306,6 +315,8 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
     guide(undefined, t);
   };
   const awake = isAwake(sm.state);
+  // Đường bay: thẻ điều ước ở lại tới khi tan thành hạt (cả lúc đảo chiều giữa chừng), không biến mất trước.
+  const trayOn = awake || Boolean(flight && greeted.current && (sm.state === "returning" || sm.state === "summoning"));
   // Đóng bảng phụ thì về hội thoại (Chat v2, đã có lượt hỏi) hoặc về khay điều ước như main.
   const home = chatV2 && turns.length ? "thread" : "wishes";
   const lastTurn = turns[turns.length - 1];
@@ -316,7 +327,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
   }, [lastTurn, turns, wishes]);
 
   return (
-    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="AI Thần đèn" data-testid="genie-stage" onPointerMove={onPointer}>
+    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="AI Thần đèn" data-testid="genie-stage" onPointerMove={onPointer} ref={flight?.attach} data-flight={flight ? "on" : undefined}>
       <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={chatV2 ? undefined : tier ?? undefined}
         data-chat={chatV2 ? "v2" : undefined} data-compact={chatV2 && turns.length > 0 ? "true" : undefined} data-aurora={genieAurora ? "on" : undefined}>
         {genieAurora && <AuroraGem open={aurora.open} live={aurora.tv !== "off"} onToggle={() => setAurora({ open: !aurora.open })} />}
@@ -360,7 +371,7 @@ export default function GenieStage({ onClose, wishes, topbar }: { onClose: () =>
           {sub ? <Subtitle text={sub.text} src={sub.src} reduced={reduced} /> : sm.state === "summoning" ? "Đèn đang sáng dần…" : ""}
         </div>
 
-        {panel === "wishes" && awake && <WishTray doc={wishes} onOpen={openTicker} onDecision={() => guide("quyet-dinh")} />}
+        {panel === "wishes" && trayOn && <WishTray doc={wishes} onOpen={openTicker} onDecision={() => guide("quyet-dinh")} />}
         {panel === "mood" && <MoodPanel mood={mood ?? null} />}
         {panel === "ledger" && <LedgerPanel doc={ledger ?? null} />}
         {knowOn && panel === "knowledge" && <KnowledgeReview />}
