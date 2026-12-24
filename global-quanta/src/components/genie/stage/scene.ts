@@ -4,6 +4,8 @@ import type { GenieState } from "../core/types";
 import type { SmokeParams } from "../core/smoke";
 import { shotOf, type Shot } from "../core/director";
 import type { Ritual } from "../core/rhythm";
+import { FIGURE_STYLES, poseOf, type FigureStyle } from "../core/figure";
+import { drawPosedFigure } from "./figureDraw";
 
 export interface TickerItem { text: string; tone: "up" | "down" | "flat" | "info" }
 /** Một khung cho lớp hạt ngoài (DA2 WebGL): cùng hình học với cảnh 2D để thân, đèn, mặt khớp từng điểm ảnh. */
@@ -82,6 +84,8 @@ export class GenieScene {
   private mouthDecay = false; private tier: string | null = null;
   private pointerAt = -99; private glyphText = "";
   private camEl: HTMLElement | null = null; private camKey = "";
+  /** T-229 (cờ genieFigure): thân là nhân vật của đường bay (figureDraw.ts), không phải đám mây hạt. Tắt = y như main. */
+  private figureOn = false; private figStyle: FigureStyle = FIGURE_STYLES.flat;
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
     const c = canvas.getContext("2d");
@@ -89,7 +93,11 @@ export class GenieScene {
     this.ctx = c; this.params = params;
   }
 
-  setParams(p: SmokeParams) { const grow = p.count !== this.params.count; this.params = p; if (grow) { this.alloc(); this.layer?.setCount(p.count); } }
+  setParams(p: SmokeParams) { const grow = p.count !== this.params.count; this.params = p; if (grow) { this.alloc(); this.layer?.setCount(this.layerCount()); } }
+  /** T-229: bật nhân vật. Hạt thân trả về làm khói tự do (2D và WebGL nhận formed = 0). */
+  setFigure(on: boolean) { if (on === this.figureOn) return; this.figureOn = on; this.layer?.setCount(this.layerCount()); }
+  /** Có nhân vật: lớp WebGL chỉ giữ phần khói tự do (38% như khi có đám mây), không thêm cột khói sáng trùm lên đầu. */
+  private layerCount() { return this.figureOn ? Math.max(1, Math.round(this.params.count * 0.38)) : this.params.count; }
   setState(s: GenieState) { if (s !== this.state) { this.state = s; this.stateAt = this.t; } }
   setPointer(nx: number, ny: number) { this.pointerAt = this.t; this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
   setTicker(items: TickerItem[]) { this.ticker = items.slice(0, 24); }
@@ -106,7 +114,7 @@ export class GenieScene {
   attachLayer(l: ParticleLayer | null) {
     if (this.layer && this.layer !== l) this.layer.dispose();
     this.layer = l;
-    if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.params.count); l.setGlyphText?.(this.glyphText); }
+    if (l) { l.resize(this.W, this.H, this.dpr); l.setCount(this.layerCount()); l.setGlyphText?.(this.glyphText); }
   }
   /** Điểm xuất phát vệt dẫn đường (bàn tay phải của AI Thần đèn) theo toạ độ khung nhìn. */
   anchor(): { x: number; y: number } {
@@ -191,7 +199,7 @@ export class GenieScene {
     if (this.layer) return; // hạt chạy trên GPU
     let bi = 0;
     for (const p of this.ps) {
-      if (p.body && f > 0 && bi < this.cloud.length) {
+      if (p.body && f > 0 && !this.figureOn && bi < this.cloud.length) {
         const [nx, ny] = this.cloud[bi++];
         // Tay phải giơ chỉ khi có hướng chỉ (alert / dẫn đường): kéo các điểm vai phải ra ngoài.
         const arm = this.pointDir !== 0 && nx > 0.3 && ny > 0.2 && ny < 0.38 ? this.pointDir * 0.45 : 0;
@@ -207,7 +215,7 @@ export class GenieScene {
       }
       // Khói tự do: bay lên từ miệng thông phong, xoáy theo trường sin (độ xoáy = turbulence).
       p.life += dt / p.max;
-      if (p.life >= 1 || p.y < -20) { Object.assign(p, this.spawn(g.cx, g.mouthY)); continue; }
+      if (p.life >= 1 || p.y < -20) { const keep = this.figureOn && p.body; Object.assign(p, this.spawn(g.cx, g.mouthY)); if (keep) p.body = true; continue; } // T-229: giữ vai hạt thân để tắt cờ thì về đám mây
       const ang = Math.sin(p.x * 0.012 + t * 0.6 * sp) * Math.cos(p.y * 0.01 - t * 0.4 * sp) * Math.PI * sw;
       p.vx += Math.cos(ang) * 6 * dt * sw; p.vy += (Math.sin(ang) * 3 - 16) * dt;
       p.vx *= 0.985; p.vy *= 0.985;
@@ -226,16 +234,19 @@ export class GenieScene {
     // Hạt khói (cộng sáng). Có lớp WebGL thì GPU vẽ hạt ở canvas phía dưới, cảnh 2D chỉ vẽ đèn / mặt / chữ.
     c.globalCompositeOperation = "lighter";
     const spr = this.layer ? null : this.sprite(this.state === "thinking" ? 238 : hue, P.grey);
-    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, baseY: g.baseY, lampH: g.lampH, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir, shot, oil: this.oil, flame: this.flame, pointer: this.pointer,
+    if (this.layer) this.layer.render({ t, cx: g.cx, mouthY: g.mouthY, baseY: g.baseY, lampH: g.lampH, bodyScale: g.bodyScale, bodyCy: g.bodyCy, formed: this.figureOn ? 0 : f, hue: this.state === "thinking" ? 238 : hue, grey: P.grey, speed: P.speed, swirl: P.swirl, breathe: Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03, pointDir: this.pointDir, shot, oil: this.oil, flame: this.flame, pointer: this.pointer,
       lens: this.reduced || f < 0.9 ? 0 : Math.max(0, Math.min(1, (3 - (t - this.pointerAt)) / 0.6)) });
     else for (const p of this.ps) {
-      const a = p.body && f > 0 ? 0.55 * f + 0.05 : Math.sin(Math.PI * Math.min(1, p.life)) * 0.45;
+      if (p.body && this.figureOn) continue; // T-229: hạt thân không vẽ khi có nhân vật
+      const body = p.body && f > 0;
+      const a = body ? 0.55 * f + 0.05 : Math.sin(Math.PI * Math.min(1, p.life)) * 0.45;
       if (a <= 0.01) continue;
-      const sz = p.body && f > 0 ? 7 : 6 + p.life * 22;
+      const sz = body ? 7 : 6 + p.life * 22;
       c.globalAlpha = a * (P.grey ? 0.5 : 1);
       c.drawImage(spr!, p.x - sz / 2, p.y - sz / 2, sz, sz);
     }
-    if (f > 0.6) this.drawFace(g, f, hue);
+    if (this.figureOn) this.drawFigure(g, f, hue, t);
+    else if (f > 0.6) this.drawFace(g, f, hue);
     if (f > 0.6 && this.tier === "C") this.drawTierRing(g, f, t);
     if (this.state === "thinking") this.drawOrb(g, t);
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
@@ -357,6 +368,30 @@ export class GenieScene {
       case "offline": return "150,150,150";
       default: return "242,245,247";
     }
+  }
+
+  /**
+   * T-229 F3: nhân vật trong khung của đám mây hạt cũ (đỉnh lửa ≈ bodyCy − 0,87·bodyScale như đỉnh đầu đám mây, eo ≈ bodyCy + 0,6·bodyScale) + đuôi khói eo → miệng thông phong.
+   * Hiện ra: từ miệng đèn lên, lớn dần theo formed. F3 dùng giọng diễn Đi ngang; ba giọng theo thị trường ở F4.
+   */
+  private drawFigure(g: ReturnType<GenieScene["geom"]>, f: number, hue: number, t: number) {
+    if (f <= 0.02) return;
+    const c = this.ctx, P = this.params, k = f * f * (3 - 2 * f), S = g.bodyScale * (0.55 + 0.45 * k);
+    const x = g.cx, y = g.mouthY + (g.bodyCy + 0.52 * g.bodyScale - g.mouthY) * k, waistY = y + 0.08 * S;
+    const spr = this.sprite(hue, P.grey);
+    c.save(); c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 70; i++) {
+      const r1 = Math.sin(i * 127.1) * 43758.5453, r = r1 - Math.floor(r1), s = (r + t * (0.25 + 0.2 * r)) % 1;
+      const px = x + Math.sin(s * 9 - t * 3 + i) * S * 0.08 * s, py = g.mouthY + (waistY - g.mouthY) * s, z = 5 + S * 0.25 * s;
+      c.globalAlpha = 0.18 * k * (1 - 0.5 * s) * (P.grey ? 0.5 : 1); c.drawImage(spr, px - z / 2, py - z / 2, z, z);
+    }
+    c.restore();
+    const pose = poseOf(this.state, this.figStyle, { t, mouth: this.mouth, point: this.pointDir, reduced: this.reduced });
+    const ptrLive = t - this.pointerAt < 3, lookX = ptrLive ? this.pointer.x : Math.sin(t * 0.5) * 0.4 * (this.reduced ? 0 : 1);
+    // Cảnh đang ở chế độ cộng sáng của hạt khói: nhân vật vẽ thường để da/mắt không bị cộng thành trắng.
+    c.save(); c.globalCompositeOperation = "source-over"; c.translate(x, y - pose.hop * S * 0.09); c.rotate(pose.tilt); c.scale(S * pose.sx, S * pose.sy);
+    drawPosedFigure(c, pose, this.figStyle, { tint: { hue, grey: P.grey }, t, lookX, lookY: ptrLive ? this.pointer.y * 0.6 + pose.lookY : pose.lookY, alpha: Math.min(1, k * 1.4) });
+    c.restore();
   }
 
   private drawFace(g: ReturnType<GenieScene["geom"]>, f: number, hue: number) {
