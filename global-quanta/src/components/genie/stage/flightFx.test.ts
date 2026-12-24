@@ -14,7 +14,7 @@ function setup(tier: "full" | "lite" = "lite") {
   lamp.querySelector("svg")!.getBoundingClientRect = () => box(335, 745, 34, 34); panel.getBoundingClientRect = () => box(0, 0, 390, 716);
   panel.querySelector(".genie-scene")!.getBoundingClientRect = () => box(12, 60, 366, 300);
   const cb = { onSettled: vi.fn(), onLanded: vi.fn() };
-  return { d: new FlightDirector({ lamp: () => lamp, hue: () => 42, tier, ...cb }), lamp, overlay, panel, ...cb };
+  return { d: new FlightDirector({ lamp: () => lamp, tint: () => ({ hue: 42, grey: false }), tier, ...cb }), lamp, overlay, panel, ...cb };
 }
 const layers = () => document.querySelectorAll('[data-testid="genie-flight"]').length;
 

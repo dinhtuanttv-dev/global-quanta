@@ -19,7 +19,7 @@ let root: Root | null = null;
 const show = (ui: ReactElement) => { if (!root) { const c = document.createElement("div"); document.body.appendChild(c); root = createRoot(c); } act(() => { root!.render(ui); }); };
 const $ = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const state = () => document.querySelector<HTMLElement>(".genie-stage")!.dataset.state;
-const flight = (open: boolean, onReturning = vi.fn()): StageFlight => ({ open, settled: Promise.resolve(), attach: () => {}, onReturning });
+const flight = (open: boolean, onReturning = vi.fn()): StageFlight => ({ open, settled: Promise.resolve(), attach: () => {}, onReturning, onTint: () => {} });
 
 beforeEach(() => {
   localStorage.clear();

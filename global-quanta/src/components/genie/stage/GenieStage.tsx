@@ -197,6 +197,8 @@ export default function GenieStage({ onClose, wishes, topbar, flight }: { onClos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { sceneRef.current?.setParams(params); }, [params]);
+  const onTint = flight?.onTint;
+  useEffect(() => { if (mood) onTint?.({ hue: params.hue, grey: params.grey }); }, [mood, params.hue, params.grey, onTint]);
   useEffect(() => { glLayer.current?.setBloom(quality !== "low"); }, [quality, renderer]);
   useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
   // DA5: khói chữ số từ dữ liệu thật (giá đóng cửa các mã điều ước + tiền mặt Elite HL).

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StageFlight } from "./useFlight";
 
 const F = { on: false };
-const fx = vi.hoisted(() => ({ made: 0, plays: [] as number[], host: null as null | { onSettled(): void; onLanded(): void; tier: string } }));
+const fx = vi.hoisted(() => ({ made: 0, plays: [] as number[], host: null as null | { onSettled(): void; onLanded(): void; tier: string; tint(): { hue: number; grey: boolean } } }));
 vi.mock("../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => ({ genieFlight: F.on }) }));
 vi.mock("../../hooks/useTopbar", () => ({ useTopbar: () => ({ data: null }) }));
 vi.mock("./api", () => ({ useGenieWishes: () => ({ data: null }), isNewWishes: () => false, SEEN_KEY: "seen" }));
@@ -64,6 +64,12 @@ describe("GenieLamp × FEATURE_GENIE_FLIGHT", () => {
     render(<GenieLamp />); await tap(); act(() => fx.host!.onSettled());
     act(() => stage!.flight!.onReturning()); expect(phase()).toBe("closing"); act(() => stage!.flight!.onReturning()); expect(fx.plays).toEqual([1, -1]);
     act(() => stage!.onClose()); expect(phase()).toBe("landed"); expect($("genie-stage")).toBeNull();
+  });
+
+  it("màu Thần đèn: bay ra theo lửa đèn, thu về theo khói đang hiện trong bảng; chuyến sau lại đọc từ đèn", async () => {
+    render(<GenieLamp />); await tap(); expect(fx.host!.tint()).toEqual({ hue: 42, grey: false }); // chưa có độ rộng -> vàng đồng, như lửa đèn
+    act(() => { stage!.flight!.onTint({ hue: 12, grey: false }); fx.host!.onSettled(); }); await tap(); expect(fx.host!.tint()).toEqual({ hue: 12, grey: false });
+    act(() => fx.host!.onLanded()); await tap(); expect(fx.host!.tint()).toEqual({ hue: 42, grey: false });
   });
 
   it("giảm chuyển động (hệ điều hành hoặc nút Tắt hoạt ảnh): mở / đóng ngay, không dựng bộ vẽ", async () => {

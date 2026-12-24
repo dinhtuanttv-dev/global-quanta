@@ -6,10 +6,11 @@ import {
   type Flight, type FlightDir, type FlightGeom, type FlightTier, type Pt, type Rect,
 } from "../core/flight";
 import { FlightGl, STRIDE } from "./flightGl";
-import { drawFlyingGenie, drawLampGlow, drawVortex } from "./flightGenie";
+import { drawLampGlow, drawVortex } from "./flightScene";
+import { drawFlyingGenie, panelBody, smokeKit, type Tint } from "./flightSmoke";
 
 export interface FlightHost {
-  lamp: () => HTMLElement | null; hue: () => number; tier: FlightTier;
+  lamp: () => HTMLElement | null; tint: () => Tint; tier: FlightTier;
   /** Bảng đã mở hẳn / Thần đèn và bảng đã nằm trong đèn. */
   onSettled: () => void; onLanded: () => void;
 }
@@ -71,7 +72,7 @@ export class FlightDirector {
   private f: Flight = { p: 0, dir: 1 };
   private overlay: HTMLElement | null = null; private panel: HTMLElement | null = null;
   private box: HTMLDivElement | null = null; private c2d: CanvasRenderingContext2D | null = null; private gl: FlightGl | null = null; private glCanvas: HTMLCanvasElement | null = null;
-  private scratch: HTMLCanvasElement | null = null;
+  private home: { center: Pt; scale: number } | null = null; private tint: Tint = { hue: 42, grey: false };
   private g: FlightGeom | null = null; private spot: Pt = { x: 0, y: 0 }; private size = 160; private rect: Rect = { left: 0, top: 0, width: 1, height: 1 };
   private data: Float32Array = new Float32Array(0);
   private raf = 0; private last = 0; private t = 0; private dpr = 1; private slow = 0; private share = 1;
@@ -93,6 +94,8 @@ export class FlightDirector {
     this.f = { p: this.f.p, dir };
     if (!lamp || document.hidden) { this.finish(); return; }
     if (this.raf) return; // đang bay: chỉ đổi chiều
+    // Màu chốt một lần cho cả chuyến, dựng đốm khói trước khi đồng hồ chạy.
+    this.tint = this.host.tint(); smokeKit(this.tint);
     this.g = null; this.mount(); this.last = performance.now(); this.slow = 0; this.share = 1;
     this.paint(); this.raf = requestAnimationFrame(this.frame);
   }
@@ -101,7 +104,7 @@ export class FlightDirector {
     this.dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const box = document.createElement("div"); box.className = "gf-layer"; box.setAttribute("aria-hidden", "true"); box.dataset.testid = "genie-flight";
     const glc = document.createElement("canvas"), cv = document.createElement("canvas"); box.append(cv, glc); document.body.append(box);
-    this.box = box; this.c2d = cv.getContext("2d"); this.scratch = document.createElement("canvas");
+    this.box = box; this.c2d = cv.getContext("2d");
     if (this.host.tier === "full") { try { this.gl = new FlightGl(glc); this.glCanvas = glc; } catch { glc.remove(); } } else glc.remove();
     this.fit();
     window.addEventListener("resize", this.onResize); document.addEventListener("visibilitychange", this.onHide);
@@ -126,6 +129,7 @@ export class FlightDirector {
     this.size = Math.max(96, Math.min(210, scene.height * 0.56, vw * 0.44));
     this.spot = { x: this.g.center.x, y: Math.max(this.size * 1.42, this.g.center.y + this.size * 0.5) };
     this.data = this.panel ? scatter(patchesOf(this.panel, vw, vh), this.g, this.gl ? flightCount("full", vw) : flightCount("lite", vw)) : new Float32Array(0);
+    this.home = sb && sb.height > 0 ? panelBody({ left: sb.left, top: sb.top, width: sb.width, height: sb.height }) : null;
     this.gl?.setTargets(this.data);
   }
 
@@ -156,8 +160,8 @@ export class FlightDirector {
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, W, H);
     if (this.host.tier === "full" && this.share > 0.5) drawVortex(c, g.center, g.half, pose.vortex, this.f.p, this.t);
     if (!this.gl || this.gl.lost) this.dots(c, g, pose.reveal);
-    drawFlyingGenie(c, g.lamp, this.spot, pose, { t: this.t, hue: this.host.hue(), scale: this.size, lookX: this.f.dir === 1 ? -Math.sign(g.lamp.x - g.center.x) * (1 - pose.arms) : Math.sign(g.lamp.x - g.center.x) }, this.scratch);
-    drawLampGlow(c, g.lamp, pose.lamp, pose.burst, this.host.hue(), this.t);
+    drawFlyingGenie(c, g.lamp, this.spot, pose, { t: this.t, tint: this.tint, scale: this.size, lookX: this.f.dir === 1 ? -Math.sign(g.lamp.x - g.center.x) * (1 - pose.arms) : Math.sign(g.lamp.x - g.center.x) , home: this.home, detail: this.host.tier === "full" ? this.share : 0.4 });
+    drawLampGlow(c, g.lamp, pose.lamp, pose.burst, this.tint.grey ? 42 : this.tint.hue, this.t);
   }
 
   /** Hạt dự phòng Canvas 2D (máy yếu, không WebGL, mất ngữ cảnh GPU). */
@@ -180,7 +184,7 @@ export class FlightDirector {
   private clear() {
     cancelAnimationFrame(this.raf); this.raf = 0;
     window.removeEventListener("resize", this.onResize); document.removeEventListener("visibilitychange", this.onHide);
-    this.gl?.dispose(); this.gl = null; this.glCanvas = null; this.c2d = null; this.scratch = null; this.box?.remove(); this.box = null; this.g = null; this.data = new Float32Array(0);
+    this.gl?.dispose(); this.gl = null; this.glCanvas = null; this.c2d = null; this.box?.remove(); this.box = null; this.g = null; this.data = new Float32Array(0);
     if (this.overlay) { this.overlay.style.visibility = ""; this.overlay.style.removeProperty("--gf-dim"); delete this.overlay.dataset.flying; }
     if (this.panel) for (const k of ["transform", "transform-origin", "mask-image", "-webkit-mask-image", "opacity"]) this.panel.style.removeProperty(k);
     const lamp = this.host.lamp()?.style; lamp?.removeProperty("--gf-burst"); lamp?.removeProperty("--gf-lit");

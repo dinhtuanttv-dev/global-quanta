@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flightTier } from "./core/flight";
 import type { FlightDirector } from "./stage/flightFx";
+import type { Tint } from "./stage/flightSmoke";
 
 export type FlightPhase = "landed" | "opening" | "open" | "closing";
 /** Phần sân khấu cần biết. Không truyền (cờ tắt) -> GenieStage chạy y như cũ. */
@@ -14,6 +15,8 @@ export interface StageFlight {
   attach: (el: HTMLElement | null) => void;
   /** Sân khấu tự khép (nút X, Esc, dẫn đường, 10 phút không dùng). */
   onReturning: () => void;
+  /** Màu khói đang hiện trong bảng (xám khi mất dữ liệu): lúc thu về, Thần đèn tan ra đúng màu này. */
+  onTint: (t: Tint) => void;
 }
 
 const PREF = "gq:genie:prefs"; // cùng khoá với GenieStage: nút "Tắt hoạt ảnh"
@@ -27,11 +30,11 @@ const deferred = () => { let resolve = () => {}; const promise = new Promise<voi
 export function useFlight(on: boolean, lamp: { current: HTMLElement | null }, hue: number, onLanded: () => void) {
   const [phase, setPhase] = useState<FlightPhase>("landed");
   const want = useRef(false), el = useRef<HTMLElement | null>(null), dir = useRef<FlightDirector | null>(null), gate = useRef(deferred());
-  const hueRef = useRef(hue); hueRef.current = hue;
+  const hueRef = useRef(hue), tint = useRef<Tint | null>(null); hueRef.current = hue; // chưa có màu của bảng -> màu lửa đèn (cùng công thức)
   const landedCb = useRef(onLanded); landedCb.current = onLanded;
 
   const settle = useCallback(() => { setPhase("open"); gate.current.resolve(); }, []);
-  const rest = useCallback(() => { want.current = false; dir.current?.dispose(); dir.current = null; setPhase("landed"); landedCb.current(); }, []);
+  const rest = useCallback(() => { want.current = false; tint.current = null; dir.current?.dispose(); dir.current = null; setPhase("landed"); landedCb.current(); }, []);
 
   const launch = useCallback(() => {
     if (!on || want.current) return;
@@ -44,7 +47,7 @@ export function useFlight(on: boolean, lamp: { current: HTMLElement | null }, hu
     const plain = () => { if (el.current) el.current.style.visibility = ""; if (want.current) settle(); };
     loadFx().then((m) => {
       if (!want.current || dir.current) return;
-      dir.current = new m.FlightDirector({ lamp: () => lamp.current, hue: () => hueRef.current, tier, onSettled: settle, onLanded: rest });
+      dir.current = new m.FlightDirector({ lamp: () => lamp.current, tint: () => tint.current ?? { hue: hueRef.current, grey: false }, tier, onSettled: settle, onLanded: rest });
       dir.current.setStage(el.current); dir.current.play(1);
     }).catch(plain); // tải lỗi -> mở bảng ngay như cũ
   }, [on, lamp, settle, rest]);
@@ -62,10 +65,11 @@ export function useFlight(on: boolean, lamp: { current: HTMLElement | null }, hu
     else if (node && want.current && flightTier(navigator as never, wantsStill()) !== "off") node.style.visibility = "hidden"; // chờ bộ vẽ, tránh chớp bảng
   }, []);
 
+  const onTint = useCallback((t: Tint) => { tint.current = t; }, []);
   useEffect(() => () => { dir.current?.dispose(); dir.current = null; }, []);
   const open = phase === "opening" || phase === "open";
   const settled = gate.current.promise;
-  const stage = useMemo<StageFlight>(() => ({ open, settled, attach, onReturning: land }), [open, settled, attach, land]);
+  const stage = useMemo<StageFlight>(() => ({ open, settled, attach, onReturning: land, onTint }), [open, settled, attach, land, onTint]);
   const toggle = useCallback(() => (want.current ? land() : launch()), [land, launch]);
   return { phase, open, stage, launch, land, toggle, rest, warm: loadFx };
 }

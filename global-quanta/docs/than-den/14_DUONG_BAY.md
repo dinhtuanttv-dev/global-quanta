@@ -17,10 +17,11 @@ Công tắc `FEATURE_GENIE_FLIGHT` (Gateway) → `genieFlight`, **mặc định 
 ## 2. Cách làm
 
 - `core/flight.ts` (thuần, có test): mọi hình là hàm của tiến độ p từ 0 (trong đèn) tới 1 (bảng đã mở). Bấm giữa chừng chỉ đổi chiều, nên không nhảy khung.
-- `stage/flightGl.ts`: hạt WebGL thô, vị trí tính trên GPU, không kéo three.js. `stage/flightGenie.ts`: dáng Thần đèn, đuôi khói, vòng xoáy, ánh đèn (Canvas 2D).
+- `stage/flightGl.ts`: hạt WebGL thô, vị trí tính trên GPU, không kéo three.js. `stage/flightScene.ts`: vòng xoáy và ánh đèn. `stage/flightSmoke.ts`: Thần đèn khói (Canvas 2D).
 - `stage/flightFx.ts`: đo vị trí thật của chữ, viền nút, thẻ trong bảng rồi rải hạt lên đó; bảng thật hiện dần theo cánh quạt. Bảng không bị chụp hay nhân bản; hết đường bay gỡ sạch lớp phủ và style.
 - `useFlight.ts`: một nguồn trạng thái cho bấm, xoa, phím G, Esc, nút X, dẫn đường, hết 10 phút.
-- Thần đèn là nhân vật gốc: linh khí khói chàm sinh từ ngọn đèn dầu, tóc là ngọn lửa, cổ áo đứng, khuy sáng, ngọc trán. Viền thân và lửa ngoài theo màu lửa của đèn (độ rộng thị trường), không phải tín hiệu mua bán.
+- Thần đèn (mẫu 2, chủ dự án duyệt 24/12): khoảng 2000 đốm khói tuôn khỏi đèn, tụ thành linh khí tóc lửa, cổ áo đứng, ngọc trán; cuối đường bay các đốm chuyển về đúng dáng, cỡ, chỗ của Thần đèn trong bảng (`sceneGeom` dùng chung với `scene.ts`).
+- Màu Thần đèn = màu khói trong bảng (chủ dự án chọn 24/12): vàng khi cân bằng, đỏ cam khi bên giảm chiếm ưu thế, xanh khi bên tăng, xám khi mất dữ liệu. Bay ra đọc từ lửa đèn (cùng công thức `hueOfBreadth`), thu về đọc từ khói đang hiện; chốt một màu cho cả chuyến. Là mô tả thị trường, không phải tín hiệu mua bán.
 
 | Trường hợp | Hành vi |
 |---|---|
@@ -28,9 +29,9 @@ Công tắc `FEATURE_GENIE_FLIGHT` (Gateway) → `genieFlight`, **mặc định 
 | Phím G / Esc / X | G mở hoặc thu (không khi đang gõ); Esc và X thu về. Viên kính cực quang đang mở thì Esc vẫn chỉ thu viên kính |
 | Tiêu điểm | Mở xong mới vào ô hỏi; thu xong về đèn; bẫy Tab trong bảng giữ nguyên |
 | Giảm chuyển động (hệ điều hành) hoặc nút Tắt hoạt ảnh | Không bay, mở và đóng ngay |
-| RAM ≤ 2 GB hoặc ≤ 2 nhân | Tối đa 260 hạt Canvas 2D, bảng mờ dần và co về đèn |
+| RAM ≤ 2 GB hoặc ≤ 2 nhân | Tối đa 260 hạt Canvas 2D, Thần đèn còn một phần ba số đốm khói, bảng mờ dần và co về đèn |
 | Không WebGL / mất ngữ cảnh GPU | Hạt Canvas 2D; không cả canvas thì chỉ mờ và co bằng CSS |
-| Tụt khung hình | Bớt hạt dần, rồi bỏ vòng xoáy |
+| Tụt khung hình | Bớt hạt và bớt đốm khói dần, rồi bỏ vòng xoáy |
 | Bảng chưa tải xong | Thần đèn lơ lửng chờ, không kết bảng rỗng; bộ vẽ tải lỗi thì mở bảng ngay |
 | Tab bị ẩn giữa chừng | Về đích ngay |
 | Màn hẹp hơn 1100px | Bảng chừa 84px ở đáy cho đèn |
@@ -42,7 +43,7 @@ Công tắc `FEATURE_GENIE_FLIGHT` (Gateway) → `genieFlight`, **mặc định 
 
 ## 4. Đã kiểm và chưa kiểm (24/12/2026)
 
-- `npx tsc --noEmit -p .` 0 lỗi; `npm run build` đạt, bộ vẽ `flightFx` là chunk riêng 19 kB (gzip 8 kB), chỉ tải khi cờ bật.
-- Vitest toàn dự án: 3864 đạt, 3 lỗi có sẵn trên `main` (2 vân tay Bảng Elite HL, 1 ngân sách ui-lint `accent-text` 182 > 181). Test riêng của đường bay: 29 đạt, gồm một vòng ghép thật mở → thu → gọi lại giữa chừng → Esc.
+- `npx tsc --noEmit -p .` 0 lỗi; `npm run build` đạt, bộ vẽ `flightFx` là chunk riêng 21 kB (gzip 9 kB), chỉ tải khi cờ bật.
+- Vitest toàn dự án: 3869 đạt, 5 lỗi. 3 lỗi có sẵn trên `main` (2 vân tay Bảng Elite HL, 1 ngân sách ui-lint `accent-text` 182 > 181); 2 lỗi còn lại là `world-contract` quá 5 giây khi máy bận, chạy riêng thì 6/6 đạt. Test riêng của đường bay: 36 đạt, gồm một vòng ghép thật mở → thu → gọi lại giữa chừng → Esc.
 - Backend: 2090 đạt, 0 lỗi, 8 bị hủy ở `impactProfile` và `sessionCatchUp`; chạy trên `main` cũng hủy đúng 8 test này.
-- **Chưa chạy trong trình duyệt thật và chưa đo khung hình trên điện thoại thật**: máy làm việc không có trình duyệt, mới vẽ thử khung hình bằng canvas và WebGL ngoài trình duyệt.
+- Trên điện thoại của chủ dự án: mẫu 1 (Thần đèn vẽ nét) mượt. **Mẫu 2 (khói, ~2000 đốm) chưa ai xác nhận độ mượt, và mã trong dự án chưa chạy trong trình duyệt thật**; máy làm việc không có trình duyệt, mới vẽ thử khung hình bằng canvas và WebGL.

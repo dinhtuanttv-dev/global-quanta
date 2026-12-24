@@ -53,6 +53,16 @@ export function bodyCloud(n: number, seed = 7): [number, number][] {
   return out;
 }
 
+/** Hình học của cảnh theo cỡ khung (dùng chung với đường bay T-222 để hai hình trùng nhau). */
+export function sceneGeom(W: number, H: number) {
+  const s = Math.min(W, H * 1.1);
+  const cx = W / 2, baseY = H * 0.9, lampH = s * 0.3;
+  const mouthY = baseY - lampH; // miệng thông phong
+  // Đầu (y −0,86) cách mép trên ≥ 24 px; đuôi (y 0,8) chạm gần miệng thông phong.
+  const bodyScale = Math.max(30, Math.min(W * 0.2, (mouthY - 34) / 1.66)), bodyCy = mouthY - 10 - 0.8 * bodyScale;
+  return { s, cx, baseY, lampH, mouthY, bodyScale, bodyCy };
+}
+
 export class GenieScene {
   private ctx: CanvasRenderingContext2D;
   private W = 0; private H = 0; private dpr = 1;
@@ -120,14 +130,7 @@ export class GenieScene {
     this.layer?.resize(this.W, this.H, this.dpr);
   }
 
-  private geom() {
-    const s = Math.min(this.W, this.H * 1.1);
-    const cx = this.W / 2, baseY = this.H * 0.9, lampH = s * 0.3;
-    const mouthY = baseY - lampH; // miệng thông phong
-    // Đầu (y −0,86) cách mép trên ≥ 24 px; đuôi (y 0,8) chạm gần miệng thông phong.
-    const bodyScale = Math.max(30, Math.min(this.W * 0.2, (mouthY - 34) / 1.66)), bodyCy = mouthY - 10 - 0.8 * bodyScale;
-    return { s, cx, baseY, lampH, mouthY, bodyScale, bodyCy };
-  }
+  private geom() { return sceneGeom(this.W, this.H); }
 
   private alloc() {
     const n = this.params.count;
