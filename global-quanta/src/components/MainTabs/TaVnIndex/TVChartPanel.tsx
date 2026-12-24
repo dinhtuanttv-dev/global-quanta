@@ -260,6 +260,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
+  // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
+  const { psv2Ew } = useMarketFeatures();
+  const [waveLabels, setWaveLabelsState] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.ta.patternWaves") !== "0"; } catch { return true; } });
+  const setWaveLabels = (v: boolean) => { setWaveLabelsState(v); try { window.localStorage.setItem("gq.ta.patternWaves", v ? "1" : "0"); } catch { /* riêng tư */ } };
 
   // PI-1 giữ trạng thái Hiện/Tắt và tài liệu chuỗi riêng.
   const [pi1MarkDoc, setPringMarkDoc] = useState<PringInsightDoc | null>(null);
@@ -1096,6 +1100,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // SN5-C: Base Breakout + CAN SLIM cũ (chưa có hình học cốc v2) -> vẽ đủ lớp như PatternSketch của Bộ lọc, từ CÙNG hình học.
   const bbDoc = useTechnicalFilter("base-breakout", noteDrawn?.source === "base-breakout").data;
   const csDoc = useTechnicalFilter("camslim", noteDrawn?.source === "camslim" && !noteDrawn.cup).data;
+  // Một câu chuyện trên chart (Elliott Pro v4): khi một lớp đếm sóng Elliott đang hiện chữ sóng, nhãn mô hình lùi về Đỉnh/Đáy.
+  const ewLayerOn = !!(layerState?.elliottAuto || layerState?.elliottMine || layerState?.elliottV4 || layerState?.elliottPro || elliottMapScene);
+  const patternWavesOn = psv2Ew === true && waveLabels && !ewLayerOn;
   const noteItems = useMemo(() => {
     if (!noteDrawn) return null;
     if (noteDrawn.source === "sepa") {
@@ -1114,13 +1121,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       if (g) return patternSketchSceneItems(g, closed);
     }
     const ins = noteDrawn.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
-    if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date));
+    if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date), patternWavesOn ? { waves: true } : undefined);
     // IHS: Vai đầu vai ngược -> đủ lớp như IhsSketch của bảng (đường cổ + chạm, 3 giai đoạn, mức phá vỡ, LAST FULL DAY, mục tiêu).
     if (noteDrawn.ihs) return ihsSceneItems(noteDrawn.ihs, currentBars.map((b) => b.date));
     if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
       { stop: noteDrawn.plan?.stop ?? null, target: noteDrawn.plan?.target ?? null, buyZoneTop: noteDrawn.zones[0]?.high ?? null });
     return noteSceneItems(noteDrawn);
-  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker]);
+  }, [noteDrawn, insights, currentBars, sepaDoc, bbDoc, csDoc, ticker, patternWavesOn]);
   const cupCf = useMemo(() => (noteDrawn?.cup && notesDaily ? cupConfluence(noteDrawn.cup, notesDaily) : []), [noteDrawn, notesDaily]);
   const [noteEmphasis, setNoteEmphasis] = useState<string | null>(null);
   const alertOverlay = useMemo(() => {
@@ -2239,6 +2246,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             {noteDrawn && !hideScanner && (
               <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">
                 Mô hình: {noteDrawn.sourceLabel} · {noteDrawn.title}
+                {psv2Ew === true && noteDrawn.source === "patterns" && (
+                  <button type="button" className="underline" data-testid="pattern-waves-toggle" aria-pressed={waveLabels} disabled={ewLayerOn}
+                    title={ewLayerOn ? "Đang bật lớp đếm sóng Elliott — nhãn mô hình dùng Đỉnh/Đáy để chart chỉ có một cách đếm" : "Đổi nhãn điểm mô hình: đếm sóng Elliott (mô tả, chưa kiểm định) hoặc Đỉnh/Đáy"}
+                    onClick={() => setWaveLabels(!waveLabels)}>{waveLabels && !ewLayerOn ? "Nhãn: Sóng" : "Nhãn: Đỉnh/Đáy"}</button>
+                )}
                 <button type="button" className="underline" onClick={() => setNoteDrawn(null)} aria-label="Tắt mô hình trên chart">tắt</button>
               </span>
             )}

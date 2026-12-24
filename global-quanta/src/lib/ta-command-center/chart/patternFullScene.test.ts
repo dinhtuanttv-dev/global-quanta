@@ -39,4 +39,36 @@ describe("patternFullSceneItems", () => {
     const seg = patternFullSceneItems(p, mondays).find((x) => x.kind === "segment") as { a: { t: string }; b: { t: string } };
     expect([seg.a.t, seg.b.t]).toEqual(["2026-11-02", "2026-11-23"]);
   });
+
+  describe("T-231 S2 — đếm sóng Elliott (FEATURE_PSV2_EW)", () => {
+    const tri = (prices: number[], extra = {}) => pattern({ type: "SYM_TRIANGLE", family: "triangle", dir: "bull", role: "continuation", startDate: day(0), endDate: day(50), apexDate: day(58),
+      breakout: null, failLevel: 90, targets: [120], lines: [],
+      points: prices.map((price, k) => ({ name: k % 2 ? `Đáy ${(k + 1) / 2}` : `Đỉnh ${k / 2 + 1}`, i: k * 10, date: day(k * 10), price })), ...extra });
+    const nodes = (it: ReturnType<typeof patternFullSceneItems>) => (it.find((x) => x.kind === "poly") as { nodeLabels: string[] }).nodeLabels;
+    const texts = (it: ReturnType<typeof patternFullSceneItems>) => it.map((x) => ("label" in x && x.label ? x.label.text : "text" in x ? String(x.text) : "")).join("|");
+
+    it("tắt (mặc định): y hệt khi không truyền tuỳ chọn — nhãn Đỉnh/Đáy, vòng Đỉnh tam giác", () => {
+      const p = tri([100, 80, 95, 84, 91, 87]);
+      expect(patternFullSceneItems(p, dates, { waves: false })).toEqual(patternFullSceneItems(p, dates));
+      expect(nodes(patternFullSceneItems(p, dates))).toEqual(["Đỉnh 1", "Đáy 1", "Đỉnh 2", "Đáy 2", "Đỉnh 3", "Đáy 3"]);
+      expect(texts(patternFullSceneItems(p, dates))).toMatch(/Đỉnh tam giác/);
+    });
+    it("bật + khớp luật: nhãn A–E (gốc trống), vạch Hội tụ, mức vô hiệu + mục tiêu Elliott tham khảo, tiêu đề ghi Elliott", () => {
+      const it = patternFullSceneItems(tri([100, 80, 95, 84, 91, 87]), dates, { waves: true });
+      expect(nodes(it)).toEqual(["", "A", "B", "C", "D", "E"]);
+      const t = texts(it);
+      expect(t).toMatch(/Hội tụ/);
+      expect(t).not.toMatch(/Đỉnh tam giác/);
+      expect(t).toMatch(/Vô hiệu đếm sóng/);
+      expect(t).toMatch(/Elliott · cú đẩy ≈ chân rộng nhất 107 \(tham khảo\)/);
+      expect(t).toMatch(/Elliott: Tam giác thu hẹp/);
+      // Pring giữ nguyên: dừng lỗ 50% và mục tiêu 1×
+      expect(t).toMatch(/Dừng lỗ · thất bại 50% 90/);
+      expect(t).toMatch(/Mục tiêu 1× 120/);
+    });
+    it("bật + KHÔNG khớp luật (ảnh 57: C vượt điểm đầu B): giữ nguyên như tắt", () => {
+      const p = tri([1582, 1933, 1776, 1895, 1651, 1874, 1677], { dir: "bear" });
+      expect(patternFullSceneItems(p, dates, { waves: true })).toEqual(patternFullSceneItems(p, dates));
+    });
+  });
 });
