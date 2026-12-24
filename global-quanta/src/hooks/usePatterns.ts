@@ -17,6 +17,10 @@ export interface PatternSummary {
   plan: { confirmed: boolean; entry: number | null; stop: number | null; target: number | null; rr: number | null; rrOk: boolean | null } | null;
   checksOk: number; checksTotal: number; barWarn: string[]; barConfirm: string[];
   withTrend: boolean | null; counterTrend: boolean | null; divergence: boolean | null;
+  /** T-230 (FEATURE_PSV2): cảnh báo hiển thị — nêm kiểu kênh, phá vỡ ngược xu hướng chính. Không có khi cờ tắt. */
+  warnings?: { key: string; label: string }[];
+  /** T-230: mô hình tuần tính trên nến tuần chưa trọn. */
+  partialWeek?: boolean;
 }
 export interface PatternRow {
   ticker: string; name?: string | null; sector?: string | null; status: PatternState; dir: PatternDir; type: string; timeframe: PatternTf; date: string;

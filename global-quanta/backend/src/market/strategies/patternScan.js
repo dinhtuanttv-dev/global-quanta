@@ -9,6 +9,7 @@
 import { PATTERN_ENGINE, PRING, preparePattern, scanPatterns } from "./pring/index.js";
 import { toWeekly, weekFriday } from "./sepa/indicators.js";
 import { PRING_VALIDATION } from "./pring/validation.js";
+import { fixOn } from "./pring/fixes.js";
 
 export const PATTERNS_ENGINE = PATTERN_ENGINE;
 export const PATTERN_TIMEFRAMES = Object.freeze(["D", "W"]);
@@ -34,16 +35,20 @@ export function analyzePatterns(bars) {
   const daily = S.n > 60 ? scanPatterns(S, S.n - 1) : [];
   const wk = weeklyBars(bars);
   const weekly = wk.length >= MIN_WEEKS ? scanPatterns(preparePattern(wk), wk.length - 1) : [];
+  const partialWeek = isPartialWeek(bars.at(-1)?.date);
+  const wkTag = fixOn("WARN") && partialWeek ? { partialWeek: true } : {}; // T-230 M3: mô hình tuần tính trên nến tuần chưa trọn
   return {
     daily: daily.map((p) => ({ ...p, timeframe: "D" })),
-    weekly: weekly.map((p) => ({ ...p, timeframe: "W" })),
-    weeks: wk.length, partialWeek: isPartialWeek(bars.at(-1)?.date),
+    weekly: weekly.map((p) => ({ ...p, timeframe: "W", ...wkTag })),
+    weeks: wk.length, partialWeek,
   };
 }
 
 /** Bản tóm tắt một mô hình cho danh sách. */
 export function summarizePattern(p) {
   const failed = (p.checks ?? []).filter((c) => c.ok === false).length;
+  // T-230 M5: tiêu chí chưa biết (ok = null) không đếm là đạt, cũng không vào mẫu số
+  const known = fixOn("WARN") ? (p.checks ?? []).filter((c) => c.ok != null).length : (p.checks ?? []).length;
   return {
     timeframe: p.timeframe, type: p.type, label: p.label, family: p.family, familyLabel: p.familyLabel, subLabel: p.subLabel ?? null,
     dir: p.dir, role: p.role, degree: p.degree, state: p.state, stateLabel: p.stateLabel, score: p.score,
@@ -52,9 +57,10 @@ export function summarizePattern(p) {
     breakoutDate: p.breakout?.date ?? null, confirmDate: p.breakout?.confirmDate ?? null, breakoutVolRatio: round(p.breakout?.volRatio, 2),
     failure: p.failure ?? null, targets: (p.targets ?? []).map(roundPx), targetsHit: (p.targetsHit ?? []).map((x) => x.k),
     plan: p.plan ? { confirmed: p.breakout?.confirmDate != null, entry: roundPx(p.plan.entry), stop: roundPx(p.plan.stop), target: roundPx(p.plan.target), rr: round(p.plan.rr, 2), rrOk: p.plan.rr != null ? p.plan.rr >= PRING.minRewardRisk : null } : null,
-    checksOk: (p.checks ?? []).length - failed, checksTotal: (p.checks ?? []).length,
+    checksOk: known - failed, checksTotal: known,
     barWarn: (p.barSignals?.warn ?? []).map((b) => b.kind), barConfirm: (p.barSignals?.confirm ?? []).map((b) => b.kind),
     withTrend: p.context?.withTrend ?? null, counterTrend: p.context?.counterTrend ?? null, divergence: p.context?.divergence ?? null,
+    ...(p.warnings ? { warnings: p.warnings } : {}), ...(p.partialWeek ? { partialWeek: true } : {}),
   };
 }
 

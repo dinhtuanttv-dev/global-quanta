@@ -6,6 +6,7 @@ import { PRING } from "./config.js";
 import { pivotsAt, preparePattern } from "./core.js";
 import { detectAll, FAMILY_VI, TYPE_VI } from "./patterns.js";
 import { evidence, lifecycle, plan, STATE_VI } from "./lifecycle.js";
+import { fixOn as on, patternEngineVersion } from "./fixes.js";
 
 export { PRING } from "./config.js";
 export { TYPE_VI, FAMILY_VI } from "./patterns.js";
@@ -13,8 +14,9 @@ export { STATE_VI } from "./lifecycle.js";
 export { barPatternsAt, BAR_LABEL } from "./bars.js";
 export { preparePattern, pivotsAt, zigzag, atrOf } from "./core.js";
 
-export const PATTERN_ENGINE = "pring/P4";
+export const PATTERN_ENGINE = patternEngineVersion(); // "pring/P4" khi FEATURE_PSV2 tắt (T-230, fixes.js)
 const ACTIVE = new Set(["BREAKOUT", "CONFIRMED", "PULLBACK", "TARGET1", "TARGET2"]);
+const POST = new Set(["CONFIRMED", "PULLBACK", "TARGET1", "TARGET2", "TARGET3"]);
 /** Độ "tươi": đang hình thành (điểm cuối mô hình ≤ 40 thanh trước) hoặc sự kiện cuối ≤ 20 thanh trước. */
 export const FRESH = Object.freeze({ formingBars: 40, eventBars: 20, failedBars: 5 });
 
@@ -47,8 +49,29 @@ function serialize(S, t, g, lc, ev, pl) {
     barSignals: { warn: ev.bars.warn, confirm: ev.bars.confirm },
     context: { majorTrend: ev.trend, withTrend: ev.withTrend, counterTrend: ev.counterTrend, divergence: ev.divergence, trianglePosition: ev.triPos, priorMove: g.priorMove ?? null, priorOk: g.priorOk !== false },
     plan: pl,
+    ...(on("WARN") ? { warnings: warningsOf(g, ev) } : {}), // T-230 WARN: chỉ thêm trường khi bật
     distancePct: (S.C[t] / g.level(t) - 1) * 100,
   };
+}
+
+/**
+ * Chọn một hướng cho mô hình hai chiều (chữ nhật, tam giác đối xứng): hướng phá vỡ sớm nhất; chưa phá thì theo xu hướng TRƯỚC mô hình.
+ * I04 (T-230): hướng phá trước đã THẤT BẠI -> chọn hướng ngược đã phá vỡ trước đỉnh tam giác và còn hiệu lực.
+ * @param arr [{ g, lc }] cùng một khung hình học, khác hướng
+ */
+export function pickBidir(arr) {
+  const broke = arr.filter((x) => x.lc.breakoutIdx != null).sort((a, b) => a.lc.breakoutIdx - b.lc.breakoutIdx);
+  const okAlt = (x) => x.lc.state !== "FAILED" && (x.g.apexIdx == null || x.lc.breakoutIdx < x.g.apexIdx);
+  const pick = on("I04") && broke[0]?.lc.state === "FAILED" ? broke.find(okAlt) ?? broke[0] : broke[0];
+  return pick ?? arr.find((x) => (x.g.trendUp ? 1 : -1) === x.g.dir) ?? arr[0];
+}
+
+/** T-230 WARN: cảnh báo hiển thị, không ẩn mô hình, không đổi điểm (đối chứng: lọc cứng chưa đủ bằng chứng). */
+function warningsOf(g, ev) {
+  const w = [];
+  if (g.channelWedge) w.push({ key: "channelWedge", label: "Nêm nhỏ đi cùng xu hướng trước — giống kênh hơn là nêm Pring (ch12)" });
+  if (ev.counterTrend) w.push({ key: "counterTrend", label: "Phá vỡ ngược xu hướng chính — dễ là phá vỡ giả (ch17)" });
+  return w;
 }
 
 /**
@@ -72,8 +95,7 @@ export function scanPatterns(S, t, { includeStale = false, maxOut = 3 } = {}) {
   const chosen = [];
   for (const arr of groups.values()) {
     if (arr.length === 1) { chosen.push(arr[0]); continue; }
-    const broke = arr.filter((x) => x.lc.breakoutIdx != null).sort((a, b) => a.lc.breakoutIdx - b.lc.breakoutIdx);
-    chosen.push(broke[0] ?? arr.find((x) => (x.g.trendUp ? 1 : -1) === x.g.dir) ?? arr[0]);
+    chosen.push(pickBidir(arr));
   }
   const out = [];
   for (const { g, lc } of chosen) {
@@ -90,17 +112,20 @@ export function scanPatterns(S, t, { includeStale = false, maxOut = 3 } = {}) {
       if (!inside || Math.abs(Math.log(c / lv)) > 0.5 * g.height) continue;
     }
     const ev = evidence(S, t, g, lc), pl = plan(S, t, g, lc);
-    out.push({ ...serialize(S, t, g, lc, ev, pl), fresh, _s: g.startIdx, _e: g.endIdx });
+    out.push({ ...serialize(S, t, g, lc, ev, pl), fresh, _s: g.startIdx, _e: g.endIdx, _c: lc.confirmIdx });
   }
   // khử trùng lặp: cùng hướng, chồng lấn thời gian > 60% -> giữ điểm cao hơn (ưu tiên mô hình đã phá vỡ)
-  const rank = (x) => (x.state === "FORMING" ? 0 : x.state === "FAILED" ? -1 : 1) * 1000 + x.score;
+  // I15: mô hình đã xác nhận còn hiệu lực (xác nhận ≤ 20 phiên trước) không bị bản chồng lấn che, xếp lên đầu trước khi cắt maxOut
+  const live = (x) => on("I15") && POST.has(x.state) && x._c != null && x._c >= t - FRESH.eventBars;
+  const rank = (x) => (live(x) ? 2 : x.state === "FORMING" ? 0 : x.state === "FAILED" ? -1 : 1) * 1000 + x.score;
   out.sort((a, b) => rank(b) - rank(a));
   const kept = [];
   for (const x of out) {
-    const dup = kept.some((k) => k.dir === x.dir && Math.max(0, Math.min(k._e, x._e) - Math.max(k._s, x._s)) > 0.6 * Math.min(k._e - k._s || 1, x._e - x._s || 1));
+    // I15: mô hình còn hiệu lực chỉ bị khử trùng bởi mô hình còn hiệu lực khác (các bản khớp chồng lấn của cùng một hình)
+    const dup = kept.some((k) => (!live(x) || live(k)) && k.dir === x.dir && Math.max(0, Math.min(k._e, x._e) - Math.max(k._s, x._s)) > 0.6 * Math.min(k._e - k._s || 1, x._e - x._s || 1));
     if (!dup) kept.push(x);
   }
-  return kept.slice(0, maxOut).map(({ _s, _e, ...x }) => x); // maxOut: chỉ sổ PRL-v1 (T-047 L0) nới; mặc định 3 như cũ
+  return kept.slice(0, maxOut).map(({ _s, _e, _c, ...x }) => x); // maxOut: chỉ sổ PRL-v1 (T-047 L0) nới; mặc định 3 như cũ
 }
 
 /** Tiện ích: phân tích phiên cuối của một chuỗi bars. */

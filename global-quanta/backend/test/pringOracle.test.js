@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildBars, flip } from "./helpers/oracleSeries.js";
 import { preparePattern, scanPatterns } from "../src/market/strategies/pring/index.js";
+import { setPsv2Fixes } from "../src/market/strategies/pring/fixes.js";
 
 const scan = (bars, t) => scanPatterns(preparePattern(bars), t, { includeStale: true, maxOut: 20 });
 const find = (list, type) => list.find((p) => p.type === type);
@@ -253,7 +254,8 @@ test("ORACLE_COVERAGE khớp đúng các loại có bộ đối chiếu (thêm l
 // Đã chứng minh trên dữ liệu thật: chỉ trường `checks` (vol12; tương tự vol3 của đỉnh/đáy ba) khác nhau giữa chuỗi đầy đủ và chuỗi cắt tại t;
 // điểm số, thứ hạng, hình học, mức giá, trạng thái KHÔNG đổi, nên MapItemV1 (không mang `checks`) không bị ảnh hưởng.
 // KHÔNG sửa engine (công thức bộ lọc đã khoá, CLAUDE.md). Test này GHI LẠI hành vi: nếu sửa engine sau này, cập nhật có chủ đích.
-test("nhìn trước ở ô khối lượng (đặc tả hành vi hiện tại): chỉ `checks` khác nhau, mọi trường khác trùng", () => {
+/** Đếm số t mà kết quả quét trên chuỗi đầy đủ khác chuỗi cắt tại t: ô `checks` và phần còn lại. */
+function volLookahead() {
   const { bars, i2 } = doubleTop({ lag: 5 }); // đỉnh 2 rồi gục nhanh: pivot đỉnh 2 được xác nhận ngay sau đỉnh (ca tái hiện được: t = đỉnh 2 + 2)
   const full = preparePattern(bars);
   const strip = (list) => list.map(({ checks, ...rest }) => rest);
@@ -264,8 +266,19 @@ test("nhìn trước ở ô khối lượng (đặc tả hành vi hiện tại):
     if (JSON.stringify(strip(a)) !== JSON.stringify(strip(b))) otherDiffer++;
     if (JSON.stringify(a.map((p) => p.checks)) !== JSON.stringify(b.map((p) => p.checks))) checksDiffer++;
   }
-  assert.equal(otherDiffer, 0, "ngoài `checks`, kết quả tại t không được phụ thuộc nến sau t");
-  assert.ok(checksDiffer >= 1, "ghi nhận: `checks` (ô khối lượng) có phụ thuộc nến sau t — nếu engine được sửa, đổi khẳng định này");
+  return { checksDiffer, otherDiffer };
+}
+test("nhìn trước ở ô khối lượng (đặc tả hành vi hiện tại, FEATURE_PSV2 tắt): chỉ `checks` khác nhau, mọi trường khác trùng", () => {
+  const prev = setPsv2Fixes([]);
+  try {
+    const { checksDiffer, otherDiffer } = volLookahead();
+    assert.equal(otherDiffer, 0, "ngoài `checks`, kết quả tại t không được phụ thuộc nến sau t");
+    assert.ok(checksDiffer >= 1, "ghi nhận: `checks` (ô khối lượng) có phụ thuộc nến sau t — nếu engine được sửa, đổi khẳng định này");
+  } finally { setPsv2Fixes(prev); }
+});
+test("T-230 I10: ô khối lượng cắt ở t — `checks` không còn phụ thuộc nến sau t", () => {
+  const prev = setPsv2Fixes(["I10"]);
+  try { assert.deepEqual(volLookahead(), { checksDiffer: 0, otherDiffer: 0 }); } finally { setPsv2Fixes(prev); }
 });
 
 // ───── Kiểm đột biến cho đỉnh ba ─────

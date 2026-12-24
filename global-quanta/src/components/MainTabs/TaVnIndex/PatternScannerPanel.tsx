@@ -218,6 +218,8 @@ export default function PatternScannerPanel({ onSelectTicker, onOpenVision }: { 
                     <td className="py-1.5">
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-bold whitespace-nowrap ${STATE_STYLE[p.state]}`}>{p.stateLabel}</span>
                       {p.barWarn.length > 0 && <span className="block text-[10px] text-amber-300 mt-0.5">⚠ nến cảnh báo tại phá vỡ</span>}
+                      {(p.warnings ?? []).map((w) => <span key={w.key} className="block text-[10px] text-amber-300 mt-0.5" title={w.label}>⚠ {w.key === "channelWedge" ? "nêm kiểu kênh" : w.key === "counterTrend" ? "ngược xu hướng chính" : w.label}</span>)}
+                      {p.partialWeek && <span className="block text-[10px] text-slate-400 mt-0.5" title="Nến tuần đang diễn ra — mô hình có thể đổi tới thứ Sáu">tuần chưa trọn</span>}
                     </td>
                     <td className="py-1.5 text-right font-mono text-slate-300 hidden sm:table-cell" title={`Điểm minh bạch ${p.score} (chưa kiểm định — không dùng để xếp hạng)`}>{p.checksOk}/{p.checksTotal}</td>
                     <td className={`py-1.5 text-right font-mono ${(p.distancePct ?? 0) >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{p.distancePct != null ? `${p.distancePct >= 0 ? "+" : ""}${fmtN(p.distancePct, 1)}%` : "—"}</td>
