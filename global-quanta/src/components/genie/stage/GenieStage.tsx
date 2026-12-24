@@ -53,7 +53,7 @@ export default function GenieStage({ onClose, wishes, topbar, flight }: { onClos
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [panel, setPanel] = useState<"wishes" | "mood" | "ledger" | "thread" | "knowledge" | "inbox" | "rulebook" | "improve" | "study">("wishes");
   // A3 (docs/than-den/07): hội thoại + thẻ chỉ khi Gateway báo genieChatV2; tắt / Gateway cũ -> y như main.
-  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi, brainInbox, brainSuggest, brainRulebook, brainSelfImprove, brainStudy, journal: journalOn, genieAurora, genieTts } = useMarketFeatures();
+  const { genieChatV2: chatV2, genieVoice: voiceOn, brainScholar, brainAssistJournal, brainHarvest, brainFeedback, brainAssistMemory, brainAssistUi, brainInbox, brainSuggest, brainRulebook, brainSelfImprove, brainStudy, journal: journalOn, genieAurora, genieTts, genieFigure } = useMarketFeatures();
   // T-197: Viên kính cực quang (TV VTV + Zalo) — chỉ khi Gateway báo genieAurora; tắt -> sân khấu y như main.
   const [aurora, setAuroraState] = useState<AuroraPrefs>(() => readAurora(typeof localStorage === "undefined" ? null : localStorage));
   const setAurora = useCallback((u: Partial<AuroraPrefs>) => setAuroraState((a) => { const n = { ...a, ...u }; if (u.open === false && n.tv === "theater") n.tv = "off"; if (u.open === true && n.tv === "pip") n.tv = "off"; return n; }), []);
@@ -201,6 +201,8 @@ export default function GenieStage({ onClose, wishes, topbar, flight }: { onClos
   useEffect(() => { if (mood) onTint?.({ hue: params.hue, grey: params.grey }); }, [mood, params.hue, params.grey, onTint]);
   useEffect(() => { glLayer.current?.setBloom(quality !== "low"); }, [quality, renderer]);
   useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
+  // T-229 (cờ genieFigure): thân là nhân vật của đường bay; tắt -> đám mây hạt như main.
+  useEffect(() => { sceneRef.current?.setFigure(genieFigure === true); }, [genieFigure, renderer]);
   // DA5: khói chữ số từ dữ liệu thật (giá đóng cửa các mã điều ước + tiền mặt Elite HL).
   useEffect(() => { sceneRef.current?.setGlyphText(digitText(wishes)); }, [wishes, renderer]);
   // DA5: âm thanh nền — chỉ chạy khi người dùng bật; tắt / đóng sân khấu -> dừng êm.
