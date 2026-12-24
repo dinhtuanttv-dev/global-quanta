@@ -12,6 +12,10 @@ export type { EwScenario, ScenarioLifecycle, ScenarioState } from "./elliott/v3/
 // EW6 (03/12/2026): Elliott Pro v4 — ảnh chụp cách đếm ew-v4.2 hằng ngày, độ ổn định thật, sổ kịch bản ew-v4.
 export { snapshotFromDaily, liveStability, scenarioOf as v4ScenarioOf, outcomeOf as v4OutcomeOf, scoreV4Ledger, EW6_PREREG, V4_LEDGER_VERSION } from "./elliott/v4/liveLedger";
 export type { V4Snapshot, V4Scenario } from "./elliott/v4/liveLedger";
+// Elliott Pro v5 (24/12/2026, docs/elliott-pro-v5): bản đồ cấu trúc sóng — thư viện cách đếm + lớp kịch bản ew-scn-1.0 + dải VN (sổ ew-scn-v5, MÔ TẢ).
+export { buildElliottMap, scenariosForCount, scoreTwoBaselines, nextWaveSpec, waveSpec, positionPath, lenOf, empiricalBands, ELLIOTT_V5_VERSION, BANDS_V1_HASH } from "./elliott/v5";
+export { BANDS_V1 } from "./elliott/v5/bandsV1";
+export type { WaveCount, ElliottMap, CountScenario } from "./elliott/v5";
 // MTF v3 (30/10/2026): cấu trúc Ngày · Tuần · Tháng — S1 dải EMA21/50/100 + MA200, S2 sóng / Dow / giai đoạn S1–S4, S3 hợp lưu Elliott × EMA, S4 nền giá / VCP + mức hỗ trợ–kháng cự, S5 lớp quyết định (mô tả).
 export { MTF3_VERSION, ribbon3, contextAt as ribbonContextAt, compactRibbon3, ribbonSeries, analyze3 as analyzeMtf3, context3At, compactStructure3, elliott3, compactBases3, decisionAt as decision3At, buildStructure3, mtfTriggerAt as mtf3TriggerAt, baseAt as base3At } from "./mtf3";
 // "Mẫu Wyckoff" (05/12/2026, docs/wyckoff-pro/30): tóm tắt Wyckoff Pro cho Bộ lọc Hợp lưu — THỬ NGHIỆM · MÔ TẢ, không vào điểm.

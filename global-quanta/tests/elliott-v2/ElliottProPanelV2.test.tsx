@@ -142,3 +142,32 @@ describe("lint tĩnh tệp mới (0 vi phạm ui-lint)", () => {
     for (const re of banned) expect(src, `${f} vi phạm ${re}`).not.toMatch(re);
   });
 });
+
+describe("Elliott Pro v5 · thẻ Bản đồ (cờ elliottMap, T-222)", () => {
+  it("cờ tắt (mặc định): không có khối Bản đồ, nav y như main", async () => {
+    const f = fixture(); stubFetch(f.history);
+    const el = await mount(<ElliottProPanelV2 {...base(f)} />);
+    expect(q(el, "qa-block-ew2-m")).toBeNull();
+    expect(q(el, "ew5-map")).toBeNull();
+  });
+  it("cờ bật: dựng bản đồ từ lịch sử dài — thư viện, cây, vô hiệu cứng, nhãn MÔ TẢ; chuyển thẻ Chiếu sóng / Tới một mức", async () => {
+    const f = fixture(); stubFetch(f.history);
+    const el = await mount(<ElliottProPanelV2 {...base(f, { mapOn: true })} />);
+    expect(q(el, "qa-block-ew2-m")).not.toBeNull();
+    const map = q(el, "ew5-map")!;
+    expect(map.textContent).toMatch(/MÔ TẢ · chưa kiểm định/);
+    expect(el.querySelectorAll('[data-testid="ew5-count"]').length).toBeGreaterThan(0);
+    expect(q(el, "ew5-tree")).not.toBeNull();
+    expect(q(el, "ew5-hard-inv")!.textContent).toMatch(/Vô hiệu cứng/);
+    await click(q(el, "ew5-tab-proj"));
+    expect(q(el, "ew5-project")).not.toBeNull();
+    await click(q(el, "ew5-tab-rev"));
+    expect(q(el, "ew5-reverse")).not.toBeNull();
+  });
+  it("chế độ v3 beta: không hiện Bản đồ dù cờ bật", async () => {
+    localStorage.setItem(ELLIOTT_VIEW_KEY, "v3");
+    const f = fixture(); stubFetch(f.history);
+    const el = await mount(<ElliottProPanelV2 {...base(f, { mapOn: true })} />);
+    expect(q(el, "qa-block-ew2-m")).toBeNull();
+  });
+});

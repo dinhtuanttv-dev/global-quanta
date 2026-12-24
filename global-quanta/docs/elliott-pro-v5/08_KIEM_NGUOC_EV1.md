@@ -96,3 +96,33 @@ Chiếu tại trung vị dải: **7,3%** phương án bị từ chối vì vi ph
 - 31 mã lớn. Giai đoạn 2016–2024 là dữ liệu phát triển: dải học trước 2020, nên chỉ 2020–2024 là kiểm.
 - Kiểm ngược dùng cách đếm của engine. Cách đếm và phương án chiếu do người dùng đặt chưa được kiểm; việc đó cần sổ ghi tiến (EV5) và PJ-r1.
 - Kịch bản chồng thời gian nhau. t cụm theo mã × tháng giảm sai lệch nhưng không khử hết. Chưa trừ phí giao dịch.
+
+## 6. EV2–EV5: giao diện, Gateway, sổ ghi tiến (cùng PR)
+
+| Bước | Đã làm | Chưa làm |
+|---|---|---|
+| EV2 | Khối **M · Bản đồ cấu trúc sóng (v5)** trong bảng Elliott Pro, chỉ ở chế độ v4, khung Ngày / Tuần, khi cờ `elliottMap` bật. Gồm: thư viện cách đếm (trạng thái, nguồn, hạng, ghim 👁), cây cấu trúc, sơ đồ mẫu hình SVG kèm dải, vô hiệu cứng, kịch bản có kích hoạt | 13 sơ đồ mẫu "theo sách". Hiện chỉ có sơ đồ vẽ từ chính cấu trúc đang chọn |
+| EV3 | Thẻ **Chiếu sóng**: chọn bậc, dải VN, nhập tỷ lệ, kết quả có mốc kích hoạt và vô hiệu, **từ chối** khi sai luật, lưu phương án. Thẻ **Tới một mức** | **Lớp chart** (đường chiếu đứt nét, dải, vô hiệu cứng trên biểu đồ): chưa làm, để T-224 |
+| EV4 | Cờ `FEATURE_ELLIOTT_MAP` (mặc định tắt) và các route: `/elliott/map/bands`, `/engine`, `/summary`, `/library` (GET / PUT theo tài khoản, 409 khi xung đột) | |
+| EV5 | Job `elliottV5Ledger` lúc 16:25, chỉ khi cờ bật. Ghi vào ba bảng cục bộ: thư viện engine theo mã, sổ `ew-scn-v5`, sổ dải `ew-proj-1`. Hai chuẩn được chấm trong job. Hằng đặt trước `SCR1_PREREG` | Nút Theo dõi nối cảnh báo cho phương án chiếu |
+
+### Phát lại job Gateway trên lịch sử thật
+
+Script `scripts/elliott-v5-job-replay.mjs` chạy `updateSymbol` mỗi 5 phiên trên VNINDEX, FPT và HPG (2016–2024, kho bộ nhớ), rồi so với script kiểm ngược trên cùng 3 mã.
+
+| | Kịch bản ghi | Đã kích hoạt và đóng | Đạt MT1 | Vi phạm nhìn trước |
+|---|---|---|---|---|
+| Script kiểm ngược | 3.134 | 122 | 71 | — |
+| **Job Gateway phát lại** | 3.143 | **122** | **71** | **0** |
+
+- **Sổ kịch bản khớp tuyệt đối.** 9 kịch bản dư là kịch bản ghi ở lượt chấm cuối cùng (mỗi mã 3).
+- **Sổ dải chiếu khác về số lượng:** job ghi 882, script ghi 195. Đây là khác biệt dự kiến: job không có người ghim, nên cách đếm đang theo dõi đổi theo hạng engine nhiều hơn.
+- **Tốc độ:** VNINDEX khoảng 50 giây cho 452 bước, tức khoảng 0,1 giây mỗi lượt mã, gồm cả kho. Riêng lượt HPG đo được 3 giờ vì máy ngủ giữa chừng, không phải do mã.
+
+### Kiểm tra
+- `npx tsc --noEmit -p .`: 0 lỗi.
+- **`npx vitest run`:** 3.861 đạt, 2 trượt, 3 bỏ qua.
+  - `src/styles/uiLint.test.ts` lỗi sẵn trên Windows.
+  - `src/lib/watchlistSync.test.ts` trượt khi chạy cả bộ, chạy riêng thì 9/9 đạt (test chập chờn theo tải máy, không liên quan).
+- **`cd backend && npm test`:** 3 test của `featureFlags.test.js` trượt vì danh sách cờ cố định. Đã cập nhật, chạy lại đạt 22/22. Test mới `elliottV5Ledger.test.js` đạt 5/5.
+- **`npm run lint:ui`:** `accent-text` 182 > 181 có sẵn trên `main` (đã kiểm trên worktree sạch). PR này không thêm lớp chữ nhấn nào.
