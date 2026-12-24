@@ -1,4 +1,6 @@
-# 03 · Kiểm chứng ý tưởng trên dữ liệu thật
+# 03 · Kiểm chứng ý tưởng trên dữ liệu thật (vòng 1)
+
+> **Đính chính (vòng 2, [06](06_VONG2_ANH_SACH_KIEM_CHUNG.md)):** kết luận P1/P2 dưới đây ("không dồn cụm") là do mẫu quá nhỏ (15–16 cấu trúc, chỉ VNINDEX). Trên 31 mã, dữ liệu trước 2025, mức Fibonacci **có dồn cụm nhẹ nhưng có thật**, và dự báo một mức sai khoảng khoảng 25–70% (sai số |ln| 0,26–0,52, tức thấp hơn 23–41% hoặc cao hơn 30–68%). Dải 25–75% phủ đúng 45–51%. Kết quả P3 (96%) không đổi.
 
 *Chạy một lần 24/12/2026 bằng `scripts/elliott-v5-research.ts` · VNINDEX Ngày, 6.425 phiên (28/07/2000 → 24/12/2026, phiên cuối chưa đóng) · engine ew-v4.2.*
 *Đây là nghiên cứu **MÔ TẢ**, không phải kiểm định đặt trước. Phần đi tiến dùng dữ liệu 2024–2026 mà engine đã được chỉnh trên đó (EW2–EW4), nên không phải dữ liệu chưa thấy.*

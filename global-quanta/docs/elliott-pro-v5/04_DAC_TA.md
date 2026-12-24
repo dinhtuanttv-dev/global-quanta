@@ -39,7 +39,8 @@
 │ Phương án  ‹ 1/2 ›   1 · C · 1,0 × A · đặt bởi máy    👁 ✎ 🗑          │
 │                      2 · C · đặt tay 1.410             👁 ✎ 🗑          │
 │ Bước kế: (C)   Kết thúc ở:                                            │
-│   Dải VN: trung vị × A = giá · 25–75%: p25–p75 (n, dữ liệu < 2025)      │
+│   Dải 25–75%: p25–p75 × A = giá–giá · độ phủ đã kiểm 51% (2020–2024)   │
+│   Sai số điển hình của một mức: −29% / +40% · tâm sách 1 × A (tr. 42)   │
 │   Vạch sách: 0,618 · 1 · 1,618 × A (tr. 42)            [Đặt tay…]    │
 │ Bên trong: (Thẳng) (Xung lực) (Chéo)   Sóng con: [i][ii][iii][iv][v]  │
 │ ⚠ Từ chối: "sóng 4 chồng vùng sóng 1" (luật, tr. 11–12)               │
@@ -94,10 +95,11 @@ interface Projection {
 |---|---|---|
 | `syncLibrary(prev: WaveCount[], model: V4Model, bars)` | Gộp cách đếm engine mới vào thư viện. Cách đếm cũ không bị xoá mà chỉ đổi `rank`; chỉ chuyển `invalidated` khi giá phá mức vô hiệu cứng | Tạo ổn định (Y-1); test: tái hiện P3, độ lật hiển thị của cách đếm ghim ≤ số lần vô hiệu thật |
 | `lifecycle(count, bars, bands)` | `developing` → `finished` (cấu trúc đủ sóng) / `stretched` (vượt p90 dải VN về giá hoặc thời gian) / `invalidated` | Y-2 |
-| `hardInvalidation(count)` | Mức xa nhất theo luật cứng mà nếu bị phá thì cả cách đếm sai | Y-7 |
+| `hardInvalidation(count)` | Mức xa nhất theo luật cứng mà nếu bị phá thì cả cách đếm sai. **Chỉ luật giá**; phá vỡ đường 2-4 / 0-B không vô hiệu (tam giác tạo phá vỡ giả, Neely) | Y-7 |
+| `structureChecks(structure, bands)` | Luật cứng + ràng buộc Neely + cờ "không có sóng mở rộng" / "không luân phiên" kèm tỷ lệ VN | Y-10, chỉ cảnh báo |
 | `checkRules(structure)` | Trả danh sách luật vi phạm (tr. 10–33) | Dùng lại luật của engine v3/v4, không viết luật mới |
 | `projectStep(count, step)` | Tính giá kết thúc từ tỷ lệ; từ chối bước vi phạm `checkRules` | Y-5 |
-| `empiricalBands(kind)` | Đọc bảng tĩnh `bands-v1.json` (tỷ lệ → p10, p25, p50, p75, p90, n) | Sinh ở EV0 từ dữ liệu < 2025, có mã băm |
+| `empiricalBands(kind)` | Đọc bảng tĩnh `bands-v1.json` (tỷ lệ → p10, p25, p50, p75, p90, n, **độ phủ kiểm ngược**, sai số điển hình) | Sinh ở EV0 từ dữ liệu < 2025, có mã băm; học < 2020, kiểm 2020–2024 như tệp 06 §3.2 |
 | `reverseProject(price, library)` | Tìm bước và tỷ lệ cần để chạm giá (thẻ "Tới một mức") | |
 
 ## 6. API Gateway (sau `FEATURE_ELLIOTT_MAP`)

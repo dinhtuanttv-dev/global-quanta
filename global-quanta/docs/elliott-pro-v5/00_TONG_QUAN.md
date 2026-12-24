@@ -15,9 +15,11 @@ Thêm vào bảng Elliott Pro (tab Kỹ thuật › Phân tích kỹ thuật) m�
    - Nhưng **96% số lần**, cách đếm mới đã nằm sẵn trong bộ 3 cách đếm của bước trước.
    - Vì vậy giao diện nên giữ ổn định cách đếm anh đang theo dõi (ghim), còn thứ hạng chỉ là thông tin phụ. Không nên đổi câu chuyện mỗi khi engine xếp lại.
    - Đây là lời giải trực tiếp cho cổng G5 (độ lật) mà EW-r1 đã trượt.
-2. **Mục tiêu Fibonacci "theo sách" không nên hiển thị như mức giá chắc chắn.**
-   - Trên VNINDEX 2000–2026, các tỷ lệ của sách không dồn cụm hơn ngẫu nhiên. Điều này đúng cả trong cấu trúc engine đếm được, lẫn trong nhịp zigzag thuần không dùng Elliott.
-   - Bộ chiếu sóng sẽ hiện **dải theo dữ liệu Việt Nam** (trung vị và khoảng 25–75%). Mức của sách chỉ là vạch tham chiếu nhỏ, có ghi số trang.
+2. **Mục tiêu Fibonacci "theo sách" đúng về tâm nhưng quá kém chính xác để làm một mức giá** (vòng 2, [06](06_VONG2_ANH_SACH_KIEM_CHUNG.md); vòng 1 chỉ có 15 cấu trúc nên kết luận sai "không dồn cụm").
+   - Trên 31 mã, dữ liệu trước 2025, mức sách **có dồn cụm nhẹ**: zigzag thuần chỉ hơn ngẫu nhiên khoảng 2 điểm %.
+   - Kiểm ngược (học trước 2020, thử 2020–2024): dự báo một mức lệch khoảng **khoảng 25–70% (sai số |ln| 0,26–0,52, tức thấp hơn 23–41% hoặc cao hơn 30–68%)**, sách và trung vị VN ngang nhau.
+   - Trái lại, **dải 25–75% phủ đúng 45–51%**, tức đã hiệu chỉnh tốt.
+   - Vì vậy bộ chiếu sóng hiện **dải đã kiểm độ phủ**; mức sách chỉ là tâm tham chiếu có số trang.
 3. **Mọi thứ vẫn là MÔ TẢ.**
    - EW-r1 đã KHÔNG ĐẠT nên nhãn "MÔ TẢ · chưa kiểm định" giữ nguyên.
    - Bộ chiếu sóng mới phải qua một kiểm định đặt trước riêng (PJ-r1) trên sổ ghi tiến mới được bỏ nhãn.
@@ -31,8 +33,9 @@ Thêm vào bảng Elliott Pro (tab Kỹ thuật › Phân tích kỹ thuật) m�
 | [03_KIEM_CHUNG.md](03_KIEM_CHUNG.md) | Ba phép kiểm chứng trên dữ liệu thật, số liệu và giới hạn |
 | [04_DAC_TA.md](04_DAC_TA.md) | Đặc tả giao diện, dữ liệu, engine, API, cờ |
 | [05_LO_TRINH.md](05_LO_TRINH.md) | Lộ trình EV0–EV6, tiêu chí nghiệm thu, kiểm định PJ-r1 |
+| [06_VONG2_ANH_SACH_KIEM_CHUNG.md](06_VONG2_ANH_SACH_KIEM_CHUNG.md) | Vòng 2: 13 ảnh mẫu mới, toàn bộ sách trong kho, kiểm chứng trên 31 mã (đính chính vòng 1) |
 
-Script tái lập số liệu: `scripts/elliott-v5-research.ts` (`npx vite-node scripts/elliott-v5-research.ts`).
+Script tái lập số liệu: `scripts/elliott-v5-research.ts` (vòng 1) và `scripts/elliott-v5-research2.ts` (vòng 2), chạy bằng `npx vite-node`.
 
 ## 4. Quyết định cần anh chốt
 
@@ -44,6 +47,8 @@ Script tái lập số liệu: `scripts/elliott-v5-research.ts` (`npx vite-node 
 | D4 | Cách đếm ghim | Mỗi tài khoản lưu riêng trên Gateway (bảng `elliott/counts` có sẵn), tối đa 20 cách đếm mỗi mã |
 | D5 | OCR tài liệu "SongElliot" (34 trang bản chụp) | Làm ở EV0 nếu anh cho phép dùng công cụ OCR miễn phí chạy cục bộ; nếu không, bỏ qua |
 | D6 | Phản biện bằng AI (Hội đồng phương pháp) | Để sau, giữ cờ `FEATURE_BRAIN_COUNCIL` tắt |
+| D7 | Mở rộng nhãn chuẩn **gold-2** (8 mã lớn khung Tuần + VNINDEX Ngày 2008–2019) để chứng minh tăng độ đúng của cách đếm | Tôi soạn nháp, anh duyệt (giống D1 của v4) |
+| D8 | Thử tiêu chí "sóng mở rộng" và "luân phiên họ mô hình" trong kiểm định đặt trước **EW-r2** | Chỉ sau khi gold-2 được duyệt |
 
 ## 5. Cam kết bảo toàn
 

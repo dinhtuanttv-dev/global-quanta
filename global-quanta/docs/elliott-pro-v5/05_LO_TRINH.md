@@ -13,6 +13,8 @@ Mỗi bước là 1 PR, sau cờ `FEATURE_ELLIOTT_MAP` (tắt).
 | **EV4** | Gateway: `library` GET/PUT, `bands`, cờ `FEATURE_ELLIOTT_MAP` | **Có** | Cờ tắt → 404; khoá 409; tối đa 20 cách đếm mỗi mã; heap Gateway không tăng quá 10 MB (đo 3 lần) |
 | **EV5** | Sổ chiếu sóng ghi tiến `ew-proj-1` (job sau 15:45) + nút "Theo dõi" nối Smart Note | **Có** | Không ghi đè `ew-v4`; mỗi phương án ghi một lần; chấm đúng quy ước (nến chạm cả hai = "cả hai cùng phiên") |
 | **EV6** | Kiểm định đặt trước **PJ-r1** khi đủ mẫu | Không | Theo §1; tệp đặt trước commit trước lần chạy |
+| **EG1** | Nhãn chuẩn **gold-2** (D7): nháp nhãn 8 mã lớn khung Tuần + VNINDEX Ngày 2008–2019; anh duyệt; băm | Không | Mỗi mã ≥ 2 xung lực hoàn chỉnh có nhãn; tách trong mẫu / ngoài mẫu theo ngày TRƯỚC khi chấm |
+| **EG2** | Kiểm định đặt trước **EW-r2** (D8): thêm tiêu chí `extension` + luân phiên họ mô hình vào điểm hướng dẫn | Không | Cổng ở §1b |
 
 ## 1. Kiểm định đặt trước PJ-r1 (nháp)
 
@@ -26,6 +28,17 @@ Mỗi bước là 1 PR, sau cờ `FEATURE_ELLIOTT_MAP` (tắt).
 - **Quy tắc dừng:**
   - Trượt Q1 hoặc Q2 → giữ nhãn MÔ TẢ vĩnh viễn cho bộ chiếu, không chỉnh rồi chạy lại dưới tên PJ-r1.
   - Lần thử mới phải đặt tên mới và đặt trước lại.
+
+## 1b. Kiểm định đặt trước EW-r2 (nháp, chỉ sau gold-2)
+
+- **Câu hỏi:** thêm hai tiêu chí "có sóng mở rộng" và "luân phiên họ mô hình" có làm cách đếm đúng hơn không?
+- **Cấu hình:** trọng số chốt trên phần trong mẫu của gold-2 và dữ liệu giả, **trước** khi chấm ngoài mẫu. Ghi mã băm cấu hình vào tệp đặt trước.
+- **Cổng:**
+  - **R1:** M2 nhãn đúng ngoài mẫu tăng ≥ 10 điểm % so với ew-v4.2 trên cùng gold-2.
+  - **R2:** M5 lật mỗi 20 bước không tăng.
+  - **R3:** M7 vi phạm luật cứng = 0.
+  - **R4:** 7 bộ lọc không đổi kết quả.
+- **Quy tắc dừng:** trượt → giữ ew-v4.2 làm mặc định, không chỉnh rồi chạy lại dưới tên EW-r2.
 
 ## 2. Rủi ro và cách giảm
 
