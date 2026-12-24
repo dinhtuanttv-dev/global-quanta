@@ -62,7 +62,7 @@ test("runTechnicalFilters: mặc định không có ihs; khi yêu cầu ihs thì
   assert.equal(r.status, "BREAKOUT");
   assert.equal(r.kind, "CONTINUATION");
   assert.ok(r.ihs.trigger > 100_000 && r.ihs.stops.type4 < r.ihs.neck, "mức giá theo VND của chuỗi");
-  assert.ok(r.liquidity.avgValue20 >= 5e9);
+  assert.ok(r.liquidity.avgValue20 >= 1.5e9);
   assert.deepEqual(d.statusCounts, { BREAKOUT: 1 });
 });
 

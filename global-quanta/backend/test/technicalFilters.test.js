@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createMemoryStore } from "../src/market/store/memoryStore.js";
-import { liquidityGate, runTechnicalFilter, runTechnicalFilters, screenerCriteria, strategyKvKey } from "../src/market/strategies/technicalFilters.js";
+import { EVIDENCE_MIN_AVG_VALUE, liquidityGate, runTechnicalFilter, runTechnicalFilters, screenerCriteria, strategyKvKey } from "../src/market/strategies/technicalFilters.js";
+import { ledgerRows } from "../src/market/strategies/signalTracking.js";
 import { createStrategyJobs, SCREENER_BACKFILL_KV } from "../src/market/strategies/strategyJobs.js";
 import { createScreenerSeries } from "../src/market/strategies/screenerSeries.js";
 import { ADJUSTED_TABLE } from "../src/market/adjusted/adjustedHistory.js";
@@ -24,10 +26,12 @@ async function makeService(tickers) {
   return { store };
 }
 
-test("ngưỡng mặc định theo VND: giá ≥ 5.000đ, GTGD TB20 ≥ 5 tỷ; ưu tiên value của sàn", () => {
-  assert.deepEqual([criteria.minPrice, criteria.minAvgValue20], [5_000, 5_000_000_000]);
+test("ngưỡng mặc định theo VND: giá ≥ 5.000đ, GTGD TB20 ≥ 1,5 tỷ (T-219); ưu tiên value của sàn", () => {
+  assert.deepEqual([criteria.minPrice, criteria.minAvgValue20], [5_000, 1_500_000_000]);
+  assert.equal(criteria.evidenceMinAvgValue20, 5_000_000_000, "bằng chứng lịch sử giữ mốc đã khoá");
   assert.equal(liquidityGate(makeBars(30, { price: 20_000, volume: 500_000 }), criteria).ok, true); // ~10 tỷ
-  assert.equal(liquidityGate(makeBars(30, { price: 20_000, volume: 100_000 }), criteria).reason, "ILLIQUID"); // ~2 tỷ
+  assert.equal(liquidityGate(makeBars(30, { price: 20_000, volume: 100_000 }), criteria).ok, true); // ~2 tỷ
+  assert.equal(liquidityGate(makeBars(30, { price: 20_000, volume: 60_000 }), criteria).reason, "ILLIQUID"); // ~1,2 tỷ
   assert.equal(liquidityGate(makeBars(30, { price: 3_000, volume: 9_000_000 }), criteria).reason, "LOW_PRICE");
   // volume đã điều chỉnh có thể lệch; value (VND danh nghĩa) thắng
   assert.equal(liquidityGate(makeBars(30, { volume: 1, value: 6e9 }), criteria).ok, true);
@@ -58,9 +62,9 @@ test("một lần tải chuỗi điều chỉnh cho cả hai bộ lọc; bỏ n�
     assert.equal(d.universeCount, 6);
     assert.deepEqual(d.priceBasis, { ADJUSTED_CUMULATIVE: 5 });
     assert.deepEqual(d.skipped.map((s) => `${s.ticker}:${s.reason}`), ["BBB:INSUFFICIENT_BARS", "CCC:ILLIQUID", "DDD:STALE", "FFF:LOAD_FAILED"]);
-    assert.equal(d.criteria.minAvgValue20, 5e9);
+    assert.equal(d.criteria.minAvgValue20, 1.5e9);
     assert.match(d.disclaimer, /không phải khuyến nghị đầu tư/);
-    for (const r of d.results) assert.ok(r.liquidity.avgValue20 >= 5e9 && r.name && r.priceBasis);
+    for (const r of d.results) assert.ok(r.liquidity.avgValue20 >= 1.5e9 && r.name && r.priceBasis);
   }
 });
 
@@ -145,4 +149,46 @@ test("repairUnexplainedGaps: tách 1:4 thiếu trong nguồn sự kiện -> đi�
   // trần UPCoM +15% hai phiên liền: không phải sự kiện
   const normal = [{ date: "a", open: 100, high: 100, low: 100, close: 100 }, { date: "b", open: 115, high: 115, low: 115, close: 115 }, { date: "c", open: 132, high: 132, low: 132, close: 132 }];
   assert.deepEqual(repairUnexplainedGaps(normal).repaired, []);
+});
+
+// ---------------------------------------------------------------- T-219: hạ ngưỡng quét 5 tỷ -> 1,5 tỷ
+const cstBars = JSON.parse(fs.readFileSync(new URL("./fixtures/cst-2026-12-23.json", import.meta.url), "utf8")).bars
+  .map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume }));
+const seriesOf = (map) => async (symbol) => ({ bars: map[symbol], priceBasis: "ADJUSTED_CUMULATIVE" });
+
+test("T-219: CST 23/12/2026 (GTGD TB20 ~1,75 tỷ) hiện ở bộ lọc Cup & Handle: SETUP bậc Chuẩn O'Neil; ngưỡng 5 tỷ thì bị bỏ", async () => {
+  const service = await makeService(["CST"]);
+  const doc = await runTechnicalFilter(service, "camslim", { loadSeries: seriesOf({ CST: cstBars }) });
+  assert.equal(doc.dataAsOf, "2026-12-23");
+  assert.deepEqual(doc.results.map((r) => [r.ticker, r.status, r.pattern.cup.tier, r.metrics.pivot]), [["CST", "SETUP", "oneil", 16_450]]);
+  const { avgValue20 } = doc.results[0].liquidity;
+  assert.ok(avgValue20 > 1.7e9 && avgValue20 < 1.8e9, `GTGD TB20 = ${avgValue20}`);
+  const old = await runTechnicalFilter(service, "camslim", { loadSeries: seriesOf({ CST: cstBars }), criteria: { ...criteria, minAvgValue20: 5e9 } });
+  assert.deepEqual([old.results.length, old.skipped[0].reason], [0, "ILLIQUID"]);
+});
+
+test("T-219: bằng chứng lịch sử vẫn đo ở mốc 5 tỷ — thêm mã 1,5–5 tỷ không đổi con số nào", async () => {
+  const end = "2026-12-23";
+  const liquid = makeBars(700, { endDate: end }), thin = makeBars(700, { endDate: end, volume: 100_000 }); // ~10 tỷ và ~2 tỷ
+  assert.equal(EVIDENCE_MIN_AVG_VALUE, 5e9);
+  for (const id of ["camslim", "base-breakout"]) {
+    const a = await runTechnicalFilter(await makeService(["AAA"]), id, { loadSeries: seriesOf({ AAA: liquid }) });
+    const b = await runTechnicalFilter(await makeService(["AAA", "THN"]), id, { loadSeries: seriesOf({ AAA: liquid, THN: thin }) });
+    assert.deepEqual([a.scannedCount, b.scannedCount], [1, 2], "mã ~2 tỷ được quét");
+    assert.notEqual(a.evidence.baseline.all, null);
+    assert.deepEqual(b.evidence, a.evidence, id);
+    const only = await runTechnicalFilter(await makeService(["THN"]), id, { loadSeries: seriesOf({ THN: thin }) });
+    assert.equal(only.evidence.baseline.all, null, "chỉ có mã dưới 5 tỷ -> không có mẫu nền");
+  }
+});
+
+test("T-219: sổ tín hiệu ghi features.avgValue20 để tách nhóm 1,5–5 tỷ", async () => {
+  const doc = await runTechnicalFilter(await makeService(["CST"]), "camslim", { loadSeries: seriesOf({ CST: cstBars }) });
+  const rows = ledgerRows({ camslim: doc });
+  assert.deepEqual(rows.map((r) => [r.symbol, r.signal]), [["CST", "SCR_CS_SETUP"]]);
+  assert.equal(rows[0].features.avgValue20, doc.results[0].liquidity.avgValue20);
+  const liquidity = { price: 1, avgValue20: 2e9 };
+  const sepa = ledgerRows({ sepa: { results: [{ ticker: "X", date: "2026-12-23", list: "SẴN SÀNG MUA", liquidity }] } });
+  const patterns = ledgerRows({ patterns: { dataAsOf: "2026-12-23", results: [{ ticker: "X", liquidity, patterns: [{ confirmDate: "2026-12-23", state: "CONFIRMED", timeframe: "D", dir: "bull", family: "FLAG" }] }] } });
+  assert.deepEqual([sepa[0].features.avgValue20, patterns[0].features.avgValue20], [2e9, 2e9]);
 });

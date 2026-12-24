@@ -57,7 +57,7 @@ test("KV strategies:sepa: 4 danh sách, xếp theo danh sách rồi điểm, JSO
   assert.equal(Object.values(d.lists).reduce((x, y) => x + y, 0), d.results.length);
   assert.ok(d.lists["SẴN SÀNG MUA"] > 0 && d.lists["LOẠI"] > 0);
   for (const r of d.results) {
-    assert.ok(r.liquidity.avgValue20 >= 5e9 && r.liquidity.price >= 5000);
+    assert.ok(r.liquidity.avgValue20 >= 1.5e9 && r.liquidity.price >= 5000);
     if (r.list === "SẴN SÀNG MUA") {
       assert.ok(["NEAR_PIVOT", "BREAKOUT"].includes(r.status));
       assert.ok(r.plan && r.plan.stopPct <= 0.1 && !r.plan.stopTooWide && r.plan.shares % 100 === 0);

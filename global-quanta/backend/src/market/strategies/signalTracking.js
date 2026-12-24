@@ -10,6 +10,8 @@
 //     Kiểm định đặt trước P3: không nhóm nào đạt OOS -> theo dõi để đo thực tế, không phải tín hiệu đã kiểm định.
 //   - researchEvaluate (16:40) tự chấm T+3/T+5/T+10 so với VN-Index và tổng hợp vào KV research:performance
 //     (tỷ lệ trúng so với mốc nền cùng ngày, z đã tính sai số cụm ngày × mã, kết luận).
+//   - T-219 (24/12/2026): ngưỡng quét hạ từ 5 tỷ xuống 1,5 tỷ GTGD TB20 -> mỗi dòng ghi thêm features.avgValue20 để tách được
+//     nhóm 1,5–5 tỷ (dòng trước ngày đổi không có trường này, tất cả đều ≥ 5 tỷ).
 // Bảng hiệu suất của Siêu Quét chỉ hiện danh sách tín hiệu cố định của nó -> SCR_* không lẫn vào đó.
 
 import { groupOf } from "./pring/validate.js";
@@ -46,6 +48,7 @@ export function ledgerRows(docs) {
         symbol: r.ticker, signal_date: r.date, signal: signalId(strategy, r.status, r.side), direction: r.side === "sell" ? -1 : 1,
         score: r.metrics?.score ?? null, regime: null, model_version: doc.engine ?? null,
         features: {
+          avgValue20: r.liquidity?.avgValue20 ?? null,
           grade: r.grade ?? null, entry: plan?.entry ?? null, stop: plan?.stop ?? null, target: plan?.target ?? null,
           pivot: r.metrics?.pivot ?? r.metrics?.basePivot ?? null, marketUp: doc.market?.up ?? null,
           handleAtConfluence: r.handle?.handleAtConfluence ?? null,
@@ -69,6 +72,7 @@ export function sepaLedgerRows(doc) {
     const base = {
       symbol: r.ticker, signal_date: r.date, direction: 1, score: r.score ?? null, regime: null, model_version: doc.engine ?? null,
       features: {
+        avgValue20: r.liquidity?.avgValue20 ?? null,
         list: r.list, status: r.status ?? null, pattern: r.metrics?.pattern ?? null, footprint: r.metrics?.footprint ?? null,
         trendScore: r.metrics?.trendScore ?? null, stage: r.metrics?.stage ?? null, rs: r.metrics?.rs ?? null,
         entry: r.plan?.entry ?? null, stop: r.plan?.stop ?? null, target: r.plan?.target2r ?? null, pivot: r.metrics?.pivot ?? null,
@@ -94,6 +98,7 @@ export function patternLedgerRows(doc) {
       out.push({
         symbol: r.ticker, signal_date: doc.dataAsOf, signal, direction: side === "sell" ? -1 : 1, score: p.score ?? null, regime: null, model_version: doc.engine ?? null,
         features: {
+          avgValue20: r.liquidity?.avgValue20 ?? null,
           type: p.type, family: p.family, group: groupOf(p.family), timeframe: p.timeframe, state: p.state, checksOk: p.checksOk, checksTotal: p.checksTotal,
           breakoutDate: p.breakoutDate, breakoutVolRatio: p.breakoutVolRatio, withTrend: p.withTrend, barWarn: p.barWarn,
           entry: p.plan?.entry ?? null, stop: p.plan?.stop ?? null, target: p.plan?.target ?? null, rr: p.plan?.rr ?? null, marketUp: doc.market?.up ?? null,

@@ -156,6 +156,9 @@ export default function TechnicalFilterPanel({ strategy, onSelectTicker, onOpenV
       {data?.criteria && (
         <p className="text-[10px] text-slate-500" data-testid="filter-criteria">
           Giá điều chỉnh cộng dồn · {data.criteria.range === "3y" ? "3 năm" : data.criteria.range} · Giá ≥ {formatPrice(data.criteria.minPrice)}đ · GTGD TB20 ≥ {formatBillion(data.criteria.minAvgValue20)}
+          {data.criteria.evidenceMinAvgValue20 != null && data.criteria.evidenceMinAvgValue20 !== data.criteria.minAvgValue20 && (
+            <> · Bằng chứng lịch sử đo trên mã ≥ {formatBillion(data.criteria.evidenceMinAvgValue20)}</>
+          )}
         </p>
       )}
 
