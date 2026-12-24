@@ -1156,13 +1156,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (pringInsightV2 !== true || insightView.mode !== "pattern" || !activeInsightDoc) return null;
     return insightPatternScene(currentBars, timeframe, attachMapEvidence(activeInsightDoc.geometry?.patterns ?? [], activeInsightDoc.map, "D"),
       attachMapEvidence(activeInsightDoc.weekly?.geometry?.patterns ?? [], activeInsightDoc.map, "W"), insightView.key,
-      { daily: activeInsightDoc.geometry?.dataAsOf, weekly: activeInsightDoc.weekly?.geometry?.dataAsOf });
-  }, [pringInsightV2, insightView, activeInsightDoc, currentBars, timeframe]);
+      { daily: activeInsightDoc.geometry?.dataAsOf, weekly: activeInsightDoc.weekly?.geometry?.dataAsOf }, patternWavesOn ? { waves: true } : undefined);
+  }, [pringInsightV2, insightView, activeInsightDoc, currentBars, timeframe, patternWavesOn]);
 
   // Chỉ tạm ẩn nguồn trùng khi thật sự có hình. Một nhãn dự phòng đơn độc không đủ.
   const drawingInsight = isDrawingInsight(pringInsightScene);
   const hideScanner = drawingInsight && noteDrawn?.source === "patterns";
   const visiblePring = drawingInsight ? null : pringScene;
+  // T-231: nút "Nhãn: Sóng ↔ Đỉnh/Đáy" cũng hiện khi lớp Pring (P5) hoặc hình Pring Insight đang vẽ mà chip mô hình Smart Note không có mặt.
+  const pringLabelChip = psv2Ew === true && !(noteDrawn && !hideScanner && noteDrawn.source === "patterns")
+    && (drawingInsight || (Boolean(layerState?.pring) && (visiblePring?.length ?? 0) > 0));
   const visibleNoteItems = hideScanner ? null : noteItems;
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
@@ -1189,9 +1192,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
-    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
+    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, pringWaves: patternWavesOn && (timeframe === "D" || timeframe === "W") ? { timeframe } : null, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
     shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
-  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay]);
+  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay, patternWavesOn]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -2252,6 +2255,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                     onClick={() => setWaveLabels(!waveLabels)}>{waveLabels && !ewLayerOn ? "Nhãn: Sóng" : "Nhãn: Đỉnh/Đáy"}</button>
                 )}
                 <button type="button" className="underline" onClick={() => setNoteDrawn(null)} aria-label="Tắt mô hình trên chart">tắt</button>
+              </span>
+            )}
+            {pringLabelChip && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="pring-waves-chip">
+                Mô hình giá (Pring)
+                <button type="button" className="underline" data-testid="pring-waves-toggle" aria-pressed={waveLabels} disabled={ewLayerOn}
+                  title={ewLayerOn ? "Đang bật lớp đếm sóng Elliott — nhãn mô hình dùng Đỉnh/Đáy để chart chỉ có một cách đếm" : "Đổi nhãn điểm mô hình: đếm sóng Elliott (mô tả, chưa kiểm định) hoặc Đỉnh/Đáy"}
+                  onClick={() => setWaveLabels(!waveLabels)}>{waveLabels && !ewLayerOn ? "Nhãn: Sóng" : "Nhãn: Đỉnh/Đáy"}</button>
               </span>
             )}
             {/* TA-T7 (D5): điện thoại tối đa 2 pane chỉ báo mở — chạm chip để mở pane đang gập (pane mở lâu nhất gập lại). */}

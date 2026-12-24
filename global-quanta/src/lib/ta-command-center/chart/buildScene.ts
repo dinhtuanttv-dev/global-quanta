@@ -70,6 +70,8 @@ export interface SceneInput {
   elliott?: Omit<ElliottSceneInput, "bars"> | null;
   /** P5: mô hình giá Pring của khung đang xem (Pattern Scanner v2) — vẽ khi bật lớp pring. */
   pring?: PringScenePattern[] | null;
+  /** T-231 (FEATURE_PSV2_EW): nhãn sóng Elliott cho lớp pring. Không truyền -> như main. */
+  pringWaves?: { timeframe: "D" | "W" } | null;
   /** TA-T6a: bản nháp hình chung (điểm đã bấm + điểm theo con trỏ), độ chính xác giá cho nhãn đo, vạch phân cách phiên (khung trong ngày). */
   shapeDraft?: { kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null;
   digits?: 0 | 2;
@@ -339,7 +341,7 @@ export function buildScene(inp: SceneInput): Scene {
   }
   if (inp.elliott && (layers?.elliottAuto || layers?.elliottFib || layers?.elliottProj || layers?.elliottGuide || layers?.elliottSub || layers?.elliottMine || inp.elliott.mine?.editing))
     items.push(...elliottSceneItems({ bars, ...inp.elliott, show: { count: !!layers?.elliottAuto, fib: !!layers?.elliottFib, proj: !!layers?.elliottProj, guide: !!layers?.elliottGuide, sub: !!layers?.elliottSub, mine: !!layers?.elliottMine } }));
-  if (layers?.pring && inp.pring?.length) items.push(...pringSceneItems(bars, inp.pring));
+  if (layers?.pring && inp.pring?.length) items.push(...pringSceneItems(bars, inp.pring, inp.pringWaves ? { waves: true, timeframe: inp.pringWaves.timeframe } : {}));
   // Smart Note v2 (N3): mô hình bộ lọc người dùng bấm "Vẽ lên chart" — lớp tạm, không phụ thuộc công tắc lớp (mặc định không vẽ).
   if (inp.noteOverlay?.length) items.push(...inp.noteOverlay);
   if (inp.pringInsight?.length) items.push(...inp.pringInsight);

@@ -88,6 +88,6 @@ Chi tiết lượt cờ bật:
 
 ## Chưa làm
 
-- Lớp P5 "Mô hình giá (Pring)" (`pringScene.ts`) vẫn hiện Đỉnh/Đáy.
+- ~~Lớp P5 "Mô hình giá (Pring)" vẫn hiện Đỉnh/Đáy~~: đã làm sau S6 (lớp P5 + Pring Insight "Hiện trên chart", cùng cờ và cùng nút Nhãn; E2E `scripts/e2e/pring-layer-waves.e2e.mjs`).
 - Chuông "E hoàn tất" và "cú đẩy chạm mục tiêu".
 - Chưa kiểm trên production, vì `FEATURE_PSV2_EW` chưa bật trên Gateway.
