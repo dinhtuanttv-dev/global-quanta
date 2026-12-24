@@ -1,6 +1,6 @@
 # 15 · Thần đèn nhân vật (T-229): A + B + C, mỗi kiểu một trạng thái thị trường
 
-Ngày: 24/12/2026. Trạng thái: **kế hoạch, chờ duyệt Q1–Q5**. Chưa sửa mã.
+Ngày: 24/12/2026. Trạng thái: **Q1–Q5 đã duyệt 24/12/2026 (theo đề xuất)**; F1 đang làm.
 Mẫu thử chạy được: bảng thiết kế "Thần đèn trong bảng — 3 mẫu thiết kế" (claude.ai, riêng của chủ dự án).
 
 ## 1. Mục tiêu
@@ -96,7 +96,7 @@ Hiệu năng (theo bậc `quality` sẵn có):
 - Giảm chuyển động: không có chuyển động tự chạy.
 - 0 lỗi trang. Đo khung hình trên Chromium headless và ghi số thật; máy thật nếu có.
 
-## 7. Câu hỏi cần chủ dự án quyết
+## 7. Câu hỏi đã quyết (24/12/2026: chủ dự án đồng ý cả năm đề xuất)
 
 - **Q1 · Ghép kiểu với trạng thái:** Tăng = B, Đi ngang = A, Giảm = C (đề xuất). Đổi chỗ được, ví dụ Giảm = B lo lắng có mồ hôi, Tăng = C rực sáng.
 - **Q2 · Ngưỡng:** 0,40 / 0,60, trễ ±0,03 (đề xuất). Hoặc 0,45 / 0,55 cho nhạy hơn.
