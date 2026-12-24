@@ -70,11 +70,11 @@ describe("T-229 F4 giọng diễn", () => {
     expect(has(log, MARK.sparkle)).toBe(true); expect(has(log, MARK.dots)).toBe(false);
     scene.dispose();
   });
-  it("bậc máy: trung bình bỏ tia sáng (giữ viền), thấp bỏ cả viền sáng", () => {
+  it("bậc máy: trung bình bỏ tia sáng (giữ viền, góc tối), thấp bỏ cả viền sáng và góc tối (F6: tô gradient cả cảnh tốn trên điện thoại)", () => {
     const mid = run((s) => { s.setQuality("medium"); s.setMoodClass("down"); });
-    expect(has(mid.log, MARK.rays)).toBe(false); expect(has(mid.log, MARK.rim)).toBe(true); mid.scene.dispose();
+    expect(has(mid.log, MARK.rays)).toBe(false); expect(has(mid.log, MARK.rim)).toBe(true); expect(has(mid.log, MARK.vignette)).toBe(true); mid.scene.dispose();
     const low = run((s) => { s.setQuality("low"); s.setMoodClass("down"); });
-    expect(has(low.log, MARK.rays)).toBe(false); expect(has(low.log, MARK.rim)).toBe(false); low.scene.dispose();
+    expect(has(low.log, MARK.rays)).toBe(false); expect(has(low.log, MARK.rim)).toBe(false); expect(has(low.log, MARK.vignette)).toBe(false); low.scene.dispose();
   });
 });
 
@@ -132,5 +132,38 @@ describe("T-229 F4 ngủ gật ngoài giờ (Q3)", () => {
     log.length = 0; scene.renderOnce(0.05);
     expect(has(log, MARK.z)).toBe(false);
     scene.dispose();
+  });
+});
+
+describe("T-229 F6 giảm chuyển động", () => {
+  /** Ghi mọi lệnh vẽ (tên + đối số làm tròn) chỉ trong lúc GenieScene.drawFigure chạy, để so riêng phần nhân vật. */
+  function figureCalls(reduced: boolean, mood: "up" | "flat" | "down", closed = false) {
+    const rec: { on: boolean; log: string[] } = { on: false, log: [] }, noop = () => undefined, grad = { addColorStop: noop };
+    const ctx = new Proxy({}, {
+      get: (_t, k: string) => (...a: unknown[]) => { if (rec.on) rec.log.push(`${k}(${a.map((v) => (typeof v === "number" ? v.toFixed(3) : typeof v)).join(",")})`); return k.startsWith("create") ? grad : undefined; },
+      set: (_t, k: string, v: unknown) => { if (rec.on) rec.log.push(`${k}=${typeof v === "number" ? v.toFixed(3) : String(v)}`); return true; },
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ctx as never);
+    const cv = document.createElement("canvas");
+    cv.getBoundingClientRect = () => ({ width: 800, height: 500, left: 0, top: 0, right: 800, bottom: 500, x: 0, y: 0, toJSON: noop }) as DOMRect;
+    const proto = GenieScene.prototype as unknown as { drawFigure: (...a: unknown[]) => void }, orig = proto.drawFigure;
+    vi.spyOn(proto, "drawFigure").mockImplementation(function (this: unknown, ...a: unknown[]) { rec.on = true; try { orig.apply(this, a); } finally { rec.on = false; } });
+    const scene = new GenieScene(cv, params);
+    scene.resize(); scene.setReduced(reduced); scene.setFigure(true); scene.setMoodClass(mood); scene.setClosed(closed); scene.setState("idle");
+    for (let i = 0; i < (closed ? 230 : 50); i++) scene.renderOnce(0.1); // ngoài giờ: đứng yên đủ 20 s để ngủ
+    rec.log = []; scene.renderOnce(0.05); const a = rec.log.slice();
+    for (let i = 0; i < 30; i++) scene.renderOnce(0.1);
+    rec.log = []; scene.renderOnce(0.05); const b = rec.log.slice();
+    scene.dispose();
+    return { a, b };
+  }
+  it("giảm chuyển động: nhân vật vẽ y hệt ở hai khung cách 3 s (cả ba giọng diễn)", () => {
+    for (const m of ["up", "flat", "down"] as const) { const { a, b } = figureCalls(true, m); expect(a.length).toBeGreaterThan(50); expect(b).toEqual(a); }
+  });
+  it("giảm chuyển động, đang ngủ gật ngoài giờ: \"z\" cũng đứng yên", () => {
+    const { a, b } = figureCalls(true, "flat", true); expect(a.some((l) => l === "strokeStyle=rgb(236,240,255)")).toBe(true); expect(b).toEqual(a);
+  });
+  it("bình thường: nhân vật có chuyển động (hai khung khác nhau)", () => {
+    const { a, b } = figureCalls(false, "flat"); expect(b).not.toEqual(a);
   });
 });

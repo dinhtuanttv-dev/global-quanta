@@ -405,7 +405,10 @@ export class GenieScene {
     this.sleepV = this.reduced || goal >= this.sleepV ? goal : Math.max(goal, this.sleepV - dt / 0.6);
   }
 
-  private drawFigure(g: ReturnType<GenieScene["geom"]>, f: number, hue: number, t: number) {
+  private drawFigure(g: ReturnType<GenieScene["geom"]>, f: number, hue: number, t0: number) {
+    // Giảm chuyển động: nhân vật đứng yên hẳn (đuôi khói, lửa tóc, chớp mắt, đốm, sao, tia, "z" dùng một mốc thời gian cố định).
+    // Vẫn đổi dáng theo trạng thái và nhìn theo con trỏ (đó là phản hồi tương tác, không phải chuyển động tự chạy).
+    const t = this.reduced ? 1 : t0;
     const link = this.flightReveal; // F5: có đường bay thì dáng đã thành hình, độ đậm theo mức hạ cánh
     if (link == null ? f <= 0.02 : link <= 0.01) return;
     const c = this.ctx, P = this.params, k = link == null ? f * f * (3 - 2 * f) : 1, vis = link == null ? Math.min(1, k * 1.4) : link, lv = link ?? 1, S = g.bodyScale * (0.55 + 0.45 * k);
@@ -418,9 +421,9 @@ export class GenieScene {
       c.globalAlpha = 0.18 * k * lv * (1 - 0.5 * s) * (P.grey ? 0.5 : 1); c.drawImage(spr, px - z / 2, py - z / 2, z, z);
     }
     c.restore();
-    const q = this.quality, st: FigureStyle = { ...this.figStyle, rays: q === "high" ? this.figStyle.rays : 0, rim: q === "low" ? 0 : this.figStyle.rim };
+    const q = this.quality, st: FigureStyle = { ...this.figStyle, rays: q === "high" ? this.figStyle.rays : 0, rim: q === "low" ? 0 : this.figStyle.rim, vignette: q === "low" ? 0 : this.figStyle.vignette };
     const pose = poseOf(this.state, st, { t, mouth: this.mouth, point: this.pointDir, sleep: this.sleepV, reduced: this.reduced });
-    const ptrLive = t - this.pointerAt < 3, lookX = ptrLive ? this.pointer.x : Math.sin(t * 0.5) * 0.4 * (this.reduced ? 0 : 1);
+    const ptrLive = t0 - this.pointerAt < 3, lookX = ptrLive ? this.pointer.x : Math.sin(t * 0.5) * 0.4 * (this.reduced ? 0 : 1);
     // Cảnh đang ở chế độ cộng sáng của hạt khói: nhân vật vẽ thường để da/mắt không bị cộng thành trắng.
     c.save(); c.globalCompositeOperation = "source-over"; c.translate(x, y - pose.hop * S * 0.09); c.rotate(pose.tilt); c.scale(S * pose.sx, S * pose.sy);
     const look = { tint: { hue, grey: P.grey }, t, lookX, lookY: ptrLive ? this.pointer.y * 0.6 + pose.lookY : pose.lookY, alpha: vis };
