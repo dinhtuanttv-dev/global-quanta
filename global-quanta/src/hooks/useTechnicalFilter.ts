@@ -144,6 +144,8 @@ export interface TechnicalFilterResult {
 export interface TechnicalFilterCriteria {
   minPrice: number;
   minAvgValue20: number;
+  /** T-219: ngưỡng GTGD TB20 của bằng chứng lịch sử (Gateway cũ không có -> trùng ngưỡng quét). */
+  evidenceMinAvgValue20?: number;
   range: string;
   priceBasis: string;
 }

@@ -6,7 +6,7 @@ import { STRATEGY_RANGE, runTechnicalFilters, strategyIdsFor, strategyKvKey } fr
 import { createScreenerSeries } from "./screenerSeries.js";
 import { recordSignals } from "./signalTracking.js";
 import { buildConvergenceEvidenceInWorker, CONVERGENCE_EVIDENCE_KV, CONVERGENCE_VERSION, convergenceEvidenceFresh } from "./convergenceV2.js";
-import { screenerCriteria } from "./technicalFilters.js";
+import { EVIDENCE_MIN_AVG_VALUE } from "./technicalFilters.js";
 import { lastCompletedSessionDate, vnDate } from "../calendar.js";
 import { addDays, sleep } from "../util.js";
 import { BREADTH_KV, marketBreadth } from "./pring/breadth.js";
@@ -142,7 +142,7 @@ export function createStrategyJobs({ service, corporateActions, features = null,
         let indexBars = [];
         try { if (typeof loadSeries.index === "function") indexBars = (await loadSeries.index()).map((b) => ({ date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume })); } catch { /* thiếu VN-Index -> R = 0 */ }
         const t0 = now();
-        const evidence = await buildConvergenceEvidenceInWorker(seriesList, { indexBars, minAvgValue20: screenerCriteria().minAvgValue20 });
+        const evidence = await buildConvergenceEvidenceInWorker(seriesList, { indexBars, minAvgValue20: EVIDENCE_MIN_AVG_VALUE });
         const doc = { engine: CONVERGENCE_VERSION, computedAt: new Date(now()).toISOString(), symbols: seriesList.length, ms: now() - t0, evidence };
         await store.setKv(CONVERGENCE_EVIDENCE_KV, doc);
         return { engine: doc.engine, symbols: doc.symbols, ms: doc.ms, label: evidence.label, oos: evidence.outOfSample };

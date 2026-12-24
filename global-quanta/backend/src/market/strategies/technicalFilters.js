@@ -3,7 +3,8 @@
 // Dữ liệu (S1):
 //   - Chuỗi giá ĐIỀU CHỈNH CỘNG DỒN ~3 năm, cùng cơ sở giá với /api/market/ta-series, đọc kho, không gọi SSI
 //     (screenerSeries.js). market_daily chỉ có từ 2025-09 và close_adj chỉ phản ánh đợt quyền gần nhất của SSI.
-//   - Ngưỡng theo VND: giá ≥ 5.000đ, GTGD bình quân 20 phiên ≥ 5 tỷ (áp chung trước khi chạy chiến lược;
+//   - Ngưỡng theo VND: giá ≥ 5.000đ, GTGD bình quân 20 phiên ≥ 1,5 tỷ (áp chung trước khi chạy chiến lược; 24/12/2026 hạ từ 5 tỷ
+//     theo quyết định của chủ dự án — T-219. Bằng chứng lịch sử vẫn đo ở mốc đã khoá 5 tỷ, xem EVIDENCE_MIN_AVG_VALUE;
 //     các ngưỡng giá/thanh khoản trong preset gốc của chiến lược tính theo đơn vị khác nên đặt về 0).
 //   - Quét một lần sau ATC (job scanStrategies) và lưu KV `strategies:<id>`; API đọc KV.
 
@@ -34,11 +35,20 @@ export const STRATEGY_ENGINE = Object.freeze({ camslim: CS_ENGINE, "base-breakou
 const DISCLAIMER = "Bộ lọc kỹ thuật để tham khảo, không phải khuyến nghị đầu tư.";
 const LIQUIDITY_SESSIONS = 20;
 
+/** Ngưỡng QUÉT mặc định: GTGD TB20 ≥ 1,5 tỷ (T-219, 24/12/2026; trước đó 5 tỷ). */
+export const SCAN_MIN_AVG_VALUE = 1_500_000_000;
+/**
+ * Ngưỡng của BẰNG CHỨNG lịch sử (Base Breakout S2, CAN SLIM CH-r1 / CH-r2, Hợp lưu v2): giữ 5 tỷ như lúc đăng ký trước.
+ * Không đi theo ngưỡng quét: đổi tập mã của một kiểm định đã khoá thì phải là bản đăng ký mới.
+ */
+export const EVIDENCE_MIN_AVG_VALUE = 5_000_000_000;
+
 export function screenerCriteria(env = process.env) {
   const num = (v, d) => (v !== "" && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : d);
   return {
     minPrice: num(env.SCREENER_MIN_PRICE, 5_000),
-    minAvgValue20: num(env.SCREENER_MIN_AVG_VALUE, 5_000_000_000),
+    minAvgValue20: num(env.SCREENER_MIN_AVG_VALUE, SCAN_MIN_AVG_VALUE),
+    evidenceMinAvgValue20: EVIDENCE_MIN_AVG_VALUE,
     range: STRATEGY_RANGE,
     priceBasis: "ADJUSTED_CUMULATIVE",
   };
@@ -219,14 +229,14 @@ export async function runTechnicalFilters(service, { seriesSource, loadSeries, s
     const evidence = !withEvidence ? null : strategy === "convergence"
       ? await storedConvergenceEvidence(service.store, now())
       : strategy === "base-breakout"
-      ? buildEvidence(loaded.map((s) => s.bars), { minAvgValue20: criteria.minAvgValue20, ctx: market })
-      : buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars, minAvgValue20: criteria.minAvgValue20 });
+      ? buildEvidence(loaded.map((s) => s.bars), { minAvgValue20: EVIDENCE_MIN_AVG_VALUE, ctx: market })
+      : buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars, minAvgValue20: EVIDENCE_MIN_AVG_VALUE });
     out[strategy] = {
       strategy,
       engine: STRATEGY_ENGINE[strategy],
       ...(evidence ? { evidence } : {}),
       // CH-r2: bằng chứng RIÊNG của bậc Mở rộng (chỉ lệnh từ cốc không đạt đáy chữ U chuẩn) — không trộn vào CH-r1.
-      ...(evidence && strategy === "camslim" ? { evidenceExtended: buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars, minAvgValue20: criteria.minAvgValue20, cupTier: "extended" }) } : {}),
+      ...(evidence && strategy === "camslim" ? { evidenceExtended: buildCsEvidence(loaded.map((s) => ({ symbol: s.item.ticker, bars: s.bars, fa: canslim.faMap.get(s.item.ticker) })), { rsTable: canslim.rsTable, market: canslim.market, indexBars: canslim.indexBars, minAvgValue20: EVIDENCE_MIN_AVG_VALUE, cupTier: "extended" }) } : {}),
       market: {
         indexAsOf: market.lastDate, up: market.marketUp(dataAsOf), rule: "VN-Index đóng cửa trên EMA21", ribbon: market.ribbon?.(dataAsOf) ?? null,
         ...(strategy === "camslim" ? { distributionDays: canslim.market.distributionDays(dataAsOf) } : {}),

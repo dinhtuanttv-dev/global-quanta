@@ -2,7 +2,7 @@
 //
 // Dữ liệu VN (khác gói Python — có chủ ý):
 //   - Giá điều chỉnh cộng dồn ~3 năm (screenerSeries, chỉ đọc kho); cổng thanh khoản chung của bộ lọc TA (giá ≥ 5.000đ, GTGD
-//     TB 20 phiên ≥ 5 tỷ) thay cho LiquidityConfig của bản Python.
+//     TB 20 phiên ≥ 1,5 tỷ, từ 24/12/2026 — T-219) thay cho LiquidityConfig của bản Python. Kiểm định SP3 đo ở mốc ≥ 5 tỷ.
 //   - RS Rating phân vị trên MỌI mã đã tải (cả mã kém thanh khoản, như bản Python), tại cùng ngày dữ liệu.
 //   - Cơ bản: BCTC quý VCI theo ngày công bố ước tính (hết quý + 45 ngày); "EPS" = LNST cổ đông công ty mẹ (vnQuarterly).
 //   - Thị trường BẤT LỢI / THẬN TRỌNG -> stop 6% (sách s.370). Kế hoạch lệnh tính với vốn tham chiếu 1 tỷ đồng; giao diện tính lại
