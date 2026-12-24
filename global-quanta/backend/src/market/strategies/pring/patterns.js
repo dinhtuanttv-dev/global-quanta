@@ -6,11 +6,15 @@
 
 import { PRING } from "./config.js";
 import { atrPctAt, closesInside, fitBoundary, lineThrough, priorTrend, touchTol, volumeSlope } from "./core.js";
+import { fixOn as on } from "./fixes.js";
 
 const P = (S, p, name) => ({ name, i: p.i, date: S.date[p.i], price: p.price });
 const lineOut = (name, L, a, b) => ({ name, i0: a, p0: L.value(a), i1: b, p1: L.value(b) });
 const horiz = (v) => ({ slope: 0, value: () => v });
-const meanVol = (S, a, b) => { let s = 0, n = 0; for (let i = Math.max(0, a); i <= b; i++) { s += S.V[i]; n++; } return n ? s / n : 0; };
+const meanVol = (S, a, b, hi = S.n - 1) => { let s = 0, n = 0; const e = on("I10") ? Math.min(b, hi, S.n - 1) : b; for (let i = Math.max(0, a); i <= e; i++) { s += S.V[i]; n++; } return n ? s / n : 0; };
+// I10 T2b (T-230): rãnh ≥ depthLong (10%) cho mọi đôi; ba: tổng độ rộng ≥ 2×minSep và cả hai rãnh ≥ depthLong
+const depthNeed = (sep) => { const D = PRING.double; return on("I10") ? D.depthLong : sep >= D.longSep ? D.depthLong : D.depthShort; };
+const tripleTotalOk = (w) => { const span = w[4].i - w[0].i; if (span < 2 * PRING.double.minSep) return false; const top = w[0].type === "H", lo = Math.min(w[0].price, w[2].price, w[4].price), hi = Math.max(w[0].price, w[2].price, w[4].price); const d = (m) => (top ? 1 - m.price / lo : m.price / hi - 1); return Math.min(d(w[1]), d(w[3])) >= depthNeed(span / 2); };
 
 export const TYPE_VI = Object.freeze({
   DOUBLE_TOP: "Đỉnh đôi", DOUBLE_BOTTOM: "Đáy đôi", TRIPLE_TOP: "Đỉnh ba", TRIPLE_BOTTOM: "Đáy ba",
@@ -42,10 +46,10 @@ function doubles(S, t, piv) {
     if (sep < D.minSep || Math.abs(b.price / a.price - 1) > D.peakTol) continue;
     const ext = top ? Math.max(a.price, b.price) : Math.min(a.price, b.price);
     const depth = top ? 1 - m.price / Math.min(a.price, b.price) : m.price / Math.max(a.price, b.price) - 1;
-    if (depth < (sep >= D.longSep ? D.depthLong : D.depthShort)) continue;
+    if (depth < depthNeed(sep)) continue;
     const dir = top ? -1 : 1, height = Math.abs(Math.log(ext / m.price));
     const pr = prior(S, a.i, dir, height);
-    const v1 = meanVol(S, a.i - 3, a.i + 3), v2 = meanVol(S, b.i - 3, b.i + 3);
+    const v1 = meanVol(S, a.i - 3, a.i + 3, t), v2 = meanVol(S, b.i - 3, b.i + 3, t);
     out.push({
       type: top ? "DOUBLE_TOP" : "DOUBLE_BOTTOM", family: "double", dir, role: "reversal", startIdx: a.i, endIdx: b.i,
       level: () => m.price, opposite: () => ext, height, invalidation: ext, touches: 4, ...pr,
@@ -67,13 +71,14 @@ function doubles(S, t, piv) {
     const neck = lineThrough(w[1], w[3]), extv = top ? Math.max(...ex) : Math.min(...ex), dir = top ? -1 : 1;
     const h = top ? Math.log(extv / Math.min(w[1].price, w[3].price)) : Math.log(Math.max(w[1].price, w[3].price) / extv);
     if (h < 0.04 || w[4].i - w[0].i < PRING.minBars) continue;
+    if (on("I10") && !tripleTotalOk(w)) continue; // I10 T2b
     out.push({
       type: top ? "TRIPLE_TOP" : "TRIPLE_BOTTOM", family: "double", dir, role: "reversal", startIdx: w[0].i, endIdx: w[4].i,
       level: neck.value, opposite: () => extv, height: h, invalidation: extv, touches: 5, ...prior(S, w[0].i, dir, h),
       points: [P(S, w[0], "1"), P(S, w[1], "a"), P(S, w[2], "2"), P(S, w[3], "b"), P(S, w[4], "3")],
       lines: [lineOut("Đường nối hai " + (top ? "đáy" : "đỉnh") + " (điểm phá vỡ)", neck, w[0].i, w[4].i)],
       sameSideExtremeIdx: top ? (w[1].price < w[3].price ? w[1].i : w[3].i) : (w[1].price > w[3].price ? w[1].i : w[3].i),
-      checks: [{ key: "vol3", label: `KL ở ${top ? "đỉnh" : "đáy"} thứ 3 thấp nhất (ch8)`, ok: meanVol(S, w[4].i - 3, w[4].i + 3) < Math.min(meanVol(S, w[0].i - 3, w[0].i + 3), meanVol(S, w[2].i - 3, w[2].i + 3)), value: null }],
+      checks: [{ key: "vol3", label: `KL ở ${top ? "đỉnh" : "đáy"} thứ 3 thấp nhất (ch8)`, ok: meanVol(S, w[4].i - 3, w[4].i + 3, t) < Math.min(meanVol(S, w[0].i - 3, w[0].i + 3, t), meanVol(S, w[2].i - 3, w[2].i + 3, t)), value: null }],
     });
   }
   return out;
@@ -140,9 +145,14 @@ function boundaries(S, t, piv, degree = "intermediate") {
       const top = highs.reduce((s, p) => s + p.price, 0) / highs.length, bot = lows.reduce((s, p) => s + p.price, 0) / lows.length;
       const band = Math.max(...highs.map((p) => p.price)) - Math.min(...highs.map((p) => p.price)), bandL = Math.max(...lows.map((p) => p.price)) - Math.min(...lows.map((p) => p.price));
       const hgt = Math.log(top / bot);
-      if (band > PRING.rect.bandFrac * (top - bot) * 2 || bandL > PRING.rect.bandFrac * (top - bot) * 2 || hgt < PRING.rect.minHeight || hgt > PRING.rect.maxHeight) continue;
+      const bandK = on("I06") ? 1 : 2; // I06 V2: dải ≤ 25% chiều cao đúng chú thích config
+      if (band > PRING.rect.bandFrac * (top - bot) * bandK || bandL > PRING.rect.bandFrac * (top - bot) * bandK || hgt < PRING.rect.minHeight || hgt > PRING.rect.maxHeight) continue;
       if (degree === "minor" && W > PRING.wedge.smallMax) continue;
-      for (const d of [1, -1]) out.push(mk(S, "RECTANGLE", "rect", d, a, b, horiz(top), horiz(bot), hgt, up.touches + lo.touches, w, true));
+      if (on("I06")) { // I06 V2: đường phá = cực trị (đỉnh cao nhất / đáy thấp nhất)
+        const hiMax = Math.max(...highs.map((p) => p.price)), loMin = Math.min(...lows.map((p) => p.price));
+        out.push(mk(S, "RECTANGLE", "rect", 1, a, b, horiz(hiMax), horiz(bot), hgt, up.touches + lo.touches, w, true));
+        out.push(mk(S, "RECTANGLE", "rect", -1, a, b, horiz(top), horiz(loMin), hgt, up.touches + lo.touches, w, true));
+      } else for (const d of [1, -1]) out.push(mk(S, "RECTANGLE", "rect", d, a, b, horiz(top), horiz(bot), hgt, up.touches + lo.touches, w, true));
       continue;
     }
     if (conv) {
@@ -170,9 +180,11 @@ function boundaries(S, t, piv, degree = "intermediate") {
     const height = Math.log(Math.max(up.line.value(conv ? a : b), up.line.value(a)) / Math.min(lo.line.value(conv ? a : b), lo.line.value(a)));
     const apex = conv && up.line.slope !== lo.line.slope ? Math.round(a + (h0 / (lo.line.slope - up.line.slope))) : null;
     if (conv && apex != null && apex <= b) continue; // đã quá đỉnh tam giác
+    const smallWedge = on("WARN") && family === "wedge" && (Date.parse(S.date[b]) - Date.parse(S.date[a])) / 864e5 <= 70; // I09 W1
     const dirs = type === "SYM_TRIANGLE" ? [1, -1] : [dir];
     for (const d of dirs) {
       const g = mk(S, type, family, d, a, b, up.line, lo.line, height, up.touches + lo.touches, w, dirs.length > 1);
+      if (smallWedge && g.role !== "continuation") g.channelWedge = true; // I09 W1 -> chỉ cảnh báo (WARN), không loại
       g.apexIdx = apex;
       if (family === "wedge") g.label2 = W <= PRING.wedge.smallMax ? "nêm nhỏ (2–8 tuần)" : W >= PRING.wedge.largeMin ? "nêm lớn (≥ 4 tháng)" : "nêm trung";
       out.push(g);
@@ -189,6 +201,7 @@ function mk(S, type, family, dir, a, b, up, lo, height, touches, w, bidirectiona
   const highs = w.filter((p) => p.type === "H"), lows = w.filter((p) => p.type === "L");
   return {
     type, family, dir, role, startIdx: a, endIdx: b, level, opposite, height, invalidation: null, touches, bidirectional,
+    ...(on("I05") ? { oppositeFail: !bidirectional } : {}), // I05
     ...pr, priorOk: role === "continuation" ? true : pr.priorOk,
     points: w.map((p) => P(S, p, p.type === "H" ? `Đỉnh ${highs.indexOf(p) + 1}` : `Đáy ${lows.indexOf(p) + 1}`)),
     lines: [lineOut("Biên trên", up, a, b), lineOut("Biên dưới", lo, a, b)],
@@ -230,6 +243,8 @@ function flags(S, t) {
       if (!counter && !conv) continue;
       const nextBo = k + 1 <= t && (dir > 0 ? C[k + 1] > U.value(k + 1) : C[k + 1] < Lw.value(k + 1));
       if (!nextBo && k < Math.min(t, p + F.maxBars)) continue;
+      // I13: bỏ PENNANT khung ngày (thực chất tam giác nhỏ, thất bại 71%). Khung ngày point-in-time: 10 thanh gần nhất < 30 ngày lịch.
+      if (conv && on("I13") && t >= 10 && (Date.parse(S.date[t]) - Date.parse(S.date[t - 10])) / 864e5 < 30) { found = true; break; }
       const height = Math.log(dir > 0 ? H[p] / L[s0] : H[s0] / L[p]);
       out.push({
         type: conv ? "PENNANT" : "FLAG", family: "flag", dir, role: "continuation", startIdx: p, endIdx: k,
@@ -255,7 +270,83 @@ function flags(S, t) {
 
 // ------------------------------------------------------------------ đáy/đỉnh tròn & cốc tay cầm (ch11)
 
-function rounding(S, t) {
+const ROUND_ANCHOR_VX = 0.5; // đặt trước (đối xứng), không dò
+const ROUND_LEVEL = "max"; // chốt trên 2014–17: max(miệng trái, đỉnh phần phải); "rim" bị loại vì 83% "phá vỡ" là giá đã vượt miệng từ trước (REPORT.md)
+
+function roundingFit(S, N, e, R) {
+  const C = S.C, a = e - N;
+  if (a < 0) return null;
+  {
+      let sx = 0, sx2 = 0, sx3 = 0, sx4 = 0, sy = 0, sxy = 0, sx2y = 0;
+      for (let i = a; i <= e; i++) { const x = (i - a) / N, y = Math.log(C[i]); sx += x; sx2 += x * x; sx3 += x ** 3; sx4 += x ** 4; sy += y; sxy += x * y; sx2y += x * x * y; }
+      const n = N + 1;
+      const M = [[n, sx, sx2], [sx, sx2, sx3], [sx2, sx3, sx4]], v = [sy, sxy, sx2y];
+      const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+      const D = det(M); if (!D) return null;
+      const rep = (col) => M.map((row, r) => row.map((x, c) => (c === col ? v[r] : x)));
+      const c0 = det(rep(0)) / D, b1 = det(rep(1)) / D, q = det(rep(2)) / D;
+      let ss = 0, st = 0; const mean = sy / n;
+      for (let i = a; i <= e; i++) { const x = (i - a) / N, y = Math.log(C[i]), f = c0 + b1 * x + q * x * x; ss += (y - f) ** 2; st += (y - mean) ** 2; }
+      const r2 = st ? 1 - ss / st : 0, vx = -b1 / (2 * q);
+      if (r2 < R.minR2 || vx < 1 / 3 || vx > 2 / 3) return null;
+      const bottom = q > 0;
+      const rimLeft = bottom ? Math.max(...S.H.subarray(a, a + Math.ceil(N * 0.1) + 1)) : Math.min(...S.L.subarray(a, a + Math.ceil(N * 0.1) + 1));
+      const ext = bottom ? Math.min(...S.L.subarray(a, e + 1)) : Math.max(...S.H.subarray(a, e + 1));
+      const depth = Math.abs(Math.log(rimLeft / ext));
+      if (depth < Math.log(1 + R.minDepth)) return null;
+      return { a, e, N, c0, b1, q, r2, vx, bottom, rimLeft, ext, depth };
+  }
+}
+
+// Kết quả khớp tại (N, e) chỉ phụ thuộc nến ≤ e nên lưu đệm theo chuỗi S (không nhìn trước: e ≤ t luôn).
+const FIT_CACHE = new WeakMap();
+function fitCached(S, N, e, R) {
+  let m = FIT_CACHE.get(S);
+  if (!m) { m = new Map(); FIT_CACHE.set(S, m); }
+  const k = N * 1e7 + e;
+  if (m.has(k)) return m.get(k);
+  const f = roundingFit(S, N, e, R);
+  m.set(k, f);
+  return f;
+}
+
+function roundingI02(S, t) {
+  const out = [], R = PRING.rounding;
+  const anchored = (f) => f && f.vx <= ROUND_ANCHOR_VX;
+  for (const N of [40, 60, 90, 120, 150]) {
+    if (N > R.maxBars || t - N < 1) continue;
+    const lo = Math.max(N, t - 60);
+    const p0 = fitCached(S, N, lo - 1, R);
+    let prev = anchored(p0) ? p0 : null;
+    for (let e = lo; e <= t; e++) {
+      const f0 = fitCached(S, N, e, R), f = anchored(f0) ? f0 : null;
+      const isAnchor = f && !(prev && prev.bottom === f.bottom);
+      prev = f;
+      if (!isAnchor) continue;
+      const { a, c0, b1, q, r2, bottom, rimLeft, ext, depth } = f;
+      const dir = bottom ? 1 : -1;
+      const extI = a + (bottom ? Array.from(S.L.subarray(a, e + 1)).indexOf(ext) : Array.from(S.H.subarray(a, e + 1)).indexOf(ext));
+      // điểm phá vỡ: miệng trái, hoặc max(miệng trái, đỉnh phần phải từ sau đáy tới e) — sách không cho điểm chuẩn (L6017, L6318)
+      let lvl = rimLeft;
+      if (ROUND_LEVEL === "max" && extI < e) lvl = bottom ? Math.max(rimLeft, ...S.H.subarray(extI + 1, e + 1)) : Math.min(rimLeft, ...S.L.subarray(extI + 1, e + 1));
+      out.push({
+        type: bottom ? "ROUNDING_BOTTOM" : "ROUNDING_TOP", family: "rounding", dir, role: "reversal", startIdx: a, endIdx: e,
+        level: () => lvl, opposite: () => ext, height: depth, invalidation: ext, touches: 3, ...prior(S, a, dir, depth),
+        points: [{ name: "Miệng trái", i: a, date: S.date[a], price: rimLeft }, { name: bottom ? "Đáy" : "Đỉnh", i: extI, date: S.date[extI], price: ext }],
+        lines: [{ name: "Điểm phá vỡ (max miệng trái, đỉnh phần phải)", i0: a, p0: lvl, i1: e, p1: lvl }],
+        curve: { a, N, c0, b1, q },
+        sameSideExtremeIdx: a,
+        checks: [{ key: "r2", label: "Đường cong tròn đều (R² parabol ≥ 0,7)", ok: true, value: r2 }],
+      });
+    }
+  }
+  return out;
+}
+
+
+function rounding(S, t) { return on("I02") ? roundingI02(S, t) : roundingOrig(S, t); }
+
+function roundingOrig(S, t) {
   const out = [], R = PRING.rounding, C = S.C;
   for (const N of [40, 60, 90, 120, 150]) {
     if (N > R.maxBars || t - N < 1) continue;

@@ -4,6 +4,7 @@
 
 import { PRING } from "./config.js";
 import { atrOf, logTarget, majorTrend, rsiOf, touchTol, volAvgBefore, volumeSlope } from "./core.js";
+import { fixOn as on } from "./fixes.js";
 import { breakoutBarContext } from "./bars.js";
 
 export const STATE_VI = Object.freeze({
@@ -21,15 +22,23 @@ export function lifecycle(S, t, g) {
   const dir = g.dir, C = S.C, H = S.H, L = S.L;
   const out = { state: "FORMING", breakoutIdx: null, confirmIdx: null, pullbackIdx: null, failIdx: null, failReason: null, targetsHit: [], events: [] };
   // tìm phá vỡ dứt khoát đầu tiên sau điểm cuối mô hình
-  const lastSearch = Math.min(t, g.endIdx + PRING.breakoutSearchBars);
+  // I01 V1: tam giác + nêm chỉ nhận phá vỡ trước đỉnh (apex)
+  const zoneEnd = on("I01") && g.apexIdx != null && (g.family === "triangle" || g.family === "wedge") ? g.apexIdx - 1 : Infinity;
+  const searchEnd = Math.min(g.endIdx + PRING.breakoutSearchBars, zoneEnd);
+  const lastSearch = Math.min(t, searchEnd);
   for (let i = g.endIdx + 1; i <= lastSearch; i++) {
     const v = g.level(i);
     // vô hiệu trước khi phá vỡ: đi ngược qua mức vô hiệu (ví dụ vượt đầu của vai-đầu-vai đỉnh)
     if (g.invalidation != null && (dir > 0 ? L[i] < g.invalidation : H[i] > g.invalidation)) { out.state = "FAILED"; out.failIdx = i; out.failReason = "Đi ngược qua mức vô hiệu trước khi phá vỡ"; return out; }
+    // I05: biên một chiều — đóng cửa thủng biên đối diện (≥ 1×pen) trước phá vỡ = thất bại
+    if (g.oppositeFail && on("I05")) {
+      const o = g.opposite(i), po = pen(S, i, o);
+      if ((dir > 0 ? o < v : o > v) && (dir > 0 ? C[i] < o - po : C[i] > o + po)) { out.state = "FAILED"; out.failIdx = i; out.failReason = "Thủng biên đối diện trước khi phá vỡ (ch9)"; return out; }
+    }
     if (dir > 0 ? C[i] >= v + pen(S, i, v) : C[i] <= v - pen(S, i, v)) { out.breakoutIdx = i; break; }
   }
   if (out.breakoutIdx == null) {
-    if (t > g.endIdx + PRING.breakoutSearchBars) out.state = "EXPIRED";
+    if (t > searchEnd) out.state = "EXPIRED";
     return out;
   }
   const bo = out.breakoutIdx, lvl = g.level(bo), opp = g.opposite(bo);
@@ -48,8 +57,11 @@ export function lifecycle(S, t, g) {
   const failLevel = lvl + (opp - lvl) * PRING.failRetrace;
   const targets = [1, 2, 3].map((k) => logTarget(lvl, g.height, k, dir));
   for (let i = bo + 1; i <= t; i++) {
-    if (dir > 0 ? C[i] < failLevel : C[i] > failLevel) { out.state = "FAILED"; out.failIdx = i; out.failReason = "Quay lại ≥ 50% thân mô hình (ch6)"; break; }
-    if (g.invalidation != null && (dir > 0 ? C[i] < g.invalidation : C[i] > g.invalidation)) { out.state = "FAILED"; out.failIdx = i; out.failReason = "Vượt mức vô hiệu của mô hình"; break; }
+    if (!on("I03") || !out.targetsHit.length) { // I03: sau T1 không còn FAILED; quá cửa sổ chưa T1 -> ngừng xét
+      if (on("I03") && i - bo > PRING.maxAgeAfterBreakout) break;
+      if (dir > 0 ? C[i] < failLevel : C[i] > failLevel) { out.state = "FAILED"; out.failIdx = i; out.failReason = "Quay lại ≥ 50% thân mô hình (ch6)"; break; }
+      if (g.invalidation != null && (dir > 0 ? C[i] < g.invalidation : C[i] > g.invalidation)) { out.state = "FAILED"; out.failIdx = i; out.failReason = "Vượt mức vô hiệu của mô hình"; break; }
+    }
     for (let k = out.targetsHit.length; k < 3; k++) {
       if (dir > 0 ? H[i] >= targets[k] : L[i] <= targets[k]) { out.targetsHit.push({ k: k + 1, i, date: S.date[i] }); out.events.push({ kind: `TARGET${k + 1}`, i, date: S.date[i], price: targets[k] }); }
       else break;
@@ -62,7 +74,8 @@ export function lifecycle(S, t, g) {
   if (out.state !== "FAILED") {
     if (out.targetsHit.length) out.state = `TARGET${out.targetsHit.length}`;
     else if (out.pullbackIdx != null) out.state = "PULLBACK";
-    if (t - bo > PRING.maxAgeAfterBreakout && out.state !== "TARGET3") out.state = out.targetsHit.length ? out.state : "EXPIRED";
+    if (on("I03")) { if (t - bo > PRING.maxAgeAfterBreakout && !out.targetsHit.length) out.state = "EXPIRED"; }
+    else if (t - bo > PRING.maxAgeAfterBreakout && out.state !== "TARGET3") out.state = out.targetsHit.length ? out.state : "EXPIRED";
   }
   out.failLevel = failLevel;
   out.targets = targets;
@@ -88,10 +101,10 @@ export function evidence(S, t, g, lc) {
   const bars = bo != null ? breakoutBarContext(S, bo, t, dir > 0 ? "bull" : "bear", g.level(bo)) : { warn: [], confirm: [] };
   const withTrend = trend === dir;
   const counterTrend = trend === -dir;
-  const triPos = g.apexIdx != null && bo != null ? (bo - g.startIdx) / Math.max(1, g.apexIdx - g.startIdx) : null;
+  const triPos = g.apexIdx != null && bo != null && !(on("WARN") && g.family !== "triangle") ? (bo - g.startIdx) / Math.max(1, g.apexIdx - g.startIdx) : null;
   const items = [
     { key: "prior", label: g.role === "reversal" ? "Có xu hướng trước để đảo chiều (ch6)" : "Mô hình tiếp diễn theo xu hướng trước", ok: g.priorOk !== false, value: g.priorMove ?? null },
-    { key: "touches", label: "Số lần chạm/tiếp cận biên (≥ 2 mỗi biên, càng nhiều càng mạnh)", ok: (g.touches ?? 0) >= 4, value: g.touches ?? null },
+    { key: "touches", label: on("WARN") ? "Tổng số lần chạm/tiếp cận hai biên (≥ 4; sách: ≥ 2 mỗi biên, càng nhiều càng mạnh)" : "Số lần chạm/tiếp cận biên (≥ 2 mỗi biên, càng nhiều càng mạnh)", ok: (g.touches ?? 0) >= 4, value: g.touches ?? null },
     { key: "width", label: "Độ rộng mô hình (càng dài càng quan trọng)", ok: width >= PRING.minBars, value: width },
     { key: "height", label: "Chiều cao mô hình (càng sâu, mục tiêu càng lớn)", ok: g.height >= 0.05, value: Math.expm1(g.height) },
     { key: "volContract", label: "Khối lượng co lại khi hình thành (ch5, ch6)", ok: volSlope < 0, value: volSlope },
