@@ -98,5 +98,15 @@ const RELABEL: Record<string, Record<string, string>> = {
 };
 for (const [id, map] of Object.entries(RELABEL)) TEMPLATES[id] = { ...TEMPLATES[id], path: TEMPLATES[id].path.map(([x, y, l]) => [x, y, l ? map[l] ?? l : l] as TPoint) };
 
+/**
+ * T-231 S3 (FEATURE_PSV2_EW): lật mẫu theo hướng của mô hình. Trước đây mẫu hai chiều (tam giác đối xứng, chữ nhật, cờ…) luôn vẽ
+ * phá LÊN kể cả khi mô hình phá xuống (chỉ đổi màu). Mẫu không có hướng phá vỡ thì giữ nguyên.
+ */
+export function orientTemplate(t: PatternTemplate, dir: "bull" | "bear"): PatternTemplate {
+  if (!t.breakout) return t;
+  const want = dir === "bear" ? "down" : "up";
+  return t.breakout === want ? t : mirror(t, t.name, t.rule);
+}
+
 /** Mẫu cho một mô hình; không có trong thư viện -> null (giao diện chỉ hiện hình "Trên mã"). */
 export const templateFor = (id: string): PatternTemplate | null => TEMPLATES[id] ?? null;

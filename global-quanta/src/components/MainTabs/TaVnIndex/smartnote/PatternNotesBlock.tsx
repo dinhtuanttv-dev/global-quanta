@@ -4,7 +4,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Info, Save, X } from "lucide-react";
 import { usePatternNotes, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
-import { templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
+import { orientTemplate, templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
+import { ewTemplate, noteWaves } from "../../../../lib/ta-command-center/patternNotes/noteWaves";
+import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
+import PatternWavesCard from "./PatternWavesCard";
 import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/noteScene";
 import { ActualSvg, TemplateSvg } from "./PatternSketches";
 import CupBookSchematic from "../cup/CupBookSchematic";
@@ -32,12 +35,22 @@ const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", 
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 
-function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover }: {
+function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false }: {
   m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
   header?: ReactNode; extra?: ReactNode; onHover?: (m: NoteModel | null) => void;
+  /** T-231 S3 (FEATURE_PSV2_EW): đếm sóng Elliott + mẫu đúng chiều. Tắt: thẻ y như main. */
+  ew?: boolean;
 }) {
-  const t = templateFor(m.template);
-  const sketch = useMemo(() => (open ? actualSketch(m, bars) : null), [open, m, bars]);
+  const t0 = templateFor(m.template);
+  const nw = useMemo(() => (ew && open ? noteWaves(m) : null), [ew, open, m]);
+  // Bật: mẫu Elliott khi đếm được sóng, không thì mẫu Pring LẬT theo hướng mô hình (trước đây luôn vẽ phá lên).
+  const t = ew ? (nw?.waves ? ewTemplate(m.template, nw.waves) : null) ?? (t0 ? orientTemplate(t0, m.dir) : null) : t0;
+  const tDir: "bull" | "bear" = ew && t?.breakout ? (t.breakout === "down" ? "bear" : "bull") : m.dir;
+  const sketch = useMemo(() => {
+    if (!open) return null;
+    const mm = nw?.waves ? { ...m, points: m.points.map((p) => ({ ...p, label: nw.byDate.get(p.date) ?? "" })) } : m;
+    return actualSketch(mm, bars);
+  }, [open, m, bars, nw]);
   return (
     <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template}
       onMouseEnter={onHover ? () => onHover(m) : undefined} onMouseLeave={onHover ? () => onHover(null) : undefined}>
@@ -67,7 +80,7 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
           ) : t && (
             <figure>
               <figcaption className="text-[11px] text-slate-400 mb-0.5">Mô hình mẫu — {t.name}</figcaption>
-              <TemplateSvg t={t} dir={m.dir} />
+              <TemplateSvg t={t} dir={tDir} />
               <p className="text-[11px] text-slate-400 leading-snug">{t.rule}</p>
             </figure>
           )}
@@ -75,8 +88,12 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
             <figcaption className="text-[11px] text-slate-400 mb-0.5">Trên {ticker} — số liệu bộ lọc</figcaption>
             {sketch ? <ActualSvg s={sketch} dir={m.dir} ticker={ticker} /> : <p className="text-[11px] text-slate-500">Chưa đủ nến để vẽ.</p>}
           </figure>
+          {nw && <PatternWavesCard nw={nw} />}
           {m.points.length > 0 && (
-            <p className="text-[11px] text-slate-300 leading-snug" data-testid="note-points">{m.points.map((p) => `${p.label} ${f(p.price)} (${p.date})`).join(" · ")}</p>
+            <p className="text-[11px] text-slate-300 leading-snug" data-testid="note-points">{m.points.map((p) => {
+              const wv = nw?.waves ? nw.byDate.get(p.date) : undefined;
+              return `${wv ? `${wv} (${p.label})` : p.label} ${f(p.price)} (${p.date})`;
+            }).join(" · ")}</p>
           )}
           {m.ratios.length > 0 && (
             <table className="w-full text-[11px]" data-testid="note-ratios">
@@ -104,6 +121,7 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
 
 export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover }: Props) {
   const { data, error, isLoading } = usePatternNotes(ticker);
+  const { psv2Ew } = useMarketFeatures();
   const [source, setSource] = useState<NoteSource | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   // Đổi mã -> về "Tất cả", mở thẻ đầu; chọn từ bộ lọc (focus) -> lọc theo bộ lọc đó, mở thẻ đầu của nó.
@@ -139,7 +157,7 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
             {models.map((m) => (
               <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data.bars.weekly : data.bars.daily} open={shownOpen === m.id}
                 onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
-                header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} />
+                header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} />
             ))}
           </ul>
           {(data.warnings ?? []).map((w) => <p key={w} className="text-[11px] text-amber-300" data-testid="note-warning">{w}</p>)}

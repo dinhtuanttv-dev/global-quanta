@@ -8,6 +8,7 @@
 // nhịp VCP là đoạn riêng; Hợp lưu: vùng bắt đầu từ đầu khung. Mỗi mô hình mang ngày quét + cơ sở giá riêng; nguồn hỏng bị bỏ qua.
 
 import { patternRank } from "./patternScan.js";
+import { readFeatureFlags } from "../featureFlags.js";
 
 export const PATTERN_NOTES_ENGINE = "pattern-notes-1.1.0";
 export const MAX_PRING = 6; // = trần 3 Ngày + 3 Tuần của scanPatterns (bảng bộ lọc hiển thị đủ)
@@ -40,6 +41,8 @@ export function fromPring(p, evidence) {
   return {
     id: `patterns:${p.timeframe}:${p.type}:${p.startDate}`, source: "patterns", sourceLabel: NOTE_SOURCES.patterns,
     template: p.type, title: p.label, family: p.familyLabel ?? null, timeframe: p.timeframe === "W" ? "W" : "D",
+    // T-231 S3 (FEATURE_PSV2_EW): vai trò tiếp diễn / đảo chiều để Smart Note phân biệt nêm chéo mở đầu / kết thúc. Tắt: không thêm trường.
+    ...(readFeatureFlags().psv2Ew ? { role: p.role ?? null } : {}),
     dir: p.dir === "bear" ? "bear" : "bull", status: p.state, statusLabel: p.stateLabel, score: r2(p.score),
     window: { from: p.startDate, to: p.endDate },
     points: clean((p.points ?? []).map((x) => pt(x.name, x.date, x.price))),
