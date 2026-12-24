@@ -256,7 +256,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const shapeDragRef = useRef<number | null>(null);
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, elliottPanelV2, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
 
@@ -2006,7 +2006,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     elliott: (
       <ElliottPanel ticker={ticker} timeframe={timeframe} tree={waveTree} scenarios={v3Scenarios} dailyBars={bars} tabRequest={elliottTabReq}
         layerOn={!!layerState?.elliottPro} onToggleLayer={() => toggleLayer("elliottPro")} mode={proMode} onMode={setProMode}
-        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null}
+        v4LayerOn={!!layerState?.elliottV4} onToggleV4Layer={() => toggleLayer("elliottV4")} v4Opts={v4Opts} onToggleV4Opt={toggleV4Opt} minePoints={userCounts.active?.points ?? null} mapOn={elliottPanelV2 === true && elliottMap === true}
         mine={<>
           <div className="flex flex-wrap gap-1">
             <button type="button" onClick={startCountEdit} aria-pressed={countEditing} data-testid="elliott-edit"

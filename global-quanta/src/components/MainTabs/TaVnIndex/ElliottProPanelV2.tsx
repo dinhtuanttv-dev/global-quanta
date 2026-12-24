@@ -19,6 +19,7 @@ import { ElliottLedgerSummary, ElliottScenarioList } from "./ElliottScenarioList
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 import { ElliottBookViewContext } from "./elliottBookContext";
 import { V4_OPTS_OFF, V4_OPT_LABEL, V4_OPT_TITLE, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
+import ElliottMapPanel from "./ElliottMapPanel";
 import "./elliottV2.css";
 
 export type ElliottView = "v3" | "v4";
@@ -35,6 +36,8 @@ export interface ElliottProPanelV2Props {
   layerOn: boolean; onToggleLayer: () => void; mode: ElliottProMode; onMode: (m: ElliottProMode) => void;
   mine: ReactNode; book: ReactNode;
   v4LayerOn?: boolean; onToggleV4Layer?: () => void; v4Opts?: V4Opts; onToggleV4Opt?: (k: keyof V4Opts) => void; minePoints?: { date: string; label: string }[] | null;
+  /** Elliott Pro v5 (cờ elliottMap): thẻ "Bản đồ cấu trúc sóng" ở chế độ v4. Tắt / không truyền = y như main. */
+  mapOn?: boolean;
 }
 
 function AnswerCards({ answers, testId }: { answers: ElliottAnswer[]; testId: string }) {
@@ -78,7 +81,7 @@ function V4FollowButton({ ticker, row }: { ticker: string; row: { degree: keyof 
 }
 
 export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
-  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null } = p;
+  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null, mapOn = false } = p;
   const [view, setViewState] = useState<ElliottView>(readElliottView);
   const root = useNavRoot();
   const rootRef = root as unknown as React.RefObject<HTMLElement | null>;
@@ -116,7 +119,9 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
   const answers = useMemo(() => (view === "v4"
     ? buildV4Answers({ model: intraday ? null : v4.model, startDate, closeOnlyUntil, close, intraday })
     : buildV3Answers({ tree, scenarios, close, dailyBars: dailyBars.length })), [view, v4.model, startDate, closeOnlyUntil, close, intraday, tree, scenarios, dailyBars.length]);
+  const showMap = mapOn && view === "v4" && !intraday;
   const sections: QaSection[] = [
+    ...(showMap ? [{ id: "ew2-m", nav: "Bản đồ", title: "Bản đồ cấu trúc sóng (v5)" }] : []),
     { id: "ew2-a", nav: "Tóm tắt", title: "Câu trả lời" },
     { id: "ew2-b", nav: "Vị trí", title: view === "v4" ? "Vị trí sóng theo bậc (v4)" : "Vị trí sóng theo khung (v3)" },
     { id: "ew2-c", nav: "Kịch bản", title: view === "v4" ? "Cách đếm, mục tiêu và vô hiệu (v4)" : "Kịch bản có vòng đời (v3)" },
@@ -160,6 +165,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
       </p>
       <SectionNav sections={sections} collapsed={collapsed} onOpen={(id) => toggle(id, true)} root={rootRef} />
 
+      {showMap ? block(sec("m"), "MÔ TẢ · chưa kiểm định", <ElliottMapPanel ticker={ticker} bars={v4.history?.bars ?? null} />) : null}
       {block(sec("a"), `${answers.length} câu trả lời · MÔ TẢ`, <AnswerCards answers={answers} testId="ew2-answers" />)}
 
       {view === "v4" ? (

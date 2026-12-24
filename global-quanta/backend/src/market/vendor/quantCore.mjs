@@ -1138,13 +1138,13 @@ function classifyWyckoffV2(bars) {
   const bearish = res.phase === "distribution" || res.phase === "decline";
   const awayBelow = last < range.low - WYCKOFF_STALE.awayHeights * height;
   const awayAbove = last > range.high + WYCKOFF_STALE.awayHeights * height;
-  const fmt6 = (v) => Math.round(v).toLocaleString("vi-VN");
+  const fmt7 = (v) => Math.round(v).toLocaleString("vi-VN");
   let staleReason = null;
   if (res.phase !== "undetermined") {
     if ((res.phase === "spring" || res.phase === "test") && springBroken != null) {
-      staleReason = `Spring ${bars[spring].date} \u0111\xE3 b\u1ECB ph\xE1: \u0111\xF3ng c\u1EEDa d\u01B0\u1EDBi \u0111\xE1y Spring (${fmt6(bars[spring].low)}) ng\xE0y ${bars[springBroken].date}.`;
+      staleReason = `Spring ${bars[spring].date} \u0111\xE3 b\u1ECB ph\xE1: \u0111\xF3ng c\u1EEDa d\u01B0\u1EDBi \u0111\xE1y Spring (${fmt7(bars[spring].low)}) ng\xE0y ${bars[springBroken].date}.`;
     } else if (res.phase === "distribution" && decisive?.phase === "distribution" && utBroken != null) {
-      staleReason = `UT ${bars[ut].date} \u0111\xE3 b\u1ECB ph\xE1: \u0111\xF3ng c\u1EEDa tr\xEAn \u0111\u1EC9nh UT (${fmt6(bars[ut].high)}) ng\xE0y ${bars[utBroken].date}.`;
+      staleReason = `UT ${bars[ut].date} \u0111\xE3 b\u1ECB ph\xE1: \u0111\xF3ng c\u1EEDa tr\xEAn \u0111\u1EC9nh UT (${fmt7(bars[ut].high)}) ng\xE0y ${bars[utBroken].date}.`;
     } else if (age > limit) {
       staleReason = `S\u1EF1 ki\u1EC7n quy\u1EBFt \u0111\u1ECBnh cu\u1ED1i c\xE1ch \u0111\xE2y ${age} n\u1EBFn, qu\xE1 th\u1EDDi h\u1EA1n hi\u1EC7u l\u1EF1c ${limit} n\u1EBFn (= max(20, \u0111\u1ED9 d\xE0i range ${rangeLen} n\u1EBFn)).`;
     } else if (bullish && awayBelow || bearish && awayAbove) {
@@ -1286,10 +1286,10 @@ function barMetrics(c, o = DEFAULTS) {
         volRel[i] = c[i].volume / (t / cnt || 1);
       }
     }
-    const rng = c[i].high - c[i].low, ref = i > 0 && isFinite(atr4[i - 1]) ? atr4[i - 1] : atr4[i];
-    spreadRel[i] = ref > 0 ? rng / ref : 1;
-    clv2[i] = rng > 0 ? (2 * c[i].close - c[i].high - c[i].low) / rng : 0;
-    body[i] = rng > 0 ? Math.abs(c[i].close - c[i].open) / rng : 0;
+    const rng2 = c[i].high - c[i].low, ref = i > 0 && isFinite(atr4[i - 1]) ? atr4[i - 1] : atr4[i];
+    spreadRel[i] = ref > 0 ? rng2 / ref : 1;
+    clv2[i] = rng2 > 0 ? (2 * c[i].close - c[i].high - c[i].low) / rng2 : 0;
+    body[i] = rng2 > 0 ? Math.abs(c[i].close - c[i].open) / rng2 : 0;
   }
   return { atr: atr4, volRel, spreadRel, clv: clv2, body, hasVolume: hv };
 }
@@ -1738,8 +1738,8 @@ function scanRanges(c, m, mc, mm, o, endI, claimed) {
       a++;
       continue;
     }
-    const pt = priorTrend(c, m, a, o);
-    if (pt.dir === 0) {
+    const pt2 = priorTrend(c, m, a, o);
+    if (pt2.dir === 0) {
       a++;
       continue;
     }
@@ -1750,9 +1750,9 @@ function scanRanges(c, m, mc, mm, o, endI, claimed) {
     const sL = score(runL), sS = score(runS);
     const long = sL >= sS, run = long ? runL : runS, best = Math.max(sL, sS);
     if (best >= 5 || run.status === "active") {
-      const kind = best < 5 ? "range-undetermined" : long ? pt.dir > 0 ? "re-accumulation" : "accumulation" : pt.dir < 0 ? "re-distribution" : "distribution";
+      const kind = best < 5 ? "range-undetermined" : long ? pt2.dir > 0 ? "re-accumulation" : "accumulation" : pt2.dir < 0 ? "re-distribution" : "distribution";
       const st = long ? tr : { sup: -hi, res: -lo, iStart: b };
-      const s2 = assemble(kind, long, long ? c : mc, long ? m : mm, o, st, run, { generic: true, priorTrend: pt.dir, evidence: { long: sL, short: sS } });
+      const s2 = assemble(kind, long, long ? c : mc, long ? m : mm, o, st, run, { generic: true, priorTrend: pt2.dir, evidence: { long: sL, short: sS } });
       s2.support = lo;
       s2.resistance = hi;
       s2.height = hi - lo;
@@ -2108,13 +2108,13 @@ function trendChannel(bars, start, kind, atr4) {
     }
   }
   const end = broken ? broken.index : last;
-  const pt = (i, p) => ({ index: i, date: bars[i].date, price: p });
+  const pt2 = (i, p) => ({ index: i, date: bars[i].date, price: p });
   return {
     kind,
     broken,
     climaxOutside,
-    line: { a: pt(p1.index, p1.price), b: pt(end, lineAt(L, end)) },
-    parallel: { a: pt(p1.index, par(p1.index)), b: pt(end, par(end)) }
+    line: { a: pt2(p1.index, p1.price), b: pt2(end, lineAt(L, end)) },
+    parallel: { a: pt2(p1.index, par(p1.index)), b: pt2(end, par(end)) }
   };
 }
 function relativeStrength(bars, benchmark, N = WYCKOFF_TESTS.rsBars) {
@@ -3066,10 +3066,10 @@ function detectPatterns(bars, atr4, mid, x, dow, p) {
     found.push(pat);
   }
   const uniq = /* @__PURE__ */ new Map();
-  for (const pt of found) {
-    const key = `${pt.dir}|${pt.breakIndex ?? `x${pt.confirmedIndex}`}`;
+  for (const pt2 of found) {
+    const key = `${pt2.dir}|${pt2.breakIndex ?? `x${pt2.confirmedIndex}`}`;
     const cur = uniq.get(key);
-    if (!cur || (pt.type === "IHS" || pt.type === "HS") && (cur.type === "W" || cur.type === "M")) uniq.set(key, pt);
+    if (!cur || (pt2.type === "IHS" || pt2.type === "HS") && (cur.type === "W" || cur.type === "M")) uniq.set(key, pt2);
   }
   return [...uniq.values()].sort((a, b) => a.confirmedIndex - b.confirmedIndex);
 }
@@ -3403,11 +3403,11 @@ function stageMachine(bars, ind, patterns, large, p) {
   const horizon = 3 * p.maFast;
   const bullBrk = new Array(n).fill(-1e9), bearBrk = new Array(n).fill(-1e9);
   const topForming = new Array(n).fill(false);
-  for (const pt of patterns) {
-    if (pt.breakIndex != null) (pt.dir > 0 ? bullBrk : bearBrk)[pt.breakIndex] = pt.breakIndex;
-    if (pt.dir < 0) {
-      const end = pt.breakIndex ?? Math.min(n - 1, pt.confirmedIndex + p.breakBars);
-      for (let i = pt.confirmedIndex; i < end; i++) topForming[i] = true;
+  for (const pt2 of patterns) {
+    if (pt2.breakIndex != null) (pt2.dir > 0 ? bullBrk : bearBrk)[pt2.breakIndex] = pt2.breakIndex;
+    if (pt2.dir < 0) {
+      const end = pt2.breakIndex ?? Math.min(n - 1, pt2.confirmedIndex + p.breakBars);
+      for (let i = pt2.confirmedIndex; i < end; i++) topForming[i] = true;
     }
   }
   for (let i = 1; i < n; i++) {
@@ -3536,9 +3536,9 @@ function annotations(a, maxSignals = 12, maxStages = 8) {
       tone: p.dir === 1 ? "bull" : "bear",
       confirmedIndex: i
     });
-    for (const pt of p.points) {
-      const pb = at(pt.index);
-      out.push({ tf: a.tf, kind: "swing", date: pb.date, index: pt.index, price: pt.price, text: pt.label, detail: `${name}: ${pt.label} ${fmt3(pt.price)}`, tone: p.dir === 1 ? "bull" : "bear", confirmedIndex: p.confirmedIndex });
+    for (const pt2 of p.points) {
+      const pb = at(pt2.index);
+      out.push({ tf: a.tf, kind: "swing", date: pb.date, index: pt2.index, price: pt2.price, text: pt2.label, detail: `${name}: ${pt2.label} ${fmt3(pt2.price)}`, tone: p.dir === 1 ? "bull" : "bear", confirmedIndex: p.confirmedIndex });
     }
   }
   for (const s2 of a.signals.slice(-maxSignals)) {
@@ -3607,9 +3607,9 @@ function zonesAt(bars, ind, swings, patterns, t, p, maxZones = 8) {
       cands.push({ price: s2.price, w: LEVEL_W[lv] * recency(s2.index) * vol(s2.index), src: "Dow", kind: s2.kind });
     }
   }
-  for (const pt of patterns) {
-    if (pt.confirmedIndex > t || pt.start < from) continue;
-    cands.push({ price: neckAt(pt.neck, t), w: 2.5 * recency(pt.confirmedIndex), src: "\u0110\u01B0\u1EDDng" });
+  for (const pt2 of patterns) {
+    if (pt2.confirmedIndex > t || pt2.start < from) continue;
+    cands.push({ price: neckAt(pt2.neck, t), w: 2.5 * recency(pt2.confirmedIndex), src: "\u0110\u01B0\u1EDDng" });
   }
   if (Number.isFinite(ind.maFast[t])) cands.push({ price: ind.maFast[t], w: 1.5, src: "MA" });
   if (Number.isFinite(ind.maSlow[t])) cands.push({ price: ind.maSlow[t], w: 2.5, src: "MA" });
@@ -3973,11 +3973,11 @@ function minutesToH1(minutes) {
   const out = [];
   let key = "";
   for (const m of minutes) {
-    const day2 = m.date.slice(0, 10);
+    const day4 = m.date.slice(0, 10);
     const hh = Number(m.date.slice(11, 13));
     if (!Number.isFinite(hh)) continue;
     const slot = hh < 9 ? 9 : hh === 12 ? 11 : hh >= 15 ? 14 : hh;
-    const k = `${day2} ${String(slot).padStart(2, "0")}:00`;
+    const k = `${day4} ${String(slot).padStart(2, "0")}:00`;
     const cur = out[out.length - 1];
     if (k !== key || !cur) {
       out.push({ date: k, open: m.open, high: m.high, low: m.low, close: m.close, volume: m.volume });
@@ -5547,6 +5547,414 @@ function scoreV4Ledger(rows) {
   return { total: rows.length, closed: closed.length, hits, hitRate, verdict, prereg: EW6_PREREG };
 }
 
+// src/lib/quant-core/elliott/v5/types.ts
+var ELLIOTT_V5_VERSION = "ew-v5.0";
+
+// src/lib/quant-core/elliott/v5/structure.ts
+var day = (t) => String(t).slice(0, 10);
+var pt = (p) => ({ time: day(p.time), price: p.price });
+var isStructNode = (n) => n.kind === "motive" || n.kind === "corrective";
+function toStruct(n, degreeOf, label = "") {
+  const kids = n.kind === "motive" || n.kind === "corrective" ? n.children : [];
+  return {
+    level: n.level,
+    degree: degreeOf(n.level),
+    kind: n.kind === "orphan" ? "leg" : n.kind,
+    pattern: n.pattern,
+    label,
+    token: tokenOf(label),
+    dir: n.dir,
+    start: pt(n.start),
+    end: pt(n.end),
+    complete: n.complete,
+    children: kids.map((c, k) => toStruct(c, degreeOf, n.childLabels[k] ?? ""))
+  };
+}
+var degreeFn = (kMin) => (level) => degreeOfRung(kMin + level);
+function toWaveNode(s2) {
+  const piv = (p, type) => ({ i: -1, price: p.price, time: p.time, type, confirmed: true, ci: null });
+  const endType = s2.dir > 0 ? "H" : "L", startType = s2.dir > 0 ? "L" : "H";
+  const children = s2.children.map(toWaveNode);
+  return {
+    level: s2.level,
+    kind: s2.kind,
+    pattern: s2.pattern,
+    complete: s2.complete,
+    provisional: false,
+    dir: s2.dir,
+    start: piv(s2.start, startType),
+    end: piv(s2.end, endType),
+    children,
+    childLabels: s2.children.map((c) => c.label),
+    sig: s2.kind === "motive" ? 5 : s2.kind === "corrective" ? 3 : 1,
+    score: 0,
+    fit: null
+  };
+}
+var pointsOf = (s2) => s2.children.length ? [s2.children[0].start, ...s2.children.map((c) => c.end)] : [s2.start, s2.end];
+var lenOf = (a, b) => Math.abs(b.price - a.price);
+function positionPath(root) {
+  const out = [];
+  let cur = root;
+  while (cur && isStructNode(cur)) {
+    out.push(cur);
+    cur = cur.children[cur.children.length - 1];
+  }
+  return out;
+}
+function lastTime(root) {
+  let t = root.end.time;
+  const walk = (n) => {
+    if (n.end.time > t) t = n.end.time;
+    n.children.forEach(walk);
+  };
+  walk(root);
+  return t;
+}
+
+// src/lib/quant-core/elliott/v5/bandsV1.ts
+var BANDS_V1_HASH = "8b2e740aa543d033";
+var BANDS_V1 = {
+  "W2/W1": {
+    "kind": "W2/W1",
+    "n": 979,
+    "p10": 0.297,
+    "p25": 0.419,
+    "p50": 0.571,
+    "p75": 0.75,
+    "p90": 0.869,
+    "nTest": 933,
+    "coverage": 0.471,
+    "coverage1090": 0.763,
+    "book": 0.618,
+    "page": "tr. 41"
+  },
+  "W3/W1": {
+    "kind": "W3/W1",
+    "n": 979,
+    "p10": 1,
+    "p25": 1.379,
+    "p50": 1.742,
+    "p75": 2.591,
+    "p90": 3.479,
+    "nTest": 933,
+    "coverage": 0.494,
+    "coverage1090": 0.785,
+    "book": 1.618,
+    "page": "tr. 41"
+  },
+  "W4/W3": {
+    "kind": "W4/W3",
+    "n": 979,
+    "p10": 0.2,
+    "p25": 0.263,
+    "p50": 0.342,
+    "p75": 0.444,
+    "p90": 0.541,
+    "nTest": 933,
+    "coverage": 0.496,
+    "coverage1090": 0.794,
+    "book": 0.382,
+    "page": "tr. 42"
+  },
+  "W5/W1": {
+    "kind": "W5/W1",
+    "n": 979,
+    "p10": 0.463,
+    "p25": 0.722,
+    "p50": 1.2,
+    "p75": 2,
+    "p90": 3.209,
+    "nTest": 933,
+    "coverage": 0.488,
+    "coverage1090": 0.792,
+    "book": 1,
+    "page": "tr. 42"
+  },
+  "B/A": {
+    "kind": "B/A",
+    "n": 1948,
+    "p10": 0.288,
+    "p25": 0.391,
+    "p50": 0.541,
+    "p75": 0.712,
+    "p90": 0.817,
+    "nTest": 1809,
+    "coverage": 0.534,
+    "coverage1090": 0.789,
+    "book": 0.618,
+    "page": "tr. 42"
+  },
+  "C/A": {
+    "kind": "C/A",
+    "n": 2088,
+    "p10": 0.543,
+    "p25": 0.769,
+    "p50": 1.072,
+    "p75": 1.555,
+    "p90": 2.281,
+    "nTest": 1927,
+    "coverage": 0.519,
+    "coverage1090": 0.811,
+    "book": 1,
+    "page": "tr. 42"
+  }
+};
+
+// src/lib/quant-core/elliott/v5/bands.ts
+function empiricalBands(kind) {
+  return BANDS_V1[kind] ?? null;
+}
+
+// src/lib/quant-core/elliott/v5/rules.ts
+var TRI = /* @__PURE__ */ new Set(["TR", "RTR", "ETR", "T3"]);
+function hardInvalidation(count) {
+  const lv = invalidationOf(toWaveNode(count.structure));
+  return lv ? { price: lv.price, side: lv.side, text: lv.text } : null;
+}
+var MOTIVE_TOK = ["1", "2", "3", "4", "5"];
+var CORR_TOK = ["A", "B", "C", "D", "E"];
+function waveSpec(s2, index, running = false) {
+  const pts3 = pointsOf(s2);
+  if (!s2.children.length || index < 2 || index > pts3.length) return null;
+  const d = s2.children[0].dir, odd = index % 2 === 1;
+  const dir = odd ? d : -d, from = pts3[index - 1];
+  const L = (a, b) => lenOf(pts3[a], pts3[b]);
+  if (s2.kind === "motive") {
+    if (index > 5) return null;
+    const ref = index === 4 ? L(2, 3) : L(0, 1);
+    const kind2 = ["", "", "W2/W1", "W3/W1", "W4/W3", "W5/W1"][index];
+    return { index, token: MOTIVE_TOK[index - 1], kind: kind2, from, refLen: ref, dir, running };
+  }
+  if (s2.kind !== "corrective") return null;
+  if (s2.pattern && TRI.has(s2.pattern)) {
+    if (index > 5) return null;
+    return { index, token: CORR_TOK[index - 1], kind: null, from, refLen: L(index - 2, index - 1), dir, running };
+  }
+  if (index > 3) return null;
+  const kind = index === 3 ? "C/A" : s2.pattern === "ZZ" || s2.pattern === "DZ" || s2.pattern == null ? "B/A" : null;
+  return { index, token: CORR_TOK[index - 1], kind, from, refLen: L(0, 1), dir, running };
+}
+function nextWaveSpec(s2) {
+  const k = s2.children.length;
+  if (!k) return null;
+  const last = s2.children[k - 1];
+  return !last.complete && k >= 2 ? waveSpec(s2, k, true) : waveSpec(s2, k + 1, false);
+}
+
+// src/lib/quant-core/elliott/v5/library.ts
+var LIBRARY_MAX = 20;
+var day2 = (t) => String(t).slice(0, 10);
+var arrow2 = (d) => d > 0 ? "\u2191" : "\u2193";
+var fmt6 = (v) => Math.round(v).toLocaleString("vi-VN");
+function countTitle(s2) {
+  const name = s2.pattern ? PATTERN_NAME2[s2.pattern] : s2.kind === "motive" ? "S\xF3ng \u0111\u1EA9y" : "S\xF3ng \u0111i\u1EC1u ch\u1EC9nh";
+  return `${name} ${arrow2(s2.children[0]?.dir ?? s2.dir)} \xB7 ${DEGREE_VI[s2.degree]}`;
+}
+var engineCountId = (symbol, s2) => `${symbol}|eng|${s2.degree}|${s2.pattern ?? s2.kind}|${s2.start.time}`;
+function engineCounts(t, symbol) {
+  if (!t) return [];
+  const deg = degreeFn(t.kMin);
+  const top = t.position.filter((n) => n.level >= 1 && (n.kind === "motive" || n.kind === "corrective") && n.children.length);
+  if (!top.length) return [];
+  const root = top[0];
+  const alts = t.alternates.filter((a) => a.level === root.level && (a.node.kind === "motive" || a.node.kind === "corrective") && a.node.children.length).slice(0, 2).map((a) => a.node);
+  const nodes2 = [root, ...alts];
+  const asOf = day2(t.asOf);
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  nodes2.forEach((n, k) => {
+    const s2 = toStruct(n, deg);
+    const id = engineCountId(symbol, s2);
+    if (seen.has(id)) return;
+    seen.add(id);
+    const c = {
+      id,
+      symbol,
+      frame: "D",
+      source: "engine",
+      title: countTitle(s2),
+      rootDegree: s2.degree,
+      structure: s2,
+      createdAt: asOf,
+      keptAt: asOf,
+      status: "developing",
+      rank: k + 1,
+      pinned: false,
+      hardInvalidation: null,
+      projections: []
+    };
+    c.hardInvalidation = hardInvalidation(c);
+    out.push(c);
+  });
+  return out;
+}
+function runningRatio(s2, bars) {
+  const k = s2.children.length;
+  if (k < 2) return null;
+  const spec = waveSpec(s2, k, true);
+  if (!spec?.kind || !(spec.refLen > 0)) return null;
+  const b = empiricalBands(spec.kind);
+  if (!b) return null;
+  let ext = s2.children[k - 1].end.price;
+  for (const x of bars) if (day2(x.time) > spec.from.time) ext = spec.dir > 0 ? Math.max(ext, x.high) : Math.min(ext, x.low);
+  const ratio = lenOf(spec.from, { time: "", price: ext }) / spec.refLen;
+  return { ratio, kind: spec.kind, p90: b.p90, token: spec.token };
+}
+var FULL = (s2) => s2.kind === "motive" ? s2.children.length === 5 : s2.pattern === "TR" || s2.pattern === "RTR" || s2.pattern === "ETR" ? s2.children.length === 5 : s2.children.length >= 3;
+function countStatus(c, bars) {
+  if (c.status === "archived") return { status: "archived", reason: c.statusReason };
+  if (c.structure.complete && FULL(c.structure)) return { status: "finished", reason: "C\u1EA5u tr\xFAc \u0111\xE3 \u0111\u1EE7 s\xF3ng" };
+  const hl = c.hardInvalidation, after = lastTime(c.structure);
+  if (hl) for (const x of bars) {
+    if (day2(x.time) <= after) continue;
+    const broke = hl.side === "below" ? x.low < hl.price : x.high > hl.price;
+    if (broke) return { status: "invalidated", reason: `${day2(x.time)}: gi\xE1 ${hl.side === "below" ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} ${fmt6(hl.price)} (${hl.text})` };
+  }
+  for (const n of positionPath(c.structure)) {
+    if (!isStructNode(n)) continue;
+    const r3 = runningRatio(n, bars);
+    if (r3 && r3.ratio > r3.p90) {
+      return { status: "stretched", reason: `${DEGREE_VI[n.degree]}: s\xF3ng ${r3.token} d\xE0i ${r3.ratio.toFixed(2).replace(".", ",")}\xD7 (p90 VN ${r3.p90.toFixed(2).replace(".", ",")}\xD7, ${r3.kind})` };
+    }
+  }
+  return { status: "developing" };
+}
+function syncLibrary(prev, fresh, bars, asOf) {
+  const byId = new Map(prev.map((c) => [c.id, { ...c }]));
+  const freshIds = new Set(fresh.map((c) => c.id));
+  for (const c of byId.values()) if (c.source === "engine" && !freshIds.has(c.id)) c.rank = null;
+  for (const f of fresh) {
+    const old = byId.get(f.id);
+    byId.set(f.id, old ? {
+      ...old,
+      structure: f.structure,
+      title: f.title,
+      rank: f.rank,
+      keptAt: asOf,
+      hardInvalidation: f.hardInvalidation,
+      status: old.status === "archived" ? "archived" : "developing"
+    } : { ...f, keptAt: asOf });
+  }
+  let all = [...byId.values()].map((c) => {
+    const s2 = countStatus(c, bars);
+    return { ...c, status: s2.status, statusReason: s2.reason };
+  });
+  if (all.length > LIBRARY_MAX) {
+    const drop = all.filter((c) => !c.pinned && c.source === "engine" && c.rank == null).sort((a, b) => Number(b.status === "invalidated") - Number(a.status === "invalidated") || a.keptAt.localeCompare(b.keptAt));
+    const kill = new Set(drop.slice(0, all.length - LIBRARY_MAX).map((c) => c.id));
+    all = all.filter((c) => !kill.has(c.id));
+  }
+  const ord = (c) => (c.status === "invalidated" || c.status === "archived" ? 2 : 0) + (c.pinned ? -1 : 0);
+  return all.sort((a, b) => ord(a) - ord(b) || (a.rank ?? 99) - (b.rank ?? 99) || b.keptAt.localeCompare(a.keptAt));
+}
+var isLiveCount = (c) => c.status === "developing" || c.status === "stretched";
+function activeCount(lib) {
+  return lib.find((c) => c.pinned && isLiveCount(c)) ?? lib.find((c) => c.rank === 1 && isLiveCount(c)) ?? lib.find(isLiveCount) ?? lib.find((c) => c.rank === 1 && c.status !== "invalidated" && c.status !== "archived") ?? null;
+}
+
+// src/lib/quant-core/elliott/v5/scenarios.ts
+function scenariosForCount(count, symbol = count.symbol) {
+  const path = positionPath(count.structure);
+  const out = [];
+  for (let i = 0; i < path.length && out.length < 2; i++) {
+    const parent = i > 0 ? path[i - 1] : null;
+    const idx2 = parent ? parent.children.indexOf(path[i]) : -1;
+    const prev = parent && idx2 > 0 ? parent.children[idx2 - 1] : null;
+    const sc = scenarioFromNode(toWaveNode(path[i]), prev ? toWaveNode(prev) : null, out.length ? "secondary" : "primary", symbol);
+    if (sc && !out.some((x) => x.id === sc.id)) out.push({ ...sc, provisional: false });
+  }
+  return out;
+}
+function evaluateCountScenarios(count, bars, fromTime) {
+  return scenariosForCount(count).map((sc) => {
+    const from = fromTime ?? sc.anchors[sc.anchors.length - 1].time;
+    const lc = evaluateLifecycle(sc, bars, from);
+    return { countId: count.id, scenario: { ...sc, createdAt: from }, state: lc.state, triggerPrice: lc.triggerPrice };
+  });
+}
+function rng(seed) {
+  return () => {
+    seed = seed * 1664525 + 1013904223 >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+function scoreTwoBaselines(rows, barsBySym, opts = {}) {
+  const { seed = 20261224, k = 5, runBars = 120, from = "" } = opts;
+  const closed = rows.filter((r3) => r3.triggerPrice != null && r3.outcome);
+  let hits = 0, exp = 0, v = 0;
+  const cl = /* @__PURE__ */ new Map();
+  for (const r3 of closed) {
+    const p = randomWalkHitProb(r3.triggerPrice, r3.target1, r3.invalidation), h = r3.outcome === "hit" ? 1 : 0;
+    hits += h;
+    exp += p;
+    v += p * (1 - p);
+    const key = `${r3.symbol}|${r3.loggedAt.slice(0, 7)}`;
+    cl.set(key, (cl.get(key) ?? 0) + h - p);
+  }
+  const g = [...cl.values()], m = g.reduce((a, b) => a + b, 0) / (g.length || 1);
+  const sd = Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, g.length - 1));
+  const n = closed.length;
+  const random = {
+    n,
+    hits,
+    hitRate: n ? hits / n : null,
+    expectedRate: n ? exp / n : null,
+    z: v > 0 ? (hits - exp) / Math.sqrt(v) : null,
+    clusterT: g.length > 2 && sd > 0 ? m / (sd / Math.sqrt(g.length)) : null,
+    clusters: g.length
+  };
+  const R3 = rng(seed);
+  let ph = 0, pn = 0;
+  for (const r3 of closed) {
+    const c = barsBySym.get(r3.symbol);
+    if (!c?.length) continue;
+    const lo = Math.max(0, c.findIndex((b) => String(b.time) >= from));
+    const ft = r3.target1 / r3.triggerPrice, fi = r3.invalidation / r3.triggerPrice, d = r3.dir;
+    for (let j = 0; j < k; j++) {
+      const i0 = lo + Math.floor(R3() * Math.max(1, c.length - runBars - 1 - lo));
+      const px4 = c[i0].close, T = px4 * ft, S = px4 * fi;
+      for (let i = i0 + 1; i < Math.min(c.length, i0 + 1 + runBars); i++) {
+        const adv = d > 0 ? c[i].low : c[i].high, fav = d > 0 ? c[i].high : c[i].low;
+        if (d * (S - adv) >= 0) {
+          pn++;
+          break;
+        }
+        if (d * (fav - T) >= 0) {
+          pn++;
+          ph++;
+          break;
+        }
+      }
+    }
+  }
+  const p1 = n ? hits / n : NaN, p0 = pn ? ph / pn : NaN, pp = (hits + ph) / (n + pn || 1);
+  const placebo = {
+    realHit: n ? p1 : null,
+    placeboHit: pn ? p0 : null,
+    nPlacebo: pn,
+    z: n && pn ? (p1 - p0) / Math.sqrt(pp * (1 - pp) * (1 / n + 1 / pn)) : null
+  };
+  return { random, placebo };
+}
+
+// src/lib/quant-core/elliott/v5/map.ts
+function buildElliottMap(daily, opts) {
+  const asOf = daily.length ? String(daily[daily.length - 1].time).slice(0, 10) : "";
+  const base = { version: ELLIOTT_V5_VERSION, bandsHash: BANDS_V1_HASH, symbol: opts.symbol, asOf, counts: opts.prev ?? [], activeId: null, scenarios: [], error: null };
+  if (daily.length < 120) return { ...base, error: "Thi\u1EBFu d\u1EEF li\u1EC7u (< 120 phi\xEAn)" };
+  let tree;
+  try {
+    tree = opts.tree !== void 0 ? opts.tree : buildJointV42(daily).daily;
+  } catch (e) {
+    return { ...base, error: `Engine l\u1ED7i: ${e.message}` };
+  }
+  const counts = syncLibrary(opts.prev ?? [], engineCounts(tree, opts.symbol), daily, asOf);
+  const live = counts.filter((c) => isLiveCount(c) || c.status === "finished").filter((c) => c.rank != null || c.pinned).slice(0, 5);
+  const scenarios2 = live.flatMap((c) => evaluateCountScenarios(c, daily));
+  return { ...base, counts, activeId: activeCount(counts)?.id ?? null, scenarios: scenarios2 };
+}
+
 // src/lib/quant-core/mtf3/version.ts
 var MTF3_VERSION = "3.1.0-s6";
 
@@ -6095,7 +6503,7 @@ function elliott3(daily, a) {
   const dp = primaryOf(daily);
   const wi = a.ribbon.wIdx[t] ?? -1;
   const wp = wi >= 0 ? primaryOf(a.W.r.bars.slice(0, wi + 1)) : null;
-  const day2 = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
+  const day4 = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
   let waveEnd = null;
   if (sc && (sc.template === "wave3" || sc.template === "wave5")) {
     const isW2 = sc.template === "wave3", an = sc.anchors;
@@ -6120,14 +6528,14 @@ function elliott3(daily, a) {
     }
   }
   const confluence = waveEnd && waveEnd.inFibZone && waveEnd.inEmaBand ? "strong" : waveEnd && (waveEnd.inFibZone || waveEnd.inEmaBand) ? "partial" : "none";
-  const nested3 = day2?.template === "wave3" && week?.template === "wave3" && day2.dir === week.dir ? day2.dir : null;
-  const relation = !day2?.dir || !week?.dir ? "unclear" : day2.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
-  const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day2.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
+  const nested3 = day4?.template === "wave3" && week?.template === "wave3" && day4.dir === week.dir ? day4.dir : null;
+  const relation = !day4?.dir || !week?.dir ? "unclear" : day4.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
+  const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day4.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
   const inv = sc ? { price: r2(sc.invalidation.price), side: sc.dir > 0 ? "below" : "above", reason: sc.invalidation.text } : null;
   const pl = a.D.dow.protectedLow[t], at = R3.atr[t];
   const stopAgreement = inv && inv.side === "below" && Number.isFinite(pl) && at > 0 ? { elliott: inv.price, dow: r2(pl), gapAtr: r2((pl - inv.price) / at) } : null;
   return {
-    day: day2,
+    day: day4,
     week,
     relation,
     relationText,
@@ -6871,9 +7279,9 @@ function closedWeeks(week, lastDay) {
   const last = week[week.length - 1];
   return last && weekKey2(last.date) === weekKey2(lastDay) && (/* @__PURE__ */ new Date(`${lastDay}T00:00:00Z`)).getUTCDay() !== 5 ? week.slice(0, -1) : week;
 }
-function linkDayWeek(day2, week, weekBars) {
+function linkDayWeek(day4, week, weekBars) {
   const wk = weekBars.map((b) => weekKey2(b.date));
-  return day2.structures.map((d) => {
+  return day4.structures.map((d) => {
     const k = weekKey2(d.start);
     const w = [...week.structures].reverse().find((s2) => wk[s2.startIndex] <= k && (s2.endIndex == null || k <= wk[s2.endIndex]));
     if (!w) return { dayId: d.id, week: null, relation: "none", knownFrom: null };
@@ -8594,9 +9002,9 @@ function effortResult(bars, dir, win2) {
   for (let i = n - win2; i < n; i++) {
     const past = bars.slice(Math.max(0, i - 20), i);
     const mr = median(past.map((b) => b.high - b.low)), mv = median(past.map((b) => b.volume));
-    const rng = bars[i].high - bars[i].low, vol = bars[i].volume;
-    if (!(mr > 0) || !(mv > 0) || !(rng > 0) || !(vol > 0)) continue;
-    vals.push(Math.log(rng / mr) - Math.log(vol / mv));
+    const rng2 = bars[i].high - bars[i].low, vol = bars[i].volume;
+    if (!(mr > 0) || !(mv > 0) || !(rng2 > 0) || !(vol > 0)) continue;
+    vals.push(Math.log(rng2 / mr) - Math.log(vol / mv));
   }
   if (!vals.length) return null;
   return nz(clip(dir * vals.reduce((s2, v) => s2 + v, 0) / vals.length, -1, 1));
@@ -9195,8 +9603,8 @@ function rankPct(values, window, minPeriods) {
 }
 function isoWeekKey(date) {
   const d = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
-  const day2 = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - day2 + 3);
+  const day4 = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day4 + 3);
   const year = d.getUTCFullYear();
   const jan4 = new Date(Date.UTC(year, 0, 4));
   const week = 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + (jan4.getUTCDay() + 6) % 7) / 7);
@@ -10078,11 +10486,11 @@ function analyzeStructure(input) {
 
 // src/lib/quant-core/cycle3d/structure/compact.ts
 var fin3 = (x, k = 4) => Number.isFinite(x) ? Math.round(x * 10 ** k) / 10 ** k : null;
-var day = (s2) => s2.slice(0, 10);
+var day3 = (s2) => s2.slice(0, 10);
 function compactStructure2(r3, o = {}) {
   const n = o.weeks ?? 104;
   const cut = o.lastClosed ?? null;
-  const closed = r3.weeks.filter((w) => w.closed && (cut == null || day(w.date) <= cut));
+  const closed = r3.weeks.filter((w) => w.closed && (cut == null || day3(w.date) <= cut));
   const ages = [];
   r3.stages.forEach((s2, i) => {
     const prev = i > 0 ? r3.stages[i - 1] : null;
@@ -10092,7 +10500,7 @@ function compactStructure2(r3, o = {}) {
   const weeks = keep.map((w) => {
     const s2 = r3.stages[w.i];
     return {
-      date: day(w.date),
+      date: day3(w.date),
       stage: s2.stage,
       sub: s2.sub,
       conf: fin3(s2.confidence, 3) ?? 0,
@@ -10108,13 +10516,13 @@ function compactStructure2(r3, o = {}) {
     };
   });
   const first = keep.length ? keep[0].i : Infinity, lastI = keep.length ? keep[keep.length - 1].i : -1;
-  const dateOf = (i) => i >= 0 && i < r3.weeks.length ? day(r3.weeks[i].date) : "";
+  const dateOf = (i) => i >= 0 && i < r3.weeks.length ? day3(r3.weeks[i].date) : "";
   const zones = r3.zones.filter((z) => z.openedWeek <= lastI && z.endWeek >= first).map((z) => ({
     id: z.id,
     type: z.type,
     openedDate: dateOf(z.openedWeek),
-    startDate: day(z.startDate),
-    endDate: day(z.endDate),
+    startDate: day3(z.startDate),
+    endDate: day3(z.endDate),
     top: fin3(z.top) ?? 0,
     bottom: fin3(z.bottom) ?? 0,
     pivot: fin3(z.pivot) ?? 0,
@@ -10128,14 +10536,14 @@ function compactStructure2(r3, o = {}) {
   if (lw) {
     const s2 = r3.stages[lw.i];
     const chosen = s2.sub ? ruleOf(r3, lw.i, s2.sub) ?? [] : [];
-    latest = { date: day(lw.date), stage: s2.stage, sub: s2.sub, conf: fin3(s2.confidence, 3) ?? 0, age: ages[lw.i], checks: chosen };
+    latest = { date: day3(lw.date), stage: s2.stage, sub: s2.sub, conf: fin3(s2.confidence, 3) ?? 0, age: ages[lw.i], checks: chosen };
     const last = r3.weeks[r3.weeks.length - 1];
     if (r3.scenarios.length && last && last.i === lw.i) scenario = r3.scenarios[0];
   }
   return {
     version: STRUCTURE_VERSION,
     evidence: STRUCTURE_EVIDENCE,
-    asOf: r3.bars.length ? day(r3.bars[r3.bars.length - 1].date) : null,
+    asOf: r3.bars.length ? day3(r3.bars[r3.bars.length - 1].date) : null,
     hasIndex: r3.weeks.some((w) => Number.isFinite(w.rs)),
     weeks,
     zones,
@@ -10153,6 +10561,8 @@ function structureView(input) {
   return compactStructure2(r3, { weeks: input.weeks, lastClosed: input.lastClosed });
 }
 export {
+  BANDS_V1,
+  BANDS_V1_HASH,
   CAU_HINH_V04 as CONG0_CONFIG,
   CONG0_RULE_VERSION,
   TUYEN_BO as CONG0_TUYEN_BO,
@@ -10161,6 +10571,7 @@ export {
   CYCLE3D_CONFIG,
   CYCLE3D_RULE_VERSION,
   STRUCTURE_VERSION as CYCLE3D_STRUCTURE_VERSION,
+  ELLIOTT_V5_VERSION,
   ENGINE_VERSION,
   EP2_PREREG,
   EW6_PREREG,
@@ -10193,6 +10604,7 @@ export {
   analyzeTfSeries as analyzeStructureTfSeries,
   baseAt2 as base3At,
   baseRates,
+  buildElliottMap,
   buildObRecords,
   buildStructure3,
   buildWaveTree,
@@ -10211,26 +10623,32 @@ export {
   summaryRow as cycle3dSummaryRow,
   decisionAt as decision3At,
   elliott3,
+  empiricalBands,
   evaluateLifecycle,
   filterOfSignal,
+  lenOf,
   liveStability,
   minutesToH1,
   mtfTriggerAt as mtf3TriggerAt,
+  nextWaveSpec,
   obNearScreen,
   obOutcome,
   obProbability,
   part1FromSummary,
   part2FromLedger,
   patternStatusAt,
+  positionPath,
   priorRate,
   randomWalkHitProb,
   recentBuy,
   ribbon3,
   contextAt as ribbonContextAt,
   ribbonSeries,
+  scenariosForCount,
   scenariosFromTree,
   scoreLedger,
   scoreObp,
+  scoreTwoBaselines,
   scoreV4Ledger,
   snapshotFromDaily,
   rrNowAt as structureRrNowAt,
@@ -10240,5 +10658,6 @@ export {
   scenarioOf as v4ScenarioOf,
   verdictLabel,
   waitingForPattern,
+  waveSpec,
   wyckoffProScreen
 };

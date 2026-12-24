@@ -88,6 +88,7 @@ import { createIntradayEventLog, intradayEventsDirFromEnv } from "./strategies/i
 import { createElliottLedger } from "./elliott/scenarioLedger.js";
 import { createElliottHistory } from "./elliott/history.js";
 import { createElliottV4Ledger } from "./elliott/v4Ledger.js";
+import { createElliottV5Ledger } from "./elliott/v5Ledger.js";
 import { tradingDatesBack, KV as SCANNER_KV } from "./scanner/scannerJobs.js";
 import { marketConfig } from "./config.js";
 import { createEventRadar } from "./news/eventRadar.js";
@@ -242,6 +243,9 @@ export function getMarketRuntime() {
   // EW6: ảnh chụp cách đếm v4 hằng ngày + sổ kịch bản ew-v4 (lịch sử dài; tuần tự, tối đa 30 mã).
   const elliottV4 = createElliottV4Ledger({ store, history: elliottHistory });
   jobs.elliottV4Ledger = () => elliottV4.run();
+  // Elliott Pro v5 (FEATURE_ELLIOTT_MAP): thư viện cách đếm + sổ ew-scn-v5 / ew-proj-1. Tắt: không tạo, không job, không bảng.
+  const elliottV5 = features.elliottMap ? createElliottV5Ledger({ store, history: elliottHistory }) : null;
+  if (elliottV5) jobs.elliottV5Ledger = () => elliottV5.run();
   jobs.elliottLedger = () => elliottLedger.run();
   // Khi Supabase mở lại: nhập một lần danh mục / hình vẽ / radar cũ, ghép người dùng theo email (chạy tay qua admin).
   jobs.importSupabaseUserData = async () => {
@@ -360,7 +364,7 @@ export function getMarketRuntime() {
     hub.bookObserver = bookAggregator.observe;
     jobs.pruneBookMinutes = () => pruneBookMinutes(store, { today: new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) });
   }
-  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...(features.flowBand ? FLOW_BAND_SCHEDULE : []), ...(bookAggregator ? [{ name: "pruneBookMinutes", at: "03:40", tradingDayOnly: false }] : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
+  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...(features.flowBand ? FLOW_BAND_SCHEDULE : []), ...(bookAggregator ? [{ name: "pruneBookMinutes", at: "03:40", tradingDayOnly: false }] : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, ...(elliottV5 ? [{ name: "elliottV5Ledger", at: "16:25", tradingDayOnly: true }] : []), { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
 
   // Ghi dòng lệnh Lee–Ready theo phút vào store mỗi phút (bền vững qua khởi động lại khi MARKET_STORE=supabase).
   const tickRecorder = createTickRecorder({ hub, store });
@@ -380,7 +384,7 @@ export function getMarketRuntime() {
 
   const ledgerHealth = createLedgerHealth({ store, structure, scheduler,
     getCalendar: () => service.getOhlcv({ symbol: "VNINDEX", limit: 400 }).then((r) => (r.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => b.date)) });
-  runtime = { elliottHistory, elliottV4, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, quantAnomaly, quantRank, quantAnom2, quantRisk2, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
+  runtime = { elliottHistory, elliottV4, elliottV5, kqkd, fundWarehouse, agmPlans, eventStudy, seasonMap, cafefAnnounce, seasonX, corpEvents, dividendScreener, dqBase, fmLedger, divRunup, eliteToShadow, hlLedger, sharesEps, ledgerHealth, msGarch, preopen, providers, store, service, hub, jobs, scheduler, tickRecorder, bookAggregator, bookRecorder, cotucScanner, qmsJobs, tradingCalendar, nominalHistory, taSeries, corporateActions, cycles, top20, alpha, localBootstrap, structure, cong0, cycle3d, features, stockGroups, watchlistBaseline, watchlistFlow, sectorRadar, quantRisk, quantAnomaly, quantRank, quantAnom2, quantRisk2, matrix, topbar, auth, elliottAlerts, intradayAlerts, elliottLedger, eventRadar, eventRadarRepository, eventArchive, started: false };
   return runtime;
 }
 

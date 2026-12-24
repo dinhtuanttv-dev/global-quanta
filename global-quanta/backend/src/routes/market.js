@@ -11,6 +11,8 @@ import { getUserChartState, normalizeChartSymbol, saveUserChartState } from "../
 import { getUserWorkspace, saveUserWorkspace } from "../market/watchlists/userWorkspace.js";
 import { getUserScreenerPrefs, saveUserScreenerPrefs } from "../market/watchlists/userScreenerPrefs.js";
 import { deleteUserElliottCounts, getUserElliottCounts, normalizeCountKey, saveUserElliottCounts } from "../market/watchlists/userElliottCounts.js";
+import { getUserElliottMap, normalizeMapSymbol, saveUserElliottMap } from "../market/watchlists/userElliottMap.js";
+import { BANDS_V1, BANDS_V1_HASH } from "../market/vendor/quantCore.mjs";
 import { listUserAlerts, markEventsRead, saveUserAlerts } from "../market/watchlists/userElliottAlerts.js";
 import { mergeTaAlerts, taView } from "../market/watchlists/taAlerts.js";
 import { Router } from "express";
@@ -1120,6 +1122,42 @@ router.get("/elliott/v4/summary", handle(async (req, res) => {
 router.get("/elliott/v4/snapshots", handle(async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   res.json(await getMarketRuntime().elliottV4.snapshots(normalizeChartSymbol(req.query.symbol ?? "VNINDEX"), req.query.limit));
+}));
+
+// Elliott Pro v5 (FEATURE_ELLIOTT_MAP, docs/elliott-pro-v5): bản đồ cấu trúc sóng — MÔ TẢ · chưa kiểm định. Tắt -> 404.
+//   GET /elliott/map/bands (dải VN bands-v1) · GET /elliott/map/engine?symbol= (thư viện engine + kịch bản ew-scn-v5 của mã)
+//   GET /elliott/map/summary (sổ ew-scn-v5 + ew-proj-1, hai chuẩn) · GET/PUT /elliott/map/library?symbol= (ghim + phương án chiếu theo tài khoản, 409).
+router.get("/elliott/map/bands", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottMap")) return;
+  res.set("Cache-Control", "public, max-age=3600");
+  res.json({ hash: BANDS_V1_HASH, bands: BANDS_V1 });
+}));
+router.get("/elliott/map/engine", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottMap")) return;
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(await rt.elliottV5.engine(normalizeChartSymbol(req.query.symbol ?? "VNINDEX")));
+}));
+router.get("/elliott/map/summary", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottMap")) return;
+  res.set("Cache-Control", "public, max-age=300");
+  res.json(await rt.elliottV5.summary());
+}));
+router.get("/elliott/map/library", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottMap")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  res.json(await getUserElliottMap(rt.store, userId, normalizeMapSymbol(req.query.symbol)));
+}));
+router.put("/elliott/map/library", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottMap")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  res.json(await saveUserElliottMap(rt.store, userId, normalizeMapSymbol(req.query.symbol), req.body ?? {}));
 }));
 
 // DW10: cảnh báo Elliott khi giá chạm mốc (người dùng tự bật): GET /elliott/alerts (cảnh báo + 50 lần báo gần nhất) ·
