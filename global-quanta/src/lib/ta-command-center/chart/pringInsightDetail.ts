@@ -11,7 +11,7 @@
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
 import { EVIDENCE_VI, UNCLEAR_VI } from "./insightMap";
-import { mondayOf, ROLE_VI, type PringInsightSceneResult, type PringInsightShape } from "./pringScene";
+import { mondayOf, pringShapeWaves, ROLE_VI, WAVE_VIOLET, wavesTitleTag, type PringInsightSceneResult, type PringInsightShape, type PringWaveOpts } from "./pringScene";
 import { futureDates } from "./futureDates";
 
 /** Số nến tương lai tối đa của mức kịch bản (đang hình thành). */
@@ -44,7 +44,7 @@ export function insightToChartWeekly(p: PringInsightShape): PringInsightShape {
  * @param shape mô hình (W: đã qua insightToChartWeekly)
  * @param dataAsOf phiên cuối Gateway dùng để tính (W: thứ Hai) — mức của mô hình đã xác nhận không vượt ngày này; đỉnh tam giác tương lai tính từ đây
  */
-export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightShape, { dataAsOf = null as string | null } = {}): PringInsightSceneResult {
+export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightShape, { dataAsOf = null as string | null, waves = false, timeframe = "D" }: { dataAsOf?: string | null } & PringWaveOpts = {}): PringInsightSceneResult {
   const out: PringInsightSceneResult = { items: [], drawn: 0, dropped: 0, clipped: 0 };
   if (!bars.length) return out;
   const dates = bars.map((b) => b.date), first = dates[0], last = dates[dates.length - 1];
@@ -95,13 +95,15 @@ export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightSha
   }
 
   // 4) Điểm mô hình (halo) + nhãn ngắn tên mô hình.
-  const pts = p.points.filter((x) => x.date >= first).map((x) => ({ ...x, date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
+  // T-231 (FEATURE_PSV2_EW): nhãn sóng ghép theo ngày GỐC của điểm (trước khi kẹp vào nến).
+  const ew = waves ? pringShapeWaves(p, timeframe) : null;
+  const pts = p.points.filter((x) => x.date >= first).map((x) => ({ ...x, wave: ew?.byDate.get(x.date) ?? "", date: snap(x.date) })).sort((a, b) => a.date.localeCompare(b.date));
   if (pts.length < p.points.length) clipped = true;
   const role = p.role ? ROLE_VI[p.role] ?? p.role : null;
   // T-066 PR4: "chưa rõ hướng" thay vai trò khi hai chiều chưa phá vỡ; nhãn bằng chứng nổi trên chart (mọi mô hình vẫn hiện, không ẩn).
   const roleTxt = p.unclear ? UNCLEAR_VI : role, evTxt = p.evidence ? EVIDENCE_VI[p.evidence] : null;
-  const name = { text: `${p.label}${roleTxt ? ` · ${roleTxt}` : ""}${evTxt ? ` · ${evTxt}` : ""}`, color: c, priority: DETAIL_PRIORITY.shape };
-  if (pts.length) I.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => x.name), nodeStyle: "halo" });
+  const name = { text: `${p.label}${roleTxt ? ` · ${roleTxt}` : ""}${evTxt ? ` · ${evTxt}` : ""}${ew ? wavesTitleTag(ew.waves) : ""}`, color: c, priority: DETAIL_PRIORITY.shape };
+  if (pts.length) I.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? x.wave : x.name)), nodeStyle: "halo" });
   // T-064 PR3 (kiểm ảnh VIC 19/12): tên mô hình ở ĐẦU TRÁI, trên điểm cao nhất của mô hình (trước đây neo điểm cuối -> tràn mép phải, bị bỏ).
   const top = Math.max(...pts.map((x) => x.price), ...p.lines.flatMap((l) => [l.p0, l.p1]).filter(Number.isFinite));
   I.push({ kind: "text", t: snap(p.startDate < first ? first : p.startDate), price: Number.isFinite(top) ? top : p.levelNow ?? bars[bars.length - 1].close, dy: -22, label: name });
@@ -113,8 +115,11 @@ export function insightDetailSceneItems(bars: OhlcvBar[], shape: PringInsightSha
   if (apex != null) {
     const ys = edges.filter((e) => e.i1 !== e.i0).map((e) => e.p0 + ((e.p1 - e.p0) * (apex! - e.i0)) / (e.i1 - e.i0));
     const price = ys.length >= 2 ? ys.reduce((s, y) => s + y, 0) / ys.length : p.levelNow ?? pts[0]?.price ?? null;
-    if (price != null && Number.isFinite(price)) I.push({ kind: "ring", t: all[apex], price, color: GQ_COLORS.amber, r: 3, dashed: true, label: { text: "Đỉnh", color: GQ_COLORS.amber, priority: DETAIL_PRIORITY.t3 - 1 } });
+    if (price != null && Number.isFinite(price)) I.push({ kind: "ring", t: all[apex], price, color: GQ_COLORS.amber, r: 3, dashed: true, label: { text: ew ? "Hội tụ" : "Đỉnh", color: GQ_COLORS.amber, priority: DETAIL_PRIORITY.t3 - 1 } });
   }
+  // Elliott (mô tả): mức vô hiệu đếm sóng, hữu hạn tới nến cuối — tín hiệu / thất bại / mục tiêu vẫn theo Pring.
+  if (ew?.waves.invalidation && pts.length) I.push({ kind: "hline", t1: pts[pts.length - 1].date, t2: last, price: ew.waves.invalidation.price, color: rgba(WAVE_VIOLET, 0.8), width: 1,
+    label: { text: ew.waves.invalidation.label, color: "#c4b5fd", priority: DETAIL_PRIORITY.point - 3 } });
 
   // 6) Mức ngang — luôn HỮU HẠN (không t2: null).
   if (forming) {

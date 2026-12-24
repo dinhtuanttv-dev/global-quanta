@@ -85,6 +85,7 @@ export function insightPatternScene(
   weekly: PringInsightShape[],
   focusKey: string | null,
   asOf: { daily?: string | null; weekly?: string | null } = {},
+  { waves = false }: { waves?: boolean } = {},
 ): PringInsightSceneResult | null {
   if (timeframe !== "D" && timeframe !== "W") return null;
 
@@ -97,6 +98,6 @@ export function insightPatternScene(
   // T-063 PR2: mô phỏng đầy đủ như Bộ lọc, mức hữu hạn; khung tuần đổi MỌI trường ngày sang thứ Hai.
   const W = timeframe === "W", selected = W ? insightToChartWeekly(pick) : pick;
   const asOfDate = W ? (asOf.weekly ? mondayOf(asOf.weekly) : null) : asOf.daily ?? null;
-  const detail = insightDetailSceneItems(bars, selected, { dataAsOf: asOfDate });
+  const detail = insightDetailSceneItems(bars, selected, { dataAsOf: asOfDate, waves, timeframe });
   return { ...detail, items: [...background, ...detail.items] };
 }

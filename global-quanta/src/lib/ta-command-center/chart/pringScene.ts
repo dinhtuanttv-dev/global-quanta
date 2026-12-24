@@ -5,17 +5,44 @@
 //   - EXPERIMENTAL (kiểm định P3 chưa đạt) — nhãn ghi rõ.
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
+import { patternWaves, type PatternWaves } from "../patternWaves";
 
 export interface PringScenePattern {
   type: string; label: string; dir: "bull" | "bear"; stateLabel: string; startDate: string; endDate: string;
-  points: { name: string; date: string; price: number }[];
+  points: { name: string; date: string; price: number; i?: number }[];
   lines: { name: string; p0: number; p1: number; d0: string; d1: string }[];
   breakout: { date: string; price: number } | null; failLevel: number | null; targets: number[];
+  /** Có trong dữ liệu Gateway (Pattern Scanner v2 / Pring Insight) — dùng cho đếm sóng Elliott (T-231). */
+  family?: string; role?: string | null; timeframe?: "D" | "W";
 }
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 
-export function pringSceneItems(bars: OhlcvBar[], patterns: PringScenePattern[], { max = 2 } = {}): SceneItem[] {
+// ───────────── T-231 (FEATURE_PSV2_EW): nhãn sóng Elliott cho lớp Pring trên chart ─────────────
+/** Tuỳ chọn chung của lớp Pring: `waves` = thay Đỉnh/Đáy bằng đếm sóng khi mẫu khớp luật (tắt / không khớp: y như main). */
+export interface PringWaveOpts { waves?: boolean; timeframe?: "D" | "W" }
+export interface PringShapeWaves { waves: PatternWaves; byDate: Map<string, string> }
+
+const DAY = 86_400_000;
+/**
+ * Đếm sóng của một mô hình lớp Pring. Điểm thiếu chỉ số nến `i` (Pring Insight) -> dùng số ngày, như Smart Note (noteWaves).
+ * `byDate`: ngày điểm (đã đổi sang ngày nến của chart nếu có) -> nhãn sóng; điểm ngoài cách đếm -> "".
+ */
+export function pringShapeWaves(p: PringScenePattern, tf: "D" | "W"): PringShapeWaves | null {
+  const sorted = [...p.points].sort((a, b) => a.date.localeCompare(b.date));
+  const points = sorted.map((x) => ({ name: x.name, i: x.i ?? Math.round(Date.parse(`${x.date.slice(0, 10)}T00:00:00Z`) / DAY), date: x.date, price: x.price }));
+  const waves = patternWaves({ type: p.type, family: p.family ?? "", dir: p.dir, role: p.role ?? "", timeframe: p.timeframe ?? tf, points });
+  if (!waves) return null;
+  const byDate = new Map<string, string>();
+  sorted.forEach((x, k) => byDate.set(x.date, waves.labels[k] ?? ""));
+  return { waves, byDate };
+}
+
+/** Đuôi tiêu đề mô hình khi có đếm sóng (cùng chữ với patternFullScene). */
+export const wavesTitleTag = (w: PatternWaves) => ` · Elliott: ${w.name}${w.pending ? " (chờ E)" : ""}${w.conflict ? " ⚠" : ""}`;
+export const WAVE_VIOLET = "#a78bfa";
+
+export function pringSceneItems(bars: OhlcvBar[], patterns: PringScenePattern[], { max = 2, waves = false, timeframe = "D" }: { max?: number } & PringWaveOpts = {}): SceneItem[] {
   const items: SceneItem[] = [];
   if (!bars.length) return items;
   const dates = new Set(bars.map((b) => b.date));
@@ -27,8 +54,13 @@ export function pringSceneItems(bars: OhlcvBar[], patterns: PringScenePattern[],
       items.push({ kind: "segment", a: { t: l.d0, price: l.p0 }, b: { t: l.d1, price: l.p1 }, color: rgba(c, 0.75), width: 1.5 });
     }
     const pts = p.points.filter((x) => dates.has(x.date)).sort((a, b) => a.date.localeCompare(b.date));
-    if (pts.length >= 2) items.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: rgba(c, 0.35), width: 1, dash: [2, 3], nodeLabels: pts.map((x) => x.name),
-      label: { text: `${p.label} · ${p.stateLabel}`, color: c, priority: LABEL_PRIORITY.user } });
+    const ew = waves ? pringShapeWaves(p, timeframe) : null;
+    if (pts.length >= 2) items.push({ kind: "poly", points: pts.map((x) => ({ t: x.date, price: x.price })), color: rgba(c, 0.35), width: 1, dash: [2, 3],
+      nodeLabels: pts.map((x) => (ew ? ew.byDate.get(x.date) ?? "" : x.name)),
+      label: { text: `${p.label} · ${p.stateLabel}${ew ? wavesTitleTag(ew.waves) : ""}`, color: c, priority: LABEL_PRIORITY.user } });
+    // Elliott (mô tả): chỉ mức vô hiệu đếm sóng (nét liền tím) — tín hiệu / thất bại / mục tiêu vẫn theo Pring.
+    if (ew?.waves.invalidation && pts.length) items.push({ kind: "hline", t1: pts[pts.length - 1].date, t2: null, price: ew.waves.invalidation.price, color: rgba(WAVE_VIOLET, 0.8), width: 1,
+      label: { text: ew.waves.invalidation.label, color: "#c4b5fd", priority: LABEL_PRIORITY.other } });
     const from = p.breakout && dates.has(p.breakout.date) ? p.breakout.date : p.endDate;
     if (p.breakout && dates.has(p.breakout.date)) items.push({ kind: "vline", t: p.breakout.date, color: rgba(GQ_COLORS.amber, 0.45), dash: [2, 3], labelPrice: p.breakout.price,
       label: { text: "Phá vỡ", color: GQ_COLORS.amber, priority: LABEL_PRIORITY.other } });
