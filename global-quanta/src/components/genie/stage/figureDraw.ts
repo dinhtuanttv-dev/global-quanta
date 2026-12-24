@@ -157,3 +157,60 @@ export function drawPosedFigure(c: CanvasRenderingContext2D, p: Pose, s: FigureS
   drawFace(c, L.alpha, { tint: L.tint, t: L.t, lookX: L.lookX, lookY: L.lookY, pose: p, eyeScale: s.eyeScale, blush: s.blush });
   c.restore();
 }
+
+/** Băm giả ngẫu nhiên cố định theo chỉ số (đốm, sao đứng đúng chỗ mỗi khung, không nhấp nháy ngẫu nhiên). */
+function hash(i: number) { const r = Math.sin(i * 127.1 + 311.7) * 43758.5453; return r - Math.floor(r); }
+
+/**
+ * T-229 F4 — lớp phủ SAU lưng nhân vật: tia sáng xoay chậm (giọng C, Giảm). Cùng hệ toạ độ drawPosedFigure (gốc ở eo).
+ * Cộng sáng; cường độ = style.rays × alpha, nên chuyển giọng diễn là mờ dần, không bật tắt.
+ */
+export function drawFigureBack(c: CanvasRenderingContext2D, s: FigureStyle, L: PosedLook) {
+  const k = s.rays * L.alpha; if (k <= 0.01) return;
+  const n = 12, rot = L.t * 0.12 * s.tempo;
+  c.save(); c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < n; i++) {
+    const a = rot + (i / n) * TAU, w = 0.07 + 0.04 * hash(i), len = 1.9 + 0.5 * Math.sin(L.t * 0.7 + i);
+    const g = c.createLinearGradient(0, -0.45, Math.cos(a) * len, -0.45 + Math.sin(a) * len);
+    g.addColorStop(0, `hsla(${L.tint.hue + 8},${L.tint.grey ? 0 : 90}%,78%,${(0.16 * k).toFixed(3)})`); g.addColorStop(1, `hsla(${L.tint.hue},80%,70%,0)`);
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, -0.45);
+    c.lineTo(Math.cos(a - w) * len, -0.45 + Math.sin(a - w) * len); c.lineTo(Math.cos(a + w) * len, -0.45 + Math.sin(a + w) * len); c.closePath(); c.fill();
+  }
+  c.restore();
+}
+
+/**
+ * T-229 F4 — lớp phủ TRƯỚC nhân vật: đốm khói quanh thân (giọng A, Đi ngang), sao lấp lánh quanh đầu (giọng B, Tăng),
+ * chữ "z" bay lên khi ngủ gật (Q3). Mỗi lớp nhân với trọng số của giọng diễn, nên chuyển giọng là mờ dần.
+ */
+export function drawFigureFront(c: CanvasRenderingContext2D, p: Pose, s: FigureStyle, L: PosedLook) {
+  const tone = toneOf(L.tint);
+  c.save(); c.globalCompositeOperation = "lighter";
+  const dk = s.dots * L.alpha;
+  if (dk > 0.01) { // đốm khói trôi quanh thân và đầu (như thân kết từ khói của đường bay)
+    for (let i = 0; i < 90; i++) {
+      const h = hash(i), u = hash(i + 91), ph = (L.t * (0.18 + 0.2 * u) + h) % 1;
+      const ang = h * TAU + L.t * 0.3 * (u - 0.5), rad = 0.42 + 0.35 * u, x = Math.cos(ang) * rad * 1.05, y = -0.42 + Math.sin(ang) * rad * 0.95 - ph * 0.25;
+      c.globalAlpha = dk * 0.55 * Math.sin(Math.PI * ph); c.fillStyle = tone(4, 95, 72);
+      c.beginPath(); c.arc(x, y, 0.012 + 0.02 * u, 0, TAU); c.fill();
+    }
+  }
+  const sk = s.sparkle * L.alpha * (1 - p.sleep);
+  if (sk > 0.01) { // sao bốn cánh quanh đầu
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + L.t * 0.6, x = Math.cos(a) * 0.48, y = HEAD_Y - 0.05 + Math.sin(a) * 0.3, tw = 0.5 + 0.5 * Math.sin(L.t * 5 + i * 1.7), r = 0.03 + 0.04 * tw;
+      c.globalAlpha = sk * (0.35 + 0.65 * tw); c.fillStyle = "rgb(255,246,214)";
+      c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill();
+    }
+  }
+  c.restore();
+  if (p.sleep > 0.5) { // ba chữ "z" bay lên chéo phải đầu, vẽ bằng nét (không dùng font: cỡ chữ < 1 px sau scale dễ vẽ sai)
+    c.save(); c.strokeStyle = "rgb(236,240,255)"; c.lineJoin = c.lineCap = "round"; c.lineWidth = 0.022;
+    for (let i = 0; i < 3; i++) {
+      const ph = (L.t * 0.45 + i / 3) % 1, h = 0.05 + 0.05 * ph, x = 0.22 + ph * 0.28 + 0.04 * Math.sin(ph * 9), y = HEAD_Y - 0.12 - ph * 0.55;
+      c.globalAlpha = L.alpha * (p.sleep - 0.5) * 2 * Math.sin(Math.PI * ph);
+      c.beginPath(); c.moveTo(x - h, y - h); c.lineTo(x + h, y - h); c.lineTo(x - h, y + h); c.lineTo(x + h, y + h); c.stroke();
+    }
+    c.restore();
+  }
+}

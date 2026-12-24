@@ -13,6 +13,7 @@ import { ImprovePanel } from "./ImprovePanel";
 import { StudyPanel } from "./StudyPanel";
 import { initial, isAwake, step, type SmEvent } from "../core/stateMachine";
 import { pickQuality, smokeParams, downgrade, type Quality } from "../core/smoke";
+import { moodClass, type MoodClass } from "../core/figure";
 import { ritualOf } from "../core/rhythm";
 import { greeting, moodLine, ddmm, TAGLINE_VI } from "../core/lines";
 import type { AskAnswer, GenieState, WishesDoc } from "../core/types";
@@ -203,6 +204,12 @@ export default function GenieStage({ onClose, wishes, topbar, flight }: { onClos
   useEffect(() => { sceneRef.current?.setState(sm.state); }, [sm.state]);
   // T-229 (cờ genieFigure): thân là nhân vật của đường bay; tắt -> đám mây hạt như main.
   useEffect(() => { sceneRef.current?.setFigure(genieFigure === true); }, [genieFigure, renderer]);
+  // T-229 F4: giọng diễn theo độ rộng (Tăng / Đi ngang / Giảm, vùng trễ ±0,03 nhớ lớp trước), ngủ gật ngoài giờ, bậc máy.
+  // Chỉ nhân vật (cờ genieFigure) đọc các giá trị này; cờ tắt thì cảnh không dùng tới.
+  const breadthV = mood?.inputs?.breadth?.value ?? null, figClass = useRef<MoodClass | null>(null);
+  useEffect(() => { const m = moodClass(breadthV, figClass.current); figClass.current = m; sceneRef.current?.setMoodClass(m); }, [breadthV, renderer]);
+  useEffect(() => { sceneRef.current?.setClosed(mood?.state === "closed"); }, [mood?.state, renderer]);
+  useEffect(() => { sceneRef.current?.setQuality(quality); }, [quality, renderer]);
   // DA5: khói chữ số từ dữ liệu thật (giá đóng cửa các mã điều ước + tiền mặt Elite HL).
   useEffect(() => { sceneRef.current?.setGlyphText(digitText(wishes)); }, [wishes, renderer]);
   // DA5: âm thanh nền — chỉ chạy khi người dùng bật; tắt / đóng sân khấu -> dừng êm.
@@ -331,7 +338,7 @@ export default function GenieStage({ onClose, wishes, topbar, flight }: { onClos
   }, [lastTurn, turns, wishes]);
 
   return (
-    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="AI Thần đèn" data-testid="genie-stage" onPointerMove={onPointer} ref={flight?.attach} data-flight={flight ? "on" : undefined}>
+    <div className="genie-overlay q-ui" role="dialog" aria-modal="true" aria-label="AI Thần đèn" data-testid="genie-stage" onPointerMove={onPointer} onPointerDown={() => sceneRef.current?.wake()} onKeyDown={() => sceneRef.current?.wake()} ref={flight?.attach} data-flight={flight ? "on" : undefined}>
       <div ref={stageRef} className={`genie-stage q-glass tw-scope${liquid ? " gn-liquid" : ""}`} data-reduced={reduced} data-state={sm.state} data-tier={chatV2 ? undefined : tier ?? undefined}
         data-chat={chatV2 ? "v2" : undefined} data-compact={chatV2 && turns.length > 0 ? "true" : undefined} data-aurora={genieAurora ? "on" : undefined}>
         {genieAurora && <AuroraGem open={aurora.open} live={aurora.tv !== "off"} onToggle={() => setAurora({ open: !aurora.open })} />}

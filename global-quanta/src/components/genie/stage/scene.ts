@@ -1,11 +1,11 @@
 // Cảnh AI Thần đèn bằng Canvas 2D (T1: không thêm thư viện 3D). Đèn dầu hoả thuỷ tinh Việt Nam (Q2) + khói dữ liệu + nhân vật KHÓI (Q3):
 // hạt khói tụ vào đám mây điểm dáng bán thân, đuôi xoáy nối vào miệng thông phong. Mọi màu/tốc độ lấy từ SmokeParams (dữ liệu thật).
 import type { GenieState } from "../core/types";
-import type { SmokeParams } from "../core/smoke";
+import type { Quality, SmokeParams } from "../core/smoke";
 import { shotOf, type Shot } from "../core/director";
 import type { Ritual } from "../core/rhythm";
-import { FIGURE_STYLES, poseOf, type FigureStyle } from "../core/figure";
-import { drawPosedFigure } from "./figureDraw";
+import { FIGURE_STYLES, poseOf, sleepLevel, stepStyle, type FigureStyle, type MoodClass } from "../core/figure";
+import { drawFigureBack, drawFigureFront, drawPosedFigure } from "./figureDraw";
 
 export interface TickerItem { text: string; tone: "up" | "down" | "flat" | "info" }
 /** Một khung cho lớp hạt ngoài (DA2 WebGL): cùng hình học với cảnh 2D để thân, đèn, mặt khớp từng điểm ảnh. */
@@ -86,6 +86,10 @@ export class GenieScene {
   private camEl: HTMLElement | null = null; private camKey = "";
   /** T-229 (cờ genieFigure): thân là nhân vật của đường bay (figureDraw.ts), không phải đám mây hạt. Tắt = y như main. */
   private figureOn = false; private figStyle: FigureStyle = FIGURE_STYLES.flat;
+  // T-229 F4: giọng diễn đích (theo độ rộng), ngoài giờ, bậc máy, mức ngủ gật đã làm mượt, lần tương tác gần nhất.
+  private figTarget: MoodClass = "flat"; private closed = false; private quality: Quality = "high"; private sleepV = 0;
+  // Đồng hồ thật (không bị kẹp 0,05 s/khung như t): máy chậm < 20 khung/giây vẫn ngủ đúng 20 s. restAt = lần cuối có tương tác / đổi trạng thái.
+  private wall = 0; private restAt = 0;
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
     const c = canvas.getContext("2d");
@@ -97,9 +101,17 @@ export class GenieScene {
   /** T-229: bật nhân vật. Hạt thân trả về làm khói tự do (2D và WebGL nhận formed = 0). */
   setFigure(on: boolean) { if (on === this.figureOn) return; this.figureOn = on; this.layer?.setCount(this.layerCount()); }
   /** Có nhân vật: lớp WebGL chỉ giữ phần khói tự do (38% như khi có đám mây), không thêm cột khói sáng trùm lên đầu. */
+  /** T-229 F4: giọng diễn theo moodClass (GenieStage tính, có vùng trễ). Chuyển mượt ~1,2 s (stepStyle). */
+  setMoodClass(m: MoodClass) { this.figTarget = m; }
+  /** Ngoài giờ (mood.state === "closed"): đứng yên 20 s thì ngủ gật (Q3). */
+  setClosed(b: boolean) { this.closed = b; }
+  /** Bậc máy: trung bình bỏ tia sáng, thấp bỏ cả viền sáng (docs/than-den/15 §4). */
+  setQuality(q: Quality) { this.quality = q; }
+  /** Có tương tác (chạm, bấm, gõ): tỉnh ngủ, đếm lại 20 s. Rê chuột đã tính qua setPointer. */
+  wake() { this.restAt = this.wall; }
   private layerCount() { return this.figureOn ? Math.max(1, Math.round(this.params.count * 0.38)) : this.params.count; }
-  setState(s: GenieState) { if (s !== this.state) { this.state = s; this.stateAt = this.t; } }
-  setPointer(nx: number, ny: number) { this.pointerAt = this.t; this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
+  setState(s: GenieState) { if (s !== this.state) { this.state = s; this.stateAt = this.t; this.restAt = this.wall; } }
+  setPointer(nx: number, ny: number) { this.pointerAt = this.t; this.restAt = this.wall; this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
   setTicker(items: TickerItem[]) { this.ticker = items.slice(0, 24); }
   setOil(level: number | null) { this.oil = level == null ? 0.3 : Math.max(0.04, Math.min(1, level)); }
   setFlame(f: number) { this.flame = f; }
@@ -183,17 +195,19 @@ export class GenieScene {
   renderOnce(dt = 1 / 30) { this.update(dt); this.draw(); }
 
   private loop = (now: number) => {
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+    const raw = (now - this.last) / 1000, dt = Math.min(0.05, raw); this.last = now;
     this.frames++; if (now - this.fpsAt >= 1000) { this.fps = this.frames; this.frames = 0; this.fpsAt = now; }
-    this.update(dt); this.draw();
+    this.update(dt, Math.min(1, Math.max(0, raw))); this.draw();
     this.raf = requestAnimationFrame(this.loop);
   };
 
-  private update(dt: number) {
+  private update(dt: number, wallDt = dt) {
     const sp = this.params.speed, sw = this.params.swirl;
     this.t += dt; this.tickerOffset += dt * 18 * Math.max(0.3, sp);
     const g = this.geom(), f = this.formed(), t = this.t;
     if (this.mouthDecay) this.mouth = Math.max(0, this.mouth - dt * 5);
+    this.wall += wallDt;
+    if (this.figureOn) this.stepFigure(dt);
     const breathe = Math.sin(t * 1.6) * 0.012 + this.mouth * 0.03;
     if (this.layer?.lost) this.attachLayer(null);
     if (this.layer) return; // hạt chạy trên GPU
@@ -374,6 +388,16 @@ export class GenieScene {
    * T-229 F3: nhân vật trong khung của đám mây hạt cũ (đỉnh lửa ≈ bodyCy − 0,87·bodyScale như đỉnh đầu đám mây, eo ≈ bodyCy + 0,6·bodyScale) + đuôi khói eo → miệng thông phong.
    * Hiện ra: từ miệng đèn lên, lớn dần theo formed. F3 dùng giọng diễn Đi ngang; ba giọng theo thị trường ở F4.
    */
+  /** T-229 F4: một bước giọng diễn + mức ngủ. Ngủ lên theo dốc sleepLevel (1,5 s), tỉnh trong ~0,6 s (dụi mắt). */
+  private stepFigure(dt: number) {
+    this.figStyle = stepStyle(this.figStyle, FIGURE_STYLES[this.figTarget], dt, this.reduced);
+    // Trạng thái nghỉ: idle, hoặc granting (bảng có điều ước thì đứng ở granting sau lời chào, không về idle).
+    const rest = this.state === "idle" || this.state === "granting";
+    const idle = rest ? this.wall - this.restAt : 0;
+    const goal = sleepLevel(this.closed, idle);
+    this.sleepV = this.reduced || goal >= this.sleepV ? goal : Math.max(goal, this.sleepV - dt / 0.6);
+  }
+
   private drawFigure(g: ReturnType<GenieScene["geom"]>, f: number, hue: number, t: number) {
     if (f <= 0.02) return;
     const c = this.ctx, P = this.params, k = f * f * (3 - 2 * f), S = g.bodyScale * (0.55 + 0.45 * k);
@@ -386,12 +410,19 @@ export class GenieScene {
       c.globalAlpha = 0.18 * k * (1 - 0.5 * s) * (P.grey ? 0.5 : 1); c.drawImage(spr, px - z / 2, py - z / 2, z, z);
     }
     c.restore();
-    const pose = poseOf(this.state, this.figStyle, { t, mouth: this.mouth, point: this.pointDir, reduced: this.reduced });
+    const q = this.quality, st: FigureStyle = { ...this.figStyle, rays: q === "high" ? this.figStyle.rays : 0, rim: q === "low" ? 0 : this.figStyle.rim };
+    const pose = poseOf(this.state, st, { t, mouth: this.mouth, point: this.pointDir, sleep: this.sleepV, reduced: this.reduced });
     const ptrLive = t - this.pointerAt < 3, lookX = ptrLive ? this.pointer.x : Math.sin(t * 0.5) * 0.4 * (this.reduced ? 0 : 1);
     // Cảnh đang ở chế độ cộng sáng của hạt khói: nhân vật vẽ thường để da/mắt không bị cộng thành trắng.
     c.save(); c.globalCompositeOperation = "source-over"; c.translate(x, y - pose.hop * S * 0.09); c.rotate(pose.tilt); c.scale(S * pose.sx, S * pose.sy);
-    drawPosedFigure(c, pose, this.figStyle, { tint: { hue, grey: P.grey }, t, lookX, lookY: ptrLive ? this.pointer.y * 0.6 + pose.lookY : pose.lookY, alpha: Math.min(1, k * 1.4) });
+    const look = { tint: { hue, grey: P.grey }, t, lookX, lookY: ptrLive ? this.pointer.y * 0.6 + pose.lookY : pose.lookY, alpha: Math.min(1, k * 1.4) };
+    drawFigureBack(c, st, look); drawPosedFigure(c, pose, st, look); drawFigureFront(c, pose, st, look);
     c.restore();
+    if (st.vignette > 0.01) { // góc tối (giọng C): tối dần ra mép cảnh, giữa sáng
+      const { W, H } = this, r = Math.hypot(W, H) / 2, gr = c.createRadialGradient(x, y, r * 0.25, W / 2, H / 2, r);
+      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${(0.55 * st.vignette * k).toFixed(3)})`);
+      c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(0, 0, W, H); c.restore();
+    }
   }
 
   private drawFace(g: ReturnType<GenieScene["geom"]>, f: number, hue: number) {
