@@ -356,3 +356,29 @@
 /* T-133: sổ tay quy tắc */
 .gn-rule-edit { width: 100%; resize: vertical; font: inherit; font-size: 13px; color: var(--q-text); background: transparent; border: 1px solid var(--q-line-2); border-radius: 8px; padding: 6px 8px; }
 .gn-rule { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0 0; font-size: 12.5px; color: var(--q-text); }
+
+/* =====================================================================
+   T-222 — Đường bay Thần đèn (chỉ khi FEATURE_GENIE_FLIGHT bật: data-flight). Đèn ở lại trên bảng để bấm thu về; màn hẹp thì bảng chừa
+   một dải đáy cho đèn (đèn không che ô hỏi). --gf-* do stage/flightFx.ts đặt từng khung, hết đường bay là gỡ.
+   ===================================================================== */
+.gf-layer { position: fixed; inset: 0; z-index: 74; pointer-events: none; }
+.gf-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.genie-overlay[data-flight] { animation: none; background: rgba(5, 8, 11, calc(0.9 * var(--gf-dim, 1))); }
+.genie-overlay[data-flying] { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.genie-overlay[data-flying] .genie-stage { pointer-events: none; will-change: transform; }
+.genie-lamp[data-flight]:not([data-flight="landed"]) { z-index: 75; border-color: rgba(255, 255, 255, 0.34); }
+.genie-lamp[data-flight] svg { transform: scale(calc(1 + 0.24 * var(--gf-burst, 0))) rotate(calc(-7deg * var(--gf-burst, 0))); transform-origin: 50% 90%; }
+.genie-lamp[data-flight] .gl-flame { filter: brightness(calc(1 + 0.8 * var(--gf-lit, 0))); }
+/* Vòng sáng báo "bấm để thu về" khi bảng đang mở. */
+.genie-lamp[data-flight="open"]::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid rgba(255, 220, 150, 0.7); animation: gf-ring 2.6s ease-in-out infinite; }
+@keyframes gf-ring { 0%, 100% { opacity: 0.25; transform: scale(0.97); } 50% { opacity: 0.9; transform: scale(1.03); } }
+@media (max-width: 1099px) {
+  .genie-overlay[data-flight] .genie-stage { height: calc(100dvh - 84px); align-self: flex-start; }
+}
+@media (max-width: 767px) {
+  .genie-overlay[data-flight] { align-items: flex-start; }
+  .genie-overlay[data-flight] .genie-stage { height: calc(100dvh - 84px); border-radius: 0 0 22px 22px; }
+}
+/* Khung chat Zalo (góc phải dưới) đang gắn: đèn đứng sang trái khung để không che nhau. */
+body:has(.gn-zalo-host .zalo-chat-widget) .genie-lamp[data-flight]:not([data-flight="landed"]) { right: 420px; }
+@media (prefers-reduced-motion: reduce) { .genie-lamp[data-flight]::after { animation: none !important; } }
