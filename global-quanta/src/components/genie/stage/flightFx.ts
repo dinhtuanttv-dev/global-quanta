@@ -2,12 +2,12 @@
 // Bảng KHÔNG bị nhân bản hay chụp ảnh: hạt sáng bay tới đúng vị trí chữ, nút, thẻ của bảng, còn bảng thật hiện dần theo cánh quạt. Xong thì gỡ
 // hết canvas + style, nên hội thoại, ô hỏi và các nút không hề bị đụng tới.
 import {
-  advance, flightCount, flightGeom, landed, particleAt, poseOf, sweepMask, sweepOrder,
-  type Flight, type FlightDir, type FlightGeom, type FlightTier, type Pt, type Rect,
+  advance, cssRgb, flightCount, flightGeom, landed, particleAt, poseOf, shadesOf, sweepMask, sweepOrder,
+  type Flight, type FlightDir, type FlightGeom, type FlightTier, type Pt, type Rect, type Rgb, type Shades, type Tint,
 } from "../core/flight";
 import { FlightGl, STRIDE } from "./flightGl";
 import { drawLampGlow, drawVortex } from "./flightScene";
-import { drawFlyingGenie, panelBody, smokeKit, type Tint } from "./flightSmoke";
+import { drawFlyingGenie, panelBody, smokeKit } from "./flightSmoke";
 
 export interface FlightHost {
   lamp: () => HTMLElement | null; tint: () => Tint; tier: FlightTier;
@@ -15,8 +15,7 @@ export interface FlightHost {
   onSettled: () => void; onLanded: () => void;
 }
 
-type Rgb = [number, number, number];
-const VIOLET: Rgb = [0.62, 0.56, 1], PALE: Rgb = [0.86, 0.88, 0.95], GOLD: Rgb = [1, 0.84, 0.54];
+const PALE: Rgb = [0.86, 0.88, 0.95]; // chữ và viền bảng giữ màu thật; phần còn lại theo màu Thần đèn
 
 /** Đọc màu computed "rgb(a)"; định dạng khác hoặc gần trong suốt -> null. */
 export function parseRgb(s: string): Rgb | null {
@@ -27,18 +26,18 @@ export function parseRgb(s: string): Rgb | null {
 interface Patch { r: Rect; w: number; kind: "fill" | "edge" | "text"; rgb: Rgb }
 
 /** Bản đồ hạt của bảng thật: chữ dày nhất, rồi viền nút / thẻ, vùng cảnh thưa. Chỉ lấy phần đang thấy trên màn hình. */
-export function patchesOf(stage: HTMLElement, vw: number, vh: number): Patch[] {
+export function patchesOf(stage: HTMLElement, vw: number, vh: number, { main, light }: Shades): Patch[] {
   const out: Patch[] = [];
   const add = (b: { left: number; top: number; width: number; height: number }, kind: Patch["kind"], rgb: Rgb, k: number) => {
     const left = Math.max(0, b.left), top = Math.max(0, b.top), width = Math.min(vw, b.left + b.width) - left, height = Math.min(vh, b.top + b.height) - top;
     if (width < 2 || height < 2) return;
     out.push({ r: { left, top, width, height }, kind, rgb, w: k * (kind === "edge" ? (width + height) * 2 : width * height) });
   };
-  add(stage.getBoundingClientRect(), "edge", PALE, 1.6); add(stage.getBoundingClientRect(), "fill", VIOLET, 0.004);
+  add(stage.getBoundingClientRect(), "edge", PALE, 1.6); add(stage.getBoundingClientRect(), "fill", main, 0.004);
   const els = stage.querySelectorAll<HTMLElement>("*");
   for (let i = 0; i < els.length && i < 500; i++) {
     const el = els[i];
-    if (el.classList.contains("genie-scene")) { add(el.getBoundingClientRect(), "fill", GOLD, 0.006); add(el.getBoundingClientRect(), "fill", VIOLET, 0.014); continue; }
+    if (el.classList.contains("genie-scene")) { add(el.getBoundingClientRect(), "fill", light, 0.006); add(el.getBoundingClientRect(), "fill", main, 0.014); continue; }
     if (el.tagName === "CANVAS" || el.namespaceURI !== "http://www.w3.org/1999/xhtml") continue;
     const cs = getComputedStyle(el);
     if (parseFloat(cs.borderTopWidth) > 0 && parseRgb(cs.borderTopColor)) add(el.getBoundingClientRect(), "edge", PALE, 1);
@@ -72,7 +71,7 @@ export class FlightDirector {
   private f: Flight = { p: 0, dir: 1 };
   private overlay: HTMLElement | null = null; private panel: HTMLElement | null = null;
   private box: HTMLDivElement | null = null; private c2d: CanvasRenderingContext2D | null = null; private gl: FlightGl | null = null; private glCanvas: HTMLCanvasElement | null = null;
-  private home: { center: Pt; scale: number } | null = null; private tint: Tint = { hue: 42, grey: false };
+  private home: { center: Pt; scale: number } | null = null; private tint: Tint = { hue: 42, grey: false }; private shades = shadesOf(this.tint);
   private g: FlightGeom | null = null; private spot: Pt = { x: 0, y: 0 }; private size = 160; private rect: Rect = { left: 0, top: 0, width: 1, height: 1 };
   private data: Float32Array = new Float32Array(0);
   private raf = 0; private last = 0; private t = 0; private dpr = 1; private slow = 0; private share = 1;
@@ -95,7 +94,7 @@ export class FlightDirector {
     if (!lamp || document.hidden) { this.finish(); return; }
     if (this.raf) return; // đang bay: chỉ đổi chiều
     // Màu chốt một lần cho cả chuyến, dựng đốm khói trước khi đồng hồ chạy.
-    this.tint = this.host.tint(); smokeKit(this.tint);
+    this.tint = this.host.tint(); this.shades = shadesOf(this.tint); smokeKit(this.tint);
     this.g = null; this.mount(); this.last = performance.now(); this.slow = 0; this.share = 1;
     this.paint(); this.raf = requestAnimationFrame(this.frame);
   }
@@ -128,7 +127,7 @@ export class FlightDirector {
     this.g = flightGeom(mouth, scene, this.rect);
     this.size = Math.max(96, Math.min(210, scene.height * 0.56, vw * 0.44));
     this.spot = { x: this.g.center.x, y: Math.max(this.size * 1.42, this.g.center.y + this.size * 0.5) };
-    this.data = this.panel ? scatter(patchesOf(this.panel, vw, vh), this.g, this.gl ? flightCount("full", vw) : flightCount("lite", vw)) : new Float32Array(0);
+    this.data = this.panel ? scatter(patchesOf(this.panel, vw, vh, this.shades), this.g, this.gl ? flightCount("full", vw) : flightCount("lite", vw)) : new Float32Array(0);
     this.home = sb && sb.height > 0 ? panelBody({ left: sb.left, top: sb.top, width: sb.width, height: sb.height }) : null;
     this.gl?.setTargets(this.data);
   }
@@ -155,10 +154,10 @@ export class FlightDirector {
     }
     const lamp = this.host.lamp()?.style; lamp?.setProperty("--gf-burst", pose.burst.toFixed(3)); lamp?.setProperty("--gf-lit", pose.lamp.toFixed(3));
     const W = window.innerWidth, H = window.innerHeight;
-    if (this.gl && !this.gl.lost) this.gl.draw(g, pose.reveal, this.t, W, H, this.dpr, this.share);
+    if (this.gl && !this.gl.lost) this.gl.draw(g, pose.reveal, this.t, W, H, this.dpr, this.share, this.shades);
     if (!c) return; // không có canvas: bảng vẫn mờ / co về đèn bằng CSS
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, W, H);
-    if (this.host.tier === "full" && this.share > 0.5) drawVortex(c, g.center, g.half, pose.vortex, this.f.p, this.t);
+    if (this.host.tier === "full" && this.share > 0.5) drawVortex(c, g.center, g.half, pose.vortex, this.f.p, this.t, this.shades);
     if (!this.gl || this.gl.lost) this.dots(c, g, pose.reveal);
     drawFlyingGenie(c, g.lamp, this.spot, pose, { t: this.t, tint: this.tint, scale: this.size, lookX: this.f.dir === 1 ? -Math.sign(g.lamp.x - g.center.x) * (1 - pose.arms) : Math.sign(g.lamp.x - g.center.x) , home: this.home, detail: this.host.tier === "full" ? this.share : 0.4 });
     drawLampGlow(c, g.lamp, pose.lamp, pose.burst, this.tint.grey ? 42 : this.tint.hue, this.t);
@@ -166,11 +165,11 @@ export class FlightDirector {
 
   /** Hạt dự phòng Canvas 2D (máy yếu, không WebGL, mất ngữ cảnh GPU). */
   private dots(c: CanvasRenderingContext2D, g: FlightGeom, R: number) {
-    const D = this.data, n = Math.min(D.length / STRIDE, 260);
+    const D = this.data, n = Math.min(D.length / STRIDE, 260), main = cssRgb(this.shades.main), light = cssRgb(this.shades.light);
     c.save(); c.globalCompositeOperation = "lighter";
     for (let i = 0; i < n; i++) {
       const o = i * STRIDE, q = particleAt(g, { x: D[o], y: D[o + 1] }, D[o + 2], D[o + 3], R); if (q.a < 0.02) continue;
-      c.globalAlpha = q.a; c.fillStyle = q.u < 0.2 ? "rgb(255,214,133)" : i % 5 ? "rgb(150,140,255)" : "rgb(255,184,220)";
+      c.globalAlpha = q.a; c.fillStyle = q.u < 0.2 || i % 5 === 0 ? light : main;
       c.beginPath(); c.arc(q.x, q.y, 2.2 + 1.6 * D[o + 3], 0, Math.PI * 2); c.fill();
     }
     c.restore();

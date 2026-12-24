@@ -1,6 +1,6 @@
 // T-222 — lớp hạt WebGL của đường bay (WebGL thô ~6 KB, KHÔNG kéo three.js vào lúc mở bảng). Shader là bản sao của particleAt (core/flight.ts):
 // mọi vị trí tính trên GPU từ tiến độ R, CPU chỉ gửi vài số mỗi khung. Hạt vẽ thành vệt nét cọ theo hướng bay (ý video mẫu).
-import { FLIGHT, type FlightGeom } from "../core/flight";
+import { FLIGHT, type FlightGeom, type Shades } from "../core/flight";
 
 /** Đích của hạt: 8 số / hạt = x, y, thứ tự quét, seed, r, g, b, cỡ. */
 export const STRIDE = 8;
@@ -8,7 +8,7 @@ export const STRIDE = 8;
 const glf = (n: number) => (Number.isInteger(n) ? `${n}.0` : String(n));
 export const VERT = `
 attribute vec4 aT; attribute vec4 aC;
-uniform vec2 uRes, uL, uC, uH; uniform float uR, uDpr, uTime;
+uniform vec2 uRes, uL, uC, uH; uniform float uR, uDpr, uTime; uniform vec3 uDeep, uMain, uLight;
 varying vec4 vCol; varying vec2 vDir; varying float vLong;
 const float TAU = 6.2831853;
 vec3 at(float R) {
@@ -26,9 +26,9 @@ void main() {
   float size = clamp(w + len * 1.1, 2.0, 46.0);
   vDir = len > 0.4 ? v / len : vec2(1.0, 0.0); vLong = size / w;
   float a = smoothstep(0.0, 0.08, p.z) * (1.0 - age) * (0.55 + 0.45 * s) * (0.75 + 0.25 * sin(uTime * 7.0 + aT.w * 90.0));
-  // Vừa rời đèn: vàng ấm của lửa; vào xoáy: chàm tím; về đích: đúng màu của chỗ sắp đáp.
-  vec3 warm = vec3(1.0, 0.84, 0.52), cool = mix(vec3(0.50, 0.47, 1.0), vec3(1.0, 0.72, 0.86), step(0.8, fract(aT.w * 7.0)));
-  vCol = vec4(mix(mix(warm, cool, smoothstep(0.05, 0.4, p.z)), aC.rgb, smoothstep(0.7, 1.0, p.z)), a / sqrt(max(1.0, vLong * 0.6)));
+  // Vừa rời đèn: sắc sáng của lửa; vào xoáy: sắc chính xen sắc đậm và vài hạt sáng, cùng màu Thần đèn; về đích: đúng màu của chỗ sắp đáp.
+  float pick = fract(aT.w * 7.0); vec3 swirl = pick > 0.8 ? uLight : mix(uDeep, uMain, smoothstep(0.0, 0.5, pick));
+  vCol = vec4(mix(mix(uLight, swirl, smoothstep(0.05, 0.4, p.z)), aC.rgb, smoothstep(0.7, 1.0, p.z)), a / sqrt(max(1.0, vLong * 0.6)));
   gl_PointSize = size * uDpr;
   gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);
 }`;
@@ -62,7 +62,7 @@ export class FlightGl {
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "WebGL link");
     this.prog = prog; gl.useProgram(prog);
-    for (const k of ["uRes", "uL", "uC", "uH", "uR", "uDpr", "uTime"]) this.u[k] = gl.getUniformLocation(prog, k);
+    for (const k of ["uRes", "uL", "uC", "uH", "uR", "uDpr", "uTime", "uDeep", "uMain", "uLight"]) this.u[k] = gl.getUniformLocation(prog, k);
     this.buf = gl.createBuffer();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
     canvas.addEventListener("webglcontextlost", this.onLost);
@@ -75,12 +75,13 @@ export class FlightGl {
     ["aT", "aC"].forEach((name, i) => { const loc = gl.getAttribLocation(this.prog, name); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, STRIDE * 4, i * 16); });
   }
   /** share < 1: vẽ bớt hạt (máy tụt khung hình). Thứ tự hạt đã xáo nên bỏ đuôi là bỏ đều. */
-  draw(g: FlightGeom, R: number, t: number, W: number, H: number, dpr: number, share: number) {
+  draw(g: FlightGeom, R: number, t: number, W: number, H: number, dpr: number, share: number, shades: Shades) {
     const gl = this.gl, u = this.u; if (this.lost) return;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clear(gl.COLOR_BUFFER_BIT);
     if (!this.n || R <= 0 || R >= 1) return;
     gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uL, g.lamp.x, g.lamp.y); gl.uniform2f(u.uC, g.center.x, g.center.y); gl.uniform2f(u.uH, g.half.x, g.half.y);
     gl.uniform1f(u.uR, R); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uTime, t % 60);
+    gl.uniform3f(u.uDeep, ...shades.deep); gl.uniform3f(u.uMain, ...shades.main); gl.uniform3f(u.uLight, ...shades.light);
     gl.drawArrays(gl.POINTS, 0, Math.floor(this.n * share));
   }
   dispose() {

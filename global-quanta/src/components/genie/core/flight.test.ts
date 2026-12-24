@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, clockAngle, FLIGHT, flightCount, flightGeom, flightTier, geniePath, landed, particleAt, poseOf, sweepMask, sweepOrder, type Flight } from "./flight";
+import { advance, clockAngle, FLIGHT, flightCount, flightGeom, flightTier, geniePath, landed, particleAt, poseOf, shadesOf, sweepMask, sweepOrder, type Flight } from "./flight";
 
 const lamp = { x: 350, y: 752 }, panel = { left: 0, top: 0, width: 390, height: 716 };
 const g = flightGeom(lamp, { left: 12, top: 60, width: 366, height: 300 }, panel);
@@ -80,4 +80,20 @@ describe("T-222 đường bay: mức máy", () => {
     expect(flightTier({ deviceMemory: 6, hardwareConcurrency: 8 }, false)).toBe("full"); expect(flightTier(undefined, false)).toBe("full");
     expect(flightCount("off", 390)).toBe(0); expect(flightCount("lite", 1440)).toBeLessThan(flightCount("full", 390)); expect(flightCount("full", 390)).toBeLessThan(flightCount("full", 1440));
   });
+});
+
+describe("T-222 đường bay: màu vòng xoáy theo Thần đèn", () => {
+  const lin = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); // độ sáng WCAG
+  it("ba sắc cùng tông, đậm < chính < sáng nên vòng xoáy vẫn có chiều sâu", () => {
+    for (const hue of [12, 42, 145]) {
+      const s = shadesOf({ hue, grey: false }); expect(lum(s.deep)).toBeLessThan(lum(s.main) * 0.7); expect(lum(s.main)).toBeLessThan(lum(s.light));
+      for (const c of [s.deep, s.main, s.light]) { expect(Math.min(...c)).toBeGreaterThanOrEqual(0); expect(Math.max(...c)).toBeLessThanOrEqual(1); }
+    }
+  });
+  it("vàng: đỏ > lục > lam; đỏ cam: đỏ trội; xanh: lục trội; không còn sắc tím", () => {
+    const top = (hue: number) => Object.values(shadesOf({ hue, grey: false })).map((c: number[]) => c.indexOf(Math.max(...c)));
+    expect(top(42)).toEqual([0, 0, 0]); expect(top(12)).toEqual([0, 0, 0]); expect(top(145)).toEqual([1, 1, 1]);
+    for (const [r, g2, b] of Object.values(shadesOf({ hue: 42, grey: false }))) { expect(r).toBeGreaterThan(g2); expect(g2).toBeGreaterThan(b); }
+  });
+  it("mất dữ liệu: cả ba sắc đều xám", () => { for (const [r, g2, b] of Object.values(shadesOf({ hue: 42, grey: true }))) { expect(r).toBeCloseTo(g2); expect(g2).toBeCloseTo(b); } });
 });

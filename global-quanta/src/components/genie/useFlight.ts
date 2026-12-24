@@ -1,9 +1,8 @@
 // T-222 — điều phối đường bay cho đèn nổi (nhẹ, nằm trong gói chính; bộ vẽ ở stage/flightFx tải lười). Cờ tắt -> hook không làm gì.
 // Một nguồn sự thật: phase. Bấm / phím G / Esc / nút X / dẫn đường đều quy về launch() hoặc land(); đang bay thì chỉ đổi chiều.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flightTier } from "./core/flight";
+import { flightTier, type Tint } from "./core/flight";
 import type { FlightDirector } from "./stage/flightFx";
-import type { Tint } from "./stage/flightSmoke";
 
 export type FlightPhase = "landed" | "opening" | "open" | "closing";
 /** Phần sân khấu cần biết. Không truyền (cờ tắt) -> GenieStage chạy y như cũ. */

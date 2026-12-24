@@ -86,6 +86,20 @@ export function sweepMask(g: FlightGeom, panel: Rect, sweep: number): string | n
   return `conic-gradient(from ${((g.from * 180) / Math.PI).toFixed(1)}deg at ${x}px ${y}px, #000 ${Math.max(0, deg).toFixed(1)}deg, transparent ${Math.max(0, Math.min(360, deg + 24)).toFixed(1)}deg)`;
 }
 
+/** Màu khói trong bảng: hue của độ rộng thị trường, hoặc xám khi mất dữ liệu. Cả đường bay (Thần đèn, vòng xoáy, hạt) dùng chung một màu này. */
+export interface Tint { hue: number; grey: boolean }
+export type Rgb = [number, number, number];
+/** Sắc đậm (chiều sâu), sắc chính, sắc sáng (điểm nhấn) của cùng một màu — rgb 0..1 cho shader. */
+export interface Shades { deep: Rgb; main: Rgb; light: Rgb }
+export function shadesOf({ hue, grey }: Tint): Shades {
+  const rgb = (h: number, s: number, l: number): Rgb => {
+    const k = (n: number) => (((n + h / 30) % 12) + 12) % 12, a = (grey ? 0 : s) * Math.min(l, 1 - l), f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return [f(0), f(8), f(4)];
+  };
+  return { deep: rgb(hue - 6, 1, 0.42), main: rgb(hue, 1, 0.56), light: rgb(hue + 4, 1, 0.74) };
+}
+export const cssRgb = (c: Rgb) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
+
 /** Mức hiệu ứng. off: giảm chuyển động -> hiện / ẩn ngay như cũ. lite: ít hạt Canvas 2D, bảng chỉ mờ + co. full: hạt WebGL + quét cánh quạt. */
 export type FlightTier = "off" | "lite" | "full";
 export function flightTier(nav: { deviceMemory?: number; hardwareConcurrency?: number } | undefined, reduced: boolean): FlightTier {

@@ -1,11 +1,10 @@
 // T-222 — dáng Thần đèn khi bay, làm hoàn toàn bằng KHÓI (Canvas 2D). Dáng được tô một lần lên canvas nhỏ ẩn rồi lấy mẫu thành ~2000 đốm khói:
 // khói tuôn khỏi miệng đèn, vừa bay vừa tụ thành thân. Cuối đường bay các đốm chuyển sang đúng dáng bodyCloud, đúng cỡ, đúng chỗ của Thần đèn trong bảng
 // nên hai hình nhập làm một. Màu = màu khói trong bảng (độ rộng thị trường: vàng cân bằng, đỏ cam bên giảm, xanh bên tăng; xám khi mất dữ liệu), không phải tín hiệu mua bán.
-import { clamp01, geniePath, mix, smooth, type Pose, type Pt, type Rect } from "../core/flight";
+import { clamp01, geniePath, mix, smooth, type Pose, type Pt, type Rect, type Tint } from "../core/flight";
 import { bodyCloud, sceneGeom } from "./scene";
 
 const TAU = Math.PI * 2, N = 2000, TONES = 6;
-export interface Tint { hue: number; grey: boolean }
 /** detail 1 = đủ đốm; < 0,9 bỏ một nửa; < 0,5 còn một phần ba (máy yếu, tụt khung hình). */
 export interface GenieLook { t: number; tint: Tint; scale: number; lookX: number; home: { center: Pt; scale: number } | null; detail: number }
 

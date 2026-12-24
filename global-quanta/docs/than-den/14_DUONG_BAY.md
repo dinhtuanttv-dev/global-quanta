@@ -17,7 +17,7 @@ Công tắc `FEATURE_GENIE_FLIGHT` (Gateway) → `genieFlight`, **mặc định 
 ## 2. Cách làm
 
 - `core/flight.ts` (thuần, có test): mọi hình là hàm của tiến độ p từ 0 (trong đèn) tới 1 (bảng đã mở). Bấm giữa chừng chỉ đổi chiều, nên không nhảy khung.
-- `stage/flightGl.ts`: hạt WebGL thô, vị trí tính trên GPU, không kéo three.js. `stage/flightScene.ts`: vòng xoáy và ánh đèn. `stage/flightSmoke.ts`: Thần đèn khói (Canvas 2D).
+- `stage/flightGl.ts`: hạt WebGL thô, vị trí tính trên GPU, không kéo three.js. `stage/flightScene.ts`: vòng xoáy và ánh đèn. Vòng xoáy, hạt và Thần đèn cùng một màu: `shadesOf` cho ba sắc đậm, chính, sáng của màu khói; vòng xoáy dịu lại khi chữ trong bảng hiện. `stage/flightSmoke.ts`: Thần đèn khói (Canvas 2D).
 - `stage/flightFx.ts`: đo vị trí thật của chữ, viền nút, thẻ trong bảng rồi rải hạt lên đó; bảng thật hiện dần theo cánh quạt. Bảng không bị chụp hay nhân bản; hết đường bay gỡ sạch lớp phủ và style.
 - `useFlight.ts`: một nguồn trạng thái cho bấm, xoa, phím G, Esc, nút X, dẫn đường, hết 10 phút.
 - Thần đèn (mẫu 2, chủ dự án duyệt 24/12): khoảng 2000 đốm khói tuôn khỏi đèn, tụ thành linh khí tóc lửa, cổ áo đứng, ngọc trán; cuối đường bay các đốm chuyển về đúng dáng, cỡ, chỗ của Thần đèn trong bảng (`sceneGeom` dùng chung với `scene.ts`).

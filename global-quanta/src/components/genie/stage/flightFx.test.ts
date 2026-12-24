@@ -1,8 +1,9 @@
 // T-222: bộ chạy đường bay trong DOM (không WebGL, không canvas -> đúng nhánh dự phòng). Quan trọng nhất: xong chuyến thì bảng sạch style, không còn lớp phủ.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flightGeom, sweepOrder } from "../core/flight";
+import { cssRgb, flightGeom, shadesOf, sweepOrder } from "../core/flight";
 import { FlightDirector, parseRgb, patchesOf, scatter } from "./flightFx";
 import { STRIDE } from "./flightGl";
+import { drawVortex } from "./flightScene";
 
 let now = 0, queue: FrameRequestCallback[] = [];
 const run = (ms: number) => { for (const end = now + ms; now < end;) { now += 16; const q = queue; queue = []; q.forEach((cb) => cb(now)); } };
@@ -62,12 +63,35 @@ describe("bản đồ hạt", () => {
   });
   it("scatter: đúng số hạt, mọi đích nằm trong bảng, thứ tự quét khớp vị trí", () => {
     const s = setup(), g = flightGeom({ x: 350, y: 752 }, { left: 12, top: 60, width: 366, height: 300 }, { left: 0, top: 0, width: 390, height: 716 });
-    const data = scatter(patchesOf(s.panel, 390, 800), g, 300); expect(data.length).toBe(300 * STRIDE);
+    const data = scatter(patchesOf(s.panel, 390, 800, shadesOf({ hue: 42, grey: false })), g, 300); expect(data.length).toBe(300 * STRIDE);
     for (let i = 0; i < 300; i++) {
       const [x, y, o] = data.slice(i * STRIDE, i * STRIDE + 3);
       expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(390); expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(716);
       expect(Math.abs(o - sweepOrder(g, x, y))).toBeLessThan(1e-4);
     }
     expect(scatter([], g, 300).length).toBe(0);
+  });
+  it("hạt của cảnh khói theo màu Thần đèn, hạt chữ giữ màu chữ thật", () => {
+    const s = setup(); (s.panel.querySelector("p") as HTMLElement).style.color = "rgb(255, 0, 51)";
+    const red = shadesOf({ hue: 12, grey: false }), all = patchesOf(s.panel, 390, 800, red);
+    const fills = all.filter((p) => p.kind === "fill").map((p) => p.rgb); expect(fills.length).toBeGreaterThan(1);
+    for (const c of fills) expect([red.main, red.light]).toContainEqual(c);
+    for (const p of all.filter((q) => q.kind === "text")) expect([red.main, red.light, red.deep]).not.toContainEqual(p.rgb);
+  });
+});
+
+describe("vòng xoáy", () => {
+  const strokes = (hue: number, p: number, grey = false) => {
+    const o: Record<string, unknown> = {}, out: { color: unknown; a: number }[] = [];
+    const c = new Proxy(o, { get: (t, k: string) => (k === "stroke" ? () => out.push({ color: t.strokeStyle, a: Number(t.globalAlpha) }) : k in t ? t[k] : () => {}) }) as unknown as CanvasRenderingContext2D;
+    drawVortex(c, { x: 195, y: 206 }, { x: 195, y: 358 }, 1, p, 1, shadesOf({ hue, grey })); return out;
+  };
+  it("mọi nét chỉ dùng ba sắc của Thần đèn và có đủ cả ba", () => {
+    for (const [hue, grey] of [[42, false], [12, false], [145, false], [42, true]] as const) {
+      const s = shadesOf({ hue, grey }); expect(new Set(strokes(hue, 0.4, grey).map((q) => q.color))).toEqual(new Set([s.deep, s.main, s.light].map(cssRgb)));
+    }
+  });
+  it("dịu lại khi chữ trong bảng hiện để không lấn chữ", () => {
+    const sum = (p: number) => strokes(42, p).reduce((n, q) => n + q.a, 0); expect(sum(0.8)).toBeLessThan(sum(0.4) * 0.65);
   });
 });
