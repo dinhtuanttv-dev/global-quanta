@@ -57,7 +57,10 @@ export function computeMood({ topbar, vnCloses, now = Date.now() }, R = MOOD_RUL
   const br = topbar?.breadth, bd = br?.data;
   const breadth = bd && fin(bd.advances) && fin(bd.declines) && bd.advances + bd.declines > 0 ? bd.advances / (bd.advances + bd.declines) : null;
   const meta = br?.meta ?? null;
-  const stale = Boolean(meta && fin(meta.ageMs) && fin(meta.staleAfterMs) && meta.ageMs > meta.staleAfterMs);
+  // "closed" = số liệu cuối phiên (topbar tự gọi vậy): tuổi tăng dần cả buổi tối là bình thường, không phải mất dữ liệu.
+  // Trước 24/12 mọi khối quá staleAfterMs (5 phút) đều bị coi là cũ -> sau 15:05 khói xám tới sáng hôm sau.
+  const stale = Boolean(meta && (meta.status === "stale"
+    || (meta.status !== "closed" && fin(meta.ageMs) && fin(meta.staleAfterMs) && meta.ageMs > meta.staleAfterMs)));
   const turb = turbulenceOf(vnCloses, R), dens = densityOf(topbar?.liquidity, R);
   const live = meta?.status === "live";
   const offline = stale || (breadth == null && turb.value == null && dens.value == null);

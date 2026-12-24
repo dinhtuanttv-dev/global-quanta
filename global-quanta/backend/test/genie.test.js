@@ -123,8 +123,17 @@ test("R13c: ngoài giờ → chuyển động 50%; stale hoặc mất cả ba đ
   const live = clone(FX.topbar); live.breadth.meta.status = "live";
   assert.equal(computeMood({ topbar: live, vnCloses: [] }).motion, 1);
   const stale = clone(FX.topbar); stale.breadth.meta.ageMs = 600_000; stale.breadth.meta.staleAfterMs = 300_000;
+  stale.breadth.meta.status = "delayed";
   assert.equal(computeMood({ topbar: stale, vnCloses: [] }).state, "offline");
+  const marked = clone(FX.topbar); marked.breadth.meta.status = "stale";
+  assert.equal(computeMood({ topbar: marked, vnCloses: [] }).state, "offline");
   assert.equal(computeMood({ topbar: null, vnCloses: [] }).state, "offline");
+});
+
+test("R13c: ngoài giờ, số liệu cuối phiên đã cũ hơn staleAfterMs vẫn là closed, không xám (lỗi 24/12: tối nào cũng offline)", () => {
+  const evening = clone(FX.topbar); evening.breadth.meta.status = "closed"; evening.breadth.meta.ageMs = 3 * 3600_000; evening.breadth.meta.staleAfterMs = 300_000;
+  const m = computeMood({ topbar: evening, vnCloses: [] });
+  assert.equal(m.state, "closed"); assert.equal(m.motion, 0.5);
 });
 
 // ---------- C. Sổ WISH-r1 ----------
