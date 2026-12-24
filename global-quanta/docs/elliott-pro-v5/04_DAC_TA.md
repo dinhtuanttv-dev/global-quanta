@@ -6,7 +6,8 @@
 - **Cờ Gateway:**
   - `FEATURE_ELLIOTT_MAP`, mặc định tắt. Khi tắt, thẻ không hiện, mọi route mới trả 404, giao diện y như main.
   - Giao diện đọc cờ qua `useMarketFeatures`; không cần cờ riêng phía Vercel.
-- **Nhãn cố định:** "MÔ TẢ · chưa kiểm định" ở đầu thẻ cho tới khi PJ-r1 ĐẠT.
+- **Nhãn cố định:** "MÔ TẢ · chưa kiểm định" ở đầu thẻ cho tới khi PJ-r1 ĐẠT (bộ chiếu) hoặc SC-r1 ĐẠT (lớp kịch bản).
+- **Giữ chế độ "Elliott Pro v3 beta"** (I-4, tệp [07](07_TICH_HOP_V3.md)): cây v3 là engine thứ hai của thư viện, nguồn kịch bản cho khung trong ngày (v4 chỉ có Tuần và Ngày).
 
 ## 2. Bố cục (chuẩn QUANTA UI v2, chữ ≥ 11px, không màu vàng trang trí)
 
@@ -44,8 +45,10 @@
 │   Vạch sách: 0,618 · 1 · 1,618 × A (tr. 42)            [Đặt tay…]    │
 │ Bên trong: (Thẳng) (Xung lực) (Chéo)   Sóng con: [i][ii][iii][iv][v]  │
 │ ⚠ Từ chối: "sóng 4 chồng vùng sóng 1" (luật, tr. 11–12)               │
-│ [Thêm vào cách đếm] [Bỏ bước cuối] [Phương án mới] [Theo dõi]         │
+│ Kích hoạt khi ĐÓNG CỬA vượt: giá · trạng thái: CHỜ KÍCH HOẠT (12/60)  │
+│ [Thêm vào cách đếm] [Bỏ bước cuối] [Phương án mới] [Theo dõi 🔔]      │
 ```
+Dòng "Kích hoạt" (I-2) dùng đúng quy ước `ew-scn-1.0`: kích hoạt theo giá đóng cửa; mục tiêu và vô hiệu theo cao / thấp; chờ tối đa 60 phiên, chạy tối đa 120 phiên. Nút Theo dõi dùng lại `FollowButton` của v3 (I-5).
 **Thẻ "Tới một mức":** nhập một giá → liệt kê các cách đếm và bước nào cần mức đó (đảo ngược phép chiếu).
 **Thẻ "Hiển thị":** bật/tắt các lớp chart (mặc định tắt): nhãn theo bậc, đường chiếu đứt nét, đường vô hiệu cứng, dải chiếu.
 
@@ -85,8 +88,12 @@ interface Projection {
   steps: { wave: Token; degree: Degree; form: "straight" | "impulse" | "diagonal" | "zigzag" | "flat" | "triangle";
            end: { kind: "ratio"; of: Token; ratio: number } | { kind: "price"; price: number };
            price: number; band?: { p25: number; p75: number; n: number } }[];
-  ledger?: { loggedAt: string; outcome: "hit" | "invalid" | "both" | "open" | null };
+  // I-2: cùng vòng đời với ew-scn-1.0 (tệp 07 §4.2: bỏ bước kích hoạt thì mất lợi thế)
+  trigger: { price: number; line?: PriceLine } | null;   // null với phương án đặt tay chưa có mốc -> chỉ mô tả, không vào sổ
+  state: "waiting" | "triggered" | "target1" | "target2" | "invalidated" | "expired";
+  ledger?: { loggedAt: string; triggerPrice: number | null; outcome: "hit" | "invalid" | "both" | "open" | null };
 }
+interface WaveCount { /* … */ scenarios: EwScenario[] }   // I-1: kịch bản ew-scn-1.0 sinh từ nút cuối của cách đếm
 ```
 
 ## 5. Engine (hàm thuần, `src/lib/quant-core/elliott/v5/`)
@@ -101,6 +108,8 @@ interface Projection {
 | `projectStep(count, step)` | Tính giá kết thúc từ tỷ lệ; từ chối bước vi phạm `checkRules` | Y-5 |
 | `empiricalBands(kind)` | Đọc bảng tĩnh `bands-v1.json` (tỷ lệ → p10, p25, p50, p75, p90, n, **độ phủ kiểm ngược**, sai số điển hình) | Sinh ở EV0 từ dữ liệu < 2025, có mã băm; học < 2020, kiểm 2020–2024 như tệp 06 §3.2 |
 | `reverseProject(price, library)` | Tìm bước và tỷ lệ cần để chạm giá (thẻ "Tới một mức") | |
+| `scenariosForCount(count, tree, bars)` | I-1: gọi `scenarioFromNode` của v3 trên nút cuối mỗi bậc của cách đếm (cây v4.2 dùng chung kiểu `WaveNode`), rồi `evaluateLifecycle` | **Không viết luật mới, không đổi `ew-scn-1.0`.** Test: cùng nút cho cùng kịch bản như v3; không nhìn trước (chỉ nến sau ngày ghi) |
+| `scoreTwoBaselines(rows, bars)` | I-3: chấm sổ so với chuẩn ngẫu nhiên (`randomWalkHitProb`) **và** chuẩn giả cùng hình học (tỉ lệ MT1 / vô hiệu, cùng hướng, ngày ngẫu nhiên cùng mã, hạt giống cố định) | Như `scripts/elliott-v5-research3.ts` |
 
 ## 6. API Gateway (sau `FEATURE_ELLIOTT_MAP`)
 

@@ -7,11 +7,11 @@ Mỗi bước là 1 PR, sau cờ `FEATURE_ELLIOTT_MAP` (tắt).
 | Bước | Nội dung | Railway | Nghiệm thu |
 |---|---|---|---|
 | **EV0** | Dữ liệu tham chiếu: (a) `bands-v1.json` từ VNINDEX + cổ phiếu bậc Lõi, chỉ dữ liệu **< 2025**, có băm; (b) `citations-v1.json` từ tài liệu dd422e; (c) OCR "SongElliot" nếu D5 cho phép | Không | Băm ghi trong PR; mỗi trích dẫn khớp chuỗi; mỗi loại tỷ lệ n ≥ 30 (nếu không đủ: ghi "mẫu nhỏ" và hiện n) |
-| **EV1** | Engine v5 thuần: `syncLibrary`, `lifecycle`, `hardInvalidation`, `checkRules`, `projectStep`, `reverseProject` | Không | Test từng luật tr. 10–33; tái hiện P3: cách đếm ghim chỉ đổi khi bị vô hiệu thật; không đổi kết quả `buildV4Model` (so băm trên VNINDEX) |
+| **EV1** | Engine v5 thuần: `syncLibrary`, `lifecycle`, `hardInvalidation`, `checkRules`, `projectStep`, `reverseProject`, `scenariosForCount`, `scoreTwoBaselines` (tệp 07 I-1, I-3) | Không | Test từng luật tr. 10–33; tái hiện P3: cách đếm ghim chỉ đổi khi bị vô hiệu thật; không đổi kết quả `buildV4Model` (so băm trên VNINDEX); `scenariosForCount` cho cùng kịch bản như `scenariosFromTree` trên cùng nút; tái lập số §4.1 của tệp 07 bằng script vòng 3 |
 | **EV2** | Thẻ "Bản đồ": Thư viện + Cây cấu trúc + Sơ đồ mẫu hình (13 mẫu SVG) + đường vô hiệu cứng | Không | Cờ tắt: ảnh chụp các thẻ A–G giống main; e2e: chọn cách đếm → cây và sơ đồ đổi đúng |
 | **EV3** | Thẻ "Chiếu sóng" + "Tới một mức" + lớp chart đứt nét / dải / vô hiệu cứng (mặc định tắt) | Không | Bộ chiếu từ chối mọi phương án sai luật (test); lớp tắt khi mở; ghim theo nến khi cuộn/thu phóng |
 | **EV4** | Gateway: `library` GET/PUT, `bands`, cờ `FEATURE_ELLIOTT_MAP` | **Có** | Cờ tắt → 404; khoá 409; tối đa 20 cách đếm mỗi mã; heap Gateway không tăng quá 10 MB (đo 3 lần) |
-| **EV5** | Sổ chiếu sóng ghi tiến `ew-proj-1` (job sau 15:45) + nút "Theo dõi" nối Smart Note | **Có** | Không ghi đè `ew-v4`; mỗi phương án ghi một lần; chấm đúng quy ước (nến chạm cả hai = "cả hai cùng phiên") |
+| **EV5** | Sổ chiếu sóng ghi tiến `ew-proj-1` (job sau 15:45) + sổ kịch bản theo cách đếm `ew-scn-v5` + nút "Theo dõi" nối Smart Note | **Có** | Không ghi đè `ew-v4` hay sổ `ew-scn-1.0` của v3; mỗi phương án / kịch bản ghi một lần; vòng đời có kích hoạt theo giá đóng cửa (I-2); chấm đúng quy ước (nến chạm cả hai = vô hiệu, như v3) |
 | **EV6** | Kiểm định đặt trước **PJ-r1** khi đủ mẫu | Không | Theo §1; tệp đặt trước commit trước lần chạy |
 | **EG1** | Nhãn chuẩn **gold-2** (D7): nháp nhãn 8 mã lớn khung Tuần + VNINDEX Ngày 2008–2019; anh duyệt; băm | Không | Mỗi mã ≥ 2 xung lực hoàn chỉnh có nhãn; tách trong mẫu / ngoài mẫu theo ngày TRƯỚC khi chấm |
 | **EG2** | Kiểm định đặt trước **EW-r2** (D8): thêm tiêu chí `extension` + luân phiên họ mô hình vào điểm hướng dẫn | Không | Cổng ở §1b |
@@ -25,6 +25,7 @@ Mỗi bước là 1 PR, sau cờ `FEATURE_ELLIOTT_MAP` (tắt).
   - **Q1 — độ phủ:** điểm kết thúc thật nằm trong dải 25–75% ở **40–60%** số phương án (dải được hiệu chỉnh đúng).
   - **Q2 — so với sách:** sai số tuyệt đối trung vị (theo %) của trung vị dải nhỏ hơn của mức sách gần nhất, khoảng tin cậy 95% bootstrap không chứa 0.
   - **Q3 — vô hiệu trước:** tỷ lệ phương án bị vô hiệu cứng trước khi chạm điểm kết thúc được công bố, không có cổng (chỉ mô tả).
+  - **Q4 — hai chuẩn so sánh (tệp 07, I-3):** tỉ lệ đạt của phương án ĐÃ KÍCH HOẠT phải hơn **cả** chuẩn ngẫu nhiên **và** chuẩn giả cùng hình học, mỗi phép z ≥ 1,96. Chỉ để báo cáo, không thay Q1 / Q2.
 - **Quy tắc dừng:**
   - Trượt Q1 hoặc Q2 → giữ nhãn MÔ TẢ vĩnh viễn cho bộ chiếu, không chỉnh rồi chạy lại dưới tên PJ-r1.
   - Lần thử mới phải đặt tên mới và đặt trước lại.
@@ -39,6 +40,19 @@ Mỗi bước là 1 PR, sau cờ `FEATURE_ELLIOTT_MAP` (tắt).
   - **R3:** M7 vi phạm luật cứng = 0.
   - **R4:** 7 bộ lọc không đổi kết quả.
 - **Quy tắc dừng:** trượt → giữ ew-v4.2 làm mặc định, không chỉnh rồi chạy lại dưới tên EW-r2.
+
+## 1c. Kiểm định đặt trước SC-r1 (nháp): lớp kịch bản trên cây v4.2
+
+- **Câu hỏi:** kịch bản `ew-scn-1.0` sinh trên cây v4.2 (I-1) có đạt MT1 trước vô hiệu nhiều hơn cả hai chuẩn so sánh không?
+- **Vì sao cần:** kiểm ngược vòng 3 (tệp 07 §4.1) cho z = 3,79 so với chuẩn ngẫu nhiên nhưng chỉ z = 1,10 so với chuẩn giả, và giai đoạn 2016–2019 yếu. Chưa đủ để bỏ nhãn.
+- **Dữ liệu:** chỉ sổ ghi tiến `ew-scn-v5`, kịch bản ghi **sau** ngày commit tệp đặt trước. Toàn bộ universe Siêu Quét + VNINDEX.
+- **Điều kiện chạy:** ≥ 300 kịch bản đã kích hoạt và đã đóng, từ ≥ 30 mã.
+- **Cổng:**
+  - **S1:** z ≥ 1,96 so với chuẩn ngẫu nhiên.
+  - **S2:** z ≥ 1,96 so với chuẩn giả cùng hình học (5 điểm giả mỗi kịch bản, hạt giống ghi trong tệp đặt trước).
+  - **S3:** t cụm theo mã × tháng ≥ 1,96.
+- **Không thuộc phép thử:** lọc theo mẫu, huy hiệu đồng thuận v3 × v4.2 (tệp 07 §4.3), đổi thời hạn 60 / 120 phiên.
+- **Quy tắc dừng:** trượt → lớp kịch bản v5 giữ nhãn MÔ TẢ; chế độ v3 beta giữ nguyên làm nguồn kịch bản có sổ; không chỉnh rồi chạy lại dưới tên SC-r1.
 
 ## 2. Rủi ro và cách giảm
 

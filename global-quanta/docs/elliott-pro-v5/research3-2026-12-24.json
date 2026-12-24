@@ -1,0 +1,807 @@
+{
+ "measuredAt": "2026-12-24",
+ "cutoff": "2025-01-01",
+ "start": "2016-01-01",
+ "step": 5,
+ "symbols": 31,
+ "errors": {},
+ "A_v3": {
+  "all": {
+   "logged": 11895,
+   "triggered": 5231,
+   "n": 5097,
+   "hitRate": 0.6992,
+   "expectedRate": 0.6673,
+   "z": 5.38,
+   "clusterT": 5.13,
+   "clusters": 239
+  },
+  "dev2016_2019": {
+   "logged": 4174,
+   "triggered": 1829,
+   "n": 1799,
+   "hitRate": 0.6909,
+   "expectedRate": 0.6685,
+   "z": 2.24,
+   "clusterT": 2.17,
+   "clusters": 86
+  },
+  "y2020_2024": {
+   "logged": 7721,
+   "triggered": 3402,
+   "n": 3298,
+   "hitRate": 0.7038,
+   "expectedRate": 0.6667,
+   "z": 5.04,
+   "clusterT": 4.77,
+   "clusters": 153
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 1982,
+    "triggered": 1079,
+    "n": 1037,
+    "hitRate": 0.5516,
+    "expectedRate": 0.5426,
+    "z": 0.65,
+    "clusterT": 0.65,
+    "clusters": 238
+   },
+   "wave5": {
+    "logged": 72,
+    "triggered": 41,
+    "n": 41,
+    "hitRate": 0.9268,
+    "expectedRate": 0.6776,
+    "z": 3.67,
+    "clusterT": 5.06,
+    "clusters": 35
+   },
+   "waveC": {
+    "logged": 3206,
+    "triggered": 1194,
+    "n": 1178,
+    "hitRate": 0.68,
+    "expectedRate": 0.6606,
+    "z": 1.54,
+    "clusterT": 1.53,
+    "clusters": 235
+   },
+   "triangleThrust": {
+    "logged": 1039,
+    "triggered": 614,
+    "n": 602,
+    "hitRate": 0.6528,
+    "expectedRate": 0.6119,
+    "z": 2.38,
+    "clusterT": 2.33,
+    "clusters": 212
+   },
+   "afterImpulse": {
+    "logged": 777,
+    "triggered": 390,
+    "n": 378,
+    "hitRate": 0.8333,
+    "expectedRate": 0.7783,
+    "z": 2.71,
+    "clusterT": 2.86,
+    "clusters": 188
+   },
+   "afterCorrection": {
+    "logged": 4819,
+    "triggered": 1913,
+    "n": 1861,
+    "hitRate": 0.7765,
+    "expectedRate": 0.7363,
+    "z": 4.23,
+    "clusterT": 4.56,
+    "clusters": 239
+   }
+  },
+  "placebo": {
+   "realHit": 0.6992,
+   "placeboHit": 0.6865,
+   "n": 5097,
+   "nPlacebo": 25022,
+   "z": 1.79
+  }
+ },
+ "B_v42": {
+  "all": {
+   "logged": 18802,
+   "triggered": 2142,
+   "n": 1864,
+   "hitRate": 0.5236,
+   "expectedRate": 0.4852,
+   "z": 3.79,
+   "clusterT": 2.91,
+   "clusters": 231
+  },
+  "dev2016_2019": {
+   "logged": 6596,
+   "triggered": 743,
+   "n": 660,
+   "hitRate": 0.497,
+   "expectedRate": 0.4771,
+   "z": 1.18,
+   "clusterT": 0.91,
+   "clusters": 84
+  },
+  "y2020_2024": {
+   "logged": 12206,
+   "triggered": 1399,
+   "n": 1204,
+   "hitRate": 0.5382,
+   "expectedRate": 0.4897,
+   "z": 3.83,
+   "clusterT": 2.93,
+   "clusters": 147
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 4576,
+    "triggered": 568,
+    "n": 464,
+    "hitRate": 0.4871,
+    "expectedRate": 0.4515,
+    "z": 1.68,
+    "clusterT": 1.61,
+    "clusters": 180
+   },
+   "wave5": {
+    "logged": 2355,
+    "triggered": 301,
+    "n": 293,
+    "hitRate": 0.5051,
+    "expectedRate": 0.4833,
+    "z": 0.82,
+    "clusterT": 0.85,
+    "clusters": 147
+   },
+   "waveC": {
+    "logged": 1969,
+    "triggered": 192,
+    "n": 186,
+    "hitRate": 0.5806,
+    "expectedRate": 0.5024,
+    "z": 2.36,
+    "clusterT": 1.94,
+    "clusters": 112
+   },
+   "triangleThrust": {
+    "logged": 1141,
+    "triggered": 528,
+    "n": 415,
+    "hitRate": 0.3325,
+    "expectedRate": 0.2989,
+    "z": 1.66,
+    "clusterT": 1.09,
+    "clusters": 153
+   },
+   "afterImpulse": {
+    "logged": 4723,
+    "triggered": 289,
+    "n": 279,
+    "hitRate": 0.7276,
+    "expectedRate": 0.7251,
+    "z": 0.1,
+    "clusterT": 0.1,
+    "clusters": 160
+   },
+   "afterCorrection": {
+    "logged": 4038,
+    "triggered": 264,
+    "n": 227,
+    "hitRate": 0.674,
+    "expectedRate": 0.5886,
+    "z": 3.05,
+    "clusterT": 2.9,
+    "clusters": 127
+   }
+  },
+  "placebo": {
+   "realHit": 0.5236,
+   "placeboHit": 0.5096,
+   "n": 1864,
+   "nPlacebo": 8538,
+   "z": 1.1
+  }
+ },
+ "B_v42_confirmedAnchors": {
+  "all": {
+   "logged": 1693,
+   "triggered": 398,
+   "n": 333,
+   "hitRate": 0.5435,
+   "expectedRate": 0.5068,
+   "z": 1.46,
+   "clusterT": 1.46,
+   "clusters": 165
+  },
+  "dev2016_2019": {
+   "logged": 587,
+   "triggered": 136,
+   "n": 114,
+   "hitRate": 0.5526,
+   "expectedRate": 0.5013,
+   "z": 1.19,
+   "clusterT": 1.38,
+   "clusters": 59
+  },
+  "y2020_2024": {
+   "logged": 1106,
+   "triggered": 262,
+   "n": 219,
+   "hitRate": 0.5388,
+   "expectedRate": 0.5097,
+   "z": 0.94,
+   "clusterT": 0.88,
+   "clusters": 106
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 1028,
+    "triggered": 343,
+    "n": 294,
+    "hitRate": 0.5578,
+    "expectedRate": 0.5143,
+    "z": 1.6,
+    "clusterT": 1.68,
+    "clusters": 154
+   },
+   "wave5": {
+    "logged": 33,
+    "triggered": 3,
+    "n": 3,
+    "hitRate": 0.3333,
+    "expectedRate": 0.4136,
+    "z": -0.28,
+    "clusterT": -0.23,
+    "clusters": 3
+   },
+   "waveC": {
+    "logged": 113,
+    "triggered": 6,
+    "n": 6,
+    "hitRate": 0.3333,
+    "expectedRate": 0.5413,
+    "z": -1.17,
+    "clusterT": -1.58,
+    "clusters": 6
+   },
+   "triangleThrust": {
+    "logged": 47,
+    "triggered": 29,
+    "n": 16,
+    "hitRate": 0.375,
+    "expectedRate": 0.2397,
+    "z": 1.44,
+    "clusterT": 1.21,
+    "clusters": 14
+   },
+   "afterImpulse": {
+    "logged": 208,
+    "triggered": 4,
+    "n": 3,
+    "hitRate": 0.6667,
+    "expectedRate": 0.7231,
+    "z": -0.22,
+    "clusterT": -0.21,
+    "clusters": 3
+   },
+   "afterCorrection": {
+    "logged": 264,
+    "triggered": 13,
+    "n": 11,
+    "hitRate": 0.5455,
+    "expectedRate": 0.642,
+    "z": -0.72,
+    "clusterT": -0.56,
+    "clusters": 10
+   }
+  },
+  "placebo": {
+   "realHit": 0.5435,
+   "placeboHit": 0.5518,
+   "n": 333,
+   "nPlacebo": 1524,
+   "z": -0.28
+  }
+ },
+ "AB_agree": {
+  "all": {
+   "logged": 11586,
+   "triggered": 5095,
+   "n": 4963,
+   "hitRate": 0.698,
+   "expectedRate": 0.6666,
+   "z": 5.21,
+   "clusterT": 5.05,
+   "clusters": 239
+  },
+  "dev2016_2019": {
+   "logged": 4021,
+   "triggered": 1759,
+   "n": 1729,
+   "hitRate": 0.6871,
+   "expectedRate": 0.6662,
+   "z": 2.05,
+   "clusterT": 2.02,
+   "clusters": 86
+  },
+  "y2020_2024": {
+   "logged": 7565,
+   "triggered": 3336,
+   "n": 3234,
+   "hitRate": 0.7038,
+   "expectedRate": 0.6669,
+   "z": 4.96,
+   "clusterT": 4.77,
+   "clusters": 153
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 1923,
+    "triggered": 1050,
+    "n": 1009,
+    "hitRate": 0.5471,
+    "expectedRate": 0.5433,
+    "z": 0.27,
+    "clusterT": 0.27,
+    "clusters": 237
+   },
+   "wave5": {
+    "logged": 68,
+    "triggered": 40,
+    "n": 40,
+    "hitRate": 0.925,
+    "expectedRate": 0.6787,
+    "z": 3.6,
+    "clusterT": 4.47,
+    "clusters": 35
+   },
+   "waveC": {
+    "logged": 3110,
+    "triggered": 1156,
+    "n": 1141,
+    "hitRate": 0.6792,
+    "expectedRate": 0.6597,
+    "z": 1.53,
+    "clusterT": 1.53,
+    "clusters": 235
+   },
+   "triangleThrust": {
+    "logged": 1012,
+    "triggered": 600,
+    "n": 588,
+    "hitRate": 0.6497,
+    "expectedRate": 0.6095,
+    "z": 2.31,
+    "clusterT": 2.24,
+    "clusters": 211
+   },
+   "afterImpulse": {
+    "logged": 766,
+    "triggered": 381,
+    "n": 369,
+    "hitRate": 0.8401,
+    "expectedRate": 0.7781,
+    "z": 3.02,
+    "clusterT": 3.27,
+    "clusters": 185
+   },
+   "afterCorrection": {
+    "logged": 4707,
+    "triggered": 1868,
+    "n": 1816,
+    "hitRate": 0.7753,
+    "expectedRate": 0.7351,
+    "z": 4.17,
+    "clusterT": 4.47,
+    "clusters": 239
+   }
+  },
+  "placebo": {
+   "realHit": 0.698,
+   "placeboHit": 0.691,
+   "n": 4963,
+   "nPlacebo": 24338,
+   "z": 0.97
+  }
+ },
+ "A_disagree": {
+  "all": {
+   "logged": 309,
+   "triggered": 136,
+   "n": 134,
+   "hitRate": 0.7463,
+   "expectedRate": 0.6935,
+   "z": 1.51,
+   "clusterT": 1.2,
+   "clusters": 58
+  },
+  "dev2016_2019": {
+   "logged": 153,
+   "triggered": 70,
+   "n": 70,
+   "hitRate": 0.7857,
+   "expectedRate": 0.7267,
+   "z": 1.25,
+   "clusterT": 0.91,
+   "clusters": 32
+  },
+  "y2020_2024": {
+   "logged": 156,
+   "triggered": 66,
+   "n": 64,
+   "hitRate": 0.7031,
+   "expectedRate": 0.6571,
+   "z": 0.89,
+   "clusterT": 0.76,
+   "clusters": 26
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 59,
+    "triggered": 29,
+    "n": 28,
+    "hitRate": 0.7143,
+    "expectedRate": 0.517,
+    "z": 2.35,
+    "clusterT": 2.22,
+    "clusters": 25
+   },
+   "wave5": {
+    "logged": 4,
+    "triggered": 1,
+    "n": 1,
+    "hitRate": 1,
+    "expectedRate": 0.631,
+    "z": 0.76,
+    "clusterT": null,
+    "clusters": 1
+   },
+   "waveC": {
+    "logged": 96,
+    "triggered": 38,
+    "n": 37,
+    "hitRate": 0.7027,
+    "expectedRate": 0.6881,
+    "z": 0.22,
+    "clusterT": 0.2,
+    "clusters": 27
+   },
+   "triangleThrust": {
+    "logged": 27,
+    "triggered": 14,
+    "n": 14,
+    "hitRate": 0.7857,
+    "expectedRate": 0.7151,
+    "z": 0.68,
+    "clusterT": 1.06,
+    "clusters": 13
+   },
+   "afterImpulse": {
+    "logged": 11,
+    "triggered": 9,
+    "n": 9,
+    "hitRate": 0.5556,
+    "expectedRate": 0.7836,
+    "z": -1.71,
+    "clusterT": -1.36,
+    "clusters": 9
+   },
+   "afterCorrection": {
+    "logged": 112,
+    "triggered": 45,
+    "n": 45,
+    "hitRate": 0.8222,
+    "expectedRate": 0.7843,
+    "z": 0.67,
+    "clusterT": 0.77,
+    "clusters": 31
+   }
+  },
+  "placebo": {
+   "realHit": 0.7463,
+   "placeboHit": 0.7152,
+   "n": 134,
+   "nPlacebo": 660,
+   "z": 0.73
+  }
+ },
+ "A_agreePrimaryB": {
+  "all": {
+   "logged": 6111,
+   "triggered": 2561,
+   "n": 2489,
+   "hitRate": 0.7135,
+   "expectedRate": 0.6781,
+   "z": 4.18,
+   "clusterT": 4.12,
+   "clusters": 239
+  },
+  "dev2016_2019": {
+   "logged": 2070,
+   "triggered": 839,
+   "n": 822,
+   "hitRate": 0.6946,
+   "expectedRate": 0.672,
+   "z": 1.52,
+   "clusterT": 1.53,
+   "clusters": 86
+  },
+  "y2020_2024": {
+   "logged": 4041,
+   "triggered": 1722,
+   "n": 1667,
+   "hitRate": 0.7229,
+   "expectedRate": 0.6811,
+   "z": 4.04,
+   "clusterT": 3.96,
+   "clusters": 153
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 923,
+    "triggered": 494,
+    "n": 472,
+    "hitRate": 0.5742,
+    "expectedRate": 0.5579,
+    "z": 0.78,
+    "clusterT": 0.77,
+    "clusters": 205
+   },
+   "wave5": {
+    "logged": 23,
+    "triggered": 17,
+    "n": 17,
+    "hitRate": 0.9412,
+    "expectedRate": 0.6984,
+    "z": 2.29,
+    "clusterT": 4.02,
+    "clusters": 15
+   },
+   "waveC": {
+    "logged": 1508,
+    "triggered": 533,
+    "n": 528,
+    "hitRate": 0.6951,
+    "expectedRate": 0.6759,
+    "z": 1.02,
+    "clusterT": 0.93,
+    "clusters": 214
+   },
+   "triangleThrust": {
+    "logged": 482,
+    "triggered": 256,
+    "n": 251,
+    "hitRate": 0.6454,
+    "expectedRate": 0.5913,
+    "z": 2.02,
+    "clusterT": 2,
+    "clusters": 146
+   },
+   "afterImpulse": {
+    "logged": 517,
+    "triggered": 245,
+    "n": 237,
+    "hitRate": 0.8354,
+    "expectedRate": 0.7774,
+    "z": 2.27,
+    "clusterT": 2.44,
+    "clusters": 144
+   },
+   "afterCorrection": {
+    "logged": 2658,
+    "triggered": 1016,
+    "n": 984,
+    "hitRate": 0.7744,
+    "expectedRate": 0.7347,
+    "z": 3.01,
+    "clusterT": 3.24,
+    "clusters": 234
+   }
+  },
+  "placebo": {
+   "realHit": 0.7135,
+   "placeboHit": 0.6858,
+   "n": 2489,
+   "nPlacebo": 12251,
+   "z": 2.73
+  }
+ },
+ "A_againstPrimaryB": {
+  "all": {
+   "logged": 5784,
+   "triggered": 2670,
+   "n": 2608,
+   "hitRate": 0.6856,
+   "expectedRate": 0.6571,
+   "z": 3.44,
+   "clusterT": 2.87,
+   "clusters": 239
+  },
+  "dev2016_2019": {
+   "logged": 2104,
+   "triggered": 990,
+   "n": 977,
+   "hitRate": 0.6878,
+   "expectedRate": 0.6656,
+   "z": 1.64,
+   "clusterT": 1.27,
+   "clusters": 86
+  },
+  "y2020_2024": {
+   "logged": 3680,
+   "triggered": 1680,
+   "n": 1631,
+   "hitRate": 0.6842,
+   "expectedRate": 0.6519,
+   "z": 3.08,
+   "clusterT": 2.69,
+   "clusters": 153
+  },
+  "byTemplate": {
+   "wave3": {
+    "logged": 1059,
+    "triggered": 585,
+    "n": 565,
+    "hitRate": 0.5327,
+    "expectedRate": 0.5298,
+    "z": 0.16,
+    "clusterT": 0.15,
+    "clusters": 215
+   },
+   "wave5": {
+    "logged": 49,
+    "triggered": 24,
+    "n": 24,
+    "hitRate": 0.9167,
+    "expectedRate": 0.6628,
+    "z": 2.87,
+    "clusterT": 3.45,
+    "clusters": 20
+   },
+   "waveC": {
+    "logged": 1698,
+    "triggered": 661,
+    "n": 650,
+    "hitRate": 0.6677,
+    "expectedRate": 0.6481,
+    "z": 1.15,
+    "clusterT": 1.15,
+    "clusters": 219
+   },
+   "triangleThrust": {
+    "logged": 557,
+    "triggered": 358,
+    "n": 351,
+    "hitRate": 0.6581,
+    "expectedRate": 0.6267,
+    "z": 1.41,
+    "clusterT": 1.33,
+    "clusters": 182
+   },
+   "afterImpulse": {
+    "logged": 260,
+    "triggered": 145,
+    "n": 141,
+    "hitRate": 0.8298,
+    "expectedRate": 0.7798,
+    "z": 1.5,
+    "clusterT": 1.63,
+    "clusters": 103
+   },
+   "afterCorrection": {
+    "logged": 2161,
+    "triggered": 897,
+    "n": 877,
+    "hitRate": 0.7788,
+    "expectedRate": 0.738,
+    "z": 2.97,
+    "clusterT": 3.12,
+    "clusters": 231
+   }
+  },
+  "placebo": {
+   "realHit": 0.6856,
+   "placeboHit": 0.6988,
+   "n": 2608,
+   "nPlacebo": 12814,
+   "z": -1.33
+  }
+ },
+ "A_immediate_noTrigger": {
+  "all": {
+   "logged": 9559,
+   "triggered": 9559,
+   "n": 9559,
+   "hitRate": 0.3417,
+   "expectedRate": 0.3291,
+   "z": 2.93,
+   "clusterT": 2.67,
+   "clusters": 239
+  },
+  "dev2016_2019": {
+   "logged": 3410,
+   "triggered": 3410,
+   "n": 3410,
+   "hitRate": 0.3378,
+   "expectedRate": 0.3253,
+   "z": 1.74,
+   "clusterT": 1.59,
+   "clusters": 86
+  },
+  "y2020_2024": {
+   "logged": 6149,
+   "triggered": 6149,
+   "n": 6149,
+   "hitRate": 0.3438,
+   "expectedRate": 0.3312,
+   "z": 2.36,
+   "clusterT": 2.14,
+   "clusters": 153
+  },
+  "placebo": {
+   "realHit": 0.3417,
+   "placeboHit": 0.3426,
+   "n": 9559,
+   "nPlacebo": 46815,
+   "z": -0.18
+  }
+ },
+ "B_immediate_noTrigger": {
+  "all": {
+   "logged": 11305,
+   "triggered": 11305,
+   "n": 11305,
+   "hitRate": 0.0889,
+   "expectedRate": 0.0874,
+   "z": 0.58,
+   "clusterT": 0.5,
+   "clusters": 239
+  },
+  "dev2016_2019": {
+   "logged": 3913,
+   "triggered": 3913,
+   "n": 3913,
+   "hitRate": 0.0905,
+   "expectedRate": 0.0885,
+   "z": 0.47,
+   "clusterT": 0.41,
+   "clusters": 86
+  },
+  "y2020_2024": {
+   "logged": 7392,
+   "triggered": 7392,
+   "n": 7392,
+   "hitRate": 0.0881,
+   "expectedRate": 0.0869,
+   "z": 0.38,
+   "clusterT": 0.33,
+   "clusters": 153
+  },
+  "placebo": {
+   "realHit": 0.0889,
+   "placeboHit": 0.0909,
+   "n": 11305,
+   "nPlacebo": 54387,
+   "z": -0.68
+  }
+ },
+ "stability": {
+  "A": {
+   "steps": 11679,
+   "coverage": 0.861,
+   "flipsPer100Steps": 35.88,
+   "msPerBuild": 1.7
+  },
+  "B": {
+   "steps": 11679,
+   "coverage": 0.989,
+   "flipsPer100Steps": 16.91,
+   "msPerBuild": 17.2
+  }
+ }
+}

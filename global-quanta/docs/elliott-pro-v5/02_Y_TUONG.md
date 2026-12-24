@@ -35,7 +35,18 @@ Bảng dưới gộp ảnh mẫu với tài liệu dự án và những gì dự
 | Y-13 | **Mẫu hình giá trong sóng**: cờ, đáy đôi, vai đầu vai… từ bộ lọc có sẵn, ghi vị trí sóng | Ảnh mẫu "Chart Patterns and Elliott Waves" | Chỉ hiển thị |
 | Y-9 | **Sổ chiếu sóng ghi tiến**: mỗi phương án chiếu được lưu (cả của engine lẫn người dùng) và chấm khi giá chạm mục tiêu hoặc vô hiệu. Kết quả nuôi kiểm định đặt trước PJ-r1. | Engine chỉ sinh **1** dự báo riêng biệt trong 2 năm (P3), quá ít để kiểm định; cần thêm phương án thay thế và phương án người dùng | Kiểm định PJ-r1 ở [05_LO_TRINH.md](05_LO_TRINH.md) |
 
+### Ý tưởng từ rà soát Elliott Pro v3 beta (vòng 3, tệp [07](07_TICH_HOP_V3.md))
+
+| # | Ý tưởng | Vì sao | Kiểm chứng |
+|---|---|---|---|
+| Y-14 | **Lớp kịch bản có kích hoạt cho mỗi cách đếm** (I-1, I-2): mang vòng đời `ew-scn-1.0` của v3 (chờ kích hoạt theo giá đóng cửa → MT1 / vô hiệu / hết hạn) sang cây v4.2 và bộ chiếu sóng | v4 và bản nháp v5 chưa có điểm kích hoạt; bỏ bước này thì lợi thế mất | **Có bằng chứng một phần**: trên cây v4.2, z = 3,79 so với chuẩn ngẫu nhiên; không kích hoạt thì z = 0,58. So với chuẩn giả chưa đạt (z = 1,10) → kiểm định SC-r1 |
+| Y-15 | **Hai chuẩn so sánh bắt buộc** (I-3): ngẫu nhiên + giả cùng hình học | Chuẩn ngẫu nhiên một mình làm lợi thế v3 trông lớn hơn (z 5,38 so với 1,79) | Tệp 07 §4.1 |
+| Y-16 | **Hai engine bổ sung nhau** (I-4): v4.2 cho bản đồ (lật 16,9 / 100 bước, phủ 98,9%); v3 cho kịch bản nhanh và khung trong ngày (1,7 ms, nhiều kịch bản kích hoạt hơn) | Không bên nào thay được bên kia | Tệp 07 §4.4 |
+
 ## 3. Không làm (và lý do)
+
+- **Không đưa "đồng thuận v3 × v4.2" thành tín hiệu**: phần hơn chuẩn ngẫu nhiên chỉ chênh 0,7 điểm % (z ≈ 0,5), và phép tách đặt ra sau khi đã xem dữ liệu (tệp 07 §4.3).
+- **Không lọc mẫu kịch bản theo kết quả kiểm ngược** (ví dụ chỉ giữ "xu hướng mới sau điều chỉnh"): đó là khớp dữ liệu.
 
 - **Không có nút "kế hoạch giao dịch"** với hộp vào lệnh / cắt lỗ / chốt lời như ảnh 5. Dự án không đưa khuyến nghị giao dịch; dùng "Theo dõi" (cảnh báo Smart Note) đã có.
 - **Không gọi AI để tự đếm hay chiếu sóng.** Engine là nguồn duy nhất; AI (Hội đồng) để sau, cờ tắt (D6).
