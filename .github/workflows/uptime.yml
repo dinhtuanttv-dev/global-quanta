@@ -1,6 +1,6 @@
 # Giám sát ngoài (21/11/2026, RESILIENCE_PLAN_HOBBY.md A2). Miễn phí cho repo công khai.
 # - Mỗi 15 phút: Gateway /health (nhẹ, không đụng DB).
-# - Mỗi giờ: thêm trang dinhtuan-ck (CDN) và 1 route QMS có cache CDN 6 giờ (gần như không chạy hàm).
+# - Mỗi giờ: thêm trang dinhtuan-ck (CDN) và 1 route cũ của Project A chạy trên Gateway (có bộ đệm).
 # Lỗi (sau 3 lần thử, cách nhau 60 giây) -> mở 1 issue nhãn "uptime" (GitHub gửi email cho chủ repo); hồi phục -> tự đóng.
 # Lưu ý: GitHub tắt lịch chạy của repo công khai sau 60 ngày không có commit; khi đó bật lại ở tab Actions.
 name: uptime
@@ -26,7 +26,6 @@ jobs:
     env:
       GATEWAY: https://gateway-production-1da0.up.railway.app
       SITE: https://dinhtuan-ck.vercel.app
-      QMS: https://tuan-quant-scanner-psi.vercel.app
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       FULL: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '7 * * * *' }}
@@ -59,7 +58,7 @@ jobs:
           probe "Gateway (Railway)" "$GATEWAY/health" || true
           if [ "$FULL" = "true" ]; then
             probe "Trang dinhtuan-ck (Vercel)" "$SITE/" || true
-            probe "QMS (Vercel)" "$QMS/api/global/housing" || true
+            probe "Route Project A cũ (Gateway)" "$GATEWAY/api/global/housing" || true
             brain || true
           fi
           if [ -s failures.md ]; then echo "down=true" >> "$GITHUB_OUTPUT"; else echo "down=false" >> "$GITHUB_OUTPUT"; fi

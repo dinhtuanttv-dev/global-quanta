@@ -1,8 +1,8 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/** Project A (API cổ tức, Elite 10, Siêu Quét cũ…) — mặc định cho bản BUILD khi dự án deploy chưa khai báo VITE_API_BASE_URL. */
-const DEFAULT_API_BASE_URL = 'https://tuan-quant-scanner-psi.vercel.app';
+/** Market Gateway (các route Cổ tức, Siêu Quét… trước đây của Project A, đã gỡ 24/12/2026) — mặc định cho bản BUILD khi chưa khai báo VITE_API_BASE_URL. */
+const DEFAULT_API_BASE_URL = 'https://gateway-production-1da0.up.railway.app';
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');

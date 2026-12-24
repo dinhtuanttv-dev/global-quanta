@@ -25,7 +25,7 @@ const FROM_D = "2021-10-01", FROM_H1 = "2023-01-03";
 const TO = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 const p = createSsiFcV2Provider();
 if (!p.isConfigured()) { console.error("Thiếu SSI_CONSUMER_ID / SSI_CONSUMER_SECRET"); process.exit(1); }
-const ca = createCorporateActions({ base: (process.env.LEGACY_MARKET_API_BASE || "https://tuan-quant-scanner-psi.vercel.app").replace(/\/+$/, "") });
+const ca = createCorporateActions({ base: (process.env.LEGACY_MARKET_API_BASE || "https://gateway-production-1da0.up.railway.app").replace(/\/+$/, "") });
 for (const sub of ["d", "h1"]) fs.mkdirSync(path.join(outDir, sub), { recursive: true });
 
 async function dailyAdjusted(sym) {

@@ -11,7 +11,7 @@ const BEFORE = arg("before"), AFTER = arg("after");
 const TABS = (arg("tabs", "tong-quan,ket-noi-the-gioi,phan-tich-nganh,phan-tich-ky-thuat,phan-tich-vi-mo,phan-tich-co-ban,quyet-dinh")).split(",");
 const OUT = arg("out", path.join(process.cwd(), "ui-audit-out"));
 const WAIT = Number(arg("wait", "9000"));
-const GATEWAY = /gateway-production-1da0\.up\.railway\.app|tuan-quant-scanner-psi\.vercel\.app/;
+const GATEWAY = /gateway-production-1da0\.up\.railway\.app/;
 function loadPlaywright() {
   for (const p of [arg("playwright"), "playwright", path.join(__dirname, "..", "backend", "node_modules", "playwright")].filter(Boolean)) { try { return require(p); } catch { /* thử đường khác */ } }
   throw new Error("Không tìm thấy playwright (cài ở backend/ hoặc truyền --playwright <đường dẫn>).");

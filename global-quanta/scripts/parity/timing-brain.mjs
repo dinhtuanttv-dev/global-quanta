@@ -5,7 +5,7 @@
 //   3) ngày công bố KQKD theo Timeline ↔ nghiên cứu sự kiện (Project A) cho các mã truyền vào (--es MSH,VCP).
 // Không ghi dữ liệu, không cần khoá. Chạy: node scripts/parity/timing-brain.mjs [--es MSH,VCP] [--json]
 const GW = process.env.GW_URL ?? "https://gateway-production-1da0.up.railway.app";
-const PA = process.env.PA_URL ?? "https://tuan-quant-scanner-psi.vercel.app";
+const PA = process.env.PA_URL ?? "https://gateway-production-1da0.up.railway.app";
 const args = process.argv.slice(2);
 const esTickers = (args[args.indexOf("--es") + 1] && args.includes("--es") ? args[args.indexOf("--es") + 1] : "").split(",").filter(Boolean);
 const asJson = args.includes("--json");
