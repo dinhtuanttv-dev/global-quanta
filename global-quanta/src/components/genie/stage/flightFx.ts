@@ -7,12 +7,14 @@ import {
 } from "../core/flight";
 import { FlightGl, STRIDE } from "./flightGl";
 import { drawLampGlow, drawVortex } from "./flightScene";
-import { drawFlyingGenie, panelBody, smokeKit } from "./flightSmoke";
+import { drawFlyingGenie, figureHome, landOf, panelBody, smokeKit } from "./flightSmoke";
 
 export interface FlightHost {
   lamp: () => HTMLElement | null; tint: () => Tint; tier: FlightTier;
   /** Bảng đã mở hẳn / Thần đèn và bảng đã nằm trong đèn. */
   onSettled: () => void; onLanded: () => void;
+  /** T-229 F5: bảng đang vẽ nhân vật (cờ genieFigure) -> hạ cánh vào nhân vật và báo mức hạ cánh 0..1 mỗi khung. */
+  figure?: () => boolean; land?: (k: number) => void;
 }
 
 const PALE: Rgb = [0.86, 0.88, 0.95]; // chữ và viền bảng giữ màu thật; phần còn lại theo màu Thần đèn
@@ -71,7 +73,7 @@ export class FlightDirector {
   private f: Flight = { p: 0, dir: 1 };
   private overlay: HTMLElement | null = null; private panel: HTMLElement | null = null;
   private box: HTMLDivElement | null = null; private c2d: CanvasRenderingContext2D | null = null; private gl: FlightGl | null = null; private glCanvas: HTMLCanvasElement | null = null;
-  private home: { center: Pt; scale: number } | null = null; private tint: Tint = { hue: 42, grey: false }; private shades = shadesOf(this.tint);
+  private home: { center: Pt; scale: number } | null = null; private figHome: { waist: Pt; scale: number } | null = null; private tint: Tint = { hue: 42, grey: false }; private shades = shadesOf(this.tint);
   private g: FlightGeom | null = null; private spot: Pt = { x: 0, y: 0 }; private size = 160; private rect: Rect = { left: 0, top: 0, width: 1, height: 1 };
   private data: Float32Array = new Float32Array(0);
   private raf = 0; private last = 0; private t = 0; private dpr = 1; private slow = 0; private share = 1;
@@ -129,6 +131,7 @@ export class FlightDirector {
     this.spot = { x: this.g.center.x, y: Math.max(this.size * 1.42, this.g.center.y + this.size * 0.5) };
     this.data = this.panel ? scatter(patchesOf(this.panel, vw, vh, this.shades), this.g, this.gl ? flightCount("full", vw) : flightCount("lite", vw)) : new Float32Array(0);
     this.home = sb && sb.height > 0 ? panelBody({ left: sb.left, top: sb.top, width: sb.width, height: sb.height }) : null;
+    this.figHome = sb && sb.height > 0 ? figureHome({ left: sb.left, top: sb.top, width: sb.width, height: sb.height }) : null;
     this.gl?.setTargets(this.data);
   }
 
@@ -145,6 +148,8 @@ export class FlightDirector {
   private paint() {
     if (!this.g) this.measure();
     const g = this.g, pose = poseOf(this.f.p), c = this.c2d; if (!g) return;
+    const fig = this.host.figure?.() ? this.figHome : null; // F5: báo mức hạ cánh cả khi không có canvas (bảng vẫn hiện nhân vật đúng nhịp)
+    if (fig) this.host.land?.(landOf(pose));
     if (this.overlay && this.panel) {
       const o = this.overlay.style, s = this.panel.style;
       o.visibility = ""; o.setProperty("--gf-dim", pose.dim.toFixed(3)); this.overlay.dataset.flying = "true";
@@ -159,7 +164,7 @@ export class FlightDirector {
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, W, H);
     if (this.host.tier === "full" && this.share > 0.5) drawVortex(c, g.center, g.half, pose.vortex, this.f.p, this.t, this.shades);
     if (!this.gl || this.gl.lost) this.dots(c, g, pose.reveal);
-    drawFlyingGenie(c, g.lamp, this.spot, pose, { t: this.t, tint: this.tint, scale: this.size, lookX: this.f.dir === 1 ? -Math.sign(g.lamp.x - g.center.x) * (1 - pose.arms) : Math.sign(g.lamp.x - g.center.x) , home: this.home, detail: this.host.tier === "full" ? this.share : 0.4 });
+    drawFlyingGenie(c, g.lamp, this.spot, pose, { t: this.t, tint: this.tint, scale: this.size, lookX: this.f.dir === 1 ? -Math.sign(g.lamp.x - g.center.x) * (1 - pose.arms) : Math.sign(g.lamp.x - g.center.x) , home: this.home, figure: fig, detail: this.host.tier === "full" ? this.share : 0.4 });
     drawLampGlow(c, g.lamp, pose.lamp, pose.burst, this.tint.grey ? 42 : this.tint.hue, this.t);
   }
 

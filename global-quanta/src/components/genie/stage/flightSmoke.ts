@@ -7,13 +7,24 @@ import { drawFace, paintFigure } from "./figureDraw"; // T-229 F2: bản vẽ d�
 
 const TAU = Math.PI * 2, N = 2000, TONES = 6;
 /** detail 1 = đủ đốm; < 0,9 bỏ một nửa; < 0,5 còn một phần ba (máy yếu, tụt khung hình). */
-export interface GenieLook { t: number; tint: Tint; scale: number; lookX: number; home: { center: Pt; scale: number } | null; detail: number }
+export interface GenieLook {
+  t: number; tint: Tint; scale: number; lookX: number; home: { center: Pt; scale: number } | null; detail: number;
+  /** T-229 F5 (cờ genieFigure): đích hạ cánh là nhân vật trong bảng (eo + cỡ), thay cho đám mây bodyCloud. */
+  figure?: { waist: Pt; scale: number } | null;
+}
 
 /** Chỗ và cỡ của Thần đèn trong bảng, theo đúng hình học của cảnh khói. */
 export function panelBody(scene: Rect): { center: Pt; scale: number } {
   const g = sceneGeom(scene.width, scene.height);
   return { center: { x: scene.left + g.cx, y: scene.top + g.bodyCy }, scale: g.bodyScale };
 }
+/** T-229 F5: eo và cỡ của nhân vật trong bảng đã thành hình (đúng công thức GenieScene.drawFigure khi formed = 1). */
+export function figureHome(scene: Rect): { waist: Pt; scale: number } {
+  const g = sceneGeom(scene.width, scene.height);
+  return { waist: { x: scene.left + g.cx, y: scene.top + g.bodyCy + 0.52 * g.bodyScale }, scale: g.bodyScale };
+}
+/** Mức hạ cánh 0..1 của một khung (cùng công thức drawFlyingGenie): bảng dùng để hiện nhân vật đúng nhịp. */
+export const landOf = (pose: Pose) => smooth(0.3, 1, pose.tailFrom);
 const rand = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 
@@ -59,9 +70,13 @@ export function smokeKit(tint: Tint): Kit | null {
 export function drawFlyingGenie(c: CanvasRenderingContext2D, from: Pt, hover: Pt, pose: Pose, L: GenieLook) {
   if (pose.genie <= 0.01) return;
   const K = smokeKit(L.tint); if (!K) return;
-  const t = L.t, S = L.scale * pose.size, land = L.home ? smooth(0.3, 1, pose.tailFrom) : 0, step = L.detail < 0.5 ? 3 : L.detail < 0.9 ? 2 : 1;
-  const w = geniePath(from, hover, pose.travel), back = geniePath(from, hover, Math.max(0, pose.travel - 0.03)), wy = w.y + Math.sin(t * 1.7) * S * 0.03 * pose.travel;
-  const tilt = Math.max(-0.5, Math.min(0.5, (w.x - back.x) * 0.02)) * (1 - pose.arms), ct = Math.cos(tilt), st = Math.sin(tilt), big = S / 170;
+  const fig = L.figure ?? null, t = L.t, land = L.home || fig ? landOf(pose) : 0, step = L.detail < 0.5 ? 3 : L.detail < 0.9 ? 2 : 1;
+  const w0 = geniePath(from, hover, pose.travel), back = geniePath(from, hover, Math.max(0, pose.travel - 0.03)), S0 = L.scale * pose.size, wy0 = w0.y + Math.sin(t * 1.7) * S0 * 0.03 * pose.travel;
+  // F5: có nhân vật trong bảng -> cả khung (chỗ, cỡ, nghiêng) trôi về đúng eo + cỡ của nhân vật, tay mở ra như dáng trong bảng; thân khói mờ dần
+  // để bảng hiện nhân vật cùng chỗ (GenieScene.setFlightReveal). Không có -> như cũ: đốm tụ vào bodyCloud.
+  const w = fig ? { x: mix(w0.x, fig.waist.x, land), y: w0.y } : w0, wy = fig ? mix(wy0, fig.waist.y, land) : wy0, S = fig ? mix(S0, fig.scale, land) : S0;
+  const arms = fig ? pose.arms * (1 - land) : pose.arms, fade = fig ? 1 - land : 1;
+  const tilt = Math.max(-0.5, Math.min(0.5, (w0.x - back.x) * 0.02)) * (1 - arms) * (fig ? 1 - land : 1), ct = Math.cos(tilt), st = Math.sin(tilt), big = S / 170;
   const formed = smooth(0.5, 0.95, pose.travel);
   c.save();
 
@@ -79,7 +94,7 @@ export function drawFlyingGenie(c: CanvasRenderingContext2D, from: Pt, hover: Pt
   if (formed > 0.02 && land < 1) {
     c.save(); c.translate(w.x, wy); c.rotate(tilt); c.scale(S, S); c.imageSmoothingQuality = "high";
     const a = 0.72 * pose.genie * formed * (1 - smooth(0, 0.4, land));
-    c.globalAlpha = a * (1 - smooth(0, 0.4, pose.arms)); c.drawImage(K.blurOpen, BOX.x, BOX.y, BOX.w, BOX.h); c.globalAlpha = a * smooth(0.6, 1, pose.arms); c.drawImage(K.blurFold, BOX.x, BOX.y, BOX.w, BOX.h); c.restore();
+    c.globalAlpha = a * (1 - smooth(0, 0.4, arms)); c.drawImage(K.blurOpen, BOX.x, BOX.y, BOX.w, BOX.h); c.globalAlpha = a * smooth(0.6, 1, arms); c.drawImage(K.blurFold, BOX.x, BOX.y, BOX.w, BOX.h); c.restore();
   }
 
   // Đốm khói: đi sau đầu một chút, lượn quanh đường bay rồi tụ vào đúng chỗ; dang tay → khoanh tay → dáng trong bảng.
@@ -88,12 +103,12 @@ export function drawFlyingGenie(c: CanvasRenderingContext2D, from: Pt, hover: Pt
     const A = K.open[i], B = K.fold[i]; if (!A || !B) continue;
     const r1 = rand(i, 1), r2 = rand(i, 2), r3 = rand(i, 3), a = r2 * TAU, lag = 0.55 * clamp01((A.y + 1.4) / 1.5) + 0.45 * r1, u = clamp01(pose.travel * 1.6 - lag * 0.4); if (u <= 0) continue;
     const f = smooth(0.1, 0.85, u), rise = clamp01((-A.y - 0.95) / 0.4), jx = (Math.sin(t * 0.8 + a) * 0.012 + Math.sin(t * 6 + A.y * 9) * 0.03 * rise), jy = Math.cos(t * 0.9 + a) * 0.012;
-    const lx = mix(A.x, B.x, pose.arms) + jx, ly = mix(A.y, B.y, pose.arms) + jy;
+    const lx = mix(A.x, B.x, arms) + jx, ly = mix(A.y, B.y, arms) + jy;
     let x = w.x + (lx * ct - ly * st) * S, y = wy + (lx * st + ly * ct) * S;
     if (f < 1) { const p = geniePath(from, hover, pose.travel * mix(0.35, 1, u)), q = (1 - f) * (8 + S * 0.4) * (0.3 + r3) * smooth(0, 0.3, u), b = a + u * 5 + t * 1.6; x = mix(p.x, x, f) + Math.cos(b) * q; y = mix(p.y, y, f) + Math.sin(b) * q * 0.7; }
     let z = zBase * (0.7 + 0.6 * r3) * (1 + 1.4 * (1 - f)), al = mix(0.3, 0.62, f);
-    if (land > 0 && home) { const h = cloud[i % cloud.length], e = smooth(0, 1, clamp01(land * 1.5 - r1 * 0.5)); x = mix(x, home.center.x + h.x * home.scale, e); y = mix(y, home.center.y + h.y * home.scale, e); z = mix(z, 5.5, e); al = mix(al, 0.34, e); }
-    c.globalAlpha = pose.genie * smooth(0, 0.12, u) * al * (0.9 + 0.1 * Math.sin(t * 5 + a * 3)); c.drawImage(K.puffs[pose.arms < 0.5 ? A.tone : B.tone], x - z / 2, y - z / 2, z, z);
+    if (land > 0 && home && !fig) { const h = cloud[i % cloud.length], e = smooth(0, 1, clamp01(land * 1.5 - r1 * 0.5)); x = mix(x, home.center.x + h.x * home.scale, e); y = mix(y, home.center.y + h.y * home.scale, e); z = mix(z, 5.5, e); al = mix(al, 0.34, e); }
+    c.globalAlpha = pose.genie * smooth(0, 0.12, u) * al * fade * (0.9 + 0.1 * Math.sin(t * 5 + a * 3)); c.drawImage(K.puffs[arms < 0.5 ? A.tone : B.tone], x - z / 2, y - z / 2, z, z);
   }
   const fa = pose.genie * smooth(0.55, 0.95, formed) * (1 - smooth(0.1, 0.6, land));
   if (fa > 0.01) { c.translate(w.x, wy); c.rotate(tilt); c.scale(S, S); drawFace(c, fa, { tint: L.tint, t: L.t, lookX: L.lookX }); }

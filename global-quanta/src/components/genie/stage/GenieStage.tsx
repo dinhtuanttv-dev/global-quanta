@@ -210,6 +210,13 @@ export default function GenieStage({ onClose, wishes, topbar, flight }: { onClos
   useEffect(() => { const m = moodClass(breadthV, figClass.current); figClass.current = m; sceneRef.current?.setMoodClass(m); }, [breadthV, renderer]);
   useEffect(() => { sceneRef.current?.setClosed(mood?.state === "closed"); }, [mood?.state, renderer]);
   useEffect(() => { sceneRef.current?.setQuality(quality); }, [quality, renderer]);
+  // T-229 F5: có đường bay + nhân vật -> nhân vật hiện đúng nhịp hạ cánh (đường bay báo 0..1), không tự mọc từ đèn. Thiếu một trong hai -> như F4.
+  const onLand = flight?.onLand;
+  useEffect(() => {
+    if (!onLand || genieFigure !== true) { sceneRef.current?.setFlightReveal(null); return; }
+    sceneRef.current?.setFlightReveal(0); onLand((k) => sceneRef.current?.setFlightReveal(k));
+    return () => { onLand(null); sceneRef.current?.setFlightReveal(null); };
+  }, [onLand, genieFigure, renderer]);
   // DA5: khói chữ số từ dữ liệu thật (giá đóng cửa các mã điều ước + tiền mặt Elite HL).
   useEffect(() => { sceneRef.current?.setGlyphText(digitText(wishes)); }, [wishes, renderer]);
   // DA5: âm thanh nền — chỉ chạy khi người dùng bật; tắt / đóng sân khấu -> dừng êm.

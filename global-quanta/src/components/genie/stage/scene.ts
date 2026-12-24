@@ -90,6 +90,8 @@ export class GenieScene {
   private figTarget: MoodClass = "flat"; private closed = false; private quality: Quality = "high"; private sleepV = 0;
   // Đồng hồ thật (không bị kẹp 0,05 s/khung như t): máy chậm < 20 khung/giây vẫn ngủ đúng 20 s. restAt = lần cuối có tương tác / đổi trạng thái.
   private wall = 0; private restAt = 0;
+  // T-229 F5: mức hạ cánh của đường bay (0..1). null = không có đường bay, nhân vật tự mọc từ đèn theo formed.
+  private flightReveal: number | null = null;
 
   constructor(private canvas: HTMLCanvasElement, params: SmokeParams) {
     const c = canvas.getContext("2d");
@@ -109,6 +111,11 @@ export class GenieScene {
   setQuality(q: Quality) { this.quality = q; }
   /** Có tương tác (chạm, bấm, gõ): tỉnh ngủ, đếm lại 20 s. Rê chuột đã tính qua setPointer. */
   wake() { this.restAt = this.wall; }
+  /**
+   * T-229 F5: đường bay (cờ genieFlight) báo mức hạ cánh. Có số thì nhân vật đứng sẵn ở dáng đã thành hình (đúng chỗ đường bay hạ xuống),
+   * độ đậm = k: bay ra 0 -> 1 (thân khói nhập vào nhân vật), thu về 1 -> 0. null = tự mọc từ đèn như F3/F4.
+   */
+  setFlightReveal(k: number | null) { this.flightReveal = k == null ? null : Math.max(0, Math.min(1, k)); }
   private layerCount() { return this.figureOn ? Math.max(1, Math.round(this.params.count * 0.38)) : this.params.count; }
   setState(s: GenieState) { if (s !== this.state) { this.state = s; this.stateAt = this.t; this.restAt = this.wall; } }
   setPointer(nx: number, ny: number) { this.pointerAt = this.t; this.restAt = this.wall; this.pointer = { x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) }; }
@@ -399,15 +406,16 @@ export class GenieScene {
   }
 
   private drawFigure(g: ReturnType<GenieScene["geom"]>, f: number, hue: number, t: number) {
-    if (f <= 0.02) return;
-    const c = this.ctx, P = this.params, k = f * f * (3 - 2 * f), S = g.bodyScale * (0.55 + 0.45 * k);
+    const link = this.flightReveal; // F5: có đường bay thì dáng đã thành hình, độ đậm theo mức hạ cánh
+    if (link == null ? f <= 0.02 : link <= 0.01) return;
+    const c = this.ctx, P = this.params, k = link == null ? f * f * (3 - 2 * f) : 1, vis = link == null ? Math.min(1, k * 1.4) : link, lv = link ?? 1, S = g.bodyScale * (0.55 + 0.45 * k);
     const x = g.cx, y = g.mouthY + (g.bodyCy + 0.52 * g.bodyScale - g.mouthY) * k, waistY = y + 0.08 * S;
     const spr = this.sprite(hue, P.grey);
     c.save(); c.globalCompositeOperation = "lighter";
     for (let i = 0; i < 70; i++) {
       const r1 = Math.sin(i * 127.1) * 43758.5453, r = r1 - Math.floor(r1), s = (r + t * (0.25 + 0.2 * r)) % 1;
       const px = x + Math.sin(s * 9 - t * 3 + i) * S * 0.08 * s, py = g.mouthY + (waistY - g.mouthY) * s, z = 5 + S * 0.25 * s;
-      c.globalAlpha = 0.18 * k * (1 - 0.5 * s) * (P.grey ? 0.5 : 1); c.drawImage(spr, px - z / 2, py - z / 2, z, z);
+      c.globalAlpha = 0.18 * k * lv * (1 - 0.5 * s) * (P.grey ? 0.5 : 1); c.drawImage(spr, px - z / 2, py - z / 2, z, z);
     }
     c.restore();
     const q = this.quality, st: FigureStyle = { ...this.figStyle, rays: q === "high" ? this.figStyle.rays : 0, rim: q === "low" ? 0 : this.figStyle.rim };
@@ -415,12 +423,12 @@ export class GenieScene {
     const ptrLive = t - this.pointerAt < 3, lookX = ptrLive ? this.pointer.x : Math.sin(t * 0.5) * 0.4 * (this.reduced ? 0 : 1);
     // Cảnh đang ở chế độ cộng sáng của hạt khói: nhân vật vẽ thường để da/mắt không bị cộng thành trắng.
     c.save(); c.globalCompositeOperation = "source-over"; c.translate(x, y - pose.hop * S * 0.09); c.rotate(pose.tilt); c.scale(S * pose.sx, S * pose.sy);
-    const look = { tint: { hue, grey: P.grey }, t, lookX, lookY: ptrLive ? this.pointer.y * 0.6 + pose.lookY : pose.lookY, alpha: Math.min(1, k * 1.4) };
+    const look = { tint: { hue, grey: P.grey }, t, lookX, lookY: ptrLive ? this.pointer.y * 0.6 + pose.lookY : pose.lookY, alpha: vis };
     drawFigureBack(c, st, look); drawPosedFigure(c, pose, st, look); drawFigureFront(c, pose, st, look);
     c.restore();
     if (st.vignette > 0.01) { // góc tối (giọng C): tối dần ra mép cảnh, giữa sáng
       const { W, H } = this, r = Math.hypot(W, H) / 2, gr = c.createRadialGradient(x, y, r * 0.25, W / 2, H / 2, r);
-      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${(0.55 * st.vignette * k).toFixed(3)})`);
+      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${(0.55 * st.vignette * k * lv).toFixed(3)})`);
       c.save(); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(0, 0, W, H); c.restore();
     }
   }
