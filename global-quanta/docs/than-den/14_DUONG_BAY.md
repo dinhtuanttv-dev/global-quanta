@@ -40,7 +40,9 @@ Công tắc `FEATURE_GENIE_FLIGHT` (Gateway) → `genieFlight`, **mặc định 
 
 `FEATURE_GENIE_FLIGHT=1` trên Gateway rồi triển khai lại Gateway (cần câu cho phép của chủ dự án). Tắt: bỏ biến, khởi động lại.
 
-## 4. Chưa kiểm
+## 4. Đã kiểm và chưa kiểm (24/12/2026)
 
-- Chưa chạy trong trình duyệt thật và chưa đo khung hình trên điện thoại thật: mới vẽ thử khung hình bằng canvas và WebGL ngoài trình duyệt.
-- Các test cần React (`GenieLamp.flight.test.tsx`, `stage/GenieStage.flight.test.tsx`) chưa chạy lúc viết.
+- `npx tsc --noEmit -p .` 0 lỗi; `npm run build` đạt, bộ vẽ `flightFx` là chunk riêng 19 kB (gzip 8 kB), chỉ tải khi cờ bật.
+- Vitest toàn dự án: 3864 đạt, 3 lỗi có sẵn trên `main` (2 vân tay Bảng Elite HL, 1 ngân sách ui-lint `accent-text` 182 > 181). Test riêng của đường bay: 29 đạt, gồm một vòng ghép thật mở → thu → gọi lại giữa chừng → Esc.
+- Backend: 2090 đạt, 0 lỗi, 8 bị hủy ở `impactProfile` và `sessionCatchUp`; chạy trên `main` cũng hủy đúng 8 test này.
+- **Chưa chạy trong trình duyệt thật và chưa đo khung hình trên điện thoại thật**: máy làm việc không có trình duyệt, mới vẽ thử khung hình bằng canvas và WebGL ngoài trình duyệt.
