@@ -22,16 +22,18 @@ vi.mock("./scene", () => ({
 }));
 
 import GenieStage from "./GenieStage";
+import type { StageFlight } from "../useFlight";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
 beforeEach(() => {
-  calls.setFigure.length = 0; calls.log.length = 0; moodV.value = null; localStorage.clear();
+  calls.setFigure.length = 0; calls.log.length = 0; moodV.value = null; flightProp = undefined; localStorage.clear();
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as never;
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} disconnect() {} };
 });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
-const el = () => <GenieStage onClose={() => {}} wishes={null} topbar={null} />;
+let flightProp: StageFlight | undefined;
+const el = () => <GenieStage onClose={() => {}} wishes={null} topbar={null} flight={flightProp} />;
 const show = () => { const c = document.createElement("div"); document.body.appendChild(c); root = createRoot(c); act(() => { root!.render(el()); }); };
 const rerender = () => act(() => { root!.render(el()); });
 const last = (k: string) => { const hit = calls.log.filter((c) => c[0] === k); return hit.length ? hit[hit.length - 1][1] : undefined; };
@@ -86,5 +88,29 @@ describe("GenieStage × giọng diễn nhân vật (F4)", () => {
     const n0 = calls.log.filter((c) => c[0] === "wake").length;
     act(() => { stage.dispatchEvent(new Event("pointerdown", { bubbles: true })); stage.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true })); });
     expect(calls.log.filter((c) => c[0] === "wake").length).toBe(n0 + 2);
+  });
+});
+
+describe("GenieStage × đường bay hạ vào nhân vật (F5)", () => {
+  const mkFlight = () => ({ open: true, settled: new Promise<void>(() => {}), attach: () => {}, onReturning: vi.fn(), onTint: () => {}, onLand: vi.fn() });
+  it("có đường bay + genieFigure: đăng ký mức hạ cánh, cảnh bắt đầu ở 0 rồi theo đúng số đường bay báo", () => {
+    const f = mkFlight(); flightProp = f; feats.value = { genieFlight: true, genieFigure: true }; show();
+    expect(last("setFlightReveal")).toBe(0);
+    const cb = f.onLand.mock.calls[f.onLand.mock.calls.length - 1][0] as (k: number) => void;
+    expect(typeof cb).toBe("function");
+    cb(0.6); expect(last("setFlightReveal")).toBe(0.6);
+    feats.value = { genieFlight: true, genieFigure: false }; rerender(); // tắt cờ giữa chừng: huỷ đăng ký, cảnh về tự mọc
+    expect(f.onLand).toHaveBeenLastCalledWith(null); expect(last("setFlightReveal")).toBe(null);
+    feats.value = { genieFlight: true, genieFigure: true }; rerender();
+    act(() => root?.unmount()); root = null;
+    expect(f.onLand).toHaveBeenLastCalledWith(null); // đóng bảng: đường bay không còn gọi vào cảnh đã huỷ
+  });
+  it("có đường bay mà genieFigure tắt: không đăng ký, cảnh tự mọc như cũ (null)", () => {
+    const f = mkFlight(); flightProp = f; feats.value = { genieFlight: true }; show();
+    expect(f.onLand.mock.calls.every((c) => c[0] === null)).toBe(true); expect(last("setFlightReveal")).toBe(null);
+  });
+  it("không có đường bay (genieFigure bật): cảnh tự mọc từ đèn (null)", () => {
+    feats.value = { genieFigure: true }; show();
+    expect(last("setFlightReveal")).toBe(null);
   });
 });

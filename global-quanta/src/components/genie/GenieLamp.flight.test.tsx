@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StageFlight } from "./useFlight";
 
 const F = { on: false };
-const fx = vi.hoisted(() => ({ made: 0, plays: [] as number[], host: null as null | { onSettled(): void; onLanded(): void; tier: string; tint(): { hue: number; grey: boolean } } }));
+const fx = vi.hoisted(() => ({ made: 0, plays: [] as number[], host: null as null | { onSettled(): void; onLanded(): void; tier: string; tint(): { hue: number; grey: boolean }; figure?: () => boolean; land?: (k: number) => void } }));
 vi.mock("../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => ({ genieFlight: F.on }) }));
 vi.mock("../../hooks/useTopbar", () => ({ useTopbar: () => ({ data: null }) }));
 vi.mock("./api", () => ({ useGenieWishes: () => ({ data: null }), isNewWishes: () => false, SEEN_KEY: "seen" }));
@@ -78,6 +78,21 @@ describe("GenieLamp × FEATURE_GENIE_FLIGHT", () => {
     reduce = false; localStorage.setItem("gq:genie:prefs", JSON.stringify({ still: true })); await tap(); expect(phase()).toBe("open"); expect(fx.made).toBe(0);
   });
 
+  it("T-229 F5 mức hạ cánh: bảng đăng ký giữa chuyến nhận số hiện tại, theo bộ vẽ báo; mở hẳn = 1, về đèn = 0", async () => {
+    render(<GenieLamp />); await tap();
+    const got: number[] = []; act(() => stage!.flight!.onLand!((k) => got.push(k)));
+    expect(got).toEqual([0]); expect(fx.host!.figure!()).toBe(true);
+    act(() => { fx.host!.land!(0.4); fx.host!.onSettled(); }); expect(got).toEqual([0, 0.4, 1]);
+    await tap(); act(() => fx.host!.onLanded()); expect(got[got.length - 1]).toBe(0);
+  });
+  it("T-229 F5 giảm chuyển động: mở ngay rồi bảng mới đăng ký — vẫn nhận 1 (nhân vật hiện, không kẹt ở 0)", async () => {
+    reduce = true; render(<GenieLamp />); await tap(); expect(phase()).toBe("open");
+    const got: number[] = []; act(() => stage!.flight!.onLand!((k) => got.push(k)));
+    expect(got).toEqual([1]);
+  });
+  it("T-229 F5 bảng không đăng ký (cờ genieFigure tắt): bộ vẽ không hạ vào nhân vật", async () => {
+    render(<GenieLamp />); await tap(); expect(fx.host!.figure!()).toBe(false);
+  });
   it("cờ đổi khi bảng đang mở: không tự đóng, giữ kiểu mở lúc bấm", async () => {
     F.on = false; render(<GenieLamp />); await tap(); F.on = true; act(() => { root!.render(<GenieLamp />); });
     expect($("genie-stage")).not.toBeNull(); expect(stage!.flight).toBeUndefined();
