@@ -11,6 +11,7 @@ import PatternWavesCard from "./PatternWavesCard";
 import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/noteScene";
 import { ActualSvg, TemplateSvg } from "./PatternSketches";
 import CupBookSchematic from "../cup/CupBookSchematic";
+import { clusterBy, type Cluster } from "../../../../lib/ta-command-center/patternNotes/patternClusters";
 
 /** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
 export interface NoteFocus { source: NoteSource; n: number; modelId?: string }
@@ -29,17 +30,24 @@ interface Props {
   rankOf?: (m: NoteModel) => number;
   /** Rê chuột vào thẻ (null khi rời) — chart làm nổi các điểm của mô hình đó. */
   onHover?: (m: NoteModel | null) => void;
+  /** T-233 R2 (FEATURE_SN_V3): gom mô hình chồng nhau — một thẻ đại diện + biến thể thu gọn. Tắt: danh sách y như main. */
+  cluster?: boolean;
 }
+
+/** Khoá gom cụm của một thẻ: loại mẫu, khung, hướng, cửa sổ thời gian. */
+export const noteClusterKey = (m: NoteModel) => ({ kind: m.template, timeframe: m.timeframe, dir: m.dir, from: m.window.from, to: m.window.to });
 
 const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", camslim: "CAMSLIM", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout", sepa: "SEPA", convergence: "Hợp lưu" };
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 
-function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false }: {
+function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false, variant = false }: {
   m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
   header?: ReactNode; extra?: ReactNode; onHover?: (m: NoteModel | null) => void;
   /** T-231 S3 (FEATURE_PSV2_EW): đếm sóng Elliott + mẫu đúng chiều. Tắt: thẻ y như main. */
   ew?: boolean;
+  /** T-233 R2: thẻ biến thể trong một cụm chồng nhau. */
+  variant?: boolean;
 }) {
   const t0 = templateFor(m.template);
   const nw = useMemo(() => (ew && open ? noteWaves(m) : null), [ew, open, m]);
@@ -52,7 +60,7 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
     return actualSketch(mm, bars);
   }, [open, m, bars, nw]);
   return (
-    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template}
+    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template} data-note-variant={variant ? "1" : undefined}
       onMouseEnter={onHover ? () => onHover(m) : undefined} onMouseLeave={onHover ? () => onHover(null) : undefined}>
       <button type="button" className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left" onClick={onToggle} aria-expanded={open}>
         {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
@@ -119,13 +127,14 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
   );
 }
 
-export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover }: Props) {
+export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover, cluster = false }: Props) {
   const { data, error, isLoading } = usePatternNotes(ticker);
   const { psv2Ew } = useMarketFeatures();
   const [source, setSource] = useState<NoteSource | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   // Đổi mã -> về "Tất cả", mở thẻ đầu; chọn từ bộ lọc (focus) -> lọc theo bộ lọc đó, mở thẻ đầu của nó.
-  useEffect(() => { setSource("all"); setOpenId(null); }, [ticker]);
+  useEffect(() => { setSource("all"); setOpenId(null); setExpanded(new Set()); }, [ticker]);
   useEffect(() => {
     if (!focus) return;
     // Blueprint v2: focus có modelId -> mở đúng thẻ (nhóm "Tất cả") và cuộn tới thẻ.
@@ -138,6 +147,12 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
     return list.map((m, i) => ({ m, i, r: rankOf(m) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
   }, [data, source, rankOf]);
   const shownOpen = openId ?? models[0]?.id ?? null;
+  const groups: Cluster<NoteModel>[] = useMemo(() => (cluster ? clusterBy(models, noteClusterKey) : models.map((m) => ({ rep: m, variants: [] }))), [cluster, models]);
+  const card = (m: NoteModel, variant = false) => (
+    <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data!.bars.weekly : data!.bars.daily} open={shownOpen === m.id}
+      onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
+      header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant} />
+  );
 
   return (
     <section aria-label="Mô hình bộ lọc phát hiện" className="space-y-1.5" data-testid="pattern-notes">
@@ -154,11 +169,22 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
             ))}
           </div>
           <ul className="space-y-1.5">
-            {models.map((m) => (
-              <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data.bars.weekly : data.bars.daily} open={shownOpen === m.id}
-                onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
-                header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} />
-            ))}
+            {groups.map(({ rep, variants }) => {
+              if (!variants.length) return card(rep);
+              // Biến thể đang mở / đang vẽ thì tự hiện, để không "mất" thẻ người dùng vừa chọn.
+              const open = expanded.has(rep.id) || variants.some((v) => (v.id === shownOpen && openId != null) || v.id === drawnId);
+              return (
+                <li key={`cluster:${rep.id}`} className="space-y-1" data-testid="note-cluster" data-cluster-size={variants.length + 1}>
+                  <ul className="space-y-1">{card(rep)}</ul>
+                  <button type="button" className="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 px-2" aria-expanded={open} data-testid="note-cluster-toggle"
+                    onClick={() => setExpanded((s) => { const n = new Set(s); if (n.has(rep.id)) n.delete(rep.id); else n.add(rep.id); return n; })}
+                    title="Cùng loại mô hình, cùng khung, vẽ trên gần như cùng đoạn nến (trùng ≥ 50% thời gian). Thẻ trên là bản đứng đầu theo thứ tự hiện tại.">
+                    {open ? "▾" : "▸"} {variants.length} biến thể chồng nhau cùng đoạn nến
+                  </button>
+                  {open && <ul className="space-y-1 pl-3" style={{ borderLeft: "1px dashed var(--q-line-2)" }}>{variants.map((v) => card(v, true))}</ul>}
+                </li>
+              );
+            })}
           </ul>
           {(data.warnings ?? []).map((w) => <p key={w} className="text-[11px] text-amber-300" data-testid="note-warning">{w}</p>)}
           <p className="text-[11px] text-slate-500">{data.disclaimer}</p>
