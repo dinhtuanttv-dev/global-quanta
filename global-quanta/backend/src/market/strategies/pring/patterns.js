@@ -182,7 +182,8 @@ function boundaries(S, t, piv, degree = "intermediate") {
     if (conv && apex != null && apex <= b) continue; // đã quá đỉnh tam giác
     const smallWedge = on("WARN") && family === "wedge" && (Date.parse(S.date[b]) - Date.parse(S.date[a])) / 864e5 <= 70; // I09 W1
     // I16 / I16W (T-231 S5): tam giác vuông / nêm hai chiều — hướng do phá vỡ quyết định (ảnh mẫu Elliott), không cố định theo hình dạng.
-    const bidir = type === "SYM_TRIANGLE" || (on("I16") && (type === "ASC_TRIANGLE" || type === "DESC_TRIANGLE")) || (on("I16W") && (type === "RISING_WEDGE" || type === "FALLING_WEDGE"));
+    const bidir = type === "SYM_TRIANGLE" || (on("I16") && (type === "ASC_TRIANGLE" || type === "DESC_TRIANGLE")) || (on("I16W") && (type === "RISING_WEDGE" || type === "FALLING_WEDGE"))
+      || (on("I16WU") && type === "RISING_WEDGE"); // T-232: chỉ nêm tăng được xét thêm hướng lên
     const dirs = bidir ? [1, -1] : [dir];
     for (const d of dirs) {
       const g = mk(S, type, family, d, a, b, up.line, lo.line, height, up.touches + lo.touches, w, dirs.length > 1);

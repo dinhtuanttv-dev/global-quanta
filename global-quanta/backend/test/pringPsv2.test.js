@@ -107,3 +107,17 @@ test("I16 (T-231 S5): thị trường tăng · tam giác giảm phá LÊN (ảnh
   assert.equal(PSV2_DEFAULT.includes("I16"), false);
   assert.equal(PSV2_DEFAULT.includes("I16W"), false);
 });
+
+test("I16WU (T-232): chỉ nêm tăng được xét thêm hướng LÊN; nêm giảm phá xuống vẫn cần I16W; không vào bộ mặc định", () => {
+  // nêm tăng (hai biên đi lên, hội tụ) rồi vượt biên trên
+  const up = [[0, 50], [20, 80], [35, 92], [50, 85], [65, 96], [80, 90], [95, 99], [105, 94], [112, 101.5], [118, 104], [124, 105]];
+  const dn = up.map(([t, p]) => [t, 200 - p]); // lật dọc: nêm giảm phá xuống
+  const at = (legs, fx) => { const S = preparePattern(series(legs)); return withFixes(fx, () => scanPatterns(S, S.n - 1)); };
+  const rwBull = (ps) => ps.filter((p) => p.type === "RISING_WEDGE" && p.dir === "bull");
+  const fwBear = (ps) => ps.filter((p) => p.type === "FALLING_WEDGE" && p.dir === "bear");
+  assert.equal(rwBull(at(up, [])).length, 0, "lỗi cũ: nêm tăng chỉ phá xuống");
+  assert.equal(rwBull(at(up, ["I16WU"])).length, 1);
+  assert.equal(fwBear(at(dn, ["I16WU"])).length, 0, "I16WU không mở hướng xuống cho nêm giảm");
+  assert.equal(fwBear(at(dn, ["I16W"])).length, 1, "I16W (hai chiều) vẫn như cũ");
+  assert.equal(PSV2_DEFAULT.includes("I16WU"), false);
+});

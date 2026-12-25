@@ -1,0 +1,81 @@
+{
+ "id": "I16WU-r1",
+ "engine": "pring/P5:I01,I02,I04,I05,I06,I10,I13,I15,I16WU,WARN",
+ "seed": 20261225,
+ "iters": 10000,
+ "cut": "2024-12-31",
+ "stage": [
+  "2022-01-01",
+  "2024-12-31"
+ ],
+ "lookback": 30,
+ "nReal": 259,
+ "nPlacebo": 302,
+ "H1": {
+  "mean": -0.189,
+  "ci": [
+   -1.87,
+   1.72
+  ],
+  "p": 0.5715,
+  "months": 33
+ },
+ "H2": {
+  "diff": 0.444,
+  "ci": [
+   -1.538,
+   2.656
+  ],
+  "p": 0.3092,
+  "months": 35,
+  "placeboMean": -0.632
+ },
+ "holm": {
+  "H1": false,
+  "H2": false
+ },
+ "pf": {
+  "n": 250,
+  "pf": 0.772,
+  "meanNetPct": -1.103,
+  "win": 34.8,
+  "byReason": {
+   "STOP": 161,
+   "TARGET": 78,
+   "TIME": 11
+  },
+  "skips": {
+   "noLevelOrWindow": 7,
+   "GAP": 2
+  }
+ },
+ "byYear": {
+  "2022": {
+   "n": 62,
+   "mean": -3.272
+  },
+  "2023": {
+   "n": 115,
+   "mean": -0.287
+  },
+  "2024": {
+   "n": 82,
+   "mean": 2.28
+  }
+ },
+ "gates": {
+  "g1_n": true,
+  "g2_H1": false,
+  "g3_H2": false,
+  "g4_pf": false,
+  "g5_years": false
+ },
+ "extra": {
+  "t1Pct": 27.027,
+  "failClosePct": 42.857,
+  "mfe20": 9.563,
+  "mae20": -8.834,
+  "calendarNwT": -0.714
+ },
+ "verdict": "KHÔNG ĐẠT"
+}

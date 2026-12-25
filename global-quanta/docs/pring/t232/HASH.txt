@@ -1,0 +1,4 @@
+I16WU-r1 (T-232) prereg-run.mjs SHA-256
+LF (nội dung git):   db995ccc5f351a8b9826ea0424340cb8cbe3184340bd7f2a81b50a35624ba32e
+CRLF (bản Windows): 28421108df87d43f59cc357affdacd5edb41f4eb2b3bbfec84d992026b5132c7
+Khoá 25/12/2026, trước lần chạy duy nhất.
