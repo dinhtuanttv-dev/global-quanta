@@ -1,6 +1,6 @@
 # T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
 
-Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 merged (#803, 3a4688be); R4 merged (#804, 0e04ec43); R5 xong (mô tả, không thấy liên quan T+20). R0–R5 hoàn tất; cờ FEATURE_SN_V3 chưa đặt trên Gateway.**
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 merged (#803, 3a4688be); R4 merged (#804, 0e04ec43); R5 merged (#805, 25496606). R0–R5 hoàn tất. FEATURE_SN_V3=1 trên Gateway + railway up 25/12 (LIVE).**
 
 Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
 - Tác tử A, rà giao diện / mã Smart Note.
@@ -121,9 +121,23 @@ Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ
 - Giới hạn: mỗi tài khoản 1 lượt / 20 giây và 20 lượt mới / ngày; toàn Gateway 150 lượt mới / ngày (theo ngày giờ VN).
 - AI: Gemini (Q3), đúng hàm `callGeminiJSON` của route cũ.
 - Giao diện: nút "AI diễn giải N mô hình đầu" trong thẻ "Chuẩn hình nhất", bấm mới chạy. Nhãn "AI diễn giải từ số đã tính · Mô tả, chưa kiểm định".
-- Giới hạn đã biết: số nguyên 0–12 không bị kiểm (theo `auditNumbers` sẵn có), nên một số tiêu chí đạt viết sai trong khoảng đó không bị bắt.
+- ~~Giới hạn: số nguyên 0–12 không bị kiểm~~ — đã bịt cho phân số: mọi phân số "a/b" trong câu (trừ ngày có năm) phải khớp đúng cặp (đạt, tổng) của một mô hình hoặc phân số có sẵn trong nhãn. Số nguyên lẻ 0–12 đứng một mình vẫn theo luật `auditNumbers` cũ.
 
 ## 9. R5 — Đo mô tả (đã làm)
 
 - 2018–2021, 3.698 sự kiện xác nhận phá vỡ. Spearman giữa Độ chuẩn hình và vượt chuẩn T+20 đúng hướng là −0,021 [−0,057; 0,016]. Nhóm ba cao − thấp +0,41 điểm % [−0,66; 1,65]. Từng năm đều quanh 0.
 - Kết luận: không thấy liên quan. Giữ nhãn "Mô tả, chưa kiểm định", không đổi trọng số, không đề xuất prereg. Chi tiết: [r5/ket-qua.md](r5/ket-qua.md).
+
+## 10. Trạng thái cuối (25/12)
+
+- **Live:** FEATURE_SN_V3=1 trên Gateway, `railway up` từ main 25496606.
+  - `/api/market/features` trả `snV3: true`.
+  - `/explain` trả 401 khi chưa đăng nhập.
+  - Bundle dinhtuan-ck đã có nút AI diễn giải.
+- **E2E trên production** (dinhtuan-ck + Gateway thật) với VNINDEX và VRE: ĐẠT, 0 lỗi trang.
+  - Cờ tắt: không có nút biến thể / thẻ Chuẩn hình / nút AI, như main.
+  - Cờ bật: gom cụm, thẻ Chuẩn hình nhất, chip điểm; nút AI chỉ gửi `{ids}`.
+- **Chưa kiểm:** gọi Gemini thật qua `/explain` (cần phiên đăng nhập thật).
+- **Cố ý không làm:**
+  - Xếp lại thẻ chính Pring Insight theo Độ chuẩn hình: R5 cho thấy điểm không liên quan kết cục, và Insight có phạm vi khác (gần điểm phá vỡ).
+  - Chấm Form-Fit / độ bám biên / thanh khoản: NoteModel chưa có các trường này.
