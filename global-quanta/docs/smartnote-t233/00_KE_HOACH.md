@@ -1,6 +1,6 @@
 # T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
 
-Ngày 25/12/2026. Trạng thái: **R0 xong (PR), R1–R5 chờ duyệt.**
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R1 xong (PR #801); R2–R5 chưa làm.**
 
 Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
 - Tác tử A, rà giao diện / mã Smart Note.
@@ -67,7 +67,14 @@ Các tiêu chí "số lần chạm ≥ 3" (I11), "khối lượng phá vỡ" (I1
 
 Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ lọc: thứ hạng chỉ đổi thứ tự hiển thị và thẻ đầu.
 
-## 4. Câu cần người dùng chốt
+## 4. Quyết định của người dùng (25/12/2026)
+
+- **Q1:** bối cảnh (độ rộng, đồng thuận bộ lọc, dự báo tuần, tần suất mô hình kế tiếp, Wyckoff Pro) → **thu gọn ở cuối Smart Note**, một mục "Thống kê tham khảo" đóng sẵn.
+- **Q2:** R1 **không cờ**; R2–R4 sau `FEATURE_SN_V3`.
+- **Q3:** **giữ Gemini** cho AI diễn giải; thêm kiểm số, chặn cụm từ, trần lượt gọi.
+- **Q4:** **làm R5 sau R3** (mô tả, dữ liệu ≤ 2021).
+
+## 5. Câu đã hỏi
 
 - **Q1.** Các phần bối cảnh (độ rộng thị trường, đồng thuận bộ lọc, dự báo tuần, tần suất mô hình kế tiếp, Wyckoff Pro) xử lý thế nào: chuyển sang Tổng quan, thu gọn ở cuối Smart Note, hay bỏ?
 - **Q2.** R1 (chỉ dọn giao diện) có cần cờ không? R2–R4 đặt sau một cờ mới `FEATURE_SN_V3`.

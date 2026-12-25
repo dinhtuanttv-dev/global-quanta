@@ -20,7 +20,7 @@ export function InsightHeader({ ins, evidence }: { ins: PatternInsight; evidence
       <span className="text-[12px] tracking-tight" style={{ color: AMBER }} title={tip} aria-label={`${r.stars} sao — ${r.score}/100 điểm chất lượng cấu trúc`} data-stars={r.stars}>{starText(r.stars)}</span>
       <span className="text-[11px] text-slate-400" title={tip}>{r.score}/100</span>
       {fit?.isTopFit && (
-        <span className="text-[10.5px] font-semibold px-1 rounded" style={{ color: "#0b0f17", background: AMBER }} data-testid="note-topfit"
+        <span className="text-[11px] font-semibold px-1 rounded" style={{ color: "#0b0f17", background: AMBER }} data-testid="note-topfit"
           title={`Form-Fit ${fit.score}% ≥ 80 · ${r.stars}★ ≥ 4 · cách phá vỡ ≤ 3,5% — mô tả, chưa kiểm định thống kê`}>⚡ ĐÚNG MẪU NHẤT ({fit.score}%)</span>
       )}
       {fit && !fit.isTopFit && <span className="text-[11px] text-slate-400" title={fit.notes.join("\n")} data-testid="note-formfit">Form-Fit {fit.score}%</span>}
