@@ -27,6 +27,7 @@ import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiago
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
 import BarCountdown from "./workspace/BarCountdown";
 import InspectorOverview from "./workspace/InspectorOverview";
+import InspectorBrief from "./workspace/InspectorBrief";
 import SessionKpiStrip, { SessionKpiButton } from "./workspace/SessionKpiStrip";
 import { fmtPct, fmtPrice } from "./workspace/sessionKpis";
 import { Modal, Popover, useToasts, useWidth } from "./workspace/ui";
@@ -266,6 +267,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const { psv2Ew, snV3 } = useMarketFeatures();
   const { snPin } = useMarketFeatures(); // SN-PIN: ghim mô hình Smart Note lên chart theo tài khoản — tắt: không nút ghim, không tự vẽ (như main)
   const notePins = useNotePins(snPin === true);
+  const { taBrief } = useMarketFeatures(); // T-235: Tổng quan thành Bản tin tổng hợp — tắt: InspectorOverview y như main
   const [waveLabels, setWaveLabelsState] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.ta.patternWaves") !== "0"; } catch { return true; } });
   const setWaveLabels = (v: boolean) => { setWaveLabelsState(v); try { window.localStorage.setItem("gq.ta.patternWaves", v ? "1" : "0"); } catch { /* riêng tư */ } };
 
@@ -698,6 +700,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       ? { state: "live" as const, label: "Giá trực tiếp", detail: `Luồng giá SSI · nến ${liveBar.date} đang hình thành · bản tin lúc ${t}.` }
       : { state: "stale" as const, label: "Luồng giá ngắt", detail: `Luồng giá SSI không có bản tin mới từ ${t} — giá có thể chưa cập nhật.` };
   }, [provenance, bars, nowTick, liveBar, liveAt, liveFresh]);
+  // T-235: nến NGÀY cuối đang hình thành (bản tin tính tầng 1 trên nến ngày đã đóng).
+  const dailyForming = Boolean(provenance?.partialToday) || (liveBar != null && String(liveBar.date).slice(0, 10) === (bars[bars.length - 1]?.date ?? "").slice(0, 10));
   const forming = lastBarForming(timeframe, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), intraday.live || Boolean(liveBar), nowTick);
   useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars, displayBars]);
   const iq = intraday.quality;
@@ -1666,7 +1670,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     return () => clearTimeout(t);
   }, [compactMode, mobilePaneOpen, paneSig, ticker, timeframe]);
 
-  if (bars.length === 0) return <div className="text-xs text-slate-500 italic py-8 text-center">Chưa có dữ liệu nến cho {ticker}.</div>;
 
   const classic = ws.layout === "classic";
   const measured = wsWidth > 0;
@@ -1688,6 +1691,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const dockShown = isMobile ? mobileDockOpen : ws.dockOpen;
   const fcActive = taFlowCenter && paneVisible && (classic || (dockShown && dockTab === "flow"));
   useEffect(() => { setFcVisible(fcActive); }, [fcActive]);
+  // T-235: return sớm đặt SAU mọi hook (trước đây useMarketFeatures + useEffect nằm sau nó → số hook đổi khi số nến 0 ↔ > 0).
+  if (bars.length === 0) return <div className="text-xs text-slate-500 italic py-8 text-center">Chưa có dữ liệu nến cho {ticker}.</div>;
   const timeActive = timeEnabled && paneVisible && (classic || (dockShown && dockTab === "time"));
 
   const toolButton = (t: (typeof TOOLS)[number], inSheet: boolean, after?: () => void) => {
@@ -1840,9 +1845,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </div>
       <div className="ws-inspector-body">
         {ws.inspectorTab === "overview" && (
-          <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}><InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText} onOpen={openDock}
+          <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}>{taBrief === true ? <InspectorBrief {...briefProps} onOpen={openDock} /> : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText} onOpen={openDock}
             ticker={ticker} closes={briefCloses} obNote={obNote}
-            structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến · ${structureTfa.dowLabel.split(" (")[0]}` : "" } : { on: false, verdict: "", stage: "" }} /></PanelBoundary>
+            structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến · ${structureTfa.dowLabel.split(" (")[0]}` : "" } : { on: false, verdict: "", stage: "" }} />}</PanelBoundary>
         )}
         {ws.inspectorTab === "objects" && objectList}
         {/* T-233: Smart Note chỉ còn mô hình, không chờ Wyckoff; tóm tắt số liệu + AI + Order Block gần giá đã sang Tổng quan. */}
@@ -1955,6 +1960,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </details>
     : null;
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
+  const briefProps = {
+    ticker, timeframe, dailyBars: bars, dailyForming, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
+    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc, vsa, currentBars, displayBars,
+    rsi: rsiResult, macd: macdResult, adx: adxResult, elliottPro: elliottProText,
+    priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
+    eventsSkipped: dataContext?.quality?.eventsSkipped ?? 0,
+    onOpenCard: openCard, onDrawNote: (m: NoteModel) => onDrawNote(m), onDrawOb,
+  };
   const pringInsight = <PringInsightBlock ticker={ticker}
     shown={pringShown}
     onShownChange={setPringShown} onMarkers={pringInsightV2 === true ? setInsightDoc : setPringMarkDoc}
@@ -2536,9 +2549,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" className="ws-btn" aria-pressed={classic} onClick={() => setWs({ layout: classic ? "workspace" : "classic" })} data-testid="layout-classic">Bố cục cổ điển</button>
             <button type="button" className="ws-btn" onClick={() => { setSheet(null); toggleFullscreen(); }}><Maximize2 className="w-3.5 h-3.5" />Toàn màn hình</button>
           </div>
-          <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
+          {taBrief === true ? <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} /> : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             ticker={ticker} closes={briefCloses} obNote={obNote}
-            onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
+            onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />}
           <SmartNotePanel inline ticker={ticker}>{patternNotes}{sheet === "more" && pringInsight}{smartNoteWyPro}</SmartNotePanel>
         </div>
       </Modal>
