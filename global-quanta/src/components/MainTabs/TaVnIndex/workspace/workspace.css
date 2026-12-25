@@ -335,10 +335,8 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .tb-body { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; }
 .tb-box { background: var(--ta-glass-2); border: 1px solid var(--q-line); border-radius: 10px; padding: 6px 8px; font-size: 11px; color: var(--q-text-2); display: flex; flex-direction: column; gap: 2px; }
 .tb-box p { margin: 0; }
-.tb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-/* Số đều cột (hàng rào 3): ô mức giá và khối động lượng. */
-.tb-grid b, .tb-num { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }
-.tb-grid b { color: var(--q-text); font-weight: 500; }
+/* Số đều cột (hàng rào 3). */
+.tb-num { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }
 .tb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .tb-btn { font-size: 11px; font-weight: 500; color: var(--q-text-3); background: transparent; border: 1px solid var(--q-line-2); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
 .tb-btn:hover:not(:disabled) { color: var(--q-text); background: var(--ta-glass-3); }
@@ -347,4 +345,33 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .tb-foot { margin: 0; padding: 2px 4px; font-size: 11px; color: var(--q-text-3); line-height: 1.45; }
 /* T-235 PR 3: dòng Gateway giữ chỗ cố định để bố cục không xô khi nạp xong. */
 .tb-gw { min-height: 1.4em; }
+/* T-236 PR F — U4-C: đầu bảng là MỘT thẻ ba phần (nối liền, không khe); chỉ phần giữa (.tb-pin: chip + dòng đếm) dính.
+   Desktop: cả ba nền đặc như phần dính để thẻ liền màu; di động không dính, giữ kính. */
+.tb-head { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 4px; }
+.tb-pin { margin-top: -8px; padding: 6px 12px; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--q-line); border-top: 0; border-bottom: 0; }
+.tb-pin:not(.tb-sticky) { background: var(--ta-glass-2); }
+.tb-head-note { margin-top: -8px; padding: 4px 12px 10px; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--q-line); border-top: 0; border-radius: 0 0 14px 14px; background: var(--ta-glass-2); }
+.tb-root:not(.tb-mobile) .tb-head, .tb-root:not(.tb-mobile) .tb-head-note { background: var(--bg-surface-3); border-color: var(--q-line-2); }
+/* U5-A: nhãn bấm được (dấu ›) thay các nút "Mở…". */
+.tb-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.tb-link.tb-sub { color: var(--q-text-3); font-size: 11px; line-height: 1.45; }
+.tb-link.tb-h { color: var(--q-text-3); font-size: 11px; font-weight: 600; align-self: flex-start; }
+.tb-link::after { content: " ›"; color: var(--q-text-3); }
+.tb-link:hover { color: var(--q-text); text-decoration: underline; text-underline-offset: 2px; }
+.tb-link:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; border-radius: 4px; }
+/* U6-A, N4: lưới nhãn | số (dl), số mono đều cột; mức giá một hàng mỗi mức nên nhãn dài không làm lệch số. */
+.tb-dl { margin: 0; display: grid; gap: 3px 10px; font-size: 11px; align-items: baseline; }
+.tb-dl dt { color: var(--q-text-3); }
+.tb-dl dd { margin: 0; font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; color: var(--q-text); }
+.tb-dl dd .tb-muted { font-family: var(--q-font-sans); }
+.tb-dl-2 { grid-template-columns: max-content 1fr; }
+.tb-dl-3 { grid-template-columns: minmax(0, 1fr) max-content max-content; }
+.tb-dl-row { display: contents; }
+.tb-dl-3 dd { text-align: right; }
+.tb-dl-3 .tb-dl-dist { color: var(--q-text-3); min-width: 7ch; }
+/* N3: di động — vùng chạm tối thiểu 44px (chuẩn của workspace.css). */
+.tb-mobile .tb-btn, .tb-mobile .tb-link { min-height: 44px; }
+.tb-mobile .tb-btn { display: inline-flex; align-items: center; }
+.tb-mobile .tb-fold > summary, .tb-mobile .tb-warn > summary { min-height: 44px; justify-content: center; }
+.tb-mobile .tb-warn > summary { display: flex; align-items: center; }
 /* hết khối T-235 */
