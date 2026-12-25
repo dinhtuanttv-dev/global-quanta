@@ -5,6 +5,7 @@
 // Mô tả, chưa kiểm định: AI chỉ thuật lại số đã tính, không chấm lợi thế.
 import { createHash } from "node:crypto";
 import { auditNumbers } from "../catalystChat/numberAudit.js";
+import { readFeatureFlags } from "../featureFlags.js";
 
 export const EXPLAIN_TOP_K = 3;
 export const EXPLAIN_CACHE_MAX = 200;
@@ -16,6 +17,15 @@ export const EXPLAIN_LABEL = "AI diễn giải từ số đã tính · Mô tả,
 
 /** Cụm không được xuất hiện trong câu trả lời: xác suất / độ tin như lợi thế, khuyến nghị giao dịch. */
 export const BANNED_RE = /xác suất|tỷ lệ thắng|tỉ lệ thắng|đáng tin nhất|chắc chắn|đảm bảo|nên mua|nên bán|mua vào|bán ra|khuyến nghị|điểm mua|điểm bán|cơ hội mua|chốt lời|cắt lỗ ngay/i;
+
+/**
+ * T-236 PR C (FEATURE_TA_BRIEF_LEVELS): cụm cấm bổ sung — "tin cậy", "% thắng" (Bản tin đã cấm, Gateway chưa) và "dừng lỗ" (giọng lệnh
+ * giao dịch). Cờ tắt: như cũ. Lưu ý: /explain dùng chung với Smart Note → bật cờ thì Smart Note cũng lọc chặt hơn.
+ */
+export const BANNED_EXTRA_RE = /tin cậy|%\s*thắng|dừng lỗ/i;
+const levelsOn = () => readFeatureFlags().taBriefLevels === true;
+/** Cờ bật: nhãn "Dừng lỗ" (mức dừng của kế hoạch Pring) đưa vào lời nhắc là "Vô hiệu theo kế hoạch" — không gợi ý lệnh giao dịch. */
+const factLabel = (l) => (levelsOn() && l.kind === "stop" ? "Vô hiệu theo kế hoạch" : l.label);
 
 // id chỉ dùng để tra mô hình của Gateway, không bao giờ vào lời nhắc (SEPA có tên mẫu hình, dấu cách, chữ có dấu trong id).
 const ID_RE = /^[^\u0000-\u001f]{1,160}$/;
@@ -35,7 +45,7 @@ const fmt = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString("vi-VN") :
 
 /** Dữ kiện một mô hình — chỉ trường của Gateway. */
 export function modelFacts(m, i) {
-  const lv = (m.levels ?? []).map((l) => `${l.label} ${fmt(l.price)}`).join(", ");
+  const lv = (m.levels ?? []).map((l) => `${factLabel(l)} ${fmt(l.price)}`).join(", ");
   const rt = (m.ratios ?? []).map((x) => `${x.label} ${x.value}${x.unit === "%" ? "%" : x.unit ? ` ${x.unit}` : ""}`).join(", ");
   const checks = (m.checks ?? []).filter((c) => c && typeof c.ok === "boolean");
   const pass = checks.filter((c) => c.ok).map((c) => c.label), fail = checks.filter((c) => !c.ok).map((c) => c.label);
@@ -93,7 +103,7 @@ export function vetSentences(raw, source, symbol) {
   const kept = [];
   let banned = 0, numbers = 0;
   for (const s of list) {
-    if (BANNED_RE.test(s)) { banned++; continue; }
+    if (BANNED_RE.test(s) || (levelsOn() && BANNED_EXTRA_RE.test(s))) { banned++; continue; }
     const plain = s.replace(DATE_RE, " ");
     if (badFraction(plain, pairs) || auditNumbers(plain, source, symbol).length) { numbers++; continue; }
     kept.push(s);
@@ -111,8 +121,9 @@ export function createLru(max = EXPLAIN_CACHE_MAX) {
   };
 }
 
+// Cờ T-236 PR C đổi lời nhắc + bộ lọc → khoá riêng, không trả câu đã đệm theo luật cũ.
 export const explainKey = (symbol, dataAsOf, models) =>
-  `${symbol}:${dataAsOf ?? "-"}:${createHash("sha1").update(models.map((m) => `${m.id}|${m.status}|${m.asOf ?? ""}`).join(";")).digest("hex").slice(0, 16)}`;
+  `${symbol}:${dataAsOf ?? "-"}${levelsOn() ? ":l2" : ""}:${createHash("sha1").update(models.map((m) => `${m.id}|${m.status}|${m.asOf ?? ""}`).join(";")).digest("hex").slice(0, 16)}`;
 
 const dayOf = (now) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10); // ngày giờ VN
 

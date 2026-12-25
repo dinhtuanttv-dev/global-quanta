@@ -170,6 +170,7 @@ export default function InspectorBrief(p: InspectorBriefProps) {
         {top && (
           <div className="tb-body">
             <div className="tb-sub">{top.source} · {top.status}{top.variants ? ` · ${top.variants} biến thể chồng nhau` : ""}</div>
+            {lv.pullback && <div className="tb-sub" data-testid="tb-pullback">{lv.pullback}</div>}
             {top.tier > 0 && <div className="tb-sub" data-testid="tb-pinned-inactive">Mô hình đã ghim không còn hiệu lực: mức giá bên dưới không lấy từ mô hình này.</div>}
             {top.checks.failed.length > 0 && <div className="tb-sub">Chưa đạt: {top.checks.failed.slice(0, 3).join(" · ")}{top.checks.failed.length > 3 ? ` (+${top.checks.failed.length - 3})` : ""}</div>}
             {brief.pattern.alternates.length > 0 && <div className="tb-sub" data-testid="tb-alternates">Khác: {brief.pattern.alternates.map((x) => `${x.title} (${x.timeframe}, ${x.status})`).join(" · ")}</div>}
@@ -198,11 +199,12 @@ export default function InspectorBrief(p: InspectorBriefProps) {
         <div className="tb-body">
           {(lv.pivot != null || lv.invalid != null || lv.measured != null) && (
             <div className="tb-grid">
-              {([["Phá vỡ", lv.pivot, lv.dist.pivot], ["Vô hiệu", lv.invalid, lv.dist.invalid], ["Mức đo hình học", lv.measured, lv.dist.measured]] as const).map(([label, v, d]) => (
+              {([[lv.basis ? "Ngưỡng phá vỡ" : "Phá vỡ", lv.pivot, lv.dist.pivot], ["Vô hiệu", lv.invalid, lv.dist.invalid], ["Mức đo hình học", lv.measured, lv.dist.measured]] as const).map(([label, v, d]) => (
                 <div key={label} className="tb-box"><span className="tb-muted">{label}</span><b>{v != null ? price(v) : "—"}</b>{d != null && <span className="tb-muted" data-testid="tb-dist">{vnPct(d)} so với giá</span>}</div>
               ))}
             </div>
           )}
+          {lv.basis && <div className="tb-sub" data-testid="tb-level-basis">{[lv.basis.pivot ? `Ngưỡng: ${lv.basis.pivot}` : null, lv.basis.invalid ? `Vô hiệu: ${lv.basis.invalid}` : null].filter(Boolean).join(". ")}.</div>}
           {lv.measured != null && <div className="tb-sub">Mức đo hình học, chưa kiểm định.{lv.ref != null ? ` Khoảng cách tính từ giá ${price(lv.ref)}.` : ""}</div>}
           {lv.ob ? (
             <div className="tb-row"><span className="tb-sub">{lv.ob.text} · OB chưa có lợi thế đã đo (OBP-r1)</span>
