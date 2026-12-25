@@ -16,6 +16,8 @@
 
 import { groupOf } from "./pring/validate.js";
 import { isCupSignal } from "./cupHandleV2.js";
+import { isSessionDate } from "../calendar.js";
+import { weekFriday } from "./sepa/indicators.js";
 
 export const LEDGER_TABLE = "market_signal_ledger";
 export const PERFORMANCE_KV = "research:performance";
@@ -85,13 +87,31 @@ export function sepaLedgerRows(doc) {
   return out;
 }
 
+/**
+ * T-237 (T15): tuần kết thúc sớm vì mọi ngày còn lại tới thứ Sáu đều nghỉ (vd. 31/12/2026 thứ Năm, 01/01/2027 nghỉ; 29/04/2026).
+ * `isPartialWeek` (dùng chung: xoay vòng ngành, Insight, Chart Vision) chỉ so với thứ Sáu nên coi tuần đó là dở dang -> mô hình tuần
+ * xác nhận ở phiên cuối tuần không bao giờ vào sổ (tuần sau nến tuần vẫn mang ngày cũ). Chỉ sổ SCR_PAT_W dùng hàm này.
+ * Ngày là thứ Sáu -> false (giữ y như cũ). Lịch = lớp đang dùng của calendar.js (runtime: quan sát > chính thức > quy tắc).
+ */
+export function weekClosedEarly(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const fri = weekFriday(date);
+  if (fri === date) return false;
+  for (let t = Date.parse(`${date}T00:00:00Z`) + 86_400_000; ; t += 86_400_000) {
+    const d = new Date(t).toISOString().slice(0, 10);
+    if (isSessionDate(d)) return false;
+    if (d >= fri) return true;
+  }
+}
+
 /** Dòng sổ cái mô hình giá: mỗi mã / hướng / khung một dòng — mô hình hạng cao nhất được xác nhận đúng phiên dataAsOf. */
 export function patternLedgerRows(doc) {
   const out = [], seen = new Set();
   for (const r of doc.results ?? []) {
     for (const p of r.patterns ?? []) {
       if (p.confirmDate !== doc.dataAsOf || p.state === "FAILED") continue;
-      if (p.timeframe === "W" && r.partialWeek) continue; // tuần chưa đóng: xác nhận còn có thể đổi
+      // tuần chưa đóng: xác nhận còn có thể đổi — trừ tuần kết thúc sớm vì nghỉ lễ (T-237)
+      if (p.timeframe === "W" && r.partialWeek && !weekClosedEarly(doc.dataAsOf)) continue;
       const side = p.dir === "bear" ? "sell" : "buy", signal = signalId("patterns", p.timeframe, side);
       if (seen.has(`${r.ticker}|${signal}`)) continue;
       seen.add(`${r.ticker}|${signal}`);
