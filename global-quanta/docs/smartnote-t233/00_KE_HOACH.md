@@ -1,6 +1,6 @@
 # T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
 
-Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R1 xong (PR #801); R2–R5 chưa làm.**
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 xong (PR mới, sau cờ FEATURE_SN_V3); R3–R5 chưa làm.**
 
 Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
 - Tác tử A, rà giao diện / mã Smart Note.
@@ -80,3 +80,15 @@ Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ
 - **Q2.** R1 (chỉ dọn giao diện) có cần cờ không? R2–R4 đặt sau một cờ mới `FEATURE_SN_V3`.
 - **Q3.** AI diễn giải: giữ Gemini như hiện tại, hay chuyển sang GPT chính + Claude dự phòng như Phòng họp AI?
 - **Q4.** Có làm R5 (đo mô tả trên dữ liệu ≤ 2021) không?
+
+## 6. R2 đã làm (25/12/2026, sau cờ `FEATURE_SN_V3`)
+
+- Hàm thuần [`patternClusters.ts`](../../src/lib/ta-command-center/patternNotes/patternClusters.ts). Luật cố định, không dò:
+  - cùng loại, cùng khung, cửa sổ thời gian trùng ≥ 50% (giao / hợp);
+  - cùng hướng, hoặc loại hai chiều (tam giác đối xứng, chữ nhật);
+  - nối bắc cầu; đại diện là phần tử đứng trước theo thứ tự hiện có.
+- Thẻ bộ lọc: một thẻ đại diện, kèm nút "N biến thể chồng nhau cùng đoạn nến". Biến thể đang mở hoặc đang vẽ thì tự hiện.
+- Chip Pring Insight: chip đại diện kèm "+N", nút "Hiện N biến thể chồng nhau". Mô hình đang chọn là biến thể thì tự mở đủ danh sách.
+- Cờ tắt: y như main (test + E2E).
+- **Chưa làm ở R2:** gộp hẳn thẻ Pring Insight vào danh sách thẻ bộ lọc. Hai nguồn khác phạm vi: Insight chỉ có mô hình gần điểm phá vỡ ≤ 8% hoặc vừa xác nhận, kèm kịch bản và chuỗi sự kiện. Gộp mà không mất thông tin cần thứ hạng chung của R3, nên để R3 quyết thẻ đứng đầu.
+- E2E [`smartnote-clusters.e2e.mjs`](../../scripts/e2e/smartnote-clusters.e2e.mjs) (VNINDEX, VRE): cờ tắt không có nút biến thể; cờ bật mở hết thì đủ đúng số thẻ / chip như khi tắt. VNINDEX: 3 chip tam giác gom còn 2.

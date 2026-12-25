@@ -16,6 +16,7 @@ import { usePringInsight, type Breadth, type ChainEvent, type ChainKind, type In
 import { OUTCOME_VI, ROLE_VI, type PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
 import { attachMapEvidence, EVIDENCE_VI, UNCLEAR_VI } from "../../../../lib/ta-command-center/chart/insightMap";
 import { selectInsightPattern, selectStructurePattern, type InsightView } from "../../../../lib/ta-command-center/chart/pringInsightFocus";
+import { clusterBy } from "../../../../lib/ta-command-center/patternNotes/patternClusters";
 
 const pct = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(d)}%`);
 const num = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : Math.round(x).toLocaleString("vi-VN"));
@@ -94,6 +95,8 @@ export interface InsightV2Opts {
   timeframe: string; focusKey: string | null; onFocus?: (key: string | null) => void;
   view?: InsightView; onViewChange?: (view: InsightView) => void;
   sceneInfo: { drawn: number; dropped: number; clipped: number } | null;
+  /** T-233 R2 (FEATURE_SN_V3): gom chip mô hình chồng nhau (cùng loại, cùng khung, trùng ≥ 50% thời gian). Tắt: y như main. */
+  cluster?: boolean;
 }
 const KIND_DOT: Record<ChainKind, string> = { BULL_CONFIRMED: "#00F5A0", BEAR_CONFIRMED: "#FF0055", BULL_TRAP: "#FFB020", BEAR_FAILED: "#A855F7", TARGET1: "#A855F7" };
 export const canDrawTf = (tf: string) => tf === "D" || tf === "W";
@@ -119,6 +122,7 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
   geo: InsightGeometry | null | undefined; opts: InsightV2Opts; unit: string;
   onDraw?: (key: string) => void; structure: PringInsightShape | null;
 }) {
+  const [showVariants, setShowVariants] = useState(false);
   const list = geo?.patterns ?? [];
   const main = selectInsightPattern(list, opts.focusKey);
   const context = structure && (
@@ -130,6 +134,12 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
   if (!main) return <>{context}<p className="text-[11px] text-slate-400" data-testid="pring-main-empty">Chưa có mô hình Pring nào gần điểm phá vỡ (≤ 8%) hay vừa xác nhận ({unit}).</p></>;
   const tone = main.dir === "bull" ? "text-emerald-300" : "text-rose-300";
   const info = opts.sceneInfo;
+  const tf = opts.timeframe === "W" ? "W" : "D";
+  const groups = opts.cluster ? clusterBy(list, (p) => ({ kind: p.type, timeframe: tf, dir: p.dir, from: p.startDate, to: p.endDate })) : list.map((p) => ({ rep: p, variants: [] as PringInsightShape[] }));
+  const variantsOf = new Map(groups.map((g) => [g.rep.key, g.variants.length]));
+  // Mô hình đang chọn là một biến thể (VD bấm từ chart) → tự mở danh sách đầy đủ để chip đang chọn luôn thấy được.
+  const expand = showVariants || (!!opts.cluster && !groups.some((g) => g.rep.key === main.key));
+  const shownChips = opts.cluster && !expand ? groups.map((g) => g.rep) : list;
   return (
     <div className="rounded-md p-1.5 space-y-1 text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} data-testid="pring-main">
       {context}
@@ -145,15 +155,23 @@ function MainPatternCard({ geo, opts, unit, onDraw, structure }: {
       <p className="text-slate-300" data-testid="pring-main-summary">{shapeSummary(main, opts.timeframe === "W" ? "tuần" : "phiên")}</p>
       {list.length > 1 && (
         <div className="flex flex-wrap gap-1" data-testid="pring-main-list">
-          {list.map((p) => (
+          {shownChips.map((p) => (
             <button key={p.key} type="button" aria-pressed={p.key === main.key} className="rounded px-1.5 py-0.5 text-[11px]"
               style={{ borderWidth: 1, borderColor: p.key === main.key ? "var(--q-accent, #4f8ef7)" : "var(--q-line-2)", borderStyle: p.kind === "forming" ? "dashed" : "solid" }}
               disabled={!onDraw} onClick={() => onDraw?.(p.key)}>
               <span className={p.dir === "bull" ? "text-emerald-300" : "text-rose-300"}>{p.dir === "bull" ? "▲" : "▼"}</span> {p.label}
               {p.unclear ? ` · ${UNCLEAR_VI}` : p.role ? ` · ${ROLE_VI[p.role] ?? p.role}` : ""}
               {p.evidence === "unverified" ? <span className="ml-1 text-amber-300">· {SHAPE_UNVERIFIED}</span> : null}
+              {opts.cluster && !expand && (variantsOf.get(p.key) ?? 0) > 0 ? <span className="ml-1 text-slate-400" data-testid="pring-chip-variants">+{variantsOf.get(p.key)}</span> : null}
             </button>
           ))}
+          {opts.cluster && groups.length < list.length && (
+            <button type="button" className="rounded px-1.5 py-0.5 text-[11px] text-slate-400" style={{ border: "1px dashed var(--q-line-2)" }} aria-pressed={expand}
+              onClick={() => setShowVariants((v) => !v)} data-testid="pring-variants-toggle"
+              title="Các mô hình cùng loại, cùng khung, vẽ trên gần như cùng đoạn nến (trùng ≥ 50% thời gian) được gom làm một chip.">
+              {expand ? "Gom biến thể" : `Hiện ${list.length - groups.length} biến thể chồng nhau`}
+            </button>
+          )}
         </div>
       )}
       {info && (info.dropped > 0 || info.clipped > 0) && (
@@ -359,11 +377,13 @@ export function PringInsightView({ doc, onShow, shown, onJump, v2 }: { doc: Prin
  * `shown` + `onShownChange` (tuỳ chọn): trạng thái "Hiện trên chart" do cha giữ, dùng chung cho nhiều bản khối cùng lúc
  * (inspector, cổ điển, sheet Thêm) -> các bản ghi cùng một giá trị, bản unmount không xoá mốc. Không truyền -> tự giữ.
  */
-export default function PringInsightBlock({ ticker, shown: shownProp, onShownChange, onMarkers, onJump, timeframe, focusKey = null, onFocus, sceneInfo = null, view, onViewChange }: {
+export default function PringInsightBlock({ ticker, shown: shownProp, onShownChange, onMarkers, onJump, timeframe, focusKey = null, onFocus, sceneInfo = null, view, onViewChange, cluster = false }: {
   ticker: string; shown?: boolean; onShownChange?: (v: boolean) => void; onMarkers?: (doc: PringInsightDoc | null) => void; onJump?: (date: string) => void;
   /** T-060 PI-3c: chỉ dùng khi Gateway bật FEATURE_PRING_INSIGHT_V2; cờ tắt -> bỏ qua, giao diện PI-1 y như main. */
   timeframe?: string; focusKey?: string | null; onFocus?: (key: string | null) => void; sceneInfo?: InsightV2Opts["sceneInfo"];
   view?: InsightView; onViewChange?: (view: InsightView) => void;
+  /** T-233 R2: gom chip mô hình chồng nhau (cờ FEATURE_SN_V3). */
+  cluster?: boolean;
 }) {
   const features = useMarketFeatures();
   const on = features.pringInsight === true;
@@ -387,7 +407,7 @@ export default function PringInsightBlock({ ticker, shown: shownProp, onShownCha
   }, [timeframe, enabledV2, view]);
 
   const v2: InsightV2Opts | undefined = enabledV2 && timeframe ? {
-    timeframe, sceneInfo, view: current,
+    timeframe, sceneInfo, view: current, cluster,
     focusKey: !view && focusKey != null ? focusKey : current.mode === "pattern" ? current.key : null,
     onViewChange: onViewChange ?? (onMarkers ? (next) => {
       setLocalView(next);

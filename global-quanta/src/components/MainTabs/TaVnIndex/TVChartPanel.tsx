@@ -261,7 +261,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
-  const { psv2Ew } = useMarketFeatures();
+  const { psv2Ew, snV3 } = useMarketFeatures();
   const [waveLabels, setWaveLabelsState] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.ta.patternWaves") !== "0"; } catch { return true; } });
   const setWaveLabels = (v: boolean) => { setWaveLabelsState(v); try { window.localStorage.setItem("gq.ta.patternWaves", v ? "1" : "0"); } catch { /* riêng tư */ } };
 
@@ -1928,9 +1928,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     shown={pringShown}
     onShownChange={setPringShown} onMarkers={pringInsightV2 === true ? setInsightDoc : setPringMarkDoc}
     onJump={timeframe === "D" ? (d) => jumpToDate(d) : pringInsightV2 && timeframe === "W" ? (d) => jumpToDate(mondayOf(d)) : undefined}
-    timeframe={timeframe} view={insightView} onViewChange={setInsightView}
+    timeframe={timeframe} view={insightView} onViewChange={setInsightView} cluster={snV3 === true}
     sceneInfo={pringInsightScene ? { drawn: pringInsightScene.drawn, dropped: pringInsightScene.dropped, clipped: pringInsightScene.clipped } : null} />;
-  const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={hideScanner ? null : noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote}
+  const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={hideScanner ? null : noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} cluster={snV3 === true}
     headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
     extraFor={(m) => {
       if (m.ihs) return <IhsAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addIhsAlert(m, ms, c)} />;

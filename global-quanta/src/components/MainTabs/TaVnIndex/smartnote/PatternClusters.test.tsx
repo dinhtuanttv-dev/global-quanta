@@ -1,0 +1,111 @@
+// T-233 R2 — Smart Note gom mô hình chồng nhau (cờ FEATURE_SN_V3): thẻ bộ lọc + chip Pring Insight. Tắt: y như main.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NoteModel, PatternNotesDoc, } from "../../../../hooks/usePatternNotes";
+import type { PringInsightDoc } from "../../../../hooks/usePringInsight";
+import type { PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
+
+const S = vi.hoisted(() => ({ models: [] as unknown[], doc: null as unknown }));
+vi.mock("../../../../hooks/useMarketFeatures", async (orig) => {
+  const real = await orig<typeof import("../../../../hooks/useMarketFeatures")>();
+  return { ...real, useMarketFeatures: () => ({ ...real.FEATURES_DEFAULT, pringInsight: true, pringInsightV2: true }) };
+});
+vi.mock("../../../../hooks/usePatternNotes", async (orig) => {
+  const real = await orig<typeof import("../../../../hooks/usePatternNotes")>();
+  return { ...real, usePatternNotes: () => ({ data: { symbol: "AAA", engine: "x", dataAsOf: "2026-12-20", priceBasis: null, hits: [{ source: "patterns", label: "Pattern Scanner", count: S.models.length }],
+    models: S.models, bars: { daily: [], weekly: [] }, disclaimer: "minh hoạ" } as unknown as PatternNotesDoc, error: undefined, isLoading: false }) };
+});
+vi.mock("../../../../hooks/usePringInsight", async (orig) => {
+  const real = await orig<typeof import("../../../../hooks/usePringInsight")>();
+  return { ...real, usePringInsight: () => ({ data: S.doc, error: undefined, isLoading: false }) };
+});
+import PatternNotesBlock from "./PatternNotesBlock";
+import PringInsightBlock from "./PringInsightBlock";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const roots: ReturnType<typeof createRoot>[] = [];
+afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; });
+async function mount(node: React.ReactElement) {
+  const el = document.createElement("div"); document.body.appendChild(el);
+  const root = createRoot(el); roots.push(root);
+  await act(async () => { root.render(node); });
+  return el;
+}
+const q = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+const note = (id: string, o: Partial<NoteModel> = {}): NoteModel => ({
+  id, source: "patterns", sourceLabel: "Pattern Scanner v2", template: "SYM_TRIANGLE", title: "Tam giác đối xứng", family: "Tam giác",
+  timeframe: "D", dir: "bull", status: "FORMING", statusLabel: "Đang hình thành", score: 50, window: { from: "2026-10-01", to: "2026-12-01" },
+  points: [], lines: [], zones: [], levels: [], ratios: [], checks: [], plan: null, evidence: null, ...o,
+} as NoteModel);
+// Ba tam giác đối xứng gần như cùng đoạn nến (hai hướng) + một nêm riêng.
+const NOTES = [
+  note("A"),
+  note("B", { dir: "bear", window: { from: "2026-10-05", to: "2026-12-01" } }),
+  note("W", { template: "RISING_WEDGE", title: "Nêm tăng", window: { from: "2026-06-01", to: "2026-07-01" } }),
+  note("C", { dir: "bear", window: { from: "2026-10-01", to: "2026-11-25" } }),
+];
+const ids = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>("li[data-note-id]")].map((x) => x.dataset.noteId);
+
+describe("Thẻ bộ lọc — gom mô hình chồng nhau", () => {
+  beforeEach(() => { S.models = NOTES; });
+
+  it("tắt (mặc định): 4 thẻ như main, không có nút biến thể", async () => {
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} />);
+    expect(ids(el)).toEqual(["A", "B", "W", "C"]);
+    expect(q(el, "note-cluster-toggle")).toBeNull();
+  });
+
+  it("bật: một thẻ đại diện A + '2 biến thể', nêm giữ riêng; bấm mở hiện B, C dạng biến thể", async () => {
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} cluster />);
+    expect(ids(el)).toEqual(["A", "W"]);
+    expect(q(el, "note-cluster")?.dataset.clusterSize).toBe("3");
+    expect(q(el, "note-cluster-toggle")?.textContent).toContain("2 biến thể chồng nhau");
+    await act(async () => { q(el, "note-cluster-toggle")!.click(); });
+    expect(ids(el)).toEqual(["A", "B", "C", "W"]);
+    expect([...el.querySelectorAll<HTMLElement>('li[data-note-variant="1"]')].map((x) => x.dataset.noteId)).toEqual(["B", "C"]);
+  });
+
+  it("bật: biến thể đang vẽ trên chart tự hiện (không mất thẻ người dùng đã chọn)", async () => {
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId="C" onDraw={() => {}} onSave={() => {}} cluster />);
+    expect(ids(el)).toContain("C");
+  });
+});
+
+const shape = (key: string, o: Partial<PringInsightShape> = {}): PringInsightShape => ({
+  key, kind: "forming", type: "SYM_TRIANGLE", label: "Tam giác đối xứng", dir: "bull", role: "continuation", stateLabel: "Đang hình thành",
+  startDate: "2026-10-01", endDate: "2026-12-01", points: [], lines: [], breakout: null, failLevel: null, targets: [24000],
+  levelNow: 22100, distancePct: -2, invalidation: 20500, apexBarsAhead: 5, scenario: { trigger: 22100, target: 24000, invalidation: 20500 }, ...o,
+} as PringInsightShape);
+const model = { engine: "pring-forecast/PCF-1", horizon: 60, dataTo: "2024-12-31", n: 1, label: "Mô tả, chưa kiểm định", skill: { holdout: "2022..2024", train: "2014..2021", nTrain: 1, nTest: 1, brierSkill9: 0.03, brierSkillDir: 0.008, logLossGain: 0.08 } };
+const DOC = {
+  symbol: "AAA", label: "Mô tả, chưa kiểm định", dataAsOf: "2026-12-20", priceBasis: "ADJUSTED", eligibleNow: true,
+  context: { bullTrap: null, bearTrap: null, whipsaw: null, chain: [] }, baseline: { excessPct: 0 },
+  forecast: { forming: [], next: null, model }, consensus: null, ob: { zones: [], verdict: null, ready: true },
+  geometry: { dataAsOf: "2026-12-20", mainKey: "F1", patterns: [
+    shape("F1"), shape("F2", { dir: "bear", role: "reversal", startDate: "2026-10-05" }), shape("F3", { dir: "bear", role: "reversal", endDate: "2026-11-25" }),
+    shape("D1", { type: "DOUBLE_TOP", label: "Đỉnh đôi", dir: "bear", startDate: "2026-05-01", endDate: "2026-06-10" }),
+  ] },
+} as unknown as PringInsightDoc;
+const chips = (el: HTMLElement) => [...(q(el, "pring-main-list")?.querySelectorAll("button[aria-pressed]") ?? [])].filter((b) => b.getAttribute("data-testid") !== "pring-variants-toggle");
+
+describe("Chip Pring Insight — gom mô hình chồng nhau", () => {
+  beforeEach(() => { S.doc = DOC; });
+
+  it("tắt: 4 chip như main", async () => {
+    const el = await mount(<PringInsightBlock ticker="AAA" onMarkers={() => {}} timeframe="D" />);
+    expect(chips(el)).toHaveLength(4);
+    expect(q(el, "pring-variants-toggle")).toBeNull();
+  });
+
+  it("bật: 2 chip (tam giác +2, đỉnh đôi); nút 'Hiện 2 biến thể' mở đủ 4 chip", async () => {
+    const el = await mount(<PringInsightBlock ticker="AAA" onMarkers={() => {}} timeframe="D" cluster />);
+    expect(chips(el)).toHaveLength(2);
+    expect(q(el, "pring-chip-variants")?.textContent).toBe("+2");
+    expect(q(el, "pring-variants-toggle")?.textContent).toBe("Hiện 2 biến thể chồng nhau");
+    await act(async () => { q(el, "pring-variants-toggle")!.click(); });
+    expect(chips(el)).toHaveLength(4);
+    expect(q(el, "pring-chip-variants")).toBeNull();
+  });
+});
