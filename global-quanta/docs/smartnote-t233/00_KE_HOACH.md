@@ -1,6 +1,6 @@
 # T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
 
-Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 merged (#803, 3a4688be); R4 xong (PR mới, sau cờ FEATURE_SN_V3); R5 chưa làm.**
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 merged (#803, 3a4688be); R4 merged (#804, 0e04ec43); R5 xong (mô tả, không thấy liên quan T+20). R0–R5 hoàn tất; cờ FEATURE_SN_V3 chưa đặt trên Gateway.**
 
 Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
 - Tác tử A, rà giao diện / mã Smart Note.
@@ -122,3 +122,8 @@ Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ
 - AI: Gemini (Q3), đúng hàm `callGeminiJSON` của route cũ.
 - Giao diện: nút "AI diễn giải N mô hình đầu" trong thẻ "Chuẩn hình nhất", bấm mới chạy. Nhãn "AI diễn giải từ số đã tính · Mô tả, chưa kiểm định".
 - Giới hạn đã biết: số nguyên 0–12 không bị kiểm (theo `auditNumbers` sẵn có), nên một số tiêu chí đạt viết sai trong khoảng đó không bị bắt.
+
+## 9. R5 — Đo mô tả (đã làm)
+
+- 2018–2021, 3.698 sự kiện xác nhận phá vỡ. Spearman giữa Độ chuẩn hình và vượt chuẩn T+20 đúng hướng là −0,021 [−0,057; 0,016]. Nhóm ba cao − thấp +0,41 điểm % [−0,66; 1,65]. Từng năm đều quanh 0.
+- Kết luận: không thấy liên quan. Giữ nhãn "Mô tả, chưa kiểm định", không đổi trọng số, không đề xuất prereg. Chi tiết: [r5/ket-qua.md](r5/ket-qua.md).
