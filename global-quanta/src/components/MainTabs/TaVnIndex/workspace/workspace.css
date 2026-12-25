@@ -297,3 +297,37 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .ws-insp-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border-radius: 10px; background: var(--q-surface); border: 1px solid var(--q-line-2, rgba(255,255,255,.1)); align-self: stretch; height: 0; min-height: 100%; }
 .ws-insp-rail .ws-btn { width: 28px; height: 28px; padding: 0; justify-content: center; }
 .ws-countdown { position: absolute; right: 0; z-index: 6; pointer-events: none; text-align: center; font: 500 11px 'IBM Plex Mono', ui-monospace, monospace; color: #e2e8f0; background: rgba(15, 23, 42, .92); border-radius: 3px; padding: 1px 0; }
+
+/* T-235 Bản tin tổng hợp (cờ FEATURE_TA_BRIEF, Mẫu A2). Hướng lên xanh dương / xuống cam (phân biệt được cả khi mù màu đỏ–lục),
+   cảnh báo tím (không cùng họ với "xuống"). Chữ nhỏ nhất 11px; mọi nút có viền focus. */
+.tb-root { display: flex; flex-direction: column; border: 1px solid var(--q-line-2, #1f2b42); border-radius: 10px; overflow: hidden; background: var(--q-surface-1, #0d1526); font-size: 12px; color: #e2e8f0; }
+.tb-head { padding: 9px 10px; background: var(--q-surface-2, #111c33); border-bottom: 1px solid var(--q-line-2, #1f2b42); display: flex; flex-direction: column; gap: 6px; }
+.tb-sticky { position: sticky; top: -8px; z-index: 2; }
+.tb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tb-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.tb-chip { border: 1px solid #2c3d5e; border-radius: 6px; padding: 2px 7px; }
+.tb-badge { font-size: 11px; color: #c7d2e3; border: 1px solid #33425e; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.tb-line { margin: 0; line-height: 1.45; }
+.tb-muted { color: #a3b1c6; font-size: 11px; }
+.tb-sub { color: #a3b1c6; font-size: 11px; line-height: 1.45; }
+.tb-up { color: #8fb4ff; } .tb-down { color: #f6b04a; } .tb-neutral { color: #c7d2e3; } .tb-none { color: #8899b3; }
+.tb-warn { padding: 7px 10px; background: #1a1730; border-bottom: 1px solid var(--q-line-2, #1f2b42); font-size: 11px; color: #d6ccff; }
+.tb-warn summary { cursor: pointer; }
+.tb-warn ul { margin: 4px 0 0; padding-left: 16px; }
+.tb-sec { padding: 9px 10px; border-bottom: 1px solid var(--q-line-2, #1f2b42); display: flex; flex-direction: column; gap: 5px; }
+.tb-h { font-size: 11px; font-weight: 600; color: #a3b1c6; }
+.tb-fold > summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; list-style: none; }
+.tb-fold > summary::-webkit-details-marker { display: none; }
+.tb-fold > summary::after { content: "▸"; position: absolute; right: 12px; color: #8899b3; }
+.tb-fold { position: relative; }
+.tb-fold[open] > summary::after { content: "▾"; }
+.tb-body { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; }
+.tb-box { background: #0a1120; border-radius: 6px; padding: 5px 8px; font-size: 11px; color: #c7d2e3; display: flex; flex-direction: column; gap: 2px; }
+.tb-box p { margin: 0; }
+.tb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.tb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.tb-btn { font-size: 11px; color: #c7d8ff; background: transparent; border: 1px solid #2c3d5e; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+.tb-btn:hover { border-color: rgba(79, 142, 247, 0.6); }
+.tb-btn:disabled { opacity: 0.6; cursor: default; }
+.tb-btn:focus-visible, .tb-fold > summary:focus-visible, .tb-warn summary:focus-visible { outline: 2px solid #c7d8ff; outline-offset: 2px; }
+.tb-foot { margin: 0; padding: 8px 10px; font-size: 11px; color: #a3b1c6; line-height: 1.45; }
