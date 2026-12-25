@@ -11,6 +11,12 @@ const ta = (id, condition, over = {}) => ({ id, symbol: "NAB", label: "Tam giác
 const LIVE = new Date("2026-10-23T03:00:00Z"); // 10:00 VN thứ Sáu — trong phiên
 const POST = new Date("2026-10-23T07:50:00Z"); // 14:50 VN — sau ATC
 
+test("T-231: chuông Elliott (ewDone / ewTarget) giữ meta mô hình; vai trò lạ vẫn bị bỏ meta", () => {
+  const c = { kind: "price_level", price: 91, direction: "above" };
+  const out = sanitizeAlerts(["ewDone", "ewTarget", "laLung"].map((role, k) => fromTaAlert(ta(`e${k}`, c, { meta: { patternKey: KEY, role, stars: 3 } }))));
+  assert.deepEqual(out.map((a) => a.meta ?? null), [{ patternKey: KEY, role: "ewDone", stars: 3 }, { patternKey: KEY, role: "ewTarget", stars: 3 }, null]);
+});
+
 test("đổi dạng API <-> kho (4 loại điều kiện) + kiểm dữ liệu kho giữ loại pattern, xác nhận nến, meta mô hình", () => {
   const api = [
     { kind: "price_level", price: 13250, direction: "above", confirm: true },

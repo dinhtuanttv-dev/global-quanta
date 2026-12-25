@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Bell, BellRing } from "lucide-react";
 import type { PatternInsight } from "../../../../lib/ta-command-center/patterns/patternInsights";
 import { starText } from "../../../../lib/ta-command-center/patterns/patternRating";
-import { milestonesOf, type Milestone } from "../../../../lib/ta-command-center/patterns/milestones";
+import { milestonesOf, waveMilestonesOf, type Milestone } from "../../../../lib/ta-command-center/patterns/milestones";
 
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const AMBER = "#FFB020";
@@ -28,7 +28,7 @@ export function InsightHeader({ ins, evidence }: { ins: PatternInsight; evidence
   );
 }
 
-export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd, onWatchState }: {
+export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd, onWatchState, ew = false }: {
   ins: PatternInsight;
   /** Vai trò đã có cảnh báo đang chờ cho mô hình này. */
   pinnedRoles: Set<string>;
@@ -37,9 +37,12 @@ export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd, onWatchSt
   onAdd: (m: Milestone, confirm: boolean) => void;
   /** Bước 4 (cần đăng nhập): báo khi mô hình đổi trạng thái (Gateway, báo lặp). Không truyền -> không hiện nút. */
   onWatchState?: () => void;
+  /** T-231 (FEATURE_PSV2_EW): thêm 2 chuông Elliott (E hoàn tất, cú đẩy chạm mục tiêu) khi mẫu đếm được sóng. */
+  ew?: boolean;
 }) {
   const [confirm, setConfirm] = useState(false);
   const ms = milestonesOf(ins);
+  const wms = ew ? waveMilestonesOf(ins) : [];
   const cf = ins.confluence[0];
   return (
     <div className="rounded-md p-1.5 space-y-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} data-testid="note-alert-bar">
@@ -57,6 +60,24 @@ export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd, onWatchSt
           );
         })}
       </div>
+      {wms.length > 0 && (
+        <div className="space-y-1" data-testid="note-alert-ew">
+          <p className="text-[11px] text-violet-200">Elliott · mô tả, chưa kiểm định</p>
+          <div className="grid grid-cols-2 gap-1">
+            {wms.map((m) => {
+              const on = pinnedRoles.has(m.role);
+              return (
+                <button key={m.role} type="button" className="ws-btn justify-start" aria-pressed={on} disabled={!!m.disabled || on} data-alert-role={m.role}
+                  title={m.disabled ?? (on ? "Đã gắn — quản lý ở nút 🔔 Cảnh báo hoặc bấm chuông trên chart" : `${m.label}: báo khi giá ${m.kind === "above" ? "≥" : "≤"} ${f(m.price)} (Elliott, tham khảo — tín hiệu vẫn theo Pring)`)}
+                  onClick={() => onAdd(m, confirm && canConfirm)}>
+                  {on ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
+                  <span className="truncate">{m.label}{m.disabled ? "" : ` (${f(m.price)})`}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {onWatchState && (
         <button type="button" className="ws-btn w-full justify-start" aria-pressed={pinnedRoles.has("state")} disabled={pinnedRoles.has("state")} data-alert-role="state" onClick={onWatchState}
           title={`Báo mỗi khi mô hình đổi trạng thái (hiện: ${ins.pattern.stateLabel}) — Hình thành → Phá vỡ → Xác nhận → Pullback → Mục tiêu / Thất bại`}>

@@ -12,6 +12,8 @@ const { chromium } = require("playwright");
 
 const BASE = process.argv[2] || "http://localhost:4319";
 const OUT = process.argv[3] || null;
+// Tuỳ chọn: mã khác mã mặc định (VD VRE có tam giác đủ E để kiểm chuông "E hoàn tất" bấm được).
+const SYM = process.argv[4] || null;
 const GW = /gateway-production-1da0\.up\.railway\.app/;
 const USER = /\/api\/(auth\/|market\/(watchlists|chart-state|elliott\/counts|elliott\/alerts|radar(?!\/signals)|workspace|screener-prefs|notes|alerts))/;
 const fails = [];
@@ -57,26 +59,55 @@ for (const [W, EW] of [[1920, false], [1920, true], [390, true]]) {
   await p.goto(`${BASE}/?tab=phan-tich-ky-thuat`, { waitUntil: "domcontentloaded", timeout: 90_000 });
   await p.locator('[data-testid="ta-chart"]').first().waitFor({ timeout: 90_000 }).catch(() => {});
   await p.waitForTimeout(3000);
+  if (SYM) {
+    const any = p.locator('input[placeholder^="Đổi mã"]:visible').first();
+    await any.fill(SYM).catch(() => {}); await any.press("Enter").catch(() => {});
+    await p.waitForTimeout(4000);
+  }
   const cards = await openSmartNote(p, W);
   const n = await cards.count();
   check(tag, n > 0, `Smart Note có mô hình Pattern Scanner v2 (${n})`);
 
   // Duyệt từng thẻ: mở, ghi lại thẻ Đếm sóng / không khớp.
-  let counted = -1, seen = 0;
+  let counted = -1, seen = 0, exempt = 0;
+  const ewBars = [];
   for (let k = 0; k < n; k++) {
     const li = cards.nth(k);
     if ((await li.locator("button[aria-expanded]").first().getAttribute("aria-expanded")) !== "true") await li.locator("button[aria-expanded]").first().click();
     await p.waitForTimeout(300);
     const wv = li.locator('[data-testid="note-waves"]'), mm = li.locator('[data-testid="note-waves-mismatch"]');
     const hasW = (await wv.count()) > 0, hasM = (await mm.count()) > 0;
+    // Chữ nhật (A-B-C / W-X-Y, thử) không có lời giải thích "không khớp" -> không tính vào mẫu số.
+    const tpl = await li.getAttribute("data-note-template");
+    if (!/TRIANGLE|WEDGE|BROAD/.test(tpl ?? "")) exempt++;
     if (hasW || hasM) seen++;
     if (hasW && counted < 0) counted = k;
     const what = hasW ? `đếm: ${(await li.locator('[data-testid="note-waves-seq"]').innerText()).trim()}` : hasM ? `không khớp: ${(await mm.innerText()).replace(/\s+/g, " ").slice(0, 110)}` : "không thẻ sóng";
     console.log(`   thẻ ${k} (${await li.getAttribute("data-note-template")}): ${what}`);
+    if (hasW) ewBars.push(li);
+  }
+  // T-231: chuông Elliott (E hoàn tất / cú đẩy chạm mục tiêu) trong thanh "Gắn cảnh báo lên chart".
+  const ewTotal = await p.locator('[data-testid="pattern-notes"]:visible [data-testid="note-alert-ew"]').count();
+  if (!EW) check(tag, ewTotal === 0, "cờ tắt: không có chuông Elliott");
+  else if (ewBars.length) {
+    const li = ewBars[0], bar = li.locator('[data-testid="note-alert-ew"]');
+    // Smart Note chỉ mở một thẻ một lúc -> mở lại thẻ đếm được.
+    if ((await li.locator("button[aria-expanded]").first().getAttribute("aria-expanded")) !== "true") { await li.locator("button[aria-expanded]").first().click(); await p.waitForTimeout(400); }
+    check(tag, (await bar.count()) === 1, "thẻ đếm được sóng có nhóm chuông Elliott");
+    const done = bar.locator('[data-alert-role="ewDone"]'), tgt = bar.locator('[data-alert-role="ewTarget"]');
+    const dTxt = (await done.count()) ? (await done.innerText()).trim() : "", tTxt = (await tgt.count()) ? (await tgt.innerText()).trim() : "";
+    console.log(`   chuông Elliott: [${dTxt}${(await done.isDisabled().catch(() => true)) ? " · khoá" : ""}] [${tTxt}${(await tgt.isDisabled().catch(() => true)) ? " · khoá" : ""}]`);
+    check(tag, /hoàn tất/.test(dTxt) && tTxt.length > 0, "có nút E hoàn tất + nút mục tiêu");
+    if ((await done.count()) && !(await done.isDisabled())) {
+      await done.click(); await p.waitForTimeout(500);
+      const ls = await p.evaluate(() => localStorage.getItem("gq.priceAlerts.v1") ?? "");
+      check(tag, (await done.getAttribute("aria-pressed")) === "true" && /"role":"ewDone"/.test(ls), "bấm E hoàn tất -> đã gắn, lưu trên máy (role ewDone)");
+      if (OUT) { await li.scrollIntoViewIfNeeded().catch(() => {}); await p.screenshot({ path: path.join(OUT, `pattern-waves-alert-${W}.png`) }); }
+    } else console.log(`   (E hoàn tất đang khoá: ${(await done.getAttribute("title")) ?? ""}; không bấm)`);
   }
   if (!EW) check(tag, seen === 0, "cờ tắt: không có thẻ Đếm sóng nào");
   else {
-    check(tag, seen === n, `cờ bật: mọi thẻ mở có Đếm sóng hoặc giải thích không khớp (${seen}/${n})`);
+    check(tag, seen >= n - exempt, `cờ bật: mọi thẻ tam giác / nêm / mở rộng có Đếm sóng hoặc giải thích không khớp (${seen}/${n - exempt})`);
     check(tag, counted >= 0, "ít nhất một mẫu đếm được sóng");
   }
 
