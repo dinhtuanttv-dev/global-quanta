@@ -12,6 +12,7 @@ import { actualSketch } from "../../../../lib/ta-command-center/patternNotes/not
 import { ActualSvg, TemplateSvg } from "./PatternSketches";
 import CupBookSchematic from "../cup/CupBookSchematic";
 import { clusterBy, type Cluster } from "../../../../lib/ta-command-center/patternNotes/patternClusters";
+import { LIFE_VI, rankByShape, type ShapeScore } from "../../../../lib/ta-command-center/patternNotes/shapeScore";
 
 /** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
 export interface NoteFocus { source: NoteSource; n: number; modelId?: string }
@@ -32,6 +33,8 @@ interface Props {
   onHover?: (m: NoteModel | null) => void;
   /** T-233 R2 (FEATURE_SN_V3): gom mô hình chồng nhau — một thẻ đại diện + biến thể thu gọn. Tắt: danh sách y như main. */
   cluster?: boolean;
+  /** T-233 R3 (FEATURE_SN_V3): sắp theo Độ chuẩn hình + thẻ "Mô hình chuẩn hình nhất" ở đầu (thay rankOf). Tắt: y như main. */
+  shape?: boolean;
 }
 
 /** Khoá gom cụm của một thẻ: loại mẫu, khung, hướng, cửa sổ thời gian. */
@@ -127,7 +130,34 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
   );
 }
 
-export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover, cluster = false }: Props) {
+/** T-233 R3: chip "Chuẩn hình NN" trên dòng tiêu đề thẻ. */
+function ShapeChip({ s }: { s: ShapeScore | undefined }) {
+  if (!s || s.score == null) return null;
+  return <span className="block text-[11px] text-slate-300" data-testid="note-shape" title="Độ chuẩn hình: khớp tiêu chí sách và thứ tự mức giá — không phải xác suất thắng. Mô tả, chưa kiểm định.">Chuẩn hình {s.score}/100 · {LIFE_VI[s.tier]}</span>;
+}
+
+/** T-233 R3: thẻ đầu "Mô hình chuẩn hình nhất" — bảng từng thành phần, nhãn kiểm định ngay cạnh. */
+function TopShapeCard({ m, s, onOpen }: { m: NoteModel; s: ShapeScore; onOpen: () => void }) {
+  return (
+    <section className="rounded-md p-2 space-y-1" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface-2)" }} aria-label="Mô hình chuẩn hình nhất" data-testid="note-top-shape">
+      <div className="flex items-center gap-1.5">
+        <span className="text-[11px] text-slate-400">Chuẩn hình nhất</span>
+        <span className="ml-auto text-[11px] text-slate-500">Mô tả, chưa kiểm định</span>
+      </div>
+      <p className="text-[12px] font-semibold text-slate-100">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"} · {m.statusLabel}</span></p>
+      <ul className="text-[11px] text-slate-300 space-y-0.5" data-testid="note-top-shape-parts">
+        <li>Điểm chuẩn hình: <b className="text-slate-100">{s.score}/100</b> · {LIFE_VI[s.tier]}</li>
+        <li>Tiêu chí sách: {s.book ? `${s.book.passed}/${s.book.total} đạt` : "không có tiêu chí đánh giá được"}</li>
+        <li>Thứ tự mức giá (dừng lỗ · phá vỡ · mục tiêu): {s.levelsOk == null ? "thiếu mức" : s.levelsOk ? "đúng chiều" : "sai chiều"}</li>
+        <li>Dữ liệu: {s.fresh ? "cùng phiên với chart" : "cũ hơn chart"}</li>
+      </ul>
+      <p className="text-[11px] text-slate-500">Độ chuẩn hình đo mức khớp sách và hình học, không phải xác suất thắng; chưa mô hình nào ở đây qua kiểm định đặt trước.</p>
+      <button type="button" className="ws-btn w-full justify-center" onClick={onOpen} data-testid="note-top-shape-open">Mở thẻ mô hình</button>
+    </section>
+  );
+}
+
+export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover, cluster = false, shape = false }: Props) {
   const { data, error, isLoading } = usePatternNotes(ticker);
   const { psv2Ew } = useMarketFeatures();
   const [source, setSource] = useState<NoteSource | "all">("all");
@@ -141,17 +171,19 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
     setSource(focus.modelId ? "all" : focus.source); setOpenId(focus.modelId ?? null);
     if (focus.modelId) setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(focus.modelId!)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 120);
   }, [focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shapeOf = useMemo(() => new Map<string, ShapeScore>(shape ? rankByShape(data?.models ?? []).map((x) => [x.m.id, x.s]) : []), [shape, data]);
   const models = useMemo(() => {
     const list = (data?.models ?? []).filter((m) => source === "all" || m.source === source);
+    if (shape) return rankByShape(list).map((x) => x.m);
     if (!rankOf) return list;
     return list.map((m, i) => ({ m, i, r: rankOf(m) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
-  }, [data, source, rankOf]);
+  }, [data, source, rankOf, shape]);
   const shownOpen = openId ?? models[0]?.id ?? null;
   const groups: Cluster<NoteModel>[] = useMemo(() => (cluster ? clusterBy(models, noteClusterKey) : models.map((m) => ({ rep: m, variants: [] }))), [cluster, models]);
   const card = (m: NoteModel, variant = false) => (
     <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data!.bars.weekly : data!.bars.daily} open={shownOpen === m.id}
       onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
-      header={headerFor?.(m)} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant} />
+      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} />}{headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant} />
   );
 
   return (
@@ -168,6 +200,12 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
               <button key={h.source} type="button" role="tab" aria-selected={source === h.source} data-hit={h.source} onClick={() => { setSource(h.source); setOpenId(null); }}>{SOURCE_SHORT[h.source]} ({h.count})</button>
             ))}
           </div>
+          {shape && source === "all" && models[0] && shapeOf.get(models[0].id)?.score != null && (
+            <TopShapeCard m={models[0]} s={shapeOf.get(models[0].id)!} onOpen={() => {
+              setOpenId(models[0].id);
+              setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(models[0].id)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 60);
+            }} />
+          )}
           <ul className="space-y-1.5">
             {groups.map(({ rep, variants }) => {
               if (!variants.length) return card(rep);
