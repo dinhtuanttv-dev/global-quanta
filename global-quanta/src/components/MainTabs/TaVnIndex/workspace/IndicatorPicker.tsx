@@ -65,6 +65,8 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
   { key: "demandzone", group: "drawing", desc: "Hiện / ẩn vùng đã vẽ", kw: "zone demand vùng" },
   { key: "elliott", group: "drawing", desc: "Hiện / ẩn sóng vẽ tay", kw: "elliott vẽ tay" },
 ];
+/** T-238 (cờ mtfBaseMap): lớp Nền giá, đặt ngay sau Cấu trúc MTF. Cờ tắt -> đúng CATALOG của main. */
+const CATALOG_BASE_MAP: typeof CATALOG = CATALOG.flatMap((c) => (c.key === "structure" ? [c, { key: "baseMap" as const, group: "method" as const, desc: "Nền giá — mọi nền đã qua, pivot, phá vỡ, mốc +20% / +30%, cắt lỗ tham chiếu, giai đoạn theo MA150 (mô tả, chưa kiểm định)", kw: "nền giá base pivot breakout phá vỡ vcp giai đoạn stage" }] : [c]));
 /** T-150 (C6, cờ taStudiesV2): 10 chỉ báo chỉ có dạng "bản" (không có lớp gốc) — chọn để thêm / chỉnh bản ở cột phải. */
 export const V2_CATALOG: { type: StudyType; group: Exclude<Group, "fav"> }[] = [
   { type: "keltner", group: "volatility" }, { type: "donchian", group: "volatility" }, { type: "vwap", group: "volume" }, { type: "ad", group: "volume" },
@@ -74,7 +76,8 @@ export const V2_CATALOG: { type: StudyType; group: Exclude<Group, "fav"> }[] = [
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2 }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2, baseMap = false }: {
+  /** T-238: cờ mtfBaseMap — có lớp Nền giá trong danh sách. */ baseMap?: boolean;
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
@@ -104,17 +107,18 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
     try { localStorage.setItem(FAV_KEY, JSON.stringify([...n])); } catch { /* bộ nhớ bị chặn */ }
     return n;
   });
+  const catalog = baseMap ? CATALOG_BASE_MAP : CATALOG;
   const rows = useMemo(() => {
     const t = norm(q.trim());
-    return CATALOG.filter((c) => (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
+    return catalog.filter((c) => (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
       && (!t || norm(`${LAYER_LABEL[c.key]} ${c.desc} ${c.kw}`).includes(t)));
-  }, [q, group, fav]);
+  }, [q, group, fav, catalog]);
   const rowsV2 = useMemo(() => {
     if (!v2 || group === "fav") return [];
     const t = norm(q.trim());
     return V2_CATALOG.filter((c) => (group === "all" || c.group === group) && (!t || norm(`${V2_INFO[c.type].name} ${V2_INFO[c.type].desc} ${V2_INFO[c.type].kw}`).includes(t)));
   }, [v2, q, group]);
-  const cur = selV2 ? null : CATALOG.find((c) => c.key === sel) ?? null;
+  const cur = selV2 ? null : catalog.find((c) => c.key === sel) ?? null;
   return (
     <Modal open={open} onClose={onClose} title="Chỉ báo" testid="indicator-picker" wide>
       <div className="ws-picker">

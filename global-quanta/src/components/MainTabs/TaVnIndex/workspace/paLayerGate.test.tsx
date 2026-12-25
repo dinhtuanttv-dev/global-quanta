@@ -33,6 +33,15 @@ describe("PA5 — lớp Price Action không còn sau công tắc", () => {
     expect(keys).toContain("priceAction");
   });
 
+  it("T-238: Nền giá chỉ có trong hai danh sách khi cờ bật", () => {
+    for (const on of [false, true]) {
+      const el = mount(<><LayerMenu state={DEFAULT_LAYER_STATE} onToggle={() => {}} baseMap={on} /><IndicatorPicker open onClose={() => {}} state={DEFAULT_LAYER_STATE} onToggle={() => {}} settings={settings} baseMap={on} /></>);
+      expect(el.querySelectorAll('[data-layer="baseMap"]').length).toBe(on ? 1 : 0);
+      expect(document.body.querySelectorAll('[data-picker-item="baseMap"]').length).toBe(on ? 1 : 0);
+      act(() => root!.unmount()); root = null; document.body.innerHTML = "";
+    }
+  });
+
   it("mặc định tắt", () => {
     expect(DEFAULT_LAYER_STATE.priceAction).toBe(false);
   });

@@ -10,7 +10,7 @@ import { STUDY_IDS, sanitizeStudies, type Study } from "../../../../lib/ta-comma
 export const WORKSPACE_SCHEMA = 1;
 export type PresetId = "clean" | "priceVolume" | "structure" | "momentum" | "elliott" | "manual" | "mine" | "custom";
 export type InspectorTab = "overview" | "objects" | "notes";
-export type DockTab = "structure" | "elliott" | "methods" | "flow" | "indicators" | "priceaction" | "backtest" | "time" | "log";
+export type DockTab = "structure" | "elliott" | "methods" | "flow" | "indicators" | "priceaction" | "backtest" | "time" | "log" | "basemap";
 
 /**
  * PA2 → PA5 (16/12/2026, docs/price-action-dock): tab "Price Action" (priceaction) thay hẳn tab "Chỉ báo" (indicators) ở CÙNG vị trí;
@@ -21,7 +21,8 @@ export type DockTab = "structure" | "elliott" | "methods" | "flow" | "indicators
  * T-075 (20/12/2026, docs/thoi-gian): khi Gateway báo timeCenter, tab "Backtest" (backtest) được thay bằng "Thời gian" (time) ở CÙNG vị trí.
  * Giá trị đã lưu giữ nguyên (không ghi đè hàng loạt): "backtest" và "time" đều đọc được ở cả hai chế độ — cờ bật -> time, cờ tắt -> backtest.
  */
-export function resolveDockTab(tab: DockTab, timeEnabled = false): DockTab {
+export function resolveDockTab(tab: DockTab, timeEnabled = false, baseMapEnabled = false): DockTab {
+  if (tab === "basemap") return baseMapEnabled ? tab : "structure"; // T-238: cờ tắt mà bố cục đã lưu còn tab này -> về Cấu trúc MTF
   if (tab === "indicators") return "priceaction";
   if (tab === "backtest" || tab === "time") return timeEnabled ? "time" : "backtest";
   return tab;
@@ -31,8 +32,11 @@ export const DOCK_TABS: readonly { id: DockTab; label: string }[] = Object.freez
   { id: "flow", label: "Dòng tiền" }, { id: "priceaction", label: "Price Action" }, { id: "backtest", label: "Backtest" }, { id: "log", label: "Nhật ký tín hiệu" },
 ]);
 const DOCK_TABS_TIME: readonly { id: DockTab; label: string }[] = Object.freeze(DOCK_TABS.map((t) => (t.id === "backtest" ? { id: "time" as DockTab, label: "Thời gian" } : t)));
-/** Danh sách tab dock theo công tắc timeCenter (hai mảng ổn định, không tạo mới mỗi lần gọi). */
-export const dockTabsFor = (timeEnabled: boolean): readonly { id: DockTab; label: string }[] => (timeEnabled ? DOCK_TABS_TIME : DOCK_TABS);
+const withBaseMap = (tabs: typeof DOCK_TABS): typeof DOCK_TABS => Object.freeze(tabs.flatMap((t) => (t.id === "structure" ? [t, { id: "basemap" as DockTab, label: "Nền giá" }] : [t])));
+const DOCK_TABS_BM = withBaseMap(DOCK_TABS), DOCK_TABS_TIME_BM = withBaseMap(DOCK_TABS_TIME);
+/** Danh sách tab dock theo công tắc timeCenter và mtfBaseMap (các mảng ổn định, không tạo mới mỗi lần gọi). */
+export const dockTabsFor = (timeEnabled: boolean, baseMapEnabled = false): readonly { id: DockTab; label: string }[] =>
+  (baseMapEnabled ? (timeEnabled ? DOCK_TABS_TIME_BM : DOCK_TABS_BM) : timeEnabled ? DOCK_TABS_TIME : DOCK_TABS);
 export type StructureModePref = "overview" | "trade" | "deep";
 
 export interface Workspace {
@@ -72,7 +76,7 @@ const ENUM = {
   preset: ["clean", "priceVolume", "structure", "momentum", "elliott", "manual", "mine", "custom"],
   layout: ["workspace", "classic"],
   inspectorTab: ["overview", "objects", "notes"],
-  dockTab: ["structure", "elliott", "methods", "flow", "indicators", "priceaction", "backtest", "time", "log"],
+  dockTab: ["structure", "elliott", "methods", "flow", "indicators", "priceaction", "backtest", "time", "log", "basemap"],
   structureMode: ["overview", "trade", "deep"],
 } as const satisfies Partial<Record<keyof Workspace, readonly string[]>>;
 const PANES: PaneKind[] = ["volume", "rsi", "macd", "adx", "flow", "foreign", "eosc"];

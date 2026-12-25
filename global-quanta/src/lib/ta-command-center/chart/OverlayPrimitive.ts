@@ -93,6 +93,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       const x2 = o.x(it.t2);
       if (x1 === null || x2 === null) return;
       ctx.fillStyle = it.fill;
+      if (it.strip) { ctx.fillRect(Math.min(x1, x2), H - it.strip, Math.max(2, Math.abs(x2 - x1)), it.strip); addLabel(it.label, Math.max(0, Math.min(x1, x2)) + 2, H - it.strip - 1); return; }
       ctx.fillRect(Math.min(x1, x2), 0, Math.max(2, Math.abs(x2 - x1)), H);
       if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.strokeRect(Math.min(x1, x2) + 0.5, 0.5, Math.abs(x2 - x1), H - 1); }
       addLabel(it.label, Math.min(x1, x2) + 2, 12);

@@ -1,0 +1,62 @@
+/* Nền giá: nút lớp, bảng kết quả trên biểu đồ, bảng ở dock. Chỉ token --q-*; chữ DOM ≥ 11px. */
+.bm-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bm-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 11px; font-size: 12px; white-space: nowrap; color: var(--q-text-3); background: transparent; border: 1px solid var(--q-line-2); border-radius: 8px; cursor: pointer; }
+.bm-chip:hover { color: var(--q-text); }
+.bm-chip[aria-pressed="true"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); box-shadow: inset 0 -2px 0 var(--q-accent); }
+.bm-chip[data-drawn="false"] { border-style: dashed; opacity: 0.6; }
+.bm-num { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--q-text); border: 1px solid var(--q-accent-line); border-radius: 50%; background: var(--q-accent-soft); }
+.bm-chip:focus-visible, .bm-reset:focus-visible, .bm-link:focus-visible, .bm-earn-toggle:focus-visible, .bm-field input:focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+
+.bm-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; }
+
+.bm-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12px; color: var(--q-text-2); }
+.bm-key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 3px; background: var(--q-accent); }
+.bm-key i[data-stage="s2"] { background: var(--q-up); }
+.bm-key i[data-stage="s3"] { background: var(--q-warn); }
+.bm-key i[data-stage="s4"] { background: var(--q-down); }
+
+/* Bảng kết quả: nơi đặt phải là khung biểu đồ có position: relative; đặt --bm-earn-top để nằm dưới chú giải giá. */
+.bm-earn { position: absolute; z-index: 5; top: var(--bm-earn-top, 8px); left: 8px; width: max-content; max-width: min(420px, calc(100% - 80px)); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--q-text-2); background: var(--q-surface-solid, var(--q-bg)); border: 1px solid var(--q-line-2); border-radius: 8px; overflow: hidden; }
+.bm-earn > div { max-width: 100%; overflow-x: auto; }
+.bm-earn > [hidden] { display: none; }
+.bm-earn-toggle { display: block; width: 100%; min-height: 26px; padding: 3px 10px; font-size: 11px; font-weight: 600; text-align: left; color: var(--q-text); background: var(--q-surface-3); border: 0; cursor: pointer; }
+.bm-earn-table { border-collapse: collapse; width: 100%; }
+.bm-earn-table th, .bm-earn-table td { padding: 3px 8px; font-size: 11px; font-weight: 400; text-align: left; white-space: nowrap; border-top: 1px solid var(--q-line); }
+.bm-earn-table thead th { color: var(--q-text-3); }
+.bm-earn-table .bm-n { text-align: right; }
+.bm-earn-table tr[data-estimate] > * { color: var(--q-text); background: rgba(251, 191, 36, 0.16); }
+.bm-earn-table td[data-tone="up"] { color: var(--q-up); }
+.bm-earn-table td[data-tone="down"] { color: var(--q-down); }
+.bm-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--q-text-4); vertical-align: middle; }
+.bm-dot[data-state="up"] { background: var(--q-up); }
+.bm-dot[data-state="mixed"] { background: var(--q-warn); }
+.bm-dot[data-state="down"] { background: var(--q-down); }
+.bm-earn-note { margin: 0; padding: 4px 8px; max-width: 400px; font-size: 11px; color: var(--q-text-3); border-top: 1px solid var(--q-line); }
+
+.q-ui.bm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; container-type: inline-size; font-size: 12px; line-height: 1.55; font-variant-numeric: tabular-nums; color: var(--q-text); }
+.bm > * { min-width: 0; }
+.bm-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.bm-title { margin: 0; font-size: 16px; font-weight: 700; }
+.bm-dim { color: var(--q-text-3); }
+.bm-badge { margin-left: auto; padding: 2px 10px; font-size: 11px; color: var(--q-text-2); border: 1px solid var(--q-warn); border-radius: 999px; white-space: nowrap; }
+.bm-error { margin: 0; padding: 8px 10px; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-down); border-radius: 8px; }
+.bm-tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); margin: 0; }
+.bm-tile { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 9px 11px; background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 8px; }
+.bm-tile dt { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--q-text-2); }
+.bm-tile dd { display: grid; gap: 1px; margin: 0; }
+.bm-tile strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.bm-tile dd span { font-size: 11px; color: var(--q-text-3); }
+.bm-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); align-items: end; }
+.bm-field { display: grid; gap: 4px; font-size: 12px; color: var(--q-text-2); }
+.bm-field small { font-size: 11px; color: var(--q-text-3); }
+.bm-field input { width: 100%; min-height: 34px; padding: 4px 9px; font-size: 13px; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-line-3); border-radius: 6px; }
+.bm-reset { min-height: 34px; padding: 4px 14px; font-size: 12px; color: var(--q-text); background: var(--q-surface-3); border: 1px solid var(--q-line-3); border-radius: 6px; cursor: pointer; }
+.bm-reset:disabled { color: var(--q-text-4); background: transparent; cursor: default; }
+.bm-link { padding: 0; font: inherit; color: var(--q-text); text-align: left; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.bm-notes { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--q-text-2); }
+@media (max-width: 760px), (pointer: coarse) {
+  .bm-chip, .bm-earn-toggle, .bm-reset, .bm-field input { min-height: 44px; }
+  .bm-link, .bm-switch .ws-btn { min-height: 44px; }
+  .bm-field input { font-size: 16px; } /* iOS tự phóng to trang khi ô nhập < 16px */
+}
+@container (max-width: 480px) { .bm-badge { margin-left: 0; } .bm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bm-tile strong { font-size: 14px; } }
