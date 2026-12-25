@@ -140,26 +140,26 @@ export default function InspectorBrief(p: InspectorBriefProps) {
       </div>
       {warnings.length > 0 && (
         <details className="tb-warn" data-testid="tb-warn">
-          <summary>⚠ {warnings[0]}{warnings.length > 1 ? ` (+${warnings.length - 1})` : ""}</summary>
+          <summary><span className="tb-warn-ico" aria-hidden="true">⚠</span> {warnings[0]}{warnings.length > 1 ? ` (+${warnings.length - 1})` : ""}</summary>
           <ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </details>
       )}
       <section className="tb-sec" data-testid="tb-sec-structure">
         <div className="tb-row"><span className="tb-h">Cấu trúc &amp; pha</span><span className="tb-muted">khung D · {tier1.bars} nến</span></div>
-        <div className="tb-row"><span>Xu hướng <b className={`tb-${g0.dir}`}>{ARROW[g0.dir]} {g0.text}</b></span>{g0.age && <span className="tb-muted">{g0.age}</span>}</div>
+        <div className="tb-row"><span>Xu hướng <b className="tb-val"><span className={`tb-${g0.dir}`} aria-label={DIR_VI[g0.dir]}>{ARROW[g0.dir]}</span> {g0.text}</b></span>{g0.age && <span className="tb-muted">{g0.age}</span>}</div>
         {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-structure">{gw.structure ?? (loading(gwSrc.s3) ? "Gateway MTF: đang tải…" : "Gateway MTF: chưa có")}</div>}
         {(gw?.dow ?? tier1.dowLine) && <div className="tb-sub">{gw?.dow ?? tier1.dowLine}</div>}
-        <div className="tb-row"><span>Pha Wyckoff Pro <b className={`tb-${g1.dir}`}>{ARROW[g1.dir]} {g1.text}</b></span></div>
+        <div className="tb-row"><span>Pha Wyckoff Pro <b className="tb-val"><span className={`tb-${g1.dir}`} aria-label={DIR_VI[g1.dir]}>{ARROW[g1.dir]}</span> {g1.text}</b></span></div>
         <div className="tb-sub">{[g1.age, tier1.wyWeekLine].filter(Boolean).join(" · ")}</div>
         {ewLine && <div className="tb-sub" data-testid="tb-elliott">{ewLine}</div>}
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("structure")}>Mở MTF</button><button type="button" className="tb-btn" onClick={() => p.onOpen("methods")}>Mở Wyckoff</button><button type="button" className="tb-btn" onClick={() => p.onOpen("elliott")}>Mở Elliott</button></div>
       </section>
       <section className="tb-sec" data-testid="tb-sec-pricevol">
         <span className="tb-h">Giá–khối lượng &amp; động lượng</span>
-        <div className="tb-row"><span>Giá–KL <b className={`tb-${g2.dir}`}>{ARROW[g2.dir]} {g2.text}</b></span></div>
+        <div className="tb-row"><span>Giá–KL <b className="tb-val"><span className={`tb-${g2.dir}`} aria-label={DIR_VI[g2.dir]}>{ARROW[g2.dir]}</span> {g2.text}</b></span></div>
         <div className="tb-sub">{[g2.age, brief.pricevolSub].filter(Boolean).join(" · ")}</div>
         {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-flow">{gw.flow ?? (loading(gwSrc.vol) ? "Dòng tiền (Gateway): đang tải…" : "Dòng tiền (Gateway): chưa có")}</div>}
-        <div className="tb-box" data-testid="tb-momentum">RSI {n(brief.momentum.rsi)} · MACD hist {brief.momentum.macdPct == null ? "—" : Math.abs(brief.momentum.macdPct) < 0.005 ? "≈ 0% giá" : `${vnPct(brief.momentum.macdPct, 2)} giá`} · ADX {n(brief.momentum.adx)} ({brief.momentum.adxVi}) · ATR {n(brief.momentum.atrPct)}%</div>
+        <div className="tb-box tb-num" data-testid="tb-momentum">RSI {n(brief.momentum.rsi)} · MACD hist {brief.momentum.macdPct == null ? "—" : Math.abs(brief.momentum.macdPct) < 0.005 ? "≈ 0% giá" : `${vnPct(brief.momentum.macdPct, 2)} giá`} · ADX {n(brief.momentum.adx)} ({brief.momentum.adxVi}) · ATR {n(brief.momentum.atrPct)}%</div>
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("flow")}>Mở Dòng tiền</button><button type="button" className="tb-btn" onClick={() => p.onOpen("indicators")}>Mở chỉ báo</button></div>
       </section>
       <details className="tb-sec tb-fold" data-testid="tb-sec-pattern">

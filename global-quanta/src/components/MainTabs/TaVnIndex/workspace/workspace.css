@@ -298,38 +298,49 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .ws-insp-rail .ws-btn { width: 28px; height: 28px; padding: 0; justify-content: center; }
 .ws-countdown { position: absolute; right: 0; z-index: 6; pointer-events: none; text-align: center; font: 500 11px 'IBM Plex Mono', ui-monospace, monospace; color: #e2e8f0; background: rgba(15, 23, 42, .92); border-radius: 3px; padding: 1px 0; }
 
-/* T-235 Bản tin tổng hợp (cờ FEATURE_TA_BRIEF, Mẫu A2). Hướng lên xanh dương / xuống cam (phân biệt được cả khi mù màu đỏ–lục),
-   cảnh báo tím (không cùng họ với "xuống"). Chữ nhỏ nhất 11px; mọi nút có viền focus. */
-.tb-root { display: flex; flex-direction: column; border: 1px solid var(--q-line-2, #1f2b42); border-radius: 10px; overflow: hidden; background: var(--q-surface-1, #0d1526); font-size: 12px; color: #e2e8f0; }
-.tb-head { padding: 9px 10px; background: var(--q-surface-2, #111c33); border-bottom: 1px solid var(--q-line-2, #1f2b42); display: flex; flex-direction: column; gap: 6px; }
-.tb-sticky { position: sticky; top: -8px; z-index: 2; }
+/* T-235 Bản tin tổng hợp (cờ FEATURE_TA_BRIEF). T-236 PR D: chỉ token của kính tab Kỹ thuật (q-glass / ta-glass), không mã màu viết cứng
+   (test chặn ở InspectorBrief.test.tsx). Không còn khung riêng (thẻ trong thẻ): mỗi khối là một thẻ kính như .ws-card. Màu tăng / giảm
+   theo hàng rào 1 (--q-up / --q-down) và CHỈ tô mũi tên — chữ trung tính, hướng vẫn đọc được qua hình ▲ ▼ khi mù màu.
+   Chữ nhỏ nhất 11px; số đều cột (mono); mọi nút / summary có viền focus. */
+.tb-root { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--q-text-2); }
+.tb-head, .tb-warn, .tb-sec { padding: 10px 12px; border-radius: 14px; background: var(--ta-glass-2); border: 1px solid var(--q-line); }
+.tb-head { display: flex; flex-direction: column; gap: 6px; }
+/* Dính đầu bảng: nền đặc (không lộ chữ bên dưới), bù đúng padding 10px của vùng cuộn (ta-glass .ws-inspector-body). */
+.tb-sticky { position: sticky; top: -10px; z-index: 2; background: var(--bg-surface-3); border-color: var(--q-line-2); }
 .tb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .tb-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.tb-chip { border: 1px solid #2c3d5e; border-radius: 6px; padding: 2px 7px; }
-.tb-badge { font-size: 11px; color: #c7d2e3; border: 1px solid #33425e; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
-.tb-line { margin: 0; line-height: 1.45; }
-.tb-muted { color: #a3b1c6; font-size: 11px; }
-.tb-sub { color: #a3b1c6; font-size: 11px; line-height: 1.45; }
-.tb-up { color: #8fb4ff; } .tb-down { color: #f6b04a; } .tb-neutral { color: #c7d2e3; } .tb-none { color: #8899b3; }
-.tb-warn { padding: 7px 10px; background: #1a1730; border-bottom: 1px solid var(--q-line-2, #1f2b42); font-size: 11px; color: #d6ccff; }
-.tb-warn summary { cursor: pointer; }
+.tb-chip { border: 1px solid var(--q-line-2); border-radius: 999px; padding: 2px 9px; color: var(--q-text); }
+.tb-badge { font-size: 11px; color: var(--q-text-3); border: 1px solid var(--q-line-2); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.tb-line { margin: 0; line-height: 1.45; color: var(--q-text); }
+.tb-muted { color: var(--q-text-3); font-size: 11px; }
+.tb-sub { color: var(--q-text-3); font-size: 11px; line-height: 1.45; }
+.tb-val { font-weight: 500; color: var(--q-text); }
+.tb-up { color: var(--q-up); } .tb-down { color: var(--q-down); } .tb-neutral, .tb-none { color: var(--q-text-3); }
+/* Cảnh báo: khối trung tính, chỉ biểu tượng ⚠ mang màu cảnh báo. */
+.tb-warn { font-size: 11px; color: var(--q-text-2); }
+.tb-warn-ico { color: var(--q-warn); }
 .tb-warn ul { margin: 4px 0 0; padding-left: 16px; }
-.tb-sec { padding: 9px 10px; border-bottom: 1px solid var(--q-line-2, #1f2b42); display: flex; flex-direction: column; gap: 5px; }
-.tb-h { font-size: 11px; font-weight: 600; color: #a3b1c6; }
-.tb-fold > summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; list-style: none; }
-.tb-fold > summary::-webkit-details-marker { display: none; }
-.tb-fold > summary::after { content: "▸"; position: absolute; right: 12px; color: #8899b3; }
-.tb-fold { position: relative; }
-.tb-fold[open] > summary::after { content: "▾"; }
+.tb-sec { display: flex; flex-direction: column; gap: 5px; }
+.tb-h { font-size: 11px; font-weight: 600; color: var(--q-text-3); }
+/* Một kiểu mũi tên mở rộng cho mọi summary của Bản tin: chevron xoay khi mở. */
+.tb-fold > summary, .tb-warn > summary { cursor: pointer; list-style: none; position: relative; padding-right: 18px; }
+.tb-fold > summary { display: flex; flex-direction: column; gap: 2px; }
+.tb-fold > summary::-webkit-details-marker, .tb-warn > summary::-webkit-details-marker { display: none; }
+.tb-fold > summary::after, .tb-warn > summary::after { content: "›"; position: absolute; right: 2px; top: 0; font-size: 15px; line-height: 1; color: var(--q-text-3); transition: transform 150ms ease; }
+.tb-fold[open] > summary::after, .tb-warn[open] > summary::after { transform: rotate(90deg); }
 .tb-body { display: flex; flex-direction: column; gap: 5px; padding-top: 5px; }
-.tb-box { background: #0a1120; border-radius: 6px; padding: 5px 8px; font-size: 11px; color: #c7d2e3; display: flex; flex-direction: column; gap: 2px; }
+.tb-box { background: var(--ta-glass-2); border: 1px solid var(--q-line); border-radius: 10px; padding: 6px 8px; font-size: 11px; color: var(--q-text-2); display: flex; flex-direction: column; gap: 2px; }
 .tb-box p { margin: 0; }
 .tb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* Số đều cột (hàng rào 3): ô mức giá và khối động lượng. */
+.tb-grid b, .tb-num { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }
+.tb-grid b { color: var(--q-text); font-weight: 500; }
 .tb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.tb-btn { font-size: 11px; color: #c7d8ff; background: transparent; border: 1px solid #2c3d5e; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
-.tb-btn:hover { border-color: rgba(79, 142, 247, 0.6); }
+.tb-btn { font-size: 11px; font-weight: 500; color: var(--q-text-3); background: transparent; border: 1px solid var(--q-line-2); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.tb-btn:hover:not(:disabled) { color: var(--q-text); background: var(--ta-glass-3); }
 .tb-btn:disabled { opacity: 0.6; cursor: default; }
-.tb-btn:focus-visible, .tb-fold > summary:focus-visible, .tb-warn summary:focus-visible { outline: 2px solid #c7d8ff; outline-offset: 2px; }
-.tb-foot { margin: 0; padding: 8px 10px; font-size: 11px; color: #a3b1c6; line-height: 1.45; }
+.tb-btn:focus-visible, .tb-fold > summary:focus-visible, .tb-warn > summary:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+.tb-foot { margin: 0; padding: 2px 4px; font-size: 11px; color: var(--q-text-3); line-height: 1.45; }
 /* T-235 PR 3: dòng Gateway giữ chỗ cố định để bố cục không xô khi nạp xong. */
 .tb-gw { min-height: 1.4em; }
+/* hết khối T-235 */
