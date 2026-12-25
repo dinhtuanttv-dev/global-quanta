@@ -1930,7 +1930,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       if (m.ihs) return <IhsAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addIhsAlert(m, ms, c)} />;
       if (m.cup) return <CupAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addCupAlert(m, ms, c)} confluence={notesDaily ? cupConfluence(m.cup, notesDaily) : []} />;
       const ins = m.source === "patterns" ? insights.get(m.id) : undefined;
-      return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} onWatchState={alertApi.data ? () => watchState(ins) : undefined} /> : null;
+      return ins ? <InsightAlertBar ins={ins} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addPatternAlert(ins, ms, c)} onWatchState={alertApi.data ? () => watchState(ins) : undefined} ew={psv2Ew === true} /> : null;
     }}
     rankOf={(m) => (insights.get(m.id)?.fit?.isTopFit ? 0 : 1)}
     onHover={(m) => setNoteHover(m?.id ?? null)} />;

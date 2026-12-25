@@ -16,7 +16,8 @@ export interface PriceAlert {
   source?: "manual" | "smart-note";
   patternMeta?: PatternAlertMeta;
 }
-export type PatternAlertRole = "breakout" | "pullback" | "fail" | "target1" | "developing";
+// T-231 (FEATURE_PSV2_EW): ewDone = sóng cuối (E / 5) hoàn tất, ewTarget = cú đẩy chạm mục tiêu Elliott tham khảo.
+export type PatternAlertRole = "breakout" | "pullback" | "fail" | "target1" | "developing" | "ewDone" | "ewTarget";
 export interface PatternAlertMeta {
   /** `${khung}|${loại}|${ngày bắt đầu}` của mô hình Pattern Scanner. */
   patternKey: string;

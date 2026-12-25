@@ -30,7 +30,8 @@ export const USER_KINDS = new Set(["price", "drawing", "indicator", "pattern"]);
 const PATTERN_KEY_RE = /^(D|W)\|[A-Z0-9_]{2,30}\|\d{4}-\d{2}-\d{2}$/;
 const PATTERN_STATES = new Set(["FORMING", "BREAKOUT", "CONFIRMED", "PULLBACK", "TARGET1", "TARGET2", "TARGET3", "FAILED", "EXPIRED"]);
 export const STATE_VI = { FORMING: "Đang hình thành", BREAKOUT: "Phá vỡ", CONFIRMED: "Xác nhận", PULLBACK: "Pullback", TARGET1: "Đạt mục tiêu 1", TARGET2: "Đạt mục tiêu 2", TARGET3: "Đạt mục tiêu 3", FAILED: "Thất bại", EXPIRED: "Hết hiệu lực" };
-const META_ROLES = new Set(["breakout", "pullback", "fail", "target1", "developing", "state"]);
+// T-231: ewDone / ewTarget = chuông Elliott của Smart Note (sóng cuối hoàn tất, cú đẩy chạm mục tiêu tham khảo).
+const META_ROLES = new Set(["breakout", "pullback", "fail", "target1", "developing", "state", "ewDone", "ewTarget"]);
 export const ALERT_DISCLAIMER = "Mốc phân tích Elliott (EXPERIMENTAL) — không phải khuyến nghị mua / bán.";
 export const USER_ALERT_DISCLAIMER = "Cảnh báo do bạn đặt — chỉ báo tin khi giá chạm điều kiện, không phải khuyến nghị mua / bán.";
 

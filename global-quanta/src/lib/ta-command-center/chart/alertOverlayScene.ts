@@ -7,7 +7,7 @@ import { LABEL_PRIORITY, type SceneItem } from "./scene";
 import type { ConfluenceSignal } from "../patterns/candleConfluence";
 
 /** Màu theo chuẩn thị giác: cảnh báo / phá vỡ = hổ phách, hội tụ tăng = xanh, thất bại / giảm = đỏ. */
-export const PIN_COLOR = { alert: "#FFB020", bull: "#00F5A0", bear: "#FF0055" } as const;
+export const PIN_COLOR = { alert: "#FFB020", bull: "#00F5A0", bear: "#FF0055", /* T-231: chuông Elliott */ wave: "#a78bfa" } as const;
 
 export interface PinAlert {
   /** Id cảnh báo (interactiveId trên chart). */
@@ -15,7 +15,7 @@ export interface PinAlert {
   /** Ngày neo + giá đã quy về hiện tại (đường động: giá nội suy tại nến cuối). */
   date: string; price: number;
   label: string;
-  role?: "breakout" | "pullback" | "fail" | "target1" | "developing";
+  role?: "breakout" | "pullback" | "fail" | "target1" | "developing" | "ewDone" | "ewTarget";
   triggered: boolean;
 }
 export interface TopFitPin { id: string; date: string; price: number; label: string }
@@ -54,7 +54,7 @@ export function alertOverlayItems(inp: AlertOverlayInput): SceneItem[] {
   const groups: { price: number; color: string; triggered: boolean; ids: string[]; labels: string[] }[] = [];
   for (const a of inp.alerts ?? []) {
     if (!(a.price > 0)) continue;
-    const color = a.role === "fail" ? PIN_COLOR.bear : PIN_COLOR.alert;
+    const color = a.role === "fail" ? PIN_COLOR.bear : a.role === "ewDone" || a.role === "ewTarget" ? PIN_COLOR.wave : PIN_COLOR.alert;
     const g = groups.find((x) => Math.abs(x.price - a.price) / a.price <= 0.003 && x.color === color);
     if (g) { g.ids.push(a.id); g.labels.push(a.label); g.triggered ||= a.triggered; }
     else groups.push({ price: a.price, color, triggered: a.triggered, ids: [a.id], labels: [a.label] });
