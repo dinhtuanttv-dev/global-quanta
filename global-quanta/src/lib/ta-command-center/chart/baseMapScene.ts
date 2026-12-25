@@ -1,0 +1,301 @@
+// Lớp "Nền giá" (base-map): BaseMapDoc (quant-core/base-map) -> phần tử lớp phủ, đường trung bình và thang mức giá. Hàm thuần, chỉ ĐỌC tài liệu.
+// Toạ độ MIỀN (ngày, giá), mọi mốc quy về nến có thật của khung đang xem (Tuần -> thứ Hai, Tháng -> phiên đầu tháng); không có nến thì bỏ.
+//   Ngày  = docs.D · Tuần = docs.W (LCP chiếu từ docs.D) · Tháng = chiếu docs.W (chỉ giai đoạn, pivot, 52 tuần, đỉnh/đáy) · trong ngày = mức giá của docs.D.
+// Nhãn: bộ vẽ lược theo ngân sách + va chạm và BỎ nhãn tràn mép, nên các thẻ chính canh phải, kết thúc tại nến cuối (không phụ thuộc chỗ trống bên phải).
+import type { OhlcvBar } from "../types";
+import { isIntradayTf, type Timeframe } from "../TimeframeController";
+import type { Stage4 } from "../../quant-core/mtf3/structure";
+import type { BaseMapDoc, BmBase, BmKeyLevel } from "../../quant-core/base-map/types";
+import { rgba, type SceneItem } from "./scene";
+import { mondayOf } from "./pringScene";
+import type { PriceLevel } from "./structure3Scene";
+
+export type BmLayerKey = "stage" | "base" | "breakout" | "pivot" | "lcp" | "stop" | "targets" | "hl52" | "key" | "ma" | "vcp" | "rt" | "wbottom" | "ipo" | "earnings";
+export type BmLayers = Record<BmLayerKey, boolean>;
+export interface BmLayerMeta { key: BmLayerKey; label: string; number: number | null; hint: string; default: boolean }
+export const BM_LAYERS: readonly BmLayerMeta[] = [
+  { key: "stage", label: "Giai đoạn", number: 1, hint: "Màu nền: đỏ = giai đoạn 4, lam = 1, lục = 2, hổ phách = 3", default: true },
+  { key: "base", label: "Nền giá", number: 2, hint: "Số thứ tự · độ dài · độ sâu của từng nền (nền ngắn màu xám)", default: true },
+  { key: "breakout", label: "Phá vỡ", number: 3, hint: "Chấm dưới nến đóng cửa vượt pivot; HV = khối lượng lớn, LV = khối lượng thấp", default: true },
+  { key: "pivot", label: "Pivot", number: 4, hint: "Đường chấm từ đầu nền tới nến phá vỡ (nền đang hình thành: tới nến cuối)", default: true },
+  { key: "lcp", label: "LCP", number: 5, hint: "Các đường trung bình ngắn hạn hội tụ (chỉ tính trên khung Ngày)", default: true },
+  { key: "stop", label: "Cắt lỗ", number: 6, hint: "Đáy nến trừ một phần ATR, chỉ nâng không hạ; đặt lại khi giá đóng cửa dưới mức", default: true },
+  { key: "earnings", label: "Bảng kết quả", number: 7, hint: "Lợi nhuận, doanh thu theo năm và tăng trưởng theo quý", default: true },
+  { key: "hl52", label: "52 tuần", number: 8, hint: "Đỉnh và đáy 52 tuần, kèm khoảng cách từ giá hiện tại", default: true },
+  { key: "targets", label: "Mốc +%", number: null, hint: "Mốc tính từ pivot của lần phá vỡ gần nhất", default: true },
+  { key: "key", label: "Đỉnh / đáy", number: null, hint: "Đỉnh và đáy quan trọng chưa bị phá", default: true },
+  { key: "ma", label: "Đường TB", number: null, hint: "Nhanh, trung hạn, giai đoạn (đỏ khi giảm, lục khi tăng) và dài hạn", default: true },
+  { key: "vcp", label: "VCP", number: null, hint: "Các nhịp co hẹp dần trong nền", default: false },
+  { key: "rt", label: "RT", number: null, hint: "Đoạn giá siết chặt trong nền", default: false },
+  { key: "wbottom", label: "Đáy W", number: null, hint: "Hai đáy gần bằng nhau trong nền", default: false },
+  { key: "ipo", label: "Nền IPO", number: null, hint: "Nền đầu tiên sau niêm yết (chỉ khi biết ngày niêm yết)", default: true },
+];
+export const DEFAULT_BM_LAYERS: Readonly<BmLayers> = Object.freeze(Object.fromEntries(BM_LAYERS.map((l) => [l.key, l.default])) as BmLayers);
+
+/** Lớp có phần tử vẽ ở từng khung (Ngày / Tuần: tất cả). */
+const TF_LAYERS: Record<"M" | "intraday", readonly BmLayerKey[]> = { M: ["stage", "base", "pivot", "hl52", "key", "earnings"], intraday: ["pivot", "stop", "hl52", "key", "targets", "earnings"] };
+export const bmLayerDrawn = (key: BmLayerKey, tf: Timeframe): boolean => (tf === "D" || tf === "W" ? true : TF_LAYERS[tf === "M" ? "M" : "intraday"].includes(key));
+
+export interface BmDocs { D: BaseMapDoc | null; W: BaseMapDoc | null }
+export interface BaseMapSceneOpts {
+  /** Nhãn rút gọn cho màn hình hẹp. */ compact?: boolean;
+  /** Phát lại: nến cuối được phép vẽ. */ asOf?: string;
+  /** "right" = thẻ mức giá nằm bên phải nến cuối như ảnh mẫu — chỉ dùng khi chỗ trống bên phải ≥ BASE_MAP_RIGHT_PX. Mặc định "left". */
+  tagSide?: "left" | "right";
+  /** Lớp Cấu trúc MTF cũng đang bật: tên có ở cả hai lớp (giai đoạn, pivot, cắt lỗ) ghi rõ "nền giá". `marks` = mức MTF đang vẽ, trùng thì nhãn báo. */
+  beside?: { marks: readonly BesideMark[] } | null;
+}
+export interface BesideMark { price: number; name: string }
+/** Ngân sách nhãn khi lớp này bật (mặc định của scene là 12). */
+export const BASE_MAP_LABEL_BUDGET = 24;
+/** tagSide "right": khoảng trống bên phải nến cuối (nến) nên đặt, và bề rộng tối thiểu (px) của khoảng đó — hẹp hơn thì dùng "left", nếu không thẻ dài bị bỏ. */
+export const BASE_MAP_RIGHT_BARS = 60;
+export const BASE_MAP_RIGHT_PX = 150;
+
+export const BM_COLORS = {
+  s1: "#4F8EF7", s2: "#34D399", s3: "#FFB020", s4: "#FB7185",
+  base: "#8AB4FF", short: "#8A93A8", hv: "#34D399", lv: "#A3ADC2", lcp: "#C084FC", stop: "#FF5C8A", hi: "#34D399", lo: "#FB7185", key: "#B6C0D4", target: "#5EEAD4",
+  fast: "#7DB7FF", mid: "#F59E42", rising: "#22A565", falling: "#D64550", flat: "#8A93A8", long: "#E2E8F0", vcp: "#22D3EE", rt: "#FFB020", w: "#F0ABFC", ipo: "#A855F7",
+} as const;
+const STAGE: Record<Stage4, { fill: string; color: string; text: string } | null> = {
+  S1: { fill: rgba(BM_COLORS.s1, 0.13), color: BM_COLORS.s1, text: "GĐ1" }, S2: { fill: rgba(BM_COLORS.s2, 0.09), color: BM_COLORS.s2, text: "GĐ2" },
+  S3: { fill: rgba(BM_COLORS.s3, 0.11), color: BM_COLORS.s3, text: "GĐ3" }, S4: { fill: rgba(BM_COLORS.s4, 0.11), color: BM_COLORS.s4, text: "GĐ4" }, NA: null,
+};
+/** Thứ tự giữ nhãn khi chật: nền hiện tại > cắt lỗ > pivot > 52 tuần > nền cũ > đỉnh/đáy > mốc > giai đoạn. */
+const P = { current: 98, stop: 96, pivot: 95, hi: 94, lo: 93, base: 70, ipo: 69, key: 60, rt: 56, vcp: 55, w: 54, target: 50, lcp: 75, stage: 20 } as const;
+const DOTTED = [2, 3], DASHED = [6, 4], LONG = [9, 6];
+const SUSPECT = "nghi giá chưa điều chỉnh";
+
+/** Giá theo mã: cổ phiếu tính bằng đồng (nguyên, ≥ 1.000) không có số lẻ; còn lại 2 số lẻ (viFormat.priceDigitsFor — tệp đó kéo theo thư viện biểu đồ nên không nhập ở đây). */
+const digitsOf = (bars: readonly { close: number }[]): 0 | 2 => { const t = bars.slice(-50); return t.length > 0 && t.every((b) => Number.isInteger(b.close) && Math.abs(b.close) >= 1000) ? 0 : 2; };
+const num = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
+const signed = (v: number, d = 1) => `${v < 0 ? "−" : "+"}${num(Math.abs(v), d)}%`;
+/** Hai mức của hai lớp lệch ≤ 0,3% coi là một. */
+export const sameLevel = (a: number, b: number): boolean => b > 0 && Math.abs(a / b - 1) <= 0.003;
+const near = (a: number, b: number, tol: number) => b > 0 && Math.abs(a / b - 1) < tol;
+
+interface Ctx { tf: Timeframe; bars: readonly OhlcvBar[]; idx: Map<string, number>; lastIdx: number; last: string; first: string; map: (d: string) => string | null; px: (v: number) => string }
+/** Quy ngày về khoá nến. null khi tài liệu không khớp chuỗi nến, hoặc tài liệu biết nhiều hơn thời điểm đang phát lại. */
+function ctxOf(bars: readonly OhlcvBar[], tf: Timeframe, doc: BaseMapDoc, asOf?: string): Ctx | null {
+  const idx = new Map(bars.map((b, i) => [b.date, i])), month = new Map<string, string>();
+  if (tf === "M") for (const b of bars) if (!month.has(b.date.slice(0, 7))) month.set(b.date.slice(0, 7), b.date);
+  const key = (d: string) => (tf === "W" ? mondayOf(d) : tf === "M" ? month.get(d.slice(0, 7)) ?? "" : d.slice(0, 10));
+  const map = (d: string) => { const k = key(d); return idx.has(k) ? k : null; };
+  const d = digitsOf(bars), px = (v: number) => num(v, d);
+  if (isIntradayTf(tf)) return { tf, bars, idx, lastIdx: bars.length - 1, last: bars[bars.length - 1].date, first: bars[0].date, map: () => null, px };
+  if (!doc.asOf) return null;
+  const end = map(doc.asOf), cut = asOf ? map(asOf) : end;
+  if (!end || !cut || end > cut) return null;
+  return { tf, bars, idx, lastIdx: idx.get(end)!, last: end, first: bars[0].date, map, px };
+}
+/** Biên độ trung bình 14 nến — khoảng hở giữa đáy nến và chấm phá vỡ. */
+function rangeAt(bars: readonly OhlcvBar[], i: number): number {
+  let s = 0, n = 0;
+  for (let j = Math.max(1, i - 14); j < Math.max(1, i); j++) { s += Math.max(bars[j].high, bars[j - 1].close) - Math.min(bars[j].low, bars[j - 1].close); n++; }
+  return n ? s / n : bars[i].high - bars[i].low;
+}
+
+/** Thẻ mức giá tại nến cuối: "left" = canh phải, kết thúc tại nến cuối (dy > 0 nằm dưới đường); "right" = bên phải nến cuối. */
+function tag(c: Ctx, side: "left" | "right", price: number, text: string, color: string, priority: number, dy: number): SceneItem {
+  const label = { text, color, priority };
+  return side === "right" ? { kind: "future", from: c.last, points: [{ k: 0, price }, { k: 1.5, price }], color: rgba(color, 0.7), width: 1, label }
+    : { kind: "text", t: c.last, price, label, dy, align: "end" };
+}
+/** Thẻ dài hơn khoảng trống bên phải sẽ bị bộ vẽ bỏ: chữ ~5,5 px mỗi ký tự ở cỡ nhãn. */
+const fitsRight = (text: string) => text.length * 5.5 + 16 <= BASE_MAP_RIGHT_PX;
+/** Độ lệch chữ so với đường (px): ba hàng xếp chồng phía trên, một hàng phía dưới. */
+const ABOVE = -3, ABOVE2 = -14, ABOVE3 = -25, BELOW = 11;
+
+function stageItems(doc: BaseMapDoc, c: Ctx, compact: boolean, own: string): SceneItem[] {
+  const segs = doc.stage.segments, out: SceneItem[] = [], ev = doc.events.filter((e) => e.type === "stage").pop();
+  segs.forEach((s, i) => {
+    const st = STAGE[s.stage], t1 = c.map(s.from) ?? (s.from < c.first && s.to >= c.first ? c.first : null);
+    // Dải nối liền tới đầu dải sau, không hở một nến giữa hai giai đoạn.
+    const t2 = i + 1 < segs.length ? c.map(segs[i + 1].from) : c.last;
+    if (!st || !t1 || !t2 || t1 > t2 || (t1 === t2 && i + 1 < segs.length)) return;
+    const tentative = i === segs.length - 1 && Boolean(ev?.provisional && ev.date === s.from);
+    out.push({ kind: "band", t1, t2, fill: st.fill, ...(tentative ? { stroke: rgba(st.color, 0.4), dash: DOTTED } : {}),
+      label: { text: `${st.text}${own}${compact ? "" : ` · ${s.bars} ${doc.tf === "W" ? "tuần" : "phiên"}`}${tentative ? " · tạm" : ""}`, color: st.color, priority: P.stage + Math.min(9, i) } });
+  });
+  return out;
+}
+
+/** Nhãn nguyên văn của bộ tính; rút gọn: "Nền 3 · 5 tuần · 32%" -> "N3 · 5t · 32%". */
+export function baseLabel(b: BmBase, compact: boolean): string {
+  const extra = `${b.provisional && b.endDate ? (compact ? " · tạm" : " · phá vỡ tạm") : ""}${b.suspect ? ` · ${compact ? "nghi giá" : SUSPECT}` : ""}`;
+  return (compact ? b.label.replace(/^Nền (?=\d)/, "N").replace(/^Nền /, "").replace(" tuần", "t") : b.label) + extra;
+}
+
+function baseItems(doc: BaseMapDoc, c: Ctx, L: BmLayers, compact: boolean): SceneItem[] {
+  const out: SceneItem[] = [], all = [...doc.bases, doc.currentIpo, doc.current].filter((b): b is BmBase => b != null);
+  all.forEach((b, order) => {
+    const ipo = b.kind === "ipo", open = b.endDate == null;
+    if (ipo && !L.ipo) return;
+    const t1 = c.map(b.startDate), t2 = b.endDate ? c.map(b.endDate) : c.last;
+    if (!t1 || !t2 || t1 >= t2) return;
+    const dim = b.suspect ? 0.4 : 1, base = ipo ? BM_COLORS.ipo : b.short || !b.named ? BM_COLORS.short : BM_COLORS.base, col = b.suspect ? rgba(base, 0.6) : base;
+    if (ipo) out.push({ kind: "zone", t1, t2, top: b.pivot, bottom: b.low, fill: rgba(base, 0.05 * dim), stroke: rgba(base, 0.4 * dim), dash: DOTTED });
+    if (L.pivot) out.push({ kind: "hline", t1, t2, price: b.pivot, color: rgba(base, 0.95 * dim), dash: DOTTED, width: open ? 2 : 1.6 });
+    if (ipo || L.base) {
+      const isCurrent = doc.current?.id === b.id, label = { text: baseLabel(b, compact), color: col, priority: isCurrent ? P.current : ipo ? P.ipo : P.base - Math.min(9, all.length - 1 - order) - (b.short ? 0.5 : 0) };
+      // Nền sát mép phải: chữ bắt đầu ở đầu nền sẽ tràn khung và bị bỏ -> canh phải tại nến cuối.
+      // Nền đã xong thì canh phải tại nến phá vỡ của NÓ, không phải nến cuối (nhãn sẽ rời khỏi đường).
+      out.push(isCurrent || c.lastIdx - c.idx.get(t1)! < 25 ? { kind: "text", t: open ? c.last : t2, price: b.pivot, label, dy: ABOVE, align: "end" } : { kind: "text", t: t1, price: b.pivot, label, dy: ABOVE });
+    }
+    if (L.breakout && b.endDate) {
+      const i = c.idx.get(t2)!, price = Math.max(c.bars[i].low * 0.5, c.bars[i].low - 0.8 * rangeAt(c.bars, i)), dot = rgba(b.hv ? BM_COLORS.hv : BM_COLORS.lv, dim);
+      // Chấm đặc = vòng bán kính 2 nét 4; phá vỡ tạm (nến chưa đóng) = vòng rỗng nét đứt.
+      out.push(b.provisional ? { kind: "ring", t: t2, price, color: dot, r: 4, width: 1.5, dashed: true } : { kind: "ring", t: t2, price, color: dot, r: 2.2, width: 4.4 });
+      const text = b.hv == null ? "" : `${b.hv ? "HV" : "LV"}${b.provisional ? " tạm" : ""}`;
+      if (text) out.push({ kind: "poly", points: [{ t: t2, price }], color: dot, width: 0, nodeStyle: "halo", nodeLabels: [text] });
+    }
+    if (L.vcp && b.legs.length) {
+      const pts = b.legs.flatMap((k) => { const h = c.map(k.hiDate), l = c.map(k.loDate); return h && l && h < l ? [{ t: h, price: k.hi, text: "" }, { t: l, price: k.lo, text: `−${num(Math.round(k.depthPct), 0)}%` }] : []; });
+      if (pts.length >= 2) out.push({ kind: "poly", points: pts.map(({ t, price }) => ({ t, price })), color: rgba(BM_COLORS.vcp, (b.vcp ? 0.85 : 0.6) * dim), width: 1, dash: [3, 2], nodeStyle: "halo", nodeLabels: pts.map((p) => p.text),
+        ...(b.vcp ? { label: { text: compact ? "VCP" : `VCP · ${b.legs.length} nhịp`, color: BM_COLORS.vcp, priority: P.vcp } } : {}) });
+    }
+    if (L.rt && b.rt) {
+      const a = c.map(b.rt.fromDate), z = c.map(b.rt.toDate);
+      if (a && z) out.push({ kind: "hline", t1: a, t2: z, price: b.rt.price, color: rgba(BM_COLORS.rt, 0.9 * dim), width: 2.5, label: { text: compact ? "RT" : `RT · biên độ ${num(b.rt.rangePct, 1)}%`, color: BM_COLORS.rt, priority: P.rt } });
+    }
+    if (L.wbottom && b.wBottom) {
+      const w = b.wBottom, a = c.map(w.lo1Date), m = c.map(w.midDate), z = c.map(w.lo2Date);
+      if (a && m && z && a < m && m < z) {
+        const lo = (t: string) => c.bars[c.idx.get(t)!].low;
+        out.push({ kind: "poly", points: [{ t: a, price: lo(a) }, { t: m, price: c.bars[c.idx.get(m)!].high }, { t: z, price: lo(z) }], color: rgba(BM_COLORS.w, 0.8 * dim), width: 1.4, nodeStyle: "halo", nodeLabels: ["", "W", ""] });
+      }
+    }
+  });
+  return out;
+}
+
+/** Chỉ lần LCP gần nhất, như ảnh mẫu: các lần cũ làm rối biểu đồ mà không còn mức nào dùng được (lịch sử có trong bảng). */
+function lcpItems(doc: BaseMapDoc, c: Ctx, side: "left" | "right"): SceneItem[] {
+  const e = doc.lcp.filter((x) => { const t = c.map(x.date); return t != null && t <= c.last; }).pop();
+  if (!e) return [];
+  const t = c.map(e.date)!, i = c.idx.get(t)!;
+  // Ở mép phải dời thấp hơn để nhường chỗ cho thẻ cắt lỗ.
+  return [{ kind: "text", t, price: c.bars[i].low, dy: side === "left" && c.lastIdx - i < 12 ? 38 : 20, ...(c.lastIdx - i < 6 ? { align: "end" as const } : {}), label: { text: e.provisional ? "◆ LCP tạm" : "◆ LCP", color: BM_COLORS.lcp, priority: P.lcp } }];
+}
+
+/** Lần phá vỡ gần nhất còn hiệu lực: đã qua giai đoạn 1 / 4 kể từ đó thì mốc +% cũ hết ý nghĩa, không vẽ. */
+const lastBroken = (doc: BaseMapDoc): BmBase | null => {
+  const b = doc.bases.filter((x) => x.endIndex != null && !x.suspect && x.targets.length).pop();
+  return b && !doc.stage.series.slice(b.endIndex!).some((s) => s === "S4" || (s === "S1" && b.kind !== "ipo")) ? b : null;
+};
+
+interface Level { price: number; text: string; color: string; priority: number; dy: number; dash: number[]; width: number; from: string | null; role: "stop" | "pivot" | "hi" | "lo" | "key" }
+const NEAR_HI = 1.04, OWN = " nền giá";
+/** Các mức còn hiệu lực tại nến cuối, đã gộp mức trùng (pivot = đỉnh 52 tuần, đáy quan trọng = đáy 52 tuần). */
+function levelsOf(doc: BaseMapDoc, c: Ctx, L: BmLayers, compact: boolean, beside: BaseMapSceneOpts["beside"]): Level[] {
+  const own = beside ? OWN : "";
+  const out: Level[] = [], cur = doc.current, hl = doc.hl52, w52 = hl?.full ? "52T" : compact ? "<52T" : "(chưa đủ 52T)", tentative = doc.lastClosed ? "" : " · tạm";
+  const intraday = isIntradayTf(c.tf), merged = Boolean(L.pivot && L.hl52 && cur && hl && near(hl.hi, cur.pivot, 0.003));
+  if (L.stop && c.tf !== "M" && doc.stop.now != null) {
+    const s = doc.stop.series, now = doc.stop.now;
+    let i = s.length - 1;
+    while (i > 0 && s[i - 1] != null && Math.abs((s[i - 1] as number) - now) < 1e-9) i--;
+    out.push({ role: "stop", price: now, text: `Cắt lỗ${own} ${c.px(now)}${doc.stop.pct == null ? "" : ` (${signed(doc.stop.pct)})`}${tentative}`, color: BM_COLORS.stop, priority: P.stop, dy: BELOW, dash: doc.lastClosed ? [] : DOTTED, width: 1.4, from: doc.dates[Math.min(i, Math.max(0, s.length - 6))] ?? null });
+  }
+  if (L.pivot && cur && !merged) {
+    // Đỉnh 52 tuần sát pivot (≤ 4%): xếp ba hàng nền / pivot / đỉnh; cách 4–12% thì hàng thứ hai sẽ đè đường đỉnh nên pivot nằm dưới đường.
+    const roomAbove = !hl || !L.hl52 || hl.hi > cur.pivot * 1.12 || hl.hi <= cur.pivot * NEAR_HI;
+    out.push({ role: "pivot", price: cur.pivot, text: `Pivot${own} ${c.px(cur.pivot)}`, color: cur.short || !cur.named ? BM_COLORS.short : BM_COLORS.base, priority: P.pivot, dy: intraday ? (hl && L.hl52 && hl.hi <= cur.pivot * NEAR_HI ? BELOW : ABOVE) : roomAbove ? ABOVE2 : BELOW, dash: DOTTED, width: 1.6, from: cur.startDate });
+  }
+  if (L.hl52 && hl) {
+    const close = Boolean(L.pivot && cur && hl.hi >= cur.pivot && hl.hi <= cur.pivot * NEAR_HI), rows = intraday ? [ABOVE, ABOVE2] : [ABOVE2, ABOVE3], hiDy = merged ? (intraday ? ABOVE : ABOVE2) : close ? rows[1] : ABOVE;
+    out.push({ role: "hi", price: hl.hi, text: `${merged ? `Pivot${own}${compact ? "/Đỉnh" : " = Đỉnh"}` : "Đỉnh"} ${w52} ${c.px(hl.hi)} (${signed(hl.hiPct)})`, color: BM_COLORS.hi, priority: merged ? P.pivot : P.hi, dy: hiDy, dash: DASHED, width: 1, from: hl.hiDate });
+    out.push({ role: "lo", price: hl.lo, text: `Đáy ${w52} ${c.px(hl.lo)} (${signed(hl.loPct)})`, color: BM_COLORS.lo, priority: P.lo, dy: BELOW, dash: DASHED, width: 1, from: hl.loDate });
+  }
+  if (L.key) {
+    const taken = out.map((l) => l.price), close = doc.metrics.close ?? 0, live = doc.keyLevels.filter((k) => !k.brokenDate && !(k.kind === "L" && hl && k.price <= hl.lo * 1.005)); // đáy dưới đáy 52 tuần: quá cũ, ảnh mẫu cũng không vẽ
+    const pick = (kind: "H" | "L", n: number): BmKeyLevel[] => {
+      const kept: BmKeyLevel[] = [];
+      for (const k of live.filter((x) => x.kind === kind).sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close))) if (![...taken, ...kept.map((x) => x.price)].some((p) => near(k.price, p, 0.012))) kept.push(k);
+      return kept.slice(0, n);
+    };
+    const rows = [...pick("L", compact ? 3 : 4), ...(intraday ? [] : pick("H", compact ? 1 : 2))];
+    rows.forEach((k, i) => out.push({ role: "key", price: k.price, text: `${k.kind === "L" ? "Đáy" : "Đỉnh"} ${c.px(k.price)}`, color: BM_COLORS.key, priority: P.key - i, dy: k.kind === "L" ? BELOW : ABOVE, dash: LONG, width: 1.3, from: k.date }));
+  }
+  for (const l of beside ? out : []) { const m = beside!.marks.find((x) => sameLevel(x.price, l.price)); if (m) l.text += ` = ${m.name} MTF`; }
+  return out;
+}
+
+export function baseMapSceneItems(chartBars: readonly OhlcvBar[], timeframe: Timeframe, docs: BmDocs | null | undefined, layers: BmLayers, opts: BaseMapSceneOpts = {}): SceneItem[] {
+  const intraday = isIntradayTf(timeframe), doc = timeframe === "D" || intraday ? docs?.D : docs?.W;
+  if (!doc || !chartBars.length) return [];
+  const c = ctxOf(chartBars, timeframe, doc, opts.asOf), compact = opts.compact === true, side = intraday ? "left" : opts.tagSide ?? "left", full = timeframe === "D" || timeframe === "W";
+  if (!c) return [];
+  const items: SceneItem[] = [], tags: SceneItem[] = [];
+  if (layers.stage && !intraday) items.push(...stageItems(doc, c, compact, opts.beside ? OWN : ""));
+  for (const l of levelsOf(doc, c, layers, compact, opts.beside)) {
+    const t1 = intraday ? c.first : l.from ? c.map(l.from) : null;
+    if (!t1) continue;
+    // Khung Ngày / Tuần: đường pivot do nền giá vẽ (kèm mọi nền cũ); khung khác chỉ có pivot hiện tại.
+    if (!(l.role === "pivot" && full) && (intraday || t1 < c.last)) items.push({ kind: "hline", t1, t2: intraday ? null : c.last, price: l.price, color: rgba(l.color, l.role === "key" ? 0.7 : 0.8), dash: l.dash, width: l.width });
+    tags.push(tag(c, l.role === "pivot" || !fitsRight(l.text) ? "left" : side, l.price, intraday ? `${l.text} · khung ngày` : l.text, l.color, l.priority, l.dy));
+  }
+  const broken = layers.targets && timeframe !== "M" ? lastBroken(doc) : null;
+  for (const g of broken?.targets ?? []) {
+    if (intraday) { if (!g.hitDate) { items.push({ kind: "hline", t1: c.first, t2: null, price: g.price, color: rgba(BM_COLORS.target, 0.5), dash: LONG, width: 1 }); tags.push(tag(c, "left", g.price, `Mốc +${num(g.pct, 0)}% ${c.px(g.price)}`, BM_COLORS.target, P.target, ABOVE)); } continue; }
+    const a = c.map(broken!.endDate!), z = g.hitDate ? c.map(g.hitDate) : c.last;
+    if (!a || !z || a > z) continue;
+    if (a < z && !(compact && g.hitDate)) items.push({ kind: "hline", t1: a, t2: z, price: g.price, color: rgba(BM_COLORS.target, 0.6), dash: [3, 4], width: 1 });
+    if (g.hitDate) items.push({ kind: "ring", t: z, price: g.price, color: BM_COLORS.target, r: 3, width: 1.4 });
+    tags.push({ kind: "text", t: z, price: g.price, dy: g.hitDate ? 3 : ABOVE, align: "end", label: { text: `+${num(g.pct, 0)}%${g.hitDate ? " ✓" : compact ? "" : ` · ${c.px(g.price)}`}`, color: BM_COLORS.target, priority: P.target } });
+  }
+  if (full) {
+    items.push(...baseItems(doc, c, layers, compact));
+    if (layers.lcp && docs?.D) items.push(...lcpItems(docs.D, c, side));
+  } else if (timeframe === "M" && layers.base && doc.current && c.map(doc.current.startDate)) {
+    tags.push({ kind: "text", t: c.last, price: doc.current.pivot, dy: ABOVE, align: "end", label: { text: baseLabel(doc.current, compact), color: BM_COLORS.base, priority: P.current } });
+  }
+  return [...items, ...tags];
+}
+
+/** Nhãn trục phải (setPriceLevels). `titles: false` khi lớp vẽ đã ghi tên mức: thư viện vẽ tiêu đề đè lên vùng giá sát trục, che nến cuối (màn hình hẹp) hoặc thẻ bên phải. */
+export function baseMapPriceLevels(docs: BmDocs | null | undefined, timeframe: Timeframe, layers: BmLayers, opts: { titles?: boolean } = {}): PriceLevel[] {
+  const doc = timeframe === "W" || timeframe === "M" ? docs?.W : docs?.D;
+  if (!doc) return [];
+  const out: PriceLevel[] = [], add = (price: number | null | undefined, color: string, title: string) => { if (price != null && Number.isFinite(price)) out.push({ price, color, title: opts.titles === false ? "" : title }); };
+  const cur = doc.current, hl = doc.hl52, merged = Boolean(layers.pivot && layers.hl52 && cur && hl && near(hl.hi, cur.pivot, 0.003)), w52 = hl?.full ? "52T" : "<52T";
+  if (layers.stop && timeframe !== "M") add(doc.stop.now, BM_COLORS.stop, "Cắt lỗ");
+  if (layers.pivot && !merged) add(cur?.pivot, BM_COLORS.base, "Pivot");
+  if (layers.hl52 && hl) { add(hl.hi, BM_COLORS.hi, merged ? `Pivot · Đỉnh ${w52}` : `Đỉnh ${w52}`); add(hl.lo, BM_COLORS.lo, `Đáy ${w52}`); }
+  return out;
+}
+
+export interface BmOverlayLine { id: string; color: string; width: 1 | 2; values: (number | null)[] }
+/**
+ * Đường trung bình cho setOverlayLines. Series đường của thư viện NỐI QUA khoảng trống, nên đường giai đoạn tách thành nhiều đường,
+ * mỗi đường một đoạn cùng chiều; đoạn sau bắt đầu từ điểm cuối của đoạn trước (không hở). Mã đường mang chiều vì màu chỉ đặt lúc tạo.
+ */
+export function baseMapOverlayLines(chartBars: readonly OhlcvBar[], timeframe: Timeframe, docs: BmDocs | null | undefined, layers: BmLayers): BmOverlayLine[] {
+  const doc = timeframe === "D" ? docs?.D : timeframe === "W" ? docs?.W : null;
+  if (!doc || !layers.ma || !chartBars.length) return [];
+  const c = ctxOf(chartBars, timeframe, doc);
+  if (!c) return [];
+  const at = doc.dates.map((d) => { const k = c.map(d); return k ? c.idx.get(k)! : -1; }), blank = () => new Array<number | null>(chartBars.length).fill(null);
+  const place = (src: readonly (number | null)[]) => { const v = blank(); src.forEach((x, i) => { if (at[i] >= 0) v[at[i]] = x; }); return v; };
+  const m = doc.config.ma, out: BmOverlayLine[] = [];
+  if (m.fast !== m.mid) out.push({ id: "fast", color: BM_COLORS.fast, width: 1, values: place(doc.lines.fast) });
+  out.push({ id: "mid", color: BM_COLORS.mid, width: 2, values: place(doc.lines.mid) }, { id: "long", color: BM_COLORS.long, width: 2, values: place(doc.lines.long) });
+  const stage = place(doc.lines.stage), dir = new Array<boolean | null>(chartBars.length).fill(null);
+  doc.lines.stageRising.forEach((r, i) => { if (at[i] >= 0) dir[at[i]] = r; });
+  let run: BmOverlayLine | null = null, prev: boolean | null | undefined;
+  stage.forEach((v, i) => {
+    if (v == null) { run = null; prev = undefined; return; }
+    if (!run || dir[i] !== prev) {
+      const d = dir[i], next: BmOverlayLine = { id: `stage-${d == null ? "flat" : d ? "up" : "down"}-${chartBars[i].date}`, color: d == null ? BM_COLORS.flat : d ? BM_COLORS.rising : BM_COLORS.falling, width: 2, values: blank() };
+      if (run && i > 0) next.values[i - 1] = stage[i - 1];
+      out.push(next); run = next; prev = d;
+    }
+    run.values[i] = v;
+  });
+  return out;
+}
+/** Giá các mức lớp này đang vẽ, để lớp Cấu trúc MTF không vẽ lại cùng một mức. */
+export function baseMapLevelPrices(chartBars: readonly OhlcvBar[], timeframe: Timeframe, docs: BmDocs | null | undefined, layers: BmLayers, opts: BaseMapSceneOpts = {}): number[] {
+  const doc = timeframe === "D" || isIntradayTf(timeframe) ? docs?.D : docs?.W, c = doc && chartBars.length ? ctxOf(chartBars, timeframe, doc, opts.asOf) : null;
+  return doc && c ? levelsOf(doc, c, layers, opts.compact === true, null).map((l) => l.price) : [];
+}

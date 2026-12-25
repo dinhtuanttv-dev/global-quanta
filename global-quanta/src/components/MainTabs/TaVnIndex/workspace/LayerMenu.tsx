@@ -11,7 +11,7 @@ export const LAYER_LABEL: Record<LayerKey, string> = {
   wyckoff: "Wyckoff · vùng nén (v2)", corporate: "Sự kiện quyền", trendline: "Trendline", demandzone: "Demand Zone", elliott: "Elliott (vẽ tay)",
   elliottAuto: "Elliott tự động", elliottOsc: "Elliott Oscillator", elliottFib: "Elliott Fibonacci", elliottProj: "Elliott kịch bản", elliottGuide: "Elliott kênh & mốc",
   elliottSub: "Elliott bậc nhỏ", elliottMine: "Elliott của tôi", elliottPro: "Elliott Pro", elliottV4: "Elliott v4 (bậc)", wyckoffPro: "Wyckoff Pro (thử nghiệm)", wyckoffProFailed: "Wyckoff Pro · cấu trúc thất bại", pring: "Mô hình giá (Pring)", structure: "Cấu trúc MTF",
-  priceAction: "Price Action",
+  priceAction: "Price Action", baseMap: "Nền giá",
 };
 
 export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: LayerKey[] }[] = [
@@ -20,14 +20,18 @@ export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: Laye
   { id: "methods", label: "Phương pháp phân tích", hint: "Kết quả engine, ghim vào nến", keys: ["smcMsb", "smcOb", "smcObHist", "smcObStats", "smc", "vsa", "wyckoff", "wyckoffPro", "wyckoffProFailed", "pring", "structure", "priceAction", "elliottPro", "elliottV4", "elliottMine"] },
   { id: "drawings", label: "Hình vẽ tay", hint: "Hiện / ẩn nhóm hình bạn đã vẽ", keys: ["trendline", "demandzone", "elliott"] },
 ];
+/** T-238 (cờ mtfBaseMap): thêm lớp Nền giá ngay sau Cấu trúc MTF. Cờ tắt -> đúng LAYER_GROUPS của main (cùng mảng). */
+const GROUPS_BASE_MAP: typeof LAYER_GROUPS = LAYER_GROUPS.map((g) => (g.id === "methods" ? { ...g, keys: g.keys.flatMap((k) => (k === "structure" ? [k, "baseMap" as const] : [k])) } : g));
+export const layerGroupsFor = (baseMap: boolean): typeof LAYER_GROUPS => (baseMap ? GROUPS_BASE_MAP : LAYER_GROUPS);
 
-export default function LayerMenu({ state, onToggle, dense = false, settings }: {
+export default function LayerMenu({ state, onToggle, dense = false, settings, baseMap = false }: {
   state: LayerState; onToggle: (k: LayerKey) => void; dense?: boolean;
   /** R5: tham số chỉ báo (chu kỳ, ngưỡng, kiểu tính, neo AVWAP). */ settings?: ComponentProps<typeof IndicatorSettingsForm>;
+  /** T-238: cờ mtfBaseMap — có lớp Nền giá trong danh sách. */ baseMap?: boolean;
 }) {
   return (
     <div className="space-y-2.5" data-testid="layer-menu">
-      {LAYER_GROUPS.map((g) => (
+      {layerGroupsFor(baseMap).map((g) => (
         <section key={g.id} aria-label={g.label}>
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-300">{g.label}</h3>

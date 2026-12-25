@@ -1,0 +1,89 @@
+// Giao diện "Nền giá": nút lớp, bảng kết quả, bảng ở dock (dựng tĩnh) và phần thuần của useBaseMap (tham số, phát lại).
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DEFAULT_BM_PARAMS, bmConfigFrom, cleanBmParams, computeBaseMaps } from "../../../../hooks/useBaseMap";
+import mrna from "../../../../lib/quant-core/base-map/__fixtures__/MRNA.json";
+import { BM_LAYERS, DEFAULT_BM_LAYERS } from "../../../../lib/ta-command-center/chart/baseMapScene";
+import type { KqkdEarnings } from "../../../../lib/kqkd-base-map/earningsFromKqkd";
+import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
+import BaseMapEarnings from "./BaseMapEarnings";
+import BaseMapLayerChips from "./BaseMapLayerChips";
+import BaseMapPanel, { readoutsOf } from "./BaseMapPanel";
+
+const bars: OhlcvBar[] = (mrna.bars as [string, number, number, number, number, number][]).filter((b) => b[0] <= "2026-12-18").map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume }));
+const docs = computeBaseMaps({ dailyBars: bars, enabled: true, lastClosed: true, weekClosed: true, priceBasis: "ADJUSTED_CUMULATIVE" }).docs!;
+const noop = () => {};
+const earnings: KqkdEarnings = { measure: "eps", latest: "Q3/2026", hasEstimate: false, notes: [], epsLabel: "EPS (đ)", salesLabel: "Doanh thu (tỷ)", salesDivisor: 1e9, rows: [
+  { period: "2025", kind: "year", eps: 5200, epsPrev: 4900, sales: 7e13, salesPrev: 6.2e13 },
+  ...[1, 2, 3].map((q) => ({ period: `Q${q}/2026`, kind: "quarter" as const, eps: 1300 + q * 100, epsPrev: 1200, sales: 1.8e13, salesPrev: 1.6e13 })),
+] };
+
+describe("useBaseMap — phần thuần", () => {
+  it("tắt lớp hoặc chưa có nến: không tính", () => {
+    expect(computeBaseMaps({ dailyBars: bars, enabled: false })).toEqual({ docs: null, error: null });
+    expect(computeBaseMaps({ dailyBars: [], enabled: true })).toEqual({ docs: null, error: null });
+  });
+  it("phát lại: giống hệt khi chỉ đưa nến tới ngày đó (không nhìn trước)", () => {
+    const i = 560, a = computeBaseMaps({ dailyBars: bars, enabled: true, replayIndex: i, priceBasis: "X" }).docs!, b = computeBaseMaps({ dailyBars: bars.slice(0, i + 1), enabled: true, lastClosed: true, weekClosed: a.W.lastClosed, priceBasis: "X" }).docs!;
+    expect(a.D.asOf).toBe(bars[i].date);
+    expect(a).toEqual(b);
+  });
+  it("tham số: hỏng về mặc định, ngoài khoảng thì kẹp, hai mốc xếp lại; mặc định cho đúng kết quả gốc", () => {
+    expect(cleanBmParams(null)).toEqual({ ...DEFAULT_BM_PARAMS });
+    expect(cleanBmParams({ stopAtrK: 99, minWeeks: 4.6, hvRatio: "x", target1: 50, target2: 25 })).toEqual({ ...DEFAULT_BM_PARAMS, stopAtrK: 3, minWeeks: 5, target1: 25, target2: 50 });
+    expect(computeBaseMaps({ dailyBars: bars, enabled: true, lastClosed: true, weekClosed: true, priceBasis: "ADJUSTED_CUMULATIVE", config: bmConfigFrom({ ...DEFAULT_BM_PARAMS }) }).docs).toEqual(docs);
+  });
+  it("giai đoạn ngoài sai độ dài: trả lỗi thay vì làm hỏng biểu đồ", () => {
+    const r = computeBaseMaps({ dailyBars: bars, enabled: true, stages: { D: ["S1"] } });
+    expect(r.docs).toBeNull();
+    expect(r.error).toContain("stages");
+  });
+});
+
+describe("BaseMapLayerChips", () => {
+  it("mỗi lớp một nút, aria-pressed đúng trạng thái", () => {
+    const h = renderToStaticMarkup(<BaseMapLayerChips layers={DEFAULT_BM_LAYERS} timeframe="M" onToggle={noop} />);
+    for (const l of BM_LAYERS) expect(h).toContain(`data-bm-layer="${l.key}"`);
+    expect(h.match(/aria-pressed="false"/g)!.length).toBe(3);
+    expect(h).toContain("Không vẽ ở khung đang xem");
+  });
+});
+
+describe("BaseMapEarnings", () => {
+  it("đủ bảng; nguồn không có dự báo thì nói rõ", () => {
+    const h = renderToStaticMarkup(<BaseMapEarnings earnings={earnings} doc={docs.D} defaultOpen />);
+    for (const t of ["Kết quả · Q3/2026", "5.200", "70.000", "17 → 25 → 33%", "tăng tốc hai quý liền", "ATR 8,3%", "Chưa có dự báo"]) expect(h).toContain(t);
+  });
+  it("thu gọn, đang tải, lỗi", () => {
+    expect(renderToStaticMarkup(<BaseMapEarnings earnings={earnings} doc={null} defaultOpen={false} />)).toContain('aria-expanded="false"');
+    expect(renderToStaticMarkup(<BaseMapEarnings earnings={null} doc={null} loading defaultOpen />)).toContain("Đang tải");
+    expect(renderToStaticMarkup(<BaseMapEarnings earnings={null} doc={null} error="x" defaultOpen />)).toContain("Không tải được");
+  });
+});
+
+describe("BaseMapPanel", () => {
+  const props = { symbol: "MRNA", docs, layers: DEFAULT_BM_LAYERS, onToggleLayer: noop, params: { ...DEFAULT_BM_PARAMS }, onParamsChange: noop, earnings };
+  it("8 mục đọc, danh sách nền, tham số, nhãn chưa kiểm định; không có lời khuyên mua bán", () => {
+    const h = renderToStaticMarkup(<BaseMapPanel {...props} timeframe="D" />);
+    expect(h.match(/data-bm-readout=/g)!.length).toBe(8);
+    expect(h.match(/data-bm-param=/g)!.length).toBe(8);
+    for (const t of ["MÔ TẢ · chưa kiểm định", "Nền 3 · 5 tuần · 32%", "229,32", "Về mặc định", "Giá mở cửa lệch hơn"]) expect(h).toContain(t);
+    expect(h).not.toMatch(/nên mua|nên bán|điểm mua|mua ngay|bán ngay/i);
+  });
+  it("bật cùng Cấu trúc MTF: giải thích nhãn nào thuộc lớp nào; đứng riêng thì không có dòng đó", () => {
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} timeframe="D" besideStructure />)).toContain("vạch màu ở đáy khung giá và mũi tên CH, BOS thuộc Cấu trúc MTF");
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} timeframe="D" />)).not.toContain('data-testid="bm-beside"');
+  });
+  it("mục đọc khớp tài liệu", () => {
+    const r = readoutsOf(docs.D, docs.D, null);
+    expect(r.map((x) => x.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(r[5].note).toContain("−4,8%");
+    expect(r[7].value).toBe("282,5 / 29,06");
+    expect(r[6].value).toBe("Chưa có");
+  });
+  it("khung Tuần dùng tài liệu Tuần và hiện ghi chú khung; chưa có nến thì báo", () => {
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} timeframe="W" />)).toContain("MA 30 tuần");
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} docs={null} timeframe="D" />)).toContain("Chưa có nến ngày");
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} docs={null} error="hỏng" timeframe="D" />)).toContain('role="alert"');
+  });
+});

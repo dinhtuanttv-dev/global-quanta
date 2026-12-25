@@ -800,10 +800,10 @@ export class TVChartManager {
 
   private levelLines: IPriceLine[] = [];
   /** Thang mức giá ở trục phải (priceLine của thư viện — ghim theo giá, tự theo zoom/pan). [] = gỡ hết. */
-  setPriceLevels(levels: { price: number; color: string; title: string }[]): void {
+  setPriceLevels(levels: { price: number; color: string; title: string; /** false = chỉ nhãn trục, không kẻ đường suốt biểu đồ (lớp vẽ đã có đường). */ lineVisible?: boolean }[]): void {
     for (const l of this.levelLines) this.candleSeries.removePriceLine(l);
     this.levelLines = levels.filter((l) => Number.isFinite(l.price)).map((l) => this.candleSeries.createPriceLine({
-      price: l.price, color: l.color, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: l.title,
+      price: l.price, color: l.color, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: l.title, ...(l.lineVisible === false ? { lineVisible: false } : {}),
     }));
     this.container.dataset.priceLevels = String(this.levelLines.length);
   }
