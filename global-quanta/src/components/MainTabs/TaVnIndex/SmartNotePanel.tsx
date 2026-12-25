@@ -3,6 +3,8 @@
 // N0 (28/11/2026, Smart Note v2): tóm tắt dựng TỪ SỐ LIỆU ĐÃ TÍNH luôn hiện (không phụ thuộc AI); nút AI chuyển sang Gemini trên
 // Gateway (Q4, cần đăng nhập) thay địa chỉ /api/chat cũ đã hỏng (404 / 500); giao diện theo chuẩn dự án (chữ ≥ 11px, không vàng trang trí).
 // N2 (cùng ngày): phần "Mô hình bộ lọc phát hiện" (PatternNotes) nằm trên phần tóm tắt.
+// T-233 (25/12/2026): tóm tắt số liệu + nút AI chuyển sang tab Tổng quan (InspectorOverview); Smart Note trong bảng chi tiết chỉ còn
+// mô hình. Bố cục cổ điển (không có tab Tổng quan) truyền `summary` để giữ nguyên phần tóm tắt như trước.
 import { useState, type ReactNode } from "react";
 import { Sparkles, ChevronDown, ChevronUp, RefreshCw, Bot } from "lucide-react";
 import { WYCKOFF_PHASE_LABEL, type WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -11,9 +13,8 @@ import type { VsaSignal as VSASignal } from "../../../lib/quant-core";
 import type { RsiResult, MacdResult, AdxResult } from "../../../lib/ta-command-center/detectors/technicalOscillators";
 import { narratePatternNotes } from "../../../hooks/usePatternNotes";
 
-interface Props {
-  /** Super Chart SC4: hiển thị ngay trong bảng chi tiết (không đè lên nến, không thu gọn). */
-  inline?: boolean;
+/** Số liệu đã tính để dựng tóm tắt / lời nhắc AI (Wyckoff · SMC · VSA · RSI / MACD / ADX). */
+export interface SummaryData {
   ticker: string;
   wyckoff: WyckoffResult;
   smc: SmcState;
@@ -21,7 +22,16 @@ interface Props {
   rsi: RsiResult;
   macd: MacdResult;
   adx: AdxResult;
-  /** Smart Note v2 (N2): khối mô hình bộ lọc phát hiện — đặt trên phần tóm tắt. */
+}
+type Props = SummaryData;
+
+interface PanelProps {
+  /** Super Chart SC4: hiển thị ngay trong bảng chi tiết (không đè lên nến, không thu gọn). */
+  inline?: boolean;
+  ticker: string;
+  /** T-233: chỉ bố cục cổ điển truyền — hiện tóm tắt số liệu + nút AI dưới phần mô hình. */
+  summary?: SummaryData | null;
+  /** Smart Note v2 (N2): khối mô hình bộ lọc phát hiện. */
   children?: ReactNode;
 }
 
@@ -70,7 +80,7 @@ export function dataSummary(p: Props): string[] {
 
 const BOX = { background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" } as const;
 
-export default function SmartNotePanel(props: Props) {
+export default function SmartNotePanel(props: PanelProps) {
   const [expandedState, setExpanded] = useState(false);
   const expanded = props.inline || expandedState;
   const [ai, setAi] = useState<{ sentences: string[]; at: string; model: string; cached?: boolean } | null>(null);
@@ -80,7 +90,8 @@ export default function SmartNotePanel(props: Props) {
   const handleAskAI = async () => {
     setLoading(true); setError(null);
     try {
-      const r = await narratePatternNotes(props.ticker, promptFacts(props));
+      if (!props.summary) return;
+      const r = await narratePatternNotes(props.ticker, promptFacts(props.summary));
       setAi({ sentences: r.sentences, at: new Date(r.at).toLocaleTimeString("vi-VN"), model: r.model, cached: r.cached });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -98,7 +109,7 @@ export default function SmartNotePanel(props: Props) {
     );
   }
 
-  const summary = dataSummary(props);
+  const summary = props.summary ? dataSummary(props.summary) : null;
   return (
     <div data-testid="smart-note" style={{ ...BOX, maxWidth: props.inline ? undefined : 300 }}
       className={props.inline ? "rounded-lg p-2.5 space-y-2" : "absolute top-3 right-3 z-10 rounded-lg p-2.5 space-y-2"}>
@@ -109,6 +120,7 @@ export default function SmartNotePanel(props: Props) {
 
       {props.children}
 
+      {summary && <>
       <section aria-label="Tóm tắt từ số liệu" data-testid="smart-note-summary">
         <p className="text-[11px] text-slate-400 mb-1">Tóm tắt từ số liệu đã tính (Wyckoff · SMC · VSA · RSI / MACD / ADX)</p>
         <ul className="space-y-1">{summary.map((s, i) => <li key={i} className="text-[12px] leading-relaxed text-slate-200">{s}</li>)}</ul>
@@ -130,6 +142,7 @@ export default function SmartNotePanel(props: Props) {
           <span>{loading ? "Đang tóm tắt…" : ai ? "Tóm tắt lại bằng AI" : "Tóm tắt bằng AI (tuỳ chọn)"}</span>
         </button>
       </section>
+      </>}
     </div>
   );
 }

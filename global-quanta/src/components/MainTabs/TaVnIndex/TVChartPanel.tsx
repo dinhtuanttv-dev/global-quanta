@@ -1818,13 +1818,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <div className="ws-inspector-body">
         {ws.inspectorTab === "overview" && (
           <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}><InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText} onOpen={openDock}
-            ticker={ticker} closes={briefCloses} onAskAi={() => setWs({ inspectorTab: "notes" })}
+            ticker={ticker} closes={briefCloses} obNote={obNote}
             structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến · ${structureTfa.dowLabel.split(" (")[0]}` : "" } : { on: false, verdict: "", stage: "" }} /></PanelBoundary>
         )}
         {ws.inspectorTab === "objects" && objectList}
-        {ws.inspectorTab === "notes" && (wyckoffResult
-          ? <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
-          : <>{pringInsightV2 && pringInsight}<p className="text-[10px] text-slate-500">Đang chờ kết quả phân tích…</p></>)}
+        {/* T-233: Smart Note chỉ còn mô hình, không chờ Wyckoff; tóm tắt số liệu + AI + Order Block gần giá đã sang Tổng quan. */}
+        {ws.inspectorTab === "notes" && <SmartNotePanel inline ticker={ticker}>{patternNotes}{pringInsight}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
       </div>
     </aside>
   );
@@ -2312,7 +2311,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
           </div>
-          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
+          {classic && wyckoffResult && <SmartNotePanel ticker={ticker} summary={{ ticker, wyckoff: wyckoffResult, smc, vsa, rsi: rsiResult, macd: macdResult, adx: adxResult }}>{patternNotes}{pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
           {classic && !wyckoffResult && pringInsightV2 && pringInsight /* T-060 PI-3c: Insight không chờ Wyckoff */}
           {anchorPick && (
             <div className="ws-hint" data-testid="anchor-hint" role="status">
@@ -2492,10 +2491,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" className="ws-btn" onClick={() => { setSheet(null); toggleFullscreen(); }}><Maximize2 className="w-3.5 h-3.5" />Toàn màn hình</button>
           </div>
           <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
-            ticker={ticker} closes={briefCloses}
+            ticker={ticker} closes={briefCloses} obNote={obNote}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />
-          {wyckoffResult && <SmartNotePanel inline ticker={ticker} wyckoff={wyckoffResult} smc={smc} vsa={vsa} rsi={rsiResult} macd={macdResult} adx={adxResult}>{patternNotes}{sheet === "more" && pringInsight}{obNote}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>}
-          {!wyckoffResult && pringInsightV2 && sheet === "more" && pringInsight /* T-060 PI-3c: Insight không chờ Wyckoff */}
+          <SmartNotePanel inline ticker={ticker}>{patternNotes}{sheet === "more" && pringInsight}{timeframe === "D" && wyckoffPanelV2 !== true && <WyProDeepBlock s={wyScreen} where="smartnote" />}</SmartNotePanel>
         </div>
       </Modal>
       {/* A6: trình đọc màn hình — bối cảnh chart, trạng thái dữ liệu, công cụ đang chọn, bảng đang mở (đọc khi thay đổi). */}

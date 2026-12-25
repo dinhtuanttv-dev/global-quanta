@@ -163,9 +163,17 @@ for (const W of [1920, 390]) {
     check(W, parseFloat(b.pad) >= 12, `thẻ tóm tắt có đệm trong (${b.pad})`);
     check(W, /Wyckoff|Động lượng/.test(b.text) && b.spark && b.metal, `thẻ Tóm tắt phiên: chữ từ số liệu, đường giá 20 nến, nút kim loại`);
     check(W, !/blur/.test(b.blur), `thẻ tóm tắt không blur lồng (hàng rào 4: ${b.blur})`);
+    // T-233: nút AI gọi AI ngay tại Tổng quan (không chuyển tab); chưa đăng nhập thì hiện lỗi tại chỗ.
     await p.locator('[data-testid="brief-ai"]').click();
-    const onNotes = await p.locator('[data-inspector-tab="notes"][aria-selected="true"]').isVisible().catch(() => false);
-    check(W, onNotes, "nút Tóm tắt bằng AI chỉ chuyển sang tab Smart Note");
+    await p.locator('[data-testid="overview-ai"]').waitFor({ timeout: 60_000 }).catch(() => {});
+    const stay = await p.locator('[data-inspector-tab="overview"][aria-selected="true"]').isVisible().catch(() => false);
+    const aiOut = await p.locator('[data-testid="overview-ai"]').isVisible().catch(() => false);
+    check(W, stay && aiOut, "nút Tóm tắt bằng AI trả kết quả / lỗi ngay ở Tổng quan, không chuyển tab");
+    const obHere = await p.locator('[data-testid="inspector-overview"] [data-testid="smart-note-ob"]').count();
+    check(W, obHere === 1, `Order Block gần giá nằm ở Tổng quan (${obHere})`);
+    await p.locator('[data-inspector-tab="notes"]').click();
+    const leftover = await p.locator('.ws-inspector-body [data-testid="smart-note-summary"], .ws-inspector-body [data-testid="smart-note-ob"], .ws-inspector-body [data-testid="smart-note-ai-btn"]').count();
+    check(W, leftover === 0, `Smart Note không còn tóm tắt chỉ báo / OB / nút AI chỉ báo (${leftover})`);
     if (OUT) await brief.screenshot({ path: path.join(OUT, `ta-glass-brief-${W}.png`) }).catch(() => {});
     await p.locator('[data-inspector-tab="overview"]').click().catch(() => {});
     if (OUT) await p.locator('[data-testid="session-brief"]').screenshot({ path: path.join(OUT, `ta-glass-brief-${W}.png`) }).catch(() => {});

@@ -174,7 +174,7 @@ export default function WyckoffPanelV2(p: WyckoffPanelV2Props) {
             </tbody>
           </table>
           {(result?.caveats?.length ?? 0) > 0 ? <details className="ew2-details"><summary>Vì sao kết luận có thể sai</summary><ul className="ew2-list">{result!.caveats!.map((c) => <li key={c}>{c}</li>)}</ul></details> : null}
-          <p className="ew2-dim">Loại cấu trúc dùng chung: {Object.values(WY_KIND_VI).join(" · ")}. SMC và VSA không còn là khối riêng ở tab này; lớp SMC / VSA vẫn bật được từ menu lớp, và khối Order Block gần giá vẫn ở Smart Note.</p>
+          <p className="ew2-dim">Loại cấu trúc dùng chung: {Object.values(WY_KIND_VI).join(" · ")}. SMC và VSA không còn là khối riêng ở tab này; lớp SMC / VSA vẫn bật được từ menu lớp, và khối Order Block gần giá nằm ở tab Tổng quan của bảng chi tiết.</p>
         </div>
       ))}
     </div>
