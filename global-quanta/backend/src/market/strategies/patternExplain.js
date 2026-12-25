@@ -74,13 +74,28 @@ export function auditSource(models) {
 const DATE_RE = /\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{4}\b/g; // chỉ ngày có năm — phân số kiểu 9/13 vẫn bị kiểm
 
 /** Lọc câu AI: bỏ câu có cụm cấm hoặc số không truy được về `source` (ngày tháng trong câu không tính là số). */
+const FRAC_RE = /(\d+)\s*\/\s*(\d+)/g;
+/** Cặp phân số hợp lệ: (đạt, tổng) của từng mô hình + phân số có sẵn trong nhãn tiêu chí / tỷ lệ. */
+function fractionPairs(source) {
+  const out = new Set();
+  for (const x of Array.isArray(source) ? source : []) {
+    if (Array.isArray(x?.checks) && Number.isFinite(x.checks[0]) && Number.isFinite(x.checks[1])) out.add(`${x.checks[0]}/${x.checks[1]}`);
+    for (const m of JSON.stringify(x ?? {}).matchAll(FRAC_RE)) out.add(`${Number(m[1])}/${Number(m[2])}`);
+  }
+  return out;
+}
+/** Phân số trong câu (sau khi bỏ ngày có năm) không khớp cặp nào -> sai. auditNumbers bỏ qua số nguyên 0–12 nên phải kiểm riêng. */
+const badFraction = (text, pairs) => [...text.matchAll(FRAC_RE)].some((m) => !pairs.has(`${Number(m[1])}/${Number(m[2])}`));
+
 export function vetSentences(raw, source, symbol) {
+  const pairs = fractionPairs(source);
   const list = (Array.isArray(raw) ? raw : []).filter((x) => typeof x === "string").map((x) => x.trim().slice(0, 500)).filter(Boolean).slice(0, 4);
   const kept = [];
   let banned = 0, numbers = 0;
   for (const s of list) {
     if (BANNED_RE.test(s)) { banned++; continue; }
-    if (auditNumbers(s.replace(DATE_RE, " "), source, symbol).length) { numbers++; continue; }
+    const plain = s.replace(DATE_RE, " ");
+    if (badFraction(plain, pairs) || auditNumbers(plain, source, symbol).length) { numbers++; continue; }
     kept.push(s);
   }
   return { kept, dropped: { banned, numbers } };

@@ -48,6 +48,9 @@ test("vetSentences: bỏ câu có cụm cấm hoặc số không có trong dữ 
   assert.deepEqual(r.dropped, { banned: 1, numbers: 1 }, "30.000 không có trong số liệu (ngày 30/06 không được tính là nguồn)");
   assert.deepEqual(vetSentences(["Đạt 2/13 tiêu chí sách."], facts, "VRE").dropped.numbers, 1, "phân số sai (13 không phải tổng tiêu chí) bị bắt");
   assert.deepEqual(vetSentences(["Đạt 2/3 tiêu chí sách."], facts, "VRE").kept.length, 1);
+  assert.deepEqual(vetSentences(["Đạt 3/3 tiêu chí sách."], facts, "VRE").dropped.numbers, 1, "số đạt sai dù ≤ 12 vẫn bị bắt");
+  assert.deepEqual(vetSentences(["Đạt 1 / 3 tiêu chí sách."], facts, "VRE").dropped.numbers, 1);
+  assert.deepEqual(vetSentences(["Hình từ 03/03/2025 tới 30/06/2025, đạt 2/3."], facts, "VRE").kept.length, 1, "ngày có năm không bị coi là phân số");
   assert.deepEqual(vetSentences(["Nên mua khi giá về 21.974.", "Biên độ 12,5%."], facts, "VRE"), { kept: ["Biên độ 12,5%."], dropped: { banned: 1, numbers: 0 } });
   assert.ok(BANNED_RE.test("đáng tin nhất"));
 });
