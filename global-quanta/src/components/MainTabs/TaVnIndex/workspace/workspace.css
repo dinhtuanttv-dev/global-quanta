@@ -331,3 +331,5 @@ dialog.ws-dialog[data-testid="indicator-picker"] .ws-picker-body { grid-template
 .tb-btn:disabled { opacity: 0.6; cursor: default; }
 .tb-btn:focus-visible, .tb-fold > summary:focus-visible, .tb-warn summary:focus-visible { outline: 2px solid #c7d8ff; outline-offset: 2px; }
 .tb-foot { margin: 0; padding: 8px 10px; font-size: 11px; color: #a3b1c6; line-height: 1.45; }
+/* T-235 PR 3: dòng Gateway giữ chỗ cố định để bố cục không xô khi nạp xong. */
+.tb-gw { min-height: 1.4em; }

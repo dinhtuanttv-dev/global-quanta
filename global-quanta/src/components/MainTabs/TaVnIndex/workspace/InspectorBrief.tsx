@@ -3,6 +3,7 @@
 // Tầng 1: đếm hướng 3 nhóm ĐÃ ĐO trên nến ngày ĐÃ ĐÓNG (tier1.ts, khớp docs/ta-brief-t235/bt/measure.mjs). Không điểm tổng, không nhãn
 // "thuận tăng"; đo 2018–2021: trung vị T+20 âm ở mọi tổ hợp → "Mô tả, chưa kiểm định". Mô hình / mức giá / OB ở ngoài tầng 1.
 // 0 request mạng mới: chỉ đọc dữ liệu đã có (nến, Worker, Smart Note, Elite HL dùng chung bộ đệm SWR). Nút AI chỉ qua /explain (có kiểm số).
+// PR 3 (FEATURE_TA_BRIEF_AUTOLOAD): thêm dòng phụ Gateway (MTF, dòng tiền, hồ sơ giá) nạp lười, tái dùng khoá SWR — không vào tầng 1.
 // Mọi hook nằm Ở ĐÂY (TVChartPanel có return sớm), component chỉ mount khi tab Tổng quan đang hiện.
 import { useMemo, useState } from "react";
 import type { SmcState } from "../../../../lib/ta-command-center/AnalysisController";
@@ -15,8 +16,11 @@ import { useEliteDecision } from "../../../../hooks/elite10/useEliteCenter";
 import { eliteStripGroups } from "../EliteHlStrip";
 import { computeTier1, countLine, type Dir } from "../../../../lib/ta-command-center/brief/tier1";
 import { composeBrief } from "../../../../lib/ta-command-center/brief/composeBrief";
-import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
+import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, elliottBriefLine, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
 import { sessionKpis } from "./sessionKpis";
+import type { Structure3Doc } from "../../../../hooks/useStructure3";
+import { useBriefGateway } from "../../../../hooks/useBriefGateway";
+import { gatewayLines } from "../../../../lib/ta-command-center/brief/gateway";
 import type { DockTab } from "./workspaceModel";
 
 const ADX_VI: Record<string, string> = { chua_du: "chưa đủ dữ liệu", yeu: "yếu", trung_binh: "trung bình", manh: "mạnh", rat_manh: "rất mạnh" };
@@ -37,6 +41,10 @@ export interface InspectorBriefProps {
   priceAdjusted: boolean; eventsSkipped: number;
   onOpen: (t: DockTab) => void; onOpenCard: (modelId: string) => void;
   onDrawNote: (m: NoteModel) => void; onDrawOb: (ob: { date: string }) => void;
+  /** PR 3: nạp lười dữ liệu Gateway (cờ taBriefAutoload). */
+  autoload?: boolean;
+  /** Doc MTF TVChartPanel đã nạp khi lớp MTF bật — dùng lại, không gọi lần hai. */
+  structureDoc?: Structure3Doc | null;
   /** Bố cục di động: không dính đầu bảng. */
   mobile?: boolean;
 }
@@ -58,6 +66,10 @@ export default function InspectorBrief(p: InspectorBriefProps) {
   const reuseWy = p.timeframe === "D" && !p.dailyForming && p.wyScreen && p.wyScreen.asOf?.slice(0, 10) === last?.date?.slice(0, 10) ? p.wyScreen : undefined;
   const tier1 = useMemo(() => computeTier1(closed, reuseWy), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: elite } = useEliteDecision(true);
+  const ownDoc = p.structureDoc && p.structureDoc.symbol?.toUpperCase() === p.ticker.toUpperCase() ? p.structureDoc : null;
+  const gwSrc = useBriefGateway(p.ticker, p.autoload === true, ownDoc);
+  const gw = useMemo(() => (p.autoload ? gatewayLines(tier1, gwSrc.s3, gwSrc.vol, gwSrc.res) : null), [p.autoload, tier1, gwSrc.s3, gwSrc.vol, gwSrc.res]);
+  const loading = (x: { state: string }) => x.state === "loading";
   const kpis = useMemo(() => sessionKpis(p.displayBars), [p.displayBars]);
   const lastVsa = p.vsa[p.vsa.length - 1];
   const vsaAgo = lastVsa ? p.currentBars.length - 1 - lastVsa.index : null;
@@ -79,6 +91,7 @@ export default function InspectorBrief(p: InspectorBriefProps) {
   const [g0, g1, g2] = tier1.groups;
   const n = (v: number | null, d = 1) => (v == null || !Number.isFinite(v) ? "—" : vn(v, d));
   const lv = brief.levels;
+  const warnings = gw ? [...brief.warnings, ...gw.warnings] : brief.warnings;
   return (
     <div className="tb-root" data-testid="inspector-brief">
       <div className={`tb-head${p.mobile ? "" : " tb-sticky"}`} data-testid="tb-headline">
@@ -94,24 +107,26 @@ export default function InspectorBrief(p: InspectorBriefProps) {
         <p className="tb-line" data-testid="tb-count">{countLine(tier1)} <span className="tb-muted">(độ phủ {tier1.coverage}/3 nguồn)</span></p>
         <p className="tb-line">{BRIEF_NO_EDGE}</p>
       </div>
-      {brief.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <details className="tb-warn" data-testid="tb-warn">
-          <summary>⚠ {brief.warnings[0]}{brief.warnings.length > 1 ? ` (+${brief.warnings.length - 1})` : ""}</summary>
-          <ul>{brief.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <summary>⚠ {warnings[0]}{warnings.length > 1 ? ` (+${warnings.length - 1})` : ""}</summary>
+          <ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </details>
       )}
       <section className="tb-sec" data-testid="tb-sec-structure">
         <div className="tb-row"><span className="tb-h">Cấu trúc &amp; pha</span><span className="tb-muted">khung D · {tier1.bars} nến</span></div>
         <div className="tb-row"><span>Xu hướng <b className={`tb-${g0.dir}`}>{ARROW[g0.dir]} {g0.text}</b></span>{g0.age && <span className="tb-muted">{g0.age}</span>}</div>
-        {tier1.dowLine && <div className="tb-sub">{tier1.dowLine}</div>}
+        {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-structure">{gw.structure ?? (loading(gwSrc.s3) ? "Gateway MTF: đang tải…" : "Gateway MTF: chưa có")}</div>}
+        {(gw?.dow ?? tier1.dowLine) && <div className="tb-sub">{gw?.dow ?? tier1.dowLine}</div>}
         <div className="tb-row"><span>Pha Wyckoff Pro <b className={`tb-${g1.dir}`}>{ARROW[g1.dir]} {g1.text}</b></span></div>
-        <div className="tb-sub">{[g1.age, tier1.wyWeekLine, p.elliottPro ? `Elliott v3 (chưa đo): ${p.elliottPro.split(" · ").slice(1).join(" · ") || p.elliottPro}` : null].filter(Boolean).join(" · ")}</div>
+        <div className="tb-sub">{[g1.age, tier1.wyWeekLine, elliottBriefLine(p.elliottPro)].filter(Boolean).join(" · ")}</div>
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("structure")}>Mở MTF</button><button type="button" className="tb-btn" onClick={() => p.onOpen("methods")}>Mở Wyckoff</button><button type="button" className="tb-btn" onClick={() => p.onOpen("elliott")}>Mở Elliott</button></div>
       </section>
       <section className="tb-sec" data-testid="tb-sec-pricevol">
         <span className="tb-h">Giá–khối lượng &amp; động lượng</span>
         <div className="tb-row"><span>Giá–KL <b className={`tb-${g2.dir}`}>{ARROW[g2.dir]} {g2.text}</b></span></div>
         <div className="tb-sub">{[g2.age, brief.pricevolSub].filter(Boolean).join(" · ")}</div>
+        {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-flow">{gw.flow ?? (loading(gwSrc.vol) ? "Dòng tiền (Gateway): đang tải…" : "Dòng tiền (Gateway): chưa có")}</div>}
         <div className="tb-box">RSI {n(brief.momentum.rsi)} · MACD {brief.momentum.macdHist != null && brief.momentum.macdHist > 0 ? "+" : ""}{n(brief.momentum.macdHist, 2)} · ADX {n(brief.momentum.adx)} ({brief.momentum.adxVi}) · ATR {n(brief.momentum.atrPct)}%</div>
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("flow")}>Mở Dòng tiền</button><button type="button" className="tb-btn" onClick={() => p.onOpen("indicators")}>Mở chỉ báo</button></div>
       </section>
@@ -157,6 +172,7 @@ export default function InspectorBrief(p: InspectorBriefProps) {
             <div className="tb-row"><span className="tb-sub">{lv.ob.text} · OB chưa có lợi thế đã đo (OBP-r1)</span>
               <button type="button" className="tb-btn" data-testid="tb-draw-ob" onClick={() => { const ob = p.smc.obMap.find((o) => o.bottom === lv.ob!.low && o.top === lv.ob!.high); if (ob) p.onDrawOb(ob); }}>Vẽ OB</button></div>
           ) : <div className="tb-sub">Không có OB còn hiệu lực</div>}
+          {gw?.profile && <div className="tb-sub" data-testid="tb-gw-profile">{gw.profile}</div>}
           {brief.elite && <div className="tb-sub" data-testid="tb-elite">{brief.elite}</div>}
         </div>
       </details>

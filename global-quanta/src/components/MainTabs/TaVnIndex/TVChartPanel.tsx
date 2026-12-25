@@ -267,7 +267,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const { psv2Ew, snV3 } = useMarketFeatures();
   const { snPin } = useMarketFeatures(); // SN-PIN: ghim mô hình Smart Note lên chart theo tài khoản — tắt: không nút ghim, không tự vẽ (như main)
   const notePins = useNotePins(snPin === true);
-  const { taBrief } = useMarketFeatures(); // T-235: Tổng quan thành Bản tin tổng hợp — tắt: InspectorOverview y như main
+  const { taBrief, taBriefAutoload } = useMarketFeatures(); // T-235: Tổng quan thành Bản tin tổng hợp — tắt: InspectorOverview y như main
   const [waveLabels, setWaveLabelsState] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.ta.patternWaves") !== "0"; } catch { return true; } });
   const setWaveLabels = (v: boolean) => { setWaveLabelsState(v); try { window.localStorage.setItem("gq.ta.patternWaves", v ? "1" : "0"); } catch { /* riêng tư */ } };
 
@@ -1967,6 +1967,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
     eventsSkipped: dataContext?.quality?.eventsSkipped ?? 0,
     onOpenCard: openCard, onDrawNote: (m: NoteModel) => onDrawNote(m), onDrawOb,
+    autoload: taBriefAutoload === true, structureDoc: structureOn ? structure.data ?? null : null,
   };
   const pringInsight = <PringInsightBlock ticker={ticker}
     shown={pringShown}

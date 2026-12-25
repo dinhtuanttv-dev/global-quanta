@@ -20,3 +20,10 @@ export const vnDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2
 export function bannedIn(texts: readonly string[]): string[] {
   return texts.filter((t) => BRIEF_BANNED_RE.test(t));
 }
+
+/** Dòng Elliott Pro cho Bản tin: bỏ tiền tố "EW" và phần "MT …" (giá mục tiêu — Bản tin không hiện mục tiêu, Elliott chưa đo). */
+export function elliottBriefLine(text: string | null): string | null {
+  if (!text) return null;
+  const parts = text.split(" · ").filter((x) => x && x !== "EW" && !/^MT\b/.test(x) && !/mục tiêu/i.test(x));
+  return parts.length ? `Elliott v3 (chưa đo): ${parts.join(" · ")}` : null;
+}
