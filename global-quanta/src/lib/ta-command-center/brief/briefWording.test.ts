@@ -169,3 +169,38 @@ describe("T-236 S5 / N5", () => {
     expect(bannedIn(texts)).toEqual([]);
   });
 });
+
+describe("T-236 PR C: mức Pring đầy đủ từ Gateway (L4, L5, L15)", () => {
+  const pr = { levelAtBreakout: 44_320.4, levelNow: 42_800, breakoutDate: "2026-11-24", breakoutClose: 44_900, failLevel: 43_160.71, invalidation: null, pullbackDate: "2026-12-02", pctFromBreakout: -0.95 };
+  const lvSab = [{ label: "Phá vỡ", kind: "pivot" as const, price: 44_900 }, { label: "Dừng lỗ", kind: "stop" as const, price: 43_160.71 }];
+  it("L4: ngưỡng là đường tại phiên phá vỡ (44.320), không phải giá đóng phiên đó (44.900)", () => {
+    const b = composeBrief(base({ notes: doc([model({ status: "PULLBACK", levels: lvSab, pring: pr })]) }));
+    expect(b.levels.pivot).toBe(44_320.4);
+    expect(b.levels.basis!.pivot).toBe("ngưỡng đường tại phiên phá vỡ 24/11/2026 (giá đóng phiên đó 44.900)");
+  });
+  it("L5: sau phá vỡ, mức vô hiệu là mức gần giá hơn giữa 50% thân và mức vô hiệu hình học (theo chiều)", () => {
+    const bull = composeBrief(base({ notes: doc([model({ status: "PULLBACK", levels: lvSab, pring: { ...pr, invalidation: 42_000 } })]) }));
+    expect(bull.levels.invalid).toBe(43_160.71);
+    const bear = composeBrief(base({ notes: doc([model({ dir: "bear", status: "CONFIRMED", levels: [], pring: { ...pr, failLevel: 50_000, invalidation: 48_000 } })]) }));
+    expect(bear.levels.invalid).toBe(48_000);
+    expect(bull.levels.basis!.invalid).toBe("đóng cửa vượt mức này thì mô hình thất bại");
+  });
+  it("L5b: trước phá vỡ chỉ có mức vô hiệu hình học; không có thì ghi rõ (không lấy 50% thân của kế hoạch)", () => {
+    const b = composeBrief(base({ notes: doc([model({ levels: lvSab, plan: { entry: 44_500, stop: 43_160.71, target: null, rr: null }, pring: { ...pr, levelAtBreakout: null, breakoutDate: null, breakoutClose: null, failLevel: null, pullbackDate: null, pctFromBreakout: null } })]) }));
+    expect(b.levels.pivot).toBe(42_800);
+    expect(b.levels.invalid).toBeNull();
+    expect(b.levels.basis).toEqual({ pivot: "đường biên tại phiên cuối", invalid: "trước phá vỡ chưa có mức vô hiệu" });
+  });
+  it("L15: ngày pullback + giá so với NGƯỠNG phá vỡ", () => {
+    const b = composeBrief(base({ notes: doc([model({ status: "PULLBACK", levels: lvSab, pring: pr })]) }));
+    expect(b.levels.pullback).toBe("Đã pullback 02/12/2026 · giá −1,0% so với ngưỡng phá vỡ");
+  });
+  it("Gateway chưa bật cờ (không có pring): như PR B", () => {
+    const b = composeBrief(base({ notes: doc([model({ levels: lvSab })]) }));
+    expect(b.levels).toMatchObject({ pivot: 44_900, invalid: 43_160.71, basis: null, pullback: null });
+  });
+  it("chuỗi mới không dính cụm cấm", () => {
+    const b = composeBrief(base({ notes: doc([model({ status: "PULLBACK", levels: lvSab, pring: pr })]) }));
+    expect(bannedIn(briefTexts(b))).toEqual([]);
+  });
+});

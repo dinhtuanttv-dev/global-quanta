@@ -36,6 +36,27 @@ export function sepaTemplate(name = "") {
   return "BASE_BOX";
 }
 
+const fin = (v) => (Number.isFinite(v) ? v : null);
+/**
+ * T-236 PR C (FEATURE_TA_BRIEF_LEVELS): các mức Pring mà engine ĐÃ TÍNH nhưng `levels` không mang (L4, L5, L15) — chỉ truyền qua,
+ * không tính lại, không đổi engine. `levels` giữ nguyên nên Smart Note không đổi.
+ * - levelAtBreakout: ngưỡng thật của đường phá vỡ tại thanh phá vỡ (breakout.price là GIÁ ĐÓNG thanh đó).
+ * - failLevel: mức "quay lại ≥ 50% thân" (chỉ có khi đã xác nhận phá vỡ); invalidation: mức vô hiệu hình học.
+ * - pullbackDate + pctFromBreakout: ngày pullback (engine giữ mãi sau lần đầu) và giá hiện tại so với NGƯỠNG PHÁ VỠ (không so với đường
+ *   biên kéo dài tới hôm nay — với tam giác / nêm, đường đó dốc nên vô nghĩa sau nhiều tháng).
+ */
+export function pringExtra(p) {
+  const at = fin(p.levelAtBreakout), now = fin(p.levelNow), d = fin(p.distancePct);
+  const close = now != null && d != null ? now * (1 + d / 100) : null;
+  return {
+    levelAtBreakout: at != null ? r2(at) : null, levelNow: now != null ? r2(now) : null,
+    breakoutDate: p.breakout?.date ?? null, breakoutClose: fin(p.breakout?.price) != null ? r2(p.breakout.price) : null,
+    failLevel: fin(p.failLevel) != null ? r2(p.failLevel) : null, invalidation: fin(p.invalidation) != null ? r2(p.invalidation) : null,
+    pullbackDate: p.pullbackDate ?? null,
+    pctFromBreakout: at != null && close != null && at > 0 ? r2((close / at - 1) * 100) : null,
+  };
+}
+
 /** Pattern Scanner v2 (Pring): điểm có tên, đường biên, phá vỡ, mục tiêu, kế hoạch — đủ hình học nhất. */
 export function fromPring(p, evidence) {
   return {
@@ -62,6 +83,7 @@ export function fromPring(p, evidence) {
     checks: (p.checks ?? []).map((c) => ({ label: c.label, ok: c.ok })),
     plan: p.plan ? { entry: r2(p.plan.entry), stop: r2(p.plan.stop), target: r2(p.plan.target), rr: r2(p.plan.rr) } : null,
     evidence: evidence ?? "EXPERIMENTAL",
+    ...(readFeatureFlags().taBriefLevels ? { pring: pringExtra(p) } : {}),
   };
 }
 

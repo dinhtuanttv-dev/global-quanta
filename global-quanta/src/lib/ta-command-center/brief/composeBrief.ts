@@ -8,7 +8,7 @@ import { clusterBy } from "../patternNotes/patternClusters";
 import { lifeTier, rankByShape, type ShapeScore } from "../patternNotes/shapeScore";
 import { consensusCount, type ConsensusCount } from "./consensus";
 import type { Tier1 } from "./tier1";
-import { vn, vnDate, vnIndexPoints, vnPrice } from "./wording";
+import { vn, vnDate, vnIndexPoints, vnPct, vnPrice } from "./wording";
 
 /** Khoá gom cụm như Smart Note (PatternNotesBlock re-export). */
 export const noteClusterKey = (m: NoteModel) => ({ kind: m.template, timeframe: m.timeframe, dir: m.dir, from: m.window.from, to: m.window.to });
@@ -28,6 +28,10 @@ export interface BriefLevels {
   dist: { pivot: number | null; invalid: number | null; measured: number | null };
   /** Giá mới nhất dùng để đo khoảng cách. */
   ref: number | null;
+  /** T-236 PR C: cách hiểu từng mức khi Gateway gửi mức Pring đầy đủ (null = như cũ, lấy từ `levels`). */
+  basis: { pivot: string | null; invalid: string | null } | null;
+  /** T-236 (L15): "Đã pullback dd/mm · giá −0,9% so với ngưỡng phá vỡ". */
+  pullback: string | null;
 }
 export interface BriefMomentum { rsi: number | null; macdHist: number | null; macdPct: number | null; adx: number | null; adxVi: string; atrPct: number | null }
 export interface TaBriefV1 {
@@ -140,8 +144,18 @@ export function composeBrief(p: BriefInput): TaBriefV1 {
   if (p.notes && p.tier1.asOf && p.notes.dataAsOf && p.notes.dataAsOf.slice(0, 10) < p.tier1.asOf) warnings.push(`Smart Note cũ (${vnDate(p.notes.dataAsOf)})`);
   if (!p.priceAdjusted || p.eventsSkipped > 0) warnings.push("Giá chưa điều chỉnh đủ quyền");
 
-  const pivot = topModel ? lv(topModel, "pivot", "entry") ?? topModel.plan?.entry ?? null : null;
-  const invalid = topModel ? lv(topModel, "invalid", "stop") ?? topModel.plan?.stop ?? null : null;
+  // T-236 PR C (L4, L5): Gateway gửi mức Pring đầy đủ → dùng NGƯỠNG đường tại thanh phá vỡ (không phải giá đóng) và mức thất bại thật
+  // của engine: sau phá vỡ = mức gần giá hơn giữa "quay lại 50% thân" và mức vô hiệu (đóng cửa); trước phá vỡ = mức vô hiệu (trong phiên).
+  const pr = topModel?.pring ?? null;
+  const broke = pr != null && pr.levelAtBreakout != null;
+  const pickFail = (a: number | null, b: number | null, bull: boolean) => { const xs = [a, b].filter((x): x is number => x != null && Number.isFinite(x)); return xs.length ? (bull ? Math.max(...xs) : Math.min(...xs)) : null; };
+  const pivot = pr ? pr.levelAtBreakout ?? pr.levelNow : topModel ? lv(topModel, "pivot", "entry") ?? topModel.plan?.entry ?? null : null;
+  const invalid = pr ? (broke ? pickFail(pr.failLevel, pr.invalidation, topModel!.dir !== "bear") : pr.invalidation) : topModel ? lv(topModel, "invalid", "stop") ?? topModel.plan?.stop ?? null : null;
+  const basis = pr ? {
+    pivot: broke ? `ngưỡng đường tại phiên phá vỡ ${vnDate(pr.breakoutDate)}${pr.breakoutClose != null ? ` (giá đóng phiên đó ${price(pr.breakoutClose)})` : ""}` : pr.levelNow != null ? "đường biên tại phiên cuối" : null,
+    invalid: broke ? (invalid != null ? "đóng cửa vượt mức này thì mô hình thất bại" : "chưa có mức: cần giữ 2 phiên ngoài đường để xác nhận") : invalid != null ? "giá trong phiên chạm mức này trước khi phá vỡ thì mô hình thất bại" : "trước phá vỡ chưa có mức vô hiệu",
+  } : null;
+  const pullback = pr?.pullbackDate ? `Đã pullback ${vnDate(pr.pullbackDate)}${pr.pctFromBreakout != null ? ` · giá ${vnPct(pr.pctFromBreakout)} so với ngưỡng phá vỡ` : ""}` : null;
   const measured = topModel ? lv(topModel, "target") ?? topModel.plan?.target ?? null : null;
   const lastBar = p.displayBars[p.displayBars.length - 1];
   const ref = lastBar && Number.isFinite(lastBar.close) && lastBar.close > 0 ? lastBar.close : null;
@@ -157,7 +171,7 @@ export function composeBrief(p: BriefInput): TaBriefV1 {
     levels: {
       pivot, invalid, measured,
       ob: ob && obText ? { text: obText, type: ob.ob.type as "bullish" | "bearish", low: ob.ob.bottom, high: ob.ob.top } : null,
-      dist: { pivot: dist(pivot), invalid: dist(invalid), measured: dist(measured) }, ref,
+      dist: { pivot: dist(pivot), invalid: dist(invalid), measured: dist(measured) }, ref, basis, pullback,
     },
     pricevolSub: [p.volRatio != null && Number.isFinite(p.volRatio) ? `KL nến D ${vnDate(p.tier1.asOf)} ${vn(p.volRatio, 2)}× TB20 phiên` : null, vsaLine(p.vsa)].filter(Boolean).join(" · ") || null,
     momentum: { rsi: p.rsi, macdHist: p.macdHist, macdPct, adx: p.adx, adxVi: adxBriefLabel(p.adx), atrPct: p.atrPct },
@@ -170,6 +184,7 @@ export function composeBrief(p: BriefInput): TaBriefV1 {
 export function briefTexts(b: TaBriefV1, extra: readonly (string | null | undefined)[] = []): string[] {
   const out = [...b.tier1.groups.flatMap((g) => [g.name, g.text, g.age ?? ""]), b.tier1.dowLine ?? "", b.tier1.wyWeekLine ?? "", ...b.warnings, b.pricevolSub ?? "", b.levels.ob?.text ?? "", b.elite ?? "", b.momentum.adxVi];
   for (const x of [b.pattern.top, ...b.pattern.alternates]) if (x) out.push(x.title, x.status, x.source, ...x.checks.failed);
+  out.push(b.levels.basis?.pivot ?? "", b.levels.basis?.invalid ?? "", b.levels.pullback ?? "");
   for (const x of extra) if (x) out.push(x);
   return out.filter(Boolean);
 }

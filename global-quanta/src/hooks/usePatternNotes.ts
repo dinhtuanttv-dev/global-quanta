@@ -26,6 +26,12 @@ export interface NoteModel {
   connect?: boolean;
   /** SN5-A: ngày quét của nguồn, cơ sở giá của dòng kết quả, và cờ "cũ hơn phiên dữ liệu của chart". */
   asOf?: string | null; priceBasis?: string | null; stale?: boolean;
+  /** T-236 PR C (Gateway FEATURE_TA_BRIEF_LEVELS, chỉ Pattern Scanner): mức Pring engine đã tính mà `levels` không mang. */
+  pring?: PringExtra;
+}
+export interface PringExtra {
+  levelAtBreakout: number | null; levelNow: number | null; breakoutDate: string | null; breakoutClose: number | null;
+  failLevel: number | null; invalidation: number | null; pullbackDate: string | null; pctFromBreakout: number | null;
 }
 /** Nến gọn [ngày, mở, cao, thấp, đóng, KL] (khung tuần thêm ngày đầu tuần). */
 export type NoteBar = [string, number, number, number, number, number, string?];
