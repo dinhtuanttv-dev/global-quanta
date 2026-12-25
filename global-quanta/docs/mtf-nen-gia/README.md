@@ -74,10 +74,12 @@ Lớp này không phải khuyến nghị. Kiểm định đã có của MTF v3: 
 |---|---|---|
 | `npx tsc --noEmit` | 0 lỗi | |
 | `npx vite build` | đạt | đạt |
-| `npx vitest run` | 2 lỗi, đều ở `EliteHlBoard.board-fingerprint.test.tsx` | tệp đó cũng 2 lỗi y hệt |
+| `npx vitest run`, múi giờ Việt Nam | 4.416 đạt, 1 quá giờ (`world-contract.test.ts`, giới hạn 5 giây) | tệp đó chạy riêng 4,3 giây |
 | `node --test` (backend) | 2.141 đạt, 0 lỗi, 8 bị huỷ | 2.140 đạt, 0 lỗi, cùng 8 bị huỷ |
 | `node scripts/ui-lint.mjs` | trong trần | |
 | Gói `index-*.js` (gzip) | 1.426 KB | 1.408 KB |
+
+`world-contract.test.ts` chạy riêng thì đạt ở cả hai nhánh (4,2 và 4,3 giây), nên lần quá giờ là do máy chậm khi chạy cả bộ. Chạy ở múi giờ UTC có thêm 2 lỗi `EliteHlBoard.board-fingerprint.test.tsx` vì tệp nền ghi giờ Việt Nam; main cũng vậy.
 
 Riêng phần mới: không nhìn trước (chạy trên tiền tố, 460 chuỗi ngẫu nhiên, không lệch); tính và dựng hình khoảng 7 ms với 750 nến, 13 ms với 1.300 nến.
 
