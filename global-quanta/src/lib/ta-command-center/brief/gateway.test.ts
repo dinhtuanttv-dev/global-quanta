@@ -36,7 +36,7 @@ describe("T-235 PR 3 gatewayLines", () => {
     expect(gatewayLines(tier1(), s3(frame("S2", "UP"), frame("S2", "UP"), frame("NA", "RANGE", null)), off, off).dow).toBe("Dow (Gateway) D ▲ · W ▲ · tháng chưa đủ lịch sử");
   });
   it("Gateway tính cả phiên chưa đóng / cũ hơn -> cảnh báo đúng chiều", () => {
-    expect(gatewayLines(tier1(), s3(frame("S2", "UP", "2026-12-25")), off, off).warnings).toEqual(["MTF (Gateway) tính đến 25/12/2026, gồm phiên chưa đóng — tầng 1 dừng ở 24/12/2026"]);
+    expect(gatewayLines(tier1(), s3(frame("S2", "UP", "2026-12-25")), off, off).warnings).toEqual(["MTF (Gateway) tính đến 25/12/2026 — tầng 1 dừng ở nến đã đóng 24/12/2026"]);
     expect(gatewayLines(tier1(), s3(frame("S2", "UP", "2026-12-20")), off, off).warnings).toEqual(["MTF (Gateway) mới đến 20/12/2026, cũ hơn nến D 24/12/2026"]);
   });
   it("dòng tiền: CMF20, KL so TB20, OBV, khối ngoại; trong phiên dùng KL so cùng giờ", () => {

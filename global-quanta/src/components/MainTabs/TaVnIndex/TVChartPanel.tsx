@@ -128,7 +128,7 @@ import type { Timeframe } from "../../../lib/ta-command-center/TimeframeControll
 import { isDefaultSection, paneTitles, type IndicatorSettings } from "./workspace/indicatorSettings";
 import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
-import { applyLiveToFrame } from "../../../lib/ta-command-center/liveBar";
+import { applyLiveToFrame, dailyBarState } from "../../../lib/ta-command-center/liveBar";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { STUDY_BASE, V2_TYPES, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId, type StudyType } from "../../../lib/ta-command-center/chart/studies";
@@ -190,6 +190,8 @@ interface Props {
   liveQuote?: MarketQuote | null;
   /** Phiên theo trạng thái luồng (ATO / LO / BREAK / CLOSED …). */
   liveSession?: string | null;
+  /** T-236: thời điểm luồng báo phiên (ISO) — trạng thái phiên cũ hơn 2 phút thì không dùng. */
+  liveSessionAt?: string | null;
   /** T-054: tab con chứa chart đang hiện (TaVnIndexTab ẩn bằng display:none) — false -> Trung tâm Dòng tiền không gọi API. Mặc định true. */
   paneVisible?: boolean;
 }
@@ -245,7 +247,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, liveSessionAt = null, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -700,8 +702,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       ? { state: "live" as const, label: "Giá trực tiếp", detail: `Luồng giá SSI · nến ${liveBar.date} đang hình thành · bản tin lúc ${t}.` }
       : { state: "stale" as const, label: "Luồng giá ngắt", detail: `Luồng giá SSI không có bản tin mới từ ${t} — giá có thể chưa cập nhật.` };
   }, [provenance, bars, nowTick, liveBar, liveAt, liveFresh]);
-  // T-235: nến NGÀY cuối đang hình thành (bản tin tính tầng 1 trên nến ngày đã đóng).
-  const dailyForming = Boolean(provenance?.partialToday) || (liveBar != null && String(liveBar.date).slice(0, 10) === (bars[bars.length - 1]?.date ?? "").slice(0, 10));
+  // T-235/T-236: nến NGÀY cuối đang hình thành (bản tin tính tầng 1 trên nến ngày đã đóng) — theo ngày, giờ chốt của sàn và phiên
+  // của luồng (L1: trước đây chỉ so ngày → sau giờ đóng và sáng hôm sau vẫn báo "đang trong phiên", bỏ mất một nến đã đóng).
+  const dailyBar = dailyBarState({
+    lastDate: bars[bars.length - 1]?.date ?? null, partialToday: Boolean(provenance?.partialToday), liveDate: liveBar ? String(liveBar.date) : null,
+    session: liveSession, sessionAt: liveSessionAt, exchange: liveQuote?.exchange ?? ticker, now: nowTick,
+  });
+  const dailyForming = dailyBar.forming;
   const forming = lastBarForming(timeframe, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), intraday.live || Boolean(liveBar), nowTick);
   useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars, displayBars]);
   const iq = intraday.quality;
@@ -1961,7 +1968,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     : null;
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
   const briefProps = {
-    ticker, timeframe, dailyBars: bars, dailyForming, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
+    ticker, timeframe, dailyBars: bars, dailyForming, dailyProvisional: dailyBar.provisional, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
     pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc, vsa, currentBars, displayBars,
     rsi: rsiResult, macd: macdResult, adx: adxResult, elliottPro: elliottProText,
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",

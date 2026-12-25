@@ -15,10 +15,10 @@ vi.mock("../../../../hooks/elite10/useEliteCenter", () => ({ useEliteDecision: (
 vi.mock("../EliteHlStrip", () => ({ eliteStripGroups: () => ({ portfolio: [], queue: [{ ticker: "VRE", rank: 4, weight: null, pz: null, title: "" }], watch: [] }) }));
 
 // PR 3: ghi lại khoá truyền vào 3 hook SWR (null = không gọi mạng).
-const keys: { s3: (string | null)[]; vol: (string | null)[]; res: (string | null)[] } = { s3: [], vol: [], res: [] };
+const keys: { s3: (string | null)[]; vol: (string | null)[]; res: (string | null)[]; refresh: (number | undefined)[] } = { s3: [], vol: [], res: [], refresh: [] };
 let gwData: { s3?: unknown; vol?: unknown; res?: unknown } = {};
-vi.mock("../../../../hooks/useStructure3", () => ({ useStructure3: (s: string | null) => { keys.s3.push(s); return { data: s ? gwData.s3 : undefined, error: undefined, isLoading: !!s }; } }));
-vi.mock("../../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: (s: string | null, on: boolean) => { keys.vol.push(on ? s : null); return { data: s && on ? gwData.vol : undefined }; } }));
+vi.mock("../../../../hooks/useStructure3", () => ({ useStructure3: (s: string | null, r?: number) => { keys.s3.push(s); keys.refresh.push(r); return { data: s ? gwData.s3 : undefined, error: undefined, isLoading: !!s }; } }));
+vi.mock("../../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: (s: string | null, on: boolean, _d?: string, r?: number) => { keys.vol.push(on ? s : null); keys.refresh.push(r); return { data: s && on ? gwData.vol : undefined }; } }));
 // /research/:sym: Bản tin KHÔNG được gọi (mỗi lần làm Gateway đứng ~3 giây). Mock để bắt nếu có ai gọi lại.
 vi.mock("../flowCenter/FlowCenter", () => ({ useResearchSym: (s: string | null) => { keys.res.push(s); return { data: s ? gwData.res : undefined }; } }));
 
@@ -160,6 +160,80 @@ describe("T-235 PR 3 nạp lười (FEATURE_TA_BRIEF_AUTOLOAD)", () => {
     act(() => { vi.advanceTimersByTime(600); });
     expect(nonNull(keys.s3)).toEqual([]);
     expect(q(h, "tb-gw-structure")!.textContent).toContain("D GĐ 4");
+  });
+});
+
+describe("T-236 PR A: AI theo mã, lọc mục tiêu, nến tạm chốt, làm mới theo giờ", () => {
+  const ai = (sym: string, sentences: string[]) => ({ symbol: sym, ids: ["m1"], sentences, dropped: { banned: 0, numbers: 0 }, model: "x", dataAsOf: null, at: "", label: "AI · đã kiểm số" });
+  const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  const withAi = (ticker: string, o: Partial<InspectorBriefProps> = {}) => props({ ticker, snV3: true, notes: { ...notes([model({})]), symbol: ticker }, ...o });
+
+  it("L16: đổi mã (cùng id mô hình) thì không còn câu AI của mã cũ", async () => {
+    impl = async (sym) => ai(String(sym), [`Câu AI của ${sym}`]);
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host); roots.push({ root, host });
+    act(() => root.render(<InspectorBrief {...withAi("HPG")} />));
+    click(q(host, "tb-ai")); await flush();
+    expect(q(host, "tb-ai-result")!.textContent).toContain("Câu AI của HPG");
+    act(() => root.render(<InspectorBrief {...withAi("SSI")} />));
+    expect(q(host, "tb-ai-result")).toBeNull();
+  });
+
+  it("L16/S3: kết quả về muộn sau khi đổi mã bị bỏ, nút của mã mới không bị khoá", async () => {
+    let resolve!: (v: unknown) => void;
+    impl = () => new Promise((r) => { resolve = r; });
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host); roots.push({ root, host });
+    act(() => root.render(<InspectorBrief {...withAi("HPG")} />));
+    click(q(host, "tb-ai"));
+    expect((q(host, "tb-ai") as HTMLButtonElement).disabled).toBe(true);
+    act(() => root.render(<InspectorBrief {...withAi("SSI")} />));
+    expect((q(host, "tb-ai") as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { resolve(ai("HPG", ["Câu AI của HPG"])); await Promise.resolve(); await Promise.resolve(); });
+    expect(q(host, "tb-ai-result")).toBeNull();
+  });
+
+  it("L6: bỏ câu AI nói giá mục tiêu (chữ hoặc số trùng mức target) và câu có cụm cấm của Bản tin", async () => {
+    impl = async (sym) => ai(String(sym), ["Giá đang nằm trong tam giác đối xứng.", "Giá có thể lên 61.343.", "Mục tiêu đo được là vùng trên.", "Mô hình có độ tin cậy cao với 10/12 tiêu chí."]);
+    const m = model({ levels: [{ label: "p", kind: "pivot", price: 44320 }, { label: "t", kind: "target", price: 61342.87 }], plan: { entry: null, stop: null, target: 84902, rr: null } });
+    const h = render(<InspectorBrief {...withAi("SAB", { notes: { ...notes([m]), symbol: "SAB" } })} />);
+    click(q(h, "tb-ai")); await flush();
+    const box = q(h, "tb-ai-result")!.textContent ?? "";
+    expect(box).toContain("Giá đang nằm trong tam giác đối xứng.");
+    for (const bad of ["61.343", "Mục tiêu", "tin cậy"]) expect(box).not.toContain(bad);
+    expect(box).toContain("bỏ 3 câu");
+  });
+
+  it("nến tạm chốt sau giờ đóng: có cảnh báo, không còn cảnh báo 'Đang trong phiên'", () => {
+    const h = render(<InspectorBrief {...props({ dailyProvisional: true })} />);
+    const w = q(h, "tb-warn")!.textContent ?? "";
+    expect(w).toContain("tạm chốt theo luồng giá");
+    expect(w).not.toContain("Đang trong phiên");
+  });
+
+  it("S1: nến cuối đổi KL (cùng ngày, cùng giá đóng) thì tầng 1 tính lại", () => {
+    const src = fs.readFileSync(path.join(__dirname, "InspectorBrief.tsx"), "utf8");
+    const key = src.match(/const key = `([^`]+)`/)![1];
+    for (const f of ["last?.volume", "last?.high", "last?.low"]) expect(key).toContain(f);
+  });
+
+  it("S2: Bản tin chỉ làm mới Gateway trong giờ giao dịch", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-26T15:00:00Z")); // thứ Bảy 22:00 giờ VN
+      keys.refresh = [];
+      render(<InspectorBrief {...props({ autoload: true })} />);
+      expect(keys.refresh.length).toBeGreaterThan(0);
+      expect(keys.refresh.every((r) => r === 0)).toBe(true);
+      vi.setSystemTime(new Date("2026-12-28T03:00:00Z")); // thứ Hai 10:00
+      keys.refresh = [];
+      render(<InspectorBrief {...props({ autoload: true })} />);
+      expect(keys.refresh.every((r) => r === 60_000)).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("L1: TVChartPanel tính dailyForming bằng dailyBarState (không còn so ngày nến trực tiếp)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "TVChartPanel.tsx"), "utf8");
+    expect(src).toMatch(/const dailyBar = dailyBarState\(/);
+    expect(src).toMatch(/const dailyForming = dailyBar\.forming;/);
   });
 });
 

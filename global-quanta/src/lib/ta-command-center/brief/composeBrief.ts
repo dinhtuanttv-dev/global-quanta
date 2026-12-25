@@ -39,6 +39,8 @@ export interface BriefInput {
   tier1: Tier1;
   /** Nến ngày cuối có đang hình thành (trong phiên) — tầng 1 đã bỏ nến này. */
   forming: boolean;
+  /** T-236: nến ngày cuối đã qua giờ chốt nhưng còn là nến tạm (luồng giá / Gateway) — tầng 1 tính cả nến này. */
+  provisional?: boolean;
   notes: PatternNotesDoc | null;
   pinnedId: string | null;
   /** FEATURE_SN_V3: xếp theo Độ chuẩn hình + gom cụm như Smart Note; tắt thì giữ thứ tự Gateway. */
@@ -78,6 +80,7 @@ export function composeBrief(p: BriefInput): TaBriefV1 {
 
   const warnings: string[] = [];
   if (p.forming) warnings.push("Đang trong phiên: tầng 1 tính tới nến ngày đã đóng");
+  if (p.provisional) warnings.push(`Nến ${vnDate(p.tier1.asOf)} tạm chốt theo luồng giá, chờ nến chính thức`);
   if (p.timeframe !== "D") warnings.push(`Đang xem khung ${p.timeframe} · tầng 1 cố định khung D`);
   if (p.notes && p.tier1.asOf && p.notes.dataAsOf && p.notes.dataAsOf.slice(0, 10) < p.tier1.asOf) warnings.push(`Smart Note cũ (${vnDate(p.notes.dataAsOf)})`);
   if (!p.priceAdjusted || p.eventsSkipped > 0) warnings.push("Giá chưa điều chỉnh đủ quyền");

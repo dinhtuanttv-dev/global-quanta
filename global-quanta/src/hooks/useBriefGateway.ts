@@ -8,6 +8,7 @@ import { useStructure3, type Structure3Doc } from "./useStructure3";
 import { useVolumeAnalysis, type VolumeAnalysis } from "./useVolumeAnalysis";
 import type { ResearchSymbol } from "./useResearch";
 import type { SrcState } from "../lib/ta-command-center/brief/gateway";
+import { inTradingWindow } from "../lib/ta-command-center/liveBar";
 
 export const BRIEF_DEBOUNCE_MS = 500;
 
@@ -43,8 +44,10 @@ export interface BriefGateway { s3: SrcState<Structure3Doc>; vol: SrcState<Volum
 /** `structureDoc`: doc MTF TVChartPanel đã nạp (lớp MTF bật) — có thì không gọi lần hai. */
 export function useBriefGateway(symbol: string, on: boolean, structureDoc: Structure3Doc | null | undefined): BriefGateway {
   const sym = useSettledSymbol(symbol, on);
-  const own = useStructure3(sym && !structureDoc ? sym : null);
-  const vol = useVolumeAnalysis(sym, sym != null, "summary");
+  // T-236 (S2): chỉ làm mới 60 giây trong giờ giao dịch — ngoài giờ dữ liệu không đổi, không gọi Gateway mỗi phút cả đêm.
+  const refreshMs = inTradingWindow() ? 60_000 : 0;
+  const own = useStructure3(sym && !structureDoc ? sym : null, refreshMs);
+  const vol = useVolumeAnalysis(sym, sym != null, "summary", refreshMs);
   const pending = on && !sym; // đang chờ debounce / tab ẩn
   const s3: SrcState<Structure3Doc> = structureDoc && on ? { state: "ok", data: structureDoc } : pending ? (on ? { state: "loading" } : { state: "off" }) : src(on, own);
   return {

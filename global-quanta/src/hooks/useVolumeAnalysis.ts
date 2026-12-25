@@ -48,12 +48,13 @@ export interface VolumeAnalysis {
 }
 
 /** Dữ liệu dòng phụ "phân tích khối lượng" — chỉ tải khi dòng được mở. */
-export function useVolumeAnalysis(symbol: string | null, enabled = true, detail: VolumeDetail = "full") {
+/** `refreshMs`: ghi đè chu kỳ làm mới (bỏ trống = như cũ; 0 = không làm mới). */
+export function useVolumeAnalysis(symbol: string | null, enabled = true, detail: VolumeDetail = "full", refreshMs?: number) {
   const { data, error, isLoading } = useSWR<VolumeAnalysis>(
     symbol && enabled ? detail === "full" ? ["volume-analysis", symbol] : ["volume-analysis", symbol, detail] : null,
     () => fetchMarketJson<VolumeAnalysis>(`/api/market/scanner/${encodeURIComponent(symbol!)}/volume`,
       detail === "full" ? undefined : { detail }, { signal: AbortSignal.timeout(detail === "full" ? 24_000 : 5_000) }),
-    { refreshInterval: detail === "research" ? 30_000 : 60_000, revalidateOnFocus: false, dedupingInterval: 20_000, errorRetryCount: 1 },
+    { refreshInterval: refreshMs ?? (detail === "research" ? 30_000 : 60_000), revalidateOnFocus: false, dedupingInterval: 20_000, errorRetryCount: 1 },
   );
   return { data, error, isLoading };
 }

@@ -16,6 +16,50 @@ export function inTradingWindow(now = Date.now()): boolean {
   return dow >= 1 && dow <= 5 && m >= 8 * 60 + 45 && m <= 15 * 60 + 10;
 }
 
+/** Giờ chốt khớp lệnh trong ngày theo sàn (phút trong ngày, giờ VN): HOSE/HNX hết ATC 14:45; UPCoM khớp liên tục tới 15:00. */
+export const closeMinuteOf = (exchange: string | null | undefined) => (/UPCOM/i.test(exchange ?? "") ? 15 * 60 : 14 * 60 + 45);
+
+export interface DailyBarInput {
+  /** Ngày nến NGÀY cuối của chuỗi (đã gộp giá trực tiếp). */
+  lastDate: string | null;
+  /** Gateway báo nến cuối là nến tạm của hôm nay. */
+  partialToday: boolean;
+  /** Ngày nến trực tiếp từ luồng giá (null = không có). */
+  liveDate: string | null;
+  /** Phiên do luồng báo ("CLOSED", "LO", "BREAK"…) và thời điểm báo (ISO). */
+  session?: string | null;
+  sessionAt?: string | null;
+  exchange?: string | null;
+  now?: number;
+}
+export interface DailyBarState {
+  /** Nến cuối còn đang khớp lệnh → bảng tính trên nến đã đóng phải bỏ nó. */
+  forming: boolean;
+  /** Nến cuối của hôm nay đã qua giờ chốt nhưng còn là nến tạm (luồng giá / Gateway), chưa phải nến chính thức. */
+  provisional: boolean;
+}
+
+/**
+ * T-236 (L1): trạng thái nến NGÀY cuối cho Bản tin. Trước đây chỉ so ngày nến trực tiếp với ngày nến cuối → sau giờ đóng
+ * (luồng vẫn gửi quote 14:45) và cả sáng hôm sau (nến trực tiếp không bị xoá qua đêm) vẫn coi là "đang hình thành".
+ * - Nến cuối không phải hôm nay → đã đóng.
+ * - Không có nến tạm (partialToday) lẫn nến trực tiếp của hôm nay → nến chính thức, đã đóng.
+ * - Qua giờ chốt theo sàn, hoặc luồng (báo trong 2 phút gần nhất) nói phiên CLOSED → không còn hình thành, đánh dấu "tạm chốt".
+ * Nghỉ trưa vẫn tính là đang hình thành. Không đổi `lastBarForming` (chart dùng chung).
+ */
+export function dailyBarState(p: DailyBarInput): DailyBarState {
+  const now = p.now ?? Date.now();
+  const today = vnDay(now);
+  const last = (p.lastDate ?? "").slice(0, 10);
+  if (!last || last !== today) return { forming: false, provisional: false };
+  const temp = p.partialToday || (p.liveDate != null && p.liveDate.slice(0, 10) === today);
+  if (!temp) return { forming: false, provisional: false };
+  const at = p.sessionAt ? Date.parse(p.sessionAt) : NaN;
+  const closedByStream = p.session === "CLOSED" && Number.isFinite(at) && now - at < 2 * 60_000;
+  const afterClose = vnMinuteOfDay(now) >= closeMinuteOf(p.exchange);
+  return closedByStream || afterClose ? { forming: false, provisional: true } : { forming: true, provisional: false };
+}
+
 /**
  * Nến ngày hôm nay từ bản tin giá cổ phiếu. null nếu chưa có giá khớp, hoặc bản tin thuộc ngày khác
  * (`time` có ngày ≠ hôm nay: cuối tuần / trước giờ mở cửa SSI vẫn gửi giá phiên trước).
