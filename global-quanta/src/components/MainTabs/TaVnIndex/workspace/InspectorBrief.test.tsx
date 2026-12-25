@@ -19,6 +19,7 @@ const keys: { s3: (string | null)[]; vol: (string | null)[]; res: (string | null
 let gwData: { s3?: unknown; vol?: unknown; res?: unknown } = {};
 vi.mock("../../../../hooks/useStructure3", () => ({ useStructure3: (s: string | null) => { keys.s3.push(s); return { data: s ? gwData.s3 : undefined, error: undefined, isLoading: !!s }; } }));
 vi.mock("../../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: (s: string | null, on: boolean) => { keys.vol.push(on ? s : null); return { data: s && on ? gwData.vol : undefined }; } }));
+// /research/:sym: Bản tin KHÔNG được gọi (mỗi lần làm Gateway đứng ~3 giây). Mock để bắt nếu có ai gọi lại.
 vi.mock("../flowCenter/FlowCenter", () => ({ useResearchSym: (s: string | null) => { keys.res.push(s); return { data: s ? gwData.res : undefined }; } }));
 
 import InspectorBrief, { type InspectorBriefProps } from "./InspectorBrief";
@@ -134,7 +135,7 @@ describe("T-235 PR 3 nạp lười (FEATURE_TA_BRIEF_AUTOLOAD)", () => {
     act(() => { vi.advanceTimersByTime(1); });
     expect(nonNull(keys.s3)).toContain("VRE");
     expect(nonNull(keys.vol)).toContain("VRE");
-    expect(nonNull(keys.res)).toContain("VRE");
+    expect(nonNull(keys.res)).toEqual([]); // không gọi /research
     expect(q(h, "tb-gw-structure")!.textContent).toMatch(/^Gateway MTF: D GĐ 2/);
     expect(q(h, "tb-gw-flow")!.textContent).toContain("CMF20 0,10");
   });
