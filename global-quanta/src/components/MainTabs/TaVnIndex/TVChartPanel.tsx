@@ -1974,8 +1974,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
   const briefProps = {
     ticker, timeframe, dailyBars: bars, dailyForming, dailyProvisional: dailyBar.provisional, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
-    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc, vsa, currentBars, displayBars,
-    rsi: rsiResult, macd: macdResult, adx: adxResult, elliottPro: elliottProText, elliottParts,
+    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc,
+    indicators: ind, elliottPro: elliottProText, elliottParts, // T-236 PR F (L2): động lượng / VSA tính trong Bản tin trên nến D đã đóng
     indexPoints: dataContext?.priceBasis === "INDEX_POINTS",
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
     eventsSkipped: dataContext?.quality?.eventsSkipped ?? 0,
@@ -2548,6 +2548,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <Modal open={sheet === "objects"} onClose={() => setSheet(null)} title="Đối tượng" sheet testid="sheet-objects">{objectList}</Modal>
       <Modal open={sheet === "more"} onClose={() => setSheet(null)} title="Thêm" sheet testid="sheet-more">
         <div className="space-y-2">
+          {/* T-236 PR F (N2): Bản tin lên ĐẦU tờ "Thêm" (trước đây nằm dưới ~15 nút công cụ, y≈308). Cờ tắt: thứ tự như cũ. */}
+          {taBrief === true ? <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} /> : null}
           <div className="flex flex-wrap gap-1">
             <button type="button" className="ws-btn" aria-pressed={ws.magnet} onClick={() => setWs({ magnet: !ws.magnet })}><Magnet className="w-3.5 h-3.5" />Bám nến</button>
             <button type="button" className="ws-btn" onClick={() => { tvManagerRef.current?.fit(); setSheet(null); }}><Expand className="w-3.5 h-3.5" />Vừa khung</button>
@@ -2563,7 +2565,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" className="ws-btn" aria-pressed={classic} onClick={() => setWs({ layout: classic ? "workspace" : "classic" })} data-testid="layout-classic">Bố cục cổ điển</button>
             <button type="button" className="ws-btn" onClick={() => { setSheet(null); toggleFullscreen(); }}><Maximize2 className="w-3.5 h-3.5" />Toàn màn hình</button>
           </div>
-          {taBrief === true ? <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} /> : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
+          {taBrief === true ? null : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
             ticker={ticker} closes={briefCloses} obNote={obNote}
             onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />}
           <SmartNotePanel inline ticker={ticker}>{patternNotes}{sheet === "more" && pringInsight}{smartNoteWyPro}</SmartNotePanel>

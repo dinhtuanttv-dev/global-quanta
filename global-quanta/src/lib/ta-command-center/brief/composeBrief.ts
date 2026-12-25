@@ -140,7 +140,8 @@ export function composeBrief(p: BriefInput): TaBriefV1 {
   const warnings: string[] = [];
   if (p.forming) warnings.push("Đang trong phiên: tầng 1 tính tới nến ngày đã đóng");
   if (p.provisional) warnings.push(`Nến ${vnDate(p.tier1.asOf)} tạm chốt theo luồng giá, chờ nến chính thức`);
-  if (p.timeframe !== "D") warnings.push(`Đang xem khung ${p.timeframe} · tầng 1 cố định khung D`);
+  // T-236 PR F (L2): cả Bản tin (không chỉ tầng 1) tính trên nến D đã đóng.
+  if (p.timeframe !== "D") warnings.push(`Đang xem khung ${p.timeframe} · Bản tin cố định khung D (nến ngày đã đóng)`);
   if (p.notes && p.tier1.asOf && p.notes.dataAsOf && p.notes.dataAsOf.slice(0, 10) < p.tier1.asOf) warnings.push(`Smart Note cũ (${vnDate(p.notes.dataAsOf)})`);
   if (!p.priceAdjusted || p.eventsSkipped > 0) warnings.push("Giá chưa điều chỉnh đủ quyền");
 

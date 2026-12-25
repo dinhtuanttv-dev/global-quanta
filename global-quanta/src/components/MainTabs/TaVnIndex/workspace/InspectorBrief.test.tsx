@@ -5,7 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { NoteModel, PatternNotesDoc } from "../../../../hooks/usePatternNotes";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
-import { BRIEF_BANNED_RE } from "../../../../lib/ta-command-center/brief/wording";
+import { BRIEF_BANNED_RE, vn } from "../../../../lib/ta-command-center/brief/wording";
+import { calculateADX, calculateRSI } from "../../../../lib/ta-command-center/detectors/technicalOscillators";
+import { sessionKpis } from "./sessionKpis";
 
 // Không dùng vi.fn cho lời gọi AI (như overviewMove.test.tsx).
 let calls: unknown[][] = [];
@@ -46,9 +48,7 @@ const props = (o: Partial<InspectorBriefProps> = {}): InspectorBriefProps => ({
   ticker: "VRE", timeframe: "D", dailyBars: bars, dailyForming: false, wyScreen: null, notes: notes([model({}), model({ id: "m2", template: "CUP", title: "Cốc tay cầm", window: { from: "2024-01-01", to: "2024-06-01" } })]),
   pinnedId: null, snV3: false,
   smc: { obMap: [], obs: [], fvgs: [], bos: [], totals: { obs: 0, fvgs: 0, bos: 0, choch: 0, liquidity: 0, sweeps: 0 } } as never,
-  vsa: [], currentBars: bars, displayBars: bars,
-  rsi: { series: [], latest: 58.2, flat: false, needBars: 14 }, macd: { macdLine: [], signalLine: [], histogram: [], latest: { macd: 1, signal: 0.5, histogram: 0.41 } },
-  adx: { series: [], latest: 24, trendStrength: "trung_binh", needBars: 28, plusDI: [], minusDI: [] }, elliottPro: "EW · iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · MT 19.750 · vô hiệu 23.000",
+  elliottPro: "EW · iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · MT 19.750 · vô hiệu 23.000",
   priceAdjusted: true, eventsSkipped: 0, onOpen: vi.fn(), onOpenCard: vi.fn(), onDrawNote: vi.fn(), onDrawOb: vi.fn(), ...o,
 });
 
@@ -85,9 +85,9 @@ describe("T-235 InspectorBrief (Mẫu A2)", () => {
   });
   it("khung W: tầng 1 vẫn khung D và có cảnh báo", () => {
     const a = q(render(<InspectorBrief {...props()} />), "tb-count")!.textContent;
-    const b = render(<InspectorBrief {...props({ timeframe: "W", currentBars: bars.slice(0, 80) })} />);
+    const b = render(<InspectorBrief {...props({ timeframe: "W" })} />);
     expect(q(b, "tb-count")!.textContent).toBe(a);
-    expect(q(b, "tb-warn")!.textContent).toMatch(/tầng 1 cố định khung D/);
+    expect(q(b, "tb-warn")!.textContent).toMatch(/Bản tin cố định khung D/);
   });
   it("mô hình ghim đứng đầu; Xem thẻ / Vẽ gọi đúng callback", () => {
     const p = props({ pinnedId: "m2" });
@@ -288,5 +288,80 @@ describe("T-235 TVChartPanel: cờ tắt giữ InspectorOverview", () => {
     expect(end).toBeGreaterThan(ret);
     const after = lines.slice(ret + 1, end).filter((l) => /(^|[^A-Za-z.])use[A-Z][A-Za-z]*\(/.test(l));
     expect(after).toEqual([]);
+  });
+});
+
+describe("T-236 PR F: khung D cố định, nhãn bấm được, lưới số, di động", () => {
+  const css = fs.readFileSync(path.join(__dirname, "workspace.css"), "utf8").replace(/\r\n/g, "\n");
+  const mom = (h: HTMLElement) => q(h, "tb-momentum")!.textContent ?? "";
+  it("L2: RSI / ADX / ATR tính trên nến D ĐÃ ĐÓNG (không lấy chỉ báo của khung chart)", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    expect(mom(h)).toContain(vn(calculateRSI(bars, 14).latest!, 1));
+    expect(mom(h)).toContain(vn(calculateADX(bars, 14).latest!, 1));
+    expect(mom(h)).toContain(`${vn(sessionKpis(bars)!.atrPct!, 1)}%`);
+    // đang trong phiên: bỏ nến cuối
+    const f = render(<InspectorBrief {...props({ dailyForming: true })} />);
+    expect(mom(f)).toContain(vn(calculateRSI(bars.slice(0, -1), 14).latest!, 1));
+  });
+  it("L2: tham số chỉ báo người dùng chọn được dùng; khung W cho cùng số với khung D", () => {
+    const ind = { rsi: { period: 7, upper: 70, lower: 30, method: "wilder" as const }, macd: { fast: 12, slow: 26, signal: 9 }, adx: { period: 14, threshold: 25 } };
+    const d = render(<InspectorBrief {...props({ indicators: ind })} />);
+    expect(mom(d)).toContain(vn(calculateRSI(bars, 7).latest!, 1));
+    const w = render(<InspectorBrief {...props({ indicators: ind, timeframe: "W" })} />);
+    expect(mom(w)).toBe(mom(d));
+  });
+  it("L2: khung khác D không đưa OB của khung đó vào Bản tin", () => {
+    const smc = { obMap: [{ type: "bullish", top: 21000, bottom: 20000, date: bars[350].date, endDate: null, broken: false, status: "ACTIVE" }], obs: [], fvgs: [], bos: [], totals: {} } as never;
+    const w = render(<InspectorBrief {...props({ smc, timeframe: "W" })} />);
+    expect(q(w, "tb-ob-d-only")!.textContent).toBe("OB chỉ tính ở khung D");
+    expect(q(w, "tb-draw-ob")).toBeNull();
+  });
+  it("U5-A: không còn nút 'Mở…'; 5 nhãn mở đúng bảng; tối đa 4 nút", () => {
+    const p = props({ snV3: true });
+    const h = render(<InspectorBrief {...p} />);
+    expect([...h.querySelectorAll("button")].map((b) => b.textContent ?? "").filter((t) => /^Mở /.test(t))).toEqual([]);
+    const want = { "tb-open-structure": "structure", "tb-open-methods": "methods", "tb-elliott": "elliott", "tb-open-flow": "flow", "tb-open-indicators": "indicators" } as const;
+    for (const [id, tab] of Object.entries(want)) { const el = q(h, id)!; expect(el.tagName).toBe("BUTTON"); expect(el.className).toContain("tb-link"); click(el); expect(p.onOpen).toHaveBeenLastCalledWith(tab); }
+    expect(h.querySelectorAll(".tb-btn").length).toBeLessThanOrEqual(4);
+    expect(css).toContain('.tb-link::after { content: " ›";');
+  });
+  it("U4-C: chỉ chip + dòng đếm dính, là con trực tiếp của .tb-root; di động không dính", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    const pin = q(h, "tb-pin")!;
+    expect(pin.className).toContain("tb-sticky");
+    expect(pin.parentElement!.className).toContain("tb-root");
+    expect(q(h, "tb-headline")!.className).not.toContain("tb-sticky");
+    expect(pin.querySelector('[data-testid="tb-chips"]')).not.toBeNull();
+    expect(pin.querySelector('[data-testid="tb-count"]')).not.toBeNull();
+    expect(pin.textContent).not.toContain("Chưa có lợi thế");
+    expect(h.querySelectorAll(".tb-sticky")).toHaveLength(1);
+    const m = render(<InspectorBrief {...props({ mobile: true })} />);
+    expect(m.querySelectorAll(".tb-sticky")).toHaveLength(0);
+  });
+  it("U6-A / N4: động lượng và mức giá là lưới dl nhãn | số, số mono; mỗi mức một hàng", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    expect(q(h, "tb-momentum")!.tagName).toBe("DL");
+    expect([...q(h, "tb-momentum")!.querySelectorAll("dt")].map((x) => x.textContent)).toEqual(["RSI", "MACD hist", "ADX", "ATR"]);
+    const g = q(h, "tb-levels-grid")!;
+    expect(g.tagName).toBe("DL");
+    expect(g.querySelectorAll(".tb-dl-row")).toHaveLength(3);
+    for (const r of g.querySelectorAll(".tb-dl-row")) expect(r.querySelectorAll("dt")).toHaveLength(1);
+    expect(css).toMatch(/\.tb-dl dd \{[^}]*font-family: var\(--q-font-mono\); font-variant-numeric: tabular-nums;/);
+    expect(css).toContain(".tb-dl-row { display: contents; }");
+  });
+  it("N3: di động có lớp tb-mobile và vùng chạm 44px cho nút, nhãn bấm, summary", () => {
+    const m = render(<InspectorBrief {...props({ mobile: true })} />);
+    expect(q(m, "inspector-brief")!.className).toContain("tb-mobile");
+    expect(css).toContain(".tb-mobile .tb-btn, .tb-mobile .tb-link { min-height: 44px; }");
+    expect(css).toContain(".tb-mobile .tb-fold > summary, .tb-mobile .tb-warn > summary { min-height: 44px;");
+  });
+  it("N2: tờ 'Thêm' trên di động đặt Bản tin TRƯỚC các nút công cụ (cờ tắt giữ thứ tự cũ)", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
+    const sheet = src.slice(src.indexOf('<Modal open={sheet === "more"}'));
+    const brief = sheet.indexOf("{taBrief === true ? <InspectorBrief {...briefProps} mobile");
+    expect(brief).toBeGreaterThan(0);
+    expect(brief).toBeLessThan(sheet.indexOf("Bám nến"));
+    const overview = sheet.indexOf("{taBrief === true ? null : <InspectorOverview");
+    expect(overview).toBeGreaterThan(sheet.indexOf("Toàn màn hình"));
   });
 });
