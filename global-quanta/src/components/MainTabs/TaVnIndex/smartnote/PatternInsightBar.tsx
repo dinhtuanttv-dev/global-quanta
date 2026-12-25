@@ -5,11 +5,14 @@
 import { useState } from "react";
 import { Bell, BellRing } from "lucide-react";
 import type { PatternInsight } from "../../../../lib/ta-command-center/patterns/patternInsights";
+import { vnDay } from "../../../../lib/ta-command-center/patternNotes/noteFormat";
 import { starText } from "../../../../lib/ta-command-center/patterns/patternRating";
 import { milestonesOf, waveMilestonesOf, type Milestone } from "../../../../lib/ta-command-center/patterns/milestones";
 
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const AMBER = "#FFB020";
+/** T-237 G1: sao là thang điểm, không phải cảnh báo — vàng chỉ dành cho cảnh báo / huy hiệu. */
+const STAR = "#e2e8f0";
 
 export function InsightHeader({ ins, evidence }: { ins: PatternInsight; evidence: string | null }) {
   const r = ins.rating, fit = ins.fit;
@@ -17,7 +20,7 @@ export function InsightHeader({ ins, evidence }: { ins: PatternInsight; evidence
     `Kiểm định thống kê: ${evidence ?? "chưa có nhãn"}`, r.disclaimer].join("\n");
   return (
     <span className="flex flex-wrap items-center gap-1 mt-0.5" data-testid="note-insight-header">
-      <span className="text-[12px] tracking-tight" style={{ color: AMBER }} title={tip} aria-label={`${r.stars} sao — ${r.score}/100 điểm chất lượng cấu trúc`} data-stars={r.stars}>{starText(r.stars)}</span>
+      <span className="text-[12px] tracking-tight" style={{ color: STAR }} title={tip} aria-label={`${r.stars} sao — ${r.score}/100 điểm chất lượng cấu trúc`} data-stars={r.stars}>{starText(r.stars)}</span>
       <span className="text-[11px] text-slate-400" title={tip}>{r.score}/100</span>
       {fit?.isTopFit && (
         <span className="text-[11px] font-semibold px-1 rounded" style={{ color: "#0b0f17", background: AMBER }} data-testid="note-topfit"
@@ -88,7 +91,7 @@ export function InsightAlertBar({ ins, pinnedRoles, canConfirm, onAdd, onWatchSt
         <input type="checkbox" checked={confirm && canConfirm} disabled={!canConfirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="note-alert-confirm" />
         Chỉ báo khi kèm nến xác nhận &amp; KL ≥ 1,5×{canConfirm ? "" : " (cần đăng nhập)"}
       </label>
-      {cf && <p className="text-[11px] text-slate-400" data-testid="note-confluence">Nến hội tụ gần nhất: <span className="text-slate-200">{cf.label}</span> @ {cf.level} ({cf.date})</p>}
+      {cf && <p className="text-[11px] text-slate-400" data-testid="note-confluence">Nến hội tụ gần nhất: <span className="text-slate-200">{cf.label}</span> @ {cf.level} ({vnDay(cf.date)})</p>}
     </div>
   );
 }

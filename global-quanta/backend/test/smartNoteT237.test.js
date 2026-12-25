@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPatternNotes, fromPring, narratePrompt, noteFacts, pringCheck } from "../src/market/strategies/patternNotes.js";
-import { BANNED_EXTRA_RE } from "../src/market/strategies/patternExplain.js";
+import { auditSource, BANNED_EXTRA_RE, vetSentences } from "../src/market/strategies/patternExplain.js";
 import { FEATURE_DEFAULTS } from "../src/market/featureFlags.js";
 
 const withEnv = (vars, fn) => {
@@ -77,5 +77,24 @@ test("F3 N6: cờ FEATURE_SN_FIX mặc định tắt; bật -> xu hướng chín
     assert.equal(pringCheck(trend, "D").ok, false, "khung ngày: 0 là 'chưa rõ' thật, giữ nguyên");
     assert.equal(pringCheck({ ...trend, value: -1 }, "W").ok, false, "khung tuần có xu hướng rõ (ngược) -> giữ ✗");
     assert.equal(pringCheck({ ...trend, value: 1, ok: true }, "W").ok, true);
+  });
+});
+
+test("T-237 F7: cờ SN_FIX siết kiểm giá, cặp nhãn–số và cụm hứa hẹn; cờ tắt giữ như cũ", () => {
+  const source = [{ levels: [47_664, 51_489, 61_343], plan: [], checks: [0, 0], title: "Nêm", stops: [47_664] }];
+  const sentences = [
+    "Mức vô hiệu là 51.489.", // số có thật nhưng sai nhãn
+    "Giá đang ở 51.000.", // lệch 1% so với 51.489
+    "Khả năng cao giá sẽ đi lên 61.343.",
+    "Mức vô hiệu là 47.664, mức xác nhận 51.489.",
+  ];
+  withEnv({ FEATURE_SN_FIX: null }, () => assert.equal(vetSentences(sentences, source, "AAA").kept.length, 4));
+  withEnv({ FEATURE_SN_FIX: "1" }, () => {
+    const r = vetSentences(sentences, source, "AAA");
+    assert.deepEqual(r.kept, [sentences[3]]);
+    assert.deepEqual(r.dropped, { banned: 1, numbers: 2 });
+    // Mức tên "Vô hiệu" (loại khác "stop") vẫn là mức vô hiệu hợp lệ.
+    const src = auditSource([{ levels: [{ label: "Vô hiệu", kind: "pivot", price: 26_515 }, { label: "Dừng lỗ", kind: "stop", price: 23_308 }] }]);
+    assert.equal(vetSentences(["Mức vô hiệu là 26.515."], src, "AAA").kept.length, 1);
   });
 });
