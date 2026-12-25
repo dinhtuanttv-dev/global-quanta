@@ -22,6 +22,10 @@ export interface GroupVerdict {
 }
 export interface Tier1 {
   asOf: string | null; bars: number;
+  /** Giai đoạn khung D cục bộ (để so với Gateway ở PR 3); null khi thiếu nến. */
+  dStage: Stage4 | null;
+  /** Giá đóng nến D đã đóng cuối. */
+  close: number | null;
   groups: GroupVerdict[];
   up: number; down: number; neutral: number; coverage: number;
   /** Dòng phụ khung Ngày (Dow D / W / tháng). */
@@ -34,7 +38,7 @@ export const MIN_BARS = 60;
 const STAGE_VI: Record<Stage4, string> = { S1: "giai đoạn 1 (Weinstein · nền)", S2: "giai đoạn 2 (Weinstein · tăng)", S3: "giai đoạn 3 (Weinstein · đỉnh)", S4: "giai đoạn 4 (Weinstein · giảm)", NA: "chưa đủ nến" };
 const KIND_VI: Record<string, string> = { accumulation: "tích luỹ", "re-accumulation": "tái tích luỹ", distribution: "phân phối", "re-distribution": "tái phân phối", undetermined: "chưa rõ" };
 /** Chỉ UP / DOWN (đỉnh–đáy cùng chiều) có mũi tên; suy yếu / đã gãy / đi ngang là ● để không tô hướng cho trạng thái chuyển tiếp. */
-const DOW_ARROW = (s: DowState | undefined) => (!s ? "—" : s === "UP" ? "▲" : s === "DOWN" ? "▼" : "●");
+export const DOW_ARROW = (s: DowState | undefined) => (!s ? "—" : s === "UP" ? "▲" : s === "DOWN" ? "▼" : "●");
 
 export const stageDir = (s: Stage4): Dir => (s === "S2" ? "up" : s === "S4" ? "down" : s === "NA" ? "none" : "neutral");
 export function wyDir(scr: WyScreen | null): Dir {
@@ -60,7 +64,7 @@ export function computeTier1(closed: readonly Bar[], wy?: WyScreen | null): Tier
   const asOf = closed.length ? closed[closed.length - 1].date.slice(0, 10) : null;
   const empty = (name: string, id: GroupId): GroupVerdict => ({ id, name, dir: "none", text: "chưa đủ nến", age: null });
   if (closed.length < MIN_BARS) {
-    return { asOf, bars: closed.length, groups: [empty("Cấu trúc", "structure"), empty("Pha Wyckoff", "wyckoff"), empty("Giá–KL", "pricevol")], up: 0, down: 0, neutral: 0, coverage: 0, dowLine: null, wyWeekLine: null };
+    return { asOf, bars: closed.length, dStage: null, close: closed.length ? closed[closed.length - 1].close : null, groups: [empty("Cấu trúc", "structure"), empty("Pha Wyckoff", "wyckoff"), empty("Giá–KL", "pricevol")], up: 0, down: 0, neutral: 0, coverage: 0, dowLine: null, wyWeekLine: null };
   }
   const bars = closed as Bar[];
   const a = analyze3(bars), t = bars.length - 1, ctx = context3At(a, t);
@@ -90,7 +94,7 @@ export function computeTier1(closed: readonly Bar[], wy?: WyScreen | null): Tier
   const dowLine = `Dow D ${DOW_ARROW(ctx.D.dow)} · W ${ctx.W.date ? DOW_ARROW(ctx.W.dow) : "—"} · tháng: ${mOk && ctx.M.date ? DOW_ARROW(ctx.M.dow) : "chưa đủ lịch sử"}`;
   const wyWeekLine = scr && scr.W ? `Tuần (chưa đo): ${scr.dw === "opposite" ? "ngược chiều ngày" : scr.dw === "same" ? "cùng chiều ngày" : KIND_VI[scr.W.kind] ?? scr.W.kind}` : null;
   return {
-    asOf, bars: bars.length, groups,
+    asOf, bars: bars.length, dStage: st, close: bars[t].close, groups,
     up: groups.filter((g) => g.dir === "up").length, down: groups.filter((g) => g.dir === "down").length,
     neutral: groups.filter((g) => g.dir === "neutral").length, coverage: groups.filter((g) => g.dir !== "none").length,
     dowLine, wyWeekLine,

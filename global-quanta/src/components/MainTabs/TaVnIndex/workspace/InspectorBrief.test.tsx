@@ -14,6 +14,13 @@ vi.mock("../../../../hooks/usePatternNotes", () => ({ explainPatternModels: (...
 vi.mock("../../../../hooks/elite10/useEliteCenter", () => ({ useEliteDecision: () => ({ data: { any: 1 }, error: null, isLoading: false }) }));
 vi.mock("../EliteHlStrip", () => ({ eliteStripGroups: () => ({ portfolio: [], queue: [{ ticker: "VRE", rank: 4, weight: null, pz: null, title: "" }], watch: [] }) }));
 
+// PR 3: ghi lại khoá truyền vào 3 hook SWR (null = không gọi mạng).
+const keys: { s3: (string | null)[]; vol: (string | null)[]; res: (string | null)[] } = { s3: [], vol: [], res: [] };
+let gwData: { s3?: unknown; vol?: unknown; res?: unknown } = {};
+vi.mock("../../../../hooks/useStructure3", () => ({ useStructure3: (s: string | null) => { keys.s3.push(s); return { data: s ? gwData.s3 : undefined, error: undefined, isLoading: !!s }; } }));
+vi.mock("../../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: (s: string | null, on: boolean) => { keys.vol.push(on ? s : null); return { data: s && on ? gwData.vol : undefined }; } }));
+vi.mock("../flowCenter/FlowCenter", () => ({ useResearchSym: (s: string | null) => { keys.res.push(s); return { data: s ? gwData.res : undefined }; } }));
+
 import InspectorBrief, { type InspectorBriefProps } from "./InspectorBrief";
 
 function series(n: number, seed = 11): OhlcvBar[] {
@@ -102,6 +109,55 @@ describe("T-235 InspectorBrief (Mẫu A2)", () => {
     const t = q(render(<InspectorBrief {...props()} />), "tb-sec-levels")!.textContent ?? "";
     expect(t).toContain("24.500");
     expect(t).toContain("22.800");
+  });
+});
+
+describe("T-235 PR 3 nạp lười (FEATURE_TA_BRIEF_AUTOLOAD)", () => {
+  beforeEach(() => { keys.s3 = []; keys.vol = []; keys.res = []; gwData = {}; vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const nonNull = (xs: (string | null)[]) => xs.filter((x) => x != null);
+  it("cờ con tắt: 0 khoá khác null (không request), không có dòng Gateway", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect([...nonNull(keys.s3), ...nonNull(keys.vol), ...nonNull(keys.res)]).toEqual([]);
+    expect(q(h, "tb-gw-structure")).toBeNull();
+    expect(q(h, "tb-gw-flow")).toBeNull();
+  });
+  it("cờ bật: chờ 500 ms rồi mới nạp; trước đó hiện 'đang tải'", () => {
+    gwData = { s3: { symbol: "VRE", asOf: bars[bars.length - 1].date, structure: { context: { D: { date: bars[bars.length - 1].date, stage: "S2", dow: "UP" }, W: { date: "x", stage: "S2", dow: "UP" }, M: { date: null, stage: "NA", dow: "RANGE" } } } },
+      vol: { asOf: bars[bars.length - 1].date, partialToday: false, today: { rvolMode: "daily", rvol20: 1.2 }, trend: { cmf20: 0.1, obvDirection: "up" }, foreign: { net5Val: 1e9 } } };
+    const h = render(<InspectorBrief {...props({ autoload: true })} />);
+    act(() => { vi.advanceTimersByTime(499); });
+    expect(nonNull(keys.vol)).toEqual([]);
+    expect(q(h, "tb-gw-flow")!.textContent).toContain("đang tải");
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(nonNull(keys.s3)).toContain("VRE");
+    expect(nonNull(keys.vol)).toContain("VRE");
+    expect(nonNull(keys.res)).toContain("VRE");
+    expect(q(h, "tb-gw-structure")!.textContent).toMatch(/^Gateway MTF: D GĐ 2/);
+    expect(q(h, "tb-gw-flow")!.textContent).toContain("CMF20 0,10");
+  });
+  it("lướt mã nhanh: chỉ mã cuối được nạp", () => {
+    const el = (t: string) => <InspectorBrief {...props({ autoload: true, ticker: t })} />;
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host); roots.push({ root, host });
+    act(() => root.render(el("AAA"))); act(() => { vi.advanceTimersByTime(200); });
+    act(() => root.render(el("BBB"))); act(() => { vi.advanceTimersByTime(200); });
+    act(() => root.render(el("CCC"))); act(() => { vi.advanceTimersByTime(600); });
+    expect([...new Set(nonNull(keys.vol))]).toEqual(["CCC"]);
+  });
+  it("tab trình duyệt ẩn: không nạp", () => {
+    const spy = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    render(<InspectorBrief {...props({ autoload: true })} />);
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(nonNull(keys.vol)).toEqual([]);
+    spy.mockRestore();
+  });
+  it("lớp MTF đã nạp doc cùng mã: không gọi /structure3 lần hai", () => {
+    const doc = { symbol: "VRE", asOf: "2026-12-24", structure: { context: { D: { date: "2026-12-24", stage: "S4", dow: "DOWN" }, W: { date: "x", stage: "S4", dow: "DOWN" }, M: { date: "x", stage: "S3", dow: "RANGE" } } } };
+    const h = render(<InspectorBrief {...props({ autoload: true, structureDoc: doc as never })} />);
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(nonNull(keys.s3)).toEqual([]);
+    expect(q(h, "tb-gw-structure")!.textContent).toContain("D GĐ 4");
   });
 });
 
