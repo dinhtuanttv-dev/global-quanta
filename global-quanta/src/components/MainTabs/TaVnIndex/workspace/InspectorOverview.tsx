@@ -1,12 +1,15 @@
 "use client";
 // Super Chart SC4 — BẢNG CHI TIẾT · Tổng quan: tóm tắt một dòng mỗi phương pháp (đọc từ CHÍNH kết quả engine đang hiển thị — không tính lại),
 // bấm thẻ -> mở đúng tab của dock (bảng sâu). Nhãn bằng chứng giữ nguyên ở bảng sâu; ở đây chỉ mô tả.
+// T-233 (25/12/2026): nhận từ Smart Note nút "Tóm tắt bằng AI" (gọi AI ngay tại đây, không chuyển tab) và khối "Order Block gần giá".
+import type { ReactNode } from "react";
 import type { SmcState } from "../../../../lib/ta-command-center/AnalysisController";
 import type { WyckoffResult } from "../../../../lib/ta-command-center/detectors/wyckoffDetector";
 import type { AdxResult, MacdResult, RsiResult } from "../../../../lib/ta-command-center/detectors/technicalOscillators";
 import type { VsaSignal } from "../../../../lib/quant-core";
 import type { DockTab } from "./workspaceModel";
-import { dataSummary } from "../SmartNotePanel";
+import { dataSummary, promptFacts, type SummaryData } from "../SmartNotePanel";
+import { DataSummaryAiResult, useDataSummaryAi } from "./DataSummaryAi";
 import SessionBrief from "./SessionBrief";
 
 const PHASE_VI: Record<string, string> = { accumulation: "Tích luỹ", spring: "Spring", test: "Test", markup: "Tăng giá", distribution: "Phân phối", decline: "Giảm giá", undetermined: "Chưa xác định" };
@@ -17,7 +20,9 @@ interface Props {
   smc: SmcState; vsa: VsaSignal[]; wyckoff: WyckoffResult | null; rsi: RsiResult; macd: MacdResult; adx: AdxResult;
   structure: { verdict: string; stage: string; on: boolean } | null; elliottPro: string | null; onOpen: (t: DockTab) => void;
   /** T-011 P4: thẻ "Tóm tắt phiên" ở đầu — mã + giá đóng cửa các nến đang vẽ; bỏ trống thì không hiện thẻ. */
-  ticker?: string; closes?: readonly number[]; onAskAi?: () => void;
+  ticker?: string; closes?: readonly number[];
+  /** T-233: khối "Order Block gần giá" (SmcObNote) — đặt dưới thẻ tóm tắt. */
+  obNote?: ReactNode;
 }
 
 export default function InspectorOverview(p: Props) {
@@ -30,10 +35,14 @@ export default function InspectorOverview(p: Props) {
     { tab: "methods", title: "VSA", value: lastVsa ? lastVsa.type : "Không có tín hiệu", sub: lastVsa ? `phiên ${lastVsa.date.slice(0, 16)}` : "", testid: "ov-vsa" },
     { tab: "indicators", title: "Động lượng", value: `RSI ${n1(p.rsi.latest)}${p.rsi.flat ? " (giá phẳng)" : ""}`, sub: `MACD ${n1(p.macd.latest.histogram, 2)} · ADX ${n1(p.adx.latest)} (${ADX_VI[p.adx.trendStrength] ?? p.adx.trendStrength})`, testid: "ov-momentum" },
   ];
-  const summary = p.wyckoff ? dataSummary({ ticker: p.ticker ?? "", wyckoff: p.wyckoff, smc: p.smc, vsa: p.vsa, rsi: p.rsi, macd: p.macd, adx: p.adx }) : null;
+  const data: SummaryData | null = p.wyckoff ? { ticker: p.ticker ?? "", wyckoff: p.wyckoff, smc: p.smc, vsa: p.vsa, rsi: p.rsi, macd: p.macd, adx: p.adx } : null;
+  const summary = data ? dataSummary(data) : null;
+  const ai = useDataSummaryAi(p.ticker ?? "", () => (data ? promptFacts(data) : []));
   return (
     <div className="space-y-1.5" data-testid="inspector-overview">
-      {p.closes && <SessionBrief ticker={p.ticker ?? ""} summary={summary} closes={p.closes} onAskAi={p.onAskAi} />}
+      {p.closes && <SessionBrief ticker={p.ticker ?? ""} summary={summary} closes={p.closes} onAskAi={data && p.ticker ? () => { void ai.ask(); } : undefined} aiBusy={ai.loading} />}
+      <DataSummaryAiResult ai={ai.ai} error={ai.error} />
+      {p.obNote && <div className="ws-card" data-testid="overview-ob">{p.obNote}</div>}
       {cards.map((c) => (
         <button key={c.testid} type="button" onClick={() => p.onOpen(c.tab)} data-testid={c.testid} className="ws-card w-full text-left">
           <span className="ta-label block">{c.title}</span>

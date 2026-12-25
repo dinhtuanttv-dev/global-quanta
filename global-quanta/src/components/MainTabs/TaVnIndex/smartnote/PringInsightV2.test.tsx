@@ -75,7 +75,11 @@ describe("Pring Insight v2 — giao diện", () => {
     expect(q(el, "pring-main-summary")?.textContent).toContain("Nếu đóng cửa trên 22.100 → mục tiêu 1× 24.000; vô hiệu khi đóng cửa dưới 20.500");
     expect(q(el, "pring-main-list")?.querySelectorAll("button").length).toBe(2);
     expect(q(el, "pring-scenario-backtest")?.textContent).toContain("không hơn vào lệnh ngẫu nhiên");
-    expect(q(el, "pring-next")).toBeNull(); // phần tần suất PCF-1 đóng sẵn
+    // T-233 R1: tần suất PCF-1 / dự báo tuần / độ rộng / đồng thuận nằm trong "Thống kê tham khảo" đóng sẵn ở cuối
+    expect(q(el, "pring-forecast")).toBeNull();
+    expect(q(el, "pring-breadth-section")).toBeNull();
+    await act(async () => { (q(el, "pring-ref")?.querySelector("button") as HTMLButtonElement).click(); });
+    expect(q(el, "pring-next")).toBeNull(); // phần tần suất PCF-1 vẫn đóng sẵn bên trong
     expect(q(el, "pring-forecast")?.textContent).toContain("kỹ năng ≈ 0");
     expect(q(el, "pring-forming")).toBeNull(); // đã chuyển lên thẻ mô hình chính
     expect(q(el, "pring-chain-strip")?.querySelectorAll("button").length).toBe(2);
@@ -117,7 +121,8 @@ describe("Pring Insight v2 — giao diện", () => {
     pressed("off");
     expect(q(el, "pring-structure")?.textContent)
       .toBe("Cấu trúc khung tuần: Cờ đuôi nheo · tiếp diễn · đã xác nhận ngày 13/11/2026");
-    expect(q(el, "pring-main-list")?.querySelector("b")?.textContent).toBe("tiếp diễn");
+    expect(q(el, "pring-main-list")?.querySelector("b")).toBeNull(); // T-233 R1: chip đồng nhất, không còn chữ đậm riêng
+    expect(q(el, "pring-main-list")?.textContent).toContain(" · tiếp diễn");
 
     await click("pring-view-pattern");
     pressed("pattern");
@@ -272,8 +277,8 @@ describe("Pring Insight v2 — giao diện", () => {
     } finally { DOC.priceBasis = saved; }
   });
 
-  it("OB: chưa có tài liệu OBP-r1 -> không ghi 'không đạt'; có tài liệu -> ghi đúng đạt / không đạt và Brier skill định dạng", async () => {
-    h.v2 = true;
+  it("OB (giao diện PI-1): chưa có tài liệu OBP-r1 -> không ghi 'không đạt'; có tài liệu -> ghi đúng đạt / không đạt và Brier skill định dạng", async () => {
+    h.v2 = false;
     const saved = DOC.ob;
     try {
       const open = async () => {
@@ -312,7 +317,7 @@ describe("Pring Insight v2 — giao diện", () => {
       ] };
       const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
       expect(q(el, "pring-main-role")?.textContent).toBe("chưa rõ hướng");
-      expect(q(el, "pring-main-evidence")?.textContent).toBe("chưa đối chiếu");
+      expect(q(el, "pring-main-evidence")?.textContent).toBe("hình chưa đối chiếu engine");
       const list = q(el, "pring-main-list")?.textContent ?? "";
       expect(list).toContain("Tam giác đối xứng"); expect(list).toContain("Đỉnh đôi"); // cả hai vẫn có trong danh sách
       expect(list).toContain("chưa đối chiếu");
@@ -330,20 +335,17 @@ describe("Pring Insight v2 — giao diện", () => {
   const OTHER = (o: object) => ({ id: "note|x", tf: "D", direction: "up", source: "base-breakout", label: "Nền giá chặt + phá vỡ", status: "breakout", knownAt: "2026-12-18", series: { stale: false },
     levels: { named: [{ label: "Pivot nền (phá vỡ)", kind: "pivot", price: 13300 }, { label: "Cắt lỗ", kind: "stop", price: 12600 }, { label: "POC 60 phiên", kind: "ref", price: 12950 }] },
     evidence: { level: "unverified", note: "Chưa đối chiếu hình học.", filterLabel: null, passed: ["prefix-real"] }, ...o });
-  it("có map với CAN SLIM / IHS / Base: liệt kê mọi mô hình, kèm nhãn bằng chứng, mức giá và ngày quét; không liệt kê Pring ở đây", async () => {
+  it("T-233 R1: v2 không còn mục OB (đã sang Tổng quan) và không còn 'Bản đồ · bộ lọc khác' dù map có CAN SLIM / IHS / Base", async () => {
     h.v2 = true;
     const saved = DOC.map;
     try {
-      DOC.map = { v: 1, items: [OTHER({}), OTHER({ id: "note|y", source: "ihs", label: "Vai đầu vai ngược", status: "forming", direction: "up", series: { stale: true } }),
-        { id: "pring|D|F1", tf: "D", direction: "unclear", source: "pring", evidence: { level: "unverified", note: "" } }] } as typeof DOC.map;
+      DOC.map = { v: 1, items: [OTHER({}), OTHER({ id: "note|y", source: "ihs", label: "Vai đầu vai ngược", status: "forming", direction: "up", series: { stale: true } })] } as typeof DOC.map;
       const el = await render(<PringInsightBlock ticker="DIG" onMarkers={() => {}} timeframe="D" />);
-      const rows = [...el.querySelectorAll('[data-testid="pring-map-other"]')].map((x) => x.textContent ?? "");
-      expect(rows).toHaveLength(2);
-      expect(rows[0]).toContain("Nền giá chặt + phá vỡ"); expect(rows[0]).toContain("Base Breakout"); expect(rows[0]).toContain("đã phá vỡ");
-      expect(rows[0]).toContain("chưa đối chiếu"); expect(rows[0]).toContain("Pivot nền (phá vỡ) 13.300"); expect(rows[0]).toContain("Cắt lỗ 12.600"); expect(rows[0]).not.toContain("POC"); expect(rows[0]).toContain("quét 18/12/2026");
-      expect(rows[1]).toContain("Vai đầu vai ngược"); expect(rows[1]).toContain("đang hình thành"); expect(rows[1]).toContain("dữ liệu cũ");
-      expect(q(el, "pring-map-others")?.textContent).toContain("2 mô hình");
-      expect(el.querySelector('[data-testid="pring-map-other-evidence"]')?.getAttribute("title")).toContain("Đã kiểm: prefix-real");
+      expect(q(el, "pring-main")).not.toBeNull();
+      expect(q(el, "pring-map-others")).toBeNull();
+      expect(el.querySelectorAll('[data-testid="pring-map-other"]')).toHaveLength(0);
+      expect(q(el, "pring-ob")).toBeNull();
+      expect(el.textContent).not.toContain("xác suất giữ vùng");
     } finally { DOC.map = saved; }
   });
   it("không có map (hoặc chỉ có Pring): không có mục 'Bản đồ · bộ lọc khác'", async () => {

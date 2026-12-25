@@ -1,7 +1,7 @@
 "use client";
 // T-011 P4 — thẻ "Tóm tắt phiên · mô tả" kiểu kính (ảnh tham chiếu 2): đoạn văn hai sắc độ (câu đầu trắng → phần sau xám)
 // lấy NGUYÊN VĂN từ dataSummary() của Smart Note (số liệu đã tính, không AI), đường giá nhỏ 20 nến trong viên kính,
-// nút kim loại "Tóm tắt bằng AI" chỉ chuyển sang tab Smart Note (không tự gọi AI), nút tròn "…" mở / thu câu thứ 3.
+// nút kim loại "Tóm tắt bằng AI" gọi onAskAi (T-233: Tổng quan tự gọi AI, trước đó chỉ chuyển sang tab Smart Note), nút tròn "…" mở / thu câu thứ 3.
 import { useId, useState } from "react";
 import { MoreHorizontal, Sparkles } from "lucide-react";
 
@@ -12,6 +12,8 @@ interface Props {
   /** Giá đóng cửa các nến đang vẽ (lấy 20 nến cuối). */
   closes: readonly number[];
   onAskAi?: () => void;
+  /** T-233: đang chờ AI trả lời — khoá nút. */
+  aiBusy?: boolean;
 }
 
 function Spark({ values }: { values: readonly number[] }) {
@@ -31,7 +33,7 @@ function Spark({ values }: { values: readonly number[] }) {
   );
 }
 
-export default function SessionBrief({ ticker, summary, closes, onAskAi }: Props) {
+export default function SessionBrief({ ticker, summary, closes, onAskAi, aiBusy }: Props) {
   const [more, setMore] = useState(false);
   const n = Math.min(20, closes.length);
   const first = summary?.[0], rest = summary ? summary.slice(1, more ? undefined : 2) : [];
@@ -55,8 +57,8 @@ export default function SessionBrief({ ticker, summary, closes, onAskAi }: Props
       )}
       <div className="flex items-center gap-2">
         {onAskAi && (
-          <button type="button" className="ta-btn-metal flex-1" onClick={onAskAi} data-testid="brief-ai">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />Tóm tắt bằng AI
+          <button type="button" className="ta-btn-metal flex-1" onClick={onAskAi} disabled={aiBusy} data-testid="brief-ai">
+            <Sparkles className={`w-4 h-4${aiBusy ? " animate-spin" : ""}`} aria-hidden="true" />{aiBusy ? "Đang tóm tắt…" : "Tóm tắt bằng AI"}
           </button>
         )}
         {summary && summary.length > 2 && (
