@@ -47,7 +47,7 @@ const props = (o: Partial<InspectorBriefProps> = {}): InspectorBriefProps => ({
   smc: { obMap: [], obs: [], fvgs: [], bos: [], totals: { obs: 0, fvgs: 0, bos: 0, choch: 0, liquidity: 0, sweeps: 0 } } as never,
   vsa: [], currentBars: bars, displayBars: bars,
   rsi: { series: [], latest: 58.2, flat: false, needBars: 14 }, macd: { macdLine: [], signalLine: [], histogram: [], latest: { macd: 1, signal: 0.5, histogram: 0.41 } },
-  adx: { series: [], latest: 24, trendStrength: "trung_binh", needBars: 28, plusDI: [], minusDI: [] }, elliottPro: "Elliott Pro · sóng 3 · khung D",
+  adx: { series: [], latest: 24, trendStrength: "trung_binh", needBars: 28, plusDI: [], minusDI: [] }, elliottPro: "EW · iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · MT 19.750 · vô hiệu 23.000",
   priceAdjusted: true, eventsSkipped: 0, onOpen: vi.fn(), onOpenCard: vi.fn(), onDrawNote: vi.fn(), onDrawOb: vi.fn(), ...o,
 });
 
@@ -68,7 +68,8 @@ describe("T-235 InspectorBrief (Mẫu A2)", () => {
     expect(q(h, "brief-ai")).toBeNull();
     expect(q(h, "brief-text")).toBeNull();
     const text = h.textContent ?? "";
-    expect(text).not.toMatch(/Tin cậy|Thuận tăng|Thuận giảm|Mục tiêu/);
+    expect(text).not.toMatch(/Tin cậy|Thuận tăng|Thuận giảm|Mục tiêu|\bMT \d|19\.750/);
+    expect(q(h, "tb-sec-structure")!.textContent).toContain("Elliott v3 (chưa đo): iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · vô hiệu 23.000");
     expect(BRIEF_BANNED_RE.test(text)).toBe(false);
     expect(text).toMatch(/độ phủ \d\/3 nguồn/);
     expect(text).toMatch(/Mô tả, chưa kiểm định/);

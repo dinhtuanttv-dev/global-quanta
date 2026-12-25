@@ -16,7 +16,7 @@ import { useEliteDecision } from "../../../../hooks/elite10/useEliteCenter";
 import { eliteStripGroups } from "../EliteHlStrip";
 import { computeTier1, countLine, type Dir } from "../../../../lib/ta-command-center/brief/tier1";
 import { composeBrief } from "../../../../lib/ta-command-center/brief/composeBrief";
-import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
+import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, elliottBriefLine, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
 import { sessionKpis } from "./sessionKpis";
 import type { Structure3Doc } from "../../../../hooks/useStructure3";
 import { useBriefGateway } from "../../../../hooks/useBriefGateway";
@@ -119,7 +119,7 @@ export default function InspectorBrief(p: InspectorBriefProps) {
         {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-structure">{gw.structure ?? (loading(gwSrc.s3) ? "Gateway MTF: đang tải…" : "Gateway MTF: chưa có")}</div>}
         {(gw?.dow ?? tier1.dowLine) && <div className="tb-sub">{gw?.dow ?? tier1.dowLine}</div>}
         <div className="tb-row"><span>Pha Wyckoff Pro <b className={`tb-${g1.dir}`}>{ARROW[g1.dir]} {g1.text}</b></span></div>
-        <div className="tb-sub">{[g1.age, tier1.wyWeekLine, p.elliottPro ? `Elliott v3 (chưa đo): ${p.elliottPro.split(" · ").slice(1).join(" · ") || p.elliottPro}` : null].filter(Boolean).join(" · ")}</div>
+        <div className="tb-sub">{[g1.age, tier1.wyWeekLine, elliottBriefLine(p.elliottPro)].filter(Boolean).join(" · ")}</div>
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("structure")}>Mở MTF</button><button type="button" className="tb-btn" onClick={() => p.onOpen("methods")}>Mở Wyckoff</button><button type="button" className="tb-btn" onClick={() => p.onOpen("elliott")}>Mở Elliott</button></div>
       </section>
       <section className="tb-sec" data-testid="tb-sec-pricevol">
