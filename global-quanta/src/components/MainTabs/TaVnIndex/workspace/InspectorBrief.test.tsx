@@ -274,11 +274,12 @@ describe("T-236 PR D: CSS Bản tin chỉ dùng token, không thẻ trong thẻ,
   });
 });
 
-describe("T-235 TVChartPanel: cờ tắt giữ InspectorOverview", () => {
+describe("T-235 TVChartPanel: Bản tin là bảng Tổng quan duy nhất (PR 5)", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
-  it("cả hai chỗ render chọn theo cờ và vẫn giữ InspectorOverview", () => {
-    expect(src.match(/taBrief === true \? <InspectorBrief/g)).toHaveLength(2);
-    expect(src.match(/: <InspectorOverview /g)).toHaveLength(2);
+  it("cả hai chỗ render (bảng phụ + sheet di động) dùng InspectorBrief; InspectorOverview đã gỡ", () => {
+    expect(src.match(/<InspectorBrief \{\.\.\.briefProps\}/g)).toHaveLength(2);
+    expect(src).not.toMatch(/InspectorOverview|taBrief === true/);
+    for (const f of ["InspectorOverview.tsx", "SessionBrief.tsx", "DataSummaryAi.tsx"]) expect(fs.existsSync(path.resolve(__dirname, f))).toBe(false);
   });
   it("return sớm nằm sau mọi hook", () => {
     const lines = src.split(/\r?\n/);
@@ -355,13 +356,11 @@ describe("T-236 PR F: khung D cố định, nhãn bấm được, lưới số, 
     expect(css).toContain(".tb-mobile .tb-btn, .tb-mobile .tb-link { min-height: 44px; }");
     expect(css).toContain(".tb-mobile .tb-fold > summary, .tb-mobile .tb-warn > summary { min-height: 44px;");
   });
-  it("N2: tờ 'Thêm' trên di động đặt Bản tin TRƯỚC các nút công cụ (cờ tắt giữ thứ tự cũ)", () => {
+  it("N2: tờ 'Thêm' trên di động đặt Bản tin TRƯỚC các nút công cụ", () => {
     const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
     const sheet = src.slice(src.indexOf('<Modal open={sheet === "more"}'));
-    const brief = sheet.indexOf("{taBrief === true ? <InspectorBrief {...briefProps} mobile");
+    const brief = sheet.indexOf("<InspectorBrief {...briefProps} mobile");
     expect(brief).toBeGreaterThan(0);
     expect(brief).toBeLessThan(sheet.indexOf("Bám nến"));
-    const overview = sheet.indexOf("{taBrief === true ? null : <InspectorOverview");
-    expect(overview).toBeGreaterThan(sheet.indexOf("Toàn màn hình"));
   });
 });

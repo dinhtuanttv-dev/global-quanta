@@ -27,7 +27,6 @@ import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeK
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
 import BarCountdown from "./workspace/BarCountdown";
-import InspectorOverview from "./workspace/InspectorOverview";
 import InspectorBrief from "./workspace/InspectorBrief";
 import SessionKpiStrip, { SessionKpiButton } from "./workspace/SessionKpiStrip";
 import { fmtPct, fmtPrice } from "./workspace/sessionKpis";
@@ -271,7 +270,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const { psv2Ew, snV3 } = useMarketFeatures();
   const { snPin } = useMarketFeatures(); // SN-PIN: ghim mô hình Smart Note lên chart theo tài khoản — tắt: không nút ghim, không tự vẽ (như main)
   const notePins = useNotePins(snPin === true);
-  const { taBrief, taBriefAutoload } = useMarketFeatures(); // T-235: Tổng quan thành Bản tin tổng hợp — tắt: InspectorOverview y như main
+  const { taBriefAutoload } = useMarketFeatures(); // T-235: Tổng quan = Bản tin tổng hợp (PR 5 gỡ bảng cũ); cờ con: nạp lười Gateway
   const [waveLabels, setWaveLabelsState] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.ta.patternWaves") !== "0"; } catch { return true; } });
   const setWaveLabels = (v: boolean) => { setWaveLabelsState(v); try { window.localStorage.setItem("gq.ta.patternWaves", v ? "1" : "0"); } catch { /* riêng tư */ } };
 
@@ -1013,7 +1012,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const elliottProInput = useMemo(() => (waveTree ? { tree: waveTree, scenarios: v3Scenarios, mode: proMode } : null), [waveTree, v3Scenarios, proMode]);
   const elliottProText = useMemo(() => (elliottProInput ? elliottProSummary(elliottProInput) : null), [elliottProInput]);
   // T-236 (L17): Bản tin đọc cấu trúc sóng (hướng sóng con đang chạy, nguồn từng vế), không tách chuỗi tóm tắt.
-  const elliottParts = useMemo(() => (taBrief === true && waveTree ? elliottBriefParts(waveTree, v3Scenarios) : null), [taBrief, waveTree, v3Scenarios]);
+  const elliottParts = useMemo(() => (waveTree ? elliottBriefParts(waveTree, v3Scenarios) : null), [waveTree, v3Scenarios]);
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
   const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
   const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
@@ -1697,7 +1696,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const chg = last && prev ? last.close - prev.close : null;
   const chgPct = chg != null && prev.close ? (chg / prev.close) * 100 : null;
   const presetLabel = ws.preset === "custom" ? "Tuỳ chỉnh" : ws.preset === "mine" ? "Bố cục của tôi" : PRESETS.find((p) => p.id === ws.preset)?.label ?? "Giá sạch";
-  const briefCloses = currentBars.slice(-20).map((b) => b.close); // sau return sớm ở trên → không dùng hook
   const selected = primitives.find((p) => p.id === selectedId) ?? null;
   const toggleInspector = () => (isWide ? setWs({ inspectorOpen: !ws.inspectorOpen }) : setDrawerOpen((v) => !v));
   const dockShown = isMobile ? mobileDockOpen : ws.dockOpen;
@@ -1857,9 +1855,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </div>
       <div className="ws-inspector-body" ref={inspectorBodyRef}>
         {ws.inspectorTab === "overview" && (
-          <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}>{taBrief === true ? <InspectorBrief {...briefProps} onOpen={openDock} /> : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText} onOpen={openDock}
-            ticker={ticker} closes={briefCloses} obNote={obNote}
-            structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến · ${structureTfa.dowLabel.split(" (")[0]}` : "" } : { on: false, verdict: "", stage: "" }} />}</PanelBoundary>
+          <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}><InspectorBrief {...briefProps} onOpen={openDock} /></PanelBoundary>
         )}
         {ws.inspectorTab === "objects" && objectList}
         {/* T-233: Smart Note chỉ còn mô hình, không chờ Wyckoff; tóm tắt số liệu + AI + Order Block gần giá đã sang Tổng quan. */}
@@ -2548,8 +2544,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <Modal open={sheet === "objects"} onClose={() => setSheet(null)} title="Đối tượng" sheet testid="sheet-objects">{objectList}</Modal>
       <Modal open={sheet === "more"} onClose={() => setSheet(null)} title="Thêm" sheet testid="sheet-more">
         <div className="space-y-2">
-          {/* T-236 PR F (N2): Bản tin lên ĐẦU tờ "Thêm" (trước đây nằm dưới ~15 nút công cụ, y≈308). Cờ tắt: thứ tự như cũ. */}
-          {taBrief === true ? <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} /> : null}
+          {/* T-236 PR F (N2): Bản tin lên ĐẦU tờ "Thêm" (trước đây nằm dưới ~15 nút công cụ, y≈308). */}
+          <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} />
           <div className="flex flex-wrap gap-1">
             <button type="button" className="ws-btn" aria-pressed={ws.magnet} onClick={() => setWs({ magnet: !ws.magnet })}><Magnet className="w-3.5 h-3.5" />Bám nến</button>
             <button type="button" className="ws-btn" onClick={() => { tvManagerRef.current?.fit(); setSheet(null); }}><Expand className="w-3.5 h-3.5" />Vừa khung</button>
@@ -2565,9 +2561,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" className="ws-btn" aria-pressed={classic} onClick={() => setWs({ layout: classic ? "workspace" : "classic" })} data-testid="layout-classic">Bố cục cổ điển</button>
             <button type="button" className="ws-btn" onClick={() => { setSheet(null); toggleFullscreen(); }}><Maximize2 className="w-3.5 h-3.5" />Toàn màn hình</button>
           </div>
-          {taBrief === true ? null : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText}
-            ticker={ticker} closes={briefCloses} obNote={obNote}
-            onOpen={(t) => { setSheet(null); openDock(t); }} structure={structureOn && structure.data ? { on: true, verdict: structureHeadline, stage: structureTfa ? `${STAGE_STYLE[structureTfa.stage].short} · ${structureTfa.stageAge} nến` : "" } : { on: false, verdict: "", stage: "" }} />}
           <SmartNotePanel inline ticker={ticker}>{patternNotes}{sheet === "more" && pringInsight}{smartNoteWyPro}</SmartNotePanel>
         </div>
       </Modal>

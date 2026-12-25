@@ -96,3 +96,13 @@ Claude đã kiểm lại từng điểm trong mã. Các điểm dưới đây **
 | 17 | **Lỗi sẵn có:** `useMarketFeatures()` và `useEffect` gọi sau `return` sớm (TVChartPanel.tsx:1676, 1688). Khi số nến đổi giữa 0 và >0, số hook gọi sẽ thay đổi | PR 2 đưa 2 hook này lên trước `:1669`, không đổi hành vi | Claude kiểm thấy |
 
 Phạm vi PR 1–2 sau khi tinh chỉnh: lõi `composeBrief` (3 nhóm đã đo + khối Mô hình + Mức giá), giao diện 4 khối sau `FEATURE_TA_BRIEF`, nút AI `/explain`. Không làm trong PR 1–2: Price Action, nạp lười, cờ con, so sánh Gateway với cục bộ.
+
+## 8. Kiểm sau PR 3–5 (25/12, chỉ nến ≤ 2021-12-31)
+
+| Kiểm | Lệnh | Kết quả |
+|---|---|---|
+| Mã tầng 1 đang chạy (`computeTier1`, cửa sổ 750 nến D đã đóng) so với luật đo viết độc lập trên toàn lịch sử, cùng ngày t | `npx vite-node docs/ta-brief-t235/bt/parity-tier1.ts 40` | 184 mã, 4.508 điểm: lệch **0%** ở Cấu trúc, Pha Wyckoff, Giá–KL; 0 lỗi đếm; 0 lỗi so "khớp cục bộ" của dòng Gateway (PR 3). Phân bố có đủ hướng (Cấu trúc 2.021 lên / 1.254 xuống / 1.233 trung tính) nên phép so không rỗng |
+| Chạy lại phép đo mô tả | `node docs/ta-brief-t235/bt/measure.mjs <thư mục>` | `result.json` **giống hệt** bản đã công bố (bỏ trường thời gian) |
+
+Lỗi tìm thấy khi rà và E2E: dòng Elliott của Bản tin hiện "MT <giá>" (giá mục tiêu) từ `elliottProSummary` → đã lọc (PR 3, có test lỗi trên mã cũ). `/narrate` không kiểm số / cụm cấm (lỗi có sẵn) → PR 4.
+Chưa kiểm: so giai đoạn Gateway với cục bộ trên dữ liệu production (Gateway có thể dùng lịch sử dài hơn 750 nến; phép đo 750 nến so toàn lịch sử ≤ 2021 lệch 0%). Không đo lợi suất mới, không chỉnh tham số.
