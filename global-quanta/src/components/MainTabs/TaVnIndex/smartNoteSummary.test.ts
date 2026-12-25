@@ -10,7 +10,7 @@ const base = {
   vsa: [{ type: "No Demand", date: "2026-11-16" }] as never,
   rsi: { latest: 35.46, flat: false } as never,
   macd: { latest: { histogram: -7.73 } } as never,
-  adx: { latest: 23.7, trendStrength: "trung bình" } as never,
+  adx: { latest: 23.7, trendStrength: "trung_binh" } as never, // mã thật của calculateADX
 };
 
 describe("Smart Note N0 — tóm tắt từ số liệu", () => {
@@ -18,7 +18,7 @@ describe("Smart Note N0 — tóm tắt từ số liệu", () => {
     const s = dataSummary(base);
     expect(s).toHaveLength(3);
     expect(s[0]).toMatch(/chưa xác định pha hiện tại/);
-    expect(s[1]).toBe("Động lượng: RSI 14 = 35,5 (dưới 50); histogram MACD âm (-7,73); ADX 23,7 (trung bình).");
+    expect(s[1]).toBe("Động lượng: RSI 14 = 35,5 (dưới 50); histogram MACD âm (-7,73); ADX 23,7 (xu hướng đang hình thành).");
     expect(s[2]).toBe("Order Block gần nhất (bullish) vùng 12.500–12.700; tín hiệu VSA gần nhất: No Demand ngày 2026-11-16.");
   });
 
@@ -33,5 +33,19 @@ describe("Smart Note N0 — tóm tắt từ số liệu", () => {
     expect(f).toHaveLength(6);
     expect(f[0]).toMatch(/^Wyckoff \(INFERRED\)/);
     expect(f.some((x) => /Viết đúng 3 câu/.test(x))).toBe(false);
+  });
+});
+
+describe("T-236 (L11): nhãn ADX tiếng Việt, cùng ngưỡng với Bản tin", () => {
+  const adx15 = { ...base, adx: { latest: 15.3, trendStrength: "trung_binh" } as never };
+  it("tóm tắt không in mã thô; 15,3 là 'xu hướng yếu' như Bản tin", () => {
+    const s = dataSummary(adx15);
+    expect(s[1]).toContain("ADX 15,3 (xu hướng yếu)");
+    expect(s.join(" ")).not.toMatch(/trung_binh|_/);
+  });
+  it("dữ kiện gửi AI cũng dùng nhãn tiếng Việt", () => {
+    const line = promptFacts(adx15).find((x) => x.startsWith("- ADX") || x.includes("ADX(14)"))!;
+    expect(line).toContain("15.3 (xu hướng yếu)");
+    expect(line).not.toContain("trung_binh");
   });
 });
