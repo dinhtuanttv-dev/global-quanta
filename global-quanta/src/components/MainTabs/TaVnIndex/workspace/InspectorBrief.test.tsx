@@ -237,6 +237,43 @@ describe("T-236 PR A: AI theo mã, lọc mục tiêu, nến tạm chốt, làm m
   });
 });
 
+describe("T-236 PR D: CSS Bản tin chỉ dùng token, không thẻ trong thẻ, đầu bảng dính được", () => {
+  const css = fs.readFileSync(path.join(__dirname, "workspace.css"), "utf8").replace(/\r\n/g, "\n");
+  const block = css.slice(css.indexOf("/* T-235 Bản tin tổng hợp"), css.indexOf("/* hết khối T-235 */"));
+  const rule = (sel: string) => block.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[2] ?? "";
+  it("khối T-235 có thật và không có mã màu #hex (U1: nền navy viết cứng)", () => {
+    expect(block.length).toBeGreaterThan(500);
+    expect(block.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+  });
+  it("U1/U4: .tb-root không còn nền, viền, overflow riêng (overflow:hidden làm sticky vô hiệu)", () => {
+    const r = rule(".tb-root");
+    expect(r).not.toBe("");
+    for (const bad of ["overflow", "background", "border"]) expect(r).not.toContain(bad);
+    const st = rule(".tb-sticky");
+    expect(st).toContain("position: sticky");
+    expect(st).toContain("top: -10px");
+    expect(st).toContain("background: var(--bg-surface-3)");
+  });
+  it("U2/U3: tăng / giảm theo --q-up / --q-down; cảnh báo không tím, chỉ ⚠ màu --q-warn", () => {
+    expect(block).toContain(".tb-up { color: var(--q-up); }");
+    expect(block).toContain(".tb-down { color: var(--q-down); }");
+    expect(rule(".tb-warn-ico")).toContain("var(--q-warn)");
+    expect(rule(".tb-warn")).not.toMatch(/background/);
+  });
+  it("U2: hàng trạng thái chỉ tô mũi tên, chữ trung tính", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    const val = q(h, "tb-sec-structure")!.querySelector(".tb-val")!;
+    expect(val.className).toBe("tb-val");
+    expect(val.querySelector("span")!.className).toMatch(/^tb-(up|down|neutral|none)$/);
+    expect(val.querySelector("span")!.textContent).toMatch(/^[▲▼●—]$/);
+  });
+  it("U9: một kiểu chevron cho mọi summary; N5: focus theo --q-text; U5: nút viên thuốc", () => {
+    expect(block).toContain('.tb-fold > summary::after, .tb-warn > summary::after { content: "›";');
+    expect(block).toContain("outline: 2px solid var(--q-text)");
+    expect(rule(".tb-btn")).toContain("border-radius: 999px");
+  });
+});
+
 describe("T-235 TVChartPanel: cờ tắt giữ InspectorOverview", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
   it("cả hai chỗ render chọn theo cờ và vẫn giữ InspectorOverview", () => {
