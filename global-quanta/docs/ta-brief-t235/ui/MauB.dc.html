@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mẫu B — Ma trận nhóm × khung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8fb4ff}a:hover{color:#c7d8ff}
+</style>
+</helmet>
+<div style="width: 420px; height: 900px; box-sizing: border-box; padding: 24px 50px; background: #070c16; font-family: Inter, system-ui, sans-serif; color: #e2e8f0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 18px; font-weight: 700; color: #f1f5f9">Mẫu B · Ma trận nhóm × khung</h1>
+<p style="margin: 0; font-size: 12px; line-height: 1.45; color: #a3b1c6">Một lưới nhìn được trong một lần: mỗi nhóm một hàng, khung D và W hai cột. Chi tiết xem qua 4 tab nhỏ.</p>
+</div>
+<div style="width: 320px; background: #0d1526; border: 1px solid #1f2b42; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 10px 12px; background: #111c33; border-bottom: 1px solid #1f2b42; display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 11px; color: #a3b1c6; letter-spacing: .04em">VRE · ĐẾN 24/12</span>
+<span style="font-size: 10px; color: #c7d2e3; border: 1px solid #33425e; border-radius: 999px; padding: 1px 7px">Mô tả, chưa kiểm định</span>
+</div>
+<div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 0">
+<div style="display: grid; grid-template-columns: 110px repeat(2, minmax(0, 1fr)); font-size: 10px; color: #8899b3; letter-spacing: .06em; padding-bottom: 6px; border-bottom: 1px solid #1f2b42"><span>NHÓM</span><span>NGÀY (D)</span><span>TUẦN (W)</span></div>
+<div style="display: grid; grid-template-columns: 110px repeat(2, minmax(0, 1fr)); font-size: 12px; padding: 7px 0; border-bottom: 1px solid #172238; align-items: center"><span>Cấu trúc</span><b style="color: #8fb4ff">▲ GĐ 2 · 18p</b><b style="color: #8fb4ff">▲ Dow lên</b></div>
+<div style="display: grid; grid-template-columns: 110px repeat(2, minmax(0, 1fr)); font-size: 12px; padding: 7px 0; border-bottom: 1px solid #172238; align-items: center"><span>Giai đoạn</span><b style="color: #c7d2e3">● chưa rõ</b><b style="color: #f6b04a">▼ phân phối</b></div>
+<div style="display: grid; grid-template-columns: 110px repeat(2, minmax(0, 1fr)); font-size: 12px; padding: 7px 0; border-bottom: 1px solid #172238; align-items: center"><span>Giá–KL</span><b style="color: #8fb4ff">▲ mới đổi</b><span style="color: #8899b3">—</span></div>
+<div style="display: grid; grid-template-columns: 110px repeat(2, minmax(0, 1fr)); font-size: 12px; padding: 7px 0; align-items: center"><span>Mô hình <span style="font-size: 10px; color: #8899b3">(chưa đo)</span></span><b style="color: #8fb4ff">▲ tam giác</b><b style="color: #8fb4ff">▲ cốc</b></div>
+</div>
+<div style="margin: 0 12px 10px; padding: 7px 9px; background: #0a1120; border-radius: 6px; font-size: 11px; line-height: 1.45; color: #c7d2e3">Tầng 1 (cột D, 3 nhóm đã đo): <b style="color: #8fb4ff">2 lên</b> · <b style="color: #f6b04a">0 xuống</b> · 1 trung tính. <span style="color: #f6c27a">Lệch khung: Giai đoạn D ● ↔ W ▼</span></div>
+<div style="display: flex; border-top: 1px solid #1f2b42; border-bottom: 1px solid #1f2b42">
+<button type="button" style="all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0; font-size: 11px; color: #a3b1c6">Cấu trúc</button>
+<button type="button" style="all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0; font-size: 11px; color: #f1f5f9; font-weight: 600; box-shadow: inset 0 -2px 0 #4f8ef7">Mô hình</button>
+<button type="button" style="all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0; font-size: 11px; color: #a3b1c6">Mức giá</button>
+<button type="button" style="all: unset; cursor: pointer; flex: 1; text-align: center; padding: 9px 0; font-size: 11px; color: #a3b1c6">Chỉ số</button>
+</div>
+<div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; font-weight: 600; color: #f1f5f9">★ Tam giác đối xứng · D · đã ghim</div>
+<div style="font-size: 11px; color: #a3b1c6">Pullback về điểm phá vỡ · chuẩn hình 72/100 (không phải xác suất)</div>
+<div style="font-size: 11px; color: #a3b1c6">Thay thế: Cốc tay cầm (W) · Nền phẳng (D)</div>
+<div style="display: flex; gap: 6px"><button type="button" style="all: unset; cursor: pointer; font-size: 11px; color: #8fb4ff; border: 1px solid #2c3d5e; border-radius: 6px; padding: 4px 8px">Xem thẻ</button><button type="button" style="all: unset; cursor: pointer; font-size: 11px; color: #8fb4ff; border: 1px solid #2c3d5e; border-radius: 6px; padding: 4px 8px">Vẽ</button><button type="button" style="all: unset; cursor: pointer; font-size: 11px; color: #c7d2e3; border: 1px solid #2c3d5e; border-radius: 6px; padding: 4px 8px">Diễn giải AI</button></div>
+</div>
+<div style="padding: 8px 12px; border-top: 1px solid #1f2b42; font-size: 10px; line-height: 1.4; color: #8899b3">⚠ Smart Note cũ (23/12) · Đang trong phiên · Không phải khuyến nghị.</div>
+</div>
+<div style="width: 320px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; line-height: 1.45; color: #a3b1c6">
+<b style="color: #e2e8f0; font-size: 12px">Ý tưởng</b>
+<span>Cao khoảng 460 px, không phải cuộn. Thấy ngay lệch giữa D và W. Đổi lại: chi tiết bị chia ra 4 tab, phải bấm mới xem được.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
