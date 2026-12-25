@@ -162,11 +162,12 @@ describe("T-235 PR 3 nạp lười (FEATURE_TA_BRIEF_AUTOLOAD)", () => {
   });
 });
 
-describe("T-235 TVChartPanel: cờ tắt giữ InspectorOverview", () => {
+describe("T-235 TVChartPanel: Bản tin là bảng Tổng quan duy nhất (PR 5)", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
-  it("cả hai chỗ render chọn theo cờ và vẫn giữ InspectorOverview", () => {
-    expect(src.match(/taBrief === true \? <InspectorBrief/g)).toHaveLength(2);
-    expect(src.match(/: <InspectorOverview /g)).toHaveLength(2);
+  it("cả hai chỗ render (bảng phụ + sheet di động) dùng InspectorBrief; InspectorOverview đã gỡ", () => {
+    expect(src.match(/<InspectorBrief \{\.\.\.briefProps\}/g)).toHaveLength(2);
+    expect(src).not.toMatch(/InspectorOverview|taBrief === true/);
+    for (const f of ["InspectorOverview.tsx", "SessionBrief.tsx", "DataSummaryAi.tsx"]) expect(fs.existsSync(path.resolve(__dirname, f))).toBe(false);
   });
   it("return sớm nằm sau mọi hook", () => {
     const lines = src.split(/\r?\n/);

@@ -3,14 +3,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { fmtVol, sessionKpis } from "./sessionKpis";
 import SessionKpiStrip from "./SessionKpiStrip";
-import SessionBrief from "./SessionBrief";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null, host: HTMLDivElement | null = null;
 function render(el: ReactElement) { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); act(() => root!.render(el)); }
 const q = (id: string) => host!.querySelector(`[data-testid="${id}"]`) as HTMLElement;
-const click = (id: string) => act(() => { q(id).click(); });
 afterEach(() => { act(() => root?.unmount()); host?.remove(); root = null; host = null; });
 
 const bar = (i: number, o: Partial<OhlcvBar> = {}): OhlcvBar => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, open: 100, high: 102, low: 98, close: 100, volume: 1000, ...o });
@@ -54,7 +52,7 @@ describe("sessionKpis (T-011 P4)", () => {
   });
 });
 
-describe("SessionKpiStrip + SessionBrief", () => {
+describe("SessionKpiStrip", () => {
   it("dải 3 ô (không còn ô Đóng cửa trùng thanh đầu), thiếu dữ liệu hiện —", () => {
     const bars = [bar(0), bar(1, { close: 101 })];
     render(<SessionKpiStrip bars={bars} timeframe="D" />);
@@ -64,19 +62,5 @@ describe("SessionKpiStrip + SessionBrief", () => {
     expect(strip.textContent).not.toContain("Đóng cửa");
     expect(strip.querySelector('[data-kpi="vol"] .ta-kpi-val')?.textContent).toBe("—");
     expect(strip.querySelector('[data-kpi="atr"] .ta-kpi-val')?.textContent).toBe("—");
-  });
-
-  it("thẻ tóm tắt: câu đầu trắng, '…' mở câu 3, nút AI chỉ gọi callback", () => {
-    let asked = 0;
-    render(<SessionBrief ticker="VNINDEX" summary={["Câu một.", "Câu hai.", "Câu ba."]} closes={[1, 2, 3, 2]} onAskAi={() => { asked++; }} />);
-    const text = q("brief-text");
-    expect(text.querySelector(".text-slate-100")?.textContent).toBe("Câu một.");
-    expect(text.textContent).not.toContain("Câu ba.");
-    click("brief-more");
-    expect(q("brief-text").textContent).toContain("Câu ba.");
-    click("brief-ai");
-    expect(asked).toBe(1);
-    expect(q("brief-spark")).toBeTruthy();
-    expect(host!.textContent).toMatch(/Thử nghiệm · mô tả/);
   });
 });
