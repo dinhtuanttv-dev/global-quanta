@@ -1,0 +1,75 @@
+# T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
+
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR), R1–R5 chờ duyệt.**
+
+Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
+- Tác tử A, rà giao diện / mã Smart Note.
+- Tác tử B, kiểm kê bằng chứng định lượng từng mô hình.
+- Antigravity, kiến trúc "AI chọn mô hình": [reviews/T-233-agy-smartnote.md](../reviews/T-233-agy-smartnote.md).
+
+## 1. Hiện trạng (đã kiểm)
+
+**Smart Note đang trộn ba loại nội dung: mô hình, bối cảnh thị trường, chỉ báo.**
+- Mô hình Pring hiện hai lần:
+  - thẻ Pattern Scanner (`PatternNotesBlock`);
+  - thẻ chính và chip của Pring Insight (`PringInsightBlock.tsx:138-188`).
+  - Hai trạng thái vẽ riêng phải tự tắt lẫn nhau (`TVChartPanel.tsx` `noteDrawn` / `insightView`).
+- Mô hình của bộ lọc khác hiện ba lần: chip lọc, các thẻ, và "Bản đồ · bộ lọc khác" (`PringInsightBlock.tsx:113-135`).
+- Order Block hiện hai lần:
+  - khối `SmcObNote`, đã chuyển sang Tổng quan ở R0;
+  - mục "Vùng Order Block gần giá" của Pring Insight, có ghi "xác suất giữ vùng x%" dù OBP-r1 KHÔNG ĐẠT (`PringInsightBlock.tsx:349-360`).
+- Các phần không phải mô hình: độ rộng thị trường (mở sẵn), đồng thuận bộ lọc, dự báo khung tuần, tần suất mô hình kế tiếp (ghi "kỹ năng ≈ 0"), Wyckoff Pro.
+- Chữ < 11px ở nhiều chỗ: `PringInsightBlock`, `PatternNotesBlock:63`, `PatternInsightBar:23`, `WyckoffProScreen`.
+- Thứ tự thẻ chỉ dùng `rankOf` nhị phân (0 hoặc 1). Điểm sao và Form-Fit không được dùng để sắp.
+- Thang sao lệch theo trạng thái:
+  - mô hình đang hình thành thiếu khối lượng phá vỡ nên mất tới 15/25 điểm (`patternRating.ts:36-42`);
+  - nhưng huy hiệu "ĐÚNG MẪU NHẤT" lại đòi ≥ 4★ (`developingFit.ts`).
+- Nút AI (`POST /pattern-notes/:sym/narrate`, `routes/market.js:486-515`):
+  - dùng **Gemini**, không phải GPT;
+  - nhận dữ kiện văn bản tự do từ trình duyệt, chỉ cắt độ dài;
+  - khoá bộ đệm chứa dữ kiện đó; quá 300 mục thì xoá trắng;
+  - chưa có trần chi phí theo ngày, chưa kiểm số trong câu trả lời.
+
+**Bằng chứng (tác tử B, Claude đối chiếu ngẫu nhiên với tệp nguồn): không mô hình nào có prereg ĐẠT sạch.**
+
+| Nhóm | Kết quả chính | Nguồn |
+|---|---|---|
+| Pring G2 tam giác + chữ nhật | IS −1,73 (n 466); KHÔNG ĐẠT | `pring/validation.js:42-64` |
+| Pring mô phỏng lệnh (OOS) | PF 0,41, TB −3,03%/lệnh | `pring/validation.js:194-199` |
+| Nêm tăng phá lên (I16WU-r1) | −0,19 sau phí, PF 0,77; KHÔNG ĐẠT | `docs/pring/t232/ket-qua.md` |
+| IHS-r1 | +3,67%/lệnh nhưng danh mục −0,88%/tháng; KHÔNG ĐẠT | `docs/ihs/06_KET_QUA_IHS-r1.md:33` |
+| SEPA S2 phá vỡ đạt chuẩn | OOS n 37 +3,66, nhưng IS âm; đạt kèm cảnh báo | `sepa/validation.js:15-40` |
+| Sao, Form-Fit hiện có | chưa từng đo so với kết cục | `patternRating.ts:3`, `developingFit.ts:3` |
+
+Các tiêu chí "số lần chạm ≥ 3" (I11), "khối lượng phá vỡ" (I12, P3 C1, IHS-H8) và "hợp lưu ≥ 2 engine" đều đã đo và **không có lợi thế**.
+
+**Hệ quả:** "chuẩn nhất" chỉ trung thực khi hiểu là **đúng sách, rõ hình học, rõ mức vô hiệu**, không phải "đáng tin để giao dịch". Nhãn "Mô tả, chưa kiểm định" giữ nguyên.
+
+## 2. Hướng chọn: xếp hạng tất định + AI chỉ diễn giải
+
+- Cả ba cố vấn cùng kết luận: **không để LLM tự chọn mô hình**. Lý do:
+  - không tái lập được: hai lần gọi ra hai kết quả;
+  - dễ bịa mức giá khi nhiều tam giác chồng nhau;
+  - dễ viết thành xác suất thắng;
+  - không viết test cố định được.
+- Thứ hạng do một hàm thuần ở frontend tính (tức thì, test được). AI chỉ đọc Top-K đã chốt để giải thích bằng lời.
+
+## 3. Các bước
+
+| Bước | Việc | Cờ |
+|---|---|---|
+| R0 ✔ | Tóm tắt chỉ báo, nút AI và Order Block gần giá chuyển sang Tổng quan. Smart Note không chờ Wyckoff. Bố cục cổ điển giữ nguyên. | không (đổi bố cục) |
+| R1 | Dọn Smart Note: chuyển hoặc thu gọn bối cảnh (Q1); bỏ "Bản đồ · bộ lọc khác"; bỏ mục OB thứ hai (cùng con số xác suất); chữ ≥ 11px; ngày dd/mm; chip đồng nhất; đổi "chưa đối chiếu" thành "hình chưa đối chiếu engine"; đưa đoạn mô tả dài vào ⓘ. | Q2 |
+| R2 | Một danh sách mô hình: gộp Pattern Scanner với Pring Insight; gom cụm mô hình chồng nhau (trùng thời gian + lệch biên giá nhỏ, không phân biệt hướng với tam giác đối xứng / chữ nhật) thành một đại diện, các biến thể thu gọn; một trạng thái vẽ. | có |
+| R3 | **"Độ chuẩn hình"** — hàm thuần mới, không sửa `patternRating` cũ. Chấm theo trạng thái vòng đời. Đang hình thành: Form-Fit, sai số bám biên, co hẹp. Đã phá vỡ: tỷ lệ tiêu chí sách đạt (chỉ tính tiêu chí đánh giá được, `null` không tính là đạt), thứ tự vô hiệu < kích hoạt < mục tiêu hợp lệ, độ mới, thanh khoản. Đồng thuận khung D/W chỉ để mô tả. Thẻ "Mô hình chuẩn nhất" ở đầu, kèm bảng từng tiêu chí và nhãn kiểm định bên cạnh. **Không** cộng điểm khối lượng / số lần chạm / hợp lưu như xác suất. | có |
+| R4 | AI diễn giải mô hình (bấm mới chạy): Gateway tự dựng dữ kiện từ Top-K, không nhận văn bản tự do từ trình duyệt cho Smart Note; kiểm số bằng `auditNumbers`; chặn cụm "xác suất thắng", "đáng tin nhất", mua / bán; khoá bộ đệm `mã:ngày dữ liệu:băm Top-K` kiểu LRU; trần lượt gọi / ngày. Nhà cung cấp AI: Q3. | có |
+| R5 | (tuỳ chọn) Đo mô tả: "độ chuẩn hình" có liên quan kết cục T+20 không, chỉ trên dữ liệu ≤ 2021. Muốn gọi là dự báo thì cần prereg mới, chấm trên sổ tiến PRL-v1. | — |
+
+Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ lọc: thứ hạng chỉ đổi thứ tự hiển thị và thẻ đầu.
+
+## 4. Câu cần người dùng chốt
+
+- **Q1.** Các phần bối cảnh (độ rộng thị trường, đồng thuận bộ lọc, dự báo tuần, tần suất mô hình kế tiếp, Wyckoff Pro) xử lý thế nào: chuyển sang Tổng quan, thu gọn ở cuối Smart Note, hay bỏ?
+- **Q2.** R1 (chỉ dọn giao diện) có cần cờ không? R2–R4 đặt sau một cờ mới `FEATURE_SN_V3`.
+- **Q3.** AI diễn giải: giữ Gemini như hiện tại, hay chuyển sang GPT chính + Claude dự phòng như Phòng họp AI?
+- **Q4.** Có làm R5 (đo mô tả trên dữ liệu ≤ 2021) không?
