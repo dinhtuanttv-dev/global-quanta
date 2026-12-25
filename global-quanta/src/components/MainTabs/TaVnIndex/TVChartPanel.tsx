@@ -129,6 +129,7 @@ import { isDefaultSection, paneTitles, type IndicatorSettings } from "./workspac
 import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
 import { applyLiveToFrame, dailyBarState } from "../../../lib/ta-command-center/liveBar";
+import { elliottBriefParts } from "../../../lib/ta-command-center/brief/elliott";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { STUDY_BASE, V2_TYPES, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId, type StudyType } from "../../../lib/ta-command-center/chart/studies";
@@ -1009,6 +1010,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const setProMode = (m: ElliottProMode) => { setProModeState(m); try { window.localStorage.setItem("gq.ta.elliottProMode", m); } catch { /* riêng tư */ } };
   const elliottProInput = useMemo(() => (waveTree ? { tree: waveTree, scenarios: v3Scenarios, mode: proMode } : null), [waveTree, v3Scenarios, proMode]);
   const elliottProText = useMemo(() => (elliottProInput ? elliottProSummary(elliottProInput) : null), [elliottProInput]);
+  // T-236 (L17): Bản tin đọc cấu trúc sóng (hướng sóng con đang chạy, nguồn từng vế), không tách chuỗi tóm tắt.
+  const elliottParts = useMemo(() => (taBrief === true && waveTree ? elliottBriefParts(waveTree, v3Scenarios) : null), [taBrief, waveTree, v3Scenarios]);
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
   const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
   const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
@@ -1970,7 +1973,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const briefProps = {
     ticker, timeframe, dailyBars: bars, dailyForming, dailyProvisional: dailyBar.provisional, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
     pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc, vsa, currentBars, displayBars,
-    rsi: rsiResult, macd: macdResult, adx: adxResult, elliottPro: elliottProText,
+    rsi: rsiResult, macd: macdResult, adx: adxResult, elliottPro: elliottProText, elliottParts,
+    indexPoints: dataContext?.priceBasis === "INDEX_POINTS",
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
     eventsSkipped: dataContext?.quality?.eventsSkipped ?? 0,
     onOpenCard: openCard, onDrawNote: (m: NoteModel) => onDrawNote(m), onDrawOb,

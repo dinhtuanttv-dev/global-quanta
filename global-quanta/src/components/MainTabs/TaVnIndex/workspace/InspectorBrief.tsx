@@ -14,16 +14,16 @@ import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import { explainPatternModels, type ExplainResult, type NoteModel, type PatternNotesDoc } from "../../../../hooks/usePatternNotes";
 import { useEliteDecision } from "../../../../hooks/elite10/useEliteCenter";
 import { eliteStripGroups } from "../EliteHlStrip";
-import { computeTier1, countLine, type Dir } from "../../../../lib/ta-command-center/brief/tier1";
-import { composeBrief } from "../../../../lib/ta-command-center/brief/composeBrief";
-import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, briefAiSentences, elliottBriefLine, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
+import { computeTier1, countLine, coverageNote, divergenceLine, type Dir } from "../../../../lib/ta-command-center/brief/tier1";
+import { composeBrief, type VsaBrief } from "../../../../lib/ta-command-center/brief/composeBrief";
+import { elliottBriefText, type ElliottBriefParts } from "../../../../lib/ta-command-center/brief/elliott";
+import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, briefAiSentences, elliottBriefLine, vn, vnDate, vnIndexPoints, vnPct, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
 import { sessionKpis } from "./sessionKpis";
 import type { Structure3Doc } from "../../../../hooks/useStructure3";
 import { useBriefGateway } from "../../../../hooks/useBriefGateway";
 import { gatewayLines } from "../../../../lib/ta-command-center/brief/gateway";
 import type { DockTab } from "./workspaceModel";
 
-const ADX_VI: Record<string, string> = { chua_du: "chưa đủ dữ liệu", yeu: "yếu", trung_binh: "trung bình", manh: "mạnh", rat_manh: "rất mạnh" };
 const ARROW: Record<Dir, string> = { up: "▲", down: "▼", neutral: "●", none: "—" };
 const DIR_VI: Record<Dir, string> = { up: "hướng lên", down: "hướng xuống", neutral: "trung tính", none: "thiếu dữ liệu" };
 
@@ -40,6 +40,10 @@ export interface InspectorBriefProps {
   notes: PatternNotesDoc | null; pinnedId: string | null; snV3: boolean;
   smc: SmcState; vsa: VsaSignal[]; currentBars: readonly OhlcvBar[]; displayBars: readonly OhlcvBar[];
   rsi: RsiResult; macd: MacdResult; adx: AdxResult; elliottPro: string | null;
+  /** T-236 (L17): cấu trúc sóng cho dòng Elliott (có thì thay chuỗi tóm tắt `elliottPro`). */
+  elliottParts?: ElliottBriefParts | null;
+  /** T-236 (S5): chuỗi điểm chỉ số. */
+  indexPoints?: boolean;
   priceAdjusted: boolean; eventsSkipped: number;
   onOpen: (t: DockTab) => void; onOpenCard: (modelId: string) => void;
   onDrawNote: (m: NoteModel) => void; onDrawOb: (ob: { date: string }) => void;
@@ -74,15 +78,21 @@ export default function InspectorBrief(p: InspectorBriefProps) {
   const gw = useMemo(() => (p.autoload ? gatewayLines(tier1, gwSrc.s3, gwSrc.vol, gwSrc.res) : null), [p.autoload, tier1, gwSrc.s3, gwSrc.vol, gwSrc.res]);
   const loading = (x: { state: string }) => x.state === "loading";
   const kpis = useMemo(() => sessionKpis(p.displayBars), [p.displayBars]);
-  const lastVsa = p.vsa[p.vsa.length - 1];
-  const vsaAgo = lastVsa ? p.currentBars.length - 1 - lastVsa.index : null;
-  const brief = composeBrief({
+  // T-236 (L20): KL so TB20 trên nến D ĐÃ ĐÓNG (trước đây nến đang chạy: 10:00 ra 0,55× trong khi cả ngày 2,20×; khung W là tuần).
+  const volRatio = useMemo(() => sessionKpis(closed)?.volRatio ?? null, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // T-236 (L18): mọi tín hiệu VSA trong 10 nến gần nhất, có chiều (trước đây chỉ tín hiệu cuối, mất chiều, che tín hiệu ngược).
+  const vsa = useMemo<VsaBrief[]>(() => p.vsa.map((x) => ({ type: x.type, dir: x.dir, ago: p.currentBars.length - 1 - x.index })).filter((x) => x.ago >= 0 && x.ago <= 10).sort((a, b) => b.ago - a.ago), [p.vsa, p.currentBars.length]);
+  const eliteGroup = elite ? eliteLine(eliteStripGroups(elite), p.ticker) : null;
+  // T-236 (S6): composeBrief (xếp hạng + gom cụm + ATR) chỉ chạy lại khi đầu vào đổi, không mỗi nhịp vẽ lại của chart.
+  const brief = useMemo(() => composeBrief({
     ticker: p.ticker, timeframe: p.timeframe, tier1, forming: p.dailyForming, provisional: p.dailyProvisional === true, notes: p.notes, pinnedId: p.pinnedId, snV3: p.snV3,
-    obMap: p.smc.obMap, displayBars: p.displayBars, lastVsa: lastVsa && vsaAgo != null && vsaAgo >= 0 && vsaAgo <= 10 ? { type: lastVsa.type, ago: vsaAgo } : null,
-    rsi: p.rsi.latest, macdHist: p.macd.latest.histogram, adx: p.adx.latest, adxVi: ADX_VI[p.adx.trendStrength] ?? p.adx.trendStrength,
-    volRatio: kpis?.volRatio ?? null, atrPct: kpis?.atrPct ?? null, eliteGroup: elite ? eliteLine(eliteStripGroups(elite), p.ticker) : null,
-    priceAdjusted: p.priceAdjusted, eventsSkipped: p.eventsSkipped,
-  });
+    obMap: p.smc.obMap, displayBars: p.displayBars, vsa,
+    rsi: p.rsi.latest, macdHist: p.macd.latest.histogram, adx: p.adx.latest,
+    volRatio, atrPct: kpis?.atrPct ?? null, eliteGroup, priceAdjusted: p.priceAdjusted, eventsSkipped: p.eventsSkipped, indexPoints: p.indexPoints === true,
+  }), [p.ticker, p.timeframe, tier1, p.dailyForming, p.dailyProvisional, p.notes, p.pinnedId, p.snV3, p.smc.obMap, p.displayBars, vsa, p.rsi.latest, p.macd.latest.histogram, p.adx.latest, volRatio, kpis?.atrPct, eliteGroup, p.priceAdjusted, p.eventsSkipped, p.indexPoints]);
+  const price = (v: number) => (p.indexPoints ? vnIndexPoints(v) : vnPrice(v));
+  const ewLine = p.elliottParts !== undefined ? elliottBriefText(p.elliottParts, p.timeframe) : elliottBriefLine(p.elliottPro);
+  const lag = divergenceLine(tier1), cov = coverageNote(tier1);
   // T-236 (L16, S3): kết quả AI gắn với MÃ + ngày dữ liệu + mô hình. Id mô hình trùng giữa các mã (VD FALLING_WEDGE cùng ngày ở
   // HPG/SSI/TCB) → trước đây đổi mã vẫn hiện câu AI của mã cũ. Kết quả về muộn (đã đổi mã) bị bỏ; nút không khoá theo mã cũ.
   const scope = `${p.ticker.toUpperCase()}|${p.notes?.dataAsOf ?? ""}`;
@@ -116,7 +126,7 @@ export default function InspectorBrief(p: InspectorBriefProps) {
     <div className="tb-root" data-testid="inspector-brief">
       <div className={`tb-head${p.mobile ? "" : " tb-sticky"}`} data-testid="tb-headline">
         <div className="tb-row">
-          <span className="tb-muted">{p.ticker} · nến D đã đóng {vnDate(tier1.asOf)}</span>
+          <span className="tb-muted" data-testid="tb-asof">{p.ticker}{tier1.close != null ? ` · đóng ${price(tier1.close)}` : ""} · nến D đã đóng {vnDate(tier1.asOf)}</span>
           <span className="tb-badge">{BRIEF_LABEL}</span>
         </div>
         <div className="tb-chips" data-testid="tb-chips">
@@ -124,7 +134,8 @@ export default function InspectorBrief(p: InspectorBriefProps) {
             <span key={g.id} className="tb-chip" data-dir={g.dir} title={`${g.name}: ${DIR_VI[g.dir]}`}>{g.name} <b className={`tb-${g.dir}`} aria-label={DIR_VI[g.dir]}>{ARROW[g.dir]}</b></span>
           ))}
         </div>
-        <p className="tb-line" data-testid="tb-count">{countLine(tier1)} <span className="tb-muted">(độ phủ {tier1.coverage}/3 nguồn)</span></p>
+        <p className="tb-line" data-testid="tb-count">{countLine(tier1)}{cov && <span className="tb-muted"> ({cov})</span>}</p>
+        {lag && <p className="tb-line" data-testid="tb-lag">{lag}</p>}
         <p className="tb-line">{BRIEF_NO_EDGE}</p>
       </div>
       {warnings.length > 0 && (
@@ -139,7 +150,8 @@ export default function InspectorBrief(p: InspectorBriefProps) {
         {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-structure">{gw.structure ?? (loading(gwSrc.s3) ? "Gateway MTF: đang tải…" : "Gateway MTF: chưa có")}</div>}
         {(gw?.dow ?? tier1.dowLine) && <div className="tb-sub">{gw?.dow ?? tier1.dowLine}</div>}
         <div className="tb-row"><span>Pha Wyckoff Pro <b className={`tb-${g1.dir}`}>{ARROW[g1.dir]} {g1.text}</b></span></div>
-        <div className="tb-sub">{[g1.age, tier1.wyWeekLine, elliottBriefLine(p.elliottPro)].filter(Boolean).join(" · ")}</div>
+        <div className="tb-sub">{[g1.age, tier1.wyWeekLine].filter(Boolean).join(" · ")}</div>
+        {ewLine && <div className="tb-sub" data-testid="tb-elliott">{ewLine}</div>}
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("structure")}>Mở MTF</button><button type="button" className="tb-btn" onClick={() => p.onOpen("methods")}>Mở Wyckoff</button><button type="button" className="tb-btn" onClick={() => p.onOpen("elliott")}>Mở Elliott</button></div>
       </section>
       <section className="tb-sec" data-testid="tb-sec-pricevol">
@@ -147,19 +159,21 @@ export default function InspectorBrief(p: InspectorBriefProps) {
         <div className="tb-row"><span>Giá–KL <b className={`tb-${g2.dir}`}>{ARROW[g2.dir]} {g2.text}</b></span></div>
         <div className="tb-sub">{[g2.age, brief.pricevolSub].filter(Boolean).join(" · ")}</div>
         {gw && <div className="tb-sub tb-gw" data-testid="tb-gw-flow">{gw.flow ?? (loading(gwSrc.vol) ? "Dòng tiền (Gateway): đang tải…" : "Dòng tiền (Gateway): chưa có")}</div>}
-        <div className="tb-box">RSI {n(brief.momentum.rsi)} · MACD {brief.momentum.macdHist != null && brief.momentum.macdHist > 0 ? "+" : ""}{n(brief.momentum.macdHist, 2)} · ADX {n(brief.momentum.adx)} ({brief.momentum.adxVi}) · ATR {n(brief.momentum.atrPct)}%</div>
+        <div className="tb-box" data-testid="tb-momentum">RSI {n(brief.momentum.rsi)} · MACD hist {brief.momentum.macdPct == null ? "—" : Math.abs(brief.momentum.macdPct) < 0.005 ? "≈ 0% giá" : `${vnPct(brief.momentum.macdPct, 2)} giá`} · ADX {n(brief.momentum.adx)} ({brief.momentum.adxVi}) · ATR {n(brief.momentum.atrPct)}%</div>
         <div className="tb-actions"><button type="button" className="tb-btn" onClick={() => p.onOpen("flow")}>Mở Dòng tiền</button><button type="button" className="tb-btn" onClick={() => p.onOpen("indicators")}>Mở chỉ báo</button></div>
       </section>
       <details className="tb-sec tb-fold" data-testid="tb-sec-pattern">
         <summary>
           <span className="tb-h">Mô hình giá <span className="tb-muted">· ngoài tầng 1, chưa đo</span></span>
-          <span className="tb-sub">{!brief.pattern.loaded ? "Smart Note chưa tải" : top ? `${top.pinned ? "Đã ghim: " : ""}${top.title} (${top.timeframe})${top.shape != null ? ` · độ khớp hình ${top.shape}/100` : ""}` : "không có mô hình"}</span>
+          <span className="tb-sub" data-testid="tb-pattern-head">{!brief.pattern.loaded ? "Smart Note chưa tải" : top ? `${top.pinned ? "Đã ghim: " : ""}${top.title} (${top.timeframe})${top.checks.total ? ` · đạt ${top.checks.ok}/${top.checks.total} tiêu chí sách` : ""}` : brief.pattern.inactiveOnly ? `Không có mô hình còn hiệu lực (${brief.pattern.inactiveOnly} mô hình đã hết hiệu lực / đạt mục tiêu)` : "không có mô hình"}</span>
         </summary>
         {top && (
           <div className="tb-body">
             <div className="tb-sub">{top.source} · {top.status}{top.variants ? ` · ${top.variants} biến thể chồng nhau` : ""}</div>
-            {brief.pattern.alternates.length > 0 && <div className="tb-sub">Khác: {brief.pattern.alternates.map((x) => `${x.title} (${x.timeframe})`).join(" · ")}</div>}
-            <div className="tb-sub">Nhóm bộ lọc độc lập: {brief.pattern.consensus.bull} chiều tăng · {brief.pattern.consensus.bear} chiều giảm{brief.pattern.consensus.mixed ? ` · ${brief.pattern.consensus.mixed} lẫn` : ""}</div>
+            {top.tier > 0 && <div className="tb-sub" data-testid="tb-pinned-inactive">Mô hình đã ghim không còn hiệu lực: mức giá bên dưới không lấy từ mô hình này.</div>}
+            {top.checks.failed.length > 0 && <div className="tb-sub">Chưa đạt: {top.checks.failed.slice(0, 3).join(" · ")}{top.checks.failed.length > 3 ? ` (+${top.checks.failed.length - 3})` : ""}</div>}
+            {brief.pattern.alternates.length > 0 && <div className="tb-sub" data-testid="tb-alternates">Khác: {brief.pattern.alternates.map((x) => `${x.title} (${x.timeframe}, ${x.status})`).join(" · ")}</div>}
+            <div className="tb-sub" data-testid="tb-scan">{brief.pattern.scan.bullOnly}/{brief.pattern.scan.total} bộ lọc chỉ dò mô hình chiều tăng{brief.pattern.scan.fromBullOnly ? ` (${brief.pattern.scan.fromBullOnly} mô hình đang có đến từ các bộ lọc này)` : ""}, nên số mô hình tăng và giảm không so được với nhau.</div>
             <div className="tb-actions">
               <button type="button" className="tb-btn" data-testid="tb-open-card" onClick={() => p.onOpenCard(top.id)}>Xem thẻ</button>
               {topModel && <button type="button" className="tb-btn" data-testid="tb-draw-note" onClick={() => p.onDrawNote(topModel)}>Vẽ</button>}
@@ -179,16 +193,17 @@ export default function InspectorBrief(p: InspectorBriefProps) {
       <details className="tb-sec tb-fold" data-testid="tb-sec-levels">
         <summary>
           <span className="tb-h">Mức giá theo mô hình &amp; OB</span>
-          <span className="tb-sub">{[lv.pivot != null ? `phá vỡ ${vnPrice(lv.pivot)}` : null, lv.invalid != null ? `vô hiệu ${vnPrice(lv.invalid)}` : null, lv.ob ? "OB gần giá" : null].filter(Boolean).join(" · ") || "chưa có mức"}</span>
+          <span className="tb-sub">{[lv.pivot != null ? `phá vỡ ${price(lv.pivot)}` : null, lv.invalid != null ? `vô hiệu ${price(lv.invalid)}` : null, lv.ob ? "OB gần giá" : null].filter(Boolean).join(" · ") || "chưa có mức"}</span>
         </summary>
         <div className="tb-body">
           {(lv.pivot != null || lv.invalid != null || lv.measured != null) && (
             <div className="tb-grid">
-              <div className="tb-box"><span className="tb-muted">Phá vỡ</span><b>{lv.pivot != null ? vnPrice(lv.pivot) : "—"}</b></div>
-              <div className="tb-box"><span className="tb-muted">Vô hiệu</span><b>{lv.invalid != null ? vnPrice(lv.invalid) : "—"}</b></div>
-              <div className="tb-box"><span className="tb-muted">Mức đo (chưa đo)</span><b>{lv.measured != null ? vnPrice(lv.measured) : "—"}</b></div>
+              {([["Phá vỡ", lv.pivot, lv.dist.pivot], ["Vô hiệu", lv.invalid, lv.dist.invalid], ["Mức đo hình học", lv.measured, lv.dist.measured]] as const).map(([label, v, d]) => (
+                <div key={label} className="tb-box"><span className="tb-muted">{label}</span><b>{v != null ? price(v) : "—"}</b>{d != null && <span className="tb-muted" data-testid="tb-dist">{vnPct(d)} so với giá</span>}</div>
+              ))}
             </div>
           )}
+          {lv.measured != null && <div className="tb-sub">Mức đo hình học, chưa kiểm định.{lv.ref != null ? ` Khoảng cách tính từ giá ${price(lv.ref)}.` : ""}</div>}
           {lv.ob ? (
             <div className="tb-row"><span className="tb-sub">{lv.ob.text} · OB chưa có lợi thế đã đo (OBP-r1)</span>
               <button type="button" className="tb-btn" data-testid="tb-draw-ob" onClick={() => { const ob = p.smc.obMap.find((o) => o.bottom === lv.ob!.low && o.top === lv.ob!.high); if (ob) p.onDrawOb(ob); }}>Vẽ OB</button></div>

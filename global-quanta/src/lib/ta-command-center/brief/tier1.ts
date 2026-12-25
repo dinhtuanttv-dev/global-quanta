@@ -26,6 +26,8 @@ export interface Tier1 {
   dStage: Stage4 | null;
   /** Giá đóng nến D đã đóng cuối. */
   close: number | null;
+  /** T-236 (L14): số điều kiện Trend Template đạt (0–7) ở nến cuối — chỉ để mô tả giai đoạn 1, không đổi luật. */
+  templateScore: number | null;
   groups: GroupVerdict[];
   up: number; down: number; neutral: number; coverage: number;
   /** Dòng phụ khung Ngày (Dow D / W / tháng). */
@@ -37,8 +39,12 @@ export interface Tier1 {
 export const MIN_BARS = 60;
 const STAGE_VI: Record<Stage4, string> = { S1: "giai đoạn 1 (Weinstein · nền)", S2: "giai đoạn 2 (Weinstein · tăng)", S3: "giai đoạn 3 (Weinstein · đỉnh)", S4: "giai đoạn 4 (Weinstein · giảm)", NA: "chưa đủ nến" };
 const KIND_VI: Record<string, string> = { accumulation: "tích luỹ", "re-accumulation": "tái tích luỹ", distribution: "phân phối", "re-distribution": "tái phân phối", undetermined: "chưa rõ" };
-/** Chỉ UP / DOWN (đỉnh–đáy cùng chiều) có mũi tên; suy yếu / đã gãy / đi ngang là ● để không tô hướng cho trạng thái chuyển tiếp. */
-export const DOW_ARROW = (s: DowState | undefined) => (!s ? "—" : s === "UP" ? "▲" : s === "DOWN" ? "▼" : "●");
+/**
+ * Chỉ UP / DOWN (đỉnh–đáy cùng chiều) có mũi tên. T-236 (L19): trạng thái chuyển tiếp ghi chữ ngắn thay vì ● chung
+ * (trước đây "tăng suy yếu", "đã gãy", "đi ngang" đều là ●). Không tô hướng cho trạng thái chuyển tiếp.
+ */
+const DOW_SHORT: Record<DowState, string> = { UP: "▲", DOWN: "▼", UP_WEAK: "tăng yếu", BROKEN_UP: "tăng đã gãy", DOWN_WEAK: "giảm yếu", BROKEN_DOWN: "giảm đã gãy", RANGE: "đi ngang" };
+export const DOW_ARROW = (s: DowState | undefined) => (!s ? "—" : DOW_SHORT[s] ?? "—");
 
 export const stageDir = (s: Stage4): Dir => (s === "S2" ? "up" : s === "S4" ? "down" : s === "NA" ? "none" : "neutral");
 export function wyDir(scr: WyScreen | null): Dir {
@@ -64,12 +70,14 @@ export function computeTier1(closed: readonly Bar[], wy?: WyScreen | null): Tier
   const asOf = closed.length ? closed[closed.length - 1].date.slice(0, 10) : null;
   const empty = (name: string, id: GroupId): GroupVerdict => ({ id, name, dir: "none", text: "chưa đủ nến", age: null });
   if (closed.length < MIN_BARS) {
-    return { asOf, bars: closed.length, dStage: null, close: closed.length ? closed[closed.length - 1].close : null, groups: [empty("Cấu trúc", "structure"), empty("Pha Wyckoff", "wyckoff"), empty("Giá–KL", "pricevol")], up: 0, down: 0, neutral: 0, coverage: 0, dowLine: null, wyWeekLine: null };
+    return { asOf, bars: closed.length, dStage: null, close: closed.length ? closed[closed.length - 1].close : null, templateScore: null, groups: [empty("Cấu trúc", "structure"), empty("Pha Wyckoff", "wyckoff"), empty("Giá–KL", "pricevol")], up: 0, down: 0, neutral: 0, coverage: 0, dowLine: null, wyWeekLine: null };
   }
   const bars = closed as Bar[];
   const a = analyze3(bars), t = bars.length - 1, ctx = context3At(a, t);
   const st = ctx.D.stage;
-  const structure: GroupVerdict = { id: "structure", name: "Cấu trúc", dir: stageDir(st), text: STAGE_VI[st], age: st === "NA" ? null : ageText(ctx.D.stageAge) };
+  // T-236 (L14): giai đoạn 1 là "phần còn lại" (chưa vào 2/3/4) — ghi rõ, kèm số điều kiện Trend Template đã đạt.
+  const stText = st === "S1" ? `${STAGE_VI.S1} · chưa vào giai đoạn 2/3/4 (Trend Template ${ctx.D.templateScore}/7)` : STAGE_VI[st];
+  const structure: GroupVerdict = { id: "structure", name: "Cấu trúc", dir: stageDir(st), text: stText, age: st === "NA" ? null : ageText(ctx.D.stageAge) };
 
   const scr = wy === undefined ? wyckoffProScreen(bars) : wy;
   const f = scr?.D ?? null;
@@ -90,15 +98,30 @@ export function computeTier1(closed: readonly Bar[], wy?: WyScreen | null): Tier
   const pricevol: GroupVerdict = { id: "pricevol", name: "Giá–KL", dir: pv === null ? "none" : pv > 0 ? "up" : pv < 0 ? "down" : "neutral", text: pv === null ? "chưa đủ nến" : `${side} · ${volTxt}`, age: pv === null ? null : ageText(run) };
 
   const groups = [structure, wyckoff, pricevol];
-  const mOk = a.M.r.bars.length >= MIN_BARS;
-  const dowLine = `Dow D ${DOW_ARROW(ctx.D.dow)} · W ${ctx.W.date ? DOW_ARROW(ctx.W.dow) : "—"} · tháng: ${mOk && ctx.M.date ? DOW_ARROW(ctx.M.dow) : "chưa đủ lịch sử"}`;
+  // T-236 (L13): chuỗi cục bộ 750 nến D chỉ có ~37 nến tháng (< 60) → không ghi khung tháng ở đây; khung tháng chỉ hiện từ Gateway.
+  const dowLine = `Dow D ${DOW_ARROW(ctx.D.dow)} · W ${ctx.W.date ? DOW_ARROW(ctx.W.dow) : "—"}`;
   const wyWeekLine = scr && scr.W ? `Tuần (chưa đo): ${scr.dw === "opposite" ? "ngược chiều ngày" : scr.dw === "same" ? "cùng chiều ngày" : KIND_VI[scr.W.kind] ?? scr.W.kind}` : null;
   return {
-    asOf, bars: bars.length, dStage: st, close: bars[t].close, groups,
+    asOf, bars: bars.length, dStage: st, close: bars[t].close, templateScore: ctx.D.templateScore, groups,
     up: groups.filter((g) => g.dir === "up").length, down: groups.filter((g) => g.dir === "down").length,
     neutral: groups.filter((g) => g.dir === "neutral").length, coverage: groups.filter((g) => g.dir !== "none").length,
     dowLine, wyWeekLine,
   };
+}
+
+const ARROW_OF: Record<Dir, string> = { up: "▲", down: "▼", neutral: "●", none: "—" };
+/** T-236 (L7): khi có cả nhóm hướng lên lẫn hướng xuống, nêu cặp lệch (đặc tả README §4). Không nhãn tổng; null khi không lệch. */
+export function divergenceLine(t: Tier1): string | null {
+  const up = t.groups.filter((g) => g.dir === "up"), down = t.groups.filter((g) => g.dir === "down");
+  if (!up.length || !down.length) return null;
+  const list = (gs: GroupVerdict[]) => gs.map((g) => `${g.name} ${ARROW_OF[g.dir]}`).join(", ");
+  return `Lệch: ${list(up)} ngược ${list(down)}`;
+}
+
+/** T-236 (L21): độ phủ chỉ hiện khi thiếu nhóm, và nêu tên nhóm thiếu. */
+export function coverageNote(t: Tier1): string | null {
+  const miss = t.groups.filter((g) => g.dir === "none").map((g) => g.name);
+  return miss.length && miss.length < t.groups.length ? `thiếu dữ liệu: ${miss.join(", ")}` : null;
 }
 
 /** Dòng đếm hướng (không nhãn tổng, không điểm). */

@@ -96,7 +96,7 @@ const model = (o: Partial<NoteModel>): NoteModel => ({
 const doc = (models: NoteModel[], dataAsOf = "2026-12-24"): PatternNotesDoc => ({ symbol: "VRE", engine: "x", dataAsOf, priceBasis: null, hits: [], models, bars: { daily: [], weekly: [] }, disclaimer: "" });
 const base = (o: Partial<BriefInput> = {}): BriefInput => ({
   ticker: "VRE", timeframe: "D", tier1: computeTier1(series(700)), forming: false, notes: null, pinnedId: null, snV3: false,
-  obMap: [], displayBars: series(700), lastVsa: null, rsi: 55, macdHist: 0.4, adx: 22, adxVi: "trung bình", volRatio: 1.2, atrPct: 2.1,
+  obMap: [], displayBars: series(700), vsa: [], rsi: 55, macdHist: 0.4, adx: 22, volRatio: 1.2, atrPct: 2.1,
   eliteGroup: null, priceAdjusted: true, eventsSkipped: 0, ...o,
 });
 
@@ -175,7 +175,7 @@ describe("T-235 câu chữ", () => {
   });
   it("mọi chuỗi bản tin sinh ra không dính cụm cấm", () => {
     const ob = { date: "2026-11-01", confirmedDate: "2026-11-03", type: "bearish", top: 1e9, bottom: 9e8, mitigated: false, mitigatedAt: null, status: "active", kind: "BOS", endDate: null, broken: false };
-    const b = composeBrief(base({ snV3: true, notes: doc([model({ id: "a" }), model({ id: "c", template: "CUP", window: { from: "2025-01-01", to: "2025-06-01" } })]), forming: true, timeframe: "W", lastVsa: { type: "No Supply", ago: 4 }, eliteGroup: "Hàng chờ (danh sách theo dõi)", obMap: [ob as never] }));
+    const b = composeBrief(base({ snV3: true, notes: doc([model({ id: "a" }), model({ id: "c", template: "CUP", window: { from: "2025-01-01", to: "2025-06-01" } })]), forming: true, timeframe: "W", vsa: [{ type: "No Supply", dir: "bullish", ago: 4 }], eliteGroup: "Hàng chờ (danh sách theo dõi)", obMap: [ob as never] }));
     const texts = briefTexts(b);
     expect(b.levels.ob).not.toBeNull();
     expect(texts.length).toBeGreaterThan(12);
