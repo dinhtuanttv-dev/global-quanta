@@ -412,11 +412,16 @@ router.get("/chart-vision/:symbol", handle(async (req, res) => {
 const seriesOnce = (rt, symbol, tm = null) => onceSeries(() => createScreenerSeries({ store: rt.store, corporateActions: rt.corporateActions }).prepare([symbol]), symbol, tm);
 async function patternNotesFor(rt, symbol, getSeries = seriesOnce(rt, symbol)) {
   const ids = noteDocIds(rt.features);
-  const docs = await rt.service.cache.wrap(`pattern-notes:docs:${ids.length}`, 5 * 60_000, async () => {
+  // T-237 F2 (X6): đủ nguồn -> đệm 5 phút; có nguồn đọc ra rỗng -> chỉ đệm 30 giây để lần sau đọc lại sớm (trước: giữ rỗng 5 phút).
+  const docsKey = `pattern-notes:docs:${ids.length}`;
+  let fresh = false;
+  const docs = await rt.service.cache.wrap(docsKey, 5 * 60_000, async () => {
+    fresh = true;
     const out = {};
     for (const id of ids) out[id] = (await rt.store.getKv(strategyKvKey(id)))?.value ?? null;
     return out;
   });
+  if (fresh && Object.values(docs).some((d) => d == null)) rt.service.cache.set(docsKey, docs, 30_000);
   const detail = await rt.service.cache.wrap(`patterns-detail:${symbol}`, 10 * 60_000, async () => runCpu("patternDetail", [symbol, await getSeries()]));
   return buildPatternNotes(symbol, { detail, docs });
 }
