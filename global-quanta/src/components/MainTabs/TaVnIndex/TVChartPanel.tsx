@@ -24,7 +24,7 @@ import ChartLegend, { type LegendKey } from "./workspace/ChartLegend";
 import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
 import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
-  Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen } from "lucide-react";
+  Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
 import BarCountdown from "./workspace/BarCountdown";
 import InspectorOverview from "./workspace/InspectorOverview";
 import SessionKpiStrip, { SessionKpiButton } from "./workspace/SessionKpiStrip";
@@ -52,6 +52,8 @@ import SmartNotePanel from "./SmartNotePanel";
 import PatternNotesBlock, { type NoteFocus } from "./smartnote/PatternNotesBlock";
 import { noteSceneItems, notePrimitives } from "../../../lib/ta-command-center/patternNotes/noteScene";
 import { usePatternNotes, type NoteModel } from "../../../hooks/usePatternNotes";
+import { useNotePins } from "../../../hooks/useNotePins";
+import { decidePin } from "../../../lib/ta-command-center/patternNotes/notePins";
 import BacktestPanel from "./BacktestPanel";
 import { SMCPanel, VSAPanel, WyckoffPanel } from "./MethodPanels";
 import WyckoffPanelV2 from "./WyckoffPanelV2";
@@ -262,6 +264,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
   const { psv2Ew, snV3 } = useMarketFeatures();
+  const { snPin } = useMarketFeatures(); // SN-PIN: ghim mô hình Smart Note lên chart theo tài khoản — tắt: không nút ghim, không tự vẽ (như main)
+  const notePins = useNotePins(snPin === true);
   const [waveLabels, setWaveLabelsState] = useState<boolean>(() => { try { return window.localStorage.getItem("gq.ta.patternWaves") !== "0"; } catch { return true; } });
   const setWaveLabels = (v: boolean) => { setWaveLabelsState(v); try { window.localStorage.setItem("gq.ta.patternWaves", v ? "1" : "0"); } catch { /* riêng tư */ } };
 
@@ -1093,7 +1097,26 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const insights = useMemo(() => insightsOf(smartDetail.data), [smartDetail.data]);
   // SN4: mô hình Pattern Scanner -> vẽ đủ lớp như "Mô phỏng trên giá thật" ở Bộ lọc (PatternFull);
   // CH3: CAN SLIM cốc tay cầm v2 -> đủ lớp như CupHandleSketch của Bộ lọc; nguồn khác giữ NoteModel.
-  const notesDaily = usePatternNotes(ticker).data?.bars.daily ?? null;
+  const notesDoc = usePatternNotes(ticker).data;
+  const notesDaily = notesDoc?.bars.daily ?? null;
+  // SN-PIN: mở mã có ghim -> /pattern-notes tải xong thì tự vẽ (đúng khung) hoặc chip chuyển khung; lần quét mới không còn mô hình -> bỏ ghim + báo.
+  // Mỗi (mã, ghim, khung) xử lý một lần: người dùng bấm "tắt" thì không vẽ lại tới lần mở sau.
+  const notePin = notePins.pinFor(ticker);
+  const pinDecision = useMemo(() => decidePin(notePin, notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null, timeframe), [notePin, notesDoc, ticker, timeframe]);
+  const pinHandled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!notePin || !pinDecision || pinDecision.kind === "wait" || pinDecision.kind === "other-tf") return;
+    const key = `${ticker}|${notePin.id}|${timeframe}`;
+    if (pinHandled.current === key) return;
+    pinHandled.current = key;
+    if (pinDecision.kind === "gone") {
+      notePins.unpin(ticker);
+      toasts.push(`Mô hình đã ghim "${notePin.title}" không còn trong lần quét mới của ${ticker} — đã bỏ ghim.`);
+      return;
+    }
+    if (pringInsightV2 === true && pinDecision.model.source === "patterns") setInsightView({ mode: "off" });
+    setNoteDrawn(pinDecision.model);
+  }, [pinDecision, notePin, ticker, timeframe]); // eslint-disable-line react-hooks/exhaustive-deps
   // SN5-B: mô hình SEPA -> vẽ đủ lớp như SepaSketch của Bộ lọc, từ CÙNG hình học (sepaGeometry) trên dòng SEPA gốc;
   // chỉ tải tài liệu SEPA khi đang vẽ một mô hình SEPA (dùng chung bộ đệm với bảng SEPA).
   const sepaDoc = useSepa(noteDrawn?.source === "sepa").data;
@@ -1840,6 +1863,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     else if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
     toasts.push(`Đang vẽ ${m.title} (${m.sourceLabel}) — bấm "Tắt trên chart" hoặc chip trên chart để tắt.`);
   };
+  const onPinNote = (m: NoteModel | null) => {
+    const prev = notePins.pinFor(ticker);
+    if (!m) { notePins.unpin(ticker); toasts.push(`Đã bỏ ghim ${prev?.title ?? "mô hình"} khỏi chart ${ticker}.`); return; }
+    notePins.pin(ticker, m);
+    pinHandled.current = `${ticker}|${m.id}|${m.timeframe}`;
+    if (noteDrawn?.id !== m.id) onDrawNote(m);
+    toasts.push(`📌 Đã ghim ${m.title} (${m.timeframe === "W" ? "tuần" : "ngày"}) — lần mở ${ticker} sau chart tự vẽ mô hình này${prev && prev.id !== m.id ? `, thay cho ${prev.title}` : ""}. Lưu theo tài khoản.`);
+  };
   const onSaveNote = (m: NoteModel) => {
     const made = controllerRef.current?.drawing.addPrimitives(notePrimitives(m, currentBars[currentBars.length - 1]?.date ?? m.window.to)) ?? [];
     toasts.push(made.length ? `Đã lưu ${m.title} thành ${made.length} hình vẽ — Ctrl+Z để hoàn tác.` : "Không lưu được mô hình này.", made.length ? { label: "Hoàn tác", run: () => controllerRef.current?.drawing.undo() } : undefined);
@@ -1931,6 +1962,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     timeframe={timeframe} view={insightView} onViewChange={setInsightView} cluster={snV3 === true}
     sceneInfo={pringInsightScene ? { drawn: pringInsightScene.drawn, dropped: pringInsightScene.dropped, clipped: pringInsightScene.clipped } : null} />;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={hideScanner ? null : noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} cluster={snV3 === true} shape={snV3 === true}
+    {...(snPin === true ? { pinnedId: notePin?.id ?? null, onPin: onPinNote } : {})}
     headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
     extraFor={(m) => {
       if (m.ihs) return <IhsAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addIhsAlert(m, ms, c)} />;
@@ -2254,6 +2286,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <div className="ws-chips">
             {noteDrawn && !hideScanner && (
               <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-drawn-chip">
+                {snPin === true && notePin?.id === noteDrawn.id && <Pin className="w-3 h-3" aria-label="Đã ghim" data-testid="note-drawn-pinned" />}
                 Mô hình: {noteDrawn.sourceLabel} · {noteDrawn.title}
                 {psv2Ew === true && noteDrawn.source === "patterns" && (
                   <button type="button" className="underline" data-testid="pattern-waves-toggle" aria-pressed={waveLabels} disabled={ewLayerOn}
@@ -2261,6 +2294,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                     onClick={() => setWaveLabels(!waveLabels)}>{waveLabels && !ewLayerOn ? "Nhãn: Sóng" : "Nhãn: Đỉnh/Đáy"}</button>
                 )}
                 <button type="button" className="underline" onClick={() => setNoteDrawn(null)} aria-label="Tắt mô hình trên chart">tắt</button>
+              </span>
+            )}
+            {snPin === true && pinDecision?.kind === "other-tf" && !(noteDrawn && noteDrawn.id === pinDecision.model.id) && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px] inline-flex items-center gap-1" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text)" }} data-testid="note-pin-chip">
+                <Pin className="w-3 h-3" aria-hidden />Đã ghim: {pinDecision.model.title} · khung {pinDecision.model.timeframe === "W" ? "tuần" : "ngày"}
+                <button type="button" className="underline" onClick={() => onDrawNote(pinDecision.model)} data-testid="note-pin-open">xem</button>
               </span>
             )}
             {pringLabelChip && (

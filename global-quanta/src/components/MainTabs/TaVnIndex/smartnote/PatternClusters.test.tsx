@@ -74,6 +74,34 @@ describe("Thẻ bộ lọc — gom mô hình chồng nhau", () => {
   });
 });
 
+describe("SN-PIN — nút ghim trên thẻ mô hình", () => {
+  beforeEach(() => { S.models = [note("A"), note("W1", { template: "RISING_WEDGE", title: "Nêm tăng", window: { from: "2026-06-01", to: "2026-08-01" } })]; });
+
+  it("không truyền onPin (cờ tắt): không có nút ghim, không có nhãn Đã ghim", async () => {
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} />);
+    expect(q(el, "note-pin")).toBeNull();
+    expect(q(el, "note-pinned-badge")).toBeNull();
+  });
+
+  it("ghim thẻ đang mở -> onPin(mô hình); thẻ đã ghim có nhãn + nút Bỏ ghim -> onPin(null)", async () => {
+    const got: (string | null)[] = [];
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} pinnedId={null} onPin={(m) => got.push(m ? m.id : null)} />);
+    const btn = q(el, "note-pin")!;
+    expect(btn.textContent).toContain("Ghim lên chart");
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => { btn.click(); });
+    expect(got).toEqual(["A"]);
+    const el2 = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} pinnedId="A" onPin={(m) => got.push(m ? m.id : null)} />);
+    expect(el2.querySelectorAll('[data-testid="note-pinned-badge"]').length).toBe(1);
+    expect(el2.querySelector('[data-note-id="A"] [data-testid="note-pinned-badge"]')).not.toBeNull();
+    const b2 = q(el2, "note-pin")!;
+    expect(b2.textContent).toContain("Bỏ ghim");
+    expect(b2.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => { b2.click(); });
+    expect(got).toEqual(["A", null]);
+  });
+});
+
 describe("Độ chuẩn hình (R3) — sắp xếp + thẻ đầu", () => {
   const lv = [{ label: "Phá vỡ", kind: "pivot", price: 100 }, { label: "Mục tiêu 1", kind: "target", price: 120 }, { label: "Dừng lỗ", kind: "stop", price: 90 }] as NoteModel["levels"];
   const good = [{ label: "a", ok: true }, { label: "b", ok: true }, { label: "c", ok: true }, { label: "d", ok: false }];

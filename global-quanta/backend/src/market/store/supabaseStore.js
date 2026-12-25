@@ -27,6 +27,7 @@ export const PRIMARY_KEYS = {
   market_elliott_v4_ledger: ["id"], // EW6: sổ kịch bản ew-v4 (local-only)
   market_user_workspace: ["user_id"], // Super Chart SC1: bố cục tab TA theo tài khoản (local-only)
   market_user_screener: ["user_id"], // BL4: bộ lọc cổ tức đã lưu + cột theo tài khoản (local-only)
+  market_user_note_pins: ["user_id"], // SN-PIN: mô hình Smart Note đã ghim theo tài khoản (local-only)
   market_flow_daily: ["symbol", "trading_date"],
   market_volume_profile_daily: ["symbol", "trading_date"],
   market_regime_daily: ["trading_date"],

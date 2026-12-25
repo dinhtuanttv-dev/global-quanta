@@ -10,6 +10,7 @@ import { attachFlowToStream } from "../market/watchlists/watchlistFlow.js";
 import { getUserChartState, normalizeChartSymbol, saveUserChartState } from "../market/watchlists/userChartState.js";
 import { getUserWorkspace, saveUserWorkspace } from "../market/watchlists/userWorkspace.js";
 import { getUserScreenerPrefs, saveUserScreenerPrefs } from "../market/watchlists/userScreenerPrefs.js";
+import { getUserNotePins, saveUserNotePins } from "../market/watchlists/userNotePins.js";
 import { deleteUserElliottCounts, getUserElliottCounts, normalizeCountKey, saveUserElliottCounts } from "../market/watchlists/userElliottCounts.js";
 import { getUserElliottMap, normalizeMapSymbol, saveUserElliottMap } from "../market/watchlists/userElliottMap.js";
 import { BANDS_V1, BANDS_V1_HASH } from "../market/vendor/quantCore.mjs";
@@ -1090,6 +1091,23 @@ router.put("/screener-prefs", handle(async (req, res) => {
   const userId = await verifyUser(req.headers.authorization);
   res.set("Cache-Control", "no-store");
   res.json(await saveUserScreenerPrefs(getMarketRuntime().store, userId, req.body ?? {}));
+}));
+
+// SN-PIN (FEATURE_SN_PIN): mô hình Smart Note đã ghim lên chart theo tài khoản — GET / PUT /note-pins { pins, baseUpdatedAt }. Cờ tắt -> 404.
+router.get("/note-pins", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "snPin")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  res.json(await getUserNotePins(rt.store, userId));
+}));
+
+router.put("/note-pins", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "snPin")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  res.json(await saveUserNotePins(rt.store, userId, req.body ?? {}));
 }));
 
 // DW8: cách đếm Elliott chỉnh tay theo tài khoản + mã + khung (lịch sử phiên bản):

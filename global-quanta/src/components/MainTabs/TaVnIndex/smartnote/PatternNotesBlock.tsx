@@ -2,7 +2,7 @@
 // "Mô hình mẫu" (sơ đồ chuẩn) + "Trên mã" (số liệu thật), tỷ lệ so chuẩn, điều kiện, mức giá; nút "Vẽ lên chart" (bấm lại để tắt —
 // Q2: không tự vẽ) và "Lưu thành hình vẽ". Chọn mã từ một bộ lọc -> `focus` mở sẵn nhóm của bộ lọc đó.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Info, Save, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Info, Pin, PinOff, Save, X } from "lucide-react";
 import { explainPatternModels, usePatternNotes, type ExplainResult, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
 import { orientTemplate, templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
 import { ewTemplate, noteWaves } from "../../../../lib/ta-command-center/patternNotes/noteWaves";
@@ -35,6 +35,9 @@ interface Props {
   cluster?: boolean;
   /** T-233 R3 (FEATURE_SN_V3): sắp theo Độ chuẩn hình + thẻ "Mô hình chuẩn hình nhất" ở đầu (thay rankOf). Tắt: y như main. */
   shape?: boolean;
+  /** SN-PIN (FEATURE_SN_PIN): id mô hình đang ghim của mã này + bật / tắt ghim (null = bỏ ghim). Không truyền: thẻ y như main. */
+  pinnedId?: string | null;
+  onPin?: (m: NoteModel | null) => void;
 }
 
 /** Khoá gom cụm của một thẻ: loại mẫu, khung, hướng, cửa sổ thời gian. */
@@ -44,13 +47,16 @@ const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", 
 const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 
-function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false, variant = false }: {
+function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false, variant = false, pinned, onPin }: {
   m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
   header?: ReactNode; extra?: ReactNode; onHover?: (m: NoteModel | null) => void;
   /** T-231 S3 (FEATURE_PSV2_EW): đếm sóng Elliott + mẫu đúng chiều. Tắt: thẻ y như main. */
   ew?: boolean;
   /** T-233 R2: thẻ biến thể trong một cụm chồng nhau. */
   variant?: boolean;
+  /** SN-PIN: undefined = không có tính năng ghim (như main). */
+  pinned?: boolean;
+  onPin?: () => void;
 }) {
   const t0 = templateFor(m.template);
   const nw = useMemo(() => (ew && open ? noteWaves(m) : null), [ew, open, m]);
@@ -70,6 +76,7 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold text-slate-100 truncate">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"}</span></span>
           <span className="block text-[11px] text-slate-400 truncate">{SOURCE_SHORT[m.source]} · {m.statusLabel}</span>
+          {pinned && <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-100" data-testid="note-pinned-badge"><Pin className="w-3 h-3" aria-hidden />Đã ghim lên chart</span>}
           {m.stale && m.asOf && (
             <span className="block text-[11px] text-amber-300 truncate" data-testid="note-stale" title="Kết quả bộ lọc quét trước phiên dữ liệu đang hiện trên chart — hình có thể chưa cập nhật phiên mới nhất.">
               Quét ngày {m.asOf.slice(8, 10)}/{m.asOf.slice(5, 7)} · cũ hơn chart
@@ -124,6 +131,12 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
               <Save className="w-3.5 h-3.5" /><span>Lưu thành hình vẽ</span>
             </button>
           </div>
+          {onPin && (
+            <button type="button" className="ws-btn w-full justify-center" aria-pressed={pinned === true} onClick={onPin} data-testid="note-pin"
+              title={pinned ? "Bỏ ghim: lần mở chart sau không tự vẽ mô hình này nữa" : "Ghim: mỗi lần mở mã này, chart tự vẽ mô hình (theo tài khoản; mỗi mã một mô hình)"}>
+              {pinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}<span>{pinned ? "Bỏ ghim khỏi chart" : "Ghim lên chart"}</span>
+            </button>
+          )}
         </div>
       )}
     </li>
@@ -189,7 +202,7 @@ function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpe
   );
 }
 
-export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover, cluster = false, shape = false }: Props) {
+export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover, cluster = false, shape = false, pinnedId, onPin }: Props) {
   const { data, error, isLoading } = usePatternNotes(ticker);
   const { psv2Ew } = useMarketFeatures();
   const [source, setSource] = useState<NoteSource | "all">("all");
@@ -215,7 +228,8 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
   const card = (m: NoteModel, variant = false) => (
     <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data!.bars.weekly : data!.bars.daily} open={shownOpen === m.id}
       onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
-      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} />}{headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant} />
+      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} />}{headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant}
+      pinned={onPin ? pinnedId === m.id : undefined} onPin={onPin ? () => onPin(pinnedId === m.id ? null : m) : undefined} />
   );
 
   return (
