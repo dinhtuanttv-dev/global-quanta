@@ -70,3 +70,29 @@ Tầng 1: Thuận tăng (≥ 2 nhóm tăng, 0 giảm) / Thuận giảm / Lệch 
 | PR 5 | E2E desktop/mobile, đo thời gian render, dọn | — |
 
 Chạy lại phép đo: `node docs/ta-brief-t235/bt/measure.mjs <thư mục ra>` (cần ảnh chụp `C:/Users/HP/ihs-r1-data/snap-2026-12-15-v2`; `ROOT` trong script trỏ worktree `C:/Users/HP/gq-quant-rb/global-quanta`).
+
+## 7. Tinh chỉnh sau phản biện Antigravity (25/12, [../reviews/T-235-agy-critique.md](../reviews/T-235-agy-critique.md))
+
+Claude đã kiểm lại từng điểm trong mã. Các điểm dưới đây **thay** cho mục 5–6 và cho `01_DAC_TA.md` khi hai nơi khác nhau.
+
+| # | Tinh chỉnh | Quyết định | Kiểm |
+|---|---|---|---|
+| 1 | Bỏ chữ "Thuận tăng / Thuận giảm". Tầng 1 chỉ đếm hướng: "Nến D đến dd/mm: 2/3 nhóm hướng lên · 0 xuống · 1 trung tính", kèm dòng phụ "chưa có lợi thế T+20 đã kiểm định" | Nhận | Trung vị T+20 âm ở mọi nhãn (bt/ket-qua.md) |
+| 2 | Tầng 1 chỉ gồm 3 nhóm đã đo (`n/3`). Nhóm Mô hình tách thành khối riêng, ghi "chưa đo, không tính vào tầng 1" | Nhận | Phép đo không có nhóm Mô hình |
+| 3 | Tầng 1 tính trên **nến D đã đóng gần nhất** (bỏ nến đang hình thành hoặc nến trực tiếp). Có giá trong phiên thì hiện chip "Đang trong phiên" | Nhận | Khớp với phép đo. Memo khoá theo ngày đóng cuối, nên chỉ tính lại 1 lần/phiên |
+| 4 | Wyckoff Pro tính trên prop `bars` (luôn là D) ngay trong InspectorBrief, dùng lại `wyScreen` khi khung đang là D. Ghi "Tầng 1 cố định khung D" khi chart đang xem W/1H | Nhận | `wyScreen` null khi khác D (TVChartPanel.tsx:1029) |
+| 5 | Mỗi nhóm hiện tuổi trạng thái ("giữ N phiên", "mới đổi"). Không thêm vùng đệm hay hysteresis tự chế | Nhận | Nhóm Giá–KL đổi 20,5%. Không chỉnh tham số |
+| 6 | Còn **4 khối + 1 dòng cảnh báo gộp + chân trang**, thứ tự: (1) Cấu trúc & Giai đoạn; (2) Giá–KL & Động lượng; (3) Mô hình giá (nút AI `/explain` ở cuối khối); (4) Mức giá & Setup (plan + OB 1 dòng). Ba loại cảnh báo "lệch / thiếu / cũ" gộp thành 1 dòng mở được | Nhận | Bảng rộng mặc định 320 px, có chế độ drawer |
+| 7 | Bỏ Spark khỏi phần dính đầu bảng. Mobile không dùng `sticky` | Nhận | `briefCloses` lệch khung (TVChartPanel.tsx:1684) |
+| 8 | Bỏ engine Price Action khỏi PR 1–2, chỉ giữ nút mở dock | Nhận | Tránh tốn CPU cho 2 luật PA đã không đạt |
+| 9 | Elite HL: chỉ 1 chip khi **mã đang xem** có trong danh mục, hàng chờ hoặc chờ nền | Nhận | Thanh tab con đã có dải Elite HL |
+| 10 | Regex cấm theo **cụm từ**, mở rộng từ `BANNED_RE` (`patternExplain.js:18`) thêm `tin cậy`, `% thắng`; có test không chặn nhầm "quá bán", "quá mua", "lực bán" | Nhận | `/mua\|bán/` sẽ chặn nhầm thuật ngữ RSI |
+| 11 | PR 1 chỉ đăng ký `FEATURE_TA_BRIEF`. `FEATURE_TA_BRIEF_AUTOLOAD` để sang PR 3 | Nhận | |
+| 12 | Khi `snV3` tắt: mô hình đầu bảng là mô hình còn hiệu lực đầu tiên **theo thứ tự Gateway**, khớp với tab Smart Note. Chỉ dùng `rankByShape` khi `snV3` bật | Nhận | PatternNotesBlock chỉ sắp lại khi `snV3` bật |
+| 13 | Chốt luật vòng đời: khối Mô hình dùng `lifeTier`; phần đồng thuận trong khối dùng đúng luật `consensus.js`. Fixture đối chiếu đủ TARGET/FAIL/INVALID/EXPIRED/BROKEN/BUST/STOPPED | Nhận | Hai luật khác nhau thật (`shapeScore.ts:31` và `consensus.js:14`) |
+| 14 | Giá chưa điều chỉnh quyền hoặc `eventsSkipped > 0`: thêm vào dòng cảnh báo gộp | Một phần | Thanh đầu đã cảnh báo (TVChartPanel.tsx:1777-1784). Bản tin chỉ cần 1 chip ngắn, không lặp nguyên văn |
+| 15 | So sánh nguồn Gateway với nguồn cục bộ ("Gateway: GĐ 3 (cục bộ: GĐ 2)") | Để PR 3 | Nhịp 1 chưa nạp Gateway |
+| 16 | Tên trường volume/research đã có sẵn (`asOf`, `trend.cmf20`, `foreign.net5Val`, `today.rvol20`) | Nhận (PR 3) | `useVolumeAnalysis.ts` |
+| 17 | **Lỗi sẵn có:** `useMarketFeatures()` và `useEffect` gọi sau `return` sớm (TVChartPanel.tsx:1676, 1688). Khi số nến đổi giữa 0 và >0, số hook gọi sẽ thay đổi | PR 2 đưa 2 hook này lên trước `:1669`, không đổi hành vi | Claude kiểm thấy |
+
+Phạm vi PR 1–2 sau khi tinh chỉnh: lõi `composeBrief` (3 nhóm đã đo + khối Mô hình + Mức giá), giao diện 4 khối sau `FEATURE_TA_BRIEF`, nút AI `/explain`. Không làm trong PR 1–2: Price Action, nạp lười, cờ con, so sánh Gateway với cục bộ.
