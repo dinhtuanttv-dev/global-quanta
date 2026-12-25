@@ -49,6 +49,7 @@ import { EV_INDEX_KV, EV_PREFIX, OUT_INDEX_KV, OUT_PREFIX, verifyChain } from ".
 import { SEQ } from "../market/strategies/pring/eprocess.js";
 import { loadLedgerIndex } from "../market/ledgerIndex.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
+import { createExplainState, explainModels } from "../market/strategies/patternExplain.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
 import { SECTOR_RRG_ENGINE, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "../market/sectors/sectorRotation.js";
@@ -515,6 +516,26 @@ router.post("/pattern-notes/:symbol/narrate", handle(async (req, res) => {
   } catch (e) {
     res.status(502).json({ error: `AI chưa trả lời được (${String(e.message).slice(0, 120)}).` });
   }
+}));
+
+// T-233 R4 (FEATURE_SN_V3): AI diễn giải ≤ 3 mô hình đứng đầu Smart Note. Trình duyệt chỉ gửi id; Gateway dựng dữ kiện,
+// kiểm số + cụm cấm, LRU theo mã:ngày dữ liệu:băm, trần lượt / ngày. Cờ tắt -> 404 như chưa có route.
+const explainState = createExplainState();
+router.post("/pattern-notes/:symbol/explain", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "snV3")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  const symbol = String(req.params.symbol || "").toUpperCase();
+  if (!/^[A-Z0-9]{2,10}$/.test(symbol)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
+  if (!process.env.GEMINI_API_KEY) { res.status(503).json({ error: "Chưa cấu hình AI trên Gateway." }); return; }
+  const notes = await patternNotesFor(rt, symbol);
+  const call = (prompt) => callGeminiJSON({
+    systemPrompt: "Bạn là chuyên gia phân tích kỹ thuật chứng khoán Việt Nam. Chỉ thuật lại số liệu được cung cấp, không bịa số, không nói xác suất, không khuyến nghị mua / bán.",
+    parts: [{ text: prompt }], timeoutMs: 45_000,
+  });
+  const { status, body } = await explainModels({ state: explainState, symbol, notes, ids: req.body?.ids, userId, call });
+  res.set("Cache-Control", "no-store");
+  res.status(status).json(body);
 }));
 
 // Lọc ngành (L1): xoay vòng ngành ICB (VNDirect cấp 2/3) — RRG tuần JdK so VN-Index, chỉ số ngành tổng hợp. Job buildSectorRotation

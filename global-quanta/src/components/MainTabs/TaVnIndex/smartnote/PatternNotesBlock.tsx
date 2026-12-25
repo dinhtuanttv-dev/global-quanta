@@ -3,7 +3,7 @@
 // Q2: không tự vẽ) và "Lưu thành hình vẽ". Chọn mã từ một bộ lọc -> `focus` mở sẵn nhóm của bộ lọc đó.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, Eye, EyeOff, Info, Save, X } from "lucide-react";
-import { usePatternNotes, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
+import { explainPatternModels, usePatternNotes, type ExplainResult, type NoteModel, type NoteSource } from "../../../../hooks/usePatternNotes";
 import { orientTemplate, templateFor } from "../../../../lib/ta-command-center/patternNotes/templates";
 import { ewTemplate, noteWaves } from "../../../../lib/ta-command-center/patternNotes/noteWaves";
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
@@ -137,7 +137,38 @@ function ShapeChip({ s }: { s: ShapeScore | undefined }) {
 }
 
 /** T-233 R3: thẻ đầu "Mô hình chuẩn hình nhất" — bảng từng thành phần, nhãn kiểm định ngay cạnh. */
-function TopShapeCard({ m, s, onOpen }: { m: NoteModel; s: ShapeScore; onOpen: () => void }) {
+/** T-233 R4: AI diễn giải các mô hình đứng đầu — bấm mới chạy; chỉ gửi id, Gateway dựng dữ kiện + kiểm số. */
+function ShapeAiExplain({ ticker, ids }: { ticker: string; ids: string[] }) {
+  const [res, setRes] = useState<ExplainResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const ask = async () => {
+    setBusy(true); setErr(null);
+    try { setRes(await explainPatternModels(ticker, ids)); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  const dropped = res ? res.dropped.banned + res.dropped.numbers : 0;
+  return (
+    <div className="space-y-1" data-testid="note-ai-explain">
+      {!res && (
+        <button type="button" className="ws-btn w-full justify-center" onClick={ask} disabled={busy} data-testid="note-ai-explain-btn">
+          {busy ? "AI đang diễn giải…" : `AI diễn giải ${ids.length} mô hình đầu`}
+        </button>
+      )}
+      {err && <p className="text-[11px] text-rose-300" data-testid="note-ai-explain-error">{err}</p>}
+      {res && (
+        <div className="space-y-1" data-testid="note-ai-explain-result">
+          <ul className="text-[11px] text-slate-200 space-y-0.5 list-disc pl-4">{res.sentences.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <p className="text-[11px] text-slate-500">
+            {res.label}{res.model ? ` · ${res.model}` : ""}{res.cached ? " · bộ đệm" : ""}
+            {dropped > 0 && <span data-testid="note-ai-explain-dropped"> · đã bỏ {dropped} câu không qua kiểm tra (số không khớp dữ kiện hoặc cụm cấm)</span>}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpen: () => void; ai?: ReactNode }) {
   return (
     <section className="rounded-md p-2 space-y-1" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface-2)" }} aria-label="Mô hình chuẩn hình nhất" data-testid="note-top-shape">
       <div className="flex items-center gap-1.5">
@@ -153,6 +184,7 @@ function TopShapeCard({ m, s, onOpen }: { m: NoteModel; s: ShapeScore; onOpen: (
       </ul>
       <p className="text-[11px] text-slate-500">Độ chuẩn hình đo mức khớp sách và hình học, không phải xác suất thắng; chưa mô hình nào ở đây qua kiểm định đặt trước.</p>
       <button type="button" className="ws-btn w-full justify-center" onClick={onOpen} data-testid="note-top-shape-open">Mở thẻ mô hình</button>
+      {ai}
     </section>
   );
 }
@@ -204,7 +236,7 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
             <TopShapeCard m={models[0]} s={shapeOf.get(models[0].id)!} onOpen={() => {
               setOpenId(models[0].id);
               setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(models[0].id)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 60);
-            }} />
+            }} ai={(() => { const ids = groups.slice(0, 3).map((g) => g.rep.id); return <ShapeAiExplain key={`${ticker}:${ids.join("|")}`} ticker={ticker} ids={ids} />; })()} />
           )}
           <ul className="space-y-1.5">
             {groups.map(({ rep, variants }) => {

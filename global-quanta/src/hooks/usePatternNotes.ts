@@ -44,6 +44,24 @@ export function usePatternNotes(symbol: string | null) {
   return { data: data ?? null, error: error as Error | undefined, isLoading };
 }
 
+export interface ExplainResult {
+  symbol: string; ids: string[]; sentences: string[]; dropped: { banned: number; numbers: number };
+  model: string | null; dataAsOf: string | null; at: string; label: string; cached?: boolean;
+}
+/** T-233 R4 (FEATURE_SN_V3): AI diễn giải ≤ 3 mô hình đứng đầu. Chỉ gửi id — Gateway tự dựng dữ kiện, kiểm số, chặn cụm cấm. */
+export async function explainPatternModels(symbol: string, ids: string[]): Promise<ExplainResult> {
+  if (!isMarketGatewayEnabled()) throw new Error("Chưa kết nối Gateway.");
+  const token = await getAccessToken().catch(() => null);
+  if (!token) throw new Error("Đăng nhập để dùng AI diễn giải.");
+  try {
+    return await fetchMarketJson<ExplainResult>(`/api/market/pattern-notes/${encodeURIComponent(symbol.toUpperCase())}/explain`, {},
+      { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ ids: ids.slice(0, 3) }) });
+  } catch (e) {
+    if (e instanceof MarketApiError && e.status === 401) throw new Error("Phiên đăng nhập hết hạn — đăng nhập lại để dùng AI diễn giải.");
+    throw e;
+  }
+}
+
 export interface NarrateResult { sentences: string[]; model: string; dataAsOf: string | null; at: string; cached?: boolean }
 /** Tóm tắt 3 câu bằng AI trên Gateway (cần đăng nhập). `facts` = dữ kiện đã tính phía giao diện (Wyckoff / SMC / VSA / động lượng). */
 export async function narratePatternNotes(symbol: string, facts: string[]): Promise<NarrateResult> {

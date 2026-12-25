@@ -1,6 +1,6 @@
 # T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
 
-Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 xong (PR mới, sau cờ FEATURE_SN_V3); R4–R5 chưa làm.**
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 merged (#803, 3a4688be); R4 xong (PR mới, sau cờ FEATURE_SN_V3); R5 chưa làm.**
 
 Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
 - Tác tử A, rà giao diện / mã Smart Note.
@@ -107,3 +107,18 @@ Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ
   - chip "Chuẩn hình NN/100 · vòng đời" trên mỗi thẻ.
 - Trọng số chọn theo nguyên tắc sách, không chỉnh theo dữ liệu. Đo mô tả nằm ở R5 (dữ liệu ≤ 2021).
 - Chưa làm: chưa đổi thẻ chính của Pring Insight (khác phạm vi, xem mục 6). Form-Fit, sai số bám biên, thanh khoản cho mô hình đang hình thành chưa có trong NoteModel, nên chưa chấm.
+
+## 8. R4 — AI diễn giải mô hình (đã làm)
+
+- Route mới `POST /api/market/pattern-notes/:symbol/explain`, sau cờ `FEATURE_SN_V3`. Cờ tắt thì trả 404, như chưa có route. Route narrate cũ (tóm tắt ở Tổng quan) giữ nguyên.
+- Trình duyệt chỉ gửi `{ids}`: 1–3 id của các thẻ đại diện đứng đầu theo Độ chuẩn hình. Gateway tra đúng mô hình trong dữ liệu của mình. Id lạ hoặc văn bản tự do trả 409 và không gọi AI.
+- Dữ kiện do Gateway dựng: tên, khung, trạng thái, mức giá, tỷ lệ, tiêu chí sách đạt / chưa đạt (tiêu chí `null` bỏ qua).
+- Kiểm câu trả lời, bỏ từng câu không qua:
+  - cụm cấm: xác suất, tỷ lệ thắng, đáng tin nhất, chắc chắn, mua / bán, khuyến nghị…;
+  - con số không truy được về số liệu mô hình (`auditNumbers`). Nguồn kiểm không gồm ngày, số thứ tự hay lời dặn. Ngày có năm trong câu không bị kiểm, còn phân số như "9/13" vẫn bị kiểm.
+  - Bỏ hết câu thì trả 502 và không lưu bộ đệm. Giao diện báo số câu đã bỏ.
+- Bộ đệm LRU 200 mục, 6 giờ, khoá `mã:ngày dữ liệu:băm(id|trạng thái|asOf)`.
+- Giới hạn: mỗi tài khoản 1 lượt / 20 giây và 20 lượt mới / ngày; toàn Gateway 150 lượt mới / ngày (theo ngày giờ VN).
+- AI: Gemini (Q3), đúng hàm `callGeminiJSON` của route cũ.
+- Giao diện: nút "AI diễn giải N mô hình đầu" trong thẻ "Chuẩn hình nhất", bấm mới chạy. Nhãn "AI diễn giải từ số đã tính · Mô tả, chưa kiểm định".
+- Giới hạn đã biết: số nguyên 0–12 không bị kiểm (theo `auditNumbers` sẵn có), nên một số tiêu chí đạt viết sai trong khoảng đó không bị bắt.

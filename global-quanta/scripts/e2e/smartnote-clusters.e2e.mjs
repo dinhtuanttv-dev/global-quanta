@@ -25,8 +25,10 @@ async function run(browser, on) {
   await ctx.addInitScript(() => {
     localStorage.setItem("gq_session_v2", JSON.stringify({ access_token: "e2e", refresh_token: "e2e", expires_at: Date.now() + 3_600_000, user: { id: "e2e", email: "e2e@local", admin: false, mustChangePassword: false } }));
   });
+  const explainBodies = [];
   await ctx.route(GW, async (route) => {
     const req = route.request();
+    if (req.method() === "POST" && /\/explain(\?|$)/.test(req.url())) explainBodies.push(req.postData() ?? "");
     const cors = { "access-control-allow-origin": req.headers().origin ?? "*", "access-control-allow-credentials": "true", "access-control-allow-headers": req.headers()["access-control-request-headers"] ?? "authorization,content-type", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (USER.test(req.url()) || req.method() !== "GET") return route.fulfill({ status: 404, headers: { ...cors, "content-type": "application/json" }, body: "{}" });
@@ -71,8 +73,15 @@ async function run(browser, on) {
   if (before.chipToggle) await body.locator('[data-testid="pring-variants-toggle"]').click().catch(() => {});
   await p.waitForTimeout(300);
   const after = await count();
+  // R4: bấm AI diễn giải (POST bị chặn trong E2E -> giao diện phải báo lỗi tại chỗ, không gửi văn bản tự do)
+  let ai = { btn: await body.locator('[data-testid="note-ai-explain-btn"]').count(), shown: false };
+  if (ai.btn) {
+    await body.locator('[data-testid="note-ai-explain-btn"]').click().catch(() => {});
+    await body.locator('[data-testid="note-ai-explain-error"], [data-testid="note-ai-explain-result"]').first().waitFor({ timeout: 15_000 }).catch(() => {});
+    ai.shown = (await body.locator('[data-testid="note-ai-explain-error"], [data-testid="note-ai-explain-result"]').count()) > 0;
+  }
   await ctx.close();
-  return { tag, before, after, errs };
+  return { tag, before, after, errs, ai, explainBodies };
 }
 
 const browser = await chromium.launch();
@@ -90,6 +99,9 @@ check("tắt", off.before.top === 0 && off.before.shapeChips === 0, "R3: không 
 check("bật", on.before.top === 1 && on.before.shapeChips === on.after.cards, `R3: một thẻ Chuẩn hình nhất + chip trên mọi thẻ (${on.before.top} · ${on.before.shapeChips}/${on.after.cards})`);
 check("bật", /không phải xác suất thắng/.test(on.before.topText) && /Mô tả, chưa kiểm định/.test(on.before.topText), "R3: thẻ đầu ghi rõ không phải xác suất thắng + Mô tả, chưa kiểm định");
 console.log(`  · thẻ đầu: ${on.before.topText.replace(/\s+/g, " ").slice(0, 160)}`);
+check("tắt", off.ai.btn === 0 && off.explainBodies.length === 0, "R4: không có nút AI diễn giải, không gọi /explain (như main)");
+check("bật", on.ai.btn === 1 && on.ai.shown, "R4: có nút AI diễn giải; bấm xong hiện kết quả hoặc lỗi tại chỗ");
+check("bật", on.explainBodies.length === 1 && (() => { try { const b = JSON.parse(on.explainBodies[0]); return Object.keys(b).join() === "ids" && b.ids.length >= 1 && b.ids.length <= 3; } catch { return false; } })(), `R4: chỉ gửi {ids} (1–3 id): ${on.explainBodies[0] ?? "—"}`);
 check("tắt", off.errs.length === 0, `0 lỗi trang${off.errs.length ? `: ${off.errs[0]}` : ""}`);
 check("bật", on.errs.length === 0, `0 lỗi trang${on.errs.length ? `: ${on.errs[0]}` : ""}`);
 console.log(fails.length ? `\nTHẤT BẠI ${fails.length}:\n${fails.join("\n")}` : "\nĐẠT");

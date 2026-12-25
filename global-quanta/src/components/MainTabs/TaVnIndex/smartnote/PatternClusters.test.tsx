@@ -6,14 +6,15 @@ import type { NoteModel, PatternNotesDoc, } from "../../../../hooks/usePatternNo
 import type { PringInsightDoc } from "../../../../hooks/usePringInsight";
 import type { PringInsightShape } from "../../../../lib/ta-command-center/chart/pringScene";
 
-const S = vi.hoisted(() => ({ models: [] as unknown[], doc: null as unknown }));
+const S = vi.hoisted(() => ({ models: [] as unknown[], doc: null as unknown, explain: [] as unknown[][], explainImpl: null as null | ((s: string, ids: string[]) => Promise<unknown>) }));
 vi.mock("../../../../hooks/useMarketFeatures", async (orig) => {
   const real = await orig<typeof import("../../../../hooks/useMarketFeatures")>();
   return { ...real, useMarketFeatures: () => ({ ...real.FEATURES_DEFAULT, pringInsight: true, pringInsightV2: true }) };
 });
 vi.mock("../../../../hooks/usePatternNotes", async (orig) => {
   const real = await orig<typeof import("../../../../hooks/usePatternNotes")>();
-  return { ...real, usePatternNotes: () => ({ data: { symbol: "AAA", engine: "x", dataAsOf: "2026-12-20", priceBasis: null, hits: [{ source: "patterns", label: "Pattern Scanner", count: S.models.length }],
+  return { ...real, explainPatternModels: (sym: string, ids: string[]) => { S.explain.push([sym, ids]); return S.explainImpl ? S.explainImpl(sym, ids) : Promise.reject(new Error("chưa cấu hình")); },
+    usePatternNotes: () => ({ data: { symbol: "AAA", engine: "x", dataAsOf: "2026-12-20", priceBasis: null, hits: [{ source: "patterns", label: "Pattern Scanner", count: S.models.length }],
     models: S.models, bars: { daily: [], weekly: [] }, disclaimer: "minh hoạ" } as unknown as PatternNotesDoc, error: undefined, isLoading: false }) };
 });
 vi.mock("../../../../hooks/usePringInsight", async (orig) => {
@@ -88,6 +89,28 @@ describe("Độ chuẩn hình (R3) — sắp xếp + thẻ đầu", () => {
     expect(ids(el)).toEqual(["FAIL", "LOW", "BEST"]);
     expect(q(el, "note-top-shape")).toBeNull();
     expect(q(el, "note-shape")).toBeNull();
+    expect(q(el, "note-ai-explain")).toBeNull();
+  });
+
+  it("R4 bật: nút AI chỉ gửi id 3 mô hình đầu theo thứ tự chuẩn hình; hiện câu + nhãn + số câu bị bỏ", async () => {
+    S.explain = [];
+    S.explainImpl = async (sym, ids) => ({ symbol: sym, ids, sentences: ["Cờ đạt 3/4 tiêu chí sách."], dropped: { banned: 1, numbers: 1 }, model: "gemini-x", dataAsOf: "2026-12-20", at: "x", label: "AI diễn giải từ số đã tính · Mô tả, chưa kiểm định" });
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} shape />);
+    expect(q(el, "note-ai-explain-result")).toBeNull();
+    expect(S.explain.length).toBe(0);
+    await act(async () => { q(el, "note-ai-explain-btn")!.click(); });
+    expect(S.explain).toEqual([["AAA", ["BEST", "LOW", "FAIL"]]]);
+    expect(q(el, "note-ai-explain-result")!.textContent).toContain("Cờ đạt 3/4 tiêu chí sách.");
+    expect(q(el, "note-ai-explain-result")!.textContent).toContain("Mô tả, chưa kiểm định");
+    expect(q(el, "note-ai-explain-dropped")!.textContent).toContain("đã bỏ 2 câu");
+  });
+
+  it("R4: lỗi từ Gateway hiện tại chỗ, nút vẫn bấm lại được", async () => {
+    S.explainImpl = async () => { throw new Error("Đã hết lượt AI diễn giải hôm nay trên Gateway."); };
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} shape />);
+    await act(async () => { q(el, "note-ai-explain-btn")!.click(); });
+    expect(q(el, "note-ai-explain-error")!.textContent).toContain("hết lượt");
+    expect((q(el, "note-ai-explain-btn") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("bật: còn hiệu lực + điểm cao lên đầu, thất bại xuống cuối; thẻ đầu ghi từng thành phần và nhãn mô tả", async () => {
