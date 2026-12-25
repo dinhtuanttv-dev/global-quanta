@@ -50,7 +50,7 @@ import { EV_INDEX_KV, EV_PREFIX, OUT_INDEX_KV, OUT_PREFIX, verifyChain } from ".
 import { SEQ } from "../market/strategies/pring/eprocess.js";
 import { loadLedgerIndex } from "../market/ledgerIndex.js";
 import { callGeminiJSON } from "../services/geminiClient.js";
-import { createExplainState, explainModels } from "../market/strategies/patternExplain.js";
+import { createExplainState, createNarrateState, explainModels, narrateNotes } from "../market/strategies/patternExplain.js";
 import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js";
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
 import { SECTOR_RRG_ENGINE, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "../market/sectors/sectorRotation.js";
@@ -488,8 +488,8 @@ router.get("/pring/registry", handle(async (req, res) => {
 
 // Smart Note v2 (Q4): tóm tắt 3 câu bằng Gemini trên Gateway — chỉ từ số liệu đã tính; cần đăng nhập; bộ đệm 6 giờ theo
 // mã + ngày dữ liệu + dữ kiện; mỗi tài khoản tối đa 1 lần gọi mới / 20 giây (giữ hạn mức miễn phí).
-const narrateCache = new Map();
-const narrateLast = new Map();
+// T-235 PR 4: câu AI qua kiểm số + cụm cấm như /explain (narrateNotes trong patternExplain.js).
+const narrateState = createNarrateState();
 router.post("/pattern-notes/:symbol/narrate", handle(async (req, res) => {
   const userId = await verifyUser(req.headers.authorization);
   const symbol = String(req.params.symbol || "").toUpperCase();
@@ -497,26 +497,12 @@ router.post("/pattern-notes/:symbol/narrate", handle(async (req, res) => {
   if (!process.env.GEMINI_API_KEY) { res.status(503).json({ error: "Chưa cấu hình AI trên Gateway." }); return; }
   const notes = await patternNotesFor(getMarketRuntime(), symbol);
   const clientFacts = sanitizeClientFacts(req.body?.facts);
-  const key = `${symbol}:${notes.dataAsOf}:${JSON.stringify(clientFacts)}`;
-  const hit = narrateCache.get(key);
-  if (hit && Date.now() - hit.at < 6 * 3600_000) { res.json({ ...hit.data, cached: true }); return; }
-  const last = narrateLast.get(userId) ?? 0;
-  if (Date.now() - last < 20_000) { res.status(429).json({ error: "Vừa tóm tắt — thử lại sau 20 giây." }); return; }
-  narrateLast.set(userId, Date.now());
-  try {
-    const { json, modelUsed } = await callGeminiJSON({
-      systemPrompt: "Bạn là chuyên gia phân tích kỹ thuật chứng khoán Việt Nam. Chỉ dùng số liệu được cung cấp, không bịa số, không khuyến nghị mua / bán.",
-      parts: [{ text: narratePrompt(symbol, noteFacts(notes), clientFacts) }], timeoutMs: 45_000,
-    });
-    const sentences = (Array.isArray(json?.cau) ? json.cau : []).filter((x) => typeof x === "string").slice(0, 3).map((x) => x.slice(0, 400));
-    if (!sentences.length) { res.status(502).json({ error: "AI trả lời không đúng dạng." }); return; }
-    const data = { symbol, sentences, model: modelUsed, dataAsOf: notes.dataAsOf, at: new Date().toISOString() };
-    if (narrateCache.size > 300) narrateCache.clear();
-    narrateCache.set(key, { at: Date.now(), data });
-    res.json(data);
-  } catch (e) {
-    res.status(502).json({ error: `AI chưa trả lời được (${String(e.message).slice(0, 120)}).` });
-  }
+  const call = () => callGeminiJSON({
+    systemPrompt: "Bạn là chuyên gia phân tích kỹ thuật chứng khoán Việt Nam. Chỉ dùng số liệu được cung cấp, không bịa số, không nói xác suất, không khuyến nghị mua / bán.",
+    parts: [{ text: narratePrompt(symbol, noteFacts(notes), clientFacts) }], timeoutMs: 45_000,
+  });
+  const { status, body } = await narrateNotes({ state: narrateState, symbol, notes, clientFacts, userId, call });
+  res.status(status).json(body);
 }));
 
 // T-233 R4 (FEATURE_SN_V3): AI diễn giải ≤ 3 mô hình đứng đầu Smart Note. Trình duyệt chỉ gửi id; Gateway dựng dữ kiện,
