@@ -17,6 +17,26 @@ export function renamePringLevels(m: NoteModel): NoteModel {
   return { ...m, levels: m.levels.map((l) => (l.kind === "pivot" && PRING_RENAME[l.label] ? { ...l, label: PRING_RENAME[l.label] } : l)) };
 }
 
+/**
+ * T-237 F6: mô hình "Vừa phá vỡ (chờ giữ 2 thanh)" (status BREAKOUT) — engine chưa có mục tiêu nên `plan` là kế hoạch LỆNH CHỜ tính
+ * tại biên hôm nay (pring/lifecycle.js plan(): "Lệnh chờ tại điểm phá vỡ dứt khoát"), trong khi giá đã phá vỡ. Bỏ mức "Dừng lỗ" của
+ * kế hoạch đó khỏi thẻ / hình / chart; kế hoạch thật có ngay khi xác nhận. Giữ `plan` nên độ chuẩn hình và thứ hạng không đổi.
+ */
+export function dropPendingStop(m: NoteModel): NoteModel {
+  if (m.source !== "patterns" || m.status !== "BREAKOUT" || !m.levels.some((l) => l.kind === "stop")) return m;
+  return { ...m, levels: m.levels.filter((l) => l.kind !== "stop") };
+}
+
+/** Chuẩn hoá thẻ Smart Note lúc tải (một chỗ, chỉ hiển thị): tên hai mức phá vỡ (F4) + bỏ dừng lỗ lệnh chờ của mô hình vừa phá vỡ (F6). */
 export function renameNoteLevels(doc: PatternNotesDoc): PatternNotesDoc {
-  return { ...doc, models: (doc.models ?? []).map(renamePringLevels) };
+  return { ...doc, models: (doc.models ?? []).map((m) => dropPendingStop(renamePringLevels(m))) };
+}
+
+/**
+ * T-237 F6: mô hình đang vẽ có còn hợp khung chart không. Mô hình tuần / ngày chỉ vẽ trên đúng khung của nó (SN4 chuyển khung lúc
+ * bấm Vẽ, nhưng người dùng đổi khung SAU đó thì mô hình tuần vẫn nằm trên chart ngày, lệch nến). Nguồn khác (luôn khung ngày) giữ nguyên.
+ */
+export function drawnFitsTimeframe(m: Pick<NoteModel, "timeframe"> | null, timeframe: string): boolean {
+  if (!m) return true;
+  return !(m.timeframe === "D" || m.timeframe === "W") || m.timeframe === timeframe;
 }

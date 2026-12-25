@@ -55,6 +55,7 @@ import { noteSceneItems, notePrimitives } from "../../../lib/ta-command-center/p
 import { usePatternNotes, type NoteModel } from "../../../hooks/usePatternNotes";
 import { useNotePins } from "../../../hooks/useNotePins";
 import { decidePin } from "../../../lib/ta-command-center/patternNotes/notePins";
+import { drawnFitsTimeframe } from "../../../lib/ta-command-center/patternNotes/levelLabels";
 import BacktestPanel from "./BacktestPanel";
 import { SMCPanel, VSAPanel, WyckoffPanel } from "./MethodPanels";
 import WyckoffPanelV2 from "./WyckoffPanelV2";
@@ -317,6 +318,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [chochBacktest, setChochBacktest] = useState<ChochBacktest | null>(null);
   const [draftPrimitive, setDraftPrimitive] = useState<{ toolType: DrawingToolType; p1: DomainPoint; p2: DomainPoint } | null>(null);
   const [timeframe, setTimeframeState] = useState<Timeframe>("D");
+  // T-237 F6: đổi khung chart sau khi vẽ -> mô hình khác khung (tuần trên chart ngày) bị tắt, không vẽ lệch nến.
+  useEffect(() => { setNoteDrawn((m) => (drawnFitsTimeframe(m, timeframe) ? m : null)); }, [timeframe]);
   useEffect(() => {
     if (pringInsightV2 === true) setInsightView((v) => v.mode === "pattern" ? { mode: "pattern", key: null } : v);
   }, [timeframe, pringInsightV2]);

@@ -3,6 +3,7 @@
 // đỉnh tam giác, khối lượng với thanh phá vỡ tô sáng. Chỉ vẽ mô hình đang chọn (không lớp chỉ báo nào khác).
 import { useMemo } from "react";
 import type { CompactBar, PatternFull } from "../../../hooks/usePatterns";
+import { apexPriceAt } from "../../../lib/ta-command-center/patterns/apex";
 
 const W = 760, H = 300, PL = 6, PR = 62, PT = 12, VOL = 42, GAP = 6;
 const fmtP = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
@@ -80,7 +81,7 @@ export default function PringSketch({ bars, p }: { bars: CompactBar[]; p: Patter
           <circle cx={cx} cy={y(pt.price)} r={2.8} fill="#f8fafc" stroke="#0f172a" strokeWidth={0.6} />
           <text x={cx} y={y(pt.price) - 6} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#f8fafc">{pt.name}</text>
         </g>); })}
-      {p.apexDate && xd(p.apexDate) != null && <circle cx={xd(p.apexDate)!} cy={y(p.levelNow ?? p.points[0].price)} r={2} fill="#fbbf24" data-testid="pring-apex"><title>Đỉnh tam giác</title></circle>}
+      {p.apexDate && xd(p.apexDate) != null && <circle cx={xd(p.apexDate)!} cy={y(apexPriceAt(p.lines, (d) => idx.get(d), idx.get(p.apexDate)!) ?? p.levelNow ?? p.points[0].price)} r={2} fill="#fbbf24" data-testid="pring-apex"><title>Đỉnh tam giác</title></circle>}
       {/* mức thất bại & mục tiêu: từ điểm phá vỡ (hoặc cuối mô hình) tới nến cuối */}
       {p.failLevel != null && inView(p.failLevel) && (() => { const x0 = xBo ?? xd(p.endDate) ?? PL; return (
         <g data-testid="pring-fail"><line x1={x0} x2={xEnd} y1={y(p.failLevel)} y2={y(p.failLevel)} stroke="#f43f5e" strokeDasharray="4 3" strokeWidth={1} />
