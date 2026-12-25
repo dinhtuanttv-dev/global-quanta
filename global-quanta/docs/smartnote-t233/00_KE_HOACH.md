@@ -1,6 +1,6 @@
 # T-233: Smart Note chỉ chuyên sâu mô hình — rà soát và kế hoạch
 
-Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 xong (PR mới, sau cờ FEATURE_SN_V3); R3–R5 chưa làm.**
+Ngày 25/12/2026. Trạng thái: **R0 xong (PR #801); Q1–Q4 đã chốt 25/12; R0 + R1 merged (#801, 4887c302); R2 merged (#802, 8d6717e6); R3 xong (PR mới, sau cờ FEATURE_SN_V3); R4–R5 chưa làm.**
 
 Nguồn (cố vấn chỉ đọc, Claude đã kiểm lại từng điểm dùng dưới đây):
 - Tác tử A, rà giao diện / mã Smart Note.
@@ -92,3 +92,18 @@ Khi cờ tắt, hành vi y như main. Không đổi công thức engine hay bộ
 - Cờ tắt: y như main (test + E2E).
 - **Chưa làm ở R2:** gộp hẳn thẻ Pring Insight vào danh sách thẻ bộ lọc. Hai nguồn khác phạm vi: Insight chỉ có mô hình gần điểm phá vỡ ≤ 8% hoặc vừa xác nhận, kèm kịch bản và chuỗi sự kiện. Gộp mà không mất thông tin cần thứ hạng chung của R3, nên để R3 quyết thẻ đứng đầu.
 - E2E [`smartnote-clusters.e2e.mjs`](../../scripts/e2e/smartnote-clusters.e2e.mjs) (VNINDEX, VRE): cờ tắt không có nút biến thể; cờ bật mở hết thì đủ đúng số thẻ / chip như khi tắt. VNINDEX: 3 chip tam giác gom còn 2.
+
+## 7. R3 — Độ chuẩn hình (đã làm)
+
+- Hàm thuần `src/lib/ta-command-center/patternNotes/shapeScore.ts`, không sửa `patternRating` hay công thức bộ lọc nào.
+- Điểm 0–100, tính từ trường sẵn có của thẻ bộ lọc (NoteModel):
+  - tiêu chí sách đạt / tiêu chí đánh giá được (`ok` true/false; `null` bỏ qua): trọng số 0,6;
+  - thứ tự dừng lỗ < phá vỡ < mục tiêu (mô hình giảm thì ngược lại): 0,25; thiếu mức thì bỏ thành phần này;
+  - dữ liệu cùng phiên với chart: 0,15.
+  - Trọng số chia lại theo các thành phần đánh giá được. Không có gì đánh giá được thì không chấm.
+- Thứ tự: nhóm vòng đời trước (còn hiệu lực → đã đạt mục tiêu → thất bại / hết hiệu lực), rồi điểm giảm dần, hoà thì giữ thứ tự Gateway. Gom cụm R2 chạy sau, nên thẻ đại diện của cụm là thẻ chuẩn nhất.
+- Giao diện (chỉ khi bật cờ):
+  - thẻ đầu "Chuẩn hình nhất" ghi từng thành phần, kèm nhãn "Mô tả, chưa kiểm định" và câu "không phải xác suất thắng";
+  - chip "Chuẩn hình NN/100 · vòng đời" trên mỗi thẻ.
+- Trọng số chọn theo nguyên tắc sách, không chỉnh theo dữ liệu. Đo mô tả nằm ở R5 (dữ liệu ≤ 2021).
+- Chưa làm: chưa đổi thẻ chính của Pring Insight (khác phạm vi, xem mục 6). Form-Fit, sai số bám biên, thanh khoản cho mô hình đang hình thành chưa có trong NoteModel, nên chưa chấm.

@@ -1,4 +1,4 @@
-// T-233 R2 — Smart Note gom mô hình chồng nhau sau cờ FEATURE_SN_V3.
+// T-233 R2 + R3 — Smart Note gom mô hình chồng nhau + Độ chuẩn hình sau cờ FEATURE_SN_V3.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/smartnote-clusters.e2e.mjs <URL bản dựng> [thư mục ảnh] [mã]
 // Gateway production chưa bật cờ → bản "bật" giả `snV3: true` trong /api/market/features (chỉ trong trình duyệt E2E).
 // Kiểm (khổ 1920):
@@ -60,6 +60,9 @@ async function run(browser, on) {
     chips: await body.locator('[data-testid="pring-main-list"] button[aria-pressed]:not([data-testid="pring-variants-toggle"])').count(),
     toggles: await body.locator('[data-testid="note-cluster-toggle"]').count(),
     chipToggle: await body.locator('[data-testid="pring-variants-toggle"]').count(),
+    top: await body.locator('[data-testid="note-top-shape"]').count(),
+    shapeChips: await body.locator('[data-testid="note-shape"]').count(),
+    topText: (await body.locator('[data-testid="note-top-shape"]').first().textContent().catch(() => "")) ?? "",
   });
   const before = await count();
   if (OUT) await body.screenshot({ path: path.join(OUT, `smartnote-clusters-${on ? "on" : "off"}.png`) }).catch(() => {});
@@ -83,6 +86,10 @@ check("tắt", off.before.cards > 0, `Smart Note có thẻ mô hình (${off.befo
 check("bật", on.before.cards <= off.before.cards && on.before.chips <= off.before.chips, "số thẻ / chip đại diện không nhiều hơn khi tắt");
 check("bật", on.after.cards === off.before.cards, `mở hết biến thể → đủ ${off.before.cards} thẻ như khi tắt (${on.after.cards})`);
 check("bật", on.after.chips === off.before.chips, `mở hết biến thể → đủ ${off.before.chips} chip như khi tắt (${on.after.chips})`);
+check("tắt", off.before.top === 0 && off.before.shapeChips === 0, "R3: không có thẻ Chuẩn hình nhất / chip Chuẩn hình (như main)");
+check("bật", on.before.top === 1 && on.before.shapeChips === on.after.cards, `R3: một thẻ Chuẩn hình nhất + chip trên mọi thẻ (${on.before.top} · ${on.before.shapeChips}/${on.after.cards})`);
+check("bật", /không phải xác suất thắng/.test(on.before.topText) && /Mô tả, chưa kiểm định/.test(on.before.topText), "R3: thẻ đầu ghi rõ không phải xác suất thắng + Mô tả, chưa kiểm định");
+console.log(`  · thẻ đầu: ${on.before.topText.replace(/\s+/g, " ").slice(0, 160)}`);
 check("tắt", off.errs.length === 0, `0 lỗi trang${off.errs.length ? `: ${off.errs[0]}` : ""}`);
 check("bật", on.errs.length === 0, `0 lỗi trang${on.errs.length ? `: ${on.errs[0]}` : ""}`);
 console.log(fails.length ? `\nTHẤT BẠI ${fails.length}:\n${fails.join("\n")}` : "\nĐẠT");

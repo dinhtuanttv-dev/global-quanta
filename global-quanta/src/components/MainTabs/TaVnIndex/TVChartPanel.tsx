@@ -1930,7 +1930,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     onJump={timeframe === "D" ? (d) => jumpToDate(d) : pringInsightV2 && timeframe === "W" ? (d) => jumpToDate(mondayOf(d)) : undefined}
     timeframe={timeframe} view={insightView} onViewChange={setInsightView} cluster={snV3 === true}
     sceneInfo={pringInsightScene ? { drawn: pringInsightScene.drawn, dropped: pringInsightScene.dropped, clipped: pringInsightScene.clipped } : null} />;
-  const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={hideScanner ? null : noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} cluster={snV3 === true}
+  const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={hideScanner ? null : noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} cluster={snV3 === true} shape={snV3 === true}
     headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
     extraFor={(m) => {
       if (m.ihs) return <IhsAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addIhsAlert(m, ms, c)} />;

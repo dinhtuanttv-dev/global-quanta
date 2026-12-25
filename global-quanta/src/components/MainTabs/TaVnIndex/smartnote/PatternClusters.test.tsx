@@ -73,6 +73,36 @@ describe("Thẻ bộ lọc — gom mô hình chồng nhau", () => {
   });
 });
 
+describe("Độ chuẩn hình (R3) — sắp xếp + thẻ đầu", () => {
+  const lv = [{ label: "Phá vỡ", kind: "pivot", price: 100 }, { label: "Mục tiêu 1", kind: "target", price: 120 }, { label: "Dừng lỗ", kind: "stop", price: 90 }] as NoteModel["levels"];
+  const good = [{ label: "a", ok: true }, { label: "b", ok: true }, { label: "c", ok: true }, { label: "d", ok: false }];
+  const MODELS = [
+    note("FAIL", { status: "FAILED", statusLabel: "Thất bại", levels: lv, checks: good, window: { from: "2025-01-01", to: "2025-02-01" } }),
+    note("LOW", { template: "RISING_WEDGE", levels: lv, checks: [{ label: "a", ok: false }, { label: "b", ok: true }], window: { from: "2025-03-01", to: "2025-04-01" } }),
+    note("BEST", { template: "FLAG", title: "Cờ", levels: lv, checks: good, window: { from: "2025-05-01", to: "2025-06-01" } }),
+  ];
+  beforeEach(() => { S.models = MODELS; });
+
+  it("tắt: thứ tự Gateway, không có thẻ đầu, không có chip Chuẩn hình", async () => {
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} />);
+    expect(ids(el)).toEqual(["FAIL", "LOW", "BEST"]);
+    expect(q(el, "note-top-shape")).toBeNull();
+    expect(q(el, "note-shape")).toBeNull();
+  });
+
+  it("bật: còn hiệu lực + điểm cao lên đầu, thất bại xuống cuối; thẻ đầu ghi từng thành phần và nhãn mô tả", async () => {
+    const el = await mount(<PatternNotesBlock ticker="AAA" drawnId={null} onDraw={() => {}} onSave={() => {}} shape />);
+    expect(ids(el)).toEqual(["BEST", "LOW", "FAIL"]);
+    const top = q(el, "note-top-shape")!;
+    expect(top.textContent).toContain("Cờ");
+    expect(q(el, "note-top-shape-parts")!.textContent).toContain("Tiêu chí sách: 3/4 đạt");
+    expect(q(el, "note-top-shape-parts")!.textContent).toContain("đúng chiều");
+    expect(top.textContent).toContain("không phải xác suất thắng");
+    expect(top.textContent).toContain("Mô tả, chưa kiểm định");
+    expect([...el.querySelectorAll('[data-testid="note-shape"]')].map((x) => x.textContent)).toEqual(["Chuẩn hình 85/100 · còn hiệu lực", "Chuẩn hình 70/100 · còn hiệu lực", "Chuẩn hình 85/100 · thất bại / hết hiệu lực"]);
+  });
+});
+
 const shape = (key: string, o: Partial<PringInsightShape> = {}): PringInsightShape => ({
   key, kind: "forming", type: "SYM_TRIANGLE", label: "Tam giác đối xứng", dir: "bull", role: "continuation", stateLabel: "Đang hình thành",
   startDate: "2026-10-01", endDate: "2026-12-01", points: [], lines: [], breakout: null, failLevel: null, targets: [24000],
