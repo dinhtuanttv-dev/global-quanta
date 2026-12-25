@@ -149,3 +149,34 @@ export async function explainModels({ state, symbol, notes, ids, userId, call, n
   state.cache.set(key, { at: now, data });
   return { status: 200, body: data };
 }
+
+// T-235 PR 4 — /pattern-notes/:symbol/narrate (tóm tắt 3 câu, Smart Note cổ điển) trước đây trả nguyên câu AI: không kiểm số,
+// không lọc cụm cấm. Nay dùng chung vetSentences với /explain. Nguồn kiểm số = 6 mô hình đưa vào lời nhắc (noteFacts)
+// + dữ kiện giao diện đã làm sạch (sanitizeClientFacts). Hành vi khác giữ như cũ: bộ đệm 6 giờ, 1 lượt mới / 20 giây / tài khoản.
+export const NARRATE_TTL_MS = 6 * 3600_000;
+export const NARRATE_USER_GAP_MS = 20_000;
+export const NARRATE_LABEL = "AI tóm tắt từ số đã tính · Mô tả, chưa kiểm định";
+export const NARRATE_MODELS = 6;
+
+export const narrateSource = (models, clientFacts) => [...auditSource((models ?? []).slice(0, NARRATE_MODELS)), { facts: clientFacts ?? [] }];
+
+export function createNarrateState() { return { cache: new Map(), last: new Map() }; }
+
+/** `call()` -> { json, modelUsed }. Trả { status, body }. */
+export async function narrateNotes({ state, symbol, notes, clientFacts, userId, call, now = Date.now() }) {
+  const key = `${symbol}:${notes.dataAsOf}:${JSON.stringify(clientFacts)}`;
+  const hit = state.cache.get(key);
+  if (hit && now - hit.at < NARRATE_TTL_MS) return { status: 200, body: { ...hit.data, cached: true } };
+  if (now - (state.last.get(userId) ?? -Infinity) < NARRATE_USER_GAP_MS) return { status: 429, body: { error: "Vừa tóm tắt — thử lại sau 20 giây." } };
+  state.last.set(userId, now);
+  let out;
+  try { out = await call(); } catch (e) { return { status: 502, body: { error: `AI chưa trả lời được (${String(e?.message ?? e).slice(0, 120)}).` } }; }
+  const raw = Array.isArray(out?.json?.cau) ? out.json.cau : [];
+  if (!raw.some((x) => typeof x === "string" && x.trim())) return { status: 502, body: { error: "AI trả lời không đúng dạng." } };
+  const { kept, dropped } = vetSentences(raw.slice(0, 3), narrateSource(notes.models, clientFacts), symbol);
+  if (!kept.length) return { status: 502, body: { error: "AI trả lời không qua kiểm tra (số không khớp dữ kiện hoặc có cụm cấm).", dropped } };
+  const data = { symbol, sentences: kept.map((x) => x.slice(0, 400)), dropped, model: out?.modelUsed ?? null, dataAsOf: notes.dataAsOf, at: new Date(now).toISOString(), label: NARRATE_LABEL };
+  if (state.cache.size > 300) state.cache.clear();
+  state.cache.set(key, { at: now, data });
+  return { status: 200, body: data };
+}
