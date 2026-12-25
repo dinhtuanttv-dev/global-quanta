@@ -175,7 +175,7 @@ export function createNarrateState() { return { cache: new Map(), last: new Map(
 
 /** `call()` -> { json, modelUsed }. Trả { status, body }. */
 export async function narrateNotes({ state, symbol, notes, clientFacts, userId, call, now = Date.now() }) {
-  const key = `${symbol}:${notes.dataAsOf}:${JSON.stringify(clientFacts)}`;
+  const key = `${symbol}:${notes.dataAsOf}${levelsOn() ? ":l2" : ""}:${JSON.stringify(clientFacts)}`; // T-237 F1: lời nhắc đổi theo cờ
   const hit = state.cache.get(key);
   if (hit && now - hit.at < NARRATE_TTL_MS) return { status: 200, body: { ...hit.data, cached: true } };
   if (now - (state.last.get(userId) ?? -Infinity) < NARRATE_USER_GAP_MS) return { status: 429, body: { error: "Vừa tóm tắt — thử lại sau 20 giây." } };

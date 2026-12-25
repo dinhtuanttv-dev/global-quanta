@@ -80,11 +80,29 @@ export function fromPring(p, evidence) {
       ratio("Độ rộng", p.width, "nến", null, null),
       p.breakout?.volRatio != null ? ratio("KL phiên phá vỡ / TB", p.breakout.volRatio, "×", "≥ 1,5×", p.breakout.volRatio >= 1.5) : null,
     ]),
-    checks: (p.checks ?? []).map((c) => ({ label: c.label, ok: c.ok })),
+    checks: (p.checks ?? []).map((c) => pringCheck(c, p.timeframe)),
     plan: p.plan ? { entry: r2(p.plan.entry), stop: r2(p.plan.stop), target: r2(p.plan.target), rr: r2(p.plan.rr) } : null,
     evidence: evidence ?? "EXPERIMENTAL",
     ...(readFeatureFlags().taBriefLevels ? { pring: pringExtra(p) } : {}),
+    // T-237 F3 (N3): cảnh báo của engine (WARN: nêm-kênh, ngược xu hướng chính) + cờ nến tuần chưa trọn — trước đây bị bỏ ở đây.
+    ...(Array.isArray(p.warnings) && p.warnings.length ? { warnings: p.warnings.map((w) => w?.label ?? String(w)).filter(Boolean) } : {}),
+    ...(p.partialWeek ? { partialWeek: true } : {}),
   };
+}
+
+/**
+ * Tiêu chí Pring cho thẻ: nhãn + đạt/không + giá trị số (T-237 F3 / T17 — trước đây bỏ `value`).
+ * N6 (cờ FEATURE_SN_FIX): xu hướng chính cần MA200 + 21 nến (core.js majorTrend, i ≥ 221) mà chuỗi tuần chỉ ~156 nến -> khung tuần
+ * luôn trả 0 ("chưa rõ") và tiêu chí bị chấm ✗ cho mọi mô hình tuần đã phá vỡ. Cờ bật: khung tuần + giá trị 0 -> "chưa biết" (ok = null).
+ * Chỉ đổi thẻ Smart Note (và thứ hạng độ chuẩn hình Smart Note / Bản tin); engine, sổ SCR_PAT_W, bảng Bộ lọc giữ nguyên.
+ */
+export function pringCheck(c, timeframe) {
+  const value = Number.isFinite(c.value) ? r2(c.value) : null;
+  const out = { label: c.label, ok: c.ok, ...(value != null ? { value } : {}) };
+  if (readFeatureFlags().snFix && timeframe === "W" && c.key === "trend" && c.value === 0 && c.ok === false) {
+    return { label: `${c.label} — khung tuần chưa đủ nến để xác định`, ok: null };
+  }
+  return out;
 }
 
 /**
@@ -333,6 +351,11 @@ export function buildPatternNotes(symbol, { detail = null, docs = {}, maxPring =
       try { pring.push(stamp(fromPring(p, detail.evidence?.label), detail.dataAsOf, detail.priceBasis)); } catch (e) { warnings.push(`Pattern Scanner: bỏ một mô hình lỗi dữ liệu (${String(e.message).slice(0, 80)}).`); }
     }
   }
+  // T-237 F2 (M1): KV của nguồn đọc ra rỗng (null) -> không biết mô hình còn hay mất. Ghi cảnh báo để ghim của nguồn đó chờ
+  // (decidePin: có cảnh báo -> "wait"), không tự bỏ ghim nhầm. Nguồn không được yêu cầu (không có khoá trong docs) thì bỏ qua.
+  for (const [id, d] of Object.entries(docs)) {
+    if (d == null && NOTE_SOURCES[id]) warnings.push(`${NOTE_SOURCES[id]}: chưa đọc được kết quả quét — giữ nguyên ghim, thử lại sau.`);
+  }
   const others = [];
   for (const id of ["camslim", "ihs", "sepa", "base-breakout", "convergence"]) {
     const r = row(id);
@@ -361,10 +384,15 @@ export function buildPatternNotes(symbol, { detail = null, docs = {}, maxPring =
 // ---- Q4: tóm tắt bằng AI (Gemini trên Gateway) — CHỈ từ số liệu đã tính, bộ đệm theo mã + ngày dữ liệu ----
 
 /** Câu dữ kiện (đã tính) của các mô hình — đưa vào lời nhắc AI; không có số nào ngoài danh sách. */
+// T-237 F1: khi FEATURE_TA_BRIEF_LEVELS bật, vetSentences (patternExplain.js) bỏ mọi câu có "dừng lỗ" -> dữ kiện và lời nhắc /narrate
+// không được dùng chữ đó (như factLabel của /explain), nếu không câu 3 (mức giá) gần như luôn bị lọc. Cờ tắt: y như cũ.
+const narrateLevels = () => readFeatureFlags().taBriefLevels === true;
+export const narrateLevelLabel = (l) => (narrateLevels() && l.kind === "stop" ? "Vô hiệu theo kế hoạch" : l.label);
+
 export function noteFacts(notes) {
   const f = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString("vi-VN") : "—");
   return notes.models.slice(0, 6).map((m) => {
-    const lv = m.levels.map((l) => `${l.label} ${f(l.price)}`).join(", ");
+    const lv = m.levels.map((l) => `${narrateLevelLabel(l)} ${f(l.price)}`).join(", ");
     const rt = m.ratios.map((x) => `${x.label} ${x.value}${x.unit === "%" ? "%" : ` ${x.unit}`}`).join(", ");
     return `- ${m.sourceLabel} (${m.evidence ?? "chưa kiểm định"}): ${m.title}, khung ${m.timeframe === "W" ? "tuần" : "ngày"}, ${m.statusLabel}${lv ? `; ${lv}` : ""}${rt ? `; ${rt}` : ""}.`;
   });
@@ -376,7 +404,7 @@ export function narratePrompt(symbol, facts, clientFacts = []) {
     `Mã ${symbol}. Dữ liệu ĐÃ TÍNH (chỉ dùng đúng các số này, không tự thêm giá mục tiêu hay xác suất):`,
     ...facts, ...clientFacts.map((x) => `- ${x}`),
     "",
-    'Trả JSON {"cau":["…","…","…"]}: đúng 3 câu tiếng Việt. Câu 1: mô hình / cấu trúc mà các bộ lọc đang phát hiện. Câu 2: điểm xác nhận hoặc mâu thuẫn giữa các nguồn. Câu 3: mức giá quan trọng (pivot / dừng lỗ / vô hiệu) và rủi ro. KHÔNG khuyến nghị mua / bán.',
+    `Trả JSON {"cau":["…","…","…"]}: đúng 3 câu tiếng Việt. Câu 1: mô hình / cấu trúc mà các bộ lọc đang phát hiện. Câu 2: điểm xác nhận hoặc mâu thuẫn giữa các nguồn. Câu 3: mức giá quan trọng (${narrateLevels() ? "pivot / mức vô hiệu" : "pivot / dừng lỗ / vô hiệu"}) và rủi ro. KHÔNG khuyến nghị mua / bán.`,
   ].join("\n");
 }
 
