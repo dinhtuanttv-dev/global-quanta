@@ -10,6 +10,7 @@ import type { PatternFull } from "../../../hooks/usePatterns";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 import { mondayOf } from "./pringScene";
 import { futureDates } from "./futureDates";
+import { apexPriceAt } from "../patterns/apex";
 import { countedEnd, patternWaves, type PatternWaves } from "../patternWaves";
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
@@ -57,7 +58,7 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   if (pts.length) out.push({ kind: "poly", points: pts.map((x) => ({ t: md(x.date), price: x.price })), color: "#f8fafc", width: 0, nodeLabels: pts.map((x) => (ew ? waveAt.get(x.i) ?? "" : x.name)), nodeStyle: "halo" });
   if (ew && p.apexDate && has(p.apexDate)) out.push({ kind: "vline", t: md(p.apexDate), color: rgba(GQ_COLORS.amber, 0.4), dash: [1, 4],
     label: { text: "Hội tụ", color: GQ_COLORS.amber, priority: pr - 6 } });
-  else if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,
+  else if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: apexPriceAt(p.lines ?? [], (d) => (has(d) ? I(d) : null), I(p.apexDate)) ?? p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,
     label: { text: "Đỉnh tam giác", color: GQ_COLORS.amber, priority: pr - 6 } });
   const from = bo != null ? all[bo] : has(p.endDate) ? md(p.endDate) : null;
   if (from && p.failLevel != null) out.push({ kind: "hline", t1: from, t2: null, price: p.failLevel, color: rgba("#f43f5e", 0.85), dash: [4, 3], width: 1,
