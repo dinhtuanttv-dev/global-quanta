@@ -46,7 +46,7 @@ describe("PatternNotesBlock × FEATURE_PSV2_EW", () => {
     const el = await renderBlock();
     expect(q(el, "note-waves")).toBeNull();
     expect(q(el, "note-waves-mismatch")).toBeNull();
-    expect(q(el, "note-points")!.textContent).toMatch(/^Đỉnh 1 100/);
+    expect(q(el, "note-points")!.textContent).toMatch(/^Đỉnh 1: 100/);
     expect(caption(el)).toContain("Mô hình mẫu — Tam giác đối xứng");
   });
 
@@ -60,7 +60,7 @@ describe("PatternNotesBlock × FEATURE_PSV2_EW", () => {
     expect(card.textContent).toMatch(/Sóng D không vượt điểm khởi đầu sóng C · trang 31/);
     expect(q(card, "note-waves-invalid")!.textContent).toMatch(/Vô hiệu đếm sóng/);
     expect(caption(el)).toContain("Mô hình mẫu — Tam giác thu hẹp (đối xứng) · hướng lên");
-    expect(q(el, "note-points")!.textContent).toMatch(/A \(Đáy 1\) 80/);
+    expect(q(el, "note-points")!.textContent).toMatch(/A \(Đáy 1\): 80/);
   });
 
   it("bật + không khớp luật: giải thích luật vi phạm, giữ Đỉnh/Đáy, mẫu Pring lật theo hướng xuống", async () => {
@@ -68,7 +68,7 @@ describe("PatternNotesBlock × FEATURE_PSV2_EW", () => {
     const el = await renderBlock();
     expect(q(el, "note-waves")).toBeNull();
     expect(q(el, "note-waves-mismatch")!.textContent).toMatch(/không khớp Tam giác thu hẹp/);
-    expect(q(el, "note-points")!.textContent).toMatch(/^Đỉnh 1 1\.582/);
+    expect(q(el, "note-points")!.textContent).toMatch(/^Đỉnh 1: 1\.582/);
     expect(caption(el)).toContain("Mô hình mẫu — Tam giác đối xứng");
     expect(q(el, "note-template-svg")).not.toBeNull();
   });
