@@ -77,8 +77,10 @@ export function ewTemplate(type: string, w: PatternWaves): PatternTemplate | nul
   else if (w.tag === "FL" || w.tag === "EX-FL" || w.tag === "RFL" || w.tag === "ZZ") key = "FLAT";
   if (!key) return null;
   const base = UP[key];
-  // Nêm: hướng "sau mẫu" của bản gốc là xuống (đảo chiều sau xu hướng tăng). Lật khi kỳ vọng ngược lại.
-  const flipIt = base.after === "up" ? !up : up;
+  // Nêm: bản gốc vẽ nêm ĐI LÊN. T-237 F5 (N9a): lật theo chiều chuyển động thật của nêm — nêm kết thúc (ED) chuyển động ngược
+  // hướng kỳ vọng (đảo chiều), nêm mở đầu (LD) chuyển động CÙNG hướng kỳ vọng (expectDir = chiều sóng 1–5). Trước đây LD dùng chung
+  // phép lật của ED nên nêm giảm tiếp diễn vẽ thành nêm tăng phá xuống. Tam giác / phẳng: lật khi kỳ vọng ngược hướng bản gốc.
+  const flipIt = w.tag === "ED" ? up : w.tag === "LD" ? !up : base.after === "up" ? !up : up;
   const path = flipIt ? flip(base.path) : base.path, guides = flipIt ? flipG(base.guides) : base.guides;
   return { name: `${base.name} · ${up ? "hướng lên" : "hướng xuống"}`, rule: base.rule, path, guides,
     breakout: (base.after === "up") !== flipIt ? "up" : "down" };

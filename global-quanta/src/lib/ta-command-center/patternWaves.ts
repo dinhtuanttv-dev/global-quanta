@@ -108,6 +108,26 @@ function windows(n: number, size: number): number[] {
   return n >= size ? [n - size] : [];
 }
 
+/** Chiều chuyển động của nêm: nêm tăng (kể cả nêm mở rộng tăng) đi lên, nêm giảm đi xuống. */
+const wedgeMotion = (type: string): 1 | -1 => (type === "RISING_WEDGE" || type === "BROAD_WEDGE_UP" ? 1 : -1);
+
+/**
+ * T-237 F5 (N8): cửa sổ 6 điểm MỚI NHẤT có sóng 1 cùng chiều nêm (kế hoạch T-231: "6 điểm hợp lệ cuối cùng"). Trước đây luôn lấy
+ * 6 điểm cuối: nêm giảm kết thúc ở một đỉnh hồi thì điểm 0 rơi vào đáy, sóng 1 đi lên trong nêm đi xuống -> 0% đếm được.
+ * Điểm sau sóng 5 (nhịp hồi) nằm ngoài cách đếm. Null khi không đủ điểm.
+ */
+function wedgeWindow(P: PatternPoint[], type: string): number | null {
+  const dir = wedgeMotion(type);
+  for (const s of [P.length - 6, P.length - 7]) if (s >= 0 && sgn(P[s], P[s + 1]) === dir) return s;
+  return null;
+}
+
+/** Chỉ số (trong `points`) của điểm cuối thuộc cách đếm — điểm sau đó (nếu có) nằm ngoài cách đếm. */
+export function countedEnd(w: Pick<PatternWaves, "tokens">): number {
+  for (let k = w.tokens.length - 1; k >= 0; k--) if (w.tokens[k]) return k;
+  return -1;
+}
+
 function pad(n: number, start: number, toks: string[]): string[] {
   const out = new Array<string>(n).fill("");
   toks.forEach((t, k) => { out[start + k] = t; });
@@ -136,7 +156,7 @@ export function patternWaves(inp: WaveInput): PatternWaves | null {
     };
     let hit: { start: number; w: PatternPoint[]; rules: WaveRule[]; size: 5 | 6 } | null = null;
     if (n >= 6) for (const s of windows(n, 6)) { hit = tryWin(s, 6); if (hit) break; }
-    // 5 điểm (hoặc không cửa sổ 6 điểm nào hợp lệ mà cửa sổ 5 điểm cuối hợp lệ): E đang hình thành.
+    // Đúng 5 điểm: E đang hình thành (6 điểm trở lên mà cửa sổ 6 điểm cuối không hợp lệ -> không đếm).
     if (!hit && n === 5) hit = tryWin(0, 5);
     if (!hit) return null;
     const { start, w, rules, size } = hit;
@@ -146,18 +166,23 @@ export function patternWaves(inp: WaveInput): PatternWaves | null {
     const thrust: 1 | -1 = (-sgn(o, a)) as 1 | -1;                 // chặng A đi ngược xu hướng trước -> cú đẩy theo xu hướng trước
     const widest = Math.max(...w.slice(1).map((pt, k) => len(w[k], pt)));
     const target = !expanding && !pending ? { price: last.price + thrust * widest, label: `Elliott · cú đẩy ≈ chân rộng nhất ${fmt(last.price + thrust * widest)} (tham khảo)` } : null;
-    const invalidation = pending ? { price: c.price, label: `Vô hiệu đếm sóng: E vượt điểm cuối C ${fmt(c.price)}` } : { price: last.price, label: `Vô hiệu đếm sóng: quay lại qua E ${fmt(last.price)}` };
+    // T-237 F5 (N9b): tam giác MỞ RỘNG chờ E thì E PHẢI vượt điểm cuối C mới hợp lệ (mỗi sóng dài hơn sóng trước) — câu "vô hiệu khi
+    // E vượt C" chỉ đúng cho tam giác thu hẹp. Mở rộng: không có mức vô hiệu theo giá lúc chờ E, ghi điều kiện vào context.
+    const invalidation = pending
+      ? (expanding ? null : { price: c.price, label: `Vô hiệu đếm sóng: E vượt điểm cuối C ${fmt(c.price)}` })
+      : { price: last.price, label: `Vô hiệu đếm sóng: quay lại qua E ${fmt(last.price)}` };
     const conflict = thrust !== pringDir ? `Mâu thuẫn với Elliott: cú đẩy sau tam giác kỳ vọng ${thrust > 0 ? "đi lên" : "đi xuống"} theo chặng trước, bộ lọc Pring xét hướng ${pringDir > 0 ? "lên" : "xuống"}. Mẫu cổ điển vẫn được ưu tiên.` : null;
     return finish(inp, expanding ? "ETR" : "TR", expanding ? "Tam giác mở rộng" : "Tam giác thu hẹp", pad(n, start, toks), {
       pending, trial: false, rules, invalidation, target, expectDir: thrust, conflict,
-      context: "Elliott: tam giác thường là sóng 4, B hoặc X — sau sóng E là cú đẩy theo xu hướng trước (tài liệu trang 31).",
+      context: `Elliott: tam giác thường là sóng 4, B hoặc X — sau sóng E là cú đẩy theo xu hướng trước (tài liệu trang 31).${pending && expanding ? ` Tam giác mở rộng: sóng E phải vượt điểm cuối C ${fmt(c.price)} thì cách đếm mới hợp lệ.` : ""}`,
     });
   }
 
   if (WEDGE.has(inp.type) || BROAD_WEDGE.has(inp.type)) {
     if (n < 6) return null;
     const position = inp.role === "continuation" ? "first" : "last";
-    for (const s of windows(n, 6)) {
+    const ws = wedgeWindow(P, inp.type);
+    for (const s of ws == null ? [] : [ws]) {
       const w = P.slice(s, s + 6);
       const fits = classifyMotive(w, position).filter((f) => (f.tag === "ED" || f.tag === "LD") && f.valid);
       const f = fits[0];
@@ -219,7 +244,9 @@ export function wavesMismatch(inp: WaveInput): { family: string; failed: WaveRul
     return failed.length ? { family: BROAD.has(inp.type) ? "Tam giác mở rộng" : "Tam giác thu hẹp", failed } : null;
   }
   if ((WEDGE.has(inp.type) || BROAD_WEDGE.has(inp.type)) && P.length >= 6) {
-    const f = classifyMotive(P.slice(P.length - 6), inp.role === "continuation" ? "first" : "last").find((x) => x.tag === "ED" || x.tag === "LD");
+    const s = wedgeWindow(P, inp.type);
+    if (s == null) return null;
+    const f = classifyMotive(P.slice(s, s + 6), inp.role === "continuation" ? "first" : "last").find((x) => x.tag === "ED" || x.tag === "LD");
     const failed = f ? fromFit(f).filter((r) => r.hard && r.ok === false) : [];
     return failed.length ? { family: "Nêm chéo", failed } : null;
   }

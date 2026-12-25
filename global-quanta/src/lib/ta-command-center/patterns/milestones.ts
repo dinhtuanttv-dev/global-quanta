@@ -4,6 +4,7 @@ import type { PatternAlertRole } from "../../priceAlerts";
 import type { PatternInsight } from "./patternInsights";
 import { lineAtIdx, triggerLine } from "./developingFit";
 import { wavesOf } from "../chart/patternFullScene";
+import { countedEnd } from "../patternWaves";
 
 export interface Milestone {
   role: Exclude<PatternAlertRole, "developing">;
@@ -66,7 +67,8 @@ export function waveMilestonesOf(ins: PatternInsight): Milestone[] {
   const diag = w.tag === "ED" || w.tag === "LD";
   const doneLabel = diag ? "Sóng 5 hoàn tất" : ROLE_LABEL.ewDone;
   const out: Milestone[] = [];
-  const last = pts[pts.length - 1], pen = pts[pts.length - 2];
+  // T-237 F5 (N8): điểm cuối / áp chót của CÁCH ĐẾM (nêm có thể còn một nhịp hồi sau sóng 5, nằm ngoài cách đếm).
+  const end = countedEnd(w), last = pts[end], pen = pts[end - 1];
   if (w.pending) out.push({ role: "ewDone", label: doneLabel, kind: "above", price: 0, disabled: "chờ sóng E hình thành" });
   else if (last && pen) out.push({ role: "ewDone", label: doneLabel, kind: last.price < pen.price ? "above" : "below", price: r2(pen.price), disabled: null });
   const tLabel = diag ? "Chạm vùng sóng 2" : ROLE_LABEL.ewTarget;
