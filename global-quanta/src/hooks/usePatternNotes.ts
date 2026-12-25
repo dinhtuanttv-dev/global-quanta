@@ -5,6 +5,7 @@ import { fetchMarketJson, isMarketGatewayEnabled, MarketApiError } from "../serv
 import { getAccessToken } from "../services/api";
 import type { CupGeometry } from "../lib/ta-command-center/cupHandle/cupGeometry";
 import type { IhsGeometry } from "../lib/ta-command-center/ihs/ihsTypes";
+import { renameNoteLevels } from "../lib/ta-command-center/patternNotes/levelLabels";
 
 export type NoteSource = "patterns" | "camslim" | "ihs" | "base-breakout" | "sepa" | "convergence";
 export interface NotePoint { label: string; date: string; price: number }
@@ -45,7 +46,7 @@ export interface PatternNotesDoc {
 
 export function usePatternNotes(symbol: string | null) {
   const key = symbol && isMarketGatewayEnabled() ? `pattern-notes:${symbol.toUpperCase()}` : null;
-  const { data, error, isLoading } = useSWR<PatternNotesDoc>(key, () => fetchMarketJson<PatternNotesDoc>(`/api/market/pattern-notes/${encodeURIComponent(symbol!.toUpperCase())}`),
+  const { data, error, isLoading } = useSWR<PatternNotesDoc>(key, async () => renameNoteLevels(await fetchMarketJson<PatternNotesDoc>(`/api/market/pattern-notes/${encodeURIComponent(symbol!.toUpperCase())}`)), // T-237 F4: tên mức phá vỡ
     { revalidateOnFocus: false, dedupingInterval: 2 * 60_000 });
   return { data: data ?? null, error: error as Error | undefined, isLoading };
 }

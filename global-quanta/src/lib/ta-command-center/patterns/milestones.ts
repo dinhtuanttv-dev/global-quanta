@@ -16,7 +16,8 @@ export interface Milestone {
   /** null = dùng được; chuỗi = lý do chưa dùng được. */
   disabled: string | null;
 }
-export const ROLE_LABEL: Record<Milestone["role"], string> = { breakout: "Phá vỡ biên", pullback: "Pullback", fail: "Thất bại 50%", target1: "Mục tiêu 1×", ewDone: "E hoàn tất", ewTarget: "Cú đẩy chạm mục tiêu" };
+// T-237 F4: "Biên hôm nay" (trước: "Phá vỡ biên") — giá của đường biên tại nến cuối, khác "Giá đóng phiên phá vỡ" trong dòng mức giá.
+export const ROLE_LABEL: Record<Milestone["role"], string> = { breakout: "Biên hôm nay", pullback: "Pullback", fail: "Thất bại 50%", target1: "Mục tiêu 1×", ewDone: "E hoàn tất", ewTarget: "Cú đẩy chạm mục tiêu" };
 
 /** `${khung}|${loại}|${ngày bắt đầu}` — khoá mô hình lưu trong cảnh báo; đổi qua lại với id thẻ Smart Note. */
 export const patternKeyOf = (ins: Pick<PatternInsight, "pattern">) => `${ins.pattern.timeframe}|${ins.pattern.type}|${ins.pattern.startDate}`;
