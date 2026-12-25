@@ -13,6 +13,10 @@ export const BRIEF_FOOTER = "Chỉ mô tả trạng thái, không phải tín hi
 export const vn = (v: number, d = 1) => v.toLocaleString("vi-VN", { maximumFractionDigits: d, minimumFractionDigits: d });
 /** Giá: ≥ 1.000 làm tròn số nguyên, nhỏ hơn giữ 2 chữ số. */
 export const vnPrice = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
+/** T-236 (S5): điểm chỉ số luôn giữ 2 chữ số lẻ (VNINDEX 1.254,37 — vnPrice làm tròn mọi số ≥ 1.000). */
+export const vnIndexPoints = (v: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** % có dấu kiểu VN: "+1,7%" / "−2,3%". */
+export const vnPct = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d })}%`;
 /** "2026-12-24" → "24/12/2026". */
 export const vnDate = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "—");
 

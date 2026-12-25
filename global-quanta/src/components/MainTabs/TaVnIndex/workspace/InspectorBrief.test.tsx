@@ -72,7 +72,7 @@ describe("T-235 InspectorBrief (Mẫu A2)", () => {
     expect(text).not.toMatch(/Tin cậy|Thuận tăng|Thuận giảm|Mục tiêu|\bMT \d|19\.750/);
     expect(q(h, "tb-sec-structure")!.textContent).toContain("Elliott v3 (chưa đo): iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · vô hiệu 23.000");
     expect(BRIEF_BANNED_RE.test(text)).toBe(false);
-    expect(text).toMatch(/độ phủ \d\/3 nguồn/);
+    expect(text).not.toMatch(/độ phủ/); // T-236 (L21): đủ 3/3 nhóm thì không ghi độ phủ
     expect(text).toMatch(/Mô tả, chưa kiểm định/);
     expect(text).toMatch(/Chưa có lợi thế T\+20 đã kiểm định/);
     expect(q(h, "tb-elite")!.textContent).toMatch(/Hàng chờ \(danh sách theo dõi\)/);

@@ -7,7 +7,7 @@ import type { VolumeAnalysis } from "../../../hooks/useVolumeAnalysis";
 import type { ResearchSymbol } from "../../../hooks/useResearch";
 import { BRIEF_BANNED_RE } from "./wording";
 
-const tier1 = (o: Partial<Tier1> = {}): Tier1 => ({ asOf: "2026-12-24", bars: 750, dStage: "S2", close: 25_000, groups: [], up: 1, down: 0, neutral: 2, coverage: 3, dowLine: "Dow D ▲ · W ▲ · tháng: chưa đủ lịch sử", wyWeekLine: null, ...o });
+const tier1 = (o: Partial<Tier1> = {}): Tier1 => ({ asOf: "2026-12-24", bars: 750, dStage: "S2", close: 25_000, templateScore: 7, groups: [], up: 1, down: 0, neutral: 2, coverage: 3, dowLine: "Dow D ▲ · W ▲ · tháng: chưa đủ lịch sử", wyWeekLine: null, ...o });
 const frame = (stage: string, dow: string, date: string | null = "2026-12-24") => ({ date, stage, dow }) as never;
 const s3 = (D = frame("S2", "UP"), W = frame("S2", "UP_WEAK"), M = frame("S1", "RANGE"), asOf = "2026-12-24"): SrcState<Structure3Doc> =>
   ({ state: "ok", data: { symbol: "VRE", asOf, structure: { context: { D, W, M } } } as unknown as Structure3Doc });
@@ -26,7 +26,7 @@ describe("T-235 PR 3 gatewayLines", () => {
   it("giai đoạn D khớp cục bộ", () => {
     const g = gatewayLines(tier1(), s3(), off, off);
     expect(g.structure).toBe("Gateway MTF: D GĐ 2 (khớp cục bộ) · W GĐ 2 · M GĐ 1");
-    expect(g.dow).toBe("Dow (Gateway) D ▲ · W ● · tháng ●");
+    expect(g.dow).toBe("Dow (Gateway) D ▲ · W tăng yếu · tháng đi ngang");
   });
   it("lệch cùng hướng chỉ ghi giai đoạn cục bộ; lệch hướng ghi thêm 'khác hướng'", () => {
     expect(gatewayLines(tier1({ dStage: "S3" }), s3(frame("S1", "RANGE")), off, off).structure).toContain("(cục bộ: GĐ 3)");
