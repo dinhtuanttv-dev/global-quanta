@@ -5,7 +5,7 @@
 // 0 request mạng mới: chỉ đọc dữ liệu đã có (nến, Worker, Smart Note, Elite HL dùng chung bộ đệm SWR). Nút AI chỉ qua /explain (có kiểm số).
 // PR 3 (FEATURE_TA_BRIEF_AUTOLOAD): thêm dòng phụ Gateway (MTF, dòng tiền, hồ sơ giá) nạp lười, tái dùng khoá SWR — không vào tầng 1.
 // Mọi hook nằm Ở ĐÂY (TVChartPanel có return sớm), component chỉ mount khi tab Tổng quan đang hiện.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SmcState } from "../../../../lib/ta-command-center/AnalysisController";
 import type { AdxResult, MacdResult, RsiResult } from "../../../../lib/ta-command-center/detectors/technicalOscillators";
 import type { VsaSignal } from "../../../../lib/quant-core";
@@ -16,7 +16,7 @@ import { useEliteDecision } from "../../../../hooks/elite10/useEliteCenter";
 import { eliteStripGroups } from "../EliteHlStrip";
 import { computeTier1, countLine, type Dir } from "../../../../lib/ta-command-center/brief/tier1";
 import { composeBrief } from "../../../../lib/ta-command-center/brief/composeBrief";
-import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, elliottBriefLine, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
+import { BRIEF_FOOTER, BRIEF_LABEL, BRIEF_NO_EDGE, briefAiSentences, elliottBriefLine, vn, vnDate, vnPrice } from "../../../../lib/ta-command-center/brief/wording";
 import { sessionKpis } from "./sessionKpis";
 import type { Structure3Doc } from "../../../../hooks/useStructure3";
 import { useBriefGateway } from "../../../../hooks/useBriefGateway";
@@ -33,6 +33,8 @@ export interface InspectorBriefProps {
   dailyBars: readonly OhlcvBar[];
   /** Nến ngày cuối đang hình thành → tầng 1 bỏ nến đó. */
   dailyForming: boolean;
+  /** T-236: nến ngày cuối đã qua giờ chốt nhưng còn là nến tạm → tầng 1 tính cả nến này, kèm cảnh báo. */
+  dailyProvisional?: boolean;
   /** Wyckoff Pro TVChartPanel đã tính (chỉ khung D) — dùng lại khi khớp chuỗi đã đóng. */
   wyScreen: WyScreen | null;
   notes: PatternNotesDoc | null; pinnedId: string | null; snV3: boolean;
@@ -61,8 +63,9 @@ function eliteLine(groups: ReturnType<typeof eliteStripGroups>, ticker: string):
 export default function InspectorBrief(p: InspectorBriefProps) {
   const closed = useMemo(() => (p.dailyForming ? p.dailyBars.slice(0, -1) : p.dailyBars), [p.dailyBars, p.dailyForming]);
   const last = closed[closed.length - 1];
-  // Khoá theo nến ĐÃ ĐÓNG cuối: nến trực tiếp gộp mỗi 60 giây không làm tính lại tầng 1.
-  const key = `${p.ticker}|${closed.length}|${last?.date ?? ""}|${last?.close ?? ""}`;
+  // Khoá theo nến ĐÃ ĐÓNG cuối: nến trực tiếp gộp mỗi 60 giây không làm tính lại tầng 1. T-236 (S1): gồm cả cao / thấp / KL —
+  // nến chính thức thay nến tạm cùng giá đóng nhưng khác KL vẫn phải tính lại (Giá–KL, Wyckoff dùng KL).
+  const key = `${p.ticker}|${closed.length}|${last?.date ?? ""}|${last?.close ?? ""}|${last?.high ?? ""}|${last?.low ?? ""}|${last?.volume ?? ""}`;
   const reuseWy = p.timeframe === "D" && !p.dailyForming && p.wyScreen && p.wyScreen.asOf?.slice(0, 10) === last?.date?.slice(0, 10) ? p.wyScreen : undefined;
   const tier1 = useMemo(() => computeTier1(closed, reuseWy), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: elite } = useEliteDecision(true);
@@ -74,20 +77,37 @@ export default function InspectorBrief(p: InspectorBriefProps) {
   const lastVsa = p.vsa[p.vsa.length - 1];
   const vsaAgo = lastVsa ? p.currentBars.length - 1 - lastVsa.index : null;
   const brief = composeBrief({
-    ticker: p.ticker, timeframe: p.timeframe, tier1, forming: p.dailyForming, notes: p.notes, pinnedId: p.pinnedId, snV3: p.snV3,
+    ticker: p.ticker, timeframe: p.timeframe, tier1, forming: p.dailyForming, provisional: p.dailyProvisional === true, notes: p.notes, pinnedId: p.pinnedId, snV3: p.snV3,
     obMap: p.smc.obMap, displayBars: p.displayBars, lastVsa: lastVsa && vsaAgo != null && vsaAgo >= 0 && vsaAgo <= 10 ? { type: lastVsa.type, ago: vsaAgo } : null,
     rsi: p.rsi.latest, macdHist: p.macd.latest.histogram, adx: p.adx.latest, adxVi: ADX_VI[p.adx.trendStrength] ?? p.adx.trendStrength,
     volRatio: kpis?.volRatio ?? null, atrPct: kpis?.atrPct ?? null, eliteGroup: elite ? eliteLine(eliteStripGroups(elite), p.ticker) : null,
     priceAdjusted: p.priceAdjusted, eventsSkipped: p.eventsSkipped,
   });
-  const [ai, setAi] = useState<{ busy: boolean; res: ExplainResult | null; err: string | null; id: string | null }>({ busy: false, res: null, err: null, id: null });
+  // T-236 (L16, S3): kết quả AI gắn với MÃ + ngày dữ liệu + mô hình. Id mô hình trùng giữa các mã (VD FALLING_WEDGE cùng ngày ở
+  // HPG/SSI/TCB) → trước đây đổi mã vẫn hiện câu AI của mã cũ. Kết quả về muộn (đã đổi mã) bị bỏ; nút không khoá theo mã cũ.
+  const scope = `${p.ticker.toUpperCase()}|${p.notes?.dataAsOf ?? ""}`;
+  const [ai, setAi] = useState<{ busy: boolean; res: ExplainResult | null; err: string | null; id: string | null; scope: string | null }>({ busy: false, res: null, err: null, id: null, scope: null });
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  useEffect(() => { setAi({ busy: false, res: null, err: null, id: null, scope: null }); }, [scope]);
   const top = brief.pattern.top;
   const topModel = top ? p.notes?.models.find((m) => m.id === top.id) ?? null : null;
   const askAi = () => {
     if (!top) return;
-    setAi({ busy: true, res: null, err: null, id: top.id });
-    explainPatternModels(p.ticker, [top.id]).then((res) => setAi({ busy: false, res, err: null, id: top.id }), (e: Error) => setAi({ busy: false, res: null, err: e.message, id: top.id }));
+    const id = top.id, at = scope, sym = p.ticker;
+    setAi({ busy: true, res: null, err: null, id, scope: at });
+    const done = (v: { res: ExplainResult | null; err: string | null }) => { if (scopeRef.current === at) setAi({ busy: false, ...v, id, scope: at }); };
+    explainPatternModels(sym, [id]).then(
+      (res) => done(res.symbol && res.symbol.toUpperCase() !== sym.toUpperCase() ? { res: null, err: "Kết quả AI không khớp mã đang xem." } : { res, err: null }),
+      (e: Error) => done({ res: null, err: e.message }));
   };
+  const aiMine = top != null && ai.id === top.id && ai.scope === scope;
+  const aiBusy = ai.busy && ai.scope === scope;
+  const aiText = useMemo(() => {
+    if (!ai.res || !topModel) return null;
+    const targets = [...topModel.levels.filter((l) => l.kind === "target").map((l) => l.price), ...(topModel.plan?.target != null ? [topModel.plan.target] : [])];
+    return briefAiSentences(ai.res.sentences, targets);
+  }, [ai.res, topModel]);
   const [g0, g1, g2] = tier1.groups;
   const n = (v: number | null, d = 1) => (v == null || !Number.isFinite(v) ? "—" : vn(v, d));
   const lv = brief.levels;
@@ -143,13 +163,14 @@ export default function InspectorBrief(p: InspectorBriefProps) {
             <div className="tb-actions">
               <button type="button" className="tb-btn" data-testid="tb-open-card" onClick={() => p.onOpenCard(top.id)}>Xem thẻ</button>
               {topModel && <button type="button" className="tb-btn" data-testid="tb-draw-note" onClick={() => p.onDrawNote(topModel)}>Vẽ</button>}
-              {p.snV3 && <button type="button" className="tb-btn" data-testid="tb-ai" disabled={ai.busy} onClick={askAi}>{ai.busy ? "Đang diễn giải…" : "Diễn giải AI"}</button>}
+              {p.snV3 && <button type="button" className="tb-btn" data-testid="tb-ai" disabled={aiBusy} onClick={askAi}>{aiBusy ? "Đang diễn giải…" : "Diễn giải AI"}</button>}
             </div>
-            {ai.id === top.id && ai.err && <p className="tb-sub" role="alert">{ai.err}</p>}
-            {ai.id === top.id && ai.res && (
+            {aiMine && ai.err && <p className="tb-sub" role="alert">{ai.err}</p>}
+            {aiMine && ai.res && aiText && (
               <div className="tb-box" data-testid="tb-ai-result">
-                {ai.res.sentences.map((s) => <p key={s}>{s}</p>)}
-                <p className="tb-muted">{ai.res.label}</p>
+                {aiText.kept.map((s) => <p key={s}>{s}</p>)}
+                {aiText.kept.length === 0 && <p className="tb-muted">AI không có câu mô tả nào qua bộ lọc của Bản tin.</p>}
+                <p className="tb-muted">{ai.res.label}{aiText.dropped > 0 ? ` · bỏ ${aiText.dropped} câu nói về mục tiêu hoặc có cụm cấm` : ""}</p>
               </div>
             )}
           </div>

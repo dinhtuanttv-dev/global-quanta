@@ -21,6 +21,28 @@ export function bannedIn(texts: readonly string[]): string[] {
   return texts.filter((t) => BRIEF_BANNED_RE.test(t));
 }
 
+/** Các số trong một câu tiếng Việt ("61.343", "84.902,5", "10/12" → 10 và 12). */
+export function numbersIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)) {
+    const v = Number(m[0].replace(/\./g, "").replace(",", "."));
+    if (Number.isFinite(v)) out.push(v);
+  }
+  return out;
+}
+
+/**
+ * T-236 (L6): lọc câu AI cho Bản tin. Gateway kiểm số theo dữ kiện — mà dữ kiện có cả mức mục tiêu, nên câu "giá có thể lên 84.902"
+ * vẫn lọt. Bản tin không hiện mục tiêu (chưa đo): bỏ câu có chữ "mục tiêu", câu trùng một mức mục tiêu của mô hình (sai số 0,5%),
+ * và câu có cụm cấm của Bản tin (BRIEF_BANNED_RE rộng hơn BANNED_RE của Gateway: thêm "tin cậy", "% thắng").
+ */
+export function briefAiSentences(sentences: readonly string[], targets: readonly number[]): { kept: string[]; dropped: number } {
+  const tg = targets.filter((t) => Number.isFinite(t) && t > 0);
+  const hitsTarget = (s: string) => numbersIn(s).some((v) => tg.some((t) => Math.abs(v - t) <= t * 0.005));
+  const kept = sentences.filter((s) => !/mục tiêu|target/i.test(s) && !BRIEF_BANNED_RE.test(s) && !hitsTarget(s));
+  return { kept, dropped: sentences.length - kept.length };
+}
+
 /** Dòng Elliott Pro cho Bản tin: bỏ tiền tố "EW" và phần "MT …" (giá mục tiêu — Bản tin không hiện mục tiêu, Elliott chưa đo). */
 export function elliottBriefLine(text: string | null): string | null {
   if (!text) return null;
