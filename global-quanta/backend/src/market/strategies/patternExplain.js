@@ -1,0 +1,136 @@
+// T-233 R4 (FEATURE_SN_V3): AI diễn giải các mô hình đứng đầu Smart Note — bấm mới chạy.
+// - Trình duyệt chỉ gửi id mô hình (≤ 3). Gateway tra đúng mô hình trong dữ liệu của mình, tự dựng dữ kiện; không nhận văn bản tự do.
+// - Câu có con số không truy được về dữ kiện (auditNumbers) hoặc chứa cụm cấm (xác suất thắng, mua / bán…) bị bỏ, báo số câu bỏ.
+// - Bộ đệm LRU theo mã : ngày dữ liệu : băm (id + trạng thái); trần lượt gọi mới / ngày (toàn Gateway và mỗi tài khoản).
+// Mô tả, chưa kiểm định: AI chỉ thuật lại số đã tính, không chấm lợi thế.
+import { createHash } from "node:crypto";
+import { auditNumbers } from "../catalystChat/numberAudit.js";
+
+export const EXPLAIN_TOP_K = 3;
+export const EXPLAIN_CACHE_MAX = 200;
+export const EXPLAIN_TTL_MS = 6 * 3600_000;
+export const EXPLAIN_DAILY_CAP = 150;
+export const EXPLAIN_USER_DAILY_CAP = 20;
+export const EXPLAIN_USER_GAP_MS = 20_000;
+export const EXPLAIN_LABEL = "AI diễn giải từ số đã tính · Mô tả, chưa kiểm định";
+
+/** Cụm không được xuất hiện trong câu trả lời: xác suất / độ tin như lợi thế, khuyến nghị giao dịch. */
+export const BANNED_RE = /xác suất|tỷ lệ thắng|tỉ lệ thắng|đáng tin nhất|chắc chắn|đảm bảo|nên mua|nên bán|mua vào|bán ra|khuyến nghị|điểm mua|điểm bán|cơ hội mua|chốt lời|cắt lỗ ngay/i;
+
+// id chỉ dùng để tra mô hình của Gateway, không bao giờ vào lời nhắc (SEPA có tên mẫu hình, dấu cách, chữ có dấu trong id).
+const ID_RE = /^[^\u0000-\u001f]{1,160}$/;
+
+/** id từ trình duyệt: mảng chuỗi hợp lệ, bỏ trùng, ≤ TOP_K. Sai dạng -> null. */
+export function sanitizeIds(raw) {
+  if (!Array.isArray(raw)) return null;
+  const out = [];
+  for (const x of raw) {
+    if (typeof x !== "string" || !ID_RE.test(x)) return null;
+    if (!out.includes(x)) out.push(x);
+  }
+  return out.length && out.length <= EXPLAIN_TOP_K ? out : null;
+}
+
+const fmt = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString("vi-VN") : "—");
+
+/** Dữ kiện một mô hình — chỉ trường của Gateway. */
+export function modelFacts(m, i) {
+  const lv = (m.levels ?? []).map((l) => `${l.label} ${fmt(l.price)}`).join(", ");
+  const rt = (m.ratios ?? []).map((x) => `${x.label} ${x.value}${x.unit === "%" ? "%" : x.unit ? ` ${x.unit}` : ""}`).join(", ");
+  const checks = (m.checks ?? []).filter((c) => c && typeof c.ok === "boolean");
+  const pass = checks.filter((c) => c.ok).map((c) => c.label), fail = checks.filter((c) => !c.ok).map((c) => c.label);
+  return [
+    `${i + 1}. ${m.title} — ${m.sourceLabel ?? m.source}, khung ${m.timeframe === "W" ? "tuần" : "ngày"}, ${m.statusLabel ?? m.status}, ${m.window?.from ?? "?"} → ${m.window?.to ?? "?"}${m.stale ? " (dữ liệu cũ hơn chart)" : ""}.`,
+    lv ? `   Mức giá: ${lv}.` : "",
+    rt ? `   Tỷ lệ: ${rt}.` : "",
+    checks.length ? `   Tiêu chí sách đạt ${pass.length}/${checks.length}${pass.length ? `: ${pass.join("; ")}` : ""}.` : "",
+    fail.length ? `   Chưa đạt: ${fail.join("; ")}.` : "",
+  ].filter(Boolean);
+}
+
+export function explainPrompt(symbol, models) {
+  return [
+    `Mã ${symbol}. ${models.length} mô hình đứng đầu theo "Độ chuẩn hình" (khớp tiêu chí sách và hình học, KHÔNG phải xác suất thắng). Dữ kiện ĐÃ TÍNH:`,
+    ...models.flatMap(modelFacts),
+    "",
+    'Trả JSON {"cau":["…"]}: 3 hoặc 4 câu tiếng Việt, mỗi câu ≤ 60 từ.',
+    "Câu 1: mô hình số 1 khớp sách ở điểm nào (nêu tiêu chí đạt). Câu 2: tiêu chí chưa đạt hoặc điểm yếu về hình học / độ mới dữ liệu. Câu 3: mức giá xác nhận và mức vô hiệu theo đúng số đã cho. Câu 4 (nếu có ≥ 2 mô hình): mô hình còn lại bổ sung hay mâu thuẫn với mô hình số 1.",
+    "Chỉ dùng đúng các số đã cho. KHÔNG nói xác suất, tỷ lệ thắng, độ tin cậy, KHÔNG khuyến nghị mua / bán, KHÔNG tự thêm giá mục tiêu.",
+  ].join("\n");
+}
+
+/** Nguồn kiểm số: chỉ số liệu của mô hình (mức giá, tỷ lệ, kế hoạch, số tiêu chí đạt / tổng, nhãn tiêu chí) — không gồm ngày, số thứ tự hay lời dặn. */
+export function auditSource(models) {
+  return models.map((m) => {
+    const checks = (m.checks ?? []).filter((c) => c && typeof c.ok === "boolean");
+    return {
+      levels: (m.levels ?? []).map((l) => l.price), ratios: (m.ratios ?? []).map((x) => [x.value, x.label]),
+      plan: m.plan ? [m.plan.entry, m.plan.stop, m.plan.target, m.plan.rr] : [], checks: [checks.filter((c) => c.ok).length, checks.length, ...checks.map((c) => c.label)],
+      title: m.title,
+    };
+  });
+}
+
+const DATE_RE = /\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{4}\b/g; // chỉ ngày có năm — phân số kiểu 9/13 vẫn bị kiểm
+
+/** Lọc câu AI: bỏ câu có cụm cấm hoặc số không truy được về `source` (ngày tháng trong câu không tính là số). */
+export function vetSentences(raw, source, symbol) {
+  const list = (Array.isArray(raw) ? raw : []).filter((x) => typeof x === "string").map((x) => x.trim().slice(0, 500)).filter(Boolean).slice(0, 4);
+  const kept = [];
+  let banned = 0, numbers = 0;
+  for (const s of list) {
+    if (BANNED_RE.test(s)) { banned++; continue; }
+    if (auditNumbers(s.replace(DATE_RE, " "), source, symbol).length) { numbers++; continue; }
+    kept.push(s);
+  }
+  return { kept, dropped: { banned, numbers } };
+}
+
+/** LRU nhỏ trên Map (thứ tự chèn): get đẩy lên cuối, đầy thì bỏ phần tử cũ nhất. */
+export function createLru(max = EXPLAIN_CACHE_MAX) {
+  const m = new Map();
+  return {
+    get(k) { if (!m.has(k)) return undefined; const v = m.get(k); m.delete(k); m.set(k, v); return v; },
+    set(k, v) { m.delete(k); m.set(k, v); while (m.size > max) m.delete(m.keys().next().value); },
+    get size() { return m.size; },
+  };
+}
+
+export const explainKey = (symbol, dataAsOf, models) =>
+  `${symbol}:${dataAsOf ?? "-"}:${createHash("sha1").update(models.map((m) => `${m.id}|${m.status}|${m.asOf ?? ""}`).join(";")).digest("hex").slice(0, 16)}`;
+
+const dayOf = (now) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10); // ngày giờ VN
+
+/** Trạng thái dùng chung của route (bộ đệm + bộ đếm). Tách ra để test. */
+export function createExplainState({ cacheMax = EXPLAIN_CACHE_MAX, dailyCap = EXPLAIN_DAILY_CAP, userDailyCap = EXPLAIN_USER_DAILY_CAP, userGapMs = EXPLAIN_USER_GAP_MS } = {}) {
+  return { cache: createLru(cacheMax), day: null, total: 0, perUser: new Map(), last: new Map(), dailyCap, userDailyCap, userGapMs };
+}
+
+/**
+ * Xử lý một yêu cầu diễn giải. `call(prompt)` -> { json, modelUsed } (Gemini trên Gateway, tiêm vào để test).
+ * Trả { status, body }.
+ */
+export async function explainModels({ state, symbol, notes, ids, userId, call, now = Date.now() }) {
+  const clean = sanitizeIds(ids);
+  if (!clean) return { status: 400, body: { error: `Cần 1–${EXPLAIN_TOP_K} id mô hình hợp lệ.` } };
+  const byId = new Map((notes?.models ?? []).map((m) => [m.id, m]));
+  const models = clean.map((id) => byId.get(id)).filter(Boolean);
+  if (models.length !== clean.length) return { status: 409, body: { error: "Dữ liệu mô hình vừa đổi — tải lại Smart Note rồi thử lại." } };
+  const key = explainKey(symbol, notes.dataAsOf, models);
+  const hit = state.cache.get(key);
+  if (hit && now - hit.at < EXPLAIN_TTL_MS) return { status: 200, body: { ...hit.data, cached: true } };
+  const day = dayOf(now);
+  if (state.day !== day) { state.day = day; state.total = 0; state.perUser.clear(); }
+  if (now - (state.last.get(userId) ?? -Infinity) < state.userGapMs) return { status: 429, body: { error: "Vừa diễn giải — thử lại sau 20 giây." } };
+  if (state.total >= state.dailyCap) return { status: 429, body: { error: "Đã hết lượt AI diễn giải hôm nay trên Gateway." } };
+  if ((state.perUser.get(userId) ?? 0) >= state.userDailyCap) return { status: 429, body: { error: `Mỗi tài khoản tối đa ${state.userDailyCap} lượt diễn giải mới / ngày.` } };
+  state.last.set(userId, now); state.total++; state.perUser.set(userId, (state.perUser.get(userId) ?? 0) + 1);
+  const prompt = explainPrompt(symbol, models);
+  let out;
+  try { out = await call(prompt); } catch (e) { return { status: 502, body: { error: `AI chưa trả lời được (${String(e?.message ?? e).slice(0, 120)}).` } }; }
+  const { kept, dropped } = vetSentences(out?.json?.cau, auditSource(models), symbol);
+  if (!kept.length) return { status: 502, body: { error: "AI trả lời không qua kiểm tra (số không khớp dữ kiện hoặc có cụm cấm).", dropped } };
+  const data = { symbol, ids: clean, sentences: kept, dropped, model: out?.modelUsed ?? null, dataAsOf: notes.dataAsOf ?? null, at: new Date(now).toISOString(), label: EXPLAIN_LABEL };
+  state.cache.set(key, { at: now, data });
+  return { status: 200, body: data };
+}

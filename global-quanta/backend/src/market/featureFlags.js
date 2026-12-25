@@ -205,6 +205,7 @@ const GATE_MSG = {
   cong0: "Cổng 0 đang tắt trên Gateway (FEATURE_CONG0=0).",
   elliottMap: "Bản đồ cấu trúc sóng Elliott Pro v5 chưa bật trên Gateway (FEATURE_ELLIOTT_MAP).",
   genieTts: "Giọng đọc Thần đèn chưa bật trên Gateway (FEATURE_GENIE_TTS).",
+  snV3: "Smart Note v3 (AI diễn giải mô hình) chưa bật trên Gateway (FEATURE_SN_V3).",
   qmsRoutes: "Route của Project A chạy trên Gateway chưa bật (FEATURE_QMS_ROUTES).",
   qmsCrons: "Lịch chạy nền thay cron của Project A chưa bật trên Gateway (FEATURE_QMS_CRONS).",
   cycle3d: "Cycle3D chưa bật trên Gateway (FEATURE_CYCLE3D).",
