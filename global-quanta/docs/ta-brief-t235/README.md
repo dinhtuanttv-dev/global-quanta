@@ -1,0 +1,72 @@
+# T-235 — Bản tin tổng hợp thay bảng Tổng quan (tab Kỹ thuật → Phân tích kỹ thuật)
+
+Trạng thái 25/12/2026: **rà soát + đo xong, chưa có mã**. Mô tả, chưa kiểm định.
+
+## 1. Nguồn
+
+| Tệp | Nội dung |
+|---|---|
+| [../reviews/T-235-agy-overview.md](../reviews/T-235-agy-overview.md) | Antigravity: kiểm kê nguồn dữ liệu, trùng lặp/mâu thuẫn, đánh giá từng thẻ Tổng quan, 3 giải pháp độc lập A/B/C |
+| [01_DAC_TA.md](01_DAC_TA.md) | Tác tử phân tích: đặc tả triển khai PR 1–2 (đầu vào, kiểu dữ liệu, luật, bố cục, test) — Claude đã kiểm lại |
+| [bt/ket-qua.md](bt/ket-qua.md), [bt/result.json](bt/result.json), [bt/measure.mjs](bt/measure.mjs) | Tác tử đo: nhãn tầng 1 trên dữ liệu ≤ 2021 |
+
+## 2. Phương án chọn: C, bắt đầu từ lõi A
+
+- **A** (frontend 0 request) — **B** (job Gateway sau ATC + KV) — **C** (A + nạp lười tái dùng khoá SWR có sẵn).
+- Antigravity và Claude cùng chọn **C bắt đầu từ A**. B bị loại: thêm job vào khung 15:45–16:25 trên Railway Hobby (từng OOM), lệch khung W/1H, KV có thể cũ âm thầm.
+- Nhịp 1 = 0 request mạng mới. Nhịp 2 = `/structure3`, `/scanner/:sym/volume?detail=summary`, `/research/:sym` nạp lười (debounce 500 ms) sau cờ con.
+
+## 3. Claude kiểm lại báo cáo Antigravity
+
+| Nhận định | Kết quả kiểm |
+|---|---|
+| Thẻ Wyckoff in "Tin cậy N%" | Đúng — `workspace/InspectorOverview.tsx:33` |
+| `MethodPanels` đã **bỏ** % | **Sai một phần** — `MethodPanels.tsx:338` vẫn in %, nhưng ghi "Sự kiện khớp mẫu … (không phải xác suất)". Kết luận vẫn giữ: bỏ chữ "Tin cậy" ở bản tin |
+| Tóm tắt phiên và khối OB có thể nêu 2 OB khác nhau | Đúng — `dataSummary()` dùng `smc.obs[last]`, `SmcObNote` dùng `nearestActiveOb(smc.obMap)` |
+| MTF luôn "Chưa bật" | Đúng — `useStructure3(structureOn ? ticker : null)` `TVChartPanel.tsx:411` |
+| `/pattern-notes/:symbol/narrate` không kiểm số / cụm cấm | Đúng (lỗi sẵn có) — `backend/src/routes/market.js:493-520`; `/explain` có kiểm |
+| Thẻ Elliott đọc cứng v3 | Đúng — `elliottProText` `TVChartPanel.tsx:1000` |
+
+Kiểm thêm điểm của tác tử đặc tả: `return` sớm ở `TVChartPanel.tsx:1669` (không thêm hook sau dòng này → dồn hook vào component mới); chart chỉ có 750 nến D (`useTaSeries.ts`), Gateway dùng 1300; `useEliteDecision` không có trong TVChartPanel; `backend/test/featureFlags.test.js:17,18,27` so cả đối tượng; `lifeTier` coi TARGET là bậc 1 còn `consensus.js` coi TARGET là hết hiệu lực.
+
+## 4. Kết quả đo (2018–2021, 205 mã, 19.265 quan sát, mỗi 5 phiên, T+20 vượt chuẩn, không trừ phí)
+
+| Nhãn | Tần suất | TB | KTC 95% (khối tháng) |
+|---|---|---|---|
+| Thuận tăng | 33,2% | +0,37% | [−0,03; +0,83] |
+| Thuận giảm | 8,3% | −0,93% | [−2,03; +0,00] |
+| Mâu thuẫn | 12,4% | −0,65% | [−1,37; −0,01] (sát ranh giới, lần rút khác chứa 0) |
+| Chưa rõ | 46,1% | +0,08% | [−0,13; +0,28] |
+
+- Chênh Thuận tăng − Thuận giảm +1,31% [+0,25; +2,53]; dấu dương cả 4 năm nhưng chỉ 2021 có KTC không chứa 0.
+- **Trung vị âm ở mọi nhãn (−1,0 … −1,7%), tỷ lệ dương 42–45%** → chênh trung bình do ít phiên tăng mạnh, không phải lợi thế thực dụng.
+- Gộp nhiều nhóm không hơn rõ một nhóm (động lượng riêng +1,15 [+0,44; +1,97]); số nhóm đồng thuận 1/2/3 không tăng dần.
+- Nhãn đổi 20% số lần lấy mẫu; giữ trung vị 15 phiên (Mâu thuẫn chỉ 5 phiên).
+- Kiểm nhìn trước `analyze3`: 615 điểm, 0 lệch. Hạn chế: thiên lệch sống sót (universe hiện tại), nhóm cùng dựng từ giá–KL (tương quan 0,21–0,30), chưa hiệu chỉnh đa kiểm định, không có nhóm Mô hình, không có dữ liệu ngoại.
+
+**Quyết định:** giữ nhãn "Mô tả, chưa kiểm định"; tầng 1 chỉ liệt kê hướng từng nhóm + cặp lệch, **không** điểm tổng, **không** gợi ý "Thuận tăng là tốt". Không prereg (không có lợi thế đủ lớn để thử).
+
+## 5. Chốt luật (Claude quyết, luật 5 — đặc tả và phép đo lệch nhau)
+
+Đặc tả đề xuất nhóm Cấu trúc theo Dow D/W, Giai đoạn theo Wyckoff v2 `active`, Dòng tiền theo VSA ≤ 10 nến. Phép đo dùng luật khác. **Chọn luật đã đo** cho dòng tầng 1 để con số ở mục 4 mô tả đúng cái người dùng thấy:
+
+| Nhóm | Luật tầng 1 (đã đo) | Hiển thị phụ trong khối |
+|---|---|---|
+| Cấu trúc | `context3At(analyze3(bars D), last).D.stage`: S2 tăng, S4 giảm, khác trung tính | Dow D/W, dải EMA; M "chưa đủ lịch sử" khi tính cục bộ |
+| Giai đoạn | `wyckoffProScreen(bars D).D`: side long tăng, short giảm, null/failed trung tính | Wyckoff v2 (pha + trạng thái, không %), D↔W, 1 dòng Elliott |
+| Giá–khối lượng (tên trung thực, không gọi "dòng tiền") | close > EMA50 D và KL20/KL60 ≥ 1 tăng; < EMA50 và KL20/KL60 ≥ 1 giảm | VSA gần nhất (cách N phiên), KL/TB20; nhịp 2: CMF/ngoại |
+| Mô hình | Theo `filterConsensus` (bản TS khớp `consensus.js`) — **chưa đo**, ghi rõ | Mô hình đầu bảng (ghim trước), 2 thay thế |
+
+Tầng 1: Thuận tăng (≥ 2 nhóm tăng, 0 giảm) / Thuận giảm / Lệch giữa các nhóm / Chưa rõ, kèm độ phủ `n/4` (độ phủ nguồn, không phải điểm).
+
+## 6. Lộ trình PR
+
+| PR | Nội dung | Cờ |
+|---|---|---|
+| PR 1 | `src/lib/ta-command-center/brief/` (types, composeBrief, consensus TS, wording) + test; đăng ký cờ `taBrief`, `taBriefAutoload` | `FEATURE_TA_BRIEF` (chưa dùng ở UI) |
+| PR 2 | `workspace/InspectorBrief.tsx` (testid `tb-*`), TVChartPanel chọn component theo cờ ở 2 chỗ render; gỡ SessionBrief/nút AI `/narrate`/6 thẻ khi cờ bật; nút AI chỉ cho mô hình đầu bảng qua `/explain` khi `snV3` | `FEATURE_TA_BRIEF` tắt = y hệt main |
+| PR 3 | Nạp lười debounce tái dùng khoá SWR | `FEATURE_TA_BRIEF_AUTOLOAD` (mặc định tắt, đo RAM Gateway trước khi bật) |
+| PR 4 | Sửa `/narrate` thiếu kiểm số (lỗi sẵn có, dùng chung mẫu `patternExplain.js`) | — |
+| PR 5 | E2E desktop/mobile, đo thời gian render, dọn | — |
+
+Chạy lại phép đo: `node docs/ta-brief-t235/bt/measure.mjs <thư mục ra>` (cần ảnh chụp `C:/Users/HP/ihs-r1-data/snap-2026-12-15-v2`; `ROOT` trong script trỏ worktree `C:/Users/HP/gq-quant-rb/global-quanta`).

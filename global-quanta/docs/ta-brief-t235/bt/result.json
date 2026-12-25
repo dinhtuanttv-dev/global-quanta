@@ -1,0 +1,782 @@
+{
+ "id": "T-235-BT",
+ "label": "Mô tả, chưa kiểm định",
+ "cut": "2021-12-31",
+ "stage": [
+  "2018-01-01",
+  "2021-12-31"
+ ],
+ "horizon": 20,
+ "step": 5,
+ "seed": 20261225,
+ "iters": 2000,
+ "engines": {
+  "mtf3": "3.1.0-s6",
+  "wyScreen": "wy-screen-1",
+  "wyEngine": "1.0"
+ },
+ "rules": "xem đầu measure.mjs (LUẬT CHỐT)",
+ "cost": {
+  "seconds": 34,
+  "wyckoffSec": 25,
+  "mtfSec": 1,
+  "symbolsLoaded": 225,
+  "symbolsWithObs": 205,
+  "observations": 19265,
+  "sampledSymbols": null
+ },
+ "pitCheck": {
+  "checked": 615,
+  "mismatch": 0,
+  "examples": []
+ },
+ "all": {
+  "n": 19265,
+  "freqPct": {
+   "Thuận tăng": 33.169,
+   "Thuận giảm": 8.342,
+   "Mâu thuẫn": 12.416,
+   "Chưa rõ": 46.073
+  },
+  "byLabel": {
+   "Thuận tăng": {
+    "n": 6390,
+    "meanX": 0.371,
+    "medianX": -1.558,
+    "posPct": 43.255,
+    "ci95Month": [
+     -0.033,
+     0.828
+    ],
+    "ci95DayCluster": [
+     0.1,
+     0.67
+    ]
+   },
+   "Thuận giảm": {
+    "n": 1607,
+    "meanX": -0.934,
+    "medianX": -1.647,
+    "posPct": 41.817,
+    "ci95Month": [
+     -2.03,
+     0.004
+    ],
+    "ci95DayCluster": [
+     -1.58,
+     -0.36
+    ]
+   },
+   "Mâu thuẫn": {
+    "n": 2392,
+    "meanX": -0.651,
+    "medianX": -1.705,
+    "posPct": 41.89,
+    "ci95Month": [
+     -1.371,
+     -0.006
+    ],
+    "ci95DayCluster": [
+     -1.1,
+     -0.25
+    ]
+   },
+   "Chưa rõ": {
+    "n": 8876,
+    "meanX": 0.078,
+    "medianX": -0.989,
+    "posPct": 44.964,
+    "ci95Month": [
+     -0.126,
+     0.283
+    ],
+    "ci95DayCluster": [
+     -0.1,
+     0.26
+    ]
+   }
+  },
+  "upMinusDown": {
+   "diff": 1.305,
+   "ci95Month": [
+    0.246,
+    2.531
+   ],
+   "months": 48
+  }
+ },
+ "byYear": {
+  "2018": {
+   "n": 3467,
+   "freqPct": {
+    "Thuận tăng": 18.633,
+    "Thuận giảm": 10.787,
+    "Mâu thuẫn": 12.778,
+    "Chưa rõ": 57.802
+   },
+   "byLabel": {
+    "Thuận tăng": {
+     "n": 646,
+     "meanX": 1.014,
+     "medianX": -1.013,
+     "posPct": 46.594,
+     "ci95Month": [
+      -1.636,
+      2.863
+     ],
+     "ci95DayCluster": [
+      -0.39,
+      2.22
+     ]
+    },
+    "Thuận giảm": {
+     "n": 374,
+     "meanX": -1.464,
+     "medianX": -1.39,
+     "posPct": 41.979,
+     "ci95Month": [
+      -2.932,
+      -0.139
+     ],
+     "ci95DayCluster": [
+      -2.48,
+      -0.55
+     ]
+    },
+    "Mâu thuẫn": {
+     "n": 443,
+     "meanX": -0.643,
+     "medianX": -0.79,
+     "posPct": 46.275,
+     "ci95Month": [
+      -2.483,
+      0.944
+     ],
+     "ci95DayCluster": [
+      -1.77,
+      0.44
+     ]
+    },
+    "Chưa rõ": {
+     "n": 2004,
+     "meanX": 0.088,
+     "medianX": -0.446,
+     "posPct": 47.255,
+     "ci95Month": [
+      -0.44,
+      0.556
+     ],
+     "ci95DayCluster": [
+      -0.24,
+      0.4
+     ]
+    }
+   },
+   "upMinusDown": {
+    "diff": 2.478,
+    "ci95Month": [
+     -1.267,
+     5.345
+    ],
+    "months": 12
+   }
+  },
+  "2019": {
+   "n": 3700,
+   "freqPct": {
+    "Thuận tăng": 20.378,
+    "Thuận giảm": 12.324,
+    "Mâu thuẫn": 13.135,
+    "Chưa rõ": 54.162
+   },
+   "byLabel": {
+    "Thuận tăng": {
+     "n": 754,
+     "meanX": 1.084,
+     "medianX": 0.057,
+     "posPct": 50.663,
+     "ci95Month": [
+      -0.311,
+      2.665
+     ],
+     "ci95DayCluster": [
+      0.27,
+      1.93
+     ]
+    },
+    "Thuận giảm": {
+     "n": 456,
+     "meanX": -0.85,
+     "medianX": -1.365,
+     "posPct": 42.105,
+     "ci95Month": [
+      -2.149,
+      0.463
+     ],
+     "ci95DayCluster": [
+      -1.57,
+      -0.1
+     ]
+    },
+    "Mâu thuẫn": {
+     "n": 486,
+     "meanX": -0.281,
+     "medianX": -0.855,
+     "posPct": 44.033,
+     "ci95Month": [
+      -1.315,
+      0.784
+     ],
+     "ci95DayCluster": [
+      -0.93,
+      0.38
+     ]
+    },
+    "Chưa rõ": {
+     "n": 2004,
+     "meanX": -0.146,
+     "medianX": -0.284,
+     "posPct": 48.154,
+     "ci95Month": [
+      -0.467,
+      0.148
+     ],
+     "ci95DayCluster": [
+      -0.35,
+      0.06
+     ]
+    }
+   },
+   "upMinusDown": {
+    "diff": 1.934,
+    "ci95Month": [
+     -0.587,
+     4.711
+    ],
+    "months": 12
+   }
+  },
+  "2020": {
+   "n": 4555,
+   "freqPct": {
+    "Thuận tăng": 32.162,
+    "Thuận giảm": 14.138,
+    "Mâu thuẫn": 14.885,
+    "Chưa rõ": 38.814
+   },
+   "byLabel": {
+    "Thuận tăng": {
+     "n": 1465,
+     "meanX": 0.318,
+     "medianX": -1.524,
+     "posPct": 43.686,
+     "ci95Month": [
+      -0.239,
+      0.951
+     ],
+     "ci95DayCluster": [
+      -0.09,
+      0.75
+     ]
+    },
+    "Thuận giảm": {
+     "n": 644,
+     "meanX": 0.024,
+     "medianX": -1.418,
+     "posPct": 43.478,
+     "ci95Month": [
+      -2.086,
+      1.199
+     ],
+     "ci95DayCluster": [
+      -1.08,
+      1.01
+     ]
+    },
+    "Mâu thuẫn": {
+     "n": 678,
+     "meanX": -1.371,
+     "medianX": -2.241,
+     "posPct": 37.906,
+     "ci95Month": [
+      -3.073,
+      -0.396
+     ],
+     "ci95DayCluster": [
+      -2.17,
+      -0.64
+     ]
+    },
+    "Chưa rõ": {
+     "n": 1768,
+     "meanX": 0.253,
+     "medianX": -0.693,
+     "posPct": 45.701,
+     "ci95Month": [
+      -0.151,
+      0.596
+     ],
+     "ci95DayCluster": [
+      -0.14,
+      0.64
+     ]
+    }
+   },
+   "upMinusDown": {
+    "diff": 0.294,
+    "ci95Month": [
+     -1.386,
+     2.774
+    ],
+    "months": 12
+   }
+  },
+  "2021": {
+   "n": 7543,
+   "freqPct": {
+    "Thuận tăng": 46.732,
+    "Thuận giảm": 1.763,
+    "Mâu thuẫn": 10.407,
+    "Chưa rõ": 41.098
+   },
+   "byLabel": {
+    "Thuận tăng": {
+     "n": 3525,
+     "meanX": 0.122,
+     "medianX": -2.441,
+     "posPct": 40.879,
+     "ci95Month": [
+      -0.311,
+      0.618
+     ],
+     "ci95DayCluster": [
+      -0.21,
+      0.49
+     ]
+    },
+    "Thuận giảm": {
+     "n": 133,
+     "meanX": -4.376,
+     "medianX": -3.89,
+     "posPct": 32.331,
+     "ci95Month": [
+      -6.833,
+      -1.905
+     ],
+     "ci95DayCluster": [
+      -6,
+      -2.69
+     ]
+    },
+    "Mâu thuẫn": {
+     "n": 785,
+     "meanX": -0.264,
+     "medianX": -2.714,
+     "posPct": 41.529,
+     "ci95Month": [
+      -1.483,
+      0.882
+     ],
+     "ci95DayCluster": [
+      -1.14,
+      0.51
+     ]
+    },
+    "Chưa rõ": {
+     "n": 3100,
+     "meanX": 0.116,
+     "medianX": -2.596,
+     "posPct": 41,
+     "ci95Month": [
+      -0.254,
+      0.488
+     ],
+     "ci95DayCluster": [
+      -0.25,
+      0.46
+     ]
+    }
+   },
+   "upMinusDown": {
+    "diff": 4.497,
+    "ci95Month": [
+     1.945,
+     7.092
+    ],
+    "months": 12
+   }
+  }
+ },
+ "flip": {
+  "pairs": 18575,
+  "flipRatePct": 20.194,
+  "groupFlipPct": [
+   5.744,
+   9.378,
+   20.485
+  ],
+  "medianHoldSessions": 15,
+  "medianHoldByLabel": {
+   "Thuận tăng": 20,
+   "Thuận giảm": 10,
+   "Mâu thuẫn": 5,
+   "Chưa rõ": 20
+  },
+  "runs": 4441
+ },
+ "agreement": {
+  "0 (cả 3 trung tính)": {
+   "n": 1671,
+   "meanX": -0.218,
+   "medianX": -0.74,
+   "posPct": 45.242,
+   "ci95Month": [
+    -0.982,
+    0.455
+   ],
+   "ci95DayCluster": [
+    -0.66,
+    0.26
+   ]
+  },
+  "Mâu thuẫn": {
+   "n": 2392,
+   "meanX": -0.651,
+   "medianX": -1.705,
+   "posPct": 41.89,
+   "ci95Month": [
+    -1.331,
+    0.022
+   ],
+   "ci95DayCluster": [
+    -1.1,
+    -0.25
+   ]
+  },
+  "giảm 1": {
+   "n": 2467,
+   "meanX": -0.466,
+   "medianX": -0.971,
+   "posPct": 44.629,
+   "ci95Month": [
+    -1.008,
+    0.024
+   ],
+   "ci95DayCluster": [
+    -0.82,
+    -0.11
+   ]
+  },
+  "giảm 2": {
+   "n": 1416,
+   "meanX": -0.99,
+   "medianX": -1.746,
+   "posPct": 41.314,
+   "ci95Month": [
+    -2.004,
+    -0.18
+   ],
+   "ci95DayCluster": [
+    -1.6,
+    -0.42
+   ]
+  },
+  "giảm 3": {
+   "n": 191,
+   "meanX": -0.525,
+   "medianX": -0.927,
+   "posPct": 45.55,
+   "ci95Month": [
+    -3.161,
+    1.477
+   ],
+   "ci95DayCluster": [
+    -2.27,
+    1.03
+   ]
+  },
+  "tăng 1": {
+   "n": 4738,
+   "meanX": 0.465,
+   "medianX": -1.148,
+   "posPct": 45.04,
+   "ci95Month": [
+    0.107,
+    0.83
+   ],
+   "ci95DayCluster": [
+    0.17,
+    0.76
+   ]
+  },
+  "tăng 2": {
+   "n": 4675,
+   "meanX": 0.38,
+   "medianX": -1.421,
+   "posPct": 43.636,
+   "ci95Month": [
+    -0.045,
+    0.836
+   ],
+   "ci95DayCluster": [
+    0.04,
+    0.72
+   ]
+  },
+  "tăng 3": {
+   "n": 1715,
+   "meanX": 0.346,
+   "medianX": -1.933,
+   "posPct": 42.216,
+   "ci95Month": [
+    -0.548,
+    1.36
+   ],
+   "ci95DayCluster": [
+    -0.25,
+    0.96
+   ]
+  }
+ },
+ "directional": {
+  "k1": {
+   "n": 7205,
+   "meanX": 0.466,
+   "medianX": -0.282,
+   "posPct": 48.577,
+   "ci95Month": [
+    0.127,
+    0.819
+   ],
+   "ci95DayCluster": [
+    0.21,
+    0.72
+   ]
+  },
+  "k2": {
+   "n": 6091,
+   "meanX": 0.521,
+   "medianX": -0.641,
+   "posPct": 47.135,
+   "ci95Month": [
+    0.082,
+    0.991
+   ],
+   "ci95DayCluster": [
+    0.22,
+    0.83
+   ]
+  },
+  "k3": {
+   "n": 1906,
+   "meanX": 0.364,
+   "medianX": -1.627,
+   "posPct": 43.442,
+   "ci95Month": [
+    -0.46,
+    1.298
+   ],
+   "ci95DayCluster": [
+    -0.17,
+    0.96
+   ]
+  },
+  "k2plus": {
+   "n": 7997,
+   "meanX": 0.484,
+   "medianX": -0.885,
+   "posPct": 46.255,
+   "ci95Month": [
+    0.053,
+    0.967
+   ],
+   "ci95DayCluster": [
+    0.21,
+    0.77
+   ]
+  }
+ },
+ "perGroup": [
+  {
+   "name": "CẤU TRÚC",
+   "up": {
+    "n": 10249,
+    "meanX": 0.265,
+    "medianX": -1.527,
+    "posPct": 43.614,
+    "ci95Month": [
+     -0.037,
+     0.58
+    ],
+    "ci95DayCluster": [
+     0.08,
+     0.45
+    ]
+   },
+   "down": {
+    "n": 4140,
+    "meanX": -0.651,
+    "medianX": -1.353,
+    "posPct": 42.657,
+    "ci95Month": [
+     -1.19,
+     -0.17
+    ],
+    "ci95DayCluster": [
+     -0.95,
+     -0.35
+    ]
+   },
+   "neutral": {
+    "n": 4876,
+    "meanX": -0.003,
+    "medianX": -0.903,
+    "posPct": 44.975,
+    "ci95Month": [
+     -0.513,
+     0.506
+    ],
+    "ci95DayCluster": [
+     -0.31,
+     0.31
+    ]
+   },
+   "upMinusDown": {
+    "diff": 0.916,
+    "ci95Month": [
+     0.22,
+     1.734
+    ],
+    "months": 48
+   }
+  },
+  {
+   "name": "GIAI ĐOẠN",
+   "up": {
+    "n": 4025,
+    "meanX": 0.367,
+    "medianX": -1.353,
+    "posPct": 44.025,
+    "ci95Month": [
+     -0.09,
+     0.845
+    ],
+    "ci95DayCluster": [
+     0.05,
+     0.71
+    ]
+   },
+   "down": {
+    "n": 1357,
+    "meanX": -0.445,
+    "medianX": -1.494,
+    "posPct": 43.478,
+    "ci95Month": [
+     -1.401,
+     0.556
+    ],
+    "ci95DayCluster": [
+     -1.1,
+     0.22
+    ]
+   },
+   "neutral": {
+    "n": 13883,
+    "meanX": -0.063,
+    "medianX": -1.314,
+    "posPct": 43.701,
+    "ci95Month": [
+     -0.189,
+     0.058
+    ],
+    "ci95DayCluster": [
+     -0.15,
+     0.03
+    ]
+   },
+   "upMinusDown": {
+    "diff": 0.812,
+    "ci95Month": [
+     -0.419,
+     1.999
+    ],
+    "months": 48
+   }
+  },
+  {
+   "name": "ĐỘNG LƯỢNG–KL",
+   "up": {
+    "n": 7686,
+    "meanX": 0.254,
+    "medianX": -1.645,
+    "posPct": 42.805,
+    "ci95Month": [
+     -0.067,
+     0.575
+    ],
+    "ci95DayCluster": [
+     0.01,
+     0.49
+    ]
+   },
+   "down": {
+    "n": 2975,
+    "meanX": -0.898,
+    "medianX": -1.515,
+    "posPct": 42.286,
+    "ci95Month": [
+     -1.523,
+     -0.322
+    ],
+    "ci95DayCluster": [
+     -1.29,
+     -0.54
+    ]
+   },
+   "neutral": {
+    "n": 8604,
+    "meanX": 0.083,
+    "medianX": -0.971,
+    "posPct": 45.107,
+    "ci95Month": [
+     -0.157,
+     0.331
+    ],
+    "ci95DayCluster": [
+     -0.11,
+     0.29
+    ]
+   },
+   "upMinusDown": {
+    "diff": 1.152,
+    "ci95Month": [
+     0.438,
+     1.965
+    ],
+    "months": 48
+   }
+  }
+ ],
+ "groupCorr": {
+  "struct_wy": 0.207,
+  "struct_mom": 0.304,
+  "wy_mom": 0.214
+ },
+ "groupDist": [
+  {
+   "name": "CẤU TRÚC",
+   "upPct": 53.2,
+   "downPct": 21.49
+  },
+  {
+   "name": "GIAI ĐOẠN",
+   "upPct": 20.893,
+   "downPct": 7.044
+  },
+  {
+   "name": "ĐỘNG LƯỢNG–KL",
+   "upPct": 39.896,
+   "downPct": 15.443
+  }
+ ]
+}
