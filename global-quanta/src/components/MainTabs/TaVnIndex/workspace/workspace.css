@@ -93,6 +93,10 @@
 .ws-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px; }
 .ws-dialog-head h2 { font-size: 12px; font-weight: 800; color: #f1f5f9; }
 .ws-dialog-body { padding: 4px 12px 12px; overflow: auto; max-height: calc(86dvh - 44px); }
+/* T-236 PR E — N1: thân hộp thoại chiếm phần còn lại theo chiều cao thật của đầu (không trừ số cố định 44px) → không cuộn lồng. Chỉ khi [open]: hộp đóng vẫn display:none. */
+.ws-dialog[open] { display: flex; flex-direction: column; }
+.ws-dialog[open] > .ws-dialog-head { flex: none; }
+.ws-dialog[open] > .ws-dialog-body { flex: 1 1 auto; min-height: 0; max-height: none; }
 .ws-sheet { margin: auto 0 0 0; width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; }
 .ws-dialog-wide { margin-top: 12dvh; }
 /* Trong hộp thoại / bảng trượt luôn hiện nhãn chữ (không phụ thuộc bề rộng workspace). */

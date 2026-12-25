@@ -57,6 +57,13 @@
 .ta-glass .ws-tab:hover { color: var(--q-text); }
 .ta-glass .ws-tab[aria-selected="true"] { color: var(--q-text); background: var(--ta-glass-3); border-color: var(--q-line-2); box-shadow: var(--ta-specular); }
 .ta-glass .ws-inspector-body { padding: 10px; }
+/* T-236 PR E — U8: lăn tới cuối bảng chi tiết không kéo cả trang (chart) đi theo. Chỉ khi nội dung thật sự dài hơn khung
+   (data-overflow do useOverflowFlag đặt) — bảng ngắn vẫn để cú lăn chuột cuộn trang. */
+.ta-glass .ws-inspector-body[data-overflow] { overscroll-behavior: contain; }
+/* U7: khi thu cột Elite, bảng chi tiết sát mép phải → chừa chỗ cuối cho đèn Thần đèn (56px + 18px). Bố cục xếp chồng ≤768px không áp. */
+@media (min-width: 769px) {
+  .app[data-insight-collapsed] .ta-glass .ws-inspector-body { padding-bottom: 84px; scroll-padding-bottom: 84px; }
+}
 .ta-glass .ws-card { padding: 10px 12px; border-radius: 14px; background: var(--ta-glass-2); border: 1px solid var(--q-line); transition: border-color 180ms var(--ta-ease); }
 .ta-glass .ws-card:hover { border-color: var(--q-line-3); }
 
