@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import "./workspace/workspace.css";
 import { useCloudState, useWorkspace, workspaceStore } from "./workspace/workspaceStore";
+import { useOverflowFlag } from "./workspace/useOverflowFlag";
 import { dockTabsFor, PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
 import ChartTypeMenu from "./workspace/ChartTypeMenu";
 import { useChartPrefs } from "./workspace/chartPrefs";
@@ -356,6 +357,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [sheet, setSheet] = useState<null | "draw" | "layers" | "objects" | "more">(null);
+  const inspectorBodyRef = useOverflowFlag<HTMLDivElement>(); // T-236 PR E (U8)
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Bảng chi tiết co giãn: kéo mép trái (hoặc ← → khi đang chọn tay nắm), bấm đúp để về mặc định. Nhớ theo máy (localStorage).
   const [inspW, setInspW] = useState<number>(() => { try { const v = Number(window.localStorage.getItem(INSP_W_KEY)); return v >= INSP_W_MIN && v <= INSP_W_MAX ? v : INSP_W_DEFAULT; } catch { return INSP_W_DEFAULT; } });
@@ -1853,7 +1855,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         ))}
         <button type="button" className="ws-icon-btn ml-auto" onClick={() => (mode === "drawer" ? setDrawerOpen(false) : setWs({ inspectorOpen: false }))} aria-label="Đóng bảng chi tiết"><XCircle className="w-3.5 h-3.5" /></button>
       </div>
-      <div className="ws-inspector-body">
+      <div className="ws-inspector-body" ref={inspectorBodyRef}>
         {ws.inspectorTab === "overview" && (
           <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}>{taBrief === true ? <InspectorBrief {...briefProps} onOpen={openDock} /> : <InspectorOverview smc={smc} vsa={vsa} wyckoff={wyckoffResult} rsi={rsiResult} macd={macdResult} adx={adxResult} elliottPro={elliottProText} onOpen={openDock}
             ticker={ticker} closes={briefCloses} obNote={obNote}
