@@ -1,7 +1,7 @@
 // T-235 PR 5 — Bản tin tổng hợp (tab Kỹ thuật · bảng chi tiết · Tổng quan) trên bản dựng thật, desktop + di động.
 // Kiểm: (1) desktop: dòng đầu, 3 chip, dòng đếm "độ phủ n/3", 4 khối, không "Tin cậy %", không thẻ ov-* cũ, 0 lỗi trang;
 // (2) cờ con taBriefAutoload tắt -> Bản tin không gọi /structure3, /scanner/:sym/volume, /research/:sym;
-// (3) cờ con bật -> gọi đúng 3 nguồn sau debounce, hiện dòng Gateway; đổi mã nhanh -> chỉ mã cuối được nạp;
+// (3) cờ con bật -> gọi /structure3 + /volume sau debounce, KHÔNG gọi /research (làm Gateway đứng ~3 giây, #814), hiện dòng Gateway; đổi mã nhanh -> chỉ mã cuối được nạp;
 // (4) di động 390×844: Bản tin trong sheet "Thêm", không dính đầu bảng; (5) đo thời gian từ đổi mã tới dòng đầu đúng mã mới.
 // Gateway production thật cho dữ liệu; chỉ /api/market/features (taBrief, taBriefAutoload) là giả.
 // Chạy: E2E_FAKE_SESSION=1 node scripts/e2e/ta-brief.e2e.mjs <URL bản dựng> [mã] [mã 2]
@@ -94,7 +94,8 @@ const browser = await chromium.launch();
   await timeTo(p, SYM);
   await p.locator('[data-testid="tb-gw-flow"]').first().waitFor({ timeout: 30_000 }).catch(() => {});
   await p.waitForFunction(() => !/đang tải/.test(document.querySelector('[data-testid="tb-gw-flow"]')?.textContent ?? "đang tải"), null, { timeout: 30_000 }).catch(() => {});
-  check("bật", hits.vol.some((h) => h.sym === SYM) && hits.res.some((h) => h.sym === SYM) && hits.s3.some((h) => h.sym === SYM), `gọi đủ 3 nguồn cho ${SYM} (s3 ${hits.s3.length}, vol ${hits.vol.length}, res ${hits.res.length})`);
+  check("bật", hits.vol.some((h) => h.sym === SYM) && hits.s3.some((h) => h.sym === SYM), `gọi /structure3 + /volume cho ${SYM} (s3 ${hits.s3.length}, vol ${hits.vol.length})`);
+  check("bật", hits.res.length === 0, `không gọi /research (${hits.res.length})`);
   const gs = (await text(p, "tb-gw-structure")) ?? "", gf = (await text(p, "tb-gw-flow")) ?? "";
   check("bật", /^Gateway MTF: /.test(gs) && /^Dòng tiền \(Gateway\)/.test(gf), `dòng Gateway: "${gs}" | "${gf}"`);
   check("bật", !BANNED.test(((await p.locator('[data-testid="inspector-brief"]').first().textContent()) ?? "")), "không cụm cấm khi có dòng Gateway");
