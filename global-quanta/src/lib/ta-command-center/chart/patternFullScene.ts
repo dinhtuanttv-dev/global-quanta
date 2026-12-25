@@ -10,7 +10,7 @@ import type { PatternFull } from "../../../hooks/usePatterns";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type SceneItem } from "./scene";
 import { mondayOf } from "./pringScene";
 import { futureDates } from "./futureDates";
-import { patternWaves, type PatternWaves } from "../patternWaves";
+import { countedEnd, patternWaves, type PatternWaves } from "../patternWaves";
 
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 
@@ -68,7 +68,9 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
       label: { text: `Mục tiêu ${k + 1}× ${fmt(v)}${(p.targetsHit ?? []).some((h) => h.k === k + 1) ? " ✓" : ""}`, color: c, priority: pr - 2 - k } });
   });
   // Elliott (mô tả): mức vô hiệu nét liền tím, mục tiêu tham khảo nét chấm mờ — tín hiệu / dừng lỗ / mục tiêu vẫn theo Pring.
-  const ewFrom = ew && pts.length ? md(pts[pts.length - 1].date) : null;
+  // T-237 F5 (N8): kẻ từ điểm cuối của cách đếm (không phải điểm cuối mẫu — nêm có thể có nhịp hồi sau sóng 5).
+  const ewPts = [...(p.points ?? [])].sort((a, b) => a.i - b.i), ewEnd = ew ? ewPts[countedEnd(ew)] : undefined;
+  const ewFrom = ew && ewEnd && has(ewEnd.date) ? md(ewEnd.date) : null;
   if (ew && ewFrom && ew.invalidation) out.push({ kind: "hline", t1: ewFrom, t2: null, price: ew.invalidation.price, color: rgba("#a78bfa", 0.8), width: 1,
     label: { text: ew.invalidation.label, color: "#c4b5fd", priority: pr - 7 } });
   if (ew && ewFrom && ew.target) out.push({ kind: "hline", t1: ewFrom, t2: null, price: ew.target.price, color: rgba("#a78bfa", 0.45), dash: [1, 3], width: 1,
