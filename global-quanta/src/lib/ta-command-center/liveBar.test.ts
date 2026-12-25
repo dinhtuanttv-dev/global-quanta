@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLiveToFrame, inTradingWindow, liveBarFromQuote, liveIndexBar, mergeLiveDaily, vnDay } from "./liveBar";
+import { applyLiveToFrame, closeMinuteOf, dailyBarState, inTradingWindow, liveBarFromQuote, liveIndexBar, mergeLiveDaily, vnDay } from "./liveBar";
 import { aggregateToWeekly } from "./TimeframeController";
 import type { OhlcvBar } from "./types";
 
@@ -66,5 +66,42 @@ describe("giờ VN", () => {
     expect(inTradingWindow(Date.parse("2026-12-07T03:00:00Z"))).toBe(true);   // thứ Hai 10:00
     expect(inTradingWindow(Date.parse("2026-12-05T03:00:00Z"))).toBe(false);  // thứ Bảy
     expect(inTradingWindow(Date.parse("2026-12-07T09:00:00Z"))).toBe(false);  // 16:00
+  });
+});
+
+// T-236 (L1, N1): giờ VN = UTC+7. Kịch bản thật SAB 25/12: 17:20 luồng vẫn gửi quote 14:45 + phiên CLOSED.
+const vnAt = (d: string, hm: string) => Date.parse(`${d}T${hm}:00+07:00`);
+describe("T-236 dailyBarState", () => {
+  const base = { lastDate: "2026-12-25", partialToday: false, liveDate: "2026-12-25", session: "LO", sessionAt: null, exchange: "HOSE" };
+  it("trong phiên (10:00) và nghỉ trưa (12:00): nến hôm nay đang hình thành", () => {
+    expect(dailyBarState({ ...base, now: vnAt("2026-12-25", "10:00") })).toEqual({ forming: true, provisional: false });
+    expect(dailyBarState({ ...base, session: "BREAK", sessionAt: new Date(vnAt("2026-12-25", "12:00")).toISOString(), now: vnAt("2026-12-25", "12:00") }).forming).toBe(true);
+  });
+  it("SAB 17:20 sau giờ đóng: KHÔNG còn hình thành, đánh dấu tạm chốt (mã cũ: so ngày → true)", () => {
+    const now = vnAt("2026-12-25", "17:20");
+    expect(dailyBarState({ ...base, session: "CLOSED", sessionAt: new Date(now - 5_000).toISOString(), now })).toEqual({ forming: false, provisional: true });
+    // Mất luồng (trạng thái cũ "LO" từ 14:40): vẫn theo đồng hồ.
+    expect(dailyBarState({ ...base, sessionAt: new Date(vnAt("2026-12-25", "14:40")).toISOString(), now })).toEqual({ forming: false, provisional: true });
+  });
+  it("mốc chốt theo sàn: HOSE/HNX 14:45, UPCoM 15:00", () => {
+    expect(closeMinuteOf("HOSE")).toBe(885); expect(closeMinuteOf("HNX")).toBe(885); expect(closeMinuteOf("UPCOM")).toBe(900); expect(closeMinuteOf(null)).toBe(885);
+    const at = vnAt("2026-12-25", "14:50");
+    expect(dailyBarState({ ...base, now: at }).forming).toBe(false);
+    expect(dailyBarState({ ...base, exchange: "UPCOM", now: at }).forming).toBe(true);
+    expect(dailyBarState({ ...base, exchange: "UPCOM", now: vnAt("2026-12-25", "15:00") }).forming).toBe(false);
+  });
+  it("trạng thái CLOSED cũ hơn 2 phút không được dùng; CLOSED mới trong giờ thì dừng (ngày nghỉ đột xuất)", () => {
+    const now = vnAt("2026-12-25", "10:00");
+    expect(dailyBarState({ ...base, session: "CLOSED", sessionAt: new Date(now - 10 * 60_000).toISOString(), now }).forming).toBe(true);
+    expect(dailyBarState({ ...base, session: "CLOSED", sessionAt: new Date(now - 30_000).toISOString(), now }).forming).toBe(false);
+  });
+  it("N1: sáng hôm sau / cuối tuần nến trực tiếp hôm trước còn kẹt → đã đóng (mã cũ: true)", () => {
+    expect(dailyBarState({ ...base, now: vnAt("2026-12-26", "08:30") })).toEqual({ forming: false, provisional: false });
+    expect(dailyBarState({ ...base, now: vnAt("2026-12-28", "08:50") })).toEqual({ forming: false, provisional: false });
+  });
+  it("không có nến tạm lẫn nến trực tiếp hôm nay: nến chính thức, đã đóng; partialToday trong phiên vẫn hình thành", () => {
+    expect(dailyBarState({ ...base, liveDate: null, now: vnAt("2026-12-25", "10:00") }).forming).toBe(false);
+    expect(dailyBarState({ ...base, liveDate: null, partialToday: true, now: vnAt("2026-12-25", "10:00") }).forming).toBe(true);
+    expect(dailyBarState({ ...base, liveDate: null, partialToday: true, now: vnAt("2026-12-25", "15:30") })).toEqual({ forming: false, provisional: true });
   });
 });

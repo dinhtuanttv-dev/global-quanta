@@ -5,7 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { NoteModel, PatternNotesDoc } from "../../../../hooks/usePatternNotes";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
-import { BRIEF_BANNED_RE } from "../../../../lib/ta-command-center/brief/wording";
+import { BRIEF_BANNED_RE, vn } from "../../../../lib/ta-command-center/brief/wording";
+import { calculateADX, calculateRSI } from "../../../../lib/ta-command-center/detectors/technicalOscillators";
+import { sessionKpis } from "./sessionKpis";
 
 // Không dùng vi.fn cho lời gọi AI (như overviewMove.test.tsx).
 let calls: unknown[][] = [];
@@ -15,10 +17,11 @@ vi.mock("../../../../hooks/elite10/useEliteCenter", () => ({ useEliteDecision: (
 vi.mock("../EliteHlStrip", () => ({ eliteStripGroups: () => ({ portfolio: [], queue: [{ ticker: "VRE", rank: 4, weight: null, pz: null, title: "" }], watch: [] }) }));
 
 // PR 3: ghi lại khoá truyền vào 3 hook SWR (null = không gọi mạng).
-const keys: { s3: (string | null)[]; vol: (string | null)[]; res: (string | null)[] } = { s3: [], vol: [], res: [] };
+const keys: { s3: (string | null)[]; vol: (string | null)[]; res: (string | null)[]; refresh: (number | undefined)[] } = { s3: [], vol: [], res: [], refresh: [] };
 let gwData: { s3?: unknown; vol?: unknown; res?: unknown } = {};
-vi.mock("../../../../hooks/useStructure3", () => ({ useStructure3: (s: string | null) => { keys.s3.push(s); return { data: s ? gwData.s3 : undefined, error: undefined, isLoading: !!s }; } }));
-vi.mock("../../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: (s: string | null, on: boolean) => { keys.vol.push(on ? s : null); return { data: s && on ? gwData.vol : undefined }; } }));
+vi.mock("../../../../hooks/useStructure3", () => ({ useStructure3: (s: string | null, r?: number) => { keys.s3.push(s); keys.refresh.push(r); return { data: s ? gwData.s3 : undefined, error: undefined, isLoading: !!s }; } }));
+vi.mock("../../../../hooks/useVolumeAnalysis", () => ({ useVolumeAnalysis: (s: string | null, on: boolean, _d?: string, r?: number) => { keys.vol.push(on ? s : null); keys.refresh.push(r); return { data: s && on ? gwData.vol : undefined }; } }));
+// /research/:sym: Bản tin KHÔNG được gọi (mỗi lần làm Gateway đứng ~3 giây). Mock để bắt nếu có ai gọi lại.
 vi.mock("../flowCenter/FlowCenter", () => ({ useResearchSym: (s: string | null) => { keys.res.push(s); return { data: s ? gwData.res : undefined }; } }));
 
 import InspectorBrief, { type InspectorBriefProps } from "./InspectorBrief";
@@ -45,9 +48,7 @@ const props = (o: Partial<InspectorBriefProps> = {}): InspectorBriefProps => ({
   ticker: "VRE", timeframe: "D", dailyBars: bars, dailyForming: false, wyScreen: null, notes: notes([model({}), model({ id: "m2", template: "CUP", title: "Cốc tay cầm", window: { from: "2024-01-01", to: "2024-06-01" } })]),
   pinnedId: null, snV3: false,
   smc: { obMap: [], obs: [], fvgs: [], bos: [], totals: { obs: 0, fvgs: 0, bos: 0, choch: 0, liquidity: 0, sweeps: 0 } } as never,
-  vsa: [], currentBars: bars, displayBars: bars,
-  rsi: { series: [], latest: 58.2, flat: false, needBars: 14 }, macd: { macdLine: [], signalLine: [], histogram: [], latest: { macd: 1, signal: 0.5, histogram: 0.41 } },
-  adx: { series: [], latest: 24, trendStrength: "trung_binh", needBars: 28, plusDI: [], minusDI: [] }, elliottPro: "EW · iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · MT 19.750 · vô hiệu 23.000",
+  elliottPro: "EW · iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · MT 19.750 · vô hiệu 23.000",
   priceAdjusted: true, eventsSkipped: 0, onOpen: vi.fn(), onOpenCard: vi.fn(), onDrawNote: vi.fn(), onDrawOb: vi.fn(), ...o,
 });
 
@@ -71,7 +72,7 @@ describe("T-235 InspectorBrief (Mẫu A2)", () => {
     expect(text).not.toMatch(/Tin cậy|Thuận tăng|Thuận giảm|Mục tiêu|\bMT \d|19\.750/);
     expect(q(h, "tb-sec-structure")!.textContent).toContain("Elliott v3 (chưa đo): iii của IM ↓ (đang chạy) · Sóng C ↓ (Chờ kích hoạt) · kích hoạt 20.500 · vô hiệu 23.000");
     expect(BRIEF_BANNED_RE.test(text)).toBe(false);
-    expect(text).toMatch(/độ phủ \d\/3 nguồn/);
+    expect(text).not.toMatch(/độ phủ/); // T-236 (L21): đủ 3/3 nhóm thì không ghi độ phủ
     expect(text).toMatch(/Mô tả, chưa kiểm định/);
     expect(text).toMatch(/Chưa có lợi thế T\+20 đã kiểm định/);
     expect(q(h, "tb-elite")!.textContent).toMatch(/Hàng chờ \(danh sách theo dõi\)/);
@@ -84,9 +85,9 @@ describe("T-235 InspectorBrief (Mẫu A2)", () => {
   });
   it("khung W: tầng 1 vẫn khung D và có cảnh báo", () => {
     const a = q(render(<InspectorBrief {...props()} />), "tb-count")!.textContent;
-    const b = render(<InspectorBrief {...props({ timeframe: "W", currentBars: bars.slice(0, 80) })} />);
+    const b = render(<InspectorBrief {...props({ timeframe: "W" })} />);
     expect(q(b, "tb-count")!.textContent).toBe(a);
-    expect(q(b, "tb-warn")!.textContent).toMatch(/tầng 1 cố định khung D/);
+    expect(q(b, "tb-warn")!.textContent).toMatch(/Bản tin cố định khung D/);
   });
   it("mô hình ghim đứng đầu; Xem thẻ / Vẽ gọi đúng callback", () => {
     const p = props({ pinnedId: "m2" });
@@ -134,7 +135,7 @@ describe("T-235 PR 3 nạp lười (FEATURE_TA_BRIEF_AUTOLOAD)", () => {
     act(() => { vi.advanceTimersByTime(1); });
     expect(nonNull(keys.s3)).toContain("VRE");
     expect(nonNull(keys.vol)).toContain("VRE");
-    expect(nonNull(keys.res)).toContain("VRE");
+    expect(nonNull(keys.res)).toEqual([]); // không gọi /research
     expect(q(h, "tb-gw-structure")!.textContent).toMatch(/^Gateway MTF: D GĐ 2/);
     expect(q(h, "tb-gw-flow")!.textContent).toContain("CMF20 0,10");
   });
@@ -162,6 +163,117 @@ describe("T-235 PR 3 nạp lười (FEATURE_TA_BRIEF_AUTOLOAD)", () => {
   });
 });
 
+describe("T-236 PR A: AI theo mã, lọc mục tiêu, nến tạm chốt, làm mới theo giờ", () => {
+  const ai = (sym: string, sentences: string[]) => ({ symbol: sym, ids: ["m1"], sentences, dropped: { banned: 0, numbers: 0 }, model: "x", dataAsOf: null, at: "", label: "AI · đã kiểm số" });
+  const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+  const withAi = (ticker: string, o: Partial<InspectorBriefProps> = {}) => props({ ticker, snV3: true, notes: { ...notes([model({})]), symbol: ticker }, ...o });
+
+  it("L16: đổi mã (cùng id mô hình) thì không còn câu AI của mã cũ", async () => {
+    impl = async (sym) => ai(String(sym), [`Câu AI của ${sym}`]);
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host); roots.push({ root, host });
+    act(() => root.render(<InspectorBrief {...withAi("HPG")} />));
+    click(q(host, "tb-ai")); await flush();
+    expect(q(host, "tb-ai-result")!.textContent).toContain("Câu AI của HPG");
+    act(() => root.render(<InspectorBrief {...withAi("SSI")} />));
+    expect(q(host, "tb-ai-result")).toBeNull();
+  });
+
+  it("L16/S3: kết quả về muộn sau khi đổi mã bị bỏ, nút của mã mới không bị khoá", async () => {
+    let resolve!: (v: unknown) => void;
+    impl = () => new Promise((r) => { resolve = r; });
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host); roots.push({ root, host });
+    act(() => root.render(<InspectorBrief {...withAi("HPG")} />));
+    click(q(host, "tb-ai"));
+    expect((q(host, "tb-ai") as HTMLButtonElement).disabled).toBe(true);
+    act(() => root.render(<InspectorBrief {...withAi("SSI")} />));
+    expect((q(host, "tb-ai") as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { resolve(ai("HPG", ["Câu AI của HPG"])); await Promise.resolve(); await Promise.resolve(); });
+    expect(q(host, "tb-ai-result")).toBeNull();
+  });
+
+  it("L6: bỏ câu AI nói giá mục tiêu (chữ hoặc số trùng mức target) và câu có cụm cấm của Bản tin", async () => {
+    impl = async (sym) => ai(String(sym), ["Giá đang nằm trong tam giác đối xứng.", "Giá có thể lên 61.343.", "Mục tiêu đo được là vùng trên.", "Mô hình có độ tin cậy cao với 10/12 tiêu chí."]);
+    const m = model({ levels: [{ label: "p", kind: "pivot", price: 44320 }, { label: "t", kind: "target", price: 61342.87 }], plan: { entry: null, stop: null, target: 84902, rr: null } });
+    const h = render(<InspectorBrief {...withAi("SAB", { notes: { ...notes([m]), symbol: "SAB" } })} />);
+    click(q(h, "tb-ai")); await flush();
+    const box = q(h, "tb-ai-result")!.textContent ?? "";
+    expect(box).toContain("Giá đang nằm trong tam giác đối xứng.");
+    for (const bad of ["61.343", "Mục tiêu", "tin cậy"]) expect(box).not.toContain(bad);
+    expect(box).toContain("bỏ 3 câu");
+  });
+
+  it("nến tạm chốt sau giờ đóng: có cảnh báo, không còn cảnh báo 'Đang trong phiên'", () => {
+    const h = render(<InspectorBrief {...props({ dailyProvisional: true })} />);
+    const w = q(h, "tb-warn")!.textContent ?? "";
+    expect(w).toContain("tạm chốt theo luồng giá");
+    expect(w).not.toContain("Đang trong phiên");
+  });
+
+  it("S1: nến cuối đổi KL (cùng ngày, cùng giá đóng) thì tầng 1 tính lại", () => {
+    const src = fs.readFileSync(path.join(__dirname, "InspectorBrief.tsx"), "utf8");
+    const key = src.match(/const key = `([^`]+)`/)![1];
+    for (const f of ["last?.volume", "last?.high", "last?.low"]) expect(key).toContain(f);
+  });
+
+  it("S2: Bản tin chỉ làm mới Gateway trong giờ giao dịch", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-26T15:00:00Z")); // thứ Bảy 22:00 giờ VN
+      keys.refresh = [];
+      render(<InspectorBrief {...props({ autoload: true })} />);
+      expect(keys.refresh.length).toBeGreaterThan(0);
+      expect(keys.refresh.every((r) => r === 0)).toBe(true);
+      vi.setSystemTime(new Date("2026-12-28T03:00:00Z")); // thứ Hai 10:00
+      keys.refresh = [];
+      render(<InspectorBrief {...props({ autoload: true })} />);
+      expect(keys.refresh.every((r) => r === 60_000)).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("L1: TVChartPanel tính dailyForming bằng dailyBarState (không còn so ngày nến trực tiếp)", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "TVChartPanel.tsx"), "utf8");
+    expect(src).toMatch(/const dailyBar = dailyBarState\(/);
+    expect(src).toMatch(/const dailyForming = dailyBar\.forming;/);
+  });
+});
+
+describe("T-236 PR D: CSS Bản tin chỉ dùng token, không thẻ trong thẻ, đầu bảng dính được", () => {
+  const css = fs.readFileSync(path.join(__dirname, "workspace.css"), "utf8").replace(/\r\n/g, "\n");
+  const block = css.slice(css.indexOf("/* T-235 Bản tin tổng hợp"), css.indexOf("/* hết khối T-235 */"));
+  const rule = (sel: string) => block.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`))?.[2] ?? "";
+  it("khối T-235 có thật và không có mã màu #hex (U1: nền navy viết cứng)", () => {
+    expect(block.length).toBeGreaterThan(500);
+    expect(block.match(/#[0-9a-f]{3,8}\b/gi) ?? []).toEqual([]);
+  });
+  it("U1/U4: .tb-root không còn nền, viền, overflow riêng (overflow:hidden làm sticky vô hiệu)", () => {
+    const r = rule(".tb-root");
+    expect(r).not.toBe("");
+    for (const bad of ["overflow", "background", "border"]) expect(r).not.toContain(bad);
+    const st = rule(".tb-sticky");
+    expect(st).toContain("position: sticky");
+    expect(st).toContain("top: -10px");
+    expect(st).toContain("background: var(--bg-surface-3)");
+  });
+  it("U2/U3: tăng / giảm theo --q-up / --q-down; cảnh báo không tím, chỉ ⚠ màu --q-warn", () => {
+    expect(block).toContain(".tb-up { color: var(--q-up); }");
+    expect(block).toContain(".tb-down { color: var(--q-down); }");
+    expect(rule(".tb-warn-ico")).toContain("var(--q-warn)");
+    expect(rule(".tb-warn")).not.toMatch(/background/);
+  });
+  it("U2: hàng trạng thái chỉ tô mũi tên, chữ trung tính", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    const val = q(h, "tb-sec-structure")!.querySelector(".tb-val")!;
+    expect(val.className).toBe("tb-val");
+    expect(val.querySelector("span")!.className).toMatch(/^tb-(up|down|neutral|none)$/);
+    expect(val.querySelector("span")!.textContent).toMatch(/^[▲▼●—]$/);
+  });
+  it("U9: một kiểu chevron cho mọi summary; N5: focus theo --q-text; U5: nút viên thuốc", () => {
+    expect(block).toContain('.tb-fold > summary::after, .tb-warn > summary::after { content: "›";');
+    expect(block).toContain("outline: 2px solid var(--q-text)");
+    expect(rule(".tb-btn")).toContain("border-radius: 999px");
+  });
+});
+
 describe("T-235 TVChartPanel: Bản tin là bảng Tổng quan duy nhất (PR 5)", () => {
   const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
   it("cả hai chỗ render (bảng phụ + sheet di động) dùng InspectorBrief; InspectorOverview đã gỡ", () => {
@@ -177,5 +289,78 @@ describe("T-235 TVChartPanel: Bản tin là bảng Tổng quan duy nhất (PR 5)
     expect(end).toBeGreaterThan(ret);
     const after = lines.slice(ret + 1, end).filter((l) => /(^|[^A-Za-z.])use[A-Z][A-Za-z]*\(/.test(l));
     expect(after).toEqual([]);
+  });
+});
+
+describe("T-236 PR F: khung D cố định, nhãn bấm được, lưới số, di động", () => {
+  const css = fs.readFileSync(path.join(__dirname, "workspace.css"), "utf8").replace(/\r\n/g, "\n");
+  const mom = (h: HTMLElement) => q(h, "tb-momentum")!.textContent ?? "";
+  it("L2: RSI / ADX / ATR tính trên nến D ĐÃ ĐÓNG (không lấy chỉ báo của khung chart)", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    expect(mom(h)).toContain(vn(calculateRSI(bars, 14).latest!, 1));
+    expect(mom(h)).toContain(vn(calculateADX(bars, 14).latest!, 1));
+    expect(mom(h)).toContain(`${vn(sessionKpis(bars)!.atrPct!, 1)}%`);
+    // đang trong phiên: bỏ nến cuối
+    const f = render(<InspectorBrief {...props({ dailyForming: true })} />);
+    expect(mom(f)).toContain(vn(calculateRSI(bars.slice(0, -1), 14).latest!, 1));
+  });
+  it("L2: tham số chỉ báo người dùng chọn được dùng; khung W cho cùng số với khung D", () => {
+    const ind = { rsi: { period: 7, upper: 70, lower: 30, method: "wilder" as const }, macd: { fast: 12, slow: 26, signal: 9 }, adx: { period: 14, threshold: 25 } };
+    const d = render(<InspectorBrief {...props({ indicators: ind })} />);
+    expect(mom(d)).toContain(vn(calculateRSI(bars, 7).latest!, 1));
+    const w = render(<InspectorBrief {...props({ indicators: ind, timeframe: "W" })} />);
+    expect(mom(w)).toBe(mom(d));
+  });
+  it("L2: khung khác D không đưa OB của khung đó vào Bản tin", () => {
+    const smc = { obMap: [{ type: "bullish", top: 21000, bottom: 20000, date: bars[350].date, endDate: null, broken: false, status: "ACTIVE" }], obs: [], fvgs: [], bos: [], totals: {} } as never;
+    const w = render(<InspectorBrief {...props({ smc, timeframe: "W" })} />);
+    expect(q(w, "tb-ob-d-only")!.textContent).toBe("OB chỉ tính ở khung D");
+    expect(q(w, "tb-draw-ob")).toBeNull();
+  });
+  it("U5-A: không còn nút 'Mở…'; 5 nhãn mở đúng bảng; tối đa 4 nút", () => {
+    const p = props({ snV3: true });
+    const h = render(<InspectorBrief {...p} />);
+    expect([...h.querySelectorAll("button")].map((b) => b.textContent ?? "").filter((t) => /^Mở /.test(t))).toEqual([]);
+    const want = { "tb-open-structure": "structure", "tb-open-methods": "methods", "tb-elliott": "elliott", "tb-open-flow": "flow", "tb-open-indicators": "indicators" } as const;
+    for (const [id, tab] of Object.entries(want)) { const el = q(h, id)!; expect(el.tagName).toBe("BUTTON"); expect(el.className).toContain("tb-link"); click(el); expect(p.onOpen).toHaveBeenLastCalledWith(tab); }
+    expect(h.querySelectorAll(".tb-btn").length).toBeLessThanOrEqual(4);
+    expect(css).toContain('.tb-link::after { content: " ›";');
+  });
+  it("U4-C: chỉ chip + dòng đếm dính, là con trực tiếp của .tb-root; di động không dính", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    const pin = q(h, "tb-pin")!;
+    expect(pin.className).toContain("tb-sticky");
+    expect(pin.parentElement!.className).toContain("tb-root");
+    expect(q(h, "tb-headline")!.className).not.toContain("tb-sticky");
+    expect(pin.querySelector('[data-testid="tb-chips"]')).not.toBeNull();
+    expect(pin.querySelector('[data-testid="tb-count"]')).not.toBeNull();
+    expect(pin.textContent).not.toContain("Chưa có lợi thế");
+    expect(h.querySelectorAll(".tb-sticky")).toHaveLength(1);
+    const m = render(<InspectorBrief {...props({ mobile: true })} />);
+    expect(m.querySelectorAll(".tb-sticky")).toHaveLength(0);
+  });
+  it("U6-A / N4: động lượng và mức giá là lưới dl nhãn | số, số mono; mỗi mức một hàng", () => {
+    const h = render(<InspectorBrief {...props()} />);
+    expect(q(h, "tb-momentum")!.tagName).toBe("DL");
+    expect([...q(h, "tb-momentum")!.querySelectorAll("dt")].map((x) => x.textContent)).toEqual(["RSI", "MACD hist", "ADX", "ATR"]);
+    const g = q(h, "tb-levels-grid")!;
+    expect(g.tagName).toBe("DL");
+    expect(g.querySelectorAll(".tb-dl-row")).toHaveLength(3);
+    for (const r of g.querySelectorAll(".tb-dl-row")) expect(r.querySelectorAll("dt")).toHaveLength(1);
+    expect(css).toMatch(/\.tb-dl dd \{[^}]*font-family: var\(--q-font-mono\); font-variant-numeric: tabular-nums;/);
+    expect(css).toContain(".tb-dl-row { display: contents; }");
+  });
+  it("N3: di động có lớp tb-mobile và vùng chạm 44px cho nút, nhãn bấm, summary", () => {
+    const m = render(<InspectorBrief {...props({ mobile: true })} />);
+    expect(q(m, "inspector-brief")!.className).toContain("tb-mobile");
+    expect(css).toContain(".tb-mobile .tb-btn, .tb-mobile .tb-link { min-height: 44px; }");
+    expect(css).toContain(".tb-mobile .tb-fold > summary, .tb-mobile .tb-warn > summary { min-height: 44px;");
+  });
+  it("N2: tờ 'Thêm' trên di động đặt Bản tin TRƯỚC các nút công cụ", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../TVChartPanel.tsx"), "utf8");
+    const sheet = src.slice(src.indexOf('<Modal open={sheet === "more"}'));
+    const brief = sheet.indexOf("<InspectorBrief {...briefProps} mobile");
+    expect(brief).toBeGreaterThan(0);
+    expect(brief).toBeLessThan(sheet.indexOf("Bám nến"));
   });
 });

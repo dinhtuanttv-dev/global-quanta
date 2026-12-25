@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import "./workspace/workspace.css";
 import { useCloudState, useWorkspace, workspaceStore } from "./workspace/workspaceStore";
+import { useOverflowFlag } from "./workspace/useOverflowFlag";
 import { dockTabsFor, PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
 import ChartTypeMenu from "./workspace/ChartTypeMenu";
 import { useChartPrefs } from "./workspace/chartPrefs";
@@ -127,7 +128,8 @@ import type { Timeframe } from "../../../lib/ta-command-center/TimeframeControll
 import { isDefaultSection, paneTitles, type IndicatorSettings } from "./workspace/indicatorSettings";
 import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
-import { applyLiveToFrame } from "../../../lib/ta-command-center/liveBar";
+import { applyLiveToFrame, dailyBarState } from "../../../lib/ta-command-center/liveBar";
+import { elliottBriefParts } from "../../../lib/ta-command-center/brief/elliott";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { STUDY_BASE, V2_TYPES, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId, type StudyType } from "../../../lib/ta-command-center/chart/studies";
@@ -189,6 +191,8 @@ interface Props {
   liveQuote?: MarketQuote | null;
   /** Phiên theo trạng thái luồng (ATO / LO / BREAK / CLOSED …). */
   liveSession?: string | null;
+  /** T-236: thời điểm luồng báo phiên (ISO) — trạng thái phiên cũ hơn 2 phút thì không dùng. */
+  liveSessionAt?: string | null;
   /** T-054: tab con chứa chart đang hiện (TaVnIndexTab ẩn bằng display:none) — false -> Trung tâm Dòng tiền không gọi API. Mặc định true. */
   paneVisible?: boolean;
 }
@@ -244,7 +248,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, paneVisible = true }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, liveSessionAt = null, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -352,6 +356,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [sheet, setSheet] = useState<null | "draw" | "layers" | "objects" | "more">(null);
+  const inspectorBodyRef = useOverflowFlag<HTMLDivElement>(); // T-236 PR E (U8)
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Bảng chi tiết co giãn: kéo mép trái (hoặc ← → khi đang chọn tay nắm), bấm đúp để về mặc định. Nhớ theo máy (localStorage).
   const [inspW, setInspW] = useState<number>(() => { try { const v = Number(window.localStorage.getItem(INSP_W_KEY)); return v >= INSP_W_MIN && v <= INSP_W_MAX ? v : INSP_W_DEFAULT; } catch { return INSP_W_DEFAULT; } });
@@ -699,8 +704,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       ? { state: "live" as const, label: "Giá trực tiếp", detail: `Luồng giá SSI · nến ${liveBar.date} đang hình thành · bản tin lúc ${t}.` }
       : { state: "stale" as const, label: "Luồng giá ngắt", detail: `Luồng giá SSI không có bản tin mới từ ${t} — giá có thể chưa cập nhật.` };
   }, [provenance, bars, nowTick, liveBar, liveAt, liveFresh]);
-  // T-235: nến NGÀY cuối đang hình thành (bản tin tính tầng 1 trên nến ngày đã đóng).
-  const dailyForming = Boolean(provenance?.partialToday) || (liveBar != null && String(liveBar.date).slice(0, 10) === (bars[bars.length - 1]?.date ?? "").slice(0, 10));
+  // T-235/T-236: nến NGÀY cuối đang hình thành (bản tin tính tầng 1 trên nến ngày đã đóng) — theo ngày, giờ chốt của sàn và phiên
+  // của luồng (L1: trước đây chỉ so ngày → sau giờ đóng và sáng hôm sau vẫn báo "đang trong phiên", bỏ mất một nến đã đóng).
+  const dailyBar = dailyBarState({
+    lastDate: bars[bars.length - 1]?.date ?? null, partialToday: Boolean(provenance?.partialToday), liveDate: liveBar ? String(liveBar.date) : null,
+    session: liveSession, sessionAt: liveSessionAt, exchange: liveQuote?.exchange ?? ticker, now: nowTick,
+  });
+  const dailyForming = dailyBar.forming;
   const forming = lastBarForming(timeframe, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), intraday.live || Boolean(liveBar), nowTick);
   useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars, displayBars]);
   const iq = intraday.quality;
@@ -1001,6 +1011,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const setProMode = (m: ElliottProMode) => { setProModeState(m); try { window.localStorage.setItem("gq.ta.elliottProMode", m); } catch { /* riêng tư */ } };
   const elliottProInput = useMemo(() => (waveTree ? { tree: waveTree, scenarios: v3Scenarios, mode: proMode } : null), [waveTree, v3Scenarios, proMode]);
   const elliottProText = useMemo(() => (elliottProInput ? elliottProSummary(elliottProInput) : null), [elliottProInput]);
+  // T-236 (L17): Bản tin đọc cấu trúc sóng (hướng sóng con đang chạy, nguồn từng vế), không tách chuỗi tóm tắt.
+  const elliottParts = useMemo(() => (waveTree ? elliottBriefParts(waveTree, v3Scenarios) : null), [waveTree, v3Scenarios]);
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
   const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
   const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
@@ -1841,7 +1853,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         ))}
         <button type="button" className="ws-icon-btn ml-auto" onClick={() => (mode === "drawer" ? setDrawerOpen(false) : setWs({ inspectorOpen: false }))} aria-label="Đóng bảng chi tiết"><XCircle className="w-3.5 h-3.5" /></button>
       </div>
-      <div className="ws-inspector-body">
+      <div className="ws-inspector-body" ref={inspectorBodyRef}>
         {ws.inspectorTab === "overview" && (
           <PanelBoundary label="Tổng quan" resetKey={`${ticker}|${timeframe}`}><InspectorBrief {...briefProps} onOpen={openDock} /></PanelBoundary>
         )}
@@ -1957,9 +1969,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     : null;
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
   const briefProps = {
-    ticker, timeframe, dailyBars: bars, dailyForming, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
-    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc, vsa, currentBars, displayBars,
-    rsi: rsiResult, macd: macdResult, adx: adxResult, elliottPro: elliottProText,
+    ticker, timeframe, dailyBars: bars, dailyForming, dailyProvisional: dailyBar.provisional, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
+    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc,
+    indicators: ind, elliottPro: elliottProText, elliottParts, // T-236 PR F (L2): động lượng / VSA tính trong Bản tin trên nến D đã đóng
+    indexPoints: dataContext?.priceBasis === "INDEX_POINTS",
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
     eventsSkipped: dataContext?.quality?.eventsSkipped ?? 0,
     onOpenCard: openCard, onDrawNote: (m: NoteModel) => onDrawNote(m), onDrawOb,
@@ -2531,6 +2544,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <Modal open={sheet === "objects"} onClose={() => setSheet(null)} title="Đối tượng" sheet testid="sheet-objects">{objectList}</Modal>
       <Modal open={sheet === "more"} onClose={() => setSheet(null)} title="Thêm" sheet testid="sheet-more">
         <div className="space-y-2">
+          {/* T-236 PR F (N2): Bản tin lên ĐẦU tờ "Thêm" (trước đây nằm dưới ~15 nút công cụ, y≈308). */}
+          <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} />
           <div className="flex flex-wrap gap-1">
             <button type="button" className="ws-btn" aria-pressed={ws.magnet} onClick={() => setWs({ magnet: !ws.magnet })}><Magnet className="w-3.5 h-3.5" />Bám nến</button>
             <button type="button" className="ws-btn" onClick={() => { tvManagerRef.current?.fit(); setSheet(null); }}><Expand className="w-3.5 h-3.5" />Vừa khung</button>
@@ -2546,7 +2561,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" className="ws-btn" aria-pressed={classic} onClick={() => setWs({ layout: classic ? "workspace" : "classic" })} data-testid="layout-classic">Bố cục cổ điển</button>
             <button type="button" className="ws-btn" onClick={() => { setSheet(null); toggleFullscreen(); }}><Maximize2 className="w-3.5 h-3.5" />Toàn màn hình</button>
           </div>
-          <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} />
           <SmartNotePanel inline ticker={ticker}>{patternNotes}{sheet === "more" && pringInsight}{smartNoteWyPro}</SmartNotePanel>
         </div>
       </Modal>

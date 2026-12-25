@@ -33,7 +33,7 @@ const bn = (x: number) => `${x > 0 ? "+" : ""}${vn(x / 1e9, 1)} tỷ`;
 function dateNote(name: string, gw: string | null, tier1: Tier1): string | null {
   if (!gw || !tier1.asOf || gw === tier1.asOf) return null;
   return gw > tier1.asOf
-    ? `${name} (Gateway) tính đến ${vnDate(gw)}, gồm phiên chưa đóng — tầng 1 dừng ở ${vnDate(tier1.asOf)}`
+    ? `${name} (Gateway) tính đến ${vnDate(gw)} — tầng 1 dừng ở nến đã đóng ${vnDate(tier1.asOf)}`
     : `${name} (Gateway) mới đến ${vnDate(gw)}, cũ hơn nến D ${vnDate(tier1.asOf)}`;
 }
 

@@ -12,6 +12,8 @@ import type { SmcState } from "../../../lib/ta-command-center/AnalysisController
 import type { VsaSignal as VSASignal } from "../../../lib/quant-core";
 import type { RsiResult, MacdResult, AdxResult } from "../../../lib/ta-command-center/detectors/technicalOscillators";
 import { narratePatternNotes } from "../../../hooks/usePatternNotes";
+// T-236 (L11): nhãn ADX tiếng Việt dùng chung với Bản tin (trước đây in mã thô "trung_binh" và ngưỡng khác: 15,3 là "trung_binh" ở đây, "xu hướng yếu" ở Bản tin).
+import { adxBriefLabel } from "../../../lib/ta-command-center/brief/composeBrief";
 
 /** Số liệu đã tính để dựng tóm tắt / lời nhắc AI (Wyckoff · SMC · VSA · RSI / MACD / ADX). */
 export interface SummaryData {
@@ -51,7 +53,7 @@ export function buildPrompt(p: Props): string {
     `- VSA (DERIVED): ${lastVsa ? `${lastVsa.type} ngày ${lastVsa.date}` : "chưa có tín hiệu gần đây"}.`,
     `- RSI(14) (DERIVED): ${p.rsi.latest === null ? "chưa đủ dữ liệu" : p.rsi.flat ? "không xác định — giá không biến động 14 phiên (quy ước 50)" : p.rsi.latest.toFixed(1)}.`,
     `- MACD(12,26,9) (DERIVED): histogram ${p.macd.latest.histogram !== null ? p.macd.latest.histogram.toFixed(2) : "chưa đủ dữ liệu"}.`,
-    `- ADX(14) (DERIVED): ${p.adx.latest !== null ? `${p.adx.latest.toFixed(1)} (${p.adx.trendStrength})` : "chưa đủ dữ liệu — không kết luận độ mạnh xu hướng"}.`,
+    `- ADX(14) (DERIVED): ${p.adx.latest !== null ? `${p.adx.latest.toFixed(1)} (${adxBriefLabel(p.adx.latest)})` : "chưa đủ dữ liệu — không kết luận độ mạnh xu hướng"}.`,
     ``,
     `Viết đúng 3 câu: Câu 1 trạng thái chu kỳ Wyckoff. Câu 2 xác nhận từ SMC/VSA hoặc động lượng (RSI/MACD/ADX). Câu 3 vùng giá quan trọng hoặc rủi ro cấu trúc. KHÔNG khuyến nghị mua/bán, KHÔNG bịa số liệu ngoài danh sách.`,
   ].join("\n");
@@ -71,7 +73,7 @@ export function dataSummary(p: Props): string[] {
     : `RSI 14 = ${vn(p.rsi.latest)} (${p.rsi.latest >= 70 ? "quá mua" : p.rsi.latest <= 30 ? "quá bán" : p.rsi.latest >= 50 ? "trên 50" : "dưới 50"})`;
   const h = p.macd.latest.histogram;
   const macd = h === null ? "MACD chưa đủ dữ liệu" : `histogram MACD ${h >= 0 ? "dương" : "âm"} (${vn(h, 2)})`;
-  const adx = p.adx.latest === null ? "ADX chưa đủ dữ liệu" : `ADX ${vn(p.adx.latest)} (${p.adx.trendStrength})`;
+  const adx = p.adx.latest === null ? "ADX chưa đủ dữ liệu" : `ADX ${vn(p.adx.latest)} (${adxBriefLabel(p.adx.latest)})`;
   const s2 = `Động lượng: ${rsi}; ${macd}; ${adx}.`;
   const ob = p.smc.obs[p.smc.obs.length - 1], v = p.vsa[p.vsa.length - 1];
   const s3 = `${ob ? `Order Block gần nhất (${ob.type}) vùng ${Math.round(ob.bottom).toLocaleString("vi-VN")}–${Math.round(ob.top).toLocaleString("vi-VN")}` : "Chưa có Order Block"}; ${v ? `tín hiệu VSA gần nhất: ${v.type} ngày ${v.date}` : "chưa có tín hiệu VSA gần đây"}.`;

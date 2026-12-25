@@ -63,9 +63,10 @@ const fetcher = async (url: string): Promise<Structure3Doc> => {
 };
 
 /** Cấu trúc MTF v3 của một mã — làm mới 60 giây trong phiên (Gateway đệm 60 giây). */
-export function useStructure3(symbol: string | null) {
+/** `refreshMs`: chu kỳ làm mới (mặc định 60 giây như cũ; 0 = không làm mới, VD Bản tin ngoài giờ giao dịch). */
+export function useStructure3(symbol: string | null, refreshMs = 60_000) {
   const key = symbol ? marketUrl(`/api/market/structure3/${encodeURIComponent(symbol.toUpperCase())}`) : null;
-  const { data, error, isLoading } = useSWR<Structure3Doc>(key, fetcher, { refreshInterval: 60_000, revalidateOnFocus: false, dedupingInterval: 30_000 });
+  const { data, error, isLoading } = useSWR<Structure3Doc>(key, fetcher, { refreshInterval: refreshMs, revalidateOnFocus: false, dedupingInterval: 30_000 });
   return { data, error: error as Error | undefined, isLoading };
 }
 
