@@ -386,6 +386,10 @@ export class DrawEngine {
     if (!this.overId) return "default";
     const p = this.host.primitives().find((x) => x.id === this.overId);
     if (!p || p.locked) return "pointer";
-    return this.overHandle >= 0 ? handlesOf(p, this.host.bars())[this.overHandle]?.cursor ?? "move" : "pointer";
+    if (this.overHandle < 0) return "pointer";
+    const hs = handlesOf(p, this.host.bars()), h = hs[this.overHandle];
+    // Góc hộp: hướng con trỏ theo vị trí THẬT trên màn hình (thang giá lật ngược thì chéo ngược lại).
+    if (h && hs.length === 8 && this.overHandle % 2 === 0) { const a = this.host.toPx(h.at), b = this.host.toPx(hs[(this.overHandle + 4) % 8].at); if (a && b) return (a.x - b.x) * (a.y - b.y) >= 0 ? "nwse-resize" : "nesw-resize"; }
+    return h?.cursor ?? "move";
   }
 }

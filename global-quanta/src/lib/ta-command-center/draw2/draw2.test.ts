@@ -219,7 +219,7 @@ describe("nét trắng sáng ở tâm", () => {
     eng.pick("measure"); click(100, 200); eng.pointerMove(M(200, 100));
     const live = buildDrawScene({ ...base, primitives: [], selectedId: null }).items;
     expect(live.some((x) => x.kind === "zone" && x.lit)).toBe(true);
-    expect(live.filter((x) => x.kind === "tag").map((x) => (x as { text: string }).text)).toEqual(["▲ +50,00 (+50,00%)", "10 nến, 10 ngày"]);
+    expect(live.filter((x) => x.kind === "tag").map((x) => { const t = x as { text: string; sub?: string }; return [t.text, t.sub]; })).toEqual([["▲ +50,00 (+50,00%)", "10 nến, 10 ngày"]]);
   });
 });
 

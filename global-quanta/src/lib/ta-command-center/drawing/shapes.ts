@@ -131,7 +131,7 @@ export function movePoint(kind: ShapeKind, pts: DomainPoint[], index: number, pt
 }
 
 /** Bỏ phần lẻ vô nghĩa của giá đọc từ toạ độ màn hình (113512,3456789 -> 113512): chỉ để gọn dữ liệu nét cọ. */
-const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
+export const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
 /**
  * T-247: gọn nét cọ. Điểm vẽ bám ngày của nến nên nhiều điểm liền nhau cùng một hoành độ; nét vẽ ra chỉ cần điểm đầu, cao nhất, thấp nhất
  * và cuối của mỗi nhóm -> hình y như cũ, ít điểm hơn hẳn (nét 400 điểm trước đây ~17KB, bốn nét là quá mức 64KB của máy chủ).

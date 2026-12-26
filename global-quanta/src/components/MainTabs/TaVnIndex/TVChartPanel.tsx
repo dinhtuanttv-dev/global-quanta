@@ -1291,7 +1291,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }), [isIndexNow, venue, basis, timeframe, bars, dailyForming, corporateActions]);
   const v2 = useDrawV2({
     market, scope: `${ticker}|${timeframe}`, notify: (text) => toasts.push(text),
-    on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, shown: displayBars, closeOnly: ["line", "area", "baseline"].includes(chartPrefs.type), log: chartPrefs.scale === "log", digits: priceDigits,
+    on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, shown: displayBars, closeOnly: ["line", "area", "baseline"].includes(chartPrefs.type), log: chartPrefs.scale === "log", inverted: chartPrefs.inverted, tf: timeframe, digits: priceDigits,
     primitives, selectedId, select: setSelectedId, legacyActive: activeTool !== null || activeShape !== null || (countEditing && countPlacing != null), fibExtension: fibExtensionMode, shapeDraft, elliottDraft,
   });
   const v2TookRef = useRef(false);

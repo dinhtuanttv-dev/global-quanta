@@ -43,7 +43,7 @@ export function straighten(P: readonly Px[], m: Mapper, bars: readonly SnapBar[]
   if (L < 30) return null;
   const chord = len(a, b), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), diag = Math.hypot(x1 - x0, y1 - y0);
   const bend = Math.max(...P.map((p) => distToSegment(p, a, b)));
-  if (chord > L * 0.85 && bend < Math.max(8, chord * 0.08)) {
+  if (chord > L * 0.85 && bend < Math.min(16, Math.max(8, chord * 0.08))) { // cong quá 16px thì người vẽ muốn đường cong / gãy, không phải đường thẳng
     const slope = Math.abs(Math.atan2(b.y - a.y, b.x - a.x)) * 180 / Math.PI, tilt = Math.min(slope, 180 - slope);
     if (tilt < 4) {
       // Đường ngang: bám giá cao / thấp gần nhất nằm trong đoạn vừa kẻ.
@@ -54,15 +54,21 @@ export function straighten(P: readonly Px[], m: Mapper, bars: readonly SnapBar[]
       return { kind: "hline", points: [best] };
     }
     if (tilt > 86) { const p = m.toDomain((a.x + b.x) / 2, a.y); return p ? { kind: "vline", points: [p] } : null; }
-    const [l, r] = a.x <= b.x ? [a, b] : [b, a], p = swing(m, bars, l), q = swing(m, bars, r);
+    const [l, r] = a.x <= b.x ? [a, b] : [b, a], up = Math.sign(l.y - r.y);
+    let p = swing(m, bars, l), q = swing(m, bars, r);
+    // Bám đỉnh / đáy mà đổi chiều dốc (đang lên thành xuống) thì giữ hai đầu đúng chỗ tay kẻ.
+    const P0 = p && m.toPx(p), Q0 = q && m.toPx(q);
+    if (P0 && Q0 && Math.sign(P0.y - Q0.y) !== up) { p = m.toDomain(l.x, l.y); q = m.toDomain(r.x, r.y); }
     return p && q && p.date !== q.date ? { kind: "trendline", points: [p, q] } : null;
   }
-  if (chord < diag * 0.35 && L > diag * 1.7) {
+  // Vòng kín: phải thật sự bao một vùng (nét gạch tới lui khép về chỗ cũ không phải hộp).
+  const area = Math.abs(P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p.x * q.y - q.x * p.y; }, 0)) / 2;
+  if (chord < diag * 0.35 && L > diag * 1.7 && area > (x1 - x0) * (y1 - y0) * 0.4) {
     const p = m.toDomain(x0, y0), q = m.toDomain(x1, y1);
     return p && q && p.date !== q.date ? { kind: "rectangle", points: [p, q] } : null;
   }
   const nodes = simplify(P, Math.max(9, diag * 0.07));
   if (nodes.length < 3 || nodes.length > 12) return null;
-  const pts = nodes.map((i) => swing(m, bars, P[i])).filter((p): p is DomainPoint => !!p).filter((p, i, all) => i === 0 || p.date !== all[i - 1].date);
+  const pts = nodes.map((i) => swing(m, bars, P[i])).filter((p): p is DomainPoint => !!p).filter((p, i, all) => i === 0 || p.date !== all[i - 1].date || p.price !== all[i - 1].price); // góc dựng đứng vẫn giữ
   return pts.length >= 3 ? { kind: "path", points: pts } : null;
 }
