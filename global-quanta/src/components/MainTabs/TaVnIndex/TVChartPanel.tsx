@@ -115,7 +115,8 @@ import PriceActionPanel, { type PaAlerts } from "./PriceActionPanel";
 import { paAlertDraft } from "../../../lib/price-action/alerts.ts";
 import { usePriceAction } from "../../../hooks/usePriceAction";
 import { buildPaView } from "../../../lib/price-action/view.ts";
-import { isIndexTicker, normalizeVenue, venueLimitPct, venueTickSize } from "../../../lib/price-action/market.ts";
+import { isIndexTicker, normalizeVenue, venueTickSize } from "../../../lib/price-action/market.ts";
+import { exchangePeriods } from "../../../lib/price-action/venueMove.ts";
 import { PA_LAYER_LABEL_BUDGET, priceActionSceneItems } from "../../../lib/ta-command-center/chart/priceActionScene";
 import { useStructure3, type Structure3Doc } from "../../../hooks/useStructure3";
 import Mtf3Panel, { ReplayBar, type ReplayControl } from "./mtf3/Mtf3Panel";
@@ -1285,10 +1286,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // T-250: luật của mã đang xem cho công cụ vị thế — cổ phiếu: T+2, phí, bước giá theo sàn (giá đồng); chỉ số / phái sinh: không.
   // T-252: nhận chỉ số theo cả cơ sở giá và danh sách mã chỉ số (VN100, HNX30… trước đây bị coi là cổ phiếu); kết quả luôn xét trên nến ngày.
   const basis = dataContext?.priceBasis ?? null, venue = normalizeVenue(paLayer.venue ?? liveQuote?.exchange), isIndexNow = basis === "INDEX_POINTS" || isIndexTicker(ticker) || TA_INDICES.some((x) => x.symbol === ticker);
+  const moved = paLayer.moved;
   const market = useMemo((): MarketRule => ({
-    index: isIndexNow, daily: timeframe === "D", tick: isIndexNow || !venue || !basis || basis === "LEGACY" ? null : (p: number) => venueTickSize(venue, p),
+    index: isIndexNow, daily: timeframe === "D", tick: isIndexNow || !venue || !basis || basis === "LEGACY" ? null : (p: number, day: string) => venueTickSize(moved && day.slice(0, 10) < moved.effective ? moved.from : venue, p), // mã vừa chuyển sàn: lệnh trước ngày chuyển theo bước giá sàn cũ
     dailyBars: bars, forming: dailyForming, adjusted: basis === "ADJUSTED_CUMULATIVE", actions: corporateActions.map((c) => c.date),
-  }), [isIndexNow, venue, basis, timeframe, bars, dailyForming, corporateActions]);
+  }), [isIndexNow, venue, moved, basis, timeframe, bars, dailyForming, corporateActions]);
   const v2 = useDrawV2({
     market, scope: `${ticker}|${timeframe}`, notify: (text) => toasts.push(text),
     on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, shown: displayBars, closeOnly: ["line", "area", "baseline"].includes(chartPrefs.type), log: chartPrefs.scale === "log", inverted: chartPrefs.inverted, tf: timeframe, digits: priceDigits,
@@ -1300,7 +1302,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // T-238: lớp Nền giá. Phát lại dùng chung thanh kéo với Cấu trúc MTF nên hai lớp luôn dừng ở cùng một phiên.
   const beside = useMemo(() => (structureOn ? { marks: structureMarksOf(structureItems) } : null), [structureOn, structureItems]);
   const bm = useBaseMapLayer({
-    on: baseMapOn, state: bmPrefs, tv: tvApi, ticker, isIndex: TA_INDICES.some((x) => x.symbol === ticker), exchange: paLayer.venue ?? liveQuote?.exchange ?? null, timeframe,
+    on: baseMapOn, state: bmPrefs, tv: tvApi, ticker, isIndex: TA_INDICES.some((x) => x.symbol === ticker), exchange: paLayer.venue ?? liveQuote?.exchange ?? null, moved: paLayer.moved, timeframe,
     dailyBars: bars, chartBars: currentBars, priceBasis: dataContext?.priceBasis ?? null, dailyForming,
     replayIndex: replayIdxDeferred != null && (timeframe === "D" || timeframe === "W") ? replayIdxDeferred : null, beside,
     compact: wsWidth > 0 && wsWidth < 760, onJumpDate: isIntradayTf(timeframe) ? undefined : (d) => jumpToStructureDate(d),
@@ -1315,9 +1317,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const structureShown = useMemo(() => (bm.on && structureOn ? structureBesideBaseMap(structureItems, bm.drawn, currentBars) : structureItems), [bm.on, bm.drawn, structureOn, structureItems, currentBars]);
   const paLayerItems = useMemo((): SceneItem[] => {
     if (!paLayerTf || !paLayer.result || (!paLayer.instrumentsReady && !paLayer.instrumentsError)) return [];
-    const view = buildPaView(paLayer.result, paLayer.bars, Boolean(paLayer.closed), paLayerTf === "D" && paLayer.venue ? venueLimitPct(paLayer.venue) : null);
+    const view = buildPaView(paLayer.result, paLayer.bars, Boolean(paLayer.closed), paLayer.limit);
     return priceActionSceneItems(paLayer.result, paLayer.bars, view, currentBars.map((b) => b.date));
-  }, [paLayerTf, paLayer.result, paLayer.bars, paLayer.closed, paLayer.venue, paLayer.instrumentsReady, paLayer.instrumentsError, currentBars]);
+  }, [paLayerTf, paLayer.result, paLayer.bars, paLayer.closed, paLayer.venue, paLayer.limit, paLayer.instrumentsReady, paLayer.instrumentsError, currentBars]);
 
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
@@ -2219,7 +2221,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           mode={structureMode} onModeChange={setStructureMode}
           dailyBars={bars}
           benchmarkBars={benchmarkBars}
-          exchange={paLayer.venue ?? null}
+          exchange={paLayer.venue ?? null} exchangeHistory={exchangePeriods(paLayer.moved)}
           dailyPriceBasis={dataContext?.priceBasis ?? null}
           dailyLastPartial={Boolean(provenance?.partialToday) || Boolean(liveBar && liveBar.date === bars[bars.length - 1]?.date)}
           replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null}

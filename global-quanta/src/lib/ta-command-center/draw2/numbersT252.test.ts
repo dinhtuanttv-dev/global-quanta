@@ -59,6 +59,10 @@ describe("bước giá", () => {
     expect(roundToTick(pos(60_010, 60_030, 59_990), tick, "long").map((p) => p.price)).toEqual([60_000, 60_100, 59_900]);
     expect(roundToTick(pos(60_010, 59_990, 60_030), tick, "short").map((p) => p.price)).toEqual([60_000, 59_900, 60_100]);
   });
+  it("mã đổi sàn: bước giá theo ngày đặt lệnh", () => {
+    const byDay = (p: number, day: string) => (day < days[5] ? 100 : p < 50_000 ? 50 : 100), at0 = (i: number) => roundToTick([{ date: days[i], price: 20_040 }, { date: days[9], price: 22_060 }, { date: days[9], price: 19_020 }], byDay, "long").map((p) => p.price);
+    expect([at0(4), at0(5)]).toEqual([[20_000, 22_100, 19_000], [20_050, 22_050, 19_000]]);
+  });
   it("giá vừa bám vào nến (đã điều chỉnh, không theo bước) được giữ nguyên", () => {
     expect(roundToTick(pos(60_013.27, 70_013, 55_013), tick, "long", (p) => p.price === 60_013.27).map((p) => p.price)).toEqual([60_013.27, 70_000, 55_000]);
   });

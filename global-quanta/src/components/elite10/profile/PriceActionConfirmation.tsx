@@ -95,8 +95,8 @@ export default function PriceActionConfirmation({ ticker, onEvidence, evidenceOn
     ticker: ticker.toUpperCase(), rawBars, priceBasis, instrument: instrument ?? null, observedAt: new Date().toISOString(),
     loading: Boolean(isLoading || universeLoading || (!universe && !universeError)),
     priceError: error ? String(error) : null, instrumentError: universeError ? String(universeError) : null,
-    warnings, repairDates: (gapRepairs ?? []).map((entry) => entry.date),
-  }).evidence : evidence, [evidenceOnly, ticker, rawBars, priceBasis, instrument, isLoading, universeLoading, universe, universeError, error, warnings, gapRepairs, evidence]);
+    warnings, repairDates: (gapRepairs ?? []).map((entry) => entry.date), moved: pa.moved,
+  }).evidence : evidence, [evidenceOnly, ticker, rawBars, priceBasis, instrument, pa.moved, isLoading, universeLoading, universe, universeError, error, warnings, gapRepairs, evidence]);
   useEffect(() => { onEvidence?.(roomEvidence); }, [roomEvidence, onEvidence]);
   if (evidenceOnly) return null;
   if (isIndex) return <div className="mt-2 rounded border border-white/10 p-2 text-[10px] text-slate-500" data-testid="pa-confirmation">Price Action xác nhận mua cổ phiếu không áp dụng cho chỉ số {ticker}.</div>;

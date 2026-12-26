@@ -2,6 +2,7 @@
 import { DEFAULT_BM_PARAMS, cleanBmParams, type BmParams } from "../../../../lib/quant-core/base-map/params";
 import { mondayOf } from "../../../../lib/quant-core/base-map/weekly";
 import { normalizeVenue, venueLimitPct } from "../../../../lib/price-action/market";
+import type { VenueMove } from "../../../../lib/price-action/venueMove";
 import { toDayNumber, type HolidayCalendar } from "../../../../lib/quant-cotuc";
 import { BM_LAYERS, DEFAULT_BM_LAYERS, type BmLayers } from "../../../../lib/ta-command-center/chart/baseMapScene";
 
@@ -42,4 +43,9 @@ export function weekEnded(lastDate: string, calendar: HolidayCalendar, today?: s
 export const limitPctOf = (exchange: string | null | undefined, isIndex: boolean): number | null => {
   const v = isIndex ? null : normalizeVenue(exchange);
   return v && v !== "UPCOM" ? Math.round(venueLimitPct(v) * 1000) / 10 : null;
+};
+/** Biên độ (%) của các phiên trước ngày chuyển sàn; không chuyển sàn, hoặc từ UPCoM -> null. */
+export const limitBeforeOf = (moved: VenueMove | null | undefined): { until: string; pct: number } | null => {
+  const pct = moved ? limitPctOf(moved.from, false) : null;
+  return moved && pct != null ? { until: moved.effective, pct } : null;
 };

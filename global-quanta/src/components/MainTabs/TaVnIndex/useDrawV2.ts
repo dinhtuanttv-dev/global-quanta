@@ -92,7 +92,7 @@ export function useDrawV2(inp: DrawV2Input) {
     select: (id) => { sel.current = id; cur.current.select(id); },
     beginEdit: () => cur.current.drawing()?.beginEdit(), cancelEdit: () => cur.current.drawing()?.cancelEdit(),
     // Vị thế: nhích ít nhất một bước giá (lấy bước lớn nhất của ba mức), nếu không số bị làm tròn về chỗ cũ.
-    step: (p) => { const t = cur.current.market.tick; return t && p.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? Math.max(...p.points.map((x) => t(x.price))) : 0; },
+    step: (p) => { const t = cur.current.market.tick; return t && p.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? Math.max(...p.points.map((x) => t(x.price, p.points[0].date))) : 0; },
     patch: (id, patch) => {
       const d = cur.current.drawing(), p = patch.points ? d?.getPrimitives().find((x) => x.id === id) : undefined;
       const side = p?.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? p.kind : null;

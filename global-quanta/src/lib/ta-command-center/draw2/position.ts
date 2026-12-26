@@ -14,7 +14,7 @@ export const FEE_SIDE = 0.0015, SELL_TAX = 0.001;
 export interface MarketRule {
   /** Chỉ số / phái sinh: không có T+2, không trừ phí. */ index: boolean;
   /** Đang xem khung Ngày: chỉ khung này hiện T+2 và kết quả. */ daily: boolean;
-  /** Bước giá tại một mức; null = chưa biết sàn. */ tick?: ((price: number) => number) | null;
+  /** Bước giá tại một mức vào ngày đặt lệnh (mã đổi sàn thì bước giá đổi theo ngày); null = chưa biết sàn. */ tick?: ((price: number, day: string) => number) | null;
   /** Nến ngày để xét kết quả (không phụ thuộc khung đang xem, không gồm nến tạm từ luồng giá). */ dailyBars?: readonly SnapBar[];
   /** Nến ngày cuối còn đang chạy. */ forming?: boolean;
   /** Chuỗi giá đã điều chỉnh sự kiện quyền; false = giá có bước nhảy vào ngày quyền nên không xét kết quả. */ adjusted?: boolean;
@@ -75,10 +75,10 @@ export function positionInfo(kind: "long" | "short", points: readonly DomainPoin
  */
 export function roundToTick(points: DomainPoint[], tick: MarketRule["tick"], kind?: "long" | "short", keep?: (p: DomainPoint) => boolean): DomainPoint[] {
   if (!tick) return points;
-  const fix = (v: number) => Number(v.toFixed(6));
-  const out = points.map((p) => { const t = tick(p.price); return t > 0 && !keep?.(p) ? { ...p, price: fix(Math.round(p.price / t) * t) } : p; });
+  const day = points[0]?.date ?? "", fix = (v: number) => Number(v.toFixed(6));
+  const out = points.map((p) => { const t = tick(p.price, day); return t > 0 && !keep?.(p) ? { ...p, price: fix(Math.round(p.price / t) * t) } : p; });
   if (!kind || out.length < 3) return out;
-  const up = kind === "long" ? 1 : -1, [e, t, s] = out, step = tick(e.price);
+  const up = kind === "long" ? 1 : -1, [e, t, s] = out, step = tick(e.price, day);
   if (Math.abs(t.price - e.price) < step) out[1] = { ...t, price: fix(e.price + up * step) };
   if (Math.abs(e.price - s.price) < step) out[2] = { ...s, price: fix(e.price - up * step) };
   return out;

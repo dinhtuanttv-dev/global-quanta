@@ -33,9 +33,9 @@ export function atrSeries(bars: readonly Bar[], period: number): (number | null)
   return result;
 }
 
-export function tickAt(price: number, custom?: (price: number) => number): number {
+export function tickAt(price: number, custom?: (price: number, date?: string) => number, date?: string): number {
   // No universal tick schedule exists; require a market-specific callback.
-  const size = custom ? custom(price) : 0;
+  const size = custom ? custom(price, date) : 0;
   return Number.isFinite(size) && size > 0 ? size : 0;
 }
 
@@ -48,8 +48,14 @@ export function roundPrice(value: number): number {
   return Math.round(value * 1e10) / 1e10;
 }
 
-export function isLimitLocked(bars: readonly Bar[], index: number, limitPct: number | null): boolean {
-  if (!limitPct || index <= 0) return false;
+/** Biên độ một sàn cho cả chuỗi, hoặc hàm theo ngày khi mã đổi sàn giữa chuỗi (T-251). */
+export type LimitPct = number | null | ((date: string) => number | null);
+export const limitOn = (limit: LimitPct | undefined, date: string): number | null => (typeof limit === "function" ? limit(date) : limit ?? null);
+
+export function isLimitLocked(bars: readonly Bar[], index: number, limit: LimitPct): boolean {
+  if (!limit || index <= 0) return false;
+  const limitPct = limitOn(limit, bars[index].date);
+  if (!limitPct) return false;
   const previousClose = bars[index - 1].close;
   if (!(previousClose > 0)) return false;
   const bar = bars[index];

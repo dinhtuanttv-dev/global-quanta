@@ -12,7 +12,7 @@ export interface UseBaseMapArgs {
   dailyBars: readonly OhlcvBar[]; enabled: boolean;
   /** false = phiên cuối còn đang chạy. */ lastClosed?: boolean;
   /** Bỏ trống = suy theo thứ Sáu; tuần nghỉ lễ kết thúc sớm phải truyền true. */ weekClosed?: boolean;
-  priceBasis?: string | null; /** Biên độ sàn (%): xem BaseMapOptions. */ dailyLimitPct?: number | null; listingDate?: string | null;
+  priceBasis?: string | null; /** Biên độ sàn (%): xem BaseMapOptions. */ dailyLimitPct?: number | null; dailyLimitBefore?: BaseMapsOptions["dailyLimitBefore"]; listingDate?: string | null;
   config?: BaseMapsOptions["config"]; stages?: BaseMapsOptions["stages"];
   /** Phát lại: chỉ số nến ngày cuối được phép biết; null = xem tới hiện tại. */ replayIndex?: number | null;
 }
@@ -28,7 +28,7 @@ export function computeBaseMaps(a: UseBaseMapArgs): UseBaseMap {
       docs: buildBaseMaps(bars, {
         // Nến trong quá khứ chắc chắn đã đóng; tuần đã hết khi phiên kế tiếp thuộc tuần sau (chỉ là lịch, không dùng giá của phiên đó).
         lastClosed: past ? true : a.lastClosed, weekClosed: past ? mondayOf(a.dailyBars[end + 1].date) > mondayOf(a.dailyBars[end].date) : a.weekClosed,
-        priceBasis: a.priceBasis, dailyLimitPct: a.dailyLimitPct, listingDate: a.listingDate, config: a.config,
+        priceBasis: a.priceBasis, dailyLimitPct: a.dailyLimitPct, dailyLimitBefore: a.dailyLimitBefore, listingDate: a.listingDate, config: a.config,
         // Giai đoạn tuần tính sẵn không cắt theo ngày được (tuần dở dang) -> khi phát lại để bộ tính tự suy từ nến đã cắt.
         stages: past ? (a.stages?.D ? { D: a.stages.D.slice(0, end + 1) } : undefined) : a.stages,
       }),
@@ -38,8 +38,8 @@ export function computeBaseMaps(a: UseBaseMapArgs): UseBaseMap {
 }
 
 export function useBaseMap(args: UseBaseMapArgs): UseBaseMap {
-  const { dailyBars, enabled, lastClosed, weekClosed, priceBasis, dailyLimitPct, listingDate, config, stages, replayIndex } = args;
+  const { dailyBars, enabled, lastClosed, weekClosed, priceBasis, dailyLimitPct, dailyLimitBefore, listingDate, config, stages, replayIndex } = args;
   const configKey = JSON.stringify(config ?? null); // nơi gọi dựng object mới mỗi lần vẽ cũng không tính lại
-  return useMemo(() => computeBaseMaps({ dailyBars, enabled, lastClosed, weekClosed, priceBasis, dailyLimitPct, listingDate, config, stages, replayIndex }),
-    [dailyBars, enabled, lastClosed, weekClosed, priceBasis, dailyLimitPct, listingDate, configKey, stages, replayIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => computeBaseMaps({ dailyBars, enabled, lastClosed, weekClosed, priceBasis, dailyLimitPct, dailyLimitBefore, listingDate, config, stages, replayIndex }),
+    [dailyBars, enabled, lastClosed, weekClosed, priceBasis, dailyLimitPct, dailyLimitBefore, listingDate, configKey, stages, replayIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -108,6 +108,51 @@ describe("cờ taDrawV2 bật", () => {
   });
 });
 
+describe("T-252 — các lỗi tìm được khi rà soát", () => {
+  const down = (k: string, o: KeyboardEventInit = {}) => act(async () => { chart().dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...o })); });
+  const line = async () => { await pick('[data-tool="trendline"]'); await tap(40, 100); await tap(120, 80); };
+  it("bấm vào chart sau khi bấm nút trên thanh công cụ: tiêu điểm về chart nên phím nhích và Delete có tác dụng", async () => {
+    await mount(true);
+    document.querySelector<HTMLElement>('[data-tool="trendline"]')!.focus();
+    await line();
+    expect(document.activeElement).toBe(chart());
+  });
+  it("Ctrl+Z, Delete khi đang giữ chuột kéo: bỏ qua; thả chuột rồi hoàn tác thì về đúng chỗ", async () => {
+    // jsdom không có bố cục: phím tắt của workspace chỉ chạy khi khung đang hiện
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get: () => document.body });
+    await mount(true); await line();
+    await send("pointerdown", 80, 90); await send("pointermove", 90, 100);
+    await down("z", { ctrlKey: true }); await down("Delete");
+    await send("pointerup", 90, 100);
+    expect(await saved()).toMatchObject([{ p1: { date: dates[50], price: 90 } }]);
+    await down("z", { ctrlKey: true });
+    expect(await saved()).toMatchObject([{ p1: { date: dates[40], price: 100 } }]);
+    delete (HTMLElement.prototype as { offsetParent?: unknown }).offsetParent;
+  });
+  it("chuột phải khi đang giữ chuột trái để kẻ đường: không bỏ công cụ, thả ra vẫn có hình", async () => {
+    await mount(true); await pick('[data-tool="trendline"]');
+    await send("pointerdown", 40, 100); await send("pointermove", 80, 90);
+    await act(async () => { chart().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 80, clientY: 90 })); });
+    await send("pointermove", 120, 80); await send("pointerup", 120, 80);
+    expect(await saved()).toMatchObject([{ toolType: "trendline", p2: { date: dates[120], price: 120 } }]);
+  });
+  it("đổi mã khi đang kéo dở: mã cũ giữ hình ở chỗ cũ, mã mới không dính gì", async () => {
+    await mount(true); await line(); await saved();
+    await send("pointerdown", 80, 90); await send("pointermove", 100, 130);
+    const { default: TVChartPanel } = await import("./TVChartPanel");
+    await act(async () => { root.render(<TVChartPanel bars={bars as never} ticker="VNM" />); });
+    await send("pointermove", 110, 140); await send("pointerup", 110, 140); await saved();
+    const calls = cloud.sync.mock.calls as [string, DrawnPrimitive[]][], fpt = calls.filter((c) => c[0] === "FPT");
+    expect(fpt[fpt.length - 1][1]).toMatchObject([{ p1: { date: dates[40], price: 100 } }]);
+    expect(calls.filter((c) => c[0] === "VNM" && c[1].length)).toEqual([]);
+  });
+  it("nét cọ ghi kèm khung lúc vẽ", async () => {
+    await mount(true); await open("brushes"); await pick('[data-shape="brush"]');
+    await send("pointerdown", 20, 40); await send("pointermove", 40, 70); await send("pointerup", 60, 30);
+    expect(await saved()).toMatchObject([{ kind: "brush", params: { step: "D" } }]);
+  });
+});
+
 describe("T-250 — Bút nắn nét trong khung chart thật", () => {
   it("vẽ tay một nét xiên: ra đường xu hướng, báo đã nắn; hoàn tác trả lại nét tay", async () => {
     await mount(true);

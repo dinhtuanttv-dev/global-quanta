@@ -2,13 +2,13 @@ import type { Bar, PASetup, PASwing } from "./types";
 import { computeVolumeFeatures } from "./volume";
 import { eventStudy } from "./backtest";
 import { PA_STUDY_FEE_BPS_PER_SIDE, setupLevelsConsistent } from "./view";
-import { venueLimitPct, type Venue } from "./market";
+import type { LimitPct } from "./math";
+
+/** Cùng quy ước với engine chính: nến tuần không được coi là "khoá biên". */
+export { limitFor } from "./market";
 
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
-/** Biên độ giá trần/sàn chỉ áp dụng cho nến NGÀY; nến tuần gộp nhiều phiên nên không được coi là "khoá biên" (cùng quy ước với engine chính). */
-export const limitFor = (timeframe: string, venue: Venue | null): number | null =>
-  timeframe === "D" && venue ? venueLimitPct(venue) : null;
 /** Trượt giá nhập tay (bps mỗi chiều): giá trị không hợp lệ về 0, giới hạn 0–500. */
 export const clampBps = (x: number): number => (Number.isFinite(x) ? Math.min(500, Math.max(0, x)) : 0);
 const mean = (xs: number[]) => (xs.length ? sum(xs) / xs.length : null);
@@ -222,7 +222,7 @@ export function study(
   setups: readonly PASetup[],
   horizon: number,
   slip: number,
-  limitPct: number | null,
+  limitPct: LimitPct,
 ) {
   const eligible = setups.filter(
     (s) => s.direction === "bullish" && s.state === "triggered" && setupLevelsConsistent(s),

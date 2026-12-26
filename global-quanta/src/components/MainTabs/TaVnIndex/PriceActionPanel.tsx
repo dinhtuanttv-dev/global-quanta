@@ -120,8 +120,8 @@ export default function PriceActionPanel({ focusBar, active=true, ticker, dailyB
   const other = timeframe === "W" ? d : w;
   const unit = timeframe === "W" ? "tuần" : "phiên";
   // Biên độ trần chỉ có nghĩa ở khung ngày (loại lệnh vào mở cửa sát trần).
-  const view = useMemo(() => buildPaView(main.result, main.bars, Boolean(main.closed), timeframe === "D" && main.venue ? venueLimitPct(main.venue) : null),
-    [main.result, main.bars, main.closed, main.venue, timeframe]);
+  const view = useMemo(() => buildPaView(main.result, main.bars, Boolean(main.closed), main.limit),
+    [main.result, main.bars, main.closed, main.limit]);
 
   if (!active) return null;
   if (main.isIndex) return <p className="text-[11px] text-slate-500" data-testid="pa-dock">Price Action (setup mua cổ phiếu) không áp dụng cho chỉ số {ticker}.</p>;
@@ -137,8 +137,8 @@ export default function PriceActionPanel({ focusBar, active=true, ticker, dailyB
   // Nến tuần mang ngày thứ Hai: ghi "tuần dd/mm" để không đọc nhầm thành một phiên.
   const asOf = timeframe === "W" ? `tuần ${dmy(view.asOfDate)}` : dmy(view.asOfDate);
   return (
-    <PriceActionPro key={[ticker,timeframe,priceBasis,asOf,main.venue].join("|")} ticker={ticker} active={active}
-      timeframe={timeframe} priceBasis={priceBasis} venue={main.venue} view={view} result={main.result!}
+    <PriceActionPro key={[ticker,timeframe,priceBasis,asOf,main.venue,main.moved?.from].join("|")} ticker={ticker} active={active}
+      timeframe={timeframe} priceBasis={priceBasis} venue={main.venue} limit={main.limit} view={view} result={main.result!}
       discarded={(timeframe==="W"?weekly:dailyBars).length-main.bars.length}
       bars={main.bars} focusBar={focusBar} onJump={onJump}
       trendText={TREND[view.trend].text} otherText={TREND[otherTrend].text}
@@ -152,7 +152,8 @@ export default function PriceActionPanel({ focusBar, active=true, ticker, dailyB
         <div><p className="text-[10.5px] text-slate-500">Dữ liệu</p>
           <p className="text-[11px] text-slate-300">đến {asOf} · {view.closed ? `nến ${unit === "tuần" ? "tuần" : "ngày"} cuối đã đóng` : `nến cuối chưa đóng — phân tích tới ${asOf}`}</p></div>
         <div><p className="text-[10.5px] text-slate-500">Sàn / bước giá</p>
-          <p className="text-[11px] text-slate-300">{main.venue ? `${main.venue} · ${venueTickLabel(main.venue)}` : main.instrumentsError && !main.instrumentsReady ? "Không tải được danh sách mã — chưa tính bước giá" : "Chưa xác định (không tính bước giá)"}</p></div>
+          <p className="text-[11px] text-slate-300">{main.venue ? `${main.venue} · ${venueTickLabel(main.venue)}` : main.instrumentsError && !main.instrumentsReady ? "Không tải được danh sách mã — chưa tính bước giá" : "Chưa xác định (không tính bước giá)"}</p>
+          {main.moved && <p className="text-[11px] text-slate-400" data-testid="pa-dock-moved">Trước {dmy(main.moved.effective)}: {main.moved.from}, biên độ ±{Math.round(venueLimitPct(main.moved.from) * 100)}%, bước giá {venueTickLabel(main.moved.from)}</p>}</div>
       </div>
       }
       sides={
