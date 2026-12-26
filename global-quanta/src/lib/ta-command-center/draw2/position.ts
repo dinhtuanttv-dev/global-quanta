@@ -4,7 +4,7 @@
 // - Mua cổ phiếu: bán được từ CHIỀU T+2 tính từ nến khớp. Trước T+2 không có lệnh bán nào; giá qua mức dừng lúc đó báo riêng.
 //   Nến T+2: mở cửa, cao, thấp có thể rơi vào buổi sáng (chưa bán được) nên dừng tính theo giá xấu hơn giữa mức dừng và đóng cửa, mục tiêu chỉ
 //   tính khi đóng cửa đạt; chỉ kết luận khi nến đã đóng.
-// - Từ T+3 (chỉ số, bán: từ nến sau nến khớp): một nến chạm cả hai mức thì tính là dừng; mở cửa đã qua mức nào thì tính theo giá mở cửa.
+// - Từ T+3 (chỉ số, bán: từ nến sau nến khớp): mở cửa đã qua mức nào thì lệnh đó khớp ngay ở giá mở cửa; còn lại, một nến chạm cả hai mức thì tính là dừng.
 import type { DomainPoint } from "../DrawingManager";
 import { barPosition, dateAtPosition } from "../chart/futureDates";
 import type { SnapBar } from "./snap";
@@ -63,8 +63,9 @@ export function positionInfo(kind: "long" | "short", points: readonly DomainPoin
       else if ((b.close - t.price) * up >= 0) out.result = { hit: "target", date: b.date, r: r(t.price) };
       continue;
     }
-    if (stopHit(worst)) out.result = { hit: "stop", date: b.date, r: r(stopHit(b.open) ? b.open : s.price) };
-    else if ((best - t.price) * up >= 0) out.result = { hit: "target", date: b.date, r: r((b.open - t.price) * up > 0 ? b.open : t.price) };
+    if ((b.open - t.price) * up >= 0) out.result = { hit: "target", date: b.date, r: r(b.open) };
+    else if (stopHit(worst)) out.result = { hit: "stop", date: b.date, r: r(stopHit(b.open) ? b.open : s.price) };
+    else if ((best - t.price) * up >= 0) out.result = { hit: "target", date: b.date, r: r(t.price) };
   }
   return out;
 }

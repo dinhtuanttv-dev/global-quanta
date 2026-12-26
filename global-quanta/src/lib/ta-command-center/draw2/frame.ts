@@ -19,13 +19,15 @@ const startOf = (date: string, open: boolean) => Date.parse(intraday(date) ? dat
 export const isStrokeShape = (p: DrawnPrimitive): boolean => p.toolType === "shape" && (p.kind === "brush" || p.kind === "highlighter");
 const stepOf = (p: DrawnPrimitive): string | null => (typeof p.params?.step === "string" && stepMs(p.params.step) ? p.params.step : null);
 
-export function rebaseStroke(points: readonly DomainPoint[], step: string, bars: readonly { date: string }[]): DomainPoint[] {
-  const toIntraday = bars.length > 0 && intraday(bars[0].date), len = stepMs(step), span = toIntraday && step === "D" ? 5.75 * 3_600_000 : len;
+/** Một phiên 9:00 – 14:45: bề ngang của nến ngày khi đổi qua lại với khung trong ngày. */
+const SESSION = 5.75 * 3_600_000;
+export function rebaseStroke(points: readonly DomainPoint[], step: string, bars: readonly { date: string }[], tf = ""): DomainPoint[] {
+  const toIntraday = bars.length > 0 && intraday(bars[0].date), len = stepMs(step), span = toIntraday && step === "D" ? SESSION : len;
   return points.map((p) => {
     const t = startOf(p.date, toIntraday && !intraday(p.date)) + (p.f ?? 0) * span, day = new Date(t + 7 * 3_600_000).toISOString();
     const key = toIntraday ? `${day.slice(0, 19)}+07:00` : day.slice(0, 10), i = barPosition(bars, key), date = dateAtPosition(bars, i), next = dateAtPosition(bars, i + 1);
     if (date === null) return p; // trước nến đầu đã tải: để nguyên, bộ chiếu tự kẹp như mọi hình khác
-    const t0 = startOf(date, false), w = next ? startOf(next, false) - t0 : len, f = w > 0 ? Math.round(Math.max(0, Math.min(0.99, (t - t0) / w)) * 100) / 100 : 0;
+    const session = tf === "D" && intraday(p.date), t0 = startOf(date, session), w = session ? SESSION : next ? startOf(next, false) - t0 : len, f = w > 0 ? Math.round(Math.max(0, Math.min(0.99, (t - t0) / w)) * 100) / 100 : 0;
     return { date, price: p.price, ...(f > 0 ? { f } : {}) };
   });
 }
@@ -37,7 +39,7 @@ export function inFrame(p: DrawnPrimitive, tf: string, bars: readonly { date: st
   if (!step || step === tf || p.toolType !== "shape" || !bars.length) return p;
   const hit = cache.get(p);
   if (hit?.bars === bars) return hit.out;
-  const out = { ...p, points: rebaseStroke(p.points, step, bars) };
+  const out = { ...p, points: rebaseStroke(p.points, step, bars, tf) };
   cache.set(p, { bars, out });
   return out;
 }

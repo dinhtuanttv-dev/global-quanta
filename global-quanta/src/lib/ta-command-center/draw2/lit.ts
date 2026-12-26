@@ -105,13 +105,15 @@ export function wrapTag(text: string, maxW: number, measure: (t: string) => numb
 /** `taken` = các khối chữ đã vẽ trong khung hình này (nhãn `yields` đè lên thì ẩn). */
 export function drawTag2(ctx: CanvasRenderingContext2D, it: Tag, x: number | null, y: number | null, W: number, H: number, taken: TagRect[] = []): void {
   const font = (bold?: boolean) => { ctx.font = `${bold ? 600 : 500} ${TAG_FONT}`; }, size = (t: string) => ctx.measureText(t).width;
+  font(true);
+  const widest = it.widest ? size(it.widest) : undefined; // luôn đo bằng chữ đậm: mọi nhãn của nhóm ra cùng một số
   font(it.bold);
-  const lines = wrapTag(it.text, W - 14, size), widest = it.widest ? size(it.widest) : undefined, main = Math.max(...lines.map(size));
+  const lines = wrapTag(it.text, W - 14, size), main = Math.max(...lines.map(size));
   font(false);
-  const n = lines.length + (it.sub ? 1 : 0), textW = Math.max(main, it.sub ? size(it.sub) : 0), b = tagBox(it, x, y, textW, W, H, n, widest ?? textW);
+  const subs = it.sub ? wrapTag(it.sub, W - 14, size) : [], n = lines.length + subs.length, textW = Math.max(main, ...subs.map(size)), b = tagBox(it, x, y, textW, W, H, n, widest ?? textW);
   if (!b) return;
-  const h = 20 + (n - 1) * LINE_H, top = b.cy - h / 2, rect = { x: b.x, y: top, w: b.w, h };
-  if (it.yields && taken.some((q) => q.x < rect.x + rect.w && rect.x < q.x + q.w && q.y + 3 < rect.y + rect.h && rect.y + 3 < q.y + q.h)) return;
+  const h = 20 + (n - 1) * LINE_H, top = b.cy - h / 2, inset = it.plate === false ? 3.5 : 1.5, rect = { x: b.x, y: top + inset, w: b.w, h: h - 2 * inset };
+  if (it.yields && taken.some((q) => q.x < rect.x + rect.w && rect.x < q.x + q.w && q.y < rect.y + rect.h && rect.y < q.y + q.h)) return;
   taken.push(rect);
   ctx.setLineDash([]);
   if (it.plate !== false) {
@@ -119,7 +121,7 @@ export function drawTag2(ctx: CanvasRenderingContext2D, it: Tag, x: number | nul
     if (ctx.roundRect) ctx.roundRect(b.x, top, b.w, h, 4); else ctx.rect(b.x, top, b.w, h);
     ctx.fill();
   }
-  [...lines, ...(it.sub ? [it.sub] : [])].forEach((t, i) => {
+  [...lines, ...subs].forEach((t, i) => {
     const sub = i >= lines.length, tx = b.x + 5 + (it.align === "center" && n > 1 ? (b.w - 10 - (sub ? size(t) : (font(it.bold), size(t)))) / 2 : 0), ty = top + 14 + i * LINE_H;
     font(sub ? false : it.bold);
     if (it.plate === false) { ctx.strokeStyle = "rgba(11,15,23,0.95)"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeText(t, tx, ty); ctx.lineJoin = "miter"; }

@@ -76,11 +76,10 @@ export class Renderer implements IPrimitivePaneRenderer {
       };
       this.taken = [];
       o.beginFrame?.();
-      for (const it of o.scene.items) {
+      try { for (const it of o.scene.items) {
         if (it.lit) for (const pass of litPasses(it)) { ctx.lineJoin = "round"; this.drawItem(ctx, pass, W, H, () => {}); ctx.lineJoin = "miter"; } // chữ của hình kiểu mới là "tag", không qua ngân sách nhãn
         else this.drawItem(ctx, it, W, H, addLabel);
-      }
-      o.endFrame?.();
+      } } finally { o.endFrame?.(); }
       const blocks = o.scene.keepClear ? o.blocks?.(ctx, W) ?? [] : [];
       const placed = placeLabels(labels, W, H, o.scene.labelBudget, blocks);
       // Số nhãn ẩn KHÔNG tính phần né bảng: số này hiện trong chú giải, chú giải dài thêm dòng sẽ đẩy bảng xuống, bảng lại đổi số nhãn -> nháy qua lại.
@@ -105,7 +104,11 @@ export class Renderer implements IPrimitivePaneRenderer {
   private drawItem(ctx: CanvasRenderingContext2D, it: SceneItem, W: number, H: number, addLabel: (l: SceneLabel | undefined, x: number, y: number) => void) {
     const o = this.owner;
     const dash = (d?: number[]) => ctx.setLineDash(d ?? []);
-    if (it.kind === "tag") { drawTag2(ctx, it, o.x(it.t), o.y(it.price), W, H, this.taken); ctx.font = FONT; }
+    if (it.kind === "tag") {
+      if (it.until && (o.x(it.until) ?? 0) < 0) return; // cả hình đã ra ngoài mép trái
+      const y = o.y(it.price), near = it.clear === undefined || y === null ? null : o.y(it.clear);
+      drawTag2(ctx, near !== null && Math.abs(near - y!) < 32 ? { ...it, dy: -(it.dy ?? 0) } : it, o.x(it.t), y, W, H, this.taken); ctx.font = FONT;
+    }
     else if (it.kind === "knob" || it.kind === "aim") {
       const [x, y] = o.pt(it) ?? [null, null];
       if (x !== null && y !== null) { if (it.kind === "knob") drawKnob(ctx, x, y, it); else drawAim(ctx, x, y, it, W, H); }
@@ -532,6 +535,8 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   xAt(date: string, k: number): number | null { return this.once(`${date}|${k}`, () => this.xAtNow(date, k)); }
   private xAtNow(date: string, k: number): number | null {
     if (!this.chart || !this.dates.length) return null;
+    // Ngày ở vùng tương lai: đếm tiếp sau nến cuối (trước đây quy về nến cuối nên nét kéo tay bị gập lại).
+    if (k && date > this.dates[this.dates.length - 1]) { const m = this.future.indexOf(date); if (m >= 0) return this.afterLast(m + 1 + k); }
     const d = this.resolveDate(date);
     const i = this.index.get(d);
     if (i === undefined) return null;
@@ -550,7 +555,11 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     if (!this.chart || !this.dates.length) return null;
     const ts = this.chart.timeScale(), n = this.dates.length;
     const xl = ts.timeToCoordinate(toTime(this.dates[n - 1])), ll = xl === null ? null : ts.coordinateToLogical(xl);
-    return ts.logicalToCoordinate(((ll ?? n - 1) + m) as Logical) ?? null;
+    // Thư viện trả 0 cho chỉ số lẻ (không phải null) -> tự nội suy giữa hai chỉ số nguyên, nếu không nét chạm nến cuối vọt về mép trái.
+    const at = (j: number) => ts.logicalToCoordinate(((ll ?? n - 1) + j) as Logical) ?? null, a = Math.floor(m), xa = at(a);
+    if (m === a || xa === null) return xa;
+    const xb = at(a + 1);
+    return xb === null ? xa : xa + (xb - xa) * (m - a);
   }
   pt(p: Pick<ScenePoint, "t" | "price"> & { f?: number }): [number, number] | null {
     const x = p.f ? this.xAt(p.t, p.f) ?? this.x(p.t) : this.x(p.t);

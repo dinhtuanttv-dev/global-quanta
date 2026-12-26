@@ -39,16 +39,22 @@ describe("kết quả vị thế", () => {
     expect(positionInfo("long", P(110, 95), data, { ...stock, adjusted: false }, at(days[8]))!.result).toBeNull();
     expect(positionInfo("long", P(110, 95), data, { ...index, actions: [days[20]] }, at(days[8]))!.result).toMatchObject({ hit: "stop" });
   });
+  it("mở cửa đã qua mục tiêu rồi mới rơi xuống dừng: lệnh chốt lời khớp trước, ngay ở giá mở cửa", () => {
+    expect(positionInfo("long", P(110, 95), make((i) => (i === 12 ? { open: 112, high: 113, low: 94, close: 96 } : {})), stock)!.result).toEqual({ hit: "target", date: days[12], r: 2.4 });
+  });
   it("mục tiêu hoặc dừng nằm sai phía: không báo lời lỗ", () => {
     expect(positionInfo("long", P(90, 95), make(() => ({})), stock)!.result).toBeNull();
     expect(positionInfo("long", P(110, 105), make(() => ({})), index)!.result).toBeNull();
   });
   it("chữ trên chart ghi rõ là trước phí; chỉ số thì không", () => {
     const data = make((i) => (i === 12 ? { high: 112 } : {}));
-    const note = (market: MarketRule, createdAt = at(days[5])) => buildDrawScene({ bars: data, digits: 2, selectedId: "v", market, primitives: [{ id: "v", createdAt, toolType: "shape", kind: "long", points: P(110, 95) }] }).items.flatMap((x) => (x.kind === "tag" ? [x.text] : [])).pop();
+    const note = (market: MarketRule, createdAt = at(days[5])) => buildDrawScene({ bars: data, digits: 2, selectedId: "v", market, primitives: [{ id: "v", createdAt, toolType: "shape", kind: "long", points: P(110, 95) }] }).items.flatMap((x) => (x.kind === "tag" && x.text.includes("Dừng") ? [x.sub] : []))[0];
     expect(note(stock)).toMatch(/\+2R trước phí$/);
     expect(note(index)).toMatch(/\+2R$/);
     expect(note({ ...stock, actions: [days[30]] })).toBe("Giá đã điều chỉnh sau khi vẽ, kiểm lại ba mức");
+    // Đã chỉnh lại ba mức sau ngày quyền: hết nhắc, có kết quả lại
+    const again = buildDrawScene({ bars: data, digits: 2, selectedId: "v", market: { ...stock, actions: [days[30]] }, primitives: [{ id: "v", createdAt: at(days[5]), params: { pricedAt: at(days[31]) }, toolType: "shape", kind: "long", points: P(110, 95) }] }).items;
+    expect(again.some((x) => x.kind === "tag" && /\+2R trước phí$/.test(x.sub ?? ""))).toBe(true);
     expect(note({ ...stock, daily: false })).toBe("Xem kết quả ở khung ngày");
   });
 });

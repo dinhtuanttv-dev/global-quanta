@@ -73,7 +73,7 @@ const v2Geo = (p: DrawnPrimitive): Geo | null =>
     : p.toolType === "fibonacci" ? { kind: "fibonacci", points: [p.p1, p.p2], levels: p.levels }
       : p.toolType === "shape" && ["ray", "extended", "hline", "hray", "vline", "channel", "measure", "long", "short"].includes(p.kind) ? { kind: p.kind as V2Tool, points: p.points } : null;
 
-function draw(g: Geo, style: Pick<DrawnPrimitive, "style"> & { createdAt?: number }, c: Ctx, focus: boolean): SceneItem[] {
+function draw(g: Geo, style: Pick<DrawnPrimitive, "style" | "params"> & { createdAt?: number }, c: Ctx, focus: boolean): SceneItem[] {
   const [a, b] = g.points, out: SceneItem[] = [];
   if (!a) return out;
   const L = lookOf(style), { color, dash } = L, V = c.inverted ? -1 : 1; // V: "phía trên" trên màn hình
@@ -111,11 +111,12 @@ function draw(g: Geo, style: Pick<DrawnPrimitive, "style"> & { createdAt?: numbe
         if (prev && fill) out.push(lit({ kind: "zone", t1, t2, top: Math.max(l.price, prev.price), bottom: Math.min(l.price, prev.price), fill: rgba(color, fill * (l.ratio > 0.5 && l.ratio <= 0.62 ? 2.2 : k % 2 ? 1 : 0.45)) }));
       });
       const label = (l: { ratio: number; price: number }) => `${l.ratio.toLocaleString("vi-VN", { maximumFractionDigits: 3 })} (${viPrice(l.price, c.digits)})`, widest = lv.map(label).reduce((p, q) => (q.length > p.length ? q : p), "");
-      const main = (x: number) => x === 0 || x === 0.5 || x === 0.618 || x === 1;
-      for (const l of [...lv].sort((x, y) => Number(main(y.ratio)) - Number(main(x.ratio)))) { // mức chính trước: mức phụ đè lên chữ của mức chính thì ẩn chữ, vạch vẫn còn
+      // Hai đầu luôn có chữ; rồi 0,618, 0,5, các mức còn lại: chữ nào đè lên chữ trước nó thì ẩn, vạch vẫn còn.
+      const rank = (x: number) => (x === 0 || x === 1 ? 0 : x === 0.618 ? 1 : x === 0.5 ? 2 : 3);
+      for (const l of [...lv].sort((x, y) => rank(x.ratio) - rank(y.ratio))) {
         const key = l.ratio === 0.5 || l.ratio === 0.618;
         out.push(lit({ kind: "hline", t1, t2, price: l.price, color: key ? color : rgba(color, 0.8), width: w + (key ? 0.6 : 0), dash }));
-        out.push({ kind: "tag", t: t1, price: l.price, side: "out", plate: false, bold: key, color: key ? WHITE : "#d5deef", text: label(l), widest, ...(main(l.ratio) ? {} : { yields: true }) });
+        out.push({ kind: "tag", t: t1, price: l.price, side: "out", plate: false, bold: key, color: key ? WHITE : "#d5deef", text: label(l), widest, until: t2, ...(rank(l.ratio) ? { yields: true } : {}) });
       }
       out.push(lit({ kind: "segment", a: sp(a), b: sp(b), color: rgba(color, 0.5), width: 1, dash: [6, 5] }));
       break;
@@ -135,7 +136,7 @@ function draw(g: Geo, style: Pick<DrawnPrimitive, "style"> & { createdAt?: numbe
       if (!b) break;
       const s = g.points[2] ?? completeShapePoints(g.kind, [a, b])[2], isLong = g.kind === "long", tag = (v: number) => pct(a.price ? ((v - a.price) / a.price) * 100 : 0);
       const risk = Math.abs(a.price - s.price), rr = risk > 0 ? Math.abs(b.price - a.price) / risk : 0;
-      const info = c.market ? positionInfo(g.kind, [a, b, s], c.bars, c.market, style.createdAt) : null, one = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+      const info = c.market ? positionInfo(g.kind, [a, b, s], c.bars, c.market, typeof style.params?.pricedAt === "number" ? style.params.pricedAt : style.createdAt) : null, one = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
       // Lời xanh, lỗ đỏ (phân biệt được ngay), đường và chữ trắng; ▲ ▼ để không chỉ dựa vào màu.
       out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, b.price), bottom: Math.min(a.price, b.price), fill: rgba(UP_FILL, 0.24) }));
       out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, s.price), bottom: Math.min(a.price, s.price), fill: rgba(DOWN_FILL, 0.24) }));
@@ -144,14 +145,14 @@ function draw(g: Geo, style: Pick<DrawnPrimitive, "style"> & { createdAt?: numbe
       for (const v of [b.price, s.price]) out.push(lit({ kind: "hline", t1: a.date, t2: b.date, price: v, color: rgba(color, 0.75), width: 1 }));
       out.push(lit({ kind: "hline", t1: a.date, t2: b.date, price: a.price, color, width: 1.6 }));
       out.push({ kind: "tag", t: a.date, price: b.price, dy: (isLong ? -13 : 13) * V, color: UP, text: `${isLong ? "▲" : "▼"} Mục tiêu ${viPrice(b.price, c.digits)} (${tag(b.price)})` });
-      out.push({ kind: "tag", t: a.date, price: s.price, dy: (isLong ? 13 : -13) * V, color: DOWN, text: `${isLong ? "▼" : "▲"} Dừng ${viPrice(s.price, c.digits)} (${tag(s.price)})` });
-      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: (isLong ? -12 : 12) * V, bold: true, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}${info?.netRr != null ? `, sau phí ${one(info.netRr)}` : ""}` });
+      let note = "";
       if (info && (focus || info.result)) {
         const why = info.why === "frame" ? "Xem kết quả ở khung ngày" : info.why === "adjusted" ? "Giá đã điều chỉnh sau khi vẽ, kiểm lại ba mức" : info.why === "unfilled" ? "Chưa khớp giá vào" : "";
-        const note = [why, info.sellFrom ? `Bán được từ chiều ${viDay(info.sellFrom).slice(0, 5)}` : "", info.trapped ? "thủng mức dừng khi hàng chưa về" : "",
+        note = [why, info.sellFrom ? `Bán được từ chiều ${viDay(info.sellFrom).slice(0, 5)}` : "", info.trapped ? "thủng mức dừng khi hàng chưa về" : "",
           info.result ? `${info.result.hit === "target" ? "chạm mục tiêu" : "chạm dừng"} ${viDay(info.result.date).slice(0, 5)}: ${info.result.r >= 0 ? "+" : "−"}${one(Math.abs(info.result.r))}R${c.market!.index ? "" : " trước phí"}` : ""].filter(Boolean).join(" · ");
-        if (note) out.push({ kind: "tag", t: a.date, price: s.price, dy: (isLong ? 35 : -35) * V, color: WHITE, text: note[0].toUpperCase() + note.slice(1) });
       }
+      out.push({ kind: "tag", t: a.date, price: s.price, dy: (isLong ? 13 : -13) * V, color: DOWN, text: `${isLong ? "▼" : "▲"} Dừng ${viPrice(s.price, c.digits)} (${tag(s.price)})`, ...(note ? { sub: note[0].toUpperCase() + note.slice(1) } : {}) }); // một khối: sát mép dưới cũng không đè lên giá dừng
+      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: (isLong ? -12 : 12) * V, bold: true, clear: b.price, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}${info?.netRr != null ? `, sau phí ${one(info.netRr)}` : ""}` });
       break;
     }
   }

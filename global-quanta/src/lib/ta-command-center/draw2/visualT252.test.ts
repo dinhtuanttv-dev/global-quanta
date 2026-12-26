@@ -37,6 +37,11 @@ describe("nét kéo tay ở khung khác", () => {
     const h = days.slice(8, 14).flatMap((d) => ["09", "10", "11", "13", "14"].map((x) => ({ date: `${d}T${x}:00:00+07:00` })));
     expect(rebaseStroke([{ date: days[10], price: 1, f: 0.5 }], "D", h)[0].date).toBe(`${days[10]}T11:00:00+07:00`);
   });
+  it("sang khung 1 giờ rồi về lại khung Ngày: đúng chỗ cũ, không co cụm", () => {
+    const h = days.slice(8, 16).flatMap((d) => ["09:00", "10:00", "11:00", "13:00", "14:00"].map((x) => ({ date: `${d}T${x}:00+07:00` })));
+    const src = [0, 0.25, 0.5, 0.75].map((f) => ({ date: days[10], price: 1, ...(f ? { f } : {}) })), back = rebaseStroke(rebaseStroke(src, "D", h, "1H"), "1H", bars, "D");
+    back.forEach((p, i) => { expect(p.date).toBe(days[10]); expect(Math.abs((p.f ?? 0) - (src[i].f ?? 0))).toBeLessThan(0.1); });
+  });
   it("điểm kéo hai đầu nét nằm đúng đầu nét, kể cả giữa hai nến", () => {
     const k = scene(stroke("D"), { selectedId: "v", primitives: [{ ...stroke("D"), id: "v" }] }).items.filter((x) => x.kind === "knob");
     expect(k).toMatchObject([{ t: days[10] }, { t: days[19], f: 0.5 }]);
@@ -49,13 +54,14 @@ describe("chữ không đè nhau", () => {
     expect([rest.length, t.sub]).toEqual([0, "10 nến, 14 ngày"]);
     expect(tagBox(t, 100, 4, 90, 400, 300, 2)!.cy).toBe(18);
   });
-  it("mức Fibonacci phụ nhường chỗ cho 0; 0,5; 0,618; 1 và cả nhóm nằm cùng một bên", () => {
+  it("Fibonacci thấp: hai đầu và 0,618 luôn đọc được, chữ khác đè lên thì ẩn; cả nhóm nằm cùng một bên", () => {
     const list = tags(scene({ toolType: "fibonacci", p1: { date: days[1], price: 100 }, p2: { date: days[20], price: 110 }, levels: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((ratio) => ({ ratio, price: 100 + ratio * 10 })) } as never).items);
     const { ctx, texts } = pen(), taken: TagRect[] = [];
     for (const t of list) drawTag2(ctx, t, 60, 200 - (t.price - 100) * 6, 400, 300, taken); // cả dải chỉ cao 60px
-    expect(texts.map((t) => t.split(" ")[0])).toEqual(["0", "0,5", "0,618", "1", "0,236", "0,786"].filter((x) => texts.some((t) => t.startsWith(`${x} `))));
-    expect(texts.some((t) => t.startsWith("0,382 "))).toBe(false);
-    expect(["0 ", "0,5 ", "0,618 ", "1 "].every((x) => texts.some((t) => t.startsWith(x)))).toBe(true);
+    expect(texts.map((t) => t.split(" ")[0])).toEqual(["0", "1", "0,618", "0,236"]); // 0,5 cách 0,618 có 7px: ẩn chữ, vạch vẫn vẽ
+    for (let i = 0; i < taken.length; i++) for (let j = 0; j < i; j++) expect(Math.abs(taken[i].y - taken[j].y)).toBeGreaterThanOrEqual(13);
+    const wide = pen(); for (const t of list) drawTag2(wide.ctx, t, 60, 280 - (t.price - 100) * 13, 400, 300, []);
+    expect(wide.texts).toHaveLength(7);
     expect(new Set(list.map((t) => t.widest)).size).toBe(1);
     expect([tagBox({ side: "out" }, 60, 50, 20, 400, 300, 1, 70)!.x, tagBox({ side: "out" }, 60, 50, 70, 400, 300, 1, 70)!.x]).toEqual([62, 62]);
   });
@@ -79,6 +85,19 @@ describe("nhãn trục và điểm kéo", () => {
     layer.attached({ chart, series: { priceToCoordinate: () => 10 }, requestUpdate: () => {} } as never); layer.setDates(days);
     layer.setDrawing({ items: [], axis: [{ date: days[1], color: "#fff", text: "a" }, { date: days[9], color: "#fff", text: "b" }] });
     expect(layer.timeAxisViews().map((v) => v.visible!())).toEqual([false, true]);
+  });
+  it("Fibonacci đã kéo hẳn ra ngoài mép trái: chữ các mức mất theo, không ghim lại trên nến", () => {
+    const { ctx, texts } = pen(), o = new OverlayPrimitive(), list = tags(scene({ toolType: "fibonacci", p1: { date: days[1], price: 100 }, p2: { date: days[20], price: 110 }, levels: [{ ratio: 0, price: 100 }, { ratio: 1, price: 110 }] } as never).items);
+    const draw = (shift: number) => { Object.assign(o, { x: (t: string) => days.indexOf(t) * 10 - shift, y: () => 50 }); o.setScene({ items: list }); new Renderer(o).draw({ useMediaCoordinateSpace: (f: (s: object) => void) => f({ context: ctx, mediaSize: { width: 400, height: 200 } }) } as never); return texts.splice(0).length; };
+    expect([draw(0), draw(150), draw(250)]).toEqual([2, 2, 0]);
+  });
+  it("nét kéo tay chạm nến cuối hoặc lấn sang tương lai: đi liền, không vọt về mép trái", () => {
+    // như thư viện chart thật: chỉ số lẻ trả 0
+    const o = new OverlayPrimitive(), scale = { timeToCoordinate: (t: unknown) => { const i = days.findIndex((x) => JSON.stringify(toTime(x)) === JSON.stringify(t)); return i < 0 ? null : i * 10; }, coordinateToLogical: (x: number) => x / 10, logicalToCoordinate: (l: number) => (Number.isInteger(l) ? l * 10 : 0) };
+    o.attached({ chart: { timeScale: () => scale, paneSize: () => ({ width: 900, height: 200 }) }, series: { priceToCoordinate: () => 10 }, requestUpdate: () => {} } as never); o.setDates(days);
+    expect([0, 0.25, 0.5, 1].map((f) => o.xAt(days[59], f))).toEqual([590, 592.5, 595, 600]);
+    const next = o.futureDates()[0];
+    expect([o.x(next), o.xAt(next, 0.5), o.xAt(next, 1)]).toEqual([600, 605, 610]);
   });
   it("điểm giữa của kênh nằm đúng trên đường xiên (giữa hai nến)", () => {
     const h = handlesOf({ id: "c", createdAt: 0, toolType: "shape", kind: "channel", points: [{ date: days[1], price: 100 }, { date: days[4], price: 130 }, { date: days[1], price: 90 }] }, bars)[4].at;

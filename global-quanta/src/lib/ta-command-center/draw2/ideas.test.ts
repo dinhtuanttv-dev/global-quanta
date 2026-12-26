@@ -72,7 +72,7 @@ describe("Vị thế kiểu Việt Nam", () => {
   });
   it("chữ trên chart: R:R sau phí, ngày bán được, kết quả", () => {
     const data = make((i) => (i === 12 ? { high: 112 } : {}));
-    const texts = (market?: MarketRule) => buildDrawScene({ bars: data, digits: 2, selectedId: "v", market, primitives: [{ id: "v", createdAt: 0, toolType: "shape", kind: "long", points: P(110, 95) }] }).items.flatMap((x) => (x.kind === "tag" ? [x.text] : []));
+    const texts = (market?: MarketRule) => buildDrawScene({ bars: data, digits: 2, selectedId: "v", market, primitives: [{ id: "v", createdAt: 0, toolType: "shape", kind: "long", points: P(110, 95) }] }).items.flatMap((x) => (x.kind === "tag" ? [x.text, ...(x.sub ? [x.sub] : [])] : []));
     expect(texts(stock)).toEqual(expect.arrayContaining(["Mua 100,00 · R:R 2, sau phí 1,8", `Bán được từ chiều ${days[7].slice(8)}/${days[7].slice(5, 7)} · chạm mục tiêu ${days[12].slice(8)}/${days[12].slice(5, 7)}: +2R trước phí`]));
     expect(texts()).toContain("Mua 100,00 · R:R 2");
   });

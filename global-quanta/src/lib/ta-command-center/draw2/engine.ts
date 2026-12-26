@@ -101,7 +101,7 @@ export class DrawEngine {
   /** Bỏ cử chỉ đang giữ; hình đang kéo về chỗ cũ. */
   private drop(): void {
     if (this.g && (this.g.mode === "handle" || this.g.mode === "body")) this.revert();
-    this.g = null; this.stroke = [];
+    this.g = null; this.stroke = []; this.dragging = false;
   }
   /** Đổi mã / khung giữa chừng: bỏ cử chỉ và điểm đang đặt dở (toạ độ của chuỗi nến cũ), công cụ vẫn bật. */
   abort(): void {
@@ -183,6 +183,8 @@ export class DrawEngine {
   pointerDown(e: PointerIn): boolean {
     if ((e.button ?? 0) > 0) return false;
     const at = { x: e.x, y: e.y }, k = this.t(e), size = this.host.size();
+    // Đang giữ bút / chuột mà lòng bàn tay chạm màn hình: bỏ qua cú chạm, không cướp thao tác đang dở.
+    if (e.type === "touch" && this.busy && this.g!.id !== e.id && !this.down.has(this.g!.id)) return true;
     if (e.type === "touch") {
       // Ngón đầu tiên mà vẫn còn "ngón cũ": lần trước mất sự kiện nhấc tay -> xoá, nếu không công cụ tưởng đang chụm mãi.
       if (e.primary && this.down.size) { this.drop(); this.down.clear(); this.multi = false; }

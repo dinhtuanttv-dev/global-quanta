@@ -98,6 +98,8 @@ export function useDrawV2(inp: DrawV2Input) {
       const side = p?.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? p.kind : null;
       // Dời nét kéo tay ở khung khác: điểm mới tính theo khung đang xem nên khung ghi kèm cũng đổi theo.
       if (p && isStrokeShape(p) && p.params?.step !== undefined && p.params.step !== cur.current.tf) patch = { ...patch, params: { ...p.params, step: cur.current.tf } };
+      // Người dùng vừa chỉnh giá của vị thế: từ lúc này ba mức theo giá đã điều chỉnh hiện tại (bỏ lời nhắc "kiểm lại ba mức").
+      if (side && p?.toolType === "shape" && patch.points!.some((q, i) => q.price !== p.points[i]?.price)) patch = { ...patch, params: { ...p.params, pricedAt: Date.now() } };
       d?.updatePrimitive(id, side ? { ...patch, points: roundToTick(patch.points!, cur.current.market.tick, side, onBar) } : patch, { record: false });
     },
     lock: (v) => cur.current.tv?.setInteractionLocked(v || !!engineRef.current?.tool, !v),

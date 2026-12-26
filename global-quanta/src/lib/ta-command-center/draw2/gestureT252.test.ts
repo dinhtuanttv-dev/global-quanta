@@ -55,6 +55,13 @@ describe("cử chỉ dở dang", () => {
     eng.pointerDown(T(300, 200, 5)); eng.pointerUp(T(300, 200, 5)); // trình duyệt cấp số mới cho mỗi lần chạm
     expect(dm.getPrimitives()).toHaveLength(1);
   });
+  it("lòng bàn tay chạm màn hình khi đang kéo bằng bút: không cướp thao tác, thả bút là xong", () => {
+    make("trendline", [100, 200], [300, 200]);
+    const pen = (x: number, y: number): PointerIn => ({ id: 9, type: "pen", x, y });
+    eng.pointerDown(pen(200, 200)); eng.pointerMove(pen(230, 200)); eng.pointerDown(T(500, 380, 12)); eng.pointerUp(T(500, 380, 12)); eng.pointerMove(pen(250, 200)); eng.pointerUp(pen(250, 200));
+    expect([eng.dragging, eng.busy, at()]).toEqual([false, false, [[15, 100], [35, 100]]]);
+    dm.undo(); expect(at()).toEqual([[10, 100], [30, 100]]);
+  });
   it("không tạo được hình (hai điểm trùng nến): công cụ còn bật, giữ điểm đầu để bấm lại", () => {
     eng.pick("rectangle"); click(100, 200); refuse = true; click(200, 200);
     expect([eng.tool, eng.points.length]).toEqual(["rectangle", 1]);
