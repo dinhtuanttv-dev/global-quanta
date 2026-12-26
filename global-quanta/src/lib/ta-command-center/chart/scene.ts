@@ -17,13 +17,15 @@ export const rgba = (hex: string, a: number) => {
 };
 
 export interface ScenePoint { t: string; price: number }
-export interface SceneLabel { text: string; color: string; priority: number }
+/** Thẻ nền đặc có mũi chỉ vào điểm neo (tuỳ chọn; không có -> chữ trên nền tối như cũ). `color` của nhãn là màu chữ. */
+export interface LabelTag { fill: string; tip: "left" | "up" }
+export interface SceneLabel { text: string; color: string; priority: number; tag?: LabelTag }
 
 export type SceneItem =
   | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; dash?: number[]; label?: SceneLabel }
   // band = dải dọc toàn chiều cao; `strip` (T-238, tuỳ chọn): chỉ một vạch cao chừng này px ở đáy khung giá, nhãn nằm ngay trên vạch.
   | { kind: "band"; t1: string; t2: string; fill: string; stroke?: string; dash?: number[]; strip?: number; label?: SceneLabel }
-  | { kind: "hline"; t1: string; t2: string | null; price: number; color: string; dash?: number[]; width?: number; label?: SceneLabel }
+  | { kind: "hline"; t1: string; t2: string | null; price: number; color: string; dash?: number[]; width?: number; label?: SceneLabel; /** Nhãn giữa phần đường đang thấy; không có -> ở đầu đường. */ labelAlign?: "center" }
   | { kind: "vline"; t: string; color: string; dash?: number[]; label?: SceneLabel; labelPrice?: number } // nhãn neo vào giá (VD sự kiện Wyckoff)
   | { kind: "segment"; a: ScenePoint; b: ScenePoint; color: string; width?: number; dash?: number[]; arrow?: boolean }
   // nodeStyle "halo" (TA-T6b): như "plain" nhưng chữ 10px có viền tối — đọc được trên nền nến (mẫu hình / Elliott của thanh vẽ).
@@ -39,7 +41,7 @@ export type SceneItem =
   // DW5: vòng tròn đánh dấu điểm kích hoạt (nến phá kênh / đường xu hướng) — neo (ngày, giá).
   // 25/10: mây Ichimoku — điểm theo chỉ số nến tính từ `from` (k có thể vượt nến cuối: vùng tương lai); tô xanh khi A ≥ B, đỏ khi A < B.
   | { kind: "cloud"; from: string; points: { k: number; a: number; b: number }[]; up: string; down: string; lineA: string; lineB: string }
-  | { kind: "ring"; t: string; price: number; color: string; r?: number; width?: number; label?: SceneLabel;
+  | { kind: "ring"; t: string; price: number; color: string; r?: number; /** Lệch dọc (px, dương = xuống). */ dy?: number; width?: number; label?: SceneLabel;
       // Smart Note Blueprint v2 (03/12/2026) — mở rộng TUỲ CHỌN (caller cũ không đổi hành vi):
       /** Hào quang phát sáng (radial gradient ~16px) + lõi tô đặc. */
       glow?: boolean;
@@ -56,7 +58,7 @@ export type SceneItem =
   | { kind: "alertLine"; price: number; color: string; triggered: boolean; ids: string[]; text: string; title?: string; emphasis?: boolean }
   // DW5: chữ neo tại điểm (giá đỉnh/đáy, thẻ mô hình "ZZ" / "Sharp"…); dy = lệch dọc theo pixel (âm = lên trên).
   // align "end" (T-064, chỉ Pring Insight dùng): nhãn canh phải, kết thúc tại (t) — không tràn mép phải khung; không có -> như cũ.
-  | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number; align?: "end" }
+  | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number; align?: "end" | "center" }
   // TA-T6a: tia (từ a qua b tới mép khung; both = kéo dài cả hai phía) và đa giác tô màu (kênh song song, hình học).
   | { kind: "ray"; a: ScenePoint; b: ScenePoint; both?: boolean; color: string; width?: number; dash?: number[] }
   | { kind: "polygon"; points: ScenePoint[]; fill: string; stroke?: string; width?: number; dash?: number[] }
@@ -83,7 +85,7 @@ export const EMPTY_SCENE: Scene = { items: [] };
 /** Ngân sách nhãn: tối đa 12 nhãn trong vùng nhìn thấy (đặc tả §2.1.1). */
 export const LABEL_BUDGET = 12;
 
-export interface LabelBox { x: number; y: number; w: number; h: number; text: string; color: string; priority: number }
+export interface LabelBox { x: number; y: number; w: number; h: number; text: string; color: string; priority: number; tag?: LabelTag; /** Điểm mũi thẻ chỉ vào. */ tipX?: number; tipY?: number }
 
 /**
  * Chọn nhãn để vẽ (hàm thuần): bỏ nhãn ngoài khung, ưu tiên priority cao rồi nhãn bên phải (gần hiện tại),
@@ -94,8 +96,10 @@ export function placeLabels(candidates: LabelBox[], width: number, height: numbe
   const sorted = [...inside].sort((a, b) => b.priority - a.priority || b.x - a.x);
   const placed: LabelBox[] = [];
   const overlaps = (a: LabelBox, b: LabelBox) => a.x < b.x + b.w && b.x < a.x + a.w && a.y - a.h < b.y && b.y - b.h < a.y;
-  for (const c of sorted) {
+  for (let c of sorted) {
     if (placed.length >= budget) break;
+    // Thẻ chạm nhãn khác: dời thân (mũi trái: lên / xuống tối đa một chiều cao; mũi lên: xuống tối đa hai), mũi vẫn chỉ đúng chỗ.
+    if (c.tag) { const o = c; c = (o.tag!.tip === "left" ? [0, -0.5, 0.5, -1, 1] : [0, 0.5, 1, 1.5, 2]).map((k) => ({ ...o, y: o.y + k * o.h })).find((q) => q.y - q.h >= 0 && q.y <= height && !placed.some((p) => overlaps(p, q))) ?? o; }
     if (placed.some((p) => overlaps(p, c))) continue;
     placed.push(c);
   }

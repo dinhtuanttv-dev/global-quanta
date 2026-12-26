@@ -3,22 +3,27 @@
 // Lớp tắt hoặc cờ tắt -> không tính, không tải, biểu đồ y như main.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBaseMap } from "../../../../hooks/useBaseMap";
-import { bmConfigFrom } from "../../../../lib/quant-core/base-map/params";
-import { BM_PREFS_KEY, limitPctOf, readPrefs, weekEnded, type BmPrefs } from "./baseMapPrefs";
+import { weeklyBars } from "../../../../lib/quant-core/base-map/weekly";
+import { DEFAULT_BM_PARAMS, bmConfigFrom } from "../../../../lib/quant-core/base-map/params";
+import { BM_PREFS_KEY, firstListing, limitPctOf, readPrefs, toSaved, weekEnded, type BmPrefs } from "./baseMapPrefs";
+import { useCorpEventsTicker } from "../../../../hooks/useCorpEvents";
 import { useKqkdTicker } from "../../../../hooks/useKqkd";
 import { makeVnTradingCalendar } from "../../../../lib/cotuc/vn-trading-calendar";
 import { earningsFromKqkd } from "../../../../lib/kqkd-base-map/earningsFromKqkd";
 import { analyze3 } from "../../../../lib/quant-core/mtf3/frame";
 import type { Stage4 } from "../../../../lib/quant-core/mtf3/structure";
-import { BASE_MAP_RIGHT_BARS, BASE_MAP_RIGHT_PX, baseMapOverlayLines, baseMapLevelPrices, baseMapPriceLevels, baseMapSceneItems, type BesideMark } from "../../../../lib/ta-command-center/chart/baseMapScene";
+import { BASE_MAP_RIGHT_PX, BASE_MAP_RIGHT_PX_COMPACT, DEFAULT_BM_LAYERS, baseMapOverlayLines, baseMapLevelPrices, baseMapPriceLevels, baseMapSceneItems, type BesideMark } from "../../../../lib/ta-command-center/chart/baseMapScene";
 import type { SceneItem } from "../../../../lib/ta-command-center/chart/scene";
 import type { PriceLevel } from "../../../../lib/ta-command-center/chart/structure3Scene";
 import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartManager";
 import { isIntradayTf, type Timeframe } from "../../../../lib/ta-command-center/TimeframeController";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
+import type { BmAlerts } from "./bmAlerts";
 import PanelBoundary from "../workspace/PanelBoundary";
 import "./baseMap.css";
 
+/** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
+const vnToday = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 const BaseMapPanel = lazy(() => import("./BaseMapPanel"));
 const BaseMapEarnings = lazy(() => import("./BaseMapEarnings"));
 
@@ -32,7 +37,7 @@ export function useBmPrefs(): BmPrefsState {
   const [prefs, setPrefs] = useState<BmPrefs>(readPrefs), latest = useRef(prefs);
   const save = useCallback((patch: Partial<BmPrefs>) => {
     latest.current = { ...latest.current, ...patch };
-    try { window.localStorage.setItem(BM_PREFS_KEY, JSON.stringify(latest.current)); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ }
+    try { window.localStorage.setItem(BM_PREFS_KEY, JSON.stringify(toSaved(latest.current))); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ }
     setPrefs(latest.current);
   }, []);
   return { prefs, save };
@@ -46,32 +51,47 @@ export interface BaseMapLayerArgs {
   /** Phát lại (chỉ số nến ngày); null = hiện tại. */ replayIndex: number | null;
   /** Lớp Cấu trúc MTF cũng đang vẽ: null = không; marks = các mức MTF đang hiện (tham chiếu ổn định). */ beside: { marks: readonly BesideMark[] } | null;
   compact: boolean; onJumpDate?: (date: string) => void;
+  /** Cảnh báo theo giá đóng cửa (máy chủ kiểm sau phiên); bỏ trống = không có nút. */ alerts?: BmAlerts;
+  /** Trục giá đang là log; `setLog` chuyển sang log. */ logScale?: boolean; setLog?: () => void;
 }
-export interface BaseMapLayer { on: boolean; items: SceneItem[]; levels: (PriceLevel & { lineVisible?: boolean })[]; /** Chỗ trống bên phải nến cuối (nến) mà lớp này cần. */ rightBars: number; /** Phần đang vẽ mà lớp MTF cần biết để không chồng lên. */ drawn: { prices: readonly number[]; stage: boolean }; panel: ReactNode; card: ReactNode }
+export interface BaseMapLayer { on: boolean; items: SceneItem[]; levels: (PriceLevel & { lineVisible?: boolean })[]; /** Chỗ trống bên phải nến cuối (nến) mà lớp này cần; null = không đòi. */ rightBars: number | null; /** Phần đang vẽ mà lớp MTF cần biết để không chồng lên. */ drawn: { prices: readonly number[]; stage: boolean }; panel: ReactNode; card: ReactNode }
 
 export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
-  const { on, state: { prefs, save }, tv, ticker, isIndex, exchange, timeframe, dailyBars, chartBars, priceBasis, dailyForming, replayIndex, beside, compact, onJumpDate } = a;
+  const { on, state: { prefs, save }, tv, ticker, isIndex, exchange, timeframe, dailyBars, chartBars, priceBasis, dailyForming, replayIndex, beside, compact, onJumpDate, alerts, logScale, setLog } = a;
   const { layers, params, stageSource } = prefs, isBeside = beside != null;
   // Mặc định theo MA150 như ảnh mẫu (bộ tính tự làm). Người dùng chọn được giai đoạn của MTF v3 (cùng hàm Gateway dùng). Khung Tuần: MTF v3 cần 200 tuần, chuỗi 750 phiên không đủ -> luôn theo MA 30 tuần.
   const stages = useMemo((): { D: Stage4[] } | undefined => (on && stageSource === "mtf3" && dailyBars.length ? { D: analyze3(dailyBars).D.stage.stage } : undefined), [on, stageSource, dailyBars]);
   const config = useMemo(() => bmConfigFrom(params), [params]);
   const lastDate = dailyBars[dailyBars.length - 1]?.date ?? null;
-  const weekClosed = useMemo(() => (on && lastDate && !dailyForming ? weekEnded(lastDate, CALENDAR) ?? undefined : undefined), [on, lastDate, dailyForming]);
-  const { docs, error } = useBaseMap({ dailyBars, enabled: on, lastClosed: !dailyForming, weekClosed, priceBasis, dailyLimitPct: limitPctOf(exchange, isIndex), listingDate: null, config, stages, replayIndex });
+  const weekClosed = useMemo(() => (on && lastDate && !dailyForming ? weekEnded(lastDate, CALENDAR, vnToday()) ?? undefined : undefined), [on, lastDate, dailyForming]);
+  // Ngày niêm yết: sự kiện "niêm yết" SỚM NHẤT của mã (chuyển sàn cũng là một sự kiện niêm yết). Không có thì không vẽ nền IPO.
+  const corp = useCorpEventsTicker(on && layers.ipo && !isIndex ? ticker : null);
+  const listingDate = useMemo(() => firstListing(corp, ticker), [corp, ticker]);
+  const { docs, error } = useBaseMap({ dailyBars, enabled: on, lastClosed: !dailyForming, weekClosed, priceBasis, dailyLimitPct: limitPctOf(exchange, isIndex), listingDate, config, stages, replayIndex });
 
   const replayAsOf = replayIndex != null ? dailyBars[replayIndex]?.date : undefined;
-  // Máy tính: thẻ mức giá nằm bên phải nến cuối như ảnh mẫu, khi chỗ trống đủ rộng cho chữ; thu nhỏ tới mức không đủ thì về bên trái.
-  const wide = !compact && !isIntradayTf(timeframe), [roomy, setRoomy] = useState(false), tagSide = wide && roomy ? "right" as const : "left" as const;
+  // Thẻ mức giá nằm bên phải nến cuối như ảnh mẫu khi chỗ trống THẬT đủ rộng cho chữ (màn hình hẹp dùng thẻ ngắn); kéo hay thu nhỏ tới mức không đủ thì về bên trái. Phát lại: bên phải phiên đang dừng còn nến thật, thẻ nền đặc sẽ che nên cũng để bên trái.
+  const need = compact ? BASE_MAP_RIGHT_PX_COMPACT : BASE_MAP_RIGHT_PX, wide = !isIntradayTf(timeframe), lastLogical = chartBars.length - 1, [roomy, setRoomy] = useState(false), tagSide = wide && roomy && replayIndex == null ? "right" as const : "left" as const;
+  const [rightBars, setRightBars] = useState<number | null>(null), hasBars = chartBars.length > 0;
+  useEffect(() => {
+    if (!on || !wide || !tv || !hasBars) { setRightBars(null); return; }
+    tv.setLabelRoom(need);
+    // Thư viện chỉ áp khoảng xem mới ở khung hình kế tiếp: đo ngay sau setData sẽ ra khoảng xem của khung thời gian CŨ.
+    const id = requestAnimationFrame(() => { const r = tv.visibleLogicalRange(); setRightBars(r ? tv.roomIn(r.to - r.from) : tv.roomFor(250)); });
+    return () => { cancelAnimationFrame(id); tv.setLabelRoom(0); };
+  }, [on, wide, tv, need, hasBars, timeframe]); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ tính lúc bật / đổi khung, không giật khung nhìn theo từng nến mới
   useEffect(() => {
     if (!on || !wide || !tv) { setRoomy(false); return; }
-    const check = () => { const r = tv.visibleLogicalRange(), w = tv.pricePaneSize().width; if (r && r.to > r.from) setRoomy((w / (r.to - r.from)) * BASE_MAP_RIGHT_BARS >= BASE_MAP_RIGHT_PX); };
+    const check = () => { const r = tv.visibleLogicalRange(), w = tv.pricePaneSize().width; if (r && r.to > r.from) setRoomy(((r.to - lastLogical) * w) / (r.to - r.from) >= need - 2); };
     check();
     return tv.onVisibleRangeChange(check);
-  }, [on, wide, tv]);
+  }, [on, wide, tv, need, lastLogical]);
   const kq = useKqkdTicker(on && layers.earnings && !isIndex ? ticker : null);
   const earnings = useMemo(() => (kq.data ? earningsFromKqkd(kq.data, replayAsOf ? { asOf: replayAsOf } : {}) : null), [kq.data, replayAsOf]);
 
-  const items = useMemo(() => (on && docs ? baseMapSceneItems(chartBars, timeframe, docs, layers, { compact, asOf: replayAsOf, tagSide, beside }) : NO_ITEMS), [on, docs, chartBars, timeframe, layers, compact, replayAsOf, tagSide, beside]);
+  // Phát lại khung Tuần dừng giữa tuần: nến tuần trên biểu đồ đã gồm các phiên sau, nên đặt nhãn theo nến tuần cắt tại phiên đang dừng.
+  const sceneBars = useMemo(() => (on && timeframe === "W" && replayIndex != null ? weeklyBars(dailyBars.slice(0, replayIndex + 1)).bars as OhlcvBar[] : chartBars), [on, timeframe, replayIndex, dailyBars, chartBars]);
+  const items = useMemo(() => (on && docs ? baseMapSceneItems(sceneBars, timeframe, docs, layers, { compact, asOf: replayAsOf, tagSide, beside }) : NO_ITEMS), [on, docs, sceneBars, timeframe, layers, compact, replayAsOf, tagSide, beside]);
   const levels = useMemo(() => (on && docs && replayIndex == null ? baseMapPriceLevels(docs, timeframe, layers, { titles: false }).map((l) => ({ ...l, lineVisible: false })) : NO_LEVELS), [on, docs, timeframe, layers, replayIndex]);
   const lines = useMemo(() => (on && docs ? baseMapOverlayLines(chartBars, timeframe, docs, layers) : null), [on, docs, chartBars, timeframe, layers]);
   const drawnOn = useRef<TVChartManager | null>(null); // chưa từng vẽ thì không gọi gì: cờ tắt = y như main
@@ -91,7 +111,7 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     </div>
   );
   return {
-    on, items, levels, rightBars: on && wide ? BASE_MAP_RIGHT_BARS : 0,
+    on, items, levels, rightBars: on && wide ? rightBars : null,
     drawn,
     panel: on ? (
       <Suspense fallback={<p role="status" className="bm-dim">Đang tải bảng Nền giá…</p>}>
@@ -99,7 +119,9 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
           stageSwitch={timeframe === "W" || timeframe === "M"
             ? <p className="bm-switch bm-dim">Giai đoạn: khung Tuần và Tháng luôn theo MA 30 tuần.</p>
             : seg("Giai đoạn", stageSource, [["ma150", "Theo MA150", "Quy tắc suy ra từ ảnh mẫu"], ["mtf3", "Theo MTF v3", "Cùng giai đoạn với bảng Cấu trúc MTF"]], (v) => save({ stageSource: v }))}
-          besideStructure={isBeside} params={params} onParamsChange={(next) => save({ params: next })} earnings={earnings} replaying={replayIndex != null} onJumpDate={onJumpDate} />
+          besideStructure={isBeside} params={params} onParamsChange={(next) => save({ params: next })} earnings={earnings} replaying={replayIndex != null} onJumpDate={onJumpDate}
+          alerts={timeframe === "D" && !isIndex ? alerts : undefined} onSuggestLog={logScale === false && !isIntradayTf(timeframe) ? setLog : undefined}
+          onReset={() => save({ stageSource: "ma150", layers: { ...DEFAULT_BM_LAYERS }, params: { ...DEFAULT_BM_PARAMS } })} customized={Object.keys(toSaved(prefs)).length > 0} />
       </Suspense>
     ) : null,
     card: on && layers.earnings && !isIndex ? (

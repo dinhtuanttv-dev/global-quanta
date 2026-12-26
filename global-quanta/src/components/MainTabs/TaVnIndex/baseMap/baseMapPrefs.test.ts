@@ -5,7 +5,7 @@ import { buildBaseMaps } from "../../../../lib/quant-core/base-map/frames";
 import { analyze3 } from "../../../../lib/quant-core/mtf3/frame";
 import { FPT, MRNA, PICTURE_DAY, upTo } from "../../../../lib/quant-core/base-map/testkit";
 import { DEFAULT_BM_LAYERS } from "../../../../lib/ta-command-center/chart/baseMapScene";
-import { cleanBmPrefs, limitPctOf, weekEnded } from "./baseMapPrefs";
+import { cleanBmPrefs, firstListing, limitPctOf, toSaved, weekEnded } from "./baseMapPrefs";
 
 const vnHolidayCalendar = makeVnTradingCalendar(null);
 
@@ -24,6 +24,21 @@ describe("Nền giá · lựa chọn đã lưu", () => {
   });
 });
 
+it("chỉ lưu phần khác mặc định, đọc lại đủ; bản lưu đầy đủ kiểu cũ vẫn đọc được", () => {
+  const d = cleanBmPrefs(null), p = { ...d, layers: { ...d.layers, vcp: true }, params: { ...d.params, hvRatio: 2 } };
+  expect(toSaved(d)).toEqual({});
+  expect(toSaved(p)).toEqual({ layers: { vcp: true }, params: { hvRatio: 2 } });
+  expect(cleanBmPrefs(JSON.parse(JSON.stringify(toSaved(p))))).toEqual(p);
+  expect(cleanBmPrefs(JSON.parse(JSON.stringify(p)))).toEqual(p);
+});
+it("ngày niêm yết: sự kiện niêm yết sớm nhất của đúng mã đó", () => {
+  const events = [{ cat: "LISTING", date: "2021-03-02" }, { cat: "CASH", date: "2015-01-01" }, { cat: "LISTING", date: "2018-06-05" }];
+  expect(firstListing({ ticker: "ABC", events }, "abc")).toBe("2018-06-05");
+  expect(firstListing({ ticker: "XYZ", events }, "ABC")).toBeNull();
+  expect(firstListing({ ticker: "ABC", events: [] }, "ABC")).toBeNull();
+  expect(firstListing(null, "ABC")).toBeNull();
+});
+
 describe("Nền giá · tuần đã hết", () => {
   it("thứ Sáu thường: hết; giữa tuần: chưa", () => {
     expect(weekEnded("2026-12-18", vnHolidayCalendar)).toBe(true);
@@ -32,6 +47,10 @@ describe("Nền giá · tuần đã hết", () => {
   it("tuần nghỉ lễ kết thúc sớm (thứ Năm 31/12/2026, thứ Sáu là Tết Dương lịch): đã hết", () => {
     expect(weekEnded("2026-12-31", vnHolidayCalendar)).toBe(true);
     expect(weekEnded("2026-12-30", vnHolidayCalendar)).toBe(false);
+  });
+  it("mã ngừng giao dịch giữa tuần: sang tuần sau thì tuần đó đã hết", () => {
+    expect(weekEnded("2026-12-23", vnHolidayCalendar, "2026-12-25")).toBe(false);
+    expect(weekEnded("2026-12-23", vnHolidayCalendar, "2026-12-28")).toBe(true);
   });
   it("ngày hỏng: không đoán", () => expect(weekEnded("x", vnHolidayCalendar)).toBe(null));
 });

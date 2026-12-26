@@ -1,5 +1,7 @@
 // Giao diện "Nền giá": nút lớp, bảng kết quả, bảng ở dock (dựng tĩnh) và phần thuần của useBaseMap (tham số, phát lại).
-import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_BM_PARAMS, bmConfigFrom, cleanBmParams, computeBaseMaps } from "../../../../hooks/useBaseMap";
 import mrna from "../../../../lib/quant-core/base-map/__fixtures__/MRNA.json";
@@ -8,7 +10,8 @@ import type { KqkdEarnings } from "../../../../lib/kqkd-base-map/earningsFromKqk
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import BaseMapEarnings from "./BaseMapEarnings";
 import BaseMapLayerChips from "./BaseMapLayerChips";
-import BaseMapPanel, { readoutsOf } from "./BaseMapPanel";
+import BaseMapPanel, { countStartsMidway, readoutsOf } from "./BaseMapPanel";
+import { bmAlertDraft } from "./bmAlerts";
 
 const bars: OhlcvBar[] = (mrna.bars as [string, number, number, number, number, number][]).filter((b) => b[0] <= "2026-12-18").map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume }));
 const docs = computeBaseMaps({ dailyBars: bars, enabled: true, lastClosed: true, weekClosed: true, priceBasis: "ADJUSTED_CUMULATIVE" }).docs!;
@@ -44,7 +47,7 @@ describe("BaseMapLayerChips", () => {
   it("mỗi lớp một nút, aria-pressed đúng trạng thái", () => {
     const h = renderToStaticMarkup(<BaseMapLayerChips layers={DEFAULT_BM_LAYERS} timeframe="M" onToggle={noop} />);
     for (const l of BM_LAYERS) expect(h).toContain(`data-bm-layer="${l.key}"`);
-    expect(h.match(/aria-pressed="false"/g)!.length).toBe(3);
+    expect(h.match(/aria-pressed="false"/g)!.length).toBe(2);
     expect(h).toContain("Không vẽ ở khung đang xem");
   });
 });
@@ -66,7 +69,7 @@ describe("BaseMapPanel", () => {
   it("8 mục đọc, danh sách nền, tham số, nhãn chưa kiểm định; không có lời khuyên mua bán", () => {
     const h = renderToStaticMarkup(<BaseMapPanel {...props} timeframe="D" />);
     expect(h.match(/data-bm-readout=/g)!.length).toBe(8);
-    expect(h.match(/data-bm-param=/g)!.length).toBe(8);
+    expect(h.match(/data-bm-param=/g)!.length).toBe(9);
     for (const t of ["MÔ TẢ · chưa kiểm định", "Nền 3 · 5 tuần · 32%", "229,32", "Về mặc định", "Giá mở cửa lệch hơn"]) expect(h).toContain(t);
     expect(h).not.toMatch(/nên mua|nên bán|điểm mua|mua ngay|bán ngay/i);
   });
@@ -85,5 +88,52 @@ describe("BaseMapPanel", () => {
     expect(renderToStaticMarkup(<BaseMapPanel {...props} timeframe="W" />)).toContain("MA 30 tuần");
     expect(renderToStaticMarkup(<BaseMapPanel {...props} docs={null} timeframe="D" />)).toContain("Chưa có nến ngày");
     expect(renderToStaticMarkup(<BaseMapPanel {...props} docs={null} error="hỏng" timeframe="D" />)).toContain('role="alert"');
+  });
+});
+
+describe("Nền giá · sửa sau đợt rà ngược từ ảnh", () => {
+  const props = { symbol: "MRNA", docs, layers: DEFAULT_BM_LAYERS, onToggleLayer: noop, params: { ...DEFAULT_BM_PARAMS }, onParamsChange: noop, timeframe: "D" as const };
+  it("bảng kết quả như ảnh: dòng tăng tốc quý, ATR% × TB50, ô cuối ghi TB50, tỷ một số lẻ", () => {
+    const h = renderToStaticMarkup(<BaseMapEarnings earnings={{ ...earnings, rows: [{ period: "2024", kind: "year", eps: -9.28, epsPrev: -12.33, sales: 3.236e9, salesPrev: 6.848e9 }, ...earnings.rows] }} doc={docs.D} defaultOpen />);
+    for (const t of ["Tăng tốc quý", "ATR% × TB50", "TB50 +5%", "+0,6×", ">3,2<", "+25%", "−53%"]) expect(h).toContain(t);
+  });
+  it("Enter trong ô tham số: đổi giá trị mà không mất tiêu điểm; tham số đổi từ ngoài thì ô đổi theo", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.body.appendChild(document.createElement("div")), root = createRoot(host);
+    let params = { ...DEFAULT_BM_PARAMS };
+    const draw = () => act(async () => { root.render(<BaseMapPanel {...props} params={params} onParamsChange={(p) => { params = p; }} />); });
+    await draw();
+    const el = host.querySelector<HTMLInputElement>('[data-bm-param="stopAtrK"]')!;
+    el.focus(); el.value = "1.5";
+    await act(async () => { el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(params.stopAtrK).toBe(1.5);
+    await draw();
+    expect(document.activeElement).toBe(el);
+    params = { ...DEFAULT_BM_PARAMS };
+    await draw();
+    expect(el.value).toBe("0.5");
+    act(() => root.unmount()); host.remove();
+  });
+  it("cảnh báo: hai mức cố định theo giá đóng cửa; không gắn khi phiên chưa đóng, chưa đăng nhập hoặc đã gắn", () => {
+    expect(bmAlertDraft(docs.D, "pivot")?.condition).toEqual({ type: "level", price: 280.8, side: "above", close: true });
+    expect(bmAlertDraft(docs.D, "stop")?.condition).toEqual({ type: "level", price: 229.32, side: "below", close: true });
+    expect(bmAlertDraft({ ...docs.D, lastClosed: false }, "stop")).toBeNull();
+    expect(bmAlertDraft({ ...docs.D, current: { ...docs.D.current!, suspect: true } }, "pivot")).toBeNull();
+    const add = vi.fn(), off = (h: string) => (h.match(/data-bm-alert="[a-z]+"[^>]*disabled=""/g) ?? []).length;
+    expect(off(renderToStaticMarkup(<BaseMapPanel {...props} alerts={{ note: null, active: () => false, add }} />))).toBe(0);
+    expect(off(renderToStaticMarkup(<BaseMapPanel {...props} alerts={{ note: "Cần đăng nhập", active: () => false, add }} />))).toBe(2);
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} alerts={{ note: null, active: () => true, add }} />)).toContain("đã gắn");
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} />)).not.toContain("bm-alerts");
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} replaying alerts={{ note: null, active: () => false, add }} />)).not.toContain('data-testid="bm-alerts"');
+  });
+  it("gợi ý trục log chỉ hiện khi được truyền; số thứ tự đếm giữa chừng thì nói rõ", () => {
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} onSuggestLog={noop} />)).toContain("Chuyển sang trục log");
+    expect(renderToStaticMarkup(<BaseMapPanel {...props} />)).not.toContain("Chuyển sang trục log");
+    expect(countStartsMidway(docs.D)).toBe(false);
+    expect(countStartsMidway({ ...docs.D, stage: { ...docs.D.stage, segments: docs.D.stage.segments.slice(-1) } })).toBe(true);
+  });
+  it("bảng giữ những gì chart không vẽ nữa: giá mốc chưa chạm", () => {
+    const b = docs.D.bases[docs.D.bases.length - 1], d = { ...docs.D, bases: [{ ...b, targets: [b.targets[0], { ...b.targets[1], hitDate: null, hitIndex: null }] }] };
+    expect(readoutsOf(d, d, null)[2].note).toContain("mốc chưa chạm: +30% ở 229,66");
   });
 });

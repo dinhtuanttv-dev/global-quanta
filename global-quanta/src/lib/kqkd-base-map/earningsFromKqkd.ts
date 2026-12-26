@@ -41,7 +41,7 @@ export function earningsFromKqkd(d: KqkdDetail | null | undefined, opts: { years
   if (hasEps) {
     // Số cổ phiếu suy ra (LNST / EPS) đổi nhiều giữa hai kỳ: EPS từng quý theo BCTC chưa điều chỉnh cho cổ phiếu thưởng / phát hành.
     const { y, k } = slots[epsLast], sh = (yy: number) => { const n = npat.q(yy, k), e = eps.q(yy, k); return n != null && e ? n / e : null; }, now = sh(y), prev = sh(y - 1);
-    if (now && prev && Math.abs(now / prev - 1) > 0.05) notes.push(`EPS theo BCTC từng quý, chưa điều chỉnh số cổ phiếu (đổi khoảng ${Math.round((now / prev - 1) * 100)}% sau một năm), nên tăng trưởng EPS lệch với tăng trưởng lợi nhuận.`);
+    if (now && prev && now > 0 && prev > 0 && Math.abs(now / prev - 1) > 0.05) notes.push(`EPS theo BCTC từng quý, chưa điều chỉnh số cổ phiếu (đổi khoảng ${Math.round((now / prev - 1) * 100)}% sau một năm), nên tăng trưởng EPS lệch với tăng trưởng lợi nhuận.`);
   } else notes.push("Không có EPS theo quý: dùng lợi nhuận sau thuế của cổ đông công ty mẹ.");
   const topLabel = d.metrics.find((m) => m.key === "top")?.label ?? "Doanh thu";
   return { rows: [...yearRows, ...quarterRows], measure: hasEps ? "eps" : "npat", latest: `Q${slots[last].k + 1}/${slots[last].y}`, hasEstimate: false, notes,
@@ -57,7 +57,7 @@ export interface EarningsView {
 }
 const vi = (v: number, digits: number) => Math.abs(v).toLocaleString("vi-VN", { maximumFractionDigits: digits });
 const minus = (v: number) => (v < 0 ? "−" : "");
-const amount = (v: number | null, div = 1) => { if (!fin(v)) return "—"; const x = v / div, a = Math.abs(x); return minus(x) + vi(x, a >= 100 ? 0 : a >= 10 ? 1 : 2); };
+const amount = (v: number | null, div = 1) => { if (!fin(v)) return "—"; const x = v / div, a = Math.abs(x); return minus(x) + vi(x, a >= 100 ? 0 : a >= 10 || div > 1 ? 1 : 2); };
 const LIMIT = 999;
 const growthText = (v: number | null) => (!fin(v) ? "—" : v > LIMIT ? `> +${LIMIT}%` : v < -LIMIT ? `< −${LIMIT}%` : Math.round(v) === 0 ? "0%" : `${v < 0 ? "−" : "+"}${vi(Math.round(v), 0)}%`);
 export const ACCEL_TEXT: Record<"up" | "mixed" | "down" | "none", string> = { up: "tăng tốc hai quý liền", mixed: "không đều", down: "giảm tốc hai quý liền", none: "chưa đủ ba quý" };
@@ -65,13 +65,13 @@ export const ACCEL_TEXT: Record<"up" | "mixed" | "down" | "none", string> = { up
 /** Chữ cho bảng: số kiểu Việt, dấu "−", chuỗi "−35 → 8 → 175%". */
 export function earningsView(rows: readonly EarningsRow[], doc: Pick<BaseMapDoc, "metrics"> | null | undefined, l: EarningsLabels): EarningsView {
   const t = buildEarnings(rows, doc), seq = (x: typeof t.epsTrend): EarningsTrendView => ({
-    text: x.values.length ? `${x.values.map((v) => (!fin(v) ? "—" : Math.abs(v) > LIMIT ? `${v < 0 ? "<−" : ">"}${LIMIT}` : minus(Math.round(v)) + vi(Math.round(v), 0))).join(" → ")}%` : "—",
-    periods: x.periods.join(" → "), state: x.state, stateText: ACCEL_TEXT[x.state ?? "none"],
+    text: x.values.length ? `${x.values.map((v) => (!fin(v) ? "—" : Math.abs(v) > LIMIT ? `${v < 0 ? "<−" : ">"}${LIMIT}` : minus(Math.round(v)) + vi(Math.round(v), 0))).join(" → ")}${fin(x.values[x.values.length - 1]) ? "%" : ""}` : "—",
+    periods: x.periods.join(" → "), state: x.state, stateText: x.state == null && x.values.length >= 3 && x.values.every(fin) ? "kỳ trước gần 0, không so được" : ACCEL_TEXT[x.state ?? "none"],
   });
   return {
     epsLabel: l.epsLabel, salesLabel: l.salesLabel, hasEstimate: t.years.some((y) => y.estimate),
     years: t.years.map((y) => ({ period: y.estimate ? `${y.period} (DB)` : y.period, estimate: y.estimate, eps: amount(y.eps, l.epsDivisor), epsGrowth: growthText(y.epsGrowthPct), sales: amount(y.sales, l.salesDivisor), salesGrowth: growthText(y.salesGrowthPct) })),
     epsTrend: seq(t.epsTrend), salesTrend: seq(t.salesTrend),
-    atrPct: fin(t.atr.atrPct) ? `${vi(t.atr.atrPct, 1)}%` : "—", midPct: fin(t.atr.midPct) ? `${t.atr.midPct < 0 ? "−" : "+"}${vi(t.atr.midPct, 1)}%` : "—", atrMultiple: fin(t.atr.atrMultiple) ? `${t.atr.atrMultiple < 0 ? "−" : "+"}${vi(t.atr.atrMultiple, 1)}×` : "—",
+    atrPct: fin(t.atr.atrPct) ? `${vi(t.atr.atrPct, 1)}%` : "—", midPct: fin(t.atr.midPct) ? `${t.atr.midPct < 0 ? "−" : "+"}${vi(t.atr.midPct, 0)}%` : "—", atrMultiple: fin(t.atr.atrMultiple) ? `${t.atr.atrMultiple < 0 ? "−" : "+"}${vi(t.atr.atrMultiple, 1)}×` : "—",
   };
 }

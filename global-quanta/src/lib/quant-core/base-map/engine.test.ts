@@ -25,10 +25,10 @@ describe("Nền giá · khớp ảnh mẫu MRNA 18/12/2026", () => {
   });
   it("nhãn, ngày phá vỡ và khối lượng của các nền đã xong, đúng thứ tự", () => {
     expect(d.bases.map((b) => [b.label, b.startDate, b.endDate, b.hv])).toEqual([
-      ["Nền 1 (ngắn)", "2026-01-22", "2026-03-04", true],
+      ["Nền 1 (nông)", "2026-01-22", "2026-03-04", true],
       ["Nền 1", "2026-03-04", "2026-06-17", true],
       ["Nền 2", "2026-07-06", "2026-08-19", true],
-      ["Pivot (ngắn)", "2026-08-19", "2026-09-22", false],
+      ["Pivot (nông)", "2026-08-19", "2026-09-22", false],
     ]);
   });
   it("cắt lỗ 229,32 (−4,8%), đỉnh 52 tuần +17,3%, đáy 52 tuần −87,9%", () => {
@@ -38,9 +38,9 @@ describe("Nền giá · khớp ảnh mẫu MRNA 18/12/2026", () => {
     expect(d.hl52!.hiPct).toBeCloseTo(17.3, 1);
     expect(d.hl52!.loPct).toBeCloseTo(-87.9, 1);
   });
-  it("đáy quan trọng 179,53 · 52,66 · 43,90 chưa bị thủng; LCP ngay nến cuối; ATR 8,3% · cách MA50 +5% · 0,6 lần", () => {
+  it("đáy quan trọng 179,53 · 52,66 · 43,90 chưa bị thủng; LCP ngày 17/12 (tâm thẻ trong ảnh trùng nến 17/12, lệch 0,1 nến); ATR 8,3% · cách MA50 +5% · 0,6 lần", () => {
     expect(d.keyLevels.filter((k) => k.kind === "L" && k.brokenDate == null).slice(-3).map((k) => k.price)).toEqual([43.9, 52.66, 179.53]);
-    expect(d.lcp[d.lcp.length - 1].date).toBe(PICTURE_DAY);
+    expect(d.lcp[d.lcp.length - 1].date).toBe("2026-12-17");
     expect(d.metrics.atrPct).toBeCloseTo(8.3, 1);
     expect(Math.round(d.metrics.midPct!)).toBe(5);
     expect(d.metrics.atrMultiple).toBeCloseTo(0.6, 1);
@@ -61,10 +61,11 @@ describe("Nền giá · trùng bộ máy mẫu (oracle.json)", () => {
   const cases = ([["MRNA", MRNA], ["FPT", FPT]] as const).flatMap(([s, bars]) => ORACLE[s].map((o) => ({ s, o, bars, name: `${s} ${o.cut}` })));
   it("có đủ mốc đối chiếu", () => expect(cases.length).toBe(15));
   for (const { o, bars, name } of cases) it(name, () => {
-    const d = day(bars.slice(0, o.t + 1));
+    const d = day(bars.slice(0, o.t + 1), { config: { lcp: { periods: [10, 21, 50], maxSpreadPct: 4, minGapBars: 10 } } }); // bộ máy mẫu dùng ngưỡng LCP 4%
     expect(d.stage.series.map((s) => (s === "NA" ? "0" : s[1])).join("")).toBe(o.S);
     expect(d.bases.map(mineToOracle)).toEqual((o.bases as unknown as OracleBase[]).map(roundOracle));
-    expect(d.current && mineToOracle(d.current)).toEqual(o.cur && roundOracle(o.cur as unknown as OracleBase));
+    // Bộ máy mẫu không gán "nông" cho nền đang mở; nay có (xem mô tả nền nông), nên chỗ đó không so.
+    expect(d.current && { ...mineToOracle(d.current), short: false }).toEqual(o.cur && roundOracle(o.cur as unknown as OracleBase));
     expect(d.lcp.map((x) => x.index)).toEqual(o.lcp.map((x) => x[0]));
     d.lcp.forEach((x, k) => expect(x.spreadPct).toBeCloseTo(o.lcp[k][1], 5));
     expect(d.stop.hits).toBe(o.hits);
@@ -291,7 +292,8 @@ describe("Nền giá · nến cuối chưa đóng", () => {
   it("nền đã xong từ trước không bị đổi thành tạm tính", () => expect(day(FPT, { lastClosed: false }).bases.map((b) => b.provisional)).toEqual([false, false]));
   it("LCP và chạm cắt lỗ trên nến đang chạy cũng tạm tính", () => {
     const d = day(upTo(MRNA, PICTURE_DAY), { lastClosed: false });
-    expect(d.lcp.map((x) => x.provisional)).toEqual([false, false, false, false, true]);
+    expect(d.lcp.map((x) => x.provisional)).toEqual([false, false, false, false, false]);
+    expect(day(upTo(MRNA, "2026-12-17"), { lastClosed: false }).lcp.map((x) => x.provisional)).toEqual([false, false, false, false, true]);
     const hit = day(MRNA).events.find((e) => e.type === "stop")!, h = day(upTo(MRNA, hit.date), { lastClosed: false });
     expect(h.events.filter((e) => e.type === "stop").map((e) => [e.date, e.provisional])).toEqual([[hit.date, true]]);
   });
@@ -391,4 +393,51 @@ it("Nền giá · hiệu năng: 5.000 nến ngày < 50 ms, kể cả cổ phiế
     for (let k = 0; k < 8; k++) { const t0 = performance.now(); day(bars); best = Math.min(best, performance.now() - t0); }
     expect(best).toBeLessThan(50);
   }
+});
+
+describe("Nền giá · sửa sau đợt rà ngược từ ảnh (T-238)", () => {
+  const m = day(upTo(MRNA, PICTURE_DAY));
+  it("nền nông = không nến nào có đáy dưới TB50: tách đúng cả năm nền của ảnh, kể cả nền đang mở", () => {
+    const under = (b: BmBase) => { let k = 0; for (let i = b.startIndex; i < (b.endIndex ?? m.dates.length); i++) if (MRNA[i].low < m.lines.mid[i]!) k++; return k; };
+    expect([...m.bases, m.current!].map((b) => [b.short, under(b)])).toEqual([[true, 0], [false, 39], [false, 15], [true, 0], [false, 9]]);
+  });
+  it("nền đang mở không đổi tên khi phá vỡ ngay phiên sau", () => {
+    const last = m.dates.length - 1, next = { ...MRNA[last], date: "2026-12-21", open: 285, high: 300, low: 284, close: 299 }, d = day([...upTo(MRNA, PICTURE_DAY), next]);
+    expect(d.bases[d.bases.length - 1]).toMatchObject({ label: "Nền 3", number: 3, short: false, endDate: "2026-12-21" });
+  });
+  it("đường cổ đáy W: đúng một đường trong cả chuỗi MRNA (8/10/2025 giá 29,45, vượt 11/12), không có ở FPT", () => {
+    expect(m.necks).toEqual([{ lo1Date: "2025-09-12", midDate: "2025-10-08", lo2Date: "2025-11-21", price: 29.45, endIndex: m.dates.indexOf("2025-12-11"), endDate: "2025-12-11", provisional: false }]);
+    expect(day(FPT).necks).toEqual([]);
+  });
+  it("đường cổ chỉ hiện từ phiên vượt và không đổi về sau (chạy trên tiền tố)", () => {
+    const end = m.dates.indexOf("2025-12-11");
+    expect(day(MRNA.slice(0, end)).necks).toEqual([]);
+    for (let n = end + 1; n <= MRNA.length; n += 7) expect(day(MRNA.slice(0, n)).necks).toEqual(m.necks);
+  });
+  it("phiên đang chạy không nâng cũng không đặt lại mức cắt lỗ", () => {
+    const closed = upTo(MRNA, "2026-12-17"), prev = day(closed).stop.now!, day18 = MRNA[closed.length];
+    const at = (b: Partial<(typeof MRNA)[number]>) => day([...closed, { ...day18, ...b }], { lastClosed: false }).stop.now;
+    expect(at({ open: 260, high: 262, low: 259, close: 261 })).toBe(prev);
+    expect(at({ open: 200, high: 205, low: 190, close: 195 })).toBe(prev);
+    expect(day([...closed, { ...day18, open: 200, high: 205, low: 190, close: 195 }], { lastClosed: false }).events.some((e) => e.type === "stop" && e.provisional && e.level === prev)).toBe(true);
+  });
+  it("phá vỡ trong phiên: khối lượng mới có một phần nên chưa ghi LV; đủ lớn thì ghi HV ngay", () => {
+    const i = m.bases[3].endIndex!, open = day(MRNA.slice(0, i + 1), { lastClosed: false }).bases[3], hv = day(MRNA.slice(0, m.bases[0].endIndex! + 1), { lastClosed: false }).bases[0];
+    expect([open.provisional, open.hv, open.volRatio != null]).toEqual([true, null, true]);
+    expect(hv.hv).toBe(true);
+  });
+  it("khối lượng 0 ở nến phá vỡ = thiếu số, không phải LV", () => {
+    const i = m.bases[3].endIndex!, d = day(MRNA.slice(0, i + 1).map((b, k) => (k === i ? { ...b, volume: 0 } : b)));
+    expect([d.bases[3].volRatio, d.bases[3].hv]).toEqual([null, null]);
+  });
+  it("mọi câu cảnh báo là chữ hoàn chỉnh: không lộ ${…}, NaN, undefined", () => {
+    const split = FPT.map((b, i) => (i < 400 ? b : { ...b, open: b.open / 2, high: b.high / 2, low: b.low / 2, close: b.close / 2 }));
+    const all = [day(split, { dailyLimitPct: 7 }), day(split, { priceBasis: null }), day(split, { priceBasis: "SSI_LATEST_EVENT_ADJUSTED" }), day(split.slice(380, 420), { lastClosed: false }), day([])].flatMap((d) => d.warnings.map((w) => w.text));
+    expect(all.some((t) => t.includes("vượt biên độ ngày 7% của sàn hiện tại"))).toBe(true);
+    for (const t of all) expect(t).not.toMatch(/\$\{|NaN|undefined|Infinity/);
+  });
+  it("cơ sở giá chưa điều chỉnh đủ thì có cảnh báo và không được tin", () => {
+    expect(codes(day(FPT, { priceBasis: "SSI_LATEST_EVENT_ADJUSTED" }))).toContain("BASIS_UNKNOWN");
+    expect(codes(day(FPT, { priceBasis: "ADJUSTED_CUMULATIVE" }))).not.toContain("BASIS_UNKNOWN");
+  });
 });

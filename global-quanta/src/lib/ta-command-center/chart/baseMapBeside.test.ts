@@ -59,7 +59,8 @@ describe("Nền giá cạnh Cấu trúc MTF", () => {
     expect(JSON.stringify(r.mtf)).toBe(before);
     const alone = texts(baseMapSceneItems(r.bars, "D", r.docs, DEFAULT_BM_LAYERS));
     expect(alone.some((t) => t.includes("nền giá") || t.includes("MTF"))).toBe(false);
-    expect(alone).toContain("Pivot 280,80");
+    expect(alone).toContain("Nền 3 · 5 tuần · 32%");
+    expect(alone).not.toContain("Pivot 280,80"); // đứng riêng thì nhãn nền đã nói mức này; số nằm ở trục phải và bảng
   });
   it("nhãn trục phải của MTF có tiền tố", () => expect(structureLevelsBesideBaseMap([{ price: 1, color: "#fff", title: "Cắt lỗ" }])[0].title).toBe("MTF · Cắt lỗ"));
 });

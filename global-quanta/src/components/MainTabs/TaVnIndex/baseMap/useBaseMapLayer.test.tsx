@@ -9,25 +9,30 @@ import { useBaseMapLayer, useBmPrefs, type BaseMapLayer } from "./useBaseMapLaye
 
 const kqkd = vi.hoisted(() => ({ asked: [] as (string | null)[] }));
 vi.mock("../../../../hooks/useKqkd", () => ({ useKqkdTicker: (t: string | null) => { kqkd.asked.push(t); return { data: null, error: null, isLoading: false }; } }));
+const corp = vi.hoisted(() => ({ asked: [] as (string | null)[] }));
+vi.mock("../../../../hooks/useCorpEvents", () => ({ useCorpEventsTicker: (t: string | null) => { corp.asked.push(t); return null; } }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const bars = [...upTo(MRNA, PICTURE_DAY)], NO_MARKS = { marks: [] };
+let view = { from: 0, to: 300 };
 let root: ReturnType<typeof createRoot> | null = null, host: HTMLElement, out: BaseMapLayer, renders = 0;
-const tv = { setOverlayLines: vi.fn(), visibleLogicalRange: () => ({ from: 0, to: 300 }), pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
+const tv = { setOverlayLines: vi.fn(), setLabelRoom: vi.fn(), roomFor: vi.fn(() => 40), roomIn: vi.fn(() => 40), visibleLogicalRange: () => view, pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
 function Probe({ on, beside = false, replay = null }: { on: boolean; beside?: boolean; replay?: number | null }) {
   renders++;
   out = useBaseMapLayer({ on, state: useBmPrefs(), tv: tv as unknown as TVChartManager, ticker: "MRNA", isIndex: false, exchange: null, timeframe: "D", dailyBars: bars, chartBars: bars,
     priceBasis: "ADJUSTED_CUMULATIVE", dailyForming: false, replayIndex: replay, beside: beside ? NO_MARKS : null, compact: false });
   return <>{out.panel}{out.card}</>;
 }
-const show = async (props: Parameters<typeof Probe>[0]) => { await act(async () => { root!.render(<Probe {...props} />); }); await act(async () => { await vi.dynamicImportSettled(); }); };
-beforeEach(() => { localStorage.clear(); tv.setOverlayLines.mockClear(); kqkd.asked.length = 0; renders = 0; host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
+const show = async (props: Parameters<typeof Probe>[0]) => { await act(async () => { root!.render(<Probe {...props} />); }); await act(async () => { await vi.dynamicImportSettled(); await new Promise((r) => requestAnimationFrame(() => r(null))); }); };
+beforeEach(() => { localStorage.clear(); view = { from: 0, to: 300 }; corp.asked.length = 0; tv.setLabelRoom.mockClear(); tv.setOverlayLines.mockClear(); kqkd.asked.length = 0; renders = 0; host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = ""; });
 
 describe("useBaseMapLayer", () => {
   it("lớp tắt: không vẽ, không tải kết quả kinh doanh, không ghi bộ nhớ", async () => {
     await show({ on: false });
-    expect([out.items.length, out.levels.length, out.rightBars, out.panel, out.card]).toEqual([0, 0, 0, null, null]);
+    expect([out.items.length, out.levels.length, out.rightBars, out.panel, out.card]).toEqual([0, 0, null, null, null]);
+    expect(tv.setLabelRoom).not.toHaveBeenCalled();
+    expect(corp.asked.every((t) => t === null)).toBe(true);
     expect(tv.setOverlayLines).not.toHaveBeenCalled();
     expect(kqkd.asked.every((t) => t === null)).toBe(true);
     expect(localStorage.getItem(BM_PREFS_KEY)).toBeNull();
@@ -50,7 +55,25 @@ describe("useBaseMapLayer", () => {
     expect(JSON.stringify(out.items.filter((x) => x.kind === "band"))).not.toBe(first);
     await act(async () => { host.querySelector<HTMLButtonElement>('[data-bm-layer="stage"]')!.click(); });
     expect(out.items.some((x) => x.kind === "band")).toBe(false);
-    expect(JSON.parse(localStorage.getItem(BM_PREFS_KEY)!)).toMatchObject({ stageSource: "mtf3", layers: { stage: false } });
+    expect(JSON.parse(localStorage.getItem(BM_PREFS_KEY)!)).toEqual({ stageSource: "mtf3", layers: { stage: false } }); // chỉ lưu phần khác mặc định
+    await act(async () => { host.querySelector<HTMLButtonElement>('[data-testid="bm-reset-all"]')!.click(); });
+    expect(JSON.parse(localStorage.getItem(BM_PREFS_KEY)!)).toEqual({});
+    expect(out.items.some((x) => x.kind === "band")).toBe(true);
+  });
+  it("thẻ bên phải theo chỗ trống THẬT: kéo biểu đồ tới mức hết chỗ thì mức giá về bên trái, không biến mất", async () => {
+    const n = bars.length, stop = () => out.items.find((x) => "label" in x && x.label?.text.startsWith("Cắt lỗ"))?.kind;
+    view = { from: n - 200, to: n - 1 + 60 };
+    await show({ on: true });
+    expect([out.rightBars, stop()]).toEqual([40, "future"]);
+    expect(tv.setLabelRoom).toHaveBeenLastCalledWith(160);
+    view = { from: n - 300, to: n - 1 + 10 };
+    await act(async () => { for (const [cb] of tv.onVisibleRangeChange.mock.calls as unknown as [() => void][]) cb(); });
+    expect(stop()).toBe("text");
+    view = { from: n - 200, to: n - 1 + 60 };
+    await show({ on: true, replay: n - 40 });
+    expect(out.items.some((x) => x.kind === "future")).toBe(false); // phát lại: không để thẻ che nến phía sau
+    await show({ on: false });
+    expect(tv.setLabelRoom).toHaveBeenLastCalledWith(0);
   });
   it("cùng Cấu trúc MTF: báo mức đang vẽ, bảng có dòng giải thích", async () => {
     await show({ on: true, beside: true });

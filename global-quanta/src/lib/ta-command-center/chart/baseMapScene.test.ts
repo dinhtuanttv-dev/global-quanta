@@ -4,10 +4,11 @@ import type { OhlcvBar } from "../types";
 import { aggregateToMonthly, aggregateToWeekly, type Timeframe } from "../TimeframeController";
 import { buildBaseMaps } from "../../quant-core/base-map/frames";
 import type { BaseMapDoc } from "../../quant-core/base-map/types";
+import { PICTURE_DAY } from "../../quant-core/base-map/testkit";
 import mrna from "../../quant-core/base-map/__fixtures__/MRNA.json";
 import fpt from "../../quant-core/base-map/__fixtures__/FPT.json";
 import { placeLabels, type LabelBox, type SceneItem } from "./scene";
-import { BASE_MAP_LABEL_BUDGET, BM_COLORS, BM_LAYERS, DEFAULT_BM_LAYERS, baseLabel, baseMapOverlayLines, baseMapPriceLevels, baseMapSceneItems, bmLayerDrawn, type BmLayerKey, type BmLayers } from "./baseMapScene";
+import { BASE_MAP_LABEL_BUDGET, BASE_MAP_RIGHT_PX_COMPACT, BM_COLORS, BM_LAYERS, DEFAULT_BM_LAYERS, baseLabel, baseMapOverlayLines, baseMapPriceLevels, baseMapSceneItems, bmLayerDrawn, type BmLayerKey, type BmLayers } from "./baseMapScene";
 
 type Raw = [string, number, number, number, number, number];
 const barsOf = (f: { bars: unknown }, to = "9999"): OhlcvBar[] => (f.bars as Raw[]).filter((b) => b[0] <= to).map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume }));
@@ -62,24 +63,25 @@ describe("baseMapScene — nội dung theo ảnh mẫu (MRNA 18/12/2026)", () =>
     expect(bands.length).toBe(docs.D.stage.segments.filter((s) => s.stage !== "NA").length);
     for (let i = 1; i < bands.length; i++) expect(bands[i].t1).toBe(bands[i - 1].t2);
     expect(bands[bands.length - 1].t2).toBe("2026-12-18");
-    expect(bands[bands.length - 1].label?.color).toBe(BM_COLORS.s2);
+    expect(bands[bands.length - 1].fill).toContain("52,211,153");
+    expect(bands.every((b) => b.label === undefined)).toBe(true); // ảnh không có chữ trên dải
   });
   it("2–8 · đủ nhãn chính", () => {
     const t = texts(items);
-    for (const want of ["Nền 3 · 5 tuần · 32%", "Nền 1 (ngắn)", "Pivot (ngắn)", "HV", "LV", "◆ LCP", "Cắt lỗ 229,32 (−4,8%)", "Đỉnh 52T 282,50 (+17,3%)", "Đáy 52T 29,06 (−87,9%)", "Đáy 179,53", "Đáy 52,66", "Đáy 43,90"]) expect(t).toContain(want);
+    for (const want of ["Nền 3 · 5 tuần · 32%", "Nền 1 (nông)", "Pivot (nông)", "HV", "LV", "LCP", "Cắt lỗ 229,32 (−4,8%)", "Đỉnh 52T 282,50 (+17,3%)", "Đáy 52T 29,06 (−87,9%)", "Đáy 179,53", "Đáy 52,66", "Đáy 43,90"]) expect(t).toContain(want);
   });
-  it("3 · chấm nằm dưới đáy nến phá vỡ", () => {
-    const dots = baseMapSceneItems(M, "D", docs, only("breakout")).filter((x) => x.kind === "ring");
-    expect(dots.length).toBe(docs.D.bases.length);
-    for (const r of dots) expect(r.price).toBeLessThan(M.find((b) => b.date === r.t)!.low);
+  it("3 · khối lượng lớn: chấm + chữ HV; khối lượng thấp: thẻ LV, không chấm; khoảng cách tới đáy nến là px cố định", () => {
+    const its = baseMapSceneItems(M, "D", docs, only("breakout")), dots = its.filter((x) => x.kind === "ring"), lv = its.find((x) => x.kind === "text" && x.label.text === "LV");
+    expect(dots.map((r) => [r.t, r.dy, r.price === M.find((b) => b.date === r.t)!.low])).toEqual(docs.D.bases.filter((b) => b.hv).map((b) => [b.endDate, 12, true]));
+    expect(lv && lv.kind === "text" ? [lv.t, lv.label.tag?.tip] : null).toEqual(["2026-09-22", "up"]);
   });
   it("4 · đường pivot nét chấm, nền hiện tại kéo tới nến cuối", () => {
     const lines = baseMapSceneItems(M, "D", docs, only("pivot")).filter((x) => x.kind === "hline");
-    expect(lines.every((l) => JSON.stringify(l.dash) === "[2,3]")).toBe(true);
+    expect(lines.every((l) => JSON.stringify(l.dash) === "[2,5]" && l.color.startsWith("rgba(138,180,255"))).toBe(true); // nền nông cũng nét xanh
     expect(lines.find((l) => l.price === docs.D.current!.pivot)!.t2).toBe("2026-12-18");
   });
   it("lớp tuỳ chọn tắt mặc định; bật thì có phần tử", () => {
-    expect(BM_LAYERS.filter((l) => !DEFAULT_BM_LAYERS[l.key]).map((l) => l.key)).toEqual(["vcp", "rt", "wbottom"]);
+    expect(BM_LAYERS.filter((l) => !DEFAULT_BM_LAYERS[l.key]).map((l) => l.key)).toEqual(["vcp", "rt"]);
     expect(texts(items).some((x) => /VCP|^RT/.test(x))).toBe(false);
     expect(texts(baseMapSceneItems(M, "D", docs, only("rt"))).some((x) => x.startsWith("RT"))).toBe(true);
     expect(texts(baseMapSceneItems(M, "D", docs, only("vcp"))).some((x) => x.startsWith("−"))).toBe(true);
@@ -88,7 +90,7 @@ describe("baseMapScene — nội dung theo ảnh mẫu (MRNA 18/12/2026)", () =>
     expect(fdocs.D.stage.now).toBe("S4");
     expect(fdocs.D.bases.length).toBeGreaterThan(0);
     expect(baseMapSceneItems(F, "D", fdocs, only("targets"))).toEqual([]);
-    expect(texts(baseMapSceneItems(M, "D", docs, only("targets")))).toEqual(["+20% ✓", "+30% ✓"]);
+    expect(baseMapSceneItems(M, "D", docs, only("targets"))).toEqual([]); // đã chạm cả hai: ảnh không vẽ
   });
   it("BM_LAYERS đánh số đúng 1–8, mỗi số một lần", () => {
     expect(BM_LAYERS.flatMap((l) => (l.number == null ? [] : [l.number])).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -114,7 +116,7 @@ describe("baseMapScene — tạm tính, nghi giá, rút gọn", () => {
     const i = docs.D.dates.indexOf(docs.D.bases[docs.D.bases.length - 1].endDate!), cut = M.slice(0, i + 1), d = buildBaseMaps(cut, { ...OPT, lastClosed: false }), items = baseMapSceneItems(cut, "D", d, DEFAULT_BM_LAYERS);
     expect(texts(items).some((t) => t.startsWith("Cắt lỗ") && t.endsWith("tạm"))).toBe(true);
     expect(items.some((x) => x.kind === "ring" && x.dashed === true && x.t === cut[i].date)).toBe(true);
-    expect(texts(items).some((t) => /^(HV|LV) tạm$/.test(t))).toBe(true);
+    expect(texts(items).some((t) => t === "LV tạm")).toBe(false); // khối lượng trong phiên chưa đủ
   });
   it("nhãn rút gọn", () => {
     expect(baseLabel(docs.D.current!, true)).toBe("N3 · 5t · 32%");
@@ -144,13 +146,13 @@ describe("baseMapScene — nhãn ở khung 390px", () => {
     }
     return placeLabels(boxes, W, H, BASE_MAP_LABEL_BUDGET).map((l) => l.text);
   }
-  it.each([[60, 8], [120, 15], [250, 15]])("Ngày, %i phiên: nền hiện tại, cắt lỗ, pivot, đỉnh 52 tuần đều còn", (show, right) => {
+  it.each([[60, 8], [120, 15], [250, 15]])("Ngày, %i phiên: không đủ chỗ bên phải thì cắt lỗ và đỉnh 52 tuần về bên trái, vẫn còn", (show, right) => {
     const got = placed(M, baseMapSceneItems(M, "D", docs, DEFAULT_BM_LAYERS, { compact: true }), show, right);
-    for (const t of ["N3 · 5t · 32%", "Cắt lỗ 229,32 (−4,8%)", "Pivot 280,80", "Đỉnh 52T 282,50 (+17,3%)"]) expect(got).toContain(t);
+    for (const t of ["Cắt lỗ 229,32 (−4,8%)", "Đỉnh 52T 282,50 (+17,3%)"]) expect(got).toContain(t);
   });
-  it("Tuần: nền hiện tại, cắt lỗ, pivot, đỉnh và đáy 52 tuần đều còn", () => {
+  it("Tuần: cắt lỗ, đỉnh và đáy 52 tuần đều còn", () => {
     const w = aggregateToWeekly(M), got = placed(w, baseMapSceneItems(w, "W", docs, DEFAULT_BM_LAYERS, { compact: true }), 104, 15);
-    expect(got.filter((t) => /^(N3|Cắt lỗ|Pivot|Đỉnh 52T|Đáy 52T)/.test(t)).length).toBe(5);
+    expect(got.filter((t) => /^(Cắt lỗ|Đỉnh 52T|Đáy 52T)/.test(t)).length).toBe(3);
   });
 });
 
@@ -170,7 +172,7 @@ describe("baseMapScene — khung khác", () => {
   });
   it("LCP: chỉ vẽ lần gần nhất; khung Tuần chiếu từ khung Ngày về thứ Hai", () => {
     expect(docs.D.lcp.length).toBe(5);
-    expect(times(baseMapSceneItems(M, "D", docs, only("lcp")))).toEqual(["2026-12-18"]);
+    expect(times(baseMapSceneItems(M, "D", docs, only("lcp")))).toEqual(["2026-12-17"]);
     expect(times(baseMapSceneItems(aggregateToWeekly(M), "W", docs, only("lcp")))).toEqual(["2026-12-14"]);
   });
   it("đáy thấp hơn đáy 52 tuần (22,28) không vẽ, ba đáy của ảnh vẫn đủ", () => {
@@ -206,10 +208,46 @@ describe("baseMapOverlayLines", () => {
     for (let i = 0; i < bars.length; i++) expect(runs.some((l) => l.values[i] === src[i]) || src[i] == null).toBe(true);
     expect(new Set(lines.map((l) => l.id)).size).toBe(lines.length);
   });
-  it("lục khi tăng, đỏ khi giảm; khung Tuần không vẽ hai đường trùng chu kỳ", () => {
+  it("đường giai đoạn mang màu giai đoạn (đỏ 4, lam 1, lục 2), đổi màu đúng ranh giới dải nền; khung Tuần không vẽ hai đường trùng chu kỳ", () => {
     const l = baseMapOverlayLines(M, "D", docs, DEFAULT_BM_LAYERS);
-    expect(l.find((x) => x.id.startsWith("stage-up"))!.color).toBe(BM_COLORS.rising);
-    expect(l.find((x) => x.id.startsWith("stage-down"))!.color).toBe(BM_COLORS.falling);
+    const runs = l.filter((x) => x.id.startsWith("stage-")).slice(-3);
+    expect(runs.map((x) => [x.id, x.color])).toEqual([[runs[0].id, BM_COLORS.falling], ["stage-S1-2025-11-14", BM_COLORS.s1], ["stage-S2-2025-12-19", BM_COLORS.rising]]);
     expect(baseMapOverlayLines(aggregateToWeekly(M), "W", docs, DEFAULT_BM_LAYERS).some((x) => x.id === "fast")).toBe(false);
+  });
+});
+
+describe("baseMapScene — thẻ và đường theo ảnh mẫu (T-238, đợt rà ngược)", () => {
+  const right = baseMapSceneItems(M, "D", docs, DEFAULT_BM_LAYERS, { tagSide: "right" });
+  const tagOf = (items: SceneItem[], text: string) => items.flatMap((x) => ("label" in x && x.label?.text === text ? [x.label.tag] : []))[0];
+  it("đủ chỗ bên phải: 52 tuần và cắt lỗ là thẻ mũi trái; LCP là thẻ mũi lên", () => {
+    for (const t of ["Cắt lỗ 229,32 (−4,8%)", "Đỉnh 52T 282,50 (+17,3%)", "Đáy 52T 29,06 (−87,9%)", "Đáy 179,53"]) expect([t, tagOf(right, t)?.tip]).toEqual([t, "left"]);
+    expect(tagOf(right, "LCP")?.tip).toBe("up");
+  });
+  it("màn hình hẹp: thẻ ngắn ghi %, phát lại (trục không có thẻ giá) thì ghi giá; đều lọt vào chỗ trống", () => {
+    const at = (asOf?: string) => baseMapSceneItems(M, "D", docs, DEFAULT_BM_LAYERS, { tagSide: "right", compact: true, asOf }).flatMap((x) => (x.kind === "future" && x.label ? [x.label.text] : []));
+    expect(at()).toEqual(expect.arrayContaining(["Cắt lỗ −4,8%", "Đỉnh 52T +17%", "Đáy 52T −88%"]));
+    expect(at(PICTURE_DAY)).toEqual(expect.arrayContaining(["Cắt lỗ 229,32", "Đỉnh 282,50"]));
+    for (const t of [...at(), ...at(PICTURE_DAY)]) expect(t.length * 5.4 + 22).toBeLessThanOrEqual(BASE_MAP_RIGHT_PX_COMPACT);
+  });
+  it("đường cổ đáy W: gạch xanh ngọc 29,45 từ 8/10 tới 11/12/2025, không nhãn, chỉ khung Ngày", () => {
+    const n = baseMapSceneItems(M, "D", docs, only("wbottom"));
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ kind: "hline", t1: "2025-10-08", t2: "2025-12-11", price: 29.45 });
+    expect("label" in n[0] && n[0].label).toBeFalsy();
+    expect(baseMapSceneItems(aggregateToWeekly(M), "W", docs, only("wbottom"))).toEqual([]);
+  });
+  it("không vẽ thứ ảnh không có: chữ giai đoạn, dòng Pivot có giá, nét cắt lỗ, mốc đã chạm", () => {
+    expect(texts(right).filter((t) => /^GĐ|^Pivot \d|✓/.test(t))).toEqual([]);
+    expect(right.some((x) => x.kind === "hline" && x.price === docs.D.stop.now)).toBe(false);
+  });
+  it("trong ngày: nến ngày đang chạy vượt pivot thì pivot vẫn còn và chưa có mốc +%", () => {
+    const run = [...M, { date: "2026-12-21", open: 270, high: 295, low: 268, close: 290, volume: 1 }], d = buildBaseMaps(run, { ...OPT, lastClosed: false }), t = texts(baseMapSceneItems(hourly(run), "1H", d, DEFAULT_BM_LAYERS));
+    expect(d.D.current).toBeNull();
+    expect(t.some((x) => x.startsWith("Pivot 280,80"))).toBe(true);
+    expect(t.some((x) => x.startsWith("Mốc +"))).toBe(false);
+  });
+  it("hai mức MTF trùng một mức: nhãn ghi đủ cả hai tên", () => {
+    const p = 179.53, t = texts(baseMapSceneItems(M, "D", docs, only("key"), { beside: { marks: [{ price: p, name: "đáy bảo vệ" }, { price: p, name: "hỗ trợ" }] } }));
+    expect(t).toContain("Đáy 179,53 = đáy bảo vệ, hỗ trợ MTF");
   });
 });

@@ -37,6 +37,17 @@ function drawBellIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, siz
   ctx.restore();
 }
 
+/** Thẻ nền đặc có mũi (LabelTag): thân bo góc + mũi tam giác. */
+function drawTag(ctx: CanvasRenderingContext2D, l: LabelBox) {
+  const x = l.tipX!, y = l.tipY!, top = l.y - l.h, my = Math.min(l.y - 5, Math.max(top + 5, y));
+  ctx.fillStyle = l.tag!.fill; ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(l.x, top, l.w, l.h, 3); else ctx.rect(l.x, top, l.w, l.h);
+  ctx.moveTo(x, y);
+  if (l.tag!.tip === "up") { ctx.lineTo(x + 5, top); ctx.lineTo(x - 5, top); } else { ctx.lineTo(l.x, my - 4); ctx.lineTo(l.x, my + 4); }
+  ctx.fill();
+  ctx.fillStyle = l.color; ctx.fillText(l.text, l.x + 6, l.y - 5);
+}
+
 /** Export cho kiểm thử (SN5-A: nhãn điểm theo cặp). */
 export class Renderer implements IPrimitivePaneRenderer {
   constructor(private owner: OverlayPrimitive) {}
@@ -54,6 +65,11 @@ export class Renderer implements IPrimitivePaneRenderer {
       ctx.font = FONT;
       const addLabel = (l: SceneLabel | undefined, x: number, y: number) => {
         if (!l) return;
+        if (l.tag) { // (x, y) = đầu mũi; thân cao 16px, mũi 6px
+          const w = ctx.measureText(l.text).width + 12, up = l.tag.tip === "up";
+          labels.push({ x: up ? Math.max(0, Math.min(W - w, x - w / 2)) : x + 6, y: up ? y + 22 : y + 8, w, h: 16, text: l.text, color: l.color, priority: l.priority, tag: l.tag, tipX: x, tipY: y });
+          return;
+        }
         labels.push({ x, y, w: ctx.measureText(l.text).width + 4, h: 10, text: l.text, color: l.color, priority: l.priority });
       };
       for (const it of o.scene.items) this.drawItem(ctx, it, W, H, addLabel);
@@ -61,7 +77,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       // SC2: số nhãn trong khung bị lược do ngân sách -> giao diện báo "+n nhãn ẩn" (không im lặng bỏ nhãn).
       const inView = labels.filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= W && c.y <= H).length;
       o.onRendered?.(placed.length, o.scene.items.length, o.probe(), Math.max(0, inView - placed.length));
+      for (let i = placed.length - 1; i >= 0; i--) if (placed[i].tag) drawTag(ctx, placed[i]); // ưu tiên cao vẽ sau cùng
       for (const l of placed) {
+        if (l.tag) continue;
         ctx.fillStyle = "rgba(10,14,23,0.72)";
         ctx.fillRect(l.x, l.y - l.h + 1, l.w, l.h);
         ctx.fillStyle = l.color;
@@ -105,7 +123,11 @@ export class Renderer implements IPrimitivePaneRenderer {
       dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1;
       ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
       // Neo vào nến bắt đầu — ra khỏi khung (ngang hoặc dọc) thì nhãn ẩn, không trôi / kẹp vào mép.
-      if (y >= 0 && y <= H) addLabel(it.label, x1 + 2, y - 2);
+      if (y >= 0 && y <= H) {
+        const a = Math.max(0, x1), b = Math.min(W, x2);
+        if (it.labelAlign !== "center") addLabel(it.label, x1 + 2, y - 2);
+        else if (it.label && b > a) { const w = ctx.measureText(it.label.text).width + 4; addLabel(it.label, Math.max(0, Math.min(W - w, (a + b - w) / 2)), y - 6); }
+      }
     } else if (it.kind === "vline") {
       const x = o.x(it.t);
       if (x === null) return;
@@ -245,9 +267,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       addLabel(it.label, last[0] + 4, last[1]);
     } else if (it.kind === "ring" && (it.glow || it.bell || it.dashed || it.emphasis)) {
       // Smart Note Blueprint v2: vòng phát sáng / nét đứt / chuông cảnh báo (vòng thường đi nhánh cũ bên dưới, không đổi).
-      const x = o.x(it.t), y = o.y(it.price);
-      if (x === null || y === null) return;
-      const r = (Number.isFinite(it.r) ? it.r! : 5) * (it.emphasis ? 1.5 : 1);
+      const x = o.x(it.t), y0 = o.y(it.price);
+      if (x === null || y0 === null) return;
+      const y = y0 + (it.dy ?? 0), r = (Number.isFinite(it.r) ? it.r! : 5) * (it.emphasis ? 1.5 : 1);
       if (it.glow || it.emphasis) {
         const g = ctx.createRadialGradient(x, y, 0, x, y, it.emphasis ? 22 : 16);
         g.addColorStop(0, rgbaOf(it.color, 0.45)); g.addColorStop(1, rgbaOf(it.color, 0));
@@ -296,8 +318,9 @@ export class Renderer implements IPrimitivePaneRenderer {
         ctx.moveTo(ax - 4, t.cy + (up ? 2 : -2)); ctx.lineTo(ax + 4, t.cy + (up ? 2 : -2)); ctx.lineTo(ax, t.cy + (up ? -4 : 4)); ctx.closePath(); ctx.fill();
       }
     } else if (it.kind === "ring") {
-      const x = o.x(it.t), y = o.y(it.price);
-      if (x === null || y === null) return;
+      const x = o.x(it.t), y0 = o.y(it.price);
+      if (x === null || y0 === null) return;
+      const y = y0 + (it.dy ?? 0);
       dash([]); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1.5;
       ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, Number.isFinite(it.r) ? it.r! : 5), 0, Math.PI * 2); ctx.stroke();
       if (y >= 0 && y <= H) addLabel(it.label, x + (it.r ?? 5) + 3, y + 3);
@@ -305,7 +328,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       const x = o.x(it.t), y = o.y(it.price);
       if (x === null || y === null) return;
       const yy = y + (it.dy ?? 0);
-      if (yy >= 0 && yy <= H) addLabel(it.label, it.align === "end" ? x - 4 - (ctx.measureText(it.label.text).width + 4) : x - 4, yy);
+      if (yy >= 0 && yy <= H) addLabel(it.label, it.label.tag ? x : it.align === "center" ? x - (ctx.measureText(it.label.text).width + 4) / 2 : it.align === "end" ? x - 4 - (ctx.measureText(it.label.text).width + 4) : x - 4, yy);
     } else if (it.kind === "cloud") {
       // Tô từng đoạn giữa hai điểm liền kề (màu theo A ≥ B), rồi viền Senkou A / B. Chỉ đoạn trong khung nhìn.
       const P = it.points.map((p) => { const x = o.xAt(it.from, p.k); const ya = o.y(p.a), yb = o.y(p.b); return x === null || ya === null || yb === null ? null : { x, ya, yb, up: p.a >= p.b }; });

@@ -11,7 +11,7 @@ export interface BmConfig {
   stage2HoldRatio: number;
   /** Số nến của một tuần (Ngày 5, Tuần 1) — mọi ngưỡng "tuần" nhân với số này. */
   weekBars: number;
-  minWeeks: number; shortWeeks: number; nameMinWeeks: number; maxDepthPct: number;
+  minWeeks: number; /** Nền nông ngắn hơn số này chỉ gọi là "Pivot". */ nameMinWeeks: number; maxDepthPct: number;
   volAvg: number; hvRatio: number;
   atrLen: number; stopAtrK: number;
   targetPcts: readonly [number, number];
@@ -56,8 +56,8 @@ export interface BmBase {
   /** Nến đầu tiên mà nền đủ dài để được gọi là nền (trước đó người xem chưa thể biết). */
   knownIndex: number; knownDate: string;
   pivot: number; low: number; lowDate: string; depthPct: number; bars: number; weeks: number;
-  short: boolean; named: boolean; number: number | null;
-  /** "Nền 3 · 5 tuần · 32%", "Nền 1 (ngắn)", "Pivot (ngắn)", "Nền IPO …" — lớp vẽ dùng nguyên văn. */
+  /** short = nền NÔNG: không nến nào có đáy dưới TB trung hạn. */ short: boolean; named: boolean; number: number | null;
+  /** "Nền 3 · 5 tuần · 32%", "Nền 1 (nông)", "Pivot (nông)", "Nền IPO …" — lớp vẽ dùng nguyên văn. */
   label: string;
   volRatio: number | null; hv: boolean | null;
   provisional: boolean; suspect: boolean;
@@ -93,6 +93,8 @@ export interface BaseMapDoc {
   stop: { series: (number | null)[]; now: number | null; pct: number | null; hits: number };
   hl52: { hi: number; hiDate: string; hiPct: number; lo: number; loDate: string; loPct: number; full: boolean } | null;
   keyLevels: BmKeyLevel[];
+  /** Đường cổ đáy W đã vượt, từ đỉnh giữa tới phiên đóng cửa vượt. */
+  necks: { lo1Date: string; midDate: string; lo2Date: string; price: number; endIndex: number; endDate: string; provisional: boolean }[];
   metrics: { close: number | null; atrPct: number | null; midPct: number | null; atrMultiple: number | null };
   events: BmEvent[];
 }
