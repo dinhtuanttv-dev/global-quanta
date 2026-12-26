@@ -2624,16 +2624,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               {selected && !activeTool && !activeShape && <button type="button" className="underline" onClick={() => setSelectedId(null)}>Bỏ chọn</button>}
             </div>
           )}
-          {/* T-257: ghi chú khung 4 giờ nằm thành một dòng phía trên chart, không đè chú giải OHLC trên điện thoại. */}
-          <div className="ws-under-note">
-            {/* T-256: xin khung 4 giờ mà tải lỗi thì chart còn ở khung cũ -> phải nói bằng chữ (điện thoại không rê được vào dấu ⚠). */}
-            {pendingTf === "4H" && hours.error && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px] text-amber-300" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} role="alert" data-testid="hours-error">Chưa tải được khung 4 giờ, đang giữ khung cũ</span>
-            )}
-            {timeframe === "4H" && hours.note && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
-            )}
-          </div>
           <div
             ref={chartContainerRef}
             tabIndex={0}
@@ -2710,6 +2700,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <button type="button" className="ws-btn ws-btn-sm" aria-pressed={chartPrefs.scale === "log"} data-testid="scale-log" onClick={() => toggleScale("log")} title="Thang logarit — nên dùng khi xem nhiều năm">log</button>
           <button type="button" className="ws-btn ws-btn-sm" aria-pressed={chartPrefs.scale === "indexed"} data-testid="scale-indexed" onClick={() => toggleScale("indexed")} title="Chỉ số hoá về 100 tại nến đầu khung nhìn">100</button>
           <button type="button" className="ws-btn ws-btn-sm" aria-pressed={chartPrefs.inverted} data-testid="scale-invert" onClick={() => setChartPrefs({ inverted: !chartPrefs.inverted })} title="Đảo ngược thang giá">Đảo</button>
+        </div>
+        {/* T-257: ghi chú khung 4 giờ nằm thành một dòng dưới chart, không đè chú giải OHLC trên điện thoại. */}
+        <div className="ws-under-note">
+          {/* T-256: xin khung 4 giờ mà tải lỗi thì chart còn ở khung cũ -> phải nói bằng chữ (điện thoại không rê được vào dấu ⚠). */}
+          {pendingTf === "4H" && hours.error && (
+            <span className="px-2 py-0.5 rounded-lg text-[11px] text-amber-300" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} role="alert" data-testid="hours-error">Chưa tải được khung 4 giờ, đang giữ khung cũ</span>
+          )}
+          {timeframe === "4H" && hours.note && (
+            <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
+          )}
         </div>
         <p className="ws-attribution" data-testid="tv-attribution">
           Biểu đồ: <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a>
