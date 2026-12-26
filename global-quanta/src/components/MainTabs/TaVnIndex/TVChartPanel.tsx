@@ -46,7 +46,7 @@ const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI"
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
-import { loadCloud, loadLocal, mergeFrom, resolveOnLoad, saveLocal, syncDrawings, type SyncOutcome } from "../../../lib/ta-command-center/chartDrawingsStore";
+import { keepLocal, loadCloud, loadLocal, mergeFrom, resolveOnLoad, saveLocal, syncDrawings, type SyncOutcome } from "../../../lib/ta-command-center/chartDrawingsStore";
 import { userScope } from "../../../lib/ta-command-center/userScope";
 import AISignalLogPanel from "./AISignalLogPanel";
 import SetupLibraryLog from "./SetupLibraryLog";
@@ -654,7 +654,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   useEffect(() => () => { flushRef.current(true); loadedSymbolRef.current = null; }, []);
   // Đóng / tải lại trang trong lúc còn chờ: ghi máy ngay (lúc đang kéo hình thì chưa ghi từng bước kéo).
   useEffect(() => {
-    const keep = () => { const p = pendingSaveRef.current; if (p && p.scope === userScope()) saveLocal(p.symbol, { ...loadLocal(p.symbol), primitives: p.primitives, dirty: true }); };
+    const keep = () => { const p = pendingSaveRef.current; if (p && p.scope === userScope()) keepLocal(p.symbol, p.primitives); };
     window.addEventListener("pagehide", keep);
     return () => window.removeEventListener("pagehide", keep);
   }, []);
@@ -666,7 +666,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (json === persistedRef.current) return;
     persistedRef.current = json;
     if (waiting) clearTimeout(waiting.timer);
-    if (!dragRef.current && !v2Ref.current?.dragging) saveLocal(symbol, { ...loadLocal(symbol), primitives, dirty: true });
+    if (!dragRef.current && !v2Ref.current?.dragging) keepLocal(symbol, primitives);
     pendingSaveRef.current = { symbol, scope: userScope(), primitives, timer: setTimeout(() => flushRef.current(), SAVE_DEBOUNCE_MS) };
   }, [primitives]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -2562,13 +2562,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
             {/* T-148 (22/12/2026): bỏ chip "Nến cuối đang hình thành…" trên chart (gây rối) — nến cuối vẫn vẽ rỗng; mô tả cho trình đọc màn hình giữ nguyên. */}
-            {/* T-256: xin khung 4 giờ mà tải lỗi thì chart còn ở khung cũ -> phải nói bằng chữ (điện thoại không rê được vào dấu ⚠). */}
-            {pendingTf === "4H" && hours.error && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px] text-amber-300" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} role="alert" data-testid="hours-error">Chưa tải được khung 4 giờ, đang giữ khung cũ</span>
-            )}
-            {timeframe === "4H" && hours.note && (
-              <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
-            )}
             {analysisError && (
               <span role="alert" className="px-2 py-0.5 rounded-lg bg-red-950/80 border border-red-500/40 text-[10px] text-red-200 inline-flex items-center gap-1 pointer-events-auto" data-testid="analysis-error">
                 Phân tích {ticker} lỗi — chưa có SMC / VSA / Wyckoff cho dữ liệu này ({analysisError.slice(0, 80)})
@@ -2626,11 +2619,21 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                   && <button type="button" className="underline" data-testid="shape-finish" onClick={finishShape}>Xong (Enter)</button>}{" "}<button type="button" className="underline" onClick={() => { controllerRef.current?.drawing.cancelShapeDraft(); setActiveShape(null); }}>Huỷ (Esc)</button></>
                 : activeTool ? <>Đang vẽ {TOOLS.find((t) => t.id === activeTool)?.label} — {activeTool === "fibTimeZone" ? "bấm một điểm" : "kéo trên biểu đồ (chạm giữ rồi kéo trên điện thoại)"}</>
                 : countEditing && countPlacing != null ? <>Bấm lên biểu đồ để đặt điểm sóng</>
-                : selected ? <>{selected.locked ? "Đã khoá — mở khoá ở Đối tượng để sửa" : `Kéo điểm neo để sửa · kéo thân để dời${taDrawV2 ? " · phím mũi tên để nhích" : ""} · Delete để xoá${selected.toolType === "shape" && TEXT_KINDS.has(selected.kind) ? " · bấm đúp để sửa chữ" : ""}`}</> : null}
+                : selected ? <>{selected.locked ? "Đã khoá — mở khoá ở Đối tượng để sửa" : `Kéo điểm neo để sửa · kéo thân để dời${isMobile ? "" : `${taDrawV2 ? " · phím mũi tên để nhích" : ""} · Delete để xoá`}${selected.toolType === "shape" && TEXT_KINDS.has(selected.kind) ? " · bấm đúp để sửa chữ" : ""}`}</> : null}
               {activeTool && <button type="button" className="underline" onClick={() => { controllerRef.current?.drawing.cancelDraw(); setActiveTool(null); }}>Huỷ (Esc)</button>}
               {selected && !activeTool && !activeShape && <button type="button" className="underline" onClick={() => setSelectedId(null)}>Bỏ chọn</button>}
             </div>
           )}
+          {/* T-257: ghi chú khung 4 giờ nằm thành một dòng phía trên chart, không đè chú giải OHLC trên điện thoại. */}
+          <div className="ws-under-note">
+            {/* T-256: xin khung 4 giờ mà tải lỗi thì chart còn ở khung cũ -> phải nói bằng chữ (điện thoại không rê được vào dấu ⚠). */}
+            {pendingTf === "4H" && hours.error && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px] text-amber-300" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} role="alert" data-testid="hours-error">Chưa tải được khung 4 giờ, đang giữ khung cũ</span>
+            )}
+            {timeframe === "4H" && hours.note && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
+            )}
+          </div>
           <div
             ref={chartContainerRef}
             tabIndex={0}

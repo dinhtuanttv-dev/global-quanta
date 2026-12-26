@@ -9,6 +9,7 @@ import { chartTime } from "./time";
 import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBlock, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
 import { futureDates } from "./futureDates";
+import { viPrice } from "./viFormat";
 import { drawAim, drawKnob, drawTag2, litPasses, parseColor, softFill, softFillOf, type TagRect } from "../draw2/lit";
 
 export const toTime = chartTime;
@@ -528,6 +529,16 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     return ts.timeToCoordinate(toTime(this.resolveDate(date)));
   }
   y(price: number): number | null { return this.series?.priceToCoordinate(price) ?? null; }
+  /** T-257: thang % / chỉ số hoá thì chữ trên trục phải theo thang (gốc = đóng cửa nến đầu khung nhìn, như thư viện). null = thang giá. */
+  scaledPrice(price: number): string | null {
+    const mode = this.series?.priceScale?.().options().mode;
+    if (mode !== 2 && mode !== 3) return null;
+    const from = this.chart?.timeScale().getVisibleLogicalRange()?.from;
+    const base = (from == null ? null : (this.series?.dataByIndex(Math.max(0, Math.ceil(from)), 1) as { close?: number } | null))?.close;
+    if (!base) return null;
+    const v = mode === 2 ? (price / base - 1) * 100 : (price / base) * 100;
+    return mode === 2 ? `${v >= 0 ? "+" : "−"}${viPrice(Math.abs(v), 2)}%` : viPrice(v, 2);
+  }
   /**
    * x của nến neo `date` dịch thêm k nến (k lẻ được; k > 0 vượt nến cuối: vùng tương lai). SN5-C: trục thời gian của thư viện là
    * HỢP thời gian mọi series, nên chỉ số logic ≠ vị trí trong danh sách nến khi có mốc khác -> trong chuỗi nến nội suy giữa toạ độ
