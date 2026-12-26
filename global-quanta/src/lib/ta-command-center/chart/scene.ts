@@ -81,7 +81,7 @@ export type SceneShape =
   // side "out": chữ nằm bên trái điểm neo, hết chỗ thì vào trong, ngay trên đường (mức Fibonacci).
   | { kind: "tag"; t: string; price: number; text: string; color: string; dx?: number; dy?: number; align?: "start" | "center" | "end"; side?: "out"; bold?: boolean; plate?: boolean;
       /** Các dòng sau màu trắng, cùng một khối với dòng đầu. */ sub?: string; /** Nhường chỗ: đè lên nhãn đã vẽ thì ẩn. */ yields?: boolean; /** Chữ dài nhất của nhóm: cả nhóm chọn cùng một bên. */ widest?: string;
-      /** Ngày cuối của hình: đã ra ngoài mép trái thì ẩn chữ. */ until?: string; /** Mức giá không được che: quá gần thì chữ sang phía bên kia điểm neo. */ clear?: number }
+      /** Ngày cuối của hình: đã ra ngoài mép trái thì ẩn chữ. */ until?: string; /** Mức giá không được che: quá gần thì chữ sang phía bên kia điểm neo; phía kia (`behind`) cũng chật thì đẩy hẳn ra ngoài chữ của mức đó. */ clear?: number; behind?: number }
   // T-249: điểm kéo của hình đang chọn / dưới con trỏ. hot = đang rê đúng điểm này; ghost = hình chỉ đang được rê.
   | { kind: "knob"; t: string; price: number; f?: number; color: string; hot?: boolean; ghost?: boolean }
   // T-249: tâm ngắm khi vẽ bằng ngón tay (hai đường mảnh qua cả khung) và vòng báo đã bám vào giá.

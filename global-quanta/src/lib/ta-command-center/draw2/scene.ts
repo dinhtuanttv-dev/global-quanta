@@ -124,9 +124,9 @@ function draw(g: Geo, style: Pick<DrawnPrimitive, "style" | "params"> & { create
     case "measure": {
       if (!b) break;
       const d = b.price - a.price, up = d >= 0, n = Math.abs(barPosition(c.bars, b.date) - barPosition(c.bars, a.date)), top = Math.max(a.price, b.price), bottom = Math.min(a.price, b.price);
-      const days = Math.round(Math.abs(Date.parse(b.date) - Date.parse(a.date)) / 86_400_000), mid = dateAtPosition(c.bars, Math.round((Math.max(0, barPosition(c.bars, a.date)) + Math.max(0, barPosition(c.bars, b.date))) / 2)) ?? b.date;
+      const days = Math.round(Math.abs(Date.parse(b.date) - Date.parse(a.date)) / 86_400_000), m = (Math.max(0, barPosition(c.bars, a.date)) + Math.max(0, barPosition(c.bars, b.date))) / 2, mid = dateAtPosition(c.bars, Math.floor(m)) ?? b.date, half = m % 1 ? { f: 0.5 } : {};
       out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top, bottom, fill: rgba(color, L.fill * 1.2), stroke: rgba(color, 0.75), width: 1, dash }));
-      out.push(lit({ kind: "segment", a: { t: mid, price: a.price }, b: { t: mid, price: b.price }, color, width: 1.2, arrow: true }));
+      out.push(lit({ kind: "segment", a: { t: mid, price: a.price, ...half }, b: { t: mid, price: b.price, ...half }, color, width: 1.2, arrow: true }));
       out.push(lit({ kind: "segment", a: { t: a.date, price: (top + bottom) / 2 }, b: { t: b.date, price: (top + bottom) / 2 }, color, width: 1.2, arrow: true }));
       out.push({ kind: "tag", t: mid, price: b.price, align: "center", dy: (up ? -18 : 18) * V, bold: true, color: up ? UP : DOWN, text: `${up ? "▲" : "▼"} ${signed(d, c.digits)} (${pct(a.price ? (d / a.price) * 100 : 0)})`,
         sub: `${n} nến${Number.isFinite(days) && days > 0 ? `, ${days} ngày` : ""}` });
@@ -152,7 +152,7 @@ function draw(g: Geo, style: Pick<DrawnPrimitive, "style" | "params"> & { create
           info.result ? `${info.result.hit === "target" ? "chạm mục tiêu" : "chạm dừng"} ${viDay(info.result.date).slice(0, 5)}: ${info.result.r >= 0 ? "+" : "−"}${one(Math.abs(info.result.r))}R${c.market!.index ? "" : " trước phí"}` : ""].filter(Boolean).join(" · ");
       }
       out.push({ kind: "tag", t: a.date, price: s.price, dy: (isLong ? 13 : -13) * V, color: DOWN, text: `${isLong ? "▼" : "▲"} Dừng ${viPrice(s.price, c.digits)} (${tag(s.price)})`, ...(note ? { sub: note[0].toUpperCase() + note.slice(1) } : {}) }); // một khối: sát mép dưới cũng không đè lên giá dừng
-      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: (isLong ? -12 : 12) * V, bold: true, clear: b.price, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}${info?.netRr != null ? `, sau phí ${one(info.netRr)}` : ""}` });
+      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: (isLong ? -12 : 12) * V, bold: true, clear: b.price, behind: s.price, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}${info?.netRr != null ? `, sau phí ${one(info.netRr)}` : ""}` });
       break;
     }
   }

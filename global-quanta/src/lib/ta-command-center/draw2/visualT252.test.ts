@@ -68,6 +68,16 @@ describe("chữ không đè nhau", () => {
   it("ghi chú dài hơn khung điện thoại thì xuống dòng ở dấu chấm giữa", () => {
     expect(wrapTag("Bán được từ chiều 05/03 · thủng mức dừng · chạm mục tiêu", 260, (t) => t.length * 7)).toEqual(["Bán được từ chiều 05/03", "thủng mức dừng · chạm mục tiêu"]);
   });
+  it("vị thế rất thấp: chữ giá vào không đè lên chữ mục tiêu và chữ dừng", () => {
+    const ys: Record<string, number> = {}, own: Record<string, unknown> = { measureText: (t: string) => ({ width: t.length * 6 }), fillText: (t: string, _x: number, y: number) => { ys[t.replace(/[▲▼] /, "").split(" ")[0]] = y; } }, ctx = new Proxy(own, { get: (o, k: string) => (k in o ? o[k] : () => {}), set: () => true });
+    const draw = (px: number) => {
+      const o = new OverlayPrimitive(); Object.assign(o, { x: () => 50, y: (p: number) => 100 - (p - 100) * px });
+      o.setScene({ items: tags(scene({ toolType: "shape", kind: "long", points: [{ date: days[1], price: 100 }, { date: days[20], price: 102 }, { date: days[20], price: 99 }] } as never).items) });
+      new Renderer(o).draw({ useMediaCoordinateSpace: (f: (s: object) => void) => f({ context: ctx, mediaSize: { width: 600, height: 300 } }) } as never);
+      return [ys["Mục"], ys["Mua"], ys["Dừng"]].sort((a, b) => a - b);
+    };
+    for (const px of [2, 5, 8, 12, 20, 40]) { const [a, b, c] = draw(px); expect(Math.min(b - a, c - b)).toBeGreaterThanOrEqual(18); }
+  });
   it("nét vẽ trước, chữ sau, điểm kéo trên cùng", () => {
     const line = (id: string, i: number) => ({ id, createdAt: i, toolType: "shape", kind: "measure", points: [{ date: days[i], price: 100 }, { date: days[i + 9], price: 110 }] }) as DrawnPrimitive;
     const kinds = buildDrawScene({ bars, digits: 2, selectedId: "a", primitives: [line("a", 1), line("b", 4)] }).items.map((x) => (x.kind === "knob" ? 2 : x.kind === "tag" ? 1 : 0));

@@ -106,8 +106,9 @@ export class Renderer implements IPrimitivePaneRenderer {
     const dash = (d?: number[]) => ctx.setLineDash(d ?? []);
     if (it.kind === "tag") {
       if (it.until && (o.x(it.until) ?? 0) < 0) return; // cả hình đã ra ngoài mép trái
-      const y = o.y(it.price), near = it.clear === undefined || y === null ? null : o.y(it.clear);
-      drawTag2(ctx, near !== null && Math.abs(near - y!) < 32 ? { ...it, dy: -(it.dy ?? 0) } : it, o.x(it.t), y, W, H, this.taken); ctx.font = FONT;
+      const y = o.y(it.price), gap = (p?: number) => { const q = p === undefined ? null : o.y(p); return q === null || y === null ? Infinity : Math.abs(q - y); };
+      const near = gap(it.clear), dy = it.dy ?? 0, side = dy < 0 ? -1 : 1;
+      drawTag2(ctx, near >= 32 ? it : { ...it, dy: gap(it.behind) >= 24 ? -dy : side * (near + 34) }, o.x(it.t), y, W, H, this.taken); ctx.font = FONT;
     }
     else if (it.kind === "knob" || it.kind === "aim") {
       const [x, y] = o.pt(it) ?? [null, null];
