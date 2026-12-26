@@ -133,8 +133,10 @@ describe("chọn, kéo điểm, dời hình", () => {
     make("hline", [100, 200]);
     expect(eng.nudge("ArrowUp")).toBe(true);
     expect(anchors(only())).toEqual([[10, 100.5]]);
+    expect(eng.nudge("ArrowRight", true)).toBe(false); // T-251: dời ngang một đường ngang không thấy gì -> để phím cho chart
+    dm.clearAll(); make("ray", [100, 200], [300, 200]);
     eng.nudge("ArrowRight", true);
-    expect(anchors(only())).toEqual([[20, 100.5]]);
+    expect(anchors(only())[0]).toEqual([20, 100]);
     sel = null; expect(eng.nudge("ArrowUp")).toBe(false);
   });
   it("vùng giữa các mức Fibonacci không bắt chuột, đúng vào mức thì có", () => {

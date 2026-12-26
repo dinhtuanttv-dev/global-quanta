@@ -98,13 +98,13 @@ describe("cờ taDrawV2 bật", () => {
   it("ngón tay: kéo chỉ đưa tâm ngắm, chạm mới đặt điểm; chart khoá kéo khi cầm công cụ và mở lại khi xong", async () => {
     await mount(true);
     await open("lines"); await pick('[data-shape="hline"]');
-    expect(spy.lock).toHaveBeenLastCalledWith(true);
+    expect(spy.lock).toHaveBeenLastCalledWith(true, true);
     await send("pointerdown", 100, 100, "touch"); await send("pointermove", 100, 60, "touch"); await send("pointerup", 100, 60, "touch");
     expect(await saved()).toEqual([]);
     expect(drawn().some((x) => x.kind === "aim" && x.cross)).toBe(true);
     await tap(200, 200, "touch");
     expect(await saved()).toMatchObject([{ kind: "hline", points: [{ date: dates[100], price: 140 }] }]);
-    expect(spy.lock).toHaveBeenLastCalledWith(false);
+    expect(spy.lock.mock.lastCall![0]).toBe(false);
   });
 });
 

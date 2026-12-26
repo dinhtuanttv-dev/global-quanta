@@ -191,23 +191,33 @@ export class DrawingManager {
     this.emitHistory();
     return true;
   }
+  private edit: { past: DrawnPrimitive[][]; future: DrawnPrimitive[][]; list: DrawnPrimitive[]; after: DrawnPrimitive[][] } | null = null;
   /** Bắt đầu một thao tác kéo (sửa điểm neo / dời hình): ghi lịch sử MỘT lần, các cập nhật trong lúc kéo không ghi thêm. */
-  beginEdit(): void { this.record(); }
-  /** T-249: bỏ thao tác kéo đang dở (Esc, chụm hai ngón): về trạng thái lúc beginEdit, không để lại bước hoàn tác thừa. */
-  cancelEdit(): void {
-    const prev = this.past[this.past.length - 1];
-    if (!prev) return;
-    this.past = this.past.slice(0, -1);
-    this.primitives = prev;
+  beginEdit(): void {
+    const before = { past: this.past, future: this.future, list: this.primitives };
+    this.record();
+    this.edit = { ...before, after: this.past };
+  }
+  /**
+   * T-249: bỏ thao tác kéo đang dở (Esc, chụm hai ngón): hình và cả hai chiều lịch sử (hoàn tác, làm lại) về đúng lúc beginEdit.
+   * false = lịch sử đã đổi từ nơi khác trong lúc kéo -> không đụng vào.
+   */
+  cancelEdit(): boolean {
+    const e = this.edit;
+    this.edit = null;
+    if (!e || e.after !== this.past) return false;
+    this.past = e.past; this.future = e.future; this.primitives = e.list;
     this.emitter.emit("primitives:replaced", this.primitives);
     this.emitHistory();
+    return true;
   }
-  /** T-250: đổi hẳn một hình sang hình khác (Bút nắn nét) bằng một bước hoàn tác: hoàn tác trả lại hình cũ. */
+  /** T-250: đổi hẳn một hình sang hình khác (Bút nắn nét) bằng một bước hoàn tác: hoàn tác trả lại hình cũ. Hình mới được đối chiếu hợp lưu như hình vừa vẽ. */
   replacePrimitive(id: string, next: DrawnPrimitive): boolean {
     if (!this.primitives.some((p) => p.id === id)) return false;
     this.record();
     this.primitives = this.primitives.map((p) => (p.id === id ? { ...next, id } : p));
     this.emitter.emit("primitives:replaced", this.primitives);
+    this.emitter.emit("primitive:created", { ...next, id });
     return true;
   }
   /** Sửa hình: điểm neo (Fibonacci tự tính lại các mức) hoặc thuộc tính tên / ẩn / khoá. Hình bị khoá chỉ đổi được tên / ẩn / khoá. */

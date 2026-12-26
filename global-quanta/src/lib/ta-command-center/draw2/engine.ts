@@ -24,7 +24,7 @@ const LEGACY_NAME: Partial<Record<V2Tool, string>> = { trendline: "Đường xu 
 export const toolName = (t: DrawTool): string => (t === "smart" ? "Bút nắn nét" : isStroke(t) ? SHAPE_SPEC[t].name : undefined) ?? LEGACY_NAME[t as V2Tool] ?? SHAPE_SPEC[t as ShapeKind].name;
 export const clicksOf = (t: DrawTool): number => (isStroke(t) ? 1 : t in LEGACY_NAME ? 2 : SHAPE_SPEC[t as ShapeKind].clicks);
 
-export interface PointerIn { id: number; type: string; x: number; y: number; shift?: boolean; ctrl?: boolean; button?: number }
+export interface PointerIn { id: number; type: string; x: number; y: number; shift?: boolean; ctrl?: boolean; button?: number; /** Ngón đầu tiên trên màn hình. */ primary?: boolean }
 export interface Host extends Mapper {
   bars: () => readonly SnapBar[];
   /** Ngày của nến thật + nến tương lai (dời hình qua nến cuối). */
@@ -33,15 +33,19 @@ export interface Host extends Mapper {
   primitives: () => readonly DrawnPrimitive[];
   selectedId: () => string | null;
   snapMode: () => SnapMode;
-  commit: (tool: V2Tool, points: DomainPoint[]) => void;
+  /** false = không tạo được hình (VD hai điểm cùng một nến): công cụ vẫn bật, giữ các điểm trước. */
+  commit: (tool: V2Tool, points: DomainPoint[]) => boolean | void;
   /** Nét kéo tay xong: toạ độ px (để nhận dạng) và điểm miền có phần lẻ của nến. */
   commitStroke?: (tool: StrokeTool, px: Px[], points: DomainPoint[]) => void;
   toFine?: (x: number, y: number) => DomainPoint | null;
   select: (id: string | null) => void;
   /** Ghi một bước hoàn tác trước khi sửa. */
   beginEdit: () => void;
-  /** Bỏ thao tác sửa đang dở: hình về như lúc `beginEdit`, không để lại bước hoàn tác thừa. */
-  cancelEdit: () => void;
+  /** Bỏ thao tác sửa đang dở: hình về như lúc `beginEdit`, không để lại bước hoàn tác thừa. false = danh sách đã đổi từ nơi khác, không trả về được. */
+  cancelEdit: () => boolean | void;
+  /** Bước giá nhỏ nhất khi nhích hình này bằng phím (vị thế: bước giá của sàn). */
+  step?: (p: DrawnPrimitive) => number;
+  now?: () => number;
   patch: (id: string, patch: PrimitivePatch) => void;
   /** true = khoá kéo / phóng của thư viện chart (đang kéo hình); false = trả về trạng thái thường (công cụ đang bật thì chủ giữ khoá). */
   lock: (on: boolean) => void;
@@ -56,7 +60,7 @@ type Gesture =
   | { mode: "stroke"; id: number; from: Px; px: Px[]; moved: boolean }                       // cọ vẽ, bút nắn nét
   | { mode: "place"; id: number; from: Px; added: boolean; moved: boolean }               // chuột / bút: đặt điểm
   | { mode: "aim"; id: number; from: Px; aim0: Px; moved: boolean }                        // ngón tay: kéo tâm ngắm
-  | { mode: "handle"; id: number; from: Px; prim: DrawnPrimitive; index: number; moved: boolean }
+  | { mode: "handle"; id: number; from: Px; prim: DrawnPrimitive; index: number; off: Px; moved: boolean } // off: từ chỗ bấm tới tâm điểm kéo
   | { mode: "body"; id: number; from: Px; prim: DrawnPrimitive; start: DomainPoint; moved: boolean }
   | { mode: "tap"; id: number; from: Px; hit: string | null; moved: boolean };             // ngón tay ngoài hình đang chọn: chờ xem là chạm hay kéo chart
 
@@ -78,18 +82,36 @@ export class DrawEngine {
   private g: Gesture | null = null;
   private down = new Set<number>();
   private multi = false;
+  /** Lần nhích bằng phím gần nhất: giữ phím = MỘT bước hoàn tác. */
+  private nudged: { id: string; list: readonly DrawnPrimitive[]; at: number } | null = null;
   constructor(private host: Host) {}
+  /** Đang giữ chuột / ngón tay cho một thao tác của bộ vẽ (không tính cú chạm chưa rõ là chọn hay kéo chart). */
+  get busy(): boolean { return this.g !== null && this.g.mode !== "tap"; }
   get mapper(): Mapper { return this.host; }
 
   pick(tool: DrawTool | null): void {
+    this.drop();
+    this.down.clear(); this.multi = false;
     this.tool = tool; this.points = []; this.stroke = []; this.hover = null; this.hoverSnapped = false; this.aim = null; this.aimed = false; this.overId = null; this.overHandle = -1;
+    this.host.changed();
+  }
+  /** Bỏ cử chỉ đang giữ; hình đang kéo về chỗ cũ. */
+  private drop(): void {
+    if (this.g && (this.g.mode === "handle" || this.g.mode === "body")) this.revert();
+    this.g = null; this.stroke = [];
+  }
+  /** Đổi mã / khung giữa chừng: bỏ cử chỉ và điểm đang đặt dở (toạ độ của chuỗi nến cũ), công cụ vẫn bật. */
+  abort(): void {
+    if (!this.g && !this.points.length && !this.aim && !this.hover) return;
+    this.drop();
+    this.points = []; this.hover = null; this.hoverSnapped = false; this.aim = null; this.aimed = false; this.overId = null; this.overHandle = -1;
     this.host.changed();
   }
   /** Esc: bỏ hình đang vẽ dở trước, rồi mới bỏ công cụ, rồi bỏ chọn. true = đã xử lý. */
   escape(): boolean {
     if (this.g && (this.g.mode === "handle" || this.g.mode === "body")) { this.revert(); return true; }
     if (this.stroke.length) { this.stroke = []; this.g = null; this.host.changed(); return true; }
-    if (this.points.length) { this.points = []; this.aimed = false; this.host.changed(); return true; }
+    if (this.points.length) { this.points = []; this.aimed = false; this.g = null; this.host.changed(); return true; }
     if (this.tool) { this.pick(null); return true; }
     if (this.host.selectedId()) { this.host.select(null); return true; }
     return false;
@@ -118,15 +140,21 @@ export class DrawEngine {
     if (this.points.length >= clicksOf(this.tool!)) {
       const tool = this.tool as V2Tool, pts = this.points;
       this.points = []; this.hover = null; this.tool = null; this.aim = null;
-      this.host.commit(tool, tool in LEGACY_NAME ? pts : completeShapePoints(tool as ShapeKind, pts));
+      if (this.host.commit(tool, tool in LEGACY_NAME ? pts : completeShapePoints(tool as ShapeKind, pts)) === false) { this.tool = tool; this.points = pts.slice(0, -1); }
     }
     return true;
   }
 
-  private hitHandle(p: DrawnPrimitive | undefined, at: Px, tol: number): number {
+  private hitHandle(p: DrawnPrimitive | undefined, at: Px, k: "mouse" | "touch"): number {
     if (!p || p.hidden || p.locked) return -1;
-    let best = -1, d = tol;
-    handlesOf(p, this.host.bars()).forEach((h, i) => { const q = this.host.toPx(h.at); if (q && gap(q, at) <= d) { d = gap(q, at); best = i; } });
+    const Q = handlesOf(p, this.host.bars()).map((h) => this.host.toPx(h.at)), seen = Q.filter((q): q is Px => !!q);
+    let best = -1, d = HANDLE[k];
+    if (k === "touch" && seen.length > 1) {
+      // Hình nhỏ: vùng chạm của điểm kéo không được phủ hết hình, nếu không thì chỉ kéo được điểm chứ không dời được cả hình.
+      const xs = seen.map((q) => q.x), ys = seen.map((q) => q.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+      d = Math.min(d, Math.max(8, (seen.length === 8 ? Math.min(w, h) : Math.hypot(w, h)) / 3));
+    }
+    Q.forEach((q, i) => { if (q && gap(q, at) <= d) { d = gap(q, at); best = i; } });
     return best;
   }
   /** Hình dưới con trỏ. Fibonacci chỉ bắt vào đường (như TradingView), để vùng giữa các mức vẫn kéo được chart. */
@@ -151,6 +179,8 @@ export class DrawEngine {
     if ((e.button ?? 0) > 0) return false;
     const at = { x: e.x, y: e.y }, k = this.t(e), size = this.host.size();
     if (e.type === "touch") {
+      // Ngón đầu tiên mà vẫn còn "ngón cũ": lần trước mất sự kiện nhấc tay -> xoá, nếu không công cụ tưởng đang chụm mãi.
+      if (e.primary && this.down.size) { this.drop(); this.down.clear(); this.multi = false; }
       this.down.add(e.id);
       if (this.down.size > 1) { // ngón thứ hai: đang chụm -> trả mọi thứ về như trước khi chạm
         this.multi = true;
@@ -182,19 +212,24 @@ export class DrawEngine {
       return true;
     }
     const sel = this.host.primitives().find((p) => p.id === this.host.selectedId());
-    let prim = sel, index = this.hitHandle(sel, at, HANDLE[k]);
+    let prim = sel, index = this.hitHandle(sel, at, k);
     if (index < 0) {
       const id = this.hit(at, TOL[k]);
       if (k === "touch" && (!id || id !== sel?.id)) { this.g = { mode: "tap", id: e.id, from: at, hit: id, moved: false }; return false; }
       if (!id) { if (sel) this.host.select(null); return false; }
       prim = this.host.primitives().find((p) => p.id === id);
-      if (id !== sel?.id) { this.host.select(id); index = this.hitHandle(prim, at, HANDLE[k]); }
+      if (id !== sel?.id) { this.host.select(id); index = this.hitHandle(prim, at, k); }
     }
     if (!prim || prim.locked) return false;
     const start = this.host.toDomain(at.x, at.y);
     if (!start) return false;
     this.host.lock(true);
-    this.g = index >= 0 ? { mode: "handle", id: e.id, from: at, prim, index, moved: false } : { mode: "body", id: e.id, from: at, prim, start, moved: false };
+    // Đường ngang / dọc: kéo ở đâu cũng là kéo chính đường đó (bám giá được), không phải dời cả hình.
+    const kind = kindOf(prim), axis = kind === "hline" ? "y" : kind === "vline" ? "x" : null;
+    if (axis) index = 0;
+    const c = index >= 0 ? this.host.toPx(handlesOf(prim, this.host.bars())[index].at) : null;
+    const off = { x: c && axis !== "y" ? c.x - at.x : 0, y: c && axis !== "x" ? c.y - at.y : 0 };
+    this.g = index >= 0 ? { mode: "handle", id: e.id, from: at, prim, index, off, moved: false } : { mode: "body", id: e.id, from: at, prim, start, moved: false };
     return true;
   }
 
@@ -232,8 +267,8 @@ export class DrawEngine {
         return true;
       }
       const hs = handlesOf(g.prim, this.host.bars()), h = hs[g.index], kind = kindOf(g.prim);
-      const anchor = hs.length === 2 ? hs[1 - g.index].at : hs.length === 8 && g.index % 2 === 0 ? hs[(g.index + 4) % 8].at : null;
-      const r = this.at(e, this.clampPx(at), anchor, kind);
+      const anchor = hs.length === 2 || (kind === "channel" && g.index < 4) ? hs[g.index ^ 1].at : hs.length === 8 && g.index % 2 === 0 ? hs[(g.index + 4) % 8].at : null;
+      const r = this.at(e, this.clampPx({ x: at.x + g.off.x, y: at.y + g.off.y }), anchor, kind);
       if (!h || !r) return true;
       this.hover = r.snapped ? r.point : null; this.hoverSnapped = r.snapped;
       this.host.patch(g.prim.id, h.set(r.point));
@@ -245,9 +280,9 @@ export class DrawEngine {
     // Rê chuột: sáng điểm kéo của hình bên dưới.
     const s = this.host.size(), inside = at.x >= 0 && at.y >= 0 && at.x <= s.width && at.y <= s.height;
     const sel = this.host.primitives().find((p) => p.id === this.host.selectedId());
-    let id: string | null = null, hi = inside ? this.hitHandle(sel, at, HANDLE.mouse) : -1;
+    let id: string | null = null, hi = inside ? this.hitHandle(sel, at, "mouse") : -1;
     if (hi >= 0) id = sel!.id;
-    else if (inside) { id = this.hit(at, TOL.mouse); hi = id ? this.hitHandle(this.host.primitives().find((p) => p.id === id), at, HANDLE.mouse) : -1; }
+    else if (inside) { id = this.hit(at, TOL.mouse); hi = id ? this.hitHandle(this.host.primitives().find((p) => p.id === id), at, "mouse") : -1; }
     if (id !== this.overId || hi !== this.overHandle) { this.overId = id; this.overHandle = hi; this.host.changed(); }
     return false;
   }
@@ -309,22 +344,35 @@ export class DrawEngine {
     this.host.changed();
   }
   private revert(): void {
-    if (this.dragging) this.host.cancelEdit();
+    const g = this.g;
+    // Danh sách đã đổi giữa chừng (vừa gộp hình của thiết bị khác): chỉ trả riêng hình đang kéo về chỗ cũ.
+    if (this.dragging && this.host.cancelEdit() === false && g && (g.mode === "handle" || g.mode === "body")) this.host.patch(g.prim.id, shiftPrimitive(g.prim, 0, 0, this.host.dates()));
     this.host.lock(false);
     this.g = null; this.dragging = false; this.hover = null; this.hoverSnapped = false;
     this.host.changed();
   }
 
-  /** Phím mũi tên khi có hình đang chọn: một nến ngang hoặc một px dọc (Shift: 10). true = đã xử lý. */
+  /** Phím mũi tên khi có hình đang chọn: một nến ngang hoặc một px dọc (Shift: 10). Giữ phím là một bước hoàn tác. true = đã xử lý. */
   nudge(key: string, big = false): boolean {
     const p = this.host.primitives().find((x) => x.id === this.host.selectedId());
     const dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[key];
-    if (!p || p.locked || !dir || this.tool) return false;
+    if (!dir) return false;
+    if (this.dragging) return true; // đang kéo bằng chuột: phím không chen vào
+    if (!p || p.locked || p.hidden || this.tool) return false;
+    // Dời ngang một đường ngang (hay dọc một đường dọc) không thấy gì: để phím cho chart.
+    if (dir[kindOf(p) === "hline" ? 0 : 1] && (kindOf(p) === "hline" || kindOf(p) === "vline")) return false;
     const n = big ? 10 : 1, s = this.host.size(), y = s.height / 2;
     const a = this.host.toDomain(s.width / 2, y), b = this.host.toDomain(s.width / 2, y + dir[1] * n);
     if (!a || !b) return false;
-    this.host.beginEdit();
-    this.host.patch(p.id, shiftPrimitive(p, dir[0] * n, b.price - a.price, this.host.dates()));
+    let dp = dir[1] ? b.price - a.price : 0;
+    const step = (this.host.step?.(p) ?? 0) * n;
+    if (dp && Math.abs(dp) < step) dp = Math.sign(dp) * step;
+    const patch = shiftPrimitive(p, dir[0] * n, dp, this.host.dates());
+    if (Object.entries(patch).every(([k, v]) => JSON.stringify((p as unknown as Record<string, unknown>)[k]) === JSON.stringify(v))) return true; // chạm mép dữ liệu
+    const now = (this.host.now ?? Date.now)(), last = this.nudged;
+    if (!last || last.id !== p.id || last.list !== this.host.primitives() || now - last.at > 1000) this.host.beginEdit();
+    this.host.patch(p.id, patch);
+    this.nudged = { id: p.id, list: this.host.primitives(), at: now };
     return true;
   }
   get cursor(): string {

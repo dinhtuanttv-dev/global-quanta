@@ -18,6 +18,8 @@ export interface DrawV2Input {
   bars: readonly SnapBar[]; digits: 0 | 2; primitives: readonly DrawnPrimitive[]; selectedId: string | null; select: (id: string | null) => void;
   /** Luật thị trường của mã đang xem (đổi mã / khung thì đổi tham chiếu). */
   market: MarketRule; notify: (text: string) => void;
+  /** Mã + khung đang xem: đổi giữa chừng thì bỏ cử chỉ và điểm đang đặt dở. */
+  scope: string;
   /** Đang bật một công cụ còn vẽ bằng đường cũ. */
   legacyActive: boolean;
   fibExtension: boolean; shapeDraft: { kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null; elliottDraft: readonly DomainPoint[];
@@ -45,11 +47,12 @@ export function useDrawV2(inp: DrawV2Input) {
     primitives: () => cur.current.drawing()?.getPrimitives() ?? [], selectedId: () => sel.current, snapMode: () => cur.current.snap,
     commit: (tool, pts) => {
       const d = cur.current.drawing();
-      if (!d) return;
+      if (!d) return false;
       let made: DrawnPrimitive | null;
       if (tool === "trendline" || tool === "rectangle" || tool === "fibonacci") { d.startDraw(tool, pts[0]); made = d.finishDraw(pts[1]); }
       else made = d.createShape(tool, tool === "long" || tool === "short" ? roundToTick(pts, cur.current.market.tick) : pts);
       if (made) { sel.current = made.id; cur.current.select(made.id); }
+      return !!made;
     },
     commitStroke: (tool, px, pts) => {
       const d = cur.current.drawing(), host = engineRef.current;
@@ -68,12 +71,14 @@ export function useDrawV2(inp: DrawV2Input) {
     },
     select: (id) => { sel.current = id; cur.current.select(id); },
     beginEdit: () => cur.current.drawing()?.beginEdit(), cancelEdit: () => cur.current.drawing()?.cancelEdit(),
+    // Vị thế: nhích ít nhất một bước giá (lấy bước lớn nhất của ba mức), nếu không số bị làm tròn về chỗ cũ.
+    step: (p) => { const t = cur.current.market.tick; return t && p.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? Math.max(...p.points.map((x) => t(x.price))) : 0; },
     patch: (id, patch) => {
       const d = cur.current.drawing(), p = patch.points ? d?.getPrimitives().find((x) => x.id === id) : undefined;
       const round = p?.toolType === "shape" && (p.kind === "long" || p.kind === "short");
       d?.updatePrimitive(id, round ? { ...patch, points: roundToTick(patch.points!, cur.current.market.tick) } : patch, { record: false });
     },
-    lock: (v) => cur.current.tv?.setInteractionLocked(v || !!engineRef.current?.tool),
+    lock: (v) => cur.current.tv?.setInteractionLocked(v || !!engineRef.current?.tool, !v),
     changed: () => {
       paint();
       // Rê chuột / kéo tâm ngắm chỉ vẽ lại lớp hình; cả khung chart (React) chỉ dựng lại khi đổi công cụ hoặc thêm điểm.
@@ -98,11 +103,12 @@ export function useDrawV2(inp: DrawV2Input) {
     if (on) paint();
     else if (drew.current) { drew.current = false; tv?.setDrawScene(null); }
   }, [on, tv, primitives, bars, digits, selectedId, fibExtension, shapeDraft, elliottDraft, inp.legacyActive, inp.market]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => engine.abort(), [inp.scope, on, engine]);
   const tool = on ? engine.tool : null;
 
   const read = (e: PE): PointerIn | null => {
     const r = inp.el()?.getBoundingClientRect();
-    return r ? { id: e.pointerId, type: e.pointerType, x: e.clientX - r.left, y: e.clientY - r.top, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, button: e.button } : null;
+    return r ? { id: e.pointerId, type: e.pointerType, x: e.clientX - r.left, y: e.clientY - r.top, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, button: e.button, primary: e.isPrimary } : null;
   };
   const run = (fn: "pointerDown" | "pointerMove" | "pointerUp") => (e: PE): boolean => {
     const p = on ? read(e) : null;
@@ -111,12 +117,14 @@ export function useDrawV2(inp: DrawV2Input) {
   return {
     tool, snap, engine,
     pick: (t: DrawTool | null) => { sel.current = null; inp.select(null); engine.pick(t !== null && engine.tool === t ? null : t); },
-    clear: () => { if (engine.tool) engine.pick(null); },
+    clear: () => { if (engine.tool || engine.overId) engine.pick(null); },
     cycleSnap: () => { const n = nextSnap[snap]; setSnap(n); try { window.localStorage.setItem(SNAP_KEY, n); } catch { /* riêng tư */ } return n; },
     down: (e: PE): boolean => {
       if (!run("pointerDown")(e)) return false;
       e.preventDefault(); e.stopPropagation();
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* không bắt được con trỏ */ }
+      // Chặn pointerdown thì trình duyệt không tự đưa tiêu điểm vào chart -> phím mũi tên, Delete rơi vào nút vừa bấm trước đó.
+      if (e.pointerType !== "touch" && document.activeElement !== e.currentTarget) e.currentTarget.focus?.({ preventScroll: true });
       return true;
     },
     move: (e: PE) => (inp.legacyActive ? false : run("pointerMove")(e)), up: run("pointerUp"),

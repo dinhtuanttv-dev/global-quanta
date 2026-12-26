@@ -968,7 +968,12 @@ export class TVChartManager {
   resize(width: number, height: number): void { this.chart.resize(width, height); }
 
   /** Tạm khoá kéo/zoom của biểu đồ khi đang vẽ (chuột hoặc cảm ứng). */
-  setInteractionLocked(locked: boolean): void {
+  setInteractionLocked(locked: boolean, keepZoom = false): void {
+    // T-251: bộ vẽ mới nhận hết thao tác kéo nên chỉ cần tắt kéo; con lăn và chụm hai ngón vẫn chạy như khi không vẽ.
+    if (locked && keepZoom) {
+      this.chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false }, handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } });
+      return;
+    }
     this.chart.applyOptions({ handleScroll: !locked, handleScale: !locked });
   }
 

@@ -593,7 +593,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       toasts.push(`Hình vẽ ${symbol} vừa được lưu ở thiết bị khác — đã gộp, giữ hình của cả hai.`);
     });
   };
-  const flushDrawings = () => {
+  /** `leaving` = đổi mã / rời tab: đang kéo dở một hình thì hình về chỗ cũ trước, rồi lưu đúng danh sách đang có. */
+  const flushDrawings = (leaving = false) => {
+    if (leaving) {
+      v2Ref.current?.abort();
+      const from = loadedSymbolRef.current, now = controllerRef.current?.drawing.getPrimitives();
+      if (from && now && JSON.stringify(now) !== persistedRef.current) {
+        if (pendingSaveRef.current) clearTimeout(pendingSaveRef.current.timer);
+        pendingSaveRef.current = { symbol: from, primitives: now, timer: setTimeout(() => {}, 0) };
+      }
+    }
     const p = pendingSaveRef.current;
     if (!p) return;
     clearTimeout(p.timer);
@@ -604,7 +613,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   flushRef.current = flushDrawings;
 
   useEffect(() => {
-    flushRef.current();
+    flushRef.current(true);
     const controller = controllerRef.current;
     if (!controller || !bars.length) return;
     let cancelled = false;
@@ -630,7 +639,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     });
     return () => { cancelled = true; };
   }, [ticker, bars.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => flushRef.current(), []);
+  useEffect(() => () => flushRef.current(true), []);
 
   useEffect(() => {
     if (loadedSymbolRef.current !== ticker) return;
@@ -1276,7 +1285,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const venue = normalizeVenue(paLayer.venue ?? liveQuote?.exchange), isIndexNow = TA_INDICES.some((x) => x.symbol === ticker);
   const market = useMemo(() => ({ index: isIndexNow, daily: timeframe === "D", tick: isIndexNow || !venue || priceDigits !== 0 ? null : (p: number) => venueTickSize(venue, p) }), [isIndexNow, venue, timeframe, priceDigits]);
   const v2 = useDrawV2({
-    market, notify: (text) => toasts.push(text),
+    market, scope: `${ticker}|${timeframe}`, notify: (text) => toasts.push(text),
     on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, digits: priceDigits,
     primitives, selectedId, select: setSelectedId, legacyActive: activeTool !== null || activeShape !== null || (countEditing && countPlacing != null), fibExtension: fibExtensionMode, shapeDraft, elliottDraft,
   });
@@ -1384,7 +1393,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // Khoá kéo/zoom biểu đồ khi đang chọn công cụ vẽ (để thao tác chạm/kéo vẽ hình thay vì cuộn biểu đồ).
   const dragShape = activeShape != null && SHAPE_SPEC[activeShape].mode === "drag";
-  useEffect(() => { tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape || v2.tool !== null); }, [activeTool, dragShape, v2.tool]);
+  useEffect(() => { tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape || v2.tool !== null, v2.tool !== null); }, [activeTool, dragShape, v2.tool]);
   useEffect(() => { touchGateRef.current = new TouchGate(); }, [activeTool, activeShape]);
 
   const handleTimeframeChange = (tf: Timeframe) => {
@@ -1462,7 +1471,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       }
     }
     if (taDrawV2) { v2TookRef.current = v2.down(e); return; }
-    const hit = hitTest(primitives, at, (q) => tv.domainToPixel(q.date, q.price), { tol: e.pointerType === "touch" ? 14 : 7, height: size.height });
+    const hit = hitTest(primitives, at, (q) => tv.domainToPixel(q.date, q.price, q.f), { tol: e.pointerType === "touch" ? 14 : 7, height: size.height });
     if (!hit) { if (selectedId) setSelectedId(null); return; }
     setSelectedId(hit.id);
     const prim = primitives.find((x) => x.id === hit.id);
@@ -1756,6 +1765,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen(true); return; }
       if (typing || document.querySelector("dialog[open]")) return;
       const c = controllerRef.current;
+      // Đang giữ chuột kéo hình: hoàn tác, xoá lúc này làm lệch lịch sử -> bỏ qua, thả chuột rồi mới nhận (Esc vẫn huỷ thao tác kéo).
+      if (taDrawV2 && v2.engine.dragging && ((mod && /^[zy]$/i.test(e.key)) || e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); return; }
       if (taDrawV2 && (e.defaultPrevented || ((e.key === "Escape" || t === document.body) && v2.key(e)))) { e.preventDefault(); return; }
       if (e.key === "Enter" && activeShape && SHAPE_SPEC[activeShape].mode === "multi" && c?.drawing.isDrawingShape()) { e.preventDefault(); finishShape(); return; }
       if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) c?.drawing.redo(); else c?.drawing.undo(); return; }
@@ -2583,10 +2594,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               const tv = tvManagerRef.current, el = chartContainerRef.current;
               if (!tv || !el) return;
               const r = el.getBoundingClientRect();
-              const hit = hitTest(primitives, { x: e.clientX - r.left, y: e.clientY - r.top }, (q) => tv.domainToPixel(q.date, q.price), { tol: 7, height: tv.pricePaneSize().height });
+              const hit = hitTest(primitives, { x: e.clientX - r.left, y: e.clientY - r.top }, (q) => tv.domainToPixel(q.date, q.price, q.f), { tol: 7, height: tv.pricePaneSize().height });
               if (hit && editShapeText(hit.id)) e.preventDefault();
             }}
-            onContextMenu={(e) => { e.preventDefault(); if (v2.tool) { v2.clear(); return; } setCtxMenu({ x: e.clientX, y: e.clientY, point: toDomain(e as unknown as React.PointerEvent) }); }}
+            onContextMenu={(e) => { e.preventDefault(); if (taDrawV2 && v2.engine.busy) return; if (v2.tool) { v2.clear(); return; } setCtxMenu({ x: e.clientX, y: e.clientY, point: toDomain(e as unknown as React.PointerEvent) }); }}
             style={{
               height: "100%",
               cursor: taDrawV2 ? v2.cursor : activeTool || activeShape ? "crosshair" : "default", touchAction: activeTool || dragShape || dragRef.current || v2.tool || (taDrawV2 && selectedId) ? "none" : "auto",
