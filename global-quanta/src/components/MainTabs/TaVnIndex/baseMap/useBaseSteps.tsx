@@ -1,0 +1,58 @@
+// Thang 4 bước và "Của bạn" trên lớp Nền giá (cờ mtfBaseSteps, T-258). Cờ tắt hoặc lớp tắt: không tính, không gọi máy chủ, không đọc bộ nhớ.
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { buildSteps, type StepsDoc } from "../../../../lib/quant-core/base-map/steps";
+import { tickUp } from "../../../../lib/quant-core/base-map/ladderMoney";
+import type { BaseMapDoc } from "../../../../lib/quant-core/base-map/types";
+import { venueLimitPct, venueOn, type Venue } from "../../../../lib/price-action/market";
+import type { VenueMove } from "../../../../lib/price-action/venueMove";
+import { stepSceneItems } from "../../../../lib/ta-command-center/chart/baseMapSteps";
+import type { SceneItem } from "../../../../lib/ta-command-center/chart/scene";
+import type { Timeframe } from "../../../../lib/ta-command-center/TimeframeController";
+import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
+import { useStructureSummary } from "../../../../hooks/useStructure";
+import { lotRows, type MineInput } from "./mineCalc";
+import { MINE_KEY, readMine, type Mine } from "./mineStore";
+
+const BaseMapLead = lazy(() => import("./BaseMapLead")); // chỉ tải khi cờ và lớp đang bật
+
+export interface BaseStepsArgs {
+  on: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
+  /** Tài liệu Nền giá khung Ngày: lấy cắt lỗ tham chiếu theo phiên. */ base: BaseMapDoc | null; actions: readonly string[]; compact: boolean; today: string;
+  marks: boolean; onMarks: (on: boolean) => void; onPickTicker?: (ticker: string) => void;
+}
+const NONE: SceneItem[] = [];
+const EMPTY: Mine = { risk: null, lots: {}, seen: {} };
+
+function useMine(on: boolean): [Mine, (next: Mine) => void] {
+  const [mine, setMine] = useState<Mine>(EMPTY), loaded = useRef(false);
+  useEffect(() => { if (on && !loaded.current) { loaded.current = true; setMine(readMine()); } }, [on]);
+  // Thẻ trình duyệt khác vừa ghi: đọc lại, để lần ghi sau không xoá lệnh của thẻ kia.
+  useEffect(() => { if (!on) return; const f = (e: StorageEvent) => { if (e.key === MINE_KEY) setMine(readMine()); }; window.addEventListener("storage", f); return () => window.removeEventListener("storage", f); }, [on]);
+  const save = useCallback((next: Mine) => { try { window.localStorage.setItem(MINE_KEY, JSON.stringify(next)); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ } setMine(next); }, []);
+  return [mine, save];
+}
+
+export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: ReactNode } {
+  const on = a.on && !a.isIndex && a.dailyBars.length > 0, { venue, moved, dailyBars, dailyForming, replayIndex, base } = a, replaying = replayIndex != null;
+  const doc = useMemo((): StepsDoc | null => (on ? buildSteps(dailyBars, { lastClosed: !dailyForming, limit: venue ? (d) => venueLimitPct(venueOn(venue, moved, d)) : null }) : null), [on, dailyBars, dailyForming, venue, moved]);
+  // Phát lại: bộ tính tại phiên i chỉ dùng nến tới i, nên đọc thẳng phiên đang dừng.
+  const cut = replaying ? dailyBars[replayIndex]?.date : undefined;
+  const i = useMemo(() => { if (!doc) return -1; let k = doc.dates.length - 1; while (cut && k >= 0 && doc.dates[k] > cut) k--; return k; }, [doc, cut]);
+  const [mine, setMine] = useMine(on), summary = useStructureSummary(on && !replaying);
+  const input = useMemo((): MineInput | null => {
+    if (!doc || !doc.bars.length || replaying) return null;
+    const at = new Map(base?.dates.map((d, k) => [d, base.stop.series[k]]));
+    return { ticker: a.ticker, venue, steps: doc, ref: doc.dates.map((d) => at.get(d) ?? null), actions: a.actions, venueAt: (d) => (venue ? venueOn(venue, moved, d) : null) };
+  }, [doc, replaying, base, a.ticker, venue, moved, a.actions]);
+  const lots = mine.lots[a.ticker], held = (lots?.length ?? 0) > 0;
+  // Đang giữ thì vạch trên biểu đồ là giá hỏng của lệnh, không phải của thang.
+  const own = useMemo(() => (input && lots ? lotRows(input, lots).filter((r) => !r.state.stale && !r.state.failed).map((r) => ({ price: tickUp(venue, r.state.stop), from: r.lot.bought })) : []), [input, lots, venue]);
+  const items = useMemo(() => (doc && i >= 0 && a.timeframe === "D" ? stepSceneItems(doc, i, { marks: a.marks, compact: a.compact, own, round: (p) => tickUp(venue, p) }) : NONE), [doc, i, a.timeframe, a.marks, a.compact, own, venue]);
+  if (!on || !doc || i < 0) return { items: NONE, panel: null };
+  return { items, panel: (
+    <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>
+      <BaseMapLead ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
+        list={{ doc: summary.data, loading: summary.isLoading, error: summary.error != null }} onPick={a.onPickTicker} />
+    </Suspense>
+  ) };
+}

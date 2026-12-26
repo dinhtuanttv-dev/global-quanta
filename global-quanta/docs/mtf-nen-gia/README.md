@@ -4,6 +4,8 @@ Trạng thái (26/12): đã gộp #827, #830, #831, #832; cờ `FEATURE_MTF_BASE
 
 Quy tắc suy ra từ MỘT ảnh mẫu (MRNA, khung Ngày) và đối chiếu với các số đọc được trên ảnh. Mã gốc của chỉ báo trong ảnh không công khai, nên không nói là trùng công thức. Không dùng tên hay logo của bên khác.
 
+Thang mua 4 bước và "Của bạn" (T-258, cờ riêng, mặc định tắt): [thang-4-buoc.md](thang-4-buoc.md).
+
 ## 1. Luồng dữ liệu
 
 ```

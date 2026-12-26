@@ -41,10 +41,10 @@ function trailingZ(values, i, window) {
     s2 += values[j];
     s22 += values[j] * values[j];
   }
-  const mean = s2 / window;
-  const variance = s22 / window - mean * mean;
+  const mean2 = s2 / window;
+  const variance = s22 / window - mean2 * mean2;
   if (!(variance > 1e-12)) return null;
-  return (values[i] - mean) / Math.sqrt(variance);
+  return (values[i] - mean2) / Math.sqrt(variance);
 }
 var logVolumes = (bars) => bars.map((b) => Math.log(Math.max(0, b.volume) + 1));
 var spreads = (bars) => bars.map((b) => b.high - b.low);
@@ -1951,58 +1951,58 @@ function classifyWyckoffV3(bars, opts = {}) {
     endDate: date(s2.endI)
   }));
   if (!current) {
-    const lastEnded = [...res.structures].filter((s2) => s2.status !== "active").sort((a, b) => b.endI - a.endI)[0] ?? null;
-    if (lastEnded && lastEnded.status === "completed" && !lastEnded.freshness.stale) {
+    const lastEnded2 = [...res.structures].filter((s2) => s2.status !== "active").sort((a, b) => b.endI - a.endI)[0] ?? null;
+    if (lastEnded2 && lastEnded2.status === "completed" && !lastEnded2.freshness.stale) {
       const last = bars[bars.length - 1].close;
-      const mid = (lastEnded.support + lastEnded.resistance) / 2;
-      const holding = lastEnded.direction === "long" ? last >= mid : last <= mid;
+      const mid = (lastEnded2.support + lastEnded2.resistance) / 2;
+      const holding = lastEnded2.direction === "long" ? last >= mid : last <= mid;
       if (holding) {
-        const plan2 = planForPhase("E", lastEnded.direction);
+        const plan2 = planForPhase("E", lastEnded2.direction);
         return {
           ...base,
           structures,
           caveats,
           status: "active",
-          phase: lastEnded.direction === "long" ? "markup" : "decline",
-          statusReason: `Phase E: xu h\u01B0\u1EDBng ${lastEnded.direction === "long" ? "t\u0103ng" : "gi\u1EA3m"} sau c\u1EA5u tr\xFAc ${KIND_VI[lastEnded.kind] ?? lastEnded.kind} \u0111\xE3 ho\xE0n t\u1EA5t (ph\xE1 kh\u1ECFi BUA ${date(lastEnded.endI)}).`,
+          phase: lastEnded2.direction === "long" ? "markup" : "decline",
+          statusReason: `Phase E: xu h\u01B0\u1EDBng ${lastEnded2.direction === "long" ? "t\u0103ng" : "gi\u1EA3m"} sau c\u1EA5u tr\xFAc ${KIND_VI[lastEnded2.kind] ?? lastEnded2.kind} \u0111\xE3 ho\xE0n t\u1EA5t (ph\xE1 kh\u1ECFi BUA ${date(lastEnded2.endI)}).`,
           wyckoffPhase: "E",
-          kind: lastEnded.kind,
-          rangeHigh: lastEnded.resistance,
-          rangeLow: lastEnded.support,
-          rangeStartDate: date(lastEnded.startI),
-          rangeEndDate: date(lastEnded.endI),
-          events: mapEvents(lastEnded),
-          evidence: evidenceOf(lastEnded, mapEvents(lastEnded)),
+          kind: lastEnded2.kind,
+          rangeHigh: lastEnded2.resistance,
+          rangeLow: lastEnded2.support,
+          rangeStartDate: date(lastEnded2.startI),
+          rangeEndDate: date(lastEnded2.endI),
+          events: mapEvents(lastEnded2),
+          evidence: evidenceOf(lastEnded2, mapEvents(lastEnded2)),
           checks: [
-            { label: `C\xF2n hi\u1EC7u l\u1EF1c: ${lastEnded.freshness.barsSinceLastEvent} n\u1EBFn t\u1EEB s\u1EF1 ki\u1EC7n x\xE1c nh\u1EADn cu\u1ED1i (ng\u01B0\u1EE1ng ${lastEnded.freshness.limit})`, ok: true },
-            { label: lastEnded.direction === "long" ? "Gi\xE1 gi\u1EEF tr\xEAn h\u1ED7 tr\u1EE3 TR" : "Gi\xE1 gi\u1EEF d\u01B0\u1EDBi kh\xE1ng c\u1EF1 TR", ok: true }
+            { label: `C\xF2n hi\u1EC7u l\u1EF1c: ${lastEnded2.freshness.barsSinceLastEvent} n\u1EBFn t\u1EEB s\u1EF1 ki\u1EC7n x\xE1c nh\u1EADn cu\u1ED1i (ng\u01B0\u1EE1ng ${lastEnded2.freshness.limit})`, ok: true },
+            { label: lastEnded2.direction === "long" ? "Gi\xE1 gi\u1EEF tr\xEAn h\u1ED7 tr\u1EE3 TR" : "Gi\xE1 gi\u1EEF d\u01B0\u1EDBi kh\xE1ng c\u1EF1 TR", ok: true }
           ],
           plan: { action: plan2.action, detail: plan2.detail }
         };
       }
     }
-    const out = { ...base, structures, caveats, status: lastEnded ? "historical" : "insufficient", phase: "undetermined" };
-    if (lastEnded) {
-      const failNote = lastEnded.events.filter((e) => /FAIL|BREAKDOWN|BREAKOUT_UP/.test(e.type)).map((e) => e.note).find(Boolean);
-      const reason = lastEnded.status === "stale" ? lastEnded.freshness.reasons.join("; ") : lastEnded.status === "failed" ? `c\u1EA5u tr\xFAc th\u1EA5t b\u1EA1i (${failNote ?? "s\u1EF1 ki\u1EC7n th\u1EA5t b\u1EA1i"})` : lastEnded.status === "completed" ? lastEnded.freshness.stale ? `c\u1EA5u tr\xFAc \u0111\xE3 ho\xE0n t\u1EA5t (Phase E) t\u1EEB l\xE2u \u2014 ${lastEnded.freshness.reasons.join("; ")}` : "c\u1EA5u tr\xFAc \u0111\xE3 ho\xE0n t\u1EA5t (Phase E) nh\u01B0ng gi\xE1 \u0111\xE3 quay s\xE2u v\xE0o TR (qua gi\u1EEFa TR) \u2014 ph\xE1 v\u1EE1 th\u1EA5t b\u1EA1i" : `c\u1EA5u tr\xFAc b\u1ECB ph\xE1 v\u1EE1 (${failNote ?? "kh\xF4ng quay l\u1EA1i trading range"})`;
+    const out = { ...base, structures, caveats, status: lastEnded2 ? "historical" : "insufficient", phase: "undetermined" };
+    if (lastEnded2) {
+      const failNote = lastEnded2.events.filter((e) => /FAIL|BREAKDOWN|BREAKOUT_UP/.test(e.type)).map((e) => e.note).find(Boolean);
+      const reason = lastEnded2.status === "stale" ? lastEnded2.freshness.reasons.join("; ") : lastEnded2.status === "failed" ? `c\u1EA5u tr\xFAc th\u1EA5t b\u1EA1i (${failNote ?? "s\u1EF1 ki\u1EC7n th\u1EA5t b\u1EA1i"})` : lastEnded2.status === "completed" ? lastEnded2.freshness.stale ? `c\u1EA5u tr\xFAc \u0111\xE3 ho\xE0n t\u1EA5t (Phase E) t\u1EEB l\xE2u \u2014 ${lastEnded2.freshness.reasons.join("; ")}` : "c\u1EA5u tr\xFAc \u0111\xE3 ho\xE0n t\u1EA5t (Phase E) nh\u01B0ng gi\xE1 \u0111\xE3 quay s\xE2u v\xE0o TR (qua gi\u1EEFa TR) \u2014 ph\xE1 v\u1EE1 th\u1EA5t b\u1EA1i" : `c\u1EA5u tr\xFAc b\u1ECB ph\xE1 v\u1EE1 (${failNote ?? "kh\xF4ng quay l\u1EA1i trading range"})`;
       out.historical = {
-        phase: uiPhaseOf(lastEnded),
-        wyckoffPhase: lastEnded.phase,
-        kind: lastEnded.kind,
-        status: lastEnded.status,
-        rangeHigh: lastEnded.resistance,
-        rangeLow: lastEnded.support,
-        startDate: date(lastEnded.startI),
-        endDate: date(lastEnded.endI),
+        phase: uiPhaseOf(lastEnded2),
+        wyckoffPhase: lastEnded2.phase,
+        kind: lastEnded2.kind,
+        status: lastEnded2.status,
+        rangeHigh: lastEnded2.resistance,
+        rangeLow: lastEnded2.support,
+        startDate: date(lastEnded2.startI),
+        endDate: date(lastEnded2.endI),
         reason
       };
-      out.statusReason = `Kh\xF4ng c\xF3 c\u1EA5u tr\xFAc Wyckoff \u0111ang ho\u1EA1t \u0111\u1ED9ng. C\u1EA5u tr\xFAc g\u1EA7n nh\u1EA5t (${KIND_VI[lastEnded.kind] ?? lastEnded.kind}, Phase ${lastEnded.phase}): ${reason}.`;
-      out.rangeHigh = lastEnded.resistance;
-      out.rangeLow = lastEnded.support;
-      out.rangeStartDate = date(lastEnded.startI);
-      out.rangeEndDate = date(lastEnded.endI);
-      out.events = mapEvents(lastEnded);
-      out.evidence = evidenceOf(lastEnded, out.events);
+      out.statusReason = `Kh\xF4ng c\xF3 c\u1EA5u tr\xFAc Wyckoff \u0111ang ho\u1EA1t \u0111\u1ED9ng. C\u1EA5u tr\xFAc g\u1EA7n nh\u1EA5t (${KIND_VI[lastEnded2.kind] ?? lastEnded2.kind}, Phase ${lastEnded2.phase}): ${reason}.`;
+      out.rangeHigh = lastEnded2.resistance;
+      out.rangeLow = lastEnded2.support;
+      out.rangeStartDate = date(lastEnded2.startI);
+      out.rangeEndDate = date(lastEnded2.endI);
+      out.events = mapEvents(lastEnded2);
+      out.evidence = evidenceOf(lastEnded2, out.events);
     } else out.statusReason = "Ch\u01B0a t\xECm th\u1EA5y c\u1EA5u tr\xFAc Wyckoff (climax SC/BC ho\u1EB7c trading range n\u1ED1i ti\u1EBFp m\u1ED9t xu h\u01B0\u1EDBng).";
     return out;
   }
@@ -5913,7 +5913,7 @@ function scoreTwoBaselines(rows, barsBySym, opts = {}) {
     const ft = r3.target1 / r3.triggerPrice, fi = r3.invalidation / r3.triggerPrice, d = r3.dir;
     for (let j = 0; j < k; j++) {
       const i0 = lo + Math.floor(R3() * Math.max(1, c.length - runBars - 1 - lo));
-      const px4 = c[i0].close, T = px4 * ft, S = px4 * fi;
+      const px5 = c[i0].close, T = px5 * ft, S = px5 * fi;
       for (let i = i0 + 1; i < Math.min(c.length, i0 + 1 + runBars); i++) {
         const adv = d > 0 ? c[i].low : c[i].high, fav = d > 0 ? c[i].high : c[i].low;
         if (d * (S - adv) >= 0) {
@@ -6875,6 +6875,192 @@ function buildStructure3(daily, opts = {}) {
     bases: compactBases3(a),
     decision: decisionAt(a, t, target)
   };
+}
+
+// src/lib/quant-core/base-map/clean.ts
+var px4 = (x) => Number.isFinite(x) && x > 0;
+function cleanBars(input) {
+  const badDates = [], unsortedDates = [], kept = [];
+  let maxSeen = "", newest = "";
+  for (let i = 0; i < input.length; i++) {
+    const b = input[i], date = typeof b?.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(b.date) ? b.date : "";
+    if (date > newest) newest = date;
+    if (!date || !px4(b.open) || !px4(b.high) || !px4(b.low) || !px4(b.close) || b.high < b.low) {
+      badDates.push(date || `n\u1EBFn th\u1EE9 ${i + 1}`);
+      continue;
+    }
+    if (date <= maxSeen) unsortedDates.push(date);
+    else maxSeen = date;
+    kept.push(i);
+  }
+  if (unsortedDates.length) kept.sort((x, y) => input[x].date < input[y].date ? -1 : input[x].date > input[y].date ? 1 : x - y);
+  const source = kept.filter((i, k) => k === kept.length - 1 || input[kept[k + 1]].date !== input[i].date);
+  const bars = source.map((i) => {
+    const b = input[i];
+    return { date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: Number.isFinite(b.volume) && b.volume > 0 ? b.volume : 0 };
+  });
+  return { bars, source, badDates, unsortedDates, lastKept: bars.length > 0 && bars[bars.length - 1].date === newest };
+}
+
+// src/lib/quant-core/base-map/steps.ts
+var STEPS_VERSION = "bm-steps-1.0";
+var STEP_RULE = Object.freeze({
+  /** Bước 1: đóng cửa hôm trước ≤ phần này của đỉnh 252 phiên. */
+  lowPart: 0.75,
+  highBars: 252,
+  lowBars: 60,
+  lowAge: 10,
+  up: 1.02,
+  ma: 50,
+  belowIn: 5,
+  vol1: 2,
+  volAvg: 50,
+  /** Bước 2: 10 phiên trước nằm trong biên độ này. */
+  boxPct: 0.1,
+  boxBars: 10,
+  vol2: 1.4,
+  /** Bước 3: đóng cửa trên đỉnh số phiên này. */
+  breakBars: 120,
+  /** Bước 4: lùi khỏi đỉnh rồi vượt lại. */
+  backMin: 0.05,
+  backMax: 0.2,
+  backBarsMin: 5,
+  backBarsMax: 40,
+  /** Quá số phiên này chưa sang bước kế thì ngừng xét bước mới. */
+  waitBars: 120,
+  maxBars: 250,
+  /** Giá hỏng: bước 1 cách 20%, từ bước 2 cách 8%, từ bước 3 thêm đáy 20 phiên; chỉ nâng. */
+  stop1: 0.2,
+  stop: 0.08,
+  trailBars: 20,
+  minBars: 260,
+  minValue: 1e10,
+  valueBars: 20,
+  jumpSlack: 0.035,
+  jumpBars: 252
+});
+var STEP_PART = Object.freeze([5, 10, 25, 50]);
+var most = (a, f, from, to) => {
+  if (from < 0 || to < from) return NaN;
+  let x = a[from];
+  for (let j = from + 1; j <= to; j++) x = f(x, a[j]);
+  return x;
+};
+var hiBefore = (d, i, k) => most(d.h, Math.max, i - k, i - 1);
+var loBefore = (d, i, k) => most(d.l, Math.min, i - k, i - 1);
+var mean = (a, from, to) => {
+  if (from < 0 || to < from) return NaN;
+  let s2 = 0;
+  for (let j = from; j <= to; j++) s2 += a[j];
+  return s2 / (to - from + 1);
+};
+var colsCache = /* @__PURE__ */ new WeakMap();
+var colsOf = (doc) => {
+  let c = colsCache.get(doc);
+  if (!c) {
+    c = { h: doc.bars.map((b) => b.high), l: doc.bars.map((b) => b.low), c: doc.bars.map((b) => b.close), value: doc.value };
+    colsCache.set(doc, c);
+  }
+  return c;
+};
+function buildSteps(input, opts = {}) {
+  const cleaned = cleanBars(input).bars, bars = opts.lastClosed === false ? cleaned.slice(0, -1) : cleaned, n = bars.length, R3 = STEP_RULE;
+  const limitAt = typeof opts.limit === "function" ? opts.limit : () => typeof opts.limit === "number" ? opts.limit : 0.15;
+  const d = { h: bars.map((b) => b.high), l: bars.map((b) => b.low), c: bars.map((b) => b.close), value: bars.map((b) => b.close * b.volume) };
+  const ma = d.c.map((_, i) => mean(d.c, i - R3.ma + 1, i)), days = [], chains = [], jumps = [];
+  let s2 = null, jump = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const c = d.c[i], before = i ? d.c[i - 1] : NaN;
+    if (i && Math.abs(c / before - 1) > limitAt(bars[i].date) + R3.jumpSlack) {
+      jump = i;
+      jumps.push(i);
+    }
+    const avg3 = mean(d.value, i - R3.volAvg, i - 1);
+    let ended = null;
+    if (s2) {
+      if (s2.stage >= 3) s2.stop = Math.max(s2.stop, loBefore(d, i, R3.trailBars));
+      ended = c < s2.stop ? "stop" : i - s2.start >= R3.maxBars ? "time" : null;
+      if (ended) {
+        chains.push({ start: s2.start, end: i, at: s2.at, stop: s2.stop, why: ended });
+        s2 = null;
+      } else {
+        const cur = s2, go = (k) => {
+          cur.stage = k;
+          cur.last = i;
+          cur.at = [...cur.at, i];
+          cur.stop = Math.max(cur.stop, (1 - R3.stop) * c);
+        };
+        let justBroke = false;
+        if (cur.stage === 1 && i - cur.last <= R3.waitBars && i - cur.start > R3.boxBars) {
+          const hi = hiBefore(d, i, R3.boxBars), lo = loBefore(d, i, R3.boxBars);
+          if (hi / lo - 1 <= R3.boxPct && c > hi && d.value[i] >= R3.vol2 * avg3) go(2);
+        }
+        if (cur.stage === 2 && i - cur.last <= R3.waitBars && c > hiBefore(d, i, R3.breakBars)) {
+          go(3);
+          cur.peak = i;
+          justBroke = true;
+        }
+        if (cur.stage === 3 && !justBroke && i - cur.last <= R3.waitBars) {
+          const top = d.h[cur.peak], k = i - cur.peak;
+          if (c > top) {
+            const dep = 1 - most(d.l, Math.min, cur.peak, i - 1) / top;
+            if (k >= R3.backBarsMin && k <= R3.backBarsMax && dep >= R3.backMin && dep <= R3.backMax) go(4);
+          }
+          if (d.h[i] > d.h[cur.peak]) cur.peak = i;
+        }
+      }
+    } else if (mean(d.value, i - R3.valueBars + 1, i) >= R3.minValue && i >= R3.minBars && i - jump >= R3.jumpBars) {
+      const near2 = lowestAt(d, i, R3.lowBars);
+      let below = false;
+      for (let j = i - R3.belowIn; j < i; j++) if (d.c[j] <= ma[j]) below = true;
+      if (before <= R3.lowPart * hiBefore(d, i, R3.highBars) && i - near2 >= R3.lowAge && c >= R3.up * before && c > ma[i] && below && d.value[i] >= R3.vol1 * avg3) s2 = { start: i, stage: 1, last: i, at: [i], stop: (1 - R3.stop1) * c, peak: -1 };
+    }
+    days.push(s2 ? { stage: s2.stage, stop: s2.stage >= 3 ? Math.max(s2.stop, loBefore(d, i + 1, R3.trailBars)) : s2.stop, at: s2.at, last: s2.last, peak: s2.peak, ended: null } : { stage: 0, stop: null, at: [], last: -1, peak: -1, ended });
+  }
+  if (s2) chains.push({ start: s2.start, end: n - 1, at: s2.at, stop: days[n - 1].stop, why: "open" });
+  return { version: STEPS_VERSION, dates: bars.map((b) => b.date), bars, value: d.value, days, chains, jumps };
+}
+function lowestAt(d, i, k) {
+  let at = i - k;
+  for (let j = at + 1; j < i; j++) if (d.l[j] < d.l[at]) at = j;
+  return at;
+}
+var lastEnded = (doc, i) => {
+  for (let k = doc.chains.length - 1; k >= 0; k--) if (doc.chains[k].why !== "open" && doc.chains[k].end <= i) return doc.chains[k];
+  return null;
+};
+function nextStep(doc, i) {
+  const R3 = STEP_RULE, day4 = doc.days[i], d = colsOf(doc), j = i + 1, none = (need) => ({ level: null, value: null, need });
+  if (!day4?.stage) return null;
+  if (day4.stage === 4) return none({ code: "full" });
+  if (j - day4.last > R3.waitBars) return none({ code: "waited" });
+  if (day4.stage === 1) {
+    if (j - day4.at[0] <= R3.boxBars) return none({ code: "young", more: R3.boxBars + 1 - (j - day4.at[0]) });
+    const hi = hiBefore(d, j, R3.boxBars), width = hi / loBefore(d, j, R3.boxBars) - 1;
+    return width <= R3.boxPct ? { level: hi, value: R3.vol2 * mean(d.value, j - R3.volAvg, j - 1), need: { code: "tight", width } } : none({ code: "wide", width });
+  }
+  if (day4.stage === 2) return { level: hiBefore(d, j, R3.breakBars), value: null, need: { code: "break" } };
+  const top = d.h[day4.peak], k = j - day4.peak, depth = 1 - most(d.l, Math.min, day4.peak, i) / top;
+  if (depth > R3.backMax || k > R3.backBarsMax) return none({ code: "spoiled" });
+  if (depth < R3.backMin) return none({ code: "shallow", depth });
+  return k < R3.backBarsMin ? none({ code: "short", bars: k - 1, more: R3.backBarsMin - k }) : { level: top, value: null, need: { code: "ready", depth } };
+}
+function stepRow(doc) {
+  const i = doc.days.length - 1, day4 = doc.days[i];
+  return day4?.stage ? { k: day4.stage, d: doc.dates[day4.last], n: i - day4.last, s: day4.stop, c: doc.bars[i].close, x: nextStep(doc, i)?.level ?? null } : null;
+}
+function stepEvents(doc, i) {
+  const day4 = doc.days[i], out = [];
+  if (!day4) return out;
+  const d = doc.dates[i], c = doc.bars[i].close;
+  if (day4.ended) {
+    const ch = lastEnded(doc, i);
+    out.push({ d, type: day4.ended, k: ch.at.length, c, s: ch.stop });
+  }
+  day4.at.forEach((x, k) => {
+    if (x === i) out.push({ d, type: "step", k: k + 1, c, s: day4.stop });
+  });
+  return out;
 }
 
 // src/lib/quant-core/wyckoffPro/engine.ts
@@ -8138,8 +8324,8 @@ function initialPhase(obs, w, cfg) {
   if (o.trend === "GIAM") return "P6";
   const xs = [];
   for (let j = Math.max(0, w - cfg.INIT_LOOKBACK_W1 + 1); j <= w; j++) if (Number.isFinite(obs[j].slope)) xs.push(obs[j].slope);
-  const mean = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
-  return mean > 0 ? "P4" : "P1";
+  const mean2 = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+  return mean2 > 0 ? "P4" : "P1";
 }
 function stepPhase(state, obs, w, cfg, rules) {
   const o = obs[w];
@@ -9134,9 +9320,9 @@ function analyzeAt(filt, i, p, periodHist) {
   let nextTrough = null;
   if (state !== "KHONG_RO") {
     const recent = periodHist.slice(-Math.max(3, Math.round(3 * bestP / 1)));
-    const mean = recent.reduce((s2, v) => s2 + v, 0) / recent.length;
-    const sd = Math.sqrt(recent.reduce((s2, v) => s2 + (v - mean) ** 2, 0) / recent.length);
-    const cv = Math.max(p.minCv, sd / mean);
+    const mean2 = recent.reduce((s2, v) => s2 + v, 0) / recent.length;
+    const sd = Math.sqrt(recent.reduce((s2, v) => s2 + (v - mean2) ** 2, 0) / recent.length);
+    const cv = Math.max(p.minCv, sd / mean2);
     const ahead = bestP * (1 - phaseDeg / 360);
     const half = bestP * cv;
     nextTrough = { fromIndex: Math.max(i + 1, Math.round(i + ahead - half)), toIndex: Math.round(i + ahead + half) };
@@ -10589,6 +10775,7 @@ export {
   SIGNAL_TEXT,
   STAGE_LABEL,
   STAGE_TEXT,
+  STEPS_VERSION,
   V4_LEDGER_VERSION,
   VERDICT_DESCRIPTIVE,
   WAVE_TREE_VERSION,
@@ -10606,6 +10793,7 @@ export {
   baseRates,
   buildElliottMap,
   buildObRecords,
+  buildSteps,
   buildStructure3,
   buildWaveTree,
   closedHtfIndex,
@@ -10651,6 +10839,8 @@ export {
   scoreTwoBaselines,
   scoreV4Ledger,
   snapshotFromDaily,
+  stepEvents,
+  stepRow,
   rrNowAt as structureRrNowAt,
   toWeekly,
   trajectory3d,

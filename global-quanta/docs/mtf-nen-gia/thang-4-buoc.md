@@ -1,0 +1,66 @@
+# T-258 · Thang mua 4 bước và "Của bạn" trong bảng Nền giá
+
+Trạng thái (27/12/2026): PR nháp. Cờ `FEATURE_MTF_BASE_STEPS` (`mtfBaseSteps`), mặc định TẮT, cần `FEATURE_MTF_BASE_MAP`. Nhãn: **MÔ TẢ, chưa phải tín hiệu mua**.
+
+Nguồn gợi ý là một bộ ảnh hướng dẫn mua chia bốn lần (5, 10, 25, 50 phần, giữ lại 10). Ảnh không cho con số nào, nên **mọi ngưỡng là tự đặt**, chốt trước khi đo.
+
+## 1. Luật (`src/lib/quant-core/base-map/steps.ts`)
+
+| Mục | Điều kiện, tính trên nến ngày đã đóng |
+|---|---|
+| Được xét | ≥ 260 phiên, giá trị giao dịch TB20 ≥ 10 tỷ, một năm qua không có chỗ nhảy quá biên độ + 3,5 điểm % |
+| Bước 1, Thăm dò | Đóng cửa hôm trước ≤ 75% đỉnh 252 phiên; đáy 60 phiên cách ≥ 10 phiên; tăng ≥ 2%; trên TB50, trong 5 phiên trước có phiên chưa trên TB50; giá trị ≥ 2 lần TB50 phiên trước |
+| Bước 2, Phá vùng hẹp | 10 phiên trước rộng ≤ 10%, đóng cửa trên đỉnh vùng, giá trị ≥ 1,4 lần |
+| Bước 3, Vượt đỉnh 6 tháng | Đóng cửa trên đỉnh 120 phiên |
+| Bước 4, Phá lại | Lùi 5 tới 20% trong 5 tới 40 phiên rồi đóng cửa trên đỉnh cũ |
+| Giá hỏng | Bước 1 cách 20%; từ bước 2 cách 8%; từ bước 3 thêm đáy 20 phiên. Chỉ nâng. Hỏng = đóng cửa DƯỚI mức in tối hôm trước |
+| Hết hạn | 250 phiên. Quá 120 phiên chưa sang bước kế thì không xét bước mới |
+
+Phiên chưa đóng không làm đổi bước. Chỉ số không có thang.
+
+## 2. Số đo (HOSE + HNX, giá CafeF đã điều chỉnh tới 14/08/2026, trừ phí 0,6%)
+
+| Câu | Số |
+|---|---|
+| Sau bước 1, 20 phiên so với TB các mã đủ điều kiện cùng ngày | −2,50% [−3,69; −1,43], n 487 |
+| Sau bước 2 | −1,05% [−1,52; −0,56], n 2.413 |
+| Sau bước 3 | −0,47% [−1,45; 0,58], n 2.085: chưa phân biệt được với 0 |
+| Bước 4 trong chuỗi | +1,04% [−1,37; 3,58], n 47: chưa biết |
+| Đi từ bước 1 tới đủ 4 bước | 10,8% so với 12,3% của mã ngẫu nhiên cũng giảm sâu |
+
+**Bước 1 không chọn được mã tốt hơn ngẫu nhiên.** Kéo ngưỡng ngẫu nhiên ±25%, 200 lần, kết luận không đổi. Vì vậy bảng luôn ghi "Chưa phải tín hiệu mua" kèm số đo, vòng số một màu xám, danh sách không xếp theo bước.
+
+## 3. "Của bạn" (`ladderMoney.ts`, `birth.ts`)
+
+- Một ô nhập: chịu mất bao nhiêu nếu **hỏng rồi kẹt 3 phiên sàn**, cho một mã. Bảng đổi ra số cổ tối đa. Đây là trần, không phải gợi ý mua, và không phải mức lỗ tối đa có thể có (VRC 2019 kẹt 17 phiên).
+- Tính trên số cổ người dùng ghi. Mỗi lệnh giữ giá hỏng lúc mua của kế hoạch đã dùng (thang, cắt lỗ tham chiếu, hoặc tự đặt), về sau chỉ nâng.
+- Giá hỏng lúc mua = mức của tối hôm trước ngày mua.
+- Có ngày quyền sau ngày nhập: ẩn tiền, xin nhập lại, vì giá vốn không còn cùng gốc với giá đã điều chỉnh.
+- Dữ liệu chỉ nằm trên máy (`gq.ta.baseMapMine.1`), không gửi lên máy chủ, không đồng bộ giữa điện thoại và máy tính.
+- UPCoM và mã chưa rõ sàn: không nói trần, sàn; tiền khi kẹt là ước tính theo biên độ 15%.
+- Lợi ích so với phanh tính ở giá hỏng chủ yếu đến từ bỏ ít tiền hơn, đổi lại phần lời cũng ít hơn. Không quảng bá như lá chắn.
+
+## 4. Máy chủ
+
+Job 15:47 (`structureService.js`) khi cờ bật: mỗi dòng bản tóm tắt thêm `b4` (bước, phiên đạt, giá hỏng, mốc kế, sàn; `null` khi không có bước), và ghi sổ `steps-ledger` trên Railway Volume. Sổ ghi một lần, không sửa; nghỉ vài phiên thì ghi bù tối đa 20 phiên, đánh dấu `late`. Sổ để sau này chấm bảng bằng đúng thứ bảng đã nói. Không route mới, không migration, không thêm lượt đọc Supabase.
+
+## 5. Đã kiểm
+
+- 796 mã giá thật, 1.918.406 phiên: trạng thái khớp bản đã đo ở mọi phiên trừ 4; 609/611 chuỗi trùng khít. Hai chuỗi lệch một phiên (FIT 9/2022, IDJ 7/2023) vì đóng cửa **đúng bằng** giá hỏng: bản cũ tính bằng nghìn đồng, số thực lệch 1e-15 nên đọc là "dưới". Bản này tính bằng đồng, đúng luật.
+- Cắt còn 750 nến như trên chart: 13.695 lần so, 0 lệch.
+- Câu "Phiên sau chắc chắn chưa tới bước 1": 50.428 lần, 0 lần sai. Câu "có thể": 2,8% thành bước 1.
+- Mua tối đa rồi hỏng và kẹt đúng 3 phiên sàn: 46.298 lần, 0 lần vượt số đã nhập.
+- Cờ tắt: HTML bảng, hình vẽ và bản tóm tắt máy chủ y như trước, không gọi thêm máy chủ.
+
+## 6. Chưa kiểm, giới hạn
+
+- Chưa xem trên trình duyệt hay điện thoại thật. Bản xem trước Vercel không hiện phần này vì cờ do Gateway quyết định.
+- UPCoM chưa đủ mẫu; chưa tính trượt giá. Chọn 3 phiên sàn dựa trên dữ liệu đã nhìn.
+- Chưa có chuông khi giá hỏng (đợt 3) và chưa tự chấm (đợt 4). Cảnh báo cố định đang có không tự dời theo giá hỏng.
+- Trên biểu đồ vẫn có vạch "Cắt lỗ" sẵn có của lớp; vạch của thang ghi rõ "Giá hỏng 4 bước" hoặc "Giá hỏng của bạn".
+
+## 7. Bật
+
+Gộp PR, `railway up` từ gốc repo, đặt `FEATURE_MTF_BASE_STEPS=1` trên Railway. Danh sách mã có sau lần quét 15:47 kế tiếp. Tắt: đặt `0`.
+
+Điều kiện gỡ: sau 4 tuần mở mã từ danh sách dưới 4 lần thì gỡ danh sách; sau 6 tuần dưới 3 lệnh được ghi thì gỡ phần ghi lệnh, giữ máy tính tiền; sau 3 tháng nếu phần lớn lệnh được ghi là mua trong 3 phiên sau khi mã vào danh sách thì gỡ danh sách.

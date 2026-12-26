@@ -21,6 +21,8 @@ import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import type { BmAlerts } from "./bmAlerts";
 import type { VenueMove } from "../../../../lib/price-action/venueMove";
 import PanelBoundary from "../workspace/PanelBoundary";
+import { normalizeVenue } from "../../../../lib/price-action/market";
+import { useBaseSteps } from "./useBaseSteps";
 import BaseMapCover, { type CoverRect } from "./BaseMapCover";
 import "./baseMap.css";
 
@@ -31,7 +33,7 @@ const BaseMapEarnings = lazy(() => import("./BaseMapEarnings"));
 
 /** Lịch theo quy tắc có sẵn, không gọi Gateway: cờ tắt phải là 0 yêu cầu mới. */
 const CALENDAR = makeVnTradingCalendar(null);
-const NOT_DRAWN: { prices: readonly number[]; stage: boolean } = { prices: [], stage: false }, NO_ITEMS: SceneItem[] = [], NO_LEVELS: (PriceLevel & { lineVisible?: boolean })[] = [];
+const NOT_DRAWN: { prices: readonly number[]; stage: boolean } = { prices: [], stage: false }, NO_ITEMS: SceneItem[] = [], NO_DATES: readonly string[] = [], NO_LEVELS: (PriceLevel & { lineVisible?: boolean })[] = [];
 
 export interface BmPrefsState { prefs: BmPrefs; save: (patch: Partial<BmPrefs>) => void }
 /** Lựa chọn của người dùng, nhớ trên máy. Chỉ ghi khi người dùng đổi lựa chọn: cờ tắt thì không để lại khoá nào. */
@@ -54,12 +56,13 @@ export interface BaseMapLayerArgs {
   /** Lớp Cấu trúc MTF cũng đang vẽ: null = không; marks = các mức MTF đang hiện (tham chiếu ổn định). */ beside: { marks: readonly BesideMark[] } | null;
   compact: boolean; onJumpDate?: (date: string) => void;
   /** Cảnh báo theo giá đóng cửa (máy chủ kiểm sau phiên); bỏ trống = không có nút. */ alerts?: BmAlerts;
+  /** Thang 4 bước và "Của bạn" (cờ mtfBaseSteps, T-258). Tham chiếu của `actions` phải ổn định. */ steps?: { on: boolean; actions: readonly string[]; onPickTicker?: (ticker: string) => void };
   /** Trục giá đang là log; `setLog` chuyển sang log. */ logScale?: boolean; setLog?: () => void;
 }
 export interface BaseMapLayer { on: boolean; items: SceneItem[]; levels: (PriceLevel & { lineVisible?: boolean })[]; /** Chỗ trống bên phải nến cuối (nến) mà lớp này cần; null = không đòi. */ rightBars: number | null; /** Phần đang vẽ mà lớp MTF cần biết để không chồng lên. */ drawn: { prices: readonly number[]; stage: boolean }; panel: ReactNode; card: ReactNode }
 
 export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
-  const { on, state: { prefs, save }, tv, ticker, isIndex, exchange, moved = null, timeframe, dailyBars, chartBars, priceBasis, dailyForming, replayIndex, beside, compact, onJumpDate, alerts, logScale, setLog } = a;
+  const { on, state: { prefs, save }, tv, ticker, isIndex, exchange, moved = null, timeframe, dailyBars, chartBars, priceBasis, dailyForming, replayIndex, beside, compact, onJumpDate, alerts, logScale, setLog, steps } = a;
   const { layers, params, stageSource } = prefs, isBeside = beside != null;
   // Mặc định theo MA150 như ảnh mẫu (bộ tính tự làm). Người dùng chọn được giai đoạn của MTF v3 (cùng hàm Gateway dùng). Khung Tuần: MTF v3 cần 200 tuần, chuỗi 750 phiên không đủ -> luôn theo MA 30 tuần.
   const stages = useMemo((): { D: Stage4[] } | undefined => (on && stageSource === "mtf3" && dailyBars.length ? { D: analyze3(dailyBars).D.stage.stage } : undefined), [on, stageSource, dailyBars]);
@@ -103,6 +106,9 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     tv.setOverlayLines("bm", lines?.length ? lines : null);
     drawnOn.current = lines?.length ? tv : null;
   }, [tv, lines]);
+  const ladder = useBaseSteps({ on: on && steps?.on === true, ticker, isIndex, venue: normalizeVenue(exchange), moved, timeframe, dailyBars, dailyForming, replayIndex, base: docs?.D ?? null, actions: steps?.actions ?? NO_DATES, compact, today: vnToday(),
+    marks: prefs.stepMarks, onMarks: (v) => save({ stepMarks: v }), onPickTicker: steps?.onPickTicker });
+  const allItems = useMemo(() => (ladder.items.length ? [...items, ...ladder.items] : items), [items, ladder.items]);
   // Nhãn trên chart né bảng kết quả và chip (đều nằm đè lên canvas).
   const onCover = useCallback((rects: CoverRect[]) => tv?.setLabelBlocks(rects), [tv]);
 
@@ -116,17 +122,17 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     </div>
   );
   return {
-    on, items, levels, rightBars: on && wide ? rightBars : null,
+    on, items: allItems, levels, rightBars: on && wide ? rightBars : null,
     drawn,
     panel: on ? (
       <Suspense fallback={<p role="status" className="bm-dim">Đang tải bảng Nền giá…</p>}>
-        <BaseMapPanel symbol={ticker} timeframe={timeframe} digits={digitsOf(chartBars)} docs={docs} error={error} layers={layers} onToggleLayer={(key, v) => save({ layers: { ...layers, [key]: v } })}
+        <BaseMapPanel lead={ladder.panel} symbol={ticker} timeframe={timeframe} digits={digitsOf(chartBars)} docs={docs} error={error} layers={layers} onToggleLayer={(key, v) => save({ layers: { ...layers, [key]: v } })}
           stageSwitch={timeframe === "W" || timeframe === "M"
             ? <p className="bm-switch bm-dim">Giai đoạn: khung Tuần và Tháng luôn theo MA 30 tuần.</p>
             : seg("Giai đoạn", stageSource, [["ma150", "Theo MA150", "Quy tắc suy ra từ ảnh mẫu"], ["mtf3", "Theo MTF v3", "Cùng quy tắc giai đoạn với Cấu trúc MTF, tính trên số nến đang tải nên khoảng 219 phiên đầu chưa có giai đoạn"]], (v) => save({ stageSource: v }))}
           besideStructure={isBeside} params={params} onParamsChange={(next) => save({ params: next })} earnings={earnings} replaying={replayIndex != null} onJumpDate={onJumpDate}
           alerts={timeframe === "D" && !isIndex ? alerts : undefined} onSuggestLog={logScale === false && !isIntradayTf(timeframe) ? setLog : undefined}
-          onReset={() => save({ stageSource: "ma150", layers: { ...DEFAULT_BM_LAYERS }, params: { ...DEFAULT_BM_PARAMS } })} customized={Object.keys(toSaved(prefs)).length > 0} />
+          onReset={() => save({ stageSource: "ma150", layers: { ...DEFAULT_BM_LAYERS }, params: { ...DEFAULT_BM_PARAMS }, stepMarks: true })} customized={Object.keys(toSaved(prefs)).length > 0} />
       </Suspense>
     ) : null,
     card: on ? (<>

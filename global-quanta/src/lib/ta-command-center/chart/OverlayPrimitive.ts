@@ -348,7 +348,8 @@ export class Renderer implements IPrimitivePaneRenderer {
       if (x === null || y0 === null) return;
       const y = y0 + (it.dy ?? 0);
       dash([]); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1.5;
-      ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, Number.isFinite(it.r) ? it.r! : 5), 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, Number.isFinite(it.r) ? it.r! : 5), 0, Math.PI * 2); if (it.num) { ctx.fillStyle = "#0F1420"; ctx.fill(); } ctx.stroke();
+      if (it.num) { ctx.font = "700 11px 'IBM Plex Mono', monospace"; ctx.textAlign = "center"; ctx.fillStyle = it.color; ctx.fillText(it.num, x, y + 4); ctx.textAlign = "start"; ctx.font = FONT; }
       if (y >= 0 && y <= H) addLabel(it.label, x + (it.r ?? 5) + 3, y + 3);
     } else if (it.kind === "text") {
       const x = o.x(it.t), y = o.y(it.price);

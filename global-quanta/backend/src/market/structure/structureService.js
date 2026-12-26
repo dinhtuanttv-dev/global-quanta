@@ -15,10 +15,12 @@ import { STRUCTURE_VALIDATION } from "./validation.js";
 import { STRUCTURE_VALIDATION_V3 as V3 } from "./validation3.js";
 import { createStructureLedger } from "./ledger.js";
 import { createMomentumLedger } from "./momentumLedger.js";
+import { STEP_LEDGER_CATCH_UP, createStepLedger } from "./stepLedger.js";
 
 export const STRUCTURE_SUMMARY_KV = "structure:summary";
 const SUMMARY_FILE = "summary";
 const BUY = new Set(["M1", "M2", "M3", "G3"]);
+const BAND = { HOSE: 0.07, HSX: 0.07, HNX: 0.1, UPCOM: 0.15 };
 
 const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 const px = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
@@ -55,11 +57,12 @@ export function summaryRow(ticker, m) {
   };
 }
 
-export function createStructureService({ service, taSeries, corporateActions, now = Date.now, disk = createStructureDisk(), seriesSource = null }) {
+export function createStructureService({ service, taSeries, corporateActions, now = Date.now, disk = createStructureDisk(), seriesSource = null, baseSteps = false }) {
   const store = service.store;
   let summaryMemo = null; // { value, at }
   const ledger = createStructureLedger({ store: disk, now });
   const momentum = createMomentumLedger({ disk, now });
+  const stepLedger = baseSteps ? createStepLedger({ disk, now }) : null; // T-258: cờ tắt thì không đụng gì
 
   async function dailyBars(symbol) {
     const r = await taSeries.get({ symbol, range: "5y", limit: 1300 });
@@ -128,6 +131,8 @@ export function createStructureService({ service, taSeries, corporateActions, no
     momentumStats: () => momentum.stats(),
     ledgerDates: () => ledger.dates(),
     momentumDates: () => momentum.dates(),
+    /** Sổ sự kiện thang 4 bước; null khi cờ tắt hoặc chưa có. */
+    stepLedger: async () => (stepLedger ? stepLedger.read() : null),
     cacheStats: () => disk.stats(),
     jobs: {
       /** 15:47 — v2 khung D (sổ M1) + MTF v3 Ngày · Tuần · Tháng cho toàn universe, dùng chung bộ nhớ đệm chuỗi của job bộ lọc 15:45 (không đọc thêm Supabase). */
@@ -136,14 +141,22 @@ export function createStructureService({ service, taSeries, corporateActions, no
         const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
         if (!universe.length) throw new Error("Chưa có universe.");
         const loadSeries = await (seriesSource ?? createScreenerSeries({ store, corporateActions })).prepare(universe.map((u) => u.ticker));
-        const rows = [], skipped = [], entries = [], series = new Map(), elig = new Map();
-        for (const { ticker } of universe) {
+        const rows = [], skipped = [], entries = [], series = new Map(), elig = new Map(), stepFound = [];
+        for (const { ticker, exchange } of universe) {
           try {
             const r = await loadSeries(ticker);
             const bars = (r?.bars ?? []).filter((b) => !b.partial && b.close > 0).map((b) => ({ date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
             if (bars.length < 260) { skipped.push(ticker); continue; }
             // v2 (khung ngày) giữ cho sổ M1 "đà tăng tiếp diễn" (định nghĩa đã đặt trước) + v3 (Ngày · Tuần · Tháng) cho bảng bộ lọc.
             const row = { ...summaryRow(ticker, Q.analyzeStructureMtf({ d: bars })), s3: summary3(bars) };
+            // T-258: trạng thái thang 4 bước cho danh sách trong bảng Nền giá; hỏng riêng phần này thì các cột khác vẫn có.
+            if (stepLedger && !isIndexSymbol(ticker)) {
+              try {
+                const ex = String(exchange ?? "").trim().toUpperCase() || null, st = Q.buildSteps(bars, { limit: BAND[ex] ?? null }), b4 = Q.stepRow(st);
+                row.b4 = b4 ? { ...b4, s: px(b4.s), c: px(b4.c), x: px(b4.x), e: ex } : null;
+                for (let i = Math.max(0, st.dates.length - STEP_LEDGER_CATCH_UP); i < st.dates.length; i++) for (const e of Q.stepEvents(st, i)) stepFound.push({ t: ticker, ...e, c: px(e.c), s: px(e.s) });
+              } catch { row.b4 = null; }
+            }
             rows.push(row);
             series.set(ticker, { open: bars.map((b) => b.open), close: bars.map((b) => b.close), idx: new Map(bars.map((b, i) => [b.date, i])) });
             // Đủ điều kiện cho sổ "đà tăng tiếp diễn" (MTF-momentum-prereg): giá ≥ 5.000đ, GTGD TB20 ≥ 5 tỷ (không phải chỉ số).
@@ -164,13 +177,15 @@ export function createStructureService({ service, taSeries, corporateActions, no
         try {
           momentumStats = await momentum.update(asOf || null, rows.filter((r) => r.asOf === asOf).map((r) => ({ t: r.t, st: r.st, ext: r.ext, elig: !!elig.get(r.t) })), (t) => series.get(t) ?? null);
         } catch (e) { momentumStats = { error: e.message }; }
+        let steps = null;
+        if (stepLedger) { try { steps = await stepLedger.record(asOf || null, stepFound, Q.STEPS_VERSION); } catch (e) { steps = { error: e.message }; } }
         const ev = evidence(STRUCTURE_VALIDATION);
         const doc = { engine: Q.MTF_STRUCTURE_VERSION, generatedAt: new Date(now()).toISOString(), asOf, evidence: ev.labels, verdictValidated: ev.verdictValidated, rows, skipped, transitions, ledger: ledgerStats, momentum: momentumStats };
         const onDisk = await disk.writeJson(SUMMARY_FILE, doc);
         let kv = true;
         try { await store.setKv(STRUCTURE_SUMMARY_KV, doc); } catch { kv = false; }
         summaryMemo = { value: doc, at: now() };
-        return { momentum: momentumStats?.error ?? { recorded: momentumStats?.recordedDays, scored: momentumStats?.scoredDays, on: momentumStats?.lastGroup }, symbols: rows.length, skipped: skipped.length, asOf, disk: onDisk, kv, transitions: transitions.length, ledger: ledgerStats?.coverage ?? ledgerStats, ms: now() - t0 };
+        return { momentum: momentumStats?.error ?? { recorded: momentumStats?.recordedDays, scored: momentumStats?.scoredDays, on: momentumStats?.lastGroup }, symbols: rows.length, skipped: skipped.length, asOf, disk: onDisk, kv, transitions: transitions.length, ...(steps ? { steps } : {}), ledger: ledgerStats?.coverage ?? ledgerStats, ms: now() - t0 };
       },
       /** 15:40 — làm ấm kho nến 1 giờ cho rổ VN100 + VN30 (phiên đã đóng; lần đầu ~120 phiên / mã, sau đó 1 phiên / ngày). */
     },

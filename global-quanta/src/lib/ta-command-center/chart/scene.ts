@@ -51,6 +51,8 @@ export type SceneShape =
       glow?: boolean;
       /** Chuông cảnh báo nổi phía trên vòng (nối nét đứt): armed = viền mảnh, triggered = tô đặc + chấm báo. */
       bell?: "armed" | "triggered";
+      /** Một chữ số nằm giữa vòng, nền vòng tô đặc (thang 4 bước, T-258). */
+      num?: string;
       /** Vòng nét đứt (điểm dự kiến kích hoạt — Top-Fit đang phát triển). */
       dashed?: boolean;
       /** Id liên kết (cảnh báo / thẻ Smart Note) để bấm / rê chuột trên chart. */
