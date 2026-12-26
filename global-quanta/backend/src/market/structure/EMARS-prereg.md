@@ -45,4 +45,4 @@ lãi 20 phiên; d > 0 ở ≥ 2/3 năm; lợi suất ròng 20 phiên TB > 0. Boo
   nếu chamDau được chọn thì ngưỡng cho mã đối chiếu hạ 1).
 
 ## Phụ lục: kết quả
-(chưa chạy)
+**KHÔNG ĐẠT.** Chạy một lần 26/12/2026. Bảng: `docs/ema-rs/01_KET_QUA.md`.
