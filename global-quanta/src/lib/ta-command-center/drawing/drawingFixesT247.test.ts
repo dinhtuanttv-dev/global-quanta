@@ -21,7 +21,7 @@ const fetchJson = vi.hoisted(() => vi.fn());
 vi.mock("../../../services/marketDataClient", async (orig) => ({ ...(await orig<object>()), fetchMarketJson: fetchJson, isMarketGatewayEnabled: () => true }));
 vi.mock("../../../services/api", async (orig) => ({ ...(await orig<object>()), getAccessToken: async () => "phien-thu" }));
 const kho = new Map<string, string>();
-vi.mock("../userScope", () => ({ readScoped: (k: string) => kho.get(k) ?? null, writeScoped: (k: string, v: string) => { kho.set(k, v); } }));
+vi.mock("../userScope", () => ({ userScope: () => "guest", readScoped: (k: string) => kho.get(k) ?? null, writeScoped: (k: string, v: string) => { kho.set(k, v); } }));
 afterEach(() => { fetchJson.mockReset(); kho.clear(); });
 
 /** 60 nến ngày (bỏ cuối tuần), giá đóng cửa đi ngang quanh 100. */

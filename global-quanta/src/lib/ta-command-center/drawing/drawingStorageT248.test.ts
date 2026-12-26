@@ -2,9 +2,9 @@
 // T-248 — bước 1 lộ trình công cụ vẽ: chỗ lưu giữ được kiểu dáng / tham số / kiểu hình của bản mới hơn, và mức lưu do máy chủ báo.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DrawingManager, sanitizePrimitives, shiftPrimitive, type DrawnPrimitive, type ShapeMarking } from "../DrawingManager";
-import { cloudLimitReason, loadCloud, loadLocal, resolveOnLoad, saveLocal, setCloudLimits, syncDrawings } from "../chartDrawingsStore";
+import { cloudLimitReason, forgetSynced, loadCloud, loadLocal, resolveOnLoad, saveLocal, setCloudLimits, syncDrawings } from "../chartDrawingsStore";
 import { sanitizeProps } from "./props";
-import { compactStroke } from "./shapes";
+import { SHAPE_KINDS, compactStroke } from "./shapes";
 import { MarketApiError } from "../../../services/marketDataClient";
 // @ts-expect-error -- module JS của Gateway (không có khai báo kiểu)
 import { CHART_LIMITS, sanitizeChartPrimitives, sanitizeProps as gatewayProps } from "../../../../backend/src/market/watchlists/userChartState.js";
@@ -13,8 +13,8 @@ const fetchJson = vi.hoisted(() => vi.fn());
 vi.mock("../../../services/marketDataClient", async (orig) => ({ ...(await orig<object>()), fetchMarketJson: fetchJson, isMarketGatewayEnabled: () => true }));
 vi.mock("../../../services/api", async (orig) => ({ ...(await orig<object>()), getAccessToken: async () => "phien-thu" }));
 const kho = new Map<string, string>();
-vi.mock("../userScope", () => ({ readScoped: (k: string) => kho.get(k) ?? null, writeScoped: (k: string, v: string) => { kho.set(k, v); } }));
-afterEach(() => { fetchJson.mockReset(); kho.clear(); setCloudLimits(null); });
+vi.mock("../userScope", () => ({ userScope: () => "guest", readScoped: (k: string) => kho.get(k) ?? null, writeScoped: (k: string, v: string) => { kho.set(k, v); } }));
+afterEach(() => { fetchJson.mockReset(); kho.clear(); forgetSynced(); setCloudLimits(null); });
 
 const A = { date: "2026-10-01", price: 10 }, B = { date: "2026-10-09", price: 12 };
 const line = (id: string, more: object = {}) => ({ id, toolType: "trendline", p1: A, p2: B, createdAt: 1, ...more }) as DrawnPrimitive;
@@ -62,20 +62,22 @@ describe("hình của bản giao diện mới hơn", () => {
     saveLocal("FPT", best);
     fetchJson.mockResolvedValueOnce({ updatedAt: "v2" });
     expect(await syncDrawings("FPT", [line("a"), line("b")])).toMatchObject({ state: "cloud", primitives: [{ id: "a" }, { id: "b" }] });
-    expect(bodyOf(1).map((p: { id: string }) => p.id)).toEqual(["a", "b", "p"]);
-    expect(bodyOf(1)[2]).toEqual(fork("p"));
+    // T-251: không gửi trả hình lạ nữa (gửi trả là đè bản mới hơn / làm hình đã xoá sống lại); máy chủ tự giữ nhờ danh sách kiểu bản này biết.
+    expect(bodyOf(1).map((p: { id: string }) => p.id)).toEqual(["a", "b"]);
+    expect(JSON.parse(fetchJson.mock.calls[1][2].body).kinds).toEqual(SHAPE_KINDS);
     expect(loadLocal("FPT").opaque).toEqual([fork("p")]);
   });
   it("thiết bị khác vừa thêm hình kiểu mới (409): gộp, giữ hình của cả hai", async () => {
     saveLocal("FPT", { primitives: [line("a")], updatedAt: "v1", dirty: false, opaque: [fork("p") as never] });
-    fetchJson.mockRejectedValueOnce(new MarketApiError("đã đổi", 409, { current: { primitives: [line("a"), fork("p"), fork("q", 3)], updatedAt: "v2" } }));
+    fetchJson.mockRejectedValueOnce(new MarketApiError("đã đổi", 409, { current: { primitives: [line("a"), fork("p"), fork("q", 3)], updatedAt: "v2", limits: CHART_LIMITS } }));
     fetchJson.mockResolvedValueOnce({ updatedAt: "v3" });
     await syncDrawings("FPT", [line("a"), line("b")]);
-    expect(bodyOf(1).map((p: { id: string }) => p.id)).toEqual(["a", "b", "p", "q"]);
+    expect(bodyOf(1).map((p: { id: string }) => p.id)).toEqual(["a", "b"]);
+    expect(loadLocal("FPT").opaque!.map((p) => p.id)).toEqual(["p", "q"]);
   });
   it("bản mới xoá hình đó -> bản cũ không làm nó sống lại", async () => {
     saveLocal("FPT", { primitives: [line("a")], updatedAt: "v1", dirty: false, opaque: [fork("p") as never] });
-    fetchJson.mockResolvedValueOnce({ primitives: [line("a")], updatedAt: "v2" });
+    fetchJson.mockResolvedValueOnce({ primitives: [line("a")], updatedAt: "v2", limits: CHART_LIMITS });
     const best = resolveOnLoad(loadLocal("FPT"), await loadCloud("FPT"));
     expect(best.opaque).toBeUndefined();
   });
