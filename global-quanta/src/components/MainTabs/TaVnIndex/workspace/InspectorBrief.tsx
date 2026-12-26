@@ -39,7 +39,7 @@ export interface InspectorBriefProps {
   dailyProvisional?: boolean;
   /** Wyckoff Pro TVChartPanel đã tính (chỉ khung D) — dùng lại khi khớp chuỗi đã đóng. */
   wyScreen: WyScreen | null;
-  notes: PatternNotesDoc | null; pinnedId: string | null; snV3: boolean;
+  notes: PatternNotesDoc | null; pinnedId: string | null; snV3: boolean; snV4?: boolean;
   /** OB của chart: chỉ dùng khi đang xem khung D (T-236 PR F, L2: Bản tin cố định khung D). */
   smc: SmcState;
   /** T-236 PR F (L2): tham số chỉ báo người dùng chọn — RSI / MACD / ADX tính lại trên nến D ĐÃ ĐÓNG, không theo khung chart. */
@@ -100,11 +100,11 @@ export default function InspectorBrief(p: InspectorBriefProps) {
   const eliteGroup = elite ? eliteLine(eliteStripGroups(elite), p.ticker) : null;
   // T-236 (S6): composeBrief (xếp hạng + gom cụm + ATR) chỉ chạy lại khi đầu vào đổi, không mỗi nhịp vẽ lại của chart.
   const brief = useMemo(() => composeBrief({
-    ticker: p.ticker, timeframe: p.timeframe, tier1, forming: p.dailyForming, provisional: p.dailyProvisional === true, notes: p.notes, pinnedId: p.pinnedId, snV3: p.snV3,
+    ticker: p.ticker, timeframe: p.timeframe, tier1, forming: p.dailyForming, provisional: p.dailyProvisional === true, notes: p.notes, pinnedId: p.pinnedId, snV3: p.snV3, snV4: p.snV4,
     obMap, displayBars: closed, vsa,
     rsi: mom.rsi, macdHist: mom.hist, adx: mom.adx,
     volRatio, atrPct: kpis?.atrPct ?? null, eliteGroup, priceAdjusted: p.priceAdjusted, eventsSkipped: p.eventsSkipped, indexPoints: p.indexPoints === true,
-  }), [p.ticker, p.timeframe, tier1, p.dailyForming, p.dailyProvisional, p.notes, p.pinnedId, p.snV3, obMap, closed, vsa, mom, volRatio, kpis?.atrPct, eliteGroup, p.priceAdjusted, p.eventsSkipped, p.indexPoints]);
+  }), [p.ticker, p.timeframe, tier1, p.dailyForming, p.dailyProvisional, p.notes, p.pinnedId, p.snV3, p.snV4, obMap, closed, vsa, mom, volRatio, kpis?.atrPct, eliteGroup, p.priceAdjusted, p.eventsSkipped, p.indexPoints]);
   const price = (v: number) => (p.indexPoints ? vnIndexPoints(v) : vnPrice(v));
   const ewLine = p.elliottParts !== undefined ? elliottBriefText(p.elliottParts, p.timeframe) : elliottBriefLine(p.elliottPro);
   const lag = divergenceLine(tier1), cov = coverageNote(tier1);

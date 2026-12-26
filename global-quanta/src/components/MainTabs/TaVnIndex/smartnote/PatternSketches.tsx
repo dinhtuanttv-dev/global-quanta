@@ -44,7 +44,7 @@ export function TemplateSvg({ t, dir }: { t: PatternTemplate; dir: "bull" | "bea
   );
 }
 
-export function ActualSvg({ s, dir, ticker }: { s: Sketch; dir: "bull" | "bear"; ticker: string }) {
+export function ActualSvg({ s, dir, ticker, shortPivot = false }: { s: Sketch; dir: "bull" | "bear"; ticker: string; shortPivot?: boolean }) {
   const [ref, width] = useSvgWidth();
   const fs = svgFont(PX, width, W);
   const H = 132, padL = 6, padR = 6, padT = 10, padB = Math.max(14, fs + 5);
@@ -57,7 +57,8 @@ export function ActualSvg({ s, dir, ticker }: { s: Sketch; dir: "bull" | "bear";
       <polyline points={s.closes.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill="none" stroke="#64748b" strokeWidth={1} />
       {s.levels.map((l, i) => (
         <g key={i}>
-          <line x1={X(0)} y1={Y(l.y)} x2={X(1)} y2={Y(l.y)} stroke={LEVEL_COLOR[l.kind]} strokeOpacity={0.7} strokeDasharray={l.kind === "pivot" ? undefined : "3 3"} />
+          {/* T8: biên dốc — mức phá vỡ chỉ đúng tại hiện tại, không kẻ ngược về quá khứ. */}
+          <line x1={X(shortPivot && l.kind === "pivot" ? 0.75 : 0)} y1={Y(l.y)} x2={X(1)} y2={Y(l.y)} stroke={LEVEL_COLOR[l.kind]} strokeOpacity={0.7} strokeDasharray={l.kind === "pivot" ? undefined : "3 3"} />
         </g>
       ))}
       {s.lines.map(([a, b, c2, d], i) => <line key={i} x1={X(a)} y1={Y(b)} x2={X(c2)} y2={Y(d)} stroke="#2962FF" strokeWidth={1.5} />)}

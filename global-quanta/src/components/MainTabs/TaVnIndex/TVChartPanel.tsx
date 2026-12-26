@@ -54,7 +54,7 @@ import PatternNotesBlock, { type NoteFocus } from "./smartnote/PatternNotesBlock
 import { noteSceneItems, notePrimitives } from "../../../lib/ta-command-center/patternNotes/noteScene";
 import { usePatternNotes, type NoteModel } from "../../../hooks/usePatternNotes";
 import { useNotePins } from "../../../hooks/useNotePins";
-import { decidePin } from "../../../lib/ta-command-center/patternNotes/notePins";
+import { decidePin, PIN_GRACE_SESSIONS } from "../../../lib/ta-command-center/patternNotes/notePins";
 import { drawnFitsTimeframe } from "../../../lib/ta-command-center/patternNotes/levelLabels";
 import BacktestPanel from "./BacktestPanel";
 import { SMCPanel, VSAPanel, WyckoffPanel } from "./MethodPanels";
@@ -271,7 +271,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
-  const { psv2Ew, snV3 } = useMarketFeatures();
+  const { psv2Ew, snV3, snV4 } = useMarketFeatures();
   const { snPin } = useMarketFeatures(); // SN-PIN: ghim mô hình Smart Note lên chart theo tài khoản — tắt: không nút ghim, không tự vẽ (như main)
   const notePins = useNotePins(snPin === true);
   const { taBriefAutoload } = useMarketFeatures(); // T-235: Tổng quan = Bản tin tổng hợp (PR 5 gỡ bảng cũ); cờ con: nạp lười Gateway
@@ -1127,10 +1127,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // SN-PIN: mở mã có ghim -> /pattern-notes tải xong thì tự vẽ (đúng khung) hoặc chip chuyển khung; lần quét mới không còn mô hình -> bỏ ghim + báo.
   // Mỗi (mã, ghim, khung) xử lý một lần: người dùng bấm "tắt" thì không vẽ lại tới lần mở sau.
   const notePin = notePins.pinFor(ticker);
-  const pinDecision = useMemo(() => decidePin(notePin, notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null, timeframe), [notePin, notesDoc, ticker, timeframe]);
+  const pinDecision = useMemo(() => decidePin(notePin, notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null, timeframe, { grace: snV4 === true }), [notePin, notesDoc, ticker, timeframe, snV4]);
   const pinHandled = useRef<string | null>(null);
   useEffect(() => {
-    if (!notePin || !pinDecision || pinDecision.kind === "wait" || pinDecision.kind === "other-tf") return;
+    if (!notePin || !pinDecision || pinDecision.kind === "wait") return;
+    // T-237 (N1): tạm không thấy -> ghi phiên đầu tiên vắng; thấy lại -> xoá dấu. Không bỏ ghim.
+    if (pinDecision.kind === "missing") { if (notePin.missingSince !== pinDecision.since) notePins.patch(ticker, { missingSince: pinDecision.since }); return; }
+    if (notePin.missingSince && pinDecision.kind !== "gone") notePins.patch(ticker, { missingSince: undefined });
+    if (pinDecision.kind === "other-tf") return;
     const key = `${ticker}|${notePin.id}|${timeframe}`;
     if (pinHandled.current === key) return;
     pinHandled.current = key;
@@ -1169,7 +1173,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       if (g) return patternSketchSceneItems(g, closed);
     }
     const ins = noteDrawn.source === "patterns" ? insights.get(noteDrawn.id) : undefined;
-    if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date), patternWavesOn ? { waves: true } : undefined);
+    if (ins) return patternFullSceneItems(ins.pattern, currentBars.map((b) => b.date), { planLevels: true, ...(patternWavesOn ? { waves: true } : {}) });
     // IHS: Vai đầu vai ngược -> đủ lớp như IhsSketch của bảng (đường cổ + chạm, 3 giai đoạn, mức phá vỡ, LAST FULL DAY, mục tiêu).
     if (noteDrawn.ihs) return ihsSceneItems(noteDrawn.ihs, currentBars.map((b) => b.date));
     if (noteDrawn.cup) return cupHandleSceneItems(noteDrawn.cup, currentBars.map((b) => b.date),
@@ -1992,7 +1996,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const obNote = <SmcObNote smc={smc} bars={displayBars} timeframe={timeframe} onDraw={onDrawOb} />;
   const briefProps = {
     ticker, timeframe, dailyBars: bars, dailyForming, dailyProvisional: dailyBar.provisional, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
-    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, smc,
+    pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, snV4: snV4 === true, smc,
     indicators: ind, elliottPro: elliottProText, elliottParts, // T-236 PR F (L2): động lượng / VSA tính trong Bản tin trên nến D đã đóng
     indexPoints: dataContext?.priceBasis === "INDEX_POINTS",
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
@@ -2008,7 +2012,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     sceneInfo={pringInsightScene ? { drawn: pringInsightScene.drawn, dropped: pringInsightScene.dropped, clipped: pringInsightScene.clipped } : null} />;
   const patternNotes = <PatternNotesBlock ticker={ticker} focus={notesFocus} drawnId={hideScanner ? null : noteDrawn?.id ?? null} onDraw={onDrawNote} onSave={onSaveNote} cluster={snV3 === true} shape={snV3 === true}
     {...(snPin === true ? { pinnedId: notePin?.id ?? null, onPin: onPinNote } : {})}
-    headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} /> : null; }}
+    headerFor={(m) => { if (m.cup) return <CupNoteHeader m={m} />; if (m.ihs) return <IhsNoteHeader m={m} />; const ins = m.source === "patterns" ? insights.get(m.id) : undefined; return ins ? <InsightHeader ins={ins} evidence={m.evidence} v4={snV4 === true} /> : null; }}
     extraFor={(m) => {
       if (m.ihs) return <IhsAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addIhsAlert(m, ms, c)} />;
       if (m.cup) return <CupAlertBar m={m} pinnedRoles={pinnedRolesOf(m.id)} canConfirm={!!alertApi.data} onAdd={(ms, c) => addCupAlert(m, ms, c)} confluence={notesDaily ? cupConfluence(m.cup, notesDaily) : []} />;
@@ -2347,6 +2351,11 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                     onClick={() => setWaveLabels(!waveLabels)}>{waveLabels && !ewLayerOn ? "Nhãn: Sóng" : "Nhãn: Đỉnh/Đáy"}</button>
                 )}
                 <button type="button" className="underline" onClick={() => setNoteDrawn(null)} aria-label="Tắt mô hình trên chart">tắt</button>
+              </span>
+            )}
+            {snPin === true && pinDecision?.kind === "missing" && (
+              <span className="text-[11px] text-slate-300" data-testid="note-pin-missing">
+                <Pin className="w-3 h-3 inline" aria-hidden /> Đã ghim: {notePin?.title} · tạm không thấy trong lần quét ({pinDecision.sessions}/{PIN_GRACE_SESSIONS} phiên)
               </span>
             )}
             {snPin === true && pinDecision?.kind === "other-tf" && !(noteDrawn && noteDrawn.id === pinDecision.model.id) && (

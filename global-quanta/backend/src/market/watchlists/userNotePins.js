@@ -20,7 +20,10 @@ export function sanitizePin(raw) {
   const id = text(raw.id, 160);
   if (!id || !SOURCES.has(raw.source) || (raw.timeframe !== "D" && raw.timeframe !== "W")) return null;
   const pinnedAt = typeof raw.pinnedAt === "string" && Number.isFinite(Date.parse(raw.pinnedAt)) ? new Date(Date.parse(raw.pinnedAt)).toISOString() : null;
-  return { id, source: raw.source, timeframe: raw.timeframe, title: text(raw.title, 80) || id, pinnedAt };
+  // T-237: ngày cuối mô hình (phân biệt hai mô hình cùng khoá) và phiên đầu tiên không còn thấy (ghim chờ, không bỏ ngay).
+  const day = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const end = day(raw.end), missingSince = day(raw.missingSince);
+  return { id, source: raw.source, timeframe: raw.timeframe, title: text(raw.title, 80) || id, pinnedAt, ...(end ? { end } : {}), ...(missingSince ? { missingSince } : {}) };
 }
 
 /** Chuẩn hoá tài liệu ghim: { schemaVersion, pins: { MÃ: ghim } }. */

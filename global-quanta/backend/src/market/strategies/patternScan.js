@@ -10,6 +10,7 @@ import { PATTERN_ENGINE, PRING, preparePattern, scanPatterns } from "./pring/ind
 import { toWeekly, weekFriday } from "./sepa/indicators.js";
 import { PRING_VALIDATION } from "./pring/validation.js";
 import { fixOn } from "./pring/fixes.js";
+import { readFeatureFlags } from "../featureFlags.js";
 
 export const PATTERNS_ENGINE = PATTERN_ENGINE;
 export const PATTERN_TIMEFRAMES = Object.freeze(["D", "W"]);
@@ -30,11 +31,15 @@ export function weeklyBars(bars) {
 export const isPartialWeek = (lastDate) => Boolean(lastDate) && weekFriday(lastDate) !== lastDate;
 
 /** Phân tích đầy đủ (khung ngày + tuần) cho một chuỗi — dùng chung cho job (rồi tóm tắt) và bảng phụ. */
-export function analyzePatterns(bars) {
+export function analyzePatterns(bars, { ended = null } = {}) {
   const S = preparePattern(bars);
-  const daily = S.n > 60 ? scanPatterns(S, S.n - 1) : [];
+  const endedD = ended ? [] : null, endedW = ended ? [] : null;
+  const daily = S.n > 60 ? scanPatterns(S, S.n - 1, { ended: endedD }) : [];
   const wk = weeklyBars(bars);
-  const weekly = wk.length >= MIN_WEEKS ? scanPatterns(preparePattern(wk), wk.length - 1) : [];
+  const weekly = wk.length >= MIN_WEEKS ? scanPatterns(preparePattern(wk), wk.length - 1, { ended: endedW }) : [];
+  if (ended) for (const [list, timeframe] of [[endedD, "D"], [endedW, "W"]]) {
+    for (const p of list) ended.push({ type: p.type, label: p.label, timeframe, dir: p.dir, startDate: p.startDate, endDate: p.endDate, failDate: p.failure?.date ?? null });
+  }
   const partialWeek = isPartialWeek(bars.at(-1)?.date);
   const wkTag = fixOn("WARN") && partialWeek ? { partialWeek: true } : {}; // T-230 M3: mô hình tuần tính trên nến tuần chưa trọn
   return {
@@ -125,11 +130,13 @@ export function patternDetail(symbol, series, { dailyBars = 320 } = {}) {
   const bars = (series?.bars ?? []).filter((b) => !b.partial && b.open > 0 && b.high > 0 && b.low > 0 && b.close > 0)
     .map((b) => ({ ...b, high: Math.max(b.high, b.open, b.close), low: Math.min(b.low, b.open, b.close) }));
   if (!bars.length) return null;
-  const a = analyzePatterns(bars);
+  const ended = readFeatureFlags().snV4 ? [] : null;
+  const a = analyzePatterns(bars, { ended });
   const wk = weeklyBars(bars);
   return {
     symbol, engine: PATTERNS_ENGINE, dataAsOf: bars.at(-1).date, priceBasis: series?.priceBasis ?? "UNKNOWN", warnings: series?.warnings ?? [],
     evidence: PATTERN_EVIDENCE, partialWeek: a.partialWeek,
+    ...(ended?.length ? { recentEnded: ended.slice(0, 4) } : {}),
     daily: a.daily, weekly: a.weekly,
     bars: { daily: bars.slice(-dailyBars).map(compact), weekly: wk.map((w) => [...compact(w), w.weekStart]) },
   };

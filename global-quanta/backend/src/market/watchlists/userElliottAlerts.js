@@ -12,6 +12,7 @@
 //   ma    — giá vượt lên / thủng xuống đường trung bình { ma: "ema" | "sma", period } tính trên giá đóng cửa đã điều chỉnh các phiên TRƯỚC
 //           hôm nay + giá hiện tại làm điểm hôm nay (cùng công thức với chart).
 import { expectsLiveTicks, isTradingDay, vnDate, vnParts } from "../calendar.js";
+import { readFeatureFlags } from "../featureFlags.js";
 import { topFitPatterns } from "../strategies/patternQuality.js";
 import { trackJob } from "../loopLag.js";
 // Blueprint v2 Bước 4 (03/12/2026): + loại "pattern" (cảnh báo mô hình từ Smart Note): mức / đường xu hướng động (có thể kèm
@@ -68,7 +69,7 @@ function sanitizeCondition(c) {
   if (c.type === "pattern_state") {
     const key = String(c.key ?? "");
     if (!PATTERN_KEY_RE.test(key)) return null;
-    return { type: "pattern_state", key, ...(PATTERN_STATES.has(c.lastState) ? { lastState: c.lastState } : {}) };
+    return { type: "pattern_state", key, ...(PATTERN_STATES.has(c.lastState) ? { lastState: c.lastState } : {}), ...(DATE_RE.test(String(c.missingSince ?? "")) ? { missingSince: String(c.missingSince) } : {}) };
   }
   if (c.type === "top_fit") {
     const fired = Array.isArray(c.firedKeys) ? c.firedKeys.filter((k) => typeof k === "string" && PATTERN_KEY_RE.test(k)).slice(-50) : [];
@@ -116,6 +117,11 @@ export function sanitizeAlerts(raw, { allowTelegram = false, now = new Date() } 
   }
   return out;
 }
+
+/** T-237 V4: số phiên vắng mặt liền nhau trước khi coi mô hình là đã mất. */
+export const MISSING_SESSIONS = 5;
+/** Trạng thái làm cảnh báo theo đường / mức của mô hình không còn ý nghĩa (trừ cảnh báo "thất bại"). */
+const DEAD_STATES = new Set(["FAILED", "EXPIRED"]);
 
 /** Số phiên giao dịch từ ngày a tới ngày b (a < b: dương). */
 export function sessionsBetween(a, b) {
@@ -258,7 +264,15 @@ export function createElliottAlertEvaluator({ store, service, send, patterns = n
       if (!doc) return null;
       const row = (doc.results ?? []).find((x) => x?.ticker === a.symbol);
       const hit = (row?.patterns ?? []).find((x) => `${x.timeframe}|${x.type}|${x.startDate}` === c.key);
+      // T-237 V4 (T14): vắng mặt không đồng nghĩa hết hiệu lực (giá đang thử biên, bị mô hình khác che, mã rớt ngưỡng thanh khoản) —
+      // chỉ báo "Hết hiệu lực" khi vắng liền MISSING_SESSIONS phiên.
+      if (!hit && readFeatureFlags().snV4 && c.lastState && c.lastState !== "EXPIRED") {
+        const today = vnDate(now());
+        if (!c.missingSince) return { next: { ...c, missingSince: today } };
+        if (sessionsBetween(c.missingSince, today) < MISSING_SESSIONS) return null;
+      }
       const state = hit?.state ?? "EXPIRED";
+      if (hit && c.missingSince) { const { missingSince, ...rest } = c; if (state === c.lastState) return { next: rest }; return { next: { ...rest, lastState: state }, message: `Mô hình ${a.symbol}: ${a.label || c.key} chuyển ${STATE_VI[c.lastState] ?? c.lastState} → ${STATE_VI[state] ?? state}.` }; }
       if (!c.lastState) return { next: { ...c, lastState: state } };
       if (state === c.lastState) return null;
       return { next: { ...c, lastState: state }, message: `Mô hình ${a.symbol}: ${a.label || c.key} chuyển ${STATE_VI[c.lastState] ?? c.lastState} → ${STATE_VI[state] ?? state}.` };
@@ -328,10 +342,18 @@ export function createElliottAlertEvaluator({ store, service, send, patterns = n
           if (!(avg > 0) || !(vol >= 1.5 * avg)) continue;
           confirmText = ` · đóng cửa xác nhận, KL ${(vol / avg).toFixed(1).replace(".", ",")}× TB20`;
         }
+        // T-237 V4 (T14): mô hình đã thất bại / hết hiệu lực thì không báo mức của nó nữa (không tắt cảnh báo: người dùng tự xoá).
+        let note = "";
+        if (patterns && a.meta?.patternKey && a.meta.role !== "fail" && readFeatureFlags().snV4) {
+          const row = ((await patterns.doc())?.results ?? []).find((x) => x?.ticker === a.symbol);
+          const hit = (row?.patterns ?? []).find((x) => `${x.timeframe}|${x.type}|${x.startDate}` === a.meta.patternKey);
+          if (hit && DEAD_STATES.has(hit.state)) continue;
+          if (a.meta.role === "breakout" && !confirm) note = " · chạm đường biên, chưa phải phá vỡ được xác nhận";
+        }
         fired++;
         const userKind = USER_KINDS.has(a.kind);
         const label = a.kind === "pattern" ? "Mô hình" : userKind ? "Cảnh báo" : "Elliott";
-        const message = `${label} ${a.symbol}: giá ${Math.round(price).toLocaleString("vi-VN")} ${m.text}${confirmText}${a.label ? ` — ${a.label}` : ""}.`;
+        const message = `${label} ${a.symbol}: giá ${Math.round(price).toLocaleString("vi-VN")} ${m.text}${confirmText}${note}${a.label ? ` — ${a.label}` : ""}.`;
         await fire(r, a, message, price, t);
       }
       return { checked: rows.length, fired };

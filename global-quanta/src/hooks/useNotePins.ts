@@ -29,7 +29,10 @@ function readLocal(scope: string): Saved {
 const token = async () => (isMarketGatewayEnabled() ? getAccessToken().catch(() => null) : null);
 
 export function useNotePins(enabled: boolean) {
-  const scope = useRef(typeof window === "undefined" ? "guest" : userScope());
+  // M4: đăng nhập / đăng xuất giữa phiên -> phạm vi đổi theo, không giữ tài khoản lúc mở trang.
+  const current = typeof window === "undefined" ? "guest" : userScope();
+  const scope = useRef(current);
+  scope.current = current;
   const [saved, setSaved] = useState<Saved>(() => (enabled ? readLocal(scope.current) : EMPTY));
   const ref = useRef(saved); ref.current = saved;
   const busy = useRef(false);
@@ -75,7 +78,7 @@ export function useNotePins(enabled: boolean) {
       else persist({ pins: cloud, updatedAt: r.updatedAt ?? null, ops: [] });
     })();
     return () => { off = true; };
-  }, [enabled, push]);
+  }, [enabled, push, current]);
 
   const set = useCallback((sym: string, pin: NotePin | null) => {
     const op: PinOp = { sym: sym.toUpperCase(), pin };
@@ -87,5 +90,13 @@ export function useNotePins(enabled: boolean) {
   const unpin = useCallback((sym: string) => set(sym, null), [set]);
   const pinFor = useCallback((sym: string | null | undefined): NotePin | null => (enabled && sym ? saved.pins[sym.toUpperCase()] ?? null : null), [enabled, saved]);
 
-  return { pinFor, pin, unpin };
+  const patch = useCallback((sym: string, fields: Partial<NotePin>) => {
+    const prev = ref.current.pins[sym.toUpperCase()];
+    if (!prev) return;
+    const next = { ...prev, ...fields };
+    for (const k of Object.keys(next) as (keyof NotePin)[]) if (next[k] === undefined) delete next[k];
+    set(sym, next);
+  }, [set]);
+
+  return { pinFor, pin, unpin, patch };
 }
