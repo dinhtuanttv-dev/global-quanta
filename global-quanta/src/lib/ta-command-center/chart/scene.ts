@@ -79,7 +79,8 @@ export const NOTE_FONT_PX = 12;
 export const noteWidth = (text: string) => Math.max(24, Math.ceil(text.length * NOTE_FONT_PX * 0.6) + 8);
 
 /** labelBudget (EP3): ngân sách nhãn của scene (mặc định LABEL_BUDGET) — Elliott Pro nâng theo chế độ. */
-export interface Scene { items: SceneItem[]; labelBudget?: number }
+/** keepClear (T-238): nhãn né nhãn Cao / Thấp và bảng HTML nằm trên chart; không có -> như cũ. */
+export interface Scene { items: SceneItem[]; labelBudget?: number; keepClear?: boolean }
 export const EMPTY_SCENE: Scene = { items: [] };
 
 /** Ngân sách nhãn: tối đa 12 nhãn trong vùng nhìn thấy (đặc tả §2.1.1). */
@@ -87,19 +88,42 @@ export const LABEL_BUDGET = 12;
 
 export interface LabelBox { x: number; y: number; w: number; h: number; text: string; color: string; priority: number; tag?: LabelTag; /** Điểm mũi thẻ chỉ vào. */ tipX?: number; tipY?: number }
 
+/** Vùng đã có chữ khác (px trong pane giá). solid = nền đặc nằm trên canvas (bảng HTML): nhãn không né được thì bỏ, vì có vẽ cũng không ai thấy. */
+export interface LabelBlock { x0: number; y0: number; x1: number; y1: number; solid?: boolean }
+/** Nhãn thường chỉ dời tối đa chừng này để còn đọc được là của đường nào. */
+const MAX_DODGE = 40;
+
+/** Dời nhãn ra khỏi `blocks` theo chiều dọc; null = đang nằm dưới vùng đặc và không có chỗ gần. Thẻ có mũi nằm dưới vùng đặc: bỏ (mũi chỉ vào chỗ không thấy). */
+function dodge(c: LabelBox, blocks: readonly LabelBlock[], free: (c: LabelBox) => boolean): LabelBox | null {
+  const hit = (q: LabelBox, solid = false) => blocks.filter((b) => (!solid || b.solid) && q.x < b.x1 && q.x + q.w > b.x0 && q.y - q.h < b.y1 && q.y > b.y0);
+  if (c.tag && blocks.some((b) => b.solid && c.tipX! > b.x0 && c.tipX! < b.x1 && c.tipY! > b.y0 && c.tipY! < b.y1)) return null;
+  if (!hit(c).length) return c;
+  const up = c.tag?.tip === "up", y0 = c.tag ? c.tipY! + (up ? 22 : 8) : c.y, max = c.tag ? c.h * (up ? 2 : 1.25) : MAX_DODGE; // y0: chỗ gốc, để thân thẻ không rời xa mũi
+  const ys = blocks.flatMap((b) => [b.y0 - 1, b.y1 + c.h + 1]).filter((y) => Math.abs(y - y0) <= max && !(up && y < y0)).sort((a, b) => Math.abs(a - c.y) - Math.abs(b - c.y));
+  for (const y of ys) { const q = { ...c, y }; if (!hit(q).length && free(q)) return q; }
+  return hit(c, true).length ? null : c;
+}
+
 /**
  * Chọn nhãn để vẽ (hàm thuần): bỏ nhãn ngoài khung, ưu tiên priority cao rồi nhãn bên phải (gần hiện tại),
- * tham lam: bỏ nhãn chồng lên nhãn đã chọn; tối đa `budget`.
+ * tham lam: bỏ nhãn chồng lên nhãn đã chọn; tối đa `budget`. `blocks`: vùng phải né (dời lên / xuống chỗ trống gần nhất).
  */
-export function placeLabels(candidates: LabelBox[], width: number, height: number, budget = LABEL_BUDGET): LabelBox[] {
+export function placeLabels(candidates: LabelBox[], width: number, height: number, budget = LABEL_BUDGET, blocks: readonly LabelBlock[] = []): LabelBox[] {
   const inside = candidates.filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= width && c.y <= height);
   const sorted = [...inside].sort((a, b) => b.priority - a.priority || b.x - a.x);
-  const placed: LabelBox[] = [];
+  const placed: LabelBox[] = [], moved: { was: LabelBox; box: LabelBlock }[] = []; // nhãn đã phải dời: nhãn khác bị nó lấn cũng được dời, không mất oan (vốn đã chồng ở chỗ cũ thì vẫn bỏ như trước)
   const overlaps = (a: LabelBox, b: LabelBox) => a.x < b.x + b.w && b.x < a.x + a.w && a.y - a.h < b.y && b.y - b.h < a.y;
   for (let c of sorted) {
     if (placed.length >= budget) break;
     // Thẻ chạm nhãn khác: dời thân (mũi trái: lên / xuống tối đa một chiều cao; mũi lên: xuống tối đa hai), mũi vẫn chỉ đúng chỗ.
     if (c.tag) { const o = c; c = (o.tag!.tip === "left" ? [0, -0.5, 0.5, -1, 1] : [0, 0.5, 1, 1.5, 2]).map((k) => ({ ...o, y: o.y + k * o.h })).find((q) => q.y - q.h >= 0 && q.y <= height && !placed.some((p) => overlaps(p, q))) ?? o; }
+    if (!c.tag && moved.some((m) => overlaps(m.was, c))) continue;
+    if (blocks.length) {
+      const q = dodge(c, [...blocks, ...moved.map((m) => m.box)], (b) => b.y - b.h >= 0 && b.y <= height && !placed.some((p) => overlaps(p, b)));
+      if (!q) continue;
+      if (q !== c) moved.push({ was: c, box: { x0: q.x, x1: q.x + q.w, y0: q.y - q.h, y1: q.y } });
+      c = q;
+    }
     if (placed.some((p) => overlaps(p, c))) continue;
     placed.push(c);
   }

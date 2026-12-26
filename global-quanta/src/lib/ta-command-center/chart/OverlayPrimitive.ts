@@ -6,7 +6,7 @@ import type {
 } from "lightweight-charts-v5";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { chartTime } from "./time";
-import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
+import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBlock, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
 import { futureDates } from "./futureDates";
 
@@ -73,10 +73,13 @@ export class Renderer implements IPrimitivePaneRenderer {
         labels.push({ x, y, w: ctx.measureText(l.text).width + 4, h: 10, text: l.text, color: l.color, priority: l.priority });
       };
       for (const it of o.scene.items) this.drawItem(ctx, it, W, H, addLabel);
-      const placed = placeLabels(labels, W, H, o.scene.labelBudget);
+      const blocks = o.scene.keepClear ? o.blocks?.(ctx, W) ?? [] : [];
+      const placed = placeLabels(labels, W, H, o.scene.labelBudget, blocks);
+      // Số nhãn ẩn KHÔNG tính phần né bảng: số này hiện trong chú giải, chú giải dài thêm dòng sẽ đẩy bảng xuống, bảng lại đổi số nhãn -> nháy qua lại.
+      const shown = blocks.length ? placeLabels(labels, W, H, o.scene.labelBudget).length : placed.length;
       // SC2: số nhãn trong khung bị lược do ngân sách -> giao diện báo "+n nhãn ẩn" (không im lặng bỏ nhãn).
       const inView = labels.filter((c) => c.x >= 0 && c.y - c.h >= 0 && c.x + c.w <= W && c.y <= H).length;
-      o.onRendered?.(placed.length, o.scene.items.length, o.probe(), Math.max(0, inView - placed.length));
+      o.onRendered?.(placed.length, o.scene.items.length, o.probe(), Math.max(0, inView - shown));
       for (let i = placed.length - 1; i >= 0; i--) if (placed[i].tag) drawTag(ctx, placed[i]); // ưu tiên cao vẽ sau cùng
       for (const l of placed) {
         if (l.tag) continue;
@@ -418,6 +421,9 @@ class PaneView implements IPrimitivePaneView {
 
 export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   scene: Scene = EMPTY_SCENE;
+  /** T-238: vùng nhãn phải né ở khung hình này (nhãn Cao / Thấp, bảng HTML); chỉ hỏi khi scene bật keepClear. */
+  blocks?: (ctx: CanvasRenderingContext2D, width: number) => LabelBlock[];
+  redraw() { this.requestUpdate?.(); }
   /** Gọi sau mỗi lần vẽ (số nhãn đã đặt, số phần tử) — dùng cho kiểm thử/giám sát. */
   onRendered?: (labels: number, items: number, probe: { date: string; itemX: number | null; candleX: number | null } | null, hiddenLabels?: number) => void;
 

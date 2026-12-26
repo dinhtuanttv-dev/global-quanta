@@ -115,3 +115,13 @@ Bốn tác tử rà, hai tác tử phản biện, một tác tử chấm lại t
 | Đường xanh ngọc | hợp nhất với đường cổ đáy W, chưa chứng minh |
 
 Vì vậy chỉ nói được là khớp những gì ảnh cho thấy, không nói trùng công thức gốc.
+
+## 9. Nhãn né nhau (26/12, sau khi xem trên web thật)
+
+Khi lớp bật, scene mang cờ `keepClear`: mọi nhãn lớp phủ né hai thứ do nơi khác vẽ.
+
+- Nhãn "Cao" / "Thấp" (`HighLowPrimitive`): thẻ Đỉnh / Đáy 52T dời thân lên hoặc xuống, mũi vẫn chỉ đúng giá. Số có nền mờ để vạch 52T không gạch ngang.
+- Bảng kết quả và chip (HTML nằm trên canvas, báo vị trí qua `setLabelBlocks`): nhãn dời tới mép gần nhất, tối đa 40 px. Xa hơn, hoặc thẻ có mũi nằm dưới bảng (LCP cũ), thì bỏ.
+
+Số "nhãn ẩn" ở chú giải không tính phần né bảng: chú giải dài thêm dòng sẽ đẩy bảng xuống, bảng lại đổi số nhãn, màn hình nháy.
+Trên màn chạm, bảng đang gấp cao 26 px, vùng chạm vẫn 44 px. Lớp tắt: không né gì, vẽ như cũ.

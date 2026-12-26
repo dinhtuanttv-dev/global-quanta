@@ -1,6 +1,7 @@
 // Giao diện "Nền giá": nút lớp, bảng kết quả, bảng ở dock (dựng tĩnh) và phần thuần của useBaseMap (tham số, phát lại).
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DEFAULT_BM_PARAMS, bmConfigFrom, cleanBmParams, computeBaseMaps } from "../../../../hooks/useBaseMap";
@@ -151,5 +152,14 @@ describe("xếp chú giải, chip và bảng kết quả (kiểm production 26/1
     expect(stackUnderLegend(legend, chips)).toBe(66);
     expect(chips.style.top).toBe("");
     expect(stackUnderLegend(legend, null)).toBe(66);
+  });
+});
+
+describe("bảng thu gọn trên màn chạm", () => {
+  it("nút thấp 26px để che ít nến, vùng chạm vẫn đủ 44px (nới 9px mỗi phía, không bị overflow cắt)", () => {
+    const css = readFileSync("src/components/MainTabs/TaVnIndex/baseMap/baseMap.css", "utf8");
+    expect(css).toMatch(/\.bm-earn\[data-open="false"\] \{ overflow: visible; \}/);
+    expect(css).toMatch(/\.bm-earn\[data-open="false"\] \.bm-earn-toggle \{[^}]*min-height: 26px/);
+    expect(css).toMatch(/\.bm-earn-toggle::after \{[^}]*inset: -9px 0/);
   });
 });
