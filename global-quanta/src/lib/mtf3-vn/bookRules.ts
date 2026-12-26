@@ -199,7 +199,7 @@ export function vnMarketFlags(
   // Mã đổi sàn giữa chuỗi: nến của giai đoạn nào xét theo biên độ của sàn lúc đó.
   const periods = [...exchangeHistory].sort((a, b) => a.from.localeCompare(b.from));
   const limitOfDay = (date: string): number | null => {
-    const p = periods.filter((x) => x.from <= date.slice(0, 10)).at(-1), v = p ? normalizeVenue(p.exchange) : null;
+    const p = periods.filter((x) => x.from <= date.slice(0, 10)).pop(), v = p ? normalizeVenue(p.exchange) : null;
     return v ? venueLimitPct(v) : limit;
   };
   let hits = 0, count = 0;
