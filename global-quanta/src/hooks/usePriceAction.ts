@@ -5,7 +5,10 @@ import { useMemo } from "react";
 import useSWR from "swr";
 import { fetchMarketJson } from "../services/marketDataClient";
 import { summarizeBuy, type Bar, type PaBuySummary, type PriceActionResult } from "../lib/price-action/index.ts";
-import { analyzeMarketPriceAction, isBarClosed, isIndexTicker, normalizeVenue, type Venue } from "../lib/price-action/market.ts";
+import { analyzeMarketPriceAction, isBarClosed, isIndexTicker, limitFor, normalizeVenue, type Venue } from "../lib/price-action/market.ts";
+import type { LimitPct } from "../lib/price-action/math.ts";
+import type { VenueMove } from "../lib/price-action/venueMove.ts";
+import { useVenueMove } from "./useVenueMove.ts";
 
 export interface Instrument { ticker: string; exchange?: string | null; name?: string | null }
 export interface InstrumentList { tickers: Instrument[] }
@@ -52,6 +55,10 @@ export interface UsePriceAction {
   result: PriceActionResult | null;
   buy: PaBuySummary;
   venue: Venue | null;
+  /** Mã vừa chuyển HNX -> HOSE (28/12/2026): nến cũ theo sàn cũ. null = không chuyển hoặc chưa đọc được. */
+  moved: VenueMove | null;
+  /** Biên độ để truyền cho buildPaView / isLimitLocked (null ở khung tuần). Tham chiếu ổn định. */
+  limit: LimitPct;
   instrument: Instrument | undefined;
   /** null khi chưa có nến. */
   closed: boolean | null;
@@ -77,12 +84,14 @@ export function usePriceAction({ ticker, rawBars, priceBasis, timeframe = "D", e
   // Khung tuần: nến mang ngày thứ Hai (aggregateToWeekly), đóng khi phiên thứ Sáu đã đóng.
   const closed = lastDate ? isBarClosed(timeframe, lastDate, now ?? new Date()) : null;
   const isIndex = isIndexTicker(ticker);
+  const moved = useVenueMove(ticker, isIndex ? null : venue, bars[0]?.date ?? null);
+  const limit = useMemo(() => limitFor(timeframe, venue, moved), [timeframe, venue, moved]);
   const result = useMemo(() => (enabled && bars.length && !isIndex
-    ? analyzeMarketPriceAction({ bars, ticker, timeframe, priceBasis, venue, closed: Boolean(closed) })
-    : null), [enabled, bars, isIndex, ticker, timeframe, priceBasis, venue, closed]);
+    ? analyzeMarketPriceAction({ bars, ticker, timeframe, priceBasis, venue, moved, closed: Boolean(closed) })
+    : null), [enabled, bars, isIndex, ticker, timeframe, priceBasis, venue, moved, closed]);
   const buy = useMemo(() => summarizeBuy(result), [result]);
   return {
-    bars, result, buy, venue, instrument, closed, isIndex,
+    bars, result, buy, venue, moved, limit, instrument, closed, isIndex,
     instrumentsLoading: Boolean(instrumentsLoading), instrumentsError, instrumentsReady: Boolean(instruments),
   };
 }

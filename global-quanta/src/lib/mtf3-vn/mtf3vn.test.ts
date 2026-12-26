@@ -170,6 +170,15 @@ describe("vnMarketFlags — đặc thù Việt Nam", () => {
     expect(vnMarketFlags(series(25, () => 20_000, () => 1_000_000), "HOSE").lowLiquidity).toBe(false);
     expect(vnMarketFlags(series(10, () => 10_000, () => 100), "HOSE").avgValue20).toBeNull();
   });
+  it("T-251: mã chuyển sàn: nến +10% ngày còn ở HNX là nến trần, nến +7% ngày đó thì không; sau 28/12 ngược lại", () => {
+    const hist = [{ from: "0000-01-01", exchange: "HNX" }, { from: "2026-12-28", exchange: "HOSE" }];
+    const b = flat(30).map((x, i) => ({ ...x, date: new Date(Date.UTC(2026, 11, 8 + i)).toISOString().slice(0, 10) })); // 08/12 -> 06/01
+    const spike = (date: string, up: number) => vnMarketFlags(b.map((x) => (x.date === date ? { ...x, open: 100 * up, high: 100 * up, low: 100 * up, close: 100 * up } : { ...x, open: 100, high: 101, low: 99, close: 100 })), "HOSE", undefined, hist).limitHitBars;
+    expect(spike("2026-12-15", 1.1)).toBe(1);
+    expect(spike("2026-12-15", 1.07)).toBe(0);
+    expect(spike("2026-12-30", 1.07)).toBe(1);
+    expect(spike("2026-12-30", 1.1)).toBe(0);
+  });
   it("chuỗi đi qua ngày đổi sàn HNX→HOSE 28/12/2026", () => {
     const hist = [{ from: "2000-01-01", exchange: "HNX" }, { from: "2026-12-28", exchange: "HOSE" }];
     const b = flat(30);

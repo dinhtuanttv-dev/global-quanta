@@ -69,7 +69,8 @@ export function analyzePriceAction(
   overrides: PAParamsOverrides = {},
 ): PriceActionResult {
   const params = mergeParams(overrides);
-  const { tickSize: customTickSize, ...safeContext } = context;
+  const { tickSize: customTickSize, limitAt, ...safeContext } = context;
+  const limitPct = limitAt ?? context.limitPct;
   const paramErrors = validateParams(params);
   const barErrors = validateBars(bars);
   const contextErrors = validateContext(context);
@@ -108,11 +109,11 @@ export function analyzePriceAction(
     minTouches: params.zone.minTouches,
     maxAgeBars: params.zone.maxAgeBars,
     rejectionCloseLoc: params.zone.rejectionCloseLoc,
-    limitPct: context.limitPct,
+    limitPct,
     customTickSize,
   });
   const setups = buildSetups(analysisBars, analysisFeatures, volumeFeatures.slice(0, analysisBars.length), patterns, zones, swings, trends, {
-    limitPct: context.limitPct,
+    limitPct,
     maxAgeBars: params.setup.maxAgeBars,
     breakoutBufferTicks: params.setup.breakoutBufferTicks,
     minRewardRisk: params.setup.minRewardRisk,

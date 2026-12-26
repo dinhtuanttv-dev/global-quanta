@@ -260,6 +260,15 @@ describe("Nền giá · chỗ hở giá nghi chưa điều chỉnh", () => {
     const holed = up.map((b, j) => (j === i || j === i + 1 ? { ...b, close: NaN } : b));
     expect(codes(day(holed, { dailyLimitPct: 7 }))).toEqual(["BAD_BARS"]);
   });
+  it("T-251: mã chuyển HNX -> HOSE: hở 9,8% khi còn biên độ 10% không bị nghi; cũng cú hở đó sau ngày chuyển thì có", () => {
+    const at = FPT[400].date, up = FPT[400].open / FPT[399].close, k = (1.098 / up);
+    const jump = FPT.map((b) => (b.date >= at ? { ...b, open: b.open * k, high: b.high * k, low: b.low * k, close: b.close * k } : b)), after = FPT[401].date;
+    const gapsOf = (o: Record<string, unknown>) => datesOf(day(jump, { dailyLimitPct: 7, ...o }), "PRICE_GAP");
+    expect(gapsOf({})).toEqual([at]);                                          // cách cũ: cả lịch sử theo 7%
+    expect(gapsOf({ dailyLimitBefore: { until: after, pct: 10 } })).toBeUndefined();
+    expect(gapsOf({ dailyLimitBefore: { until: at, pct: 10 } })).toEqual([at]); // từ ngày chuyển trở đi: 7%
+    expect(gapsOf({ dailyLimitBefore: null })).toEqual(gapsOf({}));
+  });
   it("chỗ hở thứ Hai (biên độ sàn) cũng chuyển sang khung Tuần", () => {
     const mon = "2024-09-16", raw = upTo(FPT, "2024-09-20").map((b) => (b.date < mon ? { ...b, open: b.open * 1.2, high: b.high * 1.2, low: b.low * 1.2, close: b.close * 1.2 } : b));
     const { W } = buildBaseMaps(raw, { priceBasis: "ADJUSTED_CUMULATIVE", dailyLimitPct: 7, lastClosed: true });

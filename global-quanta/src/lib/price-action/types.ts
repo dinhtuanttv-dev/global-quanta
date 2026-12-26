@@ -15,8 +15,10 @@ export interface PriceActionContext {
   asOf: string;
   isIndex: boolean;
   limitPct: number | null;
+  /** Biên độ theo ngày của nến, khi mã đổi sàn giữa chuỗi; bỏ trống = `limitPct` cho mọi nến. Không ghi vào kết quả (như tickSize). */
+  limitAt?: (date: string) => number | null;
   isClosed?: boolean;
-  tickSize?: (price: number) => number;
+  tickSize?: (price: number, date?: string) => number;
 }
 
 export type PAStatus = "ready" | "insufficient" | "invalid";

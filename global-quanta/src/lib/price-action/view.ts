@@ -1,6 +1,7 @@
 // PA2 (16/12/2026, docs/price-action-dock): dữ liệu cho tab Price Action dưới chart Kỹ thuật — chỉ đọc kết quả engine pa-book-2,
 // không tính lại mẫu hình / vùng / setup. Mọi con số là MÔ TẢ (PA-VOL-r1, PA-SMC-r1 KHÔNG ĐẠT).
 import { eventStudy, type EventStudyResult } from "./backtest.ts";
+import type { LimitPct } from "./math.ts";
 import { RECENT_TRIGGER_BARS } from "./summary.ts";
 import { liveZonesAt } from "./zones.ts";
 import { sessionsSinceTrigger } from "./market.ts";
@@ -86,7 +87,7 @@ function side(setups: readonly PASetup[], dir: Direction, asOfIndex: number, clo
  * @param bars chuỗi nến đã đưa vào engine (cùng chỉ số với result).
  * @param closed nến cuối đã đóng (engine bỏ nến chưa đóng khỏi phân tích).
  */
-export function buildPaView(result: PriceActionResult | null, bars: readonly Bar[], closed: boolean, limitPct: number | null = null): PaView | null {
+export function buildPaView(result: PriceActionResult | null, bars: readonly Bar[], closed: boolean, limitPct: LimitPct = null): PaView | null {
   if (!result || result.status !== "ready") return null;
   const i = result.trend.asOfIndex;
   if (i < 0) return null;
