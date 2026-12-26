@@ -138,7 +138,7 @@ export default function PriceActionPanel({ focusBar, active=true, ticker, dailyB
   const asOf = timeframe === "W" ? `tuần ${dmy(view.asOfDate)}` : dmy(view.asOfDate);
   return (
     <PriceActionPro key={[ticker,timeframe,priceBasis,asOf,main.venue,main.moved?.from].join("|")} ticker={ticker} active={active}
-      timeframe={timeframe} priceBasis={priceBasis} venue={main.venue} limit={main.limit} view={view} result={main.result!}
+      timeframe={timeframe} priceBasis={priceBasis} venue={main.venue} moved={main.moved} limit={main.limit} view={view} result={main.result!}
       discarded={(timeframe==="W"?weekly:dailyBars).length-main.bars.length}
       bars={main.bars} focusBar={focusBar} onJump={onJump}
       trendText={TREND[view.trend].text} otherText={TREND[otherTrend].text}

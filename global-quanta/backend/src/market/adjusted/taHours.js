@@ -65,6 +65,8 @@ export function adjustHours(rows, dailyBars, actions, { isIndex = false } = {}) 
     if (d && d.high > 0 && d.low > 0 && d.close > 0) {
       const rs = [d.high / hi, d.low / lo, d.close / close], m = median3(...rs);
       if (Math.abs(m / k - 1) > 0.003 && Math.max(...rs) / Math.min(...rs) - 1 <= 0.005) { k = m; rebased++; }
+      // T-256: đóng cửa đã khớp nến ngày mà hệ số quyền lại kéo ra xa -> nguồn đã điều chỉnh sẵn (chỉ cao / thấp thiếu), không nhân lần hai.
+      else if (Math.abs(rs[2] - 1) <= 0.003 && Math.abs(k - 1) > 0.006) { k = 1; rebased++; }
     }
     const r = (v) => (k === 1 ? v : Math.round(v * k * 100) / 100);
     for (; i < j; i++) out.push([rows[i][0], r(rows[i][1]), r(rows[i][2]), r(rows[i][3]), r(rows[i][4]), rows[i][5]]);
@@ -73,7 +75,7 @@ export function adjustHours(rows, dailyBars, actions, { isIndex = false } = {}) 
 }
 
 export function createTaHours({ service, taSeries, dir = taHoursDirFromEnv(), years = taHoursYears(), now = Date.now, log = console, pauseMs = 400, sleep = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); }) }) {
-  const cache = new Map(), inflight = new Map(), waiting = new Map(), retryAt = new Map();
+  const cache = new Map(), inflight = new Map(), waiting = new Map(), retryAt = new Map(), checked = new Map(), holes = new Map(), holeAt = new Map();
   let running = null;
   const fileOf = (s) => path.join(dir, `${s}.json.gz`);
 
@@ -109,7 +111,10 @@ export function createTaHours({ service, taSeries, dir = taHoursDirFromEnv(), ye
   async function refresh(symbol, end) {
     const provider = providerOf();
     const doc = cache.get(symbol) ?? read(symbol);
-    if (doc && doc.to >= end) return keep(doc, false);
+    // T-256: nguồn có lúc mới trả buổi sáng -> phiên cuối chưa có nến chiều thì thử lại, tối đa 30 phút một lần.
+    const half = doc && doc.to === end && Number(doc.rows.at(-1)?.[0].slice(11, 13)) < 13 && now() - (checked.get(symbol) ?? 0) >= RETRY_MS;
+    if (doc && doc.to >= end && !half) return keep(doc, false);
+    checked.set(symbol, now());
     // Có tệp: tải lại từ phiên cuối đã lưu (phiên đó có thể mới có một phần). Chưa có: 60 ngày gần nhất.
     const from = doc ? doc.to : addDays(end, -(FIRST_DAYS - 1));
     const fresh = toHours(await provider.getIntradayRange(symbol, from, end));
@@ -129,6 +134,18 @@ export function createTaHours({ service, taSeries, dir = taHoursDirFromEnv(), ye
       const symbol = [...waiting.keys()].at(-1);
       const doc = cache.get(symbol) ?? read(symbol);
       const target = targetFrom();
+      const hole = holes.get(symbol);
+      if (doc && hole) {
+        holes.delete(symbol);
+        try {
+          const got = toHours(await providerOf().getIntradayRange(symbol, hole.from, hole.to));
+          const cur = cache.get(symbol) ?? doc, have = new Set(cur.rows.map((r) => r[0].slice(0, 10)));
+          const add = got.filter((r) => !have.has(r[0].slice(0, 10)));
+          if (add.length) keep({ ...cur, rows: cur.rows.concat(add).sort((a, b) => a[0].localeCompare(b[0])) });
+        } catch (e) { log.warn?.(`[ta-hours] ${symbol}: chưa tải bù được ${hole.from}..${hole.to} — ${e.message}`); }
+        await sleep(expectsLiveTicks(new Date(now())) ? pauseMs * 4 : pauseMs);
+        continue;
+      }
       if (!doc || isDone(doc)) { waiting.delete(symbol); continue; }
       const end = addDays(doc.from, -1), a = addDays(end, -(WINDOW_DAYS - 1)), from = a > target ? a : target;
       try {
@@ -181,7 +198,15 @@ export function createTaHours({ service, taSeries, dir = taHoursDirFromEnv(), ye
       const raws = todayRows.length ? doc.rows.filter((r) => r[0].slice(0, 10) < today).concat(todayRows) : doc.rows;
       const adj = adjustHours(raws, daily, actions, { isIndex });
       const done = isDone(doc);
-      if (!done) enqueue(symbol);
+      // T-256: phiên có nến ngày mà không có nến giờ nằm GIỮA lịch sử đã tải -> tải bù (cửa sổ tối đa 30 ngày, mỗi giờ tối đa một lần mỗi mã).
+      const have = new Set(doc.rows.map((r) => r[0].slice(0, 10)));
+      const lost = daily.filter((b) => b.volume !== 0 && b.date > doc.from && b.date < doc.to && !have.has(b.date)).map((b) => b.date);
+      if (lost.length && now() - (holeAt.get(symbol) ?? 0) >= 2 * RETRY_MS) {
+        holeAt.set(symbol, now());
+        const last = lost.at(-1), first = lost.find((d) => d >= addDays(last, -(WINDOW_DAYS - 1)));
+        holes.set(symbol, { from: first, to: last });
+      }
+      if (!done || holes.has(symbol)) enqueue(symbol);
       return {
         symbol, ticker: symbol, resolution: "1h", priceBasis,
         cols: ["date", "open", "high", "low", "close", "volume"],

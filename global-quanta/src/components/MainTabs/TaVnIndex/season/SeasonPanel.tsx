@@ -1,7 +1,7 @@
 // T-253 (cờ taSeason) — bảng Mùa vụ dưới chart: mỗi năm trước một đường giá, chồng theo lịch tháng 1 đến tháng 12, cùng gốc 0% = giá đóng cửa cuối
 // năm trước đó. Vùng tương đồng: các đường sáng lên trong khoảng các năm đi cùng chiều, ngoài vùng mờ đi.
 // Trục là LỊCH, không theo khung nhìn của chart giá: đầu tháng 1 năm nay mới có vài phiên thì các năm trước vẫn thấy đủ.
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartManager";
 import { SLOTS, pctAt, slotDate, slotOf, slotText, type YearCurve, type Zone } from "../../../../lib/ta-command-center/season/seasonPath";
@@ -11,8 +11,9 @@ import "./season.css";
 
 const MONTH_AT = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
 const useWidth = () => {
-  const ref = useRef<HTMLDivElement>(null), [w, setW] = useState(0);
-  useEffect(() => { const el = ref.current; if (!el) return; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, []);
+  // T-256: khối đồ thị chỉ xuất hiện sau khi tải xong (và dựng lại khi đổi mã) -> đo theo phần tử đang gắn, không đo một lần lúc mở.
+  const [el, ref] = useState<HTMLDivElement | null>(null), [w, setW] = useState(0);
+  useEffect(() => { if (!el) return; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, [el]);
   return [ref, w] as const;
 };
 /** Bước vạch trục đẹp: 1, 2, 5 × 10^k, thêm 25 (từ hàng chục trở lên) để dải ±50% không chỉ còn một vạch. */

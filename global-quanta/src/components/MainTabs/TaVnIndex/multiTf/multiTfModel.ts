@@ -45,5 +45,7 @@ export function linkedIndex(from: Frame, i: number, to: Frame): number {
   let k = to.dates.length - 1;
   // Nến ngày bắt đầu bằng "YYYY-MM-DD" đứng trước mọi nến giờ của ngày đó, nên so chuỗi là đúng thứ tự thời gian.
   if (end != null) { k = lastAtOrBefore(to.dates, end); if (k >= 0 && to.dates[k] >= end) k--; }
-  return k >= 0 && to.dates[k] >= day ? k : -1;
+  // T-256: tháng -> tuần: tuần vắt sang tháng sau (thứ Sáu của nó thuộc tháng sau) không nằm trong tháng này.
+  if (from.tf === "M" && to.tf === "W" && end != null && k >= 0 && new Date(Date.parse(to.dates[k].slice(0, 10)) + 4 * 864e5).toISOString().slice(0, 10) >= end.slice(0, 10)) k--;
+  return k >= 0 && to.dates[k] >= start ? k : -1;
 }

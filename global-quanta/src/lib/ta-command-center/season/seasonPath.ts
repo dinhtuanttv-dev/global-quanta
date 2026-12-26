@@ -114,7 +114,7 @@ export function findZones(logs: readonly Float64Array[]): Zone[] {
   for (const c of [...cand].sort((a, b) => b.score - a.score)) {
     let { from, to } = c;
     for (const k of kept) { if (from < k.to && to > k.from) { if (from < k.from) to = Math.min(to, k.from); else from = Math.max(from, k.to); } }
-    if (to - from >= W - 7 && check(logs, from, to, buf) === c.dir) kept.push({ ...c, from, to });
+    if (to - from >= W && check(logs, from, to, buf) === c.dir) kept.push({ ...c, from, to });
   }
   return kept.sort((a, b) => a.from - b.from).map(({ from, to, dir }) => {
     check(logs, from, to, buf);

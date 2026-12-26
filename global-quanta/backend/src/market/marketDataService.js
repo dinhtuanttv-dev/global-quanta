@@ -9,6 +9,7 @@ import { canonicalSymbol, isIndexSymbol, isValidSymbol, provenance } from "./nor
 import { SourceRouter } from "./sourceRouter.js";
 import { addDays, daysBetween, TtlCache } from "./util.js";
 import { notifyOps } from "./alerts.js";
+import { currentExchangeMap } from "./exchangeOf.js";
 import { repairIndexScale } from "./indexScaleGuard.js";
 
 const RANGE_DAYS = { "1d": 5, "5d": 10, "1mo": 31, "3mo": 93, "6mo": 186, "1y": 366, "2y": 731, "3y": 1096, "5y": 1827, "10y": 3653, max: 7305 };
@@ -432,6 +433,9 @@ export function createMarketDataService({ providers, store, router, now = Date.n
   service.getSecurities = async function getSecurities({ exchange, index, q } = {}) {
     const [r, sectors] = await Promise.all([service.getSecuritiesList(), legacySectorMap()]);
     let rows = r.data.map((s) => (s.sector || !sectors.has(s.symbol) ? s : { ...s, sector: sectors.get(s.symbol) }));
+    // T-256: mã chuyển HNX -> HOSE (28/12/2026) mà nguồn còn ghi sàn cũ: theo lịch chuyển sàn / phiên mới nhất trong kho, trước khi lọc theo sàn.
+    const exchanges = await cache.wrap("securities:exchanges", 10 * 60_000, () => currentExchangeMap(store, r.data.map((s) => ({ ticker: s.symbol, exchange: s.exchange })))).catch(() => null);
+    if (exchanges) rows = rows.map((s) => (exchanges.get(s.symbol) && exchanges.get(s.symbol) !== s.exchange ? { ...s, exchange: exchanges.get(s.symbol) } : s));
     if (exchange) rows = rows.filter((s) => String(s.exchange || "").toUpperCase() === String(exchange).toUpperCase());
     if (index) {
       const members = new Set((await service.getIndexComponents(index)).symbols);

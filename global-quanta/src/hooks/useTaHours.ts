@@ -49,6 +49,7 @@ export function useTaHours(ticker: string | null, enabled: boolean): TaHours {
   return useMemo<TaHours>(() => {
     if (data) {
       const note = data.stale ? "Chưa lấy được nến mới, đang dùng bản đã lưu"
+        : data.priceBasis !== "ADJUSTED_CUMULATIVE" && data.priceBasis !== "INDEX_POINTS" ? "Nến 4 giờ là giá CHƯA điều chỉnh đủ, có thể lệch với khung Ngày"
         : data.backfill.done ? null
         : data.backfill.paused ? `Nguồn đang lỗi, lịch sử mới có từ ${vnDate(data.backfill.from)}`
         : `Đang tải thêm lịch sử, đã có từ ${vnDate(data.backfill.from)}`;

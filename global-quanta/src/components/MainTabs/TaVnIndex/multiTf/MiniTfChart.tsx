@@ -31,6 +31,7 @@ export default function MiniTfChart({ ticker, tf, bars, forming, status, options
     const el = box.current;
     if (!el || !has) return;
     const m = new TVChartManager(el, bars, { theme: "glass", timeVisible: isIntradayTf(tf) });
+    m.allowPageScroll();
     key.current = "";
     const off = m.onCrosshair(setHover), ro = new ResizeObserver(() => m.resize(el.clientWidth, el.clientHeight));
     ro.observe(el);
