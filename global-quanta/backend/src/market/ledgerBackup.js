@@ -10,7 +10,11 @@ export const LEDGER_BACKUP_PREFIXES = Object.freeze(["cycles:ledger:", "alpha:sn
 export const LEDGER_BACKUP_STATE_KV = "local:ledger-backup";
 // T-051: sổ Pring PRL-v1 chỉ được sao lưu khi FEATURE_PRING_LEDGER2 bật (tắt -> danh sách tiền tố y như main).
 export const PRING_BACKUP_PREFIXES = Object.freeze(["pring:ev:", "pring:out:"]);
-export const backupPrefixes = (flags = readFeatureFlags()) => (flags.pringLedger2 ? [...LEDGER_BACKUP_PREFIXES, ...PRING_BACKUP_PREFIXES] : LEDGER_BACKUP_PREFIXES);
+export const EMA3_BACKUP_PREFIXES = Object.freeze(["ema3:"]); // T-246
+export const backupPrefixes = (flags = readFeatureFlags()) => {
+  const base = flags.pringLedger2 ? [...LEDGER_BACKUP_PREFIXES, ...PRING_BACKUP_PREFIXES] : LEDGER_BACKUP_PREFIXES;
+  return flags.ema3Ledger ? [...base, ...EMA3_BACKUP_PREFIXES] : base;
+};
 const REMOTE = (key) => `gq:ledger:${key}`;
 const MAX_BYTES = 900_000; // dưới giới hạn một yêu cầu của gói miễn phí
 

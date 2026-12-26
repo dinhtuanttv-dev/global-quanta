@@ -663,6 +663,13 @@ router.get("/watchlist/baseline", handle(async (req, res) => {
   if (r.cacheControl) res.set("Cache-Control", r.cacheControl);
   res.status(r.status).json(r.body);
 }));
+// T-246 Sổ theo dõi EMA-3 (FEATURE_EMA3_LEDGER): chỉ đọc KV ema3:*. Tắt -> 404.
+router.get("/ema3/ledger", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "ema3Ledger")) return;
+  res.set("Cache-Control", "private, max-age=300");
+  res.json(await rt.ema3Ledger.report());
+}));
 // Nhóm cổ phiếu NG-v1 (FEATURE_STOCK_GROUPS): job buildStockGroups 16:05 ghi KV; chưa có bản -> dựng một lần (khoá 10 phút). Chỉ đọc kho.
 router.get("/groups", handle(async (req, res) => {
   const rt = getMarketRuntime();

@@ -10,8 +10,8 @@ export const PARTS = ["V", "D", "K", "N", "G"];
 
 // ---------------------------------------------------------------- chuỗi một mã
 /** px: [ngày, adO, adH, adL, adC, close, nmValue, nmVolume, …]; raw: Map ngày → dòng pa-ohlcv; cal: Map ngày → chỉ số lịch. */
-export function prepareStock(code, px, raw, cal, delisted = false) {
-  const inRange = px.filter((r) => r[0] <= P3.devEnd && cal.has(r[0]));
+export function prepareStock(code, px, raw, cal, delisted = false, end = P3.devEnd) {
+  const inRange = px.filter((r) => r[0] <= end && cal.has(r[0]));
   const rows = inRange.filter((r) => r[1] > 0 && r[2] > 0 && r[3] > 0 && r[4] > 0 && r[5] > 0 && r[7] > 0);
   const n = rows.length;
   const s = {
