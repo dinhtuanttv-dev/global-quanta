@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { rng } from "../src/market/structure/ml.js";
 import { P3, prepareStock, crossSection, label, fillable, pickTargets, power, boot, spearman, mcs, bh, ols } from "../src/market/structure/maR3.js";
-import { buildStudy, icSeries, run, PORTFOLIOS, s1Weights } from "../src/market/structure/maR3Study.js";
+import { buildStudy, icSeries, run, PORTFOLIOS, s1Weights, analyse, describe } from "../src/market/structure/maR3Study.js";
 
 const day = (i) => new Date(Date.UTC(2013, 0, 1) + i * 86400000).toISOString().slice(0, 10);
 const CAL = (n) => new Map(Array.from({ length: n }, (_, i) => [day(i), i]));
@@ -99,4 +99,30 @@ test("Spearman, OLS, BH, MCS cơ bản", () => {
   const R = rng(9), noise = Array.from({ length: 100 }, () => (R() - 0.5) / 10);
   assert.deepEqual(mcs({ tot: noise.map((x) => x + 0.2), kem: noise }, 0.1, { boot: 199 }), ["tot"]);
   assert.equal(P3.seed, 20261226);
+});
+
+test("hai bộ hạng cùng tổng thì S0 bằng nhau tuyệt đối", () => {
+  const sec = crossSection(market({ n: 60, days: 420 }), 300), by = new Map();
+  for (const x of sec.names) {
+    const key = x.raw.V + x.raw.D + x.raw.K;
+    if (by.has(key)) assert.equal(x.S0, by.get(key));
+    else by.set(key, x.S0);
+  }
+  assert.ok(by.size < sec.names.length, "không có cặp nào cùng tổng");
+});
+
+test("đúng ngưỡng biên trừ 0,5 điểm thì bị chặn", () => {
+  const s = { ex: ["HOSE", "HOSE", "HOSE"], o: [100, 106.5, 93.5], c: [100, 100, 100], close: [], ceil: [], floor: [] };
+  assert.equal(fillable(s, 1, "buy"), false);
+  assert.equal(fillable({ ...s, o: [100, 93.5], c: [100, 100] }, 1, "sell"), false);
+});
+
+test("analyse và describe chạy trọn trên giá giả lập", () => {
+  const study = buildStudy(market({ days: 1100, seed: 7 }), 1100);
+  const a = analyse(study, { placeboReps: 20 }), d = describe(study, { vniUp: new Map(Array.from({ length: 1100 }, (_, i) => [i, i % 200 < 100])) });
+  assert.equal(Object.keys(a.gates).length, 7);
+  assert.ok(Object.values(a.sensitivity).every((v) => Object.values(v).every(Number.isFinite)));
+  assert.ok([a.ic.mean, a.excess.mean, a.vsMom.mean, a.residual.mean, a.placebo.persistentP95, d.s0GivenMom.mean, d.baseRate].every(Number.isFinite));
+  assert.equal(Object.keys(d.lines).length, 18);
+  assert.ok(d.mcs.length >= 1 && d.s1.periods > 0);
 });

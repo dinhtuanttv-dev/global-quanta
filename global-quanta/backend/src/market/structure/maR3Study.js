@@ -17,7 +17,8 @@ export function buildStudy(stocks, days) {
   const periods = [];
   for (let k = 0; t0 + P3.period * k < days; k++) {
     const secs = Array.from({ length: P3.books }, (_, j) => decisions.get(t0 + P3.period * k + P3.step * j));
-    if (secs.every((s) => s?.labeled)) periods.push(secs);
+    const defined = (s) => ["S0", "mom", "y"].every((k) => s.names.some((x) => x[k] !== s.names[0][k]));
+    if (secs.every((s) => s?.labeled && defined(s))) periods.push(secs);
   }
   return { stocks, days, t0, decisions, periods };
 }
@@ -52,9 +53,10 @@ function gauss(R) {
   return () => Math.sqrt(-2 * Math.log(R() || 1e-12)) * Math.cos(2 * Math.PI * R());
 }
 export function placebos(study, { reps = P3.placebo, seed = P3.seed } = {}) {
-  const ordered = [...study.decisions.values()].filter((s) => s.ok).sort((a, b) => a.d - b.d);
+  const ordered = [...study.decisions.values()].sort((a, b) => a.d - b.d);
   const corr = [];
   for (let k = 1; k < ordered.length; k++) {
+    if (!ordered[k].ok || !ordered[k - 1].ok) continue;
     const prev = new Map(ordered[k - 1].names.map((x) => [x.code, x.S0])), both = ordered[k].names.filter((x) => prev.has(x.code));
     if (both.length > 2) corr.push(spearman(both.map((x) => prev.get(x.code)), both.map((x) => x.S0)));
   }
@@ -114,17 +116,18 @@ export function analyse(study, { placeboReps = P3.placebo } = {}) {
     G6: turnover.every((t) => t.mean <= P3.maxTurnover),
   };
   const verdict = !gates.G1 || !gates.G5 ? "KHÔNG ĐẠT"
-    : !gates.G2 ? "XẾP HẠNG ĐƯỢC, CHƯA CHỨNG MINH VƯỢT RỔ SAU PHÍ"
-      : !gates.G3 || !gates.G3b ? "CHƯA CHỨNG MINH HƠN mom6_1"
-        : !gates.G4 || !gates.G6 ? "CHƯA KẾT LUẬN" : "ĐẠT DEV";
+    : !gates.G2 ? "XẾP HẠNG ĐƯỢC, CHƯA CHỨNG MINH VƯỢT RỔ SAU PHÍ (chỉ mô tả)"
+      : !gates.G3 || !gates.G3b ? "CHƯA CHỨNG MINH HƠN mom6_1 (không dùng điểm MA)"
+        : !gates.G4 || !gates.G6 ? "CHƯA KẾT LUẬN" : "ĐẠT DEV (chưa phải đã kiểm định)";
   const sensitivity = {};
   for (const [name, opts] of [["fee0.2", { fee: 0.002 }], ["fee0.5", { fee: 0.005 }], ["delist-30", { delistMult: 0.7 }]]) {
     const u = run(study, PORTFOLIOS.universe, opts).blocks;
     sensitivity[name] = { excess: mean(diff(run(study, PORTFOLIOS.S0, opts).blocks, u)), vsMom: mean(diff(run(study, PORTFOLIOS.S0, opts).blocks, run(study, PORTFOLIOS.mom, opts).blocks)) };
   }
+  sensitivity["delist-30"].ic = mean(study.periods.map((secs) => mean(secs.map((s) => spearman(s.names.map(S0), s.names.map((x) => label(x.s, s.d, { exitMult: 0.7 })))))));
   return {
     periods: ic.length, blocks: excess.length, gates, verdict, ...g, placebo: null_, turnover,
-    otherBlocks: Object.fromEntries([3, 12].map((block) => [block, { ic: boot(ic, { block }), excess: boot(excess, { block }) }])),
+    otherBlocks: Object.fromEntries([3, 12].map((block) => [block, { ic: boot(ic, { block }), excess: boot(excess, { block }), vsMom: boot(vsMom, { block }), residual: boot(res, { block }) }])),
     halves: { ic: [mean(half(ic, true)), mean(half(ic, false))], excess: [mean(half(excess, true)), mean(half(excess, false))] },
     returns: Object.fromEntries(Object.entries(sim).map(([k, v]) => [k, mean(v.blocks)])), orders: sim.S0.stats, sensitivity,
   };
@@ -147,22 +150,27 @@ export function describe(study, { vniUp } = {}) {
   // 2. bỏ từng phần
   const without = {};
   for (const [drop, keep] of [["V", ["D", "K"]], ["D", ["V", "K"]], ["K", ["V", "D"]]]) {
-    const score = (x) => (x.r[keep[0]] + x.r[keep[1]]) / 2;
+    const score = (x) => x.raw[keep[0]] + x.raw[keep[1]];
     const port = run(study, (sec, held) => pickTargets(sec.names, score, held)).blocks, base = run(study, PORTFOLIOS.S0).blocks;
     without[drop] = { icDiff: boot(diff(icSeries(study, score), ic0)), excessDiff: boot(diff(port, base)) };
   }
   // 3. hệ số S0 khi có mom
-  const coef = study.periods.map((secs) => mean(secs.map((s) => ols(s.names.map((x) => [x.S0, x.r.mom]), s.names.map((x) => x.y))?.[1] ?? 0)));
+  const coef = study.periods.map((secs) => secs.map((s) => {
+    const p = percentile(s.names.map((x) => x.S0));
+    return ols(s.names.map((x, i) => [p[i], x.r.mom]), s.names.map((x) => x.y))?.[1];
+  }).filter((v) => v !== undefined)).filter((v) => v.length).map(mean);
   // 4. năm mức điểm
   const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const quint = Array.from({ length: 5 }, () => []), counts = [0, 0, 0, 0, 0];
+  const base = [];
   for (const secs of study.periods) {
+    base.push(mean(secs.map((s) => { const md = median(s.names.map((x) => x.y)); return s.names.filter((x) => x.y > md).length / s.names.length; })));
     const hit = Array.from({ length: 5 }, () => [0, 0]);
     for (const s of secs) {
       const md = median(s.names.map((x) => x.y)), p = percentile(s.names.map((x) => x.S0));
       s.names.forEach((x, i) => { const q = Math.min(4, Math.floor(p[i] * 5)); hit[q][0] += x.y > md ? 1 : 0; hit[q][1]++; counts[q]++; });
     }
-    hit.forEach(([a, b], q) => quint[q].push(b ? a / b : 0.5));
+    hit.forEach(([a, b], q) => { if (b) quint[q].push(a / b); });
   }
   // 5. tách nhóm
   const subset = (keepName) => study.periods.map((secs) => mean(secs.map((s) => {
@@ -187,7 +195,8 @@ export function describe(study, { vniUp } = {}) {
   return {
     nhan: "Mô tả, chưa kiểm định",
     lines: lineStats, mcs: mcs(lines), without, s0GivenMom: boot(coef),
-    quintiles: quint.map((v, q) => ({ level: q + 1, ...boot(v), n: counts[q] })),
+    quintiles: quint.map((v, q) => ({ level: q + 1, ...boot(v), n: counts[q], periods: v.length })),
+    baseRate: mean(base),
     slices: sliceStats.map((s, i) => ({ ...s, bh: keep[i] })),
     s1: s1.length ? { periods: s1.length, ic: boot(s1), diffS0: boot(diff(s1, common.map((k) => ic0[k]))) } : null,
   };

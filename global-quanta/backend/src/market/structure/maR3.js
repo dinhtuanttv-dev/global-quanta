@@ -11,10 +11,11 @@ export const PARTS = ["V", "D", "K", "N", "G"];
 // ---------------------------------------------------------------- chuỗi một mã
 /** px: [ngày, adO, adH, adL, adC, close, nmValue, nmVolume, …]; raw: Map ngày → dòng pa-ohlcv; cal: Map ngày → chỉ số lịch. */
 export function prepareStock(code, px, raw, cal, delisted = false) {
-  const rows = px.filter((r) => r[0] <= P3.devEnd && cal.has(r[0]) && r[1] > 0 && r[2] > 0 && r[3] > 0 && r[4] > 0 && r[5] > 0 && r[7] > 0);
+  const inRange = px.filter((r) => r[0] <= P3.devEnd && cal.has(r[0]));
+  const rows = inRange.filter((r) => r[1] > 0 && r[2] > 0 && r[3] > 0 && r[4] > 0 && r[5] > 0 && r[7] > 0);
   const n = rows.length;
   const s = {
-    code, n, delisted,
+    code, n, delisted, rowsTotal: inRange.length, rowsDropped: inRange.length - n,
     d: rows.map((r) => cal.get(r[0])), o: rows.map((r) => r[1]), c: rows.map((r) => r[4]), close: rows.map((r) => r[5]), value: rows.map((r) => r[6] || 0),
     h: rows.map((r) => Math.max(r[1], r[2], r[3], r[4])), l: rows.map((r) => Math.min(r[1], r[2], r[3], r[4])),
     ex: rows.map((r) => raw.get(r[0])?.[10] ?? null), ceil: rows.map((r) => raw.get(r[0])?.[6] ?? null), floor: rows.map((r) => raw.get(r[0])?.[7] ?? null),
@@ -114,11 +115,13 @@ export function ols(X, y) {
 export function crossSection(stocks, d) {
   const names = stocks.map((s) => featuresOn(s, d)).filter(Boolean);
   if (names.length < P3.minNames) return { d, names, ok: false };
-  const R = Object.fromEntries([...PARTS, "mom"].map((k) => [k, percentile(names.map((x) => x[k]))]));
+  const R = Object.fromEntries([...PARTS, "mom"].map((k) => [k, ranks(names.map((x) => x[k]))]));
+  const top = names.length - 1;
   names.forEach((x, n) => {
-    x.r = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v[n]]));
-    x.S0 = (x.r.V + x.r.D + x.r.K) / 3;
-    x.noK = (x.r.V + x.r.D) / 2;
+    x.raw = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v[n]]));
+    x.r = Object.fromEntries(Object.entries(x.raw).map(([k, v]) => [k, v / top]));
+    x.S0 = (x.raw.V + x.raw.D + x.raw.K) / (3 * top);
+    x.noK = (x.raw.V + x.raw.D) / (2 * top);
   });
   return { d, names, ok: true };
 }
@@ -170,7 +173,8 @@ export function fillable(s, i, side) {
   if (band) {
     if (!i) return true;
     const r = s.o[i] / s.c[i - 1] - 1;
-    return side === "buy" ? r < band - 0.005 : r > -(band - 0.005);
+    const limit = band - 0.005 - 1e-9;
+    return side === "buy" ? r < limit : r > -limit;
   }
   const open = (s.o[i] * s.close[i]) / s.c[i];
   if (side === "buy") return !(s.ceil[i] > 0 && open >= s.ceil[i] - 0.001);
@@ -210,6 +214,7 @@ export function simulate(decisions, targets, { t0, days, fee = P3.fee, delistMul
       for (const [code, h] of [...b.hold]) if (h.s.delisted && h.s.d[h.s.n - 1] < c) { sell(b, code, h.q, h.s.c[h.s.n - 1] * delistMult); b.pending.delete(code); stats.delisted++; }
       const d = c - 1, rel = d - t0 - P3.step * b.j, section = rel >= 0 && rel % P3.period === 0 ? decisions.get(d) : null;
       if (section?.ok) {
+        b.entry ??= c;
         close(b);
         b.pending.clear();
         const nav = value(b, c);
@@ -231,6 +236,7 @@ export function simulate(decisions, targets, { t0, days, fee = P3.fee, delistMul
         }
         const need = buys.reduce((a, x) => a + x.v * (1 + fee), 0), scale = need > b.cash ? b.cash / need : 1;
         for (const x of buys) {
+          if (!(x.v * scale > 1e-9)) { stats.unfilledBuy++; continue; }
           const v = x.v * scale, h = b.hold.get(x.code) ?? { s: x.s, q: 0 };
           h.q += v / x.price; b.hold.set(x.code, h); b.cash -= v * (1 + fee); b.traded += v;
         }
@@ -249,8 +255,10 @@ export function simulate(decisions, targets, { t0, days, fee = P3.fee, delistMul
   const daily = new Array(days).fill(0);
   for (let c = t0 + 1; c < days; c++) for (const b of books) daily[c] += (b.nav[c] / b.nav[c - 1] - 1) / P3.books;
   const blocks = [];
-  // khối k: các phiên (t0+1+20k, t0+21+20k]; bắt đầu từ khối 1 vì cả 4 sổ đã vào lệnh
+  // khối k: các phiên (t0+1+20k, t0+21+20k]; chỉ lấy khi cả 4 sổ đã vào lệnh
+  const allIn = Math.max(...books.map((b) => b.entry ?? days));
   for (let k = 1; t0 + 21 + P3.period * k < days; k++) {
+    if (t0 + 1 + P3.period * k < allIn) continue;
     let g = 1;
     for (let c = t0 + 2 + P3.period * k; c <= t0 + 21 + P3.period * k; c++) g *= 1 + daily[c];
     blocks.push(g - 1);

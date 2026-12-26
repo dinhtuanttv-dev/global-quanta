@@ -11,21 +11,25 @@ const [root, mode, out] = process.argv.slice(2);
 if (!root || !["--check", "--power", "--run"].includes(mode) || (mode === "--run" && !out)) throw new Error("Dùng: <gq-research> --check | --power | --run <report.json>");
 if (mode === "--run" && fs.existsSync(out)) throw new Error("Đã có báo cáo: MA-r3 chỉ chạy một lần");
 
+// chốt chạy một lần: cố định theo dữ liệu, không phụ thuộc tên báo cáo
+const LOCK = `${root}/ma-r3.run.lock`;
+if (mode === "--run" && fs.existsSync(LOCK)) throw new Error(`MA-r3 đã chạy (${LOCK})`);
 const sha = (x) => crypto.createHash("sha256").update(x).digest("hex");
 const vni = JSON.parse(fs.readFileSync(`${root}/pit-ohlc/VNINDEX.json`)).filter((r) => r[0] >= "2013-01-01" && r[0] <= P3.devEnd);
 const cal = new Map(vni.map((r, i) => [r[0], i]));
 const list = JSON.parse(fs.readFileSync(`${root}/pit-2026-11-12/stocks.json`));
 const delisted = new Set(list.filter((x) => String(x.status).toLowerCase() === "delisted").map((x) => x.code));
-const stocks = [], hashes = [], rawHashes = [];
+const stocks = [], hashes = [], rawHashes = [], rows = { total: 0, dropped: 0 };
 for (const f of fs.readdirSync(`${root}/pit-ohlc/px`).sort()) {
   const a = fs.readFileSync(`${root}/pit-ohlc/px/${f}`), b = fs.readFileSync(`${root}/pa-ohlcv/raw/${f}`);
   hashes.push(sha(a)); rawHashes.push(sha(b));
   const code = f.replace(/\.json$/, "");
   const raw = new Map(JSON.parse(b).filter((r) => r[0] <= P3.devEnd).map((r) => [r[0], r]));
   const s = prepareStock(code, JSON.parse(a), raw, cal, delisted.has(code));
+  rows.total += s.rowsTotal; rows.dropped += s.rowsDropped;
   if (s.n >= P3.minSessions) stocks.push(s);
 }
-const data = { px: sha(hashes.join("")), raw: sha(rawHashes.join("")), files: hashes.length, used: stocks.length, delistedListed: delisted.size, sessions: vni.length };
+const data = { px: sha(hashes.join("")), raw: sha(rawHashes.join("")), files: hashes.length, used: stocks.length, delistedListed: delisted.size, sessions: vni.length, rows };
 if (data.px !== PX_SHA || data.raw !== RAW_SHA) throw new Error(`Dữ liệu khác bản đã khoá: ${data.px} ${data.raw}`);
 
 const study = buildStudy(stocks, vni.length);
@@ -38,8 +42,10 @@ if (mode === "--check") process.exit(0);
 
 const gate = powerGate(study);
 console.log("sức kiểm", JSON.stringify(gate));
+if (gate.excess.mde > 0.008) console.log("CẢNH BÁO: MDE của S0 − rổ > 0,8% mỗi kỳ, G2 có thể trượt vì thiếu mẫu");
 if (mode === "--power" || !gate.pass) process.exit(0);
 
+fs.writeFileSync(LOCK, new Date().toISOString(), { flag: "wx" });
 const main = analyse(study);
 const c = vni.map((r) => r[4]);
 const vniUp = new Map(c.map((v, i) => [i, i >= 199 ? v > c.slice(i - 199, i + 1).reduce((a, b) => a + b, 0) / 200 : null]));
