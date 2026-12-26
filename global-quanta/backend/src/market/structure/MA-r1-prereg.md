@@ -135,3 +135,18 @@ Thời gian máy (ước tính từ lượt đếm 5 giây): dưới 30 phút ch
 2. (2026-12-26, kiểm dữ liệu trước khi chạy) Giá điều chỉnh của `px` theo hệ số nhân (tỷ lệ mở/đóng khớp giá danh nghĩa ở ≥ 99,8%
    dòng mỗi năm). Công thức trần/sàn khớp cột của HOSE 2017–2020 ở ≥ 99,8% dòng. Mốc 12/09/2016 và 29/08/2022 lấy theo mã sẵn có của dự
    án, chưa đối chiếu được văn bản của sở.
+
+## Kết quả (2026-12-26)
+**Cả bốn vùng: CHƯA KẾT LUẬN** vì trượt kiểm ghép cặp. Theo luật đã khoá: không nới ngưỡng, **không chạy `--run`**; chưa ai tính hay
+xem lợi suất, xác suất nào của MA-r1. Lệnh: `node scripts/ma-r1-validate.mjs <gq-research> --check` (sha `pa-ohlcv/raw` gộp
+`72ec9022ee3ad9fbff44ec730af8dff3724ac20300055d7856370568e250b9be`).
+
+| Vùng | Sự kiện | Bị loại (ngưỡng ≤ 30%) | Biến lệch > 0,1 |
+|---|---|---|---|
+| 8–21 | 4.718 | 75% | r5 1,02 · ATR% 0,25 · độ sâu 0,14 · vị trí đóng 0,14 |
+| 34–65 | 3.153 | 25% | r5 0,27 · độ sâu 0,18 |
+| 89–150 | 2.283 | 22% | r60 0,26 · độ sâu 0,19 · r5 0,11 |
+| 180–220 | 1.510 | 19% | độ sâu 0,19 · r60 0,15 |
+
+Đã thử thêm ba cách ghép chặt hơn hoặc có trọng số (chỉ đo độ cân bằng, ngoài tiêu chí): không cách nào đạt cả hai điều kiện ở vùng
+nào. Nguyên nhân: mã "không gần đường nào" vốn có nhịp giá khác mã vừa chạm đường.

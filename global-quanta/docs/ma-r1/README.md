@@ -1,7 +1,7 @@
 # MA-r1: đường trung bình nào đáng dùng cho cổ phiếu Việt Nam (T-240)
 
-Trạng thái 2026-12-26: **mới có bản nháp tiêu chí** (`backend/src/market/structure/MA-r1-prereg.md`). Chưa chạy backtest, chưa có đường
-nào được chứng minh. Cách làm: 5 tác tử ý tưởng độc lập, 2 tác tử phản biện (thống kê, giao dịch), tất cả chỉ đọc.
+Trạng thái 2026-12-26: tiêu chí đã duyệt (`backend/src/market/structure/MA-r1-prereg.md`). **MA-r1 dừng ở kiểm ghép cặp: cả 4 vùng
+CHƯA KẾT LUẬN** (xem mục "Kết quả" trong prereg). Chưa tính lợi suất nào; chưa có đường nào được chứng minh. Cách làm: 5 tác tử ý tưởng độc lập, 2 tác tử phản biện (thống kê, giao dịch), tất cả chỉ đọc.
 
 ## Đánh giá thẳng
 Đường MA đơn lẻ **khó tạo lợi thế**: các kiểu "về MA rồi mua" đã kiểm trong dự án đều không đạt. Giá trị khả dĩ nằm ở cách thoát
