@@ -36,12 +36,24 @@ export interface Frame { tf: Timeframe; /** Ngày (hoặc ISO giờ VN) bắt đ
  * Nến của khung `to` ứng với nến `i` của khung `from`: khung lớn hơn -> nến CHỨA nến đó; khung nhỏ hơn -> nến CUỐI nằm trong nến đó
  * (giá đóng cửa hai bên cùng một thời điểm). −1 khi khung kia không có dữ liệu ở đoạn này.
  */
+/** Ngày đầu tiên KHÔNG còn thuộc nến bắt đầu `start` của khung `tf` (nến ngày / giờ: ngày kế tiếp). */
+function periodEnd(tf: Timeframe, start: string): string {
+  const d = new Date(`${start.slice(0, 10)}T00:00:00Z`);
+  if (tf === "M") d.setUTCMonth(d.getUTCMonth() + 1, 1);
+  else d.setUTCDate(d.getUTCDate() + (tf === "W" ? 7 - ((d.getUTCDay() + 6) % 7) : 1));
+  return d.toISOString().slice(0, 10);
+}
 export function linkedIndex(from: Frame, i: number, to: Frame): number {
   const start = from.dates[i];
   if (start == null || !to.dates.length) return -1;
   const day = start.slice(0, 10);
-  if (TF_ORDER.indexOf(to.tf) >= TF_ORDER.indexOf(from.tf)) return lastAtOrBefore(to.dates, isIntradayTf(to.tf) ? start : day);
-  const end = from.dates[i + 1];
+  if (TF_ORDER.indexOf(to.tf) >= TF_ORDER.indexOf(from.tf)) {
+    const c = lastAtOrBefore(to.dates, isIntradayTf(to.tf) ? start : day);
+    // T-257: khung kia trễ dữ liệu (chưa có nến chứa thời điểm này) -> không lấy nến của kỳ trước.
+    return c >= 0 && day < periodEnd(to.tf, to.dates[c]) ? c : -1;
+  }
+  // T-257: nến cuối của khung nguồn không có nến kế tiếp -> chặn theo kỳ của chính nó, không nhảy sang dữ liệu mới hơn.
+  const end = from.dates[i + 1] ?? (isIntradayTf(from.tf) ? undefined : periodEnd(from.tf, start));
   let k = to.dates.length - 1;
   // Nến ngày bắt đầu bằng "YYYY-MM-DD" đứng trước mọi nến giờ của ngày đó, nên so chuỗi là đúng thứ tự thời gian.
   if (end != null) { k = lastAtOrBefore(to.dates, end); if (k >= 0 && to.dates[k] >= end) k--; }

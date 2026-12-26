@@ -165,7 +165,20 @@ export function keepUnknownShapes(incoming, stored, kinds) {
   return kept.length || !declared ? [...list, ...kept] : list;
 }
 
-export async function saveUserChartState(store, userId, symbol, body, now = new Date()) {
+/**
+ * T-257: đọc - kiểm phiên bản - ghi phải liền nhau, nếu không hai lần lưu cùng lúc đều qua kiểm tra và lần sau xoá lần trước.
+ * Gateway chạy MỘT tiến trình nên xếp hàng trong bộ nhớ là đủ; chạy nhiều bản thì phải chuyển sang ghi có điều kiện ở kho.
+ */
+const saving = new Map();
+export function saveUserChartState(store, userId, symbol, body, now = new Date()) {
+  const key = `${userId}|${symbol}`, run = (saving.get(key) ?? Promise.resolve()).then(() => saveOne(store, userId, symbol, body, now));
+  const tail = run.catch(() => {});
+  saving.set(key, tail);
+  void tail.then(() => { if (saving.get(key) === tail) saving.delete(key); });
+  return run;
+}
+
+async function saveOne(store, userId, symbol, body, now) {
   const sent = sanitizeChartPrimitives(body?.primitives);
   const current = await getUserChartState(store, userId, symbol);
   assertBaseRevision(body, current);

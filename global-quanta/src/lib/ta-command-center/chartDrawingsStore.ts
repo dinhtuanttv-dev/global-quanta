@@ -37,7 +37,7 @@ export function loadLocal(symbol: string): Saved {
 
 export function saveLocal(symbol: string, saved: Saved): void {
   const { base: old, from, ...rest } = saved;
-  if (from) remember(symbol, from.updatedAt, from.primitives, from.primitives);
+  if (from) { remember(symbol, from.updatedAt, from.primitives, from.primitives); held.set(slot(symbol), rest.primitives); }
   const s = synced.get(slot(symbol)), base = s ? writeBase(s) : old;
   writeScoped(key(symbol), JSON.stringify({ ...rest, ...(base ? { base } : {}) }));
 }
@@ -58,6 +58,7 @@ export async function loadCloud(symbol: string): Promise<CloudDoc | null> {
   // Danh sách vừa mở từ máy đi kèm bản gốc của chính nó; máy chưa có thay đổi chưa đồng bộ thì chính nó là bản gốc.
   const local = loadLocal(symbol), stored = readBase(local.base);
   opened.set(k, local.updatedAt ?? null);
+  held.set(k, local.primitives);
   if (stored) synced.set(k, stored); else if (!local.dirty && local.updatedAt) remember(symbol, local.updatedAt, local.primitives, local.primitives); else synced.delete(k);
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -108,6 +109,10 @@ const synced = new Map<string, Synced>();
 const opened = new Map<string, string | null>();
 /** Lần đọc gần nhất của mã bị lỗi (chưa biết mức lưu của máy chủ). */
 const readFailed = new Set<string>();
+/** T-257: danh sách đã GỬI mà chưa nhận được trả lời (máy chủ có thể đã nhận). */
+const unconfirmed = new Map<string, DrawnPrimitive[]>();
+/** T-257: danh sách mà chart của CHÍNH tab này đang giữ (để biết tab khác vừa ghi gì xuống bộ nhớ chung). */
+const held = new Map<string, DrawnPrimitive[]>();
 const slot = (symbol: string) => `${userScope()}|${symbol.toUpperCase()}`;
 /** JSON có khoá xếp thứ tự: cột jsonb của máy chủ trả khoá theo thứ tự khác. */
 const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
@@ -133,7 +138,7 @@ function remember(symbol: string, rev: string | null, mine: readonly DrawnPrimit
   synced.set(slot(symbol), { rev, mine: index(mine), theirs: index(theirs) });
 }
 /** Chỉ cho kiểm thử: giả lập tab mới mở. */
-export const forgetSynced = () => { synced.clear(); queue.clear(); };
+export const forgetSynced = () => { synced.clear(); queue.clear(); opened.clear(); held.clear(); readFailed.clear(); unconfirmed.clear(); };
 
 function merge3(base: Pick<Synced, "mine" | "theirs">, mine: readonly DrawnPrimitive[], theirs: readonly DrawnPrimitive[]): DrawnPrimitive[] {
   const M = new Map(mine.map((p) => [p.id, p])), out = new Map<string, DrawnPrimitive>();
@@ -144,6 +149,12 @@ function merge3(base: Pick<Synced, "mine" | "theirs">, mine: readonly DrawnPrimi
   }
   for (const m of mine) if (!out.has(m.id) && !(base.mine.has(m.id) && base.mine.get(m.id) === print(m))) out.set(m.id, m); // bên kia đã xoá -> bỏ, trừ khi mình vừa sửa
   return [...out.values()].sort((a, b) => a.createdAt - b.createdAt);
+}
+function knownFrom(base: Synced | undefined, sent: readonly DrawnPrimitive[], theirs: readonly DrawnPrimitive[]): Pick<Synced, "mine" | "theirs"> | undefined {
+  const got = index(sanitizePrimitives(theirs)), ours = index(sanitizePrimitives(sent));
+  const same = [...ours].filter(([id, v]) => got.get(id) === v);
+  if (!same.length) return base;
+  return { mine: new Map([...(base?.mine ?? []), ...same]), theirs: new Map([...(base?.theirs ?? []), ...same]) };
 }
 /** Gộp ba bên: `base` = danh sách chung trước khi hai bên tách ra. Khác gộp theo id: hình đã xoá không sống lại. */
 export const mergeFrom = (base: readonly DrawnPrimitive[], mine: readonly DrawnPrimitive[], theirs: readonly DrawnPrimitive[]): DrawnPrimitive[] => {
@@ -213,21 +224,35 @@ export type SyncOutcome = { state: "cloud" | "local" | "rejected"; primitives: D
 const queue = new Map<string, { list: DrawnPrimitive[]; done: Promise<SyncOutcome> }>();
 
 /**
+ * T-257: ghi hình của tab này xuống máy (chart gọi ngay mỗi lần đổi). Bộ nhớ máy dùng chung mọi tab: hình tab khác vừa ghi mà tab này chưa có
+ * thì giữ lại, hình tab này đã xoá thì bỏ. Trả danh sách đã ghi.
+ */
+export function keepLocal(symbol: string, primitives: DrawnPrimitive[]): DrawnPrimitive[] {
+  const k = slot(symbol), saved = loadLocal(symbol), mine = held.get(k);
+  const merged = mine && canon(saved.primitives) !== canon(mine) ? mergeFrom(mine, primitives, saved.primitives) : primitives;
+  const next = canon(merged) === canon(primitives) ? primitives : merged;
+  held.set(k, primitives);
+  saveLocal(symbol, { ...saved, primitives: next, dirty: true });
+  return next;
+}
+
+/**
  * Lưu máy ngay (đánh dấu chưa đồng bộ) rồi đẩy lên đám mây với phiên bản gốc của tab này; xung đột -> gộp ba bên + đẩy lại (tối đa 2 lần).
  * Trả danh sách cuối (đã gộp nếu có) để giao diện cập nhật.
  */
 export function syncDrawings(symbol: string, primitives: DrawnPrimitive[]): Promise<SyncOutcome> {
-  const k = slot(symbol), before = queue.get(k), saved = loadLocal(symbol);
-  saveLocal(symbol, { ...saved, primitives, dirty: true });
+  const k = slot(symbol), before = queue.get(k), next = keepLocal(symbol, primitives);
   const written = canon(loadLocal(symbol).primitives); // cái đang THẬT SỰ nằm trên máy (bộ nhớ trình duyệt đầy thì vẫn là danh sách cũ)
   const done = (async () => {
-    let list = primitives;
+    let list = next;
     if (before) {
       const r = await before.done.catch(() => null);
       // Lần trước vừa gộp hình của thiết bị khác mà danh sách này chưa có -> gộp vào, nếu không sẽ thành "mình đã xoá".
       if (r?.state === "cloud" && r.merged) list = mergeFrom(before.list, list, r.primitives);
     }
-    return push(symbol, k, list, list !== primitives, written);
+    const r = await push(symbol, k, list, canon(list) !== canon(primitives), written);
+    if (r.merged && slot(symbol) === k) held.set(k, r.primitives);
+    return r;
   })();
   queue.set(k, { list: primitives, done });
   void done.catch(() => null).then(() => { if (queue.get(k)?.done === done) queue.delete(k); });
@@ -250,11 +275,17 @@ async function push(symbol: string, k: string, primitives: DrawnPrimitive[], alr
   };
   if (!same()) return { state: "local", primitives: list, merged };
   for (let attempt = 0; attempt < 2; attempt++) {
+    const sent = unconfirmed.get(k);
     const r = await saveCloud(symbol, list, rev);
+    if (r.status === "offline") unconfirmed.set(k, list);
+    else if (r.status !== "conflict") unconfirmed.delete(k);
     if (r.status === "saved") { if (same()) remember(symbol, r.updatedAt, list, r.kept ?? list); keep(r.updatedAt, false); return { state: "cloud", primitives: list, merged }; }
     if (r.status === "offline") return { state: "local", primitives: list, merged };
     if (r.status === "rejected") { if (r.updatedAt && same()) { remember(symbol, r.updatedAt, r.kept ?? [], r.kept ?? []); keep(r.updatedAt, true); } return { state: "rejected", primitives: list, merged, reason: r.reason }; }
-    list = base ? merge3(base, list, r.current.primitives) : mergePrimitives(list, r.current.primitives);
+    // T-257: hình đã gửi ở lần mất phản hồi mà máy chủ đang giữ y nguyên = đã thuộc bản gốc; nay vắng ở đây là người dùng đã xoá.
+    const known = sent ? knownFrom(base, sent, r.current.primitives) : base;
+    unconfirmed.delete(k);
+    list = known ? merge3(known, list, r.current.primitives) : mergePrimitives(list, r.current.primitives);
     rev = r.current.updatedAt; merged = true; opaque = r.current.opaque ?? opaque;
     keep(rev, true);
   }

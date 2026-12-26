@@ -78,6 +78,8 @@
 .ws-pane-title button { pointer-events: auto; color: #64748b; } .ws-pane-title button:hover { color: #f1f5f9; }
 .ws-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px);
   padding: 5px 10px; border-radius: 10px; font-size: 10.5px; color: var(--q-accent-strong); background: var(--bg-surface-3); border: 1px solid rgba(79, 142, 247, .35); }
+.ws-under-note { display: flex; flex-wrap: wrap; gap: 6px; } .ws-under-note:empty { display: none; }
+@media (max-width: 640px) { .ws-hint { left: 6px; right: 6px; max-width: none; transform: none; bottom: 34px; padding: 3px 8px; } .ws-hint button { min-height: 44px; min-width: 44px; } }
 .ws-chips { position: absolute; top: 26px; left: 8px; right: 8px; z-index: 11; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 .ws-chips > * { pointer-events: auto; }
 

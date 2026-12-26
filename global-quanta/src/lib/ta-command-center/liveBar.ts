@@ -99,11 +99,13 @@ export function mergeLiveDaily(daily: OhlcvBar[], live: OhlcvBar | null): OhlcvB
  * - D: thay / nối nến hôm nay. W / M: gộp lại từ nến ngày đã áp giá trực tiếp.
  * - Khung phút: chỉ cập nhật giá đóng / cao / thấp của nến cuối nếu nến đó thuộc hôm nay (KL giữ theo lần tải nến phút gần nhất).
  */
-export function applyLiveToFrame(tf: Timeframe, current: OhlcvBar[], daily: OhlcvBar[], live: OhlcvBar | null): OhlcvBar[] {
+export function applyLiveToFrame(tf: Timeframe, current: OhlcvBar[], daily: OhlcvBar[], live: OhlcvBar | null, now = Date.now()): OhlcvBar[] {
   if (!live || !current.length) return current;
   if (isIntradayTf(tf)) {
     const last = current[current.length - 1];
     if (last.date.slice(0, 10) !== live.date) return current;
+    // T-257: đã sang buổi chiều mà nến chiều chưa về -> không dán giá buổi chiều vào nến 4 giờ buổi sáng.
+    if (tf === "4H" && new Date(now + 7 * 3_600_000).getUTCHours() >= 13 && Number(last.date.slice(11, 13)) < 13) return current;
     const close = live.close;
     return [...current.slice(0, -1), { ...last, close, high: Math.max(last.high, close), low: Math.min(last.low, close) }];
   }

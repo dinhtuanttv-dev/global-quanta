@@ -21,6 +21,7 @@ const WINDOW_DAYS = 30;
 const FIRST_DAYS = 60;
 const MAX_CACHE = 24;
 const RETRY_MS = 30 * 60_000;
+const DAY_MS = 24 * 3_600_000;
 
 export function taHoursDirFromEnv(env = process.env, cwd = process.cwd()) {
   if (env.TA_HOURS_DIR) return path.resolve(env.TA_HOURS_DIR);
@@ -106,7 +107,8 @@ export function createTaHours({ service, taSeries, dir = taHoursDirFromEnv(), ye
   const targetFrom = () => addDays(vnDate(new Date(now())), -Math.round(years * 365.25));
 
   /** Đủ số năm muốn có, hoặc hai cửa sổ liền không có nến (nguồn hết lịch sử, mã chưa niêm yết). */
-  const isDone = (doc) => (doc.empty ?? 0) >= 2 || doc.from <= targetFrom();
+  // T-257: "nguồn hết lịch sử" chỉ đúng trong một ngày — nguồn lỗi cũng trả rỗng, chốt vĩnh viễn thì không bao giờ tải thêm.
+  const isDone = (doc) => ((doc.empty ?? 0) >= 2 && now() - (doc.emptyAt ?? 0) < DAY_MS) || doc.from <= targetFrom();
 
   async function refresh(symbol, end) {
     const provider = providerOf();
@@ -150,8 +152,8 @@ export function createTaHours({ service, taSeries, dir = taHoursDirFromEnv(), ye
       const end = addDays(doc.from, -1), a = addDays(end, -(WINDOW_DAYS - 1)), from = a > target ? a : target;
       try {
         const older = toHours(await providerOf().getIntradayRange(symbol, from, end));
-        const cur = cache.get(symbol) ?? doc, empty = older.length ? 0 : (cur.empty ?? 0) + 1;
-        keep({ ...cur, from, empty, rows: older.filter((r) => r[0].slice(0, 10) < cur.from).concat(cur.rows) });
+        const cur = cache.get(symbol) ?? doc, empty = older.length ? 0 : ((cur.empty ?? 0) >= 2 ? 0 : (cur.empty ?? 0)) + 1;
+        keep({ ...cur, from, empty, ...(older.length ? {} : { emptyAt: now() }), rows: older.filter((r) => r[0].slice(0, 10) < cur.from).concat(cur.rows) });
       } catch (e) {
         const n = (failed.get(symbol) ?? 0) + 1;
         failed.set(symbol, n);
