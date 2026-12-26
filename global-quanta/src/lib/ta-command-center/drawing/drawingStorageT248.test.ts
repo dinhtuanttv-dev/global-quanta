@@ -62,7 +62,7 @@ describe("hình của bản giao diện mới hơn", () => {
     saveLocal("FPT", best);
     fetchJson.mockResolvedValueOnce({ updatedAt: "v2" });
     expect(await syncDrawings("FPT", [line("a"), line("b")])).toMatchObject({ state: "cloud", primitives: [{ id: "a" }, { id: "b" }] });
-    // T-251: không gửi trả hình lạ nữa (gửi trả là đè bản mới hơn / làm hình đã xoá sống lại); máy chủ tự giữ nhờ danh sách kiểu bản này biết.
+    // T-252: không gửi trả hình lạ nữa (gửi trả là đè bản mới hơn / làm hình đã xoá sống lại); máy chủ tự giữ nhờ danh sách kiểu bản này biết.
     expect(bodyOf(1).map((p: { id: string }) => p.id)).toEqual(["a", "b"]);
     expect(JSON.parse(fetchJson.mock.calls[1][2].body).kinds).toEqual(SHAPE_KINDS);
     expect(loadLocal("FPT").opaque).toEqual([fork("p")]);

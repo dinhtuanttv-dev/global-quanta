@@ -1,4 +1,4 @@
-// T-251 — TVChartPanel thật + máy chủ thật (module Gateway, kho giả): các đường từng làm mất hình khi đổi mã, rời tab hay mạng chậm.
+// T-252 — TVChartPanel thật + máy chủ thật (module Gateway, kho giả): các đường từng làm mất hình khi đổi mã, rời tab hay mạng chậm.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,7 +49,7 @@ const onChart = () => prices(drawing().getPrimitives() as never), onServer = (s 
 beforeEach(() => { rows.clear(); hold = null; clock = 0; localStorage.clear(); vi.stubEnv("VITE_MARKET_GATEWAY_ENABLED", "true"); globalThis.fetch = vi.fn(server) as never; });
 afterEach(async () => { hold = null; await act(async () => { root.unmount(); }); document.body.innerHTML = ""; vi.unstubAllEnvs(); });
 
-describe("T-251 — không mất hình khi lưu", () => {
+describe("T-252 — không mất hình khi lưu", () => {
   it("vẽ xong đổi mã ngay (chưa đủ 1 giây): hình vẫn lên tài khoản và còn khi quay lại", async () => {
     await mount(); await sleep(60);
     await draw(100); await sleep(150);
