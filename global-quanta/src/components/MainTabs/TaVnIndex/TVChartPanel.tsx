@@ -1238,6 +1238,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     dailyBars: bars, chartBars: currentBars, priceBasis: dataContext?.priceBasis ?? null, dailyForming,
     replayIndex: replayIdxDeferred != null && (timeframe === "D" || timeframe === "W") ? replayIdxDeferred : null, beside,
     compact: wsWidth > 0 && wsWidth < 760, onJumpDate: isIntradayTf(timeframe) ? undefined : (d) => jumpToStructureDate(d),
+    logScale: chartPrefs.scale === "log", setLog: () => setChartPrefs({ scale: "log" }),
+    alerts: {
+      note: alertApi.data ? null : "Cần đăng nhập: cảnh báo theo giá đóng cửa do máy chủ kiểm theo tài khoản.",
+      active: (d) => Boolean(alertApi.data?.alerts.some((x) => x.enabled && x.symbol === ticker && JSON.stringify(x.condition) === JSON.stringify(d.condition))),
+      add: (d) => { if (alertApi.data) void alertApi.add(ticker, d).then((r) => toasts.push(r === "server" ? `Đã gắn cảnh báo ${ticker}: ${d.label}. Máy chủ kiểm sau phiên theo giá đóng cửa.` : ADD_MESSAGE[r])); },
+    },
   });
   // Hai lớp cùng bật: Nền giá giữ nền màu, giai đoạn của MTF thành vạch mỏng ở đáy khung giá, nhãn của MTF mang chữ "MTF".
   const structureShown = useMemo(() => (bm.on && structureOn ? structureBesideBaseMap(structureItems, bm.drawn, currentBars) : structureItems), [bm.on, bm.drawn, structureOn, structureItems, currentBars]);
@@ -1282,7 +1288,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       : it.kind === "cone" ? it.steps.map((s) => s.k)
       : it.kind === "cloud" ? [Math.max(0, (it.points[it.points.length - 1]?.k ?? 0) - lastIdx)] : [])));
     const projRoom = Math.min(60, Math.max(proj?.legs.length ? proj.legs[proj.legs.length - 1].k + 4 : 0, futureK ? futureK + 4 : 0));
-    tv.setRightOffset(Math.max(structureRoom, projRoom, bm.rightBars));
+    tv.setRightOffset(Math.max(structureRoom, projRoom, bm.rightBars ?? 0));
   }, [bm.on, bm.levels, bm.rightBars, structureOn, structure.data, structureMode, currentBars, timeframe, replayed, layerState?.elliottProj, elliottScene, baseScene]); // eslint-disable-line react-hooks/exhaustive-deps
   const openStructure = () => {
     const controller = controllerRef.current;
@@ -1786,11 +1792,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <LayoutGrid className="w-3.5 h-3.5" /><span className="ws-btn-text-opt">Cấu trúc MTF</span>
     </button>
   );
+  const baseMapSettingsBtn = bm.on ? <button type="button" className="ws-btn mt-2" data-testid="basemap-settings" onClick={() => { setSheet(null); openDock("basemap"); }}>Cài đặt lớp Nền giá</button> : null;
   const layerPopover = layerState && (
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
-      active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster")}>
+      active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled))}>
       {taToolbarV2 && <div className="mb-2">{structureBtn}</div>}
       <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} settings={settingsProps} />
+      {baseMapSettingsBtn}
     </Popover>
   );
   const objectsButton = (
@@ -2569,6 +2577,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
         {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} dense settings={settingsProps} />}
+        {baseMapSettingsBtn}
         <div className="flex flex-wrap gap-1 mt-2">{confluenceBtn}{structureBtn}</div>
       </Modal>
       <Modal open={sheet === "objects"} onClose={() => setSheet(null)} title="Đối tượng" sheet testid="sheet-objects">{objectList}</Modal>

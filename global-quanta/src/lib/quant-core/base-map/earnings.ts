@@ -21,7 +21,7 @@ export const growthPct = (now: number | null, prev: number | null): number | nul
 /** Tăng trưởng quá mức này (%) là do kỳ trước gần 0. */
 export const UNREADABLE = 999;
 export function accelerationOf(values: readonly (number | null)[]): Acceleration {
-  const v = values.slice(-3);
+  const v = values.slice(-3).map((x) => (num(x) ? Math.round(x) : x)); // so đúng số đang hiện: "7 → 7 → 7%" không thể vừa là giảm tốc
   if (v.length < 3 || !v.every(num)) return null;
   if (v.some((x) => Math.abs(x) > UNREADABLE)) return null; // kỳ trước gần 0: phần trăm quá lớn, so tiếp không có nghĩa
   const steps = [v[1] - v[0], v[2] - v[1]];

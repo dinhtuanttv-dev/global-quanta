@@ -12,7 +12,7 @@ export interface BaseMapEarningsProps {
 const wide = () => typeof matchMedia !== "function" || !matchMedia("(max-width: 760px)").matches;
 const tone = (s: string) => (s.startsWith("−") || s.startsWith("<") ? "down" : s.startsWith("+") || s.startsWith(">") ? "up" : undefined);
 const Pct = ({ v }: { v: string }) => <td className="bm-n" data-tone={tone(v)}>{v}</td>;
-const Trend = ({ t }: { t: EarningsTrendView }) => <><td className="bm-n" title={t.periods || undefined}>{t.text}</td><td className="bm-n"><span className="bm-dot" data-state={t.state ?? "none"} role="img" aria-label={t.stateText} title={t.stateText} /></td></>;
+const Trend = ({ t }: { t: EarningsTrendView }) => <><td className="bm-n bm-strong" title={t.periods || undefined}>{t.text}</td><td className="bm-n"><span className="bm-dot" data-state={t.state ?? "none"} role="img" aria-label={t.stateText} title={t.stateText} /></td></>;
 
 export default function BaseMapEarnings({ earnings, doc, loading = false, error = null, defaultOpen }: BaseMapEarningsProps) {
   const [open, setOpen] = useState(() => defaultOpen ?? wide()), id = useId();
@@ -37,9 +37,9 @@ export default function BaseMapEarnings({ earnings, doc, loading = false, error 
             <table className="bm-earn-table">
               <thead><tr><th scope="col">Năm</th><th scope="col" className="bm-n">{v.epsLabel}</th><th scope="col" className="bm-n">%</th><th scope="col" className="bm-n">{v.salesLabel}</th><th scope="col" className="bm-n">%</th></tr></thead>
               <tbody>
-                {v.years.map((y) => <tr key={y.period} data-estimate={y.estimate || undefined}><th scope="row">{y.period}</th><td className="bm-n">{y.eps}</td><Pct v={y.epsGrowth} /><td className="bm-n">{y.sales}</td><Pct v={y.salesGrowth} /></tr>)}
-                <tr><th scope="row" title="Tăng trưởng so với cùng kỳ của ba quý gần nhất">Theo quý</th><Trend t={v.epsTrend} /><Trend t={v.salesTrend} /></tr>
-                <tr><th scope="row" title="Khoảng cách tới đường TB trung hạn, đo bằng số lần ATR">ATR × TB50</th><td className="bm-n">{v.atrMultiple}</td><td /><td className="bm-n">ATR {v.atrPct}</td><td className="bm-n">{v.midPct}</td></tr>
+                {v.years.map((y) => <tr key={y.period} data-estimate={y.estimate || undefined}><th scope="row">{y.period}</th><td className="bm-n bm-strong">{y.eps}</td><Pct v={y.epsGrowth} /><td className="bm-n bm-strong">{y.sales}</td><Pct v={y.salesGrowth} /></tr>)}
+                <tr><th scope="row" title="Tăng trưởng so với cùng kỳ của ba quý gần nhất">Tăng tốc quý</th><Trend t={v.epsTrend} /><Trend t={v.salesTrend} /></tr>
+                <tr className="bm-gap"><th scope="row" title="Khoảng cách tới đường TB trung hạn, đo bằng số lần ATR">ATR% × TB50</th><td className="bm-n bm-strong">{v.atrMultiple}</td><td /><td className="bm-n">ATR {v.atrPct}</td><td className="bm-n">TB50 {v.midPct}</td></tr>
               </tbody>
             </table>
             {v.hasEstimate ? null : <p className="bm-earn-note">Chưa có dự báo</p>}

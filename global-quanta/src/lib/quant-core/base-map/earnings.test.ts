@@ -46,3 +46,9 @@ it("kỳ trước gần 0: phần trăm quá lớn nên không kết luận tăn
   expect(accelerationOf([5000, 3000, 20])).toBeNull();
   expect(accelerationOf([999, 500, 20])).toBe("down");
 });
+
+it("tăng tốc xét trên số đã làm tròn như bảng hiện: 7 → 7 → 7 không phải giảm tốc", () => {
+  expect(accelerationOf([7.4, 7.2, 6.9])).toBe("mixed");
+  expect(accelerationOf([-35, 8, 175])).toBe("up");
+  expect(accelerationOf([260, 2, 29])).toBe("mixed");
+});

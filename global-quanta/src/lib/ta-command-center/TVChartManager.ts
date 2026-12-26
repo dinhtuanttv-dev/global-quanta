@@ -188,12 +188,31 @@ export class TVChartManager {
   /** Đăng ký nhận nến dưới crosshair (null = con trỏ rời biểu đồ). */
   onCrosshair(cb: (b: CrosshairBar | null) => void): () => void { this.crosshairCbs.add(cb); return () => { this.crosshairCbs.delete(cb); }; }
   /** Vừa khung toàn bộ dữ liệu. */
-  fit(): void { this.chart.timeScale().fitContent(); }
+  fit(): void {
+    const len = this.currentBars.length;
+    if (!this.labelPx || !len) { this.chart.timeScale().fitContent(); return; }
+    this.chart.timeScale().setVisibleLogicalRange({ from: 0, to: len - 1 + this.roomFor(len) });
+  }
+  private labelPx = 0;
+  /** Vừa thôi đòi chỗ: lần đặt rightOffset kế tiếp phải kéo về dù con số không đổi. */
+  private roomReleased = false;
+  /** T-238: chỗ trống (px) bên phải nến cuối cho thẻ mức giá, giữ được khi đổi khoảng xem; 0 = như cũ. Tính bằng px vì cùng số nến có thể là 74% khung ở "1T" mà vẫn thiếu chỗ ở "5N". */
+  setLabelRoom(px: number): void { this.roomReleased = px <= 0 && this.labelPx > 0; this.labelPx = Math.max(0, px); }
+  /** Số nến trống khi khung đang chứa `total` ô (nến + trống) và giữ nguyên độ rộng nến. */
+  roomIn(total: number): number {
+    const w = this.chart.paneSize(0).width, p = Math.min(this.labelPx, w * 0.35);
+    return p > 0 && w > 0 && total > 0 ? Math.max(1, Math.ceil((total * p) / w)) : this.rightOffset;
+  }
+  /** Số nến trống bên phải khi khung chứa `n` nến: đủ `labelPx`, tối đa 35% bề rộng. */
+  roomFor(n: number): number {
+    const w = this.chart.paneSize(0).width, p = Math.min(this.labelPx, w * 0.35);
+    return p > 0 && w > p && n > 0 ? Math.max(1, Math.ceil((Math.min(n, (w - p) / 0.5) * p) / (w - p))) : this.rightOffset;
+  }
   /** Xem `n` nến gần nhất (mốc khoảng thời gian: 1T, 3T, 1N…); n = Infinity -> toàn bộ. */
   showLast(n: number): void {
     const len = this.currentBars.length;
     if (!Number.isFinite(n) || n >= len) { this.fit(); return; }
-    const right = this.chart.timeScale().options().rightOffset ?? MIN_RIGHT_OFFSET;
+    const right = this.labelPx ? this.roomFor(n) : this.chart.timeScale().options().rightOffset ?? MIN_RIGHT_OFFSET;
     this.chart.timeScale().setVisibleLogicalRange({ from: len - n, to: len - 1 + right });
   }
   /** Xem đúng khoảng nến [from, to] (chỉ số nến) — VD thu khung về một mô hình đã kết thúc từ lâu. */
@@ -295,7 +314,7 @@ export class TVChartManager {
     // Chuỗi dài (≈3 năm) -> mặc định nhìn 250 phiên gần nhất; kéo/cuộn để xem toàn bộ lịch sử.
     if (bars.length > DEFAULT_VISIBLE_BARS + 50) {
       // Pha A: chừa cùng khoảng trống bên phải như "Vừa khung" (rightOffset, tối thiểu MIN_RIGHT_OFFSET) thay vì 4 nến.
-      ts.setVisibleLogicalRange({ from: bars.length - DEFAULT_VISIBLE_BARS, to: bars.length - 1 + this.rightOffset });
+      ts.setVisibleLogicalRange({ from: bars.length - DEFAULT_VISIBLE_BARS, to: bars.length - 1 + (this.labelPx ? this.roomFor(DEFAULT_VISIBLE_BARS) : this.rightOffset) });
     } else {
       ts.fitContent();
     }
@@ -786,7 +805,10 @@ export class TVChartManager {
     const width = r ? r.to - r.from : DEFAULT_VISIBLE_BARS;
     ts.setVisibleLogicalRange({ from: -3, to: width - 3 });
   }
-  goToEnd(): void { this.chart.timeScale().scrollToRealTime(); }
+  goToEnd(): void {
+    const r = this.labelPx ? this.visibleLogicalRange() : null;
+    if (r) this.chart.timeScale().scrollToPosition(this.roomIn(r.to - r.from), true); else this.chart.timeScale().scrollToRealTime();
+  }
   visibleLogicalRange(): { from: number; to: number } | null { return this.chart.timeScale().getVisibleLogicalRange(); }
 
   setMarkers(markers: ChartMarkerInput[]): void {
@@ -816,7 +838,8 @@ export class TVChartManager {
    */
   private rightOffset = MIN_RIGHT_OFFSET;
   setRightOffset(bars: number): void {
-    if (bars === this.rightOffset) return;
+    if (bars === this.rightOffset && !this.roomReleased) return;
+    this.roomReleased = false;
     const ts = this.chart.timeScale();
     const r = ts.getVisibleLogicalRange();
     const atRight = !r || r.to >= this.currentBars.length - 2;

@@ -26,8 +26,8 @@ function argExt(xs: number[], from: number, to: number, sgn: 1 | -1): number {
 }
 
 /**
- * Giai đoạn 1–4 theo SMA `stageMa` và độ dốc `slopeLen` nến. GĐ2: dốc lên rõ và giá trên MA; GĐ4: dốc xuống rõ và giá dưới MA. Đang GĐ2/3 thì
- * vùng xám thành GĐ3 (hoặc giữ GĐ2 khi MA còn dốc và giá mới thủng nhẹ); chưa từng tăng thì vùng xám là GĐ1.
+ * Giai đoạn 1–4 theo SMA `stageMa` và độ dốc `slopeLen` nến. GĐ2: dốc lên rõ và giá trên MA; GĐ4: dốc xuống rõ (kể cả khi giá nhảy lên trên MA,
+ * như 7/2025 trong ảnh mẫu). Đang GĐ2/3 thì vùng xám thành GĐ3 (hoặc giữ GĐ2 khi MA còn dốc và giá mới thủng nhẹ); chưa từng tăng thì vùng xám là GĐ1.
  */
 function stageByMa(C: number[], ma: number[], c: BmConfig): Stage4[] {
   const out = new Array<Stage4>(C.length).fill("NA");
@@ -70,6 +70,28 @@ function wBottomOf(x: Ohlc, legs: BmLeg[], c: BmConfig["wBottom"]): BmBase["wBot
     if ((x.H[m] / Math.max(x.L[a], x.L[b]) - 1) * 100 >= c.reboundPct) return { lo1Index: a, lo1Date: x.dates[a], midIndex: m, midDate: x.dates[m], lo2Index: b, lo2Date: x.dates[b] };
   }
   return null;
+}
+
+/**
+ * Đường cổ đáy W ĐÃ VƯỢT, ở mọi giai đoạn (đường gạch xanh ngọc trong ảnh mẫu): đáy ±pivotSide (lo1); sau đó một đáy thấp hơn, không quá `tolPct`; đỉnh giữa
+ * cao hơn lo1 ≥ `reboundPct`. Chỉ gọi tên khi ĐÓNG CỬA vượt đỉnh giữa, nên không vẽ sớm và không biến mất về sau. Thủng quá `tolPct` hoặc đã có đáy ±pivotSide khác thì bỏ.
+ */
+function necksOf(x: Ohlc, lows: number[], c: BmConfig): { lo1: number; mid: number; lo2: number; end: number }[] {
+  const out: { lo1: number; mid: number; lo2: number; end: number }[] = [], n = x.C.length, w = c.wBottom;
+  for (let q = 0; q < lows.length; q++) {
+    const a = lows[q], next = lows[q + 1] ?? n, floor = x.L[a] * (1 - w.tolPct / 100);
+    let hi = a + 1, mid = -1, lo2 = -1;
+    for (let i = a + 1; i < n; i++) {
+      if (x.L[i] < floor || (lo2 < 0 && i > next)) break; // qua đáy ±pivotSide kế tiếp mà chưa có đáy sau -> cặp này thuộc về đáy kế tiếp (và giữ phép dò gần tuyến tính)
+      if (i > a + 1 && x.L[i] < x.L[lo2 < 0 ? a : lo2]) { if (i > next) break; lo2 = i; mid = hi; }
+      if (lo2 >= 0 && i > lo2 && x.C[i] > x.H[mid]) {
+        if (i >= a + c.pivotSide && lo2 - a >= w.minGapBars && (x.H[mid] / x.L[a] - 1) * 100 >= w.reboundPct && !out.some((o) => o.mid === mid)) out.push({ lo1: a, mid, lo2, end: i });
+        break;
+      }
+      if (x.H[i] > x.H[hi]) hi = i;
+    }
+  }
+  return out;
 }
 
 /** RT: đoạn `n` nến có biên độ hẹp nhất trong nền (sau nến đầu, trước nến phá vỡ / nến đang xét); bằng nhau lấy đoạn sớm hơn. */
@@ -143,12 +165,14 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
   if (opts.priceBasis == null) warn("BASIS_UNKNOWN", "Không rõ giá đã điều chỉnh cổ tức và chia tách hay chưa.");
   // Biết biên độ sàn: hở quá biên độ gần như luôn là quyền chưa điều chỉnh (ngoại lệ: lúc đó mã ở sàn khác). Không biết: giá báo đã điều chỉnh mà vẫn hở lớn thường do tin -> chỉ cảnh báo.
   const limited = opts.tf === "D" && opts.dailyLimitPct != null && opts.dailyLimitPct > 0, gapPct = limited ? opts.dailyLimitPct! + 2 : c.gapSuspectPct;
-  const basis = opts.priceBasis ?? "", trusted = !limited && !upstream.limited && (basis === "INDEX_POINTS" || (basis.includes("ADJUSTED") && !basis.includes("UNADJUSTED")));
+  const basis = opts.priceBasis ?? "", full = basis === "INDEX_POINTS" || basis === "ADJUSTED_CUMULATIVE", trusted = !limited && !upstream.limited && full;
+  // SSI_LATEST_EVENT_ADJUSTED chỉ điều chỉnh đợt quyền gần nhất: tên có "ADJUSTED" nhưng nến cũ vẫn lệch.
+  if (opts.priceBasis != null && !full) warn("BASIS_UNKNOWN", "Giá chưa điều chỉnh đủ mọi đợt cổ tức và chia tách: các mức và đường trung bình đi qua ngày chốt quyền cũ có thể sai.");
   const gaps: number[] = [], bad = new Set(cl.badDates);
   /** Thiếu phiên giữa hai nến (nến hỏng đã bỏ, nghỉ > 5 ngày lịch): hở nhiều phiên cộng lại, không so với biên độ MỘT phiên. */
   const skipped = (i: number) => Date.parse(dates[i].slice(0, 10)) - Date.parse(dates[i - 1].slice(0, 10)) > 5 * 864e5 || [...bad].some((d) => d > dates[i - 1] && d < dates[i]);
   for (let i = 1; i < n; i++) if (Math.abs(bars[i].open / C[i - 1] - 1) * 100 > (limited && skipped(i) ? c.gapSuspectPct : gapPct)) gaps.push(i);
-  if (gaps.length) { const ds = gaps.map((i) => dates[i]); warn("PRICE_GAP", `Giá mở cửa lệch hơn ${gapPct}% so với đóng cửa trước (${listDates(ds)}): ${trusted ? "giá đã điều chỉnh nên nhiều khả năng do tin rất lớn." : limited ? "vượt biên độ ngày ${opts.dailyLimitPct}% của sàn hiện tại: nhiều khả năng giá chưa điều chỉnh hết, trừ khi lúc đó mã ở sàn khác. Nếu chưa điều chỉnh thì các mức tính qua ngày này đều sai." : "có thể giá chưa điều chỉnh, hoặc do tin rất lớn. Nếu chưa điều chỉnh thì đường trung bình, giai đoạn và nền đi qua ngày này đều sai."}`, ds); }
+  if (gaps.length) { const ds = gaps.map((i) => dates[i]); warn("PRICE_GAP", `Giá mở cửa lệch hơn ${gapPct}% so với đóng cửa trước (${listDates(ds)}): ${trusted ? "giá đã điều chỉnh nên nhiều khả năng do tin rất lớn." : limited ? `vượt biên độ ngày ${opts.dailyLimitPct}% của sàn hiện tại: nhiều khả năng giá chưa điều chỉnh hết, trừ khi lúc đó mã ở sàn khác. Nếu chưa điều chỉnh thì các mức tính qua ngày này đều sai.` : "có thể giá chưa điều chỉnh, hoặc do tin rất lớn. Nếu chưa điều chỉnh thì đường trung bình, giai đoạn và nền đi qua ngày này đều sai."}`, ds); }
   if (n) {
     if (n < c.stageMa + c.slopeLen) warn("SHORT_HISTORY", `Có ${n} ${unit}, cần ít nhất ${c.stageMa + c.slopeLen} để tính MA${c.stageMa} và độ dốc của nó.`);
     if (n < c.hl52Bars) warn("NO_52W", `Chưa đủ 52 tuần (${n}/${c.hl52Bars} ${unit}): đỉnh và đáy chỉ tính trên phần đã có.`);
@@ -168,12 +192,12 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
     if (i < c.volAvg) return null;
     let s = 0;
     for (let j = i - c.volAvg; j < i; j++) s += V[j];
-    return s > 0 ? V[i] / (s / c.volAvg) : null;
+    return s > 0 && V[i] > 0 ? V[i] / (s / c.volAvg) : null; // khối lượng 0 = thiếu số, không phải phá vỡ khối lượng thấp
   };
   const depthTo = (p: number, to: number) => (1 - L[argExt(L, p, to, -1)] / H[p]) * 100;
   const make = (kind: BmBase["kind"], p: number, end: number | null, known: number, id: { number: number | null; short: boolean; named: boolean }): BmBase => {
     const last = end == null ? t : end - 1, lo = argExt(L, p, last, -1), len = (end ?? t) - p, weeks = Math.floor(len / c.weekBars), depthPct = (1 - L[lo] / H[p]) * 100;
-    const size = `${weeks} tuần · ${Math.round(depthPct)}%`, name = `${id.named ? `Nền ${id.number}` : "Pivot"}${id.short ? " (ngắn)" : ""}`;
+    const size = `${weeks} tuần · ${Math.round(depthPct)}%`, name = `${id.named ? `Nền ${id.number}` : "Pivot"}${id.short ? " (nông)" : ""}`;
     const legs = legsOf(x, p, last, c.zigzagAtrK), volRatio = end == null ? null : volRatioAt(end);
     let tail = legs.length ? 1 : 0;
     for (let j = legs.length - 1; j > 0 && legs[j].depthPct <= legs[j - 1].depthPct * c.vcpRatio; j--) tail++;
@@ -181,7 +205,7 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
       id: `${opts.tf}-${kind}-${dates[p]}`, kind, startIndex: p, startDate: dates[p], endIndex: end, endDate: end == null ? null : dates[end], knownIndex: known, knownDate: dates[known],
       pivot: H[p], low: L[lo], lowDate: dates[lo], depthPct, bars: len, weeks, ...id,
       label: kind === "ipo" ? `Nền IPO · ${size}` : end == null ? `${name} · ${size}` : name,
-      volRatio, hv: volRatio == null ? null : volRatio >= c.hvRatio,
+      volRatio, hv: volRatio == null ? null : volRatio >= c.hvRatio ? true : provisional(end!) ? null : false, // phiên chưa đóng thì khối lượng mới có một phần: chưa gọi là thấp được
       provisional: provisional(end ?? known), suspect: !trusted && (gaps.some((g) => g > p && g <= (end ?? t)) || (upstream.gapInside ?? []).some((g) => g >= p && g <= (end ?? t))),
       legs, vcp: legs.length >= c.vcpMinLegs && tail === legs.length, vcpTail: tail, // co hẹp dần = MỌI nhịp đều co, như MTF v3; chỉ vài nhịp cuối co thì không gọi là VCP
       wBottom: wBottomOf(x, legs, c.wBottom), rt: rtOf(x, p, end ?? t, c.rtBars),
@@ -195,8 +219,11 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
   };
 
   // Nền thường (chỉ trong GĐ2/3): pivot = đỉnh cao nhất kể từ lần vượt gần nhất. Nền còn non mà giá chạm cao hơn -> dời pivot; nền đã đủ `minWeeks`
-  // thì pivot đứng yên tới khi ĐÓNG CỬA vượt. Nền ngắn không làm tăng số thứ tự; về GĐ1/4 thì đếm lại từ đầu.
+  // thì pivot đứng yên tới khi ĐÓNG CỬA vượt. Nền NÔNG (chú giải ảnh mẫu: shallow = "short") = không nến nào có đáy dưới TB trung hạn; nó không làm tăng số
+  // thứ tự, và ngắn hơn `nameMinWeeks` thì chỉ gọi là "Pivot". Theo độ sâu % thì không ngưỡng nào tách đúng năm nền của ảnh; theo TB50 thì tách đúng cả năm. Về GĐ1/4 thì đếm lại từ đầu.
   const done: BmBase[] = [], minBars = c.minWeeks * c.weekBars;
+  const shallow = (a: number, b: number) => { for (let i = a; i <= b; i++) if (!(L[i] >= mid[i])) return false; return true; }; // chưa có TB trung hạn (NaN) -> không gọi là nông
+  const namedAt = (short: boolean, len: number) => !short || Math.floor(len / c.weekBars) >= c.nameMinWeeks;
   let p = -1, count = 0, current: BmBase | null = null;
   for (let i = 1; i < n; i++) {
     if (!inPosition(S[i])) { p = -1; if (S[i] !== "NA") count = 0; continue; }
@@ -204,15 +231,14 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
     const len = i - p;
     if (C[i] > H[p]) {
       if (len >= minBars && depthTo(p, i - 1) <= c.maxDepthPct) {
-        const weeks = Math.floor(len / c.weekBars), short = weeks < c.shortWeeks;
+        const short = shallow(p, i - 1);
         if (!short) count++;
-        done.push(make("base", p, i, p + minBars, { number: short ? count + 1 : count, short, named: weeks >= c.nameMinWeeks }));
+        done.push(make("base", p, i, p + minBars, { number: short ? count + 1 : count, short, named: namedAt(short, len) }));
       }
       p = i;
     } else if (H[i] > H[p] && len < minBars) p = i;
   }
-  // nền đang chạy chưa biết sẽ dài bao lâu nên không ghi "(ngắn)"
-  if (p >= 0 && t - p >= minBars && depthTo(p, t) <= c.maxDepthPct) current = make("base", p, null, p + minBars, { number: count + 1, short: false, named: true });
+  if (p >= 0 && t - p >= minBars && depthTo(p, t) <= c.maxDepthPct) { const short = shallow(p, t); current = make("base", p, null, p + minBars, { number: count + 1, short, named: namedAt(short, t - p) }); }
 
   // --- nền IPO: từ ngày niêm yết tới lần phá vỡ nền đầu tiên, không phụ thuộc giai đoạn ---
   let ipo: BmBase | null = null;
@@ -240,7 +266,7 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
     for (const g of b.targets) if (g.hitIndex != null) events.push({ type: "target", index: g.hitIndex, date: g.hitDate!, baseId: b.id, pct: g.pct, provisional: provisional(g.hitIndex) });
   }
 
-  // --- LCP: ba đường trung bình ngắn hội tụ trong GĐ2, giá đứng trên cả ba; chỉ ghi nến ĐẦU của mỗi đợt; đợt mở lại trong vòng minGapBars nến coi là cùng đợt trước (không ghi) ---
+  // --- LCP: ba đường trung bình ngắn hội tụ trong GĐ2, giá đứng trên cả ba; chỉ ghi nến ĐẦU của mỗi đợt; đợt mở lại trong vòng minGapBars nến kể từ lần GHI trước coi là cùng đợt (không ghi) ---
   const lcp: BaseMapDoc["lcp"] = [];
   if (c.lcp) {
     const [a, b, d] = c.lcp.periods, m1 = sma(C, a), m2 = ema(C, b), m3 = sma(C, d);
@@ -255,19 +281,21 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
     }
   }
 
-  // --- cắt lỗ: đáy nến − k × ATR, chỉ nâng; đóng cửa dưới mức HÔM TRƯỚC thì tính một lần chạm và đặt lại ---
+  // --- cắt lỗ: đáy nến − k × ATR, chỉ nâng; đóng cửa dưới mức HÔM TRƯỚC thì tính một lần chạm và đặt lại.
+  // Nến CHƯA đóng không nâng cũng không đặt lại mức: đáy trong phiên còn có thể xuống, nếu nâng thì mức tăng đầu phiên rồi tụt, trái "chỉ nâng" ---
   const stops = new Array<number | null>(n).fill(null);
   let s: number | null = null, hits = 0;
   for (let i = 0; i < n; i++) {
     const cand = L[i] - c.stopAtrK * atr[i];
     if (!inPosition(S[i]) || !Number.isFinite(cand)) { s = null; continue; }
-    if (s != null && C[i] < s) { hits++; events.push({ type: "stop", index: i, date: dates[i], level: s, provisional: provisional(i) }); s = cand; } else s = s == null ? cand : Math.max(s, cand);
+    if (s != null && C[i] < s) { hits++; events.push({ type: "stop", index: i, date: dates[i], level: s, provisional: provisional(i) }); if (!provisional(i)) s = cand; } else if (s == null) s = cand; else if (!provisional(i)) s = Math.max(s, cand);
     stops[i] = s;
   }
 
   // --- 52 tuần, chỉ số tại nến cuối ---
   const from52 = Math.max(0, n - c.hl52Bars), hiI = n ? argExt(H, from52, t, 1) : 0, loI = n ? argExt(L, from52, t, -1) : 0, pctFrom = (v: number) => (v / C[t] - 1) * 100;
   const atrPct = n && Number.isFinite(atr[t]) ? (atr[t] / C[t]) * 100 : null, midPct = n && Number.isFinite(mid[t]) ? (C[t] / mid[t] - 1) * 100 : null;
+  const keyLevels = keyLevelsOf(x, c.pivotSide), lows = [...new Set(keyLevels.filter((k) => k.kind === "L").map((k) => k.index))];
   const segments = segmentsOf(S, dates), now: Stage4 = n ? S[t] : "NA", stopNow = n ? stops[t] : null;
   return {
     version: BASE_MAP_VERSION, tf: opts.tf, asOf: n ? dates[t] : null, lastClosed, config: c, dates, warnings,
@@ -276,7 +304,8 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
     bases: done, current: current ?? ipo, currentIpo: current ? ipo : null, lcp,
     stop: { series: stops, now: stopNow, pct: stopNow == null ? null : pctFrom(stopNow), hits },
     hl52: n ? { hi: H[hiI], hiDate: dates[hiI], hiPct: pctFrom(H[hiI]), lo: L[loI], loDate: dates[loI], loPct: pctFrom(L[loI]), full: n >= c.hl52Bars } : null,
-    keyLevels: keyLevelsOf(x, c.pivotSide),
+    keyLevels,
+    necks: necksOf(x, lows, c).map((k) => ({ lo1Date: dates[k.lo1], midDate: dates[k.mid], lo2Date: dates[k.lo2], price: H[k.mid], endIndex: k.end, endDate: dates[k.end], provisional: provisional(k.end) })),
     metrics: { close: n ? C[t] : null, atrPct, midPct, atrMultiple: atrPct && midPct != null ? midPct / atrPct : null },
     events: sortEvents(events),
   };

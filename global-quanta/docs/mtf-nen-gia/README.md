@@ -1,6 +1,6 @@
 # T-238 · Lớp "Nền giá" riêng trên chart (phương án B)
 
-Trạng thái: **PR nháp, chưa gộp**. Cờ `FEATURE_MTF_BASE_MAP` (`mtfBaseMap`), mặc định TẮT. Nhãn hiển thị: **MÔ TẢ · chưa kiểm định**.
+Trạng thái: bản đầu đã gộp (PR #827, 25/12); bản sửa sau đợt rà ngược từ ảnh ở PR riêng (26/12). Cờ `FEATURE_MTF_BASE_MAP` (`mtfBaseMap`), mặc định TẮT. Nhãn hiển thị: **MÔ TẢ · chưa kiểm định**.
 
 Quy tắc suy ra từ MỘT ảnh mẫu (MRNA, khung Ngày) và đối chiếu với các số đọc được trên ảnh. Mã gốc của chỉ báo trong ảnh không công khai, nên không nói là trùng công thức. Không dùng tên hay logo của bên khác.
 
@@ -34,16 +34,17 @@ Quy tắc suy ra từ MỘT ảnh mẫu (MRNA, khung Ngày) và đối chiếu v
 | Mục | Khung Ngày | Khung Tuần (quy đổi, chưa có mẫu đối chiếu) |
 |---|---|---|
 | Giai đoạn | SMA150 như ảnh mẫu (chọn được MTF v3): dốc 20 phiên > +0,5% và giá trên MA là GĐ2; dốc < −2% và giá dưới MA là GĐ4; vùng giữa là GĐ3 (sau khi đã tăng) hoặc GĐ1 | SMA30 tuần, dốc 4 tuần |
-| Nền | Chỉ trong GĐ2/3. Pivot = đỉnh kể từ lần vượt gần nhất; dài ≥ 4 tuần; sâu ≤ 50%; dưới 6 tuần ghi "(ngắn)" và không tăng số thứ tự; về GĐ1/4 đếm lại | như bên, đơn vị nến tuần |
+| Nền | Chỉ trong GĐ2/3. Pivot = đỉnh kể từ lần vượt gần nhất; dài ≥ 4 tuần; sâu ≤ 50%; nền **nông** (không nến nào có đáy dưới SMA50; chú giải ảnh: shallow = "short") ghi "(nông)", không tăng số thứ tự, dưới 5 tuần chỉ gọi "Pivot"; về GĐ1/4 đếm lại | như bên, đơn vị nến tuần |
+| Đường cổ đáy W (gạch xanh ngọc) | Đáy ±20; đáy sau thấp hơn tối đa 6%; đỉnh giữa cao hơn ≥ 10%; chỉ vẽ khi đóng cửa đã vượt đỉnh giữa | không vẽ |
 | Phá vỡ | Đóng cửa trên pivot | Đóng cửa cả tuần trên pivot |
 | HV / LV | Khối lượng ≥ 1,4 × trung bình 50 phiên TRƯỚC nến phá vỡ (cùng cách với MTF v3) | trung bình 10 tuần trước |
-| Mốc +20% / +30% | Tính từ pivot, ghi ngày giá chạm | như bên |
-| Cắt lỗ tham chiếu | Đáy nến − 0,5 × ATR14, chỉ nâng; đóng cửa dưới mức hôm trước thì tính một lần chạm và đặt lại. Hệ số chỉnh được | ATR 14 tuần |
+| Mốc +20% / +30% | Tính từ pivot; chart chỉ vẽ mốc chưa chạm, bảng ghi mốc đã chạm | như bên |
+| Cắt lỗ tham chiếu | Đáy nến − 0,5 × ATR14, chỉ nâng; đóng cửa dưới mức hôm trước thì tính một lần chạm và đặt lại; phiên chưa đóng không làm mức đổi. Hệ số chỉnh được | ATR 14 tuần |
 | VCP | ≥ 2 nhịp và MỌI nhịp ≤ 0,8 × nhịp trước (như MTF v3); đảo chiều nhịp = 2 × ATR | như bên |
 | Đáy W | Hai đáy liền nhau lệch ≤ 6%, cách ≥ 7 phiên, giữa hồi ≥ 10% | cách ≥ 2 tuần |
 | RT | 5 phiên hẹp nhất trong nền | 3 tuần |
-| LCP | GĐ2, SMA10 / EMA21 / SMA50 chụm ≤ 4%, giá trên cả ba | chiếu từ khung Ngày |
-| Nền IPO | Cần ngày niêm yết. Hiện trình duyệt không có dữ liệu này nên lớp không vẽ | như bên |
+| LCP | GĐ2, SMA10 / EMA21 / SMA50 chụm ≤ 5%, giá trên cả ba | chiếu từ khung Ngày |
+| Nền IPO | Cần sự kiện niêm yết sớm nhất của mã (`/api/corp-events/ticker/:t`) và nến từ ngày đó; thiếu thì không vẽ | như bên |
 | Đỉnh / đáy quan trọng | Cực trị ± 20 phiên, chỉ biết sau 20 phiên | ± 4 tuần |
 | 52 tuần | 252 phiên | 52 tuần |
 
@@ -68,20 +69,16 @@ Chỉ một lớp bật thì mỗi lớp vẽ y như khi đứng riêng. Phát l
 
 Lớp này không phải khuyến nghị. Kiểm định đã có của MTF v3: H3 (phá vỡ nền trong GĐ2) ngoài mẫu **−2,80%** [−5,31; −0,46], n = 76, KHÔNG ĐẠT. H1–H6 đều không đạt. Muốn dùng làm tín hiệu phải kiểm định riêng.
 
-## 6. Kiểm thử (25/12, so với main `1f70876` trong cùng môi trường)
+## 6. Kiểm thử (26/12, giờ Việt Nam)
 
-| Kiểm | Nhánh này | main |
-|---|---|---|
-| `npx tsc --noEmit` | 0 lỗi | |
-| `npx vite build` | đạt | đạt |
-| `npx vitest run`, múi giờ Việt Nam | 4.416 đạt, 1 quá giờ (`world-contract.test.ts`, giới hạn 5 giây) | tệp đó chạy riêng 4,3 giây |
-| `node --test` (backend) | 2.141 đạt, 0 lỗi, 8 bị huỷ | 2.140 đạt, 0 lỗi, cùng 8 bị huỷ |
-| `node scripts/ui-lint.mjs` | trong trần | |
-| Gói `index-*.js` (gzip) | 1.426 KB | 1.408 KB |
+| Kiểm | Kết quả |
+|---|---|
+| `npx tsc --noEmit` | 0 lỗi |
+| `npm run build` | đạt; gói `index-*.js` 1.429 KB gzip (main trước đó 1.426) |
+| `npx vitest run` | 4.452 đạt, 0 lỗi |
+| `node scripts/ui-lint.mjs` | trong trần |
 
-`world-contract.test.ts` chạy riêng thì đạt ở cả hai nhánh (4,2 và 4,3 giây), nên lần quá giờ là do máy chậm khi chạy cả bộ. Chạy ở múi giờ UTC có thêm 2 lỗi `EliteHlBoard.board-fingerprint.test.tsx` vì tệp nền ghi giờ Việt Nam; main cũng vậy.
-
-Riêng phần mới: không nhìn trước (chạy trên tiền tố, 460 chuỗi ngẫu nhiên, không lệch); tính và dựng hình khoảng 7 ms với 750 nến, 13 ms với 1.300 nến.
+Không nhìn trước: 30.199 tiền tố của 162 chuỗi, 0 lệch. Bộ vẽ chung: 3.000 cảnh không dùng trường mới, 0 lời gọi canvas khác main. Khoảng trống bên phải đã chạy với lightweight-charts 5.2.1 thật trong happy-dom. Backend không đổi.
 
 **Chưa làm:** xem trên trình duyệt thật. Bản xem trước Vercel không hiện lớp này vì cờ do Gateway quyết định.
 
@@ -89,5 +86,32 @@ Riêng phần mới: không nhìn trước (chạy trên tiền tố, 460 chuỗ
 
 - Cờ tắt vẫn thêm khoảng 18 KB (gzip) vào gói tĩnh của tab Kỹ thuật và một lần đọc bộ nhớ trình duyệt.
 - Kết quả kinh doanh không có dự báo cho mã VN nên không có dòng ước tính.
-- Nhãn dải giai đoạn mất khi điểm đầu dải nằm ngoài khung nhìn.
-- Ảnh mẫu dùng trục log; chart của ứng dụng mặc định trục thường (đã có nút đổi).
+- Ảnh mẫu dùng trục log; chart của ứng dụng mặc định trục thường. Lớp không tự đổi (trục là lựa chọn chung), bảng có nút "Chuyển sang trục log".
+- Cảnh báo: chỉ hai mức cố định (đóng cửa trên pivot, dưới cắt lỗ), cần đăng nhập. Chưa có cảnh báo HV, LCP, nền mới hay cắt lỗ tự dời: cần thêm ở Gateway.
+- Có từ trước, ngoài phạm vi: `TaCommandCenterTab.tsx` gộp nến trực tiếp tối đa 60 giây một lần và không gộp bù, nên giá ATC có thể tới muộn.
+- Mã chuyển HNX sang HOSE từ 28/12/2026: nến cũ hở 9–12% bị xét theo biên độ HOSE (câu cảnh báo có nói ngoại lệ này).
+
+## 8. Rà ngược từ ảnh (26/12)
+
+Bốn tác tử rà, hai tác tử phản biện, một tác tử chấm lại trên bản đã sửa. Kiểm kê 74 chi tiết đọc được từ hai ảnh: **khớp 64, lệch cố ý 6, thiếu 1, không thể biết 3**.
+
+- Lệch cố ý: chữ tiếng Việt; phải bật lớp lần đầu; đường 200 màu trắng vì nền tối; thẻ tự dời để không đè nhau; không tự bật trục log; số "3,2" với đơn vị ở tiêu đề.
+- Thiếu: dòng dự báo EPS (nguồn Việt Nam không có).
+- Không thể biết: chữ bị che ở dòng "Cảnh báo"; máy chủ có sự kiện niêm yết cho mã nào; quy tắc chấm xanh / cam (năm quy tắc cùng khớp ảnh).
+
+Ảnh xác định công thức tới đâu (quét tham số trên MRNA 18/12/2026):
+
+| Quy tắc | Ảnh cho biết |
+|---|---|
+| SMA150, SMA200, SMA50, EMA21 | xác định chặt (EMA21 lệch 0,44 px, EMA20 và 22 gần gấp đôi) |
+| Cắt lỗ 0,5 × ATR14 của nến 17/12 | hệ số xác định chặt; cách giữ mức thì không |
+| Độ dốc giai đoạn | nhiều dạng: 21 tổ hợp cho đúng ngày |
+| Nền ngắn nhất | 11 tới 22 nến |
+| HV | ngưỡng 1,33 tới 1,86; bài đăng ghi 1,4 |
+| Đỉnh / đáy quan trọng | 17 tới 20 nến mỗi bên |
+| 52 tuần | 244 tới 253 nến |
+| "short" | độ sâu %: không ngưỡng nào tách đúng; SMA50: tách đúng cả 5 nền, nhưng 302 / 1.064 biến thể cũng khớp |
+| LCP | nhiều bộ đường khớp; với 10 / 21 / 50 thì ngưỡng phải ≥ 4,8% |
+| Đường xanh ngọc | hợp nhất với đường cổ đáy W, chưa chứng minh |
+
+Vì vậy chỉ nói được là khớp những gì ảnh cho thấy, không nói trùng công thức gốc.
