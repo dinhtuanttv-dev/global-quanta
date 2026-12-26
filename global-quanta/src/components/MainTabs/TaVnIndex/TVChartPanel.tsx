@@ -42,7 +42,7 @@ import type { SceneItem } from "../../../lib/ta-command-center/chart/scene";
 import { TVChartManager, MIN_RIGHT_OFFSET, type ChartMarkerInput, type PaneKind } from "../../../lib/ta-command-center/TVChartManager";
 /** TA-T7 (D5): tên ngắn của pane chỉ báo trên thanh chip điện thoại. */
 const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI", macd: "MACD", adx: "ADX", flow: "Dòng tiền", foreign: "Khối ngoại", eosc: "Dao động Elliott",
-  stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI", cci: "CCI", willr: "%R", season: "Mùa vụ" };
+  stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI", cci: "CCI", willr: "%R" };
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
@@ -150,7 +150,7 @@ import { anchoredVwap, anchorIndexOf, buildVolumeProfile } from "../../../lib/qu
 import type { CorporateActionMark, PriceBasis } from "../../../hooks/useTaSeries";
 import { useTaIntraday } from "../../../hooks/useTaIntraday";
 import { useTaHours } from "../../../hooks/useTaHours";
-import { useSeasonLayer } from "./season/useSeasonLayer";
+import { useSeason } from "./season/useSeason";
 import { useMultiTf } from "./multiTf/useMultiTf";
 import { useTaFlow, type ForeignDay } from "../../../hooks/useTaFlow";
 import OrderFlowPanel from "./OrderFlowPanel";
@@ -170,6 +170,7 @@ import type { Analysis } from "../../../lib/quant-core";
 
 // T-075: Trung tâm Thời gian tải lười — chỉ nạp mã khi cờ timeCenter bật VÀ tab đang mở (cờ tắt: không tải gì, y như main).
 const MultiTfGrid = lazy(() => import("./multiTf/MultiTfGrid")); // T-254: chỉ tải khi bật Đa khung
+const SeasonPanel = lazy(() => import("./season/SeasonPanel")); // T-253: chỉ tải khi bật Mùa vụ
 const TimeCenterPanel = lazy(() => import("./timeCenter/TimeCenterPanel"));
 
 interface Props {
@@ -1010,21 +1011,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const f = (v: number) => viPrice(v, priceDigits);
     return (i: number) => [...priceExtras(i), ...over.map(({ s, d }) => ({ label: studyLabel(s), color: s.color, value: studyValueAt(d, i, f), group: s.id as LegendKey }))];
   }, [priceExtras, studyData, priceDigits]);
-  // T-253 (cờ taSeason): pane Mùa vụ — hook riêng lo dữ liệu, vẽ và chip. Cờ tắt / lớp tắt: không tải, không vẽ.
-  const seasonDates = useMemo(() => currentBars.map((b) => b.date), [currentBars]);
-  const season = useSeasonLayer({ on: taSeason === true && Boolean(layerState?.season), tv: tvApi, ticker, timeframe, dates: seasonDates, closePanel: closeOpenPopovers });
-  const paneValueAll = useMemo(() => (studyById.size || season.title ? (kind: string, i: number) => {
+  const paneValueAll = useMemo(() => (studyById.size ? (kind: string, i: number) => {
     const x = isStudyId(kind) ? studyById.get(kind) : undefined;
-    if (kind === "season") return season.value(i);
     if (!x) return paneValue(kind, i);
     return studyValueAt(x.d, i, (v) => (x.s.type === "atr" ? viPrice(v, priceDigits) : x.s.type === "ad" ? fmtBig(v) : x.s.type === "trix" ? v.toFixed(3).replace(".", ",") : v.toFixed(1).replace(".", ",")));
-  } : paneValue), [paneValue, studyById, priceDigits, season]);
+  } : paneValue), [paneValue, studyById, priceDigits]);
   const paneTitleAll = useMemo(() => {
     const base: Partial<Record<PaneKind, string>> = paneTitles(ind);
     for (const { s } of studyData) if (isPaneStudy(s.type)) base[s.id] = studyLabel(s);
-    if (season.title) base.season = season.title;
     return base;
-  }, [ind, studyData, season.title]);
+  }, [ind, studyData]);
   const studiesKey = studyData.map((x) => x.s.id + x.s.type).join("");
   const setStudies = (next: Study[]) => setWs({ studies: next });
   const closeLegend = (k: LegendKey) => { if (isStudyId(k)) setStudies(removeStudy(ws.studies, k)); else toggleLayer(k); };
@@ -1313,12 +1309,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const pts = p.toolType === "fibTimeZone" ? [p.anchor] : p.toolType === "elliott" || p.toolType === "shape" ? p.points : [p.p1, p.p2];
     return pts.map((q) => ({ kind: "ring", t: q.date, price: q.price, color: p.locked ? GQ_COLORS.amber : GQ_COLORS.cyan, r: 5, width: 2 }));
   }, [primitives, selectedId]);
-  const scene = useMemo(() => (structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
-    ? { ...baseScene, items: [...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
+  // T-253 (cờ taSeason): Mùa vụ — các năm trước chồng lên nhau theo lịch trong bảng dưới chart; vùng tương đồng tô nhẹ lên chart giá.
+  const season = useSeason({ on: taSeason === true && Boolean(layerState?.season), ticker, dailyBars: bars, chartBars: currentBars, timeframe });
+  const scene = useMemo(() => (season.items.length || structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
+    ? { ...baseScene, items: [...season.items, ...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
       // PA3: lớp Price Action cần nhiều nhãn hơn mặc định (đỉnh/đáy + vùng + setup); chỉ nâng khi lớp đang có phần tử.
       ...(paLayerItems.length || bm.on ? { labelBudget: Math.max(baseScene.labelBudget ?? LABEL_BUDGET, paLayerItems.length ? PA_LAYER_LABEL_BUDGET : 0, bm.on ? (structureOn ? BOTH_LABEL_BUDGET : BASE_MAP_LABEL_BUDGET) : 0) } : {}),
       ...(bm.on ? { keepClear: true } : {}) }
-    : baseScene), [structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
+    : baseScene), [season.items, structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
   useEffect(() => { tvManagerRef.current?.setScene(scene); }, [scene]);
   // Thang mức giá trục phải + khoảng trống tương lai (nón dự báo / mũi tên kịch bản).
   useEffect(() => {
@@ -2420,7 +2418,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
           {bm.card}
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
-          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={season.note ? { ...paneNotes, season: season.note } : paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={`${season.title ? "season" : ""}${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`}
+          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`}
             onClosePane={closeLegend} onSettings={legendSettings} hasSettings={(k) => isStudyId(k) || CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k as LayerKey])} live={legendLive} paneTools={paneToolsUi} />
           {taChartExtras && !classic && <BarCountdown tv={tvApi} timeframe={timeframe} active={forming} />}
           <div className="ws-chips">
@@ -2466,7 +2464,6 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
             {/* T-148 (22/12/2026): bỏ chip "Nến cuối đang hình thành…" trên chart (gây rối) — nến cuối vẫn vẽ rỗng; mô tả cho trình đọc màn hình giữ nguyên. */}
-            {season.chip}
             {timeframe === "4H" && hours.note && (
               <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
             )}
@@ -2582,6 +2579,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
       </div>
       {/* TA-T3: thanh dưới chart như TradingView — khoảng nhìn (trái) · thang giá % / log / 100 / Đảo (phải) · ghi công TradingView (TA-T1). */}
+      {season.on && <Suspense fallback={null}><SeasonPanel s={season} ticker={ticker} tv={tvApi} compact={isMobile} onClose={() => toggleLayer("season")} /></Suspense>}
       <div className="ws-footbar" data-testid="ws-footbar">
         {!isMobile && <div className="ws-group" role="group" aria-label="Khoảng nhìn">
           {rangesFor(timeframe).map((r) => (

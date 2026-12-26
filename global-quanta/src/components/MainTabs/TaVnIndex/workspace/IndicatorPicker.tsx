@@ -68,7 +68,7 @@ export const CATALOG: { key: LayerKey; group: Exclude<Group, "fav">; desc: strin
 /** T-238 (cờ mtfBaseMap): lớp Nền giá, đặt ngay sau Cấu trúc MTF. Cờ tắt -> đúng CATALOG của main. */
 const CATALOG_BASE_MAP: typeof CATALOG = CATALOG.flatMap((c) => (c.key === "structure" ? [c, { key: "baseMap" as const, group: "method" as const, desc: "Nền giá — mọi nền đã qua, pivot, phá vỡ, mốc +20% / +30%, cắt lỗ tham chiếu, giai đoạn theo MA150 (mô tả, chưa kiểm định)", kw: "nền giá base pivot breakout phá vỡ vcp giai đoạn stage" }] : [c]));
 /** T-253 (cờ taSeason): pane Mùa vụ, đặt cuối nhóm xu hướng. */
-const SEASON_ROW: (typeof CATALOG)[number] = { key: "season", group: "trend", desc: "Mùa vụ — đường đi trung vị từ đầu năm của 5 và 10 năm trước, vẽ tiếp sang các tháng tới (mô tả quá khứ, không phải tín hiệu)", kw: "mùa vụ thời vụ seasonality seasonal seasonals tháng 5 năm 10 năm" };
+const SEASON_ROW: (typeof CATALOG)[number] = { key: "season", group: "trend", desc: "Mùa vụ — đường giá từng năm trong 5 hoặc 10 năm trước, chồng theo lịch; làm nổi khoảng thời gian các năm đi giống nhau (mô tả quá khứ, không phải tín hiệu)", kw: "mùa vụ thời vụ seasonality seasonal seasonals tháng 5 năm 10 năm" };
 const withSeason = (rows: typeof CATALOG): typeof CATALOG => rows.flatMap((c) => (c.key === "adx" ? [c, SEASON_ROW] : [c]));
 const CATALOG_SEASON = withSeason(CATALOG), CATALOG_BASE_MAP_SEASON = withSeason(CATALOG_BASE_MAP);
 /** T-150 (C6, cờ taStudiesV2): 10 chỉ báo chỉ có dạng "bản" (không có lớp gốc) — chọn để thêm / chỉnh bản ở cột phải. */

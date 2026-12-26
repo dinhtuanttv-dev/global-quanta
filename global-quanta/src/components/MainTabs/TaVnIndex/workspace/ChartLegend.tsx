@@ -14,8 +14,8 @@ import { isStudyId, type StudyId } from "../../../../lib/ta-command-center/chart
 
 type BasePane = Exclude<PaneKind, "price" | StudyId>;
 const PANE_TITLE: Record<BasePane, string> = { volume: "Khối lượng", rsi: "RSI 14 · 70 / 30", macd: "MACD 12/26/9", adx: "ADX 14 · +DI / −DI", flow: "Order Flow · Delta (cột) · CVD (đường, trục trái)", foreign: "Khối ngoại · ròng (cột) · luỹ kế (đường)", eosc: "Elliott Oscillator 5/35",
-  stoch: "Stoch 14 1 3 · 80 / 20", stochRsi: "Stoch RSI 3 3 14 14 · 80 / 20", atr: "ATR 14", obv: "OBV", mfi: "MFI 14 · 80 / 20", cci: "CCI 20 · +100 / −100", willr: "Williams %R 14 · −20 / −80", season: "Mùa vụ" };
-export const PANE_LAYER: Record<BasePane, LayerKey> = { volume: "volume", rsi: "rsi", macd: "macd", adx: "adx", flow: "orderflow", foreign: "foreign", eosc: "elliottOsc", stoch: "stoch", stochRsi: "stochRsi", atr: "atr", obv: "obv", mfi: "mfi", cci: "cci", willr: "willr", season: "season" };
+  stoch: "Stoch 14 1 3 · 80 / 20", stochRsi: "Stoch RSI 3 3 14 14 · 80 / 20", atr: "ATR 14", obv: "OBV", mfi: "MFI 14 · 80 / 20", cci: "CCI 20 · +100 / −100", willr: "Williams %R 14 · −20 / −80" };
+export const PANE_LAYER: Record<BasePane, LayerKey> = { volume: "volume", rsi: "rsi", macd: "macd", adx: "adx", flow: "orderflow", foreign: "foreign", eosc: "elliottOsc", stoch: "stoch", stochRsi: "stochRsi", atr: "atr", obv: "obv", mfi: "mfi", cci: "cci", willr: "willr" };
 
 /** T-147 (C4): khoá của một dòng chú giải / pane — lớp, hoặc "bản thêm" (st1…st6). */
 export type LegendKey = LayerKey | StudyId;

@@ -48,7 +48,7 @@ export interface LayerState {
   priceAction: boolean;
   /** T-238 (docs/mtf-nen-gia, cờ mtfBaseMap): lớp Nền giá — mọi nền đã qua, pivot, phá vỡ, cắt lỗ tham chiếu; giai đoạn theo MA150. MÔ TẢ, chưa kiểm định. */
   baseMap: boolean;
-  /** T-253 (cờ taSeason): pane Mùa vụ — đường đi trung vị từ đầu năm của 5 và 10 năm trước. MÔ TẢ, không phải tín hiệu. */
+  /** T-253 (cờ taSeason): bảng Mùa vụ — đường giá từng năm của 5 hoặc 10 năm trước, chồng theo lịch + vùng tương đồng. MÔ TẢ, không phải tín hiệu. */
   season: boolean;
   aiDetectionMaster: boolean;
 }

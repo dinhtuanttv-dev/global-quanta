@@ -19,12 +19,16 @@ Xem thử trước khi bật cờ: mở **bản xem thử của Vercel** (không
 - Hai cửa sổ 30 ngày liền không có dữ liệu thì dừng (mã mới niêm yết). Lỗi hai lần liền thì nghỉ 30 phút.
 
 ## T-253 Mùa vụ
-- Mỗi năm là một đường % so với giá đóng cửa cuối năm trước. Vẽ trung vị của 5 năm và của 10 năm, dải mờ là khoảng 25 đến 75%. Nét đứt là phần chưa tới, vẽ tới hết năm sau.
-- Không nhìn trước: đường của năm Y chỉ dùng các năm trọn vẹn trước Y (test đổi toàn bộ giá từ năm Y trở đi, đường không đổi).
-- Năm trọn vẹn: có giá cuối năm trước, có giá tới cuối năm (từ 20/12), ít nhất 200 phiên. Dưới 3 năm thì không vẽ. Chưa quá 5 năm thì chỉ có một đường và ghi số năm thật.
-- Bảng trên chip: tháng này và hai tháng tới, trung vị, số năm tăng trên số năm có, thấp nhất đến cao nhất. Lợi suất tháng trùng hàm sẵn có `seasonality/monthly.js` (có test).
-- **Mô tả, không phải tín hiệu.** SEAS-prereg-v2 không đạt. 5 hay 10 mẫu là rất ít, và Tết đổi ngày mỗi năm nên nhịp tháng 1 và 2 dễ lệch. Giao diện ghi rõ các điều này.
-- Chỉ ở khung Ngày, Tuần, Tháng. Lịch sử: cổ phiếu từ 2013, VN-Index từ 2000.
+- Bảng dưới chart, trục là lịch tháng 1 đến tháng 12. **Hai chế độ: 5 năm và 10 năm.** Mỗi năm trước năm hiện tại là một đường giá riêng (trong 2026: 2021 đến 2025, hoặc 2016 đến 2025), năm nay là đường trắng đậm. Danh sách năm tính từ ngày hiện tại, sang 2027 tự dời.
+- Gốc chung 0% là giá đóng cửa cuối năm trước của từng năm (ghi ngay trên bảng).
+- Năm trọn vẹn: có giá cuối năm trước, có giá tới cuối năm (từ 20/12), ít nhất 200 phiên. Năm thiếu thì bỏ và **ghi rõ có mấy năm, thiếu năm nào**, không lấy năm xa hơn bù vào.
+- **Vùng tương đồng**: khoảng từ bốn tuần trở lên mà các năm đi cùng chiều. Chế độ 5 năm cần 5/5 năm, 10 năm cần 8/10 (mã ít năm hơn: 4/4, 6/6, 7/7, 7/8, 8/9; dưới 4 năm không tìm).
+  Trung vị mức đi phải từ 2% và điều kiện phải giữ được ít nhất 5 ngày bắt đầu liền nhau. Các con số trên nhãn tính lại trên đúng khoảng được vẽ.
+- Hiệu ứng: trong vùng các đường sáng và có quầng, ngoài vùng mờ đi; vùng đang diễn ra hoặc sắp tới có nhịp sáng (tắt khi máy đặt giảm chuyển động). Bấm một vùng để xem từng năm đi bao nhiêu; bấm một năm để chỉ xem năm đó. Vùng tô được lên chart giá ở khung Ngày, Tuần, Tháng.
+- Phần hình đứng yên tách khỏi vạch chỉ ngày: rê chuột trên chart giá chỉ vẽ lại vạch, không vẽ lại các đường.
+- **So với ngẫu nhiên**: chuỗi ngẫu nhiên cũng cho trung bình khoảng 1,1 vùng ở chế độ 5 năm (30% không có vùng nào) và 1,5 vùng ở chế độ 10 năm (14% không có). Vì vậy mỗi mã có đối chứng riêng: xáo lịch từng năm 200 lần rồi so số ngày các vùng phủ, chỉ ghi "nhiều hơn mức ngẫu nhiên" khi dưới 5% số lần đạt được.
+  Trên chuỗi ngẫu nhiên câu đó hiện sai 3,5 đến 5% số lần (200 chuỗi mỗi chế độ).
+- **Mô tả, không phải tín hiệu.** SEAS-prereg-v2 không đạt. 5 hay 10 mẫu là rất ít, và Tết đổi ngày mỗi năm nên nhịp tháng 1 và 2 dễ lệch.
 
 ## T-254 Đa khung
 - Nút **Đa khung**: thêm 1 đến 3 chart phụ cùng mã. Màn hình rộng: cột bên phải. Hẹp: hàng dưới. Điện thoại: xếp chồng dưới chart chính.

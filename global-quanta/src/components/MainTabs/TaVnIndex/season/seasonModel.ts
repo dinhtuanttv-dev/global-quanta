@@ -1,63 +1,71 @@
-// T-253 (cờ taSeason) — phần thuần của lớp Mùa vụ: lựa chọn đã lưu, màu, chữ. Không chạm chart, không tải dữ liệu.
-import { MIN_YEARS, monthStat, seasonSeries, yearCurves, yearOf, type MonthStat, type SeasonBar, type SeasonSeries, type SeasonSpan } from "../../../../lib/ta-command-center/season/seasonPath";
-import type { SeasonDrawing } from "../../../../lib/ta-command-center/chart/SeasonPrimitive";
-import type { Timeframe } from "../../../../lib/ta-command-center/TimeframeController";
+// T-253 (cờ taSeason) — phần thuần của Mùa vụ: lựa chọn đã lưu, màu, chữ, và dải tô trên chart giá. Không tải dữ liệu, không chạm chart.
+import { currentCurve, findZones, pickMode, slotDate, slotOf, yearCurves, yearOf, zoneDays, zoneNull, type SeasonBar, type SeasonMode, type YearCurve, type Zone, type ZoneNull } from "../../../../lib/ta-command-center/season/seasonPath";
+import type { SceneItem } from "../../../../lib/ta-command-center/chart/scene";
 import { viPrice } from "../../../../lib/ta-command-center/chart/viFormat";
 
-export const SEASON_PREFS_KEY = "gq.ta.season.v1";
-export interface SeasonPrefs { y5: boolean; y10: boolean; band: boolean; /** Bỏ xu hướng năm. */ detrend: boolean }
-export const DEFAULT_SEASON_PREFS: SeasonPrefs = { y5: true, y10: true, band: true, detrend: false };
+export const SEASON_PREFS_KEY = "gq.ta.season.v2";
+export interface SeasonPrefs { mode: SeasonMode; /** Làm nổi vùng tương đồng. */ zones: boolean; /** Tô vùng lên chart giá. */ onChart: boolean }
+export const DEFAULT_SEASON_PREFS: SeasonPrefs = { mode: 5, zones: true, onChart: true };
 export function parseSeasonPrefs(raw: string | null): SeasonPrefs {
   try {
-    const o = JSON.parse(raw ?? "null") as Record<string, unknown> | null, p = { ...DEFAULT_SEASON_PREFS };
-    if (o) for (const k of Object.keys(p) as (keyof SeasonPrefs)[]) if (typeof o[k] === "boolean") p[k] = o[k] as boolean;
-    return p.y5 || p.y10 ? p : { ...p, y5: true };
+    const o = JSON.parse(raw ?? "null") as Partial<Record<keyof SeasonPrefs, unknown>> | null;
+    return { mode: o?.mode === 10 ? 10 : 5, zones: o?.zones !== false, onChart: o?.onChart !== false };
   } catch { return { ...DEFAULT_SEASON_PREFS }; }
 }
-/** Hai đường không được cùng tắt: tắt đường cuối cùng thì đường kia bật lên. */
-export function toggleSeasonPref(p: SeasonPrefs, k: keyof SeasonPrefs): SeasonPrefs {
-  const n = { ...p, [k]: !p[k] };
-  return n.y5 || n.y10 ? n : k === "y5" ? { ...n, y10: true } : { ...n, y5: true };
+
+// Năm năm gần nhất: năm màu phân biệt được cả với người mù màu (đã chạy bộ kiểm trên nền tối), tránh xanh lá / đỏ vì đó là màu tăng / giảm.
+// Năm năm xa hơn: dải xám nhạt dần, để mười đường vẫn đọc được; bấm vào năm thì năm đó nổi lên.
+const RECENT = ["#3987e5", "#c98500", "#9085e9", "#d55181", "#1fa3b8"], OLDER = ["#a3aec2", "#8b96ab", "#768196", "#626d82", "#505a6e"];
+/** Màu theo khoảng cách tới năm hiện tại, nên một năm giữ nguyên màu khi đổi giữa 5 và 10 năm. */
+export const yearColor = (year: number, current: number): string => { const k = current - year - 1; return RECENT[k] ?? OLDER[Math.min(OLDER.length - 1, k - RECENT.length)]; };
+export const NOW_COLOR = "#f5f8fa";
+
+export const pctText = (v: number, digits = Math.abs(v) >= 10 ? 0 : 1): string => (Math.abs(v) < 0.5 * 10 ** -digits ? "0%" : `${v > 0 ? "+" : "−"}${viPrice(Math.abs(v), digits)}%`);
+/** "2021 đến 2025" hoặc liệt kê khi có năm bị thiếu ở giữa. */
+export function yearsText(ys: readonly number[]): string {
+  if (!ys.length) return "";
+  const run = ys[ys.length - 1] - ys[0] === ys.length - 1;
+  return run && ys.length > 2 ? `${ys[0]} đến ${ys[ys.length - 1]}` : ys.join(", ");
 }
 
-/** Màu riêng của hai đường: không dùng xanh / đỏ (màu có nghĩa tăng / giảm). */
-export const SEASON_COLOR: Record<SeasonSpan, string> = { 5: "#fbbf24", 10: "#8ab4ff" };
-const BAND: Record<SeasonSpan, string> = { 5: "rgba(251,191,36,0.14)", 10: "rgba(138,180,255,0.14)" };
-
-export const pctText = (v: number, digits = 1): string => (Math.abs(v) < 0.5 * 10 ** -digits ? `0%` : `${v > 0 ? "+" : "−"}${viPrice(Math.abs(v), digits)}%`);
-export const spanYears = (years: readonly number[]): string => (years.length ? `${years[0]} đến ${years[years.length - 1]}` : "");
-
-export interface SeasonMonthRow { year: number; month: number; y5: MonthStat | null; y10: MonthStat | null }
-export interface SeasonModel {
-  series: SeasonSeries;
-  /** Các đường thật sự vẽ (bỏ đường 10 năm khi mã chưa có quá 5 năm: hai đường sẽ trùng nhau). */ spans: SeasonSpan[];
-  /** Mã chưa đủ lịch sử cho đường 10 năm khác đường 5 năm. */ short: boolean;
-  /** Tháng hiện tại và hai tháng tới. */ months: SeasonMonthRow[];
-  drawing: SeasonDrawing; values: (number | null)[];
+export interface SeasonData {
+  current: number; mode: SeasonMode; years: YearCurve[]; missing: number[]; now: YearCurve | null;
+  zones: Zone[]; /** Mức ngẫu nhiên của chính mã này; null khi dưới 4 năm. */ chance: ZoneNull | null;
 }
-export function buildSeason(a: { history: readonly SeasonBar[]; dates: readonly string[]; future: readonly string[]; timeframe: Timeframe; asOf: string; prefs: SeasonPrefs }): SeasonModel | null {
-  const { history, dates, future, timeframe, asOf, prefs } = a;
-  if (!dates.length || !history.length) return null;
-  const curves = yearCurves(history, asOf);
-  if (curves.size < MIN_YEARS) return null;
-  const all = seasonSeries(history, dates, future, timeframe, asOf, { spans: [5, 10], detrend: prefs.detrend });
-  const [l5, l10] = all.lines, short = !l5.current || !l10.current || l10.current.years.length <= l5.current.years.length;
-  const spans = ([5, 10] as SeasonSpan[]).filter((s) => (s === 5 ? prefs.y5 || (short && prefs.y10) : prefs.y10 && !short));
-  const lines = all.lines.filter((l) => spans.includes(l.span));
-  if (!lines.some((l) => l.points.length)) return null;
-  // Một dải là đủ đọc: dải của đường dài hơn (nhiều mẫu hơn), nằm dưới cùng. Đường 5 năm vẽ sau cùng nên nằm trên.
-  const bandSpan = Math.max(...spans) as SeasonSpan;
-  const y = yearOf(asOf), m0 = Number(asOf.slice(5, 7));
-  const months = [0, 1, 2].map((k): SeasonMonthRow => {
-    const month = ((m0 - 1 + k) % 12) + 1, year = m0 + k > 12 ? y + 1 : y;
-    return { year, month, y5: monthStat(curves, year, 5, month), y10: short ? null : monthStat(curves, year, 10, month) };
-  });
-  return {
-    series: { ...all, lines }, spans, short, months, values: lines[0].values,
-    drawing: { last: dates.length - 1, lines: [...lines].reverse().map((l) => ({ points: l.points, color: SEASON_COLOR[l.span], width: l.span === 5 ? 2 : 1.5, label: `${l.span} năm`, ...(prefs.band && l.span === bandSpan ? { band: BAND[l.span] } : {}) })) },
-  };
+export function buildSeason(a: { history: readonly SeasonBar[]; daily: readonly SeasonBar[]; today: string; mode: SeasonMode }): SeasonData {
+  const current = yearOf(a.today), { years, missing } = pickMode(yearCurves(a.history, current), current, a.mode), logs = years.map((y) => y.log), zones = findZones(logs);
+  // Năm nay lấy từ nến đang vẽ (có giá mới nhất); chuỗi đó chưa có cuối năm trước thì dùng lịch sử dài.
+  return { current, mode: a.mode, years, missing, now: currentCurve(a.daily, current) ?? currentCurve(a.history, current), zones, chance: logs.length >= 4 ? zoneNull(logs, zoneDays(zones)) : null };
 }
-/** Tháng ghi trên chip: tháng này; từ ngày 20 thì tháng sau (tháng này gần xong). */
-export const chipMonth = (m: SeasonModel, asOf: string): SeasonMonthRow => m.months[Number(asOf.slice(8, 10)) >= 20 ? 1 : 0];
-/** Số nến ứng với khoảng ba tháng ở mỗi khung. */
-export const aheadBars = (tf: Timeframe): number => (tf === "M" ? 3 : tf === "W" ? 13 : 63);
+
+export type ZoneWhen = "now" | "next" | null;
+/** Vùng đang diễn ra; không có thì vùng sắp tới gần nhất trong 45 ngày (kể cả đầu năm sau). */
+export function zoneWhen(zones: readonly Zone[], today: string): { i: number; when: Exclude<ZoneWhen, null> } | null {
+  const t = slotOf(today), i = zones.findIndex((z) => t >= z.from && t <= z.to);
+  if (i >= 0) return { i, when: "now" };
+  let best = -1, gap = 46;
+  zones.forEach((z, k) => { const g = (z.from - t + 366) % 366; if (g < gap) { gap = g; best = k; } });
+  return best < 0 ? null : { i: best, when: "next" };
+}
+
+/** Câu so với ngẫu nhiên. "Hơn hẳn" chỉ khi dưới 5% lần xáo phủ được từng ấy ngày. */
+export function chanceText(d: SeasonData): string {
+  if (!d.chance) return `Cần ít nhất 4 năm trọn vẹn để tìm vùng tương đồng.`;
+  const { mean, atLeast, runs } = d.chance, k = d.zones.length, days = zoneDays(d.zones);
+  const head = k ? `Mã này có ${k} vùng, phủ ${days} ngày.` : `Không có khoảng nào từ bốn tuần trở lên mà các năm đi cùng chiều.`;
+  const base = ` Thử xáo lịch từng năm ${runs} lần: trung bình ${viPrice(mean, 1)} vùng`;
+  return head + base + (k ? `, ${atLeast < 0.01 ? "chưa tới 1" : Math.round(atLeast * 100)}% số lần phủ được từ ${days} ngày: ${atLeast < 0.05 ? "nhiều hơn mức ngẫu nhiên" : "chưa khác ngẫu nhiên"}.` : ".");
+}
+
+/** Dải tô trên chart giá: cùng khoảng ngày ở mỗi năm đang dùng, năm nay và phần đầu năm sau (nếu trục có ngày tương lai). */
+export function seasonBands(d: SeasonData, firstDate: string, lastDate: string): SceneItem[] {
+  const out: SceneItem[] = [], ys = [...d.years.map((y) => y.year), d.current, d.current + 1];
+  for (const y of ys) for (const z of d.zones) {
+    const t1 = slotDate(z.from, y), t2 = slotDate(z.to, y);
+    if (t2 <= firstDate || t1 >= lastDate) continue;
+    const rgb = z.dir > 0 ? "52,211,153" : "251,113,133";
+    out.push({ kind: "band", t1: t1 < firstDate ? firstDate : t1, t2: t2 > lastDate ? lastDate : t2, fill: `rgba(${rgb},${y > d.current ? 0.05 : 0.09})`, stroke: `rgba(${rgb},0.28)`, dash: [3, 4],
+      labelBottom: 10, label: { text: `${z.dir > 0 ? "▲" : "▼"} ${z.agree}/${z.n} năm`, short: `${z.agree}/${z.n}`, color: `rgba(${rgb},0.95)`, priority: 2 } });
+  }
+  return out;
+}

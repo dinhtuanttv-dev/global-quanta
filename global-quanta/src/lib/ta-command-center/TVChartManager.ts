@@ -4,7 +4,6 @@
 // GHIM VÀO NẾN: mọi chỉ báo là series / marker / primitive của thư viện -> kéo chuột, cuộn, zoom, bàn phím đều di chuyển
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
 import { HighLowPrimitive } from "./chart/HighLowPrimitive";
-import { SeasonPrimitive, type SeasonDrawing } from "./chart/SeasonPrimitive";
 import { isStudyId, type StudyId } from "./chart/studies";
 import {
   createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
@@ -59,7 +58,7 @@ export interface TVChartManagerOptions { timeVisible?: boolean; /** "glass": chu
 
 /** Pane đang có trên biểu đồ (SC2: tiêu đề + nút đóng + nhớ tỷ lệ chiều cao). */
 /** T-147 (C4): pane của "bản thêm" dao động mang khoá bản (st1…st6). */
-export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | "season" | OscKind | StudyId;
+export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | OscKind | StudyId;
 /** TA-T4: pane chỉ báo dạng đường dùng chung (Stochastic, Stoch RSI, ATR, OBV, MFI). Pha B: thêm CCI, Williams %R. */
 export type OscKind = "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "cci" | "willr";
 export interface OscSpec {
@@ -99,8 +98,6 @@ export class TVChartManager {
   /** TA-T4: các pane chỉ báo dạng đường (mỗi loại một pane, chỉ tồn tại khi bật lớp) + Parabolic SAR trên pane giá. */
   private osc = new Map<OscKind | StudyId, { series: ISeriesApi<"Line">[]; band: ISeriesApi<"Baseline"> | null }>();
   private psarSeries: ISeriesApi<"Line"> | null = null;
-  /** T-253: pane Mùa vụ — một series trong suốt giữ trục, đường thật do SeasonPrimitive vẽ (ngắt theo năm, nối sang tương lai). */
-  private season: { anchor: ISeriesApi<"Line">; prim: SeasonPrimitive } | null = null;
   private onCandles<T extends { date: string }>(data: T[]): T[] { return data.filter((d) => this.currentDates.has(d.date)); }
   // P5: pane Order Flow (Delta + CVD) và pane Khối ngoại (ròng + luỹ kế) — chỉ tồn tại khi bật lớp.
   private flowSeries: { delta: ISeriesApi<"Histogram">; cvd: ISeriesApi<"Line"> } | null = null;
@@ -213,6 +210,12 @@ export class TVChartManager {
     const half = (r.to - r.from) / 2;
     ts.setVisibleLogicalRange({ from: i - half, to: i + half });
   }
+  /** Hiện crosshair ở nến gần nhất không muộn hơn ngày `date` (bảng Mùa vụ chỉ theo ngày dương lịch); null = tắt. */
+  syncNearest(date: string | null): void {
+    let k = -1;
+    if (date) for (let i = this.currentBars.length - 1; i >= 0; i--) if (this.currentBars[i].date.slice(0, 10) <= date) { k = i; break; }
+    this.syncCrosshair(k < 0 ? null : this.currentBars[k].date, null);
+  }
   /** Hiện crosshair tại nến `date` (và mức giá, nếu có) do chart khác chỉ tới; null = tắt. */
   syncCrosshair(date: string | null, price: number | null): void {
     if (this.gone) return;
@@ -274,7 +277,7 @@ export class TVChartManager {
     const owners: [PaneKind, ISeriesApi<never> | null | undefined][] = [
       ["volume", (this.volumeOverlay ? null : this.volumeSeries) as never], ["rsi", this.rsiSeries as never], ["flow", this.flowSeries?.delta as never],
       ["foreign", this.foreignSeries?.net as never], ["eosc", this.elliottOscSeries?.osc as never],
-      ["macd", this.macdSeries?.hist as never], ["adx", this.adxSeries?.adx as never], ["season", this.season?.anchor as never],
+      ["macd", this.macdSeries?.hist as never], ["adx", this.adxSeries?.adx as never],
       ...[...this.osc.entries()].map(([k, o]) => [k, o.series[0]] as [PaneKind, ISeriesApi<never>]),
     ];
     const kindOf = new Map<number, PaneKind>([[0, "price"]]);
@@ -339,7 +342,6 @@ export class TVChartManager {
     for (const s of [...Object.values(this.macdSeries ?? {}), ...Object.values(this.adxSeries ?? {}), ...this.overlayLines.values()]) s.setData([]);
     for (const o of this.osc.values()) { for (const s of o.series) s.setData([]); o.band?.setData([]); }
     this.psarSeries?.setData([]);
-    if (this.season) { this.season.anchor.setData([]); this.season.prim.set(null); }
     this.currentBars = bars;
     this.currentDates = new Set(bars.map((b) => b.date));
     this.barIndexByTime = new Map(bars.map((b, i) => [String(toTime(b.date)), i]));
@@ -795,29 +797,6 @@ export class TVChartManager {
       if (j < 0) return;
       this.chart.swapPanes(subs[j - 1].index, subs[j].index);
     }
-  }
-  /** T-253 (cờ taSeason): pane Mùa vụ; null = gỡ. `values` theo từng nến (trục và giá trị cuối), `drawing` = đường + dải để vẽ. */
-  setSeasonPane(spec: { dates: readonly string[]; values: readonly (number | null)[]; drawing: SeasonDrawing } | null): void {
-    if (!spec) {
-      if (this.season) { this.chart.removeSeries(this.season.anchor); this.season = null; this.layoutPanes(); }
-      return;
-    }
-    if (!this.season) {
-      const anchor = this.chart.addSeries(LineSeries, { priceFormat: { type: "custom", formatter: (v: number) => `${viPrice(v, 1)}%`, minMove: 0.1 }, color: CLEAR, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, this.chart.panes().length);
-      const prim = new SeasonPrimitive();
-      anchor.attachPrimitive(prim);
-      this.season = { anchor, prim };
-      this.layoutPanes();
-    }
-    this.season.anchor.setData(spec.dates.flatMap((d, i) => (this.currentDates.has(d) ? [spec.values[i] == null ? { time: toTime(d) } : { time: toTime(d), value: spec.values[i]! }] : [])));
-    this.season.prim.set(spec.drawing);
-  }
-  /** Dời khung nhìn để thấy `n` nến sau nến cuối, giữ nguyên độ rộng nến. */
-  showAhead(n: number): void {
-    const ts = this.chart.timeScale(), r = ts.getVisibleLogicalRange();
-    if (!r) return;
-    const to = this.currentBars.length - 1 + n;
-    ts.setVisibleLogicalRange({ from: to - Math.max(r.to - r.from, n * 1.6), to });
   }
   private layoutPanes(): void {
     const t = this.compact ? null : this.paneTools;

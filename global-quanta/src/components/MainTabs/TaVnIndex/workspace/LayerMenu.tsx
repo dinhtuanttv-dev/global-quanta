@@ -22,7 +22,7 @@ export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: Laye
 ];
 /** T-238 (cờ mtfBaseMap): thêm lớp Nền giá ngay sau Cấu trúc MTF. Cờ tắt -> đúng LAYER_GROUPS của main (cùng mảng). */
 const GROUPS_BASE_MAP: typeof LAYER_GROUPS = LAYER_GROUPS.map((g) => (g.id === "methods" ? { ...g, keys: g.keys.flatMap((k) => (k === "structure" ? [k, "baseMap" as const] : [k])) } : g));
-/** T-253 (cờ taSeason): thêm pane Mùa vụ ở cuối nhóm pane. */
+/** T-253 (cờ taSeason): thêm Mùa vụ ở cuối nhóm pane. */
 const withSeason = (groups: typeof LAYER_GROUPS): typeof LAYER_GROUPS => groups.map((g) => (g.id === "panes" ? { ...g, keys: [...g.keys, "season" as const] } : g));
 const GROUPS_SEASON = withSeason(LAYER_GROUPS), GROUPS_BASE_MAP_SEASON = withSeason(GROUPS_BASE_MAP);
 export const layerGroupsFor = (baseMap: boolean, season = false): typeof LAYER_GROUPS => (season ? (baseMap ? GROUPS_BASE_MAP_SEASON : GROUPS_SEASON) : baseMap ? GROUPS_BASE_MAP : LAYER_GROUPS);

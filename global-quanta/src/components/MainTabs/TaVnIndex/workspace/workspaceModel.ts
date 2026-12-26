@@ -79,7 +79,7 @@ const ENUM = {
   dockTab: ["structure", "elliott", "methods", "flow", "indicators", "priceaction", "backtest", "time", "log", "basemap"],
   structureMode: ["overview", "trade", "deep"],
 } as const satisfies Partial<Record<keyof Workspace, readonly string[]>>;
-const PANES: PaneKind[] = ["volume", "rsi", "macd", "adx", "flow", "foreign", "eosc", "season"];
+const PANES: PaneKind[] = ["volume", "rsi", "macd", "adx", "flow", "foreign", "eosc"];
 /** C3: mọi loại pane chỉ báo (gồm pane dạng đường TA-T4 / Pha B). */
 const ALL_PANES: PaneKind[] = [...PANES, "stoch", "stochRsi", "atr", "obv", "mfi", "cci", "willr", ...STUDY_IDS];
 const paneList = (x: unknown): PaneKind[] => (Array.isArray(x) ? [...new Set(x.filter((k): k is PaneKind => ALL_PANES.includes(k as PaneKind)))] : []);
