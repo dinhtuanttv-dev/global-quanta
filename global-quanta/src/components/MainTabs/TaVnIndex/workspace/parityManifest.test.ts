@@ -47,7 +47,7 @@ describe("SC0 — bản kê bảo toàn tính năng", () => {
   });
 
   it("mọi lớp đang hiện trên thanh công tắc đều có dòng kiểm; công cụ vẽ trỏ đúng data-tool", () => {
-    const flagged = new Set(["baseMap"]); // T-238: chỉ hiện khi cờ mtfBaseMap bật nên không nằm trong bản kê của giao diện mặc định
+    const flagged = new Set(["baseMap", "season"]); // T-253: pane Mùa vụ theo cờ taSeason. T-238: chỉ hiện khi cờ mtfBaseMap bật nên không nằm trong bản kê của giao diện mặc định
     const legacy = new Set(["elliottAuto", "elliottOsc", "elliottFib", "elliottProj", "elliottGuide", "elliottSub"]);
     const layers = Object.keys(DEFAULT_LAYER_STATE).filter((k) => k !== "aiDetectionMaster" && !legacy.has(k) && !flagged.has(k));
     const checked = new Set(PARITY_MANIFEST.flatMap((x) => (x.check.kind === "layer" ? [x.check.key] : [])));

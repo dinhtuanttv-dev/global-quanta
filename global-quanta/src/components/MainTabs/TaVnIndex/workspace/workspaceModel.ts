@@ -147,11 +147,12 @@ export const layersToSave = (s: LayerState): Partial<LayerState> =>
 /** Mốc khoảng nhìn (khung nhìn, không đổi độ phân giải nến): số nến theo khung.
  *  TA-T3 (Q4, 28/11): thêm 5 ngày · Đầu năm · 5 năm như TradingView; nhãn rõ nghĩa (1Năm / 3Năm). Mã data-range cũ giữ nguyên (hợp đồng E2E). */
 export type RangeId = "1P" | "5P" | "5D" | "1T" | "3T" | "6T" | "YTD" | "1N" | "3N" | "5Y" | "all";
-const BARS_PER_SESSION: Record<string, number> = { "1m": 255, "5m": 51, "15m": 17, "1H": 5 };
+const BARS_PER_SESSION: Record<string, number> = { "1m": 255, "5m": 51, "15m": 17, "1H": 5, "4H": 2 };
 const LABEL: Record<RangeId, string> = { "1P": "1 phiên", "5P": "5 phiên", "5D": "5N", "1T": "1T", "3T": "3T", "6T": "6T", YTD: "Đầu năm", "1N": "1Năm", "3N": "3Năm", "5Y": "5Năm", all: "Tất cả" };
 export const RANGE_TITLE: Record<RangeId, string> = { "1P": "1 phiên", "5P": "5 phiên", "5D": "5 ngày", "1T": "1 tháng", "3T": "3 tháng", "6T": "6 tháng", YTD: "Từ đầu năm", "1N": "1 năm", "3N": "3 năm", "5Y": "5 năm", all: "Toàn bộ dữ liệu" };
 const pick = (ids: RangeId[]) => ids.map((id) => ({ id, label: LABEL[id] }));
 export function rangesFor(tf: string): { id: RangeId; label: string }[] {
+  if (tf === "4H") return pick(["1T", "3T", "6T", "1N", "all"]);
   if (tf in BARS_PER_SESSION) return pick(["1P", "5P", "all"]);
   if (tf === "W") return pick(["6T", "YTD", "1N", "3N", "5Y", "all"]);
   if (tf === "M") return pick(["1N", "3N", "5Y", "all"]);

@@ -198,6 +198,15 @@ export class AnalysisController {
     }
   }
   hasIntraday(): boolean { return this.timeframeController.hasIntraday(); }
+  /** T-255: nến giờ lịch sử dài cho khung 4H (Gateway /ta-hours). `[]` = bỏ (đổi mã). */
+  setHourBars(bars: IntradayBar[]): void {
+    this.timeframeController.setHourBars(bars);
+    if (this.timeframeController.getTimeframe() !== "4H" || !bars.length) return;
+    this.bars = this.timeframeController.getBarsForCurrentTimeframe();
+    this.recomputeDetectors();
+    this.emitter.emit("timeframe:changed", { timeframe: "4H", bars: this.bars, refresh: true });
+  }
+  hasHours(): boolean { return this.timeframeController.hasHours(); }
 
   /** P5: dòng lệnh theo phút (Gateway /ta-flow); null = không tính Order Flow (lớp đang tắt). */
   private flowMinutes: FlowMinute[] | null = null;
@@ -233,7 +242,7 @@ export class AnalysisController {
   private recomputeDetectors(): void {
     this.cancelPending();
     const tf = this.timeframeController.getTimeframe();
-    const bars1m = isIntradayTf(tf) ? this.timeframeController.getIntradayBars() : undefined;
+    const bars1m = isIntradayTf(tf) && !(tf === "4H" && this.timeframeController.hasHours()) ? this.timeframeController.getIntradayBars() : undefined;
     const benchmark = tf === "D" && !this.options.isIndex ? this.options.benchmark ?? null : null;
     this.cancelPending = runAnalysis(this.bars, { isIndex: this.options.isIndex, bars1m, flowMinutes: this.flowMinutes ?? undefined, timeframe: tf, benchmark }, (a) => this.applyAnalysis(a), (msg) => this.failAnalysis(msg));
   }

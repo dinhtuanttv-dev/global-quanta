@@ -76,6 +76,9 @@ export interface PaneInfo { index: number; kind: PaneKind; top: number; height: 
 /** Nến dưới crosshair (SC2: chú giải OHLC). */
 export interface CrosshairBar { date: string; open: number; high: number; low: number; close: number; volume: number; prevClose: number | null; index: number }
 
+/** T-254: nến và mức giá dưới con trỏ (price = null khi con trỏ ở pane chỉ báo). */
+export interface ChartPointer { index: number; date: string; price: number | null }
+
 /** Cột dương xanh / âm đỏ / đúng 0 xám (0 = cân bằng, không phải mua). */
 const signColor = (v: number, a = 0.6) => (v > 0 ? rgba(GQ_COLORS.bull, a) : v < 0 ? rgba(GQ_COLORS.bear, a) : `rgba(100,116,139,${a})`);
 
@@ -182,12 +185,49 @@ export class TVChartManager {
   /** Nhận số nhãn bị lược mỗi lần vẽ lớp phủ. */
   onLabels?: (hidden: number) => void;
   private handleCrosshair = (param: MouseEventParams<Time>) => {
-    if (!this.crosshairCbs.size) return;
+    if (!this.crosshairCbs.size && !this.pointerCbs.size) return;
     const i = param.time == null ? undefined : this.barIndexByTime.get(String(param.time));
     const b = i == null ? null : this.currentBars[i];
     const out = b ? { ...b, volume: b.volume ?? 0, prevClose: i! > 0 ? this.currentBars[i! - 1].close : null, index: i! } : null;
     for (const cb of this.crosshairCbs) cb(out);
+    if (this.pointerCbs.size) {
+      const at = b ? { index: i!, date: b.date, price: param.point && (param.paneIndex ?? 0) === 0 ? this.candleSeries.coordinateToPrice(param.point.y) : null } : null;
+      for (const cb of this.pointerCbs) cb(at);
+    }
   };
+  // ---- T-254 (cờ taMultiTf): nối crosshair giữa nhiều chart ----
+  private pointerCbs = new Set<(at: ChartPointer | null) => void>();
+  /** Chỉ phát khi NGƯỜI DÙNG đưa con trỏ trên chart này (syncCrosshair không phát), nên nối nhiều chart không bị lặp vòng. */
+  onPointer(cb: (at: ChartPointer | null) => void): () => void { this.pointerCbs.add(cb); return () => { this.pointerCbs.delete(cb); }; }
+  /** Người dùng bấm / chạm vào một nến (kéo chart không tính). */
+  onPick(cb: (at: ChartPointer) => void): () => void {
+    const h = (param: MouseEventParams<Time>) => { const i = param.time == null ? undefined : this.barIndexByTime.get(String(param.time)); if (i != null && param.point) cb({ index: i, date: this.currentBars[i].date, price: (param.paneIndex ?? 0) === 0 ? this.candleSeries.coordinateToPrice(param.point.y) : null }); };
+    this.chart.subscribeClick(h);
+    return () => { if (!this.gone) this.chart.unsubscribeClick(h); };
+  }
+  /** Đưa nến `date` vào giữa khung nhìn nếu đang nằm ngoài; giữ nguyên độ phóng. */
+  reveal(date: string): void {
+    const i = this.barIndexByTime.get(String(toTime(date))), ts = this.chart.timeScale(), r = ts.getVisibleLogicalRange();
+    if (i == null || !r || (i >= r.from && i <= r.to)) return;
+    const half = (r.to - r.from) / 2;
+    ts.setVisibleLogicalRange({ from: i - half, to: i + half });
+  }
+  /** Hiện crosshair ở nến gần nhất không muộn hơn ngày `date` (bảng Mùa vụ chỉ theo ngày dương lịch); null = tắt. */
+  syncNearest(date: string | null): void {
+    let k = -1;
+    if (date) for (let i = this.currentBars.length - 1; i >= 0; i--) if (this.currentBars[i].date.slice(0, 10) <= date) { k = i; break; }
+    this.syncCrosshair(k < 0 ? null : this.currentBars[k].date, null);
+  }
+  /** Hiện crosshair tại nến `date` (và mức giá, nếu có) do chart khác chỉ tới; null = tắt. */
+  syncCrosshair(date: string | null, price: number | null): void {
+    if (this.gone) return;
+    const i = date == null ? undefined : this.barIndexByTime.get(String(toTime(date))), b = i == null ? undefined : this.currentBars[i];
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    // Nến nằm ngoài khung nhìn: thư viện sẽ kẹp vạch về nến mép và ghi ngày SAI, nên chỉ cập nhật con số, không vẽ vạch.
+    if (!b || (r && (i! < r.from || i! > r.to))) this.chart.clearCrosshairPosition(); else this.chart.setCrosshairPosition(price ?? b.close, toTime(b.date), this.candleSeries);
+    const out = b ? { ...b, volume: b.volume ?? 0, prevClose: i! > 0 ? this.currentBars[i! - 1].close : null, index: i! } : null;
+    for (const cb of this.crosshairCbs) cb(out);
+  }
   /** Đăng ký nhận nến dưới crosshair (null = con trỏ rời biểu đồ). */
   onCrosshair(cb: (b: CrosshairBar | null) => void): () => void { this.crosshairCbs.add(cb); return () => { this.crosshairCbs.delete(cb); }; }
   /** Vừa khung toàn bộ dữ liệu. */
@@ -1022,5 +1062,5 @@ export class TVChartManager {
     return () => this.chart.timeScale().unsubscribeVisibleTimeRangeChange(cb);
   }
 
-  destroy(): void { this.gone = true; this.chart.unsubscribeCrosshairMove(this.handleCrosshair); this.crosshairCbs.clear(); this.chart.remove(); }
+  destroy(): void { this.gone = true; this.chart.unsubscribeCrosshairMove(this.handleCrosshair); this.crosshairCbs.clear(); this.pointerCbs.clear(); this.chart.remove(); }
 }

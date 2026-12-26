@@ -11,7 +11,7 @@ export const LAYER_LABEL: Record<LayerKey, string> = {
   wyckoff: "Wyckoff · vùng nén (v2)", corporate: "Sự kiện quyền", trendline: "Trendline", demandzone: "Demand Zone", elliott: "Elliott (vẽ tay)",
   elliottAuto: "Elliott tự động", elliottOsc: "Elliott Oscillator", elliottFib: "Elliott Fibonacci", elliottProj: "Elliott kịch bản", elliottGuide: "Elliott kênh & mốc",
   elliottSub: "Elliott bậc nhỏ", elliottMine: "Elliott của tôi", elliottPro: "Elliott Pro", elliottV4: "Elliott v4 (bậc)", wyckoffPro: "Wyckoff Pro (thử nghiệm)", wyckoffProFailed: "Wyckoff Pro · cấu trúc thất bại", pring: "Mô hình giá (Pring)", structure: "Cấu trúc MTF",
-  priceAction: "Price Action", baseMap: "Nền giá",
+  priceAction: "Price Action", baseMap: "Nền giá", season: "Mùa vụ 5 năm · 10 năm",
 };
 
 export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: LayerKey[] }[] = [
@@ -22,21 +22,24 @@ export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: Laye
 ];
 /** T-238 (cờ mtfBaseMap): thêm lớp Nền giá ngay sau Cấu trúc MTF. Cờ tắt -> đúng LAYER_GROUPS của main (cùng mảng). */
 const GROUPS_BASE_MAP: typeof LAYER_GROUPS = LAYER_GROUPS.map((g) => (g.id === "methods" ? { ...g, keys: g.keys.flatMap((k) => (k === "structure" ? [k, "baseMap" as const] : [k])) } : g));
+/** T-253 (cờ taSeason): thêm Mùa vụ ở cuối nhóm pane. */
+const withSeason = (groups: typeof LAYER_GROUPS): typeof LAYER_GROUPS => groups.map((g) => (g.id === "panes" ? { ...g, keys: [...g.keys, "season" as const] } : g));
 /** T-249: bộ vẽ mới — hình vẽ tay không còn phụ thuộc công tắc lớp (ẩn / hiện ở thanh vẽ và mục Đối tượng), nên bỏ nhóm "Hình vẽ tay". */
-export const layerGroupsFor = (baseMap: boolean, drawV2 = false): typeof LAYER_GROUPS => {
-  const g = baseMap ? GROUPS_BASE_MAP : LAYER_GROUPS;
+export const layerGroupsFor = (baseMap: boolean, drawV2 = false, season = false): typeof LAYER_GROUPS => {
+  const base = baseMap ? GROUPS_BASE_MAP : LAYER_GROUPS, g = season ? withSeason(base) : base;
   return drawV2 ? g.filter((x) => x.id !== "drawings") : g;
 };
 
-export default function LayerMenu({ state, onToggle, dense = false, settings, baseMap = false, drawV2 = false }: {
+export default function LayerMenu({ state, onToggle, dense = false, settings, baseMap = false, drawV2 = false, season = false }: {
   state: LayerState; onToggle: (k: LayerKey) => void; dense?: boolean;
   /** R5: tham số chỉ báo (chu kỳ, ngưỡng, kiểu tính, neo AVWAP). */ settings?: ComponentProps<typeof IndicatorSettingsForm>;
   /** T-238: cờ mtfBaseMap — có lớp Nền giá trong danh sách. */ baseMap?: boolean;
   /** T-249: cờ taDrawV2 — bỏ nhóm "Hình vẽ tay". */ drawV2?: boolean;
+  /** T-253: cờ taSeason — có Mùa vụ trong danh sách. */ season?: boolean;
 }) {
   return (
     <div className="space-y-2.5" data-testid="layer-menu">
-      {layerGroupsFor(baseMap, drawV2).map((g) => (
+      {layerGroupsFor(baseMap, drawV2, season).map((g) => (
         <section key={g.id} aria-label={g.label}>
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-300">{g.label}</h3>

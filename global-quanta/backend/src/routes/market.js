@@ -35,6 +35,7 @@ import { createForensicSource, createPortfolioRisk } from "../market/research/de
 import { getHistory, saveSnapshot } from "../market/radar/radarHistory.js";
 import { getRadarSignals, parseSignalTickers } from "../market/radar/radarSignals.js";
 import { createTaIntraday } from "../market/adjusted/taIntraday.js";
+import { createTaHours } from "../market/adjusted/taHours.js";
 import { createTaFlow } from "../market/adjusted/taFlow.js";
 import { loadExchangeByDate, withExchange } from "../market/flowExchange.js";
 import { createFlowPressureService } from "../market/flowPressureService.js";
@@ -1342,6 +1343,18 @@ router.get("/ta-intraday", handle(async (req, res) => {
   const key = `ta-intraday:${String(q.ticker ?? q.symbol ?? "").toUpperCase()}:${q.days ?? 20}`;
   const data = await rt.service.cache.wrap(key, 30_000, () => taIntraday.get({ symbol: q.ticker ?? q.symbol, days: q.days }));
   res.set("Cache-Control", "private, max-age=20");
+  res.json(data);
+}));
+
+// T-255 (FEATURE_TA_4H): nến giờ lịch sử dài cho khung 4 giờ. GET /ta-hours?ticker=FPT -> { cols, rows, backfill }. Tắt: 404.
+let taHours = null;
+router.get("/ta-hours", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "ta4h")) return;
+  taHours ??= createTaHours({ service: rt.service, taSeries: getTaSeries() });
+  const symbol = canonicalSymbol(req.query.ticker ?? req.query.symbol ?? "");
+  const data = await rt.service.cache.wrap(`ta-hours:${symbol}`, 10_000, () => taHours.get({ symbol }));
+  res.set("Cache-Control", "private, max-age=10");
   res.json(data);
 }));
 

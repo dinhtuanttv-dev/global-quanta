@@ -26,7 +26,7 @@ import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
 import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, V2_ONLY_KINDS, movePoint, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import { TouchGate } from "../../../lib/ta-command-center/drawing/touchGate";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, SeparatorVertical, Wand2, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
-  Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
+  Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, PanelsTopLeft, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
 import BarCountdown from "./workspace/BarCountdown";
 import InspectorBrief from "./workspace/InspectorBrief";
 import SessionKpiStrip, { SessionKpiButton } from "./workspace/SessionKpiStrip";
@@ -155,6 +155,9 @@ import { BB_COLORS, ST_COLORS, bollingerBands, superTrend, type BollingerResult,
 import { anchoredVwap, anchorIndexOf, buildVolumeProfile } from "../../../lib/quant-core";
 import type { CorporateActionMark, PriceBasis } from "../../../hooks/useTaSeries";
 import { useTaIntraday } from "../../../hooks/useTaIntraday";
+import { useTaHours } from "../../../hooks/useTaHours";
+import { useSeason } from "./season/useSeason";
+import { useMultiTf } from "./multiTf/useMultiTf";
 import { useTaFlow, type ForeignDay } from "../../../hooks/useTaFlow";
 import OrderFlowPanel from "./OrderFlowPanel";
 import FlowCenter from "./flowCenter/FlowCenter";
@@ -172,6 +175,8 @@ import { elliottCountPoints } from "../../../lib/ta-command-center/chart/elliott
 import type { Analysis } from "../../../lib/quant-core";
 
 // T-075: Trung tâm Thời gian tải lười — chỉ nạp mã khi cờ timeCenter bật VÀ tab đang mở (cờ tắt: không tải gì, y như main).
+const MultiTfGrid = lazy(() => import("./multiTf/MultiTfGrid")); // T-254: chỉ tải khi bật Đa khung
+const SeasonPanel = lazy(() => import("./season/SeasonPanel")); // T-253: chỉ tải khi bật Mùa vụ
 const TimeCenterPanel = lazy(() => import("./timeCenter/TimeCenterPanel"));
 
 interface Props {
@@ -339,6 +344,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // P4: khung intraday — chỉ tải nến phút khi người dùng chọn 1m/5m/15m/1H lần đầu; khung chờ áp dụng khi dữ liệu về.
   const [wantIntraday, setWantIntraday] = useState(false);
   const [pendingTf, setPendingTf] = useState<Timeframe | null>(null);
+  // T-255 (cờ ta4h): khung 4 giờ dùng nến giờ lịch sử dài — chỉ tải khi chọn 4 giờ lần đầu. Cờ tắt: không tải, không có khung này.
+  const { ta4h, taSeason, taMultiTf } = useMarketFeatures();
+  const [wantHours, setWantHours] = useState(false);
   const [volumeExtras, setVolumeExtras] = useState<{ profile: Analysis["profile"]; avwap: Analysis["avwap"]; orderFlow: Analysis["orderFlow"] } | null>(null);
   const orderFlow = volumeExtras?.orderFlow ?? null;
   const [currentBars, setCurrentBars] = useState<OhlcvBar[]>(bars);
@@ -742,13 +750,30 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   useEffect(() => { tvManagerRef.current?.setRsi(rsiResult.series); }, [rsiResult]);
 
   // ---- P4: nến phút SSI cho khung intraday (làm mới 60 giây trong phiên) ----
-  const intraday = useTaIntraday(ticker, wantIntraday);
+  // T-254 (cờ taMultiTf): chart phụ ở khung khác. Tắt -> không chart nào thêm, không tải gì thêm.
+  const multiTf = useMultiTf(taMultiTf === true, timeframe, ta4h === true);
+  const intraday = useTaIntraday(ticker, wantIntraday || multiTf.needMinutes);
   useEffect(() => {
     const controller = controllerRef.current;
     if (!controller || !intraday.bars.length) return;
     controller.setIntradayBars(intraday.bars);
-    if (pendingTf) { controller.setTimeframe(pendingTf); setPendingTf(null); }
+    if (pendingTf && pendingTf !== "4H") { controller.setTimeframe(pendingTf); setPendingTf(null); }
   }, [intraday.bars]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hours = useTaHours(ticker, ta4h === true && (wantHours || multiTf.needHours));
+  const hoursTickerRef = useRef(ticker);
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    if (hoursTickerRef.current !== ticker) {
+      // Đổi mã khi đang xem 4 giờ: bỏ nến của mã cũ, tạm về Ngày cho tới khi nến giờ của mã mới về.
+      hoursTickerRef.current = ticker;
+      controller.setHourBars([]);
+      if (controller.getCurrentTimeframe() === "4H") { controller.setTimeframe("D"); setPendingTf("4H"); return; }
+    }
+    if (!hours.bars.length) return;
+    controller.setHourBars(hours.bars);
+    if (pendingTf === "4H") { controller.setTimeframe("4H"); setPendingTf(null); }
+  }, [hours.bars, ticker, pendingTf]);
   useEffect(() => { tvManagerRef.current?.setTimeVisible(isIntradayTf(timeframe)); }, [timeframe]);
 
   // ---- A3: trạng thái dữ liệu (nguồn · thời điểm · tươi / cũ) + nến cuối đang hình thành + chất lượng nến phút ----
@@ -777,14 +802,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     session: liveSession, sessionAt: liveSessionAt, exchange: liveQuote?.exchange ?? ticker, now: nowTick,
   });
   const dailyForming = dailyBar.forming;
-  const forming = lastBarForming(timeframe, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), intraday.live || Boolean(liveBar), nowTick);
+  const formingOf = (tf: Timeframe) => lastBarForming(tf, bars[bars.length - 1]?.date ?? null, Boolean(provenance?.partialToday) || Boolean(liveBar), (tf === "4H" ? hours.live : intraday.live) || Boolean(liveBar), nowTick);
+  const forming = formingOf(timeframe);
   useEffect(() => { tvApi?.setFormingLast(forming); }, [tvApi, forming, currentBars, displayBars]);
   const iq = intraday.quality;
   const minIntraday = iq?.coarse && iq.effectiveResolution ? iq.effectiveResolution : null;
   useEffect(() => {
     // Nến phút của mã chỉ có độ phân giải thô (VD ảnh chụp 15 phút) -> không gộp thành nến 1m/5m giả: chuyển sang khung thực tế.
     if (!minIntraday || !isIntradayTf(timeframe)) return;
-    const order = ["1m", "5m", "15m", "1H"];
+    const order = ["1m", "5m", "15m", "1H", "4H"];
     if (order.indexOf(timeframe) >= order.indexOf(minIntraday)) return;
     toasts.push(`Nến phút ${ticker} chỉ có độ phân giải ~${minIntraday} — đã chuyển sang khung ${minIntraday} (khung mịn hơn sẽ là nến giả).`);
     handleTimeframeChange(minIntraday as Timeframe);
@@ -911,14 +937,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const maLabel = useMemo(() => Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; const t = ind.ma[`t${k}`]; return [m.id, `${t === "ema" ? "EMA" : t === "wma" ? "WMA" : "MA"} ${ind.ma[`p${k}`]}`]; })) as Record<string, string>, [ind.ma]);
   const maValues = useMemo(() => {
     if (!layerState?.maSet) return null;
-    const c = currentBars.map((b) => b.close);
-    return Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; const t = ind.ma[`t${k}`]; return [m.id, (t === "ema" ? ema : t === "wma" ? wma : sma)(c, ind.ma[`p${k}`])]; })) as Record<(typeof MA_SET)[number]["id"], (number | null)[]>;
+    return maSetValues(currentBars, ind.ma);
   }, [layerState?.maSet, currentBars, ind.ma]);
   // Pha B: tham số Ichimoku chỉnh được (mặc định 9 / 26 / 52, dịch 26 — như trước).
   const ichiValues = useMemo(() => (layerState?.ichimoku ? ichimoku(currentBars, ind.ichimoku) : null), [layerState?.ichimoku, currentBars, ind.ichimoku]);
   useEffect(() => {
-    tvApi?.setOverlayLines("ma", maValues ? MA_SET.map((m) => ({ id: m.id, color: TV_STYLE.ma[m.id] ?? m.color, width: m.id === "ma200" ? 2 as const : 1 as const, values: maValues[m.id] })) : null);
+    tvApi?.setOverlayLines("ma", maValues ? maSetLines(maValues) : null);
   }, [tvApi, maValues]);
+  // T-254: chart phụ tính cùng bộ đường trên nến của khung nó.
+  const companionMa = useMemo(() => (layerState?.maSet ? (b: OhlcvBar[]) => maSetLines(maSetValues(b, ind.ma)) : null), [layerState?.maSet, ind.ma]);
   useEffect(() => {
     tvApi?.setOverlayLines("ichi", ichiValues ? [
       { id: "tenkan", color: ICHI_COLORS.tenkan, values: ichiValues.tenkan },
@@ -1343,12 +1370,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const pts = p.toolType === "fibTimeZone" ? [p.anchor] : p.toolType === "elliott" || p.toolType === "shape" ? p.points : [p.p1, p.p2];
     return pts.map((q) => ({ kind: "ring", t: q.date, price: q.price, color: p.locked ? GQ_COLORS.amber : GQ_COLORS.cyan, r: 5, width: 2 }));
   }, [primitives, selectedId, taDrawV2]);
-  const scene = useMemo(() => (structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
-    ? { ...baseScene, items: [...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
+  // T-253 (cờ taSeason): Mùa vụ — các năm trước chồng lên nhau theo lịch trong bảng dưới chart; vùng tương đồng tô nhẹ lên chart giá.
+  const season = useSeason({ on: taSeason === true && Boolean(layerState?.season), ticker, dailyBars: bars, chartBars: currentBars, timeframe });
+  const scene = useMemo(() => (season.items.length || structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
+    ? { ...baseScene, items: [...season.items, ...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
       // PA3: lớp Price Action cần nhiều nhãn hơn mặc định (đỉnh/đáy + vùng + setup); chỉ nâng khi lớp đang có phần tử.
       ...(paLayerItems.length || bm.on ? { labelBudget: Math.max(baseScene.labelBudget ?? LABEL_BUDGET, paLayerItems.length ? PA_LAYER_LABEL_BUDGET : 0, bm.on ? (structureOn ? BOTH_LABEL_BUDGET : BASE_MAP_LABEL_BUDGET) : 0) } : {}),
       ...(bm.on ? { keepClear: true } : {}) }
-    : baseScene), [structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
+    : baseScene), [season.items, structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
   useEffect(() => { tvManagerRef.current?.setScene(scene); }, [scene]);
   // Thang mức giá trục phải + khoảng trống tương lai (nón dự báo / mũi tên kịch bản).
   useEffect(() => {
@@ -1415,6 +1444,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const handleTimeframeChange = (tf: Timeframe) => {
     const controller = controllerRef.current;
     if (!controller) return;
+    if (tf === "4H") {
+      if (ta4h !== true) return;
+      setWantHours(true);
+      if (!controller.hasHours()) { setPendingTf("4H"); return; } // áp dụng khung khi nến giờ về
+      setPendingTf(null);
+      controller.setTimeframe("4H");
+      return;
+    }
     if (isIntradayTf(tf) && !controller.hasIntraday()) {
       setWantIntraday(true); // tải nến phút, áp dụng khung khi dữ liệu về
       setPendingTf(tf);
@@ -1802,14 +1839,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Bảng lệnh: mọi thao tác của phần chart.
   const commands = useMemo((): Command[] => {
     const list: Command[] = [];
-    for (const g of layerGroupsFor(baseMapEnabled, taDrawV2)) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
+    for (const g of layerGroupsFor(baseMapEnabled, taDrawV2, taSeason === true)) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
     for (const p of PRESETS) list.push({ id: `preset-${p.id}`, group: "Preset", label: p.label, hint: p.hint, run: () => applyPreset(p.id) });
     if (ws.mine) list.push({ id: "preset-mine", group: "Preset", label: "Bố cục của tôi", run: () => applyPreset("mine") });
     list.push({ id: "open-indicators", group: "Chỉ báo", label: "Mở hộp Chỉ báo (tìm, bật / tắt, tham số)", run: () => { setPickerFocus(null); setPickerOpen(true); } });
     for (const t of TOOLS) list.push({ id: `tool-${t.id}`, group: "Vẽ", label: t.label, keys: t.key, run: () => pickTool(t.id) });
     list.push({ id: "fib-ext", group: "Vẽ", label: `Fibonacci mở rộng: ${fibExtensionMode ? "tắt" : "bật"}`, run: handleToggleFibExtension });
     list.push({ id: "count-edit", group: "Vẽ", label: "Chỉnh tay cách đếm Elliott", run: startCountEditFromToolbar });
-    for (const tf of ["1m", "5m", "15m", "1H", "D", "W", "M"] as Timeframe[]) list.push({ id: `tf-${tf}`, group: "Khung thời gian", label: `Khung ${tf}`, active: timeframe === tf, run: () => handleTimeframeChange(tf) });
+    for (const tf of ["1m", "5m", "15m", "1H", ...(ta4h === true ? ["4H"] : []), "D", "W", "M"] as Timeframe[]) list.push({ id: `tf-${tf}`, group: "Khung thời gian", label: `Khung ${tf}`, active: timeframe === tf, run: () => handleTimeframeChange(tf) });
+    if (taMultiTf === true) list.push({ id: "multi-tf", group: "Khung thời gian", label: `${multiTf.on ? "Tắt" : "Bật"} xem đa khung`, active: multiTf.on, run: multiTf.toggle });
     for (const r of rangesFor(timeframe)) list.push({ id: `range-${r.id}`, group: "Khoảng nhìn", label: r.label, run: () => setRange(r.id) });
     for (const d of dockTabs) list.push({ id: `dock-${d.id}`, group: "Phân tích", label: `Mở ${d.label}`, run: () => openDock(d.id) });
     list.push(
@@ -1828,7 +1866,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       { id: "shortcuts", group: "Trợ giúp", label: "Danh sách phím tắt", keys: "?", run: () => setShortcutsOpen(true) },
     );
     return list;
-  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen, dockTabs, baseMapEnabled, taDrawV2, v2.snap, v2.tool]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen, dockTabs, baseMapEnabled, ta4h, taSeason, taMultiTf, multiTf.on, taDrawV2, v2.snap, v2.tool]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // TA-T7 (D5): điện thoại (< 760px) — tối đa 2 pane chỉ báo mở, pane khác gập thành dải mỏng; thanh chip chọn pane mở.
   const compactMode = wsWidth > 0 && wsWidth < 760;
@@ -1928,9 +1966,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseMapSettingsBtn = bm.on ? <button type="button" className="ws-btn mt-2" data-testid="basemap-settings" onClick={() => { setSheet(null); openDock("basemap"); }}>Cài đặt lớp Nền giá</button> : null;
   const layerPopover = layerState && (
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
-      active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled))}>
+      active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled) && (k !== "season" || taSeason === true))}>
       {taToolbarV2 && <div className="mb-2">{structureBtn}</div>}
-      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} settings={settingsProps} />
+      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} settings={settingsProps} />
       {baseMapSettingsBtn}
     </Popover>
   );
@@ -1962,7 +2000,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               {(dataContext.quality?.eventsSkipped ?? 0) > 0 && <p className="text-amber-300" data-testid="events-skipped">⚠ Bỏ qua {dataContext.quality?.eventsSkipped} sự kiện quyền (thiếu dữ liệu) — giá trước các ngày đó có thể CHƯA được điều chỉnh đủ.</p>}
               {dataContext.quality?.eventsSource && <p className="text-slate-500">Nguồn sự kiện quyền: {dataContext.quality.eventsSource}</p>}
               {iq && isIntradayTf(timeframe) && <p className={iq.coarse ? "text-amber-300" : "text-slate-400"} data-testid="intraday-quality">Nến phút: {iq.barsPerSession} nến/phiên · khoảng cách trung vị {iq.medianGapMin ?? "—"} phút · {iq.flatPct}% nến phẳng{iq.coarse ? ` — chỉ có độ phân giải ~${iq.effectiveResolution}` : ""}</p>}
-              <p className="text-slate-400" data-testid="tf-note">{intraday.isLoading ? "Đang tải nến phút SSI…" : intraday.error ? `⚠ ${intraday.error}` : isIntradayTf(timeframe) ? `Khung ${timeframe}: nến phút SSI · ${intraday.sessions.length} phiên gần nhất · giờ VN` : `Khung ${timeframe}: ${timeframe === "D" ? "nến ngày" : "gộp từ nến D"} điều chỉnh`}</p>
+              <p className="text-slate-400" data-testid="tf-note">{timeframe === "4H" || pendingTf === "4H" ? (hours.isLoading ? "Đang tải nến giờ…" : hours.error ? `⚠ ${hours.error}` : `Khung 4 giờ: mỗi phiên hai nến (sáng từ 9:00, chiều từ 13:00) · ${hours.sessions} phiên · giờ VN${hours.note ? ` · ${hours.note}` : ""}`) : intraday.isLoading ? "Đang tải nến phút SSI…" : intraday.error ? `⚠ ${intraday.error}` : isIntradayTf(timeframe) ? `Khung ${timeframe}: nến phút SSI · ${intraday.sessions.length} phiên gần nhất · giờ VN` : `Khung ${timeframe}: ${timeframe === "D" ? "nến ngày" : "gộp từ nến D"} điều chỉnh`}</p>
               {dataContext.priceBasis === "ADJUSTED_CUMULATIVE" && <p>{corporateActions.length} sự kiện quyền đã điều chỉnh — bật lớp “Sự kiện quyền” để thấy ■ trên biểu đồ.</p>}
               {corporateActions.slice(-8).map((c) => <p key={c.date} className="font-mono text-[10px] text-slate-400">{c.date} {c.label} (hệ số {c.factor})</p>)}
               {dataContext.warnings.map((w) => <p key={w} className="text-amber-300">⚠ {w}</p>)}
@@ -2362,9 +2400,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           </span>
         )}
         <TimeframeSelector compact current={pendingTf ?? timeframe} onChange={handleTimeframeChange} minIntraday={minIntraday}
-          loadingIntraday={intraday.isLoading} intradayError={intraday.error} intradaySessions={intraday.sessions.length} />
+          loadingIntraday={intraday.isLoading || hours.isLoading} intradayError={intraday.error ?? hours.error} intradaySessions={intraday.sessions.length} fourHour={ta4h === true} />
         {/* TA-T3: kiểu biểu đồ cạnh khung thời gian (như TradingView); khoảng nhìn chuyển xuống dưới trục thời gian. */}
         <ChartTypeMenu type={chartPrefs.type} volOverlay={chartPrefs.volOverlay} onType={(type) => setChartPrefs({ type })} onVolOverlay={(volOverlay) => setChartPrefs({ volOverlay })} />
+        {taMultiTf === true && <button type="button" className="ws-btn" aria-pressed={multiTf.on} onClick={multiTf.toggle} data-testid="multi-tf-btn" title="Đa khung: xem cùng mã ở nhiều khung thời gian" aria-label="Xem đa khung thời gian"><PanelsTopLeft className="w-3.5 h-3.5" /><span className="ws-btn-text-opt">Đa khung</span></button>}
         {/* TA-T7 (D3): một thanh trên như TradingView — thanh công cụ cũ gộp vào đây (nút, testid, thứ tự trong nhóm giữ nguyên). */}
         {!isMobile && <div className="ws-group" role="group" aria-label="Phân tích">{indicatorsButton}{layerPopover}{confluenceBtn}{!taToolbarV2 && structureBtn}{taToolbarV2 && !classic && <SessionKpiButton bars={displayBars} timeframe={timeframe} />}</div>}
         {!isMobile && <div className="ws-group" role="group" aria-label="Sửa hình vẽ">{editButtons}{objectsButton}</div>}
@@ -2521,6 +2560,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
             {/* T-148 (22/12/2026): bỏ chip "Nến cuối đang hình thành…" trên chart (gây rối) — nến cuối vẫn vẽ rỗng; mô tả cho trình đọc màn hình giữ nguyên. */}
+            {timeframe === "4H" && hours.note && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
+            )}
             {analysisError && (
               <span role="alert" className="px-2 py-0.5 rounded-lg bg-red-950/80 border border-red-500/40 text-[10px] text-red-200 inline-flex items-center gap-1 pointer-events-auto" data-testid="analysis-error">
                 Phân tích {ticker} lỗi — chưa có SMC / VSA / Wyckoff cho dữ liệu này ({analysisError.slice(0, 80)})
@@ -2622,6 +2664,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           />
           {inspectorMode === "drawer" && inspector("drawer")}
         </div>
+        {multiTf.on && (
+          <Suspense fallback={null}>
+            <MultiTfGrid mtf={multiTf} place={wsWidth - (inspectorMode === "docked" ? inspW : 0) >= 1000 ? "side" : "below"} ticker={ticker} main={{ tv: tvApi, tf: timeframe, bars: displayBars }}
+              daily={bars} minutes={intraday} hours={hours} liveBar={liveBar} formingOf={formingOf} fourHour={ta4h === true} minIntraday={minIntraday}
+              layers={layerState} prefs={chartPrefs} primitives={visiblePrims} maLines={companionMa} plotStyles={plotStyles} magnet={ws.magnet} onMainTf={handleTimeframeChange} />
+          </Suspense>
+        )}
         {inspectorMode === "docked" && inspector("docked")}
         {inspectorMode === "rail" && (
           <nav className="ws-insp-rail" aria-label="Bảng chi tiết (thu gọn)" data-testid="inspector-rail">
@@ -2633,6 +2682,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         )}
       </div>
       {/* TA-T3: thanh dưới chart như TradingView — khoảng nhìn (trái) · thang giá % / log / 100 / Đảo (phải) · ghi công TradingView (TA-T1). */}
+      {season.on && <Suspense fallback={null}><SeasonPanel s={season} ticker={ticker} tv={tvApi} compact={isMobile} onClose={() => toggleLayer("season")} /></Suspense>}
       <div className="ws-footbar" data-testid="ws-footbar">
         {!isMobile && <div className="ws-group" role="group" aria-label="Khoảng nhìn">
           {rangesFor(timeframe).map((r) => (
@@ -2715,14 +2765,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{shapeKinds.map((k) => shapeButton(k, true))}</div>
         <div className="flex gap-1 mt-2">{editButtons}{taDrawV2 && <button type="button" className="ws-btn" aria-pressed={magnetOn} onClick={onMagnet} data-testid="sheet-snap"><Magnet className="w-3.5 h-3.5" />Bám giá: {SNAP_LABEL[v2.snap]}</button>}</div>
       </Modal>
-      {layerState && <IndicatorPicker baseMap={baseMapEnabled} drawV2={taDrawV2} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
+      {layerState && <IndicatorPicker baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
         plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined}
         studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined}
         studiesV2={taMultiStudy && taStudiesV2 ? { focus: pickerStudy } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
-        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} dense settings={settingsProps} />}
+        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} dense settings={settingsProps} />}
         {baseMapSettingsBtn}
         <div className="flex flex-wrap gap-1 mt-2">{confluenceBtn}{structureBtn}</div>
       </Modal>
@@ -2798,6 +2848,14 @@ export function manualAvwap(bars: OhlcvBar[], anchor: string | null) {
   const i = anchorIndexOf(bars, anchor);
   return i < 0 ? null : { anchorDate: bars[i].date, points: anchoredVwap(bars, i), manual: true };
 }
+
+/** Bộ 4 đường trung bình theo chu kỳ / kiểu đã chọn, trên một chuỗi nến bất kỳ. */
+type MaValues = Record<(typeof MA_SET)[number]["id"], (number | null)[]>;
+function maSetValues(bars: OhlcvBar[], ma: IndicatorSettings["ma"]): MaValues {
+  const c = bars.map((b) => b.close);
+  return Object.fromEntries(MA_SET.map((m, j) => { const k = (j + 1) as 1 | 2 | 3 | 4; const t = ma[`t${k}`]; return [m.id, (t === "ema" ? ema : t === "wma" ? wma : sma)(c, ma[`p${k}`])]; })) as MaValues;
+}
+const maSetLines = (v: MaValues) => MA_SET.map((m) => ({ id: m.id, color: TV_STYLE.ma[m.id] ?? m.color, width: m.id === "ma200" ? 2 as const : 1 as const, values: v[m.id] }));
 
 /** R4: đọc giá trị từng pane tại nến thứ `i` (crosshair) — cùng chuỗi đã vẽ, không tính lại. */
 export function paneValueReader(src: {

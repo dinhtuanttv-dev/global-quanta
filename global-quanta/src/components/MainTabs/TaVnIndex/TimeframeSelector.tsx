@@ -14,16 +14,19 @@ interface Props {
   compact?: boolean;
   /** A3: độ phân giải thực tế của nến phút của mã — khung mịn hơn bị khoá (dữ liệu thô, gộp sẽ thành nến giả). */
   minIntraday?: Timeframe | null;
+  /** T-255 (cờ ta4h): có khung 4 giờ. Không truyền -> danh sách y như trước. */
+  fourHour?: boolean;
 }
 
 // Khung intraday gộp từ nến 1 phút SSI (20 phiên gần nhất); D/W/M từ chuỗi ngày điều chỉnh (~3 năm).
 const INTRADAY: Timeframe[] = ["1m", "5m", "15m", "1H"];
+const INTRADAY_4H: Timeframe[] = [...INTRADAY, "4H"];
 const SWING: Timeframe[] = ["D", "W", "M"];
 /** TA-T3 (Q4, chủ dự án 28/11): tên khung tiếng Việt — mã `data-tf` giữ nguyên (hợp đồng E2E). */
-export const TF_SHORT: Record<string, string> = { "1m": "1p", "5m": "5p", "15m": "15p", "1H": "1g", D: "Ngày", W: "Tuần", M: "Tháng" };
-const TF_LONG: Record<string, string> = { "1m": "1 phút", "5m": "5 phút", "15m": "15 phút", "1H": "1 giờ", D: "Ngày", W: "Tuần", M: "Tháng" };
+export const TF_SHORT: Record<string, string> = { "1m": "1p", "5m": "5p", "15m": "15p", "1H": "1g", "4H": "4g", D: "Ngày", W: "Tuần", M: "Tháng" };
+export const TF_LONG: Record<string, string> = { "1m": "1 phút", "5m": "5 phút", "15m": "15 phút", "1H": "1 giờ", "4H": "4 giờ", D: "Ngày", W: "Tuần", M: "Tháng" };
 
-export default function TimeframeSelector({ current, onChange, loadingIntraday = false, intradayError = null, intradaySessions = 0, compact = false, minIntraday = null }: Props) {
+export default function TimeframeSelector({ current, onChange, loadingIntraday = false, intradayError = null, intradaySessions = 0, compact = false, minIntraday = null, fourHour = false }: Props) {
   const locked = (tf: Timeframe) => minIntraday != null && INTRADAY.includes(tf) && INTRADAY.indexOf(tf) < INTRADAY.indexOf(minIntraday);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -52,7 +55,7 @@ export default function TimeframeSelector({ current, onChange, loadingIntraday =
       </button>
       <div className="ws-tf-menu" role="menu" aria-label="Chọn khung thời gian" hidden={!open} data-testid="tf-menu">
         <p className="ws-tf-group">Trong phiên</p>
-        {INTRADAY.map(item)}
+        {(fourHour ? INTRADAY_4H : INTRADAY).map(item)}
         <p className="ws-tf-group">Ngày · Tuần · Tháng</p>
         {SWING.map(item)}
       </div>

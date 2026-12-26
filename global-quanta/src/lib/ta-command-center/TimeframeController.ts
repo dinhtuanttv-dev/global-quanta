@@ -2,10 +2,11 @@ import type { OhlcvBar } from "./types";
 
 // Khung thời gian (TA_VNINDEX_UPGRADE_SPEC §2.1.1): 1m · 5m · 15m · 1H (gộp từ nến 1 phút SSI theo PHIÊN, không gộp qua
 // giờ nghỉ trưa) · D · W · M (gộp từ nến ngày điều chỉnh).
-export type Timeframe = "1m" | "5m" | "15m" | "1H" | "D" | "W" | "M";
-export const INTRADAY_TIMEFRAMES: readonly Timeframe[] = ["1m", "5m", "15m", "1H"];
+// T-255 (cờ ta4h): 4H — neo đầu phiên như TradingView, mỗi buổi một nến (sáng 09:00–11:30, chiều 13:00–15:00).
+export type Timeframe = "1m" | "5m" | "15m" | "1H" | "4H" | "D" | "W" | "M";
+export const INTRADAY_TIMEFRAMES: readonly Timeframe[] = ["1m", "5m", "15m", "1H", "4H"];
 export const isIntradayTf = (tf: Timeframe) => INTRADAY_TIMEFRAMES.includes(tf);
-const MINUTES: Record<string, number> = { "1m": 1, "5m": 5, "15m": 15, "1H": 60 };
+const MINUTES: Record<string, number> = { "1m": 1, "5m": 5, "15m": 15, "1H": 60, "4H": 240 };
 
 export type IntradayBar = OhlcvBar & { auction?: string };
 
@@ -73,23 +74,32 @@ export function aggregateIntraday(bars1m: IntradayBar[], minutes: number): Intra
   }));
 }
 
+/** Nến của một khung bất kỳ từ ba nguồn có sẵn (T-254: chart phụ dùng chung công thức với chart chính). 4H lấy nến giờ lịch sử dài nếu có. */
+export function barsForFrame(tf: Timeframe, src: { daily: OhlcvBar[]; minutes: IntradayBar[]; hours: IntradayBar[] }): OhlcvBar[] {
+  if (tf === "W") return aggregateToWeekly(src.daily);
+  if (tf === "M") return aggregateToMonthly(src.daily);
+  if (tf === "4H" && src.hours.length) return aggregateIntraday(src.hours, MINUTES["4H"]);
+  if (isIntradayTf(tf)) return aggregateIntraday(src.minutes, MINUTES[tf]);
+  return src.daily;
+}
+
 export class TimeframeController {
   private currentTimeframe: Timeframe = "D";
   private dailyBars: OhlcvBar[] = [];
   private intraday1m: IntradayBar[] = [];
+  /** T-255: nến GIỜ lịch sử dài (Gateway /ta-hours) — chỉ khung 4H dùng; chưa có thì 4H gộp từ nến phút đang có. */
+  private hours: IntradayBar[] = [];
 
   setDailyBars(bars: OhlcvBar[]): void { this.dailyBars = bars; }
   setIntradayBars(bars: IntradayBar[]): void { this.intraday1m = bars; }
   getIntradayBars(): IntradayBar[] { return this.intraday1m; }
+  setHourBars(bars: IntradayBar[]): void { this.hours = bars; }
+  hasHours(): boolean { return this.hours.length > 0; }
   hasIntraday(): boolean { return this.intraday1m.length > 0; }
   getTimeframe(): Timeframe { return this.currentTimeframe; }
   setTimeframe(tf: Timeframe): void { this.currentTimeframe = tf; }
 
   getBarsForCurrentTimeframe(): OhlcvBar[] {
-    const tf = this.currentTimeframe;
-    if (tf === "W") return aggregateToWeekly(this.dailyBars);
-    if (tf === "M") return aggregateToMonthly(this.dailyBars);
-    if (isIntradayTf(tf)) return aggregateIntraday(this.intraday1m, MINUTES[tf]);
-    return this.dailyBars;
+    return barsForFrame(this.currentTimeframe, { daily: this.dailyBars, minutes: this.intraday1m, hours: this.hours });
   }
 }

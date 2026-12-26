@@ -1,0 +1,32 @@
+/* T-254: chart phụ cạnh chart chính (rộng) hoặc bên dưới (hẹp, điện thoại). Đa khung tắt -> không phần tử nào khớp, bố cục y như trước. */
+.ws-body:has(> .ws-mtf[data-place="side"]) { grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); }
+.ws-body:has(> .ws-mtf[data-place="side"]):has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr) minmax(280px, .55fr); }
+.ws-body[data-inspector="docked"]:has(> .ws-mtf[data-place="side"]):has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr) minmax(280px, .55fr) var(--ws-insp-w, 292px); }
+.ws-body[data-inspector="rail"]:has(> .ws-mtf[data-place="side"]):has(> .ws-drawbar) { grid-template-columns: 40px minmax(0, 1fr) minmax(280px, .55fr) 36px; }
+.ws-mtf { min-width: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.ws-mtf[data-place="side"] { height: 0; min-height: 100%; }
+.ws-mtf[data-place="below"] { grid-row: 2; grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.ws-mtf[data-place="below"] .ws-mini { height: 280px; }
+.ws-mtf[data-place="below"] .ws-mtf-add { grid-row: 2; grid-column: 1 / -1; }
+.ws-mini { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: var(--q-surface); border: 1px solid var(--q-line-2); }
+.ta-glass .ws-mini { border-radius: 18px; background: transparent; }
+.ws-mini-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 8px; min-width: 0; border-bottom: 1px solid var(--q-line); }
+.ws-mini-head select { height: 26px; padding: 0 4px; border-radius: 6px; border: 1px solid var(--q-line-2); background: var(--q-surface-2); color: var(--q-text); font-size: 12px; font-weight: 600; }
+.ws-mini-head select option { background: var(--q-surface-solid, var(--q-bg)); color: var(--q-text); }
+.ws-mini-val { flex: 1; min-width: 0; display: flex; gap: 6px; overflow: hidden; white-space: nowrap; font: 12px 'IBM Plex Mono', monospace; color: var(--q-text-2); }
+.ws-mini-val b { font-weight: 600; color: var(--q-text); }
+.ws-mini-val em { font-style: normal; }
+.ws-mini-val em[data-tone="up"] { color: var(--q-up); }
+.ws-mini-val em[data-tone="down"] { color: var(--q-down); }
+.ws-mini-head .ws-btn { width: 26px; height: 26px; padding: 0; justify-content: center; }
+.ws-mini-canvas { flex: 1; min-height: 0; min-width: 0; position: relative; }
+.ws-mini-empty { flex: 1; margin: 0; display: grid; place-items: center; padding: 12px; text-align: center; font-size: 12px; color: var(--q-text-3); }
+.ws-mtf-add { justify-self: start; align-self: flex-start; font-size: 12px; }
+@container ws (max-width: 759px) {
+  /* Điện thoại: chart phụ xếp chồng, rộng hết màn hình; chart chính thấp lại để thấy ít nhất hai khung cùng lúc. */
+  .ws-mtf[data-place="below"] { display: flex; }
+  .ws-mtf[data-place="below"] .ws-mini { flex: none; height: clamp(200px, 27dvh, 280px); }
+  .ws .ws-body:has(> .ws-mtf) > .ws-stage, .ta-glass .ws[data-layout="workspace"]:not(:fullscreen) .ws-body:has(> .ws-mtf) > .ws-stage { height: clamp(280px, 42dvh, 460px); }
+  .ws-mini-head .ws-btn { width: 36px; height: 36px; }
+  .ws-mini-head select { height: 36px; font-size: 16px; }
+}

@@ -37,7 +37,7 @@ export function seriesFreshness(p: SeriesProvenance | null, lastBarDate: string 
 
 /** Nến cuối của khung đang xem có đang hình thành không. */
 export function lastBarForming(tf: Timeframe, lastDailyDate: string | null, partialToday: boolean, intradayLive: boolean, now = Date.now()): boolean {
-  if (tf === "1m" || tf === "5m" || tf === "15m" || tf === "1H") return intradayLive;
+  if (tf === "1m" || tf === "5m" || tf === "15m" || tf === "1H" || tf === "4H") return intradayLive;
   if (tf === "D") return partialToday;
   if (!lastDailyDate) return false;
   if (partialToday) return true;

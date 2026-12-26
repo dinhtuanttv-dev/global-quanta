@@ -39,7 +39,7 @@ export function buildBaseMaps(daily: Bar[], opts: BaseMapsOptions = {}): { D: Ba
   return { D, W };
 }
 
-export type BmNoteTf = BmTf | "M" | "1m" | "5m" | "15m" | "1H";
+export type BmNoteTf = BmTf | "M" | "1m" | "5m" | "15m" | "1H" | "4H";
 
 /** Điều đổi nghĩa khi xem nền giá ở từng khung (hiện cạnh biểu đồ). Khung Ngày là khung gốc nên không có ghi chú. */
 export function ruleNotes(tf: BmNoteTf): string[] {

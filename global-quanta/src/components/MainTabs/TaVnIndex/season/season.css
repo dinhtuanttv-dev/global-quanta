@@ -1,0 +1,70 @@
+/* T-253: bảng Mùa vụ. Chỉ token --q-*; chữ ≥ 11px. Màu từng năm đặt ở seasonModel.ts; xanh / đỏ chỉ dùng cho chiều tăng / giảm của vùng. */
+.ws-season { display: grid; gap: 6px; min-width: 0; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--q-line-2); background: var(--q-surface); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--q-text-2); }
+.ta-glass .ws-season { border-radius: 20px; padding: 8px 12px; background: transparent; }
+.sea-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sea-head h3 { margin: 0 2px 0 0; font-size: 13px; font-weight: 600; color: var(--q-text); }
+.sea-seg { display: inline-flex; gap: 2px; }
+.sea-base { flex: 1; min-width: 0; font-size: 11px; color: var(--q-text-3); }
+.sea-x { margin-left: auto; width: 28px; padding: 0; justify-content: center; }
+.sea-status { margin: 0; padding: 28px 8px; text-align: center; color: var(--q-text-3); }
+.sea-years { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.sea-read { min-width: 132px; font-size: 11px; color: var(--q-text-3); }
+.sea-years button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; min-height: 24px; padding: 0 7px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--q-text-2); font: inherit; font-size: 11px; cursor: pointer; }
+.sea-years button b { min-width: 5ch; text-align: right; font-weight: 600; color: var(--q-text); }
+.sea-years button i { width: 12px; height: 3px; border-radius: 2px; }
+.sea-years button:hover { background: var(--q-surface-2); }
+.sea-years button[aria-pressed="true"] { background: var(--q-surface-3); border-color: var(--q-line-3); color: var(--q-text); }
+.sea-plot { position: relative; min-width: 0; touch-action: pan-y; cursor: crosshair; }
+.sea-plot { contain: layout paint; }
+.sea-plot svg { display: block; will-change: transform; }
+.sea-grid { stroke: var(--q-line); stroke-width: 1; }
+.sea-zero { stroke: var(--q-line-3); stroke-width: 1; }
+.sea-tick { fill: var(--q-text-3); font-size: 11px; }
+.sea-end { fill: var(--q-text-3); font-size: 11px; }
+.sea-end tspan { fill: var(--q-text); font-weight: 600; }
+.sea-lines path { fill: none; stroke-linejoin: round; stroke-linecap: round; transition: opacity 160ms ease-out; }
+.sea-lines[data-faded] > path { opacity: 0.4; }
+.sea-lines[data-faded] > path.sea-now { opacity: 0.95; }
+.sea-lines > path[data-dim], .sea-bright > g[data-dim] { opacity: 0.1; }
+.sea-lines > path[data-pick] { opacity: 1; stroke-width: 2.5; }
+.sea-bright { pointer-events: none; }
+.sea-lines { pointer-events: none; }
+.sea-dot { stroke: var(--q-bg, #0a0d13); stroke-width: 2; }
+.sea-zone rect { fill: var(--sea-c); fill-opacity: 0.12; stroke: var(--sea-c); stroke-opacity: 0.35; stroke-dasharray: 3 4; cursor: pointer; transition: fill-opacity 160ms ease-out; }
+.sea-zone text { fill: var(--sea-c); font-size: 11px; font-weight: 600; pointer-events: none; }
+.sea-breath[data-dir="up"], .sea-zone[data-dir="up"], .sea-zones button[data-dir="up"] { --sea-c: var(--q-up); }
+.sea-breath[data-dir="down"], .sea-zone[data-dir="down"], .sea-zones button[data-dir="down"] { --sea-c: var(--q-down); }
+.sea-zone:hover rect { fill-opacity: 0.2; }
+.sea-zone[data-off] { opacity: 0.35; }
+.sea-zone { animation: sea-in 420ms ease-out both; }
+/* Nhịp sáng là một lớp riêng chỉ đổi opacity: trình duyệt không phải vẽ lại các đường. */
+.sea-breath { position: absolute; pointer-events: none; background: var(--sea-c); outline: 1px solid var(--sea-c); opacity: 0.04; will-change: opacity; animation: sea-breathe 2.4s ease-in-out infinite; }
+@keyframes sea-in { from { opacity: 0; } }
+@keyframes sea-breathe { 50% { opacity: 0.16; } }
+.sea-plot .sea-cross { position: absolute; inset: 0; pointer-events: none; }
+.sea-cross line { stroke: var(--q-text-3); stroke-dasharray: 3 3; }
+.sea-cross circle { stroke: var(--q-bg, #0a0d13); stroke-width: 1.5; }
+.sea-zones { display: flex; flex-wrap: wrap; gap: 6px; }
+.sea-zones button { min-height: 28px; padding: 3px 10px; text-align: left; border: 1px solid var(--q-line-2); border-radius: 8px; background: transparent; color: var(--q-text-2); font: inherit; font-size: 12px; cursor: pointer; }
+.sea-zones button:hover { background: var(--q-surface-2); }
+.sea-zones button[aria-pressed="true"] { background: var(--q-surface-3); border-color: var(--sea-c); }
+.sea-zones em { margin-right: 5px; font-style: normal; color: var(--sea-c); }
+.sea-zones b { font-weight: 600; color: var(--q-text); }
+.sea-zones span { margin-left: 6px; padding: 1px 6px; border-radius: 99px; font-size: 11px; color: var(--q-text); background: var(--q-surface-3); }
+.sea-note { margin: 0; font-size: 11px; line-height: 1.45; color: var(--q-text-3); }
+.sea-years button:focus-visible, .sea-zones button:focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+/* Chart giá nhường chỗ để thấy cả hai cùng lúc. */
+.ws:has(> .ws-season) .ws-stage, .ta-glass .ws[data-layout="workspace"]:not(:fullscreen):has(> .ws-season) .ws-stage { height: clamp(340px, calc(100dvh - 590px), 920px); }
+.ws:fullscreen:has(> .ws-season) .ws-stage { height: calc(100dvh - 500px); min-height: 300px; }
+@media (prefers-reduced-motion: reduce) { .sea-zone, .sea-breath { animation: none; } .sea-breath { opacity: 0.12; } }
+@container ws (max-width: 759px) {
+  .ws:has(> .ws-season) .ws-stage, .ta-glass .ws[data-layout="workspace"]:not(:fullscreen):has(> .ws-season) .ws-stage { height: clamp(280px, 40dvh, 420px); }
+  /* Hàng một: tên, số năm, vùng, đóng. Hàng hai: tô lên chart giá và chú thích gốc. */
+  .sea-head { gap: 4px; } .sea-head .ws-btn { padding: 0 8px; } .sea-head .sea-x { width: 36px; padding: 0; order: 1; } .sea-head [data-season-option="onChart"] { order: 2; } .sea-base { flex: 1 1 120px; order: 3; }
+  /* Đường giá lên trước, danh sách năm xuống sau: mở ra là thấy hình. */
+  .sea-plot { order: 1; } .sea-zones { order: 2; } .sea-years { order: 3; } .sea-note { order: 4; }
+  .sea-years { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .sea-years .sea-read { grid-column: 1 / -1; }
+  .sea-years button { min-height: 36px; padding: 0 5px; }
+  .sea-zones button { min-height: 44px; width: 100%; }
+}
