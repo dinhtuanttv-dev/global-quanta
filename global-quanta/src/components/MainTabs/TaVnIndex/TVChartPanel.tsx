@@ -46,7 +46,8 @@ const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI"
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
-import { loadCloud, loadLocal, resolveOnLoad, saveLocal, syncDrawings, type SyncOutcome } from "../../../lib/ta-command-center/chartDrawingsStore";
+import { loadCloud, loadLocal, mergeFrom, resolveOnLoad, saveLocal, syncDrawings, type SyncOutcome } from "../../../lib/ta-command-center/chartDrawingsStore";
+import { userScope } from "../../../lib/ta-command-center/userScope";
 import AISignalLogPanel from "./AISignalLogPanel";
 import SetupLibraryLog from "./SetupLibraryLog";
 import TimeframeSelector from "./TimeframeSelector";
@@ -570,8 +571,36 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     controllerRef.current?.destroy(); controllerRef.current = null;
   }, []);
 
-  // ---- Hình vẽ theo mã + tài khoản: nạp khi đổi mã, lưu (gom 1 giây) khi thay đổi ----
+  // ---- Hình vẽ theo mã + tài khoản: nạp khi đổi mã; ghi máy NGAY khi thay đổi, đẩy lên tài khoản sau 1 giây (đổi mã / rời tab thì đẩy luôn) ----
+  const pendingSaveRef = useRef<{ symbol: string; scope: string; primitives: DrawnPrimitive[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const pushDrawings = (symbol: string, sent: DrawnPrimitive[]) => {
+    setSaveState("local");
+    void syncDrawings(symbol, sent).then((r) => {
+      const controller = controllerRef.current;
+      if (!controller || loadedSymbolRef.current !== symbol) return;
+      noteSaved(symbol, r);
+      // A2: thiết bị khác vừa lưu hình cho mã này -> đã GỘP; hình vẽ thêm trong lúc chờ mạng vẫn giữ.
+      if (!r.merged) return;
+      const best = mergeFrom(sent, controller.drawing.getPrimitives(), r.primitives);
+      persistedRef.current = JSON.stringify(r.primitives);
+      controller.drawing.replaceAll(best);
+      enableLayersFor(controller, best);
+      toasts.push(`Hình vẽ ${symbol} vừa được lưu ở thiết bị khác — đã gộp, giữ hình của cả hai.`);
+    });
+  };
+  const flushDrawings = () => {
+    const p = pendingSaveRef.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingSaveRef.current = null;
+    // Vừa đăng xuất / đổi tài khoản: bản trên máy của tài khoản cũ đã ghi rồi, không đẩy hình đó sang tài khoản mới.
+    if (p.scope === userScope()) pushDrawings(p.symbol, p.primitives);
+  };
+  const flushRef = useRef(flushDrawings);
+  flushRef.current = flushDrawings;
+
   useEffect(() => {
+    flushRef.current();
     const controller = controllerRef.current;
     if (!controller || !bars.length) return;
     let cancelled = false;
@@ -584,39 +613,36 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     void loadCloud(ticker).then((cloud) => {
       if (cancelled || !cloud) return;
       // A2: máy chưa có thay đổi chưa đồng bộ -> dùng bản đám mây; có -> gộp theo id rồi đẩy lên (không so giờ máy khách).
-      const best = resolveOnLoad(local, cloud);
+      const current = controller.drawing.getPrimitives(), best = resolveOnLoad(local, cloud, current);
+      if (pendingSaveRef.current) { clearTimeout(pendingSaveRef.current.timer); pendingSaveRef.current = null; }
       saveLocal(ticker, best);
       persistedRef.current = JSON.stringify(best.primitives);
-      if (JSON.stringify(best.primitives) !== JSON.stringify(local.primitives)) {
+      if (JSON.stringify(best.primitives) !== JSON.stringify(current)) {
         controller.drawing.replaceAll(best.primitives);
         enableLayersFor(controller, best.primitives);
       }
       if (!best.dirty) { setSaveState("cloud"); return; }
-      setSaveState("local");
-      void syncDrawings(ticker, best.primitives).then((r) => { if (!cancelled) noteSaved(ticker, r); });
+      pushDrawings(ticker, best.primitives);
     });
     return () => { cancelled = true; };
   }, [ticker, bars.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { flushRef.current(); loadedSymbolRef.current = null; }, []);
+  // Đóng / tải lại trang trong lúc còn chờ: ghi máy ngay (lúc đang kéo hình thì chưa ghi từng bước kéo).
+  useEffect(() => {
+    const keep = () => { const p = pendingSaveRef.current; if (p && p.scope === userScope()) saveLocal(p.symbol, { ...loadLocal(p.symbol), primitives: p.primitives, dirty: true }); };
+    window.addEventListener("pagehide", keep);
+    return () => window.removeEventListener("pagehide", keep);
+  }, []);
 
   useEffect(() => {
-    if (loadedSymbolRef.current !== ticker) return;
-    const json = JSON.stringify(primitives);
+    // Danh sách trong React có thể đi sau bộ vẽ một nhịp (vừa mở mã): chỉ lưu khi hai bên là một, nếu không sẽ ghi đè bằng danh sách cũ / rỗng.
+    if (loadedSymbolRef.current !== ticker || controllerRef.current?.drawing.getPrimitives() !== primitives) return;
+    const json = JSON.stringify(primitives), symbol = ticker, waiting = pendingSaveRef.current;
     if (json === persistedRef.current) return;
-    const symbol = ticker;
-    const timer = setTimeout(() => {
-      persistedRef.current = json;
-      setSaveState("local");
-      void syncDrawings(symbol, primitives).then((r) => {
-        noteSaved(symbol, r);
-        // A2: thiết bị khác vừa lưu hình cho mã này -> đã GỘP (giữ cả hai); cập nhật hình trên chart nếu vẫn đang xem mã đó.
-        if (r.merged && loadedSymbolRef.current === symbol) {
-          persistedRef.current = JSON.stringify(r.primitives);
-          controllerRef.current?.drawing.replaceAll(r.primitives);
-          toasts.push(`Hình vẽ ${symbol} vừa được lưu ở thiết bị khác — đã gộp, giữ hình của cả hai.`);
-        }
-      });
-    }, SAVE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
+    persistedRef.current = json;
+    if (waiting) clearTimeout(waiting.timer);
+    if (!dragRef.current) saveLocal(symbol, { ...loadLocal(symbol), primitives, dirty: true });
+    pendingSaveRef.current = { symbol, scope: userScope(), primitives, timer: setTimeout(() => flushRef.current(), SAVE_DEBOUNCE_MS) };
   }, [primitives]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Marker: sự kiện quyền, BOS/CHoCH, Sweep, VSA ----

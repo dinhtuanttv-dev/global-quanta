@@ -40,16 +40,16 @@ describe("TA-T8 — chữ trên chart", () => {
     expect(shapeHit("text", [P(3, 400)], text, { x: at.x + 20, y: at.y - NOTE_FONT_PX - 12 }, proj, 7)).toBeNull();
   });
 
-  it("sửa chữ: một bước hoàn tác; giao diện + Gateway giữ chữ (≤ 200 ký tự)", () => {
+  it("sửa chữ: một bước hoàn tác; giao diện + Gateway giữ chữ (≤ 1.000 ký tự)", () => {
     const m = new DrawingManager();
     const s = m.createShape("text", [P(3, 400)], "Cũ");
     m.updatePrimitive(s.id, { text: "Mới" });
     expect((m.getPrimitives()[0] as ShapeMarking).text).toBe("Mới");
     m.undo();
     expect((m.getPrimitives()[0] as ShapeMarking).text).toBe("Cũ");
-    const long: ShapeMarking = { ...s, text: "x".repeat(300) };
+    const long: ShapeMarking = { ...s, text: "x".repeat(1300) };
     expect(sanitizePrimitives([long])).toHaveLength(1);
     const gw = sanitizeChartPrimitives([long]);
-    expect(gw[0].text).toHaveLength(200);
+    expect(gw[0].text).toHaveLength(1000);
   });
 });

@@ -15,13 +15,13 @@ import { cloudLimitReason, CLOUD_MAX_BYTES, CLOUD_MAX_PRIMITIVES, syncDrawings }
 import { TouchGate } from "./touchGate";
 import { MarketApiError } from "../../../services/marketDataClient";
 // @ts-expect-error -- module JS của Gateway (không có khai báo kiểu)
-import { MAX_PRIMITIVES, sanitizeChartPrimitives } from "../../../../backend/src/market/watchlists/userChartState.js";
+import { sanitizeChartPrimitives } from "../../../../backend/src/market/watchlists/userChartState.js";
 
 const fetchJson = vi.hoisted(() => vi.fn());
 vi.mock("../../../services/marketDataClient", async (orig) => ({ ...(await orig<object>()), fetchMarketJson: fetchJson, isMarketGatewayEnabled: () => true }));
 vi.mock("../../../services/api", async (orig) => ({ ...(await orig<object>()), getAccessToken: async () => "phien-thu" }));
 const kho = new Map<string, string>();
-vi.mock("../userScope", () => ({ readScoped: (k: string) => kho.get(k) ?? null, writeScoped: (k: string, v: string) => { kho.set(k, v); } }));
+vi.mock("../userScope", () => ({ userScope: () => "guest", readScoped: (k: string) => kho.get(k) ?? null, writeScoped: (k: string, v: string) => { kho.set(k, v); } }));
 afterEach(() => { fetchJson.mockReset(); kho.clear(); });
 
 /** 60 nến ngày (bỏ cuối tuần), giá đóng cửa đi ngang quanh 100. */
@@ -74,7 +74,7 @@ describe("2 · hình không lên được tài khoản", () => {
     const list = sanitizePrimitives(Array.from({ length: 10 }, (_, i) => stroke(`s${i}`)));
     expect(cloudLimitReason(list)).toBeNull();
     expect(sanitizeChartPrimitives(list)).toHaveLength(10);
-    expect(() => sanitizeChartPrimitives(Array.from({ length: 10 }, (_, i) => stroke(`s${i}`)))).toThrow(/quá lớn/);
+    expect(cloudLimitReason(Array.from({ length: 10 }, (_, i) => stroke(`s${i}`)))).toMatch(/64 KB/); // chưa gọn: quá mức
   });
   it("máy chủ từ chối (400) -> trạng thái rejected + lý do, hình còn nguyên trên máy và vẫn chờ đồng bộ; mất mạng -> local", async () => {
     fetchJson.mockRejectedValueOnce(new MarketApiError("Dữ liệu hình vẽ quá lớn (tối đa 64KB/mã).", 400, {}));
@@ -94,7 +94,7 @@ describe("3 · hình thứ 101 trở đi", () => {
     expect(m.getPrimitives().map((p) => p.id)).toEqual(many.map((p) => p.id));
   });
   it("vượt mức của tài khoản: không gửi (máy chủ sẽ cắt mất 3 hình mới nhất), báo lý do, giữ trên máy", async () => {
-    expect(CLOUD_MAX_PRIMITIVES).toBe(MAX_PRIMITIVES);
+    expect(CLOUD_MAX_PRIMITIVES).toBe(100); // mức của máy chủ trước T-248
     expect(CLOUD_MAX_BYTES).toBe(64 * 1024);
     expect(await syncDrawings("HPG", many)).toMatchObject({ state: "rejected", reason: expect.stringContaining("103") });
     expect(fetchJson).not.toHaveBeenCalled();

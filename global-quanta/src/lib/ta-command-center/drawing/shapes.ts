@@ -137,10 +137,10 @@ export function compactStroke(pts: DomainPoint[]): DomainPoint[] {
   const out: DomainPoint[] = [];
   for (let i = 0; i < pts.length;) {
     let j = i, hi = i, lo = i;
-    while (j + 1 < pts.length && pts[j + 1].date === pts[i].date) { j++; if (pts[j].price > pts[hi].price) hi = j; if (pts[j].price < pts[lo].price) lo = j; }
+    while (j + 1 < pts.length && pts[j + 1].date === pts[i].date && pts[j + 1].f === pts[i].f) { j++; if (pts[j].price > pts[hi].price) hi = j; if (pts[j].price < pts[lo].price) lo = j; }
     for (const k of [...new Set([i, hi, lo, j])].sort((a, b) => a - b)) {
-      const p = { date: pts[k].date, price: compactPrice(pts[k].price) }, prev = out[out.length - 1];
-      if (!prev || prev.date !== p.date || prev.price !== p.price) out.push(p);
+      const p: DomainPoint = { date: pts[k].date, price: compactPrice(pts[k].price), ...(pts[k].f ? { f: pts[k].f } : {}) }, prev = out[out.length - 1];
+      if (!prev || prev.date !== p.date || prev.f !== p.f || prev.price !== p.price) out.push(p);
     }
     i = j + 1;
   }
@@ -149,7 +149,7 @@ export function compactStroke(pts: DomainPoint[]): DomainPoint[] {
 
 /** Điểm kéo tay / bấm nhiều: bỏ điểm trùng liên tiếp, lấy mẫu đều còn ≤ MAX_SHAPE_POINTS (giữ điểm đầu và cuối). */
 export function thinPoints(pts: DomainPoint[], max = MAX_SHAPE_POINTS): DomainPoint[] {
-  const dedup = pts.filter((p, i) => i === 0 || p.date !== pts[i - 1].date || p.price !== pts[i - 1].price);
+  const dedup = pts.filter((p, i) => i === 0 || p.date !== pts[i - 1].date || p.f !== pts[i - 1].f || p.price !== pts[i - 1].price);
   if (dedup.length <= max) return dedup;
   const out: DomainPoint[] = [];
   for (let i = 0; i < max; i++) out.push(dedup[Math.round((i * (dedup.length - 1)) / (max - 1))]);
