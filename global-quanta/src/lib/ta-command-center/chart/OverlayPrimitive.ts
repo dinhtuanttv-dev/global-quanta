@@ -114,6 +114,8 @@ export class Renderer implements IPrimitivePaneRenderer {
       if (it.strip) { ctx.fillRect(Math.min(x1, x2), H - it.strip, Math.max(2, Math.abs(x2 - x1)), it.strip); addLabel(it.label, Math.max(0, Math.min(x1, x2)) + 2, H - it.strip - 1); return; }
       ctx.fillRect(Math.min(x1, x2), 0, Math.max(2, Math.abs(x2 - x1)), H);
       if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.strokeRect(Math.min(x1, x2) + 0.5, 0.5, Math.abs(x2 - x1), H - 1); }
+      // Nhãn đặt theo đáy: dải bắt đầu ngoài khung thì chữ kẹp vào mép trái, miễn phần còn thấy đủ rộng.
+      if (it.labelBottom != null) { if (Math.max(x1, x2) >= 24) addLabel(it.label, Math.max(0, Math.min(x1, x2)) + 2, H - it.labelBottom); return; }
       addLabel(it.label, Math.min(x1, x2) + 2, 12);
     } else if (it.kind === "hline") {
       const x1 = o.x(it.t1);

@@ -251,3 +251,21 @@ describe("baseMapScene — thẻ và đường theo ảnh mẫu (T-238, đợt r
     expect(t).toContain("Đáy 179,53 = đáy bảo vệ, hỗ trợ MTF");
   });
 });
+
+describe("baseMapScene — thẻ bên phải và chữ giai đoạn (kiểm production 26/12/2026)", () => {
+  it("thẻ bên phải neo vào số nến NGUYÊN (chỉ số lẻ thì thư viện trả toạ độ 0, thẻ dồn về mép trái)", () => {
+    const tags = baseMapSceneItems(M, "D", docs, DEFAULT_BM_LAYERS, { tagSide: "right" }).flatMap((x) => (x.kind === "future" ? [x] : []));
+    expect(tags.length).toBeGreaterThan(0);
+    expect(tags.flatMap((x) => x.points.map((p) => p.k)).filter((k) => !Number.isInteger(k))).toEqual([]);
+  });
+  it.each([[false, false, "Pivot 282,50"], [true, false, "Pivot nền giá 282,50"], [false, true, "Pivot "]])("pivot trùng đỉnh 52 tuần, thẻ rút gọn vẫn ghi Pivot (bật kèm MTF %s, màn hẹp %s)", (withMtf, compact, want) => {
+    const d = { ...docs.D, current: { ...docs.D.bases[docs.D.bases.length - 1], pivot: docs.D.hl52!.hi } };
+    const got = texts(baseMapSceneItems(M, "D", { D: d, W: null }, only("pivot", "hl52"), { tagSide: "right", compact, beside: withMtf ? { marks: [] } : null }));
+    expect(got.some((t) => t.startsWith(want))).toBe(true);
+  });
+  it("chữ giai đoạn đặt theo đáy khung, không ở mép trên (nơi có dòng OHLC và bảng kết quả)", () => {
+    const bands = baseMapSceneItems(M, "D", docs, only("stage"), { beside: { marks: [] } }).flatMap((x) => (x.kind === "band" ? [x] : []));
+    expect(bands.some((b) => b.label)).toBe(true);
+    expect(bands.filter((b) => b.label && !(b.labelBottom! >= 20))).toEqual([]);
+  });
+});

@@ -27,6 +27,18 @@ describe("chỗ trống bên phải theo px", () => {
     m.setLabelRoom(160); m.setLabelRoom(0); m.setRightOffset(15);
     expect(applied).toEqual([15]);
   });
+  // Đo trên production 26/12 (điện thoại, FPT): mở đầu 264..751 (2 nến trống); bật lớp 433..920; tắt ra 277..764 thay vì về 264..751.
+  it.each([[2, "điện thoại"], [15, "máy tính"]])("tắt lớp: trả đúng lề phải trước khi bật (%i nến, %s)", (gap) => {
+    let view = { from: 749 + gap - 487, to: 749 + gap };
+    const before = { ...view };
+    const ts = { getVisibleLogicalRange: () => view, setVisibleLogicalRange: (r: { from: number; to: number }) => { view = r; } };
+    const apply = (o: { timeScale: { rightOffset: number } }) => { view = { from: 749 + o.timeScale.rightOffset - (view.to - view.from), to: 749 + o.timeScale.rightOffset }; };
+    const m = Object.assign(Object.create(TVChartManager.prototype) as object, { chart: { timeScale: () => ts, applyOptions: apply }, labelPx: 0, rightOffset: 15, roomReleased: false, gapBeforeRoom: null, currentBars: Array.from({ length: 750 }) }) as unknown as Pick<TVChartManager, "setLabelRoom" | "setRightOffset">;
+    m.setLabelRoom(96); m.setRightOffset(171);
+    expect(view.to).toBe(920);
+    m.setLabelRoom(0); m.setRightOffset(15);
+    expect(view).toEqual(before);
+  });
   it("không đòi chỗ: showLast và Vừa khung như cũ", () => {
     const m = fake({ width: 1200, labelPx: 0 });
     m.showLast(21); m.fit();
