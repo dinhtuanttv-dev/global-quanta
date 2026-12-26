@@ -100,6 +100,8 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     tv.setOverlayLines("bm", lines?.length ? lines : null);
     drawnOn.current = lines?.length ? tv : null;
   }, [tv, lines]);
+  // Nhãn trên chart né bảng kết quả và chip (đều nằm đè lên canvas).
+  const onCover = useCallback((rects: DOMRect[]) => tv?.setLabelBlocks(rects), [tv]);
 
   const drawn = useMemo(() => (on && isBeside ? { prices: baseMapLevelPrices(chartBars, timeframe, docs, layers, { compact, asOf: replayAsOf }), stage: layers.stage && !isIntradayTf(timeframe) && docs != null } : NOT_DRAWN),
     [on, isBeside, chartBars, timeframe, docs, layers, compact, replayAsOf]);
@@ -125,7 +127,7 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
       </Suspense>
     ) : null,
     card: on && layers.earnings && !isIndex ? (
-      <PanelBoundary label="bảng kết quả kinh doanh" resetKey={ticker}><Suspense fallback={null}><BaseMapEarnings earnings={earnings} doc={docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null} loading={kq.isLoading} error={kq.error} /></Suspense></PanelBoundary>
+      <PanelBoundary label="bảng kết quả kinh doanh" resetKey={ticker}><Suspense fallback={null}><BaseMapEarnings earnings={earnings} doc={docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null} loading={kq.isLoading} error={kq.error} onCover={onCover} /></Suspense></PanelBoundary>
     ) : null,
   };
 }

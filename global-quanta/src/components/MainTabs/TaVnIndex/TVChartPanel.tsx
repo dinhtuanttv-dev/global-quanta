@@ -1273,7 +1273,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const scene = useMemo(() => (structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
     ? { ...baseScene, items: [...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
       // PA3: lớp Price Action cần nhiều nhãn hơn mặc định (đỉnh/đáy + vùng + setup); chỉ nâng khi lớp đang có phần tử.
-      ...(paLayerItems.length || bm.on ? { labelBudget: Math.max(baseScene.labelBudget ?? LABEL_BUDGET, paLayerItems.length ? PA_LAYER_LABEL_BUDGET : 0, bm.on ? (structureOn ? BOTH_LABEL_BUDGET : BASE_MAP_LABEL_BUDGET) : 0) } : {}) }
+      ...(paLayerItems.length || bm.on ? { labelBudget: Math.max(baseScene.labelBudget ?? LABEL_BUDGET, paLayerItems.length ? PA_LAYER_LABEL_BUDGET : 0, bm.on ? (structureOn ? BOTH_LABEL_BUDGET : BASE_MAP_LABEL_BUDGET) : 0) } : {}),
+      ...(bm.on ? { keepClear: true } : {}) }
     : baseScene), [structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
   useEffect(() => { tvManagerRef.current?.setScene(scene); }, [scene]);
   // Thang mức giá trục phải + khoảng trống tương lai (nón dự báo / mũi tên kịch bản).

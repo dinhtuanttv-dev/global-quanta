@@ -8,6 +8,7 @@ export interface BaseMapEarningsProps {
   earnings: KqkdEarnings | null; doc: Pick<BaseMapDoc, "metrics"> | null;
   loading?: boolean; error?: string | null;
   /** Trạng thái mở ban đầu; bỏ trống = mở khi màn hình rộng hơn 760px. */ defaultOpen?: boolean;
+  /** Báo vùng bảng và chip đang che chart (toạ độ màn hình) để nhãn trên chart né; [] khi gỡ. */ onCover?: (rects: DOMRect[]) => void;
 }
 const wide = () => typeof matchMedia !== "function" || !matchMedia("(max-width: 760px)").matches;
 const tone = (s: string) => (s.startsWith("−") || s.startsWith("<") ? "down" : s.startsWith("+") || s.startsWith(">") ? "up" : undefined);
@@ -22,7 +23,7 @@ export function stackUnderLegend(legend: { offsetTop: number; offsetHeight: numb
   return under + 4 + chips.offsetHeight + 6;
 }
 
-export default function BaseMapEarnings({ earnings, doc, loading = false, error = null, defaultOpen }: BaseMapEarningsProps) {
+export default function BaseMapEarnings({ earnings, doc, loading = false, error = null, defaultOpen, onCover }: BaseMapEarningsProps) {
   const [open, setOpen] = useState(() => defaultOpen ?? wide()), id = useId();
   const v = useMemo(() => (earnings ? earningsView(earnings.rows, doc, earnings) : null), [earnings, doc]);
   // Chú giải giá (.ws-legend) và hàng chip (.ws-chips, ví dụ chip Cấu trúc MTF) cùng góc, cao thấp theo số lớp đang bật
@@ -32,10 +33,13 @@ export default function BaseMapEarnings({ earnings, doc, loading = false, error 
     const el = ref.current, legend = el?.parentElement?.querySelector<HTMLElement>(":scope > .ws-legend") ?? el?.parentElement?.querySelector<HTMLElement>(".ws-legend");
     if (!el || !legend || typeof ResizeObserver !== "function") return;
     const chips = el.parentElement?.querySelector<HTMLElement>(".ws-chips") ?? null;
-    const place = () => el.style.setProperty("--bm-earn-top", `${stackUnderLegend(legend, chips)}px`), ro = new ResizeObserver(place);
-    place(); ro.observe(legend); if (chips) ro.observe(chips);
-    return () => { ro.disconnect(); if (chips) chips.style.top = ""; };
-  }, []);
+    const place = () => {
+      el.style.setProperty("--bm-earn-top", `${stackUnderLegend(legend, chips)}px`);
+      onCover?.([el, ...(chips?.children ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0));
+    }, ro = new ResizeObserver(place);
+    place(); ro.observe(el); ro.observe(legend); if (chips) ro.observe(chips);
+    return () => { ro.disconnect(); onCover?.([]); if (chips) chips.style.top = ""; };
+  }, [onCover]);
   return (
     <section ref={ref} className="q-ui bm-earn" data-open={open} data-testid="bm-earnings" aria-label="Kết quả kinh doanh">
       <button type="button" className="bm-earn-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>

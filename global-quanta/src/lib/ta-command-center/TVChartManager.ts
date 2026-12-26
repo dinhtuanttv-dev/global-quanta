@@ -12,7 +12,7 @@ import {
 import type { OhlcvBar } from "./types";
 import { OverlayPrimitive } from "./chart/OverlayPrimitive";
 import { chartTime } from "./chart/time";
-import { GQ_COLORS, rgba, type Scene } from "./chart/scene";
+import { GQ_COLORS, rgba, type LabelBlock, type Scene } from "./chart/scene";
 import { PRICE_FMT, VOLUME_FMT, priceDigitsFor, viCrosshairTime, viPrice, viTickMark } from "./chart/viFormat";
 import { CANDLE_DOWN, CANDLE_UP, TV_STYLE, macdHistColor, volumeColor } from "./chart/indicatorStyle";
 import { heikinAshi } from "./chart/heikinAshi";
@@ -165,6 +165,7 @@ export class TVChartManager {
       container.dataset.overlayRange = r ? `${r.from.toFixed(2)},${r.to.toFixed(2)}` : "";
       container.dataset.overlayProbe = probe ? `${probe.date}|${probe.itemX?.toFixed(1) ?? ""}|${probe.candleX?.toFixed(1) ?? ""}` : "";
     };
+    this.overlay.blocks = (ctx, W) => [...this.htmlBlocks, ...(this.hiLo?.blocks(ctx, W) ?? [])];
     this.markers = createSeriesMarkers(this.candleSeries, []);
     container.dataset.panes = "1";
     this.overlay.onRendered = ((prev) => (labels, items, probe, hidden) => { prev?.(labels, items, probe, hidden); container.dataset.overlayHidden = String(hidden ?? 0); this.onLabels?.(hidden ?? 0); })(this.overlay.onRendered);
@@ -336,8 +337,18 @@ export class TVChartManager {
   // ---- T-149 (Chart Pro C5b, cờ taChartExtras): nhãn Cao / Thấp vùng đang nhìn + vị trí giá cuối cho đồng hồ đếm ngược ----
   private hiLo: HighLowPrimitive | null = null;
   setHighLowLabels(on: boolean): void {
-    if (on && !this.hiLo) { this.hiLo = new HighLowPrimitive(); this.candleSeries.attachPrimitive(this.hiLo); this.syncHiLo(); }
+    if (on && !this.hiLo) { this.hiLo = new HighLowPrimitive(); this.hiLo.plate = Boolean(this.overlay.scene.keepClear); this.candleSeries.attachPrimitive(this.hiLo); this.syncHiLo(); }
     else if (!on && this.hiLo) { this.candleSeries.detachPrimitive(this.hiLo); this.hiLo = null; }
+  }
+  // ---- T-238: chỗ nhãn lớp phủ phải né (scene bật keepClear) ----
+  private htmlBlocks: LabelBlock[] = [];
+  /** Bảng gỡ ra SAU khi chart đã huỷ (đổi mã): không xin vẽ lại trên chart cũ. */
+  private gone = false;
+  /** Khung HTML nằm trên chart (bảng kết quả, chip) theo toạ độ màn hình; [] = bỏ. Pane giá luôn ở góc trên trái của khung chứa. */
+  setLabelBlocks(rects: readonly { left: number; top: number; right: number; bottom: number }[]): void {
+    const o = this.container.getBoundingClientRect();
+    this.htmlBlocks = rects.map((r) => ({ x0: r.left - o.left, x1: r.right - o.left, y0: r.top - o.top, y1: r.bottom - o.top, solid: true }));
+    if (!this.gone) this.overlay.redraw();
   }
   private syncHiLo(): void {
     this.hiLo?.setBars(this.currentBars.map((b) => ({ time: toTime(b.date), high: b.high, low: b.low })), (v) => viPrice(v, this.priceDigits));
@@ -824,7 +835,10 @@ export class TVChartManager {
     })));
   }
 
-  setScene(scene: Scene): void { this.overlay.setScene(scene); }
+  setScene(scene: Scene): void {
+    if (this.hiLo) this.hiLo.plate = Boolean(scene.keepClear);
+    this.overlay.setScene(scene);
+  }
 
   private levelLines: IPriceLine[] = [];
   /** Thang mức giá ở trục phải (priceLine của thư viện — ghim theo giá, tự theo zoom/pan). [] = gỡ hết. */
@@ -973,5 +987,5 @@ export class TVChartManager {
     return () => this.chart.timeScale().unsubscribeVisibleTimeRangeChange(cb);
   }
 
-  destroy(): void { this.chart.unsubscribeCrosshairMove(this.handleCrosshair); this.crosshairCbs.clear(); this.chart.remove(); }
+  destroy(): void { this.gone = true; this.chart.unsubscribeCrosshairMove(this.handleCrosshair); this.crosshairCbs.clear(); this.chart.remove(); }
 }

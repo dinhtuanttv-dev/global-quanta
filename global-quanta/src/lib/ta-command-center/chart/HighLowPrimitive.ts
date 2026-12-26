@@ -2,6 +2,7 @@
 // "Thấp 1.582,26" ở nến thấp nhất, vạch dẫn ngắn). Tính lại mỗi khung hình theo nến đang thấy (kéo / zoom là đổi ngay), không đụng Scene.
 import type { IChartApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesApi, ISeriesPrimitive, SeriesAttachedParameter, SeriesType, Time } from "lightweight-charts-v5";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
+import type { LabelBlock } from "./scene";
 
 export interface HiLoBar { time: Time; high: number; low: number }
 export interface HiLoPick { hi: { i: number; x: number; price: number }; lo: { i: number; x: number; price: number } }
@@ -19,32 +20,26 @@ export function pickHiLo(bars: readonly HiLoBar[], xOf: (t: Time) => number | nu
   return hi && lo ? { hi, lo } : null;
 }
 
+const FONT = "500 11px 'IBM Plex Mono', monospace";
+/** Nét dẫn: y, x0 -> x1; chữ bắt đầu ở tx, rộng w. */
+interface HiLoMark { y: number; x0: number; x1: number; tx: number; w: number; text: string }
+
 class R implements IPrimitivePaneRenderer {
   constructor(private o: HighLowPrimitive) {}
   draw(target: CanvasRenderingTarget2D) {
     target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
-      const o = this.o;
-      if (!o.chart || !o.series || !o.bars.length) return;
-      const ts = o.chart.timeScale();
-      const r = ts.getVisibleLogicalRange();
-      const pick = pickHiLo(o.bars, (t) => ts.timeToCoordinate(t), mediaSize.width, r?.from ?? 0, r?.to ?? o.bars.length - 1);
-      if (!pick) return;
+      const o = this.o, marks = o.marks(ctx, mediaSize.width);
+      if (!marks.length) return;
       ctx.save();
-      ctx.font = "500 11px 'IBM Plex Mono', monospace";
+      ctx.font = FONT;
       ctx.lineWidth = 1;
-      for (const [k, p] of [["hi", pick.hi], ["lo", pick.lo]] as const) {
-        const y = o.series.priceToCoordinate(p.price);
-        if (y === null) continue;
-        const text = `${k === "hi" ? "Cao" : "Thấp"} ${o.fmt(p.price)}`;
-        const w = ctx.measureText(text).width;
-        // Nhãn sang phải nến; sát mép phải thì sang trái.
-        const right = p.x + 26 + w < mediaSize.width;
-        const x0 = right ? p.x + 4 : p.x - 4, x1 = right ? p.x + 20 : p.x - 20;
+      for (const m of marks) {
+        if (o.plate) { ctx.fillStyle = "rgba(10,14,23,0.72)"; ctx.fillRect(m.tx - 2, m.y - 7, m.w + 4, 14); }
         ctx.strokeStyle = "rgba(203,213,225,0.55)";
-        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(m.x0, m.y); ctx.lineTo(m.x1, m.y); ctx.stroke();
         ctx.fillStyle = "rgba(226,232,240,0.92)";
         ctx.textBaseline = "middle";
-        ctx.fillText(text, right ? x1 + 3 : x1 - 3 - w, y);
+        ctx.fillText(m.text, m.tx, m.y);
       }
       ctx.restore();
     });
@@ -62,10 +57,32 @@ export class HighLowPrimitive implements ISeriesPrimitive<Time> {
   series: ISeriesApi<SeriesType> | null = null;
   bars: HiLoBar[] = [];
   fmt: (v: number) => string = (v) => String(v);
+  /** T-238: nền mờ sau chữ, để vạch mốc cùng giá (Đỉnh / Đáy 52T) không gạch ngang con số. */
+  plate = false;
   private request: (() => void) | null = null;
   private views = [new V(this)];
   attached(p: SeriesAttachedParameter<Time>) { this.chart = p.chart as IChartApi; this.series = p.series as ISeriesApi<SeriesType>; this.request = p.requestUpdate; }
   detached() { this.chart = null; this.series = null; this.request = null; }
   paneViews() { return this.views; }
+  /** Vị trí hai nhãn ở khung hình hiện tại (dùng chung cho vẽ và cho lớp khác né). */
+  marks(ctx: CanvasRenderingContext2D, W: number): HiLoMark[] {
+    if (!this.chart || !this.series || !this.bars.length) return [];
+    const ts = this.chart.timeScale(), r = ts.getVisibleLogicalRange(), out: HiLoMark[] = [];
+    const pick = pickHiLo(this.bars, (t) => ts.timeToCoordinate(t), W, r?.from ?? 0, r?.to ?? this.bars.length - 1);
+    if (!pick) return out;
+    ctx.save();
+    ctx.font = FONT;
+    for (const [k, p] of [["hi", pick.hi], ["lo", pick.lo]] as const) {
+      const y = this.series.priceToCoordinate(p.price);
+      if (y === null) continue;
+      const text = `${k === "hi" ? "Cao" : "Thấp"} ${this.fmt(p.price)}`, w = ctx.measureText(text).width;
+      // Nhãn sang phải nến; sát mép phải thì sang trái.
+      const right = p.x + 26 + w < W, x1 = right ? p.x + 20 : p.x - 20;
+      out.push({ y, x0: right ? p.x + 4 : p.x - 4, x1, tx: right ? x1 + 3 : x1 - 3 - w, w, text });
+    }
+    ctx.restore();
+    return out;
+  }
+  blocks(ctx: CanvasRenderingContext2D, W: number): LabelBlock[] { return this.marks(ctx, W).map((m) => ({ x0: Math.min(m.x0, m.tx), x1: Math.max(m.x0, m.tx + m.w), y0: m.y - 7, y1: m.y + 7 })); }
   setBars(bars: HiLoBar[], fmt: (v: number) => string) { this.bars = bars; this.fmt = fmt; this.request?.(); }
 }

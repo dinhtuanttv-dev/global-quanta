@@ -60,6 +60,10 @@
 .bm-notes { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--q-text-2); }
 @media (max-width: 760px), (pointer: coarse) {
   .bm-chip, .bm-earn-toggle, .bm-reset, .bm-field input { min-height: 44px; }
+  /* Bảng đang gấp: nút chỉ cao 26px để che ít nến, vùng chạm vẫn đủ 44px nhờ lớp trong suốt nới lên và xuống. */
+  .bm-earn[data-open="false"] { overflow: visible; }
+  .bm-earn[data-open="false"] .bm-earn-toggle { position: relative; min-height: 26px; border-radius: 7px; }
+  .bm-earn[data-open="false"] .bm-earn-toggle::after { content: ""; position: absolute; inset: -9px 0; }
   .bm-link, .bm-switch .ws-btn, .bm-alerts .ws-btn { min-height: 44px; }
   .bm-field input { font-size: 16px; } /* iOS tự phóng to trang khi ô nhập < 16px */
 }
