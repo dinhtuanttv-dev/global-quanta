@@ -5,22 +5,24 @@
 // (giữ cả hai, bản trên máy thắng khi trùng id) rồi lưu lại — không mất hình vẽ của thiết bị nào.
 import { fetchMarketJson, isMarketGatewayEnabled, MarketApiError } from "../../services/marketDataClient";
 import { getAccessToken } from "../../services/api";
-import { sanitizePrimitives, type DrawnPrimitive } from "./DrawingManager";
+import { opaquePrimitives, sanitizePrimitives, type DrawnPrimitive, type OpaquePrimitive } from "./DrawingManager";
 import { readScoped, writeScoped } from "./userScope";
 
 const key = (symbol: string) => `gq.ta.drawings.v1:${symbol.toUpperCase()}`;
 
-export interface Saved { primitives: DrawnPrimitive[]; updatedAt: string | null; dirty: boolean }
-export interface CloudDoc { primitives: DrawnPrimitive[]; updatedAt: string | null }
+/** `opaque` (T-248): hình của bản giao diện mới hơn — không vẽ được ở bản này, giữ nguyên để lần lưu sau không xoá mất. */
+export interface Saved { primitives: DrawnPrimitive[]; updatedAt: string | null; dirty: boolean; opaque?: OpaquePrimitive[] }
+export interface CloudDoc { primitives: DrawnPrimitive[]; updatedAt: string | null; opaque?: OpaquePrimitive[] }
+const withOpaque = (raw: unknown): { opaque?: OpaquePrimitive[] } => { const opaque = opaquePrimitives(raw); return opaque.length ? { opaque } : {}; };
 
 export function loadLocal(symbol: string): Saved {
   try {
-    const raw = JSON.parse(readScoped(key(symbol)) ?? "null") as (Partial<Saved> & { primitives?: unknown }) | null;
+    const raw = JSON.parse(readScoped(key(symbol)) ?? "null") as (Omit<Partial<Saved>, "primitives" | "opaque"> & { primitives?: unknown; opaque?: unknown }) | null;
     if (!raw) return { primitives: [], updatedAt: null, dirty: false };
-    const primitives = sanitizePrimitives(raw.primitives);
+    const primitives = sanitizePrimitives(raw.primitives), more = withOpaque(raw.opaque);
     // Bản trước A2 không có `dirty` và `updatedAt` có thể là giờ máy khách -> coi là CHƯA đồng bộ (gộp an toàn với đám mây).
-    if (typeof raw.dirty !== "boolean") return { primitives, updatedAt: null, dirty: primitives.length > 0 };
-    return { primitives, updatedAt: raw.updatedAt ?? null, dirty: raw.dirty };
+    if (typeof raw.dirty !== "boolean") return { primitives, updatedAt: null, dirty: primitives.length > 0, ...more };
+    return { primitives, updatedAt: raw.updatedAt ?? null, dirty: raw.dirty, ...more };
   } catch {
     return { primitives: [], updatedAt: null, dirty: false };
   }
@@ -43,36 +45,46 @@ async function authed<T>(params: Record<string, string>, init?: RequestInit): Pr
 /** Bản đám mây (null: chưa đăng nhập / Gateway tắt / lỗi mạng). */
 export async function loadCloud(symbol: string): Promise<CloudDoc | null> {
   try {
-    const r = await authed<{ primitives: unknown; updatedAt: string | null }>({ symbol });
-    return r ? { primitives: sanitizePrimitives(r.primitives), updatedAt: r.updatedAt } : null;
+    const r = await authed<{ primitives: unknown; updatedAt: string | null; limits?: unknown }>({ symbol });
+    if (!r) return null;
+    setCloudLimits(r.limits);
+    return { primitives: sanitizePrimitives(r.primitives), updatedAt: r.updatedAt, ...withOpaque(r.primitives) };
   } catch {
     return null;
   }
 }
 
-/** Mức máy chủ nhận cho mỗi mã (backend userChartState.js: MAX_PRIMITIVES, MAX_BYTES — có test đối chiếu). */
+/** Mức của máy chủ TRƯỚC T-248 (không gửi `limits`): 100 hình, 64 KB mỗi mã. Dùng cho tới khi máy chủ báo mức của mình. */
 export const CLOUD_MAX_PRIMITIVES = 100;
 export const CLOUD_MAX_BYTES = 64 * 1024;
+const OLD_LIMITS = { primitives: CLOUD_MAX_PRIMITIVES, bytes: CLOUD_MAX_BYTES };
+let limits = OLD_LIMITS;
+/** Mức do máy chủ báo (GET / PUT chart-state): giao diện lên trước hay máy chủ lên trước đều đúng, không gửi quá mức máy chủ đang chạy. */
+export function setCloudLimits(raw: unknown): void {
+  const l = (raw ?? {}) as { primitives?: unknown; bytes?: unknown };
+  limits = typeof l.primitives === "number" && l.primitives > 0 && typeof l.bytes === "number" && l.bytes > 0 ? { primitives: l.primitives, bytes: l.bytes } : OLD_LIMITS;
+}
+export const cloudLimits = () => limits;
 export type SaveResult = { status: "saved"; updatedAt: string } | { status: "conflict"; current: CloudDoc } | { status: "offline" } | { status: "rejected"; reason: string };
 
-/** T-247: lý do danh sách hình không lưu theo tài khoản được; null = trong mức. Máy chủ tự cắt từ hình thứ 101 (mất hình MỚI nhất) nên phải chặn trước khi gửi. */
-export function cloudLimitReason(primitives: readonly DrawnPrimitive[]): string | null {
-  if (primitives.length > CLOUD_MAX_PRIMITIVES) return `có ${primitives.length} hình, mức lưu theo tài khoản là ${CLOUD_MAX_PRIMITIVES} hình mỗi mã`;
-  if (new TextEncoder().encode(JSON.stringify(primitives)).length > CLOUD_MAX_BYTES) return "nét cọ chiếm quá nhiều chỗ (mức lưu theo tài khoản là 64 KB mỗi mã)";
+/** T-247: lý do danh sách hình không lưu theo tài khoản được; null = trong mức. Máy chủ cũ tự cắt từ hình thứ 101 (mất hình MỚI nhất) nên phải chặn trước khi gửi. */
+export function cloudLimitReason(primitives: readonly (DrawnPrimitive | OpaquePrimitive)[]): string | null {
+  if (primitives.length > limits.primitives) return `có ${primitives.length} hình, mức lưu theo tài khoản là ${limits.primitives} hình mỗi mã`;
+  if (new TextEncoder().encode(JSON.stringify(primitives)).length > limits.bytes) return `nét cọ chiếm quá nhiều chỗ (mức lưu theo tài khoản là ${Math.round(limits.bytes / 1024)} KB mỗi mã)`;
   return null;
 }
 
 /** Lưu kèm phiên bản gốc (`base`); máy chủ đang giữ phiên bản khác -> conflict + bản hiện tại. */
-export async function saveCloud(symbol: string, primitives: DrawnPrimitive[], base: string | null): Promise<SaveResult> {
-  const limit = cloudLimitReason(primitives);
+export async function saveCloud(symbol: string, primitives: DrawnPrimitive[], base: string | null, opaque: OpaquePrimitive[] = []): Promise<SaveResult> {
+  const body = [...primitives, ...opaque], limit = cloudLimitReason(body);
   if (limit) return { status: "rejected", reason: limit };
   try {
-    const r = await authed<{ updatedAt: string }>({ symbol }, { method: "PUT", body: JSON.stringify({ primitives, baseUpdatedAt: base }) });
+    const r = await authed<{ updatedAt: string }>({ symbol }, { method: "PUT", body: JSON.stringify({ primitives: body, baseUpdatedAt: base }) });
     return r?.updatedAt ? { status: "saved", updatedAt: r.updatedAt } : { status: "offline" };
   } catch (e) {
     if (e instanceof MarketApiError && e.status === 409) {
       const cur = (e.body.current ?? {}) as { primitives?: unknown; updatedAt?: string | null };
-      return { status: "conflict", current: { primitives: sanitizePrimitives(cur.primitives), updatedAt: cur.updatedAt ?? null } };
+      return { status: "conflict", current: { primitives: sanitizePrimitives(cur.primitives), updatedAt: cur.updatedAt ?? null, ...withOpaque(cur.primitives) } };
     }
     // T-247: máy chủ TỪ CHỐI dữ liệu (400, 413, 422) khác với mất mạng: gửi lại cũng hỏng nên phải báo, trước đây bị coi là "offline".
     if (e instanceof MarketApiError && (e.status === 400 || e.status === 413 || e.status === 422)) return { status: "rejected", reason: e.message };
@@ -81,7 +93,7 @@ export async function saveCloud(symbol: string, primitives: DrawnPrimitive[], ba
 }
 
 /** Gộp theo id: giữ mọi hình của cả hai bên; trùng id -> bản trên máy (vừa sửa) thắng. Thứ tự theo thời điểm tạo. */
-export function mergePrimitives(local: DrawnPrimitive[], remote: DrawnPrimitive[]): DrawnPrimitive[] {
+export function mergePrimitives<T extends { id: string; createdAt: number }>(local: T[], remote: T[]): T[] {
   const byId = new Map(remote.map((p) => [p.id, p]));
   for (const p of local) byId.set(p.id, p);
   return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt);
@@ -90,8 +102,9 @@ export function mergePrimitives(local: DrawnPrimitive[], remote: DrawnPrimitive[
 /** Khi mở mã: máy không có thay đổi chưa đồng bộ -> dùng bản đám mây; có -> gộp (rồi đẩy lên). */
 export function resolveOnLoad(local: Saved, cloud: CloudDoc | null): Saved {
   if (!cloud) return local;
-  if (!local.dirty) return { primitives: cloud.primitives, updatedAt: cloud.updatedAt, dirty: false };
-  return { primitives: mergePrimitives(local.primitives, cloud.primitives), updatedAt: cloud.updatedAt, dirty: true };
+  if (!local.dirty) return { primitives: cloud.primitives, updatedAt: cloud.updatedAt, dirty: false, ...(cloud.opaque ? { opaque: cloud.opaque } : {}) };
+  const opaque = mergePrimitives(local.opaque ?? [], cloud.opaque ?? []);
+  return { primitives: mergePrimitives(local.primitives, cloud.primitives), updatedAt: cloud.updatedAt, dirty: true, ...(opaque.length ? { opaque } : {}) };
 }
 
 /** "rejected": hình còn nguyên trên máy này nhưng tài khoản không nhận (`reason`). */
@@ -102,16 +115,18 @@ export type SyncOutcome = { state: "cloud" | "local" | "rejected"; primitives: D
  * Trả danh sách cuối (đã gộp nếu có) để giao diện cập nhật.
  */
 export async function syncDrawings(symbol: string, primitives: DrawnPrimitive[]): Promise<SyncOutcome> {
-  const base = loadLocal(symbol).updatedAt;
-  saveLocal(symbol, { primitives, updatedAt: base, dirty: true });
-  let list = primitives, rev = base, merged = false;
+  const saved = loadLocal(symbol), base = saved.updatedAt;
+  let list = primitives, rev = base, merged = false, opaque = saved.opaque ?? [];
+  const keep = (updatedAt: string | null, dirty: boolean) => saveLocal(symbol, { primitives: list, updatedAt, dirty, ...(opaque.length ? { opaque } : {}) });
+  keep(base, true);
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await saveCloud(symbol, list, rev);
-    if (r.status === "saved") { saveLocal(symbol, { primitives: list, updatedAt: r.updatedAt, dirty: false }); return { state: "cloud", primitives: list, merged }; }
+    const r = await saveCloud(symbol, list, rev, opaque);
+    if (r.status === "saved") { keep(r.updatedAt, false); return { state: "cloud", primitives: list, merged }; }
     if (r.status === "offline") return { state: "local", primitives: list, merged };
     if (r.status === "rejected") return { state: "rejected", primitives: list, merged, reason: r.reason };
     list = mergePrimitives(list, r.current.primitives); rev = r.current.updatedAt; merged = true;
-    saveLocal(symbol, { primitives: list, updatedAt: rev, dirty: true });
+    opaque = mergePrimitives(opaque, r.current.opaque ?? []);
+    keep(rev, true);
   }
   return { state: "local", primitives: list, merged };
 }

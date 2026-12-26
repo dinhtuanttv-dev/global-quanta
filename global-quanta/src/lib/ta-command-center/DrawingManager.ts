@@ -1,12 +1,14 @@
 import { EventEmitter } from "./EventEmitter";
 import { MAX_SHAPE_POINTS, SHAPE_SPEC, compactStroke, completeShapePoints, thinPoints, type ShapeKind } from "./drawing/shapes";
 import { lastAtOrBefore } from "./chart/futureDates";
+import { extraMeta, type ExtraMeta } from "./drawing/props";
 
-export interface DomainPoint { date: string; price: number; }
+/** `f` (T-248): phần lẻ của nến, 0 < f < 1 — nét cọ mượt; thiếu = tâm nến. */
+export interface DomainPoint { date: string; price: number; f?: number }
 export type DrawingToolType = "rectangle" | "trendline" | "fibonacci" | "elliott" | "fibTimeZone";
 
-/** Super Chart SC3: thuộc tính quản lý đối tượng (danh sách đối tượng) — tuỳ chọn, lưu cùng hình vẽ. */
-export interface PrimitiveMeta { name?: string; hidden?: boolean; locked?: boolean }
+/** Super Chart SC3: thuộc tính quản lý đối tượng (danh sách đối tượng) — tuỳ chọn, lưu cùng hình vẽ. T-248: + kiểu dáng, tham số, thứ tự, khung hiện. */
+export interface PrimitiveMeta extends ExtraMeta { name?: string; hidden?: boolean; locked?: boolean }
 export interface RectangleZone extends PrimitiveMeta { id: string; toolType: "rectangle"; p1: DomainPoint; p2: DomainPoint; createdAt: number; }
 export interface Trendline extends PrimitiveMeta { id: string; toolType: "trendline"; p1: DomainPoint; p2: DomainPoint; createdAt: number; }
 export interface FibonacciRetracement extends PrimitiveMeta {
@@ -80,7 +82,7 @@ interface DrawingEvents extends Record<string, unknown> {
 
 /** Số bước hoàn tác tối đa (anh duyệt, lựa chọn 7). */
 export const HISTORY_LIMIT = 50;
-export type PrimitivePatch = Partial<Pick<RectangleZone, "p1" | "p2" | "name" | "hidden" | "locked">> & { anchor?: DomainPoint; points?: DomainPoint[]; text?: string };
+export type PrimitivePatch = Partial<Pick<RectangleZone, "p1" | "p2" | "name" | "hidden" | "locked" | "style" | "params" | "z" | "tf">> & { anchor?: DomainPoint; points?: DomainPoint[]; text?: string };
 
 const TOOL_TYPES = new Set(["rectangle", "trendline", "fibonacci", "elliott", "fibTimeZone", "shape"]);
 const isPoint = (p: unknown): p is DomainPoint =>
@@ -92,20 +94,32 @@ export const MAX_LOCAL_PRIMITIVES = 1000;
 export function sanitizePrimitives(raw: unknown): DrawnPrimitive[] {
   if (!Array.isArray(raw)) return [];
   const clean = (p: DrawnPrimitive): DrawnPrimitive => {
-    const { name, hidden, locked, ...rest } = p as DrawnPrimitive & PrimitiveMeta;
+    const { name, hidden, locked, style, params, z, tf, ...rest } = p as DrawnPrimitive & PrimitiveMeta;
     if (rest.toolType === "shape" && SHAPE_SPEC[rest.kind].mode === "drag") rest.points = compactStroke(rest.points); // T-247: gọn cả nét cọ đã lưu trước đây
-    return { ...rest, ...(typeof name === "string" && name.trim() ? { name: name.trim().slice(0, 40) } : {}), ...(hidden === true ? { hidden } : {}), ...(locked === true ? { locked } : {}) } as DrawnPrimitive;
+    return { ...rest, ...(typeof name === "string" && name.trim() ? { name: name.trim().slice(0, 40) } : {}), ...(hidden === true ? { hidden } : {}), ...(locked === true ? { locked } : {}), ...extraMeta({ style, params, z, tf }) } as DrawnPrimitive;
   };
   return raw.filter((p): p is DrawnPrimitive => {
     if (!p || typeof p !== "object" || !TOOL_TYPES.has((p as DrawnPrimitive).toolType) || typeof (p as DrawnPrimitive).id !== "string") return false;
     const x = p as DrawnPrimitive;
     if (x.toolType === "elliott") return Array.isArray(x.points) && x.points.length === 6 && x.points.every(isPoint);
     if (x.toolType === "fibTimeZone") return isPoint(x.anchor);
-    if (x.toolType === "shape") return x.kind in SHAPE_SPEC && Array.isArray(x.points) && x.points.length >= 1 && x.points.length <= 400 && x.points.every(isPoint)
+    if (x.toolType === "shape") return Object.prototype.hasOwnProperty.call(SHAPE_SPEC, x.kind) && Array.isArray(x.points) && x.points.length >= 1 && x.points.length <= 400 && x.points.every(isPoint)
       && (x.text === undefined || typeof x.text === "string");
     if (x.toolType === "fibonacci" && !Array.isArray(x.levels)) return false;
     return isPoint(x.p1) && isPoint(x.p2);
   }).slice(-MAX_LOCAL_PRIMITIVES).map(clean);
+}
+
+/**
+ * T-248: hình của bản giao diện MỚI HƠN (kiểu chưa biết ở bản này). Không vẽ được nhưng phải GIỮ khi lưu: tab cũ còn mở mà bỏ chúng đi
+ * thì lần lưu kế tiếp xoá mất hình vừa vẽ bằng bản mới. Chỉ nhận kiểu có tên đúng dạng, đủ id và điểm hợp lệ (như máy chủ).
+ */
+export interface OpaquePrimitive { id: string; toolType: "shape"; kind: string; points: DomainPoint[]; createdAt: number }
+export function opaquePrimitives(raw: unknown): OpaquePrimitive[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((p): p is OpaquePrimitive => !!p && typeof p === "object" && p.toolType === "shape" && typeof p.id === "string" && !!p.id
+    && typeof p.kind === "string" && /^[a-z][A-Za-z0-9]{1,31}$/.test(p.kind) && !Object.prototype.hasOwnProperty.call(SHAPE_SPEC, p.kind)
+    && Array.isArray(p.points) && p.points.length >= 1 && p.points.length <= MAX_SHAPE_POINTS && p.points.every(isPoint)).slice(-MAX_LOCAL_PRIMITIVES);
 }
 
 const DAY_MS = 86_400_000;
@@ -117,13 +131,13 @@ const addDays = (d: string, k: number) => `${new Date((dayNo(d) + k) * DAY_MS).t
  * phần lệch trong nến; trước đây điểm đó đứng yên nên hình bị méo.
  */
 export function shiftPoint(p: DomainPoint, dBars: number, dPrice: number, dates: string[]): DomainPoint {
-  const price = p.price + dPrice;
-  if (!dBars || !dates.length) return { date: p.date, price };
+  const price = p.price + dPrice, frac = p.f ? { f: p.f } : {};
+  if (!dBars || !dates.length) return { date: p.date, price, ...frac };
   const i = lastAtOrBefore(dates, p.date), last = dates.length - 1;
   // Trước nến đầu: không có nến để đếm -> dời theo khoảng ngày tương ứng ở đầu chuỗi.
-  if (i < 0) { const k = Math.min(last, Math.abs(dBars)); return { date: addDays(p.date, Math.sign(dBars) * (dayNo(dates[k]) - dayNo(dates[0]))), price }; }
+  if (i < 0) { const k = Math.min(last, Math.abs(dBars)); return { date: addDays(p.date, Math.sign(dBars) * (dayNo(dates[k]) - dayNo(dates[0]))), price, ...frac }; }
   const j = Math.max(0, Math.min(last, i + dBars));
-  return { date: dates[i] === p.date || dates[j].length > 10 ? dates[j] : `${addDays(dates[j], dayNo(p.date) - dayNo(dates[i]))}${p.date.slice(10)}`, price };
+  return { date: dates[i] === p.date || dates[j].length > 10 ? dates[j] : `${addDays(dates[j], dayNo(p.date) - dayNo(dates[i]))}${p.date.slice(10)}`, price, ...frac };
 }
 
 const pointsOf = (p: DrawnPrimitive): DomainPoint[] => (p.toolType === "fibTimeZone" ? [p.anchor] : p.toolType === "elliott" || p.toolType === "shape" ? p.points : [p.p1, p.p2]);
