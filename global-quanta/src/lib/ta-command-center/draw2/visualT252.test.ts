@@ -1,4 +1,4 @@
-// T-251 — rà soát phần nhìn: chữ đè nhau, nét cọ ở khung khác, bút dạ, vạch chu kỳ, thang giá lật ngược, Bút nắn nét nhận sai.
+// T-252 — rà soát phần nhìn: chữ đè nhau, nét cọ ở khung khác, bút dạ, vạch chu kỳ, thang giá lật ngược, Bút nắn nét nhận sai.
 import { describe, expect, it, vi } from "vitest";
 import type { DrawnPrimitive, ShapeMarking } from "../DrawingManager";
 import { OverlayPrimitive, Renderer, toTime } from "../chart/OverlayPrimitive";

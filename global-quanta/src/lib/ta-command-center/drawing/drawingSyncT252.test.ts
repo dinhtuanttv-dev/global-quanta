@@ -1,5 +1,5 @@
 // @vitest-environment node
-// T-251 — rà soát trước khi lên bản thật: lưu hình với máy chủ THẬT (module Gateway, kho giả), nhiều tab / thiết bị / phiên bản giao diện cùng ghi.
+// T-252 — rà soát trước khi lên bản thật: lưu hình với máy chủ THẬT (module Gateway, kho giả), nhiều tab / thiết bị / phiên bản giao diện cùng ghi.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DrawnPrimitive } from "../DrawingManager";
 import { MarketApiError } from "../../../services/marketDataClient";

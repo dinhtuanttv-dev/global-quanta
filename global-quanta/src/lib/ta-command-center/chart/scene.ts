@@ -23,7 +23,7 @@ export interface LabelTag { fill: string; tip: "left" | "up" }
 export interface SceneLabel { text: string; color: string; priority: number; tag?: LabelTag; /** Chữ thay thế khi chữ đầy đủ tràn mép trái khung (nhãn canh phải). */ short?: string }
 
 /** `lit` (T-249): vẽ nét trắng sáng ở tâm — viền tối, quầng mờ, thân, lõi trắng (xem draw2/lit.ts); nền sáng nhất ở giữa. Không có -> một nét như cũ. */
-/** `core` (T-251): nét mờ (vạch lặp nhiều lần) vẫn có lõi trắng mảnh. `marker`: bút dạ — dải trắng trong, không viền tối. */
+/** `core` (T-252): nét mờ (vạch lặp nhiều lần) vẫn có lõi trắng mảnh. `marker`: bút dạ — dải trắng trong, không viền tối. */
 export type SceneItem = SceneShape & { lit?: boolean; core?: boolean; marker?: boolean };
 export type SceneShape =
   | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; width?: number; dash?: number[]; label?: SceneLabel }

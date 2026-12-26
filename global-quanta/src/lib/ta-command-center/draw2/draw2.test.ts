@@ -133,7 +133,7 @@ describe("chọn, kéo điểm, dời hình", () => {
     make("hline", [100, 200]);
     expect(eng.nudge("ArrowUp")).toBe(true);
     expect(anchors(only())).toEqual([[10, 100.5]]);
-    expect(eng.nudge("ArrowRight", true)).toBe(false); // T-251: dời ngang một đường ngang không thấy gì -> để phím cho chart
+    expect(eng.nudge("ArrowRight", true)).toBe(false); // T-252: dời ngang một đường ngang không thấy gì -> để phím cho chart
     dm.clearAll(); make("ray", [100, 200], [300, 200]);
     eng.nudge("ArrowRight", true);
     expect(anchors(only())[0]).toEqual([20, 100]);
@@ -229,7 +229,7 @@ describe("đường xu hướng tự kiểm", () => {
     const lows: number[] = Array.from({ length: 30 }, (_, i) => ([5, 12, 20].includes(i) ? 100 : 106)), closes = lows.map((l, i) => (i === 26 ? 90 : l + 4));
     lows[26] = 88;
     const c = lineCheck({ date: day(0), price: 100 }, { date: day(29), price: 100 }, flat(lows, closes), "segment")!;
-    expect([c.role, c.touches, c.breaks]).toEqual(["support", 3, 2]); // T-251: đếm cả lần đóng cửa vượt trở lại
+    expect([c.role, c.touches, c.breaks]).toEqual(["support", 3, 2]); // T-252: đếm cả lần đóng cửa vượt trở lại
     expect(lineCheckText(c)).toBe("Đỡ: chạm 3 lần, đóng cửa vượt 2 lần · giá cách +10,0%");
   });
   it("đường quá ngắn thì không nói gì", () => { expect(lineCheck({ date: day(3), price: 1 }, { date: day(5), price: 2 }, bars, "segment")).toBeNull(); });

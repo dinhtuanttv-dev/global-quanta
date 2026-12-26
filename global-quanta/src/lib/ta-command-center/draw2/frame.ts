@@ -1,4 +1,4 @@
-// T-251 — NÉT KÉO TAY Ở KHUNG KHÁC (hàm thuần). Nét cọ lưu mỗi điểm = nến + phần lẻ của nến ấy ở khung lúc vẽ (`params.step`). Xem ở khung khác thì
+// T-252 — NÉT KÉO TAY Ở KHUNG KHÁC (hàm thuần). Nét cọ lưu mỗi điểm = nến + phần lẻ của nến ấy ở khung lúc vẽ (`params.step`). Xem ở khung khác thì
 // phần lẻ đó không còn nghĩa: nét khung Ngày mở ở khung Tuần bị co cụm và rối. Ở đây quy từng điểm về thời điểm thật rồi đặt lại vào nến đang xem.
 import type { DomainPoint, DrawnPrimitive } from "../DrawingManager";
 import { barPosition, dateAtPosition } from "../chart/futureDates";

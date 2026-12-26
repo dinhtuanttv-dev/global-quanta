@@ -1,4 +1,4 @@
-// T-249, T-251 — ĐƯỜNG XU HƯỚNG TỰ KIỂM (hàm thuần): đếm số lần giá chạm và số lần đóng cửa vượt qua đường, tính từ chính nến trên chart.
+// T-249, T-252 — ĐƯỜNG XU HƯỚNG TỰ KIỂM (hàm thuần): đếm số lần giá chạm và số lần đóng cửa vượt qua đường, tính từ chính nến trên chart.
 // MÔ TẢ quá khứ của đường vừa vẽ, không phải tín hiệu. "Chạm" = nến đi vào trong 0,3 ATR14 của đường (hoặc xuyên qua) rồi đóng cửa vẫn ở phía cũ;
 // các nến chạm cách nhau không quá 2 nến là một lần. "Vượt" = đóng cửa sang phía bên kia quá 0,3 ATR14, tính cả hai chiều; phía ban đầu không tính là vượt.
 import type { DomainPoint } from "../DrawingManager";

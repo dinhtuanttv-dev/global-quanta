@@ -1,4 +1,4 @@
-// T-251 — rà soát bộ thao tác vẽ mới: các đường từng làm hỏng hình, mất lịch sử hoặc kẹt công cụ. Toạ độ giả: 10px mỗi nến, 2px mỗi đơn vị giá.
+// T-252 — rà soát bộ thao tác vẽ mới: các đường từng làm hỏng hình, mất lịch sử hoặc kẹt công cụ. Toạ độ giả: 10px mỗi nến, 2px mỗi đơn vị giá.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DrawingManager, type DrawnPrimitive } from "../DrawingManager";
 import { TVChartManager } from "../TVChartManager";

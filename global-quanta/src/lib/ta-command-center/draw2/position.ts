@@ -1,4 +1,4 @@
-// T-250, T-251 — VỊ THẾ KIỂU VIỆT NAM (hàm thuần): R:R sau phí và thuế, ngày bán được (T+2) và kết quả đọc từ chính NẾN NGÀY của mã.
+// T-250, T-252 — VỊ THẾ KIỂU VIỆT NAM (hàm thuần): R:R sau phí và thuế, ngày bán được (T+2) và kết quả đọc từ chính NẾN NGÀY của mã.
 // MÔ TẢ quá khứ của hình vừa đặt, không phải khuyến nghị. Quy ước:
 // - Khớp giá vào ở nến ngày đầu tiên (từ ngày đặt tới hết hộp) có giá vào nằm trong thấp – cao; chưa có nến nào như vậy thì chưa có kết quả.
 // - Mua cổ phiếu: bán được từ CHIỀU T+2 tính từ nến khớp. Trước T+2 không có lệnh bán nào; giá qua mức dừng lúc đó báo riêng.

@@ -1283,7 +1283,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const paLayer = usePriceAction({ ticker, rawBars: paLayerTf === "W" ? weeklyBars : bars, priceBasis: dataContext?.priceBasis ?? null, timeframe: paLayerTf ?? "D", enabled: paLayerTf != null });
   // T-249: bộ thao tác vẽ mới — hình của người dùng sang lớp riêng trên cùng, lớp phủ chung không vẽ chúng nữa.
   // T-250: luật của mã đang xem cho công cụ vị thế — cổ phiếu: T+2, phí, bước giá theo sàn (giá đồng); chỉ số / phái sinh: không.
-  // T-251: nhận chỉ số theo cả cơ sở giá và danh sách mã chỉ số (VN100, HNX30… trước đây bị coi là cổ phiếu); kết quả luôn xét trên nến ngày.
+  // T-252: nhận chỉ số theo cả cơ sở giá và danh sách mã chỉ số (VN100, HNX30… trước đây bị coi là cổ phiếu); kết quả luôn xét trên nến ngày.
   const basis = dataContext?.priceBasis ?? null, venue = normalizeVenue(paLayer.venue ?? liveQuote?.exchange), isIndexNow = basis === "INDEX_POINTS" || isIndexTicker(ticker) || TA_INDICES.some((x) => x.symbol === ticker);
   const market = useMemo((): MarketRule => ({
     index: isIndexNow, daily: timeframe === "D", tick: isIndexNow || !venue || !basis || basis === "LEGACY" ? null : (p: number) => venueTickSize(venue, p),

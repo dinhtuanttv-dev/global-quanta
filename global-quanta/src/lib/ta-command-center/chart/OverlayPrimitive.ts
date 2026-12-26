@@ -477,7 +477,7 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   paneViews() { return this.views; }
 
   setDates(dates: string[]) { this.dates = dates; this.index = new Map(dates.map((d, i) => [d, i])); this.future = futureDates(dates); }
-  /** Ngày -> vị trí nến (T-251: trước đây dò cả danh sách cho từng điểm của từng lượt vẽ, vài nét cọ là giật). */
+  /** Ngày -> vị trí nến (T-252: trước đây dò cả danh sách cho từng điểm của từng lượt vẽ, vài nét cọ là giật). */
   private index = new Map<string, number>();
   /** Toạ độ x nhớ trong MỘT khung hình: một nét vẽ nhiều lượt nhưng chỉ chiếu một lần. */
   private memo: Map<string, number | null> | null = null;
