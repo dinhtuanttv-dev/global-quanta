@@ -6,8 +6,8 @@ import type { DomainPoint, DrawnPrimitive, PrimitivePatch } from "../DrawingMana
 import { shiftPrimitive } from "../DrawingManager";
 import { distToSegment, hitTest } from "../chart/drawingHit";
 import { SHAPE_SPEC, completeShapePoints, type ShapeKind } from "../drawing/shapes";
-import { handlesOf } from "./handles";
-import { pickPoint, snapAngle, snapSquare, type Mapper, type Px, type SnapBar, type SnapMode } from "./snap";
+import { channelOffset, handlesOf } from "./handles";
+import { barOn, pickPoint, snapAngle, snapSquare, type Mapper, type Px, type SnapBar, type SnapMode } from "./snap";
 
 export const V2_TOOLS = ["trendline", "ray", "extended", "hline", "hray", "vline", "channel", "rectangle", "fibonacci", "measure", "long", "short"] as const;
 export type V2Tool = (typeof V2_TOOLS)[number];
@@ -26,7 +26,10 @@ export const clicksOf = (t: DrawTool): number => (isStroke(t) ? 1 : t in LEGACY_
 
 export interface PointerIn { id: number; type: string; x: number; y: number; shift?: boolean; ctrl?: boolean; button?: number; /** Ngón đầu tiên trên màn hình. */ primary?: boolean }
 export interface Host extends Mapper {
+  /** Nến đang hiện (để bám giá). */
   bars: () => readonly SnapBar[];
+  /** Chỉ bám giá đóng cửa (chart đường / vùng). */
+  closeOnly?: () => boolean;
   /** Ngày của nến thật + nến tương lai (dời hình qua nến cuối). */
   dates: () => string[];
   size: () => { width: number; height: number };
@@ -122,7 +125,7 @@ export class DrawEngine {
   private at(e: PointerIn, p: Px, anchor: DomainPoint | null, kind: string): { point: DomainPoint; snapped: boolean } | null {
     const mode = this.host.snapMode(), eff: SnapMode = e.ctrl ? (mode === "off" ? "strong" : "off") : mode;
     const bars = this.host.bars();
-    const r = pickPoint(this.host, p, (d) => { let lo = 0, hi = bars.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].date === d) return bars[m]; if (bars[m].date < d) lo = m + 1; else hi = m - 1; } return undefined; }, eff, SNAP_TOL[this.t(e)]);
+    const r = pickPoint(this.host, p, (d) => barOn(bars, d), eff, SNAP_TOL[this.t(e)], this.host.closeOnly?.());
     if (!r || !e.shift || !anchor) return r;
     if (LINE.has(kind)) return { point: snapAngle(this.host, anchor, r.point), snapped: false };
     if (BOX.has(kind)) return { point: snapSquare(this.host, anchor, r.point), snapped: false };
@@ -139,6 +142,8 @@ export class DrawEngine {
     this.aimed = false;
     if (this.points.length >= clicksOf(this.tool!)) {
       const tool = this.tool as V2Tool, pts = this.points;
+      // Kênh: điểm 3 lưu tại ngày của điểm 1 -> bề rộng không đổi khi xem ở khung khác hay thêm nến mới.
+      if (tool === "channel") pts[2] = { date: pts[0].date, price: pts[0].price + channelOffset(pts, this.host.bars()) };
       this.points = []; this.hover = null; this.tool = null; this.aim = null;
       if (this.host.commit(tool, tool in LEGACY_NAME ? pts : completeShapePoints(tool as ShapeKind, pts)) === false) { this.tool = tool; this.points = pts.slice(0, -1); }
     }

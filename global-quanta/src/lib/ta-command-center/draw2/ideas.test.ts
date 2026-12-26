@@ -61,7 +61,7 @@ describe("Vị thế kiểu Việt Nam", () => {
   });
   it("cùng một nến chạm cả hai: tính dừng; mở cửa dưới mức dừng: lỗ theo giá mở cửa; ngoài khung thời gian đã kẻ: không kết luận", () => {
     expect(positionInfo("long", P(110, 95), make((i) => (i === 9 ? { high: 111, low: 94 } : {})), stock)!.result).toMatchObject({ hit: "stop", r: -1 });
-    expect(positionInfo("long", P(110, 95), make((i) => (i === 9 ? { open: 90, low: 88 } : {})), stock)!.result).toMatchObject({ hit: "stop", r: -2 });
+    expect(positionInfo("long", P(110, 95), make((i) => (i === 9 ? { open: 90, low: 88, close: 92 } : {})), stock)!.result).toMatchObject({ hit: "stop", r: -2 });
     expect(positionInfo("long", P(110, 95, 5, 8), make((i) => (i === 9 ? { high: 111 } : {})), stock)!.result).toBeNull();
     expect(positionInfo("short", P(90, 105), make((i) => (i === 6 ? { low: 89 } : {})), idx)!.result).toMatchObject({ hit: "target", r: 2 });
   });
@@ -73,7 +73,7 @@ describe("Vị thế kiểu Việt Nam", () => {
   it("chữ trên chart: R:R sau phí, ngày bán được, kết quả", () => {
     const data = make((i) => (i === 12 ? { high: 112 } : {}));
     const texts = (market?: MarketRule) => buildDrawScene({ bars: data, digits: 2, selectedId: "v", market, primitives: [{ id: "v", createdAt: 0, toolType: "shape", kind: "long", points: P(110, 95) }] }).items.flatMap((x) => (x.kind === "tag" ? [x.text] : []));
-    expect(texts(stock)).toEqual(expect.arrayContaining(["Mua 100,00 · R:R 2, sau phí 1,8", `Bán được từ chiều ${days[7].slice(8)}/${days[7].slice(5, 7)} · chạm mục tiêu ${days[12].slice(8)}/${days[12].slice(5, 7)}: +2R`]));
+    expect(texts(stock)).toEqual(expect.arrayContaining(["Mua 100,00 · R:R 2, sau phí 1,8", `Bán được từ chiều ${days[7].slice(8)}/${days[7].slice(5, 7)} · chạm mục tiêu ${days[12].slice(8)}/${days[12].slice(5, 7)}: +2R trước phí`]));
     expect(texts()).toContain("Mua 100,00 · R:R 2");
   });
 });

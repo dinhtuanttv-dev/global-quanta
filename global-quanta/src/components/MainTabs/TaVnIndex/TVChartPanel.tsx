@@ -115,13 +115,14 @@ import PriceActionPanel, { type PaAlerts } from "./PriceActionPanel";
 import { paAlertDraft } from "../../../lib/price-action/alerts.ts";
 import { usePriceAction } from "../../../hooks/usePriceAction";
 import { buildPaView } from "../../../lib/price-action/view.ts";
-import { normalizeVenue, venueLimitPct, venueTickSize } from "../../../lib/price-action/market.ts";
+import { isIndexTicker, normalizeVenue, venueLimitPct, venueTickSize } from "../../../lib/price-action/market.ts";
 import { PA_LAYER_LABEL_BUDGET, priceActionSceneItems } from "../../../lib/ta-command-center/chart/priceActionScene";
 import { useStructure3, type Structure3Doc } from "../../../hooks/useStructure3";
 import Mtf3Panel, { ReplayBar, type ReplayControl } from "./mtf3/Mtf3Panel";
 import { STAGE_STYLE } from "./mtf3/StructureFrames";
 import { useBmPrefs, useBaseMapLayer } from "./baseMap/useBaseMapLayer";
 import { useDrawV2 } from "./useDrawV2";
+import type { MarketRule } from "../../../lib/ta-command-center/draw2/position";
 import { isDrawTool, isStroke, type DrawEngine, type DrawTool } from "../../../lib/ta-command-center/draw2/engine";
 import { SNAP_LABEL } from "../../../lib/ta-command-center/draw2/snap";
 import { BASE_MAP_LABEL_BUDGET } from "../../../lib/ta-command-center/chart/baseMapScene";
@@ -1282,11 +1283,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const paLayer = usePriceAction({ ticker, rawBars: paLayerTf === "W" ? weeklyBars : bars, priceBasis: dataContext?.priceBasis ?? null, timeframe: paLayerTf ?? "D", enabled: paLayerTf != null });
   // T-249: bộ thao tác vẽ mới — hình của người dùng sang lớp riêng trên cùng, lớp phủ chung không vẽ chúng nữa.
   // T-250: luật của mã đang xem cho công cụ vị thế — cổ phiếu: T+2, phí, bước giá theo sàn (giá đồng); chỉ số / phái sinh: không.
-  const venue = normalizeVenue(paLayer.venue ?? liveQuote?.exchange), isIndexNow = TA_INDICES.some((x) => x.symbol === ticker);
-  const market = useMemo(() => ({ index: isIndexNow, daily: timeframe === "D", tick: isIndexNow || !venue || priceDigits !== 0 ? null : (p: number) => venueTickSize(venue, p) }), [isIndexNow, venue, timeframe, priceDigits]);
+  // T-251: nhận chỉ số theo cả cơ sở giá và danh sách mã chỉ số (VN100, HNX30… trước đây bị coi là cổ phiếu); kết quả luôn xét trên nến ngày.
+  const basis = dataContext?.priceBasis ?? null, venue = normalizeVenue(paLayer.venue ?? liveQuote?.exchange), isIndexNow = basis === "INDEX_POINTS" || isIndexTicker(ticker) || TA_INDICES.some((x) => x.symbol === ticker);
+  const market = useMemo((): MarketRule => ({
+    index: isIndexNow, daily: timeframe === "D", tick: isIndexNow || !venue || !basis || basis === "LEGACY" ? null : (p: number) => venueTickSize(venue, p),
+    dailyBars: bars, forming: dailyForming, adjusted: basis === "ADJUSTED_CUMULATIVE", actions: corporateActions.map((c) => c.date),
+  }), [isIndexNow, venue, basis, timeframe, bars, dailyForming, corporateActions]);
   const v2 = useDrawV2({
     market, scope: `${ticker}|${timeframe}`, notify: (text) => toasts.push(text),
-    on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, digits: priceDigits,
+    on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, shown: displayBars, closeOnly: ["line", "area", "baseline"].includes(chartPrefs.type), log: chartPrefs.scale === "log", digits: priceDigits,
     primitives, selectedId, select: setSelectedId, legacyActive: activeTool !== null || activeShape !== null || (countEditing && countPlacing != null), fibExtension: fibExtensionMode, shapeDraft, elliottDraft,
   });
   const v2TookRef = useRef(false);

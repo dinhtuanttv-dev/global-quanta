@@ -5,7 +5,7 @@ import { DrawEngine, clicksOf, isStroke, toolName, type DrawTool, type PointerIn
 import { buildDrawScene } from "../../../lib/ta-command-center/draw2/scene";
 import { roundToTick, type MarketRule } from "../../../lib/ta-command-center/draw2/position";
 import { SMART_NAME, simplify, straighten } from "../../../lib/ta-command-center/draw2/smart";
-import { nextSnap, type SnapBar, type SnapMode } from "../../../lib/ta-command-center/draw2/snap";
+import { barOn, nextSnap, type SnapBar, type SnapMode } from "../../../lib/ta-command-center/draw2/snap";
 import type { DomainPoint, DrawingManager, DrawnPrimitive } from "../../../lib/ta-command-center/DrawingManager";
 import { thinPoints, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import type { TVChartManager } from "../../../lib/ta-command-center/TVChartManager";
@@ -15,7 +15,14 @@ const loadSnap = (): SnapMode => { try { const v = window.localStorage.getItem(S
 
 export interface DrawV2Input {
   on: boolean; tv: TVChartManager | null; el: () => HTMLElement | null; drawing: () => DrawingManager | null;
-  bars: readonly SnapBar[]; digits: 0 | 2; primitives: readonly DrawnPrimitive[]; selectedId: string | null; select: (id: string | null) => void;
+  bars: readonly SnapBar[]; digits: 0 | 2;
+  /** Nến đang hiện trên chart (gồm nến cuối theo luồng giá): chỉ dùng để bám giá, đổi mỗi giây cũng không dựng lại lớp vẽ. */
+  shown?: readonly SnapBar[];
+  /** Chart đường / vùng / đường gốc: chỉ thấy giá đóng cửa nên chỉ bám giá đóng cửa. */
+  closeOnly?: boolean;
+  /** Thang giá logarit. */
+  log?: boolean;
+  primitives: readonly DrawnPrimitive[]; selectedId: string | null; select: (id: string | null) => void;
   /** Luật thị trường của mã đang xem (đổi mã / khung thì đổi tham chiếu). */
   market: MarketRule; notify: (text: string) => void;
   /** Mã + khung đang xem: đổi giữa chừng thì bỏ cử chỉ và điểm đang đặt dở. */
@@ -33,6 +40,8 @@ export function useDrawV2(inp: DrawV2Input) {
   const dates = useMemo(() => { const d = bars.map((b) => b.date); return [...d, ...futureDates(d)]; }, [bars]);
   const sel = useRef(selectedId);
   sel.current = selectedId;
+  /** Giá này đang trùng một giá thật của nến cùng ngày (vừa bám): không làm tròn theo bước giá nữa. */
+  const onBar = (p: DomainPoint) => { const b = barOn(cur.current.shown ?? cur.current.bars, p.date); return !!b && [b.open, b.high, b.low, b.close].includes(p.price); };
   const cur = useRef({ ...inp, snap, dates });
   cur.current = { ...inp, snap, dates };
   const engineRef = useRef<DrawEngine | null>(null);
@@ -43,14 +52,14 @@ export function useDrawV2(inp: DrawV2Input) {
       const m = cur.current.tv, date = m?.pixelToDate(x) ?? null, price = m?.pixelToPrice(y) ?? null;
       return date === null || price === null ? null : { date, price };
     },
-    bars: () => cur.current.bars, dates: () => cur.current.dates, size: () => cur.current.tv?.pricePaneSize() ?? { width: 0, height: 0 },
+    bars: () => cur.current.shown ?? cur.current.bars, closeOnly: () => !!cur.current.closeOnly, dates: () => cur.current.dates, size: () => cur.current.tv?.pricePaneSize() ?? { width: 0, height: 0 },
     primitives: () => cur.current.drawing()?.getPrimitives() ?? [], selectedId: () => sel.current, snapMode: () => cur.current.snap,
     commit: (tool, pts) => {
       const d = cur.current.drawing();
       if (!d) return false;
       let made: DrawnPrimitive | null;
       if (tool === "trendline" || tool === "rectangle" || tool === "fibonacci") { d.startDraw(tool, pts[0]); made = d.finishDraw(pts[1]); }
-      else made = d.createShape(tool, tool === "long" || tool === "short" ? roundToTick(pts, cur.current.market.tick) : pts);
+      else made = d.createShape(tool, tool === "long" || tool === "short" ? roundToTick(pts, cur.current.market.tick, tool, onBar) : pts);
       if (made) { sel.current = made.id; cur.current.select(made.id); }
       return !!made;
     },
@@ -75,8 +84,8 @@ export function useDrawV2(inp: DrawV2Input) {
     step: (p) => { const t = cur.current.market.tick; return t && p.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? Math.max(...p.points.map((x) => t(x.price))) : 0; },
     patch: (id, patch) => {
       const d = cur.current.drawing(), p = patch.points ? d?.getPrimitives().find((x) => x.id === id) : undefined;
-      const round = p?.toolType === "shape" && (p.kind === "long" || p.kind === "short");
-      d?.updatePrimitive(id, round ? { ...patch, points: roundToTick(patch.points!, cur.current.market.tick) } : patch, { record: false });
+      const side = p?.toolType === "shape" && (p.kind === "long" || p.kind === "short") ? p.kind : null;
+      d?.updatePrimitive(id, side ? { ...patch, points: roundToTick(patch.points!, cur.current.market.tick, side, onBar) } : patch, { record: false });
     },
     lock: (v) => cur.current.tv?.setInteractionLocked(v || !!engineRef.current?.tool, !v),
     changed: () => {
@@ -93,7 +102,7 @@ export function useDrawV2(inp: DrawV2Input) {
     const c = cur.current, e = engineRef.current;
     if (!c.on || !e || !c.tv) return;
     drew.current = true;
-    c.tv.setDrawScene(buildDrawScene({ primitives: c.drawing()?.getPrimitives() ?? c.primitives, bars: c.bars, digits: c.digits, selectedId: sel.current, fibExtension: c.fibExtension, market: c.market, engine: e, shapeDraft: c.shapeDraft, elliottDraft: c.elliottDraft }));
+    c.tv.setDrawScene(buildDrawScene({ primitives: c.drawing()?.getPrimitives() ?? c.primitives, bars: c.bars, digits: c.digits, selectedId: sel.current, fibExtension: c.fibExtension, market: c.market, log: c.log, engine: e, shapeDraft: c.shapeDraft, elliottDraft: c.elliottDraft }));
     const el = c.el();
     if (el) el.style.cursor = cursorNow();
   }
@@ -102,7 +111,7 @@ export function useDrawV2(inp: DrawV2Input) {
   useEffect(() => {
     if (on) paint();
     else if (drew.current) { drew.current = false; tv?.setDrawScene(null); }
-  }, [on, tv, primitives, bars, digits, selectedId, fibExtension, shapeDraft, elliottDraft, inp.legacyActive, inp.market]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, tv, primitives, bars, digits, selectedId, fibExtension, shapeDraft, elliottDraft, inp.legacyActive, inp.market, inp.log]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => engine.abort(), [inp.scope, on, engine]);
   const tool = on ? engine.tool : null;
 

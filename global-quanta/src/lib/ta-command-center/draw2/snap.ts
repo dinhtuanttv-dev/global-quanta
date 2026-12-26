@@ -7,16 +7,22 @@ export type SnapMode = "off" | "weak" | "strong";
 export const nextSnap: Record<SnapMode, SnapMode> = { off: "weak", weak: "strong", strong: "off" };
 export const SNAP_LABEL: Record<SnapMode, string> = { off: "tắt", weak: "nhẹ", strong: "mạnh" };
 export interface SnapBar { date: string; open: number; high: number; low: number; close: number }
+/** Nến đúng ngày này (tìm nhị phân). */
+export function barOn(bars: readonly SnapBar[], date: string): SnapBar | undefined {
+  let lo = 0, hi = bars.length - 1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].date === date) return bars[m]; if (bars[m].date < date) lo = m + 1; else hi = m - 1; }
+  return undefined;
+}
 export interface Mapper { toPx: (p: DomainPoint) => Px | null; toDomain: (x: number, y: number) => DomainPoint | null }
 
 /** Điểm miền tại (x, y) sau khi bám giá; `snapped` = đã bám vào một giá của nến. */
-export function pickPoint(m: Mapper, at: Px, barAt: (date: string) => SnapBar | undefined, mode: SnapMode, tol: number): { point: DomainPoint; snapped: boolean } | null {
+export function pickPoint(m: Mapper, at: Px, barAt: (date: string) => SnapBar | undefined, mode: SnapMode, tol: number, closeOnly = false): { point: DomainPoint; snapped: boolean } | null {
   const point = m.toDomain(at.x, at.y);
   if (!point) return null;
   const bar = mode === "off" ? undefined : barAt(point.date);
   if (!bar) return { point, snapped: false };
   let best: number | null = null, dist = mode === "strong" ? Infinity : tol;
-  for (const price of [bar.high, bar.low, bar.close, bar.open]) {
+  for (const price of closeOnly ? [bar.close] : [bar.high, bar.low, bar.close, bar.open]) {
     const q = m.toPx({ date: bar.date, price });
     if (q && Math.abs(q.y - at.y) < dist) { dist = Math.abs(q.y - at.y); best = price; }
   }
