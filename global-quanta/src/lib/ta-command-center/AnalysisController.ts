@@ -198,7 +198,7 @@ export class AnalysisController {
     }
   }
   hasIntraday(): boolean { return this.timeframeController.hasIntraday(); }
-  /** T-252: nến giờ lịch sử dài cho khung 4H (Gateway /ta-hours). `[]` = bỏ (đổi mã). */
+  /** T-255: nến giờ lịch sử dài cho khung 4H (Gateway /ta-hours). `[]` = bỏ (đổi mã). */
   setHourBars(bars: IntradayBar[]): void {
     this.timeframeController.setHourBars(bars);
     if (this.timeframeController.getTimeframe() !== "4H" || !bars.length) return;

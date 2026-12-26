@@ -1,4 +1,4 @@
-// T-252 (cờ FEATURE_TA_4H): NẾN 1 GIỜ lịch sử dài cho khung 4 giờ của chart Kỹ thuật.
+// T-255 (cờ FEATURE_TA_4H): NẾN 1 GIỜ lịch sử dài cho khung 4 giờ của chart Kỹ thuật.
 //   VÌ SAO: /ta-intraday chỉ giữ nến 1 phút của tối đa 30 phiên. Một phiên VN chỉ có HAI nến 4 giờ (sáng 09:00, chiều 13:00), nên 30 phiên
 //   mới được 60 nến. Nến 1 phút của 2 năm là hơn 100.000 dòng / mã; nến 1 giờ chỉ khoảng 2.500 dòng nên lưu và gửi được.
 //   - Nguồn: SSI FC Data IntradayOhlc (nến 1 phút; mỗi cửa sổ 30 ngày khoảng 5 trang), gộp ngay thành nến giờ 9 · 10 · 11 · 13 · 14 rồi bỏ nến phút.

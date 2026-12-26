@@ -1,4 +1,4 @@
-// T-252/253/254: công tắc xem thử chỉ có tác dụng trên bản xem thử của Vercel; bản chính luôn theo Gateway.
+// T-255/253/254: công tắc xem thử chỉ có tác dụng trên bản xem thử của Vercel; bản chính luôn theo Gateway.
 import { describe, expect, it } from "vitest";
 import { FEATURES_DEFAULT, parseMarketFeatures, withPreview } from "./useMarketFeatures";
 

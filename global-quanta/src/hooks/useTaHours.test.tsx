@@ -1,4 +1,4 @@
-// T-252: đọc /ta-hours, báo thật độ dài lịch sử, và rơi về nến phút 30 phiên khi Gateway chưa có route.
+// T-255: đọc /ta-hours, báo thật độ dài lịch sử, và rơi về nến phút 30 phiên khi Gateway chưa có route.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { SWRConfig } from "swr";

@@ -103,6 +103,8 @@ describe("bảng Mùa vụ", () => {
 describe("cờ taSeason", () => {
   it("tắt: hai danh sách y như trước; bật: thêm đúng một mục", () => {
     expect(layerGroupsFor(false)).toBe(LAYER_GROUPS);
+    // Bật cùng bộ vẽ mới (T-249): vẫn bỏ nhóm hình vẽ tay, vẫn có Mùa vụ.
+    expect(layerGroupsFor(true, true, true).map((g) => g.id)).toEqual(["panes", "overlays", "methods"]); expect(layerGroupsFor(true, true, true)[0].keys).toContain("season"); expect(layerGroupsFor(false, true)[0].keys).not.toContain("season");
     const settings = { value: DEFAULT_INDICATORS, onChange: () => {}, ticker: "FPT", anchor: null, onPickAnchor: () => {}, onClearAnchor: () => {} };
     const count = (on: boolean) => {
       const el = mount(<><LayerMenu state={DEFAULT_LAYER_STATE} onToggle={() => {}} season={on} /><IndicatorPicker open onClose={() => {}} state={DEFAULT_LAYER_STATE} onToggle={() => {}} settings={settings} season={on} /></>);

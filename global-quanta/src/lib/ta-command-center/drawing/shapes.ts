@@ -14,7 +14,7 @@ import {
 } from "./geometry";
 
 export type ShapeKind =
-  | "hline" | "hray" | "ray" | "extended" | "channel"                                   // Đường
+  | "hline" | "hray" | "vline" | "ray" | "extended" | "channel"                         // Đường (vline: T-249)
   | "xabcd" | "cypher" | "headShoulders" | "abcd" | "trianglePattern" | "threeDrives"   // Mẫu hình giá
   | "impulse" | "correction" | "triangleE" | "wxy" | "wxyxz"                            // Sóng Elliott
   | "cyclicLines" | "timeCycles" | "sineLine"                                            // Chu kỳ
@@ -38,6 +38,7 @@ const nodes = (s: string) => s.split(" ").map((x) => (x === "·" ? "" : x));
 export const SHAPE_SPEC: Record<ShapeKind, ShapeSpec> = {
   hline: P("Đường ngang", "lines", 1, "bấm một điểm"),
   hray: P("Tia ngang", "lines", 1, "bấm điểm bắt đầu"),
+  vline: P("Đường dọc", "lines", 1, "bấm một điểm"),
   ray: P("Tia", "lines", 2, "bấm 2 điểm"),
   extended: P("Đường mở rộng", "lines", 2, "bấm 2 điểm"),
   channel: P("Kênh song song", "lines", 3, "bấm 2 điểm đường gốc, điểm 3 = bề rộng kênh"),
@@ -78,6 +79,8 @@ export const SHAPE_SPEC: Record<ShapeKind, ShapeSpec> = {
   doubleCurve: P("Đường cong kép", "geometry", 4, "bấm điểm đầu, 2 điểm uốn, điểm cuối"),
 };
 export const SHAPE_KINDS = Object.keys(SHAPE_SPEC) as ShapeKind[];
+/** Kiểu chỉ có trong thanh vẽ khi bộ thao tác mới bật (T-249); hình đã vẽ vẫn hiện và chọn được khi tắt. */
+export const V2_ONLY_KINDS: ReadonlySet<ShapeKind> = new Set<ShapeKind>(["vline"]);
 /** Thứ tự nhóm trên thanh vẽ dọc — giống TradingView (đường, mẫu hình, Elliott, chu kỳ, dự báo, đo, cọ, chữ, mũi tên, hình học). */
 export const SHAPE_GROUPS: { id: ShapeGroup; label: string }[] = [
   { id: "lines", label: "Đường" }, { id: "patterns", label: "Mẫu hình giá" }, { id: "elliott", label: "Sóng Elliott" }, { id: "cycles", label: "Chu kỳ" },
@@ -128,7 +131,7 @@ export function movePoint(kind: ShapeKind, pts: DomainPoint[], index: number, pt
 }
 
 /** Bỏ phần lẻ vô nghĩa của giá đọc từ toạ độ màn hình (113512,3456789 -> 113512): chỉ để gọn dữ liệu nét cọ. */
-const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
+export const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
 /**
  * T-247: gọn nét cọ. Điểm vẽ bám ngày của nến nên nhiều điểm liền nhau cùng một hoành độ; nét vẽ ra chỉ cần điểm đầu, cao nhất, thấp nhất
  * và cuối của mỗi nhóm -> hình y như cũ, ít điểm hơn hẳn (nét 400 điểm trước đây ~17KB, bốn nét là quá mức 64KB của máy chủ).
@@ -137,10 +140,10 @@ export function compactStroke(pts: DomainPoint[]): DomainPoint[] {
   const out: DomainPoint[] = [];
   for (let i = 0; i < pts.length;) {
     let j = i, hi = i, lo = i;
-    while (j + 1 < pts.length && pts[j + 1].date === pts[i].date) { j++; if (pts[j].price > pts[hi].price) hi = j; if (pts[j].price < pts[lo].price) lo = j; }
+    while (j + 1 < pts.length && pts[j + 1].date === pts[i].date && pts[j + 1].f === pts[i].f) { j++; if (pts[j].price > pts[hi].price) hi = j; if (pts[j].price < pts[lo].price) lo = j; }
     for (const k of [...new Set([i, hi, lo, j])].sort((a, b) => a - b)) {
-      const p = { date: pts[k].date, price: compactPrice(pts[k].price) }, prev = out[out.length - 1];
-      if (!prev || prev.date !== p.date || prev.price !== p.price) out.push(p);
+      const p: DomainPoint = { date: pts[k].date, price: compactPrice(pts[k].price), ...(pts[k].f ? { f: pts[k].f } : {}) }, prev = out[out.length - 1];
+      if (!prev || prev.date !== p.date || prev.f !== p.f || prev.price !== p.price) out.push(p);
     }
     i = j + 1;
   }
@@ -149,7 +152,7 @@ export function compactStroke(pts: DomainPoint[]): DomainPoint[] {
 
 /** Điểm kéo tay / bấm nhiều: bỏ điểm trùng liên tiếp, lấy mẫu đều còn ≤ MAX_SHAPE_POINTS (giữ điểm đầu và cuối). */
 export function thinPoints(pts: DomainPoint[], max = MAX_SHAPE_POINTS): DomainPoint[] {
-  const dedup = pts.filter((p, i) => i === 0 || p.date !== pts[i - 1].date || p.price !== pts[i - 1].price);
+  const dedup = pts.filter((p, i) => i === 0 || p.date !== pts[i - 1].date || p.f !== pts[i - 1].f || p.price !== pts[i - 1].price);
   if (dedup.length <= max) return dedup;
   const out: DomainPoint[] = [];
   for (let i = 0; i < max; i++) out.push(dedup[Math.round((i * (dedup.length - 1)) / (max - 1))]);
@@ -162,7 +165,7 @@ const signed = (v: number, d: 0 | 2) => `${v >= 0 ? "+" : "−"}${viPrice(Math.a
 const ratio = (num: number, den: number) => (den ? Math.abs(num / den) : 0).toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 /** Chỉ số nến của một ngày (nến chính nó hoặc nến gần nhất trước đó; ngày tương lai đếm tiếp sau nến cuối). */
 const barIndex = barPosition;
-const sp = (p: DomainPoint) => ({ t: p.date, price: p.price });
+const sp = (p: DomainPoint) => (p.f ? { t: p.date, price: p.price, f: p.f } : { t: p.date, price: p.price });
 
 /** Đoạn nét đứt nối p -> q kèm tỉ lệ Fibonacci ở giữa (như TradingView: XB, AC, BD, XD). */
 function ratioLeg(out: SceneItem[], ctx: ShapeCtx, p: DomainPoint, q: DomainPoint, label: string) {
@@ -216,6 +219,9 @@ export function shapeScene(kind: ShapeKind, pts: DomainPoint[], text: string | u
       break;
     case "hray":
       out.push({ kind: "hline", t1: p0.date, t2: null, price: p0.price, color: LINE, width: 1, dash, label: { text: viPrice(p0.price, d), color: LINE, priority: user } });
+      break;
+    case "vline":
+      out.push({ kind: "vline", t: p0.date, color: LINE, dash });
       break;
     case "ray": case "extended":
       if (p1) out.push({ kind: "ray", a: sp(p0), b: sp(p1), both: kind === "extended", color: LINE, width: 1.5, dash });
@@ -340,6 +346,7 @@ export function shapeHit(kind: ShapeKind, pts: DomainPoint[], text: string | und
   }
   switch (kind) {
     case "hline": d = Math.abs(at.y - a0.y); break;
+    case "vline": d = Math.abs(at.x - a0.x); break;
     case "hray": d = at.x >= a0.x - tol ? Math.abs(at.y - a0.y) : Infinity; break;
     case "ray": d = a1 ? distSeg(at, a0, far(a0, a1)) : Infinity; break;
     case "extended": d = a1 ? distSeg(at, far(a1, a0), far(a0, a1)) : Infinity; break;

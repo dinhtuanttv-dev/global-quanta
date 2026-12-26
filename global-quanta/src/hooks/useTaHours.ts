@@ -1,4 +1,4 @@
-// T-252 (cờ ta4h): nến GIỜ lịch sử dài cho khung 4 giờ (Gateway GET /api/market/ta-hours). Lần đầu mở một mã, Gateway trả 60 ngày gần nhất
+// T-255 (cờ ta4h): nến GIỜ lịch sử dài cho khung 4 giờ (Gateway GET /api/market/ta-hours). Lần đầu mở một mã, Gateway trả 60 ngày gần nhất
 // rồi tải phần cũ ở nền; khi chưa xong thì hỏi lại mỗi 15 giây, xong thì 60 giây (nến đang chạy).
 // Gateway chưa có route (404) hoặc lỗi -> dùng nến phút 30 phiên của /ta-intraday (khoảng 60 nến 4 giờ), giao diện nói rõ.
 import { useMemo } from "react";

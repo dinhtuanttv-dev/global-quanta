@@ -16,17 +16,21 @@ export const rgba = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-export interface ScenePoint { t: string; price: number }
+/** f (T-248): phần lẻ của nến, nét vẽ tay mượt giữa hai nến. */
+export interface ScenePoint { t: string; price: number; f?: number }
 /** Thẻ nền đặc có mũi chỉ vào điểm neo (tuỳ chọn; không có -> chữ trên nền tối như cũ). `color` của nhãn là màu chữ. */
 export interface LabelTag { fill: string; tip: "left" | "up" }
 export interface SceneLabel { text: string; color: string; priority: number; tag?: LabelTag; /** Chữ thay thế khi chữ đầy đủ tràn mép trái khung (nhãn canh phải). */ short?: string }
 
-export type SceneItem =
-  | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; dash?: number[]; label?: SceneLabel }
+/** `lit` (T-249): vẽ nét trắng sáng ở tâm — viền tối, quầng mờ, thân, lõi trắng (xem draw2/lit.ts); nền sáng nhất ở giữa. Không có -> một nét như cũ. */
+/** `core` (T-252): nét mờ (vạch lặp nhiều lần) vẫn có lõi trắng mảnh. `marker`: bút dạ — dải trắng trong, không viền tối. */
+export type SceneItem = SceneShape & { lit?: boolean; core?: boolean; marker?: boolean };
+export type SceneShape =
+  | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; width?: number; dash?: number[]; label?: SceneLabel }
   // band = dải dọc toàn chiều cao; `strip` (T-238, tuỳ chọn): chỉ một vạch cao chừng này px ở đáy khung giá, nhãn nằm ngay trên vạch.
   | { kind: "band"; t1: string; t2: string; fill: string; stroke?: string; dash?: number[]; strip?: number; /** Chân nhãn cách đáy khung ngần này px (không có = nhãn ở mép trên như cũ). */ labelBottom?: number; label?: SceneLabel }
   | { kind: "hline"; t1: string; t2: string | null; price: number; color: string; dash?: number[]; width?: number; label?: SceneLabel; /** Nhãn giữa phần đường đang thấy; không có -> ở đầu đường. */ labelAlign?: "center" }
-  | { kind: "vline"; t: string; color: string; dash?: number[]; label?: SceneLabel; labelPrice?: number } // nhãn neo vào giá (VD sự kiện Wyckoff)
+  | { kind: "vline"; t: string; color: string; width?: number; dash?: number[]; label?: SceneLabel; labelPrice?: number } // nhãn neo vào giá (VD sự kiện Wyckoff)
   | { kind: "segment"; a: ScenePoint; b: ScenePoint; color: string; width?: number; dash?: number[]; arrow?: boolean }
   // nodeStyle "halo" (TA-T6b): như "plain" nhưng chữ 10px có viền tối — đọc được trên nền nến (mẫu hình / Elliott của thanh vẽ).
   // nodeStyle "plain" (DW6): nhãn chữ nhỏ không khung tròn, đặt trên đỉnh / dưới đáy; width 0 = không vẽ đường nối.
@@ -67,12 +71,21 @@ export type SceneItem =
   | { kind: "pathx"; points: ScenePoint[]; mode: "open" | "closed" | "quad" | "arc" | "cubic" | "circle" | "ellipse" | "rotRect"; color: string;
       width?: number; dash?: number[]; fill?: string; round?: boolean; arrow?: boolean }
   // TA-T6b: chu kỳ — a, b = một chu kỳ; lines = vạch dọc cách đều, arcs = các nửa vòng tròn nối tiếp, sine = đường sin qua 2 cực trị.
-  | { kind: "cycle"; a: ScenePoint; b: ScenePoint; mode: "lines" | "arcs" | "sine"; color: string; dash?: number[] }
+  | { kind: "cycle"; a: ScenePoint; b: ScenePoint; mode: "lines" | "arcs" | "sine"; color: string; width?: number; dash?: number[] }
   // TA-T6b: dấu mũi tên lên / xuống neo tại (ngày, giá) — mũi chạm đúng giá.
   | { kind: "glyph"; t: string; price: number; dir: "up" | "down"; color: string; label?: SceneLabel }
   // TA-T8 (chữ trên chart): ghi chú người dùng — chữ 12px có nền, LUÔN hiện (không qua ngân sách nhãn 9px); neo góc trái-dưới tại (ngày, giá).
   // T-148: align "center" = chữ căn giữa tại (t) — tiêu đề mô hình đặt giữa, phía trên mô hình; không có -> như cũ (bắt đầu tại t).
-  | { kind: "note"; t: string; price: number; text: string; color: string; dy?: number; align?: "center" };
+  | { kind: "note"; t: string; price: number; text: string; color: string; dy?: number; align?: "center" }
+  // T-249: số đo / mức giá của hình vẽ kiểu mới — chữ 12px có nền, luôn hiện, kẹp trong khung khi điểm neo còn thấy. (dx, dy) = lệch px; dy tính ở GIỮA chữ.
+  // side "out": chữ nằm bên trái điểm neo, hết chỗ thì vào trong, ngay trên đường (mức Fibonacci).
+  | { kind: "tag"; t: string; price: number; text: string; color: string; dx?: number; dy?: number; align?: "start" | "center" | "end"; side?: "out"; bold?: boolean; plate?: boolean;
+      /** Các dòng sau màu trắng, cùng một khối với dòng đầu. */ sub?: string; /** Nhường chỗ: đè lên nhãn đã vẽ thì ẩn. */ yields?: boolean; /** Chữ dài nhất của nhóm: cả nhóm chọn cùng một bên. */ widest?: string;
+      /** Ngày cuối của hình: đã ra ngoài mép trái thì ẩn chữ. */ until?: string; /** Mức giá không được che: quá gần thì chữ sang phía bên kia điểm neo; phía kia (`behind`) cũng chật thì đẩy hẳn ra ngoài chữ của mức đó. */ clear?: number; behind?: number }
+  // T-249: điểm kéo của hình đang chọn / dưới con trỏ. hot = đang rê đúng điểm này; ghost = hình chỉ đang được rê.
+  | { kind: "knob"; t: string; price: number; f?: number; color: string; hot?: boolean; ghost?: boolean }
+  // T-249: tâm ngắm khi vẽ bằng ngón tay (hai đường mảnh qua cả khung) và vòng báo đã bám vào giá.
+  | { kind: "aim"; t: string; price: number; cross: boolean; snapped: boolean };
 /** Kích thước chữ ghi chú (note) — dùng chung cho vẽ và bấm chọn. */
 export const NOTE_FONT_PX = 12;
 /** Bề rộng ước lượng (px) của ghi chú khi không có canvas (bấm chọn): ~0,6 em mỗi ký tự + đệm. */

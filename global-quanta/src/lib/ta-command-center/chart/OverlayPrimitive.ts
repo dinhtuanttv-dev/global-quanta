@@ -9,6 +9,7 @@ import { chartTime } from "./time";
 import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBlock, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
 import { futureDates } from "./futureDates";
+import { drawAim, drawKnob, drawTag2, litPasses, parseColor, softFill, softFillOf, type TagRect } from "../draw2/lit";
 
 export const toTime = chartTime;
 
@@ -48,6 +49,7 @@ function drawTag(ctx: CanvasRenderingContext2D, l: LabelBox) {
   ctx.fillStyle = l.color; ctx.fillText(l.text, l.x + 6, l.y - 5);
 }
 
+const boxAround = ([x, y]: XY, r: number): XY[] => [[x - r, y - r], [x + r, y + r]];
 /** Export cho kiểm thử (SN5-A: nhãn điểm theo cặp). */
 export class Renderer implements IPrimitivePaneRenderer {
   constructor(private owner: OverlayPrimitive) {}
@@ -72,7 +74,12 @@ export class Renderer implements IPrimitivePaneRenderer {
         }
         labels.push({ x, y, w: ctx.measureText(l.text).width + 4, h: 10, text: l.text, color: l.color, priority: l.priority });
       };
-      for (const it of o.scene.items) this.drawItem(ctx, it, W, H, addLabel);
+      this.taken = [];
+      o.beginFrame?.();
+      try { for (const it of o.scene.items) {
+        if (it.lit) for (const pass of litPasses(it)) { ctx.lineJoin = "round"; this.drawItem(ctx, pass, W, H, () => {}); ctx.lineJoin = "miter"; } // chữ của hình kiểu mới là "tag", không qua ngân sách nhãn
+        else this.drawItem(ctx, it, W, H, addLabel);
+      } } finally { o.endFrame?.(); }
       const blocks = o.scene.keepClear ? o.blocks?.(ctx, W) ?? [] : [];
       const placed = placeLabels(labels, W, H, o.scene.labelBudget, blocks);
       // Số nhãn ẩn KHÔNG tính phần né bảng: số này hiện trong chú giải, chú giải dài thêm dòng sẽ đẩy bảng xuống, bảng lại đổi số nhãn -> nháy qua lại.
@@ -92,10 +99,21 @@ export class Renderer implements IPrimitivePaneRenderer {
     });
   }
 
+  /** Khối chữ của hình vẽ đã đặt trong khung hình này. */
+  private taken: TagRect[] = [];
   private drawItem(ctx: CanvasRenderingContext2D, it: SceneItem, W: number, H: number, addLabel: (l: SceneLabel | undefined, x: number, y: number) => void) {
     const o = this.owner;
     const dash = (d?: number[]) => ctx.setLineDash(d ?? []);
-    if (it.kind === "zone") {
+    if (it.kind === "tag") {
+      if (it.until && (o.x(it.until) ?? 0) < 0) return; // cả hình đã ra ngoài mép trái
+      const y = o.y(it.price), gap = (p?: number) => { const q = p === undefined ? null : o.y(p); return q === null || y === null ? Infinity : Math.abs(q - y); };
+      const near = gap(it.clear), dy = it.dy ?? 0, side = dy < 0 ? -1 : 1;
+      drawTag2(ctx, near >= 32 ? it : { ...it, dy: gap(it.behind) >= 24 ? -dy : side * (near + 34) }, o.x(it.t), y, W, H, this.taken); ctx.font = FONT;
+    }
+    else if (it.kind === "knob" || it.kind === "aim") {
+      const [x, y] = o.pt(it) ?? [null, null];
+      if (x !== null && y !== null) { if (it.kind === "knob") drawKnob(ctx, x, y, it); else drawAim(ctx, x, y, it, W, H); }
+    } else if (it.kind === "zone") {
       const x1 = o.x(it.t1);
       const x2 = it.t2 ? o.x(it.t2) : W;
       const y1 = o.y(it.top);
@@ -105,9 +123,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       const w = Math.max(2, Math.abs(x2 - x1));
       const top = Math.min(y1, y2);
       const h = Math.max(2, Math.abs(y2 - y1));
-      ctx.fillStyle = it.fill;
+      ctx.fillStyle = it.lit ? softFill(ctx, it.fill, left, top, w, h) : it.fill;
       ctx.fillRect(left, top, w, h);
-      if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.lineWidth = 1; ctx.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1); }
+      if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.lineWidth = it.width ?? 1; ctx.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1); }
       addLabel(it.label, left + 2, top - 1);
     } else if (it.kind === "band") {
       const x1 = o.x(it.t1);
@@ -136,7 +154,7 @@ export class Renderer implements IPrimitivePaneRenderer {
     } else if (it.kind === "vline") {
       const x = o.x(it.t);
       if (x === null) return;
-      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = 1;
+      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
       const ly = it.labelPrice !== undefined ? o.y(it.labelPrice) : 12;
       if (ly !== null) addLabel(it.label, x + 2, ly - 2);
@@ -165,7 +183,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       const P = it.points.map((q) => o.pt(q));
       if (P.length < 2 || P.some((q) => !q)) return;
       ctx.beginPath(); (P as [number, number][]).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-      ctx.fillStyle = it.fill; ctx.fill();
+      ctx.fillStyle = it.lit ? softFillOf(ctx, it.fill, P as XY[]) : it.fill; ctx.fill();
       if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.lineWidth = it.width ?? 1; ctx.stroke(); }
     } else if (it.kind === "pathx") {
       // TA-T6b: hình học / cọ vẽ — cùng công thức với shapeHit (drawing/geometry.ts).
@@ -184,7 +202,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       else if (it.mode === "cubic" && Q[3]) path = sampleCubic(Q[0], Q[1], Q[2], Q[3]);
       else { path = Q; closed = it.mode === "closed"; }
       if (path) { path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); if (closed) ctx.closePath(); }
-      if (it.fill && closed) { ctx.fillStyle = it.fill; ctx.fill(); }
+      if (it.fill && closed) { ctx.fillStyle = it.lit ? softFillOf(ctx, it.fill, path ?? (it.mode === "circle" ? boxAround(Q[0], distPt(Q[0], Q[1])) : Q)) : it.fill; ctx.fill(); }
       dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1.5;
       if (it.round) { ctx.lineCap = "round"; ctx.lineJoin = "round"; }
       ctx.stroke();
@@ -198,7 +216,7 @@ export class Renderer implements IPrimitivePaneRenderer {
     } else if (it.kind === "cycle") {
       const A = o.pt(it.a), B = o.pt(it.b);
       if (!A || !B) return;
-      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = 1;
+      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1;
       const s = Math.abs(B[0] - A[0]);
       if (it.mode === "lines") {
         ctx.beginPath(); for (const x of cycleXs(A, B, W)) { ctx.moveTo(x, 0); ctx.lineTo(x, H); } ctx.stroke();
@@ -208,7 +226,7 @@ export class Renderer implements IPrimitivePaneRenderer {
         ctx.beginPath();
         for (let n = 0, x = x0; x <= W && n < 400; n++, x += s) { ctx.moveTo(x + s, A[1]); ctx.arc(x + s / 2, A[1], s / 2, 0, Math.PI, true); }
         ctx.stroke();
-        dash([2, 3]); ctx.strokeStyle = rgbaOf(it.color, 0.5); ctx.beginPath(); ctx.moveTo(x0, A[1]); ctx.lineTo(W, A[1]); ctx.stroke();
+        { const [r, g, b, a] = parseColor(it.color); dash([2, 3]); ctx.strokeStyle = `rgba(${r},${g},${b},${a * 0.5})`; } ctx.beginPath(); ctx.moveTo(x0, A[1]); ctx.lineTo(W, A[1]); ctx.stroke();
       } else {
         if (s < 2) return;
         ctx.beginPath();
@@ -236,7 +254,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       const s = it.dir === "up" ? 1 : -1;
       dash([]); ctx.fillStyle = it.color; ctx.beginPath();
       ctx.moveTo(x, y); ctx.lineTo(x + 8, y + s * 9); ctx.lineTo(x + 3.5, y + s * 9); ctx.lineTo(x + 3.5, y + s * 20);
-      ctx.lineTo(x - 3.5, y + s * 20); ctx.lineTo(x - 3.5, y + s * 9); ctx.lineTo(x - 8, y + s * 9); ctx.closePath(); ctx.fill();
+      ctx.lineTo(x - 3.5, y + s * 20); ctx.lineTo(x - 3.5, y + s * 9); ctx.lineTo(x - 8, y + s * 9); ctx.closePath();
+      if (it.lit) { ctx.strokeStyle = "rgba(6,9,16,0.7)"; ctx.lineWidth = 3; ctx.stroke(); }
+      ctx.fill();
       addLabel(it.label, x - 4, it.dir === "up" ? y + 32 : y - 24);
     } else if (it.kind === "profile") {
       const x1 = o.x(it.t1);
@@ -422,8 +442,8 @@ export class Renderer implements IPrimitivePaneRenderer {
 
 class PaneView implements IPrimitivePaneView {
   private r: Renderer;
-  constructor(owner: OverlayPrimitive) { this.r = new Renderer(owner); }
-  zOrder() { return "normal" as const; }
+  constructor(owner: OverlayPrimitive, private z: "normal" | "top" = "normal") { this.r = new Renderer(owner); }
+  zOrder() { return this.z; }
   renderer() { return this.r; }
 }
 
@@ -447,7 +467,9 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   private chart: IChartApi | null = null;
   private series: ISeriesApi<SeriesType> | null = null;
   private requestUpdate: (() => void) | null = null;
-  private views = [new PaneView(this)];
+  private views: PaneView[];
+  /** "top" (T-249): lớp hình vẽ của người dùng nằm trên mọi lớp phân tích. */
+  constructor(z: "normal" | "top" = "normal") { this.views = [new PaneView(this, z)]; }
   private dates: string[] = [];
 
   attached(p: SeriesAttachedParameter<Time>) {
@@ -458,7 +480,21 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   detached() { this.chart = null; this.series = null; this.requestUpdate = null; }
   paneViews() { return this.views; }
 
-  setDates(dates: string[]) { this.dates = dates; this.future = futureDates(dates); }
+  setDates(dates: string[]) { this.dates = dates; this.index = new Map(dates.map((d, i) => [d, i])); this.future = futureDates(dates); }
+  /** Ngày -> vị trí nến (T-252: trước đây dò cả danh sách cho từng điểm của từng lượt vẽ, vài nét cọ là giật). */
+  private index = new Map<string, number>();
+  /** Toạ độ x nhớ trong MỘT khung hình: một nét vẽ nhiều lượt nhưng chỉ chiếu một lần. */
+  private memo: Map<string, number | null> | null = null;
+  beginFrame() { this.memo = new Map(); }
+  endFrame() { this.memo = null; }
+  private once(key: string, at: () => number | null): number | null {
+    if (!this.memo) return at();
+    let v = this.memo.get(key);
+    if (v === undefined) { v = at(); this.memo.set(key, v); }
+    return v;
+  }
+  /** Bề rộng khung giá. */
+  width(): number { return this.chart?.paneSize(0).width ?? 0; }
   /** SN3: ngày tương lai sau nến cuối (theo nhịp chuỗi, bỏ ngày nghỉ) — hình vẽ có điểm neo vượt nến cuối. */
   private future: string[] = [];
   futureDates(): readonly string[] { return this.future; }
@@ -466,7 +502,7 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
 
   /** Nến mà một ngày/thời điểm neo vào: chính nó nếu có nến, ngược lại nến gần nhất TRƯỚC đó (VD khung W, 15m, ngày nghỉ). */
   resolveDate(date: string): string {
-    if (!this.dates.length || this.dates.includes(date)) return date;
+    if (!this.dates.length || this.index.has(date)) return date;
     if (date < this.dates[0]) return this.dates[0];
     let lo = 0;
     let hi = this.dates.length - 1;
@@ -475,7 +511,8 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   }
 
   /** Ngày -> x của nến neo (resolveDate). */
-  x(date: string): number | null {
+  x(date: string): number | null { return this.once(date, () => this.xNow(date)); }
+  private xNow(date: string): number | null {
     if (!this.chart) return null;
     const ts = this.chart.timeScale();
     const direct = ts.timeToCoordinate(toTime(date));
@@ -496,11 +533,14 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
    * HỢP thời gian mọi series, nên chỉ số logic ≠ vị trí trong danh sách nến khi có mốc khác -> trong chuỗi nến nội suy giữa toạ độ
    * THỜI GIAN của hai nến kề; ngoài chuỗi tính từ chỉ số logic thật của nến cuối (đầu).
    */
-  xAt(date: string, k: number): number | null {
+  xAt(date: string, k: number): number | null { return this.once(`${date}|${k}`, () => this.xAtNow(date, k)); }
+  private xAtNow(date: string, k: number): number | null {
     if (!this.chart || !this.dates.length) return null;
+    // Ngày ở vùng tương lai: đếm tiếp sau nến cuối (trước đây quy về nến cuối nên nét kéo tay bị gập lại).
+    if (k && date > this.dates[this.dates.length - 1]) { const m = this.future.indexOf(date); if (m >= 0) return this.afterLast(m + 1 + k); }
     const d = this.resolveDate(date);
-    const i = this.dates.indexOf(d);
-    if (i < 0) return null;
+    const i = this.index.get(d);
+    if (i === undefined) return null;
     const ts = this.chart.timeScale(), n = this.dates.length, j = i + k;
     if (j >= 0 && j <= n - 1) {
       const a = Math.floor(j), b = Math.ceil(j);
@@ -516,10 +556,14 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     if (!this.chart || !this.dates.length) return null;
     const ts = this.chart.timeScale(), n = this.dates.length;
     const xl = ts.timeToCoordinate(toTime(this.dates[n - 1])), ll = xl === null ? null : ts.coordinateToLogical(xl);
-    return ts.logicalToCoordinate(((ll ?? n - 1) + m) as Logical) ?? null;
+    // Thư viện trả 0 cho chỉ số lẻ (không phải null) -> tự nội suy giữa hai chỉ số nguyên, nếu không nét chạm nến cuối vọt về mép trái.
+    const at = (j: number) => ts.logicalToCoordinate(((ll ?? n - 1) + j) as Logical) ?? null, a = Math.floor(m), xa = at(a);
+    if (m === a || xa === null) return xa;
+    const xb = at(a + 1);
+    return xb === null ? xa : xa + (xb - xa) * (m - a);
   }
-  pt(p: ScenePoint): [number, number] | null {
-    const x = this.x(p.t);
+  pt(p: Pick<ScenePoint, "t" | "price"> & { f?: number }): [number, number] | null {
+    const x = p.f ? this.xAt(p.t, p.f) ?? this.x(p.t) : this.x(p.t);
     const y = this.y(p.price);
     return x === null || y === null ? null : [x, y];
   }

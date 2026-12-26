@@ -4,7 +4,7 @@ import type { IntradayBar } from "../lib/ta-command-center/TimeframeController";
 import type { PriceBasis } from "./useTaSeries";
 
 export const TA_INTRADAY_SESSIONS = 20;
-/** Mức tối đa của Gateway (T-252: đường dự phòng của khung 4 giờ). */
+/** Mức tối đa của Gateway (T-255: đường dự phòng của khung 4 giờ). */
 export const MAX_INTRADAY_SESSIONS = 30;
 
 /** A3: chất lượng nến phút của mã (Gateway đo) — độ phân giải thực tế có thể thô hơn 1 phút. */

@@ -1346,7 +1346,7 @@ router.get("/ta-intraday", handle(async (req, res) => {
   res.json(data);
 }));
 
-// T-252 (FEATURE_TA_4H): nến giờ lịch sử dài cho khung 4 giờ. GET /ta-hours?ticker=FPT -> { cols, rows, backfill }. Tắt: 404.
+// T-255 (FEATURE_TA_4H): nến giờ lịch sử dài cho khung 4 giờ. GET /ta-hours?ticker=FPT -> { cols, rows, backfill }. Tắt: 404.
 let taHours = null;
 router.get("/ta-hours", handle(async (req, res) => {
   const rt = getMarketRuntime();

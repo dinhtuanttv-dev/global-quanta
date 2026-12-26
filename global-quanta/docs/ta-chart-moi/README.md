@@ -1,4 +1,4 @@
-# Chart Kỹ thuật: khung 4 giờ, Mùa vụ, Đa khung (T-252, T-253, T-254)
+# Chart Kỹ thuật: khung 4 giờ, Mùa vụ, Đa khung (T-255, T-253, T-254)
 
 Yêu cầu của chủ dự án (26/12/2026): chart chưa có xem đa khung thời gian, chưa có biểu đồ giá 4 giờ, chưa có chỉ báo thời vụ 5 năm và 10 năm.
 Ba cờ độc lập, mặc định tắt. Tắt cả ba: trang giống hệt main (so DOM và ảnh chụp ở 1440 px và 390 px: 0 pixel khác).
@@ -11,7 +11,7 @@ Ba cờ độc lập, mặc định tắt. Tắt cả ba: trang giống hệt ma
 
 Xem thử trước khi bật cờ: mở **bản xem thử của Vercel** (không phải bản chính) với `?thu=chart` ở cuối địa chỉ.
 
-## T-252 Khung 4 giờ
+## T-255 Khung 4 giờ
 - Một phiên có hai nến: sáng từ 09:00, chiều từ 13:00. Đây là cách TradingView dựng nến trong ngày: neo vào giờ mở phiên và không gộp qua giờ nghỉ (<https://vn.tradingview.com/support/solutions/43000796857/>).
   Phiên Việt Nam mỗi buổi chỉ 2 đến 2,5 giờ nên "4 giờ" trùng với "một buổi".
 - Nguồn: nến 1 phút SSI gộp thành nến giờ, lưu trên Volume (`/ta-hours`), điều chỉnh sự kiện quyền lúc đọc bằng đúng hệ số của chuỗi ngày.

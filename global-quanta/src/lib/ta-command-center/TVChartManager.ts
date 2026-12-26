@@ -10,6 +10,8 @@ import {
   type IChartApi, type IPriceLine, type LineWidth, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesMarker, type Time,
 } from "lightweight-charts-v5";
 import type { OhlcvBar } from "./types";
+import { DrawLayer } from "./draw2/DrawLayer";
+import type { DrawScene } from "./draw2/scene";
 import { OverlayPrimitive } from "./chart/OverlayPrimitive";
 import { chartTime } from "./chart/time";
 import { GQ_COLORS, rgba, type LabelBlock, type Scene } from "./chart/scene";
@@ -298,8 +300,8 @@ export class TVChartManager {
   /** Áp tỷ lệ đã lưu cho các pane chỉ báo (pane giá nhận phần còn lại). */
   applyPaneStretch(s: Partial<Record<PaneKind, number>>): void { this.savedStretch = { ...s }; this.layoutPanes(); }
   /** (ngày, giá) -> px trong khung biểu đồ (hit-test hình vẽ). */
-  domainToPixel(date: string, price: number): { x: number; y: number } | null {
-    const x = this.overlay.x(date), y = this.candleSeries.priceToCoordinate(price);
+  domainToPixel(date: string, price: number, f = 0): { x: number; y: number } | null {
+    const x = (f ? this.overlay.xAt(date, f) : null) ?? this.overlay.x(date), y = this.candleSeries.priceToCoordinate(price);
     return x == null || y == null ? null : { x, y };
   }
   /** Kích thước pane giá. */
@@ -323,7 +325,7 @@ export class TVChartManager {
         this.candleSeries.update({ time: toTime(b.date), open: b.open, high: b.high, low: b.low, close: b.close });
         this.volumeSeries?.update(this.volumePoint(b));
       }
-      if (n > m) this.overlay.setDates(bars.map((b) => b.date));
+      if (n > m) { this.overlay.setDates(bars.map((b) => b.date)); this.drawLayer?.setDates(bars.map((b) => b.date)); }
       this.fillDisplay(true, m - 1);
       if (rsi) this.setRsi(rsi);
       this.paintLast();
@@ -346,6 +348,7 @@ export class TVChartManager {
     this.currentDates = new Set(bars.map((b) => b.date));
     this.barIndexByTime = new Map(bars.map((b, i) => [String(toTime(b.date)), i]));
     this.overlay.setDates(bars.map((b) => b.date));
+    this.drawLayer?.setDates(bars.map((b) => b.date));
     this.candleSeries.setData(bars.map((b) => ({ time: toTime(b.date), open: b.open, high: b.high, low: b.low, close: b.close })));
     this.fillDisplay(false);
     this.fillVolume();
@@ -882,6 +885,19 @@ export class TVChartManager {
     this.overlay.setScene(scene);
   }
 
+  private drawLayer: DrawLayer | null = null;
+  /** T-249: lớp hình vẽ của người dùng (nét trắng), nằm trên mọi lớp phân tích. null = gỡ lớp, hình trở về lớp phủ chung như cũ. */
+  setDrawScene(s: DrawScene | null): void {
+    if (this.gone) return;
+    if (!s) { if (this.drawLayer) { this.candleSeries.detachPrimitive(this.drawLayer); this.drawLayer = null; } return; }
+    if (!this.drawLayer) {
+      this.drawLayer = new DrawLayer();
+      this.drawLayer.setDates(this.currentBars.map((b) => b.date));
+      this.candleSeries.attachPrimitive(this.drawLayer);
+    }
+    this.drawLayer.setDrawing(s);
+  }
+
   private levelLines: IPriceLine[] = [];
   /** Thang mức giá ở trục phải (priceLine của thư viện — ghim theo giá, tự theo zoom/pan). [] = gỡ hết. */
   setPriceLevels(levels: { price: number; color: string; title: string; /** false = chỉ nhãn trục, không kẻ đường suốt biểu đồ (lớp vẽ đã có đường). */ lineVisible?: boolean }[]): void {
@@ -992,7 +1008,12 @@ export class TVChartManager {
   resize(width: number, height: number): void { this.chart.resize(width, height); }
 
   /** Tạm khoá kéo/zoom của biểu đồ khi đang vẽ (chuột hoặc cảm ứng). */
-  setInteractionLocked(locked: boolean): void {
+  setInteractionLocked(locked: boolean, keepZoom = false): void {
+    // T-252: bộ vẽ mới nhận hết thao tác kéo nên chỉ cần tắt kéo; con lăn và chụm hai ngón vẫn chạy như khi không vẽ.
+    if (locked && keepZoom) {
+      this.chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false }, handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } });
+      return;
+    }
     this.chart.applyOptions({ handleScroll: !locked, handleScale: !locked });
   }
 
@@ -1006,6 +1027,18 @@ export class TVChartManager {
     const price = this.candleSeries.coordinateToPrice(y);
     const date = this.pixelToDate(x);
     return price === null || date === null ? null : { date, price };
+  }
+
+  /** T-250: như pixelToDate nhưng giữ phần lẻ giữa hai nến (nét vẽ tay). */
+  pixelToFraction(x: number): { date: string; f?: number } | null {
+    const date = this.pixelToDate(x), x0 = date === null ? null : this.overlay.x(date);
+    if (date === null || x0 === null) return null;
+    const next = this.overlay.xAt(date, 1), prev = this.overlay.xAt(date, -1);
+    if (x >= x0) { const w = next === null ? 0 : next - x0, f = w > 0 ? Math.min(0.99, (x - x0) / w) : 0; return f > 0.01 ? { date, f: Math.round(f * 100) / 100 } : { date }; }
+    const i = this.barIndexByTime.get(String(toTime(date))) ?? -1, w = prev === null ? 0 : x0 - prev;
+    if (i < 1 || w <= 0) return { date };
+    const f = 1 - (x0 - x) / w;
+    return f > 0.01 && f < 1 ? { date: this.currentBars[i - 1].date, f: Math.round(f * 100) / 100 || 0.01 } : { date };
   }
 
   priceToPixel(price: number): number | null { return this.candleSeries.priceToCoordinate(price); }

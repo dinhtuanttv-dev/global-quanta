@@ -31,7 +31,7 @@ export const REVEAL: { match: RegExp; by: Partial<Record<LayoutMode | "any", str
   { match: /^\[data-charttype=|^\[data-volmode=/, by: { any: [["[data-testid=charttype-btn]"]] } },
   // TA-T6a: công cụ hình chung nằm trong nhóm của thanh vẽ dọc (máy tính) / bảng "Vẽ" (điện thoại).
   // TA-T6b: thêm nhóm mẫu hình, Elliott, chu kỳ, cọ vẽ, mũi tên, hình học (test shapes.test đối chiếu với SHAPE_SPEC).
-  ...(([["lines", "hline|hray|ray|extended|channel"], ["patterns", "xabcd|cypher|headShoulders|abcd|trianglePattern|threeDrives"],
+  ...(([["lines", "hline|hray|vline|ray|extended|channel"], ["patterns", "xabcd|cypher|headShoulders|abcd|trianglePattern|threeDrives"],
     ["elliott", "impulse|correction|triangleE|wxy|wxyxz"], ["cycles", "cyclicLines|timeCycles|sineLine"], ["position", "long|short"],
     ["measure", "priceRange|dateRange|measure"], ["brushes", "brush|highlighter"], ["annotate", "text"], ["arrows", "arrowMarker|arrow|arrowUp|arrowDown"],
     ["geometry", "rotatedRect|path|circle|ellipse|polyline|triangleShape|arc|curve|doubleCurve"]] as const).map(([g, kinds]) => ({

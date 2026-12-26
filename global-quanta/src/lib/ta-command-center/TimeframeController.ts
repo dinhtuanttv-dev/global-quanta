@@ -2,7 +2,7 @@ import type { OhlcvBar } from "./types";
 
 // Khung thời gian (TA_VNINDEX_UPGRADE_SPEC §2.1.1): 1m · 5m · 15m · 1H (gộp từ nến 1 phút SSI theo PHIÊN, không gộp qua
 // giờ nghỉ trưa) · D · W · M (gộp từ nến ngày điều chỉnh).
-// T-252 (cờ ta4h): 4H — neo đầu phiên như TradingView, mỗi buổi một nến (sáng 09:00–11:30, chiều 13:00–15:00).
+// T-255 (cờ ta4h): 4H — neo đầu phiên như TradingView, mỗi buổi một nến (sáng 09:00–11:30, chiều 13:00–15:00).
 export type Timeframe = "1m" | "5m" | "15m" | "1H" | "4H" | "D" | "W" | "M";
 export const INTRADAY_TIMEFRAMES: readonly Timeframe[] = ["1m", "5m", "15m", "1H", "4H"];
 export const isIntradayTf = (tf: Timeframe) => INTRADAY_TIMEFRAMES.includes(tf);
@@ -87,7 +87,7 @@ export class TimeframeController {
   private currentTimeframe: Timeframe = "D";
   private dailyBars: OhlcvBar[] = [];
   private intraday1m: IntradayBar[] = [];
-  /** T-252: nến GIỜ lịch sử dài (Gateway /ta-hours) — chỉ khung 4H dùng; chưa có thì 4H gộp từ nến phút đang có. */
+  /** T-255: nến GIỜ lịch sử dài (Gateway /ta-hours) — chỉ khung 4H dùng; chưa có thì 4H gộp từ nến phút đang có. */
   private hours: IntradayBar[] = [];
 
   setDailyBars(bars: OhlcvBar[]): void { this.dailyBars = bars; }

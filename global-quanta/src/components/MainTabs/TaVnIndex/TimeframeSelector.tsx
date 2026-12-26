@@ -14,7 +14,7 @@ interface Props {
   compact?: boolean;
   /** A3: độ phân giải thực tế của nến phút của mã — khung mịn hơn bị khoá (dữ liệu thô, gộp sẽ thành nến giả). */
   minIntraday?: Timeframe | null;
-  /** T-252 (cờ ta4h): có khung 4 giờ. Không truyền -> danh sách y như trước. */
+  /** T-255 (cờ ta4h): có khung 4 giờ. Không truyền -> danh sách y như trước. */
   fourHour?: boolean;
 }
 

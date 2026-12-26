@@ -1,4 +1,4 @@
-// T-252 (cờ ta4h): nến 4 giờ của phiên Việt Nam — mỗi buổi một nến, không gộp qua nghỉ trưa, dùng nến giờ lịch sử dài khi có.
+// T-255 (cờ ta4h): nến 4 giờ của phiên Việt Nam — mỗi buổi một nến, không gộp qua nghỉ trưa, dùng nến giờ lịch sử dài khi có.
 import { describe, expect, it } from "vitest";
 import { TimeframeController, barsForFrame, isIntradayTf, type IntradayBar } from "./TimeframeController";
 import { msToBarClose } from "./chart/barCountdown";
@@ -9,7 +9,7 @@ const bar = (date: string, open: number, high: number, low: number, close: numbe
 const H = (d: string, h: string) => `${d}T${h}:00+07:00`;
 const day = (d: string, p: number) => [bar(H(d, "09:00"), p, p + 2, p - 1, p + 1), bar(H(d, "10:00"), p + 1, p + 3, p, p + 2), bar(H(d, "11:00"), p + 2, p + 2, p + 1, p + 1), bar(H(d, "13:00"), p + 1, p + 5, p - 2, p + 4), bar(H(d, "14:00"), p + 4, p + 4, p + 3, p + 3)];
 
-describe("T-252 — nến 4 giờ", () => {
+describe("T-255 — nến 4 giờ", () => {
   const hours = [...day("2026-12-24", 100), ...day("2026-12-25", 110)];
   it("một phiên = hai nến neo 09:00 và 13:00; OHLC và khối lượng cộng đúng từng buổi", () => {
     const out = barsForFrame("4H", { daily: [], minutes: [], hours });
