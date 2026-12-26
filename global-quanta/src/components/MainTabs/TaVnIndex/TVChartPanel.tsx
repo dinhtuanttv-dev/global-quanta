@@ -47,6 +47,7 @@ import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
 import { loadCloud, loadLocal, mergeFrom, resolveOnLoad, saveLocal, syncDrawings, type SyncOutcome } from "../../../lib/ta-command-center/chartDrawingsStore";
+import { userScope } from "../../../lib/ta-command-center/userScope";
 import AISignalLogPanel from "./AISignalLogPanel";
 import SetupLibraryLog from "./SetupLibraryLog";
 import TimeframeSelector from "./TimeframeSelector";
@@ -577,7 +578,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, []);
 
   // ---- Hình vẽ theo mã + tài khoản: nạp khi đổi mã; ghi máy NGAY khi thay đổi, đẩy lên tài khoản sau 1 giây (đổi mã / rời tab thì đẩy luôn) ----
-  const pendingSaveRef = useRef<{ symbol: string; primitives: DrawnPrimitive[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const pendingSaveRef = useRef<{ symbol: string; scope: string; primitives: DrawnPrimitive[]; timer: ReturnType<typeof setTimeout> } | null>(null);
   const pushDrawings = (symbol: string, sent: DrawnPrimitive[]) => {
     setSaveState("local");
     void syncDrawings(symbol, sent).then((r) => {
@@ -598,7 +599,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (!p) return;
     clearTimeout(p.timer);
     pendingSaveRef.current = null;
-    pushDrawings(p.symbol, p.primitives);
+    // Vừa đăng xuất / đổi tài khoản: bản trên máy của tài khoản cũ đã ghi rồi, không đẩy hình đó sang tài khoản mới.
+    if (p.scope === userScope()) pushDrawings(p.symbol, p.primitives);
   };
   const flushRef = useRef(flushDrawings);
   flushRef.current = flushDrawings;
@@ -630,16 +632,23 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     });
     return () => { cancelled = true; };
   }, [ticker, bars.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => flushRef.current(), []);
+  useEffect(() => () => { flushRef.current(); loadedSymbolRef.current = null; }, []);
+  // Đóng / tải lại trang trong lúc còn chờ: ghi máy ngay (lúc đang kéo hình thì chưa ghi từng bước kéo).
+  useEffect(() => {
+    const keep = () => { const p = pendingSaveRef.current; if (p && p.scope === userScope()) saveLocal(p.symbol, { ...loadLocal(p.symbol), primitives: p.primitives, dirty: true }); };
+    window.addEventListener("pagehide", keep);
+    return () => window.removeEventListener("pagehide", keep);
+  }, []);
 
   useEffect(() => {
-    if (loadedSymbolRef.current !== ticker) return;
+    // Danh sách trong React có thể đi sau bộ vẽ một nhịp (vừa mở mã): chỉ lưu khi hai bên là một, nếu không sẽ ghi đè bằng danh sách cũ / rỗng.
+    if (loadedSymbolRef.current !== ticker || controllerRef.current?.drawing.getPrimitives() !== primitives) return;
     const json = JSON.stringify(primitives), symbol = ticker, waiting = pendingSaveRef.current;
     if (json === persistedRef.current) return;
     persistedRef.current = json;
     if (waiting) clearTimeout(waiting.timer);
-    saveLocal(symbol, { ...loadLocal(symbol), primitives, dirty: true });
-    pendingSaveRef.current = { symbol, primitives, timer: setTimeout(() => flushRef.current(), SAVE_DEBOUNCE_MS) };
+    if (!dragRef.current) saveLocal(symbol, { ...loadLocal(symbol), primitives, dirty: true });
+    pendingSaveRef.current = { symbol, scope: userScope(), primitives, timer: setTimeout(() => flushRef.current(), SAVE_DEBOUNCE_MS) };
   }, [primitives]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Marker: sự kiện quyền, BOS/CHoCH, Sweep, VSA ----

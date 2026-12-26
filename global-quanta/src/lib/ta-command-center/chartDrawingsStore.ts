@@ -12,27 +12,34 @@ import { readScoped, userScope, writeScoped } from "./userScope";
 const key = (symbol: string) => `gq.ta.drawings.v1:${symbol.toUpperCase()}`;
 
 /** `opaque` (T-248): hình của bản giao diện mới hơn — không vẽ được ở bản này, giữ nguyên để lần lưu sau không xoá mất. */
-export interface Saved { primitives: DrawnPrimitive[]; updatedAt: string | null; dirty: boolean; opaque?: OpaquePrimitive[] }
-export interface CloudDoc { primitives: DrawnPrimitive[]; updatedAt: string | null; opaque?: OpaquePrimitive[] }
+export interface Saved { primitives: DrawnPrimitive[]; updatedAt: string | null; dirty: boolean; opaque?: OpaquePrimitive[]; base?: SavedBase; /** Danh sách máy chủ vừa được đưa lên chart (không ghi xuống máy, chỉ để saveLocal nhận làm bản gốc). */ from?: CloudDoc }
+/** `base` = bản gốc chung TRƯỚC lần đọc này (để gộp ba bên: hình đã xoá trên máy không sống lại). */
+export interface CloudDoc { primitives: DrawnPrimitive[]; updatedAt: string | null; opaque?: OpaquePrimitive[]; base?: Synced }
+/** Bản đồng bộ gần nhất ghi kèm danh sách trên máy: phiên bản + dấu vân tay từng hình [id, bản đã gửi, bản máy chủ giữ]. */
+interface SavedBase { rev: string | null; ids: [string, string | null, string | null][] }
 const withOpaque = (raw: unknown): { opaque?: OpaquePrimitive[] } => { const opaque = opaquePrimitives(raw); return opaque.length ? { opaque } : {}; };
 
 export function loadLocal(symbol: string): Saved {
   try {
-    const raw = JSON.parse(readScoped(key(symbol)) ?? "null") as (Omit<Partial<Saved>, "primitives" | "opaque"> & { primitives?: unknown; opaque?: unknown }) | null;
+    const raw = JSON.parse(readScoped(key(symbol)) ?? "null") as (Omit<Partial<Saved>, "primitives" | "opaque"> & { primitives?: unknown; opaque?: unknown; base?: unknown }) | null;
     if (!raw) return { primitives: [], updatedAt: null, dirty: false };
     // Kiểu lạ của bản trước nay đã vẽ được -> đưa vào danh sách; kiểu chưa vẽ được nằm lẫn trong danh sách -> giữ ở `opaque`, không bỏ.
     const all = [...(Array.isArray(raw.primitives) ? raw.primitives : []), ...(Array.isArray(raw.opaque) ? raw.opaque : [])];
     const seen = new Set<string>(), primitives = sanitizePrimitives(all).filter((p) => !seen.has(p.id) && seen.add(p.id)), more = withOpaque(all);
+    const base = readBase(raw.base) ? { base: raw.base as SavedBase } : {};
     // Bản trước A2 không có `dirty` và `updatedAt` có thể là giờ máy khách -> coi là CHƯA đồng bộ (gộp an toàn với đám mây).
     if (typeof raw.dirty !== "boolean") return { primitives, updatedAt: null, dirty: primitives.length > 0, ...more };
-    return { primitives, updatedAt: raw.updatedAt ?? null, dirty: raw.dirty, ...more };
+    return { primitives, updatedAt: raw.updatedAt ?? null, dirty: raw.dirty, ...more, ...base };
   } catch {
     return { primitives: [], updatedAt: null, dirty: false };
   }
 }
 
 export function saveLocal(symbol: string, saved: Saved): void {
-  writeScoped(key(symbol), JSON.stringify(saved));
+  const { base: old, from, ...rest } = saved;
+  if (from) remember(symbol, from.updatedAt, from.primitives, from.primitives);
+  const s = synced.get(slot(symbol)), base = s ? writeBase(s) : old;
+  writeScoped(key(symbol), JSON.stringify({ ...rest, ...(base ? { base } : {}) }));
 }
 
 async function authed<T>(params: Record<string, string>, init?: RequestInit): Promise<T | null> {
@@ -47,13 +54,21 @@ async function authed<T>(params: Record<string, string>, init?: RequestInit): Pr
 
 /** Bản đám mây (null: chưa đăng nhập / Gateway tắt / lỗi mạng). */
 export async function loadCloud(symbol: string): Promise<CloudDoc | null> {
+  const k = slot(symbol);
+  // Danh sách vừa mở từ máy đi kèm bản gốc của chính nó; máy chưa có thay đổi chưa đồng bộ thì chính nó là bản gốc.
+  const local = loadLocal(symbol), stored = readBase(local.base);
+  if (stored) synced.set(k, stored); else if (!local.dirty && local.updatedAt) remember(symbol, local.updatedAt, local.primitives, local.primitives); else synced.delete(k);
   try {
-    const r = await authed<{ primitives: unknown; updatedAt: string | null; limits?: unknown }>({ symbol });
-    if (!r) return null;
-    setCloudLimits(r.limits);
-    const doc: CloudDoc = { primitives: sanitizePrimitives(r.primitives), updatedAt: r.updatedAt, ...(r.limits ? { opaque: opaquePrimitives(r.primitives) } : {}) };
-    remember(symbol, doc.updatedAt, doc.primitives, doc.primitives);
-    return doc;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await queue.get(k)?.done.catch(() => null); // đang lưu dở mã này: đọc sau, nếu không sẽ nhận danh sách cũ hơn cái vừa lưu
+      const base = synced.get(k), r = await authed<{ primitives: unknown; updatedAt: string | null; limits?: unknown }>({ symbol });
+      if (!r || slot(symbol) !== k) return null;
+      if (queue.has(k) || synced.get(k) !== base) continue; // có lần lưu chen vào giữa: bản vừa đọc đã cũ -> đọc lại
+      setCloudLimits(r.limits);
+      // CHƯA coi là bản gốc: chỉ khi giao diện thật sự đưa lên chart (saveLocal nhận `from`). Đọc xong mà người dùng đã sang mã khác thì bỏ.
+      return { primitives: sanitizePrimitives(r.primitives), updatedAt: r.updatedAt, ...(r.limits ? { opaque: opaquePrimitives(r.primitives) } : {}), ...(base ? { base } : {}) };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -88,7 +103,24 @@ const synced = new Map<string, Synced>();
 const slot = (symbol: string) => `${userScope()}|${symbol.toUpperCase()}`;
 /** JSON có khoá xếp thứ tự: cột jsonb của máy chủ trả khoá theo thứ tự khác. */
 const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
-const index = (list: readonly { id: string }[]) => new Map(list.map((p) => [p.id, canon(p)]));
+/** Dấu vân tay của một hình (53 bit, cyrb53): đủ để biết có đổi hay không mà không phải giữ cả nội dung. */
+const print = (v: unknown): string => {
+  const s = canon(v);
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+};
+const index = (list: readonly { id: string }[]) => new Map(list.map((p) => [p.id, print(p)]));
+const writeBase = (s: Synced): SavedBase => ({ rev: s.rev, ids: [...new Set([...s.mine.keys(), ...s.theirs.keys()])].map((id) => [id, s.mine.get(id) ?? null, s.theirs.get(id) ?? null]) });
+function readBase(raw: unknown): Synced | null {
+  const b = raw as SavedBase | null | undefined;
+  if (!b || typeof b !== "object" || !Array.isArray(b.ids) || !(b.rev === null || typeof b.rev === "string")) return null;
+  const mine = new Map<string, string>(), theirs = new Map<string, string>();
+  for (const e of b.ids) { if (!Array.isArray(e) || typeof e[0] !== "string") return null; if (typeof e[1] === "string") mine.set(e[0], e[1]); if (typeof e[2] === "string") theirs.set(e[0], e[2]); }
+  return { rev: b.rev, mine, theirs };
+}
 function remember(symbol: string, rev: string | null, mine: readonly DrawnPrimitive[], theirs: readonly DrawnPrimitive[]): void {
   synced.set(slot(symbol), { rev, mine: index(mine), theirs: index(theirs) });
 }
@@ -98,11 +130,11 @@ export const forgetSynced = () => { synced.clear(); queue.clear(); };
 function merge3(base: Pick<Synced, "mine" | "theirs">, mine: readonly DrawnPrimitive[], theirs: readonly DrawnPrimitive[]): DrawnPrimitive[] {
   const M = new Map(mine.map((p) => [p.id, p])), out = new Map<string, DrawnPrimitive>();
   for (const t of theirs) {
-    const m = M.get(t.id), editedThere = base.theirs.get(t.id) !== canon(t);
-    if (m) out.set(t.id, base.mine.get(t.id) === canon(m) ? t : m); // hai bên cùng sửa: bản trên máy thắng
+    const m = M.get(t.id), editedThere = base.theirs.get(t.id) !== print(t);
+    if (m) out.set(t.id, base.mine.get(t.id) === print(m) ? t : m); // hai bên cùng sửa: bản trên máy thắng
     else if (!base.mine.has(t.id) || editedThere) out.set(t.id, t);   // thiết bị khác thêm / sửa; mình đã xoá mà bên kia không đụng -> xoá thật
   }
-  for (const m of mine) if (!out.has(m.id) && !(base.mine.has(m.id) && base.mine.get(m.id) === canon(m))) out.set(m.id, m); // bên kia đã xoá -> bỏ, trừ khi mình vừa sửa
+  for (const m of mine) if (!out.has(m.id) && !(base.mine.has(m.id) && base.mine.get(m.id) === print(m))) out.set(m.id, m); // bên kia đã xoá -> bỏ, trừ khi mình vừa sửa
   return [...out.values()].sort((a, b) => a.createdAt - b.createdAt);
 }
 /** Gộp ba bên: `base` = danh sách chung trước khi hai bên tách ra. Khác gộp theo id: hình đã xoá không sống lại. */
@@ -151,12 +183,12 @@ export function resolveOnLoad(local: Saved, cloud: CloudDoc | null, current: Dra
   if (!cloud) return local;
   // Hình kiểu lạ: máy chủ là bản gốc (bản này không sửa được chúng); máy chủ cũ không biết kiểu lạ -> giữ bản trên máy.
   const opaque = cloud.opaque ?? local.opaque ?? [], more = opaque.length ? { opaque } : {};
-  if (!local.dirty) {
-    const primitives = canon(current) === canon(local.primitives) ? cloud.primitives : mergeFrom(local.primitives, current, cloud.primitives);
-    return { primitives, updatedAt: cloud.updatedAt, dirty: primitives !== cloud.primitives, ...more };
-  }
-  const now = new Set(current.map((p) => p.id)), removed = new Set(local.primitives.filter((p) => !now.has(p.id)).map((p) => p.id));
-  return { primitives: mergePrimitives(current, cloud.primitives.filter((p) => !removed.has(p.id))), updatedAt: cloud.updatedAt, dirty: true, ...more };
+  const removed = new Set(local.primitives.map((p) => p.id));
+  for (const p of current) removed.delete(p.id);
+  // Biết bản gốc chung -> gộp ba bên (xoá là xoá, sửa bên nào giữ bên đó); dữ liệu của bản cũ chưa ghi bản gốc -> gộp theo id, giữ của cả hai.
+  const primitives = cloud.base ? merge3(cloud.base, current, cloud.primitives) : local.dirty ? mergePrimitives(current, cloud.primitives.filter((p) => !removed.has(p.id))) : mergeFrom(local.primitives, current, cloud.primitives);
+  const mine = index(primitives), theirs = index(cloud.primitives), same = mine.size === theirs.size && [...theirs].every(([id, v]) => mine.get(id) === v);
+  return { primitives: same ? cloud.primitives : primitives, updatedAt: cloud.updatedAt, dirty: !same, ...more, from: cloud };
 }
 
 /** "rejected": hình còn nguyên trên máy này nhưng tài khoản không nhận (`reason`). */
@@ -172,6 +204,7 @@ const queue = new Map<string, { list: DrawnPrimitive[]; done: Promise<SyncOutcom
 export function syncDrawings(symbol: string, primitives: DrawnPrimitive[]): Promise<SyncOutcome> {
   const k = slot(symbol), before = queue.get(k), saved = loadLocal(symbol);
   saveLocal(symbol, { ...saved, primitives, dirty: true });
+  const written = canon(loadLocal(symbol).primitives); // cái đang THẬT SỰ nằm trên máy (bộ nhớ trình duyệt đầy thì vẫn là danh sách cũ)
   const done = (async () => {
     let list = primitives;
     if (before) {
@@ -179,16 +212,16 @@ export function syncDrawings(symbol: string, primitives: DrawnPrimitive[]): Prom
       // Lần trước vừa gộp hình của thiết bị khác mà danh sách này chưa có -> gộp vào, nếu không sẽ thành "mình đã xoá".
       if (r?.state === "cloud" && r.merged) list = mergeFrom(before.list, list, r.primitives);
     }
-    return push(symbol, k, list, list !== primitives, primitives);
+    return push(symbol, k, list, list !== primitives, written);
   })();
   queue.set(k, { list: primitives, done });
   void done.catch(() => null).then(() => { if (queue.get(k)?.done === done) queue.delete(k); });
   return done;
 }
 
-async function push(symbol: string, k: string, primitives: DrawnPrimitive[], already: boolean, sent: readonly DrawnPrimitive[]): Promise<SyncOutcome> {
+async function push(symbol: string, k: string, primitives: DrawnPrimitive[], already: boolean, written: string): Promise<SyncOutcome> {
   const saved = loadLocal(symbol), base = synced.get(k);
-  let written = canon(sent), list = primitives, rev = base ? base.rev : saved.updatedAt, merged = already, opaque = saved.opaque ?? [];
+  let list = primitives, rev = base ? base.rev : saved.updatedAt, merged = already, opaque = saved.opaque ?? [];
   // Người dùng đã đổi tài khoản trong lúc chờ mạng: không ghi hình của tài khoản cũ vào tài khoản mới.
   const same = () => slot(symbol) === k;
   const keep = (updatedAt: string | null, dirty: boolean) => {
@@ -196,7 +229,7 @@ async function push(symbol: string, k: string, primitives: DrawnPrimitive[], alr
     // Đã có danh sách mới hơn trên máy (vẽ thêm trong lúc chờ mạng) -> chỉ cập nhật phiên bản, không ghi đè danh sách mới bằng danh sách vừa gửi.
     const now = loadLocal(symbol), newer = canon(now.primitives) !== written;
     saveLocal(symbol, { primitives: newer ? now.primitives : list, updatedAt, dirty: dirty || newer, ...(opaque.length ? { opaque } : {}) });
-    if (!newer) written = canon(list);
+    if (!newer) written = canon(loadLocal(symbol).primitives);
   };
   if (!same()) return { state: "local", primitives: list, merged };
   for (let attempt = 0; attempt < 2; attempt++) {
