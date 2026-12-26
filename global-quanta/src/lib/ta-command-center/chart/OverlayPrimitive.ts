@@ -333,7 +333,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       const x = o.x(it.t), y = o.y(it.price);
       if (x === null || y === null) return;
       const yy = y + (it.dy ?? 0);
-      if (yy >= 0 && yy <= H) addLabel(it.label, it.label.tag ? x : it.align === "center" ? x - (ctx.measureText(it.label.text).width + 4) / 2 : it.align === "end" ? x - 4 - (ctx.measureText(it.label.text).width + 4) : x - 4, yy);
+      // Nhãn canh phải mà chữ đầy đủ tràn mép trái thì bị lọc mất: dùng chữ ngắn.
+      const label = it.align === "end" && it.label.short && x - 8 - ctx.measureText(it.label.text).width < 0 ? { ...it.label, text: it.label.short } : it.label;
+      if (yy >= 0 && yy <= H) addLabel(label, label.tag ? x : it.align === "center" ? x - (ctx.measureText(label.text).width + 4) / 2 : it.align === "end" ? x - 4 - (ctx.measureText(label.text).width + 4) : x - 4, yy);
     } else if (it.kind === "cloud") {
       // Tô từng đoạn giữa hai điểm liền kề (màu theo A ≥ B), rồi viền Senkou A / B. Chỉ đoạn trong khung nhìn.
       const P = it.points.map((p) => { const x = o.xAt(it.from, p.k); const ya = o.y(p.a), yb = o.y(p.b); return x === null || ya === null || yb === null ? null : { x, ya, yb, up: p.a >= p.b }; });

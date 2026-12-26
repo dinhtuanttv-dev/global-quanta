@@ -8,7 +8,7 @@ import { PICTURE_DAY } from "../../quant-core/base-map/testkit";
 import mrna from "../../quant-core/base-map/__fixtures__/MRNA.json";
 import fpt from "../../quant-core/base-map/__fixtures__/FPT.json";
 import { placeLabels, type LabelBox, type SceneItem } from "./scene";
-import { BASE_MAP_LABEL_BUDGET, BASE_MAP_RIGHT_PX_COMPACT, BM_COLORS, BM_LAYERS, DEFAULT_BM_LAYERS, baseLabel, baseMapOverlayLines, baseMapPriceLevels, baseMapSceneItems, bmLayerDrawn, type BmLayerKey, type BmLayers } from "./baseMapScene";
+import { BASE_MAP_LABEL_BUDGET, BASE_MAP_RIGHT_PX_COMPACT, isRoomy, BM_COLORS, BM_LAYERS, DEFAULT_BM_LAYERS, baseLabel, baseMapOverlayLines, baseMapPriceLevels, baseMapSceneItems, bmLayerDrawn, type BmLayerKey, type BmLayers } from "./baseMapScene";
 
 type Raw = [string, number, number, number, number, number];
 const barsOf = (f: { bars: unknown }, to = "9999"): OhlcvBar[] => (f.bars as Raw[]).filter((b) => b[0] <= to).map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume }));
@@ -267,5 +267,24 @@ describe("baseMapScene — thẻ bên phải và chữ giai đoạn (kiểm prod
     const bands = baseMapSceneItems(M, "D", docs, only("stage"), { beside: { marks: [] } }).flatMap((x) => (x.kind === "band" ? [x] : []));
     expect(bands.some((b) => b.label)).toBe(true);
     expect(bands.filter((b) => b.label && !(b.labelBottom! >= 20))).toEqual([]);
+  });
+});
+
+describe("baseMapScene — nhãn pivot không bị mất (T-239)", () => {
+  it("khung 264 px (điện thoại, giá 6 chữ số): chart chừa 92 px vẫn tính là đủ chỗ", () => {
+    expect(isRoomy(264 * 0.35, BASE_MAP_RIGHT_PX_COMPACT, 264)).toBe(true);
+    expect(isRoomy(40, BASE_MAP_RIGHT_PX_COMPACT, 264)).toBe(false);
+  });
+  it("hàng pivot cách đường 16 px để không đè nhãn nền nằm giữa đường", () => {
+    const tag = baseMapSceneItems(M, "D", docs, only("pivot", "stage"), { beside: { marks: [] } }).find((x) => x.kind === "text" && x.label?.text.startsWith("Pivot"));
+    expect(tag && "dy" in tag ? tag.dy : null).toBe(-16);
+  });
+  it("màn hẹp đủ chỗ bên phải: thẻ pivot sang phải (bên trái bị bảng kết quả che)", () => {
+    const tag = baseMapSceneItems(M, "D", docs, only("pivot"), { compact: true, tagSide: "right" }).find((x) => "label" in x && x.label?.text.startsWith("Pivot"));
+    expect(tag?.kind).toBe("future");
+  });
+  it("thẻ bên trái mang theo chữ ngắn để dùng khi chữ đầy đủ tràn mép", () => {
+    const hi = baseMapSceneItems(M, "D", docs, only("hl52"), { compact: true }).find((x) => x.kind === "text" && x.label?.text.startsWith("Đỉnh"));
+    expect(hi && "label" in hi ? hi.label?.short : null).toBe("Đỉnh 52T +17%");
   });
 });

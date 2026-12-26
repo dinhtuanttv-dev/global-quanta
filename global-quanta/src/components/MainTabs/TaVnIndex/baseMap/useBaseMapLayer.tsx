@@ -12,7 +12,7 @@ import { makeVnTradingCalendar } from "../../../../lib/cotuc/vn-trading-calendar
 import { earningsFromKqkd } from "../../../../lib/kqkd-base-map/earningsFromKqkd";
 import { analyze3 } from "../../../../lib/quant-core/mtf3/frame";
 import type { Stage4 } from "../../../../lib/quant-core/mtf3/structure";
-import { BASE_MAP_RIGHT_PX, BASE_MAP_RIGHT_PX_COMPACT, DEFAULT_BM_LAYERS, baseMapOverlayLines, baseMapLevelPrices, baseMapPriceLevels, baseMapSceneItems, type BesideMark } from "../../../../lib/ta-command-center/chart/baseMapScene";
+import { BASE_MAP_RIGHT_PX, BASE_MAP_RIGHT_PX_COMPACT, DEFAULT_BM_LAYERS, baseMapOverlayLines, baseMapLevelPrices, baseMapPriceLevels, baseMapSceneItems, digitsOf, isRoomy, type BesideMark } from "../../../../lib/ta-command-center/chart/baseMapScene";
 import type { SceneItem } from "../../../../lib/ta-command-center/chart/scene";
 import type { PriceLevel } from "../../../../lib/ta-command-center/chart/structure3Scene";
 import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartManager";
@@ -20,6 +20,7 @@ import { isIntradayTf, type Timeframe } from "../../../../lib/ta-command-center/
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import type { BmAlerts } from "./bmAlerts";
 import PanelBoundary from "../workspace/PanelBoundary";
+import BaseMapCover, { type CoverRect } from "./BaseMapCover";
 import "./baseMap.css";
 
 /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
@@ -82,7 +83,7 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
   }, [on, wide, tv, need, hasBars, timeframe]); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ tính lúc bật / đổi khung, không giật khung nhìn theo từng nến mới
   useEffect(() => {
     if (!on || !wide || !tv) { setRoomy(false); return; }
-    const check = () => { const r = tv.visibleLogicalRange(), w = tv.pricePaneSize().width; if (r && r.to > r.from) setRoomy(((r.to - lastLogical) * w) / (r.to - r.from) >= need - 2); };
+    const check = () => { const r = tv.visibleLogicalRange(), w = tv.pricePaneSize().width; if (r && r.to > r.from) setRoomy(isRoomy(((r.to - lastLogical) * w) / (r.to - r.from), need, w)); };
     check();
     return tv.onVisibleRangeChange(check);
   }, [on, wide, tv, need, lastLogical]);
@@ -101,7 +102,7 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     drawnOn.current = lines?.length ? tv : null;
   }, [tv, lines]);
   // Nhãn trên chart né bảng kết quả và chip (đều nằm đè lên canvas).
-  const onCover = useCallback((rects: DOMRect[]) => tv?.setLabelBlocks(rects), [tv]);
+  const onCover = useCallback((rects: CoverRect[]) => tv?.setLabelBlocks(rects), [tv]);
 
   const drawn = useMemo(() => (on && isBeside ? { prices: baseMapLevelPrices(chartBars, timeframe, docs, layers, { compact, asOf: replayAsOf }), stage: layers.stage && !isIntradayTf(timeframe) && docs != null } : NOT_DRAWN),
     [on, isBeside, chartBars, timeframe, docs, layers, compact, replayAsOf]);
@@ -117,17 +118,18 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     drawn,
     panel: on ? (
       <Suspense fallback={<p role="status" className="bm-dim">Đang tải bảng Nền giá…</p>}>
-        <BaseMapPanel symbol={ticker} timeframe={timeframe} docs={docs} error={error} layers={layers} onToggleLayer={(key, v) => save({ layers: { ...layers, [key]: v } })}
+        <BaseMapPanel symbol={ticker} timeframe={timeframe} digits={digitsOf(chartBars)} docs={docs} error={error} layers={layers} onToggleLayer={(key, v) => save({ layers: { ...layers, [key]: v } })}
           stageSwitch={timeframe === "W" || timeframe === "M"
             ? <p className="bm-switch bm-dim">Giai đoạn: khung Tuần và Tháng luôn theo MA 30 tuần.</p>
-            : seg("Giai đoạn", stageSource, [["ma150", "Theo MA150", "Quy tắc suy ra từ ảnh mẫu"], ["mtf3", "Theo MTF v3", "Cùng giai đoạn với bảng Cấu trúc MTF"]], (v) => save({ stageSource: v }))}
+            : seg("Giai đoạn", stageSource, [["ma150", "Theo MA150", "Quy tắc suy ra từ ảnh mẫu"], ["mtf3", "Theo MTF v3", "Cùng quy tắc giai đoạn với Cấu trúc MTF, tính trên số nến đang tải nên khoảng 219 phiên đầu chưa có giai đoạn"]], (v) => save({ stageSource: v }))}
           besideStructure={isBeside} params={params} onParamsChange={(next) => save({ params: next })} earnings={earnings} replaying={replayIndex != null} onJumpDate={onJumpDate}
           alerts={timeframe === "D" && !isIndex ? alerts : undefined} onSuggestLog={logScale === false && !isIntradayTf(timeframe) ? setLog : undefined}
           onReset={() => save({ stageSource: "ma150", layers: { ...DEFAULT_BM_LAYERS }, params: { ...DEFAULT_BM_PARAMS } })} customized={Object.keys(toSaved(prefs)).length > 0} />
       </Suspense>
     ) : null,
-    card: on && layers.earnings && !isIndex ? (
-      <PanelBoundary label="bảng kết quả kinh doanh" resetKey={ticker}><Suspense fallback={null}><BaseMapEarnings earnings={earnings} doc={docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null} loading={kq.isLoading} error={kq.error} onCover={onCover} /></Suspense></PanelBoundary>
-    ) : null,
+    card: on ? (<>
+      <BaseMapCover onCover={onCover} />
+      {layers.earnings && !isIndex ? <PanelBoundary label="bảng kết quả kinh doanh" resetKey={ticker}><Suspense fallback={null}><BaseMapEarnings earnings={earnings} doc={docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null} loading={kq.isLoading} error={kq.error} /></Suspense></PanelBoundary> : null}
+    </>) : null,
   };
 }
