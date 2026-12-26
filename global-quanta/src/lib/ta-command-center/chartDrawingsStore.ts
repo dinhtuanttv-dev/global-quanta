@@ -50,10 +50,22 @@ export async function loadCloud(symbol: string): Promise<CloudDoc | null> {
   }
 }
 
-export type SaveResult = { status: "saved"; updatedAt: string } | { status: "conflict"; current: CloudDoc } | { status: "offline" };
+/** Mức máy chủ nhận cho mỗi mã (backend userChartState.js: MAX_PRIMITIVES, MAX_BYTES — có test đối chiếu). */
+export const CLOUD_MAX_PRIMITIVES = 100;
+export const CLOUD_MAX_BYTES = 64 * 1024;
+export type SaveResult = { status: "saved"; updatedAt: string } | { status: "conflict"; current: CloudDoc } | { status: "offline" } | { status: "rejected"; reason: string };
+
+/** T-247: lý do danh sách hình không lưu theo tài khoản được; null = trong mức. Máy chủ tự cắt từ hình thứ 101 (mất hình MỚI nhất) nên phải chặn trước khi gửi. */
+export function cloudLimitReason(primitives: readonly DrawnPrimitive[]): string | null {
+  if (primitives.length > CLOUD_MAX_PRIMITIVES) return `có ${primitives.length} hình, mức lưu theo tài khoản là ${CLOUD_MAX_PRIMITIVES} hình mỗi mã`;
+  if (new TextEncoder().encode(JSON.stringify(primitives)).length > CLOUD_MAX_BYTES) return "nét cọ chiếm quá nhiều chỗ (mức lưu theo tài khoản là 64 KB mỗi mã)";
+  return null;
+}
 
 /** Lưu kèm phiên bản gốc (`base`); máy chủ đang giữ phiên bản khác -> conflict + bản hiện tại. */
 export async function saveCloud(symbol: string, primitives: DrawnPrimitive[], base: string | null): Promise<SaveResult> {
+  const limit = cloudLimitReason(primitives);
+  if (limit) return { status: "rejected", reason: limit };
   try {
     const r = await authed<{ updatedAt: string }>({ symbol }, { method: "PUT", body: JSON.stringify({ primitives, baseUpdatedAt: base }) });
     return r?.updatedAt ? { status: "saved", updatedAt: r.updatedAt } : { status: "offline" };
@@ -62,6 +74,8 @@ export async function saveCloud(symbol: string, primitives: DrawnPrimitive[], ba
       const cur = (e.body.current ?? {}) as { primitives?: unknown; updatedAt?: string | null };
       return { status: "conflict", current: { primitives: sanitizePrimitives(cur.primitives), updatedAt: cur.updatedAt ?? null } };
     }
+    // T-247: máy chủ TỪ CHỐI dữ liệu (400, 413, 422) khác với mất mạng: gửi lại cũng hỏng nên phải báo, trước đây bị coi là "offline".
+    if (e instanceof MarketApiError && (e.status === 400 || e.status === 413 || e.status === 422)) return { status: "rejected", reason: e.message };
     return { status: "offline" };
   }
 }
@@ -80,7 +94,8 @@ export function resolveOnLoad(local: Saved, cloud: CloudDoc | null): Saved {
   return { primitives: mergePrimitives(local.primitives, cloud.primitives), updatedAt: cloud.updatedAt, dirty: true };
 }
 
-export type SyncOutcome = { state: "cloud" | "local"; primitives: DrawnPrimitive[]; merged: boolean };
+/** "rejected": hình còn nguyên trên máy này nhưng tài khoản không nhận (`reason`). */
+export type SyncOutcome = { state: "cloud" | "local" | "rejected"; primitives: DrawnPrimitive[]; merged: boolean; reason?: string };
 
 /**
  * Lưu máy (đánh dấu chưa đồng bộ) rồi đẩy lên đám mây với phiên bản gốc; xung đột -> gộp + đẩy lại (tối đa 2 lần).
@@ -94,6 +109,7 @@ export async function syncDrawings(symbol: string, primitives: DrawnPrimitive[])
     const r = await saveCloud(symbol, list, rev);
     if (r.status === "saved") { saveLocal(symbol, { primitives: list, updatedAt: r.updatedAt, dirty: false }); return { state: "cloud", primitives: list, merged }; }
     if (r.status === "offline") return { state: "local", primitives: list, merged };
+    if (r.status === "rejected") return { state: "rejected", primitives: list, merged, reason: r.reason };
     list = mergePrimitives(list, r.current.primitives); rev = r.current.updatedAt; merged = true;
     saveLocal(symbol, { primitives: list, updatedAt: rev, dirty: true });
   }

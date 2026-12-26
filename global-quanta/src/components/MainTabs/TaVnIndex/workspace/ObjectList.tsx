@@ -11,7 +11,7 @@ import { Modal } from "./ui";
 interface Props {
   primitives: DrawnPrimitive[]; selectedId: string | null; onSelect: (id: string | null) => void;
   onRename: (id: string, name: string) => void; onToggleHidden: (id: string) => void; onToggleLocked: (id: string) => void; onDelete: (id: string) => void;
-  canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; onClearAll: () => void; saveState: "idle" | "local" | "cloud"; ticker: string;
+  canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; onClearAll: () => void; saveState: "idle" | "local" | "cloud" | "rejected"; ticker: string;
 }
 
 export default function ObjectList(p: Props) {
@@ -59,7 +59,7 @@ export default function ObjectList(p: Props) {
         </ul>
       )}
       <div className="flex items-center gap-2 pt-1 border-t border-slate-800/80">
-        <span className="text-[10px] text-slate-500" data-testid="drawings-saved-state">{p.saveState === "cloud" ? "☁ Đã lưu theo tài khoản" : p.saveState === "local" ? "Đã lưu trên máy này" : "Hình vẽ lưu theo mã"}</span>
+        <span className={`text-[10px] ${p.saveState === "rejected" ? "text-amber-300" : "text-slate-500"}`} data-testid="drawings-saved-state">{p.saveState === "rejected" ? "Chỉ có trên máy này: tài khoản chưa nhận" : p.saveState === "cloud" ? "☁ Đã lưu theo tài khoản" : p.saveState === "local" ? "Đã lưu trên máy này" : "Hình vẽ lưu theo mã"}</span>
         {p.primitives.length > 0 && (
           <button type="button" onClick={() => setConfirm(true)} className="ml-auto text-[10px] text-rose-300 hover:text-rose-200 inline-flex items-center gap-1" data-testid="drawings-clear-all">
             <Trash2 className="w-3 h-3" /> Xoá tất cả…

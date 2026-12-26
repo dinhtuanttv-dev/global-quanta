@@ -16,6 +16,7 @@ import { elliottSceneItems, type ElliottSceneInput } from "./elliottScene";
 import { ELLIOTT_V4_LABEL_BUDGET, elliottV4Items } from "./elliottV4Scene";
 import { V4_OPTS_ANY, type V4Opts } from "./elliottV4Extras";
 import type { V4Model } from "../../quant-core/elliott/v4/panelModel";
+import { barPosition, dateAtPosition } from "./futureDates";
 import { pringSceneItems, type PringScenePattern } from "./pringScene";
 import { wyckoffProItems, type WyckoffProSceneInput } from "./wyckoffProScene";
 
@@ -267,12 +268,13 @@ export function buildScene(inp: SceneInput): Scene {
       // TA-T6a: hình chung luôn hiện (trừ khi người dùng ẩn) — như TradingView.
       if (!p.hidden) items.push(...shapeScene(p.kind, p.points, p.text, { bars, digits: inp.digits }));
     } else if (p.toolType === "fibTimeZone") {
-      const anchor = bars.findIndex((b) => b.date === p.anchor.date);
+      // T-247: đếm tiếp sang nến tương lai (trước đây dừng ở nến cuối); neo của khung khác -> nến chứa ngày neo.
+      const anchor = barPosition(bars, p.anchor.date);
       if (anchor < 0) continue;
       for (const seq of FIB_TIME_SEQUENCE) {
-        const k = anchor + seq;
-        if (k >= bars.length) break;
-        items.push({ kind: "vline", t: bars[k].date, color: rgba("#F472B6", 0.5), dash: [3, 3], label: { text: String(seq), color: "#F472B6", priority: LABEL_PRIORITY.user } });
+        const t = dateAtPosition(bars, anchor + seq);
+        if (t === null) break;
+        items.push({ kind: "vline", t, color: rgba("#F472B6", 0.5), dash: [3, 3], label: { text: String(seq), color: "#F472B6", priority: LABEL_PRIORITY.user } });
       }
     }
   }

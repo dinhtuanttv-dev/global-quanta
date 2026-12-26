@@ -8,6 +8,7 @@ import type { DomainPoint } from "../DrawingManager";
 import type { SceneItem } from "../chart/scene";
 import { LABEL_PRIORITY, NOTE_FONT_PX, noteWidth } from "../chart/scene";
 import { viPrice } from "../chart/viFormat";
+import { barPosition, dateAtPosition } from "../chart/futureDates";
 import {
   controlThrough, cycleXs, distPolyline, distPt, insidePolygon, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY,
 } from "./geometry";
@@ -97,13 +98,53 @@ const UP = "#34d399", DOWN = "#fb7185";
 const HIGHLIGHT = "#FFEB3B";
 const a = (hex: string, alpha: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`; };
 
-/** Hoàn thiện điểm khi đủ số cú bấm: vị thế Mua / Bán thêm điểm dừng đối xứng một nửa (R:R = 2). */
+/** Khoảng cách tối thiểu giữa giá vào và mục tiêu / dừng (tỉ lệ của giá vào): không cho hai đường trùng hoặc đổi phía. */
+const MIN_POS_GAP = 0.001;
+/**
+ * Hoàn thiện điểm khi đủ số cú bấm: vị thế Mua / Bán thêm điểm dừng đối xứng một nửa (R:R = 2).
+ * T-247: bấm mục tiêu sai phía (Mua mà thấp hơn giá vào) -> lật sang đúng phía, giữ nguyên khoảng cách.
+ */
 export function completeShapePoints(kind: ShapeKind, clicks: DomainPoint[]): DomainPoint[] {
   if ((kind === "long" || kind === "short") && clicks.length >= 2) {
-    const [entry, target] = clicks;
+    const entry = clicks[0], dir = kind === "long" ? 1 : -1;
+    const gap = Math.max(Math.abs(clicks[1].price - entry.price), Math.abs(entry.price) * MIN_POS_GAP);
+    const target = { ...clicks[1], price: entry.price + dir * gap };
     return [entry, target, { date: target.date, price: entry.price - (target.price - entry.price) / 2 }];
   }
   return clicks.slice(0, SHAPE_SPEC[kind].stored);
+}
+
+/** T-247: kéo điểm neo thứ `index` tới `pt` — vị thế Mua / Bán giữ mục tiêu và dừng ở đúng phía của giá vào; hình khác nhận nguyên điểm. */
+export function movePoint(kind: ShapeKind, pts: DomainPoint[], index: number, pt: DomainPoint): DomainPoint[] {
+  let price = pt.price;
+  if ((kind === "long" || kind === "short") && pts.length >= 3) {
+    const dir = kind === "long" ? 1 : -1, entry = pts[0].price, gap = Math.abs(entry) * MIN_POS_GAP;
+    if (index === 1) price = dir * Math.max(dir * price, dir * entry + gap);
+    else if (index === 2) price = dir * Math.min(dir * price, dir * entry - gap);
+    // Giá vào nằm giữa dừng và mục tiêu. Hình cũ đang sai phía: không kẹp, để người dùng kéo mục tiêu / dừng về đúng chỗ.
+    else if (index === 0 && dir * pts[1].price - gap > dir * pts[2].price + gap) price = dir * Math.min(Math.max(dir * price, dir * pts[2].price + gap), dir * pts[1].price - gap);
+  }
+  return pts.map((q, k) => (k === index ? { ...pt, price } : q));
+}
+
+/** Bỏ phần lẻ vô nghĩa của giá đọc từ toạ độ màn hình (113512,3456789 -> 113512): chỉ để gọn dữ liệu nét cọ. */
+const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
+/**
+ * T-247: gọn nét cọ. Điểm vẽ bám ngày của nến nên nhiều điểm liền nhau cùng một hoành độ; nét vẽ ra chỉ cần điểm đầu, cao nhất, thấp nhất
+ * và cuối của mỗi nhóm -> hình y như cũ, ít điểm hơn hẳn (nét 400 điểm trước đây ~17KB, bốn nét là quá mức 64KB của máy chủ).
+ */
+export function compactStroke(pts: DomainPoint[]): DomainPoint[] {
+  const out: DomainPoint[] = [];
+  for (let i = 0; i < pts.length;) {
+    let j = i, hi = i, lo = i;
+    while (j + 1 < pts.length && pts[j + 1].date === pts[i].date) { j++; if (pts[j].price > pts[hi].price) hi = j; if (pts[j].price < pts[lo].price) lo = j; }
+    for (const k of [...new Set([i, hi, lo, j])].sort((a, b) => a - b)) {
+      const p = { date: pts[k].date, price: compactPrice(pts[k].price) }, prev = out[out.length - 1];
+      if (!prev || prev.date !== p.date || prev.price !== p.price) out.push(p);
+    }
+    i = j + 1;
+  }
+  return out;
 }
 
 /** Điểm kéo tay / bấm nhiều: bỏ điểm trùng liên tiếp, lấy mẫu đều còn ≤ MAX_SHAPE_POINTS (giữ điểm đầu và cuối). */
@@ -119,19 +160,15 @@ export interface ShapeCtx { bars: readonly { date: string }[]; digits?: 0 | 2 }
 const pct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const signed = (v: number, d: 0 | 2) => `${v >= 0 ? "+" : "−"}${viPrice(Math.abs(v), d)}`;
 const ratio = (num: number, den: number) => (den ? Math.abs(num / den) : 0).toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-/** Chỉ số nến của một ngày (nến chính nó, hoặc nến gần nhất trước đó). */
-function barIndex(bars: readonly { date: string }[], date: string): number {
-  let lo = 0, hi = bars.length - 1, ans = -1;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].date <= date) { ans = m; lo = m + 1; } else hi = m - 1; }
-  return ans;
-}
+/** Chỉ số nến của một ngày (nến chính nó hoặc nến gần nhất trước đó; ngày tương lai đếm tiếp sau nến cuối). */
+const barIndex = barPosition;
 const sp = (p: DomainPoint) => ({ t: p.date, price: p.price });
 
 /** Đoạn nét đứt nối p -> q kèm tỉ lệ Fibonacci ở giữa (như TradingView: XB, AC, BD, XD). */
 function ratioLeg(out: SceneItem[], ctx: ShapeCtx, p: DomainPoint, q: DomainPoint, label: string) {
   out.push({ kind: "segment", a: sp(p), b: sp(q), color: a(LINE, 0.7), width: 1, dash: [4, 3] });
   const i = barIndex(ctx.bars, p.date), j = barIndex(ctx.bars, q.date);
-  const mid = ctx.bars[Math.round((i + j) / 2)]?.date ?? q.date;
+  const mid = dateAtPosition(ctx.bars, Math.round((i + j) / 2)) ?? q.date;
   out.push({ kind: "text", t: mid, price: (p.price + q.price) / 2, label: { text: label, color: "#c7d2fe", priority: LABEL_PRIORITY.user }, dy: 4 });
 }
 const leg = (p: DomainPoint | undefined, q: DomainPoint | undefined) => (p && q ? q.price - p.price : 0);
@@ -175,7 +212,7 @@ export function shapeScene(kind: ShapeKind, pts: DomainPoint[], text: string | u
   switch (kind) {
     case "hline":
       out.push({ kind: "hline", t1: first, t2: null, price: p0.price, color: LINE, width: 1, dash });
-      out.push({ kind: "text", t: last, price: p0.price, label: { text: viPrice(p0.price, d), color: LINE, priority: user }, dy: -2 });
+      out.push({ kind: "text", t: last, price: p0.price, label: { text: viPrice(p0.price, d), color: LINE, priority: user }, dy: -2, fit: true });
       break;
     case "hray":
       out.push({ kind: "hline", t1: p0.date, t2: null, price: p0.price, color: LINE, width: 1, dash, label: { text: viPrice(p0.price, d), color: LINE, priority: user } });
@@ -245,7 +282,7 @@ export function shapeScene(kind: ShapeKind, pts: DomainPoint[], text: string | u
       out.push({ kind: "zone", t1: p0.date, t2: p1.date, top: Math.max(p0.price, p1.price), bottom: Math.min(p0.price, p1.price), fill: a(color, 0.12), stroke: a(color, 0.7), dash });
       const parts = kind === "dateRange" ? [`${n} nến`] : kind === "priceRange" ? [`${signed(diff, d)} (${pct(p0.price ? (diff / p0.price) * 100 : 0)})`]
         : [`${signed(diff, d)} (${pct(p0.price ? (diff / p0.price) * 100 : 0)})`, `${n} nến`];
-      out.push({ kind: "text", t: p1.date, price: p1.price, label: { text: parts.join(" · "), color, priority: user }, dy: up ? -6 : 14 });
+      out.push({ kind: "text", t: p1.date, price: p1.price, label: { text: parts.join(" · "), color, priority: user }, dy: up ? -6 : 14, fit: true });
       break;
     }
     case "long": case "short": {
@@ -257,8 +294,8 @@ export function shapeScene(kind: ShapeKind, pts: DomainPoint[], text: string | u
       out.push({ kind: "zone", t1: p0.date, t2: p1.date, top: Math.max(p0.price, stop.price), bottom: Math.min(p0.price, stop.price), fill: a(DOWN, 0.16), stroke: a(DOWN, 0.6), dash });
       out.push({ kind: "hline", t1: p0.date, t2: p1.date, price: p0.price, color: "#94a3b8", width: 1 });
       const rr = risk > 0 ? reward / risk : 0;
-      out.push({ kind: "text", t: p0.date, price: p1.price, label: { text: `${isLong ? "Mua" : "Bán"} · Mục tiêu ${pct(p0.price ? ((p1.price - p0.price) / p0.price) * 100 : 0)}`, color: UP, priority: user }, dy: isLong ? -4 : 14 });
-      out.push({ kind: "text", t: p0.date, price: stop.price, label: { text: `Dừng ${pct(p0.price ? ((stop.price - p0.price) / p0.price) * 100 : 0)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`, color: DOWN, priority: user }, dy: isLong ? 14 : -4 });
+      out.push({ kind: "text", t: p0.date, price: p1.price, label: { text: `${isLong ? "Mua" : "Bán"} · Mục tiêu ${pct(p0.price ? ((p1.price - p0.price) / p0.price) * 100 : 0)}`, color: UP, priority: user }, dy: isLong ? -4 : 14, fit: true });
+      out.push({ kind: "text", t: p0.date, price: stop.price, label: { text: `Dừng ${pct(p0.price ? ((stop.price - p0.price) / p0.price) * 100 : 0)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`, color: DOWN, priority: user }, dy: isLong ? 14 : -4, fit: true });
       break;
     }
     case "text":
