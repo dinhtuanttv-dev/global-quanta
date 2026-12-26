@@ -58,3 +58,30 @@ Ba tác tử chỉ đọc (dữ liệu, thống kê, giao dịch) và GPT (Việ
 | **G4 có thể thay đổi theo cách chia nửa và cách xử lý kỳ vắt qua ranh giới.** Số kỳ hợp lệ từng nửa cũng chưa có sàn tối thiểu. | Trung bình | `global-quanta/docs/TASKS.md:225` | “Chia theo ngày cố định 31/12/2016. Nửa đầu chỉ nhận nhãn kết thúc trước hoặc đúng ngày này, nửa sau chỉ nhận tín hiệu từ 01/01/2017. Không phân bổ kỳ vắt qua ranh giới vào G4. Khoá số nhóm kỳ tối thiểu mỗi nửa và giữ nguyên sổ vị thế qua ranh giới.” |
 | **Các phân tích mô tả còn nhiều quyền lựa chọn sau khi xem kết quả.** MCS thiếu hàm mất mát và mức ý nghĩa. BH-FDR thiếu họ kiểm định. EMA thiếu hệ số và cách khởi tạo. | Trung bình | `global-quanta/docs/TASKS.md:225` | “Khoá trước danh sách 18 đường, EMA với hệ số 2/(L+1) và khởi tạo SMA_L, hàm mất mát MCS bằng âm IC từng kỳ, mức ý nghĩa, bootstrap và họ giả thuyết BH-FDR. Khoá ngưỡng thanh khoản, quy tắc chia năm nhóm và cách xử lý hoà. Mọi kết quả phần này chỉ dùng mô tả.” |
 | **Quy định ‘được siết, không được nới’ vẫn cho phép đổi tiêu chí sau khi biết dữ liệu.** Bước đo sức kiểm cũng có thể trở thành một lần thử để sửa thiết kế trước lần chạy chính. | Cao | `global-quanta/docs/TASKS.md:225`<br>`global-quanta/docs/quant-models/21_PREREG_RANK-r1.md:3-5,70-72`<br>`global-quanta/backend/src/market/quant/rankDefs.js:22-38` | “Trước lần đo sức kiểm, đóng băng và băm đặc tả, mã, lịch, ngưỡng, seed, nguồn dữ liệu và bảng phán quyết. Sau đó không được siết hoặc nới bất kỳ cổng nào trong MA-r3. Chỉ điền kết quả sức kiểm vào phụ lục riêng. Mọi thay đổi thực chất phải mang phiên bản mới và công khai phần dữ liệu đã xem.” |
+
+## GPT việc 2: rà mã sau khi khoá, trước khi đo (26/12)
+Không dùng dữ liệu thật. Nhận cả 14 phát hiện; đều sửa **mã** cho khớp tiêu chí, không đổi tiêu chí (commit 847f95c3):
+
+| Phát hiện | Đã sửa |
+|---|---|
+| Chốt chạy một lần chỉ theo tên báo cáo | tệp khoá cố định cạnh dữ liệu, tạo trước khi tính kết quả |
+| Sai số số thực làm mất hoà điểm S0 | cộng hạng rồi chia một lần |
+| Đúng ngưỡng trần/sàn vẫn khớp | so sánh có dung sai |
+| Lệnh mua 0 đồng vẫn tạo vị thế | bỏ qua |
+| Khối lợi suất không kiểm cả 4 sổ đã vào lệnh | chỉ lấy khối sau khi cả 4 đã vào |
+| IC không xác định bị tính là 0 | bỏ kỳ |
+| Giả dược bền nối qua ngày thiếu rổ | đi theo lưới ngày quyết định gốc |
+| Thiếu độ nhạy nhãn khi huỷ niêm yết | thêm |
+| §9.3 dùng điểm thay vì hạng S0 | dùng hạng, bỏ ngày suy biến |
+| §9.4 thiếu tần suất nền, nhóm rỗng gán 0,5 | thêm tần suất nền, bỏ nhóm rỗng |
+| Không cảnh báo MDE > 0,8% | thêm |
+| Khối 3/12 thiếu chuỗi G3, G3b | thêm |
+| Thiếu tỷ lệ dữ liệu thiếu (§9.6) | thêm bộ đếm |
+| Câu phán quyết thiếu giới hạn sử dụng | ghi đủ |
+
+## GPT việc 3: viết lại độc lập
+GPT chỉ được đọc tiêu chí đã khoá (và `rng`), viết `verify_gpt.mjs`. So hai bản bằng `compare_gia_lap.mjs` trên 3 bộ giả lập có kịch
+trần/sàn, ngừng khớp, huỷ niêm yết: cùng tín hiệu đầu, số kỳ, số khối; IC và lợi suất S0, mom6_1, rổ chung lệch ≤ 1e-16.
+
+**Chưa kiểm:** bản độc lập không chạy trên dữ liệu thật (sẽ lộ kết quả sau khi đã dừng), và không có bootstrap, nên **SE ở cổng sức
+kiểm chỉ do một bản mã tính**. Cách tính mã băm trong `verify_gpt.mjs` là giả định của GPT (tiêu chí không ghi), chỉ chạy với `--no-sha`.

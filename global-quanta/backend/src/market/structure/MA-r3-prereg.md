@@ -110,4 +110,16 @@ phiên, nhãn mở-mở, 4 sổ và cách ghép, sổ tiền, phí theo lệnh k
 ATR, hạng, bootstrap. G6 đọc là trung bình từng sổ. Tín hiệu đầu tiên khoảng 01/2014, không phải 2013.
 
 ## Phụ lục: sức kiểm và kết quả
-(chưa chạy)
+### Cổng sức kiểm (26/12/2026, `scripts/ma-r3.mjs <gq-research> --power`, mã ở commit 847f95c3)
+
+| Chuỗi | Số kỳ | SE | MDE | Ngưỡng | Kết quả |
+|---|---|---|---|---|---|
+| IC của S0 | 86 | 0,02345 | **0,0657** | ≤ 0,05 | **KHÔNG QUA** |
+| S0 − rổ chung | 85 khối | 0,00332 | 0,83% mỗi kỳ | 0,8% (chỉ cảnh báo) | G2 có thể trượt vì thiếu mẫu |
+
+**Phán quyết: DỪNG ở cổng sức kiểm (mục 7). Kiểm định DEV không chạy.** Chưa ai tính hay xem IC, lợi suất, giả dược hay phần mô tả
+(mục 9) của MA-r3 trên dữ liệu thật. Đây không phải "S0 không có tác dụng": mẫu 2014–2020 không đủ để phân biệt IC dưới khoảng 0,066.
+Ước tính (giả định phương sai giữ nguyên): cần khoảng 148 kỳ, tức thêm chừng 5 năm, để MDE xuống 0,05.
+
+Số liệu kèm theo: tín hiệu đầu 13/01/2014; 348 ngày quyết định, không ngày nào thiếu 60 mã; trung vị số mã mỗi năm 74–133; 27 mã đã
+huỷ niêm yết từng nằm trong rổ. Dòng giá bị loại khoảng 41%, gần như toàn bộ là phiên không khớp (chỉ 7 dòng có khớp nhưng giá hỏng).
