@@ -1,4 +1,4 @@
-# MA-r2: đề xuất thiết kế sau khi MA-r1 trượt ghép cặp (T-241) — CHỜ DUYỆT, chưa chạy gì
+# MA-r2: đề xuất thiết kế sau khi MA-r1 trượt ghép cặp (T-241) — ĐÃ CHẠY (T-242): cả 3 vùng KHÔNG ĐẠT, xem `MA-r2-prereg.md` mục Kết quả
 
 Ngày 2026-12-26. Cố vấn: GPT (`T-241-gpt.md`), Antigravity (`../reviews/T-241-agy-ma-r2.md`). Mọi số dưới đây là đo **độ cân bằng
 và số đếm**; chưa tính lợi suất hay xác suất nào.

@@ -102,3 +102,18 @@ của sự kiện +u có thể chứa lần chạm đường thật, làm Δ l�
 ## Sửa đổi
 1. (2026-12-26, sau soát mã, TRƯỚC khi chạy; chưa tính lợi suất nào) 8–21 trượt cổng nên **không tính lợi suất, xác suất**; chỉ báo số
    đếm và độ lệch. Giải quyết chỗ hai câu "chỉ mô tả" và "vùng trượt không tính lợi suất" đọc được khác nhau.
+
+## Kết quả (2026-12-26, chạy MỘT lần; mã ở commit 173770eb; số đầy đủ: `MA-r2-report.json`)
+**Cả ba vùng xác nhận KHÔNG ĐẠT.** Không chọn đường, không chạy phép phụ. 8–21 không được tính. 2021–2026 chưa chạy.
+
+| Vùng | Sự kiện thật / giả | Δ (ATR%) [KTC 95%] | Thật − giả, điểm % | Thật: vượt trội sau phí, % | Chạm +1 ATR trước: thật / giả |
+|---|---|---|---|---|---|
+| 34–65 | 3.119 / 4.447 | −0,051 [−0,135; 0,026] | −0,11 | −0,71 | 48,8 / 49,7 |
+| 89–150 | 2.272 / 3.460 | −0,043 [−0,126; 0,044] | −0,12 | −1,06 | 47,4 / 47,8 |
+| 180–220 | 1.503 / 2.508 | −0,092 [−0,227; 0,039] | −0,37 | −1,31 | 49,0 / 47,9 |
+
+- Δ âm ở cả hai nửa của cả ba vùng; 20 seed đường giả khác (8–27) đều cho Δ âm; giữ lại sự kiện trùng cũng âm.
+- Mô tả (cân bằng không được kiểm cho từng phía, không kết luận): đường giả phía trên (+u) cho kết quả tốt hơn đường thật, phía dưới
+  kém hơn.
+- Kiểm chéo độc lập (viết lại từ tiêu chí, không đọc mã): khớp số đếm và ba chỉ số, lệch ≤ 0,003 điểm %, khác 1 sự kiện giả do cách làm
+  tròn kịch trần.
