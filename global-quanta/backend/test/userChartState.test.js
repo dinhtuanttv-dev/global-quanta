@@ -84,3 +84,11 @@ test("T-248: quá mức thì từ chối (không cắt bớt hình mới nhất)
   assert.deepEqual((await getUserChartState(store, "u1", "FPT")).limits, { primitives: 500, bytes: MAX_BYTES });
   assert.deepEqual((await saveUserChartState(store, "u1", "FPT", { primitives: [line("a")] })).limits, CHART_LIMITS);
 });
+test("T-251: giao diện cũ lưu lại không xoá hình kiểu mới; giao diện mới khai kiểu nên xoá là xoá", async () => {
+  const store = createMemoryStore(), fork = { id: "k", toolType: "shape", kind: "pitchfork", points: [...pts, pts[0]], createdAt: 2, style: { color: "#ffffff" } };
+  await saveUserChartState(store, "u1", "FPT", { primitives: [{ ...line("a"), style: { width: 3 } }, line("b"), fork], kinds: ["pitchfork"] });
+  const old = await saveUserChartState(store, "u1", "FPT", { primitives: [line("a")] });
+  assert.deepEqual(old.primitives.map((p) => p.id), ["a", "k"], "xoá b là thật, k được giữ");
+  assert.deepEqual(old.primitives[0].style, { width: 3 }, "màu / độ dày giao diện cũ không biết thì trả lại");
+  assert.deepEqual((await saveUserChartState(store, "u1", "FPT", { primitives: [], kinds: ["hline", "pitchfork"] })).primitives, []);
+});

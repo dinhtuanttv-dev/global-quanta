@@ -16,6 +16,8 @@ export const SHAPE_KINDS = new Set(["hline", "hray", "ray", "extended", "channel
   "xabcd", "cypher", "headShoulders", "abcd", "trianglePattern", "threeDrives", "impulse", "correction", "triangleE", "wxy", "wxyxz",
   "cyclicLines", "timeCycles", "sineLine", "brush", "highlighter", "arrowMarker", "arrowUp", "arrowDown",
   "rotatedRect", "path", "circle", "ellipse", "polyline", "triangleShape", "arc", "curve", "doubleCurve"]);
+/** Kiểu hình mà giao diện TRƯỚC T-248 vẽ được (bản đó không gửi `kinds`). Danh sách cố định, KHÔNG thêm kiểu mới vào đây. */
+const OLD_CLIENT_KINDS = new Set(SHAPE_KINDS);
 const MAX_SHAPE_POINTS = 400;
 // Ngày (D) hoặc thời điểm ISO (khung intraday, VD 2026-10-02T10:15:00+07:00) — giữ nguyên giờ phút.
 const ISO_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$/;
@@ -66,11 +68,15 @@ export function normalizeChartSymbol(raw) {
 const point = (p) => p && typeof p === "object" && typeof p.date === "string" && DATE_RE.test(p.date) && Number.isFinite(Number(p.price))
   ? { date: ISO_RE.test(p.date) ? p.date : p.date.slice(0, 10), price: Number(p.price), ...(typeof p.f === "number" && p.f > 0 && p.f < 1 ? { f: Math.round(p.f * 1000) / 1000 } : {}) } : null;
 
+// T-248: quá mức thì TỪ CHỐI (giao diện báo lý do, hình còn trên máy); trước đây cắt từ hình thứ 101 nên mất đúng những hình vừa vẽ.
+const assertCount = (list) => { if (list.length > MAX_PRIMITIVES) throw badRequest(`Quá nhiều hình vẽ (tối đa ${MAX_PRIMITIVES} hình/mã).`); };
+const assertBytes = (list) => { if (Buffer.byteLength(JSON.stringify(list)) > MAX_BYTES) throw badRequest(`Dữ liệu hình vẽ quá lớn (tối đa ${MAX_BYTES / 1024}KB/mã).`); };
+const assertLimits = (list) => { assertCount(list); assertBytes(list); };
+
 /** Kiểm tra + chuẩn hoá danh sách hình vẽ (không tin dữ liệu đầu vào). */
 export function sanitizeChartPrimitives(raw) {
   if (!Array.isArray(raw)) throw badRequest("primitives phải là mảng.");
-  // T-248: quá mức thì TỪ CHỐI (giao diện báo lý do, hình còn trên máy); trước đây cắt từ hình thứ 101 nên mất đúng những hình vừa vẽ.
-  if (raw.length > MAX_PRIMITIVES) throw badRequest(`Quá nhiều hình vẽ (tối đa ${MAX_PRIMITIVES} hình/mã).`);
+  assertCount(raw);
   const out = [];
   for (const p of raw) {
     if (!p || typeof p !== "object" || !TOOLS.has(p.toolType)) continue;
@@ -111,7 +117,7 @@ export function sanitizeChartPrimitives(raw) {
       out.push(item);
     }
   }
-  if (Buffer.byteLength(JSON.stringify(out)) > MAX_BYTES) throw badRequest(`Dữ liệu hình vẽ quá lớn (tối đa ${MAX_BYTES / 1024}KB/mã).`);
+  assertBytes(out);
   return out;
 }
 
@@ -121,10 +127,34 @@ export async function getUserChartState(store, userId, symbol) {
   return { symbol, primitives: r?.primitives ?? [], updatedAt: r?.updated_at ?? null, limits: CHART_LIMITS };
 }
 
+const EXTRA_KEYS = ["style", "params", "z", "tf"];
+const samePoints = (a, b) => a.length === b.length && a.every((p, i) => p.date === b[i].date && p.price === b[i].price);
+/**
+ * T-248: giao diện cũ hơn (tab mở từ trước, máy chưa tải bản mới) không vẽ được kiểu hình mới nên không gửi trả -> trước đây lần lưu đó xoá hẳn hình.
+ * Giữ lại hình đang lưu có kiểu nằm NGOÀI danh sách máy khách khai (`kinds`); kiểu nằm trong danh sách mà vắng mặt = người dùng đã xoá.
+ * Giao diện trước T-248 (không khai) còn bỏ mất màu, kiểu nét và vị trí trong nến của nét cọ: trả lại khi hình đó không bị dời.
+ */
+export function keepUnknownShapes(incoming, stored, kinds) {
+  const declared = Array.isArray(kinds), known = declared ? new Set(kinds.filter((k) => typeof k === "string").slice(0, 400)) : OLD_CLIENT_KINDS;
+  const before = new Map((Array.isArray(stored) ? stored : []).map((p) => [p?.id, p])), ids = new Set(incoming.map((p) => p.id));
+  const list = declared ? incoming : incoming.map((p) => {
+    const old = before.get(p.id);
+    if (!old || old.toolType !== p.toolType || old.kind !== p.kind) return p;
+    const out = { ...p };
+    for (const k of EXTRA_KEYS) if (out[k] === undefined && old[k] !== undefined) out[k] = old[k];
+    if (p.points && Array.isArray(old.points) && !p.points.some((x) => x.f) && old.points.some((x) => x.f) && samePoints(p.points, old.points)) out.points = old.points;
+    return out;
+  });
+  const kept = [...before.values()].filter((p) => p?.toolType === "shape" && !known.has(p.kind) && !ids.has(p.id));
+  return kept.length || !declared ? [...list, ...kept] : list;
+}
+
 export async function saveUserChartState(store, userId, symbol, body, now = new Date()) {
-  const primitives = sanitizeChartPrimitives(body?.primitives);
+  const sent = sanitizeChartPrimitives(body?.primitives);
   const current = await getUserChartState(store, userId, symbol);
   assertBaseRevision(body, current);
+  const primitives = keepUnknownShapes(sent, current.primitives, body?.kinds);
+  if (primitives !== sent) assertLimits(primitives);
   const updatedAt = nextRevision(now, current.updatedAt);
   await store.upsertRows(CHART_STATE_TABLE, [{ user_id: userId, symbol, primitives, updated_at: updatedAt }], "user_id,symbol");
   return { symbol, primitives, updatedAt, limits: CHART_LIMITS };
