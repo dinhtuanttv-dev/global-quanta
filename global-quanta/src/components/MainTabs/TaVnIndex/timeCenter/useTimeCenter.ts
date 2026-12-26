@@ -52,6 +52,8 @@ export interface TimeCenterProps {
   flowPressure?: boolean;
 
   v2?: boolean;
+  /** T-257: sổ kiểm mùa trong khối E, chỉ có tác dụng cùng v2. */
+  seasonCheck?: boolean;
   benchmarkBars?: readonly InputBar[] | null;
   benchmarkProvenance?: SeriesProvenance | null;
   onJump?: (date: string) => void;
@@ -523,6 +525,7 @@ export function useTimeCenter(
   } = props;
 
   const v2 = props.v2 === true;
+  const seasonCheck = v2 && props.seasonCheck === true;
   const ticker = props.ticker.trim().toUpperCase();
 
   const replay = replayDate != null;
@@ -767,6 +770,7 @@ export function useTimeCenter(
 
       ...(v2 ? {
         v2: true,
+        ...(seasonCheck ? { seasonCheck: true } : {}),
 
         longDaily,
 
@@ -810,6 +814,7 @@ export function useTimeCenter(
     archive?.benchmarkProvenance,
     archive?.haltCoverage,
     v2,
+    seasonCheck,
     longDaily,
     benchmarkDaily,
     benchmarkStale,

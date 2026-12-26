@@ -9,7 +9,6 @@ import type {
   Interval,
   SeasonBucket,
   SeasonObservation,
-  Significance,
 } from "../../../../lib/time-center";
 
 import {
@@ -21,11 +20,8 @@ import {
   type V2Model,
 } from "./TimeV2Shared";
 
-const SIGNIFICANCE: Record<Significance, string> = {
-  "goi-y": "Gợi ý thống kê",
-  "chua-co-y-nghia": "Chưa có ý nghĩa",
-  "chua-du-mau": "Chưa đủ điều kiện",
-};
+import { SIGNIFICANCE } from "./seasonLabels";
+import SeasonLedgerView from "./SeasonLedgerView";
 
 export interface MonthMatrix {
   years: number[];
@@ -577,6 +573,16 @@ export default function SeasonV2({ model }: { model: V2Model }) {
           </p>
         </div>
       </header>
+
+      {model.v2.seasonLedger && (
+        <>
+          <SeasonLedgerView
+            ledger={model.v2.seasonLedger}
+            months={season.months}
+          />
+          <h4>Từng tháng dương lịch</h4>
+        </>
+      )}
 
       <div className="tv2-method">
         <strong>Khoảng tin cậy chứa 0 = chưa có ý nghĩa thống kê</strong>

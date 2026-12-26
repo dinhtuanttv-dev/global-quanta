@@ -30,6 +30,18 @@ Xem thử trước khi bật cờ: mở **bản xem thử của Vercel** (không
   Trên chuỗi ngẫu nhiên câu đó hiện sai 3,5 đến 5% số lần (200 chuỗi mỗi chế độ).
 - **Mô tả, không phải tín hiệu.** SEAS-prereg-v2 không đạt. 5 hay 10 mẫu là rất ít, và Tết đổi ngày mỗi năm nên nhịp tháng 1 và 2 dễ lệch.
 
+## T-257 Sổ kiểm mùa (bảng Thời gian)
+- Cờ `FEATURE_TIME_SEASON_CHECK=1`, mặc định tắt, chỉ có tác dụng khi `FEATURE_TIME_CENTER_V2` cũng bật (Gateway cần bản có cờ này). Tắt: mô hình và giao diện y như main.
+- **Khối A**: thêm một câu "Đang ở đâu trong mùa vụ?". Chỉ nói về năm nay; sang năm mới vùng được khoá lại bằng năm năm khác nên không hẹn trước.
+- **Khối E**: sổ kiểm đứng trước 12 thẻ tháng. Thẻ tháng trả lời "tháng này thường đi bao nhiêu", sổ trả lời "khoảng nào hay lặp lại và có lặp lại ở năm khác không". Mỗi vùng ghi kèm kết quả của thẻ tháng nằm phần lớn trong vùng để đối chiếu.
+- **Hỏi một khoảng tháng**: 57 khoảng 1 đến 6 tháng trong cùng năm, vd tháng 4 đến 5: số năm tăng, giảm, ước tính. Dùng mọi năm vì khoảng này không do máy chọn.
+- **Khối H**: vùng mùa vụ KHÔNG góp mốc vào hội tụ, vì chưa kiểm định.
+- Nguồn giá: chuỗi dài đã đối chiếu của khối E, tính trong worker cùng mô hình, không thêm yêu cầu mạng. Chuỗi dài không qua bước đối chiếu thì không có vùng và nói rõ lý do.
+- Năm kiểm lại: tối đa 10 năm trước mẫu, và năm nay khi vùng đã đi hết. Mức thường: tỷ lệ đoạn cùng độ dài, bắt đầu ngày bất kỳ, đi cùng chiều. Ước tính = (đúng + 10 × mức thường) / (số năm + 10), kèm khoảng 90%.
+- Thành tích: đầu mỗi năm khoá vùng bằng 5 năm trước rồi chấm chính năm đó, đặt cạnh đoạn bất kỳ trong cùng năm.
+- Thử trên 40 chuỗi giá giả: cờ tắt cho mô hình trùng main từng ký tự; cờ bật chỉ thêm sổ và một câu. Khoảng 5 ms mỗi mã.
+- Luật `SKM-1`: đổi hằng số nào cũng là phiên bản mới. **Mô tả, không phải tín hiệu.** Tỷ lệ trên toàn thị trường chưa đo.
+
 ## T-254 Đa khung
 - Nút **Đa khung**: thêm 1 đến 3 chart phụ cùng mã. Màn hình rộng: cột bên phải. Hẹp: hàng dưới. Điện thoại: xếp chồng dưới chart chính.
 - Rê chuột ở chart nào thì các chart kia chỉ đúng thời điểm và mức giá đó. Bấm hoặc chạm một nến thì các chart kia cuộn tới đó.

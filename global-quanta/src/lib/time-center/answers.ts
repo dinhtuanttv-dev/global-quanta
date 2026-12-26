@@ -14,7 +14,8 @@ export type AnswerId =
   | "confirmation"
   | "higher-frame"
   | "event"
-  | "insufficient";
+  | "insufficient"
+  | "season";
 
 export interface TimeAnswer {
   readonly id: AnswerId;

@@ -31,6 +31,7 @@ const TITLES: Record<AnswerId, string> = {
   "higher-frame": "Khung lớn đang ở đâu?",
   event: "Mốc tiếp theo là gì?",
   insufficient: "Dữ liệu còn thiếu gì?",
+  season: "Đang ở đâu trong mùa vụ?",
 };
 
 interface AnswerEvidence {
@@ -143,6 +144,18 @@ function evidenceOf(
 
       break;
     }
+
+    case "season":
+      fields = [v2.season.completedMonths];
+
+      sample = n >= 10 ? "ok" : n > 0 ? "partial" : "na";
+
+      sampleReason =
+        `${n} lượt kiểm lại trên năm không dùng để chọn vùng. ` +
+        "Ít năm nên khoảng ước tính rộng.";
+
+      reference = true;
+      break;
   }
 
   const data = worst(
@@ -214,9 +227,11 @@ function AnswerCard({
           label="Kiểm định"
           value="Mô tả"
           quality="partial"
-          reason={
-            "Chưa có kiểm định ngoài mẫu xác nhận giá trị dự báo. " +
-            "Các con số mô tả lịch sử của mã."
+          reason={answer.id === "season"
+            ? "Mùa vụ theo tháng đã kiểm định 2016 đến 2019 trên nhiều mã " +
+              "và không đạt sau phí. Cách tìm vùng này chưa kiểm định riêng."
+            : "Chưa có kiểm định ngoài mẫu xác nhận giá trị dự báo. " +
+              "Các con số mô tả lịch sử của mã."
           }
         />
       </div>
@@ -342,7 +357,7 @@ export default function AnswersBlock({
       )}
 
       <div className="tv2-grid">
-        {v2.answers.slice(0, 6).map(answer => (
+        {v2.answers.slice(0, v2.seasonLedger ? 7 : 6).map(answer => (
           <AnswerCard
             key={answer.id}
             answer={answer}
