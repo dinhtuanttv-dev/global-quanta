@@ -165,7 +165,7 @@ const signed = (v: number, d: 0 | 2) => `${v >= 0 ? "+" : "−"}${viPrice(Math.a
 const ratio = (num: number, den: number) => (den ? Math.abs(num / den) : 0).toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 /** Chỉ số nến của một ngày (nến chính nó hoặc nến gần nhất trước đó; ngày tương lai đếm tiếp sau nến cuối). */
 const barIndex = barPosition;
-const sp = (p: DomainPoint) => ({ t: p.date, price: p.price });
+const sp = (p: DomainPoint) => (p.f ? { t: p.date, price: p.price, f: p.f } : { t: p.date, price: p.price });
 
 /** Đoạn nét đứt nối p -> q kèm tỉ lệ Fibonacci ở giữa (như TradingView: XB, AC, BD, XD). */
 function ratioLeg(out: SceneItem[], ctx: ShapeCtx, p: DomainPoint, q: DomainPoint, label: string) {

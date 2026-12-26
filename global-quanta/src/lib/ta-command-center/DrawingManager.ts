@@ -202,6 +202,14 @@ export class DrawingManager {
     this.emitter.emit("primitives:replaced", this.primitives);
     this.emitHistory();
   }
+  /** T-250: đổi hẳn một hình sang hình khác (Bút nắn nét) bằng một bước hoàn tác: hoàn tác trả lại hình cũ. */
+  replacePrimitive(id: string, next: DrawnPrimitive): boolean {
+    if (!this.primitives.some((p) => p.id === id)) return false;
+    this.record();
+    this.primitives = this.primitives.map((p) => (p.id === id ? { ...next, id } : p));
+    this.emitter.emit("primitives:replaced", this.primitives);
+    return true;
+  }
   /** Sửa hình: điểm neo (Fibonacci tự tính lại các mức) hoặc thuộc tính tên / ẩn / khoá. Hình bị khoá chỉ đổi được tên / ẩn / khoá. */
   updatePrimitive(id: string, patch: PrimitivePatch, { record = true } = {}): boolean {
     const cur = this.primitives.find((p) => p.id === id);

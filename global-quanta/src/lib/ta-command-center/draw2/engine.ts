@@ -12,11 +12,17 @@ import { pickPoint, snapAngle, snapSquare, type Mapper, type Px, type SnapBar, t
 export const V2_TOOLS = ["trendline", "ray", "extended", "hline", "hray", "vline", "channel", "rectangle", "fibonacci", "measure", "long", "short"] as const;
 export type V2Tool = (typeof V2_TOOLS)[number];
 export const isV2Tool = (k: string): k is V2Tool => (V2_TOOLS as readonly string[]).includes(k);
+/** Công cụ kéo tay: giữ và kéo là nét, nhả là xong; "smart" = Bút nắn nét (T-250). */
+export const STROKE_TOOLS = ["brush", "highlighter", "smart"] as const;
+export type StrokeTool = (typeof STROKE_TOOLS)[number];
+export type DrawTool = V2Tool | StrokeTool;
+export const isStroke = (k: string | null): k is StrokeTool => k !== null && (STROKE_TOOLS as readonly string[]).includes(k);
+export const isDrawTool = (k: string): k is DrawTool => isV2Tool(k) || isStroke(k);
 const BOX: ReadonlySet<string> = new Set(["rectangle", "measure", "priceRange", "dateRange"]);
 const LINE: ReadonlySet<string> = new Set(["trendline", "ray", "extended", "channel", "arrow", "arrowMarker"]);
 const LEGACY_NAME: Partial<Record<V2Tool, string>> = { trendline: "Đường xu hướng", rectangle: "Hình chữ nhật", fibonacci: "Fibonacci thoái lui" };
-export const toolName = (t: V2Tool): string => LEGACY_NAME[t] ?? SHAPE_SPEC[t as ShapeKind].name;
-export const clicksOf = (t: V2Tool): number => (t in LEGACY_NAME ? 2 : SHAPE_SPEC[t as ShapeKind].clicks);
+export const toolName = (t: DrawTool): string => (t === "smart" ? "Bút nắn nét" : isStroke(t) ? SHAPE_SPEC[t].name : undefined) ?? LEGACY_NAME[t as V2Tool] ?? SHAPE_SPEC[t as ShapeKind].name;
+export const clicksOf = (t: DrawTool): number => (isStroke(t) ? 1 : t in LEGACY_NAME ? 2 : SHAPE_SPEC[t as ShapeKind].clicks);
 
 export interface PointerIn { id: number; type: string; x: number; y: number; shift?: boolean; ctrl?: boolean; button?: number }
 export interface Host extends Mapper {
@@ -28,6 +34,9 @@ export interface Host extends Mapper {
   selectedId: () => string | null;
   snapMode: () => SnapMode;
   commit: (tool: V2Tool, points: DomainPoint[]) => void;
+  /** Nét kéo tay xong: toạ độ px (để nhận dạng) và điểm miền có phần lẻ của nến. */
+  commitStroke?: (tool: StrokeTool, px: Px[], points: DomainPoint[]) => void;
+  toFine?: (x: number, y: number) => DomainPoint | null;
   select: (id: string | null) => void;
   /** Ghi một bước hoàn tác trước khi sửa. */
   beginEdit: () => void;
@@ -44,6 +53,7 @@ const kindOf = (p: DrawnPrimitive): string => (p.toolType === "shape" ? p.kind :
 const gap = (a: Px, b: Px) => Math.hypot(a.x - b.x, a.y - b.y);
 
 type Gesture =
+  | { mode: "stroke"; id: number; from: Px; px: Px[]; moved: boolean }                       // cọ vẽ, bút nắn nét
   | { mode: "place"; id: number; from: Px; added: boolean; moved: boolean }               // chuột / bút: đặt điểm
   | { mode: "aim"; id: number; from: Px; aim0: Px; moved: boolean }                        // ngón tay: kéo tâm ngắm
   | { mode: "handle"; id: number; from: Px; prim: DrawnPrimitive; index: number; moved: boolean }
@@ -51,7 +61,9 @@ type Gesture =
   | { mode: "tap"; id: number; from: Px; hit: string | null; moved: boolean };             // ngón tay ngoài hình đang chọn: chờ xem là chạm hay kéo chart
 
 export class DrawEngine {
-  tool: V2Tool | null = null;
+  tool: DrawTool | null = null;
+  /** Nét kéo tay đang vẽ (điểm miền). */
+  stroke: DomainPoint[] = [];
   /** Điểm đã đặt của hình đang vẽ và điểm theo con trỏ. */
   points: DomainPoint[] = [];
   hover: DomainPoint | null = null;
@@ -67,14 +79,16 @@ export class DrawEngine {
   private down = new Set<number>();
   private multi = false;
   constructor(private host: Host) {}
+  get mapper(): Mapper { return this.host; }
 
-  pick(tool: V2Tool | null): void {
-    this.tool = tool; this.points = []; this.hover = null; this.hoverSnapped = false; this.aim = null; this.aimed = false; this.overId = null; this.overHandle = -1;
+  pick(tool: DrawTool | null): void {
+    this.tool = tool; this.points = []; this.stroke = []; this.hover = null; this.hoverSnapped = false; this.aim = null; this.aimed = false; this.overId = null; this.overHandle = -1;
     this.host.changed();
   }
   /** Esc: bỏ hình đang vẽ dở trước, rồi mới bỏ công cụ, rồi bỏ chọn. true = đã xử lý. */
   escape(): boolean {
     if (this.g && (this.g.mode === "handle" || this.g.mode === "body")) { this.revert(); return true; }
+    if (this.stroke.length) { this.stroke = []; this.g = null; this.host.changed(); return true; }
     if (this.points.length) { this.points = []; this.aimed = false; this.host.changed(); return true; }
     if (this.tool) { this.pick(null); return true; }
     if (this.host.selectedId()) { this.host.select(null); return true; }
@@ -102,7 +116,7 @@ export class DrawEngine {
     this.points = [...this.points, pt];
     this.aimed = false;
     if (this.points.length >= clicksOf(this.tool!)) {
-      const tool = this.tool!, pts = this.points;
+      const tool = this.tool as V2Tool, pts = this.points;
       this.points = []; this.hover = null; this.tool = null; this.aim = null;
       this.host.commit(tool, tool in LEGACY_NAME ? pts : completeShapePoints(tool as ShapeKind, pts));
     }
@@ -142,11 +156,17 @@ export class DrawEngine {
         this.multi = true;
         if (this.g?.mode === "aim") { this.aim = this.g.aim0; this.track(e); }
         if (this.g && (this.g.mode === "handle" || this.g.mode === "body")) this.revert();
-        this.g = null; this.host.lock(false); this.host.changed(); // nhường hai ngón cho thư viện chart phóng to
+        this.g = null; this.stroke = []; this.host.lock(false); this.host.changed(); // nhường hai ngón cho thư viện chart phóng to
         return !!this.tool;
       }
     }
     if (at.x < 0 || at.y < 0 || at.x > size.width || at.y > size.height) return false;
+    if (isStroke(this.tool)) {
+      const p = this.fine(at);
+      this.g = { mode: "stroke", id: e.id, from: at, px: [at], moved: false };
+      this.stroke = p ? [p] : [];
+      return true;
+    }
     if (this.tool) {
       if (k === "touch") {
         if (!this.aim) this.aim = at;
@@ -190,6 +210,11 @@ export class DrawEngine {
     if (g && g.id === e.id) {
       if (!g.moved && gap(g.from, at) > SLOP[k]) g.moved = true;
       if (g.mode === "tap") return false;
+      if (g.mode === "stroke") {
+        const q = this.clampPx(at), p = this.fine(q);
+        if (p && gap(q, g.px[g.px.length - 1]) >= 2) { g.px.push(q); this.stroke = [...this.stroke, p]; this.host.changed(); }
+        return true;
+      }
       if (g.mode === "aim") {
         if (g.moved) { this.aim = this.clampPx({ x: g.aim0.x + at.x - g.from.x, y: g.aim0.y + at.y - g.from.y }); this.aimed = true; this.track(e); this.host.changed(); }
         return true;
@@ -215,6 +240,7 @@ export class DrawEngine {
       return true;
     }
     if (k === "touch") return false;
+    if (isStroke(this.tool)) return false;
     if (this.tool) { this.preview(e, at); return false; }
     // Rê chuột: sáng điểm kéo của hình bên dưới.
     const s = this.host.size(), inside = at.x >= 0 && at.y >= 0 && at.x <= s.width && at.y <= s.height;
@@ -238,6 +264,13 @@ export class DrawEngine {
     if (!g || g.id !== e.id) return false;
     this.g = null;
     const at = { x: e.x, y: e.y };
+    if (g.mode === "stroke") {
+      const tool = this.tool, pts = this.stroke;
+      this.stroke = [];
+      if (g.moved && pts.length > 1 && isStroke(tool)) { this.tool = null; this.host.commitStroke?.(tool, g.px, pts); } // chạm chơi một cái: giữ công cụ, không tạo hình
+      this.host.changed();
+      return true;
+    }
     if (g.mode === "tap") { if (!g.moved) this.host.select(g.hit); return false; }
     if (g.mode === "aim") {
       if (!g.moved && this.tool) {
@@ -265,8 +298,9 @@ export class DrawEngine {
     if (this.multi) { this.endMulti(); return; }
     if (this.g?.id !== id) return;
     if (this.g.mode === "handle" || this.g.mode === "body") this.revert();
-    this.g = null; this.host.changed();
+    this.g = null; this.stroke = []; this.host.changed();
   }
+  private fine = (p: Px) => (this.host.toFine ?? this.host.toDomain)(p.x, p.y);
   private endMulti(): void { if (this.down.size) return; this.multi = false; this.host.lock(false); }
   pointerLeave(): void {
     if (this.g) return;

@@ -532,7 +532,7 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
     return ts.logicalToCoordinate(((ll ?? n - 1) + m) as Logical) ?? null;
   }
   pt(p: ScenePoint): [number, number] | null {
-    const x = this.x(p.t);
+    const x = p.f ? this.xAt(p.t, p.f) ?? this.x(p.t) : this.x(p.t);
     const y = this.y(p.price);
     return x === null || y === null ? null : [x, y];
   }

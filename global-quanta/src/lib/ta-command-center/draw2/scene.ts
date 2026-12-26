@@ -5,17 +5,20 @@ import { barPosition, dateAtPosition } from "../chart/futureDates";
 import { viPrice } from "../chart/viFormat";
 import { rgba, type SceneItem } from "../chart/scene";
 import { SHAPE_SPEC, completeShapePoints, isProgressive, shapeScene, type ShapeKind } from "../drawing/shapes";
-import type { DrawEngine, V2Tool } from "./engine";
+import { isStroke, type DrawEngine, type V2Tool } from "./engine";
 import { channelOffset, handlesOf } from "./handles";
 import { lineCheck, lineCheckText } from "./insight";
 import { WHITE, parseColor } from "./lit";
+import { positionInfo, type MarketRule } from "./position";
 import type { SnapBar } from "./snap";
 
 export interface DrawSceneInput {
   primitives: readonly DrawnPrimitive[]; bars: readonly SnapBar[]; digits: 0 | 2; selectedId: string | null; fibExtension?: boolean;
   /** Nháp của các công cụ còn vẽ bằng đường cũ (mẫu hình, mũi tên, cọ vẽ, đếm sóng). */
   shapeDraft?: { kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null; elliottDraft?: readonly DomainPoint[];
-  engine?: Pick<DrawEngine, "tool" | "points" | "hover" | "hoverSnapped" | "aim" | "overId" | "overHandle" | "dragging">;
+  /** Luật thị trường của mã đang xem (T+2, phí, bước giá); không truyền -> vị thế chỉ hiện R:R. */
+  market?: MarketRule;
+  engine?: Pick<DrawEngine, "stroke" | "tool" | "points" | "hover" | "hoverSnapped" | "aim" | "overId" | "overHandle" | "dragging">;
 }
 const UP = "#6fe3c6", DOWN = "#ff97a0", UP_FILL = "#22ab94", DOWN_FILL = "#f23645";
 const DASH: Record<number, number[] | undefined> = { 1: [9, 7], 2: [2, 5] };
@@ -54,7 +57,7 @@ function relit(items: SceneItem[], look: Look, kind: ShapeKind): SceneItem[] {
   });
 }
 
-interface Ctx { bars: readonly SnapBar[]; digits: 0 | 2; first: string; last: string }
+interface Ctx { market?: MarketRule; bars: readonly SnapBar[]; digits: 0 | 2; first: string; last: string }
 type Geo = { kind: V2Tool; points: DomainPoint[]; levels?: { ratio: number; price: number }[] };
 const v2Geo = (p: DrawnPrimitive): Geo | null =>
   p.toolType === "trendline" || p.toolType === "rectangle" ? { kind: p.toolType, points: [p.p1, p.p2] }
@@ -121,14 +124,22 @@ function draw(g: Geo, style: Pick<DrawnPrimitive, "style">, c: Ctx, focus: boole
       if (!b) break;
       const s = g.points[2] ?? completeShapePoints(g.kind, [a, b])[2], isLong = g.kind === "long", tag = (v: number) => pct(a.price ? ((v - a.price) / a.price) * 100 : 0);
       const risk = Math.abs(a.price - s.price), rr = risk > 0 ? Math.abs(b.price - a.price) / risk : 0;
+      const info = c.market ? positionInfo(g.kind, [a, b, s], c.bars, c.market) : null, one = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
       // Lời xanh, lỗ đỏ (phân biệt được ngay), đường và chữ trắng; ▲ ▼ để không chỉ dựa vào màu.
       out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, b.price), bottom: Math.min(a.price, b.price), fill: rgba(UP_FILL, 0.24) }));
       out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, s.price), bottom: Math.min(a.price, s.price), fill: rgba(DOWN_FILL, 0.24) }));
+      // Hai phiên hàng chưa về: phủ tối, chưa bán được.
+      if (info?.sellFrom) out.push({ kind: "zone", t1: a.date, t2: info.sellFrom < b.date ? info.sellFrom : b.date, top: Math.max(b.price, s.price), bottom: Math.min(b.price, s.price), fill: "rgba(6,9,16,0.42)" });
       for (const v of [b.price, s.price]) out.push(lit({ kind: "hline", t1: a.date, t2: b.date, price: v, color: rgba(color, 0.75), width: 1 }));
       out.push(lit({ kind: "hline", t1: a.date, t2: b.date, price: a.price, color, width: 1.6 }));
       out.push({ kind: "tag", t: a.date, price: b.price, dy: isLong ? -13 : 13, color: UP, text: `${isLong ? "▲" : "▼"} Mục tiêu ${viPrice(b.price, c.digits)} (${tag(b.price)})` });
       out.push({ kind: "tag", t: a.date, price: s.price, dy: isLong ? 13 : -13, color: DOWN, text: `${isLong ? "▼" : "▲"} Dừng ${viPrice(s.price, c.digits)} (${tag(s.price)})` });
-      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: isLong ? -12 : 12, bold: true, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}` });
+      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: isLong ? -12 : 12, bold: true, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}${info?.netRr != null ? `, sau phí ${one(info.netRr)}` : ""}` });
+      if (info && (focus || info.result)) {
+        const note = [info.sellFrom && (focus || !info.result) ? `Bán được từ chiều ${viDay(info.sellFrom).slice(0, 5)}` : "", info.trapped ? "thủng mức dừng khi hàng chưa về" : "",
+          info.result ? `${info.result.hit === "target" ? "chạm mục tiêu" : "chạm dừng"} ${viDay(info.result.date).slice(0, 5)}: ${info.result.r >= 0 ? "+" : "−"}${one(Math.abs(info.result.r))}R` : ""].filter(Boolean).join(" · ");
+        if (note) out.push({ kind: "tag", t: a.date, price: s.price, dy: isLong ? 35 : -35, color: WHITE, text: note[0].toUpperCase() + note.slice(1) });
+      }
       break;
     }
   }
@@ -164,7 +175,7 @@ export interface DrawScene { items: SceneItem[]; axis: AxisMark[] }
 export function buildDrawScene(inp: DrawSceneInput): DrawScene {
   const { bars, digits, engine: e } = inp;
   if (!bars.length) return { items: [], axis: [] };
-  const c: Ctx = { bars, digits, first: bars[0].date, last: bars[bars.length - 1].date };
+  const c: Ctx = { market: inp.market, bars, digits, first: bars[0].date, last: bars[bars.length - 1].date };
   const items: SceneItem[] = [], axis: AxisMark[] = [];
   const shown = inp.primitives.filter((p) => !p.hidden).map((p, i) => ({ p, i })).sort((a, b) => (a.p.z ?? 0) - (b.p.z ?? 0) || a.i - b.i).map((x) => x.p);
   for (const p of shown) {
@@ -173,7 +184,8 @@ export function buildDrawScene(inp: DrawSceneInput): DrawScene {
     if (p.toolType === "shape" && (p.kind === "hline" || p.kind === "hray") && p.id !== inp.selectedId) axis.push({ price: p.points[0].price, color: lookOf(p).color, text: viPrice(p.points[0].price, digits) });
   }
   // Hình đang vẽ dở: đúng kiểu dáng thật, không phải nét đứt tạm.
-  if (e?.tool) {
+  if (e?.stroke.length && isStroke(e.tool)) items.push(...relit(shapeScene(e.tool === "highlighter" ? "highlighter" : "brush", e.stroke, undefined, { bars, digits }), lookOf({}), "brush"));
+  else if (e?.tool && !isStroke(e.tool)) {
     const tool = e.tool, pts = e.hover ? [...e.points, e.hover] : e.points;
     if (pts.length) items.push(...draw({ kind: tool, points: (tool === "long" || tool === "short") && pts.length >= 2 ? completeShapePoints(tool as ShapeKind, pts) : pts, ...(tool === "fibonacci" && pts[1] ? { levels: buildFibLevels(pts[0], pts[1], !!inp.fibExtension) } : {}) }, {}, c, pts.length > 1));
     for (const p of e.points) items.push({ kind: "knob", t: p.date, price: p.price, color: WHITE });

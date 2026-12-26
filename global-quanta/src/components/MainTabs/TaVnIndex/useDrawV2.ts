@@ -1,11 +1,13 @@
 // T-249 — nối bộ thao tác vẽ mới (lib/draw2) vào khung chart: sự kiện con trỏ, phím, lớp vẽ nét trắng. Tắt cờ -> hook không làm gì.
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { futureDates } from "../../../lib/ta-command-center/chart/futureDates";
-import { DrawEngine, clicksOf, toolName, type PointerIn, type V2Tool } from "../../../lib/ta-command-center/draw2/engine";
+import { DrawEngine, clicksOf, isStroke, toolName, type DrawTool, type PointerIn } from "../../../lib/ta-command-center/draw2/engine";
 import { buildDrawScene } from "../../../lib/ta-command-center/draw2/scene";
+import { roundToTick, type MarketRule } from "../../../lib/ta-command-center/draw2/position";
+import { SMART_NAME, simplify, straighten } from "../../../lib/ta-command-center/draw2/smart";
 import { nextSnap, type SnapBar, type SnapMode } from "../../../lib/ta-command-center/draw2/snap";
 import type { DomainPoint, DrawingManager, DrawnPrimitive } from "../../../lib/ta-command-center/DrawingManager";
-import type { ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
+import { thinPoints, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import type { TVChartManager } from "../../../lib/ta-command-center/TVChartManager";
 
 export const SNAP_KEY = "gq.ta.drawSnap.v1";
@@ -14,6 +16,8 @@ const loadSnap = (): SnapMode => { try { const v = window.localStorage.getItem(S
 export interface DrawV2Input {
   on: boolean; tv: TVChartManager | null; el: () => HTMLElement | null; drawing: () => DrawingManager | null;
   bars: readonly SnapBar[]; digits: 0 | 2; primitives: readonly DrawnPrimitive[]; selectedId: string | null; select: (id: string | null) => void;
+  /** Luật thị trường của mã đang xem (đổi mã / khung thì đổi tham chiếu). */
+  market: MarketRule; notify: (text: string) => void;
   /** Đang bật một công cụ còn vẽ bằng đường cũ. */
   legacyActive: boolean;
   fibExtension: boolean; shapeDraft: { kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null; elliottDraft: readonly DomainPoint[];
@@ -31,7 +35,8 @@ export function useDrawV2(inp: DrawV2Input) {
   cur.current = { ...inp, snap, dates };
   const engineRef = useRef<DrawEngine | null>(null);
   engineRef.current ??= new DrawEngine({
-    toPx: (p) => cur.current.tv?.domainToPixel(p.date, p.price) ?? null,
+    toPx: (p) => cur.current.tv?.domainToPixel(p.date, p.price, p.f) ?? null,
+    toFine: (x, y) => { const m = cur.current.tv, p = m?.pixelToFraction(x) ?? null, price = m?.pixelToPrice(y) ?? null; return p === null || price === null ? null : { ...p, price }; },
     toDomain: (x, y) => {
       const m = cur.current.tv, date = m?.pixelToDate(x) ?? null, price = m?.pixelToPrice(y) ?? null;
       return date === null || price === null ? null : { date, price };
@@ -43,12 +48,31 @@ export function useDrawV2(inp: DrawV2Input) {
       if (!d) return;
       let made: DrawnPrimitive | null;
       if (tool === "trendline" || tool === "rectangle" || tool === "fibonacci") { d.startDraw(tool, pts[0]); made = d.finishDraw(pts[1]); }
-      else made = d.createShape(tool, pts);
+      else made = d.createShape(tool, tool === "long" || tool === "short" ? roundToTick(pts, cur.current.market.tick) : pts);
       if (made) { sel.current = made.id; cur.current.select(made.id); }
+    },
+    commitStroke: (tool, px, pts) => {
+      const d = cur.current.drawing(), host = engineRef.current;
+      if (!d || !host) return;
+      // Bỏ các điểm lệch dưới 1px: nét giữ nguyên hình dáng, nhẹ khi lưu.
+      const made = d.createShape(tool === "highlighter" ? "highlighter" : "brush", thinPoints(simplify(px, 1).map((i) => pts[Math.min(i, pts.length - 1)])));
+      if (tool === "smart") {
+        const s = straighten(px, host.mapper, cur.current.bars), { id, createdAt } = made;
+        if (s) {
+          const [p1, p2] = s.points;
+          d.replacePrimitive(id, s.kind === "trendline" || s.kind === "rectangle" ? { id, createdAt, toolType: s.kind, p1, p2 } : { id, createdAt, toolType: "shape", kind: s.kind, points: s.points });
+          cur.current.notify(`Đã nắn thành ${SMART_NAME[s.kind]}. Hoàn tác để giữ nét tay.`);
+        } else cur.current.notify("Chưa nhận ra hình, giữ nguyên nét tay.");
+      }
+      sel.current = made.id; cur.current.select(made.id);
     },
     select: (id) => { sel.current = id; cur.current.select(id); },
     beginEdit: () => cur.current.drawing()?.beginEdit(), cancelEdit: () => cur.current.drawing()?.cancelEdit(),
-    patch: (id, patch) => { cur.current.drawing()?.updatePrimitive(id, patch, { record: false }); },
+    patch: (id, patch) => {
+      const d = cur.current.drawing(), p = patch.points ? d?.getPrimitives().find((x) => x.id === id) : undefined;
+      const round = p?.toolType === "shape" && (p.kind === "long" || p.kind === "short");
+      d?.updatePrimitive(id, round ? { ...patch, points: roundToTick(patch.points!, cur.current.market.tick) } : patch, { record: false });
+    },
     lock: (v) => cur.current.tv?.setInteractionLocked(v || !!engineRef.current?.tool),
     changed: () => {
       paint();
@@ -64,7 +88,7 @@ export function useDrawV2(inp: DrawV2Input) {
     const c = cur.current, e = engineRef.current;
     if (!c.on || !e || !c.tv) return;
     drew.current = true;
-    c.tv.setDrawScene(buildDrawScene({ primitives: c.drawing()?.getPrimitives() ?? c.primitives, bars: c.bars, digits: c.digits, selectedId: sel.current, fibExtension: c.fibExtension, engine: e, shapeDraft: c.shapeDraft, elliottDraft: c.elliottDraft }));
+    c.tv.setDrawScene(buildDrawScene({ primitives: c.drawing()?.getPrimitives() ?? c.primitives, bars: c.bars, digits: c.digits, selectedId: sel.current, fibExtension: c.fibExtension, market: c.market, engine: e, shapeDraft: c.shapeDraft, elliottDraft: c.elliottDraft }));
     const el = c.el();
     if (el) el.style.cursor = cursorNow();
   }
@@ -73,7 +97,7 @@ export function useDrawV2(inp: DrawV2Input) {
   useEffect(() => {
     if (on) paint();
     else if (drew.current) { drew.current = false; tv?.setDrawScene(null); }
-  }, [on, tv, primitives, bars, digits, selectedId, fibExtension, shapeDraft, elliottDraft, inp.legacyActive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, tv, primitives, bars, digits, selectedId, fibExtension, shapeDraft, elliottDraft, inp.legacyActive, inp.market]); // eslint-disable-line react-hooks/exhaustive-deps
   const tool = on ? engine.tool : null;
 
   const read = (e: PE): PointerIn | null => {
@@ -86,7 +110,7 @@ export function useDrawV2(inp: DrawV2Input) {
   };
   return {
     tool, snap, engine,
-    pick: (t: V2Tool | null) => { sel.current = null; inp.select(null); engine.pick(t !== null && engine.tool === t ? null : t); },
+    pick: (t: DrawTool | null) => { sel.current = null; inp.select(null); engine.pick(t !== null && engine.tool === t ? null : t); },
     clear: () => { if (engine.tool) engine.pick(null); },
     cycleSnap: () => { const n = nextSnap[snap]; setSnap(n); try { window.localStorage.setItem(SNAP_KEY, n); } catch { /* riêng tư */ } return n; },
     down: (e: PE): boolean => {
@@ -101,6 +125,6 @@ export function useDrawV2(inp: DrawV2Input) {
     /** Esc / phím mũi tên. true = đã xử lý (chặn việc cũ). */
     key: (e: KeyboardEvent): boolean => on && (e.key === "Escape" ? engine.escape() : !e.ctrlKey && !e.metaKey && !e.altKey && engine.nudge(e.key, e.shiftKey)),
     cursor: cursorNow(),
-    hint: tool ? `${toolName(tool)}: ${clicksOf(tool) === 1 ? "bấm một điểm" : `bấm ${clicksOf(tool)} điểm, hoặc giữ và kéo`} · điểm ${Math.min(engine.points.length + 1, clicksOf(tool))}/${clicksOf(tool)}` : null,
+    hint: isStroke(tool) ? `${toolName(tool)}: giữ và kéo${tool === "smart" ? ", nhả ra hình thẳng thớm" : ", nhả là xong"}` : tool ? `${toolName(tool)}: ${clicksOf(tool) === 1 ? "bấm một điểm" : `bấm ${clicksOf(tool)} điểm, hoặc giữ và kéo`} · điểm ${Math.min(engine.points.length + 1, clicksOf(tool))}/${clicksOf(tool)}` : null,
   };
 }

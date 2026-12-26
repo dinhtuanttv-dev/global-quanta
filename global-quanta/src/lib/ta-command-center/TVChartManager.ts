@@ -260,8 +260,8 @@ export class TVChartManager {
   /** Áp tỷ lệ đã lưu cho các pane chỉ báo (pane giá nhận phần còn lại). */
   applyPaneStretch(s: Partial<Record<PaneKind, number>>): void { this.savedStretch = { ...s }; this.layoutPanes(); }
   /** (ngày, giá) -> px trong khung biểu đồ (hit-test hình vẽ). */
-  domainToPixel(date: string, price: number): { x: number; y: number } | null {
-    const x = this.overlay.x(date), y = this.candleSeries.priceToCoordinate(price);
+  domainToPixel(date: string, price: number, f = 0): { x: number; y: number } | null {
+    const x = (f ? this.overlay.xAt(date, f) : null) ?? this.overlay.x(date), y = this.candleSeries.priceToCoordinate(price);
     return x == null || y == null ? null : { x, y };
   }
   /** Kích thước pane giá. */
@@ -982,6 +982,18 @@ export class TVChartManager {
     const price = this.candleSeries.coordinateToPrice(y);
     const date = this.pixelToDate(x);
     return price === null || date === null ? null : { date, price };
+  }
+
+  /** T-250: như pixelToDate nhưng giữ phần lẻ giữa hai nến (nét vẽ tay). */
+  pixelToFraction(x: number): { date: string; f?: number } | null {
+    const date = this.pixelToDate(x), x0 = date === null ? null : this.overlay.x(date);
+    if (date === null || x0 === null) return null;
+    const next = this.overlay.xAt(date, 1), prev = this.overlay.xAt(date, -1);
+    if (x >= x0) { const w = next === null ? 0 : next - x0, f = w > 0 ? Math.min(0.99, (x - x0) / w) : 0; return f > 0.01 ? { date, f: Math.round(f * 100) / 100 } : { date }; }
+    const i = this.barIndexByTime.get(String(toTime(date))) ?? -1, w = prev === null ? 0 : x0 - prev;
+    if (i < 1 || w <= 0) return { date };
+    const f = 1 - (x0 - x) / w;
+    return f > 0.01 && f < 1 ? { date: this.currentBars[i - 1].date, f: Math.round(f * 100) / 100 || 0.01 } : { date };
   }
 
   priceToPixel(price: number): number | null { return this.candleSeries.priceToCoordinate(price); }

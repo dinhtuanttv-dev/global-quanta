@@ -21,6 +21,7 @@ vi.mock("../../../lib/ta-command-center/TVChartManager", async (orig) => {
   const real = await orig<Record<string, unknown>>();
   const base: Record<string, unknown> = {
     clientToDomain: (x: number, y: number) => ({ date: dates[Math.max(0, Math.min(159, Math.round(x)))], price: 200 - y }),
+    pixelToFraction: (x: number) => ({ date: dates[Math.max(0, Math.min(159, Math.floor(x)))], ...(x % 1 ? { f: x % 1 } : {}) }),
     pixelToDate: (x: number) => dates[Math.max(0, Math.min(159, Math.round(x)))], pixelToPrice: (y: number) => 200 - y,
     domainToPixel: (d: string, p: number) => ({ x: dates.indexOf(d), y: 200 - p }), setScene: spy.scene, setDrawScene: spy.draw, setInteractionLocked: spy.lock,
     priceToPixel: (p: number) => 200 - p, pricePaneSize: () => ({ width: 400, height: 300 }), futureDates: () => [], paneInfo: () => [], panes: () => [], getPanes: () => [], paneLayout: () => [], getScaleMode: () => ({ mode: "normal", inverted: false }),
@@ -107,11 +108,31 @@ describe("cờ taDrawV2 bật", () => {
   });
 });
 
+describe("T-250 — Bút nắn nét trong khung chart thật", () => {
+  it("vẽ tay một nét xiên: ra đường xu hướng, báo đã nắn; hoàn tác trả lại nét tay", async () => {
+    await mount(true);
+    await pick('[data-tool="smart"]');
+    await send("pointerdown", 20, 40);
+    for (let i = 1; i <= 20; i++) await send("pointermove", 20 + i * 5, 40 + i);
+    await send("pointerup", 120, 60);
+    expect(await saved()).toMatchObject([{ toolType: "trendline", p1: { date: dates[20], price: 160 }, p2: { date: dates[120], price: 140 } }]);
+    expect(document.body.textContent).toContain("Đã nắn thành đường xu hướng");
+    await pick('[data-testid="toolbar-undo"]');
+    expect(await saved()).toMatchObject([{ kind: "brush" }]);
+  });
+  it("Cọ vẽ giữ phần lẻ giữa hai nến nên nét không giật theo từng nến", async () => {
+    await mount(true);
+    await open("brushes"); await pick('[data-shape="brush"]');
+    await send("pointerdown", 20, 40); await send("pointermove", 24.5, 70); await send("pointermove", 30.25, 30); await send("pointerup", 30.25, 30);
+    expect(await saved()).toMatchObject([{ kind: "brush", points: [{ date: dates[20] }, { date: dates[24], f: 0.5 }, { date: dates[30], f: 0.25 }] }]);
+  });
+});
+
 describe("cờ tắt: y như main", () => {
   it("không có lớp riêng, không có công cụ mới, Trendline vẫn vẽ bằng giữ và kéo và nằm ở lớp chung", async () => {
     await mount(false);
     await open("lines");
-    expect(document.querySelector('[data-shape="vline"]')).toBeNull();
+    expect(document.querySelector('[data-shape="vline"], [data-tool="smart"]')).toBeNull();
     await pick('[data-tool="trendline"]');
     await tap(40, 100);
     expect(await saved()).toEqual([]);
