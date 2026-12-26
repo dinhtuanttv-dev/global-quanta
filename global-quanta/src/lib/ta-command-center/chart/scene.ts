@@ -16,13 +16,15 @@ export const rgba = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
-export interface ScenePoint { t: string; price: number }
+/** f (T-248): phần lẻ của nến, nét vẽ tay mượt giữa hai nến. */
+export interface ScenePoint { t: string; price: number; f?: number }
 /** Thẻ nền đặc có mũi chỉ vào điểm neo (tuỳ chọn; không có -> chữ trên nền tối như cũ). `color` của nhãn là màu chữ. */
 export interface LabelTag { fill: string; tip: "left" | "up" }
 export interface SceneLabel { text: string; color: string; priority: number; tag?: LabelTag; /** Chữ thay thế khi chữ đầy đủ tràn mép trái khung (nhãn canh phải). */ short?: string }
 
 /** `lit` (T-249): vẽ nét trắng sáng ở tâm — viền tối, quầng mờ, thân, lõi trắng (xem draw2/lit.ts); nền sáng nhất ở giữa. Không có -> một nét như cũ. */
-export type SceneItem = SceneShape & { lit?: boolean };
+/** `core` (T-252): nét mờ (vạch lặp nhiều lần) vẫn có lõi trắng mảnh. `marker`: bút dạ — dải trắng trong, không viền tối. */
+export type SceneItem = SceneShape & { lit?: boolean; core?: boolean; marker?: boolean };
 export type SceneShape =
   | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; width?: number; dash?: number[]; label?: SceneLabel }
   // band = dải dọc toàn chiều cao; `strip` (T-238, tuỳ chọn): chỉ một vạch cao chừng này px ở đáy khung giá, nhãn nằm ngay trên vạch.
@@ -77,9 +79,11 @@ export type SceneShape =
   | { kind: "note"; t: string; price: number; text: string; color: string; dy?: number; align?: "center" }
   // T-249: số đo / mức giá của hình vẽ kiểu mới — chữ 12px có nền, luôn hiện, kẹp trong khung khi điểm neo còn thấy. (dx, dy) = lệch px; dy tính ở GIỮA chữ.
   // side "out": chữ nằm bên trái điểm neo, hết chỗ thì vào trong, ngay trên đường (mức Fibonacci).
-  | { kind: "tag"; t: string; price: number; text: string; color: string; dx?: number; dy?: number; align?: "start" | "center" | "end"; side?: "out"; bold?: boolean; plate?: boolean }
+  | { kind: "tag"; t: string; price: number; text: string; color: string; dx?: number; dy?: number; align?: "start" | "center" | "end"; side?: "out"; bold?: boolean; plate?: boolean;
+      /** Các dòng sau màu trắng, cùng một khối với dòng đầu. */ sub?: string; /** Nhường chỗ: đè lên nhãn đã vẽ thì ẩn. */ yields?: boolean; /** Chữ dài nhất của nhóm: cả nhóm chọn cùng một bên. */ widest?: string;
+      /** Ngày cuối của hình: đã ra ngoài mép trái thì ẩn chữ. */ until?: string; /** Mức giá không được che: quá gần thì chữ sang phía bên kia điểm neo; phía kia (`behind`) cũng chật thì đẩy hẳn ra ngoài chữ của mức đó. */ clear?: number; behind?: number }
   // T-249: điểm kéo của hình đang chọn / dưới con trỏ. hot = đang rê đúng điểm này; ghost = hình chỉ đang được rê.
-  | { kind: "knob"; t: string; price: number; color: string; hot?: boolean; ghost?: boolean }
+  | { kind: "knob"; t: string; price: number; f?: number; color: string; hot?: boolean; ghost?: boolean }
   // T-249: tâm ngắm khi vẽ bằng ngón tay (hai đường mảnh qua cả khung) và vòng báo đã bám vào giá.
   | { kind: "aim"; t: string; price: number; cross: boolean; snapped: boolean };
 /** Kích thước chữ ghi chú (note) — dùng chung cho vẽ và bấm chọn. */

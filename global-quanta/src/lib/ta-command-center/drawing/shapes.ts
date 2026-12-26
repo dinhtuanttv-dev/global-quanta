@@ -131,7 +131,7 @@ export function movePoint(kind: ShapeKind, pts: DomainPoint[], index: number, pt
 }
 
 /** Bỏ phần lẻ vô nghĩa của giá đọc từ toạ độ màn hình (113512,3456789 -> 113512): chỉ để gọn dữ liệu nét cọ. */
-const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
+export const compactPrice = (v: number) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; };
 /**
  * T-247: gọn nét cọ. Điểm vẽ bám ngày của nến nên nhiều điểm liền nhau cùng một hoành độ; nét vẽ ra chỉ cần điểm đầu, cao nhất, thấp nhất
  * và cuối của mỗi nhóm -> hình y như cũ, ít điểm hơn hẳn (nét 400 điểm trước đây ~17KB, bốn nét là quá mức 64KB của máy chủ).
@@ -165,7 +165,7 @@ const signed = (v: number, d: 0 | 2) => `${v >= 0 ? "+" : "−"}${viPrice(Math.a
 const ratio = (num: number, den: number) => (den ? Math.abs(num / den) : 0).toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 /** Chỉ số nến của một ngày (nến chính nó hoặc nến gần nhất trước đó; ngày tương lai đếm tiếp sau nến cuối). */
 const barIndex = barPosition;
-const sp = (p: DomainPoint) => ({ t: p.date, price: p.price });
+const sp = (p: DomainPoint) => (p.f ? { t: p.date, price: p.price, f: p.f } : { t: p.date, price: p.price });
 
 /** Đoạn nét đứt nối p -> q kèm tỉ lệ Fibonacci ở giữa (như TradingView: XB, AC, BD, XD). */
 function ratioLeg(out: SceneItem[], ctx: ShapeCtx, p: DomainPoint, q: DomainPoint, label: string) {

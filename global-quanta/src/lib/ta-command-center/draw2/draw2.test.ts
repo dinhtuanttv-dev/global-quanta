@@ -133,8 +133,10 @@ describe("chọn, kéo điểm, dời hình", () => {
     make("hline", [100, 200]);
     expect(eng.nudge("ArrowUp")).toBe(true);
     expect(anchors(only())).toEqual([[10, 100.5]]);
+    expect(eng.nudge("ArrowRight", true)).toBe(false); // T-252: dời ngang một đường ngang không thấy gì -> để phím cho chart
+    dm.clearAll(); make("ray", [100, 200], [300, 200]);
     eng.nudge("ArrowRight", true);
-    expect(anchors(only())).toEqual([[20, 100.5]]);
+    expect(anchors(only())[0]).toEqual([20, 100]);
     sel = null; expect(eng.nudge("ArrowUp")).toBe(false);
   });
   it("vùng giữa các mức Fibonacci không bắt chuột, đúng vào mức thì có", () => {
@@ -217,7 +219,7 @@ describe("nét trắng sáng ở tâm", () => {
     eng.pick("measure"); click(100, 200); eng.pointerMove(M(200, 100));
     const live = buildDrawScene({ ...base, primitives: [], selectedId: null }).items;
     expect(live.some((x) => x.kind === "zone" && x.lit)).toBe(true);
-    expect(live.filter((x) => x.kind === "tag").map((x) => (x as { text: string }).text)).toEqual(["▲ +50,00 (+50,00%)", "10 nến, 10 ngày"]);
+    expect(live.filter((x) => x.kind === "tag").map((x) => { const t = x as { text: string; sub?: string }; return [t.text, t.sub]; })).toEqual([["▲ +50,00 (+50,00%)", "10 nến, 10 ngày"]]);
   });
 });
 
@@ -226,9 +228,9 @@ describe("đường xu hướng tự kiểm", () => {
   it("đếm đúng số lần chạm và số lần đóng cửa thủng", () => {
     const lows: number[] = Array.from({ length: 30 }, (_, i) => ([5, 12, 20].includes(i) ? 100 : 106)), closes = lows.map((l, i) => (i === 26 ? 90 : l + 4));
     lows[26] = 88;
-    const c = lineCheck({ date: day(0), price: 100 }, { date: day(29), price: 100 }, flat(lows, closes), false)!;
-    expect([c.role, c.touches, c.breaks]).toEqual(["support", 3, 1]);
-    expect(lineCheckText(c)).toBe("Đỡ: chạm 3 lần, thủng 1 lần · giá cách +10,0%");
+    const c = lineCheck({ date: day(0), price: 100 }, { date: day(29), price: 100 }, flat(lows, closes), "segment")!;
+    expect([c.role, c.touches, c.breaks]).toEqual(["support", 3, 2]); // T-252: đếm cả lần đóng cửa vượt trở lại
+    expect(lineCheckText(c)).toBe("Đỡ: chạm 3 lần, đóng cửa vượt 2 lần · giá cách +10,0%");
   });
-  it("đường quá ngắn thì không nói gì", () => { expect(lineCheck({ date: day(3), price: 1 }, { date: day(5), price: 2 }, bars, false)).toBeNull(); });
+  it("đường quá ngắn thì không nói gì", () => { expect(lineCheck({ date: day(3), price: 1 }, { date: day(5), price: 2 }, bars, "segment")).toBeNull(); });
 });

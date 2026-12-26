@@ -19,7 +19,7 @@ const isWhite = (r: number, g: number, b: number) => r > 246 && g > 246 && b > 2
 
 export interface Pass { color: string; width: number; core: boolean }
 /** Các lượt vẽ của một nét, từ ngoài vào trong. Nét mờ (độ đục < 0,6: đường phụ, đường giữa) không có quầng và lõi để không tranh với nét chính. */
-export function penPasses(color: string, width: number): Pass[] {
+export function penPasses(color: string, width: number, core = false): Pass[] {
   const [r, g, b, a] = parseColor(color), w = isWhite(r, g, b);
   const out: Pass[] = [{ color: css(6, 9, 16, 0.62 * Math.min(1, a + 0.2)), width: width + 3.5, core: false }];
   if (a >= 0.6) {
@@ -27,7 +27,10 @@ export function penPasses(color: string, width: number): Pass[] {
     out.push({ color: w ? "rgba(226,234,250,0.9)" : css(r, g, b, a), width, core: true });
     const mix = (v: number) => v + (255 - v) * 0.72;
     out.push({ color: w ? WHITE : css(mix(r), mix(g), mix(b), 1), width: Math.max(0.9, width * 0.5), core: true });
-  } else out.push({ color: css(r, g, b, a), width, core: true });
+  } else {
+    out.push({ color: css(r, g, b, a), width, core: true });
+    if (core) { const mix = (v: number) => v + (255 - v) * 0.72; out.push({ color: w ? "rgba(255,255,255,0.92)" : css(mix(r), mix(g), mix(b), 0.92), width: Math.max(0.7, width * 0.55), core: true }); }
+  }
   return out;
 }
 
@@ -41,13 +44,17 @@ export function litPasses(it: SceneItem): SceneItem[] {
     const lines = it.width === 0 ? [] : penPasses(it.color, it.width ?? 1.5).map((p): SceneItem => ({ ...it, lit: false, color: p.color, width: p.width, nodeLabels: undefined }));
     return it.nodeLabels ? [...lines, { ...it, lit: false, width: 0 }] : lines;
   }
+  if (it.kind === "pathx" && it.marker) { // bút dạ: hai dải trong chồng nhau, giữa sáng hơn; không viền tối để nến bên dưới vẫn rõ
+    const [r, g, b] = parseColor(it.color), w = it.width ?? 14;
+    return [{ ...it, lit: false, color: css(r, g, b, 0.2), width: w }, { ...it, lit: false, color: css(r, g, b, 0.26), width: w * 0.5 }];
+  }
   if (it.kind === "pathx") {
     const strokes = penPasses(it.color, it.width ?? 1.5).map((p): SceneItem => ({ ...it, lit: false, color: p.color, width: p.width, fill: undefined, arrow: it.arrow && p.core }));
     return it.fill ? [{ ...it, color: "rgba(0,0,0,0)", arrow: false }, ...strokes] : strokes;
   }
   if (it.kind === "segment") return penPasses(it.color, it.width ?? 1.5).map((p) => ({ ...it, lit: false, color: p.color, width: p.width, arrow: it.arrow && p.core }));
   if (it.kind === "ray" || it.kind === "hline" || it.kind === "vline" || it.kind === "cycle")
-    return penPasses(it.color, it.width ?? (it.kind === "ray" ? 1.5 : 1)).map((p) => ({ ...it, lit: false, color: p.color, width: p.width }) as SceneItem);
+    return penPasses(it.color, it.width ?? (it.kind === "ray" ? 1.5 : 1), it.core).map((p) => ({ ...it, lit: false, color: p.color, width: p.width }) as SceneItem);
   return [it];
 }
 
@@ -69,29 +76,57 @@ export function softFillOf(ctx: CanvasRenderingContext2D, fill: string, pts: rea
 }
 
 type Tag = Extract<SceneItem, { kind: "tag" }>;
-/** Chỗ đặt chữ (hàm thuần): null = điểm neo đã ra khỏi khung. `cy` = giữa chữ. */
-export function tagBox(it: Pick<Tag, "dx" | "dy" | "align" | "side">, x: number | null, y: number | null, textW: number, W: number, H: number): { x: number; cy: number; w: number } | null {
+export interface TagRect { x: number; y: number; w: number; h: number }
+const LINE_H = 16;
+/** Chỗ đặt chữ (hàm thuần): null = điểm neo đã ra khỏi khung. `cy` = giữa khối chữ; `lines` = số dòng; `groupW` = bề rộng chữ dài nhất của nhóm. */
+export function tagBox(it: Pick<Tag, "dx" | "dy" | "align" | "side">, x: number | null, y: number | null, textW: number, W: number, H: number, lines = 1, groupW = textW): { x: number; cy: number; w: number } | null {
   if (x === null || y === null || y < 0 || y > H) return null;
-  const w = textW + 10;
-  if (it.side === "out") { // mức Fibonacci: bên trái đường, hết chỗ thì vào trong, ngay trên đường
+  const w = textW + 10, half = 10 + ((lines - 1) * LINE_H) / 2;
+  if (it.side === "out") { // mức Fibonacci: bên trái đường, hết chỗ thì vào trong, ngay trên đường; cả nhóm cùng một bên
     if (x > W) return null;
-    return x - w - 2 >= 2 ? { x: x - w - 2, cy: y, w } : { x: Math.max(2, x + 2), cy: Math.max(9, y - 9), w };
+    return x - groupW - 12 >= 2 ? { x: x - w - 2, cy: y, w } : { x: Math.max(2, x + 2), cy: Math.max(9, y - 9), w };
   }
   if (x < 0 || x > W) return null;
   const x0 = x + (it.dx ?? 0) - (it.align === "center" ? w / 2 : it.align === "end" ? w : 0);
-  return { x: Math.max(2, Math.min(W - w - 2, x0)), cy: Math.max(10, Math.min(H - 10, y + (it.dy ?? 0))), w };
+  // Khối nhiều dòng: dy tính tới dòng gần điểm neo nhất, các dòng còn lại xếp ra phía ngoài.
+  const dy = it.dy ?? 0, cy = y + dy + (dy < 0 ? -1 : 1) * (half - 10);
+  return { x: Math.max(2, Math.min(W - w - 2, x0)), cy: Math.max(half, Math.min(H - half, cy)), w };
 }
-export function drawTag2(ctx: CanvasRenderingContext2D, it: Tag, x: number | null, y: number | null, W: number, H: number): void {
-  ctx.font = `${it.bold ? 600 : 500} ${TAG_FONT}`;
-  const b = tagBox(it, x, y, ctx.measureText(it.text).width, W, H);
+/** Câu dài hơn khung thì xuống dòng ở dấu " · " (điện thoại). */
+export function wrapTag(text: string, maxW: number, measure: (t: string) => number): string[] {
+  if (measure(text) <= maxW) return [text];
+  const out: string[] = [];
+  for (const part of text.split(" · ")) {
+    const last = out[out.length - 1];
+    if (last !== undefined && measure(`${last} · ${part}`) <= maxW) out[out.length - 1] = `${last} · ${part}`; else out.push(part);
+  }
+  return out;
+}
+/** `taken` = các khối chữ đã vẽ trong khung hình này (nhãn `yields` đè lên thì ẩn). */
+export function drawTag2(ctx: CanvasRenderingContext2D, it: Tag, x: number | null, y: number | null, W: number, H: number, taken: TagRect[] = []): void {
+  const font = (bold?: boolean) => { ctx.font = `${bold ? 600 : 500} ${TAG_FONT}`; }, size = (t: string) => ctx.measureText(t).width;
+  font(true);
+  const widest = it.widest ? size(it.widest) : undefined; // luôn đo bằng chữ đậm: mọi nhãn của nhóm ra cùng một số
+  font(it.bold);
+  const lines = wrapTag(it.text, W - 14, size), main = Math.max(...lines.map(size));
+  font(false);
+  const subs = it.sub ? wrapTag(it.sub, W - 14, size) : [], n = lines.length + subs.length, textW = Math.max(main, ...subs.map(size)), b = tagBox(it, x, y, textW, W, H, n, widest ?? textW);
   if (!b) return;
+  const h = 20 + (n - 1) * LINE_H, top = b.cy - h / 2, inset = it.plate === false ? 3.5 : 1.5, rect = { x: b.x, y: top + inset, w: b.w, h: h - 2 * inset };
+  if (it.yields && taken.some((q) => q.x < rect.x + rect.w && rect.x < q.x + q.w && q.y < rect.y + rect.h && rect.y < q.y + q.h)) return;
+  taken.push(rect);
   ctx.setLineDash([]);
   if (it.plate !== false) {
     ctx.fillStyle = PLATE; ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(b.x, b.cy - 10, b.w, 20, 4); else ctx.rect(b.x, b.cy - 10, b.w, 20);
+    if (ctx.roundRect) ctx.roundRect(b.x, top, b.w, h, 4); else ctx.rect(b.x, top, b.w, h);
     ctx.fill();
-  } else { ctx.strokeStyle = "rgba(11,15,23,0.95)"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeText(it.text, b.x + 5, b.cy + 4); ctx.lineJoin = "miter"; }
-  ctx.fillStyle = it.color; ctx.fillText(it.text, b.x + 5, b.cy + 4);
+  }
+  [...lines, ...subs].forEach((t, i) => {
+    const sub = i >= lines.length, tx = b.x + 5 + (it.align === "center" && n > 1 ? (b.w - 10 - (sub ? size(t) : (font(it.bold), size(t)))) / 2 : 0), ty = top + 14 + i * LINE_H;
+    font(sub ? false : it.bold);
+    if (it.plate === false) { ctx.strokeStyle = "rgba(11,15,23,0.95)"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeText(t, tx, ty); ctx.lineJoin = "miter"; }
+    ctx.fillStyle = sub ? WHITE : it.color; ctx.fillText(t, tx, ty);
+  });
 }
 
 /** Điểm kéo: chấm trắng có viền tối, quầng sáng khi đang rê đúng điểm đó. */
