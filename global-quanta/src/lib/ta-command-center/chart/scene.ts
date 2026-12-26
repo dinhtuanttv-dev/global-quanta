@@ -19,7 +19,7 @@ export const rgba = (hex: string, a: number) => {
 export interface ScenePoint { t: string; price: number }
 /** Thẻ nền đặc có mũi chỉ vào điểm neo (tuỳ chọn; không có -> chữ trên nền tối như cũ). `color` của nhãn là màu chữ. */
 export interface LabelTag { fill: string; tip: "left" | "up" }
-export interface SceneLabel { text: string; color: string; priority: number; tag?: LabelTag }
+export interface SceneLabel { text: string; color: string; priority: number; tag?: LabelTag; /** Chữ thay thế khi chữ đầy đủ tràn mép trái khung (nhãn canh phải). */ short?: string }
 
 export type SceneItem =
   | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; dash?: number[]; label?: SceneLabel }

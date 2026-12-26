@@ -16,7 +16,7 @@ vi.mock("../../../../hooks/useCorpEvents", () => ({ useCorpEventsTicker: (t: str
 const bars = [...upTo(MRNA, PICTURE_DAY)], NO_MARKS = { marks: [] };
 let view = { from: 0, to: 300 };
 let root: ReturnType<typeof createRoot> | null = null, host: HTMLElement, out: BaseMapLayer, renders = 0;
-const tv = { setOverlayLines: vi.fn(), setLabelRoom: vi.fn(), roomFor: vi.fn(() => 40), roomIn: vi.fn(() => 40), visibleLogicalRange: () => view, pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
+const tv = { setLabelBlocks: vi.fn(), setOverlayLines: vi.fn(), setLabelRoom: vi.fn(), roomFor: vi.fn(() => 40), roomIn: vi.fn(() => 40), visibleLogicalRange: () => view, pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
 function Probe({ on, beside = false, replay = null }: { on: boolean; beside?: boolean; replay?: number | null }) {
   renders++;
   out = useBaseMapLayer({ on, state: useBmPrefs(), tv: tv as unknown as TVChartManager, ticker: "MRNA", isIndex: false, exchange: null, timeframe: "D", dailyBars: bars, chartBars: bars,

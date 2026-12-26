@@ -1,6 +1,6 @@
 # T-238 · Lớp "Nền giá" riêng trên chart (phương án B)
 
-Trạng thái: bản đầu đã gộp (PR #827, 25/12); bản sửa sau đợt rà ngược từ ảnh ở PR riêng (26/12). Cờ `FEATURE_MTF_BASE_MAP` (`mtfBaseMap`), mặc định TẮT. Nhãn hiển thị: **MÔ TẢ · chưa kiểm định**.
+Trạng thái (26/12): đã gộp #827, #830, #831, #832; cờ `FEATURE_MTF_BASE_MAP` (`mtfBaseMap`) mặc định TẮT trong mã, **đã bật trên production** ngày 26/12. Đợt rà T-239 (mục 10) ở PR riêng. Nhãn hiển thị: **MÔ TẢ · chưa kiểm định**.
 
 Quy tắc suy ra từ MỘT ảnh mẫu (MRNA, khung Ngày) và đối chiếu với các số đọc được trên ảnh. Mã gốc của chỉ báo trong ảnh không công khai, nên không nói là trùng công thức. Không dùng tên hay logo của bên khác.
 
@@ -125,3 +125,17 @@ Khi lớp bật, scene mang cờ `keepClear`: mọi nhãn lớp phủ né hai th
 
 Số "nhãn ẩn" ở chú giải không tính phần né bảng: chú giải dài thêm dòng sẽ đẩy bảng xuống, bảng lại đổi số nhãn, màn hình nháy.
 Trên màn chạm, bảng đang gấp cao 26 px, vùng chạm vẫn 44 px. Lớp tắt: không né gì, vẽ như cũ.
+
+## 10. Rà soát T-239 (26/12): 3 tác tử rà + 1 phản biện
+
+Bố cục sau #830–#832 và đợt này: đủ chỗ thì thẻ mức giá nằm bên phải nến cuối (chart chừa tối đa 35% bề rộng); chữ giai đoạn sát đáy khung; chú giải, hàng chip, bảng kết quả xếp dọc; nhãn né chú giải (né nếu được), chip và bảng (vùng đặc) kể cả khi không có bảng kết quả (`BaseMapCover`); tắt lớp trả đúng lề phải cũ.
+
+Đã sửa ở đợt này: mất nhãn pivot trên điện thoại; nhãn chui dưới dòng OHLC; vùng né cũ khi chip đổi chữ; VNINDEX / tắt lớp Kết quả không né chip; khung Tuần ghi ngày dữ liệu là thứ Hai; số lẻ giá trong bảng lệch chart; gợi ý chu kỳ đường TB.
+
+Còn lại, chưa sửa:
+- Cảnh báo "Đóng cửa trên pivot" dùng `>=` (bộ tính phá vỡ dùng `>`), cắt lỗ `<=` (bộ tính `<`); mã UPCoM bị kiểm từ 14:45 khi còn khớp tới 15:00. Dùng chung với cảnh báo khác, cần chủ dự án chốt và triển khai Gateway.
+- Chế độ "Giai đoạn theo MTF v3" tính trên số nến đang tải (750): khoảng 219 phiên đầu chưa có giai đoạn, số nền có thể khác máy chủ (FPT: 0 so với 4).
+- Cửa sổ 750 nến trượt làm vài nền cũ ở đầu cửa sổ đổi pivot hoặc số thứ tự theo thời gian.
+- Sau giờ đóng, nến hôm nay có thể còn là giá trước ATC nếu không có bản tin mới (mục 7).
+- Nhãn "Cao" có thể bị nút / bảng Kết quả che một phần; "+N nhãn ẩn" vẫn còn khi chật.
+- Chưa xem lại trên trình duyệt: phát lại, khung trong ngày sau đợt này.

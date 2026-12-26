@@ -345,9 +345,11 @@ export class TVChartManager {
   /** Bảng gỡ ra SAU khi chart đã huỷ (đổi mã): không xin vẽ lại trên chart cũ. */
   private gone = false;
   /** Khung HTML nằm trên chart (bảng kết quả, chip) theo toạ độ màn hình; [] = bỏ. Pane giá luôn ở góc trên trái của khung chứa. */
-  setLabelBlocks(rects: readonly { left: number; top: number; right: number; bottom: number }[]): void {
+  setLabelBlocks(rects: readonly { left: number; top: number; right: number; bottom: number; /** false = chữ trong suốt (chú giải): né nếu được, không thì vẫn vẽ. */ solid?: boolean }[]): void {
     const o = this.container.getBoundingClientRect();
-    this.htmlBlocks = rects.map((r) => ({ x0: r.left - o.left, x1: r.right - o.left, y0: r.top - o.top, y1: r.bottom - o.top, solid: true }));
+    const next = rects.map((r) => ({ x0: r.left - o.left, x1: r.right - o.left, y0: r.top - o.top, y1: r.bottom - o.top, solid: r.solid !== false }));
+    if (JSON.stringify(next) === JSON.stringify(this.htmlBlocks)) return; // đo lại liên tục theo crosshair: không đổi thì không vẽ lại
+    this.htmlBlocks = next;
     if (!this.gone) this.overlay.redraw();
   }
   private syncHiLo(): void {

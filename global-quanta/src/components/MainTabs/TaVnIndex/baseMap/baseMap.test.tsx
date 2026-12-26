@@ -9,7 +9,7 @@ import mrna from "../../../../lib/quant-core/base-map/__fixtures__/MRNA.json";
 import { BM_LAYERS, DEFAULT_BM_LAYERS } from "../../../../lib/ta-command-center/chart/baseMapScene";
 import type { KqkdEarnings } from "../../../../lib/kqkd-base-map/earningsFromKqkd";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
-import { stackUnderLegend } from "./BaseMapEarnings";
+import { stackUnderLegend } from "./BaseMapCover";
 import BaseMapEarnings from "./BaseMapEarnings";
 import BaseMapLayerChips from "./BaseMapLayerChips";
 import BaseMapPanel, { countStartsMidway, readoutsOf } from "./BaseMapPanel";

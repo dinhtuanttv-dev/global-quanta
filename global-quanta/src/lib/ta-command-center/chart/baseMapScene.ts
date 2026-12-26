@@ -1,7 +1,7 @@
 // Lớp "Nền giá" (base-map): BaseMapDoc (quant-core/base-map) -> phần tử lớp phủ, đường trung bình và thang mức giá. Hàm thuần, chỉ ĐỌC tài liệu.
 // Toạ độ MIỀN (ngày, giá), mọi mốc quy về nến có thật của khung đang xem (Tuần -> thứ Hai, Tháng -> phiên đầu tháng); không có nến thì bỏ.
 //   Ngày  = docs.D · Tuần = docs.W (LCP chiếu từ docs.D) · Tháng = chiếu docs.W (chỉ giai đoạn, pivot, 52 tuần, đỉnh/đáy) · trong ngày = mức giá của docs.D.
-// Nhãn: bộ vẽ lược theo ngân sách + va chạm và BỎ nhãn tràn mép, nên các thẻ chính canh phải, kết thúc tại nến cuối (không phụ thuộc chỗ trống bên phải).
+// Nhãn: bộ vẽ lược theo ngân sách + va chạm và BỎ nhãn tràn mép, nên các thẻ chính canh phải, kết thúc tại nến cuối (đủ chỗ thì thẻ nằm bên phải nến cuối (tagSide "right")).
 import type { OhlcvBar } from "../types";
 import { isIntradayTf, type Timeframe } from "../TimeframeController";
 import type { Stage4 } from "../../quant-core/mtf3/structure";
@@ -24,7 +24,7 @@ export const BM_LAYERS: readonly BmLayerMeta[] = [
   { key: "hl52", label: "52 tuần", number: 8, hint: "Đỉnh và đáy 52 tuần, kèm khoảng cách từ giá hiện tại", default: true },
   { key: "targets", label: "Mốc +%", number: null, hint: "Mốc chưa chạm, tính từ pivot của lần phá vỡ gần nhất; mốc đã chạm ghi ở bảng", default: true },
   { key: "key", label: "Đỉnh / đáy", number: null, hint: "Đỉnh và đáy quan trọng chưa bị phá", default: true },
-  { key: "ma", label: "Đường TB", number: null, hint: "Nhanh, trung hạn, dài hạn; đường giai đoạn mang màu của giai đoạn đang chạy", default: true },
+  { key: "ma", label: "Đường TB", number: null, hint: "Ngày: EMA21, SMA50, SMA200 và đường giai đoạn SMA150. Tuần: SMA10, SMA40 và SMA30. Đường giai đoạn mang màu của giai đoạn đang chạy", default: true },
   { key: "vcp", label: "VCP", number: null, hint: "Các nhịp co hẹp dần trong nền", default: false },
   { key: "rt", label: "RT", number: null, hint: "Đoạn giá siết chặt trong nền", default: false },
   { key: "wbottom", label: "Đáy W", number: null, hint: "Đường cổ của đáy đôi đã vượt: từ đỉnh giữa hai đáy tới phiên đóng cửa vượt (chỉ khung Ngày)", default: true },
@@ -68,7 +68,7 @@ const DOTTED = [2, 3], PIVOT = [2, 5], DASHED = [6, 4], LONG = [9, 6], KEY = [11
 const SUSPECT = "nghi giá chưa điều chỉnh";
 
 /** Giá theo mã: cổ phiếu tính bằng đồng (nguyên, ≥ 1.000) không có số lẻ; còn lại 2 số lẻ (viFormat.priceDigitsFor — tệp đó kéo theo thư viện biểu đồ nên không nhập ở đây). */
-const digitsOf = (bars: readonly { close: number }[]): 0 | 2 => { const t = bars.slice(-50); return t.length > 0 && t.every((b) => Number.isInteger(b.close) && Math.abs(b.close) >= 1000) ? 0 : 2; };
+export const digitsOf = (bars: readonly { close: number }[]): 0 | 2 => { const t = bars.slice(-50); return t.length > 0 && t.every((b) => Number.isInteger(b.close) && Math.abs(b.close) >= 1000) ? 0 : 2; };
 const num = (v: number, d: number) => v.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
 const signed = (v: number, d = 1) => `${v < 0 ? "−" : "+"}${num(Math.abs(v), d)}%`;
 /** Hai mức của hai lớp lệch ≤ 0,3% coi là một. */
@@ -90,17 +90,19 @@ function ctxOf(bars: readonly OhlcvBar[], tf: Timeframe, doc: BaseMapDoc, asOf?:
   return { tf, bars, idx, lastIdx: idx.get(end)!, last: end, first: bars[0].date, map, px };
 }
 /** Thẻ mức giá tại nến cuối: "left" = canh phải, kết thúc tại nến cuối (dy > 0 nằm dưới đường); "right" = bên phải nến cuối. */
-function tag(c: Ctx, side: "left" | "right", price: number, text: string, color: string, priority: number, dy: number): SceneItem {
-  if (side === "left") return { kind: "text", t: c.last, price, label: { text, color, priority }, dy, align: "end" };
+function tag(c: Ctx, side: "left" | "right", price: number, text: string, color: string, priority: number, dy: number, short?: string): SceneItem {
+  if (side === "left") return { kind: "text", t: c.last, price, label: { text, color, priority, ...(short ? { short } : {}) }, dy, align: "end" };
   const T = TAGS[color] ?? { fill: "rgba(0,0,0,0)", text: color }, label = { text, color: T.text, priority, tag: { fill: T.fill, tip: "left" as const } }; // đỉnh / đáy quan trọng: thẻ trong suốt = chữ trần ngang đường, như ảnh
   // k phải NGUYÊN: thư viện trả toạ độ 0 cho chỉ số lẻ (k = 0,01 từng đẩy mọi thẻ về mép trái, dưới bảng kết quả).
   return { kind: "future", from: c.last, points: [{ k: 0, price }, { k: 0, price }], color: "rgba(0,0,0,0)", label };
 }
 const TAGS: Record<string, { fill: string; text: string }> = { [BM_COLORS.stop]: { fill: BM_COLORS.tagStop, text: "#FFFFFF" }, [BM_COLORS.hi]: { fill: "#10332A", text: BM_COLORS.hi }, [BM_COLORS.lo]: { fill: "#381F26", text: BM_COLORS.lo } };
 /** Thẻ dài hơn khoảng trống bên phải sẽ bị bộ vẽ bỏ: chữ ~5,5 px mỗi ký tự ở cỡ nhãn, cộng lề, mũi và khoảng cách tới nến (22 px). */
+/** Đủ chỗ bên phải nến cuối để đặt thẻ? Chart chừa tối đa 35% bề rộng (roomFor) nên khung hẹp chỉ cần đạt mức đó. */
+export const isRoomy = (rightPx: number, need: number, width: number): boolean => rightPx >= Math.min(need, width * 0.35) - 2;
 const fitsRight = (text: string, compact: boolean) => text.length * 5.5 + 22 <= (compact ? BASE_MAP_RIGHT_PX_COMPACT : BASE_MAP_RIGHT_PX);
 /** Độ lệch chữ so với đường (px): ba hàng xếp chồng phía trên, một hàng phía dưới. */
-const ABOVE = -3, ABOVE2 = -14, ABOVE3 = -25, BELOW = 11;
+const ABOVE = -3, ABOVE2 = -16, ABOVE3 = -27, BELOW = 11; // hàng hai cách 16 px: -14 đè 2 px lên nhãn nền giữa đường pivot (mất nhãn pivot)
 
 /** Khoảng cách (px) từ đáy khung giá tới chân chữ giai đoạn. */
 const STAGE_LABEL_BOTTOM = 24;
@@ -237,7 +239,10 @@ export function baseMapSceneItems(chartBars: readonly OhlcvBar[], timeframe: Tim
     if (l.role === "pivot" && full && layers.base && !opts.beside) continue; // nhãn nền đã nói mức này; số 280,80 còn ở trục phải và dock
     // Màn hình hẹp: thẻ chỉ ghi % vì giá nằm ở thẻ trục cùng màu (phát lại thì trục không có thẻ -> ghi giá). Mức trùng MTF giữ nguyên câu.
     if (side === "right" && l.short && !l.text.endsWith(" MTF") && (compact || !fitsRight(l.text, false))) l.text = l.short[compact && !opts.asOf ? 0 : 1];
-    tags.push(tag(c, l.role === "pivot" || !fitsRight(l.text, compact) ? "left" : side, l.price, intraday ? `${l.text} · khung ngày` : l.text, l.color, l.priority, l.dy));
+    // Màn hẹp: bên trái là chỗ của bảng kết quả, thẻ pivot đặt ở đó bị che mất -> đưa sang phải bằng chữ ngắn.
+    const pivotRight = l.role === "pivot" && compact && side === "right" && !intraday;
+    if (pivotRight) l.text = `Pivot ${c.px(l.price)}`;
+    tags.push(tag(c, !pivotRight && (l.role === "pivot" || !fitsRight(l.text, compact)) ? "left" : side, l.price, intraday ? `${l.text} · khung ngày` : l.text, l.color, l.priority, l.dy, l.text.endsWith(" MTF") ? undefined : l.short?.[compact && !opts.asOf ? 0 : 1]));
   }
   const broken = layers.targets && timeframe !== "M" ? lastBroken(doc, intraday) : null;
   for (const g of broken?.targets ?? []) {

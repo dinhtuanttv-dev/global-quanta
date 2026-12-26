@@ -18,6 +18,7 @@ export interface BaseMapPanelProps {
   layers: BmLayers; onToggleLayer: (key: BmLayerKey, on: boolean) => void;
   params: BmParams; onParamsChange: (next: BmParams) => void;
   earnings?: KqkdEarnings | null; replaying?: boolean; /** Nút chọn nguồn giai đoạn. */ stageSwitch?: ReactNode; /** Lớp Cấu trúc MTF cũng đang bật. */ besideStructure?: boolean; onJumpDate?: (date: string) => void;
+  /** Số lẻ của giá, cùng quy tắc với biểu đồ (50 nến cuối); bỏ trống = theo giá đóng cửa cuối. */ digits?: 0 | 2;
   alerts?: BmAlerts; /** Có khi trục giá chưa phải log. */ onSuggestLog?: () => void; /** Đưa nút lớp, nguồn giai đoạn và tham số về mặc định. */ onReset?: () => void; customized?: boolean;
 }
 const STAGE_TEXT: Record<Stage4, string> = { S1: "Giai đoạn 1 · tích lũy", S2: "Giai đoạn 2 · tăng", S3: "Giai đoạn 3 · phân phối", S4: "Giai đoạn 4 · giảm", NA: "Chưa xác định" };
@@ -34,8 +35,8 @@ export function countStartsMidway(doc: BaseMapDoc): boolean {
 const volTag = (b: BmBase) => (b.hv == null ? "" : b.hv ? " (HV)" : " (LV)");
 export interface BmReadout { n: number; label: string; value: string; note: string }
 /** 8 mục đọc, cùng số với chú giải trên biểu đồ. */
-export function readoutsOf(doc: BaseMapDoc, lcpDoc: BaseMapDoc, earnings: KqkdEarnings | null | undefined): BmReadout[] {
-  const digits = digitsFor(doc.metrics.close), px = (v: number) => numVi(v, digits), cur = doc.current, last = doc.bases[doc.bases.length - 1], lcp = lcpDoc.lcp[lcpDoc.lcp.length - 1], hl = doc.hl52, close = doc.metrics.close, waiting = last && !last.suspect ? last.targets.filter((g) => !g.hitDate) : [], e = earnings ? earningsView(earnings.rows, doc, earnings) : null;
+export function readoutsOf(doc: BaseMapDoc, lcpDoc: BaseMapDoc, earnings: KqkdEarnings | null | undefined, digits: 0 | 2 = digitsFor(doc.metrics.close)): BmReadout[] {
+  const px = (v: number) => numVi(v, digits), cur = doc.current, last = doc.bases[doc.bases.length - 1], lcp = lcpDoc.lcp[lcpDoc.lcp.length - 1], hl = doc.hl52, close = doc.metrics.close, waiting = last && !last.suspect ? last.targets.filter((g) => !g.hitDate) : [], e = earnings ? earningsView(earnings.rows, doc, earnings) : null;
   return [
     { n: 1, label: "Giai đoạn", value: STAGE_TEXT[doc.stage.now], note: doc.stage.since ? `từ ${dateVi(doc.stage.since)}${doc.stage.source === "external" ? " · theo Cấu trúc MTF" : ""}` : "cần thêm lịch sử giá" },
     { n: 2, label: "Nền hiện tại", value: cur ? cur.label : "Không có nền", note: cur ? `từ ${dateVi(cur.startDate)}${cur.suspect ? " · nghi giá chưa điều chỉnh" : ""}` : "chưa đủ dài, quá sâu hoặc ngoài giai đoạn 2–3" },
@@ -73,31 +74,31 @@ function ParamsForm({ params, onChange }: { params: BmParams; onChange: (p: BmPa
 }
 
 const ALERT_TEXT = { pivot: "Đóng cửa trên pivot", stop: "Đóng cửa dưới mức cắt lỗ" } as const;
-function AlertButtons({ doc, alerts }: { doc: BaseMapDoc; alerts: BmAlerts }) {
+function AlertButtons({ doc, alerts, digits }: { doc: BaseMapDoc; alerts: BmAlerts; digits: 0 | 2 }) {
   return (
     <div className="bm-alerts" data-testid="bm-alerts">
       {(["pivot", "stop"] as const).map((role) => {
         const d = bmAlertDraft(doc, role), on = d ? alerts.active(d) : false;
         return <button key={role} type="button" className="ws-btn" data-bm-alert={role} aria-pressed={on} disabled={!d || on || alerts.note != null} onClick={() => { if (d) alerts.add(d); }}>
-          {ALERT_TEXT[role]}{d && d.condition.type === "level" ? ` ${numVi(d.condition.price, digitsFor(doc.metrics.close))}` : ": chưa có mức"}{on ? " · đã gắn" : ""}</button>;
+          {ALERT_TEXT[role]}{d && d.condition.type === "level" ? ` ${numVi(d.condition.price, digits)}` : ": chưa có mức"}{on ? " · đã gắn" : ""}</button>;
       })}
       <p className="bm-dim">{alerts.note ?? (doc.lastClosed ? "Mức cố định lúc gắn, không tự dời theo nền hay cắt lỗ mới. Máy chủ kiểm một lần sau mỗi phiên. Quản lý ở mục Cảnh báo." : "Phiên hôm nay chưa đóng: gắn được sau giờ đóng cửa, khi mức đã chốt.")}</p>
     </div>
   );
 }
 
-export default function BaseMapPanel({ symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false }: BaseMapPanelProps) {
+export default function BaseMapPanel({ symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
   const [collapsed, toggle] = useCollapsed("gq.baseMap.collapsed.1");
   const doc = docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null;
-  const tiles = useMemo(() => (docs && doc ? readoutsOf(doc, docs.D, earnings) : []), [docs, doc, earnings]);
+  const tiles = useMemo(() => (docs && doc ? readoutsOf(doc, docs.D, earnings, chartDigits) : []), [docs, doc, earnings, chartDigits]);
   const rows = useMemo(() => (doc ? [doc.current, doc.currentIpo, ...[...doc.bases].reverse()].filter((b): b is BmBase => b != null) : []), [doc]);
-  const notes = ruleNotes(timeframe), digits = digitsFor(doc?.metrics.close);
+  const notes = ruleNotes(timeframe), digits = chartDigits ?? digitsFor(doc?.metrics.close);
   const block = (id: string, title: string, badge: string, body: ReactNode) => <QaBlock id={id} title={title} badge={badge} collapsed={collapsed.has(id)} onToggle={() => toggle(id)}>{body}</QaBlock>;
   return (
     <div className="q-ui bm" data-testid="bm-panel">
       <header className="bm-head">
         <h2 className="bm-title">Nền giá · {symbol}</h2>
-        <span className="bm-dim">{doc ? `Khung ${TF_TEXT[timeframe]} · dữ liệu đến ${dateVi(doc.asOf)}${replaying ? " (phát lại)" : ""}` : `Khung ${TF_TEXT[timeframe]}`}</span>
+        <span className="bm-dim">{doc ? `Khung ${TF_TEXT[timeframe]} · dữ liệu đến ${dateVi((docs?.D ?? doc).asOf)}${replaying ? " (phát lại)" : ""}` : `Khung ${TF_TEXT[timeframe]}`}</span>
         <span className="bm-badge" title="Quy tắc suy ra từ một ảnh mẫu, chưa phải công thức gốc và chưa được kiểm định">MÔ TẢ · chưa kiểm định</span>
       </header>
       {besideStructure ? <p className="bm-dim" data-testid="bm-beside">Cấu trúc MTF cũng đang bật. Nền màu và nhãn không có chữ MTF thuộc lớp Nền giá. Nhãn có chữ MTF, vạch màu ở đáy khung giá và mũi tên CH, BOS thuộc Cấu trúc MTF. Hai lớp tính giai đoạn và pivot theo quy tắc khác nhau nên có thể lệch.</p> : null}
@@ -121,7 +122,7 @@ export default function BaseMapPanel({ symbol, timeframe, docs, error = null, la
               {tiles.map((t) => <div key={t.n} className="bm-tile" data-bm-readout={t.n}><dt><span className="bm-num" aria-hidden="true">{t.n}</span>{t.label}</dt><dd><strong>{t.value}</strong><span>{t.note}</span></dd></div>)}
             </dl>
           ))}
-          {alerts && !replaying ? block("bm-e", "Cảnh báo theo giá đóng cửa", "", <AlertButtons doc={doc} alerts={alerts} />) : null}
+          {alerts && !replaying ? block("bm-e", "Cảnh báo theo giá đóng cửa", "", <AlertButtons doc={doc} alerts={alerts} digits={digits} />) : null}
           {block("bm-b", "Các nền đã nhận ra", `${rows.length} nền`, rows.length ? (
             <SmallTable caption={rows.length > MAX_ROWS ? `${MAX_ROWS} nền gần nhất trong ${rows.length} nền` : "Mới nhất ở trên"} headings={["Nền", "Từ", "Phá vỡ", "Dài", "Sâu", "Pivot", "Khối lượng", "Mốc đã chạm", "Ghi chú"]} testId="bm-bases">
               {rows.slice(0, MAX_ROWS).map((b) => (
