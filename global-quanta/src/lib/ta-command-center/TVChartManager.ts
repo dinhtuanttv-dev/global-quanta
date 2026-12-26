@@ -184,17 +184,23 @@ export class TVChartManager {
   private barIndexByTime = new Map<string, number>();
   /** Nhận số nhãn bị lược mỗi lần vẽ lớp phủ. */
   onLabels?: (hidden: number) => void;
+  /** T-256: con trỏ trên chart này là của người dùng (true) hay do chart khác đặt (false). Thư viện phát lại crosshairMove KHÔNG kèm
+   *  `sourceEvent` mỗi khi dữ liệu đổi, kể cả với vạch do syncCrosshair đặt. */
+  private realPointer = true;
   private handleCrosshair = (param: MouseEventParams<Time>) => {
+    if (param.sourceEvent) this.realPointer = true;
     if (!this.crosshairCbs.size && !this.pointerCbs.size) return;
     const i = param.time == null ? undefined : this.barIndexByTime.get(String(param.time));
     const b = i == null ? null : this.currentBars[i];
     const out = b ? { ...b, volume: b.volume ?? 0, prevClose: i! > 0 ? this.currentBars[i! - 1].close : null, index: i! } : null;
     for (const cb of this.crosshairCbs) cb(out);
-    if (this.pointerCbs.size) {
+    if (this.pointerCbs.size && this.realPointer) {
       const at = b ? { index: i!, date: b.date, price: param.point && (param.paneIndex ?? 0) === 0 ? this.candleSeries.coordinateToPrice(param.point.y) : null } : null;
       for (const cb of this.pointerCbs) cb(at);
     }
   };
+  /** T-256: chart phụ nhỏ trên điện thoại: vuốt dọc phải cuộn được trang, không bị chart giữ lại. */
+  allowPageScroll(): void { this.chart.applyOptions({ handleScroll: { vertTouchDrag: false } }); }
   // ---- T-254 (cờ taMultiTf): nối crosshair giữa nhiều chart ----
   private pointerCbs = new Set<(at: ChartPointer | null) => void>();
   /** Chỉ phát khi NGƯỜI DÙNG đưa con trỏ trên chart này (syncCrosshair không phát), nên nối nhiều chart không bị lặp vòng. */
@@ -221,6 +227,7 @@ export class TVChartManager {
   /** Hiện crosshair tại nến `date` (và mức giá, nếu có) do chart khác chỉ tới; null = tắt. */
   syncCrosshair(date: string | null, price: number | null): void {
     if (this.gone) return;
+    this.realPointer = false;
     const i = date == null ? undefined : this.barIndexByTime.get(String(toTime(date))), b = i == null ? undefined : this.currentBars[i];
     const r = this.chart.timeScale().getVisibleLogicalRange();
     // Nến nằm ngoài khung nhìn: thư viện sẽ kẹp vạch về nến mép và ghi ngày SAI, nên chỉ cập nhật con số, không vẽ vạch.

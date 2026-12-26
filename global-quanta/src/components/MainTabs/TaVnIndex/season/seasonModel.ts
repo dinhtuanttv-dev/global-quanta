@@ -32,10 +32,23 @@ export interface SeasonData {
   current: number; mode: SeasonMode; years: YearCurve[]; missing: number[]; now: YearCurve | null;
   zones: Zone[]; /** Mức ngẫu nhiên của chính mã này; null khi dưới 4 năm. */ chance: ZoneNull | null;
 }
+/**
+ * T-256: đường năm nay phải cùng cơ sở giá với các năm trước (lịch sử dài điều chỉnh cả quyền mua, nến đang vẽ thì không: DSE 2026 lệch 6 điểm).
+ * Lấy lịch sử làm gốc, nối các nến mới hơn của chart theo tỷ lệ tại phiên chung cuối cùng trước nến mới nhất. Không có phiên chung -> nến chart.
+ */
+export function joinCurrent(history: readonly SeasonBar[], daily: readonly SeasonBar[]): readonly SeasonBar[] {
+  const end = daily[daily.length - 1]?.date ?? "", onDaily = new Map(daily.map((b) => [b.date.slice(0, 10), b.close]));
+  for (let i = history.length - 1; i >= 0; i--) {
+    const base = history[i], day = base.date.slice(0, 10), anchor = onDaily.get(day);
+    if (day >= end.slice(0, 10) || !anchor) continue;
+    return [...history.slice(0, i + 1), ...daily.filter((b) => b.date.slice(0, 10) > day).map((b) => ({ ...b, close: (b.close * base.close) / anchor }))];
+  }
+  return daily;
+}
 export function buildSeason(a: { history: readonly SeasonBar[]; daily: readonly SeasonBar[]; today: string; mode: SeasonMode }): SeasonData {
   const current = yearOf(a.today), { years, missing } = pickMode(yearCurves(a.history, current), current, a.mode), logs = years.map((y) => y.log), zones = findZones(logs);
   // Năm nay lấy từ nến đang vẽ (có giá mới nhất); chuỗi đó chưa có cuối năm trước thì dùng lịch sử dài.
-  return { current, mode: a.mode, years, missing, now: currentCurve(a.daily, current) ?? currentCurve(a.history, current), zones, chance: logs.length >= 4 ? zoneNull(logs, zoneDays(zones)) : null };
+  return { current, mode: a.mode, years, missing, now: currentCurve(joinCurrent(a.history, a.daily), current) ?? currentCurve(a.daily, current) ?? currentCurve(a.history, current), zones, chance: logs.length >= 4 ? zoneNull(logs, zoneDays(zones)) : null };
 }
 
 export type ZoneWhen = "now" | "next" | null;

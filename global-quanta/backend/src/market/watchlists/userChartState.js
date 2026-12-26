@@ -129,6 +129,20 @@ export async function getUserChartState(store, userId, symbol) {
 
 const EXTRA_KEYS = ["style", "params", "z", "tf"];
 const samePoints = (a, b) => a.length === b.length && a.every((p, i) => p.date === b[i].date && p.price === b[i].price);
+/** T-256: cách bản T-247 (578b303c) gọn nét cọ: gộp theo ngày, mất `f`. Nét nó gửi trả khớp đúng kết quả này = chưa hề bị sửa. */
+export function legacyCompact(pts) {
+  const price = (v) => { const a = Math.abs(v), k = a >= 10_000 ? 1 : a >= 1 ? 100 : 1e6; return Math.round(v * k) / k; }, out = [];
+  for (let i = 0; i < pts.length;) {
+    let j = i, hi = i, lo = i;
+    while (j + 1 < pts.length && pts[j + 1].date === pts[i].date) { j++; if (pts[j].price > pts[hi].price) hi = j; if (pts[j].price < pts[lo].price) lo = j; }
+    for (const k of [...new Set([i, hi, lo, j])].sort((a, b) => a - b)) {
+      const p = { date: pts[k].date, price: price(pts[k].price) }, prev = out[out.length - 1];
+      if (!prev || prev.date !== p.date || prev.price !== p.price) out.push(p);
+    }
+    i = j + 1;
+  }
+  return out;
+}
 /**
  * T-248: giao diện cũ hơn (tab mở từ trước, máy chưa tải bản mới) không vẽ được kiểu hình mới nên không gửi trả -> trước đây lần lưu đó xoá hẳn hình.
  * Giữ lại hình đang lưu có kiểu nằm NGOÀI danh sách máy khách khai (`kinds`); kiểu nằm trong danh sách mà vắng mặt = người dùng đã xoá.
@@ -142,10 +156,12 @@ export function keepUnknownShapes(incoming, stored, kinds) {
     if (!old || old.toolType !== p.toolType || old.kind !== p.kind) return p;
     const out = { ...p };
     for (const k of EXTRA_KEYS) if (out[k] === undefined && old[k] !== undefined) out[k] = old[k];
-    if (p.points && Array.isArray(old.points) && !p.points.some((x) => x.f) && old.points.some((x) => x.f) && samePoints(p.points, old.points)) out.points = old.points;
+    if (p.points && Array.isArray(old.points) && !p.points.some((x) => x.f) && old.points.some((x) => x.f) && (samePoints(p.points, old.points) || samePoints(p.points, legacyCompact(old.points)))) out.points = old.points;
     return out;
   });
-  const kept = [...before.values()].filter((p) => p?.toolType === "shape" && !known.has(p.kind) && !ids.has(p.id));
+  // T-256: giao diện không khai `kinds` chỉ nạp 100 hình đầu -> hình từ vị trí 101 nó chưa từng thấy, không phải người dùng xoá.
+  const unseen = new Set(declared || !Array.isArray(stored) ? [] : stored.slice(100).map((p) => p?.id));
+  const kept = [...before.values()].filter((p) => !ids.has(p?.id) && (unseen.has(p?.id) || (p?.toolType === "shape" && !known.has(p.kind))));
   return kept.length || !declared ? [...list, ...kept] : list;
 }
 

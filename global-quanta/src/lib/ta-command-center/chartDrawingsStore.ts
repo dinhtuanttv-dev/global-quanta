@@ -57,12 +57,15 @@ export async function loadCloud(symbol: string): Promise<CloudDoc | null> {
   const k = slot(symbol);
   // Danh sách vừa mở từ máy đi kèm bản gốc của chính nó; máy chưa có thay đổi chưa đồng bộ thì chính nó là bản gốc.
   const local = loadLocal(symbol), stored = readBase(local.base);
+  opened.set(k, local.updatedAt ?? null);
   if (stored) synced.set(k, stored); else if (!local.dirty && local.updatedAt) remember(symbol, local.updatedAt, local.primitives, local.primitives); else synced.delete(k);
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       await queue.get(k)?.done.catch(() => null); // đang lưu dở mã này: đọc sau, nếu không sẽ nhận danh sách cũ hơn cái vừa lưu
       const base = synced.get(k), r = await authed<{ primitives: unknown; updatedAt: string | null; limits?: unknown }>({ symbol });
-      if (!r || slot(symbol) !== k) return null;
+      if (!r) { readFailed.add(k); return null; }
+      if (slot(symbol) !== k) return null;
+      readFailed.delete(k);
       if (queue.has(k) || synced.get(k) !== base) continue; // có lần lưu chen vào giữa: bản vừa đọc đã cũ -> đọc lại
       setCloudLimits(r.limits);
       // CHƯA coi là bản gốc: chỉ khi giao diện thật sự đưa lên chart (saveLocal nhận `from`). Đọc xong mà người dùng đã sang mã khác thì bỏ.
@@ -70,6 +73,7 @@ export async function loadCloud(symbol: string): Promise<CloudDoc | null> {
     }
     return null;
   } catch {
+    readFailed.add(k);
     return null;
   }
 }
@@ -100,6 +104,10 @@ export function cloudLimitReason(primitives: readonly (DrawnPrimitive | OpaquePr
  */
 interface Synced { rev: string | null; mine: Map<string, string>; theirs: Map<string, string> }
 const synced = new Map<string, Synced>();
+/** T-256: phiên bản máy chủ mà tab này biết LÚC MỞ mã (kể cả null), dùng khi chưa có bản gốc (đọc lỗi / đang đọc). */
+const opened = new Map<string, string | null>();
+/** Lần đọc gần nhất của mã bị lỗi (chưa biết mức lưu của máy chủ). */
+const readFailed = new Set<string>();
 const slot = (symbol: string) => `${userScope()}|${symbol.toUpperCase()}`;
 /** JSON có khoá xếp thứ tự: cột jsonb của máy chủ trả khoá theo thứ tự khác. */
 const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
@@ -145,9 +153,16 @@ export const mergeFrom = (base: readonly DrawnPrimitive[], mine: readonly DrawnP
 
 /** Lưu kèm phiên bản gốc (`base`); máy chủ đang giữ phiên bản khác -> conflict + bản hiện tại. */
 export async function saveCloud(symbol: string, primitives: DrawnPrimitive[], base: string | null): Promise<SaveResult> {
-  const limit = cloudLimitReason(primitives);
-  if (limit) return { status: "rejected", reason: limit };
+  let limit = cloudLimitReason(primitives);
   try {
+    // T-256: còn đang dùng mức cũ vì chưa đọc được máy chủ -> đọc một lần rồi mới kết luận, không bắt người dùng xoá hình oan.
+    if (limit && limits === OLD_LIMITS && readFailed.has(slot(symbol))) {
+      const probe = await authed<{ limits?: unknown }>({ symbol });
+      if (!probe) return { status: "offline" };
+      setCloudLimits(probe.limits);
+      limit = cloudLimitReason(primitives);
+    }
+    if (limit) return { status: "rejected", reason: limit };
     // `kinds`: các kiểu bản này vẽ được. Máy chủ giữ lại hình kiểu khác mà bản này chưa từng thấy (T-248), nên không cần gửi trả chúng.
     const r = await authed<{ updatedAt: string; primitives?: unknown; limits?: unknown }>({ symbol }, { method: "PUT", body: JSON.stringify({ primitives, baseUpdatedAt: base, kinds: SHAPE_KINDS }) });
     if (!r?.updatedAt) return { status: "offline" };
@@ -221,14 +236,16 @@ export function syncDrawings(symbol: string, primitives: DrawnPrimitive[]): Prom
 
 async function push(symbol: string, k: string, primitives: DrawnPrimitive[], already: boolean, written: string): Promise<SyncOutcome> {
   const saved = loadLocal(symbol), base = synced.get(k);
-  let list = primitives, rev = base ? base.rev : saved.updatedAt, merged = already, opaque = saved.opaque ?? [];
+  // Chưa có bản gốc: KHÔNG lấy phiên bản từ bộ nhớ chung (tab khác có thể vừa ghi) -> gửi phiên bản lúc mở; lệch thì máy chủ trả 409 và gộp.
+  let list = primitives, rev = base ? base.rev : opened.has(k) ? opened.get(k)! : saved.updatedAt, merged = already, opaque = saved.opaque ?? [];
   // Người dùng đã đổi tài khoản trong lúc chờ mạng: không ghi hình của tài khoản cũ vào tài khoản mới.
   const same = () => slot(symbol) === k;
   const keep = (updatedAt: string | null, dirty: boolean) => {
     if (!same()) return;
     // Đã có danh sách mới hơn trên máy (vẽ thêm trong lúc chờ mạng) -> chỉ cập nhật phiên bản, không ghi đè danh sách mới bằng danh sách vừa gửi.
     const now = loadLocal(symbol), newer = canon(now.primitives) !== written;
-    saveLocal(symbol, { primitives: newer ? now.primitives : list, updatedAt, dirty: dirty || newer, ...(opaque.length ? { opaque } : {}) });
+    // T-256: đã gộp hình của thiết bị khác thì danh sách mới hơn trên máy cũng phải nhận chúng, nếu không lần sau bị coi là "đã xoá".
+    saveLocal(symbol, { primitives: newer ? (merged ? mergeFrom(primitives, now.primitives, list) : now.primitives) : list, updatedAt, dirty: dirty || newer, ...(opaque.length ? { opaque } : {}) });
     if (!newer) written = canon(loadLocal(symbol).primitives);
   };
   if (!same()) return { state: "local", primitives: list, merged };

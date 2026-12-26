@@ -1335,6 +1335,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const v2TookRef = useRef(false);
   v2Ref.current = v2.engine;
   const visiblePrims = useMemo(() => (taDrawV2 ? NO_PRIMS : primitives.filter((p) => !p.hidden)), [primitives, taDrawV2]);
+  // T-256: chart phụ không có lớp vẽ riêng của bộ vẽ mới -> vẫn nhận hình qua danh sách này.
+  const companionPrims = useMemo(() => primitives.filter((p) => !p.hidden), [primitives]);
   // T-238: lớp Nền giá. Phát lại dùng chung thanh kéo với Cấu trúc MTF nên hai lớp luôn dừng ở cùng một phiên.
   const beside = useMemo(() => (structureOn ? { marks: structureMarksOf(structureItems) } : null), [structureOn, structureItems]);
   const bm = useBaseMapLayer({
@@ -1361,7 +1363,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft: taDrawV2 ? NO_POINTS : elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
     profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, pringWaves: patternWavesOn && (timeframe === "D" || timeframe === "W") ? { timeframe } : null, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
-    shapeDraft: taDrawV2 ? null : shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
+    shapeDraft: taDrawV2 ? null : shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe) && timeframe !== "4H", /* T-256: 4 giờ chỉ 2 nến / phiên, vạch chia phiên thành sọc kín chart */ noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
   }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay, patternWavesOn, taDrawV2]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
@@ -2560,6 +2562,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               </span>
             )}
             {/* T-148 (22/12/2026): bỏ chip "Nến cuối đang hình thành…" trên chart (gây rối) — nến cuối vẫn vẽ rỗng; mô tả cho trình đọc màn hình giữ nguyên. */}
+            {/* T-256: xin khung 4 giờ mà tải lỗi thì chart còn ở khung cũ -> phải nói bằng chữ (điện thoại không rê được vào dấu ⚠). */}
+            {pendingTf === "4H" && hours.error && (
+              <span className="px-2 py-0.5 rounded-lg text-[11px] text-amber-300" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)" }} role="alert" data-testid="hours-error">Chưa tải được khung 4 giờ, đang giữ khung cũ</span>
+            )}
             {timeframe === "4H" && hours.note && (
               <span className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: "var(--q-surface-2)", border: "1px solid var(--q-line-2)", color: "var(--q-text-2)" }} role="status" data-testid="hours-note">4 giờ: {hours.note}</span>
             )}
@@ -2668,7 +2674,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           <Suspense fallback={null}>
             <MultiTfGrid mtf={multiTf} place={wsWidth - (inspectorMode === "docked" ? inspW : 0) >= 1000 ? "side" : "below"} ticker={ticker} main={{ tv: tvApi, tf: timeframe, bars: displayBars }}
               daily={bars} minutes={intraday} hours={hours} liveBar={liveBar} formingOf={formingOf} fourHour={ta4h === true} minIntraday={minIntraday}
-              layers={layerState} prefs={chartPrefs} primitives={visiblePrims} maLines={companionMa} plotStyles={plotStyles} magnet={ws.magnet} onMainTf={handleTimeframeChange} />
+              layers={layerState} prefs={chartPrefs} primitives={companionPrims} maLines={companionMa} plotStyles={plotStyles} magnet={ws.magnet} onMainTf={handleTimeframeChange} />
           </Suspense>
         )}
         {inspectorMode === "docked" && inspector("docked")}

@@ -432,14 +432,15 @@ export default function PriceActionStudio({
   focus,
   ticker,
   venue,
+  moved,
   timeframe,
   priceBasis,
   onJump,
   features,
 }: Props) {
   const input = useMemo(
-    () => ({ bars, ticker, venue, timeframe, priceBasis, closed: true }),
-    [bars, ticker, venue, timeframe, priceBasis],
+    () => ({ bars, ticker, venue, moved, timeframe, priceBasis, closed: true }),
+    [bars, ticker, venue, moved, timeframe, priceBasis],
   );
   const [index, setIndex] = useState(bars.length - 1),
     [play, setPlay] = useState(false),

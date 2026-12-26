@@ -3,6 +3,7 @@ import { PATTERN_VI, SETUP_VI } from "../../../lib/price-action/summary";
 import { type Bar, type PriceActionResult, type PASetup } from "../../../lib/price-action/types";
 import { PA_STUDY_FEE_BPS_PER_SIDE, type PaView, setupLevelsConsistent } from "../../../lib/price-action/view";
 import { type Venue, venueTickSize } from "../../../lib/price-action/market";
+import type { VenueMove } from "../../../lib/price-action/venueMove";
 import { clampBps, efficiency, outcome, structureLab, study, valueArea, volumeLab } from "../../../lib/price-action/pro";
 import "./priceActionPro.css";
 import { liveZonesAt, zoneOverlapsBar } from "../../../lib/price-action/zones";
@@ -21,6 +22,8 @@ interface Props {
   active: boolean;
   priceBasis: string | null;
   venue: Venue | null;
+  /** Mã đã chuyển sàn (T-251): phần mô phỏng cũng phải biết, nếu không nến cũ bị xét theo sàn mới. */
+  moved?: VenueMove | null;
   /** Biên độ theo khung + ngày (usePriceAction). */
   limit: LimitPct;
   view: PaView;
@@ -319,6 +322,7 @@ export default function PriceActionPro(p: Props) {
           timeframe={p.timeframe}
           priceBasis={p.priceBasis}
           venue={venue}
+          moved={p.moved}
           candle={i === 2}
           features={r.candleFeatures}
           focus={i === 2 ? focus : undefined}
