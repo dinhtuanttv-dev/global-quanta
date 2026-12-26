@@ -17,7 +17,7 @@ export interface NoteModel {
   id: string; source: NoteSource; sourceLabel: string; template: string; title: string; family: string | null; timeframe: "D" | "W";
   dir: "bull" | "bear"; status: string | null; statusLabel: string; score: number | null; window: { from: string; to: string };
   points: NotePoint[]; lines: NoteLine[]; zones: NoteZone[]; levels: NoteLevel[]; ratios: NoteRatio[];
-  checks: { label: string; ok: boolean | null }[]; plan: { entry: number | null; stop: number | null; target: number | null; rr: number | null } | null;
+  checks: { label: string; ok: boolean | null; info?: boolean }[]; plan: { entry: number | null; stop: number | null; target: number | null; rr: number | null } | null;
   footprint?: string | null; evidence: string | null;
   /** CAN SLIM v2 (CH3): hình học cốc tay cầm đầy đủ để vẽ lên chart. */
   cup?: CupGeometry;
@@ -32,6 +32,9 @@ export interface NoteModel {
   /** T-237 F3 (Gateway): cảnh báo của engine và cờ nến tuần chưa trọn. */
   warnings?: string[];
   partialWeek?: boolean;
+  /** T-237: biên đối diện hiện tại (mô hình đang hình thành); ngày + lý do thất bại. */
+  borderOpposite?: number;
+  failure?: { date: string; reason: string | null };
 }
 export interface PringExtra {
   levelAtBreakout: number | null; levelNow: number | null; breakoutDate: string | null; breakoutClose: number | null;
@@ -43,6 +46,8 @@ export interface PatternNotesDoc {
   symbol: string; engine: string; dataAsOf: string | null; priceBasis: string | null;
   hits: { source: NoteSource; label: string; count: number }[]; models: NoteModel[];
   bars: { daily: NoteBar[]; weekly: NoteBar[] }; disclaimer: string;
+  /** T-237 (FEATURE_SN_V4): mô hình vừa thất bại nhưng bị mô hình mới hơn che. */
+  recentEnded?: { type: string; label: string; timeframe: "D" | "W"; dir: "bull" | "bear"; startDate: string; endDate: string; failDate: string | null }[];
   /** SN5-A: nguồn bị bỏ qua vì dữ liệu quét không đọc được. */
   warnings?: string[];
 }

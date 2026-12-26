@@ -78,7 +78,7 @@ function warningsOf(g, ev) {
  * @param S chuỗi đã chuẩn bị (preparePattern(bars)); t = phiên đánh giá.
  * @returns mảng mô hình đã khử trùng lặp, xếp theo trạng thái rồi điểm.
  */
-export function scanPatterns(S, t, { includeStale = false, maxOut = 3 } = {}) {
+export function scanPatterns(S, t, { includeStale = false, maxOut = 3, ended = null } = {}) {
   if (t < 60) return [];
   const inter = pivotsAt(S, t, "intermediate"), minor = pivotsAt(S, t, "minor");
   const cands = detectAll(S, t, { inter, minor });
@@ -125,7 +125,10 @@ export function scanPatterns(S, t, { includeStale = false, maxOut = 3 } = {}) {
     const dup = kept.some((k) => (!live(x) || live(k)) && k.dir === x.dir && Math.max(0, Math.min(k._e, x._e) - Math.max(k._s, x._s)) > 0.6 * Math.min(k._e - k._s || 1, x._e - x._s || 1));
     if (!dup) kept.push(x);
   }
-  return kept.slice(0, maxOut).map(({ _s, _e, _c, ...x }) => x); // maxOut: chỉ sổ PRL-v1 (T-047 L0) nới; mặc định 3 như cũ
+  const shown = kept.slice(0, maxOut);
+  // T-237 V4 (N7): chỉ GHI LẠI mô hình vừa thất bại bị khử trùng / cắt trần; kết quả trả về không đổi (sổ PRL-v1 giữ nguyên).
+  if (ended) for (const x of out) if (x.state === "FAILED" && !shown.includes(x)) ended.push(x);
+  return shown.map(({ _s, _e, _c, ...x }) => x); // maxOut: chỉ sổ PRL-v1 (T-047 L0) nới; mặc định 3 như cũ
 }
 
 /** Tiện ích: phân tích phiên cuối của một chuỗi bars. */

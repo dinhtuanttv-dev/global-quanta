@@ -16,7 +16,7 @@ import { countedEnd, patternWaves, type PatternWaves } from "../patternWaves";
 const fmt = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
 
 /** T-231 S2 (FEATURE_PSV2_EW): `waves` = thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott khi mẫu khớp luật (tắt / không khớp: y như main). */
-export interface PatternSceneOpts { waves?: boolean }
+export interface PatternSceneOpts { /** T-237: vẽ mức phá vỡ + dừng lỗ khi chưa phá vỡ (hình Smart Note). */ planLevels?: boolean; waves?: boolean }
 
 /** Đếm sóng Elliott của một mẫu đầy đủ (null khi ngoài phạm vi hoặc không khớp luật cứng). */
 export function wavesOf(p: PatternFull): PatternWaves | null {
@@ -61,12 +61,18 @@ export function patternFullSceneItems(p: PatternFull, chartDates: readonly strin
   else if (p.apexDate && has(p.apexDate)) out.push({ kind: "ring", t: md(p.apexDate), price: apexPriceAt(p.lines ?? [], (d) => (has(d) ? I(d) : null), I(p.apexDate)) ?? p.levelNow ?? pts[0]?.price ?? 0, color: GQ_COLORS.amber, r: 3, dashed: true,
     label: { text: "Đỉnh tam giác", color: GQ_COLORS.amber, priority: pr - 6 } });
   const from = bo != null ? all[bo] : has(p.endDate) ? md(p.endDate) : null;
+  // T-237 (N5): chưa phá vỡ thì vẽ đủ hai mức trên thẻ (mức phá vỡ, dừng lỗ nếu vào lệnh); mục tiêu ghi rõ "nếu phá vỡ".
+  const unbroken = opts.planLevels === true && bo == null;
+  if (from && unbroken && p.levelNow != null && p.levelNow > 0) out.push({ kind: "hline", t1: from, t2: null, price: p.levelNow, color: rgba(INK, 0.85), width: 1,
+    label: { text: `Mức phá vỡ ${fmt(p.levelNow)}`, color: INK, priority: pr - 1 } });
+  if (from && unbroken && p.plan?.stop != null && p.plan.stop > 0) out.push({ kind: "hline", t1: from, t2: null, price: p.plan.stop, color: rgba("#f43f5e", 0.6), dash: [4, 3], width: 1,
+    label: { text: `Dừng lỗ (nếu vào lệnh) ${fmt(p.plan.stop)}`, color: "#fda4af", priority: pr - 2 } });
   if (from && p.failLevel != null) out.push({ kind: "hline", t1: from, t2: null, price: p.failLevel, color: rgba("#f43f5e", 0.85), dash: [4, 3], width: 1,
     label: { text: `Dừng lỗ · thất bại 50% ${fmt(p.failLevel)}`, color: "#fda4af", priority: pr - 1 } });
   if (from) (p.targets ?? []).forEach((v, k) => {
     if (!(v > 0)) return;
-    out.push({ kind: "hline", t1: from, t2: null, price: v, color: rgba(c, 1 - k * 0.25), dash: [2, 3], width: 1,
-      label: { text: `Mục tiêu ${k + 1}× ${fmt(v)}${(p.targetsHit ?? []).some((h) => h.k === k + 1) ? " ✓" : ""}`, color: c, priority: pr - 2 - k } });
+    out.push({ kind: "hline", t1: from, t2: null, price: v, color: rgba(c, (1 - k * 0.25) * (unbroken ? 0.6 : 1)), dash: [2, 3], width: 1,
+      label: { text: `Mục tiêu ${k + 1}× ${fmt(v)}${unbroken ? " (nếu phá vỡ)" : ""}${(p.targetsHit ?? []).some((h) => h.k === k + 1) ? " ✓" : ""}`, color: c, priority: pr - 2 - k } });
   });
   // Elliott (mô tả): mức vô hiệu nét liền tím, mục tiêu tham khảo nét chấm mờ — tín hiệu / dừng lỗ / mục tiêu vẫn theo Pring.
   // T-237 F5 (N8): kẻ từ điểm cuối của cách đếm (không phải điểm cuối mẫu — nêm có thể có nhịp hồi sau sóng 5).

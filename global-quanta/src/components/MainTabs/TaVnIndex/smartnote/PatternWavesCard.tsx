@@ -10,9 +10,10 @@ export default function PatternWavesCard({ nw }: { nw: NoteWaves }) {
     return (
       <div className="rounded-md px-2 py-1.5 text-[11px] text-slate-300" style={{ border: "1px dashed var(--q-line-2)" }} data-testid="note-waves-mismatch">
         <p className="font-semibold text-slate-200">Đếm sóng Elliott: không khớp {nw.mismatch!.family}</p>
+        <p className="text-slate-400">Yêu cầu chưa đạt:</p>
         <ul className="mt-0.5 space-y-0.5">
           {nw.mismatch!.failed.map((r) => (
-            <li key={r.id} className="flex gap-1"><X className="w-3 h-3 mt-0.5 shrink-0 text-rose-300" aria-label="vi phạm" /><span>{r.text}{r.page ? ` (tài liệu trang ${r.page})` : ""}</span></li>
+            <li key={r.id} className="flex gap-1"><X className="w-3 h-3 mt-0.5 shrink-0 text-rose-300" aria-label="chưa đạt" /><span>{r.id === "diag-wedge" ? "Độ dài các sóng không theo dạng nêm (thu hẹp: 1 > 3 > 5 và 2 > 4; mở rộng: ngược lại)" : r.text}{r.page ? ` (tài liệu trang ${r.page})` : ""}</span></li>
           ))}
         </ul>
         <p className="mt-0.5 text-slate-500">Giữ nhãn Đỉnh/Đáy của mẫu cổ điển. Mô tả, chưa kiểm định.</p>
