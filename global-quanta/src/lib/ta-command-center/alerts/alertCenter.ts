@@ -3,6 +3,7 @@
 // Máy chủ kiểm mỗi 60 giây trong phiên; lời báo trung tính — không phải khuyến nghị mua / bán.
 import type { DrawnPrimitive } from "../DrawingManager";
 import type { AlertCondition } from "../../quant-core/elliott/alertSuggestions";
+import { lastAtOrBefore } from "../chart/futureDates";
 
 export type AlertGroup = "price" | "drawing" | "indicator" | "pattern" | "elliott";
 export const GROUP_LABEL: Record<AlertGroup, string> = { price: "Giá", drawing: "Hình vẽ", indicator: "Chỉ báo", pattern: "Mô hình", elliott: "Elliott" };
@@ -40,8 +41,10 @@ export function maAlert(ma: "ema" | "sma", period: number, side: "above" | "belo
  * Cảnh báo khi giá cắt một hình vẽ — null nếu hình không hỗ trợ:
  * đường ngang / tia ngang -> mức; hình chữ nhật (Zone) -> vùng; đường xu hướng / tia / đường mở rộng / mũi tên -> đường
  * (chỉ khung ngày / tuần: máy chủ nội suy theo số phiên). Chiều = phía mà giá hiện tại CHƯA ở (đang trên -> báo khi thủng xuống).
+ * T-247: `dates` có thể kèm ngày tương lai (điểm neo vẽ vượt nến cuối); `lastIndex` = vị trí nến cuối THẬT. Trước đây lấy phần tử cuối của
+ * danh sách (tương lai 300 phiên) làm "hôm nay" nên chiều cảnh báo có thể ngược.
  */
-export function drawingAlert(p: DrawnPrimitive, last: number | null, timeframe: string, dates: readonly string[]): CenterAlertDraft | null {
+export function drawingAlert(p: DrawnPrimitive, last: number | null, timeframe: string, dates: readonly string[], lastIndex = dates.length - 1): CenterAlertDraft | null {
   const tf = timeframe === "W" ? "W" : timeframe === "D" ? "D" : null;
   const name = p.name ? `"${p.name}"` : null;
   if (p.toolType === "shape" && (p.kind === "hline" || p.kind === "hray")) {
@@ -58,8 +61,10 @@ export function drawingAlert(p: DrawnPrimitive, last: number | null, timeframe: 
   const [a, b] = two[0].date <= two[1].date ? [two[0], two[1]] : [two[1], two[0]];
   if (!DAY.test(a.date) || !DAY.test(b.date) || a.date === b.date) return null;
   // Giá trị đường tại nến cuối (theo chỉ số nến) để chọn chiều.
-  const ia = dates.indexOf(a.date), ib = dates.indexOf(b.date), il = dates.length - 1;
-  const atLast = ia >= 0 && ib > ia ? a.price + ((b.price - a.price) * (il - ia)) / (ib - ia) : b.price;
+  // Hình vẽ ở khung khác: ngày neo rơi giữa hai nến -> nến chứa nó. Neo trước nến đầu (hoặc hai điểm cùng một nến): nội suy theo ngày lịch.
+  const ia = lastAtOrBefore(dates, a.date), ib = lastAtOrBefore(dates, b.date), day = (d: string) => Date.parse(d.slice(0, 10));
+  const t = ia >= 0 && ib > ia ? (lastIndex - ia) / (ib - ia) : (day(dates[lastIndex] ?? b.date) - day(a.date)) / (day(b.date) - day(a.date));
+  const atLast = a.price + (b.price - a.price) * t;
   const side = last == null || last <= atLast ? "above" : "below";
   return { kind: "drawing", timeframe: tf, label: `Giá ${side === "above" ? "vượt lên trên" : "thủng xuống dưới"} ${name ?? "đường xu hướng"}`, condition: { type: "line", a, b, side } };
 }

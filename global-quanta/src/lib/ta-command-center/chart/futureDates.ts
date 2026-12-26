@@ -41,3 +41,31 @@ export function futureDates(dates: readonly string[], n = 300): string[] {
   }
   return out;
 }
+
+// T-247: VỊ TRÍ NẾN của một ngày, tính cả nến tương lai (nến cuối = n − 1, phiên kế tiếp = n…). Trước đây mọi phép đếm nến của hình vẽ
+// chỉ tra trong nến đã có nên điểm neo ở tương lai bị kẹp về nến cuối (số nến, độ dốc kênh sai). Nhớ theo mảng nến: dựng scene chạy mỗi lần dời chuột.
+const futureCache = new WeakMap<readonly { date: string }[], string[]>();
+function futureOf(bars: readonly { date: string }[]): string[] {
+  let f = futureCache.get(bars);
+  if (!f) { f = futureDates(bars.map((b) => b.date)); futureCache.set(bars, f); }
+  return f;
+}
+/** Phần tử cuối cùng ≤ `date` trong danh sách tăng dần; −1 nếu tất cả đều sau `date`. */
+export function lastAtOrBefore(dates: readonly string[], date: string): number {
+  let lo = 0, hi = dates.length - 1, ans = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (dates[m] <= date) { ans = m; lo = m + 1; } else hi = m - 1; }
+  return ans;
+}
+/** Chỉ số nến chứa `date` (chính nó hoặc nến gần nhất trước đó), nối tiếp sang nến tương lai; −1 nếu trước nến đầu. */
+export function barPosition(bars: readonly { date: string }[], date: string): number {
+  const n = bars.length;
+  if (!n) return -1;
+  if (date > bars[n - 1].date) return n - 1 + lastAtOrBefore(futureOf(bars), date) + 1;
+  let lo = 0, hi = n - 1, ans = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].date <= date) { ans = m; lo = m + 1; } else hi = m - 1; }
+  return ans;
+}
+/** Ngày tại vị trí nến (kể cả tương lai); null nếu ngoài phạm vi. */
+export function dateAtPosition(bars: readonly { date: string }[], pos: number): string | null {
+  return pos < 0 ? null : pos < bars.length ? bars[pos].date : futureOf(bars)[pos - bars.length] ?? null;
+}

@@ -23,7 +23,8 @@ import ObjectList from "./workspace/ObjectList";
 import CommandPalette, { ShortcutsDialog, type Command } from "./workspace/CommandPalette";
 import ChartLegend, { type LegendKey } from "./workspace/ChartLegend";
 import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
-import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
+import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, movePoint, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
+import { TouchGate } from "../../../lib/ta-command-center/drawing/touchGate";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
 import BarCountdown from "./workspace/BarCountdown";
@@ -45,7 +46,7 @@ const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI"
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
 import { GQ_COLORS, LABEL_BUDGET } from "../../../lib/ta-command-center/chart/scene";
-import { loadCloud, loadLocal, resolveOnLoad, saveLocal, syncDrawings } from "../../../lib/ta-command-center/chartDrawingsStore";
+import { loadCloud, loadLocal, resolveOnLoad, saveLocal, syncDrawings, type SyncOutcome } from "../../../lib/ta-command-center/chartDrawingsStore";
 import AISignalLogPanel from "./AISignalLogPanel";
 import SetupLibraryLog from "./SetupLibraryLog";
 import TimeframeSelector from "./TimeframeSelector";
@@ -265,6 +266,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // TA-T6a: công cụ hình chung đang chọn + bản nháp (các điểm đã bấm + điểm theo con trỏ) + menu chuột phải.
   const [activeShape, setActiveShape] = useState<ShapeKind | null>(null);
   const shapeDragRef = useRef<number | null>(null);
+  /** T-247: phân biệt chạm một ngón (đặt điểm khi nhấc ngón) với chụm / vuốt khi đang cầm công cụ vẽ. */
+  const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
   const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, mtfBaseMap, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
@@ -335,7 +338,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [highlightRange, setHighlightRange] = useState<{ start: string; end: string } | null>(null);
   const [elliottDraft, setElliottDraft] = useState<DomainPoint[]>([]);
   const [fibExtensionMode, setFibExtensionMode] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "local" | "cloud">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "local" | "cloud" | "rejected">("idle");
+  // T-247: báo MỘT lần cho mỗi mã khi tài khoản không nhận hình (quá 100 hình / quá 64 KB); lưu lại được thì mở khoá báo.
+  const saveWarnedRef = useRef<string | null>(null);
+  const noteSaved = (symbol: string, r: SyncOutcome) => {
+    setSaveState(r.state);
+    if (r.state === "cloud") saveWarnedRef.current = null;
+    if (r.state !== "rejected" || saveWarnedRef.current === symbol) return;
+    saveWarnedRef.current = symbol;
+    toasts.push(`Hình vẽ ${symbol} chưa lưu được theo tài khoản: ${r.reason}. Hình vẫn còn trên máy này, xoá bớt hình không dùng để lưu lại.`);
+  };
   // ---- Super Chart: bố cục (theo tài khoản), lựa chọn hình vẽ, bảng lệnh, toàn màn hình ----
   const [ws, setWs] = useWorkspace();
   // PA5: tab "Price Action" thay hẳn "Chỉ báo" (bỏ công tắc FEATURE_PA_DOCK); "indicators" đã lưu đọc thành Price Action.
@@ -581,7 +593,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       }
       if (!best.dirty) { setSaveState("cloud"); return; }
       setSaveState("local");
-      void syncDrawings(ticker, best.primitives).then((r) => { if (!cancelled) setSaveState(r.state); });
+      void syncDrawings(ticker, best.primitives).then((r) => { if (!cancelled) noteSaved(ticker, r); });
     });
     return () => { cancelled = true; };
   }, [ticker, bars.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -595,7 +607,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       persistedRef.current = json;
       setSaveState("local");
       void syncDrawings(symbol, primitives).then((r) => {
-        setSaveState(r.state);
+        noteSaved(symbol, r);
         // A2: thiết bị khác vừa lưu hình cho mã này -> đã GỘP (giữ cả hai); cập nhật hình trên chart nếu vẫn đang xem mã đó.
         if (r.merged && loadedSymbolRef.current === symbol) {
           persistedRef.current = JSON.stringify(r.primitives);
@@ -1337,6 +1349,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Khoá kéo/zoom biểu đồ khi đang chọn công cụ vẽ (để thao tác chạm/kéo vẽ hình thay vì cuộn biểu đồ).
   const dragShape = activeShape != null && SHAPE_SPEC[activeShape].mode === "drag";
   useEffect(() => { tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape); }, [activeTool, dragShape]);
+  useEffect(() => { touchGateRef.current = new TouchGate(); }, [activeTool, activeShape]);
 
   const handleTimeframeChange = (tf: Timeframe) => {
     const controller = controllerRef.current;
@@ -1430,7 +1443,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     let patch: PrimitivePatch;
     if (d.part === "body") patch = shiftPrimitive(d.orig, barDates.indexOf(pt.date) - barDates.indexOf(d.start.date), pt.price - d.start.price, barDates);
     else if (d.part === "anchor") patch = { anchor: pt };
-    else if (d.part === "pt" && "points" in d.orig) patch = { points: d.orig.points.map((q, k) => (k === d.index ? pt : q)) };
+    else if (d.part === "pt" && "points" in d.orig) patch = { points: d.orig.toolType === "shape" ? movePoint(d.orig.kind, d.orig.points, d.index ?? -1, pt) : d.orig.points.map((q, k) => (k === d.index ? pt : q)) };
     else patch = { [d.part]: pt } as PrimitivePatch;
     ctl.drawing.updatePrimitive(d.id, patch, { record: false });
     return true;
@@ -1467,6 +1480,21 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       setCountPlacing(null);
       return;
     }
+    // T-247: cảm ứng — ngón thứ hai chạm xuống là đang chụm: bỏ nét đang kéo, không thêm điểm. Công cụ bấm từng điểm đặt điểm khi NHẤC ngón.
+    if (activeShape || activeTool) {
+      const g = touchGateRef.current.press(e);
+      if (g === "multi") { dropDragDraft(); return; }
+      if (g === "wait" && tapTool) return;
+    }
+    placePoint(e);
+  };
+  /** Công cụ đặt điểm bằng cú bấm (khác công cụ giữ và kéo: Trendline, Zone, Fibonacci, cọ vẽ). */
+  const tapTool = activeShape ? SHAPE_SPEC[activeShape].mode !== "drag" : activeTool === "fibTimeZone" || activeTool === "elliott";
+  const dropDragDraft = () => {
+    if (shapeDragRef.current !== null) { shapeDragRef.current = null; controllerRef.current?.drawing.cancelShapeDraft(); }
+    if (drawingPointerRef.current !== null) { drawingPointerRef.current = null; controllerRef.current?.drawing.cancelDraw(); }
+  };
+  const placePoint = (e: React.PointerEvent<HTMLDivElement>) => {
     const controller = controllerRef.current;
     // TA-T6a: hình chung — mỗi cú bấm thêm một điểm; đủ điểm thì tạo hình và trả về con trỏ thường (như TradingView).
     if (activeShape && controller && e.button === 0) {
@@ -1504,6 +1532,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragMove(e)) return;
+    touchGateRef.current.move(e);
+    if (touchGateRef.current.multiTouch) return;
     if (shapeDragRef.current === e.pointerId && activeShape) { const pt = toDomain(e); if (pt) controllerRef.current?.drawing.addShapePoint(activeShape, pt); return; }
     if (activeShape && !dragShape && controllerRef.current?.drawing.isDrawingShape()) { const pt = toDomain(e); if (pt) controllerRef.current.drawing.setShapeHover(pt); return; }
     if (drawingPointerRef.current !== e.pointerId) return;
@@ -1546,6 +1576,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragEnd(e)) return;
+    const tap = touchGateRef.current.release(e);
+    if (tap && tapTool && (activeShape || activeTool)) { placePoint(e); return; }
     if (shapeDragRef.current === e.pointerId) { shapeDragRef.current = null; finishShape(); return; }
     if (drawingPointerRef.current !== e.pointerId) return;
     drawingPointerRef.current = null;
@@ -1556,6 +1588,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   };
   const onPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragEnd(e)) return;
+    touchGateRef.current.cancel(e.pointerId);
     if (shapeDragRef.current === e.pointerId) { shapeDragRef.current = null; controllerRef.current?.drawing.cancelShapeDraft(); return; }
     if (drawingPointerRef.current !== e.pointerId) return;
     drawingPointerRef.current = null;
@@ -2320,7 +2353,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             <button type="button" role="menuitem" onClick={() => { tvManagerRef.current?.goToEnd(); setCtxMenu(null); }}>Về nến mới nhất</button>
             {/* C11: thêm cảnh báo ngay trên chart như TradingView. */}
             {ctxMenu.point && <button type="button" role="menuitem" data-testid="ctx-alert-price" onClick={() => addAlert(priceAlert(ctxMenu.point!.price, currentBars[currentBars.length - 1]?.close ?? null))}>Cảnh báo khi giá chạm {viPrice(ctxMenu.point.price, priceDigits)}</button>}
-            {selected && <button type="button" role="menuitem" data-testid="ctx-alert-drawing" onClick={() => addAlert(drawingAlert(selected, currentBars[currentBars.length - 1]?.close ?? null, timeframe, barDates))}>Cảnh báo khi giá cắt hình này</button>}
+            {selected && <button type="button" role="menuitem" data-testid="ctx-alert-drawing" onClick={() => addAlert(drawingAlert(selected, currentBars[currentBars.length - 1]?.close ?? null, timeframe, barDates, currentBars.length - 1))}>Cảnh báo khi giá cắt hình này</button>}
             {selected && selected.toolType === "shape" && TEXT_KINDS.has(selected.kind) && !selected.locked && (
               <button type="button" role="menuitem" data-testid="ctx-edit-text" onClick={() => editShapeText(selected.id)}>Sửa chữ…</button>
             )}

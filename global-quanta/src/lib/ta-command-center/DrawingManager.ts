@@ -1,5 +1,6 @@
 import { EventEmitter } from "./EventEmitter";
-import { MAX_SHAPE_POINTS, SHAPE_SPEC, completeShapePoints, thinPoints, type ShapeKind } from "./drawing/shapes";
+import { MAX_SHAPE_POINTS, SHAPE_SPEC, compactStroke, completeShapePoints, thinPoints, type ShapeKind } from "./drawing/shapes";
+import { lastAtOrBefore } from "./chart/futureDates";
 
 export interface DomainPoint { date: string; price: number; }
 export type DrawingToolType = "rectangle" | "trendline" | "fibonacci" | "elliott" | "fibTimeZone";
@@ -85,11 +86,14 @@ const TOOL_TYPES = new Set(["rectangle", "trendline", "fibonacci", "elliott", "f
 const isPoint = (p: unknown): p is DomainPoint =>
   !!p && typeof (p as DomainPoint).date === "string" && /^\d{4}-\d{2}-\d{2}/.test((p as DomainPoint).date) && Number.isFinite((p as DomainPoint).price);
 
+/** Trần an toàn trên máy. Mức lưu theo tài khoản (100 hình / mã) kiểm ở chartDrawingsStore: vượt thì báo, KHÔNG cắt bớt hình. */
+export const MAX_LOCAL_PRIMITIVES = 1000;
 /** Kiểm tra hình vẽ đã lưu (localStorage/đám mây) trước khi nạp — bỏ phần tử sai dạng. */
 export function sanitizePrimitives(raw: unknown): DrawnPrimitive[] {
   if (!Array.isArray(raw)) return [];
   const clean = (p: DrawnPrimitive): DrawnPrimitive => {
     const { name, hidden, locked, ...rest } = p as DrawnPrimitive & PrimitiveMeta;
+    if (rest.toolType === "shape" && SHAPE_SPEC[rest.kind].mode === "drag") rest.points = compactStroke(rest.points); // T-247: gọn cả nét cọ đã lưu trước đây
     return { ...rest, ...(typeof name === "string" && name.trim() ? { name: name.trim().slice(0, 40) } : {}), ...(hidden === true ? { hidden } : {}), ...(locked === true ? { locked } : {}) } as DrawnPrimitive;
   };
   return raw.filter((p): p is DrawnPrimitive => {
@@ -101,18 +105,32 @@ export function sanitizePrimitives(raw: unknown): DrawnPrimitive[] {
       && (x.text === undefined || typeof x.text === "string");
     if (x.toolType === "fibonacci" && !Array.isArray(x.levels)) return false;
     return isPoint(x.p1) && isPoint(x.p2);
-  }).slice(0, 100).map(clean);
+  }).slice(-MAX_LOCAL_PRIMITIVES).map(clean);
 }
 
-/** Dời một điểm `dBars` nến (theo danh sách ngày của khung đang xem) và `dPrice` giá — dùng khi kéo cả hình. */
+const DAY_MS = 86_400_000;
+const dayNo = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / DAY_MS;
+const addDays = (d: string, k: number) => `${new Date((dayNo(d) + k) * DAY_MS).toISOString().slice(0, 10)}${d.slice(10)}`;
+/**
+ * Dời một điểm `dBars` nến (theo danh sách ngày của khung đang xem) và `dPrice` giá — dùng khi kéo cả hình.
+ * T-247: điểm của khung khác (ngày không trùng nến nào, VD hình khung Ngày đang xem ở khung Tuần) dời theo nến chứa nó và giữ nguyên
+ * phần lệch trong nến; trước đây điểm đó đứng yên nên hình bị méo.
+ */
 export function shiftPoint(p: DomainPoint, dBars: number, dPrice: number, dates: string[]): DomainPoint {
-  const i = dates.indexOf(p.date);
-  const j = i < 0 ? -1 : Math.max(0, Math.min(dates.length - 1, i + dBars));
-  return { date: j < 0 ? p.date : dates[j], price: p.price + dPrice };
+  const price = p.price + dPrice;
+  if (!dBars || !dates.length) return { date: p.date, price };
+  const i = lastAtOrBefore(dates, p.date), last = dates.length - 1;
+  // Trước nến đầu: không có nến để đếm -> dời theo khoảng ngày tương ứng ở đầu chuỗi.
+  if (i < 0) { const k = Math.min(last, Math.abs(dBars)); return { date: addDays(p.date, Math.sign(dBars) * (dayNo(dates[k]) - dayNo(dates[0]))), price }; }
+  const j = Math.max(0, Math.min(last, i + dBars));
+  return { date: dates[i] === p.date || dates[j].length > 10 ? dates[j] : `${addDays(dates[j], dayNo(p.date) - dayNo(dates[i]))}${p.date.slice(10)}`, price };
 }
 
-/** Dời toàn bộ hình (mọi điểm neo). */
+const pointsOf = (p: DrawnPrimitive): DomainPoint[] => (p.toolType === "fibTimeZone" ? [p.anchor] : p.toolType === "elliott" || p.toolType === "shape" ? p.points : [p.p1, p.p2]);
+/** Dời toàn bộ hình (mọi điểm neo). T-247: chạm mép dữ liệu thì cả hình dừng lại, không ép riêng một đầu. */
 export function shiftPrimitive(p: DrawnPrimitive, dBars: number, dPrice: number, dates: string[]): PrimitivePatch {
+  const at = pointsOf(p).map((x) => lastAtOrBefore(dates, x.date)).filter((i) => i >= 0);
+  if (at.length) dBars = Math.max(-Math.min(...at), Math.min(dates.length - 1 - Math.max(...at), dBars));
   if (p.toolType === "fibTimeZone") return { anchor: shiftPoint(p.anchor, dBars, dPrice, dates) };
   if (p.toolType === "elliott" || p.toolType === "shape") return { points: p.points.map((x) => shiftPoint(x, dBars, dPrice, dates)) };
   return { p1: shiftPoint(p.p1, dBars, dPrice, dates), p2: shiftPoint(p.p2, dBars, dPrice, dates) };
@@ -260,7 +278,7 @@ export class DrawingManager {
   finishShape(): ShapeMarking | null {
     const sd = this.shapeDraft;
     if (!sd) return null;
-    const pts = thinPoints(sd.points);
+    const pts = thinPoints(SHAPE_SPEC[sd.kind].mode === "drag" ? compactStroke(sd.points) : sd.points);
     const shape = pts.length >= SHAPE_SPEC[sd.kind].clicks ? this.createShape(sd.kind, pts) : null;
     this.cancelShapeDraft();
     return shape;

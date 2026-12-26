@@ -332,7 +332,13 @@ export class Renderer implements IPrimitivePaneRenderer {
     } else if (it.kind === "text") {
       const x = o.x(it.t), y = o.y(it.price);
       if (x === null || y === null) return;
-      const yy = y + (it.dy ?? 0);
+      let yy = y + (it.dy ?? 0);
+      if (it.fit) { // điểm neo còn trong khung -> kẹp cả chữ vào khung
+        if (x < 0 || x > W || y < 0 || y > H) return;
+        yy = Math.min(H, Math.max(10, yy));
+        addLabel(it.label, Math.max(0, Math.min(W - ctx.measureText(it.label.text).width - 4, x - 4)), yy);
+        return;
+      }
       // Nhãn canh phải mà chữ đầy đủ tràn mép trái thì bị lọc mất: dùng chữ ngắn.
       const label = it.align === "end" && it.label.short && x - 8 - ctx.measureText(it.label.text).width < 0 ? { ...it.label, text: it.label.short } : it.label;
       if (yy >= 0 && yy <= H) addLabel(label, label.tag ? x : it.align === "center" ? x - (ctx.measureText(label.text).width + 4) / 2 : it.align === "end" ? x - 4 - (ctx.measureText(label.text).width + 4) : x - 4, yy);
