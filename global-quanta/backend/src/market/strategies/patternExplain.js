@@ -4,7 +4,7 @@
 // - Bộ đệm LRU theo mã : ngày dữ liệu : băm (id + trạng thái); trần lượt gọi mới / ngày (toàn Gateway và mỗi tài khoản).
 // Mô tả, chưa kiểm định: AI chỉ thuật lại số đã tính, không chấm lợi thế.
 import { createHash } from "node:crypto";
-import { auditNumbers } from "../catalystChat/numberAudit.js";
+import { auditNumbers, collectNumbers } from "../catalystChat/numberAudit.js";
 import { readFeatureFlags } from "../featureFlags.js";
 
 export const EXPLAIN_TOP_K = 3;
@@ -77,6 +77,8 @@ export function auditSource(models) {
       levels: (m.levels ?? []).map((l) => l.price), ratios: (m.ratios ?? []).map((x) => [x.value, x.label]),
       plan: m.plan ? [m.plan.entry, m.plan.stop, m.plan.target, m.plan.rr] : [], checks: [checks.filter((c) => c.ok).length, checks.length, ...checks.map((c) => c.label)],
       title: m.title,
+      // Mức "vô hiệu": theo loại dừng hoặc theo tên (một số bộ lọc có mức "Vô hiệu" riêng, khác "Dừng lỗ").
+      stops: [...(m.levels ?? []).filter((l) => l.kind === "stop" || /vô hiệu|dừng lỗ/i.test(l.label ?? "")).map((l) => l.price), m.plan?.stop].filter(Number.isFinite),
     };
   });
 }
@@ -103,12 +105,37 @@ export function vetSentences(raw, source, symbol) {
   const kept = [];
   let banned = 0, numbers = 0;
   for (const s of list) {
-    if (BANNED_RE.test(s) || (levelsOn() && BANNED_EXTRA_RE.test(s))) { banned++; continue; }
+    if (BANNED_RE.test(s) || (levelsOn() && BANNED_EXTRA_RE.test(s)) || (strictOn() && BANNED_STRICT_RE.test(s))) { banned++; continue; }
     const plain = s.replace(DATE_RE, " ");
-    if (badFraction(plain, pairs) || auditNumbers(plain, source, symbol).length) { numbers++; continue; }
+    if (badFraction(plain, pairs) || auditNumbers(plain, source, symbol).length || (strictOn() && badPrice(plain, source))) { numbers++; continue; }
     kept.push(s);
   }
   return { kept, dropped: { banned, numbers } };
+}
+
+/**
+ * T-237 F7 (T16, cờ FEATURE_SN_FIX): siết riêng cho Smart Note — numberAudit dùng chung với Thần Đèn / chất xúc tác giữ nguyên.
+ *  • Giá (số có phân nhóm nghìn hoặc ≥ 2101) phải khớp một số nguồn đúng tới làm tròn (0,1%), không nhận sai số 1% hay ×100.
+ *  • Số đứng sau "vô hiệu" / "dừng lỗ" phải là mức dừng của kế hoạch, không phải mức khác có thật.
+ *  • Cụm hứa hẹn / đặt lệnh mà BANNED_RE chưa có.
+ */
+export const BANNED_STRICT_RE = /khả năng cao|giá sẽ (?:đi lên|đi xuống|tăng|giảm)|(?:cân nhắc|có thể|nên|hãy)\s+(?:vào|đặt) lệnh|đặt lệnh (?:mua|bán)|cơ hội (?:tốt|hấp dẫn)/i;
+const strictOn = () => readFeatureFlags().snFix === true;
+const PRICE_RE = /(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d{4,})(?![\d]|[.,]\d)/g;
+const priceOf = (raw) => Number(raw.replace(/\./g, ""));
+const isYear = (raw) => /^\d{4}$/.test(raw) && Number(raw) >= 1990 && Number(raw) <= 2100;
+const near = (a, b) => Math.abs(a - b) <= Math.max(1, 0.001 * Math.abs(b));
+// Chỉ bắt khi số được GÁN thẳng cho nhãn ("vô hiệu là 51.489"), không bắt mệnh đề giải thích ("vô hiệu nếu quay lại dưới giá phá vỡ …").
+const STOP_RE = /(?:vô hiệu|dừng lỗ)(?:\s+theo kế hoạch)?\s*(?:là|ở|tại|quanh|:|=)?\s*(?:mức\s+|giá\s+)?((?:\d{1,3}(?:\.\d{3})+|\d{4,}))/gi;
+
+function badPrice(text, source) {
+  const known = collectNumbers(source);
+  if ([...text.matchAll(PRICE_RE)].some(([raw]) => !isYear(raw) && !known.some((s) => near(priceOf(raw), s)))) return true;
+  const stops = (Array.isArray(source) ? source : []).flatMap((x) => [
+    ...(x?.stops ?? []),
+    ...(x?.facts ?? []).filter((f) => /vô hiệu|dừng lỗ/i.test(f)).flatMap((f) => collectNumbers(f)),
+  ]);
+  return [...text.matchAll(STOP_RE)].some(([, raw]) => !stops.some((s) => near(priceOf(raw), s)));
 }
 
 /** LRU nhỏ trên Map (thứ tự chèn): get đẩy lên cuối, đầy thì bỏ phần tử cũ nhất. */
@@ -123,7 +150,7 @@ export function createLru(max = EXPLAIN_CACHE_MAX) {
 
 // Cờ T-236 PR C đổi lời nhắc + bộ lọc → khoá riêng, không trả câu đã đệm theo luật cũ.
 export const explainKey = (symbol, dataAsOf, models) =>
-  `${symbol}:${dataAsOf ?? "-"}${levelsOn() ? ":l2" : ""}:${createHash("sha1").update(models.map((m) => `${m.id}|${m.status}|${m.asOf ?? ""}`).join(";")).digest("hex").slice(0, 16)}`;
+  `${symbol}:${dataAsOf ?? "-"}${levelsOn() ? ":l2" : ""}${strictOn() ? ":s1" : ""}:${createHash("sha1").update(models.map((m) => `${m.id}|${m.status}|${m.asOf ?? ""}`).join(";")).digest("hex").slice(0, 16)}`;
 
 const dayOf = (now) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10); // ngày giờ VN
 
@@ -175,7 +202,7 @@ export function createNarrateState() { return { cache: new Map(), last: new Map(
 
 /** `call()` -> { json, modelUsed }. Trả { status, body }. */
 export async function narrateNotes({ state, symbol, notes, clientFacts, userId, call, now = Date.now() }) {
-  const key = `${symbol}:${notes.dataAsOf}${levelsOn() ? ":l2" : ""}:${JSON.stringify(clientFacts)}`; // T-237 F1: lời nhắc đổi theo cờ
+  const key = `${symbol}:${notes.dataAsOf}${levelsOn() ? ":l2" : ""}${strictOn() ? ":s1" : ""}:${JSON.stringify(clientFacts)}`; // T-237 F1: lời nhắc đổi theo cờ
   const hit = state.cache.get(key);
   if (hit && now - hit.at < NARRATE_TTL_MS) return { status: 200, body: { ...hit.data, cached: true } };
   if (now - (state.last.get(userId) ?? -Infinity) < NARRATE_USER_GAP_MS) return { status: 429, body: { error: "Vừa tóm tắt — thử lại sau 20 giây." } };

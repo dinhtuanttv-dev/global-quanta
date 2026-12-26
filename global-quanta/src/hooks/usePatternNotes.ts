@@ -29,6 +29,9 @@ export interface NoteModel {
   asOf?: string | null; priceBasis?: string | null; stale?: boolean;
   /** T-236 PR C (Gateway FEATURE_TA_BRIEF_LEVELS, chỉ Pattern Scanner): mức Pring engine đã tính mà `levels` không mang. */
   pring?: PringExtra;
+  /** T-237 F3 (Gateway): cảnh báo của engine và cờ nến tuần chưa trọn. */
+  warnings?: string[];
+  partialWeek?: boolean;
 }
 export interface PringExtra {
   levelAtBreakout: number | null; levelNow: number | null; breakoutDate: string | null; breakoutClose: number | null;

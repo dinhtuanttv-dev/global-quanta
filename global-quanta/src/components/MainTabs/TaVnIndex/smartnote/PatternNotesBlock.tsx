@@ -13,6 +13,8 @@ import { ActualSvg, TemplateSvg } from "./PatternSketches";
 import CupBookSchematic from "../cup/CupBookSchematic";
 import { clusterBy, type Cluster } from "../../../../lib/ta-command-center/patternNotes/patternClusters";
 import { LIFE_VI, rankByShape, type ShapeScore } from "../../../../lib/ta-command-center/patternNotes/shapeScore";
+import { fmtPrice, pctFromPivot, signedPct, vnDay } from "../../../../lib/ta-command-center/patternNotes/noteFormat";
+import "./smartNote.css";
 
 /** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
 export interface NoteFocus { source: NoteSource; n: number; modelId?: string }
@@ -44,8 +46,8 @@ interface Props {
 export const noteClusterKey = (m: NoteModel) => ({ kind: m.template, timeframe: m.timeframe, dir: m.dir, from: m.window.from, to: m.window.to });
 
 const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", camslim: "CAMSLIM", ihs: "Vai đầu vai ngược", "base-breakout": "Base Breakout", sepa: "SEPA", convergence: "Hợp lưu" };
-const f = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("vi-VN") : v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
-const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-500">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
+const f = fmtPrice;
+const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-400" title="chưa xét" aria-label="chưa xét">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 
 function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false, variant = false, pinned, onPin }: {
   m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
@@ -68,14 +70,16 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
     const mm = nw?.waves ? { ...m, points: m.points.map((p) => ({ ...p, label: nw.byDate.get(p.date) ?? "" })) } : m;
     return actualSketch(mm, bars);
   }, [open, m, bars, nw]);
+  const pivot = m.levels.find((l) => l.kind === "pivot")?.price ?? m.plan?.entry ?? null;
   return (
-    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template} data-note-variant={variant ? "1" : undefined}
+    <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template} data-note-variant={variant ? "1" : undefined} data-open={open ? "" : undefined}
       onMouseEnter={onHover ? () => onHover(m) : undefined} onMouseLeave={onHover ? () => onHover(null) : undefined}>
-      <button type="button" className="w-full flex items-center gap-1.5 px-2 py-1.5 text-left" onClick={onToggle} aria-expanded={open}>
+      <button type="button" className="sn-head w-full flex items-center gap-1.5 text-left" onClick={onToggle} aria-expanded={open}>
         {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold text-slate-100 truncate">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"}</span></span>
           <span className="block text-[11px] text-slate-400 truncate">{SOURCE_SHORT[m.source]} · {m.statusLabel}</span>
+          <span className="block text-[11px] text-slate-300" data-testid="note-direction">{m.dir === "bull" ? "↑" : "↓"} {m.status === "FORMING" ? `nghiêng ${m.dir === "bull" ? "tăng" : "giảm"} (chưa phá vỡ)` : `chiều ${m.dir === "bull" ? "tăng" : "giảm"}`}{m.partialWeek ? " · tuần chưa đóng" : ""}{m.warnings?.length ? ` · ⚠ ${m.warnings.length} cảnh báo` : ""}</span>
           {pinned && <span className="inline-flex items-center gap-0.5 text-[11px] text-slate-100" data-testid="note-pinned-badge"><Pin className="w-3 h-3" aria-hidden />Đã ghim lên chart</span>}
           {m.stale && m.asOf && (
             <span className="block text-[11px] text-amber-300 truncate" data-testid="note-stale" title="Kết quả bộ lọc quét trước phiên dữ liệu đang hiện trên chart — hình có thể chưa cập nhật phiên mới nhất.">
@@ -85,10 +89,21 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
           {header}
         </span>
         {/* T-148: bỏ chữ EXPERIMENTAL trên thẻ (gây rối) — nhãn kiểm định vẫn đọc được ở ⓘ (luật dự án: mô tả, chưa kiểm định). */}
-        {m.evidence && <span className="shrink-0 text-slate-500" title={`Nhãn kiểm định của bộ lọc: ${m.evidence} — mô tả, chưa kiểm định; không phải tín hiệu mua.`} aria-label={`Nhãn kiểm định: ${m.evidence}`} data-testid="note-evidence"><Info className="w-3 h-3" aria-hidden /></span>}
+        {m.evidence && <span className="shrink-0 text-slate-400" title={`Nhãn kiểm định của bộ lọc: ${m.evidence} — mô tả, chưa kiểm định; không phải tín hiệu mua.`} aria-label={`Nhãn kiểm định: ${m.evidence}`} data-testid="note-evidence"><Info className="w-3 h-3" aria-hidden /></span>}
       </button>
       {open && (
-        <div className="px-2 pb-2 space-y-2">
+        <div className="sn-body">
+          {m.warnings?.length ? <ul data-testid="note-model-warnings">{m.warnings.map((w) => <li key={w} className="text-[11px] text-amber-300">⚠ {w}</li>)}</ul> : null}
+          {m.levels.length > 0 && m.asOf && <p className="text-[11px] text-slate-400" data-testid="note-levels-asof">Mức giá tính tới {vnDay(m.asOf)}{m.pring?.levelAtBreakout != null || m.pring?.levelNow != null ? " · đường biên dốc đổi theo từng nến" : ""}</p>}
+          {m.levels.length > 0 && (
+            <table className="sn-levels text-[11px]" data-testid="note-levels">
+              <caption className="sr-only">Mức giá</caption>
+              <tbody>{m.levels.map((l, i) => {
+                const pc = l.kind === "pivot" ? null : pctFromPivot(l.price, pivot);
+                return <tr key={i}><td className="text-slate-400">{l.label}</td><td className="text-slate-100 font-mono">{f(l.price)}</td><td className="text-slate-400 font-mono">{pc == null ? "" : signedPct(pc)}</td></tr>;
+              })}{m.pring?.levelAtBreakout != null && <tr data-testid="note-line-at-breakout"><td className="text-slate-400">Đường biên lúc phá vỡ{m.pring.breakoutDate ? ` (${vnDay(m.pring.breakoutDate)})` : ""}</td><td className="text-slate-100 font-mono">{f(m.pring.levelAtBreakout)}</td><td /></tr>}</tbody>
+            </table>
+          )}
           {extra}
           {m.cup ? (
             <figure>
@@ -104,39 +119,43 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
           )}
           <figure>
             <figcaption className="text-[11px] text-slate-400 mb-0.5">Trên {ticker} — số liệu bộ lọc</figcaption>
-            {sketch ? <ActualSvg s={sketch} dir={m.dir} ticker={ticker} /> : <p className="text-[11px] text-slate-500">Chưa đủ nến để vẽ.</p>}
+            {sketch ? <ActualSvg s={sketch} dir={m.dir} ticker={ticker} /> : <p className="text-[11px] text-slate-400">Chưa đủ nến để vẽ.</p>}
           </figure>
           {nw && <PatternWavesCard nw={nw} />}
           {m.points.length > 0 && (
             <p className="text-[11px] text-slate-300 leading-snug" data-testid="note-points">{m.points.map((p) => {
               const wv = nw?.waves ? nw.byDate.get(p.date) : undefined;
-              return `${wv ? `${wv} (${p.label})` : p.label} ${f(p.price)} (${p.date})`;
+              return `${wv ? `${wv} (${p.label})` : p.label}: ${f(p.price)} (${vnDay(p.date)})`;
             }).join(" · ")}</p>
           )}
           {m.ratios.length > 0 && (
             <table className="w-full text-[11px]" data-testid="note-ratios">
               <tbody>{m.ratios.map((r, i) => (
                 <tr key={i}><td className="text-slate-400 pr-1">{r.label}</td><td className="text-slate-100 font-mono text-right whitespace-nowrap">{r.value.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}{r.unit === "%" ? "%" : ` ${r.unit}`}</td>
-                  <td className="text-slate-500 whitespace-nowrap" style={{ paddingLeft: 10 }}>{r.norm ?? ""}</td><td className="w-4 text-right"><Mark ok={r.ok} /></td></tr>
+                  <td className="text-slate-400 whitespace-nowrap" style={{ paddingLeft: 10 }}>{r.norm ?? ""}</td><td className="w-4 text-right"><Mark ok={r.ok} /></td></tr>
               ))}</tbody>
             </table>
           )}
-          {m.checks.length > 0 && <ul className="space-y-0.5">{m.checks.map((c, i) => <li key={i} className="text-[11px] text-slate-300 flex gap-1"><Mark ok={c.ok} /><span>{c.label}</span></li>)}</ul>}
-          {m.levels.length > 0 && <p className="text-[11px] text-slate-300">{m.levels.map((l) => `${l.label} ${f(l.price)}`).join(" · ")}</p>}
-          <div className="flex gap-1.5">
-            <button type="button" className="ws-btn flex-1 justify-center" aria-pressed={drawn} onClick={onDraw} data-testid="note-draw">
+          {m.checks.length > 0 && (
+            <details data-testid="note-checks">
+              <summary className="text-[11px] text-slate-300 cursor-pointer">Tiêu chí: {m.checks.filter((c) => c.ok === true).length} đạt · {m.checks.filter((c) => c.ok === false).length} chưa đạt · {m.checks.filter((c) => c.ok == null).length} chưa xét</summary>
+              <ul className="space-y-0.5">{m.checks.map((c, i) => <li key={i} className="text-[11px] text-slate-300 flex gap-1"><Mark ok={c.ok} /><span>{c.label}</span></li>)}</ul>
+            </details>
+          )}
+          <div className="sn-actions">
+            <button type="button" className="ws-btn" aria-pressed={drawn} onClick={onDraw} data-testid="note-draw">
               {drawn ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}<span>{drawn ? "Tắt trên chart" : "Vẽ lên chart"}</span>
             </button>
-            <button type="button" className="ws-btn flex-1 justify-center" onClick={onSave} data-testid="note-save" title="Thêm vào hình vẽ của bạn (sửa / kéo / đặt cảnh báo được)">
+            <button type="button" className="ws-btn" onClick={onSave} data-testid="note-save" title="Thêm vào hình vẽ của bạn (sửa / kéo / đặt cảnh báo được)">
               <Save className="w-3.5 h-3.5" /><span>Lưu thành hình vẽ</span>
             </button>
-          </div>
           {onPin && (
-            <button type="button" className="ws-btn w-full justify-center" aria-pressed={pinned === true} onClick={onPin} data-testid="note-pin"
+            <button type="button" className="ws-btn" aria-pressed={pinned === true} onClick={onPin} data-testid="note-pin"
               title={pinned ? "Bỏ ghim: lần mở chart sau không tự vẽ mô hình này nữa" : "Ghim: mỗi lần mở mã này, chart tự vẽ mô hình (theo tài khoản; mỗi mã một mô hình)"}>
               {pinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}<span>{pinned ? "Bỏ ghim khỏi chart" : "Ghim lên chart"}</span>
             </button>
           )}
+          </div>
         </div>
       )}
     </li>
@@ -171,7 +190,7 @@ function ShapeAiExplain({ ticker, ids }: { ticker: string; ids: string[] }) {
       {res && (
         <div className="space-y-1" data-testid="note-ai-explain-result">
           <ul className="text-[11px] text-slate-200 space-y-0.5 list-disc pl-4">{res.sentences.map((x, i) => <li key={i}>{x}</li>)}</ul>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-400">
             {res.label}{res.model ? ` · ${res.model}` : ""}{res.cached ? " · bộ đệm" : ""}
             {dropped > 0 && <span data-testid="note-ai-explain-dropped"> · đã bỏ {dropped} câu không qua kiểm tra (số không khớp dữ kiện hoặc cụm cấm)</span>}
           </p>
@@ -183,10 +202,10 @@ function ShapeAiExplain({ ticker, ids }: { ticker: string; ids: string[] }) {
 
 function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpen: () => void; ai?: ReactNode }) {
   return (
-    <section className="rounded-md p-2 space-y-1" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface-2)" }} aria-label="Mô hình chuẩn hình nhất" data-testid="note-top-shape">
+    <section className="sn-top rounded-md space-y-1" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface-2)" }} aria-label="Mô hình chuẩn hình nhất" data-testid="note-top-shape">
       <div className="flex items-center gap-1.5">
         <span className="text-[11px] text-slate-400">Chuẩn hình nhất</span>
-        <span className="ml-auto text-[11px] text-slate-500">Mô tả, chưa kiểm định</span>
+        <span className="ml-auto text-[11px] text-slate-400">Mô tả, chưa kiểm định</span>
       </div>
       <p className="text-[12px] font-semibold text-slate-100">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"} · {m.statusLabel}</span></p>
       <ul className="text-[11px] text-slate-300 space-y-0.5" data-testid="note-top-shape-parts">
@@ -195,7 +214,7 @@ function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpe
         <li>Thứ tự mức giá (dừng lỗ · phá vỡ · mục tiêu): {s.levelsOk == null ? "thiếu mức" : s.levelsOk ? "đúng chiều" : "sai chiều"}</li>
         <li>Dữ liệu: {s.fresh ? "cùng phiên với chart" : "cũ hơn chart"}</li>
       </ul>
-      <p className="text-[11px] text-slate-500">Độ chuẩn hình đo mức khớp sách và hình học, không phải xác suất thắng; chưa mô hình nào ở đây qua kiểm định đặt trước.</p>
+      <p className="text-[11px] text-slate-400">Độ chuẩn hình đo mức khớp sách và hình học, không phải xác suất thắng; chưa mô hình nào ở đây qua kiểm định đặt trước.</p>
       <button type="button" className="ws-btn w-full justify-center" onClick={onOpen} data-testid="note-top-shape-open">Mở thẻ mô hình</button>
       {ai}
     </section>
@@ -228,14 +247,14 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
   const card = (m: NoteModel, variant = false) => (
     <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data!.bars.weekly : data!.bars.daily} open={shownOpen === m.id}
       onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
-      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} />}{headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant}
+      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} />}{(!shape || m.source !== "patterns" || shownOpen === m.id) && headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant}
       pinned={onPin ? pinnedId === m.id : undefined} onPin={onPin ? () => onPin(pinnedId === m.id ? null : m) : undefined} />
   );
 
   return (
-    <section aria-label="Mô hình bộ lọc phát hiện" className="space-y-1.5" data-testid="pattern-notes">
+    <section aria-label="Mô hình bộ lọc phát hiện" className="sn-root" data-testid="pattern-notes">
       <p className="text-[12px] font-semibold text-slate-100">Bộ lọc đang phát hiện {ticker}</p>
-      {isLoading && <p className="text-[11px] text-slate-500">Đang tải mô hình…</p>}
+      {isLoading && <p className="text-[11px] text-slate-400">Đang tải mô hình…</p>}
       {error && <p className="text-[11px] text-rose-300">Chưa tải được mô hình ({error.message}).</p>}
       {data && data.hits.length === 0 && <p className="text-[11px] text-slate-400" data-testid="pattern-notes-empty">Chưa bộ lọc nào phát hiện mô hình cho {ticker} ở lần quét gần nhất{data.dataAsOf ? ` (${data.dataAsOf})` : ""}.</p>}
       {data && data.hits.length > 0 && (
@@ -252,7 +271,7 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
               setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(models[0].id)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 60);
             }} ai={(() => { const ids = groups.slice(0, 3).map((g) => g.rep.id); return <ShapeAiExplain key={`${ticker}:${ids.join("|")}`} ticker={ticker} ids={ids} />; })()} />
           )}
-          <ul className="space-y-1.5">
+          <ul className="sn-list">
             {groups.map(({ rep, variants }) => {
               if (!variants.length) return card(rep);
               // Biến thể đang mở / đang vẽ thì tự hiện, để không "mất" thẻ người dùng vừa chọn.
@@ -271,7 +290,7 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
             })}
           </ul>
           {(data.warnings ?? []).map((w) => <p key={w} className="text-[11px] text-amber-300" data-testid="note-warning">{w}</p>)}
-          <p className="text-[11px] text-slate-500">{data.disclaimer}</p>
+          <p className="text-[11px] text-slate-400">{data.disclaimer}</p>
         </>
       )}
     </section>

@@ -1,0 +1,26 @@
+/* T-237 G1–G5 — chỉ trong khối mô hình Smart Note (.sn-root). Reset ngoài layer (App.css / tokens.css) làm lớp p-/space- của
+   Tailwind không có tác dụng; bù tại chỗ thay vì bật .tw-scope cho cả cây con (sẽ bật mọi lớp lề chưa từng hiệu lực). */
+.sn-root > * + * { margin-top: 6px; }
+.sn-root .sn-head { padding: 6px 8px; }
+.sn-root .sn-body { padding: 0 8px 8px; }
+.sn-root .sn-body > * + * { margin-top: 8px; }
+.sn-root .sn-list > li + li { margin-top: 6px; }
+.sn-root .sn-top { padding: 8px; }
+/* G2: tên mô hình dính khi cuộn thẻ đang mở. */
+.sn-root li[data-open] > .sn-head { position: sticky; top: -10px; z-index: 2; background: var(--q-surface); border-radius: 6px 6px 0 0; }
+/* G2: bảng mức giá — tên | giá | % so phá vỡ (T9: số thứ tự không dính vào giá). */
+.sn-root .sn-levels { width: 100%; border-collapse: collapse; }
+.sn-root .sn-levels td { padding: 1px 0; vertical-align: baseline; }
+.sn-root .sn-levels td + td { padding-left: 8px; text-align: right; white-space: nowrap; }
+/* G1: ba nút cùng một hàng, có viền; hẹp thì xuống dòng. */
+.sn-root .sn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sn-root .sn-actions .ws-btn { flex: 1 1 auto; justify-content: center; border: 1px solid var(--q-line-2); }
+/* G5: bảng hẹp / di động. */
+.sn-root { container-type: inline-size; min-width: 0; }
+.sn-root button { max-width: 100%; }
+@container (max-width: 340px) {
+  .sn-root [data-testid="note-alert-bar"] .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .sn-root button, .sn-root button.ws-btn { min-height: 44px; }
+}
