@@ -13,7 +13,8 @@ export default defineConfig(({ command, mode }) => {
     : {};
   return {
     plugins: [react()],
-    define: apiBaseDefault,
+    // T-252/253/254: chỉ bản xem thử của Vercel (VERCEL_ENV=preview) có công tắc thử ?thu=chart; bản chính luôn là "" (xem hooks/useMarketFeatures.ts).
+    define: { ...apiBaseDefault, 'import.meta.env.VITE_PREVIEW_BUILD': JSON.stringify(process.env.VERCEL_ENV === 'preview' ? '1' : '') },
     server: {
       proxy: {
         '/api': {

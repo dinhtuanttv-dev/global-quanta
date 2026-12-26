@@ -134,7 +134,7 @@ export const ANCHOR_NAME: Record<StudyAnchor, string> = { auto: "Tự động", 
  *  VWAP — quy ước của dự án (VWAP TradingView mặc định neo Phiên, vô nghĩa trên khung ngày): trong ngày: phiên, D: tuần, W: tháng, M: năm. */
 export function resolveAnchor(s: Study, tf: Timeframe): Anchor {
   if (s.anchor && s.anchor !== "auto") return s.anchor;
-  if (s.type === "pivot") return isIntradayTf(tf) ? (tf === "1H" ? "W" : "D") : tf === "D" ? "M" : "Y";
+  if (s.type === "pivot") return isIntradayTf(tf) ? (tf === "1H" || tf === "4H" ? "W" : "D") : tf === "D" ? "M" : "Y";
   if (isIntradayTf(tf)) return "D";
   return tf === "D" ? "W" : tf === "W" ? "M" : "Y";
 }

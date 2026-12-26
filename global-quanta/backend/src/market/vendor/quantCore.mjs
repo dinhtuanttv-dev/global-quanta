@@ -2769,7 +2769,7 @@ var WYCKOFF_DEFAULT_ENGINE = "v2";
 function wyckoffTimeframePolicy(tf) {
   const t = tf ?? "D";
   if (t === "1m" || t === "5m") return { enabled: false, note: `Wyckoff t\u1EAFt \u1EDF khung ${t}: khung qu\xE1 nh\u1ECF, nhi\u1EC5u, ch\u01B0a ki\u1EC3m \u0111\u1ECBnh \u2014 xem khung D.` };
-  if (t === "15m" || t === "1H") return { enabled: true, note: `Khung ${t}: Wyckoff khung nh\u1ECF kh\xF4ng th\u1EC3 hi\u1EC7n xu h\u01B0\u1EDBng, ch\u01B0a ki\u1EC3m \u0111\u1ECBnh \u2014 ch\u1EC9 d\xF9ng \u0111\u1EC3 tinh ch\u1EC9nh \u0111i\u1EC3m v\xE0o khi khung D \u0111\xE3 r\xF5.` };
+  if (t === "15m" || t === "1H" || t === "4H") return { enabled: true, note: `Khung ${t}: Wyckoff khung nh\u1ECF kh\xF4ng th\u1EC3 hi\u1EC7n xu h\u01B0\u1EDBng, ch\u01B0a ki\u1EC3m \u0111\u1ECBnh \u2014 ch\u1EC9 d\xF9ng \u0111\u1EC3 tinh ch\u1EC9nh \u0111i\u1EC3m v\xE0o khi khung D \u0111\xE3 r\xF5.` };
   if (t === "W" || t === "M") return { enabled: true, note: `Khung ${t}: ch\u01B0a ki\u1EC3m \u0111\u1ECBnh th\u1ED1ng k\xEA (benchmark ch\u1EC9 tr\xEAn khung D).` };
   return { enabled: true, note: null };
 }

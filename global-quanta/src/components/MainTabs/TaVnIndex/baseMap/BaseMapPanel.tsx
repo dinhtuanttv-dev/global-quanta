@@ -22,7 +22,7 @@ export interface BaseMapPanelProps {
   alerts?: BmAlerts; /** Có khi trục giá chưa phải log. */ onSuggestLog?: () => void; /** Đưa nút lớp, nguồn giai đoạn và tham số về mặc định. */ onReset?: () => void; customized?: boolean;
 }
 const STAGE_TEXT: Record<Stage4, string> = { S1: "Giai đoạn 1 · tích lũy", S2: "Giai đoạn 2 · tăng", S3: "Giai đoạn 3 · phân phối", S4: "Giai đoạn 4 · giảm", NA: "Chưa xác định" };
-const TF_TEXT: Record<Timeframe, string> = { "1m": "1 phút", "5m": "5 phút", "15m": "15 phút", "1H": "1 giờ", D: "Ngày", W: "Tuần", M: "Tháng" };
+const TF_TEXT: Record<Timeframe, string> = { "1m": "1 phút", "5m": "5 phút", "15m": "15 phút", "1H": "1 giờ", "4H": "4 giờ", D: "Ngày", W: "Tuần", M: "Tháng" };
 const MAX_ROWS = 12;
 /** Số lẻ của giá, cùng cách với biểu đồ: cổ phiếu tính bằng đồng không có số lẻ, chỉ số và mã ngoại có hai. */
 const digitsFor = (close: number | null | undefined): 0 | 2 => (close != null && close >= 1000 && Number.isInteger(close) ? 0 : 2);

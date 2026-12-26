@@ -1,0 +1,21 @@
+/* T-253: chip và bảng Mùa vụ. Chỉ token --q-*; chữ ≥ 11px. */
+.sea-off { padding: 2px 8px; font-size: 11px; color: var(--q-text-2); background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 8px; }
+.sea-chip > .ws-btn { background: var(--q-surface-2); border: 1px solid var(--q-line-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.sea { display: grid; gap: 10px; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.sea h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--q-text); }
+.sea table { width: 100%; border-collapse: collapse; }
+.sea th, .sea td { padding: 5px 6px 5px 0; text-align: left; vertical-align: top; font-weight: 400; border-top: 1px solid var(--q-line); }
+.sea thead th { font-size: 11px; color: var(--q-text-3); border-top: 0; }
+.sea tbody th { color: var(--q-text); white-space: nowrap; }
+.sea td b { display: block; font-weight: 600; color: var(--q-text); }
+.sea td span { font-size: 11px; color: var(--q-text-3); }
+.sea-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sea-key { display: inline-block; width: 12px; height: 3px; margin-right: 3px; border-radius: 2px; vertical-align: middle; }
+.sea .sea-ahead { justify-self: start; border: 1px solid var(--q-line-3); }
+.sea p { margin: 0; font-size: 11px; color: var(--q-text-3); }
+/* Điện thoại: chú giải giá xuống hai dòng, chip nằm dưới nó. */
+@container ws (max-width: 759px) {
+  .sea-chip, .sea-off { margin-top: 18px; }
+  .sea-chip > .ws-btn { height: 28px; min-height: 28px; position: relative; }
+  .sea-chip > .ws-btn::after { content: ""; position: absolute; inset: -8px 0; } /* thấp để không che nến, vùng chạm vẫn 44px */
+}

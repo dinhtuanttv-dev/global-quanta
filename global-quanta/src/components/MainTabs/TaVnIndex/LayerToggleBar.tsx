@@ -6,12 +6,12 @@ import type { LayerState, LayerKey } from "../../../lib/ta-command-center/LayerM
 const LABELS: Record<LayerKey, string> = {
   volume: "Khối lượng", rsi: "RSI 14", macd: "MACD 12/26/9", adx: "ADX · DI± 14", stoch: "Stochastic 14 · 1 · 3", stochRsi: "Stoch RSI 3 · 3 · 14 · 14", atr: "ATR 14", obv: "OBV", mfi: "MFI 14", cci: "CCI 20", willr: "Williams %R 14", volMa: "TB khối lượng 20", psar: "Parabolic SAR", maSet: "EMA 21/50/100 · MA 200", ichimoku: "Mây Ichimoku", bollinger: "Bollinger Bands", supertrend: "SuperTrend", msgarch: "MS-GARCH 20 phiên", vprofile: "Volume Profile", avwap: "Anchored VWAP", orderflow: "Order Flow", foreign: "Khối ngoại", smc: "SMC", smcMsb: "Cấu trúc (MSB)", smcOb: "Order Block", smcObHist: "OB đã thủng (lịch sử)", smcObStats: "Thống kê OB", vsa: "VSA", wyckoff: "Wyckoff · vùng nén (v2)", corporate: "Sự kiện quyền",
   trendline: "Trendline", demandzone: "Demand Zone", elliott: "Elliott (vẽ tay)",
-  elliottAuto: "Elliott tự động", elliottOsc: "Elliott Oscillator", elliottFib: "Elliott Fibonacci", elliottProj: "Elliott kịch bản", elliottGuide: "Elliott kênh & mốc", elliottSub: "Elliott bậc nhỏ", elliottMine: "Elliott của tôi", elliottPro: "Elliott Pro", elliottV4: "Elliott v4 (bậc)", wyckoffPro: "Wyckoff Pro (thử nghiệm)", wyckoffProFailed: "Wyckoff Pro · cấu trúc thất bại", pring: "Mô hình giá (Pring)", structure: "Cấu trúc MTF", priceAction: "Price Action", baseMap: "Nền giá",
+  elliottAuto: "Elliott tự động", elliottOsc: "Elliott Oscillator", elliottFib: "Elliott Fibonacci", elliottProj: "Elliott kịch bản", elliottGuide: "Elliott kênh & mốc", elliottSub: "Elliott bậc nhỏ", elliottMine: "Elliott của tôi", elliottPro: "Elliott Pro", elliottV4: "Elliott v4 (bậc)", wyckoffPro: "Wyckoff Pro (thử nghiệm)", wyckoffProFailed: "Wyckoff Pro · cấu trúc thất bại", pring: "Mô hình giá (Pring)", structure: "Cấu trúc MTF", priceAction: "Price Action", baseMap: "Nền giá", season: "Mùa vụ",
 };
 
 const LEGACY_ELLIOTT = new Set<LayerKey>(["elliottAuto", "elliottOsc", "elliottFib", "elliottProj", "elliottGuide", "elliottSub"]);
 // PA3 / T-238: lớp Price Action và Nền giá chỉ bật từ menu Lớp / hộp Chỉ báo, không thêm vào thanh này.
-const NOT_IN_BAR = new Set<LayerKey>(["priceAction", "baseMap"]);
+const NOT_IN_BAR = new Set<LayerKey>(["priceAction", "baseMap", "season"]);
 
 interface Props { state: LayerState; onToggle: (key: LayerKey) => void; onToggleMaster: (on: boolean) => void; }
 

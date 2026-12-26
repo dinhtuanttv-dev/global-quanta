@@ -1,0 +1,37 @@
+# Chart Kỹ thuật: khung 4 giờ, Mùa vụ, Đa khung (T-252, T-253, T-254)
+
+Yêu cầu của chủ dự án (26/12/2026): chart chưa có xem đa khung thời gian, chưa có biểu đồ giá 4 giờ, chưa có chỉ báo thời vụ 5 năm và 10 năm.
+Ba cờ độc lập, mặc định tắt. Tắt cả ba: trang giống hệt main (so DOM và ảnh chụp ở 1440 px và 390 px: 0 pixel khác).
+
+| Tính năng | Cờ Gateway | Cần `railway up`? |
+| --- | --- | --- |
+| Khung 4 giờ | `FEATURE_TA_4H=1` | Có (route mới `/api/market/ta-hours`). Chưa có route thì giao diện dùng nến phút 30 phiên và ghi rõ. |
+| Mùa vụ | `FEATURE_TA_SEASON=1` | Chỉ để Gateway biết cờ; dữ liệu đã có sẵn ở `/api/market/elliott/history`. |
+| Đa khung | `FEATURE_TA_MULTI_TF=1` | Chỉ để Gateway biết cờ. |
+
+Xem thử trước khi bật cờ: mở **bản xem thử của Vercel** (không phải bản chính) với `?thu=chart` ở cuối địa chỉ.
+
+## T-252 Khung 4 giờ
+- Một phiên có hai nến: sáng từ 09:00, chiều từ 13:00. Đây là cách TradingView dựng nến trong ngày: neo vào giờ mở phiên và không gộp qua giờ nghỉ (<https://vn.tradingview.com/support/solutions/43000796857/>).
+  Phiên Việt Nam mỗi buổi chỉ 2 đến 2,5 giờ nên "4 giờ" trùng với "một buổi".
+- Nguồn: nến 1 phút SSI gộp thành nến giờ, lưu trên Volume (`/ta-hours`), điều chỉnh sự kiện quyền lúc đọc bằng đúng hệ số của chuỗi ngày.
+- Lần đầu mở một mã trả 60 ngày gần nhất, phần cũ tải dần ở nền từng mã một, tối đa 2 năm (`TA_HOURS_YEARS`, 1 đến 3). Khoảng 125 yêu cầu một mã, một lần duy nhất; mỗi mã khoảng 100 KB.
+- Hai cửa sổ 30 ngày liền không có dữ liệu thì dừng (mã mới niêm yết). Lỗi hai lần liền thì nghỉ 30 phút.
+
+## T-253 Mùa vụ
+- Mỗi năm là một đường % so với giá đóng cửa cuối năm trước. Vẽ trung vị của 5 năm và của 10 năm, dải mờ là khoảng 25 đến 75%. Nét đứt là phần chưa tới, vẽ tới hết năm sau.
+- Không nhìn trước: đường của năm Y chỉ dùng các năm trọn vẹn trước Y (test đổi toàn bộ giá từ năm Y trở đi, đường không đổi).
+- Năm trọn vẹn: có giá cuối năm trước, có giá tới cuối năm (từ 20/12), ít nhất 200 phiên. Dưới 3 năm thì không vẽ. Chưa quá 5 năm thì chỉ có một đường và ghi số năm thật.
+- Bảng trên chip: tháng này và hai tháng tới, trung vị, số năm tăng trên số năm có, thấp nhất đến cao nhất. Lợi suất tháng trùng hàm sẵn có `seasonality/monthly.js` (có test).
+- **Mô tả, không phải tín hiệu.** SEAS-prereg-v2 không đạt. 5 hay 10 mẫu là rất ít, và Tết đổi ngày mỗi năm nên nhịp tháng 1 và 2 dễ lệch. Giao diện ghi rõ các điều này.
+- Chỉ ở khung Ngày, Tuần, Tháng. Lịch sử: cổ phiếu từ 2013, VN-Index từ 2000.
+
+## T-254 Đa khung
+- Nút **Đa khung**: thêm 1 đến 3 chart phụ cùng mã. Màn hình rộng: cột bên phải. Hẹp: hàng dưới. Điện thoại: xếp chồng dưới chart chính.
+- Rê chuột ở chart nào thì các chart kia chỉ đúng thời điểm và mức giá đó. Bấm hoặc chạm một nến thì các chart kia cuộn tới đó.
+  Sang khung nhỏ hơn: nến cuối nằm trong nến đang chỉ. Sang khung lớn hơn: nến chứa nó. Nến nằm ngoài khung nhìn thì chỉ cập nhật con số, không vẽ vạch ở mép.
+- Nút hai mũi tên đổi chỗ với chart chính. Hình vẽ, khối lượng và đường trung bình theo chart chính; chart phụ không vẽ hình mới và không chạy phân tích.
+- Lựa chọn nhớ trên máy (`gq.ta.multiTf.v1`), mã nằm trong gói tải riêng.
+
+## Chưa đo được
+- Máy dựng không gọi được Gateway, SSI và VNDirect: độ sâu thật của nến phút SSI và thời gian tải nền chưa kiểm trên dữ liệu thật. Ảnh và số đo dùng số liệu mẫu.

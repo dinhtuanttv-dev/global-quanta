@@ -42,7 +42,7 @@ export const WYCKOFF_DEFAULT_ENGINE: "v2" | "v3" = "v2";
 export function wyckoffTimeframePolicy(tf: string | undefined): { enabled: boolean; note: string | null } {
   const t = tf ?? "D";
   if (t === "1m" || t === "5m") return { enabled: false, note: `Wyckoff tắt ở khung ${t}: khung quá nhỏ, nhiễu, chưa kiểm định — xem khung D.` };
-  if (t === "15m" || t === "1H") return { enabled: true, note: `Khung ${t}: Wyckoff khung nhỏ không thể hiện xu hướng, chưa kiểm định — chỉ dùng để tinh chỉnh điểm vào khi khung D đã rõ.` };
+  if (t === "15m" || t === "1H" || t === "4H") return { enabled: true, note: `Khung ${t}: Wyckoff khung nhỏ không thể hiện xu hướng, chưa kiểm định — chỉ dùng để tinh chỉnh điểm vào khi khung D đã rõ.` };
   if (t === "W" || t === "M") return { enabled: true, note: `Khung ${t}: chưa kiểm định thống kê (benchmark chỉ trên khung D).` };
   return { enabled: true, note: null };
 }

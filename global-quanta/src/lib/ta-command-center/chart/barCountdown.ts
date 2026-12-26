@@ -8,7 +8,7 @@ import type { Timeframe } from "../TimeframeController";
 const VN = 7 * 3600_000;
 const CLOSE_MIN = 15 * 60;
 const SESSIONS: [number, number][] = [[9 * 60, 11 * 60 + 30], [13 * 60, CLOSE_MIN]];
-const TF_MIN: Partial<Record<Timeframe, number>> = { "1m": 1, "5m": 5, "15m": 15, "1H": 60 };
+const TF_MIN: Partial<Record<Timeframe, number>> = { "1m": 1, "5m": 5, "15m": 15, "1H": 60, "4H": 240 };
 
 /** Số ms tới khi nến hiện tại của khung `tf` đóng, tính tại `now` (ms epoch). null = không có nến đang chạy. */
 export function msToBarClose(tf: Timeframe, now: number): number | null {
