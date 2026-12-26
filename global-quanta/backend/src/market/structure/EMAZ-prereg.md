@@ -30,6 +30,10 @@ Cùng ngày tín hiệu: mã trong rổ (≥ 5 tỷ, ≥ 252 phiên), **không c
 Cùng quy tắc mua bán. **d = lợi suất ròng 20 phiên của sự kiện − TB đối chứng.**
 **Đường giả** (cùng máy): EMA28, EMA65, EMA130, SMA160 đối ứng G1–G4.
 
+Làm rõ trước khi chạy (không đổi định nghĩa): "gần nhất" = tổng trị tuyệt đối ba độ lệch, hoà thì mã theo ABC; mã sự kiện đã ra khỏi
+rổ ngày tín hiệu thì hạng = tỷ lệ mã trong rổ thấp hơn; phễu đếm theo ngày chạm, sự kiện nhận theo ngày tín hiệu; UPCoM thiếu cột
+trần/sàn thì không chặn (như MA-r3).
+
 ## Sai số
 Gộp theo ngày tín hiệu, stationary bootstrap khối trung bình 40 phiên lịch, 5.000 lần, seed 20261226; ước lượng tổng/số sự kiện.
 

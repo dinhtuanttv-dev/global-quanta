@@ -24,7 +24,7 @@ for (const f of fs.readdirSync(`${root}/pit-ohlc/px`).sort()) {
   hashes.push(sha(a)); rawHashes.push(sha(b));
   const code = f.replace(/\.json$/, "");
   const s = prepareStock(code, JSON.parse(a), new Map(JSON.parse(b).filter((r) => r[0] <= P3.devEnd).map((r) => [r[0], r])), cal, delisted.has(code));
-  if (s.n > P3.minSessions) stocks.push(s);
+  if (s.n >= P3.minSessions) stocks.push(s);
 }
 if (sha(hashes.join("")) !== PX_SHA || sha(rawHashes.join("")) !== RAW_SHA) throw new Error("Dữ liệu khác bản đã khoá");
 
@@ -36,7 +36,7 @@ const c = vni.map((r) => r[4]);
 const up = c.map((v, i) => i >= 49 && v > c.slice(i - 49, i + 1).reduce((a, b) => a + b, 0) / 50);
 fs.writeFileSync(LOCK, new Date().toISOString(), { flag: "wx" });
 const study = collect(stocks, dates, { vniUp: (d) => up[d] });
-const report = { study: "EMA-Z", runAt: new Date().toISOString(), params: EZ, ...analyse(study, dates.length) };
+const report = { study: "EMA-Z", runAt: new Date().toISOString(), params: EZ, ...analyse(study, dates.length, { first: dates.findIndex((d) => d >= EZ.from), split: dates.findIndex((d) => d >= EZ.split) }) };
 fs.writeFileSync(out, JSON.stringify(report, null, 1), { flag: "wx" });
 const pct = (x) => (x == null ? "-" : (100 * x).toFixed(2));
 for (const x of report.cells) console.log(x.g, x.entry, "n", x.n, "win20", pct(x.win?.[20].suKien), "vs", pct(x.win?.[20].doiChung), "ret20", pct(x.ret20), "d", pct(x.d?.mean), `[${pct(x.d?.lo)};${pct(x.d?.hi)}]`, x.verdict);

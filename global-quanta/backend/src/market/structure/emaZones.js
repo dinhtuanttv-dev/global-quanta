@@ -26,7 +26,7 @@ export function episodes(s, { U, B }, K) {
     if (above < 16 || top < u + 1.5 * a) continue;
     if (!(median60(s, s.d[i - 1]) >= P3.minValue60)) continue;
     const e = { t0: i, a, r: null, base: null, brk: null, depth: 0, end: null };
-    const broke = (j) => s.l[j] / B[j - 1] - 1 < -0.05;
+    const broke = (j) => s.l[j] / B[j - 1] - 1 < -0.05 - 1e-9;
     let j = i;
     for (; j < i + K && j < s.n; j++) {
       e.depth = Math.min(e.depth, s.l[j] / B[j - 1] - 1);
@@ -45,6 +45,7 @@ export function episodes(s, { U, B }, K) {
         }
         if (e.brk == null && ok && hi - lo <= 2.5 * e.a) e.base = w + 4;
       }
+      if (e.base == null) for (let q = seen + 1; q <= e.r + 14 && q < s.n && e.brk == null; q++) if (broke(q)) e.brk = q;
       e.end = e.brk ?? e.base ?? Math.min(e.r + 14, s.n - 1);
     }
     out.push(e);
@@ -68,28 +69,33 @@ export function volumeFlags(s, z, e, entry) {
   const can = avg(at - 5, at - 1) < 0.8 * v0, bung = V(at) >= 1.5 * v0;
   return {
     can, bung, canNen: entry === "B" && avg(e.base - 4, e.base) < 0.8 * v0, pin, doc: z.U[e.t0 - 1] > z.U[e.t0 - 21],
-    nong: (entry === "B" ? depthTo(s, z, e, e.r) : depthTo(s, z, e, at)) >= -0.01, canBung: can && bung, pinBung: pin && bung,
+    nong: (entry === "B" ? depthTo(s, z, e, e.r) : depthTo(s, z, e, at)) >= -0.01 - 1e-9, canBung: can && bung, pinBung: pin && bung,
   };
 }
 const depthTo = (s, z, e, to) => { let d = 0; for (let j = e.t0; j <= to; j++) d = Math.min(d, s.l[j] / z.B[j - 1] - 1); return d; };
 
-/** Mua ở mở cửa phiên lịch sau phiên tín hiệu i. null nếu không mua được. */
+/** Mua ở mở cửa phiên lịch sau phiên tín hiệu i. {miss} nếu không mua được. end20 = phiên lịch biết kết quả 20 phiên. */
 export function trade(s, i, days) {
   const cal = s.d[i] + 1, e = cal < days ? s.own[cal] : -1;
-  if (e < 0 || !fillable(s, e, "buy")) return null;
+  if (e < 0) return { miss: "khongKhop" };
+  if (!fillable(s, e, "buy")) return { miss: "kichTran" };
   const price = s.o[e], net = (ratio) => (ratio * (1 - EZ.fee)) / (1 + EZ.fee) - 1, out = {};
   for (const h of EZ.horizons) {
     let ratio = null;
-    for (let c = cal + h; c < days && ratio == null; c++) { const k = s.own[c]; if (k >= 0 && fillable(s, k, "sell")) ratio = s.o[k] / price; }
+    let c = cal + h;
+    for (; c < days && ratio == null; c++) { const k = s.own[c]; if (k >= 0 && fillable(s, k, "sell")) ratio = s.o[k] / price; }
+    if (h === 20) out.end20 = ratio == null ? days - 1 : c - 1;
     out[`r${h}`] = net(ratio ?? s.c[s.n - 1] / price);
   }
   out.bar = 0;
-  for (let k = e + 3; k < s.n && s.d[k] <= cal + 40; k++) {
-    if (s.o[k] <= 0.93 * price || s.l[k] <= 0.93 * price) { out.bar = -1; break; }
-    if (s.h[k] >= 1.1 * price) { out.bar = 1; break; }
+  for (let c = cal + 3; c <= cal + 40 && c < days; c++) {
+    const k = s.own[c];
+    if (k < 0) continue;
+    if (s.o[k] <= 0.93 * price * (1 + 1e-9) || s.l[k] <= 0.93 * price * (1 + 1e-9)) { out.bar = -1; break; }
+    if (s.h[k] >= 1.1 * price * (1 - 1e-9)) { out.bar = 1; break; }
   }
   out.mfe = 0; out.mae = 0;
-  for (let k = e; k < s.n && s.d[k] <= cal + 20; k++) { out.mfe = Math.max(out.mfe, s.h[k] / price - 1); out.mae = Math.min(out.mae, s.l[k] / price - 1); }
+  for (let k = e; k < s.n && s.d[k] < cal + 20; k++) { out.mfe = Math.max(out.mfe, s.h[k] / price - 1); out.mae = Math.min(out.mae, s.l[k] / price - 1); }
   return out;
 }
 
@@ -106,34 +112,50 @@ export function dayUniverse(stocks, d) {
   return new Map(names.map((x) => [x.s, x]));
 }
 
-export function matches(universe, s, eligible) {
-  const me = universe.get(s);
+/** Hạng của một mã ngoài rổ, so với rổ ngày đó. */
+export function outsider(universe, s, d) {
+  const i = s.own[d];
+  if (i < 120 || !(s.atr[i] > 0)) return null;
+  const me = { s, i, liq: median60(s, d), mom: s.c[i] / s.c[i - 120] - 1, atrp: s.atr[i] / s.c[i] }, all = [...universe.values()];
+  for (const k of ["mom", "atrp", "liq"]) me[`p_${k}`] = Math.min(1, all.filter((x) => x[k] < me[k]).length / Math.max(1, all.length - 1));
+  return me;
+}
+export function matches(universe, s, eligible, me = universe.get(s)) {
   if (!me) return [];
   const out = [];
   for (const x of universe.values()) {
     if (x.s === s || !eligible(x)) continue;
     const diff = ["p_mom", "p_atrp", "p_liq"].map((k) => Math.abs(x[k] - me[k]));
-    if (Math.max(...diff) <= 0.25) out.push({ x, dist: diff[0] + diff[1] + diff[2] });
+    if (Math.max(...diff) <= 0.25 + 1e-9) out.push({ x, dist: diff[0] + diff[1] + diff[2] });
   }
   return out.sort((a, b) => a.dist - b.dist || (a.x.s.code < b.x.s.code ? -1 : 1)).map((o) => o.x);
 }
 
 /** Đối chứng không được đang trong đợt cùng nhóm, cũng không vừa bắt đầu đợt trong 10 phiên lịch (chỉ dùng quá khứ). */
-export const busy = (s, eps, d) => eps.some((e) => s.d[e.t0] <= d && (s.d[e.end] >= d || d - s.d[e.t0] <= 10));
+export const busy = (s, eps, d) => eps.some((e) => s.d[e.t0] <= d && (s.d[e.end] >= d || d - s.d[e.t0] < 10));
 
 // ---------------------------------------------------------------- bootstrap theo ngày
 /** rows: [{day, v}]. Trả TB theo sự kiện, KTC 95% và p một phía (tỷ lệ mẫu lặp ≤ 0). */
-export function makeBoot(days, opts = {}) {
+export function makeBoot(days, opts = {}, offset = 0) {
   const idx = bootIndexes(days, { boot: opts.boot ?? EZ.boot, block: opts.block ?? EZ.block, seed: opts.seed ?? EZ.seed });
-  return (rows) => {
-    if (!rows.length) return { n: 0 };
+  const tally = (rows) => {
     const sum = new Float64Array(days), cnt = new Float64Array(days);
-    for (const { day, v } of rows) { sum[day] += v; cnt[day]++; }
-    const reps = [];
-    for (const ix of idx) { let a = 0, b = 0; for (const i of ix) { a += sum[i]; b += cnt[i]; } if (b) reps.push(a / b); }
+    for (const { day, v } of rows) { sum[day - offset] += v; cnt[day - offset]++; }
+    return [sum, cnt];
+  };
+  /** base có: ước lượng TB(rows) − TB(base), cả hai lấy lại theo cùng chuỗi ngày. */
+  return (rows, base = null) => {
+    if (!rows.length) return { n: 0 };
+    const [sum, cnt] = tally(rows), other = base ? tally(base) : null, reps = [];
+    for (const ix of idx) {
+      let a = 0, b = 0, c = 0, d = 0;
+      for (const i of ix) { a += sum[i]; b += cnt[i]; if (other) { c += other[0][i]; d += other[1][i]; } }
+      if (b && (!other || d)) reps.push(a / b - (other ? c / d : 0));
+    }
     reps.sort((x, y) => x - y);
     const q = (p) => reps[Math.min(reps.length - 1, Math.floor(p * reps.length))];
-    return { n: rows.length, mean: mean(rows.map((r) => r.v)), lo: q(0.025), hi: q(0.975), p: (reps.filter((x) => x <= 0).length + 1) / (reps.length + 1) };
+    const center = mean(rows.map((r) => r.v)) - (base ? mean(base.map((r) => r.v)) : 0);
+    return { n: rows.length, mean: center, lo: q(0.025), hi: q(0.975), p: (reps.filter((x) => x <= 0).length + 1) / (reps.length + 1) };
   };
 }
 export function holm(ps) {

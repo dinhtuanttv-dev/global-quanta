@@ -46,7 +46,7 @@ test("mua mở cửa phiên kế, phí hai chiều, chạm -7% trước +10% tro
   assert.equal(t.bar, -1);
   const up = Array.from({ length: 90 }, () => [10, 10, 10, 10]);
   up[1] = [10.7, 10.7, 10.7, 10.7];
-  assert.equal(trade(stockOf(up), 0, 90), null, "mở cửa trần thì không mua được");
+  assert.equal(trade(stockOf(up), 0, 90).miss, "kichTran", "mở cửa trần thì không mua được");
 });
 
 test("pinbar, Holm, đối chứng chỉ nhìn quá khứ, bootstrap", () => {
@@ -68,10 +68,22 @@ test("collect và analyse chạy trọn trên giá giả lập; bước ngẫu n
     return stockOf(Array.from({ length: days }, () => { const o = price; price = o * Math.exp(0.0008 + 0.015 * N()); return [o, Math.max(o, price) * 1.006, Math.min(o, price) * 0.994, price]; }), `S${String(k).padStart(2, "0")}`);
   });
   const dates = Array.from({ length: days }, (_, i) => day(i));
-  const study = collect(stocks, dates, { vniUp: (d) => d % 100 < 50 }), out = analyse(study, days, { boot: 199 });
+  const study = collect(stocks, dates, { vniUp: (d) => d % 100 < 50 }), out = analyse(study, days, { boot: 199, first: 365, split: 900 });
   assert.equal(out.cells.length, 8);
   assert.ok(out.cells.every((c) => c.n > 20), JSON.stringify(out.cells.map((c) => c.n)));
   assert.ok(out.cells.every((c) => c.verdict === "KHÔNG ĐẠT"));
   assert.ok(out.funnel.G1.cham >= out.funnel.G1.hoi);
   assert.ok(Object.keys(EZ.fakes).every((g) => study.events.some((e) => e.g === g)));
+});
+
+test("mức nâng lấy lại cả hai tập trong cùng mẫu lặp", () => {
+  const all = Array.from({ length: 100 }, (_, day) => ({ day, v: day % 2 }));
+  const same = makeBoot(100, { boot: 199, block: 5 })(all, all);
+  assert.deepEqual([same.mean, same.lo, same.hi], [0, 0, 0]);
+});
+
+test("đúng -5% chưa phải gãy", () => {
+  const { bars } = trendThen((u, last) => [[last, last, u * 0.95, u * 0.97], [u, u * 1.05, u, u * 1.04]]);
+  const s = stockOf(bars);
+  assert.equal(episodes(s, zone(s, [["E", 21]]), 5)[0].brk, null);
 });
