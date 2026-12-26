@@ -8,6 +8,7 @@ import mrna from "../../../../lib/quant-core/base-map/__fixtures__/MRNA.json";
 import { BM_LAYERS, DEFAULT_BM_LAYERS } from "../../../../lib/ta-command-center/chart/baseMapScene";
 import type { KqkdEarnings } from "../../../../lib/kqkd-base-map/earningsFromKqkd";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
+import { stackUnderLegend } from "./BaseMapEarnings";
 import BaseMapEarnings from "./BaseMapEarnings";
 import BaseMapLayerChips from "./BaseMapLayerChips";
 import BaseMapPanel, { countStartsMidway, readoutsOf } from "./BaseMapPanel";
@@ -135,5 +136,20 @@ describe("Nền giá · sửa sau đợt rà ngược từ ảnh", () => {
   it("bảng giữ những gì chart không vẽ nữa: giá mốc chưa chạm", () => {
     const b = docs.D.bases[docs.D.bases.length - 1], d = { ...docs.D, bases: [{ ...b, targets: [b.targets[0], { ...b.targets[1], hitDate: null, hitIndex: null }] }] };
     expect(readoutsOf(d, d, null)[2].note).toContain("mốc chưa chạm: +30% ở 229,66");
+  });
+});
+
+describe("xếp chú giải, chip và bảng kết quả (kiểm production 26/12/2026)", () => {
+  const legend = { offsetTop: 6, offsetHeight: 54 };
+  it("có chip MTF: chip xuống dưới chú giải, bảng xuống dưới chip", () => {
+    const chips = { offsetHeight: 28, style: { top: "" } };
+    expect(stackUnderLegend(legend, chips)).toBe(60 + 4 + 28 + 6);
+    expect(chips.style.top).toBe("64px");
+  });
+  it("không có chip: như cũ và trả hàng chip về vị trí mặc định", () => {
+    const chips = { offsetHeight: 0, style: { top: "64px" } };
+    expect(stackUnderLegend(legend, chips)).toBe(66);
+    expect(chips.style.top).toBe("");
+    expect(stackUnderLegend(legend, null)).toBe(66);
   });
 });

@@ -93,13 +93,17 @@ function ctxOf(bars: readonly OhlcvBar[], tf: Timeframe, doc: BaseMapDoc, asOf?:
 function tag(c: Ctx, side: "left" | "right", price: number, text: string, color: string, priority: number, dy: number): SceneItem {
   if (side === "left") return { kind: "text", t: c.last, price, label: { text, color, priority }, dy, align: "end" };
   const T = TAGS[color] ?? { fill: "rgba(0,0,0,0)", text: color }, label = { text, color: T.text, priority, tag: { fill: T.fill, tip: "left" as const } }; // đỉnh / đáy quan trọng: thẻ trong suốt = chữ trần ngang đường, như ảnh
-  return { kind: "future", from: c.last, points: [{ k: 0, price }, { k: 0.01, price }], color: "rgba(0,0,0,0)", label };
+  // k phải NGUYÊN: thư viện trả toạ độ 0 cho chỉ số lẻ (k = 0,01 từng đẩy mọi thẻ về mép trái, dưới bảng kết quả).
+  return { kind: "future", from: c.last, points: [{ k: 0, price }, { k: 0, price }], color: "rgba(0,0,0,0)", label };
 }
 const TAGS: Record<string, { fill: string; text: string }> = { [BM_COLORS.stop]: { fill: BM_COLORS.tagStop, text: "#FFFFFF" }, [BM_COLORS.hi]: { fill: "#10332A", text: BM_COLORS.hi }, [BM_COLORS.lo]: { fill: "#381F26", text: BM_COLORS.lo } };
 /** Thẻ dài hơn khoảng trống bên phải sẽ bị bộ vẽ bỏ: chữ ~5,5 px mỗi ký tự ở cỡ nhãn, cộng lề, mũi và khoảng cách tới nến (22 px). */
 const fitsRight = (text: string, compact: boolean) => text.length * 5.5 + 22 <= (compact ? BASE_MAP_RIGHT_PX_COMPACT : BASE_MAP_RIGHT_PX);
 /** Độ lệch chữ so với đường (px): ba hàng xếp chồng phía trên, một hàng phía dưới. */
 const ABOVE = -3, ABOVE2 = -14, ABOVE3 = -25, BELOW = 11;
+
+/** Khoảng cách (px) từ đáy khung giá tới chân chữ giai đoạn. */
+const STAGE_LABEL_BOTTOM = 24;
 
 function stageItems(doc: BaseMapDoc, c: Ctx, compact: boolean, own: string): SceneItem[] {
   const segs = doc.stage.segments, out: SceneItem[] = [], ev = doc.events.filter((e) => e.type === "stage").pop();
@@ -109,7 +113,8 @@ function stageItems(doc: BaseMapDoc, c: Ctx, compact: boolean, own: string): Sce
     const t2 = i + 1 < segs.length ? c.map(segs[i + 1].from) : c.last;
     if (!st || !t1 || !t2 || t1 > t2 || (t1 === t2 && i + 1 < segs.length)) return;
     const tentative = i === segs.length - 1 && Boolean(ev?.provisional && ev.date === s.from);
-    out.push({ kind: "band", t1, t2, fill: st.fill, ...(tentative ? { stroke: rgba(st.color, 0.4), dash: DOTTED } : {}),
+    // Chữ giai đoạn nằm SÁT ĐÁY (trên nhãn dải màu của MTF): mép trên là dòng OHLC và bảng kết quả, chữ vẽ ở đó bị che.
+    out.push({ kind: "band", t1, t2, fill: st.fill, labelBottom: STAGE_LABEL_BOTTOM, ...(tentative ? { stroke: rgba(st.color, 0.4), dash: DOTTED } : {}),
       label: !own && !tentative ? undefined : { text: `${st.text}${own}${compact ? "" : ` · ${s.bars} ${doc.tf === "W" ? "tuần" : "phiên"}`}${tentative ? " · tạm" : ""}`, color: st.color, priority: P.stage + Math.min(9, i) } });
   });
   return out;
@@ -200,7 +205,7 @@ function levelsOf(doc: BaseMapDoc, c: Ctx, L: BmLayers, compact: boolean, beside
   }
   if (L.hl52 && hl) {
     const close = Boolean(L.pivot && cur && hl.hi >= cur.pivot && hl.hi <= cur.pivot * NEAR_HI), rows = intraday ? [ABOVE, ABOVE2] : [ABOVE2, ABOVE3], hiDy = merged ? (intraday ? ABOVE : ABOVE2) : close ? rows[1] : ABOVE;
-    out.push({ role: "hi", price: hl.hi, text: `${merged ? `Pivot${own}${compact ? "/Đỉnh" : " = Đỉnh"}` : "Đỉnh"} ${w52} ${c.px(hl.hi)} (${signed(hl.hiPct)})`, short: [`Đỉnh ${w52} ${signed(hl.hiPct, 0)}`, compact ? `Đỉnh ${c.px(hl.hi)}` : `Đỉnh ${hl.full ? "52T" : "<52T"} ${c.px(hl.hi)}`], color: BM_COLORS.hi, priority: merged ? P.pivot : P.hi, dy: hiDy, dash: DASHED, width: 1, from: hl.hiDate });
+    out.push({ role: "hi", price: hl.hi, text: `${merged ? `Pivot${own}${compact ? "/Đỉnh" : " = Đỉnh"}` : "Đỉnh"} ${w52} ${c.px(hl.hi)} (${signed(hl.hiPct)})`, short: merged ? [`Pivot ${signed(hl.hiPct, 0)}`, `Pivot${compact ? "" : own} ${c.px(hl.hi)}`] : [`Đỉnh ${w52} ${signed(hl.hiPct, 0)}`, compact ? `Đỉnh ${c.px(hl.hi)}` : `Đỉnh ${hl.full ? "52T" : "<52T"} ${c.px(hl.hi)}`], color: BM_COLORS.hi, priority: merged ? P.pivot : P.hi, dy: hiDy, dash: DASHED, width: 1, from: hl.hiDate });
     out.push({ role: "lo", price: hl.lo, text: `Đáy ${w52} ${c.px(hl.lo)} (${signed(hl.loPct)})`, short: [`Đáy ${w52} ${signed(hl.loPct, 0)}`, compact ? `Đáy ${c.px(hl.lo)}` : `Đáy ${hl.full ? "52T" : "<52T"} ${c.px(hl.lo)}`], color: BM_COLORS.lo, priority: P.lo, dy: BELOW, dash: DASHED, width: 1, from: hl.loDate });
   }
   if (L.key) {

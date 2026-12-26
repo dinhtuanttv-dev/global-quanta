@@ -14,17 +14,27 @@ const tone = (s: string) => (s.startsWith("−") || s.startsWith("<") ? "down" :
 const Pct = ({ v }: { v: string }) => <td className="bm-n" data-tone={tone(v)}>{v}</td>;
 const Trend = ({ t }: { t: EarningsTrendView }) => <><td className="bm-n bm-strong" title={t.periods || undefined}>{t.text}</td><td className="bm-n"><span className="bm-dot" data-state={t.state ?? "none"} role="img" aria-label={t.stateText} title={t.stateText} /></td></>;
 
+/** Đặt hàng chip ngay dưới chú giải; trả về vị trí (px) cho bảng: dưới hàng chip nếu có chip, không thì dưới chú giải. */
+export function stackUnderLegend(legend: { offsetTop: number; offsetHeight: number }, chips: { offsetHeight: number; style: { top: string } } | null): number {
+  const under = legend.offsetTop + legend.offsetHeight;
+  if (!chips || !chips.offsetHeight) { if (chips) chips.style.top = ""; return under + 6; }
+  chips.style.top = `${under + 4}px`;
+  return under + 4 + chips.offsetHeight + 6;
+}
+
 export default function BaseMapEarnings({ earnings, doc, loading = false, error = null, defaultOpen }: BaseMapEarningsProps) {
   const [open, setOpen] = useState(() => defaultOpen ?? wide()), id = useId();
   const v = useMemo(() => (earnings ? earningsView(earnings.rows, doc, earnings) : null), [earnings, doc]);
-  // Chú giải giá (.ws-legend) cùng góc và cao thấp theo số lớp đang bật -> đo rồi đặt bảng ngay dưới nó.
+  // Chú giải giá (.ws-legend) và hàng chip (.ws-chips, ví dụ chip Cấu trúc MTF) cùng góc, cao thấp theo số lớp đang bật
+  // -> đo rồi xếp dọc: chú giải, hàng chip (nếu có), bảng.
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    const el = ref.current, legend = el?.parentElement?.querySelector<HTMLElement>(".ws-legend");
+    const el = ref.current, legend = el?.parentElement?.querySelector<HTMLElement>(":scope > .ws-legend") ?? el?.parentElement?.querySelector<HTMLElement>(".ws-legend");
     if (!el || !legend || typeof ResizeObserver !== "function") return;
-    const place = () => el.style.setProperty("--bm-earn-top", `${legend.offsetTop + legend.offsetHeight + 6}px`), ro = new ResizeObserver(place);
-    place(); ro.observe(legend);
-    return () => ro.disconnect();
+    const chips = el.parentElement?.querySelector<HTMLElement>(".ws-chips") ?? null;
+    const place = () => el.style.setProperty("--bm-earn-top", `${stackUnderLegend(legend, chips)}px`), ro = new ResizeObserver(place);
+    place(); ro.observe(legend); if (chips) ro.observe(chips);
+    return () => { ro.disconnect(); if (chips) chips.style.top = ""; };
   }, []);
   return (
     <section ref={ref} className="q-ui bm-earn" data-open={open} data-testid="bm-earnings" aria-label="Kết quả kinh doanh">

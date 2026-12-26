@@ -197,7 +197,13 @@ export class TVChartManager {
   /** Vừa thôi đòi chỗ: lần đặt rightOffset kế tiếp phải kéo về dù con số không đổi. */
   private roomReleased = false;
   /** T-238: chỗ trống (px) bên phải nến cuối cho thẻ mức giá, giữ được khi đổi khoảng xem; 0 = như cũ. Tính bằng px vì cùng số nến có thể là 74% khung ở "1T" mà vẫn thiếu chỗ ở "5N". */
-  setLabelRoom(px: number): void { this.roomReleased = px <= 0 && this.labelPx > 0; this.labelPx = Math.max(0, px); }
+  setLabelRoom(px: number): void {
+    if (px > 0 && this.labelPx === 0 && !this.roomReleased) { const r = this.chart.timeScale().getVisibleLogicalRange(); this.gapBeforeRoom = r ? r.to - (this.currentBars.length - 1) : null; }
+    this.roomReleased = px <= 0 && this.labelPx > 0;
+    this.labelPx = Math.max(0, px);
+  }
+  /** Số nến trống bên phải NGAY TRƯỚC khi một lớp đòi chỗ: tắt lớp thì trả đúng số này (điện thoại mở đầu chỉ có vài nến trống, không phải rightOffset). */
+  private gapBeforeRoom: number | null = null;
   /** Số nến trống khi khung đang chứa `total` ô (nến + trống) và giữ nguyên độ rộng nến. */
   roomIn(total: number): number {
     const w = this.chart.paneSize(0).width, p = Math.min(this.labelPx, w * 0.35);
@@ -839,6 +845,9 @@ export class TVChartManager {
   private rightOffset = MIN_RIGHT_OFFSET;
   setRightOffset(bars: number): void {
     if (bars === this.rightOffset && !this.roomReleased) return;
+    // Chỉ trả lề cũ khi lúc bật đang xem ở mép phải (cùng ngưỡng "atRight") và không lớp nào khác xin thêm chỗ.
+    const gap = this.roomReleased && bars <= MIN_RIGHT_OFFSET && this.gapBeforeRoom != null && this.gapBeforeRoom >= -1 ? this.gapBeforeRoom : null;
+    if (this.roomReleased) this.gapBeforeRoom = null;
     this.roomReleased = false;
     const ts = this.chart.timeScale();
     const r = ts.getVisibleLogicalRange();
@@ -846,6 +855,7 @@ export class TVChartManager {
     this.rightOffset = bars;
     this.chart.applyOptions({ timeScale: { rightOffset: bars } });
     if (!atRight && r) ts.setVisibleLogicalRange(r);
+    else if (gap != null && r) { const to = this.currentBars.length - 1 + gap; ts.setVisibleLogicalRange({ from: to - (r.to - r.from), to }); }
   }
 
   // ---- TA-T3: kiểu biểu đồ · thang giá · KL chồng lên giá ----
