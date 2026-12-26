@@ -9,10 +9,10 @@ import * as gateway from "../../../../backend/src/market/watchlists/userChartSta
 
 type Row = { user_id: string; symbol: string; primitives: Shape[]; updated_at: string };
 type Shape = { id: string; toolType: string; kind?: string; createdAt: number; name?: string; points?: object[]; style?: object };
-const net = vi.hoisted(() => ({ api: null as null | ((params: { symbol: string }, init?: { method?: string; body?: string }) => Promise<unknown>), user: "u1", store: new Map<string, string>() }));
+const net = vi.hoisted(() => ({ api: null as null | ((params: { symbol: string }, init?: { method?: string; body?: string }) => Promise<unknown>), user: "u1", store: new Map<string, string>(), full: false }));
 vi.mock("../../../services/marketDataClient", async (orig) => ({ ...(await orig<object>()), isMarketGatewayEnabled: () => true, fetchMarketJson: (_p: string, params: { symbol: string }, init?: object) => net.api!(params, init as never) }));
 vi.mock("../../../services/api", async (orig) => ({ ...(await orig<object>()), getAccessToken: async () => "phien-thu" }));
-vi.mock("../userScope", () => ({ userScope: () => net.user, readScoped: (k: string) => net.store.get(`${k}@${net.user}`) ?? null, writeScoped: (k: string, v: string) => { net.store.set(`${k}@${net.user}`, v); } }));
+vi.mock("../userScope", () => ({ userScope: () => net.user, readScoped: (k: string) => net.store.get(`${k}@${net.user}`) ?? null, writeScoped: (k: string, v: string) => { if (!net.full) net.store.set(`${k}@${net.user}`, v); } }));
 
 const rows = new Map<string, Row>(), puts: { primitives: Shape[] }[] = [];
 let clock = 0;
@@ -46,7 +46,7 @@ const line = (id: string, more: object = {}) => ({ id, toolType: "trendline", p1
 const future = (id: string, more: object = {}): Shape => ({ id, toolType: "shape", kind: "pitchfork", points: [A, B, A], createdAt: ++n, ...more });
 const seed = (primitives: unknown[]) => rows.set("u1|FPT", { user_id: "u1", symbol: "FPT", primitives: primitives as Shape[], updated_at: "2026-01-01T00:00:00.000Z" });
 const saved = () => (rows.get("u1|FPT")?.primitives ?? []).map((p) => p.id).sort();
-beforeEach(() => { net.api = api; net.user = "u1"; net.store = new Map(); rows.clear(); puts.length = 0; clock = 0; });
+beforeEach(() => { net.api = api; net.user = "u1"; net.full = false; net.store = new Map(); rows.clear(); puts.length = 0; clock = 0; });
 afterEach(() => { vi.resetModules(); });
 
 describe("hình kiểu mới gặp giao diện cũ", () => {
@@ -171,6 +171,50 @@ describe("nhiều tab và thiết bị cùng ghi", () => {
     expect(best.primitives.map((p) => p.id).sort()).toEqual(["b", "c", "moi"]);
     expect(best.dirty).toBe(true);
   });
+  it("xoá hình khi mất mạng (hoặc tải lại trang ngay): mở lại không thấy hình sống lại, kể cả khi thiết bị khác vừa lưu", async () => {
+    const a = line("a"), b = line("b");
+    seed([a, b]);
+    const t = await tab(), l = await open(t);
+    net.api = async () => { throw new TypeError("mất mạng"); };
+    await t.syncDrawings("FPT", l.filter((p) => p.id === "b"));
+    net.api = api;
+    expect((await open(await tab())).map((p) => p.id)).toEqual(["b"]);
+    expect(saved()).toEqual(["b"]);
+    net.api = async () => { throw new TypeError("mất mạng"); };
+    const t3 = await tab(); await open(t3); await t3.syncDrawings("FPT", []);
+    net.api = api; seed([b, line("moi")]);
+    expect((await open(await tab())).map((p) => p.id)).toEqual(["moi"]);
+  });
+  it("tab thứ hai mở lúc mạng hỏng: lưu sau vẫn gộp, không xoá hình tab thứ nhất vừa vẽ", async () => {
+    seed([line("a")]);
+    const t1 = await tab(), l1 = await open(t1), t2 = await tab();
+    net.api = async () => { throw new TypeError("mất mạng"); };
+    const l2 = await open(t2);
+    net.api = api;
+    await t1.syncDrawings("FPT", [...l1, line("x")]);
+    await t2.syncDrawings("FPT", [...l2, line("y")]);
+    expect(saved()).toEqual(["a", "x", "y"]);
+  });
+  it("lần đọc chậm về sau khi đã lưu: đọc lại, không lấy danh sách cũ", async () => {
+    const t = await tab();
+    let go = () => {}; const gate = new Promise<void>((r) => { go = r; }); let reads = 0;
+    net.api = async (p, i) => { const r = await api(p, i); if (i?.method !== "PUT" && reads++ === 0) await gate; return r; };
+    const local = t.loadLocal("FPT"), slow = t.loadCloud("FPT");
+    await new Promise((r) => setTimeout(r, 5));
+    await t.syncDrawings("FPT", [line("x")]); go();
+    const doc = await slow;
+    expect([reads, doc!.primitives.map((p) => p.id)]).toEqual([2, ["x"]]);
+    expect(t.resolveOnLoad(local, doc, []).primitives).toEqual([]); // vừa xoá x trong lúc chờ
+  });
+  it("bộ nhớ trình duyệt đầy: lần sửa đã lên tài khoản không bị bản cũ trên máy đè lại", async () => {
+    seed([line("a", { name: "cũ" })]);
+    const t = await tab(), l = await open(t);
+    net.full = true;
+    expect(await t.syncDrawings("FPT", [{ ...l[0], name: "mới" }])).toMatchObject({ state: "cloud" });
+    net.full = false;
+    expect((await open(await tab()))[0].name).toBe("mới");
+    expect(rows.get("u1|FPT")!.primitives[0].name).toBe("mới");
+  });
   it("đổi tài khoản giữa lúc chờ mạng: hình của tài khoản cũ không ghi vào tài khoản mới", async () => {
     const t = await tab();
     await open(t);
@@ -182,3 +226,28 @@ describe("nhiều tab và thiết bị cùng ghi", () => {
     expect([...net.store.keys()].filter((k) => k.endsWith("@u2"))).toEqual([]);
   });
 });
+
+it("60 chuỗi thao tác ngẫu nhiên trên hai máy, có lúc mất mạng và tải lại trang: không mất hình nào, hình đã xoá không sống lại", async () => {
+  const wrong: string[] = [], down = async () => { throw new TypeError("mất mạng"); };
+  for (let seedNo = 1; seedNo <= 60; seedNo++) {
+    let x = seedNo * 7919;
+    const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647, pick = (k: number) => Math.floor(rnd() * k);
+    rows.clear(); clock = 0;
+    const T = [0, 1].map(() => ({ s: null as unknown as Store, list: [] as DrawnPrimitive[], m: new Map<string, string>() })), alive = new Set<string>(), dead = new Set<string>();
+    const reopen = (i: number, bad = 0) => onDevice(T[i].m, async () => { const s = await tab(); net.api = rnd() < bad ? down : api; T[i].list = await open(s); T[i].s = s; net.api = api; });
+    await reopen(0); await reopen(1);
+    for (let k = 0, id = 0; k < 14; k++) {
+      const t = T[pick(2)], r = rnd();
+      if (r < 0.2) { await reopen(T.indexOf(t), 0.25); continue; }
+      let next = t.list;
+      if (r < 0.6 || !next.length) { const p = line(`s${++id}`); alive.add(p.id); next = [...next, p]; } else { const gone = next[pick(next.length)].id; dead.add(gone); alive.delete(gone); next = next.filter((p) => p.id !== gone); }
+      net.api = rnd() < 0.25 ? down : api;
+      await onDevice(t.m, async () => { const o = await t.s.syncDrawings("FPT", next); t.list = o.merged ? o.primitives : next; });
+      net.api = api;
+    }
+    for (const i of [0, 1, 0, 1]) await reopen(i);
+    const now = saved();
+    wrong.push(...[...alive].filter((v) => !now.includes(v)).map((v) => `#${seedNo} mất ${v}`), ...[...dead].filter((v) => now.includes(v)).map((v) => `#${seedNo} sống lại ${v}`));
+  }
+  expect(wrong).toEqual([]);
+}, 60_000);
