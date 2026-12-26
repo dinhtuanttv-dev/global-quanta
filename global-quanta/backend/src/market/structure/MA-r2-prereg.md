@@ -100,4 +100,5 @@ của sự kiện +u có thể chứa lần chạm đường thật, làm Δ l�
 **Số phép thử:** 3 (xác nhận) + tối đa 20 đường (chọn đường) + 1 (phụ).
 
 ## Sửa đổi
-(chưa có)
+1. (2026-12-26, sau soát mã, TRƯỚC khi chạy; chưa tính lợi suất nào) 8–21 trượt cổng nên **không tính lợi suất, xác suất**; chỉ báo số
+   đếm và độ lệch. Giải quyết chỗ hai câu "chỉ mô tả" và "vùng trượt không tính lợi suất" đọc được khác nhau.
