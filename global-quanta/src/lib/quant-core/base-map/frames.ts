@@ -7,7 +7,7 @@ import { buildBaseMap, hasIpoHistory, sortEvents } from "./engine";
 import type { BaseMapDoc, BaseMapOptions, BmConfigPatch, BmTf } from "./types";
 import { mondayOf, weeklyBars } from "./weekly";
 
-export interface BaseMapsOptions extends Pick<BaseMapOptions, "priceBasis" | "dailyLimitPct" | "listingDate" | "lastClosed"> {
+export interface BaseMapsOptions extends Pick<BaseMapOptions, "priceBasis" | "dailyLimitPct" | "dailyLimitBefore" | "listingDate" | "lastClosed"> {
   /** Tuần cuối đã hết chưa; bỏ trống -> suy ra theo weeklyBars (tuần nghỉ lễ phải truyền true). */
   weekClosed?: boolean;
   config?: Partial<Record<BmTf, BmConfigPatch>>;
@@ -16,8 +16,8 @@ export interface BaseMapsOptions extends Pick<BaseMapOptions, "priceBasis" | "da
 }
 
 export function buildBaseMaps(daily: Bar[], opts: BaseMapsOptions = {}): { D: BaseMapDoc; W: BaseMapDoc } {
-  const { priceBasis, dailyLimitPct, listingDate } = opts, limited = dailyLimitPct != null && dailyLimitPct > 0;
-  const D = buildBaseMap(daily, { tf: "D", priceBasis, dailyLimitPct, listingDate, lastClosed: opts.lastClosed, config: opts.config?.D, stages: opts.stages?.D });
+  const { priceBasis, dailyLimitPct, dailyLimitBefore, listingDate } = opts, limited = dailyLimitPct != null && dailyLimitPct > 0;
+  const D = buildBaseMap(daily, { tf: "D", priceBasis, dailyLimitPct, dailyLimitBefore, listingDate, lastClosed: opts.lastClosed, config: opts.config?.D, stages: opts.stages?.D });
   const { bars } = cleanBars(daily), closedTo = D.lastClosed ? bars[bars.length - 1]?.date : (bars[bars.length - 2]?.date ?? "");
   // phiên cuối còn chạy thì tuần chứa nó không thể đã hết, dù người gọi nói gì
   const w = weeklyBars(bars, { lastDate: closedTo, weekClosed: D.lastClosed ? opts.weekClosed : false });

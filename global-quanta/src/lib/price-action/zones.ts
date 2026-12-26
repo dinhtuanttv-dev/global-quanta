@@ -4,7 +4,7 @@
 // vùng được mở rộng/đổi vai sau này rò vào quá khứ, và vùng về sau đổi vai bị loại khỏi setup cũ (chọn lọc theo kết quả).
 // Nay mọi truy vấn theo phiên dùng zoneBoundsAt / zoneStateAt / zoneRoleAt. Hết hạn tính từ lần chạm gần nhất (không phải ngày sinh);
 // một pivot thuộc lần chạm đã đếm không bị đếm lại.
-import { candleCloseLocation, isLimitLocked, roundPrice, tickAt } from "./math.ts";
+import { candleCloseLocation, isLimitLocked, roundPrice, tickAt, type LimitPct } from "./math.ts";
 import type { Bar, CandleFeature, PAZone, PASwing, ZoneState } from "./types.ts";
 
 function setState(zone: PAZone, index: number, date: string, state: ZoneState, role: PAZone["role"], reason: string): void {
@@ -30,8 +30,8 @@ export interface ZoneBuildOptions {
   minTouches: number;
   maxAgeBars: number;
   rejectionCloseLoc: number;
-  limitPct: number | null;
-  customTickSize?: (price: number) => number;
+  limitPct: LimitPct;
+  customTickSize?: (price: number, date?: string) => number;
 }
 
 export function atrOf(feature: CandleFeature): number {
@@ -60,7 +60,7 @@ export function buildPriceActionZones(
   for (let i = 0; i < bars.length; i++) {
     const bar = bars[i];
     const atr = atrOf(features[i]);
-    const tick = tickAt(bar.close, options.customTickSize);
+    const tick = tickAt(bar.close, options.customTickSize, bar.date);
     const breakBuffer = Math.max(2 * tick, 0.1 * atr);
     const locked = isLimitLocked(bars, i, options.limitPct);
 
@@ -115,7 +115,7 @@ export function buildPriceActionZones(
 
     for (const swing of pivotsByConfirmation.get(i) ?? []) {
       const role: PAZone["role"] = swing.kind === "low" ? "support" : "resistance";
-      const tol = Math.max(options.atrTolerance * atr, 2 * tickAt(swing.price, options.customTickSize));
+      const tol = Math.max(options.atrTolerance * atr, 2 * tickAt(swing.price, options.customTickSize, swing.originDate));
       const target = zones
         .filter((zone) => zone.role === role && zone.state !== "broken" && zone.state !== "expired" && Math.abs(swing.price - zone.mid) <= tol)
         .map((zone) => ({ zone, distance: Math.abs(swing.price - zone.mid) }))

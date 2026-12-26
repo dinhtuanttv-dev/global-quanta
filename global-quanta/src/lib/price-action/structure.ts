@@ -13,7 +13,7 @@ export function detectConfirmedSwings(
   features: readonly CandleFeature[],
   left: number,
   right: number,
-  customTickSize?: (price: number) => number,
+  customTickSize?: (price: number, date?: string) => number,
 ): PASwing[] {
   const candidates: PivotCandidate[] = [];
   for (let i = left; i + right < bars.length; i++) {
@@ -37,7 +37,7 @@ export function detectConfirmedSwings(
   let priorLow: PivotCandidate | null = null;
   for (const pivot of candidates) {
     const atr = features[pivot.confirmedIndex]?.atr ?? 0;
-    const tolerance = Math.max(2 * tickAt(pivot.price, customTickSize), 0.05 * atr);
+    const tolerance = Math.max(2 * tickAt(pivot.price, customTickSize, bars[pivot.index].date), 0.05 * atr);
     const prior = pivot.kind === "high" ? priorHigh : priorLow;
     let label: PASwing["label"] = "unclassified";
     if (prior) {

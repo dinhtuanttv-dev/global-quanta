@@ -39,6 +39,8 @@ export interface BaseMapOptions {
   priceBasis?: string | null;
   /** Biên độ ngày của sàn, % (HOSE 7, HNX 10). Có biên độ thì chỗ hở vượt biên độ + 2 điểm % làm nền đi qua bị nghi, kể cả khi Gateway báo giá đã điều chỉnh. KHÔNG truyền cho UPCoM: giá tham chiếu ở đó là bình quân phiên trước nên hở so với đóng cửa có thể vượt biên độ hợp lệ. */
   dailyLimitPct?: number | null;
+  /** Mã đổi sàn giữa chuỗi (HNX -> HOSE 28/12/2026): biên độ (%) của các phiên TRƯỚC ngày `until`. Chỉ có tác dụng khi có `dailyLimitPct`. */
+  dailyLimitBefore?: { until: string; pct: number } | null;
   /** Ngày niêm yết nếu biết; cần để vẽ nền IPO. null = không xét nền IPO (không đoán từ nến đầu của chuỗi). */
   listingDate?: string | null;
   /** Giai đoạn tính sẵn ở nơi khác (VD MTF v3), dài đúng bằng bars — dùng thay quy tắc MA của module này. */

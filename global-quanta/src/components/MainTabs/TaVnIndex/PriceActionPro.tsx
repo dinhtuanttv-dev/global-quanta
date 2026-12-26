@@ -3,10 +3,10 @@ import { PATTERN_VI, SETUP_VI } from "../../../lib/price-action/summary";
 import { type Bar, type PriceActionResult, type PASetup } from "../../../lib/price-action/types";
 import { PA_STUDY_FEE_BPS_PER_SIDE, type PaView, setupLevelsConsistent } from "../../../lib/price-action/view";
 import { type Venue, venueTickSize } from "../../../lib/price-action/market";
-import { clampBps, efficiency, limitFor, outcome, structureLab, study, valueArea, volumeLab } from "../../../lib/price-action/pro";
+import { clampBps, efficiency, outcome, structureLab, study, valueArea, volumeLab } from "../../../lib/price-action/pro";
 import "./priceActionPro.css";
 import { liveZonesAt, zoneOverlapsBar } from "../../../lib/price-action/zones";
-import { isLimitLocked } from "../../../lib/price-action/math";
+import { isLimitLocked, type LimitPct } from "../../../lib/price-action/math";
 
 const Studio = lazy(() => import("./PriceActionStudio"));
 const labels = ["Câu trả lời", "Cấu trúc", "Nến Nhật", "Setup", "Vùng giá", "Khối lượng", "Mô phỏng", "Kiểm định"];
@@ -21,6 +21,8 @@ interface Props {
   active: boolean;
   priceBasis: string | null;
   venue: Venue | null;
+  /** Biên độ theo khung + ngày (usePriceAction). */
+  limit: LimitPct;
   view: PaView;
   result: PriceActionResult;
   bars: readonly Bar[];
@@ -37,7 +39,7 @@ interface Props {
   onJump?: (date: string) => void;
   discarded: number;
 }
-function Research({ bars, setups, limit }: { bars: readonly Bar[]; setups: PASetup[]; limit: number | null }) {
+function Research({ bars, setups, limit }: { bars: readonly Bar[]; setups: PASetup[]; limit: LimitPct }) {
   const [h, setH] = useState(10),
     [slip, setSlip] = useState(5),
     [group, setGroup] = useState(""),
@@ -241,7 +243,7 @@ export default function PriceActionPro(p: Props) {
       );
     const s = side.recent?.setup ?? side.pending?.setup;
     if (s) return PATTERN_VI[s.patternId] + " · " + states[s.state] + " · " + s.stateDate;
-    if (isLimitLocked(bars, i, limitFor(p.timeframe, venue)))
+    if (isLimitLocked(bars, i, p.limit))
       return "Nến cuối khóa biên, không tạo setup mới";
     return (
       "Nến cuối · " +
@@ -537,7 +539,7 @@ export default function PriceActionPro(p: Props) {
         <>
           {p.validation}
           {p.history}
-          <Research bars={bars} setups={list} limit={limitFor(p.timeframe, venue)} />
+          <Research bars={bars} setups={list} limit={p.limit} />
         </>,
       )}
     </div>
