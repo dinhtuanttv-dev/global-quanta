@@ -19,3 +19,6 @@
   .sea-chip > .ws-btn { height: 28px; min-height: 28px; position: relative; }
   .sea-chip > .ws-btn::after { content: ""; position: absolute; inset: -8px 0; } /* thấp để không che nến, vùng chạm vẫn 44px */
 }
+/* Tiêu đề khung Mùa vụ ngắn nên con số không cần nhường chỗ (điện thoại 390px: đủ cả hai số). */
+.ws-pane-title[data-testid="pane-title-season"] > b { flex-shrink: 0; }
+.ws-pane-title[data-testid="pane-title-season"] > .ws-pane-note { min-width: 16px; }
