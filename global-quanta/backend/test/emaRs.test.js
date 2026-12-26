@@ -40,7 +40,8 @@ test("chọn đúng điều kiện được cài sẵn, không nhận nhiễu; �
   assert.ok(chosen.includes("hang60") && chosen.includes("diHoi"), chosen.join());
   assert.equal(new Set(chosen.map((n) => CONDS[n])).size, chosen.length);
   const K = threshold(events, chosen);
-  assert.ok(events.filter((e) => score(e, chosen) >= K).length <= 0.3 * events.length || K === chosen.length);
+  assert.ok(K == null || events.filter((e) => score(e, chosen) >= K).length <= 0.3 * events.length);
+  assert.equal(threshold(events.map((e) => ({ ...e, cond: { ...e.cond, rs20: true } })), ["rs20"]), null);
 });
 
 test("chạy trọn trên giá giả lập, gộp trùng 20 phiên", () => {
@@ -53,5 +54,5 @@ test("chạy trọn trên giá giả lập, gộp trùng 20 phiên", () => {
   assert.equal(out.board.length, 15);
   assert.ok(out.counts.cham > 0 && out.counts.chon > 0);
   assert.ok(typeof out.result.verdict === "string");
-  general(events, ["rs20"], 1, ctx, days);
+  assert.ok(general(events, ["rs20"], 1, ctx, days, split).cham.n > 0);
 });

@@ -54,10 +54,10 @@ export function conditions(ctx, s, i) {
   for (let j = i - 59; j <= i; j++) if (s.h[j] > s.h[P] || j === i - 59) P = j;
   for (let j = Math.max(0, i - 119); j <= i; j++) qMax = Math.max(qMax, Q(j));
   for (let j = Math.max(0, i - 249); j <= i; j++) hMax = Math.max(hMax, s.h[j]);
-  const V = (j) => s.value[j] / s.c[j];
-  const D = (j) => m.pdi[j] - m.mdi[j];
+  const V = (j) => (s.value[j] > 0 ? s.value[j] / s.c[j] : NaN);
+  const D = (j) => (m.pdi[j] == null ? NaN : m.pdi[j] - m.mdi[j]);
   let rank = today.rank.get(s);
-  if (rank === undefined) { const r = s.c[i] / s.c[i - 60] - 1; rank = today.sorted.filter((v) => v < r).length / Math.max(1, today.sorted.length - 1); }
+  if (rank === undefined) { const r = s.c[i] / s.c[i - 60] - 1; rank = today.sorted.length ? today.sorted.filter((v) => v < r).length / today.sorted.length : 0; }
   const range = s.h[i] - s.l[i];
   return {
     khangGiam: rel(i, P) > 0,
@@ -68,7 +68,7 @@ export function conditions(ctx, s, i) {
     adxManh: m.adx[i] >= 25 && m.pdi[i] > m.mdi[i],
     adxNguoi: m.adx[P] >= 25 && m.adx[i] < m.adx[P] && m.pdi[i] > m.mdi[i],
     diHoi: D(i) > 0 && D(i) - D(i - 5) >= 5,
-    adxLen: m.adx[i] > m.adx[i - 5],
+    adxLen: m.adx[i - 5] != null && m.adx[i] > m.adx[i - 5],
     coBien: avg((j) => m.tr[j], i - 4, i) <= 0.75 * avg((j) => m.tr[j], i - 24, i - 5),
     canCung: avg(V, i - 5, i - 1) <= 0.8 * avg(V, i - 25, i - 6),
     xacNhan: V(i) >= 1.3 * avg(V, i - 20, i - 1) && s.c[i] > s.o[i] && range > 0 && (s.c[i] - s.l[i]) / range >= 0.6,
@@ -106,11 +106,11 @@ const delta = (set, name, f) => { const [a, b] = split2(set, name); return a.len
 
 /** Chọn điều kiện trên phần chọn. */
 export function select(set) {
-  const years = [...new Set(set.map((e) => e.year))];
+  const years = ["2014", "2015", "2016", "2017"];
   const rows = Object.keys(CONDS).map((name) => {
     const [a] = split2(set, name), dd = delta(set, name, (e) => e.d20), yrs = years.filter((y) => delta(set.filter((e) => e.year === y), name, (e) => e.d20) > 0).length;
     const share = set.length ? a.length / set.length : 0;
-    return { name, group: CONDS[name], share, delta: dd, years: yrs, of: years.length, ok: dd != null && dd >= RS.minDelta - 1e-9 && yrs >= Math.ceil(0.75 * years.length) && share >= 0.15 && share <= 0.85 };
+    return { name, group: CONDS[name], share, delta: dd, years: yrs, of: years.length, ok: dd != null && dd >= RS.minDelta - 1e-9 && yrs >= 3 && share >= 0.15 && share <= 0.85 };
   });
   const used = new Set(), chosen = [];
   for (const r of rows.filter((x) => x.ok).sort((a, b) => b.delta - a.delta)) {
@@ -122,7 +122,7 @@ export function select(set) {
 export const score = (e, chosen) => chosen.reduce((a, name) => a + +e.cond[name], 0);
 export function threshold(set, chosen) {
   for (let k = 1; k <= chosen.length; k++) if (set.filter((e) => score(e, chosen) >= k).length <= RS.topShare * set.length) return k;
-  return chosen.length;
+  return null;
 }
 
 export function analyse(events, { days, first, split, boot = {} }) {
@@ -131,36 +131,36 @@ export function analyse(events, { days, first, split, boot = {} }) {
   const bAll = makeBoot(days - first, boot, first), bCheck = makeBoot(days - split, boot, split);
   const asRows = (x) => x.map((e) => ({ day: e.day, v: e.d20 }));
   const byScore = (set) => Array.from({ length: chosen.length + 1 }, (_, k) => ({ score: k, ...stats(set.filter((e) => score(e, chosen) === k)) }));
-  let result = { verdict: "KHÔNG CÓ ĐIỀU KIỆN NÀO ĐỦ TIÊU CHUẨN CHỌN" };
-  if (chosen.length) {
+  let result = { verdict: chosen.length ? "KHÔNG CÓ NGƯỠNG ĐIỂM NÀO ĐỦ TIÊU CHUẨN" : "KHÔNG CÓ ĐIỀU KIỆN NÀO ĐỦ TIÊU CHUẨN CHỌN" };
+  if (K != null) {
     const top = check.filter((e) => score(e, chosen) >= K), rest = check.filter((e) => score(e, chosen) < K);
     const a = stats(top), b = stats(rest), ci = bCheck(asRows(top));
-    const years = [...new Set(check.map((e) => e.year))], good = years.filter((y) => rate(top.filter((e) => e.year === y), (e) => e.d20) > 0).length;
+    const years = ["2018", "2019", "2020"], good = years.filter((y) => rate(top.filter((e) => e.year === y), (e) => e.d20) > 0).length;
     const gates = {
-      n: a.n >= 200, d: a.d >= 0.01 - 1e-9 && ci.lo > 0, hon: a.d - b.d >= 0.01 - 1e-9, lai: a.win - b.win >= 0.04 - 1e-9,
-      nam: good >= Math.ceil((2 / 3) * years.length), rong: a.ret > 0,
+      n: a.n >= 200, d: a.d >= 0.01 - 1e-9 && ci.lo > 0, hon: b.n > 0 && a.d - b.d >= 0.01 - 1e-9, lai: b.n > 0 && a.win - b.win >= 0.04 - 1e-9,
+      nam: good >= 2, rong: a.ret > 0,
     };
-    result = { verdict: Object.values(gates).every(Boolean) ? "ĐẠT (ứng viên, ghi sổ tiến cứu)" : "KHÔNG ĐẠT", gates, top: a, rest: b, ci, years: `${good}/${years.length}` };
+    result = { verdict: Object.values(gates).every(Boolean) ? "ĐẠT (ứng viên, ghi sổ tiến cứu)" : "KHÔNG ĐẠT", gates, top: a, rest: b, ci, years: `${good}/3` };
   }
-  const allYears = [...new Set(events.map((e) => e.year))];
+  const allYears = ["2014", "2015", "2016", "2017", "2018", "2019", "2020"], used = [...pick, ...check];
   const board = Object.keys(CONDS).map((name) => {
     const sel = rows.find((r) => r.name === name);
     const m = (set) => ({ d: delta(set, name, (e) => e.d20), win: delta(set, name, (e) => +e.win), ret: delta(set, name, (e) => e.r20), on: stats(split2(set, name)[0]), off: stats(split2(set, name)[1]) });
-    const p = m(pick), c = m(check), yrs = allYears.filter((y) => delta(events.filter((e) => e.year === y), name, (e) => e.d20) > 0).length;
+    const p = m(pick), c = m(check), yrs = allYears.filter((y) => delta(used.filter((e) => e.year === y), name, (e) => e.d20) > 0).length;
     const marks = [p.d > 0, c.d > 0, p.win > 0, c.win > 0, p.ret > 0 && c.ret > 0, yrs >= 5];
-    return { name, group: CONDS[name], share: sel.share, chon: p, cham: c, ciCham: c.d == null ? null : bCheck(asRows(split2(check, name)[0]), asRows(split2(check, name)[1])), years: `${yrs}/${allYears.length}`, points: marks.filter(Boolean).length, marks };
+    return { name, group: CONDS[name], share: sel.share, chon: p, cham: c, ciCham: c.d == null ? null : bCheck(asRows(split2(check, name)[0]), asRows(split2(check, name)[1])), years: `${yrs}/7`, points: marks.filter(Boolean).length, marks };
   }).sort((a, b) => b.points - a.points || (b.cham.d ?? -9) - (a.cham.d ?? -9));
   const traits = Object.fromEntries([["chon", pick], ["cham", check]].map(([key, set]) => [key, Object.fromEntries(Object.keys(CONDS).map((name) => {
     const share = (f) => rate(set.filter(f), (e) => +e.cond[name]);
-    return [name, { lai: share((e) => e.win), lo: share((e) => !e.win), dich: share((e) => e.bar === 1), dungLo: share((e) => e.bar === -1) }];
+    return [name, { lai: share((e) => e.win), lo: share((e) => e.r20 < 0), dich: share((e) => e.bar === 1), dungLo: share((e) => e.bar === -1) }];
   }))]));
   return { counts: { events: events.length, chon: pick.length, cham: check.length }, base: { chon: stats(pick), cham: stats(check), all: bAll(asRows(events)) }, selection: rows, chosen, K, result, byScore: { chon: byScore(pick), cham: byScore(check) }, board, traits };
 }
 
 /** Nhóm điểm cao so với mọi mã cùng ngày cũng thoả điều kiện: vùng EMA có thêm gì ngoài yếu tố chung. */
-export function general(events, chosen, K, ctx, days) {
-  if (!chosen.length) return null;
-  const names = chosen.filter((n) => n !== "chamDau"), need = Math.max(1, K - (chosen.length - names.length)), cache = new Map();
+export function general(events, chosen, K, ctx, days, split) {
+  if (K == null) return null;
+  const names = chosen.filter((n) => n !== "chamDau"), need = Math.max(0, K - (chosen.length - names.length)), cache = new Map();
   const peers = (d) => {
     if (cache.has(d)) return cache.get(d);
     const out = [];
@@ -168,18 +168,20 @@ export function general(events, chosen, K, ctx, days) {
       const cond = conditions(ctx, x.s, x.i);
       if (names.reduce((a, n) => a + +cond[n], 0) < need) continue;
       const t = trade(x.s, x.i, days);
-      if (!t.miss) out.push({ code: x.s.code, r: t.r20 });
+      if (!t.miss) out.push({ code: x.s.code, r: t.r20, end: t.end20 });
     }
     cache.set(d, out);
     return out;
   };
-  const part = (set) => {
+  const part = (set, before = Infinity) => {
     const rows = [];
+    let none = 0;
     for (const e of set.filter((x) => score(x, chosen) >= K)) {
-      const others = peers(e.day).filter((p) => p.code !== e.code);
-      if (others.length >= 3) rows.push(e.r20 - mean(others.map((p) => p.r)));
+      const others = peers(e.day).filter((p) => p.code !== e.code && p.end < before);
+      if (!others.length) none++;
+      else rows.push(e.r20 - mean(others.map((p) => p.r)));
     }
-    return { n: rows.length, d: rows.length ? mean(rows) : null };
+    return { n: rows.length, none, d: rows.length ? mean(rows) : null };
   };
-  return { need, chon: part(events.filter((e) => e.date < EZ.split)), cham: part(events.filter((e) => e.date >= EZ.split)) };
+  return { need, chon: part(events.filter((e) => e.date < EZ.split && e.known < split), split), cham: part(events.filter((e) => e.date >= EZ.split)) };
 }

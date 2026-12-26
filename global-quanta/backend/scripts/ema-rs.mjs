@@ -34,6 +34,6 @@ const raw = collect(stocks, dates, { vniUp: (d) => index[d] > sma50[d] });
 const ctx = context(stocks, index), events = enrich(stocks, raw.events, ctx);
 const opts = { days: dates.length, first: dates.findIndex((d) => d >= EZ.from), split: dates.findIndex((d) => d >= EZ.split) };
 const main = analyse(events, opts);
-const report = { study: "EMA-RS", runAt: new Date().toISOString(), params: RS, ...main, general: general(events, main.chosen, main.K, ctx, dates.length) };
+const report = { study: "EMA-RS", runAt: new Date().toISOString(), params: RS, ...main, general: general(events, main.chosen, main.K, ctx, dates.length, opts.split) };
 fs.writeFileSync(out, JSON.stringify(report, null, 1), { flag: "wx" });
 console.log(JSON.stringify(report.counts), "chọn:", report.chosen.join("+") || "không", "K", report.K, report.result.verdict);
