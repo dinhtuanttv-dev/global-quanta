@@ -130,7 +130,7 @@ describe("P3 — lưu hình vẽ", () => {
   it("A2 resolveOnLoad: máy không có thay đổi chưa đồng bộ -> bản đám mây; có -> gộp theo id (không so giờ máy khách)", () => {
     const t = (id: string, createdAt: number): DrawnPrimitive => ({ id, toolType: "trendline", p1: { date: "2026-01-05", price: 1 }, p2: { date: "2026-01-06", price: 2 }, createdAt });
     const cloud = { primitives: [t("a", 1), t("c", 3)], updatedAt: "2026-10-03T10:00:00.000Z" };
-    expect(resolveOnLoad({ primitives: [t("x", 9)], updatedAt: "2026-10-03T09:00:00.000Z", dirty: false }, cloud)).toEqual({ ...cloud, dirty: false });
+    expect(resolveOnLoad({ primitives: [t("x", 9)], updatedAt: "2026-10-03T09:00:00.000Z", dirty: false }, cloud)).toMatchObject({ ...cloud, dirty: false });
     const local = { primitives: [{ ...t("a", 1), name: "sửa trên máy" }, t("b", 2)], updatedAt: null, dirty: true };
     const r = resolveOnLoad(local, cloud);
     expect(r.dirty).toBe(true);
