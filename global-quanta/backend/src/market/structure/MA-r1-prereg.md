@@ -1,4 +1,4 @@
-# MA-r1: giá cổ phiếu Việt Nam có phản ứng riêng với đường trung bình không — TIÊU CHÍ ĐẶT TRƯỚC (BẢN NHÁP, chờ duyệt)
+# MA-r1: giá cổ phiếu Việt Nam có phản ứng riêng với đường trung bình không — TIÊU CHÍ ĐẶT TRƯỚC (người dùng duyệt 2026-12-26)
 
 Soạn 2026-12-26. **Chưa chạy backtest nào, kể cả trên bộ phát triển.** Mới chỉ đếm số lần chạm. Sau khi người dùng duyệt, tiêu chí
 không được sửa; mọi sửa đổi ghi ở mục "Sửa đổi" kèm lý do, ngày và kết quả trước/sau. Bảng ý tưởng: `docs/ma-r1/README.md`.
@@ -112,4 +112,26 @@ Số đếm chưa trừ sự kiện không ghép được đối chứng. Cột 
 Thời gian máy (ước tính từ lượt đếm 5 giây): dưới 30 phút cho toàn bộ DEV.
 
 ## Sửa đổi
-(chưa có)
+1. (2026-12-26, sau khi duyệt, TRƯỚC khi viết mã kiểm định; chưa tính lợi suất hay xác suất nào) Làm rõ các chi tiết để ngỏ:
+   - **Biến ghép cặp:** ATR = ATR14 tại t−1. r1 = (C[t]−C[t−1])/ATR; độ sâu = (C[t−1]−L[t])/ATR; vị trí đóng = (C−L)/(H−L) (H=L thì
+     0,5); r5, r60 = (C[t]−C[t−5 | t−60])/ATR; ATR% = ATR/C[t−1]; log GTGD20 tính đến t−1. Chuẩn hoá z trên mọi mã đủ điều kiện trong
+     ngày t; khoảng cách Euclid; lấy 5 mã gần nhất, không lấy chính mã đó; một mã có thể làm đối chứng cho nhiều sự kiện.
+   - "Không tới gần đường": với mọi đường của vùng, `low[t] > MA[t−1] + ATR` hoặc `high[t] < MA[t−1] − ATR`.
+   - `ATR% tại t` dùng để chia Δ = ATR14[t] / C[t] của mã sự kiện.
+   - **Khớp:** ghép ở đóng cửa t, sau đó loại đối chứng không mua được ở t+1 (còn ≥ 3). Giá mở cửa danh nghĩa = adO × close / adC.
+     Trần/sàn tính từ `basicPrice` và sàn theo phiên của `pa-ohlcv/raw` (biên HOSE 7%, HNX 10%, UPCoM 10% trước 01/07/2015, 15% sau;
+     bước giá HOSE đổi 12/09/2016). Bán bị sàn khoá: đóng cửa ≤ giá sàn thì sang phiên sau, tối đa 10 phiên.
+   - **Ranh giới DEV:** chỉ nhận sự kiện có phiên bán ≤ 2020-12-31; dữ liệu sau ngày này không được nạp vào phép tính. Mã ngừng giao
+     dịch trước đó thì bán ở giá đóng cửa cuối cùng.
+   - **Tập so sánh (tiêu chí 3):** TB mọi mã đủ điều kiện ngày t, mua và bán theo đúng quy tắc trên.
+   - **Kiểm ghép cặp:** tỷ lệ bị loại = sự kiện có < 3 đối chứng / tổng sự kiện. Chênh chuẩn hoá mỗi biến = |TB (sự kiện − TB đối chứng
+     của nó)| / độ lệch chuẩn của biến trên các sự kiện.
+   - **Bootstrap:** theo tuần của ngày t; p một phía = tỷ lệ mẫu lặp có trung bình ≤ 0; Holm trên p của 4 vùng.
+   - **Số phụ:** lần chạm = số sự kiện cùng vùng của mã trong 60 phiên trước + 1 (1, 2, 3+); "thủng rồi lấy lại" = trong t+1…t+10 có
+     đóng cửa < đường chạm − ATR rồi đóng cửa lại trên đường; MFE/MAE theo ATR từ giá mua, t+1…t+10; xác suất ±1 ATR tính từ phiên bán
+     được đầu tiên (mua t+1 thì từ t+4 với T+2,5 của giai đoạn DEV) đến t+10; biến động = tam phân ATR% trong ngày; VN30-proxy = hạng
+     GTGD20 trong ngày (≤30, 31–100, còn lại); thị trường = VNINDEX so SMA200 và độ dốc 20 phiên của SMA200.
+   - **Đường dịch (độ nhạy):** đường + δ·ATR, |δ| ~ đều [1;3], dấu ngẫu nhiên, cố định theo (mã, quý), seed 7.
+2. (2026-12-26, kiểm dữ liệu trước khi chạy) Giá điều chỉnh của `px` theo hệ số nhân (tỷ lệ mở/đóng khớp giá danh nghĩa ở ≥ 99,8%
+   dòng mỗi năm). Công thức trần/sàn khớp cột của HOSE 2017–2020 ở ≥ 99,8% dòng. Mốc 12/09/2016 và 29/08/2022 lấy theo mã sẵn có của dự
+   án, chưa đối chiếu được văn bản của sở.
