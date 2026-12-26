@@ -41,6 +41,8 @@ import { drawdownTime, type DrawdownTime } from "./drawdownTime";
 import { answers, type TimeAnswer } from "./answers";
 import { detailed } from "./qualityV2";
 
+import { buildSeasonLedger, seasonAnswer, type SeasonLedger } from "./seasonLedger";
+
 export * from "./types";
 export * from "./timeContext";
 export * from "./structureTime";
@@ -61,6 +63,7 @@ export * from "./calendarV2";
 export * from "./benchmark";
 export * from "./drawdownTime";
 export * from "./answers";
+export * from "./seasonLedger";
 
 export interface TimeCenterV2 {
   readonly version: "tc-v2.0.0";
@@ -72,6 +75,8 @@ export interface TimeCenterV2 {
   readonly benchmark: BenchmarkResult | null;
   readonly drawdown: DrawdownTime;
   readonly answers: readonly TimeAnswer[];
+  /** T-257: chỉ có khi input.seasonCheck. */
+  readonly seasonLedger?: SeasonLedger;
 }
 
 export interface TimeCenterModel {
@@ -204,6 +209,7 @@ function buildV2(
 
   const season = seasonTimeV2(reference, worker);
   const { calendar, agenda } = calendarV2(context, input);
+  const ledger = input.seasonCheck === true ? buildSeasonLedger(reference) : null;
   const session = sessionTime(context);
 
   const convergence = convergeTime(context, [
@@ -260,7 +266,10 @@ function buildV2(
       agenda,
       benchmark: comparison,
       drawdown,
-      answers: quickAnswers,
+      answers: ledger
+        ? [...quickAnswers, seasonAnswer(ledger, reference.quality)]
+        : quickAnswers,
+      ...(ledger ? { seasonLedger: ledger } : {}),
     },
   };
 }
@@ -370,7 +379,13 @@ export function refreshTimeCenter(
     v2: {
       ...base.v2,
       agenda: extra.agenda,
-      answers: quickAnswers,
+      // Sổ kiểm chỉ đổi khi có nến đóng mới, nên giữ câu trả lời của worker.
+      answers: base.v2.seasonLedger
+        ? [
+            ...quickAnswers,
+            ...base.v2.answers.filter(answer => answer.id === "season"),
+          ]
+        : quickAnswers,
     },
   };
 }

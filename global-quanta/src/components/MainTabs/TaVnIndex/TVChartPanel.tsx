@@ -282,7 +282,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, mtf3PanelV2, mtfBaseMap, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -2379,7 +2379,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           provenance={dataContext?.provenance ?? null} warnings={dataContext?.warnings} history={wyProHist.data} exchange={paLayer.venue ?? null}
           isIndex={TA_INDICES.some((x) => x.symbol === ticker)} now={nowTick}
           replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true}
-          v2={timeEnabled && timeCenterV2 === true} benchmarkBars={benchmarkBars} benchmarkProvenance={benchmarkProvenance}
+          v2={timeEnabled && timeCenterV2 === true} seasonCheck={timeSeasonCheck === true} benchmarkBars={benchmarkBars} benchmarkProvenance={benchmarkProvenance}
           onJump={timeCenterV2 === true ? jumpToTimeEvent : undefined} canJump={timeCenterV2 === true ? canJumpToTimeEvent : undefined} />
       </Suspense>
     ) : null,

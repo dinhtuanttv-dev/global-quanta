@@ -87,6 +87,8 @@ declare module "./types" {
 
   interface TimeCenterInput {
     readonly v2?: boolean;
+    /** T-257: tính thêm sổ kiểm mùa cho khối E. */
+    readonly seasonCheck?: boolean;
     readonly longDaily?: readonly InputBar[];
     readonly longProvenance?: LongProvenance;
     readonly benchmarkDaily?: readonly InputBar[];
