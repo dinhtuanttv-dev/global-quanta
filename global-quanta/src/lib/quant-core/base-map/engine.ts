@@ -165,14 +165,16 @@ export function buildBaseMap(input: Bar[], opts: BaseMapOptions, upstream: BmUps
   if (opts.priceBasis == null) warn("BASIS_UNKNOWN", "Không rõ giá đã điều chỉnh cổ tức và chia tách hay chưa.");
   // Biết biên độ sàn: hở quá biên độ gần như luôn là quyền chưa điều chỉnh (ngoại lệ: lúc đó mã ở sàn khác). Không biết: giá báo đã điều chỉnh mà vẫn hở lớn thường do tin -> chỉ cảnh báo.
   const limited = opts.tf === "D" && opts.dailyLimitPct != null && opts.dailyLimitPct > 0, gapPct = limited ? opts.dailyLimitPct! + 2 : c.gapSuspectPct;
+  // Mã đổi sàn giữa chuỗi: phiên cũ xét theo biên độ sàn cũ.
+  const moved = limited ? opts.dailyLimitBefore ?? null : null, limitAt = (i: number) => (moved && dates[i].slice(0, 10) < moved.until ? moved.pct + 2 : gapPct);
   const basis = opts.priceBasis ?? "", full = basis === "INDEX_POINTS" || basis === "ADJUSTED_CUMULATIVE", trusted = !limited && !upstream.limited && full;
   // SSI_LATEST_EVENT_ADJUSTED chỉ điều chỉnh đợt quyền gần nhất: tên có "ADJUSTED" nhưng nến cũ vẫn lệch.
   if (opts.priceBasis != null && !full) warn("BASIS_UNKNOWN", "Giá chưa điều chỉnh đủ mọi đợt cổ tức và chia tách: các mức và đường trung bình đi qua ngày chốt quyền cũ có thể sai.");
   const gaps: number[] = [], bad = new Set(cl.badDates);
   /** Thiếu phiên giữa hai nến (nến hỏng đã bỏ, nghỉ > 5 ngày lịch): hở nhiều phiên cộng lại, không so với biên độ MỘT phiên. */
   const skipped = (i: number) => Date.parse(dates[i].slice(0, 10)) - Date.parse(dates[i - 1].slice(0, 10)) > 5 * 864e5 || [...bad].some((d) => d > dates[i - 1] && d < dates[i]);
-  for (let i = 1; i < n; i++) if (Math.abs(bars[i].open / C[i - 1] - 1) * 100 > (limited && skipped(i) ? c.gapSuspectPct : gapPct)) gaps.push(i);
-  if (gaps.length) { const ds = gaps.map((i) => dates[i]); warn("PRICE_GAP", `Giá mở cửa lệch hơn ${gapPct}% so với đóng cửa trước (${listDates(ds)}): ${trusted ? "giá đã điều chỉnh nên nhiều khả năng do tin rất lớn." : limited ? `vượt biên độ ngày ${opts.dailyLimitPct}% của sàn hiện tại: nhiều khả năng giá chưa điều chỉnh hết, trừ khi lúc đó mã ở sàn khác. Nếu chưa điều chỉnh thì các mức tính qua ngày này đều sai.` : "có thể giá chưa điều chỉnh, hoặc do tin rất lớn. Nếu chưa điều chỉnh thì đường trung bình, giai đoạn và nền đi qua ngày này đều sai."}`, ds); }
+  for (let i = 1; i < n; i++) if (Math.abs(bars[i].open / C[i - 1] - 1) * 100 > (limited && skipped(i) ? c.gapSuspectPct : limitAt(i))) gaps.push(i);
+  if (gaps.length) { const ds = gaps.map((i) => dates[i]); warn("PRICE_GAP", `Giá mở cửa lệch hơn ${moved ? `biên độ ngày + 2 điểm %` : `${gapPct}%`} so với đóng cửa trước (${listDates(ds)}): ${trusted ? "giá đã điều chỉnh nên nhiều khả năng do tin rất lớn." : limited ? `vượt biên độ ngày ${moved ? `của sàn lúc đó (${moved.pct}% trước ngày chuyển sàn ${dmy(moved.until)}, ${opts.dailyLimitPct}% từ ngày đó): nhiều khả năng giá chưa điều chỉnh hết.` : `${opts.dailyLimitPct}% của sàn hiện tại: nhiều khả năng giá chưa điều chỉnh hết, trừ khi lúc đó mã ở sàn khác.`} Nếu chưa điều chỉnh thì các mức tính qua ngày này đều sai.` : "có thể giá chưa điều chỉnh, hoặc do tin rất lớn. Nếu chưa điều chỉnh thì đường trung bình, giai đoạn và nền đi qua ngày này đều sai."}`, ds); }
   if (n) {
     if (n < c.stageMa + c.slopeLen) warn("SHORT_HISTORY", `Có ${n} ${unit}, cần ít nhất ${c.stageMa + c.slopeLen} để tính MA${c.stageMa} và độ dốc của nó.`);
     if (n < c.hl52Bars) warn("NO_52W", `Chưa đủ 52 tuần (${n}/${c.hl52Bars} ${unit}): đỉnh và đáy chỉ tính trên phần đã có.`);

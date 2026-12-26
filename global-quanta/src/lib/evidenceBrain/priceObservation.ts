@@ -1,5 +1,6 @@
 import { PATTERN_VI, PRICE_ACTION_ENGINE_VERSION, summarizeBuy, type Bar } from "../price-action/index";
 import { analyzeMarketPriceAction, INDEX_TICKERS, isDailyBarClosed, normalizeVenue } from "../price-action/market";
+import type { VenueMove } from "../price-action/venueMove";
 import type { PriceActionEvidence, TimelinePriceEvidence } from "./snapshot";
 
 export type PriceBars = (Omit<Bar, "close"> & { close?: number | null; partial?: boolean })[];
@@ -17,10 +18,11 @@ export function closedResearchChart(bars: PriceBars, priceBasis: string | null, 
 
 export function observeResearchPrice({
   ticker, rawBars, priceBasis, instrument, observedAt, loading = false, priceError = null, instrumentError = null,
-  warnings = [], repairDates = [],
+  warnings = [], repairDates = [], moved = null,
 }: {
   ticker: string; rawBars: PriceBars; priceBasis: string | null; instrument: ResearchInstrument | null; observedAt: string;
   loading?: boolean; priceError?: string | null; instrumentError?: string | null; warnings?: string[]; repairDates?: string[];
+  /** Mã vừa chuyển sàn (T-251): nến cũ theo sàn cũ. */ moved?: VenueMove | null;
 }) {
   const isIndex = INDICES.has(ticker);
   const venue = venueOf(instrument?.exchange);
@@ -28,7 +30,7 @@ export function observeResearchPrice({
     && typeof bar.close === "number" && bar.low > 0 && bar.volume >= 0 && bar.low <= Math.min(bar.open, bar.close) && bar.high >= Math.max(bar.open, bar.close));
   const lastBar = bars[bars.length - 1];
   const closed = Boolean(lastBar && !lastBar.partial && isClosedBar(lastBar.date, observedAt));
-  const result = lastBar && !isIndex ? analyzeMarketPriceAction({ bars, ticker, priceBasis, venue, closed }) : null;
+  const result = lastBar && !isIndex ? analyzeMarketPriceAction({ bars, ticker, priceBasis, venue, moved, closed }) : null;
   const latestDate = result?.trend.asOfDate ?? lastBar?.date ?? null;
   const buy = summarizeBuy(result);
   const triggered = buy.triggeredToday, pending = buy.pending, setup = buy.setup;
