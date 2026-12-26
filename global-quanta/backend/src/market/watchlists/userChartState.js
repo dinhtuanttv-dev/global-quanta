@@ -12,7 +12,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 const TOOLS = new Set(["rectangle", "trendline", "fibonacci", "elliott", "fibTimeZone", "avwap", "shape"]);
 // TA-T6a (28/11): kiểu hình chung — giống hệt SHAPE_SPEC phía giao diện (src/lib/ta-command-center/drawing/shapes.ts; có test đối chiếu).
 // TA-T6b (28/11): + mẫu hình giá, sóng Elliott, chu kỳ, cọ vẽ, mũi tên, hình học.
-export const SHAPE_KINDS = new Set(["hline", "hray", "ray", "extended", "channel", "priceRange", "dateRange", "measure", "long", "short", "text", "arrow",
+export const SHAPE_KINDS = new Set(["hline", "hray", "vline", "ray", "extended", "channel", "priceRange", "dateRange", "measure", "long", "short", "text", "arrow",
   "xabcd", "cypher", "headShoulders", "abcd", "trianglePattern", "threeDrives", "impulse", "correction", "triangleE", "wxy", "wxyxz",
   "cyclicLines", "timeCycles", "sineLine", "brush", "highlighter", "arrowMarker", "arrowUp", "arrowDown",
   "rotatedRect", "path", "circle", "ellipse", "polyline", "triangleShape", "arc", "curve", "doubleCurve"]);

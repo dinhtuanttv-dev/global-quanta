@@ -1,0 +1,209 @@
+// T-249 — DỰNG LỚP VẼ kiểu mới: mọi hình của người dùng thành phần tử scene nét trắng sáng ở tâm, vẽ ở một lớp riêng nằm trên các lớp phân tích
+// (không bị ẩn khi đổi preset, chữ không phải tranh 12 nhãn của lớp phân tích). Màu trắng là màu gốc; `style.color` đổi từng hình.
+import { FIB_TIME_SEQUENCE, buildFibLevels, type DomainPoint, type DrawnPrimitive } from "../DrawingManager";
+import { barPosition, dateAtPosition } from "../chart/futureDates";
+import { viPrice } from "../chart/viFormat";
+import { rgba, type SceneItem } from "../chart/scene";
+import { SHAPE_SPEC, completeShapePoints, isProgressive, shapeScene, type ShapeKind } from "../drawing/shapes";
+import type { DrawEngine, V2Tool } from "./engine";
+import { channelOffset, handlesOf } from "./handles";
+import { lineCheck, lineCheckText } from "./insight";
+import { WHITE, parseColor } from "./lit";
+import type { SnapBar } from "./snap";
+
+export interface DrawSceneInput {
+  primitives: readonly DrawnPrimitive[]; bars: readonly SnapBar[]; digits: 0 | 2; selectedId: string | null; fibExtension?: boolean;
+  /** Nháp của các công cụ còn vẽ bằng đường cũ (mẫu hình, mũi tên, cọ vẽ, đếm sóng). */
+  shapeDraft?: { kind: ShapeKind; points: DomainPoint[]; hover: DomainPoint | null } | null; elliottDraft?: readonly DomainPoint[];
+  engine?: Pick<DrawEngine, "tool" | "points" | "hover" | "hoverSnapped" | "aim" | "overId" | "overHandle" | "dragging">;
+}
+const UP = "#6fe3c6", DOWN = "#ff97a0", UP_FILL = "#22ab94", DOWN_FILL = "#f23645";
+const DASH: Record<number, number[] | undefined> = { 1: [9, 7], 2: [2, 5] };
+const sp = (p: DomainPoint) => ({ t: p.date, price: p.price });
+const pct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+const signed = (v: number, d: 0 | 2) => `${v >= 0 ? "+" : "−"}${viPrice(Math.abs(v), d)}`;
+const hex = (c: unknown): string => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : WHITE);
+
+export interface Look { color: string; width: number; dash?: number[]; fill: number }
+/** Kiểu dáng đã lưu của hình; thiếu trường nào thì lấy mặc định nét trắng. */
+export function lookOf(p: Pick<DrawnPrimitive, "style">, width = 2, fill = 0.11): Look {
+  const s = p.style ?? {};
+  return { color: hex(s.color), width: typeof s.width === "number" && s.width >= 1 && s.width <= 8 ? s.width : width, dash: DASH[Number(s.dash)], fill: typeof s.fill === "number" && s.fill >= 0 && s.fill <= 1 ? s.fill : fill };
+}
+const lit = (it: SceneItem): SceneItem => ({ ...it, lit: true });
+
+/** Màu có sẵn của bộ hình cũ -> màu gốc của hình; màu lời / lỗ và màu cảnh báo giữ nguyên. */
+const OLD_BASE = new Set(["41,98,255", "199,210,254", "147,197,253", "255,235,59", "245,158,11", "244,114,182"]);
+function recolor(c: string, base: string): string {
+  const [r, g, b, a] = parseColor(c);
+  if (!OLD_BASE.has(`${r},${g},${b}`)) return c;
+  return a >= 1 ? base : rgba(base, a);
+}
+/** Hình của các công cụ chưa chuyển sang bộ mới: giữ nguyên hình học, đổi sang nét trắng + chữ 12px. */
+function relit(items: SceneItem[], look: Look, kind: ShapeKind): SceneItem[] {
+  // Màu lời / lỗ chỉ còn ở hình đo giá; mọi hình khác một màu gốc. Vạch chu kỳ lặp cả chục lần nên vẽ nhạt để không che nến.
+  const paint = (c: string) => (kind === "priceRange" ? recolor(c, look.color) : parseColor(c)[3] >= 1 ? look.color : rgba(look.color, parseColor(c)[3]));
+  return items.map((it): SceneItem => {
+    if (it.kind === "text") return { kind: "tag", t: it.t, price: it.price, text: it.label.text, color: paint(it.label.color), dy: (it.dy ?? 0) + (it.dy && it.dy > 6 ? 0 : -6), align: "start" };
+    if (it.kind === "note") return it;
+    const x = { ...it, lit: true } as SceneItem & { color?: string; fill?: string; stroke?: string };
+    if (typeof x.color === "string") x.color = it.kind === "cycle" ? rgba(look.color, 0.55) : paint(x.color);
+    if (typeof x.fill === "string") x.fill = paint(x.fill);
+    if (typeof x.stroke === "string") x.stroke = paint(x.stroke);
+    return x;
+  });
+}
+
+interface Ctx { bars: readonly SnapBar[]; digits: 0 | 2; first: string; last: string }
+type Geo = { kind: V2Tool; points: DomainPoint[]; levels?: { ratio: number; price: number }[] };
+const v2Geo = (p: DrawnPrimitive): Geo | null =>
+  p.toolType === "trendline" || p.toolType === "rectangle" ? { kind: p.toolType, points: [p.p1, p.p2] }
+    : p.toolType === "fibonacci" ? { kind: "fibonacci", points: [p.p1, p.p2], levels: p.levels }
+      : p.toolType === "shape" && ["ray", "extended", "hline", "hray", "vline", "channel", "measure", "long", "short"].includes(p.kind) ? { kind: p.kind as V2Tool, points: p.points } : null;
+
+function draw(g: Geo, style: Pick<DrawnPrimitive, "style">, c: Ctx, focus: boolean): SceneItem[] {
+  const [a, b] = g.points, out: SceneItem[] = [];
+  if (!a) return out;
+  const L = lookOf(style), { color, dash } = L;
+  const check = (extend: boolean) => {
+    const r = focus && b ? lineCheck(a, b, c.bars, extend) : null;
+    if (r) out.push({ kind: "tag", t: b.date, price: b.price, text: lineCheckText(r), color: WHITE, dx: 10, dy: b.price >= a.price ? -18 : 18, align: "start" });
+  };
+  switch (g.kind) {
+    case "trendline": if (b) { out.push(lit({ kind: "segment", a: sp(a), b: sp(b), color, width: L.width, dash })); check(false); } break;
+    case "ray": case "extended": if (b) { out.push(lit({ kind: "ray", a: sp(a), b: sp(b), both: g.kind === "extended", color, width: L.width, dash })); check(true); } break;
+    case "hline": out.push(lit({ kind: "hline", t1: c.first, t2: null, price: a.price, color, width: lookOf(style, 1.5).width, dash })); break;
+    case "hray": out.push(lit({ kind: "hline", t1: a.date, t2: null, price: a.price, color, width: lookOf(style, 1.5).width, dash })); break;
+    case "vline": out.push(lit({ kind: "vline", t: a.date, color, width: lookOf(style, 1.5).width, dash })); break;
+    case "rectangle":
+      if (b) out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, b.price), bottom: Math.min(a.price, b.price), fill: rgba(color, L.fill), stroke: color, width: L.width, dash }));
+      break;
+    case "channel": {
+      if (!b) break;
+      if (g.points[2]) {
+        const off = channelOffset(g.points, c.bars), q0 = { t: a.date, price: a.price + off }, q1 = { t: b.date, price: b.price + off };
+        out.push(lit({ kind: "polygon", points: [sp(a), sp(b), q1, q0], fill: rgba(color, L.fill * 0.9) }));
+        out.push(lit({ kind: "segment", a: { t: a.date, price: a.price + off / 2 }, b: { t: b.date, price: b.price + off / 2 }, color: rgba(color, 0.55), width: 1, dash: [6, 5] }));
+        out.push(lit({ kind: "segment", a: q0, b: q1, color, width: L.width, dash }));
+      }
+      out.push(lit({ kind: "segment", a: sp(a), b: sp(b), color, width: L.width, dash }));
+      break;
+    }
+    case "fibonacci": {
+      if (!b) break;
+      const lv = [...(g.levels ?? [])].sort((x, y) => x.ratio - y.ratio), [t1, t2] = a.date <= b.date ? [a.date, b.date] : [b.date, a.date];
+      const fill = lookOf(style, 1, 0.07).fill, w = lookOf(style, 1).width;
+      lv.forEach((l, k) => {
+        const prev = lv[k - 1];
+        // Dải 0,5 – 0,618 sáng nhất, các dải khác xen kẽ nhạt để phân biệt.
+        if (prev && fill) out.push(lit({ kind: "zone", t1, t2, top: Math.max(l.price, prev.price), bottom: Math.min(l.price, prev.price), fill: rgba(color, fill * (l.ratio > 0.5 && l.ratio <= 0.62 ? 2.2 : k % 2 ? 1 : 0.45)) }));
+      });
+      for (const l of lv) {
+        const key = l.ratio === 0.5 || l.ratio === 0.618;
+        out.push(lit({ kind: "hline", t1, t2, price: l.price, color: key ? color : rgba(color, 0.8), width: w + (key ? 0.6 : 0), dash }));
+        out.push({ kind: "tag", t: t1, price: l.price, side: "out", plate: false, bold: key, color: key ? WHITE : "#d5deef", text: `${l.ratio.toLocaleString("vi-VN", { maximumFractionDigits: 3 })} (${viPrice(l.price, c.digits)})` });
+      }
+      out.push(lit({ kind: "segment", a: sp(a), b: sp(b), color: rgba(color, 0.5), width: 1, dash: [6, 5] }));
+      break;
+    }
+    case "measure": {
+      if (!b) break;
+      const d = b.price - a.price, up = d >= 0, n = Math.abs(barPosition(c.bars, b.date) - barPosition(c.bars, a.date)), top = Math.max(a.price, b.price), bottom = Math.min(a.price, b.price);
+      const days = Math.round(Math.abs(Date.parse(b.date) - Date.parse(a.date)) / 86_400_000), mid = dateAtPosition(c.bars, Math.round((Math.max(0, barPosition(c.bars, a.date)) + Math.max(0, barPosition(c.bars, b.date))) / 2)) ?? b.date;
+      out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top, bottom, fill: rgba(color, L.fill * 1.2), stroke: rgba(color, 0.75), width: 1, dash }));
+      out.push(lit({ kind: "segment", a: { t: mid, price: a.price }, b: { t: mid, price: b.price }, color, width: 1.2, arrow: true }));
+      out.push(lit({ kind: "segment", a: { t: a.date, price: (top + bottom) / 2 }, b: { t: b.date, price: (top + bottom) / 2 }, color, width: 1.2, arrow: true }));
+      out.push({ kind: "tag", t: mid, price: b.price, align: "center", dy: up ? -40 : 18, bold: true, color: up ? UP : DOWN, text: `${up ? "▲" : "▼"} ${signed(d, c.digits)} (${pct(a.price ? (d / a.price) * 100 : 0)})` });
+      out.push({ kind: "tag", t: mid, price: b.price, align: "center", dy: up ? -18 : 40, color: WHITE, text: `${n} nến${Number.isFinite(days) && days > 0 ? `, ${days} ngày` : ""}` });
+      break;
+    }
+    case "long": case "short": {
+      if (!b) break;
+      const s = g.points[2] ?? completeShapePoints(g.kind, [a, b])[2], isLong = g.kind === "long", tag = (v: number) => pct(a.price ? ((v - a.price) / a.price) * 100 : 0);
+      const risk = Math.abs(a.price - s.price), rr = risk > 0 ? Math.abs(b.price - a.price) / risk : 0;
+      // Lời xanh, lỗ đỏ (phân biệt được ngay), đường và chữ trắng; ▲ ▼ để không chỉ dựa vào màu.
+      out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, b.price), bottom: Math.min(a.price, b.price), fill: rgba(UP_FILL, 0.24) }));
+      out.push(lit({ kind: "zone", t1: a.date, t2: b.date, top: Math.max(a.price, s.price), bottom: Math.min(a.price, s.price), fill: rgba(DOWN_FILL, 0.24) }));
+      for (const v of [b.price, s.price]) out.push(lit({ kind: "hline", t1: a.date, t2: b.date, price: v, color: rgba(color, 0.75), width: 1 }));
+      out.push(lit({ kind: "hline", t1: a.date, t2: b.date, price: a.price, color, width: 1.6 }));
+      out.push({ kind: "tag", t: a.date, price: b.price, dy: isLong ? -13 : 13, color: UP, text: `${isLong ? "▲" : "▼"} Mục tiêu ${viPrice(b.price, c.digits)} (${tag(b.price)})` });
+      out.push({ kind: "tag", t: a.date, price: s.price, dy: isLong ? 13 : -13, color: DOWN, text: `${isLong ? "▼" : "▲"} Dừng ${viPrice(s.price, c.digits)} (${tag(s.price)})` });
+      out.push({ kind: "tag", t: a.date, price: a.price, dx: 4, dy: isLong ? -12 : 12, bold: true, color: WHITE, text: `${isLong ? "Mua" : "Bán"} ${viPrice(a.price, c.digits)} · R:R ${rr.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}` });
+      break;
+    }
+  }
+  return out;
+}
+
+export function primitiveItems(p: DrawnPrimitive, c: Ctx, focus: boolean): SceneItem[] {
+  const g = v2Geo(p);
+  if (g) return draw(g, p, c, focus);
+  const look = lookOf(p);
+  if (p.toolType === "shape") return relit(shapeScene(p.kind, p.points, p.text, { bars: c.bars, digits: c.digits }), look, p.kind);
+  if (p.toolType === "elliott") {
+    const bad = p.violations.length > 0, color = bad ? DOWN : look.color, end = p.points[p.points.length - 1];
+    return [lit({ kind: "poly", points: p.points.map(sp), color, width: look.width, dash: bad ? [6, 4] : look.dash, nodeLabels: p.labels, nodeStyle: "halo" }),
+      ...(bad ? [{ kind: "tag", t: end.date, price: end.price, dx: 12, dy: 0, color: DOWN, text: `Vi phạm ${p.violations.length} quy tắc` } as SceneItem] : [])];
+  }
+  if (p.toolType === "fibTimeZone") {
+    const i = barPosition(c.bars, p.anchor.date), out: SceneItem[] = [];
+    if (i < 0) return out;
+    for (const n of FIB_TIME_SEQUENCE) {
+      const t = dateAtPosition(c.bars, i + n);
+      if (t === null) break;
+      out.push(lit({ kind: "vline", t, color: rgba(look.color, 0.55), width: 1, dash: look.dash }), { kind: "tag", t, price: p.anchor.price, dx: 3, dy: 0, color: WHITE, text: String(n) });
+    }
+    return out;
+  }
+  return [];
+}
+
+export interface AxisMark { price?: number; date?: string; color: string; text: string }
+export interface DrawScene { items: SceneItem[]; axis: AxisMark[] }
+
+export function buildDrawScene(inp: DrawSceneInput): DrawScene {
+  const { bars, digits, engine: e } = inp;
+  if (!bars.length) return { items: [], axis: [] };
+  const c: Ctx = { bars, digits, first: bars[0].date, last: bars[bars.length - 1].date };
+  const items: SceneItem[] = [], axis: AxisMark[] = [];
+  const shown = inp.primitives.filter((p) => !p.hidden).map((p, i) => ({ p, i })).sort((a, b) => (a.p.z ?? 0) - (b.p.z ?? 0) || a.i - b.i).map((x) => x.p);
+  for (const p of shown) {
+    items.push(...primitiveItems(p, c, p.id === inp.selectedId));
+    // Đường ngang / tia ngang: giá nằm trên trục giá như TradingView.
+    if (p.toolType === "shape" && (p.kind === "hline" || p.kind === "hray") && p.id !== inp.selectedId) axis.push({ price: p.points[0].price, color: lookOf(p).color, text: viPrice(p.points[0].price, digits) });
+  }
+  // Hình đang vẽ dở: đúng kiểu dáng thật, không phải nét đứt tạm.
+  if (e?.tool) {
+    const tool = e.tool, pts = e.hover ? [...e.points, e.hover] : e.points;
+    if (pts.length) items.push(...draw({ kind: tool, points: (tool === "long" || tool === "short") && pts.length >= 2 ? completeShapePoints(tool as ShapeKind, pts) : pts, ...(tool === "fibonacci" && pts[1] ? { levels: buildFibLevels(pts[0], pts[1], !!inp.fibExtension) } : {}) }, {}, c, pts.length > 1));
+    for (const p of e.points) items.push({ kind: "knob", t: p.date, price: p.price, color: WHITE });
+    if (e.hover) {
+      items.push({ kind: "aim", t: e.hover.date, price: e.hover.price, cross: !!e.aim, snapped: e.hoverSnapped });
+      if (e.aim) items.push({ kind: "tag", t: e.hover.date, price: e.hover.price, dx: 12, dy: -20, color: WHITE, bold: true, text: `${viPrice(e.hover.price, digits)}${e.hoverSnapped ? " · bám giá" : ""}` });
+    }
+  } else if (e?.hover && e.hoverSnapped) items.push({ kind: "aim", t: e.hover.date, price: e.hover.price, cross: false, snapped: true });
+  if (inp.shapeDraft?.points.length) {
+    // Cùng quy tắc với buildScene: mẫu hình / bấm nhiều / kéo tay vẽ dần; loại khác đủ điểm mới ra hình, chưa đủ thì nối các điểm.
+    const d = inp.shapeDraft, drag = SHAPE_SPEC[d.kind].mode === "drag", pts = d.hover && !drag ? [...d.points, d.hover] : d.points;
+    if (isProgressive(d.kind) || pts.length >= SHAPE_SPEC[d.kind].clicks)
+      items.push(...relit(shapeScene(d.kind, isProgressive(d.kind) ? pts : completeShapePoints(d.kind, pts), undefined, { bars, digits }), lookOf({}), d.kind));
+    else if (pts.length >= 2) items.push(lit({ kind: "poly", points: pts.map(sp), color: WHITE, width: 2 }));
+    if (!drag) for (const p of d.points) items.push({ kind: "knob", t: p.date, price: p.price, color: WHITE });
+  }
+  if (inp.elliottDraft?.length) items.push(lit({ kind: "poly", points: inp.elliottDraft.map(sp), color: WHITE, width: 2, nodeLabels: inp.elliottDraft.map((_, k) => String(k)), nodeStyle: "halo" }));
+  // Điểm kéo: hình đang chọn (rõ) và hình dưới con trỏ (mờ).
+  const sel = shown.find((p) => p.id === inp.selectedId), over = e?.overId && e.overId !== inp.selectedId ? shown.find((p) => p.id === e.overId) : undefined;
+  if (over && !over.locked) handlesOf(over, bars).forEach((h, k) => items.push({ kind: "knob", t: h.at.date, price: h.at.price, color: WHITE, ghost: true, hot: k === e!.overHandle }));
+  if (sel) {
+    const hs = handlesOf(sel, bars), color = sel.locked ? "#FFB020" : lookOf(sel).color;
+    hs.forEach((h, k) => items.push({ kind: "knob", t: h.at.date, price: h.at.price, color, hot: !e?.dragging && e?.overId === sel.id && e.overHandle === k }));
+    const seen = new Set<string>();
+    for (const h of hs) {
+      if (!(sel.toolType === "shape" && sel.kind === "vline")) { const t = viPrice(h.at.price, digits); if (!seen.has(t)) { seen.add(t); axis.push({ price: h.at.price, color: WHITE, text: t }); } }
+      if (!(sel.toolType === "shape" && (sel.kind === "hline")) && !seen.has(h.at.date)) { seen.add(h.at.date); axis.push({ date: h.at.date, color: WHITE, text: viDay(h.at.date) }); }
+    }
+    if (!hs.length && sel.toolType === "shape") { const q = sel.points; for (const p of [q[0], q[q.length - 1]]) items.push({ kind: "knob", t: p.date, price: p.price, color }); }
+  }
+  return { items, axis };
+}
+const viDay = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}${d.length > 10 ? ` ${d.slice(11, 16)}` : `/${d.slice(2, 4)}`}`;

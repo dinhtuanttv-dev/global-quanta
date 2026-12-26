@@ -14,7 +14,7 @@ import {
 } from "./geometry";
 
 export type ShapeKind =
-  | "hline" | "hray" | "ray" | "extended" | "channel"                                   // Đường
+  | "hline" | "hray" | "vline" | "ray" | "extended" | "channel"                         // Đường (vline: T-249)
   | "xabcd" | "cypher" | "headShoulders" | "abcd" | "trianglePattern" | "threeDrives"   // Mẫu hình giá
   | "impulse" | "correction" | "triangleE" | "wxy" | "wxyxz"                            // Sóng Elliott
   | "cyclicLines" | "timeCycles" | "sineLine"                                            // Chu kỳ
@@ -38,6 +38,7 @@ const nodes = (s: string) => s.split(" ").map((x) => (x === "·" ? "" : x));
 export const SHAPE_SPEC: Record<ShapeKind, ShapeSpec> = {
   hline: P("Đường ngang", "lines", 1, "bấm một điểm"),
   hray: P("Tia ngang", "lines", 1, "bấm điểm bắt đầu"),
+  vline: P("Đường dọc", "lines", 1, "bấm một điểm"),
   ray: P("Tia", "lines", 2, "bấm 2 điểm"),
   extended: P("Đường mở rộng", "lines", 2, "bấm 2 điểm"),
   channel: P("Kênh song song", "lines", 3, "bấm 2 điểm đường gốc, điểm 3 = bề rộng kênh"),
@@ -78,6 +79,8 @@ export const SHAPE_SPEC: Record<ShapeKind, ShapeSpec> = {
   doubleCurve: P("Đường cong kép", "geometry", 4, "bấm điểm đầu, 2 điểm uốn, điểm cuối"),
 };
 export const SHAPE_KINDS = Object.keys(SHAPE_SPEC) as ShapeKind[];
+/** Kiểu chỉ có trong thanh vẽ khi bộ thao tác mới bật (T-249); hình đã vẽ vẫn hiện và chọn được khi tắt. */
+export const V2_ONLY_KINDS: ReadonlySet<ShapeKind> = new Set<ShapeKind>(["vline"]);
 /** Thứ tự nhóm trên thanh vẽ dọc — giống TradingView (đường, mẫu hình, Elliott, chu kỳ, dự báo, đo, cọ, chữ, mũi tên, hình học). */
 export const SHAPE_GROUPS: { id: ShapeGroup; label: string }[] = [
   { id: "lines", label: "Đường" }, { id: "patterns", label: "Mẫu hình giá" }, { id: "elliott", label: "Sóng Elliott" }, { id: "cycles", label: "Chu kỳ" },
@@ -217,6 +220,9 @@ export function shapeScene(kind: ShapeKind, pts: DomainPoint[], text: string | u
     case "hray":
       out.push({ kind: "hline", t1: p0.date, t2: null, price: p0.price, color: LINE, width: 1, dash, label: { text: viPrice(p0.price, d), color: LINE, priority: user } });
       break;
+    case "vline":
+      out.push({ kind: "vline", t: p0.date, color: LINE, dash });
+      break;
     case "ray": case "extended":
       if (p1) out.push({ kind: "ray", a: sp(p0), b: sp(p1), both: kind === "extended", color: LINE, width: 1.5, dash });
       break;
@@ -340,6 +346,7 @@ export function shapeHit(kind: ShapeKind, pts: DomainPoint[], text: string | und
   }
   switch (kind) {
     case "hline": d = Math.abs(at.y - a0.y); break;
+    case "vline": d = Math.abs(at.x - a0.x); break;
     case "hray": d = at.x >= a0.x - tol ? Math.abs(at.y - a0.y) : Infinity; break;
     case "ray": d = a1 ? distSeg(at, a0, far(a0, a1)) : Infinity; break;
     case "extended": d = a1 ? distSeg(at, far(a1, a0), far(a0, a1)) : Infinity; break;

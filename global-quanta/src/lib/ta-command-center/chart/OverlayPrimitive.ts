@@ -9,6 +9,7 @@ import { chartTime } from "./time";
 import { EMPTY_SCENE, NOTE_FONT_PX, placeLabels, rgba as rgbaOf, type LabelBlock, type LabelBox, type Scene, type SceneItem, type SceneLabel, type ScenePoint } from "./scene";
 import { controlThrough, cycleXs, distPt, rotRectCorners, sampleCubic, sampleQuad, sineY, type XY } from "../drawing/geometry";
 import { futureDates } from "./futureDates";
+import { drawAim, drawKnob, drawTag2, litPasses, softFill, softFillOf } from "../draw2/lit";
 
 export const toTime = chartTime;
 
@@ -48,6 +49,7 @@ function drawTag(ctx: CanvasRenderingContext2D, l: LabelBox) {
   ctx.fillStyle = l.color; ctx.fillText(l.text, l.x + 6, l.y - 5);
 }
 
+const boxAround = ([x, y]: XY, r: number): XY[] => [[x - r, y - r], [x + r, y + r]];
 /** Export cho kiểm thử (SN5-A: nhãn điểm theo cặp). */
 export class Renderer implements IPrimitivePaneRenderer {
   constructor(private owner: OverlayPrimitive) {}
@@ -72,7 +74,10 @@ export class Renderer implements IPrimitivePaneRenderer {
         }
         labels.push({ x, y, w: ctx.measureText(l.text).width + 4, h: 10, text: l.text, color: l.color, priority: l.priority });
       };
-      for (const it of o.scene.items) this.drawItem(ctx, it, W, H, addLabel);
+      for (const it of o.scene.items) {
+        if (it.lit) for (const pass of litPasses(it)) this.drawItem(ctx, pass, W, H, () => {}); // chữ của hình kiểu mới là "tag", không qua ngân sách nhãn
+        else this.drawItem(ctx, it, W, H, addLabel);
+      }
       const blocks = o.scene.keepClear ? o.blocks?.(ctx, W) ?? [] : [];
       const placed = placeLabels(labels, W, H, o.scene.labelBudget, blocks);
       // Số nhãn ẩn KHÔNG tính phần né bảng: số này hiện trong chú giải, chú giải dài thêm dòng sẽ đẩy bảng xuống, bảng lại đổi số nhãn -> nháy qua lại.
@@ -95,7 +100,11 @@ export class Renderer implements IPrimitivePaneRenderer {
   private drawItem(ctx: CanvasRenderingContext2D, it: SceneItem, W: number, H: number, addLabel: (l: SceneLabel | undefined, x: number, y: number) => void) {
     const o = this.owner;
     const dash = (d?: number[]) => ctx.setLineDash(d ?? []);
-    if (it.kind === "zone") {
+    if (it.kind === "tag") { drawTag2(ctx, it, o.x(it.t), o.y(it.price), W, H); ctx.font = FONT; }
+    else if (it.kind === "knob" || it.kind === "aim") {
+      const x = o.x(it.t), y = o.y(it.price);
+      if (x !== null && y !== null) { if (it.kind === "knob") drawKnob(ctx, x, y, it); else drawAim(ctx, x, y, it, W, H); }
+    } else if (it.kind === "zone") {
       const x1 = o.x(it.t1);
       const x2 = it.t2 ? o.x(it.t2) : W;
       const y1 = o.y(it.top);
@@ -105,9 +114,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       const w = Math.max(2, Math.abs(x2 - x1));
       const top = Math.min(y1, y2);
       const h = Math.max(2, Math.abs(y2 - y1));
-      ctx.fillStyle = it.fill;
+      ctx.fillStyle = it.lit ? softFill(ctx, it.fill, left, top, w, h) : it.fill;
       ctx.fillRect(left, top, w, h);
-      if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.lineWidth = 1; ctx.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1); }
+      if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.lineWidth = it.width ?? 1; ctx.strokeRect(left + 0.5, top + 0.5, w - 1, h - 1); }
       addLabel(it.label, left + 2, top - 1);
     } else if (it.kind === "band") {
       const x1 = o.x(it.t1);
@@ -136,7 +145,7 @@ export class Renderer implements IPrimitivePaneRenderer {
     } else if (it.kind === "vline") {
       const x = o.x(it.t);
       if (x === null) return;
-      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = 1;
+      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
       const ly = it.labelPrice !== undefined ? o.y(it.labelPrice) : 12;
       if (ly !== null) addLabel(it.label, x + 2, ly - 2);
@@ -165,7 +174,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       const P = it.points.map((q) => o.pt(q));
       if (P.length < 2 || P.some((q) => !q)) return;
       ctx.beginPath(); (P as [number, number][]).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-      ctx.fillStyle = it.fill; ctx.fill();
+      ctx.fillStyle = it.lit ? softFillOf(ctx, it.fill, P as XY[]) : it.fill; ctx.fill();
       if (it.stroke) { dash(it.dash); ctx.strokeStyle = it.stroke; ctx.lineWidth = it.width ?? 1; ctx.stroke(); }
     } else if (it.kind === "pathx") {
       // TA-T6b: hình học / cọ vẽ — cùng công thức với shapeHit (drawing/geometry.ts).
@@ -184,7 +193,7 @@ export class Renderer implements IPrimitivePaneRenderer {
       else if (it.mode === "cubic" && Q[3]) path = sampleCubic(Q[0], Q[1], Q[2], Q[3]);
       else { path = Q; closed = it.mode === "closed"; }
       if (path) { path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); if (closed) ctx.closePath(); }
-      if (it.fill && closed) { ctx.fillStyle = it.fill; ctx.fill(); }
+      if (it.fill && closed) { ctx.fillStyle = it.lit ? softFillOf(ctx, it.fill, path ?? (it.mode === "circle" ? boxAround(Q[0], distPt(Q[0], Q[1])) : Q)) : it.fill; ctx.fill(); }
       dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1.5;
       if (it.round) { ctx.lineCap = "round"; ctx.lineJoin = "round"; }
       ctx.stroke();
@@ -198,7 +207,7 @@ export class Renderer implements IPrimitivePaneRenderer {
     } else if (it.kind === "cycle") {
       const A = o.pt(it.a), B = o.pt(it.b);
       if (!A || !B) return;
-      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = 1;
+      dash(it.dash); ctx.strokeStyle = it.color; ctx.lineWidth = it.width ?? 1;
       const s = Math.abs(B[0] - A[0]);
       if (it.mode === "lines") {
         ctx.beginPath(); for (const x of cycleXs(A, B, W)) { ctx.moveTo(x, 0); ctx.lineTo(x, H); } ctx.stroke();
@@ -236,7 +245,9 @@ export class Renderer implements IPrimitivePaneRenderer {
       const s = it.dir === "up" ? 1 : -1;
       dash([]); ctx.fillStyle = it.color; ctx.beginPath();
       ctx.moveTo(x, y); ctx.lineTo(x + 8, y + s * 9); ctx.lineTo(x + 3.5, y + s * 9); ctx.lineTo(x + 3.5, y + s * 20);
-      ctx.lineTo(x - 3.5, y + s * 20); ctx.lineTo(x - 3.5, y + s * 9); ctx.lineTo(x - 8, y + s * 9); ctx.closePath(); ctx.fill();
+      ctx.lineTo(x - 3.5, y + s * 20); ctx.lineTo(x - 3.5, y + s * 9); ctx.lineTo(x - 8, y + s * 9); ctx.closePath();
+      if (it.lit) { ctx.strokeStyle = "rgba(6,9,16,0.7)"; ctx.lineWidth = 3; ctx.stroke(); }
+      ctx.fill();
       addLabel(it.label, x - 4, it.dir === "up" ? y + 32 : y - 24);
     } else if (it.kind === "profile") {
       const x1 = o.x(it.t1);
@@ -422,8 +433,8 @@ export class Renderer implements IPrimitivePaneRenderer {
 
 class PaneView implements IPrimitivePaneView {
   private r: Renderer;
-  constructor(owner: OverlayPrimitive) { this.r = new Renderer(owner); }
-  zOrder() { return "normal" as const; }
+  constructor(owner: OverlayPrimitive, private z: "normal" | "top" = "normal") { this.r = new Renderer(owner); }
+  zOrder() { return this.z; }
   renderer() { return this.r; }
 }
 
@@ -447,7 +458,9 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   private chart: IChartApi | null = null;
   private series: ISeriesApi<SeriesType> | null = null;
   private requestUpdate: (() => void) | null = null;
-  private views = [new PaneView(this)];
+  private views: PaneView[];
+  /** "top" (T-249): lớp hình vẽ của người dùng nằm trên mọi lớp phân tích. */
+  constructor(z: "normal" | "top" = "normal") { this.views = [new PaneView(this, z)]; }
   private dates: string[] = [];
 
   attached(p: SeriesAttachedParameter<Time>) {
