@@ -171,9 +171,12 @@ export function patternWaves(inp: WaveInput): PatternWaves | null {
     const invalidation = pending
       ? (expanding ? null : { price: c.price, label: `Vô hiệu đếm sóng: E vượt điểm cuối C ${fmt(c.price)}` })
       : { price: last.price, label: `Vô hiệu đếm sóng: quay lại qua E ${fmt(last.price)}` };
-    const conflict = thrust !== pringDir ? `Mâu thuẫn với Elliott: cú đẩy sau tam giác kỳ vọng ${thrust > 0 ? "đi lên" : "đi xuống"} theo chặng trước, bộ lọc Pring xét hướng ${pringDir > 0 ? "lên" : "xuống"}. Mẫu cổ điển vẫn được ưu tiên.` : null;
+    // T-237 (T7): cách đếm bắt đầu giữa mẫu thì "xu hướng trước" suy từ chặng đầu cửa sổ không đáng tin — ngược hướng Pring thì
+    // ghi chưa xác định, không khẳng định mâu thuẫn và không vẽ mục tiêu theo hướng đó.
+    const unsure = start > 0 && thrust !== pringDir;
+    const conflict = unsure ? "Chiều cú đẩy chưa xác định: cách đếm bắt đầu giữa mẫu nên không suy được xu hướng trước." : thrust !== pringDir ? `Mâu thuẫn với Elliott: cú đẩy sau tam giác kỳ vọng ${thrust > 0 ? "đi lên" : "đi xuống"} theo chặng trước, bộ lọc Pring xét hướng ${pringDir > 0 ? "lên" : "xuống"}. Mẫu cổ điển vẫn được ưu tiên.` : null;
     return finish(inp, expanding ? "ETR" : "TR", expanding ? "Tam giác mở rộng" : "Tam giác thu hẹp", pad(n, start, toks), {
-      pending, trial: false, rules, invalidation, target, expectDir: thrust, conflict,
+      pending, trial: false, rules, invalidation, target: unsure ? null : target, expectDir: unsure ? pringDir : thrust, conflict,
       context: `Elliott: tam giác thường là sóng 4, B hoặc X — sau sóng E là cú đẩy theo xu hướng trước (tài liệu trang 31).${pending && expanding ? ` Tam giác mở rộng: sóng E phải vượt điểm cuối C ${fmt(c.price)} thì cách đếm mới hợp lệ.` : ""}`,
     });
   }

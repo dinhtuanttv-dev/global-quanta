@@ -65,6 +65,8 @@ export interface BriefInput {
   pinnedId: string | null;
   /** FEATURE_SN_V3: xếp theo Độ chuẩn hình + gom cụm như Smart Note; tắt thì giữ thứ tự Gateway. */
   snV3: boolean;
+  /** T-237: cùng cách xếp hạng với tab Smart Note khi bật FEATURE_SN_V4. */
+  snV4?: boolean;
   obMap: readonly ObMapView[];
   /** Nến đang vẽ (khung chart) — cho OB và VSA, cùng nguồn với khối OB cũ. */
   displayBars: readonly OhlcvBar[];
@@ -116,7 +118,7 @@ export function composeBrief(p: BriefInput): TaBriefV1 {
   // Thứ tự: như tab Smart Note (Độ chuẩn hình khi snV3; Gateway khi tắt), rồi bậc vòng đời ổn định (còn hiệu lực trước).
   const shapeOf = new Map<string, ShapeScore>();
   let ordered: NoteModel[];
-  if (p.snV3) { const r = rankByShape(models); r.forEach((x) => shapeOf.set(x.m.id, x.s)); ordered = r.map((x) => x.m); }
+  if (p.snV3) { const r = rankByShape(models, { v4: p.snV4 === true }); r.forEach((x) => shapeOf.set(x.m.id, x.s)); ordered = r.map((x) => x.m); }
   else ordered = models.map((m, i) => ({ m, i, t: lifeTier(m.status) })).sort((a, b) => a.t - b.t || a.i - b.i).map((x) => x.m);
   const clusters = p.snV3 ? clusterBy(ordered, noteClusterKey) : ordered.map((m) => ({ rep: m, variants: [] as NoteModel[] }));
   const pinIdx = p.pinnedId ? clusters.findIndex((c) => c.rep.id === p.pinnedId || c.variants.some((v) => v.id === p.pinnedId)) : -1;

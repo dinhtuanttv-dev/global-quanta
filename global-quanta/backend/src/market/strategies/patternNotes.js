@@ -26,6 +26,19 @@ const lvl = (label, kind, price) => (Number.isFinite(price) && price > 0 ? { lab
 const clean = (a) => a.filter(Boolean);
 const ratio = (label, value, unit, norm, ok) => (Number.isFinite(value) ? { label, value: r2(value), unit, norm, ok } : null);
 
+/**
+ * T-237 V4 — tiêu chí "đạt" không mang thông tin: điều kiện nhận dạng (số lần chạm, độ rộng, chiều cao, khoảng cách hai đỉnh…), cờ gán
+ * cứng, "tiếp diễn theo xu hướng trước" (định nghĩa của vai trò) và "khối lượng khi phá xuống (không bắt buộc)".
+ */
+const PRECONDITION_KEYS = new Set(["sep", "neckSlope", "pole", "body", "r2", "u", "isl", "touches", "width", "height"]);
+const alwaysTrue = (c) => PRECONDITION_KEYS.has(c.key)
+  || (c.key === "prior" && !/đảo chiều/.test(c.label ?? "")) || (c.key === "boVol" && /không bắt buộc/.test(c.label ?? ""));
+/** T2: nêm / tam giác / chữ nhật… có hai dòng "KL co lại" cùng một phép tính (patterns.js + lifecycle.js) -> giữ một. */
+export function dedupeChecks(checks) {
+  if (!readFeatureFlags().snV4 || !checks.some((c) => c.key === "vol" && /^KL co lại/.test(c.label ?? ""))) return checks;
+  return checks.filter((c) => c.key !== "volContract");
+}
+
 /** SEPA: tên mô hình -> khuôn mẫu. */
 export function sepaTemplate(name = "") {
   if (name === "VCP") return "VCP";
@@ -78,15 +91,19 @@ export function fromPring(p, evidence) {
     ratios: clean([
       ratio("Chiều cao mô hình", p.heightPct, "%", null, null),
       ratio("Độ rộng", p.width, "nến", null, null),
-      p.breakout?.volRatio != null ? ratio("KL phiên phá vỡ / TB", p.breakout.volRatio, "×", "≥ 1,5×", p.breakout.volRatio >= 1.5) : null,
+      // T-237 V4 (T2): cùng phép đo với tiêu chí "Khối lượng mở rộng khi phá vỡ" -> cờ bật: hiện số, không chấm lần hai.
+      p.breakout?.volRatio != null ? ratio("KL phiên phá vỡ / TB", p.breakout.volRatio, "×", "≥ 1,5×", readFeatureFlags().snV4 ? null : p.breakout.volRatio >= 1.5) : null,
     ]),
-    checks: (p.checks ?? []).map((c) => pringCheck(c, p.timeframe)),
+    checks: dedupeChecks(p.checks ?? []).map((c) => pringCheck(c, p.timeframe)),
     plan: p.plan ? { entry: r2(p.plan.entry), stop: r2(p.plan.stop), target: r2(p.plan.target), rr: r2(p.plan.rr) } : null,
     evidence: evidence ?? "EXPERIMENTAL",
     ...(readFeatureFlags().taBriefLevels ? { pring: pringExtra(p) } : {}),
     // T-237 F3 (N3): cảnh báo của engine (WARN: nêm-kênh, ngược xu hướng chính) + cờ nến tuần chưa trọn — trước đây bị bỏ ở đây.
     ...(Array.isArray(p.warnings) && p.warnings.length ? { warnings: p.warnings.map((w) => w?.label ?? String(w)).filter(Boolean) } : {}),
     ...(p.partialWeek ? { partialWeek: true } : {}),
+    // T-237 (N4/T13): biên đối diện hiện tại (mô hình đang hình thành) và ngày + lý do thất bại — engine đã tính, trước đây bỏ.
+    ...(p.state === "FORMING" && Number.isFinite(p.opposite) ? { borderOpposite: r2(p.opposite) } : {}),
+    ...(p.failure?.date ? { failure: { date: p.failure.date, reason: p.failure.reason ?? null } } : {}),
   };
 }
 
@@ -97,8 +114,10 @@ export function fromPring(p, evidence) {
  * Chỉ đổi thẻ Smart Note (và thứ hạng độ chuẩn hình Smart Note / Bản tin); engine, sổ SCR_PAT_W, bảng Bộ lọc giữ nguyên.
  */
 export function pringCheck(c, timeframe) {
+  // T-237 V4 (T1/T3): điều kiện mà bộ nhận dạng đã đòi từ trước (hoặc gán cứng "đạt") chỉ là mô tả, không tính vào số tiêu chí đạt.
   const value = Number.isFinite(c.value) ? r2(c.value) : null;
   const out = { label: c.label, ok: c.ok, ...(value != null ? { value } : {}) };
+  if (readFeatureFlags().snV4 && c.ok === true && alwaysTrue(c)) return { ...out, ok: null, info: true };
   if (readFeatureFlags().snFix && timeframe === "W" && c.key === "trend" && c.value === 0 && c.ok === false) {
     return { label: `${c.label} — khung tuần chưa đủ nến để xác định`, ok: null };
   }
@@ -378,6 +397,7 @@ export function buildPatternNotes(symbol, { detail = null, docs = {}, maxPring =
   return {
     symbol: sym, engine: PATTERN_NOTES_ENGINE, dataAsOf: chartAsOf, priceBasis: detail?.priceBasis ?? null,
     hits, models, warnings, bars: detail?.bars ?? { daily: [], weekly: [] }, disclaimer: NOTES_DISCLAIMER,
+    ...(detail?.recentEnded?.length ? { recentEnded: detail.recentEnded } : {}), // T-237 V4 (N7): mô hình vừa thất bại bị bản khác che
   };
 }
 

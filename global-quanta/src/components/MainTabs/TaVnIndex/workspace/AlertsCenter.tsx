@@ -1,6 +1,7 @@
 // C11 (28/11/2026, docs/ta-tradingview C11) — TRUNG TÂM CẢNH BÁO của tab Kỹ thuật: một nơi xem / thêm / bật tắt / xoá mọi cảnh báo
 // (giá chạm mức · giá cắt hình vẽ · giá cắt EMA / SMA · mốc Elliott) + lịch sử lần báo. Cảnh báo theo TÀI KHOẢN trên Gateway
 // (cùng kho với cảnh báo Elliott DW10; máy chủ kiểm mỗi 60 giây trong phiên). Chưa đăng nhập: cảnh báo giá lưu trên máy này (như cũ).
+import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellOff, BellRing, Trash2 } from "lucide-react";
 import { currentUser } from "../../../../services/api";
@@ -66,6 +67,7 @@ interface Props { ticker: string; last: number | null; api: AlertCenterApi; onAd
 
 export default function AlertsCenter({ ticker, last, api, onAdded, onOpenEvent }: Props) {
   const { data, local } = api;
+  const { snV4 } = useMarketFeatures();
   const [all, setAll] = useState(false);
   const [price, setPrice] = useState("");
   const [ma, setMa] = useState<"ema" | "sma">("ema");
@@ -122,11 +124,14 @@ export default function AlertsCenter({ ticker, last, api, onAdded, onOpenEvent }
             <button type="button" className="ws-btn" disabled={!data || !ok} onClick={() => void run(maAlert(ma, period, "below"))} data-testid="alerts-add-ma-down">cắt xuống</button>
           </div>
           <p className="text-[11px] text-slate-500">Giá cắt hình vẽ: chọn đường ngang / đường xu hướng / vùng rồi bấm chuột phải → “Cảnh báo khi giá cắt hình này”.</p>
+          {/* T-237 (T4): điểm của mô hình đang hình thành tối đa 68/100, khung tuần 56 — ngưỡng 75 không bao giờ đạt, cảnh báo không thể kêu. */}
+          {snV4 !== true && (
           <button type="button" className="ws-btn w-full justify-center" disabled={!data} data-testid="alerts-add-topfit"
             title={data ? "Gateway báo khi mã này có mô hình Pattern Scanner đang phát triển ĐÚNG MẪU NHẤT (Form-Fit ≥ 80% · ≥ 4★ · cách phá vỡ ≤ 3,5%) — mô tả, chưa kiểm định" : "Cần đăng nhập"}
             onClick={() => void run({ kind: "pattern", timeframe: "D", label: `${ticker} — mô hình đúng mẫu nhất`, condition: { type: "top_fit", firedKeys: [] }, repeat: true })}>
             ⚡ Báo khi {ticker} có mô hình ĐÚNG MẪU NHẤT
           </button>
+          )}
           {admin && data && <label className="flex items-center gap-1 text-[11px] text-slate-400"><input type="checkbox" checked={telegram} onChange={(e) => setTelegram(e.target.checked)} />Gửi cả Telegram cho cảnh báo thêm mới</label>}
         </div>
 

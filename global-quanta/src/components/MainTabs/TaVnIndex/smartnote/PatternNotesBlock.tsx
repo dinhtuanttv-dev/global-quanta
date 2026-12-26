@@ -13,7 +13,7 @@ import { ActualSvg, TemplateSvg } from "./PatternSketches";
 import CupBookSchematic from "../cup/CupBookSchematic";
 import { clusterBy, type Cluster } from "../../../../lib/ta-command-center/patternNotes/patternClusters";
 import { LIFE_VI, rankByShape, type ShapeScore } from "../../../../lib/ta-command-center/patternNotes/shapeScore";
-import { fmtPrice, pctFromPivot, signedPct, vnDay } from "../../../../lib/ta-command-center/patternNotes/noteFormat";
+import { fmtPrice, hollowPoints, pctFromPivot, redrawOf, signedPct, vnDay } from "../../../../lib/ta-command-center/patternNotes/noteFormat";
 import "./smartNote.css";
 
 /** modelId (Blueprint v2): mở đúng thẻ đó (VD bấm chuông trên chart -> "Xem thẻ") thay vì thẻ đầu của nhóm. */
@@ -49,7 +49,8 @@ const SOURCE_SHORT: Record<NoteSource, string> = { patterns: "Pattern Scanner", 
 const f = fmtPrice;
 const Mark = ({ ok }: { ok: boolean | null }) => ok == null ? <span className="text-slate-400" title="chưa xét" aria-label="chưa xét">·</span> : ok ? <Check className="w-3 h-3 text-emerald-300 inline" aria-label="đạt" /> : <X className="w-3 h-3 text-rose-300 inline" aria-label="chưa đạt" />;
 
-function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false, variant = false, pinned, onPin }: {
+function ModelCard({ redraw, m, ticker, bars, open, onToggle, drawn, onDraw, onSave, header, extra, onHover, ew = false, variant = false, pinned, onPin }: {
+  redraw?: { failDate: string | null } | null;
   m: NoteModel; ticker: string; bars: Parameters<typeof actualSketch>[1]; open: boolean; onToggle: () => void; drawn: boolean; onDraw: () => void; onSave: () => void;
   header?: ReactNode; extra?: ReactNode; onHover?: (m: NoteModel | null) => void;
   /** T-231 S3 (FEATURE_PSV2_EW): đếm sóng Elliott + mẫu đúng chiều. Tắt: thẻ y như main. */
@@ -71,6 +72,10 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
     return actualSketch(mm, bars);
   }, [open, m, bars, nw]);
   const pivot = m.levels.find((l) => l.kind === "pivot")?.price ?? m.plan?.entry ?? null;
+  const forming = m.status === "FORMING";
+  const lastBar = bars[bars.length - 1];
+  const fromPivot = lastBar ? pctFromPivot(lastBar[4], pivot) : null;
+  const hollow = /WEDGE|TRIANGLE/.test(m.template) ? hollowPoints(m.points, m.lines, bars) : 0;
   return (
     <li className="rounded-md" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface)" }} data-note-id={m.id} data-note-source={m.source} data-note-template={m.template} data-note-variant={variant ? "1" : undefined} data-open={open ? "" : undefined}
       onMouseEnter={onHover ? () => onHover(m) : undefined} onMouseLeave={onHover ? () => onHover(null) : undefined}>
@@ -94,14 +99,19 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
       {open && (
         <div className="sn-body">
           {m.warnings?.length ? <ul data-testid="note-model-warnings">{m.warnings.map((w) => <li key={w} className="text-[11px] text-amber-300">⚠ {w}</li>)}</ul> : null}
+          {m.failure && <p className="text-[11px] text-rose-300" data-testid="note-failure">Thất bại ngày {vnDay(m.failure.date)}{m.failure.reason ? `: ${m.failure.reason}` : ""}</p>}
+          {redraw && <p className="text-[11px] text-amber-300" data-testid="note-redraw">⚠ Chồng lên một mô hình cùng loại vừa thất bại{redraw.failDate ? ` ngày ${vnDay(redraw.failDate)}` : ""} — có thể là vẽ lại.</p>}
+          {hollow > 0 && <p className="text-[11px] text-slate-400" data-testid="note-hollow">{hollow} điểm cách biên của nó hơn nửa bề rộng mô hình (hình thưa).</p>}
           {m.levels.length > 0 && m.asOf && <p className="text-[11px] text-slate-400" data-testid="note-levels-asof">Mức giá tính tới {vnDay(m.asOf)}{m.pring?.levelAtBreakout != null || m.pring?.levelNow != null ? " · đường biên dốc đổi theo từng nến" : ""}</p>}
           {m.levels.length > 0 && (
             <table className="sn-levels text-[11px]" data-testid="note-levels">
               <caption className="sr-only">Mức giá</caption>
               <tbody>{m.levels.map((l, i) => {
                 const pc = l.kind === "pivot" ? null : pctFromPivot(l.price, pivot);
-                return <tr key={i}><td className="text-slate-400">{l.label}</td><td className="text-slate-100 font-mono">{f(l.price)}</td><td className="text-slate-400 font-mono">{pc == null ? "" : signedPct(pc)}</td></tr>;
-              })}{m.pring?.levelAtBreakout != null && <tr data-testid="note-line-at-breakout"><td className="text-slate-400">Đường biên lúc phá vỡ{m.pring.breakoutDate ? ` (${vnDay(m.pring.breakoutDate)})` : ""}</td><td className="text-slate-100 font-mono">{f(m.pring.levelAtBreakout)}</td><td /></tr>}</tbody>
+                // T-237 (N4, T12): "Dừng lỗ" của mô hình chưa phá vỡ là lệnh chờ; mục tiêu 2 trở đi chỉ tham khảo.
+                const name = forming && m.source === "patterns" && l.kind === "stop" ? `${l.label} (nếu vào lệnh sau phá vỡ)` : l.label === "Mục tiêu 2" ? `${l.label} (tham khảo)` : l.label;
+                return <tr key={i}><td className="text-slate-400">{name}</td><td className="text-slate-100 font-mono">{f(l.price)}</td><td className="text-slate-400 font-mono">{pc == null ? "" : signedPct(pc)}</td></tr>;
+              })}{m.pring?.levelAtBreakout != null && <tr data-testid="note-line-at-breakout"><td className="text-slate-400">Đường biên lúc phá vỡ{m.pring.breakoutDate ? ` (${vnDay(m.pring.breakoutDate)})` : ""}</td><td className="text-slate-100 font-mono">{f(m.pring.levelAtBreakout)}</td><td /></tr>}{m.borderOpposite != null && <tr data-testid="note-opposite"><td className="text-slate-400">Biên đối diện (thủng là hỏng mô hình)</td><td className="text-slate-100 font-mono">{f(m.borderOpposite)}</td><td /></tr>}{lastBar && <tr data-testid="note-last-close"><td className="text-slate-400">Giá đóng {vnDay(lastBar[0])}</td><td className="text-slate-100 font-mono">{f(lastBar[4])}</td><td className="text-slate-400 font-mono">{fromPivot == null ? "" : signedPct(fromPivot)}</td></tr>}</tbody>
             </table>
           )}
           {extra}
@@ -119,7 +129,7 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
           )}
           <figure>
             <figcaption className="text-[11px] text-slate-400 mb-0.5">Trên {ticker} — số liệu bộ lọc</figcaption>
-            {sketch ? <ActualSvg s={sketch} dir={m.dir} ticker={ticker} /> : <p className="text-[11px] text-slate-400">Chưa đủ nến để vẽ.</p>}
+            {sketch ? <ActualSvg s={sketch} dir={m.dir} ticker={ticker} shortPivot={forming && m.lines.length > 0} /> : <p className="text-[11px] text-slate-400">Chưa đủ nến để vẽ.</p>}
           </figure>
           {nw && <PatternWavesCard nw={nw} />}
           {m.points.length > 0 && (
@@ -138,8 +148,8 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
           )}
           {m.checks.length > 0 && (
             <details data-testid="note-checks">
-              <summary className="text-[11px] text-slate-300 cursor-pointer">Tiêu chí: {m.checks.filter((c) => c.ok === true).length} đạt · {m.checks.filter((c) => c.ok === false).length} chưa đạt · {m.checks.filter((c) => c.ok == null).length} chưa xét</summary>
-              <ul className="space-y-0.5">{m.checks.map((c, i) => <li key={i} className="text-[11px] text-slate-300 flex gap-1"><Mark ok={c.ok} /><span>{c.label}</span></li>)}</ul>
+              <summary className="text-[11px] text-slate-300 cursor-pointer">Tiêu chí: {m.checks.filter((c) => c.ok === true).length} đạt · {m.checks.filter((c) => c.ok === false).length} chưa đạt · {m.checks.filter((c) => c.ok == null && !c.info).length} chưa xét{m.checks.some((c) => c.info) ? ` · ${m.checks.filter((c) => c.info).length} mô tả` : ""}</summary>
+              <ul className="space-y-0.5">{m.checks.map((c, i) => <li key={i} className="text-[11px] text-slate-300 flex gap-1">{c.info ? <span className="text-slate-400" title="mô tả (điều kiện vốn bắt buộc) — không tính điểm" aria-label="mô tả">ℹ</span> : <Mark ok={c.ok} />}<span>{c.label}</span></li>)}</ul>
             </details>
           )}
           <div className="sn-actions">
@@ -163,8 +173,9 @@ function ModelCard({ m, ticker, bars, open, onToggle, drawn, onDraw, onSave, hea
 }
 
 /** T-233 R3: chip "Chuẩn hình NN" trên dòng tiêu đề thẻ. */
-function ShapeChip({ s }: { s: ShapeScore | undefined }) {
+function ShapeChip({ s, v4 }: { s: ShapeScore | undefined; v4?: boolean }) {
   if (!s || s.score == null) return null;
+  if (v4 && s.book) return <span className="block text-[11px] text-slate-300" data-testid="note-shape" title="Số tiêu chí đạt trên số tiêu chí đánh giá được — không tính điều kiện nhận dạng vốn đã bắt buộc. Không phải xác suất thắng; mô tả, chưa kiểm định.">Tiêu chí {s.book.passed}/{s.book.total} đạt · {LIFE_VI[s.tier]}{s.levelsOk === false ? " · ⚠ mức giá sai chiều" : ""}</span>;
   return <span className="block text-[11px] text-slate-300" data-testid="note-shape" title="Độ chuẩn hình: khớp tiêu chí sách và thứ tự mức giá — không phải xác suất thắng. Mô tả, chưa kiểm định.">Chuẩn hình {s.score}/100 · {LIFE_VI[s.tier]}</span>;
 }
 
@@ -200,7 +211,7 @@ function ShapeAiExplain({ ticker, ids }: { ticker: string; ids: string[] }) {
   );
 }
 
-function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpen: () => void; ai?: ReactNode }) {
+function TopShapeCard({ m, s, onOpen, ai, v4 }: { m: NoteModel; s: ShapeScore; onOpen: () => void; ai?: ReactNode; v4?: boolean }) {
   return (
     <section className="sn-top rounded-md space-y-1" style={{ border: "1px solid var(--q-line-2)", background: "var(--q-surface-2)" }} aria-label="Mô hình chuẩn hình nhất" data-testid="note-top-shape">
       <div className="flex items-center gap-1.5">
@@ -209,7 +220,7 @@ function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpe
       </div>
       <p className="text-[12px] font-semibold text-slate-100">{m.title} <span className="font-normal text-slate-400">· {m.timeframe === "W" ? "tuần" : "ngày"} · {m.statusLabel}</span></p>
       <ul className="text-[11px] text-slate-300 space-y-0.5" data-testid="note-top-shape-parts">
-        <li>Điểm chuẩn hình: <b className="text-slate-100">{s.score}/100</b> · {LIFE_VI[s.tier]}</li>
+        <li>{v4 ? "Tỷ lệ tiêu chí đạt" : "Điểm chuẩn hình"}: <b className="text-slate-100">{s.score}{v4 ? "%" : "/100"}</b> · {LIFE_VI[s.tier]}</li>
         <li>Tiêu chí sách: {s.book ? `${s.book.passed}/${s.book.total} đạt` : "không có tiêu chí đánh giá được"}</li>
         <li>Thứ tự mức giá (dừng lỗ · phá vỡ · mục tiêu): {s.levelsOk == null ? "thiếu mức" : s.levelsOk ? "đúng chiều" : "sai chiều"}</li>
         <li>Dữ liệu: {s.fresh ? "cùng phiên với chart" : "cũ hơn chart"}</li>
@@ -223,7 +234,8 @@ function TopShapeCard({ m, s, onOpen, ai }: { m: NoteModel; s: ShapeScore; onOpe
 
 export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSave, headerFor, extraFor, rankOf, onHover, cluster = false, shape = false, pinnedId, onPin }: Props) {
   const { data, error, isLoading } = usePatternNotes(ticker);
-  const { psv2Ew } = useMarketFeatures();
+  const { psv2Ew, snV4 } = useMarketFeatures();
+  const v4 = snV4 === true;
   const [source, setSource] = useState<NoteSource | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -235,20 +247,20 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
     setSource(focus.modelId ? "all" : focus.source); setOpenId(focus.modelId ?? null);
     if (focus.modelId) setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(focus.modelId!)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 120);
   }, [focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shapeOf = useMemo(() => new Map<string, ShapeScore>(shape ? rankByShape(data?.models ?? []).map((x) => [x.m.id, x.s]) : []), [shape, data]);
+  const shapeOf = useMemo(() => new Map<string, ShapeScore>(shape ? rankByShape(data?.models ?? [], { v4 }).map((x) => [x.m.id, x.s]) : []), [shape, data, v4]);
   const models = useMemo(() => {
     const list = (data?.models ?? []).filter((m) => source === "all" || m.source === source);
-    if (shape) return rankByShape(list).map((x) => x.m);
+    if (shape) return rankByShape(list, { v4 }).map((x) => x.m);
     if (!rankOf) return list;
     return list.map((m, i) => ({ m, i, r: rankOf(m) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.m);
-  }, [data, source, rankOf, shape]);
+  }, [data, source, rankOf, shape, v4]);
   const shownOpen = openId ?? models[0]?.id ?? null;
   const groups: Cluster<NoteModel>[] = useMemo(() => (cluster ? clusterBy(models, noteClusterKey) : models.map((m) => ({ rep: m, variants: [] }))), [cluster, models]);
   const card = (m: NoteModel, variant = false) => (
     <ModelCard key={m.id} m={m} ticker={ticker} bars={m.timeframe === "W" ? data!.bars.weekly : data!.bars.daily} open={shownOpen === m.id}
       onToggle={() => setOpenId(shownOpen === m.id ? "" : m.id)} drawn={drawnId === m.id} onDraw={() => onDraw(drawnId === m.id ? null : m)} onSave={() => onSave(m)}
-      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} />}{(!shape || m.source !== "patterns" || shownOpen === m.id) && headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant}
-      pinned={onPin ? pinnedId === m.id : undefined} onPin={onPin ? () => onPin(pinnedId === m.id ? null : m) : undefined} />
+      header={<>{shape && <ShapeChip s={shapeOf.get(m.id)} v4={v4} />}{(!shape || m.source !== "patterns" || shownOpen === m.id) && headerFor?.(m)}</>} extra={shownOpen === m.id ? extraFor?.(m) : undefined} onHover={onHover} ew={psv2Ew === true} variant={variant}
+      redraw={redrawOf(m, data?.recentEnded)} pinned={onPin ? pinnedId === m.id : undefined} onPin={onPin ? () => onPin(pinnedId === m.id ? null : m) : undefined} />
   );
 
   return (
@@ -266,11 +278,16 @@ export default function PatternNotesBlock({ ticker, focus, drawnId, onDraw, onSa
             ))}
           </div>
           {shape && source === "all" && models[0] && shapeOf.get(models[0].id)?.score != null && (
-            <TopShapeCard m={models[0]} s={shapeOf.get(models[0].id)!} onOpen={() => {
+            <TopShapeCard v4={v4} m={models[0]} s={shapeOf.get(models[0].id)!} onOpen={() => {
               setOpenId(models[0].id);
               setTimeout(() => document.querySelector(`[data-note-id="${CSS.escape(models[0].id)}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 60);
             }} ai={(() => { const ids = groups.slice(0, 3).map((g) => g.rep.id); return <ShapeAiExplain key={`${ticker}:${ids.join("|")}`} ticker={ticker} ids={ids} />; })()} />
           )}
+          {data.recentEnded?.length ? (
+            <ul data-testid="note-recent-ended">
+              {data.recentEnded.map((e) => <li key={`${e.timeframe}:${e.type}:${e.startDate}`} className="text-[11px] text-slate-400">Vừa thất bại (bị mô hình khác che): {e.label} · {e.timeframe === "W" ? "tuần" : "ngày"}{e.failDate ? ` · ${vnDay(e.failDate)}` : ""}</li>)}
+            </ul>
+          ) : null}
           <ul className="sn-list">
             {groups.map(({ rep, variants }) => {
               if (!variants.length) return card(rep);

@@ -42,11 +42,16 @@ function levelsOrder(m: NoteModel): boolean | null {
   return m.dir === "bull" ? stop! < mid! && mid! < target! : stop! > mid! && mid! > target!;
 }
 
-export function shapeScore(m: NoteModel): ShapeScore {
+/**
+ * v4 (FEATURE_SN_V4, T1): điểm = tỷ lệ tiêu chí đạt trên số tiêu chí ĐÁNH GIÁ ĐƯỢC — không còn 40 điểm cộng sẵn cho thứ tự mức giá
+ * và dữ liệu mới. Hai điều kiện đó thành cờ cảnh báo: mô hình sai chiều mức giá hoặc dữ liệu cũ xếp sau trong cùng bậc.
+ */
+export function shapeScore(m: NoteModel, { v4 = false }: { v4?: boolean } = {}): ShapeScore {
   const items = [...m.ratios.map((r) => r.ok), ...m.checks.map((c) => c.ok)].filter((ok): ok is boolean => ok === true || ok === false);
   const book = items.length ? { passed: items.filter(Boolean).length, total: items.length } : null;
   const levelsOk = levelsOrder(m);
   const fresh = !m.stale;
+  if (v4) return { score: book ? Math.round((book.passed / book.total) * 100) : null, book, levelsOk, fresh, tier: lifeTier(m.status) };
   let w = 0, sum = 0;
   if (book) { w += SHAPE_WEIGHTS.book; sum += SHAPE_WEIGHTS.book * (book.passed / book.total); }
   if (levelsOk !== null) { w += SHAPE_WEIGHTS.levels; sum += levelsOk ? SHAPE_WEIGHTS.levels : 0; }
@@ -56,8 +61,9 @@ export function shapeScore(m: NoteModel): ShapeScore {
 }
 
 /** Sắp xếp ổn định theo (bậc vòng đời, −điểm, thứ tự gốc). Điểm null xếp cuối bậc. */
-export function rankByShape(models: readonly NoteModel[]): { m: NoteModel; s: ShapeScore }[] {
-  return models.map((m, i) => ({ m, s: shapeScore(m), i }))
-    .sort((a, b) => a.s.tier - b.s.tier || (b.s.score ?? -1) - (a.s.score ?? -1) || a.i - b.i)
+export function rankByShape(models: readonly NoteModel[], opts: { v4?: boolean } = {}): { m: NoteModel; s: ShapeScore }[] {
+  const bad = (s: ShapeScore) => (opts.v4 && (s.levelsOk === false || !s.fresh) ? 1 : 0);
+  return models.map((m, i) => ({ m, s: shapeScore(m, opts), i }))
+    .sort((a, b) => a.s.tier - b.s.tier || bad(a.s) - bad(b.s) || (b.s.score ?? -1) - (a.s.score ?? -1) || a.i - b.i)
     .map(({ m, s }) => ({ m, s }));
 }
