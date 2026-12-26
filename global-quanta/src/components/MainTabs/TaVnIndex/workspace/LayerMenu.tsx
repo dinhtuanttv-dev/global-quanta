@@ -22,16 +22,21 @@ export const LAYER_GROUPS: { id: string; label: string; hint: string; keys: Laye
 ];
 /** T-238 (cờ mtfBaseMap): thêm lớp Nền giá ngay sau Cấu trúc MTF. Cờ tắt -> đúng LAYER_GROUPS của main (cùng mảng). */
 const GROUPS_BASE_MAP: typeof LAYER_GROUPS = LAYER_GROUPS.map((g) => (g.id === "methods" ? { ...g, keys: g.keys.flatMap((k) => (k === "structure" ? [k, "baseMap" as const] : [k])) } : g));
-export const layerGroupsFor = (baseMap: boolean): typeof LAYER_GROUPS => (baseMap ? GROUPS_BASE_MAP : LAYER_GROUPS);
+/** T-249: bộ vẽ mới — hình vẽ tay không còn phụ thuộc công tắc lớp (ẩn / hiện ở thanh vẽ và mục Đối tượng), nên bỏ nhóm "Hình vẽ tay". */
+export const layerGroupsFor = (baseMap: boolean, drawV2 = false): typeof LAYER_GROUPS => {
+  const g = baseMap ? GROUPS_BASE_MAP : LAYER_GROUPS;
+  return drawV2 ? g.filter((x) => x.id !== "drawings") : g;
+};
 
-export default function LayerMenu({ state, onToggle, dense = false, settings, baseMap = false }: {
+export default function LayerMenu({ state, onToggle, dense = false, settings, baseMap = false, drawV2 = false }: {
   state: LayerState; onToggle: (k: LayerKey) => void; dense?: boolean;
   /** R5: tham số chỉ báo (chu kỳ, ngưỡng, kiểu tính, neo AVWAP). */ settings?: ComponentProps<typeof IndicatorSettingsForm>;
   /** T-238: cờ mtfBaseMap — có lớp Nền giá trong danh sách. */ baseMap?: boolean;
+  /** T-249: cờ taDrawV2 — bỏ nhóm "Hình vẽ tay". */ drawV2?: boolean;
 }) {
   return (
     <div className="space-y-2.5" data-testid="layer-menu">
-      {layerGroupsFor(baseMap).map((g) => (
+      {layerGroupsFor(baseMap, drawV2).map((g) => (
         <section key={g.id} aria-label={g.label}>
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <h3 className="text-[10px] font-bold uppercase tracking-wide text-slate-300">{g.label}</h3>

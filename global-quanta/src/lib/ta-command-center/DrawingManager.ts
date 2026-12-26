@@ -193,6 +193,15 @@ export class DrawingManager {
   }
   /** Bắt đầu một thao tác kéo (sửa điểm neo / dời hình): ghi lịch sử MỘT lần, các cập nhật trong lúc kéo không ghi thêm. */
   beginEdit(): void { this.record(); }
+  /** T-249: bỏ thao tác kéo đang dở (Esc, chụm hai ngón): về trạng thái lúc beginEdit, không để lại bước hoàn tác thừa. */
+  cancelEdit(): void {
+    const prev = this.past[this.past.length - 1];
+    if (!prev) return;
+    this.past = this.past.slice(0, -1);
+    this.primitives = prev;
+    this.emitter.emit("primitives:replaced", this.primitives);
+    this.emitHistory();
+  }
   /** Sửa hình: điểm neo (Fibonacci tự tính lại các mức) hoặc thuộc tính tên / ẩn / khoá. Hình bị khoá chỉ đổi được tên / ẩn / khoá. */
   updatePrimitive(id: string, patch: PrimitivePatch, { record = true } = {}): boolean {
     const cur = this.primitives.find((p) => p.id === id);

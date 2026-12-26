@@ -10,6 +10,8 @@ import {
   type IChartApi, type IPriceLine, type LineWidth, type ISeriesApi, type ISeriesMarkersPluginApi, type MouseEventParams, type SeriesMarker, type Time,
 } from "lightweight-charts-v5";
 import type { OhlcvBar } from "./types";
+import { DrawLayer } from "./draw2/DrawLayer";
+import type { DrawScene } from "./draw2/scene";
 import { OverlayPrimitive } from "./chart/OverlayPrimitive";
 import { chartTime } from "./chart/time";
 import { GQ_COLORS, rgba, type LabelBlock, type Scene } from "./chart/scene";
@@ -283,7 +285,7 @@ export class TVChartManager {
         this.candleSeries.update({ time: toTime(b.date), open: b.open, high: b.high, low: b.low, close: b.close });
         this.volumeSeries?.update(this.volumePoint(b));
       }
-      if (n > m) this.overlay.setDates(bars.map((b) => b.date));
+      if (n > m) { this.overlay.setDates(bars.map((b) => b.date)); this.drawLayer?.setDates(bars.map((b) => b.date)); }
       this.fillDisplay(true, m - 1);
       if (rsi) this.setRsi(rsi);
       this.paintLast();
@@ -306,6 +308,7 @@ export class TVChartManager {
     this.currentDates = new Set(bars.map((b) => b.date));
     this.barIndexByTime = new Map(bars.map((b, i) => [String(toTime(b.date)), i]));
     this.overlay.setDates(bars.map((b) => b.date));
+    this.drawLayer?.setDates(bars.map((b) => b.date));
     this.candleSeries.setData(bars.map((b) => ({ time: toTime(b.date), open: b.open, high: b.high, low: b.low, close: b.close })));
     this.fillDisplay(false);
     this.fillVolume();
@@ -840,6 +843,19 @@ export class TVChartManager {
   setScene(scene: Scene): void {
     if (this.hiLo) this.hiLo.plate = Boolean(scene.keepClear);
     this.overlay.setScene(scene);
+  }
+
+  private drawLayer: DrawLayer | null = null;
+  /** T-249: lớp hình vẽ của người dùng (nét trắng), nằm trên mọi lớp phân tích. null = gỡ lớp, hình trở về lớp phủ chung như cũ. */
+  setDrawScene(s: DrawScene | null): void {
+    if (this.gone) return;
+    if (!s) { if (this.drawLayer) { this.candleSeries.detachPrimitive(this.drawLayer); this.drawLayer = null; } return; }
+    if (!this.drawLayer) {
+      this.drawLayer = new DrawLayer();
+      this.drawLayer.setDates(this.currentBars.map((b) => b.date));
+      this.candleSeries.attachPrimitive(this.drawLayer);
+    }
+    this.drawLayer.setDrawing(s);
   }
 
   private levelLines: IPriceLine[] = [];

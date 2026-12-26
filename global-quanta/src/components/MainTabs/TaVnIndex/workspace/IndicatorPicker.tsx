@@ -76,8 +76,9 @@ export const V2_CATALOG: { type: StudyType; group: Exclude<Group, "fav"> }[] = [
 const FAV_KEY = "gq.ta.indicatorFav.v1";
 const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
-export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2, baseMap = false }: {
+export default function IndicatorPicker({ open, onClose, state, onToggle, settings, focus, plotStyle, studies, studiesV2, baseMap = false, drawV2 = false }: {
   /** T-238: cờ mtfBaseMap — có lớp Nền giá trong danh sách. */ baseMap?: boolean;
+  /** T-249: cờ taDrawV2 — hình vẽ tay không còn là lớp bật / tắt. */ drawV2?: boolean;
   open: boolean; onClose: () => void; state: LayerState; onToggle: (k: LayerKey) => void;
   settings: Omit<ComponentProps<typeof IndicatorSettingsForm>, "initial" | "only">;
   /** Mở thẳng tới chỉ báo này (nút ⚙ trên chú giải). */
@@ -110,9 +111,9 @@ export default function IndicatorPicker({ open, onClose, state, onToggle, settin
   const catalog = baseMap ? CATALOG_BASE_MAP : CATALOG;
   const rows = useMemo(() => {
     const t = norm(q.trim());
-    return catalog.filter((c) => (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
+    return catalog.filter((c) => !(drawV2 && c.group === "drawing") && (group === "all" || (group === "fav" ? fav.has(c.key) : c.group === group))
       && (!t || norm(`${LAYER_LABEL[c.key]} ${c.desc} ${c.kw}`).includes(t)));
-  }, [q, group, fav, catalog]);
+  }, [q, group, fav, catalog, drawV2]);
   const rowsV2 = useMemo(() => {
     if (!v2 || group === "fav") return [];
     const t = norm(q.trim());

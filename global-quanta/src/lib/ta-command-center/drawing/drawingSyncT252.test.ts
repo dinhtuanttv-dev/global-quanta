@@ -56,6 +56,11 @@ describe("hình kiểu mới gặp giao diện cũ", () => {
     await put([line("a"), line("c")]);
     expect(saved()).toEqual(["a", "c", "k"]);
   });
+  it("đường dọc (T-249) còn nguyên khi tab trước T-248 lưu lại", async () => {
+    seed([line("a"), { id: "v", toolType: "shape", kind: "vline", points: [A], createdAt: 2 }]);
+    await put([line("a")]);
+    expect(saved()).toEqual(["a", "v"]);
+  });
   it("tab cũ gửi lại nét cọ và hình có màu: giữ vị trí trong nến và kiểu dáng; đã dời thì theo bản mới gửi", async () => {
     const pts = Array.from({ length: 5 }, (_, i) => ({ ...A, price: 10 + i, f: 0.1 + i / 10 })), bare = pts.map(({ date, price }) => ({ date, price }));
     const brush = { id: "br", toolType: "shape", kind: "brush", points: pts, createdAt: 1, style: { color: "#ffffff" } };

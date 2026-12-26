@@ -23,9 +23,9 @@ import ObjectList from "./workspace/ObjectList";
 import CommandPalette, { ShortcutsDialog, type Command } from "./workspace/CommandPalette";
 import ChartLegend, { type LegendKey } from "./workspace/ChartLegend";
 import IndicatorPicker, { CATALOG } from "./workspace/IndicatorPicker";
-import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, movePoint, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
+import { NOTE_DY, SHAPE_GROUPS, SHAPE_KINDS, SHAPE_SPEC, TEXT_KINDS, V2_ONLY_KINDS, movePoint, type ShapeKind } from "../../../lib/ta-command-center/drawing/shapes";
 import { TouchGate } from "../../../lib/ta-command-center/drawing/touchGate";
-import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
+import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, LockOpen, Minus, MoveDiagonal, SeparatorVertical, Rows3, Ruler, Type as TypeIcon, CandlestickChart, Calendar, MoveHorizontal,
   Waypoints, Brush, Highlighter, Circle, Triangle, Spline, ArrowBigUp, ArrowBigDown, Repeat, Hexagon, RectangleHorizontal, Route, ChartNetwork, GitCommitHorizontal, CircleDashed, MoveUpRight, PanelRightOpen, LayoutDashboard, NotebookPen, Pin } from "lucide-react";
 import BarCountdown from "./workspace/BarCountdown";
 import InspectorBrief from "./workspace/InspectorBrief";
@@ -122,6 +122,9 @@ import { useStructure3, type Structure3Doc } from "../../../hooks/useStructure3"
 import Mtf3Panel, { ReplayBar, type ReplayControl } from "./mtf3/Mtf3Panel";
 import { STAGE_STYLE } from "./mtf3/StructureFrames";
 import { useBmPrefs, useBaseMapLayer } from "./baseMap/useBaseMapLayer";
+import { useDrawV2 } from "./useDrawV2";
+import { isV2Tool, type DrawEngine, type V2Tool } from "../../../lib/ta-command-center/draw2/engine";
+import { SNAP_LABEL } from "../../../lib/ta-command-center/draw2/snap";
 import { BASE_MAP_LABEL_BUDGET } from "../../../lib/ta-command-center/chart/baseMapScene";
 import { BOTH_LABEL_BUDGET, structureBesideBaseMap, structureLevelsBesideBaseMap, structureMarksOf } from "../../../lib/ta-command-center/chart/baseMapBeside";
 import { STRUCTURE_OPEN_EVENT } from "./StructureCells";
@@ -214,6 +217,7 @@ const TOOLS: { id: DrawingToolType; label: string; short: string; icon: typeof S
 ];
 
 const NO_ACTIONS: CorporateActionMark[] = [];
+const NO_PRIMS: DrawnPrimitive[] = [], NO_POINTS: DomainPoint[] = [];
 /** Bề rộng bảng chi tiết (px): mặc định 320 (Pha A, trước 292); kéo trong [240, 720] (không quá 60% workspace). */
 const INSP_W_KEY = "gq.ta.inspectorW.v1", INSP_W_DEFAULT = 320, INSP_W_MIN = 240, INSP_W_MAX = 720;
 const VSA_LABEL: Record<string, string> = {
@@ -355,6 +359,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // T-075: cờ timeCenter bật -> "Backtest" đọc thành "Thời gian" (giá trị đã lưu không bị ghi đè; cờ tắt đọc lại thành Backtest).
   // T-098: cờ wyckoffPanelV2 bật -> tab "SMC · VSA · Wyckoff" đổi tên "Wyckoff" (id nội bộ "methods" giữ nguyên để không mất trạng thái đã lưu).
   const baseMapEnabled = mtfBaseMap === true;
+  const { taDrawV2 } = useMarketFeatures(); // T-249: bộ thao tác vẽ mới + nét trắng — tắt: vẽ, chọn, kéo y như main
   const dockTabsBase = dockTabsFor(timeEnabled, baseMapEnabled);
   const dockTabs = useMemo(() => (wyckoffPanelV2 === true ? dockTabsBase.map((x) => (x.id === "methods" ? { ...x, label: "Wyckoff" } : x)) : dockTabsBase), [dockTabsBase, wyckoffPanelV2]);
   const dockTab = resolveDockTab(ws.dockTab, timeEnabled, baseMapEnabled);
@@ -372,6 +377,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     void alertApi.add(ticker, d).then((r) => toasts.push(ADD_MESSAGE[r]));
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const v2Ref = useRef<DrawEngine | null>(null);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -702,6 +708,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     // Khoanh vùng mới đi kèm lần đổi mã (Pattern Scanner) được effect `highlight` đặt lại ngay sau (chạy sau effect này).
     if (tickerChanged) setHighlightRange(null);
     const c = controllerRef.current;
+    if (v2Ref.current?.tool) v2Ref.current.pick(null);
     if (activeTool || draftPrimitive || elliottDraft.length) {
       c?.drawing.cancelDraw(); c?.drawing.cancelElliottDraft(); setActiveTool(null);
       toasts.push("Đã huỷ nét vẽ dở khi đổi mã / khung thời gian.");
@@ -874,12 +881,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const tv = tvManagerRef.current;
     if (!tv) return;
+    if (v2.key(e.nativeEvent)) { e.preventDefault(); return; }
     const step = e.shiftKey ? 20 : 5;
     const actions: Record<string, () => void> = {
       ArrowLeft: () => tv.panBars(-step), ArrowRight: () => tv.panBars(step),
       ArrowUp: () => tv.zoom(0.8), ArrowDown: () => tv.zoom(1.25), "+": () => tv.zoom(0.8), "=": () => tv.zoom(0.8), "-": () => tv.zoom(1.25),
       Home: () => tv.goToStart(), End: () => tv.goToEnd(),
-      Escape: () => { controllerRef.current?.drawing.cancelDraw(); setActiveTool(null); setActiveShape(null); setCtxMenu(null); setSelectedId(null); setAnchorPick(false); },
+      Escape: () => { v2.clear(); controllerRef.current?.drawing.cancelDraw(); setActiveTool(null); setActiveShape(null); setCtxMenu(null); setSelectedId(null); setAnchorPick(false); },
     };
     const act = actions[e.key];
     if (!act) return;
@@ -1259,7 +1267,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const visibleNoteItems = hideScanner ? null : noteItems;
 
   // ---- Lớp phủ canvas (lớp Cấu trúc MTF vẽ dưới cùng) ----
-  const visiblePrims = useMemo(() => primitives.filter((p) => !p.hidden), [primitives]);
+  // T-249: bộ thao tác vẽ mới — hình của người dùng sang lớp riêng trên cùng, lớp phủ chung không vẽ chúng nữa.
+  const v2 = useDrawV2({
+    on: taDrawV2, tv: tvApi, el: () => chartContainerRef.current, drawing: () => controllerRef.current?.drawing ?? null, bars: currentBars, digits: priceDigits,
+    primitives, selectedId, select: setSelectedId, legacyActive: activeTool !== null || activeShape !== null || (countEditing && countPlacing != null), fibExtension: fibExtensionMode, shapeDraft, elliottDraft,
+  });
+  const v2TookRef = useRef(false);
+  v2Ref.current = v2.engine;
+  const visiblePrims = useMemo(() => (taDrawV2 ? NO_PRIMS : primitives.filter((p) => !p.hidden)), [primitives, taDrawV2]);
   const structureItems = useMemo(() => (structureOn ? structure3SceneItems(currentBars, timeframe, structureDoc, structureMode, { asOf: replayAsOf, v2: mtf3PanelV2 === true }) : []),
     [structureOn, currentBars, timeframe, structureDoc, structureMode, replayAsOf, mtf3PanelV2]); // eslint-disable-line react-hooks/exhaustive-deps
   // R5: Volume Profile / AVWAP theo tham số người dùng (mặc định -> giữ nguyên kết quả của Worker).
@@ -1297,17 +1312,17 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
-    elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
+    elliottDraft: taDrawV2 ? NO_POINTS : elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
     profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, pringWaves: patternWavesOn && (timeframe === "D" || timeframe === "W") ? { timeframe } : null, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
-    shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
-  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay, patternWavesOn]);
+    shapeDraft: taDrawV2 ? null : shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe), noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
+  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay, patternWavesOn, taDrawV2]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
-    if (!p || p.hidden) return [];
+    if (!p || p.hidden || taDrawV2) return []; // bộ mới tự vẽ điểm kéo
     const pts = p.toolType === "fibTimeZone" ? [p.anchor] : p.toolType === "elliott" || p.toolType === "shape" ? p.points : [p.p1, p.p2];
     return pts.map((q) => ({ kind: "ring", t: q.date, price: q.price, color: p.locked ? GQ_COLORS.amber : GQ_COLORS.cyan, r: 5, width: 2 }));
-  }, [primitives, selectedId]);
+  }, [primitives, selectedId, taDrawV2]);
   const scene = useMemo(() => (structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
     ? { ...baseScene, items: [...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
       // PA3: lớp Price Action cần nhiều nhãn hơn mặc định (đỉnh/đáy + vùng + setup); chỉ nâng khi lớp đang có phần tử.
@@ -1374,7 +1389,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
   // Khoá kéo/zoom biểu đồ khi đang chọn công cụ vẽ (để thao tác chạm/kéo vẽ hình thay vì cuộn biểu đồ).
   const dragShape = activeShape != null && SHAPE_SPEC[activeShape].mode === "drag";
-  useEffect(() => { tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape); }, [activeTool, dragShape]);
+  useEffect(() => { tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape || v2.tool !== null); }, [activeTool, dragShape, v2.tool]);
   useEffect(() => { touchGateRef.current = new TouchGate(); }, [activeTool, activeShape]);
 
   const handleTimeframeChange = (tf: Timeframe) => {
@@ -1419,7 +1434,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const barDates = useMemo(() => { const d = currentBars.map((b) => b.date); return [...d, ...futureDates(d)]; }, [currentBars]);
   // SC3: bấm vào hình vẽ -> chọn; kéo điểm neo -> sửa, kéo thân -> dời (pha capture: khoá cuộn biểu đồ TRƯỚC khi thư viện nhận).
   const onSelectPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    v2TookRef.current = false;
     if (anchorPick || activeTool || activeShape || (countEditing && countPlacing != null) || e.button > 0) return;
+    if (v2.tool) { v2TookRef.current = v2.down(e); return; }
     const tv = tvManagerRef.current, ctl = controllerRef.current, el = chartContainerRef.current;
     if (!tv || !ctl || !el) return;
     const rect = el.getBoundingClientRect(), size = tv.pricePaneSize();
@@ -1449,6 +1466,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         return;
       }
     }
+    if (taDrawV2) { v2TookRef.current = v2.down(e); return; }
     const hit = hitTest(primitives, at, (q) => tv.domainToPixel(q.date, q.price), { tol: e.pointerType === "touch" ? 14 : 7, height: size.height });
     if (!hit) { if (selectedId) setSelectedId(null); return; }
     setSelectedId(hit.id);
@@ -1557,6 +1575,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     controller.drawing.startDraw(activeTool, point);
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (v2.move(e)) return;
     if (dragMove(e)) return;
     touchGateRef.current.move(e);
     if (touchGateRef.current.multiTouch) return;
@@ -1601,6 +1620,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (made) setSelectedId(made.id);
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (v2.up(e)) return;
     if (dragEnd(e)) return;
     const tap = touchGateRef.current.release(e);
     if (tap && tapTool && (activeShape || activeTool)) { placePoint(e); return; }
@@ -1613,6 +1633,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setActiveTool(null);
   };
   const onPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    v2.cancel(e);
     if (dragEnd(e)) return;
     touchGateRef.current.cancel(e.pointerId);
     if (shapeDragRef.current === e.pointerId) { shapeDragRef.current = null; controllerRef.current?.drawing.cancelShapeDraft(); return; }
@@ -1656,12 +1677,31 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (t === "basemap") ctlNow()?.layers.enable("baseMap");
     setTimeout(() => dockRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 60);
   };
-  const pickTool = (t: DrawingToolType) => { setSelectedId(null); setActiveShape(null); controllerRef.current?.drawing.cancelShapeDraft(); setActiveTool((cur) => (cur === t ? null : t)); setSheet(null); };
+  const pickTool = (t: DrawingToolType) => {
+    if (taDrawV2 && isV2Tool(t)) { pickV2(t); return; }
+    v2.clear();
+    setSelectedId(null); setActiveShape(null); controllerRef.current?.drawing.cancelShapeDraft(); setActiveTool((cur) => (cur === t ? null : t)); setSheet(null); };
+  /** T-249: công cụ đã chuyển sang bộ thao tác mới; bỏ mọi nét dở của đường cũ trước. */
+  const pickV2 = (t: V2Tool) => {
+    const d = controllerRef.current?.drawing;
+    d?.cancelDraw(); d?.cancelShapeDraft(); setActiveTool(null); setActiveShape(null); setAnchorPick(false); setSheet(null);
+    v2.pick(t);
+  };
+  const toolOn = (k: string) => activeTool === k || activeShape === k || v2.tool === k;
+  const shapeKinds = SHAPE_KINDS.filter((k) => taDrawV2 || !V2_ONLY_KINDS.has(k));
+  const onMagnet = () => {
+    if (!taDrawV2) { setWs({ magnet: !ws.magnet }); return; }
+    toasts.push(`Bám giá mở / cao / thấp / đóng: ${SNAP_LABEL[v2.cycleSnap()]}. Giữ Ctrl để đảo tạm khi vẽ.`);
+  };
+  const magnetOn = taDrawV2 ? v2.snap !== "off" : ws.magnet, magnetTitle = taDrawV2 ? `Bám giá nến khi vẽ: ${SNAP_LABEL[v2.snap]} (bấm để đổi: tắt, nhẹ, mạnh)` : "Crosshair bám giá nến (Magnet)";
   // TA-T6a: chọn công cụ hình chung (bấm lại = bỏ chọn).
-  const pickShape = (k: ShapeKind) => { setSelectedId(null); setActiveTool(null); controllerRef.current?.drawing.cancelDraw(); setActiveShape((cur) => (cur === k ? null : k)); setSheet(null); };
+  const pickShape = (k: ShapeKind) => {
+    if (taDrawV2 && isV2Tool(k)) { pickV2(k); return; }
+    v2.clear();
+    setSelectedId(null); setActiveTool(null); controllerRef.current?.drawing.cancelDraw(); setActiveShape((cur) => (cur === k ? null : k)); setSheet(null); };
   const allHidden = primitives.length > 0 && primitives.every((p) => p.hidden);
   const allLocked = primitives.length > 0 && primitives.every((p) => p.locked);
-  const SHAPE_ICON: Record<ShapeKind, typeof Minus> = { hline: Minus, hray: ArrowRight, ray: ArrowUpRight, extended: MoveDiagonal, channel: Rows3,
+  const SHAPE_ICON: Record<ShapeKind, typeof Minus> = { hline: Minus, vline: SeparatorVertical, hray: ArrowRight, ray: ArrowUpRight, extended: MoveDiagonal, channel: Rows3,
     priceRange: Ruler, dateRange: Calendar, measure: MoveHorizontal, long: CandlestickChart, short: CandlestickChart, text: TypeIcon, arrow: ArrowUpRight,
     xabcd: Waypoints, cypher: Waypoints, headShoulders: ChartNetwork, abcd: Activity, trianglePattern: Triangle, threeDrives: Activity,
     impulse: Activity, correction: Activity, triangleE: Triangle, wxy: Activity, wxyxz: Activity,
@@ -1670,7 +1710,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     rotatedRect: RectangleHorizontal, path: Route, circle: Circle, ellipse: CircleDashed, polyline: Hexagon, triangleShape: Triangle, arc: Spline, curve: Spline, doubleCurve: Spline };
   const shapeButton = (k: ShapeKind, inSheet = false, after?: () => void) => {
     const Icon = SHAPE_ICON[k];
-    return <button key={k} type="button" className={`ws-btn ${inSheet ? "" : "ws-draw-item"}`} aria-pressed={activeShape === k} data-shape={k} onClick={() => { pickShape(k); after?.(); }}
+    return <button key={k} type="button" className={`ws-btn ${inSheet ? "" : "ws-draw-item"}`} aria-pressed={toolOn(k)} data-shape={k} onClick={() => { pickShape(k); after?.(); }}
       title={`${SHAPE_SPEC[k].name} — ${SHAPE_SPEC[k].hint}`} aria-label={SHAPE_SPEC[k].name}>
       <Icon className="w-3.5 h-3.5" style={k === "short" ? { transform: "scaleY(-1)" } : undefined} /><span>{SHAPE_SPEC[k].name}</span></button>;
   };
@@ -1715,6 +1755,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       if (mod && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen(true); return; }
       if (typing || document.querySelector("dialog[open]")) return;
       const c = controllerRef.current;
+      if (taDrawV2 && (e.defaultPrevented || ((e.key === "Escape" || t === document.body) && v2.key(e)))) { e.preventDefault(); return; }
       if (e.key === "Enter" && activeShape && SHAPE_SPEC[activeShape].mode === "multi" && c?.drawing.isDrawingShape()) { e.preventDefault(); finishShape(); return; }
       if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) c?.drawing.redo(); else c?.drawing.undo(); return; }
       if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); c?.drawing.redo(); return; }
@@ -1733,7 +1774,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Bảng lệnh: mọi thao tác của phần chart.
   const commands = useMemo((): Command[] => {
     const list: Command[] = [];
-    for (const g of layerGroupsFor(baseMapEnabled)) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
+    for (const g of layerGroupsFor(baseMapEnabled, taDrawV2)) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
     for (const p of PRESETS) list.push({ id: `preset-${p.id}`, group: "Preset", label: p.label, hint: p.hint, run: () => applyPreset(p.id) });
     if (ws.mine) list.push({ id: "preset-mine", group: "Preset", label: "Bố cục của tôi", run: () => applyPreset("mine") });
     list.push({ id: "open-indicators", group: "Chỉ báo", label: "Mở hộp Chỉ báo (tìm, bật / tắt, tham số)", run: () => { setPickerFocus(null); setPickerOpen(true); } });
@@ -1749,7 +1790,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       { id: "objects", group: "Hình vẽ", label: "Danh sách đối tượng", run: () => { setWs({ inspectorTab: "objects", inspectorOpen: true }); setDrawerOpen(true); } },
       { id: "fit", group: "Biểu đồ", label: "Vừa khung toàn bộ dữ liệu", run: () => tvManagerRef.current?.fit() },
       { id: "latest", group: "Biểu đồ", label: "Về nến mới nhất", keys: "End", run: () => tvManagerRef.current?.goToEnd() },
-      { id: "magnet", group: "Biểu đồ", label: `Crosshair bám nến: ${ws.magnet ? "tắt" : "bật"}`, run: () => setWs({ magnet: !ws.magnet }) },
+      { id: "magnet", group: "Biểu đồ", label: taDrawV2 ? `Bám giá nến khi vẽ: đang ${SNAP_LABEL[v2.snap]}` : `Crosshair bám nến: ${ws.magnet ? "tắt" : "bật"}`, run: onMagnet },
       { id: "png", group: "Biểu đồ", label: "Xuất ảnh PNG", run: exportPng },
       { id: "fullscreen", group: "Biểu đồ", label: fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình", run: toggleFullscreen },
       { id: "structure", group: "Phân tích", label: "Phân tích cấu trúc (bật lớp + bảng)", run: openStructure },
@@ -1759,7 +1800,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       { id: "shortcuts", group: "Trợ giúp", label: "Danh sách phím tắt", keys: "?", run: () => setShortcutsOpen(true) },
     );
     return list;
-  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen, dockTabs, baseMapEnabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layerState, ws.mine, ws.magnet, ws.layout, fibExtensionMode, timeframe, fullscreen, dockTabs, baseMapEnabled, taDrawV2, v2.snap, v2.tool]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // TA-T7 (D5): điện thoại (< 760px) — tối đa 2 pane chỉ báo mở, pane khác gập thành dải mỏng; thanh chip chọn pane mở.
   const compactMode = wsWidth > 0 && wsWidth < 760;
@@ -1800,7 +1841,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const toolButton = (t: (typeof TOOLS)[number], inSheet: boolean, after?: () => void) => {
     const Icon = t.icon;
     return (
-      <button key={t.id} type="button" onClick={() => { pickTool(t.id); after?.(); }} aria-pressed={activeTool === t.id} data-tool={t.id} aria-label={t.label} title={`${t.label} (${t.key})`} className="ws-btn ws-btn-amber">
+      <button key={t.id} type="button" onClick={() => { pickTool(t.id); after?.(); }} aria-pressed={toolOn(t.id)} data-tool={t.id} aria-label={t.label} title={`${t.label} (${t.key})`} className="ws-btn ws-btn-amber">
         <Icon className="w-3.5 h-3.5" /><span className={inSheet ? "" : "ws-btn-text-opt"}>{t.short}</span>
       </button>
     );
@@ -1861,7 +1902,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
       active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled))}>
       {taToolbarV2 && <div className="mb-2">{structureBtn}</div>}
-      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} settings={settingsProps} />
+      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} settings={settingsProps} />
       {baseMapSettingsBtn}
     </Popover>
   );
@@ -2321,12 +2362,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         {/* TA-T6a: thanh vẽ DỌC bên trái như TradingView — công cụ cũ (cùng data-tool) + nhóm hình mới + khoá / ẩn tất cả. */}
         {!isMobile && (
           <nav className="ws-drawbar" aria-label="Công cụ vẽ" data-testid="ws-drawbar">
-            <button type="button" className="ws-btn ws-draw-item" aria-pressed={!activeTool && !activeShape} onClick={() => { setActiveTool(null); setActiveShape(null); controllerRef.current?.drawing.cancelDraw(); }} title="Con trỏ (Esc)" aria-label="Con trỏ"><span aria-hidden>↖</span></button>
+            <button type="button" className="ws-btn ws-draw-item" aria-pressed={!activeTool && !activeShape && !v2.tool} onClick={() => { v2.clear(); setActiveTool(null); setActiveShape(null); controllerRef.current?.drawing.cancelDraw(); }} title="Con trỏ (Esc)" aria-label="Con trỏ"><span aria-hidden>↖</span></button>
             {toolButtons()}
             {SHAPE_GROUPS.map((g) => {
-              const kinds = SHAPE_KINDS.filter((k) => SHAPE_SPEC[k].group === g.id);
-              const on = activeShape != null && SHAPE_SPEC[activeShape].group === g.id;
-              const Icon = SHAPE_ICON[on ? activeShape! : kinds[0]];
+              const kinds = shapeKinds.filter((k) => SHAPE_SPEC[k].group === g.id);
+              const cur = kinds.find((k) => toolOn(k)), on = cur !== undefined;
+              const Icon = SHAPE_ICON[cur ?? kinds[0]];
               return (
                 <Popover key={g.id} side="right" label={g.label} icon={<Icon className="w-3.5 h-3.5" />} testid={`shape-group-${g.id}`} panelTestid={`shape-group-panel-${g.id}`} title={g.label} active={on} optionalLabel width={240}>
                   <div className="flex flex-col gap-1">{kinds.map((k) => shapeButton(k, true, closeOpenPopovers))}</div>
@@ -2334,7 +2375,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               );
             })}
             <span className="ws-draw-sep" aria-hidden />
-            <button type="button" className="ws-btn ws-draw-item" aria-pressed={ws.magnet} onClick={() => setWs({ magnet: !ws.magnet })} data-testid="magnet-btn" title="Crosshair bám giá nến (Magnet)" aria-label="Crosshair bám nến"><Magnet className="w-3.5 h-3.5" /></button>
+            <button type="button" className="ws-btn ws-draw-item" aria-pressed={magnetOn} onClick={onMagnet} data-testid="magnet-btn" title={magnetTitle} aria-label="Crosshair bám nến"><Magnet className="w-3.5 h-3.5" /></button>
             <button type="button" className="ws-btn ws-draw-item" aria-pressed={allLocked} disabled={!primitives.length} onClick={() => ctlNow()?.drawing.setAll({ locked: !allLocked })} data-testid="draw-lock-all"
               title={allLocked ? "Mở khoá tất cả hình vẽ" : "Khoá tất cả hình vẽ"} aria-label={allLocked ? "Mở khoá tất cả hình vẽ" : "Khoá tất cả hình vẽ"}>{allLocked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}</button>
             <button type="button" className="ws-btn ws-draw-item" aria-pressed={allHidden} disabled={!primitives.length} onClick={() => ctlNow()?.drawing.setAll({ hidden: !allHidden })} data-testid="draw-hide-all"
@@ -2495,14 +2536,20 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               <button type="button" className="underline" onClick={() => setAnchorPick(false)}>Huỷ (Esc)</button>
             </div>
           )}
-          {!anchorPick && (activeShape || activeTool || (countEditing && countPlacing != null) || selected) && (
+          {v2.tool && !anchorPick && (
+            <div className="ws-hint" data-testid="drawing-hint" role="status">
+              Đang vẽ {v2.hint}{isMobile ? " · kéo để ngắm, chạm để đặt" : ""}{" "}
+              <button type="button" className="underline" onClick={v2.clear}>Huỷ (Esc)</button>
+            </div>
+          )}
+          {!anchorPick && !v2.tool && (activeShape || activeTool || (countEditing && countPlacing != null) || selected) && (
             <div className="ws-hint" data-testid="drawing-hint" role="status">
               {activeShape ? <>Đang vẽ {SHAPE_SPEC[activeShape].name} — {SHAPE_SPEC[activeShape].hint}{" "}
                 {SHAPE_SPEC[activeShape].mode === "multi" && shapeDraft && shapeDraft.points.length >= SHAPE_SPEC[activeShape].clicks
                   && <button type="button" className="underline" data-testid="shape-finish" onClick={finishShape}>Xong (Enter)</button>}{" "}<button type="button" className="underline" onClick={() => { controllerRef.current?.drawing.cancelShapeDraft(); setActiveShape(null); }}>Huỷ (Esc)</button></>
                 : activeTool ? <>Đang vẽ {TOOLS.find((t) => t.id === activeTool)?.label} — {activeTool === "fibTimeZone" ? "bấm một điểm" : "kéo trên biểu đồ (chạm giữ rồi kéo trên điện thoại)"}</>
                 : countEditing && countPlacing != null ? <>Bấm lên biểu đồ để đặt điểm sóng</>
-                : selected ? <>{selected.locked ? "Đã khoá — mở khoá ở Đối tượng để sửa" : `Kéo điểm neo để sửa · kéo thân để dời · Delete để xoá${selected.toolType === "shape" && TEXT_KINDS.has(selected.kind) ? " · bấm đúp để sửa chữ" : ""}`}</> : null}
+                : selected ? <>{selected.locked ? "Đã khoá — mở khoá ở Đối tượng để sửa" : `Kéo điểm neo để sửa · kéo thân để dời${taDrawV2 ? " · phím mũi tên để nhích" : ""} · Delete để xoá${selected.toolType === "shape" && TEXT_KINDS.has(selected.kind) ? " · bấm đúp để sửa chữ" : ""}`}</> : null}
               {activeTool && <button type="button" className="underline" onClick={() => { controllerRef.current?.drawing.cancelDraw(); setActiveTool(null); }}>Huỷ (Esc)</button>}
               {selected && !activeTool && !activeShape && <button type="button" className="underline" onClick={() => setSelectedId(null)}>Bỏ chọn</button>}
             </div>
@@ -2519,8 +2566,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
+            onPointerLeave={v2.leave}
             onClick={(e) => {
-              if (activeTool || activeShape || !(classic || (dockShown && dockTab === "priceaction"))) return;
+              if (activeTool || activeShape || v2.tool || v2TookRef.current || !(classic || (dockShown && dockTab === "priceaction"))) return;
               const down = paDownRef.current;
               if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return; // vừa kéo biểu đồ: không coi là chọn nến
               const point = toDomain(e as unknown as React.PointerEvent);
@@ -2536,10 +2584,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               const hit = hitTest(primitives, { x: e.clientX - r.left, y: e.clientY - r.top }, (q) => tv.domainToPixel(q.date, q.price), { tol: 7, height: tv.pricePaneSize().height });
               if (hit && editShapeText(hit.id)) e.preventDefault();
             }}
-            onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, point: toDomain(e as unknown as React.PointerEvent) }); }}
+            onContextMenu={(e) => { e.preventDefault(); if (v2.tool) { v2.clear(); return; } setCtxMenu({ x: e.clientX, y: e.clientY, point: toDomain(e as unknown as React.PointerEvent) }); }}
             style={{
               height: "100%",
-              cursor: activeTool || activeShape ? "crosshair" : "default", touchAction: activeTool || dragShape || dragRef.current ? "none" : "auto",
+              cursor: taDrawV2 ? v2.cursor : activeTool || activeShape ? "crosshair" : "default", touchAction: activeTool || dragShape || dragRef.current || v2.tool || (taDrawV2 && selectedId) ? "none" : "auto",
             }}
             className="ws-canvas rounded-xl overflow-hidden relative w-full focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
           />
@@ -2635,17 +2683,17 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Modal open={sheet === "draw"} onClose={() => setSheet(null)} title="Vẽ" sheet testid="sheet-draw">
         <div className="grid grid-cols-2 gap-1">{toolButtons(true)}</div>
-        <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{SHAPE_KINDS.map((k) => shapeButton(k, true))}</div>
-        <div className="flex gap-1 mt-2">{editButtons}</div>
+        <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{shapeKinds.map((k) => shapeButton(k, true))}</div>
+        <div className="flex gap-1 mt-2">{editButtons}{taDrawV2 && <button type="button" className="ws-btn" aria-pressed={magnetOn} onClick={onMagnet} data-testid="sheet-snap"><Magnet className="w-3.5 h-3.5" />Bám giá: {SNAP_LABEL[v2.snap]}</button>}</div>
       </Modal>
-      {layerState && <IndicatorPicker baseMap={baseMapEnabled} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
+      {layerState && <IndicatorPicker baseMap={baseMapEnabled} drawV2={taDrawV2} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
         plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined}
         studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined}
         studiesV2={taMultiStudy && taStudiesV2 ? { focus: pickerStudy } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
-        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} dense settings={settingsProps} />}
+        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} dense settings={settingsProps} />}
         {baseMapSettingsBtn}
         <div className="flex flex-wrap gap-1 mt-2">{confluenceBtn}{structureBtn}</div>
       </Modal>
@@ -2655,7 +2703,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           {/* T-236 PR F (N2): Bản tin lên ĐẦU tờ "Thêm" (trước đây nằm dưới ~15 nút công cụ, y≈308). */}
           <InspectorBrief {...briefProps} mobile onOpen={(t) => { setSheet(null); openDock(t); }} onOpenCard={(id) => { setSheet(null); openCard(id); }} />
           <div className="flex flex-wrap gap-1">
-            <button type="button" className="ws-btn" aria-pressed={ws.magnet} onClick={() => setWs({ magnet: !ws.magnet })}><Magnet className="w-3.5 h-3.5" />Bám nến</button>
+            <button type="button" className="ws-btn" aria-pressed={magnetOn} onClick={onMagnet}><Magnet className="w-3.5 h-3.5" />Bám nến</button>
             <button type="button" className="ws-btn" onClick={() => { tvManagerRef.current?.fit(); setSheet(null); }}><Expand className="w-3.5 h-3.5" />Vừa khung</button>
             <button type="button" className="ws-btn" onClick={() => { tvManagerRef.current?.goToEnd(); setSheet(null); }}><ChevronsRight className="w-3.5 h-3.5" />Mới nhất</button>
             <button type="button" className="ws-btn" onClick={exportPng} data-testid="png-btn"><Camera className="w-3.5 h-3.5" />Ảnh PNG</button>
