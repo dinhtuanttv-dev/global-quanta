@@ -6,18 +6,18 @@
 // - Khối lượng (sách): breakout thật kèm volume tăng vọt; volume phải đồng thuận xu hướng -> ghi ở setup.volume, KHÔNG chặn setup
 //   (để đo riêng đóng góp của khối lượng — kiểm định PA-VOL-r1).
 // Mọi vùng / xu hướng đọc theo phiên (không nhìn trước). Một setup cho mỗi (hướng, nhóm, phiên mẫu hình): nhiều mẫu hình cùng phiên gộp lại.
-import { isLimitLocked, tickAt } from "./math.ts";
+import { isLimitLocked, tickAt, type LimitPct } from "./math.ts";
 import type { Bar, CandleFeature, Direction, PASetup, PAPattern, PAZone, PASwing, PatternId, SetupKind, TrendState, VolumeFeature } from "./types.ts";
 import { atrOf, liveZonesAt, zoneOverlapsBar, zoneStateAt } from "./zones.ts";
 
 export interface SetupBuildOptions {
-  limitPct: number | null;
+  limitPct: LimitPct;
   maxAgeBars: number;
   breakoutBufferTicks: number;
   minRewardRisk: number;
   breakoutRvol: number;
   trendRatioMin: number;
-  customTickSize?: (price: number) => number;
+  customTickSize?: (price: number, date?: string) => number;
 }
 
 /** Ưu tiên khi nhiều mẫu hình đảo chiều trùng phiên (mạnh/ít mơ hồ trước). */
@@ -41,7 +41,7 @@ export function buildSetups(
     const l = byIndex.get(p.confirmedIndex) ?? []; l.push(p); byIndex.set(p.confirmedIndex, l);
   }
   let sequence = 0;
-  const buffer = (i: number) => Math.max(2 * tickAt(bars[i].close, options.customTickSize), 0.1 * atrOf(features[i]));
+  const buffer = (i: number) => Math.max(2 * tickAt(bars[i].close, options.customTickSize, bars[i].date), 0.1 * atrOf(features[i]));
 
   for (let i = 0; i < bars.length; i++) {
     const bar = bars[i];
@@ -104,7 +104,7 @@ export function buildSetups(
         const twoSidedBear = p.direction === "two_sided" && direction === "bearish";
         const trigLevel = twoSidedBear ? p.priceLow : p.triggerLevel;
         const stopLevel = twoSidedBear ? p.priceHigh : p.stopLevel;
-        const ticks = options.breakoutBufferTicks * tickAt(trigLevel ?? bar.close, options.customTickSize);
+        const ticks = options.breakoutBufferTicks * tickAt(trigLevel ?? bar.close, options.customTickSize, bar.date);
         const entry = direction === "bullish" ? (trigLevel ?? p.priceHigh) + ticks : (trigLevel ?? p.priceLow) - ticks;
         const stop = direction === "bullish" ? (stopLevel ?? p.priceLow) - buffer(i) : (stopLevel ?? p.priceHigh) + buffer(i);
         const target = targetAt(direction, entry, zones, swings, i);

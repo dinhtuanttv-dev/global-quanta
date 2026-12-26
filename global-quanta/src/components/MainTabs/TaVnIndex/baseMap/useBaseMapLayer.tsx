@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { useBaseMap } from "../../../../hooks/useBaseMap";
 import { weeklyBars } from "../../../../lib/quant-core/base-map/weekly";
 import { DEFAULT_BM_PARAMS, bmConfigFrom } from "../../../../lib/quant-core/base-map/params";
-import { BM_PREFS_KEY, firstListing, limitPctOf, readPrefs, toSaved, weekEnded, type BmPrefs } from "./baseMapPrefs";
+import { BM_PREFS_KEY, firstListing, limitBeforeOf, limitPctOf, readPrefs, toSaved, weekEnded, type BmPrefs } from "./baseMapPrefs";
 import { useCorpEventsTicker } from "../../../../hooks/useCorpEvents";
 import { useKqkdTicker } from "../../../../hooks/useKqkd";
 import { makeVnTradingCalendar } from "../../../../lib/cotuc/vn-trading-calendar";
@@ -19,6 +19,7 @@ import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartMa
 import { isIntradayTf, type Timeframe } from "../../../../lib/ta-command-center/TimeframeController";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
 import type { BmAlerts } from "./bmAlerts";
+import type { VenueMove } from "../../../../lib/price-action/venueMove";
 import PanelBoundary from "../workspace/PanelBoundary";
 import BaseMapCover, { type CoverRect } from "./BaseMapCover";
 import "./baseMap.css";
@@ -46,7 +47,7 @@ export function useBmPrefs(): BmPrefsState {
 
 export interface BaseMapLayerArgs {
   /** Cờ bật và lớp đang bật. */ on: boolean; state: BmPrefsState;
-  tv: TVChartManager | null; ticker: string; isIndex: boolean; exchange: string | null; timeframe: Timeframe;
+  tv: TVChartManager | null; ticker: string; isIndex: boolean; exchange: string | null; /** Mã vừa chuyển sàn: phiên cũ theo biên độ sàn cũ. */ moved?: VenueMove | null; timeframe: Timeframe;
   dailyBars: OhlcvBar[]; chartBars: OhlcvBar[]; priceBasis: string | null;
   /** Nến ngày cuối còn đang hình thành. */ dailyForming: boolean;
   /** Phát lại (chỉ số nến ngày); null = hiện tại. */ replayIndex: number | null;
@@ -58,7 +59,7 @@ export interface BaseMapLayerArgs {
 export interface BaseMapLayer { on: boolean; items: SceneItem[]; levels: (PriceLevel & { lineVisible?: boolean })[]; /** Chỗ trống bên phải nến cuối (nến) mà lớp này cần; null = không đòi. */ rightBars: number | null; /** Phần đang vẽ mà lớp MTF cần biết để không chồng lên. */ drawn: { prices: readonly number[]; stage: boolean }; panel: ReactNode; card: ReactNode }
 
 export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
-  const { on, state: { prefs, save }, tv, ticker, isIndex, exchange, timeframe, dailyBars, chartBars, priceBasis, dailyForming, replayIndex, beside, compact, onJumpDate, alerts, logScale, setLog } = a;
+  const { on, state: { prefs, save }, tv, ticker, isIndex, exchange, moved = null, timeframe, dailyBars, chartBars, priceBasis, dailyForming, replayIndex, beside, compact, onJumpDate, alerts, logScale, setLog } = a;
   const { layers, params, stageSource } = prefs, isBeside = beside != null;
   // Mặc định theo MA150 như ảnh mẫu (bộ tính tự làm). Người dùng chọn được giai đoạn của MTF v3 (cùng hàm Gateway dùng). Khung Tuần: MTF v3 cần 200 tuần, chuỗi 750 phiên không đủ -> luôn theo MA 30 tuần.
   const stages = useMemo((): { D: Stage4[] } | undefined => (on && stageSource === "mtf3" && dailyBars.length ? { D: analyze3(dailyBars).D.stage.stage } : undefined), [on, stageSource, dailyBars]);
@@ -68,7 +69,8 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
   // Ngày niêm yết: sự kiện "niêm yết" SỚM NHẤT của mã (chuyển sàn cũng là một sự kiện niêm yết). Không có thì không vẽ nền IPO.
   const corp = useCorpEventsTicker(on && layers.ipo && !isIndex ? ticker : null);
   const listingDate = useMemo(() => firstListing(corp, ticker), [corp, ticker]);
-  const { docs, error } = useBaseMap({ dailyBars, enabled: on, lastClosed: !dailyForming, weekClosed, priceBasis, dailyLimitPct: limitPctOf(exchange, isIndex), listingDate, config, stages, replayIndex });
+  const dailyLimitBefore = useMemo(() => limitBeforeOf(moved), [moved]);
+  const { docs, error } = useBaseMap({ dailyBars, enabled: on, lastClosed: !dailyForming, weekClosed, priceBasis, dailyLimitPct: limitPctOf(exchange, isIndex), dailyLimitBefore, listingDate, config, stages, replayIndex });
 
   const replayAsOf = replayIndex != null ? dailyBars[replayIndex]?.date : undefined;
   // Thẻ mức giá nằm bên phải nến cuối như ảnh mẫu khi chỗ trống THẬT đủ rộng cho chữ (màn hình hẹp dùng thẻ ngắn); kéo hay thu nhỏ tới mức không đủ thì về bên trái. Phát lại: bên phải phiên đang dừng còn nến thật, thẻ nền đặc sẽ che nên cũng để bên trái.

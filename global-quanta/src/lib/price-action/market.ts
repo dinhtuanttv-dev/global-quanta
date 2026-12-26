@@ -5,6 +5,8 @@
 import { analyzePriceAction } from "./index.ts";
 import type { Bar, PriceActionResult } from "./types.ts";
 import type { PAParamsOverrides } from "./params.ts";
+import type { LimitPct } from "./math.ts";
+import type { VenueMove } from "./venueMove.ts";
 
 export type Venue = "HOSE" | "HNX" | "UPCOM";
 
@@ -25,6 +27,11 @@ export function normalizeVenue(exchange: string | null | undefined): Venue | nul
 
 export const venueTickSize = (venue: Venue, price: number) => (venue === "HOSE" ? (price < 10_000 ? 10 : price < 50_000 ? 50 : 100) : 100);
 export const venueLimitPct = (venue: Venue) => (venue === "HOSE" ? 0.07 : venue === "HNX" ? 0.1 : 0.15);
+/** Sàn của mã TẠI một phiên: mã đã chuyển sàn thì nến trước ngày hiệu lực theo sàn cũ (T-251). */
+export const venueOn = (venue: Venue, moved: VenueMove | null | undefined, date: string): Venue => (moved && date.slice(0, 10) < moved.effective ? moved.from : venue);
+/** Biên độ cho nến NGÀY; nến tuần gộp nhiều phiên nên không xét khoá biên. Mã đổi sàn giữa chuỗi -> hàm theo ngày. */
+export const limitFor = (timeframe: string, venue: Venue | null, moved?: VenueMove | null): LimitPct =>
+  timeframe !== "D" || !venue ? null : moved ? (date) => venueLimitPct(venueOn(venue, moved, date)) : venueLimitPct(venue);
 /** Nhãn bước giá cho giao diện. */
 export const venueTickLabel = (venue: Venue) => (venue === "HOSE" ? "10/50/100 đ" : "100 đ");
 
@@ -47,19 +54,22 @@ export interface MarketPriceActionInput {
   timeframe?: string;
   priceBasis: string | null;
   venue: Venue | null;
+  /** Mã vừa chuyển sàn: nến trước ngày hiệu lực dùng biên độ + bước giá của sàn cũ. */
+  moved?: VenueMove | null;
   closed: boolean;
   overrides?: PAParamsOverrides;
 }
 
 /** Chạy engine với bối cảnh thị trường VN (sàn → bước giá + biên độ). null khi không có nến hoặc là mã chỉ số. */
-export function analyzeMarketPriceAction({ bars, ticker, timeframe = "D", priceBasis, venue, closed, overrides }: MarketPriceActionInput): PriceActionResult | null {
+export function analyzeMarketPriceAction({ bars, ticker, timeframe = "D", priceBasis, venue, moved, closed, overrides }: MarketPriceActionInput): PriceActionResult | null {
   const last = bars[bars.length - 1];
   if (!last || isIndexTicker(ticker)) return null;
   return analyzePriceAction(bars, {
     symbol: ticker.toUpperCase(), timeframe, priceBasis: priceBasis ?? "unknown",
     source: PA_SERIES_SOURCE, asOf: last.date,
     isIndex: false, limitPct: venue ? venueLimitPct(venue) : null, isClosed: closed,
-    ...(venue ? { tickSize: (price: number) => venueTickSize(venue, price) } : {}),
+    ...(venue ? { tickSize: (price: number, date?: string) => venueTickSize(date ? venueOn(venue, moved, date) : venue, price) } : {}),
+    ...(venue && moved ? { limitAt: (date: string) => venueLimitPct(venueOn(venue, moved, date)) } : {}),
   }, overrides);
 }
 

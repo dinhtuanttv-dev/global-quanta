@@ -1,3 +1,4 @@
+import { limitOn, type LimitPct } from "./math.ts";
 import type { Bar, Direction, PASetup } from "./types.ts";
 
 export interface EventStudyOptions {
@@ -5,7 +6,7 @@ export interface EventStudyOptions {
   feeBpsPerSide: number;
   slippageBpsPerSide: number;
   /** Biên độ trần/sàn (HOSE 0,07 …): phiên vào mở cửa ở giá trần thì không mua được -> loại (censored). null = không xét. */
-  limitPct?: number | null;
+  limitPct?: LimitPct;
 }
 
 export interface EventObservation {
@@ -85,7 +86,8 @@ export function eventStudy(
         continue;
       }
       const prevClose = bars[triggerIndex].close;
-      if (options.limitPct && setup.direction === "bullish" && entry.open >= prevClose * (1 + options.limitPct) - 1e-9 * prevClose - 0.003 * prevClose) {
+      const limitPct = limitOn(options.limitPct, entry.date);
+      if (limitPct && setup.direction === "bullish" && entry.open >= prevClose * (1 + limitPct) - 1e-9 * prevClose - 0.003 * prevClose) {
         observations.push({
           setupId: setup.id, direction: setup.direction, triggerIndex, entryIndex, exitIndex, horizon,
           status: "censored", reason: "Phiên vào mở cửa sát giá trần — không mua được",

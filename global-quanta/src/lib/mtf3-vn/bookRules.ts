@@ -3,7 +3,7 @@
 // Trang in dẫn theo bản quét: Ch.5 trang in thật = in+3, Ch.10 = in+6 (xem docs/reviews/T-092 §1.2).
 import type { OhlcvBar } from "../ta-command-center/types";
 import { aggregate } from "../quant-core/mtf3/series";
-import { venueLimitPct, type Venue } from "../price-action/market";
+import { normalizeVenue, venueLimitPct, type Venue } from "../price-action/market";
 import type {
   BookTemplateItem, BookTemplateResult, ClimaxFlags, ClimaxPoint, ExchangePeriodLite, RatioRow, RelativeStrength,
   Transition12Item, Transition12Result, VnMarketFlags,
@@ -196,6 +196,12 @@ export function vnMarketFlags(
   const warnings: string[] = [];
   const from = window.from ?? (bars.length > 60 ? bars[bars.length - 60].date : bars[0]?.date ?? null);
   const to = window.to ?? bars[bars.length - 1]?.date ?? null;
+  // Mã đổi sàn giữa chuỗi: nến của giai đoạn nào xét theo biên độ của sàn lúc đó.
+  const periods = [...exchangeHistory].sort((a, b) => a.from.localeCompare(b.from));
+  const limitOfDay = (date: string): number | null => {
+    const p = periods.filter((x) => x.from <= date.slice(0, 10)).pop(), v = p ? normalizeVenue(p.exchange) : null;
+    return v ? venueLimitPct(v) : limit;
+  };
   let hits = 0, count = 0;
   if (limit != null) {
     for (let i = 1; i < bars.length; i++) {
@@ -203,9 +209,10 @@ export function vnMarketFlags(
       if (from && b.date < from) continue;
       if (to && b.date > to) continue;
       count++;
+      const lim = limitOfDay(b.date) ?? limit;
       const r = bars[i - 1].close > 0 ? b.close / bars[i - 1].close - 1 : 0;
       // Chỉ tính khi |r| nằm quanh biên độ (±0,2% dưới, +1% trên): lớn hơn hẳn biên độ là nhảy giá do điều chỉnh / phiên đặc biệt, không phải nến trần/sàn.
-      if (Math.abs(r) >= limit - 0.002 && Math.abs(r) <= limit + 0.01 && (b.close === b.high || b.close === b.low)) hits++;
+      if (Math.abs(r) >= lim - 0.002 && Math.abs(r) <= lim + 0.01 && (b.close === b.high || b.close === b.low)) hits++;
     }
   }
   const tail = bars.slice(-20);
@@ -214,9 +221,8 @@ export function vnMarketFlags(
   const maxTwo = limit != null ? -(1 - Math.pow(1 - limit, 2)) * 100 : null;
   let crossed = false;
   if (exchangeHistory.length > 1 && from && to) {
-    const sorted = [...exchangeHistory].sort((a, b) => a.from.localeCompare(b.from));
     const inWindow = new Set<string>();
-    sorted.forEach((p, i) => { const end = sorted[i + 1]?.from ?? "9999-12-31"; if (p.from <= to && end > from) inWindow.add(p.exchange); });
+    periods.forEach((p, i) => { const end = periods[i + 1]?.from ?? "9999-12-31"; if (p.from <= to && end > from) inWindow.add(p.exchange); });
     crossed = inWindow.size > 1;
   }
   if (venue === "UPCOM") warnings.push("Sàn UPCoM (biên ±15%): rủi ro trượt giá / nhảy giá lớn, thanh khoản thường mỏng.");
