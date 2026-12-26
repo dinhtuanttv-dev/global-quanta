@@ -53,4 +53,4 @@ nâng > 0. Lấy tối đa 2 bộ lọc nâng cao nhất. **Kiểm** trên 2018�
 Mọi ô khác là **mô tả, chưa kiểm định**.
 
 ## Phụ lục: kết quả
-(chưa chạy)
+**Cả 8 ô KHÔNG ĐẠT; 2 bộ lọc được chọn đều không đạt khi kiểm.** Chạy một lần 26/12/2026, mã ở commit 71555944. Bảng: `docs/ema-z/01_KET_QUA.md`.
