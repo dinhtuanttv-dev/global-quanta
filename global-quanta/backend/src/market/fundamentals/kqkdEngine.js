@@ -485,16 +485,42 @@ export function buildSummaryRow(rec, { today, mcap = null } = {}) {
   };
 }
 
-/** Bảng toàn thị trường: dòng + số tổng hợp của quý mới nhất. */
-export function buildSummary(rows, { today, fetchedAt = null, failed = [] } = {}) {
+/** T-272: tỷ lệ mã phải có quý mới thì bảng mới chuyển quý (người dùng duyệt 27/12/2026). */
+export const TURN_SHARE = 0.5;
+/** Quý gần nhất mà ít nhất `share` số mã đã có (mã có quý sau đó cũng tính là đã có). */
+export function quorumFiscal(fiscals, share = TURN_SHARE) {
+  const all = fiscals.filter(Boolean);
+  return [...new Set(all)].sort().reverse().find((f) => all.filter((x) => x >= f).length >= all.length * share) ?? null;
+}
+/** T-272: tăng trưởng LNST mẹ THẬT cả năm khi mã đã đủ 4 quý. Cùng điều kiện dữ liệu với nowcast (đủ năm mùa vụ, năm trước có lãi); để trường
+ *  riêng, KHÔNG ghi vào `nowcast`: sổ KQ-L1 và phép kiểm KQ-r1 chỉ đo ước tính. */
+export function actualFullYear(rec, { today } = {}) {
+  const by = prepareQuarters(rec?.tpl ?? "corp", rec?.quarters, today);
+  if (!by.size) return null;
+  const last = Math.max(...by.keys());
+  if (qOf(last) !== 4 || !seasonality(by, "npatParent", last).available) return null;
+  const now = ttmOf(by, last, "npatParent"), prev = ttmOf(by, last - 4, "npatParent");
+  return fin(now) && fin(prev) && prev > 0 ? { year: yOf(last), npat: now, prev, growth: r4(now / prev - 1) } : null;
+}
+
+/** Bảng toàn thị trường: dòng + số tổng hợp của quý mới nhất.
+ *  T-272: truyền `rowAt(mã, quý)` thì bảng chỉ chuyển quý khi đủ TURN_SHARE; mã nộp sớm giữ dòng mới trong `rows` (cờ `early`) và có thêm dòng của
+ *  quý đang xếp trong `held`. Không truyền: y như cũ (quý lớn nhất). */
+export function buildSummary(rows, { today, fetchedAt = null, failed = [], rowAt = null } = {}) {
   const ok = rows.filter(Boolean);
-  const latestFiscal = ok.map((r) => r.fiscal).sort().at(-1) ?? null;
+  const newest = ok.map((r) => r.fiscal).sort().at(-1) ?? null;
+  const latestFiscal = rowAt ? quorumFiscal(ok.map((r) => r.fiscal)) : newest;
   for (const r of ok) r.current = r.fiscal === latestFiscal;
-  const cur = ok.filter((r) => r.current);
+  const early = rowAt ? ok.filter((r) => r.fiscal > latestFiscal) : [], held = early.map((r) => rowAt(r.t, latestFiscal)).filter((r) => r?.fiscal === latestFiscal);
+  for (const r of early) r.early = true;
+  for (const r of held) r.current = true;
+  if (rowAt) for (const r of ok) if (r.fyActual && r.fiscal < latestFiscal) r.fyActual = null; // mã chậm nộp: số năm cũ không còn là tin mới
+  const cur = [...ok.filter((r) => r.current), ...held];
   const share = (pred, base) => (base.length ? r4(base.filter(pred).length / base.length) : null);
   const ytdOk = cur.filter((r) => r.ytd?.growth?.status === "NORMAL");
   const heatQuarters = [];
-  if (latestFiscal) { const n = nOf(latestFiscal); for (let k = n - KQ.heatQuarters + 1; k <= n; k++) heatQuarters.push(labelN(k)); }
+  const heatOf = (f) => Array.from({ length: KQ.heatQuarters }, (_, k) => labelN(nOf(f) - KQ.heatQuarters + 1 + k));
+  if (latestFiscal) heatQuarters.push(...heatOf(latestFiscal));
   return {
     version: KQ_VERSION, label: "MÔ TẢ", asOf: today, fetchedAt, source: "VNDIRECT_FINFO",
     latestQuarter: latestFiscal ? labelN(nOf(latestFiscal)) : null, latestFiscal, heatQuarters,
@@ -505,6 +531,7 @@ export function buildSummary(rows, { today, fetchedAt = null, failed = [] } = {}
     medianYtdGrowth: r4(median(ytdOk.map((r) => r.ytd.growth.value))), shareYtdUp: share((r) => r.ytd.growth.value > 0, ytdOk),
     shareCoreUp: share((r) => r.coreYoY.value > 0, cur.filter((r) => r.coreYoY.status === "NORMAL")),
     deadline: filingDeadline(today), failed, rows: ok, method: methodNote("corp"),
+    ...(rowAt ? { held, turn: { share: TURN_SHARE, next: early.length ? { quarter: labelN(nOf(newest)), fiscal: newest, reported: early.length, heatQuarters: heatOf(newest) } : null } } : {}),
   };
 }
 

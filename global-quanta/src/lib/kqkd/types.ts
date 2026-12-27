@@ -74,7 +74,7 @@ export interface PlanView {
 }
 export interface KqkdRow {
   plan?: { approved: boolean; draft: boolean; metric: "npat" | "pbt" | null; done: number | null; pace: number | null; typical: number | null; nowcastVsPlan: number | null; verified: boolean } | null;
-  t: string; tpl: Tpl; quarter: string; fiscal: string; created: string; current?: boolean;
+  t: string; tpl: Tpl; quarter: string; fiscal: string; created: string; current?: boolean; /** T-272: đã có quý mới hơn quý bảng đang xếp. */ early?: boolean;
   top: number | null; npat: number | null; core: number | null;
   npatYoY: Growth; coreYoY: Growth; topYoY: Growth;
   ytd: { to: number; now: number | null; prev: number | null; growth: Growth | null } | null; ytdTop: Growth | null; ttmGrowth: Growth;
@@ -82,6 +82,8 @@ export interface KqkdRow {
   accrual: number | null; cfoToNpat: number | null; f: number | null; m: number | null; mFlag: boolean | null; z: number | null; zZone: "SAFE" | "GREY" | "DISTRESS" | null; kpi: Kpi | null;
   sueNpat: number | null; sueCore: number | null; seasonDev: number | null; seasonDevNpat: number | null;
   nowcast: { growth: number | null; est: number; lo: number; hi: number } | null;
+  /** T-272: tăng trưởng LNST mẹ thật cả năm khi đã đủ 4 quý (chỉ có khi Gateway bật kqSeasonTurn). */
+  fyActual?: { year: number; npat: number; prev: number; growth: number | null } | null;
   heat: ([number | null, GrowthStatus] | null)[]; mcap: number | null; flags: FlagId[];
 }
 /** KQ-r1 — kiểm định đặt trước (ngoài mẫu 2020Q1–2026Q1). */
@@ -101,6 +103,8 @@ export interface KqkdSummary {
   counts: { tickers: number; reportedLatest: number; failed: number; byTemplate: Record<Tpl, number>; nonCore: number; highAccrual: number; mFlag: number; zDistress: number };
   medianYtdGrowth: number | null; shareYtdUp: number | null; shareCoreUp: number | null;
   deadline: { current: Deadline | null; next: Deadline }; failed: string[]; rows: KqkdRow[]; method: { core: string; pit: string; label: string };
+  /** T-272: bảng chuyển quý khi ít nhất `share` số mã đã nộp. `held` = dòng tại quý đang xếp của các mã nộp sớm. */
+  held?: KqkdRow[]; turn?: { share: number; next: { quarter: string; fiscal: string; reported: number; heatQuarters: string[] } | null };
 }
 
 export interface MatrixRow {

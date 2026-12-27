@@ -9,7 +9,7 @@ import type { KqkdRow, Tpl } from "../../../../lib/kqkd/types";
 import KqkdTickerDrawer from "./KqkdTickerDrawer";
 import { Market3D, TPL_COLOR } from "./Kqkd3D";
 
-type Filter = "all" | "planAhead" | "planBehind" | "ytdUp" | "coreUp" | "nonCore" | "accrual" | "beneish" | "altman" | "nowcastUp" | "notyet";
+type Filter = "early" | "all" | "planAhead" | "planBehind" | "ytdUp" | "coreUp" | "nonCore" | "accrual" | "beneish" | "altman" | "nowcastUp" | "notyet";
 const FILTERS: { id: Filter; label: string; test: (r: KqkdRow) => boolean; title: string }[] = [
   { id: "all", label: "Đã công bố", test: (r) => !!r.current, title: "Mã đã công bố quý mới nhất của thị trường" },
   { id: "planAhead", label: "Nhanh hơn kế hoạch", test: (r) => !!r.current && fin(r.plan?.pace) && (r.plan!.pace as number) >= 1, title: "Lũy kế / kế hoạch ĐHĐCĐ cao hơn tỷ trọng lũy kế mùa vụ thường lệ (kế hoạch đã kiểm)" },
@@ -20,9 +20,13 @@ const FILTERS: { id: Filter; label: string; test: (r: KqkdRow) => boolean; title
   { id: "accrual", label: "Dồn tích cao", test: (r) => !!r.current && r.flags.includes("HIGH_ACCRUAL"), title: "Dồn tích Sloan > 10% tài sản: lợi nhuận chưa thành tiền" },
   { id: "beneish", label: "Beneish cảnh báo", test: (r) => !!r.current && !!r.mFlag, title: "M-score > −1,78 (sàng lọc, không phải kết luận)" },
   { id: "altman", label: "Altman rủi ro", test: (r) => !!r.current && r.zZone === "DISTRESS", title: "Z″ < 1,1" },
-  { id: "nowcastUp", label: "Ước cả năm tăng", test: (r) => !!r.current && fin(r.nowcast?.growth) && (r.nowcast!.growth as number) > 0, title: "Ngoại suy mùa vụ từ lũy kế cho LNST cả năm cao hơn năm trước" },
-  { id: "notyet", label: "Chưa có quý mới", test: (r) => !r.current, title: "Chưa công bố quý mới nhất" },
+  { id: "nowcastUp", label: "Ước cả năm tăng", test: (r) => !!r.current && fin(yearGrowth(r)) && (yearGrowth(r) as number) > 0, title: "Ngoại suy mùa vụ từ lũy kế cho LNST cả năm cao hơn năm trước" },
+  { id: "notyet", label: "Chưa có quý mới", test: (r) => !r.current && !r.early, title: "Chưa công bố quý mới nhất" },
 ];
+/** T-272: chỉ hiện khi có mã nộp quý mới trước lúc bảng chuyển quý. */
+const EARLY = { id: "early" as Filter, title: "Mã đã nộp quý mới, xem số quý mới của riêng các mã này", test: (r: KqkdRow) => !!r.early };
+/** Tăng trưởng LNST cả năm: thật khi đã đủ 4 quý, không thì ước tính. */
+const yearGrowth = (r: KqkdRow) => r.nowcast?.growth ?? r.fyActual?.growth ?? null;
 type Sort = "ytdNow" | "ytd" | "npatYoY" | "core" | "ttm" | "sue" | "roe" | "margin" | "cfo" | "f" | "npat" | "mcap";
 const SORTS: { id: Sort; label: string }[] = [
   { id: "ytdNow", label: "LNST lũy kế (tỷ)" }, { id: "ytd", label: "Lũy kế YoY" }, { id: "npatYoY", label: "LNST quý YoY" }, { id: "core", label: "Cốt lõi YoY" }, { id: "ttm", label: "4 quý YoY" }, { id: "sue", label: "SUE cốt lõi" },
@@ -66,12 +70,13 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
   const PAGE = 50;
   const [limit, setLimit] = useState(PAGE);
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => sectorOf?.(r.t)).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "vi")), [data, sectorOf]);
-  const base = useMemo(() => (data?.rows ?? []).filter((r) => (tpl === "all" || r.tpl === tpl) && (!sector || sectorOf?.(r.t) === sector)), [data, tpl, sector, sectorOf]);
+  const next = data?.turn?.next ?? null;
+  const base = useMemo(() => [...(data?.rows ?? []), ...(data?.held ?? [])].filter((r) => (tpl === "all" || r.tpl === tpl) && (!sector || sectorOf?.(r.t) === sector)), [data, tpl, sector, sectorOf]);
   const rows = useMemo(() => {
-    const f = FILTERS.find((x) => x.id === filter)!;
+    const f = filter === "early" ? (next ? EARLY : FILTERS[0]) : FILTERS.find((x) => x.id === filter)!;
     const k = sortKey[sort];
     return base.filter((r) => f.test(r) && (!q || r.t.includes(q.toUpperCase()))).sort((a, b) => (k(b) ?? -1e18) - (k(a) ?? -1e18) || a.t.localeCompare(b.t));
-  }, [base, filter, sort, q]);
+  }, [base, filter, sort, q, next]);
 
   if (error) return <div className="cf-panel rounded-xl p-4 text-[11px] text-rose-300">Không tải được KQKD theo quý: {error}</div>;
   if (isLoading || !data) return <div className="cf-panel rounded-xl p-4 text-[11px] italic text-slate-400">Đang tải KQKD theo quý…</div>;
@@ -104,6 +109,13 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
         ))}
       </div>
 
+      {next && (
+        <p className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px] text-slate-200" data-testid="kq-turn">
+          <b>{next.quarter}: {next.reported} trên {c.tickers} mã đã nộp.</b> Bảng đang xếp theo {data.latestQuarter} và chuyển sang {next.quarter} khi ít nhất {pctPlain(data.turn!.share, 0)} số mã đã nộp.
+          {" "}<button type="button" aria-pressed={filter === "early"} onClick={() => { setFilter(filter === "early" ? "all" : "early"); setLimit(PAGE); }} title={EARLY.title} data-testid="kq-filter-early" className="ml-1 rounded-md border border-white/10 px-2 py-1 font-semibold text-slate-200 hover:text-slate-100">{filter === "early" ? `Về bảng ${data.latestQuarter}` : `Xem ${next.reported} mã đã có ${next.quarter}`}</button>
+        </p>
+      )}
+
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="kq-tiles">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
@@ -119,7 +131,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
           {FILTERS.map((f) => (
             <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} title={f.title} data-testid={`kq-filter-${f.id}`} onClick={() => { setFilter(f.id); setLimit(PAGE); }}
               className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${filter === f.id ? "border-q-accent/60 bg-q-accent/15 text-q-accent-strong" : "border-white/10 text-slate-400 hover:text-slate-200"}`}>
-              {f.label} <span className="font-mono text-slate-500">{base.filter(f.test).length}</span>
+              {f.id === "nowcastUp" && data.turn && data.latestQuarter?.startsWith("Q4") ? "Cả năm tăng" : f.label} <span className="font-mono text-slate-500">{base.filter(f.test).length}</span>
             </button>
           ))}
         </div>
@@ -171,14 +183,14 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{bn(r.npat)}</span><span className={`block ${g.cls}`} title={g.title}>{g.text}</span></td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${co.cls}`} title={co.title}>{co.text}</td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{r.ytd ? `${r.ytd.to === 4 ? "Năm" : `${r.ytd.to * 3}T`} ${bn(r.ytd.now, false)}` : "—"}</span><span className={`block ${yt.cls}`} title={yt.title}>{yt.text}</span>{fin(r.plan?.done) && <span className={`block text-[11px] ${fin(r.plan?.pace) && (r.plan!.pace as number) >= 1 ? "text-emerald-300" : "text-amber-300"}`} title={`Kế hoạch ĐHĐCĐ: đạt ${pctPlain(r.plan!.done, 0)}${fin(r.plan?.typical) ? ` (mọi năm thường đạt ${pctPlain(r.plan!.typical, 0)} tới lúc này)` : ""}`} data-testid="kq-plan-cell">KH {pctPlain(r.plan!.done, 0)}</span>}</td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{r.ytd ? `${r.ytd.to === 4 ? "Năm" : `${r.ytd.to * 3}T`} ${bn(r.ytd.now, false)}` : "—"}</span><span className={`block ${yt.cls}`} title={yt.title}>{yt.text}</span>{fin(r.plan?.done) && <span className={`block text-[11px] ${fin(r.plan?.pace) && (r.plan!.pace as number) >= 1 ? "text-emerald-300" : data.turn && r.plan?.pace == null && (r.plan!.done as number) >= 1 ? "text-emerald-300" : "text-amber-300"}`} title={`Kế hoạch ĐHĐCĐ: đạt ${pctPlain(r.plan!.done, 0)}${r.plan?.typical === 1 ? " (cả năm)" : fin(r.plan?.typical) ? ` (mọi năm thường đạt ${pctPlain(r.plan!.typical, 0)} tới lúc này)` : ""}`} data-testid="kq-plan-cell">KH {pctPlain(r.plan!.done, 0)}</span>}</td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${r.flags.includes("NON_CORE") ? "text-sky-300" : "text-slate-400"}`}>{fin(r.nonCoreShare) ? (r.nonCoreShare > 1 ? "> 100%" : r.nonCoreShare < -1 ? "< −100%" : pctPlain(r.nonCoreShare, 0)) : "—"}</td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{pctPlain(r.netMarginTtm)}</span><span className="block text-slate-400">{pctPlain(r.roe)}</span></td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className={`block ${fin(r.cfoToNpat) && r.cfoToNpat < 0 ? "text-amber-300" : "text-slate-200"}`}>{fin(r.cfoToNpat) ? `${num(r.cfoToNpat, 1)}×` : "—"}</span><span className={`block ${r.flags.includes("HIGH_ACCRUAL") ? "text-amber-300" : "text-slate-400"}`}>{pctPlain(r.accrual)}</span></td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className={`block ${r.f == null ? "text-slate-500" : r.f >= 7 ? "text-emerald-300" : r.f <= 3 ? "text-rose-300" : "text-slate-200"}`}>{r.f ?? "—"}</span><span className={`block ${r.zZone === "DISTRESS" ? "text-rose-300" : r.zZone === "SAFE" ? "text-slate-300" : "text-slate-400"}`}>{num(r.z, 1)}{r.mFlag ? <span className="ml-0.5 text-amber-300" title={`Beneish M = ${num(r.m)} > −1,78`}>⚑</span> : null}</span></td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${!fin(r.sueCore) ? "text-slate-500" : r.sueCore >= 2 ? "text-emerald-300" : r.sueCore <= -2 ? "text-rose-300" : "text-slate-200"}`}>{num(r.sueCore, 1)}</td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className={`block ${tt.cls}`} title={tt.title}>{tt.text}</span><span className={`block ${fin(r.nowcast?.growth) ? (r.nowcast!.growth! >= 0 ? "text-emerald-300" : "text-rose-300") : "text-slate-500"}`} title={r.nowcast ? `Ước cả năm ${bn(r.nowcast.est)} (P10–P90 ${bn(r.nowcast.lo, false)}–${bn(r.nowcast.hi)})` : "Không ước tính (đủ 4 quý hoặc thiếu lịch sử)"}>{fin(r.nowcast?.growth) ? `ước ${pct(r.nowcast!.growth, 0)}` : "—"}</span></td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5"><Heat r={r} quarters={data.heatQuarters} /></td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className={`block ${tt.cls}`} title={tt.title}>{tt.text}</span><span className={`block ${fin(yearGrowth(r)) ? (yearGrowth(r)! >= 0 ? "text-emerald-300" : "text-rose-300") : "text-slate-500"}`} title={r.nowcast ? `Ước cả năm ${bn(r.nowcast.est)} (P10–P90 ${bn(r.nowcast.lo, false)}–${bn(r.nowcast.hi)})` : r.fyActual ? `LNST cổ đông mẹ cả năm ${r.fyActual.year}: ${bn(r.fyActual.npat)}, năm trước ${bn(r.fyActual.prev)}` : "Không ước tính (đủ 4 quý hoặc thiếu lịch sử)"}>{fin(r.nowcast?.growth) ? `ước ${pct(r.nowcast!.growth, 0)}` : fin(r.fyActual?.growth) ? `cả năm ${pct(r.fyActual!.growth, 0)}` : "—"}</span></td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5"><Heat r={r} quarters={r.early && next ? next.heatQuarters : data.heatQuarters} /></td>
                 </tr>
               );
             })}
@@ -205,7 +217,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
         <button type="button" onClick={() => setShow3d((s) => !s)} aria-expanded={show3d} className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] font-bold text-slate-200" data-testid="kq-market3d-toggle">
           <span>🧊 Bản đồ 3D toàn thị trường <span className="font-normal text-slate-400">· tăng trưởng LNST × biên ròng × SUE, cỡ = vốn hoá</span></span><span className="text-slate-400">{show3d ? "Thu gọn ▲" : "Mở ▼"}</span>
         </button>
-        {show3d && <div className="px-3 pb-3"><Market3D rows={base} onPick={setOpen} /></div>}
+        {show3d && <div className="px-3 pb-3"><Market3D rows={next ? base.filter((r) => !r.early) : base} onPick={setOpen} /></div>}
       </section>
 
       {ledger && (
@@ -233,7 +245,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
         {data.evidence && <> Kiểm định đặt trước {data.evidence.prereg} (ngoài mẫu 2020–2026): ước tính tăng trưởng cả năm <b className="text-emerald-300">{data.evidence.nowcast.pass ? "ĐẠT → THĂM DÒ" : "KHÔNG ĐẠT"}</b> (IC {num(data.evidence.nowcast.ic, 3)}), nhưng dải P10–P90 hẹp hơn thực tế; SUE cốt lõi <b className="text-amber-300">{data.evidence.sueCore.pass ? "ĐẠT" : "KHÔNG ĐẠT"}</b> (giữ MÔ TẢ).</>}
         {data.failed.length > 0 && ` Chưa nạp được: ${data.failed.slice(0, 10).join(", ")}${data.failed.length > 10 ? "…" : ""}.`}
       </p>
-      {open && <KqkdTickerDrawer ticker={open} rows={data.rows} onClose={() => setOpen(null)} onOpenProfile={onSelectTicker} sectorOf={sectorOf} nextDeadline={nextDeadline} onOpenSeasonality={onOpenSeasonality} />}
+      {open && <KqkdTickerDrawer ticker={open} rows={next ? [...data.rows.filter((r) => !r.early), ...(data.held ?? [])] : data.rows} onClose={() => setOpen(null)} onOpenProfile={onSelectTicker} sectorOf={sectorOf} nextDeadline={nextDeadline} onOpenSeasonality={onOpenSeasonality} />}
     </section>
   );
 }

@@ -111,7 +111,7 @@ export function profileLayers({ row, hlRow, pos, score, fa, ai, evidence, regist
       stateVi: flowMissing ? "bảng tín hiệu phiên này thiếu dòng tiền" : fin(v.stealth20) ? `Stealth 20 = ${sgn(v.stealth20, 2)} z` : "không có dữ liệu cho mã",
       seal: sealOfTier(evidence, "stealth20"), sealSource: "E2 stealth20", asOf: asOfPanel },
     { id: "FUNDAMENTAL", labelVi: "Cơ bản & KQKD", direction: dir(v.kq_nowcast, (x) => x > 0.05, (x) => x < -0.05),
-      stateVi: `${fin(v.kq_nowcast) ? `LNST cả năm ước ${sgn(v.kq_nowcast * 100, 1)}%` : "chưa có ước tính LNST cả năm"}${warnN ? ` · ${warnN} cảnh báo chất lượng số liệu` : ""}`,
+      stateVi: `${fin(v.kq_nowcast) ? `LNST cả năm ${fa?.earnings?.nowcast == null && String(fa?.earnings?.quarter ?? "").startsWith("Q4") ? "thực hiện" : "ước"} ${sgn(v.kq_nowcast * 100, 1)}%` : "chưa có ước tính LNST cả năm"}${warnN ? ` · ${warnN} cảnh báo chất lượng số liệu` : ""}`,
       seal: sealOfTier(evidence, "kq_nowcast"), sealSource: "E2 kq_nowcast · KQ-r1", asOf: fa?.asOf ?? asOfPanel },
     { id: "WORLD_CATALYST", labelVi: "Thế giới & xúc tác", direction: dir(v.ws_sector_alpha, (x) => x > 0, (x) => x < 0),
       stateVi: `${fin(v.ws_sector_alpha) ? `α ngành thế giới ${sgn(v.ws_sector_alpha, 2)} đcb` : "chưa có α ngành thế giới"}${fin(v.catalyst_impact) && v.catalyst_impact !== 0 ? ` · xúc tác ${sgn(v.catalyst_impact, 0)}` : ""}`,

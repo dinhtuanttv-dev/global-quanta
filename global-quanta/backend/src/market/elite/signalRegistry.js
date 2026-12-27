@@ -150,7 +150,7 @@ export function buildSignalRows(src) {
   // KQKD (Gateway, VNDirect): chỉ nhận quý có ngày công bố ≤ phiên của bảng (không nhìn trước khi dựng bù phiên cũ).
   const kqRows = src.kqkd?.rows ?? null;
   if (!kqRows) missingSources.push("kqkd");
-  const kq = new Map((kqRows ?? []).filter((r) => r?.t && (!src.kqkdDate || !r.created || r.created <= src.kqkdDate)).map((r) => [String(r.t).toUpperCase(), num(r.nowcast?.growth)]));
+  const kq = new Map((kqRows ?? []).filter((r) => r?.t && (!src.kqkdDate || !r.created || r.created <= src.kqkdDate)).map((r) => [String(r.t).toUpperCase(), num(r.nowcast?.growth ?? r.fyActual?.growth)])); // T-272: đủ 4 quý -> tăng trưởng thật (fyActual chỉ có khi cờ kqSeasonTurn bật)
   // LS-r1: điểm dẫn dắt của CÙNG phiên (giá ngày Gateway) — khác phiên thì để trống.
   const lsRows = src.leadership?.rows ?? null;
   if (!lsRows) missingSources.push("leadership");

@@ -194,6 +194,9 @@ test("E2-v1 sửa đổi 27/11: camslim_cup (2 phá vỡ / 1 sẵn sàng / 0 mã
   assert.equal(by.HPG.kq_nowcast, 0.728);
   assert.equal(by.FPT.kq_nowcast, null, "quý công bố SAU phiên của bảng -> không dùng (không nhìn trước)");
   assert.equal(by.VIC.kq_nowcast, null, "không có ước tính -> null, không điền 0");
+  // T-272: đủ 4 quý -> tăng trưởng thật cả năm; còn nowcast thì vẫn dùng nowcast; vẫn không nhìn trước.
+  const fy = Object.fromEntries(buildSignalRows(sources({ kqkdDate: "2027-01-12", kqkd: { rows: [{ t: "HPG", created: "2027-01-09", nowcast: null, fyActual: { growth: -0.31 } }, { t: "FPT", created: "2027-01-20", nowcast: null, fyActual: { growth: 0.5 } }, { t: "VIC", created: "2026-10-20", nowcast: { growth: 0.4 }, fyActual: null }] } })).rows.map((r) => [r.ticker, r.values.kq_nowcast]));
+  assert.deepEqual([fy.HPG, fy.FPT, fy.VIC], [-0.31, null, 0.4]);
   const none = buildSignalRows(sources());
   assert.ok(none.missingSources.includes("strategies:camslim") && none.missingSources.includes("kqkd"));
   assert.equal(none.rows[0].values.camslim_cup, null); assert.equal(none.rows[0].values.kq_nowcast, null);

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildSummary, buildSummaryRow, buildTickerDetail, derive, filingDeadline, prepareQuarters, quarterMatrix, seasonality, KQ } from "../src/market/fundamentals/kqkdEngine.js";
+import { actualFullYear, quorumFiscal, buildSummary, buildSummaryRow, buildTickerDetail, derive, filingDeadline, prepareQuarters, quarterMatrix, seasonality, KQ } from "../src/market/fundamentals/kqkdEngine.js";
 import { groupAnnual, groupFull } from "../src/market/fundamentals/statementsVnd.js";
+import { recordLedger } from "../src/market/fundamentals/kqkdLedger.js";
 import { createKqkdService } from "../src/market/fundamentals/kqkdService.js";
 
 const B = 1e9;
@@ -182,4 +183,75 @@ test("Route: gzip có đệm, 400 mã sai, 404 không có, 401 admin thiếu kho
     assert.equal((await fetch(`${base}/admin/refresh`, { method: "POST", headers: { authorization: "Bearer tok-123" } })).status, 202);
     assert.equal(refreshed, 1);
   } finally { srv.close(); }
+});
+
+// ── T-272: đầu mùa báo cáo (FEATURE_KQ_SEASON_TURN) ──────────────────────────
+const NOW = "2027-01-12", names = Array.from({ length: 10 }, (_, i) => `T${String(i).padStart(2, "0")}`);
+/** n mã đã có Q4/2026 (công bố 09/01/2027), số còn lại mới có Q3/2026. */
+const season = (n, over = () => ({})) => names.map((t, i) => { const r = { ...corp(2018, 2026, over, { lastQ: i < n ? 4 : 3 }), ticker: t }; for (const q of r.quarters) if (q.fiscal === "2026-12-31") q.created = "2027-01-09"; return r; });
+async function board(n, { seasonTurn = true, over, getPlan = null, at = `${NOW}T05:00:00Z` } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kqkd-")), recs = new Map(season(n, over).map((r) => [r.ticker, r]));
+  const svc = createKqkdService({ seasonTurn, dir, getPlan, store: { getKv: async () => ({ value: { fund: Object.fromEntries(names.map((t) => [t, []])), mcap: {} } }) }, fetchTicker: async (t) => recs.get(t), fetchDisc: async () => [], now: () => Date.parse(at), log: { log() {}, warn() {} } });
+  await svc.refresh();
+  return { svc, dir, doc: await svc.summary(), done: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
+const strip = ({ builtAt, fetchedAt, turn, held, ...d }) => ({ ...d, rows: d.rows.map(({ early, fyActual, ...r }) => r) });
+
+test("T-272 cờ tắt: y như cũ, một mã nộp Q4 là cả bảng nhảy quý; không có trường mới", async () => {
+  const b = await board(1, { seasonTurn: false });
+  assert.equal(b.doc.latestQuarter, "Q4/2026"); assert.equal(b.doc.counts.reportedLatest, 1);
+  assert.ok(!("turn" in b.doc) && !("held" in b.doc) && b.doc.rows.every((r) => !("fyActual" in r) && !("early" in r)));
+  b.done();
+});
+test("T-272: một mã nộp sớm không làm rỗng bảng; mọi số tổng hợp bằng lúc chưa ai nộp; dòng mới của mã đó vẫn còn", async () => {
+  const one = await board(1), none = await board(0);
+  assert.equal(one.doc.latestQuarter, "Q3/2026"); assert.equal(one.doc.counts.reportedLatest, 10);
+  for (const k of ["counts", "medianYtdGrowth", "shareYtdUp", "shareCoreUp", "heatQuarters"]) assert.deepEqual(one.doc[k], none.doc[k], k);
+  assert.deepEqual(one.doc.held, [none.doc.rows[0]], "dòng giữ lại y hệt dòng Q3 lúc chưa nộp");
+  assert.equal(one.doc.rows[0].quarter, "Q4/2026"); assert.equal(one.doc.rows[0].early, true); assert.equal(one.doc.rows[0].current, false);
+  assert.equal(one.doc.turn.next.quarter, "Q4/2026"); assert.equal(one.doc.turn.next.reported, 1); assert.equal(one.doc.turn.next.heatQuarters.at(-1), "Q4/2026");
+  one.done(); none.done();
+});
+test("T-272: 4/10 mã chưa chuyển, 5/10 mã thì chuyển; đủ mã nộp thì bảng bằng cách cũ", async () => {
+  const four = await board(4), five = await board(5), all = await board(10), old = await board(10, { seasonTurn: false });
+  assert.equal(four.doc.latestQuarter, "Q3/2026"); assert.equal(four.doc.held.length, 4);
+  assert.equal(five.doc.latestQuarter, "Q4/2026"); assert.equal(five.doc.counts.reportedLatest, 5); assert.equal(five.doc.turn.next, null); assert.deepEqual(five.doc.held, []);
+  assert.deepEqual(strip(all.doc), strip(old.doc));
+  for (const b of [four, five, all, old]) b.done();
+});
+test("T-272: lãi thật cả năm ở trường riêng, đúng số học; nowcast vẫn trống nên sổ KQ-L1 không ghi Q4", async () => {
+  const b = await board(5, { at: "2027-03-01T05:00:00Z" }), r = b.doc.rows[0], sum = (y) => corp(2018, 2026).quarters.filter((q) => q.fiscal.startsWith(y)).reduce((a, q) => a + q.v.npatParent, 0);
+  assert.equal(r.nowcast, null); assert.equal(r.fyActual.year, 2026); assert.ok(Math.abs(r.fyActual.growth - (sum("2026") / sum("2025") - 1)) < 1e-4);
+  assert.equal(b.doc.rows[9].fyActual, null, "mã mới có Q3 dùng nowcast"); assert.ok(b.doc.rows[9].nowcast.growth != null);
+  assert.equal(recordLedger({ entries: [] }, b.doc.rows, "2027-03-01"), 0, "đủ 4 quý: không có gì để ghi"); b.done();
+  const four = await board(4), L = JSON.parse(fs.readFileSync(path.join(four.dir, "ledger-nowcast.json"), "utf8")).entries; // trước khi chuyển quý
+  assert.deepEqual([...new Set(L.map((e) => e.fiscal))], ["2026-09-30"]); assert.equal(L.length, 6); four.done();
+});
+test("T-272: thiếu lịch sử, năm trước lỗ -> không có số; lỗ cả năm -> tăng trưởng âm thật; mã chậm nộp không giữ số năm cũ", () => {
+  const at = { today: NOW }, rec = (over) => { const r = corp(2018, 2026, over); r.quarters.at(-1).created = "2027-01-09"; return r; };
+  const short = corp(2023, 2026); short.quarters.at(-1).created = "2027-01-09";
+  assert.equal(actualFullYear(short, at), null);
+  assert.equal(actualFullYear(rec((y) => (y === 2025 ? { npatParent: -5 * B } : {})), at), null);
+  assert.ok(actualFullYear(rec((y, q) => (y === 2026 && q === 4 ? { npatParent: -5000 * B } : {})), at).growth < -1);
+  assert.equal(actualFullYear(corp(2018, 2026, () => ({}), { lastQ: 3 }), at), null);
+  const row = (f, fy) => ({ t: f, fiscal: f, tpl: "corp", flags: [], coreYoY: {}, fyActual: fy });
+  const s = buildSummary([row("2027-03-31", null), row("2026-12-31", { growth: 1 })], { today: "2027-05-01", rowAt: () => null });
+  assert.equal(s.latestFiscal, "2027-03-31"); assert.equal(s.rows[1].fyActual, null);
+});
+test("T-272: ngưỡng 50% tính cả mã đã vượt quý; danh sách rỗng không lỗi", () => {
+  const q = (...n) => quorumFiscal(n);
+  assert.equal(q("2026-12-31", "2026-09-30", "2026-09-30"), "2026-09-30"); assert.equal(q("2026-12-31", "2026-09-30"), "2026-12-31");
+  assert.equal(q("2027-03-31", "2026-12-31", "2026-09-30", "2026-09-30"), "2026-12-31"); assert.equal(quorumFiscal([]), null);
+  assert.equal(buildSummary([], { today: NOW, rowAt: () => null }).latestQuarter, null);
+});
+test("T-272: kế hoạch cả năm so với 100%; cờ tắt thì không có tiến độ", async () => {
+  const plan = { plan: { approved: true, draft: false, items: { npat: { status: "VERIFIED", vnd: 1000 * B, basis: "consolidated", ratioPrior: 1 } } } }, getPlan = () => plan;
+  const on = await board(10, { getPlan }), off = await board(10, { getPlan, seasonTurn: false }), p = on.doc.rows[0].plan;
+  assert.equal(p.typical, 1); assert.equal(p.pace, p.done); assert.ok(p.done > 0); assert.equal(off.doc.rows[0].plan.pace, null); assert.equal(off.doc.rows[0].plan.done, p.done);
+  assert.equal((await on.svc.detail("T00")).plan.attainment.pace, p.done);
+  on.done(); off.done();
+});
+test("T-272: đổi cờ trong cùng ngày thì dựng lại, không dùng bảng cũ trên đĩa", async () => {
+  const off = await board(1, { seasonTurn: false }), mk = (seasonTurn) => createKqkdService({ seasonTurn, dir: off.dir, store: { getKv: async () => ({ value: { fund: Object.fromEntries(names.map((t) => [t, []])), mcap: {} } }) }, now: () => Date.parse(`${NOW}T06:00:00Z`), log: { log() {}, warn() {} } });
+  assert.equal((await mk(true).summary()).latestQuarter, "Q3/2026"); assert.equal((await mk(false).summary()).latestQuarter, "Q4/2026"); off.done();
 });

@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "../../../../test/rtl-lite";
 // Hợp đồng dữ liệu: dựng payload bằng CHÍNH bộ tính của Gateway (KQ-v1) để giao diện và API không lệch nhau.
 // @ts-expect-error — module JS của backend, không có khai báo kiểu
-import { buildSummary, buildSummaryRow, buildTickerDetail, evidenceFrom } from "../../../../../backend/src/market/fundamentals/kqkdEngine.js";
+import { actualFullYear, buildSummary, buildSummaryRow, buildTickerDetail, evidenceFrom } from "../../../../../backend/src/market/fundamentals/kqkdEngine.js";
 import report from "../../../../../backend/src/market/fundamentals/kq-r1-report.json";
 import type { KqkdDetail, KqkdSummary } from "../../../../lib/kqkd/types";
 
@@ -32,15 +32,16 @@ details.AAA.plan = { year: 2026, approved: true, draft: false, doc: { url: "http
   attainment: { metric: "npat", basis: "consolidated", plan: 900e9, ytd: 700e9, through: 3, done: 0.7778, typical: 0.72, pace: 1.0802, nowcastVsPlan: 1.04 } };
 summary.rows.find((r) => r.t === "AAA")!.plan = { approved: true, draft: false, metric: "npat", done: 0.7778, pace: 1.0802, typical: 0.72, nowcastVsPlan: 1.04, verified: true };
 
+const H = vi.hoisted(() => ({ data: null as KqkdSummary | null }));
 vi.mock("../../../../hooks/useKqkd", () => ({
-  useKqkdSummary: () => ({ data: summary, error: null, isLoading: false }),
+  useKqkdSummary: () => ({ data: H.data ?? summary, error: null, isLoading: false }),
   useKqkdLedger: () => ({ data: { version: "KQ-L1", asOf: "2026-11-06", entries: 0, startedAt: null, cohorts: [], scoredCohorts: 0, meanIc: null, meanSpread: null, rule: "r" }, error: null }),
   useKqkdTicker: (t: string | null) => ({ data: t ? details[t] ?? null : null, error: null, isLoading: false }),
 }));
 import KqkdCenter from "./KqkdCenter";
 
 beforeAll(() => { HTMLCanvasElement.prototype.getContext = (() => null) as never; });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); H.data = null; });
 
 describe("K1–K6 KQKD theo quý", () => {
   it("bảng toàn thị trường: lũy kế 9T, cờ ngoài cốt lõi, lọc, hạn công bố, bản đồ nhiệt 12 quý", () => {
@@ -106,5 +107,30 @@ describe("K1–K6 KQKD theo quý", () => {
     expect(screen.queryByTestId("kq-3d-market")).toBeNull();
     fireEvent.click(screen.getByTestId("kq-market3d-toggle"));
     expect(screen.getByTestId("kq-3d-canvas-market")).toBeTruthy();
+  });
+});
+
+// T-272 (FEATURE_KQ_SEASON_TURN): đầu mùa báo cáo.
+describe("T-272 đầu mùa: bảng chuyển quý khi đủ 50% mã", () => {
+  const at = "2027-01-12", q4 = (r: ReturnType<typeof corp>) => { const all = corp(r.ticker).quarters, src = all[all.length - 1]; return { ...r, quarters: [...r.quarters, { ...src, fiscal: "2026-12-31", created: "2027-01-09" }] }; };
+  const rowOf = (r: ReturnType<typeof corp>) => ({ ...buildSummaryRow(r, { today: at }), fyActual: actualFullYear(r, { today: at }) });
+  const make = (early: string[]) => { const list = recs.map((r) => (early.includes(r.ticker) ? q4(r) : r)); return { ...buildSummary(list.map(rowOf), { today: at, rowAt: (t: string) => rowOf(recs.find((r) => r.ticker === t)!) }), evidence } as KqkdSummary; };
+  const tickers = () => screen.getAllByTestId("kq-row").map((r) => r.querySelector("button")!.textContent);
+  it("một mã nộp sớm: bảng vẫn đủ mã ở Q3, có dòng báo; bấm vào thì xem riêng số Q4 rồi quay lại", () => {
+    H.data = make(["AAA"]); render(<KqkdCenter />);
+    expect(screen.getByTestId("kq-center").textContent).toContain("KQKD theo quý — Q3/2026"); expect(screen.getByTestId("kq-tiles").textContent).toContain("3/3");
+    expect(screen.getByTestId("kq-turn").textContent).toContain("Q4/2026: 1 trên 3 mã đã nộp"); expect(screen.getByTestId("kq-turn").textContent).toContain("50%");
+    expect([...tickers()].sort()).toEqual(["AAA", "BBB", "CCC"]); expect(screen.getByTestId("kq-table").textContent).not.toContain("Năm ");
+    fireEvent.click(screen.getByTestId("kq-filter-early")); expect(tickers()).toEqual(["AAA"]); expect(screen.getByTestId("kq-table").textContent).toContain("Năm "); expect(screen.getByTestId("kq-table").textContent).toContain("cả năm −3%");
+    expect(screen.getByTestId("kq-table").querySelector("i[title^='Q4/2026']")).not.toBeNull();
+    fireEvent.click(screen.getByTestId("kq-filter-early")); expect(tickers()).toHaveLength(3);
+  });
+  it("đủ ngưỡng: bảng sang Q4, không còn dòng báo; bộ lọc cả năm dùng tăng trưởng thật", () => {
+    H.data = make(["AAA", "BBB"]); render(<KqkdCenter />);
+    expect(screen.getByTestId("kq-center").textContent).toContain("KQKD theo quý — Q4/2026"); expect(screen.queryByTestId("kq-turn")).toBeNull(); expect(tickers()).toHaveLength(2);
+    expect(screen.getByTestId("kq-filter-nowcastUp").textContent).toContain("Cả năm tăng"); fireEvent.click(screen.getByTestId("kq-filter-nowcastUp")); expect(tickers().length).toBeGreaterThan(0);
+  });
+  it("Gateway chưa bật cờ: không có dòng báo, nhãn bộ lọc như cũ", () => {
+    render(<KqkdCenter />); expect(screen.queryByTestId("kq-turn")).toBeNull(); expect(screen.getByTestId("kq-filter-nowcastUp").textContent).toContain("Ước cả năm tăng");
   });
 });
