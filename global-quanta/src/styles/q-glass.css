@@ -252,3 +252,11 @@
    style inline nên cần !important; chỉ nhắm đúng các cỡ < 11px, không đụng chữ trong SVG biểu đồ (thuộc tính font-size, không phải style). */
 .q-glass.q-tab-shell :not(svg *):is([style*="font-size: 8px"], [style*="font-size: 8.5px"], [style*="font-size: 9px"], [style*="font-size: 9.5px"], [style*="font-size: 10px"], [style*="font-size: 10.5px"]) { font-size: 11px !important; }
 .q-glass.q-tab-shell .mc :is(small, .mx-cell span) { font-size: 11px; }
+
+/* T-273: lớp nổi ngoài vỏ (GlassLayer): trên thanh trên (50) và nút Thần Đèn (60), dưới màn Thần Đèn (70). */
+.q-ui .q-glass.q-glass-layer { position: fixed; inset: 0; z-index: 65; padding: 0; border-radius: 0; background: none; }
+
+/* T-273: ghim cột đầu của bảng cuộn ngang; nền đặc để số bên dưới không lộ qua. */
+.q-ui .q-glass .q-pin { position: sticky; left: 0; z-index: 1; background-color: var(--q-surface-solid); }
+.q-ui .q-glass .q-pin-name { max-width: 130px; }
+@media (max-width: 640px) { .q-ui .q-glass .q-pin-name { max-width: 84px; } }

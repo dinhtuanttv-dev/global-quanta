@@ -1,6 +1,7 @@
 // K6 (06/11/2026) — ngăn chi tiết KQKD của một mã: Ma trận quý & lũy kế · Phân rã lợi nhuận · Chất lượng & sức khoẻ · Mùa vụ & ước tính ·
 // 3D/4D · So với ngành. Mở bằng cách bấm mã trong bảng; Esc hoặc nút ✕ để đóng.
-import { useEffect, useRef, useState } from "react";
+import { useState, type KeyboardEvent } from "react";
+import { GlassLayer } from "../../../shared/glass";
 import { useKqkdTicker } from "../../../../hooks/useKqkd";
 import { dmy, TPL_LABEL } from "../../../../lib/kqkd/format";
 import type { KqkdRow } from "../../../../lib/kqkd/types";
@@ -27,39 +28,42 @@ export default function KqkdTickerDrawer({ ticker, rows, onClose, onOpenProfile,
   const { data: d, error, isLoading } = useKqkdTicker(ticker);
   const [tab, setTab] = useState<Tab>("matrix");
   const [space, setSpace] = useState<"surface" | "trajectory">("surface");
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // Mũi tên trái / phải chuyển thẻ; Tab đi thẳng vào nội dung.
+  const onTabKey = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = TABS[(TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length].id;
+    setTab(next);
+    document.getElementById(`kq-tab-${next}`)?.focus();
+  };
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={`KQKD ${ticker}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} data-testid="kq-drawer">
-      <div className="tw-scope h-full w-full max-w-[1120px] overflow-y-auto border-l border-white/10 bg-[#0B0F19] p-4 shadow-2xl">
-        <header className="mb-3 flex flex-wrap items-start gap-3">
-          <div className="min-w-0 flex-1">
+    <GlassLayer onClose={onClose}>
+    <div className="fixed inset-0 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={`KQKD ${ticker}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} data-testid="kq-drawer">
+      <div className="tw-scope h-full w-full max-w-[1120px] overflow-y-auto overscroll-contain border-l border-white/10 bg-[var(--q-surface-solid)] p-4 shadow-2xl">
+        <header className="sticky -top-4 z-10 -mx-4 -mt-4 mb-2 flex flex-wrap items-start gap-2 bg-[var(--q-surface-solid)] px-4 pb-2 pt-4">
+          <div className="min-w-[70%] flex-1 sm:min-w-0">
             <h3 className="text-[16px] font-bold text-slate-100">{ticker} <span className="text-[12px] font-normal text-slate-400">· KQKD theo quý{d?.available ? ` · ${TPL_LABEL[d.tpl]} · ${d.latest.quarter} (công bố ${dmy(d.latest.published ?? d.latest.created)}${d.latest.publishedSource === "DISCLOSURE" ? " · tin BCTC" : ""})` : ""}</span></h3>
-            {d?.available && (sectorOf?.(ticker) || d.flags.length > 0) && (
-              <div className="mt-1 flex flex-wrap gap-1">
-                {sectorOf?.(ticker) && <span className="rounded border border-white/15 px-1.5 text-[11px] text-slate-300">{sectorOf(ticker)}</span>}
-                {d.flags.map((f) => <span key={f.id} className={`rounded border px-1.5 text-[11px] font-semibold ${FLAG_CLS[f.id] ?? "border-white/15 text-slate-300"}`} data-testid={`kq-flag-${f.id}`}>{f.text}</span>)}
-              </div>
-            )}
           </div>
-          <span className="rounded border border-slate-500/40 px-2 py-0.5 text-[11px] font-bold text-slate-300" title={d?.method.label}>{d?.version ?? "KQ-v1"} · MÔ TẢ</span>
-          {onOpenSeasonality && <button type="button" onClick={() => { onClose(); onOpenSeasonality(ticker); }} className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:text-slate-100" data-testid="kq-open-season">📊 Mùa vụ</button>}
-          {onOpenProfile && <button type="button" onClick={() => onOpenProfile(ticker)} className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:text-slate-100">Hồ sơ cổ phiếu ↗</button>}
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Đóng" className="rounded-md border border-white/10 px-2 py-1 text-[12px] text-slate-300 hover:text-slate-100" data-testid="kq-drawer-close">✕</button>
+          <span className="order-3 sm:order-none rounded border border-slate-500/40 px-2 py-0.5 text-[11px] font-bold text-slate-300" title={d?.method.label}>{d?.version ?? "KQ-v1"} · MÔ TẢ</span>
+          {onOpenSeasonality && <button type="button" onClick={() => { onClose(); onOpenSeasonality(ticker); }} className="order-3 sm:order-none rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:text-slate-100" data-testid="kq-open-season">📊 Mùa vụ</button>}
+          {onOpenProfile && <button type="button" onClick={() => onOpenProfile(ticker)} className="order-3 sm:order-none rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:text-slate-100">Hồ sơ cổ phiếu ↗</button>}
+          <button data-layer-focus type="button" onClick={onClose} aria-label="Đóng" className="order-2 sm:order-none rounded-md border border-white/10 px-2 py-1 text-[12px] text-slate-300 hover:text-slate-100" data-testid="kq-drawer-close">✕</button>
         </header>
+        {d?.available && (sectorOf?.(ticker) || d.flags.length > 0) && (
+          <div className="mb-3 flex flex-wrap gap-1">
+            {sectorOf?.(ticker) && <span className="rounded border border-white/15 px-1.5 text-[11px] text-slate-300">{sectorOf(ticker)}</span>}
+            {d.flags.map((f) => <span key={f.id} className={`rounded border px-1.5 text-[11px] font-semibold ${FLAG_CLS[f.id] ?? "border-white/15 text-slate-300"}`} data-testid={`kq-flag-${f.id}`}>{f.text}</span>)}
+          </div>
+        )}
         {error && <p className="text-[12px] text-rose-300">Không tải được KQKD của {ticker}: {error}</p>}
         {isLoading && !d && <p className="text-[12px] italic text-slate-400">Đang tải BCTC quý của {ticker}…</p>}
         {d && !d.available && <p className="text-[12px] text-slate-400">Chưa có quý nào đã công bố trong kho.</p>}
         {d?.available && (
           <>
-            <nav className="mb-3 flex flex-wrap gap-1 border-b border-white/10 pb-2" role="tablist" aria-label="Phân tích">
+            <nav className="mb-3 flex flex-wrap gap-1 border-b border-white/10 pb-2" role="tablist" aria-label="Phân tích" onKeyDown={onTabKey}>
               {TABS.map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} data-testid={`kq-tab-${t.id}`}
+                <button key={t.id} id={`kq-tab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)} data-testid={`kq-tab-${t.id}`}
                   className={`rounded-md border px-2.5 py-1 text-[11.5px] font-semibold ${tab === t.id ? "border-q-accent/60 bg-q-accent/15 text-q-accent-strong" : "border-white/10 text-slate-400 hover:text-slate-200"}`}>{t.label}</button>
               ))}
             </nav>
@@ -86,5 +90,6 @@ export default function KqkdTickerDrawer({ ticker, rows, onClose, onOpenProfile,
         )}
       </div>
     </div>
+    </GlassLayer>
   );
 }

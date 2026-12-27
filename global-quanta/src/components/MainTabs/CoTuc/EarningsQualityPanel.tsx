@@ -115,7 +115,7 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
               <th className="border-b border-white/10 px-1.5 py-1.5">Hạng</th>
-              <th className="border-b border-white/10 px-1.5 py-1.5">Mã · ngành</th>
+              <th className="q-pin border-b border-white/10 px-1.5 py-1.5">Mã · ngành</th>
               <th className="border-b border-white/10 px-1.5 py-1.5">Điểm</th>
               <th className="border-b border-white/10 px-1.5 py-1.5 text-right">LNST quý · YoY</th>
               <th className="border-b border-white/10 px-1.5 py-1.5 text-right">DT YoY</th>
@@ -132,9 +132,9 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
               return (
                 <tr key={r.ticker} className="align-middle hover:bg-white/[0.03]" data-testid="eq-row">
                   <td className="border-b border-white/[0.05] px-1.5 py-1.5 font-mono text-slate-400">{r.rank ?? "—"}</td>
-                  <td className="border-b border-white/[0.05] px-1.5 py-1.5">
+                  <td className="q-pin border-b border-white/[0.05] px-1.5 py-1.5">
                     <button type="button" onClick={() => onSelectTicker?.(r.ticker)} className="font-mono text-[12px] font-bold text-q-accent-strong hover:underline">{r.ticker}</button>
-                    <span className="block truncate text-[11px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.ticker) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
+                    <span className="q-pin-name block truncate text-[11px] text-slate-500">{sectorOf?.(r.ticker) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1.5 py-1.5">
                     {r.score == null ? <span className="text-slate-500">—</span> : (

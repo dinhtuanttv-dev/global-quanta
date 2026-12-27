@@ -1,5 +1,6 @@
 // LSK6 (07/11/2026) — Lịch sự kiện: lịch tháng (đậm nhạt theo lợi suất), Gantt mốc cổ tức / đại hội, ngăn chi tiết mã (lịch sử cổ tức 10 năm).
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { GlassLayer } from "../../../shared/glass";
 import { useCorpEventsTicker } from "../../../../hooks/useCorpEvents";
 import { addDays, type CorpEvent, dividendHabits, dividendHistory, ganttRows, GROUP_UI, keyDate, monthCells, netYield, shiftMonth, TRUST } from "../../../../lib/events/calendar";
 import { dmy, pctPlain } from "../../../../lib/kqkd/format";
@@ -22,14 +23,14 @@ export function MonthGrid({ events, prices, today, onPickDay, onTicker }: { even
         <span className="ml-auto text-[11px] text-slate-500">nền vàng đậm = lợi suất cổ tức tiền cao nhất trong ngày (sau thuế)</span>
       </div>
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10">
-        {WD.map((w) => <div key={w} className="bg-[#0B0F19] px-1.5 py-1 text-center text-[11px] font-bold uppercase text-slate-500">{w}</div>)}
+        {WD.map((w) => <div key={w} className="bg-[var(--q-surface-solid)] px-1.5 py-1 text-center text-[11px] font-bold uppercase text-slate-500">{w}</div>)}
         {cells.map(({ date, inMonth }) => {
           const es = byDay.get(date) ?? [];
           const ys = es.map((e) => netYield(e, prices[e.t])).filter((y): y is number => y != null);
           const top = ys.length ? Math.max(...ys) : 0;
           const alpha = top ? Math.min(0.45, 0.08 + top * 6) : 0;
           return (
-            <div key={date} className={`min-h-[78px] bg-[#0B0F19] p-1 ${inMonth ? "" : "opacity-40"} ${date === today ? "ring-1 ring-inset ring-q-accent/70" : ""}`} style={alpha ? { backgroundImage: `linear-gradient(rgba(79, 142, 247,${alpha}),rgba(79, 142, 247,${alpha}))` } : undefined} data-testid="ce-cell">
+            <div key={date} className={`min-h-[78px] bg-[var(--q-surface-solid)] p-1 ${inMonth ? "" : "opacity-40"} ${date === today ? "ring-1 ring-inset ring-q-accent/70" : ""}`} style={alpha ? { backgroundImage: `linear-gradient(rgba(79, 142, 247,${alpha}),rgba(79, 142, 247,${alpha}))` } : undefined} data-testid="ce-cell">
               <button type="button" onClick={() => onPickDay(date)} disabled={!es.length} className="w-full text-left text-[11px] font-bold text-slate-400 disabled:cursor-default">{Number(date.slice(8))}{es.length > 0 && <span className="ml-1 font-normal text-slate-500">· {es.length}</span>}</button>
               <div className="mt-0.5 flex flex-col gap-0.5">
                 {es.slice(0, 3).map((e) => (
@@ -85,18 +86,19 @@ export function GanttView({ events, from, to, today, onTicker }: { events: CorpE
 
 /** Ngăn chi tiết mã: thói quen cổ tức, lịch sử theo năm tài chính, mọi sự kiện. */
 export function TickerEventsDrawer({ ticker, price, onClose, onOpenProfile }: { ticker: string; price?: number; onClose: () => void; onOpenProfile: (t: string) => void }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[60] flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={`Sự kiện ${ticker}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} data-testid="ce-drawer">
-      <div className="tw-scope h-full w-full max-w-[880px] overflow-y-auto border-l border-white/10 bg-[#0B0F19] p-4 shadow-2xl">
+    <GlassLayer onClose={onClose}>
+    <div className="fixed inset-0 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={`Sự kiện ${ticker}`} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} data-testid="ce-drawer">
+      <div className="tw-scope h-full w-full max-w-[880px] overflow-y-auto border-l border-white/10 bg-[var(--q-surface-solid)] p-4 shadow-2xl">
         <header className="mb-3 flex items-start gap-3">
           <h3 className="flex-1 text-[16px] font-bold text-slate-100">{ticker} <span className="text-[12px] font-normal text-slate-400">· sự kiện doanh nghiệp & cổ tức</span></h3>
           <button type="button" onClick={() => onOpenProfile(ticker)} className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300">Mở hồ sơ mã</button>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="rounded-md border border-white/10 px-2 py-1 text-[12px] text-slate-300">✕</button>
+          <button data-layer-focus type="button" onClick={onClose} aria-label="Đóng" className="rounded-md border border-white/10 px-2 py-1 text-[12px] text-slate-300">✕</button>
         </header>
         <TickerEventsBody ticker={ticker} price={price} />
       </div>
     </div>
+    </GlassLayer>
   );
 }
 

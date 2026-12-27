@@ -158,7 +158,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
         <table className="w-full min-w-[900px] border-separate border-spacing-0 text-[11px]" data-testid="kq-table">
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
-              <th className="border-b border-white/10 px-1 py-1.5">Mã · ngành</th>
+              <th className="q-pin border-b border-white/10 px-1 py-1.5">Mã · ngành</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right">LNST quý · YoY</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="LN cốt lõi quý so cùng kỳ">Cốt lõi</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="LNST lũy kế từ đầu năm so cùng kỳ lũy kế">Lũy kế · YoY</th>
@@ -176,10 +176,10 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
               const g = growthText(r.npatYoY), co = growthText(r.coreYoY), yt = growthText(r.ytd?.growth ?? null), tt = growthText(r.ttmGrowth);
               return (
                 <tr key={r.t} className="align-middle hover:bg-white/[0.03]" data-testid="kq-row">
-                  <td className="border-b border-white/[0.05] px-1 py-1.5">
+                  <td className="q-pin border-b border-white/[0.05] px-1 py-1.5">
                     <button type="button" onClick={() => setOpen(r.t)} className="font-mono text-[12px] font-bold text-q-accent-strong hover:underline" data-testid={`kq-open-${r.t}`}>{r.t}</button>
                     <span className="ml-1 rounded px-1 text-[11px] font-bold" style={{ color: TPL_COLOR[r.tpl], border: `1px solid ${TPL_COLOR[r.tpl]}55` }} title={TPL_LABEL[r.tpl]}>{TPL_SHORT[r.tpl]}</span>
-                    <span className="block truncate text-[11px] text-slate-500" style={{ maxWidth: 130 }}>{sectorOf?.(r.t) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
+                    <span className="q-pin-name block truncate text-[11px] text-slate-500">{sectorOf?.(r.t) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{bn(r.npat)}</span><span className={`block ${g.cls}`} title={g.title}>{g.text}</span></td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${co.cls}`} title={co.title}>{co.text}</td>

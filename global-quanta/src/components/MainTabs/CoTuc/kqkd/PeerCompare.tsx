@@ -36,9 +36,9 @@ export default function PeerCompare({ ticker, rows, sectorOf }: { ticker: string
           const med = vals.length ? vals[Math.floor(vals.length / 2)] : null;
           const rank = fin(v) && vals.length > 1 ? vals.filter((x) => (m.lowerBetter ? x > v : x < v)).length / (vals.length - 1) : null;
           return (
-            <div key={m.id} className="grid grid-cols-[150px_1fr_86px_96px] items-center gap-2 text-[11px]" title={m.hint} data-testid={`kq-peer-${m.id}`}>
+            <div key={m.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1 sm:grid-cols-[150px_1fr_86px_120px] text-[11px]" title={m.hint} data-testid={`kq-peer-${m.id}`}>
               <span className="text-slate-300">{m.label}</span>
-              <span className="relative h-2.5 rounded-sm bg-white/[0.05]">
+              <span className="relative order-last col-span-3 h-2.5 rounded-sm bg-white/[0.05] sm:order-none sm:col-span-1">
                 {fin(rank) && <span className="absolute left-0 top-0 h-full rounded-sm bg-q-accent" style={{ width: `${Math.max(2, rank * 100)}%` }} />}
                 <span className="absolute top-[-2px] h-[14px] w-px bg-slate-400/70" style={{ left: "50%" }} />
               </span>
