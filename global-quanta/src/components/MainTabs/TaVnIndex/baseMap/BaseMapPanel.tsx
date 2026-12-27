@@ -15,7 +15,7 @@ import "./baseMap.css";
 
 export interface BaseMapPanelProps {
   /** Phần đứng ngay dưới tiêu đề (thang 4 bước, Của bạn). */ lead?: ReactNode;
-  /** Bố cục mới (T-262): gập phần chi tiết và phần cài đặt; `foot` đứng cuối bảng. */ folded?: boolean; foot?: ReactNode;
+  /** Bố cục mới (T-262): gập phần chi tiết và phần cài đặt; `foot` đứng cuối bảng. */ folded?: boolean; /** Bảng có Cuộc đua hai mốc (T-270): nói rõ cột mốc tính cả sau khi giá đã giảm sâu. */ raced?: boolean; foot?: ReactNode;
   symbol: string; timeframe: Timeframe; docs: BaseMapDocs | null; error?: string | null;
   layers: BmLayers; onToggleLayer: (key: BmLayerKey, on: boolean) => void;
   params: BmParams; onParamsChange: (next: BmParams) => void;
@@ -90,7 +90,7 @@ function AlertButtons({ doc, alerts, digits }: { doc: BaseMapDoc; alerts: BmAler
   );
 }
 
-export default function BaseMapPanel({ lead = null, folded = false, foot = null, symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
+export default function BaseMapPanel({ lead = null, folded = false, raced = false, foot = null, symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
   const [collapsed, toggle] = useCollapsed("gq.baseMap.collapsed.1");
   const doc = docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null;
   const tiles = useMemo(() => (docs && doc ? readoutsOf(doc, docs.D, earnings, chartDigits) : []), [docs, doc, earnings, chartDigits]);
@@ -127,7 +127,7 @@ export default function BaseMapPanel({ lead = null, folded = false, foot = null,
           ))}
           {alerts && !replaying ? block("bm-e", "Cảnh báo theo giá đóng cửa", "", <AlertButtons doc={doc} alerts={alerts} digits={digits} />) : null}
           {block("bm-b", "Các nền đã nhận ra", `${rows.length} nền`, rows.length ? (
-            <SmallTable caption={rows.length > MAX_ROWS ? `${MAX_ROWS} nền gần nhất trong ${rows.length} nền` : "Mới nhất ở trên"} headings={["Nền", "Từ", "Phá vỡ", "Dài", "Sâu", "Pivot", "Khối lượng", "Mốc đã chạm", "Ghi chú"]} testId="bm-bases">
+            <SmallTable caption={rows.length > MAX_ROWS ? `${MAX_ROWS} nền gần nhất trong ${rows.length} nền` : "Mới nhất ở trên"} headings={["Nền", "Từ", "Phá vỡ", "Dài", "Sâu", "Pivot", "Khối lượng", raced ? "Từng chạm mốc" : "Mốc đã chạm", "Ghi chú"]} testId="bm-bases">
               {rows.slice(0, MAX_ROWS).map((b) => (
                 <tr key={b.id}>
                   <th scope="row">{onJumpDate ? <button type="button" className="bm-link" onClick={() => onJumpDate(b.startDate)}>{b.label.split(" · ")[0]}</button> : b.label.split(" · ")[0]}</th>
@@ -137,6 +137,7 @@ export default function BaseMapPanel({ lead = null, folded = false, foot = null,
               ))}
             </SmallTable>
           ) : <MissingNote>Không có nền nào thoả tham số hiện tại.</MissingNote>)}
+          {raced ? <p className="bm-dim" data-testid="bm-raced-note">Từng chạm mốc: tính tới nay, kể cả khi giá đã giảm sâu trước đó. Mốc nào tới trước xem ở Cuộc đua hai mốc.</p> : null}
         </>
       ) : null}
   </>, formula = <>

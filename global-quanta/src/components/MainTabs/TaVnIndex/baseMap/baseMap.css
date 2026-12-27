@@ -171,3 +171,10 @@
 .bm-ledger :is(th, td):last-child { padding-right: 0; text-align: right; } .bm-ledger tr[data-fate="lost"] td span, .bm-ledger tr[data-fate="deep"] td span { color: var(--q-down); }
 @container (max-width: 640px) { .bm-pos { grid-template-columns: minmax(0, 1fr); } .bm-big { font-size: 24px; } .bm-what { grid-template-columns: minmax(0, 1fr); } .bm-ledger :is(th, td):nth-child(2) { display: none; } }
 @media (max-width: 760px), (pointer: coarse) { .bm-what input, .bm-refs .ws-btn { min-height: 44px; } }
+/* Sau phá vỡ và lúc thoát lệnh (T-270, cờ mtfBaseExit). */
+.bm-goal { stroke: var(--q-text); stroke-width: 2; } .bm-faint { opacity: 0.6; } .bm-lock { fill: var(--q-line-2); fill-opacity: 0.9; }
+.bm-run { fill: none; stroke: var(--q-text-2); stroke-width: 1.5; opacity: 0.65; } .bm-run-dot { fill: var(--q-bg); stroke: var(--q-text-2); stroke-width: 2; } [data-race="down"] .bm-run, [data-race="down"] .bm-run-dot { stroke: var(--q-down); } [data-race="live"] .bm-run { stroke: var(--q-text); stroke-width: 2.6; opacity: 1; } [data-race="live"] .bm-run-dot { stroke: var(--q-text); }
+.bm-spot { fill: var(--q-bg); stroke: var(--q-text); stroke-width: 2.5; } .bm-map .bm-spot-t { font-weight: 600; fill: var(--q-text); } .bm-hit .bm-spot { stroke: var(--q-down); } .bm-map .bm-hit .bm-spot-t { fill: var(--q-down); } .bm-sold .bm-spot { stroke: var(--q-warn); } .bm-map .bm-sold .bm-spot-t { fill: var(--q-warn); }
+.bm-odds { display: grid; gap: 10px; } .bm-odds > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; } .bm-odds b { font-weight: 600; } .bm-odds div div { grid-column: 1 / -1; height: 9px; overflow: hidden; border-radius: 5px; background: var(--q-line-2); } .bm-odds i { display: block; height: 100%; background: var(--q-text-2); } .bm-odds [data-ref] i { background: var(--q-down); }
+.bm-ledger.bm-races :is(th, td):nth-child(2) { display: table-cell; } .bm-races small { overflow-wrap: anywhere; } .bm-races :is(th, td:last-child) { white-space: nowrap; }
+@media (max-width: 760px), (pointer: coarse) { .bm-cuts .ws-btn { min-width: 44px; } .bm-cuts > .bm-dim { flex-basis: 100%; } }

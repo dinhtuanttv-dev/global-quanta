@@ -95,3 +95,14 @@ Người dùng duyệt mẫu 27/12 (`mau-T269/index.html`), lý do và số đo 
 - Mã đang có bước: giữ bản đồ bước, thêm sổ đời nền.
 
 Ngày dự kiến dùng lịch giao dịch suy từ quy tắc nghỉ lễ, nên ghi "khoảng". Tắt: đặt cờ `0`.
+
+## 10. Sau phá vỡ và lúc thoát lệnh (T-270, cờ `FEATURE_MTF_BASE_EXIT`)
+
+Người dùng duyệt mẫu 27/12 (`mau-T270/index.html`). Cần `FEATURE_MTF_BASE_LIFE`. Chỉ cho cổ phiếu, không đổi công thức nào. Phần tính: `quant-core/base-map/exit.ts`; giao diện: `BaseExit.tsx`.
+
+- **Cuộc đua hai mốc:** mỗi lần phá vỡ nền, +20% hay −8% tới trước. Mua giả định ở giá mở cửa phiên sau phá vỡ; xét từ phiên bán được (T+2) tới phiên 60 sau phá vỡ; cùng phiên chạm cả hai thì tính −8%. Cùng quy tắc với phép đo 465 lần phá vỡ 2013 tới 2020 (38,3% / 43,4% / 18,3% không chạm), chưa trừ phí.
+- **Đồng hồ thoát lệnh:** thủng tính theo giá đóng cửa; bán ở giá mở cửa phiên sau; nếu phiên đó đúng T+2 thì lấy giá đóng cửa vì hàng về buổi chiều. Có lệnh đã ghi ở "Của bạn" thì theo lệnh đó, cùng cách nâng mức với `trackLot`; không có, hoặc đang phát lại, thì là lệnh giả định (40 phiên gần nhất hoặc phiên tới, mức bán 5, 8, 10%). Lệnh cần nhập lại sau ngày quyền không được dùng.
+- **Thủng khi hàng còn khoá:** mua thử ở giá mở cửa 250 phiên gần nhất; thủng là đóng cửa dưới mức bán ở phiên mua hoặc phiên sau. Mức cắt lỗ tham chiếu lấy của tối hôm trước, bỏ ngày mở cửa đã ở dưới mức; dưới 30 lần thì không hiện.
+- **Bảng nền cũ:** cột "Mốc đã chạm" đổi thành "Từng chạm mốc" kèm lời giải thích, vì cột này tính cả khi giá đã giảm sâu trước đó.
+
+Chưa tính: kẹt sàn không bán được, trượt giá. Ngày tương lai theo lịch suy từ quy tắc nghỉ lễ. Tắt: đặt cờ `0`.
