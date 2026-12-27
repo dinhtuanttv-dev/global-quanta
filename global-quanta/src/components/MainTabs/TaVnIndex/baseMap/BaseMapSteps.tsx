@@ -1,6 +1,6 @@
 // Thẻ "Thang 4 bước" và danh sách mã đang có bước (T-258). Chỉ MÔ TẢ: mỗi trạng thái đi kèm số đo thật, không có câu nào khuyên mua.
 import { useState, type ReactNode } from "react";
-import { STEP_RULE, chainAt, lastEnded, nextStep, stepGate, type NextNeed, type StepsDoc } from "../../../../lib/quant-core/base-map/steps";
+import { STEP_RULE, chainAt, lastEnded, nextStep, stepGate, type NextNeed, type StepGate, type StepsDoc } from "../../../../lib/quant-core/base-map/steps";
 import { nextRange, tickDown, tickUp } from "../../../../lib/quant-core/base-map/ladderMoney";
 import type { Venue } from "../../../../lib/price-action/market";
 import type { StructureSummaryDoc } from "../../../../hooks/useStructure";
@@ -32,6 +32,12 @@ function needText(n: NextNeed): string {
 }
 /** Số phiên trần liền ít nhất để đóng cửa trên `level`. */
 export function soonest(venue: Venue | null, close: number, level: number): number { let n = 0, p = close; while (p <= level && n < 99) { const r = nextRange(venue, p); if (!r) break; p = r.ceil; n++; } return n; }
+const needClose = (g: Extract<StepGate, { code: "wait" }>, venue: Venue | null): number => { const x = Math.max(tickUp(venue, g.atLeast), tickUp(venue, g.above)); return x <= g.above ? tickUp(venue, g.above + 1) : x; };
+/** Giá đóng cửa tối thiểu ở phiên kế để có thể tới bước 1; null khi phiên kế chắc chắn chưa tới. */
+export function firstNeed(doc: StepsDoc, i: number, venue: Venue | null): number | null {
+  const g = stepGate(doc, i);
+  return g?.code === "wait" && g.fresh && g.lowOk ? needClose(g, venue) : null;
+}
 /** Tiêu đề và các câu của thẻ tại phiên i. Hàm thuần để kiểm từng trạng thái. */
 export interface StepCardText { kind: "none" | "wait" | "active" | "failed" | "expired"; title: string; stage: number; lines: string[]; warn?: string; evidence?: string }
 export function stepCardText(doc: StepsDoc, i: number, venue: Venue | null): StepCardText | null {
@@ -50,8 +56,7 @@ export function stepCardText(doc: StepsDoc, i: number, venue: Venue | null): Ste
     else if (g.code === "jump") { out.title = "Chưa xét: có chỗ giá nhảy bất thường"; out.lines.push(`Ngày ${dateVi(g.date)} giá nhảy quá biên độ, nghi chưa điều chỉnh. Thang chờ đủ một năm sau ngày đó.`); }
     else if (g.code === "strong") { out.title = "Thang 4 bước không áp dụng cho mã này"; out.lines.push(`Giá thấp hơn đỉnh một năm ${pc(g.under)}, còn thang chỉ xét mã đã giảm từ 25%. Xem nền và pivot ở phần dưới.`); out.evidence = "Đây không phải điểm xấu: khoảng 3/4 tới 4/5 số đợt tăng từ 50% không bắt đầu bằng bước 1."; }
     else {
-      let need = Math.max(up(g.atLeast), up(g.above));
-      if (need <= g.above) need = up(g.above + 1);
+      const need = needClose(g, venue);
       out.kind = "wait";
       if (!g.fresh) { out.title = `${range ? "Phiên sau chắc chắn chưa tới" : "Chưa tới"} bước 1`; out.lines.push("Giá đã quay lên từ trước mà không đủ điều kiện. Phải lùi về dưới trung bình 50 phiên rồi vượt lại."); }
       else if (!g.lowOk) { out.title = `${range ? "Phiên sau chắc chắn chưa tới" : "Chưa tới"} bước 1`; out.lines.push("Đáy 60 phiên còn quá gần, giá chưa ngừng giảm đủ lâu."); }
@@ -76,7 +81,7 @@ export function stepCardText(doc: StepsDoc, i: number, venue: Venue | null): Ste
 }
 
 /** Phiên sau đóng cửa ở đâu thì đổi gì: thanh từ giá sàn tới giá trần. Chỉ có khi biết sàn (HOSE, HNX). */
-function Zones({ doc, i, venue }: { doc: StepsDoc; i: number; venue: Venue | null }) {
+export function Zones({ doc, i, venue }: { doc: StepsDoc; i: number; venue: Venue | null }) {
   const day = doc.days[i], c = doc.bars[i].close, r = nextRange(venue, c), nx = nextStep(doc, i);
   if (!r || !day.stage) return null;
   const at = (x: number) => ((Math.min(r.ceil, Math.max(r.floor, x)) - r.floor) / (r.ceil - r.floor)) * 100, a = at(tickUp(venue, day.stop!)), b = nx?.level != null ? at(nx.level) : 100;
@@ -86,6 +91,24 @@ function Zones({ doc, i, venue }: { doc: StepsDoc; i: number; venue: Venue | nul
       <div>{zones.filter((z) => z[0] > 0).map(([w, k, t]) => <span key={k} data-zone={k} style={{ width: `${w}%` }}>{w > 24 ? t : ""}</span>)}<i style={{ left: `${at(c)}%` }} aria-hidden="true" /></div>
       <figcaption><span>Sàn {px(r.floor)}</span><span>phiên sau đóng cửa ở đây</span><span>Trần {px(r.ceil)}</span></figcaption>
     </figure>
+  );
+}
+
+/** "Cách tính và số đo" + nút vòng số, dùng chung cho thẻ cũ và bảng mới. */
+export function StepMore({ marks, onMarks }: { marks: boolean | null; onMarks: (on: boolean) => void }) {
+  return (
+    <details className="bm-more">
+      <summary>Cách tính và số đo</summary>
+      <ul className="bm-notes">
+        <li>Bộ ảnh không cho con số nào, mọi ngưỡng ở đây là tự đặt và chốt trước khi đo.</li>
+        <li>Bước 1: giá đã giảm từ 25% so với đỉnh một năm, đáy 60 phiên cách ít nhất 10 phiên, tăng từ 2%, vượt trung bình 50 phiên, giá trị giao dịch gấp đôi.</li>
+        <li>Bước 2: ra khỏi vùng 10 phiên rộng tối đa 10%, giá trị giao dịch gấp 1,4. Bước 3: đóng cửa trên đỉnh 120 phiên. Bước 4: lùi 5 tới 20% trong 5 tới 40 phiên rồi vượt lại đỉnh.</li>
+        <li>Giá hỏng: bước 1 cách 20%, từ bước 2 cách 8%, từ bước 3 thêm đáy 20 phiên, chỉ nâng. Theo dõi tối đa 250 phiên.</li>
+        <li>Ảnh chia tiền 5, 10, 25, 50 phần cho bốn bước, giữ lại 10. Đo thật: 100 lần thăm dò có khoảng 11 lần đi đủ, mã ngẫu nhiên khoảng 12.</li>
+        <li>Bảng Wyckoff có cách chia 30, 30, 40 riêng, khác luật. Đừng cộng tỷ trọng hai cách.</li>
+      </ul>
+      {marks == null ? <p className="bm-dim">Vòng số 1 tới 4 chỉ vẽ ở khung Ngày.</p> : <button type="button" className="ws-btn" data-testid="bm-step-marks" aria-pressed={marks} onClick={() => onMarks(!marks)}>Vòng số trên biểu đồ</button>}
+    </details>
   );
 }
 
@@ -103,18 +126,7 @@ export function StepCard({ doc, i, venue, marks, onMarks }: { doc: StepsDoc; i: 
       {t.kind === "active" ? <Zones doc={doc} i={i} venue={venue} /> : null}
       {t.evidence ? <p className="bm-ev">{t.evidence}</p> : null}
       {venue === "UPCOM" ? <p className="bm-ev">Các số đo ở đây lấy từ HOSE và HNX, UPCoM chưa đủ mẫu.</p> : null}
-      <details className="bm-more">
-        <summary>Cách tính và số đo</summary>
-        <ul className="bm-notes">
-          <li>Bộ ảnh không cho con số nào, mọi ngưỡng ở đây là tự đặt và chốt trước khi đo.</li>
-          <li>Bước 1: giá đã giảm từ 25% so với đỉnh một năm, đáy 60 phiên cách ít nhất 10 phiên, tăng từ 2%, vượt trung bình 50 phiên, giá trị giao dịch gấp đôi.</li>
-          <li>Bước 2: ra khỏi vùng 10 phiên rộng tối đa 10%, giá trị giao dịch gấp 1,4. Bước 3: đóng cửa trên đỉnh 120 phiên. Bước 4: lùi 5 tới 20% trong 5 tới 40 phiên rồi vượt lại đỉnh.</li>
-          <li>Giá hỏng: bước 1 cách 20%, từ bước 2 cách 8%, từ bước 3 thêm đáy 20 phiên, chỉ nâng. Theo dõi tối đa 250 phiên.</li>
-          <li>Ảnh chia tiền 5, 10, 25, 50 phần cho bốn bước, giữ lại 10. Đo thật: 100 lần thăm dò có khoảng 11 lần đi đủ, mã ngẫu nhiên khoảng 12.</li>
-          <li>Bảng Wyckoff có cách chia 30, 30, 40 riêng, khác luật. Đừng cộng tỷ trọng hai cách.</li>
-        </ul>
-        {marks == null ? <p className="bm-dim">Vòng số 1 tới 4 chỉ vẽ ở khung Ngày.</p> : <button type="button" className="ws-btn" data-testid="bm-step-marks" aria-pressed={marks} onClick={() => onMarks(!marks)}>Vòng số trên biểu đồ</button>}
-      </details>
+      <StepMore marks={marks} onMarks={onMarks} />
     </section>
   );
 }
