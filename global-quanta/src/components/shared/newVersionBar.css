@@ -1,0 +1,6 @@
+/* Thanh nhắc bản mới (T-267): nổi ở đáy, không chặn thao tác phần còn lại. */
+.nv-bar { position: fixed; z-index: 9000; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; font-family: var(--q-font-sans); font-size: 14px; color: var(--q-text); background: var(--q-surface-3); border: 1px solid var(--q-line-3); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+.nv-bar button { min-height: 40px; padding: 6px 14px; font: inherit; color: var(--q-text-2); background: transparent; border: 1px solid var(--q-line-3); border-radius: 999px; cursor: pointer; }
+.nv-bar .nv-go { font-weight: 600; color: var(--q-bg); background: var(--q-text); }
+.nv-bar button:focus-visible { outline: 2px solid var(--q-text); outline-offset: 2px; }
+@media (pointer: coarse) { .nv-bar button { min-height: 44px; } }
