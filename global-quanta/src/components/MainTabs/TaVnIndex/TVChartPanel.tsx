@@ -181,6 +181,8 @@ const TimeCenterPanel = lazy(() => import("./timeCenter/TimeCenterPanel"));
 
 interface Props {
   bars: OhlcvBar[];
+  /** Điện thoại: bảng phân tích đang mở hay không, do tab cha giữ (đổi mã là chart dựng lại, trạng thái trong chart mất). */
+  mobileDock?: { current: boolean };
   ticker: string;
   onRequestTickerChange?: (ticker: string) => void;
   /** Mẫu hình vừa chọn ở Pattern Scanner (tầng cha) — khoanh vùng ngày trên biểu đồ. */
@@ -265,7 +267,7 @@ function enableLayersFor(controller: Controller, list: DrawnPrimitive[]) {
   }
 }
 
-export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, liveSessionAt = null, paneVisible = true }: Props) {
+export default function TVChartPanel({ bars, ticker, onRequestTickerChange, highlightPattern, corporateActions = NO_ACTIONS, benchmarkBars = null, benchmarkProvenance = null, tickerSlot, dataContext = null, highlight = null, noteFocus = null, liveBar = null, liveAt = null, liveQuote = null, liveSession = null, liveSessionAt = null, mobileDock, paneVisible = true }: Props) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const tvManagerRef = useRef<TVChartManager | null>(null);
   const controllerRef = useRef<AnalysisController | null>(null);
@@ -415,7 +417,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [fullscreen, setFullscreen] = useState(false);
   const [rangeId, setRangeId] = useState<RangeId | null>(null);
   // Di động: dock mặc định thu gọn (chỉ hàng tab) để các bộ lọc ở ngay dưới; chạm tab mới mở.
-  const [mobileDockOpen, setMobileDockOpen] = useState(false);
+  const [mobileDockOpen, setMobileDockOpen] = useState(() => mobileDock?.current ?? false);
+  useEffect(() => { if (mobileDock) mobileDock.current = mobileDockOpen; }, [mobileDock, mobileDockOpen]);
   const [elliottTabReq, setElliottTabReq] = useState<{ tab: string; n: number } | null>(null);
   const [tvApi, setTvApi] = useState<TVChartManager | null>(null);
   // TA-T3: kiểu biểu đồ · thang giá · KL chồng lên giá (Q3) — áp lại mỗi khi chart được dựng lại (đổi mã / khung).
