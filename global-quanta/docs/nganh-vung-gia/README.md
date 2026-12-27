@@ -27,7 +27,7 @@ Không in: tỷ lệ riêng từng ngành, "khả năng giảm", "hơn VN-Index"
 
 ## Tỷ lệ trên rổ của dự án
 
-Job 15:50 tự đếm lại trên giá trong kho của Gateway (danh sách mã hôm nay, khoảng 5 năm) và trả trong `own`. Giao diện chỉ in khi có từ 30 lần mở, luôn kèm mức bình thường, khoảng ngày và câu "mẫu ngắn, chỉ để đối chiếu". Con số này **chưa ai xem** vì máy viết PR không đọc được Gateway.
+Job 15:50 tự đếm lại trên giá trong kho của Gateway (danh sách mã hôm nay, khoảng 5 năm) và trả trong `own`. Giao diện chỉ in khi có từ 30 lần mở, luôn kèm mức bình thường, khoảng ngày và câu "mẫu ngắn, chỉ để đối chiếu". Đọc lần đầu 27/12/2026: **148 lần mở, 60,1% so với 54,7%** (17 ngành, 01/04/2022 đến 25/12/2026). Đếm lại độc lập từ chuỗi route trả về: trùng số. Phần hơn +5,4 điểm %, khoảng tin cậy 95% từ −5,0 đến +14,4 (lấy lại theo khối ngày, vì 148 lần mở chỉ rơi vào 90 ngày): **chưa thể nói là hơn mức bình thường**. Theo năm (vùng mua so nền): 2022 50/51, 2023 63/65, 2024 64/56, 2025 61/60, 2026 55/37. Vùng tránh: 212 lần mở, 50% số lần tăng sau đó.
 
 ## Bật
 

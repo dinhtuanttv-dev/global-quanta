@@ -12,8 +12,11 @@ const NO_STAT: Record<string, string> = {
   confluenceAgrees: "Chưa so được vì ngành chưa có xác suất thống kê",
 };
 
+/** T-264: engine gọi cửa sổ xác suất là "vùng mua", trùng chữ với vùng mua của đường giá ngành (T-263) mà khác nghĩa -> đổi chữ, không đổi kết quả. */
+const windowText = (c: ConditionCheck): ConditionCheck => (c.key === "inWindow" ? { ...c, label: "Đang trong cửa sổ vào theo thống kê", detail: c.detail.replace(/vùng mua/g, "cửa sổ vào theo thống kê") } : c);
+
 export function honestDecision(d: DecisionState, { hasStat, validated }: { hasStat: boolean; validated: boolean }): DecisionView {
-  const checks: ConditionCheck[] = hasStat ? d.checks : d.checks.map((c) => (NO_STAT[c.key] ? { ...c, passed: null, detail: NO_STAT[c.key] } : c));
+  const named = d.checks.map(windowText), checks: ConditionCheck[] = hasStat ? named : named.map((c) => (NO_STAT[c.key] ? { ...c, passed: null, detail: NO_STAT[c.key] } : c));
   const capped = d.level === "FAVORABLE" && (!validated || !hasStat);
   return {
     ...d, checks,

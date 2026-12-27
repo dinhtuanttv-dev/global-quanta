@@ -95,7 +95,7 @@ export function SectorDeepPanel({ code, sector, signal, evidence, onClose, onFil
   const { sectorZones } = useMarketFeatures();
   const tracking = useSectorTracking();
   return (
-    <div className="panel-block" style={{ marginTop: 10, borderColor: "var(--q-accent)" }} data-testid="sector-deep-panel">
+    <div className="panel-block" style={{ marginTop: 10, borderColor: "var(--q-accent)", scrollMarginTop: 64 }} data-testid="sector-deep-panel">
       <div className="sb-row" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
         <b style={{ color: "var(--q-text)", fontSize: 14, marginRight: 6 }}>{sector?.name ?? signal?.name ?? code}</b>
         <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
@@ -110,7 +110,7 @@ export function SectorDeepPanel({ code, sector, signal, evidence, onClose, onFil
         {onOpenScanner && <button type="button" onClick={() => onOpenScanner(code)} data-testid="sector-open-scanner" style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8, cursor: "pointer", border: "1px solid var(--bg-surface-2)", background: "transparent", color: "var(--text-secondary)" }}>Xem các mã ở Siêu Quét →</button>}
         <button type="button" onClick={onClose} aria-label="Đóng phân tích ngành" style={{ marginLeft: "auto", background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: 14 }}>✕</button>
       </div>
-      {sectorZones && <SectorZonePanel key={code} code={code} />}
+      {sectorZones && <SectorZonePanel key={code} code={code} top={sector?.constituents[0]} />}
       {sector && (
         <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", marginBottom: 10 }}>
           <FlowCard sector={sector} />
@@ -130,7 +130,7 @@ export function SectorDeepPanel({ code, sector, signal, evidence, onClose, onFil
         <div>
           {sector && (
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: 4 }}>Rổ chỉ số ngành (trọng số GTGD, trần 25%)</div>
+              <div style={{ fontSize: 10, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: 4 }}>Rổ chỉ số ngành (trọng số GTGD, {sector.constituents.length < 4 ? "dưới 4 mã nên không áp trần" : "trần 25%"})</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }} data-testid="sector-constituents">
                 {sector.constituents.map((c) => <span key={c.ticker} style={{ fontSize: 11, padding: "1px 6px", borderRadius: 4, background: "var(--bg-surface-2)" }}><b style={{ color: "var(--q-text)" }}>{c.ticker}</b> {Math.round(c.weight * 100)}%</span>)}
               </div>
