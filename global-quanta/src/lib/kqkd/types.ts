@@ -3,7 +3,7 @@ export type Tpl = "corp" | "bank" | "sec" | "ins";
 export type GrowthStatus = "NORMAL" | "LOW_BASE" | "TURNAROUND" | "TO_LOSS" | "LOSS" | "NA";
 export interface Growth { value: number | null; status: GrowthStatus; raw?: number }
 export type FlagId = "NON_CORE" | "HIGH_ACCRUAL" | "NEG_CFO" | "M_FLAG" | "Z_DISTRESS" | "AUDIT_DIFF" | "SEASON_DEV";
-export interface Deadline { quarterLabel: string; quarterEndDate: string; deadlineStandalone: string; deadlineConsolidated: string; daysUntilStandalone: number; daysUntilConsolidated: number; isEstimate: boolean }
+export interface Deadline { quarterLabel: string; quarterEndDate: string; deadlineStandalone: string; deadlineConsolidated: string; /** T-274: +45 ngày, hạn muộn nhất khi có soát xét. */ deadlineLate?: string; daysUntilStandalone: number; daysUntilConsolidated: number; isEstimate: boolean }
 export type Kpi = Record<string, number | null>;
 
 /** LC-v1 — lịch công bố KQKD. */
@@ -22,7 +22,7 @@ export interface EsAggregate { version: string; label: string; windows: { pre: [
 export interface EsEvent { fiscal: string; date: string; source: string; sue: number | null; e0: string; carPre: number | null; carAnn: number | null; carPost: number | null; scarAnn: number | null; avPre: number | null; avAnn: number | null; sessionsAfter: number; path: (number | null)[] }
 export interface CalSeason {
   version: string; label: string; asOf: string; method: string;
-  quarter: { fiscal: string; label: string; end: string; deadlineStandalone: string; deadlineConsolidated: string; dayOfSeason: number };
+  quarter: { fiscal: string; label: string; end: string; deadlineStandalone: string; deadlineConsolidated: string; deadlineLate?: string; dayOfSeason: number };
   rows: CalRow[]; curve: { fiscal: string; label: string; reported: number; curve: (number | null)[] }; prevCurves: { fiscal: string; label: string; reported: number; curve: (number | null)[] }[];
   stats: { tickers: number; reported: number; disclosed: number; upcoming: number; overdue: number; expectedNext: number | null; horizonDays: number; shareNow: number | null; sharePrevSameDay: number | null; earlyVsLate: { early: number | null; late: number | null; n: number } | null };
 }
@@ -72,7 +72,10 @@ export interface PlanView {
   items: Record<"revenue" | "pbt" | "npat", PlanItem>;
   attainment: { metric: "npat" | "pbt"; basis: string; plan: number; ytd: number; through: number; done: number; typical: number | null; pace: number | null; nowcastVsPlan: number | null } | null;
 }
+/** T-274: số BCTC cần soát (chỉ gắn cờ). recent = 12 quý gần nhất (ANNUAL: năm trọn gần nhất); bảng chính chỉ hiện cờ recent. */
+export interface DataCheck { code: "DUP" | "SPLIT" | "ANNUAL"; period: string; recent: boolean; text: string }
 export interface KqkdRow {
+  checks?: DataCheck[];
   plan?: { approved: boolean; draft: boolean; metric: "npat" | "pbt" | null; done: number | null; pace: number | null; typical: number | null; nowcastVsPlan: number | null; verified: boolean } | null;
   t: string; tpl: Tpl; quarter: string; fiscal: string; created: string; current?: boolean; /** T-272: đã có quý mới hơn quý bảng đang xếp. */ early?: boolean;
   top: number | null; npat: number | null; core: number | null;
@@ -133,6 +136,7 @@ export interface Season {
 }
 export interface TtmPoint { quarter: string; fiscal: string; top: number | null; npatParent: number | null; core: number | null; cfo: number | null; topYoY: number | null; npatYoY: Growth; coreYoY: Growth; netMargin: number | null; roe: number | null }
 export interface KqkdDetail {
+  checks?: DataCheck[];
   evidence?: KqEvidence | null;
   plan?: PlanView | null;
   reactions?: EsEvent[] | null;

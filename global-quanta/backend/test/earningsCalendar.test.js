@@ -62,5 +62,5 @@ test("LC lịch mùa: đã công bố / đã có tin chính thức / sắp tới
   assert.equal(c.prevCurves[0].label, "Q3/2025");
   assert.equal(c.prevCurves[0].curve[30], 0.75); // năm trước: 3/4 mã công bố trong 30 ngày
   const late = buildCalendar(recs, { fiscal: "2026-09-30", today: "2026-11-20", isHoliday: wk });
-  assert.equal(late.rows.find((r) => r.t === "NORM").status, "OVERDUE"); // quá hạn hợp nhất +45 ngày
+  assert.equal(late.rows.find((r) => r.t === "NORM").status, "OVERDUE"); // quá mốc 45 ngày (T-274: hạn hiển thị là 30 ngày, trạng thái vẫn theo 45)
 });

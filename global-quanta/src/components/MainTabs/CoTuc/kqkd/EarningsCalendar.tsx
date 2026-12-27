@@ -18,7 +18,7 @@ const STATUS: Record<CalStatus, { t: string; cls: string; dot: string }> = {
   REPORTED: { t: "Đã công bố", cls: "border-emerald-400/40 text-emerald-300", dot: "#10B981" },
   DISCLOSED: { t: "Có BCTC, chờ số", cls: "border-sky-400/40 text-sky-300", dot: "#38BDF8" },
   UPCOMING: { t: "Sắp công bố", cls: "border-q-accent/50 text-q-accent-strong", dot: "#4f8ef7" },
-  OVERDUE: { t: "Quá hạn", cls: "border-rose-400/50 text-rose-300", dot: "#F43F5E" },
+  OVERDUE: { t: "Quá 45 ngày", cls: "border-rose-400/50 text-rose-300", dot: "#F43F5E" },
 };
 type Filter = "all" | CalStatus | "late" | "mine";
 const WD = ["T2", "T3", "T4", "T5", "T6"];
@@ -53,7 +53,7 @@ function SeasonCurve({ s }: { s: CalSeason }) {
         onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const d = Math.round((((e.clientX - r.left) / r.width) * Wd - L) / ((Wd - L - R) / N)); setHx(d >= 0 && d <= N ? d : null); }} onPointerLeave={() => setHx(null)}>
         {[0, 0.25, 0.5, 0.75, 1].map((v) => <g key={v}><line x1={L} x2={Wd - R} y1={y(v)} y2={y(v)} stroke="rgba(148,163,184,0.14)" /><text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="rgba(148,163,184,0.85)">{v * 100}%</text></g>)}
         {[0, 15, 30, 45, 60, 75].filter((d) => d <= N).map((d) => <text key={d} x={x(d)} y={Hd - 8} textAnchor="middle" fontSize={11} fill="rgba(148,163,184,0.85)">{d}</text>)}
-        {[[20, "hạn riêng lẻ"], [45, "hạn hợp nhất"]].map(([d, t]) => <g key={d as number}><line x1={x(d as number)} x2={x(d as number)} y1={T} y2={Hd - B} stroke="rgba(244,63,94,0.45)" strokeDasharray="3 3" /><text x={x(d as number) + 4} y={T + 10} fontSize={10.5} fill="rgba(244,63,94,0.8)">{t as string}</text></g>)}
+        {[[20, "riêng lẻ"], [30, "hợp nhất"], [45, "soát xét"]].map(([d, t]) => <g key={d as number}><line x1={x(d as number)} x2={x(d as number)} y1={T} y2={Hd - B} stroke="rgba(244,63,94,0.45)" strokeDasharray="3 3" /><text x={x(d as number) + 4} y={Hd - B - 5} fontSize={10.5} fill="rgba(244,63,94,0.8)">{t as string}</text></g>)}
         {lines.map((l) => <path key={l.label} d={l.d} fill="none" stroke={l.stroke} strokeWidth={l.w} strokeDasharray={l.dash} strokeLinejoin="round" />)}
         {s.quarter.dayOfSeason >= 0 && s.quarter.dayOfSeason <= N && <><line x1={x(today)} x2={x(today)} y1={T} y2={Hd - B} stroke="rgba(245,206,114,0.5)" /><circle cx={x(today)} cy={y(s.curve.curve[today] ?? 0)} r={4} fill="#F5CE72" stroke="#0B0F19" strokeWidth={2} /></>}
         {hx != null && <line x1={x(hx)} x2={x(hx)} y1={T} y2={Hd - B} stroke="rgba(226,232,240,0.35)" />}
@@ -69,8 +69,8 @@ function CalendarGrid({ s, rows, selected, onSelect, today }: { s: CalSeason; ro
   const start = ms(s.quarter.end) + DAY;
   const monday = start - ((new Date(start).getUTCDay() + 6) % 7) * DAY;
   const weeks: string[][] = [];
-  // Cắt lưới: tới ngày có sự kiện cuối cùng (hoặc hạn hợp nhất) + 1 tuần, tối đa 76 ngày sau kết thúc quý.
-  const lastDay = Math.max(ms(s.quarter.deadlineConsolidated), ...[...byDay.keys()].map(ms));
+  // Cắt lưới: tới ngày có sự kiện cuối cùng (hoặc mốc 45 ngày) + 1 tuần, tối đa 76 ngày sau kết thúc quý.
+  const lastDay = Math.max(ms(s.quarter.deadlineLate ?? s.quarter.deadlineConsolidated), ...[...byDay.keys()].map(ms));
   const endGrid = Math.min(ms(s.quarter.end) + 76 * DAY, lastDay + 7 * DAY);
   for (let w = monday; w <= endGrid; w += 7 * DAY) weeks.push([0, 1, 2, 3, 4].map((k) => iso(w + k * DAY)));
   const max = Math.max(1, ...[...byDay.values()].map((x) => x.length));
@@ -87,7 +87,7 @@ function CalendarGrid({ s, rows, selected, onSelect, today }: { s: CalSeason; ro
                 const out = ms(d) <= ms(s.quarter.end);
                 const isToday = d === today, sel = d === selected;
                 const a = list.length / max;
-                const dl = d === s.quarter.deadlineStandalone ? "hạn riêng lẻ" : d === s.quarter.deadlineConsolidated ? "hạn hợp nhất" : null;
+                const dl = d === s.quarter.deadlineStandalone ? "hạn riêng lẻ" : d === s.quarter.deadlineConsolidated ? "hạn hợp nhất" : d === s.quarter.deadlineLate ? "mốc 45 ngày" : null;
                 return (
                   <td key={d} className="align-top">
                     <button type="button" disabled={out} onClick={() => onSelect(sel ? null : d)} data-testid={`lc-day-${d}`} aria-pressed={sel}
@@ -122,7 +122,7 @@ function CalendarGrid({ s, rows, selected, onSelect, today }: { s: CalSeason; ro
   );
 }
 
-/** Dải chấm độ trễ lịch sử cùng loại quý (≤ 8 lần), vạch đỏ = hạn hợp nhất 45 ngày; vạch vàng = mùa này (thật hoặc dự kiến). */
+/** Dải chấm độ trễ lịch sử cùng loại quý (≤ 8 lần), vạch đỏ = mốc 45 ngày; vạch vàng = mùa này (thật hoặc dự kiến). */
 function LagStrip({ r }: { r: CalRow }) {
   const W = 110, H = 16, max = 75, x = (d: number) => 2 + (Math.min(max, Math.max(0, d)) / max) * (W - 4);
   const now = r.lagDays ?? r.medianLag;
@@ -176,13 +176,13 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
     { label: "So cùng ngày năm trước", value: diffPrev == null ? "—" : `${diffPrev >= 0 ? "+" : "−"}${Math.abs(diffPrev * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} điểm %`, sub: `năm trước ${pctPlain(st.sharePrevSameDay, 0)} tới cùng ngày`, cls: diffPrev == null ? undefined : diffPrev >= 0 ? "text-emerald-300" : "text-amber-300" },
     { label: "Có BCTC, chờ số", value: String(st.disclosed), sub: "đã có tin BCTC chính thức", cls: "text-sky-300" },
     { label: `Dự kiến ${st.horizonDays} phiên tới`, value: fin(st.expectedNext) ? `≈ ${num(st.expectedNext, 0)}` : "—", sub: "tổng xác suất công bố", cls: "text-q-accent-strong" },
-    { label: "Quá hạn hợp nhất", value: String(st.overdue), sub: `sau ${dmy(s.quarter.deadlineConsolidated)}`, cls: st.overdue ? "text-rose-300" : undefined },
+    { label: "Chậm quá 45 ngày", value: String(st.overdue), sub: `sau ${dmy(s.quarter.deadlineLate ?? s.quarter.deadlineConsolidated)}`, cls: st.overdue ? "text-rose-300" : undefined },
     { label: "Tin tốt công bố sớm?", value: st.earlyVsLate ? `${pct(st.earlyVsLate.early, 0)} / ${pct(st.earlyVsLate.late, 0)}` : "—", sub: st.earlyVsLate ? `LNST YoY trung vị: 1/3 sớm nhất / 1/3 muộn nhất (${st.earlyVsLate.n} mã mỗi nhóm)` : "cần ≥ 30 mã đã công bố" },
   ];
   const FILTERS: { id: Filter; label: string; title: string }[] = [
     { id: "all", label: "Tất cả", title: "Mọi mã" }, { id: "REPORTED", label: "Đã công bố", title: "Đã có BCTC quý" }, { id: "DISCLOSED", label: "Có BCTC, chờ số", title: "Có tin BCTC chính thức, số chưa vào kho" },
-    { id: "UPCOMING", label: "Sắp công bố", title: "Chưa công bố, trước hạn hợp nhất" }, { id: "OVERDUE", label: "Quá hạn", title: "Quá hạn BCTC hợp nhất (+45 ngày) mà chưa có tin" },
-    { id: "late", label: "Hay nộp muộn", title: "≥ 1/3 số mùa trước công bố sau hạn 45 ngày" }, { id: "mine", label: "Danh mục của tôi", title: "Mã đã ghim" },
+    { id: "UPCOMING", label: "Sắp công bố", title: "Chưa công bố, chưa quá 45 ngày" }, { id: "OVERDUE", label: "Quá 45 ngày", title: "Quá 45 ngày sau kết thúc quý mà chưa có tin" },
+    { id: "late", label: "Hay nộp muộn", title: "≥ 1/3 số mùa trước công bố sau 45 ngày" }, { id: "mine", label: "Danh mục của tôi", title: "Mã đã ghim" },
   ];
   return (
     <section className="tw-scope cf-panel space-y-3 rounded-xl p-4" aria-label="Lịch công bố KQKD" data-testid="lc-panel">
@@ -203,10 +203,10 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
       </header>
 
       <div className="flex flex-wrap gap-2 text-[11px]" data-testid="lc-deadlines">
-        {[["Kết thúc quý", s.quarter.end], ["Hạn BCTC riêng lẻ (+20 ngày)", s.quarter.deadlineStandalone], ["Hạn BCTC hợp nhất (+45 ngày)", s.quarter.deadlineConsolidated]].map(([t, d]) => (
+        {[["Kết thúc quý", s.quarter.end], ["Hạn BCTC riêng lẻ (+20 ngày)", s.quarter.deadlineStandalone], ["Hạn BCTC hợp nhất (+30 ngày)", s.quarter.deadlineConsolidated], ...(s.quarter.deadlineLate ? [["Muộn nhất nếu có soát xét (+45 ngày)", s.quarter.deadlineLate]] : [])].map(([t, d]) => (
           <span key={t} className="rounded-md border border-sky-400/20 bg-sky-400/[0.05] px-2 py-1 text-slate-300">{t}: <b className="font-mono text-slate-100">{dmy(d)}</b>{ms(d) >= ms(today) ? <span className="text-slate-500"> · còn {Math.round((ms(d) - ms(today)) / DAY)} ngày</span> : null}</span>
         ))}
-        <span className="text-[11px] text-slate-500 self-center">Hạn theo quy định công bố thông tin (ước tính, công ty có thể được gia hạn).</span>
+        <span className="text-[11px] text-slate-500 self-center">Theo Thông tư 96/2020/TT-BTC, Điều 14; hạn rơi vào ngày nghỉ tính sang ngày làm việc kế tiếp.</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6" data-testid="lc-tiles">
@@ -250,7 +250,7 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
               <th className="border-b border-white/10 px-1 py-1.5 text-right">Ngày</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="Dải P10–P90 của ngày công bố theo lịch sử">Dải dự kiến</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title={`Khả năng công bố trong ${st.horizonDays} phiên tới, có điều kiện chưa công bố tới hôm nay`}>{st.horizonDays} phiên tới</th>
-              <th className="border-b border-white/10 px-1 py-1.5" title="Độ trễ (ngày sau kết thúc quý) các mùa cùng loại quý trước; vạch đỏ = hạn 45 ngày">Lịch sử độ trễ</th>
+              <th className="border-b border-white/10 px-1 py-1.5" title="Độ trễ (ngày sau kết thúc quý) các mùa cùng loại quý trước; vạch đỏ = mốc 45 ngày">Lịch sử độ trễ</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right">LNST YoY · lũy kế</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="Bất ngờ chuẩn hoá LN cốt lõi">SUE</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="Đã công bố: lợi suất vượt 3 phiên từ ngày công bố và z khối lượng. Chưa công bố: lợi suất vượt và z khối lượng 10 phiên gần nhất (giá/KL chạy trước tin)">Phản ứng giá</th>
@@ -273,7 +273,7 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums">
                     <span className={r.date ? "text-slate-100" : r.expected && r.expected < today ? "text-amber-300" : "text-q-accent-strong"}>{dmy(dayOf(r))}</span>
-                    <span className="block text-[11px] text-slate-500">{r.date ? `${r.lagDays} ngày · ${r.source === "DISCLOSURE" ? "tin BCTC" : "dữ liệu"}` : r.status === "OVERDUE" ? "quá hạn hợp nhất" : r.expected && r.expected < today ? `trễ hơn dự kiến ${Math.round((ms(today) - ms(r.expected)) / DAY)} ngày` : `dự kiến · ${r.medianLag} ngày`}</span>
+                    <span className="block text-[11px] text-slate-500">{r.date ? `${r.lagDays} ngày · ${r.source === "DISCLOSURE" ? "tin BCTC" : "dữ liệu"}` : r.status === "OVERDUE" ? "quá 45 ngày" : r.expected && r.expected < today ? `trễ hơn dự kiến ${Math.round((ms(today) - ms(r.expected)) / DAY)} ngày` : `dự kiến · ${r.medianLag} ngày`}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono text-[11px] tabular-nums text-slate-400">{r.band && !r.date ? `${dmy(r.band[0]).slice(0, 5)}–${dmy(r.band[1]).slice(0, 5)}` : "—"}<span className="block text-[11px] text-slate-500">{r.ownN} mùa{r.ownN < 4 ? " · theo nhóm" : ""}</span></td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right">
@@ -304,7 +304,7 @@ export default function EarningsCalendar({ onSelectTicker, sectorOf, onOpenSeaso
           </div>
         )}
       </div>
-      <p className="text-[11px] text-slate-500">{s.method} Hạn pháp lý: BCTC quý riêng lẻ 20 ngày, hợp nhất 45 ngày sau kết thúc quý. "Tin tốt công bố sớm" là mô tả (Kross 1981; Chambers &amp; Penman 1984), chưa kiểm định cho thị trường Việt Nam.</p>
+      <p className="text-[11px] text-slate-500">{s.method} Hạn pháp lý: BCTC quý riêng lẻ 20 ngày, hợp nhất 30 ngày sau kết thúc quý, chậm nhất 45 ngày nếu có soát xét. "Tin tốt công bố sớm" là mô tả (Kross 1981; Chambers &amp; Penman 1984), chưa kiểm định cho thị trường Việt Nam.</p>
       {open && <KqkdTickerDrawer ticker={open} rows={summary?.rows ?? []} onClose={() => setOpen(null)} onOpenProfile={onSelectTicker} sectorOf={sectorOf} nextDeadline={data.next.quarter.deadlineConsolidated} onOpenSeasonality={onOpenSeasonality} />}
     </section>
   );

@@ -63,7 +63,7 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
   const c = data.counts;
   const tiles: { label: string; value: string; sub: string; cls?: string }[] = [
     { label: "Đã công bố", value: `${c.reportedLatest}/${c.tickers}`, sub: `mã có BCTC ${data.latestQuarter ?? ""}` },
-    { label: "Trung vị LNST YoY", value: pct(data.medianNpatYoY, 1), sub: "mã có tăng trưởng hợp lệ", cls: tone(data.medianNpatYoY) },
+    { label: "Trung vị LNST mẹ YoY", value: pct(data.medianNpatYoY, 1), sub: "mã có tăng trưởng hợp lệ", cls: tone(data.medianNpatYoY) },
     { label: "Tỷ lệ LNST tăng", value: data.shareNpatUp == null ? "—" : `${Math.round(data.shareNpatUp * 100)}%`, sub: "so với cùng kỳ" },
     { label: "Bất ngờ tích cực", value: String(c.positiveSue), sub: "SUE ≥ 2" },
     { label: "Lỗ → lãi / Lãi → lỗ", value: `${c.turnaround} / ${c.toLoss}`, sub: "đổi dấu so với cùng kỳ" },
@@ -117,13 +117,13 @@ export default function EarningsQualityPanel({ onSelectTicker, sectorOf }: { onS
               <th className="border-b border-white/10 px-1.5 py-1.5">Hạng</th>
               <th className="q-pin border-b border-white/10 px-1.5 py-1.5">Mã · ngành</th>
               <th className="border-b border-white/10 px-1.5 py-1.5">Điểm</th>
-              <th className="border-b border-white/10 px-1.5 py-1.5 text-right">LNST quý · YoY</th>
+              <th className="border-b border-white/10 px-1.5 py-1.5 text-right" title="LNST của cổ đông công ty mẹ">LNST mẹ quý · YoY</th>
               <th className="border-b border-white/10 px-1.5 py-1.5 text-right">DT YoY</th>
               <th className="border-b border-white/10 px-1.5 py-1.5 text-right" title="Lợi nhuận bất ngờ chuẩn hoá: (LNST quý − cùng kỳ) ÷ độ lệch chuẩn 8 quý trước">SUE</th>
               <th className="border-b border-white/10 px-1.5 py-1.5 text-right" title="Doanh thu bất ngờ chuẩn hoá">SUR</th>
               <th className="border-b border-white/10 px-1.5 py-1.5 text-right" title="Biên LNST quý so với cùng kỳ, điểm %">Δ biên</th>
               <th className="border-b border-white/10 px-1.5 py-1.5" title="Số quý liên tiếp LNST tăng so với cùng kỳ (tối đa 8)">Chuỗi</th>
-              <th className="border-b border-white/10 px-1.5 py-1.5">LNST 8 quý</th>
+              <th className="border-b border-white/10 px-1.5 py-1.5">LNST mẹ 8 quý</th>
             </tr>
           </thead>
           <tbody>

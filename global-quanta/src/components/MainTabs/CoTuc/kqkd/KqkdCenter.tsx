@@ -29,8 +29,8 @@ const EARLY = { id: "early" as Filter, title: "Mã đã nộp quý mới, xem s�
 const yearGrowth = (r: KqkdRow) => r.nowcast?.growth ?? r.fyActual?.growth ?? null;
 type Sort = "ytdNow" | "ytd" | "npatYoY" | "core" | "ttm" | "sue" | "roe" | "margin" | "cfo" | "f" | "npat" | "mcap";
 const SORTS: { id: Sort; label: string }[] = [
-  { id: "ytdNow", label: "LNST lũy kế (tỷ)" }, { id: "ytd", label: "Lũy kế YoY" }, { id: "npatYoY", label: "LNST quý YoY" }, { id: "core", label: "Cốt lõi YoY" }, { id: "ttm", label: "4 quý YoY" }, { id: "sue", label: "SUE cốt lõi" },
-  { id: "roe", label: "ROE" }, { id: "margin", label: "Biên ròng" }, { id: "cfo", label: "CFO/LNST" }, { id: "f", label: "Piotroski F" }, { id: "npat", label: "LNST quý (tỷ)" }, { id: "mcap", label: "Vốn hoá" },
+  { id: "ytdNow", label: "LNST mẹ lũy kế (tỷ)" }, { id: "ytd", label: "Lũy kế YoY" }, { id: "npatYoY", label: "LNST mẹ quý YoY" }, { id: "core", label: "Cốt lõi YoY" }, { id: "ttm", label: "4 quý YoY" }, { id: "sue", label: "SUE cốt lõi" },
+  { id: "roe", label: "ROE" }, { id: "margin", label: "Biên ròng" }, { id: "cfo", label: "CFO/LNST" }, { id: "f", label: "Piotroski F" }, { id: "npat", label: "LNST mẹ quý (tỷ)" }, { id: "mcap", label: "Vốn hoá" },
 ];
 const nv = (g: KqkdRow["npatYoY"] | null | undefined) => (g?.status === "NORMAL" ? g.value : null);
 const sortKey: Record<Sort, (r: KqkdRow) => number | null> = {
@@ -83,7 +83,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
   const c = data.counts, dl = data.deadline;
   const tiles: { label: string; value: string; sub: string; cls?: string }[] = [
     { label: "Đã công bố", value: `${c.reportedLatest}/${c.tickers}`, sub: `mã có BCTC ${data.latestQuarter ?? ""}` },
-    { label: "Trung vị LNST lũy kế", value: pct(data.medianYtdGrowth, 1), sub: "so cùng kỳ lũy kế", cls: data.medianYtdGrowth == null ? undefined : data.medianYtdGrowth >= 0 ? "text-emerald-300" : "text-rose-300" },
+    { label: "Trung vị LNST mẹ lũy kế", value: pct(data.medianYtdGrowth, 1), sub: "so cùng kỳ lũy kế", cls: data.medianYtdGrowth == null ? undefined : data.medianYtdGrowth >= 0 ? "text-emerald-300" : "text-rose-300" },
     { label: "Lũy kế tăng", value: data.shareYtdUp == null ? "—" : `${Math.round(data.shareYtdUp * 100)}%`, sub: "tỷ lệ mã tăng trưởng thường" },
     { label: "LN cốt lõi tăng", value: data.shareCoreUp == null ? "—" : `${Math.round(data.shareCoreUp * 100)}%`, sub: "quý so cùng kỳ" },
     { label: "Lãi ngoài cốt lõi", value: String(c.nonCore), sub: "> 50% LNTT quý", cls: "text-sky-300" },
@@ -159,7 +159,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
               <th className="q-pin border-b border-white/10 px-1 py-1.5">Mã · ngành</th>
-              <th className="border-b border-white/10 px-1 py-1.5 text-right">LNST quý · YoY</th>
+              <th className="border-b border-white/10 px-1 py-1.5 text-right" title="LNST của cổ đông công ty mẹ (không gồm phần cổ đông thiểu số)">LNST mẹ quý · YoY</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="LN cốt lõi quý so cùng kỳ">Cốt lõi</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="LNST lũy kế từ đầu năm so cùng kỳ lũy kế">Lũy kế · YoY</th>
               <th className="border-b border-white/10 px-1 py-1.5 text-right" title="Phần LNTT quý đến từ ngoài hoạt động cốt lõi">Ngoài CL</th>
@@ -179,11 +179,12 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
                   <td className="q-pin border-b border-white/[0.05] px-1 py-1.5">
                     <button type="button" onClick={() => setOpen(r.t)} className="font-mono text-[12px] font-bold text-q-accent-strong hover:underline" data-testid={`kq-open-${r.t}`}>{r.t}</button>
                     <span className="ml-1 rounded px-1 text-[11px] font-bold" style={{ color: TPL_COLOR[r.tpl], border: `1px solid ${TPL_COLOR[r.tpl]}55` }} title={TPL_LABEL[r.tpl]}>{TPL_SHORT[r.tpl]}</span>
+                    {r.checks?.some((x) => x.recent) && <button type="button" onClick={() => setOpen(r.t)} className="ml-1 text-[11px] text-amber-300" aria-label={`${r.t}: số BCTC cần soát`} title={`Số BCTC cần soát: ${r.checks.filter((x) => x.recent).map((x) => x.text).join(" ")}`} data-testid={`kq-check-${r.t}`}>⚠</button>}
                     <span className="q-pin-name block truncate text-[11px] text-slate-500">{sectorOf?.(r.t) ?? ""}{!r.current ? ` · ${r.quarter}` : ""}</span>
                   </td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{bn(r.npat)}</span><span className={`block ${g.cls}`} title={g.title}>{g.text}</span></td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${co.cls}`} title={co.title}>{co.text}</td>
-                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{r.ytd ? `${r.ytd.to === 4 ? "Năm" : `${r.ytd.to * 3}T`} ${bn(r.ytd.now, false)}` : "—"}</span><span className={`block ${yt.cls}`} title={yt.title}>{yt.text}</span>{fin(r.plan?.done) && <span className={`block text-[11px] ${fin(r.plan?.pace) && (r.plan!.pace as number) >= 1 ? "text-emerald-300" : data.turn && r.plan?.pace == null && (r.plan!.done as number) >= 1 ? "text-emerald-300" : "text-amber-300"}`} title={`Kế hoạch ĐHĐCĐ: đạt ${pctPlain(r.plan!.done, 0)}${r.plan?.typical === 1 ? " (cả năm)" : fin(r.plan?.typical) ? ` (mọi năm thường đạt ${pctPlain(r.plan!.typical, 0)} tới lúc này)` : ""}`} data-testid="kq-plan-cell">KH {pctPlain(r.plan!.done, 0)}</span>}</td>
+                  <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{r.ytd ? `${r.ytd.to === 4 ? "Năm" : `${r.ytd.to * 3}T`} ${bn(r.ytd.now, false)}` : "—"}</span><span className={`block ${yt.cls}`} title={yt.title}>{yt.text}</span>{fin(r.plan?.done) && <span className={`block text-[11px] ${fin(r.plan?.pace) && (r.plan!.pace as number) >= 1 ? "text-emerald-300" : data.turn && r.plan?.pace == null && (r.plan!.done as number) >= 1 ? "text-emerald-300" : "text-amber-300"}`} title={`${r.plan?.draft ? "Kế hoạch trong tờ trình, chưa thấy nghị quyết" : "Kế hoạch ĐHĐCĐ"}: đạt ${pctPlain(r.plan!.done, 0)}${r.plan?.typical === 1 ? " (cả năm)" : fin(r.plan?.typical) ? ` (mọi năm thường đạt ${pctPlain(r.plan!.typical, 0)} tới lúc này)` : ""}`} data-testid="kq-plan-cell">{r.plan?.draft ? "Tờ trình" : "KH"} {pctPlain(r.plan!.done, 0)}</span>}</td>
                   <td className={`border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums ${r.flags.includes("NON_CORE") ? "text-sky-300" : "text-slate-400"}`}>{fin(r.nonCoreShare) ? (r.nonCoreShare > 1 ? "> 100%" : r.nonCoreShare < -1 ? "< −100%" : pctPlain(r.nonCoreShare, 0)) : "—"}</td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className="block text-slate-200">{pctPlain(r.netMarginTtm)}</span><span className="block text-slate-400">{pctPlain(r.roe)}</span></td>
                   <td className="border-b border-white/[0.05] px-1 py-1.5 text-right font-mono tabular-nums"><span className={`block ${fin(r.cfoToNpat) && r.cfoToNpat < 0 ? "text-amber-300" : "text-slate-200"}`}>{fin(r.cfoToNpat) ? `${num(r.cfoToNpat, 1)}×` : "—"}</span><span className={`block ${r.flags.includes("HIGH_ACCRUAL") ? "text-amber-300" : "text-slate-400"}`}>{pctPlain(r.accrual)}</span></td>
@@ -224,7 +225,7 @@ export default function KqkdCenter({ onSelectTicker, sectorOf, onOpenSeasonality
         <section className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-[11px]" data-testid="kq-ledger">
           <p className="font-bold text-slate-200">📒 Sổ theo dõi tiến — ước tính tăng trưởng cả năm <span className="font-normal text-slate-400">({ledger.version}) · ghi một lần, không sửa · chấm sau 60 phiên</span></p>
           {ledger.entries === 0 ? (
-            <p className="text-slate-400">Chưa có dòng: lứa đầu ({data.deadline.current?.quarterLabel ?? data.latestQuarter}) được ghi từ hạn nộp BCTC hợp nhất {dmy(data.deadline.current?.deadlineConsolidated ?? null)}; điểm đầu tiên khoảng 60 phiên sau đó.</p>
+            <p className="text-slate-400">Chưa có dòng: lứa đầu ({data.deadline.current?.quarterLabel ?? data.latestQuarter}) được ghi từ {dmy(data.deadline.current?.deadlineLate ?? data.deadline.current?.deadlineConsolidated ?? null)} (45 ngày sau kết thúc quý); điểm đầu tiên khoảng 60 phiên sau đó.</p>
           ) : (
             <div className="mt-1 flex flex-wrap gap-2">
               {ledger.cohorts.map((c) => (

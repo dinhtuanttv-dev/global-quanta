@@ -23,7 +23,7 @@ function Cell({ v, g, fmt, latest, created, testId }: { v: number | null; g?: Gr
 }
 
 /** Thanh ngang so sánh lũy kế cùng kỳ (tới quý mới nhất) qua các năm. */
-function YtdBars({ rows, to, fmt }: { rows: MatrixRow[]; to: number; fmt: Fmt }) {
+function YtdBars({ rows, to, fmt, arrows }: { rows: MatrixRow[]; to: number; fmt: Fmt; /** T-274: EPS chưa điều chỉnh chia tách: không gắn mũi tên. */ arrows: boolean }) {
   const data = rows.map((r) => { const a = r.q.slice(0, to); return { year: r.year, v: a.every(fin) ? a.reduce((s, x) => s + (x as number), 0) : null }; }).filter((x) => fin(x.v)).slice(0, 10);
   if (data.length < 2) return null;
   const max = Math.max(1, ...data.map((d) => Math.abs(d.v as number)));
@@ -42,7 +42,7 @@ function YtdBars({ rows, to, fmt }: { rows: MatrixRow[]; to: number; fmt: Fmt })
                 <span className={`absolute top-0 h-full rounded-sm ${neg ? "bg-rose-400/80" : i === 0 ? "bg-q-accent" : "bg-q-accent/45"}`}
                   style={hasNeg ? (neg ? { right: "50%", width: `${w}%` } : { left: "50%", width: `${w}%` }) : { left: 0, width: `${w}%` }} />
               </span>
-              <span className="text-right font-mono tabular-nums text-slate-200">{fmt(d.v)}{fin(prev) && prev > 0 && fin(d.v) && <span className={`ml-1 text-[11px] ${(d.v as number) >= prev ? "text-emerald-300" : "text-rose-300"}`}>{(d.v as number) >= prev ? "▲" : "▼"}</span>}</span>
+              <span className="text-right font-mono tabular-nums text-slate-200">{fmt(d.v)}{arrows && fin(prev) && prev > 0 && fin(d.v) && <span className={`ml-1 text-[11px] ${(d.v as number) >= prev ? "text-emerald-300" : "text-rose-300"}`}>{(d.v as number) >= prev ? "▲" : "▼"}</span>}</span>
             </div>
           );
         })}
@@ -146,9 +146,9 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
           </tbody>
         </table>
       </div>
-      {!isRatio && head?.ytdTo && <YtdBars rows={rows} to={head.ytdTo} fmt={fmt} />}
+      {!isRatio && head?.ytdTo && <YtdBars rows={rows} to={head.ytdTo} fmt={fmt} arrows={metric !== "eps"} />}
       <p className="text-[11px] text-slate-500">
-        Đơn vị tỷ đồng (EPS: đồng). Số quý là số riêng từng quý theo BCTC VNDirect; lũy kế = cộng các quý trong năm; dòng dưới mỗi số là so với cùng kỳ (quý với quý, lũy kế với lũy kế cùng kỳ).
+        Đơn vị tỷ đồng (EPS: đồng; quý nguồn không có EPS để trống; không so % vì chưa điều chỉnh theo thưởng, chia tách). Số quý là số riêng từng quý theo BCTC VNDirect; lũy kế = cộng các quý trong năm; dòng dưới mỗi số là so với cùng kỳ (quý với quý, lũy kế với lũy kế cùng kỳ).
         Tăng trưởng trên kỳ gốc nhỏ hoặc đổi dấu ghi bằng chữ (nền thấp, lỗ → lãi…). Ô có nền sáng hơn = quý mới nhất. Rê chuột vào ô để xem ngày công bố.
       </p>
     </div>

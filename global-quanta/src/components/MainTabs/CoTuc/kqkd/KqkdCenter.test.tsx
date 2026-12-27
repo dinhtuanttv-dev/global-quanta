@@ -39,6 +39,7 @@ vi.mock("../../../../hooks/useKqkd", () => ({
   useKqkdTicker: (t: string | null) => ({ data: t ? details[t] ?? null : null, error: null, isLoading: false }),
 }));
 import KqkdCenter from "./KqkdCenter";
+import { summaryCsv } from "../../../../lib/kqkd/format";
 
 beforeAll(() => { HTMLCanvasElement.prototype.getContext = (() => null) as never; });
 afterEach(() => { cleanup(); H.data = null; });
@@ -49,7 +50,7 @@ describe("K1–K6 KQKD theo quý", () => {
     expect(screen.getByTestId("kq-center").textContent).toContain("KQKD theo quý — Q3/2026");
     expect(screen.getByTestId("kq-tiles").textContent).toContain("3/3");
     expect(screen.getByTestId("kq-deadline").textContent).toContain("Q3/2026");
-    expect(screen.getByTestId("kq-deadline").textContent).toContain("14/11/2026");
+    expect(screen.getByTestId("kq-deadline").textContent).toContain("30/10/2026");
     expect(screen.getByTestId("kq-ledger").textContent).toContain("Chưa có dòng");
     expect(screen.getAllByTestId("kq-plan-cell")[0].textContent).toBe("KH 78%");
     fireEvent.click(screen.getByTestId("kq-filter-planAhead"));
@@ -136,5 +137,19 @@ describe("T-272 đầu mùa: bảng chuyển quý khi đủ 50% mã", () => {
   });
   it("Gateway chưa bật cờ: không có dòng báo, nhãn bộ lọc như cũ", () => {
     render(<KqkdCenter />); expect(screen.queryByTestId("kq-turn")).toBeNull(); expect(screen.getByTestId("kq-filter-nowcastUp").textContent).toContain("Ước cả năm tăng");
+  });
+});
+
+describe("T-274 nhãn, cờ kiểm số, CSV", () => {
+  const withRow = (patch: object) => ({ ...summary, rows: summary.rows.map((r) => (r.t === "BBB" ? { ...r, ...patch } : r)) }) as KqkdSummary;
+  it("cờ ⚠ chỉ hiện khi có điểm cần soát gần đây, bấm mở ngăn; ghi rõ LNST mẹ; kế hoạch tờ trình không ghi KH", () => {
+    H.data = withRow({ checks: [{ code: "DUP", period: "Q3/2024", recent: true, text: "LNST Q3/2024 trùng từng đồng với CCC." }], plan: { approved: false, draft: true, metric: "npat", done: 0.5, pace: null, typical: null, nowcastVsPlan: null, verified: true } });
+    render(<KqkdCenter />); expect(screen.getByTestId("kq-check-BBB").getAttribute("title")).toContain("CCC"); expect(screen.queryByTestId("kq-check-AAA")).toBeNull();
+    expect(screen.getByTestId("kq-table").textContent).toContain("LNST mẹ quý"); expect(screen.getByTestId("kq-table").textContent).toContain("Tờ trình 50%"); expect(screen.getByTestId("kq-table").textContent).toContain("KH 78%");
+    fireEvent.click(screen.getByTestId("kq-check-BBB")); expect(screen.getByTestId("kq-drawer")).toBeTruthy(); cleanup();
+    H.data = withRow({ checks: [{ code: "DUP", period: "Q1/2021", recent: false, text: "cũ" }] }); render(<KqkdCenter />); expect(screen.queryByTestId("kq-check-BBB")).toBeNull();
+  });
+  it("CSV xuất số thô khi bảng cắt ở +300%", () => {
+    const csv = summaryCsv([{ ...summary.rows[0], npatYoY: { value: 3, status: "NORMAL", raw: 33.92 } }]); expect(csv).toContain(";3392;"); expect(csv).not.toContain(";300;");
   });
 });
