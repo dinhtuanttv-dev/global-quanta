@@ -7,24 +7,24 @@ import { toDayNumber, type HolidayCalendar } from "../../../../lib/quant-cotuc";
 import { BM_LAYERS, DEFAULT_BM_LAYERS, type BmLayers } from "../../../../lib/ta-command-center/chart/baseMapScene";
 
 export type BmStageSource = "mtf3" | "ma150";
-export interface BmPrefs { stageSource: BmStageSource; layers: BmLayers; params: BmParams }
+export interface BmPrefs { stageSource: BmStageSource; layers: BmLayers; params: BmParams; /** Vòng số của thang 4 bước trên biểu đồ (T-258). */ stepMarks: boolean }
 export const BM_PREFS_KEY = "gq.ta.baseMap.2";
 
 /** Đọc lựa chọn đã lưu; thiếu hoặc hỏng ở đâu thì về mặc định ở đó. */
 export function cleanBmPrefs(raw: unknown): BmPrefs {
   const p = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof BmPrefs, unknown>>, l = (p.layers && typeof p.layers === "object" ? p.layers : {}) as Record<string, unknown>;
   return {
-    stageSource: p.stageSource === "mtf3" ? "mtf3" : "ma150", params: cleanBmParams(p.params),
+    stageSource: p.stageSource === "mtf3" ? "mtf3" : "ma150", params: cleanBmParams(p.params), stepMarks: p.stepMarks !== false,
     layers: Object.fromEntries(BM_LAYERS.map(({ key }) => [key, typeof l[key] === "boolean" ? l[key] : DEFAULT_BM_LAYERS[key]])) as BmLayers,
   };
 }
 export const readPrefs = (): BmPrefs => { try { return cleanBmPrefs(JSON.parse(window.localStorage.getItem(BM_PREFS_KEY) ?? "null")); } catch { return cleanBmPrefs(null); } };
 
 /** Chỉ lưu phần KHÁC mặc định: đổi mặc định về sau vẫn tới được người đã từng bấm một nút. */
-export function toSaved(p: BmPrefs): { stageSource?: BmStageSource; layers?: Partial<BmLayers>; params?: Partial<BmParams> } {
+export function toSaved(p: BmPrefs): { stageSource?: BmStageSource; layers?: Partial<BmLayers>; params?: Partial<BmParams>; stepMarks?: false } {
   const diff = <T extends object>(v: T, d: Readonly<T>) => Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (d as Record<string, unknown>)[k])) as Partial<T>;
   const layers = diff(p.layers, DEFAULT_BM_LAYERS), params = diff(p.params, DEFAULT_BM_PARAMS);
-  return { ...(p.stageSource === "ma150" ? {} : { stageSource: p.stageSource }), ...(Object.keys(layers).length ? { layers } : {}), ...(Object.keys(params).length ? { params } : {}) };
+  return { ...(p.stageSource === "ma150" ? {} : { stageSource: p.stageSource }), ...(Object.keys(layers).length ? { layers } : {}), ...(Object.keys(params).length ? { params } : {}), ...(p.stepMarks ? {} : { stepMarks: false as const }) };
 }
 
 /** Ngày niêm yết sớm nhất trong lịch sự kiện của mã; null = không biết. */

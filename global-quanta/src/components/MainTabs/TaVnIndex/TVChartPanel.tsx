@@ -282,7 +282,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -1339,7 +1339,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const companionPrims = useMemo(() => primitives.filter((p) => !p.hidden), [primitives]);
   // T-238: lớp Nền giá. Phát lại dùng chung thanh kéo với Cấu trúc MTF nên hai lớp luôn dừng ở cùng một phiên.
   const beside = useMemo(() => (structureOn ? { marks: structureMarksOf(structureItems) } : null), [structureOn, structureItems]);
+  const actionDates = useMemo(() => corporateActions.map((c) => c.date), [corporateActions]);
   const bm = useBaseMapLayer({
+    steps: { on: mtfBaseSteps === true, actions: actionDates, onPickTicker: onRequestTickerChange },
     on: baseMapOn, state: bmPrefs, tv: tvApi, ticker, isIndex: TA_INDICES.some((x) => x.symbol === ticker), exchange: paLayer.venue ?? liveQuote?.exchange ?? null, moved: paLayer.moved, timeframe,
     dailyBars: bars, chartBars: currentBars, priceBasis: dataContext?.priceBasis ?? null, dailyForming,
     replayIndex: replayIdxDeferred != null && (timeframe === "D" || timeframe === "W") ? replayIdxDeferred : null, beside,

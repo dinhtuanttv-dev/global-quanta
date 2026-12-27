@@ -26,3 +26,10 @@ describe("OverlayPrimitive — nhãn điểm theo cặp", () => {
     expect(t.find((x) => x.text === "C")!.x).toBe(30);
   });
 });
+describe("vòng có số (thang 4 bước, T-258)", () => {
+  it("số nằm giữa vòng; vòng thường không vẽ thêm chữ nào", () => {
+    const ring = { kind: "ring", t: "2026-12-04", price: 100, color: "#fff", r: 8 } as const;
+    expect(drawn([{ ...ring, num: "2" }], "")).toEqual([{ text: "2", x: 40 }]);
+    expect(drawn([ring], "")).toEqual([]);
+  });
+});

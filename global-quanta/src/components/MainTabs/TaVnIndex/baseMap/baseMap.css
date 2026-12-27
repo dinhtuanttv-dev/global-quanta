@@ -58,13 +58,55 @@
 .bm-alerts { display: flex; flex-wrap: wrap; gap: 6px; }
 .bm-alerts p { flex-basis: 100%; margin: 0; }
 .bm-notes { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--q-text-2); }
+/* Thang 4 bước và "Của bạn" (T-258). Vòng số một màu xám, không sáng dần: đủ bốn vòng không có nghĩa là tốt hơn. */
+.bm-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; font-size: 13px; }
+.bm-lead p { margin: 0; }
+.bm-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; padding: 12px 14px; background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 10px; }
+.bm-say { font-size: 16px; font-weight: 700; line-height: 1.4; text-wrap: balance; }
+.bm-warn { color: var(--q-warn); font-weight: 600; }
+.bm-ev { font-size: 12px; color: var(--q-text-2); }
+.bm-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bm-steps li { display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 12px; line-height: 1.3; text-align: center; color: var(--q-text-3); }
+.bm-steps b { display: grid; place-items: center; width: 26px; height: 26px; font-size: 13px; border: 1.5px dashed var(--q-line-3); border-radius: 50%; }
+.bm-steps li[data-on] { color: var(--q-text); }
+.bm-steps li[data-on] b { border-style: solid; border-color: var(--q-text-2); }
+.bm-steps li[aria-current] b { outline: 2px solid var(--q-text); outline-offset: 2px; }
+.bm-steps small { display: block; font-size: 11px; color: var(--q-text-3); }
+.bm-zones { margin: 2px 0; }
+.bm-zones > div { position: relative; display: flex; height: 26px; border: 1px solid var(--q-line-3); border-radius: 6px; }
+.bm-zones span[data-zone] { display: grid; place-items: center; min-width: 0; overflow: hidden; font-size: 11px; white-space: nowrap; color: var(--q-text); }
+.bm-zones span[data-zone="bad"] { background: color-mix(in srgb, var(--q-down) 30%, transparent); }
+.bm-zones span[data-zone="next"] { background: var(--q-surface-3); border-left: 1px solid var(--q-line-3); }
+.bm-zones i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--q-text); }
+.bm-zones figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font-size: 11px; color: var(--q-text-3); }
+.bm-more summary { min-height: 30px; padding: 5px 0; font-size: 12px; color: var(--q-text-2); cursor: pointer; }
+.bm-more .bm-notes { margin-bottom: 8px; font-size: 12px; }
+.bm-list { display: grid; gap: 8px; }
+.bm-list-head { display: flex; justify-content: space-between; gap: 10px; width: 100%; min-height: 36px; padding: 7px 14px; font: inherit; font-weight: 600; text-align: left; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 10px; cursor: pointer; }
+.bm-list ul { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); max-height: 340px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.bm-list li button { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 1px 8px; width: 100%; padding: 8px 12px; font: inherit; text-align: left; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 8px; cursor: pointer; }
+.bm-list li button:disabled { cursor: default; border-color: var(--q-line-3); }
+.bm-list small { grid-column: 2; font-size: 11px; color: var(--q-text-3); }
+.bm-list button:focus-visible, .bm-more summary:focus-visible, .bm-field select:focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+.bm-lots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bm-lots li { display: grid; gap: 3px; padding-top: 8px; border-top: 1px solid var(--q-line); }
+.bm-lots .bm-switch, .bm-card > .bm-switch { margin: 0; }
+.bm-lot-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); align-items: end; }
+.bm-lot-form > p, .bm-lot-form > .bm-switch { grid-column: 1 / -1; margin: 0; }
+.bm-risk, .bm-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bm-field select { width: 100%; min-height: 34px; padding: 4px 9px; font-size: 13px; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-line-3); border-radius: 6px; }
+.bm-card .bm-field input, .bm-card .bm-field select { background: var(--q-surface-3); }
+.bm-loss { max-width: 340px; margin: 0; }
+.bm-loss svg { display: block; width: 100%; height: auto; }
+.bm-loss figcaption { margin-top: 4px; font-size: 11px; color: var(--q-text-3); }
 @media (max-width: 760px), (pointer: coarse) {
-  .bm-chip, .bm-earn-toggle, .bm-reset, .bm-field input { min-height: 44px; }
+  .bm-chip, .bm-earn-toggle, .bm-reset, .bm-field input, .bm-field select, .bm-list-head, .bm-list li button, .bm-more summary { min-height: 44px; }
+  .bm-more summary { padding: 12px 0; }
   /* Bảng đang gấp: nút chỉ cao 26px để che ít nến, vùng chạm vẫn đủ 44px nhờ lớp trong suốt nới lên và xuống. */
   .bm-earn[data-open="false"] { overflow: visible; }
   .bm-earn[data-open="false"] .bm-earn-toggle { position: relative; min-height: 26px; border-radius: 7px; }
   .bm-earn[data-open="false"] .bm-earn-toggle::after { content: ""; position: absolute; inset: -9px 0; }
-  .bm-link, .bm-switch .ws-btn, .bm-alerts .ws-btn { min-height: 44px; }
-  .bm-field input { font-size: 16px; } /* iOS tự phóng to trang khi ô nhập < 16px */
+  .bm-link, .bm-switch .ws-btn, .bm-more .ws-btn, .bm-alerts .ws-btn { min-height: 44px; }
+  .bm-field input, .bm-field select { font-size: 16px; } /* iOS tự phóng to trang khi ô nhập < 16px */
 }
 @container (max-width: 480px) { .bm-badge { margin-left: 0; } .bm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bm-tile strong { font-size: 14px; } }

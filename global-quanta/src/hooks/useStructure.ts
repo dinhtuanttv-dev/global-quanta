@@ -1,6 +1,7 @@
 // Bản tóm tắt cấu trúc toàn universe (job 15:47, /api/market/structure-summary) cho bảng bộ lọc + sổ M1. Bảng phân tích một mã
 // dùng MTF v3 (hooks/useStructure3). Endpoint v2 /api/market/structure/:symbol đã gỡ (30/10/2026).
 import useSWR from "swr";
+import type { StepRow } from "../lib/quant-core/base-map/steps";
 import { marketUrl } from "../services/marketDataClient";
 
 export type StructureStage = "A" | "UP" | "B" | "C" | "D" | "DOWN" | "Bp" | "RANGE";
@@ -14,6 +15,8 @@ export interface StructureSummaryRow {
   sup: number | null; res: number | null; trigL: number | null; trigS: number | null;
   /** v2 khung ngày (giữ cho sổ M1): cờ quá đà, R:R tại giá hiện tại. */
   ext?: number; rr?: { v: number | null; ok: boolean } | null;
+  /** Thang 4 bước của lớp Nền giá (T-258, cờ FEATURE_MTF_BASE_STEPS): null = không ở bước nào; thiếu khoá = máy chủ chưa ghi. `e` = sàn. */
+  b4?: (StepRow & { e: string | null }) | null;
   /** MTF v3 (Ngày · Tuần · Tháng) — job 15:47 từ 30/10/2026. */
   s3?: {
     st: "S1" | "S2" | "S3" | "S4" | "NA"; age: number; tpl: number; dow: string; ws: "S1" | "S2" | "S3" | "S4" | "NA" | null; wdow: string | null; ord: number | null;

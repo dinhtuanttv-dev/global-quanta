@@ -14,6 +14,7 @@ import { bmAlertDraft, type BmAlerts } from "./bmAlerts";
 import "./baseMap.css";
 
 export interface BaseMapPanelProps {
+  /** Phần đứng ngay dưới tiêu đề (thang 4 bước, Của bạn). */ lead?: ReactNode;
   symbol: string; timeframe: Timeframe; docs: BaseMapDocs | null; error?: string | null;
   layers: BmLayers; onToggleLayer: (key: BmLayerKey, on: boolean) => void;
   params: BmParams; onParamsChange: (next: BmParams) => void;
@@ -87,7 +88,7 @@ function AlertButtons({ doc, alerts, digits }: { doc: BaseMapDoc; alerts: BmAler
   );
 }
 
-export default function BaseMapPanel({ symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
+export default function BaseMapPanel({ lead = null, symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
   const [collapsed, toggle] = useCollapsed("gq.baseMap.collapsed.1");
   const doc = docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null;
   const tiles = useMemo(() => (docs && doc ? readoutsOf(doc, docs.D, earnings, chartDigits) : []), [docs, doc, earnings, chartDigits]);
@@ -101,6 +102,7 @@ export default function BaseMapPanel({ symbol, timeframe, docs, error = null, la
         <span className="bm-dim">{doc ? `Khung ${TF_TEXT[timeframe]} · dữ liệu đến ${dateVi((docs?.D ?? doc).asOf)}${replaying ? " (phát lại)" : ""}` : `Khung ${TF_TEXT[timeframe]}`}</span>
         <span className="bm-badge" title="Quy tắc suy ra từ một ảnh mẫu, chưa phải công thức gốc và chưa được kiểm định">MÔ TẢ · chưa kiểm định</span>
       </header>
+      {lead}
       {besideStructure ? <p className="bm-dim" data-testid="bm-beside">Cấu trúc MTF cũng đang bật. Nền màu và nhãn không có chữ MTF thuộc lớp Nền giá. Nhãn có chữ MTF, vạch màu ở đáy khung giá và mũi tên CH, BOS thuộc Cấu trúc MTF. Hai lớp tính giai đoạn và pivot theo quy tắc khác nhau nên có thể lệch.</p> : null}
       {stageSwitch}
       <BaseMapLayerChips layers={layers} timeframe={timeframe} onToggle={onToggleLayer} />

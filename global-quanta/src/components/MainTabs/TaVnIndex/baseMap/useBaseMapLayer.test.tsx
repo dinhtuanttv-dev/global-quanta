@@ -7,6 +7,8 @@ import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartMa
 import { BM_PREFS_KEY } from "./baseMapPrefs";
 import { useBaseMapLayer, useBmPrefs, type BaseMapLayer } from "./useBaseMapLayer";
 
+const summary = vi.hoisted(() => ({ asked: [] as boolean[] }));
+vi.mock("../../../../hooks/useStructure", () => ({ useStructureSummary: (on: boolean) => { summary.asked.push(on); return { data: undefined, byTicker: new Map(), error: undefined, isLoading: false }; } }));
 const kqkd = vi.hoisted(() => ({ asked: [] as (string | null)[] }));
 vi.mock("../../../../hooks/useKqkd", () => ({ useKqkdTicker: (t: string | null) => { kqkd.asked.push(t); return { data: null, error: null, isLoading: false }; } }));
 const corp = vi.hoisted(() => ({ asked: [] as (string | null)[] }));
@@ -17,10 +19,11 @@ const bars = [...upTo(MRNA, PICTURE_DAY)], NO_MARKS = { marks: [] };
 let view = { from: 0, to: 300 };
 let root: ReturnType<typeof createRoot> | null = null, host: HTMLElement, out: BaseMapLayer, renders = 0;
 const tv = { setLabelBlocks: vi.fn(), setOverlayLines: vi.fn(), setLabelRoom: vi.fn(), roomFor: vi.fn(() => 40), roomIn: vi.fn(() => 40), visibleLogicalRange: () => view, pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
-function Probe({ on, beside = false, replay = null }: { on: boolean; beside?: boolean; replay?: number | null }) {
+const NO_DATES: string[] = [];
+function Probe({ on, beside = false, replay = null, steps }: { on: boolean; beside?: boolean; replay?: number | null; steps?: boolean }) {
   renders++;
   out = useBaseMapLayer({ on, state: useBmPrefs(), tv: tv as unknown as TVChartManager, ticker: "MRNA", isIndex: false, exchange: null, timeframe: "D", dailyBars: bars, chartBars: bars,
-    priceBasis: "ADJUSTED_CUMULATIVE", dailyForming: false, replayIndex: replay, beside: beside ? NO_MARKS : null, compact: false });
+    priceBasis: "ADJUSTED_CUMULATIVE", dailyForming: false, replayIndex: replay, beside: beside ? NO_MARKS : null, compact: false, ...(steps == null ? {} : { steps: { on: steps, actions: NO_DATES } }) });
   return <>{out.panel}{out.card}</>;
 }
 const show = async (props: Parameters<typeof Probe>[0]) => { await act(async () => { root!.render(<Probe {...props} />); }); await act(async () => { await vi.dynamicImportSettled(); await new Promise((r) => requestAnimationFrame(() => r(null))); }); };
@@ -88,5 +91,18 @@ describe("useBaseMapLayer", () => {
     expect(dates.length).toBeGreaterThan(0);
     expect(dates.every((d) => d <= last)).toBe(true);
     expect(out.levels).toEqual([]);
+  });
+  it("cờ thang 4 bước (T-258): tắt thì bảng và hình y như không có, không hỏi máy chủ; bật thì thẻ nằm trên phần còn lại", async () => {
+    await show({ on: true });
+    const html = host.innerHTML, items = JSON.stringify(out.items);
+    await show({ on: true, steps: false });
+    expect([host.innerHTML === html, JSON.stringify(out.items) === items]).toEqual([true, true]);
+    expect(summary.asked.every((x) => x === false)).toBe(true);
+    await show({ on: true, steps: true });
+    const lead = host.querySelector('[data-testid="bm-lead"]')!;
+    expect(lead.previousElementSibling!.className).toBe("bm-head");
+    expect(lead.textContent).toContain("Thang 4 bước");
+    expect(summary.asked[summary.asked.length - 1]).toBe(true);
+    expect(JSON.parse(localStorage.getItem(BM_PREFS_KEY) ?? "{}")).toEqual({});
   });
 });
