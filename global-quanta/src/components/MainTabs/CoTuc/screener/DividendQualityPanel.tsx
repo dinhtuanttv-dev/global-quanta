@@ -18,8 +18,8 @@ export default function DividendQualityPanel({ dq }: { dq: DqView | null | undef
       <p className="text-[11px] font-bold text-slate-200">🛡 Độ bền cổ tức &amp; rủi ro <span className="ml-1 rounded border border-sky-400/40 px-1 text-[11px] font-normal text-sky-300">MÔ TẢ</span></p>
       {dq.trap && <p className="rounded-md border border-rose-400/40 bg-rose-400/10 px-2 py-1 text-[11px] text-rose-200" data-testid="dq-trap">🪤 Dấu hiệu bẫy lợi suất: {dq.trap.join("; ")}. Lợi suất cao có thể đến từ giá giảm hoặc chi trả không bền.</p>}
       <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
-        <Tile label={`Lợi suất năm TC ${y.fyYear ?? ""}`} value={p(y.fy)} sub="cổ tức năm tài chính gần nhất / giá" />
-        <Tile label="Lợi suất 12 tháng" value={p(y.ttm)} sub={y.catchUp ? "có trả dồn nhiều năm tài chính" : "theo ngày GDKHQ"} tone={y.catchUp ? "text-amber-300" : "text-slate-100"} />
+        <Tile label={`Lợi suất năm TC ${y.fyYear ?? ""}`} value={p(y.fy)} sub={y.fy == null && y.basis ? "chưa có năm nào trả đủ" : y.partial?.length ? `năm trả đủ gần nhất / giá · ${y.partial.map(([k, c]) => `${k} mới tạm ứng ${c.toLocaleString("vi-VN")} đ`).join(", ")}` : "cổ tức năm tài chính gần nhất / giá"} />
+        <Tile label="Lợi suất 12 tháng" value={p(y.ttm)} sub={y.catchUp ? "có trả dồn nhiều năm tài chính" : y.basis === "TTM_ADJ" ? "quy về số CP hiện tại (chưa gồm quyền mua)" : "theo ngày GDKHQ"} tone={y.catchUp ? "text-amber-300" : "text-slate-100"} />
         <Tile label="Trung vị 3 năm TC" value={p(y.median3)} sub="ít nhạy với năm bất thường" />
         <Tile label="Tổng cổ tức đã trả / vốn hoá" value={p(y.company)} sub={`năm ${c.lastYear ?? "—"} · gồm phần cổ đông thiểu số`} />
       </div>

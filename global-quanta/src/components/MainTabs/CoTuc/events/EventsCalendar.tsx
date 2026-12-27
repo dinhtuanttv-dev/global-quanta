@@ -16,6 +16,9 @@ type View = "list" | "month" | "gantt";
 const VIEW_KEY = "gq.events.view.v1";
 const readView = (): View => { try { const v = localStorage.getItem(VIEW_KEY); return v === "month" || v === "gantt" ? v : "list"; } catch { return "list"; } };
 
+/** Mốc UTC của Gateway -> "dd/mm/yyyy HH:MM" giờ Việt Nam. */
+export const vnTime = (iso: string) => { const t = Date.parse(iso); if (!Number.isFinite(t)) return "—"; const v = new Date(t + 7 * 3_600_000).toISOString(); return `${dmy(v.slice(0, 10))} ${v.slice(11, 16)}`; };
+
 const HORIZONS: [string, number][] = [["2 tuần", 14], ["30 ngày", 30], ["90 ngày", 90], ["12 tháng", 366]];
 const GROUPS: CeGroup[] = ["DIVIDEND", "MEETING", "CAPITAL", "STATUS"];
 const CHANGE_FIELD: Record<string, string> = { date: "ngày", ex: "GDKHQ", record: "ĐKCC", pay: "ngày thanh toán", meeting: "ngày họp", end: "ngày kết thúc", cash: "số tiền", ratio: "tỷ lệ", title: "nội dung" };
@@ -134,7 +137,7 @@ export default function EventsCalendar({ livePrices, onSelectTicker, pinned = []
           ))}</ul>
         </details>
       )}
-      <p className="text-[11px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>Nguồn: sự kiện quyền VNDirect (làm mới 4 lần/ngày, cập nhật {dmy(data.fetchedAt)} {data.fetchedAt.slice(11, 16)} UTC), kiểm chéo với tin công bố của doanh nghiệp trên CafeF. Cổ tức thường chỉ được báo trước khoảng 2 tuần (trung vị 13 ngày) — sự kiện xa hơn sẽ có ở phần dự báo. ĐKCC của cổ tức tiền = phiên kế tiếp sau GDKHQ. Lợi suất sau thuế TNCN 5%, theo giá hiện tại.</p>
+      <p className="text-[11px] text-slate-500"><span className="mr-1 rounded border border-sky-400/40 px-1 text-sky-300">MÔ TẢ</span>Nguồn: sự kiện quyền VNDirect (làm mới 4 lần/ngày, cập nhật {vnTime(data.fetchedAt)} giờ Việt Nam), kiểm chéo với tin công bố của doanh nghiệp trên CafeF. Cổ tức thường chỉ được báo trước khoảng 2 tuần (trung vị 13 ngày) — sự kiện xa hơn sẽ có ở phần dự báo. ĐKCC của cổ tức tiền = phiên kế tiếp sau GDKHQ. Lợi suất sau thuế TNCN 5%, theo giá khớp; chưa có giá khớp thì theo giá đóng cửa gần nhất.</p>
     </section>
   );
 }

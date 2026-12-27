@@ -29,7 +29,8 @@ describe("filterVerdict — thiếu dữ liệu khác với không đạt", () =
   });
   it("đếm riêng mã bị ẩn vì đợt cũ", () => {
     const old = stock({ exDividendDate: "01/01/2020" });
-    expect(explainFilter([old, stock({})], DEFAULT_FILTER)).toMatchObject({ pass: 1, fail: 0, missingData: 0, stale: 1 });
+    expect(explainFilter([old, stock({})], DEFAULT_FILTER)).toMatchObject({ pass: 2, stale: 0 }); // T-277: mặc định không ẩn mã trả mỗi năm một lần
+    expect(explainFilter([old, stock({})], { ...DEFAULT_FILTER, hideStaleEvents: true })).toMatchObject({ pass: 1, fail: 0, missingData: 0, stale: 1 });
   });
 });
 

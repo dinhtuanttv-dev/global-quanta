@@ -4,9 +4,9 @@ import "./cotuc-theme.css";
 import EarningsQualityPanel from "./EarningsQualityPanel";
 import { GROUP_OF, GROUPS, readView, VIEW_KEY, VIEWS, type CotucGroup, type SubView } from "./cotucNav";
 import {
-  Search, RefreshCw,
+  Search,
   CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Star, Sparkles,
-  Award, CalendarCheck, CalendarClock, CalendarDays, ChartColumn, ChartColumnIncreasing, Coins, Compass, ListFilter, Sprout, Target,
+  Award, CalendarCheck, CalendarClock, CalendarDays, ChartColumn, ChartColumnIncreasing, Coins, Compass, ListFilter, Sprout,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { GlassKpiStrip, GlassLayer, GlassTabShell } from "../../shared/glass";
@@ -15,11 +15,11 @@ import { GlassKpiStrip, GlassLayer, GlassTabShell } from "../../shared/glass";
 const COTUC_ICONS: Record<CotucGroup | SubView, ReactNode> = {
   kqkd: <ChartColumn />, cotuc: <Coins />, timeline: <CalendarClock />,
   quality: <Award />, earnings: <ChartColumnIncreasing />, seasonality: <Sprout />, "kqkd-calendar": <CalendarCheck />,
-  screener: <ListFilter />, "calendar-v3": <CalendarDays />, "timing-v3": <Compass />, ranking: <Target />,
+  screener: <ListFilter />, "calendar-v3": <CalendarDays />, "timing-v3": <Compass />,
 };
 import {
-  DIVIDEND_STOCKS, getTradePhase, yieldAverage,
-  detectRiskFlags, riskDataReady, PRICE_TREND_LABEL, filterAndSortStocks, getDaysUntil,
+  getTradePhase, yieldAverage,
+  countPass, riskReview, PRICE_TREND_LABEL, filterAndSortStocks, getDaysUntil,
   fmtVND, fmtPct, DEFAULT_FILTER, explainFilter, UPCOMING_WINDOW_DAYS, PE_NO_LIMIT, fieldStatus, fieldValue, filterDetail, missingSummary,
   type DividendFilter, type DividendStock,
 } from "../../../lib/quant-cotuc";
@@ -37,8 +37,6 @@ import { useScreenerPrefs } from "../../../hooks/useScreenerPrefs";
 import { SCREENER_COLUMNS, savedToFilter } from "../../../lib/cotuc/screenerPrefs";
 import { useUniverseScores } from "../../../hooks/useUniverseScores";
 import { useRealRsData } from "../../../hooks/useRealRsData";
-import { useUniverseSearch } from "../../../hooks/useUniverseSearch";
-import { useRequestedTickers } from "../../../hooks/useRequestedTickers";
 import { ErrorBoundary } from "../../ErrorBoundary";
 import KqkdCenter from "./kqkd/KqkdCenter";
 import EarningsCalendar from "./kqkd/EarningsCalendar";
@@ -47,10 +45,9 @@ import TimingCenter from "./to/TimingCenter";
 import type { ToRadarRow } from "../../../lib/cotuc/to";
 import { CotucScanStatusBar } from "./live/CotucScanStatusBar";
 import { TimelineModes } from "./timeline/TimelineModes";
-import { DecisionRanking } from "./ranking/DecisionRanking";
 import { useBuyTimeline } from "../../../hooks/useBuyTimeline";
 import { useCotucUniverse } from "../../../hooks/useCotucUniverse";
-import { useCorpEvents, useDividendScreener, useToOverview } from "../../../hooks/useCorpEvents";
+import { useDividendScreener, useToOverview } from "../../../hooks/useCorpEvents";
 import { useBoardQuotes } from "../../../hooks/useBoardQuotes";
 import { isSpecialDividend, yieldAnomaly } from "../../../lib/cotuc/universe-stocks";
 import { dsToStock } from "../../../lib/cotuc/dsStocks";
@@ -98,7 +95,7 @@ function StockModal({ s, onClose, realRs, livePrice }: {
   // tín hiệu KQKD / ưu–nhược điểm và điểm xúc tác AI (đều từ Project A). Sự kiện & cổ tức: kho sự kiện VNDirect + nghiên cứu GDKHQ XD-v1.
   const [modalTab, setModalTab] = useState<"overview" | "flags" | "events" | "seasonality">("overview");
   const phase = getTradePhase(s);
-  const flags = detectRiskFlags(s);
+  const { flags, notes, missing } = riskReview(s);
 
   return (
     <GlassLayer onClose={onClose}>
@@ -128,8 +125,10 @@ function StockModal({ s, onClose, realRs, livePrice }: {
           <DaysChip dateStr={s.paymentDate} label="Thanh toán" />
           <div className="flex-1 min-w-[140px] bg-cf-base/60 rounded-lg p-2 border border-cf-border-strong">
             <p className="text-[10px] text-cf-tertiary font-bold uppercase">Cổ tức / CP</p>
-            <p className="text-sm font-black text-cf-positive">{fmtVND(s.dividendAmount)}</p>
-            <p className="text-[10px] text-cf-secondary">Yield: {fmtPct(s.dividendYield)}</p>
+            <p className="text-sm font-black text-cf-positive">{s.dividendAmount > 0 ? fmtVND(s.dividendAmount) : "—"}</p>
+            <p className="text-[10px] text-cf-secondary">{s.dividendAmount > 0 ? `${(getDaysUntil(s.exDividendDate) ?? -1) >= 0 ? "đợt tới" : "đợt gần nhất"} · ` : ""}{(s.dividend12m ?? 0) > 0
+              ? <>12 tháng {fmtVND(Math.round(s.dividend12m!))}{s.dividend12mRaw != null && Math.abs(s.dividend12mRaw - s.dividend12m!) >= 1 ? " (quy về số CP hiện tại)" : ""} · {fmtPct(s.dividendYield)}</>
+              : "không trả tiền trong 12 tháng"}</p>
           </div>
           <div className={`cf-box-hairline flex-1 min-w-[140px] rounded-lg p-2 ${phase.color}`}>
             <p className="text-[10px] font-bold uppercase opacity-70">Vị thế</p>
@@ -176,21 +175,21 @@ function StockModal({ s, onClose, realRs, livePrice }: {
 
           {modalTab === "flags" && (
             <div className="space-y-3">
-              {flags.length === 0 && !riskDataReady(s) ? (
-                <div className="cf-banner-neutral rounded-xl p-4 text-[11px] text-cf-tertiary">Chưa đủ dữ liệu tài chính thật (P/E, Nợ / VCSH, tỷ lệ chi trả, tăng trưởng) để đánh giá rủi ro.</div>
-              ) : flags.length === 0 ? (
-                <div className="cf-banner-positive rounded-xl p-4 flex items-center gap-2 text-cf-positive">
-                  <CheckCircle2 className="w-4 h-4" /><span className="text-xs font-bold">Sạch rủi ro tài chính!</span>
+              {/* T-277: chỉ ghi "chưa thấy" khi đủ dữ liệu, không cờ, không bẫy, không cờ BCTC — thay câu "Sạch rủi ro tài chính!". */}
+              {missing.length > 0 && (
+                <div data-testid="risk-missing" className="cf-banner-neutral rounded-xl p-4 text-[11px] text-cf-tertiary">Chưa đủ dữ liệu để kết luận: {missing.join(", ")}.</div>
+              )}
+              {!flags.length && !notes.length && !missing.length && (
+                <div data-testid="risk-none" className="cf-banner-positive rounded-xl p-4 flex items-start gap-2 text-cf-positive">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" /><span className="text-xs font-bold">Chưa thấy cờ rủi ro trong các mục đã kiểm <span className="block font-normal text-[11px]">Lãi / lỗ, P/E, nợ, chi trả, tăng trưởng, RSI, bẫy lợi suất, cờ BCTC. Không phải khuyến nghị.</span></span>
                 </div>
-              ) : flags.map((f, i) => (
+              )}
+              {[...flags, ...notes].map((f, i) => (
                 <div key={i} className="cf-banner-warning-soft rounded-xl p-3 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-cf-gold shrink-0 mt-0.5" />
                   <p className="text-xs text-cf-gold-bright">{f}</p>
                 </div>
               ))}
-              {s.dq?.trap?.length ? (
-                <div className="cf-banner-warning-soft rounded-xl p-3 text-xs text-cf-gold-bright">🪤 Dấu hiệu bẫy lợi suất: {s.dq.trap.join("; ")}</div>
-              ) : null}
             </div>
           )}
 
@@ -282,20 +281,6 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   // Mở StockModal theo mã (cả danh mục ~300 mã — modal tự tra trong allStocksWithUniverse).
   const openTicker = useCallback((t: string) => { setSelectedTicker(t); selectTickerGlobal(t); }, [selectTickerGlobal]);
 
-  // PHUONG AN D: mo rong universe qua /api/universe. Ma them vao KHONG duoc
-  // trung voi 17 ma da co trong DIVIDEND_STOCKS.
-  const { universe, isLoading: universeLoading } = useUniverseSearch();
-  const { requested, addRequested, removeRequested } = useRequestedTickers();
-  const [expandQuery, setExpandQuery] = useState("");
-  const existingTickers = useState(() => new Set(DIVIDEND_STOCKS.map((s) => s.ticker)))[0];
-  const expandResults = useMemo(() => {
-    const q = expandQuery.trim().toUpperCase();
-    if (!q) return [];
-    return universe
-      .filter((u) => u.ticker.toUpperCase().includes(q) && !existingTickers.has(u.ticker) && !requested.includes(u.ticker))
-      .slice(0, 8);
-  }, [expandQuery, universe, existingTickers, requested]);
-
   // VA LO HONG #7: dong bo filter voi URL - F5 khong mat, chia se link duoc
   const setFilter = useCallback((f: DividendFilter) => setFilterRaw(f), []);
   useDividendFilterUrl(filter, setFilter);
@@ -305,7 +290,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   const effectiveFilter = useMemo(() => ({ ...filter, searchQ: debouncedSearchQ }), [filter, debouncedSearchQ]);
 
   const { pinned, togglePin, isPinned } = usePinnedStocks();
-  const { lifecycleEventsMap, isLoading: eventsLoading } = useDividendEvents();
+  const { lifecycleEventsMap } = useDividendEvents();
   // BL4: bộ lọc đã lưu + cột hiển thị theo tài khoản (Gateway /api/market/screener-prefs).
   const screenerPrefs = useScreenerPrefs();
   const hiddenCols = useMemo(() => new Set(SCREENER_COLUMNS.filter((c) => screenerPrefs.prefs.columns[c] === false)), [screenerPrefs.prefs.columns]);
@@ -324,7 +309,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   // BL1 (07/11/2026): MỘT nguồn thật duy nhất cho Bộ lọc — Gateway DS-v1 (/api/corp-events/screener): giá, xu hướng, RSI (bản quét),
   // cổ tức (sự kiện VNDirect), P/E, ROE, nợ, tỷ lệ chi trả, tăng trưởng, F-Score (KQKD 4 quý). Thay ghép 5 API Project A + số mẫu.
   // BL3: điểm xếp hạng = mô hình nhân tố FM-v1 (DS-v2) — đã gỡ Dividend Quality Score của Project A.
-  const { data: dsDoc, error: dsError, isLoading: dsLoading } = useDividendScreener(true);
+  const { data: dsDoc, error: dsError, isLoading: dsLoading, retry: dsRetry } = useDividendScreener(true);
   const { rows: gatewayUniverse } = useCotucUniverse();
   const liveSymbols = useMemo(() => [...new Set([...(dsDoc?.rows ?? []).map((r) => r.t), ...gatewayUniverse.map((u) => u.ticker)])], [dsDoc, gatewayUniverse]);
   const board = useBoardQuotes(liveSymbols, { flushMs: 1000 });
@@ -335,9 +320,15 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   }, [board.quotes]);
   const liveChangePct = useMemo(() => {
     const out: Record<string, number | null> = {};
-    for (const [t, q] of Object.entries(board.quotes)) out[t] = q?.changePct ?? null;
+    for (const [t, q] of Object.entries(board.quotes)) if (q?.price && q.price > 0) out[t] = q.changePct ?? null; // T-277: chưa khớp (giá 0) thì nguồn báo −100% — không phải biến động thật
     return out;
   }, [board.quotes]);
+  // T-277: lịch sự kiện tính lợi suất theo giá khớp; mã chưa khớp phiên này thì theo giá đóng cửa gần nhất (trước: để trống).
+  const calendarPrices = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const r of dsDoc?.rows ?? []) if (r.price && r.price > 0) out[r.t] = r.price;
+    return { ...out, ...livePrices };
+  }, [dsDoc, livePrices]);
   const todayIso = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 
   const allStocksWithUniverse = useMemo(() => (dsDoc?.rows ?? []).map((row) => {
@@ -346,7 +337,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
     return {
       ...s,
       // Cờ chỉ cảnh báo (không đổi số): đợt chi lớn bất thường / tỷ suất 12 tháng bất thường — từ lịch sử sự kiện.
-      specialDividend: isSpecialDividend(ev, todayIso), yieldAnomaly: yieldAnomaly(ev, s.dividendYield, todayIso),
+      specialDividend: isSpecialDividend(ev, todayIso), yieldAnomaly: yieldAnomaly(ev, s.dividendYield, todayIso, { adjusted: row.div?.yieldBasis === "TTM_ADJ", catchUp: row.dq?.yield.fy != null ? row.dq.yield.catchUp : null }),
     };
   }), [dsDoc, livePrices, lifecycleEventsMap, todayIso]);
 
@@ -382,21 +373,19 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   // Danh sach da ghim luon hien dau, khong phu thuoc bo loc
   const pinnedStocks = useMemo(() => allStocksWithUniverse.filter((s) => pinned.includes(s.ticker)), [allStocksWithUniverse, pinned]);
 
-  // LSK7: "Sắp GDKHQ / Sắp ĐHCĐ" lấy từ kho sự kiện Gateway (mọi sự kiện, cùng nguồn với Lịch sự kiện) thay vì 1 ngày gần nhất mỗi mã.
-  const { data: corpEvents } = useCorpEvents(true);
+  // T-277: ô "Sắp GDKHQ / Sắp ĐHCĐ" đếm bằng CHÍNH bộ lọc của nút "Sắp GDKHQ / Sắp ĐHCĐ" — trước đây hai cách đếm nên lệch (7 so với 6, 5 so với 3).
   const stats = useMemo(() => {
     const yieldAvg = yieldAverage(allStocksWithUniverse);
     const highYield = allStocksWithUniverse.filter((x) => x.dividendYield >= 5).length;
-    const lim = new Date(Date.parse(`${todayIso}T00:00:00Z`) + UPCOMING_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
-    const evs = corpEvents?.events ?? [];
-    const exT = new Set(evs.filter((e) => ["CASH", "STOCK", "BONUS"].includes(e.cat) && e.ex && e.ex >= todayIso && e.ex <= lim).map((e) => e.t));
-    const agm = [...new Set(evs.filter((e) => e.cat === "AGM" && e.meeting && e.meeting >= todayIso && e.meeting <= lim).sort((a, b) => a.meeting!.localeCompare(b.meeting!)).map((e) => e.t))];
-    return { yieldAvg, highYield, upcoming: exT.size, upcomingAGM: agm.map((ticker) => ({ ticker })) };
-  }, [allStocksWithUniverse, corpEvents, todayIso]);
+    const open = { ...DEFAULT_FILTER, onlyDividend12m: false };
+    const agm = allStocksWithUniverse.filter((s) => filterDetail(s, { ...open, upcomingAGM: true }).verdict === "PASS").sort((a, b) => (getDaysUntil(a.agmDate) ?? 0) - (getDaysUntil(b.agmDate) ?? 0));
+    return { yieldAvg, highYield, upcoming: countPass(allStocksWithUniverse, { ...open, upcomingGDKHQ: true }), upcomingAGM: agm };
+  }, [allStocksWithUniverse]);
+  const kpi = (v: string) => (dsDoc ? v : dsLoading ? "…" : "—");
 
   const handleSort = (field: string) => {
     if (sortField === field) setSortAsc(!sortAsc);
-    else { setSortField(field); setSortAsc(false); }
+    else { setSortField(field); setSortAsc(field === "ticker"); }
   };
 
 
@@ -412,7 +401,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           <div className="q-subtabs" role="tablist" aria-label="Chọn tab con" style={{ borderBottom: 0, flex: "1 1 auto", minWidth: 0, flexWrap: "nowrap", overflowX: "auto" }}>
             {GROUPS.map((g) => {
               const on = group === g.id;
-              const count = g.id === "timeline" ? (buyTimeline.data ? buyTimeline.data.counts.inWindow + buyTimeline.data.counts.upcoming : null) : g.id === "cotuc" ? filtered.length : null;
+              const count = g.id === "timeline" ? (buyTimeline.data ? buyTimeline.data.counts.inWindow + buyTimeline.data.counts.upcoming : null) : g.id === "cotuc" && dsDoc ? filtered.length : null;
               return (
                 <button key={g.id} type="button" role="tab" id={`cotuc-group-${g.id}`} aria-selected={on} data-testid={`cotuc-group-${g.id}`}
                   onClick={() => setSubTab(on ? subTab : lastOf.current[g.id])} title={g.sub} className="q-subtab" style={{ flexShrink: 0 }}>
@@ -424,7 +413,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           <span className="pb-2.5 text-[11px]" title={DATA_NOTE}>
             {dsDoc
               ? <span className="flex items-center gap-1 text-cf-positive" title={`${DATA_NOTE}\nBản quét ${dsDoc.asOf.scannerData ?? "—"} · KQKD ${dsDoc.asOf.kqkd ?? "—"} · sự kiện ${(dsDoc.asOf.events ?? "").slice(0, 16)}`}><CheckCircle2 className="w-3 h-3" />Dữ liệu thật · Gateway ({dsDoc.count} mã)</span>
-              : dsLoading || eventsLoading
+              : dsLoading
               ? <span className="text-cf-tertiary animate-pulse">Đang tải dữ liệu…</span>
               : <span className="text-amber-300">Nguồn dữ liệu Bộ lọc tạm lỗi{dsError ? ` (${dsError.slice(0, 60)})` : ""}</span>}
           </span>
@@ -442,47 +431,6 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
       </nav>
 
 
-      {/* PHUONG AN D: tim/them ma ngoai 17 ma co san. Ket qua duoc luu vao
-          "yeu cau bo sung" rieng (localStorage), KHONG dua vao bang
-          Score/DCF chinh vi thieu du lieu day du. */}
-      {/* T-273: khối cổ tức (tìm mã, trạng thái quét, 4 ô Yield / GDKHQ / ĐHCĐ) không hiện ở nhóm Kết quả kinh doanh. */}
-      {group !== "kqkd" && <div className="cf-panel-soft rounded-xl p-3 space-y-2" data-testid="cotuc-request">
-        <div className="flex items-center gap-2">
-          <Search className="w-3.5 h-3.5 text-cf-tertiary" />
-          <input
-            value={expandQuery}
-            onChange={(e) => setExpandQuery(e.target.value)}
-            placeholder="Tìm mã khác trong VN30+VN100 để yêu cầu bổ sung dữ liệu cổ tức..."
-            className="flex-1 bg-transparent text-[10px] text-cf-primary placeholder:text-cf-tertiary outline-none"
-          />
-          {universeLoading && <RefreshCw className="w-3 h-3 text-cf-tertiary animate-spin" />}
-        </div>
-        {expandResults.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {expandResults.map((u) => (
-              <button key={u.ticker} onClick={() => { addRequested(u.ticker); setExpandQuery(""); }}
-                className="text-[10px] font-bold text-cf-primary bg-cf-base/60 hover:bg-cf-surface-2 px-2 py-1 rounded-lg border border-cf-border-strong flex items-center gap-1">
-                + {u.ticker}{u.sector ? <span className="text-cf-tertiary font-normal">· {u.sector}</span> : null}
-              </button>
-            ))}
-          </div>
-        )}
-        {requested.length > 0 && (
-          <div className="pt-1 border-t border-cf-border/60">
-            <p className="text-[10px] text-cf-tertiary mb-1.5">
-              📋 Đã yêu cầu bổ sung ({requested.length}) — <i>chưa có dữ liệu P/E/ROE/DCF, chỉ là danh sách theo dõi</i>
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {requested.map((t) => (
-                <span key={t} className="text-[10px] font-semibold text-q-accent-strong bg-q-accent/10 px-2 py-1 rounded-lg border border-q-accent/30 flex items-center gap-1.5">
-                  {t}
-                  <button onClick={() => removeRequested(t)} aria-label={`Bỏ yêu cầu ${t}`} className="text-cf-tertiary hover:text-cf-negative">✕</button>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>}
       {pinnedStocks.length > 0 && (
         <div className="cf-banner-gold-soft rounded-xl p-3">
           <p className="text-[10px] font-semibold text-slate-200 uppercase mb-2 flex items-center gap-1"><Star className="w-3 h-3" fill="currentColor" /> Đã ghim ({pinnedStocks.length})</p>
@@ -497,14 +445,14 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
         </div>
       )}
 
-      {group !== "kqkd" && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
+      {group !== "kqkd" && dsDoc && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
 
       {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
       {group !== "kqkd" && <GlassKpiStrip testId="cotuc-kpis" items={[
-        { label: "Yield TB Universe", value: stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi, trung bình trên mã có giá` },
-        { label: "Yield > 5%", value: String(stats.highYield), sub: "mã trong universe" },
-        { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcoming), sub: "mã trong 30 ngày tới" },
-        { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcomingAGM.length), sub: stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" },
+        { label: "Lợi suất TB danh mục", value: kpi(stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg)), sub: dsDoc ? `${allStocksWithUniverse.length} mã theo dõi, gồm cả mã không trả` : "" },
+        { label: "Lợi suất ≥ 5%", value: kpi(String(stats.highYield)), sub: "mã, theo tiền 12 tháng" },
+        { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS} ngày)`, value: kpi(String(stats.upcoming)), sub: "mã có đợt cổ tức tiền" },
+        { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS} ngày)`, value: kpi(String(stats.upcomingAGM.length)), sub: dsDoc ? stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" : "" },
       ]} />}
 
       {subTab === "timeline" && (
@@ -530,10 +478,10 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
 
             {showFilter && (
               <div className="space-y-3">
-                <ScreenerToolbar stocks={allStocksWithUniverse} filter={filter} setFilter={setFilter}
+                {dsDoc && <ScreenerToolbar stocks={allStocksWithUniverse} filter={filter} setFilter={setFilter}
                   sort={{ field: sortField, asc: sortAsc }} setSort={(x) => { setSortField(x.field); setSortAsc(x.asc); }}
                   prefs={screenerPrefs.prefs} updatePrefs={screenerPrefs.update} cloud={screenerPrefs.cloud} notice={screenerPrefs.notice}
-                  shown={filtered.length} />
+                  shown={filtered.length} />}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {[
                     { label:`Yield ≥ ${fmtPct(filter.minYield)}`, key:"minYield", min:0, max:15, step:0.5, val:filter.minYield },
@@ -568,11 +516,17 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
                       {(Object.keys(PRICE_TREND_LABEL) as (keyof typeof PRICE_TREND_LABEL)[]).map((k) => <option key={k} value={k}>{PRICE_TREND_LABEL[k]}</option>)}
                     </select>
                   </label>
-                  <label className="flex items-center gap-1 text-[10px] text-cf-secondary cursor-pointer">
-                    <input type="checkbox" checked={!filter.hideStaleEvents}
-                      onChange={(e) => setFilter({ ...filter, hideStaleEvents: !e.target.checked })}
+                  <label className="flex items-center gap-1 text-[10px] text-cf-secondary cursor-pointer" title="Mặc định chỉ hiện mã có trả cổ tức tiền trong 12 tháng hoặc đã có đợt tiền sắp tới">
+                    <input type="checkbox" checked={!filter.onlyDividend12m} data-testid="filter-all-tickers"
+                      onChange={(e) => setFilter({ ...filter, onlyDividend12m: !e.target.checked })}
                       className="accent-amber-500" />
-                    🕓 Hiện cả mã chưa có lịch cổ tức mới
+                    Gồm cả mã không trả cổ tức tiền
+                  </label>
+                  <label className="flex items-center gap-1 text-[10px] text-cf-secondary cursor-pointer" title="Ẩn mã mà đợt GDKHQ gần nhất đã qua hơn 60 ngày và chưa công bố đợt mới">
+                    <input type="checkbox" checked={filter.hideStaleEvents} data-testid="filter-stale"
+                      onChange={(e) => setFilter({ ...filter, hideStaleEvents: e.target.checked })}
+                      className="accent-amber-500" />
+                    Ẩn mã chưa có lịch mới
                   </label>
                   <label className="flex items-center gap-1 text-[10px] text-cf-secondary cursor-pointer ml-auto">
                     <input type="checkbox" checked={filter.hideRiskFlags}
@@ -590,8 +544,13 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           </div>
 
           {/* Minh bạch bộ lọc: ghi rõ đang ẩn bao nhiêu mã và vì sao (không ẩn lặng lẽ). */}
-          <div data-testid="filter-explain" className="tw-scope flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10.5px] text-slate-500">
+          {dsDoc && <div data-testid="filter-explain" className="tw-scope flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10.5px] text-slate-500">
             <span>Hiển thị <span className="font-mono tabular-nums text-slate-200">{filtered.length}</span>/<span className="font-mono tabular-nums">{allStocksWithUniverse.length}</span> mã</span>
+            {filterStats.noDividend > 0 && (
+              <button type="button" data-testid="filter-show-all" onClick={() => setFilter({ ...filter, onlyDividend12m: false })} className="text-slate-400 hover:text-q-text underline decoration-dotted">
+                ẩn {filterStats.noDividend} mã không trả cổ tức tiền 12 tháng — hiện tất cả
+              </button>
+            )}
             {filterStats.stale > 0 && (
               <button type="button" onClick={() => setFilter({ ...filter, hideStaleEvents: false })} className="text-slate-400 hover:text-q-text underline decoration-dotted">
                 ẩn {filterStats.stale} mã chưa có lịch cổ tức mới — hiện
@@ -605,8 +564,12 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
               </button>
             )}
             <span className="ml-auto">Giá SSI trực tiếp · chỉ số cơ bản VNDirect · bấm tiêu đề cột để sắp xếp</span>
-          </div>
-          <DividendScreenerTable
+          </div>}
+          {!dsDoc ? (
+            <div data-testid="screener-state" role={dsLoading ? "status" : "alert"} className="cf-panel rounded-xl p-6 text-center text-[12px] text-cf-secondary">
+              {dsLoading ? "Đang tải dữ liệu bộ lọc…" : <>Không tải được dữ liệu bộ lọc{dsError ? ` (${dsError.slice(0, 80)})` : ""}. <button type="button" onClick={dsRetry} className="ml-1 rounded-md border border-white/20 px-2 py-0.5 text-cf-primary hover:border-q-accent/60">Thử lại</button></>}
+            </div>
+          ) : <DividendScreenerTable
             rows={filtered}
             sortField={sortField}
             sortAsc={sortAsc}
@@ -623,7 +586,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
             flash={board.flash}
             now={board.now}
             hidden={hiddenCols}
-          />
+          />}
           <FmLedgerCard />
         </div>
       )}
@@ -634,13 +597,6 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
           <KqkdCenter onSelectTicker={openTicker} sectorOf={(t) => sectorByTicker.get(t) ?? null} onOpenSeasonality={openSeasonality} />
         </ErrorBoundary>
       )}
-
-      {subTab === "ranking" && (
-        <ErrorBoundary fallbackLabel="Không hiển thị được bảng xếp hạng xác suất">
-          <DecisionRanking onSelectTicker={openTicker} />
-        </ErrorBoundary>
-      )}
-
 
       {subTab === "timing-v3" && (
         <ErrorBoundary fallbackLabel="Không hiển thị được Thời điểm tối ưu (Săn cổ tức)">
@@ -672,7 +628,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
       {subTab === "calendar-v3" && (
         <ErrorBoundary fallbackLabel="Không hiển thị được Lịch sự kiện">
           <div className="cf-panel rounded-xl p-4">
-            <EventsCalendar livePrices={livePrices} onSelectTicker={openTicker} pinned={pinned} />
+            <EventsCalendar livePrices={calendarPrices} onSelectTicker={openTicker} pinned={pinned} />
           </div>
         </ErrorBoundary>
       )}

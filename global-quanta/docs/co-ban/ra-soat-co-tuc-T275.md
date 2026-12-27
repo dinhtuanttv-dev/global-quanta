@@ -71,6 +71,42 @@ Máy chủ tính đúng theo công thức đang có: bản viết lại độc l
 
 Không được: sửa TO-r1, FM-v1, BL-r2 đã đăng ký; sửa bản ghi sổ TO-L1; chỉnh tham số bằng dữ liệu từ 2025. Hồ sơ 360 của tab QUYẾT ĐỊNH đọc cùng dữ liệu nên đợt 1 và 5 đổi số ở đó.
 
+## Đợt 1 và đợt 2 đã làm (27/12, PR #863, chưa merge)
+
+Người dùng duyệt cả hai đợt ngày 27/12, gồm gỡ mục Xếp hạng xác suất.
+
+**Đợt 1 (T-276), sau công tắc `FEATURE_DIV_YIELD_V3`, mặc định tắt.** Bật thì thay `FEATURE_DIV_NORMALIZE` ở Bộ lọc; Săn cổ tức TO-r1 không đổi.
+
+- Lợi suất, chi trả, phủ dòng tiền, cờ bẫy cùng dùng tiền 12 tháng quy về số cổ phiếu hiện tại. Thưởng cùng ngày cũng tính, tỷ lệ cùng ngày cộng lại. Chưa gồm quyền mua giá thấp.
+- Niên độ là dòng phụ; niên độ N−1 chỉ nhận từ 01/10 năm N; chưa có niên độ trọn thì để trống, phần tạm ứng ghi riêng.
+- Khử trùng theo GDKHQ + tiền + niên độ + kỳ. Thiếu niên độ thì giữ cả hai và đếm nghi trùng.
+- Chạy lại 252 mã bằng sự kiện thật, tại 27/12/2026, 04/01/2027 và 01/10/2027: công tắc tắt giống `main` từng byte (riêng đợt 2 thêm một trường ngày trả tiền). Công tắc bật: 36 mã đổi lợi suất, tất cả đều giảm.
+
+| Mã | Tắt | Bật |
+|---|---|---|
+| VHM | 11,88% | 5,94% |
+| TRC | 16,71% | 4,18% |
+| TMB | 104,18% | 36,81% |
+| DPR | 8,26% | 4,13% |
+| PHR | 5,43% | 3,01% |
+| PNJ | 8,30% | 5,53% |
+| ANV | 6,06% | 6,06% |
+
+- Mô phỏng 04/01/2027: `main` làm 49 mã nhảy số niên độ (FPT còn 1.000 đ, BMP 6.500 đ, DGC 3.000 đ). Bản mới: 2 mã đổi; FPT 1.818 đ (2.000 đ quy đổi sau thưởng 10%), BMP 14.860 đ, DGC 8.000 đ.
+- Hồ sơ 360 (tab QUYẾT ĐỊNH) đọc cùng dữ liệu nên đổi theo khi bật.
+- Ghi chú IDC đã thêm vào `TO-prereg.md`, không đụng sổ.
+
+**Đợt 2 (T-277), không có công tắc, lên web khi merge.**
+
+- Mặc định hiện mã có trả tiền 12 tháng hoặc có đợt tới; nút "hiện tất cả" kèm số mã bị ẩn. Mẫu "Xu hướng tăng" và "Sắp ĐHCĐ" gồm cả mã không trả.
+- Bỏ câu "Sạch rủi ro tài chính!"; thêm cờ đang lỗ, cờ BCTC; thiếu số thì ghi thiếu gì.
+- Giá chưa khớp không còn thành −100%; lịch sự kiện dùng giá đóng cửa khi chưa có giá khớp.
+- Gỡ mục Xếp hạng xác suất và ô "yêu cầu bổ sung". API `decision-states` giữ nguyên vì Radar, Timeline, Elite còn đọc.
+- Bộ lọc, ngăn sự kiện, mô phỏng TO: có trạng thái đang tải / lỗi / thử lại.
+- Dưới lợi suất là tổng 12 tháng; ngày trả tiền còn hiện sau GDKHQ; sắp xếp theo mã chạy đúng; giá trị thiếu xếp cuối; URL đủ lựa chọn và giữ tham số khác; giờ Việt Nam; ô đếm khớp nút lọc.
+
+Cần Gateway chạy mã mới thì mới có: ngày trả tiền sau GDKHQ, lưu lựa chọn "gồm mã không trả" theo tài khoản, và toàn bộ đợt 1.
+
 ## Chưa kiểm
 
 Công bố gốc HOSE/VSDC từng đợt (mới xem qua kết quả tìm kiếm); ảnh hưởng của −100% ở tab khác; giá nháy trong phiên; xuất CSV và .ics; điện thoại thật; hệ số pha loãng của quyền mua.

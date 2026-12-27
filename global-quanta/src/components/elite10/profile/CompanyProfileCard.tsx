@@ -96,7 +96,7 @@ function Dividend({ v }: { v: PfaDividend }) {
     <Block title="Cổ tức" testId="pfa-dividend" right={v.fm ? <span className="text-[10px] text-slate-400" data-testid="pfa-fm">Nhân tố FM-v1: hạng {v.fm.rank}/{v.fm.of} · nhóm {v.fm.quintile}/5<Evidence label="MÔ TẢ" title="FM-v1: xếp hạng nhân tố giá trị / cổ tức / chất lượng; chưa qua kiểm định trên vũ trụ đúng thời điểm" /></span> : undefined}>
       {!paysCash && <p className="mb-2 text-[11px] text-slate-400" data-testid="pfa-no-cash">Không trả cổ tức tiền trong 12 tháng gần nhất{(v.stockPct12m ?? 0) > 0 ? ` · cổ tức cổ phiếu ${num(v.stockPct12m, 0)}%` : ""}.</p>}
       <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
-        <Stat label="Lợi suất tiền mặt 12 tháng" testId="pfa-yield" sub={`Sau thuế 5%: ${pct(v.yieldNet)} · ${vnd(v.ttmCash)}/cp`}>{pct(v.yieldGross)}</Stat>
+        <Stat label="Lợi suất tiền mặt 12 tháng" testId="pfa-yield" sub={`Sau thuế 5%: ${pct(v.yieldNet)} · ${vnd(v.ttmCash)}/cp${v.ttmCashRaw != null && v.ttmCashRaw !== v.ttmCash ? ` quy đổi theo số CP hiện tại (đã trả ${vnd(v.ttmCashRaw)})` : ""}`}>{pct(v.yieldGross)}</Stat>
         <Stat label="Tỷ lệ chi trả · FCF / cổ tức" sub="FCF / cổ tức ≥ 1 = trả bằng tiền tự làm ra">{pct(v.payout, 0)} · {cover(v.fcfCover)}</Stat>
         <Stat label="Chuỗi năm trả liên tiếp" sub={`Tăng bình quân 3 năm ${spct(v.cagr3)} · ${v.cuts5 ?? "—"}/${v.years5 ?? "—"} lần cắt trong 5 năm`}>{v.streak ?? "—"} năm</Stat>
         <Stat label="Sau GDKHQ (lịch sử của mã)" testId="pfa-exstudy" sub={v.exStudy ? `${v.exStudy.n} lần · lấp khoảng trong 20 phiên ${pct(v.exStudy.fillWithin20, 0)}` : "Chưa đủ lịch sử"}>

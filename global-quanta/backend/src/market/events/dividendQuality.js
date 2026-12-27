@@ -9,6 +9,7 @@ import zlib from "node:zlib";
 import { pitFeatures } from "./factorModel.js";
 
 export const DQ_VERSION = "DQ-v1 (2026-11-07)";
+export const DQ_VERSION_V3 = "DQ-v1.1 (2026-12-27)";
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 const r4 = (x) => (fin(x) ? Math.round(x * 1e4) / 1e4 : null);
 const median = (a) => { const s = a.filter(fin).sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
@@ -84,12 +85,13 @@ export function priceRisk(rows, vnMap) {
  * Hồ sơ DQ-v1 của một mã. price: đồng; mcap: đồng; fy: { lastFy, lastFyCash, history: [[năm, đ/cp]] } (sự kiện); ttmCash: đ/cp 12 tháng.
  * financial: true cho ngân hàng / CK / BH (bỏ tiêu chí dòng tiền và nợ).
  */
-export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, financial }) {
+export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, financial, yieldV3 = false }) {
   const comp = companyDividendStats(series);
   const lt = lintner(series);
   const hist = (fy?.history ?? []).filter(([y]) => fy?.lastFy == null || y <= fy.lastFy).slice(-3).map(([, c]) => c);
   const fyYield = price > 0 && fy?.lastFyCash > 0 ? fy.lastFyCash / price : null;
-  const med3 = price > 0 && hist.length ? median(hist) / price : null;
+  // T-276 (FEATURE_DIV_YIELD_V3): fy và ttmCash đã quy về số CP hiện tại nên trả dồn / bẫy so cùng cơ sở; chưa có niên độ trọn -> không có trung vị.
+  const med3 = yieldV3 && fy?.lastFy == null ? null : price > 0 && hist.length ? median(hist) / price : null;
   const ttmYield = price > 0 && ttmCash > 0 ? ttmCash / price : null;
   const catchUp = fin(ttmYield) && fin(fyYield) && fyYield > 0 && ttmYield > 1.25 * fyYield;
   const companyYield = mcap > 0 && comp.lastD > 0 ? comp.lastD / mcap : null;
@@ -107,15 +109,15 @@ export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, fi
   ];
   const known = checks.filter((c) => c.pass != null);
   const reasons = [];
-  const hy = fin(fyYield) ? fyYield : ttmYield;
+  const hy = yieldV3 ? ttmYield : fin(fyYield) ? fyYield : ttmYield; // v3: cùng cơ sở với cột lợi suất đang hiện (12 tháng)
   if (fin(hy) && hy >= 0.08) {
     if (fin(risk?.ret1y) && risk.ret1y <= -0.3) reasons.push(`giá giảm ${Math.round(-risk.ret1y * 100)}% trong 1 năm`);
     if (fin(comp.payout5) && comp.payout5 > 1) reasons.push("chi trả 5 năm vượt lợi nhuận");
     if (!financial && fin(comp.fcfCover5) && comp.fcfCover5 < 0.5) reasons.push("dòng tiền tự do phủ < 50% cổ tức");
     if (fin(kq?.growthTtm) && kq.growthTtm <= -0.3) reasons.push("LNST 12 tháng giảm > 30%");
   }
-  return { version: DQ_VERSION,
-    yield: { fy: r4(fyYield), fyYear: fy?.lastFy ?? null, median3: r4(med3), ttm: r4(ttmYield), catchUp, company: r4(companyYield) },
+  return { version: yieldV3 ? DQ_VERSION_V3 : DQ_VERSION,
+    yield: { fy: r4(fyYield), fyYear: fy?.lastFy ?? null, median3: r4(med3), ttm: r4(ttmYield), catchUp, company: r4(companyYield), ...(yieldV3 ? { basis: "TTM_ADJ", partial: fy?.fyPartial ?? [] } : {}) },
     company: comp, lintner: lt, lintnerNextD: fin(lintnerNext) ? Math.round(lintnerNext) : null, lintnerNextYield: fin(lintnerNext) && mcap > 0 ? r4(lintnerNext / mcap) : null,
     checks, checksPassed: known.filter((c) => c.pass).length, checksKnown: known.length, risk: risk ?? null, trap: reasons.length ? reasons : null };
 }

@@ -26,7 +26,7 @@ const sim: ToSim = { history: { from: "2022-03-01", to: "2026-11-06", trades: 11
 
 vi.mock("../../../../hooks/useCorpEvents", () => ({
   useToOverview: () => ({ data: overview, error: null, isLoading: false }),
-  useToSim: () => sim,
+  useToSimState: () => ({ data: sim, error: null, retry: () => {} }),
   useToWindows: (t: string | null) => ({ pooled: { w1: { label: "W1 · Gom sớm trước Mốc 1", n: 682, mean: 0.0147, ci95: [-0.0023, 0.0323], hit: 0.49, knownAtEntry: 0.0015 } }, significant: ["BMP:w1"], tests: 102, ...(t ? { ticker: t, windows: { w1: { n: 10, mean: 0.05, hit: 0.8, p: 0.001, q: 0.08 } } } : {}) }),
 }));
 vi.mock("../../../../hooks/useBoardQuotes", () => ({ useBoardQuotes: () => ({ quotes: { HPA: { price: 30000 } }, flash: {}, now: 0 }) /* SSI: đồng */ }));

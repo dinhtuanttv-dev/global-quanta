@@ -98,7 +98,7 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
             <th className={`${TH} top-[25px] w-7`} aria-label="Ghim" />
             <SortHead field="ticker" label="Mã · Ngành" {...p} />
             {show('price') && <SortHead field="price" label="Giá" right {...p} title="Giá khớp trực tiếp SSI (nghìn đồng)" />}
-            {show('yield') && <SortHead field="dividendYield" label="Yield 12T" right {...p} title="Cổ tức tiền 12 tháng gần nhất / giá hiện tại (VNDirect + SSI)" />}
+            {show('yield') && <SortHead field="dividendYield" label="Yield 12T" right {...p} title="Cổ tức tiền 12 tháng gần nhất (theo GDKHQ) / giá hiện tại, trước thuế. Dòng dưới: tổng tiền 12 tháng đ/cp · NTC = lợi suất theo năm tài chính gần nhất đã trả đủ" />}
             {show('ex') && <th className={`${TH} top-[25px] text-left`}>GDKHQ</th>}
             {show('payAgm') && <th className={`${TH} top-[25px] text-left`} title="Dòng trên: ngày thanh toán cổ tức · dòng dưới: ngày ĐHCĐ">Thanh toán · ĐHCĐ</th>}
             {show('pe') && <SortHead field="pe" label="P/E" right {...p} />}
@@ -112,7 +112,7 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
         </thead>
         <tbody>
           {p.rows.length === 0 && (
-            <tr><td colSpan={nCols} className="py-10 text-center text-[11px] text-slate-500">Không có mã nào phù hợp bộ lọc — nới lỏng ngưỡng hoặc bấm “Xóa lọc”.</td></tr>
+            <tr><td colSpan={nCols} className="py-10 text-center text-[11px] text-slate-500">Không có mã nào phù hợp bộ lọc — nới lỏng ngưỡng hoặc bấm “Xoá lọc”.</td></tr>
           )}
           {p.rows.map((s) => {
             const to = p.toByTicker?.get(s.ticker) ?? null;
@@ -148,7 +148,9 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
                     ? <span className="font-mono tabular-nums text-[11.5px] font-semibold text-emerald-300">{fmtPctValue(s.dividendYield)}{s.yieldAnomaly && <span className="ml-1 cursor-help rounded border border-amber-400/50 bg-amber-400/10 px-1 font-sans text-[11px] font-bold text-amber-300" data-testid={`yield-anomaly-${s.ticker}`} title={`Tỷ suất 12 tháng có thể không đại diện: ${s.yieldAnomaly.reasons.join("; ")}. Số được giữ nguyên, chỉ cảnh báo.`}>⚠</span>}{s.dq?.trap && <span className="ml-1 cursor-help rounded border border-rose-400/50 bg-rose-400/10 px-1 font-sans text-[11px] font-bold text-rose-300" data-testid={`yield-trap-${s.ticker}`} title={`Có dấu hiệu bẫy lợi suất: ${s.dq.trap.join("; ")}`}>bẫy?</span>}</span>
                     : <Badge tone="muted" title="Không có cổ tức tiền mặt trong 12 tháng gần nhất">0%</Badge>}
                   <span className="block font-mono tabular-nums text-[11px] text-slate-500">
-                    {s.dividendAmount > 0 ? `${fmtVnd(s.dividendAmount)} đ/cp` : '—'}
+                    {(s.dividend12m ?? 0) > 0
+                      ? <span data-testid={`cash12-${s.ticker}`} title={`Tổng cổ tức tiền 12 tháng: ${s.payments12m ?? '—'} đợt${s.dividend12mRaw != null && Math.abs(s.dividend12mRaw - s.dividend12m!) >= 1 ? ` · đã trả ${fmtVnd(s.dividend12mRaw)} đ trên mỗi CP cũ, quy về số CP hiện tại sau cổ tức cổ phiếu / thưởng` : ''}${s.dividendAmount > 0 ? ` · đợt ${getDaysUntil(s.exDividendDate) != null && getDaysUntil(s.exDividendDate)! > 0 ? 'sắp tới' : 'gần nhất'} ${fmtVnd(s.dividendAmount)} đ` : ''}`}>{fmtVnd(Math.round(s.dividend12m!))} đ/cp</span>
+                      : '—'}
                     {s.dq?.yield.fy != null && <span className="ml-1 text-slate-400" title={`Lợi suất theo cổ tức năm tài chính ${s.dq.yield.fyYear} (không gồm khoản trả dồn)${s.dq.yield.catchUp ? " — 12 tháng gần nhất có trả dồn nhiều năm" : ""}`}>· NTC {fmtPctValue(Math.round(s.dq.yield.fy * 1000) / 10)}{s.dq.yield.catchUp ? "*" : ""}</span>}
                     {s.specialDividend && <span className="ml-1 text-amber-300" title="Có đợt chi lớn bất thường trong 12 tháng (≥ 2× mức thường lệ) — tỷ suất có thể không lặp lại">ĐB</span>}
                   </span>
@@ -187,7 +189,7 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
                 </td>)}
                 {show("growth") && (<td className={`${TD} text-right border-l border-white/[0.04]`}>
                   {growth != null
-                    ? <span className={`font-mono tabular-nums font-semibold ${growth >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{fmtRatioPct(growth, { digits: 0, signed: true })}</span>
+                    ? <span className={`font-mono tabular-nums font-semibold ${growth >= 0 ? 'text-emerald-300' : 'text-rose-300'}`} title={Math.abs(growth) >= 3 ? 'Kho KQKD chặn ở ±300% (so với quý nền rất nhỏ)' : undefined}>{growth >= 3 ? '≥ ' : growth <= -3 ? '≤ ' : ''}{fmtRatioPct(growth, { digits: 0, signed: true })}</span>
                     : <Badge tone="muted" title="Chưa có BCTC quý so sánh cùng kỳ">—</Badge>}
                 </td>)}
                 {show("decision") && (<td className={`${TD} border-l border-white/[0.04]`}>

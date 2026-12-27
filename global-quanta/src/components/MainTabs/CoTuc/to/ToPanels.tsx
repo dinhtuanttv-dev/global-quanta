@@ -1,7 +1,7 @@
 // TO-v1 (07/11/2026) — các khối của tab Thời điểm tối ưu: tham chiếu theo nhóm lợi suất, sổ TO-L1 (2 lần xem + CUSUM),
 // mô phỏng danh mục (đường vốn, sụt giảm, VN-Index), W1–W5 viết lại trên Gateway (MÔ TẢ).
 import { useMemo, useState } from "react";
-import { useToSim, useToWindows } from "../../../../hooks/useCorpEvents";
+import { useToSimState, useToWindows } from "../../../../hooks/useCorpEvents";
 import { ciText, dm, pct, pctS, type ToOverview, type ToSimResult } from "../../../../lib/cotuc/to";
 
 const box = "tw-scope rounded-xl border border-white/[0.06] bg-[#0b0f17] p-3";
@@ -87,7 +87,7 @@ export function EquityChart({ sim, height = 180, labels = ["Săn cổ tức (TO-
 }
 
 export function ToSimPanel() {
-  const sim = useToSim(true); const [mode, setMode] = useState<"history" | "forward">("history");
+  const { data: sim, error, retry } = useToSimState(true); const [mode, setMode] = useState<"history" | "forward">("history");
   const s = mode === "history" ? sim?.history : sim?.forward;
   return (
     <div className={box} data-testid="to-sim">
@@ -96,7 +96,7 @@ export function ToSimPanel() {
         <div className="ml-auto flex gap-1">{(["history", "forward"] as const).map((m) => <button key={m} type="button" onClick={() => setMode(m)} data-testid={`to-sim-${m}`}
           className={`rounded-md border px-2 py-0.5 text-[11px] ${mode === m ? "border-q-accent/60 bg-q-accent/15 text-q-accent-strong" : "border-white/10 text-slate-400"}`}>{m === "history" ? "Lịch sử (mô phỏng)" : "Sổ tiến TO-L1"}</button>)}</div>
       </div>
-      {!sim ? <p className="text-[11px] text-slate-500">Đang tải…</p> : !s || !s.curve.length ? <p className="text-[11px] text-slate-500">{mode === "forward" ? "Sổ tiến chưa có lệnh nào (ghi từ 09/11/2026)." : "Chưa có dữ liệu."}</p> : <>
+      {!sim && error ? <p role="alert" className="text-[11px] text-amber-300" data-testid="to-sim-error">Không tải được mô phỏng ({error.slice(0, 80)}). <button type="button" onClick={retry} className="rounded-md border border-white/20 px-2 py-0.5 text-slate-200 hover:border-q-accent/60">Thử lại</button></p> : !sim ? <p role="status" className="text-[11px] text-slate-500">Đang tải…</p> : !s || !s.curve.length ? <p className="text-[11px] text-slate-500">{mode === "forward" ? "Sổ tiến chưa có lệnh nào (ghi từ 09/11/2026)." : "Chưa có dữ liệu."}</p> : <>
         <div className="mb-2 grid grid-cols-2 gap-2 text-[11px] md:grid-cols-6" data-testid="to-sim-stats">
           {([["Tổng lợi nhuận", pctS(s.total)], ["VN-Index", pctS(s.vnTotal)], ["Sụt giảm lớn nhất", `${pctS(s.maxDD)} (VN-Index ${pctS(s.vnMaxDD)})`], ["Sharpe", s.sharpe?.toLocaleString("vi-VN") ?? "—"], ["Lệnh · thắng", `${s.trades} · ${pct(s.hit, 0)}`], ["Thời gian có vốn", pct(s.exposure, 0)]] as [string, string][]).map(([k, v]) => (
             <div key={k} className="rounded-md border border-white/[0.06] px-2 py-1"><p className="text-[11px] uppercase text-slate-500">{k}</p><p className="font-mono text-slate-200">{v}</p></div>))}

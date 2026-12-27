@@ -77,7 +77,7 @@ export function dividendBlock(row) {
   const d = row.div ?? {}, f = row.fund ?? {}, dq = row.dq ?? null;
   return {
     available: true, price: row.price ?? null, yieldGross: row.yieldGross ?? null, yieldNet: row.yieldNet ?? null,
-    ttmCash: d.ttmCash ?? null, payments12m: d.payments12m ?? null, stockPct12m: d.stockPct12m ?? null, lastEx: d.lastEx ?? null, lastCash: d.lastCash ?? null,
+    ttmCash: d.ttmCash ?? null, ...(d.ttmCashRaw != null ? { ttmCashRaw: d.ttmCashRaw } : {}), payments12m: d.payments12m ?? null, stockPct12m: d.stockPct12m ?? null, lastEx: d.lastEx ?? null, lastCash: d.lastCash ?? null,
     lastFy: d.lastFy ?? null, lastFyCash: d.lastFyCash ?? null, streak: d.streak ?? null, cagr3: d.cagr3 ?? null, cuts5: d.cuts5 ?? null, years5: d.years5 ?? null, history: d.history ?? [],
     payout: f.payout ?? null, fcfCover: f.fcfCover ?? null, pe: f.pe ?? null, pb: f.pb ?? null,
     exStudy: row.ex ?? null,

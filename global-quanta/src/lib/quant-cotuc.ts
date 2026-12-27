@@ -19,6 +19,10 @@ export interface DividendStock {
   fscoreOf?: number | null;
   rsi: number; exDividendDate: string; paymentDate: string;
   dividendAmount: number; agmDate: string;
+  /** T-277: số đợt tiền 12 tháng, tổng tiền 12 tháng đ/cp (cơ sở của lợi suất đang hiện) và tổng thực nhận trước quy đổi (chỉ có khi Gateway bật DS-v3). */
+  payments12m?: number | null; dividend12m?: number | null; dividend12mRaw?: number | null;
+  /** T-277: cờ chất lượng BCTC của KQKD (M_FLAG, Z_DISTRESS…) — chỉ để không ghi nhầm "không có rủi ro". */
+  kqFlags?: string[];
   /** Điểm xúc tác do AI phân tích tin (useAiAnalysis); null = chưa có — KHÔNG còn giá trị mặc định. */
   catalystScore: number | null;
   /** Xu hướng giá thật (MA50 / MA200); null = chưa đủ 200 phiên / chưa có dữ liệu. */
@@ -160,23 +164,46 @@ export function calcCatalystScore(s: DividendStock): number | null {
 export function riskDataReady(s: DividendStock): boolean { return s.fundamentalsReal === true || s.payoutReal === true || s.growthReal === true; }
 export function detectRiskFlags(s: DividendStock): string[] {
   const flags: string[] = [];
+  // T-277: EPS 12 tháng ≤ 0 là số thật — trước đây mã lỗ không có cờ nào nên hiện "Sạch rủi ro".
+  const losing = fieldStatus(s, "pe") === "LOSS";
+  if (losing) flags.push("Đang lỗ (EPS 12 tháng ≤ 0)");
   const fund = s.fundamentalsReal === true, qs = s.payoutReal === true || s.growthReal === true;
   if (fund && fieldStatus(s, "de") === "OK" && s.debtEquity > 0.8 && !isFinancialSector(s.sector)) flags.push("Đòn bẩy nợ cao (>0.8x)");
   const pay = fieldValue(s, "payout"), gr = fieldValue(s, "growth");
   if (qs && pay !== null && gr !== null && pay > 85 && gr < 5) flags.push("Cổ tức quá cao so tăng trưởng");
   if (qs && gr !== null && gr < 0) flags.push("Tăng trưởng lợi nhuận âm");
   // T-085: lãi -> lỗ (hoặc lỗ hai kỳ) không có % tăng trưởng nhưng là tăng trưởng âm — Gateway gửi growthStatus khi bật FEATURE_FUND_FIX.
-  else if (qs && fieldStatus(s, "growth") === "LOSS") flags.push("Tăng trưởng lợi nhuận âm");
+  else if (qs && !losing && fieldStatus(s, "growth") === "LOSS") flags.push("Tăng trưởng lợi nhuận âm");
   if (fund && fieldStatus(s, "pe") === "OK" && s.pe > 18) flags.push("P/E cao hơn trung bình (>18x)");
   if (s.rsi > 70) flags.push("RSI quá mua (>70)");
   return flags;
+}
+
+const KQ_RISK: Record<string, string> = {
+  Z_DISTRESS: "Altman Z trong vùng nguy hiểm", M_FLAG: "Beneish M: dấu hiệu lợi nhuận bị làm đẹp", NEG_CFO: "Dòng tiền kinh doanh 4 quý âm",
+  HIGH_ACCRUAL: "Lợi nhuận dồn tích cao", AUDIT_DIFF: "Số kiểm toán lệch số tự lập",
+};
+/**
+ * T-277 — tổng hợp phần "Rủi ro" của hồ sơ mã: cờ, dấu hiệu khác (bẫy lợi suất, cờ BCTC) và mục CHƯA đủ dữ liệu.
+ * Chỉ được ghi "chưa thấy cờ rủi ro" khi cả ba danh sách đều rỗng (trước: chỉ cần MỘT nhóm có số là ghi "Sạch rủi ro tài chính!").
+ */
+export function riskReview(s: DividendStock): { flags: string[]; notes: string[]; missing: string[] } {
+  const losing = fieldStatus(s, "pe") === "LOSS";
+  const keys: FieldKey[] = losing ? ["de"] : ["pe", "de", "payout", "growth"];
+  const missing = keys.filter((k) => fieldStatus(s, k) === "MISSING").map((k) => FIELD_LABEL[k]);
+  if (!s.dq) missing.push("Độ bền cổ tức");
+  const notes = (s.kqFlags ?? []).map((k) => KQ_RISK[k]).filter(Boolean);
+  if (s.dq?.trap?.length) notes.push(`Dấu hiệu bẫy lợi suất: ${s.dq.trap.join("; ")}`);
+  return { flags: detectRiskFlags(s), notes, missing };
 }
 
 export interface DividendFilter {
   minYield: number; minRoe: number; maxPe: number; maxDebt: number; minFscore: number;
   trend: "All" | PriceTrend; phase: "All" | TradePhase;
   upcomingGDKHQ: boolean; upcomingAGM: boolean; hideRiskFlags: boolean; searchQ: string;
-  // Theo yeu cau: mac dinh AN ma chi co dot GDKHQ CU (>60 ngay, chua co
+  /** T-277 (duyệt 27/12): chỉ mã có trả cổ tức tiền trong 12 tháng HOẶC đã có đợt tiền sắp tới. Mặc định bật; có nút hiện tất cả. */
+  onlyDividend12m?: boolean;
+  // T-277: từ 27/12 mặc định TẮT (trước mặc định bật làm ẩn nhầm mã trả đều mỗi năm một lần). Mô tả gốc: mac dinh AN ma chi co dot GDKHQ CU (>60 ngay, chua co
   // lich moi duoc VCI cong bo) - tranh bang chinh bi "chiem cho" boi cac
   // ma khong con thoi su. Van co the TAT filter nay de xem lai TOAN BO
   // watchlist khi can (khong mat thong tin, chi an mac dinh).
@@ -201,7 +228,7 @@ export const isFinancialSector = (sector: string) => /ng[âa]n h[àa]ng|ch[ứu]
 export const DEFAULT_FILTER: DividendFilter = {
   minYield:0, minRoe:0, maxPe:PE_NO_LIMIT, maxDebt:DEBT_NO_LIMIT, minFscore:0,
   trend:"All", phase:"All", upcomingGDKHQ:false, upcomingAGM:false,
-  hideRiskFlags:false, searchQ:"", hideStaleEvents:true, hideTraps:false, minQuintile:0, showUnknown:false,
+  hideRiskFlags:false, searchQ:"", hideStaleEvents:false, onlyDividend12m:true, hideTraps:false, minQuintile:0, showUnknown:false,
 };
 
 /**
@@ -245,14 +272,15 @@ export function triCheck(s: DividendStock, k: FieldKey, ok: (v: number) => boole
   return ok(fieldValue(s, k) as number) ? TRI_T : TRI_F;
 }
 
-export type FilterVerdict = "PASS" | "FAIL" | "MISSING_DATA" | "STALE";
+export type FilterVerdict = "PASS" | "FAIL" | "MISSING_DATA" | "STALE" | "NO_DIVIDEND";
 export type UnknownField = { field: FieldKey; why: "MISSING" | "NA" };
 
 /**
  * Kết quả lọc MỘT mã — P2: hợp các tiêu chí theo logic ba giá trị: có tiêu chí KHÔNG ĐẠT -> FAIL; còn lại có tiêu chí CHƯA BIẾT
  * (thiếu số / không áp dụng) -> MISSING_DATA (không bao giờ coi là đạt, đếm riêng theo trường); tất cả đạt -> PASS.
  *  - Nợ/VCSH với ngành tài chính: KHÔNG ÁP DỤNG -> bỏ qua tiêu chí (như trước; đòn bẩy cao là bản chất ngành).
- *  - STALE: đợt GDKHQ gần nhất đã qua > 60 ngày, chưa có lịch mới (ẩn mặc định, bật lại được).
+ *  - STALE: đợt GDKHQ gần nhất đã qua > 60 ngày, chưa có lịch mới (chỉ khi bật hideStaleEvents).
+ *  - NO_DIVIDEND: không trả cổ tức tiền 12 tháng và chưa có đợt tới (ẩn mặc định, có nút hiện).
  */
 export function filterDetail(s: DividendStock, filter: DividendFilter): { verdict: FilterVerdict; unknown: UnknownField[] } {
   const q = filter.searchQ.toLowerCase();
@@ -276,23 +304,25 @@ export function filterDetail(s: DividendStock, filter: DividendFilter): { verdic
   if (filter.hideRiskFlags) other.push(detectRiskFlags(s).length <= 2);
   if (filter.hideTraps) other.push(!s.dq?.trap?.length);
   if (other.includes(false)) return fail;
+  // Không trả tiền 12 tháng và chưa có đợt tới: đếm riêng để nút "hiện tất cả" ghi đúng số mã. Nguồn không gửi payments12m -> không ẩn.
+  if (filter.onlyDividend12m && s.payments12m === 0 && !(gdkhqDays !== null && gdkhqDays >= 0)) return { verdict: "NO_DIVIDEND", unknown: [] };
   const unknown: UnknownField[] = [];
   for (const x of tris) if (x.v === "U") unknown.push({ field: x.field, why: x.why });
   const extraMissing = ((filter.minQuintile ?? 0) > 0 && !s.fm) || (filter.trend !== "All" && !s.priceTrend); // chưa đủ 4/6 nhóm FM / chưa đủ 200 phiên
   if (unknown.length || extraMissing) return { verdict: "MISSING_DATA", unknown };
-  // Mặc định ẩn mã chỉ có đợt GDKHQ đã qua > 60 ngày (chưa có lịch mới) — xét SAU cùng để đếm đúng số mã bị ẩn vì lý do này.
+  // Tuỳ chọn: ẩn mã chỉ có đợt GDKHQ đã qua > 60 ngày (chưa có lịch mới) — xét SAU cùng để đếm đúng số mã bị ẩn vì lý do này.
   if (filter.hideStaleEvents && gdkhqDays !== null && gdkhqDays < -60) return { verdict: "STALE", unknown: [] };
   return { verdict: "PASS", unknown: [] };
 }
 export const filterVerdict = (s: DividendStock, filter: DividendFilter): FilterVerdict => filterDetail(s, filter).verdict;
 
-export interface FilterStats { pass: number; fail: number; missingData: number; stale: number; missingBy: Partial<Record<FieldKey, number>>; naBy: Partial<Record<FieldKey, number>>; otherMissing: number }
+export interface FilterStats { pass: number; fail: number; missingData: number; stale: number; noDividend: number; missingBy: Partial<Record<FieldKey, number>>; naBy: Partial<Record<FieldKey, number>>; otherMissing: number }
 /** Đếm số mã bị ẩn theo từng lý do (để giao diện ghi rõ thay vì ẩn lặng lẽ); P2: thiếu số liệu tách theo trường + "không áp dụng". */
 export function explainFilter(stocks: DividendStock[], filter: DividendFilter): FilterStats {
-  const out: FilterStats = { pass: 0, fail: 0, missingData: 0, stale: 0, missingBy: {}, naBy: {}, otherMissing: 0 };
+  const out: FilterStats = { pass: 0, fail: 0, missingData: 0, stale: 0, noDividend: 0, missingBy: {}, naBy: {}, otherMissing: 0 };
   for (const s of stocks) {
     const d = filterDetail(s, filter), v = d.verdict;
-    if (v === "PASS") out.pass++; else if (v === "FAIL") out.fail++; else if (v === "STALE") out.stale++;
+    if (v === "PASS") out.pass++; else if (v === "FAIL") out.fail++; else if (v === "STALE") out.stale++; else if (v === "NO_DIVIDEND") out.noDividend++;
     else {
       out.missingData++;
       if (!d.unknown.length) out.otherMissing++;
@@ -342,15 +372,15 @@ export function filterAndSortStocks(
         if (xa === null || xb === null) return xa === null && xb === null ? 0 : xa === null ? 1 : -1;
         return sortAsc ? xa - xb : xb - xa;
       }
-      let va: number, vb: number;
-      if (sortField === "score") { va = a.fm?.pct ?? -1; vb = b.fm?.pct ?? -1; } // BL3: thứ hạng FM-v1
-      else if (sortField === "catalyst") { va = calcCatalystScore(a) ?? -1; vb = calcCatalystScore(b) ?? -1; }
-      else {
-        const rawA = a[sortField as keyof DividendStock];
-        const rawB = b[sortField as keyof DividendStock];
-        va = typeof rawA === "number" ? rawA : 0;
-        vb = typeof rawB === "number" ? rawB : 0;
-      }
+      if (sortField === "ticker") return sortAsc ? a.ticker.localeCompare(b.ticker) : b.ticker.localeCompare(a.ticker);
+      const val = (s: DividendStock): number | null => {
+        if (sortField === "score") return s.fm?.pct ?? null; // BL3: thứ hạng FM-v1
+        if (sortField === "catalyst") return calcCatalystScore(s);
+        const raw = s[sortField as keyof DividendStock];
+        return typeof raw === "number" && Number.isFinite(raw) && !(sortField === "price" && raw <= 0) ? raw : null;
+      };
+      const va = val(a), vb = val(b);
+      if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
       return sortAsc ? va - vb : vb - va;
     });
 }

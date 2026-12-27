@@ -1,14 +1,14 @@
 // LSK6 (07/11/2026) — Lịch sự kiện: lịch tháng (đậm nhạt theo lợi suất), Gantt mốc cổ tức / đại hội, ngăn chi tiết mã (lịch sử cổ tức 10 năm).
 import { useMemo, useState } from "react";
 import { GlassLayer } from "../../../shared/glass";
-import { useCorpEventsTicker } from "../../../../hooks/useCorpEvents";
+import { useCorpEventsTickerState } from "../../../../hooks/useCorpEvents";
 import { addDays, type CorpEvent, dividendHabits, dividendHistory, ganttRows, GROUP_UI, keyDate, monthCells, netYield, shiftMonth, TRUST } from "../../../../lib/events/calendar";
 import { dmy, pctPlain } from "../../../../lib/kqkd/format";
 import { ExStudyTicker } from "./ExDatePanels";
 
 const WD = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-/** Lịch tháng: mỗi ô liệt kê tối đa 3 mã; nền vàng đậm dần theo lợi suất cổ tức tiền (sau thuế) cao nhất trong ngày. */
+/** Lịch tháng: mỗi ô liệt kê tối đa 3 mã; nền xanh đậm dần theo lợi suất cổ tức tiền (sau thuế) cao nhất trong ngày. */
 export function MonthGrid({ events, prices, today, onPickDay, onTicker }: { events: CorpEvent[]; prices: Record<string, number>; today: string; onPickDay: (d: string) => void; onTicker: (t: string) => void }) {
   const [ym, setYm] = useState(today.slice(0, 7));
   const byDay = useMemo(() => { const m = new Map<string, CorpEvent[]>(); for (const e of events) { const k = keyDate(e); (m.get(k) ?? m.set(k, []).get(k)!).push(e); } return m; }, [events]);
@@ -20,7 +20,7 @@ export function MonthGrid({ events, prices, today, onPickDay, onTicker }: { even
         <b className="w-28 text-center text-[12px] text-slate-100" data-testid="ce-month-label">Tháng {Number(ym.slice(5))}/{ym.slice(0, 4)}</b>
         <button type="button" onClick={() => setYm(shiftMonth(ym, 1))} aria-label="Tháng sau" className="rounded-md border border-white/10 px-2 py-0.5 text-[12px] text-slate-300">›</button>
         <button type="button" onClick={() => setYm(today.slice(0, 7))} className="rounded-md border border-white/10 px-2 py-0.5 text-[11px] text-slate-400">Hôm nay</button>
-        <span className="ml-auto text-[11px] text-slate-500">nền vàng đậm = lợi suất cổ tức tiền cao nhất trong ngày (sau thuế)</span>
+        <span className="ml-auto text-[11px] text-slate-500">nền xanh càng đậm = lợi suất cổ tức tiền cao nhất trong ngày (sau thuế)</span>
       </div>
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10">
         {WD.map((w) => <div key={w} className="bg-[var(--q-surface-solid)] px-1.5 py-1 text-center text-[11px] font-bold uppercase text-slate-500">{w}</div>)}
@@ -46,7 +46,7 @@ export function MonthGrid({ events, prices, today, onPickDay, onTicker }: { even
   );
 }
 
-/** Gantt: mỗi mã một dòng — đoạn công bố → GDKHQ (mờ), GDKHQ → thanh toán (vàng), chốt quyền → họp (tím). */
+/** Gantt: mỗi mã một dòng — đoạn công bố → GDKHQ (mờ), GDKHQ → thanh toán (xanh), chốt quyền → họp (tím). */
 export function GanttView({ events, from, to, today, onTicker }: { events: CorpEvent[]; from: string; to: string; today: string; onTicker: (t: string) => void }) {
   const rows = useMemo(() => ganttRows(events).slice(0, 80), [events]);
   const span = Math.max(1, (Date.parse(to) - Date.parse(from)) / 864e5);
@@ -78,7 +78,7 @@ export function GanttView({ events, from, to, today, onTicker }: { events: CorpE
             </div>
           </div>
         ))}
-        <p className="mt-1 text-[11px] text-slate-500"><span className="mr-1 inline-block h-2 w-4 rounded-sm bg-white/15 align-middle" />công bố → GDKHQ <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-q-accent/70 align-middle" />GDKHQ → thanh toán / ĐKCC <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-violet-400/50 align-middle" />chốt quyền → họp ĐHCĐ · vạch vàng = hôm nay · tối đa 80 mã</p>
+        <p className="mt-1 text-[11px] text-slate-500"><span className="mr-1 inline-block h-2 w-4 rounded-sm bg-white/15 align-middle" />công bố → GDKHQ <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-q-accent/70 align-middle" />GDKHQ → thanh toán / ĐKCC <span className="mx-1 inline-block h-2 w-4 rounded-sm bg-violet-400/50 align-middle" />chốt quyền → họp ĐHCĐ · vạch xanh = hôm nay · tối đa 80 mã</p>
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ export function TickerEventsDrawer({ ticker, price, onClose, onOpenProfile }: { 
 
 /** BL5: thân ngăn sự kiện một mã (Gateway VNDirect) — dùng cả ở ngăn Lịch sự kiện và tab "Sự kiện & cổ tức" của hồ sơ mã. */
 export function TickerEventsBody({ ticker, price }: { ticker: string; price?: number }) {
-  const d = useCorpEventsTicker(ticker);
+  const { data: d, error, retry } = useCorpEventsTickerState(ticker.toUpperCase());
   const events = d?.events ?? [];
   const hist = useMemo(() => dividendHistory(events).slice(-11), [events]);
   const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -114,7 +114,7 @@ export function TickerEventsBody({ ticker, price }: { ticker: string; price?: nu
   const list = [...events].sort((a, b) => keyDate(b).localeCompare(keyDate(a)));
   return (
     <div className="tw-scope" data-testid="ce-body">
-        {!d ? <p className="text-[11px] text-slate-500">Đang tải…</p> : (
+        {!d && error ? <p role="alert" className="text-[11px] text-amber-300" data-testid="ce-body-error">Không tải được sự kiện của {ticker} ({error.slice(0, 80)}). <button type="button" onClick={retry} className="rounded-md border border-white/20 px-2 py-0.5 text-slate-200 hover:border-q-accent/60">Thử lại</button></p> : !d ? <p role="status" className="text-[11px] text-slate-500">Đang tải…</p> : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Năm liên tiếp trả tiền</p><p className="font-mono text-[15px] font-bold text-slate-100" data-testid="ce-streak">{habits.streak}</p></div>

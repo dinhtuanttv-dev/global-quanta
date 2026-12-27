@@ -22,7 +22,7 @@ export default function HabitsPanel({ days, onTicker }: { days: number; onTicker
             <tr key={`${r.t}${r.usual}`} className="border-t border-white/[0.04]" data-testid="ce-habit-row">
               <td className="px-1 py-0.5"><button type="button" onClick={() => onTicker(r.t)} className="font-mono font-bold text-cf-primary">{r.t}</button></td>
               <td className="px-1 py-0.5 font-mono text-slate-200">{dmy(r.usual).slice(0, 5)}</td>
-              <td className="px-1 py-0.5 font-mono text-slate-300">{r.paidYears}/{r.years} năm</td>
+              <td className="px-1 py-0.5 font-mono text-slate-300">{r.paidYears}/{Math.max(r.paidYears, r.years)} năm</td>
               <td className="px-1 py-0.5 text-slate-400">{dmy(r.lastEx)}{r.lastCash ? ` · ${r.lastCash.toLocaleString("vi-VN")} đ` : ""}</td>
             </tr>
           ))}</tbody>

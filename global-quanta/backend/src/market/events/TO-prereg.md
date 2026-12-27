@@ -69,3 +69,13 @@
 - **Giá đóng cửa không đảm bảo khớp được toàn bộ khối lượng;** chưa tính trượt giá ngoài phí.
 - **Ngày công bố theo VNDirect:** tin ra sau giờ giao dịch thì vẫn vào ở phiên kế tiếp, nên có lợi cho tính thận trọng.
 - **Nhịp khoảng 25–35 lệnh/năm:** lần xem thứ nhất dự kiến cuối 2027.
+
+## Ghi chú trước khi chấm: lệnh IDC (ghi 27/12/2026)
+
+Viết trước khi có kết quả của lệnh (GDKHQ 05/01/2027). Ghi chú này **không đổi** quy tắc TO-r1, không sửa hay huỷ bản ghi nào của sổ TO-L1.
+
+- Lệnh `IDC|2026-12-23|2000`, phiên vào 24/12/2026.
+- Dữ liệu ngày 24 và 25/12/2026 của IDC có giá trị giao dịch bằng 0 (thời gian chuyển sàn). Nhiều khả năng ngoài đời không mua được ở giá đóng cửa phiên vào.
+- Điều kiện thanh khoản của TO-r1 xét trung bình 20 phiên nên vẫn đạt; quy tắc không có điều kiện "phiên vào có giao dịch".
+- Cách xử lý: giữ nguyên lệnh và chấm bình thường. Ở mỗi lần xem (30 và 60 lệnh), kết quả chính vẫn gồm IDC; báo thêm một dòng kết quả khi loại IDC, chỉ để tham khảo.
+- Muốn thêm điều kiện "phiên vào phải có giao dịch" thì lập TO-r2, không áp ngược vào TO-L1.
