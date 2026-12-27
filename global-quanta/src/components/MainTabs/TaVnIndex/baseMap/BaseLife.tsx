@@ -50,7 +50,7 @@ function LifeMap({ doc, i, base, b, from, price, life, stops, digits, say }: Omi
     <div className="bm-map" ref={ref} data-testid="bm-life-map">
       <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label={say}>
         {ahead ? <rect x={x0} y={T - 8} width={X(total) - x0} height={bottom - T + 8} className="bm-ahead" /> : null}
-        <rect x={X(b.from)} y={Y(b.pivot)} width={Math.max(6, xe - X(b.from))} height={Y(b.low) - Y(b.pivot)} rx="5" className="bm-boxed" /><text x={Math.min(X(b.from) + 9, Math.max(6, xe - 134))} y={Y(b.pivot) + 18} className="bm-t bm-halo">{b.label}</text>
+        <rect x={X(b.from)} y={Y(b.pivot)} width={Math.max(6, xe - X(b.from))} height={Y(b.low) - Y(b.pivot)} rx="5" className="bm-boxed" /><text x={X(b.from) + 9} y={Y(b.pivot) + 18} className="bm-t bm-halo">{xe - X(b.from) < 150 ? b.label.split(" · ")[0] : b.label}</text>
         <path d={path(ma)} className="bm-ma" />{mk >= 0 ? <text x={X(mk)} y={Y(ma[mk]!) + 17} className="bm-halo bm-ma-t">MA{m}</text> : null}
         {stops ? <path d={path(stop)} className="bm-stop bm-thin" data-testid="bm-stop-line" /> : null}
         <path d={path(shown)} className="bm-price" />
