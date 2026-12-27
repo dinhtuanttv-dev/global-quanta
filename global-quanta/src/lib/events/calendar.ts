@@ -7,7 +7,9 @@ export interface CorpEvent {
   cash: number | null; ratio: number | null; period: number | null; year: number | null; changed: string | null; check?: CeCheck;
 }
 export interface CeChange { at: string; kind: "NEW" | "CHANGED" | "REMOVED"; id: string; t: string; cat: string; label: string; field?: string; from?: string | number | null; to?: string | number | null; date: string; title: string }
-export interface CorpEventsDoc { version: string; fetchedAt: string; asOf: string; from: string; to: string; events: CorpEvent[]; changes: CeChange[] }
+export interface CorpEventsDoc { version: string; fetchedAt: string; asOf: string; from: string; to: string; events: CorpEvent[]; changes: CeChange[]; cafefOnly?: CafefOnly[] }
+/** T-278: đợt cổ tức sắp tới CafeF đã đưa tin mà VNDirect chưa có — chỉ để báo, không tính vào lợi suất. */
+export interface CafefOnly { t: string; ex: string; cash: number | null; reported: string; title: string }
 
 export const TAX_CASH_DIVIDEND = 0.05; // thuế TNCN cổ tức tiền mặt 5%
 export const keyDate = (e: CorpEvent) => e.ex ?? e.meeting ?? e.date;
@@ -105,13 +107,15 @@ export function dividendHistory(events: CorpEvent[]): DivYear[] {
   return [...m.values()].sort((a, b) => a.year - b.year);
 }
 
+/** Nguồn VNDirect chỉ có đợt GDKHQ từ 01/2022: chuỗi năm chạm niên độ này là "ít nhất". */
+export const DIV_DATA_FROM = 2022;
 /** Độ đều đặn: số năm liên tiếp gần nhất có cổ tức tiền; trung vị số ngày từ công bố tới GDKHQ của mã. */
-export function dividendHabits(events: CorpEvent[], thisYear: number): { streak: number; leadDays: number | null; usualMonths: number[] } {
+export function dividendHabits(events: CorpEvent[], thisYear: number): { streak: number; atLeast: boolean; leadDays: number | null; usualMonths: number[] } {
   const years = new Set(events.filter((e) => e.cat === "CASH" && e.cash).map((e) => e.year ?? Number((e.ex ?? e.date).slice(0, 4))));
   // Cổ tức năm tài chính N thường trả trong năm N+1: bắt đầu đếm từ năm gần nhất đã trả nếu đó là năm N−1 hoặc N−2.
   const start = years.has(thisYear - 1) ? thisYear - 1 : years.has(thisYear - 2) ? thisYear - 2 : null;
   let streak = 0; if (start != null) for (let y = start; years.has(y); y--) streak += 1;
   const leads = events.filter((e) => e.cat === "CASH" && e.disclosed && e.ex).map((e) => (Date.parse(e.ex!) - Date.parse(e.disclosed!)) / 864e5).sort((a, b) => a - b);
   const months = new Map<number, number>(); for (const e of events) if (e.cat === "CASH" && e.ex) { const mo = Number(e.ex.slice(5, 7)); months.set(mo, (months.get(mo) ?? 0) + 1); }
-  return { streak, leadDays: leads.length ? leads[leads.length >> 1] : null, usualMonths: [...months.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([mo]) => mo) };
+  return { streak, atLeast: start != null && start - streak < DIV_DATA_FROM, leadDays: leads.length ? leads[leads.length >> 1] : null, usualMonths: [...months.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([mo]) => mo) };
 }

@@ -98,7 +98,7 @@ function Dividend({ v }: { v: PfaDividend }) {
       <div className="grid grid-cols-2 gap-1.5 md:grid-cols-4">
         <Stat label="Lợi suất tiền mặt 12 tháng" testId="pfa-yield" sub={`Sau thuế 5%: ${pct(v.yieldNet)} · ${vnd(v.ttmCash)}/cp${v.ttmCashRaw != null && v.ttmCashRaw !== v.ttmCash ? ` quy đổi theo số CP hiện tại (đã trả ${vnd(v.ttmCashRaw)})` : ""}`}>{pct(v.yieldGross)}</Stat>
         <Stat label="Tỷ lệ chi trả · FCF / cổ tức" sub="FCF / cổ tức ≥ 1 = trả bằng tiền tự làm ra">{pct(v.payout, 0)} · {cover(v.fcfCover)}</Stat>
-        <Stat label="Chuỗi năm trả liên tiếp" sub={`Tăng bình quân 3 năm ${spct(v.cagr3)} · ${v.cuts5 ?? "—"}/${v.years5 ?? "—"} lần cắt trong 5 năm`}>{v.streak ?? "—"} năm</Stat>
+        <Stat label="Chuỗi năm trả liên tiếp" sub={`Tăng bình quân 3 năm ${spct(v.cagr3)} · ${v.cuts5 ?? "—"}/${v.years5 ?? "—"} lần cắt trong 5 năm`}>{v.streak != null && v.lastFy != null && v.streak > 0 && v.lastFy - v.streak < 2022 ? "≥ " : ""}{v.streak ?? "—"} năm</Stat>
         <Stat label="Sau GDKHQ (lịch sử của mã)" testId="pfa-exstudy" sub={v.exStudy ? `${v.exStudy.n} lần · lấp khoảng trong 20 phiên ${pct(v.exStudy.fillWithin20, 0)}` : "Chưa đủ lịch sử"}>
           {v.exStudy?.fillDaysMedian != null ? `${v.exStudy.fillDaysMedian} phiên để lấp` : "—"}
         </Stat>

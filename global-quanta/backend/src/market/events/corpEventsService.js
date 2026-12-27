@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { CE_VERSION, crossCheck, diffEvents, keyDate, normalize } from "./corpEvents.js";
+import { cafefOnlyDividends, CE_VERSION, crossCheck, crossCheckable, diffEvents, keyDate, migrateDoc, normalize } from "./corpEvents.js";
 import { DF_VERSION, forecastTicker } from "./divForecast.js";
 
 const UA = "Mozilla/5.0 (compatible; GlobalQuanta/1.0)";
@@ -18,7 +18,7 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "corp-events.json.gz");
   let memo = null, running = false, last = null;
-  const load = () => (memo ??= readGz(file));
+  const load = () => (memo ??= migrateDoc(readGz(file), isTradingDay));
 
   async function getPage(codes, page) {
     for (let a = 0; a < 3; a++) {
@@ -46,8 +46,9 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
       for (const r of raw) { const e = normalize(r, isTradingDay); if (e) next.set(e.id, e); }
       const prev = load();
       const at = new Date(now()).toISOString();
-      const changes = diffEvents(prev ? new Map(prev.events.map((e) => [e.id, e])) : null, next, at);
-      const doc = { version: CE_VERSION, fetchedAt: at, since, tickers: tickers.length, events: [...next.values()].sort((a, b) => keyDate(a).localeCompare(keyDate(b)) || a.t.localeCompare(b.t)),
+      const changes = diffEvents(prev ? new Map(prev.events.map((e) => [e.id, e])) : null, next, at,
+        { known: prev ? new Set(prev.tickerList ?? prev.events.map((e) => e.t)) : null, current: new Set(tickers) });
+      const doc = { version: CE_VERSION, fetchedAt: at, since, tickers: tickers.length, tickerList: tickers, events: [...next.values()].sort((a, b) => keyDate(a).localeCompare(keyDate(b)) || a.t.localeCompare(b.t)),
         changes: [...changes, ...(prev?.changes ?? [])].slice(0, 1000), firstLoadAt: prev?.firstLoadAt ?? at, ms: now() - t0 };
       writeGz(file, doc); memo = doc;
       last = { at, reason, events: doc.events.length, changes: changes.length, ms: doc.ms };
@@ -63,9 +64,22 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
     const f = from ?? addDays(today, -7), t = to ?? addDays(today, 400);
     const gs = groups ? new Set(groups) : null, ts = tickers ? new Set(tickers) : null;
     const events = d.events.filter((e) => { const k = keyDate(e); return k >= f && k <= t && (!gs || gs.has(e.group)) && (!ts || ts.has(e.t)); })
-      .map((e) => (keyDate(e) >= today && e.group !== "STATUS" ? { ...e, check: crossCheck(e, cafefNews(e.t)) } : e));
-    return { version: d.version, fetchedAt: d.fetchedAt, asOf: today, from: f, to: t, events, changes: d.changes.filter((c) => c.at >= addDays(today, -30)).slice(0, 200) };
+      .map((e) => (keyDate(e) >= today && crossCheckable(e.cat) ? { ...e, check: crossCheck(e, cafefNews(e.t)) } : e));
+    return { version: d.version, fetchedAt: d.fetchedAt, asOf: today, from: f, to: t, events, changes: d.changes.filter((c) => c.at >= addDays(today, -30)).slice(0, 200), cafefOnly: cafefOnly(d, today, ts) };
   }
+  let coMemo = null;
+  /** T-278: đợt cổ tức sắp tới chỉ CafeF có (báo cho người dùng, không tính vào số nào). Quét tin cả danh mục nên nhớ 30 phút theo lần nạp. */
+  function cafefOnly(d, today, ts) {
+    const key = `${d.fetchedAt}|${today}`;
+    if (coMemo?.key !== key || now() - coMemo.at > 1_800_000) {
+      const by = new Map(); for (const e of d.events) if (e.ex && e.ex >= addDays(today, -5)) (by.get(e.t) ?? by.set(e.t, []).get(e.t)).push(e);
+      const codes = d.tickerList ?? [...new Set(d.events.map((e) => e.t))];
+      coMemo = { key, at: now(), rows: codes.flatMap((t) => cafefOnlyDividends(t, cafefNews(t), by.get(t), today)).sort((a, b) => a.ex.localeCompare(b.ex)) };
+    }
+    return ts ? coMemo.rows.filter((r) => ts.has(r.t)) : coMemo.rows;
+  }
+  /** Mức kiểm chéo của đợt cổ tức tiền (Radar Săn cổ tức). */
+  function checkOf(t, ex) { const e = load()?.events.find((x) => x.t === t && x.cat === "CASH" && x.ex === ex); return e ? crossCheck(e, cafefNews(t)).level : null; }
 
   /**
    * Nếp lịch sử (MÔ TẢ — DF-r1 KHÔNG ĐẠT nên không có xác suất / dải ngày): mã có đợt GDKHQ cổ tức tiền thường rơi vào [hôm nay, +days]
@@ -75,7 +89,7 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
     const d = load(); if (!d) return null;
     const today = vnToday(now()), end = addDays(today, days);
     const by = new Map();
-    for (const e of d.events) if (e.cat === "CASH" && e.ex) (by.get(e.t) ?? by.set(e.t, []).get(e.t)).push({ ex: e.ex, disclosed: e.disclosed ?? e.ex, cash: e.cash });
+    for (const e of d.events) if (e.cat === "CASH" && e.ex && e.cash > 0) (by.get(e.t) ?? by.set(e.t, []).get(e.t)).push({ ex: e.ex, disclosed: e.disclosed ?? e.ex, cash: e.cash });
     const upcoming = new Set(d.events.filter((e) => e.cat === "CASH" && e.ex && e.ex >= today).map((e) => e.t));
     const rows = [];
     for (const [t, ev] of by) {
@@ -83,7 +97,9 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
       for (const f of forecastTicker(ev, today, 0.5)) {
         if (f.date > end) continue;
         const last = ev.filter((x) => x.ex === f.lastEx)[0];
-        rows.push({ t, usual: f.date, paidYears: f.paidYears, years: f.years, lastEx: f.lastEx, lastCash: last?.cash ?? null });
+        // payClusters đếm paidYears gồm cả năm nay nhưng years thì không (DF-v1 đã đăng ký, giữ nguyên) -> hiển thị phải cùng kỳ: "5/5", không phải "5/4".
+        const yNow = Number(today.slice(0, 4)), first = Math.min(...ev.filter((x) => x.ex < today).map((x) => Number(x.ex.slice(0, 4))));
+        rows.push({ t, usual: f.date, paidYears: f.paidYears, years: Math.max(1, yNow - first + (f.lastEx?.startsWith(String(yNow)) ? 1 : 0)), lastEx: f.lastEx, lastCash: last?.cash ?? null });
       }
     }
     rows.sort((a, b) => a.usual.localeCompare(b.usual) || b.paidYears - a.paidYears);
@@ -93,5 +109,5 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
   /** Toàn bộ lịch sử một mã (ngăn chi tiết, dự báo). */
   function ticker(t) { const d = load(); if (!d) return null; return { version: d.version, fetchedAt: d.fetchedAt, ticker: t, events: d.events.filter((e) => e.t === t) }; }
 
-  return { refresh, window, ticker, habits, doc: () => load(), hasData: () => fs.existsSync(file), status: () => ({ version: CE_VERSION, running, last, fetchedAt: load()?.fetchedAt ?? null, events: load()?.events?.length ?? 0 }) };
+  return { refresh, window, checkOf, ticker, habits, doc: () => load(), hasData: () => fs.existsSync(file), status: () => ({ version: CE_VERSION, running, last, fetchedAt: load()?.fetchedAt ?? null, events: load()?.events?.length ?? 0 }) };
 }

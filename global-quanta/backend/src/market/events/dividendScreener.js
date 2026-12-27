@@ -136,8 +136,31 @@ export function dividendProfileV3(events, today) {
   };
 }
 
+/** Nguồn VNDirect chỉ có đợt GDKHQ từ 01/2022: niên độ 2022 trở đi mới chắc là đủ; niên độ 2021 thấy đợt nào biết đợt đó. */
+export const CASH_COVER_FROM = 2022;
+/**
+ * T-280 (FEATURE_DIV_QUALITY_V2): cổ tức tiền trả CỔ ĐÔNG CÔNG TY MẸ theo niên độ, từ sự kiện (đ/cp quy về số CP hiện tại) — thay mã 33600 hợp nhất,
+ * vốn gồm cả cổ tức công ty con trả cổ đông thiểu số (VIC "15 năm liên tục" dù không trả tiền từ 2014).
+ *   streak = số niên độ liên tục có trả, tính lùi từ niên độ trọn mới nhất (chưa trả thì từ niên độ trước). gapKnown = chuỗi dừng ở một niên độ CÓ dữ liệu
+ *   (dừng thật); false = dừng ở mép dữ liệu (chưa biết). cuts / comps = số lần giảm > 10% / số cặp niên độ so được (cả hai trong vùng đủ dữ liệu).
+ */
+export function parentDividendStats(events, today) {
+  const { cash } = dedupeCashV3((events ?? []).filter((e) => e.cat === "CASH" && e.ex && e.ex <= today && e.cash > 0));
+  const adj = shareAdjusterV3(events, today), by = new Map();
+  for (const e of cash) { const y = e.year ?? Number(e.ex.slice(0, 4)); by.set(y, (by.get(y) ?? 0) + e.cash * adj(e.ex)); }
+  // Mã mới lên sàn chưa có sự kiện nào ở các năm trước: không coi là "không trả".
+  const seen = (events ?? []).map((e) => Number(String(e.ex ?? e.date ?? "").slice(0, 4))).concat([...by.keys()]).filter((y) => y > 0);
+  const from = Math.max(CASH_COVER_FROM, seen.length ? Math.min(...seen) : Number(today.slice(0, 4)));
+  const newest = Number(today.slice(0, 4)) - (today.slice(5) >= FY_COMPLETE_FROM ? 1 : 2);
+  const to = by.has(newest) ? newest : newest - 1;
+  let y = to, streak = 0; while (by.has(y)) { streak += 1; y -= 1; }
+  let cuts = 0, comps = 0;
+  for (let k = from + 1; k <= to; k++) { const a = by.get(k) ?? 0, b = by.get(k - 1) ?? 0; if (b > 0) { comps += 1; if (a < 0.9 * b) cuts += 1; } }
+  return { from, to, streak, gapKnown: y >= from, cuts, comps };
+}
+
 /** Một dòng Bộ lọc. scan: mục bản quét; kq: dòng tóm tắt KQKD; div: dividendProfile; ex: tóm tắt XD-v1. */
-export function screenerRow({ t, uni, scan, kq, div, ex, dqBase = null, normalize = false, fundFix = false, yieldV3 = false }) {
+export function screenerRow({ t, uni, scan, kq, div, ex, dqBase = null, normalize = false, fundFix = false, yieldV3 = false, parentDiv = null }) {
   const price = fin(scan?.price) && scan.price > 0 ? scan.price : null;
   const eps = fin(kq?.ttm?.eps) ? kq.ttm.eps : null;
   // T-084 (FEATURE_DIV_NORMALIZE): cơ sở lợi suất / chi trả = cổ tức niên độ gần nhất (annualCash). Tắt: tổng tiền 12 tháng theo GDKHQ như main.
@@ -172,18 +195,18 @@ export function screenerRow({ t, uni, scan, kq, div, ex, dqBase = null, normaliz
     // BL2: lợi suất chuẩn hoá, độ bền, Lintner, rủi ro, cờ bẫy lợi suất (MÔ TẢ).
     dq: dqBase ? dividendQuality({ series: dqBase.series ?? [], price, mcap: fin(kq?.mcap) ? kq.mcap : null, ttmCash: div?.ttmCash ?? 0, fy: div, risk: dqBase.risk ?? null,
       kq: kq ? { cfoToNpat: kq.cfoToNpat ?? null, netDebtEbitda: kq.kpi?.netDebtToEbitda ?? null, growthTtm: kq.ttmGrowth?.value ?? null, nowcastEst: kq.nowcast?.est ?? null } : null,
-      financial: ["bank", "sec", "ins"].includes(kq?.tpl ?? dqBase.tpl), yieldV3 }) : null,
+      financial: ["bank", "sec", "ins"].includes(kq?.tpl ?? dqBase.tpl), yieldV3, parent: parentDiv }) : null,
   };
 }
 
 /** Toàn bộ danh mục. */
-export function buildScreener({ universe, scanItems, kqRows, eventsByTicker, exByTicker, dqByTicker = {}, today, asOf = {}, normalize: normalizeIn = false, fundFix = false, yieldV3 = false }) {
+export function buildScreener({ universe, scanItems, kqRows, eventsByTicker, exByTicker, dqByTicker = {}, today, asOf = {}, normalize: normalizeIn = false, fundFix = false, yieldV3 = false, qualityV2 = false }) {
   const normalize = normalizeIn && !yieldV3; // v3 thay hẳn FEATURE_DIV_NORMALIZE, không chồng hai cách tính
   const scan = new Map((scanItems ?? []).map((x) => [x.ticker, x]));
   const kq = new Map((kqRows ?? []).map((x) => [x.t, x]));
   const rows = (universe ?? []).map((u) => {
     const ev = eventsByTicker.get(u.ticker) ?? [];
-    return screenerRow({ t: u.ticker, uni: u, scan: scan.get(u.ticker), kq: kq.get(u.ticker), div: yieldV3 ? dividendProfileV3(ev, today) : dividendProfile(ev, today, { normalize }), ex: exByTicker?.[u.ticker] ?? null, dqBase: dqByTicker?.[u.ticker] ?? null, normalize, fundFix, yieldV3 });
+    return screenerRow({ t: u.ticker, uni: u, scan: scan.get(u.ticker), kq: kq.get(u.ticker), div: yieldV3 ? dividendProfileV3(ev, today) : dividendProfile(ev, today, { normalize }), ex: exByTicker?.[u.ticker] ?? null, dqBase: dqByTicker?.[u.ticker] ?? null, normalize, fundFix, yieldV3, parentDiv: qualityV2 ? parentDividendStats(ev, today) : null });
   });
   // BL3: điểm FM-v1 toàn mặt cắt (z theo nhóm ngành), xếp hạng + ngũ phân vị.
   const sectorOf = new Map((universe ?? []).map((u) => [u.ticker, u.sectorGroup ?? u.industry ?? "?"]));
@@ -199,7 +222,7 @@ export function buildScreener({ universe, scanItems, kqRows, eventsByTicker, exB
  * Dịch vụ: ghép khi có yêu cầu, đệm theo mốc cập nhật của từng nguồn (bản quét, KQKD, sự kiện, XD-v1) — đổi nguồn nào thì dựng lại.
  * getKv(key) -> value; getKqSummary() -> doc tóm tắt KQKD; getEvents() -> doc corp-events; getEx() -> doc XD-v1.
  */
-export function createDividendScreener({ getKv, getKqSummary, getEvents, getEx, getDq = () => null, now = Date.now, normalize = false, fundFix = false, yieldV3 = false }) {
+export function createDividendScreener({ getKv, getKqSummary, getEvents, getEx, getDq = () => null, now = Date.now, normalize = false, fundFix = false, yieldV3 = false, qualityV2 = false }) {
   let memo = null, memoKey = null;
   async function get() {
     const [uni, scan, kq] = await Promise.all([getKv("scanner:universe"), getKv("scanner:latest"), getKqSummary()]);
@@ -208,7 +231,7 @@ export function createDividendScreener({ getKv, getKqSummary, getEvents, getEx, 
     const key = [today, uni?.builtAt, scan?.generatedAt ?? scan?.computedAt, kq?.builtAt ?? kq?.asOf, ev?.fetchedAt, ex?.builtAt, dq?.builtAt].join("|");
     if (memo && memoKey === key) return memo;
     const byT = new Map(); for (const e of ev?.events ?? []) (byT.get(e.t) ?? byT.set(e.t, []).get(e.t)).push(e);
-    memo = buildScreener({ universe: uni?.tickers ?? [], scanItems: scan?.items ?? [], kqRows: kq?.rows ?? [], eventsByTicker: byT, exByTicker: ex?.byTicker ?? {}, dqByTicker: dq?.byTicker ?? {}, today, normalize, fundFix, yieldV3,
+    memo = buildScreener({ universe: uni?.tickers ?? [], scanItems: scan?.items ?? [], kqRows: kq?.rows ?? [], eventsByTicker: byT, exByTicker: ex?.byTicker ?? {}, dqByTicker: dq?.byTicker ?? {}, today, normalize, fundFix, yieldV3, qualityV2,
       asOf: { scanner: scan?.generatedAt ?? null, scannerData: scan?.dataAsOf ?? null, kqkd: kq?.latestQuarter ?? null, kqkdBuilt: kq?.builtAt ?? null, events: ev?.fetchedAt ?? null, exStudy: ex?.builtAt ?? null, dq: dq?.builtAt ?? null } });
     memoKey = key;
     return memo;

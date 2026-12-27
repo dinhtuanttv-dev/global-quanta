@@ -71,7 +71,7 @@ Máy chủ tính đúng theo công thức đang có: bản viết lại độc l
 
 Không được: sửa TO-r1, FM-v1, BL-r2 đã đăng ký; sửa bản ghi sổ TO-L1; chỉnh tham số bằng dữ liệu từ 2025. Hồ sơ 360 của tab QUYẾT ĐỊNH đọc cùng dữ liệu nên đợt 1 và 5 đổi số ở đó.
 
-## Đợt 1 và đợt 2 đã làm (27/12, PR #863, chưa merge)
+## Đợt 1 và đợt 2 đã làm (27/12, PR #863, đã merge và lên production)
 
 Người dùng duyệt cả hai đợt ngày 27/12, gồm gỡ mục Xếp hạng xác suất.
 
@@ -106,6 +106,48 @@ Người dùng duyệt cả hai đợt ngày 27/12, gồm gỡ mục Xếp hạn
 - Dưới lợi suất là tổng 12 tháng; ngày trả tiền còn hiện sau GDKHQ; sắp xếp theo mã chạy đúng; giá trị thiếu xếp cuối; URL đủ lựa chọn và giữ tham số khác; giờ Việt Nam; ô đếm khớp nút lọc.
 
 Cần Gateway chạy mã mới thì mới có: ngày trả tiền sau GDKHQ, lưu lựa chọn "gồm mã không trả" theo tài khoản, và toàn bộ đợt 1.
+
+## Đợt 3, 4, 5 đã làm (27/12, chưa merge)
+
+Người dùng giao làm trọn ba đợt và kiểm ngược. Kiểm ngược dùng 5.844 sự kiện VNDirect, tin CafeF của 252 mã (khoảng 06/2024–12/2026) và BCTC gốc.
+
+**Đợt 3 (T-278), không có công tắc.**
+
+- Ngày chốt quyền họp: `effectiveDate` là GDKHQ, danh sách chốt là phiên kế. So với GDKHQ trong tin CafeF: 541/545 bản ghi trùng, 4 bản lệch một phiên (VND, CSV, DXP, DLG). 1.358 bản ghi đổi ngày; loại sự kiện khác không đổi. Lịch Elite và Hồ sơ 360 lùi lại một phiên theo.
+- Kho đã lưu được chuyển ngay khi đọc, khớp từng byte với nạp mới. Không chuyển thì lần nạp đầu sinh 2.716 dòng "đổi ngày" giả.
+- "Mới công bố" chỉ tính mã đang theo dõi và tin trong 30 ngày hoặc sự kiện chưa tới. Nhật ký ngày 27/12 còn 78/200 dòng.
+- Kiểm chéo bỏ ngày không tồn tại (NTP), ngày gõ sai năm (QNS, TCM), tin của quyền khác (VHM, ELC), tin họp HĐQT (TNC). Sự kiện từ 09/2024: "lệch nguồn" từ 19 còn 12; đợt cổ tức tiền từ 4 còn 1. Loại không được kiểm chéo thì thôi ghi "1 nguồn".
+- Báo riêng đợt sắp tới chỉ CafeF đưa tin, không tính vào lịch và lợi suất. Ngày 27/12 có đúng KSV. Kiểm ngược mỗi tuần từ 07/2024: một báo khác, VGT 30/12/2025 (đợt này sau dời sang 03/02/2026).
+- Radar Săn cổ tức nay nhận được mức kiểm chéo (trước luôn trống). Nếp lịch sử không còn "5/4 năm".
+
+**Đợt 4 (T-279), không có công tắc.**
+
+| Đo bằng trình duyệt | Trước | Sau |
+|---|---|---|
+| Dòng đầu bảng, 1440 × 900 | y = 855 | y = 571 |
+| Dòng đầu, điện thoại 390 × 844 | y = 1340 | y = 505 |
+| Bề rộng bảng / khung | 1025 / 958 | 958 / 958 |
+| Lượt tải nến khi mở mục | 72 trở lên | 0 |
+
+- Bốn cột gần rỗng tự ẩn khi dưới 20% số dòng có nội dung, tự hiện khi lọc "Sắp GDKHQ". Ẩn thì vẫn còn dấu "TO" cạnh mã và ngày trả / ĐHCĐ dưới GDKHQ. Bật, tắt tay được ưu tiên.
+- Cột ghim và Mã đứng yên khi cuộn ngang; mã là nút, mở được bằng Enter; điện thoại dùng thẻ.
+- "RS 3T" thay bằng hạng RS 0–99 có sẵn. Hai con số khác thang.
+- Radar: chỉ đợt còn vào đúng phiên quy tắc mới xanh. Hiện 4 đủ điều kiện, 0 còn vào được. Quy tắc TO-r1 không đổi.
+
+**Đợt 5 (T-280), hai công tắc, mặc định tắt; tắt giống `main` 252/252 mã.**
+
+- `FEATURE_DIV_QUALITY_V2`: "≥ 5 niên độ liên tục" và "không cắt cổ tức" theo tiền trả cổ đông công ty mẹ. Nguồn chỉ có từ 2022, nên chuỗi chạm mép dữ liệu ghi "—", không ghi "không đạt".
+
+| "≥ 5 năm liên tục" (246 mã) | Số mã |
+|---|---|
+| Đạt, vẫn đạt | 51 |
+| Đạt giả, nay không đạt (VIC, NVL, DXG, HPG, GEX…) | 55 |
+| Đạt, nay chưa đủ dữ liệu (DGC, TLG, PHR…) | 13 |
+| Không đạt, nay đạt (BVH, OIL, LAS) | 3 |
+
+- Lintner cộng hệ số chặn: 71/155 mã lệch từ 20%. Kiểm ngược một năm tới, 2015–2024, 946 lượt: sai số trung vị 26,6% → 26,1% LNST bình quân. Đoán bằng đúng mức năm trước chỉ sai 14,4%, nên màn hình ghi rõ mô hình này kém hơn cách đơn giản đó.
+- `FEATURE_FUND_FIX` (có sẵn từ T-085): ROE lệch hơn 10% ở 63 mã, P/B ở 62 mã. VIC P/B 7,78 → 9,52; GEX 0,62 → 1,08.
+- FM-v1, TO-r1, sổ TO-L1 không đổi. Hồ sơ 360 đổi theo khi bật. "Chi trả 5 năm" và "phủ dòng tiền 5 năm" vẫn là số hợp nhất, có ghi trên màn hình.
 
 ## Chưa kiểm
 

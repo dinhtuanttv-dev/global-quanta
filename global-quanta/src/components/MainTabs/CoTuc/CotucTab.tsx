@@ -34,9 +34,8 @@ import { ScreenerToolbar } from "./screener/ScreenerToolbar";
 import { FmLedgerCard } from "./screener/FmLedgerCard";
 import { TickerEventsBody } from "./events/EventViews";
 import { useScreenerPrefs } from "../../../hooks/useScreenerPrefs";
-import { SCREENER_COLUMNS, savedToFilter } from "../../../lib/cotuc/screenerPrefs";
-import { useUniverseScores } from "../../../hooks/useUniverseScores";
-import { useRealRsData } from "../../../hooks/useRealRsData";
+import { hiddenColumns, savedToFilter } from "../../../lib/cotuc/screenerPrefs";
+import { useIsMobile } from "../KetNoiTheGioi/ui/KntgSection";
 import { ErrorBoundary } from "../../ErrorBoundary";
 import KqkdCenter from "./kqkd/KqkdCenter";
 import EarningsCalendar from "./kqkd/EarningsCalendar";
@@ -52,6 +51,7 @@ import { useBoardQuotes } from "../../../hooks/useBoardQuotes";
 import { isSpecialDividend, yieldAnomaly } from "../../../lib/cotuc/universe-stocks";
 import { dsToStock } from "../../../lib/cotuc/dsStocks";
 import { DividendScreenerTable, type SortField } from "./screener/DividendScreenerTable";
+import { ScreenerCards } from "./screener/ScreenerCards";
 import { useAppStore } from "../../../store/useAppStore";
 
 /** BL6 — nguồn dữ liệu Bộ lọc (trước là đoạn chú thích "Về dữ liệu"; từ U4 28/11 là chú thích rê chuột của nhãn nguồn). */
@@ -88,8 +88,8 @@ function DaysChip({ dateStr, label }: { dateStr: string; label: string }) {
 // STOCK DETAIL MODAL (Esc, vòng Tab, trả tiêu điểm: GlassLayer)
 // ============================================================
 
-function StockModal({ s, onClose, realRs, livePrice }: {
-  s: DividendStock; onClose: () => void; realRs?: number | null; livePrice?: number;
+function StockModal({ s, onClose, livePrice }: {
+  s: DividendStock; onClose: () => void; livePrice?: number;
 }) {
   // BL5 (07/11/2026): hồ sơ mã CHỈ dùng dữ liệu thật qua Gateway — đã gỡ Vòng đời cổ tức / Xác suất giải ngân / Optimal Timing /
   // tín hiệu KQKD / ưu–nhược điểm và điểm xúc tác AI (đều từ Project A). Sự kiện & cổ tức: kho sự kiện VNDirect + nghiên cứu GDKHQ XD-v1.
@@ -160,7 +160,7 @@ function StockModal({ s, onClose, realRs, livePrice }: {
                   ["Nợ / VCSH", fieldValue(s, "de") !== null ? s.debtEquity.toFixed(2) + "x" : fieldStatus(s, "de") === "NA" ? "không áp dụng" : null],
                   ["RSI 14", s.rsi > 0 ? s.rsi.toFixed(1) : null],
                   ["Xu hướng giá", s.priceTrend ? PRICE_TREND_LABEL[s.priceTrend] : null],
-                  ["RS 3T (VN-Index)", realRs !== null && realRs !== undefined ? (realRs >= 0 ? "+" : "") + realRs + "%" : null],
+                  ["Sức mạnh giá RS (0–99, so danh mục)", s.rsRating != null ? s.rsRating.toFixed(0) : null],
                 ] as [string, string | null][]).map(([label, val]) => (
                   <div key={label} className="cf-panel rounded-lg p-2.5">
                     <p className="text-[10px] text-cf-tertiary font-bold uppercase">{label}</p>
@@ -215,16 +215,11 @@ function StockModal({ s, onClose, realRs, livePrice }: {
 // MAIN COMPONENT
 // ============================================================
 
-interface CotucTabProps {
-  realRsMap?: Record<string, number | null>;
-  isRealRsLoading?: boolean;
-}
-
 /** Gia Trinh Timing v3 (Giai doan 5): dung khi ticker CHUA co trong
  * response /api/cotuc/timing-signals (VD ma vua duoc them vao Universe,
  * chua kip tinh o lan cron gan nhat) - KHONG duoc de o trong/crash. */
 
-function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: CotucTabProps & { onNeedRs?: () => void }) {
+function CotucTabInner() {
   // F1 (06/11/2026): 3 tab con — Kết quả kinh doanh · Cổ tức · Timeline điểm mua. Mọi mục cũ giữ nguyên logic, chỉ đổi chỗ.
   // Mặc định mở "Timeline điểm mua" — câu hỏi chính của tab: mã nào sắp/đang vào vùng mua có cơ sở thống kê.
   const [subTab, setSubTabRaw] = useState<SubView>(() => readView().view);
@@ -253,8 +248,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   useEffect(() => {
     const screener = group === "cotuc";
     if (screener && !need.screener) setNeed((n) => ({ ...n, screener: true }));
-    if (screener) onNeedRs?.();
-  }, [group, need.screener, onNeedRs]);
+  }, [group, need.screener]);
   const [sortField, setSortField] = useState<string>("dividendYield");
   const [sortAsc, setSortAsc] = useState(false);
   // FIX (2026-09-12): truoc day luu SNAPSHOT object vao state -> neu bam
@@ -264,7 +258,8 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   // backend tra dung so, nhung Modal van hien so mau). Sua: chi luu
   // TICKER (string), Modal LUON tu tinh lai tu mergedStocks moi nhat.
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
-  const [showFilter, setShowFilter] = useState(true);
+  const [showFilter, setShowFilter] = useState(false); // T-279: nâng cao đóng sẵn để bảng lên cao; bộ lọc mẫu và điều kiện đang bật luôn hiện
+  const mobile = useIsMobile();
 
   // PHUONG AN B: noi vao useAppStore de lien ket cheo Sidebar/Radar, dung
   // convention da co san trong Global-Quanta-Data-Sharing-Guide.md muc 2.3.
@@ -293,7 +288,6 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   const { lifecycleEventsMap } = useDividendEvents();
   // BL4: bộ lọc đã lưu + cột hiển thị theo tài khoản (Gateway /api/market/screener-prefs).
   const screenerPrefs = useScreenerPrefs();
-  const hiddenCols = useMemo(() => new Set(SCREENER_COLUMNS.filter((c) => screenerPrefs.prefs.columns[c] === false)), [screenerPrefs.prefs.columns]);
   const defaultApplied = useRef(false);
   useEffect(() => {
     if (defaultApplied.current || !screenerPrefs.loaded) return;
@@ -357,16 +351,17 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
   useEffect(() => {
     if (!selectedTicker) return;
     if (!need.screener) setNeed((n) => ({ ...n, screener: true }));
-    onNeedRs?.();
-  }, [selectedTicker, need.screener, onNeedRs]);
+  }, [selectedTicker, need.screener]);
 
   const filtered = useMemo(() =>
     filterAndSortStocks(
       allStocksWithUniverse, effectiveFilter,
       sortField as keyof DividendStock | "score" | "catalyst",
-      sortAsc, realRsMap
-    ), [allStocksWithUniverse, effectiveFilter, sortField, sortAsc, realRsMap]
+      sortAsc
+    ), [allStocksWithUniverse, effectiveFilter, sortField, sortAsc]
   );
+  // T-279: cột người dùng tắt + cột gần như rỗng trong danh sách đang hiện.
+  const hiddenCols = useMemo(() => hiddenColumns(screenerPrefs.prefs.columns, filtered, (t) => toByTicker.has(t)), [screenerPrefs.prefs.columns, filtered, toByTicker]);
 
   const filterStats = useMemo(() => explainFilter(allStocksWithUniverse, effectiveFilter), [allStocksWithUniverse, effectiveFilter]);
 
@@ -388,6 +383,13 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
     else { setSortField(field); setSortAsc(field === "ticker"); }
   };
 
+
+  const kpiStrip = <GlassKpiStrip testId="cotuc-kpis" items={[
+    { label: "Lợi suất TB danh mục", value: kpi(stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg)), sub: dsDoc ? `${allStocksWithUniverse.length} mã theo dõi, gồm cả mã không trả` : "" },
+    { label: "Lợi suất ≥ 5%", value: kpi(String(stats.highYield)), sub: "mã, theo tiền 12 tháng" },
+    { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS} ngày)`, value: kpi(String(stats.upcoming)), sub: "mã có đợt cổ tức tiền" },
+    { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS} ngày)`, value: kpi(String(stats.upcomingAGM.length)), sub: dsDoc ? stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" : "" },
+  ]} />;
 
   return (
     // Đồng bộ giao diện PR-4 (08/12): vỏ kính chuẩn (GlassTabShell) thay hộp nền đặc; thanh tab con viên thuốc trong kính, mục con = nút phân đoạn kính.
@@ -445,15 +447,10 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
         </div>
       )}
 
-      {group !== "kqkd" && dsDoc && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
+      {group === "timeline" && dsDoc && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
 
       {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
-      {group !== "kqkd" && <GlassKpiStrip testId="cotuc-kpis" items={[
-        { label: "Lợi suất TB danh mục", value: kpi(stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg)), sub: dsDoc ? `${allStocksWithUniverse.length} mã theo dõi, gồm cả mã không trả` : "" },
-        { label: "Lợi suất ≥ 5%", value: kpi(String(stats.highYield)), sub: "mã, theo tiền 12 tháng" },
-        { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS} ngày)`, value: kpi(String(stats.upcoming)), sub: "mã có đợt cổ tức tiền" },
-        { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS} ngày)`, value: kpi(String(stats.upcomingAGM.length)), sub: dsDoc ? stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" : "" },
-      ]} />}
+      {(group === "timeline" || (subTab === "screener" && !mobile)) && kpiStrip}
 
       {subTab === "timeline" && (
         <ErrorBoundary fallbackLabel="Không hiển thị được Timeline điểm mua">
@@ -464,24 +461,24 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
       {subTab === "screener" && (
         <div className="space-y-3">
           <div className="cf-panel rounded-xl p-3">
-            <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+            <div className="flex items-center justify-between mb-2 gap-2">
               <div className="relative flex-1 max-w-xs">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-cf-tertiary" />
                 <input value={filter.searchQ} onChange={(e) => setFilter({ ...filter, searchQ:e.target.value })}
-                  placeholder="Tìm mã hoặc tên..."
+                  placeholder="Tìm mã hoặc tên..." aria-label="Tìm mã hoặc tên"
                   className="cf-panel-input w-full pl-8 pr-3 py-1.5 rounded-lg text-xs text-cf-primary focus:outline-none focus:border-amber-500" />
               </div>
-              <button onClick={() => setShowFilter(!showFilter)} className="text-[10px] text-cf-secondary hover:text-cf-primary flex items-center gap-1">
-                {showFilter ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />} Bộ lọc
+              <button type="button" onClick={() => setShowFilter(!showFilter)} aria-expanded={showFilter} data-testid="filter-advanced" className="min-h-7 rounded-md border border-white/10 px-2 text-[11px] text-cf-secondary hover:text-cf-primary flex items-center gap-1">
+                {showFilter ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />} Lọc nâng cao · cột
               </button>
             </div>
 
-            {showFilter && (
-              <div className="space-y-3">
-                {dsDoc && <ScreenerToolbar stocks={allStocksWithUniverse} filter={filter} setFilter={setFilter}
+            {dsDoc && <ScreenerToolbar stocks={allStocksWithUniverse} filter={filter} setFilter={setFilter}
                   sort={{ field: sortField, asc: sortAsc }} setSort={(x) => { setSortField(x.field); setSortAsc(x.asc); }}
                   prefs={screenerPrefs.prefs} updatePrefs={screenerPrefs.update} cloud={screenerPrefs.cloud} notice={screenerPrefs.notice}
-                  shown={filtered.length} />}
+                  shown={filtered.length} advanced={showFilter} hidden={hiddenCols} />}
+            {showFilter && (
+              <div className="mt-3 space-y-3">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {[
                     { label:`Yield ≥ ${fmtPct(filter.minYield)}`, key:"minYield", min:0, max:15, step:0.5, val:filter.minYield },
@@ -490,8 +487,8 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
                     { label:`F-Score ≥ ${filter.minFscore}/9`, key:"minFscore", min:0, max:9, step:1, val:filter.minFscore },
                   ].map((f) => (
                     <div key={f.key}>
-                      <label className="text-[10px] text-cf-secondary font-bold block mb-1">{f.label}</label>
-                      <input type="range" min={f.min} max={f.max} step={f.step} value={f.val}
+                      <label htmlFor={`cotuc-f-${f.key}`} className="text-[10px] text-cf-secondary font-bold block mb-1">{f.label}</label>
+                      <input id={`cotuc-f-${f.key}`} type="range" min={f.min} max={f.max} step={f.step} value={f.val}
                         onChange={(e) => setFilter({ ...filter, [f.key]:parseFloat(e.target.value) })}
                         className="w-full h-1.5 accent-amber-500" />
                     </div>
@@ -563,13 +560,15 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
                 {filter.showUnknown ? "đang hiện" : "ẩn"} {filterStats.missingData} mã thiếu số liệu ({missingSummary(filterStats)}) — {filter.showUnknown ? "ẩn" : "hiện (đánh dấu ?)"}
               </button>
             )}
-            <span className="ml-auto">Giá SSI trực tiếp · chỉ số cơ bản VNDirect · bấm tiêu đề cột để sắp xếp</span>
+            <span className="ml-auto hidden md:inline">Giá SSI trực tiếp · chỉ số cơ bản VNDirect · bấm tiêu đề cột để sắp xếp</span>
           </div>}
           {!dsDoc ? (
             <div data-testid="screener-state" role={dsLoading ? "status" : "alert"} className="cf-panel rounded-xl p-6 text-center text-[12px] text-cf-secondary">
               {dsLoading ? "Đang tải dữ liệu bộ lọc…" : <>Không tải được dữ liệu bộ lọc{dsError ? ` (${dsError.slice(0, 80)})` : ""}. <button type="button" onClick={dsRetry} className="ml-1 rounded-md border border-white/20 px-2 py-0.5 text-cf-primary hover:border-q-accent/60">Thử lại</button></>}
             </div>
-          ) : <DividendScreenerTable
+          ) : mobile ? <ScreenerCards rows={filtered} sortField={sortField} sortAsc={sortAsc} onSortChange={(f, asc) => { setSortField(f); setSortAsc(asc); }} onSelect={handleSelect}
+            isPinned={isPinned} onTogglePin={togglePin} toByTicker={toByTicker} livePrices={livePrices} liveChangePct={liveChangePct} />
+          : <DividendScreenerTable
             rows={filtered}
             sortField={sortField}
             sortAsc={sortAsc}
@@ -578,7 +577,6 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
             isPinned={isPinned}
             onTogglePin={togglePin}
             selectedTicker={globalSelectedTicker}
-            realRsMap={realRsMap}
             toByTicker={toByTicker}
             unknownOf={effectiveFilter.showUnknown ? (x: DividendStock) => filterDetail(x, effectiveFilter).unknown : undefined}
             livePrices={livePrices}
@@ -587,7 +585,9 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
             now={board.now}
             hidden={hiddenCols}
           />}
+          {mobile && kpiStrip}
           <FmLedgerCard />
+          {dsDoc && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
         </div>
       )}
 
@@ -633,32 +633,17 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
         </ErrorBoundary>
       )}
 
-      {selected && <StockModal s={selected} onClose={() => setSelectedTicker(null)} realRs={realRsMap[selected.ticker]} livePrice={livePrices[selected.ticker]} />}
+      {selected && <StockModal s={selected} onClose={() => setSelectedTicker(null)} livePrice={livePrices[selected.ticker]} />}
     </GlassTabShell>
   );
 }
 
 // Boc ErrorBoundary o ngoai cung - vas lo hong #8
-export default function CotucTab(props: CotucTabProps) {
-  // PHUONG AN C: goi hook RS o day (component chi mount khi tab active) thay
-  // vi o MainTabs.tsx, tranh goi 18 request /api/ohlcv ngay ca khi nguoi
-  // dung chua mo tab Co tuc. Neu caller (MainTabs) da tu truyen realRsMap
-  // rieng (VD tuong lai dung chung 1 nguon RS cho ca app), uu tien prop
-  // truyen vao thay vi ghi de bang hook noi bo.
-  // FIX: goi them useUniverseScores() O DAY (SWR tu dedupe voi lan goi o
-  // CotucTabInner, khong ton them request that) de lay danh sach ma
-  // Universe, mo rong RS tinh cho CA 71 ma nay (truoc chi tinh cho 17 ma).
-  const { universeStocks } = useUniverseScores();
-  // F4: RS (~90 lệnh nến) chỉ tải khi tab con Cổ tức hoặc hồ sơ một mã cần (bật một lần thì giữ).
-  const [needRs, setNeedRs] = useState(false);
-  const onNeedRs = useCallback(() => setNeedRs(true), []);
-  const { realRsMap: fetchedRsMap, isRealRsLoading: fetchedLoading } = useRealRsData(universeStocks.map((s) => s.ticker), needRs);
-  const realRsMap = props.realRsMap ?? fetchedRsMap;
-  const isRealRsLoading = props.isRealRsLoading ?? fetchedLoading;
-
+// T-279: gỡ useUniverseScores + useRealRsData (74 lượt nến cho một ô "RS 3T" chỉ phủ 70 mã) — hộp mã dùng rsRating có sẵn trong dữ liệu Bộ lọc.
+export default function CotucTab() {
   return (
     <ErrorBoundary fallbackLabel="Tab Cổ Tức gặp lỗi khi hiển thị">
-      <CotucTabInner {...props} realRsMap={realRsMap} isRealRsLoading={isRealRsLoading} onNeedRs={onNeedRs} />
+      <CotucTabInner />
     </ErrorBoundary>
   );
 }

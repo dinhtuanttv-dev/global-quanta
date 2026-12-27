@@ -16,7 +16,7 @@ test("LSK1 chuẩn hoá: GDKHQ / ĐKCC / thanh toán / họp theo từng loại 
   const s = normalize({ id: "s", code: "HPG", type: "STOCKDIV", effectiveDate: "2024-05-10", expiredDate: "2024-05-13", ratio: 29 }, wk);
   assert.deepEqual([s.cat, s.ex, s.record, s.ratio], ["STOCK", "2024-05-10", "2024-05-13", 29]);
   const m = normalize({ id: "m", code: "GVR", type: "meetingRight", effectiveDate: "2026-11-26", actualDate: "2026-12-29" }, wk);
-  assert.deepEqual([m.cat, m.record, m.ex, m.meeting, keyDate(m)], ["AGM_RECORD", "2026-11-26", "2026-11-25", "2026-12-29", "2026-11-25"]);
+  assert.deepEqual([m.cat, m.record, m.ex, m.meeting, keyDate(m)], ["AGM_RECORD", "2026-11-27", "2026-11-26", "2026-12-29", "2026-11-26"]);
   assert.equal(normalize({ id: "x", code: "A", type: "DIVIDEND", effectiveDate: "2026-01-05", prevDate: "2026-01-02" }, wk).changed, "2026-01-02");
   assert.equal(normalize({ id: "x", code: "A", type: "UNKNOWN", effectiveDate: "2026-01-05" }, wk), null);
   assert.equal(shiftSession("2026-11-13", 1, (d) => wk(d) && d !== "2026-11-16"), "2026-11-17"); // bỏ qua ngày nghỉ
@@ -40,7 +40,7 @@ test("LSK1 kiểm chéo CafeF: trùng ngày / có tin doanh nghiệp / lệch / 
   // Sự kiện HỌP không bị coi là lệch bởi tin "ngày GDKHQ tham dự ĐHĐCĐ" (ngày đó thuộc sự kiện chốt quyền)
   const meet = normalize({ id: "m", code: "TLG", type: "MEETING", effectiveDate: "2026-12-07", disclosureDate: "2026-10-27" }, wk);
   assert.equal(crossCheck(meet, [["2026-10-28", "TLG: 10.11.2026, ngày GDKHQ tham dự ĐHĐCĐ bất thường năm 2026"]]).level, "SINGLE");
-  const rec = normalize({ id: "r", code: "TLG", type: "meetingRight", effectiveDate: "2026-11-11", actualDate: "2026-12-07", disclosureDate: "2026-10-27" }, wk);
+  const rec = normalize({ id: "r", code: "TLG", type: "meetingRight", effectiveDate: "2026-11-10", actualDate: "2026-12-07", disclosureDate: "2026-10-27" }, wk);
   assert.equal(crossCheck(rec, [["2026-10-28", "TLG: 10.11.2026, ngày GDKHQ tham dự ĐHĐCĐ bất thường năm 2026"]]).level, "CONFIRMED_2");
 });
 

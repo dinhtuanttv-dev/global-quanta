@@ -99,6 +99,14 @@ export default function EventsCalendar({ livePrices, onSelectTicker, pinned = []
         <button type="button" onClick={exportIcs} className="rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300" title="Thêm vào Google Calendar / Outlook">.ics</button>
       </div>
 
+      {(data.cafefOnly?.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-amber-400/40 bg-amber-400/[0.06] px-3 py-2 text-[11px] text-amber-100" data-testid="ce-cafef-only">
+          <b>Đợt sắp tới chỉ CafeF đưa tin, VNDirect chưa có</b> — một nguồn, chưa tính vào lịch và lợi suất, nên kiểm lại thông báo của sở:
+          <ul className="mt-1 space-y-0.5">{data.cafefOnly!.map((x) => (
+            <li key={`${x.t}${x.ex}`}><button type="button" onClick={() => setDrawer(x.t)} className="font-mono font-bold text-cf-primary hover:text-q-accent-strong">{x.t}</button> · GDKHQ {dmy(x.ex)}{x.cash ? ` · ${x.cash.toLocaleString("vi-VN")} đ/cp` : ""} <span className="text-slate-400">· {dmy(x.reported)}: {x.title}</span></li>
+          ))}</ul>
+        </div>
+      )}
       {view === "month" && <MonthGrid events={wide} prices={livePrices} today={today} onPickDay={(d) => { setDay(d); setView("list"); }} onTicker={setDrawer} />}
       {view === "gantt" && <GanttView events={rows} from={day ?? (showPast ? addDays(today, -7) : today)} to={day ?? addDays(today, days)} today={today} onTicker={setDrawer} />}
       {view === "list" && <div className="overflow-x-auto rounded-lg border border-white/10" data-testid="ce-agenda">

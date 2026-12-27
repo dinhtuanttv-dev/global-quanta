@@ -13,8 +13,6 @@ vi.mock("../../../hooks/useBoardQuotes", () => ({ useBoardQuotes: () => ({ quote
 vi.mock("../../../hooks/useDividendEvents", () => ({ useDividendEvents: () => ({ lifecycleEventsMap: {} }) }));
 vi.mock("../../../hooks/useCotucUniverse", () => ({ useCotucUniverse: () => ({ rows: [] }) }));
 vi.mock("../../../hooks/useBuyTimeline", () => ({ useBuyTimeline: () => ({ data: null }) }));
-vi.mock("../../../hooks/useUniverseScores", () => ({ useUniverseScores: () => ({ universeStocks: [] }) }));
-vi.mock("../../../hooks/useRealRsData", () => ({ useRealRsData: () => ({ realRsMap: {}, isRealRsLoading: false }) }));
 vi.mock("../../../hooks/useScreenerPrefs", () => ({ useScreenerPrefs: () => ({ prefs: { schemaVersion: 1, screens: [], columns: {} }, loaded: true, update: () => {}, cloud: "idle", notice: null }) }));
 vi.mock("./live/CotucScanStatusBar", () => ({ CotucScanStatusBar: () => null }));
 const { default: CotucTab } = await import("./CotucTab");

@@ -33,6 +33,15 @@ export interface ToWindows {
   ticker?: string; windows?: Record<string, ToWindowStat> | null;
 }
 
+/**
+ * T-279: đợt đủ điều kiện TO-r1 còn vào ĐÚNG quy tắc được không (quy tắc: vào phiên đầu sau công bố, giữ ≥ T+2). Chỉ là nhãn, không đổi quy tắc.
+ *   OPEN = phiên vào chưa đóng cửa; PASSED = đã qua phiên vào (kỳ vọng nhóm không đo cho lệnh vào muộn); CLOSED = vào bây giờ không kịp T+2.
+ */
+export type EntryState = "OPEN" | "PASSED" | "CLOSED" | "NO";
+export const entryState = (r: Pick<ToRadarRow, "qualifies" | "sessionsSinceAnn" | "t2Ok">): EntryState => (!r.qualifies ? "NO" : !r.t2Ok ? "CLOSED" : r.sessionsSinceAnn > 0 ? "PASSED" : "OPEN");
+export const ENTRY_LABEL: Record<Exclude<EntryState, "NO">, string> = { OPEN: "ĐỦ ĐIỀU KIỆN", PASSED: "đủ ĐK · đã qua phiên vào", CLOSED: "đủ ĐK · quá hạn vào" };
+export const ENTRY_TITLE = "Quy tắc TO-r1 vào ở phiên đầu sau công bố. Kỳ vọng nhóm chỉ đo cho lệnh vào đúng phiên đó, không áp dụng cho lệnh vào muộn hơn.";
+
 /** % có dấu, 1–2 chữ số thập phân (kiểu Việt Nam). */
 export const pctS = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toLocaleString("vi-VN", { maximumFractionDigits: d, minimumFractionDigits: d })}%`);
 export const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toLocaleString("vi-VN", { maximumFractionDigits: d, minimumFractionDigits: d })}%`);

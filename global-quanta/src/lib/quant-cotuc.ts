@@ -35,6 +35,8 @@ export interface DividendStock {
   fm?: import("./cotuc/dsStocks").FmView | null;
   /** LNST công ty mẹ quý gần nhất so với cùng kỳ (tỷ lệ, KQKD Gateway) — cột "LNST YoY" của Bộ lọc. */
   npatYoY?: number | null;
+  /** T-279: hạng sức mạnh giá so với danh mục 0–99 (bản quét Siêu Quét) — thay "RS 3T" phải tải nến từng mã. */
+  rsRating?: number | null;
   /** P2 (FN-v1): trạng thái từng trường số — giá trị số của trường KHÔNG "OK" là 0 chỉ để tương thích, không được hiển thị / lọc như số thật. */
   fields?: Partial<Record<FieldKey, FieldStatus>>;
   /** EPS-v2 (P1): chú thích nguồn + điều chỉnh hồi tố IAS 33 cho ô P/E. */
@@ -360,7 +362,6 @@ export function filterAndSortStocks(
   stocks: DividendStock[], filter: DividendFilter,
   sortField: keyof DividendStock | "score" | "catalyst",
   sortAsc: boolean,
-  realRsMap?: Record<string, number | null>
 ): DividendStock[] {
   return stocks
     .filter((s) => { const v = filterVerdict(s, filter); return v === "PASS" || (filter.showUnknown === true && v === "MISSING_DATA"); })

@@ -2,7 +2,7 @@ import { Star } from 'lucide-react';
 import type { DividendStock, UnknownField } from '../../../../lib/quant-cotuc';
 import { FIELD_LABEL, fieldStatus, fieldValue } from '../../../../lib/quant-cotuc';
 import { getDaysUntil, getTradePhase } from '../../../../lib/quant-cotuc';
-import { dm, pct as pctTo, pctS, type ToRadarRow } from '../../../../lib/cotuc/to';
+import { dm, ENTRY_LABEL, ENTRY_TITLE, entryState, pct as pctTo, pctS, type ToRadarRow } from '../../../../lib/cotuc/to';
 import { fmtPctValue, fmtPriceK, fmtRatioPct, fmtVnd } from '../../../../lib/cotuc/format';
 import type { ScreenerColumn } from '../../../../lib/cotuc/screenerPrefs';
 
@@ -22,7 +22,6 @@ export interface ScreenerTableProps {
   isPinned: (ticker: string) => boolean;
   onTogglePin: (ticker: string) => void;
   selectedTicker?: string | null;
-  realRsMap: Record<string, number | null | undefined>;
   /** TO-v1: đợt cổ tức tiền đang diễn ra của mã (Radar Săn cổ tức, Gateway). Thay tín hiệu W1–W5 / bộ máy quyết định của Project A. */
   toByTicker?: ReadonlyMap<string, ToRadarRow>;
   livePrices: Record<string, number>;
@@ -62,18 +61,32 @@ function DateCell({ date, kind }: { date: string; kind: 'ex' | 'pay' | 'agm' }) 
   );
 }
 
+/** Hai ô đầu (ghim, mã) đứng yên khi cuộn ngang — nền đặc để chữ cột khác không lộ dưới. */
+const PIN = 'sticky z-[5] bg-[#0b0f17] group-hover:bg-[#0d1820]';
 const TH = 'sticky z-10 bg-[#0b0f17] px-1.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-white/10 leading-tight align-bottom';
 const TD = 'px-1.5 py-1.5 border-b border-white/[0.05] align-middle';
 
-function SortHead({ field, label, sortField, sortAsc, onSort, right, title }: { field: SortField; label: string; sortField: string; sortAsc: boolean; onSort: (f: SortField) => void; right?: boolean; title?: string }) {
+function SortHead({ field, label, sortField, sortAsc, onSort, right, title, pin }: { field: SortField; label: string; sortField: string; sortAsc: boolean; onSort: (f: SortField) => void; right?: boolean; title?: string; pin?: boolean }) {
   const active = sortField === field;
   return (
-    <th className={`${TH} top-[25px] ${right ? 'text-right' : 'text-left'}`} title={title} aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+    <th className={`${TH} top-[25px] ${pin ? 'left-7 !z-20' : ''} ${right ? 'text-right' : 'text-left'}`} title={title} aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
       <button type="button" onClick={() => onSort(field)} className={`inline-flex items-center gap-1 uppercase ${active ? 'text-cyan-300' : 'hover:text-slate-300'}`}>
         {label}<span aria-hidden className="text-[11px]">{active ? (sortAsc ? '▲' : '▼') : '↕'}</span>
       </button>
     </th>
   );
+}
+
+export const toLabel = (to: ToRadarRow) => { const st = entryState(to); return st === 'NO' ? 'chưa đủ ĐK' : st === 'OPEN' ? 'ĐỦ ĐK · THĂM DÒ' : ENTRY_LABEL[st]; };
+/** Đợt cổ tức tiền đang chờ GDKHQ, khi các cột Săn cổ tức đang ẩn vì gần như rỗng: một dấu cạnh mã, đủ chi tiết khi rê chuột. */
+export function ToMark({ to }: { to: ToRadarRow }) {
+  return <span data-testid={`to-mark-${to.t}`} title={`Săn cổ tức (TO-r1, THĂM DÒ): ${toLabel(to)} · phiên bán ${dm(to.lastCumDate)}, còn ${to.sessionsLeft ?? '—'} phiên${to.t2Ok ? '' : ' · không kịp T+2'}${to.weakSector ? ' · ngành yếu' : ''}${to.limitUpEntry ? ' · trần lúc vào' : ''}. Bật cột "Săn cổ tức" để xem đủ.`}
+    className={`ml-1 cursor-help rounded border px-1 text-[11px] font-semibold ${entryState(to) === 'OPEN' ? 'border-emerald-400/40 text-emerald-300' : 'border-white/15 text-slate-400'}`}>TO</span>;
+}
+/** Ngày trả tiền / ĐHCĐ sắp tới gộp dưới GDKHQ khi cột riêng đang ẩn. */
+export function PayAgmLine({ s }: { s: DividendStock }) {
+  const parts = [s.paymentDate && `trả ${s.paymentDate.slice(0, 5)}`, s.agmDate && `ĐHCĐ ${s.agmDate.slice(0, 5)}`].filter(Boolean);
+  return parts.length ? <span className="block whitespace-nowrap font-mono tabular-nums text-[11px] text-slate-400" data-testid={`pay-agm-${s.ticker}`}>{parts.join(' · ')}</span> : null;
 }
 
 export function DividendScreenerTable(p: ScreenerTableProps) {
@@ -87,16 +100,16 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
   return (
     <div className="tw-scope max-h-[70vh] overflow-auto rounded-xl border border-white/[0.06] bg-[#0b0f17]">
       {/* F2 (06/11/2026): gộp "Thanh toán" + "ĐHCĐ" thành một cột hai dòng, đệm ô 6px -> bảng vừa khung chính ở màn 1366–1440. */}
-      <table className="w-full min-w-[840px] border-separate border-spacing-0 text-[11px]">
+      <table className={`w-full ${nCols > 9 ? 'min-w-[840px]' : 'min-w-[620px]'} border-separate border-spacing-0 text-[11px]`}>
         <thead>
           <tr>
             {groups.map(([g, span, cls], i) => (
-              <th key={i} colSpan={span} className={`${TH} top-0 h-[25px] text-left ${cls} ${g ? 'border-l border-white/[0.06]' : ''}`}>{g}</th>
+              <th key={i} colSpan={span} className={`${TH} top-0 h-[25px] text-left ${cls} ${i === 0 ? 'left-0 !z-20' : ''} ${g ? 'border-l border-white/[0.06]' : ''}`}>{g}</th>
             ))}
           </tr>
           <tr>
-            <th className={`${TH} top-[25px] w-7`} aria-label="Ghim" />
-            <SortHead field="ticker" label="Mã · Ngành" {...p} />
+            <th className={`${TH} left-0 !z-20 top-[25px] w-7`} aria-label="Ghim" />
+            <SortHead field="ticker" label="Mã · Ngành" pin {...p} />
             {show('price') && <SortHead field="price" label="Giá" right {...p} title="Giá khớp trực tiếp SSI (nghìn đồng)" />}
             {show('yield') && <SortHead field="dividendYield" label="Yield 12T" right {...p} title="Cổ tức tiền 12 tháng gần nhất (theo GDKHQ) / giá hiện tại, trước thuế. Dòng dưới: tổng tiền 12 tháng đ/cp · NTC = lợi suất theo năm tài chính gần nhất đã trả đủ" />}
             {show('ex') && <th className={`${TH} top-[25px] text-left`}>GDKHQ</th>}
@@ -126,16 +139,17 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
             const selected = s.ticker === p.selectedTicker;
             return (
               <tr key={s.ticker} onClick={() => p.onSelect(s)} data-testid="screener-row"
-                className={`cursor-pointer transition-colors hover:bg-cyan-400/[0.05] ${selected ? 'bg-amber-400/[0.06]' : ''}`}>
-                <td className={`${TD} w-7`}>
+                className={`group cursor-pointer transition-colors hover:bg-cyan-400/[0.05] ${selected ? 'bg-amber-400/[0.06]' : ''}`}>
+                <td className={`${TD} ${PIN} left-0 w-7`}>
                   <button type="button" aria-label={p.isPinned(s.ticker) ? `Bỏ ghim ${s.ticker}` : `Ghim ${s.ticker}`}
                     onClick={(e) => { e.stopPropagation(); p.onTogglePin(s.ticker); }}
                     className={p.isPinned(s.ticker) ? 'text-amber-300' : 'text-slate-600 hover:text-slate-300'}>
                     <Star className="h-3.5 w-3.5" fill={p.isPinned(s.ticker) ? 'currentColor' : 'none'} />
                   </button>
                 </td>
-                <td className={TD}>
-                  <span className="font-mono text-[12px] font-semibold text-cyan-200">{s.ticker}</span>
+                <td className={`${TD} ${PIN} left-7`}>
+                  <button type="button" aria-label={`Mở hồ sơ ${s.ticker}`} onClick={(e) => { e.stopPropagation(); p.onSelect(s); }} className="font-mono text-[12px] font-semibold text-cyan-200 hover:underline">{s.ticker}</button>
+                  {to && !show('window') && <ToMark to={to} />}
                   {(() => { const u = p.unknownOf?.(s) ?? []; return u.length ? <span data-testid="unknown-mark" className="ml-1 cursor-help rounded border border-slate-500/60 px-1 text-[11px] font-bold text-slate-300" title={`Chưa biết đạt hay không — ${u.map((x) => `${FIELD_LABEL[x.field]}: ${x.why === "NA" ? "không áp dụng" : "chưa có số liệu"}`).join(" · ")}`}>?</span> : null; })()}
                   <span className="block max-w-[8.5rem] truncate text-[11px] text-slate-500" title={s.sector}>{s.sector}</span>
                 </td>
@@ -155,7 +169,7 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
                     {s.specialDividend && <span className="ml-1 text-amber-300" title="Có đợt chi lớn bất thường trong 12 tháng (≥ 2× mức thường lệ) — tỷ suất có thể không lặp lại">ĐB</span>}
                   </span>
                 </td>)}
-                {show("ex") && (<td className={TD}><DateCell date={s.exDividendDate} kind="ex" /></td>)}
+                {show("ex") && (<td className={TD}><DateCell date={s.exDividendDate} kind="ex" />{!show("payAgm") && <PayAgmLine s={s} />}</td>)}
                 {show("payAgm") && (<td className={TD}>
                   <div className="flex flex-col gap-1">
                     <span className="flex items-baseline gap-1"><span className="text-[11px] text-slate-500">TT</span><DateCell date={s.paymentDate} kind="pay" /></span>
@@ -176,14 +190,14 @@ export function DividendScreenerTable(p: ScreenerTableProps) {
                 {show("window") && (<td className={`${TD} border-l border-white/[0.04]`}>
                   {to ? (
                     <div className="leading-tight" data-testid={`to-cell-${s.ticker}`}>
-                      <Badge tone={to.qualifies ? (to.t2Ok ? 'emerald' : 'amber') : 'muted'} title={to.qualifies ? 'Đủ điều kiện quy tắc TO-r1 (THĂM DÒ — chưa phải khuyến nghị)' : 'Chưa đủ điều kiện TO-r1 (lợi suất ≥ 5%, GTGD ≥ 1 tỷ, không trần lúc vào)'}>{to.qualifies ? 'ĐỦ ĐK · THĂM DÒ' : 'chưa đủ ĐK'}</Badge>
+                      <Badge tone={entryState(to) === 'OPEN' ? 'emerald' : entryState(to) === 'PASSED' ? 'amber' : 'muted'} title={to.qualifies ? `Quy tắc TO-r1 (THĂM DÒ — chưa phải khuyến nghị). ${ENTRY_TITLE}` : 'Chưa đủ điều kiện TO-r1 (lợi suất ≥ 5%, GTGD ≥ 1 tỷ, không trần lúc vào)'}>{toLabel(to)}</Badge>
                       <span className="block font-mono tabular-nums text-[11px] text-slate-500">bán {dm(to.lastCumDate)} · còn {to.sessionsLeft ?? '—'} phiên</span>
                     </div>
                   ) : <Badge tone="muted" title={phase.label}>{phase.icon} {phase.label}</Badge>}
                 </td>)}
                 {show("expected") && (<td className={`${TD} text-right`}>
                   {to?.expected?.mean != null
-                    ? <div className="leading-tight"><span className={`font-mono tabular-nums font-semibold ${to.expected.mean >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{pctS(to.expected.mean, 1)}</span>
+                    ? <div className="leading-tight"><span title={entryState(to) === 'OPEN' ? undefined : ENTRY_TITLE} className={`font-mono tabular-nums font-semibold ${entryState(to) !== 'OPEN' ? 'text-slate-500' : to.expected.mean >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{pctS(to.expected.mean, 1)}</span>
                         <span className="block font-mono tabular-nums text-[11px] text-slate-500">nhóm {to.bucket} · {to.expected.n} lệnh · thắng {pctTo(to.expected.hit, 0)}</span></div>
                     : <Badge tone="muted" title="Không có đợt cổ tức tiền nào đang chờ GDKHQ">—</Badge>}
                 </td>)}

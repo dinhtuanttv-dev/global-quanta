@@ -10,6 +10,7 @@ import { pitFeatures } from "./factorModel.js";
 
 export const DQ_VERSION = "DQ-v1 (2026-11-07)";
 export const DQ_VERSION_V3 = "DQ-v1.1 (2026-12-27)";
+export const DQ_VERSION_Q2 = "DQ-v2 (2026-12-27)"; // T-280, FEATURE_DIV_QUALITY_V2
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 const r4 = (x) => (fin(x) ? Math.round(x * 1e4) / 1e4 : null);
 const median = (a) => { const s = a.filter(fin).sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
@@ -40,9 +41,10 @@ function ols3(rows) {
 
 /**
  * Lintner (1956): ΔD_t = a + b1·E_t + b2·D_{t−1}. Tốc độ điều chỉnh c = −b2, tỷ lệ chi trả mục tiêu r = b1 / c.
+ * T-280: withIntercept trả thêm hệ số chặn a (đồng) để dự báo đúng phương trình đã khớp.
  * Cần ≥ 8 năm có D, E và D năm trước; kết quả chỉ nhận khi 0 < c ≤ 1,5 và 0 ≤ r ≤ 1,5 (ngoài khoảng = mô hình không mô tả được mã này).
  */
-export function lintner(series) {
+export function lintner(series, { withIntercept = false } = {}) {
   const rows = [];
   for (let i = 1; i < series.length; i++) { const p = series[i - 1], c = series[i]; if (fin(c.D) && fin(p.D) && fin(c.E) && c.year === p.year + 1) rows.push({ y: c.D - p.D, x1: c.E, x2: p.D, year: c.year }); }
   if (rows.length < 8) return { ok: false, n: rows.length, reason: "chưa đủ 8 năm" };
@@ -51,7 +53,7 @@ export function lintner(series) {
   if (!f) return { ok: false, n: rows.length, reason: "suy biến" };
   const c = -f.b2, tp = c > 0 ? f.b1 / c : null;
   const ok = c > 0 && c <= 1.5 && fin(tp) && tp >= 0 && tp <= 1.5;
-  return { ok, n: rows.length, from: rows[0].year, to: rows.at(-1).year, speed: r4(c), targetPayout: r4(tp), r2: r4(f.r2), reason: ok ? null : "hệ số ngoài khoảng kinh tế (công ty không làm mượt cổ tức theo Lintner)" };
+  return { ok, n: rows.length, from: rows[0].year, to: rows.at(-1).year, speed: r4(c), targetPayout: r4(tp), r2: r4(f.r2), ...(withIntercept ? { intercept: Math.round(f.a * scale) } : {}), reason: ok ? null : "hệ số ngoài khoảng kinh tế (công ty không làm mượt cổ tức theo Lintner)" };
 }
 
 /** Độ bền ở cấp công ty từ chuỗi năm. */
@@ -83,11 +85,12 @@ export function priceRisk(rows, vnMap) {
 
 /**
  * Hồ sơ DQ-v1 của một mã. price: đồng; mcap: đồng; fy: { lastFy, lastFyCash, history: [[năm, đ/cp]] } (sự kiện); ttmCash: đ/cp 12 tháng.
+ * parent (T-280, FEATURE_DIV_QUALITY_V2): parentDividendStats — chuỗi năm / số lần cắt theo cổ tức trả cổ đông công ty mẹ; đồng thời dự báo Lintner cộng hệ số chặn.
  * financial: true cho ngân hàng / CK / BH (bỏ tiêu chí dòng tiền và nợ).
  */
-export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, financial, yieldV3 = false }) {
+export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, financial, yieldV3 = false, parent = null }) {
   const comp = companyDividendStats(series);
-  const lt = lintner(series);
+  const lt = lintner(series, { withIntercept: parent != null });
   const hist = (fy?.history ?? []).filter(([y]) => fy?.lastFy == null || y <= fy.lastFy).slice(-3).map(([, c]) => c);
   const fyYield = price > 0 && fy?.lastFyCash > 0 ? fy.lastFyCash / price : null;
   // T-276 (FEATURE_DIV_YIELD_V3): fy và ttmCash đã quy về số CP hiện tại nên trả dồn / bẫy so cùng cơ sở; chưa có niên độ trọn -> không có trung vị.
@@ -97,14 +100,14 @@ export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, fi
   const companyYield = mcap > 0 && comp.lastD > 0 ? comp.lastD / mcap : null;
   // Kỳ vọng mô hình Lintner cho năm tới (mô tả): D̂ = D + c·(r·Ê − D), Ê = ước LNST cả năm (KQKD nowcast) hoặc LNST năm gần nhất.
   const eHat = fin(kq?.nowcastEst) ? kq.nowcastEst : comp.lastE;
-  const lintnerNext = lt.ok && fin(comp.lastD) && fin(eHat) ? Math.max(0, comp.lastD + lt.speed * (lt.targetPayout * eHat - comp.lastD)) : null;
+  const lintnerNext = lt.ok && fin(comp.lastD) && fin(eHat) ? Math.max(0, comp.lastD + (lt.intercept ?? 0) + lt.speed * (lt.targetPayout * eHat - comp.lastD)) : null;
   const checks = [
     { id: "payout", label: "Chi trả 5 năm ≤ 80% lợi nhuận", pass: fin(comp.payout5) ? comp.payout5 <= 0.8 : null },
     { id: "fcf", label: "Dòng tiền tự do 5 năm ≥ cổ tức đã trả", pass: financial ? null : fin(comp.fcfCover5) ? comp.fcfCover5 >= 1 : null },
     { id: "cfo", label: "Dòng tiền HĐKD / LNST (4 quý) ≥ 0,8", pass: financial ? null : fin(kq?.cfoToNpat) ? kq.cfoToNpat >= 0.8 : null },
     { id: "debt", label: "Nợ ròng / EBITDA ≤ 2,5", pass: financial ? null : fin(kq?.netDebtEbitda) ? kq.netDebtEbitda <= 2.5 : null },
-    { id: "cuts", label: "Không cắt cổ tức > 10% trong 5 năm", pass: series.length >= 6 ? series.slice(-6).every((r, i, a) => i === 0 || !(a[i - 1].D > 0) || (fin(r.D) && r.D >= 0.9 * a[i - 1].D)) : null },
-    { id: "streak", label: "Chi cổ tức tiền ≥ 5 năm liên tục", pass: series.length >= 5 ? comp.streak >= 5 : null },
+    parent ? { id: "cuts", label: `Không cắt cổ tức > 10%${parent.comps ? ` (niên độ ${parent.from}–${parent.to})` : ""}`, pass: parent.comps >= 2 ? parent.cuts === 0 : null } : { id: "cuts", label: "Không cắt cổ tức > 10% trong 5 năm", pass: series.length >= 6 ? series.slice(-6).every((r, i, a) => i === 0 || !(a[i - 1].D > 0) || (fin(r.D) && r.D >= 0.9 * a[i - 1].D)) : null },
+    parent ? { id: "streak", label: "Chi cổ tức tiền ≥ 5 niên độ liên tục", pass: parent.streak >= 5 ? true : parent.gapKnown ? false : null } : { id: "streak", label: "Chi cổ tức tiền ≥ 5 năm liên tục", pass: series.length >= 5 ? comp.streak >= 5 : null },
     { id: "growth", label: "LNST 12 tháng không giảm", pass: fin(kq?.growthTtm) ? kq.growthTtm >= 0 : null },
   ];
   const known = checks.filter((c) => c.pass != null);
@@ -116,9 +119,9 @@ export function dividendQuality({ series, price, mcap, ttmCash, fy, kq, risk, fi
     if (!financial && fin(comp.fcfCover5) && comp.fcfCover5 < 0.5) reasons.push("dòng tiền tự do phủ < 50% cổ tức");
     if (fin(kq?.growthTtm) && kq.growthTtm <= -0.3) reasons.push("LNST 12 tháng giảm > 30%");
   }
-  return { version: yieldV3 ? DQ_VERSION_V3 : DQ_VERSION,
+  return { version: parent ? DQ_VERSION_Q2 : yieldV3 ? DQ_VERSION_V3 : DQ_VERSION,
     yield: { fy: r4(fyYield), fyYear: fy?.lastFy ?? null, median3: r4(med3), ttm: r4(ttmYield), catchUp, company: r4(companyYield), ...(yieldV3 ? { basis: "TTM_ADJ", partial: fy?.fyPartial ?? [] } : {}) },
-    company: comp, lintner: lt, lintnerNextD: fin(lintnerNext) ? Math.round(lintnerNext) : null, lintnerNextYield: fin(lintnerNext) && mcap > 0 ? r4(lintnerNext / mcap) : null,
+    company: comp, ...(parent ? { parent } : {}), lintner: lt, lintnerNextD: fin(lintnerNext) ? Math.round(lintnerNext) : null, lintnerNextYield: fin(lintnerNext) && mcap > 0 ? r4(lintnerNext / mcap) : null,
     checks, checksPassed: known.filter((c) => c.pass).length, checksKnown: known.length, risk: risk ?? null, trap: reasons.length ? reasons : null };
 }
 

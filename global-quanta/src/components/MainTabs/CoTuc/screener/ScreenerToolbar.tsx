@@ -6,7 +6,7 @@ import {
   type DividendFilter, type DividendStock, type FilterKey,
 } from "../../../../lib/quant-cotuc";
 import {
-  COLUMN_LABEL, filterToSaved, savedToFilter, SCREENER_COLUMNS, SCREENER_PRESETS,
+  AUTO_COLUMNS, COLUMN_LABEL, filterToSaved, savedToFilter, SCREENER_COLUMNS, SCREENER_PRESETS,
   type ScreenerColumn, type ScreenerPrefs, type SortKey,
 } from "../../../../lib/cotuc/screenerPrefs";
 import type { PrefsCloud } from "../../../../hooks/useScreenerPrefs";
@@ -20,7 +20,7 @@ const CLOUD_TEXT: Record<PrefsCloud, string> = { idle: "", saving: "đang lưu�
 
 const sameFilter = (a: DividendFilter, b: DividendFilter) => JSON.stringify(filterToSaved(a)) === JSON.stringify(filterToSaved(b));
 
-export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, prefs, updatePrefs, cloud, notice, shown }: {
+export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, prefs, updatePrefs, cloud, notice, shown, advanced = true, hidden }: {
   stocks: DividendStock[];
   filter: DividendFilter;
   setFilter: (f: DividendFilter) => void;
@@ -32,6 +32,10 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
   notice: string | null;
   /** Số mã đang hiển thị (sau ô tìm kiếm). */
   shown: number;
+  /** T-279: mở phần nâng cao (bộ lọc đã lưu, chọn cột). Đóng: chỉ bộ lọc mẫu + điều kiện đang bật. */
+  advanced?: boolean;
+  /** Cột đang ẩn thật trên bảng (gồm cột tự ẩn vì gần như rỗng). */
+  hidden?: ReadonlySet<ScreenerColumn>;
 }) {
   const [name, setName] = useState("");
   const [showCols, setShowCols] = useState(false);
@@ -54,12 +58,13 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
     setFilter({ ...savedToFilter(s.filter), searchQ: filter.searchQ });
     if (s.sort) setSort(s.sort);
   };
-  const hiddenCount = SCREENER_COLUMNS.filter((c) => prefs.columns[c] === false).length;
+  const isHidden = (c: ScreenerColumn) => (hidden ? hidden.has(c) : prefs.columns[c] === false);
+  const hiddenCount = SCREENER_COLUMNS.filter(isHidden).length;
 
   return (
     <div className="tw-scope space-y-2" data-testid="screener-toolbar">
       {/* Bộ lọc mẫu — số trong ngoặc = số mã đạt nếu áp riêng bộ lọc mẫu đó. */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap [&>button]:shrink-0">
         {SCREENER_PRESETS.map((p, i) => (
           <button key={p.id} type="button" title={p.title} data-testid={`preset-${p.id}`}
             onClick={() => setFilter({ ...DEFAULT_FILTER, ...p.f, searchQ: filter.searchQ })}
@@ -67,12 +72,12 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
             {p.label} <span className="font-mono tabular-nums text-slate-500">{presetCounts[i]}</span>
           </button>
         ))}
-        <button type="button" onClick={() => setFilter({ ...DEFAULT_FILTER, searchQ: filter.searchQ })} data-testid="preset-clear"
-          title="Về mặc định: mã có trả cổ tức tiền 12 tháng hoặc có đợt sắp tới" className="rounded-lg border border-white/10 px-2 py-1 text-[10.5px] text-slate-400 hover:text-slate-200">🔄 Xoá lọc</button>
+        {(advanced || active.length > 0) && <button type="button" onClick={() => setFilter({ ...DEFAULT_FILTER, searchQ: filter.searchQ })} data-testid="preset-clear"
+          title="Về mặc định: mã có trả cổ tức tiền 12 tháng hoặc có đợt sắp tới" className="rounded-lg border border-white/10 px-2 py-1 text-[10.5px] text-slate-400 hover:text-slate-200">🔄 Xoá lọc</button>}
       </div>
 
       {/* Đếm ngay khi chỉnh: số mã đạt + mỗi điều kiện đang bật loại bao nhiêu mã (bấm ✕ để bỏ riêng điều kiện đó). */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]" data-testid="filter-live">
+      {(advanced || active.length > 0) && <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]" data-testid="filter-live">
         <span className="rounded-md bg-cyan-400/10 px-2 py-0.5 font-semibold text-cyan-200">
           <span className="font-mono tabular-nums" data-testid="filter-live-count">{shown}</span> / <span className="font-mono tabular-nums">{stocks.length}</span> mã đạt
         </span>
@@ -85,10 +90,10 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
               : <span className="font-mono tabular-nums text-rose-300">−{marginal[k] ?? 0}</span>} ✕
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Bộ lọc đã lưu theo tài khoản + chọn cột */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+      {advanced && <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
         <select value={current?.name ?? ""} onChange={(e) => apply(e.target.value)} data-testid="saved-select"
           className="cf-panel-input max-w-[12rem] rounded-md px-1.5 py-1 text-[10.5px] text-cf-primary" aria-label="Bộ lọc đã lưu">
           <option value="">{prefs.screens.length ? "— Bộ lọc đã lưu —" : "Chưa có bộ lọc đã lưu"}</option>
@@ -111,18 +116,19 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
         {CLOUD_TEXT[cloud] && <span className="text-[10px] text-slate-500" data-testid="prefs-cloud">{CLOUD_TEXT[cloud]}</span>}
         <button type="button" onClick={() => setShowCols(!showCols)} data-testid="cols-toggle" aria-expanded={showCols}
           className="ml-auto rounded-md border border-white/10 px-2 py-1 text-slate-300 hover:text-cyan-200">▦ Cột{hiddenCount ? ` (ẩn ${hiddenCount})` : ""}</button>
-      </div>
+      </div>}
       {notice && <p className="text-[10px] text-amber-300">{notice}</p>}
-      {showCols && (
+      {advanced && showCols && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg border border-white/10 p-2 text-[10.5px]" data-testid="cols-panel">
           {SCREENER_COLUMNS.map((c: ScreenerColumn) => (
             <label key={c} className="flex cursor-pointer items-center gap-1 text-slate-300">
-              <input type="checkbox" className="accent-amber-500" data-testid={`col-${c}`} checked={prefs.columns[c] !== false}
-                onChange={() => updatePrefs((p) => ({ ...p, columns: { ...p.columns, [c]: p.columns[c] === false } }))} />
-              {COLUMN_LABEL[c]}
+              <input type="checkbox" className="accent-amber-500" data-testid={`col-${c}`} checked={!isHidden(c)}
+                onChange={() => updatePrefs((p) => ({ ...p, columns: { ...p.columns, [c]: isHidden(c) } }))} />
+              {COLUMN_LABEL[c]}{AUTO_COLUMNS.includes(c) && prefs.columns[c] === undefined ? <span className="text-slate-500" title="Tự ẩn khi dưới 20% số dòng đang hiện có nội dung">(tự động)</span> : null}
             </label>
           ))}
-          <button type="button" onClick={() => updatePrefs((p) => ({ ...p, columns: {} }))} className="text-slate-500 underline decoration-dotted hover:text-slate-300">hiện tất cả</button>
+          <button type="button" onClick={() => updatePrefs((p) => ({ ...p, columns: Object.fromEntries(SCREENER_COLUMNS.map((c) => [c, true])) }))} className="text-slate-500 underline decoration-dotted hover:text-slate-300">hiện tất cả</button>
+          <button type="button" data-testid="cols-auto" onClick={() => updatePrefs((p) => ({ ...p, columns: {} }))} className="text-slate-500 underline decoration-dotted hover:text-slate-300">về mặc định</button>
         </div>
       )}
     </div>
