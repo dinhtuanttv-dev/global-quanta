@@ -107,7 +107,7 @@ Người dùng duyệt cả hai đợt ngày 27/12, gồm gỡ mục Xếp hạn
 
 Cần Gateway chạy mã mới thì mới có: ngày trả tiền sau GDKHQ, lưu lựa chọn "gồm mã không trả" theo tài khoản, và toàn bộ đợt 1.
 
-## Đợt 3, 4, 5 đã làm (27/12, chưa merge)
+## Đợt 3, 4, 5 đã làm (27/12, PR #864, chưa merge)
 
 Người dùng giao làm trọn ba đợt và kiểm ngược. Kiểm ngược dùng 5.844 sự kiện VNDirect, tin CafeF của 252 mã (khoảng 06/2024–12/2026) và BCTC gốc.
 
@@ -124,7 +124,7 @@ Người dùng giao làm trọn ba đợt và kiểm ngược. Kiểm ngược d
 
 | Đo bằng trình duyệt | Trước | Sau |
 |---|---|---|
-| Dòng đầu bảng, 1440 × 900 | y = 855 | y = 571 |
+| Dòng đầu bảng, 1440 × 900 | y = 855 | y = 539 |
 | Dòng đầu, điện thoại 390 × 844 | y = 1340 | y = 505 |
 | Bề rộng bảng / khung | 1025 / 958 | 958 / 958 |
 | Lượt tải nến khi mở mục | 72 trở lên | 0 |
