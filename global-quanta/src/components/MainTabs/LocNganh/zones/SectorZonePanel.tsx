@@ -9,7 +9,10 @@ const RANGES = [{ label: "1 năm", n: 250 }, { label: "3 năm", n: 750 }, { labe
 const LINE_COLOR = "#cbd5e1"; // ui-exempt: màu đường giá trên biểu đồ
 const signed = (v: number | null) => (v === null ? "—" : `${v > 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")}%`);
 
-export default function SectorZonePanel({ code }: { code: string }) {
+/** Một mã chiếm từ mức này của rổ thì đường giá ngành thực chất là giá của mã đó. */
+export const TOP_HEAVY = 0.5;
+
+export default function SectorZonePanel({ code, top }: { code: string; /** Mã nặng nhất của rổ. */ top?: { ticker: string; weight: number } }) {
   const { data, error } = useSectorZones(code, true);
   const [range, setRange] = useState<number>(250);
   const view = useMemo(() => {
@@ -37,6 +40,7 @@ export default function SectorZonePanel({ code }: { code: string }) {
         {Object.values(ZONE_META).map((m) => <span key={m.label}><span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, marginRight: 5, background: m.color }} />{m.label}</span>)}
       </div>
       <LineChart series={view.series} bands={view.bands} height={240} testId="sector-zones-chart" ariaLabel={`Giá ngành ${data.name} tới ${dateVi(data.dataAsOf)}, có ${view.bands.length} vùng được tô`} />
+      {top && top.weight >= TOP_HEAVY && <p style={{ fontSize: 12, margin: "8px 0 0", color: "var(--q-warn)" }} data-testid="sector-zones-heavy">{top.ticker} chiếm {Math.round(top.weight * 100)}% rổ, nên đường giá này gần như là giá của {top.ticker}, không phải của cả ngành.</p>}
       <p style={{ fontSize: 12, margin: "8px 0 0" }} data-testid="sector-zones-evidence">{main}</p>
       {rest.map((t) => <p key={t} style={{ fontSize: 11, color: "var(--text-secondary)", margin: "4px 0 0" }}>{t}</p>)}
       <details style={{ marginTop: 8, fontSize: 11 }}>

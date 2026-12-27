@@ -165,7 +165,7 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
             </div>
             <RRG4DProjection sectors={sectors} selectedSector={selectedSector} openSector={open} onSelectSector={toggle} probabilities={probabilities} />
           </div>
-          {ladder.data && <SectorLadderGrid doc={ladder.data} level={level} openSector={open} onSelectSector={toggle} />}
+          {ladder.data && <SectorLadderGrid doc={ladder.data} level={level} openSector={open} onSelectSector={toggleRow} />}
           <FlowMap sectors={sectors} rotation={rrg.data?.rotation?.[String(level) as "2" | "3"]} />
           <div style={{ display: "grid", gap: 12 }}>
             <div style={{ overflowX: "auto" }}>

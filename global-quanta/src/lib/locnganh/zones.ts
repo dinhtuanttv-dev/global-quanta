@@ -24,12 +24,15 @@ export function stateLine(d: SectorZonesDoc): string {
   return d.state === "buy" ? `Ngành đang trong vùng mua (${open}).` : `Ngành đang trong vùng tránh (${open}): hạn chế mua thêm, không phải lời nhắc bán.`;
 }
 
+/** Phần hơn mức bình thường còn nằm trong ±2 sai số của tỷ lệ. Các lần mở hay trùng ngày giữa nhiều ngành nên sai số thật còn rộng hơn: chỉ được dùng để nói "chưa chắc". */
+export const withinNoise = (o: { n: number; up: number; base: number }): boolean => Math.abs(o.up - o.base) < 2 * Math.sqrt((o.base * (1 - o.base)) / o.n);
+
 /** Các câu bằng chứng: mỗi con số đi kèm mức bình thường, nguồn, cỡ mẫu và ngày cuối. */
 export function evidenceLines(d: SectorZonesDoc): string[] {
   const r = d.research, avoid = "Vùng tránh không phải tín hiệu bán: khi kiểm, giá ngành sau đó vẫn tăng nhiều hơn giảm.";
   if (d.evidence === "none") return ["Ngành này quá ít mã hoặc quá ít dữ liệu nên không in tỷ lệ.", avoid];
   const own = d.own.n >= MIN_OWN_OPENS && d.own.up !== null && d.own.base !== null && d.own.from && d.own.to
-    ? [`Đếm trên rổ mã của dự án (danh sách hôm nay), ${dateVi(d.own.from)} đến ${dateVi(d.own.to)}: ${p0(d.own.up)} trong ${d.own.n} lần mở, bình thường ${p0(d.own.base)}. Mẫu ngắn, chỉ để đối chiếu.`] : [];
+    ? [`Đếm trên rổ mã của dự án (danh sách hôm nay), ${dateVi(d.own.from)} đến ${dateVi(d.own.to)}: ${p0(d.own.up)} trong ${d.own.n} lần mở, bình thường ${p0(d.own.base)}. ${withinNoise({ n: d.own.n, up: d.own.up, base: d.own.base }) ? "Chênh lệch này còn trong sai số, chưa chắc hơn mức bình thường. " : ""}Mẫu ngắn, chỉ để đối chiếu.`] : [];
   return [
     `Khi vùng mua vừa mở, sau ${r.horizon} phiên giá ngành tăng khoảng ${p0(r.buy.up)} số lần; bình thường là ${p0(r.buy.base)}. Chỉ áp cho ngày vùng vừa mở.`,
     `Đo trên rổ nghiên cứu (giá ${r.source}, ${r.from.slice(0, 4)} đến ${dateVi(r.to)}, ${r.buy.n} lần mở, sai số ${p0(r.buy.range[0])} đến ${p0(r.buy.range[1])}), gộp mọi ngành, không phải rổ của dự án.${d.evidence === "low" ? " Riêng ngành này ít dữ liệu." : ""}`,
