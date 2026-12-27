@@ -14,9 +14,11 @@ import { lotRows, type MineInput } from "./mineCalc";
 import { MINE_KEY, readMine, type Mine } from "./mineStore";
 
 const BaseMapLead = lazy(() => import("./BaseMapLead")); // chỉ tải khi cờ và lớp đang bật
+const BaseMapBoard = lazy(() => import("./BaseMapBoard")); // T-262, cờ mtfBaseBoard
+const StepListFoot = lazy(() => import("./BaseMapSteps").then((m) => ({ default: m.StepList })));
 
 export interface BaseStepsArgs {
-  on: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
+  on: boolean; /** Bố cục mới (cờ mtfBaseBoard). */ board?: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
   /** Tài liệu Nền giá khung Ngày: lấy cắt lỗ tham chiếu theo phiên. */ base: BaseMapDoc | null; actions: readonly string[]; compact: boolean; today: string;
   marks: boolean; onMarks: (on: boolean) => void; onPickTicker?: (ticker: string) => void;
 }
@@ -32,7 +34,7 @@ function useMine(on: boolean): [Mine, (next: Mine) => void] {
   return [mine, save];
 }
 
-export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: ReactNode } {
+export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: ReactNode; /** Danh sách mã, đặt cuối bảng; chỉ có ở bố cục mới. */ foot?: ReactNode } {
   const on = a.on && !a.isIndex && a.dailyBars.length > 0, { venue, moved, dailyBars, dailyForming, replayIndex, base } = a, replaying = replayIndex != null;
   const doc = useMemo((): StepsDoc | null => (on ? buildSteps(dailyBars, { lastClosed: !dailyForming, limit: venue ? (d) => venueLimitPct(venueOn(venue, moved, d)) : null }) : null), [on, dailyBars, dailyForming, venue, moved]);
   // Phát lại: bộ tính tại phiên i chỉ dùng nến tới i, nên đọc thẳng phiên đang dừng.
@@ -51,10 +53,13 @@ export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: Rea
   // Trang mở ra ở VN-Index: im lặng thì người dùng tưởng phần này chưa lên.
   if (a.on && a.isIndex) return { items: NONE, panel: <p className="bm-dim" data-testid="bm-lead-index">Thang 4 bước và phần Của bạn chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</p> };
   if (!on || !doc || i < 0) return { items: NONE, panel: null };
-  return { items, panel: (
+  const list = { doc: summary.data, loading: summary.isLoading, error: summary.error != null }, Lead = a.board ? BaseMapBoard : BaseMapLead;
+  // Danh sách rỗng (máy chủ chưa quét) thì bố cục mới không chiếm chỗ.
+  const foot = a.board && !replaying && list.doc?.rows.some((r) => r.b4 !== undefined) ? <Suspense fallback={null}><StepListFoot list={list} ticker={a.ticker} onPick={a.onPickTicker} /></Suspense> : null;
+  return { items, ...(a.board ? { foot } : {}), panel: (
     <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>
-      <BaseMapLead ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
-        list={{ doc: summary.data, loading: summary.isLoading, error: summary.error != null }} onPick={a.onPickTicker} />
+      <Lead ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
+        list={list} onPick={a.onPickTicker} />
     </Suspense>
   ) };
 }

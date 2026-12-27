@@ -15,6 +15,7 @@ import "./baseMap.css";
 
 export interface BaseMapPanelProps {
   /** Phần đứng ngay dưới tiêu đề (thang 4 bước, Của bạn). */ lead?: ReactNode;
+  /** Bố cục mới (T-262): gập phần chi tiết và phần cài đặt; `foot` đứng cuối bảng. */ folded?: boolean; foot?: ReactNode;
   symbol: string; timeframe: Timeframe; docs: BaseMapDocs | null; error?: string | null;
   layers: BmLayers; onToggleLayer: (key: BmLayerKey, on: boolean) => void;
   params: BmParams; onParamsChange: (next: BmParams) => void;
@@ -88,21 +89,14 @@ function AlertButtons({ doc, alerts, digits }: { doc: BaseMapDoc; alerts: BmAler
   );
 }
 
-export default function BaseMapPanel({ lead = null, symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
+export default function BaseMapPanel({ lead = null, folded = false, foot = null, symbol, timeframe, docs, error = null, layers, onToggleLayer, params, onParamsChange, earnings = null, replaying = false, stageSwitch = null, besideStructure = false, onJumpDate, alerts, onSuggestLog, onReset, customized = false, digits: chartDigits }: BaseMapPanelProps) {
   const [collapsed, toggle] = useCollapsed("gq.baseMap.collapsed.1");
   const doc = docs ? (timeframe === "W" || timeframe === "M" ? docs.W : docs.D) : null;
   const tiles = useMemo(() => (docs && doc ? readoutsOf(doc, docs.D, earnings, chartDigits) : []), [docs, doc, earnings, chartDigits]);
   const rows = useMemo(() => (doc ? [doc.current, doc.currentIpo, ...[...doc.bases].reverse()].filter((b): b is BmBase => b != null) : []), [doc]);
   const notes = ruleNotes(timeframe), digits = chartDigits ?? digitsFor(doc?.metrics.close);
   const block = (id: string, title: string, badge: string, body: ReactNode) => <QaBlock id={id} title={title} badge={badge} collapsed={collapsed.has(id)} onToggle={() => toggle(id)}>{body}</QaBlock>;
-  return (
-    <div className="q-ui bm" data-testid="bm-panel">
-      <header className="bm-head">
-        <h2 className="bm-title">Nền giá · {symbol}</h2>
-        <span className="bm-dim">{doc ? `Khung ${TF_TEXT[timeframe]} · dữ liệu đến ${dateVi((docs?.D ?? doc).asOf)}${replaying ? " (phát lại)" : ""}` : `Khung ${TF_TEXT[timeframe]}`}</span>
-        <span className="bm-badge" title="Quy tắc suy ra từ một ảnh mẫu, chưa phải công thức gốc và chưa được kiểm định">MÔ TẢ · chưa kiểm định</span>
-      </header>
-      {lead}
+  const settings = <>
       {besideStructure ? <p className="bm-dim" data-testid="bm-beside">Cấu trúc MTF cũng đang bật. Nền màu và nhãn không có chữ MTF thuộc lớp Nền giá. Nhãn có chữ MTF, vạch màu ở đáy khung giá và mũi tên CH, BOS thuộc Cấu trúc MTF. Hai lớp tính giai đoạn và pivot theo quy tắc khác nhau nên có thể lệch.</p> : null}
       {stageSwitch}
       <BaseMapLayerChips layers={layers} timeframe={timeframe} onToggle={onToggleLayer} />
@@ -113,8 +107,12 @@ export default function BaseMapPanel({ lead = null, symbol, timeframe, docs, err
         </div>
       ) : null}
       {layers.stage ? <p className="bm-key" aria-label="Ý nghĩa màu nền">{([["s1", "Giai đoạn 1"], ["s2", "2 tăng"], ["s3", "3 phân phối"], ["s4", "4 giảm"]] as const).map(([k, t]) => <span key={k}><i data-stage={k} aria-hidden="true" />{t}</span>)}</p> : null}
+  </>;
+  const problems = <>
       {error ? <p className="bm-error" role="alert">Không tính được nền giá: {error}</p> : null}
       {!doc && !error ? <MissingNote>Chưa có nến ngày để tính nền giá.</MissingNote> : null}
+  </>;
+  const details = <>
       {doc ? (
         <>
           {countStartsMidway(doc) ? <MissingNote>Số thứ tự nền đếm từ đầu dữ liệu ({dateVi(doc.dates[0])}): lúc đó giá đã ở giai đoạn 2 hoặc 3, có thể còn nền trước đó.</MissingNote> : null}
@@ -138,7 +136,7 @@ export default function BaseMapPanel({ lead = null, symbol, timeframe, docs, err
           ) : <MissingNote>Không có nền nào thoả tham số hiện tại.</MissingNote>)}
         </>
       ) : null}
-      {block("bm-c", "Tham số", "áp dụng cho khung Ngày và Tuần", <ParamsForm params={params} onChange={onParamsChange} />)}
+  </>, formula = <>
       {block("bm-d", "Cách tính ở khung này", "", (
         <ul className="bm-notes">
           {(notes.length ? notes : ["Khung Ngày là khung gốc: nền, phá vỡ, LCP và mức cắt lỗ tính thẳng trên nến ngày đã đóng."]).map((x) => <li key={x}>{x}</li>)}
@@ -146,6 +144,22 @@ export default function BaseMapPanel({ lead = null, symbol, timeframe, docs, err
           <li>HV / LV: khối lượng nến phá vỡ trên / dưới {numVi(params.hvRatio, 1)} lần trung bình. Mốc +% và mức cắt lỗ là phép tính số học từ giá, không phải khuyến nghị.</li>
         </ul>
       ))}
+  </>;
+  const form = block("bm-c", "Tham số", "áp dụng cho khung Ngày và Tuần", <ParamsForm params={params} onChange={onParamsChange} />);
+  return (
+    <div className="q-ui bm" data-testid="bm-panel">
+      <header className="bm-head">
+        <h2 className="bm-title">Nền giá · {symbol}</h2>
+        <span className="bm-dim">{doc ? `Khung ${TF_TEXT[timeframe]} · dữ liệu đến ${dateVi((docs?.D ?? doc).asOf)}${replaying ? " (phát lại)" : ""}` : `Khung ${TF_TEXT[timeframe]}`}</span>
+        <span className="bm-badge" title="Quy tắc suy ra từ một ảnh mẫu, chưa phải công thức gốc và chưa được kiểm định">MÔ TẢ · chưa kiểm định</span>
+      </header>
+      {lead}
+      {folded ? <>
+        {problems}
+        <details className="bm-fold" data-testid="bm-fold-detail"><summary>Nền giá chi tiết<span className="bm-dim">nền, pivot, phá vỡ, LCP, cảnh báo{doc?.warnings.length ? ` · ${doc.warnings.length} lưu ý dữ liệu` : ""}</span></summary><div>{details}{formula}</div></details>
+        <details className="bm-fold" data-testid="bm-fold-settings"><summary>Cài đặt biểu đồ<span className="bm-dim">lớp vẽ, giai đoạn, trục giá, tham số</span></summary><div>{settings}{form}</div></details>
+        {foot}
+      </> : <>{settings}{problems}{details}{form}{formula}</>}
     </div>
   );
 }
