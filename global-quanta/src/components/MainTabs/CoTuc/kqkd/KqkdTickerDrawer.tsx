@@ -56,6 +56,12 @@ export default function KqkdTickerDrawer({ ticker, rows, onClose, onOpenProfile,
             {d.flags.map((f) => <span key={f.id} className={`rounded border px-1.5 text-[11px] font-semibold ${FLAG_CLS[f.id] ?? "border-white/15 text-slate-300"}`} data-testid={`kq-flag-${f.id}`}>{f.text}</span>)}
           </div>
         )}
+        {!!d?.checks?.length && (
+          <div className="mb-3 rounded-lg border border-amber-400/40 px-3 py-2 text-[11px] text-slate-200" data-testid="kq-checks">
+            <p className="font-bold text-amber-300">⚠ Số BCTC cần soát (chỉ gắn cờ, số hiển thị chưa sửa)</p>
+            <ul className="mt-1 space-y-0.5">{d.checks.map((x) => <li key={x.code + x.period}>{x.text}</li>)}</ul>
+          </div>
+        )}
         {error && <p className="text-[12px] text-rose-300">Không tải được KQKD của {ticker}: {error}</p>}
         {isLoading && !d && <p className="text-[12px] italic text-slate-400">Đang tải BCTC quý của {ticker}…</p>}
         {d && !d.available && <p className="text-[12px] text-slate-400">Chưa có quý nào đã công bố trong kho.</p>}

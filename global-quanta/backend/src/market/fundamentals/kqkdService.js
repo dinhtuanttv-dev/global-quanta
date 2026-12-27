@@ -10,7 +10,8 @@ import zlib from "node:zlib";
 import { ALPHA_KV } from "../alpha/alphaService.js";
 import { fetchTickerStatements } from "./statementsVnd.js";
 import { LEDGER_VERSION, recordLedger, scoreLedger } from "./kqkdLedger.js";
-import { attainment, sameScope } from "./agmPlans.js";
+import { attainment, isResolutionTitle, sameScope } from "./agmPlans.js";
+import { checksFor, indexTicker } from "./dataChecks.js";
 import { buildCalendar, publishDates, seasonQuarters } from "./earningsCalendar.js";
 import { auditEventDates, createSeasonalityBundle, SB_VERSION } from "./seasonalityBundle.js";
 import { pooledEvidence } from "./eventStudy.js";
@@ -35,7 +36,10 @@ export function planView(p, rec, { year, cumShare = null, nowcastEst = null, ful
   // T-272: đủ 4 quý thì mức thường lệ là 100% kế hoạch (nowcast không còn nên cumShare trống).
   const att = ytd ? attainment(p.plan, { ytd, through: ytd.through, cumShare: cumShare ?? (fullYear && ytd.through === 4 ? 1 : null), nowcastEst }) : null;
   const items = Object.fromEntries(Object.entries(p.plan.items).map(([k, x]) => [k, x.status === "ABSENT" ? { status: "ABSENT" } : { status: x.status, vnd: x.vnd, basis: x.basis, value: x.value, unit: x.unit, rowLabel: x.rowLabel, quote: x.quote, page: x.page, ratioPrior: x.ratioPrior, priorCheck: x.priorCheck, reason: x.reason, sameScope: sameScope(x) }]));
-  return { year, approved: p.plan.approved, draft: p.plan.draft, doc: p.doc, models: p.models, at: p.at, items, attainment: att };
+  // T-274: kế hoạch đã lưu bị gắn "dự thảo" theo loại tin; tiêu đề là nghị quyết / biên bản đại hội thì bỏ nhãn, còn "đã thông qua" lấy từ bản chép.
+  const draft = p.plan.draft && !isResolutionTitle(p.doc?.title);
+  const approved = p.plan.approved || (p.plan.draft && !draft && Object.values(p.transcripts ?? {}).some((x) => x?.approved));
+  return { year, approved, draft, doc: p.doc, models: p.models, at: p.at, items, attainment: att };
 }
 import { actualFullYear, buildSummary, buildSummaryRow, buildTickerDetail, evidenceFrom, KQ_VERSION } from "./kqkdEngine.js";
 import { EPS_V2, selectEps } from "./sharesEps.js";
@@ -96,6 +100,7 @@ export function createKqkdService({ /** T-272 (FEATURE_KQ_SEASON_TURN): chuyển
     const tickers = await universe();
     const mcap = await mcapMap();
     const rows = []; let fetchedAt = null;
+    const seen = new Map(); // T-274: chỉ gắn cờ số cần soát
     const rowOf = (t, rec) => {
       const row = buildSummaryRow(rec, { today, mcap: mcap.get(t) ?? null });
       if (row && getPlan) {
@@ -115,12 +120,15 @@ export function createKqkdService({ /** T-272 (FEATURE_KQ_SEASON_TURN): chuyển
       const rec = readGz(fileOf(t));
       if (!rec) continue;
       if (rec.fetchedAt && (!fetchedAt || rec.fetchedAt > fetchedAt)) fetchedAt = rec.fetchedAt;
+      indexTicker(seen, rec);
       try { rows.push(rowOf(t, rec)); } catch (e) { log.warn?.(`[kqkd] ${t}: ${e.message}`); }
     }
+    for (const [k, v] of seen) if (v.length < 2) seen.delete(k);
     // T-272: dòng của mã nộp sớm TẠI quý bảng đang xếp (bỏ các quý sau đó), để số tổng hợp không so quý mới với quý cũ.
     const rowAt = seasonTurn ? (t, fiscal) => { const rec = readGz(fileOf(t)); try { return rec ? rowOf(t, { ...rec, quarters: rec.quarters.filter((q) => q.fiscal <= fiscal) }) : null; } catch { return null; } } : null;
     const missing = tickers.filter((t) => !fs.existsSync(fileOf(t)));
-    const doc = { ...buildSummary(rows, { today, fetchedAt, failed: [...new Set([...state.failed, ...missing])], rowAt }), builtAt: new Date(now()).toISOString(), reason, evidence: EVIDENCE };
+    const doc = { ...buildSummary(rows, { today, fetchedAt, failed: [...new Set([...state.failed, ...missing])], rowAt, isHoliday }), builtAt: new Date(now()).toISOString(), reason, evidence: EVIDENCE };
+    for (const r of [...doc.rows, ...(doc.held ?? [])]) { const c = checksFor(readGz(fileOf(r.t)), seen, { today, asOf: r.fiscal }); if (c.length) r.checks = c; } // tính tại quý của dòng: dòng giữ lại y như lúc chưa nộp quý mới
     writeGz(summaryFile, doc);
     // KQ-L1: ghi sổ theo dõi tiến (chỉ thêm, không sửa).
     try {
@@ -203,6 +211,7 @@ export function createKqkdService({ /** T-272 (FEATURE_KQ_SEASON_TURN): chuyển
       const year = Number(doc.latest.fiscal.slice(0, 4)), nc = doc.seasonality?.npatParent?.nowcast ?? null;
       doc.plan = planView(getPlan(t, year), rec, { year, cumShare: nc?.cumShare ?? null, nowcastEst: nc?.est ?? null, fullYear: seasonTurn });
     }
+    if (doc.available) doc.checks = (await summary())?.rows.find((r) => r.t === t)?.checks ?? [];
     detailMemo.set(key, doc);
     while (detailMemo.size > 24) detailMemo.delete(detailMemo.keys().next().value);
     return doc;

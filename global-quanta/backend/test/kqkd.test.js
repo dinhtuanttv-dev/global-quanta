@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { actualFullYear, quorumFiscal, buildSummary, buildSummaryRow, buildTickerDetail, derive, filingDeadline, prepareQuarters, quarterMatrix, seasonality, KQ } from "../src/market/fundamentals/kqkdEngine.js";
 import { groupAnnual, groupFull } from "../src/market/fundamentals/statementsVnd.js";
+import { checksFor, indexTicker } from "../src/market/fundamentals/dataChecks.js";
 import { recordLedger } from "../src/market/fundamentals/kqkdLedger.js";
 import { createKqkdService } from "../src/market/fundamentals/kqkdService.js";
 
@@ -128,12 +129,12 @@ test("Cờ: LN ngoài cốt lõi lớn, tăng trưởng nền thấp không xế
   assert.equal(sum.heatQuarters.at(-1), "Q3/2026");
 });
 
-test("Hạn công bố: quý vừa kết thúc còn hạn hợp nhất + quý kế tiếp (giống số cũ của Project A)", () => {
+test("Hạn công bố (TT 96/2020): riêng lẻ 20 ngày, hợp nhất 30 ngày, dời qua ngày nghỉ; mốc 45 ngày giữ riêng (T-274)", () => {
   const d = filingDeadline("2026-11-06");
   assert.equal(d.current.quarterLabel, "Q3/2026");
-  assert.equal(d.current.deadlineConsolidated, "2026-11-14");
+  assert.equal(d.current.deadlineConsolidated, "2026-10-30"); assert.equal(d.current.daysUntilConsolidated, -7); assert.equal(d.current.deadlineLate, "2026-11-14");
   assert.equal(d.next.deadlineStandalone, "2027-01-20");
-  assert.equal(d.next.deadlineConsolidated, "2027-02-14");
+  assert.equal(d.next.deadlineConsolidated, "2027-02-01", "30/01/2027 là thứ Bảy"); assert.equal(filingDeadline("2026-11-06", (x) => x === "2027-02-01").next.deadlineConsolidated, "2027-02-02");
   assert.equal(filingDeadline("2026-12-20").current, null);
 });
 
@@ -254,4 +255,33 @@ test("T-272: kế hoạch cả năm so với 100%; cờ tắt thì không có ti
 test("T-272: đổi cờ trong cùng ngày thì dựng lại, không dùng bảng cũ trên đĩa", async () => {
   const off = await board(1, { seasonTurn: false }), mk = (seasonTurn) => createKqkdService({ seasonTurn, dir: off.dir, store: { getKv: async () => ({ value: { fund: Object.fromEntries(names.map((t) => [t, []])), mcap: {} } }) }, now: () => Date.parse(`${NOW}T06:00:00Z`), log: { log() {}, warn() {} } });
   assert.equal((await mk(true).summary()).latestQuarter, "Q3/2026"); assert.equal((await mk(false).summary()).latestQuarter, "Q4/2026"); off.done();
+});
+
+test("T-274: EPS bằng 0 trong khi có lãi/lỗ là thiếu số (để trống), EPS không so %; EPS 4 quý cho Bộ lọc không đổi", () => {
+  assert.equal(derive("corp", { npatParent: 5e9, eps: 0 }).eps, null); assert.equal(derive("corp", { npatParent: 5e9, eps: 812 }).eps, 812); assert.equal(derive("corp", { npatParent: 0, eps: 0 }).eps, 0);
+  const q = (y, k, eps) => ({ fiscal: `${y}-${["03-31", "06-30", "09-30", "12-31"][k]}`, created: `${y + (k === 3 ? 1 : 0)}-${["04-25", "07-25", "10-25", "01-25"][k]}`, v: { npatParent: 50e9, npat: 50e9, revenue: 500e9, eps } });
+  const rec = { ticker: "EPS", tpl: "corp", quarters: [2024, 2025].flatMap((y) => [0, 1, 2, 3].map((k) => q(y, k, y === 2025 && k === 1 ? 0 : 1000))) };
+  const m = quarterMatrix(prepareQuarters("corp", rec.quarters, "2026-02-01"), "eps");
+  assert.deepEqual(m[0].q, [1000, null, 1000, 1000]); assert.equal(m[0].ytd.fy, null); assert.ok(m.every((r) => r.yoyQ.every((x) => x === null)));
+  assert.equal(buildSummaryRow(rec, { today: "2026-02-01" }).ttm.eps, 3000);
+});
+
+test("T-274: cờ kiểm số: trùng mã khác, thiểu số không khớp, tổng 4 quý lệch năm; mã sạch không có cờ", () => {
+  const F = ["03-31", "06-30", "09-30", "12-31"], mk = (ticker, base, annual, fix = {}) => ({ ticker, annual, quarters: [2024, 2025].flatMap((y) => F.map((f, k) => ({ fiscal: `${y}-${f}`, created: "2026-01-20", v: { npatParent: base + y + k, npat: base + y + k + 1e9, minority: 1e9, ...(fix[`${y}-${k}`] ?? {}) } }))) });
+  const sum = (b, y) => [{ year: y, v: { npatParent: 4 * b + 4 * y + 6 } }];
+  const A = mk("AAA", 100e9, sum(100e9, 2025)), B = mk("BBB", 200e9, [], { "2024-2": { npatParent: A.quarters[2].v.npatParent, npat: A.quarters[2].v.npat } }), C = mk("CCC", 300e9, [{ year: 2025, v: { npatParent: 1400e9 } }, { year: 2023, v: { npatParent: 1 } }], { "2025-1": { npatParent: 250e9 } }), D = mk("DDD", 400e9, sum(400e9, 2025));
+  const ix = new Map(); for (const r of [A, B, C, D]) indexTicker(ix, r);
+  const codes = (r) => checksFor(r, ix, { today: "2026-02-01" }).map((c) => `${c.code} ${c.period} ${c.recent}`);
+  assert.deepEqual(codes(A), ["DUP Q3/2024 true"]); assert.deepEqual(codes(B), ["DUP Q3/2024 true"]); assert.match(checksFor(B, ix)[0].text, /AAA/);
+  assert.deepEqual(codes(C), ["SPLIT Q2/2025 true", "ANNUAL 2025 true"]); assert.deepEqual(codes(D), []);
+});
+
+test("T-274: nhãn kế hoạch theo tiêu đề, cờ kiểm số vào bảng và ngăn; số trên bảng không đổi", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kq274-")), q = (t, k) => ({ fiscal: `2025-${["03-31", "06-30", "09-30"][k]}`, created: "2025-10-25", v: { npatParent: 70e9 + k, npat: 80e9, minority: 10e9, revenue: 500e9, pbt: 90e9 } });
+  const plan = { doc: { title: "AAA: Nghị quyết và Biên bản họp ĐHĐCĐ thường niên 2025" }, transcripts: { a: { approved: true } }, plan: { approved: false, draft: true, items: { npat: { status: "VERIFIED", vnd: 300e9, basis: "consolidated", ratioPrior: 1 } } } };
+  const svc = createKqkdService({ dir, store: { getKv: async () => ({ value: { fund: { AAA: [], BBB: [] }, mcap: {} } }) }, fetchTicker: async (t) => ({ ticker: t, tpl: "corp", annual: [], quarters: [0, 1, 2].map((k) => q(t, k)) }), fetchDisc: async () => null, getPlan: (t) => (t === "AAA" ? plan : { ...plan, doc: { title: "BBB: Tài liệu họp ĐHĐCĐ thường niên 2025" } }), now: () => Date.parse("2025-11-01T05:00:00Z"), log: { log() {}, warn() {} } });
+  await svc.refresh(); const s = await svc.summary(), a = s.rows.find((r) => r.t === "AAA"), b = s.rows.find((r) => r.t === "BBB");
+  assert.deepEqual([a.plan.draft, a.plan.approved, b.plan.draft, b.plan.approved], [false, true, true, false]);
+  assert.equal(a.checks.length, 3); assert.match(a.checks[0].text, /BBB/); assert.deepEqual(a.flags.filter((f) => /DUP|SPLIT|ANNUAL/.test(f)), [], "cờ kiểm số không trộn vào cờ dùng chung");
+  assert.equal((await svc.detail("AAA")).checks.length, 3); fs.rmSync(dir, { recursive: true });
 });

@@ -43,6 +43,7 @@ export default function AgmPlanPanel({ d }: { d: KqkdDetail }) {
             {fin(a.pace) && <div><p className="text-[11px] uppercase text-slate-500">So với mùa vụ thường lệ</p><p className={`font-mono text-[20px] font-bold tabular-nums ${a.pace >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{a.pace >= 1 ? "nhanh hơn" : "chậm hơn"} {pctPlain(Math.abs(a.pace - 1), 0)}</p><p className="text-[11px] text-slate-500">đạt ÷ tỷ trọng lũy kế trung vị {pctPlain(a.typical, 0)}</p></div>}
             {fin(a.nowcastVsPlan) && <div><p className="text-[11px] uppercase text-slate-500">Ước cả năm / kế hoạch</p><p className={`font-mono text-[20px] font-bold tabular-nums ${a.nowcastVsPlan >= 1 ? "text-emerald-300" : "text-amber-300"}`}>{pctPlain(a.nowcastVsPlan, 0)}</p><p className="text-[11px] text-slate-500">ngoại suy mùa vụ (THĂM DÒ, dải hẹp hơn thực tế)</p></div>}
           </div>
+          {a.metric === "npat" && a.through < 4 && !fin(a.nowcastVsPlan) && <p className="mb-2 text-[11px] text-slate-400" data-testid="agm-scope">Không so ước cả năm với kế hoạch: ước tính là LNST cổ đông mẹ, còn kế hoạch là LNST gồm cả cổ đông thiểu số (hoặc chưa đủ dữ liệu để ước).</p>}
           <Bar done={a.done} typical={a.typical} label={LABEL[a.metric]} />
         </div>
       )}

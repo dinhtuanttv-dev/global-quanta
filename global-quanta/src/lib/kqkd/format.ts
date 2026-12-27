@@ -44,7 +44,7 @@ export function downloadText(name: string, text: string, type = "text/csv;charse
 }
 export function summaryCsv(rows: KqkdRow[]): string {
   const fy = rows.some((r) => r.fyActual); // T-272: chỉ thêm cột khi có mã đã đủ 4 quý
-  const g = (x: Growth | null | undefined) => (x?.status === "NORMAL" && fin(x.value) ? Math.round(x.value * 1000) / 10 : x?.status ?? "");
+  const g = (x: Growth | null | undefined) => (x?.status === "NORMAL" && fin(x.value) ? Math.round((x.raw ?? x.value) * 1000) / 10 : /* T-274: xuất số thô, không xuất số đã cắt ở +300% */ x?.status ?? "");
   return toCsv(
     ["Mã", "Mẫu", "Quý", "Ngày công bố", "Doanh thu quý (tỷ)", "LNST mẹ quý (tỷ)", "LN cốt lõi quý (tỷ)", "LNST YoY %", "LN cốt lõi YoY %", "Lũy kế tới quý", "LNST lũy kế (tỷ)", "Lũy kế YoY %", "TTM YoY %",
       "% LNTT ngoài cốt lõi", "Biên ròng TTM %", "ROE %", "Dồn tích Sloan %", "CFO/LNST", "Piotroski F", "Beneish M", "Altman Z''", "SUE LNST", "SUE cốt lõi", "Ước LNST cả năm YoY %", ...(fy ? ["LNST cả năm thực hiện YoY %"] : [])],

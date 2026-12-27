@@ -106,3 +106,16 @@ Chỉ sửa giao diện, không đổi số hay công thức. Không có công t
 - Thẻ So với ngành trên điện thoại: thanh so sánh trước đây rộng 0, nay nằm riêng một dòng.
 
 Chưa làm: tiêu đề bảng dính khi cuộn dọc, chú thích đọc được bằng chạm, biểu đồ 3D trên điện thoại.
+
+## Đợt 3 đã làm (T-274, 27/12/2026)
+
+Chỉ sửa nhãn, ngày hạn và thêm cờ. Không có công tắc: cần merge và `railway up`. Phát lại 258 mã bằng BCTC thật (nạp 27/12): 0 dòng đổi số, cờ cũ, phiếu hay ước tính.
+
+- Hạn BCTC hợp nhất hiện là 30 ngày, dời qua ngày nghỉ (Q4/2026: thứ Bảy 30/01 thành 01/02/2027). Mốc 45 ngày ghi riêng là hạn muộn nhất nếu có soát xét. Trạng thái "Quá 45 ngày", sổ KQ-L1 và prereg KQ-r1 vẫn dùng 45 ngày.
+- EPS quý bằng 0 trong khi có lãi hoặc lỗ: để trống. EPS từng quý không so % vì chưa điều chỉnh theo thưởng, chia tách. EPS 4 quý ở nơi khác không đổi.
+- Nhãn dự thảo theo tiêu đề văn bản: 36 kế hoạch có nghị quyết hoặc biên bản đại hội được bỏ nhãn. 12 mã còn nhãn: BCM, CTF, DAH, KOS, MSN, NVL, SAB, SCR, TCX, TNC, VIC, VPL. Bảng chính ghi "Tờ trình" thay "KH" cho các mã này.
+- Ước cả năm là LNST cổ đông mẹ, nên không so với kế hoạch LNST tổng khi lũy kế hai số lệch quá 5%: ẩn ở 17 mã.
+- Các cột và ô LNST ghi rõ "LNST mẹ". CSV xuất tăng trưởng thô, không cắt ở +300%.
+- Cờ ⚠ số cần soát, chỉ gắn cờ, nằm ở trường riêng `checks`, không trộn vào `flags`: LNST trùng từng đồng với mã khác; LNST tổng trừ thiểu số không bằng LNST mẹ; tổng 4 quý lệch BCTC năm quá 5%. Bảng chính hiện ở 11 mã (ABB, AMS, BCM, HDA, IJC, LDG, NAF, PLC, SSI, VCG, VTZ); ngăn chi tiết ghi cả điểm cũ hơn.
+
+Giới hạn: cờ chỉ nói số không khớp, chưa nói số nào sai; chưa đối chiếu BCTC gốc. Nhãn dự thảo dựa vào tiêu đề, chưa mở lại từng nghị quyết.

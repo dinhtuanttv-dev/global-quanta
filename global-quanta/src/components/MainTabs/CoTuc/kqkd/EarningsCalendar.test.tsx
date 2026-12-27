@@ -31,7 +31,7 @@ describe("LC5 Lịch công bố KQKD", () => {
     render(<EarningsCalendar />);
     expect(screen.getByTestId("lc-panel").textContent).toContain("Lịch công bố KQKD — Q3/2026");
     expect(screen.getByTestId("lc-tiles").textContent).toContain("1/4");
-    expect(screen.getByTestId("lc-deadlines").textContent).toContain("14/11/2026");
+    expect(screen.getByTestId("lc-deadlines").textContent).toContain("30/10/2026"); expect(screen.getByTestId("lc-deadlines").textContent).toContain("+45 ngày): 14/11/2026");
     expect(screen.getByTestId("lc-curve").getAttribute("data-testid")).toBe("lc-curve");
     expect(screen.getAllByTestId("lc-row")).toHaveLength(4);
     expect(screen.getByTestId("lc-table").textContent).toContain("Có BCTC, chờ số");

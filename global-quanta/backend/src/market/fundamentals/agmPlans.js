@@ -73,6 +73,9 @@ export function sameScope(it) {
   if (it.priorCheck) return it.priorCheck.match;
   return fin(it.ratioPrior) && it.ratioPrior >= SCOPE_RATIO[0] && it.ratioPrior <= SCOPE_RATIO[1];
 }
+/** T-274: ước cả năm là LNST CỔ ĐÔNG MẸ; kế hoạch LNST tổng chỉ so được khi phần thiểu số nhỏ (lũy kế lệch ≤ 5%). */
+export const PARENT_TOL = 0.05;
+const nowcastComparable = (it, ytd) => it.basis === "parent" || (fin(ytd.npat) && fin(ytd.npatParent) && Math.abs(ytd.npat - ytd.npatParent) <= PARENT_TOL * Math.abs(ytd.npat));
 export function attainment(plan, { ytd, through, cumShare = null, nowcastEst = null }) {
   if (!plan?.items) return null;
   const pick = sameScope(plan.items.npat) ? ["npat", plan.items.npat] : sameScope(plan.items.pbt) ? ["pbt", plan.items.pbt] : null;
@@ -82,7 +85,7 @@ export function attainment(plan, { ytd, through, cumShare = null, nowcastEst = n
   if (!fin(actual) || !fin(it.vnd) || it.vnd <= 0) return null;
   const done = actual / it.vnd;
   return { metric: k, basis: it.basis, plan: it.vnd, ytd: actual, through, done: r4(done), typical: r4(cumShare), pace: fin(cumShare) && cumShare > 0 ? r4(done / cumShare) : null,
-    nowcastVsPlan: k !== "pbt" && fin(nowcastEst) ? r4(nowcastEst / it.vnd) : null };
+    nowcastVsPlan: k !== "pbt" && fin(nowcastEst) && nowcastComparable(it, ytd) ? r4(nowcastEst / it.vnd) : null };
 }
 
 // ── Quy trình đọc (AGM-v1): 2 mô hình CHÉP NGUYÊN VĂN độc lập phần kế hoạch (đọc bản scan) -> trích số từ bản chép thứ nhất (chỉ văn bản)
@@ -159,6 +162,12 @@ export function verifyPlan(ext, t1, t2, { year, draft = false, priorOf = () => n
   return { year, approved: Boolean(t1?.approved || t2?.approved) && !draft, draft, items };
 }
 
+/** T-274: tiêu đề là nghị quyết / biên bản của ĐẠI HỘI (VNDirect hay xếp nhầm vào loại tin "meeting"); không nhận nghị quyết HĐQT, dự thảo, tờ trình. */
+export function isResolutionTitle(title) {
+  const t = String(title ?? "").normalize("NFC").toLowerCase().replace(/^[a-z0-9]+:\s*/, "");
+  return /^(nghị quyết|biên bản)/.test(t) && /đhđcđ|đại hội/.test(t) && !/^nghị quyết (của )?(hđqt|hội đồng quản trị)|dự thảo|tờ trình/.test(t);
+}
+
 /** Chọn văn bản nguồn trong danh sách tin VNDirect của mã cho năm `year`: nghị quyết ĐHĐCĐ thường niên; không có -> tài liệu họp (dự thảo). */
 export function pickDocument(news, year) {
   const inYear = (n) => String(n.newsDate ?? "").startsWith(String(year));
@@ -167,6 +176,7 @@ export function pickDocument(news, year) {
   const res = news.filter((n) => inYear(n) && n.newsType === "resolutions" && agm(n) && !/bất thường/i.test(n.newsTitle) && pdf(n)).sort((a, b) => String(b.newsDate).localeCompare(String(a.newsDate)));
   if (res.length) return { kind: "resolution", draft: false, url: pdf(res[0]), title: res[0].newsTitle, date: res[0].newsDate };
   const docs = news.filter((n) => inYear(n) && (n.newsType === "meeting" || /tài liệu|tờ trình/i.test(n.newsTitle ?? "")) && agm(n) && pdf(n)).sort((a, b) => String(b.newsDate).localeCompare(String(a.newsDate)));
-  if (docs.length) return { kind: "meeting", draft: true, url: pdf(docs[0]), title: docs[0].newsTitle, date: docs[0].newsDate };
+  const doc = docs.find((n) => isResolutionTitle(n.newsTitle)) ?? docs[0];
+  if (doc) return { kind: "meeting", draft: !isResolutionTitle(doc.newsTitle), url: pdf(doc), title: doc.newsTitle, date: doc.newsDate };
   return null;
 }

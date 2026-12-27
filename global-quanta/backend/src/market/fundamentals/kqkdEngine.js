@@ -19,9 +19,10 @@
 //    chia trung vị lịch sử của cùng cặp quý; ước tính cả năm = lũy kế / tỷ trọng lũy kế trung vị, dải = P10–P90 tỷ trọng lịch sử.
 //    SUE theo bước ngẫu nhiên mùa vụ (dùng lại EQ-v1) cho LNST mẹ và LN cốt lõi.
 // K5 Không gian 3D/4D: bề mặt (năm × quý × LNST, màu = biên ròng) và quỹ đạo TTM (tăng trưởng DT × biên ròng × ROE theo thời gian).
+import { filingDates } from "./earningsCalendar.js";
 import { robustGrowth, standardizedSurprise } from "./earningsQuality.js";
 
-export const KQ_VERSION = "KQ-v1.1 (2026-11-06)"; // v1.1: ngày công bố quý cũ (ngày nhập liệu VNDirect) ẩn; gắn kết quả kiểm định KQ-r1 (bộ tính tín hiệu không đổi so v1)
+export const KQ_VERSION = "KQ-v1.2 (2026-12-27)"; // v1.2 (T-274): hạn 30 ngày, EPS thiếu để trống, cờ kiểm số; không đổi công thức. // v1.1: ngày công bố quý cũ (ngày nhập liệu VNDirect) ẩn; gắn kết quả kiểm định KQ-r1 (bộ tính tín hiệu không đổi so v1)
 export const KQ = Object.freeze({
   auditDiffRel: 0.02, nonCoreFlag: 0.5, accrualFlag: 0.1, beneishFlag: -1.78, altmanSafe: 2.6, altmanDistress: 1.1,
   seasonYears: 10, seasonMinYears: 5, dolMinGrowth: 0.02, heatQuarters: 12, seriesQuarters: 12, trajectoryQuarters: 40, surfaceYears: 20,
@@ -50,7 +51,7 @@ const isQuarterEnd = (fiscal) => /^\d{4}-(03|06|09|12)-\d{2}$/.test(String(fisca
 /** Chỉ số dẫn xuất của một quý theo mẫu. Chi phí lấy trị tuyệt đối (VNDirect ghi dấu không thống nhất giữa mẫu). */
 export function derive(tpl, v) {
   const d = { npatParent: v.npatParent ?? v.npat ?? null, npat: v.npat ?? null, pbt: v.pbt ?? null, tax: v.tax ?? null, minority: v.minority ?? null,
-    eps: v.eps ?? null, cfo: v.cfo ?? null, dep: abs(v.dep), capex: v.capex ?? null };
+    eps: v.eps === 0 && (v.npatParent ?? v.npat) ? null : v.eps ?? null, cfo: v.cfo ?? null, dep: abs(v.dep), capex: v.capex ?? null };
   if (tpl === "bank") {
     d.top = v.toi ?? null;
     d.nii = v.nii ?? add(v.intInc, -abs(v.intExp));
@@ -141,7 +142,8 @@ export function prepareQuarters(tpl, quarters, today) {
 }
 
 /** Tăng trưởng có kiểm soát (EQ-v1) + số thô khi bị giới hạn [−100%; +300%] để giao diện ghi "≥ +300% (thô …)". */
-const growth = (cur, prev, typical) => { const g = robustGrowth(cur, prev, typical); const o = { value: r4(g.value), status: g.status }; if (fin(g.raw) && r4(g.raw) !== o.value) o.raw = r4(g.raw); return o; };
+const growthOf = (cur, prev, typical) => { const g = robustGrowth(cur, prev, typical); const o = { value: r4(g.value), status: g.status }; if (fin(g.raw) && r4(g.raw) !== o.value) o.raw = r4(g.raw); return o; };
+const growth = growthOf;
 const typicalAbs = (by, n, key) => median(Array.from({ length: 8 }, (_, k) => abs(by.get(n - 1 - k)?.d[key])).filter(fin));
 
 /** K1 — ma trận năm × quý cho một chỉ tiêu (mới -> cũ). */
@@ -157,6 +159,8 @@ export function quarterMatrix(by, key, annual = [], { years = KQ.surfaceYears } 
     if (q.every((x) => x == null)) continue;
     const created = [1, 2, 3, 4].map((k) => publishedOf(by.get(y * 4 + k - 1)));
     const typ = median(q.map(abs).filter(fin));
+    // T-274: EPS từng quý chưa điều chỉnh theo thưởng / chia tách và ngưỡng nền thấp tính bằng tỷ đồng: không so %.
+    const growth = key === "eps" ? () => null : growthOf;
     const yoyQ = [1, 2, 3, 4].map((k) => (fin(val(y, k)) && fin(val(y - 1, k)) ? growth(val(y, k), val(y - 1, k), typ) : null));
     const ytd = { h1: cum(y, 2), m9: cum(y, 3), fy: cum(y, 4) };
     const yoyYtd = Object.fromEntries([["h1", 2], ["m9", 3], ["fy", 4]].map(([k, qq]) => [k, fin(cum(y, qq)) && fin(cum(y - 1, qq)) ? growth(cum(y, qq), cum(y - 1, qq), typ ? typ * qq : null) : null]));
@@ -342,15 +346,15 @@ function flagsFor(tpl, latestD, q, matrixNpat, seasonNpat) {
   return f;
 }
 
-/** Hạn công bố BCTC quý (ước tính theo quy định: riêng lẻ +20 ngày, hợp nhất +45 ngày sau ngày kết thúc quý; không phải ngày công ty tự công bố).
- *  current = quý vừa kết thúc còn trong hạn nộp hợp nhất (null nếu đã qua) · next = quý đang chạy. */
-export function filingDeadline(today) {
+/** Hạn công bố BCTC quý (filingDates; không phải ngày công ty tự công bố).
+ *  current = quý vừa kết thúc, giữ tới hết 45 ngày (hạn muộn nhất khi có soát xét) · next = quý đang chạy. */
+export function filingDeadline(today, isHoliday) {
   const day = 864e5, t = Date.parse(`${today}T00:00:00Z`);
   const iso = (x) => new Date(x).toISOString().slice(0, 10);
   const one = (end) => {
-    const d = new Date(end), st = end + 20 * day, co = end + 45 * day;
-    return { quarterLabel: `Q${Math.ceil((d.getUTCMonth() + 1) / 3)}/${d.getUTCFullYear()}`, quarterEndDate: iso(end), deadlineStandalone: iso(st), deadlineConsolidated: iso(co),
-      daysUntilStandalone: Math.round((st - t) / day), daysUntilConsolidated: Math.round((co - t) / day), isEstimate: true };
+    const d = new Date(end), dl = filingDates(end, isHoliday), left = (x) => Math.round((Date.parse(`${x}T00:00:00Z`) - t) / day);
+    return { quarterLabel: `Q${Math.ceil((d.getUTCMonth() + 1) / 3)}/${d.getUTCFullYear()}`, quarterEndDate: iso(end), ...dl,
+      daysUntilStandalone: left(dl.deadlineStandalone), daysUntilConsolidated: left(dl.deadlineConsolidated), isEstimate: true };
   };
   const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
   const qm = Math.floor((m - 1) / 3) * 3; // tháng kết thúc quý trước (0 = tháng 12 năm trước)
@@ -506,7 +510,7 @@ export function actualFullYear(rec, { today } = {}) {
 /** Bảng toàn thị trường: dòng + số tổng hợp của quý mới nhất.
  *  T-272: truyền `rowAt(mã, quý)` thì bảng chỉ chuyển quý khi đủ TURN_SHARE; mã nộp sớm giữ dòng mới trong `rows` (cờ `early`) và có thêm dòng của
  *  quý đang xếp trong `held`. Không truyền: y như cũ (quý lớn nhất). */
-export function buildSummary(rows, { today, fetchedAt = null, failed = [], rowAt = null } = {}) {
+export function buildSummary(rows, { today, fetchedAt = null, failed = [], rowAt = null, isHoliday } = {}) {
   const ok = rows.filter(Boolean);
   const newest = ok.map((r) => r.fiscal).sort().at(-1) ?? null;
   const latestFiscal = rowAt ? quorumFiscal(ok.map((r) => r.fiscal)) : newest;
@@ -530,7 +534,7 @@ export function buildSummary(rows, { today, fetchedAt = null, failed = [], rowAt
       mFlag: cur.filter((r) => r.mFlag).length, zDistress: cur.filter((r) => r.zZone === "DISTRESS").length },
     medianYtdGrowth: r4(median(ytdOk.map((r) => r.ytd.growth.value))), shareYtdUp: share((r) => r.ytd.growth.value > 0, ytdOk),
     shareCoreUp: share((r) => r.coreYoY.value > 0, cur.filter((r) => r.coreYoY.status === "NORMAL")),
-    deadline: filingDeadline(today), failed, rows: ok, method: methodNote("corp"),
+    deadline: filingDeadline(today, isHoliday), failed, rows: ok, method: methodNote("corp"),
     ...(rowAt ? { held, turn: { share: TURN_SHARE, next: early.length ? { quarter: labelN(nOf(newest)), fiscal: newest, reported: early.length, heatQuarters: heatOf(newest) } : null } } : {}),
   };
 }

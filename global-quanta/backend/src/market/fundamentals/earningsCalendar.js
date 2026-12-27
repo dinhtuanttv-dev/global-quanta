@@ -11,7 +11,7 @@
 // 4. Tiến độ mùa: % mã đã công bố theo ngày sau kết thúc quý, so cùng quý các năm trước (cùng tập mã).
 // Nhãn MÔ TẢ: ngày dự kiến là ước tính thống kê, không phải lịch công ty đăng ký.
 export const LC_VERSION = "LC-v1 (2026-11-06)";
-export const LC = Object.freeze({ kappa: 2, years: 6, minOwn: 4, lagMax: 120, deadline: 45, deadlineStandalone: 20, horizonDays: 5, seasonDays: 75 });
+export const LC = Object.freeze({ kappa: 2, years: 6, minOwn: 4, lagMax: 120, deadline: 45, deadlineStandalone: 20, deadlineConsolidated: 30, horizonDays: 5, seasonDays: 75 });
 const DAY = 864e5;
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
@@ -107,6 +107,14 @@ export function nextTradingDay(date, isHoliday = () => false) {
   for (let k = 0; k < 15 && isHoliday(iso(t)); k++) t += DAY;
   return iso(t);
 }
+/**
+ * Hạn công bố BCTC quý theo TT 96/2020/TT-BTC, Điều 14 khoản 3c (T-274): riêng lẻ 20 ngày, công ty mẹ / hợp nhất 30 ngày sau kết thúc quý; có soát xét
+ * thì chậm nhất 45 ngày. Hạn rơi vào ngày nghỉ thì dời sang ngày làm việc kế tiếp. CHỈ để hiển thị: trạng thái OVERDUE, sổ KQ-L1 và KQ-r1 vẫn dùng mốc 45 ngày.
+ */
+export function filingDates(end, isHoliday = () => false) {
+  const e = typeof end === "number" ? end : ms(end), off = (d) => [0, 6].includes(new Date(ms(d)).getUTCDay()) || isHoliday(d);
+  return { deadlineStandalone: nextTradingDay(iso(e + LC.deadlineStandalone * DAY), off), deadlineConsolidated: nextTradingDay(iso(e + LC.deadlineConsolidated * DAY), off), deadlineLate: iso(e + LC.deadline * DAY) };
+}
 /** Số ngày lịch tương ứng h phiên giao dịch tính từ `today`. */
 function calendarDaysFor(today, h, isHoliday) {
   let t = ms(today), n = 0, d = 0;
@@ -180,7 +188,7 @@ export function buildCalendar(recs, { fiscal, today, disclosuresOf = () => [], r
   const med = (a) => r4(quantile(a.map((r) => r.result.npatYoY.value), 0.5));
   const count = (s) => rows.filter((r) => r.status === s).length;
   return {
-    version: LC_VERSION, label: "MÔ TẢ", asOf: today, quarter: { fiscal, label: labelOf(fiscal), end: fiscal, deadlineStandalone: iso(end + LC.deadlineStandalone * DAY), deadlineConsolidated: iso(end + LC.deadline * DAY), dayOfSeason: tDays },
+    version: LC_VERSION, label: "MÔ TẢ", asOf: today, quarter: { fiscal, label: labelOf(fiscal), end: fiscal, ...filingDates(end, isHoliday), dayOfSeason: tDays },
     rows, curve, prevCurves,
     stats: {
       tickers: rows.length, reported: count("REPORTED"), disclosed: count("DISCLOSED"), upcoming: count("UPCOMING"), overdue: count("OVERDUE"),

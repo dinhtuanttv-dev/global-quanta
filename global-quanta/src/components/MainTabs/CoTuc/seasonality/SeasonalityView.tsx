@@ -51,7 +51,7 @@ function NextContext({ b }: { b: SeasonalityBundle }) {
           <p className="text-[11px] font-bold uppercase text-slate-500">Kỳ tới {n?.quarter ?? "—"}</p>
           {n?.status === "REPORTED" || n?.status === "DISCLOSED" ? <p className="font-mono text-[14px] font-bold text-emerald-300">{dmy(n.date)}</p>
             : <p className={`font-mono text-[14px] font-bold ${n?.status === "OVERDUE" ? "text-rose-300" : "text-q-accent-strong"}`}>{n?.expected ? dmy(n.expected) : "—"}</p>}
-          <p className="text-[11px] text-slate-500">{n ? (n.status === "OVERDUE" ? "quá hạn hợp nhất" : n.band ? `dải ${dmy(n.band[0]).slice(0, 5)}–${dmy(n.band[1]).slice(0, 5)} · ${n.ownN} mùa` : "") : ""}{n?.lateShare && n.lateShare >= 1 / 3 ? " · hay nộp muộn" : ""}</p>
+          <p className="text-[11px] text-slate-500">{n ? (n.status === "OVERDUE" ? "quá 45 ngày" : n.band ? `dải ${dmy(n.band[0]).slice(0, 5)}–${dmy(n.band[1]).slice(0, 5)} · ${n.ownN} mùa` : "") : ""}{n?.lateShare && n.lateShare >= 1 / 3 ? " · hay nộp muộn" : ""}</p>
         </div>
         <div className="rounded-md border border-white/[0.07] px-2 py-1.5">
           <p className="text-[11px] font-bold uppercase text-slate-500">Khả năng công bố 5 phiên tới</p>

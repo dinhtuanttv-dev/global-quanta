@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { attainment, pickDocument, quoteHasNumber, toVnd, unflatten, unitFactor, verifyPlan } from "../src/market/fundamentals/agmPlans.js";
+import { attainment, isResolutionTitle, pickDocument, quoteHasNumber, toVnd, unflatten, unitFactor, verifyPlan } from "../src/market/fundamentals/agmPlans.js";
 import { createAgmPlansService, priorFromStatements, ytdFromStatements } from "../src/market/fundamentals/agmPlansService.js";
 
 const B = 1e9;
@@ -51,6 +51,9 @@ test("AGM tiến độ: lũy kế / kế hoạch, so mùa vụ, ước cả năm
   const plan = { items: { npat: { status: "VERIFIED", vnd: 10000 * B, basis: "parent", ratioPrior: 1.1 }, pbt: { status: "VERIFIED", vnd: 12000 * B, basis: "consolidated", ratioPrior: 1.2 } } };
   const a = attainment(plan, { ytd: { npat: 8000 * B, npatParent: 7800 * B, pbt: 9500 * B }, through: 3, cumShare: 0.72, nowcastEst: 10700 * B });
   assert.deepEqual([a.metric, a.done, a.pace, a.nowcastVsPlan], ["npat", 0.78, 1.0833, 1.07]);
+  // T-274: ước tính là LNST cổ đông mẹ — kế hoạch LNST tổng chỉ so được khi thiểu số nhỏ (≤ 5%).
+  const cons = (npat, npatParent) => attainment({ items: { npat: { ...plan.items.npat, basis: "consolidated" } } }, { ytd: { npat: npat * B, npatParent: npatParent * B }, through: 3, cumShare: 0.72, nowcastEst: 10700 * B }).nowcastVsPlan;
+  assert.deepEqual([cons(8000, 7800), cons(8000, 6000)], [1.07, null]);
   const onlyPbt = attainment({ items: { npat: { status: "REVIEW" }, pbt: plan.items.pbt } }, { ytd: { pbt: 6000 * B }, through: 2 });
   assert.deepEqual([onlyPbt.metric, onlyPbt.done, onlyPbt.nowcastVsPlan], ["pbt", 0.5, null]);
   assert.equal(attainment({ items: { npat: { status: "REVIEW" } } }, { ytd: {}, through: 1 }), null);
@@ -68,6 +71,10 @@ test("AGM chọn văn bản: nghị quyết thường niên đúng năm; không 
   assert.equal(pickDocument(news, 2026).url, "https://x/a.pdf");
   assert.equal(pickDocument(news.slice(2), 2026).draft, true);
   assert.equal(pickDocument(news, 2025), null);
+  // T-274: nghị quyết bị VNDirect xếp vào "meeting": không phải dự thảo, và được chọn trước tài liệu họp mới hơn.
+  const mis = pickDocument([news[2], { ...news[2], newsDate: "2026-03-10", newsTitle: "FPT: Biên bản họp và Nghị quyết ĐHĐCĐ thường niên năm 2026", attachments: [{ url: "https://x/d.pdf" }] }], 2026);
+  assert.deepEqual([mis.draft, mis.url], [false, "https://x/d.pdf"]);
+  for (const [t, ok] of [["PC1: Nghị quyết, Biên bản họp ĐHĐCĐ thường niên 2026, Điều lệ và Quy chế hoạt động của HĐQT", true], ["TCX: Nghị quyết HĐQT về việc bổ sung tài liệu ĐHĐCĐ thường niên năm 2026", false], ["SAB: Tài liệu họp ĐHĐCĐ thường niên 2026 (cập nhật)", false], ["XXX: Dự thảo Nghị quyết ĐHĐCĐ thường niên 2026", false]]) assert.equal(isResolutionTitle(t), ok, t);
 });
 
 const rec = { ticker: "FPT", tpl: "corp", quarters: [
