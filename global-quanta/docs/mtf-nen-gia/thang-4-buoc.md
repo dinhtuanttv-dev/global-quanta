@@ -70,6 +70,7 @@ Gộp PR, `railway up` từ gốc repo, đặt `FEATURE_MTF_BASE_STEPS=1` trên 
 Người dùng duyệt mẫu 27/12. Cùng luật, không thêm tín hiệu; chỉ đổi cách trình bày. Tệp: `BaseMapBoard.tsx`, `StepMap.tsx`, `stepMapModel.ts` (phần tính, thuần).
 
 - **Đầu bảng đổi theo mã.** Có bước (hoặc vừa hỏng): đã vào, sai khi, mất nếu bán đúng giá đó. Chưa có bước mà đang có nền: pivot, cắt lỗ tham chiếu, đáy nền; thang rút còn một dòng. Không có cả hai: giá, giá cần cho bước 1, lý do. Lý do đổi: VN30 phiên 25/12/2026 chỉ 1 mã có bước, 10 mã có nền mà bảng cũ gập mất.
+- **Chỉ số (T-268):** cùng bố cục, chỉ có nền, pivot, mức theo dõi (cắt lỗ tham chiếu), giai đoạn; không có nền thì hiện đỉnh, đáy 52 tuần. Không có bước, tiền, "Của bạn". Danh sách mã đang có bước ở cuối bảng khi máy chủ đã quét.
 - **Bản đồ:** nhãn tại từng bước kèm tiền và tổng, khung vùng hẹp, nhịp lùi, nền; mức bị vượt; giá trị giao dịch gấp mấy lần; giá hỏng. Bốn bước một màu. Điện thoại: hình chỉ có số, chữ ở danh sách dưới hình.
 - **Tiền giả định:** mua ở giá mở cửa phiên sau mỗi bước, trừ phí. Đã ghi lệnh thật thì ba ô theo lệnh đó.
 - **Chia tiền** gập khi mã chưa có bước. Số tiền nhớ trên máy (`gq.ta.baseMapPlan.1`), nhập từ 1 tới 1.000.000 triệu; ngoài khoảng thì báo và nói rõ đang tính theo số nào.

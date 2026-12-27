@@ -7,7 +7,7 @@ import { fourSteps } from "../../../../lib/quant-core/base-map/testkit";
 import { parseMarketFeatures } from "../../../../hooks/useMarketFeatures";
 import { DEFAULT_BM_PARAMS } from "../../../../hooks/useBaseMap";
 import { DEFAULT_BM_LAYERS } from "../../../../lib/ta-command-center/chart/baseMapScene";
-import BaseMapBoard, { PLAN_KEY, WAYS } from "./BaseMapBoard";
+import BaseMapBoard, { IndexBoard, PLAN_KEY, WAYS } from "./BaseMapBoard";
 import BaseMapPanel from "./BaseMapPanel";
 import type { MineInput } from "./mineCalc";
 import type { Mine } from "./mineStore";
@@ -111,6 +111,24 @@ describe("bảng Nền giá mới", () => {
     expect(tid("bm-partial")!.textContent).toContain("Mới tính 1 trên 2 lệnh"); expect(tid("bm-mine")!.textContent).not.toContain("Dưới giới hạn"); expect(tid("bm-in")!.textContent).toContain("Chưa tính 1 lệnh");
     go({ ...mine, lots: { AAA: [lot()] } });
     expect(tid("bm-partial")).toBeNull(); expect(tid("bm-mine")!.textContent).toContain("Dưới giới hạn");
+  });
+});
+
+describe("chỉ số dùng bố cục mới (T-268)", () => {
+  const bars = Array.from({ length: 420 }, (_, k) => { const c = k < 300 ? 1000 + k * 3 : 1900 - Math.min(60, k - 300) * 5 + Math.max(0, k - 360) * 2 + (k % 3), date = new Date(Date.UTC(2025, 0, 1) + k * 86400000).toISOString().slice(0, 10); return { date, open: c, high: c + 6.11, low: c - 6.37, close: c + 0.14, volume: 5e8 }; });
+  const go = (n: number) => { const cut = bars.slice(0, n), doc = buildSteps(cut), base = buildBaseMap(cut, { tf: "D", priceBasis: "INDEX_POINTS" }); act(() => root.render(<IndexBoard doc={doc} i={doc.dates.length - 1} base={base} />)); return base; };
+  it("đang có nền: pivot và mức theo dõi giữ hai số lẻ, không làm tròn theo bước giá cổ phiếu; không có tiền, không có bước", () => {
+    const base = go(420);
+    expect(base.current).not.toBeNull();
+    const vi2 = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+    expect(tid("bm-pivot")!.textContent).toContain(vi2(base.current!.pivot)); if (base.stop.now != null) expect(tid("bm-wrong")!.textContent).toContain(vi2(base.stop.now));
+    expect(tid("bm-map")!.textContent).toContain(base.current!.label); expect(tid("bm-map")!.querySelectorAll(".bm-n1")).toHaveLength(0);
+    expect([tid("bm-plan"), tid("bm-mine")]).toEqual([null, null]); expect(tid("bm-lead-index")!.textContent).toContain("Chọn một mã");
+    expect(host.innerHTML).not.toMatch(/NaN|undefined|Infinity/);
+  });
+  it("chưa có nền: vẫn là bố cục mới với điểm hiện tại và đỉnh, đáy 52 tuần", () => {
+    const base = go(300); expect(base.current).toBeNull();
+    expect(tid("bm-steps")!.dataset.view).toBe("none"); expect(tid("bm-close")).not.toBeNull(); expect(tid("bm-high")).not.toBeNull(); expect(host.innerHTML).not.toMatch(/NaN|undefined|Infinity/);
   });
 });
 

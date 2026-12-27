@@ -11,6 +11,7 @@ import StepMap from "./StepMap";
 import { buildStepMap, partIn, planResult } from "./stepMapModel";
 import { holdingOf, lotRows } from "./mineCalc";
 import { parseVi } from "./mineStore";
+import type { BaseMapDoc } from "../../../../lib/quant-core/base-map/types";
 
 const px = (v: number) => numVi(v, 0), pc = (x: number) => `${numVi(Math.abs(x) * 100, 1)}%`;
 export const PLAN_KEY = "gq.ta.baseMapPlan.1";
@@ -24,6 +25,7 @@ export const WAYS = [
 const REACH = "Trong 311 lần có bước 1 (2014 tới 2020), 29 lần đi tới bước 4, khoảng 9 trên 100.";
 const BASE_EVIDENCE = "Phá vỡ nền trong giai đoạn 2 theo luật Cấu trúc MTF từng được kiểm định và không đạt (−2,8%, 76 lần).";
 const mil = (dong: number) => `${dong < 0 ? "−" : ""}${numVi(Math.abs(dong) / 1e6, 1)} triệu`;
+const STAGE_VI = { S1: "Giai đoạn 1, tích lũy", S2: "Giai đoạn 2, tăng", S3: "Giai đoạn 3, phân phối", S4: "Giai đoạn 4, giảm" } as const;
 const MIN_PLAN = 1, MAX_PLAN = 1e6; // triệu đồng
 /** Số tiền dự định (đồng); hỏng hoặc chưa có -> null. */
 export const readPlan = (): number | null => { try { const n = Number(window.localStorage.getItem(PLAN_KEY)); return Number.isFinite(n) && n >= MIN_PLAN * 1e6 && n <= MAX_PLAN * 1e6 ? n : null; } catch { return null; } };
@@ -56,6 +58,35 @@ function PlanMoney({ amount, onAmount, at, doc, active }: { amount: number; onAm
         <p className="bm-ev">Đo trên 311 lần bước 1 xuất hiện ở HOSE và HNX, 2014 tới 2020, đã trừ phí, tính cả lần không đi tiếp. Các mức trung bình đều chưa chắc khác 0. Kết quả quá khứ, không phải dự báo.</p>
       </div>
     </details>
+  );
+}
+
+/** Chỉ số (VN-Index...): cùng bố cục, nhưng chỉ có nền và mốc 52 tuần. Thang 4 bước, tiền và "Của bạn" không áp cho chỉ số (T-268). */
+export function IndexBoard({ doc, i, base }: { doc: StepsDoc; i: number; base: BaseMapDoc | null }) {
+  const m = useMemo(() => buildStepMap(doc, i, null, base, "index"), [doc, i, base]), b = m.base, c = doc.bars[i].close, p2 = (v: number) => numVi(v, 2), hl = base?.hl52 ?? null, stage = base?.stage;
+  const gap = (x: number) => (x <= c ? `Thấp hơn điểm hiện tại ${pc(1 - x / c)}` : `Cao hơn điểm hiện tại ${pc(x / c - 1)}`), title = b ? `Đang có nền: ${b.label}` : "Chưa có nền đang hình thành";
+  const tiles: TileProps[] = b ? [
+    { id: "bm-pivot", label: "Pivot, đỉnh của nền", value: p2(b.pivot), note: gap(b.pivot) },
+    { id: "bm-wrong", label: "Mức theo dõi phía dưới", value: b.stop != null ? p2(b.stop) : "Chưa có", note: b.stop != null ? `${gap(b.stop)}. Tính như cắt lỗ tham chiếu` : "Chỉ tính trong giai đoạn 2 và 3", bad: b.stop != null },
+    { id: "bm-low", label: "Đáy của nền", value: p2(b.low), note: `Sâu ${pc(1 - b.low / b.pivot)} từ pivot` },
+  ] : [
+    { id: "bm-close", label: "Điểm hiện tại", value: p2(c), note: `Đóng cửa ${dateVi(doc.dates[i])}` },
+    { id: "bm-high", label: "Đỉnh 52 tuần", value: hl ? p2(hl.hi) : "Chưa có", note: hl ? gap(hl.hi) : "Chưa đủ dữ liệu" },
+    { id: "bm-wrong", label: "Đáy 52 tuần", value: hl ? p2(hl.lo) : "Chưa có", note: hl ? gap(hl.lo) : "Chưa đủ dữ liệu" },
+  ];
+  return (
+    <div className="bm-lead bm-board" data-testid="bm-board">
+      <section className="bm-card" data-testid="bm-steps" data-kind="index" data-view={b ? "base" : "none"} aria-label="Bản đồ nền của chỉ số">
+        <div><p className="bm-say">{title}</p><p className="bm-dim">{b ? `Nền bắt đầu ${dateVi(b.since)}. ` : ""}Tính tới phiên đã đóng {dateVi(doc.dates[i])}. Chưa phải tín hiệu mua.</p></div>
+        <dl className="bm-three">{tiles.map((x) => <Tile key={x.id} {...x} />)}</dl>
+        <StepMap m={m} doc={doc} names={STEP_NAMES} amount={0} digits={2} say={`${title}. ${tiles.map((x) => `${x.label}: ${x.value}`).join(". ")}`} />
+        <div className="bm-says">
+          {stage && stage.now !== "NA" ? <Say label="Giai đoạn">{`${STAGE_VI[stage.now]}${stage.since ? `, từ ${dateVi(stage.since)}` : ""}.`}</Say> : null}
+          {b ? <Say label="Đổi khi">{`Đóng cửa trên ${p2(b.pivot)} là phá vỡ nền.${b.stop != null ? ` Đóng cửa dưới ${p2(b.stop)} là chạm mức theo dõi.` : ""} Chưa kiểm định riêng cho chỉ số.`}</Say> : null}
+          <div data-testid="bm-lead-index"><Say label="Thang 4 bước và phần Của bạn">Chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</Say></div>
+        </div>
+      </section>
+    </div>
   );
 }
 

@@ -4,15 +4,15 @@ import { STEP_PART, type StepsDoc } from "../../../../lib/quant-core/base-map/st
 import { dateVi, numVi } from "../shared/analysisUi";
 import { partIn, placeLabels, priceTicks, spreadAxis, type MapBox, type StepMapModel } from "./stepMapModel";
 
-const px = (v: number) => numVi(v, 0), mil = (v: number) => numVi(v / 1e6, 1);
+const mil = (v: number) => numVi(v / 1e6, 1);
 function useWidth() {
   const [el, ref] = useState<HTMLDivElement | null>(null), [w, setW] = useState(0);
   useEffect(() => { if (!el) return; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, [el]);
   return [ref, w || 640] as const;
 }
 
-export default function StepMap({ m, doc, names, amount, say }: { m: StepMapModel; doc: StepsDoc; names: readonly string[]; /** Số tiền dự định (đồng). */ amount: number; say: string }) {
-  const [ref, W] = useWidth(), wide = W >= 620, H = wide ? 420 : 280, right = W - (wide ? 88 : 64), T = wide && m.steps.length ? 72 : 22, bottom = H - 92, n = m.n, price = m.close[n - 1];
+export default function StepMap({ m, doc, names, amount, say, digits = 0 }: { m: StepMapModel; doc: StepsDoc; names: readonly string[]; /** Số tiền dự định (đồng). */ amount: number; say: string; /** Số lẻ của giá: cổ phiếu 0, chỉ số 2. */ digits?: 0 | 2 }) {
+  const px = (v: number) => numVi(v, digits), [ref, W] = useWidth(), wide = W >= 620, H = wide ? 420 : 280, right = W - (wide ? 88 : 64), T = wide && m.steps.length ? 72 : 22, bottom = H - 92, n = m.n, price = m.close[n - 1];
   const boxes: (MapBox & { base?: boolean })[] = [...m.steps.flatMap((s) => (s.box ? [s.box] : [])), ...(m.base ? [{ from: m.base.from, to: n - 1, lo: m.base.low, hi: m.base.pivot, label: m.base.label, base: true }] : [])];
   const stops = m.stop.filter((x): x is number => x != null), all = [...m.close, ...stops, ...boxes.flatMap((b) => [b.lo, b.hi]), ...(m.base?.stop != null ? [m.base.stop] : [])], lo = Math.min(...all) * 0.985, hi = Math.max(...all) * 1.015;
   const X = (k: number) => 4 + (n > 1 ? k / (n - 1) : 1) * (right - 12), Y = (p: number) => T + ((hi - p) / (hi - lo || 1)) * (bottom - T), f = (v: number) => v.toFixed(1), most = Math.max(...m.value, 1), barH = (v: number) => (v / most) * 46;

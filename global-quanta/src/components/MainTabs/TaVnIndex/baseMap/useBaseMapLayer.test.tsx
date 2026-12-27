@@ -20,10 +20,10 @@ let view = { from: 0, to: 300 };
 let root: ReturnType<typeof createRoot> | null = null, host: HTMLElement, out: BaseMapLayer, renders = 0;
 const tv = { setLabelBlocks: vi.fn(), setOverlayLines: vi.fn(), setLabelRoom: vi.fn(), roomFor: vi.fn(() => 40), roomIn: vi.fn(() => 40), visibleLogicalRange: () => view, pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
 const NO_DATES: string[] = [];
-function Probe({ on, beside = false, replay = null, steps, index = false }: { on: boolean; beside?: boolean; replay?: number | null; steps?: boolean; index?: boolean }) {
+function Probe({ on, beside = false, replay = null, steps, index = false, board }: { on: boolean; beside?: boolean; replay?: number | null; steps?: boolean; index?: boolean; board?: boolean }) {
   renders++;
   out = useBaseMapLayer({ on, state: useBmPrefs(), tv: tv as unknown as TVChartManager, ticker: index ? "VNINDEX" : "MRNA", isIndex: index, exchange: null, timeframe: "D", dailyBars: bars, chartBars: bars,
-    priceBasis: "ADJUSTED_CUMULATIVE", dailyForming: false, replayIndex: replay, beside: beside ? NO_MARKS : null, compact: false, ...(steps == null ? {} : { steps: { on: steps, actions: NO_DATES } }) });
+    priceBasis: "ADJUSTED_CUMULATIVE", dailyForming: false, replayIndex: replay, beside: beside ? NO_MARKS : null, compact: false, ...(steps == null ? {} : { steps: { on: steps, actions: NO_DATES, board } }) });
   return <>{out.panel}{out.card}</>;
 }
 const show = async (props: Parameters<typeof Probe>[0]) => { await act(async () => { root!.render(<Probe {...props} />); }); await act(async () => { await vi.dynamicImportSettled(); await new Promise((r) => requestAnimationFrame(() => r(null))); }); };
@@ -112,5 +112,12 @@ describe("useBaseMapLayer", () => {
     expect(summary.asked[summary.asked.length - 1]).toBe(false);
     await show({ on: true, steps: false, index: true });
     expect(host.querySelector('[data-testid="bm-lead-index"]')).toBeNull();
+  });
+  it("T-268: mở ở chỉ số với bố cục mới thì cũng là bố cục mới (có bản đồ, chi tiết gập), không rơi về bảng cũ", async () => {
+    await show({ on: true, steps: true, index: true, board: true });
+    for (let k = 0; k < 40 && !host.querySelector('[data-testid="bm-map"]'); k++) await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+    expect(host.querySelector('[data-testid="bm-board"] [data-testid="bm-map"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="bm-fold-settings"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="bm-lead-index"]')!.textContent).toContain("Chọn một mã");
   });
 });
