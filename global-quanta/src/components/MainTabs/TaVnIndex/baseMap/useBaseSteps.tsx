@@ -19,7 +19,7 @@ const IndexBoard = lazy(() => import("./BaseMapBoard").then((m) => ({ default: m
 const StepListFoot = lazy(() => import("./BaseMapSteps").then((m) => ({ default: m.StepList })));
 
 export interface BaseStepsArgs {
-  on: boolean; /** Bố cục mới (cờ mtfBaseBoard). */ board?: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
+  on: boolean; /** Bố cục mới (cờ mtfBaseBoard). */ board?: boolean; /** Hạn sống (cờ mtfBaseLife), chỉ ở bố cục mới. */ life?: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
   /** Tài liệu Nền giá khung Ngày: lấy cắt lỗ tham chiếu theo phiên. */ base: BaseMapDoc | null; actions: readonly string[]; compact: boolean; today: string;
   marks: boolean; onMarks: (on: boolean) => void; onPickTicker?: (ticker: string) => void;
 }
@@ -55,13 +55,13 @@ export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: Rea
   const list = { doc: summary.data, loading: summary.isLoading, error: summary.error != null }, Lead = a.board ? BaseMapBoard : BaseMapLead;
   // Danh sách rỗng (máy chủ chưa quét) thì bố cục mới không chiếm chỗ.
   const foot = a.board && !replaying && list.doc?.rows.some((r) => r.b4 !== undefined) ? <Suspense fallback={null}><StepListFoot list={list} ticker={a.ticker} onPick={a.onPickTicker} /></Suspense> : null;
-  if (index && doc && i >= 0) return { items: NONE, foot, panel: <Suspense fallback={<p role="status" className="bm-dim">Đang tải bản đồ nền…</p>}><IndexBoard doc={doc} i={i} base={base} /></Suspense> };
+  if (index && doc && i >= 0) return { items: NONE, foot, panel: <Suspense fallback={<p role="status" className="bm-dim">Đang tải bản đồ nền…</p>}><IndexBoard doc={doc} i={i} base={base} life={a.life} /></Suspense> };
   // Trang mở ra ở VN-Index: im lặng thì người dùng tưởng phần này chưa lên.
   if (a.on && a.isIndex) return { items: NONE, panel: <p className="bm-dim" data-testid="bm-lead-index">Thang 4 bước và phần Của bạn chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</p> };
   if (!on || !doc || i < 0) return { items: NONE, panel: null };
   return { items, ...(a.board ? { foot } : {}), panel: (
     <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>
-      <Lead base={base} ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
+      <Lead base={base} life={a.life} ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
         list={list} onPick={a.onPickTicker} />
     </Suspense>
   ) };

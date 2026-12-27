@@ -107,8 +107,8 @@ function TryBuy({ a, risk }: { a: MineInput; risk: number | null }) {
   );
 }
 
-export interface BaseMapMineProps { a: MineInput; mine: Mine; onMine: (next: Mine) => void; today: string }
-export default function BaseMapMine({ a, mine, onMine, today }: BaseMapMineProps) {
+export interface BaseMapMineProps { a: MineInput; mine: Mine; onMine: (next: Mine) => void; today: string; /** Ghi kết quả của từng lệnh ở mức bán của chính nó (cờ mtfBaseLife). */ perLot?: boolean }
+export default function BaseMapMine({ a, mine, onMine, today, perLot = false }: BaseMapMineProps) {
   const lots = mine.lots[a.ticker], n = a.steps.bars.length - 1, close = a.steps.bars[n].close, asOf = a.steps.dates[n].slice(0, 10);
   const [mode, setMode] = useState<"" | "try" | "add">(""), [edit, setEdit] = useState<HeldLot | null>(null), [asking, setAsking] = useState<string | null>(null);
   const rows = useMemo(() => (lots ? lotRows(a, lots) : []), [a, lots]), h = useMemo(() => holdingOf(a, rows), [a, rows]), held = rows.length > 0, usable = rows.length > h.stale.length;
@@ -135,6 +135,7 @@ export default function BaseMapMine({ a, mine, onMine, today }: BaseMapMineProps
           {state.stale ? <span className="bm-warn">Có ngày quyền {dateVi(state.stale)} sau khi bạn nhập. Giá vốn và giá hỏng cũ không còn cùng gốc, hãy nhập lại.</span>
             : state.failed ? <span className="bm-warn">Hỏng ngày {dateVi(state.failed.date)}: đóng cửa {px(state.failed.close)}, dưới giá hỏng {px(tickUp(a.venue, state.stop))}.</span>
             : <span>Giá hỏng {px(tickUp(a.venue, state.stop))}, theo {PLAN_TEXT[lot.plan].toLowerCase()}{state.stop > lot.stop0 ? `. Lúc mua ${px(tickUp(a.venue, lot.stop0))}, chỉ nâng` : ""}.</span>}
+          {perLot && !state.stale ? <span data-testid="bm-lot-result">{state.failed ? `Bán ở giá đóng cửa ${px(close)}` : "Bán đúng giá đó"}: {result(pnl(lot.qty, lot.price, state.failed ? close : Math.min(close, tickUp(a.venue, state.stop))))}, đã tính phí.</span> : null}
           {!state.stale && !state.sellable ? <span className="bm-dim">Sớm nhất chiều T+2 mới bán được.</span> : null}
           <span className="bm-switch">
             <button type="button" className="ws-btn" onClick={() => { setEdit(lot); setMode("add"); }}>Nhập lại</button>

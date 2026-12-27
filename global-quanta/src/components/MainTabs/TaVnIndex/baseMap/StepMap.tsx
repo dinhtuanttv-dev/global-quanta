@@ -5,7 +5,7 @@ import { dateVi, numVi } from "../shared/analysisUi";
 import { partIn, placeLabels, priceTicks, spreadAxis, type MapBox, type StepMapModel } from "./stepMapModel";
 
 const mil = (v: number) => numVi(v / 1e6, 1);
-function useWidth() {
+export function useWidth() {
   const [el, ref] = useState<HTMLDivElement | null>(null), [w, setW] = useState(0);
   useEffect(() => { if (!el) return; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, [el]);
   return [ref, w || 640] as const;

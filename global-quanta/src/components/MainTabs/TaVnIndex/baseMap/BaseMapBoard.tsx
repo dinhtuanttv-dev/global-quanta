@@ -7,6 +7,7 @@ import { dateVi, numVi } from "../shared/analysisUi";
 import BaseMapMine from "./BaseMapMine";
 import { STEP_EVIDENCE, STEP_NAMES, StepMore, Zones, firstNeed, stepCardText } from "./BaseMapSteps";
 import type { BaseMapLeadProps } from "./BaseMapLead";
+import BaseLife, { BaseLedger, lifeOf, lifeTitle } from "./BaseLife";
 import StepMap from "./StepMap";
 import { buildStepMap, partIn, planResult } from "./stepMapModel";
 import { holdingOf, lotRows } from "./mineCalc";
@@ -62,9 +63,9 @@ function PlanMoney({ amount, onAmount, at, doc, active }: { amount: number; onAm
 }
 
 /** Chỉ số (VN-Index...): cùng bố cục, nhưng chỉ có nền và mốc 52 tuần. Thang 4 bước, tiền và "Của bạn" không áp cho chỉ số (T-268). */
-export function IndexBoard({ doc, i, base }: { doc: StepsDoc; i: number; base: BaseMapDoc | null }) {
+export function IndexBoard({ doc, i, base, life = false }: { doc: StepsDoc; i: number; base: BaseMapDoc | null; /** Cờ mtfBaseLife. */ life?: boolean }) {
   const m = useMemo(() => buildStepMap(doc, i, null, base, "index"), [doc, i, base]), b = m.base, c = doc.bars[i].close, p2 = (v: number) => numVi(v, 2), hl = base?.hl52 ?? null, stage = base?.stage;
-  const gap = (x: number) => (x <= c ? `Thấp hơn điểm hiện tại ${pc(1 - x / c)}` : `Cao hơn điểm hiện tại ${pc(x / c - 1)}`), title = b ? `Đang có nền: ${b.label}` : "Chưa có nền đang hình thành";
+  const gap = (x: number) => (x <= c ? `Thấp hơn điểm hiện tại ${pc(1 - x / c)}` : `Cao hơn điểm hiện tại ${pc(x / c - 1)}`), title = b ? (life ? lifeTitle(b, c, lifeOf(doc, i, base, c), "điểm") : `Đang có nền: ${b.label}`) : "Chưa có nền đang hình thành";
   const tiles: TileProps[] = b ? [
     { id: "bm-pivot", label: "Pivot, đỉnh của nền", value: p2(b.pivot), note: gap(b.pivot) },
     { id: "bm-wrong", label: "Mức theo dõi phía dưới", value: b.stop != null ? p2(b.stop) : "Chưa có", note: b.stop != null ? `${gap(b.stop)}. Tính như cắt lỗ tham chiếu` : "Chỉ tính trong giai đoạn 2 và 3", bad: b.stop != null },
@@ -78,19 +79,22 @@ export function IndexBoard({ doc, i, base }: { doc: StepsDoc; i: number; base: B
     <div className="bm-lead bm-board" data-testid="bm-board">
       <section className="bm-card" data-testid="bm-steps" data-kind="index" data-view={b ? "base" : "none"} aria-label="Bản đồ nền của chỉ số">
         <div><p className="bm-say">{title}</p><p className="bm-dim">{b ? `Nền bắt đầu ${dateVi(b.since)}. ` : ""}Tính tới phiên đã đóng {dateVi(doc.dates[i])}. Chưa phải tín hiệu mua.</p></div>
-        <dl className="bm-three">{tiles.map((x) => <Tile key={x.id} {...x} />)}</dl>
-        <StepMap m={m} doc={doc} names={STEP_NAMES} amount={0} digits={2} say={`${title}. ${tiles.map((x) => `${x.label}: ${x.value}`).join(". ")}`} />
+        {life && b && base ? <BaseLife key={doc.dates[i]} doc={doc} i={i} base={base} b={b} from={m.from} venue={null} digits={2} /> : <>
+          <dl className="bm-three">{tiles.map((x) => <Tile key={x.id} {...x} />)}</dl>
+          <StepMap m={m} doc={doc} names={STEP_NAMES} amount={0} digits={2} say={`${title}. ${tiles.map((x) => `${x.label}: ${x.value}`).join(". ")}`} />
+        </>}
         <div className="bm-says">
           {stage && stage.now !== "NA" ? <Say label="Giai đoạn">{`${STAGE_VI[stage.now]}${stage.since ? `, từ ${dateVi(stage.since)}` : ""}.`}</Say> : null}
-          {b ? <Say label="Đổi khi">{`Đóng cửa trên ${p2(b.pivot)} là phá vỡ nền.${b.stop != null ? ` Đóng cửa dưới ${p2(b.stop)} là chạm mức theo dõi.` : ""} Chưa kiểm định riêng cho chỉ số.`}</Say> : null}
+          {b && !life ? <Say label="Đổi khi">{`Đóng cửa trên ${p2(b.pivot)} là phá vỡ nền.${b.stop != null ? ` Đóng cửa dưới ${p2(b.stop)} là chạm mức theo dõi.` : ""} Chưa kiểm định riêng cho chỉ số.`}</Say> : null}
           <div data-testid="bm-lead-index"><Say label="Thang 4 bước và phần Của bạn">Chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</Say></div>
         </div>
       </section>
+      {life ? <BaseLedger doc={doc} i={i} base={base} /> : null}
     </div>
   );
 }
 
-export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, input, mine, onMine, held, today, base = null }: BaseMapLeadProps) {
+export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, input, mine, onMine, held, today, base = null, life = false }: BaseMapLeadProps) {
   const [plan, setPlan] = useState(readPlan), amount = plan ?? 1e8, save = (v: number) => { setPlan(v); try { window.localStorage.setItem(PLAN_KEY, String(v)); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ } };
   const t = useMemo(() => stepCardText(doc, i, venue), [doc, i, venue]), kind = t?.kind === "active" || t?.kind === "failed" ? t.kind : "other";
   const m = useMemo(() => buildStepMap(doc, i, venue, base, kind), [doc, i, venue, base, kind]);
@@ -102,22 +106,24 @@ export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, in
   if (stop != null) {
     // Đang giữ lệnh thật thì ba ô theo lệnh của người dùng, không theo thang giả định.
     const real = own && own.qty > 0 && !own.failed.length && own.stop != null ? own : null, skipped = own?.stale.length ? ` Chưa tính ${own.stale.length} lệnh cần nhập lại.` : "";
+    // Nhiều lệnh khác giá hỏng: một mức không khớp với tổng tiền tính theo từng lệnh.
+    const marksOf = life && real ? [...new Set(lotRows(input!, lots!).filter((r) => !r.state.stale && !r.state.failed).map((r) => tickUp(venue, r.state.stop)))].sort((p, q) => q - p) : [], many = marksOf.length > 1;
     const exit = kind === "failed" ? c : stop, res = planResult(m.steps, amount, exit);
     tiles = [
       real ? { id: "bm-in", label: "Bạn đang giữ", value: `${px(real.qty)} cổ`, note: `Theo lệnh bạn ghi.${skipped}` } : { id: "bm-in", label: "Đã vào nếu theo thang", value: mil((amount * partIn(k)) / 100), note: `${k} trên 4 bước, ${partIn(k)}% số tiền dự định` },
-      real ? { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: px(real.stop!), note: `${under(real.stop!)}. Giá hỏng của lệnh, chỉ nâng`, bad: true } : { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: px(stop), note: kind === "failed" ? `Đã hỏng phiên này: đóng cửa ${px(c)}` : `${under(stop)}. Chỉ nâng, không hạ`, bad: true },
-      real ? { id: "bm-loss", label: real.atStop < 0 ? "Mất nếu bán đúng giá đó" : "Còn lời nếu bán đúng giá đó", value: mil(real.atStop), note: `Đã tính phí. Kẹt sàn thì ${real.stuck < 0 ? `mất tới ${mil(-real.stuck)}` : "lời ít hơn"}, có thể hơn.${skipped}`, bad: real.atStop < 0 }
+      real && many ? { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: `${marksOf.length} mức`, note: `${marksOf.map(px).join(", ")}. Mỗi lệnh một mức, xem ở Của bạn`, bad: true } : real ? { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: px(real.stop!), note: `${under(real.stop!)}. Giá hỏng của lệnh, chỉ nâng`, bad: true } : { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: px(stop), note: kind === "failed" ? `Đã hỏng phiên này: đóng cửa ${px(c)}` : `${under(stop)}. Chỉ nâng, không hạ`, bad: true },
+      real ? { id: "bm-loss", label: many ? `${real.atStop < 0 ? "Mất" : "Còn lời"} nếu mỗi lệnh bán đúng mức của nó` : real.atStop < 0 ? "Mất nếu bán đúng giá đó" : "Còn lời nếu bán đúng giá đó", value: mil(real.atStop), note: `Đã tính phí. Kẹt sàn thì ${real.stuck < 0 ? `mất tới ${mil(-real.stuck)}` : "lời ít hơn"}, có thể hơn.${skipped}`, bad: real.atStop < 0 }
         : { id: "bm-loss", label: kind === "failed" ? "Kết quả theo giá đóng cửa" : res < 0 ? "Mất nếu bán đúng giá đó" : "Còn lời nếu bán đúng giá đó", value: mil(res), note: `${pc(res / amount)} số tiền dự định, đã tính phí. ${kind === "failed" ? "Bán được sớm nhất ở phiên sau" : "Kẹt sàn thì tệ hơn"}`, bad: res < 0 },
     ];
     says = [[kind === "failed" ? "Đọc thêm" : k < 4 ? `Bước ${k + 1} khi` : "Bước kế", rest.join(" ")], ["Đã đo", `${t.evidence ?? ""}${k < 4 ? ` ${REACH}` : ""}`]];
   } else if (b) {
-    title = `Đang có nền: ${b.label}`;
+    title = life ? lifeTitle(b, c, lifeOf(doc, i, base, c), "giá") : `Đang có nền: ${b.label}`;
     tiles = [
       { id: "bm-pivot", label: "Pivot, đỉnh của nền", value: px(b.pivot), note: under(b.pivot) },
       b.stop != null ? { id: "bm-wrong", label: "Cắt lỗ tham chiếu", value: px(b.stop), note: under(b.stop), bad: true } : { id: "bm-wrong", label: "Cắt lỗ tham chiếu", value: "Chưa có", note: "Chỉ tính trong giai đoạn 2 và 3" },
       { id: "bm-low", label: "Đáy của nền", value: px(b.low), note: `Sâu ${pc(1 - b.low / b.pivot)} từ pivot` },
     ];
-    says = [["Đổi khi", `Đóng cửa trên ${px(b.pivot)} là phá vỡ nền.${b.stop != null ? ` Đóng cửa dưới ${px(b.stop)} là chạm mức cắt lỗ tham chiếu.` : ""}`], ["Đã đo", BASE_EVIDENCE],
+    says = [...(life ? [] : [["Đổi khi", `Đóng cửa trên ${px(b.pivot)} là phá vỡ nền.${b.stop != null ? ` Đóng cửa dưới ${px(b.stop)} là chạm mức cắt lỗ tham chiếu.` : ""}`] as [string, ReactNode]]), ["Đã đo", BASE_EVIDENCE],
       ["Thang 4 bước", gate?.code === "strong" ? `Chưa áp dụng: giá thấp hơn đỉnh một năm ${pc(gate.under)}, thang chỉ xét mã đã giảm từ 25%.` : `${t.title}. ${rest.join(" ")}`]];
   } else {
     const need = firstNeed(doc, i, venue), high = gate && "under" in gate ? gate.under : null;
@@ -130,20 +136,23 @@ export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, in
     if (t.kind === "expired") says = [["Đọc thêm", rest.join(" ")]];
   }
   const nx = kind === "active" ? nextStep(doc, i) : null, money = own?.qty ? "Ba ô số theo lệnh bạn ghi; nhãn trên hình theo số tiền dự định." : k ? "Giả định mua ở giá mở cửa phiên sau mỗi bước." : "";
-  const mineCard = input ? <BaseMapMine key={`mine-${ticker}`} a={input} mine={mine} onMine={onMine} today={today} /> : null;
+  const mineCard = input ? <BaseMapMine key={`mine-${ticker}`} a={input} mine={mine} onMine={onMine} today={today} perLot={life} /> : null;
   const say = `${title}. ${tiles.map((x) => `${x.label}: ${x.value}`).join(". ")}`;
   return (
     <div className="bm-lead bm-board" data-testid="bm-board">
       {held ? mineCard : null}
       <section className="bm-card" data-testid="bm-steps" data-kind={t.kind} data-view={stop != null ? "steps" : b ? "base" : "none"} aria-label="Bản đồ bước">
         <div><p className="bm-say">{title}</p><p className="bm-dim">{b ? `${b.stage2 ? "Giai đoạn 2. " : ""}Nền bắt đầu ${dateVi(b.since)}. ` : ""}Tính tới phiên đã đóng {dateVi(doc.dates[i])}. {money} Chưa phải tín hiệu mua.</p></div>
-        <dl className="bm-three">{tiles.map((x) => <Tile key={x.id} {...x} />)}</dl>
-        <StepMap m={m} doc={doc} names={STEP_NAMES} amount={amount} say={say} />
+        {life && b && base && stop == null ? <BaseLife key={`${ticker}-${doc.dates[i]}`} doc={doc} i={i} base={base} b={b} from={m.from} venue={venue} /> : <>
+          <dl className="bm-three">{tiles.map((x) => <Tile key={x.id} {...x} />)}</dl>
+          <StepMap m={m} doc={doc} names={STEP_NAMES} amount={amount} say={say} />
+        </>}
         {k ? <ol className="bm-steplist" data-testid="bm-steplist">{m.steps.map((s, j) => <li key={s.i}><span>{j + 1}. {STEP_NAMES[j]}<small>{dateVi(doc.dates[m.from + s.i])}{s.times != null ? `, giá trị giao dịch gấp ${numVi(s.times, 1)} lần` : ""}</small></span><b>+{numVi((amount * STEP_PART[j]) / 1e8, 1)}, tổng {mil((amount * partIn(j + 1)) / 100)}</b></li>)}</ol> : null}
         <div className="bm-says">{says.map(([l, x]) => <Say key={l} label={l}>{x}</Say>)}{venue === "UPCOM" ? <Say label="Lưu ý">Số đo lấy từ HOSE và HNX, UPCoM chưa đủ mẫu.</Say> : null}</div>
         {nx ? <Zones doc={doc} i={i} venue={venue} brief /> : null}
         <StepMore marks={marks} onMarks={onMarks} />
       </section>
+      {life ? <BaseLedger doc={doc} i={i} base={base} /> : null}
       {held ? null : mineCard}
       {input ? <PlanMoney key={`${ticker}-${kind === "active"}`} amount={amount} onAmount={save} at={kind === "active" ? doc.days[i].at : []} doc={doc} active={kind === "active"} /> : <p className="bm-dim">Đang phát lại: phần tiền chỉ chạy ở hiện tại.</p>}
     </div>
