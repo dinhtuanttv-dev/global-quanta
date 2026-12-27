@@ -12,15 +12,16 @@ export interface StepMapModel { from: number; n: number; close: number[]; value:
 const top = (a: readonly number[]) => Math.max(...a), bottom = (a: readonly number[]) => Math.min(...a);
 
 /** Nền đang hình thành (khung Ngày) quy về chỉ số của `doc`; null khi không có hoặc ngoài dữ liệu. */
-export function baseOf(base: BaseMapDoc | null, doc: StepsDoc, i: number, venue: Venue | null): Omit<MapBase, "from"> & { start: number } | null {
+export function baseOf(base: BaseMapDoc | null, doc: StepsDoc, i: number, round: (p: number) => number): Omit<MapBase, "from"> & { start: number } | null {
   const b = base?.current;
   if (!b || b.kind !== "base" || b.startDate > doc.dates[i]) return null;
   const start = doc.dates.indexOf(b.startDate);
-  return start < 0 ? null : { start, pivot: b.pivot, low: b.low, label: b.label, since: b.startDate, stop: base!.stop.now == null ? null : tickUp(venue, base!.stop.now), stage2: base!.stage.now === "S2" };
+  return start < 0 ? null : { start, pivot: b.pivot, low: b.low, label: b.label, since: b.startDate, stop: base!.stop.now == null ? null : round(base!.stop.now), stage2: base!.stage.now === "S2" };
 }
 
-export function buildStepMap(doc: StepsDoc, i: number, venue: Venue | null, base: BaseMapDoc | null, kind: "active" | "failed" | "other"): StepMapModel {
-  const at = kind === "other" ? [] : (chainAt(doc, i)?.at.filter((x) => x <= i) ?? []), b = at.length ? null : baseOf(base, doc, i, venue);
+export function buildStepMap(doc: StepsDoc, i: number, venue: Venue | null, base: BaseMapDoc | null, kind: "active" | "failed" | "other" | "index"): StepMapModel {
+  // Chỉ số: không có bước, không có bước giá.
+  const at = kind === "other" || kind === "index" ? [] : (chainAt(doc, i)?.at.filter((x) => x <= i) ?? []), b = at.length ? null : baseOf(base, doc, i, (p) => (kind === "index" ? p : tickUp(venue, p)));
   const from = Math.max(0, Math.min(i - 149, at.length ? at[0] - 45 : i, b ? b.start - 45 : i)), hi = (a: number, z: number) => top(doc.bars.slice(a, z + 1).map((x) => x.high)), lo = (a: number, z: number) => bottom(doc.bars.slice(a, z + 1).map((x) => x.low)), R = STEP_RULE;
   const steps = at.map((x, k): MapStep => {
     const past = doc.value.slice(x - R.volAvg, x), avg = past.reduce((s, v) => s + v, 0) / past.length, s: MapStep = { i: x - from, times: avg > 0 ? doc.value[x] / avg : null, entry: x + 1 <= i ? doc.bars[x + 1].open : doc.bars[x].close };
@@ -30,7 +31,7 @@ export function buildStepMap(doc: StepsDoc, i: number, venue: Venue | null, base
     return s;
   });
   return {
-    from, n: i - from + 1, close: doc.bars.slice(from, i + 1).map((x) => x.close), value: doc.value.slice(from, i + 1),
+    from, n: i - from + 1, close: doc.bars.slice(from, i + 1).map((x) => x.close), value: kind === "index" ? doc.bars.slice(from, i + 1).map((x) => x.volume) : doc.value.slice(from, i + 1),
     stop: doc.days.slice(from, i + 1).map((d, k) => (at.length && from + k >= at[0] && d.stop != null ? tickUp(venue, d.stop) : null)), steps,
     base: b ? { from: b.start - from, pivot: b.pivot, low: b.low, label: b.label, since: b.since, stop: b.stop, stage2: b.stage2 } : null, failed: kind === "failed" ? i - from : null,
   };

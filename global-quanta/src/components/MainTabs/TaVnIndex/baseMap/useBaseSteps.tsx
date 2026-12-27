@@ -15,6 +15,7 @@ import { MINE_KEY, readMine, type Mine } from "./mineStore";
 
 const BaseMapLead = lazy(() => import("./BaseMapLead")); // chỉ tải khi cờ và lớp đang bật
 const BaseMapBoard = lazy(() => import("./BaseMapBoard")); // T-262, cờ mtfBaseBoard
+const IndexBoard = lazy(() => import("./BaseMapBoard").then((m) => ({ default: m.IndexBoard })));
 const StepListFoot = lazy(() => import("./BaseMapSteps").then((m) => ({ default: m.StepList })));
 
 export interface BaseStepsArgs {
@@ -35,27 +36,29 @@ function useMine(on: boolean): [Mine, (next: Mine) => void] {
 }
 
 export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: ReactNode; /** Danh sách mã, đặt cuối bảng; chỉ có ở bố cục mới. */ foot?: ReactNode } {
-  const on = a.on && !a.isIndex && a.dailyBars.length > 0, { venue, moved, dailyBars, dailyForming, replayIndex, base } = a, replaying = replayIndex != null;
-  const doc = useMemo((): StepsDoc | null => (on ? buildSteps(dailyBars, { lastClosed: !dailyForming, limit: venue ? (d) => venueLimitPct(venueOn(venue, moved, d)) : null }) : null), [on, dailyBars, dailyForming, venue, moved]);
+  // Chỉ số ở bố cục mới (T-268): chỉ mượn nến đã làm sạch của `doc`, không dùng bước nào.
+  const ready = a.on && a.dailyBars.length > 0, on = ready && !a.isIndex, index = ready && a.isIndex && a.board === true, { venue, moved, dailyBars, dailyForming, replayIndex, base } = a, replaying = replayIndex != null;
+  const doc = useMemo((): StepsDoc | null => (on || index ? buildSteps(dailyBars, { lastClosed: !dailyForming, limit: venue ? (d) => venueLimitPct(venueOn(venue, moved, d)) : null }) : null), [on, index, dailyBars, dailyForming, venue, moved]);
   // Phát lại: bộ tính tại phiên i chỉ dùng nến tới i, nên đọc thẳng phiên đang dừng.
   const cut = replaying ? dailyBars[replayIndex]?.date : undefined;
   const i = useMemo(() => { if (!doc) return -1; let k = doc.dates.length - 1; while (cut && k >= 0 && doc.dates[k] > cut) k--; return k; }, [doc, cut]);
-  const [mine, setMine] = useMine(on), summary = useStructureSummary(on && !replaying);
+  const [mine, setMine] = useMine(on), summary = useStructureSummary((on || index) && !replaying);
   const input = useMemo((): MineInput | null => {
-    if (!doc || !doc.bars.length || replaying) return null;
+    if (!on || !doc || !doc.bars.length || replaying) return null;
     const at = new Map(base?.dates.map((d, k) => [d, base.stop.series[k]]));
     return { ticker: a.ticker, venue, steps: doc, ref: doc.dates.map((d) => at.get(d) ?? null), actions: a.actions, venueAt: (d) => (venue ? venueOn(venue, moved, d) : null) };
-  }, [doc, replaying, base, a.ticker, venue, moved, a.actions]);
+  }, [on, doc, replaying, base, a.ticker, venue, moved, a.actions]);
   const lots = mine.lots[a.ticker], held = (lots?.length ?? 0) > 0;
   // Đang giữ thì vạch trên biểu đồ là giá hỏng của lệnh, không phải của thang.
   const own = useMemo(() => (input && lots ? lotRows(input, lots).filter((r) => !r.state.stale && !r.state.failed).map((r) => ({ price: tickUp(venue, r.state.stop), from: r.lot.bought })) : []), [input, lots, venue]);
-  const items = useMemo(() => (doc && i >= 0 && a.timeframe === "D" ? stepSceneItems(doc, i, { marks: a.marks, compact: a.compact, own, round: (p) => tickUp(venue, p) }) : NONE), [doc, i, a.timeframe, a.marks, a.compact, own, venue]);
-  // Trang mở ra ở VN-Index: im lặng thì người dùng tưởng phần này chưa lên.
-  if (a.on && a.isIndex) return { items: NONE, panel: <p className="bm-dim" data-testid="bm-lead-index">Thang 4 bước và phần Của bạn chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</p> };
-  if (!on || !doc || i < 0) return { items: NONE, panel: null };
+  const items = useMemo(() => (on && doc && i >= 0 && a.timeframe === "D" ? stepSceneItems(doc, i, { marks: a.marks, compact: a.compact, own, round: (p) => tickUp(venue, p) }) : NONE), [on, doc, i, a.timeframe, a.marks, a.compact, own, venue]);
   const list = { doc: summary.data, loading: summary.isLoading, error: summary.error != null }, Lead = a.board ? BaseMapBoard : BaseMapLead;
   // Danh sách rỗng (máy chủ chưa quét) thì bố cục mới không chiếm chỗ.
   const foot = a.board && !replaying && list.doc?.rows.some((r) => r.b4 !== undefined) ? <Suspense fallback={null}><StepListFoot list={list} ticker={a.ticker} onPick={a.onPickTicker} /></Suspense> : null;
+  if (index && doc && i >= 0) return { items: NONE, foot, panel: <Suspense fallback={<p role="status" className="bm-dim">Đang tải bản đồ nền…</p>}><IndexBoard doc={doc} i={i} base={base} /></Suspense> };
+  // Trang mở ra ở VN-Index: im lặng thì người dùng tưởng phần này chưa lên.
+  if (a.on && a.isIndex) return { items: NONE, panel: <p className="bm-dim" data-testid="bm-lead-index">Thang 4 bước và phần Của bạn chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</p> };
+  if (!on || !doc || i < 0) return { items: NONE, panel: null };
   return { items, ...(a.board ? { foot } : {}), panel: (
     <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>
       <Lead base={base} ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
