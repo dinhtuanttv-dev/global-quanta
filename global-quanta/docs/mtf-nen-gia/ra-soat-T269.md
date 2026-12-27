@@ -25,3 +25,7 @@ Nền mất khi giai đoạn rời 2/3, tức SMA150 dốc dưới −2% trong 2
 Tại phiên thứ 30 của nền, giá ở nửa dưới: hạn ≤ 40 phiên phá lên 29% / 19% (n 17 / 16, rất ít); hạn > 80: 65% / 47% (n 417 / 266).
 
 Hiệu năng 750 nến: nền D+W 1,5 ms, thang 1,7 ms, bản đồ 0,01 ms.
+
+## Bản mẫu đợt 1 (`mau-T269/index.html`)
+Giá thật VN-Index, VIC, ACB, TCB tới 25/12/2026. Hạn sống đối chiếu với `engine.ts` (nối 150 nến phẳng) ở 5 mức giá mỗi mã: 20/20 khớp. Số nền phá lên của sổ đời nền khớp `doc.bases` ở cả bốn mã.
+Bộ tính KHÔNG có mức giá nào làm hỏng nền ngay (thủng đáy chỉ làm nền sâu thêm), nên bản mẫu dùng đáy nền, hạn sống và "giá cần đứng từ X để còn nền sau 20 phiên" thay cho một mức hỏng.
