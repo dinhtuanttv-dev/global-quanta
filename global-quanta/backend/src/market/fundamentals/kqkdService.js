@@ -29,14 +29,15 @@ export async function fetchDisclosures(t, { fetchImpl = globalThis.fetch, since 
 import { ytdFromStatements } from "./agmPlansService.js";
 
 /** AGM-v1: kế hoạch ĐHĐCĐ đã kiểm + tiến độ hoàn thành cho một mã. */
-export function planView(p, rec, { year, cumShare = null, nowcastEst = null }) {
+export function planView(p, rec, { year, cumShare = null, nowcastEst = null, fullYear = false }) {
   if (!p?.plan) return null;
   const ytd = ytdFromStatements(rec, year);
-  const att = ytd ? attainment(p.plan, { ytd, through: ytd.through, cumShare, nowcastEst }) : null;
+  // T-272: đủ 4 quý thì mức thường lệ là 100% kế hoạch (nowcast không còn nên cumShare trống).
+  const att = ytd ? attainment(p.plan, { ytd, through: ytd.through, cumShare: cumShare ?? (fullYear && ytd.through === 4 ? 1 : null), nowcastEst }) : null;
   const items = Object.fromEntries(Object.entries(p.plan.items).map(([k, x]) => [k, x.status === "ABSENT" ? { status: "ABSENT" } : { status: x.status, vnd: x.vnd, basis: x.basis, value: x.value, unit: x.unit, rowLabel: x.rowLabel, quote: x.quote, page: x.page, ratioPrior: x.ratioPrior, priorCheck: x.priorCheck, reason: x.reason, sameScope: sameScope(x) }]));
   return { year, approved: p.plan.approved, draft: p.plan.draft, doc: p.doc, models: p.models, at: p.at, items, attainment: att };
 }
-import { buildSummary, buildSummaryRow, buildTickerDetail, evidenceFrom, KQ_VERSION } from "./kqkdEngine.js";
+import { actualFullYear, buildSummary, buildSummaryRow, buildTickerDetail, evidenceFrom, KQ_VERSION } from "./kqkdEngine.js";
 import { EPS_V2, selectEps } from "./sharesEps.js";
 
 // KQ-r1 (06/11/2026): kết quả kiểm định đặt trước, chạy một lần (scripts/kqkd-validate.mjs) — gắn vào API để giao diện ghi đúng nhãn.
@@ -61,7 +62,7 @@ function readGz(file) {
   try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString("utf8")); } catch { return null; }
 }
 
-export function createKqkdService({ store = null, dir = kqkdDirFromEnv(), fetchImpl = globalThis.fetch, now = Date.now, log = console, concurrency = 2, fetchTicker = fetchTickerStatements, getCloses = null, getPlan = null, getEventStudy = null, getSharesEps = null, getActions = null, seasonalityBundle = createSeasonalityBundle({ fetchImpl }), isHoliday = (d) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()), fetchDisc = fetchDisclosures } = {}) {
+export function createKqkdService({ /** T-272 (FEATURE_KQ_SEASON_TURN): chuyển quý khi đủ 50% mã, lãi thật cả năm, tiến độ kế hoạch ở Q4. */ seasonTurn = false, store = null, dir = kqkdDirFromEnv(), fetchImpl = globalThis.fetch, now = Date.now, log = console, concurrency = 2, fetchTicker = fetchTickerStatements, getCloses = null, getPlan = null, getEventStudy = null, getSharesEps = null, getActions = null, seasonalityBundle = createSeasonalityBundle({ fetchImpl }), isHoliday = (d) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()), fetchDisc = fetchDisclosures } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const fileOf = (t) => path.join(dir, `${t}.json.gz`);
   const summaryFile = path.join(dir, "summary.json.gz");
@@ -95,27 +96,31 @@ export function createKqkdService({ store = null, dir = kqkdDirFromEnv(), fetchI
     const tickers = await universe();
     const mcap = await mcapMap();
     const rows = []; let fetchedAt = null;
+    const rowOf = (t, rec) => {
+      const row = buildSummaryRow(rec, { today, mcap: mcap.get(t) ?? null });
+      if (row && getPlan) {
+        const year = Number(row.fiscal.slice(0, 4));
+        const v = planView(getPlan(t, year), rec, { year, cumShare: row.nowcast?.cumShare ?? null, nowcastEst: row.nowcast?.est ?? null, fullYear: seasonTurn });
+        if (v) row.plan = { approved: v.approved, draft: v.draft, metric: v.attainment?.metric ?? null, done: v.attainment?.done ?? null, pace: v.attainment?.pace ?? null, typical: v.attainment?.typical ?? null, nowcastVsPlan: v.attainment?.nowcastVsPlan ?? null, verified: Object.values(v.items).some((x) => x.status === "VERIFIED") };
+      }
+      // EPS-v1 (P0): EPS 12 tháng đúng cho mọi mẫu BCTC. EPS-v2 (P1): điều chỉnh hồi tố IAS 33 theo thưởng / cổ tức CP / quyền mua có GDKHQ sau quý.
+      if (row?.ttm) { const h = getSharesEps?.()?.(t); const a = getActions?.(t) ?? null;
+        const s = selectEps({ npatTtm: row.ttm.npat, quarterEnd: row.fiscal, epsHist: h?.eps, sharesHist: h?.shares, sumEps: row.ttm.eps, tpl: row.tpl, events: a?.events ?? [], asOf: today, pcumOf: a?.pcumOf ?? (() => null) });
+        row.ttm = { ...row.ttm, eps: s.eps, epsSource: s.source, epsCheck: s.check, shares: s.shares, epsVersion: EPS_V2,
+          epsQ: s.epsQ, epsBasis: s.basis, epsFactor: s.factor, epsActions: s.actions, sharesGap: s.sharesGap, epsFlags: s.flags }; }
+      if (row && seasonTurn) row.fyActual = actualFullYear(rec, { today });
+      return row;
+    };
     for (const t of tickers) {
       const rec = readGz(fileOf(t));
       if (!rec) continue;
       if (rec.fetchedAt && (!fetchedAt || rec.fetchedAt > fetchedAt)) fetchedAt = rec.fetchedAt;
-      try {
-        const row = buildSummaryRow(rec, { today, mcap: mcap.get(t) ?? null });
-        if (row && getPlan) {
-          const year = Number(row.fiscal.slice(0, 4));
-          const v = planView(getPlan(t, year), rec, { year, cumShare: row.nowcast?.cumShare ?? null, nowcastEst: row.nowcast?.est ?? null });
-          if (v) row.plan = { approved: v.approved, draft: v.draft, metric: v.attainment?.metric ?? null, done: v.attainment?.done ?? null, pace: v.attainment?.pace ?? null, typical: v.attainment?.typical ?? null, nowcastVsPlan: v.attainment?.nowcastVsPlan ?? null, verified: Object.values(v.items).some((x) => x.status === "VERIFIED") };
-        }
-        // EPS-v1 (P0): EPS 12 tháng đúng cho mọi mẫu BCTC. EPS-v2 (P1): điều chỉnh hồi tố IAS 33 theo thưởng / cổ tức CP / quyền mua có GDKHQ sau quý.
-        if (row?.ttm) { const h = getSharesEps?.()?.(t); const a = getActions?.(t) ?? null;
-          const s = selectEps({ npatTtm: row.ttm.npat, quarterEnd: row.fiscal, epsHist: h?.eps, sharesHist: h?.shares, sumEps: row.ttm.eps, tpl: row.tpl, events: a?.events ?? [], asOf: today, pcumOf: a?.pcumOf ?? (() => null) });
-          row.ttm = { ...row.ttm, eps: s.eps, epsSource: s.source, epsCheck: s.check, shares: s.shares, epsVersion: EPS_V2,
-            epsQ: s.epsQ, epsBasis: s.basis, epsFactor: s.factor, epsActions: s.actions, sharesGap: s.sharesGap, epsFlags: s.flags }; }
-        rows.push(row);
-      } catch (e) { log.warn?.(`[kqkd] ${t}: ${e.message}`); }
+      try { rows.push(rowOf(t, rec)); } catch (e) { log.warn?.(`[kqkd] ${t}: ${e.message}`); }
     }
+    // T-272: dòng của mã nộp sớm TẠI quý bảng đang xếp (bỏ các quý sau đó), để số tổng hợp không so quý mới với quý cũ.
+    const rowAt = seasonTurn ? (t, fiscal) => { const rec = readGz(fileOf(t)); try { return rec ? rowOf(t, { ...rec, quarters: rec.quarters.filter((q) => q.fiscal <= fiscal) }) : null; } catch { return null; } } : null;
     const missing = tickers.filter((t) => !fs.existsSync(fileOf(t)));
-    const doc = { ...buildSummary(rows, { today, fetchedAt, failed: [...new Set([...state.failed, ...missing])] }), builtAt: new Date(now()).toISOString(), reason, evidence: EVIDENCE };
+    const doc = { ...buildSummary(rows, { today, fetchedAt, failed: [...new Set([...state.failed, ...missing])], rowAt }), builtAt: new Date(now()).toISOString(), reason, evidence: EVIDENCE };
     writeGz(summaryFile, doc);
     // KQ-L1: ghi sổ theo dõi tiến (chỉ thêm, không sửa).
     try {
@@ -168,7 +173,7 @@ export function createKqkdService({ store = null, dir = kqkdDirFromEnv(), fetchI
     const today = vnToday(now());
     if (summaryMemo?.key === today) return summaryMemo.doc;
     const disk = readGz(summaryFile);
-    if (disk?.asOf === today && disk.version === KQ_VERSION) { summaryMemo = { key: today, doc: disk }; return disk; }
+    if (disk?.asOf === today && disk.version === KQ_VERSION && Boolean(disk.turn) === seasonTurn) { summaryMemo = { key: today, doc: disk }; return disk; }
     if (!(await universe()).some((t) => fs.existsSync(fileOf(t)))) return null; // chưa nạp lần nào
     return rebuildSummary("new-day");
   }
@@ -196,7 +201,7 @@ export function createKqkdService({ store = null, dir = kqkdDirFromEnv(), fetchI
     }
     if (getPlan && doc.available) {
       const year = Number(doc.latest.fiscal.slice(0, 4)), nc = doc.seasonality?.npatParent?.nowcast ?? null;
-      doc.plan = planView(getPlan(t, year), rec, { year, cumShare: nc?.cumShare ?? null, nowcastEst: nc?.est ?? null });
+      doc.plan = planView(getPlan(t, year), rec, { year, cumShare: nc?.cumShare ?? null, nowcastEst: nc?.est ?? null, fullYear: seasonTurn });
     }
     detailMemo.set(key, doc);
     while (detailMemo.size > 24) detailMemo.delete(detailMemo.keys().next().value);

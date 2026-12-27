@@ -63,3 +63,34 @@ Không được: đổi mốc 45 ngày trong sổ và phép kiểm đã đăng k
 Nơi dùng chung: Elite HL, Hồ sơ 360, Bộ lọc cổ tức, Thần Đèn, Nền giá, Trung tâm thời gian.
 
 Chưa kiểm: BCTC gốc; con số kế hoạch so nghị quyết gốc; trình duyệt khác Chrome, điện thoại thật; dự thảo thay Thông tư 96.
+
+## Đợt 1 đã làm (T-272, 27/12/2026)
+
+Công tắc `FEATURE_KQ_SEASON_TURN`, mặc định tắt. Tắt thì bảng và phiếu như cũ.
+
+Người dùng đã chốt:
+
+1. Bảng chỉ sang quý mới khi ít nhất 50% số mã đã nộp. Trước đó bảng giữ quý cũ, có một dòng báo số mã nộp sớm và nút xem riêng các mã đó.
+2. Phiếu `kq_nowcast` của Elite HL dùng tăng trưởng lãi thật cả năm khi mã đã có đủ 4 quý. Ngưỡng ±25% giữ nguyên.
+3. Tiến độ kế hoạch ở Q4 so với 100% kế hoạch, không so với tỷ trọng mùa vụ.
+
+Số thật cả năm nằm ở trường riêng `fyActual`. Trường `nowcast` vẫn trống khi đã đủ 4 quý, nên sổ KQ-L1 và prereg KQ-r1 không bị lẫn số thật.
+
+Phát lại mùa Q4/2025 bằng BCTC thật (VNDirect nạp ngày 27/12/2026, lọc theo ngày công bố):
+
+| Ngày | Cũ: mã trên bảng | Cũ: phiếu cộng/trừ | Mới: mã trên bảng | Mới: nộp sớm | Mới: phiếu cộng/trừ |
+|---|---|---|---|---|---|
+| 08/01/2026 | 1/252 | 107/14 | 251/252 (Q3) | 1 | 107/15 |
+| 20/01/2026 | 39/252 | 88/13 | 251/252 (Q3) | 39 | 103/17 |
+| 29/01/2026 | 109/252 | 61/9 | 251/252 (Q3) | 109 | 101/18 |
+| 31/01/2026 | 196/253 | 21/7 | 196/253 (Q4) | 0 | 101/20 |
+| 20/02/2026 | 253/254 | 0/0 | 253/254 (Q4) | 0 | 99/22 |
+
+So phiếu từ số ước hồi Q3 với phiếu từ số thật cả năm: 160 mã giống, 36 mã đổi (ví dụ VHM ước −35%, thật +32%).
+
+Giới hạn:
+
+- Phát lại dùng BCTC đang có hôm nay; nếu nguồn đã sửa số sau ngày công bố thì phát lại không thấy.
+- Chuỗi bằng chứng của `kq_nowcast` từ nay gồm cả số ước lẫn số thật. Khi chấm cần tách hai loại.
+- Tab Chất lượng KQKD giữ nguyên, vì tab đó đã lấy quý phổ biến nhất.
+- Trong ngăn kéo, mã nộp sớm được so với mã cùng ngành theo quý của bảng, không theo quý mới.

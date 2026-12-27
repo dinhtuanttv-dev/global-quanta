@@ -43,13 +43,14 @@ export function downloadText(name: string, text: string, type = "text/csv;charse
   } catch { /* trình duyệt chặn tải xuống */ }
 }
 export function summaryCsv(rows: KqkdRow[]): string {
+  const fy = rows.some((r) => r.fyActual); // T-272: chỉ thêm cột khi có mã đã đủ 4 quý
   const g = (x: Growth | null | undefined) => (x?.status === "NORMAL" && fin(x.value) ? Math.round(x.value * 1000) / 10 : x?.status ?? "");
   return toCsv(
     ["Mã", "Mẫu", "Quý", "Ngày công bố", "Doanh thu quý (tỷ)", "LNST mẹ quý (tỷ)", "LN cốt lõi quý (tỷ)", "LNST YoY %", "LN cốt lõi YoY %", "Lũy kế tới quý", "LNST lũy kế (tỷ)", "Lũy kế YoY %", "TTM YoY %",
-      "% LNTT ngoài cốt lõi", "Biên ròng TTM %", "ROE %", "Dồn tích Sloan %", "CFO/LNST", "Piotroski F", "Beneish M", "Altman Z''", "SUE LNST", "SUE cốt lõi", "Ước LNST cả năm YoY %"],
+      "% LNTT ngoài cốt lõi", "Biên ròng TTM %", "ROE %", "Dồn tích Sloan %", "CFO/LNST", "Piotroski F", "Beneish M", "Altman Z''", "SUE LNST", "SUE cốt lõi", "Ước LNST cả năm YoY %", ...(fy ? ["LNST cả năm thực hiện YoY %"] : [])],
     rows.map((r) => [r.t, TPL_LABEL[r.tpl], r.quarter, r.created, fin(r.top) ? Math.round(r.top / 1e8) / 10 : "", fin(r.npat) ? Math.round(r.npat / 1e8) / 10 : "", fin(r.core) ? Math.round(r.core / 1e8) / 10 : "",
       g(r.npatYoY), g(r.coreYoY), r.ytd ? `${r.ytd.to * 3}T` : "", fin(r.ytd?.now) ? Math.round(r.ytd!.now! / 1e8) / 10 : "", g(r.ytd?.growth), g(r.ttmGrowth),
       fin(r.nonCoreShare) ? Math.round(r.nonCoreShare * 1000) / 10 : "", fin(r.netMarginTtm) ? Math.round(r.netMarginTtm * 1000) / 10 : "", fin(r.roe) ? Math.round(r.roe * 1000) / 10 : "",
-      fin(r.accrual) ? Math.round(r.accrual * 1000) / 10 : "", r.cfoToNpat ?? "", r.f ?? "", r.m ?? "", r.z ?? "", r.sueNpat ?? "", r.sueCore ?? "", fin(r.nowcast?.growth) ? Math.round(r.nowcast!.growth! * 1000) / 10 : ""]),
+      fin(r.accrual) ? Math.round(r.accrual * 1000) / 10 : "", r.cfoToNpat ?? "", r.f ?? "", r.m ?? "", r.z ?? "", r.sueNpat ?? "", r.sueCore ?? "", fin(r.nowcast?.growth) ? Math.round(r.nowcast!.growth! * 1000) / 10 : "", ...(fy ? [fin(r.fyActual?.growth) ? Math.round(r.fyActual!.growth! * 1000) / 10 : ""] : [])]),
   );
 }
