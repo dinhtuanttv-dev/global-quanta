@@ -26,6 +26,7 @@ export interface BaseMapPanelProps {
 const STAGE_TEXT: Record<Stage4, string> = { S1: "Giai đoạn 1 · tích lũy", S2: "Giai đoạn 2 · tăng", S3: "Giai đoạn 3 · phân phối", S4: "Giai đoạn 4 · giảm", NA: "Chưa xác định" };
 const TF_TEXT: Record<Timeframe, string> = { "1m": "1 phút", "5m": "5 phút", "15m": "15 phút", "1H": "1 giờ", "4H": "4 giờ", D: "Ngày", W: "Tuần", M: "Tháng" };
 const MAX_ROWS = 12;
+const GRAVE: ReadonlySet<string> = new Set(["BASIS_UNKNOWN", "PRICE_GAP", "BAD_BARS", "UNSORTED"]);
 /** Số lẻ của giá, cùng cách với biểu đồ: cổ phiếu tính bằng đồng không có số lẻ, chỉ số và mã ngoại có hai. */
 const digitsFor = (close: number | null | undefined): 0 | 2 => (close != null && close >= 1000 && Number.isInteger(close) ? 0 : 2);
 /** Chuỗi nến bắt đầu khi giá ĐANG ở giai đoạn 2–3 và từ đó chưa về giai đoạn 1 / 4: có thể còn nền trước đó, số thứ tự chỉ đếm từ đầu dữ liệu. */
@@ -96,6 +97,8 @@ export default function BaseMapPanel({ lead = null, folded = false, foot = null,
   const rows = useMemo(() => (doc ? [doc.current, doc.currentIpo, ...[...doc.bases].reverse()].filter((b): b is BmBase => b != null) : []), [doc]);
   const notes = ruleNotes(timeframe), digits = chartDigits ?? digitsFor(doc?.metrics.close);
   const block = (id: string, title: string, badge: string, body: ReactNode) => <QaBlock id={id} title={title} badge={badge} collapsed={collapsed.has(id)} onToggle={() => toggle(id)}>{body}</QaBlock>;
+  // Bố cục mới: lưu ý có thể làm sai mức giá đứng ngay dưới tiêu đề, phần còn lại ở trong mục gập.
+  const warnings = doc?.warnings ?? [], grave = folded ? warnings.filter((w) => GRAVE.has(w.code)) : [], lesser = folded ? warnings.filter((w) => !GRAVE.has(w.code)) : warnings;
   const settings = <>
       {besideStructure ? <p className="bm-dim" data-testid="bm-beside">Cấu trúc MTF cũng đang bật. Nền màu và nhãn không có chữ MTF thuộc lớp Nền giá. Nhãn có chữ MTF, vạch màu ở đáy khung giá và mũi tên CH, BOS thuộc Cấu trúc MTF. Hai lớp tính giai đoạn và pivot theo quy tắc khác nhau nên có thể lệch.</p> : null}
       {stageSwitch}
@@ -116,7 +119,7 @@ export default function BaseMapPanel({ lead = null, folded = false, foot = null,
       {doc ? (
         <>
           {countStartsMidway(doc) ? <MissingNote>Số thứ tự nền đếm từ đầu dữ liệu ({dateVi(doc.dates[0])}): lúc đó giá đã ở giai đoạn 2 hoặc 3, có thể còn nền trước đó.</MissingNote> : null}
-          {doc.warnings.map((w) => <MissingNote key={`${w.code}-${w.text}`}>{w.text}</MissingNote>)}
+          {lesser.map((w) => <MissingNote key={`${w.code}-${w.text}`}>{w.text}</MissingNote>)}
           {block("bm-a", "Đọc nhanh theo số trên nút lớp", "", (
             <dl className="bm-tiles">
               {tiles.map((t) => <div key={t.n} className="bm-tile" data-bm-readout={t.n}><dt><span className="bm-num" aria-hidden="true">{t.n}</span>{t.label}</dt><dd><strong>{t.value}</strong><span>{t.note}</span></dd></div>)}
@@ -153,10 +156,11 @@ export default function BaseMapPanel({ lead = null, folded = false, foot = null,
         <span className="bm-dim">{doc ? `Khung ${TF_TEXT[timeframe]} · dữ liệu đến ${dateVi((docs?.D ?? doc).asOf)}${replaying ? " (phát lại)" : ""}` : `Khung ${TF_TEXT[timeframe]}`}</span>
         <span className="bm-badge" title="Quy tắc suy ra từ một ảnh mẫu, chưa phải công thức gốc và chưa được kiểm định">MÔ TẢ · chưa kiểm định</span>
       </header>
+      {grave.map((w) => <p key={`${w.code}-${w.text}`} className="bm-grave" role="note" data-testid="bm-grave">{w.text}</p>)}
       {lead}
       {folded ? <>
         {problems}
-        <details className="bm-fold" data-testid="bm-fold-detail"><summary>Nền giá chi tiết<span className="bm-dim">nền, pivot, phá vỡ, LCP, cảnh báo{doc?.warnings.length ? ` · ${doc.warnings.length} lưu ý dữ liệu` : ""}</span></summary><div>{details}{formula}</div></details>
+        <details className="bm-fold" data-testid="bm-fold-detail"><summary>Nền giá chi tiết<span className="bm-dim">nền, pivot, phá vỡ, LCP, cảnh báo{lesser.length ? ` · ${lesser.length} lưu ý dữ liệu` : ""}</span></summary><div>{details}{formula}</div></details>
         <details className="bm-fold" data-testid="bm-fold-settings"><summary>Cài đặt biểu đồ<span className="bm-dim">lớp vẽ, giai đoạn, trục giá, tham số</span></summary><div>{settings}{form}</div></details>
         {foot}
       </> : <>{settings}{problems}{details}{form}{formula}</>}

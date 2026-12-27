@@ -65,14 +65,18 @@ Gộp PR, `railway up` từ gốc repo, đặt `FEATURE_MTF_BASE_STEPS=1` trên 
 
 Điều kiện gỡ: sau 4 tuần mở mã từ danh sách dưới 4 lần thì gỡ danh sách; sau 6 tuần dưới 3 lệnh được ghi thì gỡ phần ghi lệnh, giữ máy tính tiền; sau 3 tháng nếu phần lớn lệnh được ghi là mua trong 3 phiên sau khi mã vào danh sách thì gỡ danh sách.
 
-## 8. Bố cục mới (T-262, cờ `FEATURE_MTF_BASE_BOARD`, mặc định TẮT)
+## 8. Bố cục mới (T-262, vẽ lại T-266, cờ `FEATURE_MTF_BASE_BOARD`)
 
-Người dùng duyệt mẫu 27/12. Cùng luật, cùng câu chữ, không thêm tín hiệu; chỉ sắp lại (`BaseMapBoard.tsx`):
+Người dùng duyệt mẫu 27/12. Cùng luật, không thêm tín hiệu; chỉ đổi cách trình bày. Tệp: `BaseMapBoard.tsx`, `StepMap.tsx`, `stepMapModel.ts` (phần tính, thuần).
 
-- "Sai khi" đứng đầu, rồi "Đổi bước khi" và số đo; bản đồ giá có số bước, vạch giá hỏng, giá trị giao dịch. Bốn bước một màu.
-- Chia tiền: số tiền dự định (nhớ trên máy, `gq.ta.baseMapPlan.1`) đổi ra từng phần 5, 10, 25, 50, giữ lại 10; ba cách mua cùng mức chịu lỗ, số lấy từ T-261
-  (311 chuỗi, 2014–2020; tài liệu ở PR #851).
-- "Của bạn" giữ nguyên, đang giữ mã thì đứng trên. Nền giá chi tiết và Cài đặt biểu đồ gập lại. Danh sách mã xuống cuối, ẩn khi máy chủ chưa quét.
-- Màu: chỉ dùng biến của tab Kỹ thuật (`--ta-glass-2`, `--ta-specular`, `--q-*`), không màu nền riêng.
+- **Đầu bảng đổi theo mã.** Có bước (hoặc vừa hỏng): đã vào, sai khi, mất nếu bán đúng giá đó. Chưa có bước mà đang có nền: pivot, cắt lỗ tham chiếu, đáy nền; thang rút còn một dòng. Không có cả hai: giá, giá cần cho bước 1, lý do. Lý do đổi: VN30 phiên 25/12/2026 chỉ 1 mã có bước, 10 mã có nền mà bảng cũ gập mất.
+- **Bản đồ:** nhãn tại từng bước kèm tiền và tổng, khung vùng hẹp, nhịp lùi, nền; mức bị vượt; giá trị giao dịch gấp mấy lần; giá hỏng. Bốn bước một màu. Điện thoại: hình chỉ có số, chữ ở danh sách dưới hình.
+- **Tiền giả định:** mua ở giá mở cửa phiên sau mỗi bước, trừ phí. Đã ghi lệnh thật thì ba ô theo lệnh đó.
+- **Chia tiền** gập khi mã chưa có bước. Số tiền nhớ trên máy (`gq.ta.baseMapPlan.1`), nhập từ 1 tới 1.000.000 triệu; ngoài khoảng thì báo và nói rõ đang tính theo số nào.
+- **Lệnh cần nhập lại sau ngày quyền:** bảng nói mới tính bao nhiêu trên bao nhiêu lệnh và không báo còn mua thêm được bao nhiêu (trước đây vẫn báo, dễ đánh giá thiếu rủi ro).
+- Lưu ý dữ liệu có thể làm sai mức giá (chưa điều chỉnh, chỗ hở, nến hỏng) đứng ngay dưới tiêu đề.
+- Màu: chỉ biến của tab Kỹ thuật (`--ta-glass-2`, `--ta-specular`, `--q-*`).
 
-Bật: đặt cờ rồi khởi động lại Gateway có mã này. Tắt: đặt `0`, về bố cục T-258.
+Số đo dùng trong bảng (NEN4, T-261, PR #851): 311 chuỗi từ bước 1 ở HOSE và HNX, 2014 tới 2020, sau phí; 208 tới bước 2, 89 tới bước 3, 29 tới bước 4. Cùng mức chịu lỗ dự kiến R = 7,8% số tiền: chia bước TB +0,10R, ngưỡng 5% xấu nhất −0,36R; một lần ở bước 1 +0,05R, −1,37R; một lần ở bước 3 +0,21R, −1,20R. TB đều chưa chắc khác 0.
+
+Tắt: đặt cờ `0`, về bố cục T-258.

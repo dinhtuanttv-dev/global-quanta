@@ -58,7 +58,7 @@ export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: Rea
   const foot = a.board && !replaying && list.doc?.rows.some((r) => r.b4 !== undefined) ? <Suspense fallback={null}><StepListFoot list={list} ticker={a.ticker} onPick={a.onPickTicker} /></Suspense> : null;
   return { items, ...(a.board ? { foot } : {}), panel: (
     <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>
-      <Lead ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
+      <Lead base={base} ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
         list={list} onPick={a.onPickTicker} />
     </Suspense>
   ) };

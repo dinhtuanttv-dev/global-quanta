@@ -114,7 +114,7 @@ export default function BaseMapMine({ a, mine, onMine, today }: BaseMapMineProps
   const rows = useMemo(() => (lots ? lotRows(a, lots) : []), [a, lots]), h = useMemo(() => holdingOf(a, rows), [a, rows]), held = rows.length > 0, usable = rows.length > h.stale.length;
   // Nhớ số mất khi kẹt của mã đang mở, để cộng với các mã khác.
   useEffect(() => { const s = mine.seen[a.ticker]; if (held && usable && !h.stale.length && (!s || s.asOf !== asOf || Math.round(s.stuck) !== Math.round(h.stuck))) onMine({ ...mine, seen: { ...mine.seen, [a.ticker]: { stuck: h.stuck, asOf } } }); }, [held, usable, h, asOf, a.ticker, mine, onMine]);
-  const lost = Math.max(0, -h.stuck), over = mine.risk != null && lost > mine.risk, room = mine.risk != null && h.stop != null && !h.failed.length ? maxQty(mine.risk, lost, close, h.stop, a.venue) : null, all = allStuck(mine), hot = useMemo(() => ceilingDays(a), [a]);
+  const lost = Math.max(0, -h.stuck), over = mine.risk != null && lost > mine.risk, room = mine.risk != null && h.stop != null && !h.failed.length && !h.stale.length ? maxQty(mine.risk, lost, close, h.stop, a.venue) : null, all = allStuck(mine), hot = useMemo(() => ceilingDays(a), [a]);
   const save = (l: HeldLot) => { const cur = lots ?? []; onMine(withLots(mine, a.ticker, cur.some((x) => x.id === l.id) ? cur.map((x) => (x.id === l.id ? l : x)) : [...cur, l])); setMode(""); setEdit(null); };
   const one = rows.length === 1 && !rows[0].state.stale ? rows[0] : null, base = one ? (one.state.failed ? close : tickUp(a.venue, one.state.stop)) : 0;
   return (
@@ -123,6 +123,7 @@ export default function BaseMapMine({ a, mine, onMine, today }: BaseMapMineProps
       {held && usable ? <>
         <p className="bm-say">{h.failed.length ? "Kẹt thêm" : "Hỏng rồi kẹt"} {STUCK_SESSIONS} phiên sàn: {result(h.stuck)}, có thể hơn</p>
         <p>{h.failed.length ? `Bán được ở giá đóng cửa gần nhất ${px(close)}` : "Bán được đúng giá hỏng"}: {result(h.atStop)}. Giá thật khi hỏng thường thấp hơn 1,8%.</p>
+        {h.stale.length ? <p className="bm-warn" data-testid="bm-partial">Mới tính {rows.length - h.stale.length} trên {rows.length} lệnh. Nhập lại lệnh còn thiếu mới biết đủ số tiền có thể mất và còn mua thêm được bao nhiêu.</p> : null}
         {over ? <p className="bm-warn">Đang giữ {px(h.qty)} cổ. Hỏng rồi kẹt mất {mil(lost)}, hơn mức bạn nhập {mil(lost - mine.risk!)}.</p>
           : room != null ? <p>Dưới giới hạn {px(room)} cổ, nếu mua thêm không quá {px(close)}. Đây là trần, không phải gợi ý mua thêm.</p> : null}
         {one ? <LossBox qty={one.lot.qty} price={one.lot.price} stop={base} exit={afterFloors(a.venue, base)} cap={room != null ? one.lot.qty + room : null} /> : null}
