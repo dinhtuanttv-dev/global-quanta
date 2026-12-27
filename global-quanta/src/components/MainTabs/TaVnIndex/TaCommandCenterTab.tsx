@@ -42,6 +42,8 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
   const live = useTaLive(ticker, isIndex, lastBar && lastBar.date === vnDay() ? lastBar : null);
   const [analysisLive, setAnalysisLive] = useState<{ ticker: string; bar: OhlcvBar } | null>(null);
   const appliedAt = useRef(0);
+  // T-260: đổi mã -> chart bị thay bằng khung "đang tải" rồi dựng lại. Trên điện thoại bảng đang mở (vd Nền giá) phải còn mở.
+  const mobileDock = useRef(false);
   useEffect(() => {
     if (!live.bar) return;
     const now = Date.now();
@@ -69,7 +71,7 @@ export default function TaCommandCenterTab({ ticker, onRequestTickerChange, high
   );
 
   return (
-    <TVChartPanel bars={chartBars} liveBar={live.bar} liveAt={live.receivedAt} liveQuote={live.quote} liveSession={live.status?.session ?? null} liveSessionAt={live.status?.updatedAt ?? null} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
+    <TVChartPanel mobileDock={mobileDock} bars={chartBars} liveBar={live.bar} liveAt={live.receivedAt} liveQuote={live.quote} liveSession={live.status?.session ?? null} liveSessionAt={live.status?.updatedAt ?? null} ticker={ticker} onRequestTickerChange={onRequestTickerChange} highlightPattern={highlightPattern} highlight={highlight} noteFocus={noteFocus}
       corporateActions={corporateActions} benchmarkBars={benchmark.bars.length ? benchmark.bars : null} benchmarkProvenance={benchmark.provenance} tickerSlot={tickerSlot} paneVisible={paneVisible}
       dataContext={{ priceBasis, label: PRICE_BASIS_LABEL[priceBasis], warnings, provenance, quality }} />
   );
