@@ -216,8 +216,11 @@ describe("useBaseSteps", () => {
   beforeEach(() => { renders = 0; });
   it("cờ tắt hoặc chỉ số: không vẽ, không gọi máy chủ, không đọc bộ nhớ", async () => {
     const read = vi.spyOn(Storage.prototype, "getItem");
-    await show({ on: false }); await show({ on: true, isIndex: true });
+    await show({ on: false });
     expect([out.items.length, out.panel]).toEqual([0, null]);
+    await show({ on: true, isIndex: true }); // T-259: chỉ số chỉ có một câu nói rõ, không tính và không tải
+    expect([out.items.length, tid("bm-lead")]).toEqual([0, null]);
+    expect(tid("bm-lead-index")).not.toBeNull();
     expect(net.asked.every((x) => x === false)).toBe(true);
     expect(read.mock.calls.some(([k]) => k === MINE_KEY)).toBe(false);
     read.mockRestore();

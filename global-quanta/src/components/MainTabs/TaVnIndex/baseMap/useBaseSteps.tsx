@@ -48,6 +48,8 @@ export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: Rea
   // Đang giữ thì vạch trên biểu đồ là giá hỏng của lệnh, không phải của thang.
   const own = useMemo(() => (input && lots ? lotRows(input, lots).filter((r) => !r.state.stale && !r.state.failed).map((r) => ({ price: tickUp(venue, r.state.stop), from: r.lot.bought })) : []), [input, lots, venue]);
   const items = useMemo(() => (doc && i >= 0 && a.timeframe === "D" ? stepSceneItems(doc, i, { marks: a.marks, compact: a.compact, own, round: (p) => tickUp(venue, p) }) : NONE), [doc, i, a.timeframe, a.marks, a.compact, own, venue]);
+  // Trang mở ra ở VN-Index: im lặng thì người dùng tưởng phần này chưa lên.
+  if (a.on && a.isIndex) return { items: NONE, panel: <p className="bm-dim" data-testid="bm-lead-index">Thang 4 bước và phần Của bạn chỉ tính cho cổ phiếu, không tính cho chỉ số. Chọn một mã, ví dụ FPT, để xem.</p> };
   if (!on || !doc || i < 0) return { items: NONE, panel: null };
   return { items, panel: (
     <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>

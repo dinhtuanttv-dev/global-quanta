@@ -1,6 +1,6 @@
 # T-258 · Thang mua 4 bước và "Của bạn" trong bảng Nền giá
 
-Trạng thái (27/12/2026): PR nháp. Cờ `FEATURE_MTF_BASE_STEPS` (`mtfBaseSteps`), mặc định TẮT, cần `FEATURE_MTF_BASE_MAP`. Nhãn: **MÔ TẢ, chưa phải tín hiệu mua**.
+Trạng thái (27/12/2026): đã gộp #848. Cờ `FEATURE_MTF_BASE_STEPS` (`mtfBaseSteps`), mặc định TẮT trong mã, **đã bật trên production** ngày 27/12, cần `FEATURE_MTF_BASE_MAP`. Nhãn: **MÔ TẢ, chưa phải tín hiệu mua**.
 
 Nguồn gợi ý là một bộ ảnh hướng dẫn mua chia bốn lần (5, 10, 25, 50 phần, giữ lại 10). Ảnh không cho con số nào, nên **mọi ngưỡng là tự đặt**, chốt trước khi đo.
 

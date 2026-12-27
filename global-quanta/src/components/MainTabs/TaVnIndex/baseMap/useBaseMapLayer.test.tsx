@@ -20,9 +20,9 @@ let view = { from: 0, to: 300 };
 let root: ReturnType<typeof createRoot> | null = null, host: HTMLElement, out: BaseMapLayer, renders = 0;
 const tv = { setLabelBlocks: vi.fn(), setOverlayLines: vi.fn(), setLabelRoom: vi.fn(), roomFor: vi.fn(() => 40), roomIn: vi.fn(() => 40), visibleLogicalRange: () => view, pricePaneSize: () => ({ width: 1200, height: 600 }), onVisibleRangeChange: vi.fn(() => () => {}) };
 const NO_DATES: string[] = [];
-function Probe({ on, beside = false, replay = null, steps }: { on: boolean; beside?: boolean; replay?: number | null; steps?: boolean }) {
+function Probe({ on, beside = false, replay = null, steps, index = false }: { on: boolean; beside?: boolean; replay?: number | null; steps?: boolean; index?: boolean }) {
   renders++;
-  out = useBaseMapLayer({ on, state: useBmPrefs(), tv: tv as unknown as TVChartManager, ticker: "MRNA", isIndex: false, exchange: null, timeframe: "D", dailyBars: bars, chartBars: bars,
+  out = useBaseMapLayer({ on, state: useBmPrefs(), tv: tv as unknown as TVChartManager, ticker: index ? "VNINDEX" : "MRNA", isIndex: index, exchange: null, timeframe: "D", dailyBars: bars, chartBars: bars,
     priceBasis: "ADJUSTED_CUMULATIVE", dailyForming: false, replayIndex: replay, beside: beside ? NO_MARKS : null, compact: false, ...(steps == null ? {} : { steps: { on: steps, actions: NO_DATES } }) });
   return <>{out.panel}{out.card}</>;
 }
@@ -104,5 +104,13 @@ describe("useBaseMapLayer", () => {
     expect(lead.textContent).toContain("Thang 4 bước");
     expect(summary.asked[summary.asked.length - 1]).toBe(true);
     expect(JSON.parse(localStorage.getItem(BM_PREFS_KEY) ?? "{}")).toEqual({});
+  });
+  it("chỉ số (mã mặc định khi mở tab): nói rõ thang chỉ tính cho cổ phiếu thay vì im lặng; cờ tắt thì không có câu này", async () => {
+    await show({ on: true, steps: true, index: true });
+    expect(host.querySelector('[data-testid="bm-lead-index"]')!.textContent).toContain("Chọn một mã");
+    expect(host.querySelector('[data-testid="bm-lead"]')).toBeNull();
+    expect(summary.asked[summary.asked.length - 1]).toBe(false);
+    await show({ on: true, steps: false, index: true });
+    expect(host.querySelector('[data-testid="bm-lead-index"]')).toBeNull();
   });
 });

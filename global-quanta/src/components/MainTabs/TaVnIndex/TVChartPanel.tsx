@@ -2288,7 +2288,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     ),
     basemap: !baseMapEnabled ? null : bm.on ? <><ReplayBar r={structureReplay} />{bm.panel}</> : (
       <div className="text-center py-8 space-y-2">
-        <p className="text-[11px] text-slate-400">Nền giá: mọi nền đã qua, pivot, phá vỡ, mức cắt lỗ tham chiếu (mô tả, chưa kiểm định) chưa bật.</p>
+        <p className="text-[11px] text-slate-400">Nền giá: mọi nền đã qua, pivot, phá vỡ, mức cắt lỗ tham chiếu{mtfBaseSteps ? ", thang 4 bước và phần Của bạn" : ""} (mô tả, chưa kiểm định) chưa bật.</p>
         <button type="button" onClick={() => openDock("basemap")} className="ws-btn ws-btn-on mx-auto">Bật Nền giá</button>
       </div>
     ),

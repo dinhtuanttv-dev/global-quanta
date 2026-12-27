@@ -67,8 +67,9 @@ export function parseMarketFeatures(value: unknown): MarketFeatures {
 
 const fetchFeatures = async (url: string): Promise<MarketFeatures> => {
   const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) return DEFAULTS;
-  return TRY(parseMarketFeatures(await res.json().catch(() => ({}))));
+  // Ném lỗi thay vì trả mặc định: SWR giữ câu trả lời tốt gần nhất, Gateway khởi động lại không làm các bảng biến mất giữa chừng.
+  if (!res.ok) throw new Error(`features ${res.status}`);
+  return TRY(parseMarketFeatures(await res.json()));
 };
 
 /**
@@ -81,8 +82,12 @@ export function withPreview(f: MarketFeatures, preview: string | undefined, sear
 const TRY = (f: MarketFeatures) => withPreview(f, import.meta.env.VITE_PREVIEW_BUILD as string | undefined, typeof window === "undefined" ? "" : window.location.search);
 const DEFAULTS = TRY(FEATURES_DEFAULT);
 
+/**
+ * T-259: hỏi lại khi người dùng quay về trang (thưa nhất 5 phút một lần) và thử lại ít lần khi lỗi. Trước đây chỉ hỏi một lần lúc mở trang:
+ * trang mở sẵn từ trước khi bật cờ, hoặc mở đúng lúc Gateway khởi động lại, không bao giờ thấy phần mới cho tới khi tải lại.
+ */
 export function useMarketFeatures(): MarketFeatures {
   const { data } = useSWR<MarketFeatures>(marketUrl("/api/market/features"), fetchFeatures,
-    { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, shouldRetryOnError: false });
+    { revalidateOnFocus: true, focusThrottleInterval: 5 * 60_000, dedupingInterval: 5 * 60_000, shouldRetryOnError: true, errorRetryInterval: 10_000, errorRetryCount: 4 });
   return data ?? DEFAULTS;
 }
