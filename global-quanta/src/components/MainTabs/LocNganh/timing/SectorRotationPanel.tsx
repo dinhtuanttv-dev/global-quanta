@@ -7,6 +7,7 @@ import { useAppStore } from "../../../../store/useAppStore";
 import { useTabNavigation } from "../../../../lib/TabNavigationContext";
 import { useSectorLadder, useSectorRrg } from "../../../../hooks/useSectorRotation";
 import { useSectorTimingSignals } from "../../../../hooks/useSectorTimingSignals";
+import { honestSignal, type HonestSignal } from "../../../../lib/locnganh/honestDecision";
 import type { GatewaySectorRrg, SectorRotation, SectorStateKey, SectorTimingSignalV2 } from "../../../../lib/locnganh/types";
 import { SectorScreenerCells } from "./SectorScreenerCells";
 import { SectorDeepPanel } from "./SectorDeepPanel";
@@ -87,7 +88,9 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
   const timing = useSectorTimingSignals();
   const [level, setLevel] = useState<2 | 3>(2);
   const [open, setOpen] = useState<string | null>(null);
-  const bySector = timing.bySector as ReadonlyMap<string, SectorTimingSignalV2>;
+  // T-263: luật chưa đạt kiểm định thì không xếp Thuận lợi; ngành chưa có xác suất thống kê thì không in xác suất.
+  const validated = rrg.data?.evidence?.validation?.verdict === "PASS";
+  const bySector = useMemo<ReadonlyMap<string, HonestSignal>>(() => new Map([...timing.bySector].map(([k, s]) => [k, honestSignal(s as SectorTimingSignalV2, validated)])), [timing.bySector, validated]);
   const sectors = useMemo(() => (rrg.data?.sectors ?? []).filter((s) => s.level === level), [rrg.data, level]);
   const probabilities = useMemo(() => new Map(sectors.map((s) => [s.code, bySector.get(s.code)?.reactionProbability?.mean ?? null])), [sectors, bySector]);
   const rows = useMemo(() => [...sectors].sort((a, b) => {
@@ -97,6 +100,14 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
       || ((b.flow?.share.changePct ?? 0) - (a.flow?.share.changePct ?? 0));
   }), [sectors, bySector]);
   const toggle = (code: string) => setOpen((c) => (c === code ? null : code));
+  // Bảng chi tiết nằm dưới bảng 19 dòng: bấm một dòng thì cuộn tới đó, nếu không người dùng tưởng bấm không ăn.
+  const scrollToDetail = useRef(false);
+  const toggleRow = (code: string) => { scrollToDetail.current = open !== code; toggle(code); };
+  useEffect(() => {
+    if (!open || !scrollToDetail.current) return;
+    scrollToDetail.current = false;
+    document.querySelector('[data-testid="sector-deep-panel"]')?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [open]);
   // Đến từ bản đồ Ngành ở Tổng quan: chọn đúng cấp, mở đúng ngành, cuộn tới lưới kỳ hạn.
   const sectorFocus = useAppStore((s) => s.sectorFocus);
   const handledFocus = useRef<number | null>(null);
@@ -179,7 +190,7 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
                   {rows.map((s) => {
                     const sig = bySector.get(s.code), f = s.flow;
                     return (
-                      <tr key={s.code} onClick={() => toggle(s.code)} data-testid="sector-row" aria-expanded={open === s.code}
+                      <tr key={s.code} onClick={() => toggleRow(s.code)} data-testid="sector-row" aria-expanded={open === s.code}
                         style={{ cursor: "pointer", borderTop: "1px solid var(--bg-surface-2)", background: open === s.code ? "var(--bg-surface-2)" : selectedSector === s.code ? "var(--q-accent-soft)" : undefined }}>
                         <td style={{ padding: "6px 0" }}>
                           <b style={{ color: "var(--q-text)" }}>{s.name}</b>
@@ -213,7 +224,7 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
           </div>
         </>
       )}
-      {open && <SectorDeepPanel code={open} sector={sectors.find((s) => s.code === open)} onClose={() => setOpen(null)} onFilterSector={onFilterSector} filtered={selectedSector === open} onOpenScanner={openInScanner} />}
+      {open && <SectorDeepPanel code={open} sector={sectors.find((s) => s.code === open)} signal={bySector.get(open)} evidence={evidence} onClose={() => setOpen(null)} onFilterSector={onFilterSector} filtered={selectedSector === open} onOpenScanner={openInScanner} />}
     </div>
   );
 }

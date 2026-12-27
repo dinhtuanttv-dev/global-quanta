@@ -1,5 +1,5 @@
 // Port từ locnganh-timing-engine (ui/decision/DecisionBar.tsx).
-import type { DecisionLevel, DecisionState } from '../../../../lib/locnganh/types';
+import type { DecisionLevel, DecisionView } from '../../../../lib/locnganh/types';
 
 /**
  * DecisionBar — "người dùng chỉ cần nhìn vào là biết khi nào nên mua, khi nào nên quan sát".
@@ -28,7 +28,8 @@ function CheckRow({ label, passed, detail }: { label: string; passed: boolean | 
 }
 
 export interface DecisionBarProps {
-  state: DecisionState;
+  /** combinedProbability null = chưa có xác suất thống kê -> không in con số nào. */
+  state: DecisionView;
   ticker?: string;
   className?: string;
 }
@@ -55,7 +56,7 @@ export function DecisionBar({ state, ticker, className }: DecisionBarProps) {
       >
         <span aria-hidden>{style.icon}</span>
         <span data-testid="decision-word">{style.word}</span>
-        <span style={{ fontWeight: 400, fontSize: 12, opacity: 0.9 }}>· {Math.round(state.combinedProbability * 100)}%</span>
+        {state.combinedProbability !== null && <span data-testid="decision-probability" style={{ fontWeight: 400, fontSize: 12, opacity: 0.9 }}>· {Math.round(state.combinedProbability * 100)}%</span>}
       </div>
 
       <p data-testid="decision-headline" style={{ fontSize: 13, margin: '6px 0' }}>

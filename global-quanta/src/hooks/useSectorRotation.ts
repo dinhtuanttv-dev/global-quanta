@@ -1,7 +1,7 @@
-// Lọc ngành (L4) — dữ liệu xoay vòng ngành: RRG tuần ICB (Gateway), phân ngành mã -> ICB (Gateway), chi tiết một ngành (Project A).
+// Lọc ngành (L4) — dữ liệu xoay vòng ngành: RRG tuần ICB (Gateway), phân ngành mã -> ICB (Gateway), sổ theo dõi tín hiệu.
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
-import type { GatewaySectorRrgDoc, SectorCycleDetail, SectorLadderDoc, SectorTrackingSummary } from "../lib/locnganh/types";
+import type { GatewaySectorRrgDoc, SectorLadderDoc, SectorTrackingSummary } from "../lib/locnganh/types";
 import { projectApiBase } from "../lib/projectApiBase";
 
 const API_BASE = projectApiBase();
@@ -28,11 +28,6 @@ export function useSectorLadder() {
 export function useSectorTaxonomy() {
   const { data } = useSWR<{ symbols: Record<string, { l1?: string; l2?: string; l3?: string }> }>(marketUrl("/api/market/sectors/taxonomy"), get, { ...OPTS, dedupingInterval: 60 * 60_000 });
   return data?.symbols ?? null;
-}
-
-export function useSectorCycle(code: string | null) {
-  const { data, error, isLoading } = useSWR<SectorCycleDetail>(code ? `${API_BASE}/api/locnganh/sector-cycle?code=${encodeURIComponent(code)}` : null, get, OPTS);
-  return { data, error: error as Error | undefined, isLoading };
 }
 
 /** Sổ theo dõi tín hiệu ngành thực tế (Project A /api/locnganh/signal-tracking). */

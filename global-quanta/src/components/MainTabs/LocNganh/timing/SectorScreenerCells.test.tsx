@@ -68,9 +68,8 @@ describe('SectorReactionProbabilityCell', () => {
   it('hiện mean, màu theo ngưỡng, tooltip có CI', () => {
     render(<SectorReactionProbabilityCell signal={makeSignal({ reactionProbability: { mean: 0.68, ci: [0.52, 0.81] } })} />);
     const el = screen.getByTestId('sector-prob-cell');
-    expect(el.textContent).toBe('+68%');
-    expect(el.getAttribute('title')).toContain('+52%');
-    expect(el.getAttribute('title')).toContain('+81%');
+    expect(el.textContent).toBe('68%');
+    expect(el.getAttribute('title')).toBe('Khoảng tin cậy: 52% – 81%');
   });
   it('null ⇒ N/A, không phải 0%', () => {
     render(<SectorReactionProbabilityCell signal={makeSignal({ reactionProbability: null })} />);

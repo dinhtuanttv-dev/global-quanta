@@ -77,6 +77,8 @@ export interface DecisionState {
   combinedProbability: number;
   disclaimer: 'NOT_INVESTMENT_ADVICE';
 }
+/** Quyết định để HIỂN THỊ: đã qua honestDecision (T-263), không có xác suất thống kê thì combinedProbability = null. */
+export type DecisionView = Omit<DecisionState, 'combinedProbability'> & { combinedProbability: number | null };
 
 // =============================================================================
 // Domain riêng: RRG & chu kỳ xoay vòng ngành
@@ -189,17 +191,6 @@ export interface SectorTimingBulkV2 extends SectorTimingSignalsBulkV3 {
   market?: { riskOnScore: number | null; macroRegime: MacroRegime; riskOnRegime?: MacroRegime; riskOnInDecision?: boolean; riskOnEvidence?: { label: string; reason: string } };
   evidence?: { label: string; reason: string };
 }
-/** Chi tiết một ngành (Project A /api/locnganh/sector-cycle?code=). */
-export interface SectorCycleDetail {
-  code: string; name: string; level: number; asOf: string; version: string;
-  evidence: { label: string; reason: string };
-  signal: SectorTimingSignalV2 | null;
-  stats: Omit<CycleStatsV3, 'eventType'> & { eventType: string; reactionProbability: { mean: number; ci: [number, number] } | null };
-  paths: { offsets: number[]; eventPaths: { exDate: string; car: (number | null)[] }[]; currentPath: (number | null)[] | null };
-  decision: DecisionState;
-  entryPlan: { tranches: { offset: number; fraction: number }[]; invalidationLevel: number | null; invalidated: boolean; timeStopped: boolean; pauseFurtherEntries: boolean; runTooFar: { percentile: number | null; hasRunTooFar: boolean } } | null;
-  rrg: { week: string; date: string; ratio: number; momentum: number; quadrant: Quadrant }[];
-}
 /** Tóm tắt một ngành của Gateway (/api/market/sectors/rrg). */
 export interface GatewaySectorRrg {
   code: string; level: number; name: string; en: string; parent: string | null; universeMembers: number; indexMembers: number; thin?: boolean;
@@ -245,7 +236,7 @@ export interface GatewaySectorRrgDoc {
   coverage: { l2Total: number; l2Covered: number; missing: { code: string; name: string; reason: string }[]; classified: number; withSeries: number };
   sectors: GatewaySectorRrg[];
   rotation?: Record<"2" | "3", SectorRotation>;
-  evidence?: { label: string; reason: string };
+  evidence?: { label: string; reason: string; validation?: { verdict?: string } };
 }
 
 // =============================================================================

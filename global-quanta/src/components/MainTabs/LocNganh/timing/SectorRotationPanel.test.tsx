@@ -4,25 +4,26 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "../../../../test/rtl-lite";
 import fixture from "../__fixtures__/sector-rotation.json";
-import type { GatewaySectorRrg, GatewaySectorRrgDoc, Quadrant, SectorCycleDetail, SectorTimingSignalV2 } from "../../../../lib/locnganh/types";
+import type { GatewaySectorRrg, GatewaySectorRrgDoc, Quadrant, SectorTimingSignalV2 } from "../../../../lib/locnganh/types";
 import RRG4DProjection from "./RRG4DProjection";
 
 const rrg = fixture.rrg as unknown as GatewaySectorRrgDoc;
 const signals = fixture.timing.signals as unknown as SectorTimingSignalV2[];
-const cycle = fixture.cycle8300 as unknown as SectorCycleDetail;
+const F = { sectorZones: false }, zonesCalls: string[] = [], T: { signals: SectorTimingSignalV2[] } = { signals };
+vi.mock("../../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => F }));
+vi.mock("../zones/SectorZonePanel", () => ({ default: ({ code }: { code: string }) => { zonesCalls.push(code); return <div data-testid="sector-zones">{code}</div>; } }));
 vi.mock("../../../../hooks/useSectorRotation", () => ({
   useSectorRrg: () => ({ data: rrg, error: undefined, isLoading: false }),
   useSectorLadder: () => ({ data: undefined, error: undefined }),
   useSectorTaxonomy: () => ({ VCB: { l2: "8300" }, HPG: { l2: "1700" } }),
-  useSectorCycle: (code: string | null) => ({ data: code === "8300" ? cycle : undefined, error: undefined, isLoading: false }),
   useSectorTracking: () => ({ data: fixture.tracking, error: undefined }),
 }));
 vi.mock("../../../../hooks/useSectorTimingSignals", () => ({
-  useSectorTimingSignals: () => ({ bySector: new Map(signals.map((s) => [s.sectorKey, s])), data: fixture.timing, status: "ready", error: null, isValidating: false, isStale: false, refresh: async () => {} }),
+  useSectorTimingSignals: () => ({ bySector: new Map(T.signals.map((s) => [s.sectorKey, s])), data: fixture.timing, status: "ready", error: null, isValidating: false, isStale: false, refresh: async () => {} }),
 }));
 const { default: SectorRotationPanel } = await import("./SectorRotationPanel");
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); F.sectorZones = false; T.signals = signals; zonesCalls.length = 0; });
 
 describe("Xoay vòng ngành ICB (L4–L5)", () => {
   it("bản đồ 4D chỉ vẽ snapshot đủ correlation và chọn ngành được bằng click", () => {
@@ -115,17 +116,57 @@ describe("Xoay vòng ngành ICB (L4–L5)", () => {
     expect(screen.getAllByTestId("sector-row")).toHaveLength(rrg.sectors.filter((s) => s.level === 3).length);
   });
 
-  it("bấm ngành -> bảng phụ: thanh quyết định, CycleTimeline quanh lần vào Cải thiện, rổ chỉ số; bấm lại -> đóng", () => {
+  const openBank = () => fireEvent.click(screen.getAllByTestId("sector-row").find((r) => r.textContent?.includes("Ngân hàng"))!);
+
+  it("bấm ngành -> bảng phụ có thanh quyết định của chính tín hiệu trong bảng, rổ chỉ số và sổ theo dõi, không cần route sector-cycle; bấm lại -> đóng", () => {
     render(<SectorRotationPanel />);
-    const bank = screen.getAllByTestId("sector-row").find((r) => r.textContent?.includes("Ngân hàng"))!;
-    fireEvent.click(bank);
+    openBank();
     const deep = screen.getByTestId("sector-deep-panel");
-    expect(screen.getByTestId("decision-bar").getAttribute("data-level")).toBe(cycle.decision.level);
-    expect(screen.getByTestId("sector-cycle-timeline").querySelector("svg")).toBeTruthy();
+    expect(screen.getByTestId("decision-bar").getAttribute("data-level")).toBe(signals.find((s) => s.sectorKey === "8300")!.decision.level);
     expect(screen.getByTestId("sector-constituents").textContent).toContain("VCB");
+    expect(screen.getByTestId("sector-tracking").textContent).toBeTruthy();
     expect(deep.textContent).toContain("KHÔNG ĐẠT");
-    fireEvent.click(bank);
+    expect(deep.textContent).not.toContain("Không tải được chi tiết ngành");
+    openBank();
     expect(screen.queryByTestId("sector-deep-panel")).toBeNull();
+  });
+
+  it("T-263: ngành chưa có xác suất thống kê -> không in %, không nói Confluence đi ngược xác suất", () => {
+    render(<SectorRotationPanel />);
+    openBank();
+    expect(screen.queryByTestId("decision-probability")).toBeNull();
+    expect(screen.getByTestId("decision-bar").textContent).not.toContain("%");
+    const deep = screen.getByTestId("sector-deep-panel").textContent!;
+    expect(deep).not.toContain("đang đi ngược xác suất thống kê");
+    expect(deep).toContain("Chưa có xác suất thống kê cho ngành này");
+  });
+
+  it("T-263: luật L3 không đạt -> engine trả Thuận lợi thì bảng và chi tiết chỉ hiện Quan sát", () => {
+    T.signals = signals.map((s) => s.sectorKey !== "8300" ? s : { ...s, action: "IN_WINDOW", reactionProbability: { mean: 0.66, ci: [0.5, 0.8] }, decision: { ...s.decision, level: "FAVORABLE", headline: "Thuận lợi để vào", combinedProbability: 0.66 } });
+    render(<SectorRotationPanel />);
+    const row = screen.getAllByTestId("sector-row").find((r) => r.textContent?.includes("Ngân hàng"))!;
+    expect(row.querySelector('[data-testid="sector-decision"]')!.textContent).toBe("Quan sát");
+    openBank();
+    expect(screen.getByTestId("decision-bar").getAttribute("data-level")).toBe("WATCH");
+    expect(screen.getByTestId("decision-probability").textContent).toContain("66%");
+  });
+
+  it("T-263: bấm một dòng thì cuộn tới bảng chi tiết", () => {
+    const spy = vi.fn(); const old = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = spy;
+    render(<SectorRotationPanel />);
+    openBank();
+    expect(spy.mock.contexts.map((el) => (el as Element).getAttribute("data-testid"))).toContain("sector-deep-panel");
+    Element.prototype.scrollIntoView = old;
+  });
+
+  it("T-263: đường giá tô vùng chỉ gắn khi sectorZones bật", () => {
+    const { rerender } = render(<SectorRotationPanel />);
+    openBank();
+    expect(screen.queryByTestId("sector-zones")).toBeNull(); expect(zonesCalls).toEqual([]);
+    F.sectorZones = true;
+    rerender(<SectorRotationPanel />);
+    openBank(); openBank();
+    expect(screen.getByTestId("sector-zones").textContent).toBe("8300");
   });
 
   const with4d = (s: GatewaySectorRrg, weeks: [string, number, number, Quadrant][]) => ({ ...s, rrg4d: { version: "sector-rrg-4d/v1", asOf: "2026-10-23", flowShareZ: 0.5, marketCorrelation60: 0.3, correlationObservations: 60, correlationStatus: "ready" as const, method: "fixture" }, rrg4dTrail: { version: "sector-rrg-4d-trail/v1", cadence: "weekly_closed" as const, historyWeeks: weeks.length, compositionBasis: "current_universe_reconstructed" as const, points: weeks.map(([week, ratio, momentum, quadrant]) => ({ week, date: week, ratio, momentum, quadrant, flowShareZ: 0.5, flowShareObservations: 50, flowShareStatus: "ready" as const, marketCorrelation60: 0.3, correlationObservations: 60, correlationStatus: "ready" as const, quality: "complete" as const })) } });
