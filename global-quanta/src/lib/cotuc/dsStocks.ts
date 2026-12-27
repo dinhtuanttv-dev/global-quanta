@@ -26,7 +26,9 @@ export interface DqView {
   version: string;
   yield: { fy: number | null; fyYear: number | null; median3: number | null; ttm: number | null; catchUp: boolean; company: number | null; basis?: string; partial?: [number, number][] };
   company: { years: number; payout5: number | null; fcfCover5: number | null; streak: number; cuts10: number; divCv5: number | null; lossYears10: number; lastYear: number | null; lastD: number | null; lastE: number | null };
-  lintner: { ok: boolean; n: number; from?: number; to?: number; speed?: number | null; targetPayout?: number | null; r2?: number | null; reason: string | null };
+  /** T-280 (FEATURE_DIV_QUALITY_V2): theo cổ tức trả cổ đông công ty mẹ (sự kiện). gapKnown = chuỗi dừng ở niên độ có dữ liệu. */
+  parent?: { from: number; to: number; streak: number; gapKnown: boolean; cuts: number; comps: number };
+  lintner: { ok: boolean; n: number; from?: number; to?: number; speed?: number | null; targetPayout?: number | null; intercept?: number; r2?: number | null; reason: string | null };
   lintnerNextD: number | null; lintnerNextYield: number | null;
   checks: { id: string; label: string; pass: boolean | null }[]; checksPassed: number; checksKnown: number;
   risk: { vol1y: number | null; mdd1y: number | null; ret1y: number | null; beta: number | null; sessions: number } | null;
@@ -95,6 +97,6 @@ export function dsToStock(r: DsRow, livePrice?: number | null): DividendStock & 
     payments12m: r.div?.payments12m ?? null, dividend12m: r.div ? ttm : null, dividend12mRaw: r.div?.ttmCashRaw ?? null, kqFlags: (f?.flags ?? []).filter((x) => !(f?.na?.length && x !== "AUDIT_DIFF")),
     agmDate: vn(r.div?.agmNext), catalystScore: null, priceTrend: r.trend,
     fundamentalsReal: f != null && (f.roe != null || f.epsTtm != null), isUniverseOnly: !CORE.has(r.t),
-    payoutReal: f?.payout != null, growthReal: f?.growthTtm != null || f?.growthStatus === "TO_LOSS" || f?.growthStatus === "LOSS", ds: r, dq: r.dq ?? null, fm: r.fm ?? null, npatYoY: f?.npatYoY ?? null, epsNote: epsNote(f), fields: fieldStatuses(r, price),
+    payoutReal: f?.payout != null, growthReal: f?.growthTtm != null || f?.growthStatus === "TO_LOSS" || f?.growthStatus === "LOSS", ds: r, dq: r.dq ?? null, fm: r.fm ?? null, npatYoY: f?.npatYoY ?? null, rsRating: r.rsRating ?? null, epsNote: epsNote(f), fields: fieldStatuses(r, price),
   };
 }

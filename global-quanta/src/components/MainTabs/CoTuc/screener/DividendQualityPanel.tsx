@@ -33,10 +33,11 @@ export default function DividendQualityPanel({ dq }: { dq: DqView | null | undef
         <div className="space-y-1 text-[11px] text-slate-400">
           <p className="text-[11px] font-bold uppercase text-slate-500">Cấp công ty · {c.years} năm BCTC</p>
           <p>Chi trả 5 năm <b className="text-slate-200">{p(c.payout5, 0)}</b> lợi nhuận · dòng tiền tự do phủ <b className="text-slate-200">{n2(c.fcfCover5)}×</b> cổ tức</p>
-          <p>Chi cổ tức tiền <b className="text-slate-200">{c.streak}</b> năm liên tục · cắt &gt;10%: <b className="text-slate-200">{c.cuts10}</b> lần / 10 năm · biến động cổ tức 5 năm (CV) {n2(c.divCv5)} · năm lỗ (10 năm): {c.lossYears10}</p>
+          {dq.parent && <p data-testid="dq-parent">Trả cổ đông công ty mẹ: <b className="text-slate-200">{dq.parent.gapKnown || !dq.parent.streak ? "" : "≥ "}{dq.parent.streak}</b> niên độ liên tục{dq.parent.comps ? <> · cắt &gt;10%: <b className="text-slate-200">{dq.parent.cuts}</b>/{dq.parent.comps} lần so được</> : null} <span className="text-slate-500">(theo sự kiện, nguồn chỉ có từ 2022)</span></p>}
+          <p>{dq.parent ? "Dòng tiền hợp nhất, gồm trả cổ đông thiểu số: chi" : "Chi"} cổ tức tiền <b className="text-slate-200">{c.streak}</b> năm liên tục · cắt &gt;10%: <b className="text-slate-200">{c.cuts10}</b> lần / 10 năm · biến động cổ tức 5 năm (CV) {n2(c.divCv5)} · năm lỗ (10 năm): {c.lossYears10}</p>
           <p className="text-[11px] font-bold uppercase text-slate-500">Mô hình Lintner (1956)</p>
           {lt.ok
-            ? <p data-testid="dq-lintner">Tỷ lệ chi trả mục tiêu <b className="text-slate-200">{p(lt.targetPayout, 0)}</b> · tốc độ điều chỉnh <b className="text-slate-200">{n2(lt.speed)}</b>/năm · R² {n2(lt.r2)} · {lt.n} năm ({lt.from}–{lt.to}){fin(dq.lintnerNextD) ? <> · cổ tức năm tới theo mô hình ≈ <b className="text-slate-200">{bn(dq.lintnerNextD)}</b> ({p(dq.lintnerNextYield)} vốn hoá)</> : null}</p>
+            ? <p data-testid="dq-lintner">Tỷ lệ chi trả mục tiêu <b className="text-slate-200">{p(lt.targetPayout, 0)}</b> · tốc độ điều chỉnh <b className="text-slate-200">{n2(lt.speed)}</b>/năm · R² {n2(lt.r2)} · {lt.n} năm ({lt.from}–{lt.to}){fin(dq.lintnerNextD) ? <> · cổ tức năm tới theo mô hình ≈ <b className="text-slate-200">{bn(dq.lintnerNextD)}</b> ({p(dq.lintnerNextYield)} vốn hoá)</> : null}. <span className="text-amber-300/80">Chỉ mô tả: kiểm ngược 2015–2024, đoán bằng đúng mức năm trước còn ít sai hơn mô hình này.</span></p>
             : <p data-testid="dq-lintner">Không áp dụng: {lt.reason} ({lt.n} năm).</p>}
         </div>
       </div>
@@ -46,7 +47,7 @@ export default function DividendQualityPanel({ dq }: { dq: DqView | null | undef
         <Tile label="Biến động năm hoá" value={p(r?.vol1y, 0)} />
         <Tile label="Beta (VN-Index)" value={n2(r?.beta)} />
       </div>
-      <p className="text-[11px] text-slate-500">Cổ tức cấp công ty = "cổ tức, lợi nhuận đã trả" trên lưu chuyển tiền tệ (VNDirect, gồm phần trả cổ đông thiểu số). Lintner: ΔD = a + b₁·E + b₂·D₍t−1₎ (E = LNST công ty mẹ), tốc độ = −b₂, mục tiêu = b₁ / tốc độ; chỉ nhận khi ≥ 8 năm và hệ số trong khoảng kinh tế. Ngân hàng / CK / BH bỏ tiêu chí dòng tiền và nợ. Chưa kiểm định dự báo.</p>
+      <p className="text-[11px] text-slate-500">Cổ tức cấp công ty = "cổ tức, lợi nhuận đã trả" trên lưu chuyển tiền tệ (VNDirect, gồm phần trả cổ đông thiểu số). Lintner: ΔD = a + b₁·E + b₂·D₍t−1₎ (E = LNST công ty mẹ), tốc độ = −b₂, mục tiêu = b₁ / tốc độ{lt.intercept != null ? ", dự báo năm tới gồm cả a" : ""}; chỉ nhận khi ≥ 8 năm và hệ số trong khoảng kinh tế. Ngân hàng / CK / BH bỏ tiêu chí dòng tiền và nợ. Chưa kiểm định dự báo.</p>
     </div>
   );
 }

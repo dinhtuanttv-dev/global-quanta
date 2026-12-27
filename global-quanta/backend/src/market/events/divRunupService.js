@@ -37,7 +37,7 @@ export const EX_R1 = Object.freeze({ looks: [30, 60], ciLevel: 0.975, ref: { mea
 
 // getMoved: Map mã -> { from, effective } của các mã đã chuyển sàn (KV exchange:moved). Biên độ trần ở phiên vào lệnh theo sàn TẠI phiên đó,
 // không theo sàn hiện tại — nếu không, sau 28/12/2026 lịch sử của ~299 mã HNX -> HOSE bị chấm lại theo ±7% (T-082).
-export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console, getMoved = async () => new Map(), dedupeCash = false } = {}) {
+export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVersion = () => null, isTradingDay = () => true, now = Date.now, log = console, getMoved = async () => new Map(), checkOf = () => null, dedupeCash = false } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   const docFile = path.join(dir, "to-doc.json.gz"), ledgerFile = path.join(dir, "to-ledger.json");
   let memo = null, running = false, radarMemo = null;
@@ -165,7 +165,7 @@ export function createDivRunup({ dir, pricesOf, getUniverse, eventsOf, eventsVer
       for (const a of anns) {
         const f = eventFacts(a, s, mkt.map, exchOpts(u, moved)); if (!f) continue;
         const lastCumDate = prevSession(a.ex);
-        rows.push(radarRow(f, d?.reference, { t: u.ticker, name: u.name ?? null, sector: u.sectorGroup ?? null, today: buyDay, lastCumDate, sessionsUntil, lastPrice: s.raw.at(-1), lastPriceDate: s.dates.at(-1) }));
+        rows.push(radarRow({ ...f, check: f.check ?? checkOf(u.ticker, a.ex) }, d?.reference, { t: u.ticker, name: u.name ?? null, sector: u.sectorGroup ?? null, today: buyDay, lastCumDate, sessionsUntil, lastPrice: s.raw.at(-1), lastPriceDate: s.dates.at(-1) }));
       }
     }
     rows.sort((a, b) => Number(b.qualifies) - Number(a.qualifies) || (b.yieldPre ?? 0) - (a.yieldPre ?? 0));

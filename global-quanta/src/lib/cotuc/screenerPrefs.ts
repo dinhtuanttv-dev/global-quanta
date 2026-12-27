@@ -8,6 +8,14 @@ export const COLUMN_LABEL: Record<ScreenerColumn, string> = {
   price: "Giá", yield: "Yield 12T", ex: "GDKHQ", payAgm: "Thanh toán · ĐHCĐ", pe: "P/E", roe: "ROE", fm: "Hạng NT",
   window: "Săn cổ tức", expected: "Kỳ vọng nhóm", growth: "LNST YoY", decision: "Cảnh báo TO",
 };
+/** T-279: cột chỉ có số ở vài mã — tự ẩn khi dưới 20% số dòng đang hiện có nội dung (đo 27/12: 3–5%). Người dùng bật / tắt tay thì theo người dùng. */
+export const AUTO_COLUMNS: readonly ScreenerColumn[] = ["payAgm", "window", "expected", "decision"];
+export const AUTO_MIN_SHARE = 0.2;
+export function hiddenColumns(columns: Partial<Record<ScreenerColumn, boolean>>, rows: readonly { ticker: string; paymentDate: string; agmDate: string }[], hasTo: (ticker: string) => boolean): Set<ScreenerColumn> {
+  const share = (f: (r: { ticker: string; paymentDate: string; agmDate: string }) => boolean) => (rows.length ? rows.filter(f).length / rows.length : 0);
+  const pay = share((r) => !!r.paymentDate || !!r.agmDate), to = share((r) => hasTo(r.ticker));
+  return new Set(SCREENER_COLUMNS.filter((c) => columns[c] === false || (columns[c] === undefined && AUTO_COLUMNS.includes(c) && (c === "payAgm" ? pay : to) < AUTO_MIN_SHARE)));
+}
 export type SortKey = "ticker" | "dividendYield" | "score" | "pe" | "roe" | "price";
 export interface SavedScreen { name: string; filter: Partial<DividendFilter>; sort?: { field: SortKey; asc: boolean } }
 export interface ScreenerPrefs { schemaVersion: 1; screens: SavedScreen[]; columns: Partial<Record<ScreenerColumn, boolean>>; defaultScreen?: string }

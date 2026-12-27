@@ -10,6 +10,7 @@ const doc = {
   events: [ev({ t: "VNM", check: { level: "ANNOUNCED_2", source: { date: "2026-11-02", title: "VNM: Thông báo ngày ĐKCC" } } }), ev({ t: "TNG", cash: 500, ex: "2026-11-10", date: "2026-11-10", changed: "2026-11-09", check: { level: "SINGLE" } }),
     ev({ t: "GVR", type: "MEETING", cat: "AGM", group: "MEETING", label: "Họp ĐHCĐ", ex: null, meeting: "2026-12-29", date: "2026-12-29", cash: null }),
     ev({ t: "IDJ", type: "alert", cat: "WARNING", group: "STATUS", label: "Diện cảnh báo", ex: null, date: "2026-11-20", cash: null })],
+  cafefOnly: [{ t: "KSV", ex: "2026-11-29", cash: 1713.43, reported: "2026-11-05", title: "KSV: 29.11.2026, ngày GDKHQ" }],
   changes: [{ at: "2026-11-06T10:00:00Z", kind: "CHANGED" as const, id: "x", t: "TNG", cat: "CASH", label: "Cổ tức tiền", field: "ex", from: "2026-11-09", to: "2026-11-10", date: "2026-11-10", title: "Trả cổ tức" }],
 };
 vi.mock("../../../../hooks/useCorpEvents", () => ({ useCorpEvents: () => ({ data: doc, error: null, isLoading: false }), useCorpEventsTickerState: (t: string | null) => tickerState(t), useExStudyMarket: () => ({ version: "XD-v1", builtAt: "2026-11-06T12:45:00Z", events: 138, aggregate: { all: { n: 138, dropRatioMedian: 1, dropRatio: { n: 138, mean: 0.94, lo: 0.69, hi: 1.18 }, fillWithin20: 0.65, fillDaysMedian: 5, neverFilled60: 0.25, carPre: { n: 138, mean: 0.011, lo: -0.0004, hi: 0.0219 }, carAnn: { n: 138, mean: -0.004, lo: -0.01, hi: 0.003 }, carPost: { n: 129, mean: -0.001, lo: -0.03, hi: 0.03 } }, byYield: {} } }),
@@ -34,7 +35,7 @@ describe("LSK0/LSK1 Lịch sự kiện", () => {
     expect(monthCells("2026-11")[0].date).toBe("2026-10-26"); expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(ganttRows(doc.events).map((r) => r.t)).toEqual(["TNG", "VNM", "GVR"]);
     expect(dividendHistory(hist).map((h) => h.cash)).toEqual([3000, 3500, 4000, 4500]);
-    expect(dividendHabits(hist, 2026)).toEqual({ streak: 4, leadDays: 21, usualMonths: [6] });
+    expect(dividendHabits(hist, 2026)).toEqual({ streak: 4, atLeast: true, leadDays: 21, usualMonths: [6] });
     const ics = calendarIcs(f, new Date("2026-11-07T00:00:00Z"));
     expect(ics).toContain("DTSTART;VALUE=DATE:20261110"); expect(ics).toContain("SUMMARY:TNG · Cổ tức tiền");
   });
@@ -47,6 +48,7 @@ describe("LSK0/LSK1 Lịch sự kiện", () => {
     expect(rows[0].textContent).toContain("đổi từ 09/11/2026");
     expect(rows[1].textContent).toContain("2.500 đ"); expect(rows[1].textContent).toContain("3,8%");
     expect(rows[1].textContent).toContain("có tin doanh nghiệp");
+    expect(el.querySelector('[data-testid="ce-cafef-only"]')!.textContent).toContain("KSV · GDKHQ 29/11/2026 · 1.713,43 đ/cp"); // T-278: chỉ báo, không thành dòng lịch
     expect(el.querySelector('[data-testid="ce-changes"]')!.textContent).toContain("GDKHQ 2026-11-09 → 2026-11-10");
     expect(el.querySelectorAll('[data-testid="ce-habit-row"]').length).toBe(1); // mặc định chỉ mã đã trả ≥ 2 năm
     expect(el.querySelector('[data-testid="ce-habits"]')!.textContent).toContain("MÔ TẢ");
@@ -57,7 +59,7 @@ describe("LSK0/LSK1 Lịch sự kiện", () => {
     expect(el.querySelectorAll('[data-testid="ce-row"]').length).toBe(4);
     await act(async () => { (el.querySelectorAll('[data-testid="ce-row"]')[1].querySelector("button") as HTMLButtonElement).click(); });
     const dr = document.querySelector('[data-testid="ce-drawer"]')!;
-    expect(dr.textContent).toContain("VNM"); expect(document.querySelector('[data-testid="ce-streak"]')!.textContent).toBe("4");
+    expect(dr.textContent).toContain("VNM"); expect(document.querySelector('[data-testid="ce-streak"]')!.textContent).toBe("≥ 4");
     expect(document.querySelector('[data-testid="ce-ex-ticker"]')!.textContent).toContain("4 phiên");
     expect(document.querySelector('[data-testid="ce-plan-news"]')!.textContent).toContain("Đã thông qua");
     expect(document.querySelector('[data-testid="ce-hist"]')!.textContent).toContain("2025");

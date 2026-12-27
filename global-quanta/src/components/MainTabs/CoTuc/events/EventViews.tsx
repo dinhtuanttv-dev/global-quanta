@@ -117,7 +117,7 @@ export function TickerEventsBody({ ticker, price }: { ticker: string; price?: nu
         {!d && error ? <p role="alert" className="text-[11px] text-amber-300" data-testid="ce-body-error">Không tải được sự kiện của {ticker} ({error.slice(0, 80)}). <button type="button" onClick={retry} className="rounded-md border border-white/20 px-2 py-0.5 text-slate-200 hover:border-q-accent/60">Thử lại</button></p> : !d ? <p role="status" className="text-[11px] text-slate-500">Đang tải…</p> : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Năm liên tiếp trả tiền</p><p className="font-mono text-[15px] font-bold text-slate-100" data-testid="ce-streak">{habits.streak}</p></div>
+              <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Năm liên tiếp trả tiền</p><p className="font-mono text-[15px] font-bold text-slate-100" data-testid="ce-streak">{habits.atLeast ? "≥ " : ""}{habits.streak}</p>{habits.atLeast && <p className="text-[11px] text-slate-500">nguồn chỉ có từ 2022</p>}</div>
               <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Cổ tức tiền năm {lastFy?.year ?? "—"}</p><p className="font-mono text-[15px] font-bold text-emerald-300">{lastFy ? `${lastFy.cash.toLocaleString("vi-VN")} đ` : "—"}</p><p className="text-[11px] text-slate-500">{lastFy && price ? `${pctPlain((lastFy.cash * 0.95) / price, 2)} sau thuế theo giá hiện tại` : ""}</p></div>
               <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Báo trước GDKHQ</p><p className="font-mono text-[15px] font-bold text-slate-100">{habits.leadDays != null ? `${Math.round(habits.leadDays)} ngày` : "—"}</p><p className="text-[11px] text-slate-500">trung vị các lần trả tiền</p></div>
               <div className="rounded-md border border-white/[0.07] px-2 py-1.5"><p className="text-[11px] font-bold uppercase text-slate-500">Tháng hay GDKHQ</p><p className="font-mono text-[15px] font-bold text-slate-100">{habits.usualMonths.length ? habits.usualMonths.map((m) => `T${m}`).join(" · ") : "—"}</p></div>
@@ -135,7 +135,7 @@ export function TickerEventsBody({ ticker, price }: { ticker: string; price?: nu
                     </div>
                   ))}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">Cột xanh = tổng cổ tức tiền đ/cp theo năm tài chính được chia; ô xanh dương = cổ tức cổ phiếu + thưởng (%). Nguồn VNDirect, từ 2015.</p>
+                <p className="mt-1 text-[11px] text-slate-500">Cột xanh = tổng cổ tức tiền đ/cp theo năm tài chính được chia; ô xanh dương = cổ tức cổ phiếu + thưởng (%). Nguồn VNDirect, chỉ có đợt GDKHQ từ 01/2022: năm 2021 có thể thiếu đợt trả đầu.</p>
               </div>
             )}
             <ExStudyTicker ticker={ticker} />
