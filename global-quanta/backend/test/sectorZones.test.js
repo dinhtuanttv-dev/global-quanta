@@ -1,4 +1,4 @@
-// Vùng giá ngành SZ-v1 (T-262): khớp bản kiểm Python từng phiên, không nhìn trước, công tắc tắt thì không ghi gì.
+// Vùng giá ngành SZ-v1 (T-263): khớp bản kiểm Python từng phiên, không nhìn trước, công tắc tắt thì không ghi gì.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

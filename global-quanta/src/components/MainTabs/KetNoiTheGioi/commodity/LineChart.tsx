@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
 export const SERIES_COLORS = { s1: "#3987e5", s2: "#d95926", s3: "#199e70", s4: "#c98500" } as const;
 
-/** Dải nền tô theo khoảng ngày (T-262): `to` null = tới điểm cuối. Vạch trên cùng + nhãn để không chỉ dựa vào màu. */
+/** Dải nền tô theo khoảng ngày (T-263): `to` null = tới điểm cuối. Vạch trên cùng + nhãn để không chỉ dựa vào màu. */
 export interface ChartBand { from: string; to: string | null; color: string; label: string }
 export interface ChartSeries { key: string; label: string; color: string; points: [string, number][] }
 

@@ -6,7 +6,7 @@ import { marketUrl } from "../services/marketDataClient";
 // journal (J1, 13/12/2026): tab Nhật ký — chỉ hiện khi Gateway báo journal === true; mặc định tắt (giữ tab Rủi ro danh mục như main).
 // ihs (IH5, 16/12/2026): tab con "Vai đầu vai ngược" trong CAN SLIM — chỉ hiện khi Gateway báo ihs === true; mặc định tắt (giống main).
 // stockGroups (NG-v1, 17/12/2026, docs/nhom-co-phieu): tab con "Nhóm cổ phiếu" trong tab Ngành — chỉ khi Gateway báo === true.
-// sectorZones (T-262, docs/nganh-vung-gia): đường giá ngành tô vùng mua / vùng tránh trong chi tiết ngành — chỉ khi Gateway báo === true.
+// sectorZones (T-263, docs/nganh-vung-gia): đường giá ngành tô vùng mua / vùng tránh trong chi tiết ngành — chỉ khi Gateway báo === true.
 // impactV2 (A2, 17/12/2026, docs/vi-mo-tac-dong): không gian làm việc mới của Vĩ mô › Tác động — chỉ khi Gateway báo === true.
 // watchlistPulse (C5, 17/12/2026, kế hoạch "ngôi sao phát sáng"): luồng dòng lệnh + lực/độ bền cho danh mục — chỉ khi Gateway báo === true.
 // streamSession (T-042 L3, 18/12/2026): một EventSource dùng chung cho mọi bảng giá, đổi mã bằng POST (không mở lại luồng) — chỉ khi === true.

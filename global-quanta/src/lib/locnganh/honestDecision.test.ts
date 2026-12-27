@@ -5,7 +5,7 @@ import type { DecisionState } from "./types";
 const d = (o: Partial<DecisionState> = {}): DecisionState => ({ level: "FAVORABLE", headline: "Thuận lợi để vào", combinedProbability: 0.7, disclaimer: "NOT_INVESTMENT_ADVICE",
   checks: [{ key: "probability", label: "p", passed: true, detail: "70%" }, { key: "confluenceAgrees", label: "c", passed: false, detail: "Confluence Score đang đi ngược xác suất thống kê" }, { key: "liquidity", label: "l", passed: null, detail: "x" }], ...o });
 
-describe("honestDecision (T-262)", () => {
+describe("honestDecision (T-263)", () => {
   it("luật đạt kiểm định và có xác suất thống kê -> giữ nguyên", () => {
     expect(honestDecision(d(), { hasStat: true, validated: true })).toEqual(d());
   });

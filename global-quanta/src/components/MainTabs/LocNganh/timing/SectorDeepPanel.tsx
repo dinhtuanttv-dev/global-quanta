@@ -2,7 +2,7 @@
 //   - Trạng thái tổng hợp + lý do; dòng tiền (thị phần GTGD 26 tuần, CMF-20, GTGD tăng/giảm, khối ngoại 20 phiên, tích lũy âm thầm);
 //     độ rộng (MA50/MA200/đỉnh 52 tuần); giai đoạn ngành; CỔ PHIẾU DẪN DẮT (tiêu chí + nhãn bộ lọc); rổ chỉ số ngành.
 //   - Thanh quyết định của tín hiệu ngành (cùng nguồn với bảng), sổ theo dõi tín hiệu ngành thực tế.
-//   - T-262: đường giá tô vùng ở đầu bảng khi FEATURE_SECTOR_ZONES bật. Bỏ lượt gọi /api/locnganh/sector-cycle (không nơi nào phục vụ route này,
+//   - T-263: đường giá tô vùng ở đầu bảng khi FEATURE_SECTOR_ZONES bật. Bỏ lượt gọi /api/locnganh/sector-cycle (không nơi nào phục vụ route này,
 //     lỗi của nó từng che cả rổ chỉ số ngành và sổ theo dõi).
 // Dữ liệu: Gateway /api/market/sectors/rrg (flow), /api/locnganh/sector-timing-signals, /api/locnganh/signal-tracking.
 import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";

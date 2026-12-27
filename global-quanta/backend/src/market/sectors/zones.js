@@ -1,4 +1,4 @@
-// Vùng giá ngành SZ-v1 (T-262, docs/nganh-vung-gia) — thuần, chỉ dùng dữ liệu tới hết phiên t. MÔ TẢ, không phải khuyến nghị.
+// Vùng giá ngành SZ-v1 (T-263, docs/nganh-vung-gia) — thuần, chỉ dùng dữ liệu tới hết phiên t. MÔ TẢ, không phải khuyến nghị.
 //   z = (ln giá − ln giá 20 phiên trước) / (độ lệch chuẩn lợi suất ngày 120 phiên × √20) trên chỉ số ngành (buildSectorIndex)
 //   b = tỷ lệ mã của ngành (GTGD TB60 ≥ 300 triệu, cần ≥ 3 mã) đóng cửa trên MA50 của chính mã đó
 //   VÙNG MUA   mở khi z vượt lên ≥ 1,5; đóng khi z < 0 hoặc đủ 40 phiên.

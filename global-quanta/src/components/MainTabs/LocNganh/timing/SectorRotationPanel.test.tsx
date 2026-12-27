@@ -131,7 +131,7 @@ describe("Xoay vòng ngành ICB (L4–L5)", () => {
     expect(screen.queryByTestId("sector-deep-panel")).toBeNull();
   });
 
-  it("T-262: ngành chưa có xác suất thống kê -> không in %, không nói Confluence đi ngược xác suất", () => {
+  it("T-263: ngành chưa có xác suất thống kê -> không in %, không nói Confluence đi ngược xác suất", () => {
     render(<SectorRotationPanel />);
     openBank();
     expect(screen.queryByTestId("decision-probability")).toBeNull();
@@ -141,7 +141,7 @@ describe("Xoay vòng ngành ICB (L4–L5)", () => {
     expect(deep).toContain("Chưa có xác suất thống kê cho ngành này");
   });
 
-  it("T-262: luật L3 không đạt -> engine trả Thuận lợi thì bảng và chi tiết chỉ hiện Quan sát", () => {
+  it("T-263: luật L3 không đạt -> engine trả Thuận lợi thì bảng và chi tiết chỉ hiện Quan sát", () => {
     T.signals = signals.map((s) => s.sectorKey !== "8300" ? s : { ...s, action: "IN_WINDOW", reactionProbability: { mean: 0.66, ci: [0.5, 0.8] }, decision: { ...s.decision, level: "FAVORABLE", headline: "Thuận lợi để vào", combinedProbability: 0.66 } });
     render(<SectorRotationPanel />);
     const row = screen.getAllByTestId("sector-row").find((r) => r.textContent?.includes("Ngân hàng"))!;
@@ -151,7 +151,7 @@ describe("Xoay vòng ngành ICB (L4–L5)", () => {
     expect(screen.getByTestId("decision-probability").textContent).toContain("66%");
   });
 
-  it("T-262: bấm một dòng thì cuộn tới bảng chi tiết", () => {
+  it("T-263: bấm một dòng thì cuộn tới bảng chi tiết", () => {
     const spy = vi.fn(); const old = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = spy;
     render(<SectorRotationPanel />);
     openBank();
@@ -159,7 +159,7 @@ describe("Xoay vòng ngành ICB (L4–L5)", () => {
     Element.prototype.scrollIntoView = old;
   });
 
-  it("T-262: đường giá tô vùng chỉ gắn khi sectorZones bật", () => {
+  it("T-263: đường giá tô vùng chỉ gắn khi sectorZones bật", () => {
     const { rerender } = render(<SectorRotationPanel />);
     openBank();
     expect(screen.queryByTestId("sector-zones")).toBeNull(); expect(zonesCalls).toEqual([]);

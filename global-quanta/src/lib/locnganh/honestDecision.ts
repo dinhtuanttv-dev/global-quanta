@@ -1,4 +1,4 @@
-// T-262: chỉnh quyết định ngành TRƯỚC KHI hiển thị. Engine (Gateway /api/locnganh/sector-timing-signals) vẫn trả:
+// T-263: chỉnh quyết định ngành TRƯỚC KHI hiển thị. Engine (Gateway /api/locnganh/sector-timing-signals) vẫn trả:
 //   - "xác suất tổng hợp" ngay cả khi ngành chưa có xác suất thống kê (chỉ là điểm Confluence / 100, hoặc 50% khi không có tín hiệu nào);
 //   - câu "Confluence Score đang đi ngược xác suất thống kê" khi không có xác suất thống kê nào để so;
 //   - mức Thuận lợi dù luật chưa đạt kiểm định đặt trước (L3).

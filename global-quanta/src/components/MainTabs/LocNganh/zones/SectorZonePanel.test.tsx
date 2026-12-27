@@ -1,4 +1,4 @@
-// T-262: đường giá ngành tô vùng: câu chữ luôn kèm mức bình thường và nguồn; ngành không đủ dữ liệu thì không in tỷ lệ; không có chữ khuyến nghị.
+// T-263: đường giá ngành tô vùng: câu chữ luôn kèm mức bình thường và nguồn; ngành không đủ dữ liệu thì không in tỷ lệ; không có chữ khuyến nghị.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "../../../../test/rtl-lite";
 import { evidenceLines, stateLine, type SectorZonesDoc } from "../../../../lib/locnganh/zones";

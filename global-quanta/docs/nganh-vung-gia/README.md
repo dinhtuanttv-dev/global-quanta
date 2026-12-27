@@ -1,4 +1,4 @@
-# Vùng giá ngành SZ-v1 (T-262)
+# Vùng giá ngành SZ-v1 (T-263)
 
 Phần 1 của chỉ báo ngành: đường giá của từng ngành ICB cấp 2, tô hai loại vùng. **Mô tả, không phải khuyến nghị.** Tắt mặc định.
 

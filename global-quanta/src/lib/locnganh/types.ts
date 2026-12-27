@@ -77,7 +77,7 @@ export interface DecisionState {
   combinedProbability: number;
   disclaimer: 'NOT_INVESTMENT_ADVICE';
 }
-/** Quyết định để HIỂN THỊ: đã qua honestDecision (T-262), không có xác suất thống kê thì combinedProbability = null. */
+/** Quyết định để HIỂN THỊ: đã qua honestDecision (T-263), không có xác suất thống kê thì combinedProbability = null. */
 export type DecisionView = Omit<DecisionState, 'combinedProbability'> & { combinedProbability: number | null };
 
 // =============================================================================

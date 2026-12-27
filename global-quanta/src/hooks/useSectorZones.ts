@@ -1,4 +1,4 @@
-// Vùng giá ngành SZ-v1 (T-262, docs/nganh-vung-gia): chỉ tải khi Gateway bật FEATURE_SECTOR_ZONES.
+// Vùng giá ngành SZ-v1 (T-263, docs/nganh-vung-gia): chỉ tải khi Gateway bật FEATURE_SECTOR_ZONES.
 import useSWR from "swr";
 import { marketUrl } from "../services/marketDataClient";
 import type { SectorZonesDoc } from "../lib/locnganh/zones";

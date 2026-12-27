@@ -1,4 +1,4 @@
-// T-262 (docs/nganh-vung-gia): đường giá của một ngành, tô vùng mua / vùng tránh. Chỉ hiện khi Gateway bật FEATURE_SECTOR_ZONES. MÔ TẢ.
+// T-263 (docs/nganh-vung-gia): đường giá của một ngành, tô vùng mua / vùng tránh. Chỉ hiện khi Gateway bật FEATURE_SECTOR_ZONES. MÔ TẢ.
 import { useMemo, useState } from "react";
 import { useSectorZones } from "../../../../hooks/useSectorZones";
 import { dateVi, evidenceLines, stateLine, ZONE_META } from "../../../../lib/locnganh/zones";

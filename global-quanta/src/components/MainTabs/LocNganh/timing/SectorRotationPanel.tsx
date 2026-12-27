@@ -88,7 +88,7 @@ export default function SectorRotationPanel({ selectedSector = null, onFilterSec
   const timing = useSectorTimingSignals();
   const [level, setLevel] = useState<2 | 3>(2);
   const [open, setOpen] = useState<string | null>(null);
-  // T-262: luật chưa đạt kiểm định thì không xếp Thuận lợi; ngành chưa có xác suất thống kê thì không in xác suất.
+  // T-263: luật chưa đạt kiểm định thì không xếp Thuận lợi; ngành chưa có xác suất thống kê thì không in xác suất.
   const validated = rrg.data?.evidence?.validation?.verdict === "PASS";
   const bySector = useMemo<ReadonlyMap<string, HonestSignal>>(() => new Map([...timing.bySector].map(([k, s]) => [k, honestSignal(s as SectorTimingSignalV2, validated)])), [timing.bySector, validated]);
   const sectors = useMemo(() => (rrg.data?.sectors ?? []).filter((s) => s.level === level), [rrg.data, level]);
