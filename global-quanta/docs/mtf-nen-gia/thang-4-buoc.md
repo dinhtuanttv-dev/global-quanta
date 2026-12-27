@@ -64,3 +64,15 @@ Job 15:47 (`structureService.js`) khi cờ bật: mỗi dòng bản tóm tắt t
 Gộp PR, `railway up` từ gốc repo, đặt `FEATURE_MTF_BASE_STEPS=1` trên Railway. Danh sách mã có sau lần quét 15:47 kế tiếp. Tắt: đặt `0`.
 
 Điều kiện gỡ: sau 4 tuần mở mã từ danh sách dưới 4 lần thì gỡ danh sách; sau 6 tuần dưới 3 lệnh được ghi thì gỡ phần ghi lệnh, giữ máy tính tiền; sau 3 tháng nếu phần lớn lệnh được ghi là mua trong 3 phiên sau khi mã vào danh sách thì gỡ danh sách.
+
+## 8. Bố cục mới (T-262, cờ `FEATURE_MTF_BASE_BOARD`, mặc định TẮT)
+
+Người dùng duyệt mẫu 27/12. Cùng luật, cùng câu chữ, không thêm tín hiệu; chỉ sắp lại (`BaseMapBoard.tsx`):
+
+- "Sai khi" đứng đầu, rồi "Đổi bước khi" và số đo; bản đồ giá có số bước, vạch giá hỏng, giá trị giao dịch. Bốn bước một màu.
+- Chia tiền: số tiền dự định (nhớ trên máy, `gq.ta.baseMapPlan.1`) đổi ra từng phần 5, 10, 25, 50, giữ lại 10; ba cách mua cùng mức chịu lỗ, số lấy từ T-261
+  (311 chuỗi, 2014–2020; tài liệu ở PR #851).
+- "Của bạn" giữ nguyên, đang giữ mã thì đứng trên. Nền giá chi tiết và Cài đặt biểu đồ gập lại. Danh sách mã xuống cuối, ẩn khi máy chủ chưa quét.
+- Màu: chỉ dùng biến của tab Kỹ thuật (`--ta-glass-2`, `--ta-specular`, `--q-*`), không màu nền riêng.
+
+Bật: đặt cờ rồi khởi động lại Gateway có mã này. Tắt: đặt `0`, về bố cục T-258.
