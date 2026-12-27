@@ -81,11 +81,12 @@ export function stepCardText(doc: StepsDoc, i: number, venue: Venue | null): Ste
 }
 
 /** Phiên sau đóng cửa ở đâu thì đổi gì: thanh từ giá sàn tới giá trần. Chỉ có khi biết sàn (HOSE, HNX). */
-export function Zones({ doc, i, venue }: { doc: StepsDoc; i: number; venue: Venue | null }) {
+export function Zones({ doc, i, venue, brief = false }: { doc: StepsDoc; i: number; venue: Venue | null; /** Phiên sau không thể đổi gì thì chỉ ghi một câu, không vẽ thanh. */ brief?: boolean }) {
   const day = doc.days[i], c = doc.bars[i].close, r = nextRange(venue, c), nx = nextStep(doc, i);
   if (!r || !day.stage) return null;
   const at = (x: number) => ((Math.min(r.ceil, Math.max(r.floor, x)) - r.floor) / (r.ceil - r.floor)) * 100, a = at(tickUp(venue, day.stop!)), b = nx?.level != null ? at(nx.level) : 100;
   const zones: [number, string, string][] = [[a, "bad", "Hỏng"], [Math.max(0, b - a), "same", "Chưa đổi gì"], [100 - Math.max(a, b), "next", `Bước ${day.stage + 1}`]];
+  if (brief && zones.filter((z) => z[0] > 0).length === 1 && zones[1][0] > 0) return <p className="bm-ev" data-testid="bm-still">Phiên sau đóng cửa ở đâu từ giá sàn {px(r.floor)} tới giá trần {px(r.ceil)} thì trạng thái cũng chưa đổi.</p>;
   return (
     <figure className="bm-zones" aria-label={`Phiên sau: ${zones.filter((z) => z[0] > 0).map((z) => z[2]).join(", ")}`}>
       <div>{zones.filter((z) => z[0] > 0).map(([w, k, t]) => <span key={k} data-zone={k} style={{ width: `${w}%` }}>{w > 24 ? t : ""}</span>)}<i style={{ left: `${at(c)}%` }} aria-hidden="true" /></div>
