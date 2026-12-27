@@ -8,6 +8,7 @@ import BaseMapMine from "./BaseMapMine";
 import { STEP_EVIDENCE, STEP_NAMES, StepMore, Zones, firstNeed, stepCardText } from "./BaseMapSteps";
 import type { BaseMapLeadProps } from "./BaseMapLead";
 import BaseLife, { BaseLedger, lifeOf, lifeTitle } from "./BaseLife";
+import { BaseRace, ExitClockCard, LockRisk } from "./BaseExit";
 import StepMap from "./StepMap";
 import { buildStepMap, partIn, planResult } from "./stepMapModel";
 import { holdingOf, lotRows } from "./mineCalc";
@@ -94,7 +95,7 @@ export function IndexBoard({ doc, i, base, life = false }: { doc: StepsDoc; i: n
   );
 }
 
-export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, input, mine, onMine, held, today, base = null, life = false }: BaseMapLeadProps) {
+export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, input, mine, onMine, held, today, base = null, life = false, exit = false }: BaseMapLeadProps) {
   const [plan, setPlan] = useState(readPlan), amount = plan ?? 1e8, save = (v: number) => { setPlan(v); try { window.localStorage.setItem(PLAN_KEY, String(v)); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ } };
   const t = useMemo(() => stepCardText(doc, i, venue), [doc, i, venue]), kind = t?.kind === "active" || t?.kind === "failed" ? t.kind : "other";
   const m = useMemo(() => buildStepMap(doc, i, venue, base, kind), [doc, i, venue, base, kind]);
@@ -108,7 +109,7 @@ export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, in
     const real = own && own.qty > 0 && !own.failed.length && own.stop != null ? own : null, skipped = own?.stale.length ? ` Chưa tính ${own.stale.length} lệnh cần nhập lại.` : "";
     // Nhiều lệnh khác giá hỏng: một mức không khớp với tổng tiền tính theo từng lệnh.
     const marksOf = life && real ? [...new Set(lotRows(input!, lots!).filter((r) => !r.state.stale && !r.state.failed).map((r) => tickUp(venue, r.state.stop)))].sort((p, q) => q - p) : [], many = marksOf.length > 1;
-    const exit = kind === "failed" ? c : stop, res = planResult(m.steps, amount, exit);
+    const sold = kind === "failed" ? c : stop, res = planResult(m.steps, amount, sold);
     tiles = [
       real ? { id: "bm-in", label: "Bạn đang giữ", value: `${px(real.qty)} cổ`, note: `Theo lệnh bạn ghi.${skipped}` } : { id: "bm-in", label: "Đã vào nếu theo thang", value: mil((amount * partIn(k)) / 100), note: `${k} trên 4 bước, ${partIn(k)}% số tiền dự định` },
       real && many ? { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: `${marksOf.length} mức`, note: `${marksOf.map(px).join(", ")}. Mỗi lệnh một mức, xem ở Của bạn`, bad: true } : real ? { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: px(real.stop!), note: `${under(real.stop!)}. Giá hỏng của lệnh, chỉ nâng`, bad: true } : { id: "bm-wrong", label: "Sai khi đóng cửa dưới", value: px(stop), note: kind === "failed" ? `Đã hỏng phiên này: đóng cửa ${px(c)}` : `${under(stop)}. Chỉ nâng, không hạ`, bad: true },
@@ -153,7 +154,9 @@ export default function BaseMapBoard({ ticker, doc, i, venue, marks, onMarks, in
         <StepMore marks={marks} onMarks={onMarks} />
       </section>
       {life ? <BaseLedger doc={doc} i={i} base={base} /> : null}
+      {exit ? <BaseRace doc={doc} i={i} base={base} /> : null}
       {held ? null : mineCard}
+      {exit ? <><ExitClockCard key={`clock-${ticker}`} doc={doc} i={i} venue={venue} input={input} lots={lots} /><LockRisk doc={doc} i={i} base={base} venue={venue} /></> : null}
       {input ? <PlanMoney key={`${ticker}-${kind === "active"}`} amount={amount} onAmount={save} at={kind === "active" ? doc.days[i].at : []} doc={doc} active={kind === "active"} /> : <p className="bm-dim">Đang phát lại: phần tiền chỉ chạy ở hiện tại.</p>}
     </div>
   );

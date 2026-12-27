@@ -19,7 +19,7 @@ const IndexBoard = lazy(() => import("./BaseMapBoard").then((m) => ({ default: m
 const StepListFoot = lazy(() => import("./BaseMapSteps").then((m) => ({ default: m.StepList })));
 
 export interface BaseStepsArgs {
-  on: boolean; /** Bố cục mới (cờ mtfBaseBoard). */ board?: boolean; /** Hạn sống (cờ mtfBaseLife), chỉ ở bố cục mới. */ life?: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
+  on: boolean; /** Bố cục mới (cờ mtfBaseBoard). */ board?: boolean; /** Hạn sống (cờ mtfBaseLife), chỉ ở bố cục mới. */ life?: boolean; /** Sau phá vỡ và lúc thoát lệnh (cờ mtfBaseExit). */ exit?: boolean; ticker: string; isIndex: boolean; venue: Venue | null; moved: VenueMove | null; timeframe: Timeframe; dailyBars: OhlcvBar[]; dailyForming: boolean; replayIndex: number | null;
   /** Tài liệu Nền giá khung Ngày: lấy cắt lỗ tham chiếu theo phiên. */ base: BaseMapDoc | null; actions: readonly string[]; compact: boolean; today: string;
   marks: boolean; onMarks: (on: boolean) => void; onPickTicker?: (ticker: string) => void;
 }
@@ -61,7 +61,7 @@ export function useBaseSteps(a: BaseStepsArgs): { items: SceneItem[]; panel: Rea
   if (!on || !doc || i < 0) return { items: NONE, panel: null };
   return { items, ...(a.board ? { foot } : {}), panel: (
     <Suspense fallback={<p role="status" className="bm-dim">Đang tải thang 4 bước…</p>}>
-      <Lead base={base} life={a.life} ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
+      <Lead base={base} life={a.life} exit={a.exit} ticker={a.ticker} doc={doc} i={i} venue={venue} marks={a.timeframe === "D" ? a.marks : null} onMarks={a.onMarks} input={input} mine={mine} onMine={setMine} today={a.today} held={held}
         list={list} onPick={a.onPickTicker} />
     </Suspense>
   ) };
