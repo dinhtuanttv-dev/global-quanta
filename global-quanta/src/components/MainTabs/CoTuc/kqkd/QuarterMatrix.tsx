@@ -109,7 +109,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
         <table className="w-full min-w-[760px] border-separate border-spacing-0 text-[11px]" data-testid="kq-matrix-table">
           <thead>
             <tr className="text-right text-[11px] uppercase tracking-wide text-slate-500">
-              <th className="border-b border-white/10 px-1.5 py-1.5 text-left">Năm</th>
+              <th className="q-pin border-b border-white/10 px-1.5 py-1.5 text-left">Năm</th>
               {(mode === "cumulative" && !isRatio ? CUM_LABEL : ["Q1", "Q2", "Q3", "Q4"]).map((h) => <th key={h} className="border-b border-white/10 px-1.5 py-1.5">{h}</th>)}
               {(mode === "quarter" || isRatio) && <><th className="border-b border-l border-white/10 px-1.5 py-1.5">Lũy kế 6T</th><th className="border-b border-white/10 px-1.5 py-1.5">Lũy kế 9T</th><th className="border-b border-white/10 px-1.5 py-1.5">Cả năm</th></>}
               {!isRatio && <th className="border-b border-white/10 px-1.5 py-1.5" title="Số trên BCTC năm (đã kiểm toán) để đối chiếu với tổng 4 quý">BCTC năm</th>}
@@ -123,7 +123,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
               const vals = mode === "cumulative" && !isRatio ? cum : r.q;
               return (
                 <tr key={r.year} className="hover:bg-white/[0.03]" data-testid="kq-matrix-row">
-                  <td className="border-b border-white/[0.05] px-1.5 py-1 align-top font-mono font-bold text-slate-300">{r.year}</td>
+                  <td className="q-pin border-b border-white/[0.05] px-1.5 py-1 align-top font-mono font-bold text-slate-300">{r.year}</td>
                   {vals.map((v, i) => {
                     const pending = v == null && r.year === latestYear && i + 1 > latestQ;
                     if (pending) return <td key={i} className="border-b border-white/[0.05] px-1.5 py-1 text-right align-top text-[11px] italic text-slate-500">chưa công bố</td>;
@@ -149,7 +149,7 @@ export default function QuarterMatrix({ d, nextDeadline }: { d: KqkdDetail; next
       {!isRatio && head?.ytdTo && <YtdBars rows={rows} to={head.ytdTo} fmt={fmt} />}
       <p className="text-[11px] text-slate-500">
         Đơn vị tỷ đồng (EPS: đồng). Số quý là số riêng từng quý theo BCTC VNDirect; lũy kế = cộng các quý trong năm; dòng dưới mỗi số là so với cùng kỳ (quý với quý, lũy kế với lũy kế cùng kỳ).
-        Tăng trưởng trên kỳ gốc nhỏ hoặc đổi dấu ghi bằng chữ (nền thấp, lỗ → lãi…). Ô vàng = quý mới nhất. Rê chuột vào ô để xem ngày công bố.
+        Tăng trưởng trên kỳ gốc nhỏ hoặc đổi dấu ghi bằng chữ (nền thấp, lỗ → lãi…). Ô có nền sáng hơn = quý mới nhất. Rê chuột vào ô để xem ngày công bố.
       </p>
     </div>
   );

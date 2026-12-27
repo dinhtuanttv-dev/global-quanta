@@ -9,7 +9,7 @@ import {
   Award, CalendarCheck, CalendarClock, CalendarDays, ChartColumn, ChartColumnIncreasing, Coins, Compass, ListFilter, Sprout, Target,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { GlassKpiStrip, GlassTabShell } from "../../shared/glass";
+import { GlassKpiStrip, GlassLayer, GlassTabShell } from "../../shared/glass";
 
 // Đồng bộ giao diện PR-0b (08/12): biểu tượng thay emoji cho tab con (nhóm) và mục con của Cơ bản.
 const COTUC_ICONS: Record<CotucGroup | SubView, ReactNode> = {
@@ -88,7 +88,7 @@ function DaysChip({ dateStr, label }: { dateStr: string; label: string }) {
 }
 
 // ============================================================
-// STOCK DETAIL MODAL - VA LO HONG #3: Focus Trap + ESC to close
+// STOCK DETAIL MODAL (Esc, vòng Tab, trả tiêu điểm: GlassLayer)
 // ============================================================
 
 function StockModal({ s, onClose, realRs, livePrice }: {
@@ -97,42 +97,17 @@ function StockModal({ s, onClose, realRs, livePrice }: {
   // BL5 (07/11/2026): hồ sơ mã CHỈ dùng dữ liệu thật qua Gateway — đã gỡ Vòng đời cổ tức / Xác suất giải ngân / Optimal Timing /
   // tín hiệu KQKD / ưu–nhược điểm và điểm xúc tác AI (đều từ Project A). Sự kiện & cổ tức: kho sự kiện VNDirect + nghiên cứu GDKHQ XD-v1.
   const [modalTab, setModalTab] = useState<"overview" | "flags" | "events" | "seasonality">("overview");
-  const modalRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const phase = getTradePhase(s);
   const flags = detectRiskFlags(s);
 
-  // ESC de dong modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
-  // Focus Trap: khoa Tab bo vong quanh trong modal, khong roi ra ngoai
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-    const handleTabKey = (e: KeyboardEvent) => {
-      if (e.key !== "Tab" || !modalRef.current) return;
-      const focusable = modalRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    };
-    window.addEventListener("keydown", handleTabKey);
-    return () => window.removeEventListener("keydown", handleTabKey);
-  }, []);
-
   return (
-    <div className="fixed inset-0 z-50 bg-cf-base/90 flex items-center justify-center p-4 overflow-y-auto"
+    <GlassLayer onClose={onClose}>
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
       role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="stock-modal-title" data-testid="stock-modal"
-        className="cf-surface-gradient-strong w-full max-w-2xl rounded-2xl shadow-2xl my-4">
+      <div role="dialog" aria-modal="true" aria-labelledby="stock-modal-title" data-testid="stock-modal"
+        className="cf-surface-gradient-strong w-full max-w-2xl rounded-2xl shadow-2xl my-4" style={{ background: "var(--q-surface-solid)" }}>
 
-        <div className="flex items-center justify-between p-5 border-b border-cf-border/60">
+        <div className="flex items-center justify-between p-5 border-b border-white/10">
           <div className="flex items-center gap-3">
             <span id="stock-modal-title" className="text-2xl font-semibold text-q-text">{s.ticker}</span>
             <div>
@@ -141,13 +116,13 @@ function StockModal({ s, onClose, realRs, livePrice }: {
             </div>
             <FmBadge fm={s.fm} />
           </div>
-          <button ref={closeButtonRef} onClick={onClose} aria-label="Đóng cửa sổ chi tiết"
+          <button data-layer-focus onClick={onClose} aria-label="Đóng cửa sổ chi tiết"
             className="text-cf-tertiary hover:text-cf-primary text-xs px-3 py-1.5 rounded-lg border border-cf-border-strong focus:outline-none focus:ring-2 focus:ring-amber-500">
             ✕ Đóng
           </button>
         </div>
 
-        <div className="flex gap-2 p-4 border-b border-cf-border/60 flex-wrap">
+        <div className="flex gap-2 p-4 border-b border-white/10 flex-wrap">
           <DaysChip dateStr={s.agmDate} label="ĐHCĐ" />
           <DaysChip dateStr={s.exDividendDate} label="GDKHQ" />
           <DaysChip dateStr={s.paymentDate} label="Thanh toán" />
@@ -163,7 +138,7 @@ function StockModal({ s, onClose, realRs, livePrice }: {
           </div>
         </div>
 
-        <div className="flex border-b border-cf-border/60 px-4" role="tablist">
+        <div className="flex border-b border-white/10 px-4" role="tablist">
           {(["overview", "flags", "events", "seasonality"] as const).map((t) => (
             <button key={t} role="tab" aria-selected={modalTab === t} onClick={() => setModalTab(t)} data-testid={`modal-tab-${t}`}
               className={`px-4 py-2.5 text-[10px] font-bold border-b-2 transition-all focus:outline-none
@@ -233,6 +208,7 @@ function StockModal({ s, onClose, realRs, livePrice }: {
         </div>
       </div>
     </div>
+    </GlassLayer>
   );
 }
 
@@ -469,7 +445,8 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
       {/* PHUONG AN D: tim/them ma ngoai 17 ma co san. Ket qua duoc luu vao
           "yeu cau bo sung" rieng (localStorage), KHONG dua vao bang
           Score/DCF chinh vi thieu du lieu day du. */}
-      <div className="cf-panel-soft rounded-xl p-3 space-y-2">
+      {/* T-273: khối cổ tức (tìm mã, trạng thái quét, 4 ô Yield / GDKHQ / ĐHCĐ) không hiện ở nhóm Kết quả kinh doanh. */}
+      {group !== "kqkd" && <div className="cf-panel-soft rounded-xl p-3 space-y-2" data-testid="cotuc-request">
         <div className="flex items-center gap-2">
           <Search className="w-3.5 h-3.5 text-cf-tertiary" />
           <input
@@ -505,7 +482,7 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
             </div>
           </div>
         )}
-      </div>
+      </div>}
       {pinnedStocks.length > 0 && (
         <div className="cf-banner-gold-soft rounded-xl p-3">
           <p className="text-[10px] font-semibold text-slate-200 uppercase mb-2 flex items-center gap-1"><Star className="w-3 h-3" fill="currentColor" /> Đã ghim ({pinnedStocks.length})</p>
@@ -520,15 +497,15 @@ function CotucTabInner({ realRsMap = {}, isRealRsLoading = false, onNeedRs }: Co
         </div>
       )}
 
-      <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />
+      {group !== "kqkd" && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
 
       {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
-      <GlassKpiStrip testId="cotuc-kpis" items={[
+      {group !== "kqkd" && <GlassKpiStrip testId="cotuc-kpis" items={[
         { label: "Yield TB Universe", value: stats.yieldAvg == null ? "chưa có" : fmtPct(stats.yieldAvg), sub: `${allStocksWithUniverse.length} mã theo dõi, trung bình trên mã có giá` },
         { label: "Yield > 5%", value: String(stats.highYield), sub: "mã trong universe" },
         { label: `Sắp GDKHQ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcoming), sub: "mã trong 30 ngày tới" },
         { label: `Sắp ĐHCĐ (${UPCOMING_WINDOW_DAYS}n)`, value: String(stats.upcomingAGM.length), sub: stats.upcomingAGM.map((s) => s.ticker).join(", ") || "Không có" },
-      ]} />
+      ]} />}
 
       {subTab === "timeline" && (
         <ErrorBoundary fallbackLabel="Không hiển thị được Timeline điểm mua">

@@ -67,6 +67,10 @@ describe("K1–K6 KQKD theo quý", () => {
     render(<KqkdCenter onSelectTicker={(t) => opened.push(t)} />);
     fireEvent.click(screen.getByTestId("kq-open-AAA"));
     expect(screen.getByTestId("kq-drawer")).toBeTruthy();
+    // T-273: ngăn nằm ngoài vỏ của tab nên thanh trên và Radar không che; mũi tên chuyển thẻ.
+    expect(screen.getByTestId("kq-center").contains(screen.getByTestId("kq-drawer"))).toBe(false);
+    fireEvent.keyDown(screen.getByTestId("kq-tab-matrix"), { key: "ArrowLeft" }); expect(screen.getByTestId("kq-tab-peers").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(screen.getByTestId("kq-tab-peers"), { key: "ArrowRight" }); expect(screen.getByTestId("kq-tab-matrix").getAttribute("aria-selected")).toBe("true");
     const matrix = screen.getByTestId("kq-matrix-table");
     expect(matrix.textContent).toContain("Lũy kế 9T");
     expect(matrix.textContent).toContain("chưa công bố");

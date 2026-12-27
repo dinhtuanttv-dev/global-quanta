@@ -94,3 +94,15 @@ Giới hạn:
 - Chuỗi bằng chứng của `kq_nowcast` từ nay gồm cả số ước lẫn số thật. Khi chấm cần tách hai loại.
 - Tab Chất lượng KQKD giữ nguyên, vì tab đó đã lấy quý phổ biến nhất.
 - Trong ngăn kéo, mã nộp sớm được so với mã cùng ngành theo quý của bảng, không theo quý mới.
+
+## Đợt 2 đã làm (T-273, 27/12/2026)
+
+Chỉ sửa giao diện, không đổi số hay công thức. Không có công tắc: merge là lên web.
+
+- Ngăn chi tiết KQKD, hộp mã và ngăn Lịch sự kiện (cùng nguyên nhân) dựng thẳng vào `<body>` qua `GlassLayer`, nên thanh trên và Radar không che. Esc chỉ đóng lớp trên cùng, Tab không ra ngoài, đóng thì trả tiêu điểm về nút đã mở.
+- Đầu ngăn KQKD (mã, nút Đóng) dính trên khi cuộn. Mũi tên trái/phải chuyển thẻ.
+- Khối cổ tức (ô tìm mã, trạng thái quét, 4 ô Yield/GDKHQ/ĐHCĐ) chỉ còn ở nhóm Cổ tức và Timeline. Danh sách mã đã ghim vẫn hiện.
+- Ghim cột mã ở bảng KQKD và bảng Chất lượng, cột năm ở ma trận quý.
+- Thẻ So với ngành trên điện thoại: thanh so sánh trước đây rộng 0, nay nằm riêng một dòng.
+
+Chưa làm: tiêu đề bảng dính khi cuộn dọc, chú thích đọc được bằng chạm, biểu đồ 3D trên điện thoại.
