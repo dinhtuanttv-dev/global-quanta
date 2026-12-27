@@ -14,6 +14,9 @@ function fmtPct(v: number | null, digits = 1): string {
   return (v >= 0 ? '+' : '') + (v * 100).toFixed(digits).replace('.', ',') + '%';
 }
 
+/** Xác suất: không có dấu + ("+68%" đọc nhầm thành mức tăng). */
+const fmtProb = (v: number) => `${Math.round(v * 100)}%`;
+
 export function SectorOptimalWindowCell({ signal }: { signal: SectorTimingSignal }) {
   if (!signal.window) {
     return (
@@ -65,8 +68,8 @@ export function SectorReactionProbabilityCell({ signal }: { signal: SectorTiming
   const { mean, ci } = signal.reactionProbability;
   const color = mean >= 0.6 ? 'var(--ct-buy, #1e9e5a)' : mean <= 0.4 ? 'var(--ct-today, #d6336c)' : 'var(--ct-muted, #5d6b78)';
   return (
-    <span data-testid="sector-prob-cell" title={`Khoảng tin cậy: ${fmtPct(ci[0], 0)} – ${fmtPct(ci[1], 0)}`} style={{ fontSize: 12, color }}>
-      {fmtPct(mean, 0)}
+    <span data-testid="sector-prob-cell" title={`Khoảng tin cậy: ${fmtProb(ci[0])} – ${fmtProb(ci[1])}`} style={{ fontSize: 12, color }}>
+      {fmtProb(mean)}
     </span>
   );
 }

@@ -1,16 +1,19 @@
 // Lọc ngành (L4–L5) — bảng phụ một ngành:
 //   - Trạng thái tổng hợp + lý do; dòng tiền (thị phần GTGD 26 tuần, CMF-20, GTGD tăng/giảm, khối ngoại 20 phiên, tích lũy âm thầm);
 //     độ rộng (MA50/MA200/đỉnh 52 tuần); giai đoạn ngành; CỔ PHIẾU DẪN DẮT (tiêu chí + nhãn bộ lọc); rổ chỉ số ngành.
-//   - Thanh quyết định (DecisionState engine ngành), kế hoạch vào lệnh chia đợt, CycleTimeline (DÙNG LẠI nguyên vẹn của tab Cổ tức)
-//     quanh các lần chuyển vào Cải thiện, sổ theo dõi tín hiệu ngành thực tế.
-// Dữ liệu: Gateway /api/market/sectors/rrg (flow) + Project A /api/locnganh/sector-cycle, /signal-tracking.
-import { CycleTimeline, type CycleTimelineStats } from "../../CoTuc/CycleTimeline";
-import { useSectorCycle, useSectorTracking } from "../../../../hooks/useSectorRotation";
+//   - Thanh quyết định của tín hiệu ngành (cùng nguồn với bảng), sổ theo dõi tín hiệu ngành thực tế.
+//   - T-262: đường giá tô vùng ở đầu bảng khi FEATURE_SECTOR_ZONES bật. Bỏ lượt gọi /api/locnganh/sector-cycle (không nơi nào phục vụ route này,
+//     lỗi của nó từng che cả rổ chỉ số ngành và sổ theo dõi).
+// Dữ liệu: Gateway /api/market/sectors/rrg (flow), /api/locnganh/sector-timing-signals, /api/locnganh/signal-tracking.
+import { useMarketFeatures } from "../../../../hooks/useMarketFeatures";
+import { useSectorTracking } from "../../../../hooks/useSectorRotation";
+import type { HonestSignal } from "../../../../lib/locnganh/honestDecision";
 import type { GatewaySectorRrg, SectorFlow } from "../../../../lib/locnganh/types";
 import { DecisionBar as SectorDecisionBar } from "./SectorDecisionBar";
 import { SignalTrackingPanel } from "./SignalTrackingPanel";
 import { QUADRANT_VI } from "./quadrant";
 import { EvidenceBadge } from "../../../shared/glass";
+import SectorZonePanel from "../zones/SectorZonePanel";
 
 const pct = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "—" : `${v >= 0 ? "+" : ""}${(v * 100).toFixed(d).replace(".", ",")}%`);
 const num = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(d).replace(".", ","));
@@ -88,17 +91,17 @@ function LeadersTable({ sector }: { sector: GatewaySectorRrg }) {
   );
 }
 
-export function SectorDeepPanel({ code, sector, onClose, onFilterSector, filtered = false, onOpenScanner }: { code: string; sector: GatewaySectorRrg | undefined; onClose: () => void; onOpenScanner?: (code: string) => void; onFilterSector?: (code: string) => void; filtered?: boolean }) {
-  const { data, error, isLoading } = useSectorCycle(code);
+export function SectorDeepPanel({ code, sector, signal, evidence, onClose, onFilterSector, filtered = false, onOpenScanner }: { code: string; sector: GatewaySectorRrg | undefined; signal?: HonestSignal; evidence?: { label: string; reason: string }; onClose: () => void; onOpenScanner?: (code: string) => void; onFilterSector?: (code: string) => void; filtered?: boolean }) {
+  const { sectorZones } = useMarketFeatures();
   const tracking = useSectorTracking();
   return (
     <div className="panel-block" style={{ marginTop: 10, borderColor: "var(--q-accent)" }} data-testid="sector-deep-panel">
       <div className="sb-row" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-        <b style={{ color: "var(--q-text)", fontSize: 14, marginRight: 6 }}>{sector?.name ?? data?.name ?? code}</b>
+        <b style={{ color: "var(--q-text)", fontSize: 14, marginRight: 6 }}>{sector?.name ?? signal?.name ?? code}</b>
         <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
           ICB {code} · {sector ? `${QUADRANT_VI[sector.quadrant]} (tuần đã đóng) · rổ ${sector.indexMembers} mã${sector.thin ? " · rổ mỏng" : ""} · ${sector.historyWeeks} tuần lịch sử` : ""}
         </span>
-        <EvidenceBadge kind="exploratory" label={data?.evidence.label ?? "EXPERIMENTAL"} title={data?.evidence.reason ?? "Kiểm định đặt trước L3 không đạt — chỉ tham khảo."} />
+        <EvidenceBadge kind="exploratory" label={evidence?.label ?? "EXPERIMENTAL"} title={evidence?.reason ?? "Kiểm định đặt trước L3 không đạt — chỉ tham khảo."} />
         {onFilterSector && (
           <button type="button" onClick={() => onFilterSector(code)} data-testid="sector-filter-top20" style={{ fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 8, cursor: "pointer", border: "1px solid var(--q-line-3)", background: filtered ? "var(--q-accent)" : "transparent", color: filtered ? "#0a0a0a" : "var(--q-accent)" }}>
             {filtered ? "Đang lọc Top 20 theo ngành này" : "Lọc Top 20 theo ngành này"}
@@ -107,53 +110,39 @@ export function SectorDeepPanel({ code, sector, onClose, onFilterSector, filtere
         {onOpenScanner && <button type="button" onClick={() => onOpenScanner(code)} data-testid="sector-open-scanner" style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8, cursor: "pointer", border: "1px solid var(--bg-surface-2)", background: "transparent", color: "var(--text-secondary)" }}>Xem các mã ở Siêu Quét →</button>}
         <button type="button" onClick={onClose} aria-label="Đóng phân tích ngành" style={{ marginLeft: "auto", background: "none", border: "none", color: "var(--text-tertiary)", cursor: "pointer", fontSize: 14 }}>✕</button>
       </div>
+      {sectorZones && <SectorZonePanel key={code} code={code} />}
       {sector && (
         <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", marginBottom: 10 }}>
           <FlowCard sector={sector} />
           <LeadersTable sector={sector} />
         </div>
       )}
-      {isLoading && !data && <div className="t1-state-msg">Đang tính chu kỳ ngành…</div>}
-      {error && !data && <div className="t1-state-msg t1-error">Không tải được chi tiết ngành: {error.message}</div>}
-      {data && (
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+      <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+        {signal && (
           <div>
-            <SectorDecisionBar state={data.decision} ticker={data.name} />
-            {data.entryPlan && data.signal?.window && (
-              <div style={{ marginTop: 8, fontSize: 12 }} data-testid="sector-entry-plan">
-                <b>Kế hoạch vào lệnh</b> (phiên sau lần chuyển vào Cải thiện {data.signal.lastTransitionDate}):{" "}
-                {data.entryPlan.tranches.map((t) => `+${t.offset} (${Math.round(t.fraction * 100)}%)`).join(" · ")} → thoát +{data.signal.window.exitOffset}
-                {data.entryPlan.invalidationLevel != null && <> · vô hiệu nếu chỉ số ngành dưới {data.entryPlan.invalidationLevel.toFixed(2).replace(".", ",")}</>}
-              </div>
-            )}
+            <SectorDecisionBar state={signal.decision} ticker={signal.name} />
             <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-secondary)" }}>
-              Kỳ vọng ròng {pct(data.signal?.expectedNetReturn)} · cận dưới {pct(data.signal?.expectedNetReturnLcb)} · {data.signal?.nEvents ?? 0} lần chuyển vào Cải thiện
-              {data.signal?.reactionProbability && <> · P(outperform) {Math.round(data.signal.reactionProbability.mean * 100)}% [{Math.round(data.signal.reactionProbability.ci[0] * 100)}–{Math.round(data.signal.reactionProbability.ci[1] * 100)}%]</>}
-            </div>
-            {sector && (
-              <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 10, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: 4 }}>Rổ chỉ số ngành (trọng số GTGD, trần 25%)</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }} data-testid="sector-constituents">
-                  {sector.constituents.map((c) => <span key={c.ticker} style={{ fontSize: 11, padding: "1px 6px", borderRadius: 4, background: "var(--bg-surface-2)" }}><b style={{ color: "var(--q-text)" }}>{c.ticker}</b> {Math.round(c.weight * 100)}%</span>)}
-                </div>
-              </div>
-            )}
-            <div style={{ marginTop: 10 }} data-testid="sector-tracking">
-              <div style={{ fontSize: 10, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: 4 }}>Sổ theo dõi tín hiệu ngành (thực tế, mọi ngành)</div>
-              {tracking.data ? <SignalTrackingPanel summary={tracking.data.summary} /> : <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>{tracking.error ? `Không tải được: ${tracking.error.message}` : "Đang tải…"}</span>}
-              {tracking.data && tracking.data.summary.totalSignals === 0 && <p style={{ fontSize: 10, color: "var(--text-tertiary)", margin: "4px 0 0" }}>Chưa có tín hiệu nào được ghi — sổ chỉ ghi khi một ngành vào vùng mua với quyết định Thuận lợi / Quan sát.</p>}
+              Kỳ vọng ròng {pct(signal.expectedNetReturn)} · cận dưới {pct(signal.expectedNetReturnLcb)} · {signal.nEvents ?? 0} lần chuyển vào Cải thiện
+              {signal.reactionProbability && <> · P(outperform) {Math.round(signal.reactionProbability.mean * 100)}% [{Math.round(signal.reactionProbability.ci[0] * 100)}–{Math.round(signal.reactionProbability.ci[1] * 100)}%]</>}
             </div>
           </div>
-          <div style={{ minWidth: 0 }} data-testid="sector-cycle-timeline">
-            <CycleTimeline
-              stats={{ ...data.stats, ticker: data.code } as unknown as CycleTimelineStats}
-              paths={{ ticker: data.code, version: data.version, asOf: data.asOf, ...data.paths }}
-              todayOffset={data.signal?.tdSinceTransition ?? null}
-              eventLabel="vào Cải thiện"
-            />
+        )}
+        <div>
+          {sector && (
+            <div>
+              <div style={{ fontSize: 10, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: 4 }}>Rổ chỉ số ngành (trọng số GTGD, trần 25%)</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }} data-testid="sector-constituents">
+                {sector.constituents.map((c) => <span key={c.ticker} style={{ fontSize: 11, padding: "1px 6px", borderRadius: 4, background: "var(--bg-surface-2)" }}><b style={{ color: "var(--q-text)" }}>{c.ticker}</b> {Math.round(c.weight * 100)}%</span>)}
+              </div>
+            </div>
+          )}
+          <div style={{ marginTop: 10 }} data-testid="sector-tracking">
+            <div style={{ fontSize: 10, color: "var(--text-tertiary)", textTransform: "uppercase", marginBottom: 4 }}>Sổ theo dõi tín hiệu ngành (thực tế, mọi ngành)</div>
+            {tracking.data ? <SignalTrackingPanel summary={tracking.data.summary} /> : <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>{tracking.error ? `Không tải được: ${tracking.error.message}` : "Đang tải…"}</span>}
+            {tracking.data && tracking.data.summary.totalSignals === 0 && <p style={{ fontSize: 10, color: "var(--text-tertiary)", margin: "4px 0 0" }}>Chưa có tín hiệu nào được ghi — sổ chỉ ghi khi một ngành vào vùng mua với quyết định Thuận lợi / Quan sát.</p>}
           </div>
         </div>
-      )}
+      </div>
       <p style={{ fontSize: 10, color: "var(--text-tertiary)", margin: "8px 0 0" }}>
         Sự kiện = tuần chỉ số ngành chuyển vào góc Cải thiện (RRG tuần, lọc nhiễu); lợi suất vượt trội so VN-Index theo ngày giao dịch. Kiểm định đặt trước L3 KHÔNG ĐẠT — tham khảo, không phải khuyến nghị đầu tư.
       </p>

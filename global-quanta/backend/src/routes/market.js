@@ -57,6 +57,7 @@ import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normali
 import { SECTOR_RRG_ENGINE, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "../market/sectors/sectorRotation.js";
 import { ICB_KV } from "../market/sectors/icbTaxonomy.js";
 import { SECTOR_LADDER_KV } from "../market/sectors/ladder.js";
+import { SECTOR_ZONES_KV, ZONE_RESEARCH } from "../market/sectors/zones.js";
 import { liveTracking, PERFORMANCE_KV } from "../market/strategies/signalTracking.js";
 import { cong0SummaryHandler, cong0SymbolHandler } from "../market/cong0/cong0Service.js";
 import { featureGate, readFeatureFlags } from "../market/featureFlags.js";
@@ -861,6 +862,18 @@ router.get("/sectors/:code/history", handle(async (req, res) => {
   if (!s) { res.status(404).json({ error: `Không có ngành ${code}.` }); return; }
   res.set("Cache-Control", "public, max-age=300");
   res.json({ engine: doc.engine, dataAsOf: doc.dataAsOf, closedThrough: doc.closedThrough, ...s });
+}));
+
+// Vùng giá ngành SZ-v1 (FEATURE_SECTOR_ZONES): đường giá + vùng của một ngành cấp 2, kèm số đo trên rổ nghiên cứu và trên rổ của dự án.
+router.get("/sectors/:code/zones", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "sectorZones")) return;
+  const code = String(req.params.code || "").padStart(4, "0");
+  if (!/^\d{4}$/.test(code)) { res.status(400).json({ error: "Mã ngành không hợp lệ." }); return; }
+  const doc = await sectorDoc(rt, SECTOR_ZONES_KV), s = doc?.sectors?.[code];
+  if (!s) { res.status(404).json({ error: `Ngành ${code} chưa có vùng giá (chỉ tính cho ngành cấp 2 có ít nhất 3 mã đủ thanh khoản).` }); return; }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json({ engine: doc.engine, dataAsOf: doc.dataAsOf, params: doc.params, research: ZONE_RESEARCH, own: doc.own, ...s });
 }));
 
 router.get("/strategies/:strategy", handle(async (req, res) => {

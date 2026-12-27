@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
 export const SERIES_COLORS = { s1: "#3987e5", s2: "#d95926", s3: "#199e70", s4: "#c98500" } as const;
 
+/** Dải nền tô theo khoảng ngày (T-262): `to` null = tới điểm cuối. Vạch trên cùng + nhãn để không chỉ dựa vào màu. */
+export interface ChartBand { from: string; to: string | null; color: string; label: string }
 export interface ChartSeries { key: string; label: string; color: string; points: [string, number][] }
 
 const toMs = (d: string) => (d.length === 7 ? Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, 15) : Date.parse(`${d}T00:00:00Z`));
@@ -36,8 +38,8 @@ function nearest(points: [string, number][], ms: number): [string, number] | nul
   return Math.abs(toMs(points[lo][0]) - ms) <= Math.abs(toMs(points[hi][0]) - ms) ? points[lo] : points[hi];
 }
 
-export default function LineChart({ series, height = 220, yFmt = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 }), refLines = [], testId, ariaLabel, directLabels = true }: {
-  series: ChartSeries[]; height?: number; yFmt?: (v: number) => string; refLines?: { y: number; label: string }[]; testId?: string; ariaLabel: string; directLabels?: boolean;
+export default function LineChart({ series, height = 220, yFmt = (v: number) => v.toLocaleString("vi-VN", { maximumFractionDigits: 1 }), refLines = [], bands = [], testId, ariaLabel, directLabels = true }: {
+  series: ChartSeries[]; height?: number; yFmt?: (v: number) => string; refLines?: { y: number; label: string }[]; bands?: ChartBand[]; testId?: string; ariaLabel: string; directLabels?: boolean;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -80,6 +82,8 @@ export default function LineChart({ series, height = 220, yFmt = (v: number) => 
   };
   const hv = hover != null ? live.map((s) => ({ s, p: nearest(s.points, hover) })).filter((h) => h.p) : [];
   const hx = hv.length ? sx(toMs(hv[0].p![0])) : null;
+  const shown = bands.map((b) => ({ b, a: Math.max(toMs(b.from), x0), z: Math.min(b.to ? toMs(b.to) : x1, x1) })).filter((k) => k.z > k.a || (k.b.to === null && k.z === k.a));
+  const hoverBand = hx != null ? bands.filter((b) => b.from <= hv[0].p![0] && (b.to === null || hv[0].p![0] < b.to)).pop() : undefined;
   return (
     <div ref={wrap} className="w-full" data-testid={testId} style={{ position: "relative" }}>
       {live.length > 1 && (
@@ -92,6 +96,16 @@ export default function LineChart({ series, height = 220, yFmt = (v: number) => 
         </div>
       )}
       <svg width={width} height={height} role="img" aria-label={ariaLabel} style={{ display: "block", touchAction: "pan-y" }}>
+        {shown.map(({ b, a, z }) => {
+          const w = Math.max(2, sx(z) - sx(a));
+          return (
+            <g key={`${b.label}-${b.from}`} data-testid="chart-band">
+              <rect x={sx(a)} y={M.t} width={w} height={H} fill={b.color} opacity={0.16} />
+              <rect x={sx(a)} y={M.t} width={w} height={3} fill={b.color} />
+              {w >= b.label.length * 5.5 + 8 && <text x={sx(a) + 4} y={M.t + 15} fontSize="10" fill="var(--text-secondary)">{b.label}</text>}
+            </g>
+          );
+        })}
         {yt.map((v) => (
           <g key={v}>
             <line x1={M.l} x2={width - M.r} y1={sy(v)} y2={sy(v)} stroke="rgba(148,163,184,0.12)" />
@@ -128,7 +142,7 @@ export default function LineChart({ series, height = 220, yFmt = (v: number) => 
       {hx != null && hv.length > 0 && (
         <div role="status" className="text-[10px] rounded-md px-2 py-1.5"
           style={{ position: "absolute", top: 18, left: Math.min(Math.max(hx + 10, 0), width - 190), width: 180, background: "rgba(var(--kntg-ink, 2, 6, 15),0.95)", border: "1px solid rgba(var(--kntg-slate, 148, 163, 184),0.25)", color: "var(--text-primary)", pointerEvents: "none" }}>
-          <div style={{ color: "var(--text-tertiary)" }}>{fmtDate(hv[0].p![0])}</div>
+          <div style={{ color: "var(--text-tertiary)" }}>{fmtDate(hv[0].p![0])}{hoverBand ? ` · ${hoverBand.label}` : ""}</div>
           {hv.map(({ s, p }) => (
             <div key={s.key} className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1 truncate"><span style={{ width: 8, height: 2, background: s.color, display: "inline-block" }} /><span className="truncate">{s.label.split(" (")[0]}</span></span>
