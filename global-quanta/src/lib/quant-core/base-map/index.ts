@@ -9,3 +9,4 @@ export * from "./params";
 export * from "./steps";
 export * from "./ladderMoney";
 export * from "./birth";
+export * from "./life";

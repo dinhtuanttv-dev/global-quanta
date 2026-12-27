@@ -10,7 +10,7 @@ import type { BaseMapDoc } from "../../../../lib/quant-core/base-map/types";
 export interface BaseMapLeadProps {
   ticker: string; doc: StepsDoc; i: number; venue: Venue | null; marks: boolean | null; onMarks: (on: boolean) => void;
   /** null = đang phát lại: phần tiền và danh sách chỉ đúng ở hiện tại. */ input: MineInput | null; mine: Mine; onMine: (next: Mine) => void; held: boolean; today: string;
-  /** Nền giá khung Ngày, chỉ bố cục mới dùng. */ base?: BaseMapDoc | null; list: StepListState; onPick?: (ticker: string) => void;
+  /** Nền giá khung Ngày, chỉ bố cục mới dùng. */ base?: BaseMapDoc | null; /** Hạn sống và sổ đời nền (cờ mtfBaseLife). */ life?: boolean; list: StepListState; onPick?: (ticker: string) => void;
 }
 export default function BaseMapLead({ ticker, doc, i, venue, marks, onMarks, input, mine, onMine, held, today, list, onPick }: BaseMapLeadProps) {
   const card = <StepCard key="step" doc={doc} i={i} venue={venue} marks={marks} onMarks={onMarks} />;

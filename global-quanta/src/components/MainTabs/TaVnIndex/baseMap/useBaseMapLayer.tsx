@@ -56,7 +56,7 @@ export interface BaseMapLayerArgs {
   /** Lớp Cấu trúc MTF cũng đang vẽ: null = không; marks = các mức MTF đang hiện (tham chiếu ổn định). */ beside: { marks: readonly BesideMark[] } | null;
   compact: boolean; onJumpDate?: (date: string) => void;
   /** Cảnh báo theo giá đóng cửa (máy chủ kiểm sau phiên); bỏ trống = không có nút. */ alerts?: BmAlerts;
-  /** Thang 4 bước và "Của bạn" (cờ mtfBaseSteps, T-258). Tham chiếu của `actions` phải ổn định. */ steps?: { on: boolean; /** Bố cục mới (cờ mtfBaseBoard, T-262). */ board?: boolean; actions: readonly string[]; onPickTicker?: (ticker: string) => void };
+  /** Thang 4 bước và "Của bạn" (cờ mtfBaseSteps, T-258). Tham chiếu của `actions` phải ổn định. */ steps?: { on: boolean; /** Bố cục mới (cờ mtfBaseBoard, T-262). */ board?: boolean; /** Hạn sống và sổ đời nền (cờ mtfBaseLife, T-269). */ life?: boolean; actions: readonly string[]; onPickTicker?: (ticker: string) => void };
   /** Trục giá đang là log; `setLog` chuyển sang log. */ logScale?: boolean; setLog?: () => void;
 }
 export interface BaseMapLayer { on: boolean; items: SceneItem[]; levels: (PriceLevel & { lineVisible?: boolean })[]; /** Chỗ trống bên phải nến cuối (nến) mà lớp này cần; null = không đòi. */ rightBars: number | null; /** Phần đang vẽ mà lớp MTF cần biết để không chồng lên. */ drawn: { prices: readonly number[]; stage: boolean }; panel: ReactNode; card: ReactNode }
@@ -106,7 +106,7 @@ export function useBaseMapLayer(a: BaseMapLayerArgs): BaseMapLayer {
     tv.setOverlayLines("bm", lines?.length ? lines : null);
     drawnOn.current = lines?.length ? tv : null;
   }, [tv, lines]);
-  const ladder = useBaseSteps({ on: on && steps?.on === true, board: steps?.board === true, ticker, isIndex, venue: normalizeVenue(exchange), moved, timeframe, dailyBars, dailyForming, replayIndex, base: docs?.D ?? null, actions: steps?.actions ?? NO_DATES, compact, today: vnToday(),
+  const ladder = useBaseSteps({ on: on && steps?.on === true, board: steps?.board === true, life: steps?.life === true, ticker, isIndex, venue: normalizeVenue(exchange), moved, timeframe, dailyBars, dailyForming, replayIndex, base: docs?.D ?? null, actions: steps?.actions ?? NO_DATES, compact, today: vnToday(),
     marks: prefs.stepMarks, onMarks: (v) => save({ stepMarks: v }), onPickTicker: steps?.onPickTicker });
   const allItems = useMemo(() => (ladder.items.length ? [...items, ...ladder.items] : items), [items, ladder.items]);
   // Nhãn trên chart né bảng kết quả và chip (đều nằm đè lên canvas).

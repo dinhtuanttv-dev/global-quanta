@@ -81,3 +81,17 @@ Người dùng duyệt mẫu 27/12. Cùng luật, không thêm tín hiệu; ch�
 Số đo dùng trong bảng (NEN4, T-261, PR #851): 311 chuỗi từ bước 1 ở HOSE và HNX, 2014 tới 2020, sau phí; 208 tới bước 2, 89 tới bước 3, 29 tới bước 4. Cùng mức chịu lỗ dự kiến R = 7,8% số tiền: chia bước TB +0,10R, ngưỡng 5% xấu nhất −0,36R; một lần ở bước 1 +0,05R, −1,37R; một lần ở bước 3 +0,21R, −1,20R. TB đều chưa chắc khác 0.
 
 Tắt: đặt cờ `0`, về bố cục T-258.
+
+## 9. Hạn sống và sổ đời nền (T-269, cờ `FEATURE_MTF_BASE_LIFE`)
+
+Người dùng duyệt mẫu 27/12 (`mau-T269/index.html`), lý do và số đo ở `ra-soat-T269.md`. Cần `FEATURE_MTF_BASE_BOARD`. Không đổi công thức nhận dạng nền. Phần tính: `quant-core/base-map/life.ts`; giao diện: `BaseLife.tsx`.
+
+- **Hạn sống:** nền mất khi giai đoạn rời 2/3, tức MA150 dốc xuống quá 2% trong 20 phiên (theo tham số đang dùng). Giả sử mọi phiên tới đóng cửa ở một giá, đếm số phiên tới lúc đó, tối đa 150. Là phép tính, không phải dự báo. Kiểm thử nối nến phẳng vào `engine.ts` và so từng trường hợp.
+- **Không có mức giá nào làm nền mất ngay:** thủng đáy chỉ làm nền sâu thêm. Vì vậy bảng ghi "giá cần đứng từ X để còn nền sau 20 phiên". Mốc 20 phiên để tô vàng là tự chọn.
+- Giai đoạn lấy theo Cấu trúc MTF: không tính hạn, ghi rõ lý do.
+- **Vị trí trong nền** thay ba ô số; cắt lỗ tham chiếu thành dòng phụ kèm số lần bị chạm, chỉ vẽ khi bấm và đúng mức từng phiên.
+- **Sổ đời nền:** mọi nền đủ 4 tuần, kể cả nền đã mất mà `engine.ts` bỏ. Dòng phá lên trùng `doc.bases`.
+- **Nhiều lệnh khác giá hỏng:** ô đầu ghi số mức, "Của bạn" ghi kết quả từng lệnh.
+- Mã đang có bước: giữ bản đồ bước, thêm sổ đời nền.
+
+Ngày dự kiến dùng lịch giao dịch suy từ quy tắc nghỉ lễ, nên ghi "khoảng". Tắt: đặt cờ `0`.
