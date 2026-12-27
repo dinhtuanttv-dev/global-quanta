@@ -14,7 +14,7 @@ export interface PfaEarnings {
 }
 export interface PfaCalRow { label: string; status: string | null; date: string | null; expected: string | null; band: [string, string] | null; medianLag: number | null; lateShare: number | null; ownN: number | null }
 export interface PfaDividend {
-  available: boolean; reasonVi?: string; price?: number | null; yieldGross?: number | null; yieldNet?: number | null; ttmCash?: number | null; payments12m?: number | null; stockPct12m?: number | null;
+  available: boolean; reasonVi?: string; price?: number | null; yieldGross?: number | null; yieldNet?: number | null; ttmCash?: number | null; ttmCashRaw?: number | null; payments12m?: number | null; stockPct12m?: number | null;
   lastEx?: string | null; lastCash?: number | null; lastFy?: number | null; lastFyCash?: number | null; streak?: number | null; cagr3?: number | null; cuts5?: number | null; years5?: number | null; history?: [number, number][];
   payout?: number | null; fcfCover?: number | null; pe?: number | null; pb?: number | null;
   exStudy?: { n: number; dropMedian: number | null; fillWithin20: number | null; fillDaysMedian: number | null } | null;

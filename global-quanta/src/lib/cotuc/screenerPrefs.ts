@@ -13,18 +13,18 @@ export interface SavedScreen { name: string; filter: Partial<DividendFilter>; so
 export interface ScreenerPrefs { schemaVersion: 1; screens: SavedScreen[]; columns: Partial<Record<ScreenerColumn, boolean>>; defaultScreen?: string }
 export const EMPTY_PREFS: ScreenerPrefs = { schemaVersion: 1, screens: [], columns: {} };
 
-const NUM: Partial<Record<keyof DividendFilter, [number, number]>> = { minYield: [0, 15], minRoe: [0, 30], maxPe: [5, 60], maxDebt: [0, 99], minFscore: [0, 9], minQuintile: [0, 5] };
-const ENUM: Partial<Record<keyof DividendFilter, string[]>> = {
+export const FILTER_NUM: Partial<Record<keyof DividendFilter, [number, number]>> = { minYield: [0, 15], minRoe: [0, 30], maxPe: [5, 60], maxDebt: [0, 99], minFscore: [0, 9], minQuintile: [0, 5] };
+export const FILTER_ENUM: Partial<Record<keyof DividendFilter, string[]>> = {
   trend: ["All", "UP", "RECOVERING", "WEAKENING", "DOWN"],
   phase: ["All", "PRE_AGM", "PREPARATION", "ACCUMULATION", "RUN_UP", "DISCOUNT", "EXPIRED"],
 };
-const BOOL: (keyof DividendFilter)[] = ["upcomingGDKHQ", "upcomingAGM", "hideRiskFlags", "hideStaleEvents", "hideTraps", "showUnknown"];
+const BOOL: (keyof DividendFilter)[] = ["upcomingGDKHQ", "upcomingAGM", "hideRiskFlags", "hideStaleEvents", "hideTraps", "showUnknown", "onlyDividend12m"];
 const SORTS: SortKey[] = ["ticker", "dividendYield", "score", "pe", "roe", "price"];
 
 /** Chỉ giữ trường khác mặc định (không lưu ô tìm kiếm). */
 export function filterToSaved(f: DividendFilter): Partial<DividendFilter> {
   const out: Record<string, unknown> = {};
-  for (const k of [...Object.keys(NUM), ...Object.keys(ENUM), ...BOOL] as (keyof DividendFilter)[]) if (f[k] !== undefined && f[k] !== DEFAULT_FILTER[k]) out[k] = f[k];
+  for (const k of [...Object.keys(FILTER_NUM), ...Object.keys(FILTER_ENUM), ...BOOL] as (keyof DividendFilter)[]) if (f[k] !== undefined && f[k] !== DEFAULT_FILTER[k]) out[k] = f[k];
   return out as Partial<DividendFilter>;
 }
 export const savedToFilter = (s: Partial<DividendFilter>): DividendFilter => ({ ...DEFAULT_FILTER, ...s, searchQ: "" });
@@ -38,8 +38,8 @@ export function sanitizePrefs(raw: unknown): ScreenerPrefs {
     seen.add(name.toLowerCase());
     const src = s.filter && typeof s.filter === "object" ? (s.filter as Record<string, unknown>) : {};
     const filter: Record<string, unknown> = {};
-    for (const [k, [lo, hi]] of Object.entries(NUM) as [string, [number, number]][]) if (typeof src[k] === "number" && Number.isFinite(src[k])) filter[k] = Math.min(hi, Math.max(lo, src[k] as number));
-    for (const [k, allowed] of Object.entries(ENUM) as [string, string[]][]) if (allowed.includes(src[k] as string)) filter[k] = src[k];
+    for (const [k, [lo, hi]] of Object.entries(FILTER_NUM) as [string, [number, number]][]) if (typeof src[k] === "number" && Number.isFinite(src[k])) filter[k] = Math.min(hi, Math.max(lo, src[k] as number));
+    for (const [k, allowed] of Object.entries(FILTER_ENUM) as [string, string[]][]) if (allowed.includes(src[k] as string)) filter[k] = src[k];
     for (const k of BOOL) if (typeof src[k] === "boolean") filter[k] = src[k];
     const sort = s.sort as { field?: string; asc?: unknown } | undefined;
     screens.push({ name, filter: filter as Partial<DividendFilter>, ...(sort && SORTS.includes(sort.field as SortKey) ? { sort: { field: sort.field as SortKey, asc: sort.asc === true } } : {}) });
@@ -58,7 +58,7 @@ export const SCREENER_PRESETS: { id: string; label: string; title: string; f: Pa
   { id: "topfm", label: "🧮 Hạng NT cao (Q5)", title: "Ngũ phân vị cao nhất của mô hình nhân tố FM-v1 (MÔ TẢ)", f: { minQuintile: 5 } },
   { id: "value", label: "💎 Giá trị + chất lượng", title: "Yield ≥ 3% · ROE ≥ 15% · P/E ≤ 12", f: { minYield: 3, minRoe: 15, maxPe: 12 } },
   { id: "highyield", label: "👑 Lợi suất cao, không bẫy", title: "Yield ≥ 7% · ẩn bẫy lợi suất · ẩn mã > 2 cờ rủi ro", f: { minYield: 7, hideTraps: true, hideRiskFlags: true } },
-  { id: "uptrend", label: "📈 Xu hướng tăng", title: "Giá > MA50 > MA200", f: { trend: "UP" } },
+  { id: "uptrend", label: "📈 Xu hướng tăng", title: "Giá > MA50 > MA200 (gồm cả mã không trả cổ tức tiền)", f: { trend: "UP", onlyDividend12m: false } },
   { id: "ex30", label: "📅 Sắp GDKHQ", title: "GDKHQ trong 30 ngày tới", f: { upcomingGDKHQ: true } },
-  { id: "agm30", label: "📋 Sắp ĐHCĐ", title: "ĐHCĐ trong 30 ngày tới", f: { upcomingAGM: true } },
+  { id: "agm30", label: "📋 Sắp ĐHCĐ", title: "ĐHCĐ trong 30 ngày tới (gồm cả mã không trả cổ tức tiền)", f: { upcomingAGM: true, onlyDividend12m: false } },
 ];

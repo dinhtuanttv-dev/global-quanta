@@ -14,7 +14,7 @@ import type { PrefsCloud } from "../../../../hooks/useScreenerPrefs";
 const KEY_LABEL: Record<FilterKey, string> = {
   minYield: "Yield", minRoe: "ROE", maxPe: "P/E", maxDebt: "Nợ/VCSH", minFscore: "F-Score", minQuintile: "Hạng NT",
   trend: "Xu hướng", phase: "Vị thế", upcomingGDKHQ: "Sắp GDKHQ", upcomingAGM: "Sắp ĐHCĐ", hideRiskFlags: "Ẩn mã ≥ 3 cờ rủi ro",
-  hideStaleEvents: "Ẩn mã chưa có lịch mới", hideTraps: "Ẩn bẫy lợi suất", showUnknown: "Hiện mã thiếu số liệu",
+  hideStaleEvents: "Ẩn mã chưa có lịch mới", hideTraps: "Ẩn bẫy lợi suất", showUnknown: "Hiện mã thiếu số liệu", onlyDividend12m: "Gồm mã không trả cổ tức",
 };
 const CLOUD_TEXT: Record<PrefsCloud, string> = { idle: "", saving: "đang lưu…", saved: "đã lưu theo tài khoản", local: "lưu trên máy này" };
 
@@ -68,7 +68,7 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
           </button>
         ))}
         <button type="button" onClick={() => setFilter({ ...DEFAULT_FILTER, searchQ: filter.searchQ })} data-testid="preset-clear"
-          className="rounded-lg border border-white/10 px-2 py-1 text-[10.5px] text-slate-400 hover:text-slate-200">🔄 Xoá lọc</button>
+          title="Về mặc định: mã có trả cổ tức tiền 12 tháng hoặc có đợt sắp tới" className="rounded-lg border border-white/10 px-2 py-1 text-[10.5px] text-slate-400 hover:text-slate-200">🔄 Xoá lọc</button>
       </div>
 
       {/* Đếm ngay khi chỉnh: số mã đạt + mỗi điều kiện đang bật loại bao nhiêu mã (bấm ✕ để bỏ riêng điều kiện đó). */}
@@ -80,7 +80,9 @@ export function ScreenerToolbar({ stocks, filter, setFilter, sort, setSort, pref
         {active.map((k) => (
           <button key={k} type="button" data-testid={`chip-${k}`} onClick={() => setFilter({ ...filter, [k]: DEFAULT_FILTER[k] } as DividendFilter)}
             title="Bỏ riêng điều kiện này" className="rounded-md border border-white/10 px-1.5 py-0.5 text-slate-300 hover:border-rose-400/40">
-            {KEY_LABEL[k]} {k === "showUnknown" ? null : <span className="font-mono tabular-nums text-rose-300">−{marginal[k] ?? 0}</span>} ✕
+            {KEY_LABEL[k]} {k === "showUnknown" ? null : (marginal[k] ?? 0) < 0
+              ? <span className="font-mono tabular-nums text-emerald-300">+{-(marginal[k] ?? 0)}</span>
+              : <span className="font-mono tabular-nums text-rose-300">−{marginal[k] ?? 0}</span>} ✕
           </button>
         ))}
       </div>

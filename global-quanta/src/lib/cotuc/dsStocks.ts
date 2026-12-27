@@ -8,7 +8,11 @@ export interface DsRow {
   trend: PriceTrend | null; ma50: number | null; ma200: number | null; rsi14: number | null; rsRating: number | null; yieldGross: number | null; yieldNet: number | null;
   div: { ttmCash: number; payments12m: number; stockPct12m: number; lastEx: string | null; lastCash: number | null; nextEx: string | null; nextCash: number | null; nextPay: string | null; nextRecord: string | null; agmNext: string | null; lastFy: number | null; lastFyCash: number | null; streak: number; cagr3: number | null; cuts5: number; years5: number; history: [number, number][];
     /** T-084 (FEATURE_DIV_NORMALIZE bật): cổ tức niên độ gần nhất quy về số CP hiện tại — cơ sở lợi suất. Tắt: không có trường này. */
-    annualCash?: number | null; yieldBasis?: string | null } | null;
+    annualCash?: number | null; yieldBasis?: string | null;
+    /** T-277: đợt đã qua GDKHQ nhưng chưa tới ngày trả tiền (gần nhất). */
+    pendingPay?: { ex: string; pay: string; cash: number } | null;
+    /** T-276 (FEATURE_DIV_YIELD_V3): ttmCash đã quy về số CP hiện tại; ttmCashRaw = tiền đã trả trên mỗi CP cũ; niên độ mới trả một phần; số bản ghi nghi trùng. */
+    ttmCashRaw?: number; fyPartial?: [number, number][]; dupSuspect?: number } | null;
   fund: { quarter: string; tpl: string; pe: number | null; pb: number | null; roe: number | null; de: number | null; interestCover: number | null; netDebtEbitda: number | null; netMargin: number | null; growthTtm: number | null; npatYoY: number | null; epsTtm: number | null; payout: number | null; fcfCover: number | null; cfoToNpat: number | null; accrual: number | null; f: number | null; m: number | null; mFlag: boolean | null; z: number | null; zZone: string | null; flags: string[];
     epsSource?: string | null; epsAdj?: EpsAdj | null; epsFlags?: string[]; na?: string[];
     /** T-085: mẫu số của F (số phép thử biết được); trạng thái tăng trưởng TTM (chỉ khi Gateway bật FEATURE_FUND_FIX). */
@@ -20,7 +24,7 @@ export interface DsRow {
 /** BL2 — DQ-v1: lợi suất chuẩn hoá, độ bền cổ tức, Lintner, rủi ro giá (MÔ TẢ). */
 export interface DqView {
   version: string;
-  yield: { fy: number | null; fyYear: number | null; median3: number | null; ttm: number | null; catchUp: boolean; company: number | null };
+  yield: { fy: number | null; fyYear: number | null; median3: number | null; ttm: number | null; catchUp: boolean; company: number | null; basis?: string; partial?: [number, number][] };
   company: { years: number; payout5: number | null; fcfCover5: number | null; streak: number; cuts10: number; divCv5: number | null; lossYears10: number; lastYear: number | null; lastD: number | null; lastE: number | null };
   lintner: { ok: boolean; n: number; from?: number; to?: number; speed?: number | null; targetPayout?: number | null; r2?: number | null; reason: string | null };
   lintnerNextD: number | null; lintnerNextYield: number | null;
@@ -87,7 +91,8 @@ export function dsToStock(r: DsRow, livePrice?: number | null): DividendStock & 
     pe: price > 0 && f?.epsTtm && f.epsTtm > 0 ? Math.round((price / f.epsTtm) * 10) / 10 : 0,
     roe: pct(f?.roe) ?? 0, dividendYield: yieldPct, payoutRatio: pct(f?.payout) ?? 0, debtEquity: f?.de ?? 0, growth: pct(f?.growthTtm) ?? 0,
     fscore: f?.f ?? 0, fscoreOf: f?.fOf ?? null, pros: [], cons: [], rsi: r.rsi14 ?? 0,
-    exDividendDate: vn(upcoming ?? r.div?.lastEx), paymentDate: vn(upcoming ? r.div?.nextPay : null), dividendAmount: (upcoming ? r.div?.nextCash : r.div?.lastCash) ?? 0,
+    exDividendDate: vn(upcoming ?? r.div?.lastEx), paymentDate: vn((upcoming ? r.div?.nextPay : null) ?? r.div?.pendingPay?.pay), dividendAmount: (upcoming ? r.div?.nextCash : r.div?.lastCash) ?? 0,
+    payments12m: r.div?.payments12m ?? null, dividend12m: r.div ? ttm : null, dividend12mRaw: r.div?.ttmCashRaw ?? null, kqFlags: (f?.flags ?? []).filter((x) => !(f?.na?.length && x !== "AUDIT_DIFF")),
     agmDate: vn(r.div?.agmNext), catalystScore: null, priceTrend: r.trend,
     fundamentalsReal: f != null && (f.roe != null || f.epsTtm != null), isUniverseOnly: !CORE.has(r.t),
     payoutReal: f?.payout != null, growthReal: f?.growthTtm != null || f?.growthStatus === "TO_LOSS" || f?.growthStatus === "LOSS", ds: r, dq: r.dq ?? null, fm: r.fm ?? null, npatYoY: f?.npatYoY ?? null, epsNote: epsNote(f), fields: fieldStatuses(r, price),

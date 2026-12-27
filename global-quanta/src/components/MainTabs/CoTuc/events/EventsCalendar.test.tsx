@@ -12,12 +12,15 @@ const doc = {
     ev({ t: "IDJ", type: "alert", cat: "WARNING", group: "STATUS", label: "Diện cảnh báo", ex: null, date: "2026-11-20", cash: null })],
   changes: [{ at: "2026-11-06T10:00:00Z", kind: "CHANGED" as const, id: "x", t: "TNG", cat: "CASH", label: "Cổ tức tiền", field: "ex", from: "2026-11-09", to: "2026-11-10", date: "2026-11-10", title: "Trả cổ tức" }],
 };
-vi.mock("../../../../hooks/useCorpEvents", () => ({ useCorpEvents: () => ({ data: doc, error: null, isLoading: false }), useCorpEventsTicker: (t: string | null) => (t ? { ticker: t, events: hist } : null), useExStudyMarket: () => ({ version: "XD-v1", builtAt: "2026-11-06T12:45:00Z", events: 138, aggregate: { all: { n: 138, dropRatioMedian: 1, dropRatio: { n: 138, mean: 0.94, lo: 0.69, hi: 1.18 }, fillWithin20: 0.65, fillDaysMedian: 5, neverFilled60: 0.25, carPre: { n: 138, mean: 0.011, lo: -0.0004, hi: 0.0219 }, carAnn: { n: 138, mean: -0.004, lo: -0.01, hi: 0.003 }, carPost: { n: 129, mean: -0.001, lo: -0.03, hi: 0.03 } }, byYield: {} } }),
+vi.mock("../../../../hooks/useCorpEvents", () => ({ useCorpEvents: () => ({ data: doc, error: null, isLoading: false }), useCorpEventsTickerState: (t: string | null) => tickerState(t), useExStudyMarket: () => ({ version: "XD-v1", builtAt: "2026-11-06T12:45:00Z", events: 138, aggregate: { all: { n: 138, dropRatioMedian: 1, dropRatio: { n: 138, mean: 0.94, lo: 0.69, hi: 1.18 }, fillWithin20: 0.65, fillDaysMedian: 5, neverFilled60: 0.25, carPre: { n: 138, mean: 0.011, lo: -0.0004, hi: 0.0219 }, carAnn: { n: 138, mean: -0.004, lo: -0.01, hi: 0.003 }, carPost: { n: 129, mean: -0.001, lo: -0.03, hi: 0.03 } }, byYield: {} } }),
   useExStudyTicker: () => ({ version: "XD-v1", builtAt: "x", summary: { n: 2, dropRatioMedian: 0.9, fillDaysMedian: 4, fillWithin20: 1, events: [{ ex: "2025-06-10", cash: 3000, yieldCum: 0.05, dropRatio: 0.9, fillDays: 4, pending: false, carPre: 0.01, carAnn: -0.02, carPost: 0.03 }] }, market: null }),
   usePlanNews: () => ({ ticker: "VNM", rows: [{ date: "2026-04-20", title: "ĐHĐCĐ Vinamilk: thông qua cổ tức 40%", status: "APPROVED", kind: "CASH", pct: 40, dps: null, none: false, yearInTitle: null }] }),
   useDividendHabits: () => ({ version: "DF-v1", label: "MÔ TẢ", test: "DF-r1 KHÔNG ĐẠT", asOf: "2026-11-07", days: 30, rows: [{ t: "BMP", usual: "2026-11-13", paidYears: 4, years: 4, lastEx: "2025-11-17", lastCash: 6500 }, { t: "PLX", usual: "2026-11-09", paidYears: 1, years: 4, lastEx: "2022-11-09", lastCash: 1200 }] }) }));
+let tickerError: string | null = null; const retry = vi.fn();
+const tickerState = (t: string | null) => ({ data: t && !tickerError ? { ticker: t, events: hist } : null, error: tickerError, retry });
 const hist = [2022, 2023, 2024, 2025].map((y, i) => ev({ t: "VNM", id: `h${y}`, year: y, ex: `${y + 1}-06-1${i}`, date: `${y + 1}-06-1${i}`, disclosed: `${y + 1}-05-2${i}`, cash: 3000 + i * 500 }));
-import EventsCalendar from "./EventsCalendar";
+import EventsCalendar, { vnTime } from "./EventsCalendar";
+import { TickerEventsBody } from "./EventViews";
 
 describe("LSK0/LSK1 Lịch sự kiện", () => {
   afterEach(() => { document.body.innerHTML = ""; });
@@ -71,5 +74,14 @@ describe("LSK0/LSK1 Lịch sự kiện", () => {
     await act(async () => { (el.querySelector('[data-testid="ce-view-gantt"]') as HTMLButtonElement).click(); });
     expect(el.querySelectorAll('[data-testid="ce-gantt-row"]').length).toBe(3);
     try { localStorage.removeItem("gq.events.view.v1"); } catch { /* */ }
+  });
+  it("T-277: lỗi tải sự kiện một mã -> báo lỗi + thử lại, không kẹt 'Đang tải'; giờ cập nhật theo giờ Việt Nam", async () => {
+    tickerError = "HTTP 503";
+    const el = document.createElement("div"); document.body.appendChild(el);
+    await act(async () => { createRoot(el).render(<TickerEventsBody ticker="VNM" />); });
+    tickerError = null;
+    expect(el.textContent).not.toContain("Đang tải"); expect(el.querySelector('[data-testid="ce-body-error"]')!.textContent).toContain("HTTP 503");
+    el.querySelector<HTMLButtonElement>('[data-testid="ce-body-error"] button')!.click(); expect(retry).toHaveBeenCalledTimes(1);
+    expect(vnTime("2026-12-27T19:05:34.900Z")).toBe("28/12/2026 02:05"); expect(vnTime("x")).toBe("—");
   });
 });

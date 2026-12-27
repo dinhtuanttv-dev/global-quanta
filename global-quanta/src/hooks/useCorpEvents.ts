@@ -2,6 +2,8 @@ import useSWR from "swr";
 import { fetchMarketJson } from "../services/marketDataClient";
 import type { CorpEvent, CorpEventsDoc } from "../lib/events/calendar";
 
+const errText = (e: unknown): string | null => (e ? String((e as Error).message ?? e) : null);
+
 /** LSK1: Lịch sự kiện doanh nghiệp từ Gateway (VNDirect + kiểm chéo CafeF), làm mới 15 phút. */
 export function useCorpEvents(enabled = true) {
   const { data, error, isLoading } = useSWR<CorpEventsDoc>(enabled ? "corp-events" : null, () => fetchMarketJson<CorpEventsDoc>("/api/corp-events"), {
@@ -13,8 +15,12 @@ export function useCorpEvents(enabled = true) {
 /** Toàn bộ lịch sử sự kiện của một mã. */
 export function useCorpEventsTicker(ticker: string | null) {
   const t = ticker?.toUpperCase() ?? null;
-  const { data } = useSWR<{ ticker: string; events: CorpEvent[] }>(t ? `corp-events:${t}` : null, () => fetchMarketJson(`/api/corp-events/ticker/${encodeURIComponent(t!)}`), { revalidateOnFocus: false, dedupingInterval: 30 * 60_000 });
-  return data ?? null;
+  return useCorpEventsTickerState(t).data;
+}
+/** T-277: như trên, kèm lỗi + thử lại — để giao diện không kẹt ở "Đang tải…". */
+export function useCorpEventsTickerState(t: string | null) {
+  const { data, error, mutate } = useSWR<{ ticker: string; events: CorpEvent[] }>(t ? `corp-events:${t}` : null, () => fetchMarketJson(`/api/corp-events/ticker/${encodeURIComponent(t!)}`), { revalidateOnFocus: false, dedupingInterval: 30 * 60_000 });
+  return { data: data ?? null, error: errText(error), retry: () => void mutate() };
 }
 
 export interface HabitRow { t: string; usual: string; paidYears: number; years: number; lastEx: string; lastCash: number | null }
@@ -58,8 +64,11 @@ export function useToOverview(enabled = true) {
   return { data: data ?? null, error: error ? String((error as Error).message ?? error) : null, isLoading };
 }
 export function useToSim(enabled = true) {
-  const { data } = useSWR<import("../lib/cotuc/to").ToSim>(enabled ? "to-sim" : null, () => fetchMarketJson("/api/corp-events/to/sim"), { revalidateOnFocus: false, dedupingInterval: 30 * 60_000, shouldRetryOnError: false });
-  return data ?? null;
+  return useToSimState(enabled).data;
+}
+export function useToSimState(enabled = true) {
+  const { data, error, mutate } = useSWR<import("../lib/cotuc/to").ToSim>(enabled ? "to-sim" : null, () => fetchMarketJson("/api/corp-events/to/sim"), { revalidateOnFocus: false, dedupingInterval: 30 * 60_000, shouldRetryOnError: false });
+  return { data: data ?? null, error: errText(error), retry: () => void mutate() };
 }
 /** Elite × TO: mọi đợt cổ tức tiền của một mã (điều kiện TO-r1, kết quả tới phiên cuối còn quyền, phần sau GDKHQ 5 phiên). */
 export function useToTicker(ticker: string | null) {
@@ -75,6 +84,6 @@ export function useToWindows(ticker: string | null) {
 
 /** BL1: dữ liệu Bộ lọc cổ phiếu (DS-v1, Gateway) — giá, cổ tức, cơ bản, chất lượng, giá quanh GDKHQ cho cả danh mục. */
 export function useDividendScreener(enabled = true) {
-  const { data, error, isLoading } = useSWR<import("../lib/cotuc/dsStocks").DsDoc>(enabled ? "dividend-screener" : null, () => fetchMarketJson("/api/corp-events/screener"), { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 15 * 60_000 });
-  return { data: data ?? null, error: error ? String((error as Error).message ?? error) : null, isLoading };
+  const { data, error, isLoading, mutate } = useSWR<import("../lib/cotuc/dsStocks").DsDoc>(enabled ? "dividend-screener" : null, () => fetchMarketJson("/api/corp-events/screener"), { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 15 * 60_000 });
+  return { data: data ?? null, error: errText(error), isLoading, retry: () => void mutate() };
 }
