@@ -117,3 +117,11 @@ Bản mẫu đầu thì có. Đã thu gọn, đo trên mẫu với NT2 (px, ph�
 - Mỗi lúc chỉ mở một thẻ: mở "Xem từng năm" thì thẻ cổ tức cũ đóng, và ngược lại.
 - Đổi mã thì tự đóng. Không nhớ trạng thái mở.
 - Chart giá không đổi kích thước khi mở; phần bên dưới bị đẩy xuống. Đưa vào nghiệm thu đợt B.
+
+## 9. Đã làm (28/12)
+
+PR nháp #872 gồm đợt A và đợt B.
+
+- Đối chiếu trên 86 mã: tháng 1 trùng khối E cả 86; 2.408 đoạn quanh Tết trùng phép tính riêng.
+- Bỏ các liên kết sang lớp Mùa vụ và Sổ kiểm mùa nêu ở mục 4, vì mẫu gọn đã duyệt không có.
+- VCK không hiện mùa vụ: hai nguồn giá lệch 6,9% quanh 10/03/2026. Chưa xác định nguồn nào đúng.
