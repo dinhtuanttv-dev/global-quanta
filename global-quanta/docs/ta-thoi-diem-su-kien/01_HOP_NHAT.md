@@ -85,8 +85,8 @@ GPT và tác tử đều khuyên bản đầu chỉ gồm đợt 1–2. Đồng 
 |---|---|---|
 | 1 · Lõi Thời gian | Chạy thật, #869 | Ca IDC đúng; mỗi bài kiểm có cả hành vi cũ |
 | 2 · Chỉ báo trên chart | Chạy thật, #869 | 50 mã, 1.165 phép, 0 sai; lớp tắt không thêm yêu cầu mạng |
-| 3 · Dải ngành, thẻ lịch sử | PR nháp #870, cờ tắt | Bật hay tắt không đổi trạng thái |
-| 4 · Vùng giá PZ | PR nháp #870, cờ tắt | 26/26 mã trùng tab Quyết định |
+| 3 · Dải ngành, thẻ lịch sử | Chạy thật, #870 | Bật hay tắt không đổi trạng thái |
+| 4 · Vùng giá PZ | Chạy thật, #870 | 26/26 mã trùng tab Quyết định |
 
 **Khác với đặc tả ở trên:**
 - Khi bật lớp, chart tự đưa về khoảng 58 nến gần nhất (điện thoại 26), vì ở 250 nến các mốc dồn thành một vệt.
