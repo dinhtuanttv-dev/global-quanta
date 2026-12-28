@@ -1,7 +1,7 @@
 // T-293 / T-294 — phần thêm của chỉ báo "Thời điểm và sự kiện": thẻ các đợt cổ tức trước, dải bối cảnh ngành, vùng giá THĂM DÒ. Hàm thuần.
 // Ba phần này KHÔNG đổi trạng thái thời gian (model.ts): chỉ thêm chữ, dải và khung viền.
 import { inSpans } from "../../time-center/corpFacts";
-import { day, sessions, shift, vnd, type TimeEvents, type Tone } from "./model";
+import { day, rightFrom, sessions, shift, vnd, type TimeEvents, type Tone } from "./model";
 
 // ---- Thẻ lịch sử ----
 export interface PastDividend { ex: string; cash: number; /** Từ đóng cửa phiên đầu sau công bố tới đóng cửa phiên cuối còn quyền, trừ VN-Index. */ pre: number | null; /** Từ đóng cửa phiên cuối còn quyền, giữ thêm 5 phiên, trừ VN-Index. */ post: number | null }
@@ -41,15 +41,17 @@ const WAIT: Record<string, string> = { IN_BASE: "Chờ · trong nền", NO_SETUP
 const plain = (t: string) => t.replace(/pivot/g, "điểm phá vỡ").replace(/vùng mua/g, "vùng xem xét").replace(/ — /g, ", ").replace(/\d{4}-(\d{2})-(\d{2})/g, "$2/$1").replace("khác phiên của bảng", "nên chưa xếp được vị trí").replace(/\.$/, "");
 /** `live` = giá đang khớp. Trả null khi trạng thái thời gian đã là Đứng ngoài hoặc Thiếu dữ liệu: khi đó nói thêm vùng giá chỉ gây hiểu lầm. */
 export function readZone(m: TimeEvents, z: PriceZone | null, live: number | null): ZoneRead | null {
-  if (!z || z.ticker !== m.ticker || m.missing.corp || inSpans(m.halts, m.next) || (m.exit && m.next <= m.exit.date)) return null;
+  if (!z || z.ticker !== m.ticker || m.missing.corp || inSpans(m.halts, m.next) || m.exit) return null;
   const none = (note: string): ZoneRead => ({ chip: { tone: "neutral", text: "Chưa có vùng giá" }, note, box: null }), at = `chốt ${day(z.date)}`, solo = z.scope === "SOLO" ? " Mã ngoài danh sách theo dõi của Elite nên tính riêng." : "";
-  const right = m.rights.find((r) => r.ex > z.date && r.ex <= m.today);
-  if (right) return none(`Vùng giá ${at} trước ngày GDKHQ ${day(right.ex)}, giá đã đổi gốc. Chờ chốt phiên.`);
+  const right = m.rights.find((r) => r.ex > z.date && r.ex <= m.next);
+  if (right) return none(`Vùng giá ${at} trước ngày GDKHQ ${day(right.ex)}, giá ${right.ex > m.today ? "sẽ" : "đã"} đổi gốc. Chờ chốt phiên.`);
+  if (rightFrom(m, m.next)?.conflict) return none("Ngày GDKHQ lệch nguồn nên chưa dùng vùng giá.");
   if (sessions(m.cal, z.date, m.today) > 2) return none(`Vùng giá mới ${at}, đã cũ.`);
   const levels = z.pivot && z.stopRef && z.zoneLow && z.zoneHigh ? { lo: z.zoneLow, hi: z.zoneHigh, pivot: z.pivot, stop: z.stopRef } : null;
   if (z.state === "BUY_ZONE" && levels) {
     const { lo, hi, stop } = levels;
-    const move = live == null ? "" : live > hi ? ` Giá ${vnd(live)} đã vượt vùng.` : live <= stop ? ` Giá ${vnd(live)} đã dưới đáy nền.` : live < lo ? ` Giá ${vnd(live)} đã xuống dưới vùng.` : "";
+    if (live != null && live <= stop) return { chip: { tone: "neutral", text: "Chờ · dưới đáy nền" }, note: `Giá ${vnd(live)} đã dưới đáy nền ${vnd(stop)} (${at}), chờ chốt phiên.${solo}`, box: null };
+    const move = live == null ? "" : live > hi ? ` Giá ${vnd(live)} đã vượt vùng.` : live < lo ? ` Giá ${vnd(live)} đã xuống dưới vùng.` : "";
     return { chip: { tone: "zone", text: "Vùng xem xét · THĂM DÒ" }, note: `Vùng ${vnd(lo).replace(" đ", "")}–${vnd(hi)}, đáy nền ${vnd(stop)}, ${at}.${move}${solo}`, box: levels };
   }
   const text = WAIT[z.state]; if (!text) return none(`${plain(z.missingVi[0] ?? "Chưa đủ dữ liệu giá")}.${solo}`);

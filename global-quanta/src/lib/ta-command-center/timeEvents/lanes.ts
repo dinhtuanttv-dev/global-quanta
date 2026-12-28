@@ -2,6 +2,7 @@
 import type { AutoscaleInfo, IChartApi, ISeriesApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts-v5";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { inSpans, arrivalOf, OPEN_END } from "../../time-center/corpFacts";
+import type { SeasonCell, TetBreak } from "./season";
 import { day, entryTone, lastEntry, rightFrom, sessions, shift, gets, type EntryTone, type SessionCalendar, type TimeEvents } from "./model";
 
 export type LaneTf = "D" | "W";
@@ -27,13 +28,14 @@ export interface LaneScene {
   cells: { p: number; tone: EntryTone }[]; bridge: { a: number; b: number; label: string } | null; held: { from: number; free: number; cum: number | null } | null;
   sel: number | null; ticks: { p: number; label: string }[]; message: string | null; /** Số nến cần chừa bên phải để thấy các mốc. */ room: number;
   /** T-293: dải bối cảnh ngành. */ sector: { label: string; segs: { a: number; b: number; kind: "buy" | "avoid" | "none" }[] } | null;
+  /** T-297: ô mùa vụ theo tháng, thay chỗ dải ngành. */ season: { a: number; b: number; texts: string[]; future: boolean }[] | null; /** Kỳ nghỉ Tết sắp tới. */ tet: { p: number; label: string; far: string } | null;
   /** T-294: khung vùng giá THĂM DÒ trên pane giá. */ zone: { a: number; b: number; from: number; lo: number; hi: number; pivot: number; stop: number } | null;
 }
-export interface LaneExtras { sector?: { name: string; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null }
+export interface LaneExtras { sector?: { name: string; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null; season?: readonly SeasonCell[] | null; tet?: TetBreak | null }
 
 export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, o: { mode: "entry" | "hold"; sel: string | null; buy: string | null; compact: boolean }, extra: LaneExtras = {}): LaneScene {
   const pos = positioner(dates, tf, m.cal), p0 = (d: string) => pos(d) ?? -1, now = pos(m.today) ?? dates.length - 1, daily = tf === "D";
-  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null };
+  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null, season: null, tet: null };
   const oldest = dates[0]?.slice(0, 10) ?? m.today, next = m.rights.find((r) => r.ex > m.today) ?? null;
   if (m.missing.corp) base.message = m.missing.corp;
   else for (const r of m.rights) {
@@ -54,9 +56,11 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
     if (o.sel && o.mode === "entry") base.sel = pos(o.sel);
   }
   if (extra.sector) {
-    const end = pos(extra.sector.asOf) ?? now, segs = extra.sector.zones.flatMap((z) => { const a = z.from <= oldest ? 0 : p0(z.from), b = z.to ? p0(z.to) - 1 : end; return b >= a && b >= 0 ? [{ a, b, kind: z.kind }] : []; });
+    const end = pos(extra.sector.asOf) ?? now, segs = extra.sector.zones.flatMap((z) => { const a = z.from <= oldest ? 0 : p0(z.from), b = z.to ? p0(shift(m.cal, z.to, -1)) : end; return b >= a && b >= 0 ? [{ a, b, kind: z.kind }] : []; });
     base.sector = { label: `Ngành ${extra.sector.name}`, segs: [{ a: 0, b: end, kind: "none" as const }, ...segs] };
   }
+  if (extra.season?.length) base.season = extra.season.flatMap((s) => { const a = s.from <= oldest ? 0 : Math.ceil(p0(s.from)), b = Math.ceil(p0(s.next)) - 1; return b >= a && b >= 0 ? [{ a, b, texts: s.texts, future: s.from > m.today }] : []; });
+  if (extra.tet) { const q = pos(extra.tet.before); if (q != null) base.tet = { p: q + 0.5, label: extra.tet.label, far: extra.tet.far }; }
   if (extra.zone && daily && o.mode === "entry") {
     // Khung dừng ở phiên cuối còn quyền: qua GDKHQ giá đổi gốc nên mức cũ không dùng được. Dưới 1 phiên thì không vẽ.
     const b = Math.min(now + 10, next ? p0(next.lastCum) : Infinity) + 0.5; if (b - now >= 1.5) base.zone = { a: now + 0.5, b, from: now - 12, ...extra.zone };
@@ -83,7 +87,7 @@ const dot = (c: Ctx, x: number, y: number, r: number) => { c.beginPath(); c.arc(
 const hatch = (c: Ctx, x: number, y: number, w: number, h: number) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = "rgba(255,255,255,0.28)"; c.lineWidth = 1; c.beginPath(); for (let k = x - h; k < x + w; k += 5) { c.moveTo(k, y + h); c.lineTo(k + h, y); } c.stroke(); c.restore(); };
 
 export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: number) => number | null): void {
-  const x = (p: number) => xAt(p) ?? -1e4, step = Math.max(1, x(s.now + 1) - x(s.now)), n = s.names[2] ? 3 : 2, foot = H >= n * 18 + 16 ? 14 : 0, gap = 3, band = s.sector && H - foot >= n * 16 + 14 ? 13 : 0, h = Math.min(30, (H - foot - band - gap * n) / n);
+  const x = (p: number) => xAt(p) ?? -1e4, step = Math.max(1, x(s.now + 1) - x(s.now)), n = s.names[2] ? 3 : 2, foot = H >= n * 18 + 16 ? 14 : 0, gap = 3, bar = s.season ? 18 : 13, band = (s.sector || s.season) && H - foot >= n * 16 + bar + 1 ? bar : 0, h = Math.min(30, (H - foot - band - gap * n) / n);
   if (h < 11) return;
   const top = (i: number) => gap + i * (h + gap), mid = (i: number) => top(i) + h / 2, taken: [number, number][][] = [[], [], []];
   c.save(); c.font = FONT; c.textBaseline = "middle";
@@ -126,7 +130,14 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
   }
   // Tên làn: chỉ khi khung đủ rộng và không đè mốc.
   if (W >= 560) for (let i = 0; i < n; i++) text(i, s.names[i] ?? "", C.ink3, [8]);
-  if (band && s.sector) {
+  if (band && s.season) {
+    const t = gap + n * (h + gap) - 1; c.font = FONT;
+    for (const q of s.season) {
+      const a = Math.max(0, x(q.a) - step / 2 + 1), e = Math.min(W, x(q.b) + step / 2 - 1), w = e - a; if (w < 3) continue;
+      box(c, a, t + 0.5, w, 14, 4); c.fillStyle = q.future ? "rgba(255,255,255,0.13)" : "rgba(255,255,255,0.06)"; c.fill(); c.strokeStyle = q.future ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.12)"; c.lineWidth = 1; c.stroke();
+      const f = q.texts.find((z) => c.measureText(z).width + 10 <= w); if (f) { c.fillStyle = q.future ? C.ink : "#c9d1d8"; c.fillText(f, a + 5, t + 8); }
+    }
+  } else if (band && s.sector) {
     const t = gap + n * (h + gap), m0 = t + band / 2;
     for (const g of s.sector.segs) { const a = Math.max(0, x(g.a) - step / 2), e = Math.min(W, x(g.b) + step / 2); if (e > a) { c.fillStyle = SECTOR[g.kind]; c.fillRect(a, m0 - 2.5, e - a, 5); } }
     if (W >= 560) { c.font = FONT; const w = c.measureText(s.sector.label).width; c.fillStyle = C.plate; c.fillRect(5, t, w + 6, band); c.fillStyle = C.ink3; c.fillText(s.sector.label, 8, m0 + 0.5); }
@@ -152,10 +163,19 @@ export function paintGuides(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p:
   c.save(); line(s.now, C.today, [5, 4], "hôm nay"); if (s.sel != null && s.sel !== s.now) line(s.sel, "rgba(248,250,252,0.65)", [], ""); c.restore();
 }
 
+/** Kỳ nghỉ Tết: hai vạch liền nhau giữa phiên cuối trước nghỉ và phiên đầu sau nghỉ; ngoài khung nhìn thì ghi ở mép phải. */
+export function paintTet(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: number) => number | null, label: boolean): void {
+  if (!s.tet) return; const a = xAt(s.tet.p); if (a == null || a < 0) return;
+  c.save(); const inside = a <= W - 6;
+  if (inside) { c.strokeStyle = "rgba(229,231,235,0.5)"; c.lineWidth = 1; for (const k of [-2, 2]) { c.beginPath(); c.moveTo(Math.round(a + k) + 0.5, 0); c.lineTo(Math.round(a + k) + 0.5, H); c.stroke(); } }
+  if (label) { const t = inside ? s.tet.label : s.tet.far; c.font = FONT.replace("500", "600"); c.textBaseline = "middle"; const w = c.measureText(t).width, tx = inside ? (a - 8 - w >= 2 ? a - 8 - w : a + 8) : W - 4 - w, y = H - 28; c.fillStyle = C.plate; c.fillRect(tx - 3, y - 7, w + 6, 14); c.fillStyle = "#e5e7eb"; c.fillText(t, tx, y + 0.5); }
+  c.restore();
+}
+
 class Prim implements ISeriesPrimitive<Time> {
   private chart: IChartApi | null = null; private series: ISeriesApi<"Candlestick"> | null = null; private ask: (() => void) | null = null; private views: IPrimitivePaneView[];
   constructor(private get: () => LaneScene | null, private lanes: boolean) {
-    const r: IPrimitivePaneRenderer = { draw: (target: CanvasRenderingTarget2D) => target.useMediaCoordinateSpace(({ context: c, mediaSize: z }) => { const s = this.get(), ts = this.chart?.timeScale(); if (!s || !ts) return; const xAt = (p: number) => { const i = Math.floor(p), a = ts.logicalToCoordinate(i as Logical), f = p - i; if (a == null || !f) return a; const b = ts.logicalToCoordinate((i + 1) as Logical); return b == null ? a : a + (b - a) * f; }; if (lanes) paintLanes(c, z.width, z.height, s, xAt); else if (s.zone) paintZone(c, z.width, s.zone, xAt, (v) => this.series?.priceToCoordinate(v) ?? null); paintGuides(c, z.width, z.height, s, xAt, !lanes); }) };
+    const r: IPrimitivePaneRenderer = { draw: (target: CanvasRenderingTarget2D) => target.useMediaCoordinateSpace(({ context: c, mediaSize: z }) => { const s = this.get(), ts = this.chart?.timeScale(); if (!s || !ts) return; const xAt = (p: number) => { const i = Math.floor(p), a = ts.logicalToCoordinate(i as Logical), f = p - i; if (a == null || !f) return a; const b = ts.logicalToCoordinate((i + 1) as Logical); return b == null ? a : a + (b - a) * f; }; if (lanes) paintLanes(c, z.width, z.height, s, xAt); else if (s.zone) paintZone(c, z.width, s.zone, xAt, (v) => this.series?.priceToCoordinate(v) ?? null); paintGuides(c, z.width, z.height, s, xAt, !lanes); paintTet(c, z.width, z.height, s, xAt, !lanes); }) };
     this.views = [{ zOrder: () => (lanes ? "normal" : "bottom"), renderer: () => r }];
   }
   attached(p: SeriesAttachedParameter<Time>) { this.chart = p.chart as IChartApi; this.series = p.series as ISeriesApi<"Candlestick">; this.ask = p.requestUpdate; }

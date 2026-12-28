@@ -15,7 +15,10 @@ import { ZONE_PROOF, pastDividends, pctText, readZone, sectorLine, type PriceZon
 import { fetchMarketJson } from "../../../../services/marketDataClient";
 import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartManager";
 import type { OhlcvBar } from "../../../../lib/ta-command-center/types";
-import { STORE_KEY, parseStore, type Store } from "./store";
+import { SEASON, buildSeason, seasonLine, tetBreak, type SeasonYear } from "../../../../lib/ta-command-center/timeEvents/season";
+import { useElliottHistory } from "../../../../hooks/useElliottHistory";
+import { reconcileBasis } from "../../../../lib/time-center/longSeries";
+import { STORE_KEY, parseStore, type Store, type Strip } from "./store";
 import "./timeEvents.css";
 
 /** Lịch phiên: danh sách của Gateway, thiếu thì quy tắc. `guessed` = khoảng có ngày nghỉ chưa được xác nhận. */
@@ -28,20 +31,28 @@ export function sessionCalendar(g: GatewayHolidays | null): SessionCalendar {
 }
 const readStore = (): Store => { try { return parseStore(window.localStorage.getItem(STORE_KEY)); } catch { return parseStore(null); } };
 
-export interface TimeEventsPanelProps { ticker: string; exchange: string | null; isIndex: boolean; /** Nến ngày. */ daily: OhlcvBar[]; /** Nến đang vẽ trên chart. */ chartBars: OhlcvBar[]; timeframe: string; now: number; tv: TVChartManager | null; compact: boolean; onRoom: (bars: number) => void; onClose: () => void;
-  /** T-293 (cờ taTimeContext): dải ngành + thẻ lịch sử. */ context?: boolean; /** T-294 (cờ taTimeZone): vùng giá THĂM DÒ. */ zone?: boolean; /** Nến ngày VN-Index, cho thẻ lịch sử. */ bench?: OhlcvBar[] | null; /** Chuỗi giá đã điều chỉnh cộng dồn. */ adjusted?: boolean }
+/** Dải chấm: mỗi năm một chấm, một màu trung tính; năm gần nhất màu trắng. Chấm trùng chỗ thì xếp lên. */
+function YearDots({ years, limit, mid, picked, onPick, title }: { years: SeasonYear[]; limit: number; mid: number | null; picked: SeasonYear | null; onPick: (y: SeasonYear) => void; title: string }) {
+  const at = (v: number) => ((Math.max(-limit, Math.min(limit, v)) + limit) / (2 * limit)) * 100, last = years[years.length - 1]?.year, put: [number, number][] = [];
+  return <div className="tev-dots" role="group" aria-label={title}>{mid != null && <i style={{ left: `${at(mid)}%` }} aria-hidden="true" />}
+    {[...years].sort((a, b) => a.pct - b.pct).map((y) => { const x = at(y.pct); let k = 0; while (k < 2 && put.some(([a, l]) => l === k && Math.abs(a - x) < 2.6)) k++; put.push([x, k]); return <button key={y.year} type="button" style={{ left: `${x}%`, bottom: `${6 + k * 9}px` }} data-last={y.year === last || undefined} aria-pressed={picked === y} aria-label={`${y.year}: ${pctText(y.pct / 100)}`} title={`${y.year}: ${pctText(y.pct / 100)}`} onClick={() => onPick(y)} />; })}
+  </div>;
+}
 
-export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, chartBars, timeframe, now, tv, compact, onRoom, onClose, context = false, zone = false, bench = null, adjusted = false }: TimeEventsPanelProps) {
-  const [store, setStore] = useState<Store>(readStore), [hover, setHover] = useState<string | null>(null), [pin, setPin] = useState<string | null>(null), [stopText, setStopText] = useState(""), [card, setCard] = useState(false);
+export interface TimeEventsPanelProps { ticker: string; exchange: string | null; isIndex: boolean; /** Nến ngày. */ daily: OhlcvBar[]; /** Nến đang vẽ trên chart. */ chartBars: OhlcvBar[]; timeframe: string; now: number; tv: TVChartManager | null; compact: boolean; onRoom: (bars: number) => void; onClose: () => void;
+  /** T-293 (cờ taTimeContext): dải ngành + thẻ lịch sử. */ context?: boolean; /** T-294 (cờ taTimeZone): vùng giá THĂM DÒ. */ zone?: boolean; /** Nến ngày VN-Index, cho thẻ lịch sử. */ bench?: OhlcvBar[] | null; /** Chuỗi giá đã điều chỉnh cộng dồn. */ adjusted?: boolean; /** T-297 (cờ taTimeSeason): dải Mùa vụ, thẻ từng năm, vạch nghỉ Tết. */ season?: boolean }
+
+export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, chartBars, timeframe, now, tv, compact, onRoom, onClose, context = false, zone = false, bench = null, adjusted = false, season = false }: TimeEventsPanelProps) {
+  const [store, setStore] = useState<Store>(readStore), [hover, setHover] = useState<string | null>(null), [pin, setPin] = useState<string | null>(null), [stopText, setStopText] = useState(""), [card, setCard] = useState<"" | "past" | "years">(""), [dot, setDot] = useState<SeasonYear | null>(null);
   const save = useCallback((f: (s: Store) => Store) => setStore((s) => { const n = f(s); try { window.localStorage.setItem(STORE_KEY, JSON.stringify(n)); } catch { /* bộ nhớ bị chặn: chỉ mất phần nhớ */ } return n; }), []);
   const clock = vnClock(now), today = clock.date, minute = clock.minute, year = Number(today.slice(0, 4)), gateway = getMarketGateway();
   const corp = useCorpEventsTickerState(isIndex ? null : ticker), kqkd = useKqkdCalendar(!isIndex);
   const hol = useSWR<GatewayHolidays | null>(isIndex || !gateway.enabled ? null : ["time-events-holidays", gateway.baseUrl, year], () => fetchGatewayHolidays(gateway.baseUrl, `${year - 4}-01-01`, `${year + 1}-12-31`), { revalidateOnFocus: false, dedupingInterval: 6 * 3600_000 });
   const cal = useMemo(() => sessionCalendar(hol.data ?? null), [hol.data]);
   // Trong giờ `now` nhảy liên tục; mô hình chỉ phụ thuộc ngày và việc đã qua giờ khớp hay chưa.
-  const late = minute >= 900 ? 900 : minute >= 885 ? 885 : 0;
+  const late = minute >= 900 ? 900 : minute >= 885 ? 885 : minute >= 780 ? 780 : 0, traded = daily[daily.length - 1]?.date.slice(0, 10) ?? null;
   const events = corp.data?.ticker === ticker ? corp.data.events : null;
-  const m = useMemo(() => buildTimeEvents({ ticker, today, minute: late, exchange, events, corpError: corp.error, kqkd: kqkd.data, kqkdError: kqkd.error, cal }), [ticker, today, late, exchange, events, corp.error, kqkd.data, kqkd.error, cal]);
+  const m = useMemo(() => buildTimeEvents({ ticker, today, minute: late, exchange, traded, events, corpError: corp.error, kqkd: kqkd.data, kqkdError: kqkd.error, cal }), [ticker, today, late, exchange, traded, events, corp.error, kqkd.data, kqkd.error, cal]);
 
   const tf: LaneTf | null = isIndex ? null : timeframe === "D" ? "D" : timeframe === "W" ? "W" : null, mode = store.mode, lot = store.lots[ticker] ?? null;
   const sel = tf === "D" && mode === "entry" ? pin ?? hover : null, buy = lot?.buy ?? null;
@@ -52,7 +63,13 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
   const lastBar = daily[daily.length - 1], live = lastBar?.date.slice(0, 10) === today ? lastBar.close : null, sector = sec?.ticker === ticker ? sec : null;
   const zr = useMemo(() => (zone && adjusted && mode === "entry" ? readZone(m, pz.data ?? null, live) : null), [zone, adjusted, mode, m, pz.data, live]);
   const bx = zr?.box ?? null, boxKey = bx ? `${bx.lo}|${bx.hi}|${bx.pivot}|${bx.stop}` : "";
-  const extra = useMemo(() => ({ sector: sector?.sector && !sector.hidden && sector.dataAsOf && store.sector ? { name: sector.sector.name, asOf: sector.dataAsOf, zones: sector.zones } : null, zone: bx }), [sector, store.sector, boxKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mùa vụ: chỉ tải lịch sử dài khi đang chọn dải này. Hai nguồn giá không khớp thì không tính (cùng phép đối chiếu với khối E của bảng Thời gian).
+  const strip: Strip = store.strip === "season" && !season ? "sector" : store.strip, wantSeason = season && strip === "season" && !isIndex;
+  const hist = useElliottHistory(wantSeason ? ticker : null, "D"), long = wantSeason && hist.data?.symbol === ticker ? hist.data.bars : null, first = dates[0]?.slice(0, 10) ?? today;
+  const basisOk = useMemo(() => { if (!long) return false; const cut = (b: readonly OhlcvBar[]) => b.filter((x) => x.date.slice(0, 10) < today).map((x) => ({ ...x, date: x.date.slice(0, 10) })); return reconcileBasis(cut(daily) as never, cut(long) as never).status !== "mismatch"; }, [long, daily, today]);
+  const sea = useMemo(() => (long && basisOk ? buildSeason(long, today, first, cal, hol.data?.from ?? today) : null), [long, basisOk, today, first, cal, hol.data]);
+  const tet = useMemo(() => (season ? tetBreak(cal, today) : null), [season, cal, today]);
+  const extra = useMemo(() => ({ season: sea?.cells ?? null, tet, sector: sector?.sector && !sector.hidden && sector.dataAsOf && strip === "sector" ? { name: sector.sector.name, asOf: sector.dataAsOf, zones: sector.zones } : null, zone: bx }), [sector, strip, boxKey, sea, tet]); // eslint-disable-line react-hooks/exhaustive-deps
   const lanes = useMemo(() => (tf && dates.length ? buildLanes(m, dates, tf, { mode, sel, buy, compact }, extra) : null), [m, dates, tf, mode, sel, buy, compact, extra]);
   useEffect(() => { tv?.setTimeLanes(lanes); }, [tv, lanes]);
   useEffect(() => () => tv?.setTimeLanes(null), [tv]);
@@ -63,7 +80,7 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
   const near = useCallback(() => tv?.showNear(compact ? 26 : 58, room), [tv, compact, room]);
   const ready = Boolean(lanes && !m.missing.corp && !m.missing.earnings), viewKey = `${ticker}|${tf}`, seen = useRef("");
   useEffect(() => { if (!ready || !tv || seen.current === viewKey) return; const id = requestAnimationFrame(() => { seen.current = viewKey; near(); }); return () => cancelAnimationFrame(id); }, [ready, tv, viewKey, near]);
-  useEffect(() => { setPin(null); setHover(null); setCard(false); setStopText(store.lots[ticker]?.stop?.toLocaleString("vi-VN") ?? ""); }, [ticker]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPin(null); setHover(null); setCard(""); setDot(null); setStopText(store.lots[ticker]?.stop?.toLocaleString("vi-VN") ?? ""); }, [ticker]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!tv || tf !== "D" || mode !== "entry") return; return tv.onSession((d, picked) => { if (picked) setPin((p) => (p === d ? null : d)); else if (!compact) setHover(d); }); }, [tv, tf, mode, compact]);
 
   const last = useMemo(() => { for (let i = daily.length - 1; i >= 0; i--) if (daily[i].date < today || (daily[i].date === today && minute >= 900)) return { date: daily[i].date, close: daily[i].close }; return null; }, [daily, today, minute >= 900]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,16 +113,22 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
           <span>Chỉ lưu trên trình duyệt này.</span>
         </div>}
         {list.length > 0 && <ul className="tev-next" aria-label="Các mốc sắp tới" data-testid="time-events-next">{list.map((u) => <li key={u.key} data-est={u.est || undefined}><b>{u.title}</b> {u.sub}</li>)}</ul>}
-        {context && <div className="tev-ctx">
-          {sector && <p data-testid="time-events-sector">{sectorLine(sector)}{!sector.hidden && sector.sector && <button type="button" className="ws-btn tev-retry" onClick={() => save((s) => ({ ...s, sector: !s.sector }))}>{store.sector ? "Ẩn dải ngành" : "Hiện dải ngành"}</button>}</p>}
-          {past.length > 0 && <button type="button" className="ws-btn tev-retry" aria-expanded={card} onClick={() => setCard((v) => !v)} data-testid="time-events-history">{card ? "Đóng" : "Mở"} {past.length} đợt cổ tức trước</button>}
+        {season && <div className="tev-strip"><span id="tev-strip">Dải dưới chart</span><span role="group" aria-labelledby="tev-strip" className="tev-seg">{([["sector", "Ngành"], ["season", "Mùa vụ"], ["off", "Ẩn"]] as const).map(([k, t]) => <button key={k} type="button" className="ws-btn" aria-pressed={strip === k} data-te-strip={k} onClick={() => { save((s) => ({ ...s, strip: k })); if (k !== "season") setCard((c) => (c === "years" ? "" : c)); }}>{t}</button>)}</span></div>}
+        {wantSeason && <p className="tev-season" data-testid="time-events-season">{sea ? <>{seasonLine(sea)}{sea.rows[0].n >= SEASON.dots && <button type="button" className="tev-link" aria-expanded={card === "years"} onClick={() => { setDot(null); setCard((c) => (c === "years" ? "" : "years")); }} data-testid="time-events-years">Xem từng năm {card === "years" ? "▴" : "▾"}</button>}</> : hist.error ? "Không tải được lịch sử giá nên chưa có mùa vụ." : long && !basisOk ? "Hai nguồn giá không khớp nên không tính mùa vụ." : "Đang tải lịch sử giá."}</p>}
+        {wantSeason && sea && card === "years" && <div className="tev-years" data-testid="time-events-years-card">
+          {sea.rows.map((r) => { const q = r.n >= SEASON.count, w = r.worst; return <div className="tev-yr" key={r.key}><b>{r.title}</b><YearDots years={r.years} limit={sea.limit} mid={q ? r.mid : null} picked={dot} onPick={setDot} title={r.title} /><span>{q ? `${r.up}/${r.n} tăng, thường ${r.usual}/${r.n}` : `${r.n} năm, ít mẫu`}</span><small>{q && w ? `xấu nhất ${pctText(w.pct / 100)}` : ""}</small></div>; })}
+          <p aria-live="polite">{dot ? `Năm ${dot.year}: ${pctText(dot.pct / 100)}, từ ${day(dot.from)}/${dot.from.slice(0, 4)} tới ${day(dot.to)}/${dot.to.slice(0, 4)}.` : `Mỗi chấm một năm, chấm trắng là năm gần nhất; mép trái −${sea.limit}%, mép phải +${sea.limit}%. Bấm chấm để xem ngày. Quá khứ từng năm, chưa kiểm định.`}</p>
         </div>}
-        {card && past.length > 0 && <div className="tev-card" data-testid="time-events-card">
+        {context && <div className="tev-ctx">
+          {sector && (!season || strip === "sector") && <p data-testid="time-events-sector">{sectorLine(sector)}{!season && !sector.hidden && sector.sector && <button type="button" className="ws-btn tev-retry" onClick={() => save((s) => ({ ...s, strip: s.strip === "off" ? "sector" : "off" }))}>{strip === "off" ? "Hiện dải ngành" : "Ẩn dải ngành"}</button>}</p>}
+          {past.length > 0 && <button type="button" className="ws-btn tev-retry" aria-expanded={card === "past"} onClick={() => setCard((c) => (c === "past" ? "" : "past"))} data-testid="time-events-history">{card === "past" ? "Đóng" : "Mở"} {past.length} đợt cổ tức trước</button>}
+        </div>}
+        {card === "past" && past.length > 0 && <div className="tev-card" data-testid="time-events-card">
           {([["Từ sau công bố tới phiên cuối còn quyền", "pre"], ["Giữ thêm 5 phiên qua GDKHQ", "post"]] as const).map(([title, k]) => <div key={k}><h4>{title}</h4>
             {past.map((p) => { const v = p[k]; return <div className="tev-row" key={p.ex}><span>{day(p.ex)}/{p.ex.slice(2, 4)}</span><i aria-hidden="true">{v != null && <u data-neg={v < 0 || undefined} style={{ width: `${(Math.abs(v) / top) * 50}%` }} />}</i><span>{pctText(v)}</span></div>; })}</div>)}
           <p>So với VN-Index, chưa trừ phí và thuế. {past.length} đợt cổ tức tiền có đủ giá trong chuỗi đã tải{past.length < 8 ? ", dưới 8 đợt nên không tính trung bình hay tỷ lệ thắng" : ", vẫn quá ít để kết luận"}. Đây là quá khứ của từng đợt, không phải dự báo.</p>
         </div>}
-        {showZone?.box && <p className="tev-foot">{ZONE_PROOF}</p>}
+        {bx && <p className="tev-foot">{ZONE_PROOF}</p>}
         <p className="tev-foot">
           {tf === null ? "Làn sự kiện chỉ vẽ ở khung Ngày và Tuần. " : tf === "D" && mode === "entry" ? (compact ? "Chạm một phiên trên chart để hỏi mua phiên đó. " : "Rê chuột lên một phiên để hỏi mua phiên đó, bấm để giữ lại. ") : ""}
           {lanes && <button type="button" className="ws-btn tev-retry" onClick={near} data-testid="time-events-near">Xem gần</button>}
