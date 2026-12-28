@@ -34,12 +34,13 @@ export interface LaneScene {
   /** T-294: khung vùng giá THĂM DÒ trên pane giá. */ zone: { a: number; b: number; from: number; lo: number; hi: number; pivot: number; stop: number } | null;
   /** T-301: phiên đang hỏi là phiên đã ghim; `lines` = có vẽ vạch hôm nay, ghim, Tết không. */ pinned: boolean; lines: boolean;
   /** T-302: cổ phiếu mới của các đợt phát hành. */ shares: ShareBar[]; /** T-303: ray Timeline. */ rail: { a: number; b: number; exit: number | null; label: string; short: string; proven: boolean } | null;
+  /** T-306 (cờ taTimeOnchart): bảng màu mới và chỗ cho câu trên chart. null = vẽ y như trước. */ v2: { /** Mép phải của câu ở hàng ngày. */ clear: number; okLabel: string; stop: { from: number; v: number } | null } | null;
 }
-export interface LaneExtras { lines?: boolean; issues?: readonly Issue[] | null; rail?: Rail | null;  sector?: { name: string; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null; season?: readonly SeasonCell[] | null; tet?: TetBreak | null }
+export interface LaneExtras { v2?: { clear: number; stop: number | null } | null; lines?: boolean; issues?: readonly Issue[] | null; rail?: Rail | null;  sector?: { name: string; state?: string | null; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null; season?: readonly SeasonCell[] | null; tet?: TetBreak | null }
 
 export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, o: { mode: "entry" | "hold"; sel: string | null; buy: string | null; compact: boolean; pinned?: boolean }, extra: LaneExtras = {}): LaneScene {
   const pos = positioner(dates, tf, m.cal), p0 = (d: string) => pos(d) ?? -1, now = pos(m.today) ?? dates.length - 1, daily = tf === "D";
-  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null, season: null, tet: null, pinned: false, lines: extra.lines !== false, shares: [], rail: null };
+  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null, season: null, tet: null, pinned: false, lines: extra.lines !== false, shares: [], rail: null, v2: extra.v2 ? { clear: extra.v2.clear, okLabel: "", stop: o.mode === "hold" && o.buy && extra.v2.stop ? { from: p0(o.buy), v: extra.v2.stop } : null } : null };
   const oldest = dates[0]?.slice(0, 10) ?? m.today, next = m.rights.find((r) => r.ex > m.today) ?? null;
   if (m.missing.corp) base.message = m.missing.corp;
   else for (const r of m.rights) {
@@ -55,6 +56,7 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
     if (o.mode === "entry") {
       const r = rightFrom(m, m.next), limit = r ? { r, last: lastEntry(m, r) } : undefined;
       for (let i = 0, d = m.next; i < 60; i++, d = shift(m.cal, d, 1)) base.cells.push({ p: p0(d), tone: entryTone(m, d, limit && d < limit.r.ex ? limit : undefined) });
+      if (base.v2 && limit?.last && !limit.r.conflict) base.v2.okLabel = `${o.compact ? "" : "còn "}kịp tới ${day(limit.last)}`;
     }
     if (v?.sellable && a != null) { const b = p0(v.sellable); base.bridge = { a, b, label: `${o.compact ? "bán từ " : "bán được từ "}${day(v.sellable)}` }; if (o.mode === "hold") base.held = { from: a, free: b, cum: next && v.sellable <= next.lastCum ? p0(next.lastCum) : null }; }
     if (o.sel && o.mode === "entry") { base.sel = pos(o.sel); base.pinned = Boolean(o.pinned); if (o.pinned && base.bridge) base.bridge.label = `ghim ${day(o.sel)} · ${base.bridge.label}`; }
@@ -63,7 +65,8 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
   if (extra.issues?.length && !m.missing.corp) base.shares = shareBars(m, extra.issues, oldest, pos, o.compact);
   if (extra.sector) {
     const end = pos(extra.sector.asOf) ?? now, segs = extra.sector.zones.flatMap((z) => { const a = z.from <= oldest ? 0 : p0(z.from), b = z.to ? p0(shift(m.cal, z.to, -1)) : end; return b >= a && b >= 0 ? [{ a, b, kind: z.kind }] : []; });
-    base.sector = { label: `Ngành ${extra.sector.name}`, segs: [{ a: 0, b: end, kind: "none" as const }, ...segs] };
+    const st = extra.v2 ? { buy: ": đà mạnh", avoid: ": đà yếu" }[extra.sector.state ?? ""] ?? "" : "";
+    base.sector = { label: `Ngành ${extra.sector.name}${st}`, segs: [{ a: 0, b: end, kind: "none" as const }, ...segs] };
   }
   if (extra.season?.length) base.season = extra.season.flatMap((s) => { const a = s.from <= oldest ? 0 : Math.ceil(p0(s.from)), b = Math.ceil(p0(s.next)) - 1; return b >= a && b >= 0 ? [{ a, b, texts: s.texts, future: s.from > m.today }] : []; });
   if (extra.tet) { const q = pos(extra.tet.before); if (q != null) base.tet = { p: q + 0.5, label: extra.tet.label, far: extra.tet.far }; }
@@ -80,6 +83,12 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
 const C = { ink: "#f2f5f7", ink3: "#9aa5ae", lane: "rgba(255,255,255,0.035)", today: "#38bdf8", bar: "#8b98a5", hole: "#3a4550", cum: "#fbbf24", ex: "#f43f5e", pay: "#34d399", payText: "#6ee7b7", est: "#a78bfa", estText: "#c4b5fd", plate: "rgba(12,17,23,0.86)", share: "#d6a77a", shareText: "#e7c39f" };
 const TONE: Record<EntryTone, string> = { ok: "rgba(56,189,248,0.36)", late: "rgba(251,191,36,0.36)", none: "rgba(255,255,255,0.08)", halt: "rgba(244,63,94,0.25)", unknown: "rgba(255,255,255,0.08)" };
 const SECTOR = { buy: "rgba(45,212,191,0.75)", avoid: "rgba(192,132,87,0.9)", none: "rgba(255,255,255,0.10)" } as const;
+// T-306: xanh dương chỉ còn một nghĩa là "kịp bán trước ngày quyền", luôn đi kèm gạch đáy; "không kịp" luôn kèm gạch chéo. Hôm nay, lô đang giữ và vùng giá chuyển trung tính.
+const TONE2: Record<EntryTone, string> = { ok: "rgba(56,189,248,0.34)", late: "rgba(251,191,36,0.13)", none: "rgba(255,255,255,0.05)", halt: "rgba(244,63,94,0.22)", unknown: "rgba(255,255,255,0.10)" };
+const SECTOR2 = { buy: "rgba(45,212,191,0.75)", avoid: "rgba(148,163,184,0.14)", none: "rgba(255,255,255,0.10)" } as const;
+const N = { okEdge: "#7dd3fc", okText: "#bae6fd", late: "rgba(251,191,36,0.75)", held: "rgba(226,232,240,0.5)", weak: "rgba(203,213,225,0.6)", today: "#dbe3ea" };
+/** Chiều cao hàng ngày. Bản v2 chừa chỗ cho câu trên chart; pane thấp hơn thì không có hàng này và câu chuyển lên pane giá. */
+export const footOf = (H: number, n: number, v2: boolean) => (v2 ? (H >= n * 15 + 24 ? 26 : 0) : H >= n * 18 + 16 ? 14 : 0);
 const FONT = "500 11px Outfit, Inter, 'Segoe UI', sans-serif";
 
 /** Đặt chữ trong một làn: thử lần lượt các vị trí, đụng chữ đã đặt hoặc tràn mép thì bỏ. Trả x trái đã đặt. */
@@ -90,10 +99,10 @@ export function placeText(taken: [number, number][], w: number, W: number, tries
 type Ctx = CanvasRenderingContext2D;
 const box = (c: Ctx, x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, Math.max(1, w), h, r); };
 const dot = (c: Ctx, x: number, y: number, r: number) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); };
-const hatch = (c: Ctx, x: number, y: number, w: number, h: number) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = "rgba(255,255,255,0.28)"; c.lineWidth = 1; c.beginPath(); for (let k = x - h; k < x + w; k += 5) { c.moveTo(k, y + h); c.lineTo(k + h, y); } c.stroke(); c.restore(); };
+const hatch = (c: Ctx, x: number, y: number, w: number, h: number, ink = "rgba(255,255,255,0.28)", every = 5) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); for (let k = x - h; k < x + w; k += every) { c.moveTo(k, y + h); c.lineTo(k + h, y); } c.stroke(); c.restore(); };
 
 export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: number) => number | null): void {
-  const x = (p: number) => xAt(p) ?? -1e4, step = Math.max(1, x(s.now + 1) - x(s.now)), n = s.names[2] ? 3 : 2, foot = H >= n * 18 + 16 ? 14 : 0, gap = 3, bar = s.season ? 18 : 13, band = (s.sector || s.season) && H - foot >= n * 16 + bar + 1 ? bar : 0, h = Math.min(30, (H - foot - band - gap * n) / n);
+  const x = (p: number) => xAt(p) ?? -1e4, step = Math.max(1, x(s.now + 1) - x(s.now)), n = s.names[2] ? 3 : 2, v2 = s.v2, foot = footOf(H, n, Boolean(v2)), gap = 3, bar = s.season ? 18 : 13, band = (s.sector || s.season) && H - foot >= n * (v2 ? 14 : 16) + bar + 1 ? bar : 0, h = Math.min(30, (H - foot - band - gap * n) / n);
   if (h < 11) return;
   const top = (i: number) => gap + i * (h + gap), mid = (i: number) => top(i) + h / 2, taken: [number, number][][] = [[], [], []];
   c.save(); c.font = FONT; c.textBaseline = "middle";
@@ -147,9 +156,13 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
   // Làn 3: vào hàng / lô đang giữ
   if (n === 3) {
     const t = top(2) + 2, k = h - 4, g = step >= 5 ? 0.8 : 0;
-    for (const q of s.cells) { const a = x(q.p); if (a > W + step) break; c.fillStyle = TONE[q.tone]; c.fillRect(a - step / 2 + g, t, step - 2 * g, k); }
-    if (s.held) { const a = x(s.held.from) - step / 2, f = x(s.held.free) - step / 2; hatch(c, Math.max(0, a), t, Math.max(0, f - Math.max(0, a)), k); c.fillStyle = "rgba(56,189,248,0.16)"; c.fillRect(Math.max(0, f), t, W, k); if (s.held.cum != null) { const q = x(s.held.cum); c.fillStyle = C.cum; c.beginPath(); c.moveTo(q - 5, t); c.lineTo(q + 5, t); c.lineTo(q, t + 9); c.fill(); taken[2].push([q - 6, q + 6]); } }
-    if (s.bridge) { const a = x(s.bridge.a), b = x(s.bridge.b), r = mid(2); c.strokeStyle = "#f8fafc"; c.lineWidth = 2; c.beginPath(); c.moveTo(a, r); c.lineTo(b, r); c.stroke(); c.fillStyle = "#0d1218"; dot(c, a, r, 3.5); c.fill(); c.stroke(); c.fillStyle = "#f8fafc"; dot(c, b, r, 4.5); c.fill(); taken[2].push([a - 5, b + 5]); text(2, s.bridge.label, C.ink, s.rail ? [-(a - 11), b + 11] : [b + 11, -(a - 11)], true); }
+    for (const q of s.cells) { const a = x(q.p); if (a > W + step) break; c.fillStyle = (v2 ? TONE2 : TONE)[q.tone]; c.fillRect(a - step / 2 + g, t, step - 2 * g, k); if (!v2) continue;
+      if (q.tone === "ok") { c.fillStyle = N.okEdge; c.fillRect(a - step / 2, t + k - 2, step, 2); } else if (q.tone === "late") hatch(c, a - step / 2 + g, t, step - 2 * g, k, N.late, 4.5);
+      else if ((q.tone === "unknown" || q.tone === "halt") && step >= 8) { const z = q.tone === "halt" ? "×" : "?"; c.font = FONT; c.fillStyle = q.tone === "halt" ? "#fda4af" : C.ink3; c.fillText(z, a - c.measureText(z).width / 2, t + k / 2 + 0.5); } }
+    if (s.held) { const a = x(s.held.from) - step / 2, f = x(s.held.free) - step / 2; hatch(c, Math.max(0, a), t, Math.max(0, f - Math.max(0, a)), k); if (v2) { c.strokeStyle = N.held; c.lineWidth = 1; c.strokeRect(Math.max(-2, f) + 0.5, t + 0.5, W - f + 6, k - 1); } else { c.fillStyle = "rgba(56,189,248,0.16)"; c.fillRect(Math.max(0, f), t, W, k); } if (s.held.cum != null) { const q = x(s.held.cum); c.fillStyle = C.cum; c.beginPath(); c.moveTo(q - 5, t); c.lineTo(q + 5, t); c.lineTo(q, t + 9); c.fill(); taken[2].push([q - 6, q + 6]); } }
+    if (s.bridge) { const a = x(s.bridge.a), b = x(s.bridge.b), r = mid(2); c.strokeStyle = "#f8fafc"; c.lineWidth = 2; c.beginPath(); c.moveTo(a, r); c.lineTo(b, r); c.stroke(); c.fillStyle = "#0d1218"; dot(c, a, r, 3.5); c.fill(); c.stroke(); c.fillStyle = "#f8fafc"; dot(c, b, r, 4.5); c.fill(); taken[2].push([a - 5, b + 5]); if (!v2 || s.held) text(2, s.bridge.label, C.ink, s.rail ? [-(a - 11), b + 11] : [b + 11, -(a - 11)], true); }
+    // T-306: câu trên chart đã nói ngày hàng về, nên làn chỉ ghi hạn cuối còn kịp.
+    if (v2?.okLabel && !s.held) { const ok = s.cells.filter((q) => q.tone === "ok"), late = s.cells.filter((q) => q.tone === "late"), e = Math.max(...[...ok, ...late].map((q) => x(q.p) + step / 2), s.bridge ? x(s.bridge.b) + 6 : 0); if (ok.length) text(2, v2.okLabel, N.okText, [e + 5, -(Math.min(x(ok[0].p), s.bridge ? x(s.bridge.a) : W) - 12)], true); }
     // T-301: phiên đang hỏi chỉ viền ô, không kẻ vạch qua chart.
     if (s.sel != null) { const a = x(s.sel); c.strokeStyle = s.pinned ? "rgba(248,250,252,0.9)" : "rgba(248,250,252,0.6)"; c.lineWidth = 1; c.strokeRect(Math.round(a - step / 2) + 0.5, t - 0.5, Math.max(3, Math.round(step) - 1), k + 1); }
     // T-303: ray Timeline sát đáy làn, không tô ô, không dùng màu mua bán.
@@ -157,7 +170,7 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
       const a = x(s.rail.a) - step / 2, e = x(s.rail.b) + step / 2, r = t + k - 1.5, color = s.rail.proven ? "rgba(248,250,252,0.9)" : "rgba(203,213,225,0.75)";
       if (a > W - 8) text(2, `${s.rail.label} ›`, C.ink3, [-(W - 4)]);
       else if (e > 0) {
-        const ink = s.rail.proven ? C.ink : "#cbd5e1", tries = [a + 2, e + 6, -(W - 4)]; if (text(2, s.rail.label, ink, tries) == null) text(2, s.rail.short, ink, tries);
+        const ink = s.rail.proven ? C.ink : "#cbd5e1", tries = [a + 2, e + 6, -(W - 4), ...(v2 && s.bridge ? [-(x(s.bridge.a) - 12)] : [])]; if (text(2, s.rail.label, ink, tries) == null) text(2, s.rail.short, ink, tries);
         c.strokeStyle = color; c.lineWidth = 2; c.setLineDash(s.rail.proven ? [6, 3] : [2, 3]); c.beginPath(); c.moveTo(a, r); c.lineTo(e, r); c.stroke(); c.setLineDash([]); c.lineWidth = 1; c.beginPath(); for (const q of [a, e]) { c.moveTo(q, r - 4); c.lineTo(q, r + 1); } c.stroke();
         if (s.rail.exit != null) { const q = x(s.rail.exit); if (q > 0 && q < W) { dot(c, q, r - 1, 2.5); c.stroke(); } }
       }
@@ -174,22 +187,29 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
     }
   } else if (band && s.sector) {
     const t = gap + n * (h + gap), m0 = t + band / 2;
-    for (const g of s.sector.segs) { const a = Math.max(0, x(g.a) - step / 2), e = Math.min(W, x(g.b) + step / 2); if (e > a) { c.fillStyle = SECTOR[g.kind]; c.fillRect(a, m0 - 2.5, e - a, 5); } }
+    for (const g of s.sector.segs) { const a = Math.max(0, x(g.a) - step / 2), e = Math.min(W, x(g.b) + step / 2); if (e > a) { c.fillStyle = (v2 ? SECTOR2 : SECTOR)[g.kind]; c.fillRect(a, m0 - 2.5, e - a, 5); if (v2 && g.kind === "avoid") hatch(c, a, m0 - 2.5, e - a, 5, N.weak); } }
     if (W >= 560) { c.font = FONT; const w = c.measureText(s.sector.label).width; c.fillStyle = C.plate; c.fillRect(5, t, w + 6, band); c.fillStyle = C.ink3; c.fillText(s.sector.label, 8, m0 + 0.5); }
   }
-  if (foot) { const f = H - 7, right = x(s.now) + 30; let edge = right; c.font = FONT; c.fillStyle = C.ink3; for (const q of s.ticks) { const w = c.measureText(q.label).width, a = x(q.p) - w / 2; if (a < edge || a + w > W - 2) continue; c.fillText(q.label, a, f); edge = a + w + 14; } }
+  if (foot) { const f = v2 ? H - 12 : H - 7, right = Math.max(x(s.now) + 30, v2 ? v2.clear + 14 : -1e9); let edge = right; c.font = FONT; c.fillStyle = C.ink3; for (const q of s.ticks) { const w = c.measureText(q.label).width, a = x(q.p) - w / 2; if (a < edge || a + w > W - 2) continue; c.fillText(q.label, a, f); edge = a + w + 14; } }
   c.restore();
 }
 
 /** Khung vùng giá: chỉ viền, không tô đặc, vì luật chưa đạt kiểm định. */
-export function paintZone(c: Ctx, W: number, z: NonNullable<LaneScene["zone"]>, xAt: (p: number) => number | null, yAt: (v: number) => number | null): void {
+export function paintZone(c: Ctx, W: number, z: NonNullable<LaneScene["zone"]>, xAt: (p: number) => number | null, yAt: (v: number) => number | null, v2 = false): void {
   const a = xAt(z.a), b = xAt(z.b), f = xAt(z.from), hi = yAt(z.hi), lo = yAt(z.lo), pv = yAt(z.pivot), st = yAt(z.stop); if (a == null || b == null || hi == null || lo == null || pv == null || st == null || a > W) return;
   c.save(); c.font = FONT; c.textBaseline = "middle"; c.lineWidth = 1;
-  c.fillStyle = "rgba(56,189,248,0.06)"; c.fillRect(a, hi, b - a, lo - hi); c.setLineDash([5, 4]); c.strokeStyle = C.today; c.strokeRect(a, hi, b - a, lo - hi);
-  const level = (y: number, color: string, dash: number[]) => { c.setLineDash(dash); c.strokeStyle = color; c.beginPath(); c.moveTo(Math.max(0, f ?? 0), y); c.lineTo(b, y); c.stroke(); }; level(pv, "#7dd3fc", [2, 3]); level(st, "#fb7185", [4, 3]); c.setLineDash([]);
-  const num = (v: number) => Math.round(v).toLocaleString("vi-VN"), rows: [number, string, string][] = [[hi + 8, "Vùng xem xét · thăm dò", "#7dd3fc"], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#7dd3fc"], [st, `đáy nền ${num(z.stop)}`, "#fda4af"]]; let edge = -1e9;
+  if (!v2) { c.fillStyle = "rgba(56,189,248,0.06)"; c.fillRect(a, hi, b - a, lo - hi); } c.setLineDash([5, 4]); c.strokeStyle = v2 ? "rgba(226,232,240,0.75)" : C.today; c.strokeRect(a, hi, b - a, lo - hi);
+  const level = (y: number, color: string, dash: number[]) => { c.setLineDash(dash); c.strokeStyle = color; c.beginPath(); c.moveTo(Math.max(0, f ?? 0), y); c.lineTo(b, y); c.stroke(); }; level(pv, v2 ? "rgba(203,213,225,0.7)" : "#7dd3fc", [2, 3]); level(st, v2 ? "rgba(203,213,225,0.45)" : "#fb7185", [4, 3]); c.setLineDash([]);
+  const num = (v: number) => Math.round(v).toLocaleString("vi-VN"), rows: [number, string, string][] = v2 ? [[hi + 8, "Vùng giá thăm dò", C.ink], [hi + 22, "đã kiểm, không đạt", C.cum], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#cbd5e1"], [st, `đáy nền ${num(z.stop)}`, "#cbd5e1"]] : [[hi + 8, "Vùng xem xét · thăm dò", "#7dd3fc"], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#7dd3fc"], [st, `đáy nền ${num(z.stop)}`, "#fda4af"]]; let edge = -1e9;
   for (const [y0, t, color] of rows) { const w = c.measureText(t).width, y = Math.max(y0, edge + 14), out = b + 6 + w <= W - 2, tx = out ? b + 6 : Math.max(2, Math.min(a + 4, W - w - 4)); c.fillStyle = C.plate; c.fillRect(tx - 2, y - 7, w + 4, 14); c.fillStyle = color; c.fillText(t, tx, y + 0.5); edge = y; }
   c.restore();
+}
+
+/** T-306: mức sai người dùng đặt cho lô đang giữ. */
+export function paintStop(c: Ctx, W: number, H: number, z: { from: number; v: number }, xAt: (p: number) => number | null, yAt: (v: number) => number | null): void {
+  const a = xAt(z.from), y = yAt(z.v); if (a == null || y == null || y < 0 || y > H || a > W) return;
+  c.save(); c.font = FONT.replace("500", "600"); c.textBaseline = "middle"; c.lineWidth = 1; c.strokeStyle = "#fb7185"; c.setLineDash([6, 3]); c.beginPath(); c.moveTo(Math.max(0, a), y); c.lineTo(W, y); c.stroke();
+  const t = `${W < 420 ? "mức sai" : "mức sai của bạn"} ${z.v.toLocaleString("vi-VN")}`, w = c.measureText(t).width, ty = y > 24 ? y - 9.5 : y + 10; c.fillStyle = C.plate; c.fillRect(W - w - 9, ty - 7, w + 6, 14); c.fillStyle = "#fda4af"; c.fillText(t, W - w - 6, ty); c.restore();
 }
 
 /**
@@ -199,8 +219,8 @@ export function paintZone(c: Ctx, W: number, z: NonNullable<LaneScene["zone"]>, 
 export function paintGuides(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: number) => number | null, price: boolean): void {
   if (!s.lines) return;
   const line = (p: number, color: string, dash: number[], tall: number) => { const a = xAt(p); if (a == null || a < 0 || a > W) return null; c.setLineDash(dash); c.strokeStyle = color; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(a) + 0.5, price ? H - tall : 0); c.lineTo(Math.round(a) + 0.5, H); c.stroke(); c.setLineDash([]); return a; };
-  c.save(); const a = line(s.now, price ? "rgba(56,189,248,0.55)" : "rgba(56,189,248,0.4)", price ? [] : [5, 4], 24);
-  if (price && a != null) { const t = "hôm nay"; c.font = FONT; c.textBaseline = "bottom"; const w = c.measureText(t).width, tx = a + 5 + w > W ? a - 5 - w : a + 5; c.fillStyle = C.plate; c.fillRect(tx - 2, H - 17, w + 4, 14); c.fillStyle = C.today; c.fillText(t, tx, H - 4); }
+  c.save(); const v2 = s.v2, a = line(s.now, v2 ? (price ? "rgba(248,250,252,0.45)" : "rgba(248,250,252,0.22)") : price ? "rgba(56,189,248,0.55)" : "rgba(56,189,248,0.4)", price ? [] : [5, 4], 24);
+  if (price && a != null) { const t = "hôm nay"; c.font = FONT; c.textBaseline = "bottom"; const w = c.measureText(t).width, tx = a + 5 + w > W ? a - 5 - w : a + 5; c.fillStyle = C.plate; c.fillRect(tx - 2, H - 17, w + 4, 14); c.fillStyle = v2 ? N.today : C.today; c.fillText(t, tx, H - 4); }
   if (s.pinned && s.sel != null && s.sel !== s.now) line(s.sel, price ? "rgba(248,250,252,0.35)" : "rgba(248,250,252,0.3)", [], 14);
   c.restore();
 }
@@ -217,7 +237,7 @@ export function paintTet(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: nu
 class Prim implements ISeriesPrimitive<Time> {
   private chart: IChartApi | null = null; private series: ISeriesApi<"Candlestick"> | null = null; private ask: (() => void) | null = null; private views: IPrimitivePaneView[];
   constructor(private get: () => LaneScene | null, private lanes: boolean) {
-    const r: IPrimitivePaneRenderer = { draw: (target: CanvasRenderingTarget2D) => target.useMediaCoordinateSpace(({ context: c, mediaSize: z }) => { const s = this.get(), ts = this.chart?.timeScale(); if (!s || !ts) return; const xAt = (p: number) => { const i = Math.floor(p), a = ts.logicalToCoordinate(i as Logical), f = p - i; if (a == null || !f) return a; const b = ts.logicalToCoordinate((i + 1) as Logical); return b == null ? a : a + (b - a) * f; }; if (lanes) paintLanes(c, z.width, z.height, s, xAt); else if (s.zone) paintZone(c, z.width, s.zone, xAt, (v) => this.series?.priceToCoordinate(v) ?? null); paintGuides(c, z.width, z.height, s, xAt, !lanes); paintTet(c, z.width, z.height, s, xAt, !lanes); }) };
+    const r: IPrimitivePaneRenderer = { draw: (target: CanvasRenderingTarget2D) => target.useMediaCoordinateSpace(({ context: c, mediaSize: z }) => { const s = this.get(), ts = this.chart?.timeScale(); if (!s || !ts) return; const xAt = (p: number) => { const i = Math.floor(p), a = ts.logicalToCoordinate(i as Logical), f = p - i; if (a == null || !f) return a; const b = ts.logicalToCoordinate((i + 1) as Logical); return b == null ? a : a + (b - a) * f; }; if (lanes) paintLanes(c, z.width, z.height, s, xAt); else if (s.zone) paintZone(c, z.width, s.zone, xAt, (v) => this.series?.priceToCoordinate(v) ?? null, Boolean(s.v2)); if (!lanes && s.v2?.stop) paintStop(c, z.width, z.height, s.v2.stop, xAt, (v) => this.series?.priceToCoordinate(v) ?? null); paintGuides(c, z.width, z.height, s, xAt, !lanes); paintTet(c, z.width, z.height, s, xAt, !lanes); }) };
     this.views = [{ zOrder: () => (lanes ? "normal" : "bottom"), renderer: () => r }];
   }
   attached(p: SeriesAttachedParameter<Time>) { this.chart = p.chart as IChartApi; this.series = p.series as ISeriesApi<"Candlestick">; this.ask = p.requestUpdate; }

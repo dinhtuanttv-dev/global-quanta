@@ -142,7 +142,10 @@ function sellText(m: TimeEvents, v: Arrival): string {
   return live ? "Bán được ngay." : `Bán được từ phiên kế ${day(at)}.`;
 }
 /** Câu đọc khi ĐANG GIỮ lô `lot`. `last` = phiên đã đóng cửa gần nhất. */
-export function readLot(m: TimeEvents, lot: Lot, last: Close | null): Read {
+export function readLot(m: TimeEvents, lot: Lot, last: Close | null, priceFirst = false): Read {
+  // T-306: thiếu lịch sự kiện không được che cảnh báo giá. Đang tải thì chờ, vì lịch có thể cho biết giá vừa đổi gốc.
+  if (priceFirst && m.missing.corp && !m.missing.corp.startsWith("Đang tải") && lot.stop && last && last.date >= lot.buy && last.close < lot.stop)
+    return { chips: [{ tone: "sell", text: "Dưới mức sai" }], main: `Đóng cửa ${day(last.date)} là ${vnd(last.close)}, dưới mức sai ${vnd(lot.stop)} bạn đặt. ${m.missing.corp}, nên chưa kiểm được ngày hàng về và ngày quyền.`, note: "Nếu mã vừa qua GDKHQ thì giá đã đổi gốc, cần nhập lại mức sai." };
   if (m.missing.corp) return { chips: [{ tone: "neutral", text: "Thiếu dữ liệu" }], main: `${m.missing.corp}, nên chưa kiểm được ngày hàng về và ngày quyền của lô này.`, note: kqNote(m) };
   const v = arrivalOf(m.cal, m.halts, lot.buy); if (!v) return { chips: [{ tone: "neutral", text: "Cần nhập lại" }], main: `${day(lot.buy)} mã không giao dịch. Chọn lại ngày mua.`, note: "" };
   const at = m.next, sell = sellText(m, v), bye = m.exit && at <= m.exit.date ? `${day(m.exit.date)} là phiên giao dịch cuối${m.exit.sure ? " vì mã rời sàn" : ", chưa rõ mã chuyển sang sàn nào"}.` : "";

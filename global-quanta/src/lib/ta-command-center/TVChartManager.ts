@@ -785,11 +785,11 @@ export class TVChartManager {
    * Phiên dưới con trỏ, kể cả vùng tương lai chưa có nến (null = con trỏ rời chart). `picked` = người dùng bấm / chạm; `anyPane` = false thì chỉ nhận bấm trong pane làn
    * (bấm chart giá là việc của công cụ vẽ). `ahead` = số nến sau nến cuối: ngày tương lai ở đây suy theo lễ quy tắc, bên nhận có lịch thật thì tự tính lại.
    */
-  onSession(cb: (date: string | null, picked: boolean, ahead?: number) => void, anyPane = true): () => void {
+  onSession(cb: (date: string | null, picked: boolean, ahead?: number, inLanes?: boolean) => void, anyPane = true): () => void {
     const at = (p: MouseEventParams<Time>) => (p.point ? this.pixelToDate(p.point.x) : null);
     const ahead = (p: MouseEventParams<Time>) => { const l = p.point ? this.chart.timeScale().coordinateToLogical(p.point.x) : null; return l === null ? 0 : Math.max(0, Math.round(l) - this.currentBars.length + 1); };
     const move = (p: MouseEventParams<Time>) => { if (p.sourceEvent || !p.point) cb(at(p), false, ahead(p)); };
-    const click = (p: MouseEventParams<Time>) => { if (!anyPane && p.paneIndex !== this.timeLanes?.series.getPane().paneIndex()) return; const d = at(p); if (d) cb(d, true, ahead(p)); };
+    const click = (p: MouseEventParams<Time>) => { const inLanes = p.paneIndex != null && p.paneIndex === this.timeLanes?.series.getPane().paneIndex(); if (!anyPane && !inLanes) return; const d = at(p); if (d) cb(d, true, ahead(p), inLanes); };
     this.chart.subscribeCrosshairMove(move); this.chart.subscribeClick(click);
     return () => { if (!this.gone) { this.chart.unsubscribeCrosshairMove(move); this.chart.unsubscribeClick(click); } };
   }
