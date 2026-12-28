@@ -100,3 +100,20 @@ Toàn bộ mã; mã đã huỷ niêm yết; mẫu trên điện thoại thật; 
 - Không đổi trạng thái, không gộp Ngành với Mùa vụ thành điểm.
 
 **Nhược điểm chấp nhận:** không xem được hai dải cùng lúc. Bù lại, khó đọc hai bối cảnh thành hai phiếu xác nhận.
+
+## 8. Nút "Xem từng năm" có làm rối không
+
+Bản mẫu đầu thì có. Đã thu gọn, đo trên mẫu với NT2 (px, phần dưới chart):
+
+| | Đóng | Mở, bản đầu | Mở, bản gọn |
+|---|---|---|---|
+| Máy tính | 163 | 721 | **343** (thêm 180) |
+| 390px | 234 | 1.046 | **531** (thêm 297) |
+
+**Luật**
+- Mặc định đóng và là chữ bấm được trong dòng Mùa vụ, không phải nút to. Chỉ có khi chọn Mùa vụ.
+- Mỗi khoảng một hàng: tên, dải chấm, số năm tăng cạnh mức thường. Năm xấu nhất chỉ hiện sẵn trên máy tính; điện thoại chạm chấm để xem.
+- Ngoài mùa Tết chỉ còn một hàng tháng.
+- Mỗi lúc chỉ mở một thẻ: mở "Xem từng năm" thì thẻ cổ tức cũ đóng, và ngược lại.
+- Đổi mã thì tự đóng. Không nhớ trạng thái mở.
+- Chart giá không đổi kích thước khi mở; phần bên dưới bị đẩy xuống. Đưa vào nghiệm thu đợt B.
