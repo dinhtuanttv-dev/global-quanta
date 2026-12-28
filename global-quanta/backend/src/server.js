@@ -365,7 +365,7 @@ const eliteAdjustedCloses = (tickers, to) => {
 };
 // PX0 + PX-L (18/11/2026): vòng đời đợt pha loãng ≥ 10% (chỉ hiển thị; PX-r1 KHÔNG ĐẠT) + sổ theo dõi tiến.
 let eliteDilution = null;
-const getEliteDilution = () => (eliteDilution ??= createDilution({ store: getMarketRuntime().store, corpEvents: getMarketRuntime().corpEvents, panel: getElitePanel(),
+const getEliteDilution = () => (eliteDilution ??= createDilution({ v2: getMarketRuntime().features?.dilutionV2 === true, store: getMarketRuntime().store, corpEvents: getMarketRuntime().corpEvents, panel: getElitePanel(),
   adjustedCloses: eliteAdjustedCloses, pricesOf: (t) => getMarketRuntime().eventStudy?.pricesOf?.(t) ?? null,
   isTradingDay: (d) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !(getMarketRuntime().tradingCalendar?.isHoliday?.(d) ?? false) }));
 // PFA-v1 (17/11/2026): Hồ sơ 360° · Doanh nghiệp & Sự kiện — read-model ghép KQKD, cổ tức, sự kiện, TO-v1 theo phiên E1 (chỉ đọc engine có sẵn).

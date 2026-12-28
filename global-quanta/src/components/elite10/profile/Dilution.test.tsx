@@ -29,6 +29,9 @@ describe("PX0 — huy hiệu", () => {
     expect(dilutionText(pre).short).toBe("SẮP GDKHQ · CP 10% · 4 phiên");
     expect(dilutionText(post).short).toBe("HẬU GDKHQ · CP 10% · phiên 5/≈28");
     expect(dilutionText(post).long).toMatch(/≈21\/12 — ước tính theo độ trễ niêm yết các đợt trước của chính mã \(3 đợt trước\)/);
+    // T-302: bản 1 không có `parts` / `late` nên chữ giữ nguyên; bản 2 nói thêm đợt cùng ngày.
+    const p2 = { cat: post.cat, ratio: post.ratio, listing: post.listing, basis: post.listingBasis, listed: false, due: null }; expect(dilutionText({ ...post, parts: [p2] })).toEqual(dilutionText(post));
+    expect(dilutionText({ ...post, late: true, parts: [p2, { ...p2, cat: "RIGHTS", ratio: 50, listing: "2027-03-22", basis: "ESTIMATED_MARKET" }] }).long).toMatch(/Cùng ngày còn .*50%, giao dịch ≈22\/03\. Đã qua ngày ước tính/);
     expect(dilutionText({ ...post, listed: true }).short).toBe("CP MỚI ĐÃ GIAO DỊCH · 21/12");
     render(<DilutionBadge p={post} pxR1={pxR1} testId="b" />);
     const b = screen.getByTestId("b"); expect(b.getAttribute("data-phase")).toBe("POST_EX");

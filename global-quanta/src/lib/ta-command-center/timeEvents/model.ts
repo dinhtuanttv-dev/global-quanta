@@ -35,7 +35,7 @@ export function sessions(cal: TradingCalendarLike, a: string, b: string): number
 }
 
 const EXTRA: Record<string, (e: CorpEvent) => string> = {
-  STOCK: (e) => `cổ tức cổ phiếu${e.ratio ? ` ${e.ratio.toLocaleString("vi-VN")}%` : ""}`, BONUS: (e) => `cổ phiếu thưởng${e.ratio ? ` ${e.ratio.toLocaleString("vi-VN")}%` : ""}`, RIGHTS: () => "quyền mua cổ phiếu mới",
+  STOCK: (e) => `cổ tức cổ phiếu${e.ratio ? ` ${e.ratio.toLocaleString("vi-VN")}%` : ""}`, BONUS: (e) => `cổ phiếu thưởng${e.ratio ? ` ${e.ratio.toLocaleString("vi-VN")}%` : ""}`, RIGHTS: (e) => (e.ratio ? `quyền mua ${e.ratio.toLocaleString("vi-VN")}%` : "quyền mua cổ phiếu mới"),
 };
 /** Các đợt quyền làm điều chỉnh giá (tiền, cổ phiếu, thưởng, quyền mua), gộp theo ngày GDKHQ. Chốt quyền họp không nằm ở đây vì không đổi giá. */
 export function rightsOf(events: readonly CorpEvent[], cal: TradingCalendarLike, halts: readonly DaySpan[], today: string): Right[] {
@@ -163,8 +163,8 @@ export function readLot(m: TimeEvents, lot: Lot, last: Close | null): Read {
 
 export interface Upcoming { key: string; title: string; sub: string; est: boolean }
 /** Danh sách mốc sắp tới (bản chữ của làn sự kiện). */
-export function upcoming(m: TimeEvents): Upcoming[] {
-  const out: (Upcoming & { at: string })[] = [], left = (d: string) => { const n = sessions(m.cal, m.today, d); return d === m.today ? "hôm nay" : n > 0 ? `còn ${n} phiên` : [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "cuối tuần này" : "ngày nghỉ tới"; }, add = (at: string, key: string, title: string, sub: string, est = false) => out.push({ at, key, title, sub, est });
+export function upcoming(m: TimeEvents, more: readonly (Upcoming & { at: string })[] = []): Upcoming[] {
+  const out: (Upcoming & { at: string })[] = [...more], left = (d: string) => { const n = sessions(m.cal, m.today, d); return d === m.today ? "hôm nay" : n > 0 ? `còn ${n} phiên` : [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "cuối tuần này" : "ngày nghỉ tới"; }, add = (at: string, key: string, title: string, sub: string, est = false) => out.push({ at, key, title, sub, est });
   for (const r of m.rights) {
     if (r.lastCum >= m.today) add(r.lastCum, `cum-${r.ex}`, `Phiên cuối còn quyền ${day(r.lastCum)}`, `${left(r.lastCum)} · ${r.conflict ? "lệch nguồn" : "đã công bố"}`);
     if (r.ex >= m.today) add(r.ex, `ex-${r.ex}`, `GDKHQ ${day(r.ex)}`, `${left(r.ex)} · ${gets(r)}`);

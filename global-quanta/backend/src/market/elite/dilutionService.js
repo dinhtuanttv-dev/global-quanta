@@ -2,6 +2,7 @@
 // và SỔ THEO DÕI TIẾN PX-L: mỗi đợt pha loãng ≥ 10% có GDKHQ từ 19/11/2026 trong vũ trụ bảng E1 được ghi TRƯỚC khi có kết quả, chấm ở
 // 10 / 20 / 30 phiên sau phiên ex+1 so với đối chứng cùng ngày (trung bình vũ trụ, giá điều chỉnh) — cùng định nghĩa PX-r1. Chỉ hiển thị.
 import { dilutionHistory, dilutionPhase, dilutiveEvents, linkListing, listingLags, marketListingLag, PX_R1, PX_RULES, PX_VERSION, sessionClock } from "./dilution.js";
+import { DIL_V2, dilutionPhaseV2, issueList, linkIssues, marketLagV2 } from "./dilutionLink.js";
 
 export const PXL_START = "2026-11-19";
 export const PXL_KV = "local:elite:px:ledger";
@@ -17,7 +18,10 @@ export function pxLedgerSummary(entries) {
   return out;
 }
 
-export function createDilution({ store, corpEvents, panel, adjustedCloses = null, pricesOf = () => null, isTradingDay, log = console }) {
+/** Ngày niêm yết của một dòng sổ theo bộ nối bản 2. */
+const linkOf = (e, events, asOf) => { const x = linkIssues(events, asOf, { min: 0 }).find((i) => (e.id && i.ev.id === e.id) || (i.ev.ex === e.ex && i.ev.cat === e.cat && i.ev.ratio === e.ratio)); return x?.listing ? { date: x.listing } : null; };
+
+export function createDilution({ store, corpEvents, panel, adjustedCloses = null, pricesOf = () => null, isTradingDay, log = console, /** T-302: bộ nối bản 2. */ v2 = false, today = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) }) {
   const clock = sessionClock(isTradingDay);
   const allEvents = () => corpEvents?.doc?.()?.events ?? [];
   let byTMemo = null;
@@ -29,10 +33,18 @@ export function createDilution({ store, corpEvents, panel, adjustedCloses = null
   const lagMemo = new Map();
   const mLag = (date) => { if (!lagMemo.has(date)) lagMemo.set(date, marketListingLag(allEvents(), date, clock)); return lagMemo.get(date); };
 
+  const lag2Memo = new Map();
+  const mLag2 = (date) => { if (!lag2Memo.has(date)) { if (lag2Memo.size > 8) lag2Memo.clear(); lag2Memo.set(date, marketLagV2(allEvents(), date, clock)); } return lag2Memo.get(date); };
+  /** Bản 2: ngày niêm yết trong lịch sử các đợt cũng theo bộ nối mới. */
+  const relink = (rows, ev, asOf) => (v2 ? rows.map((r) => { const l = linkOf(r, ev, asOf)?.date ?? null; return { ...r, listing: l, lag: l && l <= asOf ? clock.between(r.ex, l) : null }; }) : rows);
+  const phaseOf = (asOf, ev, lag) => (v2 ? dilutionPhaseV2({ asOf, events: ev, clock, market: mLag2(asOf) }) : dilutionPhase({ asOf, events: ev, clock, marketLag: lag }));
+  /** Giá thật (đồng) phiên cuối trước `ex`; kho giá: [ngày, giá điều chỉnh, giá trị, giá thật nghìn đồng]. */
+  const pcum = (t) => (ex) => { let p = null; for (const r of pricesOf(t) ?? []) { if (r[0] >= ex) break; if (r[3] > 0) p = r[3] * 1000; } return p; };
+
   /** Pha của các mã tại phiên `date` (chỉ mã có pha khác NONE). */
   function phases(date, tickers) {
     const m = byTicker(), lag = mLag(date).lag, out = {};
-    for (const t of tickers) { const ev = m.get(t); if (!ev) continue; const p = dilutionPhase({ asOf: date, events: ev, clock, marketLag: lag }); if (p.phase !== "NONE") out[t] = p; }
+    for (const t of tickers) { const ev = m.get(t); if (!ev) continue; const p = phaseOf(date, ev, lag); if (p.phase !== "NONE") out[t] = p; }
     return out;
   }
 
@@ -52,7 +64,8 @@ export function createDilution({ store, corpEvents, panel, adjustedCloses = null
       have.add(ev.id);
     }
     for (const e of led.entries) {
-      const l = linkListing(e, m.get(e.t) ?? [], date); if (l && l.date !== e.listing) { e.listing = l.date; e.listingSeen = date; }
+      const l = v2 ? linkOf(e, m.get(e.t) ?? [], date) : linkListing(e, m.get(e.t) ?? [], date); if (l && l.date !== e.listing) { e.listing = l.date; e.listingSeen = date; }
+      else if (v2 && !l && e.listing) { e.listing = null; e.listingSeen = null; } // bản 1 đã nối nhầm
     }
     const due = led.entries.filter((e) => H.some((h) => e.x[h] == null && clock.shift(e.entry, h) <= date));
     if (due.length && adjustedCloses) {
@@ -83,13 +96,15 @@ export function createDilution({ store, corpEvents, panel, adjustedCloses = null
     const p = date ? null : await panel.panel(); const asOf = date ?? p?.date; if (!asOf) return null;
     const ev = byTicker().get(t) ?? [], lagM = mLag(asOf);
     const px = pricesOf(t), vn = pricesOf("VNINDEX"), mkt = new Map((vn ?? []).map((r) => [r[0], r[1]]));
-    const lags = listingLags(ev, asOf, clock);
-    const led = await loadLedger();
+    const lags = v2 ? relink(dilutiveEvents(ev, asOf), ev, asOf).filter((x) => x.lag > 0).map(({ ex, listing, lag }) => ({ t, ex, listing, lag })) : listingLags(ev, asOf, clock);
+    // Danh sách đợt tính tới HÔM NAY (tin công bố sau phiên của bảng vẫn thấy); các phần khác giữ mốc phiên của bảng.
+    const led = await loadLedger(), now = date ?? today();
     return {
       version: PX_VERSION, asOf, ticker: t, rules: PX_RULES, pxR1: PX_R1,
-      phase: dilutionPhase({ asOf, events: ev, clock, marketLag: lagM.lag }),
+      phase: phaseOf(asOf, ev, lagM.lag),
+      ...(v2 ? { linkVersion: DIL_V2.version, issuesAsOf: now, issues: issueList({ events: ev, asOf: now, clock, market: mLag2(now), pcum: pcum(t) }) } : {}),
       ownLags: lags.slice(-6), marketLag: lagM,
-      history: px && vn ? dilutionHistory(ev, asOf, px, mkt, clock).slice(0, 8) : [],
+      history: px && vn ? relink(dilutionHistory(ev, asOf, px, mkt, clock), ev, asOf).slice(0, 8) : [],
       historyNote: px && vn ? null : "Chưa có chuỗi giá VNDirect của mã — không tính được kết quả các đợt trước.",
       ledger: led.entries.filter((e) => e.t === t),
     };

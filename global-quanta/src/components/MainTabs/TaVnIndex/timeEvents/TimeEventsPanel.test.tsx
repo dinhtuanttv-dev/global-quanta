@@ -10,18 +10,20 @@ const asked = vi.hoisted(() => ({ corp: [] as (string | null)[], kq: [] as boole
 vi.mock("../../../../hooks/useCorpEvents", () => ({ useCorpEventsTickerState: (t: string | null) => { asked.corp.push(t); return asked.corpState; } }));
 vi.mock("../../../../hooks/useKqkd", () => ({ useKqkdCalendar: (on: boolean) => { asked.kq.push(on); return { data: null, error: null }; } }));
 vi.mock("../../../../config/marketGateway", () => ({ getMarketGateway: () => ({ enabled: asked.gw, baseUrl: "http://gw" }) }));
-vi.mock("../../../../services/marketDataClient", () => ({ fetchMarketJson: async (u: string) => { asked.urls.push(u); return u.includes("price-zone")
+vi.mock("../../../../services/marketDataClient", () => ({ fetchMarketJson: async (u: string) => { asked.urls.push(u); return u.includes("dilution") ? { ticker: "IDC", issues: [{ ex: "2026-12-04", cat: "BONUS", ratio: 12, disclosed: null, due: null, price: null, listing: "2027-01-25", basis: "ESTIMATED_OWN", listed: false, late: false, skipLoss: null }] } : u.includes("/to/ticker/") ? { ticker: "IDC", events: [{ ex: "2027-01-05", disclosed: "2026-12-23", qualifies: true, entryDate: "2026-12-24" }] } : u.includes("price-zone")
   ? { ticker: "IDC", date: "2026-12-25", scope: "ELITE", state: "BUY_ZONE", pivot: 34500, stopRef: 32000, zoneLow: 33465, zoneHigh: 36225, missingVi: [], reasonVi: null }
   : { ticker: "IDC", dataAsOf: "2026-12-25", sector: { code: "8600", name: "Bất động sản" }, state: "avoid", since: "2026-05-28", sessions: 9, zones: [], top: null, hidden: null }; } }));
 vi.mock("../../../../lib/cotuc/vn-trading-calendar", async (orig) => ({ ...(await orig<object>()), fetchGatewayHolidays: async () => null }));
 const hist = vi.hoisted(() => ({ asked: [] as (string | null)[], data: null as unknown, error: undefined as Error | undefined }));
 vi.mock("../../../../hooks/useElliottHistory", () => ({ useElliottHistory: (t: string | null) => { hist.asked.push(t); return { data: t ? hist.data : null, error: hist.error }; } }));
+const tl = vi.hoisted(() => ({ asked: [] as boolean[], rows: [] as object[], error: null as string | null }));
+vi.mock("../../../../hooks/useGatewayBuyTimeline", () => ({ useGatewayBuyTimeline: (on: boolean) => { tl.asked.push(on); return { data: on && !tl.error ? { rows: tl.rows } : null, error: tl.error }; } }));
 import TimeEventsPanel from "./TimeEventsPanel";
 
 const cash = { id: "d", t: "IDC", type: "DIVIDEND", cat: "CASH", title: "", label: "", disclosed: "2026-12-23", date: "2027-01-05", ex: "2027-01-05", pay: "2027-01-29", cash: 2000 };
 const bars = ["2026-12-22", "2026-12-23", "2026-12-28"].map((date) => ({ date, open: 34000, high: 34500, low: 33000, close: 34000, volume: 1 }));
-let root: Root, host: HTMLDivElement, session: ((d: string | null, picked: boolean) => void) | null; const lanes = vi.fn(), near = vi.fn();
-const tv = { setTimeLanes: lanes, showNear: near, onSession: (f: typeof session) => { session = f; return () => { session = null; }; } };
+let anyPane = false; let root: Root, host: HTMLDivElement, session: ((d: string | null, picked: boolean) => void) | null; const lanes = vi.fn(), near = vi.fn();
+const tv = { setTimeLanes: lanes, showNear: near, onSession: (f: typeof session, any: boolean) => { session = f; anyPane = any; return () => { session = null; }; } };
 const show = (o: object = {}) => act(() => root.render(<TimeEventsPanel ticker="IDC" exchange="HOSE" isIndex={false} daily={bars as never} chartBars={bars as never} timeframe="D" now={Date.parse("2026-12-28T10:00:00+07:00")} tv={tv as never} compact={false} onRoom={() => {}} onClose={() => {}} {...o} />));
 const text = () => host.textContent ?? "";
 beforeEach(() => { localStorage.clear(); asked.corp = []; asked.kq = []; asked.gw = false; asked.urls = []; asked.corpState = { data: { ticker: "IDC", events: [cash] }, error: null, retry: vi.fn() }; lanes.mockClear(); near.mockClear(); host = document.body.appendChild(document.createElement("div")); root = createRoot(host); });
@@ -81,4 +83,35 @@ describe("T-297 dải Mùa vụ", () => {
     hist.data = null; hist.error = new Error("x"); show({ season: true }); pick("season"); expect(text()).toContain("Không tải được lịch sử giá"); expect(scene().season).toBeNull();
     hist.error = undefined; hist.data = { symbol: "IDC", bars: long }; show({ season: true, daily: (long.slice(-300) as { close: number }[]).map((b, i) => (i > 150 ? { ...b, close: b.close * 2 } : b)) }); expect(text()).toContain("Hai nguồn giá không khớp"); expect(scene().season).toBeNull();
   });
+});
+
+describe("T-301 ghim và ẩn vạch", () => {
+  const scene = () => lanes.mock.lastCall![0], q = (id: string) => host.querySelector(`[data-testid=${id}]`) as HTMLElement | null, key = (k: string) => act(() => { const e = new KeyboardEvent("keydown", { key: k, cancelable: true }); e.preventDefault(); window.dispatchEvent(e); });
+  it("máy tính chỉ ghim trong pane làn, điện thoại chạm đâu cũng được", () => { show(); expect(anyPane).toBe(false); show({ compact: true }); expect(anyPane).toBe(true); });
+  it("ghim thì có chữ báo và nút Bỏ ghim; Esc bỏ ghim kể cả khi chart đã nhận Esc", () => {
+    show(); act(() => session!("2026-12-31", false)); expect([scene().pinned, q("time-events-unpin")]).toEqual([false, null]); act(() => session!("2026-12-31", true)); expect(scene().pinned).toBe(true); expect(text()).toContain("Bạn đang ghim phiên 31/12."); expect(q("time-events-unpin")!.textContent).toBe("Bỏ ghim 31/12");
+    key("Escape"); expect([scene().pinned, scene().sel, q("time-events-unpin")]).toEqual([false, null, null]);
+  });
+  it("đổi khung hoặc sang Đang giữ thì bỏ ghim", () => { show(); act(() => session!("2026-12-31", true)); show({ timeframe: "W" }); show(); expect(scene().sel).toBeNull(); act(() => session!("2026-12-31", true)); for (const k of ["hold", "entry"]) act(() => (host.querySelector(`[data-te-mode=${k}]`) as HTMLElement).click()); expect(scene().sel).toBeNull(); });
+  it("ngày tương lai tính theo lịch Gateway, không theo ngày thư viện vẽ đưa sang", () => { show(); act(() => (session as unknown as (d: string, p: boolean, n: number) => void)("2027-02-20", true, 2)); expect(q("time-events-unpin")!.textContent).toBe("Bỏ ghim 30/12"); });
+  it("Ẩn vạch: nhớ trên máy", () => { show(); expect(scene().lines).toBe(true); act(() => q("time-events-lines")!.click()); expect(scene().lines).toBe(false); expect(q("time-events-lines")!.textContent).toBe("Hiện vạch"); expect(JSON.parse(localStorage.getItem("gq.ta.timeEvents.v1")!).lines).toBe(false); });
+});
+describe("T-302 và T-303", () => {
+  const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); }), scene = () => lanes.mock.lastCall![0], q = (id: string) => host.querySelector(`[data-testid=${id}]`) as HTMLElement | null;
+  const row = { id: "1", ticker: "IDC", kind: "DIVIDEND", tier: "NEAR", status: "UPCOMING", eventDate: "2027-01-05", eventDateBasis: "CONFIRMED", windowId: "w5", entryFromDate: "2027-01-05", entryToDate: "2027-01-12", exitDate: "2027-01-20", decisionLevel: null };
+  beforeEach(() => { tl.asked = []; tl.rows = [row]; tl.error = null; asked.gw = true; });
+  it("tắt cờ: không hỏi mạng, không vẽ, không chữ", async () => { show(); await wait(); expect(asked.urls).toEqual([]); expect(tl.asked.every((x) => !x)).toBe(true); expect([scene().shares, scene().rail]).toEqual([[], null]); expect(text()).not.toMatch(/Timeline|Cổ phiếu mới/); });
+  it("cổ phiếu mới: thanh trên làn, mốc trong danh sách, câu đọc theo lô", async () => {
+    show({ shares: true }); await wait(); expect(asked.urls).toEqual(["/api/elite/dilution/IDC"]); expect(scene().shares.length).toBe(0); // GDKHQ trước nến đầu của ca này
+    const d = ["2026-12-01", "2026-12-04", "2026-12-28"].map((date) => ({ ...bars[0], date })); show({ shares: true, daily: d, chartBars: d }); expect(scene().shares[0].ends[0].label).toContain("+12% cổ phiếu · giao dịch ≈25/01"); expect(text()).toContain("Cổ phiếu mới giao dịch ≈25/01");
+    expect(text()).toContain("không nhận cổ phiếu mới của đợt GDKHQ 04/12"); act(() => (host.querySelector("[data-te-mode=hold]") as HTMLElement).click()); const s = host.querySelector("select")!; act(() => { s.value = "2026-12-01"; s.dispatchEvent(new Event("change", { bubbles: true })); }); expect(text()).toContain("Phần nhận thêm 12% chưa bán được tới ≈25/01");
+  });
+  it("Timeline: có ray và câu; sang Đang giữ thì ngừng hỏi và bỏ ray; khung Tuần chỉ còn câu", async () => {
+    show({ plan: true }); await wait(); expect(asked.urls).toEqual(["/api/corp-events/to/ticker/IDC"]); expect(scene().rail.label).toBe("Timeline 05/01–12/01 · tham khảo"); expect(q("time-events-plan")!.textContent).toContain("đã qua phiên vào 24/12");
+    show({ plan: true, timeframe: "W" }); expect(scene().rail).toBeNull(); expect(q("time-events-plan")).not.toBeNull(); show({ plan: true }); act(() => (host.querySelector("[data-te-mode=hold]") as HTMLElement).click()); expect(scene().rail).toBeNull(); expect(q("time-events-plan")).toBeNull(); expect(tl.asked[tl.asked.length - 1]).toBe(false);
+  });
+  it("khung còn xa: bấm Xem mới vẽ, bấm lại thì ẩn; đổi mã thì về mặc định", async () => {
+    tl.rows = [{ ...row, entryFromDate: "2027-01-18", entryToDate: "2027-01-22" }]; show({ plan: true }); await wait(); expect(scene().rail).toBeNull(); const v = () => q("time-events-plan-view")!; expect(v().textContent).toBe("Xem"); act(() => v().click()); expect(scene().rail.label).toContain("18/01–22/01"); act(() => v().click()); expect(scene().rail).toBeNull();
+  });
+  it("không tải được Timeline thì nói", async () => { tl.error = "x"; show({ plan: true }); await wait(); expect(text()).toContain("Không tải được Timeline điểm mua."); });
 });
