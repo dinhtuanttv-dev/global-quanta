@@ -107,7 +107,7 @@ Người dùng duyệt cả hai đợt ngày 27/12, gồm gỡ mục Xếp hạn
 
 Cần Gateway chạy mã mới thì mới có: ngày trả tiền sau GDKHQ, lưu lựa chọn "gồm mã không trả" theo tài khoản, và toàn bộ đợt 1.
 
-## Đợt 3, 4, 5 đã làm (27/12, PR #864, chưa merge)
+## Đợt 3, 4, 5 đã làm (27/12, PR #864, lên production 28/12)
 
 Người dùng giao làm trọn ba đợt và kiểm ngược. Kiểm ngược dùng 5.844 sự kiện VNDirect, tin CafeF của 252 mã (khoảng 06/2024–12/2026) và BCTC gốc.
 
@@ -115,7 +115,7 @@ Người dùng giao làm trọn ba đợt và kiểm ngược. Kiểm ngược d
 
 - Ngày chốt quyền họp: `effectiveDate` là GDKHQ, danh sách chốt là phiên kế. So với GDKHQ trong tin CafeF: 541/545 bản ghi trùng, 4 bản lệch một phiên (VND, CSV, DXP, DLG). 1.358 bản ghi đổi ngày; loại sự kiện khác không đổi. Lịch Elite và Hồ sơ 360 lùi lại một phiên theo.
 - Kho đã lưu được chuyển ngay khi đọc, khớp từng byte với nạp mới. Không chuyển thì lần nạp đầu sinh 2.716 dòng "đổi ngày" giả.
-- "Mới công bố" chỉ tính mã đang theo dõi và tin trong 30 ngày hoặc sự kiện chưa tới. Nhật ký ngày 27/12 còn 78/200 dòng.
+- "Mới công bố" chỉ tính mã đang theo dõi và tin trong 30 ngày hoặc sự kiện chưa tới. Trong 200 dòng mới nhất ngày 27/12, 122 dòng là tin nhầm và bị bỏ; kho còn thay đổi cũ hơn nên web vẫn hiện 200 dòng.
 - Kiểm chéo bỏ ngày không tồn tại (NTP), ngày gõ sai năm (QNS, TCM), tin của quyền khác (VHM, ELC), tin họp HĐQT (TNC). Sự kiện từ 09/2024: "lệch nguồn" từ 19 còn 12; đợt cổ tức tiền từ 4 còn 1. Loại không được kiểm chéo thì thôi ghi "1 nguồn".
 - Báo riêng đợt sắp tới chỉ CafeF đưa tin, không tính vào lịch và lợi suất. Ngày 27/12 có đúng KSV. Kiểm ngược mỗi tuần từ 07/2024: một báo khác, VGT 30/12/2025 (đợt này sau dời sang 03/02/2026).
 - Radar Săn cổ tức nay nhận được mức kiểm chéo (trước luôn trống). Nếp lịch sử không còn "5/4 năm".
