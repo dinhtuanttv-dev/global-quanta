@@ -1,6 +1,6 @@
 # Bỏ bảng "Thời điểm và sự kiện", đưa hết vào chỉ báo trên chart (T-304)
 
-Trạng thái: chờ duyệt, chưa viết mã. Mẫu giao diện chụp trên trang thật: `mau-giao-dien/index.html`. Bản phác đầu: `mau-bo-bang/index.html`.
+Trạng thái: người dùng duyệt 28/12; đợt 1 và 2 ở PR nháp (T-306, T-307). Mục 8 là ghi chép lúc dựng mẫu; điểm 1 và 2 của "còn phải giải" đã sửa trong mã. Mẫu giao diện chụp trên trang thật: `mau-giao-dien/index.html`. Bản phác đầu: `mau-bo-bang/index.html`.
 
 ## 1. Phương án
 
