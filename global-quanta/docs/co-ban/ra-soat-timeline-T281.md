@@ -87,6 +87,8 @@ Giá trong phiên trên tab; điện thoại thật; BMP còn đạt kiểm đ�
 
 ## Đợt 1 và 2 đã làm (T-282, T-283 · 28/12/2026)
 
+**Đã gỡ ngày 28/12/2026:** người dùng muốn giao diện cũ, nên toàn bộ phần dưới đã khôi phục về bản trước #865 và F0 khoá lại như cũ. Phần dưới giữ làm hồ sơ.
+
 Người dùng cho phép mở khoá 5 tệp, đổi tên tab và chuyển chế độ 2D. Chỉ sửa 2 trong 5 tệp khoá (`BuyTimelineTab.tsx`, `useBuyTimeline.ts` thêm `retry`); mã băm và bản chụp cập nhật cùng commit. Không đổi nguồn dòng, bậc, trạng thái, nên Radar, Elite, danh mục cá nhân và Phòng họp AI không đổi. Không có công tắc: chỉ là lớp hiển thị của một tab.
 
 | Mục rà soát | Đã sửa |

@@ -1,5 +1,4 @@
-// F1 (06/11/2026) — điều hướng tab PHÂN TÍCH CƠ BẢN: 3 tab con (Kết quả kinh doanh · Cổ tức · Lịch sự kiện & khung thời gian) và các mục bên trong.
-// T-283 (28/12/2026, người dùng duyệt): "Timeline điểm mua" đổi tên; id "timeline" giữ nguyên để không mất mục đã nhớ.
+// F1 (06/11/2026) — điều hướng tab PHÂN TÍCH CƠ BẢN: 3 tab con (Kết quả kinh doanh · Cổ tức · Timeline điểm mua) và các mục bên trong.
 // id mục cũ giữ nguyên để không đổi logic hiển thị; mục cuối đã xem của mỗi tab con được nhớ theo trình duyệt (tiện ích, có thể mất).
 
 export type CotucGroup = "kqkd" | "cotuc" | "timeline";
@@ -13,7 +12,7 @@ export const GROUP_OF: Record<SubView, CotucGroup> = {
 export const GROUPS: { id: CotucGroup; label: string; sub: string }[] = [
   { id: "kqkd", label: "Kết quả kinh doanh", sub: "Chất lượng KQKD · KQKD theo quý · Mùa vụ · Lịch công bố" },
   { id: "cotuc", label: "Cổ tức", sub: "Bộ lọc · Lịch sự kiện · Thời điểm tối ưu" },
-  { id: "timeline", label: "Lịch sự kiện & khung thời gian", sub: "Trước đây là Timeline điểm mua · mã đạt kiểm định lịch sử và lịch GDKHQ, KQKD dự kiến" },
+  { id: "timeline", label: "Timeline điểm mua", sub: "Vùng mua có cơ sở thống kê theo ngày" },
 ];
 // Đồng bộ giao diện PR-0b (08/12): bỏ emoji khỏi nhãn; biểu tượng (lucide) gắn ở CotucTab theo id.
 export const VIEWS: { id: SubView; label: string }[] = [

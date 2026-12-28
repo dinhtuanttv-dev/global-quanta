@@ -43,8 +43,7 @@ import SeasonalityView from "./seasonality/SeasonalityView";
 import TimingCenter from "./to/TimingCenter";
 import type { ToRadarRow } from "../../../lib/cotuc/to";
 import { CotucScanStatusBar } from "./live/CotucScanStatusBar";
-import { BuyTimelineTab } from "./timeline/BuyTimelineTab";
-import { testedCount } from "../../../lib/cotuc/timelineView";
+import { TimelineModes } from "./timeline/TimelineModes";
 import { useBuyTimeline } from "../../../hooks/useBuyTimeline";
 import { useCotucUniverse } from "../../../hooks/useCotucUniverse";
 import { useDividendScreener, useToOverview } from "../../../hooks/useCorpEvents";
@@ -221,7 +220,8 @@ function StockModal({ s, onClose, livePrice }: {
  * chua kip tinh o lan cron gan nhat) - KHONG duoc de o trong/crash. */
 
 function CotucTabInner() {
-  // F1 (06/11/2026): 3 tab con — Kết quả kinh doanh · Cổ tức · Lịch sự kiện & khung thời gian (mở mặc định; trước 28/12 là Timeline điểm mua).
+  // F1 (06/11/2026): 3 tab con — Kết quả kinh doanh · Cổ tức · Timeline điểm mua. Mọi mục cũ giữ nguyên logic, chỉ đổi chỗ.
+  // Mặc định mở "Timeline điểm mua" — câu hỏi chính của tab: mã nào sắp/đang vào vùng mua có cơ sở thống kê.
   const [subTab, setSubTabRaw] = useState<SubView>(() => readView().view);
   const lastOf = useRef<Record<CotucGroup, SubView>>(readView().last);
   const setSubTab = useCallback((v: SubView) => {
@@ -339,8 +339,6 @@ function CotucTabInner() {
   // snapshot tinh) - Modal luon hien dung du lieu that ngay khi fetch
   // xong, ke ca neu nguoi dung bam vao ma TRUOC KHI fundamentals kip tra
   // ve. Bao gom ca ma tu Universe (goi chung 1 bang theo yeu cau).
-  // T-282: danh mục đang theo dõi, để tab Lịch sự kiện & khung thời gian tách mã đã rời danh mục. Chưa tải xong -> null (không ẩn mã nào).
-  const universeSet = useMemo(() => (dsDoc ? new Set(dsDoc.rows.map((r) => r.t)) : null), [dsDoc]);
   const seasonalityTickers = useMemo(() => allStocksWithUniverse.map((s) => s.ticker), [allStocksWithUniverse]);
   // S1: nút "📊 Mùa vụ" trong ngăn KQKD / Lịch công bố -> mở mục Mùa vụ KQKD của mã.
   const openSeasonality = useCallback((t: string) => { setTimingV3Ticker(t); setSubTab("seasonality"); }, [setSubTab]);
@@ -405,10 +403,10 @@ function CotucTabInner() {
           <div className="q-subtabs" role="tablist" aria-label="Chọn tab con" style={{ borderBottom: 0, flex: "1 1 auto", minWidth: 0, flexWrap: "nowrap", overflowX: "auto" }}>
             {GROUPS.map((g) => {
               const on = group === g.id;
-              const count = g.id === "timeline" ? (buyTimeline.data ? testedCount(buyTimeline.data.rows, universeSet) : null) : g.id === "cotuc" && dsDoc ? filtered.length : null;
+              const count = g.id === "timeline" ? (buyTimeline.data ? buyTimeline.data.counts.inWindow + buyTimeline.data.counts.upcoming : null) : g.id === "cotuc" && dsDoc ? filtered.length : null;
               return (
                 <button key={g.id} type="button" role="tab" id={`cotuc-group-${g.id}`} aria-selected={on} data-testid={`cotuc-group-${g.id}`}
-                  onClick={() => setSubTab(on ? subTab : lastOf.current[g.id])} title={g.id === "timeline" ? `${g.sub}. Số trên nút: mã đạt kiểm định chưa qua khung vào` : g.sub} className="q-subtab" style={{ flexShrink: 0 }}>
+                  onClick={() => setSubTab(on ? subTab : lastOf.current[g.id])} title={g.sub} className="q-subtab" style={{ flexShrink: 0 }}>
                   <span className="q-subtab-icon" aria-hidden="true">{COTUC_ICONS[g.id]}</span>{g.label}{count !== null && <span className="num q-subtab-badge">{count}</span>}
                 </button>
               );
@@ -449,12 +447,14 @@ function CotucTabInner() {
         </div>
       )}
 
+      {group === "timeline" && dsDoc && <CotucScanStatusBar universeCount={allStocksWithUniverse.length} />}
+
       {/* PR-4 (08/12): dải KPI chuẩn kính — số màu trắng (màu chỉ dành cho tăng/giảm), tự co theo bề rộng. */}
-      {subTab === "screener" && !mobile && kpiStrip}
+      {(group === "timeline" || (subTab === "screener" && !mobile)) && kpiStrip}
 
       {subTab === "timeline" && (
-        <ErrorBoundary fallbackLabel="Không hiển thị được Lịch sự kiện & khung thời gian">
-          <BuyTimelineTab onSelectTicker={openTicker} onOpenView={setSubTab} universe={universeSet} />
+        <ErrorBoundary fallbackLabel="Không hiển thị được Timeline điểm mua">
+          <TimelineModes onSelectTicker={openTicker} />
         </ErrorBoundary>
       )}
 

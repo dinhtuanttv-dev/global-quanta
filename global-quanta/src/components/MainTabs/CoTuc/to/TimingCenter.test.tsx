@@ -30,9 +30,10 @@ vi.mock("../../../../hooks/useCorpEvents", () => ({
   useToWindows: (t: string | null) => ({ pooled: { w1: { label: "W1 · Gom sớm trước Mốc 1", n: 682, mean: 0.0147, ci95: [-0.0023, 0.0323], hit: 0.49, knownAtEntry: 0.0015 } }, significant: ["BMP:w1"], tests: 102, ...(t ? { ticker: t, windows: { w1: { n: 10, mean: 0.05, hit: 0.8, p: 0.001, q: 0.08 } } } : {}) }),
 }));
 vi.mock("../../../../hooks/useBoardQuotes", () => ({ useBoardQuotes: () => ({ quotes: { HPA: { price: 30000 } }, flash: {}, now: 0 }) /* SSI: đồng */ }));
+vi.mock("../timeline/BuyTimelineTab", () => ({ BuyTimelineTab: () => <div data-testid="legacy-timeline">bản cũ</div> }));
 
 const { default: TimingCenter } = await import("./TimingCenter");
-const { laneEntry } = await import("./AnnouncementTimeline");
+const { TimelineModes } = await import("../timeline/TimelineModes");
 const { notQualifiedReasons } = await import("./ToRadar");
 
 async function mount(node: React.ReactNode) { const el = document.createElement("div"); document.body.appendChild(el); await act(async () => { createRoot(el).render(node); }); return el; }
@@ -67,23 +68,12 @@ describe("TO-v1 Thời điểm tối ưu", () => {
     const lg = el.querySelector('[data-testid="to-legacy"]')!;
     expect(lg.textContent).toContain("0,2%"); expect(lg.textContent).toContain("HPA: đợt · TB · q"); expect(lg.textContent).toContain("BMP:w1");
   });
-  it("T-282/T-283: biểu đồ 2D nằm trong mục này; đã qua phiên vào thì không xanh; mở được bằng bàn phím", async () => {
-    const onSel = vi.fn(), base = overview.radar.rows;
-    overview.radar.rows = [row({ t: "NTP" }), row({ t: "IDC", t2Ok: true, sessionsSinceAnn: 1 }), row({ t: "ABC", t2Ok: true, sessionsSinceAnn: 0 }), row({ t: "VNM", qualifies: false })];
-    try {
-      const el = await mount(<TimingCenter onSelectTicker={onSel} />);
-      const lane = (t: string) => el.querySelector<SVGGElement>(`[data-testid="to-lane"][data-ticker="${t}"]`)!;
-      expect(["NTP", "IDC", "ABC", "VNM"].map((t) => lane(t).getAttribute("data-state"))).toEqual(["CLOSED", "PASSED", "OPEN", "NO"]);
-      expect(["NTP", "IDC", "ABC", "VNM"].map((t) => lane(t).innerHTML.includes("#34d399"))).toEqual([false, false, true, false]);
-      expect(lane("IDC").textContent).toContain("đã qua phiên vào");
-      const open = el.querySelector<HTMLButtonElement>('[data-testid="to-lane-open"][aria-label^="IDC: đã qua phiên vào"]')!; // nút thật: Enter / Space có sẵn
-      await act(async () => { open.click(); });
-      expect(onSel).toHaveBeenCalledWith("IDC");
-    } finally { overview.radar.rows = base; }
-  });
-  it("T-282: chưa có phiên vào thật thì lấy ngày giao dịch kế tiếp, không rơi vào cuối tuần", () => {
-    expect(laneEntry({ entryDate: null, disclosed: "2026-12-25" })).toBe("2026-12-28"); // thứ Sáu -> thứ Hai
-    expect(laneEntry({ entryDate: null, disclosed: "2026-12-23" })).toBe("2026-12-24");
-    expect(laneEntry({ entryDate: "2026-12-24", disclosed: "2026-12-23" })).toBe("2026-12-24");
+  it("Timeline: chế độ cũ giữ nguyên (mặc định), chế độ 2D hiện làn từng đợt", async () => {
+    const el = await mount(<TimelineModes />);
+    expect(el.querySelector('[data-testid="legacy-timeline"]')).not.toBeNull();
+    await act(async () => { el.querySelector<HTMLButtonElement>('[data-testid="timeline-mode-announce"]')!.click(); });
+    expect(el.querySelector('[data-testid="legacy-timeline"]')).toBeNull();
+    expect(el.querySelectorAll('[data-testid="to-lane"]')).toHaveLength(2);
+    expect(el.querySelector('[data-testid="to-timeline"]')!.textContent).toContain("không kịp T+2");
   });
 });

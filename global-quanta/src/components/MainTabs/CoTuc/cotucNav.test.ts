@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_LAST, GROUP_OF, GROUPS, readView, VIEW_KEY, VIEWS } from "./cotucNav";
 
 describe("F1 — điều hướng PHÂN TÍCH CƠ BẢN", () => {
-  it("3 tab con theo thứ tự Kết quả kinh doanh · Cổ tức · Lịch sự kiện & khung thời gian", () => {
+  it("3 tab con theo thứ tự Kết quả kinh doanh · Cổ tức · Timeline điểm mua", () => {
     expect(GROUPS.map((g) => g.id)).toEqual(["kqkd", "cotuc", "timeline"]);
-    expect(GROUPS.map((g) => g.label)).toEqual(["Kết quả kinh doanh", "Cổ tức", "Lịch sự kiện & khung thời gian"]);
+    expect(GROUPS.map((g) => g.label)).toEqual(["Kết quả kinh doanh", "Cổ tức", "Timeline điểm mua"]);
   });
 
   it("giữ đủ các mục còn dùng và đặt đúng chỗ đã duyệt", () => {
@@ -19,7 +19,7 @@ describe("F1 — điều hướng PHÂN TÍCH CƠ BẢN", () => {
     expect(VIEWS.filter((v) => GROUP_OF[v.id] === "cotuc").map((v) => v.id)).toEqual(["screener", "calendar-v3", "timing-v3"]); // LSK7: gỡ "Lưu trữ (bản cũ)"
   });
 
-  it("mặc định mở Lịch sự kiện & khung thời gian; nhớ mục cuối; dữ liệu lưu hỏng hoặc sai nhóm thì bỏ qua", () => {
+  it("mặc định mở Timeline điểm mua; nhớ mục cuối; dữ liệu lưu hỏng hoặc sai nhóm thì bỏ qua", () => {
     expect(readView(null)).toEqual({ view: "timeline", last: DEFAULT_LAST });
     const store = (v: unknown) => ({ getItem: (k: string) => (k === VIEW_KEY ? (typeof v === "string" ? v : JSON.stringify(v)) : null) });
     expect(readView(store({ view: "seasonality", last: { kqkd: "seasonality" } })).view).toBe("seasonality");

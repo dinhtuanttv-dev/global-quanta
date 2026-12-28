@@ -36,13 +36,12 @@ export async function fetchBuyTimelineWithFallback(): Promise<BuyTimeline | null
 }
 
 export function useBuyTimeline() {
-  const { data, error, isLoading, mutate } = useSWR<BuyTimeline | null>(buildBuyTimelineUrl(), fetchBuyTimelineWithFallback, {
+  const { data, error, isLoading } = useSWR<BuyTimeline | null>(buildBuyTimelineUrl(), fetchBuyTimelineWithFallback, {
     refreshInterval: 10 * 60_000,
     dedupingInterval: 5 * 60_000,
     revalidateOnFocus: true,
     shouldRetryOnError: (err: unknown) => isRetryableSeasonality(err as SeasonalityFetchError),
     errorRetryCount: 2,
   });
-  // T-283 (28/12/2026): thêm retry cho nút "Thử lại" (SWR ngừng làm mới định kỳ khi đang có lỗi).
-  return { data: data ?? null, loading: isLoading, error: error ? String((error as Error).message ?? error) : null, retry: () => void mutate() };
+  return { data: data ?? null, loading: isLoading, error: error ? String((error as Error).message ?? error) : null };
 }
