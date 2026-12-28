@@ -1,5 +1,7 @@
 # Chỉ báo "Thời điểm và sự kiện": rà soát và ba ý tưởng (T-286 · 28/12/2026)
 
+> Phần đặc tả ba ý dưới đây đã được thay bằng `01_HOP_NHAT.md` (thêm tab Ngành và bảng Thời gian, sửa định nghĩa vùng xem xét).
+
 **Kết luận:** làm Ý 1 làm khung, gắn Ý 2 lên giá, Ý 3 chỉ mở khi bấm. Hiện dự án **chưa có luật thời gian hay sự kiện nào đạt kiểm định để tô "vùng mua tối ưu"**, nên chỉ báo nói chắc phần cơ học (ngày, quyền, T+2) và ghi THĂM DÒ ở phần còn lại.
 
 Hình mẫu: `mau-IDC.png` (giá và ngày thật, hộp giá giả định). Ý kiến GPT nguyên văn: `gpt-1-y-tuong.md`, `gpt-2-phan-bien.md`. Antigravity không chạy được (hết hạn mức); thay bằng một tác tử phản biện độc lập.
