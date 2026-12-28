@@ -1,70 +1,81 @@
-// TO-v1 (07/11/2026) — Timeline điểm mua, chế độ "Neo công bố (2D)": mỗi đợt cổ tức tiền đang diễn ra là một làn ngang
-// công bố → vùng vào (2 phiên đầu sau công bố) → nắm giữ → phiên bán (cuối còn quyền) → GDKHQ, với vạch "hôm nay".
-// Trục x = ngày lịch (dải 45 ngày quanh hôm nay); màu làn theo điều kiện TO-r1. Nhãn THĂM DÒ — không phải khuyến nghị.
+// TO-v1 (07/11/2026) — biểu đồ "Neo công bố (2D)": mỗi đợt cổ tức tiền đang diễn ra là một làn ngang
+// công bố → phiên vào (phiên đầu sau công bố) → nắm giữ → phiên bán (cuối còn quyền) → GDKHQ, với vạch "hôm nay". Nhãn THĂM DÒ, không phải khuyến nghị.
+// T-282/T-283 (28/12/2026): chuyển từ tab Timeline sang mục Thời điểm tối ưu; màu theo entryState (như Radar): chỉ đợt còn vào đúng phiên
+// quy tắc mới xanh; phiên vào tính theo ngày giao dịch; chữ ≥ 11px; làn mở được bằng bàn phím. Quy tắc TO-r1 không đổi.
 import { useEffect, useMemo, useRef } from "react";
-import { useToOverview } from "../../../../hooks/useCorpEvents";
-import { dm, pct, pctS, type ToRadarRow } from "../../../../lib/cotuc/to";
+import { dm, entryState, pct, pctS, type EntryState, type ToOverview, type ToRadarRow } from "../../../../lib/cotuc/to";
 
 const DAY = 864e5;
 const ms = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 const addDays = (iso: string, n: number) => new Date(ms(iso) + n * DAY).toISOString().slice(0, 10);
+/** Ngày thường kế tiếp (thứ 2–6), chỉ dùng khi Gateway chưa có phiên vào thật (`entryDate`). */
+export const nextWeekday = (iso: string) => { let d = addDays(iso, 1); while ([0, 6].includes(new Date(ms(d)).getUTCDay())) d = addDays(d, 1); return d; };
+export const laneEntry = (r: Pick<ToRadarRow, "entryDate" | "disclosed">) => r.entryDate ?? nextWeekday(r.disclosed);
+const TONE: Record<EntryState, string> = { OPEN: "#34d399", PASSED: "#fbbf24", CLOSED: "#94a3b8", NO: "#64748b" };
+const STATE_TEXT: Record<EntryState, string> = { OPEN: "còn vào được", PASSED: "đã qua phiên vào", CLOSED: "quá hạn vào", NO: "chưa đủ điều kiện" };
 
-export function AnnouncementTimeline({ onSelectTicker }: { onSelectTicker?: (t: string) => void }) {
-  const { data, isLoading } = useToOverview(true);
-  const rows = useMemo(() => [...(data?.radar.rows ?? [])].sort((a, b) => (a.lastCumDate ?? a.ex).localeCompare(b.lastCumDate ?? b.ex)), [data]);
+export function AnnouncementTimeline({ data, onSelectTicker }: { data: ToOverview; onSelectTicker?: (t: string) => void }) {
+  const rows = useMemo(() => [...data.radar.rows].sort((a, b) => (a.lastCumDate ?? a.ex).localeCompare(b.lastCumDate ?? b.ex)), [data]);
   const scroller = useRef<HTMLDivElement>(null);
-  // Màn hẹp: biểu đồ rộng hơn khung -> cuộn sẵn tới vạch "hôm nay" (phần đáng xem: từ nay tới phiên bán / GDKHQ).
-  useEffect(() => { const el = scroller.current, svg = el?.querySelector("svg"), mark = el?.querySelector("[data-today]"); if (!el || !svg || !mark || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft = Math.max(0, (Number(mark.getAttribute("data-today")) / 900) * el.scrollWidth - el.clientWidth * 0.35); }, [rows]);
-  if (isLoading && !data) return <p className="tw-scope p-3 text-[11px] text-slate-500">Đang tải…</p>;
-  if (!data) return <p className="tw-scope p-3 text-[11px] text-amber-300">Chưa tải được dữ liệu từ Gateway.</p>;
+  // Cột mã nằm ngoài khung cuộn: màn hẹp cuộn biểu đồ vẫn thấy dòng nào là mã nào. SVG vẽ đúng cỡ điểm ảnh để hai bên thẳng hàng.
+  const L = 20, R = 210, W = 830, TOP = 30, ROW = 32, H = TOP + 4 + rows.length * ROW;
+  // Màn hẹp: biểu đồ rộng hơn khung -> cuộn sẵn tới gần vạch "hôm nay".
+  useEffect(() => { const el = scroller.current, mark = el?.querySelector("[data-today]"); if (!el || !mark || el.scrollWidth <= el.clientWidth) return;
+    el.scrollLeft = Math.max(0, (Number(mark.getAttribute("data-today")) / W) * el.scrollWidth - el.clientWidth * 0.35); }, [rows]);
   const today = data.radar.asOf;
-  const from = rows.length ? [addDays(today, -15), ...rows.map((r) => r.disclosed.slice(0, 10))].sort()[0] : addDays(today, -15);
-  const to = rows.length ? [addDays(today, 25), ...rows.map((r) => addDays(r.ex, 2))].sort().reverse()[0] : addDays(today, 25);
+  const from = [addDays(today, -15), ...rows.map((r) => r.disclosed.slice(0, 10))].sort()[0];
+  const to = [addDays(today, 14), ...rows.map((r) => addDays(r.ex, 2))].sort().reverse()[0];
   const span = (ms(to) - ms(from)) / DAY;
-  const L = 112, W = 900, ROW = 30, H = 34 + rows.length * ROW;
-  const x = (iso: string) => L + ((ms(iso) - ms(from)) / DAY / span) * (W - L - 8);
+  const x = (iso: string) => L + ((ms(iso) - ms(from)) / DAY / span) * (W - L - R);
   const ticks: string[] = []; for (let d = from; d <= to; d = addDays(d, 7)) ticks.push(d);
-  /** Phiên vào: phiên đầu sau công bố (đã có giá) hoặc ước bằng ngày kế tiếp; vùng vào = 2 phiên đầu. */
-  const entryEnd = (r: ToRadarRow) => (r.entryDate ? addDays(r.entryDate, 1) : addDays(r.disclosed, 3));
   return (
-    <section className="tw-scope rounded-xl p-4 space-y-2" style={{ background: "rgba(13,17,26,0.75)", border: "1px solid rgba(255,255,255,0.06)" }} data-testid="to-timeline" aria-label="Timeline neo ngày công bố">
+    <section className="tw-scope space-y-2 rounded-xl p-4 max-md:p-3" style={{ background: "rgba(13,17,26,0.75)", border: "1px solid rgba(255,255,255,0.06)" }} data-testid="to-timeline" aria-label="Biểu đồ các đợt theo ngày công bố">
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="font-bold text-slate-200">🗓 Neo ngày công bố (2D)</span>
-        <span className="rounded border border-sky-400/40 px-1.5 text-[11px] font-semibold text-sky-300">{data.label}</span>
-        <span className="text-slate-500">{rows.length} đợt cổ tức tiền đang chờ GDKHQ · quy tắc TO-r1 · khác chế độ cũ (neo GDKHQ ước tính)</span>
+        <span className="font-bold text-slate-200">Các đợt theo ngày công bố</span>
+        <span className="rounded border border-sky-400/40 px-1.5 font-semibold text-sky-300">{data.label}</span>
+        <span className="text-slate-400">{rows.length} đợt cổ tức tiền đang chờ GDKHQ · quy tắc TO-r1</span>
       </div>
-      {rows.length === 0 ? <p className="py-6 text-center text-[11px] text-slate-500">Hiện không có đợt cổ tức tiền nào đang chờ GDKHQ.</p> : (
-        <div className="overflow-x-auto" ref={scroller}>
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[720px]" role="img" aria-label="Làn thời gian từng đợt: công bố, vùng vào, nắm giữ, phiên bán, GDKHQ">
-            {ticks.map((d) => <g key={d}><line x1={x(d)} x2={x(d)} y1={18} y2={H} stroke="rgba(255,255,255,0.05)" /><text x={x(d)} y={12} fontSize="9" fill="#64748b" textAnchor="middle">{dm(d)}</text></g>)}
-            <line x1={x(today)} x2={x(today)} y1={14} y2={H} stroke="#38bdf8" strokeDasharray="3 3" data-today={x(today)} /><text x={x(today) + 3} y={24} fontSize="9" fill="#38bdf8">hôm nay</text>
-            {rows.map((r, i) => {
-              const y = 30 + i * ROW, mid = y + ROW / 2 - 4; const sell = r.lastCumDate ?? addDays(r.ex, -1);
-              const tone = r.qualifies ? (r.t2Ok ? "#34d399" : "#fbbf24") : "#64748b";
-              return (
-                <g key={`${r.t}|${r.ex}`} data-testid="to-lane" style={{ cursor: "pointer" }} onClick={() => onSelectTicker?.(r.t)}>
-                  <text x={4} y={mid + 4} fontSize="11" fontFamily="monospace" fill="#a5f3fc">{r.t}</text>
-                  <text x={44} y={mid + 4} fontSize="9" fill="#94a3b8">{pct(liveOr(r), 1)}{r.qualifies ? " · ĐỦ" : ""}</text>
-                  <rect x={x(r.disclosed)} y={mid - 3} width={Math.max(2, x(sell) - x(r.disclosed))} height={6} rx={3} fill={tone} opacity={0.18} />
-                  <rect x={x(r.entryDate ?? addDays(r.disclosed, 1))} y={mid - 5} width={Math.max(3, x(entryEnd(r)) - x(r.entryDate ?? addDays(r.disclosed, 1)))} height={10} rx={2} fill={tone} opacity={0.85}><title>Vùng vào: 2 phiên đầu sau công bố</title></rect>
-                  <rect x={x(entryEnd(r))} y={mid - 2} width={Math.max(0, x(sell) - x(entryEnd(r)))} height={4} rx={2} fill={tone} opacity={0.55}><title>Nắm giữ tới phiên cuối còn quyền</title></rect>
-                  <circle cx={x(r.disclosed)} cy={mid} r={3.5} fill="#e2e8f0"><title>Công bố {dm(r.disclosed)}</title></circle>
-                  <path d={`M${x(sell) - 4},${mid - 6}L${x(sell) + 4},${mid - 6}L${x(sell)},${mid + 1}Z`} fill={tone}><title>Bán {dm(sell)} (phiên cuối còn quyền)</title></path>
-                  <line x1={x(r.ex)} x2={x(r.ex)} y1={mid - 7} y2={mid + 7} stroke="#f43f5e" strokeWidth="2"><title>GDKHQ {dm(r.ex)}</title></line>
-                  <text x={Math.min(W - 6, x(r.ex) + 5)} y={mid + 4} fontSize="9" fill="#94a3b8"><tspan fill="#a5f3fc" fontFamily="monospace">{r.t}</tspan>{r.runUp != null ? ` · đã chạy ${pctS(r.runUp)}` : ""}{!r.t2Ok ? " · không kịp T+2" : ""}</text>
-                </g>
-              );
-            })}
-          </svg>
-          <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-slate-400">
-            <span>● công bố</span><span><span className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-emerald-400/80 align-middle" />vùng vào (2 phiên đầu)</span><span><span className="mr-1 inline-block h-1 w-4 bg-emerald-400/50 align-middle" />nắm giữ</span>
-            <span>▼ phiên bán (cuối còn quyền)</span><span><span className="mr-1 inline-block h-3 w-0.5 bg-rose-500 align-middle" />GDKHQ</span>
-            <span>Xanh lá = đủ điều kiện TO-r1 và kịp T+2 · vàng = đủ điều kiện nhưng không kịp T+2 · xám = chưa đủ điều kiện</span>
+      {rows.length === 0 ? <p className="py-4 text-center text-[11px] text-slate-400">Hiện không có đợt cổ tức tiền nào đang chờ GDKHQ.</p> : (
+        <>
+          <div className="flex">
+          <div className="shrink-0" style={{ paddingTop: TOP }}>
+            {rows.map((r) => { const st = entryState(r); return (
+              <button key={`${r.t}|${r.ex}`} type="button" data-testid="to-lane-open" onClick={() => onSelectTicker?.(r.t)} style={{ height: ROW }} className="flex w-[88px] items-center gap-2 rounded text-left hover:bg-white/[0.04]"
+                aria-label={`${r.t}: ${STATE_TEXT[st]}, vào ${dm(laneEntry(r))}, bán ${dm(r.lastCumDate ?? addDays(r.ex, -1))}, GDKHQ ${dm(r.ex)}. Mở hồ sơ`}>
+                <span className="font-mono text-[12px] font-semibold" style={{ color: "var(--q-text, #f2f5f7)" }}>{r.t}</span><span className="text-[11px] text-slate-400">{pct(r.yieldNow ?? r.yieldPre, 1)}</span>
+              </button>); })}
           </div>
-        </div>
+          <div className="min-w-0 flex-1 overflow-x-auto" ref={scroller}>
+            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block" role="img" aria-label="Làn thời gian từng đợt: công bố, phiên vào, nắm giữ, phiên bán, GDKHQ">
+              {ticks.map((d) => <g key={d}><line x1={x(d)} x2={x(d)} y1={18} y2={H} stroke="rgba(255,255,255,0.05)" /><text x={x(d)} y={12} fontSize="11" fill="#94a3b8" textAnchor="middle">{dm(d)}</text></g>)}
+              <line x1={x(today)} x2={x(today)} y1={14} y2={H} stroke="#38bdf8" strokeDasharray="3 3" data-today={x(today)} /><text x={x(today) + 3} y={27} fontSize="11" fill="#38bdf8">hôm nay</text>
+              {rows.map((r, i) => {
+                const y = TOP + i * ROW, mid = y + ROW / 2; const sell = r.lastCumDate ?? addDays(r.ex, -1), entry = laneEntry(r);
+                const st = entryState(r), tone = TONE[st];
+                const held = Math.min(x(sell), x(entry) + 8);
+                return (
+                  <g key={`${r.t}|${r.ex}`} data-testid="to-lane" data-state={st} data-ticker={r.t} style={{ cursor: "pointer" }} onClick={() => onSelectTicker?.(r.t)}>
+                    <rect x={0} y={y} width={W} height={ROW} fill="transparent" />
+                    <rect x={x(r.disclosed)} y={mid - 3} width={Math.max(2, x(sell) - x(r.disclosed))} height={6} rx={3} fill={tone} opacity={0.18} />
+                    <rect x={held} y={mid - 2} width={Math.max(0, x(sell) - held)} height={4} rx={2} fill={tone} opacity={0.55}><title>Nắm giữ tới phiên cuối còn quyền</title></rect>
+                    <rect x={x(entry) - 1} y={mid - 6} width={9} height={12} rx={2} fill={tone}><title>Phiên vào {dm(entry)}: phiên đầu sau công bố</title></rect>
+                    <circle cx={x(r.disclosed)} cy={mid} r={3.5} fill="#e2e8f0"><title>Công bố {dm(r.disclosed)}</title></circle>
+                    <path d={`M${x(sell) - 4},${mid - 7}L${x(sell) + 4},${mid - 7}L${x(sell)},${mid}Z`} fill={tone}><title>Bán {dm(sell)} (phiên cuối còn quyền)</title></path>
+                    <line x1={x(r.ex)} x2={x(r.ex)} y1={mid - 8} y2={mid + 8} stroke="#f43f5e" strokeWidth="2"><title>GDKHQ {dm(r.ex)}</title></line>
+                    <text x={x(r.ex) + 6} y={mid + 4} fontSize="11" fill={st === "NO" ? "#94a3b8" : tone}>{STATE_TEXT[st]}{r.runUp != null ? <tspan fill="#94a3b8"> · đã chạy {pctS(r.runUp)}</tspan> : null}</text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400" data-testid="to-timeline-legend">
+            <span>● công bố</span><span><span className="mr-1 inline-block h-2.5 w-2 rounded-sm bg-slate-300 align-middle" />phiên vào (phiên đầu sau công bố)</span>
+            <span>▼ phiên bán (cuối còn quyền)</span><span><span className="mr-1 inline-block h-3 w-0.5 bg-rose-500 align-middle" />GDKHQ</span>
+            <span className="text-emerald-300">xanh: còn vào đúng phiên quy tắc</span><span className="text-amber-300">vàng: đã qua phiên vào</span><span>xám: không kịp T+2 hoặc chưa đủ điều kiện</span>
+          </div>
+        </>
       )}
     </section>
   );
 }
-const liveOr = (r: ToRadarRow) => r.yieldNow ?? r.yieldPre;

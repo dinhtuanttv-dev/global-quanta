@@ -84,3 +84,24 @@ Tiến dần theo thời gian, chỉ dùng đợt trước đó để chọn, s�
 ## Chưa kiểm
 
 Giá trong phiên trên tab; điện thoại thật; BMP còn đạt kiểm định sau khi sửa lỗi 4 hay không; mùa KQKD Q4; công bố gốc của HOSE từng đợt.
+
+## Đợt 1 và 2 đã làm (T-282, T-283 · 28/12/2026)
+
+Người dùng cho phép mở khoá 5 tệp, đổi tên tab và chuyển chế độ 2D. Chỉ sửa 2 trong 5 tệp khoá (`BuyTimelineTab.tsx`, `useBuyTimeline.ts` thêm `retry`); mã băm và bản chụp cập nhật cùng commit. Không đổi nguồn dòng, bậc, trạng thái, nên Radar, Elite, danh mục cá nhân và Phòng họp AI không đổi. Không có công tắc: chỉ là lớp hiển thị của một tab.
+
+| Mục rà soát | Đã sửa |
+|---|---|
+| 1, 2 | "Gần đạt" thành dòng lịch theo ngày sự kiện, không tỷ lệ thắng, không kỳ vọng. Màu xanh chỉ khi đạt kiểm định, đang trong khung và quyết định thuận lợi |
+| 3 | 2D: màu theo `entryState` như Radar; IDC đã qua phiên vào là vàng |
+| 6 | Mã ngoài danh mục tách ra, có nút hiện lại; dòng có quyết định cũ hơn lượt mới nhất từ 3 ngày ghi ngày tính |
+| 7 | Chưa khớp lệnh: giá tham chiếu kèm "TC", không còn "−100%" |
+| 8 | Ngày ước tính có dấu ≈; GDKHQ ước tính còn ≤ 9 ngày mà chưa công bố thì cảnh báo |
+| 9, 10 | Cột "Hơn VN-Index" (8/10 đợt) và "Mức vượt"; chi tiết ghi số chỉ đo cho phiên cuối khung |
+| 11 | Dòng đầu: máy tính 591 → 390, điện thoại 951 → 599 điểm ảnh; điện thoại dùng thẻ, tải dần 40 dòng |
+| 12, 13 | Số trên nút tab chỉ đếm mã đạt kiểm định chưa qua (hiện 1); độ phủ chỉ đếm lượt mới nhất trong danh mục |
+| 17 | Có nút Thử lại; đã có dữ liệu mà cập nhật lỗi thì báo |
+| 19 (một phần) | 2D mở được bằng bàn phím; cột mã đứng yên khi cuộn |
+
+Khác đề xuất: mặc định 30 ngày thay vì 5 phiên, vì ngày 28/12 không có sự kiện nào trong 5 phiên (2 sự kiện trong 14 ngày, 35 trong 30 ngày). Xoá `TimelineModes.tsx` (chỉ là nút chuyển hai chế độ).
+
+Chưa đổi: chữ "Timeline điểm mua" ở Radar, Elite và thanh trạng thái, vì đó là các tab khác. Các mục 4, 5, 15, 16, 18 thuộc đợt 3 và 4.
