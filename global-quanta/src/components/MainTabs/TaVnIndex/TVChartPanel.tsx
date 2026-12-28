@@ -348,7 +348,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [wantIntraday, setWantIntraday] = useState(false);
   const [pendingTf, setPendingTf] = useState<Timeframe | null>(null);
   // T-255 (cờ ta4h): khung 4 giờ dùng nến giờ lịch sử dài — chỉ tải khi chọn 4 giờ lần đầu. Cờ tắt: không tải, không có khung này.
-  const { ta4h, taSeason, taMultiTf, taTimeEvents, timeCoreFix } = useMarketFeatures();
+  const { ta4h, taSeason, taMultiTf, taTimeEvents, timeCoreFix, taTimeContext, taTimeZone } = useMarketFeatures();
   // T-292 (cờ taTimeEvents): số nến làn sự kiện xin chừa bên phải; lớp tắt = 0.
   const [timeRoom, setTimeRoom] = useState(0);
   const [wantHours, setWantHours] = useState(false);
@@ -2691,7 +2691,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       {/* TA-T3: thanh dưới chart như TradingView — khoảng nhìn (trái) · thang giá % / log / 100 / Đảo (phải) · ghi công TradingView (TA-T1). */}
       {season.on && <Suspense fallback={null}><SeasonPanel s={season} ticker={ticker} tv={tvApi} compact={isMobile} onClose={() => toggleLayer("season")} /></Suspense>}
       {taTimeEvents === true && layerState?.timeEvents && <Suspense fallback={null}><TimeEventsPanel ticker={ticker} exchange={paLayer.venue ?? null} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} daily={bars} chartBars={currentBars}
-        timeframe={timeframe} now={nowTick} tv={tvApi} compact={isMobile} onRoom={setTimeRoom} onClose={() => toggleLayer("timeEvents")} /></Suspense>}
+        timeframe={timeframe} now={nowTick} tv={tvApi} compact={isMobile} onRoom={setTimeRoom} onClose={() => toggleLayer("timeEvents")}
+        context={taTimeContext === true} zone={taTimeZone === true} bench={benchmarkBars} adjusted={dataContext?.priceBasis === "ADJUSTED_CUMULATIVE"} /></Suspense>}
       <div className="ws-footbar" data-testid="ws-footbar">
         {!isMobile && <div className="ws-group" role="group" aria-label="Khoảng nhìn">
           {rangesFor(timeframe).map((r) => (

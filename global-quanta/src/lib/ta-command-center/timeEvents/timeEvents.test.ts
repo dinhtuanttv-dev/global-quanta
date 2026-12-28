@@ -5,6 +5,7 @@ import type { CorpEvent } from "../../events/calendar";
 import type { KqkdCalendar } from "../../kqkd/types";
 import { buildLanes, placeText, positioner } from "./lanes";
 import { buildTimeEvents, entryTone, lastEntry, parsePrice, readEntry, readLot, shift, upcoming, type BuildInput, type SessionCalendar } from "./model";
+import { pastDividends, pctText, readZone, sectorLine, type PriceZone, type SectorContext } from "./extras";
 import { parseStore } from "../../../components/MainTabs/TaVnIndex/timeEvents/store";
 
 const HOL = ["2026-01-01", "2027-01-01"], base = makeVnTradingCalendar({ from: "2026-01-01", to: "2027-12-31", holidays: new Set(HOL), rules: new Set(["2027-01-01"]) } as never);
@@ -105,8 +106,9 @@ it("hạn vào khớp phép đếm tay cho 200 ngày GDKHQ liên tiếp", () => 
 });
 it("giá nhập: nghìn đồng hoặc đồng", () => expect(["32,5", "32.5", "32.500", "32500", "1.250.000", "", "abc", "0"].map(parsePrice)).toEqual([32500, 32500, 32500, 32500, 1250000, null, null, null]));
 it("bộ nhớ hỏng thì về mặc định", () => {
-  expect(parseStore("{")).toEqual({ mode: "entry", lots: {} });
-  expect(parseStore(JSON.stringify({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: -1, setAt: "x" }, "<b>": { buy: "2026-12-22" }, VNM: { buy: "hôm qua" } } }))).toEqual({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: null, setAt: "2026-12-22" } } });
+  expect(parseStore("{")).toEqual({ mode: "entry", lots: {}, sector: true });
+  expect(parseStore(JSON.stringify({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: -1, setAt: "x" }, "<b>": { buy: "2026-12-22" }, VNM: { buy: "hôm qua" } } }))).toEqual({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: null, setAt: "2026-12-22" } }, sector: true });
+  expect(parseStore(JSON.stringify({ sector: false })).sector).toBe(false);
 });
 
 describe("làn", () => {
@@ -131,5 +133,73 @@ describe("làn", () => {
   it("chữ: thử chỗ thứ hai khi chỗ đầu bị chiếm, hết chỗ thì bỏ", () => {
     const taken: [number, number][] = [[100, 150]];
     expect(placeText(taken, 40, 300, [120, 160])).toBe(160); expect(placeText(taken, 40, 300, [170, 270])).toBeNull();
+  });
+});
+
+describe("T-293 thẻ lịch sử", () => {
+  const S = Array.from({ length: 40 }, (_, i) => shift(cal, "2026-10-01", i + 1)), ex = S[20], bars = S.map((date, i) => ({ date, close: i <= 9 ? 100 : i <= 19 ? 110 : 99 })), flat = S.map((date) => ({ date, close: 1000 }));
+  const m = (o: Partial<CorpEvent> = {}) => build([cash({ ex, disclosed: S[4], ...o })]);
+  it("đo hai đoạn so với VN-Index, đoạn thiếu giá thì để trống", () => {
+    const [r] = pastDividends(m(), bars, flat); expect(r.pre).toBeCloseTo(0.1); expect(r.post).toBeCloseTo(-0.1);
+    const up = S.map((date, i) => ({ date, close: i < 19 ? 1000 : 1050 })); expect(pastDividends(m(), bars, up)[0].pre).toBeCloseTo(0.05);
+    expect(pastDividends(m(), bars.slice(0, 23), flat)[0].post).toBeNull();
+    expect(pastDividends(m({ disclosed: null }), bars, flat)[0].pre).toBeNull();
+  });
+  it("bỏ đợt có chia cổ phiếu, đợt lệch nguồn, đợt chưa tới và đợt ngoài chuỗi giá", () => {
+    expect(pastDividends(build([cash({ ex, disclosed: S[4] }), ev({ cat: "STOCK", ex, disclosed: S[4], ratio: 10 })]), bars, flat)).toEqual([]);
+    expect(pastDividends(m({ check: { level: "CONFLICT" } as never }), bars, flat)).toEqual([]);
+    expect(pastDividends(build([cash()]), bars, flat)).toEqual([]);
+    expect(pastDividends(m({ ex: "2020-01-10", disclosed: "2020-01-01" }), bars, flat)).toEqual([]);
+  });
+  it("chữ số", () => expect([0.0312, -0.111, 0, null].map(pctText)).toEqual(["+3,1%", "−11,1%", "0,0%", "chưa đủ"]));
+});
+
+describe("T-293 ngành", () => {
+  const s: SectorContext = { ticker: "NT2", dataAsOf: "2026-12-25", sector: { code: "7500", name: "Tiện ích" }, state: "avoid", since: "2026-12-11", sessions: 11, zones: [{ kind: "avoid", from: "2026-12-22", to: null }], top: null, hidden: null };
+  it("gọi là đà, không gọi là vùng mua; rổ bị chi phối thì nói lý do", () => {
+    expect(sectorLine(s)).toBe("Ngành Tiện ích: đà yếu từ 11/12, tới 25/12. Chỉ là bối cảnh, không đổi trạng thái của mã.");
+    expect(sectorLine({ ...s, state: null, hidden: "FPT chiếm 98% rổ ngành, không đại diện cho ngành" })).toBe("Không hiện đà ngành: FPT chiếm 98% rổ ngành, không đại diện cho ngành.");
+    expect(sectorLine({ ...s, hidden: "Rổ ngành chỉ có 2 mã" })).toContain("đà ngành: rổ ngành");
+  });
+  it("dải ngành chỉ vẽ tới ngày dữ liệu", () => {
+    const d = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-25", "2026-12-28"], l = buildLanes(build([cash()]), d, "D", { mode: "entry", sel: null, buy: null, compact: false }, { sector: { name: "Tiện ích", asOf: "2026-12-25", zones: s.zones } });
+    expect(l.sector!.segs).toEqual([{ a: 0, b: 3, kind: "none" }, { a: 1, b: 3, kind: "avoid" }]);
+  });
+});
+
+describe("T-294 vùng giá", () => {
+  const z = (o: Partial<PriceZone> = {}): PriceZone => ({ ticker: "IDC", date: "2026-12-25", scope: "ELITE", state: "BUY_ZONE", pivot: 23400, stopRef: 22018, zoneLow: 22698, zoneHigh: 24570, missingVi: [], reasonVi: null, ...o });
+  const m = build([...SWITCH, cash()]);
+  it("trong vùng: chip THĂM DÒ, có khung; giá ra khỏi vùng trong phiên thì nói rõ", () => {
+    const r = readZone(m, z(), 22700)!; expect(r.chip).toEqual({ tone: "zone", text: "Vùng xem xét · THĂM DÒ" }); expect(r.note).toBe("Vùng 22.698–24.570 đ, đáy nền 22.018 đ, chốt 25/12."); expect(r.box).toEqual({ lo: 22698, hi: 24570, pivot: 23400, stop: 22018 });
+    expect(readZone(m, z(), 25000)!.note).toContain("đã vượt vùng"); expect(readZone(m, z(), 22400)!.note).toContain("xuống dưới vùng"); expect(readZone(m, z(), 22000)!.note).toContain("dưới đáy nền");
+    expect(readZone(m, z({ scope: "SOLO" }), 22700)!.note).toContain("tính riêng");
+  });
+  it("chờ: nói lý do bằng tiếng Việt, giá vừa vào vùng thì vẫn chờ chốt phiên và không vẽ khung", () => {
+    const r = readZone(m, z({ state: "IN_BASE", missingVi: ["Giá còn cách pivot 3,5% (vùng mua từ −3%)"] }), 22700)!;
+    expect(r.chip.text).toBe("Chờ · trong nền"); expect(r.note).toBe("Giá còn cách điểm phá vỡ 3,5% (vùng xem xét từ −3%), chốt 25/12. Giá 22.700 đ vừa vào vùng, chờ chốt phiên."); expect(r.box).toBeNull();
+    for (const s of ["NO_SETUP", "EXTENDED", "COOLING", "REBASING", "FAILED"]) expect(readZone(m, z({ state: s }), 1)!.chip.text).toMatch(/^Chờ · /);
+    expect(readZone(m, z({ state: "UNKNOWN", missingVi: ["Chưa đủ 60 phiên giá điều chỉnh"] }), 1)!.chip.text).toBe("Chưa có vùng giá");
+    expect(readZone(m, z({ state: "UNKNOWN", missingVi: ["Giá mới tới phiên 2026-12-24, khác phiên của bảng"] }), 1)!.note).toBe("Giá mới tới phiên 24/12, nên chưa xếp được vị trí.");
+  });
+  it("đúng ngày GDKHQ, mức chốt phiên trước sai gốc giá nên không vẽ; dữ liệu cũ cũng không", () => {
+    const n = build([...SWITCH, cash()], { today: "2027-01-05" }), r = readZone(n, z({ date: "2027-01-04" }), 22700)!; expect(r.box).toBeNull(); expect(r.note).toContain("đổi gốc");
+    expect(readZone(m, z({ date: "2026-12-15" }), 22700)!.note).toContain("đã cũ");
+  });
+  it("đứng ngoài, thiếu dữ liệu, hoặc dữ liệu của mã khác thì không nói về vùng giá", () => {
+    expect(readZone(build([ev({ type: "suspend", cat: "HALT", date: "2026-12-28" })]), z(), 1)).toBeNull(); expect(readZone(build(null), z(), 1)).toBeNull(); expect(readZone(m, z({ ticker: "NT2" }), 1)).toBeNull(); expect(readZone(m, null, 1)).toBeNull();
+    expect(readZone(build([ev({ cat: "LAST_TRADE", date: "2027-01-08", title: "Huỷ niêm yết do sáp nhập" })]), z(), 1)).toBeNull();
+  });
+  it("khung dừng ở phiên cuối còn quyền; đang giữ, khung Tuần hoặc sát ngày quyền thì không vẽ", () => {
+    const d = ["2026-12-22", "2026-12-23", "2026-12-28"], o = { mode: "entry" as const, sel: null, buy: null, compact: false }, zone = { lo: 1, hi: 2, pivot: 1.5, stop: 0.9 };
+    expect(buildLanes(m, d, "D", o, { zone }).zone).toMatchObject({ a: 2.5, b: 6.5 }); // phiên cuối còn quyền 04/01
+    expect(buildLanes(build([SWITCH[2]]), d, "D", o, { zone }).zone).toMatchObject({ a: 2.5, b: 12.5 });
+    expect(buildLanes(m, d, "D", { ...o, mode: "hold" }, { zone }).zone).toBeNull(); expect(buildLanes(m, d, "W", o, { zone }).zone).toBeNull();
+    expect(buildLanes(build([cash({ ex: "2026-12-29" })]), d, "D", o, { zone }).zone).toBeNull();
+  });
+  it("bật hay tắt ngành và vùng giá không đổi câu đọc, màu ô hay làn sự kiện", () => {
+    const d = ["2026-12-22", "2026-12-23", "2026-12-28"], o = { mode: "entry" as const, sel: null, buy: null, compact: false };
+    const strip = ({ sector: _s, zone: _z, ...x }: ReturnType<typeof buildLanes>) => x;
+    expect(strip(buildLanes(m, d, "D", o, { zone: { lo: 1, hi: 2, pivot: 1, stop: 1 }, sector: { name: "x", asOf: "2026-12-25", zones: [] } }))).toEqual(strip(buildLanes(m, d, "D", o)));
   });
 });

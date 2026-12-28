@@ -56,6 +56,7 @@ import { chartVision, screenerIndex } from "../market/chartVision/chartVision.js
 import { isIndexSymbol, canonicalSymbol, isValidSymbol } from "../market/normalizer.js";
 import { SECTOR_RRG_ENGINE, SECTOR_RRG_HISTORY_KV, SECTOR_RRG_KV } from "../market/sectors/sectorRotation.js";
 import { ICB_KV } from "../market/sectors/icbTaxonomy.js";
+import { tickerSector } from "../market/sectors/tickerSector.js";
 import { SECTOR_LADDER_KV } from "../market/sectors/ladder.js";
 import { SECTOR_ZONES_KV, ZONE_RESEARCH } from "../market/sectors/zones.js";
 import { liveTracking, PERFORMANCE_KV } from "../market/strategies/signalTracking.js";
@@ -874,6 +875,19 @@ router.get("/sectors/:code/zones", handle(async (req, res) => {
   if (!s) { res.status(404).json({ error: `Ngành ${code} chưa có vùng giá (chỉ tính cho ngành cấp 2 có ít nhất 3 mã đủ thanh khoản).` }); return; }
   res.set("Cache-Control", "public, max-age=300");
   res.json({ engine: doc.engine, dataAsOf: doc.dataAsOf, params: doc.params, research: ZONE_RESEARCH, own: doc.own, ...s });
+}));
+
+// T-293 (FEATURE_TA_TIME_CONTEXT): bối cảnh ngành của một mã. Chỉ đọc bản đã có trong kho, không kích hoạt lượt dựng ngành.
+router.get("/ticker-sector/:ticker", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "taTimeContext")) return;
+  const ticker = String(req.params.ticker || "").toUpperCase();
+  if (!/^[A-Z0-9]{3,10}$/.test(ticker)) { res.status(400).json({ error: "Mã không hợp lệ." }); return; }
+  const kv = async (k) => (await rt.store.getKv(k))?.value ?? null;
+  const [icb, zonesDoc, history] = await Promise.all([kv(ICB_KV), kv(SECTOR_ZONES_KV), kv(SECTOR_RRG_HISTORY_KV)]);
+  if (!icb || !zonesDoc) { res.status(503).json({ error: "Chưa có dữ liệu đà ngành." }); return; }
+  res.set("Cache-Control", "public, max-age=600");
+  res.json(tickerSector({ ticker, icb, zonesDoc, history }));
 }));
 
 router.get("/strategies/:strategy", handle(async (req, res) => {

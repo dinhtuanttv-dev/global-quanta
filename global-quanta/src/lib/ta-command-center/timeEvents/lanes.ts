@@ -1,5 +1,5 @@
 // T-292 — vị trí nến của các mốc và bộ vẽ ba làn: quyền và tiền · kết quả kinh doanh · vào hàng. Vẽ bằng primitive của thư viện nên luôn dính theo nến khi kéo, phóng.
-import type { IChartApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts-v5";
+import type { AutoscaleInfo, IChartApi, ISeriesApi, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts-v5";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import { inSpans, arrivalOf, OPEN_END } from "../../time-center/corpFacts";
 import { day, entryTone, lastEntry, rightFrom, sessions, shift, gets, type EntryTone, type SessionCalendar, type TimeEvents } from "./model";
@@ -26,11 +26,14 @@ export interface LaneScene {
   names: [string, string, string | null]; now: number; rights: LaneRight[]; bands: LaneBand[]; reported: number[]; halts: { a: number; b: number; label: string }[];
   cells: { p: number; tone: EntryTone }[]; bridge: { a: number; b: number; label: string } | null; held: { from: number; free: number; cum: number | null } | null;
   sel: number | null; ticks: { p: number; label: string }[]; message: string | null; /** Số nến cần chừa bên phải để thấy các mốc. */ room: number;
+  /** T-293: dải bối cảnh ngành. */ sector: { label: string; segs: { a: number; b: number; kind: "buy" | "avoid" | "none" }[] } | null;
+  /** T-294: khung vùng giá THĂM DÒ trên pane giá. */ zone: { a: number; b: number; from: number; lo: number; hi: number; pivot: number; stop: number } | null;
 }
+export interface LaneExtras { sector?: { name: string; asOf: string; zones: readonly { kind: "buy" | "avoid"; from: string; to: string | null }[] } | null; zone?: { lo: number; hi: number; pivot: number; stop: number } | null }
 
-export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, o: { mode: "entry" | "hold"; sel: string | null; buy: string | null; compact: boolean }): LaneScene {
+export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, o: { mode: "entry" | "hold"; sel: string | null; buy: string | null; compact: boolean }, extra: LaneExtras = {}): LaneScene {
   const pos = positioner(dates, tf, m.cal), p0 = (d: string) => pos(d) ?? -1, now = pos(m.today) ?? dates.length - 1, daily = tf === "D";
-  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0 };
+  const base: LaneScene = { names: ["Quyền và tiền", "Kết quả kinh doanh", daily ? (o.mode === "hold" ? "Lô đang giữ" : "Nếu mua phiên này") : null], now, rights: [], bands: [], reported: [], halts: [], cells: [], bridge: null, held: null, sel: null, ticks: [], message: null, room: 0, sector: null, zone: null };
   const oldest = dates[0]?.slice(0, 10) ?? m.today, next = m.rights.find((r) => r.ex > m.today) ?? null;
   if (m.missing.corp) base.message = m.missing.corp;
   else for (const r of m.rights) {
@@ -50,6 +53,14 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
     if (v?.sellable && a != null) { const b = p0(v.sellable); base.bridge = { a, b, label: `${o.compact ? "bán từ " : "bán được từ "}${day(v.sellable)}` }; if (o.mode === "hold") base.held = { from: a, free: b, cum: next && v.sellable <= next.lastCum ? p0(next.lastCum) : null }; }
     if (o.sel && o.mode === "entry") base.sel = pos(o.sel);
   }
+  if (extra.sector) {
+    const end = pos(extra.sector.asOf) ?? now, segs = extra.sector.zones.flatMap((z) => { const a = z.from <= oldest ? 0 : p0(z.from), b = z.to ? p0(z.to) - 1 : end; return b >= a && b >= 0 ? [{ a, b, kind: z.kind }] : []; });
+    base.sector = { label: `Ngành ${extra.sector.name}`, segs: [{ a: 0, b: end, kind: "none" as const }, ...segs] };
+  }
+  if (extra.zone && daily && o.mode === "entry") {
+    // Khung dừng ở phiên cuối còn quyền: qua GDKHQ giá đổi gốc nên mức cũ không dùng được. Dưới 1 phiên thì không vẽ.
+    const b = Math.min(now + 10, next ? p0(next.lastCum) : Infinity) + 0.5; if (b - now >= 1.5) base.zone = { a: now + 0.5, b, from: now - 12, ...extra.zone };
+  }
   // Nhãn ngày của phần tương lai: trục thời gian của thư viện chỉ có ngày tới nến cuối.
   const step = daily ? 5 : 4; for (let k = step; k <= 60; k += step) { const d = daily ? shift(m.cal, m.today, k) : new Date(Date.parse(m.today) + k * 6048e5).toISOString().slice(0, 10); base.ticks.push({ p: p0(d), label: day(d) }); }
   const last = dates.length - 1, far = [...base.rights.filter((r) => r.active).flatMap((r) => [r.ex + 6, r.pay ?? 0]), ...base.bands.map((b) => b.b)].map((p) => p - last + 2).filter((k) => k <= (daily ? 40 : 14));
@@ -58,6 +69,7 @@ export function buildLanes(m: TimeEvents, dates: readonly string[], tf: LaneTf, 
 
 const C = { ink: "#f2f5f7", ink3: "#9aa5ae", lane: "rgba(255,255,255,0.035)", today: "#38bdf8", bar: "#8b98a5", hole: "#3a4550", cum: "#fbbf24", ex: "#f43f5e", pay: "#34d399", payText: "#6ee7b7", est: "#a78bfa", estText: "#c4b5fd", plate: "rgba(12,17,23,0.86)" };
 const TONE: Record<EntryTone, string> = { ok: "rgba(56,189,248,0.36)", late: "rgba(251,191,36,0.36)", none: "rgba(255,255,255,0.08)", halt: "rgba(244,63,94,0.25)", unknown: "rgba(255,255,255,0.08)" };
+const SECTOR = { buy: "rgba(45,212,191,0.75)", avoid: "rgba(192,132,87,0.9)", none: "rgba(255,255,255,0.10)" } as const;
 const FONT = "500 11px Outfit, Inter, 'Segoe UI', sans-serif";
 
 /** Đặt chữ trong một làn: thử lần lượt các vị trí, đụng chữ đã đặt hoặc tràn mép thì bỏ. Trả x trái đã đặt. */
@@ -71,7 +83,7 @@ const dot = (c: Ctx, x: number, y: number, r: number) => { c.beginPath(); c.arc(
 const hatch = (c: Ctx, x: number, y: number, w: number, h: number) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = "rgba(255,255,255,0.28)"; c.lineWidth = 1; c.beginPath(); for (let k = x - h; k < x + w; k += 5) { c.moveTo(k, y + h); c.lineTo(k + h, y); } c.stroke(); c.restore(); };
 
 export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: number) => number | null): void {
-  const x = (p: number) => xAt(p) ?? -1e4, step = Math.max(1, x(s.now + 1) - x(s.now)), n = s.names[2] ? 3 : 2, foot = H >= n * 18 + 16 ? 14 : 0, gap = 3, h = Math.min(30, (H - foot - gap * n) / n);
+  const x = (p: number) => xAt(p) ?? -1e4, step = Math.max(1, x(s.now + 1) - x(s.now)), n = s.names[2] ? 3 : 2, foot = H >= n * 18 + 16 ? 14 : 0, gap = 3, band = s.sector && H - foot >= n * 16 + 14 ? 13 : 0, h = Math.min(30, (H - foot - band - gap * n) / n);
   if (h < 11) return;
   const top = (i: number) => gap + i * (h + gap), mid = (i: number) => top(i) + h / 2, taken: [number, number][][] = [[], [], []];
   c.save(); c.font = FONT; c.textBaseline = "middle";
@@ -114,7 +126,23 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
   }
   // Tên làn: chỉ khi khung đủ rộng và không đè mốc.
   if (W >= 560) for (let i = 0; i < n; i++) text(i, s.names[i] ?? "", C.ink3, [8]);
+  if (band && s.sector) {
+    const t = gap + n * (h + gap), m0 = t + band / 2;
+    for (const g of s.sector.segs) { const a = Math.max(0, x(g.a) - step / 2), e = Math.min(W, x(g.b) + step / 2); if (e > a) { c.fillStyle = SECTOR[g.kind]; c.fillRect(a, m0 - 2.5, e - a, 5); } }
+    if (W >= 560) { c.font = FONT; const w = c.measureText(s.sector.label).width; c.fillStyle = C.plate; c.fillRect(5, t, w + 6, band); c.fillStyle = C.ink3; c.fillText(s.sector.label, 8, m0 + 0.5); }
+  }
   if (foot) { const f = H - 7, right = x(s.now) + 30; let edge = right; c.font = FONT; c.fillStyle = C.ink3; for (const q of s.ticks) { const w = c.measureText(q.label).width, a = x(q.p) - w / 2; if (a < edge || a + w > W - 2) continue; c.fillText(q.label, a, f); edge = a + w + 14; } }
+  c.restore();
+}
+
+/** Khung vùng giá: chỉ viền, không tô đặc, vì luật chưa đạt kiểm định. */
+export function paintZone(c: Ctx, W: number, z: NonNullable<LaneScene["zone"]>, xAt: (p: number) => number | null, yAt: (v: number) => number | null): void {
+  const a = xAt(z.a), b = xAt(z.b), f = xAt(z.from), hi = yAt(z.hi), lo = yAt(z.lo), pv = yAt(z.pivot), st = yAt(z.stop); if (a == null || b == null || hi == null || lo == null || pv == null || st == null || a > W) return;
+  c.save(); c.font = FONT; c.textBaseline = "middle"; c.lineWidth = 1;
+  c.fillStyle = "rgba(56,189,248,0.06)"; c.fillRect(a, hi, b - a, lo - hi); c.setLineDash([5, 4]); c.strokeStyle = C.today; c.strokeRect(a, hi, b - a, lo - hi);
+  const level = (y: number, color: string, dash: number[]) => { c.setLineDash(dash); c.strokeStyle = color; c.beginPath(); c.moveTo(Math.max(0, f ?? 0), y); c.lineTo(b, y); c.stroke(); }; level(pv, "#7dd3fc", [2, 3]); level(st, "#fb7185", [4, 3]); c.setLineDash([]);
+  const num = (v: number) => Math.round(v).toLocaleString("vi-VN"), rows: [number, string, string][] = [[hi + 8, "Vùng xem xét · thăm dò", "#7dd3fc"], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#7dd3fc"], [st, `đáy nền ${num(z.stop)}`, "#fda4af"]]; let edge = -1e9;
+  for (const [y0, t, color] of rows) { const w = c.measureText(t).width, y = Math.max(y0, edge + 14), out = b + 6 + w <= W - 2, tx = out ? b + 6 : Math.max(2, Math.min(a + 4, W - w - 4)); c.fillStyle = C.plate; c.fillRect(tx - 2, y - 7, w + 4, 14); c.fillStyle = color; c.fillText(t, tx, y + 0.5); edge = y; }
   c.restore();
 }
 
@@ -125,14 +153,16 @@ export function paintGuides(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p:
 }
 
 class Prim implements ISeriesPrimitive<Time> {
-  private chart: IChartApi | null = null; private ask: (() => void) | null = null; private views: IPrimitivePaneView[];
-  constructor(private get: () => LaneScene | null, lanes: boolean) {
-    const r: IPrimitivePaneRenderer = { draw: (target: CanvasRenderingTarget2D) => target.useMediaCoordinateSpace(({ context: c, mediaSize: z }) => { const s = this.get(), ts = this.chart?.timeScale(); if (!s || !ts) return; const xAt = (p: number) => { const i = Math.floor(p), a = ts.logicalToCoordinate(i as Logical), f = p - i; if (a == null || !f) return a; const b = ts.logicalToCoordinate((i + 1) as Logical); return b == null ? a : a + (b - a) * f; }; if (lanes) paintLanes(c, z.width, z.height, s, xAt); paintGuides(c, z.width, z.height, s, xAt, !lanes); }) };
+  private chart: IChartApi | null = null; private series: ISeriesApi<"Candlestick"> | null = null; private ask: (() => void) | null = null; private views: IPrimitivePaneView[];
+  constructor(private get: () => LaneScene | null, private lanes: boolean) {
+    const r: IPrimitivePaneRenderer = { draw: (target: CanvasRenderingTarget2D) => target.useMediaCoordinateSpace(({ context: c, mediaSize: z }) => { const s = this.get(), ts = this.chart?.timeScale(); if (!s || !ts) return; const xAt = (p: number) => { const i = Math.floor(p), a = ts.logicalToCoordinate(i as Logical), f = p - i; if (a == null || !f) return a; const b = ts.logicalToCoordinate((i + 1) as Logical); return b == null ? a : a + (b - a) * f; }; if (lanes) paintLanes(c, z.width, z.height, s, xAt); else if (s.zone) paintZone(c, z.width, s.zone, xAt, (v) => this.series?.priceToCoordinate(v) ?? null); paintGuides(c, z.width, z.height, s, xAt, !lanes); }) };
     this.views = [{ zOrder: () => (lanes ? "normal" : "bottom"), renderer: () => r }];
   }
-  attached(p: SeriesAttachedParameter<Time>) { this.chart = p.chart as IChartApi; this.ask = p.requestUpdate; }
-  detached() { this.chart = null; this.ask = null; }
+  attached(p: SeriesAttachedParameter<Time>) { this.chart = p.chart as IChartApi; this.series = p.series as ISeriesApi<"Candlestick">; this.ask = p.requestUpdate; }
+  detached() { this.chart = null; this.series = null; this.ask = null; }
   paneViews() { return this.views; }
+  /** Khung vùng giá luôn nằm trong thang giá khi đang thấy phiên hôm nay; không có khung thì không can thiệp thang. */
+  autoscaleInfo(from: Logical, to: Logical): AutoscaleInfo | null { const s = this.lanes ? null : this.get(), z = s?.zone; return s && z && from <= s.now && to >= s.now ? { priceRange: { minValue: Math.min(z.stop, z.lo), maxValue: z.hi } } : null; }
   update() { this.ask?.(); }
 }
 export const lanePrimitives = (get: () => LaneScene | null) => ({ price: new Prim(get, false), lanes: new Prim(get, true) });
