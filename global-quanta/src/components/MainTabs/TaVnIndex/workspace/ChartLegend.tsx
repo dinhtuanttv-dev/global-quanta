@@ -58,8 +58,8 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
     const read = () => setPanes((cur) => { const n = tv.paneLayout(); return JSON.stringify(n) === JSON.stringify(cur) ? cur : n; });
     // T-151: thư viện có thể dựng xong bố cục pane sau 60 ms (nhiều pane / nhiều chuỗi cùng lúc) -> đọc lại vài lần, chỉ setState khi đổi.
     const ts = [60, 250, 800].map((ms) => setTimeout(read, ms));
-    window.addEventListener("pointerup", read);
-    return () => { ts.forEach(clearTimeout); window.removeEventListener("pointerup", read); };
+    window.addEventListener("pointerup", read); const off = tv.onPaneLayout?.(read);
+    return () => { ts.forEach(clearTimeout); off?.(); window.removeEventListener("pointerup", read); };
   }, [tv, layoutKey]);
   // C3: đang phóng to một pane -> Esc khôi phục (như TradingView).
   const maxed = paneTools?.max ?? null;
@@ -106,16 +106,17 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
         </div>
       )}
       {panes.filter((p) => p.kind !== "price").map((p, i, subs) => (maxed && maxed !== p.kind) ? null : (
-        <div key={`${p.kind}-${p.index}`} className={`ws-pane-title${live ? " ws-pane-title-live" : ""}${live?.isHidden(paneKey(p.kind as Exclude<PaneKind, "price">)) ? " is-hidden" : ""}`} style={{ top: p.top + 4 }} data-testid={`pane-title-${p.kind}`}
+        <div key={`${p.kind}-${p.index}`} className={`ws-pane-title${live ? " ws-pane-title-live" : ""}${live?.isHidden(paneKey(p.kind as Exclude<PaneKind, "price">)) ? " is-hidden" : ""}`} style={{ top: p.top + 4, ...(p.fit && p.height >= 45 && (tv?.pricePaneSize().width ?? 0) >= 560 ? { left: 88 } : {}) }} data-testid={`pane-title-${p.kind}`}
           onMouseEnter={live ? () => live.onHover(paneKey(p.kind as Exclude<PaneKind, "price">)) : undefined} onMouseLeave={live ? () => live.onHover(null) : undefined}
           onDoubleClick={live && onSettings && hasSettings(paneKey(p.kind as Exclude<PaneKind, "price">)) ? () => onSettings(paneKey(p.kind as Exclude<PaneKind, "price">)) : undefined}>
-          <span>{paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind}</span>
+          {/* T-308: làn đã có tên vẽ sẵn, nên nút đứng sau tên. Pane thu gọn không vẽ làn thì ghi tên ở đây. */}
+          {!(p.fit && p.height >= 45) && <span>{p.fit ? "Thời điểm và sự kiện" : paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind}</span>}
           {b && paneValue?.(p.kind, b.index) && <b className="text-slate-100" title={paneValue(p.kind, b.index) ?? undefined} data-testid={`pane-value-${p.kind}`}>{paneValue(p.kind, b.index)}</b>}
           {/* TA-T1: ghi chú dữ liệu (nguồn / giới hạn) thu vào ⓘ — chú giải chỉ còn tên, tham số, giá trị */}
           {paneNotes[p.kind] && <span className="ws-pane-note" title={paneNotes[p.kind]} aria-label={paneNotes[p.kind]} data-testid={`pane-note-${p.kind}`}><Info className="w-3 h-3" /></span>}
           {live?.canHide(paneKey(p.kind as Exclude<PaneKind, "price">)) && <EyeButton hidden={live.isHidden(paneKey(p.kind as Exclude<PaneKind, "price">))} name={(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)} onClick={() => live.onToggleVisible(paneKey(p.kind as Exclude<PaneKind, "price">))} testid={`pane-eye-${p.kind}`} />}
           {onSettings && hasSettings(paneKey(p.kind as Exclude<PaneKind, "price">)) && <button type="button" aria-label={`Cài đặt ${(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)}`} title="Tham số" onClick={() => onSettings(paneKey(p.kind as Exclude<PaneKind, "price">))} data-testid={`pane-settings-${p.kind}`}><Settings2 className="w-3 h-3" /></button>}
-          {paneTools && <PaneToolButtons kind={p.kind} first={i === 0} last={i === subs.length - 1} tools={paneTools} name={(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)} />}
+          {paneTools && <PaneToolButtons kind={p.kind} first={i === 0} last={i === subs.length - 1} fit={p.fit} tools={paneTools} name={(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)} />}
           <button type="button" aria-label={`Đóng pane ${(paneTitle[p.kind] ?? PANE_TITLE[p.kind as BasePane] ?? p.kind)}`} onClick={() => onClosePane(paneKey(p.kind as Exclude<PaneKind, "price">))}><X className="w-3 h-3" /></button>
         </div>
       ))}
@@ -124,14 +125,14 @@ export default function ChartLegend({ tv, bars, ticker, timeframe, layoutKey, on
 }
 
 /** C3: nút pane như TradingView — lên / xuống, phóng to / khôi phục, thu gọn / mở. */
-function PaneToolButtons({ kind, first, last, tools, name }: { kind: PaneKind; first: boolean; last: boolean; tools: NonNullable<Parameters<typeof ChartLegend>[0]["paneTools"]>; name: string }) {
+function PaneToolButtons({ kind, first, last, fit, tools, name }: { kind: PaneKind; first: boolean; last: boolean; /** Pane có chiều cao vừa nội dung: không có nút phóng to. */ fit?: boolean; tools: NonNullable<Parameters<typeof ChartLegend>[0]["paneTools"]>; name: string }) {
   const isMax = tools.max === kind, isCol = tools.collapsed.includes(kind);
   return (
     <>
       <button type="button" disabled={first} aria-label={`Đưa ${name} lên`} title="Lên" onClick={() => tools.onMove(kind, -1)} data-testid={`pane-up-${kind}`}><ChevronUp className="w-3 h-3" /></button>
       <button type="button" disabled={last} aria-label={`Đưa ${name} xuống`} title="Xuống" onClick={() => tools.onMove(kind, 1)} data-testid={`pane-down-${kind}`}><ChevronDown className="w-3 h-3" /></button>
-      <button type="button" aria-pressed={isMax} aria-label={`${isMax ? "Khôi phục" : "Phóng to"} ${name}`} title={isMax ? "Khôi phục" : "Phóng to"} onClick={() => tools.onToggleMax(kind)} data-testid={`pane-max-${kind}`}>
-        {isMax ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}</button>
+      {!fit && <button type="button" aria-pressed={isMax} aria-label={`${isMax ? "Khôi phục" : "Phóng to"} ${name}`} title={isMax ? "Khôi phục" : "Phóng to"} onClick={() => tools.onToggleMax(kind)} data-testid={`pane-max-${kind}`}>
+        {isMax ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}</button>}
       <button type="button" aria-pressed={isCol} aria-label={`${isCol ? "Mở" : "Thu gọn"} ${name}`} title={isCol ? "Mở" : "Thu gọn"} onClick={() => tools.onToggleCollapse(kind)} data-testid={`pane-collapse-${kind}`}>
         {isCol ? <Plus className="w-3 h-3" /> : <Minus className="w-3 h-3" />}</button>
     </>
