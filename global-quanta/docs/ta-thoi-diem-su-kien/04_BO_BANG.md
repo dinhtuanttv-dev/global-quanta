@@ -1,6 +1,6 @@
 # Bỏ bảng "Thời điểm và sự kiện", đưa hết vào chỉ báo trên chart (T-304)
 
-Trạng thái: chờ duyệt, chưa viết mã. Hình mẫu: `mau-bo-bang/index.html` (bấm được), ảnh trong cùng thư mục.
+Trạng thái: chờ duyệt, chưa viết mã. Mẫu giao diện chụp trên trang thật: `mau-giao-dien/index.html`. Bản phác đầu: `mau-bo-bang/index.html`.
 
 ## 1. Phương án
 
@@ -89,10 +89,22 @@ Câu theo thứ tự ưu tiên: lỗi dữ liệu, cảnh báo bán, cần nhậ
 
 Tắt cờ thì giao diện như hiện nay.
 
-## 8. Chưa kiểm
+## 8. Mẫu giao diện đã chụp trên trang thật (28/12)
 
-- Hình mẫu vẽ riêng, chưa chạy trong chart thật. Mục Lô và Bối cảnh trong mẫu là minh hoạ.
-- Thẻ có thể bị khung cha cắt hoặc bị nút Thần đèn che trên điện thoại.
-- Khi mở từ 3 pane phụ trên điện thoại, chỗ cho câu còn rất hẹp; các số đo hiện là ước tính.
+Dựng thử trong thư mục tạm, chạy với giá và sự kiện thật của IDC, ABB, MWG ở 1440px và 390px. Mã dựng mẫu không nằm trong PR này.
+
+Đo được:
+- Bảng cũ của IDC cao 278px trên máy tính, 593px trên điện thoại. Trong mẫu phần này bằng 0 khi thẻ đóng.
+- Không tràn ngang ở cả hai cỡ màn hình, không có lỗi console.
+- Thẻ không bị khung cha cắt. Trên điện thoại thẻ nằm trên nút Thần đèn, và trang tự cuộn để ba thanh ngang vẫn thấy phía trên thẻ.
+
+Điều chỉnh so với mục 1: hàng ngày cao thêm 12px, lấy từ ba làn, để câu không đè nhãn ngành. Chiều cao pane không đổi.
+
+Còn phải giải khi viết mã:
+1. Điện thoại: pane quá thấp nên dải ô tháng của Mùa vụ không vẽ được; thẻ vẫn có câu và chấm từng năm. Cách sửa dự kiến: khi chọn Mùa vụ thì dải thay chỗ làn Kết quả kinh doanh nếu làn đó chỉ có nhãn mép phải, hoặc thu mỏng ba làn.
+2. Điện thoại: ray Timeline của MWG có vạch nhưng mất chữ. Nghĩa của ray đọc trong mục Phiên.
+3. Máy tính: mở thẻ dài thì trang tự cuộn xuống khoảng 200px để thấy hết thẻ.
+
+Chưa kiểm: điện thoại thật, bàn phím ảo, toàn màn hình, khung Tuần, mở nhiều pane phụ, thiếu lịch sự kiện.
 
 Ý kiến gốc: `gpt-9-bo-bang.md`, `gpt-10-phan-bien.md`.
