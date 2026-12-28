@@ -348,9 +348,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [wantIntraday, setWantIntraday] = useState(false);
   const [pendingTf, setPendingTf] = useState<Timeframe | null>(null);
   // T-255 (cờ ta4h): khung 4 giờ dùng nến giờ lịch sử dài — chỉ tải khi chọn 4 giờ lần đầu. Cờ tắt: không tải, không có khung này.
-  const { ta4h, taSeason, taMultiTf, taTimeEvents, timeCoreFix, taTimeContext, taTimeZone, taTimeSeason, dilutionV2, taTimePlan } = useMarketFeatures();
+  const { ta4h, taSeason, taMultiTf, taTimeEvents, timeCoreFix, taTimeContext, taTimeZone, taTimeSeason, dilutionV2, taTimePlan, taTimeOnchart } = useMarketFeatures();
   // T-292 (cờ taTimeEvents): số nến làn sự kiện xin chừa bên phải; lớp tắt = 0.
   const [timeRoom, setTimeRoom] = useState(0);
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null); // T-306: chỗ gắn câu và thẻ của Thời điểm và sự kiện
   const [wantHours, setWantHours] = useState(false);
   const [volumeExtras, setVolumeExtras] = useState<{ profile: Analysis["profile"]; avwap: Analysis["avwap"]; orderFlow: Analysis["orderFlow"] } | null>(null);
   const orderFlow = volumeExtras?.orderFlow ?? null;
@@ -2398,6 +2399,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   };
   const CLASSIC_ORDER: DockTab[] = ["structure", ...(baseMapEnabled ? ["basemap" as const] : []), "methods", "elliott", timeEnabled ? "time" : "backtest", "flow", "priceaction", "log"];
 
+  const legendKey = `${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`; // đổi khi số pane hoặc kích thước đổi
   return (
     <section ref={wsRef} className="ws" data-testid="ta-workspace" data-layout={classic ? "classic" : "workspace"} data-drawings={primitives.length} data-selected={selectedId ?? ""} data-mode={isMobile ? "mobile" : inspectorMode} aria-label={`Không gian phân tích biểu đồ ${ticker}`}>
       {/* 1. Thanh đầu: mã · giá · khung · khoảng nhìn · nguồn dữ liệu · preset · lưu */}
@@ -2521,10 +2523,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             onPointerDown={(e) => e.stopPropagation()}
           />
         )}
-        <div className="ws-stage" data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
+        <div className="ws-stage" ref={setStageEl} data-testid="ta-chart" onPointerUpCapture={savePaneStretch}>
           {bm.card}
           <SmcObOverlay layers={layerState} smc={smc} timeframe={timeframe} onToggle={toggleLayer} />
-          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={`${layerState?.volume}${layerState?.rsi}${layerState?.macd}${layerState?.adx}${layerState?.orderflow}${layerState?.foreign}${layerState?.elliottOsc}${layerState?.stoch}${layerState?.stochRsi}${layerState?.atr}${layerState?.obv}${layerState?.mfi}${layerState?.cci}${layerState?.willr}${wsWidth}${fullscreen}${chartPrefs.volOverlay}${paneToolsKey}${studiesKey}`}
+          <ChartLegend tv={tvApi} bars={displayBars} ticker={ticker} timeframe={timeframe} paneNotes={paneNotes} paneValue={paneValueAll} priceExtras={priceExtrasAll} paneTitle={paneTitleAll} layoutKey={legendKey}
             onClosePane={closeLegend} onSettings={legendSettings} hasSettings={(k) => isStudyId(k) || CATALOG.some((c) => c.key === k && c.settings) || Boolean(legendLive && PLOT_SPEC[k as LayerKey])} live={legendLive} paneTools={paneToolsUi} />
           {taChartExtras && !classic && <BarCountdown tv={tvApi} timeframe={timeframe} active={forming} />}
           <div className="ws-chips">
@@ -2692,7 +2694,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       {season.on && <Suspense fallback={null}><SeasonPanel s={season} ticker={ticker} tv={tvApi} compact={isMobile} onClose={() => toggleLayer("season")} /></Suspense>}
       {taTimeEvents === true && layerState?.timeEvents && <Suspense fallback={null}><TimeEventsPanel ticker={ticker} exchange={paLayer.venue ?? null} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} daily={bars} chartBars={currentBars}
         timeframe={timeframe} now={nowTick} tv={tvApi} compact={isMobile} onRoom={setTimeRoom} onClose={() => toggleLayer("timeEvents")}
-        context={taTimeContext === true} zone={taTimeZone === true} season={taTimeSeason === true} shares={dilutionV2 === true} plan={taTimePlan === true} bench={benchmarkBars} adjusted={dataContext?.priceBasis === "ADJUSTED_CUMULATIVE"} /></Suspense>}
+        context={taTimeContext === true} zone={taTimeZone === true} season={taTimeSeason === true} shares={dilutionV2 === true} plan={taTimePlan === true} onChart={taTimeOnchart === true} stage={stageEl} layoutKey={legendKey} drawing={activeTool !== null || activeShape !== null || v2.tool !== null} bench={benchmarkBars} adjusted={dataContext?.priceBasis === "ADJUSTED_CUMULATIVE"} /></Suspense>}
       <div className="ws-footbar" data-testid="ws-footbar">
         {!isMobile && <div className="ws-group" role="group" aria-label="Khoảng nhìn">
           {rangesFor(timeframe).map((r) => (

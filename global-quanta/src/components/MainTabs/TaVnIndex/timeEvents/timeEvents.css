@@ -58,3 +58,47 @@
   .tev-yr { grid-template-columns: auto auto; padding: 6px 0 2px; } .tev-yr .tev-dots { grid-row: 2; grid-column: 1 / -1; } .tev-yr span { text-align: right; font-size: 11px; } .tev-yr small { display: none; }
   .tev-lot select, .tev-lot input { min-height: 40px; font-size: 16px; }
 }
+
+/* T-306 / T-307 (cờ taTimeOnchart): câu trên chart và thẻ. */
+.tev2-say { position: absolute; left: 6px; z-index: 13; display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 6px 0 8px; border: 0; border-radius: 6px; background: #1b222b; color: #f1f5f9; font: 600 12px/20px Outfit, Inter, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.tev2-say::before { content: ""; position: absolute; inset: -8px 0; }
+.tev2-say:hover, .tev2-say[aria-expanded="true"] { background: #28313c; }
+.tev2-say svg { color: #94a3b8; transition: transform 160ms ease-out; } .tev2-say[aria-expanded="true"] svg { transform: rotate(180deg); }
+.tev2-say i { width: 10px; height: 10px; border-radius: 2px; background: rgba(255,255,255,.14); }
+.tev2-say[data-tone="ok"] i, .tev2-leg i[data-k="ok"] { background: rgba(56,189,248,.34); box-shadow: inset 0 -2px 0 #7dd3fc; }
+.tev2-say[data-tone="late"] i, .tev2-leg i[data-k="late"] { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Cpath d='M-1 6L6 -1M-1 1L1 -1M4 6L6 4' stroke='%23fbbf24' stroke-opacity='.9'/%3E%3C/svg%3E") rgba(251,191,36,.14); }
+.tev2-say[data-tone="sell"] { background: #5a1a2b; color: #ffe4e9; } .tev2-say[data-tone="sell"] svg { color: #fda4af; } .tev2-say[data-tone="sell"] i { width: auto; height: auto; background: none; } .tev2-say[data-tone="sell"] i::after { content: "!"; font-style: normal; font-weight: 700; color: #fda4af; }
+.tev2-say[data-tone="ask"] i { background: none; border: 1px dashed #94a3b8; }
+.tev2-card { position: absolute; left: 0; top: calc(100% + 6px); z-index: 60; width: 460px; max-width: 100%; display: flex; flex-direction: column; box-sizing: border-box; border: 1px solid var(--q-line-3); border-radius: 16px; background: #11171e; box-shadow: 0 18px 48px rgba(0,0,0,.6); color: var(--q-text-2); font: 400 13px/1.5 Outfit, Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.tev2-card p { margin: 0; } .tev2-card button { font: inherit; cursor: pointer; }
+.tev2-tabs { display: flex; align-items: center; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid var(--q-line); } .tev2-tabs > span { flex: 1; }
+.tev2-tabs button { min-height: 34px; padding: 0 11px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--q-text-3); font-weight: 500; } .tev2-tabs button:hover { color: var(--q-text); } .tev2-tabs button[aria-selected="true"] { color: var(--q-text); font-weight: 600; border-bottom-color: var(--q-text); }
+.tev2-tabs .tev2-ic { padding: 0 9px; display: inline-flex; align-items: center; }
+.tev2-body { display: grid; gap: 8px; padding: 12px 14px; min-height: 0; max-height: 340px; overflow: auto; overscroll-behavior: contain; }
+.tev2-main { color: var(--q-text); font-size: 14px; } .tev2-main em { font-style: normal; font-size: 13px; color: var(--q-text-3); }
+.tev2-body h4 { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--q-text); }
+.tev2-body dl { display: grid; grid-template-columns: 86px 1fr; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--q-line); } .tev2-body dt { color: var(--q-text); font-weight: 600; } .tev2-body dd { margin: 0; }
+.tev2-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tev2-seg { display: inline-flex; padding: 2px; border-radius: 10px; background: rgba(255,255,255,.05); } .tev2-seg button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--q-text-3); } .tev2-seg button[aria-pressed="true"] { background: rgba(255,255,255,.13); color: var(--q-text); font-weight: 600; }
+.tev2-step { display: inline-flex; align-items: center; gap: 2px; } .tev2-step b { min-width: 44px; text-align: center; color: var(--q-text); font-weight: 600; } .tev2-step button:not(.tev2-txt) { width: 32px; height: 32px; border: 0; border-radius: 8px; background: rgba(255,255,255,.07); color: var(--q-text); font-size: 17px; line-height: 1; }
+.tev2-txt { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--q-text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 3px; }
+.tev2-list { margin: 0; padding: 0; list-style: none; } .tev2-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--q-line); } .tev2-list b { color: var(--q-text); font-weight: 600; } .tev2-list span { text-align: right; color: var(--q-text-3); }
+.tev2-acts { justify-content: flex-start; } .tev2-acts button { min-height: 34px; padding: 0 12px; border: 1px solid var(--q-line-3); border-radius: 9px; background: none; color: var(--q-text); }
+.tev2-leg { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; } .tev2-leg li { display: flex; align-items: center; gap: 10px; } .tev2-leg i { flex: none; width: 26px; height: 13px; border-radius: 3px; box-sizing: border-box; background: rgba(255,255,255,.08); }
+.tev2-leg i[data-k="held"] { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='5'%3E%3Cpath d='M-1 6L6 -1M-1 1L1 -1M4 6L6 4' stroke='%23ffffff' stroke-opacity='.5'/%3E%3C/svg%3E") transparent; } .tev2-leg i[data-k="share"] { background: rgba(214,167,122,.45); border: solid #d6a77a; border-width: 1px 0; } .tev2-leg i[data-k="kq"] { background: rgba(167,139,250,.14); border: 1px dashed #a78bfa; } .tev2-leg i[data-k="zone"] { background: none; border: 1px dashed rgba(226,232,240,.8); }
+.tev2-foot { padding: 8px 14px 10px; border-top: 1px solid var(--q-line); font-size: 11px; color: var(--q-text-3); }
+.tev2-card .tev-lot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 12px; } .tev2-card .tev-lot label { display: grid; gap: 4px; } .tev2-card .tev-lot select, .tev2-card .tev-lot input { width: 100%; box-sizing: border-box; min-height: 36px; font-size: 14px; } .tev2-card .tev-lot > span { align-self: center; }
+.tev2-card .tev-card, .tev2-card .tev-years { border: 0; padding: 0; grid-template-columns: 1fr; font-size: 12px; } .tev2-card .tev-strip, .tev2-card .tev-ctx { font-size: 12px; }
+.tev2-card .tev-yr { grid-template-columns: auto auto; padding: 6px 0 2px; } .tev2-card .tev-yr .tev-dots { grid-row: 2; grid-column: 1 / -1; } .tev2-card .tev-yr > span { text-align: right; } .tev2-card .tev-yr small { display: none; }
+.tev2-card .tev-link { color: var(--q-text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 3px; }
+.tev2-card .ws-btn { min-height: 32px; padding: 0 10px; border: 1px solid var(--q-line-3); border-radius: 9px; background: none; color: var(--q-text); font-size: 12px; } .tev2-card .ws-btn[aria-pressed="true"] { background: rgba(255,255,255,.13); }
+.tev2-card :focus-visible, .tev2-say:focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+.tev2-wrap { display: contents; }
+.tev2-card[data-sheet] { position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 50dvh; z-index: 200; border-radius: 18px 18px 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); font-size: 14px; }
+.tev2-card[data-sheet] .tev2-tabs button { min-height: 42px; } .tev2-card[data-sheet] .tev2-body { flex: 1; min-height: 0; max-height: none; } .tev2-card[data-sheet] .tev2-seg button, .tev2-card[data-sheet] .tev2-step button:not(.tev2-txt), .tev2-card[data-sheet] .ws-btn, .tev2-card[data-sheet] .tev2-acts button, .tev2-card[data-sheet] .tev2-txt { min-height: 38px; min-width: 38px; } .tev2-card[data-sheet] .tev-lot select, .tev2-card[data-sheet] .tev-lot input { min-height: 42px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .tev2-say svg { transition: none; } }
+@media (max-width: 759px) { .tev2-say { scroll-margin-bottom: calc(50dvh + 14px); } }
+.tev2-say[data-tone="unknown"] i { background: none; width: auto; height: auto; } .tev2-say[data-tone="unknown"] i::after { content: "?"; font-style: normal; color: #cbd5e1; }
+.tev2-tabs > div { display: flex; flex: 1; gap: 2px; min-width: 0; } .tev2-tabs > div .tev2-ic { margin-left: auto; }
+.tev2-card.tev2-card[tabindex]:focus-visible { outline: none; }
+.tev2-card[data-full]:not([data-sheet]) { top: auto; }
