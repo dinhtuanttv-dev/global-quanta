@@ -107,3 +107,12 @@ Người dùng cho phép mở khoá 5 tệp, đổi tên tab và chuyển chế 
 Khác đề xuất: mặc định 30 ngày thay vì 5 phiên, vì ngày 28/12 không có sự kiện nào trong 5 phiên (2 sự kiện trong 14 ngày, 35 trong 30 ngày). Xoá `TimelineModes.tsx` (chỉ là nút chuyển hai chế độ).
 
 Chưa đổi: chữ "Timeline điểm mua" ở Radar, Elite và thanh trạng thái, vì đó là các tab khác. Các mục 4, 5, 15, 16, 18 thuộc đợt 3 và 4.
+
+## Sửa hai điểm trên giao diện cũ (T-285 · 28/12/2026)
+
+Bố cục, bộ lọc và chế độ 2D giữ như cũ. Chỉ sửa hai chỗ người dùng yêu cầu:
+
+- **Chưa khớp lệnh:** nguồn giá trả 0 và −100%; nay hiện giá tham chiếu kèm "TC", không có phần trăm.
+- **"Gần đạt":** nhãn xám "TRONG KHUNG" / "CHỈ THEO DÕI" / "ĐÃ QUA KHUNG", số xám, nhóm riêng "Trong khung, gần đạt". Ô "đang trong vùng", "sắp tới" và số trên nút tab chỉ đếm mã đạt kiểm định.
+
+`BuyTimelineTab.tsx` là tệp khoá F0: mã băm và bản chụp cập nhật cùng commit. Radar, Elite và các tab khác không đổi.
