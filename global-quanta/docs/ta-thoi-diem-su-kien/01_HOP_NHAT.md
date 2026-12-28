@@ -78,3 +78,17 @@ GPT và tác tử đều khuyên bản đầu chỉ gồm đợt 1–2. Đồng 
 
 ## 7. Chưa kiểm
 Độ phủ ngày tạm ngừng toàn thị trường; bản mẫu trên điện thoại; PZ cho mã ngoài danh sách Elite (hiện tối đa 150 mã, `hlWatch.js`); 8 mã đo không đại diện toàn thị trường. Antigravity vẫn hết hạn mức.
+
+## 8. Đã làm tới đâu (28/12/2026)
+
+| Đợt | Trạng thái | Nghiệm thu |
+|---|---|---|
+| 1 · Lõi Thời gian | Chạy thật, #869 | Ca IDC đúng; mỗi bài kiểm có cả hành vi cũ |
+| 2 · Chỉ báo trên chart | Chạy thật, #869 | 50 mã, 1.165 phép, 0 sai; lớp tắt không thêm yêu cầu mạng |
+| 3 · Dải ngành, thẻ lịch sử | PR nháp #870, cờ tắt | Bật hay tắt không đổi trạng thái |
+| 4 · Vùng giá PZ | PR nháp #870, cờ tắt | 26/26 mã trùng tab Quyết định |
+
+**Khác với đặc tả ở trên:**
+- Khi bật lớp, chart tự đưa về khoảng 58 nến gần nhất (điện thoại 26), vì ở 250 nến các mốc dồn thành một vệt.
+- Bộ PZ chỉ theo dõi 37 mã ở phiên 25/12. Mã ngoài danh sách được tính riêng một phiên và ghi rõ. Trên 37 mã này, cách tính riêng ra "Vùng mua" trùng 10/10 và không báo thừa; phát lại 40 phiên thì báo thừa 2 mã nên không dùng.
+- Đúng ngày GDKHQ không vẽ vùng giá, vì mức chốt phiên trước còn ở gốc giá cũ.

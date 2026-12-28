@@ -13,6 +13,7 @@ import {
   type TimeContext,
 } from "./types";
 import {
+  availableHalts,
   buildTimeContext,
   vnClock,
 } from "./timeContext";
@@ -50,6 +51,7 @@ export * from "./stageTime";
 export * from "./cycleTime";
 export * from "./seasonTime";
 export * from "./calendarTime";
+export * from "./corpFacts";
 export * from "./sessionTime";
 export * from "./convergeTime";
 export * from "./summary";
@@ -300,7 +302,7 @@ export function buildTimeCenterInWorker(
 export type TimeCenterRefresh = Pick<
   TimeCenterInput,
   "observedAt" | "purchaseDate" | "eventSnapshots" |
-  "sourceSnapshots" | "halts" | "haltCoverage"
+  "sourceSnapshots" | "halts" | "haltCoverage" | "coreFix"
 >;
 
 /**
@@ -336,6 +338,8 @@ export function refreshTimeCenter(
     observedAt: input.observedAt,
     observedAtVN: clock.iso,
     minuteVN: clock.minute,
+    // T-291: ngày tạm ngừng tải về sau worker vẫn phải có hiệu lực ngay.
+    ...(input.coreFix && input.halts ? { halts: availableHalts(input) } : {}),
   };
 
   const session = sessionTime(context);

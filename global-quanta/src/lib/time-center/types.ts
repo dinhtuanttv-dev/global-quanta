@@ -129,6 +129,8 @@ export interface TimeCenterInput {
   readonly exchange?: string | null;
   readonly exchangeHistory?: readonly ExchangePeriod[];
   readonly halts?: readonly HaltPeriod[];
+  /** T-291 (cờ timeCoreFix): sửa 6 lỗi lõi lịch. Thiếu / false: y như trước. */
+  readonly coreFix?: boolean;
   readonly calendar?: CalendarSnapshot | null;
   readonly eventSnapshots?: readonly EventSnapshot[];
   readonly purchaseDate?: ISODate | null;
@@ -140,6 +142,8 @@ export interface CalendarInfo {
   readonly from: ISODate | null;
   readonly to: ISODate | null;
   readonly holidays: readonly ISODate[];
+  /** T-291 (coreFix): ngày nghỉ mới chỉ suy theo quy tắc. */
+  readonly rules?: readonly ISODate[];
 }
 
 export interface TimeContext {

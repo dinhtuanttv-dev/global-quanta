@@ -1,0 +1,28 @@
+/* T-292: bảng đọc của chỉ báo Thời điểm và sự kiện. Chỉ token --q-*; chữ ≥ 11px. */
+.ws-timeev { display: grid; gap: 6px; min-width: 0; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--q-line-2); background: var(--q-surface); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--q-text-2); }
+.ta-glass .ws-timeev { border-radius: 20px; padding: 8px 12px; background: transparent; }
+.tev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tev-head h3 { margin: 0 2px 0 0; font-size: 13px; font-weight: 600; color: var(--q-text); }
+.tev-gap { flex: 1; min-width: 0; }
+.tev-seg { display: inline-flex; gap: 2px; }
+.tev-x { width: 28px; padding: 0; justify-content: center; }
+.tev-chip { --c: var(--q-text-2); padding: 1px 8px; border-radius: 7px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.tev-chip[data-tone="ok"] { --c: #7dd3fc; }
+.tev-chip[data-tone="late"] { --c: var(--q-warn); }
+.tev-chip[data-tone="sell"] { --c: var(--q-down); }
+.tev-say { margin: 0; font-size: 13px; line-height: 1.5; color: var(--q-text); }
+.tev-say span { color: var(--q-text-3); }
+.tev-lot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 11px; color: var(--q-text-3); }
+.tev-lot label { display: inline-flex; align-items: center; gap: 6px; }
+.tev-lot select, .tev-lot input { min-height: 30px; padding: 0 8px; border: 1px solid var(--q-line-2); border-radius: 8px; background: var(--q-surface-2); color: var(--q-text); font: inherit; font-size: 12px; }
+.tev-lot input { width: 92px; }
+.tev-lot input[aria-invalid="true"] { border-color: var(--q-down); }
+.tev-next { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--q-text-3); }
+.tev-next b { font-weight: 600; color: var(--q-text-2); }
+.tev-foot { margin: 0; font-size: 11px; color: var(--q-text-3); }
+.tev-retry { display: inline-flex; min-height: 24px; margin: 0 6px 0 2px; padding: 0 8px; font-size: 11px; }
+.tev-lot :focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+@container ws (max-width: 759px) {
+  .tev-gap { flex-basis: 100%; height: 0; } .tev-seg .ws-btn { min-height: 36px; } .tev-x { width: 36px; margin-left: auto; }
+  .tev-lot select, .tev-lot input { min-height: 40px; font-size: 16px; }
+}
