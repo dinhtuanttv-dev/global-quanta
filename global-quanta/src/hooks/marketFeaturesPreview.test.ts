@@ -9,7 +9,7 @@ describe("withPreview", () => {
   it("bản xem thử: chỉ khi địa chỉ có ?thu=chart, và chỉ các cờ chart này", () => {
     expect(withPreview(FEATURES_DEFAULT, "1", "")).toBe(FEATURES_DEFAULT);
     const on = withPreview(FEATURES_DEFAULT, "1", "?tab=ta&thu=chart");
-    expect(Object.entries(on).filter(([k, v]) => v !== FEATURES_DEFAULT[k as keyof typeof FEATURES_DEFAULT]).map(([k]) => k).sort()).toEqual(["ta4h", "taMultiTf", "taSeason", "taTimeEvents", "timeCoreFix", "timeSeasonCheck"]);
+    expect(Object.entries(on).filter(([k, v]) => v !== FEATURES_DEFAULT[k as keyof typeof FEATURES_DEFAULT]).map(([k]) => k).sort()).toEqual(["ta4h", "taMultiTf", "taSeason", "taTimeContext", "taTimeEvents", "taTimeZone", "timeCoreFix", "timeSeasonCheck"]);
   });
   it("Gateway thiếu / sai kiểu -> tắt; true -> bật", () => {
     expect(parseMarketFeatures({ ta4h: "true", taSeason: 1, timeSeasonCheck: "1" })).toMatchObject({ timeSeasonCheck: false, ta4h: false, taSeason: false, taMultiTf: false });

@@ -20,10 +20,11 @@
 import express from "express";
 import { evidenceRegistry } from "../market/elite/evidenceRegistry.js";
 import { isAdmin } from "./macro.js";
+import { featureGate } from "../market/featureFlags.js";
 import { SIGNAL_SPECS } from "../market/elite/signalRegistry.js";
 import { recentStoreError, storeErrorVi } from "../market/elite/storeHealth.js";
 
-export function createEliteRouter({ getImpact = null, getDilution = null, getProfileFa = null, getHlWatch = null, getPanel, getCashGate = null, getEvidence = null, getDecision = null, getChatTools = null, getRisk = null, getRetro = null, getBuyTiming = null, getEliteZones = null, getUserFilters = null, getToShadow = null, getHlLedger = null, getLeadership = null, getScannerItem = null, getEvolution = null, getProfile = null, verifyUser = null, knownSignals = new Set(), adminToken = () => process.env.MARKET_ADMIN_TOKEN || "" }) {
+export function createEliteRouter({ getImpact = null, getDilution = null, getProfileFa = null, getHlWatch = null, getFeatures = () => null, getPanel, getCashGate = null, getEvidence = null, getDecision = null, getChatTools = null, getRisk = null, getRetro = null, getBuyTiming = null, getEliteZones = null, getUserFilters = null, getToShadow = null, getHlLedger = null, getLeadership = null, getScannerItem = null, getEvolution = null, getProfile = null, verifyUser = null, knownSignals = new Set(), adminToken = () => process.env.MARKET_ADMIN_TOKEN || "" }) {
   const router = express.Router();
   // Không có dữ liệu: nếu kho dữ liệu vừa lỗi -> 503 kèm nguyên nhân thật; ngược lại 404 "chưa tính".
   const missing = (res, msg) => {
@@ -257,6 +258,13 @@ export function createEliteRouter({ getImpact = null, getDilution = null, getPro
     if (!s) return missing(res, "Chưa có dữ liệu vị trí giá.");
     res.set("Cache-Control", "public, max-age=600");
     res.json(s);
+  }));
+  // T-294 (FEATURE_TA_TIME_ZONE): vị trí giá của một mã cho chart Kỹ thuật (chỉ đọc).
+  router.get("/price-zone/:ticker", wrap(async (req, res) => {
+    const off = featureGate(getFeatures(), "taTimeZone"); if (off) return res.status(off.status).json(off.body);
+    const t = String(req.params.ticker ?? "").toUpperCase(); if (!/^[A-Z0-9]{3,10}$/.test(t)) return res.status(400).json({ error: "Mã không hợp lệ." });
+    const d = getHlWatch ? await getHlWatch().one(t) : null; if (!d) return missing(res, "Chưa có dữ liệu vị trí giá.");
+    res.set("Cache-Control", "public, max-age=300"); res.json(d);
   }));
   router.get("/hl/watch/log", wrap(async (req, res) => {
     const d = typeof req.query.date === "string" && ISO_DATE.test(req.query.date) ? req.query.date : null;

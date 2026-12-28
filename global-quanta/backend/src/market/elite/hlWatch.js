@@ -33,7 +33,7 @@ export function basesFromStrategies({ sepa, baseBreakout }, date) {
  * @param deps.strategyDocs   () -> { sepa, baseBreakout } (tài liệu chiến lược mới nhất)
  * @param deps.vnIndex        () -> [[ngày, đóng cửa]]
  */
-export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({}), vnIndex = null, now = Date.now, log = console, cfg = PZ_RULES }) {
+export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({}), vnIndex = null, now = Date.now, log = console, cfg = PZ_RULES, exchanges = null }) {
   const kv = async (k) => { try { return (await store.getKv(k))?.value ?? null; } catch { return null; } };
 
   async function previous(date) {
@@ -115,7 +115,33 @@ export function createHlWatch({ store, ohlcBars, strategyDocs = async () => ({})
 
   async function log_(date) { const lg = (await kv(PZ_KV.log))?.entries ?? []; return date ? lg.filter((e) => e.date === date) : lg.slice(-LOG_API_ENTRIES); }
   async function snapshot(date) { if (date) return kv(PZ_KV.snapshot(date)); const d = ((await kv(PZ_KV.index))?.dates ?? []).at(-1); return d ? kv(PZ_KV.snapshot(d)) : null; }
-  return { run, recentExits, log: log_, snapshot };
+  /**
+   * T-294 (FEATURE_TA_TIME_ZONE): vị trí giá của MỘT mã cho chart Kỹ thuật, luôn ở phiên của ảnh chụp mới nhất.
+   *   scope "ELITE": mã có trong ảnh chụp đã khoá -> trả nguyên bản ghi, trùng với tab Quyết định.
+   *   scope "SOLO":  mã ngoài danh sách theo dõi -> pzStep một phiên, không lịch sử trạng thái, nền phải cùng phiên. Đo trên 37 mã của ảnh chụp 25/12/2026:
+   *                  cách này trùng "Vùng mua" 10/10, không báo thừa; phát lại 40 phiên thì báo thừa 2 mã nên không dùng.
+   * Chỉ đọc: không ghi ảnh chụp, nhật ký hay danh mục.
+   */
+  const solo = new Map(); let shared = null;
+  async function one(ticker) {
+    const snap = await snapshot();
+    if (!snap?.records) return null;
+    const head = { ticker, date: snap.date, version: snap.version ?? PZ_VERSION };
+    if (snap.records[ticker]) return { ...head, scope: "ELITE", ...pzPublic(snap.records[ticker]) };
+    const key = `${snap.date}|${ticker}`, hit = solo.get(key);
+    if (hit && now() - hit.at < 10 * 60_000) return hit.doc;
+    if (!shared || shared.date !== snap.date || now() - shared.at > 10 * 60_000) {
+      const [docs, ex] = await Promise.all([strategyDocs().catch(() => ({})), exchanges ? exchanges().catch(() => null) : null]);
+      shared = { date: snap.date, at: now(), bases: basesFromStrategies(docs ?? {}, snap.date).bases, ex };
+    }
+    const all = (await ohlcBars([ticker], snap.date))?.get(ticker) ?? [], b = all.filter((x) => x.date <= snap.date && x.close > 0 && x.high > 0 && x.low > 0);
+    const rec = pzStep({ bars: b, base: shared.bases.get(ticker) ?? (b.length ? detectBox(b, cfg) : null), prev: null, ctx: { date: snap.date, held: false, tier1: false, exchange: shared.ex?.get(ticker) ?? "HOSE", rs: null }, cfg });
+    const doc = { ...head, scope: "SOLO", ...pzPublic(rec), since: null, sessions: null, lane: null };
+    if (solo.size > 400) solo.clear();
+    solo.set(key, { at: now(), doc });
+    return doc;
+  }
+  return { run, recentExits, log: log_, snapshot, one };
 }
 
 /**

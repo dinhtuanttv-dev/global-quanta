@@ -49,6 +49,7 @@ import { createLeadershipService } from "./market/elite/leadershipService.js";
 import { createScreenerSeries } from "./market/strategies/screenerSeries.js";
 import { createEliteAdjustedBars, createEliteAdjustedCloses } from "./market/elite/adjustedCloses.js";
 import { createHlWatch } from "./market/elite/hlWatch.js";
+import { currentExchangeMap } from "./market/exchangeOf.js";
 import { consensusDisplay } from "./market/scanner/scanEngine.js";
 import { createDecisionService } from "./market/elite/decisionService.js";
 import { createEliteChatTools } from "./market/elite/chatTools.js";
@@ -404,6 +405,7 @@ const getEliteHlWatch = () => (eliteHlWatch ??= createHlWatch({
     return { sepa, baseBreakout };
   },
   vnIndex: vnIndexCloses,
+  exchanges: () => currentExchangeMap(getMarketRuntime().store, []),
 }));
 const getEliteDecision = () => (eliteDecision ??= createDecisionService({ sessionDates: vnIndexSessionDates, priceWatch: getEliteHlWatch(), store: getMarketRuntime().store, panel: getElitePanel(), evidence: getEliteEvidence(), leadership: getEliteLeadership(), adjustedCloses: eliteAdjustedCloses, vnIndex: vnIndexCloses, userFilters: getUserFilters(), buyZone: validatedBuyZone,
   dilution: (date, tickers) => getEliteDilution().phases(date, tickers),
@@ -652,7 +654,7 @@ app.use("/api/elite/journal", createJournalRouter({
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId,
   findUserIdByEmail: async (email) => (await getMarketRuntime().auth.listUsers()).find((u) => String(u.email).toLowerCase() === email)?.id ?? null,
 }));
-app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileFa: getEliteProfileFa, getDilution: getEliteDilution, getHlWatch: getEliteHlWatch, getPanel: getElitePanel, getLeadership: getEliteLeadership, getScannerItem: eliteScannerItem, getEvolution: () => getEliteEvolution(), getProfile: () => getEliteProfileSnapshot(), getCashGate, getEvidence: getEliteEvidence, getDecision: getEliteDecision, getChatTools: getEliteChatTools, getRisk: getEliteRisk, getRetro: getEliteRetro, getBuyTiming: getEliteBuyTiming, getEliteZones, getToShadow: () => getMarketRuntime().eliteToShadow ?? null, getHlLedger: () => getMarketRuntime().hlLedger ?? null, getUserFilters,
+app.use("/api/elite", createEliteRouter({ getImpact: getEliteImpact, getProfileFa: getEliteProfileFa, getDilution: getEliteDilution, getHlWatch: getEliteHlWatch, getFeatures: () => getMarketRuntime().features, getPanel: getElitePanel, getLeadership: getEliteLeadership, getScannerItem: eliteScannerItem, getEvolution: () => getEliteEvolution(), getProfile: () => getEliteProfileSnapshot(), getCashGate, getEvidence: getEliteEvidence, getDecision: getEliteDecision, getChatTools: getEliteChatTools, getRisk: getEliteRisk, getRetro: getEliteRetro, getBuyTiming: getEliteBuyTiming, getEliteZones, getToShadow: () => getMarketRuntime().eliteToShadow ?? null, getHlLedger: () => getMarketRuntime().hlLedger ?? null, getUserFilters,
   verifyUser: async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId, knownSignals: new Set(SPEC_BY_ID.keys()) }));
 // Bộ não AI Thần đèn: kho + Giám sát + Ghi chép hỏi đáp dùng chung cho AI Thần đèn (B3/B4) và Ghi chép / Đồng bộ (B1/B2) bên dưới.
 let brainVault = null, brainAuditor = null, brainQa = null;
