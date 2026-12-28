@@ -20,7 +20,7 @@ export interface QualityDetail {
 export type CorporateRowV2 = CorpRow & Partial<Pick<
   CorpEvent,
   "meeting" | "end" | "type" | "cat" | "group" | "label" |
-  "title" | "period" | "year" | "cash" | "ratio"
+  "title" | "period" | "year" | "cash" | "ratio" | "date"
 >>;
 
 interface SnapshotBaseV2 {

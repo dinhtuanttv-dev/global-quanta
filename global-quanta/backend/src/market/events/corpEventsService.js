@@ -14,7 +14,7 @@ const writeGz = (f, o) => { const tmp = `${f}.tmp-${process.pid}`; fs.writeFileS
 const vnToday = (t) => new Date(t + 7 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
-export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () => null, fetchImpl = globalThis.fetch, now = Date.now, log = console, since = "2015-01-01", chunk = 40 }) {
+export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () => null, fetchImpl = globalThis.fetch, now = Date.now, log = console, since = "2015-01-01", chunk = 40, checkTicker = false }) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "corp-events.json.gz");
   let memo = null, running = false, last = null;
@@ -106,8 +106,8 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
     return { version: DF_VERSION, label: "MÔ TẢ", test: "DF-r1 KHÔNG ĐẠT", asOf: today, days, rows };
   }
 
-  /** Toàn bộ lịch sử một mã (ngăn chi tiết, dự báo). */
-  function ticker(t) { const d = load(); if (!d) return null; return { version: d.version, fetchedAt: d.fetchedAt, ticker: t, events: d.events.filter((e) => e.t === t) }; }
+  /** Toàn bộ lịch sử một mã (ngăn chi tiết, dự báo). T-291: `checkTicker` kèm kiểm chéo CafeF cho sự kiện chưa qua, trước đây chỉ có ở lịch chung nên mốc lệch nguồn không bao giờ tới được chart. */
+  function ticker(t) { const d = load(); if (!d) return null; return { version: d.version, fetchedAt: d.fetchedAt, ticker: t, events: d.events.filter((e) => e.t === t).map((e) => (checkTicker && keyDate(e) >= vnToday(now()) && crossCheckable(e.cat) ? { ...e, check: crossCheck(e, cafefNews(e.t)) } : e)) }; }
 
   return { refresh, window, checkOf, ticker, habits, doc: () => load(), hasData: () => fs.existsSync(file), status: () => ({ version: CE_VERSION, running, last, fetchedAt: load()?.fetchedAt ?? null, events: load()?.events?.length ?? 0 }) };
 }

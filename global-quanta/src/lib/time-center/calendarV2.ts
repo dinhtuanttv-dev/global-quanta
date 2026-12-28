@@ -28,9 +28,12 @@ import {
   type CorporateRowV2,
   type SourceSnapshot,
 } from "./v2Types";
+import { exitKind } from "./corpFacts";
 import { metric } from "./qualityV2";
 
-export type EventKindV2 = EventKind | "MEETING";
+/** Mốc trạng thái chỉ có khi coreFix (T-291): giao dịch cuối, tạm ngừng, hạn chế, niêm yết, huỷ, niêm yết bổ sung. */
+export type StatusKind = "LAST_TRADE" | "SUSPEND" | "RESTRICTED" | "LISTING" | "DELIST" | "ADD_LISTING";
+export type EventKindV2 = EventKind | "MEETING" | StatusKind;
 export type SourceState = "available" | "missing" | "not-applicable";
 export type SettlementPosition = "BEFORE" | "INSIDE" | "AFTER";
 
@@ -122,6 +125,7 @@ export function liveEventSnapshots(
         year: e.year,
         cash: e.cash,
         ratio: e.ratio,
+        date: e.date,
       }));
 
     out.push({
@@ -206,9 +210,9 @@ export function selectSources(
 
 export function settlementV2(
   ctx: TimeContext,
-  input: Pick<TimeCenterInput, "purchaseDate" | "halts" | "haltCoverage">,
+  input: Pick<TimeCenterInput, "purchaseDate" | "halts" | "haltCoverage" | "coreFix">,
 ): Settlement {
-  const result = settlementTime(ctx, input.purchaseDate);
+  const result = settlementTime(ctx, input.purchaseDate, input.coreFix === true);
   const target = result.settlementDate.value;
 
   if (!target) return result;
@@ -260,6 +264,8 @@ interface EventSpec {
   row?: CorporateRowV2;
   fiscal?: string;
   warning?: string;
+  /** T-291: khoảng dự kiến đã qua mà chưa thấy công bố. */
+  overdue?: boolean;
 }
 
 function makeEventV2(
@@ -280,7 +286,7 @@ function makeEventV2(
   ) return null;
 
   const status: NonNullable<CalendarEvent["status"]["value"]> =
-    spec.to < ctx.today ? "PAST" :
+    spec.to < ctx.today ? (spec.overdue ? "OVERDUE" : "PAST") :
     spec.from > ctx.today ? "UPCOMING" :
     spec.from === spec.to ? "TODAY" : "IN_RANGE";
 
@@ -320,6 +326,8 @@ function makeEventV2(
         : `Còn ${Math.max(0, start.value)} phiên đến đầu và ${Math.max(0, end.value)} phiên đến cuối khoảng`;
   } else if (status === "PAST" && end.value !== null) {
     text = `Đã qua ${Math.abs(end.value)} phiên`;
+  } else if (status === "OVERDUE" && end.value !== null) {
+    text = `Quá khoảng dự kiến ${Math.abs(end.value)} phiên, chưa ghi nhận công bố`;
   }
 
   const target = settlement.settlementDate.value;
@@ -382,10 +390,31 @@ function makeEventV2(
   };
 }
 
+const STATUS_KINDS: ReadonlySet<EventKindV2> = new Set<EventKindV2>(["LAST_TRADE", "SUSPEND", "RESTRICTED", "LISTING", "DELIST", "ADD_LISTING"]);
+
+/** T-291: ngày của các sự kiện trạng thái. Loại không nhận ra thì bỏ, không đoán. */
+function statusDates(
+  e: CorporateRowV2,
+  rows: readonly CorporateRowV2[],
+): [EventKindV2, string, string | null | undefined][] {
+  const how = { transfer: "chuyển sàn", delist: "huỷ niêm yết", unknown: "chưa rõ chuyển sàn hay huỷ" }[exitKind(rows, e)];
+
+  switch (e.cat) {
+    case "LAST_TRADE": return [["LAST_TRADE", `Phiên cuối ở sàn cũ (${how})`, e.date]];
+    case "DELIST": return [["DELIST", `Rời sàn cũ (${how})`, e.date]];
+    case "LISTING": return [["LISTING", "Phiên giao dịch đầu tiên", e.date]];
+    case "ADD_LISTING": return [["ADD_LISTING", "Cổ phiếu bổ sung được giao dịch", e.date]];
+    case "HALT": return e.type === "suspend"
+      ? [["SUSPEND", "Tạm ngừng giao dịch, không mua bán được", e.date]]
+      : [["RESTRICTED", "Hạn chế giao dịch, vẫn khớp được theo quy định", e.date]];
+    default: return [];
+  }
+}
+
 function legacyEvent(
   e: CalendarEventV2,
 ): e is CalendarEventV2 & { kind: EventKind } {
-  return e.kind !== "MEETING";
+  return e.kind === "GDKHQ" || e.kind === "RECORD" || e.kind === "PAY" || e.kind === "KQKD";
 }
 
 function eventMark(
@@ -421,9 +450,10 @@ export function calendarV2(
   input: Pick<
     TimeCenterInput,
     "purchaseDate" | "eventSnapshots" | "sourceSnapshots" |
-    "halts" | "haltCoverage"
+    "halts" | "haltCoverage" | "coreFix"
   >,
 ): CalendarV2Result {
+  const coreFix = input.coreFix === true;
   const settlement = settlementV2(ctx, input);
   const { corporate, earnings } = selectSources(ctx, input);
   const chartDates = new Set(ctx.closedDaily.map(b => b.date));
@@ -474,12 +504,13 @@ export function calendarV2(
         ["RECORD", "Đăng ký cuối cùng", e.record],
         ["PAY", "Thanh toán quyền", e.pay],
         ["MEETING", "ĐHĐCĐ hoặc cuộc họp", e.meeting],
+        ...(coreFix ? statusDates(e, corporate.rows) : []),
       ];
 
       for (const [kind, label, date] of dates) {
         if (!date || !validDate(date)) continue;
 
-        const to = kind === "MEETING" &&
+        const to = (kind === "MEETING" || kind === "SUSPEND" || kind === "RESTRICTED") &&
           e.end &&
           validDate(e.end) &&
           e.end >= date
@@ -490,7 +521,7 @@ export function calendarV2(
           id: `${originId}:${kind}`,
           originId,
           kind,
-          label: suffix ? `${label} · ${suffix}` : label,
+          label: suffix && !STATUS_KINDS.has(kind) ? `${label} · ${suffix}` : label,
           eventAt: date,
           from: date,
           to,
@@ -538,6 +569,7 @@ export function calendarV2(
           from: e.band?.[0] ?? e.expected,
           to: e.band?.[1] ?? e.expected,
           estimated: true,
+          overdue: coreFix,
           knownAt: earnings.knownAt,
           fiscal: e.fiscal,
           warning: `Mẫu riêng của mã n=${e.ownN}`,
@@ -556,9 +588,16 @@ export function calendarV2(
 
   // X4. Mốc xung đột vẫn có mặt trong lịch để người dùng kiểm tra.
   // Không đưa mốc này vào thẻ gần nhất hoặc khối hội tụ.
-  const usable = upcoming.filter(e => !e.conflict);
+  const usable = upcoming.filter(e => !e.conflict && e.status.value !== "OVERDUE");
   const nearest = usable[0];
   const conflicts = events.filter(e => e.conflict).length;
+  // T-291: mốc lệch nguồn đến sớm hơn mốc đang nêu thì phải nói ra, không lặng lẽ nhảy sang mốc sau.
+  const skipped = coreFix
+    ? upcoming.find(e => e.conflict && (!nearest || (e.from.value ?? "") <= (nearest.from.value ?? "")))
+    : undefined;
+  const skippedText = skipped
+    ? `Có mốc sớm hơn đang lệch giữa các nguồn: ${skipped.label.value} ${skipped.from.value}`
+    : undefined;
 
   const missing = ctx.isIndex
     ? "Chỉ số không áp dụng lịch doanh nghiệp"
@@ -578,10 +617,11 @@ export function calendarV2(
         "Mốc hợp lệ gần nhất chưa kết thúc",
         sourceWarning,
         nearest.quality !== "ok" && nearest.reason,
+        skippedText,
         conflicts > 0 && `Đã loại ${conflicts} mốc xung đột khỏi lựa chọn`,
       )
     : na<CalendarEventV2>(
-        conflicts ? "Không có mốc hợp lệ, có ngày đang mâu thuẫn" : missing,
+        skippedText ?? (conflicts ? "Không có mốc hợp lệ, có ngày đang mâu thuẫn" : missing),
       );
 
   const visible = [

@@ -7,6 +7,7 @@ import {
   isHalted,
   validDate,
 } from "./timeContext";
+import { arrivalOf } from "./corpFacts";
 import {
   field,
   na,
@@ -32,7 +33,7 @@ export interface CalendarEvent {
   readonly to: Field<string>;
   readonly sessions: Field<number>;
   readonly sessionsToEnd: Field<number>;
-  readonly status: Field<"UPCOMING" | "TODAY" | "IN_RANGE" | "PAST">;
+  readonly status: Field<"UPCOMING" | "TODAY" | "IN_RANGE" | "PAST" | "OVERDUE">;
   readonly estimated: boolean;
   readonly quality: Quality;
   readonly reason: string;
@@ -45,6 +46,8 @@ export interface Settlement {
   readonly partOfDay: Field<"OPEN" | "AFTERNOON">;
   readonly remaining: Field<number>;
   readonly haltedAtSettlement: Field<boolean>;
+  /** T-291 (coreFix): phiên sớm nhất bán được, bỏ qua các phiên mã tạm ngừng. */
+  readonly sellableDate?: Field<string>;
 }
 
 export interface CalendarTime {
@@ -90,16 +93,21 @@ function noSettlement(reason: string): Settlement {
 export function settlementTime(
   ctx: TimeContext,
   purchaseDate?: string | null,
+  coreFix = false,
 ): Settlement {
   if (ctx.isIndex) return noSettlement("Chỉ số không áp dụng thanh toán cổ phiếu");
   if (!purchaseDate) return noSettlement("Chưa chọn ngày giao dịch giả định");
 
-  if (!validDate(purchaseDate) || purchaseDate > ctx.today) {
+  if (!validDate(purchaseDate) || (purchaseDate > ctx.today && !coreFix)) {
     return noSettlement("Ngày giao dịch giả định không hợp lệ hoặc thuộc tương lai");
   }
 
   const cal = calendarOf(ctx);
   const start = toDayNumber(purchaseDate)!;
+
+  if (coreFix && cal.isTradingDay(start) && isHalted(ctx, purchaseDate)) {
+    return noSettlement("Mã tạm ngừng giao dịch trong ngày đã chọn, không mua được");
+  }
 
   if (!cal.isTradingDay(start) || isHalted(ctx, purchaseDate)) {
     return noSettlement("Ngày đã chọn không có giao dịch hợp lệ của mã");
@@ -125,6 +133,7 @@ export function settlementTime(
     "Ngày thanh toán dùng một phần lịch ước tính";
 
   const halted = isHalted(ctx, target);
+  const sellable = coreFix ? arrivalOf(cal, ctx.halts, purchaseDate)?.sellable ?? null : null;
 
   return {
     purchaseDate: field(
@@ -153,6 +162,15 @@ export function settlementTime(
       estimated,
       "Không xác nhận khả năng khớp lệnh thực tế",
     ),
+    ...(coreFix ? {
+      sellableDate: sellable
+        ? field(
+            sellable,
+            halted ? "Phiên đầu tiên giao dịch lại sau khi hàng về" : "Từ khi hàng về",
+            !covered(ctx, purchaseDate, sellable) && "Một phần lịch dùng quy tắc ước tính",
+          )
+        : na<string>("Mã đang tạm ngừng, chưa có ngày giao dịch lại"),
+    } : {}),
   };
 }
 

@@ -61,6 +61,11 @@ test("LSK1 dịch vụ: nạp theo lô mã, phân trang, cửa sổ ngày + nhó
   round = 1; await ce.refresh();
   assert.ok(ce.window({}).changes.some((c) => c.kind === "CHANGED" && c.field === "ex" && c.to === "2026-11-12"));
   assert.equal(ce.ticker("VNM").events.length, 3);
+  // T-291: mặc định không kèm kiểm chéo (y như trước); bật checkTicker thì sự kiện chưa qua có mức kiểm chéo.
+  assert.ok(ce.ticker("VNM").events.every((e) => !("check" in e)));
+  const on = createCorpEvents({ dir, universe: async () => ["VNM"], isTradingDay: wk, fetchImpl, now: () => Date.parse("2026-11-07T01:00:00Z"), log: { log() {} }, cafefNews: () => [["2026-11-02", "VNM: Thông báo ngày ĐKCC tạm ứng cổ tức đợt 1 năm 2026 bằng tiền mặt"]], checkTicker: true });
+  assert.equal(on.ticker("VNM").events.find((e) => e.cat === "CASH").check.level, "ANNOUNCED_2");
+  assert.ok(!("check" in on.ticker("VNM").events.find((e) => e.type === "alert")));
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

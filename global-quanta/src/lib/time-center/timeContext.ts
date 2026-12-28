@@ -99,6 +99,9 @@ function calendarInfo(input: TimeCenterInput): CalendarInfo {
     holidays: [...g.holidays]
       .filter(d => validDate(d) && d >= g.from && d <= g.to)
       .sort(),
+    ...(input.coreFix && g.rules?.size
+      ? { rules: [...g.rules].filter(d => validDate(d) && d >= g.from && d <= g.to).sort() }
+      : {}),
   };
 }
 
@@ -121,7 +124,9 @@ export function covered(
 ): boolean {
   const g = ctx.calendar;
   return g.from !== null && g.to !== null &&
-    from >= g.from && to <= g.to;
+    from >= g.from && to <= g.to &&
+    // T-291: khoảng có ngày nghỉ mới suy theo quy tắc thì chưa chắc chắn.
+    !g.rules?.some(d => d >= from && d <= to);
 }
 
 export function isHalted(
@@ -210,7 +215,7 @@ function closedHigher(daily: Bar[], tf: "W" | "M"): Bar[] {
   return aggregated.slice(0, i + 1);
 }
 
-function availableHalts(input: TimeCenterInput): HaltPeriod[] {
+export function availableHalts(input: Pick<TimeCenterInput, "halts" | "observedAt">): HaltPeriod[] {
   return (input.halts ?? [])
     .filter(h =>
       validDate(h.from) &&
