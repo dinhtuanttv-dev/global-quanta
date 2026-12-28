@@ -2,13 +2,14 @@
 // Radar trực tiếp → tham chiếu theo nhóm lợi suất → sổ theo dõi tiến TO-L1 (TO-r1) → mô phỏng danh mục → W1–W5 tính lại (MÔ TẢ).
 import { useToOverview } from "../../../../hooks/useCorpEvents";
 import { pct } from "../../../../lib/cotuc/to";
+import { AnnouncementTimeline } from "./AnnouncementTimeline";
 import { ToRadar } from "./ToRadar";
 import { ToLedger, ToLegacyWindows, ToReference, ToSimPanel } from "./ToPanels";
 
 export default function TimingCenter({ onSelectTicker }: { onSelectTicker?: (t: string) => void }) {
-  const { data, error, isLoading } = useToOverview(true);
+  const { data, error, isLoading, retry } = useToOverview(true);
   if (isLoading && !data) return <div className="tw-scope p-4 text-[11px] text-slate-500" role="status">Đang tải Săn cổ tức…</div>;
-  if (!data) return <div className="tw-scope rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-[11px] text-amber-300">Chưa tải được dữ liệu Săn cổ tức từ Gateway{error ? ` (${error.slice(0, 80)})` : ""}.</div>;
+  if (!data) return <div className="tw-scope rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-[11px] text-amber-300">Chưa tải được dữ liệu Săn cổ tức từ Gateway{error ? ` (${error.slice(0, 80)})` : ""}. <button type="button" onClick={() => retry?.()} className="ml-1 min-h-8 rounded-md border border-amber-400/40 px-2.5 font-semibold">Thử lại</button></div>;
   return (
     <div className="space-y-3" data-testid="timing-center">
       <div className="tw-scope rounded-xl border border-white/[0.06] bg-[#0b0f17] p-3">
@@ -24,6 +25,7 @@ export default function TimingCenter({ onSelectTicker }: { onSelectTicker?: (t: 
         </p>
       </div>
       <ToRadar data={data} onSelectTicker={onSelectTicker} />
+      <AnnouncementTimeline data={data} onSelectTicker={onSelectTicker} />
       <div className="grid gap-3 xl:grid-cols-2"><ToReference data={data} /><ToLedger data={data} /></div>
       <ToSimPanel />
       <ToLegacyWindows defaultTicker={data.radar.rows[0]?.t ?? null} />

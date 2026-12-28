@@ -18,10 +18,13 @@ import { BuyTimelineTab } from "./BuyTimelineTab";
 const LOCKED: Record<string, string> = {
   // 08/12/2026 — mở khoá theo quyết định chủ dự án (docs/ui-sync/02 Q2): khi bọc vỏ kính tab Cơ bản, Timeline GIỮ cách trình bày cũ, chỉ đổi màu mã
   // cổ phiếu từ xanh cyan sang trắng --q-text (chuẩn mã của dự án). Bản chụp hiển thị không đổi. Mã băm cũ: a170a75f…786108e613.
-  "src/components/MainTabs/CoTuc/timeline/BuyTimelineTab.tsx": "1cd0f601d7b968bd0a91875e2bf8a8b15faa3884674a4afc2302d63fab4e0633",
+  // 28/12/2026 — mở khoá theo quyết định chủ dự án (T-282, T-283; docs/co-ban/ra-soat-timeline-T281.md): đổi tên tab, xếp lại bố cục, gần đạt thành dòng lịch,
+  // màu và chữ theo quyết định. Bản chụp hiển thị đổi theo có chủ ý. Nguồn dòng (/api/cotuc/buy-timeline) và cách xếp bậc KHÔNG đổi. Mã băm cũ: 1cd0f601…fab4e0633.
+  "src/components/MainTabs/CoTuc/timeline/BuyTimelineTab.tsx": "f3cd1055242957d704251621dc8d53e9e4e07760b30d334b498c82e38b4c3c6d",
   // 27/11/2026 — mở khoá hẹp theo quyết định của chủ dự án: chỉ thêm nguồn dự phòng Gateway (/api/cotuc-store/buy-timeline) khi Project A lỗi.
   // Giao diện, logic, bộ kiểm dữ liệu (parseBuyTimeline) và bản chụp hiển thị KHÔNG đổi. Mã băm cũ: 1811a9e5…6326fdcfa.
-  "src/hooks/useBuyTimeline.ts": "65394137f3dd91568f54d1d64eedcfce8e8129ada98987d877733538eede0aaa",
+  // 28/12/2026 (T-283): chỉ thêm `retry` cho nút Thử lại. Mã băm cũ: 65394137…eede0aaa.
+  "src/hooks/useBuyTimeline.ts": "10a7118dad284dc6f846ce606fbad1e36781358d0e896a61754edd59b819036b",
   "src/lib/cotuc/buy-timeline.ts": "dcbbd44037b0dacd5e83feb547c059cd69f84b98ead151633b6fb3354c814a7d",
   "src/lib/cotuc/format.ts": "a22b96e994684fc11250d87f061c9e8ed961554139020ec55888159718f551ea",
   "src/hooks/useCotucDecision.ts": "f021f24033ad1338b75147b5d445d141c5d9467b4734ba6cf1d94269db680bbc",
@@ -74,10 +77,10 @@ describe("F0 — khoá Timeline điểm mua", () => {
   it("nội dung hiển thị không đổi (thứ tự dòng, trạng thái, bậc, chữ) — bản chụp cố định", async () => {
     const el = await mount();
     expect(rowsOf(el)).toMatchSnapshot("rows-default");
-    // Bộ lọc bên trong Timeline (giữ nguyên hành vi): bật "đã qua vùng mua"
-    const passed = [...el.querySelectorAll("label")].find((l) => l.textContent?.includes("đã qua"))?.querySelector("input") as HTMLInputElement | undefined;
-    if (passed) await act(async () => { passed.click(); });
-    expect(rowsOf(el)).toMatchSnapshot("rows-with-passed");
+    // Bộ lọc bên trong tab: xem mọi ngày
+    const all = el.querySelector<HTMLButtonElement>('[data-testid="timeline-h-9999"]'); // T-283: ô "đã qua" cũ thay bằng bộ chọn khoảng ngày
+    expect(all).not.toBeNull(); await act(async () => { all!.click(); });
+    expect(rowsOf(el)).toMatchSnapshot("rows-all-days");
     const headings = [...el.querySelectorAll("h2,h3,h4")].map((h) => (h.textContent ?? "").replace(/\s+/g, " ").trim());
     expect(headings).toMatchSnapshot("headings");
   });

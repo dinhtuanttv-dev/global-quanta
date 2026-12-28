@@ -60,8 +60,8 @@ export function useFmLedger(enabled = true) {
 
 /** TO-v1: Săn cổ tức trước GDKHQ — radar + tham chiếu + sổ TO-L1 (làm mới 15 phút), mô phỏng danh mục, W1–W5 (MÔ TẢ). */
 export function useToOverview(enabled = true) {
-  const { data, error, isLoading } = useSWR<import("../lib/cotuc/to").ToOverview>(enabled ? "to-overview" : null, () => fetchMarketJson("/api/corp-events/to"), { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 15 * 60_000, shouldRetryOnError: false });
-  return { data: data ?? null, error: error ? String((error as Error).message ?? error) : null, isLoading };
+  const { data, error, isLoading, mutate } = useSWR<import("../lib/cotuc/to").ToOverview>(enabled ? "to-overview" : null, () => fetchMarketJson("/api/corp-events/to"), { revalidateOnFocus: false, dedupingInterval: 5 * 60_000, refreshInterval: 15 * 60_000, shouldRetryOnError: false });
+  return { data: data ?? null, error: error ? String((error as Error).message ?? error) : null, isLoading, retry: () => void mutate() };
 }
 export function useToSim(enabled = true) {
   return useToSimState(enabled).data;
