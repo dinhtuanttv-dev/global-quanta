@@ -41,7 +41,7 @@ import { shiftPrimitive, type PrimitivePatch } from "../../../lib/ta-command-cen
 import type { SceneItem } from "../../../lib/ta-command-center/chart/scene";
 import { TVChartManager, MIN_RIGHT_OFFSET, type ChartMarkerInput, type PaneKind } from "../../../lib/ta-command-center/TVChartManager";
 /** TA-T7 (D5): tên ngắn của pane chỉ báo trên thanh chip điện thoại. */
-const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI", macd: "MACD", adx: "ADX", flow: "Dòng tiền", foreign: "Khối ngoại", eosc: "Dao động Elliott",
+const PANE_LABEL: Partial<Record<PaneKind, string>> = { volume: "KL", rsi: "RSI", macd: "MACD", adx: "ADX", flow: "Dòng tiền", foreign: "Khối ngoại", eosc: "Dao động Elliott", timeEvents: "Sự kiện",
   stoch: "Stoch", stochRsi: "Stoch RSI", atr: "ATR", obv: "OBV", mfi: "MFI", cci: "CCI", willr: "%R" };
 import { AnalysisController, EMPTY_SMC, type ChochBacktest, type SmcState } from "../../../lib/ta-command-center/AnalysisController";
 import { buildScene } from "../../../lib/ta-command-center/chart/buildScene";
@@ -176,6 +176,7 @@ import type { Analysis } from "../../../lib/quant-core";
 
 // T-075: Trung tâm Thời gian tải lười — chỉ nạp mã khi cờ timeCenter bật VÀ tab đang mở (cờ tắt: không tải gì, y như main).
 const MultiTfGrid = lazy(() => import("./multiTf/MultiTfGrid")); // T-254: chỉ tải khi bật Đa khung
+const TimeEventsPanel = lazy(() => import("./timeEvents/TimeEventsPanel")); // T-292: chỉ tải khi bật Thời điểm và sự kiện
 const SeasonPanel = lazy(() => import("./season/SeasonPanel")); // T-253: chỉ tải khi bật Mùa vụ
 const TimeCenterPanel = lazy(() => import("./timeCenter/TimeCenterPanel"));
 
@@ -347,7 +348,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const [wantIntraday, setWantIntraday] = useState(false);
   const [pendingTf, setPendingTf] = useState<Timeframe | null>(null);
   // T-255 (cờ ta4h): khung 4 giờ dùng nến giờ lịch sử dài — chỉ tải khi chọn 4 giờ lần đầu. Cờ tắt: không tải, không có khung này.
-  const { ta4h, taSeason, taMultiTf } = useMarketFeatures();
+  const { ta4h, taSeason, taMultiTf, taTimeEvents, timeCoreFix } = useMarketFeatures();
+  // T-292 (cờ taTimeEvents): số nến làn sự kiện xin chừa bên phải; lớp tắt = 0.
+  const [timeRoom, setTimeRoom] = useState(0);
   const [wantHours, setWantHours] = useState(false);
   const [volumeExtras, setVolumeExtras] = useState<{ profile: Analysis["profile"]; avwap: Analysis["avwap"]; orderFlow: Analysis["orderFlow"] } | null>(null);
   const orderFlow = volumeExtras?.orderFlow ?? null;
@@ -1402,8 +1405,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       : it.kind === "cone" ? it.steps.map((s) => s.k)
       : it.kind === "cloud" ? [Math.max(0, (it.points[it.points.length - 1]?.k ?? 0) - lastIdx)] : [])));
     const projRoom = Math.min(60, Math.max(proj?.legs.length ? proj.legs[proj.legs.length - 1].k + 4 : 0, futureK ? futureK + 4 : 0));
-    tv.setRightOffset(Math.max(structureRoom, projRoom, bm.rightBars ?? 0));
-  }, [bm.on, bm.levels, bm.rightBars, structureOn, structure.data, structureMode, currentBars, timeframe, replayed, layerState?.elliottProj, elliottScene, baseScene]); // eslint-disable-line react-hooks/exhaustive-deps
+    tv.setRightOffset(Math.max(structureRoom, projRoom, bm.rightBars ?? 0, timeRoom));
+  }, [bm.on, bm.levels, bm.rightBars, structureOn, structure.data, structureMode, currentBars, timeframe, replayed, layerState?.elliottProj, elliottScene, baseScene, timeRoom]); // eslint-disable-line react-hooks/exhaustive-deps
   const openStructure = () => {
     const controller = controllerRef.current;
     if (!controller) return;
@@ -1846,7 +1849,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // Bảng lệnh: mọi thao tác của phần chart.
   const commands = useMemo((): Command[] => {
     const list: Command[] = [];
-    for (const g of layerGroupsFor(baseMapEnabled, taDrawV2, taSeason === true)) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
+    for (const g of layerGroupsFor(baseMapEnabled, taDrawV2, taSeason === true, taTimeEvents === true)) for (const k of g.keys) list.push({ id: `layer-${k}`, group: g.label, label: `${layerState?.[k] ? "Tắt" : "Bật"} ${LAYER_LABEL[k]}`, active: !!layerState?.[k], run: () => toggleLayer(k) });
     for (const p of PRESETS) list.push({ id: `preset-${p.id}`, group: "Preset", label: p.label, hint: p.hint, run: () => applyPreset(p.id) });
     if (ws.mine) list.push({ id: "preset-mine", group: "Preset", label: "Bố cục của tôi", run: () => applyPreset("mine") });
     list.push({ id: "open-indicators", group: "Chỉ báo", label: "Mở hộp Chỉ báo (tìm, bật / tắt, tham số)", run: () => { setPickerFocus(null); setPickerOpen(true); } });
@@ -1973,9 +1976,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseMapSettingsBtn = bm.on ? <button type="button" className="ws-btn mt-2" data-testid="basemap-settings" onClick={() => { setSheet(null); openDock("basemap"); }}>Cài đặt lớp Nền giá</button> : null;
   const layerPopover = layerState && (
     <Popover testid="layers-menu-btn" panelTestid="layers-menu" label="Lớp & pane" title="Lớp & pane" icon={<Layers3 className="w-3.5 h-3.5" />} width={420} align="end"
-      active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled) && (k !== "season" || taSeason === true))}>
+      active={Object.entries(layerState).some(([k, v]) => v && k !== "aiDetectionMaster" && (k !== "baseMap" || baseMapEnabled) && (k !== "season" || taSeason === true) && (k !== "timeEvents" || taTimeEvents === true))}>
       {taToolbarV2 && <div className="mb-2">{structureBtn}</div>}
-      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} settings={settingsProps} />
+      <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} settings={settingsProps} />
       {baseMapSettingsBtn}
     </Popover>
   );
@@ -2384,7 +2387,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
           provenance={dataContext?.provenance ?? null} warnings={dataContext?.warnings} history={wyProHist.data} exchange={paLayer.venue ?? null}
           isIndex={TA_INDICES.some((x) => x.symbol === ticker)} now={nowTick}
           replayDate={replayOn && replayIdxDeferred != null ? bars[replayIdxDeferred]?.date ?? "" : null} flowPressure={flowPressure === true}
-          v2={timeEnabled && timeCenterV2 === true} seasonCheck={timeSeasonCheck === true} benchmarkBars={benchmarkBars} benchmarkProvenance={benchmarkProvenance}
+          v2={timeEnabled && timeCenterV2 === true} seasonCheck={timeSeasonCheck === true} coreFix={timeCoreFix === true} benchmarkBars={benchmarkBars} benchmarkProvenance={benchmarkProvenance}
           onJump={timeCenterV2 === true ? jumpToTimeEvent : undefined} canJump={timeCenterV2 === true ? canJumpToTimeEvent : undefined} />
       </Suspense>
     ) : null,
@@ -2687,6 +2690,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       </div>
       {/* TA-T3: thanh dưới chart như TradingView — khoảng nhìn (trái) · thang giá % / log / 100 / Đảo (phải) · ghi công TradingView (TA-T1). */}
       {season.on && <Suspense fallback={null}><SeasonPanel s={season} ticker={ticker} tv={tvApi} compact={isMobile} onClose={() => toggleLayer("season")} /></Suspense>}
+      {taTimeEvents === true && layerState?.timeEvents && <Suspense fallback={null}><TimeEventsPanel ticker={ticker} exchange={paLayer.venue ?? null} isIndex={TA_INDICES.some((x) => x.symbol === ticker)} daily={bars} chartBars={currentBars}
+        timeframe={timeframe} now={nowTick} tv={tvApi} compact={isMobile} onRoom={setTimeRoom} onClose={() => toggleLayer("timeEvents")} /></Suspense>}
       <div className="ws-footbar" data-testid="ws-footbar">
         {!isMobile && <div className="ws-group" role="group" aria-label="Khoảng nhìn">
           {rangesFor(timeframe).map((r) => (
@@ -2779,14 +2784,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
         <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label="Hình vẽ khác">{shapeKinds.map((k) => shapeButton(k, true))}</div>
         <div className="flex gap-1 mt-2">{editButtons}{taDrawV2 && <button type="button" className="ws-btn" aria-pressed={magnetOn} onClick={onMagnet} data-testid="sheet-snap"><Magnet className="w-3.5 h-3.5" />Bám giá: {SNAP_LABEL[v2.snap]}</button>}</div>
       </Modal>
-      {layerState && <IndicatorPicker baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
+      {layerState && <IndicatorPicker baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} open={pickerOpen} onClose={() => { setPickerOpen(false); setPickerStudy(null); }} state={layerState} onToggle={toggleLayer} settings={settingsProps} focus={pickerFocus}
         plotStyle={taIndicatorStyle ? { styles: ws.plotStyles, onChange: (next) => setWs({ plotStyles: next }), labels: { maSet: maLabel } } : undefined}
         studies={taMultiStudy ? { list: ws.studies, onChange: setStudies } : undefined}
         studiesV2={taMultiStudy && taStudiesV2 ? { focus: pickerStudy } : undefined} />}
       <Modal open={sheet === "layers"} onClose={() => setSheet(null)} title="Lớp & pane" sheet testid="sheet-layers">
         {/* TA-T5: lối vào hộp Chỉ báo trên điện thoại */}
         <button type="button" className="ws-btn mb-2" onClick={() => { setSheet(null); setPickerFocus(null); setPickerOpen(true); }} data-testid="indicators-btn"><Activity className="w-3.5 h-3.5" />Hộp Chỉ báo (tìm, tham số)</button>
-        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} dense settings={settingsProps} />}
+        {layerState && <LayerMenu state={layerState} onToggle={toggleLayer} baseMap={baseMapEnabled} drawV2={taDrawV2} season={taSeason === true} timeEvents={taTimeEvents === true} dense settings={settingsProps} />}
         {baseMapSettingsBtn}
         <div className="flex flex-wrap gap-1 mt-2">{confluenceBtn}{structureBtn}</div>
       </Modal>

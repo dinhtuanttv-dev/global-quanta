@@ -4,6 +4,7 @@
 // GHIM VÀO NẾN: mọi chỉ báo là series / marker / primitive của thư viện -> kéo chuột, cuộn, zoom, bàn phím đều di chuyển
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
 import { HighLowPrimitive } from "./chart/HighLowPrimitive";
+import { lanePrimitives, type LaneScene } from "./timeEvents/lanes";
 import { isStudyId, type StudyId } from "./chart/studies";
 import {
   createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
@@ -60,7 +61,7 @@ export interface TVChartManagerOptions { timeVisible?: boolean; /** "glass": chu
 
 /** Pane đang có trên biểu đồ (SC2: tiêu đề + nút đóng + nhớ tỷ lệ chiều cao). */
 /** T-147 (C4): pane của "bản thêm" dao động mang khoá bản (st1…st6). */
-export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | OscKind | StudyId;
+export type PaneKind = "price" | "volume" | "rsi" | "macd" | "adx" | "flow" | "foreign" | "eosc" | "timeEvents" | OscKind | StudyId;
 /** TA-T4: pane chỉ báo dạng đường dùng chung (Stochastic, Stoch RSI, ATR, OBV, MFI). Pha B: thêm CCI, Williams %R. */
 export type OscKind = "stoch" | "stochRsi" | "atr" | "obv" | "mfi" | "cci" | "willr";
 export interface OscSpec {
@@ -271,6 +272,8 @@ export class TVChartManager {
     const right = this.labelPx ? this.roomFor(n) : this.chart.timeScale().options().rightOffset ?? MIN_RIGHT_OFFSET;
     this.chart.timeScale().setVisibleLogicalRange({ from: len - n, to: len - 1 + right });
   }
+  /** T-292: xem `past` nến gần nhất và `ahead` nến tương lai. */
+  showNear(past: number, ahead: number): void { const n = this.currentBars.length; if (n && !this.gone) this.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - past), to: n - 1 + ahead }); }
   /** Xem đúng khoảng nến [from, to] (chỉ số nến) — VD thu khung về một mô hình đã kết thúc từ lâu. */
   showRange(from: number, to: number): void {
     const len = this.currentBars.length;
@@ -285,7 +288,7 @@ export class TVChartManager {
   paneLayout(): PaneInfo[] {
     const owners: [PaneKind, ISeriesApi<never> | null | undefined][] = [
       ["volume", (this.volumeOverlay ? null : this.volumeSeries) as never], ["rsi", this.rsiSeries as never], ["flow", this.flowSeries?.delta as never],
-      ["foreign", this.foreignSeries?.net as never], ["eosc", this.elliottOscSeries?.osc as never],
+      ["foreign", this.foreignSeries?.net as never], ["eosc", this.elliottOscSeries?.osc as never], ["timeEvents", this.timeLanes?.series as never],
       ["macd", this.macdSeries?.hist as never], ["adx", this.adxSeries?.adx as never],
       ...[...this.osc.entries()].map(([k, o]) => [k, o.series[0]] as [PaneKind, ISeriesApi<never>]),
     ];
@@ -758,6 +761,32 @@ export class TVChartManager {
     this.adxSeries.adx.setData(pick("adx"));
     this.adxSeries.plus.setData(pick("plus"));
     this.adxSeries.minus.setData(pick("minus"));
+  }
+
+  // ---- T-292 (cờ taTimeEvents): pane "Thời điểm và sự kiện" — series rỗng chỉ để giữ chỗ, mọi thứ do primitive vẽ theo vị trí nến ----
+  private timeLanes: { series: ISeriesApi<"Line">; prims: ReturnType<typeof lanePrimitives>; scene: LaneScene } | null = null;
+  setTimeLanes(scene: LaneScene | null): void {
+    if (this.gone) return;
+    if (!scene) {
+      if (this.timeLanes) { this.candleSeries.detachPrimitive(this.timeLanes.prims.price); this.chart.removeSeries(this.timeLanes.series); this.timeLanes = null; this.layoutPanes(); }
+      return;
+    }
+    if (this.timeLanes) this.timeLanes.scene = scene;
+    else {
+      const series = this.chart.addSeries(LineSeries, { priceScaleId: "", priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, this.chart.panes().length);
+      const prims = lanePrimitives(() => this.timeLanes?.scene ?? null);
+      this.timeLanes = { series, prims, scene };
+      series.attachPrimitive(prims.lanes); this.candleSeries.attachPrimitive(prims.price);
+      this.layoutPanes();
+    }
+    this.timeLanes.prims.lanes.update(); this.timeLanes.prims.price.update();
+  }
+  /** Phiên dưới con trỏ, kể cả vùng tương lai chưa có nến (null = con trỏ rời chart). `picked` = người dùng bấm / chạm. */
+  onSession(cb: (date: string | null, picked: boolean) => void): () => void {
+    const at = (p: MouseEventParams<Time>) => (p.point ? this.pixelToDate(p.point.x) : null);
+    const move = (p: MouseEventParams<Time>) => { if (p.sourceEvent || !p.point) cb(at(p), false); }, click = (p: MouseEventParams<Time>) => { const d = at(p); if (d) cb(d, true); };
+    this.chart.subscribeCrosshairMove(move); this.chart.subscribeClick(click);
+    return () => { if (!this.gone) { this.chart.unsubscribeCrosshairMove(move); this.chart.unsubscribeClick(click); } };
   }
 
   private volumePoint(b: OhlcvBar) {

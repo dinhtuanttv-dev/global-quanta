@@ -45,6 +45,7 @@ const EVENT_STATUS = {
   TODAY: "Hôm nay",
   IN_RANGE: "Trong khoảng",
   PAST: "Đã qua",
+  OVERDUE: "Quá khoảng dự kiến",
 } as const;
 
 const number = (value: number, digits = 2) =>
@@ -1095,8 +1096,10 @@ function SessionBlock({
   purchaseDate,
   onPurchaseDate,
   flowPressure,
+  coreFix,
 }: {
   model: TimeCenterModel;
+  coreFix: boolean;
   purchaseDate: string;
   onPurchaseDate: (date: string) => void;
   flowPressure: boolean;
@@ -1111,8 +1114,8 @@ function SessionBlock({
   const { context, session } = model;
 
   const settlement = useMemo(
-    () => settlementTime(context, purchaseDate || null),
-    [context, purchaseDate],
+    () => settlementTime(context, purchaseDate || null, coreFix),
+    [context, purchaseDate, coreFix],
   );
 
   const mayShowProfile = flowPressure &&
@@ -1198,7 +1201,7 @@ function SessionBlock({
                     const text = event.target.value;
                     setDateText(text);
                     const iso = parseVnDate(text);
-                    onPurchaseDate(iso && iso <= context.today ? iso : "");
+                    onPurchaseDate(iso && (coreFix || iso <= context.today) ? iso : "");
                   }}
                 />
               </label>
@@ -1256,6 +1259,12 @@ function SessionBlock({
                     <Value field={settlement.haltedAtSettlement} format={yesNo} />
                   </dd>
                 </div>
+                {settlement.sellableDate && (
+                  <div>
+                    <dt>Bán được từ</dt>
+                    <dd><Value field={settlement.sellableDate} chip /></dd>
+                  </div>
+                )}
               </dl>
 
               <p className="tc-muted">{settlement.settlementDate.reason}</p>
@@ -1496,6 +1505,7 @@ function ActiveTimeCenterBody(props: TimeCenterProps & { long?: TimeHistoryState
             purchaseDate={purchaseDate}
             onPurchaseDate={setPurchaseDate}
             flowPressure={props.flowPressure === true}
+            coreFix={props.v2 === true && props.coreFix === true}
           />
         }
         convergence={<ConvergenceBlock model={model} data={data} />}
@@ -1528,6 +1538,7 @@ function ActiveTimeCenterBody(props: TimeCenterProps & { long?: TimeHistoryState
         purchaseDate={purchaseDate}
         onPurchaseDate={setPurchaseDate}
         flowPressure={props.flowPressure === true}
+        coreFix={props.v2 === true && props.coreFix === true}
       />
 
       <ConvergenceBlock model={model} data={data} />

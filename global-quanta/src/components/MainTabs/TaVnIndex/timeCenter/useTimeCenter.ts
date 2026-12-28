@@ -25,6 +25,7 @@ import {
   liveEventSnapshots,
   refreshTimeCenter,
   validDate,
+  suspendSpans,
   vnClock,
   type CalendarSnapshot,
   type EventSnapshot,
@@ -54,6 +55,8 @@ export interface TimeCenterProps {
   v2?: boolean;
   /** T-257: sổ kiểm mùa trong khối E, chỉ có tác dụng cùng v2. */
   seasonCheck?: boolean;
+  /** T-291 (cờ timeCoreFix): lõi lịch đã sửa — ngày tạm ngừng, sự kiện trạng thái, KQKD quá hạn, lễ theo quy tắc. */
+  coreFix?: boolean;
   benchmarkBars?: readonly InputBar[] | null;
   benchmarkProvenance?: SeriesProvenance | null;
   onJump?: (date: string) => void;
@@ -252,6 +255,7 @@ export async function loadTimeCalendar(
   );
 
   const holidays = new Set<string>();
+  const rules = new Set<string>();
   let from = "";
   let to = "";
 
@@ -265,6 +269,7 @@ export async function loadTimeCalendar(
     for (const date of result.holidays) {
       if (validDate(date) && date >= result.from && date <= result.to) {
         holidays.add(date);
+        if (result.rules?.has(date)) rules.add(date);
       }
     }
   }
@@ -279,6 +284,7 @@ export async function loadTimeCalendar(
     from,
     to,
     holidays,
+    ...(rules.size ? { rules } : {}),
     knownAt,
     version: `gateway-${from}-${to}-${knownAt}`,
   };
@@ -526,6 +532,7 @@ export function useTimeCenter(
 
   const v2 = props.v2 === true;
   const seasonCheck = v2 && props.seasonCheck === true;
+  const coreFix = v2 && props.coreFix === true;
   const ticker = props.ticker.trim().toUpperCase();
 
   const replay = replayDate != null;
@@ -704,6 +711,20 @@ export function useTimeCenter(
     };
   }, [v2, company, ticker, corp, earnings]);
 
+  // T-291: ngày tạm ngừng lấy từ chính kho sự kiện của mã; hồi phát chỉ dùng bản lưu.
+  const liveHalts = useMemo(
+    () => coreFix && !replay && corp?.ticker === ticker && Array.isArray(corp.events)
+      ? suspendSpans(corp.events, vnClock(now).date).map(span => ({
+          ...span,
+          knownAt: 0,
+          reason: "Tạm ngừng giao dịch",
+        }))
+      : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [coreFix, replay, corp, ticker, vnClock(now).date],
+  );
+  const halts = liveHalts ?? archive?.halts;
+
   const calendar = replay ? archive?.calendar : holidays.data;
 
   const observedAt = replay
@@ -765,7 +786,8 @@ export function useTimeCenter(
       exchange: replay ? null : exchange,
       calendar: calendar ?? null,
       exchangeHistory: archive?.exchangeHistory,
-      halts: archive?.halts,
+      halts,
+      ...(coreFix ? { coreFix: true } : {}),
       pointInTimePrices: replay && archive?.pointInTimePrices === true,
 
       ...(v2 ? {
@@ -808,7 +830,8 @@ export function useTimeCenter(
     exchange,
     calendar,
     archive?.exchangeHistory,
-    archive?.halts,
+    halts,
+    coreFix,
     archive?.pointInTimePrices,
     archive?.longProvenance,
     archive?.benchmarkProvenance,
@@ -842,7 +865,8 @@ export function useTimeCenter(
             : snapshot ? [snapshot] : [],
 
           sourceSnapshots: v2 ? sources : undefined,
-          halts: archive?.halts,
+          halts,
+          ...(coreFix ? { coreFix: true } : {}),
           haltCoverage: archive?.haltCoverage,
         }),
         error: null,
@@ -860,7 +884,8 @@ export function useTimeCenter(
     purchaseDate,
     replay,
     archive?.eventSnapshots,
-    archive?.halts,
+    halts,
+    coreFix,
     archive?.haltCoverage,
     snapshot,
     sources,

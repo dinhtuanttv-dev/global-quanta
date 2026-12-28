@@ -195,7 +195,7 @@ export function ruleHolidaySet(fromYear: number, toYear: number): Map<string, st
 const dayNumberToIso = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
 
 /** Danh sách ngày nghỉ do Gateway trả cho khoảng [from, to] (đã gộp quan sát + chính thức + quy tắc). */
-export interface GatewayHolidays { from: string; to: string; holidays: Set<string> }
+export interface GatewayHolidays { from: string; to: string; holidays: Set<string>; /** T-291: các ngày nghỉ Gateway mới chỉ suy theo quy tắc, chưa quan sát và chưa có thông báo. */ rules?: Set<string> }
 
 /**
  * Lịch giao dịch: trong khoảng Gateway đã trả -> dùng ĐÚNG danh sách của Gateway; ngoài khoảng -> quy tắc tự tính.
@@ -229,9 +229,10 @@ export async function fetchGatewayHolidays(
   try {
     const res = await fetchImpl(`${gatewayBase.replace(/\/+$/, '')}/api/market/trading-calendar?from=${from}&to=${to}`, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return null;
-    const body = await res.json() as { from?: string; to?: string; holidays?: { date: string }[] };
+    const body = await res.json() as { from?: string; to?: string; holidays?: { date: string; source?: string }[] };
     if (!body.from || !body.to || !Array.isArray(body.holidays)) return null;
-    return { from: body.from, to: body.to, holidays: new Set(body.holidays.map((h) => h.date)) };
+    const rules = body.holidays.filter((h) => h.source === 'RULE').map((h) => h.date);
+    return { from: body.from, to: body.to, holidays: new Set(body.holidays.map((h) => h.date)), ...(rules.length ? { rules: new Set(rules) } : {}) };
   } catch {
     return null;
   }

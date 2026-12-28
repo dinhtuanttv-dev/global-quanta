@@ -314,10 +314,11 @@ export function getMarketRuntime() {
   const seasonX = createSeasonX({ dir: kqkdDir, cafef: cafefAnnounce, listMeta: listSeasonMeta, runJob: ({ fn, params, modulePath }) => runInWorker({ fn, params, modulePath, config: { ...sxConfig, timeoutMs: 600_000 } }) });
   jobs.cafefHead = async () => { const r = await cafefAnnounce.refreshHead(); cafefAnnounce.clearNews(); return r; };
   // LSK1 (07/11/2026): kho sự kiện doanh nghiệp (VNDirect, toàn bộ từ 2015, 4 lần/ngày) + kiểm chéo CafeF — nguồn của Lịch sự kiện.
+  const tFlags = readFeatureFlags();
   const corpEvents = createCorpEvents({ dir: process.env.CORP_EVENTS_DIR || pathCe.join(kqkdDir, "corp-events"),
     universe: async () => ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).map((x) => x.ticker),
     isTradingDay: (d) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !tradingCalendar.isHoliday(d),
-    cafefNews: (t) => cafefAnnounce.news(t) });
+    cafefNews: (t) => cafefAnnounce.news(t), checkTicker: tFlags.timeCoreFix || tFlags.taTimeEvents });
   corpEventsRef = corpEvents;
   // BL1: nguồn dữ liệu Bộ lọc cổ phiếu (ghép bản quét + KQKD + sự kiện + XD-v1 trên Gateway).
   // BL2: phần tính sẵn của độ bền cổ tức / Lintner / rủi ro giá (BCTC năm + giá điều chỉnh), mỗi tối 20:05.
