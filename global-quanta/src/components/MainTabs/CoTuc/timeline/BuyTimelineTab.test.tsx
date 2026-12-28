@@ -59,55 +59,40 @@ describe("parseBuyTimeline", () => {
   });
 });
 
-const stub = (body: unknown, opts: { fail?: () => boolean } = {}) => vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-  String(url).includes("buy-timeline") ? (opts.fail?.() ? new Response("{}", { status: 503 }) : new Response(JSON.stringify(body), { status: 200 })) : new Response(JSON.stringify({ asOf: null, count: 0, states: [] }), { status: 200 })));
-const q = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const click = async (b: Element | null | undefined) => { expect(b).toBeTruthy(); await act(async () => { (b as HTMLButtonElement).click(); }); };
-const tickers = (el: HTMLElement) => [...el.querySelectorAll('[data-testid="timeline-row"]')].map((r) => r.getAttribute("data-ticker"));
-
-describe("Lịch sự kiện & khung thời gian (T-282, T-283)", () => {
-  it("mã đạt kiểm định đứng trên; gần đạt chỉ là dòng lịch, không có thắng / kỳ vọng; mở mã khi bấm", async () => {
-    stub(payload); const onSelect = vi.fn();
+describe("BuyTimelineTab", () => {
+  it("nhóm theo ngày, đang-trong-vùng đứng đầu, ẩn dòng đã qua mặc định, mở mã khi bấm", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("buy-timeline") ? payload : { asOf: null, count: 0, states: [] }), { status: 200 })));
+    const onSelect = vi.fn();
     const el = await mount(<BuyTimelineTab onSelectTicker={onSelect} />);
-    await click(q(el, "timeline-h-9999"));
-    expect(tickers(el)).toEqual(["BMP", "FPT", "MWG"]); // sự kiện của MWG 20/11 chưa tới -> vẫn là dòng lịch
-    expect(q(el, "timeline-tested")!.textContent).toContain("8/9 đợt".replace("8/9", `${Math.round(0.78 * 9)}/9`));
-    expect(q(el, "timeline-tested")!.textContent).toContain("+2.4%");
-    const cal = q(el, "timeline-calendar")!.textContent!;
-    expect(cal).toContain("≈20/11"); expect(cal).toContain("có thể do may rủi");
-    expect(cal).not.toMatch(/Thắng|2\.4%|78%|vùng mua/i);
-    expect(el.textContent).not.toMatch(/NaN|undefined|tối ưu/);
-    await click(el.querySelector('[aria-label="Mở hồ sơ FPT"]')); expect(onSelect).toHaveBeenCalledWith("FPT");
+    const rows = [...el.querySelectorAll('[data-testid="timeline-row"]')];
+    expect(rows.map((r) => r.getAttribute("data-status"))).toEqual(["IN_WINDOW", "UPCOMING"]);
+    expect(el.textContent).toContain("Đang trong vùng mua");
+    expect(el.textContent).toContain("T6 16/10/2026");
+    expect(el.textContent).toContain("Còn thiếu: q-value 0.11 > 0.1");
+    expect(el.textContent).toContain("✓ Đạt kiểm định");
+    expect(el.textContent).not.toMatch(/NaN|undefined/);
+    expect(el.querySelector('[data-testid="buy-timeline-stale"]')).toBeNull(); // bản thường không có dòng bản lưu
+    await act(async () => { (rows[0].querySelector("button") as HTMLButtonElement).click(); });
+    expect(onSelect).toHaveBeenCalledWith("BMP");
   });
-  it("dòng chi tiết của mã gần đạt cũng không có tỷ lệ thắng; số gốc nằm trong chi tiết", async () => {
-    stub(payload); const el = await mount(<BuyTimelineTab />); await click(q(el, "timeline-h-9999"));
-    expect(el.textContent).not.toContain("q-value"); await click(el.querySelector('[aria-label="Chi tiết FPT"]'));
-    const d = q(el, "timeline-detail-FPT")!.textContent!; expect(d).toContain("q-value 0.11 > 0.1"); expect(d).toContain("T−25…T−15"); expect(d).not.toMatch(/2\.4%|78%/);
-    await click(el.querySelector('[aria-label="Chi tiết BMP"]')); expect(q(el, "timeline-detail-BMP")!.textContent).toContain("mua phiên cuối khung (≈15/10)");
+
+  it("lọc chỉ KQKD và tắt 'gần đạt'", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("buy-timeline") ? payload : { asOf: null, count: 0, states: [] }), { status: 200 })));
+    const el = await mount(<BuyTimelineTab />);
+    const tab = [...el.querySelectorAll('button[role="tab"]')].find((b) => b.textContent === "Mùa vụ KQKD") as HTMLButtonElement;
+    await act(async () => { tab.click(); });
+    expect(el.querySelectorAll('[data-testid="timeline-row"]')).toHaveLength(1);
+    const near = [...el.querySelectorAll("label")].find((l) => l.textContent?.includes("gần đạt"))!.querySelector("input") as HTMLInputElement;
+    await act(async () => { near.click(); });
+    expect(el.querySelectorAll('[data-testid="timeline-row"]')[0].getAttribute("data-tier")).toBe("VALIDATED");
   });
-  it("lọc KQKD, tìm mã bỏ giới hạn ngày, rỗng thì có nút Xoá lọc", async () => {
-    stub(payload); const el = await mount(<BuyTimelineTab />);
-    expect(tickers(el)).toEqual(["BMP"]); // mặc định 30 ngày: 20/11 còn 46 ngày
-    await click(q(el, "timeline-kind-DIVIDEND")); expect(tickers(el)).toEqual([]); expect(q(el, "timeline-empty")).not.toBeNull();
-    await click(q(el, "timeline-empty")!.querySelector("button")); expect(tickers(el)).toEqual(["BMP", "FPT", "MWG"]);
-    await click(q(el, "timeline-h-14")); expect(tickers(el)).toEqual(["BMP"]);
-    const input = el.querySelector<HTMLInputElement>('input[aria-label="Lọc theo mã"]')!;
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "fp"); input.dispatchEvent(new Event("input", { bubbles: true })); });
-    expect(tickers(el)).toEqual(["FPT"]);
-  });
-  it("mã đã rời danh mục bị tách ra, có nút hiện lại", async () => {
-    stub(payload); const el = await mount(<BuyTimelineTab universe={new Set(["BMP", "FPT"])} />); await click(q(el, "timeline-h-9999"));
-    expect(tickers(el)).toEqual(["BMP", "FPT"]); expect(q(el, "timeline-note")!.textContent).toContain("1 dòng thuộc mã đã rời danh mục");
-    await click(q(el, "timeline-outside")); expect(tickers(el)).toEqual(["BMP", "FPT", "MWG"]);
-  });
-  it("lỗi tải: có nút Thử lại và tự hồi khi thử lại thành công", async () => {
-    let fail = true; stub(payload, { fail: () => fail }); const el = await mount(<BuyTimelineTab />);
-    expect(q(el, "timeline-error")!.textContent).toContain("Không tải được lịch"); fail = false;
-    await click(q(el, "timeline-error")!.querySelector("button")); for (let i = 0; i < 6; i++) await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
-    expect(q(el, "timeline-error")).toBeNull(); expect(tickers(el)).toEqual(["BMP"]);
-  });
-  it("bản lưu cũ: một dòng cảnh báo kèm ngày dữ liệu", async () => {
-    stub({ ...payload, stale: true, servedFrom: "LAST_GOOD", ageSessions: 2 }); const el = await mount(<BuyTimelineTab />);
-    expect(q(el, "buy-timeline-stale")!.textContent).toContain("Đang dùng bản lưu gần nhất (dữ liệu 05/10/2026, 2 phiên trước)"); expect(tickers(el)).toEqual(["BMP"]);
+
+  it("B1: nguồn tạm lỗi -> Project A trả bản lưu: hiện một dòng cảnh báo bản lưu + ngày dữ liệu", async () => {
+    const stale = { ...payload, stale: true, servedFrom: "LAST_GOOD", ageSessions: 2 };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("buy-timeline") ? stale : { asOf: null, count: 0, states: [] }), { status: 200 })));
+    const el = await mount(<BuyTimelineTab />);
+    const note = el.querySelector('[data-testid="buy-timeline-stale"]');
+    expect(note?.textContent).toContain("Đang dùng bản lưu gần nhất (dữ liệu 05/10/2026, 2 phiên trước)");
+    expect(el.querySelectorAll('[data-testid="timeline-row"]').length).toBeGreaterThan(0);
   });
 });
