@@ -24,6 +24,8 @@ export interface LqRules {
 export interface DilutionPhase {
   phase: "PRE_EX" | "POST_EX"; ex: string; cat: "STOCK" | "BONUS" | "RIGHTS"; ratio: number; record: string | null; disclosed: string | null;
   sessionsTo?: number; day?: number; listed?: boolean; listing: string; listingBasis: "ANNOUNCED" | "ESTIMATED_OWN" | "ESTIMATED_MARKET"; lag: number; until: string; ownLag: number | null; nOwn: number;
+  /** Bản 2 (cờ dilutionV2): quá ngày ước tính mà chưa thấy công bố; các đợt cùng ngày GDKHQ. */
+  late?: boolean; parts?: { cat: "STOCK" | "BONUS" | "RIGHTS"; ratio: number; listing: string; basis: DilutionPhase["listingBasis"]; listed: boolean; due: string | null }[];
 }
 export interface PxR1 { verdict: string; ranAt: string; period: string; n: number; mean30: number; t: number; median30: number; half1: number; half2: number; superShare: number; textVi: string }
 export interface EliteScore {

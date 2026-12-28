@@ -106,8 +106,8 @@ it("hạn vào khớp phép đếm tay cho 200 ngày GDKHQ liên tiếp", () => 
 });
 it("giá nhập: nghìn đồng hoặc đồng", () => expect(["32,5", "32.5", "32.500", "32500", "1.250.000", "", "abc", "0"].map(parsePrice)).toEqual([32500, 32500, 32500, 32500, 1250000, null, null, null]));
 it("bộ nhớ hỏng thì về mặc định", () => {
-  expect(parseStore("{")).toEqual({ mode: "entry", lots: {}, strip: "sector" });
-  expect(parseStore(JSON.stringify({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: -1, setAt: "x" }, "<b>": { buy: "2026-12-22" }, VNM: { buy: "hôm qua" } } }))).toEqual({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: null, setAt: "2026-12-22" } }, strip: "sector" });
+  expect(parseStore("{")).toEqual({ mode: "entry", lots: {}, strip: "sector", lines: true });
+  expect(parseStore(JSON.stringify({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: -1, setAt: "x" }, "<b>": { buy: "2026-12-22" }, VNM: { buy: "hôm qua" } } }))).toEqual({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: null, setAt: "2026-12-22" } }, strip: "sector", lines: true });
   expect([{ sector: false }, { sector: true }, { strip: "season" }, { strip: "off", sector: true }, { strip: "la" }].map((v) => parseStore(JSON.stringify(v)).strip)).toEqual(["off", "sector", "season", "off", "sector"]);
 });
 

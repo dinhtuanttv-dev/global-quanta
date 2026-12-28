@@ -12,6 +12,11 @@ const BASIS: Record<DilutionPhase["listingBasis"], string> = {
 const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
 
 export function dilutionText(p: DilutionPhase): { short: string; long: string; tone: "pre" | "post" | "listed" } {
+  const t = baseText(p), rest = (p.parts ?? []).filter((x) => !(x.cat === p.cat && x.ratio === p.ratio));
+  const more = rest.map((x) => ` Cùng ngày còn ${CAT[x.cat]} ${x.ratio.toLocaleString("vi-VN")}%, giao dịch ${x.basis === "ANNOUNCED" ? "" : "≈"}${dm(x.listing)}.`).join("");
+  return { ...t, long: `${t.long}${more}${p.late ? " Đã qua ngày ước tính mà chưa thấy công bố niêm yết." : ""}` };
+}
+function baseText(p: DilutionPhase): { short: string; long: string; tone: "pre" | "post" | "listed" } {
   const what = `${CAT[p.cat]} ${p.ratio.toLocaleString("vi-VN")}%`, est = p.listingBasis === "ANNOUNCED" ? "" : "≈";
   if (p.phase === "PRE_EX") return { tone: "pre", short: `SẮP GDKHQ · ${what} · ${p.sessionsTo} phiên`, long: `GDKHQ ${what} ngày ${dm(p.ex)} (còn ${p.sessionsTo} phiên). Cổ phiếu mới dự kiến giao dịch ${est}${dm(p.listing)} — ${BASIS[p.listingBasis]}.` };
   if (p.listed) return { tone: "listed", short: `CP MỚI ĐÃ GIAO DỊCH · ${dm(p.listing)}`, long: `Cổ phiếu mới của đợt ${what} (GDKHQ ${dm(p.ex)}) giao dịch từ ${dm(p.listing)}; cửa sổ theo dõi tới ${dm(p.until)}.` };
