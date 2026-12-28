@@ -2,7 +2,7 @@
 
 **Kết luận:** gộp được tab Ngành và bảng Thời gian vào một chỉ báo, theo ba vai trò tách bạch: **giá cho vị trí, sự kiện cho thời hạn, ngành cho bối cảnh**. Mỗi vai trò một nguồn, không cộng điểm. Phải sửa lõi bảng Thời gian trước. "Vùng mua" vẫn chỉ được ghi THĂM DÒ.
 
-Hình mẫu bằng số thật: `mau-hop-nhat-IDC.png`. Tài liệu này thay phần đặc tả Ý 1–3 trong `00_BA_Y_TUONG.md`.
+Mẫu giao diện bấm được, số thật: `mau-giao-dien/index.html` (kèm 3 ảnh chụp). Hình IDC bản trước đã bỏ vì vẽ vùng xem xét cho IDC, trong khi bộ PZ ghi "chưa có nền, giá đã thủng đáy nền" (chốt 25/12). Tài liệu này thay phần đặc tả Ý 1–3 trong `00_BA_Y_TUONG.md`.
 
 ## 1. Tab Ngành có gì
 
