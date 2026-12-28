@@ -15,12 +15,12 @@ exports[`F0 — khoá Timeline điểm mua > nội dung hiển thị không đ�
   },
   {
     "status": "UPCOMING",
-    "text": "FPTCông nghệChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 20/11 · ước tính theo chu kỳCòn thiếu: q-value 0.11 > 0.116/10 → 30/10T−25…T−15 · thoát 25/11Thắng 78%9 đợt+2.4%cận dưới +1.7%—SẮP TỚI ĐIỂM MUAQuyết định: Chưa nên",
+    "text": "FPTCông nghệChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 20/11 · ước tính theo chu kỳCòn thiếu: q-value 0.11 > 0.116/10 → 30/10T−25…T−15 · thoát 25/11Thắng 78%9 đợt+2.4%cận dưới +1.7%—CHỈ THEO DÕIQuyết định: Chưa nên",
     "tier": "NEAR",
   },
   {
     "status": "UPCOMING",
-    "text": "VNMThực phẩmChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 10/12 · đã công bốCòn thiếu: q-value 0.11 > 0.105/11 → 19/11T−25…T−15 · thoát 15/12Thắng 60%9 đợt−0.4%cận dưới −1.0%—SẮP TỚI ĐIỂM MUAQuyết định: Quan sát",
+    "text": "VNMThực phẩmChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 10/12 · đã công bốCòn thiếu: q-value 0.11 > 0.105/11 → 19/11T−25…T−15 · thoát 15/12Thắng 60%9 đợt−0.4%cận dưới −1.0%—CHỈ THEO DÕIQuyết định: Quan sát",
     "tier": "NEAR",
   },
 ]
@@ -35,17 +35,17 @@ exports[`F0 — khoá Timeline điểm mua > nội dung hiển thị không đ�
   },
   {
     "status": "UPCOMING",
-    "text": "FPTCông nghệChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 20/11 · ước tính theo chu kỳCòn thiếu: q-value 0.11 > 0.116/10 → 30/10T−25…T−15 · thoát 25/11Thắng 78%9 đợt+2.4%cận dưới +1.7%—SẮP TỚI ĐIỂM MUAQuyết định: Chưa nên",
+    "text": "FPTCông nghệChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 20/11 · ước tính theo chu kỳCòn thiếu: q-value 0.11 > 0.116/10 → 30/10T−25…T−15 · thoát 25/11Thắng 78%9 đợt+2.4%cận dưới +1.7%—CHỈ THEO DÕIQuyết định: Chưa nên",
     "tier": "NEAR",
   },
   {
     "status": "UPCOMING",
-    "text": "VNMThực phẩmChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 10/12 · đã công bốCòn thiếu: q-value 0.11 > 0.105/11 → 19/11T−25…T−15 · thoát 15/12Thắng 60%9 đợt−0.4%cận dưới −1.0%—SẮP TỚI ĐIỂM MUAQuyết định: Quan sát",
+    "text": "VNMThực phẩmChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 10/12 · đã công bốCòn thiếu: q-value 0.11 > 0.105/11 → 19/11T−25…T−15 · thoát 15/12Thắng 60%9 đợt−0.4%cận dưới −1.0%—CHỈ THEO DÕIQuyết định: Quan sát",
     "tier": "NEAR",
   },
   {
     "status": "PASSED",
-    "text": "MWGCông nghệChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 20/11 · ước tính theo chu kỳCòn thiếu: q-value 0.11 > 0.131/08 → 16/09T−25…T−15 · thoát 12/10Thắng 78%9 đợt+2.4%cận dưới +1.7%—ĐÃ QUA VÙNG MUA",
+    "text": "MWGCông nghệChu kỳ cổ tứcGần đạtW3 · Trước GDKHQ (an toàn)GDKHQ 20/11 · ước tính theo chu kỳCòn thiếu: q-value 0.11 > 0.131/08 → 16/09T−25…T−15 · thoát 12/10Thắng 78%9 đợt+2.4%cận dưới +1.7%—ĐÃ QUA KHUNG",
     "tier": "NEAR",
   },
 ]

@@ -403,7 +403,7 @@ function CotucTabInner() {
           <div className="q-subtabs" role="tablist" aria-label="Chọn tab con" style={{ borderBottom: 0, flex: "1 1 auto", minWidth: 0, flexWrap: "nowrap", overflowX: "auto" }}>
             {GROUPS.map((g) => {
               const on = group === g.id;
-              const count = g.id === "timeline" ? (buyTimeline.data ? buyTimeline.data.counts.inWindow + buyTimeline.data.counts.upcoming : null) : g.id === "cotuc" && dsDoc ? filtered.length : null;
+              const count = g.id === "timeline" ? (buyTimeline.data ? buyTimeline.data.rows.filter((r) => r.tier === "VALIDATED" && r.status !== "PASSED").length : null) : g.id === "cotuc" && dsDoc ? filtered.length : null;
               return (
                 <button key={g.id} type="button" role="tab" id={`cotuc-group-${g.id}`} aria-selected={on} data-testid={`cotuc-group-${g.id}`}
                   onClick={() => setSubTab(on ? subTab : lastOf.current[g.id])} title={g.sub} className="q-subtab" style={{ flexShrink: 0 }}>

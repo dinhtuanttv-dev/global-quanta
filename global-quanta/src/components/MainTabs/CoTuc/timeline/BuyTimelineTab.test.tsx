@@ -6,6 +6,9 @@ import { parseBuyTimeline } from "../../../../lib/cotuc/buy-timeline";
 import { ddmm, fmtOffset, fmtRatioPct } from "../../../../lib/cotuc/format";
 import { BuyTimelineTab } from "./BuyTimelineTab";
 
+const quotes = vi.hoisted(() => ({} as Record<string, { price: number; refPrice: number; changePct: number }>));
+vi.mock("../../../../hooks/useBoardQuotes", () => ({ useBoardQuotes: () => ({ quotes }) }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 // Dòng lấy từ lần chạy chỉ-đọc trên dữ liệu thật 03/10/2026 (BMP, FPT, MWG), trạng thái đặt theo "hôm nay" 05/10.
@@ -85,6 +88,30 @@ describe("BuyTimelineTab", () => {
     const near = [...el.querySelectorAll("label")].find((l) => l.textContent?.includes("gần đạt"))!.querySelector("input") as HTMLInputElement;
     await act(async () => { near.click(); });
     expect(el.querySelectorAll('[data-testid="timeline-row"]')[0].getAttribute("data-tier")).toBe("VALIDATED");
+  });
+
+  it("T-285: gần đạt đang trong khung không hiện như điểm mua; số đếm trên đầu chỉ tính mã đạt kiểm định", async () => {
+    const p = { ...payload, rows: payload.rows.map((r) => (r.ticker === "FPT" ? { ...r, status: "IN_WINDOW", sessionsToEntry: 0 } : r)) };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("buy-timeline") ? p : { asOf: null, count: 0, states: [] }), { status: 200 })));
+    const el = await mount(<BuyTimelineTab />);
+    const near = el.querySelector('[data-testid="timeline-row"][data-tier="NEAR"]')!;
+    expect(near.getAttribute("data-status")).toBe("IN_WINDOW");
+    expect(near.textContent).toContain("TRONG KHUNG");
+    expect(near.textContent).not.toContain("VÙNG MUA");
+    expect(near.innerHTML).not.toMatch(/emerald|animate-pulse/);
+    expect(el.textContent).toContain("Trong khung, gần đạt");
+    expect(el.querySelector('[data-testid="timeline-row"][data-tier="VALIDATED"]')!.textContent).toContain("ĐANG TRONG VÙNG MUA");
+    expect(el.querySelector('[data-testid="timeline-counts"]')!.textContent).toMatch(/1 đang trong vùng0 sắp tới/);
+  });
+
+  it("T-285: chưa khớp lệnh (giá 0, −100%) -> giá tham chiếu, không có phần trăm; đã khớp thì như cũ", async () => {
+    quotes.BMP = { price: 0, refPrice: 122500, changePct: -100 }; quotes.FPT = { price: 95000, refPrice: 94000, changePct: 1.06 };
+    try {
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("buy-timeline") ? payload : { asOf: null, count: 0, states: [] }), { status: 200 })));
+      const el = await mount(<BuyTimelineTab />); const [bmp, fpt] = [...el.querySelectorAll('[data-testid="timeline-row"]')].map((r) => r.textContent!);
+      expect(bmp).toContain("122.50TC"); expect(bmp).not.toContain("100.00%");
+      expect(fpt).toContain("95.00+1.06%"); expect(fpt).not.toMatch(/\dTC/);
+    } finally { delete quotes.BMP; delete quotes.FPT; }
   });
 
   it("B1: nguồn tạm lỗi -> Project A trả bản lưu: hiện một dòng cảnh báo bản lưu + ngày dữ liệu", async () => {

@@ -18,7 +18,9 @@ import { BuyTimelineTab } from "./BuyTimelineTab";
 const LOCKED: Record<string, string> = {
   // 08/12/2026 — mở khoá theo quyết định chủ dự án (docs/ui-sync/02 Q2): khi bọc vỏ kính tab Cơ bản, Timeline GIỮ cách trình bày cũ, chỉ đổi màu mã
   // cổ phiếu từ xanh cyan sang trắng --q-text (chuẩn mã của dự án). Bản chụp hiển thị không đổi. Mã băm cũ: a170a75f…786108e613.
-  "src/components/MainTabs/CoTuc/timeline/BuyTimelineTab.tsx": "1cd0f601d7b968bd0a91875e2bf8a8b15faa3884674a4afc2302d63fab4e0633",
+  // 28/12/2026 (T-285) — mở khoá hẹp theo yêu cầu chủ dự án, bố cục giữ nguyên: chưa khớp lệnh hiện giá tham chiếu (không "−100%"); mã "gần đạt"
+  // không còn chữ / màu của điểm mua. Bản chụp đổi đúng ở các chữ này. Mã băm cũ: 1cd0f601…fab4e0633.
+  "src/components/MainTabs/CoTuc/timeline/BuyTimelineTab.tsx": "1002f263359b5e99d366ecd9bf4f79ebafe7e11f156b09e33e2e14a765dcde15",
   // 27/11/2026 — mở khoá hẹp theo quyết định của chủ dự án: chỉ thêm nguồn dự phòng Gateway (/api/cotuc-store/buy-timeline) khi Project A lỗi.
   // Giao diện, logic, bộ kiểm dữ liệu (parseBuyTimeline) và bản chụp hiển thị KHÔNG đổi. Mã băm cũ: 1811a9e5…6326fdcfa.
   "src/hooks/useBuyTimeline.ts": "65394137f3dd91568f54d1d64eedcfce8e8129ada98987d877733538eede0aaa",

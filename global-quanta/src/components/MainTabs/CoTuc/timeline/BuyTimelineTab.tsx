@@ -16,6 +16,13 @@ const STATUS = {
   UPCOMING: { text: 'SẮP TỚI ĐIỂM MUA', cls: 'text-amber-300 border-amber-400/40 bg-amber-400/10', dot: '#fbbf24' },
   PASSED: { text: 'ĐÃ QUA VÙNG MUA', cls: 'text-slate-500 border-white/10 bg-white/[0.03]', dot: '#64748b' },
 } as const;
+// T-285 (28/12/2026): "gần đạt" chưa qua kiểm định (và không dự báo được, T-281) -> không mang chữ hay màu của điểm mua.
+const NEAR_CLS = 'text-slate-400 border-white/10 bg-white/[0.03]';
+const NEAR_STATUS = {
+  IN_WINDOW: { text: 'TRONG KHUNG', cls: NEAR_CLS, dot: '#94a3b8' },
+  UPCOMING: { text: 'CHỈ THEO DÕI', cls: NEAR_CLS, dot: '#94a3b8' },
+  PASSED: { text: 'ĐÃ QUA KHUNG', cls: STATUS.PASSED.cls, dot: STATUS.PASSED.dot },
+} as const;
 
 const KIND = {
   DIVIDEND: { text: 'Chu kỳ cổ tức', cls: 'text-cyan-300 border-cyan-400/30 bg-cyan-400/10' },
@@ -38,6 +45,7 @@ function Pill({ children, cls, title }: { children: React.ReactNode; cls: string
 }
 
 function groupOf(r: TimelineRow, today: string) {
+  if (r.status === 'IN_WINDOW' && r.tier === 'NEAR') return { key: '0n', label: 'Trong khung, gần đạt', sub: 'chưa đủ bằng chứng, chỉ theo dõi' };
   if (r.status === 'IN_WINDOW') return { key: '0', label: 'Đang trong vùng mua', sub: `hôm nay ${weekdayVi(today)} ${ddmmyyyy(today)}` };
   if (r.status === 'PASSED') return { key: '9', label: 'Vừa qua vùng mua', sub: 'còn trong thời gian nắm giữ' };
   return { key: `1${r.entryFromDate}`, label: `${weekdayVi(r.entryFromDate)} ${ddmmyyyy(r.entryFromDate)}`, sub: `bắt đầu vùng mua · còn ${r.sessionsToEntry} phiên` };
@@ -71,6 +79,8 @@ export function BuyTimelineTab({ onSelectTicker, className }: { onSelectTicker?:
   }, [rows, data]);
 
   const c = data?.counts;
+  // Số "đang trong vùng" / "sắp tới" chỉ đếm mã đạt kiểm định; "gần đạt" có ô đếm riêng.
+  const buyCount = (s: TimelineRow['status']) => (data?.rows ?? []).filter((r) => r.tier === 'VALIDATED' && r.status === s).length;
   return (
     <section className={`tw-scope @container rounded-xl p-4 space-y-3 ${className ?? ''}`} aria-label="Timeline điểm mua tối ưu"
       style={{ background: 'rgba(13,17,26,0.75)', border: '1px solid rgba(255,255,255,0.06)' }}>
@@ -81,10 +91,10 @@ export function BuyTimelineTab({ onSelectTicker, className }: { onSelectTicker?:
         </div>
         {c && (
           <div className="flex flex-wrap gap-1.5" data-testid="timeline-counts">
-            <Pill cls={STATUS.IN_WINDOW.cls}>● {c.inWindow} đang trong vùng</Pill>
-            <Pill cls={STATUS.UPCOMING.cls}>{c.upcoming} sắp tới</Pill>
+            <Pill cls={STATUS.IN_WINDOW.cls}>● {buyCount('IN_WINDOW')} đang trong vùng</Pill>
+            <Pill cls={STATUS.UPCOMING.cls}>{buyCount('UPCOMING')} sắp tới</Pill>
             <Pill cls="text-emerald-300 border-emerald-400/25 bg-transparent">{c.validated} đạt kiểm định</Pill>
-            <Pill cls="text-slate-300 border-white/10 bg-transparent">{c.near} gần đạt</Pill>
+            <Pill cls="text-slate-300 border-white/10 bg-transparent">{c.near} gần đạt, chỉ theo dõi</Pill>
           </div>
         )}
       </header>
@@ -132,12 +142,16 @@ export function BuyTimelineTab({ onSelectTicker, className }: { onSelectTicker?:
                 <tr className="block @3xl:table-row">
                   <td colSpan={7} className="block @3xl:table-cell @3xl:sticky @3xl:top-[27px] z-[5] bg-[#0b0f17]/95 px-2 py-1 border-b border-white/5">
                     <span className="font-mono tabular-nums text-[11px] font-semibold text-slate-200">{g.label}</span>
-                    <span className="ml-2 text-[10px] text-slate-500">{g.sub} · {g.rows.length} mã</span>
+                    <span className="ml-2 text-[10px] text-slate-500">{g.rows.every((r) => r.tier === 'NEAR') ? g.sub.replace('bắt đầu vùng mua', 'bắt đầu khung theo dõi') : g.sub} · {g.rows.length} mã</span>
                   </td>
                 </tr>
                 {g.rows.map((r) => {
-                  const st = STATUS[r.status];
+                  const near = r.tier === 'NEAR';
+                  const st = (near ? NEAR_STATUS : STATUS)[r.status];
                   const qd = board.quotes[r.ticker];
+                  // Chưa khớp lệnh: nguồn trả giá 0 và −100% -> hiện giá tham chiếu, không hiện phần trăm.
+                  const traded = typeof qd?.price === 'number' && qd.price > 0;
+                  const ref = !traded && typeof qd?.refPrice === 'number' && qd.refPrice > 0 ? qd.refPrice : null;
                   const ds = r.kind === 'DIVIDEND' ? decisions.byTicker.get(r.ticker) : undefined;
                   const rtf = ds?.entryPlan.runTooFar.percentile ?? null;
                   return (
@@ -165,23 +179,23 @@ export function BuyTimelineTab({ onSelectTicker, className }: { onSelectTicker?:
                         <div className="font-mono tabular-nums text-[10px] text-slate-500">{fmtOffset(r.entryFrom)}…{fmtOffset(r.entryTo)} · thoát {ddmm(r.exitDate)}</div>
                       </td>
                       <td className={`${CELL} @3xl:text-right`}>
-                        <div className="font-mono tabular-nums text-[12px] font-semibold text-amber-300">Thắng {Math.round(r.winRate * 100)}%</div>
+                        <div className={`font-mono tabular-nums text-[12px] font-semibold ${near ? 'text-slate-400' : 'text-amber-300'}`}>Thắng {Math.round(r.winRate * 100)}%</div>
                         <div className="font-mono tabular-nums text-[10px] text-slate-500">{r.nEvents} đợt{r.probability !== null ? ` · xác suất ${Math.round(r.probability * 100)}%` : ''}</div>
                       </td>
                       <td className={`${CELL} @3xl:text-right`}>
-                        <div className={`font-mono tabular-nums text-[12px] font-semibold ${r.netExpectancy >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmtRatioPct(r.netExpectancy, { signed: true })}</div>
+                        <div className={`font-mono tabular-nums text-[12px] font-semibold ${near ? 'text-slate-400' : r.netExpectancy >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmtRatioPct(r.netExpectancy, { signed: true })}</div>
                         <div className="font-mono tabular-nums text-[10px] text-slate-500" title="Cận dưới khoảng tin cậy 90% (bootstrap) của lợi nhuận ròng sau phí/thuế">cận dưới {fmtRatioPct(r.netExpectancyLcb, { signed: true })}</div>
                       </td>
                       <td className={`${CELL} @3xl:text-right`}>
-                        <div className="font-mono tabular-nums text-[12px] text-slate-100">{fmtPriceK(qd?.price)}</div>
+                        <div className="font-mono tabular-nums text-[12px] text-slate-100">{fmtPriceK(traded ? qd.price : ref)}{ref !== null && <span className="ml-1 font-sans text-[10px] text-slate-400" title="Chưa khớp lệnh: giá tham chiếu">TC</span>}</div>
                         <div className="font-mono tabular-nums text-[10px] text-slate-500">
-                          {typeof qd?.changePct === 'number' && <span className={qd.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{qd.changePct >= 0 ? '+' : '−'}{Math.abs(qd.changePct).toFixed(2)}%</span>}
+                          {traded && typeof qd.changePct === 'number' && <span className={qd.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{qd.changePct >= 0 ? '+' : '−'}{Math.abs(qd.changePct).toFixed(2)}%</span>}
                           {rtf !== null && <span className={`ml-1 ${rtf >= 0.7 ? 'text-rose-300' : ''}`} title="Giá đã chạy trước: phân vị CAR hiện tại so với các đợt cũ tại cùng thời điểm">· chạy trước p{Math.round(rtf * 100)}</span>}
                         </div>
                       </td>
                       <td className={CELL}>
                         <Pill cls={st.cls}>
-                          <span aria-hidden className={`inline-block h-1.5 w-1.5 rounded-full ${r.status === 'IN_WINDOW' ? 'animate-pulse' : ''}`} style={{ background: st.dot }} />
+                          <span aria-hidden className={`inline-block h-1.5 w-1.5 rounded-full ${r.status === 'IN_WINDOW' && !near ? 'animate-pulse' : ''}`} style={{ background: st.dot }} />
                           {st.text}
                         </Pill>
                         {r.decisionLevel && r.status !== 'PASSED' && (
