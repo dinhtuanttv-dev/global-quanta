@@ -4,7 +4,7 @@
 // GHIM VÀO NẾN: mọi chỉ báo là series / marker / primitive của thư viện -> kéo chuột, cuộn, zoom, bàn phím đều di chuyển
 // cùng nến (không có lớp DOM/SVG nào tự tính pixel ngoài thư viện).
 import { HighLowPrimitive } from "./chart/HighLowPrimitive";
-import { lanePrimitives, type LaneScene } from "./timeEvents/lanes";
+import { fitOf, lanePrimitives, type LaneScene } from "./timeEvents/lanes";
 import { isStudyId, type StudyId } from "./chart/studies";
 import {
   createChart, createSeriesMarkers, AreaSeries, BarSeries, BaselineSeries, CandlestickSeries, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineSeries, LineStyle, PriceScaleMode, type TickMarkType,
@@ -73,7 +73,7 @@ export interface OscSpec {
   /** price = theo đơn vị giá của mã (ATR) · volume = tỷ / tr (OBV) · mặc định 2 chữ số. */
   format?: "price" | "volume";
 }
-export interface PaneInfo { index: number; kind: PaneKind; top: number; height: number }
+export interface PaneInfo { index: number; kind: PaneKind; top: number; height: number; /** T-308: pane có chiều cao tối đa vừa nội dung (không phóng to được). */ fit?: boolean }
 /** Nến dưới crosshair (SC2: chú giải OHLC). */
 export interface CrosshairBar { date: string; open: number; high: number; low: number; close: number; volume: number; prevClose: number | null; index: number }
 
@@ -295,7 +295,7 @@ export class TVChartManager {
     const kindOf = new Map<number, PaneKind>([[0, "price"]]);
     for (const [k, s] of owners) if (s) { try { kindOf.set(s.getPane().paneIndex(), k); } catch { /* series vừa gỡ */ } }
     let top = 0;
-    return this.chart.panes().map((p, i) => { const h = p.getHeight(); const info = { index: i, kind: kindOf.get(i) ?? "price", top, height: h }; top += h + 1; return info; });
+    return this.chart.panes().map((p, i) => { const h = p.getHeight(); const kind = kindOf.get(i) ?? "price", info: PaneInfo = { index: i, kind, top, height: h, ...(kind === "timeEvents" && this.timeLanes?.scene.v2 ? { fit: true } : {}) }; top += h + 1; return info; });
   }
   /** Tỷ lệ chiều cao người dùng đã kéo (theo loại pane) — để lưu vào bố cục. */
   paneStretch(): Partial<Record<PaneKind, number>> {
@@ -304,11 +304,15 @@ export class TVChartManager {
     // C3: đang phóng to / thu gọn -> tỷ lệ tạm, không lưu (pane thu gọn giữ tỷ lệ đã lưu trước đó).
     if (this.paneTools?.max) return out;
     for (const info of this.paneLayout()) if (info.kind !== "price" && !this.paneTools?.collapsed.includes(info.kind)) out[info.kind] = Math.round((panes[info.index].getStretchFactor() / total) * 1000) / 1000;
+    // T-308: pane làn đang bị giới hạn -> lưu tỷ lệ gốc, để cửa sổ thấp hơn / toàn màn hình không làm pane co dần sau mỗi lần lưu.
+    if (out.timeEvents != null && this.lanesCap) out.timeEvents = Math.round(this.lanesCap.raw * 1000) / 1000;
     return out;
   }
   private savedStretch: Partial<Record<PaneKind, number>> = {};
   /** Áp tỷ lệ đã lưu cho các pane chỉ báo (pane giá nhận phần còn lại). */
   applyPaneStretch(s: Partial<Record<PaneKind, number>>): void { this.savedStretch = { ...s }; this.layoutPanes(); }
+  /** T-308: ghi nhớ tỷ lệ vừa kéo, để lần xếp pane sau không trả về tỷ lệ cũ. */
+  rememberStretch(s: Partial<Record<PaneKind, number>>): void { this.savedStretch = { ...this.savedStretch, ...s }; }
   /** (ngày, giá) -> px trong khung biểu đồ (hit-test hình vẽ). */
   domainToPixel(date: string, price: number, f = 0): { x: number; y: number } | null {
     const x = (f ? this.overlay.xAt(date, f) : null) ?? this.overlay.x(date), y = this.candleSeries.priceToCoordinate(price);
@@ -771,8 +775,10 @@ export class TVChartManager {
       if (this.timeLanes) { this.candleSeries.detachPrimitive(this.timeLanes.prims.price); this.chart.removeSeries(this.timeLanes.series); this.timeLanes = null; this.layoutPanes(); }
       return;
     }
-    if (this.timeLanes) this.timeLanes.scene = scene;
-    else {
+    if (this.timeLanes) {
+      const before = this.lanesFit(); this.timeLanes.scene = scene;
+      if (this.lanesFit() !== before) this.fitLanes();
+    } else {
       const series = this.chart.addSeries(LineSeries, { priceScaleId: "", priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, this.chart.panes().length);
       const prims = lanePrimitives(() => this.timeLanes?.scene ?? null);
       this.timeLanes = { series, prims, scene };
@@ -780,6 +786,24 @@ export class TVChartManager {
       this.layoutPanes();
     }
     this.timeLanes.prims.lanes.update(); this.timeLanes.prims.price.update();
+  }
+  // ---- T-308: pane làn không cao hơn nội dung; phần dư trả cho pane giá. Chỉ áp cho bản không có bảng (scene.v2). ----
+  private lanesCap: { raw: number; set: number } | null = null;
+  private layoutCbs = new Set<() => void>();
+  /** Báo khi chiều cao pane vừa được chỉnh lại (gọi sau khi thư viện dựng xong bố cục). */
+  onPaneLayout(cb: () => void): () => void { this.layoutCbs.add(cb); return () => { this.layoutCbs.delete(cb); }; }
+  private lanesFit(): number | null { const s = this.timeLanes?.scene; return s?.v2 ? fitOf(s) : null; }
+  fitLanes(): void {
+    const want = this.lanesFit(), info = want == null ? undefined : this.paneLayout().find((p) => p.kind === "timeEvents");
+    if (this.gone || want == null || !info || this.paneTools?.max || this.paneTools?.collapsed.includes("timeEvents")) { this.lanesCap = null; return; }
+    const panes = this.chart.panes(), total = panes.reduce((a, p) => a + p.getStretchFactor(), 0) || 1, lane = panes[info.index], cur = lane.getStretchFactor() / total;
+    const room = this.container.clientHeight - this.chart.timeScale().height() - (panes.length - 1); if (!(room > want)) return;
+    // Tỷ lệ khác mức mình đã đặt nghĩa là người dùng vừa kéo hoặc bố cục vừa dựng lại: lấy tỷ lệ mới làm gốc.
+    const raw = this.lanesCap && Math.abs(cur - this.lanesCap.set) < 1e-3 ? this.lanesCap.raw : Math.min(cur, Math.max(0.3, want / room)), set = Math.min(raw, want / room);
+    this.lanesCap = set < raw ? { raw, set } : null;
+    if (Math.abs(set - cur) < 1e-4) return;
+    panes[0].setStretchFactor(panes[0].getStretchFactor() + (cur - set) * total); lane.setStretchFactor(set * total);
+    for (const ms of [30, 200]) setTimeout(() => { if (!this.gone) this.layoutCbs.forEach((f) => f()); }, ms);
   }
   /**
    * Phiên dưới con trỏ, kể cả vùng tương lai chưa có nến (null = con trỏ rời chart). `picked` = người dùng bấm / chạm; `anyPane` = false thì chỉ nhận bấm trong pane làn
@@ -842,7 +866,8 @@ export class TVChartManager {
       this.chart.swapPanes(subs[j - 1].index, subs[j].index);
     }
   }
-  private layoutPanes(): void {
+  private layoutPanes(): void { this.lanesCap = null; this.layoutPanesTools(); this.fitLanes(); }
+  private layoutPanesTools(): void {
     const t = this.compact ? null : this.paneTools;
     if (t?.order.length) this.reorderPanes(t.order);
     this.layoutPanesBase();
@@ -1046,7 +1071,7 @@ export class TVChartManager {
   /** Khung intraday: hiện giờ:phút trên trục thời gian. */
   setTimeVisible(on: boolean): void { this.intraday = on; this.chart.applyOptions({ timeScale: { timeVisible: on, secondsVisible: false } }); }
 
-  resize(width: number, height: number): void { this.chart.resize(width, height); }
+  resize(width: number, height: number): void { this.chart.resize(width, height); if (this.timeLanes) this.fitLanes(); }
 
   /** Tạm khoá kéo/zoom của biểu đồ khi đang vẽ (chuột hoặc cảm ứng). */
   setInteractionLocked(locked: boolean, keepZoom = false): void {

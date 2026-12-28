@@ -89,6 +89,8 @@ const SECTOR2 = { buy: "rgba(45,212,191,0.75)", avoid: "rgba(148,163,184,0.14)",
 const N = { okEdge: "#7dd3fc", okText: "#bae6fd", late: "rgba(251,191,36,0.75)", held: "rgba(226,232,240,0.5)", weak: "rgba(203,213,225,0.6)", today: "#dbe3ea" };
 /** Chiều cao hàng ngày. Bản v2 chừa chỗ cho câu trên chart; pane thấp hơn thì không có hàng này và câu chuyển lên pane giá. */
 export const footOf = (H: number, n: number, v2: boolean) => (v2 ? (H >= n * 15 + 24 ? 26 : 0) : H >= n * 18 + 16 ? 14 : 0);
+/** T-308: chiều cao vừa đủ cho các làn, dải ngành / mùa vụ và câu. Pane cao hơn mức này chỉ sinh khoảng trống, nên phần dư trả cho pane giá. */
+export const fitOf = (s: Pick<LaneScene, "names" | "sector" | "season">) => 3 + (s.names[2] ? 3 : 2) * 33 + (s.season ? 18 : s.sector ? 13 : 0) + 26 + 4;
 const FONT = "500 11px Outfit, Inter, 'Segoe UI', sans-serif";
 
 /** Đặt chữ trong một làn: thử lần lượt các vị trí, đụng chữ đã đặt hoặc tràn mép thì bỏ. Trả x trái đã đặt. */

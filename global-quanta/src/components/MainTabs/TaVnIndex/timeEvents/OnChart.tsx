@@ -21,9 +21,9 @@ function usePlace(tv: TVChartManager | null, stage: HTMLElement | null, rows: nu
     const read = () => { const all = tv.paneLayout(), l = rows ? all.find((x) => x.kind === "timeEvents") : undefined, inLanes = Boolean(l && footOf(l.height, rows, true)), p = inLanes ? l! : all[0]; if (!p) return; const n = { inLanes, top: p.top, bottom: p.top + p.height, width: tv.pricePaneSize().width }; setPlace((c) => (JSON.stringify(c) === JSON.stringify(n) ? c : n)); };
     // Thư viện dựng bố cục pane sau vài khung hình: đọc lại vài lần, như ChartLegend.
     const ts = new Set<number>(), again = (...ms: number[]) => ms.forEach((k) => { const id = window.setTimeout(() => { ts.delete(id); read(); }, k); ts.add(id); });
-    const up = () => again(0, 350); again(0, 60, 250, 800); window.addEventListener("pointerup", up);
+    const up = () => again(0, 350); again(0, 60, 250, 800); window.addEventListener("pointerup", up); const off = tv.onPaneLayout?.(read);
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => again(0, 250)); ro?.observe(stage);
-    return () => { ts.forEach((id) => window.clearTimeout(id)); window.removeEventListener("pointerup", up); ro?.disconnect(); };
+    return () => { ts.forEach((id) => window.clearTimeout(id)); window.removeEventListener("pointerup", up); off?.(); ro?.disconnect(); };
   }, [tv, stage, rows, layoutKey]);
   return place;
 }

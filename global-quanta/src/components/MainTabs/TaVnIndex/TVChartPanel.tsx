@@ -1814,8 +1814,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const savePaneStretch = () => {
     const tv = tvManagerRef.current;
     // TA-T7 (D5): tỷ lệ của chế độ gọn trên điện thoại không ghi đè tỷ lệ pane đã lưu của máy tính.
-    if (!tv || tv.paneCount() < 2 || tv.compactPanes()) return;
-    setTimeout(() => { const st = tv.paneStretch(); if (JSON.stringify(st) !== JSON.stringify(ws.paneStretch)) setWs({ paneStretch: { ...ws.paneStretch, ...st } }); }, 60);
+    if (!tv || tv.paneCount() < 2) return;
+    tv.fitLanes?.(); // T-308: vừa kéo vạch ngăn -> pane làn không cao hơn nội dung
+    if (tv.compactPanes()) return;
+    setTimeout(() => { const st = tv.paneStretch(); tv.rememberStretch?.(st); if (JSON.stringify(st) !== JSON.stringify(ws.paneStretch)) setWs({ paneStretch: { ...ws.paneStretch, ...st } }); }, 60);
   };
 
   // Phím tắt toàn workspace (không chặn khi đang gõ; bảng lệnh mở ở mọi nơi trong tab).
