@@ -56,7 +56,7 @@ Chưa có bằng chứng. Trên giá VN trước 2020, giá xáo trộn khớp F
 
 - Trần Y chỉ đổi cách đếm hạng 1 ở 4/37 ca. Theo quy tắc đã khoá thì giữ, nhưng **không gọi là cải thiện**.
 - Mốc đơn giản "luôn tăng" đạt 57% hướng. Zigzag cùng số điểm trùng 82–84% điểm xoay, cao hơn bộ đếm.
-- Mức vô hiệu của gốc nằm trong 5% so với tác giả ở 12% (v5.2) và 16% (v5.3) số ca; cực trị 60 phiên đạt 72%. Mức của bậc nhỏ gần nhất đạt 56–60%.
+- Mức vô hiệu của gốc nằm trong 5% so với tác giả ở 12% (v5.2) và 16% (v5.3) số ca; cực trị 60 phiên đạt 72%. Mức khớp nhất trong mọi bậc đạt 56–60%, nhưng đó là chọn sau khi đã biết đáp án. Với quy tắc cố định "bậc nhỏ nhất", trên 36 ca khác (13 ca dev, 23 ca bộ cũ) chỉ 11 ca đạt, so với 3 ca của gốc.
 - Khớp tác giả không có nghĩa là đúng thị trường.
 
 ## Có gì trong v5.3
