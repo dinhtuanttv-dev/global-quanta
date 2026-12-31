@@ -19,6 +19,12 @@ describe('lịch nghỉ tự tính', () => {
     expect(tetDate(2027)).toBe('2027-02-06');
     expect(vnHolidayCalendar.isTradingDay(toDayNumber('2027-02-05')!)).toBe(false);
   });
+  it('T-311: 27/07 và 24/11 nghỉ từ 2027, năm trước không đổi', () => {
+    expect([...ruleHolidaySet(2027, 2027).keys()]).toEqual(['2027-01-01', '2027-02-04', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-04-16', '2027-04-30', '2027-05-03', '2027-07-27', '2027-09-02', '2027-09-03', '2027-11-24']);
+    expect([...ruleHolidaySet(2026, 2026).keys()].filter((d) => /-(07|11)-/.test(d))).toEqual([]);
+    expect(tradingDaysBetween('2027-07-26', '2027-07-29', vnHolidayCalendar)).toBe(2); // mua 26/07, hàng về 29/07
+    expect([...ruleHolidaySet(2030, 2030).keys()].filter((d) => /-(07|11)-/.test(d))).toEqual(['2030-07-29', '2030-11-25']);
+  });
   it('lớp Gateway bắt ngày nghỉ nối', async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ from: '2026-01-01', to: '2026-12-31', holidays: [{ date: '2026-08-31' }, { date: '2026-09-01' }, { date: '2026-09-02' }] }))) as unknown as typeof fetch;
     const g = await fetchGatewayHolidays('https://gw.test', '2026-01-01', '2026-12-31', { fetchImpl });

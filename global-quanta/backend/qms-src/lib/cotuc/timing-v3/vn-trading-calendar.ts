@@ -171,6 +171,7 @@ export function ruleHolidays(year: number): RuleHoliday[] {
     [toJd(`${year}-09-02`), 'Quốc khánh'],
   ];
   if (year >= 2021) singles.push([sept2Adjacent(year), 'Quốc khánh (ngày liền kề)']);
+  if (year >= 2027) singles.push([toJd(`${year}-07-27`), 'Ngày Thương binh – Liệt sĩ'], [toJd(`${year}-11-24`), 'Ngày Văn hóa Việt Nam']);
   singles.sort((a, b) => a[0] - b[0]);
   const taken = new Set(singles.map(([d]) => d));
   for (const [d, reason] of singles) {
