@@ -1,6 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { addStudyRevision, useStudyJournal, useStudySnapshot, useStudyVersions } from "../../../hooks/useElliottStudy";
 import { confluence, TIME_WINDOW_51 } from "../../../lib/quant-core/elliott/v51/confluence";
+import { buildElliottMap52, NO_COUNT_52 } from "../../../lib/quant-core/elliott/v52/map";
+import { plan52, SAME_LEVEL_52 } from "../../../lib/quant-core/elliott/v52/plan";
 import { historyTick } from "../../../lib/quant-core/elliott/v51/ticks";
 import type { ChangeReason } from "../../../lib/quant-core/elliott/v51/ledger";
 import { isIndexTicker } from "../../../lib/price-action/market";
@@ -57,6 +59,8 @@ interface Props {
   /** null = dựng lại cây từ chính chuỗi nến đang xem (khi mở một bản dữ liệu đã lưu). */
   counts: WaveCount[] | null;
   selected?: string;
+  /** Bộ đếm v5.2 + quy tắc bài 21 (cờ elliottV52). */
+  v52?: boolean;
 }
 type Zone = Region & { source: string };
 const change: Record<Exclude<ChangeReason, "first">, string> = {
@@ -195,6 +199,42 @@ export default function WaveStudy(props: Props) {
     </section>
   );
 }
+/** Bài 21 "Giả thuyết hay kế hoạch". */
+function PlanCard({ plans }: { plans: ReturnType<typeof plan52> | null }) {
+  const line = (x: { degree: string; token: string; ratio: number }) => `${x.degree} sóng ${x.token} ${ratio51(x.ratio)}×`;
+  const empty = !plans || (!plans.plans.length && !plans.hypotheses.length);
+  return (
+    <article data-testid="ew52-plan">
+      <h4>Kế hoạch hay giả thuyết</h4>
+      {!plans && <p>{NO_COUNT_52} Không có cách đếm thì không có mục tiêu.</p>}
+      {plans?.plans.slice(0, 3).map((v, i) => (
+        <div key={i} data-testid="ew52-plan-row">
+          <strong className="w51-value">
+            {fmt(v.lo)} – {fmt(v.hi)} · {v.measures.length} phép đo {v.dir > 0 ? "↑" : "↓"}
+          </strong>
+          <p>
+            {v.measures.map(line).join(" + ")}
+            {v.timeMeets === false ? " · thời gian dự kiến không trùng" : ""}
+          </p>
+        </div>
+      ))}
+      {!!plans && !plans.plans.length && !!plans.hypotheses.length && <p>Chưa có hai phép đo độc lập ở cùng một mức. Các mức dưới đây chỉ là giả thuyết.</p>}
+      {plans && !empty && !!plans.hypotheses.length && (
+        <details open={!plans.plans.length}>
+          <summary>{plans.hypotheses.length} mức chỉ có một phép đo</summary>
+          {plans.hypotheses.slice(0, 6).map((v, i) => (
+            <p key={i}>{fmt(v.price)} · {line(v)}</p>
+          ))}
+        </details>
+      )}
+      {!!plans?.recount.length && <p>Giá đã đi qua mọi mức chiếu của {plans.recount.join(", ")}: nên kiểm lại cách đếm.</p>}
+      {plans && empty && !plans.recount.length && <p>Cách đếm này chưa cho phép đo nào.</p>}
+      {plans && !empty && (
+        <p>Đã so {plans.pairs} cặp, coi là cùng mức khi lệch không quá {one(SAME_LEVEL_52 * 100)}%. So càng nhiều càng dễ trùng ngẫu nhiên; chưa kiểm định.</p>
+      )}
+    </article>
+  );
+}
 function Workspace({
   ticker,
   history,
@@ -203,6 +243,7 @@ function Workspace({
   frame,
   counts,
   selected,
+  v52 = false,
   tail,
   snapshot,
   exchange,
@@ -275,11 +316,11 @@ function Workspace({
     () =>
       counts && prefix.length === daily.length
         ? counts
-        : buildElliottMap(
+        : (v52 ? buildElliottMap52 : buildElliottMap)(
             prefix.map((v) => ({ ...v, time: v.date, volume: v.volume ?? 0 })),
             { symbol: ticker },
           ).counts,
-    [daily, counts, prefix, ticker],
+    [daily, counts, prefix, ticker, v52],
   );
   const count =
     library.find((c) => c.id === id) ??
@@ -354,9 +395,11 @@ function Workspace({
   const reached = m ? reachedAt(m, prefix) : null;
   const usable = !!count && count.status !== "invalidated" && count.status !== "archived";
   const meet = useMemo(
-    () => (count && usable && tick ? confluence(count.structure, prefix, { log, tick, tolerance: tick }) : null),
-    [count, usable, prefix, log, tick],
+    () => (!v52 && count && usable && tick ? confluence(count.structure, prefix, { log, tick, tolerance: tick }) : null),
+    [v52, count, usable, prefix, log, tick],
   );
+  // Bài 21: hai phép đo độc lập cùng một mức = kế hoạch. Luôn đo trên log như tác giả.
+  const plans = useMemo(() => (v52 && count && usable ? plan52(count.structure, prefix) : null), [v52, count, usable, prefix]);
   // Khung tuần/tháng dừng ở kỳ đã đóng: vẫn phải báo nếu phiên sau đó đã phá mốc của cách đếm.
   const hard = count?.hardInvalidation;
   const broken =
@@ -458,7 +501,7 @@ function Workspace({
       branch: branch?.address,
       trigger: m?.result.trigger?.price,
       target: m?.price,
-      confluence: meet?.zones.slice(0, 3).map((v) => [v.lo, v.hi, v.measures.length]),
+      confluence: (plans?.plans ?? meet?.zones)?.slice(0, 3).map((v) => [v.lo, v.hi, v.measures.length]),
     }).slice(0, 4000),
   });
   async function saveLive() {
@@ -768,7 +811,7 @@ function Workspace({
             )}
             <p>{autoTick ? "Bước theo sàn " + (exchange ?? "chỉ số") + ". Giá điều chỉnh nên đây là bước thử, không phải giá đặt lệnh." : "Chưa biết sàn của mã, hãy nhập bước giá."}</p>
           </article>
-          <article data-testid="ew51-confluence">
+          {v52 ? <PlanCard plans={plans} /> : <article data-testid="ew51-confluence">
             <h4>Vùng hội tụ</h4>
             {!meet ? (
               <p>Cần cách đếm còn hiệu lực và bước giá.</p>
@@ -807,7 +850,7 @@ function Workspace({
                 ))}
               </details>
             )}
-          </article>
+          </article>}
           <article>
             <h4>Thước thời gian</h4>
             <div className="w51-line">
