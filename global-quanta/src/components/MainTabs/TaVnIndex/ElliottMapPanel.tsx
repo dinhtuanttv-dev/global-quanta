@@ -20,6 +20,7 @@ import { v4PriceUnit } from "../../../lib/ta-command-center/chart/elliottV4Extra
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 
 import { buildElliottMap52 } from "../../../lib/quant-core/elliott/v52/map";
+import { levels52 } from "../../../lib/quant-core/elliott/v52/levels";
 import type { ElliottHistory } from "../../../hooks/useElliottHistory";
 import { readNumber } from "../../../lib/quant-core/elliott/v51/geometry";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
@@ -159,12 +160,12 @@ function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: Saved
   );
 }
 
-export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study, v52, v53 }: { /** EW-53; bỏ trống = theo cờ elliottV53. Chỉ có tác dụng khi dùng bộ v5.2. */ v53?: boolean; /** Dùng bộ đếm v5.2; bỏ trống = theo cờ elliottV52. */ v52?: boolean; /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
+export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study, v52, v53, levels }: { /** EW-54: mốc vô hiệu theo từng bậc; bỏ trống = theo cờ elliottLevels. Chỉ có tác dụng khi dùng bộ v5.2. */ levels?: boolean; /** EW-53; bỏ trống = theo cờ elliottV53. Chỉ có tác dụng khi dùng bộ v5.2. */ v53?: boolean; /** Dùng bộ đếm v5.2; bỏ trống = theo cờ elliottV52. */ v52?: boolean; /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
   const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show" | "study">("lib");
   const [show, setShow] = useState<MapLayerShow>(MAP_LAYERS_OFF);
   const features = useMarketFeatures();
   const studyOn = study ?? features.elliottStudy;
-  const strict = v52 ?? features.elliottV52, capY = strict && (v53 ?? features.elliottV53);
+  const strict = v52 ?? features.elliottV52, capY = strict && (v53 ?? features.elliottV53), byDegree = strict && (levels ?? features.elliottLevels);
   // Mở rồi thì giữ nguyên trạng thái nghiên cứu khi qua lại thẻ khác.
   const [opened, setOpened] = useState(false);
   const gw = isMarketGatewayEnabled();
@@ -210,9 +211,9 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
       </div>
       {studyOn && opened && bars && <div hidden={tab !== "study"}><Suspense fallback={<p>Đang tải công cụ nghiên cứu…</p>}>
         {history && history.symbol !== ticker ? <p>Đang đồng bộ lịch sử {ticker}…</p> :
-          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} v53={capY} />}
+          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} v53={capY} levels={byDegree} />}
       </Suspense></div>}
-      {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} /> : null}
+      {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} bars={byDegree ? bars : null} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}
         onSave={user.data ? (p) => void save({ pins, projections: [...(user.data?.projections ?? []), p] }) : null}
         onDelete={user.data ? (id) => void save({ pins, projections: (user.data?.projections ?? []).filter((p) => p.id !== id) }) : null}
@@ -236,7 +237,8 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
   );
 }
 
-function LibraryView({ counts, sel, pins, onPick, onPin, scenarios }: { counts: WaveCount[]; sel: WaveCount | null; pins: string[]; onPick: (id: string) => void; onPin: ((id: string) => void) | null; scenarios: CountScenario[] }) {
+function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars }: { /** Có nến = hiện bảng mốc vô hiệu theo bậc (EW-54). */ bars: Bar[] | null; counts: WaveCount[]; sel: WaveCount | null; pins: string[]; onPick: (id: string) => void; onPin: ((id: string) => void) | null; scenarios: CountScenario[] }) {
+  const steps = useMemo(() => (sel && bars ? levels52(sel.structure, bars.map((b) => ({ time: b.date, high: b.high, low: b.low, close: b.close }))) : []), [sel, bars]);
   const work = sel ? positionPath(sel.structure) : [];
   const last = work[work.length - 1] ?? null;
   const pb = last ? projectBand(last) : null;
@@ -270,6 +272,18 @@ function LibraryView({ counts, sel, pins, onPick, onPin, scenarios }: { counts: 
             </>
           ) : null}
           <p data-testid="ew5-hard-inv"><b>Vô hiệu cứng của cả cách đếm:</b> {sel.hardInvalidation ? `${sel.hardInvalidation.side === "below" ? "thủng" : "vượt"} ${fmt(sel.hardInvalidation.price)} — ${sel.hardInvalidation.text} (sách tr. 10–11)` : "—"}</p>
+          {steps.length > 0 && (
+            <table className="ew2-table" data-testid="ew54-levels">
+              <caption>Mốc vô hiệu theo bậc · phá bậc nào thì đếm lại bậc đó</caption>
+              <thead><tr><th scope="col">Bậc · sóng đang chạy</th><th scope="col">Mức</th><th scope="col">Cách giá</th><th scope="col">Trạng thái</th></tr></thead>
+              <tbody>
+                {steps.map((l) => (
+                  <tr key={l.side + l.price}><td>{l.at.map((a) => `${a.degree} · ${a.token}`).join(", ")}{l.root ? " (cả cách đếm)" : ""}<br /><span className="ew2-dim">{l.text}</span></td><td>{l.side === "below" ? "thủng" : "vượt"} {fmt(l.price)}</td>
+                    <td>{l.gap > 0 ? "+" : ""}{num2(l.gap)}%</td><td>{l.broken ? `đã phá ${l.broken}` : l.passed ? `đã xuyên ${l.passed}, mẫu cho phép` : "còn nguyên"}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <table className="ew2-table" data-testid="ew5-scenarios">
             <caption>Kịch bản có kích hoạt (ew-scn-1.0) · MÔ TẢ</caption>
             <thead><tr><th scope="col">Mẫu</th><th scope="col">Trạng thái</th><th scope="col">Kích hoạt (đóng cửa)</th><th scope="col">Mục tiêu 1</th><th scope="col">Vô hiệu</th></tr></thead>

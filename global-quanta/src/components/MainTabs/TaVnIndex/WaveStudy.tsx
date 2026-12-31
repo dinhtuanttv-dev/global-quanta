@@ -3,6 +3,7 @@ import { addStudyRevision, useStudyJournal, useStudySnapshot, useStudyVersions }
 import { confluence, TIME_WINDOW_51 } from "../../../lib/quant-core/elliott/v51/confluence";
 import { buildElliottMap52, NO_COUNT_52 } from "../../../lib/quant-core/elliott/v52/map";
 import { plan52, SAME_LEVEL_52 } from "../../../lib/quant-core/elliott/v52/plan";
+import { levels52 } from "../../../lib/quant-core/elliott/v52/levels";
 import { evidence53, type Evidence53 } from "../../../lib/quant-core/elliott/v52/evidence";
 import { historyTick } from "../../../lib/quant-core/elliott/v51/ticks";
 import type { ChangeReason } from "../../../lib/quant-core/elliott/v51/ledger";
@@ -64,6 +65,8 @@ interface Props {
   v52?: boolean;
   /** EW-53: trần sóng Y, bảng đối chiếu Fibonacci – kênh, kênh dựng trên log (cờ elliottV53). */
   v53?: boolean;
+  /** EW-54: hiện thêm mốc vô hiệu của bậc nhỏ đang chạy (cờ elliottLevels). */
+  levels?: boolean;
 }
 type Zone = Region & { source: string };
 const change: Record<Exclude<ChangeReason, "first">, string> = {
@@ -267,6 +270,7 @@ function Workspace({
   selected,
   v52 = false,
   v53 = false,
+  levels = false,
   tail,
   snapshot,
   exchange,
@@ -424,6 +428,7 @@ function Workspace({
   // Bài 21: hai phép đo độc lập cùng một mức = kế hoạch. Luôn đo trên log như tác giả.
   const plans = useMemo(() => (v52 && count && usable ? plan52(count.structure, prefix) : null), [v52, count, usable, prefix]);
   const fit = useMemo(() => (v53 && count && usable && !bad ? evidence53(positionPath(count.structure), prefix) : null), [v53, count, usable, bad, prefix]);
+  const inner = useMemo(() => (levels && count && usable && !bad ? levels52(count.structure, prefix.map((v) => ({ time: v.date, high: v.high, low: v.low, close: v.close })))[0] : undefined), [levels, count, usable, bad, prefix]);
   // Khung tuần/tháng dừng ở kỳ đã đóng: vẫn phải báo nếu phiên sau đó đã phá mốc của cách đếm.
   const hard = count?.hardInvalidation;
   const broken =
@@ -735,6 +740,7 @@ function Workspace({
               ["Kích hoạt (đóng cửa)", fmt(m?.result.trigger?.price)],
               ["Vô hiệu kịch bản", fmt(m?.result.invalidation?.price)],
               ["Mốc làm sai cách đếm", fmt(count?.hardInvalidation?.price)],
+              ...(inner && !inner.root ? [["Mốc bậc nhỏ (" + inner.at[0].degree + " " + inner.at[0].token + ")", fmt(inner.price) + (inner.broken ? " · đã phá" : "")]] : []),
               ["Vùng theo dõi", z ? states[z.state] : "Chưa khóa"],
               ["Vị trí kênh", current ? one(current.q * 100) + "%" : "—"],
               ["RSI 14", one(last(osc.rsi))],
