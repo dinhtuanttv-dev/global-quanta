@@ -45,7 +45,7 @@ export function readZone(m: TimeEvents, z: PriceZone | null, live: number | null
   const none = (note: string): ZoneRead => ({ chip: { tone: "neutral", text: "Chưa có vùng giá" }, note, box: null }), at = `chốt ${day(z.date)}`, solo = z.scope === "SOLO" ? " Mã ngoài danh sách theo dõi của Elite nên tính riêng." : "";
   const right = m.rights.find((r) => r.ex > z.date && r.ex <= m.next);
   if (right) return none(`Vùng giá ${at} trước ngày GDKHQ ${day(right.ex)}, giá ${right.ex > m.today ? "sẽ" : "đã"} đổi gốc. Chờ chốt phiên.`);
-  if (rightFrom(m, m.next)?.conflict) return none("Ngày GDKHQ lệch nguồn nên chưa dùng vùng giá.");
+  { const r = rightFrom(m, m.next); if (r?.conflict) return none(r.one ? "Đợt quyền mới có một nguồn nên chưa dùng vùng giá." : "Ngày GDKHQ lệch nguồn nên chưa dùng vùng giá."); }
   if (sessions(m.cal, z.date, m.today) > 2) return none(`Vùng giá mới ${at}, đã cũ.`);
   const levels = z.pivot && z.stopRef && z.zoneLow && z.zoneHigh ? { lo: z.zoneLow, hi: z.zoneHigh, pivot: z.pivot, stop: z.stopRef } : null;
   if (z.state === "BUY_ZONE" && levels) {

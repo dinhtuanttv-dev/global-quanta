@@ -46,3 +46,12 @@ Mỗi đợt một PR và sau công tắc. Riêng lịch nghỉ là sửa dữ l
 - VNDirect trả từng đợt lúc nào, nên chưa tách được phần chậm của nguồn và của ta.
 - Số lần báo bán giả đã xảy ra với người dùng thật.
 - Bề ngang chữ trên máy thật (253 px đo từ ảnh mẫu 390 px).
+
+## 6. Đợt C (T-314, 31/12/2026)
+
+Cờ `FEATURE_TA_TIME_SOURCES`, mặc định tắt, cần `FEATURE_TA_TIME_REFINE`.
+
+- **Quyền chỉ CafeF có.** Đọc từng quyền trong tiêu đề GDKHQ và so theo từng loại với VNDirect. Phần thiếu hiện chữ xám có dấu hỏi trên thanh một, nói rõ trong thẻ, không dùng để tính hạn mua. Đo trên 60 mã, tin từ đầu 2025: đọc được 110 quyền, 104 quyền khớp ngày và mức với VNDirect. Sáu quyền còn lại: ba quyền VNDirect không có (VSC, QNS, VGT), ba quyền là tổng của hai đợt cùng ngày (DGC, ANV hai lần). Không thấy trường hợp đọc sai. Ba tiêu đề gõ sai ngày bị bỏ, không đoán.
+- **Tin công bố trong ngày.** Năm lượt hỏi nhẹ VNDirect mỗi ngày giao dịch (09:20, 10:40, 14:05, 15:25, 19:15), mỗi lượt lấy tin công bố trong 3 ngày. Kết quả chỉ nằm trong bộ nhớ và trong trường `more` của địa chỉ theo mã. Kho chung không đổi, nên Lịch sự kiện, Cổ tức và Elite như cũ.
+- **Nhãn trạng thái.** Cảnh báo, kiểm soát, hạn chế giao dịch, và "chưa đủ 6 tháng". Nguồn không báo gỡ đều đặn, nên nhãn luôn kèm "chưa thấy tin gỡ". Ngày 31/12 có 12 mã trong tập có cảnh báo chưa thấy gỡ. Lý do ký quỹ khác không hiện vì nguồn không cập nhật đều.
+- **Không làm.** VSDC (chưa rõ điều khoản dùng tự động) và quét CafeF từng mã trong phiên (quá nặng).

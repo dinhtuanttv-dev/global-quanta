@@ -6,15 +6,16 @@ import { OPEN_END, arrivalOf, exitKind, inSpans, suspendSpans, type Arrival, typ
 import type { CorpEvent } from "../../events/calendar";
 import type { KqkdCalendar } from "../../kqkd/types";
 import type { Issue } from "./shares";
+import { statusOf, type SourcedEvent, type Status } from "./sources";
 
 export type Tone = "ok" | "late" | "sell" | "neutral";
-export interface Right { ex: string; lastCum: string; disclosed: string | null; pay: string | null; cash: number; /** Phần không phải tiền: "cổ phiếu 20%", "quyền mua". */ extra: string[]; conflict: boolean }
+export interface Right { ex: string; lastCum: string; disclosed: string | null; pay: string | null; cash: number; /** Phần không phải tiền: "cổ phiếu 20%", "quyền mua". */ extra: string[]; conflict: boolean; /** T-314: cả đợt mới chỉ CafeF đưa tin; luôn đi cùng `conflict` nên không tính hạn mua. */ one?: boolean; /** T-314: phần CafeF ghi thêm cùng ngày mà nguồn chính chưa có. */ ask?: string[] }
 export interface Earnings { label: string; from: string; to: string; expected: string; overdue: boolean; /** Ngày đã công bố; null = chưa. */ reported: string | null }
 export interface TimeEvents {
   ticker: string; today: string; /** Phiên gần nhất còn đặt lệnh được: hôm nay, hoặc phiên kế khi hôm nay nghỉ hay đã hết giờ. */ next: string;
   /** Đã sang phiên chiều (từ 13:00): hàng về T+2 mới bán được. */ pm: boolean;
   rights: Right[]; earnings: Earnings[]; halts: DaySpan[]; /** Phiên cuối trước khi rời sàn mà không phải chuyển sàn. */ exit: { date: string; sure: boolean } | null;
-  listing: string | null; meetings: string[]; /** Thiếu nguồn nào; null = đủ. */ missing: { corp: string | null; earnings: string | null }; cal: SessionCalendar; /** T-312 (cờ taTimeRefine). Thiếu = y như trước. */ fix?: boolean;
+  listing: string | null; meetings: string[]; /** Thiếu nguồn nào; null = đủ. */ missing: { corp: string | null; earnings: string | null }; cal: SessionCalendar; /** T-312 (cờ taTimeRefine). Thiếu = y như trước. */ fix?: boolean; /** T-314 (cờ taTimeSources). */ status?: Status[];
 }
 export interface SessionCalendar extends TradingCalendarLike { /** Khoảng này có ngày nghỉ mới suy theo quy tắc hoặc nằm ngoài lịch Gateway. */ guessed(from: string, to: string): boolean }
 
@@ -41,10 +42,12 @@ const EXTRA: Record<string, (e: CorpEvent) => string> = {
 /** Các đợt quyền làm điều chỉnh giá (tiền, cổ phiếu, thưởng, quyền mua), gộp theo ngày GDKHQ. Chốt quyền họp không nằm ở đây vì không đổi giá. */
 export function rightsOf(events: readonly CorpEvent[], cal: TradingCalendarLike, halts: readonly DaySpan[], today: string): Right[] {
   const by = new Map<string, Right>();
-  for (const e of events) {
+  for (const e of [...events].sort((a, b) => Number(Boolean((a as SourcedEvent).oneSource)) - Number(Boolean((b as SourcedEvent).oneSource)))) {
+    const one = (e as SourcedEvent).oneSource === true;
     if (!e.ex || !["CASH", "STOCK", "BONUS", "RIGHTS"].includes(e.cat) || (e.disclosed && e.disclosed > today)) continue;
     let r = by.get(e.ex);
-    if (!r) { let cum = shift(cal, e.ex, -1); for (let i = 0; i < 60 && inSpans(halts, cum); i++) cum = shift(cal, cum, -1); by.set(e.ex, r = { ex: e.ex, lastCum: cum, disclosed: null, pay: null, cash: 0, extra: [], conflict: false }); }
+    if (one && r && !r.one) { (r.ask ??= []).push(e.cat === "CASH" ? vnd(e.cash ?? 0) : EXTRA[e.cat](e)); continue; }
+    if (!r) { let cum = shift(cal, e.ex, -1); for (let i = 0; i < 60 && inSpans(halts, cum); i++) cum = shift(cal, cum, -1); by.set(e.ex, r = { ex: e.ex, lastCum: cum, disclosed: null, pay: null, cash: 0, extra: [], conflict: one, ...(one ? { one } : {}) }); }
     if (e.disclosed && (!r.disclosed || e.disclosed < r.disclosed)) r.disclosed = e.disclosed;
     if (e.cat === "CASH") { r.cash += e.cash ?? 0; if (e.pay && (!r.pay || e.pay < r.pay)) r.pay = e.pay; } else r.extra.push(EXTRA[e.cat](e));
     if (e.check?.level === "CONFLICT") r.conflict = true;
@@ -65,7 +68,7 @@ export function earningsOf(k: KqkdCalendar | null, ticker: string, today: string
   }));
 }
 
-export interface BuildInput { ticker: string; today: string; /** Phút trong ngày, giờ VN. */ minute: number; exchange?: string | null; /** Phiên gần nhất có giá: mã còn giao dịch sau "ngày cuối" thì ngày đó không phải rời sàn. */ traded?: string | null; events: CorpEvent[] | null; corpError?: string | null; kqkd: KqkdCalendar | null; kqkdError?: string | null; cal: SessionCalendar; /** T-312. */ refine?: boolean }
+export interface BuildInput { ticker: string; today: string; /** Phút trong ngày, giờ VN. */ minute: number; exchange?: string | null; /** Phiên gần nhất có giá: mã còn giao dịch sau "ngày cuối" thì ngày đó không phải rời sàn. */ traded?: string | null; events: CorpEvent[] | null; corpError?: string | null; kqkd: KqkdCalendar | null; kqkdError?: string | null; cal: SessionCalendar; /** T-312. */ refine?: boolean; /** T-314. */ sources?: boolean }
 export function buildTimeEvents(a: BuildInput): TimeEvents {
   const { cal, today } = a, events = (a.events ?? []).filter((e) => e.t === a.ticker), halts = suspendSpans(events, today);
   // HOSE, HNX khớp ATC tới 14:45; UPCoM tới 15:00.
@@ -77,7 +80,7 @@ export function buildTimeEvents(a: BuildInput): TimeEvents {
   return {
     ticker: a.ticker, today, next, pm: a.minute >= 780, halts, rights: rightsOf(events, cal, halts, today), earnings: earningsOf(a.kqkd, a.ticker, today), exit: leave ? { date: leave.date, sure: leave.kind === "delist" } : null,
     listing: lists[0] ?? null, meetings: [...new Set(events.flatMap((e) => (e.meeting && e.meeting >= today ? [e.meeting] : [])))].sort(),
-    missing: { corp: a.events ? (events.length ? null : "Kho sự kiện chưa có dữ liệu của mã này") : a.corpError ? "Không tải được lịch sự kiện" : "Đang tải lịch sự kiện", earnings: a.kqkd ? null : a.kqkdError ? "Không tải được lịch KQKD" : "Đang tải lịch KQKD" }, cal, ...(a.refine ? { fix: true } : {}),
+    missing: { corp: a.events ? (events.length ? null : "Kho sự kiện chưa có dữ liệu của mã này") : a.corpError ? "Không tải được lịch sự kiện" : "Đang tải lịch sự kiện", earnings: a.kqkd ? null : a.kqkdError ? "Không tải được lịch KQKD" : "Đang tải lịch KQKD" }, cal, ...(a.refine ? { fix: true } : {}), ...(a.sources ? { status: statusOf(events, today) } : {}),
   };
 }
 
@@ -101,6 +104,7 @@ export function entryTone(m: TimeEvents, d: string, limit?: { r: Right; last: st
 }
 
 export interface Read { chips: { tone: Tone; text: string }[]; /** Câu chính. */ main: string; /** Phần phụ, chữ nhạt. */ note: string }
+const SOURCE = "nguồn lịch chính chưa có", oneText = (r: Right) => `CafeF ghi GDKHQ ${day(r.ex)} (${gets(r)}), ${SOURCE}`, askText = (r: Right) => (r.ask?.length ? ` CafeF còn ghi ${r.ask.join(" và ")} cùng ngày, ${SOURCE}.` : "");
 const kqText = (e: Earnings) => `${e.label} dự kiến ≈${day(e.from)}–${day(e.to)}`;
 const pending = (m: TimeEvents) => m.earnings.find((e) => !e.reported && !e.overdue) ?? null;
 const kqNote = (m: TimeEvents) => { const late = m.earnings.find((e) => e.overdue), k = pending(m); return late ? `${late.label} đã quá khoảng dự kiến, chưa ghi nhận công bố.` : k ? `Mốc sau: ${kqText(k)}.` : m.missing.earnings ? `${m.missing.earnings}.` : "Chưa có ngày dự kiến KQKD."; };
@@ -119,9 +123,10 @@ export function readEntry(m: TimeEvents, d = m.next): Read {
   const chips: Read["chips"] = [], r = rightFrom(m, d); let to = v.sellable ?? v.arrive;
   if (r && d < r.ex) {
     const last = lastEntry(m, r), tone = entryTone(m, d, { r, last }); if (r.ex > to) to = r.ex;
-    if (tone === "unknown") { chips.push({ tone: "neutral", text: "Ngày quyền lệch nguồn" }); main += ` Hai nguồn ghi ngày GDKHQ khác nhau (bản này: ${day(r.ex)}), nên chưa tính hạn vào.`; }
+    if (tone === "unknown") { chips.push({ tone: "neutral", text: r.one ? "Quyền mới một nguồn" : "Ngày quyền lệch nguồn" }); main += r.one ? ` ${oneText(r)}, nên chưa tính hạn vào.` : ` Hai nguồn ghi ngày GDKHQ khác nhau (bản này: ${day(r.ex)}), nên chưa tính hạn vào.`; }
     else if (tone === "ok") { chips.push({ tone: "ok", text: "Kịp bán trước mốc" }); main += ` Hạn vào cuối để còn bán trước GDKHQ ${day(r.ex)}: ${day(last!)}.`; }
     else { chips.push({ tone: "late", text: "Không kịp bán trước mốc" }); main += ` Không kịp bán trước GDKHQ ${day(r.ex)}. Mua để giữ thì vẫn được nhận ${gets(r)}.`; }
+    main += askText(r);
   } else {
     const gone = r && d === r.ex ? r : null;
     if (gone) { chips.push({ tone: "neutral", text: "Không còn quyền" }); main += ` Từ ${day(gone.ex)} mua không được nhận đợt quyền này.`; } else chips.push({ tone: "neutral", text: "Chưa ghi nhận mốc quyền" });
@@ -152,7 +157,7 @@ function brokeLimit(m: TimeEvents, setAt: string, c: PriceCheck): boolean {
 }
 /** Quyền mua có giá phát hành từ giá đóng cửa phiên cuối trở lên thì sở không điều chỉnh giá tham chiếu, nên mức sai cũ vẫn dùng được. */
 function keepsBase(r: Right, c: PriceCheck): boolean {
-  if (r.cash || !r.extra.length || !r.extra.every((x) => x.startsWith("quyền mua"))) return false;
+  if (r.cash || r.ask || !r.extra.length || !r.extra.every((x) => x.startsWith("quyền mua"))) return false;
   const close = c.bars.find((b) => b.date.slice(0, 10) === r.lastCum)?.close, list = c.issues.filter((i) => i.ex === r.ex && i.cat === "RIGHTS");
   return Boolean(close && list.length === r.extra.length && list.every((i) => i.price != null && i.price >= close));
 }
@@ -161,11 +166,11 @@ export function anchorFor(m: TimeEvents, last: Close | null, c: PriceCheck | nul
   if (!last || !c?.basis || (last.date.slice(0, 10) < m.today && (m.rights.some((r) => r.ex === m.today) || refMoved(m, c)))) return null;
   return { date: last.date.slice(0, 10), close: last.close, basis: c.basis };
 }
-export type StopState = { kind: "passed"; r: Right } | { kind: "moved" } | { kind: "unverified" } | null;
+export type StopState = { kind: "passed"; r: Right } | { kind: "moved"; by?: Right } | { kind: "unverified" } | null;
 /** Mức sai còn so được với giá hiện tại không. `c` thiếu (tắt cờ): chỉ xét đợt quyền đã qua, như trước. */
 export function stopState(m: TimeEvents, lot: Lot, c?: PriceCheck | null): StopState {
   if (!lot.stop) return null;
-  const r = m.rights.find((x) => x.ex > lot.setAt && x.ex <= m.today && x.ex > lot.buy && !(c && keepsBase(x, c))); if (r) return { kind: "passed", r };
+  const r = m.rights.find((x) => x.ex > lot.setAt && x.ex <= m.today && x.ex > lot.buy && !(c && keepsBase(x, c))); if (r) return r.one ? { kind: "moved", by: r } : { kind: "passed", r };
   if (!c) return null;
   if (lot.moved || (lot.setAt < m.today && refMoved(m, c)) || brokeLimit(m, lot.setAt, c)) return { kind: "moved" };
   if (!lot.at) return null;
@@ -187,7 +192,7 @@ function sellText(m: TimeEvents, v: Arrival): string {
 /** Câu đọc khi ĐANG GIỮ lô `lot`. `last` = phiên đã đóng cửa gần nhất. */
 export function readLot(m: TimeEvents, lot: Lot, last: Close | null, priceFirst = false, check?: PriceCheck | null): Read {
   const state = check && !m.missing.corp?.startsWith("Đang tải") ? stopState(m, lot, check) : null, doubt = state?.kind === "unverified" ? " Chưa đối chiếu được gốc giá." : "";
-  if (state?.kind === "moved") return { chips: [{ tone: "late", text: "Kiểm lại mức sai" }], main: `Giá có thể đã đổi gốc sau ngày ${day(lot.setAt)} bạn đặt mức sai ${vnd(lot.stop!)}, nên chưa so được. Kiểm lại rồi nhập lại mức sai.`, note: m.missing.corp ? `${m.missing.corp}.` : "Kho sự kiện chưa ghi nhận đợt quyền nào khớp." };
+  if (state?.kind === "moved") return { chips: [{ tone: "late", text: "Kiểm lại mức sai" }], main: `Giá có thể đã đổi gốc sau ngày ${day(lot.setAt)} bạn đặt mức sai ${vnd(lot.stop!)}, nên chưa so được. Kiểm lại rồi nhập lại mức sai.`, note: m.missing.corp ? `${m.missing.corp}.` : state.by ? `${oneText(state.by)}.` : "Kho sự kiện chưa ghi nhận đợt quyền nào khớp." };
   // T-306: thiếu lịch sự kiện không được che cảnh báo giá. Đang tải thì chờ, vì lịch có thể cho biết giá vừa đổi gốc.
   if (priceFirst && m.missing.corp && !m.missing.corp.startsWith("Đang tải") && lot.stop && last && last.date >= lot.buy && last.close < lot.stop)
     return { chips: [{ tone: "sell", text: "Dưới mức sai" }], main: `Đóng cửa ${day(last.date)} là ${vnd(last.close)}, dưới mức sai ${vnd(lot.stop)} bạn đặt. ${m.missing.corp}, nên chưa kiểm được ngày hàng về và ngày quyền.${doubt}`, note: "Nếu mã vừa qua GDKHQ thì giá đã đổi gốc, cần nhập lại mức sai." };
@@ -202,11 +207,11 @@ export function readLot(m: TimeEvents, lot: Lot, last: Close | null, priceFirst 
   if (r && at <= r.lastCum && !r.conflict) {
     if (v.sellable && v.sellable <= r.lastCum) {
       if (left <= 2) { const big = r.cash > 0 && last && r.cash / last.close >= 0.05; return { chips: [{ tone: "late", text: "Mốc cần quyết" }], main: `${r.lastCum === m.today ? "Hôm nay" : `Ngày ${day(r.lastCum)}`} là phiên cuối còn quyền: bán, hoặc giữ để nhận ${gets(r)}${r.cash ? " (trước thuế 5%)" : ""}.`, note: `${big ? "Các đợt từ 5% trở lên: giữ thêm 5 phiên kém VN-Index 2,5%, 108 đợt, số mô tả." : ""}${stopNote}`.trim() }; }
-      return { chips: [{ tone: "neutral", text: "Theo dõi" }], main: `${sell} Phiên cần quyết: ${day(r.lastCum)}, bán hay giữ để nhận ${gets(r)}.`, note: `${stopNote}${guess(m, at, r.ex)}`.trim() };
+      return { chips: [{ tone: "neutral", text: "Theo dõi" }], main: `${sell} Phiên cần quyết: ${day(r.lastCum)}, bán hay giữ để nhận ${gets(r)}.${askText(r)}`, note: `${stopNote}${guess(m, at, r.ex)}`.trim() };
     }
     return { chips: [{ tone: "neutral", text: "Theo dõi" }], main: `${sell} Hàng về sau phiên cuối còn quyền ${day(r.lastCum)}, bạn sẽ nhận ${gets(r)}.`, note: stopNote.trim() };
   }
-  return { chips: [{ tone: "neutral", text: "Theo dõi" }], main: `${sell}${r?.conflict ? ` Hai nguồn ghi ngày GDKHQ khác nhau (bản này: ${day(r.ex)}).` : k ? ` ${kqText(k)}.` : ""}`, note: stopNote.trim() };
+  return { chips: [{ tone: "neutral", text: "Theo dõi" }], main: `${sell}${r?.one ? ` ${oneText(r)}.` : r?.conflict ? ` Hai nguồn ghi ngày GDKHQ khác nhau (bản này: ${day(r.ex)}).` : k ? ` ${kqText(k)}.` : ""}`, note: stopNote.trim() };
 }
 
 export interface Upcoming { key: string; title: string; sub: string; est: boolean }
@@ -220,8 +225,8 @@ export function upcoming(m: TimeEvents, more: readonly (Upcoming & { at: string 
   const out: (Upcoming & { at: string })[] = [...more], left = (d: string) => { const n = sessions(m.cal, m.today, d); return d === m.today ? "hôm nay" : n > 0 ? `còn ${n} phiên` : [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) ? "cuối tuần này" : "ngày nghỉ tới"; }, add = (at: string, key: string, title: string, sub: string, est = false) => out.push({ at, key, title, sub, est });
   for (const r of m.rights) {
     const lim = m.fix && o.entry && !m.exit && !r.conflict && r.ex > m.today ? lastEntry(m, r) : null, pc = cashShare(m, r, o.price); if (lim && lim >= m.next) add(lim, `lim-${r.ex}`, `Phiên cuối mua còn kịp bán ${day(lim)}`, `${left(lim)} · trước GDKHQ ${day(r.ex)}`);
-    if (r.lastCum >= m.today) add(r.lastCum, `cum-${r.ex}`, `Phiên cuối còn quyền ${day(r.lastCum)}`, `${left(r.lastCum)} · ${r.conflict ? "lệch nguồn" : "đã công bố"}`);
-    if (r.ex >= m.today) add(r.ex, `ex-${r.ex}`, `GDKHQ ${day(r.ex)}`, `${left(r.ex)} · ${gets(r)}${pc ? ` · ${pc.text} giá đóng cửa, trước thuế` : ""}`);
+    if (r.lastCum >= m.today) add(r.lastCum, `cum-${r.ex}`, `Phiên cuối còn quyền ${day(r.lastCum)}`, `${left(r.lastCum)} · ${r.one ? "mới CafeF ghi" : r.conflict ? "lệch nguồn" : "đã công bố"}`);
+    if (r.ex >= m.today) add(r.ex, `ex-${r.ex}`, `GDKHQ ${day(r.ex)}`, `${left(r.ex)} · ${gets(r)}${pc ? ` · ${pc.text} giá đóng cửa, trước thuế` : ""}${r.one ? " · mới CafeF ghi" : r.ask ? ` · CafeF còn ghi ${r.ask.join(" và ")}` : ""}`);
     if (r.pay && r.pay >= m.today) add(r.pay, `pay-${r.ex}`, `Tiền về ${day(r.pay)}`, `${left(r.pay)} · ${vnd(r.cash)}`);
   }
   for (const e of m.earnings) if (!e.reported) { const a = sessions(m.cal, m.today, e.from), b = sessions(m.cal, m.today, e.to); add(e.overdue ? m.today : e.from, `kq-${e.label}`, `${e.label} ≈${day(e.from)}–${day(e.to)}`, e.overdue ? "quá khoảng dự kiến, chưa công bố" : a <= 0 ? `đang trong khoảng, còn ${Math.max(0, b)} phiên · ước tính` : `${a}–${b} phiên · ước tính`, true); }
@@ -229,6 +234,7 @@ export function upcoming(m: TimeEvents, more: readonly (Upcoming & { at: string 
   if (m.listing) add(m.listing, "list", `Phiên đầu sàn mới ${day(m.listing)}`, m.listing > m.today ? left(m.listing) : "đã giao dịch");
   if (m.exit && m.exit.date >= m.today) add(m.exit.date, "exit", `Phiên giao dịch cuối ${day(m.exit.date)}`, left(m.exit.date));
   for (const d of m.meetings.slice(0, 1)) add(d, "agm", `Họp cổ đông ${day(d)}`, left(d));
+  for (const s of m.status ?? []) add("", s.key, s.title, s.sub);
   return out.sort((a, b) => a.at.localeCompare(b.at)).map(({ at: _at, ...x }) => x);
 }
 
