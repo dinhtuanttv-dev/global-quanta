@@ -168,7 +168,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
       </p>
       <SectionNav sections={sections} collapsed={collapsed} onOpen={(id) => toggle(id, true)} root={rootRef} />
 
-      {showMap ? block(sec("m"), "MÔ TẢ · chưa kiểm định", <ElliottMapPanel ticker={ticker} bars={v4.history?.bars ?? null} chartClose={close} onOverlay={onMapOverlay} />) : null}
+      {showMap ? block(sec("m"), "MÔ TẢ · chưa kiểm định", <ElliottMapPanel ticker={ticker} history={v4.history} bars={v4.history?.bars ?? null} chartClose={close} onOverlay={onMapOverlay} />) : null}
       {block(sec("a"), `${answers.length} câu trả lời · MÔ TẢ`, <AnswerCards answers={answers} testId="ew2-answers" />)}
 
       {view === "v4" ? (

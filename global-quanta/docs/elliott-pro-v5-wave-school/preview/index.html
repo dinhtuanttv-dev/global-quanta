@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elliott Pro 5.1 · Bản mẫu nghiên cứu</title>
+<link rel="stylesheet" href="style.css">
+<script src="model.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x=".5" y=".5" width="33" height="33" rx="10" fill="#302818" stroke="#725931"/><path d="M6 23 12 15 17 19 26 9M20 9H26V15" fill="none" stroke="#ffd278" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><div class="eyebrow">KỸ THUẬT &nbsp; / &nbsp; BẢN ĐỒ SÓNG</div><h1>Elliott Pro <small>v5.1</small></h1></div>
+  </div>
+  <div class="line"><span class="demo">● &nbsp; Dữ liệu mô phỏng</span><button id="reset">Đặt lại</button></div>
+</header>
+<section class="workspace">
+  <article class="chart panel">
+    <div class="charthead">
+      <div><div class="line"><strong class="symbol">XYZ</strong><span class="tag">1M</span><strong id="price"></strong><span id="change"></span></div>
+      <div id="ohlc" class="muted"></div></div>
+      <div class="line wrap"><div class="seg" id="range"><button data-n="60">5 năm</button><button data-n="120" aria-pressed="true">10 năm</button><button data-n="999">Tất cả</button></div><button id="scale" aria-pressed="false">Trục log</button></div>
+    </div>
+    <div id="graph" tabindex="0" role="group" aria-label="Biểu đồ tháng. Dùng phím trái và phải để xem các nến. Nhấn Enter để chọn neo đang đo."></div>
+    <div id="legend" class="line wrap">
+      <button data-layer="wave" aria-pressed="true"><i></i>Sóng</button>
+      <button data-layer="channel" aria-pressed="true"><i></i>Kênh 0–2</button>
+      <button data-layer="zone" aria-pressed="true"><i></i>Vùng kiểm tra</button>
+      <button data-layer="target" aria-pressed="true"><i></i>Dự phóng</button>
+      <button data-layer="ruler" aria-pressed="false"><i></i>Thước đo</button>
+    </div>
+    <div class="replay">
+      <button id="play" aria-label="Phát lại">▶</button><button id="back" aria-label="Lùi một tháng">‹</button>
+      <input id="cut" type="range" min="186" max="251" value="246" aria-label="Phát lại đến tháng">
+      <button id="next" aria-label="Tiến một tháng">›</button><output id="date"></output><button id="last">Mới nhất</button>
+    </div>
+  </article>
+  <aside class="panel"><div class="split"><h2>Luận điểm sóng</h2><span class="tag">H1</span></div>
+    <div id="idea" aria-live="polite"></div>
+    <div id="evidence"></div>
+    <button class="primary" id="compare">Thử phản chứng <span>↗</span></button>
+  </aside>
+</section>
+<section class="panel desk">
+  <nav id="tools" aria-label="Công cụ nghiên cứu">
+    <button data-tab="measure" aria-pressed="true">Đo lường</button>
+    <button data-tab="test">Kênh & vùng giá</button>
+    <button data-tab="counter">Phản chứng</button>
+    <button data-tab="log">Nhật ký <span id="count">0</span></button>
+  </nav>
+  <div id="measure" class="body">
+    <div><div class="split"><h3>Chiếu sóng 3</h3><div class="seg" id="mode"><button data-mode="linear" aria-pressed="true">Tuyến tính</button><button data-mode="log">Log</button></div></div>
+      <div id="levels" class="line"></div>
+      <p id="scaleNote"></p>
+    </div>
+    <div><div class="split"><h3>Độ bền điểm neo</h3><label>Bước thử <select id="tick"><option>0.5</option><option selected>1</option><option>2</option></select></label></div><div id="stress"></div></div>
+    <div><div class="split"><h3>Thời lượng</h3><button id="pick">Chọn trên biểu đồ</button></div>
+      <div class="line"><label>A <select id="a"></select></label><span>→</span><label>B <select id="b"></select></label></div>
+      <div id="duration"></div></div>
+  </div>
+  <div id="test" class="body" hidden>
+    <div><h3>Vùng ngang đã khóa</h3><div id="region"></div></div>
+    <div><h3>Vị trí trong kênh</h3><div id="position"></div></div>
+    <div><h3>Động lượng tại điểm xoay</h3><div id="osc"></div></div>
+  </div>
+  <div id="counter" class="body" hidden>
+    <div><h3>Loại căn cứ trên bản sao</h3>
+      <div id="remove" class="line wrap"><label><input type="checkbox" value="zone">Vùng giá</label><label><input type="checkbox" value="channel">Kênh</label><label><input type="checkbox" value="rsi">RSI</label></div>
+      <p>Kênh và giữ vùng là điều kiện bắt buộc của H1. RSI chỉ bổ trợ.</p>
+    </div>
+    <div><h3>Kịch bản gốc</h3><div id="before"></div></div>
+    <div><div class="split"><h3>Bản mô phỏng</h3><button id="restore">Khôi phục</button></div><div id="after" aria-live="polite"></div></div>
+  </div>
+  <div id="log" class="body" hidden>
+    <div><h3>Khóa giả thuyết theo tháng</h3><label>Ngưỡng đóng vượt <input type="number" id="threshold" min="0.01" step="0.01" value="190"></label><button id="save">Lưu bản mới</button>
+      <p id="feedback" role="status">Lưu tại trình duyệt này. Chỉ xét lần cắt lên sau tháng khóa.</p></div>
+    <div id="history"></div>
+  </div>
+</section>
+<footer>XYZ là chuỗi giá giả lập theo tháng, đơn vị điểm. Các mức chiếu chỉ minh họa phương pháp, chưa kiểm định trên dữ liệu thị trường. <a href="../05-Channel-Investor.md">Đặc tả công cụ ↗</a></footer>
+</main>
+</body>
+</html>

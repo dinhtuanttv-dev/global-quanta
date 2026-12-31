@@ -3,7 +3,7 @@
 //   chiếu sóng có ràng buộc luật + dải VN đã kiểm độ phủ · "Tới một mức". MÔ TẢ · chưa kiểm định (SC-r1 / PJ-r1 chưa chạy).
 //   Bản đồ dựng ở trình duyệt (~16 ms) trên lịch sử dài; thư viện engine của Gateway (sổ v5) làm "phiên trước" để giữ ổn định.
 //   T-227: thẻ "Hiển thị" (4 lớp chart, mặc định tắt) · 13 sơ đồ mẫu của sách · 👁 + "Theo dõi" (cảnh báo) cho từng phương án đã lưu.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Bell, BellRing, Eye, EyeOff } from "lucide-react";
 import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../../../services/marketDataClient";
@@ -18,6 +18,10 @@ import {
 import { MAP_LAYER_LABEL, MAP_LAYER_TITLE, MAP_LAYERS_OFF, mapLayersAny, type MapLayerShow, type MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
 import { v4PriceUnit } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
+
+import type { ElliottHistory } from "../../../hooks/useElliottHistory";
+import { readNumber } from "../../../lib/quant-core/elliott/v51/geometry";
+const Study = lazy(() => import("./WaveStudy"));
 
 interface Bar { date: string; open: number; high: number; low: number; close: number; volume?: number }
 interface UserMap { symbol: string; pins: string[]; projections: SavedProjection[]; updatedAt: string | null }
@@ -153,8 +157,8 @@ function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: Saved
   );
 }
 
-export default function ElliottMapPanel({ ticker, bars, chartClose = null, onOverlay }: { ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
-  const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show">("lib");
+export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay }: { history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
+  const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show" | "study">("lib");
   const [show, setShow] = useState<MapLayerShow>(MAP_LAYERS_OFF);
   const gw = isMarketGatewayEnabled();
   const eng = useSWR<EngineResp | null>(gw ? ["ew5-engine", ticker] : null, () => fetchMarketJson<EngineResp>("/api/market/elliott/map/engine", { symbol: ticker }).catch(() => null), { revalidateOnFocus: false });
@@ -192,10 +196,14 @@ export default function ElliottMapPanel({ ticker, bars, chartClose = null, onOve
     <div data-testid="ew5-map">
       <p className="ew2-dim"><b>MÔ TẢ · chưa kiểm định.</b> Dải tỷ lệ theo dữ liệu VN trước 2025 (đã kiểm độ phủ 2020–2024); kịch bản dùng vòng đời ew-scn-1.0 (kích hoạt theo giá đóng cửa).</p>
       <div className="ew2-views" role="tablist" aria-label="Bản đồ cấu trúc sóng">
-        {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"], ["show", "Hiển thị"]] as const).map(([k, l]) => (
+        {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"], ["show", "Hiển thị"], ["study", "Nghiên cứu v5.1"]] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} className="ew2-btn" onClick={() => setTab(k)} data-testid={`ew5-tab-${k}`}>{l}</button>
         ))}
       </div>
+      {tab === "study" && bars && <Suspense fallback={<p>Đang tải công cụ nghiên cứu…</p>}>
+        {history && history.symbol !== ticker ? <p>Đang đồng bộ lịch sử {ticker}…</p> :
+          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} />}
+      </Suspense>}
       {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}
         onSave={user.data ? (p) => void save({ pins, projections: [...(user.data?.projections ?? []), p] }) : null}
@@ -277,7 +285,8 @@ function ProjectView({ count, saved, onSave, onDelete, onToggleVisible, ticker, 
   const spec = work ? nextWaveSpec(work) : null;
   const band = spec?.kind ? empiricalBands(spec.kind) : null;
   const [ratio, setRatio] = useState<string>("");
-  const r = work && spec ? projectStep(work, { kind: "ratio", ratio: Number(ratio.replace(",", ".")) || band?.p50 || 1 }) : null;
+  const parsedRatio = readNumber(ratio, band?.p50 ?? 1);
+  const r = work && spec && parsedRatio != null ? projectStep(work, { kind: "ratio", ratio: parsedRatio }) : null;
   return (
     <div data-testid="ew5-project">
       <label>Sóng làm việc:{" "}
@@ -293,7 +302,7 @@ function ProjectView({ count, saved, onSave, onDelete, onToggleVisible, ticker, 
           {r?.step ? (
             <p data-testid="ew5-proj-result">Kết thúc ở <b>{fmt(r.step.price)}</b> ({num2(r.step.ratio)}×{band ? `, ${BAND_ZONE_VI[bandZone(band, r.step.ratio)]}` : ""})
               {r.trigger ? ` · kích hoạt khi ĐÓNG CỬA vượt ${fmt(r.trigger.price)}` : " · không có mốc kích hoạt (chỉ mô tả)"} · vô hiệu: {r.invalidation?.text}</p>
-          ) : <p className="ew2-dim">{r?.reason}</p>}
+          ) : <p className="ew2-dim">{parsedRatio == null ? "Tỷ lệ phải là số dương hữu hạn." : r?.reason}</p>}
           {r && r.violations.length ? <p role="alert" data-testid="ew5-reject">⚠ Từ chối: {r.violations.map((v) => v.text).join("; ")} (luật cứng của sách, tr. 10–33)</p> : null}
           {onSave && r?.ok && r.step && work ? (
             <button type="button" className="ew2-btn" data-testid="ew5-save" onClick={() => onSave({ id: `p${Date.now().toString(36)}`, countId: count.id, workStart: work.start.time,

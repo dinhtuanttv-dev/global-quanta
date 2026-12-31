@@ -29,7 +29,7 @@ export function projectStep(work: StructNode, end: { kind: "ratio"; ratio: numbe
   if (!spec || !(spec.refLen > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Cấu trúc đã đủ sóng hoặc chưa đủ điểm để chiếu" };
   const price = end.kind === "ratio" ? spec.from.price + spec.dir * end.ratio * spec.refLen : end.price;
   const ratio = (spec.dir * (price - spec.from.price)) / spec.refLen;
-  if (!(ratio > 0) || !(price > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Mức chiếu ngược hướng sóng" };
+  if (!Number.isFinite(price) || !Number.isFinite(ratio) || !(ratio > 0) || !(price > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Mức chiếu không hợp lệ hoặc ngược hướng sóng" };
   const pts: Pt[] = pointsOf(work).slice(0, spec.index);
   pts.push({ time: "9999-12-31", price });
   // Số sóng con của sóng đầu (A / W) khi đã xong và đếm được; sóng đang chiếu chưa có sóng con -> không truyền (không chấm).
