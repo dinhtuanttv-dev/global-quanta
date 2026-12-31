@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tetDate, hungKingsDate } from "../src/market/tradingCalendar/vnLunar.js";
-import { ruleHolidays, ruleHolidaySet } from "../src/market/tradingCalendar/vnHolidays.js";
+import { PUBLISHED_HOLIDAYS, ruleHolidays, ruleHolidaySet } from "../src/market/tradingCalendar/vnHolidays.js";
 import { classifyDay, createTradingCalendarService, observedFromSessions } from "../src/market/tradingCalendar/tradingCalendarService.js";
 
 const OBSERVED = JSON.parse(readFileSync(new URL("./fixtures/vn-observed-holidays-2017-2026.json", import.meta.url), "utf8")).holidays;
@@ -41,12 +41,19 @@ test("nghỉ bù khi lễ rơi cuối tuần (2023: Giỗ Tổ T7 + 30/4 CN -> 0
   assert.deepEqual(may, ["2023-05-01", "2023-05-02", "2023-05-03"]);
 });
 
-test("năm tương lai tự tính được (2027–2035), mỗi năm 9–12 ngày nghỉ", () => {
+test("năm tương lai tự tính được (2027–2035), mỗi năm 11–14 ngày nghỉ", () => {
   for (let y = 2027; y <= 2035; y++) {
     const n = ruleHolidays(y).length;
-    assert.ok(n >= 9 && n <= 12, `${y}: ${n}`);
+    assert.ok(n >= 11 && n <= 14, `${y}: ${n}`);
   }
   assert.ok(ruleHolidays(2027).some((h) => h.date === "2027-02-05" && h.reason === "Tết Nguyên đán"));
+});
+
+test("T-311: nghỉ 27/07 và 24/11 từ 2027, quy tắc khớp đúng lịch HNX công bố; năm trước không đổi", () => {
+  assert.deepEqual(ruleHolidays(2027).map((h) => h.date), [...PUBLISHED_HOLIDAYS]);
+  assert.ok(!ruleHolidays(2026).some((h) => ["2026-07-27", "2026-11-24"].includes(h.date)));
+  // Rơi vào cuối tuần thì bù ngày thường kế tiếp: 27/07/2030 là thứ Bảy, 24/11/2030 là Chủ nhật.
+  assert.deepEqual(ruleHolidays(2030).filter((h) => /-(07|11)-/.test(h.date)).map((h) => h.date), ["2030-07-29", "2030-11-25"]);
 });
 
 test("3 lớp: quan sát > chính thức > quy tắc", () => {

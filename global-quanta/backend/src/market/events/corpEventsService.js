@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { cafefOnlyDividends, CE_VERSION, crossCheck, crossCheckable, diffEvents, keyDate, migrateDoc, normalize } from "./corpEvents.js";
+import { cafefMissingRights, cafefOnlyDividends, CE_VERSION, crossCheck, crossCheckable, diffEvents, keyDate, migrateDoc, normalize } from "./corpEvents.js";
 import { DF_VERSION, forecastTicker } from "./divForecast.js";
 
 const UA = "Mozilla/5.0 (compatible; GlobalQuanta/1.0)";
@@ -14,7 +14,7 @@ const writeGz = (f, o) => { const tmp = `${f}.tmp-${process.pid}`; fs.writeFileS
 const vnToday = (t) => new Date(t + 7 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
-export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () => null, fetchImpl = globalThis.fetch, now = Date.now, log = console, since = "2015-01-01", chunk = 40, checkTicker = false }) {
+export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () => null, fetchImpl = globalThis.fetch, now = Date.now, log = console, since = "2015-01-01", chunk = 40, checkTicker = false, sources = false }) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "corp-events.json.gz");
   let memo = null, running = false, last = null;
@@ -55,6 +55,28 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
       log.log?.(`[corp-events] ${doc.events.length} sự kiện, ${changes.length} thay đổi, ${(doc.ms / 1000).toFixed(1)} s.`);
       return last;
     } finally { running = false; }
+  }
+
+  // T-314 (cờ taTimeSources): giữa các lượt nạp đủ, hỏi một lượt nhỏ các tin VNDirect công bố trong 3 ngày (vài dòng tới vài trăm dòng). Chỉ giữ trong bộ nhớ và chỉ
+  // trả riêng ở `ticker().more`, không trộn vào kho, nên Lịch sự kiện, Cổ tức và Elite vẫn theo lượt nạp đủ như cũ.
+  let light = null;
+  async function refreshLight() {
+    const d = load(); if (!sources || running || !d) return { skipped: true };
+    const from = addDays(vnToday(now()), -3), known = new Set(d.tickerList ?? d.events.map((e) => e.t)), rows = [];
+    for (let p = 1; p <= 3; p++) {
+      const r = await fetchImpl(`https://api-finfo.vndirect.com.vn/v4/events?q=locale:VN~disclosureDate:gte:${from}&size=1000&page=${p}&sort=disclosureDate:desc`, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
+      if (!r.ok) throw new Error(`VNDirect tin mới lỗi ${r.status}`);
+      const got = (await r.json()).data ?? []; rows.push(...got); if (got.length < 1000) break;
+    }
+    const by = new Map(); for (const raw of rows) { const e = normalize(raw, isTradingDay); if (e && known.has(e.t)) (by.get(e.t) ?? by.set(e.t, []).get(e.t)).push(e); }
+    light = { at: new Date(now()).toISOString(), by };
+    return { at: light.at, rows: rows.length, tickers: by.size };
+  }
+  /** Phần bổ sung cho chart: tin VNDirect mới hoặc đã đổi so với kho, và quyền mới chỉ CafeF có. */
+  function more(d, t, base) {
+    const fresh = light && light.at > d.fetchedAt ? light : null, have = new Map(base.map((e) => [e.id, e])), same = (a, b) => ["cat", "date", "ex", "end", "pay", "cash", "ratio"].every((k) => (a[k] ?? null) === (b[k] ?? null));
+    const events = (fresh?.by.get(t) ?? []).filter((e) => !have.has(e.id) || !same(e, have.get(e.id))), ids = new Set(events.map((e) => e.id));
+    return { at: fresh?.at ?? d.fetchedAt, events, cafef: cafefMissingRights(t, cafefNews(t), [...base.filter((e) => !ids.has(e.id)), ...events], vnToday(now()), isTradingDay) };
   }
 
   /** Sự kiện trong [from, to] (theo ngày trọng tâm), lọc nhóm; kèm kiểm chéo CafeF cho sự kiện chưa qua. */
@@ -107,7 +129,7 @@ export function createCorpEvents({ dir, universe, isTradingDay, cafefNews = () =
   }
 
   /** Toàn bộ lịch sử một mã (ngăn chi tiết, dự báo). T-291: `checkTicker` kèm kiểm chéo CafeF cho sự kiện chưa qua, trước đây chỉ có ở lịch chung nên mốc lệch nguồn không bao giờ tới được chart. */
-  function ticker(t) { const d = load(); if (!d) return null; return { version: d.version, fetchedAt: d.fetchedAt, ticker: t, events: d.events.filter((e) => e.t === t).map((e) => (checkTicker && keyDate(e) >= vnToday(now()) && crossCheckable(e.cat) ? { ...e, check: crossCheck(e, cafefNews(e.t)) } : e)) }; }
+  function ticker(t) { const d = load(); if (!d) return null; const base = d.events.filter((e) => e.t === t); return { version: d.version, fetchedAt: d.fetchedAt, ticker: t, ...(sources ? { more: more(d, t, base) } : {}), events: base.map((e) => (checkTicker && keyDate(e) >= vnToday(now()) && crossCheckable(e.cat) ? { ...e, check: crossCheck(e, cafefNews(e.t)) } : e)) }; }
 
-  return { refresh, window, checkOf, ticker, habits, doc: () => load(), hasData: () => fs.existsSync(file), status: () => ({ version: CE_VERSION, running, last, fetchedAt: load()?.fetchedAt ?? null, events: load()?.events?.length ?? 0 }) };
+  return { refresh, refreshLight, window, checkOf, ticker, habits, doc: () => load(), hasData: () => fs.existsSync(file), status: () => ({ version: CE_VERSION, running, last, fetchedAt: load()?.fetchedAt ?? null, events: load()?.events?.length ?? 0 }) };
 }

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildHlPortfolio, HL_PF } from "../src/market/elite/eliteHl.js";
-import { buildHlPortfolioV11, halfWeek, isRebalanceV11, legalStatus, rrgLaggingConfirmed, HL_V11_VERSION } from "../src/market/elite/eliteHlUpgrade.js";
+import { buildHlPortfolioV11, halfWeek, isRebalanceV11, legalStatus, rrgLaggingConfirmed, HL_V11, HL_V11_VERSION } from "../src/market/elite/eliteHlUpgrade.js";
 
 const CFG = { ...HL_PF, guardMinShare: 0 };
 const TA2 = { sepa_state: 2, base_breakout: 3 };
@@ -80,6 +80,42 @@ test("U2: phiên thường có lệnh bán -> mua bù đúng số ô vừa trố
   assert.ok(H.hl.queue.every((q) => q.code !== "full"));
   const quiet = buildHlPortfolioV11({ ...args, panelRows: world().panelRows }, { entries: [{ date: "2026-11-16", rebalance: true }] });
   assert.equal(quiet.hl.changes.added.length, 0); assert.equal(quiet.hl.rebalance, false);
+});
+
+test("T-313: chuyển HNX → HOSE thôi chặn từ phiên đầu ở sàn mới; xuống UPCoM, chưa có ngày niêm yết, chưa công bố thì vẫn chặn", () => {
+  const V2 = { ...HL_V11, legalV2: true }, S = (o) => ({ t: "NTP", group: "STATUS", disclosed: "2026-12-23", ...o });
+  const move = [
+    S({ type: "lastTradeHnx", cat: "LAST_TRADE", date: "2026-12-23", end: "2026-12-23", title: "Ngày giao dịch cuối cùng trên HNX" }),
+    S({ type: "suspend", cat: "HALT", date: "2026-12-24", end: "2026-12-25", title: "Tạm ngừng giao dịch cổ phiếu trên HNX từ ngày 24/12/2026 để chuyển sang niêm yết trên HOSE" }),
+    S({ type: "delistedHnx", cat: "DELIST", date: "2026-12-28", end: "2026-12-28", title: "Hủy niêm yết trên HNX" }),
+  ];
+  const listed = S({ type: "listedHose", cat: "LISTING", date: "2026-12-28", disclosed: "2026-12-25", title: "Ngày giao dịch đầu tiên trên HOSE" });
+  const lv = (ev, d, cfg = V2) => legalStatus(ev, d, cfg).get("NTP")?.level ?? null;
+  const all = [...move, listed];
+  assert.equal(lv(all, "2026-12-31", HL_V11), "red"); // luật cũ: chặn 180 ngày
+  assert.deepEqual(["2026-12-23", "2026-12-25", "2026-12-28", "2026-12-31"].map((d) => lv(all, d)), ["red", "red", null, null]);
+  assert.equal(lv(move, "2026-12-31"), "red"); // thiếu bằng chứng đã giao dịch ở sàn mới
+  assert.equal(lv([...move, { ...listed, disclosed: "2027-01-05" }], "2026-12-31"), "red"); // công bố sau ngày xét
+  assert.equal(lv([...move, { ...listed, type: "listedUpcom" }], "2026-12-31"), "red"); // bị đẩy xuống UPCoM
+  // Diện cảnh báo của chính mã đó không được gỡ theo.
+  assert.equal(lv([...all, S({ type: "alert", cat: "WARNING", date: "2026-12-10", end: null, title: "Lỗ luỹ kế" })], "2026-12-31"), "red");
+});
+
+test("T-313: diện cảnh báo / không ký quỹ đã hết hạn thì thôi; còn hạn, không có hạn hoặc huỷ niêm yết thì giữ", () => {
+  const V2 = { ...HL_V11, legalV2: true }, one = (o, cfg = V2) => legalStatus([{ t: "A", group: "STATUS", date: "2026-10-01", ...o }], "2026-12-31", cfg).get("A")?.level ?? null;
+  assert.equal(one({ cat: "WARNING", end: "2026-12-30" }), null); assert.equal(one({ cat: "WARNING", end: "2026-12-30" }, HL_V11), "red");
+  assert.equal(one({ cat: "WARNING", end: "2026-12-31" }), "red"); assert.equal(one({ cat: "CONTROL", end: null }), "red");
+  assert.equal(one({ cat: "NO_MARGIN", end: "2026-12-02" }), null); assert.equal(one({ cat: "NO_MARGIN", end: null }), "yellow");
+  assert.equal(one({ cat: "DELIST", type: "delistedHose", end: "2026-10-01" }), "red");
+});
+
+test("T-313: công tắc đi qua ngữ cảnh, tắt thì đầu ra y như trước", () => {
+  const w = world(), events = [{ t: "T39", group: "STATUS", type: "alert", cat: "WARNING", label: "Diện cảnh báo", date: "2026-11-02", end: "2026-11-10" }];
+  const run = (ctx) => buildHlPortfolioV11({ panelRows: w.panelRows, scores: w.scores, prev: [], date: "2026-11-16", cfg: CFG, rebalance: true }, { entries: [], ...ctx });
+  const off = run({ events }), on = run({ events, legalV2: true });
+  assert.ok(!off.portfolio.some((x) => x.ticker === "T39")); assert.ok(on.portfolio.some((x) => x.ticker === "T39"));
+  assert.equal(on.hl.upgrade.legalRule, "U3-r2"); assert.equal("legalRule" in off.hl.upgrade, false);
+  assert.deepEqual(run({ events, legalV2: false }), off);
 });
 
 test("U3: sự kiện pháp lý chính thức chặn mua mới, không tự bán mã đang giữ; ký quỹ trở lại thì hết cảnh báo", () => {

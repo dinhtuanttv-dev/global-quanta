@@ -27,7 +27,8 @@ test("B3: lịch phiên của Gateway trùng lịch quy tắc của Project A 20
     const iso = dayNumberToIso(d);
     if (isTradingDay(new Date(`${iso}T03:00:00Z`)) !== tradingSet.has(iso)) diff.push(iso);
   }
-  assert.deepEqual(diff, []);
+  // Dữ liệu mẫu ghi trước Luật 52/2026/QH16: khác đúng hai ngày nghỉ mới của mỗi năm từ 2027 (T-311).
+  assert.deepEqual(diff, ["2027-07-27", "2027-11-24", "2028-07-27", "2028-11-24"]);
 });
 
 test("B2: kho Cổ tức — gộp theo cột, cột nặng để riêng, lọc mã + chiếu trường, bền qua khởi động lại", async () => {
