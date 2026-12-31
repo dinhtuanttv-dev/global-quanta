@@ -4531,6 +4531,9 @@ function describePosition(t) {
   return parts.join(" \u2192 ");
 }
 
+// src/lib/quant-core/elliott/price.ts
+var fmtPrice = (v) => !Number.isFinite(v) ? "\u2014" : v <= 0 ? "d\u01B0\u1EDBi 0" : v.toLocaleString("vi-VN", { maximumFractionDigits: v >= 1e3 ? 0 : 2 });
+
 // src/lib/quant-core/elliott/v3/scenarios.ts
 var SCENARIO_ENGINE_VERSION = "ew-scn-1.0";
 var STATE_LABEL = {
@@ -4551,7 +4554,7 @@ var TEMPLATE_TITLE = {
 };
 var EXPIRY = { waitBars: 60, runBars: 120 };
 var pts = (n) => [n.children[0].start, ...n.children.map((c) => c.end)];
-var fmt5 = (v) => Math.round(v).toLocaleString("vi-VN");
+var fmt5 = fmtPrice;
 function finish(base, used, symbol) {
   const trig = base.trigger.price, d = base.dir;
   if (d * (base.invalidation.price - trig) >= 0) return null;
@@ -5753,7 +5756,7 @@ function nextWaveSpec(s2) {
 var LIBRARY_MAX = 20;
 var day2 = (t) => String(t).slice(0, 10);
 var arrow2 = (d) => d > 0 ? "\u2191" : "\u2193";
-var fmt6 = (v) => Math.round(v).toLocaleString("vi-VN");
+var fmt6 = fmtPrice;
 function countTitle(s2) {
   const name = s2.pattern ? PATTERN_NAME2[s2.pattern] : s2.kind === "motive" ? "S\xF3ng \u0111\u1EA9y" : "S\xF3ng \u0111i\u1EC1u ch\u1EC9nh";
   return `${name} ${arrow2(s2.children[0]?.dir ?? s2.dir)} \xB7 ${DEGREE_VI[s2.degree]}`;

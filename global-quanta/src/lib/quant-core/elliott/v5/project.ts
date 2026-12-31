@@ -4,6 +4,7 @@ import { BAND_TITLE, bandZone, empiricalBands, type Band } from "./bands";
 import { checkRules, nextWaveSpec, type WaveSpec } from "./rules";
 import { pointsOf, positionPath } from "./structure";
 import type { HardLevel, ProjForm, ProjStep, Pt, StructNode, WaveCount } from "./types";
+import { fmtPrice } from "../price";
 
 export interface ProjectResult {
   ok: boolean;
@@ -18,7 +19,7 @@ export interface ProjectResult {
   reason?: string;
 }
 
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 
 /**
  * Chiếu sóng kế tiếp (hoặc sóng đang chạy) của cấu trúc làm việc tới một tỷ lệ hoặc một giá.
