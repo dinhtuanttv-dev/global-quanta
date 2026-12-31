@@ -36,9 +36,9 @@ export function toStruct52(n: Node52, c: ElliottCandle[], level: number, degree:
 const nodesOf = (s: StructNode): StructNode[] => (isStructNode(s) ? [s, ...s.children.flatMap(nodesOf)] : []);
 export const auditTree = (s: StructNode, bars: Bar[], closeOnlyUntil: string | null = null) => nodesOf(s).flatMap((n) => audit(n, bars, closeOnlyUntil).errors);
 
-export function engineCounts52(c: ElliottCandle[], symbol: string): WaveCount[] {
+export function engineCounts52(c: ElliottCandle[], symbol: string, capY = false): WaveCount[] {
   const bars: Bar[] = c.map((b) => ({ date: day(b.time), open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? null }) as Bar);
-  const asOf = bars[bars.length - 1].date, { roots } = parse52(c);
+  const asOf = bars[bars.length - 1].date, { roots } = parse52(c, { capY });
   const out: WaveCount[] = [], said = new Set<string>();
   for (const n of roots) {
     if (out.length >= MAX_COUNTS_52 || n.score < MIN_SCORE_52) break;
@@ -58,14 +58,14 @@ export function engineCounts52(c: ElliottCandle[], symbol: string): WaveCount[] 
   return out;
 }
 
-export function buildElliottMap52(daily: ElliottCandle[], opts: { symbol: string; prev?: WaveCount[] }): ElliottMap {
+export function buildElliottMap52(daily: ElliottCandle[], opts: { symbol: string; prev?: WaveCount[]; /** EW-53: trần độ dài sóng Y. */ capY?: boolean }): ElliottMap {
   const asOf = daily.length ? day(daily[daily.length - 1].time) : "";
   // Cách đếm của bộ cũ không trộn vào bộ mới; chỉ giữ cách đếm người dùng, cách đã ghim và cách của chính bộ này.
   const prev = (opts.prev ?? []).filter((x) => x.source === "user" || x.pinned || x.id.includes("|e52|"));
   const base: ElliottMap = { version: ELLIOTT_V52_VERSION, bandsHash: BANDS_V1_HASH, symbol: opts.symbol, asOf, counts: prev, activeId: null, scenarios: [], error: null };
   if (daily.length < 120) return { ...base, error: "Thiếu dữ liệu (< 120 phiên)" };
   let fresh: WaveCount[];
-  try { fresh = engineCounts52(daily, opts.symbol); } catch (e) { return { ...base, error: `Engine lỗi: ${(e as Error).message}` }; }
+  try { fresh = engineCounts52(daily, opts.symbol, opts.capY); } catch (e) { return { ...base, error: `Engine lỗi: ${(e as Error).message}` }; }
   const counts = syncLibrary(prev, fresh, daily, asOf);
   const live = counts.filter((x) => isLiveCount(x) && (x.rank != null || x.pinned)).slice(0, 5);
   return { ...base, counts, activeId: activeCount(counts)?.id ?? null, scenarios: live.flatMap((x) => evaluateCountScenarios(x, daily)), error: fresh.length ? null : NO_COUNT_52 };

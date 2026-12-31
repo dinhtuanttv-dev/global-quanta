@@ -159,12 +159,12 @@ function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: Saved
   );
 }
 
-export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study, v52 }: { /** Dùng bộ đếm v5.2; bỏ trống = theo cờ elliottV52. */ v52?: boolean; /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
+export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study, v52, v53 }: { /** EW-53; bỏ trống = theo cờ elliottV53. Chỉ có tác dụng khi dùng bộ v5.2. */ v53?: boolean; /** Dùng bộ đếm v5.2; bỏ trống = theo cờ elliottV52. */ v52?: boolean; /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
   const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show" | "study">("lib");
   const [show, setShow] = useState<MapLayerShow>(MAP_LAYERS_OFF);
   const features = useMarketFeatures();
   const studyOn = study ?? features.elliottStudy;
-  const strict = v52 ?? features.elliottV52;
+  const strict = v52 ?? features.elliottV52, capY = strict && (v53 ?? features.elliottV53);
   // Mở rồi thì giữ nguyên trạng thái nghiên cứu khi qua lại thẻ khác.
   const [opened, setOpened] = useState(false);
   const gw = isMarketGatewayEnabled();
@@ -176,8 +176,8 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
     if (!bars || bars.length < 120) return null;
     const candles = bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
     const prev = (Array.isArray(eng.data?.library?.counts) ? eng.data!.library!.counts : []).map((c) => ({ ...c, pinned: pins.includes(c.id) }));
-    return (strict ? buildElliottMap52 : buildElliottMap)(candles, { symbol: ticker, prev });
-  }, [bars, ticker, eng.data, pins, strict]);
+    return strict ? buildElliottMap52(candles, { symbol: ticker, prev, ...(capY ? { capY } : {}) }) : buildElliottMap(candles, { symbol: ticker, prev });
+  }, [bars, ticker, eng.data, pins, strict, capY]);
   const [pick, setPick] = useState<string | null>(null);
   const counts = map?.counts ?? [];
   const sel = counts.find((c) => c.id === pick) ?? counts.find((c) => c.id === map?.activeId) ?? counts[0] ?? null;
@@ -210,7 +210,7 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
       </div>
       {studyOn && opened && bars && <div hidden={tab !== "study"}><Suspense fallback={<p>Đang tải công cụ nghiên cứu…</p>}>
         {history && history.symbol !== ticker ? <p>Đang đồng bộ lịch sử {ticker}…</p> :
-          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} />}
+          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} v53={capY} />}
       </Suspense></div>}
       {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}

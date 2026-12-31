@@ -19,6 +19,8 @@ export const CFG52 = Object.freeze({
   condemnLegs: 5,
   /** "Find the five first" (bài 2): khi điểm gần ngang nhau, gốc là xung lực được xét trước. */
   fiveFirst: 0.03,
+  /** EW-53, chỉ khi bật `capY`: Y không quá 161,8% W, đo log (Elliottwave Forecast). */
+  maxY: 1.618,
 });
 
 export interface Pivot52 { i: number; price: number; type: "H" | "L"; confirmed: boolean }
@@ -148,7 +150,7 @@ export function reducePivots(p: Pivot52[], max: number): Pivot52[] {
 
 export interface Parser52 { pivots: Pivot52[]; roots: Node52[]; candidates: number }
 
-export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: number } = {}): Parser52 {
+export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: number; capY?: boolean } = {}): Parser52 {
   const basePct = opts.basePct ?? CFG52.basePct, depth = opts.depth ?? CFG52.depth;
   const P = logZigzag(c, basePct);
   const none: Parser52 = { pivots: P, roots: [], candidates: 0 };
@@ -223,6 +225,7 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
       return true;
     }
     const b = L[1] / L[0];
+    if (opts.capY && tag === "D3" && k === 3 && amp(p[2], p[3]) > CFG52.maxY * amp(p[0], p[1])) return false;
     if (k === 3 && !open) return closedLegal(tag, dated(p));
     if (tag === "RFL") return false; // chỉ biết là flat chạy khi C đã xong
     if (tag === "ZZ" || tag === "D3") return b < 1;
