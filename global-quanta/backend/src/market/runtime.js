@@ -45,6 +45,7 @@ import zlibAgm from "node:zlib";
 import fsAgm from "node:fs";
 import { createQmsJobs } from "./cotuc/qmsJobs.js";
 import { createTradingCalendarService } from "./tradingCalendar/tradingCalendarService.js";
+import { PUBLISHED_HOLIDAYS } from "./tradingCalendar/vnHolidays.js";
 import { createAdjustedHistory } from "./adjusted/adjustedHistory.js";
 import { createCorporateActions } from "./adjusted/corporateActions.js";
 import { fetchVndEvents } from "./adjusted/vndirectEvents.js";
@@ -376,9 +377,10 @@ export function getMarketRuntime() {
   const cotucScanner = createCotucScanner({ store, callJob: qmsJobs.call });
 
   // Lịch giao dịch tự vận hành: quan sát phiên VN-Index thật (10 năm) > MARKET_HOLIDAYS > quy tắc âm lịch/BLLĐ.
+  const officialDays = new Set([...PUBLISHED_HOLIDAYS, ...marketConfig().holidays]);
   const tradingCalendar = createTradingCalendarService({
     loadSessionDates: async () => (await createAdjustedHistory({ service, store }).get("VNINDEX", { years: 10 })).bars.map((b) => b.date),
-    official: () => marketConfig().holidays,
+    official: () => officialDays,
   });
   setHolidayProvider(tradingCalendar.isHoliday);
   tradingCalendar.start();
