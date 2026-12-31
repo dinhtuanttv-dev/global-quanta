@@ -3,6 +3,7 @@ import { addStudyRevision, useStudyJournal, useStudySnapshot, useStudyVersions }
 import { confluence, TIME_WINDOW_51 } from "../../../lib/quant-core/elliott/v51/confluence";
 import { buildElliottMap52, NO_COUNT_52 } from "../../../lib/quant-core/elliott/v52/map";
 import { plan52, SAME_LEVEL_52 } from "../../../lib/quant-core/elliott/v52/plan";
+import { evidence53, type Evidence53 } from "../../../lib/quant-core/elliott/v52/evidence";
 import { historyTick } from "../../../lib/quant-core/elliott/v51/ticks";
 import type { ChangeReason } from "../../../lib/quant-core/elliott/v51/ledger";
 import { isIndexTicker } from "../../../lib/price-action/market";
@@ -61,6 +62,8 @@ interface Props {
   selected?: string;
   /** Bộ đếm v5.2 + quy tắc bài 21 (cờ elliottV52). */
   v52?: boolean;
+  /** EW-53: trần sóng Y, bảng đối chiếu Fibonacci – kênh, kênh dựng trên log (cờ elliottV53). */
+  v53?: boolean;
 }
 type Zone = Region & { source: string };
 const change: Record<Exclude<ChangeReason, "first">, string> = {
@@ -199,8 +202,26 @@ export default function WaveStudy(props: Props) {
     </section>
   );
 }
+/** EW-53: chỉ để đọc, không phải điểm tin cậy. */
+function EvidenceRows({ e }: { e: Evidence53 }) {
+  return (
+    <details data-testid="ew53-evidence">
+      <summary>
+        Đối chiếu Fibonacci và kênh: {e.pass} đạt · {e.fail} không đạt · {e.mixed} trái nhau
+      </summary>
+      {e.checks.map((c) => (
+        <p key={c.degree + c.token + c.time}>
+          {c.degree} sóng {c.token} · {c.time} · {ratio51(c.ratio)}× sóng {c.of}, mức gần nhất {ratio51(c.level)} ({c.fib ? "đạt" : "không đạt"})
+          {c.q != null && ` · kênh ${one(c.q * 100)}% bề rộng (${c.channel ? "đạt" : "không đạt"})`}
+        </p>
+      ))}
+      {!e.checks.length && <p>Chưa có sóng nào đã chốt để đối chiếu.</p>}
+      <p>Không dùng để xếp hạng. Đo trước 2020, giá xáo trộn khớp gần như giá thật, và cách đếm khớp nhiều không bền hơn.</p>
+    </details>
+  );
+}
 /** Bài 21 "Giả thuyết hay kế hoạch". */
-function PlanCard({ plans }: { plans: ReturnType<typeof plan52> | null }) {
+function PlanCard({ plans, evidence: fit }: { plans: ReturnType<typeof plan52> | null; evidence: Evidence53 | null }) {
   const line = (x: { degree: string; token: string; ratio: number }) => `${x.degree} sóng ${x.token} ${ratio51(x.ratio)}×`;
   const empty = !plans || (!plans.plans.length && !plans.hypotheses.length);
   return (
@@ -232,6 +253,7 @@ function PlanCard({ plans }: { plans: ReturnType<typeof plan52> | null }) {
       {plans && !empty && (
         <p>Đã so {plans.pairs} cặp, coi là cùng mức khi lệch không quá {one(SAME_LEVEL_52 * 100)}%. So càng nhiều càng dễ trùng ngẫu nhiên; chưa kiểm định.</p>
       )}
+      {fit && <EvidenceRows e={fit} />}
     </article>
   );
 }
@@ -244,6 +266,7 @@ function Workspace({
   counts,
   selected,
   v52 = false,
+  v53 = false,
   tail,
   snapshot,
   exchange,
@@ -318,9 +341,9 @@ function Workspace({
         ? counts
         : (v52 ? buildElliottMap52 : buildElliottMap)(
             prefix.map((v) => ({ ...v, time: v.date, volume: v.volume ?? 0 })),
-            { symbol: ticker },
+            { symbol: ticker, ...(v53 ? { capY: true } : {}) },
           ).counts,
-    [daily, counts, prefix, ticker, v52],
+    [daily, counts, prefix, ticker, v52, v53],
   );
   const count =
     library.find((c) => c.id === id) ??
@@ -400,6 +423,7 @@ function Workspace({
   );
   // Bài 21: hai phép đo độc lập cùng một mức = kế hoạch. Luôn đo trên log như tác giả.
   const plans = useMemo(() => (v52 && count && usable ? plan52(count.structure, prefix) : null), [v52, count, usable, prefix]);
+  const fit = useMemo(() => (v53 && count && usable && !bad ? evidence53(positionPath(count.structure), prefix) : null), [v53, count, usable, bad, prefix]);
   // Khung tuần/tháng dừng ở kỳ đã đóng: vẫn phải báo nếu phiên sau đó đã phá mốc của cách đếm.
   const hard = count?.hardInvalidation;
   const broken =
@@ -410,7 +434,7 @@ function Workspace({
   const index = (date: string) => active.findIndex((r) => r.first <= date && date <= r.date);
   const anchor = node ? channelPoints(node, kind) : [];
   const coords = anchor.map((p) => ({ x: index(p.time), price: p.price }));
-  const rail = coords.length === 3 && coords.every((c) => c.x >= 0) ? channel(coords, false, tick ?? 0) : null;
+  const rail = coords.length === 3 && coords.every((c) => c.x >= 0) ? channel(coords, v53, tick ?? 0) : null;
   const locked = Math.max(-1, ...coords.map((p) => p.x));
   const rails = active.map((r, i) => (rail && i >= Math.min(...coords.map((c) => c.x)) ? rail(i, r.close) : null));
   const current = last(rails),
@@ -811,7 +835,7 @@ function Workspace({
             )}
             <p>{autoTick ? "Bước theo sàn " + (exchange ?? "chỉ số") + ". Giá điều chỉnh nên đây là bước thử, không phải giá đặt lệnh." : "Chưa biết sàn của mã, hãy nhập bước giá."}</p>
           </article>
-          {v52 ? <PlanCard plans={plans} /> : <article data-testid="ew51-confluence">
+          {v52 ? <PlanCard plans={plans} evidence={fit} /> : <article data-testid="ew51-confluence">
             <h4>Vùng hội tụ</h4>
             {!meet ? (
               <p>Cần cách đếm còn hiệu lực và bước giá.</p>
@@ -1029,7 +1053,7 @@ function Workspace({
                     ? "Trong kênh"
                     : "Ngoài kênh"}
             </p>
-            <p>Kênh tuyến tính theo nến {units[frame].toLowerCase()}. Đổi trục chỉ đổi hiển thị.</p>
+            <p>{v53 ? "Kênh trên thang log" : "Kênh tuyến tính"} theo nến {units[frame].toLowerCase()}. Đổi trục chỉ đổi hiển thị.</p>
           </article>
           <article>
             <h4>Động lượng · RSI 14</h4>
