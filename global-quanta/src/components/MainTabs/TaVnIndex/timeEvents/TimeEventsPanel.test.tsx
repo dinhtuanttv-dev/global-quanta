@@ -141,3 +141,18 @@ describe("T-306/T-307 trên chart, không bảng", () => {
     act(() => root.render(null)); await on(all); act(() => say().click()); let now = ""; for (const k of ["session", "events", "lot", "context", "more"]) { tab(k); now += ` ${words(card()!)}`; } const flat = now.replace(/ /g, ""); expect(old.filter((t) => !flat.toLowerCase().includes(t.replace(/^Timeline: /, "").replace(/ /g, "").toLowerCase()))).toEqual([]);
   });
 });
+describe("T-312: kiểm gốc giá trong bảng", () => {
+  const KEY = "gq.ta.timeEvents.v1", lotOf = () => JSON.parse(localStorage.getItem(KEY)!).lots.IDC, stage = () => host;
+  const type = (v: string) => { const i = document.querySelector<HTMLInputElement>("[data-testid=time-events-stop]")!; act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(i, v); i.dispatchEvent(new Event("input", { bubbles: true })); }); };
+  const on = { onChart: true, basis: "ADJUSTED_CUMULATIVE", tv: { ...tv, paneLayout: () => [{ kind: "price", top: 0, height: 300 }], pricePaneSize: () => ({ width: 800, height: 300 }) } };
+  const seed = (o: object = {}) => localStorage.setItem(KEY, JSON.stringify({ mode: "hold", lots: { IDC: { buy: "2026-12-22", stop: 33000, setAt: "2026-12-22", ...o } } }));
+  const openLot = () => { if (!document.querySelector("[data-testid=time-events-card-main]")) act(() => document.querySelector<HTMLElement>("[data-testid=time-events-say]")!.click()); };
+  it("bật cờ: đặt mức sai thì lưu mốc giá; tắt cờ thì không lưu", () => {
+    for (const refine of [true, false]) { seed(); show({ ...on, stage: stage(), refine }); openLot(); type(refine ? "32" : "31"); expect(lotOf()).toMatchObject({ stop: refine ? 32000 : 31000 }); expect(lotOf().at).toEqual(refine ? { date: "2026-12-23", close: 34000, basis: "ADJUSTED_CUMULATIVE" } : undefined); }
+  });
+  it("giá tham chiếu lệch: ghi lại ngày thấy, nhập lại mức sai thì xoá", () => {
+    const daily = ["2026-12-24", "2026-12-25"].map((date) => ({ ...bars[0], date })); seed(); show({ ...on, stage: stage(), refine: true, daily, refPrice: 17900 });
+    expect(lotOf().moved).toBe("2026-12-28"); expect(text()).toContain("kiểm lại mức sai"); show({ ...on, stage: stage(), refine: true, daily, refPrice: null }); expect(text()).toContain("kiểm lại mức sai"); openLot(); type("17"); expect(lotOf().moved).toBeUndefined();
+  });
+  it("trước 09:15 không dùng giá tham chiếu; tắt cờ không ghi gì", () => { const daily = ["2026-12-24", "2026-12-25"].map((date) => ({ ...bars[0], date })); seed(); show({ ...on, stage: stage(), refine: true, daily, refPrice: 17900, now: Date.parse("2026-12-28T09:00:00+07:00") }); expect(lotOf().moved).toBeUndefined(); show({ ...on, stage: stage(), refine: false, daily, refPrice: 17900 }); expect(lotOf().moved).toBeUndefined(); });
+});

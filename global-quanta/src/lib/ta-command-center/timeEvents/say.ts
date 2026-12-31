@@ -1,7 +1,7 @@
 // T-306 (cờ taTimeOnchart) — câu ngắn luôn hiện trên chart, thay cho bảng dưới chart. Hàm thuần. Mỗi câu có vài độ dài để chọn theo chỗ trống; bản đầy đủ nằm trong thẻ.
 // Không nói như lệnh mua bán: "nếu mua… thì hàng về…", không dấu ✓. Đặc tả: docs/ta-thoi-diem-su-kien/04_BO_BANG.md.
 import { arrivalOf } from "../../time-center/corpFacts";
-import { day, entryTone, gets, rightFrom, type Lot, type Read, type TimeEvents } from "./model";
+import { day, entryTone, gets, lastEntry, rightAhead, rightFrom, type Lot, type Read, type TimeEvents } from "./model";
 import type { Issue } from "./shares";
 
 /** ok = kịp, late = không kịp hoặc cần quyết, sell = cảnh báo, ask = cần nhập, unknown = lệch nguồn, none = không có gì đặc biệt. */
@@ -19,14 +19,23 @@ export function sayEntry(m: TimeEvents, at: string, read: Read | null, pinned = 
   const past = at < m.next, r = rightFrom(m, at), t = entryTone(m, at), back = day(v.sellable ?? v.arrive);
   const come = v.halted ? (v.sellable ? `bán được sớm nhất ${back}` : "mã tạm ngừng, chưa rõ ngày bán được") : `hàng về ${v.lag === 2 ? "chiều " : ""}${back}`;
   const [long, short] = t === "ok" ? [`kịp bán trước GDKHQ ${day(r!.ex)}`, "kịp trước quyền"] : t === "late" ? [`không kịp bán trước GDKHQ ${day(r!.ex)}`, "không kịp"] : t === "unknown" ? ["ngày quyền lệch nguồn", "lệch nguồn"] : r && at === r.ex ? ["không còn quyền đợt này", "hết quyền"] : ["chưa ghi nhận mốc quyền", "chưa có mốc"];
+  if (m.fix) {
+    // Điện thoại chỉ có khoảng 156 px. Bỏ ngày hàng về (thanh ba đã ghi), giữ chữ "Nếu" để không thành lời khuyên.
+    const word = t === "ok" ? "kịp bán" : t === "late" ? "không kịp" : t === "unknown" ? "lệch nguồn" : r && at === r.ex ? "hết quyền" : "chưa thấy quyền", lim = t === "ok" && r ? lastEntry(m, r) : null, who = past ? "Nếu đã mua" : "Nếu mua";
+    return same(t === "halt" ? "sell" : t, `${pinned ? "Đang ghim. " : ""}${who} ${day(at)}: ${come}, ${long}${lim ? `, hạn cuối ${day(lim)}` : ""}`, `${pinned ? "Đang ghim. " : ""}${who} ${day(at)}: ${come}, ${long}`, `${who} ${day(at)}, về ${back}: ${word}`, `Nếu ${day(at)}: ${word}`);
+  }
   return same(t === "halt" ? "sell" : t, `${pinned ? "Đang ghim. " : ""}${past ? "Nếu đã mua" : "Nếu mua"} ${day(at)}: ${come}, ${long}`, `${past ? "Đã mua" : "Mua"} ${day(at)}, về ${back}, ${short}`, `${day(at)}→${back} · ${short}`);
 }
 
 /** Câu khi đang giữ. `read` = kết quả readLot. Cảnh báo bán đứng trước mọi mốc khác. */
 export function sayLot(m: TimeEvents, lot: Lot | null, read: Read | null, issues: readonly Issue[] = []): Say {
   if (!lot || !read) return same("ask", "Đang giữ: nhập ngày mua để biết hàng về lúc nào", "Nhập ngày mua");
-  const chip = read.chips[0], r = rightFrom(m, m.next), v = arrivalOf(m.cal, m.halts, lot.buy), stop = lot.stop ? price(lot.stop) : "";
-  const when = v?.sellable && v.sellable <= m.next && !m.exit ? (m.next === m.today ? "bán được ngay" : `bán được từ phiên kế ${day(m.next)}`) : v?.sellable ? `chưa bán được, sớm nhất ${day(v.sellable)}` : "chưa có ngày bán được", cum = r && !r.conflict ? day(r.lastCum) : "";
+  const chip = read.chips[0], r = rightAhead(m, m.next), v = arrivalOf(m.cal, m.halts, lot.buy), stop = lot.stop ? price(lot.stop) : "";
+  // T-312: hàng T+2 về trong ngày, tới chiều mới bán được.
+  const noon = m.fix && v?.sellable === m.next && v.lag === 2 && !v.halted && !m.exit && !(m.next === m.today && m.pm);
+  const when = noon ? `bán được từ chiều ${m.next === m.today ? "nay" : day(m.next)}` : v?.sellable && v.sellable <= m.next && !m.exit ? (m.next === m.today ? "bán được ngay" : `bán được từ phiên kế ${day(m.next)}`) : v?.sellable ? `chưa bán được, sớm nhất ${day(v.sellable)}` : "chưa có ngày bán được", cum = r && !r.conflict ? day(r.lastCum) : "";
+  if (chip?.text === "Kiểm lại mức sai") return same("late", `Giá có thể đã đổi gốc, kiểm lại mức sai ${stop} đ`, "Giá đổi gốc? Kiểm lại mức sai", "Đổi gốc? Kiểm mức sai");
+  if (m.fix && chip?.text === "Dưới mức sai") return same("sell", `Đóng cửa dưới mức sai ${stop} đ, chưa kiểm được ngày quyền`, `Dưới mức sai ${stop}, chưa kiểm quyền`, "Dưới mức sai, chưa kiểm quyền");
   if (chip?.text === "Dưới mức sai") return same("sell", `Đóng cửa dưới mức sai ${stop} đ, chưa kiểm được ngày quyền`, `Dưới mức sai ${stop}, chưa kiểm quyền`, `Dưới mức sai ${stop}`);
   if (chip?.text === "Cảnh báo bán") { const s = m.exit ? "" : `, ${when}`; return same("sell", `Đóng cửa dưới mức sai ${stop} đ${s}${cum ? `. Phiên cuối còn quyền ${cum}` : ""}`, `Đóng cửa dưới mức sai ${stop} đ${s}`, `Dưới mức sai ${stop}`); }
   if (m.missing.corp) return same("none", m.missing.corp);
