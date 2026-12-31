@@ -18,10 +18,10 @@ export function sayEntry(m: TimeEvents, at: string, read: Read | null, pinned = 
   if (!v || chip?.text === "Thị trường nghỉ") return same("none", chip?.text ?? "Chưa tính được");
   const past = at < m.next, r = rightFrom(m, at), t = entryTone(m, at), back = day(v.sellable ?? v.arrive);
   const come = v.halted ? (v.sellable ? `bán được sớm nhất ${back}` : "mã tạm ngừng, chưa rõ ngày bán được") : `hàng về ${v.lag === 2 ? "chiều " : ""}${back}`;
-  const [long, short] = t === "ok" ? [`kịp bán trước GDKHQ ${day(r!.ex)}`, "kịp trước quyền"] : t === "late" ? [`không kịp bán trước GDKHQ ${day(r!.ex)}`, "không kịp"] : t === "unknown" ? ["ngày quyền lệch nguồn", "lệch nguồn"] : r && at === r.ex ? ["không còn quyền đợt này", "hết quyền"] : ["chưa ghi nhận mốc quyền", "chưa có mốc"];
+  const [long, short] = t === "ok" ? [`kịp bán trước GDKHQ ${day(r!.ex)}`, "kịp trước quyền"] : t === "late" ? [`không kịp bán trước GDKHQ ${day(r!.ex)}`, "không kịp"] : t === "unknown" ? r?.one ? [`GDKHQ ${day(r.ex)} mới CafeF ghi, chưa tính hạn`, "mới một nguồn"] : ["ngày quyền lệch nguồn", "lệch nguồn"] : r && at === r.ex ? ["không còn quyền đợt này", "hết quyền"] : ["chưa ghi nhận mốc quyền", "chưa có mốc"];
   if (m.fix) {
     // Điện thoại chỉ có khoảng 156 px. Bỏ ngày hàng về (thanh ba đã ghi), giữ chữ "Nếu" để không thành lời khuyên.
-    const word = t === "ok" ? "kịp bán" : t === "late" ? "không kịp" : t === "unknown" ? "lệch nguồn" : r && at === r.ex ? "hết quyền" : "chưa thấy quyền", lim = t === "ok" && r ? lastEntry(m, r) : null, who = past ? "Nếu đã mua" : "Nếu mua";
+    const word = t === "ok" ? "kịp bán" : t === "late" ? "không kịp" : t === "unknown" ? r?.one ? "mới một nguồn" : "lệch nguồn" : r && at === r.ex ? "hết quyền" : "chưa thấy quyền", lim = t === "ok" && r ? lastEntry(m, r) : null, who = past ? "Nếu đã mua" : "Nếu mua";
     return same(t === "halt" ? "sell" : t, `${pinned ? "Đang ghim. " : ""}${who} ${day(at)}: ${come}, ${long}${lim ? `, hạn cuối ${day(lim)}` : ""}`, `${pinned ? "Đang ghim. " : ""}${who} ${day(at)}: ${come}, ${long}`, `${who} ${day(at)}, về ${back}: ${word}`, `Nếu ${day(at)}: ${word}`);
   }
   return same(t === "halt" ? "sell" : t, `${pinned ? "Đang ghim. " : ""}${past ? "Nếu đã mua" : "Nếu mua"} ${day(at)}: ${come}, ${long}`, `${past ? "Đã mua" : "Mua"} ${day(at)}, về ${back}, ${short}`, `${day(at)}→${back} · ${short}`);

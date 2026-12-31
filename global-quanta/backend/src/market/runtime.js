@@ -295,6 +295,7 @@ export function getMarketRuntime() {
     { name: "kqkdEventStudy", at: "19:45", tradingDayOnly: false },
     { name: "seasonMapBuild", at: "03:20", tradingDayOnly: false }, { name: "seasonLedgerTick", at: "20:20", tradingDayOnly: false },
     { name: "cafefHead", at: "20:40", tradingDayOnly: false }, { name: "dividendQuality", at: "20:05", tradingDayOnly: false }, { name: "fmLedger", at: "20:15", tradingDayOnly: false }, { name: "toBuild", at: "20:25", tradingDayOnly: false }, { name: "eliteToShadow", at: "20:35", tradingDayOnly: false }, { name: "hlLedger", at: "20:45", tradingDayOnly: false },
+    ...(readFeatureFlags().taTimeSources ? ["09:20", "10:40", "14:05", "15:25", "19:15"].map((at, i) => ({ name: `corpEventsLight${i + 1}`, at, tradingDayOnly: true })) : []),
     { name: "corpEvents1", at: "07:40", tradingDayOnly: false }, { name: "corpEvents2", at: "12:10", tradingDayOnly: false }, { name: "corpEvents3", at: "17:40", tradingDayOnly: false }, { name: "corpEvents4", at: "21:05", tradingDayOnly: false }, { name: "cafefNight", at: "22:30", tradingDayOnly: false, timeoutMs: 8 * 3_600_000 }, { name: "seasonXBuild", at: "04:10", tradingDayOnly: false }];
   jobs.kqkdRefresh = () => kqkd.refresh({ reason: "job" });
   jobs.kqkdRefreshEvening = () => kqkd.refresh({ reason: "job" });
@@ -319,7 +320,7 @@ export function getMarketRuntime() {
   const corpEvents = createCorpEvents({ dir: process.env.CORP_EVENTS_DIR || pathCe.join(kqkdDir, "corp-events"),
     universe: async () => ((await store.getKv("scanner:universe"))?.value?.tickers ?? []).map((x) => x.ticker),
     isTradingDay: (d) => ![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) && !tradingCalendar.isHoliday(d),
-    cafefNews: (t) => cafefAnnounce.news(t), checkTicker: tFlags.timeCoreFix || tFlags.taTimeEvents });
+    cafefNews: (t) => cafefAnnounce.news(t), checkTicker: tFlags.timeCoreFix || tFlags.taTimeEvents, sources: tFlags.taTimeSources });
   corpEventsRef = corpEvents;
   // BL1: nguồn dữ liệu Bộ lọc cổ phiếu (ghép bản quét + KQKD + sự kiện + XD-v1 trên Gateway).
   // BL2: phần tính sẵn của độ bền cổ tức / Lintner / rủi ro giá (BCTC năm + giá điều chỉnh), mỗi tối 20:05.
@@ -345,6 +346,7 @@ export function getMarketRuntime() {
     panelIndexKey: ELITE_KV.index, panelKey: ELITE_KV.panel, pricesOf: (t) => eventStudy.pricesOf(t) });
   jobs.hlLedger = () => hlLedger.tick();
   for (const k of [1, 2, 3, 4]) jobs[`corpEvents${k}`] = () => corpEvents.refresh();
+  for (const k of [1, 2, 3, 4, 5]) jobs[`corpEventsLight${k}`] = () => corpEvents.refreshLight();
   jobs.cafefNight = async () => { const r = await cafefAnnounce.crawl({ until: CA_RULES.phaseB, maxMs: 7 * 3_600_000 }); return r; };
   jobs.seasonXBuild = async () => { const i = seasonX.status().index; if (i && Date.now() - Date.parse(i.builtAt) < 6.5 * 86_400_000) return { skipped: "bản THĂM DÒ chưa quá 6,5 ngày" }; return seasonX.run(); };
   const ledgerBackup = createLedgerBackup({ store });

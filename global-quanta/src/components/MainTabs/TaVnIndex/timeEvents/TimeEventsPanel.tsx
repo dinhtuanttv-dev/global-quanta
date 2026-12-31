@@ -23,6 +23,7 @@ import { readPlan, type ToDoc } from "../../../../lib/ta-command-center/timeEven
 import { useGatewayBuyTimeline } from "../../../../hooks/useGatewayBuyTimeline";
 import OnChart, { ColorLegend, type Tab } from "./OnChart";
 import { sayEntry, sayLot, type Say } from "../../../../lib/ta-command-center/timeEvents/say";
+import { mergeEvents } from "../../../../lib/ta-command-center/timeEvents/sources";
 import { STORE_KEY, parseStore, type Store, type Strip } from "./store";
 import "./timeEvents.css";
 
@@ -48,10 +49,10 @@ export interface TimeEventsPanelProps { ticker: string; exchange: string | null;
   /** T-293 (cờ taTimeContext): dải ngành + thẻ lịch sử. */ context?: boolean; /** T-294 (cờ taTimeZone): vùng giá THĂM DÒ. */ zone?: boolean; /** Nến ngày VN-Index, cho thẻ lịch sử. */ bench?: OhlcvBar[] | null; /** Chuỗi giá đã điều chỉnh cộng dồn. */ adjusted?: boolean; /** T-297 (cờ taTimeSeason): dải Mùa vụ, thẻ từng năm, vạch nghỉ Tết. */ season?: boolean;
   /** T-302 (cờ dilutionV2): cổ phiếu mới trên làn "Quyền và tiền". */ shares?: boolean; /** T-303 (cờ taTimePlan): Timeline điểm mua trên làn "Nếu mua phiên này". */ plan?: boolean;
   /** T-306/T-307 (cờ taTimeOnchart): bỏ bảng, câu và thẻ nằm trên chart. `stage` = khung chứa chart. */ onChart?: boolean; stage?: HTMLElement | null; layoutKey?: string; /** Đang vẽ hình: bấm chart không ghim phiên. */ drawing?: boolean;
-  /** T-312 (cờ taTimeRefine, cần onChart): kiểm gốc giá, câu ngắn, % cổ tức, hạn mua cuối, lịch quyền tự hỏi lại. */ refine?: boolean; /** Loại chuỗi giá đang vẽ. */ basis?: string | null; /** Giá tham chiếu trên bảng giá. */ refPrice?: number | null }
+  /** T-312 (cờ taTimeRefine, cần onChart): kiểm gốc giá, câu ngắn, % cổ tức, hạn mua cuối, lịch quyền tự hỏi lại. */ refine?: boolean; /** T-314 (cờ taTimeSources, cần refine): quyền mới chỉ CafeF có, tin công bố trong ngày, nhãn cảnh báo. */ sources?: boolean; /** Loại chuỗi giá đang vẽ. */ basis?: string | null; /** Giá tham chiếu trên bảng giá. */ refPrice?: number | null }
 
-export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, chartBars, timeframe, now, tv, compact, onRoom, onClose, context = false, zone = false, bench = null, adjusted = false, season = false, shares = false, plan = false, onChart = false, stage = null, layoutKey = "", drawing = false, refine = false, basis = null, refPrice = null }: TimeEventsPanelProps) {
-  const fix = refine && onChart;
+export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, chartBars, timeframe, now, tv, compact, onRoom, onClose, context = false, zone = false, bench = null, adjusted = false, season = false, shares = false, plan = false, onChart = false, stage = null, layoutKey = "", drawing = false, refine = false, sources = false, basis = null, refPrice = null }: TimeEventsPanelProps) {
+  const fix = refine && onChart, src = fix && sources;
   const [store, setStore] = useState<Store>(readStore), [hover, setHover] = useState<string | null>(null), [pin, setPin] = useState<string | null>(null), [stopText, setStopText] = useState(""), [card, setCard] = useState<"" | "past" | "years">(""), [dot, setDot] = useState<SeasonYear | null>(null), [far, setFar] = useState(false), [tab, setTab] = useState<Tab | null>(null), [clear, setClear] = useState(0), openRef = useRef(false), drew = useRef(0);
   // Nét vẽ xong ở lần bấm cuối thì chart vẫn nhận cú bấm đó: chừa 400 ms sau khi thôi vẽ.
   useEffect(() => { if (!drawing) return; drew.current = Infinity; return () => { drew.current = Date.now() + 400; }; }, [drawing]);
@@ -62,10 +63,10 @@ export default function TimeEventsPanel({ ticker, exchange, isIndex, daily, char
   const cal = useMemo(() => sessionCalendar(hol.data ?? null), [hol.data]);
   // Trong giờ `now` nhảy liên tục; mô hình chỉ phụ thuộc ngày và việc đã qua giờ khớp hay chưa.
   const late = minute >= 900 ? 900 : minute >= 885 ? 885 : minute >= 780 ? 780 : 0, traded = daily[daily.length - 1]?.date.slice(0, 10) ?? null;
-  const events = corp.data?.ticker === ticker ? corp.data.events : null;
-  const m = useMemo(() => buildTimeEvents({ ticker, today, minute: late, exchange, traded, events, corpError: corp.error, kqkd: kqkd.data, kqkdError: kqkd.error, cal, refine: fix }), [ticker, today, late, exchange, traded, events, corp.error, kqkd.data, kqkd.error, cal, fix]);
+  const mine = corp.data?.ticker === ticker ? corp.data : null, extraEv = src ? mine?.more : undefined, events = useMemo(() => (mine ? mergeEvents(ticker, mine.events, extraEv) : null), [mine, extraEv, ticker]);
+  const m = useMemo(() => buildTimeEvents({ ticker, today, minute: late, exchange, traded, events, corpError: corp.error, kqkd: kqkd.data, kqkdError: kqkd.error, cal, refine: fix, sources: src }), [ticker, today, late, exchange, traded, events, corp.error, kqkd.data, kqkd.error, cal, fix, src]);
   // Kho nạp bốn lượt mỗi ngày, cách nhau tối đa khoảng 10 giờ 30; quá 12 giờ là đã lỡ lượt.
-  const loaded = fix && events ? Date.parse(corp.data?.fetchedAt ?? "") : NaN, stale = now - loaded > 12 * 3600_000, loadedAt = Number.isFinite(loaded) ? vnClock(loaded) : null;
+  const loaded = fix && events ? Date.parse(extraEv?.at ?? corp.data?.fetchedAt ?? "") : NaN, stale = now - loaded > 12 * 3600_000, loadedAt = Number.isFinite(loaded) ? vnClock(loaded) : null;
 
   const tf: LaneTf | null = isIndex ? null : timeframe === "D" ? "D" : timeframe === "W" ? "W" : null, mode = store.mode, lot = store.lots[ticker] ?? null;
   const sel = tf === "D" && mode === "entry" ? pin ?? hover : null, buy = lot?.buy ?? null;

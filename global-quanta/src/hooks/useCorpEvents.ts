@@ -20,7 +20,7 @@ export function useCorpEventsTicker(ticker: string | null) {
 /** T-277: như trên, kèm lỗi + thử lại — để giao diện không kẹt ở "Đang tải…". */
 /** `fresh` (T-312): hỏi lại mỗi 15 phút và khi quay lại tab, chỉ cho chỉ báo Thời điểm và sự kiện. */
 export function useCorpEventsTickerState(t: string | null, fresh = false) {
-  const { data, error, mutate } = useSWR<{ ticker: string; events: CorpEvent[]; fetchedAt?: string | null }>(t ? `corp-events:${t}` : null, () => fetchMarketJson(`/api/corp-events/ticker/${encodeURIComponent(t!)}`), fresh ? { revalidateOnFocus: true, focusThrottleInterval: 5 * 60_000, refreshInterval: 15 * 60_000, dedupingInterval: 60_000 } : { revalidateOnFocus: false, dedupingInterval: 30 * 60_000 });
+  const { data, error, mutate } = useSWR<{ ticker: string; events: CorpEvent[]; fetchedAt?: string | null; more?: import("../lib/ta-command-center/timeEvents/sources").MoreEvents }>(t ? `corp-events:${t}` : null, () => fetchMarketJson(`/api/corp-events/ticker/${encodeURIComponent(t!)}`), fresh ? { revalidateOnFocus: true, focusThrottleInterval: 5 * 60_000, refreshInterval: 15 * 60_000, dedupingInterval: 60_000 } : { revalidateOnFocus: false, dedupingInterval: 30 * 60_000 });
   return { data: data ?? null, error: errText(error), retry: () => void mutate() };
 }
 
