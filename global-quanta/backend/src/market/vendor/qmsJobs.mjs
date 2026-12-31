@@ -7230,6 +7230,7 @@ function ruleHolidays(year) {
     [toJd(`${year}-09-02`), "Qu\u1ED1c kh\xE1nh"]
   ];
   if (year >= 2021) singles.push([sept2Adjacent(year), "Qu\u1ED1c kh\xE1nh (ng\xE0y li\u1EC1n k\u1EC1)"]);
+  if (year >= 2027) singles.push([toJd(`${year}-07-27`), "Ng\xE0y Th\u01B0\u01A1ng binh \u2013 Li\u1EC7t s\u0129"], [toJd(`${year}-11-24`), "Ng\xE0y V\u0103n h\xF3a Vi\u1EC7t Nam"]);
   singles.sort((a, b) => a[0] - b[0]);
   const taken = new Set(singles.map(([d]) => d));
   for (const [d, reason] of singles) {

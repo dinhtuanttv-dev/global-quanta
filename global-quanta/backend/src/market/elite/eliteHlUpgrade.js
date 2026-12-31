@@ -57,14 +57,37 @@ export function rrgLaggingConfirmed(sector, date, closedThrough, n = HL_V11.rrgC
   return w.slice(-n).every((p) => RRG_OF[p.quadrant] === -2);
 }
 
+const EXPIRING = new Set(["WARNING", "CONTROL", "HALT", "NO_MARGIN"]); // có ngày hết hiệu lực (`end`) trên nguồn
+const EXIT_TYPES = new Set(["suspend", "lastTradeHose", "lastTradeHnx", "lastTradeUpcom", "delistedHose", "delistedHnx", "delistedUpcom"]);
+const BOARD_RANK = { Upcom: 0, Hnx: 1, Hose: 2 };
+const boardOf = (type) => /(Hose|Hnx|Upcom)$/.exec(type ?? "")?.[1] ?? null;
+/**
+ * T-313: sự kiện rời sàn này là một phần của việc CHUYỂN LÊN sàn cao hơn (UPCoM → HNX → HOSE), và mã ĐÃ giao dịch ở sàn mới tính tới `date`.
+ * Bị huỷ niêm yết rồi xuống UPCoM không phải ca này. `listed`: các sự kiện LISTING của mã, đã lọc ngày ≤ `date`.
+ */
+function movedUp(e, d, listed) {
+  if (!EXIT_TYPES.has(e.type)) return false;
+  const from = boardOf(e.type);
+  return listed.some((l) => {
+    const to = boardOf(l.type), ld = l.date;
+    if (!to || !ld || ld < addDays(d, -10) || ld > addDays(d, 90)) return false;
+    // "Tạm ngừng" không ghi sàn cũ: chỉ nhận khi tiêu đề nói rõ là để chuyển sang sàn mới, và trước ngày giao dịch đầu tiên.
+    return from ? BOARD_RANK[to] > BOARD_RANK[from] : to !== "Upcom" && ld > d && /chuyển (sang|sàn)/i.test(e.title ?? "");
+  });
+}
+
 /** U3: trạng thái pháp lý của từng mã tại phiên `date` từ sự kiện STATUS chính thức. Map(mã -> { level, labelVi, date, title }). */
 export function legalStatus(events = [], date, cfg = HL_V11) {
   const out = new Map(), marginOk = new Map();
   const st = events.filter((e) => e?.group === "STATUS" && e.t && (e.date ?? e.disclosed) && (e.date ?? e.disclosed) <= date);
   for (const e of st) if (e.cat === "MARGIN_OK") { const d = e.date ?? e.disclosed; if (!marginOk.has(e.t) || marginOk.get(e.t) < d) marginOk.set(e.t, d); }
   const sorted = [...st].sort((a, b) => ((a.date ?? a.disclosed) < (b.date ?? b.disclosed) ? -1 : 1));
+  // T-313 (cờ FEATURE_HL_LEGAL_V2 -> cfg.legalV2): chỉ dùng thông tin đã công bố tới `date`.
+  const v2 = cfg.legalV2 === true, listed = new Map();
+  if (v2) for (const e of st) if (e.cat === "LISTING" && !(e.disclosed > date)) (listed.get(e.t) ?? listed.set(e.t, []).get(e.t)).push(e);
   for (const e of sorted) {
     const d = e.date ?? e.disclosed;
+    if (v2 && ((EXPIRING.has(e.cat) && e.end && e.end >= d && e.end < date) || movedUp(e, d, listed.get(e.t) ?? []))) continue;
     let level = null;
     if (RED_CATS.has(e.cat) && d >= addDays(date, -cfg.legalRedDays)) level = "red";
     else if (e.cat === "NO_MARGIN" && !(marginOk.get(e.t) > d)) level = "yellow";
@@ -107,7 +130,7 @@ export function buildHlPortfolioV11(args, ctx = {}, opts = HL_V11) {
   } else notes.push("U1 tắt phiên này: thiếu tài liệu RRG ngành hoặc phân ngành — dùng luật gốc");
 
   // U3 — cầu dao pháp lý: chặn mua mới qua cổng có sẵn (gate + zoneBy).
-  const legal = legalStatus(ctx.events ?? [], date, opts);
+  const legal = legalStatus(ctx.events ?? [], date, ctx.legalV2 === true ? { ...opts, legalV2: true } : opts);
   const red = new Set([...legal].filter(([, v]) => v.level === "red").map(([t]) => t));
   const heldSet = new Set(prev.map((p) => p.ticker));
   const blockBuy = [...red].filter((t) => !heldSet.has(t));
@@ -176,7 +199,7 @@ export function buildHlPortfolioV11(args, ctx = {}, opts = HL_V11) {
   H.hl.upgrade = {
     version: HL_V11_VERSION, rules: opts, cadence: { session: cadence, halfWeek: halfWeek(date), refill },
     rrgPending: [...new Set(pending.values())], legal: Object.fromEntries([...legal].filter(([t]) => heldSet.has(t) || H.hl.queue.some((q) => q.ticker === t))),
-    legalBlocked: blockBuy.filter((t) => H.hl.queue.some((q) => q.ticker === t)), notes, v1Diff,
+    legalBlocked: blockBuy.filter((t) => H.hl.queue.some((q) => q.ticker === t)), notes, v1Diff, ...(ctx.legalV2 === true ? { legalRule: "U3-r2" } : {}),
     labelVi: "THĂM DÒ — U0–U4 là thay đổi của chủ dự án, ngưỡng khởi điểm chưa kiểm định; hiệu quả đo bằng sổ theo dõi tiến của E4-HL v1.1.",
   };
   return H;
