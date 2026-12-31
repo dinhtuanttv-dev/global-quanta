@@ -1,6 +1,6 @@
 # Elliott Pro v5.1 · Wave School và Channel Investor
 
-**Hồ sơ nghiên cứu ngày 31/12/2026** · Kỹ thuật → Phân tích kỹ thuật → Elliott Pro. [Bàn giao mã tích hợp trên nhánh riêng](08-Tich-hop.md) · [Ảnh thành phần React](study-1440.png). Chưa phát hành.
+**Hồ sơ nghiên cứu ngày 31/12/2026** · Kỹ thuật → Phân tích kỹ thuật → Elliott Pro. [Kỹ thuật và vận hành](08-Tich-hop.md) · [Nghiệm thu T01–T76 và kết quả ngoài mẫu](09-Nghiem-thu-EW-51.md) · [Ảnh thành phần React](study-1440.png).
 
 [Mở bản mẫu tương tác v5.1](preview/index.html) · [Hướng dẫn và giới hạn](preview/README.md) · [Máy tính](preview/1440.png) · [Điện thoại](preview/390.png)
 
@@ -15,7 +15,7 @@
 6. [Tích hợp và kiểm thử công cụ dài hạn](06-Kiem-thu-kenh.md). Bổ sung T41–T60 và 50 phép kiểm tham chiếu độc lập.
 7. [Độ bền phép đo và lịch sử giả thuyết](07-Do-ben.md). Bổ sung T61–T76, 23 phép kiểm tham chiếu và tiêu chí đánh giá ngoài mẫu.
 
-**Phạm vi v5.1 sau bổ sung.** T01–T40 là bộ nền, T41–T60 kiểm phần mở rộng, T61–T76 kiểm độ bền và tính trung thực theo thời điểm. Các biên bản đã chạy chỉ bao phủ các phép kiểm riêng ghi trong từng tệp. Chưa nghiệm thu 76 ca trên ứng dụng. Channel Investor là nguồn nghiên cứu riêng, tách khỏi danh mục bài Wave School bên dưới.
+**Phạm vi v5.1 sau bổ sung.** T01–T40 là bộ nền, T41–T60 kiểm phần mở rộng, T61–T76 kiểm độ bền và tính trung thực theo thời điểm. Các biên bản đã chạy chỉ bao phủ các phép kiểm riêng ghi trong từng tệp. Bảng nghiệm thu trên ứng dụng ở tệp 09. Channel Investor là nguồn nghiên cứu riêng, tách khỏi danh mục bài Wave School bên dưới.
 
 **Kết luận thiết kế.** Trước khi hỏi sóng 3 đi được bao xa, người dùng phải biết vì sao đoạn hiện tại có thể là sóng 3, phương án khác là gì và mức nào bác bỏ từng cách đọc. Nếu chưa phân biệt được sóng 1 với C, hiển thị cả hai nhánh. Không cộng thêm độ tin cậy chỉ vì cùng một đoạn giá xuất hiện ở hai khung.
 

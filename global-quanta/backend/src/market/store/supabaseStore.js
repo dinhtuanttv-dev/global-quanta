@@ -22,6 +22,8 @@ export const PRIMARY_KEYS = {
   market_user_elliott_counts: ["user_id", "symbol", "timeframe"],
   market_user_elliott_alerts: ["user_id", "id"],
   market_user_elliott_alert_events: ["user_id", "id"],
+  market_user_elliott_study: ["user_id", "id"], // EW-51: sổ giả thuyết v5.1, chỉ ghi thêm (local-only)
+  market_user_elliott_study_events: ["user_id", "id"], // EW-51: kết quả đã chốt của từng bản khoá
   market_elliott_ledger: ["id"], // EP2: sổ theo dõi kịch bản Elliott (local-only)
   market_elliott_v4_snapshots: ["id"], // EW6: ảnh chụp cách đếm v4 (local-only)
   market_elliott_v4_ledger: ["id"], // EW6: sổ kịch bản ew-v4 (local-only)

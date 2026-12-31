@@ -261,7 +261,7 @@ it("opens the real research panel from M, switches frames and restores v5", asyn
       btn!.click();
     });
   await act(async () => {
-    root!.render(<ElliottMapPanel ticker="SIM" bars={bars} />);
+    root!.render(<ElliottMapPanel study ticker="SIM" bars={bars} />);
   });
   await click("Nghiên cứu v5.1");
   expect(el.querySelector('[data-testid="ew51-study"]')).toBeTruthy();

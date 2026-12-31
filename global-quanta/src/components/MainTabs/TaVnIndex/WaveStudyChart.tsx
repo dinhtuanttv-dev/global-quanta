@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { Period } from "../../../lib/quant-core/elliott/v51/series";
 import type { Pt } from "../../../lib/quant-core/elliott/v5";
 export const fmt51 = (x?: number | null) =>
-  x == null || !Number.isFinite(x) ? "—" : x.toLocaleString("vi-VN", { maximumFractionDigits: 4 });
+  x == null || !Number.isFinite(x) ? "—" : x.toLocaleString("vi-VN", { maximumFractionDigits: Math.abs(x) >= 1000 ? 0 : 2 });
+const ratioFmt = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 3 });
+export { ratioFmt as ratio51 };
 type Rail = { lo: number; hi: number; q: number } | null;
 interface Props {
   rows: Period[];
@@ -16,7 +18,19 @@ interface Props {
   pick: (i: number) => void;
   picking: string;
 }
-const palette = { wave: "#f5c46c", channel: "#76b4ff", zone: "#42dab0", target: "#c0a3ff" };
+const palette = { wave: "var(--ws-gold)", channel: "var(--ws-accent)", zone: "var(--ws-up)", target: "var(--ws-target)" };
+const Candles = memo(function Candles({ d }: { d: Record<"up" | "down" | "flat", [string, string]>; }) {
+  return (
+    <>
+      {(["up", "down", "flat"] as const).map((k) => (
+        <g key={k} className={"w51-" + k}>
+          <path d={d[k][0]} />
+          <path d={d[k][1]} className="w51-body" />
+        </g>
+      ))}
+    </>
+  );
+});
 const names = { wave: "Sóng", channel: "Kênh", zone: "Vùng", target: "Đích" };
 export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b, pick, picking }: Props) {
   const [log, setLog] = useState(false),
@@ -43,9 +57,11 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
   const g = log ? Math.log : (p: number) => p,
     inv = log ? Math.exp : (p: number) => p;
   const prices = visible.flatMap((c) => [g(c.high), g(c.low)]);
-  const bottom = Math.min(...prices),
+  const least = Math.min(...prices),
     top = Math.max(...prices),
-    pad = Math.max((top - bottom) * 0.13, 0.000001);
+    pad = Math.max((top - least) * 0.13, 0.000001);
+  // Trục tuyến tính không xuống dưới 0: giá không thể âm.
+  const bottom = !log && least - pad <= 0 ? pad + least * 0.02 : least;
   const y = (p: number) => 306 - (268 * (g(p) - bottom + pad)) / (top - bottom + 2 * pad);
   const last = rows[rows.length - 1],
     i = hover == null ? rows.length - 1 : Math.max(start, Math.min(rows.length - 1, hover)),
@@ -56,7 +72,20 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
   const targetY = target ? Math.max(20, Math.min(315, y(target))) : 0;
   const badgeY =
     Math.abs(targetY - y(last.close)) < 23 ? y(last.close) + (targetY < y(last.close) ? -24 : 24) : targetY;
-  const stride = Math.max(1, Math.ceil(visible.length / Math.max(2, Math.floor(edge / 105))));
+  const stride = Math.max(1, Math.ceil(visible.length / Math.max(2, Math.floor(edge / 74))));
+  const candles = useMemo(() => {
+    const w = Math.max(0.6, Math.min(10, step * 0.65)) / 2, d = { up: ["", ""], down: ["", ""], flat: ["", ""] } as Record<"up" | "down" | "flat", [string, string]>;
+    const n = (v: number) => v.toFixed(1);
+    visible.forEach((r, j) => {
+      const k = r.closeOnly ? "flat" : r.close >= r.open ? "up" : "down", cx = x(start + j), o = y(r.open), c = y(r.close), t = Math.min(o, c), h = Math.max(1, Math.abs(o - c));
+      d[k][0] += `M${n(cx)} ${n(y(r.high))}V${n(y(r.low))}`;
+      d[k][1] += `M${n(cx - w)} ${n(t)}h${n(2 * w)}v${n(h)}h${n(-2 * w)}z`;
+    });
+    return d;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, span, width, log]);
+  // Nhãn sóng: bỏ nhãn đè lên nhãn đã đặt.
+  const placed: { x: number; y: number }[] = [];
   const path = (key: "lo" | "hi") =>
     rails
       .slice(start)
@@ -65,7 +94,7 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
   return (
     <div className="w51-plot">
       <div className="w51-line">
-        <strong>
+        <strong aria-live="polite">
           {bar.date} · {fmt51(bar.close)}
         </strong>
         <span>
@@ -92,8 +121,15 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
           const rect = e.currentTarget.getBoundingClientRect();
           setHover(start + Math.floor((((e.clientX - rect.left) * width) / rect.width - 12) / step));
         }}
-        onPointerLeave={() => setHover(null)}
-        onClick={() => pick(i)}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "touch") setHover(null);
+        }}
+        onClick={(e) => {
+          // Tính từ chính điểm chạm: trên điện thoại con trỏ đã rời trước khi có click.
+          const rect = e.currentTarget.getBoundingClientRect();
+          const at = start + Math.floor((((e.clientX - rect.left) * width) / rect.width - 12) / step);
+          pick(Math.max(start, Math.min(rows.length - 1, at)));
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") pick(i);
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -104,7 +140,7 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
       >
         {[0, 1, 2, 3, 4].map((j) => (
           <g key={j}>
-            <line x1={12} x2={right} y1={38 + j * 67} y2={38 + j * 67} stroke="#273745" strokeDasharray="4 5" />
+            <line x1={12} x2={right} y1={38 + j * 67} y2={38 + j * 67} stroke="var(--ws-line)" strokeDasharray="4 5" />
             {Math.abs(y(last.close) - 38 - j * 67) > 18 &&
               (!show.target || !target || Math.abs(badgeY - 38 - j * 67) > 18) && (
                 <text x={right + 6} y={42 + j * 67}>
@@ -120,8 +156,9 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
               y={y(zone[1])}
               width={right}
               height={Math.max(1, y(zone[0]) - y(zone[1]))}
-              fill="#43dfaa22"
-              stroke="#43dfaa"
+              fill="var(--ws-up)"
+              fillOpacity={0.13}
+              stroke="var(--ws-up)"
               strokeDasharray="4 4"
             />
           )}
@@ -129,21 +166,7 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
             (["lo", "hi"] as const).map((key) => (
               <path key={key} d={path(key)} fill="none" stroke={palette.channel} strokeWidth={1.4} />
             ))}
-          {visible.map((r, j) => {
-            const color = r.closeOnly ? "#a7b8c8" : r.close >= r.open ? "#42d8ad" : "#ff7786";
-            return (
-              <g key={r.date} stroke={color}>
-                <line x1={x(start + j)} x2={x(start + j)} y1={y(r.high)} y2={y(r.low)} />
-                <line
-                  x1={x(start + j)}
-                  x2={x(start + j)}
-                  y1={y(r.open)}
-                  y2={y(r.close) + (r.open === r.close ? 1 : 0)}
-                  strokeWidth={Math.max(1, Math.min(10, step * 0.65))}
-                />
-              </g>
-            );
-          })}
+          <Candles d={candles} />
           {show.wave && (
             <>
               <polyline
@@ -152,30 +175,30 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
                 stroke={palette.wave}
                 strokeWidth="2"
               />
-              {pos.map((t) => (
-                <text
-                  key={t.j}
-                  x={x(t.i)}
-                  y={Math.max(30, Math.min(313, y(t.p.price) + (t.j % 2 ? -10 : 17)))}
-                  textAnchor="middle"
-                  style={{ fill: palette.wave, fontWeight: 700 }}
-                >
-                  {labels[t.j] || t.j}
-                </text>
-              ))}
+              {pos.map((t, n) => {
+                const near = pos[n ? n - 1 : 1]?.p.price ?? t.p.price;
+                const at = { x: x(t.i), y: Math.max(30, Math.min(313, y(t.p.price) + (t.p.price >= near ? -10 : 17))) };
+                if (placed.some((q) => Math.abs(q.x - at.x) < 16 && Math.abs(q.y - at.y) < 13)) return null;
+                placed.push(at);
+                return (
+                  <text key={t.j} {...at} textAnchor="middle" className="w51-label" style={{ fill: palette.wave, fontWeight: 700 }}>
+                    {labels[t.j] || t.j}
+                  </text>
+                );
+              })}
             </>
           )}
           {a < b && b >= start && (
             <g>
-              <path d={`M${Math.max(10, x(a))} 15 v6 H${x(b)} v-6`} stroke="#bacada" fill="none" />
+              <path d={`M${Math.max(10, x(a))} 15 v6 H${x(b)} v-6`} stroke="var(--ws-gray)" fill="none" />
               <text x={(Math.max(10, x(a)) + x(b)) / 2} y="13" textAnchor="middle">
                 {a < start ? "… " : ""}
                 {b - a} kỳ
               </text>
             </g>
           )}
-          {hover != null && <line x1={x(i)} x2={x(i)} y1={20} y2={320} stroke="#ceebff" strokeDasharray="2 3" />}
-          <line x1={12} x2={right} y1={y(last.close)} y2={y(last.close)} stroke="#41dcb4" strokeDasharray="3 4" />
+          {hover != null && <line x1={x(i)} x2={x(i)} y1={20} y2={320} stroke="var(--ws-text)" strokeDasharray="2 3" />}
+          <line x1={12} x2={right} y1={y(last.close)} y2={y(last.close)} stroke="var(--ws-up)" strokeDasharray="3 4" />
           {show.target && target && (
             <line
               x1={x(rows.length - 1)}
@@ -191,7 +214,7 @@ export function WaveStudyChart({ rows, points, labels, rails, target, zone, a, b
         {visible.map((r, j) =>
           j % stride === 0 ? (
             <text key={r.date} x={x(start + j)} y={339}>
-              {r.date.slice(0, 7)}
+              {visible.length > 90 || r.closeOnly ? r.date.slice(0, 7) : r.date.slice(8, 10) + "/" + r.date.slice(5, 7)}
             </text>
           ) : null,
         )}

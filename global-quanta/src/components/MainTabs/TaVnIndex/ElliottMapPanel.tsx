@@ -21,6 +21,7 @@ import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 
 import type { ElliottHistory } from "../../../hooks/useElliottHistory";
 import { readNumber } from "../../../lib/quant-core/elliott/v51/geometry";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 const Study = lazy(() => import("./WaveStudy"));
 
 interface Bar { date: string; open: number; high: number; low: number; close: number; volume?: number }
@@ -157,9 +158,13 @@ function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: Saved
   );
 }
 
-export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay }: { history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
+export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study }: { /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
   const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show" | "study">("lib");
   const [show, setShow] = useState<MapLayerShow>(MAP_LAYERS_OFF);
+  const features = useMarketFeatures();
+  const studyOn = study ?? features.elliottStudy;
+  // Mở rồi thì giữ nguyên trạng thái nghiên cứu khi qua lại thẻ khác.
+  const [opened, setOpened] = useState(false);
   const gw = isMarketGatewayEnabled();
   const eng = useSWR<EngineResp | null>(gw ? ["ew5-engine", ticker] : null, () => fetchMarketJson<EngineResp>("/api/market/elliott/map/engine", { symbol: ticker }).catch(() => null), { revalidateOnFocus: false });
   const sum = useSWR<SummaryResp | null>(gw ? "ew5-summary" : null, () => fetchMarketJson<SummaryResp>("/api/market/elliott/map/summary").catch(() => null), { revalidateOnFocus: false });
@@ -196,14 +201,14 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
     <div data-testid="ew5-map">
       <p className="ew2-dim"><b>MÔ TẢ · chưa kiểm định.</b> Dải tỷ lệ theo dữ liệu VN trước 2025 (đã kiểm độ phủ 2020–2024); kịch bản dùng vòng đời ew-scn-1.0 (kích hoạt theo giá đóng cửa).</p>
       <div className="ew2-views" role="tablist" aria-label="Bản đồ cấu trúc sóng">
-        {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"], ["show", "Hiển thị"], ["study", "Nghiên cứu v5.1"]] as const).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} className="ew2-btn" onClick={() => setTab(k)} data-testid={`ew5-tab-${k}`}>{l}</button>
+        {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"], ["show", "Hiển thị"], ...(studyOn ? [["study", "Nghiên cứu v5.1"]] : [])] as [typeof tab, string][]).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} aria-pressed={tab === k} className="ew2-btn" onClick={() => { setTab(k); if (k === "study") setOpened(true); }} data-testid={`ew5-tab-${k}`}>{l}</button>
         ))}
       </div>
-      {tab === "study" && bars && <Suspense fallback={<p>Đang tải công cụ nghiên cứu…</p>}>
+      {studyOn && opened && bars && <div hidden={tab !== "study"}><Suspense fallback={<p>Đang tải công cụ nghiên cứu…</p>}>
         {history && history.symbol !== ticker ? <p>Đang đồng bộ lịch sử {ticker}…</p> :
           <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} />}
-      </Suspense>}
+      </Suspense></div>}
       {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}
         onSave={user.data ? (p) => void save({ pins, projections: [...(user.data?.projections ?? []), p] }) : null}

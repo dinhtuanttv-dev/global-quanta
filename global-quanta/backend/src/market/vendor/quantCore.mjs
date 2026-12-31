@@ -1,4 +1,9 @@
 // FILE SINH TỰ ĐỘNG — KHÔNG SỬA TAY. Nguồn: src/lib/quant-core (gateway.ts). Tạo lại: npm run bundle:gateway
+var __defProp = Object.defineProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 
 // src/lib/quant-core/math.ts
 function trueRange(bars, i) {
@@ -3973,11 +3978,11 @@ function minutesToH1(minutes) {
   const out = [];
   let key = "";
   for (const m of minutes) {
-    const day4 = m.date.slice(0, 10);
+    const day5 = m.date.slice(0, 10);
     const hh = Number(m.date.slice(11, 13));
     if (!Number.isFinite(hh)) continue;
-    const slot = hh < 9 ? 9 : hh === 12 ? 11 : hh >= 15 ? 14 : hh;
-    const k = `${day4} ${String(slot).padStart(2, "0")}:00`;
+    const slot2 = hh < 9 ? 9 : hh === 12 ? 11 : hh >= 15 ? 14 : hh;
+    const k = `${day5} ${String(slot2).padStart(2, "0")}:00`;
     const cur = out[out.length - 1];
     if (k !== key || !cur) {
       out.push({ date: k, open: m.open, high: m.high, low: m.low, close: m.close, volume: m.volume });
@@ -5327,6 +5332,7 @@ function invalidationOf(n) {
     if (k === 3) return diag ? { price: P2[2].price, side: side(d), text: `s\xF3ng 4 (n\xEAm) kh\xF4ng v\u01B0\u1EE3t \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 2` } : { price: P2[1].price, side: side(d), text: `s\xF3ng 4 kh\xF4ng l\u1EA5n v\xF9ng gi\xE1 s\xF3ng 1` };
     return { price: P2[4].price, side: side(d), text: `s\xF3ng 5 kh\xF4ng v\u1EC1 qu\xE1 \u0111i\u1EC3m k\u1EBFt th\xFAc s\xF3ng 4` };
   }
+  if (n.pattern === "ETR" && k >= 1 || n.pattern === "RTR" && k <= 1) return null;
   const tri = n.pattern === "TR" || n.pattern === "RTR" || n.pattern === "ETR";
   if (tri && k >= 3) {
     const cd = n.children[k].dir;
@@ -5567,6 +5573,7 @@ function toStruct(n, degreeOf, label = "") {
     start: pt(n.start),
     end: pt(n.end),
     complete: n.complete,
+    ...n.provisional || n.end.confirmed === false ? { provisional: true } : {},
     children: kids.map((c, k) => toStruct(c, degreeOf, n.childLabels[k] ?? ""))
   };
 }
@@ -5955,6 +5962,134 @@ function buildElliottMap(daily, opts) {
   return { ...base, counts, activeId: activeCount(counts)?.id ?? null, scenarios: scenarios2 };
 }
 
+// src/lib/quant-core/elliott/v51/gateway.ts
+var gateway_exports = {};
+__export(gateway_exports, {
+  CHANGE_REASONS: () => CHANGE_REASONS,
+  RULES_51: () => RULES_51,
+  STUDY_51: () => STUDY_51,
+  aggregate: () => aggregate,
+  closeInstant: () => closeInstant,
+  evaluateLive: () => evaluateLive,
+  eventKey: () => eventKey,
+  vnClock: () => vnClock
+});
+
+// src/lib/quant-core/elliott/v51/series.ts
+var DAY = 864e5;
+var day3 = (s2) => Date.parse(s2 + "T00:00:00Z") / DAY;
+function slot(date, frame) {
+  if (frame === "M") return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+  return frame === "W" ? Math.floor((day3(date) + 3) / 7) : day3(date);
+}
+function vnClock(now = Date.now()) {
+  const iso = new Date(now + 7 * 36e5).toISOString();
+  return { today: iso.slice(0, 10), closed: iso.slice(11, 16) >= "16:00" };
+}
+function aggregate(daily, frame, closeOnlyUntil, calendar = [], clock = vnClock()) {
+  const out = [];
+  const dates = new Set(daily.map((b) => b.date));
+  const market = frame === "D" ? null : new Set(calendar.map((d) => slot(d, frame)));
+  const missing = /* @__PURE__ */ new Map();
+  for (const date of calendar) {
+    if (date >= daily[0]?.date && date <= daily[daily.length - 1]?.date && !dates.has(date)) {
+      const key = slot(date, frame);
+      missing.set(key, (missing.get(key) ?? 0) + 1);
+    }
+  }
+  let last;
+  for (const b of daily) {
+    if (b.date > clock.today) break;
+    const key = slot(b.date, frame);
+    if (!last || last.slot !== key) {
+      let gaps = missing.get(key) ?? 0;
+      if (last && frame === "D") for (let k = last.slot + 1; k < key; k++) gaps += missing.get(k) ?? 0;
+      last = {
+        ...b,
+        first: b.date,
+        slot: key,
+        quiet: last && market && calendar[0] <= last.date ? emptySlots(market, last.slot, key) : 0,
+        missing: gaps,
+        closeOnly: !!closeOnlyUntil && b.date <= closeOnlyUntil,
+        provisional: key === slot(clock.today, frame) && (frame !== "D" || !clock.closed)
+      };
+      out.push(last);
+    } else {
+      last.date = b.date;
+      last.high = Math.max(last.high, b.high);
+      last.low = Math.min(last.low, b.low);
+      last.close = b.close;
+      last.volume = last.volume == null || b.volume == null ? void 0 : last.volume + b.volume;
+    }
+  }
+  return out;
+}
+function emptySlots(market, from, to) {
+  let n = 0;
+  for (let k = from + 1; k < to; k++) if (!market.has(k)) n++;
+  return n;
+}
+var skipped = (rows, i, frame) => frame !== "D" && i > 0 && rows[i].slot !== rows[i - 1].slot + 1 + (rows[i].quiet ?? 0);
+function discontinuous(rows, i, frame) {
+  return rows[i].missing > 0 || rows[i].provisional || skipped(rows, i, frame);
+}
+
+// src/lib/quant-core/elliott/v51/ledger.ts
+var STUDY_51 = "ew51";
+var RULES_51 = "ew51-rule-1";
+var CHANGE_REASONS = ["first", "evidence", "recount", "parameter", "data"];
+var closeInstant = (date) => Date.parse(`${date}T08:00:00Z`);
+function basisFactor2(basis, daily) {
+  if (!basis.length) return null;
+  const by = new Map(daily.map((b) => [b.date, b.close])), q = [];
+  for (const b of basis) {
+    const c = by.get(b.date);
+    if (!(c && b.close > 0)) return null;
+    q.push(c / b.close);
+  }
+  const f = q[q.length - 1];
+  if (q.some((x) => Math.abs(x / f - 1) > 3e-3)) return null;
+  return Math.abs(f - 1) <= 5e-4 ? 1 : f;
+}
+function evaluateLive(r3, rows, daily) {
+  const f = basisFactor2(r3.basis, daily), base = { period: null, price: null, factor: f ?? 1, level: r3.level * (f ?? 1), invalid: r3.invalid == null ? null : r3.invalid * (f ?? 1), waited: 0 };
+  if (f == null) return { ...base, state: "BASIS_CHANGED" };
+  const start = rows.findIndex((x) => x.first <= r3.lock && r3.lock <= x.date), s2 = r3.side, frozen = Date.parse(r3.frozenAt);
+  if (start < 0) return { ...base, state: "MISSING" };
+  let waited = 0, prev = rows[start].close, above = s2 * (prev - base.level) > 0;
+  for (let i = start + 1; i < rows.length; i++) {
+    const b = rows[i], at = { period: b.date, waited };
+    if (b.provisional) break;
+    if (discontinuous(rows, i, r3.frame) || b.closeOnly) return { ...base, ...at, state: "MISSING" };
+    if (closeInstant(b.date) <= frozen) {
+      prev = b.close;
+      above = s2 * (prev - base.level) > 0;
+      continue;
+    }
+    waited++;
+    const after = daily.filter((d) => d.date >= b.first && d.date <= b.date && closeInstant(d.date) > frozen);
+    const worst = after.length ? s2 > 0 ? Math.min(...after.map((d) => d.low)) : Math.max(...after.map((d) => d.high)) : s2 > 0 ? b.low : b.high;
+    if (base.invalid != null && s2 * (worst - base.invalid) <= 0) return { ...base, period: b.date, price: base.invalid, waited, state: "INVALID" };
+    if (s2 * (b.close - base.level) > 0 && s2 * (prev - base.level) <= 0) return { ...base, period: b.date, price: b.close, waited, state: "CROSSED" };
+    if (waited >= r3.expires) return { ...base, period: b.date, price: b.close, waited, state: "EXPIRED" };
+    prev = b.close;
+  }
+  return { ...base, waited, state: above ? "ABOVE_AT_LOCK" : "WAITING" };
+}
+var eventKey = (x) => JSON.stringify([x.study, x.hypothesis, x.revision, x.symbol, x.frame, x.mode, x.snapshot, [...new Set(x.exclude)].sort(), x.condition, x.type, x.period]);
+var DEPENDS_51 = Object.freeze({
+  channelAnchors: ["count"],
+  channel: ["channelAnchors"],
+  reentry: ["channel"],
+  zoneLock: [],
+  zone: ["zoneLock"],
+  rsi: [],
+  divergence: ["rsi"],
+  target: ["count"],
+  confluence: ["target"],
+  count: []
+});
+
 // src/lib/quant-core/mtf3/version.ts
 var MTF3_VERSION = "3.1.0-s6";
 
@@ -5999,7 +6134,7 @@ function atr2(bars, period = 14) {
 }
 var monthKey = (date) => date.slice(0, 7);
 var keyOf = { W: weekKey, M: monthKey };
-function aggregate(daily, tf) {
+function aggregate2(daily, tf) {
   const key = keyOf[tf], out = [];
   let cur = "";
   for (const b of daily) {
@@ -6138,7 +6273,7 @@ function snapshotAt(s2, i) {
   };
 }
 function ribbon3(daily) {
-  const wBars = aggregate(daily, "W"), mBars = aggregate(daily, "M");
+  const wBars = aggregate2(daily, "W"), mBars = aggregate2(daily, "M");
   return { D: ribbonSeries(daily, "D"), W: ribbonSeries(wBars, "W"), M: ribbonSeries(mBars, "M"), wIdx: closedIndex(daily, wBars, "W"), mIdx: closedIndex(daily, mBars, "M") };
 }
 function contextAt(r3, t) {
@@ -6503,7 +6638,7 @@ function elliott3(daily, a) {
   const dp = primaryOf(daily);
   const wi = a.ribbon.wIdx[t] ?? -1;
   const wp = wi >= 0 ? primaryOf(a.W.r.bars.slice(0, wi + 1)) : null;
-  const day4 = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
+  const day5 = viewOf(dp), week = viewOf(wp), sc = dp?.sc ?? null;
   let waveEnd = null;
   if (sc && (sc.template === "wave3" || sc.template === "wave5")) {
     const isW2 = sc.template === "wave3", an = sc.anchors;
@@ -6528,14 +6663,14 @@ function elliott3(daily, a) {
     }
   }
   const confluence = waveEnd && waveEnd.inFibZone && waveEnd.inEmaBand ? "strong" : waveEnd && (waveEnd.inFibZone || waveEnd.inEmaBand) ? "partial" : "none";
-  const nested3 = day4?.template === "wave3" && week?.template === "wave3" && day4.dir === week.dir ? day4.dir : null;
-  const relation = !day4?.dir || !week?.dir ? "unclear" : day4.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
-  const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day4.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
+  const nested3 = day5?.template === "wave3" && week?.template === "wave3" && day5.dir === week.dir ? day5.dir : null;
+  const relation = !day5?.dir || !week?.dir ? "unclear" : day5.dir === week.dir ? "aligned" : week.template === "wave3" || week.template === "wave5" ? "pullback" : "counter";
+  const relationText = relation === "aligned" ? `Ng\xE0y v\xE0 Tu\u1EA7n c\xF9ng chi\u1EC1u ${day5.dir === "up" ? "t\u0103ng" : "gi\u1EA3m"}` : relation === "pullback" ? "Ng\xE0y \u0111ang \u0111i\u1EC1u ch\u1EC9nh ng\u01B0\u1EE3c chi\u1EC1u s\xF3ng \u0111\u1EA9y c\u1EE7a Tu\u1EA7n" : relation === "counter" ? "Ng\xE0y ng\u01B0\u1EE3c chi\u1EC1u Tu\u1EA7n" : "Ch\u01B0a \u0111\u1EE7 k\u1ECBch b\u1EA3n \u1EDF m\u1ED9t trong hai khung";
   const inv = sc ? { price: r2(sc.invalidation.price), side: sc.dir > 0 ? "below" : "above", reason: sc.invalidation.text } : null;
   const pl = a.D.dow.protectedLow[t], at = R3.atr[t];
   const stopAgreement = inv && inv.side === "below" && Number.isFinite(pl) && at > 0 ? { elliott: inv.price, dow: r2(pl), gapAtr: r2((pl - inv.price) / at) } : null;
   return {
-    day: day4,
+    day: day5,
     week,
     relation,
     relationText,
@@ -7030,35 +7165,35 @@ var lastEnded = (doc, i) => {
   return null;
 };
 function nextStep(doc, i) {
-  const R3 = STEP_RULE, day4 = doc.days[i], d = colsOf(doc), j = i + 1, none = (need) => ({ level: null, value: null, need });
-  if (!day4?.stage) return null;
-  if (day4.stage === 4) return none({ code: "full" });
-  if (j - day4.last > R3.waitBars) return none({ code: "waited" });
-  if (day4.stage === 1) {
-    if (j - day4.at[0] <= R3.boxBars) return none({ code: "young", more: R3.boxBars + 1 - (j - day4.at[0]) });
+  const R3 = STEP_RULE, day5 = doc.days[i], d = colsOf(doc), j = i + 1, none = (need) => ({ level: null, value: null, need });
+  if (!day5?.stage) return null;
+  if (day5.stage === 4) return none({ code: "full" });
+  if (j - day5.last > R3.waitBars) return none({ code: "waited" });
+  if (day5.stage === 1) {
+    if (j - day5.at[0] <= R3.boxBars) return none({ code: "young", more: R3.boxBars + 1 - (j - day5.at[0]) });
     const hi = hiBefore(d, j, R3.boxBars), width = hi / loBefore(d, j, R3.boxBars) - 1;
     return width <= R3.boxPct ? { level: hi, value: R3.vol2 * mean(d.value, j - R3.volAvg, j - 1), need: { code: "tight", width } } : none({ code: "wide", width });
   }
-  if (day4.stage === 2) return { level: hiBefore(d, j, R3.breakBars), value: null, need: { code: "break" } };
-  const top = d.h[day4.peak], k = j - day4.peak, depth = 1 - most(d.l, Math.min, day4.peak, i) / top;
+  if (day5.stage === 2) return { level: hiBefore(d, j, R3.breakBars), value: null, need: { code: "break" } };
+  const top = d.h[day5.peak], k = j - day5.peak, depth = 1 - most(d.l, Math.min, day5.peak, i) / top;
   if (depth > R3.backMax || k > R3.backBarsMax) return none({ code: "spoiled" });
   if (depth < R3.backMin) return none({ code: "shallow", depth });
   return k < R3.backBarsMin ? none({ code: "short", bars: k - 1, more: R3.backBarsMin - k }) : { level: top, value: null, need: { code: "ready", depth } };
 }
 function stepRow(doc) {
-  const i = doc.days.length - 1, day4 = doc.days[i];
-  return day4?.stage ? { k: day4.stage, d: doc.dates[day4.last], n: i - day4.last, s: day4.stop, c: doc.bars[i].close, x: nextStep(doc, i)?.level ?? null } : null;
+  const i = doc.days.length - 1, day5 = doc.days[i];
+  return day5?.stage ? { k: day5.stage, d: doc.dates[day5.last], n: i - day5.last, s: day5.stop, c: doc.bars[i].close, x: nextStep(doc, i)?.level ?? null } : null;
 }
 function stepEvents(doc, i) {
-  const day4 = doc.days[i], out = [];
-  if (!day4) return out;
+  const day5 = doc.days[i], out = [];
+  if (!day5) return out;
   const d = doc.dates[i], c = doc.bars[i].close;
-  if (day4.ended) {
+  if (day5.ended) {
     const ch = lastEnded(doc, i);
-    out.push({ d, type: day4.ended, k: ch.at.length, c, s: ch.stop });
+    out.push({ d, type: day5.ended, k: ch.at.length, c, s: ch.stop });
   }
-  day4.at.forEach((x, k) => {
-    if (x === i) out.push({ d, type: "step", k: k + 1, c, s: day4.stop });
+  day5.at.forEach((x, k) => {
+    if (x === i) out.push({ d, type: "step", k: k + 1, c, s: day5.stop });
   });
   return out;
 }
@@ -7465,9 +7600,9 @@ function closedWeeks(week, lastDay) {
   const last = week[week.length - 1];
   return last && weekKey2(last.date) === weekKey2(lastDay) && (/* @__PURE__ */ new Date(`${lastDay}T00:00:00Z`)).getUTCDay() !== 5 ? week.slice(0, -1) : week;
 }
-function linkDayWeek(day4, week, weekBars) {
+function linkDayWeek(day5, week, weekBars) {
   const wk = weekBars.map((b) => weekKey2(b.date));
-  return day4.structures.map((d) => {
+  return day5.structures.map((d) => {
     const k = weekKey2(d.start);
     const w = [...week.structures].reverse().find((s2) => wk[s2.startIndex] <= k && (s2.endIndex == null || k <= wk[s2.endIndex]));
     if (!w) return { dayId: d.id, week: null, relation: "none", knownFrom: null };
@@ -8169,7 +8304,7 @@ function frameSeries(bars, cfg, tf) {
   return { bars, ma, atr: atr4, slope: slope2, dev, trend, dir };
 }
 function buildFrames(daily, cfg) {
-  const wBars = aggregate(daily, "W"), mBars = aggregate(daily, "M");
+  const wBars = aggregate2(daily, "W"), mBars = aggregate2(daily, "M");
   const wIdx = closedIndex(daily, wBars, "W"), mIdx = closedIndex(daily, mBars, "M");
   const wOfD = wIdx.map((j) => j + 1);
   const wLastD = new Array(wBars.length).fill(-1);
@@ -9523,7 +9658,7 @@ function analyzeCycle3d(input) {
     statuses,
     ensemble: { frame: "W", majority: null, k: 0, n: 0, label: "THIEU_TIN_HIEU", flags: [], buyCap: "KHONG_DOI", huong: null }
   };
-  const weekly = aggregate(daily, "W"), monthly = aggregate(daily, "M");
+  const weekly = aggregate2(daily, "W"), monthly = aggregate2(daily, "M");
   const wIdx = closedIndex(daily, weekly, "W"), mIdx = closedIndex(daily, monthly, "M");
   const last = daily.length - 1;
   const si = { symbol: input.symbol, daily, weekly, monthly, wClosed: wIdx[last], mClosed: mIdx[last] };
@@ -9609,7 +9744,7 @@ var r = (x, k) => Math.round(x * 10 ** k) / 10 ** k;
 function trajectory3d(daily, o = {}) {
   const weeks = o.weeks ?? 104, L = o.maLen ?? 30, S = o.slopeLen ?? 10;
   if (!daily.length) return { weeks, lastClosed: null, points: [] };
-  const wk = aggregate(daily, "W"), wIdx = closedIndex(daily, wk, "W");
+  const wk = aggregate2(daily, "W"), wIdx = closedIndex(daily, wk, "W");
   const last = wIdx[daily.length - 1];
   if (last < 0) return { weeks, lastClosed: null, points: [] };
   const ma = new Array(last + 1).fill(null);
@@ -9635,7 +9770,7 @@ function* cycle3dHistoryIter(daily, o) {
   const weeks = o.weeks ?? 104, cfg = o.cfg ?? CYCLE3D_CONFIG;
   if (!daily.length) return;
   const d = daily;
-  const wk = aggregate(d, "W"), wIdx = closedIndex(d, wk, "W");
+  const wk = aggregate2(d, "W"), wIdx = closedIndex(d, wk, "W");
   const first = /* @__PURE__ */ new Map();
   for (let t = 0; t < d.length; t++) if (wIdx[t] >= 0 && !first.has(wIdx[t])) first.set(wIdx[t], t);
   const last = wIdx[d.length - 1];
@@ -9789,8 +9924,8 @@ function rankPct(values, window, minPeriods) {
 }
 function isoWeekKey(date) {
   const d = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
-  const day4 = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - day4 + 3);
+  const day5 = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day5 + 3);
   const year = d.getUTCFullYear();
   const jan4 = new Date(Date.UTC(year, 0, 4));
   const week = 1 + Math.round(((d.getTime() - jan4.getTime()) / 864e5 - 3 + (jan4.getUTCDay() + 6) % 7) / 7);
@@ -10672,11 +10807,11 @@ function analyzeStructure(input) {
 
 // src/lib/quant-core/cycle3d/structure/compact.ts
 var fin3 = (x, k = 4) => Number.isFinite(x) ? Math.round(x * 10 ** k) / 10 ** k : null;
-var day3 = (s2) => s2.slice(0, 10);
+var day4 = (s2) => s2.slice(0, 10);
 function compactStructure2(r3, o = {}) {
   const n = o.weeks ?? 104;
   const cut = o.lastClosed ?? null;
-  const closed = r3.weeks.filter((w) => w.closed && (cut == null || day3(w.date) <= cut));
+  const closed = r3.weeks.filter((w) => w.closed && (cut == null || day4(w.date) <= cut));
   const ages = [];
   r3.stages.forEach((s2, i) => {
     const prev = i > 0 ? r3.stages[i - 1] : null;
@@ -10686,7 +10821,7 @@ function compactStructure2(r3, o = {}) {
   const weeks = keep.map((w) => {
     const s2 = r3.stages[w.i];
     return {
-      date: day3(w.date),
+      date: day4(w.date),
       stage: s2.stage,
       sub: s2.sub,
       conf: fin3(s2.confidence, 3) ?? 0,
@@ -10702,13 +10837,13 @@ function compactStructure2(r3, o = {}) {
     };
   });
   const first = keep.length ? keep[0].i : Infinity, lastI = keep.length ? keep[keep.length - 1].i : -1;
-  const dateOf = (i) => i >= 0 && i < r3.weeks.length ? day3(r3.weeks[i].date) : "";
+  const dateOf = (i) => i >= 0 && i < r3.weeks.length ? day4(r3.weeks[i].date) : "";
   const zones = r3.zones.filter((z) => z.openedWeek <= lastI && z.endWeek >= first).map((z) => ({
     id: z.id,
     type: z.type,
     openedDate: dateOf(z.openedWeek),
-    startDate: day3(z.startDate),
-    endDate: day3(z.endDate),
+    startDate: day4(z.startDate),
+    endDate: day4(z.endDate),
     top: fin3(z.top) ?? 0,
     bottom: fin3(z.bottom) ?? 0,
     pivot: fin3(z.pivot) ?? 0,
@@ -10722,14 +10857,14 @@ function compactStructure2(r3, o = {}) {
   if (lw) {
     const s2 = r3.stages[lw.i];
     const chosen = s2.sub ? ruleOf(r3, lw.i, s2.sub) ?? [] : [];
-    latest = { date: day3(lw.date), stage: s2.stage, sub: s2.sub, conf: fin3(s2.confidence, 3) ?? 0, age: ages[lw.i], checks: chosen };
+    latest = { date: day4(lw.date), stage: s2.stage, sub: s2.sub, conf: fin3(s2.confidence, 3) ?? 0, age: ages[lw.i], checks: chosen };
     const last = r3.weeks[r3.weeks.length - 1];
     if (r3.scenarios.length && last && last.i === lw.i) scenario = r3.scenarios[0];
   }
   return {
     version: STRUCTURE_VERSION,
     evidence: STRUCTURE_EVIDENCE,
-    asOf: r3.bars.length ? day3(r3.bars[r3.bars.length - 1].date) : null,
+    asOf: r3.bars.length ? day4(r3.bars[r3.bars.length - 1].date) : null,
     hasIndex: r3.weeks.some((w) => Number.isFinite(w.rs)),
     weeks,
     zones,
@@ -10842,6 +10977,7 @@ export {
   stepEvents,
   stepRow,
   rrNowAt as structureRrNowAt,
+  gateway_exports as study51,
   toWeekly,
   trajectory3d,
   outcomeOf as v4OutcomeOf,

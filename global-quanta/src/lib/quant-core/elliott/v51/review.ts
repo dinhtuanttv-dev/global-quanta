@@ -2,6 +2,9 @@ import { pointsOf, type StructNode } from "../v5";
 import { duration, type Frame, type Period } from "./series";
 import { priceAt, positive } from "./geometry";
 
+// Bài 15: luân phiên là khác HỌ (nhọn với đi ngang), không phải khác tên. Phẳng và phẳng mở rộng cùng là đi ngang.
+const family = (p: string) => (p === "ZZ" || p === "DZ" ? "sharp" : "sideways");
+
 // Same starting observations, three conditional pullbacks. Never vote these as separate evidence.
 export function hypotheses(node: StructNode, log: boolean) {
   const [origin, first] = pointsOf(node);
@@ -62,12 +65,13 @@ export function guideTests(node: StructNode): Tests {
   const ratio = (a: number, b: number) => Math.abs(a - b);
   const l1 = p1 ? ratio(p0.price, p1.price) : 0;
   const l3 = p3 && p2 ? ratio(p3.price, p2.price) : 0;
-  if (node.kind !== "motive" || !l1 || !l3) return {};
+  // Các hướng dẫn này viết cho xung lực; nêm có quy luật riêng nên không chấm.
+  if (node.kind !== "motive" || node.pattern === "LD" || node.pattern === "ED" || !l1 || !l3) return {};
   const second = node.children[1],
     fourth = node.children[3];
   return {
     "Luân phiên dạng":
-      done(2) && done(4) && second.pattern && fourth.pattern ? second.pattern !== fourth.pattern : null,
+      done(2) && done(4) && second.pattern && fourth.pattern ? family(second.pattern) !== family(fourth.pattern) : null,
     "4 hồi nông hơn 2": done(2) && done(4) ? ratio(p4.price, p3.price) / l3 < ratio(p2.price, p1.price) / l1 : null,
     "5 gần 1 (±10%)": done(5) ? Math.abs(ratio(p5.price, p4.price) / l1 - 1) <= 0.1 : null,
   };

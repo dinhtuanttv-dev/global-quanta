@@ -1,42 +1,54 @@
-# Elliott Pro v5.1 · Bàn giao kỹ thuật EW-51
+# Elliott Pro v5.1 · Kỹ thuật và vận hành (EW-51)
 
-Nhánh cục bộ `feat/elliott-pro-v51` từ `a681aa0c`. Chưa phát hành. [Màn hình máy tính](study-1440.png) · [Màn hình điện thoại](study-390.png). Hai ảnh dùng thành phần React của dự án và dữ liệu SIM, không phải dữ liệu thị trường.
+Codex nghiên cứu, đặc tả và viết bản đầu trên `feat/elliott-pro-v51`. Claude rà lại, sửa, bổ sung phần máy chủ và nghiệm thu. [Bảng T01–T76, lỗi đã sửa và kết quả ngoài mẫu](09-Nghiem-thu-EW-51.md) · [Máy tính](study-1440.png) · [Điện thoại](study-390.png). Hai ảnh dùng dữ liệu SIM, không phải giá thị trường.
 
-## Điểm truy cập
+## Điểm truy cập và cờ
 
-Kỹ thuật → Elliott Pro → Elliott Pro v4 → M · Bản đồ cấu trúc sóng (v5) → **Nghiên cứu v5.1**. M chỉ hiện theo cờ elliottMap cũ và ngoài khung trong ngày. Giữ nguyên các mục A–G, Thư viện, Chiếu sóng, Tới một mức, Hiển thị và cách lưu ghim, phương án, cảnh báo. Không bật cờ hoặc chỉnh quyền người dùng. Bản dựng nạp công cụ khi mở thẻ. Để về v5, chọn lại Thư viện.
+Kỹ thuật → Elliott Pro → M · Bản đồ cấu trúc sóng (v5) → **Nghiên cứu v5.1**. Thẻ chỉ hiện khi `FEATURE_ELLIOTT_STUDY=1` và `FEATURE_ELLIOTT_MAP=1`. Mặc định tắt: giao diện như trước, bốn đường API trả 404, không có job. Các mục A–G, Thư viện, Chiếu sóng, Tới một mức, Hiển thị không đổi vị trí.
 
-## Hành vi thực tế
+## Thành phần
 
-| Thành phần | Đầu vào, kết quả và giới hạn |
+| Thành phần | Việc |
 |---|---|
-| WaveStudy.tsx | Nhận nến ngày và các cách đếm của bảng M. Khi lùi lịch sử, dựng lại từ tiền tố ngày và bỏ các cách đếm lưu ở hiện tại. Nếu không đủ 120 nến cho engine, không tự sinh cây. Không có dữ liệu XYZ của bản mẫu trong mã ứng dụng |
-| WaveStudyChart.tsx | Vẽ SVG riêng theo khung đang chọn, thước thời gian A/B, đường sóng, vùng, kênh và đích. Trục log chỉ đổi hiển thị. Kênh được dựng tuyến tính theo chỉ số nến quan sát. Biểu đồ chính của v5 vẫn dùng các lớp cũ |
-| v51/series.ts | Kiểm tra OHLC, dữ liệu trùng, nhóm theo kỳ, đối chiếu ngày với VNINDEX khi có, loại tuần và tháng hiện hành, gắn cờ giá đóng cửa, RSI và phân kỳ hai nến mỗi phía, kiểm tra phá và thử lại. Nguồn ngày không chứng minh đủ lịch sàn |
-| v51/geometry.ts và review.ts | Tái sử dụng checkRules, nextWaveSpec và projectStep. Xét cực trị trong đoạn, các mức hồi và chiếu trong hai chế độ, độ nhạy từng neo, so sánh tiêu chí chung. Phần giao giá cha/con chỉ là tham khảo cùng hệ số, chưa phải hội tụ được xác nhận theo thời gian |
-| v51/journal.ts | Theo dõi lần cắt ngưỡng từ nến sau khi khóa. Sổ cục bộ theo mã, lưu phiên bản, lý do, thông số, quan hệ với bản trước và dấu nhận biết thay đổi dữ liệu. Không ghi vào ledger v5. Dùng thiết bị cá nhân, không nhập thông tin nhạy cảm vào ghi chú. Không đồng bộ giữa các trình duyệt |
+| `v51/series.ts` | Kiểm OHLC, gộp kỳ, đối chiếu lịch VNINDEX, RSI, phân kỳ, phá và kiểm tra lại vùng |
+| `v51/geometry.ts`, `review.ts` | Luật theo họ và vị trí, phép chiếu hai thang, độ bền neo, kênh, so các cách đếm |
+| `v51/confluence.ts` | Hội tụ giá và thời gian từ các đoạn tham chiếu rời nhau |
+| `v51/ledger.ts` | Chấm giả thuyết chỉ bằng phiên đóng sau lúc khoá; dùng chung cho web và Gateway |
+| `v51/ticks.ts` | Bước giá theo sàn và theo ngày |
+| `v51/evaluate.ts` | Chấm vùng, độ phủ, tiêu chí đổi thông số |
+| `backend/.../elliott/studyStore.js` | Snapshot có phiên bản (chỉ ghi thêm) và sổ giả thuyết theo tài khoản |
 
-**Hai thay đổi nhỏ ở v5.** Ô tỷ lệ chỉ dùng trung vị khi để trống. Hàm chiếu từ chối đầu vào không hữu hạn. Không đổi các tỷ lệ hợp lệ hoặc ngưỡng vòng đời.
+## Máy chủ
 
-## Nghiệm thu trên máy
+- `GET /api/market/elliott/study/snapshots?symbol=` và `/snapshot?symbol=&at=`: dữ liệu đúng như đã nhận tại thời điểm `at`. Mỗi lần nguồn đổi có một bản mới kèm lý do: nến mới, sửa giá, đổi gốc giá.
+- `GET`, `POST /api/market/elliott/study/journal`: cần đăng nhập. Chỉ thêm, không sửa, không xoá. Gửi lại cùng nội dung chỉ có một dòng; sửa từ bản đã cũ trả 409.
+- Job `elliottStudy` 16:45 ngày giao dịch: chụp mã trong danh mục và mã có sổ, rồi chấm. Kết quả đã chốt không tính lại.
+- Ổ còn dưới 25 MB thì ngừng ghi snapshot. Tệp hỏng thì báo lỗi, không ghi đè.
+- Hai bảng `market_user_elliott_study`, `market_user_elliott_study_events` chỉ ở kho cục bộ trên volume.
+- Chưa đăng nhập hoặc đang phát lại quá khứ: chỉ có sổ mô phỏng trên thiết bị, ghi rõ như vậy.
 
-Chạy từ thư mục global-quanta trong worktree của nhánh mới.
+## Thay đổi chạm mã cũ
+
+- v5: ô tỷ lệ chỉ lấy trung vị khi để trống; từ chối số không hữu hạn; sóng E của tam giác chiếu được; cây mang cờ `provisional`.
+- v4: bỏ mốc vô hiệu sai ở tam giác mở rộng và tam giác chạy.
+- `elliott/history.js`: tải lại sau 15:30 và tự hết cờ "cũ". Các thay đổi trong mục này có hiệu lực cả khi cờ tắt.
+
+## Kiểm lại
 
 ```sh
-npm run build
-node node_modules/vitest/vitest.mjs run elliott --maxWorkers=3
-node tests/elliott-v51/browser.cjs
+npx tsc --noEmit -p . && npm run lint:ui && npx vitest run
+node tests/elliott-v51/browser.cjs     # cần Playwright trong .pa-tools
+cd backend && npm test
 ```
 
-Bài Chromium cần Playwright trong bộ công cụ .pa-tools và Chromium cục bộ. Thêm tùy chọn --capture để cập nhật ảnh. Bài kiểm thử dựng riêng ElliottMapPanel, dùng nến giả lập xác định được và chặn yêu cầu ra mạng. Không kiểm thử đăng nhập hoặc luồng toàn ứng dụng. Số bài Vitest không tương đương số ca T01–T76.
+## Giới hạn còn lại
 
-## Điều kiện còn thiếu trước vận hành
-
-1. Bổ sung lịch sàn xác nhận, thời điểm công bố/tiếp nhận từng phiên, nguồn điều chỉnh quyền và bảng bước giá theo lịch sử. Hiện công cụ dùng giá nến nguồn, bước thử do người dùng nhập. Dấu nhận biết thay đổi chỉ giúp chặn chấm tiếp, không phục hồi bản dữ liệu cũ.
-2. Cần kho snapshot có phiên bản và mã định danh người dùng để kiểm chứng theo thời điểm, thay cho nhật ký mô phỏng cục bộ. Tách nhánh gốc và nhánh sửa khi so kết quả. Không bật ghi từ mô phỏng vào sổ v5.
-3. Bổ sung kiểm định cho hội tụ nhiều phép đo, khoảng thời gian dự kiến, thay đổi neo thời gian và lịch sử các phiên bản. Hiện chỉ tính gần giá cha/con, không cộng phiếu. Hai bậc ngoài bảy bậc hiện hành mới ở mức tham khảo.
-4. Chạy đủ T01–T76 và kiểm định ngoài mẫu theo mục 07 bằng dữ liệu thị trường đúng thời điểm. Đo sai số, độ phủ, mức bỏ sót, độ trễ và khả năng tái hiện lịch sử. Chưa kết luận hiệu quả đầu tư từ kiểm thử phần mềm.
+1. Không có giờ công bố của nến trước lần chụp đầu. Snapshot chỉ đúng thời điểm từ ngày bật cờ.
+2. Cách đếm phát lại là dựng lại từ giá điều chỉnh hiện nay, chưa phải ảnh chụp lúc đó.
+3. Sổ `ew-scn-v5` cũ chưa quy đổi khi đổi gốc giá. Không sửa ở đây vì đang chạy đăng ký SC-r1.
+4. Kho cục bộ dùng chung có thể ghi đè bảng khi một tệp phân đoạn không đọc được, và chưa có bản sao ngoài volume. Lỗi có sẵn, cần việc riêng.
+5. Chưa có lịch sàn độc lập; dùng VNINDEX làm lịch chuẩn.
 
 ## Khôi phục
 
-Bản này không yêu cầu chuyển đổi cơ sở dữ liệu. Trước phát hành, có thể tiếp tục dùng nhánh hiện hành. Nếu phải rút chức năng sau tích hợp, khôi phục điểm vào của hai panel từ bản đã phê duyệt, gỡ import lazy và không nạp module v51. Giữ nguyên dữ liệu v5 và nhật ký cục bộ. Kiểm lại A–G, bốn mục của M, lớp biểu đồ, danh sách ghim, cảnh báo và sổ Gateway.
+Đặt `FEATURE_ELLIOTT_STUDY=0` rồi triển khai lại Gateway: thẻ, API và job biến mất, dữ liệu giữ nguyên. Muốn bỏ cả các sửa đổi v4, v5 thì revert commit gộp của PR. Không có chuyển đổi cơ sở dữ liệu.

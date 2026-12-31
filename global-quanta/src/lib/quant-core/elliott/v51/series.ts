@@ -11,6 +11,8 @@ export interface Bar {
 export interface Period extends Bar {
   first: string;
   slot: number;
+  /** Số kỳ liền trước KHÔNG có phiên nào theo lịch (tuần nghỉ Tết trọn vẹn): không phải kỳ thiếu. */
+  quiet: number;
   missing: number;
   closeOnly: boolean;
   provisional: boolean;
@@ -66,6 +68,7 @@ export function aggregate(
 ): Period[] {
   const out: Period[] = [];
   const dates = new Set(daily.map((b) => b.date));
+  const market = frame === "D" ? null : new Set(calendar.map((d) => slot(d, frame)));
   const missing = new Map<number, number>();
   for (const date of calendar) {
     if (date >= daily[0]?.date && date <= daily[daily.length - 1]?.date && !dates.has(date)) {
@@ -84,6 +87,7 @@ export function aggregate(
         ...b,
         first: b.date,
         slot: key,
+        quiet: last && market && calendar[0] <= last.date ? emptySlots(market, last.slot, key) : 0,
         missing: gaps,
         closeOnly: !!closeOnlyUntil && b.date <= closeOnlyUntil,
         provisional: key === slot(clock.today, frame) && (frame !== "D" || !clock.closed),
@@ -99,27 +103,40 @@ export function aggregate(
   }
   return out;
 }
+function emptySlots(market: Set<number>, from: number, to: number) {
+  let n = 0;
+  for (let k = from + 1; k < to; k++) if (!market.has(k)) n++;
+  return n;
+}
+/** Số phiên của lịch sàn nằm SAU nến cuối của mã: mã ngừng giao dịch hoặc nguồn chậm. */
+export const missingTail = (daily: readonly Bar[], calendar: readonly string[]) =>
+  calendar.filter((d) => d > (daily[daily.length - 1]?.date ?? "")).length;
 export function duration(rows: Period[], frame: Frame, a: number, b: number) {
   if (!rows[a] || !rows[b] || a >= b) return null;
-  const missing = frame === "D" ? 0 : rows[b].slot - rows[a].slot - (b - a);
+  const quiet = rows.slice(a + 1, b + 1).reduce((n, r) => n + (r.quiet ?? 0), 0);
+  const missing = frame === "D" ? 0 : rows[b].slot - rows[a].slot - (b - a) - quiet;
   return {
     bars: b - a,
     days: day(rows[b].date) - day(rows[a].date),
     missing,
-    sessions: rows.slice(a, b + 1).reduce((n, r) => n + r.missing, 0),
+    // Khung ngày đếm (A, B]; tuần và tháng tính cả kỳ chứa A vì điểm A nằm trong kỳ đó.
+    sessions: rows.slice(frame === "D" ? a + 1 : a, b + 1).reduce((n, r) => n + r.missing, 0),
   };
 }
+const skipped = (rows: Period[], i: number, frame: Frame) =>
+  frame !== "D" && i > 0 && rows[i].slot !== rows[i - 1].slot + 1 + (rows[i].quiet ?? 0);
 export function discontinuous(rows: Period[], i: number, frame: Frame) {
-  return (
-    rows[i].missing > 0 || rows[i].provisional || (frame !== "D" && i > 0 && rows[i].slot !== rows[i - 1].slot + 1)
-  );
+  return rows[i].missing > 0 || rows[i].provisional || skipped(rows, i, frame);
 }
+/** RSI chỉ dùng giá đóng cửa kỳ: thiếu một phiên giữa tuần/tháng không xoá chuỗi, thiếu cả kỳ hoặc thiếu nến ngày thì có. */
+const breaksMomentum = (rows: Period[], i: number, frame: Frame) =>
+  rows[i].provisional || skipped(rows, i, frame) || (frame === "D" && rows[i].missing > 0);
 export function momentum(rows: Period[], frame: Frame, n = 14) {
   let gain = 0,
     loss = 0,
     seen = 0;
   const rsi = rows.map((bar, i) => {
-    if (!i || discontinuous(rows, i, frame)) {
+    if (!i || breaksMomentum(rows, i, frame)) {
       gain = loss = seen = 0;
       return null;
     }
