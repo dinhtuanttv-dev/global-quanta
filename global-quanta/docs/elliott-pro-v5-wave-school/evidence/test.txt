@@ -1,0 +1,36 @@
+test cơ hội 2888
+CHÍNH lin k=1 N=120 | n=1625 | trúng 49.7 | giả 48.6 | chênh 1.1 | KTC [-1.7; 4.1] khối 19 | 2quý [-2.2; 4.4] | vô hiệu 47.3 | KC đích 3.6 vh 2.4 ATR | mơ hồ 4 | {"all":2888,"null":265,"reached":866,"behind":0,"short":132,"scored":1625}
+lin k=1 | n=1625 | trúng 49.7 | giả 48.6 | chênh 1.1 | KTC [-1.7; 4.1] khối 19 | 2quý [-2.2; 4.4] | vô hiệu 47.3 | KC đích 3.6 vh 2.4 ATR | mơ hồ 4 | {"all":2888,"null":265,"reached":866,"behind":0,"short":132,"scored":1625}
+log k=1 | n=1666 | trúng 49.6 | giả 48.1 | chênh 1.5 | KTC [-1.2; 4.6] khối 19 | 2quý [-1.9; 5.4] | vô hiệu 46.7 | KC đích 3.8 vh 2.5 ATR | mơ hồ 4 | {"all":2888,"null":240,"reached":841,"behind":0,"short":141,"scored":1666}
+lin k=1.618 | n=2105 | trúng 38.7 | giả 37.5 | chênh 1.2 | KTC [-1.9; 4.8] khối 19 | 2quý [-1.5; 4.2] | vô hiệu 53.9 | KC đích 6.0 vh 2.8 ATR | mơ hồ 1 | {"all":2888,"null":230,"reached":378,"behind":0,"short":175,"scored":2105}
+log k=1.618 | n=2128 | trúng 36.9 | giả 36.5 | chênh 0.4 | KTC [-2.4; 3.7] khối 19 | 2quý [-2.3; 3.3] | vô hiệu 54.0 | KC đích 6.5 vh 2.8 ATR | mơ hồ 1 | {"all":2888,"null":190,"reached":394,"behind":0,"short":176,"scored":2128}
+lin k=2.618 | n=2292 | trúng 25.3 | giả 25.2 | chênh 0.1 | KTC [-3.2; 3.8] khối 19 | 2quý [-3.3; 3.7] | vô hiệu 62.1 | KC đích 10.2 vh 2.9 ATR | mơ hồ 0 | {"all":2888,"null":275,"reached":134,"behind":0,"short":187,"scored":2292}
+log k=2.618 | n=2341 | trúng 23.2 | giả 23.3 | chênh -0.0 | KTC [-3.6; 3.9] khối 19 | 2quý [-3.6; 3.5] | vô hiệu 62.3 | KC đích 11.4 vh 3.0 ATR | mơ hồ 0 | {"all":2888,"null":186,"reached":173,"behind":0,"short":188,"scored":2341}
+log−lin k=1 ghép cặp n=1596 hiệu 0.4 [-0.6; 1.6]
+log−lin k=1.618 ghép cặp n=2077 hiệu -0.7 [-1.6; 0.1]
+log−lin k=2.618 ghép cặp n=2280 hiệu 0.1 [-1.3; 1.5]
+sóng 3 lin 1.618 | n=718 | trúng 24.2 | giả 24.2 | chênh 0.0 | KTC [-3.6; 4.2] khối 19 | 2quý [-3.6; 4.0] | vô hiệu 66.7 | KC đích 7.9 vh 2.3 ATR | mơ hồ 0 | {"all":905,"null":25,"reached":100,"behind":0,"short":62,"scored":718}
+sóng 3 log 1.618 | n=728 | trúng 22.8 | giả 22.6 | chênh 0.2 | KTC [-3.4; 4.2] khối 19 | 2quý [-4.1; 4.5] | vô hiệu 66.3 | KC đích 8.8 vh 2.3 ATR | mơ hồ 0 | {"all":905,"null":0,"reached":115,"behind":0,"short":62,"scored":728}
+sóng 5 lin 1.618 | n=327 | trúng 42.5 | giả 43.7 | chênh -1.2 | KTC [-6.6; 4.8] khối 19 | 2quý [-6.0; 3.4] | vô hiệu 54.7 | KC đích 4.6 vh 2.3 ATR | mơ hồ 1 | {"all":643,"null":197,"reached":94,"behind":0,"short":25,"scored":327}
+sóng 5 log 1.618 | n=336 | trúng 38.1 | giả 41.6 | chênh -3.5 | KTC [-7.7; 1.2] khối 19 | 2quý [-7.5; 0.7] | vô hiệu 56.3 | KC đích 5.6 vh 2.6 ATR | mơ hồ 1 | {"all":643,"null":189,"reached":92,"behind":0,"short":26,"scored":336}
+sóng C lin 1.618 | n=1060 | trúng 47.4 | giả 44.6 | chênh 2.7 | KTC [-0.8; 6.6] khối 19 | 2quý [-0.7; 6.0] | vô hiệu 44.9 | KC đích 5.1 vh 3.3 ATR | mơ hồ 0 | {"all":1340,"null":8,"reached":184,"behind":0,"short":88,"scored":1060}
+sóng C log 1.618 | n=1064 | trúng 46.2 | giả 44.3 | chênh 1.9 | KTC [-1.7; 5.9] khối 19 | 2quý [-2.2; 5.6] | vô hiệu 44.9 | KC đích 5.2 vh 3.3 ATR | mơ hồ 0 | {"all":1340,"null":1,"reached":187,"behind":0,"short":88,"scored":1064}
+Mức đặc biệt lin N=120: đảo chiều tại Fib 56.2 (n=3359) · đích lệch 56.2 (n=12838) · ghép cặp n=3331 hiệu 0.6 [-0.9; 1.8]
+Mức đặc biệt log N=120: đảo chiều tại Fib 56.8 (n=3304) · đích lệch 56.0 (n=12546) · ghép cặp n=3282 hiệu 1.1 [-0.2; 2.3]
+Kênh final biên xa sóng 5 | n=461 | trúng 32.5 | giả 33.2 | chênh -0.7 | KTC [-6.1; 4.4] khối 19 | 2quý [-5.9; 4.3] | vô hiệu 59.7 | KC đích 3.0 vh 2.1 ATR | mơ hồ 1 | {"all":643,"none":0,"behind":150,"short":32,"scored":461}
+Kênh base biên xa sóng C | n=767 | trúng 41.7 | giả 39.3 | chênh 2.4 | KTC [-1.1; 6.4] khối 19 | 2quý [-0.4; 5.2] | vô hiệu 47.3 | KC đích 3.6 vh 3.0 ATR | mơ hồ 0 | {"all":1340,"none":1,"behind":495,"short":77,"scored":767}
+q trong kênh base | n=1209 | trúng 51.1 | giả 48.5 | chênh 2.6 | KTC [-0.5; 5.6] khối 19 | 2quý [-1.1; 5.9] | vô hiệu 45.4 | KC đích 3.7 vh 2.4 ATR | mơ hồ 1
+q ngoài kênh base | n=414 | trúng 45.7 | giả 49.2 | chênh -3.5 | KTC [-7.8; 2.0] khối 19 | 2quý [-8.4; 2.0] | vô hiệu 52.9 | KC đích 3.3 vh 2.1 ATR | mơ hồ 3
+trong−ngoài 6.1 [ 1.0 10.5 ]
+Hội tụ ui1|lin|1: lần thấy 30, độc nhất 19, chấm được 6 trúng 50.0 giả 21.7 chênh 28.3
+Hội tụ ui1|lin|1.618: lần thấy 22, độc nhất 13, chấm được 7 trúng 28.6 giả 31.8 chênh -3.2
+Hội tụ ui1|lin|2.618: lần thấy 14, độc nhất 9, chấm được 3 trúng 0.0 giả 32.5 chênh -32.5
+Hội tụ ui1|log|1: lần thấy 42, độc nhất 18, chấm được 7 trúng 42.9 giả 26.4 chênh 16.4
+Hội tụ ui1|log|1.618: lần thấy 12, độc nhất 10, chấm được 6 trúng 16.7 giả 35.0 chênh -18.3
+Hội tụ ui1|log|2.618: lần thấy 6, độc nhất 5, chấm được 3 trúng 0.0 giả 28.3 chênh -28.3
+Hội tụ atr|lin|1: lần thấy 19, độc nhất 15, chấm được 4 trúng 50.0 giả 28.7 chênh 21.3
+Hội tụ atr|lin|1.618: lần thấy 18, độc nhất 12, chấm được 6 trúng 33.3 giả 40.0 chênh -6.7
+Hội tụ atr|lin|2.618: lần thấy 12, độc nhất 9, chấm được 4 trúng 0.0 giả 32.5 chênh -32.5
+Hội tụ atr|log|1: lần thấy 27, độc nhất 17, chấm được 5 trúng 40.0 giả 44.0 chênh -4.0
+Hội tụ atr|log|1.618: lần thấy 9, độc nhất 8, chấm được 5 trúng 20.0 giả 44.5 chênh -24.5
+Hội tụ atr|log|2.618: lần thấy 7, độc nhất 6, chấm được 4 trúng 0.0 giả 22.5 chênh -22.5

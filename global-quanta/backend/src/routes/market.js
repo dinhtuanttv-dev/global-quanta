@@ -12,6 +12,7 @@ import { getUserWorkspace, saveUserWorkspace } from "../market/watchlists/userWo
 import { getUserScreenerPrefs, saveUserScreenerPrefs } from "../market/watchlists/userScreenerPrefs.js";
 import { getUserNotePins, saveUserNotePins } from "../market/watchlists/userNotePins.js";
 import { deleteUserElliottCounts, getUserElliottCounts, normalizeCountKey, saveUserElliottCounts } from "../market/watchlists/userElliottCounts.js";
+import { createRateLimiter } from "../journal/journalHandlers.js";
 import { getUserElliottMap, normalizeMapSymbol, saveUserElliottMap } from "../market/watchlists/userElliottMap.js";
 import { BANDS_V1, BANDS_V1_HASH } from "../market/vendor/quantCore.mjs";
 import { listUserAlerts, markEventsRead, saveUserAlerts } from "../market/watchlists/userElliottAlerts.js";
@@ -1216,6 +1217,39 @@ router.put("/elliott/map/library", handle(async (req, res) => {
   const userId = await verifyUser(req.headers.authorization);
   res.set("Cache-Control", "no-store");
   res.json(await saveUserElliottMap(rt.store, userId, normalizeMapSymbol(req.query.symbol), req.body ?? {}));
+}));
+
+// Elliott v5.1 (FEATURE_ELLIOTT_STUDY, EW-51): kho snapshot + sổ giả thuyết theo tài khoản — MÔ TẢ · chưa kiểm định. Tắt -> 404.
+//   GET /elliott/study/snapshots?symbol= (sàn + danh sách bản) · GET /elliott/study/snapshot?symbol=&at= (dữ liệu đã có lúc đó)
+//   GET /elliott/study/journal?symbol= · POST /elliott/study/journal (chỉ thêm; 409 khi bản trước không còn là bản mới nhất).
+const studyWrites = createRateLimiter({ max: 30, windowMs: 60_000 });
+router.get("/elliott/study/snapshots", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottStudy") || gated(res, rt, "elliottMap")) return;
+  res.set("Cache-Control", "public, max-age=60");
+  res.json(await rt.elliottStudy.versions(normalizeMapSymbol(req.query.symbol)));
+}));
+router.get("/elliott/study/snapshot", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottStudy") || gated(res, rt, "elliottMap")) return;
+  res.set("Cache-Control", "public, max-age=60");
+  res.json(rt.elliottStudy.snapshotAt(normalizeMapSymbol(req.query.symbol), String(req.query.at ?? "")));
+}));
+router.get("/elliott/study/journal", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottStudy") || gated(res, rt, "elliottMap")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  res.json(await rt.elliottStudy.list(userId, normalizeMapSymbol(req.query.symbol)));
+}));
+router.post("/elliott/study/journal", handle(async (req, res) => {
+  const rt = getMarketRuntime();
+  if (gated(res, rt, "elliottStudy") || gated(res, rt, "elliottMap")) return;
+  const userId = await verifyUser(req.headers.authorization);
+  res.set("Cache-Control", "no-store");
+  if (!studyWrites.take(userId).ok) { res.status(429).json({ error: "Gửi quá nhanh, thử lại sau một phút." }); return; }
+  const out = await rt.elliottStudy.add(userId, req.body ?? {});
+  res.status(out.repeated ? 200 : 201).json(out);
 }));
 
 // DW10: cảnh báo Elliott khi giá chạm mốc (người dùng tự bật): GET /elliott/alerts (cảnh báo + 50 lần báo gần nhất) ·

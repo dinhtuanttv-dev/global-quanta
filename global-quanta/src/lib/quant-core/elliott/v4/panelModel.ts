@@ -72,6 +72,8 @@ export function invalidationOf(n: WaveNode): V4Level | null {
       : { price: P[1].price, side: side(d), text: `sóng 4 không lấn vùng giá sóng 1` };
     return { price: P[4].price, side: side(d), text: `sóng 5 không về quá điểm kết thúc sóng 4` };
   }
+  // EW-51: tam giác mở rộng ĐÒI C, D, E vượt đầu sóng trước; tam giác chạy ĐÒI B vượt gốc A -> các mức dưới đây không phải mốc vô hiệu của chúng.
+  if ((n.pattern === "ETR" && k >= 1) || (n.pattern === "RTR" && k <= 1)) return null;
   const tri = n.pattern === "TR" || n.pattern === "RTR" || n.pattern === "ETR";
   if (tri && k >= 3) { const cd = n.children[k].dir; return { price: P[k - 1].price, side: cd > 0 ? "above" : "below", text: `sóng ${lb[k] ?? ""} (tam giác) không vượt điểm kết thúc sóng ${lb[k - 2] ?? ""}` }; }
   if (k <= 1) {

@@ -29,9 +29,12 @@ export function projectStep(work: StructNode, end: { kind: "ratio"; ratio: numbe
   if (!spec || !(spec.refLen > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Cấu trúc đã đủ sóng hoặc chưa đủ điểm để chiếu" };
   const price = end.kind === "ratio" ? spec.from.price + spec.dir * end.ratio * spec.refLen : end.price;
   const ratio = (spec.dir * (price - spec.from.price)) / spec.refLen;
-  if (!(ratio > 0) || !(price > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Mức chiếu ngược hướng sóng" };
+  if (!Number.isFinite(price) || !Number.isFinite(ratio) || !(ratio > 0) || !(price > 0)) return { ok: false, step: null, spec, violations: [], trigger: null, invalidation: null, reason: "Mức chiếu không hợp lệ hoặc ngược hướng sóng" };
   const pts: Pt[] = pointsOf(work).slice(0, spec.index);
-  pts.push({ time: "9999-12-31", price });
+  // Điểm chiếu chưa có ngày. Tam giác xét hội tụ / phân kỳ của hai biên tại ĐIỂM D (chỗ xa nhất đã biết): ngoại suy tới ngày giả 9999 làm hai biên
+  // luôn cắt nhau rồi rẽ ra, nên sóng E trước đây không bao giờ chiếu được (EW-51).
+  const tri = work.kind === "corrective" && spec.index === 5;
+  pts.push({ time: tri ? pts[4].time : "9999-12-31", price });
   // Số sóng con của sóng đầu (A / W) khi đã xong và đếm được; sóng đang chiếu chưa có sóng con -> không truyền (không chấm).
   const first = work.children[0];
   const aWaves = first && first.complete && (first.children.length === 3 || first.children.length === 5) ? first.children.length : null;

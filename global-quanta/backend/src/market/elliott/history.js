@@ -22,6 +22,15 @@ const VND_STOCK_FROM = "2013-01-01";
 const REFRESH_MS = 3 * 3600_000;
 const SEAM = { overlap: 20, tol: 0.005, minShare: 0.9 };
 const MAX_CACHE = 24;
+/** 15:30 giờ VN: sau mốc này nến hôm nay mới là nến đóng phiên. */
+const CLOSE_UTC_MS = 8.5 * 3600_000;
+/** Bản tải TRƯỚC giờ đóng phiên hôm nay mà bây giờ đã qua giờ đó -> phải tải lại (EW-51: job 16:15–16:45 từng dùng nến giữa phiên). */
+export function needsRefresh(fetchedAt, nowMs) {
+  const at = Date.parse(fetchedAt);
+  if (!Number.isFinite(at) || nowMs - at > REFRESH_MS) return true;
+  const close = Math.floor(nowMs / 86_400_000) * 86_400_000 + CLOSE_UTC_MS;
+  return nowMs >= close && at < close;
+}
 
 export function elliottHistoryDirFromEnv(env = process.env, cwd = process.cwd()) {
   if (env.ELLIOTT_HISTORY_DIR) return path.resolve(env.ELLIOTT_HISTORY_DIR);
@@ -202,17 +211,20 @@ export function createElliottHistory({ dir = elliottHistoryDirFromEnv(), fetchIm
 
   async function load(symbol) {
     let doc = cache.get(symbol) ?? fromFile(readFile(symbol));
-    const stale = !doc || now() - Date.parse(doc.fetchedAt) > REFRESH_MS;
+    const retryOk = !doc?.failedAt || now() - Date.parse(doc.failedAt) > 60_000;
+    const stale = !doc || (retryOk && (doc.stale === true || needsRefresh(doc.fetchedAt, now())));
     if (!stale) return remember(doc);
     if (inflight.has(symbol)) return inflight.get(symbol);
     const p = (async () => {
       try {
         doc = doc ? await refreshTail(doc) : await build(symbol);
+        // Nguồn đã hồi phục: cờ "nguồn cũ" của lần lỗi trước không được dính lại vào bản mới và xuống tệp.
+        delete doc.stale; delete doc.failedAt;
         writeFile(doc);
       } catch (e) {
         if (!doc) throw e;
         log.warn?.(`[elliott-history] ${symbol}: giữ bản đã lưu — ${e.message}`);
-        doc = { ...doc, stale: true };
+        doc = { ...doc, stale: true, failedAt: new Date(now()).toISOString() };
       }
       return remember(doc);
     })().finally(() => inflight.delete(symbol));

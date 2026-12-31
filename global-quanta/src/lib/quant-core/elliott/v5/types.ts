@@ -21,6 +21,8 @@ export interface StructNode {
   start: Pt;
   end: Pt;
   complete: boolean;
+  /** Điểm cuối là pivot CHƯA xác nhận (EW-51). Chỉ có khi đúng; vắng = đã xác nhận hoặc không rõ. */
+  provisional?: true;
   children: StructNode[];
 }
 
