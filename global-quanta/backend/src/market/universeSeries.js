@@ -20,10 +20,11 @@ export async function loadAdjustedUniverse({ store, corporateActions, taSeries =
   const seriesOf = new Map();
   let skipped = 0, viaTaSeries = 0;
   const retry = [];
-  let built = 0;
+  let built = 0, gate = Promise.resolve();
   await mapLimit(universe, 6, async (u) => {
     // PF-01: kho trả lời ngay trong microtask nên cả vòng chặn event loop; nơi gọi theo yêu cầu người dùng thì nhường định kỳ.
-    if (yieldEvery && ++built % yieldEvery === 0) await new Promise((resolve) => setImmediate(resolve));
+    // Các luồng đi qua cùng một cổng nối tiếp: nếu mỗi luồng tự nhường, những luồng còn lại chạy tiếp và vẫn dồn vài chục mã vào một nhịp.
+    if (yieldEvery && ++built % yieldEvery === 0) await (gate = gate.then(() => new Promise((resolve) => setImmediate(resolve))));
     try {
       const r = await loadSeries(u.ticker);
       if (r?.priceBasis !== "ADJUSTED_CUMULATIVE") { retry.push(u.ticker); return; }

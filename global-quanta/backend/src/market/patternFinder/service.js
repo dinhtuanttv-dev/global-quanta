@@ -1,11 +1,12 @@
-import { recoverMarket, fetchDaily } from "./recovery.js";
+import { recoverMarket, fetchDaily, rememberSettled } from "./recovery.js";
+import { finderDirFromEnv, settledSnapshot } from "./snapshot.js";
 export const finderSchedule = [
   { name: "refreshFinder", at: "16:35", tradingDayOnly: true },
   { name: "retryFinder", at: "17:20", tradingDayOnly: true },
 ];
 import { Worker } from "node:worker_threads";
 import { pack } from "./transfer.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { lastCompletedSessionDate } from "../calendar.js";
 import { loadAdjustedUniverse } from "../universeSeries.js";
 import { loadMovedSymbols } from "../cong0/cong0Service.js";
@@ -25,8 +26,9 @@ export function createFinder({
   recovery = load === loadAdjustedUniverse ? fetchDaily : null,
   now = Date.now,
   idleMs = IDLE_MS,
+  dir = load === loadAdjustedUniverse ? finderDirFromEnv() : null, // thư mục giữ kho đã dựng; null: không lưu
 }) {
-  let live = null, // { worker, asOf, target, audit, id }
+  let live = null, // { worker, asOf, target, audit, id, stale }
     nextTry = 0,
     tried = null, // phiên đích của lần nạp gần nhất
     loading = null,
@@ -38,7 +40,7 @@ export function createFinder({
   const cache = new Map(),
     inflight = new Map(),
     busy = new Map(),
-    stats = { loads: 0, loadMs: null, timeouts: 0, rejected: 0, lastError: null };
+    stats = { loads: 0, loadMs: null, stages: null, source: null, fileMb: null, timeouts: 0, rejected: 0, lastError: null };
   function retire(w) {
     if (!w) return;
     w.terminate();
@@ -70,12 +72,14 @@ export function createFinder({
         broken();
       }, ASK_MS);
       const received = (x) => {
+        // Tin phụ về việc đọc/ghi tệp kho: không phải câu trả lời của lượt này.
+        if (x.note || x.savedMb != null) return;
         if (!x.error) return done(null, x.result);
         // Chỉ chuyển câu đã soạn cho người dùng; lỗi nội bộ ghi lại, không đưa ra ngoài.
         if (!x.status) stats.lastError = x.error;
         done(fail(x.status ?? 503, x.status ? x.error : "Bộ quét gặp lỗi, vui lòng thử lại"));
       };
-      w.once("message", received);
+      w.on("message", received);
       w.once("error", broken);
       w.once("exit", broken);
       try {
@@ -85,19 +89,55 @@ export function createFinder({
       }
     });
   }
+  function spawn() {
+    const w = new Worker(new URL("./worker.js", import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 256 } });
+    w.unref();
+    w.on("error", () => retire(w));
+    w.on("message", (x) => {
+      if (x.savedMb != null) stats.fileMb = x.savedMb;
+      if (x.note) stats.lastError = x.note;
+    });
+    return w;
+  }
+  /** Danh mục mã và sàn lúc dựng: đổi thì bản lưu chỉ dùng tạm trong lúc dựng lại. */
+  async function universeKey() {
+    const tickers = (await store.getKv("scanner:universe").catch(() => null))?.value?.tickers ?? [];
+    return createHash("sha256").update(tickers.map((u) => u.ticker + ":" + u.exchange).join()).digest("hex").slice(0, 16);
+  }
+  /** Mở kho đã lưu trên đĩa. Không có hoặc không đọc được thì trả false, nơi gọi dựng lại như thường. */
+  async function open() {
+    const started = now(),
+      w = spawn();
+    try {
+      const meta = await ask(w, { open: dir });
+      if (!meta || closed) throw fail(503, "Chưa có kho đã lưu");
+      rememberSettled(meta.audit?.zero, meta.day);
+      const stale = !settledSnapshot(meta, now()) || meta.universe !== (await universeKey());
+      if (closed) throw fail(503, "Bộ quét đã dừng");
+      live = { worker: w, asOf: meta.day, target: meta.target, audit: meta.audit, id: `${meta.day}-d${++stats.loads}`, stale };
+      stats.loadMs = now() - started;
+      stats.stages = null;
+      stats.source = "disk";
+      return true;
+    } catch {
+      w.terminate();
+      return false;
+    }
+  }
   /** Dựng bản mới bên cạnh bản đang chạy rồi mới thay: trong lúc nạp, người dùng vẫn quét được trên phiên trước. */
   async function build(target) {
     const started = now();
-    const raw = await load({ store, corporateActions, taSeries, historyDays: 1250, asOf: force ? target : undefined, yieldEvery: 8 });
+    const raw = await load({ store, corporateActions, taSeries, historyDays: 1250, asOf: force ? target : undefined, yieldEvery: 1 });
     raw.moved ??= await loadMovedSymbols(store);
+    const loaded = now();
     const recovered = recovery ? await recoverMarket(raw, target, recovery) : raw;
-    const data = await pack(recovered, target);
+    const data = await pack(recovered, target),
+      packed = now();
     if (closed) throw fail(503, "Bộ quét đã dừng");
-    const next = new Worker(new URL("./worker.js", import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 256 } });
-    next.unref();
-    next.on("error", () => retire(next));
+    const next = spawn();
+    const save = dir && { dir, meta: { day: data.day, target, builtAt: now(), universe: await universeKey(), audit: recovered.audit } };
     try {
-      await ask(next, { data, day: data.day });
+      await ask(next, { data, day: data.day, save });
     } catch (e) {
       next.terminate();
       throw e;
@@ -113,6 +153,8 @@ export function createFinder({
     if (old) queue.finally(() => old.terminate());
     force = false;
     stats.loadMs = now() - started;
+    stats.source = "build";
+    stats.stages = { pricesMs: loaded - started, recoveryMs: packed - loaded, workerMs: now() - packed, viaTaSeries: raw.viaTaSeries ?? 0 };
   }
   function reload(target) {
     if (!loading) {
@@ -132,7 +174,8 @@ export function createFinder({
   async function ready(fresh) {
     if (closed) throw fail(503, "Bộ quét đã dừng");
     const today = day();
-    if (live && live.asOf === today && !force) return live;
+    if (!live && dir) await open();
+    if (live && live.asOf === today && !force && !live.stale) return live;
     if (!live) {
       if (now() < nextTry && stats.lastError && !loading && !fresh) throw fail(503, "Chưa tải được dữ liệu giá, vui lòng thử lại sau ít phút");
       await reload(today);
@@ -339,6 +382,8 @@ export function createFinder({
         }
       }
     }
+    // Dựng sẵn kho của phiên mới dù chưa ai theo dõi mẫu nào: người quét đầu tiên không phải chờ.
+    if (dir && !failed && (live?.asOf !== day() || live.stale)) await ready(true).then(touch, () => {});
     // Lượt sau nạp lại thẳng từ kho (bỏ qua memo) để nhận nến về muộn.
     if (waitingFor || failed) force = true;
     if (failed) throw fail(503, `${failed} mẫu chưa được cập nhật`);
@@ -361,7 +406,7 @@ export function createFinder({
       target: day(),
       waiting,
       templates,
-      health: { ready: !!live, loading: !!loading, loads: stats.loads, loadMs: stats.loadMs, timeouts: stats.timeouts, rejected: stats.rejected },
+      health: { ready: !!live, loading: !!loading, loads: stats.loads, loadMs: stats.loadMs, source: stats.source, stages: stats.stages, fileMb: stats.fileMb, timeouts: stats.timeouts, rejected: stats.rejected },
     }),
   };
 }

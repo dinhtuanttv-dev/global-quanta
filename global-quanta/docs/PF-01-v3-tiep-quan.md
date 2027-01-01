@@ -87,3 +87,23 @@ Trên 252 mã thật: quét "Đang hình thành" 7–30 ms, có tính dải 370�
 - Chủ dự án đã đăng nhập, quét và lưu thử một mẫu trên production. Đo sau đó, tiến trình chạy 36 phút không khởi động lại: heap 336–337/688 MB, RSS 662–663 MB, ổ còn 59 MB; 1 lần nạp kho, 0 quá hạn, 0 bị từ chối.
 - Lần nạp kho đầu mất 27,9 giây, chồng với job `kqkdRefresh`; trong lúc đó Gateway bị chặn 5 đợt, mỗi đợt 0,5–1,0 giây. Chưa tách được phần nào do job kia. Kho chỉ nạp lại khi khởi động lại hoặc có phiên mới.
 - Chưa nghiệm thu: lượt theo dõi đầu tiên 16:35/17:20 ngày 04/01/2027.
+
+## Rút ngắn lần nạp kho đầu tiên (PR sau phát hành)
+
+Đo trên production 01/01/2027: 27,9 giây, 5 đợt chặn 0,5–1,0 giây.
+
+- **Dựng lại từ đầu mỗi lần khởi động:** worker lưu kho đã dựng thành một tệp nén `pattern-finder/market.bin` trên Volume. Lần sau worker mở thẳng tệp này.
+- **Tệp chỉ là bộ đệm.** Dùng lâu dài khi dựng sau 16:30 của chính phiên đó, chưa quá 24 giờ và danh mục mã không đổi. Ngoài ra vẫn trả lời ngay bằng tệp (ghi rõ ngày phiên) rồi dựng bản mới ở nền. Tệp hỏng hoặc khác định dạng thì dựng lại như cũ.
+- **16:35 mỗi phiên** dựng sẵn kho dù chưa ai theo dõi mẫu nào.
+- **Chặn luồng chính:** 6 luồng cùng chạy nhưng chỉ luồng gặp mã thứ 8 nhường, nên khoảng 48 mã dồn vào một nhịp. Nay cả 6 luồng đi qua một cổng, nhường sau từng mã.
+- `/pattern-finder/status` có thêm `source`, `stages` (giá, bổ sung, worker) và `fileMb` để biết chặng nào chậm khi phải dựng lại.
+
+Kho tổng hợp 355 mã, mỗi lần đo là một tiến trình mới:
+
+| | Trước | Sau, có tệp | Sau, phải dựng lại |
+|---|---:|---:|---:|
+| Lượt quét đầu | 7,6 s | 0,2 s | 7,8 s |
+| Đợt chặn > 200 ms | 7 đợt, tổng 3,3 s | 0 | 1 đợt, 0,7 s |
+| Heap đỉnh | 287–300 MB | 12 MB | 299 MB |
+
+Tệp 5,5 MB. Không ghi nếu sau khi ghi ổ còn dưới 40 MB. Tắt bằng `PATTERN_FINDER_SNAPSHOT=off`. Lần quét đầu ngay sau khi phát hành bản này vẫn phải dựng lại vì chưa có tệp.
