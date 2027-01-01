@@ -45,7 +45,7 @@ export interface SceneInput {
   /** Hệ số đổi đơn vị giá của mô hình v4 sang đơn vị biểu đồ (v4PriceUnit); mặc định 1. */
   elliottV4Px?: number;
   /** EW-56: vẽ theo quy chuẩn chung (cờ elliottStyle). Không có -> như cũ. */
-  elliottStd?: { log: boolean; forming: boolean; /** EW-59 (cờ elliottClear): một đường duy nhất */ clear?: boolean } | null;
+  elliottStd?: { log: boolean; forming: boolean; /** EW-59 (cờ elliottClear): một đường duy nhất */ clear?: boolean; /** EW-65 (cờ elliottRead): đường nêm / tam giác */ read?: boolean } | null;
   /** Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" đã dựng sẵn (elliottMapItems, đã đổi đơn vị giá). null / rỗng = không vẽ. */
   elliottMapOverlay?: SceneItem[] | null;
   /** Wyckoff Pro (wy-pro) — vẽ khi bật lớp wyckoffPro. */
