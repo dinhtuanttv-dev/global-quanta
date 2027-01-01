@@ -16,6 +16,16 @@ export function mountFinder(router, getMarketRuntime, handle, verifyUser) {
       throw Object.assign(new Error("Chế độ chưa bật"), { statusCode: 403 });
     return q;
   };
+  router.get(
+    "/pattern-finder/tomorrow",
+    handle(async (req, res) => {
+      const rt = getMarketRuntime();
+      if (!rt.features.finderNext) return res.status(404).json({ error: "Diễn tập phiên mai chưa bật" });
+      await verifyUser(req.headers.authorization);
+      const { raw, controls, ...result } = await rt.finder.tomorrow();
+      res.json(result);
+    }),
+  );
   router.post(
     "/pattern-finder/catalog",
     handle(async (req, res) => {

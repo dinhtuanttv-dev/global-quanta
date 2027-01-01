@@ -184,11 +184,11 @@ export function createLocalStore({ dir = null, ramMb = 96, log = console, now = 
     async getKv(key) {
       const v = seg.get(`kv/${key}`);
       // PF-01: "không có" và "đọc lỗi" phải khác nhau, nếu không lần lưu sau sẽ ghi đè mất mẫu cũ của người dùng.
-      if (v === undefined && key.startsWith("pf1:") && seg.exists(`kv/${key}`)) throw Object.assign(new Error("Không đọc được mẫu đã lưu."), { statusCode: 503 });
+      if (v === undefined && (key.startsWith("pf1:") || key.startsWith("local:pf-next:")) && seg.exists(`kv/${key}`)) throw Object.assign(new Error("Không đọc được mẫu đã lưu."), { statusCode: 503 });
       return v ? structuredClone(v) : null;
     },
     async setKv(key, value, updatedAt = new Date(now()).toISOString()) {
-      const sync = key.startsWith("pf1:"); // PF-01: dữ liệu người dùng ghi ngay; ổ đầy thì báo lỗi thay vì báo đã lưu
+      const sync = key.startsWith("pf1:") || key.startsWith("local:pf-next:"); // PF-01 / PF-02: dữ liệu người dùng và sổ dự báo ghi ngay; ổ đầy thì báo lỗi thay vì báo đã lưu
       if (seg.put(`kv/${key}`, { value: structuredClone(value), updatedAt }, { sync }) === false && sync) throw Object.assign(new Error("Chưa lưu được mẫu, kho dữ liệu đang đầy."), { statusCode: 507 });
     },
     hasKv(key) { return seg.get(`kv/${key}`) !== undefined; },

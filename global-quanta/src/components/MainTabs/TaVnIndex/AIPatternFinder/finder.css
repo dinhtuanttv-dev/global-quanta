@@ -420,3 +420,25 @@
 .pf details .pf-scroll :is(th, td) {
   padding-inline: 4px;
 }
+/* PF-02 "Ngày mai". Không tô màu tăng/giảm cho cột khả năng. */
+.pf .pf-tm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pf button.pf-tm-row:not(.q-subtab) { display: grid; grid-template-columns: 96px minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) 52px 104px; gap: 2px 10px; align-items: center; width: 100%; min-height: 40px; padding: 6px 10px; text-align: left; }
+.pf .pf-tm-p { text-align: right; font-weight: 600; }
+.pf .pf-tm-val { text-align: right; }
+.pf .pf-tm-tags { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.pf .pf-tm-detail { display: grid; gap: 8px; justify-items: start; padding: 8px 10px; }
+.pf .pf-tm-ruler { width: 100%; max-width: 560px; }
+.pf .pf-tm-track { position: relative; height: 10px; border-radius: 5px; background: var(--q-surface-3); }
+.pf .pf-tm-track i { position: absolute; top: 0; bottom: 0; background: var(--q-text-2); border-radius: 3px; }
+.pf .pf-tm-track b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--q-text); }
+.pf .pf-tm-ends { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--q-text-2); }
+@container (max-width: 760px) {
+  .pf button.pf-tm-row:not(.q-subtab) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .pf .pf-tm-sym { grid-column: 1; }
+  .pf .pf-tm-rule { grid-column: 2; }
+  .pf .pf-tm-p { grid-column: 3; }
+  .pf .pf-tm-range { grid-column: 1 / -1; }
+  .pf .pf-tm-vs { grid-column: 1 / -1; color: var(--q-text-2); }
+  .pf .pf-tm-val { display: none; }
+  .pf .pf-tm-tags { grid-column: 1 / -1; }
+}

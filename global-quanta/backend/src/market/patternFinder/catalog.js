@@ -223,8 +223,8 @@ export function detect(rule, bars) {
   return reversal(rule, a, bars.slice(-(n + LEAD), -n).map((x) => x.close), c);
 }
 /** Mẫu cụ thể hơn thắng mẫu chung: mã đã là ba đáy / vai đầu vai / W rộng thì không đếm lại ở hai đáy. */
-const SPECIFIC = { double: ["triple", "inverse", "bigW"], top: ["threeTop", "shoulders", "bigM"] };
-const median20 = (bars) => {
+export const SPECIFIC = { double: ["triple", "inverse", "bigW"], top: ["threeTop", "shoulders", "bigM"] };
+export const median20 = (bars) => {
   const v = bars.slice(-20).map((b) => b.value ?? b.close * (b.volume ?? 0));
   v.sort((x, y) => x - y);
   return v.length === 20 ? (v[9] + v[10]) / 2 : null;

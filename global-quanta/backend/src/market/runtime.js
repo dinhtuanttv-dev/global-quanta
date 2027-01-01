@@ -65,6 +65,7 @@ import { createBookAggregator, createBookRecorder, pruneBookMinutes } from "./st
 import { createLedgerBackup, LEDGER_BACKUP_SCHEDULE } from "./ledgerBackup.js";
 import { createLedgerHealth } from "./ledgerHealth.js";
 import { createFinder, finderSchedule } from "./patternFinder/service.js";
+import { createNextLedger } from "./patternFinder/nextLedger.js";
 import { createCycleService, CYCLE_SCHEDULE } from "./cycles/cycleService.js";
 import { createTop20Service, TOP20_SCHEDULE } from "./top20/top20Jobs.js";
 import { createAlphaService, ALPHA_SCHEDULE } from "./alpha/alphaService.js";
@@ -173,7 +174,9 @@ export function getMarketRuntime() {
   // Top 20 v2 (M1 đa yếu tố, T3 EXPERIMENTAL): 18 yếu tố giá / dòng tiền / BCTC VNDirect / ngành + sổ theo dõi thực tế.
   // Công tắc tính năng: đọc biến môi trường (thuần), đặt trước Top 20 v2 để gắn Radar A sau job buildAlphaTop20.
   const features = readFeatureFlags();
-  const finder = features.patternFinder ? createFinder({ store, corporateActions, taSeries, features }) : null;
+  const finder = features.patternFinder ? createFinder({ store, corporateActions, taSeries, features,
+    // PF-02: corpEvents tạo phía dưới nên đọc trễ qua biến tham chiếu.
+    nextSources: { rights: (t) => corpEventsRef?.ticker(t) ?? null, version: () => corpEventsRef?.status().fetchedAt } }) : null;
   // Radar dẫn dắt ngành A-r1 (FEATURE_SECTOR_RADAR, mặc định tắt): tắt -> alphaService y như main (afterBuild = null).
   const sectorRadar = features.sectorRadar ? createRadarService({ service }) : null;
   // Mô hình rủi ro RISK-r1 (FEATURE_QUANT_RISK, mặc định tắt): chạy sau Radar trên cùng chuỗi giá đã nạp. Cả hai tắt -> afterBuild = null như main.
@@ -212,6 +215,22 @@ export function getMarketRuntime() {
   // Trading Matrix (M1): snapshot trạng thái thị trường từ các nguồn sẵn có; lưu bảng cục bộ 16:50.
   const matrix = createMatrixService({ service, store, getStructure: () => structure, corporateActions });
   jobs.matrixSnapshot = () => matrix.snapshot();
+  // PF-02 (FEATURE_PATTERN_NEXT): chấm sổ phiên đã đóng rồi chốt dự báo cho phiên kế. Tắt: không có việc này.
+  if (finder && features.finderNext) {
+    const nextLedger = createNextLedger({ store });
+    jobs.patternNextClose = async () => {
+      const result = await finder.tomorrow({ fresh: true });
+      // Dữ liệu ngày thiếu độ phủ thì chờ, không chốt vĩnh viễn một danh sách thiếu mã.
+      const total = result.scanned + Object.values(result.skipped).reduce((a, b) => a + b, 0);
+      if (result.asOf !== lastCompletedSessionDate() || (result.skipped.BASIS ?? 0) * 10 > total) return { awaitingData: true, asOf: result.asOf };
+      const graded = [];
+      for (const session of await nextLedger.pending(result.asOf)) {
+        const daily = new Map((await store.getMarketDailyByDate(session)).map((r) => [r.symbol, r]));
+        if (daily.size) graded.push(await nextLedger.grade(session, { daily, detectOn: (items) => finder.detectSession(session, items) }));
+      }
+      return { graded, ...(await nextLedger.record(result)) };
+    };
+  }
   // TOPBAR T1: một snapshot cho thanh ngang (VN-Index, độ rộng, phiên, vĩ mô, thanh khoản 10:30, Risk-On mô tả).
   const topbar = createTopbarService({ service, store, tradingDatesBack });
   jobs.recordLiquidity1030 = () => topbar.recordLiquidity1030();
@@ -374,7 +393,7 @@ export function getMarketRuntime() {
     hub.bookObserver = bookAggregator.observe;
     jobs.pruneBookMinutes = () => pruneBookMinutes(store, { today: new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) });
   }
-  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...(features.flowBand ? FLOW_BAND_SCHEDULE : []), ...(bookAggregator ? [{ name: "pruneBookMinutes", at: "03:40", tradingDayOnly: false }] : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...(finder && features.finderWatch ? finderSchedule : []), ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, ...(elliottV5 ? [{ name: "elliottV5Ledger", at: "16:25", tradingDayOnly: true }] : []), ...(elliottStudy ? [{ name: "elliottStudy", at: "16:45", tradingDayOnly: true }] : []), { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
+  const scheduler = createScheduler(jobs, { closeJobs, extraSchedule: [{ name: "sessionCatchUp", at: "06:30", tradingDayOnly: false }, { name: "sessionCatchUpLate", at: "18:30", tradingDayOnly: false }, ...LEDGER_BACKUP_SCHEDULE, { name: "qmsSectorTiming", at: "16:20", tradingDayOnly: true }, ...CATALYST_SCANS, ...KQKD_SCHEDULE, { name: "pruneLocal", at: "03:45", tradingDayOnly: false }, ...SCANNER_SCHEDULE, ...RESEARCH_SCHEDULE, ...(features.flowLedger ? FLOW_LEDGER_SCHEDULE : []), ...(features.flowBand ? FLOW_BAND_SCHEDULE : []), ...(bookAggregator ? [{ name: "pruneBookMinutes", at: "03:40", tradingDayOnly: false }] : []), ...STRATEGY_SCHEDULE, ...(features.pringLedger2 ? PRING_LEDGER_SCHEDULE : []), ...SECTOR_SCHEDULE, ...(stockGroups ? GROUPS_SCHEDULE : []), ...(watchlistBaseline ? WATCHLIST_CURVES_SCHEDULE : []), ...CYCLE_SCHEDULE, ...(finder && features.finderWatch ? finderSchedule : []), ...(finder && features.finderNext ? [{ name: "patternNextClose", at: "17:30", tradingDayOnly: true }] : []), ...TOP20_SCHEDULE, ...ALPHA_SCHEDULE, ...STRUCTURE_SCHEDULE, ...phaseSchedule, ...MATRIX_SCHEDULE, ...TOPBAR_SCHEDULE, { name: "authBackup", at: "03:50", tradingDayOnly: false }, { name: "archiveEventRadar", at: "03:55", tradingDayOnly: false }, { name: "elliottLedger", at: "16:10", tradingDayOnly: true }, { name: "elliottV4Ledger", at: "16:15", tradingDayOnly: true }, ...(elliottV5 ? [{ name: "elliottV5Ledger", at: "16:25", tradingDayOnly: true }] : []), ...(elliottStudy ? [{ name: "elliottStudy", at: "16:45", tradingDayOnly: true }] : []), { name: "warmEliteIntraday", at: "08:40", tradingDayOnly: true }] }); // bật lại với lịch sử ESA gọn (trước: nến phút đầy đủ đẩy heap ~400/489 MB)
 
   // Ghi dòng lệnh Lee–Ready theo phút vào store mỗi phút (bền vững qua khởi động lại khi MARKET_STORE=supabase).
   const tickRecorder = createTickRecorder({ hub, store });
