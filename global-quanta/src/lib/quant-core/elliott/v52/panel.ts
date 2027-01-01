@@ -4,7 +4,7 @@ import type { ElliottCandle } from "../elliottGet.js";
 import { degreeNotation, type Degree, type Token } from "../eval/gold";
 import { PATTERN_NAME } from "../patterns";
 import { DEGREE_VI, type V4Card, type V4Label, type V4Model, type V4Row, type V4Target, type V4Wave } from "../v4/panelModel";
-import { isStructNode, nextWaveSpec, positionPath, toWaveNode, type ElliottMap, type StructNode, type WaveCount } from "../v5";
+import { countStatus, isStructNode, nextWaveSpec, positionPath, toWaveNode, type ElliottMap, type StructNode, type WaveCount } from "../v5";
 import { DEGREE_ORDER, waveText } from "../waveStyle";
 import { measurement, reachedAt } from "../v51/geometry";
 import type { Bar } from "../v51/series";
@@ -78,19 +78,43 @@ export function modelFromCount(sel: WaveCount, ranked: readonly WaveCount[], c: 
 export interface OfficialCount { map: ElliottMap; model: V4Model | null; /** Khác phiên trước ở đâu; null = không so được. */ change: string | null; /** EW-56: cách đếm đang được ghim / đang chỉ xem; tình trạng bản ghim. */ pin?: PinNote; view?: boolean }
 const mainOf = (m: ElliottMap) => m.counts.find((x) => x.id === m.activeId && x.id.includes("|e52|")) ?? m.counts.find((x) => x.rank === 1) ?? null;
 
-export function officialCount(c: ElliottCandle[], opts: { symbol: string; pins?: readonly string[]; closeOnlyUntil?: string | null; snap?: PinSnap | null; /** Chỉ xem một cách đếm khác, không ghim. */ pick?: string | null; std?: boolean; /** EW-59: bỏ mức tỉ lệ trái với cấu trúc bên trong. */ clear?: boolean }): OfficialCount {
+export function officialCount(c: ElliottCandle[], opts: { symbol: string; pins?: readonly string[]; closeOnlyUntil?: string | null; snap?: PinSnap | null; /** Chỉ xem một cách đếm khác, không ghim. */ pick?: string | null; std?: boolean; /** EW-59: bỏ mức tỉ lệ trái với cấu trúc bên trong. */ clear?: boolean; /** EW-65 (cờ elliottRead): dòng so phiên trước đúng khi đang ghim, thêm lý do khi mốc cả cách đếm bị phá. */ read?: boolean }): OfficialCount {
   const build = (x: ElliottCandle[]) => buildElliottMap52(x, { ...opts, capY: true, official: true });
   const map = build(c), main = mainOf(map), sel = (opts.pick ? map.counts.find((x) => x.id === opts.pick && x.status !== "invalidated") : null) ?? main;
   const ranked = [...map.counts].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   if (!sel) return { map, model: null, change: null };
-  const prev = c.length > 121 ? mainOf(build(c.slice(0, -1))) : null;
-  return { map, model: modelFromCount(sel, ranked, c, map.asOf, opts.std ? waveText : degreeNotation, opts.clear), change: prev && main ? changeOf(prev, main) : null, ...(map.pin ? { pin: map.pin } : {}), ...(sel !== main ? { view: true } : {}) };
+  const before = c.length > 121 ? build(c.slice(0, -1)) : null, prev = before ? mainOf(before) : null;
+  return { map, model: modelFromCount(sel, ranked, c, map.asOf, opts.std ? waveText : degreeNotation, opts.clear), change: before && main && opts.read ? changeNote(before, map, main, c) : prev && main ? changeOf(prev, main) : null, ...(map.pin ? { pin: map.pin } : {}), ...(sel !== main ? { view: true } : {}) };
 }
 /** EW-59: hai cách đếm đầu chênh điểm dưới 0,02 thì thứ hạng gần như ngẫu nhiên (đo trước 2020: 74% số lần), nên phải nói ra. */
 export const TIE = 0.02;
 export function tieNote(counts: readonly WaveCount[]): string | null {
   const top = counts.filter((x) => x.rank != null && x.score != null).sort((a, b) => a.rank! - b.rank!), tied = top.filter((x) => Math.abs(x.score! - top[0].score!) < TIE).map((x) => x.rank);
   return tied.length > 1 ? `Cách đếm ${tied.slice(0, -1).join(", ")} và ${tied[tied.length - 1]} khớp gần như ngang nhau: chưa có căn cứ để tin riêng một cách.` : null;
+}
+
+/**
+ * EW-65 (cờ elliottRead): câu so phiên trước, sửa một câu sai và thêm một lý do chắc chắn.
+ *  - Đang ghim mà bản đếm phiên trước không áp được ghim (ảnh chụp có điểm ở nến cuối): so với đúng cách đếm đó của phiên trước,
+ *    không so với hạng 1 của máy. Không có gì để so thì không nói.
+ *  - Đổi cách đếm vì nến cuối phá mốc vô hiệu của CẢ cách đếm cũ thì nói thẳng mốc đó. Mốc của một sóng nhỏ không đủ để quy nguyên nhân (EW-63).
+ */
+export function changeNote(prev: ElliottMap & { pin?: PinNote }, map: ElliottMap & { pin?: PinNote }, main: WaveCount, bars: readonly ElliottCandle[]): string | null {
+  const old = mainOf(prev);
+  if (map.pin?.ok && main.pinned && prev.pin?.ok !== true) {
+    const same = prev.counts.find((x) => x.id === main.id), note = same ? changeOf(same, main) : null;
+    return note?.startsWith("Không đổi") ? note : null;
+  }
+  if (!old) return null;
+  const lv = old.hardInvalidation, last = bars[bars.length - 1];
+  if (old.id !== main.id && lv && last) {
+    const px = lv.side === "below" ? last.low : last.high;
+    if (past55(px, lv) && countStatus(old, [...bars]).status === "invalidated") {
+      const verb = px === lv.price ? "chạm" : lv.side === "below" ? "thủng" : "vượt";
+      return `Đổi cách đếm vì giá ${verb} ${lv.price.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}, mốc sai của cách cũ (${old.title.split(" · ")[0]}).`;
+    }
+  }
+  return changeOf(old, main);
 }
 
 /** So với phiên trước: đổi hẳn cách đếm, hay sóng đang chạy tiến sang sóng sau. */

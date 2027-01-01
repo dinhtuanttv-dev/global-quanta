@@ -8,7 +8,7 @@ import { barIndexAt, barPosAt, focusRows, v4ProjItems, type V4Opts } from "./ell
 import type { PivotRow } from "./pivotColumns";
 import { rgba, type SceneItem } from "./scene";
 
-export interface StdView { /** hệ số giá lịch sử dài -> biểu đồ */ px: number; /** trục giá đang là log */ log: boolean; /** nến cuối chưa đóng */ forming: boolean; /** EW-59: một đường duy nhất, nhãn theo đỉnh của đường */ clear?: boolean; /** đường của máy mờ đi khi đang hiện cách đếm của người dùng */ faint?: boolean }
+export interface StdView { /** hệ số giá lịch sử dài -> biểu đồ */ px: number; /** trục giá đang là log */ log: boolean; /** nến cuối chưa đóng */ forming: boolean; /** EW-59: một đường duy nhất, nhãn theo đỉnh của đường */ clear?: boolean; /** đường của máy mờ đi khi đang hiện cách đếm của người dùng */ faint?: boolean; /** EW-65 (cờ elliottRead): vẽ hai đường cho nêm và tam giác khi bật Kênh */ read?: boolean }
 const fmt = (v: number) => (v < 1000 ? v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }) : Math.round(v).toLocaleString("vi-VN"));
 const day = (t: unknown) => String(t).slice(0, 10);
 /** Số bậc hiện mặc định tính từ bậc đang đọc; bậc nhỏ hơn bật bằng nút "Bậc nhỏ". */
@@ -72,12 +72,41 @@ export function latestChannel(r: V4Row): { p: [TreePivot, TreePivot, TreePivot];
   if (n.kind === "motive") return c >= 4 ? { p: [P[2], P[4], P[3]], name: "2–4 qua 3" } : c === 3 ? { p: [P[1], P[3], P[2]], name: "1–3 qua 2" } : c === 2 ? { p: [P[0], P[2], P[1]], name: "gốc–2 qua 1" } : null;
   return c >= 2 ? { p: [P[0], P[2], P[1]], name: wxy ? "gốc–X qua W" : "gốc–B qua A" } : null;
 }
+/**
+ * EW-65: nêm kẻ 1–3 và 2–4, tam giác kẻ A–C và B–D (hai đường không song song). Cần sóng thứ tư (hoặc D) đã chốt.
+ * Đường dừng ở chỗ hai biên cắt nhau; vòng đánh dấu là nến ĐÃ ĐÓNG đầu tiên ra ngoài, tính trước đỉnh nêm.
+ */
+function wedgeItems(r: V4Row, bars: OhlcvBar[], v: StdView, only: boolean): SceneItem[] {
+  const n = r.node, kids = n.children, done = kids.findIndex((k) => !k.complete || k.end.confirmed === false);
+  if (!n.pattern || !NO_CHANNEL.has(n.pattern) || (done < 0 ? kids.length : done) < 4) return [];
+  const last = bars.length - 1, g = v.log ? Math.log : (x: number) => x, inv = v.log ? Math.exp : (x: number) => x;
+  const P = kids.slice(0, 4).map((k) => ({ i: barPosAt(bars, day(k.end.time)), y: k.end.price * v.px }));
+  if (!P.every((q) => Number.isFinite(q.i) && q.y > 0) || P[2].i <= P[0].i || P[3].i <= P[1].i) return [];
+  const line = (a: typeof P[number], b: typeof P[number]) => { const s = (g(b.y) - g(a.y)) / (b.i - a.i); return { from: a.i, slope: s, at: (i: number) => inv(g(a.y) + s * (i - a.i)) }; };
+  const A = line(P[0], P[2]), B = line(P[1], P[3]), gap = (i: number) => g(A.at(i)) - g(B.at(i)), sign = Math.sign(gap(P[3].i)) || 1;
+  // Đỉnh nêm: nến đầu tiên sau điểm neo cuối mà hai biên đổi chỗ cho nhau.
+  const after = Math.max(0, Math.floor(P[3].i) + 1);
+  let apex = after;
+  while (apex <= last && gap(apex) * sign > 0) apex++;
+  const limit = Math.min(last, apex - 1), end = Math.min(limit, last - (v.forming ? 1 : 0));
+  const out1 = (i: number) => bars[i].close > Math.max(A.at(i), B.at(i)) || bars[i].close < Math.min(A.at(i), B.at(i));
+  let brk = after;
+  while (brk <= end && !out1(brk)) brk++;
+  const stop = only && brk <= end ? brk : Math.max(limit, Math.floor(P[3].i)), color = only ? TARGET_INK : dirInk(0);
+  const name = `${n.pattern === "LD" || n.pattern === "ED" ? "Nêm · 1–3 và 2–4" : "Tam giác · A–C và B–D"} · ${DEGREE_VI[r.degree]}`;
+  const out: SceneItem[] = [A, B].map((l, k): SceneItem => { const i0 = Math.max(0, Math.ceil(l.from)); return { kind: "segment", a: { t: bars[i0].date, price: l.at(i0) }, b: { t: bars[stop].date, price: l.at(stop) }, color: rgba(color, 0.85), width: k ? 1 : 1.2, ...(k ? { dash: [6, 4] } : {}) }; });
+  // Tên neo ở điểm chạm thứ tư: đầu mút của hai biên dốc có thể nằm ngoài khung nhìn.
+  const at4 = Math.min(last, Math.max(0, Math.floor(P[3].i)));
+  out.push({ kind: "text", t: bars[at4].date, price: Math.max(A.at(at4), B.at(at4)), dy: -5, align: "end", label: { text: name, short: n.pattern === "LD" || n.pattern === "ED" ? "Nêm" : "Tam giác", color, priority: 58 } });
+  if (brk <= end) out.push({ kind: "ring", t: bars[brk].date, price: bars[brk].close, color, r: 5, label: { text: bars[brk].close > Math.max(A.at(brk), B.at(brk)) ? "đóng cửa vượt biên trên" : "đóng cửa thủng biên dưới", color, priority: 57 } });
+  return out;
+}
 /** `only` (EW-59): chỉ vẽ kênh của các hàng này, màu xám, dừng ở nến đóng cửa phá kênh. */
 export function channelItems(m: V4Model, bars: OhlcvBar[], v: StdView, only?: readonly V4Row[]): SceneItem[] {
   const out: SceneItem[] = [], last = bars.length - 1, g = v.log ? Math.log : (x: number) => x, inv = v.log ? Math.exp : (x: number) => x;
   for (const r of only ?? focusRows(m)) {
     const ch = latestChannel(r);
-    if (!ch) continue;
+    if (!ch) { if (v.read) out.push(...wedgeItems(r, bars, v, !!only)); continue; }
     const [a, b, c] = ch.p.map((q) => ({ i: barPosAt(bars, day(q.time)), y: q.price * v.px }));
     if (![a, b, c].every((q) => Number.isFinite(q.i) && q.y > 0) || b.i <= a.i) continue;
     const slope = (g(b.y) - g(a.y)) / (b.i - a.i), main = (i: number) => inv(g(a.y) + slope * (i - a.i)), par = (i: number) => inv(g(c.y) + slope * (i - c.i));

@@ -23,7 +23,7 @@ export function v4ModelOf(h: ElliottHistory): V4Model | null {
 const candlesOf = (h: ElliottHistory) => h.bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }));
 const official = new WeakMap<ElliottHistory, Map<string, OfficialCount>>();
 /** EW-55: một cách đếm v5.3 cho mỗi (bộ dữ liệu, danh sách ghim); thẻ, lớp chart và Bản tin dùng lại cùng một kết quả. */
-export function officialOf(h: ElliottHistory, pins: readonly string[], more: { snap?: PinSnap | null; pick?: string | null; std?: boolean; clear?: boolean } = {}): OfficialCount {
+export function officialOf(h: ElliottHistory, pins: readonly string[], more: { snap?: PinSnap | null; pick?: string | null; std?: boolean; clear?: boolean; read?: boolean } = {}): OfficialCount {
   const per = official.get(h) ?? new Map<string, OfficialCount>(), key = [...pins].sort().join(",") + (more.std ? `|std${more.clear ? "|clear" : ""}|${more.pick ?? ""}|${more.snap ? `${more.snap.id}@${JSON.stringify(more.snap.root)}` : ""}` : "");
   official.set(h, per);
   let m = per.get(key);
@@ -40,8 +40,8 @@ export const useElliottPick = (symbol: string | null) => useSyncExternalStore((f
 /** symbol = null -> không tải (VD lớp đang tắt và panel đang đóng). `useOfficial` = đọc cách đếm v5.3 thay cây v4.2 (cờ elliottOfficial). */
 export function useElliottV4(symbol: string | null, useOfficial = false) {
   const h = useElliottHistory(symbol, "D"), user = useElliottMapUser(useOfficial ? symbol : null), pins = user.data?.pins ?? NO_PINS;
-  const feat = useMarketFeatures(), std = feat.elliottStyle && useOfficial, clear = std && feat.elliottClear, pick = useElliottPick(std ? symbol : null), snap = (std && user.data?.snap) || null;
-  const count = useMemo(() => (useOfficial && h.data ? officialOf(h.data, pins, { std, pick, snap, clear }) : null), [useOfficial, h.data, pins, std, pick, snap, clear]);
+  const feat = useMarketFeatures(), std = feat.elliottStyle && useOfficial, clear = std && feat.elliottClear, read = clear && feat.elliottRead, pick = useElliottPick(std ? symbol : null), snap = (std && user.data?.snap) || null;
+  const count = useMemo(() => (useOfficial && h.data ? officialOf(h.data, pins, { std, pick, snap, clear, read }) : null), [useOfficial, h.data, pins, std, pick, snap, clear, read]);
   const model = useMemo(() => (useOfficial ? count?.model ?? null : h.data ? v4ModelOf(h.data) : null), [useOfficial, count, h.data]);
   return { model, official: count, history: h.data, error: h.error, isLoading: h.isLoading, enabled: h.enabled };
 }
