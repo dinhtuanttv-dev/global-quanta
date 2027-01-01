@@ -66,3 +66,19 @@
 .ew57-ok { color: var(--q-up); }
 .ew57-notes { display: grid; gap: 2px; }
 @media (pointer: coarse) { .ew57-chip, .ew57-ico { min-height: 36px; } .ew57-ico { min-width: 36px; } }
+
+/* EW-58: nhiều bậc và ẩn/hiện sóng. */
+.ew58-tree li { margin-bottom: 2px; }
+.ew58-tree .ew57-chip { justify-content: flex-start; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.ew58-tree .ew57-chip[aria-current="true"], .ew57-ico[aria-pressed="true"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); }
+.ew58-date { white-space: nowrap; }
+.ew58-shared { display: block; color: var(--q-text-3); }
+.ew57-points .ew57-ico { margin-left: 2px; }
+@media (pointer: coarse) { .ew57-points .ew57-ico { min-width: 32px; } }
+.ew58-view { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ew58-view .ew57-chip { display: inline-flex; align-items: center; gap: 4px; }
+.ew58-view svg { width: 13px; height: 13px; }
+.ew58-view .ew57-chip[aria-pressed="true"] { color: var(--q-text); border-color: var(--q-line-3); }
+.ew58-view .ew57-chip[aria-pressed="false"] { opacity: .6; text-decoration: line-through; }
+.ew58-view [data-dir="up"] svg { color: var(--q-up); }
+.ew58-view [data-dir="down"] svg { color: var(--q-down); }

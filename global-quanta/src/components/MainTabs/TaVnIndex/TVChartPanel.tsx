@@ -77,6 +77,9 @@ import { wyckoffAnnotate } from "../../../lib/quant-core/wyckoffPro/annotate";
 import { dayWeekLinks } from "../../../lib/quant-core/wyckoffPro/dw";
 import ElliottCountPicker from "./ElliottCountPicker";
 import { ElliottMineEditor } from "./ElliottMineEditor";
+import { ElliottTreeEditor, MineViewToggles } from "./ElliottTreeEditor";
+import { dragInTree, EMPTY_TREE, fitVersions, groupAt, machineTrees, placeInTree, savedOf, treeErrors, treeLevels, treeOf, treeStatus, type MineTree } from "../../../lib/quant-core/elliott/mineTree";
+import { MINE_VIEW_ALL, type MineView } from "../../../lib/ta-command-center/chart/mineTreeScene";
 import { checkMine, dragPoint, draftOf, EMPTY_DRAFT, machineDrafts, mineLevels, mineStatus, mineText, nextMineLabel, patternOf, refitPoints, type MineDraft } from "../../../lib/quant-core/elliott/mineCount";
 import { barOf } from "../../../lib/ta-command-center/chart/elliottStdScene";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
@@ -289,7 +292,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottMine2, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottMine2, elliottNest, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -457,7 +460,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // EW-57: bản nháp của bản 2 (loại, bậc, dạng, điểm) và điểm đang kéo trên biểu đồ (chỉ ghi vào lịch sử hoàn tác khi thả).
   const mineDraft = useUndo<MineDraft>(EMPTY_DRAFT), [mineDrag, setMineDrag] = useState<{ k: number; points: UserCountPoint[] } | null>(null);
   const mineDragRef = useRef<{ k: number; pointerId: number; from: UserCountPoint[]; points: UserCountPoint[] } | null>(null);
-  useEffect(() => { setCountEditing(false); setCountPlacing(null); setMineDrag(null); mineDragRef.current = null; }, [ticker, timeframe]);
+  // EW-58: cây nhiều bậc, nhóm đang chỉnh, và lựa chọn ẩn/hiện (nhớ theo trình duyệt).
+  const treeDraft = useUndo<MineTree>(EMPTY_TREE), [treeDrag, setTreeDrag] = useState<{ k: number; tree: MineTree } | null>(null), [treeSelRaw, setTreeSel] = useState(0);
+  const treeDragRef = useRef<{ k: number; pointerId: number; from: MineTree; tree: MineTree } | null>(null);
+  const [mineView, setMineViewState] = useState<MineView>(() => { try { return { ...MINE_VIEW_ALL, ...JSON.parse(window.localStorage.getItem("gq.ta.elliottMineView") ?? "{}") }; } catch { return MINE_VIEW_ALL; } });
+  const setMineView = (v: MineView) => { setMineViewState(v); try { window.localStorage.setItem("gq.ta.elliottMineView", JSON.stringify(v)); } catch { /* riêng tư */ } };
+  useEffect(() => { setCountEditing(false); setCountPlacing(null); setMineDrag(null); mineDragRef.current = null; setTreeDrag(null); treeDragRef.current = null; setTreeSel(0); }, [ticker, timeframe]);
   // T5 — Cấu trúc MTF: chỉ tải khi bật lớp; chế độ hiển thị nhớ trên máy.
   const [structureMode, setStructureModeState] = useState<StructureMode>(readStructureMode);
   const setStructureMode = (m: StructureMode) => { setStructureModeState(m); try { window.localStorage.setItem(STRUCTURE_MODE_KEY, m); } catch { /* bỏ qua */ } };
@@ -1096,7 +1104,15 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const countViolations = useMemo(() => (countEditing && !elliottMine2 ? validateUserCount(countDraft.value, currentBars, elliottStyle) : []), [elliottMine2, countEditing, countDraft.value, currentBars, elliottStyle]);
   const mineNow = useMemo(() => (mineDrag ? { ...mineDraft.value, points: mineDrag.points } : mineDraft.value), [mineDraft.value, mineDrag]);
   const mineActive = useMemo(() => (elliottMine2 && userCounts.active ? { ...userCounts.active, points: refitPoints(userCounts.active.points, currentBars) } : null), [elliottMine2, userCounts.active, currentBars]);
+  const treeNow = treeDrag?.tree ?? treeDraft.value, treeSel = treeSelRaw <= treeNow.subs.length ? treeSelRaw : 0;
+  const treeActive = useMemo(() => (elliottNest && userCounts.active ? treeOf(userCounts.active, currentBars) : null), [elliottNest, userCounts.active, currentBars]);
+  const treeBad = useMemo(() => (elliottNest && countEditing ? treeErrors(treeNow, currentBars).length : 0), [elliottNest, countEditing, treeNow, currentBars]);
   const mineScene = useMemo(() => {
+    if (elliottNest) {
+      const t = countEditing ? treeNow : treeActive;
+      return t && { points: t.points, editing: countEditing, violations: countEditing ? treeBad : userCounts.active!.violations.length,
+        tree: { groups: [t, ...t.subs], sel: treeSel, levels: treeLevels(t), active: treeDrag?.k ?? countPlacing, view: mineView } };
+    }
     if (elliottMine2) {
       const d = countEditing ? mineNow : mineActive ? draftOf(mineActive) : null;
       return d && { points: d.points, editing: countEditing, violations: countEditing ? checkMine(d, currentBars).errors.length : mineActive!.violations.length,
@@ -1105,7 +1121,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     if (countEditing) return { points: countDraft.value, editing: true, violations: countViolations.length };
     const a = userCounts.active;
     return a ? { points: a.points, editing: false, violations: a.violations.length, std: elliottStyle } : null;
-  }, [countEditing, countDraft.value, countViolations, userCounts.active, elliottStyle, elliottMine2, mineNow, mineActive, mineDrag, countPlacing, currentBars]);
+  }, [countEditing, countDraft.value, countViolations, userCounts.active, elliottStyle, elliottMine2, mineNow, mineActive, mineDrag, countPlacing, currentBars, elliottNest, treeNow, treeActive, treeBad, treeSel, treeDrag, mineView]);
   // DW9: Elliott khung trong ngày (1H / 15m) tính trên chính nến đang xem.
   const intradayElliott = useMemo(() => intradayElliottState(currentBars, timeframe), [currentBars, timeframe]);
   // EP1: cây sóng nhiều bậc (engine v3) trên chính khung đang xem (D / W / 1H / 15m).
@@ -1499,7 +1515,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const drawnState = elliottScene?.primary ?? null;
   const startCountEdit = () => {
     if (countEditing) { setCountEditing(false); setCountPlacing(null); return; }
-    if (elliottMine2) mineDraft.reset(mineActive ? draftOf(mineActive) : EMPTY_DRAFT);
+    if (elliottNest) { treeDraft.reset(treeActive ?? EMPTY_TREE); setTreeSel(0); }
+    else if (elliottMine2) mineDraft.reset(mineActive ? draftOf(mineActive) : EMPTY_DRAFT);
     else countDraft.reset(userCounts.active?.points ?? draftFromState(drawnState));
     setCountEditing(true);
   };
@@ -1522,13 +1539,24 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     setCountEditing(false); setCountPlacing(null);
     controllerRef.current?.layers.enable("elliottMine");
   };
+  const saveTree = (meta: { note: string; confirm: boolean }) => {
+    const { subs, ...d } = savedOf(treeDraft.value), v: UserCountVersion = {
+      id: newVersionId(), createdAt: new Date().toISOString(), status: meta.confirm ? "user_confirmed" : "user_edited", ...d, note: meta.note,
+      basedOn: { source: userCounts.active ? "user" : "manual", asOf: currentBars[currentBars.length - 1]?.date ?? null, rank: null }, violations: treeErrors(treeDraft.value, currentBars), ...(subs.length ? { subs } : {}),
+    };
+    void userCounts.save({ ...userCounts.doc, activeId: v.id, versions: fitVersions([...userCounts.doc.versions, v], v.id) });
+    setCountEditing(false); setCountPlacing(null);
+    controllerRef.current?.layers.enable("elliottMine");
+  };
   // Cấu trúc máy đang đếm ở từng bậc, để lấy làm điểm xuất phát. Chỉ khung Ngày và Tuần (bộ đếm chính thức chạy trên nến Ngày).
-  const mineMachine = useMemo(() => {
+  const mineRoot = useMemo(() => {
     const o = elliottMine2 && countEditing && (timeframe === "D" || timeframe === "W") ? v4Chart.official : null;
     const c = o?.map.counts.find((x) => x.id === o.model?.cards[0]?.countId) ?? o?.map.counts.find((x) => x.rank === 1);
-    return c ? machineDrafts(c.structure, currentBars, (t) => barOf(currentBars, t)) : [];
-  }, [elliottMine2, countEditing, timeframe, v4Chart.official, currentBars]);
-  const mineStateOf = (v: UserCountVersion) => mineStatus({ ...v, points: refitPoints(v.points, currentBars) }, currentBars);
+    return c?.structure ?? null;
+  }, [elliottMine2, countEditing, timeframe, v4Chart.official]);
+  const mineMachine = useMemo(() => (elliottNest ? [] : machineDrafts(mineRoot, currentBars, (t) => barOf(currentBars, t))), [elliottNest, mineRoot, currentBars]);
+  const treeMachine = useMemo(() => (elliottNest ? machineTrees(mineRoot, currentBars, (t) => barOf(currentBars, t)) : []), [elliottNest, mineRoot, currentBars]);
+  const mineStateOf = (v: UserCountVersion) => elliottNest ? treeStatus(treeOf(v, currentBars), v.status, currentBars) : mineStatus({ ...v, points: refitPoints(v.points, currentBars) }, currentBars);
   const countStatusOf = (v: UserCountVersion) => elliottMine2 ? mineStateOf(v).status : displayStatus(v, currentBars[currentBars.length - 1]?.close ?? null, drawnState);
 
   // ---- Pointer Events (chuột · cảm ứng · bút) ----
@@ -1538,19 +1566,25 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // SC3: bấm vào hình vẽ -> chọn; kéo điểm neo -> sửa, kéo thân -> dời (pha capture: khoá cuộn biểu đồ TRƯỚC khi thư viện nhận).
   // EW-57: kéo điểm của cách đếm đang chỉnh. Vùng bắt rộng hơn khi chạm bằng ngón tay.
   const startMineDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const tv = tvManagerRef.current, el = chartContainerRef.current, pts = mineDraft.value.points;
+    const tv = tvManagerRef.current, el = chartContainerRef.current, pts = elliottNest ? groupAt(treeDraft.value, treeSel).points : mineDraft.value.points;
     if (!tv || !el || !e.isPrimary) return false;
     const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, tol = e.pointerType === "touch" ? 22 : 12;
     const near = pts.map((p, k) => { const q = tv.domainToPixel(p.date, p.price); return { k, d: q ? Math.hypot(q.x - x, q.y - y) : Infinity }; }).sort((a, b) => a.d - b.d)[0];
     if (!near || near.d > tol) return false;
     e.preventDefault(); e.stopPropagation();
     tv.setInteractionLocked(true);
-    mineDragRef.current = { k: near.k, pointerId: e.pointerId, from: pts, points: pts };
-    setMineDrag({ k: near.k, points: pts });
+    if (elliottNest) { treeDragRef.current = { k: near.k, pointerId: e.pointerId, from: treeDraft.value, tree: treeDraft.value }; setTreeDrag({ k: near.k, tree: treeDraft.value }); }
+    else { mineDragRef.current = { k: near.k, pointerId: e.pointerId, from: pts, points: pts }; setMineDrag({ k: near.k, points: pts }); }
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* không bắt được con trỏ */ }
     return true;
   };
   const moveMineDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const t = treeDragRef.current;
+    if (t && t.pointerId === e.pointerId) {
+      const q = toDomain(e);
+      if (q) { t.tree = dragInTree(t.tree, treeSel, t.k, currentBars, q.date, q.price); setTreeDrag({ k: t.k, tree: t.tree }); }
+      return true;
+    }
     const d = mineDragRef.current;
     if (!d || d.pointerId !== e.pointerId) return false;
     const q = toDomain(e);
@@ -1558,6 +1592,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     return true;
   };
   const endMineDrag = (e: React.PointerEvent<HTMLDivElement>, keep: boolean) => {
+    const t = treeDragRef.current;
+    if (t && t.pointerId === e.pointerId) {
+      treeDragRef.current = null; setTreeDrag(null);
+      tvManagerRef.current?.setInteractionLocked(activeTool !== null || dragShape);
+      if (keep && JSON.stringify(t.tree) !== JSON.stringify(t.from)) treeDraft.set(t.tree);
+      return true;
+    }
     const d = mineDragRef.current;
     if (!d || d.pointerId !== e.pointerId) return false;
     mineDragRef.current = null; setMineDrag(null);
@@ -1651,6 +1692,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       const snapped = point ? snapToCandle(currentBars, point.date, point.price) : null;
       if (!snapped) return;
       e.preventDefault();
+      if (elliottNest) {
+        const r = placeInTree(treeDraft.value, treeSel, countPlacing, currentBars, point!);
+        if (r) treeDraft.set(r); else toasts.push("Không còn nến trống cho điểm này.");
+        setCountPlacing(null);
+        return;
+      }
       if (elliottMine2) {
         const d = mineDraft.value, label = d.points[countPlacing]?.label ?? nextMineLabel(d);
         if (label) mineDraft.set({ ...d, points: countPlacing < d.points.length ? d.points.map((p, k) => (k === countPlacing ? { ...snapped, label } : p)) : [...d.points, { ...snapped, label }] });
@@ -2392,8 +2439,14 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                 {layerState?.elliottMine ? "Ẩn" : "Hiện"} cách đếm của tôi
               </button>
             )}
+            {elliottNest && (countEditing || (userCounts.active && layerState?.elliottMine)) && <MineViewToggles view={mineView} onChange={setMineView} />}
           </div>
-          {countEditing && elliottMine2 && (
+          {countEditing && elliottNest && (
+            <ElliottTreeEditor tree={treeNow} sel={treeSel} onSelect={setTreeSel} onChange={treeDraft.set} bars={currentBars} placing={countPlacing} onPlace={setCountPlacing} machine={treeMachine}
+              canUndo={treeDraft.canUndo} canRedo={treeDraft.canRedo} onUndo={treeDraft.undo} onRedo={treeDraft.redo}
+              onSave={saveTree} onCancel={() => { setCountEditing(false); setCountPlacing(null); }} syncing={userCounts.syncing} cloudOk={userCounts.cloudOk} />
+          )}
+          {countEditing && elliottMine2 && !elliottNest && (
             <ElliottMineEditor draft={mineNow} onChange={mineDraft.set} bars={currentBars} placing={countPlacing} onPlace={setCountPlacing} machine={mineMachine}
               canUndo={mineDraft.canUndo} canRedo={mineDraft.canRedo} onUndo={mineDraft.undo} onRedo={mineDraft.redo}
               onSave={saveMine2} onCancel={() => { setCountEditing(false); setCountPlacing(null); }} syncing={userCounts.syncing} cloudOk={userCounts.cloudOk} />
@@ -2404,13 +2457,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
               onSave={saveCountVersion} onCancel={() => { setCountEditing(false); setCountPlacing(null); }} syncing={userCounts.syncing} cloudOk={userCounts.cloudOk} />
           )}
           <ElliottCountHistory doc={userCounts.doc} rejected={userCounts.rejected} statusOf={countStatusOf}
-            textOf={elliottMine2 ? (v) => ({ label: mineText(draftOf(v)), hint: mineStateOf(v).text }) : undefined}
+            textOf={elliottMine2 ? (v) => ({ label: mineText(draftOf(v)) + (elliottNest && v.subs?.length ? ` +${v.subs.length} nhóm con` : ""), hint: mineStateOf(v).text }) : undefined}
             onRestore={(id) => { void userCounts.save({ ...userCounts.doc, activeId: id }); controllerRef.current?.layers.enable("elliottMine"); }}
             onDelete={(id) => void userCounts.save({ ...userCounts.doc, activeId: userCounts.doc.activeId === id ? null : userCounts.doc.activeId, versions: userCounts.doc.versions.filter((v) => v.id !== id) })}
             onAuto={() => void userCounts.save({ ...userCounts.doc, activeId: null })} />
           <ElliottAlertsPanel ticker={ticker} timeframe={timeframe} state={drawnState}
             mine={userCounts.active && layerState?.elliottMine ? userCounts.active.points : null} dailyBars={bars}
-            mineLevels={mineActive && layerState?.elliottMine ? mineLevels(draftOf(mineActive)) : null} />
+            mineLevels={treeActive && layerState?.elliottMine ? treeLevels(treeActive) : mineActive && layerState?.elliottMine ? mineLevels(draftOf(mineActive)) : null} />
         </>}
         book={<>
           <ElliottWavePanel mtf={mtf} timeframe={timeframe} intraday={intradayElliott} tree={waveTree} scenarios={v3Scenarios}

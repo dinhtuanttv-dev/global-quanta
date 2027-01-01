@@ -197,21 +197,21 @@ export function dragPoint(points: readonly UserCountPoint[], k: number, bars: re
   return points.map((q, j) => (j === k ? { ...q, date: b.date, price: top ? b.high : b.low } : q));
 }
 
-/** Các cấu trúc máy đang đếm dọc đường đang chạy, mỗi bậc một bản nháp, chỉ lấy sóng đã xong. `at` đổi ngày của máy sang nến của khung đang xem. */
-export function machineDrafts(root: StructNode | null | undefined, bars: readonly OhlcvBar[], at: (date: string) => number | null): MineDraft[] {
-  if (!root) return [];
-  return positionPath(root).flatMap((n): MineDraft[] => {
-    if (!isDegree(n.degree) || (n.kind !== "motive" && n.kind !== "corrective")) return [];
-    const kind: MineKind = n.kind === "motive" ? "motive" : n.pattern && TRI.has(n.pattern) ? "tri" : n.pattern === "D3" || n.pattern === "DZ" || n.pattern === "T3" ? "wxy" : "abc";
-    const done = n.children.filter((c) => c.complete), L = MINE_KINDS[kind].labels, d = n.children[0]?.dir ?? n.dir;
-    const points = [n.start, ...done.map((c) => c.end)].slice(0, L.length).map((q, k) => {
-      const i = at(q.time), high = (k % 2 ? d : -d) > 0;
-      return i == null ? null : { date: bars[i].date, price: high ? bars[i].high : bars[i].low, label: L[k] };
-    });
-    if (points.length < 2 || points.some((q) => !q) || points.some((q, k) => k > 0 && q!.date <= points[k - 1]!.date)) return [];
-    return [{ kind, pattern: n.pattern && MINE_KINDS[kind].patterns.includes(n.pattern) ? n.pattern : null, degree: n.degree, points: points as UserCountPoint[] }];
+/** Một nút của máy thành bản nháp, chỉ lấy sóng đã xong; null khi không đặt được lên nến của khung này. `at` đổi ngày của máy sang nến. */
+export function machineGroup(n: StructNode, bars: readonly OhlcvBar[], at: (date: string) => number | null): MineDraft | null {
+  if (!isDegree(n.degree) || (n.kind !== "motive" && n.kind !== "corrective")) return null;
+  const kind: MineKind = n.kind === "motive" ? "motive" : n.pattern && TRI.has(n.pattern) ? "tri" : n.pattern === "D3" || n.pattern === "DZ" || n.pattern === "T3" ? "wxy" : "abc";
+  const done = n.children.filter((c) => c.complete), L = MINE_KINDS[kind].labels, d = n.children[0]?.dir ?? n.dir;
+  const points = [n.start, ...done.map((c) => c.end)].slice(0, L.length).map((q, k) => {
+    const i = at(q.time), high = (k % 2 ? d : -d) > 0;
+    return i == null ? null : { date: bars[i].date, price: high ? bars[i].high : bars[i].low, label: L[k] };
   });
+  if (points.length < 2 || points.some((q) => !q) || points.some((q, k) => k > 0 && q!.date <= points[k - 1]!.date)) return null;
+  return { kind, pattern: n.pattern && MINE_KINDS[kind].patterns.includes(n.pattern) ? n.pattern : null, degree: n.degree, points: points as UserCountPoint[] };
 }
+/** Các cấu trúc máy đang đếm dọc đường đang chạy, mỗi bậc một bản nháp. */
+export const machineDrafts = (root: StructNode | null | undefined, bars: readonly OhlcvBar[], at: (date: string) => number | null): MineDraft[] =>
+  (root ? positionPath(root) : []).flatMap((n) => machineGroup(n, bars, at) ?? []);
 
 /** Chuỗi nhãn theo ký hiệu của bậc, VD "0-(1)-(2)". */
 export const mineText = (d: Pick<MineDraft, "degree" | "points">) => d.points.map((p) => (d.degree && p.label !== "0" ? waveText(d.degree, p.label as Token) : p.label)).join("-");
