@@ -46,7 +46,7 @@ export function engineCounts52(c: ElliottCandle[], symbol: string, capY = false,
   const make = (n: Node52, rank: number | null): WaveCount => {
     const degree = rootDegree((Date.parse(asOf) - Date.parse(day(c[n.start.i].time))) / 864e5), s = toStruct52(n, c, CFG52.depth, DEGREES.indexOf(degree));
     const count: WaveCount = { id: `${symbol}|e52|${s.pattern}|${s.start.time}`, symbol, frame: "D", source: "engine", title: countTitle(s), rootDegree: degree, structure: s,
-      createdAt: asOf, keptAt: asOf, status: "developing", rank, pinned: false, hardInvalidation: null, projections: [] };
+      createdAt: asOf, keptAt: asOf, status: "developing", rank, ...(official ? { score: n.score } : {}), pinned: false, hardInvalidation: null, projections: [] };
     count.hardInvalidation = official ? invalidation55(s) : hardInvalidation(count);
     return count;
   };

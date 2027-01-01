@@ -35,9 +35,21 @@ function row(n: StructNode, level: number, asOf: string, close: number, outer: r
     invalidation: lv ? { price: lv.price, side: lv.side, text: lv.text } : null, targets };
 }
 
-export function modelFromCount(sel: WaveCount, ranked: readonly WaveCount[], c: readonly ElliottCandle[], asOf: string, mark: Say = degreeNotation): V4Model {
+/** EW-59: mức của sóng đang chạy có làm sai chính cấu trúc bên trong nó không (CTF: Y là tam giác đang ở sóng E, sai dưới 17.100, mà vẫn ghi mức Y = 11.988).
+ *  Chỉ xét tầng trong khi nó đang ở sóng cuối cùng của mẫu: trước đó thì sóng sau vẫn có thể đi qua mốc ấy. */
+export function breaksInner(price: number, inner: readonly StructNode[]): boolean {
+  for (const n of inner) {
+    const last = n.children[n.children.length - 1], tri = n.pattern === "TR" || n.pattern === "RTR" || n.pattern === "ETR";
+    if (!last?.token || last.token !== (n.kind === "motive" ? "5" : tri ? "E" : "C") || last.complete) return false;
+    const lv = invalidation55(n);
+    if (lv && past55(price, lv)) return true;
+  }
+  return false;
+}
+
+export function modelFromCount(sel: WaveCount, ranked: readonly WaveCount[], c: readonly ElliottCandle[], asOf: string, mark: Say = degreeNotation, strict = false): V4Model {
   const path = positionPath(sel.structure), close = c[c.length - 1].close, bars = c.map((b) => ({ ...b, date: String(b.time).slice(0, 10) })) as unknown as Bar[];
-  const rows = path.map((n, i) => row(n, path.length - i, asOf, close, path.slice(0, i), bars, mark));
+  const all = path.map((n, i) => row(n, path.length - i, asOf, close, path.slice(0, i), bars, mark)), rows = strict ? all.map((r, i) => ({ ...r, targets: r.targets.filter((t) => !breaksInner(t.price, path.slice(i + 1))) })) : all;
   const say = (x: WaveCount, r: V4Row) => `${DEGREE_VI[x.rootDegree]} · ${r.title}${r.current ? ` · đang ${r.current.text} ${arrow(r.current.dir)}` : ""}`;
   const others = ranked.filter((x) => x.id !== sel.id && x.rank != null).slice(0, 2).map((x) => ({ x, r: row(x.structure, 1, asOf, close, [], bars, mark) }));
   const cards: V4Card[] = [{ id: "primary", weight: 0, countId: sel.id, rank: sel.rank, pinned: sel.pinned, text: say(sel, rows[0]), invalidation: rows[0].invalidation },
@@ -45,18 +57,18 @@ export function modelFromCount(sel: WaveCount, ranked: readonly WaveCount[], c: 
   const labels: V4Label[] = [], waves: V4Wave[] = [], at = new Map(c.map((b, i) => [String(b.time).slice(0, 10), i]));
   // Sóng tham chiếu về thời gian: sóng 2, 4 so với sóng 1, 2; sóng 3, 5 so với sóng 1; B, C so với A; D so với B, E so với C.
   const REF: Record<string, string> = { "2": "1", "3": "1", "4": "2", "5": "1", B: "A", C: "A", D: "B", E: "C", X: "W", Y: "W" };
-  const walk = (n: StructNode, level: number) => {
+  const walk = (n: StructNode, level: number, up = "") => {
     if (!isStructNode(n)) return;
-    for (const k of n.children) {
+    for (const [i, k] of n.children.entries()) {
       const tok = k.token as Token | null;
       if (tok) {
         const span = (x: typeof k) => { const a = at.get(x.start.time), b = x.complete ? at.get(x.end.time) : c.length - 1; return a == null || b == null ? 0 : b - a; };
         const ref = n.children.find((x) => x.token === REF[tok] && x.complete), d = ref ? span(ref) : 0, s = span(k);
-        waves.push({ degree: k.degree, token: tok, dir: k.dir, start: k.start, end: k.end, complete: k.complete, open: !k.complete || k.provisional === true, bars: s, ratio: ref && d > 0 && s > 0 ? { of: ref.token as Token, x: s / d } : null });
+        waves.push({ degree: k.degree, token: tok, dir: k.dir, start: k.start, end: k.end, complete: k.complete, open: !k.complete || k.provisional === true, bars: s, ratio: ref && d > 0 && s > 0 ? { of: ref.token as Token, x: s / d } : null, path: `${up}${i}` });
       }
       // Chỉ ghi nhãn sóng đã xong: đầu mút của sóng đang chạy còn dời, ghi nhãn ở đó trông như sóng đã kết thúc.
       if (tok && k.complete) labels.push({ time: k.end.time, price: k.end.price, type: k.end.price >= k.start.price ? "H" : "L", degree: k.degree, level: level - 1, token: tok, text: mark(k.degree, tok) });
-      walk(k, level - 1);
+      walk(k, level - 1, `${up}${i}.`);
     }
   };
   walk(sel.structure, path.length);
@@ -66,14 +78,21 @@ export function modelFromCount(sel: WaveCount, ranked: readonly WaveCount[], c: 
 export interface OfficialCount { map: ElliottMap; model: V4Model | null; /** Khác phiên trước ở đâu; null = không so được. */ change: string | null; /** EW-56: cách đếm đang được ghim / đang chỉ xem; tình trạng bản ghim. */ pin?: PinNote; view?: boolean }
 const mainOf = (m: ElliottMap) => m.counts.find((x) => x.id === m.activeId && x.id.includes("|e52|")) ?? m.counts.find((x) => x.rank === 1) ?? null;
 
-export function officialCount(c: ElliottCandle[], opts: { symbol: string; pins?: readonly string[]; closeOnlyUntil?: string | null; snap?: PinSnap | null; /** Chỉ xem một cách đếm khác, không ghim. */ pick?: string | null; std?: boolean }): OfficialCount {
+export function officialCount(c: ElliottCandle[], opts: { symbol: string; pins?: readonly string[]; closeOnlyUntil?: string | null; snap?: PinSnap | null; /** Chỉ xem một cách đếm khác, không ghim. */ pick?: string | null; std?: boolean; /** EW-59: bỏ mức tỉ lệ trái với cấu trúc bên trong. */ clear?: boolean }): OfficialCount {
   const build = (x: ElliottCandle[]) => buildElliottMap52(x, { ...opts, capY: true, official: true });
   const map = build(c), main = mainOf(map), sel = (opts.pick ? map.counts.find((x) => x.id === opts.pick && x.status !== "invalidated") : null) ?? main;
   const ranked = [...map.counts].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   if (!sel) return { map, model: null, change: null };
   const prev = c.length > 121 ? mainOf(build(c.slice(0, -1))) : null;
-  return { map, model: modelFromCount(sel, ranked, c, map.asOf, opts.std ? waveText : degreeNotation), change: prev && main ? changeOf(prev, main) : null, ...(map.pin ? { pin: map.pin } : {}), ...(sel !== main ? { view: true } : {}) };
+  return { map, model: modelFromCount(sel, ranked, c, map.asOf, opts.std ? waveText : degreeNotation, opts.clear), change: prev && main ? changeOf(prev, main) : null, ...(map.pin ? { pin: map.pin } : {}), ...(sel !== main ? { view: true } : {}) };
 }
+/** EW-59: hai cách đếm đầu chênh điểm dưới 0,02 thì thứ hạng gần như ngẫu nhiên (đo trước 2020: 74% số lần), nên phải nói ra. */
+export const TIE = 0.02;
+export function tieNote(counts: readonly WaveCount[]): string | null {
+  const top = counts.filter((x) => x.rank != null && x.score != null).sort((a, b) => a.rank! - b.rank!), tied = top.filter((x) => Math.abs(x.score! - top[0].score!) < TIE).map((x) => x.rank);
+  return tied.length > 1 ? `Cách đếm ${tied.slice(0, -1).join(", ")} và ${tied[tied.length - 1]} khớp gần như ngang nhau: chưa có căn cứ để tin riêng một cách.` : null;
+}
+
 /** So với phiên trước: đổi hẳn cách đếm, hay sóng đang chạy tiến sang sóng sau. */
 export function changeOf(a: WaveCount, b: WaveCount): string {
   const tok = (x: WaveCount) => { const s = nextWaveSpec(x.structure); return s ? token55(x.structure.pattern, s.token) : "đủ sóng"; };

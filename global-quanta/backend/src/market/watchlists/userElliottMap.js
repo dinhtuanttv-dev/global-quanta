@@ -41,7 +41,7 @@ function sanitizeProjection(p) {
 }
 
 const DEGREES = new Set(["supercycle", "cycle", "primary", "intermediate", "minor", "minute", "minuette"]);
-const PATTERN_RE = /^[A-Z0-9]{1,8}$/;
+const PATTERN_RE = /^[A-Z0-9]{1,8}(?:-[A-Z0-9]{1,4})?$/; // có EX-FL (phẳng mở rộng)
 /** EW-56: ảnh chụp cách đếm đang ghim = cây [loại, mẫu, đã xong, chưa chốt, chiều, ngày cuối, sóng con]. Sai một chỗ -> bỏ cả ảnh chụp (400), không lưu cây hỏng. */
 function sanitizeSnap(s) {
   if (s == null) return null;

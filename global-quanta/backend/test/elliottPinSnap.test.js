@@ -20,3 +20,14 @@ test("EW-56: cây hỏng bị từ chối, không lưu", () => {
   for (let i = 0; i < 12; i++) deep = [2, "IM", 1, 0, 1, "2021-01-01", [deep]];
   assert.throws(() => sanitizeMapDoc({ pins: [], projections: [], snap: { ...snap, root: deep } }), /không hợp lệ/);
 });
+
+test("EW-59: ghim cách đếm có phẳng mở rộng (EX-FL) ở gốc hoặc ở sóng con; mẫu lạ vẫn bị từ chối", () => {
+  const snap = (root, child) => ({ id: "SAB|EX-FL|2022-04-04", at: "2026-12-31", degree: "cycle", level: 4, start: "2022-04-04",
+    root: [1, root, 0, 1, 1, "2026-12-31", [[1, child, 1, 0, -1, "2026-03-31", []]]] });
+  for (const [root, child] of [["EX-FL", "ZZ"], ["ZZ", "EX-FL"]]) {
+    const doc = sanitizeMapDoc({ pins: [], projections: [], snap: snap(root, child) });
+    assert.equal(doc.snap.root[1], root);
+    assert.equal(doc.snap.root[6][0][1], child);
+  }
+  for (const bad of ["EX_FL", "-FL", "EX-", "A-B-C", "<B>"]) assert.throws(() => sanitizeMapDoc({ pins: [], projections: [], snap: snap(bad, "ZZ") }));
+});

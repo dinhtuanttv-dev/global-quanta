@@ -6,7 +6,8 @@ import { setElliottPick, useElliottV4 } from "../../../hooks/useElliottV4";
 import { authCall, useElliottMapUser, type UserMap } from "../../../hooks/useElliottMapUser";
 import { MarketApiError } from "../../../services/marketDataClient";
 import { snapOf, type PinSnap } from "../../../lib/quant-core/elliott/v52/pin";
-import type { OfficialCount } from "../../../lib/quant-core/elliott/v52/panel";
+import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
+import { tieNote, type OfficialCount } from "../../../lib/quant-core/elliott/v52/panel";
 import type { WaveCount } from "../../../lib/quant-core/elliott/v5";
 
 /** Ghi ghim kèm phiên bản gốc; thiết bị khác vừa lưu thì đọc lại rồi ghi lần nữa, giữ phương án chiếu của bản mới nhất. Lỗi thì báo, không im lặng. */
@@ -43,7 +44,7 @@ export function pinNote(o: OfficialCount | null): string | null {
 }
 
 export default function ElliottCountPicker({ ticker, full = false }: { ticker: string; /** Trong bảng: thêm câu giải thích. */ full?: boolean }) {
-  const { official, model } = useElliottV4(ticker, true), pin = useElliottPin(ticker);
+  const { official, model } = useElliottV4(ticker, true), pin = useElliottPin(ticker), clear = useMarketFeatures().elliottClear;
   const ids = model?.cards.map((c) => c.countId).filter((x): x is string => !!x) ?? [];
   if (!official || !model || !ids.length) return null;
   // Thứ tự nút cố định theo hạng của máy, không theo cách đếm đang xem, để bấm qua lại không nhảy chỗ.
@@ -57,6 +58,7 @@ export default function ElliottCountPicker({ ticker, full = false }: { ticker: s
         {cur ? <button type="button" disabled={pin.busy} aria-pressed={isPinned} data-testid="ew56-pin" title={isPinned ? "Bỏ ghim: trở về cách đếm hạng 1 của máy" : "Ghim cách đếm đang xem: giữ nguyên các sóng đã chốt cho tới khi giá phá mốc vô hiệu"}
           onClick={() => void pin.write(isPinned ? null : cur, official.map.asOf)}>{isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}{isPinned ? "Bỏ ghim" : "Ghim"}</button> : null}
       </span>
+      {full && clear && tieNote(official.map.counts) ? <span className="ew56-note" data-testid="ew59-tie">{tieNote(official.map.counts)}</span> : null}
       {pin.error ? <span role="alert" className="ew56-note" data-testid="ew56-pin-error">{pin.error}</span> : null}
       {note && (full || !official.pin?.ok) ? <span role="status" className="ew56-note" data-testid="ew56-pin-note">{note}</span> : null}
     </div>

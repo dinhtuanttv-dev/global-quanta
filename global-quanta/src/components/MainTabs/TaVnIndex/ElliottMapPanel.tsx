@@ -205,7 +205,7 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
     return strict ? buildElliottMap52(candles, { symbol: ticker, prev, pins, ...(capY ? { capY } : {}), ...(full ? { official: true, closeOnlyUntil: history?.closeOnlyUntil ?? null, snap } : {}) }) : buildElliottMap(candles, { symbol: ticker, prev });
   }, [bars, ticker, eng.data, pins, strict, capY, full, history, snap]);
   // Dòng "so với phiên trước" tính cùng chỗ với các thẻ khác nên không đếm thêm lần nào.
-  const same = useMemo(() => (full && history ? officialOf(history, pins, { std, snap, pick: shared }) : null), [full, history, pins, std, snap, shared]);
+  const same = useMemo(() => (full && history ? officialOf(history, pins, { std, snap, pick: shared, clear: std && features.elliottClear }) : null), [full, history, pins, std, snap, shared, features.elliottClear]);
   const change = same?.change ?? null;
   // EW-56: chọn ở đây, trên biểu đồ hay ở thẻ Kịch bản là cùng một trạng thái.
   const [own, setOwn] = useState<string | null>(null), pick = std ? shared : own, setPick = (id: string) => (std ? setElliottPick(ticker, id) : setOwn(id));

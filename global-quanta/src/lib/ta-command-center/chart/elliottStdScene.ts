@@ -8,7 +8,7 @@ import { barIndexAt, barPosAt, focusRows, v4ProjItems, type V4Opts } from "./ell
 import type { PivotRow } from "./pivotColumns";
 import { rgba, type SceneItem } from "./scene";
 
-export interface StdView { /** hệ số giá lịch sử dài -> biểu đồ */ px: number; /** trục giá đang là log */ log: boolean; /** nến cuối chưa đóng */ forming: boolean }
+export interface StdView { /** hệ số giá lịch sử dài -> biểu đồ */ px: number; /** trục giá đang là log */ log: boolean; /** nến cuối chưa đóng */ forming: boolean; /** EW-59: một đường duy nhất, nhãn theo đỉnh của đường */ clear?: boolean; /** đường của máy mờ đi khi đang hiện cách đếm của người dùng */ faint?: boolean }
 const fmt = (v: number) => (v < 1000 ? v.toLocaleString("vi-VN", { maximumFractionDigits: 2 }) : Math.round(v).toLocaleString("vi-VN"));
 const day = (t: unknown) => String(t).slice(0, 10);
 /** Số bậc hiện mặc định tính từ bậc đang đọc; bậc nhỏ hơn bật bằng nút "Bậc nhỏ". */
@@ -24,7 +24,7 @@ export function barOf(bars: readonly OhlcvBar[], t: string): number | null {
   const gap = Date.parse(t) - Date.parse(bars[i].date), step = bars.length > 1 ? (Date.parse(bars[bars.length - 1].date) - Date.parse(bars[0].date)) / (bars.length - 1) : 0;
   return gap <= Math.max(step, 864e5) * 1.01 && gap < 7 * 864e5 ? i : null;
 }
-const snapped = (raw: number, extreme: number) => (Math.abs(extreme / raw - 1) <= SNAP ? extreme : raw);
+export const snapped = (raw: number, extreme: number) => (Math.abs(extreme / raw - 1) <= SNAP ? extreme : raw);
 
 /** Bậc "đang đọc" = bậc lớn nhất có sóng kết thúc trong khoảng một năm nến gần đây. Hiện nó, mọi bậc lớn hơn và hai bậc ngay dưới: nếu chỉ lấy ba bậc lớn nhất
  *  thì mã có cấu trúc dài nhiều năm gần như không còn nhãn nào ở vùng giá đang xem. Bậc quá dày ở mức thu phóng hiện tại do lớp vẽ tự ẩn. */
@@ -72,42 +72,41 @@ export function latestChannel(r: V4Row): { p: [TreePivot, TreePivot, TreePivot];
   if (n.kind === "motive") return c >= 4 ? { p: [P[2], P[4], P[3]], name: "2–4 qua 3" } : c === 3 ? { p: [P[1], P[3], P[2]], name: "1–3 qua 2" } : c === 2 ? { p: [P[0], P[2], P[1]], name: "gốc–2 qua 1" } : null;
   return c >= 2 ? { p: [P[0], P[2], P[1]], name: wxy ? "gốc–X qua W" : "gốc–B qua A" } : null;
 }
-export function channelItems(m: V4Model, bars: OhlcvBar[], v: StdView): SceneItem[] {
+/** `only` (EW-59): chỉ vẽ kênh của các hàng này, màu xám, dừng ở nến đóng cửa phá kênh. */
+export function channelItems(m: V4Model, bars: OhlcvBar[], v: StdView, only?: readonly V4Row[]): SceneItem[] {
   const out: SceneItem[] = [], last = bars.length - 1, g = v.log ? Math.log : (x: number) => x, inv = v.log ? Math.exp : (x: number) => x;
-  for (const r of focusRows(m)) {
+  for (const r of only ?? focusRows(m)) {
     const ch = latestChannel(r);
     if (!ch) continue;
     const [a, b, c] = ch.p.map((q) => ({ i: barPosAt(bars, day(q.time)), y: q.price * v.px }));
     if (![a, b, c].every((q) => Number.isFinite(q.i) && q.y > 0) || b.i <= a.i) continue;
     const slope = (g(b.y) - g(a.y)) / (b.i - a.i), main = (i: number) => inv(g(a.y) + slope * (i - a.i)), par = (i: number) => inv(g(c.y) + slope * (i - c.i));
     if (!(main(last) > 0) || !(par(last) > 0)) continue;
-    const i0 = Math.max(0, Math.ceil(a.i)), flat = Math.abs(slope * (b.i - a.i)) < 1e-9 * Math.abs(g(a.y)), d = flat ? 0 : slope, color = dirInk(d);
+    const i0 = Math.max(0, Math.ceil(a.i)), flat = Math.abs(slope * (b.i - a.i)) < 1e-9 * Math.abs(g(a.y)), d = flat ? 0 : slope, color = only ? TARGET_INK : dirInk(d);
     const name = `Kênh ${d > 0 ? "tăng ↗" : d < 0 ? "giảm ↘" : "ngang →"} · ${ch.name} · ${DEGREE_VI[r.degree]}`;
-    out.push({ kind: "segment", a: { t: bars[i0].date, price: main(i0) }, b: { t: bars[last].date, price: main(last) }, color: rgba(color, 0.85), width: 1.2 },
-      { kind: "segment", a: { t: bars[i0].date, price: par(i0) }, b: { t: bars[last].date, price: par(last) }, color: rgba(color, 0.85), width: 1, dash: [6, 4] });
-    const top = Math.max(main(last), par(last));
-    out.push({ kind: "text", t: bars[last].date, price: top, dy: -5, align: "end", label: { text: name, short: `Kênh ${d > 0 ? "↗" : d < 0 ? "↘" : "→"}`, color, priority: 58 } });
     // Nến ĐÃ ĐÓNG đầu tiên ra khỏi kênh sau điểm neo cuối.
-    const end = last - (v.forming ? 1 : 0);
-    for (let i = Math.max(0, Math.floor(Math.max(a.i, b.i, c.i)) + 1); i <= end; i++) {
-      const hi = Math.max(main(i), par(i)), lo = Math.min(main(i), par(i)), x = bars[i].close;
-      if (x <= hi && x >= lo) continue;
-      out.push({ kind: "ring", t: bars[i].date, price: x, color, r: 5, label: { text: x > hi ? "đóng cửa vượt kênh" : "đóng cửa thủng kênh", color, priority: 57 } });
-      break;
-    }
+    const end = last - (v.forming ? 1 : 0), out1 = (i: number) => bars[i].close > Math.max(main(i), par(i)) || bars[i].close < Math.min(main(i), par(i));
+    let brk = Math.max(0, Math.floor(Math.max(a.i, b.i, c.i)) + 1);
+    while (brk <= end && !out1(brk)) brk++;
+    const stop = only && brk <= end ? Math.max(i0, brk) : last;
+    out.push({ kind: "segment", a: { t: bars[i0].date, price: main(i0) }, b: { t: bars[stop].date, price: main(stop) }, color: rgba(color, 0.85), width: 1.2 },
+      { kind: "segment", a: { t: bars[i0].date, price: par(i0) }, b: { t: bars[stop].date, price: par(stop) }, color: rgba(color, 0.85), width: 1, dash: [6, 4] });
+    const top = Math.max(main(stop), par(stop));
+    out.push({ kind: "text", t: bars[stop].date, price: top, dy: -5, align: "end", label: { text: name, short: `Kênh ${d > 0 ? "↗" : d < 0 ? "↘" : "→"}`, color, priority: 58 } });
+    if (brk <= end) out.push({ kind: "ring", t: bars[brk].date, price: bars[brk].close, color, r: 5, label: { text: bars[brk].close > Math.max(main(brk), par(brk)) ? "đóng cửa vượt kênh" : "đóng cửa thủng kênh", color, priority: 57 } });
   }
   return out;
 }
 
 /** Mốc sai của cả cách đếm và của bậc nhỏ nhất từ khung Ngày; chữ luôn nằm trong phần đang thấy. */
-export function invalidItems(m: V4Model, bars: OhlcvBar[], px: number): SceneItem[] {
+export function invalidItems(m: V4Model, bars: OhlcvBar[], px: number, clear = false): SceneItem[] {
   const near = [...m.rows].reverse().find((r) => r.invalidation && r.level >= 2), rows = [m.rows[0], near].filter((r, i, all): r is V4Row => !!r?.invalidation && all.findIndex((q) => q?.invalidation?.price === r.invalidation!.price) === i);
   return rows.map((r) => {
     const lv = r.invalidation!, kids = r.node.children, hit = (m.waves ?? []).flatMap((w) => [w.start, w.end]).find((p) => p.price === lv.price), i = hit ? barOf(bars, hit.time) : null;
     const exact = i != null && bars[i].date === hit!.time, price = exact ? snapped(lv.price * px, lv.side === "below" ? bars[i!].low : bars[i!].high) : lv.price * px;
     const from = bars[Math.max(0, barIndexAt(bars, day(kids[kids.length - 1].start.time)))].date, verb = r.node.kind === "motive" ? "chạm" : lv.side === "below" ? "thủng" : "vượt";
     return { kind: "hline" as const, t1: from, t2: null, price, color: rgba(INVALID_INK, 0.85), dash: [5, 3], labelAlign: "view" as const,
-      label: { text: `✕ Sai nếu ${verb} ${fmt(price)} · ${DEGREE_VI[r.degree]}${r === m.rows[0] ? " (cả cách đếm)" : ""}`, color: INVALID_INK, priority: 79 } };
+      label: { text: clear ? `✕ ${r === m.rows[0] ? "Cả cách đếm" : r.current ? `Sóng ${waveText(r.current.degree, r.current.token)} ${DEGREE_VI[r.current.degree]}` : DEGREE_VI[r.degree]} sai nếu ${verb} ${fmt(price)}` : `✕ Sai nếu ${verb} ${fmt(price)} · ${DEGREE_VI[r.degree]}${r === m.rows[0] ? " (cả cách đếm)" : ""}`, color: INVALID_INK, priority: 79 } };
   });
 }
 

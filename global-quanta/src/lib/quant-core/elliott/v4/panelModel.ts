@@ -32,7 +32,7 @@ export interface V4Row {
 export interface V4Card { id: "primary" | "alt1" | "alt2"; /** Bộ v5.3 chỉ có thứ hạng: để 0, không hiển thị. */ weight: number; text: string; invalidation: V4Level | null; /** v5.3: id, hạng thật của máy (null = ngoài ba hạng đầu, chỉ còn do ghim) và có đang ghim không. */ countId?: string; rank?: number | null; pinned?: boolean }
 export interface V4Label { time: string; price: number; type: "H" | "L"; degree: Degree; level: number; token: Token; text: string }
 /** EW-56: một sóng có hai đầu mút; `open` = điểm cuối còn có thể dời (đang chạy hoặc cực trị chưa xác nhận). */
-export interface V4Wave { degree: Degree; token: Token; dir: 1 | -1; start: { time: string; price: number }; end: { time: string; price: number }; complete: boolean; open: boolean; /** Số khoảng nến Ngày từ đầu tới cuối sóng (sóng đang chạy: tới nến mới nhất). */ bars: number; /** Thời gian so với sóng tham chiếu (2/1, 3/1, 4/2, 5/1, B/A, C/A…); null = không có mẫu số. */ ratio: { of: Token; x: number } | null }
+export interface V4Wave { degree: Degree; token: Token; dir: 1 | -1; start: { time: string; price: number }; end: { time: string; price: number }; complete: boolean; open: boolean; /** Số khoảng nến Ngày từ đầu tới cuối sóng (sóng đang chạy: tới nến mới nhất). */ bars: number; /** Thời gian so với sóng tham chiếu (2/1, 3/1, 4/2, 5/1, B/A, C/A…); null = không có mẫu số. */ ratio: { of: Token; x: number } | null; /** EW-59: vị trí trong cây ("0.2.1" = con thứ 2 của con thứ 3 của sóng đầu) để lớp vẽ biết sóng mẹ, sóng con. */ path?: string }
 export interface V4Model {
   /** Chỉ có ở mô hình v5.3: mọi sóng của cây, bậc lớn trước. */
   waves?: V4Wave[];

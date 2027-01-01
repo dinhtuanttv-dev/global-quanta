@@ -15,6 +15,7 @@ import { ELLIOTT_PRO_LABEL_BUDGET, elliottProItems, type ElliottProInput } from 
 import { elliottSceneItems, type ElliottSceneInput } from "./elliottScene";
 import { ELLIOTT_V4_LABEL_BUDGET, elliottV4Items } from "./elliottV4Scene";
 import { elliottStdItems } from "./elliottStdScene";
+import { elliottClearItems } from "./elliottClearScene";
 import { V4_OPTS_ANY, type V4Opts } from "./elliottV4Extras";
 import type { V4Model } from "../../quant-core/elliott/v4/panelModel";
 import { barPosition, dateAtPosition } from "./futureDates";
@@ -44,7 +45,7 @@ export interface SceneInput {
   /** Hệ số đổi đơn vị giá của mô hình v4 sang đơn vị biểu đồ (v4PriceUnit); mặc định 1. */
   elliottV4Px?: number;
   /** EW-56: vẽ theo quy chuẩn chung (cờ elliottStyle). Không có -> như cũ. */
-  elliottStd?: { log: boolean; forming: boolean } | null;
+  elliottStd?: { log: boolean; forming: boolean; /** EW-59 (cờ elliottClear): một đường duy nhất */ clear?: boolean } | null;
   /** Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" đã dựng sẵn (elliottMapItems, đã đổi đơn vị giá). null / rỗng = không vẽ. */
   elliottMapOverlay?: SceneItem[] | null;
   /** Wyckoff Pro (wy-pro) — vẽ khi bật lớp wyckoffPro. */
@@ -355,7 +356,8 @@ export function buildScene(inp: SceneInput): Scene {
   // Elliott Pro v5 · T-227: lớp của thẻ "Bản đồ" (chỉ khi người dùng bật trong thẻ Hiển thị; cờ elliottMap tắt = luôn rỗng).
   if (inp.elliottMapOverlay?.length) items.push(...inp.elliottMapOverlay);
   if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars, { showFailed: Boolean(layers.wyckoffProFailed) }));
-  if (layers?.elliottV4 && inp.elliottV4) items.push(...(inp.elliottStd && inp.elliottV4.waves ? elliottStdItems(inp.elliottV4, bars, inp.elliottV4Opts, { px: inp.elliottV4Px ?? 1, ...inp.elliottStd }) : elliottV4Items(inp.elliottV4, bars, inp.elliottV4Opts, inp.elliottV4Px ?? 1)));
+  if (layers?.elliottV4 && inp.elliottV4) items.push(...(inp.elliottStd?.clear && inp.elliottV4.waves && bars.length > 1 ? elliottClearItems(inp.elliottV4, bars, inp.elliottV4Opts, { px: inp.elliottV4Px ?? 1, ...inp.elliottStd, faint: !!inp.elliott?.mine && (!!layers.elliottMine || inp.elliott.mine.editing) })
+    : inp.elliottStd && inp.elliottV4.waves ? elliottStdItems(inp.elliottV4, bars, inp.elliottV4Opts, { px: inp.elliottV4Px ?? 1, ...inp.elliottStd }) : elliottV4Items(inp.elliottV4, bars, inp.elliottV4Opts, inp.elliottV4Px ?? 1)));
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));
     return { items, labelBudget: ELLIOTT_PRO_LABEL_BUDGET[inp.elliottPro.mode] };

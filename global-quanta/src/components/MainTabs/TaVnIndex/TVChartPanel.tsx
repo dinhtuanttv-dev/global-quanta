@@ -294,7 +294,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottMine2, elliottNest, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottClear, elliottMine2, elliottNest, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -1153,7 +1153,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const v4Chart = useElliottV4(layerState?.elliottV4 || briefOpen || (elliottMine2 && countEditing) ? ticker : null, elliottOfficial);
   // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
   const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
-  const elliottStd = useMemo(() => (elliottStyle ? { log: chartPrefs.scale === "log", forming } : null), [elliottStyle, chartPrefs.scale, forming]);
+  const elliottStd = useMemo(() => (elliottStyle ? { log: chartPrefs.scale === "log", forming, ...(elliottClear ? { clear: true } : {}) } : null), [elliottStyle, elliottClear, chartPrefs.scale, forming]);
   const elliottV4Model = layerState?.elliottV4 && (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
   const officialParts = useMemo(() => (briefOpen ? officialBriefParts(v4Chart.model && v4Px ? scaleV4Model(v4Chart.model, v4Px) : null) : null), [briefOpen, v4Chart.model, v4Px]);
   // Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" (chỉ khi cờ elliottPanelV2 + elliottMap bật VÀ người dùng bật một lớp trong thẻ Hiển thị); chỉ khung Ngày / Tuần.
