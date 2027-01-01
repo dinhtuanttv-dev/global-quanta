@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { Search, GitMerge, Star, Cpu, Coffee, TrendingUp, Trophy } from "lucide-react";
 
-export type SubTabKey = "pattern" | "convergence" | "golden" | "camslim" | "base-breakout" | "sepa" | "aichart";
+export type SubTabKey = "pattern" | "convergence" | "golden" | "camslim" | "base-breakout" | "sepa" | "aichart" | "pattern-finder";
 
 interface SubTabNavigationProps {
+  finder?: boolean;
   activeTab: SubTabKey;
   onTabChange: (tab: SubTabKey) => void;
 }
@@ -23,20 +24,21 @@ export const TABS: { key: SubTabKey; label: string; icon: React.ReactNode }[] = 
  * như Tổng quan, Ngành, Vĩ mô, Cơ bản): gạch chân màu nhấn cho tab đang chọn, thay viên thuốc vàng 10px.
  * Chỉ đổi kiểu: 7 khoá, 7 nhãn, thứ tự và onTabChange giữ nguyên; thêm phím ← → Home End như các thanh tab con khác.
  */
-export default function SubTabNavigation({ activeTab, onTabChange }: SubTabNavigationProps) {
+export default function SubTabNavigation({ finder, activeTab, onTabChange }: SubTabNavigationProps) {
+  const tabs = finder ? [...TABS, {key:"pattern-finder" as const,label:"AI Pattern Finder",icon:<Search className="w-3.5 h-3.5" />}] : TABS;
   const refs = useRef<Partial<Record<SubTabKey, HTMLButtonElement | null>>>({});
   const onKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.findIndex((t) => t.key === activeTab);
-    const j = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length
-      : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+    const i = tabs.findIndex((t) => t.key === activeTab);
+    const j = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+      : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
     if (j < 0) return;
     e.preventDefault();
-    onTabChange(TABS[j].key);
-    refs.current[TABS[j].key]?.focus();
+    onTabChange(tabs[j].key);
+    refs.current[tabs[j].key]?.focus();
   };
   return (
     <div role="tablist" aria-label="Bộ lọc kỹ thuật" className="q-subtabs" data-testid="ta-filter-tabs" style={{ flexWrap: "nowrap", overflowX: "auto" }}>
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab.key}
           type="button"
@@ -52,7 +54,7 @@ export default function SubTabNavigation({ activeTab, onTabChange }: SubTabNavig
         >
           {tab.icon}
           <span className="hidden sm:inline">{tab.label}</span>
-          <span className="sm:hidden">{tab.label.split(" ")[0]}</span>
+          <span className="sm:hidden">{tab.key==="pattern-finder"?"Quét AI":tab.label.split(" ")[0]}</span>
         </button>
       ))}
     </div>

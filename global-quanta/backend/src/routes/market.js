@@ -18,6 +18,7 @@ import { BANDS_V1, BANDS_V1_HASH } from "../market/vendor/quantCore.mjs";
 import { listUserAlerts, markEventsRead, saveUserAlerts } from "../market/watchlists/userElliottAlerts.js";
 import { mergeTaAlerts, taView } from "../market/watchlists/taAlerts.js";
 import { Router } from "express";
+import { mountFinder } from "../market/patternFinder/routes.js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { getMarketRuntime } from "../market/runtime.js";
 import { KV } from "../market/scanner/scannerJobs.js";
@@ -1054,6 +1055,7 @@ router.get("/portfolio-risk", handle(async (req, res) => {
 // GET /radar/history?list=<tên danh mục>&days=30 · PUT /radar/snapshot { list, items } (ghi đè ảnh của ngày giao dịch hiện tại).
 // Đăng nhập trên Railway (23/10/2026): token JWT Ed25519 của Gateway, kiểm tại chỗ (không gọi Supabase Auth).
 const verifyUser = async (authorization) => (await getMarketRuntime().auth.verifyAccess(authorization)).userId;
+mountFinder(router, getMarketRuntime, handle, verifyUser);
 
 router.get("/radar/history", handle(async (req, res) => {
   const userId = await verifyUser(req.headers.authorization);

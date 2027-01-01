@@ -42,7 +42,7 @@ export type SceneShape =
       vaLow: number; vaHigh: number; widthFrac: number; color: string; vaColor: string }
   // VÙNG TƯƠNG LAI (bên phải nến cuối): toạ độ = nến neo `from` + k nến (chỉ số logic của thư viện) -> vẫn ghim theo nến khi kéo/zoom.
   | { kind: "future"; from: string; points: { k: number; price: number }[]; color: string; width?: number; dash?: number[]; arrow?: boolean; label?: SceneLabel }
-  | { kind: "cone"; from: string; fromPrice: number; steps: { k: number; lo: number; mid: number; hi: number }[]; fill: string; stroke: string; midColor: string;
+  | { kind: "cone"; fitScale?: boolean; from: string; fromPrice: number; steps: { k: number; lo: number; mid: number; hi: number }[]; fill: string; stroke: string; midColor: string;
       labels?: { k: number; price: number; label: SceneLabel }[] }
   // DW5: vòng tròn đánh dấu điểm kích hoạt (nến phá kênh / đường xu hướng) — neo (ngày, giá).
   // 25/10: mây Ichimoku — điểm theo chỉ số nến tính từ `from` (k có thể vượt nến cuối: vùng tương lai); tô xanh khi A ≥ B, đỏ khi A < B.

@@ -277,6 +277,16 @@ export function createSupabaseStore({ fetchImpl = globalThis.fetch, warehouse = 
     },
 
     // ---------- Khoá-giá trị (kết quả quét, universe, bảng ngành) ----------
+    // Private, key-only enumeration for the scheduled pattern scan.
+    async finderKeys() {
+      const keys = [];
+      for (;;) {
+        const rows = await request(`market_kv?select=key&key=like.pf1%3Asaved%3A*&order=key.asc&limit=100&offset=${keys.length}`);
+        keys.push(...rows.map(row => row.key));
+        if (rows.length < 100) return keys;
+      }
+    },
+
     async getKv(key) {
       let c = kvCache.get(key);
       if (!c && wh) {

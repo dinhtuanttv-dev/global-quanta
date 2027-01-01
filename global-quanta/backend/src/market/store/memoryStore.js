@@ -81,6 +81,7 @@ export function createMemoryStore() {
     },
 
     // ---------- Khoá-giá trị (kết quả quét, universe, bảng ngành) ----------
+    async finderKeys() { return [...kv.keys()].filter(key => key.startsWith("pf1:saved:")); },
     async getKv(key) {
       return kv.get(key) ?? null;
     },

@@ -56,7 +56,7 @@ export function createScreenerSeries({ store, corporateActions, historyDays = 10
       if (!daily.has(row.symbol)) daily.set(row.symbol, []);
       daily.get(row.symbol).push({
         date: row.date, open: row.open || row.close, high: row.high || row.close, low: row.low || row.close, close: row.close,
-        volume: row.volume ?? 0, value: row.value ?? null,
+        volume: row.volume ?? 0, ...(row.volume == null ? { missingVolume: true } : {}), value: row.value ?? null,
         foreignNet: Number.isFinite(row.foreignBuyVal) && Number.isFinite(row.foreignSellVal) ? row.foreignBuyVal - row.foreignSellVal : null,
       });
     }

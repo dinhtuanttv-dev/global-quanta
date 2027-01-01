@@ -1,0 +1,422 @@
+/* AI Pattern Finder. Dùng token --q-* của dự án; không gradient. Vàng chỉ cho cảnh báo. */
+.pf {
+  --pf-guide: #a78bfa;
+  container-type: inline-size;
+  padding: 12px 0;
+  color: var(--q-text-2);
+  font: 13px/1.5 var(--q-font-sans);
+}
+.pf .pf-num,
+.pf table,
+.pf dd {
+  font-variant-numeric: tabular-nums;
+}
+.pf header {
+  margin-bottom: 12px;
+  gap: 4px 20px;
+}
+.pf :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+.pf h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--q-text);
+}
+.pf h3,
+.pf strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--q-text);
+}
+.pf b {
+  font-weight: 600;
+  color: var(--q-text);
+}
+.pf small,
+.pf footer {
+  color: var(--q-text-3);
+  font-size: 12px;
+}
+.pf footer {
+  margin-top: 12px;
+}
+.pf .pf-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 27%, 420px);
+  gap: 12px;
+  align-items: start;
+}
+.pf .pf-output,
+.pf .pf-list,
+.pf .pf-box,
+.pf .pf-note,
+.pf article,
+.pf details[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.pf .pf-box,
+.pf article {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--q-line-2);
+  border-radius: 10px;
+  background: var(--q-surface);
+  overflow-wrap: anywhere;
+}
+.pf article {
+  background: var(--q-surface-2);
+}
+.pf .pf-note {
+  padding: 10px 12px;
+  border: 1px solid var(--q-line-2);
+  border-radius: 8px;
+  color: var(--q-text-2);
+}
+.pf .pf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf .pf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pf .pf-stale .pf-grid,
+.pf .pf-stale .pf-list {
+  opacity: 0.5;
+}
+.pf .pf-end,
+.pf .pf-score {
+  margin-left: auto;
+}
+.pf .pf-score {
+  color: var(--q-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.pf .pf-score.pf-hit {
+  color: var(--q-text);
+}
+.pf .pf-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf .pf-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pf .pf-tags:empty {
+  display: none;
+}
+.pf .pf-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--q-line-2);
+  border-radius: 6px;
+  color: var(--q-text-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+/* Điều khiển */
+.pf button:not(.q-subtab),
+.pf input:not([type="checkbox"], [type="range"]),
+.pf select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 0 11px;
+  border: 1px solid var(--q-line-3);
+  border-radius: 8px;
+  background: var(--q-surface-3);
+  color: var(--q-text-2);
+  font-size: 13px;
+}
+.pf button:not(.q-subtab) {
+  cursor: pointer;
+}
+.pf button:not(.q-subtab):hover {
+  border-color: var(--q-accent-line);
+  color: var(--q-text);
+}
+.pf button:not(.q-subtab)[aria-pressed="true"] {
+  border-color: var(--q-accent-line);
+  background: var(--q-accent-soft);
+  color: var(--q-text);
+}
+.pf button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pf :is(button, input, select, summary, .pf-pad):focus-visible {
+  outline: 2px solid var(--q-accent);
+  outline-offset: 1px;
+}
+.pf button.pf-primary {
+  width: 100%;
+  min-height: 42px;
+  border-color: var(--q-accent);
+  background: var(--q-accent-soft);
+  color: var(--q-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pf .pf-action {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--q-bg);
+}
+.pf [hidden] {
+  display: none !important;
+}
+.pf input {
+  accent-color: var(--q-accent);
+}
+.pf input[type="range"] {
+  width: 100%;
+}
+.pf label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pf label.pf-stack {
+  display: grid;
+  gap: 2px;
+}
+.pf summary {
+  padding: 6px 0;
+  color: var(--q-text-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Bảng và căn cứ */
+.pf .pf-scroll {
+  overflow-x: auto;
+}
+.pf table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.pf th {
+  color: var(--q-text-3);
+  font-weight: 500;
+}
+.pf th,
+.pf td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--q-line);
+  text-align: right;
+  white-space: nowrap;
+}
+.pf :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.pf .pf-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.pf .pf-facts dt {
+  color: var(--q-text-3);
+}
+/* Hình */
+.pf .pf-pad,
+.pf .pf-mini {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--q-line);
+  border-radius: 8px;
+  background: var(--q-bg);
+}
+.pf .pf-pad {
+  min-height: 185px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.pf .pf-mini {
+  max-height: 290px;
+}
+.pf .pf-price,
+.pf .pf-price-2,
+.pf .pf-guide {
+  fill: none;
+  stroke-width: 1.6;
+}
+.pf .pf-price {
+  stroke: var(--q-text-2);
+}
+.pf .pf-price-2 {
+  stroke: #38bdf8;
+}
+.pf .pf-guide {
+  stroke: var(--pf-guide);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+.pf .pf-zone {
+  fill: var(--q-accent-soft);
+}
+.pf .pf-up {
+  fill: var(--q-up);
+  stroke: var(--q-up);
+}
+.pf .pf-down {
+  fill: var(--q-down);
+  stroke: var(--q-down);
+}
+.pf :is(.pf-up, .pf-down) rect {
+  stroke: none;
+}
+.pf .pf-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--q-text-3);
+  font-size: 12px;
+}
+.pf .pf-legend i {
+  width: 16px;
+  border-top: 2px solid var(--q-text-2);
+}
+.pf .pf-legend .pf-key-guide {
+  margin-left: 6px;
+  border-top: 2px dashed var(--pf-guide);
+}
+.pf .pf-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.pf .pf-presets button {
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 12px;
+  text-align: left;
+}
+.pf .pf-presets svg {
+  flex: none;
+  width: 34px;
+  overflow: visible;
+  color: var(--q-text-3);
+}
+.pf .pf-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+  gap: 10px;
+}
+.pf .pf-rules button {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: start;
+  justify-content: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--q-surface-2);
+  text-align: left;
+  white-space: normal;
+}
+.pf .pf-rules .pf-row {
+  justify-content: space-between;
+}
+.pf .pf-rules svg {
+  width: 100%;
+  color: var(--q-up);
+}
+.pf .pf-rules .pf-bear svg {
+  color: var(--q-down);
+}
+.pf .pf-empty {
+  min-height: 380px;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.pf .pf-empty > .pf-mini {
+  max-width: 560px;
+}
+.pf .pf-green {
+  color: var(--q-up);
+}
+.pf .pf-red,
+.pf .pf-error {
+  color: var(--q-down);
+}
+.pf .pf-amber {
+  color: var(--q-warn);
+}
+@container (min-width: 1280px) {
+  .pf .pf-grid.pf-dense {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (max-width: 1210px) {
+  .pf .pf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 890px) {
+  .pf .pf-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf .pf-work > aside {
+    grid-row: 1;
+  }
+  .pf .pf-empty {
+    min-height: 200px;
+  }
+}
+@container (max-width: 560px) {
+  .pf .pf-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse), (max-width: 890px) {
+  .pf button:not(.q-subtab),
+  .pf .pf-presets button,
+  .pf input:not([type="checkbox"], [type="range"]),
+  .pf select,
+  .pf summary,
+  .pf label {
+    min-height: 42px;
+  }
+  .pf input:not([type="checkbox"], [type="range"]),
+  .pf select {
+    font-size: 16px; /* iOS không tự phóng to trang khi gõ */
+  }
+  .pf input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+  .pf summary {
+    line-height: 30px;
+  }
+}
+/* Bảng trong thẻ hẹp: tiêu đề được xuống dòng để đủ 5 cột không phải cuộn ngang. */
+.pf details .pf-scroll th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.pf details .pf-scroll :is(th, td) {
+  padding-inline: 4px;
+}

@@ -21,6 +21,7 @@ const { fakeFilter } = vi.hoisted(() => ({
   }),
 }));
 vi.mock("./PatternScannerPanel", () => fakeFilter("pattern"));
+vi.mock("./AIPatternFinder/Panel", () => fakeFilter("finder"));
 vi.mock("./ConvergencePanelV2", () => fakeFilter("convergence"));
 vi.mock("./GoldenSepaPanel", () => fakeFilter("golden"));
 vi.mock("./SepaPanel", () => fakeFilter("sepa"));
@@ -33,7 +34,7 @@ vi.mock("./ihs/IhsFilterPanel", () => ({
   ),
 }));
 // Công tắc Gateway (/api/market/features): mặc định như main (Cổng 0 bật, Cycle3D tắt); từng test bật Cycle3D khi cần.
-const { features } = vi.hoisted(() => ({ features: { cong0: true, cycle3d: false, journal: false, ihs: false } }));
+const { features } = vi.hoisted(() => ({ features: { patternFinder: false, cong0: true, cycle3d: false, journal: false, ihs: false } }));
 vi.mock("../../../hooks/useMarketFeatures", () => ({ useMarketFeatures: () => features, FEATURES_DEFAULT: { cong0: true, cycle3d: false, journal: false } }));
 vi.mock("./Cycle3DPanel", () => ({
   default: ({ onSelectTicker }: { onSelectTicker: (s: string) => void }) => (
@@ -60,10 +61,22 @@ const key = async (node: HTMLElement | null, k: string) => {
   await act(async () => { node!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })); });
 };
 
-beforeEach(() => { features.cycle3d = false; features.ihs = false; window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat"); });
+beforeEach(() => { features.patternFinder = false; features.cycle3d = false; features.ihs = false; window.history.replaceState(null, "", "/?tab=phan-tich-ky-thuat"); });
 afterEach(() => { act(() => { for (const r of roots.splice(0)) r.unmount(); }); document.body.innerHTML = ""; });
 
 describe("TaVnIndexTab — 2 tab con", () => {
+  it("PF-01: chỉ thêm bộ quét khi bật, End mở đúng panel và Home quay lại", async () => {
+    features.patternFinder = true;
+    const el = await render();
+    await click(q(el,"ta-subtab-filters"));
+    const tabs = q(el,"ta-filter-tabs")!.querySelectorAll<HTMLElement>('[role="tab"]');
+    expect(tabs.length).toBe(8);
+    await key(tabs[0],"End");
+    expect(tabs[7].getAttribute("aria-selected")).toBe("true");
+    expect(q(el,"mock-finder")).not.toBeNull();
+    await key(tabs[7],"Home");
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+  });
   it("chuẩn kính tối (T-011, 01 §7): gốc tab có .ta-glass; tab con vẫn là .q-subtab (CSS đổi dáng, không đổi cấu trúc / aria)", async () => {
     const el = await render();
     const root = el.querySelector('[data-testid="ta-glass-root"]')!;

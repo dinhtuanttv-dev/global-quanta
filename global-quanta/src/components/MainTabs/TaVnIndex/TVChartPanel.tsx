@@ -1,3 +1,5 @@
+import { fanScene, fanBlockReason, type FanTarget } from "./AIPatternFinder/fan";
+import { day as finderDay } from "./AIPatternFinder/format";
 "use client";
 
 // Biểu đồ TA VN-Index — P3 (TA_VNINDEX_UPGRADE_SPEC §2.1.1):
@@ -225,7 +227,7 @@ interface Props {
 
 /** Kết quả MSG-prereg.md, xem backend/src/market/volatility/MSG-results.md. */
 
-export interface ChartHighlight { start: string; end: string; label: string; n: number }
+export interface ChartHighlight { start: string; end: string; label: string; n: number; fan?: FanTarget }
 const TOOLS: { id: DrawingToolType; label: string; short: string; icon: typeof Square; key: string }[] = [
   { id: "trendline", label: "Trendline", short: "Trend", icon: TrendingUp, key: "Alt+T" },
   { id: "rectangle", label: "Zone", short: "Zone", icon: Square, key: "Alt+R" },
@@ -1417,12 +1419,16 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, [primitives, selectedId, taDrawV2]);
   // T-253 (cờ taSeason): Mùa vụ — các năm trước chồng lên nhau theo lịch trong bảng dưới chart; vùng tương đồng tô nhẹ lên chart giá.
   const season = useSeason({ on: taSeason === true && Boolean(layerState?.season), ticker, dailyBars: bars, chartBars: currentBars, timeframe });
-  const scene = useMemo(() => (season.items.length || structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
-    ? { ...baseScene, items: [...season.items, ...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...selectionItems],
+  const fanBlocked = fanBlockReason(basis,dailyForming,dailyBar.provisional,provenance);
+  const fanItems = useMemo(() => !fanBlocked && timeframe==="D" && !replayed && highlightRange && highlightRange.start===highlight?.start && highlightRange.end===highlight?.end
+    ? fanScene(highlight.fan,ticker,currentBars[currentBars.length-1]) : [], [fanBlocked,timeframe,replayed,highlightRange,highlight,ticker,currentBars]);
+  const fanEnd = fanItems[0]?.kind === "cone" ? fanItems[0].steps[19] : null;
+  const scene = useMemo(() => (fanItems.length || season.items.length || structureItems.length || bm.items.length || selectionItems.length || paLayerItems.length
+    ? { ...baseScene, items: [...season.items, ...bm.items, ...structureShown, ...paLayerItems, ...baseScene.items, ...fanItems, ...selectionItems],
       // PA3: lớp Price Action cần nhiều nhãn hơn mặc định (đỉnh/đáy + vùng + setup); chỉ nâng khi lớp đang có phần tử.
       ...(paLayerItems.length || bm.on ? { labelBudget: Math.max(baseScene.labelBudget ?? LABEL_BUDGET, paLayerItems.length ? PA_LAYER_LABEL_BUDGET : 0, bm.on ? (structureOn ? BOTH_LABEL_BUDGET : BASE_MAP_LABEL_BUDGET) : 0) } : {}),
       ...(bm.on ? { keepClear: true } : {}) }
-    : baseScene), [season.items, structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
+    : baseScene), [fanItems, season.items, structureItems.length, structureShown, bm.on, bm.items, structureOn, paLayerItems, baseScene, selectionItems]);
   useEffect(() => { tvManagerRef.current?.setScene(scene); }, [scene]);
   // Thang mức giá trục phải + khoảng trống tương lai (nón dự báo / mũi tên kịch bản).
   useEffect(() => {
@@ -1440,8 +1446,8 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       : it.kind === "cone" ? it.steps.map((s) => s.k)
       : it.kind === "cloud" ? [Math.max(0, (it.points[it.points.length - 1]?.k ?? 0) - lastIdx)] : [])));
     const projRoom = Math.min(60, Math.max(proj?.legs.length ? proj.legs[proj.legs.length - 1].k + 4 : 0, futureK ? futureK + 4 : 0));
-    tv.setRightOffset(Math.max(structureRoom, projRoom, bm.rightBars ?? 0, timeRoom));
-  }, [bm.on, bm.levels, bm.rightBars, structureOn, structure.data, structureMode, currentBars, timeframe, replayed, layerState?.elliottProj, elliottScene, baseScene, timeRoom]); // eslint-disable-line react-hooks/exhaustive-deps
+    tv.setRightOffset(Math.max(fanItems.length?24:0, structureRoom, projRoom, bm.rightBars ?? 0, timeRoom));
+  }, [bm.on, bm.levels, bm.rightBars, structureOn, structure.data, structureMode, currentBars, timeframe, replayed, layerState?.elliottProj, elliottScene, baseScene, timeRoom, fanItems.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const openStructure = () => {
     const controller = controllerRef.current;
     if (!controller) return;
@@ -1471,7 +1477,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   useEffect(() => {
     if (!highlight) return;
     setHighlightRange({ start: highlight.start, end: highlight.end });
-    toasts.push(`Đang khoanh vùng mẫu ${highlight.label} (${highlight.start} → ${highlight.end}).`);
+    if (!highlight.fan) toasts.push(`Đang khoanh vùng mẫu ${highlight.label} (${highlight.start} → ${highlight.end}).`);
     const i = currentBars.findIndex((b) => b.date >= highlight.start);
     if (i >= 0) tvManagerRef.current?.showLast(Math.max(60, currentBars.length - i + 20));
   }, [highlight]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2573,6 +2579,24 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
       {!classic && !(taToolbarV2 && !isMobile) && <SessionKpiStrip bars={displayBars} timeframe={timeframe}
         style={{ marginLeft: isMobile ? 0 : 46, marginRight: inspectorMode === "docked" ? inspW + 6 : inspectorMode === "rail" ? 42 : 0 }} />}
 
+      {highlightRange && fanEnd && (
+        <span className="max-w-full px-2 py-0.5 rounded-lg bg-slate-950/90 border border-violet-400/40 text-[11px] text-violet-200 inline-flex flex-wrap items-center gap-2 self-start" data-testid="highlight-chip">
+          Mẫu {finderDay(highlightRange.start)} → {finderDay(highlightRange.end)}
+          <span className="flex flex-wrap items-center gap-2" data-testid="pf-fan">
+            <span title="Khoảng một nửa kết quả sau 20 phiên của các mẫu tương tự nằm trong dải này. Dải đã co về mặt bằng chung và tính theo độ biến động của mã. Không phải dự báo.">Mô phỏng sau 20 phiên từ {highlight?.fan?.analogFan.count} mẫu đã qua{highlight?.fan?.analogFan.periods ? ` (${highlight.fan.analogFan.periods} đợt)` : ""}</span>
+            <span>Thấp {viPrice(fanEnd.lo, priceDigits)}</span>
+            <span>Giữa {viPrice(fanEnd.mid, priceDigits)}</span>
+            <span>Cao {viPrice(fanEnd.hi, priceDigits)}</span>
+            {highlight?.fan?.analogFan.base && last && <span className="text-slate-400" title="Dải của mọi mã trong một năm, cùng độ biến động. Gần trùng với dải mẫu nghĩa là hình dạng không cho thêm thông tin.">Mặt bằng {viPrice(last.close * (1 + highlight.fan.analogFan.base.p25), priceDigits)} – {viPrice(last.close * (1 + highlight.fan.analogFan.base.p75), priceDigits)}</span>}
+            <button type="button" className="ws-btn" onClick={() => tvManagerRef.current?.showNear(isMobile ? 55 : 90, 26)}>Phóng dải</button>
+            <button type="button" className="ws-btn" onClick={() => {
+              const index = currentBars.findIndex(b => b.date >= highlightRange.start);
+              if (index >= 0) tvManagerRef.current?.showNear(Math.max(90, currentBars.length - index + 10), 26);
+            }}>Xem cả mẫu</button>
+          </span>
+          <button type="button" className="ws-btn" aria-label="Bỏ khoanh vùng" onClick={() => setHighlightRange(null)}><XCircle className="w-3.5 h-3.5" /></button>
+        </span>
+      )}
       {/* 3. Thân: chart (+ bảng chi tiết) */}
       <div className="ws-body" data-inspector={inspectorMode} style={{ "--ws-insp-w": `${inspW}px` } as React.CSSProperties}>
         {/* TA-T6a: thanh vẽ DỌC bên trái như TradingView — công cụ cũ (cùng data-tool) + nhóm hình mới + khoá / ẩn tất cả. */}
@@ -2739,9 +2763,10 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
                 <span className="hidden sm:inline text-slate-400"> · {structure.data.decision?.state === "setup" ? "có thiết lập (mô tả)" : structure.data.decision?.state === "blocked" ? "thiết lập bị chặn" : "chờ"}</span>
               </div>
             )}
-            {highlightRange && (
+            {highlightRange && !fanEnd && (
               <span className="px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/40 text-[10px] text-violet-200 inline-flex items-center gap-1" data-testid="highlight-chip">
                 Mẫu hình {highlightRange.start} → {highlightRange.end}
+                {highlight?.fan?.ticker===ticker && <span> · Chưa vẽ dải 20 phiên: {fanBlocked ?? (timeframe!=="D"||replayed?"Cần khung ngày hiện tại":"Phiên chưa khớp dữ liệu quét")}</span>}
                 <button type="button" aria-label="Bỏ khoanh vùng" onClick={() => setHighlightRange(null)}><XCircle className="w-3 h-3" /></button>
               </span>
             )}
