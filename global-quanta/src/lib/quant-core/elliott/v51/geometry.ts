@@ -64,7 +64,8 @@ function required(node: StructNode, i: number): Family | null {
 }
 const FAMILY_VI = { motive: "sóng vận động", corrective: "sóng điều chỉnh" };
 
-function childRules(node: StructNode, errors: string[]) {
+/** Luật giữa một cấu trúc và các sóng con của nó (EW-58: dùng chung cho cách đếm tay). */
+export function childRules(node: StructNode, errors: string[]) {
   const unknown: string[] = [];
   node.children.forEach((c, i) => {
     const name = c.label || String(i + 1), want = required(node, i);

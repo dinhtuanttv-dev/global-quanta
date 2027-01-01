@@ -4,6 +4,7 @@ Trạng thái: sau cờ `FEATURE_ELLIOTT_OFFICIAL` (mặc định tắt; cần P
 
 Quy chuẩn ký hiệu, màu, kênh và ghim: [EW-56.md](EW-56.md).
 Cách đếm của tôi (W-X-Y, tam giác, bậc, kéo điểm): [EW-57.md](EW-57.md).
+Cách đếm của tôi, nhiều bậc và ẩn/hiện sóng: [EW-58.md](EW-58.md).
 
 ## Kết luận
 

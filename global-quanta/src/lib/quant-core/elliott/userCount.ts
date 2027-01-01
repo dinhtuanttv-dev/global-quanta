@@ -8,6 +8,8 @@ import { checkRules } from "./v5/rules";
 export interface UserCountPoint { date: string; price: number; label: string }
 export type UserCountStatus = "user_edited" | "user_confirmed";
 export type UserCountDisplayStatus = UserCountStatus | "stale" | "invalidated";
+/** EW-58: cấu trúc con của một sóng. parent: 0 = gốc, i = subs[i − 1]; leg = sóng thứ mấy của mẹ. */
+export interface UserCountSub { parent: number; leg: number; degree: string | null; pattern: PatternTag | null; points: UserCountPoint[] }
 export interface UserCountVersion {
   id: string;
   createdAt: string;
@@ -18,6 +20,8 @@ export interface UserCountVersion {
   note: string;
   basedOn: { source: string; asOf: string | null; rank: number | null };
   violations: string[];
+  /** EW-58: cấu trúc con. */
+  subs?: UserCountSub[];
 }
 export interface UserCountsDoc { schemaVersion: number; activeId: string | null; versions: UserCountVersion[]; updatedAt?: string | null }
 

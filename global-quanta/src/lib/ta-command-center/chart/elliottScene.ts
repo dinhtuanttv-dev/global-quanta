@@ -10,6 +10,7 @@ import type { Degree, Token } from "../../quant-core/elliott/eval/gold";
 import type { MineLevel } from "../../quant-core/elliott/mineCount";
 import { DEGREE_SIZE, dirInk, INVALID_INK, waveMark } from "../../quant-core/elliott/waveStyle";
 import type { OhlcvBar } from "../types";
+import { mineTreeItems, type MineTreeScene } from "./mineTreeScene";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type ScenePoint, type SceneItem } from "./scene";
 
 export interface ElliottHigherDegree { points: { date: string; price: number }[]; labels: string[] }
@@ -21,7 +22,7 @@ export interface ElliottSceneInput {
   /** Đếm sóng bậc lớn hơn (tuần) đã ghim sang ngày — chỉ dùng trên khung D. */
   higher?: ElliottHigherDegree | null;
   /** DW8: cách đếm CHỈNH TAY (bản nháp đang sửa hoặc phiên bản đang dùng) — vẽ màu riêng, tách khỏi cách đếm tự động. */
-  mine?: { points: { date: string; price: number; label: string }[]; editing: boolean; violations: number; /** EW-56: nhãn sát nến, đường tô theo chiều sóng. */ std?: boolean; /** EW-57: ký hiệu theo bậc, mốc sai, điểm kéo được khi đang chỉnh. */ v2?: { degree: Degree | null; levels: MineLevel[]; active: number | null } } | null;
+  mine?: { points: { date: string; price: number; label: string }[]; editing: boolean; violations: number; /** EW-56: nhãn sát nến, đường tô theo chiều sóng. */ std?: boolean; /** EW-57: ký hiệu theo bậc, mốc sai, điểm kéo được khi đang chỉnh. */ v2?: { degree: Degree | null; levels: MineLevel[]; active: number | null }; /** EW-58: nhiều bậc; có thì vẽ thay `v2`. */ tree?: MineTreeScene } | null;
   /** DW7: phương án xếp sau của cách đếm đang vẽ (đường kịch bản phụ). */
   alternate?: ElliottState | null;
   /** DW (23/10/2026): phần nào được vẽ — count = đếm sóng (lớp elliottAuto), fib = thang Fibonacci (elliottFib),
@@ -228,6 +229,7 @@ export function elliottSubItems(st: ElliottState, bars: OhlcvBar[]): SceneItem[]
 
 /** DW8: cách đếm chỉnh tay — đường + nhãn tròn màu cyan (nét đứt khi đang sửa); chỉ vẽ điểm trùng một nến của khung đang xem. */
 export function elliottMineItems(mine: NonNullable<ElliottSceneInput["mine"]>, bars: OhlcvBar[]): SceneItem[] {
+  if (mine.tree) return mine.tree.groups[0].points.length ? mineTreeItems(mine.tree, mine.editing, mine.violations, bars) : [];
   const dates = new Set(bars.map((b) => b.date));
   const pts = mine.points.filter((p) => dates.has(p.date));
   if (!pts.length) return [];
