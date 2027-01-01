@@ -78,3 +78,12 @@ Trên 252 mã thật: quét "Đang hình thành" 7–30 ms, có tính dải 370�
 - Kho không có mã đã hủy niêm yết nên kết quả lịch sử có thể đẹp hơn thực tế.
 - VCP khắt khe: chỉ nhận được khoảng một phần ba mẫu tổng hợp có nhiễu 1%.
 - Mẫu đã lưu chưa được sao lưu ra ngoài Railway.
+
+## Biên bản phát hành 01/01/2027
+
+- PR #892, main `e96baf4b`. Vercel Production đạt. Gateway deployment `4c7040a9`, `FEATURE_AI_PATTERN_FINDER=1`, năm cờ đều bật.
+- Staging: Preview riêng gọi Gateway `pf-acceptance` với dữ liệu thật 30/12/2026. Mẫu đã lưu còn nguyên sau khi khởi động lại, hai tài khoản tách biệt, nguồn bổ sung 16/16.
+- Production: `/status` trả `pf-3.0`; `/search` và `/saved` không đăng nhập trả 401. Gateway sau 4 phút: heap 233/688 MB, RSS 472 MB, ổ còn 59 MB (không đổi so với trước khi phát hành).
+- Chủ dự án đã đăng nhập, quét và lưu thử một mẫu trên production. Đo sau đó, tiến trình chạy 36 phút không khởi động lại: heap 336–337/688 MB, RSS 662–663 MB, ổ còn 59 MB; 1 lần nạp kho, 0 quá hạn, 0 bị từ chối.
+- Lần nạp kho đầu mất 27,9 giây, chồng với job `kqkdRefresh`; trong lúc đó Gateway bị chặn 5 đợt, mỗi đợt 0,5–1,0 giây. Chưa tách được phần nào do job kia. Kho chỉ nạp lại khi khởi động lại hoặc có phiên mới.
+- Chưa nghiệm thu: lượt theo dõi đầu tiên 16:35/17:20 ngày 04/01/2027.
