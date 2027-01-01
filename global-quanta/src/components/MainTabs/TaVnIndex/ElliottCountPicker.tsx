@@ -1,7 +1,7 @@
 // EW-56 — chọn và GHIM cách đếm ngay trên biểu đồ. Bấm 1 / 2 / 3 = chỉ xem (mọi thẻ và lớp chart đổi theo). Ghim = giữ nguyên các điểm sóng đã chốt
 //   cho tới khi giá phá mốc vô hiệu, lưu theo tài khoản; mỗi mã một ghim, ghim mới thay ghim cũ.
 import { useCallback, useState } from "react";
-import { Pin, PinOff } from "lucide-react";
+import { Eye, EyeOff, Pin, PinOff } from "lucide-react";
 import { setElliottPick, useElliottV4 } from "../../../hooks/useElliottV4";
 import { authCall, useElliottMapUser, type UserMap } from "../../../hooks/useElliottMapUser";
 import { MarketApiError } from "../../../services/marketDataClient";
@@ -43,7 +43,7 @@ export function pinNote(o: OfficialCount | null): string | null {
   return p.by === "extend" ? "Máy nay đếm khác bản ghim. Các sóng đã chốt được giữ nguyên, sóng đang chạy chỉ kéo tới đỉnh đáy mới." : "Các sóng đã chốt giữ theo bản ghim; phần sau đó máy đếm tiếp.";
 }
 
-export default function ElliottCountPicker({ ticker, full = false }: { ticker: string; /** Trong bảng: thêm câu giải thích. */ full?: boolean }) {
+export default function ElliottCountPicker({ ticker, full = false, lines }: { ticker: string; /** Trong bảng: thêm câu giải thích. */ full?: boolean; /** EW-66: ẩn/hiện đường nối sóng; không truyền = không có nút. */ lines?: { on: boolean; toggle: () => void } }) {
   const { official, model } = useElliottV4(ticker, true), pin = useElliottPin(ticker), clear = useMarketFeatures().elliottClear;
   const ids = model?.cards.map((c) => c.countId).filter((x): x is string => !!x) ?? [];
   if (!official || !model || !ids.length) return null;
@@ -57,6 +57,7 @@ export default function ElliottCountPicker({ ticker, full = false }: { ticker: s
         {list.map((c) => <button key={c.id} type="button" aria-pressed={c.id === cur?.id} data-testid={`ew56-count-${name(c)}`} title={`${c.rank != null ? `Hạng ${c.rank}` : "Bản ghim"}${c.pinned ? ", đang ghim" : ""}: ${c.title}, từ ${c.structure.start.time}`} onClick={() => setElliottPick(ticker, c.id)}>{name(c)}{c.pinned ? <Pin aria-hidden="true" /> : null}</button>)}
         {cur ? <button type="button" disabled={pin.busy} aria-pressed={isPinned} data-testid="ew56-pin" title={isPinned ? "Bỏ ghim: trở về cách đếm hạng 1 của máy" : "Ghim cách đếm đang xem: giữ nguyên các sóng đã chốt cho tới khi giá phá mốc vô hiệu"}
           onClick={() => void pin.write(isPinned ? null : cur, official.map.asOf)}>{isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}{isPinned ? "Bỏ ghim" : "Ghim"}</button> : null}
+        {lines ? <button type="button" aria-pressed={lines.on} data-testid="ew66-lines" title={lines.on ? "Ẩn đường nối các đỉnh, đáy sóng (nhãn sóng vẫn giữ)" : "Hiện lại đường nối các đỉnh, đáy sóng"} onClick={lines.toggle}>{lines.on ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}Đường nối</button> : null}
       </span>
       {full && clear && tieNote(official.map.counts) ? <span className="ew56-note" data-testid="ew59-tie">{tieNote(official.map.counts)}</span> : null}
       {pin.error ? <span role="alert" className="ew56-note" data-testid="ew56-pin-error">{pin.error}</span> : null}

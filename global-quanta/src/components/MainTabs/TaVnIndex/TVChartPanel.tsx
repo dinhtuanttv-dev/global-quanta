@@ -294,7 +294,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottClear, elliottRead, elliottMine2, elliottNest, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, elliottClear, elliottRead, elliottLineBtn, elliottMine2, elliottNest, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -2742,7 +2742,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             {layerState?.foreign && foreignNote && !flow.isLoading && (
               <span className="px-2 py-0.5 rounded-lg bg-slate-950/85 border border-slate-600/50 text-[10px] text-slate-300" data-testid="foreign-note">Khối ngoại: {foreignNote}</span>
             )}
-            {elliottStyle && elliottV4Model && <ElliottCountPicker ticker={ticker} />}
+            {elliottStyle && elliottV4Model && <ElliottCountPicker ticker={ticker} lines={elliottLineBtn ? { on: !v4Opts.noLine, toggle: () => toggleV4Opt("noLine") } : undefined} />}
             {layerState?.elliottPro && elliottProText && (
               <div className="px-2 py-1 rounded-lg bg-slate-950/85 border border-slate-600/50 text-[10px] leading-snug text-slate-100 flex flex-wrap items-center gap-1 max-w-full"
                 data-testid="elliott-pro-chip" title="Elliott Pro (engine v3) — diễn giải EXPERIMENTAL, không phải khuyến nghị">
