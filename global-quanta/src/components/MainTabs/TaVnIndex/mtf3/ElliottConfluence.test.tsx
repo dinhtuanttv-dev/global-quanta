@@ -22,4 +22,21 @@ describe("ElliottConfluence", () => {
     expect(screen.getByTestId("elliott-wave-end").textContent).toContain("EMA50–EMA100");
     expect(screen.getByTestId("elliott-stop").textContent).toContain("lệch 3 ATR");
   });
+  it("kịch bản đã bỏ: một dòng mỗi khung; không có thì không hiện", () => {
+    const e: Elliott3 = {
+      day: null, week: null, relation: "unclear", relationText: "", nested3: null, trigger: null, waveEnd: null, confluence: "none", invalidation: null, stopAgreement: null, targets: [],
+      dead: [
+        { frame: "day", label: "Sóng C tăng (tạm)", price: 42000, side: "below", date: "2026-12-31" },
+        { frame: "week", label: "Sóng 3 tăng", price: 1556.44, side: "below", date: "2026-12-28" },
+        { frame: "week", label: "Sóng C tăng", price: 1556.44, side: "below", date: "2026-12-28" },
+      ],
+    };
+    const { unmount } = render(<ElliottConfluence e={e} />);
+    expect(screen.getAllByTestId("elliott-dead").map((x) => x.textContent)).toEqual([
+      "Ngày: đã bỏ sóng C tăng (tạm), giá thủng 42.000 ngày 31/12/2026", "Tuần: đã bỏ 2 kịch bản, giá thủng 1.556 ngày 28/12/2026",
+    ]);
+    unmount();
+    render(<ElliottConfluence e={{ ...e, dead: undefined }} />);
+    expect(screen.queryByTestId("elliott-dead")).toBeNull();
+  });
 });

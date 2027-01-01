@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { Bar } from "../math";
 import { analyze3 } from "./frame";
-import { elliott3, ELLIOTT3 } from "./elliott3";
+import { elliott3, ELLIOTT3, type Elliott3 } from "./elliott3";
+import { buildStructure3 } from "./doc";
 
 function walk(n: number, seed: number, drift: number): Bar[] {
   let s = seed, p = 30000;
@@ -40,4 +41,43 @@ describe("MTF v3 · S3 Elliott × EMA", () => {
       if (e.invalidation && e.trigger) expect(e.invalidation.side === "below" ? e.invalidation.price < e.trigger.price : e.invalidation.price > e.trigger.price).toBe(true);
     });
   }
+});
+
+// EW-62: thẻ từng hiện "vô hiệu dưới 42.000" khi giá đã ở 41.600 (SAB, 31/12/2026).
+describe("MTF v3 · kịch bản đã bị phá mốc vô hiệu", () => {
+  /** Giá hiện tại đã nằm sai phía của mốc vô hiệu đang hiển thị. */
+  const wrongSide = (e: Elliott3, close: number) => !!e.invalidation && (e.invalidation.side === "below" ? close < e.invalidation.price : close > e.invalidation.price);
+  const runs = ([[3, 0.0012], [9, -0.0008], [21, 0.0004], [5, -0.0002]] as const).flatMap(([seed, drift]) => {
+    const bars = walk(1200, seed, drift);
+    return Array.from({ length: 12 }, (_, k) => {
+      const cut = bars.slice(0, 760 + k * 40), a = analyze3(cut);
+      return { cut, close: cut[cut.length - 1].close, off: elliott3(cut, a), on: elliott3(cut, a, { alive: true }) };
+    });
+  });
+
+  it("tắt: lỗi có thật trên mẫu này; bật: không còn ca nào", () => {
+    expect(runs.filter((r) => wrongSide(r.off, r.close)).length).toBeGreaterThan(0);
+    expect(runs.filter((r) => wrongSide(r.on, r.close)).length).toBe(0);
+  });
+  it("bật: mọi kịch bản bị bỏ đều có phiên phá mốc thật, kịch bản còn sống giữ nguyên", () => {
+    const dead = runs.flatMap((r) => (r.on.dead ?? []).map((d) => ({ d, bar: r.cut.find((b) => b.date === d.date) })));
+    expect(dead.length).toBeGreaterThan(0);
+    for (const { d, bar } of dead) {
+      const extreme = d.side === "below" ? bar?.low : bar && -bar.high;
+      expect(extreme).toBeLessThanOrEqual((d.side === "below" ? d.price : -d.price) + 0.01);
+    }
+    const same = runs.filter((r) => !r.on.dead);
+    expect(same.length).toBeGreaterThan(0);
+    for (const r of same) expect(r.on).toEqual(r.off);
+  });
+  it("mặc định tắt: kết quả không có trường mới", () => {
+    for (const r of runs) expect("dead" in r.off).toBe(false);
+  });
+  it("bật: mục tiêu 2 của kế hoạch luôn xa hơn mục tiêu 1", () => {
+    const plans = runs.map((r) => [buildStructure3(r.cut).decision.plan, buildStructure3(r.cut, { elliottAlive: true }).decision.plan] as const);
+    const bad = (p: (typeof plans)[number][number]) => !!p && p.target2 != null && p.target2 <= p.target1;
+    expect(plans.filter(([, on]) => !!on).length).toBeGreaterThan(0);
+    expect(plans.filter(([off]) => bad(off)).length).toBeGreaterThan(0);
+    expect(plans.filter(([, on]) => bad(on)).length).toBe(0);
+  });
 });

@@ -30,7 +30,7 @@ export interface Decision3 {
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-export function decisionAt(a: Analysis3, t: number, elliottTarget: number | null = null): Decision3 {
+export function decisionAt(a: Analysis3, t: number, elliottTarget: number | null = null, opts: { /** mục tiêu 2 luôn xa hơn mục tiêu 1 (cờ FEATURE_MTF_EW_ALIVE) */ orderedTargets?: boolean } = {}): Decision3 {
   const D = a.D, R = D.r, c = R.bars[t].close, atr = R.atr[t];
   const wi = a.ribbon.wIdx[t] ?? -1, wState = wi >= 0 ? a.W.dow.state[wi] : null;
   const trig = mtfTriggerAt(a, t);
@@ -81,7 +81,8 @@ export function decisionAt(a: Analysis3, t: number, elliottTarget: number | null
       const lvT = lv.filter((l) => l.role === "resistance" && l.lo > c).sort((x, y) => x.lo - y.lo)[0] ?? null;
       const [target1, t1Basis] = lvT ? [lvT.lo, `kháng cự ${lvT.frames.join("/")} ${r2(lvT.price)}`] : [c + 2 * risk, "2R (không có mức cản phía trên)"];
       const rr1 = r2(risk > 0 ? (target1 - c) / risk : 0); // cổng R:R xét trên đúng con số hiển thị
-      plan = { entry: r2(c), stop: r2(stop), stopBasis, target1: r2(target1), target1Basis: t1Basis, target2: elliottTarget != null && elliottTarget > target1 ? r2(elliottTarget) : r2(c + 3 * risk), rr1, ok: rr1 >= DECISION.minRr, trail: Number.isFinite(pl) ? r2(pl) : null };
+      const t2Def = c + 3 * risk, t2 = elliottTarget != null && elliottTarget > target1 ? elliottTarget : opts.orderedTargets && t2Def <= target1 ? target1 + risk : t2Def;
+      plan = { entry: r2(c), stop: r2(stop), stopBasis, target1: r2(target1), target1Basis: t1Basis, target2: r2(t2), rr1, ok: rr1 >= DECISION.minRr, trail: Number.isFinite(pl) ? r2(pl) : null };
     }
   }
   // vào muộn: giá đã chạy > 1,5 ATR khỏi mức kích hoạt (đỉnh sóng bị vượt / pivot)

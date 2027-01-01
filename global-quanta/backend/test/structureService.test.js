@@ -32,7 +32,7 @@ function minutesFor(day, close) {
   return out;
 }
 
-function fixture() {
+function fixture(opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gq-structure-"));
   const series = { FPT: dailySeries(3), HPG: dailySeries(5), VNINDEX: dailySeries(7) };
   const calls = { range: [], live: 0 };
@@ -49,7 +49,7 @@ function fixture() {
   const service = { store, router: { providers: { ssiFcV2: provider } }, cache: { wrap: (_k, _t, fn) => fn() }, async getIndexComponents(code) { return { symbols: code === "VN30" ? ["FPT"] : ["FPT", "HPG"] }; } };
   const taSeries = { async get({ symbol }) { return { priceBasis: symbol === "VNINDEX" ? "INDEX_POINTS" : "ADJUSTED_CUMULATIVE", bars: series[symbol], corporateActions: [] }; } };
   const seriesSource = { async prepare() { return async (t) => ({ priceBasis: "ADJUSTED_CUMULATIVE", bars: series[t] }); } };
-  const svc = createStructureService({ service, taSeries, corporateActions: null, now: () => NOW, disk: createStructureDisk({ dir, log: { warn() {}, info() {} } }), seriesSource });
+  const svc = createStructureService({ service, taSeries, corporateActions: null, now: () => NOW, disk: createStructureDisk({ dir, log: { warn() {}, info() {} } }), seriesSource, ...opts });
   return { svc, calls, dir, series };
 }
 
@@ -117,4 +117,15 @@ test("dọn kho nến 1 giờ cũ (MTF v2): xoá thư mục h1/ một lần khi 
   assert.equal(pruneLegacyH1(dir, { info() {} }), 0);
   assert.equal(await d.writeJson("x", { a: 1 }), true);
   assert.deepEqual(await d.readJson("x"), { a: 1 });
+});
+
+test("EW-62 (cờ mtfEwAlive): tắt = không có trường mới; bật = không còn kịch bản mà giá đã phá mốc vô hiệu", async () => {
+  // chuỗi kết thúc bằng một cú rơi sâu: kịch bản tăng đang chạy chắc chắn bị thủng
+  const crash = (bars) => bars.map((b, i) => { const k = i - (bars.length - 3); if (k < 0) return b; const f = 1 - 0.06 * (k + 1), c = bars[bars.length - 4].close * f; return { ...b, open: c * 1.03, high: c * 1.035, low: c * 0.99, close: c }; });
+  const run = async (elliottAlive) => { const { svc, series } = fixture({ elliottAlive }); const out = []; for (const t of ["FPT", "HPG"]) { series[t] = crash(series[t]); out.push({ d: await svc.analyze3(t), close: series[t].at(-1).close }); } return out; };
+  const wrong = ({ d, close }) => { const v = d.elliott.invalidation; return !!v && (v.side === "below" ? close < v.price : close > v.price); };
+  const off = await run(false), on = await run(true);
+  assert.ok(off.every((x) => !("dead" in x.d.elliott)));
+  assert.ok(on.some((x) => x.d.elliott.dead?.length), "mẫu phải có kịch bản bị bỏ");
+  assert.equal(on.filter(wrong).length, 0);
 });
