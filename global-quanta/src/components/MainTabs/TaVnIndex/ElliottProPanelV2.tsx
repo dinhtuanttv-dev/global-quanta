@@ -22,6 +22,8 @@ import { V4_OPTS_OFF, V4_OPT_LABEL, V4_OPT_TITLE, type V4Opts } from "../../../l
 import ElliottMapPanel from "./ElliottMapPanel";
 import type { MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
 import "./elliottV2.css";
+import { scaleV4Model, v4PriceUnit } from "../../../lib/ta-command-center/chart/elliottV4Extras";
+import { fmtPrice } from "../../../lib/quant-core/elliott/price";
 
 export type ElliottView = "v3" | "v4";
 export const ELLIOTT_VIEW_KEY = "gq:elliott:view";
@@ -29,7 +31,7 @@ export const readElliottView = (): ElliottView => { try { return localStorage.ge
 const COLLAPSE_KEY = "gq.elliott.v2.collapsed.1";
 const TAB_TO_BLOCK: Record<string, string> = { overview: "ew2-a", scenarios: "ew2-c", rules: "ew2-d", performance: "ew2-e", mine: "ew2-f", book: "ew2-g" };
 const toCandles = (bars: OhlcvBar[]) => bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume }));
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 
 export interface ElliottProPanelV2Props {
   tabRequest?: { tab: string; n: number } | null;
@@ -89,10 +91,15 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
   const root = useNavRoot();
   const rootRef = root as unknown as React.RefObject<HTMLElement | null>;
   const [collapsed, toggle] = useCollapsed(COLLAPSE_KEY);
-  const v4 = useElliottV4(ticker);
+  const v4raw = useElliottV4(ticker);
   const intraday = timeframe === "1H" || timeframe === "15m";
   const tf = timeframe === "W" || intraday ? timeframe : "D";
   const close = dailyBars.length ? dailyBars[dailyBars.length - 1].close : null;
+  // Lịch sử dài tính bằng nghìn đồng, biểu đồ bằng đồng: đổi một lần ở đây để chữ, khoảng cách % và cảnh báo cùng một đơn vị.
+  // Hai nguồn không khớp (đang tải mã mới, chia tách chưa đồng bộ) thì không hiện mức nào, tránh đặt cảnh báo sai giá.
+  const v4px = v4PriceUnit(v4raw.history?.bars[v4raw.history.bars.length - 1]?.close, close);
+  const v4 = useMemo(() => ({ ...v4raw, model: v4raw.model && v4px ? scaleV4Model(v4raw.model, v4px) : null }), [v4raw, v4px]);
+  const v4Mismatch = !!v4raw.model && !!close && !v4px;
   const frames = useMemo(() => {
     const d = dailyBars.length >= 60 ? buildWaveTree(toCandles(dailyBars)) : null;
     const wk = dailyBars.length >= 300 ? aggregateToWeekly(dailyBars) : [];
@@ -177,7 +184,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
             ? <MissingNote>Elliott Pro v4 chỉ có khung Tuần và Ngày. Chuyển biểu đồ sang khung Ngày, hoặc xem chế độ v3 beta cho khung trong ngày.</MissingNote>
             : v4.isLoading ? <MissingNote>Đang tải lịch sử dài và đếm sóng…</MissingNote>
             : v4.model ? <div className="ew2-legacy"><Ladder m={v4.model} /></div>
-            : <MissingNote>{v4.error ? `Không tải được lịch sử dài cho ${ticker}.` : v4.enabled ? "Chưa dựng được cây sóng v4 (thiếu nến)." : "Elliott v4 cần Gateway (lịch sử dài)."}</MissingNote>)}
+            : <MissingNote>{v4.error ? `Không tải được lịch sử dài cho ${ticker}.` : v4Mismatch ? "Giá lịch sử dài chưa khớp giá trên biểu đồ nên chưa hiện mức nào." : v4.enabled ? "Chưa dựng được cây sóng v4 (thiếu nến)." : "Elliott v4 cần Gateway (lịch sử dài)."}</MissingNote>)}
           {block(sec("c"), v4.model ? `${v4.model.cards.length} cách đếm` : "Chưa có", v4.model && !intraday ? (
             <div className="ew2-legacy">
               <Cards m={v4.model} pick={0} onPick={() => {}} />

@@ -9,11 +9,12 @@ import { empiricalBands } from "./bands";
 import { hardInvalidation, waveSpec } from "./rules";
 import { degreeFn, isStructNode, lastTime, lenOf, positionPath, toStruct } from "./structure";
 import type { CountStatus, StructNode, WaveCount } from "./types";
+import { fmtPrice } from "../price";
 
 export const LIBRARY_MAX = 20;
 const day = (t: string | number) => String(t).slice(0, 10);
 const arrow = (d: number) => (d > 0 ? "↑" : "↓");
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 
 export function countTitle(s: StructNode): string {
   const name = s.pattern ? PATTERN_NAME[s.pattern] : s.kind === "motive" ? "Sóng đẩy" : "Sóng điều chỉnh";

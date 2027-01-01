@@ -19,11 +19,12 @@ import { MAP_LAYER_LABEL, MAP_LAYER_TITLE, MAP_LAYERS_OFF, mapLayersAny, type Ma
 import { v4PriceUnit } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 
-import { buildElliottMap52 } from "../../../lib/quant-core/elliott/v52/map";
+import { buildElliottMap52, legacy } from "../../../lib/quant-core/elliott/v52/map";
 import { levels52 } from "../../../lib/quant-core/elliott/v52/levels";
 import type { ElliottHistory } from "../../../hooks/useElliottHistory";
 import { readNumber } from "../../../lib/quant-core/elliott/v51/geometry";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
+import { fmtPrice, readPrice } from "../../../lib/quant-core/elliott/price";
 const Study = lazy(() => import("./WaveStudy"));
 
 interface Bar { date: string; open: number; high: number; low: number; close: number; volume?: number }
@@ -32,7 +33,7 @@ interface SavedProjection { id: string; countId: string; workStart: string; step
 interface EngineResp { library: { counts: WaveCount[] } | null }
 interface SummaryResp { closed: number; closedSymbols: number; enough: boolean; score: { random: { z: number | null; hitRate: number | null; expectedRate: number | null }; placebo: { z: number | null; placeboHit: number | null } } | null; projections: { closed: number; cover2575: number | null } }
 
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${(v * 100).toFixed(1).replace(".", ",")}%`);
 const num2 = (v: number) => v.toFixed(2).replace(".", ",");
 const STATUS_VI: Record<WaveCount["status"], string> = { developing: "ĐANG CHẠY", finished: "ĐÃ XONG", stretched: "KÉO GIÃN", invalidated: "VÔ HIỆU", archived: "LƯU TRỮ" };
@@ -177,7 +178,7 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
     if (!bars || bars.length < 120) return null;
     const candles = bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
     const prev = (Array.isArray(eng.data?.library?.counts) ? eng.data!.library!.counts : []).map((c) => ({ ...c, pinned: pins.includes(c.id) }));
-    return strict ? buildElliottMap52(candles, { symbol: ticker, prev, ...(capY ? { capY } : {}) }) : buildElliottMap(candles, { symbol: ticker, prev });
+    return strict ? buildElliottMap52(candles, { symbol: ticker, prev, pins, ...(capY ? { capY } : {}) }) : buildElliottMap(candles, { symbol: ticker, prev });
   }, [bars, ticker, eng.data, pins, strict, capY]);
   const [pick, setPick] = useState<string | null>(null);
   const counts = map?.counts ?? [];
@@ -202,7 +203,7 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
   const sc = sum.data?.score;
   return (
     <div data-testid="ew5-map">
-      <p className="ew2-dim"><b>MÔ TẢ · chưa kiểm định.</b> Dải tỷ lệ theo dữ liệu VN trước 2025 (đã kiểm độ phủ 2020–2024); kịch bản dùng vòng đời ew-scn-1.0 (kích hoạt theo giá đóng cửa).{strict ? " Bộ đếm v5.2: sóng con sai loại thì loại cả cách đếm; hợp luật không có nghĩa là dự báo đúng." : ""}</p>
+      <p className="ew2-dim"><b>MÔ TẢ · chưa kiểm định.</b> Dải tỷ lệ theo dữ liệu VN trước 2025 (đã kiểm độ phủ 2020–2024); kịch bản dùng vòng đời ew-scn-1.0 (kích hoạt theo giá đóng cửa).{strict ? ` Bộ đếm ${capY ? "v5.3" : "v5.2"}: sóng con sai loại thì loại cả cách đếm; hợp luật không có nghĩa là dự báo đúng.${px === 1000 ? " Giá trong thẻ này tính bằng nghìn đồng." : ""}` : ""}</p>
       {map.error && counts.length ? <p className="ew2-dim" role="status" data-testid="ew5-nocount">{map.error} Danh sách dưới là cách đếm đã lưu.</p> : null}
       <div className="ew2-views" role="tablist" aria-label="Bản đồ cấu trúc sóng">
         {([["lib", "Thư viện"], ["proj", "Chiếu sóng"], ["rev", "Tới một mức"], ["show", "Hiển thị"], ...(studyOn ? [["study", "Nghiên cứu v5.1"]] : [])] as [typeof tab, string][]).map(([k, l]) => (
@@ -213,12 +214,12 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
         {history && history.symbol !== ticker ? <p>Đang đồng bộ lịch sử {ticker}…</p> :
           <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} v53={capY} levels={byDegree} />}
       </Suspense></div>}
-      {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} bars={byDegree ? bars : null} /> : null}
+      {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} bars={byDegree ? bars : null} strict={strict} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}
         onSave={user.data ? (p) => void save({ pins, projections: [...(user.data?.projections ?? []), p] }) : null}
         onDelete={user.data ? (id) => void save({ pins, projections: (user.data?.projections ?? []).filter((p) => p.id !== id) }) : null}
         onToggleVisible={user.data ? toggleVisible : null} ticker={ticker} px={px} /> : null}
-      {tab === "rev" ? <ReverseView counts={counts} /> : null}
+      {tab === "rev" ? <ReverseView counts={counts} close={bars?.[bars.length - 1]?.close ?? null} px={px} /> : null}
       {tab === "show" ? (
         <div data-testid="ew5-show" role="group" aria-label="Lớp của Bản đồ trên biểu đồ">
           {(Object.keys(MAP_LAYER_LABEL) as (keyof MapLayerShow)[]).map((k) => (
@@ -230,14 +231,14 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
             {px == null ? " · Chưa khớp được đơn vị giá giữa lịch sử dài và biểu đồ: lớp sẽ không vẽ." : ""}</p>
         </div>
       ) : null}
-      <p className="ew2-dim" data-testid="ew5-ledger">Sổ ghi tiến ew-scn-v5: {sum.data && Number.isFinite(sum.data.closed) ? `${sum.data.closed} kịch bản đã đóng từ ${sum.data.closedSymbols} mã` : "chưa có"}
+      <p className="ew2-dim" data-testid="ew5-ledger">{strict ? "Các số dưới đây đo bộ đếm cũ (v5.0), không phải bộ đang dùng. " : ""}Sổ ghi tiến ew-scn-v5: {sum.data && Number.isFinite(sum.data.closed) ? `${sum.data.closed} kịch bản đã đóng từ ${sum.data.closedSymbols} mã` : "chưa có"}
         {sc?.random?.z != null ? ` · đạt ${pct(sc.random.hitRate)} so với ngẫu nhiên ${pct(sc.random.expectedRate)} (z ${num2(sc.random.z)}) · so với chuẩn giả z ${sc.placebo?.z != null ? num2(sc.placebo.z) : "—"}` : ""}
         {sum.data && sum.data.enough === false ? " · chưa đủ mẫu cho SC-r1 (≥ 300 từ ≥ 30 mã)" : ""}. Kiểm ngược 2016–2024: hơn ngẫu nhiên (z 4,57) nhưng không hơn chuẩn giả (z 0,19).</p>
     </div>
   );
 }
 
-function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars }: { /** Có nến = hiện bảng mốc vô hiệu theo bậc (EW-54). */ bars: Bar[] | null; counts: WaveCount[]; sel: WaveCount | null; pins: string[]; onPick: (id: string) => void; onPin: ((id: string) => void) | null; scenarios: CountScenario[] }) {
+function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars, strict }: { strict: boolean; /** Có nến = hiện bảng mốc vô hiệu theo bậc (EW-54). */ bars: Bar[] | null; counts: WaveCount[]; sel: WaveCount | null; pins: string[]; onPick: (id: string) => void; onPin: ((id: string) => void) | null; scenarios: CountScenario[] }) {
   const steps = useMemo(() => (sel && bars ? levels52(sel.structure, bars.map((b) => ({ time: b.date, high: b.high, low: b.low, close: b.close }))) : []), [sel, bars]);
   const work = sel ? positionPath(sel.structure) : [];
   const last = work[work.length - 1] ?? null;
@@ -252,7 +253,7 @@ function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars }: { /*
             <tr key={c.id} aria-selected={sel?.id === c.id} data-testid="ew5-count">
               <td><button type="button" className="ew2-btn" aria-pressed={sel?.id === c.id} onClick={() => onPick(c.id)}>{c.title}</button></td>
               <td title={c.statusReason ?? ""}>{STATUS_VI[c.status]}{c.statusReason && c.status !== "finished" ? <span className="ew2-dim"> · {c.statusReason}</span> : null}</td>
-              <td>{c.source === "engine" ? "máy" : "của tôi"} · {c.rank ?? "—"}</td>
+              <td>{c.source === "engine" ? "máy" : "của tôi"}{strict && legacy(c) ? " (bộ cũ)" : ""} · {c.rank ?? "—"}</td>
               <td>{c.structure.start.time} · {c.keptAt}</td>
               <td>{onPin ? <button type="button" className="ew2-btn" aria-pressed={pins.includes(c.id)} onClick={() => onPin(c.id)} title="Ghim: cách đếm giữ vai 'đang theo dõi' cho tới khi bị vô hiệu thật">{pins.includes(c.id) ? "👁 Đang ghim" : "Ghim"}</button> : <span className="ew2-dim">đăng nhập để ghim</span>}</td>
             </tr>
@@ -344,13 +345,14 @@ function ProjectView({ count, saved, onSave, onDelete, onToggleVisible, ticker, 
   );
 }
 
-function ReverseView({ counts }: { counts: WaveCount[] }) {
+function ReverseView({ counts, close, px }: { counts: WaveCount[]; close: number | null; px: number | null }) {
   const [v, setV] = useState("");
-  const price = Number(v.replace(/\./g, "").replace(",", "."));
+  const price = readPrice(v, close, px) ?? 0;
   const hits = price > 0 ? reverseProject(price, counts) : [];
   return (
     <div data-testid="ew5-reverse">
       <label>Mức giá:{" "}<input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} data-testid="ew5-price" style={{ width: 96 }} /></label>
+      {price > 0 ? <span className="ew2-dim"> đọc là {fmt(price)}{px === 1000 ? " nghìn đồng" : ""}</span> : null}
       {price > 0 ? (
         hits.length ? (
           <table className="ew2-table"><thead><tr><th scope="col">Cách đếm</th><th scope="col">Bậc</th><th scope="col">Sóng · tỷ lệ cần</th><th scope="col">So với dải VN</th></tr></thead>

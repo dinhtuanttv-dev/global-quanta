@@ -36,6 +36,17 @@ export function v4PriceUnit(historyClose: number | null | undefined, chartClose:
   return null;
 }
 
+/**
+ * Mô hình v4 với mọi mức giá HIỂN THỊ đổi sang đơn vị biểu đồ (đồng). Lịch sử dài tính bằng nghìn đồng, nên thiếu bước này thì khoảng cách
+ * tới giá ra −99,9% và cảnh báo đặt sai mức 1.000 lần. `rows[].node` giữ nguyên đơn vị gốc (chỉ dùng để đọc luật, không in giá).
+ */
+export function scaleV4Model(m: V4Model, px: number): V4Model {
+  if (px === 1) return m;
+  const lv = <X extends { price: number } | null>(x: X): X => (x ? { ...x, price: Math.round(x.price * px * 100) / 100 } : x);
+  return { ...m, rows: m.rows.map((r) => ({ ...r, invalidation: lv(r.invalidation), targets: r.targets.map(lv) })),
+    cards: m.cards.map((c) => ({ ...c, invalidation: lv(c.invalidation) })), labels: m.labels.map(lv) };
+}
+
 /** Chỉ số nến cuối có ngày ≤ date (−1 nếu trước nến đầu). */
 export function barIndexAt(bars: OhlcvBar[], date: string): number {
   let lo = 0, hi = bars.length - 1, hit = -1;

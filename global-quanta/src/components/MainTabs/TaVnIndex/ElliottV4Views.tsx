@@ -10,8 +10,9 @@ import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
 import ew4 from "../../../lib/quant-core/elliott/eval/ew4-result.json";
 import ewr1 from "../../../lib/quant-core/elliott/eval/ewr1-result.json";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
+import { fmtPrice } from "../../../lib/quant-core/elliott/price";
 
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${(v * 100).toFixed(1).replace(".", ",")}%`);
 const n2 = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(2).replace(".", ","));
 const BOX = { background: "rgba(148,163,184,0.04)", border: "1px solid rgba(148,163,184,0.08)", padding: 8 } as const;

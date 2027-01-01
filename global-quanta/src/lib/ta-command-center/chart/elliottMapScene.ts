@@ -4,6 +4,7 @@
 //   Giá của bản đồ theo lịch sử dài (nghìn đồng) -> nhân `px` (v4PriceUnit); px không khớp thì nơi gọi KHÔNG vẽ.
 //   MÔ TẢ · chưa kiểm định: đường chiếu là hình học minh hoạ, không phải dự báo đã kiểm định.
 import { nextWaveSpec, pointsOf, positionPath, projectBand, type StructNode, type WaveCount } from "../../quant-core/elliott/v5";
+import { fmtPrice } from "../../quant-core/elliott/price";
 import type { OhlcvBar } from "../types";
 import { barDateAt } from "./elliottV4Scene";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
@@ -23,7 +24,7 @@ export interface MapProjection { id: string; workStart: string; steps: { wave: s
 /** Dữ liệu thẻ Bản đồ đẩy lên chart. null = không vẽ gì. */
 export interface MapOverlay { count: WaveCount; projections: MapProjection[]; show: MapLayerShow; /** hệ số đổi giá lịch sử dài -> biểu đồ (v4PriceUnit) */ px: number }
 
-const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const fmt = fmtPrice;
 const DAY = 86_400_000;
 const day = (t: string) => String(t).slice(0, 10);
 
