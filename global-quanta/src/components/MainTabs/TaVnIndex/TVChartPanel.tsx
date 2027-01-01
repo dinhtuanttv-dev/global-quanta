@@ -15,7 +15,7 @@ import {
 import "./workspace/workspace.css";
 import { useCloudState, useWorkspace, workspaceStore } from "./workspace/workspaceStore";
 import { useOverflowFlag } from "./workspace/useOverflowFlag";
-import { dockTabsFor, PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
+import { dockTabsFor, PRESETS, RANGE_TITLE, fullLayers, layersToSave, matchPreset, presetLayers, presetsFor, rangeBars, rangesFor, resolveDockTab, type DockTab, type RangeId } from "./workspace/workspaceModel";
 import ChartTypeMenu from "./workspace/ChartTypeMenu";
 import { useChartPrefs } from "./workspace/chartPrefs";
 import LayerMenu, { LAYER_LABEL, layerGroupsFor } from "./workspace/LayerMenu";
@@ -67,7 +67,7 @@ import ElliottAlertsPanel from "./ElliottAlertsPanel";
 import ElliottProPanel from "./ElliottProPanel";
 import ElliottProPanelV2 from "./ElliottProPanelV2";
 import { useElliottV4 } from "../../../hooks/useElliottV4";
-import { V4_OPTS_KEY, V4_OPTS_OFF, parseV4Opts, v4PriceUnit, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
+import { V4_OPTS_KEY, V4_OPTS_OFF, parseV4Opts, scaleV4Model, v4PriceUnit, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import { elliottMapItems, type MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
 import { useElliottHistory } from "../../../hooks/useElliottHistory";
 import { wyckoffPro } from "../../../lib/quant-core/wyckoffPro/engine";
@@ -140,7 +140,7 @@ import { isDefaultSection, paneTitles, type IndicatorSettings } from "./workspac
 import ChartSignalsValidation from "./ChartSignalsValidation";
 import { lastBarForming, seriesFreshness } from "../../../lib/ta-command-center/dataStatus";
 import { applyLiveToFrame, dailyBarState } from "../../../lib/ta-command-center/liveBar";
-import { elliottBriefParts } from "../../../lib/ta-command-center/brief/elliott";
+import { elliottBriefParts, officialBriefParts } from "../../../lib/ta-command-center/brief/elliott";
 import type { MarketQuote } from "../../../services/marketDataClient";
 import SmcObOverlay, { SmcObNote } from "./SmcObOverlay";
 import { STUDY_BASE, V2_TYPES, computeStudy, isPaneStudy, isStudyId, removeStudy, studyLabel, studyValueAt, updateStudy, type Study, type StudyId, type StudyType } from "../../../lib/ta-command-center/chart/studies";
@@ -285,7 +285,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -713,7 +713,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   // ---- Super Chart: nhớ lớp đang bật + preset tương ứng (theo tài khoản); bố cục đám mây sau đăng nhập ----
   useEffect(() => {
     if (!layerState || !layersRestoredRef.current) return;
-    setWs((w) => ({ layers: layersToSave(layerState), preset: matchPreset(layerState, w.mine) }));
+    setWs((w) => ({ layers: layersToSave(layerState), preset: matchPreset(layerState, w.mine, presetsFor(elliottOfficial)) }));
   }, [layerState]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     void workspaceStore.loadCloud().then(() => {
@@ -1116,10 +1116,13 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const elliottParts = useMemo(() => (waveTree ? elliottBriefParts(waveTree, v3Scenarios) : null), [waveTree, v3Scenarios]);
   // EW5: lớp Elliott v4 (ew-v4.2, lịch sử dài Gateway) — chỉ tải khi bật lớp; chỉ vẽ trên khung Ngày / Tuần.
   const [v4Opts, setV4OptsState] = useState<V4Opts>(() => { try { return parseV4Opts(window.localStorage.getItem(V4_OPTS_KEY)); } catch { return V4_OPTS_OFF; } });
-  const v4Chart = useElliottV4(layerState?.elliottV4 ? ticker : null);
+  // EW-55: khi v5.3 là bản chính thức, Bản tin cũng đọc cách đếm này nên tải lịch sử dài khi thẻ Bản tin đang mở (chung bộ nhớ đệm SWR).
+  const briefOpen = elliottOfficial && ws.inspectorOpen && ws.inspectorTab === "overview";
+  const v4Chart = useElliottV4(layerState?.elliottV4 || briefOpen ? ticker : null, elliottOfficial);
   // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
   const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
-  const elliottV4Model = (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
+  const elliottV4Model = layerState?.elliottV4 && (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
+  const officialParts = useMemo(() => (briefOpen ? officialBriefParts(v4Chart.model && v4Px ? scaleV4Model(v4Chart.model, v4Px) : null) : null), [briefOpen, v4Chart.model, v4Px]);
   // Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" (chỉ khi cờ elliottPanelV2 + elliottMap bật VÀ người dùng bật một lớp trong thẻ Hiển thị); chỉ khung Ngày / Tuần.
   const [mapOverlay, setMapOverlay] = useState<MapOverlay | null>(null);
   const mapLayerOn = elliottPanelV2 === true && elliottMap === true;
@@ -1724,7 +1727,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
     const c = ctlNow();
     if (!c) return;
     if (id === "mine") { if (ws.mine) c.layers.setMany(fullLayers(ws.mine, c.getLayerState())); return; }
-    const p = PRESETS.find((x) => x.id === id);
+    const p = presetsFor(elliottOfficial).find((x) => x.id === id);
     if (!p) return;
     c.layers.setMany(presetLayers(p, c.getLayerState()));
     setWs({ dockTab: p.dockTab, ...(p.inspectorTab ? { inspectorTab: p.inspectorTab, inspectorOpen: true } : {}) });
@@ -2185,7 +2188,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const briefProps = {
     ticker, timeframe, dailyBars: bars, dailyForming, dailyProvisional: dailyBar.provisional, wyScreen, notes: notesDoc && notesDoc.symbol === ticker.toUpperCase() ? notesDoc : null,
     pinnedId: snPin === true ? notePin?.id ?? null : null, snV3: snV3 === true, snV4: snV4 === true, smc,
-    indicators: ind, elliottPro: elliottProText, elliottParts, // T-236 PR F (L2): động lượng / VSA tính trong Bản tin trên nến D đã đóng
+    indicators: ind, elliottPro: elliottProText, elliottParts: elliottOfficial ? officialParts : elliottParts, // T-236 PR F (L2): động lượng / VSA tính trong Bản tin trên nến D đã đóng
     indexPoints: dataContext?.priceBasis === "INDEX_POINTS",
     priceAdjusted: !dataContext || dataContext.priceBasis === "ADJUSTED_CUMULATIVE" || dataContext.priceBasis === "INDEX_POINTS",
     eventsSkipped: dataContext?.quality?.eventsSkipped ?? 0,

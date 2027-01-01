@@ -65,6 +65,8 @@ interface Props {
   v52?: boolean;
   /** EW-53: trần sóng Y, bảng đối chiếu Fibonacci – kênh, kênh dựng trên log (cờ elliottV53). */
   v53?: boolean;
+  /** EW-55: bộ luật thống nhất của bản chính thức. */
+  official?: boolean;
   /** EW-54: hiện thêm mốc vô hiệu của bậc nhỏ đang chạy (cờ elliottLevels). */
   levels?: boolean;
 }
@@ -225,7 +227,7 @@ function EvidenceRows({ e }: { e: Evidence53 }) {
 }
 /** Bài 21 "Giả thuyết hay kế hoạch". */
 function PlanCard({ plans, evidence: fit }: { plans: ReturnType<typeof plan52> | null; evidence: Evidence53 | null }) {
-  const line = (x: { degree: string; token: string; ratio: number }) => `${x.degree} sóng ${x.token} ${ratio51(x.ratio)}×`;
+  const line = (x: { degree: string; token: string; ratio: number; breaks?: string | null }) => `${x.degree} sóng ${x.token} ${ratio51(x.ratio)}×${x.breaks ? ` (tới mức này thì cách đếm bậc ${x.breaks} sai)` : ""}`;
   const empty = !plans || (!plans.plans.length && !plans.hypotheses.length);
   return (
     <article data-testid="ew52-plan">
@@ -271,6 +273,7 @@ function Workspace({
   v52 = false,
   v53 = false,
   levels = false,
+  official = false,
   tail,
   snapshot,
   exchange,
@@ -345,9 +348,9 @@ function Workspace({
         ? counts
         : (v52 ? buildElliottMap52 : buildElliottMap)(
             prefix.map((v) => ({ ...v, time: v.date, volume: v.volume ?? 0 })),
-            { symbol: ticker, ...(v53 ? { capY: true } : {}) },
+            { symbol: ticker, ...(v53 ? { capY: true } : {}), ...(official ? { official: true, closeOnlyUntil: history?.closeOnlyUntil ?? null } : {}) },
           ).counts,
-    [daily, counts, prefix, ticker, v52, v53],
+    [daily, counts, prefix, ticker, v52, v53, official, history],
   );
   const count =
     library.find((c) => c.id === id) ??
@@ -426,9 +429,9 @@ function Workspace({
     [v52, count, usable, prefix, log, tick],
   );
   // Bài 21: hai phép đo độc lập cùng một mức = kế hoạch. Luôn đo trên log như tác giả.
-  const plans = useMemo(() => (v52 && count && usable ? plan52(count.structure, prefix) : null), [v52, count, usable, prefix]);
+  const plans = useMemo(() => (v52 && count && usable ? plan52(count.structure, prefix, true, official, history?.closeOnlyUntil ?? null) : null), [v52, count, usable, prefix, official, history]);
   const fit = useMemo(() => (v53 && count && usable && !bad ? evidence53(positionPath(count.structure), prefix) : null), [v53, count, usable, bad, prefix]);
-  const inner = useMemo(() => (levels && count && usable && !bad ? levels52(count.structure, prefix.map((v) => ({ time: v.date, high: v.high, low: v.low, close: v.close })))[0] : undefined), [levels, count, usable, bad, prefix]);
+  const inner = useMemo(() => (levels && count && usable && !bad ? levels52(count.structure, prefix.map((v) => ({ time: v.date, high: v.high, low: v.low, close: v.close })), official)[0] : undefined), [levels, count, usable, bad, prefix, official]);
   // Khung tuần/tháng dừng ở kỳ đã đóng: vẫn phải báo nếu phiên sau đó đã phá mốc của cách đếm.
   const hard = count?.hardInvalidation;
   const broken =

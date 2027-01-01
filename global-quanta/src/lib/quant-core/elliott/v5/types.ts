@@ -29,7 +29,7 @@ export interface StructNode {
 export type CountSource = "engine" | "user";
 export type CountStatus = "developing" | "finished" | "stretched" | "invalidated" | "archived";
 
-export interface HardLevel { price: number; side: "below" | "above"; text: string }
+export interface HardLevel { price: number; side: "below" | "above"; text: string; /** Chạm đúng mức cũng là sai (EW-55); bỏ trống = phải vượt qua. */ touch?: true }
 
 export type ProjForm = "straight" | "impulse" | "diagonal" | "zigzag" | "flat" | "triangle";
 export interface ProjStep {

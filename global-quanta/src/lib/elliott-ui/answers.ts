@@ -1,5 +1,6 @@
 // T-095 — khối "Câu trả lời" của bảng Elliott Pro (hai chế độ v3 beta / v4). Hàm thuần: chỉ đọc kết quả engine có sẵn, KHÔNG đổi engine.
 // Mỗi câu: n, căn cứ, 3 trục chất lượng (Dữ liệu / Mẫu / Kiểm định). Mọi thứ là MÔ TẢ: kiểm định EW-r1 (v4) KHÔNG ĐẠT; sổ kịch bản v3 chỉ có "lợi thế nhỏ, chưa trừ phí".
+import { fmtPrice } from "../quant-core/elliott/price";
 import type { QualityAxes, QualityLevel } from "../mtf3-vn/types";
 import { DEGREE_VI, type V4Model, type V4Row } from "../quant-core/elliott/v4/panelModel";
 import { describePosition, type WaveTree } from "../quant-core/elliott/v3/waveTree";
@@ -20,7 +21,7 @@ export interface ElliottAnswer {
 
 const EWR1 = ewr1 as { verdict: string; failed: string[]; label: string };
 const pct1 = (x: number) => `${(x * 100).toFixed(1).replace(".", ",")}%`;
-const px = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const px = fmtPrice;
 const arrow = (d: number) => (d > 0 ? "↑" : "↓");
 /** Khoảng cách tới mức giá so với giá hiện tại, dạng "+3,2%" / "−4,1%". */
 export const distPct = (price: number, close: number): string => {
@@ -106,6 +107,39 @@ export function buildV4Answers(i: V4AnswerInput): ElliottAnswer[] {
   out.push({ id: "missing", title: "Điều gì chưa đo được / cần thận trọng?", text: `${miss.length} lưu ý: ${miss[0]}.`, n: miss.length, basis: "Tổng hợp từ các khối bên dưới.",
     quality: q(["partial", "Luôn có lưu ý về kiểm định."], ["partial", "Danh sách lưu ý, không phải mẫu thống kê."], val), details: miss });
   return out;
+}
+
+export const OFFICIAL_REASON = "MÔ TẢ · chưa kiểm định: đếm đúng luật không có nghĩa là đếm giống tác giả hay dự báo đúng hướng giá.";
+/** Kết quả đo cách đếm v5.3 (docs/elliott-pro-official). Chỉ ghi số đã đo, kèm mốc so sánh. */
+export const OFFICIAL_EVIDENCE: readonly string[] = [
+  "So với 45 biểu đồ do một tác giả Elliott khác gắn nhãn (chấm một lần, bộ kín): trùng 69% điểm xoay (zigzag cùng số điểm: 85%); đúng số sóng đang chạy 40%, bộ cũ 16%; đúng hướng 60%, trong khi chỉ nhìn giá tăng hay giảm 60 phiên đã đúng 73%.",
+  "Hơn hẳn bộ cũ, nhưng chưa khác biệt rõ so với v5.2 và v5.3 trước đó ở cách đếm hạng 1.",
+  "Độ bền trên 31 mã Việt Nam trước 2020 (320 mốc): giữ cách đếm chính sau 20 phiên 79,4%, sau 60 phiên 69,7%; mức sai của cả cách đếm bị phá trong 60 phiên 8,4%. Giá xáo trộn cũng cho độ bền tương tự.",
+  "Không cách đếm nào vi phạm luật cứng hoặc nằm sai phía mốc của chính nó trong 320 mốc đó.",
+  "Fibonacci và kênh khớp trên giá thật ngang với giá xáo trộn: chỉ để đọc, không làm tăng độ tin cậy.",
+];
+/** EW-55: cùng các câu hỏi, đọc từ cách đếm v5.3 đang chọn trong Bản đồ. Không có tỉ trọng: điểm chỉ để xếp hạng. */
+export function buildOfficialAnswers(i: V4AnswerInput & { readonly change: string | null; readonly none: string }): ElliottAnswer[] {
+  const m = i.model, close = i.close, dq = dataAxis(i.startDate, i.closeOnlyUntil), val: [QualityLevel, string] = ["partial", OFFICIAL_REASON];
+  const mk = (id: ElliottAnswer["id"], title: string, text: string, n: number, basis: string, details: readonly string[] = []): ElliottAnswer =>
+    ({ id, title, text, n, basis, quality: q(dq, n ? ["ok", `${n} mục từ một cây sóng.`] : ["na", "Không có mẫu."], val), details });
+  const none = i.intraday ? "Bộ đếm chính thức chỉ có khung Ngày và Tuần; chuyển biểu đồ sang khung Ngày để xem." : i.none;
+  const Q = { position: "Đang ở sóng nào, bậc nào?", scenario: "Cách đếm chính và cách đếm khác?", invalidation: "Mức nào cho biết cách đếm sai?", target: "Vùng tỉ lệ phía trước (mô tả)?", missing: "Điều gì cần thận trọng?" };
+  if (!m || !close) return (["position", "scenario", "invalidation", "target"] as const).map((k) => mk(k, Q[k], none, 0, "Chưa có cách đếm.")).concat(mk("missing", Q.missing, OFFICIAL_REASON, 1, "Giới hạn chung của phương pháp."));
+  const live = m.rows.filter((r) => r.current), inv = m.rows.filter((r) => r.invalidation), small = [...inv].reverse()[0], root = m.rows[0].invalidation;
+  const say = (v: { price: number; side: "below" | "above" }) => `${v.side === "below" ? "xuống dưới" : "vượt"} ${px(v.price)} (${distPct(v.price, close)})`;
+  const tr = [...m.rows].reverse().find((r) => r.targets.length);
+  return [
+    mk("position", Q.position, live.slice(0, 3).map((r) => `${r.current!.text} ${arrow(r.current!.dir)} trong ${r.title}`).join(" · ") || "Cấu trúc đã đủ sóng.", m.rows.length,
+      `Một cây ${m.version} trên ${m.barCount.toLocaleString("vi-VN")} phiên; điểm gốc ${m.startDate}.`, [...(i.change ? [i.change] : []), ...m.rows.map((r) => `${DEGREE_VI[r.degree]} · ${r.title}${r.current ? ` · đang ${r.current.text}` : ""}`)]),
+    mk("scenario", Q.scenario, `Hạng 1: ${m.cards[0].text}.${m.cards.length > 1 ? ` Còn ${m.cards.length - 1} cách đếm khác cũng đúng luật.` : " Không có cách đếm khác đủ điểm."}`, m.cards.length,
+      "Xếp theo độ khớp hình dạng; thứ hạng không phải xác suất.", m.cards.map((x, k) => `Hạng ${k + 1} · ${x.text}`)),
+    mk("invalidation", Q.invalidation, root ? `Cả cách đếm sai nếu giá ${say(root)}.${small && small !== m.rows[0] ? ` Bậc nhỏ nhất (${DEGREE_VI[small.degree]}) phải đếm lại nếu giá ${say(small.invalidation!)}.` : ""}` : "Cấu trúc này chưa có mức vô hiệu.",
+      inv.length, "Suy từ luật cứng của sóng đang chạy; không phải mức dừng lỗ.", inv.map((r) => `${DEGREE_VI[r.degree]}: ${say(r.invalidation!)} · ${r.invalidation!.text}`)),
+    mk("target", Q.target, tr ? `${tr.current?.text}: ${tr.targets.map((t) => `${px(t.price)} (${distPct(t.price, close)})`).join(" · ")}` : "Không có mức nào còn ở phía trước mà không trái luật của cách đếm.", tr?.targets.length ?? 0,
+      `${tr ? `${tr.targets.map((t) => t.label).join("; ")}. ` : ""}Đo trên thang log. Trên dữ liệu VN trước 2020, các mức này không trùng điểm đảo chiều nhiều hơn giá xáo trộn.`),
+    mk("missing", Q.missing, OFFICIAL_REASON, 1, "Giới hạn chung của phương pháp.", dq[0] === "ok" ? [] : [dq[1]]),
+  ];
 }
 
 export interface V3AnswerInput {

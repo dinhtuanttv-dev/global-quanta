@@ -76,7 +76,7 @@ export function countStatus(c: WaveCount, bars: ElliottCandle[]): { status: Coun
   const hl = c.hardInvalidation, after = lastTime(c.structure);
   if (hl) for (const x of bars) {
     if (day(x.time) <= after) continue;
-    const broke = hl.side === "below" ? x.low < hl.price : x.high > hl.price;
+    const at = hl.side === "below" ? x.low : x.high, broke = (hl.side === "below" ? at < hl.price : at > hl.price) || (hl.touch === true && at === hl.price);
     if (broke) return { status: "invalidated", reason: `${day(x.time)}: giá ${hl.side === "below" ? "thủng" : "vượt"} ${fmt(hl.price)} (${hl.text})` };
   }
   for (const n of positionPath(c.structure)) {

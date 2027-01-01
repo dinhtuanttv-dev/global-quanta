@@ -52,9 +52,9 @@ export function Ladder({ m }: { m: V4Model }) {
           </li>
         ))}
       </ul>
-      <p className={`text-[11px] ${m.nested ? "text-emerald-300" : "text-rose-300"}`} data-testid="elliott-v4-nested">
+      {!m.official && <p className={`text-[11px] ${m.nested ? "text-emerald-300" : "text-rose-300"}`} data-testid="elliott-v4-nested">
         {m.nested ? "✓ Sóng Ngày lồng đúng trong sóng Tuần (cùng một cây)" : "✗ Sóng Ngày chưa lồng trong sóng Tuần"}
-      </p>
+      </p>}
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function Cards({ m, pick, onPick }: { m: V4Model; pick: number; onPick: (
       {m.cards.map((c, i) => (
         <button key={c.id} type="button" aria-pressed={pick === i} onClick={() => onPick(i)} data-testid={`elliott-v4-card-${c.id}`}
           className={`text-left rounded-lg p-2 border ${pick === i ? "border-q-accent/60" : "border-slate-800"}`} style={{ background: "rgba(148,163,184,0.04)", padding: 8 }}>
-          <p className="text-[11px] font-semibold text-slate-300">{c.id === "primary" ? "Chính" : `Thay thế ${c.id === "alt1" ? 1 : 2}`} · <span className="font-mono">{pct(c.weight)}</span></p>
+          <p className="text-[11px] font-semibold text-slate-300">{m.official ? `Hạng ${i + 1}` : <>{c.id === "primary" ? "Chính" : `Thay thế ${c.id === "alt1" ? 1 : 2}`} · <span className="font-mono">{pct(c.weight)}</span></>}</p>
           <p className="text-[11px] text-slate-100 leading-snug">{c.text}</p>
           {c.invalidation && <p className="text-[11px] font-mono text-slate-500">Vô hiệu {sideText(c.invalidation.side)} {fmt(c.invalidation.price)}</p>}
         </button>
@@ -101,14 +101,14 @@ export function GuideChecklist({ m, open }: { m: V4Model; open?: boolean }) {
   );
 }
 
-export function InvalidationAlertButton({ r, ticker }: { r: V4Row; ticker: string }) {
+export function InvalidationAlertButton({ r, ticker, official = false }: { r: V4Row; ticker: string; official?: boolean }) {
   const { data, save } = useElliottAlerts();
   if (!data || !r.invalidation) return null;
   const cond = { type: "level" as const, price: r.invalidation.price, side: r.invalidation.side };
   const ex = data.alerts.find((a) => a.symbol === ticker && a.enabled && JSON.stringify(a.condition) === JSON.stringify(cond));
   const toggle = () => {
     const next: ElliottAlert[] = ex ? data.alerts.filter((a) => a.id !== ex.id) : [...data.alerts, {
-      id: `v4${Date.now().toString(36)}`, symbol: ticker, timeframe: "D", kind: "invalidation", label: `Elliott v4 · ${DEGREE_VI[r.degree]}: vô hiệu — ${r.invalidation!.text} (${fmt(r.invalidation!.price)})`,
+      id: `v4${Date.now().toString(36)}`, symbol: ticker, timeframe: "D", kind: "invalidation", label: `Elliott ${official ? "v5.3" : "v4"} · ${DEGREE_VI[r.degree]}: vô hiệu — ${r.invalidation!.text} (${fmt(r.invalidation!.price)})`,
       condition: cond, source: "auto", channels: { telegram: false }, enabled: true, oneShot: true, cooldownMin: 240, createdAt: new Date().toISOString(), lastFiredAt: null, firedCount: 0 }];
     void save(next);
   };
@@ -167,7 +167,7 @@ export function V4Overview({ st, ticker, layerOn, onToggleLayer }: { st: V4State
 export function V4Rules({ m }: { m: V4Model }) {
   return (
     <div className="space-y-1.5" data-testid="elliott-v4-rules">
-      <p className="text-[11px] font-semibold text-slate-300">Luật cứng · cây v4 ({m.version})</p>
+      <p className="text-[11px] font-semibold text-slate-300">Luật cứng · {m.official ? "bộ đếm " : "cây v4 "}({m.version})</p>
       <ul className="space-y-0.5">{m.rows.map((r) => (
         <li key={r.level} className="text-[11px] text-slate-300">
           <b>{DEGREE_VI[r.degree]}</b> {r.title}: {r.node.fit
@@ -176,7 +176,7 @@ export function V4Rules({ m }: { m: V4Model }) {
           {r.invalidation && <span className="text-slate-500"> · vô hiệu {sideText(r.invalidation.side)} {fmt(r.invalidation.price)} ({r.invalidation.text})</span>}
         </li>))}
       </ul>
-      <GuideChecklist m={m} open />
+      {!m.official && <GuideChecklist m={m} open />}
     </div>
   );
 }
@@ -228,12 +228,12 @@ export function V4LiveBlock({ ticker }: { ticker: string }) {
 
 /** EW6: thẻ "Của tôi" — so cách đếm tay với nhãn máy v4 (cùng ký hiệu trong ±5 ngày, mọi bậc). */
 export function V4MineCompare({ m, points }: { m: V4Model | null; points: { date: string; label: string }[] | null }) {
-  if (!points?.length) return <p className="text-[11px] text-slate-500" data-testid="elliott-v4-mine">Chưa có cách đếm tay để so với máy (v4).</p>;
+  if (!points?.length) return <p className="text-[11px] text-slate-500" data-testid="elliott-v4-mine">Chưa có cách đếm tay để so với máy ({m?.official ? "v5.3" : "v4"}).</p>;
   if (!m) return null;
   const r = compareManual(points, m.labels);
   return (
     <p className="text-[11px] text-slate-300" data-testid="elliott-v4-mine">
-      So với máy (v4): <b>{r.matched}/{r.total}</b> điểm cùng nhãn (±5 ngày, mọi bậc){r.total && r.matched / r.total < 0.5 ? " — cách đếm của bạn khác máy ở phần lớn điểm" : ""}.
+      So với máy ({m.official ? "v5.3" : "v4"}): <b>{r.matched}/{r.total}</b> điểm cùng nhãn (±5 ngày, mọi bậc){r.total && r.matched / r.total < 0.5 ? " — cách đếm của bạn khác máy ở phần lớn điểm" : ""}.
     </p>
   );
 }

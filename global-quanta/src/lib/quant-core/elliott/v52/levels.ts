@@ -2,6 +2,7 @@
 //   Mức của gốc thường rất xa giá (trung vị 39%), nên một mình nó ít giúp theo dõi. Phá mức của bậc nhỏ chỉ làm sai cách đếm của bậc đó;
 //   cách đếm lớn chỉ sai khi mức của chính nó bị phá. Mỗi mức suy từ luật cứng, không phải dự báo và không phải mức dừng lỗ.
 import { invalidationOf } from "../v4/panelModel";
+import { invalidation55, past55 } from "./official";
 import { lastTime, positionPath, toWaveNode, type StructNode } from "../v5";
 
 export interface Level52 {
@@ -20,11 +21,11 @@ export interface Level52 {
 export interface LevelBar { time: string; high: number; low: number; close: number }
 
 /** Từ bậc nhỏ nhất tới gốc. Hai bậc chung một mức (cùng giá, cùng phía) thì gộp một dòng. */
-export function levels52(root: StructNode, bars: readonly LevelBar[]): Level52[] {
+export function levels52(root: StructNode, bars: readonly LevelBar[], official = false): Level52[] {
   const last = bars[bars.length - 1], path = positionPath(root), after = lastTime(root), out: Level52[] = [];
   if (!last || !(last.close > 0)) return out;
   for (let i = path.length - 1; i >= 0; i--) {
-    const node = path[i], lv = invalidationOf(toWaveNode(node)), run = node.children[node.children.length - 1];
+    const node = path[i], lv = official ? invalidation55(node) : invalidationOf(toWaveNode(node)), run = node.children[node.children.length - 1];
     if (!lv || !(lv.price > 0) || !run) continue;
     const at = { degree: node.degree, token: run.token ?? "?" }, same = out.find((x) => x.price === lv.price && x.side === lv.side);
     if (same) { same.at.push(at); same.root ||= i === 0; same.passed ??= cross(bars, run.start.time, after, lv); continue; }
@@ -34,5 +35,5 @@ export function levels52(root: StructNode, bars: readonly LevelBar[]): Level52[]
 }
 /** Luật dùng chung cho điều chỉnh ba sóng viết theo A-B-C; W-X-Y gọi đúng tên sóng của nó. */
 const wxy = (t: string) => t.replace(/sóng ([ABC])(?![\p{L}\d])/gu, (_, k: "A" | "B" | "C") => `sóng ${{ A: "W", B: "X", C: "Y" }[k]}`);
-const cross = (bars: readonly LevelBar[], from: string, to: string | null, lv: { price: number; side: "below" | "above" }) =>
-  bars.find((b) => b.time > from && (to == null || b.time <= to) && (lv.side === "below" ? b.low < lv.price : b.high > lv.price))?.time ?? null;
+const cross = (bars: readonly LevelBar[], from: string, to: string | null, lv: { price: number; side: "below" | "above"; touch?: true }) =>
+  bars.find((b) => b.time > from && (to == null || b.time <= to) && past55(lv.side === "below" ? b.low : b.high, { ...lv, text: "" }))?.time ?? null;
