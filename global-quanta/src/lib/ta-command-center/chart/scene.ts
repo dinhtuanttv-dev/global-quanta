@@ -2,6 +2,8 @@
 // OverlayPrimitive (canvas, LWC v5) đổi sang pixel mỗi khung hình -> tự theo zoom/pan, bị cắt đúng trong vùng giá.
 // Thuần TS, không phụ thuộc DOM: dựng + kiểm thử được độc lập.
 
+import type { PivotRow } from "./pivotColumns";
+
 export const GQ_COLORS = {
   bull: "#00F5A0",     // Neon Mint — dòng tiền mua / Bullish (anh duyệt 03/10/2026)
   bear: "#FF0055",     // Crimson Neon — phân phối / Bearish
@@ -29,7 +31,7 @@ export type SceneShape =
   | { kind: "zone"; t1: string; t2: string | null; top: number; bottom: number; fill: string; stroke?: string; width?: number; dash?: number[]; label?: SceneLabel }
   // band = dải dọc toàn chiều cao; `strip` (T-238, tuỳ chọn): chỉ một vạch cao chừng này px ở đáy khung giá, nhãn nằm ngay trên vạch.
   | { kind: "band"; t1: string; t2: string; fill: string; stroke?: string; dash?: number[]; strip?: number; /** Chân nhãn cách đáy khung ngần này px (không có = nhãn ở mép trên như cũ). */ labelBottom?: number; label?: SceneLabel }
-  | { kind: "hline"; t1: string; t2: string | null; price: number; color: string; dash?: number[]; width?: number; label?: SceneLabel; /** Nhãn giữa phần đường đang thấy; không có -> ở đầu đường. */ labelAlign?: "center" }
+  | { kind: "hline"; t1: string; t2: string | null; price: number; color: string; dash?: number[]; width?: number; label?: SceneLabel; /** Nhãn giữa phần đường đang thấy; "view" (EW-56): ở đầu phần đường đang thấy, tràn mép phải thì lùi vào; không có -> ở đầu đường. */ labelAlign?: "center" | "view" }
   | { kind: "vline"; t: string; color: string; width?: number; dash?: number[]; label?: SceneLabel; labelPrice?: number } // nhãn neo vào giá (VD sự kiện Wyckoff)
   | { kind: "segment"; a: ScenePoint; b: ScenePoint; color: string; width?: number; dash?: number[]; arrow?: boolean }
   // nodeStyle "halo" (TA-T6b): như "plain" nhưng chữ 10px có viền tối — đọc được trên nền nến (mẫu hình / Elliott của thanh vẽ).
@@ -65,6 +67,8 @@ export type SceneShape =
   // DW5: chữ neo tại điểm (giá đỉnh/đáy, thẻ mô hình "ZZ" / "Sharp"…); dy = lệch dọc theo pixel (âm = lên trên).
   // align "end" (T-064, chỉ Pring Insight dùng): nhãn canh phải, kết thúc tại (t) — không tràn mép phải khung; không có -> như cũ.
   | { kind: "text"; t: string; price: number; label: SceneLabel; dy?: number; align?: "end" | "center"; /** T-247: số đo của hình vẽ — chữ tràn mép khung thì dời vào trong, không bỏ. */ fit?: boolean }
+  // EW-56: cột nhãn sóng tại một điểm xoay (chỉ lớp Elliott phát ra). Đặt SAU nhãn các lớp khác nên không đổi chỗ nhãn nào của chúng.
+  | { kind: "pivots"; t: string; side: "H" | "L"; price: number; rows: PivotRow[] }
   // TA-T6a: tia (từ a qua b tới mép khung; both = kéo dài cả hai phía) và đa giác tô màu (kênh song song, hình học).
   | { kind: "ray"; a: ScenePoint; b: ScenePoint; both?: boolean; color: string; width?: number; dash?: number[] }
   | { kind: "polygon"; points: ScenePoint[]; fill: string; stroke?: string; width?: number; dash?: number[] }

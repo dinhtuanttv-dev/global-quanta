@@ -2,7 +2,7 @@
 //   Mức của gốc thường rất xa giá (trung vị 39%), nên một mình nó ít giúp theo dõi. Phá mức của bậc nhỏ chỉ làm sai cách đếm của bậc đó;
 //   cách đếm lớn chỉ sai khi mức của chính nó bị phá. Mỗi mức suy từ luật cứng, không phải dự báo và không phải mức dừng lỗ.
 import { invalidationOf } from "../v4/panelModel";
-import { invalidation55, past55 } from "./official";
+import { invalidation55, past55, wxy } from "./official";
 import { lastTime, positionPath, toWaveNode, type StructNode } from "../v5";
 
 export interface Level52 {
@@ -33,7 +33,5 @@ export function levels52(root: StructNode, bars: readonly LevelBar[], official =
   }
   return out;
 }
-/** Luật dùng chung cho điều chỉnh ba sóng viết theo A-B-C; W-X-Y gọi đúng tên sóng của nó. */
-const wxy = (t: string) => t.replace(/sóng ([ABC])(?![\p{L}\d])/gu, (_, k: "A" | "B" | "C") => `sóng ${{ A: "W", B: "X", C: "Y" }[k]}`);
 const cross = (bars: readonly LevelBar[], from: string, to: string | null, lv: { price: number; side: "below" | "above"; touch?: true }) =>
   bars.find((b) => b.time > from && (to == null || b.time <= to) && past55(lv.side === "below" ? b.low : b.high, { ...lv, text: "" }))?.time ?? null;

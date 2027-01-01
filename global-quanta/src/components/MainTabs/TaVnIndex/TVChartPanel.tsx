@@ -75,6 +75,7 @@ import { wyckoffProScreen } from "../../../lib/quant-core/wyckoffPro/screen";
 import { WyProDeepBlock } from "./wyckoff/WyckoffProScreen";
 import { wyckoffAnnotate } from "../../../lib/quant-core/wyckoffPro/annotate";
 import { dayWeekLinks } from "../../../lib/quant-core/wyckoffPro/dw";
+import ElliottCountPicker from "./ElliottCountPicker";
 import { COUNT_LABELS, displayStatus, draftFromState, newVersionId, snapToCandle, validateUserCount, type UserCountPoint, type UserCountVersion } from "../../../lib/quant-core/elliott/userCount";
 import { TA_INDICES } from "./TickerSelector";
 import type { WyckoffResult } from "../../../lib/ta-command-center/detectors/wyckoffDetector";
@@ -285,7 +286,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const touchGateRef = useRef(new TouchGate());
   // Smart Note v2 (N3): mô hình bộ lọc đang vẽ lên chart (lớp tạm; đổi mã thì tắt).
   const [noteDrawn, setNoteDrawn] = useState<NoteModel | null>(null);
-  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, wyckoffPanelV2 } = useMarketFeatures();
+  const { pringInsightV2, timeCenter, timeCenterV2, timeSeasonCheck, mtf3PanelV2, mtfBaseMap, mtfBaseSteps, mtfBaseBoard, mtfBaseLife, mtfBaseExit, elliottPanelV2, elliottMap, elliottOfficial, elliottStyle, wyckoffPanelV2 } = useMarketFeatures();
   const timeEnabled = timeCenter === true;
   const { taSetupLibrary } = useMarketFeatures(); // T-206: Thư viện setup trong Nhật ký tín hiệu — tắt: Nhật ký y như main.
   // T-231 S2 (FEATURE_PSV2_EW): mô hình Pattern Scanner trên chart thay nhãn Đỉnh/Đáy bằng đếm sóng Elliott (mô tả) — tắt: y như main.
@@ -1086,12 +1087,12 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   }, [layerState?.elliottOsc, currentBars]);
 
   // Đếm sóng tự động cho khung đang xem: D = khung ngày (+ đếm tuần ghim vào nến ngày), W = khung tuần; khung khác không vẽ.
-  const countViolations = useMemo(() => (countEditing ? validateUserCount(countDraft.value, currentBars) : []), [countEditing, countDraft.value, currentBars]);
+  const countViolations = useMemo(() => (countEditing ? validateUserCount(countDraft.value, currentBars, elliottStyle) : []), [countEditing, countDraft.value, currentBars, elliottStyle]);
   const mineScene = useMemo(() => {
     if (countEditing) return { points: countDraft.value, editing: true, violations: countViolations.length };
     const a = userCounts.active;
-    return a ? { points: a.points, editing: false, violations: a.violations.length } : null;
-  }, [countEditing, countDraft.value, countViolations, userCounts.active]);
+    return a ? { points: a.points, editing: false, violations: a.violations.length, std: elliottStyle } : null;
+  }, [countEditing, countDraft.value, countViolations, userCounts.active, elliottStyle]);
   // DW9: Elliott khung trong ngày (1H / 15m) tính trên chính nến đang xem.
   const intradayElliott = useMemo(() => intradayElliottState(currentBars, timeframe), [currentBars, timeframe]);
   // EP1: cây sóng nhiều bậc (engine v3) trên chính khung đang xem (D / W / 1H / 15m).
@@ -1121,6 +1122,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const v4Chart = useElliottV4(layerState?.elliottV4 || briefOpen ? ticker : null, elliottOfficial);
   // Lịch sử dài Gateway tính bằng nghìn đồng, biểu đồ bằng đồng: đổi đơn vị theo giá đóng cửa cuối; không khớp -> không vẽ (tránh vẽ lệch thang giá).
   const v4Px = useMemo(() => v4PriceUnit(v4Chart.history?.bars[v4Chart.history.bars.length - 1]?.close, currentBars[currentBars.length - 1]?.close), [v4Chart.history, currentBars]);
+  const elliottStd = useMemo(() => (elliottStyle ? { log: chartPrefs.scale === "log", forming } : null), [elliottStyle, chartPrefs.scale, forming]);
   const elliottV4Model = layerState?.elliottV4 && (timeframe === "D" || timeframe === "W") && v4Px !== null ? v4Chart.model : null;
   const officialParts = useMemo(() => (briefOpen ? officialBriefParts(v4Chart.model && v4Px ? scaleV4Model(v4Chart.model, v4Px) : null) : null), [briefOpen, v4Chart.model, v4Px]);
   // Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" (chỉ khi cờ elliottPanelV2 + elliottMap bật VÀ người dùng bật một lớp trong thẻ Hiển thị); chỉ khung Ngày / Tuần.
@@ -1374,9 +1376,9 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
   const baseScene = useMemo(() => buildScene({
     bars: currentBars, smc, wyckoff: wyckoffResult, layers: layerState, primitives: visiblePrims, draft: draftPrimitive,
     elliottDraft: taDrawV2 ? NO_POINTS : elliottDraft, fibExtension: fibExtensionMode, highlight: highlightRange,
-    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, pringWaves: patternWavesOn && (timeframe === "D" || timeframe === "W") ? { timeframe } : null, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, wyckoffPro: wyckoffProScene,
+    profile: sceneProfile, avwap: sceneAvwap, ichimoku: ichiValues, bollinger: bbValues, superTrend: stValues, msGarch: msgarchBands, elliott: elliottScene, pring: visiblePring, pringWaves: patternWavesOn && (timeframe === "D" || timeframe === "W") ? { timeframe } : null, elliottPro: elliottProInput, elliottV4: elliottV4Model, elliottV4Opts: v4Opts, elliottV4Px: v4Px ?? 1, elliottStd, wyckoffPro: wyckoffProScene,
     shapeDraft: taDrawV2 ? null : shapeDraft, digits: priceDigits, sessionBreaks: isIntradayTf(timeframe) && timeframe !== "4H", /* T-256: 4 giờ chỉ 2 nến / phiên, vạch chia phiên thành sọc kín chart */ noteOverlay: visibleNoteItems, alertOverlay, pringInsight: pringInsightScene?.items ?? null, elliottMapOverlay: elliottMapScene,
-  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay, patternWavesOn, taDrawV2]);
+  }), [elliottMapScene, pringInsightScene, currentBars, smc, wyckoffResult, layerState, visiblePrims, draftPrimitive, elliottDraft, fibExtensionMode, highlightRange, sceneProfile, sceneAvwap, ichiValues, bbValues, stValues, msgarchBands, elliottScene, visiblePring, elliottProInput, elliottV4Model, v4Opts, v4Px, elliottStd, wyckoffProScene, shapeDraft, priceDigits, timeframe, visibleNoteItems, alertOverlay, patternWavesOn, taDrawV2]);
   // SC3: hình đang chọn — vòng tròn ở các điểm neo (vàng = đã khoá).
   const selectionItems = useMemo((): SceneItem[] => {
     const p = primitives.find((x) => x.id === selectedId);
@@ -2586,6 +2588,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             {layerState?.foreign && foreignNote && !flow.isLoading && (
               <span className="px-2 py-0.5 rounded-lg bg-slate-950/85 border border-slate-600/50 text-[10px] text-slate-300" data-testid="foreign-note">Khối ngoại: {foreignNote}</span>
             )}
+            {elliottStyle && elliottV4Model && <ElliottCountPicker ticker={ticker} />}
             {layerState?.elliottPro && elliottProText && (
               <div className="px-2 py-1 rounded-lg bg-slate-950/85 border border-slate-600/50 text-[10px] leading-snug text-slate-100 flex flex-wrap items-center gap-1 max-w-full"
                 data-testid="elliott-pro-chip" title="Elliott Pro (engine v3) — diễn giải EXPERIMENTAL, không phải khuyến nghị">

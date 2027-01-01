@@ -118,8 +118,9 @@ export const OFFICIAL_EVIDENCE: readonly string[] = [
   "Không cách đếm nào vi phạm luật cứng hoặc nằm sai phía mốc của chính nó trong 320 mốc đó.",
   "Fibonacci và kênh khớp trên giá thật ngang với giá xáo trộn: chỉ để đọc, không làm tăng độ tin cậy.",
 ];
+const nameOf = (c: { pinned?: boolean; rank?: number | null }) => (c.pinned ? `Đang ghim${c.rank != null ? ` (máy xếp hạng ${c.rank})` : " (máy không còn xếp trong ba hạng đầu)"}` : c.rank != null ? `Hạng ${c.rank}` : "Cách đếm khác");
 /** EW-55: cùng các câu hỏi, đọc từ cách đếm v5.3 đang chọn trong Bản đồ. Không có tỉ trọng: điểm chỉ để xếp hạng. */
-export function buildOfficialAnswers(i: V4AnswerInput & { readonly change: string | null; readonly none: string }): ElliottAnswer[] {
+export function buildOfficialAnswers(i: V4AnswerInput & { readonly change: string | null; readonly none: string; /** EW-56: gọi đúng hạng thật và tình trạng ghim. */ readonly std?: boolean; readonly note?: string | null }): ElliottAnswer[] {
   const m = i.model, close = i.close, dq = dataAxis(i.startDate, i.closeOnlyUntil), val: [QualityLevel, string] = ["partial", OFFICIAL_REASON];
   const mk = (id: ElliottAnswer["id"], title: string, text: string, n: number, basis: string, details: readonly string[] = []): ElliottAnswer =>
     ({ id, title, text, n, basis, quality: q(dq, n ? ["ok", `${n} mục từ một cây sóng.`] : ["na", "Không có mẫu."], val), details });
@@ -131,9 +132,9 @@ export function buildOfficialAnswers(i: V4AnswerInput & { readonly change: strin
   const tr = [...m.rows].reverse().find((r) => r.targets.length);
   return [
     mk("position", Q.position, live.slice(0, 3).map((r) => `${r.current!.text} ${arrow(r.current!.dir)} trong ${r.title}`).join(" · ") || "Cấu trúc đã đủ sóng.", m.rows.length,
-      `Một cây ${m.version} trên ${m.barCount.toLocaleString("vi-VN")} phiên; điểm gốc ${m.startDate}.`, [...(i.change ? [i.change] : []), ...m.rows.map((r) => `${DEGREE_VI[r.degree]} · ${r.title}${r.current ? ` · đang ${r.current.text}` : ""}`)]),
-    mk("scenario", Q.scenario, `Hạng 1: ${m.cards[0].text}.${m.cards.length > 1 ? ` Còn ${m.cards.length - 1} cách đếm khác cũng đúng luật.` : " Không có cách đếm khác đủ điểm."}`, m.cards.length,
-      "Xếp theo độ khớp hình dạng; thứ hạng không phải xác suất.", m.cards.map((x, k) => `Hạng ${k + 1} · ${x.text}`)),
+      `Một cây ${m.version} trên ${m.barCount.toLocaleString("vi-VN")} phiên; điểm gốc ${m.startDate}.`, [...(i.note ? [i.note] : []), ...(i.change ? [i.change] : []), ...m.rows.map((r) => `${DEGREE_VI[r.degree]} · ${r.title}${r.current ? ` · đang ${r.current.text}` : ""}`)]),
+    mk("scenario", Q.scenario, `${i.std ? nameOf(m.cards[0]) : "Hạng 1"}: ${m.cards[0].text}.${m.cards.length > 1 ? ` Còn ${m.cards.length - 1} cách đếm khác cũng đúng luật.` : " Không có cách đếm khác đủ điểm."}`, m.cards.length,
+      "Xếp theo độ khớp hình dạng; thứ hạng không phải xác suất.", m.cards.map((x, k) => `${i.std ? nameOf(x) : `Hạng ${k + 1}`} · ${x.text}`)),
     mk("invalidation", Q.invalidation, root ? `Cả cách đếm sai nếu giá ${say(root)}.${small && small !== m.rows[0] ? ` Bậc nhỏ nhất (${DEGREE_VI[small.degree]}) phải đếm lại nếu giá ${say(small.invalidation!)}.` : ""}` : "Cấu trúc này chưa có mức vô hiệu.",
       inv.length, "Suy từ luật cứng của sóng đang chạy; không phải mức dừng lỗ.", inv.map((r) => `${DEGREE_VI[r.degree]}: ${say(r.invalidation!)} · ${r.invalidation!.text}`)),
     mk("target", Q.target, tr ? `${tr.current?.text}: ${tr.targets.map((t) => `${px(t.price)} (${distPct(t.price, close)})`).join(" · ")}` : "Không có mức nào còn ở phía trước mà không trái luật của cách đếm.", tr?.targets.length ?? 0,

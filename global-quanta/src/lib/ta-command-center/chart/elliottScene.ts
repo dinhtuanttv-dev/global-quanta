@@ -6,6 +6,7 @@ import type { ElliottState } from "../../quant-core/elliott";
 import { elliottProjection, shapedPath } from "../../quant-core/elliott/projection";
 import { elliottChannels, lineAt, type ChannelKind } from "../../quant-core/elliott/channels";
 import { elliottNesting } from "../../quant-core/elliott/nesting";
+import { dirInk } from "../../quant-core/elliott/waveStyle";
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type ScenePoint, type SceneItem } from "./scene";
 
@@ -18,7 +19,7 @@ export interface ElliottSceneInput {
   /** Đếm sóng bậc lớn hơn (tuần) đã ghim sang ngày — chỉ dùng trên khung D. */
   higher?: ElliottHigherDegree | null;
   /** DW8: cách đếm CHỈNH TAY (bản nháp đang sửa hoặc phiên bản đang dùng) — vẽ màu riêng, tách khỏi cách đếm tự động. */
-  mine?: { points: { date: string; price: number; label: string }[]; editing: boolean; violations: number } | null;
+  mine?: { points: { date: string; price: number; label: string }[]; editing: boolean; violations: number; /** EW-56: nhãn sát nến, đường tô theo chiều sóng. */ std?: boolean } | null;
   /** DW7: phương án xếp sau của cách đếm đang vẽ (đường kịch bản phụ). */
   alternate?: ElliottState | null;
   /** DW (23/10/2026): phần nào được vẽ — count = đếm sóng (lớp elliottAuto), fib = thang Fibonacci (elliottFib),
@@ -229,6 +230,12 @@ export function elliottMineItems(mine: NonNullable<ElliottSceneInput["mine"]>, b
   const pts = mine.points.filter((p) => dates.has(p.date));
   if (!pts.length) return [];
   const color = GQ_COLORS.cyan;
+  if (mine.std && !mine.editing && pts.length > 1) {
+    const up = (i: number) => (i ? pts[i].price >= pts[i - 1].price : pts[0].price > pts[1].price);
+    return [...pts.slice(1).map((p, i): SceneItem => ({ kind: "segment", a: { t: pts[i].date, price: pts[i].price }, b: { t: p.date, price: p.price }, color: rgba(dirInk(up(i + 1) ? 1 : -1), 0.9), width: 1.5, dash: [2, 2] })),
+      ...pts.map((p, i): SceneItem => ({ kind: "pivots", t: p.date, side: up(i) ? "H" : "L", price: p.price, rows: [{ text: p.label, color, rank: 9, size: 12, bold: true }] })),
+      { kind: "text", t: pts[pts.length - 1].date, price: pts[pts.length - 1].price, dy: up(pts.length - 1) ? -30 : 34, label: { text: `Cách đếm của tôi${mine.violations ? ` · ⚠ ${mine.violations}` : ""}`, color, priority: LABEL_PRIORITY.user } }];
+  }
   return [{ kind: "poly", points: pts.map((p) => ({ t: p.date, price: p.price })), color, width: 1.5, dash: mine.editing ? [5, 3] : undefined, nodeLabels: pts.map((p) => p.label),
     label: { text: `${mine.editing ? "Đang chỉnh" : "Cách đếm của tôi"}${mine.violations ? ` · ⚠ ${mine.violations}` : ""}`, color, priority: LABEL_PRIORITY.user } }];
 }
