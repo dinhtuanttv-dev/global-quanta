@@ -110,6 +110,10 @@ export function createLocalFirstStore({ local, inner, log = console, now = Date.
       return null;
     },
     listKv: (prefix) => local.listKv(prefix),
+    async finderKeys() {
+      const remote = await inner.finderKeys?.();
+      return [...new Set([...(remote ?? []), ...await local.listKv("pf1:saved:")])];
+    },
     async setKv(key, value) { kvMiss.delete(key); await local.setKv(key, value); if (!isLocalOnlyKv(key)) replicate(() => inner.setKv(key, value)); },
 
     // ---------- BCTC ----------

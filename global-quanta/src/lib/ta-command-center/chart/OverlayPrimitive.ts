@@ -500,7 +500,28 @@ export class OverlayPrimitive implements ISeriesPrimitive<Time> {
   /** SN3: ngày tương lai sau nến cuối (theo nhịp chuỗi, bỏ ngày nghỉ) — hình vẽ có điểm neo vượt nến cuối. */
   private future: string[] = [];
   futureDates(): readonly string[] { return this.future; }
-  setScene(scene: Scene) { this.scene = scene; this.requestUpdate?.(); }
+  // Only opt-in projections affect scale, and only while the last candle is in view.
+  private fanRange: { from: string; minValue: number; maxValue: number } | null = null;
+  autoscaleInfo(start: Logical, end: Logical) {
+    const range = this.fanRange;
+    if (!range || range.from !== this.dates[this.dates.length - 1]) return null;
+    const ts = this.chart?.timeScale();
+    const x = ts?.timeToCoordinate(toTime(range.from));
+    const anchor = x == null ? null : ts?.coordinateToLogical(x);
+    if (anchor == null || anchor < start || anchor > end) return null;
+    return { priceRange: { minValue: range.minValue, maxValue: range.maxValue } };
+  }
+  setScene(scene: Scene) {
+    this.scene = scene;
+    this.fanRange = null;
+    for (const item of scene.items) {
+      if (item.kind !== "cone" || !item.fitScale || !item.steps.length) continue;
+      const minValue = Math.min(...item.steps.map(s => s.lo));
+      const maxValue = Math.max(...item.steps.map(s => s.hi));
+      if (Number.isFinite(minValue) && Number.isFinite(maxValue)) this.fanRange = { from: item.from, minValue, maxValue };
+    }
+    this.requestUpdate?.();
+  }
 
   /** Nến mà một ngày/thời điểm neo vào: chính nó nếu có nến, ngược lại nến gần nhất TRƯỚC đó (VD khung W, 15m, ngày nghỉ). */
   resolveDate(date: string): string {

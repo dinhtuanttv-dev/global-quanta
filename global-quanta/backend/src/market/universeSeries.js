@@ -10,11 +10,13 @@ export async function mapLimit(items, n, fn) {
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k]); } }));
 }
 
-export async function loadAdjustedUniverse({ store, corporateActions, taSeries = null, historyDays = 1826 }) {
+export async function loadAdjustedUniverse({ store, corporateActions, taSeries = null, historyDays = 1826, asOf }) {
   const universe = (await store.getKv("scanner:universe"))?.value?.tickers ?? [];
   if (!universe.length) throw new Error("Chưa có universe.");
   const icb = (await store.getKv(ICB_KV))?.value ?? null;
-  const loadSeries = await createScreenerSeries({ store, corporateActions, historyDays }).prepare(universe.map((u) => u.ticker));
+  // Explicit asOf bypasses the shared day memo on a late-data refresh.
+  if (asOf) await corporateActions?.prefetch?.(universe.map((u) => u.ticker)).catch(() => {});
+  const loadSeries = await createScreenerSeries({ store, corporateActions, historyDays }).prepare(universe.map((u) => u.ticker), { asOf });
   const seriesOf = new Map();
   let skipped = 0, viaTaSeries = 0;
   const retry = [];
