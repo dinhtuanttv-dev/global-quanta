@@ -1,4 +1,5 @@
-import {fanScene,fanBlockReason,type FanTarget} from "./AIPatternFinder/fan";
+import { fanScene, fanBlockReason, type FanTarget } from "./AIPatternFinder/fan";
+import { day as finderDay } from "./AIPatternFinder/format";
 "use client";
 
 // Biểu đồ TA VN-Index — P3 (TA_VNINDEX_UPGRADE_SPEC §2.1.1):
@@ -2580,19 +2581,20 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
 
       {highlightRange && fanEnd && (
         <span className="max-w-full px-2 py-0.5 rounded-lg bg-slate-950/90 border border-violet-400/40 text-[11px] text-violet-200 inline-flex flex-wrap items-center gap-2 self-start" data-testid="highlight-chip">
-          Mẫu hình {highlightRange.start} → {highlightRange.end}
+          Mẫu {finderDay(highlightRange.start)} → {finderDay(highlightRange.end)}
           <span className="flex flex-wrap items-center gap-2" data-testid="pf-fan">
-            <span>Analog Fan · mô phỏng 20 phiên · n={highlight?.fan?.analogFan.count}</span>
-            <span className="text-teal-300">P25 {viPrice(fanEnd.lo, priceDigits)}</span>
-            <span className="text-amber-300">P50 {viPrice(fanEnd.mid, priceDigits)}</span>
-            <span className="text-teal-300">P75 {viPrice(fanEnd.hi, priceDigits)}</span>
-            <button type="button" className="underline" onClick={() => tvManagerRef.current?.showNear(isMobile ? 55 : 90, 26)}>Phóng dải</button>
-            <button type="button" className="underline" onClick={() => {
+            <span title="Khoảng một nửa kết quả sau 20 phiên của các mẫu tương tự nằm trong dải này. Dải đã co về mặt bằng chung và tính theo độ biến động của mã. Không phải dự báo.">Mô phỏng sau 20 phiên từ {highlight?.fan?.analogFan.count} mẫu đã qua{highlight?.fan?.analogFan.periods ? ` (${highlight.fan.analogFan.periods} đợt)` : ""}</span>
+            <span>Thấp {viPrice(fanEnd.lo, priceDigits)}</span>
+            <span>Giữa {viPrice(fanEnd.mid, priceDigits)}</span>
+            <span>Cao {viPrice(fanEnd.hi, priceDigits)}</span>
+            {highlight?.fan?.analogFan.base && last && <span className="text-slate-400" title="Dải của mọi mã trong một năm, cùng độ biến động. Gần trùng với dải mẫu nghĩa là hình dạng không cho thêm thông tin.">Mặt bằng {viPrice(last.close * (1 + highlight.fan.analogFan.base.p25), priceDigits)} – {viPrice(last.close * (1 + highlight.fan.analogFan.base.p75), priceDigits)}</span>}
+            <button type="button" className="ws-btn" onClick={() => tvManagerRef.current?.showNear(isMobile ? 55 : 90, 26)}>Phóng dải</button>
+            <button type="button" className="ws-btn" onClick={() => {
               const index = currentBars.findIndex(b => b.date >= highlightRange.start);
               if (index >= 0) tvManagerRef.current?.showNear(Math.max(90, currentBars.length - index + 10), 26);
             }}>Xem cả mẫu</button>
           </span>
-          <button type="button" aria-label="Bỏ khoanh vùng" onClick={() => setHighlightRange(null)}><XCircle className="w-3 h-3" /></button>
+          <button type="button" className="ws-btn" aria-label="Bỏ khoanh vùng" onClick={() => setHighlightRange(null)}><XCircle className="w-3.5 h-3.5" /></button>
         </span>
       )}
       {/* 3. Thân: chart (+ bảng chi tiết) */}
@@ -2764,7 +2766,7 @@ export default function TVChartPanel({ bars, ticker, onRequestTickerChange, high
             {highlightRange && !fanEnd && (
               <span className="px-2 py-0.5 rounded-lg bg-violet-500/15 border border-violet-400/40 text-[10px] text-violet-200 inline-flex items-center gap-1" data-testid="highlight-chip">
                 Mẫu hình {highlightRange.start} → {highlightRange.end}
-                {highlight?.fan?.ticker===ticker && <span> · Analog Fan · {fanBlocked ?? (timeframe!=="D"||replayed?"Cần khung ngày hiện tại":"Phiên chưa khớp dữ liệu quét")}</span>}
+                {highlight?.fan?.ticker===ticker && <span> · Chưa vẽ dải 20 phiên: {fanBlocked ?? (timeframe!=="D"||replayed?"Cần khung ngày hiện tại":"Phiên chưa khớp dữ liệu quét")}</span>}
                 <button type="button" aria-label="Bỏ khoanh vùng" onClick={() => setHighlightRange(null)}><XCircle className="w-3 h-3" /></button>
               </span>
             )}

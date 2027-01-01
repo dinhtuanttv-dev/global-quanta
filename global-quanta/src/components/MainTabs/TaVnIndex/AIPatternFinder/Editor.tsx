@@ -13,7 +13,8 @@ export function Pad({
 }) {
   const state = useRef<{ a: number[]; i?: number; id: number }>();
   const [preview, set] = useState<number[]>(),
-    [erase, toggle] = useState(false);
+    [erase, toggle] = useState(false),
+    [cursor, point] = useState<number>();
   const a = preview ?? values;
   const draw = (e: React.PointerEvent<SVGSVGElement>) => {
     const s = state.current;
@@ -31,8 +32,25 @@ export function Pad({
         className="pf-pad"
         viewBox="0 0 400 200"
         preserveAspectRatio="none"
-        aria-label="Vẽ hoặc chỉnh đường giá"
-        role="img"
+        aria-label={
+          "Bảng vẽ đường giá. Mũi tên trái phải chọn điểm, lên xuống đổi độ cao." +
+          (cursor == null ? "" : ` Điểm ${cursor + 1}/${a.length}, cao ${Math.round(a[cursor] * 100)}%.`)
+        }
+        role="application"
+        tabIndex={0}
+        onFocus={() => point((c) => c ?? 0)}
+        onBlur={() => point(undefined)}
+        onKeyDown={(e) => {
+          const i = Math.min(a.length - 1, cursor ?? 0),
+            step = Math.max(1, Math.round((a.length - 1) / 24));
+          const dx = e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0,
+            dy = e.key === "ArrowUp" ? 0.05 : e.key === "ArrowDown" ? -0.05 : 0;
+          if (!dx && !dy) return;
+          e.preventDefault();
+          if (dx) return point(Math.max(0, Math.min(a.length - 1, i + dx)));
+          // Kéo cả đoạn lân cận để đường không gãy thành một chấm.
+          change(values.map((v, k) => Math.max(0, Math.min(1, v + dy * Math.max(0, 1 - Math.abs(k - i) / (step * 2))))));
+        }}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -54,9 +72,15 @@ export function Pad({
       >
         {photo && <image href={photo} width="400" height="200" preserveAspectRatio="none" />}
         {overlay && (
-          <polyline points={overlay} fill="none" stroke="#f5ba43" strokeWidth="1.4" strokeDasharray="4 3" />
+          <polyline points={overlay} className="pf-guide" />
         )}
-        <polyline points={line(a)} fill="none" stroke="#28caff" strokeWidth="2" />
+        {[50, 100, 150].map((y) => (
+          <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="var(--q-line)" />
+        ))}
+        <polyline points={line(a)} fill="none" stroke="var(--q-accent)" strokeWidth="2" />
+        {cursor != null && a[cursor] != null && (
+          <line x1={(400 * cursor) / (a.length - 1)} x2={(400 * cursor) / (a.length - 1)} y1="0" y2="200" stroke="var(--q-accent-line)" />
+        )}
         {a.map((v, i) =>
           i % 10 === 0 ? (
             <circle
@@ -64,17 +88,17 @@ export function Pad({
               cx={(400 * i) / (a.length - 1)}
               cy={200 * (1 - v)}
               r="3"
-              fill="#101721"
-              stroke="white"
+              fill="var(--q-surface)"
+              stroke="var(--q-text-2)"
             />
           ) : null,
         )}
       </svg>
       <div className="pf-row">
-        <button aria-pressed={!erase} onClick={() => toggle(false)}>
+        <button type="button" aria-pressed={!erase} onClick={() => toggle(false)}>
           Vẽ / sửa
         </button>
-        <button aria-pressed={erase} onClick={() => toggle(true)}>
+        <button type="button" aria-pressed={erase} onClick={() => toggle(true)}>
           Xóa nét
         </button>
       </div>
@@ -184,7 +208,7 @@ export function Importer({
             />
             <h3>Đường giá sau chuẩn hóa</h3>
             <svg viewBox="0 0 400 95" className="pf-mini">
-              <polyline points={line(norm(result), 400, 90)} stroke="#28caff" strokeWidth="2" fill="none" />
+              <polyline points={line(norm(result), 400, 90)} stroke="var(--q-accent)" strokeWidth="2" fill="none" />
             </svg>
           </>
         )}
@@ -227,17 +251,14 @@ export function Importer({
                 />
               </label>
             ))}
-            <button disabled={!image} className="pf-primary" onClick={run}>
+            <button type="button" disabled={!image} className="pf-primary" onClick={run}>
               Trích xuất đường giá
             </button>
           </>
         ) : (
           <>
             <b>{msg}</b>
-            <p className="pf-amber">
-              Ước tính theo màu. Đường EMA, chữ và nến bị che có thể gây nhầm. Đối chiếu nét xanh và sửa trực tiếp
-              trước khi dùng.
-            </p>
+            <p>Đường xanh được đọc theo màu trên ảnh. Đường EMA, chữ hoặc nến bị che có thể làm lệch. Hãy so với ảnh và sửa trước khi dùng.</p>
             <label>
               Làm mượt {amount}%
               <input
@@ -252,14 +273,14 @@ export function Importer({
             <label>
               <input type="checkbox" checked={review} onChange={() => check(!review)} /> Đã kiểm tra đường giá
             </label>
-            <button onClick={() => put(undefined)}>Khoanh lại</button>
-            <button className="pf-primary" disabled={!review || !result} onClick={() => result && accept(result)}>
+            <button type="button" onClick={() => put(undefined)}>Khoanh lại</button>
+            <button type="button" className="pf-primary" disabled={!review || !result} onClick={() => result && accept(result)}>
               Xác nhận và dùng mẫu
             </button>
           </>
         )}
-        {err && <p role="alert">{err}</p>}
-        <button onClick={cancel}>Quay lại</button>
+        {err && <p role="alert" className="pf-error">{err}</p>}
+        <button type="button" onClick={cancel}>Quay lại</button>
         <small>Ảnh được xử lý trên thiết bị. Chỉ đường mẫu được gửi khi quét.</small>
       </aside>
     </div>

@@ -7,10 +7,12 @@ const verified = new Map(
     .split(" ")
     .map((code) => [code, transition]),
 );
-export function listing(symbol, exchange, calendar, pos, asOf) {
-  const move = verified.get(symbol);
+/** `moved`: danh sách đầy đủ từ kho (KV exchange:moved, ~299 mã); 33 mã đã đối chiếu tay chỉ là dự phòng khi kho chưa có. */
+export function listing(symbol, exchange, calendar, pos, asOf, moved) {
+  const from = moved?.get(symbol)?.effective,
+    move = (from && EXCHANGE_TRANSITIONS.find((x) => x.effective === from)) || verified.get(symbol);
   if (!move || !["HOSE", "HNX"].includes(exchange)) return { pos, exchange, at: () => exchange };
-  const at = (d) => historicalExchange(symbol, d, move.to, verified);
+  const at = (d) => historicalExchange(symbol, d, move.to, new Map([[symbol, move]]));
   const active = calendar.filter((d) => d < move.haltFrom || d > move.haltTo);
   const positions = new Map(active.map((d, i) => [d, i]));
   // No present-day match may use the last price during the two-day halt.

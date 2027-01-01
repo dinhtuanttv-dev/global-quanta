@@ -1,5 +1,7 @@
 import { build } from "vite";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const tokens = readFileSync("src/styles/quanta-ui.css", "utf8");
 const { chromium } = await import("playwright").catch(
   () => import(process.env.PF_PLAYWRIGHT_PATH ?? "../node_modules/.pa-tools/node_modules/playwright/index.mjs"),
 );
@@ -47,7 +49,7 @@ export async function renderPanel(app, gateway = "") {
     res
       .type("html")
       .send(
-        "<!doctype html><meta charset=utf-8><style>body{background:#080c13;color:white;font:14px Arial}*{box-sizing:border-box}</style>" +
+        "<!doctype html><meta charset=utf-8><style>" + tokens + "body{background:#080c13;color:white;font:14px Arial}*{box-sizing:border-box}</style>" +
           styles +
           '<main></main><script type=module src="/pf-entry.js"></script>',
       ),
@@ -70,21 +72,22 @@ export async function runBrowser(app, origin, owner, day, hits, lib, name) {
       await p.exposeFunction("localSession", () => owner);
       await p.goto(origin);
       const click = (name) => p.getByRole("button", { name, exact: true }).click();
-      await click("Mẫu có sẵn");
+      const tab = (name) => p.getByRole("tab", { name }).click();
+      await tab("Mẫu có sẵn");
       await p.locator(".pf-rules button").first().waitFor();
       const cards = p.locator(".pf-rules button");
       assert.equal(await cards.count(), 15);
       for (let i = 0; i < 15; i++)
-        assert.equal(await cards.nth(i).locator("span").innerText(), lib.groups[i].rows.length + " mã");
+        assert.equal(await cards.nth(i).locator(".pf-row .pf-num").innerText(), lib.groups[i].rows.filter((x) => x.value20 >= 5e9).length + " mã");
       if (process.argv.includes("--evidence") && width === 1440)
         await p.screenshot({ path: "docs/PF-01-rules-" + day + ".png", fullPage: true });
-      const i = lib.groups.findIndex((g) => g.rows.length);
+      const i = lib.groups.findIndex((g) => g.rows.some((x) => x.value20 >= 5e9));
       assert.ok(i >= 0);
       await cards.nth(i).click();
-      await p.getByText(lib.groups[i].rows[0].symbol, { exact: true }).first().waitFor();
+      await p.getByText(lib.groups[i].rows.find((x) => x.value20 >= 5e9).symbol, { exact: true }).first().waitFor();
       await p.locator("article button").first().click();
       assert.equal((await p.evaluate(() => window.selected)).h.end, day);
-      await click("Tự thiết kế");
+      await tab("Tự thiết kế");
       await click(
         {
           vcp: "VCP",
@@ -100,9 +103,9 @@ export async function runBrowser(app, origin, owner, day, hits, lib, name) {
         }[name],
       );
       await click("Quét mô hình");
-      await p.getByText(hits[name] + " kết quả", { exact: true }).waitFor();
+      await p.getByText(hits[name] + " mã khớp", { exact: true }).waitFor();
       await p
-        .getByText("Chốt " + day, { exact: false })
+        .getByText("Phiên " + day.split("-").reverse().join("/"), { exact: false })
         .first()
         .waitFor();
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

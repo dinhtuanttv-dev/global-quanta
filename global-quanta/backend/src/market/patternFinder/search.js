@@ -1,10 +1,23 @@
-import { analogStats, excessReturns, microFlags } from "./outcomes.js";
+import {
+  FAN_MIN,
+  FAN_DAYS,
+  baseBeat,
+  baseUnits,
+  beatStats,
+  dailyVol,
+  excessReturns,
+  fanFor,
+  fanUnits,
+  microFlags,
+  scaledPath,
+} from "./outcomes.js";
+import { computeRsRating } from "../scanner/formulas.js";
 import { coilingRadar } from "./coilingRadar.js";
 import { scales, volumeWindow, logVolumes, volumeCurve, profiles } from "./analogPro.js";
 import { listing } from "./listing.js";
 import { sessions } from "./sessions.js";
 import { validate, prepare, evaluate, indicators, match, templates, version } from "./engine.js";
-export function indexMarket({ audit, seriesOf, universe, benchBars, sectorOf, expected }, asOf) {
+export function indexMarket({ audit, seriesOf, universe, benchBars, sectorOf, expected, moved }, asOf) {
   const observed = [
     ...new Set(
       benchBars
@@ -15,16 +28,15 @@ export function indexMarket({ audit, seriesOf, universe, benchBars, sectorOf, ex
   ]
     .sort()
     .slice(-760);
-  const calendar = expected ?? sessions(observed, asOf),
-    hasIndex = new Set(observed);
+  const calendar = expected ?? sessions(observed, asOf);
   if (calendar.at(-1) !== asOf) throw new Error("Kho chưa đóng phiên đích");
   const globalPos = new Map(calendar.map((d, i) => [d, i])),
     stocks = new Map();
   for (const u of universe) {
     const symbol = u.ticker,
-      info = listing(symbol, u.exchange ?? "", calendar, globalPos, asOf),
+      info = listing(symbol, u.exchange ?? "", calendar, globalPos, asOf, moved),
       pos = info.pos,
-      raw = (seriesOf.get(symbol) ?? []).filter((b) => pos.has(b.date) && hasIndex.has(b.date) && !b.partial);
+      raw = (seriesOf.get(symbol) ?? []).filter((b) => pos.has(b.date) && !b.partial);
     // Quarantine inconsistent candles without fabricating OHLC or compressing time.
     // The calendar position check below still forbids any window crossing a gap.
     if (raw.some((b, i) => i > 0 && b.date <= raw[i - 1].date)) continue;
@@ -68,44 +80,29 @@ function context(bars, pos, i, n, needed) {
   const enough = start >= 0 && pos.get(bars[i].date) - pos.get(bars[start].date) === i - start;
   return bars.slice(enough ? start : i - n + 1, i + 1);
 }
-export function search(index, query) {
-  const q = validate(query),
-    { stocks, pos: globalPos, calendar, asOf } = index;
-  let path = q.series ?? templates[q.preset],
-    sourceEnd,
-    volumes = profiles[q.preset];
-  if (q.symbol) {
-    const pos = stocks.get(q.symbol)?.pos;
-    const source =
-      stocks.get(q.symbol)?.bars.filter((b) => (!q.from || b.date >= q.from) && (!q.to || b.date <= q.to)) ?? [];
-    const sample = q.from ? source : source.slice(-q.window);
-    sourceEnd = sample.at(-1)?.date;
-    if (
-      !sample.length ||
-      pos.get(sourceEnd) - pos.get(sample[0].date) !== sample.length - 1 ||
-      sample.length < (q.from ? 5 : q.window) ||
-      sample.length > 512 ||
-      (!q.to && sourceEnd !== asOf)
-    )
-      throw new Error("Kiểm tra lại mã nguồn, ngày và độ dài mẫu (5–512 phiên)");
-    volumes = sample.map((b) => (b.missingVolume ? null : b.volume));
-    path = sample.map((b) => b.close);
-  }
-  const ref = prepare(path),
-    result = [],
+const refuse = (message) => Object.assign(new Error(message), { statusCode: 422 });
+const DEADLINE_MS = 25_000;
+/** Cửa sổ khớp tốt nhất của mỗi mã; `age` = [mới nhất, cũ nhất] tính bằng số phiên trước ngày chốt. */
+function collect(index, q, ref, volumes, age, deadline) {
+  const { stocks, pos: globalPos, calendar, asOf } = index;
+  const result = [],
     near = [];
   const covered = [],
-    pending = [];
+    pending = [],
+    unsupported = [];
   let scanned = 0,
     windows = 0,
     miss = 0;
   const sizes = scales(q.window, q.proOptions?.multiScale);
   const weight = q.proOptions?.volumeWeight ?? 0,
     volRef = weight ? volumeCurve(volumes) : null;
+  const first = Math.max(0, calendar.length - 1 - age[1]),
+    last = calendar.length - 1 - age[0];
   const symbols = q.scope ?? Array.from(stocks.keys());
   for (const symbol of symbols) {
     const item = stocks.get(symbol);
     if (!item || symbol === q.symbol) continue;
+    if (Date.now() > deadline) throw Object.assign(new Error("Lượt quét quá nặng. Thu hẹp phạm vi, bỏ quét nhiều độ dài hoặc chọn \"Đang hình thành\"."), { statusCode: 503 });
     const { bars, prices, pos, sector } = item;
     const logVol = volRef ? (item.logVol ??= logVolumes(bars)) : null;
     let best,
@@ -117,7 +114,9 @@ export function search(index, query) {
       for (let i = bars.length - 1; i >= n - 1; i--) {
         const t = pos.get(bars[i].date),
           start = i - n + 1;
-        if (globalPos.get(bars[i].date) < calendar.length - (q.where === "now" ? 1 : 252)) break;
+        const at = globalPos.get(bars[i].date);
+        if (at < first) break;
+        if (at > last) continue;
         if (t - pos.get(bars[start].date) !== n - 1) continue;
 
         windows++;
@@ -185,23 +184,111 @@ export function search(index, query) {
     } else {
       miss++;
       const need = Math.min(...sizes) - 1;
-      const last = pos.get(asOf);
+      const end = pos.get(asOf);
       const late =
-        q.proOptions &&
         q.where === "now" &&
-        last != null &&
+        end != null &&
         bars.length >= need &&
-        last - pos.get(bars.at(-1).date) === 1 &&
-        last - pos.get(bars.at(-need).date) === need &&
+        end - pos.get(bars.at(-1).date) === 1 &&
+        end - pos.get(bars.at(-need).date) === need &&
         !index.confirmedZero.has(symbol + "@" + asOf);
-      if (unknown || late) pending.push(symbol);
+      // Nến phiên chốt đã có giá mà chưa có khối lượng cũng là dữ liệu về muộn.
+      const fresh = bars.at(-1).date === asOf && !Number.isFinite(bars.at(-1).missingVolume ? null : bars.at(-1).volume);
+      if (late || (unknown && q.where === "now" && fresh)) pending.push(symbol);
+      else if (unknown) unsupported.push(symbol);
     }
     if (best) result.push(best);
     else if (closest) near.push(closest);
   }
-  const sort = (a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol);
-  const rows = (result.length ? result : near).sort(sort);
+  return { result, near, covered, pending, unsupported, scanned, windows, miss, symbols, volumeUsed: !!volRef };
+}
+/** Bảng RS và giá trị giao dịch TB 20 phiên của cả tập mã, tính một lần cho mỗi bản dữ liệu. RS dùng đúng công thức bộ quét (64 phiên). */
+function strength(index) {
+  if (index.strength) return index.strength;
+  const gain = new Map(),
+    out = new Map();
+  for (const [symbol, { bars, prices, pos }] of index.stocks) {
+    const i = bars.length - 1,
+      whole = i >= 64 && bars[i].date === index.asOf && pos.get(bars[i].date) - pos.get(bars[i - 64].date) === 64;
+    if (whole) gain.set(symbol, prices[i] / prices[i - 64] - 1);
+    const values = bars.slice(-20).map((b) => b.value ?? b.close * b.volume);
+    out.set(symbol, {
+      value20: values.length === 20 && values.every(Number.isFinite) ? values.reduce((s, x) => s + x, 0) / 20 : null,
+      last: prices[i],
+    });
+  }
+  const all = [...gain.values()];
+  for (const [symbol, g] of gain) if (all.length >= 50) out.get(symbol).rs = Math.round(computeRsRating(g, all));
+  return (index.strength = out);
+}
+/** Dải 20 phiên chỉ cho mã có mẫu kết thúc ĐÚNG ngày chốt; mẫu tương tự phải kết thúc ít nhất 20 phiên trước đó. */
+function buildFan(index, q, ref, volumes, deadline) {
+  const pool = collect(index, { ...q, where: "history", symbol: undefined, scope: null, proOptions: { volumeWeight: q.proOptions?.volumeWeight ?? 0 } }, ref, volumes, [FAN_DAYS, 251], deadline);
+  const paths = [],
+    weeks = new Set();
+  for (const hit of pool.result.sort(byScore)) {
+    if (paths.length >= 60) break;
+    const item = index.stocks.get(hit.symbol),
+      path = scaledPath(item, hit.index);
+    if (!path) continue;
+    paths.push(path);
+    weeks.add(Math.floor(index.pos.get(hit.end) / FAN_DAYS));
+  }
+  index.base ??= baseUnits(index);
+  if (paths.length < FAN_MIN || !index.base) return { found: paths.length, of: () => null };
+  const own = fanUnits(paths);
+  return {
+    found: paths.length,
+    of(symbol) {
+      const item = index.stocks.get(symbol),
+        i = item ? item.bars.length - 1 : -1;
+      if (i < 0 || item.bars[i].date !== index.asOf) return null;
+      const vol = dailyVol(item.prices, i, item.bars, item.pos);
+      return vol && fanFor(own, vol, paths.length, weeks.size, index.base);
+    },
+  };
+}
+const byScore = (a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol);
+export function search(index, query) {
+  const q = validate(query),
+    { stocks, asOf } = index,
+    deadline = Date.now() + DEADLINE_MS;
+  let path = q.series ?? templates[q.preset],
+    sourceEnd,
+    volumes = profiles[q.preset];
+  if (q.symbol) {
+    const pos = stocks.get(q.symbol)?.pos;
+    const source =
+      stocks.get(q.symbol)?.bars.filter((b) => (!q.from || b.date >= q.from) && (!q.to || b.date <= q.to)) ?? [];
+    const sample = q.from ? source : source.slice(-q.window);
+    sourceEnd = sample.at(-1)?.date;
+    if (
+      !sample.length ||
+      pos.get(sourceEnd) - pos.get(sample[0].date) !== sample.length - 1 ||
+      sample.length < (q.from ? 5 : q.window) ||
+      sample.length > 512 ||
+      (!q.to && sourceEnd !== asOf)
+    )
+      throw refuse("Kiểm tra lại mã nguồn, ngày và độ dài mẫu (5–512 phiên)");
+    volumes = sample.map((b) => (b.missingVolume ? null : b.volume));
+    path = sample.map((b) => b.close);
+    if (Math.max(...path) / Math.min(...path) < 1.03) throw refuse("Đoạn mẫu gần như đi ngang, chưa đủ biên độ để so sánh");
+  }
+  const ref = prepare(path);
+  const { result, near, covered, pending, unsupported, scanned, windows, miss, symbols, volumeUsed } = collect(
+    index,
+    q,
+    ref,
+    volumes,
+    q.where === "now" ? [0, 0] : [0, 251],
+    deadline,
+  );
+  const rows = (result.length ? result : near).sort(byScore);
   // Resolve only the chosen windows before reading any subsequent observations.
+  const facts = strength(index),
+    sourceLive = q.where === "history" && !!q.symbol && sourceEnd === asOf,
+    live = result.length && (sourceLive || rows.some((r) => r.end === asOf)),
+    fan = q.proOptions && live ? buildFan(index, q, ref, volumes, deadline) : null;
   const cards = rows.slice(0, result.length ? 60 : 6).map(({ index: i, ...r }) => {
     const n = r.matchedWindow ?? q.window;
     const { bars, pos } = stocks.get(r.symbol),
@@ -230,9 +317,15 @@ export function search(index, query) {
             : null;
         }
     }
+    const target = result.length && r.end === asOf ? fan?.of(r.symbol) : null,
+      fact = facts.get(r.symbol);
     return {
       ...r,
       ...extra,
+      ...(target ? { fan: target } : {}),
+      rs: fact.rs ?? null,
+      value20: fact.value20,
+      last: fact.last,
       before: bars
         .slice(Math.max(0, i - n - 29), i - n + 1)
         .filter((b, k, a) => pos.get(b.date) === t - n - (a.length - 1 - k))
@@ -255,8 +348,14 @@ export function search(index, query) {
     };
   });
   return {
-    ...(q.proOptions && q.where === "history" ? analogStats(result.length ? cards : []) : {}),
+    ...(q.proOptions && q.where === "history"
+      ? { ...beatStats(result.length ? cards : []), baseRate: (index.beat ??= baseBeat(index)) }
+      : {}),
+    ...(fan ? { fanFound: fan.found, fanNeed: FAN_MIN } : {}),
+    ...(fan && sourceLive ? { sourceFan: fan.of(q.symbol) } : {}),
+    volumeIgnored: (q.proOptions?.volumeWeight ?? 0) > 0 && !volumeUsed,
     pending,
+    unsupported,
     covered,
     asOf,
     sourceEnd,

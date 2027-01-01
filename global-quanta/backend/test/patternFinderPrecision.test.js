@@ -83,7 +83,7 @@ test("no filter crosses a market gap when short scale wins", () => {
   for (const v of Object.values(evaluate(filters, bars, bars.length - 1, ema))) assert.equal(v, "UNKNOWN");
   const r = search(idx, { ...query, filters: ["roc", "rvol", "liquid"] });
   assert.equal(r.total, 0);
-  assert.deepEqual(r.pending, ["AAA"]);
+  assert.deepEqual(r.unsupported, ["AAA"]);
 });
 test("short patterns use enough contiguous context for dry-up, not a longer pivot", () => {
   const bars = candles(32);

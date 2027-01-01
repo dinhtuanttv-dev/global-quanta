@@ -19,17 +19,20 @@ export function mountFinder(router, getMarketRuntime, handle, verifyUser) {
   router.post(
     "/pattern-finder/catalog",
     handle(async (req, res) => {
-      await verifyUser(req.headers.authorization);
-      res.json(await getMarketRuntime().finder.catalog(req.body?.scope));
+      const user = await verifyUser(req.headers.authorization);
+      res.json(await getMarketRuntime().finder.catalog(req.body?.scope, { user }));
     }),
   );
   router.post(
     "/pattern-finder/search",
     handle(async (req, res) => {
-      await verifyUser(req.headers.authorization);
-      const rt = getMarketRuntime();
-      const { all, covered, ...result } = await rt.finder.scan(finderQuery(rt, req.body));
-      res.json(result);
+      const user = await verifyUser(req.headers.authorization);
+      const rt = getMarketRuntime(),
+        gone = new AbortController();
+      // Người dùng bỏ trang hoặc bấm Hủy: lượt chưa chạy thì không chạy nữa.
+      res.on("close", () => !res.writableEnded && gone.abort());
+      const { all, covered, ...result } = await rt.finder.scan(finderQuery(rt, req.body), { user, signal: gone.signal });
+      if (!gone.signal.aborted) res.json(result);
     }),
   );
   router.get(

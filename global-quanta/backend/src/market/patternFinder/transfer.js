@@ -1,11 +1,9 @@
-import { sessions } from "./sessions.js";
+import { marketCalendar } from "./sessions.js";
 // Transfer numeric columns instead of cloning a second object graph on the Gateway heap.
 const fields = ["open", "high", "low", "close", "volume", "value", "fallback"];
 const stride = 1 + fields.length;
-export async function pack({ audit, universe, sectorOf, benchBars, seriesOf }, day) {
-  const dates = [...new Set(benchBars.filter((b) => !b.partial && b.date <= day).map((b) => b.date))]
-    .sort()
-    .slice(-760);
+export async function pack({ audit, universe, sectorOf, benchBars, seriesOf, moved }, target) {
+  const { day, dates } = marketCalendar({ benchBars, seriesOf }, target);
   const pos = new Map(dates.map((d, i) => [d, i])),
     columns = new Map();
   for (const [symbol, bars] of seriesOf) {
@@ -27,9 +25,9 @@ export async function pack({ audit, universe, sectorOf, benchBars, seriesOf }, d
     if (columns.size % 32 === 0) await new Promise((resolve) => setImmediate(resolve));
   }
   const benchmark = benchBars.filter((b) => !b.partial && pos.has(b.date)).map((b) => [b.date, b.close]);
-  return { zero: audit?.zero, universe, sectorOf, dates, benchmark, columns, expected: sessions(dates, day) };
+  return { day, zero: audit?.zero, universe, sectorOf, moved, dates, benchmark, columns, expected: dates };
 }
-export function unpack({ zero, universe, sectorOf, dates, benchmark, columns, expected }) {
+export function unpack({ zero, universe, sectorOf, moved, dates, benchmark, columns, expected }) {
   const seriesOf = new Map();
   for (const [symbol, col] of columns) {
     const bars = [];
@@ -51,6 +49,7 @@ export function unpack({ zero, universe, sectorOf, dates, benchmark, columns, ex
     audit: { zero },
     universe,
     sectorOf,
+    moved,
     expected,
     benchBars: benchmark?.map(([date, close]) => ({ date, close })) ?? dates.map((date) => ({ date })),
     seriesOf,

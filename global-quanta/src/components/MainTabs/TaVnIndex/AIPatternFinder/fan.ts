@@ -1,5 +1,15 @@
 import type { SceneItem } from "../../../../lib/ta-command-center/chart/scene";
-export type AnalogFan = { horizons: number[]; p25: number[]; p50: number[]; p75: number[]; count: number };
+export type AnalogFan = {
+  horizons: number[];
+  p25: number[];
+  p50: number[];
+  p75: number[];
+  /** Số mẫu tương tự đã đi hết 20 phiên, và số đợt 20 phiên khác nhau mà chúng rơi vào. */
+  count: number;
+  periods?: number;
+  /** Mặt bằng mọi mã, đã theo độ biến động của mã này, ở phiên 20. */
+  base?: { p25: number; p50: number; p75: number } | null;
+};
 export type FanTarget = { analogFan: AnalogFan; ticker: string; asOf: string };
 export function fanBlockReason(
   basis: string | null,
@@ -28,7 +38,7 @@ export function fanScene(
     return [];
   const f = target.analogFan;
   if (
-    f.count < 2 ||
+    f.count < 8 ||
     f.horizons.length !== 20 ||
     !f.horizons.every(
       (k, i) =>
@@ -52,9 +62,9 @@ export function fanScene(
         mid: last.close * (1 + f.p50[i]),
         hi: last.close * (1 + f.p75[i]),
       })),
-      fill: "rgba(45,212,191,.14)",
-      stroke: "#2dd4bf",
-      midColor: "#fbbf24",
+      fill: "rgba(148,163,184,.14)",
+      stroke: "#94a3b8",
+      midColor: "#cbd5e1",
     },
   ];
 }

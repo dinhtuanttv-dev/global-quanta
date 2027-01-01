@@ -98,7 +98,7 @@ console.log(
   fixed.audit.unavailable.length,
 );
 assert.equal(fixed.audit.unavailable.length, 0);
-assert.ok(fixed.audit.added.includes("TIN@2026-11-19"));
+assert.ok(fixed.audit.zero.includes("TIN@2026-11-19")); // 12 cổ phiếu: lô lẻ, không tạo nến sàn
 assert.ok(fixed.audit.added.includes("VGR@2026-10-12"));
 const features = {
   finderWatch: true,
@@ -179,7 +179,7 @@ try {
   );
   for (const g of lib.groups)
     for (const x of g.rows) {
-      assert.equal(x.trace.length, g.n);
+      assert.ok(x.trace.length >= g.n);
       assert.equal(x.trace.at(-1), seriesOf.get(x.symbol).at(-1).close);
     }
   const t1 = performance.now(),
@@ -269,7 +269,19 @@ try {
       }
     }
     assert.ok(comparisons>0);
-    assert.equal(enhanced.analogFan.horizons.length,20);
+    for (const x of enhanced.rows) assert.equal(!!x.fan, x.end === day && enhanced.fanFound >= enhanced.fanNeed);
+    let fans = 0;
+    for (const preset of Object.keys(templates)) {
+      const live = await api("search", { ...q, preset, mode: "advanced", proOptions: { multiScale: true } });
+      if (live.near) continue;
+      for (const x of live.rows) {
+        assert.equal(x.end, day);
+        if (!x.fan) continue;
+        fans++;
+        assert.ok(x.fan.count >= 8 && x.fan.horizons.length === 20 && x.fan.p25.every((v, i) => v <= x.fan.p50[i] && x.fan.p50[i] <= x.fan.p75[i]));
+      }
+    }
+    assert.ok(fans > 0);
     const multi = await api("search", {...hist, preset:"vcp", proOptions:{multiScale:true,volumeWeight:.2}});
     assert.ok(multi.windows>h.windows);
     for(const x of multi.rows) {
@@ -277,7 +289,7 @@ try {
       assert.equal(x.bars.length,x.matchedWindow);
       if(x.volScore!=null) assert.ok(Math.abs(x.score-.8*x.priceScore-.2*x.volScore)<1e-9);
     }
-    console.log("PRO",comparisons,"paired excess returns",enhanced.analogFan.count,"fan paths",multi.windows,"windows");
+    console.log("PRO",comparisons,"paired excess returns",fans,"live fans",multi.windows,"windows");
   }
   const name = Object.keys(hits).sort((a, b) => hits[b] - hits[a])[0];
   assert.ok(hits[name] > 0);

@@ -128,7 +128,9 @@ test("HTTP, two authenticated users, worker, persisted KV contract, restart and 
   assert.equal((await rt.finder.refresh()).updated, 0);
   features.finderAdvanced = true;
   assert.equal((await rt.finder.refresh()).updated, 1);
-  assert.equal((await call("saved", a))[0].events[0].type, "NEW_MATCH");
+  const [watched] = await call("saved", a);
+  assert.equal(watched.baseline, true);
+  assert.deepEqual(watched.events, []);
   assert.equal((await call("saved", a, { toggle: item.id, enabled: false }))[0].watch, false);
   assert.deepEqual(await call("saved", a, { remove: item.id }), []);
   rt.finder.close();
@@ -163,7 +165,7 @@ test("16:35 and 17:20 scheduler, two sessions, delayed volume and no duplicate c
     await pending;
     return (await finder.saved("owner"))[0];
   }
-  assert.equal((await tick("16:35")).events[0].type, "NEW_MATCH");
+  assert.equal((await tick("16:35")).matches.length, 1);
   await tick("17:20");
   end++;
   missing = true;

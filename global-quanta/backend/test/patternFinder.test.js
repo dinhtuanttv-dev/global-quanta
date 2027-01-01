@@ -68,7 +68,7 @@ test("Invalid OHLC is quarantined locally and EMA warm-up restarts after that ga
   const ema = indicators(item.bars, index.pos);
   assert.equal(ema[200].at(-1), null);
   assert.ok(Number.isFinite(ema[50].at(-1)));
-  assert.ok(search(index, { ...q, filters: ["C200"] }).pending.includes("BBB"));
+  assert.ok(search(index, { ...q, filters: ["C200"] }).unsupported.includes("BBB"));
   assert.ok(broken.close > broken.high);
 });
 test("invariance and constrained DTW", () => {
@@ -147,7 +147,13 @@ test("real worker, cache, account isolation and daily watch idempotency", async 
   await Promise.all(["A", "B"].map((name) => finder.save("one", { name, query: q, watch: true })));
   assert.equal((await finder.saved("one")).length, 2);
   assert.deepEqual(await finder.saved("other"), []);
-  assert.equal((await finder.refresh()).updated, 2);
-  assert.equal((await finder.saved("one"))[0].events[0].type, "NEW_MATCH");
+  // Bộ giả có một mã trễ đúng một phiên: lượt thường để chờ, lượt cuối ngày mới chốt.
+  assert.deepEqual(await finder.refresh(), { updated: 0, pending: 2 });
+  assert.equal((await finder.refresh({ final: true })).updated, 2);
+  // Lượt đầu lập mốc: hai mã khớp sẵn không phải tin mới.
+  const [first] = await finder.saved("one");
+  assert.equal(first.baseline, true);
+  assert.equal(first.matches.length, 2);
+  assert.deepEqual(first.events, []);
   assert.equal((await finder.refresh()).updated, 0);
 });

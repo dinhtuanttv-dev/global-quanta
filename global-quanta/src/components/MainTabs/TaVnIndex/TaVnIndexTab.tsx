@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import "../../../styles/q-glass.css"; // OG0: chủ đề kính dùng chung — nạp TRƯỚC ta-glass.css để luật riêng của chart thắng (cùng độ đặc hiệu)
-import { Boxes, ChartCandlestick, Funnel, type LucideIcon } from "lucide-react";
+import { Boxes, ChartCandlestick, Funnel, ScanSearch, type LucideIcon } from "lucide-react";
 import "../../../styles/ta-glass.css"; // chuẩn kính tối của tab Kỹ thuật (T-011, docs/quanta-ui-v2/01 §7)
 import { useAppStore } from "../../../store/useAppStore";
 import TickerSelector, { DEFAULT_TA_SYMBOL } from "./TickerSelector";
@@ -22,7 +22,7 @@ import IhsFilterPanel from "./ihs/IhsFilterPanel";
 import Cong0Panel from "./Cong0Panel";
 import Cycle3DPanel from "./Cycle3DPanel";
 import SepaPanel from "./SepaPanel";
-import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
+import { FEATURES_DEFAULT, useMarketFeatures } from "../../../hooks/useMarketFeatures";
 
 /** Elliott Pro v4 · EW0: trang duyệt nhãn chuẩn — chỉ khi có ?elliottGold=1 (không vào menu, tải riêng khi cần). */
 const ElliottGoldReview = lazy(() => import("./elliott/ElliottGoldReview"));
@@ -86,7 +86,11 @@ export default function TaVnIndexTab() {
   useEffect(() => { if (mainSub === "filters") setFiltersOpened(true); }, [mainSub]);
   // Tab Chu kỳ 3D: chỉ khi Gateway bật FEATURE_CYCLE3D. Dựng khi mở lần đầu rồi giữ trong cây như Bộ Lọc.
   const features = useMarketFeatures();
-  const activeSubTab = requestedTab==="pattern-finder"&&!features.patternFinder?"pattern":requestedTab;
+  // Mở thẳng bằng đường dẫn: chờ Gateway báo cờ (tối đa 6 giây) để không nháy sang bộ lọc khác rồi mới quay lại.
+  const [finderWaited, setFinderWaited] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setFinderWaited(true), 6000); return () => clearTimeout(t); }, []);
+  const finderPending = requestedTab === "pattern-finder" && features === FEATURES_DEFAULT && !finderWaited;
+  const activeSubTab = requestedTab === "pattern-finder" && !features.patternFinder && !finderPending ? "pattern" : requestedTab;
   const [finderSource,setFinderSource]=useState<{symbol:string}>();
   const [finderMounted,setFinderMounted]=useState(false);
   useEffect(()=>{if(activeSubTab==="pattern-finder")setFinderMounted(true)},[activeSubTab]);
@@ -234,8 +238,10 @@ export default function TaVnIndexTab() {
           </div>
         )}
         {/* Ô chọn mã nằm trong thanh đầu của workspace. */}
-        {features.patternFinder && /^[A-Z][A-Z0-9]{2}$/.test(ticker) && <button type="button" className="ws-btn" onClick={()=>{setFinderSource({symbol:ticker});setActiveSubTab("pattern-finder");setMainSub("filters")}}>Tìm biểu đồ tương tự · {ticker}</button>}
-        <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} noteFocus={noteFocus} paneVisible={shownSub === "analysis"} tickerSlot={<TickerSelector indexMenu={features.taToolbarV2} ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />} /></PanelBoundary>
+        <PanelBoundary label="biểu đồ" resetKey={ticker} testid="panel-error-chart"><TaCommandCenterTab ticker={ticker} onRequestTickerChange={setTicker} highlight={highlight} noteFocus={noteFocus} paneVisible={shownSub === "analysis"} tickerSlot={<>
+          <TickerSelector indexMenu={features.taToolbarV2} ticker={ticker} onChange={(t) => { setTicker(t); setHighlight(null); }} />
+          {features.patternFinder && /^[A-Z][A-Z0-9]{2}$/.test(ticker) && <button type="button" className="ws-btn" data-testid="pf-similar" title={`Tìm mã có biểu đồ giống ${ticker}`} aria-label={`Tìm mã có biểu đồ giống ${ticker}`} onClick={() => { setFinderSource({ symbol: ticker }); setActiveSubTab("pattern-finder"); setMainSub("filters"); }}><ScanSearch className="w-3.5 h-3.5" /></button>}
+        </>} /></PanelBoundary>
       </div>
 
       {/* Tab con 2 — 7 bộ lọc. Dựng khi mở lần đầu, sau đó giữ trong cây. Đây vẫn là nơi DUY NHẤT render các bộ lọc. */}
@@ -247,6 +253,7 @@ export default function TaVnIndexTab() {
           <div style={{ marginTop: 8 }}>
             {/* Bộ Lọc phần 1 — Cổng 0 v0.4 (pha, chu kỳ, vùng điều chỉnh, đa khung). Phần 2 là các bộ lọc bên dưới; hai phần nối theo mã (mục 3.3). */}
             {gw && activeSubTab !== "pattern-finder" && activeSubTab !== "aichart" && <PanelBoundary label="Cổng 0 v0.4" resetKey="cong0" testid="panel-error-cong0"><Cong0Panel onSelectTicker={handleCandidateSelect} /></PanelBoundary>}
+            {finderPending && <p role="status">Đang tải bộ quét…</p>}
             {features.patternFinder && (finderMounted||activeSubTab==="pattern-finder") && <div hidden={activeSubTab!=="pattern-finder"}>
               <PanelBoundary label="AI Pattern Finder" resetKey="pattern-finder">
                 <Suspense fallback={<p>Đang tải bộ quét…</p>}><FinderPanel visible={shownSub==="filters"&&activeSubTab==="pattern-finder"} source={finderSource} features={features} open={handleCandidateSelect} vision={openVision}/></Suspense>

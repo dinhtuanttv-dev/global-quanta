@@ -75,12 +75,13 @@ export async function check({ base, origin, preview, passwords, row }) {
       p.on("pageerror", (e) => console.log("page", e.name));
       await p.goto(origin);
       const click = (name) => p.getByRole("button", { name, exact: true }).click();
+      const tab = (name) => p.getByRole("tab", { name }).click();
       const response = (part, method = "GET") =>
         p.waitForResponse((r) => r.url() === endpoint + part && r.request().method() === method, {
           timeout: 55000,
         });
       if (i === 0 && !row) {
-        await click("Tự thiết kế");
+        await tab("Tự thiết kế");
         await click("Hồi chữ V");
         const [scan] = await Promise.all([response("search", "POST"), click("Quét mô hình")]);
         assert.ok(scan.ok());
@@ -88,18 +89,19 @@ export async function check({ base, origin, preview, passwords, row }) {
         console.log("SCAN", r.asOf, r.scanned, r.total, r.recovery);
         assert.equal(r.asOf, "2026-12-30");
         assert.ok(r.total > 0);
-        assert.equal(r.scanned, 245);
+        assert.equal(r.scanned, 244); // TIN 19/11 chỉ khớp 12 cổ phiếu: lô lẻ, không tạo nến
+        assert.ok(r.version === "pf-3.0" && r.rows.every((x) => x.end === r.asOf));
         assert.equal(r.recovery.unavailable, 0);
-        await p.getByText(r.total + " kết quả", { exact: true }).waitFor();
+        await p.getByText(r.total + " mã khớp", { exact: true }).waitFor();
         await p.locator("summary").filter({ hasText: "Lưu, theo dõi" }).click();
         await p.getByPlaceholder("Tên mẫu").fill("PF-P3-Railway");
-        await p.getByText("Quét lại sau phiên", { exact: false }).first().click();
+        await p.getByText("Quét lại sau mỗi phiên", { exact: false }).first().click();
         const [post] = await Promise.all([response("saved", "POST"), click("Lưu mẫu")]);
         assert.ok(post.ok());
         saved = (await post.json())[0];
         assert.ok(saved.id && saved.watch && saved.query.preset === "recovery");
       } else {
-        const [res] = await Promise.all([response("saved"), click("Đã lưu")]);
+        const [res] = await Promise.all([response("saved"), tab("Đã lưu")]);
         assert.ok(res.ok());
         const list = await res.json();
         if (i === 1) assert.deepEqual(list, []);

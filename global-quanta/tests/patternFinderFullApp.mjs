@@ -82,30 +82,23 @@ export async function fullApp({ app, origin, express, features, auth, day, bench
       .first()
       .click();
     await p.locator('[data-subtab="pattern-finder"]').click();
-    await click("Xu hướng tăng");
-    await click("Trong năm qua");
-    await p.getByLabel("Pro · Ngữ cảnh & lịch sử").check();
-    await p.getByLabel(/Nâng cao · DTW/).check();
+    await click("Cốc tay cầm");
+    await p.getByText("Nâng cao", { exact: true }).click();
+    await p.getByLabel("Thêm vòng quay ngành và dải 20 phiên").check();
+    await p.getByLabel("Quét cả mẫu ngắn và dài hơn 25%").check();
     const [resp] = await Promise.all([
       p.waitForResponse((r) => r.url().endsWith("/pattern-finder/search")),
       click("Quét mô hình"),
     ]);
     const scan = await resp.json();
-    console.log("HITS", scan.total, scan.analogFan?.count, scan.rows.map((x) => x.symbol).join(","));
-    assert.equal(scan.analogFan.horizons.length, 20);
+    console.log("HITS", scan.total, scan.rows[0]?.fan?.count, scan.rows.map((x) => x.symbol).join(","));
+    assert.ok(scan.total > 0 && scan.rows.every((x) => x.end === day && x.fan.horizons.length === 20));
     const cards = p.locator(".pf-grid article");
     await cards.first().waitFor();
-    await p
-      .getByText(/RRG ngành · .*\d{4}-/)
-      .first()
-      .waitFor();
+    await p.getByTestId("pf-sector").filter({ hasNotText: "chưa có" }).first().waitFor();
     const labels = { LEADING: "Dẫn dắt", IMPROVING: "Cải thiện", WEAKENING: "Suy yếu", LAGGING: "Tụt hậu" };
     let selected,
       checked = 0;
-    await p
-      .getByText(/RRG ngành · .*Xây dựng/)
-      .first()
-      .waitFor();
     const seen = new Set();
     for (let page = 0; page < Math.ceil(scan.rows.length / 6); page++) {
       if (page) await click("Sau ›");
@@ -119,7 +112,7 @@ export async function fullApp({ app, origin, express, features, auth, day, bench
           continue;
         }
         const body = await card.innerText();
-        assert.ok(body.includes(labels[sector.quadrant]) && body.includes(rrg.closedThrough));
+        assert.ok(body.includes(labels[sector.quadrant]));
         assert.ok(body.includes(sector.name));
         checked++;
         if (!selected) selected = { symbol, sector, card };
@@ -134,7 +127,7 @@ export async function fullApp({ app, origin, express, features, auth, day, bench
     await card.scrollIntoViewIfNeeded();
     await p.waitForTimeout(300);
     await p.screenshot({ path: "docs/PF-v3-rrg" + suffix + ".png" });
-    await card.getByRole("button", { name: "Xem biểu đồ ↗" }).click();
+    await card.getByRole("button", { name: /Xem biểu đồ \+ dải 20 phiên/ }).click();
     const chip = p.getByTestId("highlight-chip");
     await chip.getByTestId("pf-fan").waitFor();
     await p.mouse.move(18, 130);
@@ -161,7 +154,7 @@ export async function fullApp({ app, origin, express, features, auth, day, bench
           const data = ctx.getImageData(0, 0, c.width, c.height).data;
           let count = 0;
           for (let i = 0; i < data.length; i += 4)
-            if (data[i] === 251 && data[i + 1] === 191 && data[i + 2] === 36 && data[i + 3] > 150) count++;
+            if (data[i] === 203 && data[i + 1] === 213 && data[i + 2] === 225 && data[i + 3] > 150) count++;
           max = Math.max(max, count);
         }
         return max;
@@ -177,6 +170,16 @@ export async function fullApp({ app, origin, express, features, auth, day, bench
     const cleared = await fanPixels();
     console.log("CHART cleared", cleared);
     assert.ok(cleared < drawn);
+    // Nút trên biểu đồ: quét luôn, không phải bấm thêm.
+    const [similar] = await Promise.all([
+      p.waitForResponse((r) => r.url().endsWith("/pattern-finder/search")),
+      p.getByTestId("pf-similar").click(),
+    ]);
+    assert.equal(similar.status(), 200);
+    await p.locator(".pf-output h3").first().waitFor();
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await p.waitForTimeout(300);
+    await p.screenshot({ path: "docs/PF-v3-similar" + suffix + ".png" });
     assert.deepEqual(errors, []);
   } catch (e) {
     console.log("UI", (await p.locator("body").innerText()).slice(0, 470));

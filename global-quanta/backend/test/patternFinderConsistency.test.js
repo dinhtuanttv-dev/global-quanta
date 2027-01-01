@@ -34,7 +34,7 @@ test("a missing volume should never promote the same price pattern", () => {
   const idx = indexMarket(input(bars.map((b, i) => (i === 9 ? { ...b, volume: null } : b))), day);
   const r = search(idx, { ...q, proOptions: { volumeWeight: 0.2 } });
   assert.equal(r.total, 0);
-  assert.deepEqual(r.pending, ["BBB"]);
+  assert.deepEqual(r.unsupported, ["BBB"]);
   assert.equal(
     volumeSimilarity(
       Float64Array.from(bars, (b) => b.volume),
@@ -57,7 +57,7 @@ test("watch retries a previously unseen late symbol once and merges events", asy
     assert.equal((await finder.refresh()).updated, 1);
     const [item] = await finder.saved("owner");
     assert.deepEqual(item.matches.map((x) => x[0]).sort(), ["AAA", "BBB"]);
-    assert.equal(item.events.length, 2);
+    assert.deepEqual(item.events, []); // vẫn là lượt lập mốc của cùng một phiên
     assert.equal(loads, 2);
   } finally {
     finder.close();

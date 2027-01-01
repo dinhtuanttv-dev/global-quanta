@@ -16,7 +16,7 @@ it("anchors a 20-day fan to the matching closed snapshot only", () => {
     ticker: "AAA",
     asOf: "2026-12-30",
     analogFan: {
-      count: 4,
+      count: 12,
       horizons: Array.from({ length: 20 }, (_, i) => i + 1),
       p25: Array(20).fill(-0.1),
       p50: Array(20).fill(0),
@@ -27,6 +27,7 @@ it("anchors a 20-day fan to the matching closed snapshot only", () => {
   expect(fanScene(t, "BBB", last)).toEqual([]);
   expect(fanScene(t, "AAA", { ...last, partial: true })).toEqual([]);
   expect(fanScene(t, "AAA", { ...last, date: "2026-12-29" })).toEqual([]);
+  expect(fanScene({ ...t, analogFan: { ...t.analogFan, count: 7 } }, "AAA", last)).toEqual([]);
   const [cone] = fanScene(t, "AAA", last);
   expect(cone.kind === "cone" && cone.steps[19]).toEqual({ k: 20, lo: 90, mid: 100, hi: 120 });
 });

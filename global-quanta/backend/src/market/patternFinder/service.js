@@ -8,32 +8,51 @@ import { pack } from "./transfer.js";
 import { randomUUID } from "node:crypto";
 import { lastCompletedSessionDate } from "../calendar.js";
 import { loadAdjustedUniverse } from "../universeSeries.js";
+import { loadMovedSymbols } from "../cong0/cong0Service.js";
 import { validate, templates, version } from "./engine.js";
 const prefix = "pf1:saved:";
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
+const IDLE_MS = 20 * 60_000; // worker rảnh thì đóng để trả RAM; mở lại nhờ memo chuỗi giá nên nhanh
+const RETRY_MS = 5 * 60_000; // phiên đích chưa về kho: không nạp lại dồn dập
+const ASK_MS = 45_000;
 export function createFinder({
   store,
   corporateActions,
+  taSeries = null,
   features = {},
   load = loadAdjustedUniverse,
   day = lastCompletedSessionDate,
   recovery = load === loadAdjustedUniverse ? fetchDaily : null,
+  now = Date.now,
+  idleMs = IDLE_MS,
 }) {
-  let audit,
-    worker,
-    stamp,
-    until = 0,
+  let live = null, // { worker, asOf, target, audit, id }
+    nextTry = 0,
+    tried = null, // phiên đích của lần nạp gần nhất
+    loading = null,
+    force = false,
     queue = Promise.resolve(),
     waiting = 0,
+    idle = null,
     closed = false;
-  const cache = new Map();
-  function close() {
-    worker?.terminate();
-    worker = null;
-    cache.clear();
+  const cache = new Map(),
+    inflight = new Map(),
+    busy = new Map(),
+    stats = { loads: 0, loadMs: null, timeouts: 0, rejected: 0, lastError: null };
+  function retire(w) {
+    if (!w) return;
+    w.terminate();
+    if (live?.worker === w) {
+      live = null;
+      cache.clear();
+    }
   }
-  function ask(message) {
-    const w = worker;
+  function touch() {
+    clearTimeout(idle);
+    idle = setTimeout(() => (waiting || loading ? touch() : retire(live?.worker)), idleMs);
+    idle.unref?.();
+  }
+  function ask(w, message) {
     return new Promise((resolve, reject) => {
       const done = (err, v) => {
         clearTimeout(timer);
@@ -43,11 +62,19 @@ export function createFinder({
         err ? reject(err) : resolve(v);
       };
       const broken = () => {
-        if (worker === w) close();
+        retire(w);
         done(fail(503, "Bộ quét chưa sẵn sàng"));
       };
-      const timer = setTimeout(broken, 45000);
-      const received = (x) => (x.error ? done(fail(message.data ? 503 : 422, x.error)) : done(null, x.result));
+      const timer = setTimeout(() => {
+        stats.timeouts++;
+        broken();
+      }, ASK_MS);
+      const received = (x) => {
+        if (!x.error) return done(null, x.result);
+        // Chỉ chuyển câu đã soạn cho người dùng; lỗi nội bộ ghi lại, không đưa ra ngoài.
+        if (!x.status) stats.lastError = x.error;
+        done(fail(x.status ?? 503, x.status ? x.error : "Bộ quét gặp lỗi, vui lòng thử lại"));
+      };
       w.once("message", received);
       w.once("error", broken);
       w.once("exit", broken);
@@ -58,42 +85,69 @@ export function createFinder({
       }
     });
   }
-  async function run(q) {
+  /** Dựng bản mới bên cạnh bản đang chạy rồi mới thay: trong lúc nạp, người dùng vẫn quét được trên phiên trước. */
+  async function build(target) {
+    const started = now();
+    const raw = await load({ store, corporateActions, taSeries, historyDays: 1250, asOf: force ? target : undefined, yieldEvery: 8 });
+    raw.moved ??= await loadMovedSymbols(store);
+    const recovered = recovery ? await recoverMarket(raw, target, recovery) : raw;
+    const data = await pack(recovered, target);
+    if (closed) throw fail(503, "Bộ quét đã dừng");
+    const next = new Worker(new URL("./worker.js", import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 256 } });
+    next.unref();
+    next.on("error", () => retire(next));
+    try {
+      await ask(next, { data, day: data.day });
+    } catch (e) {
+      next.terminate();
+      throw e;
+    }
+    if (closed) {
+      next.terminate();
+      throw fail(503, "Bộ quét đã dừng");
+    }
+    const old = live?.worker;
+    cache.clear();
+    live = { worker: next, asOf: data.day, target, audit: recovered.audit, id: `${data.day}-${++stats.loads}` };
+    // Bản cũ có thể đang trả lời một lượt: chỉ đóng khi hàng đợi hiện tại đã xong.
+    if (old) queue.finally(() => old.terminate());
+    force = false;
+    stats.loadMs = now() - started;
+  }
+  function reload(target) {
+    if (!loading) {
+      nextTry = now() + RETRY_MS;
+      tried = target;
+      loading = build(target)
+        .catch((e) => {
+          stats.lastError = e.message;
+          throw e.statusCode ? e : fail(503, "Chưa tải được dữ liệu giá, vui lòng thử lại sau ít phút");
+        })
+        .finally(() => (loading = null));
+      loading.catch(() => {});
+    }
+    return loading;
+  }
+  /** `fresh`: việc theo dõi cuối ngày cần đúng phiên đích; người dùng thì dùng được bản phiên trước trong lúc chờ. */
+  async function ready(fresh) {
     if (closed) throw fail(503, "Bộ quét đã dừng");
     const today = day();
-    if (!worker || stamp !== today || Date.now() >= until) {
-      close();
-      const raw = await load({
-        store,
-        corporateActions,
-        historyDays: 1250,
-        asOf: stamp === today ? today : undefined,
-      });
-      if (closed) throw fail(503, "Bộ quét đã dừng");
-      const recovered = recovery ? await recoverMarket(raw, today, recovery) : raw;
-      audit = recovered.audit;
-      const data = await pack(recovered, today).catch((e) => {
-        throw fail(503, e.message);
-      });
-      if (closed) throw fail(503, "Bộ quét đã dừng");
-      worker = new Worker(new URL("./worker.js", import.meta.url));
-      worker.unref();
-      const current = worker;
-      current.on("error", () => {
-        if (worker === current) close();
-      });
-      try {
-        await ask({ data, day: today });
-      } catch (e) {
-        close();
-        throw e;
-      }
-      stamp = today;
-      until = Date.now() + 30 * 60_000;
-    }
+    if (live && live.asOf === today && !force) return live;
+    if (!live) {
+      if (now() < nextTry && stats.lastError && !loading && !fresh) throw fail(503, "Chưa tải được dữ liệu giá, vui lòng thử lại sau ít phút");
+      await reload(today);
+      if (!live) throw fail(503, "Bộ quét chưa sẵn sàng");
+    } else if (fresh) await reload(today);
+    else if (tried !== today || now() >= nextTry) reload(today);
+    return live;
+  }
+  async function run(q, fresh) {
+    const current = await ready(fresh);
+    touch();
     const key = JSON.stringify(q);
-    if (cache.has(key)) return cache.get(key);
-    const result = await ask({ q });
+    if (cache.has(key)) return { ...cache.get(key), target: day() };
+    const result = await ask(current.worker, { q }),
+      audit = current.audit;
     if (audit)
       result.recovery = {
         added: audit.added.length,
@@ -101,9 +155,12 @@ export function createFinder({
         unconfirmed: audit.unconfirmed.length,
         unavailable: audit.unavailable.length,
       };
-    result.snapshotId = stamp + "-" + until;
-    if (cache.size >= 12) cache.delete(cache.keys().next().value);
-    cache.set(key, result);
+    result.target = day();
+    result.snapshotId = current.id;
+    if (live === current) {
+      if (cache.size >= 12) cache.delete(cache.keys().next().value);
+      cache.set(key, result);
+    }
     return result;
   }
   function permitted(q) {
@@ -112,12 +169,12 @@ export function createFinder({
       (q.where === "history" && features.finderHistory === false)
     );
   }
-  function scan(raw) {
+  function scan(raw, options) {
     const q = validate(raw);
     if (!permitted(q)) throw fail(403, "Chế độ đã tắt");
-    return enqueue(q);
+    return enqueue(q, options);
   }
-  function catalog(scope) {
+  function catalog(scope, options) {
     const q = validate({
       window: 63,
       preset: "vcp",
@@ -128,12 +185,31 @@ export function createFinder({
       filters: [],
       scope,
     });
-    return enqueue({ catalog: true, scope: q.scope });
+    return enqueue({ catalog: true, scope: q.scope }, options);
   }
-  function enqueue(q) {
-    if (waiting >= 4) throw fail(429, "Hàng đợi đầy, vui lòng thử lại");
+  /** Truy vấn giống nhau dùng chung một lượt; mỗi tài khoản tối đa 2 lượt chờ; việc nền không chiếm chỗ của người dùng. */
+  function enqueue(q, { user = null, signal = null, system = false } = {}) {
+    const key = JSON.stringify(q);
+    if (inflight.has(key) && !system) return inflight.get(key);
+    const mine = busy.get(user) ?? 0;
+    if (!system && (waiting >= 4 || (user && mine >= 2))) {
+      stats.rejected++;
+      throw fail(429, user && mine >= 2 ? "Bạn đang có 2 lượt quét chưa xong" : "Hàng đợi đầy, vui lòng thử lại");
+    }
     waiting++;
-    const task = queue.then(() => run(q)).finally(() => waiting--);
+    if (user) busy.set(user, mine + 1);
+    const task = queue
+      .then(() => {
+        if (signal?.aborted) throw fail(499, "Đã hủy lượt quét");
+        return run(q, system);
+      })
+      .finally(() => {
+        waiting--;
+        if (inflight.get(key) === task) inflight.delete(key);
+        if (user) busy.get(user) > 1 ? busy.set(user, busy.get(user) - 1) : busy.delete(user);
+      });
+    // Lượt có thể bị hủy thì không cho người khác dùng chung.
+    if (!system && !signal) inflight.set(key, task);
     queue = task.catch(() => {});
     return task;
   }
@@ -185,52 +261,60 @@ export function createFinder({
     });
   }
   let refreshing;
-  function refresh() {
+  /** `final`: lượt cuối ngày — chốt phiên dù còn mã chưa có nến, kèm số mã thiếu. */
+  function refresh({ final = false } = {}) {
     if (features.finderWatch === false) return Promise.resolve({ updated: 0 });
     if (!refreshing)
-      refreshing = refreshOnce().finally(() => {
+      refreshing = refreshOnce(final).finally(() => {
         refreshing = undefined;
       });
     return refreshing;
   }
-  async function refreshOnce() {
-    let retry = false,
+  async function refreshOnce(final) {
+    let waitingFor = 0,
       updated = 0,
       failed = 0;
     const keys = store.finderKeys ? await store.finderKeys() : await store.listKv(prefix);
     for (const key of keys) {
-      for (const item of await read(key)) {
+      let items = [];
+      try {
+        items = await read(key);
+      } catch {
+        failed++;
+        continue;
+      }
+      for (const item of items) {
         if (!item.watch || !permitted(item.query) || item.asOf === day()) continue;
         try {
-          const result = await scan(item.query),
-            latest = new Map(result.all),
-            before = new Map(item.matches);
-          const events = [];
-          for (const [symbol, v] of latest) {
-            const prev = before.get(symbol);
-            if (prev == null || Math.abs(prev - v) >= 1)
-              events.push({
-                symbol,
-                type: prev == null ? "NEW_MATCH" : v > prev ? "MATCH_IMPROVED" : "MATCH_WEAKENED",
-              });
-          }
-          const covered = new Set(result.covered);
+          const result = await scan(item.query, { system: true });
+          if (result.asOf !== day()) throw fail(503, "Phiên mới chưa về kho");
+          const latest = new Map(result.all),
+            baseline = !Array.isArray(item.matches) || (item.baseline === true && item.attempt === result.asOf),
+            before = new Map(item.matches),
+            covered = new Set(result.covered),
+            events = [];
+          // Lượt đầu chỉ lập mốc: mã khớp sẵn từ trước không phải tin mới.
+          if (!baseline)
+            for (const [symbol, v] of latest) {
+              const prev = before.get(symbol);
+              if (prev == null || Math.abs(prev - v) >= 1)
+                events.push({
+                  symbol,
+                  type: prev == null ? "NEW_MATCH" : v > prev ? "MATCH_IMPROVED" : "MATCH_WEAKENED",
+                });
+            }
           for (const [symbol, score] of before) {
             if (!covered.has(symbol)) latest.set(symbol, score);
             else if (!latest.has(symbol)) events.push({ symbol, type: "NO_LONGER_MATCHED" });
           }
-          const pending = [
-            ...new Set([
-              ...result.pending,
-              ...[...before.keys()].filter((s) => !covered.has(s)),
-              ...(item.query.scope ?? []).filter((s) => s !== item.query.symbol && !covered.has(s)),
-            ]),
-          ];
-          if (!covered.size && !pending.length) throw fail(503, "Thiếu dữ liệu quét lại");
+          // Chỉ chờ mã có trong kho và trễ đúng phiên này. Mã ngoài kho hay thiếu lịch sử thì chờ bao lâu cũng vậy.
+          const pending = result.pending.length;
+          if (!covered.size && !pending && !result.unsupported?.length) throw fail(503, "Thiếu dữ liệu quét lại");
           const merged = new Map(
             (item.attempt === result.asOf ? (item.events ?? []) : []).map((e) => [e.symbol, e]),
           );
           for (const event of events) merged.set(event.symbol, event);
+          const done = !pending || final;
           await update(key, (rows) =>
             rows.map((r) =>
               !r.watch || r.id !== item.id
@@ -239,23 +323,26 @@ export function createFinder({
                     ...r,
                     attempt: result.asOf,
                     sourceEnd: result.sourceEnd,
-                    pending: pending.length,
-                    asOf: pending.length ? r.asOf : result.asOf,
+                    pending,
+                    baseline,
+                    asOf: done ? result.asOf : r.asOf,
                     matches: [...latest],
                     events: [...merged.values()].slice(0, 100),
                   },
             ),
           );
-          if (pending.length) retry = true;
-          else updated++;
-        } catch {
+          if (done) updated++;
+          else waitingFor++;
+        } catch (e) {
+          stats.lastError = e.message;
           failed++;
         }
       }
     }
-    if (retry || failed) until = 0;
-    if (failed) throw fail(503, "Một số mẫu chưa được cập nhật");
-    return { updated };
+    // Lượt sau nạp lại thẳng từ kho (bỏ qua memo) để nhận nến về muộn.
+    if (waitingFor || failed) force = true;
+    if (failed) throw fail(503, `${failed} mẫu chưa được cập nhật`);
+    return { updated, pending: waitingFor };
   }
   return {
     scan,
@@ -265,8 +352,16 @@ export function createFinder({
     refresh,
     close() {
       closed = true;
-      close();
+      clearTimeout(idle);
+      retire(live?.worker);
     },
-    status: () => ({ version, asOf: stamp ?? null, target: day(), waiting, templates }),
+    status: () => ({
+      version,
+      asOf: live?.asOf ?? null,
+      target: day(),
+      waiting,
+      templates,
+      health: { ready: !!live, loading: !!loading, loads: stats.loads, loadMs: stats.loadMs, timeouts: stats.timeouts, rejected: stats.rejected },
+    }),
   };
 }

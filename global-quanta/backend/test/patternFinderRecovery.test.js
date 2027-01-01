@@ -37,7 +37,7 @@ const feed = dates.map((date) => ({
   adHigh: 101,
   adLow: 99,
   adClose: 100,
-  nmVolume: 23,
+  nmVolume: 2300,
 }));
 test("Confirmed adjusted bar survives worker transport without changing source", async () => {
   const r = await recoverMarket(raw, day, async () => feed);

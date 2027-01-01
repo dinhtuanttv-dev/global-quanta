@@ -173,7 +173,7 @@ export function getMarketRuntime() {
   // Top 20 v2 (M1 đa yếu tố, T3 EXPERIMENTAL): 18 yếu tố giá / dòng tiền / BCTC VNDirect / ngành + sổ theo dõi thực tế.
   // Công tắc tính năng: đọc biến môi trường (thuần), đặt trước Top 20 v2 để gắn Radar A sau job buildAlphaTop20.
   const features = readFeatureFlags();
-  const finder = features.patternFinder ? createFinder({ store, corporateActions, features }) : null;
+  const finder = features.patternFinder ? createFinder({ store, corporateActions, taSeries, features }) : null;
   // Radar dẫn dắt ngành A-r1 (FEATURE_SECTOR_RADAR, mặc định tắt): tắt -> alphaService y như main (afterBuild = null).
   const sectorRadar = features.sectorRadar ? createRadarService({ service }) : null;
   // Mô hình rủi ro RISK-r1 (FEATURE_QUANT_RISK, mặc định tắt): chạy sau Radar trên cùng chuỗi giá đã nạp. Cả hai tắt -> afterBuild = null như main.
@@ -206,7 +206,7 @@ export function getMarketRuntime() {
     ? createExchangeResolver({ store, universeTickers: async () => (await store.getKv(SCANNER_KV.universe).catch(() => null))?.value?.tickers ?? [] })
     : null;
   const watchlistFlow = features.watchlistPulse ? createWatchlistFlowService({ service, hub, ...(flowExchangeOf ? { exchangeOf: flowExchangeOf } : {}) }) : null; // C4: tắt -> /stream bỏ qua flow=1
-  const jobs = { ...(finder && features.finderWatch ? { refreshFinder: finder.refresh, retryFinder: finder.refresh } : {}), ...(stockGroups?.jobs ?? {}), ...(watchlistBaseline?.jobs ?? {}), ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...(features.flowLedger ? createSessionLedgerJobs(service) : {}), ...(features.flowBand ? createFlowBandJobs({ store: service.store }) : {}), ...createStrategyJobs({ service, corporateActions, features }), ...createSectorJobs({ service, corporateActions, taSeries, zones: features.sectorZones }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
+  const jobs = { ...(finder && features.finderWatch ? { refreshFinder: () => finder.refresh(), retryFinder: () => finder.refresh({ final: true }) } : {}), ...(stockGroups?.jobs ?? {}), ...(watchlistBaseline?.jobs ?? {}), ...createJobs(service), ...createScannerJobs(service, { corporateActions }), ...createResearchJobs(service), ...(features.flowLedger ? createSessionLedgerJobs(service) : {}), ...(features.flowBand ? createFlowBandJobs({ store: service.store }) : {}), ...createStrategyJobs({ service, corporateActions, features }), ...createSectorJobs({ service, corporateActions, taSeries, zones: features.sectorZones }), ...cycles.jobs, ...top20.jobs, ...alpha.jobs, ...structure.jobs, ...cong0Jobs };
   // M0: kho cục bộ (Railway Volume) — tự dựng lại từ SSI/VCI khi thiếu; dọn dòng lệnh theo phút cũ mỗi đêm.
   const localBootstrap = createLocalBootstrap({ jobs, store });
   // Trading Matrix (M1): snapshot trạng thái thị trường từ các nguồn sẵn có; lưu bảng cục bộ 16:50.

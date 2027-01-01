@@ -1,4 +1,4 @@
-import { sessions } from "./sessions.js";
+import { marketCalendar } from "./sessions.js";
 import { listing } from "./listing.js";
 // Read-only fallback. Query only public universe members, never personal scopes.
 export async function fetchDaily(symbol, from, to, signal) {
@@ -13,9 +13,14 @@ export async function fetchDaily(symbol, from, to, signal) {
     throw Error("Thiếu trang dữ liệu");
   return json.data;
 }
+// Mã-phiên đã hỏi và biết chắc là không có giao dịch: lần nạp sau không hỏi lại. Chỉ giữ trong tiến trình.
+const settled = new Map();
+/** Lô chẵn là 100 cổ phiếu; khớp dưới mức đó là lô lẻ, không tạo nến của sàn. */
+const LOT = 100;
 export async function recoverMarket(raw, day, read = fetchDaily) {
-  const dates = [...new Set(raw.benchBars.filter((b) => !b.partial && b.date <= day).map((b) => b.date))].sort();
-  const calendar = sessions(dates, day).slice(-265),
+  const found = marketCalendar(raw, day);
+  day = found.day;
+  const calendar = found.dates.slice(-265),
     pos = new Map(calendar.map((d, i) => [d, i]));
   const seriesOf = new Map(raw.seriesOf),
     queue = [],
@@ -24,17 +29,18 @@ export async function recoverMarket(raw, day, read = fetchDaily) {
     const symbol = u.ticker,
       bars = seriesOf.get(symbol);
     if (!bars?.length || !/^[A-Z][A-Z0-9]{2}$/.test(symbol)) continue;
-    const info = listing(symbol, u.exchange, calendar, pos, day);
+    const info = listing(symbol, u.exchange, calendar, pos, day, raw.moved);
     const existing = new Map(bars.map((b) => [b.date, b]));
     const missing = calendar
       .slice(-252)
-      .filter((d) => d >= bars[0].date && info.pos.has(d) && !existing.has(d) && dates.includes(d));
+      .filter((d) => d >= bars[0].date && info.pos.has(d) && !existing.has(d) && !settled.has(symbol + "@" + d));
     if (missing.length) queue.push({ symbol, bars, info, existing, missing });
   }
   queue.sort((a, b) => b.missing.at(-1).localeCompare(a.missing.at(-1)));
-  const signal = AbortSignal.timeout(15000);
+  const signal = AbortSignal.timeout(8000);
   const work = queue.slice(0, 24);
   audit.unavailable.push(...queue.slice(24).map((x) => x.symbol));
+  for (const u of raw.universe) for (const d of calendar.slice(-252)) if (settled.has(u.ticker + "@" + d)) audit.zero.push(u.ticker + "@" + d);
   await Promise.all(
     Array.from({ length: 3 }, async () => {
       while (work.length) {
@@ -52,8 +58,9 @@ export async function recoverMarket(raw, day, read = fetchDaily) {
           for (const d of missing) {
             const x = evidence.get(d),
               key = symbol + "@" + d;
-            if (x && x.nmVolume === 0) {
+            if (x && x.nmVolume >= 0 && x.nmVolume < LOT) {
               audit.zero.push(key);
+              if (d < day && read === fetchDaily) settled.set(key, "zero");
               continue;
             }
             const prices = x ? [x.adOpen, x.adHigh, x.adLow, x.adClose] : [];

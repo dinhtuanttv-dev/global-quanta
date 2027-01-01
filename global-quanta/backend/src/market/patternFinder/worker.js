@@ -10,6 +10,6 @@ parentPort.on("message", ({ data, day, q }) => {
       parentPort.postMessage({ ready: true });
     } else parentPort.postMessage({ result: q.catalog ? scanCatalog(index, q) : search(index, q) });
   } catch (err) {
-    parentPort.postMessage({ error: err.message });
+    parentPort.postMessage({ error: err.message, status: err.statusCode });
   }
 });

@@ -1,5 +1,7 @@
 # AI Pattern Finder Pro · PF-01
 
+> Bản đang dùng là pf-3.0. Các phần khác với pf-2.0 ghi ở [biên bản v3.0](PF-01-v3-tiep-quan.md).
+
 ## Phiên bản pf-2.0 · P0–P3
 
 Trong **Mẫu có sẵn**, chọn phạm vi để chạy POST /api/market/pattern-finder/catalog với Bearer token và JSON {"scope":null} hoặc danh sách mã trong scope. Kết quả trả ngày chốt và 15 nhóm. Mỗi nhóm có n, eligible và rows chứa lý do, ngày bắt đầu và giá đóng cửa. Chọn thẻ có kết quả để xem mã, căn cứ và mở biểu đồ. Từng mẫu có khoảng riêng, không áp dụng ngưỡng so khớp hoặc bộ lọc bên Tự thiết kế.

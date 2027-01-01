@@ -1,5 +1,5 @@
 import { buildKeoghEnvelope, lbKeogh } from "./analogPro.js";
-export const version = "pf-2.0";
+export const version = "pf-3.0";
 export const templates = {
   vcp: [0, 0.85, 0.41, 0.9, 0.63, 0.94, 0.81, 1],
   up: [0, 0.27, 0.16, 0.57, 0.43, 0.82, 0.72, 1],
@@ -69,7 +69,8 @@ export function validate(raw) {
       series.length < 3 ||
       series.length > 512 ||
       !series.every((x) => Number.isFinite(x) && x >= 0 && x <= 1) ||
-      !normalize(series))
+      !normalize(series) ||
+      !normalize(sample(series, 128)))
   )
     fail();
   if (
@@ -145,8 +146,10 @@ function knots(y) {
   }
   split(0, y.length - 1);
   points.push(y.length - 1);
-  return points.filter(
-    (i, j) => !j || j === points.length - 1 || (y[i] - y[points[j - 1]]) * (y[points[j + 1]] - y[i]) < 0,
+  // Đoạn ngang tuyệt đối sinh hai mốc bằng giá: gộp lại trước khi lọc, nếu không mất luôn đỉnh của hình thang.
+  const steps = points.filter((i, j) => !j || j === points.length - 1 || Math.abs(y[i] - y[points[j - 1]]) > 1e-6);
+  return steps.filter(
+    (i, j) => !j || j === steps.length - 1 || (y[i] - y[steps[j - 1]]) * (y[steps[j + 1]] - y[i]) < 0,
   );
 }
 export function dtw(a, b) {
@@ -183,7 +186,8 @@ export function prepare(path) {
   const x = normalize(sample(path, 128));
   if (!x) throw new Error("Đường mẫu phẳng");
   const avg = mean(x);
-  return { x, envelope: buildKeoghEnvelope(x), p: knots(x), avg, v: x.reduce((s, t) => s + (t - avg) ** 2, 0) };
+  // `origin`: đường gốc chưa nén, để cửa sổ dài hơn 128 phiên so với đúng nó thay vì bản đã nén rồi giãn lại.
+  return { x, origin: path.length > 128 ? normalize(path) : x, envelope: buildKeoghEnvelope(x), p: knots(x), avg, v: x.reduce((s, t) => s + (t - avg) ** 2, 0) };
 }
 // Long templates repeat at the same three scales across the universe.
 const referenceCache = new WeakMap();
@@ -222,7 +226,7 @@ export function match(q, raw, mode, preset, floor, nearFloor, coiling) {
   let originalError = 0;
   if (raw.length > n) {
     const bySize = referenceCache.get(q) ?? new Map();
-    if (!bySize.has(raw.length)) bySize.set(raw.length, sample(x, raw.length));
+    if (!bySize.has(raw.length)) bySize.set(raw.length, sample(q.origin ?? x, raw.length));
     referenceCache.set(q, bySize);
     const reference = bySize.get(raw.length);
     for (let i = 0; i < raw.length; i++) originalError += ((raw[i] - lo) / (hi - lo) - reference[i]) ** 2;
@@ -242,6 +246,17 @@ export function match(q, raw, mode, preset, floor, nearFloor, coiling) {
     for (let k = a + 1; k <= b; k++) if (raw[k] > raw[peak]) peak = k;
     return peak;
   }
+  // Mốc thật của từng đỉnh/đáy mẫu trong ±6 điểm lưới (≈5% cửa sổ): hình đúng nhưng lệch vài phiên không bị loại oan.
+  const near = 6,
+    knot = [];
+  for (let j = 0; j < p.length; j++) {
+    const up = j ? x[p[j]] > x[p[j - 1]] : x[p[0]] > x[p[1]];
+    const from = Math.max(j ? knot[j - 1] + 1 : 0, p[j] - near),
+      to = Math.min(n - 1, p[j] + near);
+    let best = Math.min(from, n - 1);
+    for (let k = best + 1; k <= to; k++) if (up ? y[k] > y[best] : y[k] < y[best]) best = k;
+    knot.push(best);
+  }
   for (let j = 1; j < p.length; j++) {
     const l = p[j - 1],
       r = p[j],
@@ -250,7 +265,9 @@ export function match(q, raw, mode, preset, floor, nearFloor, coiling) {
     const tail = Math.ceil(0.88 * (n - 1));
     const relax =
       coiling?.state === "COILING_READY" && j === p.length - 1 && dx > 0 && (l >= tail || y[tail] >= y[l]);
-    if (!relax && dx * dy <= 0 && !reasons.includes("Khác hướng nhịp")) reasons.push("Khác hướng nhịp");
+    // Nhịp phải cùng hướng và đi được ít nhất 1/4 biên độ của mẫu, để nhiễu quanh mốc không được tính là một nhịp.
+    const leg = y[knot[j]] - y[knot[j - 1]];
+    if (!relax && leg * Math.sign(dx) < 0.25 * Math.abs(dx) && !reasons.includes("Khác hướng nhịp")) reasons.push("Khác hướng nhịp");
     swing += Math.min(1, Math.abs(dx - dy));
     let peak = r,
       expected = r;

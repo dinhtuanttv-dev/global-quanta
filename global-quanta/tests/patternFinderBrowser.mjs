@@ -27,10 +27,10 @@ const deps = {
   "services/marketDataClient":
     'export const fetchMarketJson=(path,_,options)=>path.endsWith("status")?Promise.resolve({templates:' +
     JSON.stringify(templates) +
-    "}):window.scan(path,options.body?JSON.parse(options.body):null)",
+    "}):window.fail?Promise.reject(Error('Máy chủ bận')):window.scan(path,options.body?JSON.parse(options.body):null)",
   "hooks/useSectorRotation":
-    'export const useSectorTaxonomy=()=>null;export const useSectorRrg=()=>({data:{sectors:[{level:2,quadrant:"LEADING",constituents:[{ticker:"AAA"}]}]}})',
-  "hooks/useStructure": 'export const useStructureSummary=()=>({byTicker:new Map([["AAA",{s3:{st:"S2"}}]])})',
+    'export const useSectorTaxonomy=()=>null;export const useSectorRrg=()=>({data:{sectors:[{level:2,quadrant:"LEADING",name:"Ngân hàng",constituents:[{ticker:"AAA"}]}]}})',
+  "hooks/useStructure": 'export const useStructureSummary=()=>({byTicker:new Map([["AAA",{s3:{st:"S2",dow:"UP"}}]])})',
   "hooks/useWatchlists": 'export const useWatchlists=()=>({active:{name:"Test",tickers:["AAA"]}})',
   "hooks/elite10/useEliteCenter": "export const useEliteDecision=()=>({})",
   EliteHlStrip: "export const eliteStripGroups=()=>({portfolio:[]})",
@@ -57,6 +57,7 @@ const { output } = await build({
     },
   ],
 });
+const tokens = (await import("node:fs")).readFileSync("src/styles/quanta-ui.css", "utf8");
 const ref = prepare(templates.vcp);
 const bars = Array.from({ length: 63 }, (_, i) => {
   const close = 100 + 30 * ref.x[Math.round((i * 127) / 62)];
@@ -79,6 +80,7 @@ const historical = indexMarket(
   { universe, seriesOf: new Map(universe.map((u) => [u.ticker, extended])), benchBars: extended },
   extended.at(-1).date,
 );
+const shot = (name, width) => (process.env.PF_SHOTS ?? "tests/node_modules") + "/pf-" + name + "-" + width + ".png";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   for (const width of [1440, 390]) {
@@ -107,7 +109,7 @@ try {
         return route.fulfill({
           contentType: "text/html",
           body:
-            '<!doctype html><meta charset=utf-8><style>body{background:#080c13;color:white;font:14px Arial}*{box-sizing:border-box}</style><main></main><script type=module src="/pf-entry.js"></script>' +
+            '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><style>' + tokens + 'body{background:#080c13;color:white;font:14px Arial}*{box-sizing:border-box}</style><main></main><script type=module src="/pf-entry.js"></script>' +
             output
               .filter((x) => x.fileName.endsWith(".css"))
               .map((x) => '<link rel=stylesheet href="/' + x.fileName + '">')
@@ -120,11 +122,13 @@ try {
     });
     await p.goto(url);
     const click = (name) => p.getByRole("button", { name, exact: true }).click();
-    await click("Mẫu có sẵn");
+    const tab = (name) => p.getByRole("tab", { name }).click();
+    await tab("Mẫu có sẵn");
     await p.locator(".pf-rules button").first().waitFor();
     assert.equal(await p.locator(".pf-rules button").count(), 15);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await click("Tự thiết kế");
+    await p.screenshot({ path: shot("rules", width), fullPage: true });
+    await tab("Tự thiết kế");
     await click("VCP");
     await click("Đảo chiều");
     await click("1T");
@@ -133,13 +137,13 @@ try {
     await click("3T");
     await p.getByText("Lưu, theo dõi và chia sẻ", { exact: true }).click();
     await p.getByPlaceholder("Tên mẫu").fill("Watch");
-    await p.getByLabel("Quét lại sau phiên").check();
+    await p.getByLabel("Quét lại sau mỗi phiên").check();
     await click("Lưu mẫu");
     await click("Dừng theo dõi");
     await click("Bật theo dõi");
     await click("Mở mẫu");
     await click("Quét mô hình");
-    await p.getByText("6 kết quả", { exact: true }).waitFor();
+    await p.getByText("6 mã khớp", { exact: true }).waitFor();
     assert.equal(await p.locator(".pf-grid article").count(), 6);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await p.locator('[aria-label="Vùng khớp AAA"]').count(), 1);
@@ -150,47 +154,67 @@ try {
     await p.getByText(/AAA \/ BBB/).waitFor();
     await click("Trong năm qua");
     await click("Quét mô hình");
-    await p.getByText("6 kết quả", { exact: true }).waitFor();
-    await p.getByLabel("Pro · Ngữ cảnh & lịch sử").check();
-    await p.getByLabel("Đa tỷ lệ & Khối lượng").check();
+    await p.getByText("6 mã khớp", { exact: true }).waitFor();
+    await p.getByText("Nâng cao", { exact: true }).click();
+    await p.getByLabel("Thêm vòng quay ngành và dải 20 phiên").check();
+    await p.getByText(/Bạn đã đổi mẫu hoặc điều kiện/).waitFor();
+    assert.equal(await p.locator(".pf-stale article").count(), 6); // kết quả cũ còn đó, chỉ mờ đi
+    await p.getByLabel("Quét cả mẫu ngắn và dài hơn 25%").check();
     await click("Quét mô hình");
     await p
-      .getByText(/RRG ngành · Dẫn dắt/)
+      .getByText(/Ngành Ngân hàng · /)
       .first()
       .waitFor();
     await p
-      .getByText(/Thuận khung Ngày/)
+      .getByText(/Thuận khung ngày/)
       .first()
       .waitFor();
     await p
-      .getByText(/Vượt VN-Index/)
+      .getByText(/hơn VN-Index/)
       .first()
       .waitFor();
-    await p.getByRole("button", { name: "Xem biểu đồ ↗" }).first().click();
-    assert.equal(await p.evaluate(() => window.opened.fan.analogFan.horizons.length), 20);
+    await p.getByRole("button", { name: /Xem biểu đồ/ }).first().click();
+    assert.equal(await p.evaluate(() => window.opened.fan), undefined); // mẫu đã kết thúc: không vẽ dải từ giá hôm nay
+    await p.getByText("Xem căn cứ").first().click();
+    assert.ok(!/UNKNOWN|PASS|FAIL|MAE|MFE|P25|COILING|pf-\d/.test(await p.locator("main").innerText()), "còn mã kỹ thuật trên màn hình");
+    await p.screenshot({ path: shot("history", width), fullPage: true });
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await click("Đang hình thành");
-    await p.getByLabel("Radar Nén Sớm").check();
+    await p.getByLabel("Chấm điểm nén sớm").check();
     await click("Quét mô hình");
     await p
-      .getByText(/Nén ·|COILING_READY/)
+      .getByText(/Nén (chặt )?\d+\/100/)
       .first()
       .waitFor();
     await p
-      .getByText(/Khớp KL/)
+      .getByText(/Khối lượng khớp/)
       .first()
       .waitFor();
     const slider = p.getByLabel("Trọng số khối lượng");
     await slider.fill("60");
-    await p.getByText(/Giá 40% · KL 60%/).waitFor();
-    await click("Mẫu có sẵn");
-    await p.getByLabel("Ngữ cảnh Pro").check();
-    await p.getByLabel("Ngữ cảnh Pro").uncheck();
-    await click("Tự thiết kế");
+    await p.getByText("Trọng số khối lượng 60%").waitFor();
+    await p.evaluate(() => (window.fail = true));
+    await click("Quét mô hình");
+    await p.locator(".pf-action [role=alert]").waitFor(); // lỗi hiện ngay trên nút quét
+    await p.evaluate(() => (window.fail = false));
+    await tab("Mẫu có sẵn");
+    await p.getByLabel("Hiện vòng quay ngành").check();
+    await p.getByLabel("Hiện vòng quay ngành").uncheck();
+    await tab("Tự thiết kế");
+    await p.getByText(/^Nâng cao/).click();
     assert.equal(await slider.inputValue(), "60");
-    assert.ok(await p.getByLabel("Radar Nén Sớm").isChecked());
-    assert.ok(await p.getByLabel("Đa tỷ lệ & Khối lượng").isChecked());
-    await p.getByLabel("Pro · Ngữ cảnh & lịch sử").uncheck();
+    assert.ok(await p.getByLabel("Chấm điểm nén sớm").isChecked());
+    assert.ok(await p.getByLabel("Quét cả mẫu ngắn và dài hơn 25%").isChecked());
+    await p.getByLabel("Thêm vòng quay ngành và dải 20 phiên").uncheck();
+    const before = await p.locator(".pf-pad polyline").last().getAttribute("points");
+    await p.locator(".pf-pad").focus();
+    await p.keyboard.press("ArrowRight");
+    await p.keyboard.press("ArrowUp");
+    assert.notEqual(await p.locator(".pf-pad polyline").last().getAttribute("points"), before);
+    if (width < 800) {
+      const small = await p.evaluate(() => [...document.querySelectorAll(".pf button, .pf select")].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.textContent));
+      assert.deepEqual(small, []);
+    }
     const png = await p.evaluate(() => {
       const c = document.createElement("canvas");
       c.width = 400;
