@@ -15,6 +15,10 @@ export async function fetchDaily(symbol, from, to, signal) {
 }
 // Mã-phiên đã hỏi và biết chắc là không có giao dịch: lần nạp sau không hỏi lại. Chỉ giữ trong tiến trình.
 const settled = new Map();
+/** Mở lại từ tệp đã lưu: nhớ các mã-phiên không có giao dịch để khỏi hỏi lại nguồn ngoài. */
+export function rememberSettled(keys, day) {
+  for (const key of keys ?? []) if (key.split("@")[1] < day) settled.set(key, "zero");
+}
 /** Lô chẵn là 100 cổ phiếu; khớp dưới mức đó là lô lẻ, không tạo nến của sàn. */
 const LOT = 100;
 export async function recoverMarket(raw, day, read = fetchDaily) {
