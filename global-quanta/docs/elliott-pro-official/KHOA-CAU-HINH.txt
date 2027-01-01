@@ -1,0 +1,10 @@
+Khoá trước khi mở bộ chuẩn kín test2.json — 01/01/2027 06:40:40
+CFG52: basePct 0,04; maxInner 8; maxOpen 12 (cấu trúc đang chạy); depth 5; MAX_B_55 1,382; MAX_ETR_55 1,618.
+Chấm một lần: bộ cũ, v5.2, v5.3, chính thức. Cửa sổ 2500 nến.
+dad4c12ef7d9e17cb6ec632dbe41fa3f4b65c425c5c139bc88af74346058e307  src/lib/quant-core/elliott/v52/parser.ts
+59a08a47f3959a96e6de14d780167c54adc04e81496729def63143e5d60f72d7  src/lib/quant-core/elliott/v52/map.ts
+79d0ef256a78d0688192555cc8fdcce16b16eb7a8b24d38c27fbbe0d46042845  src/lib/quant-core/elliott/v52/official.ts
+29ba10db1d41f164ee561c7a791115da513bf36bb3a5804b26b1648802d1543b  src/lib/quant-core/elliott/v52/levels.ts
+7d01915c20fe331f0a295955bec81a5642508dd0a245543ac92060d7e5838083  src/lib/quant-core/elliott/v52/plan.ts
+59f27cdae6cd7f59ed43805f4cc5aa10d46bc12690286690cc49f1841c0a205c *test2.json
+1585cf617a1d22f1be26aefd98a626aeb988867f7ff224ffc3dea487360ff598 *4_score.mjs

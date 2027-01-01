@@ -7,7 +7,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react
 import { Bell, BellRing, Eye, EyeOff } from "lucide-react";
 import useSWR from "swr";
 import { fetchMarketJson, isMarketGatewayEnabled } from "../../../services/marketDataClient";
-import { getAccessToken } from "../../../services/api";
+import { authCall, useElliottMapUser, type SavedProjection, type UserMap } from "../../../hooks/useElliottMapUser";
 import { STATE_LABEL, TEMPLATE_TITLE } from "../../../lib/quant-core/elliott/v3/scenarios";
 import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
 import { PATTERN_NAME } from "../../../lib/quant-core/elliott/patterns";
@@ -16,20 +16,21 @@ import {
   reverseProject, BOOK_TEMPLATES, BOOK_TEMPLATE_ORDER, templateProgress, type BookTemplate, type CountScenario, type StructNode, type WaveCount,
 } from "../../../lib/quant-core/elliott/v5";
 import { MAP_LAYER_LABEL, MAP_LAYER_TITLE, MAP_LAYERS_OFF, mapLayersAny, type MapLayerShow, type MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
+import { degreeNotation, type Token } from "../../../lib/quant-core/elliott/eval/gold";
 import { v4PriceUnit } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 
 import { buildElliottMap52, legacy } from "../../../lib/quant-core/elliott/v52/map";
-import { levels52 } from "../../../lib/quant-core/elliott/v52/levels";
+import { levels52, type Level52 } from "../../../lib/quant-core/elliott/v52/levels";
 import type { ElliottHistory } from "../../../hooks/useElliottHistory";
 import { readNumber } from "../../../lib/quant-core/elliott/v51/geometry";
+import { officialOf } from "../../../hooks/useElliottV4";
+import { token55 } from "../../../lib/quant-core/elliott/v52/official";
 import { useMarketFeatures } from "../../../hooks/useMarketFeatures";
 import { fmtPrice, readPrice } from "../../../lib/quant-core/elliott/price";
 const Study = lazy(() => import("./WaveStudy"));
 
 interface Bar { date: string; open: number; high: number; low: number; close: number; volume?: number }
-interface UserMap { symbol: string; pins: string[]; projections: SavedProjection[]; updatedAt: string | null }
-interface SavedProjection { id: string; countId: string; workStart: string; steps: { wave: string; form: string; price: number; ratio: number }[]; createdAt: string; visible: boolean; follow: boolean; note: string }
 interface EngineResp { library: { counts: WaveCount[] } | null }
 interface SummaryResp { closed: number; closedSymbols: number; enough: boolean; score: { random: { z: number | null; hitRate: number | null; expectedRate: number | null }; placebo: { z: number | null; placeboHit: number | null } } | null; projections: { closed: number; cover2575: number | null } }
 
@@ -38,13 +39,6 @@ const pct = (v: number | null | undefined) => (v == null ? "—" : `${(v * 100).
 const num2 = (v: number) => v.toFixed(2).replace(".", ",");
 const STATUS_VI: Record<WaveCount["status"], string> = { developing: "ĐANG CHẠY", finished: "ĐÃ XONG", stretched: "KÉO GIÃN", invalidated: "VÔ HIỆU", archived: "LƯU TRỮ" };
 const nodeTitle = (n: StructNode) => `${n.pattern ? PATTERN_NAME[n.pattern] : n.kind === "motive" ? "Sóng đẩy" : "Điều chỉnh"} ${(n.children[0]?.dir ?? n.dir) > 0 ? "↑" : "↓"} · ${DEGREE_VI[n.degree]}`;
-
-async function authCall<T>(path: string, init?: RequestInit): Promise<T | null> {
-  if (!isMarketGatewayEnabled()) return null;
-  const token = await getAccessToken().catch(() => null);
-  if (!token) return null;
-  return fetchMarketJson<T>(path, {}, { ...init, headers: { ...(init?.headers ?? {}), authorization: `Bearer ${token}`, ...(init?.body ? { "content-type": "application/json" } : {}) } });
-}
 
 /** Sơ đồ mẫu hình của cấu trúc: các điểm 0..k chuẩn hoá vào khung, sóng đang chạy vẽ đứt nét, có dải chiếu (nếu có). */
 export function PatternSketch({ s, band }: { s: StructNode; band: { p25: number; p75: number } | null }) {
@@ -66,12 +60,13 @@ export function PatternSketch({ s, band }: { s: StructNode; band: { p25: number;
   );
 }
 
-function Tree({ n, depth = 0 }: { n: StructNode; depth?: number }) {
+function Tree({ n, depth = 0, official = false }: { n: StructNode; depth?: number; official?: boolean }) {
+  const name = official && n.token && depth ? degreeNotation(n.degree, n.token as Token) : n.label; // cùng ký hiệu bậc với câu trả lời và nhãn biểu đồ
   const kids = n.children.filter((c) => c.kind !== "leg");
   return (
     <li>
-      <span>{n.label ? <b>{n.label} </b> : null}{nodeTitle(n)} · {n.start.time} → {n.end.time}{n.complete ? "" : " · đang chạy"}</span>
-      {kids.length && depth < 3 ? <ul className="ew2-list">{kids.map((c, i) => <Tree key={i} n={c} depth={depth + 1} />)}</ul> : null}
+      <span>{name ? <b>{name} </b> : null}{nodeTitle(n)} · {n.start.time} → {n.end.time}{n.complete ? "" : " · đang chạy"}</span>
+      {kids.length && depth < 3 ? <ul className="ew2-list">{kids.map((c, i) => <Tree key={i} n={c} depth={depth + 1} official={official} />)}</ul> : null}
     </li>
   );
 }
@@ -143,6 +138,20 @@ export function alertsForProjection(count: WaveCount, p: SavedProjection, ticker
   return out;
 }
 
+/** EW-55: báo khi giá phá mốc vô hiệu của một bậc sóng. Chỉ tạo khi người dùng bấm; giá lưu theo đồng như giá khớp lệnh. */
+function LevelAlert({ level, ticker, px }: { level: Level52; ticker: string; px: number }) {
+  const { data, save } = useElliottAlerts();
+  if (!data) return null;
+  const at = level.at[0], condition = { type: "level" as const, price: round2(level.price * px), side: level.side }, key = JSON.stringify(condition);
+  const on = data.alerts.find((a) => a.symbol === ticker && a.enabled && JSON.stringify(a.condition) === key);
+  const name = `${DEGREE_VI[at.degree as keyof typeof DEGREE_VI] ?? at.degree} ${at.token}`;
+  const toggle = () => void save((on ? data.alerts.filter((a) => a.id !== on.id) : [...data.alerts, { id: `v55${Date.now().toString(36)}`, symbol: ticker, timeframe: "D", kind: "invalidation",
+    label: `Elliott v5.3 · ${name}: cách đếm ${level.root ? "chính" : "bậc này"} sai (${fmt(condition.price)})`, condition, source: "auto", channels: { telegram: false }, enabled: true, oneShot: true, cooldownMin: 240,
+    createdAt: new Date().toISOString(), lastFiredAt: null, firedCount: 0 }]) as ElliottAlert[]);
+  return <>{" "}<button type="button" className="ew2-btn" aria-pressed={!!on} onClick={toggle} data-testid="ew55-level-alert" aria-label={`${on ? "Bỏ báo" : "Báo"} khi mốc ${name} bị phá`} title="Báo khi giá phá mốc này (máy chủ kiểm mỗi phút trong phiên)">
+    {on ? <BellRing className="ew2-ico" aria-hidden="true" /> : <Bell className="ew2-ico" aria-hidden="true" />}{on ? "Đang báo" : "Báo"}</button></>;
+}
+
 function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: SavedProjection; ticker: string; px: number | null }) {
   const { data, save } = useElliottAlerts();
   const want = px ? alertsForProjection(count, p, ticker, px) : [];
@@ -161,25 +170,27 @@ function ProjectionFollow({ count, p, ticker, px }: { count: WaveCount; p: Saved
   );
 }
 
-export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study, v52, v53, levels }: { /** EW-54: mốc vô hiệu theo từng bậc; bỏ trống = theo cờ elliottLevels. Chỉ có tác dụng khi dùng bộ v5.2. */ levels?: boolean; /** EW-53; bỏ trống = theo cờ elliottV53. Chỉ có tác dụng khi dùng bộ v5.2. */ v53?: boolean; /** Dùng bộ đếm v5.2; bỏ trống = theo cờ elliottV52. */ v52?: boolean; /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
+export default function ElliottMapPanel({ ticker, history, bars, chartClose = null, onOverlay, study, v52, v53, levels, official }: { /** EW-55; bỏ trống = theo cờ elliottOfficial. */ official?: boolean; /** EW-54: mốc vô hiệu theo từng bậc; bỏ trống = theo cờ elliottLevels. Chỉ có tác dụng khi dùng bộ v5.2. */ levels?: boolean; /** EW-53; bỏ trống = theo cờ elliottV53. Chỉ có tác dụng khi dùng bộ v5.2. */ v53?: boolean; /** Dùng bộ đếm v5.2; bỏ trống = theo cờ elliottV52. */ v52?: boolean; /** Bật thẻ Nghiên cứu v5.1; bỏ trống = theo cờ elliottStudy. */ study?: boolean; history?: ElliottHistory | null; ticker: string; bars: Bar[] | null; chartClose?: number | null; onOverlay?: (o: MapOverlay | null) => void }) {
   const [tab, setTab] = useState<"lib" | "proj" | "rev" | "show" | "study">("lib");
   const [show, setShow] = useState<MapLayerShow>(MAP_LAYERS_OFF);
   const features = useMarketFeatures();
   const studyOn = study ?? features.elliottStudy;
-  const strict = v52 ?? features.elliottV52, capY = strict && (v53 ?? features.elliottV53), byDegree = strict && (levels ?? features.elliottLevels);
+  const strict = v52 ?? features.elliottV52, capY = strict && (v53 ?? features.elliottV53), full = capY && (official ?? features.elliottOfficial), byDegree = strict && (full || (levels ?? features.elliottLevels));
   // Mở rồi thì giữ nguyên trạng thái nghiên cứu khi qua lại thẻ khác.
   const [opened, setOpened] = useState(false);
   const gw = isMarketGatewayEnabled();
   const eng = useSWR<EngineResp | null>(gw ? ["ew5-engine", ticker] : null, () => fetchMarketJson<EngineResp>("/api/market/elliott/map/engine", { symbol: ticker }).catch(() => null), { revalidateOnFocus: false });
   const sum = useSWR<SummaryResp | null>(gw ? "ew5-summary" : null, () => fetchMarketJson<SummaryResp>("/api/market/elliott/map/summary").catch(() => null), { revalidateOnFocus: false });
-  const user = useSWR<UserMap | null>(gw ? ["ew5-user", ticker] : null, () => authCall<UserMap>(`/api/market/elliott/map/library?symbol=${encodeURIComponent(ticker)}`).catch(() => null), { revalidateOnFocus: false });
+  const user = useElliottMapUser(ticker);
   const pins = useMemo(() => user.data?.pins ?? [], [user.data]);
   const map = useMemo(() => {
     if (!bars || bars.length < 120) return null;
     const candles = bars.map((b) => ({ time: b.date, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? 0 }));
     const prev = (Array.isArray(eng.data?.library?.counts) ? eng.data!.library!.counts : []).map((c) => ({ ...c, pinned: pins.includes(c.id) }));
-    return strict ? buildElliottMap52(candles, { symbol: ticker, prev, pins, ...(capY ? { capY } : {}) }) : buildElliottMap(candles, { symbol: ticker, prev });
-  }, [bars, ticker, eng.data, pins, strict, capY]);
+    return strict ? buildElliottMap52(candles, { symbol: ticker, prev, pins, ...(capY ? { capY } : {}), ...(full ? { official: true, closeOnlyUntil: history?.closeOnlyUntil ?? null } : {}) }) : buildElliottMap(candles, { symbol: ticker, prev });
+  }, [bars, ticker, eng.data, pins, strict, capY, full, history]);
+  // Dòng "so với phiên trước" tính cùng chỗ với các thẻ khác nên không đếm thêm lần nào.
+  const change = useMemo(() => (full && history ? officialOf(history, pins).change : null), [full, history, pins]);
   const [pick, setPick] = useState<string | null>(null);
   const counts = map?.counts ?? [];
   const sel = counts.find((c) => c.id === pick) ?? counts.find((c) => c.id === map?.activeId) ?? counts[0] ?? null;
@@ -212,9 +223,9 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
       </div>
       {studyOn && opened && bars && <div hidden={tab !== "study"}><Suspense fallback={<p>Đang tải công cụ nghiên cứu…</p>}>
         {history && history.symbol !== ticker ? <p>Đang đồng bộ lịch sử {ticker}…</p> :
-          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} v53={capY} levels={byDegree} />}
+          <Study key={ticker} ticker={ticker} history={history} bars={bars} counts={counts} selected={sel?.id} v52={strict} v53={capY} levels={byDegree} official={full} />}
       </Suspense></div>}
-      {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} bars={byDegree ? bars : null} strict={strict} /> : null}
+      {tab === "lib" ? <LibraryView counts={counts} sel={sel} pins={pins} onPick={setPick} onPin={user.data ? togglePin : null} scenarios={map.scenarios} bars={byDegree ? bars : null} strict={strict} official={full} change={change} ticker={ticker} px={px} /> : null}
       {tab === "proj" && sel ? <ProjectView count={sel} saved={(user.data?.projections ?? []).filter((p) => p.countId === sel.id)}
         onSave={user.data ? (p) => void save({ pins, projections: [...(user.data?.projections ?? []), p] }) : null}
         onDelete={user.data ? (id) => void save({ pins, projections: (user.data?.projections ?? []).filter((p) => p.id !== id) }) : null}
@@ -238,13 +249,14 @@ export default function ElliottMapPanel({ ticker, history, bars, chartClose = nu
   );
 }
 
-function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars, strict }: { strict: boolean; /** Có nến = hiện bảng mốc vô hiệu theo bậc (EW-54). */ bars: Bar[] | null; counts: WaveCount[]; sel: WaveCount | null; pins: string[]; onPick: (id: string) => void; onPin: ((id: string) => void) | null; scenarios: CountScenario[] }) {
-  const steps = useMemo(() => (sel && bars ? levels52(sel.structure, bars.map((b) => ({ time: b.date, high: b.high, low: b.low, close: b.close }))) : []), [sel, bars]);
+function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars, strict, official, change, ticker, px }: { strict: boolean; official: boolean; change: string | null; ticker: string; px: number | null; /** Có nến = hiện bảng mốc vô hiệu theo bậc (EW-54). */ bars: Bar[] | null; counts: WaveCount[]; sel: WaveCount | null; pins: string[]; onPick: (id: string) => void; onPin: ((id: string) => void) | null; scenarios: CountScenario[] }) {
+  const steps = useMemo(() => (sel && bars ? levels52(sel.structure, bars.map((b) => ({ time: b.date, high: b.high, low: b.low, close: b.close })), official) : []), [sel, bars, official]);
   const work = sel ? positionPath(sel.structure) : [];
   const last = work[work.length - 1] ?? null;
   const pb = last ? projectBand(last) : null;
   return (
     <>
+      {change ? <p data-testid="ew55-change">{change}</p> : null}
       <table className="ew2-table" data-testid="ew5-library">
         <caption>1. Thư viện cách đếm ({counts.length})</caption>
         <thead><tr><th scope="col">Cách đếm</th><th scope="col">Trạng thái</th><th scope="col">Nguồn · hạng</th><th scope="col">Từ · giữ tới</th><th scope="col">Theo dõi</th></tr></thead>
@@ -263,13 +275,13 @@ function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars, strict
       {sel ? (
         <>
           <h4 className="ew2-q">2. Cây cấu trúc · {sel.title}</h4>
-          <ul className="ew2-list" data-testid="ew5-tree"><Tree n={sel.structure} /></ul>
+          <ul className="ew2-list" data-testid="ew5-tree"><Tree n={sel.structure} official={official} /></ul>
           {last ? (
             <>
               <h4 className="ew2-q">3. Sơ đồ mẫu hình · {nodeTitle(last)}</h4>
               <PatternSketch s={last} band={pb ? { p25: pb.p25, p75: pb.p75 } : null} />
               <BookBlock s={last} />
-              {pb ? <p className="ew2-dim">Sóng {pb.spec.token} {pb.spec.running ? "đang chạy" : "kế tiếp"}: dải 25–75% {fmt(pb.p25)} – {fmt(pb.p75)} ({BAND_TITLE[pb.band.kind]} {num2(pb.band.p25)}–{num2(pb.band.p75)}×, n = {pb.band.n}, độ phủ đã kiểm {pct(pb.band.coverage)}) · tâm sách {fmt(pb.book)} ({num2(pb.band.book)}×, {pb.band.page})</p> : null}
+              {pb ? <p className="ew2-dim">Sóng {official && last ? token55(last.pattern, pb.spec.token) : pb.spec.token} {pb.spec.running ? "đang chạy" : "kế tiếp"}: dải 25–75% {fmt(pb.p25)} – {fmt(pb.p75)} ({BAND_TITLE[pb.band.kind]} {num2(pb.band.p25)}–{num2(pb.band.p75)}×, n = {pb.band.n}, độ phủ đã kiểm {pct(pb.band.coverage)}) · tâm sách {fmt(pb.book)} ({num2(pb.band.book)}×, {pb.band.page})</p> : null}
             </>
           ) : null}
           <p data-testid="ew5-hard-inv"><b>Vô hiệu cứng của cả cách đếm:</b> {sel.hardInvalidation ? `${sel.hardInvalidation.side === "below" ? "thủng" : "vượt"} ${fmt(sel.hardInvalidation.price)} — ${sel.hardInvalidation.text} (sách tr. 10–11)` : "—"}</p>
@@ -279,12 +291,13 @@ function LibraryView({ counts, sel, pins, onPick, onPin, scenarios, bars, strict
               <thead><tr><th scope="col">Bậc · sóng đang chạy</th><th scope="col">Mức</th><th scope="col">Cách giá</th><th scope="col">Trạng thái</th></tr></thead>
               <tbody>
                 {steps.map((l) => (
-                  <tr key={l.side + l.price}><td>{l.at.map((a) => `${a.degree} · ${a.token}`).join(", ")}{l.root ? " (cả cách đếm)" : ""}<br /><span className="ew2-dim">{l.text}</span></td><td>{l.side === "below" ? "thủng" : "vượt"} {fmt(l.price)}</td>
-                    <td>{l.gap > 0 ? "+" : ""}{num2(l.gap)}%</td><td>{l.broken ? `đã phá ${l.broken}` : l.passed ? `đã xuyên ${l.passed}, mẫu cho phép` : "còn nguyên"}</td></tr>
+                  <tr key={l.side + l.price}><td>{l.at.map((a) => `${official ? DEGREE_VI[a.degree as keyof typeof DEGREE_VI] ?? a.degree : a.degree} · ${a.token}`).join(", ")}{l.root ? " (cả cách đếm)" : ""}<br /><span className="ew2-dim">{l.text}</span></td><td>{l.side === "below" ? "thủng" : "vượt"} {fmt(l.price)}</td>
+                    <td>{l.gap > 0 ? "+" : ""}{num2(l.gap)}%</td><td>{l.broken ? `đã phá ${l.broken}` : l.passed ? `đã xuyên ${l.passed}, mẫu cho phép` : "còn nguyên"}{official && px && !l.broken && !l.passed ? <LevelAlert level={l} ticker={ticker} px={px} /> : null}</td></tr>
                 ))}
               </tbody>
             </table>
           )}
+          {official && steps.length > 0 && <p className="ew2-dim">Mốc này chỉ cho biết khi nào cách đếm sai, không phải mức dừng lỗ hay điểm mua bán.</p>}
           <table className="ew2-table" data-testid="ew5-scenarios">
             <caption>Kịch bản có kích hoạt (ew-scn-1.0) · MÔ TẢ</caption>
             <thead><tr><th scope="col">Mẫu</th><th scope="col">Trạng thái</th><th scope="col">Kích hoạt (đóng cửa)</th><th scope="col">Mục tiêu 1</th><th scope="col">Vô hiệu</th></tr></thead>

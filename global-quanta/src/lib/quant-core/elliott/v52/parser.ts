@@ -9,10 +9,13 @@
 //   5. Điểm là TRUNG BÌNH nên mẫu 5 chân không được lợi hơn mẫu 3 chân. Điểm chỉ để xếp hạng, KHÔNG phải xác suất.
 import type { ElliottCandle } from "../elliottGet.js";
 import type { PatternTag } from "../patterns";
+import { MAX_B_55, MAX_ETR_55 } from "./official";
 
 /** Quy ước của dự án, chốt trước khi đo; không hiệu chỉnh theo kết quả giá. */
 export const CFG52 = Object.freeze({
   basePct: 0.04, maxInner: 8, depth: 5,
+  /** EW-55: cấu trúc ĐANG CHẠY giữ nhiều điểm hơn; chỉ đoạn này nhận thêm điểm xoay mới nên rút về 8 làm cách chia nhảy qua lại. */
+  maxOpen: 12,
   /** Điểm của chân chưa biết: quá ngắn để đếm / dài nhưng không dạng nào khớp. */
   unknown: 0.35, unresolved: 0.15,
   /** Đoạn phải có ít nhất số chặng này thì mới đủ rõ để kết luận "sai loại". */
@@ -92,7 +95,7 @@ export function logZigzag(c: ElliottCandle[], pct: number): Pivot52[] {
  * Luật cứng của cấu trúc ĐÃ XONG (6 hoặc 4 điểm; giá các chân đã đổi chiều đúng). Cùng kết quả với classifyMotive / classifyThreeLeg /
  * classifyTriangle của patterns.ts (test đối chiếu từng luật), chỉ bỏ phần dựng câu chữ vì hàm này chạy hàng trăm nghìn lần.
  */
-export function closedLegal(tag: PatternTag, p: readonly { x: number; price: number }[]): boolean {
+export function closedLegal(tag: PatternTag, p: readonly { x: number; price: number }[], official = false): boolean {
   const s = p[1].price > p[0].price ? 1 : -1, L = p.slice(1).map((q, m) => Math.abs(q.price - p[m].price));
   const slope = (a: number, b: number) => (p[b].price - p[a].price) / Math.max(1, p[b].x - p[a].x);
   if (MOTIVE.has(tag)) {
@@ -105,6 +108,8 @@ export function closedLegal(tag: PatternTag, p: readonly { x: number; price: num
   if (TRI.includes(tag)) {
     const ac = slope(1, 3), bd = slope(2, 4), from = Math.abs(p[1].price - p[2].price);
     const to = Math.abs(p[1].price + ac * (p[5].x - p[1].x) - (p[2].price + bd * (p[5].x - p[2].x)));
+    if (official && tag === "RTR" && L[1] > MAX_B_55 * L[0]) return false;
+    if (official && tag === "ETR" && [1, 2, 3, 4].some((m) => L[m] > MAX_ETR_55 * L[m - 1])) return false;
     if (tag === "ETR") return L[2] > L[1] && L[3] > L[2] && L[4] > L[3] && to > from;
     return L[1] > L[0] === (tag === "RTR") && L[2] <= L[1] && L[3] <= L[2] && L[4] <= L[3] && to < from;
   }
@@ -112,7 +117,7 @@ export function closedLegal(tag: PatternTag, p: readonly { x: number; price: num
   if (tag === "ZZ") return b < 1 && past;
   if (tag === "FL") return b >= 0.9 && b <= 1.05;
   if (tag === "D3") return b < 1;
-  return b > 1 && past === (tag === "EX-FL");
+  return b > 1 && (!official || b <= MAX_B_55) && past === (tag === "EX-FL");
 }
 
 /** Bảng cực trị thưa: max high / min low của đoạn nến bất kỳ trong O(1). */
@@ -131,9 +136,18 @@ function rangeTable(c: ElliottCandle[]) {
  * Rút gọn chuỗi pivot xen kẽ về ≤ max điểm bên trong: lần lượt bỏ chặng nhỏ nhất (theo log) mà hai chặng kề đều lớn hơn.
  * Hai đầu luôn giữ. Chỉ phụ thuộc đoạn đang xét, nên cùng một đoạn luôn cho cùng điểm chia dù cửa sổ nến thay đổi.
  */
-export function reducePivots(p: Pivot52[], max: number): Pivot52[] {
+export function reducePivots(p: Pivot52[], max: number, official = false): Pivot52[] {
   let xs = p.slice();
-  while (xs.length - 2 > max) {
+  while (official && xs.length - 2 > max) {
+    // Làm tròn để đổi đơn vị giá không đổi thứ tự bỏ. Biên độ bằng nhau vẫn rút được; dãy chỉ tăng hoặc chỉ giảm thì bỏ chặng trong nhỏ nhất.
+    const A = xs.slice(1).map((q, k) => Math.round(amp(xs[k], q) * 1e9)), inner = A.slice(1, -1).map((_, k) => k + 1);
+    const mins = inner.filter((k) => A[k] <= A[k - 1] && A[k] <= A[k + 1]).sort((a, b) => A[a] - A[b] || a - b);
+    const todo = mins.length ? mins : [inner.reduce((a, b) => (A[b] < A[a] ? b : a))], take = Math.max(1, Math.min(todo.length, Math.floor((xs.length - 2 - max) / 4)));
+    const drop = new Set<number>();
+    for (const k of todo) { if (drop.size >= 2 * take) break; if (!drop.has(k) && !drop.has(k + 1)) { drop.add(k); drop.add(k + 1); } }
+    xs = xs.filter((_, k) => !drop.has(k));
+  }
+  while (!official && xs.length - 2 > max) {
     const A = xs.slice(1).map((q, k) => amp(xs[k], q));
     const mins: number[] = [];
     for (let k = 1; k < A.length - 1; k++) if (A[k] <= A[k - 1] && A[k] < A[k + 1]) mins.push(k);
@@ -150,11 +164,20 @@ export function reducePivots(p: Pivot52[], max: number): Pivot52[] {
 
 export interface Parser52 { pivots: Pivot52[]; roots: Node52[]; candidates: number }
 
-export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: number; capY?: boolean } = {}): Parser52 {
+/** Giá quy về cùng một thang (lũy thừa 10) và cùng số chữ số trước khi so sánh: 10,35 nghìn và 10.350 đồng phải cho cùng một phép tính. */
+function canonical(c: ElliottCandle[]): ElliottCandle[] {
+  const k = c.length && c[0].close > 0 ? -Number(c[0].close.toExponential(11).split("e")[1]) : 0;
+  const f = (v: number) => { const [m, e] = v.toExponential(11).split("e"); return Number(`${m}e${Number(e) + k}`); };
+  return c.map((b) => ({ ...b, open: f(b.open), high: f(b.high), low: f(b.low), close: f(b.close) }));
+}
+
+export function parse52(raw: ElliottCandle[], opts: { basePct?: number; depth?: number; capY?: boolean; /** EW-55: một bộ luật thống nhất, tìm kiếm có giới hạn, không phụ thuộc đơn vị giá. */ official?: boolean } = {}): Parser52 {
+  const c = opts.official ? canonical(raw) : raw;
   const basePct = opts.basePct ?? CFG52.basePct, depth = opts.depth ?? CFG52.depth;
   const P = logZigzag(c, basePct);
   const none: Parser52 = { pivots: P, roots: [], candidates: 0 };
-  if (P.length < 4) return none;
+  const official = opts.official === true;
+  if (P.length < (official ? 3 : 4)) return none;
   const R = rangeTable(c), lastBar = c.length - 1, E = P.length - 1;
   const at = new Map(P.map((p, k) => [p, k]));
   let candidates = 0;
@@ -185,14 +208,16 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
     ({ kind: "leg", pattern: null, dir: b.type === "H" ? 1 : -1, start: a, end: b, complete, children: [], score });
 
   const redMemo = new Map<number, Pivot52[]>();
-  const reduced = (i: number, j: number) => {
-    const key = i * 100003 + j, hit = redMemo.get(key);
+  const reduced = (i: number, j: number, max: number = CFG52.maxInner) => {
+    const key = (i * 100003 + j) * 2 + (max === CFG52.maxInner ? 0 : 1), hit = redMemo.get(key);
     if (hit) return hit;
-    const r = reducePivots(P.slice(i, j + 1), CFG52.maxInner);
+    const r = reducePivots(P.slice(i, j + 1), max, official);
     redMemo.set(key, r);
     return r;
   };
 
+  /** Độ dốc đường 1–3 trừ độ dốc đường 2–4, theo ngày lịch. */
+  const bend = (p: Pivot52[]) => { const v = (a: number, b: number) => (p[b].price - p[a].price) / Math.max(1, days[p[b].i] - days[p[a].i]); return v(1, 3) - v(2, 4); };
   /** Luật cứng về giá của cấu trúc có các điểm p; open = sóng cuối còn chạy (điểm cuối là cực trị tạm). */
   function legal(tag: PatternTag, p: Pivot52[], open: boolean): boolean {
     const s = p[1].type === "H" ? 1 : -1, k = p.length - 1, beyond = (a: Pivot52, b: Pivot52) => s * (a.price - b.price) > 0;
@@ -212,13 +237,20 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
         const con = L[2] < L[0] && L[3] < L[1] && (k < 5 || L[4] < L[2]), exp = L[2] > L[0] && L[3] > L[1];
         if (!con && !exp) return false;
         if (k === 5 && s * (p[4].price - p[1].price) > 0) return false;
+        // Bốn sóng đầu đã chốt thì hai đường biên cũng đã chốt: sai chiều hội tụ là không thể hoàn tất, dù sóng 5 đi thế nào.
+        if (official && open && k === 5) { const b = s * bend(p); if (!((con && b < 0) || (exp && b > 0))) return false; }
       }
-      if (k === 5 && !open) return closedLegal(tag, dated(p));
+      if (k === 5 && !open) return closedLegal(tag, dated(p), official);
       return true;
     }
     if (TRI.includes(tag)) {
       if (k < 4) return false;
-      if (k === 5 && !open) return closedLegal(tag, dated(p));
+      if (k === 5 && !open) return closedLegal(tag, dated(p), official);
+      if (official) {
+        if (tag === "RTR" && L[1] > MAX_B_55 * L[0]) return false;
+        for (let m = 1; tag === "ETR" && m < k; m++) if (L[m] > MAX_ETR_55 * L[m - 1]) return false;
+        if (k === 5) { const b = s * bend(p); if (tag === "ETR" ? b <= 0 : b >= 0) return false; }
+      }
       if (tag !== "ETR" && L[1] > L[0] !== (tag === "RTR")) return false;
       for (let m = 2; m < k; m++) if (L[m] > L[m - 1] !== (tag === "ETR")) return false;
       if (open && tag !== "ETR" && L[k - 1] > L[k - 2]) return false;
@@ -226,13 +258,21 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
     }
     const b = L[1] / L[0];
     if (opts.capY && tag === "D3" && k === 3 && amp(p[2], p[3]) > CFG52.maxY * amp(p[0], p[1])) return false;
-    if (k === 3 && !open) return closedLegal(tag, dated(p));
+    if (k === 3 && !open) return closedLegal(tag, dated(p), official);
     if (tag === "RFL") return false; // chỉ biết là flat chạy khi C đã xong
     if (tag === "ZZ" || tag === "D3") return b < 1;
     if (tag === "FL") return b >= 0.9 && b <= 1.05;
-    return b > 1.05 && b <= 1.5;
+    return b > 1.05 && b <= (official ? MAX_B_55 : 1.5);
   }
 
+  /**
+   * Hình nằm ĐÚNG vạch của một luật (B hồi đúng 90,0%; hai đường nêm song song) đạt hay không là do sai số số thực, nên đổi đơn vị giá là đổi
+   * kết quả. Bản chính thức chỉ nhận hình vẫn hợp luật khi từng điểm xê dịch một phần tỉ.
+   */
+  const holds = (tag: PatternTag, p: Pivot52[], open: boolean) =>
+    (!official || p.every((q, m) => [1 - 1e-9, 1 + 1e-9].every((k) => legal(tag, p.map((x, n) => (n === m ? { ...q, price: q.price * k } : x)), open))));
+
+  const sharp = (x: Node52, r: number) => (x.pattern === "ZZ" ? 1 : x.pattern ? 0 : r >= 0.5 ? 1 : 0);
   /** Tỷ lệ đo trên LOG giá như hai tác giả (đoạn ngắn thì gần bằng đo thường). Hướng dẫn, chỉ để xếp hạng: trung bình các tiêu chí đo được, co về 0,5 khi ít bằng chứng. */
   function guide(tag: PatternTag, p: Pivot52[], open: boolean, kids: Node52[] | null): number {
     const L = p.slice(1).map((q, m) => amp(p[m], q)), T = p.slice(1).map((q, m) => Math.max(1, q.i - p[m].i));
@@ -244,7 +284,6 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
       if (n >= 3 && !diag) g.push(L[2] >= L[0] ? near(L[2] / L[0], [1, 1.618, 2.618]) : 0.2);
       if (n >= 4) g.push(diag ? within(L[3] / L[2], 0.5, 0.85) : within(L[3] / L[2], 0.236, 0.5));
       if (n >= 4 && !diag) {
-        const sharp = (x: Node52, r: number) => (x.pattern === "ZZ" ? 1 : x.pattern ? 0 : r >= 0.5 ? 1 : 0);
         g.push(!kids || sharp(kids[1], L[1] / L[0]) !== sharp(kids[3], L[3] / L[2]) ? 1 : 0.3); // luân phiên (chưa có con: cận trên)
       }
       if (n >= 5) g.push((p[5].price - p[3].price) * (p[1].price - p[0].price) > 0 ? 1 : 0.2);
@@ -300,12 +339,23 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
         if (0.5 * ub + (0.5 * (sum + k - 1 - m)) / k <= floor) break;
       }
       if (kids.length < k) continue;
+      // Luân phiên phụ thuộc CẢ sóng 2 lẫn sóng 4: chọn riêng từng con tốt nhất có thể làm cha kém đi. Thử đổi một trong hai sang loại kia.
+      if (official && tag === "IM" && k >= 4 && !(open && k === 4)) {
+        const r = [amp(p[1], p[2]) / amp(p[0], p[1]), amp(p[3], p[4]) / amp(p[2], p[3])];
+        if (sharp(kids[1], r[0]) === sharp(kids[3], r[1])) {
+          let gain = -Infinity, swap: [number, Node52] | null = null;
+          for (const [m, q] of [[1, r[0]], [3, r[1]]] as const) if (d > 1) for (const [t, x] of solve(at.get(p[m])!, at.get(p[m + 1])!, d - 1))
+            if (row[m].includes(t) && sharp(x, q) !== sharp(kids[m], q) && x.score - kids[m].score > gain) { gain = x.score - kids[m].score; swap = [m, x]; }
+          if (swap) { const alt = kids.slice(); alt[swap[0]] = swap[1]; if (0.5 * guide(tag, p, open, alt) + (0.5 * gain) / k > 0.5 * guide(tag, p, open, kids) + 1e-12) kids.splice(0, k, ...alt); }
+        }
+      }
       // W-X-Y chỉ khác zigzag ở chỗ W là điều chỉnh: phải ĐẾM được W, không suy từ "chưa biết". Flat cũng vậy khi A đã đủ rõ.
       if (tag === "D3" && kids[0].kind === "leg") continue;
       if (tag === "D3" && !open && kids[2].kind === "leg") continue;
-      const own = guide(tag, p, open, kids), sub = kids.reduce((a, x) => a + x.score, 0) / k, score = 0.5 * own + 0.5 * sub;
+      const own = guide(tag, p, open, kids), sub = kids.reduce((a, x) => a + x.score, 0) / k, raw = 0.5 * own + 0.5 * sub, score = official ? Math.round(raw * 1e9) / 1e9 : raw;
       const old = best.get(tag);
       if (old && old.score >= score) continue;
+      if (!holds(tag, p, open)) return;
       best.set(tag, { kind: MOTIVE.has(tag) ? "motive" : "corrective", pattern: tag, dir: p[k].price >= p[0].price ? 1 : -1, start: p[0], end: p[k], complete: !open, children: kids, score });
     }
   }
@@ -343,7 +393,7 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
     const best: Best = new Map();
     openMemo.set(key, best);
     if (E - i < 1) return best;
-    const F = reduced(i, E), a = F[0], inner = F.slice(1).filter((p) => p.confirmed), first = a.type === "L" ? "H" : "L", queue: Queue = [];
+    const F = reduced(i, E, official ? CFG52.maxOpen : CFG52.maxInner), a = F[0], inner = F.slice(1).filter((p) => p.confirmed), first = a.type === "L" ? "H" : "L", queue: Queue = [];
     const add = (tag: PatternTag, p: Pivot52[]) => { candidates++; if (legal(tag, p, true)) queue.push({ tag, p, ub: guide(tag, p, true, null) }); };
     for (const n of [1, 2, 3, 4]) choose(inner, n, first, (q) => {
       if (q[0].i <= a.i) return;
@@ -356,7 +406,7 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
   }
 
   // Gốc: các điểm xoay lớn nhất của toàn chuỗi (bài 16: bậc lớn trước). Ưu tiên nhẹ cho cấu trúc bao được nhiều lịch sử hơn.
-  const starts = reducePivots(P, CFG52.maxInner).filter((p) => p.confirmed);
+  const starts = reducePivots(P, CFG52.maxInner, official).filter((p) => p.confirmed);
   const roots: Node52[] = [];
   for (const a of starts) for (const n of solveOpen(at.get(a)!, depth).values()) {
     if (!ROOTS.has(n.pattern!)) continue;
@@ -366,5 +416,10 @@ export function parse52(c: ElliottCandle[], opts: { basePct?: number; depth?: nu
   }
   const order = (n: Node52) => n.score + (n.pattern === "IM" ? CFG52.fiveFirst : 0);
   roots.sort((a, b) => order(b) - order(a) || a.start.i - b.start.i);
+  if (official) {
+    // Trả lại giá gốc của nến để mọi nơi hiển thị và kiểm luật trên đúng đơn vị của chuỗi đầu vào.
+    const real = (q: Pivot52) => { q.price = q.type === "H" ? raw[q.i].high : raw[q.i].low; }, walk = (n: Node52) => { real(n.start); real(n.end); n.children.forEach(walk); };
+    P.forEach(real); roots.forEach(walk);
+  }
   return { pivots: P, roots, candidates };
 }

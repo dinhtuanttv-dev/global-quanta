@@ -8,6 +8,8 @@ import { activeCount, countStatus, countTitle, evaluateCountScenarios, hardInval
 import { BANDS_V1_HASH } from "../v5/bands";
 import { audit } from "../v51/geometry";
 import type { Bar } from "../v51/series";
+import { normalize } from "../v51/series";
+import { broken55, invalidation55 } from "./official";
 import { CFG52, parse52, type Node52, type Pivot52 } from "./parser";
 
 export const ELLIOTT_V52_VERSION = "ew-v5.2";
@@ -36,20 +38,21 @@ export function toStruct52(n: Node52, c: ElliottCandle[], level: number, degree:
 const nodesOf = (s: StructNode): StructNode[] => (isStructNode(s) ? [s, ...s.children.flatMap(nodesOf)] : []);
 export const auditTree = (s: StructNode, bars: Bar[], closeOnlyUntil: string | null = null) => nodesOf(s).flatMap((n) => audit(n, bars, closeOnlyUntil).errors);
 
-export function engineCounts52(c: ElliottCandle[], symbol: string, capY = false, pins: readonly string[] = []): WaveCount[] {
+export function engineCounts52(c: ElliottCandle[], symbol: string, capY = false, pins: readonly string[] = [], official = false, closeOnlyUntil: string | null = null): WaveCount[] {
   const bars: Bar[] = c.map((b) => ({ date: day(b.time), open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume ?? null }) as Bar);
-  const asOf = bars[bars.length - 1].date, { roots } = parse52(c, { capY });
+  const asOf = bars[bars.length - 1].date, { roots } = parse52(c, { capY, official });
   const out: WaveCount[] = [], said = new Set<string>();
   const make = (n: Node52, rank: number | null): WaveCount => {
     const degree = rootDegree((Date.parse(asOf) - Date.parse(day(c[n.start.i].time))) / 864e5), s = toStruct52(n, c, CFG52.depth, DEGREES.indexOf(degree));
     const count: WaveCount = { id: `${symbol}|e52|${s.pattern}|${s.start.time}`, symbol, frame: "D", source: "engine", title: countTitle(s), rootDegree: degree, structure: s,
       createdAt: asOf, keptAt: asOf, status: "developing", rank, pinned: false, hardInvalidation: null, projections: [] };
-    count.hardInvalidation = hardInvalidation(count);
+    count.hardInvalidation = official ? invalidation55(s) : hardInvalidation(count);
     return count;
   };
-  const sound = (x: WaveCount) => !auditTree(x.structure, bars).length && countStatus(x, c).status !== "invalidated";
+  const sound = (x: WaveCount) => !auditTree(x.structure, bars, official ? closeOnlyUntil : null).length && countStatus(x, c).status !== "invalidated" && !(official && broken55(x.structure, c));
   for (const n of roots) {
-    if (out.length >= MAX_COUNTS_52 || n.score < MIN_SCORE_52) break;
+    if (out.length >= MAX_COUNTS_52 || (!official && n.score < MIN_SCORE_52)) break;
+    if (n.score < MIN_SCORE_52) continue; // xung lực được xếp trước một chút nên cách đếm sau nó vẫn có thể đủ điểm
     const count = make(n, out.length + 1), s = count.structure;
     // Các phương án phải KHÁC nhau về điều đang nói: loại cấu trúc + sóng đang chạy + chiều. Cùng ý mà khác gốc thì chỉ giữ cái điểm cao nhất.
     const spec = nextWaveSpec(s), say = [s.kind, spec?.token, spec?.dir].join("|");
@@ -72,14 +75,16 @@ export function engineCounts52(c: ElliottCandle[], symbol: string, capY = false,
 /** Cách đếm đã ghim từ bộ cũ (v5.0/v4.2, chưa qua bộ kiểm luật này): còn trong thư viện, không làm cách đếm chính. */
 export const legacy = (x: WaveCount) => x.source === "engine" && !x.id.includes("|e52|");
 
-export function buildElliottMap52(daily: ElliottCandle[], opts: { symbol: string; prev?: WaveCount[]; /** EW-53: trần độ dài sóng Y. */ capY?: boolean; /** Id các cách đếm người dùng đã ghim. */ pins?: readonly string[] }): ElliottMap {
+export function buildElliottMap52(daily: ElliottCandle[], opts: { symbol: string; prev?: WaveCount[]; /** EW-53: trần độ dài sóng Y. */ capY?: boolean; /** Id các cách đếm người dùng đã ghim. */ pins?: readonly string[]; /** EW-55: bộ luật thống nhất của bản chính thức. */ official?: boolean; closeOnlyUntil?: string | null }): ElliottMap {
   const asOf = daily.length ? day(daily[daily.length - 1].time) : "";
   // Cách đếm của bộ cũ không trộn vào bộ mới; chỉ giữ cách đếm người dùng, cách đã ghim và cách của chính bộ này.
   const prev = (opts.prev ?? []).filter((x) => x.source === "user" || x.pinned || x.id.includes("|e52|"));
   const base: ElliottMap = { version: ELLIOTT_V52_VERSION, bandsHash: BANDS_V1_HASH, symbol: opts.symbol, asOf, counts: prev, activeId: null, scenarios: [], error: null };
   if (daily.length < 120) return { ...base, error: "Thiếu dữ liệu (< 120 phiên)" };
+  // Một nến hỏng cũng đủ đổi cách đếm hạng 1: thà nói dữ liệu lỗi.
+  if (opts.official) try { normalize(daily.map((b) => ({ date: day(b.time), open: b.open, high: b.high, low: b.low, close: b.close }))); } catch (e) { return { ...base, error: `Dữ liệu giá lỗi: ${(e as Error).message}` }; }
   let fresh: WaveCount[];
-  try { fresh = engineCounts52(daily, opts.symbol, opts.capY, opts.pins); } catch (e) { return { ...base, error: `Engine lỗi: ${(e as Error).message}` }; }
+  try { fresh = engineCounts52(daily, opts.symbol, opts.capY, opts.pins, opts.official, opts.closeOnlyUntil); } catch (e) { return { ...base, error: `Engine lỗi: ${(e as Error).message}` }; }
   const counts = syncLibrary(prev, fresh, daily, asOf);
   const live = counts.filter((x) => isLiveCount(x) && (x.rank != null || x.pinned)).slice(0, 5);
   return { ...base, counts, activeId: (activeCount(counts.filter((x) => !legacy(x))) ?? activeCount(counts))?.id ?? null, scenarios: live.flatMap((x) => evaluateCountScenarios(x, daily)), error: fresh.length ? null : NO_COUNT_52 };

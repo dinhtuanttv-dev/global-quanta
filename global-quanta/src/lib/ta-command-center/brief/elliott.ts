@@ -3,6 +3,7 @@
 // pivot chưa xác nhận) với nửa sau (kịch bản trên cây đã xác nhận) bị ghép thành một câu như cùng một nguồn.
 // Ở đây: nêu hướng của SÓNG CON đang chạy, ghi nguồn từng vế, và không hiện giá mục tiêu (Elliott chưa đo). Hàm thuần.
 import type { WaveTree } from "../../quant-core/elliott/v3/waveTree";
+import { DEGREE_VI, type V4Model } from "../../quant-core/elliott/v4/panelModel";
 import { STATE_LABEL } from "../../quant-core/elliott/v3/scenarios";
 import { displayLevel, primaryScenario, type ScenarioView } from "../chart/elliottProScene";
 import { vnPrice } from "./wording";
@@ -11,6 +12,8 @@ const PATTERN_VI: Record<string, string> = { IM: "xung lực", LD: "nêm mở đ
   "EX-FL": "flat mở rộng", RFL: "flat chạy", TR: "tam giác", RTR: "tam giác chạy", ETR: "tam giác mở rộng", D3: "W-X-Y", T3: "W-X-Y-X-Z" };
 
 export interface ElliottBriefParts {
+  /** Tên bộ đếm đứng đầu dòng; bỏ trống = "Elliott v3". */
+  source?: string;
   /** "Sóng b của zigzag tăng · sóng b đang đi xuống (đếm tạm)" — null khi chưa dựng được cấu trúc. */
   position: string | null;
   /** "Kịch bản đã xác nhận: … ▼ (Chờ kích hoạt) · kích hoạt 43.150 · vô hiệu 45.500" — không có mục tiêu. */
@@ -36,8 +39,18 @@ export function elliottBriefParts(tree: WaveTree | null, scenarios: readonly Sce
   return { position, scenario };
 }
 
+/** EW-55: Bản tin đọc cùng cách đếm v5.3 với bảng Elliott Pro. `m` đã đổi sang đơn vị biểu đồ (scaleV4Model). Không nêu mục tiêu. */
+export function officialBriefParts(m: V4Model | null): ElliottBriefParts {
+  const root = m?.rows[0];
+  if (!m || !root) return { source: "Elliott v5.3", position: null, scenario: null };
+  const what = `${PATTERN_VI[root.node.pattern ?? ""] ?? "cấu trúc"} ${(root.node.children[0]?.dir ?? root.node.dir) > 0 ? "tăng" : "giảm"} (${DEGREE_VI[root.degree]})`;
+  const inv = root.invalidation;
+  return { source: "Elliott v5.3", position: root.current ? `Sóng ${root.current.token} của ${what} · đang đi ${root.current.dir > 0 ? "lên" : "xuống"}` : `Đã đủ sóng ${what}`,
+    scenario: inv ? `cách đếm sai nếu giá ${inv.side === "below" ? "xuống dưới" : "vượt"} ${vnPrice(inv.price)}` : null };
+}
+
 /** Một dòng cho Bản tin; khung là khung chart đang xem (cây sóng tính trên nến của khung đó). */
 export function elliottBriefText(parts: ElliottBriefParts | null, timeframe: string): string | null {
   if (!parts || (!parts.position && !parts.scenario)) return null;
-  return `Elliott v3 (chưa đo, khung ${timeframe}): ${[parts.position, parts.scenario].filter(Boolean).join(" · ")}`;
+  return `${parts.source ?? "Elliott v3"} (chưa ${parts.source ? "kiểm định" : "đo"}, khung ${parts.source ? "D" : timeframe}): ${[parts.position, parts.scenario].filter(Boolean).join(" · ")}`;
 }

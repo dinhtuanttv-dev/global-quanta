@@ -117,6 +117,9 @@ export const PRESETS: readonly Preset[] = [
   { id: "manual", label: "Vẽ tay", hint: "Hiện mọi hình vẽ tay + danh sách đối tượng", layers: ["trendline", "demandzone", "elliott"], dockTab: "methods", inspectorTab: "objects" },
 ] as const;
 
+/** EW-55: khi v5.3 là bản chính thức, preset Elliott chỉ bật lớp cây sóng dùng chung (không chồng lớp v3 của bộ đếm cũ). */
+export const presetsFor = (official: boolean): readonly Preset[] => (official ? PRESETS.map((p) => (p.id === "elliott" ? { ...p, layers: p.layers.filter((k) => k !== "elliottPro") } : p)) : PRESETS);
+
 /** Lớp của preset dưới dạng trạng thái đầy đủ (mọi lớp khác TẮT; Confluence Engine giữ nguyên — không phải lớp hiển thị). */
 export function presetLayers(p: Preset, current: LayerState): Partial<LayerState> {
   const out: Partial<LayerState> = {};
@@ -126,9 +129,9 @@ export function presetLayers(p: Preset, current: LayerState): Partial<LayerState
 
 const onKeys = (l: Partial<LayerState>) => (Object.keys(l) as (keyof LayerState)[]).filter((k) => k !== "aiDetectionMaster" && l[k]).sort().join(",");
 /** Lớp người dùng đang bật -> preset tương ứng nếu khớp đúng ("Bố cục của tôi" nếu trùng bản đã lưu), ngược lại "custom". */
-export function matchPreset(layers: LayerState, mine: Partial<LayerState> | null = null): PresetId {
+export function matchPreset(layers: LayerState, mine: Partial<LayerState> | null = null, presets: readonly Preset[] = PRESETS): PresetId {
   const on = onKeys(layers);
-  const p = PRESETS.find((x) => [...x.layers].sort().join(",") === on);
+  const p = presets.find((x) => [...x.layers].sort().join(",") === on);
   if (p && (p.id !== "clean" || !mine)) return p.id;
   if (mine && onKeys(mine) === on) return "mine";
   return p?.id ?? "custom";

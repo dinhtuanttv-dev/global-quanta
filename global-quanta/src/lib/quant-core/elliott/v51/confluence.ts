@@ -34,6 +34,8 @@ export interface Measure51 {
   ref: [Pt, Pt]; from: Pt;
   /** Cửa sổ kết thúc dự kiến theo chỉ số phiên của chuỗi ngày (có thể vượt nến cuối). null = thiếu mốc trong chuỗi. */
   window: [number, number] | null;
+  /** EW-55: tới mức này thì cách đếm của bậc nêu tên đã sai; null = không. */
+  breaks?: string | null;
 }
 export interface Dropped51 { degree: string; token: string; ratio: number; reason: string }
 export interface Zone51 { lo: number; hi: number; first: number; from: number; to: number; measures: Measure51[] }

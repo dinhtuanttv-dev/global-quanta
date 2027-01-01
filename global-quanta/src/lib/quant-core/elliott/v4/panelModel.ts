@@ -29,10 +29,12 @@ export interface V4Row {
   invalidation: V4Level | null;
   targets: V4Target[];
 }
-export interface V4Card { id: "primary" | "alt1" | "alt2"; weight: number; text: string; invalidation: V4Level | null }
+export interface V4Card { id: "primary" | "alt1" | "alt2"; /** Bộ v5.3 chỉ có thứ hạng: để 0, không hiển thị. */ weight: number; text: string; invalidation: V4Level | null }
 export interface V4Label { time: string; price: number; type: "H" | "L"; degree: Degree; level: number; token: Token; text: string }
 export interface V4Model {
   version: string;
+  /** EW-55: dựng từ cách đếm v5.3 (một kết quả cho mọi nơi). */
+  official?: true;
   asOf: string;
   startDate: string;
   barCount: number;

@@ -5818,7 +5818,7 @@ function countStatus(c, bars) {
   const hl = c.hardInvalidation, after = lastTime(c.structure);
   if (hl) for (const x of bars) {
     if (day2(x.time) <= after) continue;
-    const broke = hl.side === "below" ? x.low < hl.price : x.high > hl.price;
+    const at = hl.side === "below" ? x.low : x.high, broke = (hl.side === "below" ? at < hl.price : at > hl.price) || hl.touch === true && at === hl.price;
     if (broke) return { status: "invalidated", reason: `${day2(x.time)}: gi\xE1 ${hl.side === "below" ? "th\u1EE7ng" : "v\u01B0\u1EE3t"} ${fmt6(hl.price)} (${hl.text})` };
   }
   for (const n of positionPath(c.structure)) {

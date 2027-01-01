@@ -58,6 +58,28 @@ describe("đơn vị giá trong bảng Elliott Pro", () => {
   });
 });
 
+describe("bảng khi v5.3 là bản chính thức", () => {
+  it("mọi thẻ đọc cùng một cách đếm; không còn tỉ trọng, số đo và tên của bộ cũ", async () => {
+    const bars = series(11), chart = bars.map((b) => ({ ...b, open: b.open * 1000, high: b.high * 1000, low: b.low * 1000, close: b.close * 1000 }));
+    const history = { symbol: "SHB", tf: "D", asOf: bars[bars.length - 1].date, fetchedAt: "", stale: false, sources: [], gaps: [], closeOnlyUntil: null, total: bars.length, cols: ["date", "open", "high", "low", "close", "volume"], rows: bars.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume]) };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => (String(url).includes("/elliott/history") ? history : { rows: [], total: 0 }), text: async () => "{}" })));
+    localStorage.removeItem("gq_session_v2"); localStorage.removeItem("gq-ta-elliott-view");
+    const el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
+    await act(async () => { root!.render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+      <ElliottProPanelV2 official ticker="SHB" timeframe="D" tree={null} scenarios={[]} dailyBars={chart} layerOn={false} onToggleLayer={() => {}} mode="chart" onMode={() => {}} mine={null} book={null} />
+    </SWRConfig>); });
+    const q = (id: string) => el.querySelector(`[data-testid="${id}"]`);
+    for (let k = 0; k < 60 && !/%/.test(q("ew2-answer-invalidation")?.textContent ?? ""); k++) await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    const want = buildElliottMap52(bars.map((b) => ({ ...b, time: b.date })), { symbol: "SHB", capY: true, official: true }), main = want.counts.find((x) => x.id === want.activeId)!;
+    expect(q("ew2-answer-invalidation")!.textContent).toContain(fmtPrice(main.hardInvalidation!.price * 1000));
+    expect(el.textContent).toContain("Bản chính thức (v5.3)");
+    expect(el.textContent).toContain("Hạng 1");
+    expect(q("ew55-evidence")!.textContent).toContain("45 biểu đồ");
+    expect(q("elliott-compare")).toBeNull();
+    expect(el.textContent).not.toMatch(/ew-v4\.2|EW-r1|tỉ trọng điểm|cây v4/);
+  }, 20_000);
+});
+
 describe("ghim cách đếm của bộ v5.3", () => {
   const candles = (seed: number) => series(seed, 1100).map((b) => ({ ...b, time: b.date }));
   it("ghim cách hạng 2: thành cách đếm chính, và còn đó khi rời ba cách đứng đầu", () => {
