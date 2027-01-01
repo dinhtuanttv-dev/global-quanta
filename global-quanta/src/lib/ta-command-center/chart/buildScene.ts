@@ -14,6 +14,7 @@ import type { SessionProfile, VolumeProfile, VwapPoint } from "../../quant-core"
 import { ELLIOTT_PRO_LABEL_BUDGET, elliottProItems, type ElliottProInput } from "./elliottProScene";
 import { elliottSceneItems, type ElliottSceneInput } from "./elliottScene";
 import { ELLIOTT_V4_LABEL_BUDGET, elliottV4Items } from "./elliottV4Scene";
+import { elliottStdItems } from "./elliottStdScene";
 import { V4_OPTS_ANY, type V4Opts } from "./elliottV4Extras";
 import type { V4Model } from "../../quant-core/elliott/v4/panelModel";
 import { barPosition, dateAtPosition } from "./futureDates";
@@ -42,6 +43,8 @@ export interface SceneInput {
   elliottV4Opts?: V4Opts | null;
   /** Hệ số đổi đơn vị giá của mô hình v4 sang đơn vị biểu đồ (v4PriceUnit); mặc định 1. */
   elliottV4Px?: number;
+  /** EW-56: vẽ theo quy chuẩn chung (cờ elliottStyle). Không có -> như cũ. */
+  elliottStd?: { log: boolean; forming: boolean } | null;
   /** Elliott Pro v5 · T-227: lớp thẻ "Bản đồ" đã dựng sẵn (elliottMapItems, đã đổi đơn vị giá). null / rỗng = không vẽ. */
   elliottMapOverlay?: SceneItem[] | null;
   /** Wyckoff Pro (wy-pro) — vẽ khi bật lớp wyckoffPro. */
@@ -352,12 +355,12 @@ export function buildScene(inp: SceneInput): Scene {
   // Elliott Pro v5 · T-227: lớp của thẻ "Bản đồ" (chỉ khi người dùng bật trong thẻ Hiển thị; cờ elliottMap tắt = luôn rỗng).
   if (inp.elliottMapOverlay?.length) items.push(...inp.elliottMapOverlay);
   if (layers?.wyckoffPro && inp.wyckoffPro) items.push(...wyckoffProItems(inp.wyckoffPro, bars, { showFailed: Boolean(layers.wyckoffProFailed) }));
-  if (layers?.elliottV4 && inp.elliottV4) items.push(...elliottV4Items(inp.elliottV4, bars, inp.elliottV4Opts, inp.elliottV4Px ?? 1));
+  if (layers?.elliottV4 && inp.elliottV4) items.push(...(inp.elliottStd && inp.elliottV4.waves ? elliottStdItems(inp.elliottV4, bars, inp.elliottV4Opts, { px: inp.elliottV4Px ?? 1, ...inp.elliottStd }) : elliottV4Items(inp.elliottV4, bars, inp.elliottV4Opts, inp.elliottV4Px ?? 1)));
   if (layers?.elliottPro && inp.elliottPro) {
     items.push(...elliottProItems(inp.elliottPro, bars));
     return { items, labelBudget: ELLIOTT_PRO_LABEL_BUDGET[inp.elliottPro.mode] };
   }
-  return layers?.elliottV4 && inp.elliottV4 ? { items, labelBudget: ELLIOTT_V4_LABEL_BUDGET + (inp.elliottV4Opts && V4_OPTS_ANY(inp.elliottV4Opts) ? 24 : 0) } : { items };
+  return layers?.elliottV4 && inp.elliottV4 ? { items, ...(inp.elliottStd ? { keepClear: true } : {}), labelBudget: ELLIOTT_V4_LABEL_BUDGET + (inp.elliottV4Opts && V4_OPTS_ANY(inp.elliottV4Opts) ? 24 : 0) } : { items };
 }
 
 /** P4 — Volume Profile + Anchored VWAP (mỗi lớp chỉ vẽ khi người dùng bật). Neo theo (ngày, giá) -> bám nến. */

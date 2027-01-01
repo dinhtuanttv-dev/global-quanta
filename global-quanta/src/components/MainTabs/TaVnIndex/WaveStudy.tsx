@@ -52,7 +52,11 @@ import {
 } from "../../../lib/quant-core/elliott/v51/journal";
 import { WaveStudyChart, fmt51 as fmt, ratio51 } from "./WaveStudyChart";
 import { clockComparison, compare, guideTests, hypotheses } from "../../../lib/quant-core/elliott/v51/review";
+import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
+import { token55 } from "../../../lib/quant-core/elliott/v52/official";
 import "./wave-study.css";
+
+const deg = (d: string) => DEGREE_VI[d as keyof typeof DEGREE_VI] ?? d;
 
 interface Props {
   ticker: string;
@@ -216,7 +220,7 @@ function EvidenceRows({ e }: { e: Evidence53 }) {
       </summary>
       {e.checks.map((c) => (
         <p key={c.degree + c.token + c.time}>
-          {c.degree} sóng {c.token} · {c.time} · {ratio51(c.ratio)}× sóng {c.of}, mức gần nhất {ratio51(c.level)} ({c.fib ? "đạt" : "không đạt"})
+          {deg(c.degree)} · sóng {c.token} · {c.time} · {ratio51(c.ratio)}× sóng {c.of}, mức gần nhất {ratio51(c.level)} ({c.fib ? "đạt" : "không đạt"})
           {c.q != null && ` · kênh ${one(c.q * 100)}% bề rộng (${c.channel ? "đạt" : "không đạt"})`}
         </p>
       ))}
@@ -227,7 +231,7 @@ function EvidenceRows({ e }: { e: Evidence53 }) {
 }
 /** Bài 21 "Giả thuyết hay kế hoạch". */
 function PlanCard({ plans, evidence: fit }: { plans: ReturnType<typeof plan52> | null; evidence: Evidence53 | null }) {
-  const line = (x: { degree: string; token: string; ratio: number; breaks?: string | null }) => `${x.degree} sóng ${x.token} ${ratio51(x.ratio)}×${x.breaks ? ` (tới mức này thì cách đếm bậc ${x.breaks} sai)` : ""}`;
+  const line = (x: { degree: string; token: string; ratio: number; breaks?: string | null }) => `${deg(x.degree)} · sóng ${x.token} ${ratio51(x.ratio)}×${x.breaks ? ` (tới mức này thì cách đếm bậc ${deg(x.breaks)} sai)` : ""}`;
   const empty = !plans || (!plans.plans.length && !plans.hypotheses.length);
   return (
     <article data-testid="ew52-plan">
@@ -240,7 +244,7 @@ function PlanCard({ plans, evidence: fit }: { plans: ReturnType<typeof plan52> |
           </strong>
           <p>
             {v.measures.map(line).join(" + ")}
-            {v.timeMeets === false ? " · thời gian dự kiến không trùng" : ""}
+            
           </p>
         </div>
       ))}
@@ -731,19 +735,19 @@ function Workspace({
           </div>
         </div>
         <aside>
-          <h4>Luận điểm · {spec ? "Sóng " + spec.token : "Bối cảnh"}</h4>
+          <h4>Luận điểm · {spec ? "Sóng " + token55(node?.pattern, spec.token) : "Bối cảnh"}</h4>
           <strong className="w51-value">
             {blocked ? blocked : !node ? "Thiếu cây" : priceMissing ? "Dữ liệu hạn chế" : base}
           </strong>
           {blocked && why51 && <p className="w51-note">{why51}</p>}
-          <p>Điều kiện nghiên cứu gồm giữ vùng và trong kênh. Không thay kết luận v5.</p>
+          <p>Điều kiện nghiên cứu gồm giữ vùng và trong kênh. Không thay cách đếm chính.</p>
           <dl>
             {[
               ["Điểm cuối chuẩn", fmt(last(pts)?.price)],
               ["Kích hoạt (đóng cửa)", fmt(m?.result.trigger?.price)],
               ["Vô hiệu kịch bản", fmt(m?.result.invalidation?.price)],
               ["Mốc làm sai cách đếm", fmt(count?.hardInvalidation?.price)],
-              ...(inner && !inner.root ? [["Mốc bậc nhỏ (" + inner.at[0].degree + " " + inner.at[0].token + ")", fmt(inner.price) + (inner.broken ? " · đã phá" : "")]] : []),
+              ...(inner && !inner.root ? [["Mốc bậc nhỏ (" + deg(inner.at[0].degree) + " · sóng " + inner.at[0].token + ")", fmt(inner.price) + (inner.broken ? " · đã phá" : "")]] : []),
               ["Vùng theo dõi", z ? states[z.state] : "Chưa khóa"],
               ["Vị trí kênh", current ? one(current.q * 100) + "%" : "—"],
               ["RSI 14", one(last(osc.rsi))],
@@ -777,7 +781,7 @@ function Workspace({
         <div className="w51-cols">
           <article>
             <h4>
-              Chiếu {spec?.token} · {log ? "Log" : "Tuyến tính"}
+              Chiếu sóng {spec ? token55(node?.pattern, spec.token) : ""} · {log ? "Log" : "Tuyến tính"}
             </h4>
             <div className="w51-line">
               {[false, true].map((v) => (
@@ -856,7 +860,7 @@ function Workspace({
                   </strong>
                   <p>
                     Dự kiến sau {v.from - prefix.length + 1}–{v.to - prefix.length + 1} phiên ·{" "}
-                    {v.measures.map((x) => `${x.degree} sóng ${x.token} ${ratio51(x.ratio)}×`).join(" + ")}
+                    {v.measures.map((x) => `${deg(x.degree)} · sóng ${x.token} ${ratio51(x.ratio)}×`).join(" + ")}
                   </p>
                 </div>
               ))
@@ -878,7 +882,7 @@ function Workspace({
                 <summary>{meet.dropped.length} phép đo bị loại</summary>
                 {meet.dropped.slice(0, 12).map((v, i) => (
                   <p key={i}>
-                    {v.degree} sóng {v.token} {ratio51(v.ratio)}× · {v.reason}
+                    {deg(v.degree)} · sóng {v.token} {ratio51(v.ratio)}× · {v.reason}
                   </p>
                 ))}
               </details>
@@ -1000,13 +1004,13 @@ function Workspace({
                 {v} ·{" "}
               </span>
             ))}
-            <p>Giữ bảy khóa định danh của v5. Hai bậc ngoài cùng chỉ để tham khảo.</p>
+            <p>Bộ đếm dùng bảy bậc; hai bậc ngoài cùng chỉ để tham khảo.</p>
           </article>
         </div>
       )}
       {tab === 1 && (
         <details>
-          <summary>So sánh cùng bậc · {peers.ranked.length} nhánh · không đổi hạng v5</summary>
+          <summary>So sánh cùng bậc · {peers.ranked.length} nhánh · không đổi thứ hạng</summary>
           <p>{peers.shared.join(" · ") || "Thiếu tiêu chí chung, không phân hạng."}</p>
           {peers.ranked.map((r) => (
             <p key={r.id}>

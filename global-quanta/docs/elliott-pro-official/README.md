@@ -2,6 +2,8 @@
 
 Trạng thái: sau cờ `FEATURE_ELLIOTT_OFFICIAL` (mặc định tắt; cần PanelV2, Bản đồ, V52, V53 đang bật). Nhãn giữ nguyên: **MÔ TẢ · chưa kiểm định**.
 
+Quy chuẩn ký hiệu, màu, kênh và ghim: [EW-56.md](EW-56.md).
+
 ## Kết luận
 
 - Bản chính thức hơn hẳn bộ cũ (v4.2) so với cách đếm của tác giả.

@@ -3,6 +3,7 @@
 import type { OhlcvBar } from "../../ta-command-center/types";
 import type { ElliottState } from "./index";
 import { classifyMotive, classifyThreeLeg, type PatternTag } from "./patterns";
+import { checkRules } from "./v5/rules";
 
 export interface UserCountPoint { date: string; price: number; label: string }
 export type UserCountStatus = "user_edited" | "user_confirmed";
@@ -60,7 +61,7 @@ export function blockingIssue(points: UserCountPoint[]): string | null {
   return null;
 }
 
-export function validateUserCount(points: UserCountPoint[], bars: OhlcvBar[]): string[] {
+export function validateUserCount(points: UserCountPoint[], bars: OhlcvBar[], /** EW-56: kiểm cả cách đếm chưa đủ 5 sóng bằng bộ luật của bản chính thức. */ strict = false): string[] {
   const v: string[] = [];
   if (points.length < 2) return ["Cần ít nhất 2 điểm."];
   for (let k = 1; k < points.length; k++) if (points[k].date <= points[k - 1].date) { v.push(`Điểm ${points[k].label} không nằm sau điểm ${points[k - 1].label}.`); break; }
@@ -85,6 +86,8 @@ export function validateUserCount(points: UserCountPoint[], bars: OhlcvBar[]): s
     if (!m.some((f) => f.valid)) v.push(...(m[0]?.rules.filter((r) => r.severity === "hard" && r.pass === false).map((r) => `Sóng đẩy: ${r.text}`) ?? []).slice(0, 3));
   } else if (at0 === 0 && points.length >= 3) {
     if (!(Math.abs(P[2].price - P[1].price) < Math.abs(P[1].price - P[0].price))) v.push("Sóng 2 vượt gốc sóng 1.");
+    else if (strict) for (const r of checkRules("motive", null, points.slice(0, 6).map((p) => ({ time: p.date, price: p.price }))))
+      v.push(r.id === "w4-no-overlap" ? "Sóng 4 lấn vào vùng giá sóng 1: sai với sóng đẩy thường, chỉ nêm mới được phép." : r.id === "w3-beyond-w1" ? "Sóng 3 chưa vượt điểm cuối sóng 1." : `Không đạt: ${r.text}`);
   }
   const a5 = points.findIndex((p) => p.label === "5");
   if (a5 >= 0 && points.length >= a5 + 3) {

@@ -33,3 +33,15 @@
 @container (max-width: 620px) { .ew2-answers { grid-template-columns: 1fr; } .ew2-right { margin-left: 0; } }
 @media print { .ew2-views, .ew2-btn { display: none; } .ew2 { color: #111; } .ew2-answer { background: #fff; border-color: #999; } }
 .ew2-v4opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+
+/* EW-56: chọn và ghim cách đếm, dùng trong bảng và trên biểu đồ. */
+.ew56-pick { display: inline-flex; flex-direction: column; gap: 3px; max-width: 100%; padding: 2px 6px; font-size: 11px; color: var(--q-text); background: var(--q-surface-2); border: 1px solid var(--q-line-2); border-radius: 8px; pointer-events: auto; }
+.ew56-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ew56-label { color: var(--q-text-2); }
+.ew56-row button { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 24px; min-height: 22px; padding: 1px 6px; color: var(--q-text-2); border: 1px solid transparent; border-radius: 5px; }
+.ew56-row button[aria-pressed="true"] { color: var(--q-text); background: var(--q-surface-3); border-color: var(--q-line-3); }
+.ew56-row button:focus-visible { outline: 2px solid var(--q-text); outline-offset: 1px; }
+.ew56-row button:disabled { opacity: .5; }
+.ew56-row svg { width: 12px; height: 12px; }
+.ew56-note { max-width: 60ch; color: var(--q-text-2); }
+@media (pointer: coarse) { .ew56-row button { min-width: 36px; min-height: 32px; } }

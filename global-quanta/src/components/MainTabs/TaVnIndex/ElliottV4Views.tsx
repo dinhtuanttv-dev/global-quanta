@@ -59,13 +59,15 @@ export function Ladder({ m }: { m: V4Model }) {
   );
 }
 
-export function Cards({ m, pick, onPick }: { m: V4Model; pick: number; onPick: (i: number) => void }) {
+/** Tên thẻ theo hạng THẬT của máy: cách đếm đang ghim hoặc đang xem không tự thành hạng 1. */
+export const cardName = (c: V4Model["cards"][number]) => [c.pinned ? "Đang ghim" : null, c.rank != null ? `Hạng ${c.rank}` : c.pinned ? "ngoài ba hạng đầu" : "Cách khác"].filter(Boolean).join(" · ");
+export function Cards({ m, pick, onPick, std = false }: { std?: boolean;  m: V4Model; pick: number; onPick: (i: number) => void }) {
   return (
     <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(1, m.cards.length)}, minmax(0, 1fr))` }} data-testid="elliott-v4-cards">
       {m.cards.map((c, i) => (
         <button key={c.id} type="button" aria-pressed={pick === i} onClick={() => onPick(i)} data-testid={`elliott-v4-card-${c.id}`}
           className={`text-left rounded-lg p-2 border ${pick === i ? "border-q-accent/60" : "border-slate-800"}`} style={{ background: "rgba(148,163,184,0.04)", padding: 8 }}>
-          <p className="text-[11px] font-semibold text-slate-300">{m.official ? `Hạng ${i + 1}` : <>{c.id === "primary" ? "Chính" : `Thay thế ${c.id === "alt1" ? 1 : 2}`} · <span className="font-mono">{pct(c.weight)}</span></>}</p>
+          <p className="text-[11px] font-semibold text-slate-300">{m.official ? std ? cardName(c) : `Hạng ${i + 1}` : <>{c.id === "primary" ? "Chính" : `Thay thế ${c.id === "alt1" ? 1 : 2}`} · <span className="font-mono">{pct(c.weight)}</span></>}</p>
           <p className="text-[11px] text-slate-100 leading-snug">{c.text}</p>
           {c.invalidation && <p className="text-[11px] font-mono text-slate-500">Vô hiệu {sideText(c.invalidation.side)} {fmt(c.invalidation.price)}</p>}
         </button>

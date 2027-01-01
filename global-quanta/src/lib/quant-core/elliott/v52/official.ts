@@ -10,12 +10,15 @@ export const MAX_B_55 = 1.382;
 export const MAX_ETR_55 = 1.618;
 const TRI = new Set(["TR", "RTR", "ETR"]);
 
+/** Luật dùng chung cho điều chỉnh ba sóng viết theo A-B-C; W-X-Y gọi đúng tên sóng của nó. */
+export const wxy = (t: string) => t.replace(/sóng ([ABC])(?![\p{L}\d])/gu, (_, k: "A" | "B" | "C") => `sóng ${{ A: "W", B: "X", C: "Y" }[k]}`);
+const clean = (t: string) => t.replace(/\[([A-E])\]/g, "$1");
 /** Mốc vô hiệu của một nút. `touch` = chạm đúng mức đã là sai (luật vận động không cho bằng). */
 export function invalidation55(n: StructNode): HardLevel | null {
   const w = toWaveNode(n), d = n.children[0]?.dir;
   // Chiều của sóng trong tam giác suy từ thứ tự sóng: E đang chạy có thể tạm kết thúc ngược chiều khi bên trong nó là flat mở rộng.
   const lv = invalidationOf(d && TRI.has(n.pattern ?? "") ? { ...w, children: w.children.map((c, i) => ({ ...c, dir: (i % 2 ? -d : d) as 1 | -1 })) } : w);
-  return lv ? { ...lv, ...(n.kind === "motive" ? { touch: true as const } : {}) } : null;
+  return lv ? { ...lv, text: clean(n.pattern === "D3" ? wxy(lv.text) : lv.text), ...(n.kind === "motive" ? { touch: true as const } : {}) } : null;
 }
 export const past55 = (v: number, lv: HardLevel) => (lv.side === "below" ? v < lv.price : v > lv.price) || (lv.touch === true && v === lv.price);
 

@@ -11,7 +11,8 @@ import { STATE_LABEL } from "../../../lib/quant-core/elliott/v3/scenarios";
 import { displayLevel, ELLIOTT_PRO_MODES, type ElliottProMode, type ScenarioView } from "../../../lib/ta-command-center/chart/elliottProScene";
 import { DEGREE_VI } from "../../../lib/quant-core/elliott/v4/panelModel";
 import { buildV3Answers, buildOfficialAnswers, buildV4Answers, OFFICIAL_EVIDENCE, OFFICIAL_REASON, distPct, type ElliottAnswer } from "../../../lib/elliott-ui/answers";
-import { useElliottV4 } from "../../../hooks/useElliottV4";
+import { setElliottPick, useElliottV4 } from "../../../hooks/useElliottV4";
+import ElliottCountPicker, { pinNote } from "./ElliottCountPicker";
 import { MissingNote, QaBlock, QualityChips, SectionNav, useCollapsed, useNavRoot, type QaSection } from "./shared/analysisUi";
 import { BacktestTable, FollowButton, RuleBlock, SymbolLedger, V3Frames } from "./ElliottProPanel";
 import { Cards, InvalidationAlertButton, Ladder, V4_EVIDENCE_LINE, V4LiveBlock, V4MineCompare, V4Metrics, V4Rules } from "./ElliottV4Views";
@@ -103,7 +104,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
   const root = useNavRoot();
   const rootRef = root as unknown as React.RefObject<HTMLElement | null>;
   const [collapsed, toggle] = useCollapsed(COLLAPSE_KEY);
-  const features = useMarketFeatures(), full = p.official ?? features.elliottOfficial;
+  const features = useMarketFeatures(), full = p.official ?? features.elliottOfficial, std = full && features.elliottStyle;
   const v4raw = useElliottV4(ticker, full);
   const intraday = timeframe === "1H" || timeframe === "15m";
   const tf = timeframe === "W" || intraday ? timeframe : "D";
@@ -140,9 +141,9 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
   }, [tabRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   const startDate = v4.history?.bars[0]?.date ?? null, closeOnlyUntil = v4.history?.closeOnlyUntil ?? null;
   const answers = useMemo(() => (view === "v4"
-    ? full ? buildOfficialAnswers({ model: intraday ? null : v4.model, startDate, closeOnlyUntil, close, intraday, change: v4raw.official?.change ?? null, none: v4raw.isLoading ? "Đang tải lịch sử dài." : v4raw.official?.map.error ?? "Chưa có cách đếm hợp lệ." })
+    ? full ? buildOfficialAnswers({ model: intraday ? null : v4.model, startDate, closeOnlyUntil, close, intraday, change: v4raw.official?.change ?? null, std, note: std ? pinNote(v4raw.official) : null, none: v4raw.isLoading ? "Đang tải lịch sử dài." : v4raw.official?.map.error ?? "Chưa có cách đếm hợp lệ." })
     : buildV4Answers({ model: intraday ? null : v4.model, startDate, closeOnlyUntil, close, intraday })
-    : buildV3Answers({ tree, scenarios, close, dailyBars: dailyBars.length })), [view, full, v4raw.official, v4raw.isLoading, v4.model, startDate, closeOnlyUntil, close, intraday, tree, scenarios, dailyBars.length]);
+    : buildV3Answers({ tree, scenarios, close, dailyBars: dailyBars.length })), [view, full, std, v4raw.official, v4raw.isLoading, v4.model, startDate, closeOnlyUntil, close, intraday, tree, scenarios, dailyBars.length]);
   const showMap = mapOn && view === "v4" && !intraday;
   const sections: QaSection[] = [
     ...(showMap ? [{ id: "ew2-m", nav: "Bản đồ", title: full ? "Bản đồ cấu trúc sóng" : "Bản đồ cấu trúc sóng (v5)" }] : []),
@@ -201,9 +202,10 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
             : <MissingNote>{v4.error ? `Không tải được lịch sử dài cho ${ticker}.` : v4Mismatch ? "Giá lịch sử dài chưa khớp giá trên biểu đồ nên chưa hiện mức nào." : v4.enabled ? (full ? v4raw.official?.map.error ?? "Chưa có cách đếm hợp lệ." : "Chưa dựng được cây sóng v4 (thiếu nến).") : "Elliott v4 cần Gateway (lịch sử dài)."}</MissingNote>)}
           {block(sec("c"), v4.model ? `${v4.model.cards.length} cách đếm` : "Chưa có", v4.model && !intraday ? (
             <div className="ew2-legacy">
-              <Cards m={v4.model} pick={0} onPick={() => {}} />
-              <p className="ew2-dim">{full ? "Cả các cách đếm đều đúng luật; thứ hạng theo độ khớp hình dạng, không phải xác suất. Chọn hoặc ghim cách đếm khác ở thẻ Bản đồ." : "Phần trăm là tỉ trọng điểm giữa các cách đếm, không phải xác suất (chưa hiệu chỉnh)."}</p>
-              {targetRow?.current ? <p data-testid="ew2-v4-targets">Vùng mục tiêu {targetRow.current.text}: <b>{targetRow.targets.map((t) => fmt(t.price)).join(" – ")}</b>{close ? <span className="ew2-dim"> ({targetRow.targets.map((t) => distPct(t.price, close)).join(" … ")} so với giá)</span> : null}<span className="ew2-dim"> · {targetRow.targets.map((t) => t.label).join(" · ")}; tỉ lệ sách, chưa kiểm định.</span></p> : null}
+              <Cards m={v4.model} pick={0} std={std} onPick={(i) => { const id = std ? v4.model?.cards[i]?.countId : null; if (id) setElliottPick(ticker, id); }} />
+              {std ? <ElliottCountPicker ticker={ticker} full /> : null}
+              <p className="ew2-dim">{full ? `Cả các cách đếm đều đúng luật; thứ hạng theo độ khớp hình dạng, không phải xác suất. ${std ? "Bấm một cách đếm để xem trên biểu đồ; bấm Ghim để giữ." : "Chọn hoặc ghim cách đếm khác ở thẻ Bản đồ."}` : "Phần trăm là tỉ trọng điểm giữa các cách đếm, không phải xác suất (chưa hiệu chỉnh)."}</p>
+              {targetRow?.current ? <p data-testid="ew2-v4-targets">{full ? "Vùng tỉ lệ" : "Vùng mục tiêu"} {targetRow.current.text}: <b>{targetRow.targets.map((t) => fmt(t.price)).join(" – ")}</b>{close ? <span className="ew2-dim"> ({targetRow.targets.map((t) => distPct(t.price, close)).join(" … ")} so với giá)</span> : null}<span className="ew2-dim"> · {targetRow.targets.map((t) => t.label).join(" · ")}; tỉ lệ sách, chưa kiểm định.</span></p> : null}
               <div className="ew2-actions">
                 {primaryRow ? <InvalidationAlertButton r={primaryRow} ticker={ticker} official={full} /> : null}
                 <V4FollowButton ticker={ticker} row={targetRow ?? primaryRow} official={full} />
