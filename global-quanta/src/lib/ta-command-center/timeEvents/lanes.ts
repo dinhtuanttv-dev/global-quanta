@@ -215,13 +215,13 @@ export function paintLanes(c: Ctx, W: number, H: number, s: LaneScene, xAt: (p: 
   c.restore();
 }
 
-/** Khung vùng giá: chỉ viền, không tô đặc, vì luật chưa đạt kiểm định. */
+/** Khung vùng giá. T-324 (người dùng chọn): bản v2 là một ô tô mờ, không viền, nhãn chỉ ghi "Vùng giá"; luật vẫn chưa đạt kiểm định (ghi ở thẻ Mốc, không ghi trên biểu đồ). */
 export function paintZone(c: Ctx, W: number, z: NonNullable<LaneScene["zone"]>, xAt: (p: number) => number | null, yAt: (v: number) => number | null, v2 = false): void {
   const a = xAt(z.a), b = xAt(z.b), f = xAt(z.from), hi = yAt(z.hi), lo = yAt(z.lo), pv = yAt(z.pivot), st = yAt(z.stop); if (a == null || b == null || hi == null || lo == null || pv == null || st == null || a > W) return;
   c.save(); c.font = FONT; c.textBaseline = "middle"; c.lineWidth = 1;
-  if (!v2) { c.fillStyle = "rgba(56,189,248,0.06)"; c.fillRect(a, hi, b - a, lo - hi); } c.setLineDash([5, 4]); c.strokeStyle = v2 ? "rgba(226,232,240,0.75)" : C.today; c.strokeRect(a, hi, b - a, lo - hi);
+  c.fillStyle = v2 ? "rgba(226,232,240,0.09)" : "rgba(56,189,248,0.06)"; c.fillRect(a, hi, b - a, lo - hi); if (!v2) { c.setLineDash([5, 4]); c.strokeStyle = C.today; c.strokeRect(a, hi, b - a, lo - hi); }
   const level = (y: number, color: string, dash: number[]) => { c.setLineDash(dash); c.strokeStyle = color; c.beginPath(); c.moveTo(Math.max(0, f ?? 0), y); c.lineTo(b, y); c.stroke(); }; level(pv, v2 ? "rgba(203,213,225,0.7)" : "#7dd3fc", [2, 3]); level(st, v2 ? "rgba(203,213,225,0.45)" : "#fb7185", [4, 3]); c.setLineDash([]);
-  const num = (v: number) => Math.round(v).toLocaleString("vi-VN"), rows: [number, string, string][] = v2 ? [[hi + 8, "Vùng giá thăm dò", C.ink], [hi + 22, "đã kiểm, không đạt", C.cum], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#cbd5e1"], [st, `đáy nền ${num(z.stop)}`, "#cbd5e1"]] : [[hi + 8, "Vùng xem xét · thăm dò", "#7dd3fc"], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#7dd3fc"], [st, `đáy nền ${num(z.stop)}`, "#fda4af"]]; let edge = -1e9;
+  const num = (v: number) => Math.round(v).toLocaleString("vi-VN"), rows: [number, string, string][] = v2 ? [[hi + 8, "Vùng giá", C.ink], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#cbd5e1"], [st, `đáy nền ${num(z.stop)}`, "#cbd5e1"]] : [[hi + 8, "Vùng xem xét · thăm dò", "#7dd3fc"], [pv, `điểm phá vỡ ${num(z.pivot)}`, "#7dd3fc"], [st, `đáy nền ${num(z.stop)}`, "#fda4af"]]; let edge = -1e9;
   for (const [y0, t, color] of rows) { const w = c.measureText(t).width, y = Math.max(y0, edge + 14), out = b + 6 + w <= W - 2, tx = out ? b + 6 : Math.max(2, Math.min(a + 4, W - w - 4)); c.fillStyle = C.plate; c.fillRect(tx - 2, y - 7, w + 4, 14); c.fillStyle = color; c.fillText(t, tx, y + 0.5); edge = y; }
   c.restore();
 }

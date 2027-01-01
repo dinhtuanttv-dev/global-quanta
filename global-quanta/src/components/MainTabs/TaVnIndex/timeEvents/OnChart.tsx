@@ -10,7 +10,7 @@ import type { TVChartManager } from "../../../../lib/ta-command-center/TVChartMa
 
 export type Tab = "session" | "events" | "lot" | "context" | "more";
 const TABS: readonly [Tab, string][] = [["session", "Phiên"], ["events", "Mốc"], ["lot", "Lô"], ["context", "Bối cảnh"]];
-const LEGEND: readonly [string, string][] = [["ok", "Mua phiên này thì hàng về kịp để bán trước ngày quyền"], ["late", "Không kịp bán trước ngày quyền"], ["none", "Không có mốc quyền"], ["held", "Lô đang giữ, phần chưa bán được"], ["share", "Cổ phiếu mới, chưa giao dịch"], ["kq", "Kết quả kinh doanh, ngày ước tính"], ["zone", "Vùng giá thăm dò, đã kiểm và không đạt"]];
+const LEGEND: readonly [string, string][] = [["ok", "Mua phiên này thì hàng về kịp để bán trước ngày quyền"], ["late", "Không kịp bán trước ngày quyền"], ["none", "Không có mốc quyền"], ["held", "Lô đang giữ, phần chưa bán được"], ["share", "Cổ phiếu mới, chưa giao dịch"], ["kq", "Kết quả kinh doanh, ngày ước tính"], ["zone", "Vùng giá"]];
 export const ColorLegend = () => <ul className="tev2-leg">{LEGEND.map(([k, t]) => <li key={k}><i data-k={k} aria-hidden="true" />{t}</li>)}</ul>;
 
 /** Chỗ đặt câu: hàng ngày của pane làn. Không có làn, pane đang gập hay quá thấp thì đặt ở đáy pane giá. */
