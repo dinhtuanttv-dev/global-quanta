@@ -3,7 +3,7 @@
 import type { LabelBlock } from "./scene";
 
 /** rank = bậc tuyệt đối (0 = lớn nhất). size = cỡ chữ px. */
-export interface PivotRow { text: string; color: string; rank: number; size: number; bold?: boolean; /** Kiểu bao theo bậc: vòng (tự vẽ) hoặc ngoặc. */ frame?: "circle" | "paren" | null }
+export interface PivotRow { text: string; color: string; rank: number; size: number; bold?: boolean; /** Kiểu bao theo bậc: vòng (tự vẽ) hoặc ngoặc. */ frame?: "circle" | "paren" | null; /** EW-57: nhãn người dùng tự đặt, luôn phải thấy: hết chỗ trống thì được đè lên nến. */ must?: boolean; /** Đẩy thêm khỏi điểm neo (chừa vòng kéo). */ lift?: number }
 export const rowText = (r: PivotRow) => (r.frame === "paren" ? (r.text.endsWith("?") ? `(${r.text.slice(0, -1)})?` : `(${r.text})`) : r.text);
 export interface PivotCol { x: number; /** y của đỉnh / đáy nến. */ y: number; /** −1 = phía trên trên MÀN HÌNH, 1 = phía dưới. */ side: 1 | -1; rows: PivotRow[] }
 export interface PivotBox { x: number; /** đáy ô */ y: number; w: number; h: number; row: PivotRow; /** khoảng cách từ râu nến tới mép gần của ô */ gap: number }
@@ -16,7 +16,7 @@ export const MIN_PITCH = 13;
 const hit = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y - a.h < b.y && b.y - b.h < a.y;
 
 function layout(c: PivotCol, rows: readonly PivotRow[], push: number, width: (r: PivotRow) => number): PivotBox[] {
-  let gap = PIVOT_GAP + push;
+  let gap = PIVOT_GAP + push + Math.max(0, ...rows.map((r) => r.lift ?? 0));
   return [...rows].sort((a, b) => b.rank - a.rank).map((row) => {
     const w = width(row), h = row.size + (row.frame === "circle" ? 3 : 1), b = { x: Math.round(c.x - w / 2), w, h, y: Math.round(c.side < 0 ? c.y - gap : c.y + gap + h), row, gap };
     gap += h + PAD;
@@ -50,6 +50,12 @@ export function placePivotColumns(cols: readonly PivotCol[], W: number, H: numbe
     for (const push of keep.has(rank) ? PUSH : []) {
       const boxes = layout(s.c, [...s.rows, r], push, width);
       if (boxes.some((b) => b.x < 0 || b.x + b.w > W || b.y - b.h < 0 || b.y > H || walls.some((k) => hit(b, k)) || wick(b) || st.some((o) => o !== s && o.boxes.some((k) => hit(b, k))))) continue;
+      s.rows.push(r); s.boxes = boxes; ok = true;
+      break;
+    }
+    if (!ok && r.must) for (const last of [false, true]) {
+      const boxes = layout(s.c, [...s.rows, r], 0, width), b = boxes.find((k) => k.row === r)!;
+      if (b.x < 0 || b.x + b.w > W || b.y - b.h < 0 || b.y > H || (!last && st.some((o) => o !== s && o.boxes.some((k) => hit(b, k))))) continue;
       s.rows.push(r); s.boxes = boxes; ok = true;
       break;
     }

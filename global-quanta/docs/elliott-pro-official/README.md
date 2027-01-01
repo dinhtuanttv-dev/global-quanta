@@ -3,6 +3,7 @@
 Trạng thái: sau cờ `FEATURE_ELLIOTT_OFFICIAL` (mặc định tắt; cần PanelV2, Bản đồ, V52, V53 đang bật). Nhãn giữ nguyên: **MÔ TẢ · chưa kiểm định**.
 
 Quy chuẩn ký hiệu, màu, kênh và ghim: [EW-56.md](EW-56.md).
+Cách đếm của tôi (W-X-Y, tam giác, bậc, kéo điểm): [EW-57.md](EW-57.md).
 
 ## Kết luận
 

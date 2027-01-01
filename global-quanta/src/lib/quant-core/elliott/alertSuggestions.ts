@@ -1,6 +1,7 @@
 // DW10 — gợi ý mốc cảnh báo từ cách đếm đang vẽ (tự động hoặc chỉnh tay). Hàm thuần; máy chủ chỉ so giá với điều kiện.
 import type { ElliottState } from "./index";
 import { elliottChannels, lineAt } from "./channels";
+import type { MineLevel } from "./mineCount";
 import { userInvalidation, type UserCountPoint } from "./userCount";
 
 export type AlertCondition =
@@ -19,8 +20,10 @@ export interface AlertSuggestion { key: string; kind: "invalidation" | "target" 
 const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
 
 /** Mốc vô hiệu · vùng đích (cửa sổ sóng 5 / vùng (2)/(B) 50–61,8% / vùng sóng 4) · đường kênh (chỉ khung ngày). */
-export function suggestAlerts(st: ElliottState | null, opts: { mine?: UserCountPoint[] | null; dailyBars?: { date: string; close: number }[] | null } = {}): AlertSuggestion[] {
+export function suggestAlerts(st: ElliottState | null, opts: { mine?: UserCountPoint[] | null; /** EW-57: mốc của cách đếm tay bản 2; có thì thay phép tính cũ. */ mineLevels?: MineLevel[] | null; dailyBars?: { date: string; close: number }[] | null } = {}): AlertSuggestion[] {
   const out: AlertSuggestion[] = [];
+  if (opts.mine?.length && opts.mineLevels) return opts.mineLevels.map((l, k) => ({ key: k ? `mine-inv-${k}` : "mine-inv", kind: "invalidation", label: `Sai nếu qua ${fmt(l.price)} (cách đếm của tôi): ${l.text}`,
+    condition: { type: "level", price: l.price, side: l.side, ...(l.closeOnly ? { close: true } : {}) } }));
   if (opts.mine?.length) {
     const inv = userInvalidation(opts.mine);
     if (inv) out.push({ key: "mine-inv", kind: "invalidation", label: `Vô hiệu (cách đếm của tôi): ${inv.reason}`, condition: { type: "level", price: inv.price, side: inv.side } });

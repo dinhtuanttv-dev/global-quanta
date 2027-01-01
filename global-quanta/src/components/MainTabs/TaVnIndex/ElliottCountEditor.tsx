@@ -135,9 +135,11 @@ interface HistoryProps {
   onRestore: (id: string) => void;
   onDelete: (id: string) => void;
   onAuto: () => void;
+  /** EW-57: nhãn theo bậc và lý do của tình trạng. */
+  textOf?: (v: UserCountVersion) => { label: string; hint: string | null };
 }
 
-export function ElliottCountHistory({ doc, rejected = null, statusOf, onRestore, onDelete, onAuto }: HistoryProps) {
+export function ElliottCountHistory({ doc, rejected = null, statusOf, onRestore, onDelete, onAuto, textOf }: HistoryProps) {
   if (!doc.versions.length) return rejected ? <p className="text-[10px] text-rose-300" data-testid="elliott-count-rejected">{rejected}</p> : null;
   const btn = "text-[10px] px-1 rounded border border-slate-700 text-slate-400 hover:text-white";
   return (
@@ -148,14 +150,15 @@ export function ElliottCountHistory({ doc, rejected = null, statusOf, onRestore,
       {rejected && <p className="text-[10px] text-rose-300" data-testid="elliott-count-rejected">{rejected}</p>}
       <ul className="space-y-0.5">
         {[...doc.versions].reverse().map((v) => {
-          const st = statusOf(v);
+          const st = statusOf(v), x = textOf?.(v);
           return (
-            <li key={v.id} className={`text-[10px] flex items-center gap-1 ${v.id === doc.activeId ? "text-q-accent-strong" : "text-slate-400"}`} data-testid={`elliott-version-${v.id}`}>
+            <li key={v.id} className={`text-[10px] flex ${textOf ? "flex-wrap " : ""}items-center gap-1 ${v.id === doc.activeId ? "text-q-accent-strong" : "text-slate-400"}`} data-testid={`elliott-version-${v.id}`}>
               <span className="font-mono">{v.createdAt.slice(0, 16).replace("T", " ")}</span>
-              <span>{v.points.map((p) => p.label).join("")}</span>
+              <span>{x?.label ?? v.points.map((p) => p.label).join("")}</span>
               {v.pattern && <span className="text-amber-300">{v.pattern}</span>}
-              <span className={st === "invalidated" ? "text-rose-300" : st === "stale" ? "text-amber-300" : st === "user_confirmed" ? "text-emerald-300" : ""}>{STATUS_LABEL[st]}</span>
+              <span className={st === "invalidated" ? "text-rose-300" : st === "stale" ? "text-amber-300" : st === "user_confirmed" ? "text-emerald-300" : ""} title={x?.hint ?? undefined}>{STATUS_LABEL[st]}</span>
               {v.violations.length > 0 && <span className="text-rose-300" title={v.violations.join("\n")}>⚠ {v.violations.length}</span>}
+              {x?.hint && v.id === doc.activeId && <span className="text-slate-400" data-testid="ew57-hint">{x.hint}</span>}
               {v.note && <span className="truncate max-w-[140px]" title={v.note}>· {v.note}</span>}
               <span className="ml-auto flex gap-1">
                 {v.id !== doc.activeId && <button type="button" className={btn} onClick={() => onRestore(v.id)}>Dùng</button>}

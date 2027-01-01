@@ -6,7 +6,9 @@ import type { ElliottState } from "../../quant-core/elliott";
 import { elliottProjection, shapedPath } from "../../quant-core/elliott/projection";
 import { elliottChannels, lineAt, type ChannelKind } from "../../quant-core/elliott/channels";
 import { elliottNesting } from "../../quant-core/elliott/nesting";
-import { dirInk } from "../../quant-core/elliott/waveStyle";
+import type { Degree, Token } from "../../quant-core/elliott/eval/gold";
+import type { MineLevel } from "../../quant-core/elliott/mineCount";
+import { DEGREE_SIZE, dirInk, INVALID_INK, waveMark } from "../../quant-core/elliott/waveStyle";
 import type { OhlcvBar } from "../types";
 import { GQ_COLORS, LABEL_PRIORITY, rgba, type ScenePoint, type SceneItem } from "./scene";
 
@@ -19,7 +21,7 @@ export interface ElliottSceneInput {
   /** Đếm sóng bậc lớn hơn (tuần) đã ghim sang ngày — chỉ dùng trên khung D. */
   higher?: ElliottHigherDegree | null;
   /** DW8: cách đếm CHỈNH TAY (bản nháp đang sửa hoặc phiên bản đang dùng) — vẽ màu riêng, tách khỏi cách đếm tự động. */
-  mine?: { points: { date: string; price: number; label: string }[]; editing: boolean; violations: number; /** EW-56: nhãn sát nến, đường tô theo chiều sóng. */ std?: boolean } | null;
+  mine?: { points: { date: string; price: number; label: string }[]; editing: boolean; violations: number; /** EW-56: nhãn sát nến, đường tô theo chiều sóng. */ std?: boolean; /** EW-57: ký hiệu theo bậc, mốc sai, điểm kéo được khi đang chỉnh. */ v2?: { degree: Degree | null; levels: MineLevel[]; active: number | null } } | null;
   /** DW7: phương án xếp sau của cách đếm đang vẽ (đường kịch bản phụ). */
   alternate?: ElliottState | null;
   /** DW (23/10/2026): phần nào được vẽ — count = đếm sóng (lớp elliottAuto), fib = thang Fibonacci (elliottFib),
@@ -230,6 +232,16 @@ export function elliottMineItems(mine: NonNullable<ElliottSceneInput["mine"]>, b
   const pts = mine.points.filter((p) => dates.has(p.date));
   if (!pts.length) return [];
   const color = GQ_COLORS.cyan;
+  if (mine.v2) {
+    const { degree, levels, active } = mine.v2, n = pts.length - 1, up = (i: number) => (n < 1 ? true : i ? pts[i].price >= pts[i - 1].price : pts[0].price > pts[1].price);
+    const row = (l: string) => { const k = degree && l !== "0" ? waveMark(degree, l as Token) : { text: l, frame: null }; return { ...k, color, rank: 9, size: degree ? Math.max(11, DEGREE_SIZE[degree]) : 12, bold: true, must: true, ...(mine.editing ? { lift: 5 } : {}) }; };
+    return [...pts.slice(1).map((p, i): SceneItem => ({ kind: "segment", a: { t: pts[i].date, price: pts[i].price }, b: { t: p.date, price: p.price }, color: rgba(dirInk(up(i + 1) ? 1 : -1), 0.9), width: 1.5, dash: mine.editing ? [5, 3] : [2, 2] })),
+      ...(mine.editing ? pts.map((p): SceneItem => ({ kind: "ring", t: p.date, price: p.price, color, r: active != null && mine.points[active] === p ? 8 : 5, width: 2 })) : []),
+      ...pts.map((p, i): SceneItem => ({ kind: "pivots", t: p.date, side: up(i) ? "H" : "L", price: p.price, rows: [row(p.label)] })),
+      ...levels.map((l): SceneItem => ({ kind: "hline", t1: pts[n].date, t2: null, price: l.price, color: rgba(INVALID_INK, 0.85), dash: [5, 3], labelAlign: "view",
+        label: { text: `✕ Sai nếu ${l.touch ? "chạm" : "vượt"} ${Math.round(l.price).toLocaleString("vi-VN")} · đếm của tôi`, color: INVALID_INK, priority: 79 } })),
+      { kind: "text", t: pts[n].date, price: pts[n].price, dy: up(n) ? -30 : 34, label: { text: `${mine.editing ? "Đang chỉnh" : "Cách đếm của tôi"}${mine.violations ? ` · ✕ ${mine.violations}` : ""}`, color, priority: LABEL_PRIORITY.user } }];
+  }
   if (mine.std && !mine.editing && pts.length > 1) {
     const up = (i: number) => (i ? pts[i].price >= pts[i - 1].price : pts[0].price > pts[1].price);
     return [...pts.slice(1).map((p, i): SceneItem => ({ kind: "segment", a: { t: pts[i].date, price: pts[i].price }, b: { t: p.date, price: p.price }, color: rgba(dirInk(up(i + 1) ? 1 : -1), 0.9), width: 1.5, dash: [2, 2] })),

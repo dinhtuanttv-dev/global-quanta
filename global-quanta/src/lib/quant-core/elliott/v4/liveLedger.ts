@@ -133,14 +133,14 @@ export function scoreV4Ledger(rows: { outcome: "hit" | "miss" | null }[]) {
  * So cách đếm tay với cách đếm của máy (thẻ "Của tôi"): mỗi điểm tay có nhãn (1…5, A…C) được so với các nhãn máy trong ±tolDays ngày
  * ở MỌI bậc; khớp nếu cùng ký hiệu. Trả số điểm khớp / số điểm có nhãn (bỏ điểm gốc "0").
  */
-export function compareManual(points: { date: string; label: string }[], machine: { time: string; token: Token }[], tolDays = 5): { matched: number; total: number } {
+export function compareManual(points: { date: string; label: string }[], machine: { time: string; token: Token; degree?: string }[], tolDays = 5, /** EW-57: chỉ so với sóng cùng bậc. */ degree: string | null = null): { matched: number; total: number } {
   const day = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000;
   let matched = 0, total = 0;
   for (const p of points) {
     const t = p.label.trim().toUpperCase();
     if (!t || t === "0") continue;
     total++;
-    if (machine.some((m) => m.token === t && Math.abs(day(m.time) - day(p.date)) <= tolDays)) matched++;
+    if (machine.some((m) => m.token === t && (!degree || m.degree === degree) && Math.abs(day(m.time) - day(p.date)) <= tolDays)) matched++;
   }
   return { matched, total };
 }

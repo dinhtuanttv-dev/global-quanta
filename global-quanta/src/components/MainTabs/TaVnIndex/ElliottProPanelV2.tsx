@@ -40,7 +40,7 @@ export interface ElliottProPanelV2Props {
   ticker: string; timeframe: string; tree: WaveTree | null; scenarios: ScenarioView[]; dailyBars: OhlcvBar[];
   layerOn: boolean; onToggleLayer: () => void; mode: ElliottProMode; onMode: (m: ElliottProMode) => void;
   mine: ReactNode; book: ReactNode;
-  v4LayerOn?: boolean; onToggleV4Layer?: () => void; v4Opts?: V4Opts; onToggleV4Opt?: (k: keyof V4Opts) => void; minePoints?: { date: string; label: string }[] | null;
+  v4LayerOn?: boolean; onToggleV4Layer?: () => void; v4Opts?: V4Opts; onToggleV4Opt?: (k: keyof V4Opts) => void; minePoints?: { date: string; label: string }[] | null; /** EW-57: bậc của cách đếm tay. */ mineDegree?: string | null;
   /** Elliott Pro v5 (cờ elliottMap): thẻ "Bản đồ cấu trúc sóng" ở chế độ v4. Tắt / không truyền = y như main. */
   mapOn?: boolean;
   /** EW-55: đọc cách đếm v5.3 chính thức; bỏ trống = theo cờ elliottOfficial. */
@@ -99,7 +99,7 @@ function V4FollowButton({ ticker, row, official = false }: { ticker: string; off
 }
 
 export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
-  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null, mapOn = false, onMapOverlay } = p;
+  const { ticker, timeframe, tree, scenarios, dailyBars, layerOn, onToggleLayer, mode, onMode, mine, book, tabRequest, v4LayerOn = false, onToggleV4Layer, v4Opts = V4_OPTS_OFF, onToggleV4Opt, minePoints = null, mineDegree = null, mapOn = false, onMapOverlay } = p;
   const [view, setViewState] = useState<ElliottView>(readElliottView);
   const root = useNavRoot();
   const rootRef = root as unknown as React.RefObject<HTMLElement | null>;
@@ -215,7 +215,7 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
           ) : <MissingNote>{intraday ? "Chỉ có ở khung Tuần / Ngày." : "Chưa có cách đếm."}</MissingNote>)}
           {block(sec("d"), full ? "Luật cứng" : v4.model?.guide ? `${v4.model.guide.ok}/${v4.model.guide.total} hướng dẫn` : "—", v4.model && !intraday ? <div className="ew2-legacy"><V4Rules m={v4.model} /></div> : <MissingNote>{full ? "Chưa có cách đếm." : "Chưa dựng được cây v4."}</MissingNote>)}
           {full ? block(sec("e"), "MÔ TẢ", <OfficialEvidence />) : block(sec("e"), "EW-r1 KHÔNG ĐẠT", <div className="ew2-legacy"><V4Metrics /><V4LiveBlock ticker={ticker} /></div>)}
-          {block(sec("f"), minePoints?.length ? "Có cách đếm tay" : "Chưa có", <div className="ew2-legacy"><V4MineCompare m={v4.model} points={minePoints} />{mine}</div>)}
+          {block(sec("f"), minePoints?.length ? "Có cách đếm tay" : "Chưa có", <div className="ew2-legacy"><V4MineCompare m={v4.model} points={minePoints} degree={mineDegree} />{mine}</div>)}
           {block(sec("g"), "Công cụ vẽ + đối chiếu", (
             <div className="ew2-legacy" data-testid="elliott-pro-book">
               <div className="ew2-v4opts" data-testid="ew2-v4opts" role="group" aria-label="Bản vẽ riêng cho cây v4">
