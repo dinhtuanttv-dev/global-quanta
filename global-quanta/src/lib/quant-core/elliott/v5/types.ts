@@ -66,6 +66,8 @@ export interface WaveCount {
   status: CountStatus;
   statusReason?: string;
   rank: number | null;
+  /** EW-59: điểm khớp hình dạng của bộ đếm v5.3, chỉ để nói hai cách đếm có gần ngang nhau không. */
+  score?: number;
   pinned: boolean;
   hardInvalidation: HardLevel | null;
   projections: Projection[];

@@ -86,6 +86,13 @@ export function officialCount(c: ElliottCandle[], opts: { symbol: string; pins?:
   const prev = c.length > 121 ? mainOf(build(c.slice(0, -1))) : null;
   return { map, model: modelFromCount(sel, ranked, c, map.asOf, opts.std ? waveText : degreeNotation, opts.clear), change: prev && main ? changeOf(prev, main) : null, ...(map.pin ? { pin: map.pin } : {}), ...(sel !== main ? { view: true } : {}) };
 }
+/** EW-59: hai cách đếm đầu chênh điểm dưới 0,02 thì thứ hạng gần như ngẫu nhiên (đo trước 2020: 74% số lần), nên phải nói ra. */
+export const TIE = 0.02;
+export function tieNote(counts: readonly WaveCount[]): string | null {
+  const top = counts.filter((x) => x.rank != null && x.score != null).sort((a, b) => a.rank! - b.rank!), tied = top.filter((x) => Math.abs(x.score! - top[0].score!) < TIE).map((x) => x.rank);
+  return tied.length > 1 ? `Cách đếm ${tied.slice(0, -1).join(", ")} và ${tied[tied.length - 1]} khớp gần như ngang nhau: chưa có căn cứ để tin riêng một cách.` : null;
+}
+
 /** So với phiên trước: đổi hẳn cách đếm, hay sóng đang chạy tiến sang sóng sau. */
 export function changeOf(a: WaveCount, b: WaveCount): string {
   const tok = (x: WaveCount) => { const s = nextWaveSpec(x.structure); return s ? token55(x.structure.pattern, s.token) : "đủ sóng"; };

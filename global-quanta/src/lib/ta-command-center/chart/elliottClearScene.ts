@@ -34,6 +34,12 @@ export function clearPath(m: Pick<V4Model, "waves">, bars: readonly OhlcvBar[], 
   return { leaf, seen };
 }
 
+/** Sóng cùng bậc nằm trong sóng cùng bậc (bộ đếm dồn mọi tầng sâu về Minuette): nhãn trùng kiểu với sóng mẹ nên không ghi. */
+export function dropClamped(all: readonly V4Wave[]): V4Wave[] {
+  const by = new Map(all.map((w) => [w.path, w]));
+  return all.filter((w) => by.get(w.path?.split(".").slice(0, -1).join("."))?.degree !== w.degree);
+}
+
 /** `faint`: đang hiện "Cách đếm của tôi" thì đường của máy mờ đi, không tranh với đường người dùng vẽ. */
 export function clearLineItems(leaf: readonly V4Wave[], bars: OhlcvBar[], px: number, faint = false): SceneItem[] {
   return leaf.flatMap((w): SceneItem[] => {
@@ -42,7 +48,7 @@ export function clearLineItems(leaf: readonly V4Wave[], bars: OhlcvBar[], px: nu
     // Đầu tạm của sóng đang chạy có thể là cực trị ngược chiều sóng: neo vào râu gần giá gốc hơn, không suy từ chiều.
     const raw = w.end.price * px, b = bars[j], near = Math.abs(b.high / raw - 1) <= Math.abs(b.low / raw - 1) ? b.high : b.low;
     return [{ kind: "segment", a: { t: bars[i].date, price: snapped(w.start.price * px, up ? bars[i].low : bars[i].high) }, b: { t: b.date, price: snapped(raw, w.complete ? (up ? b.high : b.low) : near) },
-      color: rgba(dirInk(up ? 1 : -1), faint ? 0.35 : 0.85), width: 1.4, ...(w.complete ? {} : { dash: [5, 4] }) }];
+      color: rgba(dirInk(up ? 1 : -1), faint ? 0.3 : 0.6), width: 1.2, ...(w.complete ? {} : { dash: [5, 4] }) }];
   });
 }
 
@@ -51,7 +57,7 @@ export function elliottClearItems(m: V4Model, bars: OhlcvBar[], opts: V4Opts | n
   const row: V4Row | undefined = m.rows.find((r) => r.current?.degree === k) ?? focusRows(m).pop();
   // Mỗi hàng Tuần / Ngày chỉ giữ mức tỉ lệ gần giá nhất; các mức còn lại đọc trong bảng.
   const close = bars[bars.length - 1].close / v.px, near = { ...m, rows: m.rows.map((r) => ({ ...r, targets: [...r.targets].sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close)).slice(0, 1) })) };
-  return [...clearLineItems(leaf, bars, v.px, v.faint), ...(opts?.channel && row ? channelItems(m, bars, v, [row]) : []), ...invalidItems(m, bars, v.px, true), ...(opts?.fib ? ratioItems(near, bars, v.px, true) : []),
+  return [...(opts?.noLine ? [] : clearLineItems(leaf, bars, v.px, v.faint)), ...(opts?.channel && row ? channelItems(m, bars, v, [row]) : []), ...invalidItems(m, bars, v.px, true), ...(opts?.fib ? ratioItems(near, bars, v.px, true) : []),
     ...(opts?.proj ? v4ProjItems(m, bars, v.px).filter((x) => x.kind === "future").slice(0, 1).map((x) => (x.kind === "future" ? { ...x, color: TARGET_INK, ...(x.label ? { label: { ...x.label, color: TARGET_INK } } : {}) } : x)) : []),
-    ...waveLabelItems(opts?.sub ? m : { waves: seen }, bars, deg.labels.concat(opts?.sub ? [] : seen.map((w) => w.degree)), v.px)];
+    ...waveLabelItems({ waves: opts?.sub ? dropClamped(m.waves ?? []) : seen }, bars, deg.labels.concat(opts?.sub ? [] : seen.map((w) => w.degree)), v.px)];
 }

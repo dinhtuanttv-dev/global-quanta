@@ -1,12 +1,12 @@
 // EW-59 — lớp Elliott một đường duy nhất: không hai dây trên cùng một nến, đỉnh nào của đường cũng có nhãn, đầu tạm neo đúng phía.
 import { describe, expect, it } from "vitest";
-import { clearLineItems, clearPath, elliottClearItems } from "../../ta-command-center/chart/elliottClearScene";
+import { clearLineItems, clearPath, dropClamped, elliottClearItems } from "../../ta-command-center/chart/elliottClearScene";
 import { elliottStdItems } from "../../ta-command-center/chart/elliottStdScene";
 import type { SceneItem } from "../../ta-command-center/chart/scene";
 import type { OhlcvBar } from "../../ta-command-center/types";
 import type { V4Model, V4Wave } from "./v4/panelModel";
-import { breaksInner } from "./v52/panel";
-import type { StructNode } from "./v5";
+import { breaksInner, tieNote } from "./v52/panel";
+import type { StructNode, WaveCount } from "./v5";
 
 const dayAt = (i: number) => new Date(Date.UTC(2015, 0, 1) + i * 864e5).toISOString().slice(0, 10);
 const P: [number, number][] = [[0, 100], [20, 130], [30, 115], [40, 150], [60, 125], [80, 140], [90, 110], [120, 170], [130, 160]];
@@ -40,6 +40,11 @@ describe("EW-59 một đường duy nhất", () => {
     const xs = elliottClearItems(model, C, null, view), lab = xs.flatMap((x) => (x.kind === "pivots" ? [x.t] : [])).sort(), v = segs(xs).filter((x) => !x.dash).map((x) => x.b).sort();
     expect(lab).toEqual(v);
   });
+  it("tắt nút Đường nối: không còn dây, nhãn giữ nguyên", () => {
+    const off = elliottClearItems(model, C, { fib: false, channel: false, sub: false, proj: false, noLine: true }, view), pick = (xs: SceneItem[]) => xs.filter((x) => x.kind === "pivots");
+    expect(segs(off)).toEqual([]);
+    expect(pick(off)).toEqual(pick(elliottClearItems(model, C, null, view)));
+  });
   it("sóng con không nối liền (thiếu một chân) thì giữ dây của sóng mẹ, không tự bịa đoạn", () => {
     const { leaf } = clearPath({ waves: waves.filter((x) => x.path !== "1.1") }, C, "minor");
     expect(leaf.map((x) => x.path)).toEqual(["0.0", "0.1", "0.2", "1", "2.0", "2.1"]);
@@ -51,6 +56,19 @@ describe("EW-59 một đường duy nhất", () => {
   it("sóng đang chạy có điểm cuối là ĐÁY dù giá còn cao hơn gốc: neo vào đáy nến", () => {
     const up: V4Wave = { ...w("0", "minor", "3", 90, 130, false), end: { time: dayAt(130), price: C[130].low } };
     expect(segs(clearLineItems([up], C, 1))[0].pb).toBe(C[130].low);
+  });
+});
+
+describe("EW-59 nhãn trùng bậc và cách đếm ngang điểm", () => {
+  it("bỏ sóng con mang cùng bậc với sóng mẹ, giữ sóng mẹ", () => {
+    const same = waves.map((x) => (x.path!.startsWith("1.") ? { ...x, degree: "minor" as const } : x));
+    expect(dropClamped(same).map((x) => x.path)).toEqual(["0", "0.0", "0.1", "0.2", "1", "2", "2.0", "2.1"]);
+  });
+  it("chỉ báo khi chênh dưới 0,02", () => {
+    const c = (rank: number, score: number) => ({ rank, score }) as WaveCount;
+    expect(tieNote([c(2, 0.71), c(1, 0.72), c(3, 0.6)])).toMatch(/^Cách đếm 1 và 2 /);
+    expect(tieNote([c(1, 0.72), c(2, 0.69)])).toBeNull();
+    expect(tieNote([c(1, 0.72)])).toBeNull();
   });
 });
 

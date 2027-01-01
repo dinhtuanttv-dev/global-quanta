@@ -19,7 +19,7 @@ import { Cards, InvalidationAlertButton, Ladder, V4_EVIDENCE_LINE, V4LiveBlock, 
 import { ElliottLedgerSummary, ElliottScenarioList } from "./ElliottScenarioList";
 import { useElliottAlerts, type ElliottAlert } from "./ElliottAlertsPanel";
 import { ElliottBookViewContext } from "./elliottBookContext";
-import { V4_OPTS_OFF, V4_OPT_LABEL, V4_OPT_TITLE, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
+import { V4_OPTS_OFF, V4_OPT_LABEL, V4_OPT_TITLE, type V4OptKey, type V4Opts } from "../../../lib/ta-command-center/chart/elliottV4Extras";
 import ElliottMapPanel from "./ElliottMapPanel";
 import type { MapOverlay } from "../../../lib/ta-command-center/chart/elliottMapScene";
 import "./elliottV2.css";
@@ -220,13 +220,18 @@ export default function ElliottProPanelV2(p: ElliottProPanelV2Props) {
             <div className="ew2-legacy" data-testid="elliott-pro-book">
               <div className="ew2-v4opts" data-testid="ew2-v4opts" role="group" aria-label="Bản vẽ riêng cho cây v4">
                 <b>{full ? "Vẽ theo cách đếm chính:" : "Vẽ theo cây v4:"}</b>
-                {(Object.keys(V4_OPT_LABEL) as (keyof V4Opts)[]).map((k) => (
+                {(Object.keys(V4_OPT_LABEL) as V4OptKey[]).map((k) => (
                   <button key={k} type="button" className="ew2-btn" aria-pressed={v4Opts[k]} title={V4_OPT_TITLE[k]} data-testid={`ew2-v4opt-${k}`} onClick={() => onToggleV4Opt?.(k)}>
                     {v4Opts[k] ? <Eye className="ew2-ico" aria-hidden="true" /> : <EyeOff className="ew2-ico" aria-hidden="true" />}{V4_OPT_LABEL[k]}
                   </button>
                 ))}
+                {std && features.elliottClear && (
+                  <button type="button" className="ew2-btn" aria-pressed={!v4Opts.noLine} title="Đường đi qua các đỉnh, đáy sóng. Tắt = chỉ còn nhãn" data-testid="ew2-v4opt-line" onClick={() => onToggleV4Opt?.("noLine")}>
+                    {v4Opts.noLine ? <EyeOff className="ew2-ico" aria-hidden="true" /> : <Eye className="ew2-ico" aria-hidden="true" />}Đường nối
+                  </button>
+                )}
               </div>
-              <p className="ew2-dim">Bốn nút trên vẽ từ {full ? "cách đếm chính (kèm lớp Trên biểu đồ ở đầu bảng)" : "chính cây v4 (đã gồm lớp v4 trên biểu đồ)"}; chỉ ở khung Tuần / Ngày. Kênh và kịch bản là hình học minh hoạ, chưa kiểm định.</p>
+              <p className="ew2-dim">{std && features.elliottClear ? "Các" : "Bốn"} nút trên vẽ từ {full ? "cách đếm chính (kèm lớp Trên biểu đồ ở đầu bảng)" : "chính cây v4 (đã gồm lớp v4 trên biểu đồ)"}; chỉ ở khung Tuần / Ngày. Kênh và kịch bản là hình học minh hoạ, chưa kiểm định.</p>
               <MissingNote>{full ? "Phần dưới là bộ đếm cũ, có thể khác cách đếm chính: chỉ dùng để đối chiếu. " : ""}Các nút vẽ của engine sách dưới đây (Trên biểu đồ, Oscillator, Fibonacci, Kênh &amp; mốc, Bậc nhỏ, Kịch bản, Phác đồ chi tiết) dùng engine sách (GET): đếm riêng, KHÔNG phải {full ? "cách đếm chính" : "cây v4"}. {full ? "Lớp của cách đếm chính" : "Lớp v4 trên chart"} bật bằng nút lớp ở đầu bảng.</MissingNote>
               <ElliottBookViewContext.Provider value="v4">{book}</ElliottBookViewContext.Provider>
               {!full && <>

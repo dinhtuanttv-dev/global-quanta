@@ -7,11 +7,12 @@ import type { OhlcvBar } from "../types";
 import { GQ_COLORS, rgba, type SceneItem } from "./scene";
 import { barDateAt } from "./elliottV4Scene";
 
-export interface V4Opts { fib: boolean; channel: boolean; sub: boolean; proj: boolean }
+export interface V4Opts { fib: boolean; channel: boolean; sub: boolean; proj: boolean; /** EW-59: tắt hẳn đường nối sóng, chỉ giữ nhãn (cờ elliottClear) */ noLine?: boolean }
+export type V4OptKey = Exclude<keyof V4Opts, "noLine">;
 export const V4_OPTS_OFF: V4Opts = { fib: false, channel: false, sub: false, proj: false };
 export const V4_OPTS_KEY = "gq:elliott:v4opts";
-export const V4_OPT_LABEL: Record<keyof V4Opts, string> = { fib: "Fibonacci", channel: "Kênh & mốc", sub: "Bậc nhỏ", proj: "Kịch bản" };
-export const V4_OPT_TITLE: Record<keyof V4Opts, string> = {
+export const V4_OPT_LABEL: Record<V4OptKey, string> = { fib: "Fibonacci", channel: "Kênh & mốc", sub: "Bậc nhỏ", proj: "Kịch bản" };
+export const V4_OPT_TITLE: Record<V4OptKey, string> = {
   fib: "Các mức mục tiêu Fibonacci của sóng đang chạy (Tuần và Ngày), kèm tỉ lệ sách",
   channel: "Kênh Base / Final / Corrective từ các đỉnh-đáy của cây v4 và điểm kích hoạt (nến ĐÓNG CỬA phá kênh)",
   sub: "Nhãn sóng con bậc nhỏ bên trong sóng đang chạy",
@@ -19,7 +20,7 @@ export const V4_OPT_TITLE: Record<keyof V4Opts, string> = {
 };
 export const V4_OPTS_ANY = (o: V4Opts) => o.fib || o.channel || o.sub || o.proj;
 export function parseV4Opts(raw: string | null): V4Opts {
-  try { const j = JSON.parse(raw ?? "{}") as Partial<V4Opts>; return { fib: j.fib === true, channel: j.channel === true, sub: j.sub === true, proj: j.proj === true }; } catch { return V4_OPTS_OFF; }
+  try { const j = JSON.parse(raw ?? "{}") as Partial<V4Opts>; return { fib: j.fib === true, channel: j.channel === true, sub: j.sub === true, proj: j.proj === true, ...(j.noLine === true ? { noLine: true } : {}) }; } catch { return V4_OPTS_OFF; }
 }
 
 const fmt = (v: number) => Math.round(v).toLocaleString("vi-VN");
